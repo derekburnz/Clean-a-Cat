@@ -119,9 +119,19 @@ local function sample(label, rect, misses, near)
 			if at.X < 0 or at.X > size.X or at.Y < inset.Y or at.Y > size.Y then
 				outSafe += 1
 				worst = string.format("(%d, %d)", at.X, at.Y)
-			elseif rect and (at.X < rect.x1 or at.X > rect.x2 or at.Y < rect.y1 or at.Y > rect.y2) then
+			elseif
+				rect and (at.X < rect.x1 or at.X > rect.x2 or at.Y < rect.y1 or at.Y > rect.y2)
+			then
 				outCat += 1
-				worst = string.format("(%d, %d) cat (%d, %d)-(%d, %d)", at.X, at.Y, rect.x1, rect.y1, rect.x2, rect.y2)
+				worst = string.format(
+					"(%d, %d) cat (%d, %d)-(%d, %d)",
+					at.X,
+					at.Y,
+					rect.x1,
+					rect.y1,
+					rect.x2,
+					rect.y2
+				)
 			elseif near then
 				-- on the target, or at the screen's edge nearest it when it is at or past the edge
 				local goal = camera():WorldToViewportPoint(near)
@@ -142,10 +152,16 @@ local function sample(label, rect, misses, near)
 	if shown == 0 then
 		table.insert(misses, label .. ": never shown")
 	elseif outSafe > 0 then
-		table.insert(misses, string.format("%s: off the screen %d of %d frames %s", label, outSafe, shown, worst))
+		table.insert(
+			misses,
+			string.format("%s: off the screen %d of %d frames %s", label, outSafe, shown, worst)
+		)
 	elseif outCat > 0 then
 		local what = if near then "off its target" else "off the cat"
-		table.insert(misses, string.format("%s: %s %d of %d frames %s", label, what, outCat, shown, worst))
+		table.insert(
+			misses,
+			string.format("%s: %s %d of %d frames %s", label, what, outCat, shown, worst)
+		)
 	end
 end
 
@@ -162,7 +178,10 @@ end
 local function report(name, misses)
 	if #misses > 0 then
 		-- one line, so the report keeps every miss
-		error("WashHints " .. name .. " (" .. #misses .. " misses): " .. table.concat(misses, "; "), 0)
+		error(
+			"WashHints " .. name .. " (" .. #misses .. " misses): " .. table.concat(misses, "; "),
+			0
+		)
 	end
 end
 
@@ -179,7 +198,14 @@ local function furScene(name, stage, meterStep, step, marks)
 				if c == nil then
 					return nil
 				end
-				local spot = WashScreenRules.hintAnchor(step, c.spots, c.cat.middle, c.cat.size.Y, c.cat.head, c.cat.toCamera)
+				local spot = WashScreenRules.hintAnchor(
+					step,
+					c.spots,
+					c.cat.middle,
+					c.cat.size.Y,
+					c.cat.head,
+					c.cat.toCamera
+				)
 				return spot, c.cat.box, c.cat.size
 			end)
 			start(stage, meterStep)
@@ -194,13 +220,21 @@ local function furScene(name, stage, meterStep, step, marks)
 					table.sort(keys)
 					for _, key in keys do
 						current = { cat = cat, spots = cases[key] }
-						local label = string.format("%s cat%s, %s", entry[1], if turn ~= 0 then " turned" else "", key)
+						local label = string.format(
+							"%s cat%s, %s",
+							entry[1],
+							if turn ~= 0 then " turned" else "",
+							key
+						)
 						sample(label, rectOf(cat), misses)
 					end
 				end
 			end
 			-- the picture left behind: the usual cat, from the front
-			current = { cat = seat(CATS[2][2], 0), spots = if marks then { on(seat(CATS[2][2], 0), 0, 0, -0.5) } else {} }
+			current = {
+				cat = seat(CATS[2][2], 0),
+				spots = if marks then { on(seat(CATS[2][2], 0), 0, 0, -0.5) } else {},
+			}
 			report(name, misses)
 		end,
 	}
@@ -240,8 +274,13 @@ return {
 					for _, side in { -0.3, 0.3 } do
 						claw = on(cat, side, -0.45, -0.5)
 						local aim = ClawSnipRules.closeAim(claw)
-						camera().CFrame = CFrame.lookAt(ClawSnipRules.closeEye(aim, wide.Position), aim)
-						local label = string.format("%s cat, %s paw", entry[1], if side < 0 then "left" else "right")
+						camera().CFrame =
+							CFrame.lookAt(ClawSnipRules.closeEye(aim, wide.Position), aim)
+						local label = string.format(
+							"%s cat, %s paw",
+							entry[1],
+							if side < 0 then "left" else "right"
+						)
 						sample(label, nil, misses, claw)
 					end
 				end
@@ -266,8 +305,12 @@ return {
 					local depth = (cam.CFrame.Position - cat.middle).Magnitude - 3.2
 					local forward = cam.CFrame.LookVector
 					local f = (size.Y / 2) / math.tan(math.rad(FOV) / 2)
-					local dx, dy = (size.X / 2 - 0.6 * size.Y) - size.X / 2, 0.72 * size.Y - size.Y / 2
-					bow = cam.CFrame.Position + forward * depth + cam.CFrame.RightVector * (dx * depth / f) - cam.CFrame.UpVector * (dy * depth / f)
+					local dx, dy =
+						(size.X / 2 - 0.6 * size.Y) - size.X / 2, 0.72 * size.Y - size.Y / 2
+					bow = cam.CFrame.Position
+						+ forward * depth
+						+ cam.CFrame.RightVector * (dx * depth / f)
+						- cam.CFrame.UpVector * (dy * depth / f)
 					goal = on(cat, 0, 0.5, -0.2)
 					sample(entry[1] .. " cat", nil, misses)
 				end

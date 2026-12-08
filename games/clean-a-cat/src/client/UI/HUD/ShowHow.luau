@@ -197,7 +197,9 @@ local function boxOnScreen(box: CFrame, size: Vector3): (Vector2?, Vector2?)
 					return nil, nil
 				end
 				local was, top = least, most
-				least = if was then Vector2.new(math.min(was.X, at.X), math.min(was.Y, at.Y)) else at
+				least = if was
+					then Vector2.new(math.min(was.X, at.X), math.min(was.Y, at.Y))
+					else at
 				most = if top then Vector2.new(math.max(top.X, at.X), math.max(top.Y, at.Y)) else at
 			end
 		end
@@ -259,7 +261,10 @@ local function fingerReach(scale: number, motion: string): Reach
 		elseif handOn then (if pictureOn then PICTURE_HAND else HAND) * scale * small
 		else DOT * scale
 	local ring = if fingerOn then RING * scale * 1.5 else side
-	local tool = if motion == "tap" or motion == "drag" or fingerOn or icon == nil
+	local tool = if motion == "tap"
+			or motion == "drag"
+			or fingerOn
+			or icon == nil
 		then 0
 		else (if pictureOn then PICTURE_TOOL else TOOL) * scale * small
 	local carry = handOn and tool > 0 and LiveFlags.isOn(CARRY_FLAG)

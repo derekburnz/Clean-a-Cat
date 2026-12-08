@@ -246,7 +246,8 @@ ShowHowRules.FIT_LEAST = 0.4 -- of the motion's usual size: never shrunk past th
 -- offset on each axis.
 function ShowHowRules.reach(motion: string): (Vector2, Vector2)
 	if motion == "circles" then
-		return Vector2.new(-CIRCLE_RADIUS, -CIRCLE_RADIUS), Vector2.new(CIRCLE_RADIUS, CIRCLE_RADIUS)
+		return Vector2.new(-CIRCLE_RADIUS, -CIRCLE_RADIUS),
+			Vector2.new(CIRCLE_RADIUS, CIRCLE_RADIUS)
 	elseif motion == "strokes" then
 		return Vector2.new(0, -STROKE_LENGTH / 2), Vector2.new(0.2, STROKE_LENGTH / 2)
 	elseif motion == "tap" then
@@ -267,8 +268,10 @@ function ShowHowRules.area(
 		return safeMin, safeMax
 	end
 	local trim = (catMax - catMin) * ShowHowRules.CAT_INNER
-	local lo = Vector2.new(math.max(catMin.X + trim.X, safeMin.X), math.max(catMin.Y + trim.Y, safeMin.Y))
-	local hi = Vector2.new(math.min(catMax.X - trim.X, safeMax.X), math.min(catMax.Y - trim.Y, safeMax.Y))
+	local lo =
+		Vector2.new(math.max(catMin.X + trim.X, safeMin.X), math.max(catMin.Y + trim.Y, safeMin.Y))
+	local hi =
+		Vector2.new(math.min(catMax.X - trim.X, safeMax.X), math.min(catMax.Y - trim.Y, safeMax.Y))
 	if lo.X >= hi.X or lo.Y >= hi.Y then
 		return safeMin, safeMax
 	end
