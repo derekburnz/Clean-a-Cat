@@ -309,4 +309,139 @@ return function()
 			)
 		end)
 	end)
+	describe("GuideRules.PATH (goalPath, issue 2182)", function()
+		local base = GuideRules.PATH_BASE
+
+		local function place(id: string): number
+			for index, step in GuideRules.PATH do
+				if step.id == id then
+					return index
+				end
+			end
+			error(`no PATH step {id}`)
+		end
+
+		it("holds the path in order, every id once, paying 2,700 coins in all", function()
+			local coins = 0
+			local seen: { [string]: boolean } = {}
+			for _, step in GuideRules.PATH do
+				coins += step.coins
+				expect(seen[step.id]).to.equal(nil)
+				seen[step.id] = true
+			end
+			expect(coins).to.equal(2700)
+			expect(GuideRules.PATH[1].id).to.equal("wash1")
+			expect(GuideRules.PATH[#GuideRules.PATH].id).to.equal("garden")
+			-- the tier ups come before what they open, the visitor before the crate it gives
+			expect(place("hireJo") < place("sponge2")).to.equal(true)
+			expect(place("special1") < place("crate1")).to.equal(true)
+			expect(place("seats1") < place("spaTier2")).to.equal(true)
+			expect(place("counter1") < place("spaTier2")).to.equal(true)
+			expect(place("spaTier2") < place("thirdTub")).to.equal(true)
+			expect(place("thirdTub") < place("hotel")).to.equal(true)
+			expect(place("spaTier3") < place("fourthTub")).to.equal(true)
+			expect(seen.bows3).to.equal(nil)
+		end)
+
+		it("starts a new save on PATH's first goal, and stepAt reads PATH from at alone", function()
+			local guide = GuideRules.new(true)
+			expect(guide.at).to.equal(base + 1)
+			expect(GuideRules.onPath(guide.at)).to.equal(true)
+			local first = GuideRules.stepAt(guide.at) :: GuideRules.Step
+			expect(first.id).to.equal("wash1")
+			-- guideSmall leaves PATH's goals alone
+			local small = GuideRules.stepAt(base + place("wash5"), true) :: GuideRules.Step
+			expect(small.goal).to.equal(5)
+			-- past the end: Wash N cats, the guideSmall rounds when it is on
+			local more = GuideRules.stepAt(base + #GuideRules.PATH + 1, true) :: GuideRules.Step
+			expect(more.id).to.equal("washMore")
+			expect(more.goal).to.equal(GuideRules.SMALL_MORE_FIRST)
+		end)
+
+		it("pays Wash a cat, then Hire Jo once he is hired", function()
+			local guide = GuideRules.new(true)
+			local save = owned()
+			GuideRules.settle(guide, GuideRules.state(save), allOn, true)
+			GuideRules.count(guide, { wash = 1, any = 1 }, allOn)
+			expect(ids(GuideRules.settle(guide, GuideRules.state(save), allOn))).to.equal("wash1")
+			save.workers.Jo = { level = 1 }
+			expect(ids(GuideRules.settle(guide, GuideRules.state(save), allOn))).to.equal("hireJo")
+			expect(guide.at).to.equal(base + place("playGift"))
+		end)
+
+		it("reads PATH's own state steps from the save", function()
+			local save = owned()
+			save.playGifts = { got = 1 }
+			save.checkin = { lastDay = 20000, days = 1 }
+			save.builds = { a = { item = "WaitSeats1" } }
+			save.stations = { Counter1 = true, SpaTier2 = true }
+			save.readyBuilds = { SpaTier3 = 1 }
+			local state = GuideRules.state(save)
+			expect(state.playGift).to.equal(true)
+			expect(state.checkin).to.equal(true)
+			expect(state.seats1).to.equal(true)
+			expect(state.counter1).to.equal(true)
+			expect(state.spaTier2).to.equal(true)
+			expect(state.spaTier3).to.equal(true)
+			expect(state.hotel).to.equal(false)
+			save.expansionUnlocked = true
+			expect(GuideRules.state(save).hotel).to.equal(true)
+		end)
+
+		it("skips the tier goals while spaTiers is off", function()
+			local function noTiers(flag: string): boolean
+				return flag ~= "spaTiers" and flag ~= GuideRules.SMALL_FLAG
+			end
+			local guide = { at = base + place("spaTier2"), count = 0 }
+			GuideRules.settle(guide, GuideRules.state(owned()), noTiers, true)
+			expect(guide.at).to.equal(base + place("thirdTub"))
+		end)
+
+		it("moves a save to the same goal on PATH, keeping its count", function()
+			local guide = { at = 12, count = 0 } -- STEPS 12, special1
+			expect(GuideRules.STEPS[12].id).to.equal("special1")
+			expect(GuideRules.follow(guide, true)).to.equal(true)
+			expect(guide.at).to.equal(base + place("special1"))
+			expect(GuideRules.follow(guide, true)).to.equal(false)
+		end)
+
+		it("moves a save whose goal PATH lacks to its next goal PATH has, at 0", function()
+			local guide = { at = 1, count = 2 } -- STEPS 1, wash3: not on PATH; STEPS 2 is hireJo
+			GuideRules.follow(guide, true)
+			expect(guide.at).to.equal(base + place("hireJo"))
+			expect(guide.count).to.equal(0)
+			local bows = { at = 6, count = 1 } -- bows3, then dirty1
+			GuideRules.follow(bows, true)
+			expect(bows.at).to.equal(base + place("dirty1"))
+		end)
+
+		it("keeps the Wash N cats round and its count across the lists, both ways", function()
+			local guide = { at = #GuideRules.STEPS + 3, count = 7 }
+			GuideRules.follow(guide, true)
+			expect(guide.at).to.equal(base + #GuideRules.PATH + 3)
+			expect(guide.count).to.equal(7)
+			GuideRules.follow(guide, false)
+			expect(guide.at).to.equal(#GuideRules.STEPS + 3)
+			expect(guide.count).to.equal(7)
+		end)
+
+		it("moves back to STEPS when the switch goes off, to the next goal STEPS has", function()
+			local guide = { at = base + place("playGift"), count = 0 } -- playGift, then sponge2
+			GuideRules.follow(guide, false)
+			expect(guide.at).to.equal(2 + 1) -- STEPS 3, sponge2
+			expect(GuideRules.STEPS[guide.at].id).to.equal("sponge2")
+			local last = { at = base + place("spaTier3"), count = 0 } -- spaTier3, then fourthTub
+			GuideRules.follow(last, false)
+			expect(GuideRules.STEPS[last.at].id).to.equal("fourthTub")
+		end)
+
+		it("lets a Claim pay a goal the save had done before it came (guideClaim)", function()
+			local save = owned()
+			save.workers.Jo = { level = 1 }
+			local guide = { at = base + place("hireJo"), count = 0 }
+			local step = GuideRules.claim(guide, GuideRules.state(save), allOn) :: GuideRules.Step
+			expect(step.id).to.equal("hireJo")
+			expect(guide.at).to.equal(base + place("playGift"))
+		end)
+	end)
 end
