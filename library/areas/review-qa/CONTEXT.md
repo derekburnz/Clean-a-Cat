@@ -33,7 +33,7 @@ Do NOT load: other areas' folders unless a PR touches them.
 A tutorial or first-session change not behind an off switch; a vendored file changed in an unrelated PR; a script inside a model file; a remote handler missing a type, range, ownership or rate check; a save change with no answer to "what does an older server do with this?"; a cleanup PR without a search showing nothing reads it, old saves loading and a playtest on a fresh and an old save; a new switch with no go-live line (run the sweep in `library/areas/growth/CONTEXT.md`).
 
 ## Image gate and uploads
-Rules in `image-gate.md`. A sheet per picture at full size, 48 px, 24 px and a silhouette; alpha min is 0. Gate PR: on the Review-QA branch append `sha256  path` lines to `.github/upload-allow.txt`, prepush, push, open via the API ready for review; it merges itself on green (PR 2013). Upload once the gate PR and the art PR are both merged: dispatch `upload-asset.yml` with `ref=main`, `inputs[path]` (comma separated), `inputs[type]=Image`, one run at a time, at most four images a run a few minutes apart unless Derek says bigger batches are fine; read ids with `grep -o 'Uploaded .* as Image [0-9]*'` from the job log. Save the ids in the shared folder `review-qa/upload-ids-<date>.txt`.
+Rules in `image-gate.md`. A sheet per picture at full size, 48 px, 24 px and a silhouette; alpha min is 0. Gate PR: on the Review-QA branch append `sha256  path` lines to `.github/upload-allow.txt`, prepush, push, open via the API ready for review; it merges itself on green (PR 2013). Upload once the gate PR and the art PR are both merged: dispatch `upload-asset.yml` with `ref=main`, `inputs[path]` (comma separated), `inputs[type]=Image`, one run at a time, at most 20 images a run (Derek, 2026-12-08); read ids with `grep -o 'Uploaded .* as Image [0-9]*'` from the job log. Save the ids in the shared folder `review-qa/upload-ids-<date>.txt`.
 
 ## Known traps
 - **A new state field** must be copied at every hop from server to screen; search each hop, green checks prove nothing. Same for a new function nobody calls (grep its callers).
@@ -48,6 +48,7 @@ Rules in `image-gate.md`. A sheet per picture at full size, 48 px, 24 px and a s
 - **Stuck "blocked" PR** with green checks and a cancelled newest run: toggle auto-merge (DELETE then PUT `ccr/auto_merge`). A 30-second armed run is fine (pass markers since PR 1667).
 - **Auto-mode may refuse arming** for a PR's own author or a thread that did not open it; image gate PRs merge themselves instead (PR 2013).
 - **Studio is not live:** a local place may not save, cannot fake touch or a gamepad, and an owner test account skips first-session steps. Never drive a Studio window Derek may be using, never save the QA place, never join live servers.
+- **Gate PRs merge themselves only from the branch the repo variable `UPLOAD_GATE_BRANCH` names.** Each fresh Review-QA thread gets a new branch, so a tools thread must point the variable at it (cloud threads cannot read or set Actions variables), or the reviewer arms auto-merge on its own gate PR.
 - **Thread message limit** about 120 a day: when it hits, put verdicts on the PRs and log skipped pings.
 
 ## Files here

@@ -25,6 +25,10 @@ Do NOT load: game code, other areas' folders beyond the job's own file.
 ## Sync jobs
 Follow `library-and-sync.md`. Memory copies are word for word, except lines the public-repo rule keeps out (Derek's account status, ad money figures), marked with an HTML comment. If the memory mount looks old, ask the coordinator to write the current text to the shared folder and copy that.
 
+## Duties added 2026-12-08
+- **Filing issues for the coordinator:** the coordinator cannot write to GitHub. When it sends a note, file it in `derekburnz/Clean-a-Cat` as a small issue with an area label (new template once it exists) and reply with the number.
+- **Studio work runs in batches.** Studio testing happens only when Derek says so; he does most testing himself. Placement and publishing jobs wait in `studio-queue.md` and go as one batch.
+
 ## May not
 Dispatch publish, restart or upload workflows; merge or arm any PR (Review-QA, or any thread that did not write it, arms a `library/`-only sync PR; no need to ask Derek); change files outside `library/`; type a password or code; touch a Studio or Roblox window Derek may be using; store thread ids.
 

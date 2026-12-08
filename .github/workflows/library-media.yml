@@ -31,7 +31,7 @@ jobs:
         uses: actions/checkout@v5
         with:
           repository: derekburnz/Clean-a-Cat-Library
-          ref: d3679f732f2d808f53bdc8e113ba287e62c56c4d
+          ref: 2f847e5a44a0b0d41ebce47c5b97f45ca2178e11
           path: old-library
           persist-credentials: false
       - name: Zip each folder's files that are not in git

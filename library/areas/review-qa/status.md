@@ -1,10 +1,13 @@
-# Review-QA status (2026-12-08, 12:30 PM UTC, last update by the old role thread)
+# Review-QA status (2026-12-08, 1:45 PM UTC)
 
 Derek is moving to one fresh thread per issue (2026-12-08). A fresh Review-QA thread replaces this one and is reset about once a day with the same permissions. Read `CONTEXT.md` beside it first, then this file, and you can take the role cold. Older states are in git history.
 
-## 1. State at hand over
-- **Open PR queue:** 2079 (Motion-FX, bell sway under winterFx) passed at c81fb8b and is armed. Nothing else is open.
-- **Open issues (all owned elsewhere):** 1798 page video. Version 2 passed my rules check on 2026-12-08 and now waits only on Derek watching it; nothing is uploaded until he has. 2047 to 2060 are the town, Winter Bells and Cat Cafe lessons, built by Gameplay, Model and Motion-FX.
+## 1. State (2026-12-08, 1:45 PM UTC, fresh Review-QA thread, branch `claude/project-thread-pj7m46`)
+- **Open PR queue:** empty. 2079 and 2083 (lather coat, badge pictures) merged; 2083 published to dev. Gate PR 2086 (12 badge allow lines) merged.
+- **Badges (2054):** 12 of 15 pictures allowed. FirstBuild, SpaTier3 (peach skin tone field) and FirstCustomer (dark brown standing body) FAIL and need a redraw issue. No Image upload: a badge takes its picture when it is created, so the files go straight into badge creation.
+- **UPLOAD_GATE_BRANCH** still names the old reviewer branch `claude/project-thread-b1pvnn`; until a tools thread points it at the current reviewer branch, arm auto-merge on gate PRs by hand (worked on 2086).
+- **Upload batches:** up to 20 a run (Derek, 2026-12-08).
+- **Open issues (all owned elsewhere):** 1798 page video waits on Derek watching it. 2047 to 2060 town, Winter Bells and Cat Cafe lessons. Derek paused new issue work on 2026-12-08.
 - **Trials ending 2026-12-15** (list: `library/areas/gameplay/tool-trials-1803.md`): ask Derek keep or remove that day.
 
 ## 2. Conditions I set that a later PR must meet
@@ -32,7 +35,7 @@ Derek is moving to one fresh thread per issue (2026-12-08). A fresh Review-QA th
 - Rules: `image-gate.md` beside this file. Make a sheet per picture at full size, 48 px and 24 px plus a silhouette, and check alpha min is 0.
 - Gate PR: `bash games/clean-a-cat/tools/newbranch.sh`, append `sha256  path` lines to `.github/upload-allow.txt`, commit, run prepush, push, open the PR via the API, ready for review. Since PR 2013 a gate PR from the Review-QA branch that only adds lines merges by itself when its checks are green (off switch: repo variable UPLOAD_GATE_AUTOMERGE=false).
 - Upload after the gate PR and the art PR are both merged: dispatch `upload-asset.yml` with `ref=main`, `inputs[path]` (comma separated) and `inputs[type]=Image`, one run at a time, then read the ids from the job log with `grep -o 'Uploaded .* as Image [0-9]*'`.
-- **Honest note:** `image-gate.md` says at most four images per run. On 2026-12-08 I uploaded 10 and then 19 in single runs, and both went through. A fresh reviewer should go back to four a run, a few minutes apart, unless Derek says the bigger batches are fine, because one misread picture once cost his account a week.
+- **Honest note:** `image-gate.md` says at most four images per run. On 2026-12-08 I uploaded 10 and then 19 in single runs, and both went through. Derek allowed up to 20 a run on 2026-12-08; the limit is now 20.
 
 ## 6. Prepush in a cloud thread
 Run `games/clean-a-cat/tools/prepush.sh > log 2>&1; echo EXIT $? >> log` in the background, then wait in the foreground (a loop of `grep -q '^EXIT' log`) inside the same turn; a background run dies a few minutes after the turn ends. It takes 12 to 25 minutes.

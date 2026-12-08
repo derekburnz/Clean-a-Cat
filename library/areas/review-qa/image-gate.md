@@ -13,7 +13,7 @@ How to check: look at it full size, at 48 px and at 24 px, and as a black silhou
 
 Upload rules:
 - Only files whose "sha256  path" line is on main's .github/upload-allow.txt can upload. Review-QA signs each line.
-- At most four images per run, a few minutes apart, stopping at the first refusal.
+- At most 20 images per run (Derek, 2026-12-08; was four), one run at a time, stopping at the first refusal.
 - The store page art is Derek's to upload himself.
 
 ## Added 2026-11-27 (PR 1052)
@@ -69,3 +69,9 @@ detail-4-cats-waiting-at-the-counter 72331ad4ea9e, detail-5-pets-from-crates 280
 - 2026-12-04, PR 1710 (Model, issue 1704): PawHand 362c0b49 PASS. White paw from below, four toes in an arc, pink beans; silhouette is a paw print, no digit or stub. Allow-list PR to follow after merge.
 
 - 2026-12-04: PawHand uploaded by Gameplay, run 47425770134, id 118978981681317 (allow PR 1712).
+
+## 2026-12-08: PR 2083, 15 badge pictures (issue 2054)
+- Own sheet (full, 48, 24, silhouette) at head 70a6b83, all 512 px, alpha min 0.
+- PASS (12): CatPass30, FirstHelper, FirstLegendary, FirstPet, FirstWash, FiveStarWash, IndexFull, IndexHalf, SpaTier2, TutorialDone, Washed100, Washed1000. Single digits on SpaTier2/3 count as short badges.
+- FAIL: FirstBuild and SpaTier3 (whole disc a peach fill, about RGB 251,203,172: a large skin tone field); FirstCustomer (dark brown upright body column filling the lower half). Redraw on mint, blue or lilac, and a lighter coat or head-only framing.
+- A badge takes its picture when the badge is created, so a plain Image upload does not make a badge.
