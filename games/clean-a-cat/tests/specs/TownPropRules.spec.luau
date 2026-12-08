@@ -32,9 +32,10 @@ return function()
 				expect(TownPropRules.spotFrame("Feedback", function(name: string): CFrame?
 					return if name == "Spot_Feedback" then own else nil
 				end)).to.equal(own)
-				expect(TownPropRules.FALLBACK.Feedback.from).to.equal("Stall")
-				expect(TownPropRules.spotFrame("Feedback", function(_name: string): CFrame?
-					return nil
+				expect(some[1].asset).to.equal("CleanACat_Prop_FeedbackMailbox")
+				expect((TownPropRules :: any).FALLBACK).to.equal(nil)
+				expect(TownPropRules.spotFrame("Feedback", function(name: string): CFrame?
+					return if name == "Spot_Stall" then own else nil
 				end)).to.equal(nil)
 			end
 		)

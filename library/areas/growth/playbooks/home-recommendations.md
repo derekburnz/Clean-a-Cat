@@ -9,15 +9,21 @@ Home (the "Recommended For You" rows) is how a Roblox game grows without paying 
 - **Ads do not count.** Players first acquired from ads are left out of ranking. Ads can help a game get considered in retrieval, and they are a way to buy test players for your funnels. Nothing more.
 
 ## The signals, in the order to fix them
-1. **Tap rate (play-through rate):** of the people shown the tile, how many press play. Moved by the icon, the thumbnails and the title. This gates everything: great retention with a weak tile still gets no impressions.
-2. **Quitting in the first minute:** the share who leave in under 60 seconds. Moved by load time and the first 20 seconds.
-3. **Quitting between 1 and 3 minutes:** the share who leave at 61 to 180 seconds. Moved by whether the game is what the tile promised and whether the next goal is clear.
-4. **Coming back:** day 1, days 2 to 7 and days 8 to 28.
-5. **Playtime** per player per day.
-6. **Playing with friends** (days played together on purpose).
-7. **Spending** (days with a purchase and amount per player).
+Roblox's Discovery page (updated 2026-12-07) puts them in two tiers and says no single signal decides. Checked in `roblox-recommended-signals-2026-12-08.md`.
 
-Roblox's own advice: start with your weakest signal. Retention matters most, then monetization, and both matter only if players press play and stay.
+**Most important:**
+1. **Play through rate:** of the people shown the tile, how many press play. Moved by the icon, the thumbnails and the title. This gates everything.
+2. **First play bounce rate** (a negative signal): the share who leave after a short first play, split into under 60 seconds and 61 to 180 seconds. Moved by load time, the first 20 seconds and whether the game is what the tile promised.
+3. **Play days per user:** coming back, split day 1, days 2 to 7 and days 8 to 28.
+4. **Playtime per user,** in the same three splits.
+
+**Important (second tier):**
+5. **Intentional co-play days:** days players return to play with friends by join, invite or private server.
+6. **Qualified play sessions:** real sessions that filter out accidental clicks and quick bounces.
+7. **Spend days per user.**
+8. **Robux spent per user.**
+
+Money is in the second tier. Roblox's own advice: start with your weakest signal; strong retention and strong monetization together may earn broader distribution, but both matter only if players press play and stay.
 
 ## Where to read them
 Creator Hub > Analytics > Acquisition > the Home recommendations tab. Each number has a benchmark against similar games. Read these two benchmarks: your genre and "experiences with similar players". Acquisition data lags about two days.

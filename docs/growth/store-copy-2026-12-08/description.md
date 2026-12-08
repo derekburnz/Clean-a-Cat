@@ -60,7 +60,7 @@ Every item is one short line, as top games do (Derek, 2026-12-08: "1 line per th
 
 ## Promotional text (Derek asked 2026-12-08 to replace his placeholder)
 ```
-🎄 Christmas event starts Saturday, Dec 12! Scrub muddy cats clean in your cozy cat spa.
+🎄 Christmas event Dec 12
 ```
 
 ## Experience Event listing (Derek creates it in Creator Hub: Experience, Engage, Events)
@@ -78,3 +78,9 @@ Bells turn into coins when the event ends, so nothing is lost.
 ```
 - Picture: one festive Clean a Cat scene from the game, 16 by 9, through the image gate.
 No group post until Derek says the game is announced.
+
+## What went up (2026-12-08, set in Creator Hub from Derek's browser on his word)
+- Description: the final text above, read back in full from the public games API (736 UTF-16 units).
+- Promotional text: `🎄 Christmas event Dec 12`. The field holds 25 characters at most, so the longer draft was cut.
+- Event: https://www.roblox.com/events/3751914399756059298, public, category Festival, name `Winter Bells Christmas`, subtitle `Wash cats to earn bells!` (the form refused the longer drafts), Sat Dec 12 10:00 AM to Sun Jan 3 7:00 PM ET, description as drafted, no picture yet, not submitted for featuring. No group post.
+- Still to do: add a festive in-game picture to the event once one passes the image gate; on Dec 12 switch the headline to ON NOW and the title tag to [🎄].
