@@ -293,6 +293,11 @@ function CatPassService.Start()
 	GuideService.paid:Connect(function(player: Player)
 		add(player, "goal", 1)
 	end)
+	-- (switch achievements, issue 2184) a tier claimed; required here to spare a top level local
+	local AchievementService = require(script.Parent:WaitForChild("AchievementService")) :: any
+	AchievementService.claimed:Connect(function(player: Player)
+		add(player, "achieve", 1)
+	end)
 	SpaService.washed:Connect(function(player: Player)
 		add(player, "wash", 1)
 	end)
