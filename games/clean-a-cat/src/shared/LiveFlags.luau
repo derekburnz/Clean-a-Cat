@@ -578,6 +578,7 @@ LiveFlags.KEYS = {
 	"collectionBonus", -- every cosmetic nobody pays Robux for (Winter Bells outfits and looks, CatPass free track outfits and looks) adds +0.4% rare cats, more at 3, 7 and 12 owned, inside the PerkRules caps; no item keeps its own buff (CollectionRules, PetService.perks, issue 2191)
 	"cosmeticsMenu", -- (with passWear) a small round Looks button opens a window of every pet outfit and spa look in two tabs, on, owned or locked with where it comes from, the collection bonus on top; a tap wears or takes off through the existing wear remote (UI/CosmeticsWindow, CosmeticsController, CosmeticsViewRules, issue 2195)
 	"spaHearts", -- (issue 2187, Derek 2026-12-08) a small wooden heart sign at each spa's gate, beside its name sign, shows a heart picture and the spa's heart count; another player taps it once to like that spa (one like per player per spa, never their own, checked on the server; a repeat tap shows the filled heart and does nothing); no reward and never sold; the count and liker keys live in the owner's save (spaHearts) and no names or ids go to clients (SpaHeartRules, SpaHeartService, SpaHeartController; remotes LikeSpa and SpaHeartLiked); server and client; off by default
+	"questPassAwards", -- (with questTabs; issue 2215) the Quests window gets two more tabs after Today and This week: Awards (each achievement track with its picture, stars, bar and next reward, a Claim while a star waits, and the titles the tracks give under a Titles head with Wear) while the achievements controller sends tracks, and Pass (the CatPass level, bar, days left, the next level's two rewards and one Open button that opens the CatPass window, with a red dot while rewards wait) while a season runs; the Trophies button leaves the HUD and its "!" moves to Quests (AchievementController feeds the tab the same rows and titles and sends the same claim and wear remotes); the weekly crate stays the This week card (crateRow) as the row has no room for the banner (UI/QuestBook, UI/QuestTabs, QuestTabsViewRules); client only; off by default
 }
 
 LiveFlags.OFF_BY_DEFAULT = {
@@ -1127,6 +1128,7 @@ LiveFlags.OFF_BY_DEFAULT = {
 	collectionBonus = true,
 	cosmeticsMenu = true,
 	spaHearts = true,
+	questPassAwards = true,
 } :: { [string]: boolean }
 
 -- What a stored value means for a key. `stored` is whatever the DataStore returned (nil when missing).

@@ -430,6 +430,12 @@ function UI.init()
 	windows.Checkin = CheckinCard.build(root) -- the seven day check in card (switch checkinCard, issue 517)
 	windows.Quests = QuestBook.build(root) -- the quest book (switch quests, issue 516)
 	windows.CatPass = CatPassWindow.build(root) -- the CatPass (switch catPass, issue 1883)
+	-- (questPassAwards, issue 2215) the Quests window's Pass tab opens the CatPass window
+	QuestBook.onOpenPass(function()
+		if windows.CatPass then
+			UI.open("CatPass")
+		end
+	end)
 	windows.Shop = ShopWindow.build(root) -- the shop's game passes (switch passes, issues 518 and 526)
 	windows.Starter = StarterWindow.build(root) -- the Spa Starter Pack (switch starterPack with passes, issue 519)
 	windows.Gift = GiftCard.build(root) -- the gift stand's free pet (switch giftStand with pets, issue 521)
@@ -1192,6 +1198,7 @@ end
 -- taps; CatPassController sends them on.
 function UI.setCatPass(state: any, price: number?, chances: boolean)
 	CatPassWindow.set(state, price, chances)
+	QuestBook.setPass(state) -- (questPassAwards, issue 2215) the Quests window's Pass tab
 end
 
 -- (switch passWear) The outfits and themes the player owns and has on (PassWearRules.State; nil with the switch
@@ -1250,6 +1257,22 @@ end
 
 function UI.onQuestChances(fn: (kind: string) -> ())
 	QuestBook.onChances(fn)
+end
+
+-- (questPassAwards, issue 2215) The Quests window's Awards tab: the achievement tracks and the titles they give
+-- ({ tracks, titles }, read by QuestTabsViewRules.clean; nil for none), from the achievements controller.
+function UI.setAwards(awards: any)
+	QuestBook.setAwards(awards)
+end
+
+-- (questPassAwards) fn(trackId) on a track's Claim, fn(titleId) on a title's Wear; the controller sends them on and
+-- the server checks each.
+function UI.onAwardClaim(fn: (id: string) -> ())
+	QuestBook.onAwardClaim(fn)
+end
+
+function UI.onTitleWear(fn: (id: string) -> ())
+	QuestBook.onTitleWear(fn)
 end
 
 -- The shop's pass cards (ShopController, ShopViewRules.cards).
@@ -1400,8 +1423,8 @@ function UI.onPetCrateOpen(fn: (kind: string) -> ())
 	PetsWindow.onCrateOpen(fn)
 end
 
--- (questTabs, issue 1519) Shows the Quests window's tab "today" or "week".
-function UI.questTab(key: "today" | "week")
+-- (questTabs, issue 1519) Shows the Quests window's tab "today" or "week" (questPassAwards: also "awards" or "pass").
+function UI.questTab(key: "today" | "week" | "awards" | "pass")
 	QuestBook.pickTab(key)
 end
 
