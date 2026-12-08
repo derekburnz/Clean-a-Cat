@@ -36,6 +36,8 @@ a bow), QuestMuddy (a cat with grey blue smudges and a sponge), QuestStars (thre
 QuestSpecial (a cat in a crown). Each was checked at 24 px.
 
 Bell (#2052) is Winter Bells' currency: a gold bell with a red bow and holly, for the HUD counter and the prices.
+GachaGlobe (#2242) is the Winter Bells snow globe, for the Gacha window's roll cards and the Christmas Pass: a blue
+globe on a wide red stand, a tiny snowy spa and a tree inside. Checked at 48 and 24 px.
 
 HelpersTeam (#1110) is the Helpers button: two staff heads side by side, so it is never one helper. The apron (#929)
 and the other #1110 options were removed on 2026-11-28.
@@ -643,6 +645,36 @@ def bell(mat):
     return _fin(b, "Bell", mat)
 
 
+def gacha_globe(mat):
+    """The Winter Bells snow globe (eventGacha, #2242), for the Gacha window's roll cards and the Christmas Pass:
+    a round sky blue globe on a low, wide red stand with a gold band, and inside it a tiny snowy spa (cream walls,
+    our pink roof with snow on it, a mint door) beside a little green tree on a snow mound, snow falling. The stand
+    is nearly as wide as the globe and flat under it, so the black shape is a ball on a block, never a knob on a
+    stalk (the image gate). No words, no figures."""
+    b = Builder()
+    gz, gr = 2.05, 1.5
+    b.sphere((0, 0, gz), gr, "pastel_sky", segments=32, rings=18, scale=(1, 0.4, 1))             # the glass
+    b.cyl((0, 0, 0.36), 1.42, 0.72, "shirt_red", segments=28, radius2=1.2)                       # the stand
+    b.cyl((0, 0, 0.1), 1.5, 0.24, "gold_mid", segments=28)                                       # its gold foot
+    b.cyl((0, 0, 0.72), 1.24, 0.14, "gold_light", segments=28)                                   # and collar
+    b.sphere((0, -0.3, 1.2), 1.2, "foam", segments=20, rings=10, scale=(1, 0.42, 0.45))          # the snow mound
+    hx, hy, hz = 0.3, -0.62, 1.86
+    b.box((hx, hy, hz), (1.0, 0.5, 0.72), "spa_cream")                                           # the spa's walls
+    b.prism((hx, hy, hz + 0.3), [(-0.72, 0.0), (0.72, 0.0), (0.0, 0.62)], 0.62, "nose_bubblegum", rot=X)   # its roof
+    b.sphere((hx, hy, hz + 0.9), 0.2, "foam", segments=10, rings=6, scale=(1.5, 1.6, 0.7))       # snow on the ridge
+    b.box((hx, hy - 0.26, hz - 0.1), (0.3, 0.08, 0.5), "bow_mint")                               # the door
+    tx, ty = -0.72, -0.6
+    b.box((tx, ty, 1.5), (0.16, 0.16, 0.3), "dark_wood", bevel=False)                            # the tree
+    for z, r, h in ((1.82, 0.42, 0.5), (2.14, 0.32, 0.44), (2.42, 0.22, 0.4)):
+        b.cyl((tx, ty, z), r, h, "fur_emerald", segments=12, radius2=0.04)
+    for x, z, r in ((-0.45, 2.75, 0.1), (-0.1, 3.2, 0.08), (0.55, 3.0, 0.1), (1.0, 2.5, 0.08), (-1.15, 2.4, 0.07),
+                    (0.2, 2.7, 0.07), (1.05, 1.95, 0.07)):                                     # falling snow
+        b.sphere((x, -0.62, z), r, "foam", segments=8, rings=6)
+    b.sphere((-0.98, -0.42, 2.92), 0.1, "foam", segments=10, rings=6, scale=(1.0, 0.4, 3.2),
+             rot=(math.radians(42), "Y"))                                                       # the glass's glint
+    return _fin(b, "GachaGlobe", mat)
+
+
 def pets(mat):
     """Pets: a lilac cat's head in a pink collar with a gold bell. A cat that is yours, not a customer's. The eyes
     are drawn flat in the outline's ink."""
@@ -1156,6 +1188,7 @@ BUILDERS = {                                       # name -> (builder, (yaw, pit
     "SupplyBomb": (supply_bomb, (-14.0, 8.0)),
     "TabBuildings": (tab_buildings, (-22.0, 14.0)),  # the build menu's three tabs (#1716)
     "Home": (home, (-22.0, 14.0)),                    # the town map's Home button (#2126)
+    "GachaGlobe": (gacha_globe, (-10.0, 8.0)),       # the Winter Bells snow globe (#2242)
     "TabDecor": (tab_decor, (-14.0, 8.0)),
     "TabUpgrades": (tab_upgrades, (-14.0, 8.0)),
     "QuestWash": (quest_wash, (-14.0, 10.0)),        # the quest rows' pictures (#1718)
