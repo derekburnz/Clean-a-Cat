@@ -327,6 +327,15 @@ def build_street(mat):
 def street_rbx_extras():
     atts = [(NAME, f"PlotSlot{s}", Matrix.Translation((slot_x(s), 0.0, 0.0)))
             for s in range(1, SLOTS + 1)]
+    # #1768: where the welcome arch stands at each end of the near pavement (CleanACat_Prop_StreetArch), turned so
+    # its sign faces along the street toward the plots
+    yc = FRONT - PAVE / 2 + 0.2                        # the road side pillar's foot stays on the curb
+    # #1767: the ideas board's place, on the near pavement's curb side between slot 1 and slot 2 (where the plots
+    # meet, or the garden between them), facing the spas, so everyone walking along the pavement passes it
+    atts += [(NAME, "IdeasBoardSpot", Matrix.Translation(((slot_x(1) + slot_x(2)) / 2, FRONT - PAVE + 1.2, TOP))
+              @ Matrix.Rotation(math.radians(180), 4, "Z"))]
+    atts += [(NAME, "StreetEnd1", Matrix.Translation((X0 + 2.0, yc, TOP)) @ Matrix.Rotation(math.radians(90), 4, "Z")),
+             (NAME, "StreetEnd2", Matrix.Translation((X1 - 2.0, yc, TOP)) @ Matrix.Rotation(math.radians(-90), 4, "Z"))]
     return {"attachments": atts, "attributes": {"PlotSpacing": {"Float64": PITCH}, "PlotCount": {"Float64": SLOTS}}}
 
 
@@ -418,7 +427,81 @@ def street_deep_rbx_extras():
         return street_rbx_extras()
 
 
+# -- the welcome arch (#1768) -------------------------------------------------------------------------------------------
+# From Derek's Catch a Cat Cafe, where an arch and a garden bed close each end of the street. `CleanACat_Prop_StreetArch`
+# spans the near pavement and its curb at each street end (the street's StreetEnd1 and StreetEnd2): two cream pillars
+# with flower planters at their feet, a stepped mint arch, a cream board across its top whose face is part `SignBoard`
+# (for the game's own sign, no writing baked in), bubblegum hearts on the pillars' tops and a row of warm bulbs. The
+# pivot is on the pavement at the middle, the opening runs along the street (front -Y here faces the plots), 7.2 between
+# the pillars. Walk-through like every Prop_ unless the game sets CanCollide; the pillars are their own `_Wall` object.
+ARCH = "CleanACat_Prop_StreetArch"
+ARCH_IN, ARCH_PILLAR, ARCH_H = 7.2, 1.0, 7.2        # the opening's width, a pillar's side, the pillars' height
+
+
+def _arch(b):
+    s = ARCH_IN / 2 + ARCH_PILLAR / 2
+    for sx in (1, -1):
+        x = sx * s
+        b.box_base((x, 0, -0.2), (ARCH_PILLAR + 0.4, ARCH_PILLAR + 0.4, 0.7), "spa_mint", bevel=False)      # its foot
+        b.box_base((x, 0, ARCH_H - 0.02), (ARCH_PILLAR + 0.3, ARCH_PILLAR + 0.3, 0.4), "spa_mint", bevel=False)  # its head
+        # a planter in front of the pillar's foot (on the plots' side), three flowers in it: the pavement and its curb
+        # are all the room there is, so nothing stands past the pillars
+        px, py = x + sx * 0.15, -(ARCH_PILLAR / 2 + 0.2) - 1.0
+        b.box_base((px, py, -0.15), (1.2, 2.0, 1.1), "caramel_wood", bevel=False)
+        b.box_base((px, py, 0.93), (1.0, 1.8, 0.06), "dark_wood", bevel=False)
+        for k, sw in enumerate(("spa_bubblegum", "pastel_butter", "spa_sky")):
+            fy = py - 0.6 + 0.6 * k
+            for quarter in (0, 90):
+                b.box((px, fy, 1.35 + 0.04 * k), (0.9, 0.3, 0.16 + 0.02 * (quarter == 90)), sw, bevel=False,
+                      rot=Matrix.Rotation(math.radians(quarter + 20 * k), 3, "Z"))
+            b.box((px, fy, 1.36 + 0.04 * k), (0.28, 0.28, 0.3), "spa_cream" if sw == "pastel_butter" else "pastel_butter", bevel=False)
+    # the arch: five steps up to the middle, then the board on top
+    steps = 5
+    half = ARCH_IN / 2 + ARCH_PILLAR + 0.15
+    for i in range(steps):
+        w = 2 * half - i * 0.9
+        b.box_base((0, 0, ARCH_H + 0.38 + 0.5 * i), (w, 1.1 - 0.001 * i, 0.5), "spa_mint" if i % 2 == 0 else "spa_cream",
+                   bevel=False)
+    top = ARCH_H + 0.38 + 0.5 * steps
+    b.box_base((0, 0.05, top - 0.01), (4.6, 0.5, 1.7), "caramel_wood", bevel=False)              # the board's frame
+    for sx in (1, -1):                                                                  # a heart on each end of the top step
+        b.box((sx * 2.75, 0, top + 0.3), (0.55, 0.3, 0.55), "spa_bubblegum", bevel=False, rot=Matrix.Rotation(math.radians(45), 3, "Y"))
+
+
+def _arch_glow(b):
+    """Warm bulbs along the arch's front, on its lowest step's face."""
+    n = 7
+    half = ARCH_IN / 2 + ARCH_PILLAR
+    for i in range(n):
+        x = -half + 2 * half * (i + 0.5) / n
+        b.box((x, -0.6, ARCH_H + 0.63), (0.34, 0.2, 0.34), "lamp_warm", bevel=False)
+
+
+def _arch_wall(b):
+    s = ARCH_IN / 2 + ARCH_PILLAR / 2
+    for sx in (1, -1):
+        b.box_base((sx * s, 0, 0.45), (ARCH_PILLAR, ARCH_PILLAR, ARCH_H - 0.45), "spa_cream", bevel=False)
+
+
+def _arch_board(b):
+    top = ARCH_H + 0.38 + 0.5 * 5
+    b.box_base((0, -0.22, top + 0.14), (4.1, 0.1, 1.3), "offwhite", bevel=False)
+
+
+def build_arch(mat):
+    objs = []
+    for suffix, fn in (("", _arch), ("_Wall", _arch_wall), ("_Glow", _arch_glow), ("_SignBoard", _arch_board)):
+        b = Builder()
+        fn(b)
+        objs.append(_tris(b.finalize(ARCH + suffix, mat, bevel=0)))
+    return objs
+
+
+def arch_rbx_extras():
+    return {"attributes": {"Opening": {"Float64": ARCH_IN}}}
+
+
 ASSETS = {"CleanACat_Area_Street": (build_street, 20000), BIG_NAME: (build_street_big, 24000),
-          WIDE_NAME: (build_street_wide, 40000), DEEP_NAME: (build_street_deep, 40000)}
+          WIDE_NAME: (build_street_wide, 40000), DEEP_NAME: (build_street_deep, 40000), ARCH: (build_arch, 1500)}
 EXTRAS = {"CleanACat_Area_Street": street_rbx_extras, BIG_NAME: street_big_rbx_extras,
-          WIDE_NAME: street_wide_rbx_extras, DEEP_NAME: street_deep_rbx_extras}
+          WIDE_NAME: street_wide_rbx_extras, DEEP_NAME: street_deep_rbx_extras, ARCH: arch_rbx_extras}

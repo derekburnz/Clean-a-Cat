@@ -1058,8 +1058,7 @@
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
    }
-  },
-  "preview": "docs/concepts/clean-a-cat/previews/CleanACat_Area_Street.png"
+  }
  },
  {
   "name": "CleanACat_Area_StreetBig",
@@ -1111,8 +1110,7 @@
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
    }
-  },
-  "preview": "docs/concepts/clean-a-cat/previews/CleanACat_Area_StreetBig.png"
+  }
  },
  {
   "name": "CleanACat_Area_StreetWide",
@@ -130944,6 +130942,193 @@
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=-2.00 (want 0)",
     "centered": "footprint center x=0.00 y=-0.13",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  }
+ },
+ {
+  "name": "CleanACat_Prop_ClosedSpa",
+  "category": "Prop",
+  "module": "plot",
+  "objects": [
+   "CleanACat_Prop_ClosedSpa"
+  ],
+  "triangles": 408,
+  "budget": 900,
+  "parts": 39,
+  "size_studs": {
+   "x": 25.32,
+   "y": 3.89,
+   "z": 10.59
+  },
+  "size_roblox": [
+   25.32,
+   10.59,
+   3.89
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [
+    "pivot",
+    "centered"
+   ],
+   "qa_accepted": {
+    "back to back": 1,
+    "pivot off the floor": 1
+   },
+   "checks": {
+    "budget": "408/900 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "208 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=0.48 (want 0)",
+    "centered": "footprint center x=-3.64 y=-17.56",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  }
+ },
+ {
+  "name": "CleanACat_Prop_ClosedSpaBig",
+  "category": "Prop",
+  "module": "plot",
+  "objects": [
+   "CleanACat_Prop_ClosedSpaBig"
+  ],
+  "triangles": 492,
+  "budget": 900,
+  "parts": 46,
+  "size_studs": {
+   "x": 44.92,
+   "y": 3.89,
+   "z": 9.32
+  },
+  "size_roblox": [
+   44.92,
+   9.32,
+   3.89
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [
+    "pivot",
+    "centered"
+   ],
+   "qa_accepted": {
+    "back to back": 1,
+    "pivot off the floor": 1
+   },
+   "checks": {
+    "budget": "492/900 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "250 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=0.48 (want 0)",
+    "centered": "footprint center x=0.84 y=-17.56",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  }
+ },
+ {
+  "name": "CleanACat_Prop_ClosedSpaInside",
+  "category": "Prop",
+  "module": "plot",
+  "objects": [
+   "CleanACat_Prop_ClosedSpaInside"
+  ],
+  "triangles": 624,
+  "budget": 900,
+  "parts": 57,
+  "size_studs": {
+   "x": 45.2,
+   "y": 3.89,
+   "z": 9.59
+  },
+  "size_roblox": [
+   45.2,
+   9.59,
+   3.89
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [
+    "pivot",
+    "centered"
+   ],
+   "qa_accepted": {
+    "back to back": 1,
+    "pivot off the floor": 1
+   },
+   "checks": {
+    "budget": "624/900 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "316 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=0.48 (want 0)",
+    "centered": "footprint center x=0.70 y=-17.56",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  }
+ },
+ {
+  "name": "CleanACat_Prop_StreetArch",
+  "category": "Prop",
+  "module": "street",
+  "objects": [
+   "CleanACat_Prop_StreetArch",
+   "CleanACat_Prop_StreetArch_Wall",
+   "CleanACat_Prop_StreetArch_Glow",
+   "CleanACat_Prop_StreetArch_SignBoard"
+  ],
+  "triangles": 528,
+  "budget": 1500,
+  "parts": 44,
+  "size_studs": {
+   "x": 9.7,
+   "y": 3.45,
+   "z": 11.97
+  },
+  "size_roblox": [
+   9.7,
+   11.97,
+   3.45
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [
+    "pivot",
+    "centered"
+   ],
+   "qa_accepted": {
+    "back to back": 1,
+    "pivot off the floor": 1
+   },
+   "checks": {
+    "budget": "528/1500 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "264 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=-0.20 (want 0)",
+    "centered": "footprint center x=0.00 y=-1.03",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
    }

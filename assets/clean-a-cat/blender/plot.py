@@ -1092,7 +1092,91 @@ def plot_inside_rbx_extras():
         return plot_rbx_extras()
 
 
+# -- a spa nobody has (#1768) ---------------------------------------------------------------------------------------
+# Derek's Catch a Cat Cafe dresses an empty shop so it reads as closed, not broken. `CleanACat_Prop_ClosedSpa` (and
+# `...Big`, `...Inside` for the other two plots) is that dressing, a model of its own placed at the plot's pivot while
+# nobody has the plot, beside the waiting sign (1773): curtains drawn in every glazed window, a striped roller shutter
+# half down in the entrance, a roller shutter down over the counter window (the big plot), a mat at the door and a
+# ginger cat asleep on it. All of it walk-through; nothing stands where the waiting sign, the pots or the flower box do.
+CLOSED_NAMES = {"": "CleanACat_Prop_ClosedSpa", "big": "CleanACat_Prop_ClosedSpaBig",
+                "inside": "CleanACat_Prop_ClosedSpaInside"}
+SHUTTER_DOWN = 3.5                  # how far the entrance's shutter hangs below the door's top
+
+
+def _curtains(b, a, c, seat, top):
+    """Two sky blue curtains drawn shut across a window from x a to c, just inside the glass, in soft folds: blue reads
+    through the glass against the pink front."""
+    y = ROOM_Y[0] + 0.2
+    n = max(4, round((c - a) / 1.1))
+    w = (c - a - 0.04) / n
+    for i in range(n):
+        o = i % 2                                       # every other fold a little wider, higher and shorter
+        b.box_base((a + 0.02 + w * (i + 0.5), y + 0.06 * o, FLOOR + seat + 0.04 + 0.01 * o), (w + 0.004 * o, 0.12,
+                   top - seat + 0.25 - 0.03 * o), "pastel_sky" if o else "spa_sky", bevel=False)
+    b.box_base(((a + c) / 2, y + 0.04, FLOOR + top + 0.27), (c - a + 0.6, 0.3, 0.3), "caramel_wood", bevel=False)  # rail
+    for x in ((a + c) / 2 - 0.17, (a + c) / 2 + 0.17):                  # the meeting edges, a tie of each colour
+        b.box((x, y - 0.04, FLOOR + seat + (top - seat) * 0.55), (0.3, 0.1, 0.3), "pastel_butter", bevel=False)
+
+
+def _shutter(b, a, c, z0, z1, y, box=True):
+    """A roller shutter from x a to c, its slats mint and white turn about, from z0 down to z1 (above the floor)."""
+    n = max(2, round((z0 - z1) / 0.6))
+    h = (z0 - z1) / n
+    for i in range(n):
+        b.box_base(((a + c) / 2, y + 0.01 * (i % 2), FLOOR + z1 + h * i), (c - a - 0.02 * (i % 2), 0.14, h + 0.004 * (i % 2)),
+                   "spa_mint" if i % 2 else "offwhite", bevel=False)
+    b.box_base(((a + c) / 2, y, FLOOR + z1 - 0.12), (c - a + 0.06, 0.2, 0.14), "caramel_wood", bevel=False)    # its bar
+
+
+def _closed(b):
+    e0, e1 = ENTRANCE
+    yw = ROOM_Y[0] - WALL_T / 2                         # inside the wall's thickness, between the door's jambs
+    _shutter(b, e0 + 0.01, e1 - 0.01, DOOR_H + 0.3, DOOR_H - SHUTTER_DOWN, yw)
+    if COUNTER and not LOBBY:                           # the big plot: the counter window shut over its top
+        a, c = WINDOW
+        _shutter(b, a + 0.01, c - 0.01, WINDOW_TOP + 0.3, BIG_SEAT + COUNTER_T + 0.02, yw)
+    else:
+        _curtains(b, WINDOW[0], WINDOW[1], WINDOW_SEAT, WINDOW_TOP)
+    if DISPLAY:
+        _curtains(b, DISPLAY[0], DISPLAY[1], DISPLAY_SEAT, DISPLAY_TOP)
+    # the mat at the door on the apron, and the cat asleep on it, curled, head on its paws, facing the street
+    cx, my = (e0 + e1) / 2, ROOM_Y[0] - WALL_T - 1.4
+    b.box_base((cx, my, FLOOR - 0.02), (4.6, 2.2, 0.08), "spa_bubblegum", bevel=False)
+    b.box_base((cx, my, FLOOR + 0.05), (4.0, 1.7, 0.02), "spa_cream", bevel=False)
+    kx, ky, kz = cx - 1.0, my + 0.1, FLOOR + 0.07
+    fur = "fur_marmalade"
+    b.box_base((kx, ky, kz), (1.4, 0.95, 0.62), fur, bevel=False)                       # the body, a loaf
+    b.box_base((kx - 0.55, ky - 0.3, kz + 0.01), (0.62, 0.6, 0.58), fur, bevel=False)          # the head, low
+    for sx in (-0.18, 0.18):
+        b.pyramid((kx - 0.55 + sx, ky - 0.3, kz + 0.58), 0.24, 0.24, fur)
+        b.box((kx - 0.55 + sx, ky - 0.615, kz + 0.33), (0.16, 0.04, 0.04), "fur_ink", bevel=False)   # shut eyes
+    b.box_base((kx - 0.2, ky - 0.6, kz + 0.005), (0.62, 0.3, 0.22), "spa_cream", bevel=False)  # front paws under the chin
+    b.box_base((kx + 0.15, ky + 0.62, kz + 0.015), (1.5, 0.32, 0.24), fur, bevel=False)          # the tail round the back
+    b.box_base((kx - 0.75, ky + 0.55, kz + 0.02), (0.42, 0.42, 0.26), "spa_cream", bevel=False)  # its white tip
+
+
+def build_closed(mat, which=""):
+    with {"": _NoLayout, "big": big_layout, "inside": inside_layout}[which]():
+        b = Builder()
+        _closed(b)
+        return [_tris(b.finalize(CLOSED_NAMES[which], mat, bevel=0))]
+
+
+class _NoLayout:
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        return False
+
+
+def closed_rbx_extras(which=""):
+    return {"attributes": {"ClosedDressing": {"Bool": True}}}
+
+
 ASSETS = {"CleanACat_Area_SpaPlot": (build_plot, 25000), BIG_NAME: (build_plot_big, 25000),
-          INSIDE_NAME: (build_plot_inside, 27000)}
+          INSIDE_NAME: (build_plot_inside, 27000),
+          **{n: ((lambda mat, w=w: build_closed(mat, w)), 900) for w, n in CLOSED_NAMES.items()}}
 EXTRAS = {"CleanACat_Area_SpaPlot": plot_rbx_extras, BIG_NAME: plot_big_rbx_extras,
-          INSIDE_NAME: plot_inside_rbx_extras}
+          INSIDE_NAME: plot_inside_rbx_extras,
+          **{n: (lambda w=w: closed_rbx_extras(w)) for w, n in CLOSED_NAMES.items()}}
