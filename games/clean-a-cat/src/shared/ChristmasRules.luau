@@ -53,12 +53,12 @@ local function item(
 	amount: number?
 ): Item
 	return table.freeze({
-			id = id,
-			kind = kind,
-			price = price,
-			buff = buff,
-			amount = amount,
-		}) :: Item
+		id = id,
+		kind = kind,
+		price = price,
+		buff = buff,
+		amount = amount,
+	}) :: Item
 end
 
 -- The shop, in its order. Ids name the models: CleanACat_Outfit_<id>, CleanACat_Theme_<id>, CleanACat_Pet_<id>.
