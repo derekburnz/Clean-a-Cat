@@ -199,7 +199,7 @@ Icons.IMAGES = {
 	-- issue 2073, group uploads 2026-12-08, shared folder upload-ids-2026-12-08b.txt). Moon has no render yet.
 	WinterBell = "rbxassetid://138983469521330",
 	Moon = "",
-	GachaGlobe = "", -- (eventGacha, issue 2194) the snow globe, no render yet
+	GachaGlobe = "rbxassetid://90344274175496", -- (eventGacha, issues 2194, 2242) the snow globe
 	GachaShard = "", -- (eventGacha) a shard, no render yet
 	BellsSantaHat = "rbxassetid://133536134954789",
 	BellsKnitScarf = "rbxassetid://96839142388489",
@@ -261,7 +261,7 @@ local STAND_INS: { [string]: StandIn } = {
 		bare = true,
 	},
 	BellsJingle = { glyph = "🐱", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
-	GachaGlobe = { glyph = "🔮", fill = Color3.fromHex("FFFFFF"), round = true, bare = true }, -- (eventGacha) until its render lands
+	GachaGlobe = { glyph = "🔮", fill = Color3.fromHex("FFFFFF"), round = true, bare = true }, -- (eventGacha) for a picture that will not load
 	GachaShard = { glyph = "💎", fill = Color3.fromHex("FFFFFF"), round = true, bare = true }, -- (eventGacha) until its render lands
 	Clock = { glyph = "⏱️", fill = Color3.fromHex("FFFFFF"), round = true, bare = true }, -- the steady pace star (fiveStars, issue 1751); no render yet
 	Bolt = { glyph = "⚡", fill = Color3.fromHex("FFFFFF"), round = true, bare = true }, -- the quick pace star (fiveStars)
