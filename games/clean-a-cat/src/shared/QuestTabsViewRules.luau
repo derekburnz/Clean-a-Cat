@@ -24,6 +24,9 @@ QuestTabsViewRules.WORN = "On"
 QuestTabsViewRules.CLAIM = "Claim"
 QuestTabsViewRules.AWARDS_NOTE = "Every star gives a reward"
 QuestTabsViewRules.MAX_STARS = 10 -- a track never draws more stars than this
+-- (issue 2184's rows) an achievement track has no last tier, so its stars come in rounds of five: the fifth star of a
+-- round is the one that also gives a crate
+QuestTabsViewRules.ROUND = 5
 
 export type Tab = "today" | "week" | "awards" | "pass"
 
@@ -33,11 +36,13 @@ export type Track = {
 	icon: string, -- a UI Icons key
 	count: number, -- how far the player is
 	target: number, -- the next star's target (the last one once all are won)
+	start: number, -- where the bar starts: the last star's target (0 for the first)
 	stars: number, -- stars won
 	tiers: number, -- stars in the track
 	reward: string?, -- what the next star gives, in a few words ("200 coins")
 	title: string?, -- the title the next star gives, if any
 	ready: boolean, -- a star is won and waits for its Claim
+	done: boolean, -- every star is won and claimed
 }
 
 export type Title = {
@@ -95,7 +100,63 @@ local function count(value: unknown): number
 	return 0
 end
 
+-- One achievement row as issue 2184's Achievements remote sends it (AchievementRules.cleanRows): key, icon, text,
+-- tier (stars claimed), count, target (next), from (the bar's start), ready, done, coins (next reward), crate.
+local function fromRow(item: { [any]: any }): Track?
+	local id, name = text(item.key), text(item.text)
+	if id == nil or name == nil then
+		return nil
+	end
+	local claimed = count(item.tier)
+	local done = item.done == true
+	local target = math.max(1, count(item.target))
+	local reward: string? = nil
+	local coins = count(item.coins)
+	if coins > 0 then
+		reward = `{coins} coins`
+	end
+	if item.crate == true then
+		reward = if reward then `{reward} + crate` else "Crate"
+	end
+	return {
+		id = id,
+		name = name,
+		icon = text(item.icon, "Star") :: string,
+		count = count(item.count),
+		target = target,
+		start = math.min(count(item.from), target - 1),
+		stars = if done then QuestTabsViewRules.ROUND else claimed % QuestTabsViewRules.ROUND,
+		tiers = QuestTabsViewRules.ROUND,
+		reward = reward,
+		title = nil,
+		ready = not done and item.ready == true,
+		done = done,
+	}
+end
+
+-- One title as issue 2184's TitleRules.cleanEntries gives it: key, name, icon (its bonus picture), trackIcon, tier,
+-- owned, worn, owns and wears (the bonus percent owned and worn).
+local function fromTitle(item: { [any]: any }): Title?
+	local id, name = text(item.key), text(item.name)
+	if id == nil or name == nil then
+		return nil
+	end
+	local owned = item.owned == true
+	local owns, wears = count(item.owns), count(item.wears)
+	return {
+		id = id,
+		name = name,
+		icon = text(item.icon, text(item.trackIcon, "Crown")) :: string,
+		owned = owned,
+		worn = owned and item.worn == true,
+		from = nil, -- a locked title says "Win more stars"; its picture shows the bonus
+		bonus = if owns > 0 or wears > 0 then `+{owns}% owned, +{wears}% worn` else nil,
+	}
+end
+
 -- The awards as the controller hands them, read with care: anything that is not a track or a title is left out.
+-- `tracks` and `titles` are this module's own shapes; `rows` and `titleEntries` are issue 2184's, as its
+-- Achievements remote sends them.
 function QuestTabsViewRules.clean(raw: unknown): Awards
 	local out: Awards = { tracks = {}, titles = {} }
 	if type(raw) ~= "table" then
@@ -114,13 +175,31 @@ function QuestTabsViewRules.clean(raw: unknown): Awards
 						icon = text(item.icon, "Star") :: string,
 						count = count(item.count),
 						target = math.max(1, count(item.target)),
+						start = 0,
 						stars = math.min(count(item.stars), tiers),
 						tiers = tiers,
 						reward = text(item.reward),
 						title = text(item.title),
 						ready = item.ready == true,
+						done = false,
 					})
 				end
+			end
+		end
+	end
+	if type(box.rows) == "table" then
+		for _, item in box.rows do
+			local track = if type(item) == "table" then fromRow(item) else nil
+			if track then
+				table.insert(out.tracks, track)
+			end
+		end
+	end
+	if type(box.titleEntries) == "table" then
+		for _, item in box.titleEntries do
+			local title = if type(item) == "table" then fromTitle(item) else nil
+			if title then
+				table.insert(out.titles, title)
 			end
 		end
 	end
@@ -148,7 +227,7 @@ end
 
 -- Whether a track has won every star.
 function QuestTabsViewRules.full(track: Track): boolean
-	return track.stars >= track.tiers and not track.ready
+	return track.done or (track.stars >= track.tiers and not track.ready)
 end
 
 -- The bar's fill, 0 to 1 (full once every star is won).
@@ -156,7 +235,8 @@ function QuestTabsViewRules.fill(track: Track): number
 	if QuestTabsViewRules.full(track) or track.ready then
 		return 1
 	end
-	return math.clamp(track.count / track.target, 0, 1)
+	local span = track.target - track.start
+	return if span > 0 then math.clamp((track.count - track.start) / span, 0, 1) else 0
 end
 
 -- The bar's words: "12 / 50", the target once the track is full.

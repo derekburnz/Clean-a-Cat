@@ -99,6 +99,79 @@ return function()
 			expect(awards.titles[2].icon).to.equal("Crown")
 		end)
 
+		it("reads the achievements remote's rows and titles (issue 2184)", function()
+			local awards = QuestTabsViewRules.clean({
+				rows = {
+					{
+						key = "wash",
+						icon = "Paw",
+						text = "Wash cats",
+						tier = 7,
+						count = 130,
+						target = 200,
+						from = 100,
+						ready = false,
+						done = false,
+						coins = 500,
+						crate = true,
+					},
+					{
+						key = "stars",
+						icon = "Star",
+						text = "Five star washes",
+						tier = 2,
+						count = 50,
+						target = 50,
+						from = 10,
+						ready = true,
+						done = false,
+						coins = 120,
+					},
+					{
+						key = "max",
+						icon = "Coins",
+						text = "Earn coins",
+						tier = 20,
+						count = 9,
+						target = 9,
+						from = 9,
+						done = true,
+					},
+					{ text = "No key" },
+				},
+				titleEntries = {
+					{
+						key = "t1",
+						name = "Rookie",
+						icon = "Bolt",
+						trackIcon = "Paw",
+						tier = 1,
+						owned = true,
+						worn = false,
+						owns = 2,
+						wears = 5,
+					},
+					{ key = "t2", name = "Pro", trackIcon = "Paw", tier = 2, owned = false },
+				},
+			})
+			expect(#awards.tracks).to.equal(3)
+			local wash = awards.tracks[1]
+			expect(wash.id).to.equal("wash")
+			expect(wash.name).to.equal("Wash cats")
+			expect(wash.stars).to.equal(2) -- 7 claimed: a full round of five and two
+			expect(wash.tiers).to.equal(QuestTabsViewRules.ROUND)
+			expect(QuestTabsViewRules.fill(wash)).to.be.near(0.3)
+			expect(QuestTabsViewRules.nextLine(wash)).to.equal("Next star: 500 coins + crate")
+			expect(awards.tracks[2].ready).to.equal(true)
+			expect(QuestTabsViewRules.full(awards.tracks[3])).to.equal(true)
+			expect(awards.tracks[3].stars).to.equal(QuestTabsViewRules.ROUND)
+			expect(#awards.titles).to.equal(2)
+			expect(awards.titles[1].icon).to.equal("Bolt")
+			expect(QuestTabsViewRules.titleLine(awards.titles[1])).to.equal("+2% owned, +5% worn")
+			expect(awards.titles[2].icon).to.equal("Paw")
+			expect(QuestTabsViewRules.titleLine(awards.titles[2])).to.equal("Win more stars")
+		end)
+
 		it("reads nil or junk as no awards", function()
 			expect(#QuestTabsViewRules.clean(nil).tracks).to.equal(0)
 			expect(#QuestTabsViewRules.clean({ tracks = 5 }).tracks).to.equal(0)
@@ -118,6 +191,8 @@ return function()
 				reward = "200 coins",
 				title = "Rookie Washer",
 				ready = false,
+				start = 0,
+				done = false,
 			}
 			for key, value in overrides do
 				t[key] = value
