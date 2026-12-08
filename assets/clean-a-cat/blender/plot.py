@@ -125,6 +125,9 @@ SPOTS = {
     # the daily treats board (#1772): on the front wall's inner face right of the door, its middle 7.4 up, so its
     # bottom (5.4) clears the tools board standing in front of it; facing into the room
     "TreatsBoardSpot": (13.5, ROOM_Y[0], 7.4, 180.0),
+    # the feedback stand (#1766): against the right wall a few steps in from the door, past the gift stand and short
+    # of station 3, facing across the room; its pad is 2.4 in front, its little board toward the back
+    "SpotFeedback": (16.2, -5.6, 0.0, 270.0),
     # The workers' wash stands (#527). Grown to 5.4 wide (#878), two fill the 12 studs of back wall between the doors
     # (BACK_DOOR's end to VIP_DOOR's start) and Jo, the first hire, stands alone right of the VIP door, so each hire
     # pad reads as its own spot (Design-Agent: pad centres at least 5 studs apart).
@@ -911,6 +914,7 @@ def _big_spots():
     d0, d1 = BIG_DISPLAY
     s["SpotSign"] = ((d0 + d1) / 2, ROOM_Y[0] - WALL_T, 8.2, 0.0)     # on the wall over the display window
     s["TreatsBoardSpot"] = ((d0 + d1) / 2, ROOM_Y[0], 9.2, 180.0)     # inside, over the display window (#1772)
+    s["SpotFeedback"] = (15.0, -10.0, 0.0, 180.0)      # right of the door, in front of the display seat, facing in (#1766)
     # the Build menu's outside builds (builds.py, 2026-11-30): the Front Garden on the ground under the display window,
     # the Spa Sign over the entrance on the wall's outside face, and the counter tiers over the counter window's
     # counter (the middle of the window on the wall's inner face, on the floor)
@@ -1062,6 +1066,9 @@ def _inside_spots():
     s["SpotFishTank"] = (BIG_ROOM_X[0], -8.0, 3.4, 90.0)
     s["SpotPlant1"] = (ENTRANCE[0] - 1.7, ROOM_Y[0] + 1.6, 0.0, 0.0)
     s["SpotPlant2"] = (BIG_ROOM_X[0] + 1.6, ROOM_Y[0] + 1.6, 0.0, 0.0)
+    # the feedback stand (#1766): the lobby's right side has the waiting seats, so it stands left of the door, between
+    # plant 1 and the waiting seats, facing into the lobby
+    s["SpotFeedback"] = (-5.0, ROOM_Y[0] + 3.5, 0.0, 180.0)
     return s
 
 
