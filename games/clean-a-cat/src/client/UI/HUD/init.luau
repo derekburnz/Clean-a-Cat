@@ -356,6 +356,22 @@ local function redraw()
 	p.friendTap:SetAttribute("Says", friendText or "")
 	p.friendChip.BackgroundTransparency = fade
 	p.friendEdge.Transparency = fade
+	-- (hudPolish) no white chip behind the picture and "+10%": white words with an ink outline, as the coins
+	local bareChip = polish and awayLine == nil
+	if bareChip then
+		p.friendChip.BackgroundTransparency = 1
+		p.friendEdge.Transparency = 1
+		p.friendText.TextColor3 = Kit.WHITE
+	end
+	local wordEdge = p.friendText:FindFirstChild("PolishEdge") :: UIStroke?
+	if wordEdge == nil and bareChip then
+		local made = Kit.stroke(p.friendText, 2)
+		made.Name = "PolishEdge"
+		wordEdge = made
+	end
+	if wordEdge then
+		wordEdge.Enabled = bareChip
+	end
 	p.friends.Position = UDim2.new(
 		1,
 		-EDGE,
