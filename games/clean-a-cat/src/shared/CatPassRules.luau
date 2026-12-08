@@ -11,6 +11,7 @@
 --   * no level is ever sold.
 -- The save keeps it all in save.catPass (Pass). Pure, so tests/specs/CatPassRules.spec.luau covers it;
 -- CatPassService counts, pays and takes the claims.
+local ChristmasRules = require(script.Parent:WaitForChild("ChristmasRules"))
 local LiveFlags = require(script.Parent:WaitForChild("LiveFlags"))
 
 local CatPassRules = {}
@@ -95,7 +96,7 @@ end
 
 -- What one level gives on one track.
 export type Reward = {
-	kind: string, -- "coins", "supply", "crate", "credit", "outfit", "theme", "pet" or "frame"
+	kind: string, -- "coins", "supply", "crate", "credit", "outfit", "theme", "pet", "frame" or "bells"
 	coins: number?,
 	item: string?, -- a SupplyRules item, an outfit or theme key, the pet's kind
 	count: number?, -- uses of a supply, crates, credits; 1 when nil
@@ -106,6 +107,10 @@ export type Reward = {
 	text: string, -- the reward's words
 	icon: string, -- a UI Icons key
 	also: Reward?, -- a second reward on the same level (the paid track's level 30)
+	-- (switch passChristmas, issue 2207) the Christmas Pass's own rewards:
+	event: boolean?, -- an outfit or theme that is a Winter Bells item (ChristmasRules.ITEMS), kept in save.bellsItems
+	source: string?, -- for an event item, its ChristmasRules source: "pass" on the free track, "robux" on the paid one
+	instead: Reward?, -- given in its place when it cannot be given: the event item is owned already, or the event ended
 }
 
 local function made(reward: Reward): Reward
@@ -288,23 +293,130 @@ local function paidEarlyTrack(season: Season): { Reward }
 	return track
 end
 
+-- (switch passChristmas, issue 2207; Derek's Christmas Pass, look from PR 2204) While the Winter Bells event runs
+-- (christmasEvent and its dates, ChristmasRules.running) and this switch is on, the season's tracks give Christmas
+-- items on some levels. The level count, the points and the paid track's price do not change, and neither do the
+-- coins, supplies, Finish now, Royal Crates and the season pet. Table: docs/design/clean-a-cat/features/catpass.md.
+--   * Free track: Winter Bells outfits and a spa look (source "pass": they count for the collection luck), bells,
+--     and snow globe rolls. Each keeps the season's own reward as `instead`, given when the item is owned already
+--     or the event has ended by the claim. Bells on the track: 750 in all (450, and 300 standing in for the rolls),
+--     under a tenth of the shop (ChristmasRules.ITEMS adds to 9,100), and outside the daily cap.
+--   * Paid track: its five outfits and walls become Winter Bells items (source "robux": looks only, no luck is sold)
+--     and the season's own item comes `also`, so an owner gets more, never less. No bells and no rolls on it: nothing
+--     random and no event currency is bought with Robux through the pass.
+--   * Claimed levels keep what they gave; only unclaimed levels change. When the event ends (Jan 4, before the
+--     season's end on Jan 7) the season's own rewards come back for what is left, and a season that rolls over pays
+--     its own rewards as before.
+CatPassRules.XMAS_FLAG = "passChristmas"
+
+-- (issue 2207) Snow globe rolls wait for the globe's picture (Icons.GachaGlobe has none yet, model issue in the PR):
+-- until then each roll level gives ROLL_BELLS bells a roll, the price of one roll (EventGachaRules.BELLS[1]), as its
+-- stand-in. The rolls come as free tokens spent at the booth, where the odds show, in the follow-up issue.
+CatPassRules.ROLL_BELLS = 100
+CatPassRules.XMAS_ROLLS = table.freeze({ [9] = 1, [21] = 2 }) :: { [number]: number }
+
+-- The Winter Bells items' names as a tile says them (PassWearRules.NAMES, which needs these rules, has the same).
+local EVENT_NAMES = table.freeze({
+	SantaHat = "Santa hat",
+	KnitScarf = "Knit scarf",
+	ReindeerAntlers = "Reindeer antlers",
+	ElfHat = "Elf hat",
+	SnowflakeCollar = "Snowflake collar",
+	Wreath = "Wreath",
+	StringLights = "String lights",
+	SnowyRoof = "Snowy roof",
+	LitTree = "Lit tree",
+	GingerbreadCounter = "Gingerbread counter",
+}) :: { [string]: string }
+
+local function bells(amount: number, text: string?): Reward
+	return made({ kind = "bells", count = amount, text = text or `{amount} bells`, icon = "WinterBell" })
+end
+
+local function eventItem(id: string, source: string, instead: Reward?, also: Reward?): Reward
+	local entry = ChristmasRules.itemOf(id)
+	assert(entry and entry.kind ~= "pet", `CatPassRules: {id} is not a Winter Bells outfit or look`)
+	return made({
+		kind = entry.kind,
+		item = id,
+		event = true,
+		source = source,
+		text = EVENT_NAMES[id] or id,
+		icon = `Bells{id}`, -- BellViewRules.icon: the Christmas Shop's picture
+		instead = instead,
+		also = also,
+	})
+end
+
+-- The free track's Christmas levels: what each level gives while the event runs.
+local function christmasFree(base: { Reward }): { Reward }
+	local track = table.clone(base)
+	local function swap(level: number, reward: Reward)
+		local copy: Reward = table.clone(reward :: any) :: any
+		copy.instead = base[level]
+		track[level] = made(copy)
+	end
+	swap(4, bells(100))
+	swap(6, eventItem("SantaHat", "pass"))
+	swap(10, eventItem("Wreath", "pass"))
+	swap(13, bells(150))
+	swap(18, eventItem("KnitScarf", "pass"))
+	swap(27, bells(200))
+	swap(29, eventItem("ElfHat", "pass"))
+	for level, rolls in CatPassRules.XMAS_ROLLS do
+		swap(level, bells(rolls * CatPassRules.ROLL_BELLS))
+	end
+	return track
+end
+
+-- The paid track's outfits and walls, by item, and the Winter Bells item that leads each while the event runs.
+CatPassRules.XMAS_PAID = table.freeze({
+	FlowerCrown = "ReindeerAntlers",
+	Scarf = "SnowflakeCollar",
+	TopHat = "LitTree",
+	Peach = "StringLights",
+	Lilac = "SnowyRoof",
+}) :: { [string]: string }
+
+local function christmasPaid(base: { Reward }): { Reward }
+	local track = table.clone(base)
+	for level, reward in base do
+		local id = if reward.item then CatPassRules.XMAS_PAID[reward.item] else nil
+		if id and (reward.kind == "outfit" or reward.kind == "theme") then
+			track[level] = eventItem(id, ChristmasRules.PAID, nil, reward)
+		end
+	end
+	return track
+end
+
+-- Whether the Christmas tracks are in use at the event clock's now: both switches and the event's dates.
+function CatPassRules.christmas(): boolean
+	return LiveFlags.isOn(CatPassRules.XMAS_FLAG)
+		and ChristmasRules.running(LiveFlags.isOn(ChristmasRules.FLAG), ChristmasRules.now())
+end
+
 local tracks: { [string]: { Reward } } = {}
 
 -- The 30 rewards of `track` ("free" or "paid") in `season`, by level. `early` is the passPaidEarly switch (read
--- from LiveFlags when nil): the paid track in its new order.
-function CatPassRules.rewards(season: Season, track: string, early: boolean?): { Reward }
+-- from LiveFlags when nil): the paid track in its new order. `xmas` is the Christmas Pass (CatPassRules.christmas()
+-- when nil).
+function CatPassRules.rewards(season: Season, track: string, early: boolean?, xmas: boolean?): { Reward }
 	local paid = track == CatPassRules.PAID
 	local new = paid
 		and (if early == nil then LiveFlags.isOn(CatPassRules.PAID_EARLY_FLAG) else early)
-	local key = `{season.number}.{track}{if new then ".early" else ""}`
+	local festive = if xmas == nil then CatPassRules.christmas() else xmas
+	local key = `{season.number}.{track}{if new then ".early" else ""}{if festive then ".xmas" else ""}`
 	local found = tracks[key]
 	if found == nil then
-		found = table.freeze(
-			if new
-				then paidEarlyTrack(season)
-				elseif paid then paidTrack(season)
-				else freeTrack(season)
-		)
+		local base = if festive
+			then CatPassRules.rewards(season, track, new, false)
+			elseif new then paidEarlyTrack(season)
+			elseif paid then paidTrack(season)
+			else freeTrack(season)
+		if festive then
+			base = if paid then christmasPaid(base) else christmasFree(base)
+		end
+		found = table.freeze(base)
 		tracks[key] = found
 	end
 	return found

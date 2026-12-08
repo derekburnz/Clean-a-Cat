@@ -14,11 +14,13 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CatPassRules = require(Shared:WaitForChild("CatPassRules"))
+local ChristmasRules = require(Shared:WaitForChild("ChristmasRules"))
 local Guard = require(Shared:WaitForChild("Guard"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local QuestRules = require(Shared:WaitForChild("QuestRules"))
 local SaveSchema = require(Shared:WaitForChild("SaveSchema"))
 
+local BellService = require(script.Parent:WaitForChild("BellService"))
 local BuildService = require(script.Parent:WaitForChild("BuildService")) :: any
 local DataService = require(script.Parent:WaitForChild("DataService"))
 local GuideService = require(script.Parent:WaitForChild("GuideService"))
@@ -48,6 +50,23 @@ local function paidOn(season: CatPassRules.Season): boolean
 		and CatPassRules.sells(season, os.time()) -- not in a season's last minutes (issue 1968)
 end
 
+-- (switch passChristmas, issue 2207) The reward a Christmas Pass level really gives now: a Winter Bells item already
+-- owned, or bells or an item once the event has ended, give the season's own reward kept as `instead`. A paid track
+-- item owned already still gives its `also`, so an owner never loses a level.
+local function settle(save: SaveSchema.Save, reward: CatPassRules.Reward): CatPassRules.Reward?
+	local fallback = reward.instead
+	if reward.kind == "bells" then
+		return if BellService.running() then reward else fallback
+	end
+	if reward.event then
+		local owned = ChristmasRules.cleanOwned((save :: any).bellsItems)
+		if not BellService.running() or table.find(owned, reward.item or "") then
+			return fallback or reward.also
+		end
+	end
+	return reward
+end
+
 -- Gives `reward` into the save; returns the coins it paid, to be shown once by the caller. `from` is for analytics.
 local function give(
 	player: Player,
@@ -57,9 +76,31 @@ local function give(
 	from: string
 ): number
 	local coins = 0
+	local settled = settle(save, reward)
+	if settled == nil then
+		return 0
+	elseif settled ~= reward then
+		return give(player, save, pass, settled, from)
+	end
 	local count = math.max(1, reward.count or 1)
 	local kind = reward.kind
-	if kind == "coins" then
+	if reward.event and reward.item then
+		-- (passChristmas) a Winter Bells outfit or look: into save.bellsItems with its source, where the Christmas Shop
+		-- keeps them; "robux" on the paid track, so it adds no collection luck
+		local data = save :: any
+		local owned = ChristmasRules.cleanOwned(data.bellsItems)
+		local entry = ChristmasRules.itemOf(reward.item)
+		if entry and BellService.give(player, data, owned, entry, reward.source or ChristmasRules.PAID) then
+			NetService.fire(player, "BellItems", owned)
+		elseif reward.instead then
+			coins += give(player, save, pass, reward.instead, from)
+		end
+	elseif kind == "bells" then
+		-- (passChristmas) settle has checked the event runs; a refusal still pays the level's own reward
+		if not BellService.fromPass(player, save, count) and reward.instead then
+			coins += give(player, save, pass, reward.instead, from)
+		end
+	elseif kind == "coins" then
 		coins += reward.coins or 0
 	elseif kind == "supply" and reward.item then
 		-- what does not fit is paid in coins by SupplyService; with spaSupplies off, all of it at its worth
@@ -219,9 +260,11 @@ local function onClaim(player: Player, rawTrack: unknown, rawLevel: unknown, ...
 	if reward == nil then
 		return
 	end
+	-- (passChristmas) the notice names what the level really gives, read before the give changes what is owned
+	local shown = settle(save, reward) or reward
 	giveAll(player, save, pass, { reward }, "catpass")
 	Telemetry.event(player, "catpass_claim", level, { track })
-	NetService.notice(player, `{reward.text}!`, "info", reward.icon)
+	NetService.notice(player, `{shown.text}!`, "info", shown.icon)
 	show(player, pass, season)
 end
 
@@ -304,7 +347,7 @@ function CatPassService.Start()
 	DataService.onLoaded:Connect(function(player: Player)
 		refresh(player)
 	end)
-	for _, flag in { CatPassRules.FLAG, CatPassRules.PAID_FLAG } do
+	for _, flag in { CatPassRules.FLAG, CatPassRules.PAID_FLAG, CatPassRules.XMAS_FLAG } do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
 			:Connect(refreshAll)
 	end

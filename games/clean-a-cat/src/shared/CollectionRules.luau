@@ -48,7 +48,7 @@ CollectionRules.ICON = "Sparkle" -- the luck picture (BellViewRules.BUFF_ICON.ra
 local KINDS: { [string]: boolean } = { outfit = true, theme = true }
 local passFree: { [string]: boolean } = {}
 for _, season in CatPassRules.SEASONS do
-	for _, reward in CatPassRules.rewards(season, CatPassRules.FREE, false) do
+	for _, reward in CatPassRules.rewards(season, CatPassRules.FREE, false, false) do
 		if KINDS[reward.kind] and reward.item then
 			passFree[CatPassRules.itemKey(reward)] = true
 		end

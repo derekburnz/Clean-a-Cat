@@ -511,4 +511,117 @@ return function()
 			expect(state.paidOn).to.equal(false)
 		end)
 	end)
+
+	describe("CatPassRules Christmas Pass (passChristmas, issue 2207)", function()
+		local ChristmasRules = require(game:GetService("ReplicatedStorage").Shared.ChristmasRules)
+		local CollectionRules = require(game:GetService("ReplicatedStorage").Shared.CollectionRules)
+		local EventGachaRules = require(game:GetService("ReplicatedStorage").Shared.EventGachaRules)
+		local FREE_LEVELS = { 4, 6, 9, 10, 13, 18, 21, 27, 29 }
+
+		it("keeps 30 levels with words and a picture on both tracks", function()
+			for _, early in { false, true } do
+				for _, track in { CatPassRules.FREE, CatPassRules.PAID } do
+					local rewards = CatPassRules.rewards(SEASON, track, early, true)
+					expect(#rewards).to.equal(CatPassRules.LEVELS)
+					for level = 1, CatPassRules.LEVELS do
+						expect(rewards[level].text ~= "").to.equal(true)
+						expect(rewards[level].icon ~= "").to.equal(true)
+					end
+				end
+			end
+		end)
+
+		it("is off unless asked, and leaves the season's tracks as they were", function()
+			expect(CatPassRules.christmas()).to.equal(false)
+			for _, track in { CatPassRules.FREE, CatPassRules.PAID } do
+				expect(CatPassRules.rewards(SEASON, track, nil, false)).to.equal(CatPassRules.rewards(SEASON, track))
+			end
+		end)
+
+		it("changes only the named free levels, each keeping the season's reward as instead", function()
+			local base = CatPassRules.rewards(SEASON, CatPassRules.FREE, false, false)
+			local xmas = CatPassRules.rewards(SEASON, CatPassRules.FREE, false, true)
+			local bells = 0
+			for level = 1, CatPassRules.LEVELS do
+				local reward = xmas[level]
+				if table.find(FREE_LEVELS, level) then
+					expect(reward.instead).to.equal(base[level])
+					if reward.kind == "bells" then
+						bells += reward.count or 0
+					else
+						expect(reward.event).to.equal(true)
+						expect(reward.source).to.equal("pass")
+						local entry = ChristmasRules.itemOf(reward.item) :: ChristmasRules.Item
+						expect(entry.kind).to.equal(reward.kind)
+						expect(reward.icon).to.equal(`Bells{entry.id}`)
+					end
+				else
+					expect(reward).to.equal(base[level])
+				end
+			end
+			local shop = 0
+			for _, entry in ChristmasRules.ITEMS do
+				shop += entry.price
+			end
+			expect(bells).to.equal(750)
+			expect(bells < shop / 10).to.equal(true)
+			expect(xmas[30]).to.equal(base[30]) -- the season pet stays
+		end)
+
+		it("prices a stand-in roll at one snow globe roll", function()
+			expect(CatPassRules.ROLL_BELLS).to.equal(EventGachaRules.BELLS[1])
+			local xmas = CatPassRules.rewards(SEASON, CatPassRules.FREE, false, true)
+			for level, rolls in CatPassRules.XMAS_ROLLS do
+				expect(xmas[level].kind).to.equal("bells")
+				expect(xmas[level].count).to.equal(rolls * CatPassRules.ROLL_BELLS)
+			end
+		end)
+
+		it("gives paid owners every season reward, Christmas looks on top, no bells and no luck", function()
+			for _, early in { false, true } do
+				local base = CatPassRules.rewards(SEASON, CatPassRules.PAID, early, false)
+				local xmas = CatPassRules.rewards(SEASON, CatPassRules.PAID, early, true)
+				local swapped = 0
+				for level = 1, CatPassRules.LEVELS do
+					local reward = xmas[level]
+					expect(reward.kind ~= "bells").to.equal(true)
+					if reward.event then
+						swapped += 1
+						expect(reward.source).to.equal(ChristmasRules.PAID)
+						expect(reward.also).to.equal(base[level])
+						expect(CatPassRules.XMAS_PAID[(base[level].item :: string)]).to.equal(reward.item)
+					else
+						expect(reward).to.equal(base[level])
+					end
+				end
+				expect(swapped).to.equal(5)
+			end
+		end)
+
+		it("gives each Christmas item on one level only", function()
+			local seen: { [string]: boolean } = {}
+			for _, track in { CatPassRules.FREE, CatPassRules.PAID } do
+				for _, reward in CatPassRules.rewards(SEASON, track, false, true) do
+					if reward.event then
+						expect(seen[reward.item :: string]).to.equal(nil)
+						seen[reward.item :: string] = true
+					end
+				end
+			end
+		end)
+
+		it("counts free track items for the collection and not paid track ones", function()
+			expect(ChristmasRules.cleanSources({ SantaHat = "pass" }).SantaHat).to.equal("pass")
+			expect(CollectionRules.count({ "SantaHat" }, nil, { SantaHat = "pass" })).to.equal(1)
+			expect(CollectionRules.count({ "LitTree" }, nil, { LitTree = ChristmasRules.PAID })).to.equal(0)
+		end)
+
+		it("keeps claimed levels claimed whichever table is in use", function()
+			local pass = fresh()
+			pass.points = 10 * CatPassRules.LEVEL_POINTS
+			expect(CatPassRules.claim(pass, SEASON, CatPassRules.FREE, 6)).to.be.ok()
+			expect(CatPassRules.canClaim(pass, CatPassRules.FREE, 6)).to.equal(false)
+			expect(CatPassRules.canClaim(pass, CatPassRules.FREE, 10)).to.equal(true)
+		end)
+	end)
 end

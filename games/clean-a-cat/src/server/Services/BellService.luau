@@ -248,6 +248,17 @@ local function onLoaded(player: Player, save: any)
 	end
 end
 
+-- (switch passChristmas, issue 2207) Bells from a Christmas Pass level: outside the daily cap (the pass has its own
+-- limits), only while the event runs. False when it is not running, so the pass gives the level's other reward.
+function BellService.fromPass(player: Player, save: any, amount: number): boolean
+	if not running() or amount <= 0 then
+		return false
+	end
+	add(player, save, math.floor(amount), "bells_catpass")
+	show(player)
+	return true
+end
+
 -- For EventGachaService (issue 2194): the same booth, clock, bells, give and attributes as the shop.
 BellService.atBooth = atBooth
 BellService.running = running
