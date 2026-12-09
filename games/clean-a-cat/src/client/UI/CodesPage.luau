@@ -105,7 +105,9 @@ local function bar(parent: Instance, o: Opts, width: number, gap: number): TextB
 	redeem.TextSize = o.name + 2
 	redeem.Size = UDim2.fromOffset(redeemW, o.tap)
 	redeem:SetAttribute("Says", "Redeem the code")
-	redeem.Activated:Connect(o.onRedeem)
+	redeem.Activated:Connect(function()
+		o.onRedeem()
+	end)
 	return box
 end
 
