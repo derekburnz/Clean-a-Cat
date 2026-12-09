@@ -137,7 +137,8 @@ local function onRequest(player: Player, rawKey: unknown)
 		return PassService.owns(player, other)
 	end
 	if not Passes.offered(key, owns, LiveFlags.isOn) then
-		return -- 3x Coins before 2x (coinLadder, issue 1031): its card does not show either
+		return -- a coin rung before the one below it: 3x before 2x (coinLadder, issue 1031), 4x before 3x or with
+		-- quadCoins off (issue 2368); its card does not show either
 	end
 	if priceOf(key) ~= nil and OwnerTestService.isTester(player) then
 		-- (ownerTest) this session only: ownedNow, never the save (onLoaded has already run, so it is not copied in)

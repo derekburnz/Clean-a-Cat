@@ -46,6 +46,8 @@ PASSES = [
     # issue 2357 (Derek 2026-12-08): 2x Coins 10 and never on sale (NO_SALE), 3x Coins 39 (19 on the sale)
     ("DoubleCoins", "2x Coins", 10, "Double coins on every cat washed in your spa, by you or your helpers. The tip jar is not changed."),
     ("TripleCoins", "3x Coins", 39, "Triple coins on every cat washed in your spa, by you or your helpers. The tip jar is not changed."),
+    # issue 2368: 4x Coins 79 (39 on the sale), offered in the game only once 3x Coins is owned (switch quadCoins)
+    ("QuadCoins", "4x Coins", 79, "4 times the coins on every cat washed in your spa, by you or your helpers, in place of 3x. The tip jar is not changed."),
     ("SecondBuilder", "Second Builder", 299, "Build a tub or station and a room at the same time."),
     ("GoldenSponge", "Golden Sponge", 99, "Gold bubbles when you scrub, and +200% coins on every cat you wash by hand. With 2x Coins your hand washes pay 4x, with 3x Coins 5x."),
     # Derek 2026-11-27: the pass is "Extra Worker", not the helper's name; the dev pass made as "Lou" is renamed
@@ -77,6 +79,7 @@ ICON_DIR = "assets/clean-a-cat/ui/icons/shop"
 ICONS = {
     "DoubleCoins": "CleanACat_UI_Shop_Coins2x.png",
     "TripleCoins": "CleanACat_UI_Shop_Coins3x.png",
+    "QuadCoins": "CleanACat_UI_Shop_Coins4x.png",
     "SecondBuilder": "CleanACat_UI_Shop_Builder2.png",
     "GoldenSponge": "CleanACat_UI_Shop_GoldenSponge.png",
     "Lou": "CleanACat_UI_Shop_ExtraWorker.png",
@@ -275,6 +278,9 @@ def make(kind, wanted, keys, universe, confirm, summary):
             summary.append(f"would make {name} for {price} Robux")
             continue
         fields = [("name", name), ("description", text), ("price", str(price)), ("isForSale", "true")]
+        if kind == "passes":
+            # price optimization off on every pass (Derek 2026-12-08, issue 2357); regional pricing has no API field
+            fields.append(("isManagedPricingEnabled", "false"))
         body, ctype = multipart(fields)
         # never retried (Review-QA on #852): an error after Roblox made it would make a copy that cannot be deleted,
         # so an unclear answer is checked by listing again

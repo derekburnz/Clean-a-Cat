@@ -12,8 +12,8 @@ end
 
 return function()
 	describe("Passes", function()
-		it("lists the six passes, none created yet", function()
-			expect(#Passes.KEYS).to.equal(6)
+		it("lists the seven passes, none created yet", function()
+			expect(#Passes.KEYS).to.equal(7)
 			for _, key in Passes.KEYS do
 				expect(Passes.IDS[key]).to.be.ok()
 				expect(Passes.INFO[key]).to.be.ok()
@@ -191,7 +191,7 @@ return function()
 			-- one rung at a time: 2x goes once 3x is offered
 			expect(Passes.offered("DoubleCoins", owning({ "DoubleCoins" }), on)).to.equal(false)
 			expect(Passes.offered("DoubleCoins", owning({ "DoubleCoins" }), off)).to.equal(true)
-			expect(#Passes.KEYS - 1).to.equal(Passes.SHOP_CARDS)
+			expect(#Passes.KEYS - 2).to.equal(Passes.SHOP_CARDS) -- one rung of three
 			expect(Passes.offered("Lou", owning({}), off)).to.equal(true)
 		end)
 
@@ -228,6 +228,95 @@ return function()
 			end
 		)
 
+		it("pays 4 times with 4x Coins in place of 3x, never a product (issue 2368)", function()
+			expect(Passes.coinTimes(owning({}))).to.equal(1)
+			expect(Passes.coinTimes(owning({ "DoubleCoins" }))).to.equal(2)
+			expect(Passes.coinTimes(owning({ "DoubleCoins", "TripleCoins" }))).to.equal(3)
+			expect(Passes.coinTimes(owning({ "DoubleCoins", "TripleCoins", "QuadCoins" }))).to.equal(
+				4
+			)
+			expect(Passes.coinTimes(owning({ "QuadCoins" }))).to.equal(4)
+			-- the highest owned pays: 20 coins become 80, never 20 x 4 x 3 x 2
+			expect(Passes.handExtra(20, owning({ "QuadCoins" }))).to.equal(60)
+			expect(Passes.handExtra(20, owning({ "DoubleCoins", "TripleCoins", "QuadCoins" }))).to.equal(
+				60
+			)
+			-- with the Golden Sponge: 4 x 1.2 = 4.8 times; with spongeBig the shares add, 1 + 3 + 2 = 6 times
+			expect(Passes.handExtra(20, owning({ "QuadCoins", "GoldenSponge" }))).to.equal(76)
+			expect(Passes.handExtra(20, owning({ "QuadCoins", "GoldenSponge" }), true)).to.equal(
+				100
+			)
+			expect(Passes.handExtra(20, owning({ "QuadCoins" }), true)).to.equal(60)
+			-- (coinsAll) a helper's wash: three times as much again
+			expect(Passes.helperExtra(30, owning({ "TripleCoins", "QuadCoins" }), true)).to.equal(
+				90
+			)
+			expect(Passes.helperExtra(30, owning({ "QuadCoins" }), false)).to.equal(0)
+			expect(Passes.handLine(owning({ "TripleCoins", "QuadCoins" }))).to.equal("4x Coins")
+			expect(Passes.handLine(owning({ "QuadCoins", "GoldenSponge" }))).to.equal(
+				"4x Coins and Golden Sponge"
+			)
+			expect(Passes.INFO.QuadCoins.name).to.equal("4x Coins")
+		end)
+
+		it("offers 4x Coins only once 3x is owned, with quadCoins on (issue 2368)", function()
+			local function on(flag: string): boolean
+				return flag == Passes.LADDER_FLAG or flag == Passes.QUAD_FLAG
+			end
+			local function ladderOnly(flag: string): boolean
+				return flag == Passes.LADDER_FLAG
+			end
+			local function quadOnly(flag: string): boolean
+				return flag == Passes.QUAD_FLAG
+			end
+			-- the server's order check (PassService.onRequest asks Passes.offered): 4x needs 3x owned
+			expect(Passes.offered("QuadCoins", owning({}), on)).to.equal(false)
+			expect(Passes.offered("QuadCoins", owning({ "DoubleCoins" }), on)).to.equal(false)
+			expect(Passes.offered("QuadCoins", owning({ "TripleCoins" }), on)).to.equal(true)
+			expect(Passes.offered("QuadCoins", owning({ "DoubleCoins", "TripleCoins" }), on)).to.equal(
+				true
+			)
+			-- 3x from the Starter Pack without 2x still leads to 4x; coinLadder is not needed for this rung
+			expect(Passes.offered("QuadCoins", owning({ "TripleCoins" }), quadOnly)).to.equal(true)
+			-- switch off: never offered, unless already owned (its card says Owned and it still pays)
+			expect(Passes.offered("QuadCoins", owning({ "TripleCoins" }), ladderOnly)).to.equal(
+				false
+			)
+			expect(Passes.offered("QuadCoins", owning({ "QuadCoins" }), ladderOnly)).to.equal(true)
+			-- one rung at a time: 4x takes 3x's place, and 2x stays gone
+			expect(Passes.offered("TripleCoins", owning({ "DoubleCoins", "TripleCoins" }), on)).to.equal(
+				false
+			)
+			expect(Passes.offered("DoubleCoins", owning({ "DoubleCoins", "TripleCoins" }), on)).to.equal(
+				false
+			)
+			expect(
+				Passes.offered("TripleCoins", owning({ "DoubleCoins", "TripleCoins" }), ladderOnly)
+			).to.equal(true)
+			-- before 3x the ladder is as it was
+			expect(Passes.offered("TripleCoins", owning({ "DoubleCoins" }), on)).to.equal(true)
+			expect(Passes.offered("DoubleCoins", owning({}), on)).to.equal(true)
+			-- side by side (coinSideBySide): 4x is never greyed, and once offered it shows alone
+			local function side(flag: string): boolean
+				return on(flag) or flag == Passes.SIDE_FLAG
+			end
+			expect(Passes.shown("QuadCoins", owning({}), side)).to.equal(false)
+			expect(Passes.locked("QuadCoins", owning({}), side)).to.equal(false)
+			expect(Passes.shown("QuadCoins", owning({ "TripleCoins" }), side)).to.equal(true)
+			expect(Passes.shown("TripleCoins", owning({ "TripleCoins" }), side)).to.equal(false)
+			expect(Passes.shown("DoubleCoins", owning({ "TripleCoins" }), side)).to.equal(false)
+			expect(Passes.shown("TripleCoins", owning({}), side)).to.equal(true)
+			for _, key in Passes.KEYS do
+				local count = 0
+				for _, rung in { "DoubleCoins", "TripleCoins", "QuadCoins" } do
+					if Passes.offered(rung, owning({ key }), on) then
+						count += 1
+					end
+				end
+				expect(count).to.equal(1)
+			end
+		end)
+
 		it("names the recap line from one of its known words", function()
 			expect(Passes.handLine(owning({}))).to.equal(nil)
 			for _, list in
@@ -237,6 +326,8 @@ return function()
 					{ "DoubleCoins", "GoldenSponge" },
 					{ "TripleCoins" },
 					{ "TripleCoins", "GoldenSponge" },
+					{ "QuadCoins" },
+					{ "QuadCoins", "GoldenSponge" },
 				}
 			do
 				local line = Passes.handLine(owning(list)) :: string

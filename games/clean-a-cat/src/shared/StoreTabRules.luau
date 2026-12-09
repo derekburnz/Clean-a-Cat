@@ -9,7 +9,7 @@
 --   Featured  the Starter Pack while its clock runs (one wide card), then the passes on the launch sale, then the
 --             two best passes not owned yet (ShopViewRules.FEATURE_ORDER)
 --   Passes    every pass but the coin boosts
---   Boosts    2x Coins and 3x Coins (BOOSTS)
+--   Boosts    2x, 3x and 4x Coins (BOOSTS)
 --   Crates    the Robux crate rows (CrateViewRules.shopRows, only while PolicyService allows paid random items). A tap
 --             opens the crate window with its chance list, where the buy button is: chances always show first (rule 9)
 --   CatPass   one card that opens the CatPass window, the one place to buy the paid track; only with catPass on
@@ -45,7 +45,7 @@ StoreTabRules.TABS = table.freeze({
 
 -- The passes on the Boosts tab: what pays more coins on every wash.
 StoreTabRules.BOOSTS =
-	table.freeze({ DoubleCoins = true, TripleCoins = true }) :: { [string]: boolean }
+	table.freeze({ DoubleCoins = true, TripleCoins = true, QuadCoins = true }) :: { [string]: boolean }
 
 -- kind: "pass" buys the pass (Roblox's prompt), "crate" opens the crate window on the shop crate, "starter" opens the
 -- Starter Pack window, "catpass" opens the CatPass window. `wide` is the Featured pack card, a whole row.
@@ -268,6 +268,7 @@ StoreTabRules.FEATURED_MOST = 4 -- the big card and three under it: Featured fit
 local TAGS: { [string]: string } = {
 	DoubleCoins = "+100% coins",
 	TripleCoins = "+200% coins",
+	QuadCoins = "+300% coins",
 	GoldenSponge = "+20% coins",
 	SecondBuilder = "2 builds",
 	Lou = "+1 helper",
@@ -286,9 +287,9 @@ function StoreTabRules.tagOf(key: string, isOn: IsOn?): string?
 end
 
 -- (shopLook) Featured, the Cat Cafe order (monetization deep dive, pick 6): the Starter Pack while its clock runs,
--- then the next coin step (2x, or 3x once 2x is owned), then the CatPass, then the best passes not owned
--- (ShopViewRules.FEATURE_ORDER, then shop order), FEATURED_MOST in all. The first is the big card. Owned and
--- greyed passes never show here.
+-- then the next coin step (2x, 3x once 2x is owned, 4x once 3x is owned), then the CatPass, then the best passes
+-- not owned (ShopViewRules.FEATURE_ORDER, then shop order), FEATURED_MOST in all. The first is the big card. Owned
+-- and greyed passes never show here.
 function StoreTabRules.featuredLook(input: Input): { Entry }
 	local out: { Entry } = {}
 	local taken: { [string]: boolean } = {}
