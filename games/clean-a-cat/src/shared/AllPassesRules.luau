@@ -62,7 +62,11 @@ local RUNG_NEEDS = table.freeze({
 
 -- Whether pass `key` can be bought one by one today, by the ladder's path if it is a rung.
 function AllPassesRules.sellable(key: string, isOn: (flag: string) -> boolean): boolean
-	for _, flag in RUNG_NEEDS[key] or {} do
+	local needs: { string }? = RUNG_NEEDS[key]
+	if needs == nil then
+		return true
+	end
+	for _, flag in needs do
 		if not isOn(flag) then
 			return false
 		end
