@@ -14,10 +14,12 @@
 -- The white and pink look (issue 2543): cream body, pink band, berry brown outline, no purple. Nothing here buys.
 --
 --   TownGiftRoll.play(reward, left)   queues one pop-up; plays now when none is showing
+--   TownGiftRoll.pose(reward, left, pose) / TownGiftRoll.clear()   the UI gate's still moments and its close
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
+local Workspace = game:GetService("Workspace")
 
 local TownGiftRules =
 	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("TownGiftRules"))
@@ -31,7 +33,9 @@ local Portraits = require(script.Parent:WaitForChild("Portraits"))
 local TownGiftRoll = {}
 
 -- design px
-local CARD_W, CARD_H = 560, 440
+local CARD_W, CARD_H = 560, 410
+local TOP_ROOM = 62 -- px over the card for Roblox's top bar
+local BUTTON = 60 -- design px: round buttons stay 44 real px at the smallest scale
 local BAND_H = 66
 local WINDOW_W, WINDOW_H = 520, 176
 local TILE_W, TILE_H = 124, 152
@@ -52,8 +56,11 @@ local PINK_DEEP = Color3.fromHex("F2628F")
 local BERRY = Color3.fromHex("5A2B36") -- the warm dark outline in place of purple
 local GREEN = Color3.fromHex("3FA868")
 
+export type Pose = "roll" | "reveal" | "odds"
+
 local queue: { { reward: TownGiftRules.Reward, left: number } } = {}
 local showing = false
+local current: ScreenGui? = nil
 
 local function frame(
 	name: string,
@@ -166,7 +173,7 @@ local function oddsCard(card: Frame): Frame
 	if outline then
 		outline.Color = BERRY
 	end
-	local close = roundButton("Close", band, 48, Color3.fromHex("F23D4F"))
+	local close = roundButton("Close", band, BUTTON, Color3.fromHex("F23D4F"))
 	close.AnchorPoint = Vector2.new(1, 0.5)
 	close.Position = UDim2.new(1, -14, 0.5, 0)
 	local x = Kit.outlined("X", close)
@@ -180,12 +187,12 @@ local function oddsCard(card: Frame): Frame
 	local list =
 		frame("List", sheet, UDim2.new(1, -32, 1, -BAND_H - 16), UDim2.fromOffset(16, BAND_H + 8))
 	local layout = Instance.new("UIListLayout")
-	layout.Padding = UDim.new(0, 4)
+	layout.Padding = UDim.new(0, 2)
 	layout.SortOrder = Enum.SortOrder.LayoutOrder
 	layout.Parent = list
 	for index, row in TownGiftRules.oddsRows() do
 		local line =
-			frame(`Row{index}`, list, UDim2.new(1, 0, 0, 48), UDim2.fromOffset(0, 0), Kit.WHITE)
+			frame(`Row{index}`, list, UDim2.new(1, 0, 0, 42), UDim2.fromOffset(0, 0), Kit.WHITE)
 		line.LayoutOrder = index
 		Kit.corner(line, UDim.new(0, 12))
 		local edge = Kit.stroke(line, 2)
@@ -198,7 +205,7 @@ local function oddsCard(card: Frame): Frame
 			Kit.RARITY[row.rarity]
 		)
 		Kit.corner(bar, UDim.new(1, 0))
-		local pic = frame("Pic", line, UDim2.fromOffset(40, 40), UDim2.fromOffset(20, 4))
+		local pic = frame("Pic", line, UDim2.fromOffset(36, 36), UDim2.fromOffset(20, 3))
 		picture(row.pet, row.icon, row.rarity, pic)
 		local name = words("Name", line, row.text, 22, BERRY)
 		name.TextXAlignment = Enum.TextXAlignment.Left
@@ -257,8 +264,9 @@ local function sparkle(holder: Frame, color: Color3)
 	end
 end
 
-local function play(reward: TownGiftRules.Reward, left: number, finished: () -> ())
-	local still = Comfort.reducedMotion()
+-- `pose` (the UI gate only): "roll", "reveal" or "odds" draws that moment held still, with a fixed strip.
+local function play(reward: TownGiftRules.Reward, left: number, finished: () -> (), pose: Pose?)
+	local still = pose ~= nil or Comfort.reducedMotion()
 	local screen = Instance.new("ScreenGui")
 	screen.Name = "CleanACat_TownGiftRoll"
 	screen.DisplayOrder = DISPLAY_ORDER
@@ -267,6 +275,7 @@ local function play(reward: TownGiftRules.Reward, left: number, finished: () -> 
 	screen.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	screen.ResetOnSpawn = false
 	screen.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
+	current = screen
 
 	local dim = Instance.new("TextButton")
 	dim.Name = "Dim"
@@ -286,8 +295,12 @@ local function play(reward: TownGiftRules.Reward, left: number, finished: () -> 
 	rim.Color = BERRY
 	local scale = Instance.new("UIScale")
 	local fitScale = Kit.screenScale()
-	scale.Scale = fitScale * Pop.FROM
+	scale.Scale = if pose then fitScale else fitScale * Pop.FROM
 	scale.Parent = card
+	-- the card's middle: the screen's middle, lowered on a short screen so its top clears Roblox's top bar
+	local camera = Workspace.CurrentCamera
+	local tall = if camera then camera.ViewportSize.Y else 720
+	card.Position = UDim2.new(0.5, 0, 0, math.max(tall / 2, TOP_ROOM + CARD_H * fitScale / 2))
 
 	-- the band: a gift picture and "Gift!", the odds button at the right
 	local band = frame("Band", card, UDim2.new(1, 0, 0, BAND_H), UDim2.fromOffset(0, 0), PINK)
@@ -307,7 +320,7 @@ local function play(reward: TownGiftRules.Reward, left: number, finished: () -> 
 	if titleRim then
 		titleRim.Color = BERRY
 	end
-	local info = roundButton("Info", band, 50, Kit.WHITE)
+	local info = roundButton("Info", band, BUTTON, Kit.WHITE)
 	info.AnchorPoint = Vector2.new(1, 0.5)
 	info.Position = UDim2.new(1, -14, 0.5, 0)
 	local infoPic = frame("Pic", info, UDim2.fromScale(0.72, 0.72), UDim2.fromScale(0.14, 0.14))
@@ -335,7 +348,7 @@ local function play(reward: TownGiftRules.Reward, left: number, finished: () -> 
 		NumberSequenceKeypoint.new(1, 0.6),
 	})
 	fade.Parent = window
-	local random = Random.new()
+	local random = if pose then Random.new(1) else Random.new()
 	local ids = TownGiftRules.strip(reward, STRIP, STOP, function()
 		return random:NextNumber()
 	end)
@@ -381,7 +394,7 @@ local function play(reward: TownGiftRules.Reward, left: number, finished: () -> 
 	reveal.Visible = false
 	reveal.ZIndex = 8
 	local color = Kit.RARITY[reward.rarity] or PINK
-	local rays = frame("Rays", reveal, UDim2.fromOffset(320, 320), UDim2.new(0.5, 0, 0, 120))
+	local rays = frame("Rays", reveal, UDim2.fromOffset(300, 300), UDim2.new(0.5, 0, 0, 108))
 	rays.AnchorPoint = Vector2.new(0.5, 0.5)
 	for index = 1, RAYS do
 		local ray =
@@ -395,7 +408,7 @@ local function play(reward: TownGiftRules.Reward, left: number, finished: () -> 
 		taper.Parent = ray
 	end
 	local big =
-		frame("Prize", reveal, UDim2.fromOffset(168, 168), UDim2.new(0.5, 0, 0, 120), Kit.WHITE)
+		frame("Prize", reveal, UDim2.fromOffset(150, 150), UDim2.new(0.5, 0, 0, 108), Kit.WHITE)
 	big.AnchorPoint = Vector2.new(0.5, 0.5)
 	big.ZIndex = 10
 	Kit.corner(big, UDim.new(0, 26))
@@ -410,7 +423,7 @@ local function play(reward: TownGiftRules.Reward, left: number, finished: () -> 
 	name.AutomaticSize = Enum.AutomaticSize.None
 	name.Text = `{reward.text}!`
 	name.AnchorPoint = Vector2.new(0.5, 0)
-	name.Position = UDim2.new(0.5, 0, 0, 214)
+	name.Position = UDim2.new(0.5, 0, 0, 190)
 	name.Size = UDim2.fromOffset(500, 44)
 	name.ZIndex = 12
 	Kit.shrinkToFit(name, 38)
@@ -420,11 +433,21 @@ local function play(reward: TownGiftRules.Reward, left: number, finished: () -> 
 	end
 	local chip = Kit.rarityChip(reveal, reward.rarity, 30, 1)
 	chip.AnchorPoint = Vector2.new(0.5, 0)
-	chip.Position = UDim2.new(0.5, 0, 0, 262)
+	chip.Position = UDim2.new(0.5, 0, 0, 236)
 	chip.ZIndex = 12
+	-- the chip's ink outlines in berry brown, not the shared purple ink
+	for _, piece in chip:GetDescendants() do
+		if piece:IsA("UIStroke") then
+			(piece :: UIStroke).Color = BERRY
+		end
+	end
+	local chipRim = chip:FindFirstChildOfClass("UIStroke") :: UIStroke?
+	if chipRim then
+		chipRim.Color = BERRY
+	end
 
 	-- the bottom: gifts left today, and the tick button once revealed
-	local leftRow = frame("Left", card, UDim2.fromOffset(220, 40), UDim2.new(0, 20, 1, -58))
+	local leftRow = frame("Left", card, UDim2.fromOffset(220, 40), UDim2.new(0, 20, 1, -54))
 	local leftPic = frame("Pic", leftRow, UDim2.fromOffset(36, 36), UDim2.fromOffset(0, 2))
 	Icons.draw("Gift", leftPic)
 	local leftText = words("Text", leftRow, `{math.max(0, left)} left today`, 22, BERRY)
@@ -434,9 +457,9 @@ local function play(reward: TownGiftRules.Reward, left: number, finished: () -> 
 	local ok = Instance.new("TextButton")
 	ok.Name = "Ok"
 	ok.Text = ""
-	ok.Size = UDim2.fromOffset(150, 58)
+	ok.Size = UDim2.fromOffset(150, BUTTON)
 	ok.AnchorPoint = Vector2.new(1, 1)
-	ok.Position = UDim2.new(1, -20, 1, -14)
+	ok.Position = UDim2.new(1, -20, 1, -10)
 	ok.BackgroundColor3 = GREEN
 	ok.Visible = false
 	ok.Parent = card
@@ -454,7 +477,7 @@ local function play(reward: TownGiftRules.Reward, left: number, finished: () -> 
 	local began = os.clock()
 	local hurry = false
 	local pitch = TILE_W + GAP
-	local jitter = (random:NextNumber() - 0.5) * TILE_W * 0.5
+	local jitter = if pose then 0 else (random:NextNumber() - 0.5) * TILE_W * 0.5
 	local stopAt = (STOP - 1) * pitch + TILE_W / 2 -- the won card's middle along the strip
 	local lastTile = 0
 
@@ -470,6 +493,9 @@ local function play(reward: TownGiftRules.Reward, left: number, finished: () -> 
 		tween(scale, 0.15, { Scale = fitScale * 0.85 })
 		task.delay(0.16, function()
 			screen:Destroy()
+			if current == screen then
+				current = nil
+			end
 			finished()
 		end)
 	end
@@ -486,7 +512,9 @@ local function play(reward: TownGiftRules.Reward, left: number, finished: () -> 
 		else
 			tween(bigScale, 0.35, { Scale = 1 }, Enum.EasingStyle.Back)
 		end
-		sparkle(reveal, color)
+		if pose == nil then
+			sparkle(reveal, color)
+		end
 		local shown = os.clock()
 		local turning: RBXScriptConnection? = nil
 		if not still then
@@ -496,6 +524,10 @@ local function play(reward: TownGiftRules.Reward, left: number, finished: () -> 
 		end
 		ok.Activated:Connect(close)
 		dim.Activated:Connect(close)
+		if pose ~= nil then
+			sheet.Visible = pose == "odds"
+			return
+		end
 		task.spawn(function()
 			while not closed do
 				task.wait(0.5)
@@ -532,8 +564,15 @@ local function play(reward: TownGiftRules.Reward, left: number, finished: () -> 
 		end)
 	end
 
-	tween(scale, 0.25, { Scale = fitScale }, Enum.EasingStyle.Back)
-	if still then
+	if pose == nil then
+		tween(scale, 0.25, { Scale = fitScale }, Enum.EasingStyle.Back)
+	else
+		dim.BackgroundTransparency = DIM
+	end
+	if pose == "roll" then
+		-- mid roll: the strip a card and a half short of the stop
+		place(stopAt - pitch * 1.5)
+	elseif still then
 		landed()
 	else
 		place(TILE_W / 2)
@@ -594,6 +633,24 @@ function TownGiftRoll.play(reward: TownGiftRules.Reward, left: number)
 	if not showing then
 		nextOne()
 	end
+end
+
+-- (UI gate) Draws one moment of the pop-up held still, for the gate's pictures: the roll a card and a half short of
+-- the stop, the reveal, or the reveal with the odds list open.
+function TownGiftRoll.pose(reward: TownGiftRules.Reward, left: number, pose: Pose)
+	TownGiftRoll.clear()
+	showing = true
+	play(reward, left, function() end, pose)
+end
+
+-- Takes away the pop-up showing and any waiting (the gate's close).
+function TownGiftRoll.clear()
+	table.clear(queue)
+	if current then
+		current:Destroy()
+		current = nil
+	end
+	showing = false
 end
 
 return TownGiftRoll
