@@ -321,9 +321,13 @@ local function logJoin(player: Player)
 	local ok, data = pcall(function()
 		return player:GetJoinData()
 	end)
-	local launch = if ok and type(data) == "table" then (data :: any).LaunchData else nil
-	if launch == NotifyRules.COMEBACK_KIND or launch == "build_done" or launch == "hotel_ready" then
-		Telemetry.event(player, "notify_join", 1, { launch })
+	local launch: unknown = if ok and type(data) == "table" then (data :: any).LaunchData else nil
+	if
+		type(launch) == "string"
+		and (launch == NotifyRules.COMEBACK_KIND or launch == "build_done" or launch == "hotel_ready")
+	then
+		local category: string = launch
+		Telemetry.event(player, "notify_join", 1, { category })
 	end
 end
 
