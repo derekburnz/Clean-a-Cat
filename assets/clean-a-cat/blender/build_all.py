@@ -43,6 +43,7 @@ import burrs  # noqa: E402
 import busy_spa  # noqa: E402
 import cats  # noqa: E402
 import coat_table  # noqa: E402
+import codes_stand  # noqa: E402
 import common  # noqa: E402
 import contact_sheet  # noqa: E402
 import crates  # noqa: E402
@@ -90,7 +91,7 @@ def all_assets():
     for module in (stations, tools, props, plot, spa_props, customers, build_props, vip, street, rewards,
                    burrs, busy_spa, opening, loaf, backdrop, boards, foam_puffs, crates, townsfolk, spa_staff,
                    worker_stations, pets, gift, garden, npc_builder, wash_room, backdoor, hotel, builds, outfits, themes, town, town_props, xmas,
-                   advent, group_stand):
+                   advent, codes_stand, group_stand):
         for name, (fn, budget) in module.ASSETS.items():
             out[name] = (fn, budget, module.__name__)
     return out
@@ -190,7 +191,8 @@ def main():
             extra = props.EXTRAS[name]()
         for maker in (tools, plot, spa_props, customers, build_props, street, busy_spa, opening, backdrop,
                       boards, crates, townsfolk, vip, spa_staff, worker_stations, pets, gift,
-                      garden, npc_builder, backdoor, hotel, builds, outfits, themes, town, town_props, xmas, advent, group_stand):
+                      garden, npc_builder, backdoor, hotel, builds, outfits, themes, town, town_props, xmas, advent,
+                      codes_stand, group_stand):
             if name in maker.EXTRAS:
                 extra = maker.EXTRAS[name]()
         if dnest or dattrs:                           # a dirty cat: blobs and tangles ride their piece (dirt.py)
@@ -229,7 +231,8 @@ def main():
         if args.render:
             path = os.path.join(args.docs, "previews", name + ".png")
             os.makedirs(os.path.dirname(path), exist_ok=True)
-            common.render_preview(objs, path, res=(480, 480), samples=args.samples)
+            seen = [o for o in objs if not o.name.endswith(rbx_export.INVISIBLE_OBJECTS)]   # not a `_Barrier` box
+            common.render_preview(seen, path, res=(480, 480), samples=args.samples)
             entry["preview"] = os.path.relpath(path, ROOT)
         manifest.append(entry)
         print(f"{name}: {tris} tris, {parts} parts, {'PASS' if g['pass'] else 'FAIL ' + ', '.join(g['failed'])}")

@@ -292,7 +292,7 @@ TOWN_PINS = {
     "Stall": ("CleanACat_Prop_TravelStall", (), (28, 16)),
     "EventBooth": ("CleanACat_Prop_EventBooth", ("_Christmas_",), (24, 14)),
     "EventBoothChristmas": ("CleanACat_Prop_EventBooth", ("_Plain_",), (24, 14)),
-    "Codes": ("CleanACat_Prop_CodeStall", ("_CodesCircle",), (28, 16)),
+    "Codes": ("CleanACat_Prop_CodeStall", ("_CodesCircle", "_Ring_Glow", "_Ticket_Decor"), (28, 16)),
     "Board": ("CleanACat_Prop_IdeasBoard", (), (24, 12)),
     "Gift": (gift.NAME, (), (28, 22)),
 }

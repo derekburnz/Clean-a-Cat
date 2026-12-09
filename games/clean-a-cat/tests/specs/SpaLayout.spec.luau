@@ -34,7 +34,7 @@ return function()
 		end)
 
 		it(
-			"keeps the moved stands 5 studs apart, clear of the hotel door and inside the walls, on both plots",
+			"keeps the shifted stands 5 studs apart and off the old VIP door's middle, on both plots (VIP door open)",
 			function()
 				for _, big in { false, true } do
 					local function x(name: string): number
@@ -63,6 +63,209 @@ return function()
 			for _, id in { "BrushTable", "Dryer", "BubbleBath", "Pawdicure", "VipRoom", "Garden" } do
 				expect(SpaLayout.tidyHides(id, true)).to.equal(false)
 			end
+		end)
+	end)
+
+	describe("SpaLayout helper stands and tubs clear of walls and doors (issue 2330)", function()
+		-- Measured from the models in assets/clean-a-cat/rbx (read only; the rework is issue 2325, which keeps these):
+		-- the walls' inner faces in the plot frame, the back doors' frames (BackDoorLocked and Open at SpotGardenDoor,
+		-- 3.6 each side; VipLocked at SpotVipDoor, 4.6) and the front door's frame (x -9.4 to -0.6).
+		type Box = { minX: number, maxX: number, minZ: number, maxZ: number }
+		local ROOMS: { [string]: Box } = {
+			small = { minX = -18, maxX = 18, minZ = -16, maxZ = 10 },
+			big = { minX = -24, maxX = 24, minZ = -16, maxZ = 16 },
+			inside = { minX = -24, maxX = 24, minZ = -16, maxZ = 32 },
+		}
+		type Plot = { key: string, big: boolean, inside: boolean }
+		local PLOTS: { Plot } = {
+			{ key = "small", big = false, inside = false },
+			{ key = "big", big = true, inside = false },
+			{ key = "inside", big = true, inside = true },
+		}
+		local HOTEL_HALF = 3.6
+		local VIP_HALF = 4.6
+		local FRONT = { minX = -9.4, maxX = -0.6 }
+		-- A wash stand (CleanACat_Station_WashStand*) with its helper at WorkerSpot, in the stand's frame; a tub
+		-- (CleanACat_Station_Tub)
+		local STAND: Box = { minX = -3.1, maxX = 2.9, minZ = -3.4, maxZ = 3.25 }
+		local TUB: Box = { minX = -3.05, maxX = 3.05, minZ = -2.35, maxZ = 2.35 }
+		local WALL_GAP = 0.75 -- the walls' trim stands 0.27 out; half a stud more
+		local TUB_WALL_GAP = 0.25
+		local DOOR_SIDE = 0.5 -- beside a door's frame
+		-- the clear path in front of a door, from the wall into the room: more than two avatars deep (the small plot's
+		-- Fourth Tub stands 5.95 from the hotel door's wall, beside its path)
+		local DOOR_DEPTH = 5
+		local STAND_GAP = 1
+		local PASS_GAP = 2 -- a player walks between a stand and the wash tub
+		local FIGURE = 1.5 -- the builder's half width
+
+		local function footprint(spot: SpaLayout.Spot, box: Box): Box
+			local out: Box =
+				{ minX = math.huge, maxX = -math.huge, minZ = math.huge, maxZ = -math.huge }
+			for _, x in { box.minX, box.maxX } do
+				for _, z in { box.minZ, box.maxZ } do
+					local p = spot.position + SpaLayout.turn(Vector3.new(x, 0, z), spot.yaw)
+					out.minX = math.min(out.minX, p.X)
+					out.maxX = math.max(out.maxX, p.X)
+					out.minZ = math.min(out.minZ, p.Z)
+					out.maxZ = math.max(out.maxZ, p.Z)
+				end
+			end
+			return out
+		end
+		-- the distance between two boxes (0 when they touch or overlap)
+		local function apart(a: Box, b: Box): number
+			local dx = math.max(0, a.minX - b.maxX, b.minX - a.maxX)
+			local dz = math.max(0, a.minZ - b.maxZ, b.minZ - a.maxZ)
+			return math.max(dx, dz)
+		end
+		local function overlaps(a: Box, b: Box): boolean
+			return a.minX < b.maxX and b.minX < a.maxX and a.minZ < b.maxZ and b.minZ < a.maxZ
+		end
+		local function wallGap(box: Box, room: Box): number
+			return math.min(
+				box.minX - room.minX,
+				room.maxX - box.maxX,
+				box.minZ - room.minZ,
+				room.maxZ - box.maxZ
+			)
+		end
+		-- the clear path in front of each door that is open on the plot
+		local function doorPaths(
+			big: boolean,
+			inside: boolean,
+			room: Box,
+			oneDoor: boolean
+		): { [string]: Box }
+			local function back(name: string, half: number): Box
+				local x = (SpaLayout.plotSpotFor(name, big, inside) :: SpaLayout.Spot).position.X
+				local reach = half + DOOR_SIDE
+				return {
+					minX = x - reach,
+					maxX = x + reach,
+					minZ = room.maxZ - DOOR_DEPTH,
+					maxZ = room.maxZ,
+				}
+			end
+			local paths: { [string]: Box } = {
+				hotel = back("SpotGardenDoor", HOTEL_HALF),
+				front = {
+					minX = FRONT.minX - DOOR_SIDE,
+					maxX = FRONT.maxX + DOOR_SIDE,
+					minZ = room.minZ,
+					maxZ = room.minZ + DOOR_DEPTH,
+				},
+			}
+			if not oneDoor then
+				paths.vip = back("SpotVipDoor", VIP_HALF)
+			end
+			return paths
+		end
+		local function builder(big: boolean, inside: boolean): { Box }
+			local spot =
+				SpaLayout.plotSpotFor(SpaLayout.BUILDER_SPOT, big, inside) :: SpaLayout.Spot
+			local out: { Box } = {}
+			for _, offset in { SpaLayout.KITTEN_OFFSET, SpaLayout.BUILDER_OFFSET } do
+				local p = spot.position + SpaLayout.turn(offset, spot.yaw)
+				table.insert(out, {
+					minX = p.X - FIGURE,
+					maxX = p.X + FIGURE,
+					minZ = p.Z - FIGURE,
+					maxZ = p.Z + FIGURE,
+				})
+			end
+			return out
+		end
+		local NAMES = { "SpotWorkerJo", "SpotWorkerLou", "SpotWorkerSam" }
+		local TUBS = { "SpotTub", "SpotStation2", "SpotStation3", "SpotStation4" }
+
+		it(
+			"stands the helpers at their own spots only with spaTidy on and the back wall's one door",
+			function()
+				for _, plot in PLOTS do
+					local big, inside = plot.big, plot.inside
+					for _, name in NAMES do
+						expect(SpaLayout.standSpotFor(name, true, true, big, inside)).to.be.ok()
+						expect(SpaLayout.standSpotFor(name, false, true, big, inside)).to.equal(nil)
+						expect(SpaLayout.standSpotFor(name, true, false, big, inside)).to.equal(nil)
+					end
+					expect(SpaLayout.standSpotFor("SpotTub", true, true, big, inside)).to.equal(nil)
+				end
+				expect(SpaLayout.ONE_DOOR_FLAG).to.equal(
+					require(game:GetService("ReplicatedStorage").Shared.HotelRules).NO_VIP_FLAG
+				)
+			end
+		)
+
+		it(
+			"keeps every helper stand inside the walls, off the door paths, the builder and each other",
+			function()
+				for _, plot in PLOTS do
+					local key, big, inside = plot.key, plot.big, plot.inside
+					local room = ROOMS[key]
+					local paths = doorPaths(big, inside, room, true)
+					local figures = builder(big, inside)
+					local tub = footprint(
+						SpaLayout.plotSpotFor("SpotTub", big, inside) :: SpaLayout.Spot,
+						TUB
+					)
+					local boxes: { Box } = {}
+					for _, name in NAMES do
+						local spot =
+							SpaLayout.standSpotFor(name, true, true, big, inside) :: SpaLayout.Spot
+						local box = footprint(spot, STAND)
+						local line =
+							`{key} {name} at ({spot.position.X}, {spot.position.Z}): wall {wallGap(
+								box,
+								room
+							)}`
+						expect(wallGap(box, room) >= WALL_GAP).to.equal(true)
+						for door, path in paths do
+							line ..= `, {door} door {apart(box, path)}`
+							expect(overlaps(box, path)).to.equal(false)
+						end
+						for _, figure in figures do
+							expect(apart(box, figure) >= 0.5).to.equal(true)
+						end
+						expect(apart(box, tub) >= PASS_GAP).to.equal(true)
+						for _, other in boxes do
+							expect(apart(box, other) >= STAND_GAP).to.equal(true)
+						end
+						table.insert(boxes, box)
+						print(line)
+					end
+				end
+			end
+		)
+
+		it(
+			"keeps the wash tub and the extra tubs inside the walls and off the door paths",
+			function()
+				for _, plot in PLOTS do
+					local key, big, inside = plot.key, plot.big, plot.inside
+					local room = ROOMS[key]
+					for _, name in TUBS do
+						local box = footprint(
+							SpaLayout.plotSpotFor(name, big, inside) :: SpaLayout.Spot,
+							TUB
+						)
+						expect(wallGap(box, room) >= TUB_WALL_GAP).to.equal(true)
+						for _, path in doorPaths(big, inside, room, false) do
+							expect(overlaps(box, path)).to.equal(false)
+						end
+					end
+				end
+			end
+		)
+
+		it("fails a stand in the hotel door's frame, as Sam's stood (the check bites)", function()
+			local room = ROOMS.inside
+			local old = SpaLayout.plotSpotFor("SpotWorkerSam", true, true) :: SpaLayout.Spot
+			local spot: SpaLayout.Spot =
+				{ position = old.position + SpaLayout.TIDY_SHIFT.SpotWorkerSam, yaw = 0 }
+			local box = footprint(spot, STAND)
+			expect(overlaps(box, doorPaths(true, true, room, true).hotel)).to.equal(true)
+			expect(wallGap(box, room) >= WALL_GAP).to.equal(false)
 		end)
 	end)
 
