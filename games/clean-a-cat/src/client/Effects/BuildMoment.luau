@@ -507,9 +507,10 @@ local function runDrop(scene: DropScene, onStart: (() -> ())?): boolean
 	-- (issue 2571) an error mid-scene must not leave the camera at the build or `playing` stuck true, which would
 	-- refuse every later moment of the visit
 	connection = RunService.PreRender:Connect(function()
-		local ok, err = pcall(step)
-		if not ok then
+		local ok = xpcall(step, function(err: unknown)
 			warn(`[BuildMoment] {err}`)
+		end)
+		if not ok then
 			finish()
 		end
 	end)
@@ -694,9 +695,10 @@ function BuildMoment.play(
 	-- (issue 2571) an error mid-scene must not leave the camera at the build or `playing` stuck true, which would
 	-- refuse every later moment of the visit
 	connection = RunService.PreRender:Connect(function()
-		local ok, err = pcall(step)
-		if not ok then
+		local ok = xpcall(step, function(err: unknown)
 			warn(`[BuildMoment] {err}`)
+		end)
+		if not ok then
 			finish()
 		end
 	end)
