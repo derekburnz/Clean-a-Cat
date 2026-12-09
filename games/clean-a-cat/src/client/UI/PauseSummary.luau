@@ -1,7 +1,7 @@
 --!strict
 -- PauseSummary: the full screen summary behind Roblox's Escape menu (issue 2539, switch pauseSummary, off by
 -- default). An opaque soft backdrop over the whole screen, the top bar strip included (IgnoreGuiInset, no safe area
--- insets), drawn over every ScreenGui of ours so no HUD piece shows through; the game's HUD also steps aside. Two
+-- insets), drawn over every ScreenGui of ours so no HUD piece shows through (the HUD itself stays enabled, issue 2651). Two
 -- cards sit in the strips beside Roblox's menu (PauseSummaryRules.sideWidth): "This visit" with the coins added this
 -- visit, and "Next time" with PauseSummaryRules' rows, each a picture first. With no room beside the menu (phones) only
 -- the backdrop shows. Nothing here is pressable, and it never opens anything by itself.
@@ -211,11 +211,10 @@ local function redraw()
 	if p == nil then
 		return
 	end
+	-- The HUD stays enabled: the opaque backdrop over every ScreenGui of ours already hides it, and turning the HUD
+	-- off and on made an open window refit in a loop (issue 2651: the CatPass window's scale flipped 20 times a second
+	-- in the UI gate).
 	p.gui.Enabled = shown
-	local hud = p.hud
-	if hud then
-		hud.Enabled = not shown
-	end
 	if not shown then
 		return
 	end
