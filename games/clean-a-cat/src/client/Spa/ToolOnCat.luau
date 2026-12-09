@@ -421,12 +421,12 @@ ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. FaintC
 		FaintCursor.show(cursorTaken and LiveFlags.isOn(FaintCursor.FLAG))
 	end)
 
--- (switch faintCursor, issue 2590) Derek on dev, 2026-12-09: "if people click off screen it fully bugs out and can't
--- see cursor on screen or equipment". The game window losing focus, or getting it back, puts the tool away and hands
--- the plain cursor back whatever this module thinks it holds, so a skipped event can never leave the pointer hidden
--- with no tool; the tool comes back with the next mouse move over the wash.
-local function refocus()
-	if not LiveFlags.isOn(FaintCursor.FLAG) then
+-- (issue 2590, a bug fix with switch washTool) Derek on dev, 2026-12-09: "if people click off screen it fully bugs
+-- out and can't see cursor on screen or equipment". Tabbing out puts the tool away and hands the plain cursor back
+-- whatever this module thinks it holds; coming back shows the cursor again (ScrubController then puts the tool back
+-- at the pointer). And every frame: the cursor is never left hidden with no tool shown in its place.
+local function focusLost()
+	if not LiveFlags.isOn(WashToolRules.FLAG) then
 		return
 	end
 	ToolOnCat.hide()
@@ -434,7 +434,26 @@ local function refocus()
 	UserInputService.MouseIconEnabled = true
 	FaintCursor.show(false)
 end
-UserInputService.WindowFocusReleased:Connect(refocus)
-UserInputService.WindowFocused:Connect(refocus)
+local function focusBack()
+	if LiveFlags.isOn(WashToolRules.FLAG) and not cursorTaken then
+		UserInputService.MouseIconEnabled = true
+		FaintCursor.show(false)
+	end
+end
+UserInputService.WindowFocusReleased:Connect(focusLost)
+UserInputService.WindowFocused:Connect(focusBack)
+-- this module is the only place the game hides the cursor, so a hidden cursor it does not hold is always a bug
+RunService.Heartbeat:Connect(function()
+	if not LiveFlags.isOn(WashToolRules.FLAG) then
+		return
+	end
+	local on = shown
+	if cursorTaken and (on == nil or on.model.Parent == nil) then
+		takeCursor(false)
+	elseif not cursorTaken and not UserInputService.MouseIconEnabled then
+		UserInputService.MouseIconEnabled = true
+		FaintCursor.show(false)
+	end
+end)
 
 return ToolOnCat
