@@ -264,7 +264,7 @@ local function perfumeFrame(at: Vector3): CFrame
 	local out = (right * PERFUME_OUT.X + Vector3.yAxis * PERFUME_OUT.Y + back * PERFUME_OUT.Z).Unit
 	local from = at + out * PERFUME_BACK
 	local spray = (at - from).Unit
-	local up = Vector3.yAxis - spray * Vector3.yAxis:Dot(spray)
+	local up = Vector3.yAxis - spray * spray.Y
 	up = if up.Magnitude > 1e-3 then up.Unit else back
 	local x = -up
 	return CFrame.fromMatrix(from, x, spray, x:Cross(spray))
