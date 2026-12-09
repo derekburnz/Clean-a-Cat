@@ -41,7 +41,10 @@ function TierBarRules.progress(row: BuildViewRules.Row): (number, number)
 end
 
 -- `rows` without `picked` (a new list; the rows themselves unchanged).
-function TierBarRules.without(rows: { BuildViewRules.Row }, picked: BuildViewRules.Row?): { BuildViewRules.Row }
+function TierBarRules.without(
+	rows: { BuildViewRules.Row },
+	picked: BuildViewRules.Row?
+): { BuildViewRules.Row }
 	if picked == nil then
 		return rows
 	end

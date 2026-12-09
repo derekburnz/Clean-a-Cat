@@ -5,7 +5,15 @@ return function()
 	local TierBarRules = require(Shared:WaitForChild("TierBarRules"))
 
 	local function row(id: string, state: string, tier: number?): BuildViewRules.Row
-		return { kind = "build", id = id, name = id, say = "", state = state, icon = "", tier = tier }
+		return {
+			kind = "build",
+			id = id,
+			name = id,
+			say = "",
+			state = state,
+			icon = "",
+			tier = tier,
+		}
 	end
 
 	describe("TierBarRules.pick", function()

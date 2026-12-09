@@ -537,7 +537,15 @@ function SideButtons.find(window: string): TextButton?
 end
 
 function SideButtons.onChanged(fn: () -> ())
-	local names = { HUD_FLAG, TIDY_FLAG, ARROW_FLAG, SETTINGS_MAIN_FLAG, QUICK_FLAG, POLISH.flag, MenuIcons.FLAG }
+	local names = {
+		HUD_FLAG,
+		TIDY_FLAG,
+		ARROW_FLAG,
+		SETTINGS_MAIN_FLAG,
+		QUICK_FLAG,
+		POLISH.flag,
+		MenuIcons.FLAG,
+	}
 	for _, spec in SideButtons.BUTTONS do
 		table.insert(names, spec.flag)
 		local swap = spec.quickSwap
