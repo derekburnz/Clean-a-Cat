@@ -108,7 +108,7 @@ local GO_SHARE = 0.4 -- of the card's width
 -- also for some) it bugs me out depending on where I am standing") Off the Getting Started list the card was not a
 -- button, so a click on its words went through to the world behind it: a counter cat's tap box there took that cat
 -- and walked the player to the counter. And on the list the Go button hid, so some goals had none. With the switch
--- on the whole card is one tap on every goal (a blank one under the daily quests, so a click never reaches the world)
+-- on the whole card is one tap on every goal, the card sinks every click so none reaches the world,
 -- and the small Go button shows on every goal too.
 QuestTracker.TAP_ALL_FLAG = "goalTapAll"
 local function tapAll(): boolean
@@ -281,6 +281,7 @@ local function redraw()
 	local view = QuestViewRules.tracker(entries)
 	local shown = QuestTracker.isShown()
 	p.holder.Visible = shown
+	p.card.Active = tapAll() -- (goalTapAll) a click on the card never reaches the world behind it
 	if not shown then
 		announce()
 		return
@@ -298,7 +299,7 @@ local function redraw()
 	if isStarted and kind == "go" and not tapAll() then
 		kind = nil -- (gettingStarted) the whole card is the Go
 	end
-	p.tap.Visible = isStarted or tapAll() -- (goalTapAll) every goal is one tap; the dailies' tap only sinks the click
+	p.tap.Visible = isStarted or tapAll() -- (goalTapAll) every goal is one tap
 	local days = if isStarted
 		then GettingStartedViewRules.days(
 			player:GetAttribute(CheckinRules.READY_ATTRIBUTE),
@@ -382,7 +383,7 @@ local function redraw()
 		return
 	end
 	p.days.Visible = false
-	p.tap.Visible = tapAll() -- (goalTapAll) a blank tap under the dailies: a click on them never reaches the world
+	p.tap.Visible = false
 	local resting = view.mode == "rest"
 	p.title.Visible = not resting
 	p.title.Text = view.title
