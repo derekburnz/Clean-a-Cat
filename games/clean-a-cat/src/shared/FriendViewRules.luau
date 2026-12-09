@@ -65,6 +65,18 @@ function FriendViewRules.inviteText(raw: unknown): string?
 	return `Invite a friend · +{percent}%`
 end
 
+-- (switch hudPolish, issue 2310) The chip's short words beside its friends picture: the bonus alone, "+20%" with two
+-- friends here, or with none (while it is the invite button) what one friend gives, "+10%". nil when the long words
+-- would be nil too.
+function FriendViewRules.shortText(raw: unknown, inviting: boolean): string?
+	local friends = FriendViewRules.count(raw)
+	if friends == nil or (friends < 1 and not inviting) then
+		return nil
+	end
+	local percent = math.floor(VisitRules.friendShare(math.max(friends, 1)) * 100 + 0.5)
+	return `+{percent}%`
+end
+
 -- Whether a friend has just joined: the count went up from a known count.
 function FriendViewRules.joined(before: unknown, now: unknown): boolean
 	local was, is = FriendViewRules.count(before), FriendViewRules.count(now)

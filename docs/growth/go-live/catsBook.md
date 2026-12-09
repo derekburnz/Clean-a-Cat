@@ -1,0 +1,1 @@
+- `catsBook` (issue 2349): the quick menu's Cats button shows the index book picture instead of the cat face. Needs hudQuick and catIndexWindow; client only. May go live with hudQuick once Derek has seen it on dev.

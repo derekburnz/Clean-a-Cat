@@ -24,6 +24,7 @@ PetFollow.FLAG = "helperPetFollow"
 PetFollow.AWAY = 2.5 -- studs, flat: a helper further than this from their stand spot is walking somewhere
 PetFollow.BACK = 2.4 -- studs behind the helper
 PetFollow.SIDE = 1.4 -- studs to the side (right for the first pet, left for a second)
+PetFollow.SCALE = 1.25 -- issue 2352: the walking pet is drawn this much bigger than its PetScale, so it is easy to see
 local STAFF_PREFIX = "CleanACat_NPC_Staff_"
 
 -- Where a pet stands a step behind and to the side of a helper at `pos` facing `look`, on the floor at `floorY`, and

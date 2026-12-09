@@ -8,7 +8,7 @@ metadata:
 
 Continues [[switches-2026-12-01]].
 
-- Last build on live: commit 04261db27c98d3f79b86cd19606954baec83cb5b (publish run 759, 2026-11-29, live version 85). Check the publish runs before trusting this; it changes with each promotion.
+- Last build on live: commit aefda21e72ebf7bafd645d364b0172faf0bd9f56 (publish run 48174296894, 2026-12-08, live version 87, issue 2300). Check the publish runs before trusting this; it changes with each promotion.
 - After every promotion to live, run `bash games/clean-a-cat/tools/live-save-fixture.sh <promoted sha>` and commit the fixture, so the SaveCompat spec tests against the build that is really live (issue 1447, PR 1480 merged 2026-12-01). The script prints a note when CrateRules.luau differs from the live build's: then check `renamed` and `RENAMED` are unchanged.
 - Issue 1447 walk-through (2026-12-01): the build on live keeps new save fields, but erases entries it does not know: Cat Index stamps of new cats, window cats, running builds of new items, hotel stays with new cats. Fix is switch `saveKeep` (issue 1469, PR 1481 merged 2026-12-01, on in dev, server-start check passed with it on). It only protects from the first live build that has it on.
 - **Promotion-day rule until then (proposed to Review-QA for issue 893, my interpretation not Derek's word):** switches that write new cats or new build items (`moreCats`, `buildCatalogue`) go on in live only when no older-version server is left.

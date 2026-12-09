@@ -49,18 +49,25 @@ FloorTrail.GOAL_FLAG = "goalArrow"
 -- wall is between the player and the spot: the line bends at the door, and the arrows lead to the door first. The
 -- same rule the customers walk by (WalkRules.doorVia).
 FloorTrail.DOOR_FLAG = "trailDoor"
-FloorTrail.GOAL_SIZE = 110 -- px: the goal arrow's box (the plain arrow is 72)
-FloorTrail.GOAL_HEIGHT = 5 -- studs over the spot: just over a tub or a cat, not high in the air
-FloorTrail.GOAL_BOB = 1.2 -- studs
-FloorTrail.GOAL_RING = 5.5 -- studs across
+-- (issue 2326, Derek 2026-12-08: "Giant yellow arrow at the end is a little too obnoxious ... you can't even see
+-- anything") The marks over the spot are about a third of their old size, lower and see-through.
+FloorTrail.GOAL_SIZE = 40 -- px: the goal arrow's box (was 110; the plain arrow is PLAIN_SIZE)
+FloorTrail.GOAL_HEIGHT = 2.6 -- studs over the spot: under a cat's head, so the tub and the cat stay in view
+FloorTrail.GOAL_BOB = 0.4 -- studs
+FloorTrail.GOAL_RING = 3.4 -- studs across
+FloorTrail.PLAIN_SIZE = 34 -- px (was 72)
+FloorTrail.ARROW_SEEN = 0.35 -- the arrow's see-through, 0 solid
+FloorTrail.LIFT = 0.06 -- studs the line floats over the ground under it
+FloorTrail.SAMPLE = 4 -- studs between the ground checks along the line
+FloorTrail.MAX_SAMPLES = 24
 
 local GREEN = Color3.fromHex("63E87F")
 local FLOW = 0.22 * 4 -- spacings a second the arrows flow (the draft's speed, in our spacing)
 local ARM = Vector3.new(0.35, 0.08, 1.3) -- one arm of an arrow: width, height, length (studs)
 local ARM_ANGLE = math.rad(40)
-local RING = 4 -- studs across
-local ARROW_HEIGHT = 7 -- studs over the spot
-local BOB = 0.5 -- studs
+local RING = 3 -- studs across
+local ARROW_HEIGHT = 3 -- studs over the spot
+local BOB = 0.3 -- studs
 local SOLID = 0.15 -- transparency of a fully shown arrow
 
 type Arrow = { left: Part, right: Part }
@@ -100,6 +107,61 @@ end
 local DOWN = Vector3.new(0, -12, 0)
 local R6_LEGS = 2
 
+local RAY_UP = 5 -- studs above the highest point the ground ray starts, so a spot a little lower than the feet
+local RAY_DOWN = 30 -- (issue 2326) still finds the ground when the player sinks in or stands on a step
+local lastGround = 0
+
+local function groundParams(): RaycastParams
+	local skip: { Instance } = {}
+	local character = Players.LocalPlayer.Character
+	if character then
+		table.insert(skip, character)
+	end
+	local f = folder
+	if f then
+		table.insert(skip, f)
+	end
+	local hits = Workspace:FindFirstChild("CleanACat_CounterHits")
+	if hits then
+		table.insert(skip, hits)
+	end
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.FilterDescendantsInstances = skip
+	return params
+end
+
+-- The ground under (x, z): a ray down from above `aboveY`, so it works from a point slightly under the surface. A
+-- miss gives the last good height. Pure of side effects but the cached last height.
+local function groundAt(x: number, z: number, aboveY: number, params: RaycastParams): number
+	local start = Vector3.new(x, aboveY + RAY_UP, z)
+	local hit = Workspace:Raycast(start, Vector3.new(0, -(RAY_DOWN + RAY_UP), 0), params)
+	if hit then
+		lastGround = hit.Position.Y
+	end
+	return lastGround
+end
+
+-- The path from `a` to `b` (through `via`, a doorway, if given), a point every SAMPLE studs, each lifted from the
+-- ground under it. Never below the ground at either end.
+local function groundPath(a: Vector3, via: Vector3?, b: Vector3): { Vector3 }
+	local params = groundParams()
+	local top = math.max(a.Y, b.Y, if via then via.Y else a.Y)
+	local corners: { Vector3 } = if via then { a, via, b } else { a, b }
+	local out: { Vector3 } = {}
+	for i = 1, #corners - 1 do
+		local p, q = corners[i], corners[i + 1]
+		local length = Vector3.new(q.X - p.X, 0, q.Z - p.Z).Magnitude
+		local pieces = math.clamp(math.ceil(length / FloorTrail.SAMPLE), 1, FloorTrail.MAX_SAMPLES)
+		for k = if i == 1 then 0 else 1, pieces do
+			local t = k / pieces
+			local x, z = p.X + (q.X - p.X) * t, p.Z + (q.Z - p.Z) * t
+			table.insert(out, Vector3.new(x, groundAt(x, z, top, params) + FloorTrail.LIFT, z))
+		end
+	end
+	return out
+end
+
 local function feet(): (Vector3?, number)
 	local character = Players.LocalPlayer.Character
 	local root = if character then character:FindFirstChild("HumanoidRootPart") else nil
@@ -121,7 +183,8 @@ local function feet(): (Vector3?, number)
 	local params = RaycastParams.new()
 	params.FilterType = Enum.RaycastFilterType.Exclude
 	params.FilterDescendantsInstances = skip
-	local hit = Workspace:Raycast(rootPart.Position, DOWN, params)
+	-- from above the root part, so a player sunk a little into the ground still finds the surface over them (2326)
+	local hit = Workspace:Raycast(rootPart.Position + Vector3.new(0, RAY_UP, 0), DOWN * 3, params)
 	if hit then
 		return rootPart.Position, hit.Position.Y + 0.05
 	end
@@ -242,6 +305,11 @@ local function drawLine(dt: number)
 		return
 	end
 	local door = doorway(a, b)
+	-- (2326) every point on the ground under it, so a step or a kerb never hides the line
+	local path = groundPath(a, door, b)
+	if #path < 2 then
+		return
+	end
 	if door then
 		-- (trailDoor) two legs: to the doorway and on to the spot
 		local straight = line
@@ -250,24 +318,24 @@ local function drawLine(dt: number)
 			straight.destroy()
 		end
 		local now = os.clock()
-		local path: TrailLine.LineHandle
+		local drawer: TrailLine.LineHandle
 		if bent then
-			path = bent
+			drawer = bent
 		else
-			path = TrailLine.new()
-			bent = path
+			drawer = TrailLine.new()
+			bent = drawer
 			bentAt = now
 		end
-		path.draw({ a, Vector3.new(door.X, floorY, door.Z), b }, math.min(now - bentAt, 0.1))
+		drawer.draw(path, math.min(now - bentAt, 0.1))
 		bentAt = now
 		return
 	end
 	dropBent()
 	local drawn = line
 	if drawn then
-		drawn.update(a, b)
+		drawn.draw(path)
 	else
-		line = TrailLine.show(a, b)
+		line = TrailLine.show(path)
 	end
 end
 
@@ -321,12 +389,13 @@ local function markSpot(f: Folder, target: Vector3)
 	gui.Name = "Arrow"
 	gui.Adornee = anchor
 	gui.AlwaysOnTop = true
-	local size = if goal then FloorTrail.GOAL_SIZE else 72
+	local size = if goal then FloorTrail.GOAL_SIZE else FloorTrail.PLAIN_SIZE
 	gui.Size = UDim2.fromOffset(size, size)
 	gui.LightInfluence = 0
 	gui.Parent = anchor
-	local box = Instance.new("Frame")
+	local box = Instance.new("CanvasGroup") -- one see-through layer for the whole arrow (2326)
 	box.Name = "IconBox"
+	box.GroupTransparency = FloorTrail.ARROW_SEEN
 	box.BackgroundTransparency = 1
 	box.Size = UDim2.fromScale(1, 1)
 	box.Rotation = -90 -- the left-pointing arrow turned to point down at the spot

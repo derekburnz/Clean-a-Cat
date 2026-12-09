@@ -33,5 +33,10 @@ Where in Creator Hub: Creator Hub, the experience, Configure, Places, the start 
   4. `home-4-stray-in-box.png`
 - `phone-size-check.png` shows all four at about the size of a phone tile; each still reads.
 
+## 4. Event picture (folder `4-event-picture`)
+- Slot: the Roblox event's own picture (Creator Hub, the experience, Events, the event, its thumbnail). 16:9, 1920 by 1080, under 3 MB. Every event we create gets its own picture, never Roblox's default (Derek, 2026-12-08; `playbooks/store-copy-and-event-cards.md`, Event cards).
+- `CleanACat_Event_Winter.png`: Winter Bells (issue 2280). The snowy town ring at night with the big lit tree, the string lights, falling snow, and in front, standing on the snow, Jingle the event pet with four pets and rare cats, the pets wearing the event shop's outfits (knit scarf, elf hat, reindeer antlers, snowflake collar, Santa hat), the four winter townsfolk behind, the event's name and our small logo. Second version (Derek, 2026-12-08: feet on the ground, a level camera, the limited time outfits and the rarer pets and cats). Made by `assets/clean-a-cat/blender/event_picture.py` from the game's own model files. `CleanACat_Event_Winter-400.png` is the small size check. Image gate: Review-QA, on the PR for issue 2280.
+- Event pictures may be bolder than the store thumbnails, since the people who see them already play the game (Derek, 2026-12-08), but they still show only what the event really has: no counts, prices or "free".
+
 ## Rules kept
 No fur clumps or puffs in any picture. No hands or gestures. No ambiguous shapes in the top right corner. Files are named in upload order so you can drag them in one after the other.

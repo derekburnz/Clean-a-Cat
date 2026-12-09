@@ -156,10 +156,11 @@ export type Save = {
 	expansionUnlocked: boolean, -- the back door expansion is unlocked with coins (ExpansionRules, issue 1041)
 	hotel: { stays: { [string]: any }, kept: { { key: string, value: any } }? }, -- the Cat Hotel's stays by room "1"
 	-- to "4" (HotelRules.Stay; issue 1049). `kept`: stays this server does not know, parked (SaveKeep, issue 1469)
-	jarCoins: number, -- the tip jar's coins waiting (issue 517)
-	jarTips: { count: number, coins: number }?, -- the tips hand washes dropped in the jar since it was last collected
-	-- (JarRules, switch jarFill, issue 1870). Not in a new save; nil is an empty jar.
-	jarAt: number, -- os.time() the jar was last filled or emptied
+	jarCoins: number, -- the tip jar's coins waiting (issue 517). The jar is gone (issue 2311): JarService pays what is
+	-- left once on load and sets this to 0. Kept so old saves load; nothing else reads it.
+	jarTips: { count: number, coins: number }?, -- the tips hand washes dropped in the jar (issue 1870); paid and
+	-- cleared on load with jarCoins (issue 2311). Not in a new save; nil is an empty jar.
+	jarAt: number, -- os.time() the jar was last filled or emptied; no longer read (issue 2311)
 	bench: { BenchCat }, -- the cats waiting, front first, as last saved
 	reopens: number, -- Grand Reopenings done (none at launch; see reopen)
 	finishCredits: { [string]: number }, -- Finish now bought with nothing left to finish, by tier "1" to "5": the next
@@ -196,6 +197,17 @@ export type Save = {
 	-- the Profile card's counters, all time and this week (the leaderboards' UTC week): washes, coins earned, best
 	-- stars, Legendary cats, friend washes and the week's time, pets and builds. Not in a new save; nil until the
 	-- switch is first on for it. Read with ProfileRules.clean.
+	settings: { [string]: any }?, -- (switch saveSettings, issue 2316) the Settings card's values: music, sounds,
+	-- lessShake, lessSparkle, hudSize and rareShouts (SettingsRules.KEYS). Only SettingsService writes it, with values
+	-- SettingsRules.parse checked. Not in a new save; nil until the player first changes one. Read with
+	-- SettingsRules.clean.
+	supporter: { spent: number, hidden: boolean }?, -- (switch topSupporters, issue 2351) Robux this player spent in
+	-- the game (counted by the server from Roblox's receipts and in-game pass purchases only) and whether they hide
+	-- themselves on the Top Supporters board. Not in a new save; nil until the first purchase or hide with the switch
+	-- on. Read with SupporterRules.clean.
+	thanks: { count: number, day: number, today: number }?, -- (switch thankYouItem, issue 2359) Thank You items
+	-- bought: all time, and how many on UTC day `day` (the daily cap on prompts). Only a granted receipt adds to it.
+	-- Not in a new save; nil until the first buy. Read with ThankYouRules.clean.
 }
 
 local CrateRules = require(script.Parent:WaitForChild("CrateRules"))

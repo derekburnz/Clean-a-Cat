@@ -20,6 +20,12 @@
 --   when an event starts while the player is in the game, a small "Bow Day started!" note shows under the bar for a
 --   few seconds (never tappable, never on a join, never during a wash). It still hides during a wash.
 --
+-- With the switch eventIcons as well (issue 2336; Derek 2026-12-08: "15 minutes left is just a long banner taking up
+-- a lot of space ... no need to put bubbles outside of every single UI ... just like a symbol and go like Speedy Day,
+-- and then if someone clicks into it, have explain more"): the line is the picture and a short name ("Speedy Day")
+-- floating in white words with an ink outline, no gold pill, no badge and no time; the card (dayTheme's) keeps the
+-- full name, the plain line and the time left, and opens only on a tap. It takes dayTheme's place and card.
+--
 --   DayBanner.build(root, hidden, held)  makes it once; it hides while hidden() is true, and a "started!" note
 --                                   that comes while held() is true (a reward card is up) waits until it is not
 --   DayBanner.setOpen(on)           opens or closes the card (the UI gate's scene; a tap does it in play)
@@ -77,6 +83,8 @@ local T_BAND = 60 -- the card's gold head
 local T_CARD_BADGE = 46
 local T_CARD_PIC = 38
 local T_NOTE_SECONDS = 4
+local B_PIC = 32 -- (eventIcons) design px, the bare line's picture
+local B_INK = 3 -- (eventIcons) the bare words' ink outline
 local SURPRISE_NAME = "Surprise event"
 local SURPRISE_SAYS = "A new event starts soon."
 
@@ -179,6 +187,10 @@ function DayBanner.build(root: Frame, hidden: () -> boolean, held: (() -> boolea
 	Kit.stroke(badge, 2).ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 	pic.ZIndex = 6
 	words.ZIndex = 6
+	-- (eventIcons) the bare line's words wear an ink outline instead of sitting on the pill
+	local wordsInk = Kit.stroke(words, B_INK)
+	wordsInk.LineJoinMode = Enum.LineJoinMode.Round
+	wordsInk.Enabled = false
 	line.Parent = root
 
 	local card = Instance.new("Frame")
@@ -344,12 +356,32 @@ function DayBanner.build(root: Frame, hidden: () -> boolean, held: (() -> boolea
 	noteWords.ZIndex = 8
 	noteWords.Position = UDim2.fromOffset(T_LEFT + T_BADGE + 6, 0)
 	note.Parent = root
+	-- (eventIcons) the note goes bare like the line: no gold pill or badge, white words with an ink outline
+	local noteEdge = noteBody:FindFirstChildOfClass("UIStroke") :: UIStroke?
+	local noteBadgeEdge = noteBadge:FindFirstChildOfClass("UIStroke") :: UIStroke?
+	local noteInk = Kit.stroke(noteWords, B_INK)
+	noteInk.LineJoinMode = Enum.LineJoinMode.Round
+	noteInk.Enabled = false
+	local function noteLook(on: boolean)
+		noteBody.BackgroundTransparency = if on then 1 else 0
+		noteGloss.Enabled = not on
+		noteBadge.BackgroundTransparency = if on then 1 else 0
+		if noteEdge then
+			noteEdge.Enabled = not on
+		end
+		if noteBadgeEdge then
+			noteBadgeEdge.Enabled = not on
+		end
+		noteWords.TextColor3 = if on then Kit.WHITE else Kit.INK
+		noteInk.Enabled = on
+	end
 
 	local open = false
 	local shownPic: string? = nil
 	local shownCardPic: string? = nil
 	local shownTPic: string? = nil
 	local styled: boolean? = nil -- the look drawn now: true for dayTheme's
+	local bared: boolean? = nil -- (eventIcons) the line drawn bare now
 	local lineHigh = HIT -- design px, the line's tap area as drawn now
 	local pillTop = 0 -- design px, the pill's top in the tap area
 	local wasEvent: string? = nil
@@ -360,8 +392,24 @@ function DayBanner.build(root: Frame, hidden: () -> boolean, held: (() -> boolea
 	-- was up, and the note drew under the dimmed card for its 4 s)
 	local pendingNote: string? = nil
 
+	-- (eventIcons) the bare short line; it brings dayTheme's place and card with it
+	local function bare(): boolean
+		return LiveFlags.isOn(DayViewRules.SHORT_FLAG)
+	end
 	local function themed(): boolean
-		return LiveFlags.isOn(DayViewRules.THEME_FLAG)
+		return LiveFlags.isOn(DayViewRules.THEME_FLAG) or bare()
+	end
+
+	-- (eventIcons) the pill, its edge and the badge go; the words turn white with an ink outline
+	local function bareLook(on: boolean)
+		if bared == on then
+			return
+		end
+		bared = on
+		pill.Visible = not on
+		badge.Visible = styled == true and not on
+		words.TextColor3 = if on then Kit.WHITE else Kit.INK
+		wordsInk.Enabled = on
 	end
 
 	-- Roblox's top bar row in real px, or nil when it is too short to hold the line (then it sits under it, as before)
@@ -378,7 +426,7 @@ function DayBanner.build(root: Frame, hidden: () -> boolean, held: (() -> boolea
 		pill.BackgroundColor3 = if on then Kit.WHITE else Kit.CREAM -- on: the gradient draws the gold
 		edge.Color = if on then Kit.INK else Kit.GOLD
 		gloss.Enabled = on
-		badge.Visible = on
+		badge.Visible = on and bared ~= true
 		local picSize = if on then T_PIC else PIC
 		pic.Size = UDim2.fromOffset(picSize, picSize)
 		if not on then
@@ -439,7 +487,9 @@ function DayBanner.build(root: Frame, hidden: () -> boolean, held: (() -> boolea
 		if entry == nil then
 			return
 		end
-		noteWords.Text = `{entry.name} started!`
+		local called = if bare() then DayViewRules.SHORT[entry.id] or entry.name else entry.name
+		noteLook(bare())
+		noteWords.Text = `{called} started!`
 		if picture then
 			Icons.draw(picture, notePic)
 		end
@@ -464,7 +514,9 @@ function DayBanner.build(root: Frame, hidden: () -> boolean, held: (() -> boolea
 	local function fill(now: number)
 		local current = state()
 		local theme = themed()
+		local short = bare()
 		restyle(theme)
+		bareLook(short)
 		-- an event that starts while the player is here gets the note; one already running on a join does not
 		if seenFirst and theme then
 			local started = DayViewRules.started(wasEvent, current.event)
@@ -475,7 +527,9 @@ function DayBanner.build(root: Frame, hidden: () -> boolean, held: (() -> boolea
 		seenFirst = true
 		wasEvent = current.event
 		local text: string?, picture: string?
-		if theme then
+		if short then
+			text, picture = DayViewRules.short(current)
+		elseif theme then
 			text, picture = DayViewRules.steady(current, now)
 		else
 			text, picture = DayViewRules.line(current, now)
@@ -511,6 +565,14 @@ function DayBanner.build(root: Frame, hidden: () -> boolean, held: (() -> boolea
 			words.Position = UDim2.fromOffset(T_LEFT + T_BADGE + 6, pillTop)
 			words.Size = UDim2.fromOffset(wide + 4, T_HEIGHT)
 			size = UDim2.fromOffset(T_LEFT + T_BADGE + 6 + wide + 4 + T_RIGHT, lineHigh)
+			pic.Size = UDim2.fromOffset(T_PIC, T_PIC)
+			if short then
+				-- (eventIcons) a bigger picture where the badge was, the words beside it, the outline's room each side
+				pic.Size = UDim2.fromOffset(B_PIC, B_PIC)
+				pic.Position = UDim2.fromOffset(B_INK, pillTop + (T_HEIGHT - B_PIC) / 2)
+				words.Position = UDim2.fromOffset(B_INK + B_PIC + 6, pillTop)
+				size = UDim2.fromOffset(B_INK + B_PIC + 6 + wide + 4 + B_INK * 2, lineHigh)
+			end
 		else
 			words.Size = UDim2.fromOffset(wide + 4, HEIGHT)
 			size = UDim2.fromOffset(PAD + PIC + 6 + wide + 4 + PAD, HIT)

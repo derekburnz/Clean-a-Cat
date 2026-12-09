@@ -11,6 +11,10 @@ looks bought with bells.
                               candy cane stripes on those posts, and string lights from lamp post to lamp post
                               round the square and across every walk (`_Lights_Decor`, `_Lights_Glow`). Both
                               `_Glow` Models have Twinkle = true for Motion-FX's slow twinkle. The paths stay clear.
+                              Since issue 2365 the street's own pieces wear winter too (`winter_kit.street`, read
+                              from `town.PLACED`): `_Street_Decor`, `_Street_Glow` (Twinkle) and `_Windows_Glow`
+                              (the cottages' warm panes, steady). The spa fronts and the stalls get their own
+                              layers in `winter_dress.py`.
 
 The spa looks are built in the walk-in plot's frame (CleanACat_Area_SpaPlotInside, pivot at the plot's pivot): the
 game puts a look at the plot's pivot. Root attributes Theme true, ThemeId, Event "Christmas" and Plots (the plots it
@@ -37,6 +41,7 @@ from mathutils import Matrix, Vector
 import gates
 import plot
 import town
+import winter_kit
 from common import Builder
 from stations import _tris
 
@@ -71,13 +76,19 @@ def _swag(b, g, a, c, z, sag, n, k0=0, t=0.09, size=0.26, sw="fur_charcoal"):
 
 # -- the town's winter dressing -----------------------------------------------------------------------------------
 TREE_AT = (0.0, 0.0)               # radius and bearing: the very middle, over the fountain (#2173)
-# The town's tree (#2173): tiers (r0, r1, z0, h), each three plain cylinder steps, since a cone reaches Roblox as
-# stacked cylinders anyway (rbx_export._cyl_parts) and this way the Blender look is the Roblox look. The low tiers
-# are wide enough to close round the fountain: the tub's ends (7.8 out, up to 9.3), the gold cat (to about 15.5)
-# and the bubbles (to 21.6, at most 7.6 out).
+# The town's tree (#2173, redrawn for issue 2324): tiers (r0, r1, z0, h). A tier is three plain cylinder steps, since
+# a cone reaches Roblox as stacked cylinders anyway (rbx_export._cyl_parts) and this way the Blender look is the
+# Roblox look. What makes it a fir and not a stack of plates: every tier is one green, its steps grow taller toward
+# the top, it starts well under the top of the tier below (a saw tooth outline), and a ring of drooping bough tips
+# with snow on them breaks its bottom edge. The low tiers are wide enough to close round the fountain: the tub's
+# ends (7.8 out, up to 9.3), the gold cat (to about 15.5) and the bubbles (to 21.6, at most 7.6 out).
 MOUND = ((15.2, 2.6), (14.0, 4.2))      # the snow mound over the pool: radius, top
-TIERS = ((14.5, 10.5, 4.0, 9.0), (12.5, 8.5, 12.4, 9.0), (10.5, 6.5, 20.8, 8.5), (8.2, 4.2, 28.7, 8.0),
-         (6.0, 2.0, 36.1, 7.5), (3.6, 0.6, 43.0, 6.0))
+TIERS = ((15.0, 9.4, 4.0, 9.2), (13.2, 8.0, 10.9, 8.8), (11.4, 6.6, 17.6, 8.4), (9.5, 5.2, 24.0, 8.0),
+         (7.6, 3.8, 30.1, 7.5), (5.6, 2.4, 35.8, 7.0), (3.7, 0.8, 41.0, 6.6))
+STEPS = ((0.0, 0.26, 0.0), (0.26, 0.60, 0.42), (0.60, 1.0, 1.0))    # a tier's steps: from, to (of its height), taper
+TIER_GREENS = ("leaf_dark", "fur_emerald")
+GARLAND_TIERS = (0, 1, 2, 3, 4)         # tiers with a gold garland round the middle step
+BOUGH_DROOP = math.radians(16.0)
 TREE_TOP = TIERS[-1][2] + TIERS[-1][3]
 SNOW_CATS = (0.0, 120.0, 240.0)         # bearings on the island, 18 out, between the benches
 PRESENTS = (("spa_bubblegum", "gold_mid", 2.2), ("pastel_sky", "offwhite", 1.7), ("pastel_butter", "shirt_red", 1.4),
@@ -116,32 +127,60 @@ def big_tree(b, g, x, y, z, k=1.0, presents=True):
             b.box_base((px, py, z - 0.005 + 0.003 * j), (0.2 * k, s * k + 0.06, s * k + 0.05), rib, bevel=False, rot=R)
 
 
-def town_tree(b, g):
-    """The town circle's big tree (#2173), at the pivot: a snow mound over the pool, six tiers of green steps with
-    snow on every ledge, bulbs round every tier, a gold star, and presents round the mound on the island."""
+def _tier(b, g, snow, i, n0):
+    """One tier of the town's tree: three green steps, bough tips round the bottom one with snow on each and a bulb
+    under each, and a gold garland in zigzag round the middle one. Returns the next bulb number."""
+    r0, r1, tz, h = TIERS[i]
+    green = TIER_GREENS[i % 2]
+    radii = []
+    for j, (fa, fb, taper) in enumerate(STEPS):
+        r = r0 + (r1 - r0) * taper
+        radii.append(r)
+        b.cyl_base((0, 0, tz + h * fa - (0.3 if j else 0.0)), r, h * (fb - fa) + (0.3 if j else 0.0), green, segments=16,
+                   bevel=False)
+    # the boughs: square blocks set corner out and tipped down, so the tier's edge is a ring of points
+    tips = max(5, round(r0 * 1.05))
+    side = 2 * math.pi * r0 / tips * 0.66
+    thick = h * STEPS[0][1] * 0.8
+    zc = tz + h * STEPS[0][1] * 0.5
+    rc = r0 * math.cos(math.pi / 16) - side * 0.12
+    for j in range(tips):
+        a = 2 * math.pi * (j + 0.5 * (i % 2)) / tips
+        R = Matrix.Rotation(a, 3, "Z") @ Matrix.Rotation(BOUGH_DROOP, 3, "Y")
+        out, up = R @ Vector((1, 0, 0)), R @ Vector((0, 0, 1))
+        c = Vector((rc * math.cos(a), rc * math.sin(a), zc))
+        b.box(tuple(c), (side, side, thick), green, bevel=False, rot=R @ Matrix.Rotation(math.pi / 4, 3, "Z"))
+        s = c + up * (thick / 2 + 0.08) + out * (side * 0.12)                    # snow lying on the bough
+        snow.box(tuple(s), (side * 0.8, side * 0.8, 0.36), SNOW, bevel=False, rot=R @ Matrix.Rotation(math.pi / 4, 3, "Z"))
+        size = 0.85 if r0 > 8 else 0.65
+        u = c + out * (side * 0.42) - up * (thick / 2 + size * 0.6 - 0.14)       # a bulb hung under its point
+        g.box(tuple(u), (size, size, size * 1.2), BULBS[(n0 + j) % len(BULBS)], bevel=False, rot=Matrix.Rotation(a, 3, "Z"))
+    if i in GARLAND_TIERS:                                 # the garland: sunk into the middle step's flat sides
+        swags = 2 * max(4, round(radii[1] * 0.75))
+        zg = tz + h * (STEPS[1][0] + STEPS[1][1]) / 2
+        rg = radii[1] * math.cos(math.pi / 16) / math.cos(math.pi / swags) + 0.02
+        pts = [Vector((rg * math.cos(2 * math.pi * j / swags), rg * math.sin(2 * math.pi * j / swags),
+                       zg + (0.38 if j % 2 else -0.38) * h / 9.0)) for j in range(swags)]
+        for j in range(swags):
+            _bar(b, pts[j], pts[(j + 1) % swags], 0.34, "gold_mid")
+    return n0 + tips
+
+
+def town_tree(b, g, snow=None):
+    """The town circle's big tree (#2173, redrawn for issue 2324), at the pivot: a snow mound over the pool, seven
+    tiers of fir boughs with snow on their tips, a bulb under every tip, gold garlands, a tall gold star, and
+    presents round the mound on the island. `snow` takes the boughs' snow (the main object when left out)."""
+    snow = snow or b
     z0 = town.Z_ISLAND - 0.1
     for r, top in MOUND:
         b.cyl_base((0, 0, z0), r, top - z0, SNOW, segments=24, bevel=False)
         z0 = top - 0.2
     n = 0
-    for i, (r0, r1, tz, h) in enumerate(TIERS):
-        for j in range(3):
-            r = r0 + (r1 - r0) * (j + 0.5) / 3
-            za, zb = tz + h * j / 3, tz + h * (j + 1) / 3
-            b.cyl_base((0, 0, za), r, zb - za, ("leaf_dark", "fur_emerald")[(i + j) % 2], segments=16, bevel=False)
-            b.cyl_base((0, 0, zb - 0.1), r - 0.2, 0.42, SNOW, segments=16, bevel=False)      # snow on the ledge
-        rm = (r0 + r1) / 2                                 # bulbs round the tier's middle step, sunk into its side
-        count = max(3, int(rm * 1.25))
-        size = 1.0 if rm > 5 else 0.8
-        for j in range(count):
-            a = 2 * math.pi * (j + 0.5 * (i % 2)) / count
-            zc = tz + h * (0.44 + 0.12 * (j % 2))
-            rr = rm * math.cos(math.pi / 16) + size / 2 - 0.25      # sunk into the step's flat side too
-            g.box((rr * math.cos(a), rr * math.sin(a), zc), (size, size, size), BULBS[n % len(BULBS)], bevel=False,
-                  rot=Matrix.Rotation(a, 3, "Z"))
-            n += 1
-    b.cyl_base((0, 0, TREE_TOP + 0.2), 0.3, 2.4, "gold_mid", segments=8, bevel=False)       # the star's stem
-    g.star((0, 0, TREE_TOP + 3.2), 2.6, 1.15, 0.8, "gold_light", rot=(math.pi / 2, "X"))
+    for i in range(len(TIERS)):
+        n = _tier(b, g, snow, i, n)
+    b.cyl_base((0, 0, TREE_TOP - 0.35), TIERS[-1][1] + 0.5, 0.7, SNOW, segments=8, bevel=False)      # snow on the tip
+    b.cyl_base((0, 0, TREE_TOP + 0.2), 0.34, 2.6, "gold_mid", segments=8, bevel=False)             # the star's stem
+    g.star((0, 0, TREE_TOP + 4.0), 3.4, 1.5, 1.0, "gold_light", rot=(math.pi / 2, "X"))
     zi = town.Z_ISLAND + 0.06                              # presents, three by each of three sides of the mound
     k = 0
     for brg in (60.0, 180.0, 300.0):
@@ -176,23 +215,38 @@ def _snow_cat(b, x, y, z, bearing):
 
 
 def _snow(b):
-    b.cyl_base((0, 0, town.Z_ISLAND - 0.3), town.ISLAND_R - 0.15, 0.38, SNOW, segments=32, bevel=False)   # the island
+    # the island: out over its lawn's edge onto the curb, so no green rim shows
+    b.cyl_base((0, 0, town.Z_ISLAND - 0.3), town.ISLAND_R + 0.4, 0.38, SNOW, segments=32, bevel=False)
     for x, y, pz in town.PLACED["posts"]:                                                # a drift at every post
         b.cyl_base((x, y, pz + 0.02), 1.3, 0.34, SNOW, segments=8, bevel=False, radius2=0.8)
     for brg in SNOW_CATS:
         x, y = town.at(town.BENCH_R, brg)
         _snow_cat(b, x, y, town.Z_ISLAND, brg)
-    b.cyl_base((0, 0, -0.6), town.MAP_R - 2.0, 0.68, SNOW, segments=64, bevel=False)     # top 0.08 over the grass
+    # top 0.08 over the grass, and out over the far ground past the map's edge, so no green rim shows
+    b.cyl_base((0, 0, -0.6), town.FAR_GROUND_R + 1.0, 0.68, SNOW, segments=64, bevel=False)
+    # the lawns' mown stripes step up to 0.12 (town.LAWN_RINGS): one plate over them all, under the promenade
+    b.cyl_base((0, 0, -0.26), town.LAWN_RINGS[0][0] - 0.2, 0.46, SNOW, segments=48, bevel=False)
     for k in range(1, town.PLOTS + 1):                                                   # the hills, all white
         brg = town.plot_bearing(k)
-        for d, r, rad, h in ((-11.0, 280.0, 42.0, 16.0), (9.0, 300.0, 36.0, 12.0)):
+        for d, r, rad, h in town.HILLS:
             x, y = town.at(r, brg + d)
-            b.sphere((x, y, -h * 0.25), rad * 1.012, SNOW, segments=16, rings=8, scale=(1.0, 0.8, h / rad))
+            b.sphere((x, y, -h * 0.25), rad * 1.012, SNOW, segments=12, rings=6, scale=(1.0, 0.8, h / rad))
+    # the far ring of hills; the lavender peaks behind them stay as they are
+    for x, y, along, across, rise, turn in town.far_hills()[0]:
+        town._mound(b, x, y, along * 1.012, across * 1.012, rise * 1.012, turn, SNOW)
     for x, y, top, length, depth, turn in town.PLACED["hedges"]:
         b.box_base((x, y, top - 0.12), (length + 0.3, depth + 0.3, 0.42), SNOW, bevel=False,
                    rot=Matrix.Rotation(math.radians(turn), 3, "Z"))
     for x, y, cz, r in town.PLACED["trees"]:
         b.sphere((x, y, cz + 0.62 * r), 0.82 * r, SNOW, segments=8, rings=5, scale=(1.0, 1.0, 0.5))
+    for x, y, top, w, d, rise, turn in town.PLACED["roofs"]:                             # a slab on each roof slope
+        run = d / 2 + 0.6
+        slope, pitch = math.hypot(run, rise), math.atan2(rise, run)
+        m = Matrix.Translation((x, y, top)) @ Matrix.Rotation(turn, 4, "Z")
+        for sy in (1, -1):
+            R = Matrix.Rotation(turn, 3, "Z") @ Matrix.Rotation(-sy * pitch, 3, "X")
+            c = m @ Vector((0, sy * run * 0.42, rise * 0.58)) + R @ Vector((0, 0, 0.12))
+            b.box(tuple(c), (w + 1.0, slope * 0.8, 0.5), SNOW, bevel=False, rot=R)
 
 
 def _lights(b, g):
@@ -218,28 +272,33 @@ def _lights(b, g):
     for i, (x, y, pz) in enumerate(posts):
         nx, ny, _ = posts[(i + 1) % len(posts)]
         n = _swag(b, g, (x, y), (nx, ny), pz + town.POST_H - 0.25, 1.0, 8, n, t=0.3, size=0.42, sw="leaf_dark")
-        b.box_base((x, y, pz + 0.38), (0.48, 0.48, town.POST_H - 0.5), "offwhite", bevel=False)
-        for j in range(6):
+        b.box_base((x, y, pz + 0.38), (0.48, 0.48, town.POST_H - 1.28), "offwhite", bevel=False)   # up into the collar
+        for j in range(5):
             b.box_base((x, y, pz + 0.9 + 1.15 * j), (0.56, 0.56, 0.5), "shirt_red", bevel=False)
 
 
 def build_town_winter(mat):
     town._greens(Builder(), Builder(), Builder())          # where the town put its trees, lamps and hedges
     t, tg = Builder(), Builder()
-    town_tree(t, tg)
     s, lc, lg = Builder(), Builder(), Builder()
+    town_tree(t, tg, s)
     _snow(s)
     _lights(lc, lg)
+    st, sg, sw = Builder(), Builder(), Builder()           # the streets' dress (issue 2365, winter_kit.py)
+    winter_kit.street(st, sg, sw)
     return [_tris(t.finalize(AREA, mat, bevel=0)), _tris(tg.finalize(AREA + "_Tree_Glow", mat, bevel=0)),
             _tris(s.finalize(AREA + "_Snow_Decor", mat, bevel=0)), _tris(lc.finalize(AREA + "_Lights_Decor", mat, bevel=0)),
-            _tris(lg.finalize(AREA + "_Lights_Glow", mat, bevel=0))]
+            _tris(lg.finalize(AREA + "_Lights_Glow", mat, bevel=0)),
+            _tris(st.finalize(AREA + "_Street_Decor", mat, bevel=0)), _tris(sg.finalize(AREA + "_Street_Glow", mat, bevel=0)),
+            _tris(sw.finalize(AREA + "_Windows_Glow", mat, bevel=0))]
 
 
 def town_winter_rbx_extras():
     x, y = town.at(*TREE_AT)
     return {"attributes": {"Event": "Christmas"},
             "attachments": [(AREA, "Tree", Matrix.Translation((x, y, town.Z_SQUARE)))],
-            "model_attributes": {"_Tree_Glow": {"Twinkle": True}, "_Lights_Glow": {"Twinkle": True}}}
+            "model_attributes": {"_Tree_Glow": {"Twinkle": True}, "_Lights_Glow": {"Twinkle": True},
+                                 "_Street_Glow": {"Twinkle": True}}}
 
 
 # -- the spa looks ------------------------------------------------------------------------------------------------
@@ -454,7 +513,7 @@ def card_tree(mat):
 CARDS = {"Wreath": card_wreath, "StringLights": card_lights, "SnowyRoof": card_roof, "LitTree": card_tree,
          "GingerbreadCounter": card_gingerbread}
 
-ASSETS = {AREA: (build_town_winter, 30000)}
+ASSETS = {AREA: (build_town_winter, 33000)}   # 30,000 until the streets' dress (issue 2365), all of it blocks
 gates.SUPPORTS[AREA] = town.build_town_ring          # the snow caps rest on the town's hedges and trees
 ASSETS.update({PREFIX + n: (fn, 3400 if n == "GingerbreadCounter" else 2600) for n, (fn, _plots) in LOOKS.items()})
 EXTRAS = {AREA: town_winter_rbx_extras}

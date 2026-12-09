@@ -1,0 +1,1 @@
+- `phoneSteps` (issue 2383): numbered wash step circles, the step line and wash bar higher on a phone, and the bar's cheer as outlined words with no stuck white pill. Client only; needs gameHud. May go live once Derek has washed a cat on dev on his phone and the circles, line and bar look right.

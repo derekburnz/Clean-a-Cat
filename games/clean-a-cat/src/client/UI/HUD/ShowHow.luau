@@ -16,7 +16,15 @@
 --                                   (ScrubController.nextBow); while it gives a bow, the finger drags it to the cat
 --   ShowHow.meter(step)             (stepHint) the wash meter's step ("lather", "rinse", ...): the bath is two games
 --   ShowHow.spots(source)           (hintOnCat, issue 2105) source() gives the point on the cat the step works on, in
---                                   the world (ScrubController.hintSpot); the rub and brush motions play there
+--                                   the world (ScrubController.hintSpot); the rub and brush motions play there. (issue
+--                                   2385) It also gives the cat's box (its CFrame and size), and for the photo the
+--                                   camera's tap box, so the tap lands on the camera that is really there
+--
+-- (hintOnCat, issue 2385) With the switch on, every hint is fitted to the screen: points just off the screen still
+-- count (moved in, not dropped), the motion on the fur shrinks and moves to stay inside the cat's box on the screen
+-- (ShowHowRules.fit), and the whole finger keeps inside this layer, which is the screen's safe area (Roblox's top bar
+-- and a phone's notch are outside it). Screen points are measured from the layer's own corner, so a notch that moves
+-- the layer moves them with it.
 --
 -- (switch stepHint, issue 1521) With the switch on this is the one hint every wash minigame shares
 -- (ShowHowRules.game): the lather, the rinse and the bow drag get the finger too, a few words sit by it
@@ -93,9 +101,11 @@ local CAMERA_SPOT = CFrame.new(-4.5, 1.6, -1)
 local WORDS = 20 -- design px: the words' text
 local WORDS_DROP = 84 -- design px from a tapped spot to its words
 local WORDS_MARGIN = 10 -- design px kept to the screen's edges
+local EDGE = 4 -- design px (hintOnCat, issue 2385) the whole finger keeps from the safe area's edges
 
 type Parts = {
 	layer: ScreenGui,
+	full: Frame, -- (hintOnCat, issue 2385) fills the layer: its corner and size are the safe area's
 	holder: Frame,
 	dot: Frame,
 	hand: Frame,
@@ -117,7 +127,8 @@ local shownFor = 0 -- seconds the finger has been fading in (or out, going down)
 local clawSource: (() -> (Vector3?, number))? = nil
 local windowOpen: (() -> boolean)? = nil
 local bowSource: (() -> (Vector3?, Vector3?))? = nil -- (stepHint) the bow to drag and where it goes
-local spotSource: (() -> Vector3?)? = nil -- (hintOnCat) the point on the cat the step works on
+-- (hintOnCat) the point on the cat the step works on, and the cat's box (issue 2385)
+local spotSource: (() -> (Vector3?, CFrame?, Vector3?))? = nil
 local HINT_ON_CAT_FLAG = "hintOnCat"
 local meterStep: string? = nil -- (stepHint) the wash meter's step
 local met: { [string]: boolean } = {} -- (stepHint) the minigames played this session (ShowHowRules.game keys)
@@ -155,49 +166,119 @@ local function tell(id: string?)
 	end)
 end
 
-local function project(world: Vector3): Vector2?
+-- `world` on the screen, in this layer's pixels, or nil when it is off the screen. (hintOnCat, issue 2385) With `fit`
+-- a point off the screen but in front of the camera still counts (the fit moves it in), and the point is measured
+-- from the layer's own corner rather than the top bar's, which is the same on most screens and right on a notched one.
+local function project(world: Vector3, fit: boolean?): Vector2?
 	local camera = Workspace.CurrentCamera
 	if camera == nil then
 		return nil
 	end
 	local at, onScreen = camera:WorldToViewportPoint(world)
-	if not onScreen then
+	if not onScreen and not (fit and at.Z > 0) then
 		return nil
 	end
 	local inset = GuiService:GetGuiInset()
-	return Vector2.new(at.X, at.Y) - inset
+	local p = parts
+	local corner = if fit and p then p.full.AbsolutePosition else Vector2.zero
+	return Vector2.new(at.X, at.Y) - inset - corner
+end
+
+-- (hintOnCat, issue 2385) The cat's box on the screen, its least and most corner in this layer's pixels, or nil when
+-- any corner is behind the camera.
+local function boxOnScreen(box: CFrame, size: Vector3): (Vector2?, Vector2?)
+	local least: Vector2? = nil
+	local most: Vector2? = nil
+	for _, x in { -0.5, 0.5 } do
+		for _, y in { -0.5, 0.5 } do
+			for _, z in { -0.5, 0.5 } do
+				local at = project(box:PointToWorldSpace(size * Vector3.new(x, y, z)), true)
+				if at == nil then
+					return nil, nil
+				end
+				local was, top = least, most
+				least = if was
+					then Vector2.new(math.min(was.X, at.X), math.min(was.Y, at.Y))
+					else at
+				most = if top then Vector2.new(math.max(top.X, at.X), math.max(top.Y, at.Y)) else at
+			end
+		end
+	end
+	return least, most
 end
 
 -- (hintOnCat) The point on the cat the step works on, on the screen this frame, or nil (switch off, no point, off
--- screen): read again every frame, so the finger stays on that part as the cat turns and the camera moves.
-local function onCat(): Vector2?
+-- screen): read again every frame, so the finger stays on that part as the cat turns and the camera moves. (issue
+-- 2385) With it, the cat's box on the screen when the source gives one.
+local function onCat(): (Vector2?, Vector2?, Vector2?)
 	local source = spotSource
 	if source == nil or not LiveFlags.isOn(HINT_ON_CAT_FLAG) then
-		return nil
+		return nil, nil, nil
 	end
-	local ok, at = pcall(source)
-	return if ok and typeof(at) == "Vector3" then project(at) else nil
+	local ok, at, box, size = pcall(source)
+	if not ok or typeof(at) ~= "Vector3" then
+		return nil, nil, nil
+	end
+	local spot = project(at, true)
+	if spot and typeof(box) == "CFrame" and typeof(size) == "Vector3" then
+		local least, most = boxOnScreen(box, size)
+		return spot, least, most
+	end
+	return spot, nil, nil
 end
 
 -- The finger's target in GUI space: the camera for the photo, else the part of the cat the step works on
--- (hintOnCat), else the cat's middle.
-local function target(motion: string): Vector2?
-	if motion ~= "tap" then
-		local spot = onCat()
-		if spot then
-			return spot
-		end
+-- (hintOnCat), else the cat's middle. With hintOnCat the cat's box on the screen comes too, and the photo's tap goes
+-- to the camera's own tap box when the source gives it (issue 2385).
+local function target(motion: string): (Vector2?, Vector2?, Vector2?)
+	local spot, least, most = onCat()
+	if spot then
+		return spot, least, most
 	end
+	local fit = LiveFlags.isOn(HINT_ON_CAT_FLAG)
 	local ok, tub = pcall(function(): CFrame
 		return SpaLayout.tubSpot(nil)
 	end)
 	if not ok or typeof(tub) ~= "CFrame" then
-		return catCentre
+		return catCentre, nil, nil
 	end
 	if motion == "tap" then
-		return project((tub * CAMERA_SPOT).Position)
+		return project((tub * CAMERA_SPOT).Position, fit), nil, nil
 	end
-	return catCentre or project((tub :: CFrame).Position + CAT_MIDDLE)
+	return catCentre or project((tub :: CFrame).Position + CAT_MIDDLE, fit), nil, nil
+end
+
+-- (hintOnCat, issue 2385) How far the drawn finger reaches past its tip, in pixels, on each side: the hand hangs under
+-- the tip, the tool sits up and to the right of it (or on it, carried), the press ring round it.
+type Reach = { left: number, right: number, top: number, bottom: number }
+local function fingerReach(scale: number, motion: string): Reach
+	local handOn = LiveFlags.isOn(HAND_FLAG)
+	local fingerOn = handOn and LiveFlags.isOn(FINGER_FLAG)
+	local pictureOn = handOn and not fingerOn and LiveFlags.isOn(PICTURE_FLAG)
+	local small = if LiveFlags.isOn(SMALL_FLAG) then SMALL else 1
+	local side = if fingerOn
+		then FINGER * scale
+		elseif handOn then (if pictureOn then PICTURE_HAND else HAND) * scale * small
+		else DOT * scale
+	local ring = if fingerOn then RING * scale * 1.5 else side
+	local tool = if motion == "tap"
+			or motion == "drag"
+			or fingerOn
+			or icon == nil
+		then 0
+		else (if pictureOn then PICTURE_TOOL else TOOL) * scale * small
+	local carry = handOn and tool > 0 and LiveFlags.isOn(CARRY_FLAG)
+	local out = if carry then tool / 2 else (if tool > 0 then side * 0.4 + tool else 0)
+	local below = if handOn
+		then side + HAND_DIP * scale + (if carry then tool * (0.5 - CARRY_GRIP) else 0)
+		else side / 2
+	local edge = EDGE * scale
+	return {
+		left = math.max(side, ring, if carry then tool else 0) / 2 + edge,
+		right = math.max(side / 2, ring / 2, out) + edge,
+		top = math.max(ring / 2, out, if handOn then 0 else side / 2) + edge,
+		bottom = math.max(below, ring / 2) + edge,
+	}
 end
 
 local function hide(p: Parts)
@@ -243,8 +324,10 @@ local function step(dt: number)
 			claw, idle = at, waited
 		end
 	end
+	local fit = LiveFlags.isOn(HINT_ON_CAT_FLAG) -- (issue 2385) fit the hint to the cat and the screen
 	local motion: string
 	local spot: Vector2?
+	local catMin: Vector2?, catMax: Vector2? = nil, nil -- (hintOnCat, issue 2385) the cat's box on the screen
 	local goal: Vector2? = nil -- (stepHint) where a drag ends
 	local say: string? = nil -- (stepHint) the words
 	local drop = 0 -- (stepHint) design px from the spot to the words
@@ -294,16 +377,16 @@ local function step(dt: number)
 		motion = if game then ShowHowRules.HINT_MOTION[game] else "tap"
 		say = if game then ShowHowRules.SAY[game] else ShowHowRules.TASK_SAY[taskId :: string]
 		if taskSpot then
-			spot = project(taskSpot)
+			spot = project(taskSpot, fit)
 			drop = WORDS_DROP
 		elseif claw then
-			spot = project(claw)
+			spot = project(claw, fit)
 			drop = WORDS_DROP
 		elseif from then
-			spot = project(from)
+			spot = project(from, fit)
 			drop = WORDS_DROP
 			if to then
-				goal = project(to)
+				goal = project(to, fit)
 			end
 			if goal == nil then
 				-- bows that are tapped, not dragged (bowDrag off), or a head off the screen: a tap on the bow
@@ -311,7 +394,7 @@ local function step(dt: number)
 				say = ShowHowRules.SAY_BOW_TAP
 			end
 		else
-			spot = target(motion)
+			spot, catMin, catMax = target(motion)
 			drop = if motion == "tap" then WORDS_DROP else CAT_SIZE * 0.62 -- the words keep their place under the cat
 		end
 	elseif claw then
@@ -320,14 +403,14 @@ local function step(dt: number)
 			return
 		end
 		motion = "tap"
-		spot = project(claw)
+		spot = project(claw, fit)
 	else
 		if not ShowHowRules.due(stage, since, begun, touching, now) then
 			hide(p)
 			return
 		end
 		motion = ShowHowRules.MOTION[stage :: string]
-		spot = target(motion)
+		spot, catMin, catMax = target(motion)
 	end
 	if spot == nil then
 		hide(p)
@@ -335,12 +418,34 @@ local function step(dt: number)
 	end
 	shownFor += dt
 	local scale = Kit.screenScale()
+	local small = LiveFlags.isOn(SMALL_FLAG)
+	local size = if motion == "tap"
+		then (if small then SMALL_TAP else 120) * scale
+		else (if small then SMALL_CAT else CAT_SIZE) * scale
+	if fit then
+		-- (hintOnCat, issue 2385) the whole motion on the cat's box and the whole finger inside the safe area
+		local reach = fingerReach(scale, motion)
+		local room = p.full.AbsoluteSize
+		local safeMin = Vector2.new(reach.left, reach.top)
+		local safeMax = Vector2.new(room.X - reach.right, room.Y - reach.bottom)
+		if motion == "drag" or motion == "tap" then
+			spot = ShowHowRules.keepIn(spot :: Vector2, safeMin, safeMax)
+			if goal then
+				goal = ShowHowRules.keepIn(goal, safeMin, safeMax)
+			end
+		end
+		if motion ~= "drag" then
+			local areaMin, areaMax = ShowHowRules.area(catMin, catMax, safeMin, safeMax)
+			spot, size = ShowHowRules.fit(motion, spot :: Vector2, size, areaMin, areaMax)
+		end
+	end
+	local anchor = spot :: Vector2
 	local offset, pressed = ShowHowRules.at(motion, shownFor)
 	local carried = Vector2.zero -- (stepHint) how far along a drag the finger is, in pixels
 	if motion == "drag" and goal then
 		local share, press = ShowHowRules.drag(shownFor)
 		offset, pressed = Vector2.zero, press
-		carried = (goal - spot) * share
+		carried = (goal - anchor) * share
 	end
 	if Comfort.reducedMotion() then
 		-- Reduced Motion: the finger rests on the spot and presses slowly, with no circles, strokes or drags
@@ -348,28 +453,20 @@ local function step(dt: number)
 		carried = Vector2.zero
 		pressed = 0.5 + 0.5 * math.sin(shownFor * math.pi)
 	end
-	local small = LiveFlags.isOn(SMALL_FLAG)
-	local size = if motion == "tap"
-		then (if small then SMALL_TAP else 120) * scale
-		else (if small then SMALL_CAT else CAT_SIZE) * scale
-	local at = spot + offset * size + carried
+	local at = anchor + offset * size + carried
 	local fade = math.clamp(shownFor / ShowHowRules.FADE, 0, 1)
 	local see = 1 - (1 - SEE_THROUGH) * fade
 	p.holder.Position = UDim2.fromOffset(at.X, at.Y)
 	p.holder.Visible = true
-	local dot = DOT * scale * (1 - 0.25 * pressed)
-	p.dot.Size = UDim2.fromOffset(dot, dot)
-	p.dot.BackgroundTransparency = see + (1 - see) * 0.2 * (1 - pressed)
-	local stroke = p.dot:FindFirstChildOfClass("UIStroke") :: UIStroke?
-	if stroke then
-		stroke.Transparency = see
-	end
 	-- (showHand) the hand in the dot's place: turned from pointing left to pointing up, so the left edge's middle (the
 	-- fingertip) is the top middle and sits on the spot; a press pushes it in and shrinks it a touch
 	local handOn = LiveFlags.isOn(HAND_FLAG)
 	local fingerOn = handOn and LiveFlags.isOn(FINGER_FLAG)
 	p.dot.Visible = not handOn or fingerOn
 	p.hand.Visible = handOn
+	local stroke = p.dot:FindFirstChildOfClass("UIStroke") :: UIStroke?
+	local dot = DOT * scale * (1 - 0.25 * pressed)
+	-- each written once a frame (issue 2385: the gate saw the ring's size flip between the dot's and its own each frame)
 	if fingerOn then
 		-- (fingerHint) the dot is the press ring under the fingertip: clear at rest, solid while pushed in
 		local ring = RING * scale * (1 + 0.5 * pressed)
@@ -377,6 +474,12 @@ local function step(dt: number)
 		p.dot.BackgroundTransparency = 1 - 0.55 * pressed * fade
 		if stroke then
 			stroke.Transparency = 1 - pressed * fade
+		end
+	else
+		p.dot.Size = UDim2.fromOffset(dot, dot)
+		p.dot.BackgroundTransparency = see + (1 - see) * 0.2 * (1 - pressed)
+		if stroke then
+			stroke.Transparency = see
 		end
 	end
 	local pictureOn = handOn and not fingerOn and LiveFlags.isOn(PICTURE_FLAG)
@@ -456,7 +559,7 @@ local function step(dt: number)
 	p.wordsText.Text = say
 	p.wordsText.TextSize = math.max(14, math.floor(WORDS * scale + 0.5))
 	local where = ShowHowRules.wordsAt(
-		spot,
+		anchor,
 		drop * scale,
 		p.words.AbsoluteSize,
 		p.layer.AbsoluteSize,
@@ -498,7 +601,7 @@ function ShowHow.bows(source: () -> (Vector3?, Vector3?))
 	bowSource = source
 end
 
-function ShowHow.spots(source: () -> Vector3?)
+function ShowHow.spots(source: () -> (Vector3?, CFrame?, Vector3?))
 	spotSource = source
 end
 
@@ -566,6 +669,13 @@ function ShowHow.build(playerGui: Instance, anyWindowOpen: (() -> boolean)?)
 	holder.Visible = false
 	holder.Active = false
 	holder.Parent = layer
+	-- (hintOnCat, issue 2385) fills the layer, so its corner and size give the safe area the finger keeps inside
+	local full = Instance.new("Frame")
+	full.Name = "Full"
+	full.BackgroundTransparency = 1
+	full.Size = UDim2.fromScale(1, 1)
+	full.Active = false
+	full.Parent = layer
 	local dot = Instance.new("Frame")
 	dot.Name = "Dot"
 	dot.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -624,6 +734,7 @@ function ShowHow.build(playerGui: Instance, anyWindowOpen: (() -> boolean)?)
 	layer.Parent = playerGui
 	parts = {
 		layer = layer,
+		full = full,
 		holder = holder,
 		dot = dot,
 		hand = hand,

@@ -2,12 +2,12 @@
 -- WindowTabs: picture tabs beside an open window, so a few windows read as one (switch hudQuick, issue 2193, Derek
 -- 2026-12-08: "what menus we can merge together into one button"; plan docs/design/clean-a-cat/features/hud-layout.md).
 -- The quick menu shows Shop, Build, Cats, Helpers and Claim, and the top bar Quests, Daily and the gear; the windows
--- they no longer have a button for are a tab of one that does: Pets and Looks in Cats, Supplies in Shop, the CatPass
--- and Trophies in Quests, the free cat in Claim. While a window of a group is open and two or more of its tabs may
--- show, a row of round picture tabs sits in its title band right after the title, the open one lit gold; a tap opens
--- that window (UI.open closes the other). In the band, not beside the card: a phone's Shop fills the screen and has
--- its own side tabs. A tab with something waiting has a red "!". Pictures only, so it works without reading. Nothing
--- opens by itself, and the UI never fires a remote.
+-- they no longer have a button for are a tab of one that does: Pets and Looks in Cats, Supplies in Shop (in Build with
+-- shopOnly, issue 2314), the CatPass and Trophies in Quests, the free cat in Claim. While a window of a group is open
+-- and two or more of its tabs may show, a row of round picture tabs sits in its title band right after the title, the
+-- open one lit gold; a tap opens that window (UI.open closes the other). In the band, not beside the card: a phone's
+-- Shop fills the screen and has its own side tabs. A tab with something waiting has a red "!". Pictures only, so it
+-- works without reading. Nothing opens by itself, and the UI never fires a remote.
 --
 --   WindowTabs.build(open)                open(window) runs on a tab's tap
 --   WindowTabs.add(lead, window, icon, shown)  adds a tab to `lead`'s group (a later feature's own window, e.g. the
@@ -34,7 +34,9 @@ local ALERT_RED = Color3.fromHex("E83A3A")
 export type Tab = { window: string, icon: string, shown: () -> boolean }
 
 local groups: { [string]: { Tab } } = {} -- by lead window, in order
-local leadOf: { [string]: string } = {} -- every tab's window to its group's lead
+-- every tab's window to its groups' leads, in the order added: a window may sit in two groups, each tab with its own
+-- `shown` (shopOnly, issue 2314: Supplies in Shop's group with the switch off, in Build's with it on)
+local leadsOf: { [string]: { string } } = {}
 
 local row: Frame? = nil -- the tabs now, in the open window's band
 local openFn: ((window: string) -> ())? = nil
@@ -48,7 +50,40 @@ function WindowTabs.add(lead: string, window: string, icon: string, shown: () ->
 		groups[lead] = group
 	end
 	table.insert(group, { window = window, icon = icon, shown = shown })
-	leadOf[window] = lead
+	local leads = leadsOf[window]
+	if leads == nil then
+		leads = {}
+		leadsOf[window] = leads
+	end
+	table.insert(leads, lead)
+end
+
+-- The lead of the group `window` shows in now: the first whose own tab for it may show (a lead is always its own
+-- group's), else the first it was added to.
+local function leadNow(window: string): string?
+	local leads = leadsOf[window]
+	if leads == nil then
+		return nil
+	end
+	for _, lead in leads do
+		if lead == window then
+			return lead
+		end
+		local group: { Tab }? = groups[lead]
+		if group then
+			for _, tab in group do
+				if tab.window == window and tab.shown() then
+					return lead
+				end
+			end
+		end
+	end
+	return leads[1]
+end
+
+-- The lead window of `window`'s tab group, or nil for a window in no group (UI/Window keeps a group's place).
+function WindowTabs.lead(window: string): string?
+	return leadNow(if window == "IndexTabs" then "CatIndex" else window)
 end
 
 function WindowTabs.waitingFrom(fn: (window: string) -> boolean)
@@ -68,18 +103,46 @@ local function hide()
 	end
 end
 
-local function tabButton(tab: Tab, lit: boolean, order: number, side: number, parent: Instance)
+-- Switch windowFit (issue 2310, Derek: "the little bubbles to tab between things ... are sticking out of the banner"):
+-- a tab's circle is drawn as tall as the band leaves room for, inside a see-through button that keeps the 44 px tap;
+-- its "!" sits inside the circle.
+local FIT_FLAG = "windowFit"
+
+local function tabButton(
+	tab: Tab,
+	lit: boolean,
+	order: number,
+	side: number,
+	parent: Instance,
+	reach: number?
+)
 	local button = Instance.new("TextButton")
 	button.Name = tab.window
 	button.LayoutOrder = order
 	button.Text = ""
-	button.AutoButtonColor = true
-	button.Size = UDim2.fromOffset(side, side)
-	button.BackgroundColor3 = if lit then LIT_TOP else Kit.CREAM
 	button.ZIndex = 21
 	button:SetAttribute("Says", tab.window)
-	Kit.corner(button, UDim.new(0.5, 0))
-	local edge = Kit.stroke(button, if lit then 5 else 3)
+	-- the round face: the button itself, or (windowFit) a smaller circle inside a see-through 44 px button
+	local face: GuiObject = button
+	if reach then
+		button.AutoButtonColor = false
+		button.BackgroundTransparency = 1
+		button.Size = UDim2.fromOffset(math.max(reach, side), math.max(reach, side))
+		local circle = Instance.new("Frame")
+		circle.Name = "Face"
+		circle.AnchorPoint = Vector2.new(0.5, 0.5)
+		circle.Position = UDim2.fromScale(0.5, 0.5)
+		circle.Size = UDim2.fromOffset(side, side)
+		circle.ZIndex = 21
+		circle.Parent = button
+		face = circle
+	else
+		button.AutoButtonColor = true
+		button.Size = UDim2.fromOffset(side, side)
+	end
+	face.BackgroundColor3 = if lit then LIT_TOP else Kit.CREAM
+	Kit.corner(face, UDim.new(0.5, 0))
+	local edge = Kit.stroke(face, if lit then 5 else 3)
 	edge.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 	if lit then
 		edge.Color = LIT_EDGE
@@ -91,24 +154,31 @@ local function tabButton(tab: Tab, lit: boolean, order: number, side: number, pa
 	pic.Position = UDim2.fromScale(0.5, 0.5)
 	pic.Size = UDim2.fromScale(0.74, 0.74)
 	pic.ZIndex = 22
-	pic.Parent = button
+	pic.Parent = face
 	Icons.draw(tab.icon, pic)
 	local check = waitingFn
 	if check and not lit and check(tab.window) then
 		local alert = Instance.new("TextLabel")
 		alert.Name = "Alert"
 		alert.AnchorPoint = Vector2.new(0.5, 0.5)
-		alert.Position = UDim2.new(1, -6, 0, 6)
-		alert.Size = UDim2.fromOffset(24, 24)
+		-- (windowFit) on the circle's rim at its top right, inside the band. It hangs from the see-through button, not
+		-- the circle: a round dot flush with the circle's box corner read to the UI gate as a square corner poking out
+		-- of the round face (main's full check, 2026-12-08)
+		alert.Position = if reach
+			then UDim2.new(0.5, math.floor(side * 0.32), 0.5, -math.floor(side * 0.32))
+			else UDim2.new(1, -6, 0, 6)
+		alert.Size = if reach
+			then UDim2.fromOffset(math.floor(side * 0.42), math.floor(side * 0.42))
+			else UDim2.fromOffset(24, 24)
 		alert.BackgroundColor3 = ALERT_RED
 		alert.Font = Kit.FONT
 		alert.Text = "!"
 		alert.TextColor3 = Kit.WHITE
-		alert.TextSize = 18
+		alert.TextSize = if reach then math.max(12, math.floor(side * 0.3)) else 18
 		alert.ZIndex = 24
 		Kit.corner(alert, UDim.new(0.5, 0))
-		Kit.stroke(alert, 3).ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-		alert.Parent = button
+		Kit.stroke(alert, if reach then 2 else 3).ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+		alert.Parent = if reach then button else face
 	end
 	button.Activated:Connect(function()
 		local fn = openFn
@@ -124,7 +194,7 @@ function WindowTabs.show(window: string, frame: GuiObject)
 	if not LiveFlags.isOn(WindowTabs.FLAG) then
 		return
 	end
-	local lead = leadOf[window]
+	local lead = leadNow(window)
 	local group = if lead then groups[lead] else nil
 	if group == nil then
 		return
@@ -150,7 +220,9 @@ function WindowTabs.show(window: string, frame: GuiObject)
 	local scale = if high > 0 and bandBox.AbsoluteSize.Y > 0
 		then bandBox.AbsoluteSize.Y / high
 		else Kit.screenScale()
-	local side = math.max(high - 8, math.ceil(MIN_TAP / scale))
+	local reach = math.ceil(MIN_TAP / scale)
+	local fit = LiveFlags.isOn(FIT_FLAG)
+	local side = if fit then high - 10 else math.max(high - 8, reach)
 	local holder = Instance.new("Frame")
 	holder.Name = "Tabs"
 	holder.BackgroundTransparency = 1
@@ -168,10 +240,11 @@ function WindowTabs.show(window: string, frame: GuiObject)
 	list.FillDirection = Enum.FillDirection.Horizontal
 	list.SortOrder = Enum.SortOrder.LayoutOrder
 	list.VerticalAlignment = Enum.VerticalAlignment.Center
-	list.Padding = UDim.new(0, GAP)
+	-- (windowFit) the 44 px taps sit side by side, so the circles keep a gap between them
+	list.Padding = UDim.new(0, if fit then 0 else GAP)
 	list.Parent = holder
 	for index, tab in tabs do
-		tabButton(tab, tab.window == window, index, side, holder)
+		tabButton(tab, tab.window == window, index, side, holder, if fit then reach else nil)
 	end
 	holder.Parent = bandBox
 	row = holder

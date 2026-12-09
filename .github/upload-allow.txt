@@ -750,3 +750,4 @@ ded99faf8c12dafcdeb150cc575134b63a181b36368a819b5f71ddea10f74ddf  assets/clean-a
 11cf9d41c223851d53a8d43f062bdef8fe8c6cc9782287fe1a60009148dec9c8  assets/clean-a-cat/ui/icons/badges/CleanACat_UI_Badge_HotelOpen.png
 f2300750cc920ae18a6ecff1d173beb2e451a2ea001952c503e1287d46301e92  assets/clean-a-cat/ui/icons/shop/CleanACat_UI_Shop_Build_TubLook0.png
 dc14e21f77d3298cd3dfcdfa8fc2aff67534fe86b58281a1331dc191e561ebd8  assets/clean-a-cat/ui/icons/hud/CleanACat_Icon_Hud_GachaGlobe.png
+a24a4a1593e30c90942cbf2874755005feae2d2cd8e79ad21fe54abc4389ed52  assets/clean-a-cat/ui/icons/shop/CleanACat_UI_Shop_Coins4x.png

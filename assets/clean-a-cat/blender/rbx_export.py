@@ -16,7 +16,7 @@ SmoothPlastic and running water (_Stream) SmoothPlastic at 0.3 (#176: no Glass m
 Neon; other
 _Bulb, _Bulbs, _Pane and _Tube parts keep their day look and WorldController lights them at night. _Glow parts are
 Neon day and night (WorldController leaves them alone), as are the Ruins cats' _Flame, _Runes and _RuneRing (#2584),
-and a walk-in circle (_CodesCircle) is Neon at 0.85.
+and a walk-in circle (_CodesCircle, _WalkCircle) is Neon at 0.85.
 
 Model layout (pivots match the FBX exports and manifest.json, so placement code works with either):
   <Name>                     Model, pivot at the asset origin (base centre, front -Z), PrimaryPart = biggest
@@ -58,7 +58,10 @@ NO_COLLIDE_OBJECTS = ("_Bulb", "_Bulbs", "_Tube", "_Water", "_Foam", "_Decor", "
 INVISIBLE_OBJECTS = ("_Barrier",)     # volumes never drawn: walls that keep players out of a spot
 BARRIER_OBJECTS = ("_Barrier",)       # invisible and always solid
 NO_QUERY_BARRIERS = ("CleanACat_Station_", "CleanACat_Area_Vip", "CleanACat_Area_Street", "CleanACat_Area_Garden",
-                     "CleanACat_Area_BackDoor", "CleanACat_Area_SpaPlotBig", "CleanACat_Area_TownRing")   # barriers the camera and clicks pass through (#18: under a
+                     "CleanACat_Area_BackDoor", "CleanACat_Area_SpaPlotBig", "CleanACat_Area_TownRing",
+                     "CleanACat_Prop_CodeStall", "CleanACat_Prop_TravelStall",
+                     "CleanACat_Prop_Leaderboards", "CleanACat_Prop_FeedbackMailbox",
+                     "CleanACat_Prop_IdeasBoard")   # barriers the camera and clicks pass through (#18: under a
 #                                                 station top, so taps and rays reach the cat and the station)
 CLIMB_OBJECTS = ("_Climb",)           # invisible TrussParts behind a ladder's rungs, so Roblox characters climb it
 # Outdoor families: their planks, rails and pickets collide too, down to THIN_COLLIDE thick when at least THIN_LONG long.
@@ -67,7 +70,7 @@ THIN_COLLIDE, THIN_LONG = 0.12, 0.9
 THIN_SKIP = ("StringLights",)       # overhead cables stay walk-through
 ELLIPSOID_FIT = 0.75                  # an ellipsoid's collision box, as a share of the box round it (the mesh is scaled
 #                                       back up), so players stop at the visible surface instead of its corners
-TOUCH_OBJECTS = ("_CodesCircle",)    # parts the game code may watch with Touched; every other part has CanTouch off
+TOUCH_OBJECTS = ("_CodesCircle", "_WalkCircle")    # parts the game code may watch with Touched; every other part has CanTouch off
 MIN_COLLIDE = 0.35                # thinner parts (trim, handles, bulbs) never collide
 # A stall's keeper cat (part names with _Cat_) is walk-through like every other cat: its small stacked pieces read as
 # ladder rungs to a Roblox character, which then flips in and out of Climbing (#4073). A statue stays solid.
@@ -269,7 +272,7 @@ def _material(obname, swatch):
         return "Neon", 0.0
     if obname.endswith(("_Flame", "_Runes", "_RuneRing")):   # #2584 the Ruins cats' torch flame and glowing runes
         return "Neon", 0.0
-    if obname.endswith("_CodesCircle"):           # a see-through glowing pad you walk into, calm enough that the
+    if obname.endswith(TOUCH_OBJECTS):            # a see-through glowing pad you walk into, calm enough that the
         return "Neon", 0.85                       # ticket on it reads
     if swatch in palette.METAL_SWATCHES:          # gold cats
         return "Metal", 0.0
