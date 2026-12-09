@@ -43,6 +43,7 @@ return {
 		},
 	},
 	close = function()
+		h.flag("goalTapAll", false)
 		h.UI.setGuide(nil)
 		local me = game:GetService("Players").LocalPlayer
 		me:SetAttribute("CheckinReady", nil)
