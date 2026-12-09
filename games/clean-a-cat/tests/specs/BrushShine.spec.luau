@@ -31,6 +31,21 @@ return function()
 	end)
 
 	describe("colour change", function()
+		it("keeps a cream coat near its card colour when wet with wetShade, and darkens a black one (issue 2489)", function()
+			local cream = Color3.new(0.9843, 0.9412, 0.8235) -- Marshmallow's fur
+			local black = Color3.new(0.1686, 0.1686, 0.2078)
+			local mud = Color3.new(0.4196, 0.3843, 0.3216) -- her mud spots
+			-- the old look, the same for every part
+			expect(BrushShine.wetDarken(cream, 0.3, false)).to.be.near(0.3, 1e-9)
+			-- by shade: the cream coat darkens a little, the black coat almost the whole way
+			local creamDarken = BrushShine.wetDarken(cream, 0.3, true)
+			expect(creamDarken < 0.03).to.equal(true)
+			expect(BrushShine.wetDarken(black, 0.3, true) > 0.24).to.equal(true)
+			-- fully wet, the cream coat stays far brighter than the mud on it
+			local wet = BrushShine.tint(cream, 1 - creamDarken, 0)
+			expect(wet.R > 0.95 and wet.G > 0.9 and wet.B > 0.79).to.equal(true)
+			expect(wet.G > mud.G + 0.4).to.equal(true)
+		end)
 		it("goes gradually from the wet look to dry", function()
 			local dry = Color3.fromRGB(200, 150, 100)
 			local darken = 0.3
