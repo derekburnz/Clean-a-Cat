@@ -112,6 +112,35 @@ return function()
 			)
 		end)
 
+		it("turns to 4x Coins once 3x is owned with quadCoins on, then to nothing (issue 2368)", function()
+			local QUAD = only("coinOffer", "passes", "coinLadder", "launchSale", "quadCoins")
+			local all = prices({ DoubleCoins = 10, TripleCoins = 19, QuadCoins = 39 })
+			local fourth =
+				CoinOfferRules.offer(all, owning("DoubleCoins", "TripleCoins"), QUAD, true) :: CoinOfferRules.Offer
+			expect(fourth.key).to.equal("QuadCoins")
+			expect(fourth.title).to.equal("4x Coins")
+			expect(fourth.icon).to.equal("ShopCoins4x")
+			expect(fourth.price).to.equal(39)
+			expect(fourth.was).to.equal(79)
+			expect(CoinOfferRules.says(fourth)).to.equal("4x Coins: 39 Robux instead of 79")
+			-- the rungs below still come first
+			local first = CoinOfferRules.offer(all, owning(), QUAD, true) :: CoinOfferRules.Offer
+			expect(first.key).to.equal("DoubleCoins")
+			local second = CoinOfferRules.offer(all, owning("DoubleCoins"), QUAD, true) :: CoinOfferRules.Offer
+			expect(second.key).to.equal("TripleCoins")
+			-- all three owned: nothing; switch off: 3x owned ends the ladder as before
+			expect(
+				CoinOfferRules.offer(all, owning("DoubleCoins", "TripleCoins", "QuadCoins"), QUAD, true)
+			).to.equal(nil)
+			expect(CoinOfferRules.offer(all, owning("DoubleCoins", "TripleCoins"), SALE, true)).to.equal(
+				nil
+			)
+			-- not made yet (no price): no 4x card
+			expect(CoinOfferRules.offer(PRICES, owning("DoubleCoins", "TripleCoins"), QUAD, true)).to.equal(
+				nil
+			)
+		end)
+
 		it(
 			"shows nothing for a pass with no price, with the switch off, or for another pass",
 			function()
@@ -129,7 +158,9 @@ return function()
 				local other = prices({ SecondBuilder = 149 })
 				expect(CoinOfferRules.offer(other, owning(), ON, true)).to.equal(nil)
 				for _, key in CoinOfferRules.RUNGS do
-					expect(key == "DoubleCoins" or key == "TripleCoins").to.equal(true)
+					expect(key == "DoubleCoins" or key == "TripleCoins" or key == "QuadCoins").to.equal(
+						true
+					)
 				end
 			end
 		)

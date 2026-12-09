@@ -63,17 +63,66 @@ return function()
 		end)
 
 		it("has a look for every pass", function()
-			local cards = ShopViewRules.cards(function(): unknown
-				return 99
-			end, function(key: string): boolean
-				return key == "DoubleCoins"
-			end, function(): boolean
-				return true
-			end)
-			expect(#cards).to.equal(#Passes.KEYS) -- every switch on: coinSideBySide shows 2x and 3x together
-			for _, card in cards do
-				expect(card.icon ~= "Star").to.equal(true)
+			local seen: { [string]: boolean } = {}
+			-- every switch on: coinSideBySide shows 2x and 3x together; 4x shows once 3x is owned, alone (issue 2368)
+			for _, owned in { "DoubleCoins", "TripleCoins" } do
+				local cards = ShopViewRules.cards(function(): unknown
+					return 99
+				end, function(key: string): boolean
+					return key == owned
+				end, function(): boolean
+					return true
+				end)
+				expect(#cards).to.equal(if owned == "DoubleCoins" then #Passes.KEYS - 1 else #Passes.KEYS - 2)
+				for _, card in cards do
+					expect(card.icon ~= "Star").to.equal(true)
+					seen[card.key] = true
+				end
 			end
+			for _, key in Passes.KEYS do
+				expect(seen[key]).to.equal(true)
+			end
+		end)
+
+		it("shows 4x Coins only after 3x, in its place, with its sale price struck (issue 2368)", function()
+			local prices: { [string]: number } = { DoubleCoins = 10, TripleCoins = 19, QuadCoins = 39 }
+			local function price(key: string): unknown
+				return prices[key]
+			end
+			local function isOn(flag: string): boolean
+				return flag == SaleRules.FLAG or flag == Passes.LADDER_FLAG or flag == Passes.QUAD_FLAG
+			end
+			local function owning(list: { string }): (key: string) -> boolean
+				return function(key: string): boolean
+					return table.find(list, key) ~= nil
+				end
+			end
+			local fresh = ShopViewRules.cards(price, owning({}), isOn)
+			expect(#fresh).to.equal(1)
+			expect(fresh[1].key).to.equal("DoubleCoins")
+			local two = ShopViewRules.cards(price, owning({ "DoubleCoins" }), isOn)
+			expect(#two).to.equal(1)
+			expect(two[1].key).to.equal("TripleCoins")
+			local three = ShopViewRules.cards(price, owning({ "DoubleCoins", "TripleCoins" }), isOn)
+			expect(#three).to.equal(1)
+			expect(three[1].key).to.equal("QuadCoins")
+			expect(three[1].name).to.equal("4x Coins")
+			expect(three[1].icon).to.equal("ShopCoins4x")
+			expect(three[1].owned).to.equal(false)
+			expect(three[1].was).to.equal(79)
+			expect(ShopViewRules.lineOf(three[1])).to.equal("4x coins")
+			local four =
+				ShopViewRules.cards(price, owning({ "DoubleCoins", "TripleCoins", "QuadCoins" }), isOn)
+			expect(#four).to.equal(1)
+			expect(four[1].key).to.equal("QuadCoins")
+			expect(four[1].owned).to.equal(true)
+			-- switch off: 3x owned shows Owned and nothing more
+			local off = ShopViewRules.cards(price, owning({ "DoubleCoins", "TripleCoins" }), function(flag: string): boolean
+				return flag == Passes.LADDER_FLAG
+			end)
+			expect(#off).to.equal(1)
+			expect(off[1].key).to.equal("TripleCoins")
+			expect(off[1].owned).to.equal(true)
 		end)
 
 		it(

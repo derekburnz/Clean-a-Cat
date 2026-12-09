@@ -32,6 +32,12 @@ return function()
 			expect(regular.DoubleCoins).to.equal(10)
 			expect(SaleRules.salePriceOf("DoubleCoins", regular.DoubleCoins)).to.equal(10)
 			expect(SaleRules.salePriceOf("TripleCoins", regular.TripleCoins)).to.equal(19)
+			-- 4x Coins (issue 2368): 79, 39 on the launch sale
+			expect(regular.QuadCoins).to.equal(79)
+			expect(SaleRules.salePriceOf("QuadCoins", regular.QuadCoins)).to.equal(39)
+			expect(SaleRules.was(regular, "QuadCoins", 39, function(flag: string): boolean
+				return flag == SaleRules.FLAG
+			end)).to.equal(79)
 			expect(SaleRules.salePrice(249)).to.equal(124)
 			expect(SaleRules.salePrice(1)).to.equal(1)
 		end)

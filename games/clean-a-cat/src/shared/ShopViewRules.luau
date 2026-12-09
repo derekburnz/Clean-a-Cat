@@ -4,8 +4,9 @@
 -- attribute Passes.PRICE_PREFIX .. key, which PassService reads from Roblox once the owner has created the pass), so
 -- every price shows before Roblox's own prompt. A pass the player owns says Owned and has no button. No coins are
 -- sold, nothing says "hurry" or "only today". With `isOn`: 3x Coins has a card only once 2x is owned (Passes.offered,
--- switch coinLadder, issue 1031), and with launchSale a card on sale carries `was`, its true regular price, to show
--- struck through beside the price (SaleRules, issue 1032). Pure, so tests/specs/ShopViewRules.spec.luau covers it.
+-- switch coinLadder, issue 1031), 4x Coins only once 3x is owned (switch quadCoins, issue 2368), and with launchSale
+-- a card on sale carries `was`, its true regular price, to show struck through beside the price (SaleRules, issue
+-- 1032). Pure, so tests/specs/ShopViewRules.spec.luau covers it.
 local Passes = require(script.Parent:WaitForChild("Passes"))
 local SaleRules = require(script.Parent:WaitForChild("SaleRules"))
 
@@ -37,6 +38,7 @@ local LOOK: { [string]: Look } = {
 	-- Model-Agent's shop pictures (issues 1030, 1031) carry their own x2, x3 or +1, so the cards draw no tag
 	DoubleCoins = { icon = "ShopCoins2x", short = "Double coins on cats you wash by hand" },
 	TripleCoins = { icon = "ShopCoins3x", short = "Triple coins on hand washes, in place of 2x" },
+	QuadCoins = { icon = "ShopCoins4x", short = "4x coins on hand washes, in place of 3x" }, -- issue 2368
 	SecondBuilder = { icon = "ShopBuilder2", short = "Build a tub and a room at once" },
 	GoldenSponge = { icon = "ShopGoldenSponge", short = "Gold sponge, +20% on hand washes" },
 	Lou = { icon = "ShopExtraWorker", short = "A third helper with his own stand" },
@@ -53,6 +55,7 @@ ShopViewRules.REVAMP_FLAG = "shopRevamp"
 ShopViewRules.LINE = table.freeze({
 	DoubleCoins = "2x coins",
 	TripleCoins = "3x coins",
+	QuadCoins = "4x coins",
 	SecondBuilder = "2 builds at once",
 	GoldenSponge = "+20% wash coins",
 	Lou = "A third helper",
@@ -111,7 +114,7 @@ end
 -- The passes that can be the featured card, best first: what a new player feels at once (Growth: "passes ordered by
 -- what a new player needs first"). The first one priced and not owned is featured; else the first card not owned.
 ShopViewRules.FEATURE_ORDER =
-	table.freeze({ "DoubleCoins", "TripleCoins", "SecondBuilder" }) :: { string }
+	table.freeze({ "DoubleCoins", "TripleCoins", "QuadCoins", "SecondBuilder" }) :: { string }
 
 local function whole(raw: unknown): number?
 	if type(raw) ~= "number" or raw ~= raw or raw <= 0 or raw == math.huge then
