@@ -6,9 +6,12 @@
 --                the Codes tab glowing, so the store is seen first
 --   Advent       (advent with christmasEvent) the advent board opens the advent card; "!" while today's door waits
 --   Stall        (walkUpStands with townStall) the Travelling Stall's keeper opens the stall card (issue 2320)
---   Feedback     (walkUpStands with feedbackMailbox) the mailbox opens the Send feedback card
+--   Feedback     (walkUpStands with feedbackMailbox and feedbackWalkUp, issue 2418) the mailbox opens the Send
+--                feedback card; a keyboard player gets the cursor only after standing still (FeedbackStandController)
 --   EventBooth   (walkUpStands with christmasEvent) the booth opens the Event Booth window; "!" while its gift or a
 --                present waits
+--   Group        (walkUpStands with groupStand, issue 2341) the group reward stand opens the Gift card until the gift
+--                is claimed; "!" while the gift is lit and not claimed
 -- With walkUpStands on, every stand gets the same drawn ring (StandRing: RADIUS, in front of the stand, its colour and
 -- picture; a ring built into the model is hidden), fitted inside the server's reach (WalkUpRules.fit) and kept apart
 -- from its neighbours (WalkUpRules.apart). Off, the Codes stand keeps its model's small ring and the advent board its
@@ -30,6 +33,9 @@ local AdventBoardRules = require(Shared:WaitForChild("AdventBoardRules"))
 local AdventRules = require(Shared:WaitForChild("AdventRules"))
 local CarryRules = require(Shared:WaitForChild("CarryRules"))
 local FeedbackRules = require(Shared:WaitForChild("FeedbackRules"))
+local GiftRules = require(Shared:WaitForChild("GiftRules"))
+local GiftViewRules = require(Shared:WaitForChild("GiftViewRules"))
+local GroupStandRules = require(Shared:WaitForChild("GroupStandRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local OutdoorWalkRules = require(Shared:WaitForChild("OutdoorWalkRules"))
 local ReadyBangViewRules = require(Shared:WaitForChild("ReadyBangViewRules"))
@@ -62,6 +68,7 @@ type Station = {
 	settle: boolean?, -- opens nothing in a session's first SETTLE_SECONDS
 	prompt: string?, -- the stand's hand prompt, off while its ring stands
 	window: string,
+	opens: (() -> boolean)?, -- a step in opens the window now (nil: always); false counts the visit as served
 	open: () -> (),
 	bang: (() -> boolean)?, -- a real reward waits there for this player
 }
@@ -182,8 +189,9 @@ local STATIONS: { Station } = {
 	},
 	{
 		name = "Feedback",
+		-- (feedbackWalkUp, issue 2418) off, the mailbox keeps its hand prompt only
 		on = function()
-			return walkUpOn() and FeedbackRules.mailboxOn(LiveFlags.isOn)
+			return walkUpOn() and FeedbackRules.walkUpOn(LiveFlags.isOn)
 		end,
 		drawn = walkUpOn,
 		models = oneStand(FeedbackRules.MAILBOX_STATION),
@@ -193,7 +201,12 @@ local STATIONS: { Station } = {
 		prompt = "FeedbackPrompt", -- FeedbackStandController's
 		window = "Feedback",
 		open = function()
-			UI.openFeedback()
+			local stand = controllers.FeedbackStandController
+			if stand then
+				stand.openByRing()
+			else
+				UI.openFeedback()
+			end
 		end,
 	},
 	{
@@ -212,6 +225,35 @@ local STATIONS: { Station } = {
 		end,
 		bang = function()
 			return UI.boothReady()
+		end,
+	},
+	{
+		-- (groupStand, issue 2341) the group reward stand: the Gift card (Join the group, then the free pet) until the
+		-- gift is claimed; after that its ring opens nothing and the card stays in the menu
+		name = "Group",
+		on = function()
+			return walkUpOn() and GroupStandRules.on(LiveFlags.isOn)
+		end,
+		drawn = walkUpOn,
+		models = oneStand(GroupStandRules.STATION),
+		colour = Color3.fromHex("C9A7F0"), -- the dais's lilac carpet
+		icon = "TownPinGift",
+		settle = true,
+		window = GiftViewRules.WINDOW,
+		opens = function()
+			return GroupStandRules.opens(player:GetAttribute(GiftRules.CLAIMED_ATTRIBUTE) == true)
+		end,
+		open = function()
+			local cards = controllers.GiftCardController
+			if cards then
+				cards.open()
+			end
+		end,
+		bang = function()
+			return GroupStandRules.waiting(
+				player:GetAttribute(GiftRules.LIT_ATTRIBUTE) == true,
+				player:GetAttribute(GiftRules.CLAIMED_ATTRIBUTE) == true
+			)
 		end,
 	},
 }
@@ -356,7 +398,8 @@ local function look()
 			station.settle == true and early
 		)
 		nextStates[station.name] = nextState
-		if action == "open" and here then
+		local opens = station.opens
+		if action == "open" and here and (opens == nil or opens()) then
 			table.insert(
 				wants,
 				{ name = station.name, distance = here.distance, radius = here.radius }
