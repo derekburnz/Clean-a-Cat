@@ -29,7 +29,6 @@ import math
 from mathutils import Matrix, Vector
 
 import rbx_export
-import stand_cats
 from common import Builder
 from stations import _tris
 
@@ -219,59 +218,8 @@ def treats_board_rbx_extras():
             "attributes": {"Cards": {"Float64": 7.0}}}
 
 
-# The codes stall (#1769): a small striped booth on the street with a gift tag for a sign and a cat behind the
-# counter. A tap there opens the store on Codes; stepping in alone opens nothing. 3.4 wide, the pivot on the ground at
-# the middle, the front at -Y here. `_Screen` is the tag's cream face (part Screen) and `_CodesCircle` the soft ring
-# on the pavement in front (see-through, the exporter's walk-in circle). The keeper (issue 2323) is our own standing
-# cat on a step behind the counter, jointed like any cat (`_Keeper_Head`, `_Keeper_Tail` ...): stand_cats.py.
-STALL = "CleanACat_Prop_CodeStall"
-rbx_export.MODEL_PROPS["_CodeStall"] = {"ModelStreamingMode": "Atomic"}
-STALL_W, STALL_D, STALL_TOP = 3.4, 1.6, 2.4
-RING_Y, RING_R = -2.6, 1.7
-# the keeper (issue 2323): a marmalade cat in a butter smock, the gift tag's colour, a little right of the middle
-KEEPER = dict(rarity="Common", pattern="solid", fur="fur_marmalade", second="fur_marmalade", eyes="eye_mint",
-              muzzle="fur_cream", socks="fur_cream", eye_k=1.08, smock=("pastel_butter", "offwhite"), scale=1.45)
-KEEPER_X = 0.6
+# The codes stall (#1769) moved to codes_stand.py when it became the post office kiosk (issue 2342).
 
 
-def build_code_stall(mat):
-    b = Builder()
-    w, d = STALL_W, STALL_D
-    b.box_base((0, 0, 0), (w, d, STALL_TOP - 0.2), "spa_bubblegum", bevel=False)            # the counter's body
-    b.box_base((0, -0.05, STALL_TOP - 0.21), (w + 0.3, d + 0.3, 0.22), "offwhite", bevel=False)   # its top
-    b.box_base((0, -d / 2 - 0.02, 0.5), (w - 0.6, 0.06, 1.2), "spa_cream", bevel=False)     # a cream panel
-    for sx in (1, -1):                                                                      # two posts for the roof
-        b.box_base((sx * (w / 2 - 0.12), d / 2 - 0.14, STALL_TOP - 0.02), (0.2, 0.2, 2.7), "caramel_wood", bevel=False)
-    n = 5                                                                                   # the striped roof, front low
-    sw = (w + 0.6) / n
-    for i in range(n):
-        b.box((-(w + 0.6) / 2 + sw * (i + 0.5), -0.1, STALL_TOP + 2.55 + 0.004 * (i % 2)),
-              (sw + 0.004 * (i % 2), d + 1.0, 0.2 + 0.03 * (i % 2)), "spa_mint" if i % 2 else "offwhite", bevel=False,
-              rot=(math.radians(12), "X"))
-    # the gift tag: a butter tag on a string from the roof's front, a hole at its top and a bow on it
-    tz = STALL_TOP + 1.55
-    b.box((-0.85, -d / 2 - 0.2, tz + 0.75), (0.05, 0.05, 0.6), "fur_ink", bevel=False)      # the string
-    b.box((-0.85, -d / 2 - 0.2, tz), (1.3, 0.12, 1.0), "pastel_butter", bevel=False)        # the tag
-    b.box((-0.85, -d / 2 - 0.27, tz + 0.36), (0.16, 0.04, 0.16), "fur_ink", bevel=False)    # its hole
-    main = _tris(b.finalize(STALL, mat, bevel=0))
-    s = Builder()
-    s.box((-0.85, -d / 2 - 0.275, tz - 0.08), (1.06, 0.04, 0.6), "offwhite", bevel=False)
-    screen = s.finalize(STALL + "_Screen", mat, bevel=0)
-    r = Builder()
-    r.cyl_base((0, RING_Y, 0.0), RING_R, 0.08, "pastel_butter", segments=16, bevel=False)
-    ring = _tris(r.finalize(STALL + "_CodesCircle", mat, bevel=0))
-    # the keeper (issue 2323): our own standing cat on a step behind the counter, waving (stand_cats.py)
-    kept, _top = stand_cats.keeper(mat, STALL + "_Keeper", KEEPER, KEEPER_X, -0.05 + (d + 0.3) / 2, STALL_TOP,
-                                   wave=-1, step=("spa_mint", "offwhite"))   # the paw toward the middle, under the tag
-    return [main, screen, ring] + kept
-
-
-def code_stall_rbx_extras():
-    return {"attachments": [(STALL, "Prompt", Matrix.Translation((0.0, -STALL_D / 2 - 0.4, STALL_TOP + 0.3))),
-                            (STALL, "Stand", Matrix.Translation((0.0, RING_Y, 0.0)))]}
-
-
-ASSETS = {TOOLS: (build_tools_board, 1800), BUILD: (build_build_board, 900), TREATS: (build_treats_board, 400),
-          STALL: (build_code_stall, 1800)}
-EXTRAS = {TOOLS: tools_board_rbx_extras, BUILD: build_board_rbx_extras, TREATS: treats_board_rbx_extras,
-          STALL: code_stall_rbx_extras}
+ASSETS = {TOOLS: (build_tools_board, 1800), BUILD: (build_build_board, 900), TREATS: (build_treats_board, 400)}
+EXTRAS = {TOOLS: tools_board_rbx_extras, BUILD: build_board_rbx_extras, TREATS: treats_board_rbx_extras}
