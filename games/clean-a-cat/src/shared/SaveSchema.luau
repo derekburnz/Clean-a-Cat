@@ -103,6 +103,10 @@ export type Save = {
 	bellsDay: { [string]: any }?,
 	bellsItems: { string }?,
 	bellsEnded: boolean?,
+	-- (switch snowCrate, issue 2673; ChristmasRules.snowBought) Snow Crates bought at the Event Booth this event, 0 to
+	-- ChristmasRules.SNOW_MAX. Nil in a save that never bought one; an old server keeps it untouched. The part bell of
+	-- the Snow pets' bonus lives in bellsDay (key part), not here.
+	bellsSnow: number?,
 	-- (switch advent, issue 2178; AdventRules) the advent calendar doors opened, 1 to 24. Door 24 in it means the big
 	-- star is owned. nil in a save that never opened one; a missed door is never added.
 	adventOpened: { number }?,

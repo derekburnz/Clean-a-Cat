@@ -12,6 +12,7 @@
 -- The numbers are Design-Agent's in docs/design/clean-a-cat/tuning.md, section 10 (and worker.petCap); change them
 -- there and here together. Pure, so tests/specs/CrateRules.spec.luau covers it.
 local CatRules = require(script.Parent:WaitForChild("CatRules"))
+local ChristmasRules = require(script.Parent:WaitForChild("ChristmasRules"))
 local LiveFlags = require(script.Parent:WaitForChild("LiveFlags"))
 
 local CrateRules = {}
@@ -29,6 +30,7 @@ CrateRules.KINDS = table.freeze({
 	"goldBubble",
 	"goldGarden",
 	"goldRoyal",
+	"snow",
 }) :: { string }
 
 -- The "good" crate's name (switch oddsLook, issue 1239; Derek 2026-11-29: "name the crate something better then
@@ -128,6 +130,15 @@ local typePets: any = {
 		Legendary = table.freeze({ "King", "Queen" }),
 	}),
 }
+-- (switch snowCrate, issue 2673; spec features/snow-crate.md) the Snow Crate's eight winter pets. The names are
+-- the spec's and may change with Model-Agent's models (issue 2672); until those land a pet shows no model.
+typePets.snow = table.freeze({
+	Common = table.freeze({ "Flurry", "Mitten" }),
+	Uncommon = table.freeze({ "Pom", "Tassel" }),
+	Rare = table.freeze({ "Frost", "Sleet" }),
+	Epic = table.freeze({ "Icicle" }),
+	Legendary = table.freeze({ "Snowball" }),
+})
 -- (goldCrates) each gold crate holds its plain crate's pets (only its Epic and Legendary ones can come out)
 typePets.goldBubble = typePets.normal
 typePets.goldGarden = typePets.garden
@@ -157,6 +168,9 @@ CrateRules.TYPE_CHANCES = table.freeze({
 	goldBubble = GOLD_CHANCES,
 	goldGarden = GOLD_CHANCES,
 	goldRoyal = GOLD_CHANCES,
+	-- (snowCrate) the Bubble and Garden Crates' chances: Flurry and Mitten 21% each, Pom and Tassel 14%, Frost and
+	-- Sleet 9%, Icicle 9%, Snowball 3%
+	snow = table.freeze({ Common = 42, Uncommon = 28, Rare = 18, Epic = 9, Legendary = 3 }),
 }) :: { [string]: { [string]: number } }
 CrateRules.TYPE_NAMES = table.freeze({
 	normal = "Bubble Crate",
@@ -165,6 +179,7 @@ CrateRules.TYPE_NAMES = table.freeze({
 	goldBubble = "Gold Bubble Crate",
 	goldGarden = "Gold Garden Crate",
 	goldRoyal = "Gold Royal Crate",
+	snow = "Snow Crate",
 }) :: { [string]: string }
 
 -- Whether `kind` is a gold crate.
@@ -194,6 +209,15 @@ CrateRules.TYPE_ONLY_PETS = table.freeze({
 	Princess = "Epic",
 	King = "Legendary",
 	Queen = "Legendary",
+	-- (snowCrate) the Snow Crate's pets
+	Flurry = "Common",
+	Mitten = "Common",
+	Pom = "Uncommon",
+	Tassel = "Uncommon",
+	Frost = "Rare",
+	Sleet = "Rare",
+	Icicle = "Epic",
+	Snowball = "Legendary",
 }) :: { [string]: string }
 -- (crateKinds) What a Garden or Royal pet does in place of tips: "speed" (hand washes beside the player, that
 -- helper's washes beside a helper) or "luck" (rarer cats visit, wherever it sits). A pet not listed gives tips.
@@ -218,6 +242,39 @@ CrateRules.POWERS = table.freeze({
 	King = "luck",
 	Queen = "luck",
 }) :: { [string]: string }
+-- (switch snowCrate, issue 2673; spec features/snow-crate.md) The Snow Crate, kind "snow": earned only during a
+-- winter event (500 bells at the Event Booth, at most SNOW_MAX an event, and advent doors 12 and 22), never sold.
+-- A kind every server knows, so a held one is never lost; nothing gives one while the switch is off.
+-- Its pets' bonus is Bells: while a winter event runs (bellsOn) each one adds BELLS[rarity] to the bells of every
+-- task (ChristmasRules.EARN), from any slot, stars multiplying, all together at most BELLS_CAP (PerkRules.bells);
+-- the daily cap and the booth gift do not change. Any other time it gives the tips of its rarity, like a Bubble pet.
+CrateRules.SNOW_FLAG = "snowCrate"
+CrateRules.SNOW_KIND = "snow"
+CrateRules.BELLS = table.freeze({
+	Common = 0.1,
+	Uncommon = 0.12,
+	Rare = 0.15,
+	Epic = 0.2,
+	Legendary = 0.25,
+}) :: { [string]: number }
+CrateRules.BELLS_CAP = 0.4
+
+-- Whether `kind` is a Snow pet (a Bells pet).
+function CrateRules.isBellsPet(kind: string): boolean
+	local rarity = CrateRules.TYPE_ONLY_PETS[kind]
+	return rarity ~= nil and table.find(CrateRules.TYPE_PETS.snow[rarity] or {}, kind) ~= nil
+end
+
+-- Whether a Snow pet gives bells now: `on` when given (a test), else the switch snowCrate on and a winter event
+-- running on the event clock (ChristmasRules.running). Off, a Snow pet gives tips.
+function CrateRules.bellsOn(on: boolean?): boolean
+	if on ~= nil then
+		return on
+	end
+	return LiveFlags.isOn(CrateRules.SNOW_FLAG)
+		and ChristmasRules.running(LiveFlags.isOn(ChristmasRules.FLAG), ChristmasRules.now())
+end
+
 CrateRules.LUCK_COUNT = 10
 CrateRules.LUCK_EPIC = 75
 CrateRules.LUCK_LEGENDARY = 25
@@ -249,8 +306,12 @@ function CrateRules.typed(kind: string, types: boolean?, kinds: boolean?): boole
 	if CrateRules.TYPE_CHANCES[kind] == nil then
 		return false
 	end
-	if kind == CrateRules.GARDEN_KIND or CrateRules.isGold(kind) then
-		return true -- (goldCrates) a gold crate, like the Garden Crate, was never anything else
+	if
+		kind == CrateRules.GARDEN_KIND
+		or kind == CrateRules.SNOW_KIND
+		or CrateRules.isGold(kind)
+	then
+		return true -- (goldCrates, snowCrate) a gold or Snow crate, like the Garden Crate, was never anything else
 	end
 	if kind == CrateRules.ROYAL_KIND then
 		return CrateRules.kindsOn(kinds, types)
@@ -306,6 +367,8 @@ CrateRules.CHANCES = table.freeze({
 	goldBubble = table.freeze({ Common = 0, Uncommon = 0, Rare = 0, Epic = 75, Legendary = 25 }),
 	goldGarden = table.freeze({ Common = 0, Uncommon = 0, Rare = 0, Epic = 75, Legendary = 25 }),
 	goldRoyal = table.freeze({ Common = 0, Uncommon = 0, Rare = 0, Epic = 75, Legendary = 25 }),
+	-- (snowCrate) the Snow Crate is always its type (CrateRules.typed), so this row only makes it a kind
+	snow = table.freeze({ Common = 42, Uncommon = 28, Rare = 18, Epic = 9, Legendary = 3 }),
 }) :: { [string]: { [string]: number } }
 
 -- (switch giftCrate, issue 859) Derek, 2026-11-26: "for the group reward maybe make it a crate to open so that people
@@ -526,10 +589,14 @@ function CrateRules.roll(
 	return list[#list].pet
 end
 
--- How much one pet boosts, as a share (0.05 is +5%).
-function CrateRules.boost(kind: string, star: number, big: boolean?): number
+-- How much one pet boosts, as a share (0.05 is +5%). `bells` (tests; CrateRules.bellsOn when nil): whether a winter
+-- event runs, when a Snow pet gives bells in place of tips.
+function CrateRules.boost(kind: string, star: number, big: boolean?, bells: boolean?): number
 	if CrateRules.POWERS[kind] then
 		return 0 -- (crateKinds) a Garden or Royal pet's bonus is its power, not tips
+	end
+	if CrateRules.isBellsPet(kind) and CrateRules.bellsOn(bells) then
+		return 0 -- (snowCrate) during a winter event a Snow pet's bonus is bells (PerkRules.bells), not tips
 	end
 	local rarity = CrateRules.rarityOf(kind)
 	local times = CrateRules.STAR_TIMES[math.clamp(math.floor(star), 1, CrateRules.MAX_STAR)] or 1

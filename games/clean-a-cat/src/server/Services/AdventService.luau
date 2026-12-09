@@ -3,7 +3,7 @@
 -- christmasEvent and only inside the event's dates on the server's clock. One remote, checked and rate limited:
 --   OpenAdventDoor(door)   door 1 to 24, only on its own UTC day and only once; it pays that door's reward
 -- The save keeps the doors opened (save.adventOpened); a missed day is never given back. The rewards go through
--- CheckinService.give (coins, spa supplies, a Bubble Crate); door 24 also gives the big star, owned for good from the
+-- CheckinService.give (coins, spa supplies, a Bubble Crate; with snowCrate doors 12 and 22 add a Snow Crate); door 24 also gives the big star, owned for good from the
 -- opened list (AdventRules.ownsStar). The Player attribute AdventOpened shows the opened doors while the calendar runs.
 -- The clock is the event's (ChristmasRules.now): its test shift EventClockShift works in Studio and on dev, never live.
 -- Nothing here costs Robux, nothing is random and no bells are paid (the booth's gift is the daily bells).
@@ -13,6 +13,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local AdventRules = require(Shared:WaitForChild("AdventRules"))
 local ChristmasRules = require(Shared:WaitForChild("ChristmasRules"))
+local CrateRules = require(Shared:WaitForChild("CrateRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local PassWearRules = require(Shared:WaitForChild("PassWearRules"))
 
@@ -20,6 +21,7 @@ local CheckinService = require(script.Parent:WaitForChild("CheckinService"))
 local DataService = require(script.Parent:WaitForChild("DataService"))
 local NetService = require(script.Parent:WaitForChild("NetService"))
 local PassWearService = require(script.Parent:WaitForChild("PassWearService"))
+local PetService = require(script.Parent:WaitForChild("PetService"))
 local Telemetry = require(script.Parent:WaitForChild("Telemetry"))
 
 local AdventService = {}
@@ -71,6 +73,12 @@ local function onOpen(player: Player, rawDoor: unknown, ...: unknown)
 	save.adventOpened = opened
 	local reward = AdventRules.REWARDS[door]
 	CheckinService.give(player, save, reward, 1, "advent")
+	-- (snowCrate, issue 2673) doors 12 and 22 add a Snow Crate on top; with the switch off they are as before
+	local snowOn = LiveFlags.isOn(CrateRules.SNOW_FLAG)
+	local snow = AdventRules.snowCrates(door, snowOn)
+	if snow > 0 then
+		PetService.give(player, CrateRules.SNOW_KIND, snow)
+	end
 	if door == AdventRules.STAR_DOOR then
 		-- (adventStar, issue 2225) the kept star: worn by itself while no theme is on, and listed in the windows
 		PassWearService.gotten(player, PassWearRules.THEME, AdventRules.STAR)
@@ -78,7 +86,7 @@ local function onOpen(player: Player, rawDoor: unknown, ...: unknown)
 	show(player)
 	NetService.notice(
 		player,
-		`Door {door}: {reward.text}!`,
+		`Door {door}: {AdventRules.rewardText(door, snowOn)}!`,
 		"info",
 		AdventRules.iconOf(reward, door)
 	)

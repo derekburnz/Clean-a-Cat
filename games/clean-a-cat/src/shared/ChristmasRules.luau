@@ -87,8 +87,16 @@ ChristmasRules.ITEMS = table.freeze({
 }) :: { Item }
 
 -- What one bells day holds in the save (bellsDay): the UTC day number, bells earned that day, whether its gift was
--- taken, how many event days were played and how many presents were given.
-export type Day = { day: number, earned: number, gift: boolean, played: number, presents: number }
+-- taken, how many event days were played and how many presents were given. (snowCrate, issue 2673) `part`: the part
+-- bell the Snow pets' bonus left over, 0 to under 1, kept from day to day; an old server drops it (a part bell lost).
+export type Day = {
+	day: number,
+	earned: number,
+	gift: boolean,
+	played: number,
+	presents: number,
+	part: number?,
+}
 
 local DAY = 86400
 
@@ -159,6 +167,9 @@ function ChristmasRules.today(raw: unknown, now: number): Day
 	local presents = if type(old.presents) == "number"
 		then math.max(0, math.floor(old.presents))
 		else 0
+	local part = if type(old.part) == "number" and old.part == old.part
+		then math.clamp(old.part, 0, 0.999)
+		else 0
 	if old.day == today then
 		return {
 			day = today,
@@ -166,14 +177,57 @@ function ChristmasRules.today(raw: unknown, now: number): Day
 			gift = old.gift == true,
 			played = math.max(1, played),
 			presents = presents,
+			part = part,
 		}
 	end
-	return { day = today, earned = 0, gift = false, played = played + 1, presents = presents }
+	return {
+		day = today,
+		earned = 0,
+		gift = false,
+		played = played + 1,
+		presents = presents,
+		part = part,
+	}
 end
 
 -- Bells `wanted` from a task, after today's cap: what may be added now.
 function ChristmasRules.capped(day: Day, wanted: number): number
 	return math.max(0, math.min(wanted, ChristmasRules.DAILY_CAP - day.earned))
+end
+
+-- (snowCrate, issue 2673) Bells `wanted` from a task with the Snow pets' `share` on top (PerkRules.bells, 0.4 at
+-- most), after today's cap: the whole bells to add now, and the day's part bell after it. The fraction is kept in
+-- the part bell, so +10% on a 3 bell wash adds up instead of being lost. The cap never moves: once the day is full
+-- nothing is added and the part bell empties. Pure; the caller writes `part` into the day.
+function ChristmasRules.withBells(day: Day, wanted: number, share: number): (number, number)
+	local bonus = if share == share and share > 0 then share else 0
+	local total = math.max(0, wanted) * (1 + bonus) + (day.part or 0)
+	local whole = math.floor(total + 1e-9)
+	local amount = ChristmasRules.capped(day, whole)
+	if amount < whole then
+		return amount, 0
+	end
+	return amount, math.clamp(total - whole, 0, 0.999)
+end
+
+-- (switch snowCrate, issue 2673; spec features/snow-crate.md) The Snow Crate's row at the Event Booth: SNOW_PRICE
+-- bells each, at most SNOW_MAX an event (the save's bellsSnow). Bells only; no Robux path reaches it.
+ChristmasRules.SNOW_PRICE = 500
+ChristmasRules.SNOW_MAX = 4
+ChristmasRules.SNOW_REMOTE = "BuySnowCrate"
+ChristmasRules.SNOW_ATTRIBUTE = "BellsSnow" -- Player attribute: Snow Crates bought this event, nil while none can be
+
+-- The save's Snow Crates bought this event, cleaned: a whole number 0 to SNOW_MAX.
+function ChristmasRules.snowBought(raw: unknown): number
+	if type(raw) ~= "number" or raw ~= raw then
+		return 0
+	end
+	return math.clamp(math.floor(raw), 0, ChristmasRules.SNOW_MAX)
+end
+
+-- Whether a Snow Crate buy may go ahead: the event running, fewer than SNOW_MAX bought and bells enough.
+function ChristmasRules.canBuySnow(running: boolean, bells: number, bought: number): boolean
+	return running and bought < ChristmasRules.SNOW_MAX and bells >= ChristmasRules.SNOW_PRICE
 end
 
 -- How many presents a bells day has earned in all (days 7, 14 and 21 of play), less those given: waiting ones.
