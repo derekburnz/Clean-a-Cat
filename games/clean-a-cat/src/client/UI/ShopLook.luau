@@ -13,6 +13,7 @@
 -- Buying stays ShopWindow's: `ctx.button` draws each card's button (Roblox's prompt for a pass, the crate window with
 -- its chances first for a crate, the Starter Pack and CatPass windows for theirs). The UI never fires a remote.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TextService = game:GetService("TextService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local ShopViewRules = require(Shared:WaitForChild("ShopViewRules"))
@@ -157,6 +158,11 @@ local function list(parent: Instance, horizontal: boolean, gap: number): UIListL
 	return layout
 end
 
+-- A word's drawn width in design px (TextService), so a card's picture gives way before its name is cut (issue 1598).
+local function measure(text: string, size: number): number
+	return math.ceil(TextService:GetTextSize(text, size, Kit.FONT, Vector2.new(10000, 1000)).X)
+end
+
 local function pad(parent: Instance, side: number, top: number?)
 	local p = Instance.new("UIPadding")
 	p.PaddingLeft, p.PaddingRight = UDim.new(0, side), UDim.new(0, side)
@@ -187,27 +193,40 @@ local function lineOf(entry: StoreTabRules.Entry, isOn: (flag: string) -> boolea
 	return OTHER_LINES[entry.kind] or ""
 end
 
--- The gold tag with a real number ("+100% coins"), or nil.
-local function tag(entry: StoreTabRules.Entry, parent: Instance, size: number): Frame?
-	local says = StoreTabRules.tagOf(entry.key, nil)
+local SALE_WORDS = "50% off" -- the launch sale's tag (issue 1032)
+
+-- The tag under a card's name: on the launch sale a red "50% off" that pulses (a small card's picture is too small to
+-- carry it), else the gold tag with a real number ("+100% coins"), or nil.
+local function tag(
+	entry: StoreTabRules.Entry,
+	parent: Instance,
+	size: number,
+	sale: boolean?
+): Frame?
+	local onSale = sale == true and entry.was ~= nil and not entry.owned and not entry.locked
+	local says = if onSale then SALE_WORDS else StoreTabRules.tagOf(entry.key, nil)
 	if says == nil or entry.owned then
 		return nil
 	end
-	local chip = frame("Tag", parent)
+	local chip = frame(if onSale then "Sale" else "Tag", parent)
 	chip.AutomaticSize = Enum.AutomaticSize.X
 	chip.Size = UDim2.fromOffset(0, size + 8)
 	chip.BackgroundTransparency = 0
-	chip.BackgroundColor3 = TAG_FILL
+	chip.BackgroundColor3 = if onSale then SALE_RED else TAG_FILL
 	Kit.corner(chip, UDim.new(0, 8))
 	local edge = Kit.stroke(chip, 2)
-	edge.Color = TAG_EDGE
+	edge.Color = if onSale then Kit.INK else TAG_EDGE
 	edge.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 	pad(chip, 8, 0)
-	local label = words("Text", chip, size)
+	local label = if onSale then Kit.outlined("Text", chip) else words("Text", chip, size)
 	label.AutomaticSize = Enum.AutomaticSize.X
 	label.Size = UDim2.fromScale(0, 1)
-	label.TextColor3 = TAG_INK
+	label.TextSize = size
+	label.TextColor3 = if onSale then Kit.WHITE else TAG_INK
 	label.Text = says
+	if onSale then
+		ShopMotion.pulse(chip)
+	end
 	return chip
 end
 
@@ -216,7 +235,8 @@ local function tile(
 	entry: StoreTabRules.Entry,
 	parent: Instance,
 	side: number,
-	tagSize: number
+	tagSize: number,
+	sale: boolean -- the big card carries its sale tag on the picture; a small card under its name (tag)
 ): Frame
 	local pic = frame("Pic", parent)
 	pic.Size = UDim2.fromOffset(side, side)
@@ -244,7 +264,7 @@ local function tile(
 		lock.Size = UDim2.fromOffset(math.max(24, side // 3), math.max(24, side // 3))
 		lock.ZIndex = 3
 		Icons.draw("Lock", lock)
-	elseif entry.was and not entry.owned then
+	elseif sale and entry.was and not entry.owned then
 		local sale = frame("Sale", pic)
 		sale.Position = UDim2.fromOffset(-8, -8)
 		sale.AutomaticSize = Enum.AutomaticSize.X
@@ -260,7 +280,7 @@ local function tile(
 		saleText.Position = UDim2.fromScale(0, 0.5)
 		saleText.TextSize = tagSize
 		saleText.ZIndex = 3
-		saleText.Text = "50% off"
+		saleText.Text = SALE_WORDS
 		ShopMotion.pulse(sale)
 	end
 	return pic
@@ -385,7 +405,7 @@ local function hero(entry: StoreTabRules.Entry, page: Instance, ctx: Ctx, s: Siz
 	ShopMotion.shine(c, HERO_FILL, HERO_LIGHT)
 	local inset = 10
 	local picSide = s.heroH - 2 * inset
-	local pic = tile(entry, c, picSide, s.tag)
+	local pic = tile(entry, c, picSide, s.tag, true)
 	pic.Position = UDim2.fromOffset(inset, inset)
 	if entry.kind == "pass" then
 		ctx.info(entry, pic)
@@ -442,11 +462,21 @@ local function small(
 	local buyH = ctx.tap(s.buy)
 	local inner = width - 16
 	local lineH = if s.line > 0 then s.line + 6 else 0
-	local picSide =
-		math.max(40, math.min(math.floor(inner * 0.4), height - 16 - buyH - 8 - lineH - 4))
+	local tagWords = if entry.owned
+		then nil
+		elseif entry.was and not entry.locked then SALE_WORDS
+		else StoreTabRules.tagOf(entry.key, nil)
+	local textNeed = math.max(
+		measure(entry.name, s.name),
+		if tagWords then measure(tagWords, s.tag) + 16 else 0
+	) + 10
+	local picSide = math.max(
+		40,
+		math.min(math.floor(inner * 0.4), height - 16 - buyH - 8 - lineH - 4, inner - 8 - textNeed)
+	)
 	local top = frame("Top", c)
 	top.Size = UDim2.new(1, 0, 0, picSide)
-	local pic = tile(entry, top, picSide, s.tag - 2)
+	local pic = tile(entry, top, picSide, s.tag - 2, false)
 	if entry.kind == "pass" then
 		ctx.info(entry, pic)
 	end
@@ -460,7 +490,7 @@ local function small(
 	name.Size = UDim2.new(1, 0, 0, s.name + 6)
 	name.Text = entry.name
 	Kit.shrinkToFit(name, s.name)
-	local chip = tag(entry, right, s.tag)
+	local chip = tag(entry, right, s.tag, true)
 	if chip then
 		chip.LayoutOrder = 2
 	end
