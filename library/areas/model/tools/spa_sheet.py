@@ -24,6 +24,7 @@ ap.add_argument("--plots", default="Inside,Big,Small")
 ap.add_argument("--tiers", default="1,3")
 ap.add_argument("--views", default="door,wash,side,lobby,top")
 ap.add_argument("--random", action="store_true")
+ap.add_argument("--outside", action="store_true", help="keep the roof, canopy and outside pieces (for the front view)")
 ap.add_argument("--width", type=int, default=1280)
 ap.add_argument("--samples", type=int, default=24)
 args = ap.parse_args()
@@ -34,6 +35,7 @@ import rbx_render as R  # noqa: E402
 
 if args.rbx:
     R.RBX = args.rbx
+OUTSIDE = args.outside
 PLOTS = {"Small": "CleanACat_Area_SpaPlot", "Big": "CleanACat_Area_SpaPlotBig", "Inside": "CleanACat_Area_SpaPlotInside"}
 # the back wall's inner face and the front wall's, Roblox z (the front is -16 on every plot)
 BACK = {"Small": 10.0, "Big": 16.0, "Inside": 32.0}
@@ -64,7 +66,7 @@ def scene(kind, tier):
     plot = []
     for p in R.placed(name):
         tag = p["path"] + "/" + p["name"]
-        if "_Roof" in tag or "_Barrier" in tag or "_Canopy" in tag or "Outside" in tag:
+        if "_Barrier" in tag or (not OUTSIDE and ("_Roof" in tag or "_Ceiling" in tag or "_Canopy" in tag or "Outside" in tag)):
             continue
         if "_Show_Tier" in tag and int(tag.split("_Show_Tier")[1][0]) > tier:
             continue
@@ -116,6 +118,8 @@ def cams(kind, s):
     # the lobby from behind the counter: the front wall, its windows and the door
     if kind == "Inside":
         yield "lobby", (4.0, 8.5, 9.0), (2.0, 3.5, -16.0), 20
+    # the front from the pavement across the street, a little left of the entrance (needs --outside)
+    yield "front", (-14.0, 9.0, -44.0), (0.0, 6.0, -16.0), 22
     # from above, the whole room
     yield "top", (0.0, 62.0 if kind != "Small" else 46.0, -16.0 - 16.0), (0.0, 0.0, mid), 26
 
