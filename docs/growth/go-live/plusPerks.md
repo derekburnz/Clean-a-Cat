@@ -1,0 +1,1 @@
+- `plusPerks` (issue 2531): the small round "+" in the top bar opens the Roblox Plus perks card (+10% coins on hand washes, gold + in chat) with Roblox's own Plus prompt. Needs hudQuick. May go live once Derek has seen the card and a member's recap line on dev, and Review-QA checked it against monetization-policy (no pressure, never opens by itself).
