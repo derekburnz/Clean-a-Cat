@@ -768,3 +768,5 @@ a990877c8c8e669423898bccb75277c5c035310e7d73c050a0dbe6ed0cb387ec  assets/clean-a
 9910bc0f651247c88b6df7c2d892dc6c939645e05a88a6f4fb34a7a6bd626735  assets/clean-a-cat/ui/icons/hud/CleanACat_Icon_Hud_CatPassTicket.png
 17781fa7bfad197d53a8395be7afa8de822b4c8f6912ebed9b962a7bb19fc3d7  assets/clean-a-cat/ui/icons/hud/CleanACat_Icon_Hud_Finish.png
 96df936f87f4ea3d68c9de78e645e5e06bd99349680328b8e300e82dd47a786b  assets/clean-a-cat/ui/icons/town/CleanACat_UI_Town_Pin_Feedback.png
+b4429eafaba5ffd0273f1c54d4efe2cbcf2ac8f8b8df0f550688dc39a6eaabaa  assets/clean-a-cat/ui/icons/shop/CleanACat_UI_Shop_CatPass1.png
+6f29a21b5ec6ff38ac96ec3fe0391f8b9bd9047591b9bb191eac3b117fb47147  assets/clean-a-cat/ui/icons/shop/CleanACat_UI_Shop_ThankYou.png
