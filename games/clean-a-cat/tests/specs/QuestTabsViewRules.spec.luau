@@ -33,7 +33,9 @@ return function()
 			local tabs = QuestTabsViewRules.tabs(true, true, true, true, true)
 			expect(#tabs).to.equal(3)
 			expect(tabs[3]).to.equal("awards")
-			expect(table.find(tabs, "pass")).to.equal(nil)
+			for _, key in tabs do
+				expect(key).never.to.equal("pass")
+			end
 			expect(#QuestTabsViewRules.tabs(true, true, true, true, false)).to.equal(4)
 			expect(QuestTabsViewRules.PASS_BUTTON).to.equal("passButton")
 		end)
