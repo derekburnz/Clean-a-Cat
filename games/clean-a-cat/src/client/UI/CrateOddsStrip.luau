@@ -85,7 +85,9 @@ function CrateOddsStrip.draw(
 		chip.Parent = strip
 	end
 	strip.Parent = parent
-	strip.Activated:Connect(open)
+	strip.Activated:Connect(function()
+		open()
+	end)
 	return strip
 end
 
@@ -121,7 +123,9 @@ function CrateOddsStrip.dot(pic: GuiObject, name: string, open: () -> ()): TextB
 	edge.Color = Kit.GOLD
 	dot.Parent = info
 	info.Parent = pic
-	info.Activated:Connect(open)
+	info.Activated:Connect(function()
+		open()
+	end)
 	return info
 end
 
