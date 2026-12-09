@@ -29,7 +29,7 @@ Picture: shared folder `model/issue-2580/sign-decor-sheet.png` (three signs: all
 ## Build (this PR)
 `shared/SignDecorRules.luau`, `server/Services/SignDecorService.luau`, `client/Controllers/SignDecorController.luau`, the seven models, switch `signDecor` (off), go-live line `docs/growth/go-live/signDecor.md`.
 
-## Follow-ups (filed as issues)
-1. Model: take the winter town's row of bulbs off the gate signs (`winter_kit.gate`), so the Lights trim is the only sign lights and a plain sign stays plain. After PR 2592 merges (same function).
-2. UI, if players ask: a sign row in Looks > Spa looks to turn each owned trim on or off (saved in `catPass.wear`), after the Looks window work (issues 2552, 2578) lands.
-3. Design, later: trims for non-winter looks (the CatPass themes Mint, Peach, Lilac as a coloured ribbon) and a Gingerbread trim.
+## Follow-ups
+1. Model, issue 2603: take the winter town's row of bulbs off the gate signs (`winter_kit.gate`), so the Lights trim is the only sign lights and a plain sign stays plain. After PR 2592 merges (same function).
+2. UI, not filed, only if players ask: a sign row in Looks > Spa looks to turn each owned trim on or off (saved in `catPass.wear`), after the Looks window work (issues 2552, 2578) lands.
+3. Design, not filed, later: trims for non-winter looks (the CatPass themes Mint, Peach, Lilac as a coloured ribbon) and a Gingerbread trim.
