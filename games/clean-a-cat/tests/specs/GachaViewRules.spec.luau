@@ -34,6 +34,19 @@ return function()
 			end
 		)
 
+		it("rolls x1 free while the Christmas Pass's free rolls wait (issue 2243)", function()
+			local rolls = GachaViewRules.rolls(0, nil, 2)
+			expect(rolls[1].free).to.equal(2)
+			expect(rolls[1].afford).to.equal(true)
+			expect(rolls[2].free).to.equal(nil)
+			expect(rolls[2].afford).to.equal(false)
+			expect(GachaViewRules.freeText(2)).to.equal("Free x2")
+			for _, raw in { 0, -1, "2", nil :: any, 0 / 0 } do
+				expect(GachaViewRules.rolls(0, nil, raw)[1].free).to.equal(nil)
+			end
+			expect(GachaViewRules.rolls(0, nil, 999)[1].free).to.equal(EventGachaRules.FREE_MAX)
+		end)
+
 		it("says when the sure Legendary comes", function()
 			expect(GachaViewRules.sureText(7)).to.equal("Legendary sure in 7")
 			expect(GachaViewRules.sureText(nil)).to.equal("Legendary sure in 20")

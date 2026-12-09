@@ -24,6 +24,7 @@ local SaveSchema = require(Shared:WaitForChild("SaveSchema"))
 local BellService = require(script.Parent:WaitForChild("BellService"))
 local BuildService = require(script.Parent:WaitForChild("BuildService")) :: any
 local DataService = require(script.Parent:WaitForChild("DataService"))
+local EventGachaService = require(script.Parent:WaitForChild("EventGachaService"))
 local GuideService = require(script.Parent:WaitForChild("GuideService"))
 local NetService = require(script.Parent:WaitForChild("NetService"))
 local PassWearService = require(script.Parent:WaitForChild("PassWearService"))
@@ -58,6 +59,13 @@ local function settle(save: SaveSchema.Save, reward: CatPassRules.Reward): CatPa
 	local fallback = reward.instead
 	if reward.kind == "bells" then
 		return if BellService.running() then reward else fallback
+	end
+	if reward.kind == "roll" then
+		-- (issue 2243) free snow globe rolls while the globe takes them; its price in bells while it is switched off
+		if not BellService.running() then
+			return fallback
+		end
+		return if EventGachaService.open() then reward else CatPassRules.rollBells(reward)
 	end
 	if reward.event then
 		local owned = ChristmasRules.cleanOwned((save :: any).bellsItems)
@@ -101,6 +109,12 @@ local function give(
 			NetService.fire(player, "BellItems", owned)
 		elseif reward.instead then
 			coins += give(player, save, pass, reward.instead, from)
+		end
+	elseif kind == "roll" then
+		-- (issue 2243) free roll tokens, spent at the booth where the odds show; settle has checked the globe is open,
+		-- and a refusal pays a roll's bells (or the level's own reward)
+		if not EventGachaService.fromPass(player, save, count) then
+			coins += give(player, save, pass, CatPassRules.rollBells(reward), from)
 		end
 	elseif kind == "bells" then
 		-- (passChristmas) settle has checked the event runs; a refusal still pays the level's own reward

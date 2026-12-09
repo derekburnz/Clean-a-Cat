@@ -13,6 +13,9 @@
 -- roll, "shards" for a shards buy (or "robux" when it needed shards from Robux rolls). Robux items add no collection
 -- luck. A bells roll that lands on an item first won with Robux makes it a bells item (it counts from then on); the
 -- duplicate's shards are given as for any duplicate. The roll itself never sees the source.
+-- (issue 2243) Free rolls from the Christmas Pass's free track (EventGachaService.fromPass) wait in bellsGacha.free; an
+-- x1 roll at the booth spends one before any bells, through the same roll, with source "pass". Never sold: the paid
+-- track has none. BellService turns those left at the event's end into coins.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
@@ -61,6 +64,7 @@ local function send(player: Player, save: any, results: { EventGachaRules.Result
 		sureIn = EventGachaRules.sureIn(state),
 		shards = state.shards,
 		robux = robuxFor(player),
+		free = state.free,
 		results = results,
 	})
 end
@@ -132,6 +136,24 @@ local function onRoll(player: Player, rawSize: unknown)
 	local save = DataService.get(player)
 	if save == nil then
 		return
+	end
+	if size == 1 then
+		-- (issue 2243) a free roll from the Christmas Pass goes first; taken before the roll, given back if it fails
+		local state = EventGachaRules.clean(save.bellsGacha)
+		if EventGachaRules.takeFree(state) then
+			save.bellsGacha = state :: any
+			local results = rollFor(player, save, size, "pass")
+			if results == nil then
+				local back = EventGachaRules.clean(save.bellsGacha)
+				EventGachaRules.addFree(back, 1)
+				save.bellsGacha = back :: any
+				return
+			end
+			Telemetry.event(player, "gacha_free_roll", 1, { "pass" })
+			NetService.fire(player, "BellItems", ChristmasRules.cleanOwned(save.bellsItems))
+			send(player, save, results)
+			return
+		end
 	end
 	local price = EventGachaRules.BELLS[size]
 	local bells = BellService.bellsOf(save)
@@ -207,6 +229,28 @@ local function grant(size: number): PurchaseService.Grant
 		end)
 		return true
 	end
+end
+
+-- (issue 2243) Whether the snow globe takes rolls now: its switch on and the event running.
+function EventGachaService.open(): boolean
+	return on()
+end
+
+-- (issue 2243) `count` free rolls from a Christmas Pass level into the save. False when the snow globe is closed or
+-- the save holds its most already, so the pass gives the level's other reward.
+function EventGachaService.fromPass(player: Player, save: any, count: number): boolean
+	if not on() or count <= 0 then
+		return false
+	end
+	local state = EventGachaRules.clean(save.bellsGacha)
+	local added = EventGachaRules.addFree(state, count)
+	if added <= 0 then
+		return false
+	end
+	save.bellsGacha = state
+	Telemetry.event(player, "gacha_free_earned", added, { "catpass" })
+	send(player, save, nil)
+	return true
 end
 
 local function sendAll()
