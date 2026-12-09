@@ -43,4 +43,11 @@ return {
 			end,
 		},
 	},
+	close = function()
+		h.flag("looksClear", false)
+		h.flag("cosmeticsMenu", false)
+		h.flag("passWear", false)
+		h.flag("collectionBonus", false)
+		h.flag("windowFit", false)
+	end,
 }
