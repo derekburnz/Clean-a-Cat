@@ -77,6 +77,9 @@ Icons.IMAGES = {
 	Shop = "rbxassetid://75206569453389", -- a shopfront with a striped awning; soft below 48 px, so keep it 48+
 	Pets = "rbxassetid://112809586144557", -- a lilac cat's head in a collar with a bell
 	Crate = "rbxassetid://79856687835511", -- the pet crate with cat ears and a paw latch
+	-- (passButton, issue 2565) the CatPass top bar button: a mint ticket with cat ears, a gold star and a pink stub;
+	-- "" until its group upload, so its stand-in (a ticket) draws
+	CatPassTicket = "",
 	Drop = "", -- the Drop pill (issue 2494): a butter arrow down onto a sky-blue pad; "" until its group upload
 	-- a picture for each crate type (switch cratePics, issue 1937; group upload 2026-12-07, gate PR 1943)
 	CrateBubble = "rbxassetid://131291371266207",
@@ -325,6 +328,7 @@ local STAND_INS: { [string]: StandIn } = {
 	Check = { glyph = "✅", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	Crown = { glyph = "👑", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	Lock = { glyph = "🔒", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
+	CatPassTicket = { glyph = "🎟️", fill = Color3.fromHex("FFFFFF"), round = true, bare = true }, -- (passButton)
 	Calendar = { glyph = "📅", fill = Color3.fromHex("FFFFFF"), round = true, bare = true }, -- the CatPass's days left
 	Leaf = { glyph = "🍃", fill = Color3.fromHex("FFFFFF"), round = true, bare = true }, -- the Uncommon mark
 	Mud = { glyph = "🟤", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
