@@ -1,7 +1,7 @@
 --!nocheck
 -- CrateShelf: the Crates window (switch crateShelf, issue 2622): one card per crate side by side. First with the
 -- crate types on and a Bubble, a Garden and a Star crate held (four cards, the Royal one faded), then the busiest
--- case, all five kinds held, where the row scrolls sideways on a phone.
+-- case, every kind held (gold ones too, goldCrates), where the row scrolls sideways on a phone.
 local h = ...
 
 local function cards(counts)
@@ -20,7 +20,8 @@ local function cards(counts)
 	})
 end
 
-local FLAGS = { "pets", "crateWindow", "crateMenu", "crateShelf", "crateTypes", "crateKinds", "cratePics" }
+local FLAGS =
+	{ "pets", "crateWindow", "crateMenu", "crateShelf", "crateTypes", "crateKinds", "cratePics" }
 
 local function flags()
 	for _, name in FLAGS do
@@ -41,7 +42,18 @@ return {
 			"CrateShelfAll",
 			function()
 				flags()
-				h.UI.setCrateShelf(cards({ normal = 12, garden = 2, good = 1, star = 1, gift = 1 }), true)
+				h.UI.setCrateShelf(
+					cards({
+						normal = 12,
+						garden = 2,
+						good = 1,
+						goldBubble = 1,
+						goldRoyal = 2,
+						star = 1,
+						gift = 1,
+					}),
+					true
+				)
 			end,
 		},
 	},
