@@ -3,11 +3,7 @@
 Each stands at its `Spot_<Station>` on CleanACat_Area_TownRing with its front (-Y here, the LookVector in Roblox)
 toward the fountain. Pivot: the middle of the footprint on the ground. Props are walk-through unless named `_Wall`.
 
-  CleanACat_Prop_Leaderboards  three boards side by side, the outer two turned 15 degrees in, each a caramel frame
-                               on two posts with a cream `Screen` part (child Models `_Board1_Screen` to
-                               `_Board3_Screen`) and a big picture on top: a sponge (washers), the Index book
-                               (collectors), a spa front with a gold star (best spa). Attachments Board1 to Board3 in
-                               front of each screen's middle.
+  CleanACat_Prop_Leaderboards  the row of boards on a plinth: see leaderboards.py (issues 2345 and 2321)
   CleanACat_Prop_TravelStall   the covered wagon with its hooded keeper cat: see travel_stall.py
   CleanACat_Prop_EventBooth    a cream booth with a sky back wall, a silver cat keeper (issue 2323: our own standing
                                cat in a bubblegum smock on a step behind the counter, waving; stand_cats.py; its
@@ -33,11 +29,10 @@ import travel_stall
 from common import Builder
 from stations import _tris
 
-BOARDS = "CleanACat_Prop_Leaderboards"
 STALL = travel_stall.NAME
 BOOTH = "CleanACat_Prop_EventBooth"
 MAILBOX = "CleanACat_Prop_FeedbackMailbox"
-for _sfx in ("_Leaderboards", "_TravelStall", "_EventBooth", "_FeedbackMailbox"):
+for _sfx in ("_TravelStall", "_EventBooth", "_FeedbackMailbox"):
     rbx_export.MODEL_PROPS[_sfx] = {"ModelStreamingMode": "Atomic"}
 
 
@@ -51,87 +46,6 @@ def _place(ob, x, y, turn_deg):
 def _xf(x, y, turn_deg, lx, ly, lz):
     t = math.radians(turn_deg)
     return (x + lx * math.cos(t) - ly * math.sin(t), y + lx * math.sin(t) + ly * math.cos(t), lz)
-
-
-# -- the leaderboards (#2049) -----------------------------------------------------------------------------------------
-B_W, B_H, B_Z0 = 7.8, 9.4, 2.6     # a board's frame: width, height, bottom
-B_Y = 0.3                          # the frame's middle, front face at B_Y - 0.25
-SCREEN = (7.0, 8.6)
-BOARD_AT = ((-8.6, 1.2, 15.0), (0.0, 0.0, 0.0), (8.6, 1.2, -15.0))   # (x, y, turn): the outer two turned in
-TOP_Z = B_Z0 + B_H                 # 12.0: the pictures stand on the frames' tops
-FRONT = B_Y - 0.25
-
-
-def _board_frame(b):
-    b.box_base((0, B_Y, -0.05), (B_W + 0.6, 1.6, 0.35), "spa_cream", bevel=False)                 # its foot
-    for sx in (1, -1):
-        b.box_base((sx * 3.5, B_Y, 0.1), (0.6, 0.6, TOP_Z - 0.2), "caramel_wood", bevel=False)     # two posts
-    b.box_base((0, B_Y, B_Z0), (B_W, 0.5, B_H), "caramel_wood", bevel=False)                    # the frame
-
-
-def _sponge(b):
-    b.box_base((0, B_Y, TOP_Z), (4.2, 1.8, 2.6), "pastel_butter", bevel=False)
-    fy = B_Y - 0.9
-    for x, z, r in ((-1.3, TOP_Z + 0.8, 0.3), (-0.2, TOP_Z + 1.6, 0.22), (0.9, TOP_Z + 0.7, 0.34),
-                    (1.5, TOP_Z + 1.8, 0.2), (-1.5, TOP_Z + 1.9, 0.18)):
-        b.cyl((x, fy - 0.02, z), r, 0.08 + 0.004 * int(10 * r), "fur_sand", segments=10, bevel=False,
-              rot=(math.pi / 2, "X"))
-    for i, x in enumerate((-1.5, -0.5, 0.5, 1.5)):
-        b.sphere((x, B_Y - 0.1 * (i % 2), TOP_Z + 2.5 + 0.05 * i), 0.75 - 0.03 * i, "foam", segments=10, rings=6)
-    b.sphere((2.0, B_Y - 0.15, TOP_Z + 3.35), 0.5, "bubble", segments=10, rings=6)
-
-
-def _book(b):
-    b.box_base((0.1, B_Y, TOP_Z), (3.4, 1.2, 4.2), "aurora_violet", bevel=False)                  # the cover
-    b.box_base((-1.65, B_Y, TOP_Z - 0.02), (0.42, 1.26, 4.26), "coat_lilac_light", bevel=False)  # the spine
-    b.box_base((1.72, B_Y + 0.02, TOP_Z + 0.15), (0.3, 1.0, 3.9), "spa_cream", bevel=False)       # the pages
-    fy = B_Y - 0.6
-    for sx in (1, -1):                                                                            # the cat's ears
-        b.box((0.1 + sx * 0.62, fy - 0.025, TOP_Z + 2.85), (0.62, 0.06, 0.62), "offwhite", bevel=False,
-              rot=Matrix.Rotation(math.radians(45), 3, "Y"))
-        b.box((0.1 + sx * 0.62, fy - 0.07, TOP_Z + 2.8), (0.3, 0.04, 0.3), "spa_bubblegum", bevel=False,
-              rot=Matrix.Rotation(math.radians(45), 3, "Y"))
-    b.cyl((0.1, fy - 0.05, TOP_Z + 2.05), 1.0, 0.1, "offwhite", segments=14, bevel=False, rot=(math.pi / 2, "X"))
-    for sx in (1, -1):
-        b.box((0.1 + sx * 0.38, fy - 0.12, TOP_Z + 2.15), (0.22, 0.06, 0.34), "fur_ink", bevel=False)   # eyes
-    b.box((0.1, fy - 0.12, TOP_Z + 1.75), (0.22, 0.06, 0.14), "spa_bubblegum", bevel=False)            # nose
-    b.box_base((0.9, fy + 0.05, TOP_Z - 0.75), (0.45, 0.06, 0.8), "spa_bubblegum", bevel=False)        # the ribbon
-    b.star((1.45, fy - 0.02, TOP_Z + 3.9), 0.6, 0.22, 0.12, "sparkle", points=4, rot=(math.pi / 2, "X"))
-
-
-def _spa_front(b):
-    b.box_base((0, B_Y, TOP_Z), (4.4, 1.4, 2.8), "spa_bubblegum", bevel=False)                     # the wall
-    b.box_base((0, B_Y - 0.05, TOP_Z + 2.78), (4.8, 1.6, 0.3), "spa_cream", bevel=False)           # the roof edge
-    fy = B_Y - 0.7
-    b.box((0, fy - 0.03, TOP_Z + 0.95), (1.1, 0.06, 1.9), "spa_mint", bevel=False)                 # the door
-    for sx in (1, -1):
-        b.box((sx * 1.45, fy - 0.03, TOP_Z + 1.4), (1.0, 0.06, 0.9), "pastel_sky", bevel=False)    # windows
-        b.box((sx * 1.45, fy - 0.05, TOP_Z + 1.4), (1.2, 0.03, 1.1), "offwhite", bevel=False)      # their frames
-    for i in range(5):                                                                             # the awning
-        b.box((-1.6 + 0.8 * i, fy - 0.35, TOP_Z + 2.25 + 0.003 * (i % 2)), (0.8 + 0.004 * (i % 2), 0.8, 0.12),
-              "spa_mint" if i % 2 == 0 else "offwhite", bevel=False, rot=(math.radians(-25), "X"))
-    b.star((0, B_Y - 0.1, TOP_Z + 3.82), 0.95, 0.42, 0.3, "gold_mid", rot=(math.pi / 2, "X"))
-
-
-def build_leaderboards(mat):
-    objs = []
-    for i, ((x, y, turn), topper) in enumerate(zip(BOARD_AT, (_sponge, _book, _spa_front)), start=1):
-        b = Builder()
-        _board_frame(b)
-        topper(b)
-        objs.append(_place(_tris(b.finalize(BOARDS + (f"_Board{i}" if i > 1 else ""), mat, bevel=0)), x, y, turn))
-        s = Builder()
-        s.box((0, FRONT - 0.03, B_Z0 + B_H / 2), (SCREEN[0], 0.06, SCREEN[1]), "offwhite", bevel=False)
-        objs.append(_place(s.finalize(BOARDS + f"_Board{i}_Screen", mat, bevel=0), x, y, turn))
-    return objs
-
-
-def leaderboards_rbx_extras():
-    atts = []
-    for i, (x, y, turn) in enumerate(BOARD_AT, start=1):
-        px, py, pz = _xf(x, y, turn, 0.0, FRONT - 0.3, B_Z0 + B_H / 2)
-        atts.append((BOARDS, f"Board{i}", Matrix.Translation((px, py, pz)) @ Matrix.Rotation(math.radians(turn), 4, "Z")))
-    return {"attachments": atts, "attributes": {"Boards": {"Float64": 3}}}
 
 
 # -- the travelling stall: travel_stall.py (issues 2344 and 2319) -------------------------------------------------------
@@ -300,7 +214,7 @@ def feedback_mailbox_rbx_extras():
                             (MAILBOX, "Stand", Matrix.Translation((0.0, -4.0, 0.0)))]}
 
 
-ASSETS = {BOARDS: (build_leaderboards, 2500), STALL: (travel_stall.build, 9000), BOOTH: (build_event_booth, 3500),
+ASSETS = {STALL: (travel_stall.build, 9000), BOOTH: (build_event_booth, 3500),
           MAILBOX: (build_feedback_mailbox, 400)}
-EXTRAS = {BOARDS: leaderboards_rbx_extras, STALL: travel_stall.rbx_extras, BOOTH: event_booth_rbx_extras,
+EXTRAS = {STALL: travel_stall.rbx_extras, BOOTH: event_booth_rbx_extras,
           MAILBOX: feedback_mailbox_rbx_extras}

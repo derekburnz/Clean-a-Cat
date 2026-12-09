@@ -36,6 +36,7 @@ import group_stand  # noqa: E402
 import backdoor  # noqa: E402
 import builds  # noqa: E402
 import hotel  # noqa: E402
+import leaderboards  # noqa: E402
 import backdrop  # noqa: E402
 import boards  # noqa: E402
 import build_props  # noqa: E402
@@ -91,7 +92,7 @@ def all_assets():
     for module in (stations, tools, props, plot, spa_props, customers, build_props, vip, street, rewards,
                    burrs, busy_spa, opening, loaf, backdrop, boards, foam_puffs, crates, townsfolk, spa_staff,
                    worker_stations, pets, gift, garden, npc_builder, wash_room, backdoor, hotel, builds, outfits, themes, town, town_props, xmas,
-                   advent, codes_stand, group_stand):
+                   advent, codes_stand, group_stand, leaderboards):
         for name, (fn, budget) in module.ASSETS.items():
             out[name] = (fn, budget, module.__name__)
     return out
@@ -192,7 +193,7 @@ def main():
         for maker in (tools, plot, spa_props, customers, build_props, street, busy_spa, opening, backdrop,
                       boards, crates, townsfolk, vip, spa_staff, worker_stations, pets, gift,
                       garden, npc_builder, backdoor, hotel, builds, outfits, themes, town, town_props, xmas, advent,
-                      codes_stand, group_stand):
+                      codes_stand, group_stand, leaderboards):
             if name in maker.EXTRAS:
                 extra = maker.EXTRAS[name]()
         if dnest or dattrs:                           # a dirty cat: blobs and tangles ride their piece (dirt.py)
