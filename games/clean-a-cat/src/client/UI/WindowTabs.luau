@@ -27,6 +27,7 @@ WindowTabs.FLAG = "hudQuick"
 
 local GAP = 8 -- the window's design px between tabs
 local AFTER_TITLE = 14 -- the window's design px from the title to the first tab
+local CLOSE_GAP = 6 -- the window's design px between the last tab and the window's X
 local MIN_TAP = 44 -- real px
 local LIT_TOP, LIT_EDGE = Color3.fromHex("FFE98F"), Color3.fromHex("E8A21A")
 local ALERT_RED = Color3.fromHex("E83A3A")
@@ -223,16 +224,22 @@ function WindowTabs.show(window: string, frame: GuiObject)
 	local reach = math.ceil(MIN_TAP / scale)
 	local fit = LiveFlags.isOn(FIT_FLAG)
 	local side = if fit then high - 10 else math.max(high - 8, reach)
+	-- right after the title, but never under the window's X (issue 2398: with a large text size the title grew and
+	-- the last tab sat under the X): the row moves left to end clear of it
+	local left = titleBox.Position.X.Offset + titleBox.AbsoluteSize.X / scale + AFTER_TITLE
+	local close = frame:FindFirstChild("Close", true)
+	if close and close:IsA("GuiObject") and (close :: GuiObject).AbsoluteSize.X > 0 then
+		local each = if fit then math.max(reach, side) else side
+		local rowW = #tabs * each + (#tabs - 1) * (if fit then 0 else GAP)
+		local clear = ((close :: GuiObject).AbsolutePosition.X - bandBox.AbsolutePosition.X) / scale
+			- CLOSE_GAP
+		left = math.max(titleBox.Position.X.Offset, math.min(left, clear - rowW))
+	end
 	local holder = Instance.new("Frame")
 	holder.Name = "Tabs"
 	holder.BackgroundTransparency = 1
 	holder.AnchorPoint = Vector2.new(0, 0.5)
-	holder.Position = UDim2.new(
-		0,
-		titleBox.Position.X.Offset + titleBox.AbsoluteSize.X / scale + AFTER_TITLE,
-		0.5,
-		0
-	)
+	holder.Position = UDim2.new(0, left, 0.5, 0)
 	holder.AutomaticSize = Enum.AutomaticSize.XY
 	holder.Size = UDim2.fromOffset(0, 0)
 	holder.ZIndex = 20

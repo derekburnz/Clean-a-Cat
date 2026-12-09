@@ -167,6 +167,8 @@ local CRATE_TOP, CRATE_BOTTOM = Color3.fromHex("7BE85A"), Color3.fromHex("3DBF3F
 local CRATES_H = 56 -- design px: the crates row
 local FACES_FLAG = "petFaces"
 local ASLEEP = Color3.fromHex("DDEBFF") -- the hotel window's asleep blue
+local ZZZ_DOWN = 12 -- design px: the "Zzz" plate's middle below the picture's top, so the list never cuts its top
+local ZZZ_LEFT = -6 -- design px: its middle left of the picture's edge, so most of it stands off the picture
 local pets: { CrateRules.Pet } = {}
 local hired: { [string]: boolean } = {}
 local away: { [number]: boolean } = {} -- (hotelPets, issue 2001) the pets asleep in the Cat Hotel, by id
@@ -589,13 +591,14 @@ local function drawTile(
 		tick.ZIndex = 3
 		Icons.draw("Check", tick)
 	end
-	-- (hotelPets) "Zzz" along the picture's foot while one of them is asleep in the Cat Hotel: it cannot go to a
-	-- slot or be fused until it is collected, and the mark says why before a tap does
+	-- (hotelPets) "Zzz" while one of them is asleep in the Cat Hotel: it cannot go to a slot or be fused until it is
+	-- collected, and the mark says why before a tap does. Issue 2398: a small plate on the picture's top left corner,
+	-- mostly off the picture (beside the slot tick when there is one), so it never hides the cat's face
 	local asleep = HotelViewRules.asleep(group.ids, away)
 	if asleep > 0 then
 		local zzz = words("Asleep", pic, 18)
-		zzz.AnchorPoint = Vector2.new(0.5, 1)
-		zzz.Position = UDim2.new(0.5, 0, 1, 4)
+		zzz.AnchorPoint = Vector2.new(0.5, 0.5)
+		zzz.Position = UDim2.fromOffset(if #group.slots > 0 then 30 else ZZZ_LEFT, ZZZ_DOWN)
 		zzz.AutomaticSize = Enum.AutomaticSize.X
 		zzz.Size = UDim2.fromOffset(0, 24)
 		zzz.BackgroundTransparency = 0

@@ -282,6 +282,8 @@ function UI.init()
 	Preload.start() -- switch firstPreload: the first session's pictures, before a card shows one (issue 1183)
 	local player = Players.LocalPlayer
 	local playerGui = player:WaitForChild("PlayerGui")
+	-- switch textInk (issue 2313): every outlined word under the PlayerGui gets the one outline for its size
+	require(script:WaitForChild("TextInk")).watch(playerGui)
 	local hud = Instance.new("ScreenGui")
 	hud.Name = "HUD"
 	hud.ResetOnSpawn = false
@@ -1495,9 +1497,10 @@ function UI.setStore(
 	starter: { price: number?, name: string }?,
 	catPass: boolean,
 	catPassPrice: number?,
-	thankYouPrice: number?
+	thankYouPrice: number?,
+	everyPass: any? -- (allPasses) AllPassesRules.Card
 )
-	ShopWindow.setStore(crates, starter, catPass, catPassPrice, thankYouPrice)
+	ShopWindow.setStore(crates, starter, catPass, catPassPrice, thankYouPrice, everyPass)
 end
 
 -- (codesWalkUp, issue 2335) the Shop's next draw glows tab `id`: the Codes stand opens the Shop on Featured and its

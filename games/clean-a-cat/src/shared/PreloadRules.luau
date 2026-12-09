@@ -34,6 +34,7 @@ PreloadRules.SHOP_ICONS = {
 	"ShopCoins2x",
 	"ShopCoins3x",
 	"ShopCoins4x",
+	"ShopEveryPass",
 	"ShopBuilder2",
 	"ShopGoldenSponge",
 	"ShopExtraWorker",
