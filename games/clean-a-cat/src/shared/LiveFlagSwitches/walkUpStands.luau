@@ -1,0 +1,12 @@
+--!strict
+-- walkUpStands: (issues 2320 and 2339, Derek 2026-12-08: "having stands that automatically open when you go up to them
+-- are nice" and "put a red exclamation mark on it like they do, and have it auto open") every town stand on Bubble
+-- Square gets the same glowing ring on the ground in front of it, Catch a Cat Cafe's (radius 8 at the square's 0.7):
+-- stepping in opens its window, walking 2 studs past the edge closes it, a window closed by hand stays shut until the
+-- player walks out and back, nothing opens while busy, while another window is up or in a session's first 3 minutes.
+-- The Travelling Stall's keeper (stall card), the feedback mailbox and the Event Booth open this way; the Codes stand
+-- (with codesWalkUp) gets the same ring in place of its small one; the advent board's ring was already this one. No
+-- floating pictures or ticks over the stall: its stock lives in the card. The shared red "!" bobs over a stand's sign
+-- while this player has a reward waiting there (WalkUpRules, ReadyBangViewRules, Controllers/WalkUpController,
+-- UI/StandRing, UI/ReadyBang). Hand prompts come back when off. Client only; off by default
+return { default = "off" }
