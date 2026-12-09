@@ -1,0 +1,1 @@
+- Shop Featured holds what players buy (featuredBuys, issue 2473): `shared/StoreTabRules.luau` (`BUY_ORDER`, `buyersFirst` in `featuredLook`, `featured` and the Passes tab's Thank You card), the switch read in `client/UI/ShopWindow.luau`, tests `tests/specs/FeaturedBuys.spec.luau`.
