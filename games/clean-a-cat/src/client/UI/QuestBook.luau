@@ -630,7 +630,9 @@ local function extraPill(parent: Frame, key: Tab, order: number, scale: number)
 		local d = frame("Dot", pill)
 		d.AnchorPoint = Vector2.new(0.5, 0.5)
 		d.Position = UDim2.new(1, -4, 0, 2)
-		d.Size = UDim2.fromOffset(22, 22)
+		local dotText = QuestTabsViewRules.dotText(waiting)
+		-- a round dot for one digit, a pill for "9+" (the UI gate's pillfit at 667 x 375, issue 2533)
+		d.Size = UDim2.fromOffset(22 + (#dotText - 1) * 12, 22)
 		d.BackgroundTransparency = 0
 		d.BackgroundColor3 = Color3.fromHex("E5484D")
 		d.ZIndex = 5
@@ -640,7 +642,7 @@ local function extraPill(parent: Frame, key: Tab, order: number, scale: number)
 		n.Size = UDim2.fromScale(1, 1)
 		n.TextColor3 = Kit.WHITE
 		n.ZIndex = 6
-		n.Text = QuestTabsViewRules.dotText(waiting)
+		n.Text = dotText
 	end
 end
 
