@@ -71,7 +71,17 @@ export type Input = {
 	catPass: boolean, -- the CatPass is on
 	catPassPrice: number?, -- (shopLook) the season's paid track in Robux, when Roblox's price is known
 	thankYouPrice: number?, -- (thankYouItem) the Thank You item's Robux price; nil hides its card
+	buyersFirst: boolean?, -- (featuredBuys) Featured holds only what players buy; Thank You moves to Passes
 }
+
+-- Switch featuredBuys (issue 2473, Derek 2026-12-09: "feature the passes that people will actually buy not like thank
+-- you or a plane pass buy image that people can already see when pass is open feature things like the starter pack
+-- extra builder 2x money, extra worker"). With it on, Featured is the Starter Pack, the next coin step, then BUY_ORDER;
+-- the CatPass card (its own tab) and the Thank You card (end of the Passes tab) leave Featured.
+StoreTabRules.BUYS_FLAG = "featuredBuys"
+StoreTabRules.BUY_ORDER =
+	table.freeze({ "SecondBuilder", "Lou", "SecondPetSlot", "GoldenSponge" }) :: { string }
+StoreTabRules.FEATURED_BUYS = 3 -- (featuredBuys) passes on the old Featured after the pack and the sale
 
 StoreTabRules.THANK_YOU = "ThankYou" -- the card's key (ThankYouRules.PRODUCT)
 StoreTabRules.THANK_YOU_NAME = "Thank You"
@@ -171,19 +181,33 @@ local function featured(input: Input): { Entry }
 			taken[card.key] = true
 		end
 	end
-	local thanks = StoreTabRules.thankYouEntry(input)
+	local buyers = input.buyersFirst == true
+	local thanks = if buyers then nil else StoreTabRules.thankYouEntry(input)
 	if thanks then
 		table.insert(out, thanks)
 	end
+	local most = if buyers then StoreTabRules.FEATURED_BUYS else StoreTabRules.FEATURED_PASSES
+	local order: { string } = ShopViewRules.FEATURE_ORDER
+	if buyers then
+		-- one coin step (the first boost on offer in shop order), then the passes players buy
+		order = {}
+		for _, card in input.passes do
+			if StoreTabRules.BOOSTS[card.key] and not card.owned and not card.locked then
+				table.insert(order, card.key)
+				break
+			end
+		end
+		table.move(StoreTabRules.BUY_ORDER, 1, #StoreTabRules.BUY_ORDER, #order + 1, order)
+	end
 	local best = 0
-	for _, key in ShopViewRules.FEATURE_ORDER do
+	for _, key in order do
 		for _, card in input.passes do
 			if
 				card.key == key
 				and not card.owned
 				and not card.locked
 				and not taken[key]
-				and best < StoreTabRules.FEATURED_PASSES
+				and best < most
 			then
 				table.insert(out, passEntry(card))
 				taken[key] = true
@@ -193,12 +217,7 @@ local function featured(input: Input): { Entry }
 	end
 	-- with the best ones owned, the next passes not owned fill the two places
 	for _, card in input.passes do
-		if
-			not card.owned
-			and not card.locked
-			and not taken[card.key]
-			and best < StoreTabRules.FEATURED_PASSES
-		then
+		if not card.owned and not card.locked and not taken[card.key] and best < most then
 			table.insert(out, passEntry(card))
 			taken[card.key] = true
 			best += 1
@@ -219,7 +238,14 @@ function StoreTabRules.entries(id: string, input: Input): { Entry }
 				table.insert(out, passEntry(card))
 			end
 		end
-		return ownedLast(out)
+		local sorted = ownedLast(out)
+		local thanks = if not boosts and input.buyersFirst == true
+			then StoreTabRules.thankYouEntry(input)
+			else nil
+		if thanks then
+			table.insert(sorted, thanks)
+		end
+		return sorted
 	elseif id == "Crates" then
 		local out: { Entry } = {}
 		for _, row in input.crates do
@@ -319,7 +345,7 @@ end
 -- (shopLook) Featured, the Cat Cafe order (monetization deep dive, pick 6): the Starter Pack while its clock runs,
 -- then the next coin step (2x, 3x once 2x is owned, 4x once 3x is owned), then the CatPass, then (thankYouItem) the
 -- Thank You card while it has a price, then the best passes not owned (ShopViewRules.FEATURE_ORDER, then shop order), FEATURED_MOST in all. The first is the big card. Owned
--- and greyed passes never show here.
+-- and greyed passes never show here. (featuredBuys) No CatPass or Thank You card; BUY_ORDER after the coin step.
 function StoreTabRules.featuredLook(input: Input): { Entry }
 	local out: { Entry } = {}
 	local taken: { [string]: boolean } = {}
@@ -352,7 +378,8 @@ function StoreTabRules.featuredLook(input: Input): { Entry }
 			break
 		end
 	end
-	if input.catPass and not full() then
+	local buyers = input.buyersFirst == true
+	if input.catPass and not buyers and not full() then
 		table.insert(out, {
 			kind = "catpass",
 			key = "CatPass",
@@ -364,11 +391,14 @@ function StoreTabRules.featuredLook(input: Input): { Entry }
 			wide = false,
 		})
 	end
-	local thanks = StoreTabRules.thankYouEntry(input)
+	local thanks = if buyers then nil else StoreTabRules.thankYouEntry(input)
 	if thanks and not full() then
 		table.insert(out, thanks)
 	end
-	for _, key in ShopViewRules.FEATURE_ORDER do
+	local order: { string } = if buyers
+		then StoreTabRules.BUY_ORDER
+		else ShopViewRules.FEATURE_ORDER
+	for _, key in order do
 		for _, card in input.passes do
 			if card.key == key and not StoreTabRules.BOOSTS[key] then
 				offer(card)
