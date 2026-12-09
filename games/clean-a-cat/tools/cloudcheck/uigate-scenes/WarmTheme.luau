@@ -30,8 +30,14 @@ return {
 			"WarmCatIndex",
 			function()
 				on()
+				-- the tabbed Index as dev has it (a half set of these switches cuts the chip words)
 				h.flag("catIndexWindow", true)
-				h.UI.setIndex(h.indexEntries(), { Muffin = true, LilacCloud = true }, 2)
+				h.flag("indexTabs", true)
+				h.flag("indexMilestones", true)
+				h.flag("indexNext", true)
+				local entries = h.indexMilestoneEntries(4)
+				h.UI.setIndex(entries, { Muffin = true }, 2)
+				h.UI.setIndexMilestones(h.indexMilestoneRows(entries, {}), {})
 				h.UI.open("CatIndex")
 			end,
 		},
@@ -47,32 +53,12 @@ return {
 			end,
 		},
 		{
-			"WarmCatPass",
-			function()
-				on()
-				h.flag("catPass", true)
-				h.flag("catPassPaid", true)
-				h.UI.setCatPass({
-					season = 1,
-					daysLeft = 23,
-					points = 340,
-					level = 3,
-					inLevel = 40,
-					free = { ["1"] = true },
-					paid = {},
-					owned = false,
-					paidOn = true,
-				}, 199, true)
-				h.UI.open("CatPass")
-			end,
-		},
-		{
 			"WarmCrate",
 			function()
 				on()
-				h.flag("crateWindow", true)
-				local CrateViewRules = h.UIShim.require("ReplicatedStorage.Shared.CrateViewRules")
-				h.UI.showCrate("normal", 3, CrateViewRules.rows("normal", { Clover = true, Angler = true }))
+				h.storeTabsState(false)
+				h.UI.open("Shop")
+				h.UI.showShopTab("Crates")
 			end,
 		},
 		{
