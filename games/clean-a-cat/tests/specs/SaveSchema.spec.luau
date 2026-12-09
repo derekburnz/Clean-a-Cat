@@ -263,4 +263,25 @@ return function()
 			expect(save.reopens).to.equal(1)
 		end)
 	end)
+
+	-- (saveSettings, issue 2316) the optional settings field
+	describe("SaveSchema settings field", function()
+		it("is not in a new save and stays nil in an old one", function()
+			expect((SaveSchema.template(1) :: any).settings).to.equal(nil)
+			local old = SaveSchema.migrate({ version = SaveSchema.VERSION, coins = 3 }, 10) :: any
+			expect(old.settings).to.equal(nil)
+		end)
+		it("is kept as it is through a load, and survives a Grand Reopening", function()
+			local raw = {
+				version = SaveSchema.VERSION,
+				settings = { music = 0.25, hudSize = "large", rareShouts = false },
+			}
+			local save = SaveSchema.migrate(raw, 10) :: any
+			expect(save.settings.music).to.equal(0.25)
+			expect(save.settings.hudSize).to.equal("large")
+			expect(save.settings.rareShouts).to.equal(false)
+			SaveSchema.reopen(save, 20)
+			expect(save.settings.music).to.equal(0.25)
+		end)
+	end)
 end

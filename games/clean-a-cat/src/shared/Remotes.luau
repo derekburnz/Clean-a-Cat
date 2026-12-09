@@ -217,6 +217,15 @@ Remotes.ClientToServer = {
 	-- heart sign, not liked before (SpaHeartRules.canLike): one heart more in the owner's save; no reward
 	-- The Profile card (ProfileService, behind profile, issue 2192).
 	"RequestProfile", -- ()  1 a second (burst 2); switch on, save loaded: Profile answers with the player's own numbers
+	-- Saved settings (SettingsService, behind saveSettings, issue 2316).
+	"RequestSaveSettings", -- (settings: { music, sounds, lessShake, lessSparkle, hudSize, rareShouts })  1 a second
+	-- (burst 2); switches saveSettings and settingsCard on, save loaded, a table holding exactly SettingsRules.KEYS with
+	-- levels in 0..1, booleans and a HUD size of SettingsRules.HUD_SIZES (SettingsRules.parse), else refused: stored in
+	-- save.settings
+	-- Top Supporters board (SupporterService, behind topSupporters, issue 2351).
+	"RequestSupporterHide", -- (hidden: boolean)  1 each 2 seconds; switch on, save loaded, a boolean
+	-- (SupporterRules.parseHide), else refused: save.supporter.hidden, and the player's store entry is taken out
+	-- (hidden) or written back (shown)
 }
 
 -- Server -> client.
@@ -274,6 +283,8 @@ Remotes.ServerToClient = {
 	-- liked, to that player alone, whenever it changes; no names or ids
 	"Profile", -- (view: { name: string, all: { [key]: number }, week: { [key]: number } })  the answer to RequestProfile:
 	-- the player's own display name and the Profile card's numbers (ProfileRules.view), to that player only (switch profile)
+	"PlayerSettings", -- (settings: SettingsRules.Settings)  the player's saved Settings card values, cleaned
+	-- (SettingsRules.clean), once when the save loads and only if it holds some (switches saveSettings and settingsCard)
 }
 
 function Remotes.folder(): Folder

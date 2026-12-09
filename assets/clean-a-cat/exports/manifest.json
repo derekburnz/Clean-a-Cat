@@ -133288,53 +133288,126 @@
  {
   "name": "CleanACat_Prop_Leaderboards",
   "category": "Prop",
-  "module": "town_props",
+  "module": "leaderboards",
   "objects": [
    "CleanACat_Prop_Leaderboards",
+   "CleanACat_Prop_Leaderboards_Flowers",
+   "CleanACat_Prop_Leaderboards_Lamp_Glow",
+   "CleanACat_Prop_Leaderboards_Barrier",
+   "CleanACat_Prop_Leaderboards_Board1",
    "CleanACat_Prop_Leaderboards_Board1_Screen",
    "CleanACat_Prop_Leaderboards_Board2",
    "CleanACat_Prop_Leaderboards_Board2_Screen",
    "CleanACat_Prop_Leaderboards_Board3",
-   "CleanACat_Prop_Leaderboards_Board3_Screen"
+   "CleanACat_Prop_Leaderboards_Board3_Screen",
+   "CleanACat_Prop_Leaderboards_Sleeper_Body",
+   "CleanACat_Prop_Leaderboards_Sleeper_Head",
+   "CleanACat_Prop_Leaderboards_Sleeper_Eye1",
+   "CleanACat_Prop_Leaderboards_Sleeper_Eye2",
+   "CleanACat_Prop_Leaderboards_Sleeper_EarL",
+   "CleanACat_Prop_Leaderboards_Sleeper_EarR",
+   "CleanACat_Prop_Leaderboards_Sleeper_Paws",
+   "CleanACat_Prop_Leaderboards_Sleeper_Tail"
   ],
-  "triangles": 1272,
-  "budget": 2500,
-  "parts": 76,
+  "triangles": 5112,
+  "budget": 9000,
+  "parts": 357,
   "size_studs": {
-   "x": 25.88,
-   "y": 3.85,
-   "z": 16.82
+   "x": 32.94,
+   "y": 3.76,
+   "z": 16.43
   },
   "size_roblox": [
-   25.88,
-   16.82,
-   3.85
+   32.94,
+   16.43,
+   3.76
   ],
   "pivot": "base center (floor contact)",
   "front": "-Z in Roblox, the LookVector (Blender -Y)",
   "gates": {
    "pass": true,
    "failed": [],
-   "warnings": [
-    "pivot",
-    "centered"
-   ],
+   "warnings": [],
    "qa_accepted": {
-    "back to back": 6,
-    "pivot off the floor": 1
+    "shared corners": 3,
+    "back to back": 11
    },
    "checks": {
-    "budget": "1272/2500 tris",
+    "budget": "5112/9000 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "756 faces on swatch centers",
+    "uv": "2830 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
-    "pivot": "floor at z=-0.05 (want 0)",
-    "centered": "footprint center x=0.00 y=1.42",
+    "pivot": "floor at z=0.00 (want 0)",
+    "centered": "footprint center x=0.00 y=0.00",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
    }
-  }
+  },
+  "preview": "docs/concepts/clean-a-cat/previews/CleanACat_Prop_Leaderboards.png"
+ },
+ {
+  "name": "CleanACat_Prop_LeaderboardsWide",
+  "category": "Prop",
+  "module": "leaderboards",
+  "objects": [
+   "CleanACat_Prop_LeaderboardsWide",
+   "CleanACat_Prop_LeaderboardsWide_Flowers",
+   "CleanACat_Prop_LeaderboardsWide_Lamp_Glow",
+   "CleanACat_Prop_LeaderboardsWide_Barrier",
+   "CleanACat_Prop_LeaderboardsWide_Board1",
+   "CleanACat_Prop_LeaderboardsWide_Board1_Screen",
+   "CleanACat_Prop_LeaderboardsWide_Board2",
+   "CleanACat_Prop_LeaderboardsWide_Board2_Screen",
+   "CleanACat_Prop_LeaderboardsWide_Board3",
+   "CleanACat_Prop_LeaderboardsWide_Board3_Screen",
+   "CleanACat_Prop_LeaderboardsWide_Board4",
+   "CleanACat_Prop_LeaderboardsWide_Board4_Screen",
+   "CleanACat_Prop_LeaderboardsWide_Sleeper_Body",
+   "CleanACat_Prop_LeaderboardsWide_Sleeper_Head",
+   "CleanACat_Prop_LeaderboardsWide_Sleeper_Eye1",
+   "CleanACat_Prop_LeaderboardsWide_Sleeper_Eye2",
+   "CleanACat_Prop_LeaderboardsWide_Sleeper_EarL",
+   "CleanACat_Prop_LeaderboardsWide_Sleeper_EarR",
+   "CleanACat_Prop_LeaderboardsWide_Sleeper_Paws",
+   "CleanACat_Prop_LeaderboardsWide_Sleeper_Tail"
+  ],
+  "triangles": 6472,
+  "budget": 11000,
+  "parts": 453,
+  "size_studs": {
+   "x": 42.3,
+   "y": 3.76,
+   "z": 16.43
+  },
+  "size_roblox": [
+   42.3,
+   16.43,
+   3.76
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [],
+   "qa_accepted": {
+    "shared corners": 4,
+    "back to back": 14
+   },
+   "checks": {
+    "budget": "6472/11000 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "3572 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=0.00 (want 0)",
+    "centered": "footprint center x=0.00 y=0.00",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  },
+  "preview": "docs/concepts/clean-a-cat/previews/CleanACat_Prop_LeaderboardsWide.png"
  },
  {
   "name": "CleanACat_Prop_TravelStall",
@@ -133342,21 +133415,33 @@
   "module": "town_props",
   "objects": [
    "CleanACat_Prop_TravelStall",
-   "CleanACat_Prop_TravelStall_Screen",
-   "CleanACat_Prop_TravelStall_Glow"
+   "CleanACat_Prop_TravelStall_Glow",
+   "CleanACat_Prop_TravelStall_Barrier",
+   "CleanACat_Prop_TravelStall_Keeper_Body",
+   "CleanACat_Prop_TravelStall_Keeper_Head",
+   "CleanACat_Prop_TravelStall_Keeper_Eye1",
+   "CleanACat_Prop_TravelStall_Keeper_Eye2",
+   "CleanACat_Prop_TravelStall_Keeper_EarL",
+   "CleanACat_Prop_TravelStall_Keeper_EarR",
+   "CleanACat_Prop_TravelStall_Keeper_Tail",
+   "CleanACat_Prop_TravelStall_Keeper_LegF1",
+   "CleanACat_Prop_TravelStall_Keeper_LegF2",
+   "CleanACat_Prop_TravelStall_Keeper_LegB1",
+   "CleanACat_Prop_TravelStall_Keeper_LegB2",
+   "CleanACat_Prop_TravelStall_Keeper_Prop"
   ],
-  "triangles": 1388,
-  "budget": 2000,
-  "parts": 76,
+  "triangles": 7080,
+  "budget": 9000,
+  "parts": 495,
   "size_studs": {
-   "x": 9.79,
-   "y": 5.15,
-   "z": 8.28
+   "x": 10.15,
+   "y": 6.55,
+   "z": 10.8
   },
   "size_roblox": [
-   9.79,
-   8.28,
-   5.15
+   10.15,
+   10.8,
+   6.55
   ],
   "pivot": "base center (floor contact)",
   "front": "-Z in Roblox, the LookVector (Blender -Y)",
@@ -133367,20 +133452,21 @@
     "centered"
    ],
    "qa_accepted": {
-    "back to back": 1
+    "back to back": 4
    },
    "checks": {
-    "budget": "1388/2000 tris",
+    "budget": "7080/9000 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "862 faces on swatch centers",
+    "uv": "3962 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=0.00 (want 0)",
-    "centered": "footprint center x=0.80 y=-0.02",
+    "centered": "footprint center x=0.17 y=-0.24",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
    }
-  }
+  },
+  "preview": "docs/concepts/clean-a-cat/previews/CleanACat_Prop_TravelStall.png"
  },
  {
   "name": "CleanACat_Area_TownWinter",

@@ -76,6 +76,9 @@ local function give(
 	from: string
 ): number
 	local coins = 0
+	if reward.paid then
+		from = "catpass_paid" -- a paid-track reward owed at season end (issue 2257)
+	end
 	local settled = settle(save, reward)
 	if settled == nil then
 		return 0
@@ -265,7 +268,13 @@ local function onClaim(player: Player, rawTrack: unknown, rawLevel: unknown, ...
 	end
 	-- (passChristmas) the notice names what the level really gives, read before the give changes what is owned
 	local shown = settle(save, reward) or reward
-	giveAll(player, save, pass, { reward }, "catpass")
+	giveAll(
+		player,
+		save,
+		pass,
+		{ reward },
+		if track == CatPassRules.PAID then "catpass_paid" else "catpass"
+	)
 	Telemetry.event(player, "catpass_claim", level, { track })
 	NetService.notice(player, `{shown.text}!`, "info", shown.icon)
 	show(player, pass, season)

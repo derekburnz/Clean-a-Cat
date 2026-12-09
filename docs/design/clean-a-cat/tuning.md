@@ -139,9 +139,9 @@ Guard rail with `foamSplit` (issue 2074, re-run 2026-12-08 by Gameplay, estimate
 | `build.ThirdTub` | 1,000 coins, 30 min | The first long build, offered about minute 15 | 2026-11-25 |
 | `build.FourthTub` | 5,000 coins, 4 h | "Up to four tubs" | 2026-11-25 |
 | `build.VipRoom` | removed | Derek, 2026-11-27 (issue 1063): "remove the vip room entirely and switch it to just be one door at the back". The back wall keeps one door, the cat hotel's (issue 1049). Special visitors stay and are served in the main spa | 2026-11-27 |
-| `build.Garden` | 25,000 coins, 24 h | Never more than 24 h | 2026-11-25 |
+| `build.Garden` | 6,000 coins, 4 h (was 25,000 coins, 24 h; 20 h with buildCatalogue) | Decor only since the tip jar went (issue 2400): it sits under every effect build in its band (Cat Cafe Corner 9,000 and 6 h, Grooming Room 12,000 and 8 h) and above the Front Garden (2,500, 1 h). Players who built it keep it | 2026-12-09 |
 | `build.slots` | 1 builder; 2 with the Second Builder pass | | 2026-11-25 |
-| `finishNow.price` | ≤2 min 5, ≤1 h 15, ≤4 h 35, ≤12 h 75, more 99 Robux; hidden under 15 s left | The edges Derek picked on the plan page (q2-skipprice, 2026-11-25); the code had 5 min, 30 min, 2 h and 8 h until issue 881. A fresh Third Tub (30 min) costs 15, a Fourth Tub (4 h) 35, the Garden (24 h) 99. Waiting is always free | 2026-11-26 |
+| `finishNow.price` | ≤2 min 5, ≤1 h 15, ≤4 h 35, ≤12 h 75, more 99 Robux; hidden under 15 s left | The edges Derek picked on the plan page (q2-skipprice, 2026-11-25); the code had 5 min, 30 min, 2 h and 8 h until issue 881. A fresh Third Tub (30 min) costs 15, a Fourth Tub or the Garden (4 h) 35. Waiting is always free | 2026-11-26 |
 
 What each build does once finished (answers Gameplay-Engineer on issue 515, 2026-11-26):
 
@@ -149,7 +149,7 @@ What each build does once finished (answers Gameplay-Engineer on issue 515, 2026
 |---|---|---|---|
 | `build.tub.effect` | each built tub adds one bench place (3 at the start, then 4, 5, 6), takes 1 s off `bench.refillSeconds` (6, 5, 4, 3) and adds +2 coins to each cat the player washes by hand (after rounding, with the bow and tip; never to worker pay or the tip jar) | More cats to choose from and a busier spa as the player and workers wash more; the bench never goes past 6 | 2026-11-26 |
 | `build.VipRoom.effect` | removed with the room | Special visitors keep their normal pace (every 8 to 15 min of play). Their washed cats still fill the special visitors' page in the Cat Index, so nothing a player earns is lost (issue 1063) | 2026-11-27 |
-| `build.Garden.effect` | decor ("Looks nice"): the player's and workers' pets play there. It made the tip jar hold 12 hours and fill 25% faster until the jar was removed (issue 2311); price and time unchanged until Derek picks | The jar is gone (Derek, 2026-12-08) | 2026-12-09 |
+| `build.Garden.effect` | decor ("Looks nice"): the player's and workers' pets play there. It made the tip jar hold 12 hours and fill 25% faster until the jar was removed (issue 2311); now 6,000 coins and 4 h (issue 2400) | The jar is gone (Derek, 2026-12-08) | 2026-12-09 |
 | `build.oldStations` | Brush Table, Dryer, Bubble Bath and Pawdicure leave the Build board while `dirtLevels` is on (every step is in from the start); with it off they stay as they are | No build that is only a hidden pay bonus | 2026-11-26 |
 
 `bench.size` above becomes 3 plus one per built tub. `bench.tutorialSize` wins until the tutorial ends; only then does `bench.size` apply (a first-session change, so behind its own switch, rule 16). The guard rail in section 7 holds: tubs add bench places, not washers.
@@ -182,7 +182,7 @@ Design-Agent's calls on Gameplay-Engineer's draft (shared folder Gameplay-Engine
 | `catalogue.sign` | One tier slot (switch `doorSign`): Wood 800 coins 10 min, Neon 4,000 coins 2 h, Gold 15,000 coins 8 h. "A few more rare cats", "More rare cats", "Lots more rare cats": the Rare or better share up 5%, 10%, 15% (RARER_CAP 0.15) | Customer rarity is not a paid random item (no Robux) | 2026-12-01 |
 | `catalogue.groomingRoom` | Grooming Room (switch `groomingRoom`), 12,000 coins, 8 h: +15% coins on Rare and rarer cats. No new step for now | A new Style step needs UI and motion work; it can follow as its own feature | 2026-12-01 |
 | `catalogue.cafeCorner` | Cat Cafe Corner (switch `cafeCorner`), 9,000 coins, 6 h: "Customers come sooner and wait 10% longer": the next customer walks in 1 s sooner (never under 2 s) and heart bars are 10% longer | The bench is already at 6 once the tubs are built, so a bench place would do nothing | 2026-12-01 |
-| `catalogue.sunDeck` | Rooftop Sun Deck (switch `sunDeck`), 45,000 coins, 20 h: decor ("Looks nice"). It filled the tip jar 25% faster until the jar was removed (issue 2311); price and time unchanged until Derek picks | The jar is gone (Derek, 2026-12-08). 20 h is the longest build (Growth's cap) | 2026-12-09 |
+| `catalogue.sunDeck` | Rooftop Sun Deck (switch `sunDeck`), 8,000 coins, 5 h (was 45,000, 20 h): decor ("Looks nice"). It filled the tip jar 25% faster until the jar was removed (issue 2311) | The jar is gone (Derek, 2026-12-08); decor only sits under the Cat Cafe Corner (9,000, 6 h), which has an effect (issue 2400). Players who built it keep it | 2026-12-09 |
 | `catalogue.decor` | The Decor tab (switch `buildTabs`). Potted Plants 150 coins 2 min +1% tips; Bubble Wallpaper 600 coins 15 min +2% tips; Rug Set 400 coins 10 min, looks only; Fish Tank 800 coins 8 h, heart bars 10% longer; Chandelier 7,500 coins 4 h +3% tips | As built | 2026-12-01 |
 | `catalogue.caps` | Tips from builds and decor together at most +20% (TIPS_CAP), heart bar length at most +30% (PATIENCE_CAP); pets are separate (PET_CAP) | Growth on #1369: builds stay a nice extra; washing stays the best pay | 2026-12-01 |
 | `catalogue.card` | Each card: name, one "what it is" line, the bonus ("+2% tips", "Rinse 10% faster"), cost and time on the button. A tier slot shows "Tier 2 to 3" as in tierSlots | Derek's ask: what it is, its bonus, cost and time at a glance | 2026-11-30 |
@@ -245,7 +245,7 @@ Derek 2026-12-03: "a rotating quest which should guide the player is the one sho
 | 15 | Fuse three pets (Star) | a fuse done | 150 | Needs three of a pet: day 2 or later |
 | 16 | Wash 50 cats (Sponge) | 50 more cats (by hand or by helpers) | 250 | A longer step for the second day |
 | 17 | Start the Fourth Tub (Build) | the Fourth Tub started | 300 | 5,000 coins |
-| 18 | Start the Garden (Build) | the Garden started | 500 | 25,000 coins, the day 2 reason |
+| 18 | Start the Garden (Build) | the Garden started | 500 | 6,000 coins, 4 h since issue 2400 (was 25,000, the day 2 reason; the Grooming Room's 8 h is that reason now) |
 | after | Wash N cats (Sponge) | N more cats, N = 100, then +50 each time, at most 500 | N × 2 | The chain never runs dry; one line, always something to do |
 
 Steps whose thing is switched off on the server (a build or worker that is not in the game) are skipped, never shown. Steps 1 to 18 pay 2,005 coins in all over about two days, about twice the Third Tub's price, so they help without skipping the pace table. Gameplay owns the chain in the save and the counting; Design-Agent the side panel's look (UI/HUD/QuestTracker) and these numbers.
@@ -277,7 +277,7 @@ Derek 2026-12-08: "make sure the goals actually follow the milestones that peopl
 | 19 | Return gift, the next day | day 2 | Wash 20 cats | 100 | | |
 | 20 | Counter step 2, seats step 2: Spa Tier 3's pieces (issue 2305) | day 2 | Upgrade the Counter, Upgrade the Waiting Seats (each done when finished) | 60, 50 | | |
 | 21 | Spa Tier 3 (20,000, 1 h), needs the Third Tub and the pieces in 20 | day 2 or later | Reach Spa Tier 3 (done when finished) | 500 | 10 Spa Tier 3 | |
-| 22 | Fourth Tub (5,000), Garden (25,000), tier 3 builds | after 21 | Build the Fourth Tub (done when finished), Start the Garden (skipped where the Garden is not offered: hotelWing parks it on the big and walk-in plots) | 300, 500 | | |
+| 22 | Fourth Tub (5,000), Garden (6,000), tier 3 builds | after 21 | Build the Fourth Tub (done when finished), Start the Garden (skipped where the Garden is not offered: hotelWing parks it on the big and walk-in plots) | 300, 500 | | |
 | after | | | Wash N cats for ever (25, +25, at most 100 with guideSmall) | N x 2 | | |
 
 The PATH goals (26) pay 2,810 coins in all over about two days (STEPS paid 2,005), about one Third Tub per day; the extra is the tier ups at 150 and 500, small next to their 2,500 and 20,000. Every goal whose switch is off, or whose build is not offered on the player's plot, is skipped (issue 2305, `GuideRules.available`), so with spaTiers off the tier goals drop out and the rest still reads in order. A tier or tub goal that a later goal needs is done when the build finishes, not when it starts. Not goals, by choice: the town ring, its map, boards and stall (townRing is held off in dev), Winter Bells (an event, held off in dev until its review) and the foam split wash (it is how every wash goes, not a milestone). The bow goal went: a bow is a step of every wash now.
@@ -335,7 +335,7 @@ The tip jar was removed on Derek's word (2026-12-08, issue 2311): `jar.rate` (30
 | `pass.GoldenSponge` | 99 | 2026-11-25 |
 | `pass.Lou` | 249 | 2026-11-25 |
 | `pass.SecondPetSlot` | 249 | 2026-11-25 |
-| `starterPack` | 199 for Second pet slot, 2x Coins and Second Builder plus Midas (starter-only Epic pet), worth 598 at regular prices, saves 66%; 72 hours from first join on the server clock, no clock shown, then gone. Was 299, then 199 for Golden Sponge, Second pet slot and 2x Coins | 2026-11-27 |
+| `starterPack` | 199 for Second pet slot, 3x Coins and Second Builder plus Midas with switch starterTriple (issue 2360): worth 587 at regular prices (249 + 39 + 299), shown in plain words, never struck, no SAVE tag. Before it: 199 for Second pet slot, 2x Coins and Second Builder plus Midas (starter-only Epic pet), worth 598 at regular prices, saves 66%; 72 hours from first join on the server clock, no clock shown, then gone. Was 299, then 199 for Golden Sponge, Second pet slot and 2x Coins | 2026-11-27 |
 
 ## 15. The pace number
 
