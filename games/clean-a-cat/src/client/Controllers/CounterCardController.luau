@@ -72,11 +72,27 @@ local function shirtOf(figure: Model): Color3?
 	return if torso and torso:IsA("BasePart") then (torso :: BasePart).Color else nil
 end
 
+-- Place `place`'s mat in the player's plot: the part whose name ends as that place's mat does, on any plot and on
+-- the wall counter (issue 2614; the big plot's full name found nothing in the walk-in spa, and a mat's Model has the
+-- same name as its part). Kept by place until the part leaves the plot.
+local matParts: { [number]: BasePart } = {}
 local function mat(place: unknown): BasePart?
-	local name = CounterCardRules.matName(place)
 	local plot = ownPlot()
-	local found = if name and plot then plot:FindFirstChild(name, true) else nil
-	return if found and found:IsA("BasePart") then found :: BasePart else nil
+	if plot == nil or type(place) ~= "number" or CounterCardRules.matSuffix(place) == nil then
+		return nil
+	end
+	local kept = matParts[place]
+	if kept and kept:IsDescendantOf(plot) then
+		return kept
+	end
+	matParts[place] = nil
+	for _, descendant in plot:GetDescendants() do
+		if descendant:IsA("BasePart") and CounterCardRules.isMat(descendant.Name, place) then
+			matParts[place] = descendant
+			return descendant
+		end
+	end
+	return nil
 end
 
 local function untintAll()
