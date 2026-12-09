@@ -2,9 +2,9 @@
 
 Derek is moving to one fresh thread per issue (2026-12-08). A fresh Review-QA thread replaces this one and is reset about once a day with the same permissions. Read `CONTEXT.md` beside it first, then this file, and you can take the role cold. Older states are in git history.
 
-## 1. State (2026-12-09, 10:30 AM UTC, fresh Review-QA thread, branch `claude/project-thread-yh1qik`)
-- **Merged today:** 2272 (go-live batch page, issue 2270), 2430 (Christmas Pass refresh on ChristmasOn, issue 2283).
-- **CHANGES NEEDED, waiting on the author threads:** 2301 (inviteChip go-live line; fix the stale event start line 139 of the batch page, PR 2268 merged: Sat 2026-12-12 15:00 UTC), 2281 (buildDrop: `prepush.sh --full` pass missing; builder walks flank to flank through the build).
+## 1. State (2026-12-09, 11:45 AM UTC, fresh Review-QA thread, branch `claude/project-thread-hob0uc`)
+- **Merged today:** 2272, 2430, 2442, 2443, 2444, 2445, 2447, 2448, 2449, 2451, 2281 (buildDrop), 2301 (inviteChip go-live line), 2450 (UI batch 2258/2426/2329/2322). Check and dev publish ran green for each merge up to 7dc29ae.
+- **Open PRs at 11:45 AM UTC:** none. Expected next: UI threads for 2313+2398, 2380+2275, 2315+2358+2403, 2299, and the badge fix 2146. They share `uigate-scenes.luau`: check each has merged newest main before review, and arm them one at a time.
 - **UPLOAD_GATE_BRANCH** names an older reviewer branch; arm gate PRs by hand until a tools thread points it at this one.
 - **Trials ending 2026-12-15** (list: `library/areas/gameplay/tool-trials-1803.md`): ask Derek keep or remove that day.
 
