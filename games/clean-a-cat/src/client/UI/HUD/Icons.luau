@@ -85,6 +85,9 @@ Icons.IMAGES = {
 	-- (passButton, issue 2565) the CatPass top bar button: a mint ticket with cat ears, a gold star and a pink stub;
 	-- "" until its group upload, so its stand-in (a ticket) draws
 	CatPassTicket = "",
+	-- (issue 2464) Finish now on the CatPass credits and a build's pill: a little house under a scaffold with a gold
+	-- fast-forward badge; "" until its group upload, so its stand-in draws
+	Finish = "",
 	Drop = "", -- the Drop pill (issue 2494): a butter arrow down onto a sky-blue pad; "" until its group upload
 	-- a picture for each crate type (switch cratePics, issue 1937; group upload 2026-12-07, gate PR 1943)
 	CrateBubble = "rbxassetid://131291371266207",
@@ -281,7 +284,7 @@ local STAND_INS: { [string]: StandIn } = {
 	-- the music player's buttons in Settings (musicPlayer, issue 2514); no render yet
 	Skip = { glyph = "⏭️", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	Shuffle = { glyph = "🔀", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
-	Finish = { glyph = "⏩", fill = Color3.fromHex("FFFFFF"), round = true, bare = true }, -- Finish now on a build's pill (finishPill, issue 1755); no render yet
+	Finish = { glyph = "⏩", fill = Color3.fromHex("FFFFFF"), round = true, bare = true }, -- Finish now on a build's pill (finishPill, issue 1755) and the CatPass credits; the stand-in until its upload (issue 2464)
 	Perfume = { glyph = "🌸", fill = Color3.fromHex("FFFFFF"), round = true, bare = true }, -- the perfume step (rareSteps, issue 1721): the flower if the picture fails to load
 	Friends = { glyph = "👥", fill = Color3.fromHex("FFFFFF"), round = true, bare = true }, -- the invite chip (inviteChip, issue 1776); no render yet
 	Bell = { glyph = "🔔", fill = Color3.fromHex("FFFFFF"), round = true, bare = true }, -- the long build bell on a build's pill (pillBell, issue 1837); no render yet
