@@ -53,8 +53,10 @@ local SupplyRules = require(Shared:WaitForChild("SupplyRules"))
 local TelemetryRules = require(Shared:WaitForChild("TelemetryRules"))
 
 local GuideRules = require(Shared:WaitForChild("GuideRules"))
+local LeaveRules = require(Shared:WaitForChild("LeaveRules"))
 
 local DataService = require(script.Parent:WaitForChild("DataService"))
+local LeaveTrackService = require(script.Parent:WaitForChild("LeaveTrackService"))
 local NetService = require(script.Parent:WaitForChild("NetService"))
 local Telemetry = require(script.Parent:WaitForChild("Telemetry"))
 
@@ -163,7 +165,8 @@ end
 local washesV2: { [Player]: Try } = {}
 
 local function washV2Step(player: Player, name: string, fromClient: boolean)
-	if not LiveFlags.isOn(TelemetryRules.WASH_V2_FLAG) then
+	-- (leaveTrack, issue 2634) wash_v3 takes its place, so a wash sends one funnel's events, not two
+	if not LiveFlags.isOn(TelemetryRules.WASH_V2_FLAG) or LiveFlags.isOn(LeaveRules.FLAG) then
 		return
 	end
 	local save = DataService.get(player)
@@ -909,10 +912,17 @@ local function onReportStep(player: Player, rawStep: unknown, rawDetail: unknown
 		end
 		return
 	end
+	if LeaveTrackService.report(player, rawStep, rawDetail) then
+		return -- (leaveTrack, issue 2634) the device's wash step or open window, kept for session_end
+	end
 	if rawStep == TelemetryRules.WASH_V2 and rawDetail ~= nil then
-		-- (washFunnelV2, issue 2155) a wash step only the client sees: foamed, rinsed or recap_closed
-		local detail = Guard.oneOf(rawDetail, TelemetryRules.WASH_V2_REPORTS)
+		-- (washFunnelV2, issue 2155) a wash step only the client sees: foamed, rinsed or recap_closed; (leaveTrack,
+		-- issue 2634) also clipped and perfumed, for wash_v3 only
+		local detail = Guard.oneOf(rawDetail, LeaveRules.REPORTS)
 		if detail then
+			LeaveTrackService.washStep(player, detail, true)
+		end
+		if detail and table.find(TelemetryRules.WASH_V2_REPORTS, detail) then
 			washV2Step(player, detail, true)
 			momentV3(player, detail, true) -- (cleanFunnels) cat_foamed, cat_rinsed, spa_opened, first_recap_closed
 		end

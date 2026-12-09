@@ -23,6 +23,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
 local TownMapRules = require(Shared:WaitForChild("TownMapRules"))
+local TownPropRules = require(Shared:WaitForChild("TownPropRules"))
 
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
@@ -342,7 +343,10 @@ function redraw()
 		if not TownMapRules.shown(station, LiveFlags.isOn) then
 			continue
 		end
-		local u, v = TownMapRules.mapPoint(TownMapRules.pinPoint(index))
+		-- (stationLayout, issue 2567) a moved station's pin follows it
+		local u, v = TownMapRules.mapPoint(
+			TownMapRules.pinPoint(index, LiveFlags.isOn(TownPropRules.LAYOUT_FLAG))
+		)
 		local button = place(station, map, u, v, pin)
 		picture(`TownPin{station}`, button, 0.86)
 		button:SetAttribute("Says", station)

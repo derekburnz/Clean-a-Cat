@@ -1,0 +1,1 @@
+- `quickerPrint` (issue 2599): the photo card prints a little faster (0.84 s). Client only. Live after Derek has taken a photo on dev.

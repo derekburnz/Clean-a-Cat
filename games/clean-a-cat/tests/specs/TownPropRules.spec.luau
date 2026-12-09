@@ -163,5 +163,78 @@ return function()
 				expect(TownPropRules.winterLook("Kit", true)).to.equal("Kit")
 			end
 		)
+		it(
+			"spreads the mailbox and advent board, rings round each body, a name each (stationLayout, issue 2567)",
+			function()
+				expect(LiveFlags.OFF_BY_DEFAULT[TownPropRules.LAYOUT_FLAG]).to.equal(true)
+				-- a town like the model's: Stall due west, Board due east, the fountain at the middle
+				local centre = Vector3.new(10, 2, -20)
+				local function at(x: number, z: number): Vector3
+					return centre + Vector3.new(x, 0, z)
+				end
+				local spots: { [string]: Vector3 } = {
+					Stall = at(-52, 0),
+					Board = at(52, 0),
+					EventBooth = at(-26, -45.0333),
+					Codes = at(26, -45.0333),
+					Leaderboards = at(-26, 45.0333),
+					Gift = at(26, 45.0333),
+				}
+				local function flat(p: Vector3, q: Vector3): number
+					return Vector3.new(p.X - q.X, 0, p.Z - q.Z).Magnitude
+				end
+				local function spread(station: string): Vector3
+					local moved = TownPropRules.SPREAD[station]
+					return TownPropRules.spreadPoint(
+						spots[moved.from],
+						centre,
+						moved.turn,
+						moved.radius
+					)
+				end
+				local feedback, advent = spread("Feedback"), spread("Advent")
+				-- 36 studs out, on spa 3's and spa 4's bearings, at the spots' height
+				local fx, fz = TownMapRules.ringPoint(TownMapRules.spaAngle(3), 36)
+				expect(flat(feedback, centre + Vector3.new(fx, 0, fz)) < 0.01).to.equal(true)
+				local ax, az = TownMapRules.ringPoint(TownMapRules.spaAngle(4), 36)
+				expect(flat(advent, centre + Vector3.new(ax, 0, az)) < 0.01).to.equal(true)
+				expect(math.abs(feedback.Y - centre.Y) < 1e-6).to.equal(true)
+				-- every station at least 25 studs from every other
+				spots.Feedback = feedback
+				spots.Advent = advent
+				local placed: { Vector3 } = {}
+				for _, prop in TownPropRules.PROPS do
+					local spot = spots[prop.station]
+					expect(spot).to.be.ok()
+					table.insert(placed, spot)
+				end
+				for i = 1, #placed do
+					for j = i + 1, #placed do
+						expect(flat(placed[i], placed[j]) >= 25).to.equal(true)
+					end
+				end
+				-- every prop has a body, a ring round it and a name
+				for _, prop in TownPropRules.PROPS do
+					local body = TownPropRules.bodyOf(prop.asset)
+					expect(body).to.be.ok()
+					local radius = TownPropRules.ringRadius(prop.asset) :: number
+					local b = body :: TownPropRules.Body
+					expect(radius > b.size.Z / 2 + 2).to.equal(true)
+					expect(radius > b.size.X / 2).to.equal(true)
+					expect(type(TownPropRules.TITLES[prop.station])).to.equal("string")
+					expect(#TownPropRules.TITLES[prop.station] <= 16).to.equal(true)
+				end
+				expect(TownPropRules.ringRadius("CleanACat_Prop_Unknown")).to.equal(nil)
+				expect(
+					(TownPropRules.bodyOf("CleanACat_Prop_GroupStand") :: TownPropRules.Body).bump
+				).to.equal(false)
+				-- the map's mailbox pin follows it onto spa 3's bearing
+				local index = table.find(TownMapRules.STATIONS, "Feedback") :: number
+				local px, pz = TownMapRules.pinPoint(index, true)
+				local ex, ez =
+					TownMapRules.ringPoint(TownMapRules.spaAngle(3), TownMapRules.SPREAD_PIN_RADIUS)
+				expect(math.abs(px - ex) < 1e-6 and math.abs(pz - ez) < 1e-6).to.equal(true)
+			end
+		)
 	end)
 end

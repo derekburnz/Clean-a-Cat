@@ -1,0 +1,1 @@
+- `foamCheeks` (issue 2599): the foam coat reaches the cheeks and sides of the head, the face front stays clear. Client only. Live after Derek has foamed a few cats on dev and no foam sits on a face.

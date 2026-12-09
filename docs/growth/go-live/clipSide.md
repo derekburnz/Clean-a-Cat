@@ -1,0 +1,1 @@
+- `clipSide` (issue 2599): the claw clipper stays sideways beside the claw instead of turning down into the tub. Client only. Live after Derek has clipped claws on dev.

@@ -155,4 +155,53 @@ return function()
 			expect(BubbleRules.stay(true, 30, on)).to.equal(30)
 		end)
 	end)
+
+	describe("BubbleRules quick tips (sudsQuickTip, issue 2595)", function()
+		local function on(flag: string): boolean
+			return flag == BubbleRules.QUICK_FLAG or flag == BubbleRules.STAY_FLAG
+		end
+		local function off(_flag: string): boolean
+			return false
+		end
+
+		it("ships behind its own switch, off by default", function()
+			expect(BubbleRules.QUICK_FLAG).to.equal("sudsQuickTip")
+			expect(table.find(LiveFlags.KEYS, BubbleRules.QUICK_FLAG)).to.be.ok()
+			expect(LiveFlags.OFF_BY_DEFAULT[BubbleRules.QUICK_FLAG]).to.equal(true)
+		end)
+
+		it("says OK on a trail card and keeps Show me only where it opens a window", function()
+			local first = BubbleRules.get("firstCustomer") :: BubbleRules.Bubble
+			expect(BubbleRules.asQuick(first, false, off)).to.equal(first)
+			expect(BubbleRules.asQuick(first, false)).to.equal(first)
+			local quick = BubbleRules.asQuick(first, false, on)
+			expect(quick.showMe).to.equal(false)
+			expect(quick.title).to.equal(first.title)
+			expect(quick.picture).to.equal(BubbleRules.PICTURES.firstCustomer)
+			local soap = BubbleRules.get("newSoap") :: BubbleRules.Bubble
+			expect(BubbleRules.asQuick(soap, true, on).showMe).to.equal(true)
+			local ok = BubbleRules.get("stationReady") :: BubbleRules.Bubble
+			expect(BubbleRules.asQuick(ok, true, on).showMe).to.equal(false)
+			local own = table.clone(first) :: BubbleRules.Bubble
+			own.button = "Sure!"
+			expect(BubbleRules.asQuick(own, false, on)).to.equal(own)
+		end)
+
+		it("gives every card a picture, only with the switch on", function()
+			for id in BubbleRules.PICTURES do
+				expect(BubbleRules.get(id) ~= nil).to.equal(true)
+			end
+			for _, b in BubbleRules.BUBBLES do
+				expect(BubbleRules.asQuick(b, false, on).picture).to.be.ok()
+				expect(BubbleRules.asQuick(b, false, off).picture).to.equal(nil)
+			end
+		end)
+
+		it("keeps a quick OK card up only the usual time", function()
+			local first = BubbleRules.get("firstCustomer") :: BubbleRules.Bubble
+			local quick = BubbleRules.asQuick(first, false, on)
+			expect(BubbleRules.stay(quick.showMe, 6, on)).to.equal(6)
+			expect(BubbleRules.QUICK_SECONDS > 0).to.equal(true)
+		end)
+	end)
 end

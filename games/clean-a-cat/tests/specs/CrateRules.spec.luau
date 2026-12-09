@@ -195,4 +195,49 @@ return function()
 			end
 		)
 	end)
+
+	describe("CrateRules gold crates (goldCrates, issue 2628)", function()
+		it("gives only its plain crate's Epic and Legendary pets, adding to 100", function()
+			for gold, plain in CrateRules.GOLD_OF do
+				local odds = CrateRules.odds(gold)
+				local sum = 0
+				for _, entry in odds do
+					expect(entry.rarity == "Epic" or entry.rarity == "Legendary").to.equal(true)
+					local found = false
+					for _, other in CrateRules.odds(plain, true, true) do
+						if other.pet == entry.pet then
+							found = true
+						end
+					end
+					expect(found).to.equal(true)
+					sum += entry.percent
+				end
+				expect(math.abs(sum - 100) < 0.001).to.equal(true)
+				expect(#odds).to.equal(4)
+			end
+		end)
+
+		it("is a kind every server knows, with no luck counter", function()
+			for gold in CrateRules.GOLD_OF do
+				expect(CrateRules.cleanKind(gold)).to.equal(gold)
+				expect(table.find(CrateRules.KINDS, gold) ~= nil).to.equal(true)
+				expect(CrateRules.hasLuck(gold, true, true)).to.equal(false)
+				expect(CrateRules.typed(gold, false, false)).to.equal(true)
+			end
+			expect(CrateRules.nameOf("goldGarden")).to.equal("Gold Garden Crate")
+		end)
+
+		it("opens an Epic or better every time", function()
+			local save = { crates = { goldRoyal = 3 }, pets = {}, nextPetId = 1, workers = {} }
+			for _, roll in { 0, 0.5, 0.99 } do
+				local pet = CrateRules.open(save :: any, "goldRoyal", function(): number
+					return roll
+				end) :: CrateRules.Pet
+				local rarity = CrateRules.rarityOf(pet.kind)
+				expect(rarity == "Epic" or rarity == "Legendary").to.equal(true)
+			end
+			expect(save.crates.goldRoyal).to.equal(0)
+			expect((save :: any).crateLuck).to.equal(nil)
+		end)
+	end)
 end

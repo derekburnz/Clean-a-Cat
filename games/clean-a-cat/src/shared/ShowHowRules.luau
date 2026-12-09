@@ -72,6 +72,13 @@ ShowHowRules.SAY = table.freeze({
 	fluffed = "Drag the bow onto the cat",
 	styled = "Tap the camera",
 }) :: { [string]: string }
+-- (switch hintAim, issue 2597) The minigames that work his whole coat: their hint plays on the middle of the cat's box
+-- on the screen, with the words centred under him, not on a spot by his head.
+ShowHowRules.AIM_FLAG = "hintAim"
+ShowHowRules.CENTRED = table.freeze({
+	clean = true,
+	lather = true,
+}) :: { [string]: boolean }
 ShowHowRules.SAY_BOW_TAP = "Tap the bow" -- bows that are tapped, not dragged (bowDrag off)
 
 -- The minigame under way, from the HUD's wash stage and the meter's step: the bath is two, the lather and the rinse.

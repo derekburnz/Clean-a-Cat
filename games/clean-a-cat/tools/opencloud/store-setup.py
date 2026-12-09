@@ -97,6 +97,9 @@ ICONS = {
     "CrateOne": "CleanACat_UI_Shop_Crate1.png",
     "CrateFive": "CleanACat_UI_Shop_Crate5.png",
     "StarterPack": "CleanACat_UI_Shop_StarterPet.png",
+    # issue 2527: both sat on Roblox's default grey cube on 2026-12-09 (CatPass on live and dev, Thank You on dev)
+    "CatPass1": "CleanACat_UI_Shop_CatPass1.png",
+    "ThankYou": "CleanACat_UI_Shop_ThankYou.png",
 }
 # The image gate's run rule (Review-QA on #1128): at most ICONS_PER_RUN pictures per run, named in ONLY, and the
 # run stops at the first answer that is not 2xx. 20 since Derek's "up to 20 per run" for picture batches (2026-12-08).
@@ -324,8 +327,9 @@ def make(kind, wanted, keys, universe, confirm, summary):
 # the Roblox site, around our prompt and its switch. Every Pass stays off sale until its id is on main, published to
 # every server and allPasses is on (Derek's word on live); the PR that turns it on takes its key out of this set.
 # Dev (issue 2475): its id is on main since PR 2525, so on dev it is made and priced like any pass (regular-prices
-# with only AllPasses puts it on sale there); the hold stays on live.
-OFF_SALE_UNTIL_SWITCH = {"AllPasses"}
+# with only AllPasses puts it on sale there). Live (2026-12-09, Derek's word "turn on whatever needed for live"): made
+# as 2113995724, its id in AllPassesRules, so the hold is lifted everywhere and the set is empty.
+OFF_SALE_UNTIL_SWITCH: set = set()
 
 
 def held_off_sale(our_key):

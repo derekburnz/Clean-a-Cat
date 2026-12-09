@@ -702,6 +702,7 @@ local function drawInfo(p: Parts, s: Sizes, width: number)
 	dim.AnchorPoint = Vector2.new(0.5, 0.5)
 	dim.Position = UDim2.fromScale(0.5, 0.5)
 	dim.BackgroundColor3 = Kit.INK
+	dim:SetAttribute("WarmDim", true) -- (warmTheme, issue 2543) a plain charcoal dim, not a purple tint
 	dim.BackgroundTransparency = 0.5
 	dim.Active = true
 	dim.ZIndex = 20

@@ -1,4 +1,10 @@
-# Sync-Agent status (2026-12-08, fresh Sync-Agent)
+# Sync-Agent status (2026-12-09, fresh Sync-Agent)
+
+## 2026-12-09 evening
+- Triage list sent to the coordinator; threads started for 2651, 2464+2465, 2561, 2603, 2653 (new tools issue: UI gate small phone dev job time limit).
+- 2379 closed (all devices already on). 2146: 5 of 10 dev badges made, the rest come from the next daily badges run. 2058: private servers on in live at 10 Robux a month, status commented; plot check and go-live line left.
+- 1798 re-record queued in `studio-queue.md`.
+- Memory copy synced to `library/memory/` (adds `creator-hub-settings.md`).
 
 Derek is moving to one fresh thread per issue (2026-12-08). This thread is closing. A fresh Sync-Agent starts cold from `CONTEXT.md` beside this file, then this file.
 

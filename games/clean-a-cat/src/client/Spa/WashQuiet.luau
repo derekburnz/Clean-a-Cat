@@ -34,6 +34,9 @@ end
 local roomFn: InRoom = function(_point: Vector3)
 	return false
 end
+-- (switch washStage, issue 2619) effects that go off wherever they are: a helper's water line sits on Terrain, where
+-- it has no place to check against the room, and a helper's tool counted as the wash's own
+local alwaysFn: Keep? = nil
 
 local function isA(item: Instance, classes: { string }): boolean
 	for _, name in classes do
@@ -91,6 +94,11 @@ local function look(item: Instance)
 			quietOne(item)
 		end
 	elseif isA(item, ROOM_CLASSES) then
+		local always = alwaysFn
+		if always and always(item) then
+			quietOne(item)
+			return
+		end
 		local at = placeOf(item)
 		if at and roomFn(at) and not keepFn(item) then
 			quietOne(item)
@@ -107,12 +115,14 @@ local function look(item: Instance)
 	end
 end
 
--- Switches everything off but what `keep` says belongs to the wash; `inRoom` says which effects stand in the room.
-function WashQuiet.start(keep: Keep, inRoom: InRoom)
+-- Switches everything off but what `keep` says belongs to the wash; `inRoom` says which effects stand in the room, and
+-- `always` (washStage) which go off wherever they stand.
+function WashQuiet.start(keep: Keep, inRoom: InRoom, always: Keep?)
 	WashQuiet.stop()
 	active = true
 	keepFn = keep
 	roomFn = inRoom
+	alwaysFn = always
 	for _, item in Workspace:GetDescendants() do
 		look(item)
 	end
@@ -167,6 +177,7 @@ end
 -- Puts everything back as its owner wants it.
 function WashQuiet.stop()
 	active = false
+	alwaysFn = nil
 	for _, connection in watch do
 		connection:Disconnect()
 	end

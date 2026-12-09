@@ -284,6 +284,10 @@ function UI.init()
 	local playerGui = player:WaitForChild("PlayerGui")
 	-- switch textInk (issue 2313): every outlined word under the PlayerGui gets the one outline for its size
 	require(script:WaitForChild("TextInk")).watch(playerGui)
+	-- switch warmTheme (issue 2543): every purple under the PlayerGui turns white and soft pink
+	require(script:WaitForChild("WarmTheme")).watch(playerGui)
+	-- (rewardBurst, issue 2568) when the player last tapped a Claim button, so its reward shows as the lively pop
+	require(script:WaitForChild("ClaimTap")).start(playerGui)
 	local hud = Instance.new("ScreenGui")
 	hud.Name = "HUD"
 	hud.ResetOnSpawn = false
@@ -401,8 +405,11 @@ function UI.init()
 		end
 	end)
 	LeaveLines.build(playerGui, hud) -- two lines around Roblox's leave screen (switch leaveLines, issue 726)
+	require(script:WaitForChild("PauseSummary")).build(playerGui, hud) -- (pauseSummary, issue 2539)
 	HeldTool.build(playerGui) -- the step's tool under the finger (switch toolCursor), its own layer in GUI space
 	ShowHow.build(playerGui, UI.anyWindowOpen) -- the show-how finger over a step left waiting (switch washShowHow, issue 1232); hides under a window (showHowClear)
+	-- the "hold to clean" hand (switch pressHand, issue 2597); required here, the top level has few locals to spare
+	require(script:WaitForChild("HUD"):WaitForChild("PressHint")).build(playerGui, UI.anyWindowOpen)
 	Spotlight.build(root, HUD.tipShown) -- the tutorial's dim step (switch tutorialDim), over the HUD and under the
 	-- windows; its words keep clear of the step pill
 	HUD.onTipChanged(Spotlight.refit)
@@ -447,6 +454,8 @@ function UI.init()
 	windows[PlayGiftLadder.WINDOW] = PlayGiftLadder.build(root)
 	-- (achievements, issue 2184) the Trophies card from its HUD button; required here to spare a local
 	windows.Achievements = require(script:WaitForChild("AchievementCard")).build(root)
+	-- (plusPerks, issue 2531) the Roblox Plus perks card from the top bar's small "+"; required here to spare a local
+	windows.Plus = require(script:WaitForChild("PlusCard")).build(root)
 	-- (hudQuick, issue 2193) picture tabs that make a few windows read as one: Pets and Looks in Cats, Supplies in
 	-- Shop, the free cat in Claim, the advent calendar in Daily, the CatPass and Trophies in Quests while
 	-- questPassAwards is off, Profile in Settings; required here to spare a top level local
@@ -463,8 +472,18 @@ function UI.init()
 			return true
 		end
 		WindowTabs.add("CatIndex", "CatIndex", "Index", always)
-		WindowTabs.add("CatIndex", "Pets", "Pets", has("Pets"))
-		WindowTabs.add("CatIndex", "Cosmetics", "Bow", has("Cosmetics"))
+		-- (petsIcon, issue 2577) Pets and Looks each have their own round icon in the top row: no tabs in Cats then
+		local function ownIcons(): boolean
+			return LiveFlags.isOn("petsIcon") and LiveFlags.isOn("topIconRow")
+		end
+		local function catsTab(window: string): () -> boolean
+			local shown = has(window)
+			return function()
+				return not ownIcons() and shown()
+			end
+		end
+		WindowTabs.add("CatIndex", "Pets", "Pets", catsTab("Pets"))
+		WindowTabs.add("CatIndex", "Cosmetics", "Bow", catsTab("Cosmetics"))
 		-- (shopOnly, issue 2314) the Shop is the paid store alone: Supplies is a tab of Build instead (bought with
 		-- coins, used in a wash); with the switch off it stays a tab of the Shop
 		local function shopOnly(on: boolean, shown: () -> boolean): () -> boolean
@@ -485,7 +504,11 @@ function UI.init()
 				return not LiveFlags.isOn("questPassAwards") and shown()
 			end
 		end
-		WindowTabs.add("Quests", "CatPass", "Paw", untabbed("CatPass"))
+		-- (passButton, issue 2565) the CatPass has its own top bar button, so it is no Quests tab
+		local passTab = untabbed("CatPass")
+		WindowTabs.add("Quests", "CatPass", "Paw", function()
+			return not LiveFlags.isOn("passButton") and passTab()
+		end)
 		WindowTabs.add("Quests", "Achievements", "Crown", untabbed("Achievements"))
 		WindowTabs.add(PlayGiftLadder.WINDOW, PlayGiftLadder.WINDOW, "Gift", always)
 		WindowTabs.add(PlayGiftLadder.WINDOW, "Gift", "Pets", function()
@@ -502,7 +525,17 @@ function UI.init()
 		end)
 		WindowTabs.add("Settings", "Settings", "Settings", always)
 		WindowTabs.add("Settings", "Profile", "Profile", has("Profile")) -- (profile, issue 2192)
-		WindowTabs.waitingFrom(SideButtons.waiting)
+		-- (windowTabRow, issue 2551) the advent calendar has no HUD button: its tab's red "!" is today's door waiting
+		WindowTabs.waitingFrom(function(window: string): boolean
+			local frame: Frame? = windows[window]
+			if WindowTabs.borrowed[window] then
+				return false -- (crateBang) its button shows a tab's "!", not its own
+			end
+			if window == "Advent" and frame and LiveFlags.isOn(WindowTabs.ROW_FLAG) then
+				return frame:GetAttribute("Ready") == true
+			end
+			return SideButtons.waiting(window)
+		end)
 		WindowTabs.build(function(window: string)
 			UI.open(window)
 		end)
@@ -552,6 +585,8 @@ function UI.init()
 	require(script:WaitForChild("EventBoothWindow")).onAdvent(function()
 		UI.open("Advent")
 	end)
+	-- (crateShelf, issue 2622) the Crates window, one card per crate, opened from the Pets window's crates row
+	windows.CrateShelf = require(script:WaitForChild("CrateShelf")).build(root)
 	-- (eventGacha, issue 2194) the snow globe rolls, opened only from the booth's Snow Globe button
 	windows.SnowGlobe = require(script:WaitForChild("GachaWindow")).build(root)
 	require(script:WaitForChild("EventBoothWindow")).onGlobe(function()
@@ -587,6 +622,7 @@ function UI.init()
 		coinAmount:GetPropertyChangedSignal("Text"):Connect(WindowKit.coinsChanged)
 	end
 	Recap.avoid = HUD.topRight -- the recap card's X clears the coin pill too (issue 873)
+	require(script:WaitForChild("HUD"):WaitForChild("TipLine")).avoid = HUD.topRight -- (oneTracker, issue 2485)
 	HelpersWindow.onPet(function(id: string)
 		PetsWindow.pickOnOpen(`{id}1`) -- Pets opens on this helper's slot: one tap on a pet gives it to them
 		UI.open("Pets")
@@ -679,6 +715,12 @@ function UI.setToolPoint(at: Vector2?, centre: Vector2?, head: Vector2?)
 	ShowHow.touch(at, centre)
 end
 
+-- (pressHand, issue 2597) Where the pointer rests on the cat with the step's tool and nothing pressed
+-- (ScrubController.restingOnCat), nil on a press: the "hold to clean" hand presses there.
+function UI.setRestPoint(at: Vector2?)
+	require(script:WaitForChild("HUD"):WaitForChild("PressHint")).rest(at)
+end
+
 -- (clawSnip, washShowHow) Where the next claw is and how long the claw step has waited (ScrubController.nextClaw),
 -- for the show-how tap on it.
 function UI.setClawSource(source: () -> (Vector3?, number))
@@ -751,6 +793,7 @@ function UI.setAdvent(shown: boolean, ready: boolean, card: any)
 	local frame = windows.Advent
 	if frame then
 		frame:SetAttribute("Offered", shown) -- (hudQuick) its tab in the Daily window shows only while it runs
+		frame:SetAttribute("Ready", shown and ready) -- (windowTabRow) its tab's red "!" until today's door is opened
 	end
 	if frame and frame.Visible and not shown then
 		frame.Visible = false
@@ -809,6 +852,24 @@ function UI.onGachaShardBuy(fn: (id: string) -> ())
 	require(script:WaitForChild("GachaWindow")).onShardBuy(fn)
 end
 
+-- (crateShelf, issue 2622) The Crates window's cards (CrateShelfRules.cards); `show` opens it (the player's own tap on
+-- the Pets window's crates row), else it is only drawn again.
+function UI.setCrateShelf(cards: { any }, show: boolean?)
+	require(script:WaitForChild("CrateShelf")).set(cards)
+	if show and not windows.CrateShelf.Visible then
+		UI.open("CrateShelf")
+	end
+end
+
+-- (crateShelf) fn(kind) on a crate card's Open; fn(kind) on its odds button or Get more.
+function UI.onShelfOpen(fn: (kind: string) -> ())
+	require(script:WaitForChild("CrateShelf")).onOpen(fn)
+end
+
+function UI.onShelfOdds(fn: (kind: string) -> ())
+	require(script:WaitForChild("CrateShelf")).onOdds(fn)
+end
+
 -- (switch awayCoins, issue 1568) "+1,240 while away" under the coin pill, or nil; `seen` fades it out (0 to 1).
 function UI.setAwayLine(text: string?, seen: number?)
 	HUD.setAwayLine(text, seen)
@@ -817,6 +878,11 @@ end
 -- (inviteChip, issue 1776) `on`: the friend chip is the invite button now. fn() when it is tapped.
 function UI.setInvite(on: boolean)
 	HUD.setInvite(on)
+end
+
+-- (plusPerks, issue 2531) fn() when the Plus card's Get Roblox Plus is pressed (PlusController asks the server)
+function UI.onPlusGet(fn: () -> ())
+	require(script:WaitForChild("PlusCard")).onGet(fn)
 end
 
 function UI.onInvite(fn: () -> ())
@@ -900,6 +966,7 @@ end
 function UI.setWashStage(stage: string?)
 	HUD.setStage(stage)
 	ShowHow.setStage(stage, HUD.toolIcon())
+	require(script:WaitForChild("HUD"):WaitForChild("PressHint")).rest(nil) -- (pressHand) a new step starts clear
 end
 
 -- The bar that fills while the player works an area step: fraction 0 to 1 (nil hides it) and the step ("scrub",
@@ -1258,6 +1325,16 @@ end
 
 function UI.showLeaveLines(on: boolean)
 	LeaveLines.setShown(on)
+end
+
+-- (pauseSummary, issue 2539) The full screen summary behind Roblox's Escape menu: this visit's "+284" (nil leaves
+-- its card out) and PauseSummaryRules' Next time rows; shown and hidden at once.
+function UI.setPauseSummary(visit: string?, rows: { any })
+	require(script:WaitForChild("PauseSummary")).set(visit, rows)
+end
+
+function UI.showPauseSummary(on: boolean)
+	require(script:WaitForChild("PauseSummary")).setShown(on)
 end
 
 -- fn(helperId) when a helper's Takes button is pressed in the Helpers window.
@@ -1639,8 +1716,28 @@ function UI.onMoreOpened(fn: () -> ())
 end
 
 -- (crateMenu, issue 1518) A red "!" on a HUD side button while something waits behind it.
+-- (crateBang, issue 2607, Derek: "when crates are in inventory to be opened show the red exclamation marks are the
+-- proper place") a window that is a tab of another (Pets in Cats) also lights its group lead's button, since with
+-- hudQuick the tab's own button is not shown: unopened crates light Cats, the Pets tab and the crates row.
+local sideAlerts: { [string]: boolean } = {}
 function UI.setSideAlert(window: string, on: boolean)
+	sideAlerts[window] = on
 	SideButtons.setAlert(window, on)
+	local WindowTabs = require(script:WaitForChild("WindowTabs"))
+	if not LiveFlags.isOn("crateBang") then
+		return
+	end
+	for _, lead in WindowTabs.leadsOf(window) do
+		local lit = sideAlerts[lead] == true
+		for _, tab in WindowTabs.tabsOf(lead) do
+			if tab.window ~= lead and sideAlerts[tab.window] == true and tab.shown() then
+				lit = true
+			end
+		end
+		SideButtons.setAlert(lead, lit)
+		-- lit only by a tab's alert: the lead's own tab in the row stays plain (WindowTabs.waiting wrapper below)
+		WindowTabs.borrowed[lead] = lit and sideAlerts[lead] ~= true
+	end
 end
 
 -- (crateMenu) The crates the player holds, for the Pets window's crates row (nil kind or 0 hides it), and the
@@ -1661,6 +1758,12 @@ end
 -- (questTabs, issue 1519) Shows the Quests window's tab "today" or "week" (questPassAwards: also "awards" or "pass").
 function UI.questTab(key: "today" | "week" | "awards" | "pass")
 	QuestBook.pickTab(key)
+end
+
+-- (goArrow, issue 2640) Window `name`'s layer, or nil when there is no such window: a guide finds the one button to
+-- point at inside it.
+function UI.windowFrame(name: string): Frame?
+	return windows[name]
 end
 
 -- True while window `name` shows.
@@ -1795,9 +1898,26 @@ local function showNextToast()
 	local pop = if LiveFlags.isOn(ToastCard.POP_FLAG)
 		then ToastCard.popOf(nextToast.text, nextToast.kind)
 		else nil
+	-- (rewardBurst, issue 2568) every claim's reward is the lively pop too: check-in, Play gifts, achievements, the
+	-- Cat Index, CatPass, Free Rewards and Claim all, known by their words or by a tap on Claim just before
+	local BurstRules = require(Shared:WaitForChild("RewardBurstRules"))
+	local burst = LiveFlags.isOn(BurstRules.FLAG)
+	local sound: string? = nil
+	if
+		burst
+		and BurstRules.isClaim(
+			nextToast.text,
+			nextToast.kind,
+			require(script:WaitForChild("ClaimTap")).ago()
+		)
+	then
+		pop = BurstRules.popFor(nextToast.text, pop)
+		sound = BurstRules.soundOf(nextToast.text)
+	end
 	local root = label.Parent
 	if pop and root and root:IsA("GuiObject") then
 		label.Visible = false
+		local words = pop -- (rewardBurst) kept narrowed for the closure below
 		local picture = ToastCard.pictureOf(nextToast.text, nextToast.icon)
 		-- (petCard, issue 1748) a crate pet's notice is the pet reveal card: it waits for the roll to finish, so it is
 		-- never hidden under the roll, and it stays until tapped
@@ -1810,25 +1930,25 @@ local function showNextToast()
 			end
 			popShown = true
 			syncControls()
-			closePop = RewardPop.show(root :: GuiObject, pop, picture, function()
+			closePop = RewardPop.show(root :: GuiObject, words, picture, function()
 				popShown = false
 				syncControls()
 				if token == toastToken then
 					closePop = nil
 					showNextToast()
 				end
-			end, card)
+			end, card, sound)
 			toastShownAt = os.clock()
 			if card then
 				return -- the card stays until "Nice!" or a tap; notices behind it wait
 			end
+			-- (rewardBurst) the lively pop is quick: it holds a short while, shorter when more wait
+			local hold = if burst then BurstRules.HOLD else RewardPop.SECONDS
+			local holdShort = if burst then BurstRules.HOLD_SHORT else RewardPop.SHORT
 			task.spawn(function()
 				while token == toastToken do
 					local shownFor = os.clock() - toastShownAt
-					if
-						shownFor >= RewardPop.SECONDS
-						or (#toastQueue > 0 and shownFor >= RewardPop.SHORT)
-					then
+					if shownFor >= hold or (#toastQueue > 0 and shownFor >= holdShort) then
 						break
 					end
 					task.wait(0.1)

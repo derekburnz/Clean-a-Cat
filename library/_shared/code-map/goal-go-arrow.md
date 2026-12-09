@@ -1,0 +1,1 @@
+- Goal Go arrow (issue 2640, switch goArrow): which button each goal points at `shared/GuideViewRules.luau` (target, TARGETS), the open and the arrow guide `client/Controllers/GuideController.luau`, the arrow `client/UI/GuideArrow.luau`, window layers `UI.windowFrame`.

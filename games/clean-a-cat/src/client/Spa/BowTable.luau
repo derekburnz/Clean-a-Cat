@@ -51,6 +51,7 @@ local tableModel: Model? = nil
 local frame: RBXScriptConnection? = nil
 local began = os.clock()
 local lent = false -- (pickTool) Spa/PickTool has its tools on the table
+local seatedTub: CFrame? = nil -- (toolTableRight) the tub the table was last seated by, to seat it again
 
 function BowTable.on(): boolean
 	return LiveFlags.isOn(BowTable.FLAG)
@@ -93,9 +94,41 @@ local function standInFront(model: Model, tub: CFrame): boolean
 	return true
 end
 
--- Puts the table at its spot: beside the tub, or (bowTableSeen) in front of it where the camera sees it.
+-- (switch toolTableRight, issue 2599) Stands the table on the screen's right of the cat, beside the tub's front half,
+-- at the height it already has (BowTableRules.RIGHT_*). False when the wash view is not up: the table keeps its spot.
+local function standRight(model: Model, tub: CFrame): boolean
+	local eye = WashView.shot()
+	local middle = model:FindFirstChild(BowTableRules.spotName(1, 1), true)
+	if eye == nil or middle == nil or not middle:IsA("Attachment") then
+		return false
+	end
+	local look = eye.LookVector
+	local flat = Vector3.new(look.X, 0, look.Z)
+	if flat.Magnitude < 0.01 then
+		return false
+	end
+	local forward = flat.Unit
+	local right = forward:Cross(Vector3.yAxis)
+	local at = (middle :: Attachment).WorldPosition
+	local fromEye = tub.Position - eye.Position
+	local ahead = fromEye:Dot(forward) - BowTableRules.RIGHT_FORWARD
+	local side = fromEye:Dot(right) + BowTableRules.RIGHT_GAP
+	local goal = Vector3.new(eye.Position.X, at.Y, eye.Position.Z) + forward * ahead + right * side
+	-- the stands' fronts face the camera, the far end turned back toward the cat
+	local turn = CFrame.lookAt(Vector3.zero, -forward)
+		* CFrame.Angles(0, BowTableRules.RIGHT_YAW, 0)
+	local offset = model:GetPivot():PointToObjectSpace(at)
+	model:PivotTo(CFrame.new(goal - turn:VectorToWorldSpace(offset)) * turn)
+	return true
+end
+
+-- Puts the table at its spot: beside the tub, (bowTableSeen) in front of it where the camera sees it, or
+-- (toolTableRight) on the cat's right as the camera sees him.
 local function seat(model: Model, tub: CFrame)
 	model:PivotTo(tub * CFrame.new(BowTableRules.OFFSET) * CFrame.Angles(0, BowTableRules.YAW, 0))
+	if LiveFlags.isOn(BowTableRules.RIGHT_FLAG) and standRight(model, tub) then
+		return
+	end
 	if LiveFlags.isOn(BowTableRules.SEEN_FLAG) then
 		standInFront(model, tub)
 	end
@@ -130,10 +163,26 @@ local function stand(parent: Instance, tub: CFrame): Model?
 		end
 	end
 	seat(made, tub)
+	seatedTub = tub
 	made.Parent = parent
 	tableModel = made
 	return made
 end
+
+-- (toolTableRight) The wash shot came up or was framed on another cat after the table stood: it stands again by the
+-- new shot, unless a bow sits on it (the bows keep the spots they were put on).
+WashView.onChanged(function()
+	local model, tub = tableModel, seatedTub
+	if
+		model
+		and model.Parent
+		and tub
+		and #held == 0
+		and LiveFlags.isOn(BowTableRules.RIGHT_FLAG)
+	then
+		seat(model, tub)
+	end
+end)
 
 local function makeRing(button: BasePart): BillboardGui
 	local old = button:FindFirstChild(RING_NAME)
@@ -274,6 +323,7 @@ function BowTable.hold(
 	end
 	if model and #held == 0 and not lent then
 		seat(model, tub) -- the bows arrive: the table stands where the camera rests now
+		seatedTub = tub
 	end
 	local item: Held = {
 		button = button,
@@ -297,7 +347,15 @@ function BowTable.hold(
 		item.ring = makeRing(button)
 	end
 	button.Size = Vector3.new(BowTableRules.TAP_WIDTH, BowTableRules.TAP_HEIGHT, button.Size.Z)
-	place(button, (spot :: Attachment).WorldCFrame)
+	local at = (spot :: Attachment).WorldCFrame
+	place(button, at)
+	local bow = item.look
+	if bow and LiveFlags.isOn(BowTableRules.SEAT_FLAG) then
+		-- (bowSeat) the bow rests on its stand, not with its middle on the spot
+		local box, size = bow:GetBoundingBox()
+		local bottom = at.Position.Y - (box.Position.Y - size.Y / 2)
+		place(button, at * CFrame.new(0, -BowTableRules.seatDrop(bottom), 0))
+	end
 	table.insert(held, item)
 	if frame == nil then
 		frame = RunService.RenderStepped:Connect(step)
