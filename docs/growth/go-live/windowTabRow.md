@@ -1,0 +1,1 @@
+- `windowTabRow` (issue 2551): needs `hudQuick` (the window tabs). Each window group's tabs sit in their own row under the title band as pills with a picture and a word ("Index", "Pets", "Looks"), instead of round pictures crowded in the band. Client only. Live after Derek has opened Cats, Pets and Looks on dev on his phone and the tabs read clearly with nothing crowding the X.
