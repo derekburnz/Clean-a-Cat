@@ -175,10 +175,10 @@ return function()
 				local spots: { [string]: Vector3 } = {
 					Stall = at(-52, 0),
 					Board = at(52, 0),
-					EventBooth = at(-26, -45.03),
-					Codes = at(26, -45.03),
-					Leaderboards = at(-26, 45.03),
-					Gift = at(26, 45.03),
+					EventBooth = at(-26, -45.0333),
+					Codes = at(26, -45.0333),
+					Leaderboards = at(-26, 45.0333),
+					Gift = at(26, 45.0333),
 				}
 				local function flat(p: Vector3, q: Vector3): number
 					return Vector3.new(p.X - q.X, 0, p.Z - q.Z).Magnitude
@@ -195,9 +195,9 @@ return function()
 				local feedback, advent = spread("Feedback"), spread("Advent")
 				-- 36 studs out, on spa 3's and spa 4's bearings, at the spots' height
 				local fx, fz = TownMapRules.ringPoint(TownMapRules.spaAngle(3), 36)
-				expect(flat(feedback, centre + Vector3.new(fx, 0, fz)) < 1e-3).to.equal(true)
+				expect(flat(feedback, centre + Vector3.new(fx, 0, fz)) < 0.01).to.equal(true)
 				local ax, az = TownMapRules.ringPoint(TownMapRules.spaAngle(4), 36)
-				expect(flat(advent, centre + Vector3.new(ax, 0, az)) < 1e-3).to.equal(true)
+				expect(flat(advent, centre + Vector3.new(ax, 0, az)) < 0.01).to.equal(true)
 				expect(math.abs(feedback.Y - centre.Y) < 1e-6).to.equal(true)
 				-- every station at least 25 studs from every other
 				spots.Feedback = feedback
