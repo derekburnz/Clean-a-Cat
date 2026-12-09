@@ -97,6 +97,9 @@ ICONS = {
     "CrateOne": "CleanACat_UI_Shop_Crate1.png",
     "CrateFive": "CleanACat_UI_Shop_Crate5.png",
     "StarterPack": "CleanACat_UI_Shop_StarterPet.png",
+    # issue 2527: both sat on Roblox's default grey cube on 2026-12-09 (CatPass on live and dev, Thank You on dev)
+    "CatPass1": "CleanACat_UI_Shop_CatPass1.png",
+    "ThankYou": "CleanACat_UI_Shop_ThankYou.png",
 }
 # The image gate's run rule (Review-QA on #1128): at most ICONS_PER_RUN pictures per run, named in ONLY, and the
 # run stops at the first answer that is not 2xx. 20 since Derek's "up to 20 per run" for picture batches (2026-12-08).

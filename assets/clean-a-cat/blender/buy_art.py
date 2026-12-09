@@ -14,6 +14,8 @@ its own, different in shape and colour at card size and never only by a small ta
   shop_Coins2x        two stacks of coins and "2x"; shop_Coins3x a chest brimming with coins and "3x"
   shop_Coins4x        a mint wagon on big wheels heaped high with coins and "4x" (#2368)
   shop_EveryPass      a big gold crown on a lilac cushion with five coloured gems: every pass (#2475)
+  shop_CatPass1       a mint pass ticket with a gold stub and the CatPass button's pink paw on it (#2527)
+  shop_ThankYou       a fat gold heart on a low mint cushion with sparkles, the Shop card's gold heart (#2527)
   shop_Crate1         one pet crate; shop_Crate5 a stack of five and "x5"
   shop_Crate<Kind>    one crate of each kind (#1937): Bubble, Garden, Royal, Star and Gift
   shop_Finish<n>      a stopwatch in its tier's colour, the hand further round each tier, with the tier's time
@@ -285,6 +287,78 @@ def every_pass(mat, makers):
     objs.append(s.finalize("CleanACat_Sparkles", mat, bevel=0))
     return objs
 
+
+def _flat_heart():
+    """The usual heart curve, anticlockwise from the top notch, about 2.1 wide (hud_icons._heart_pts)."""
+    pts = []
+    for i in range(56):
+        t = -2 * math.pi * i / 56
+        pts.append((16 * math.sin(t) ** 3 / 15.0,
+                    (13 * math.cos(t) - 5 * math.cos(2 * t) - 2 * math.cos(3 * t) - math.cos(4 * t)) / 15.0))
+    return pts
+
+
+UP = (math.pi / 2, "X")                                   # stands a flat shape up, facing -Y
+
+
+def cat_pass(mat, makers):
+    """CatPass Season 1 (#2527): a wide mint pass ticket leaning back a little, a gold stub on its left with a
+    star, a row of cream dots where it tears, and the CatPass button's pink paw (SideButtons icon Paw) big on its
+    face. Wide and low for the image gate's silhouette rule; no words."""
+    b = common.Builder()
+    W, H, D = 3.6, 2.2, 0.26
+    lean = Matrix.Rotation(math.radians(-10), 3, "X")
+    def at(x, y, z):
+        return tuple(lean @ Vector((x, y, z)))
+    b.box(at(0.45, 0, H / 2), (W - 0.9, D, H), "bow_mint", rot=lean)                     # the ticket
+    b.box(at(-W / 2 + 0.45, 0, H / 2), (0.9, D, H), "gold_mid", rot=lean)                # its gold stub
+    b.box(at(0.47, -D / 2 - 0.01, H / 2), (W - 1.3, 0.04, H - 0.4), "spa_mint", bevel=False, rot=lean)
+    for k in range(6):                                                                   # where it tears
+        b.cyl(at(-W / 2 + 0.92, -D / 2 - 0.02, 0.25 + k * (H - 0.5) / 5), 0.06, 0.05, "spa_cream", segments=10,
+              bevel=False, rot=lean @ Matrix.Rotation(math.pi / 2, 3, "X"))
+    b.star(at(-W / 2 + 0.45, -D / 2 - 0.04, H / 2), 0.34, 0.15, 0.08, "gold_light", points=5,
+           rot=lean @ Matrix.Rotation(math.pi / 2, 3, "X"))
+    up = lean @ Matrix.Rotation(math.pi / 2, 3, "X")
+    cx, cz = 0.47, H / 2 - 0.1
+    b.cyl(at(cx, -D / 2 - 0.05, cz - 0.24), 0.46, 0.08, "nose_bubblegum", segments=24, bevel=False, rot=up,
+          scale=(1.3, 0.82, 1))                                                          # the paw's pad
+    for dx, dz in ((-0.66, 0.1), (-0.24, 0.5), (0.24, 0.5), (0.66, 0.1)):               # its four toes
+        b.cyl(at(cx + dx, -D / 2 - 0.05, cz + dz), 0.2, 0.08, "nose_bubblegum", segments=18, bevel=False, rot=up,
+              scale=(0.9, 1.15, 1))
+    objs = [b.finalize("CleanACat_CatPassTicket", mat, bevel=0)]
+    s = common.Builder()
+    sparkle(s, (-1.75, -0.6, H + 0.35), 0.32, turn=0)
+    sparkle(s, (1.95, -0.6, H + 0.15), 0.24, WHITE, turn=0)
+    sparkle(s, (2.15, -0.6, 0.45), 0.2, turn=0)
+    objs.append(s.finalize("CleanACat_Sparkles", mat, bevel=0))
+    return _move(objs, turn=20)
+
+
+def thank_you(mat, makers):
+    """Thank You (#2527): a fat gold heart, the Shop card's gold heart (StoreTabRules THANK_YOU_ICON), with a white
+    glint, set into a low mint cushion so it does not stand alone, and sparkles. Gold, never a
+    big pink field (the image gate); no words."""
+    b = common.Builder()
+    W, D, H = 3.2, 1.8, 0.5
+    b.box_base((0, 0, 0), (W, D, H), "spa_mint", bevel=True)                             # the cushion
+    b.box_base((0, 0, H - 0.02), (W - 0.4, D - 0.4, 0.08), "bow_mint", bevel=False)      # its soft top
+    for x in (-W / 2, W / 2):                                                           # cream tassels
+        for y in (-D / 2, D / 2):
+            b.sphere((x, y, H * 0.55), 0.14, "spa_cream", segments=8, rings=5)
+    pts = _flat_heart()
+    k = 1.05
+    hz = H + 0.9 * k                                                                     # the heart, its tip sunk in
+    b.prism((0, 0, hz), [(x * k, y * k) for x, y in pts], 0.6, "eye_gold", bevel=True, rot=UP)
+    b.cyl((-0.55 * k, -0.36, hz + 0.45 * k), 0.16, 0.04, "foam", segments=12, bevel=False, rot=UP, scale=(1.5, 1, 1))
+    objs = [b.finalize("CleanACat_ThankYouHeart", mat, bevel=0)]
+    s = common.Builder()
+    sparkle(s, (-1.6, -0.6, hz + 0.9), 0.32, turn=0)
+    sparkle(s, (1.5, -0.6, hz + 1.05), 0.26, WHITE, turn=0)
+    sparkle(s, (1.75, -0.6, hz - 0.2), 0.2, turn=0)
+    objs.append(s.finalize("CleanACat_Sparkles", mat, bevel=0))
+    return _move(objs, turn=20)
+
+
 def crates(n):
     def make(mat, makers):
         if n == 1:
@@ -528,6 +602,8 @@ SHOTS = {
     "shop_Coins3x": coins3,
     "shop_Coins4x": coins4,
     "shop_EveryPass": every_pass,
+    "shop_CatPass1": cat_pass,
+    "shop_ThankYou": thank_you,
     "shop_Crate1": crates(1),
     "shop_Crate5": crates(5),
     **{"shop_Crate" + k: crate_kind(m) for k, m in CRATE_KINDS.items()},
@@ -579,5 +655,6 @@ VIEWS = {
     **{"shop_Outfit" + k: (22, 20) for k in outfits.OUTFITS},
     **{"shop_Theme" + k: (20, 14) for k in xmas.CARDS},
     "shop_EveryPass": (20, 22),
+    "shop_CatPass1": (20, 14), "shop_ThankYou": (20, 16),
     "shop_ThemeSnowyRoof": (24, 26), "shop_ThemeGingerbreadCounter": (14, 12),
 }
