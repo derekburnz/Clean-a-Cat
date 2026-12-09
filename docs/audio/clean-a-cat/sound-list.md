@@ -59,6 +59,7 @@ Moments are the shared list in issue #3. Source: **synth** means made by `assets
 | checkIn | CheckInClaimed (Moment to come) | Ui | three light bell taps like coins in a jar | synth | CleanACat_Ui_CheckIn (0.8 s) | 0.45 | - | 0.5 | 1 | no | uploaded to the group 2026-11-25, gate PASS; waits on the Moment |
 | spaMusicA / spaMusicB | spa floor | Music | see brief | synth | CleanACat_Music_SpaA (Warm Bubbles, 92 BPM marimba) and CleanACat_Music_SpaB (Fluff and Fold, 80 BPM piano and flute), new songs from assets/clean-a-cat/audio/synth/music.py | 0.5 | 1.0 | - | 1 | no | uploaded to the group 2026-11-26 (SpaA rbxassetid://107621531888888, SpaB rbxassetid://89957079712346); plays only with the spaMusic switch; SpaA gate WARN on the seam (downbeat level, same as every phrase start), listen |
 | xmasBells / xmasHalls / xmasWish / xmasNight | outside every spa (Audio/MusicZone, switch xmasMusic, issue 2513) | Music | soft chill Christmas: Jingle Bells (e-piano, sleigh bells, 88 BPM swing), Deck the Halls (vibraphone, flute, guitar, 84 BPM), We Wish You a Merry Christmas (music box waltz, 100 BPM), Silent Night (string pad and vibraphone, 66 BPM) | synth | CleanACat_Music_XmasBells, XmasHalls, XmasWish, XmasNight from assets/clean-a-cat/audio/synth/xmas_music.py (public domain tunes, our arrangements), 87 to 137 s each | 0.5 | 1.0 | - | 1 | no | made 2026-12-09, gate WARN on the seam like SpaA (songs crossfade, not loop); not uploaded |
+
 Later, not in the first slice: coin and tip jar, builder kitten hammer, door bell, window tips.
 
 ## Music brief
