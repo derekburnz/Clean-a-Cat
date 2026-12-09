@@ -599,7 +599,8 @@ function redraw()
 	local s: Sizes = if short then SIZES.short else SIZES.full
 	local width = math.min(s.width, screenWidth(scale) - SCREEN_MARGIN)
 	local view = tubView
-	local tabbed = view ~= nil and HelperTabRules.shows(LiveFlags.isOn)
+	-- (tubInBuild, issue 2349) with Your tub in the Build window, no tabs here
+	local tabbed = view ~= nil and HelperTabRules.inHelpers(LiveFlags.isOn)
 	chosenTab = HelperTabRules.pick(chosenTab, tabbed)
 	local band = if tabbed and short then s.band + BAND_GROW else s.band
 	Window.fit(p.window, width, band, s.title, s.badge, if short then SHORT_SHIFT else nil)
@@ -770,12 +771,14 @@ function HelpersWindow.build(root: Instance): Frame
 		bandTabs = bandTabs,
 		tubFrame = tubFrame,
 	}
-	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. HelperTabRules.FLAG)
-		:Connect(function()
-			if window.layer.Visible then
-				redraw()
-			end
-		end)
+	for _, flag in { HelperTabRules.FLAG, HelperTabRules.BUILD_FLAG } do
+		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
+			:Connect(function()
+				if window.layer.Visible then
+					redraw()
+				end
+			end)
+	end
 	for _, flag in { HelperViewRules.FLAG, WorkerRules.FLAG } do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
 			:Connect(function()
