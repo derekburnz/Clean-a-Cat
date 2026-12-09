@@ -47,5 +47,19 @@ return function()
 		it("ships behind its switch, off by default", function()
 			expect(LiveFlags.OFF_BY_DEFAULT[Preload.FLAG]).to.equal(true)
 		end)
+
+		it("(shopOnly, issue 2314) loads and keeps warm the Shop's pictures first", function()
+			expect(LiveFlags.OFF_BY_DEFAULT[Preload.SHOP_FLAG]).to.equal(true)
+			local shopIcons = { ShopCoins2x = "two", Crate = "crate", Star = "s", Zed = "z" }
+			local list = Preload.order(shopIcons, portraits, {}, true)
+			expect(table.concat(list, ",")).to.equal("suds,midas,two,crate,s,z")
+			local warm = Preload.warmList(shopIcons, portraits, true)
+			expect(table.find(warm, "two") ~= nil).to.equal(true)
+			expect(table.find(warm, "crate") ~= nil).to.equal(true)
+			expect(table.find(Preload.warmList(shopIcons, portraits), "two")).to.equal(nil)
+			for _, name in Preload.SHOP_ICONS do
+				expect(type(name)).to.equal("string")
+			end
+		end)
 	end)
 end

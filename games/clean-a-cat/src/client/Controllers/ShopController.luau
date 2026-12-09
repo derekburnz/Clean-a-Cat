@@ -9,6 +9,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local CatPassRules = require(Shared:WaitForChild("CatPassRules"))
 local CrateRules = require(Shared:WaitForChild("CrateRules"))
 local CrateViewRules = require(Shared:WaitForChild("CrateViewRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
@@ -62,8 +63,15 @@ local function starter(): { price: number?, name: string }?
 	}
 end
 
+-- (shopLook) the season's paid track in Robux, when Roblox's price is known
+local function catPassPrice(): number?
+	local season = CatPassRules.seasonAt(os.time())
+	local raw = if season then productPrice(season.product) else nil
+	return if type(raw) == "number" and raw > 0 then math.floor(raw) else nil
+end
+
 local function refreshStore()
-	UI.setStore(crateRows(), starter(), LiveFlags.isOn(StoreTabRules.CATPASS_FLAG))
+	UI.setStore(crateRows(), starter(), LiveFlags.isOn(StoreTabRules.CATPASS_FLAG), catPassPrice())
 end
 
 local function refresh()
@@ -127,12 +135,22 @@ function ShopController.Start()
 	for _, attribute in { StarterRules.ENDS_ATTRIBUTE, CrateRules.SHOP_ATTRIBUTE } do
 		player:GetAttributeChangedSignal(attribute):Connect(refreshStore)
 	end
-	for _, key in { StarterRules.PRODUCT, "CrateOne", "CrateFive" } do
+	local priceKeys: { string } = { StarterRules.PRODUCT, "CrateOne", "CrateFive" }
+	for _, season in CatPassRules.SEASONS do
+		table.insert(priceKeys, season.product)
+	end
+	for _, key in priceKeys do
 		ReplicatedStorage:GetAttributeChangedSignal(Products.PRICE_PREFIX .. key)
 			:Connect(refreshStore)
 	end
 	for _, flag in
-		{ StoreTabRules.FLAG, StoreTabRules.CATPASS_FLAG, StarterRules.FLAG, CrateRules.SHOP_FLAG }
+		{
+			StoreTabRules.FLAG,
+			StoreTabRules.CATPASS_FLAG,
+			StoreTabRules.LOOK_FLAG,
+			StarterRules.FLAG,
+			CrateRules.SHOP_FLAG,
+		}
 	do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
 			:Connect(refreshStore)
