@@ -1,0 +1,1 @@
+- `sfxPass` (issue 2515): needs nothing (every sound reuses an uploaded file). Bubble Bath start swell, clipped paw chime, perfume mist hiss, meows for window strays and cats going home. Client only, no remote or save field. Live once Derek has heard a full wash with the Bubble Bath, Pawdicure and perfume on dev and none is too loud or too often.

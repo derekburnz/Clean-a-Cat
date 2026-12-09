@@ -422,6 +422,34 @@ local Cues: { [string]: Cue } = {
 		minGap = 0.5,
 		voices = 1,
 	},
+	-- (sfxPass, issue 2515) moments that had no sound, each reusing a file already in the group (Audio/MoreSounds)
+	-- foamSwell's file, lower and softer: the Bubble Bath step starts (BathStart)
+	bathSwell = {
+		ids = { "rbxassetid://86501880035340" },
+		group = "Sfx",
+		volume = 0.3,
+		pitch = { 0.86, 0.9 },
+		minGap = 1.0,
+		voices = 1,
+	},
+	-- stepChime's file, higher and quieter: one front paw's claws are all clipped (PawClipped)
+	pawDone = {
+		ids = { "rbxassetid://92248002357092" },
+		group = "Sfx",
+		volume = 0.22,
+		pitch = { 1.25, 1.3 },
+		minGap = 0.4,
+		voices = 1,
+	},
+	-- the rinse loop's file pitched up and quiet: a light perfume mist while the player spritzes (PerfumeSpritz)
+	perfumeMist = {
+		ids = { "rbxassetid://127073369403196" },
+		group = "Sfx",
+		volume = 0.15,
+		pitch = { 1.7, 1.7 },
+		voices = 1,
+		looped = true,
+	},
 	spaMusicA = {
 		ids = { "rbxassetid://107621531888888" },
 		group = "Music",
