@@ -70,12 +70,13 @@ export const LIMITS = {
   catcher: 0.2, // a pressable this share of the screen or more is a catcher or a cover (a dim, a reel), not a button
   coverPic: 0.15, // share of a window's picture a word or button on top of it may hide (issue 2317)
   centre: 2, // px a window's middle may sit from the screen's middle, across (issue 2317)
+  cardfit: 2, // px a window's card may run past the screen's bottom or up under the top bar (issue 2483)
   pillMargin: 2, // px between an outlined word and the round end of its pill
   capHeight: 0.72, // a capital's height as a share of the text size (Fredoka One 0.70, Nunito 0.71)
 };
 
 // gate: fails the run when new; warn: in the report only
-const GATED = new Set(['centre', 'corners', 'closecoins', 'tap', 'text', 'offscreen', 'topbar', 'notch', 'fonts', 'jitter', 'error', 'tiles', 'strokeclip', 'darkstroke', 'cut']);
+const GATED = new Set(['centre', 'cardfit', 'corners', 'closecoins', 'tap', 'text', 'offscreen', 'topbar', 'notch', 'fonts', 'jitter', 'error', 'tiles', 'strokeclip', 'darkstroke', 'cut']);
 
 // The HUD's buttons (a tile can sit on its neighbours, or a key badge half under one): a Components/Button is a holder with a Depth frame (the outlined shape) and a Face. What a
 // tile draws is every piece under it, each grown by its outline (UIStroke Border draws outside the box): the
@@ -436,6 +437,13 @@ export function checkScene(profile, scene) {
   for (const { node } of cardShown) {
     const off = node.x + node.w / 2 - W / 2;
     if (Math.abs(off) > LIMITS.centre) add('centre', node, `the window's middle is ${px(off)} px from the screen's middle`);
+    // Issue 2483 (Studio look check on dev, 667 x 375: Shop, Advent, Build, Cats and Looks ran off the bottom): the
+    // card itself, outline and all, stays between Roblox's top bar and the screen's bottom. The offscreen check sees
+    // only words and buttons, so a card whose last row was cut passed it.
+    const below = node.y + node.h - H;
+    if (below > LIMITS.cardfit) add('cardfit', node, `the window runs ${px(below)} px past the screen's bottom`);
+    const under = profile.inset - node.y;
+    if (under > LIMITS.cardfit) add('cardfit', node, `the window starts ${px(under)} px up under Roblox's top bar`);
   }
 
   // pressables on top of each other in the same screen (one may steal the other's taps)

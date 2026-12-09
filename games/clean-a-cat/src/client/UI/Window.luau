@@ -64,6 +64,12 @@ local OVERHANG = 20 -- design px the X stands above the card
 -- stands higher, so it sits on the band and not on the first row; and the windows of one tab group keep the scale and
 -- the top edge of the one open just before, so a tab never moves or resizes the window.
 Window.FIT_FLAG = "windowFit"
+-- Switch windowRoom (issue 2483, Studio look check on dev at 667 x 375: Shop, Advent, Build, Cats and Looks started
+-- low and ran off the bottom). On the smallest phones a window is already at the smallest scale (Kit.SCALE_MIN, the
+-- text floor), so it cannot shrink any more; with this on, a card still past the bottom takes the rows that do not fit
+-- off its list (which then scrolls), so the whole card, its bottom edge too, stays on the screen.
+Window.ROOM_FLAG = "windowRoom"
+local ROOM_MIN = 72 -- design px: a list keeps at least about one row
 local FIT_OVERHANG = 28 -- design px the X stands above the card with windowFit
 local overhangNow = OVERHANG -- OVERHANG, or FIT_OVERHANG while windowFit is on (keepOnScreen sets it)
 -- (windowFit) the windows whose band shows the coins: where coins are spent
@@ -251,6 +257,31 @@ local function showChip(w: Window, show: boolean, tucked: boolean, width: number
 	chip.Visible = titleRight + COIN_GAP + chipW + fromRight <= width
 end
 
+-- (windowRoom) Takes `need` design px off the tallest list in `w`'s body that has a set height (a ScrollingFrame
+-- the window sized itself), never under ROOM_MIN, and lets it scroll. False when there is no such list or it is
+-- already as short as it goes. The window's own redraw sets the list's height again, and this runs again after it.
+local function squeeze(w: Window, need: number): boolean
+	local best: ScrollingFrame? = nil
+	for _, item in w.body:GetDescendants() do
+		if
+			item:IsA("ScrollingFrame")
+			and item.Visible
+			and item.Size.Y.Scale == 0
+			and item.Size.Y.Offset > ROOM_MIN
+			and (best == nil or item.Size.Y.Offset > best.Size.Y.Offset)
+		then
+			best = item
+		end
+	end
+	if best == nil then
+		return false
+	end
+	local height = math.max(ROOM_MIN, best.Size.Y.Offset - need)
+	best.ScrollingEnabled = true
+	best.Size = UDim2.new(best.Size.X.Scale, best.Size.X.Offset, 0, height)
+	return true
+end
+
 -- Shrinks and lifts `w` when its card is taller than the room under the top bar; otherwise as Window.fit asked.
 local function keepOnScreen(w: Window)
 	local want = asked[w.card]
@@ -336,6 +367,14 @@ local function keepOnScreen(w: Window)
 			}
 		elseif group and held and held.keep < 0 then
 			held.keep = os.clock() + GROUP_KEEP
+		end
+	end
+	if LiveFlags.isOn(Window.ROOM_FLAG) and w.layer.Visible then
+		-- (windowRoom) still past the bottom at the smallest scale: the window's list gives up the rows that do not fit
+		local cardH = (designH - overhangNow) * scale
+		local over = layerTop + layerH / 2 + shift * scale + cardH / 2 - bottom
+		if over > 0.5 and squeeze(w, math.ceil(over / scale)) then
+			return -- the card's new size runs this again
 		end
 	end
 	local closeAt = if tucked then UDim2.new(1, -6, 0, 0) else UDim2.new(1, 20, 0, -overhangNow)

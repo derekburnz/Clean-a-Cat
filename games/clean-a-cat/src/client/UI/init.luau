@@ -585,6 +585,7 @@ function UI.init()
 		coinAmount:GetPropertyChangedSignal("Text"):Connect(WindowKit.coinsChanged)
 	end
 	Recap.avoid = HUD.topRight -- the recap card's X clears the coin pill too (issue 873)
+	require(script:WaitForChild("HUD"):WaitForChild("TipLine")).avoid = HUD.topRight -- (oneTracker, issue 2485)
 	HelpersWindow.onPet(function(id: string)
 		PetsWindow.pickOnOpen(`{id}1`) -- Pets opens on this helper's slot: one tap on a pet gives it to them
 		UI.open("Pets")
