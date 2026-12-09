@@ -165,7 +165,7 @@ end
 
 -- skip_offer_seen, once per build, the first second a priced Finish now stands on the board within reach.
 local function logOffer(player: Player, build: BuildRules.Build, now: number)
-	local tier = FinishRules.tier(build.endsAt - now)
+	local tier = FinishRules.tier(build.endsAt - now, LiveFlags.isOn)
 	local seen = offerSeen[player] or {}
 	offerSeen[player] = seen
 	local key = `{build.item}:{build.endsAt}`
@@ -363,7 +363,7 @@ local function onFinish(player: Player, rawSlot: unknown)
 	then
 		return
 	end
-	local tier = if build then FinishRules.tier(build.endsAt - os.time()) else nil
+	local tier = if build then FinishRules.tier(build.endsAt - os.time(), LiveFlags.isOn) else nil
 	if tier == nil then
 		return -- nothing running there, or under 15 s left: no price
 	end

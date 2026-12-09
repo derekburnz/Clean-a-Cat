@@ -440,7 +440,7 @@ local function onLine(id: string, item: Item, isOn: IsOn): Item
 		return BuildRules.shown(other, isOn)
 	end
 	local tiers = isOn(SpaTierRules.FLAG)
-	local seconds = BuildLineRules.seconds(id, item.seconds)
+	local seconds = BuildLineRules.seconds(id, item.seconds, isOn(BuildLineRules.QUICK_FLAG))
 	local requires = BuildLineRules.requires(id, item.requires, inGame, tiers)
 	local tier: number? = nil
 	local needs: { string }? = item.needs
@@ -472,7 +472,7 @@ local function onLine(id: string, item: Item, isOn: IsOn): Item
 		byNeed = {}
 		lined[item] = byNeed
 	end
-	local key = `{requires or ""}|{tier or 0}|{needsKey}`
+	local key = `{requires or ""}|{tier or 0}|{needsKey}|{seconds}`
 	local made = byNeed[key]
 	if made == nil then
 		local copy = table.clone(item)
