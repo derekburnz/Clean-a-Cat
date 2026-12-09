@@ -109,5 +109,77 @@ return function()
 				)
 			end)
 		end)
+
+		describe("come back message (comeBackNotify)", function()
+			local WindowRules = require(game:GetService("ReplicatedStorage").Shared.WindowRules)
+			local day = NotifyRules.DAY_SECONDS
+
+			it("lists an away_coins id slot for the dev and the live experience", function()
+				expect(type(NotifyRules.COMEBACK_MESSAGE_IDS[10778775478])).to.equal("string")
+				expect(type(NotifyRules.COMEBACK_MESSAGE_IDS[10778773655])).to.equal("string")
+				expect(NotifyRules.messageId(NotifyRules.COMEBACK_KIND, 1)).to.equal("")
+			end)
+
+			it("queues nothing for a spa with no window cats", function()
+				expect(NotifyRules.comeBackAtLeave(0, 100)).to.equal(nil)
+				expect(NotifyRules.comeBackAtLeave(0 / 0, 100)).to.equal(nil)
+			end)
+
+			it("is first due a day after leaving, then once a day for seven days", function()
+				local entry = NotifyRules.comeBackAtLeave(2, 1000) :: NotifyRules.ComeBack
+				expect(entry.day).to.equal(1)
+				expect(NotifyRules.comeBackDueAt(entry)).to.equal(1000 + day)
+				local days = 1
+				local last = entry
+				while true do
+					local nextEntry = NotifyRules.comeBackNext(last)
+					if nextEntry == nil then
+						break
+					end
+					expect(NotifyRules.comeBackDueAt(nextEntry)).to.equal(
+						NotifyRules.comeBackDueAt(last) + day
+					)
+					days += 1
+					last = nextEntry
+				end
+				expect(days).to.equal(NotifyRules.COMEBACK_DAYS)
+				expect(NotifyRules.COMEBACK_DAYS).to.equal(7)
+			end)
+
+			it("says the coins the window really pays on return, never more", function()
+				local entry = NotifyRules.comeBackAtLeave(99, 0) :: NotifyRules.ComeBack
+				expect(entry.residents).to.equal(WindowRules.CUSHIONS)
+				local paid = WindowRules.tips(WindowRules.CUSHIONS, day, true)
+				expect(NotifyRules.comeBackCoins(entry)).to.equal(paid)
+				expect(paid).to.equal(
+					WindowRules.tips(WindowRules.CUSHIONS, WindowRules.JAR_SECONDS, false)
+				)
+				local later = NotifyRules.comeBackNext(entry) :: NotifyRules.ComeBack
+				expect(NotifyRules.comeBackCoins(later)).to.equal(paid)
+				expect(NotifyRules.coinsText(1440)).to.equal("1,440")
+			end)
+
+			it("reads a queued come back message back through a check", function()
+				local entry =
+					NotifyRules.cleanComeBack({ leftAt = 5, residents = 1, day = 3 }) :: NotifyRules.ComeBack
+				expect(entry.day).to.equal(3)
+				expect(NotifyRules.cleanComeBack({ leftAt = 5, residents = 0, day = 1 })).to.equal(
+					nil
+				)
+				expect(NotifyRules.cleanComeBack({ leftAt = 5, residents = 1.5, day = 1 })).to.equal(
+					nil
+				)
+				expect(NotifyRules.cleanComeBack({ leftAt = 5, residents = 1, day = 8 })).to.equal(
+					nil
+				)
+				expect(NotifyRules.cleanComeBack({ leftAt = 0 / 0, residents = 1, day = 1 })).to.equal(
+					nil
+				)
+				expect(NotifyRules.cleanComeBack({ leftAt = 5, residents = "1", day = 1 })).to.equal(
+					nil
+				)
+				expect(NotifyRules.cleanComeBack("x")).to.equal(nil)
+			end)
+		end)
 	end)
 end
