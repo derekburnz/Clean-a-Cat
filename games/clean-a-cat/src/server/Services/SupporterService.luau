@@ -294,8 +294,10 @@ local function placeBoard(wanted: boolean)
 	local folder = Workspace:FindFirstChild(SpaLayout.PLOTS_FOLDER)
 	local town = if folder then folder:FindFirstChild(SpaLayout.RING_NAME) else nil
 	local old = if town then town:FindFirstChild(SupporterRules.MODEL_NAME) else nil
-	local onRow = LeaderboardRules.screenIn(LeaderboardRules.rowIn(town, TownPropRules.FOLDER), SupporterRules.RANKS)
-		~= nil
+	local onRow = LeaderboardRules.screenIn(
+		LeaderboardRules.rowIn(town, TownPropRules.FOLDER),
+		SupporterRules.RANKS
+	) ~= nil
 	if not wanted or town == nil or onRow then
 		if old then
 			old:Destroy()

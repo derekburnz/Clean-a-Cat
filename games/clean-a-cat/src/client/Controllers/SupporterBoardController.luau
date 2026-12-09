@@ -56,8 +56,10 @@ end
 local function screen(): BasePart?
 	local plots = Workspace:FindFirstChild(SpaLayout.PLOTS_FOLDER)
 	local town = if plots then plots:FindFirstChild(SpaLayout.RING_NAME) else nil
-	local onRow =
-		LeaderboardRules.screenIn(LeaderboardRules.rowIn(town, TownPropRules.FOLDER), SupporterRules.RANKS)
+	local onRow = LeaderboardRules.screenIn(
+		LeaderboardRules.rowIn(town, TownPropRules.FOLDER),
+		SupporterRules.RANKS
+	)
 	if onRow then
 		return onRow
 	end

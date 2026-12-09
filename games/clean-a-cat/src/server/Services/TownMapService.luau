@@ -70,7 +70,9 @@ local function drawProps()
 		if (asset == nil or not asset:IsA("Model")) and assetName ~= prop.asset then
 			if not warned[assetName] then
 				warned[assetName] = true
-				warn(`[TownMapService] {assetName} is missing; {prop.station} stands as {prop.asset}`)
+				warn(
+					`[TownMapService] {assetName} is missing; {prop.station} stands as {prop.asset}`
+				)
 			end
 			assetName = prop.asset
 			asset = if assets then assets:FindFirstChild(assetName) else nil

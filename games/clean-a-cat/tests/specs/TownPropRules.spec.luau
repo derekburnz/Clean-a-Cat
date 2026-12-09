@@ -87,48 +87,53 @@ return function()
 			expect(some[1].station).to.equal("Leaderboards")
 		end)
 
-		it("stands the four board row while topSupporters is on, the three board row otherwise (issue 2415)", function()
-			local boards: TownPropRules.Prop? = nil
-			for _, prop in TownPropRules.PROPS do
-				local swap = prop.swap
-				if swap then
-					expect(table.find(LiveFlags.KEYS, swap.flag)).to.be.ok()
-					expect(LiveFlags.OFF_BY_DEFAULT[swap.flag]).to.equal(true)
-					expect(swap.asset ~= prop.asset).to.equal(true)
+		it(
+			"stands the four board row while topSupporters is on, the three board row otherwise (issue 2415)",
+			function()
+				local boards: TownPropRules.Prop? = nil
+				for _, prop in TownPropRules.PROPS do
+					local swap = prop.swap
+					if swap then
+						expect(table.find(LiveFlags.KEYS, swap.flag)).to.be.ok()
+						expect(LiveFlags.OFF_BY_DEFAULT[swap.flag]).to.equal(true)
+						expect(swap.asset ~= prop.asset).to.equal(true)
+					end
+					if prop.station == "Leaderboards" then
+						boards = prop
+					end
 				end
-				if prop.station == "Leaderboards" then
-					boards = prop
+				expect(boards).to.be.ok()
+				if boards then
+					local function boardsOnly(key: string): boolean
+						return key == "townBoards"
+					end
+					local function withSupporters(key: string): boolean
+						return key == "townBoards" or key == "topSupporters"
+					end
+					expect(TownPropRules.assetOf(boards, boardsOnly)).to.equal(
+						"CleanACat_Prop_Leaderboards"
+					)
+					expect(TownPropRules.assetOf(boards, withSupporters)).to.equal(
+						"CleanACat_Prop_LeaderboardsWide"
+					)
+					-- Top Supporters alone does not stand the row: the supporters keep their own stand then
+					local function supportersOnly(key: string): boolean
+						return key == "topSupporters"
+					end
+					for _, prop in TownPropRules.wanted(true, supportersOnly) do
+						expect(prop.station ~= "Leaderboards").to.equal(true)
+					end
+				end
+				-- a prop with no swap always stands as its own asset
+				for _, prop in TownPropRules.PROPS do
+					if prop.swap == nil then
+						expect(TownPropRules.assetOf(prop, function(_key: string): boolean
+							return true
+						end)).to.equal(prop.asset)
+					end
 				end
 			end
-			expect(boards).to.be.ok()
-			if boards then
-				local function boardsOnly(key: string): boolean
-					return key == "townBoards"
-				end
-				local function withSupporters(key: string): boolean
-					return key == "townBoards" or key == "topSupporters"
-				end
-				expect(TownPropRules.assetOf(boards, boardsOnly)).to.equal("CleanACat_Prop_Leaderboards")
-				expect(TownPropRules.assetOf(boards, withSupporters)).to.equal(
-					"CleanACat_Prop_LeaderboardsWide"
-				)
-				-- Top Supporters alone does not stand the row: the supporters keep their own stand then
-				local function supportersOnly(key: string): boolean
-					return key == "topSupporters"
-				end
-				for _, prop in TownPropRules.wanted(true, supportersOnly) do
-					expect(prop.station ~= "Leaderboards").to.equal(true)
-				end
-			end
-			-- a prop with no swap always stands as its own asset
-			for _, prop in TownPropRules.PROPS do
-				if prop.swap == nil then
-					expect(TownPropRules.assetOf(prop, function(_key: string): boolean
-						return true
-					end)).to.equal(prop.asset)
-				end
-			end
-		end)
+		)
 
 		it("starts a new customer up the path nearest their pavement, at its height", function()
 			local joins = { [1] = Vector3.new(58, 0.4, 100), [2] = Vector3.new(116, 0.4, 0) }
