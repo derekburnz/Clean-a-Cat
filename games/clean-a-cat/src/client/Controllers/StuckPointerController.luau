@@ -14,6 +14,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CarryRules = require(Shared:WaitForChild("CarryRules"))
 local GuideRules = require(Shared:WaitForChild("GuideRules"))
 local GuideViewRules = require(Shared:WaitForChild("GuideViewRules"))
+local JoinQuiet = require(Shared:WaitForChild("JoinQuiet"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local StuckRules = require(Shared:WaitForChild("StuckRules"))
 local Wallet = require(Shared:WaitForChild("Wallet"))
@@ -71,7 +72,8 @@ end
 -- The HUD button for the goal's window, while the player can see it; nil when the goal has none (a wash goal) or it
 -- is tucked away (the More tray, a window's aside).
 local function buttonFor(id: string?): GuiObject?
-	local window = GuideViewRules.go(id).window
+	local where = GuideViewRules.go(id)
+	local window = JoinQuiet.goWindow(where.window, where.spot, LiveFlags.isOn) -- (noOldCrateArrow) Pets for a crate
 	if window == nil or SideButtons.isAside() then
 		return nil
 	end
