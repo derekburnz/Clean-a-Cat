@@ -45,7 +45,7 @@ TownPropRules.PROPS = table.freeze({
 		flag = "townBoards",
 		-- (issue 2415) four boards while Top Supporters is on: board 4 (Ranks "Supporters") is its list
 		swap = table.freeze({ flag = "topSupporters", asset = "CleanACat_Prop_LeaderboardsWide" }),
-	}),
+	} :: Prop),
 	table.freeze({ station = "Stall", asset = "CleanACat_Prop_TravelStall", flag = "townStall" }),
 	table.freeze({
 		station = "EventBooth",
