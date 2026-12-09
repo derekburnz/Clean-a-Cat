@@ -629,7 +629,11 @@ SpaLayout.TIDY_HIDES =
 -- each STAND_WALL_GAP clear of the walls and its trim, clear of the hotel door's path and of the builder by the side
 -- wall. tests/specs/SpaLayout.spec.luau checks every plot against the walls and doors measured from the models. With
 -- the VIP door still open the back wall has no room for three stands between two door paths, so the stands keep
--- TIDY_SHIFT. These are plot frame positions, not shifts: the plot's own SpotWorker Attachments are not used for them.
+-- TIDY_SHIFT. These are plot frame positions, not shifts.
+-- Since issue 2325 the plot models' SpotWorker Attachments stand at STAND_SPOTS too (Model's rework moved the
+-- markers to the launch layout), so the Attachments are no longer the older places: with spaTidy off or the VIP
+-- door open a stand takes its older place from the tables (PLOT_SPOTS, BIG_SPOTS, INSIDE_SPOTS), which still hold
+-- them, plus TIDY_SHIFT. Every switch state puts the stands where it did before the markers moved.
 SpaLayout.ONE_DOOR_FLAG = "noVipRoom" -- HotelRules.NO_VIP_FLAG (HotelRules requires this module)
 local function stands(z: number, jo: number, lou: number, sam: number): { [string]: Spot }
 	return table.freeze({
@@ -695,7 +699,11 @@ local function spotIn(name: string, slot: number?): CFrame
 		-- the shifts are in the plot's own axes: on the ring the plot is turned
 		local _, yaw = SpaLayout.slotPose(slot :: number, SpaLayout.ring())
 		shift = SpaLayout.turn(shift, yaw)
-		local attachment = placedAttachment(name, slot :: number)
+		-- (issue 2325) a helper's stand that is not at STAND_SPOTS keeps the tables' older place: its Attachment
+		-- marks the launch layout now
+		local attachment = if SpaLayout.TIDY_SHIFT[name] ~= nil
+			then nil
+			else placedAttachment(name, slot :: number)
 		if attachment then
 			return attachment.WorldCFrame + shift
 		end

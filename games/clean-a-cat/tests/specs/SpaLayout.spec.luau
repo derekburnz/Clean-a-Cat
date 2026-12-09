@@ -67,9 +67,11 @@ return function()
 	end)
 
 	describe("SpaLayout helper stands and tubs clear of walls and doors (issue 2330)", function()
-		-- Measured from the models in assets/clean-a-cat/rbx (read only; the rework is issue 2325, which keeps these):
-		-- the walls' inner faces in the plot frame, the back doors' frames (BackDoorLocked and Open at SpotGardenDoor,
-		-- 3.6 each side; VipLocked at SpotVipDoor, 4.6) and the front door's frame (x -9.4 to -0.6).
+		-- Measured from the models in assets/clean-a-cat/rbx, and again after issue 2325's rework of the room, which
+		-- moved no wall or door: the walls' inner faces in the plot frame, the back doors' frames (BackDoorLocked and
+		-- Open at SpotGardenDoor, 3.6 each side; VipLocked at SpotVipDoor, 4.6) and the front door's frame (x -9.4 to
+		-- -0.6). The rework's wainscot keeps the trim's reach: the cap rail stands 0.27 off a wall, the new
+		-- baseboard 0.25 and the crown moulding (11.3 studs up) 0.26.
 		type Box = { minX: number, maxX: number, minZ: number, maxZ: number }
 		local ROOMS: { [string]: Box } = {
 			small = { minX = -18, maxX = 18, minZ = -16, maxZ = 10 },
@@ -89,7 +91,7 @@ return function()
 		-- (CleanACat_Station_Tub)
 		local STAND: Box = { minX = -3.1, maxX = 2.9, minZ = -3.4, maxZ = 3.25 }
 		local TUB: Box = { minX = -3.05, maxX = 3.05, minZ = -2.35, maxZ = 2.35 }
-		local WALL_GAP = 0.75 -- the walls' trim stands 0.27 out; half a stud more
+		local WALL_GAP = 0.75 -- the walls' trim (cap rail, baseboard) stands 0.27 out; half a stud more
 		local TUB_WALL_GAP = 0.25
 		local DOOR_SIDE = 0.5 -- beside a door's frame
 		-- the clear path in front of a door, from the wall into the room: more than two avatars deep (the small plot's
@@ -254,6 +256,64 @@ return function()
 							expect(overlaps(box, path)).to.equal(false)
 						end
 					end
+				end
+			end
+		)
+
+		it(
+			"stands them where the plot models' SpotWorker markers are (issue 2325 moved the markers there)",
+			function()
+				-- The SpotWorker Attachments of CleanACat_Area_SpaPlot, SpaPlotBig and SpaPlotInside, in the
+				-- plot frame (assets/clean-a-cat/blender/plot.py SPOTS, _big_spots; Roblox x is Blender's -x).
+				-- Change these with the models and STAND_SPOTS together.
+				local MARKERS: { [string]: { [string]: Vector3 } } = {
+					small = {
+						SpotWorkerJo = Vector3.new(-10.8, 0.5, 5.9),
+						SpotWorkerLou = Vector3.new(-3.6, 0.5, 5.9),
+						SpotWorkerSam = Vector3.new(3.6, 0.5, 5.9),
+					},
+					big = {
+						SpotWorkerJo = Vector3.new(-16, 0.5, 11.8),
+						SpotWorkerLou = Vector3.new(-7, 0.5, 11.8),
+						SpotWorkerSam = Vector3.new(2, 0.5, 11.8),
+					},
+					inside = {
+						SpotWorkerJo = Vector3.new(-16, 0.5, 27.8),
+						SpotWorkerLou = Vector3.new(-7, 0.5, 27.8),
+						SpotWorkerSam = Vector3.new(2, 0.5, 27.8),
+					},
+				}
+				for _, plot in PLOTS do
+					for _, name in NAMES do
+						local spot = SpaLayout.standSpotFor(
+							name,
+							true,
+							true,
+							plot.big,
+							plot.inside
+						) :: SpaLayout.Spot
+						expect((spot.position - MARKERS[plot.key][name]).Magnitude < 1e-4).to.equal(true)
+						expect(spot.yaw).to.equal(0)
+					end
+				end
+			end
+		)
+
+		it(
+			"keeps the older places in the tables for a spa whose VIP door is open or spaTidy is off",
+			function()
+				-- the markers no longer hold these (issue 2325): SpaLayout.spot reads the tables for the three stands
+				expect(SpaLayout.plotSpotFor("SpotWorkerJo", false).position).to.equal(
+					Vector3.new(-14.5, 0.5, 6.5)
+				)
+				expect(SpaLayout.plotSpotFor("SpotWorkerSam", true).position).to.equal(
+					Vector3.new(6.3, 0.5, 12.5)
+				)
+				expect(SpaLayout.plotSpotFor("SpotWorkerLou", true, true).position).to.equal(
+					Vector3.new(-0.2, 0.5, 28.5)
+				)
+				for _, name in NAMES do
+					expect(SpaLayout.TIDY_SHIFT[name]).to.be.ok()
 				end
 			end
 		)
