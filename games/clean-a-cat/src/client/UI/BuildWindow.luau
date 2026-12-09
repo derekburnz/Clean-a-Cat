@@ -537,7 +537,7 @@ local function drawRow(
 			picture.Position = UDim2.fromScale(0.5, 0.5)
 			picture.Size = UDim2.fromScale(0.86, 0.86)
 			Icons.draw(each.icon, picture)
-			if not stepped then -- (stepOrder, issue 2497) no blue number discs: the list's order says it
+			if not stepped then -- (buildStepOrder, issue 2497) no blue number discs: the list's order says it
 				local number = tierBadge("Number", each.number, tile, PIECE_BLUE, Kit.WHITE)
 				number.AnchorPoint = Vector2.new(0.5, 0.5)
 				number.Position = UDim2.fromScale(0, 0)

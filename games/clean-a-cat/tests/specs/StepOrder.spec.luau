@@ -1,5 +1,5 @@
 --!strict
--- Switch stepOrder (issue 2497): the Build window lists rows in the order a player takes them, tier by tier, each
+-- Switch buildStepOrder (issue 2497): the Build window lists rows in the order a player takes them, tier by tier, each
 -- tier's pieces in the tier up's order, then the tier up; the Upgrades rows cheapest first, owned last.
 return function()
 	local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")

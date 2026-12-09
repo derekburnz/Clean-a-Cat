@@ -798,13 +798,13 @@ local ORDER_GROUP: { [string]: number } = { ready = 0, running = 1, buy = 2, loc
 type Sorted = { key: string, group: number, price: number, at: number }
 type Placed = { row: Row, place: number, at: number }
 
--- (switch stepOrder, issue 2497; Derek 2026-12-09: "sort upgrades menu with the order upgrade should be in") The
+-- (switch buildStepOrder, issue 2497; Derek 2026-12-09: "sort upgrades menu with the order upgrade should be in") The
 -- list in the order a player takes it: a running or ready build first, then the spa tier by tier, each tier's pieces
 -- in the tier up's own order, then the tier up, then the rest of that tier cheapest first, then the next tier; built
 -- or owned last. What can be bought now and what still waits share one group, so a later tier never jumps ahead of
 -- an earlier one. The Upgrades rows (tools, bows) sort the same way: cheapest first, owned last. The piece numbers'
 -- blue discs go (UI/BuildWindow): the list's order says it.
-BuildViewRules.STEP_FLAG = "stepOrder"
+BuildViewRules.STEP_FLAG = "buildStepOrder"
 local STEP_PIECE = 0 -- + the piece's place in its tier up's needs
 local STEP_UP = 100
 local STEP_REST = 200
@@ -815,7 +815,7 @@ for _, up in SpaTierRules.TIERS do
 	end
 end
 
--- (stepOrder) where a waiting row stands: its spa tier section, then its rank inside it
+-- (buildStepOrder) where a waiting row stands: its spa tier section, then its rank inside it
 local function stepOf(row: Row, isOn: IsOn): (number, number)
 	if row.kind ~= "build" or not isOn(SpaTierRules.FLAG) then
 		return SpaTierRules.FIRST, STEP_REST
@@ -828,7 +828,7 @@ local function stepOf(row: Row, isOn: IsOn): (number, number)
 	return section, if at then STEP_PIECE + at else STEP_REST
 end
 
--- (stepOrder) a row's coins: its price, the build's, the tool's or the bow tier's
+-- (buildStepOrder) a row's coins: its price, the build's, the tool's or the bow tier's
 local function priceOf(row: Row, isOn: IsOn): number
 	if row.price then
 		return row.price
@@ -898,7 +898,7 @@ end
 
 -- The rows' keys in the order the list shows them: a running build first, then what can be built now, cheapest
 -- first, then what still waits on something, cheapest first, then what is built or owned. Ties, and the first and
--- last groups, keep the order the rows came in (the board's). With stepOrder on, the step order above.
+-- last groups, keep the order the rows came in (the board's). With buildStepOrder on, the step order above.
 function BuildViewRules.order(rows: { Row }, isOn: IsOn): { string }
 	if isOn(BuildViewRules.STEP_FLAG) then
 		return stepKeys(rows, isOn)
