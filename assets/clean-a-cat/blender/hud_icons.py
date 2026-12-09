@@ -41,6 +41,9 @@ Bell (#2052) is Winter Bells' currency: a gold bell with a red bow and holly, fo
 GachaGlobe (#2242) is the Winter Bells snow globe, for the Gacha window's roll cards and the Christmas Pass: a blue
 globe on a wide red stand, a tiny snowy spa and a tree inside. Checked at 48 and 24 px.
 
+CatPassTicket (#2565) is the CatPass top bar button, in place of the paw: a mint ticket with cat ears, a gold star
+and a bubblegum stub. Checked at 48 and 28 px.
+
 HelpersTeam (#1110) is the Helpers button: two staff heads side by side, so it is never one helper. The apron (#929)
 and the other #1110 options were removed on 2026-11-28.
 
@@ -715,6 +718,58 @@ def calendar(mat):
     return _fin(b, "Calendar", mat)
 
 
+def _ticket_pts(x0, x1, h, notch, corner, left_notch, right_notch, n=8):
+    """A ticket's edge, anticlockwise from the bottom left: rounded corners, and a half round bite out of the
+    middle of a side where asked (the notches of a torn-off pass)."""
+    pts = []
+
+    def arc(cx, cy, r, a0, a1, steps):
+        for i in range(steps + 1):
+            a = math.radians(a0 + (a1 - a0) * i / steps)
+            pts.append((cx + r * math.cos(a), cy + r * math.sin(a)))
+
+    z0, z1 = -h / 2, h / 2
+    arc(x0 + corner, z0 + corner, corner, 180, 270, n // 2)            # bottom left corner
+    arc(x1 - corner, z0 + corner, corner, 270, 360, n // 2)            # bottom right corner
+    if right_notch:
+        for i in range(n + 1):                                        # the bite in the right side, going up
+            a = math.radians(270 - 180 * i / n)
+            pts.append((x1 + notch * math.cos(a), notch * math.sin(a)))
+    arc(x1 - corner, z1 - corner, corner, 0, 90, n // 2)               # top right corner
+    arc(x0 + corner, z1 - corner, corner, 90, 180, n // 2)             # top left corner
+    if left_notch:
+        for i in range(n + 1):                                        # the bite in the left side, going down
+            a = math.radians(90 - 180 * i / n)
+            pts.append((x0 + notch * math.cos(a), notch * math.sin(a)))
+    return pts
+
+
+def catpass_ticket(mat):
+    """The CatPass button (#2565, Derek 2026-12-09: "I don't like the paw icon. Make it more high quality one"): a
+    fat mint pass ticket with two cat ears on its top edge, so it reads as the cats' pass, a big gold star on its
+    face, and a bubblegum stub past a row of cream perforation dots, with a round bite out of each end. Wide and low,
+    no hand, no money sign, no words. Checked at 48 and 28 px."""
+    b = Builder()
+    h, depth = 1.7, 0.42
+    split = 0.62                                                                       # where the stub tears off
+    for x0, x1, swatch, left in ((-1.5, split - 0.03, "spa_mint", True), (split + 0.03, 1.5, "spa_bubblegum", False)):
+        mid = (x0 + x1) / 2                       # prism fans from its centre, so each piece is drawn about its own
+        pts = _ticket_pts(x0 - mid, x1 - mid, h, 0.26, 0.2, left, not left)
+        b.prism((mid, 0, 0), pts, depth, swatch, bevel=True, rot=X)                   # the pass, then the stub
+    for k in range(5):                                                                 # the perforation
+        b.cyl((split, -depth / 2 - 0.02, -0.6 + k * 0.3), 0.07, 0.08, "spa_cream", segments=10, bevel=False, rot=X)
+    for sx in (-1, 1):                                                                 # the ears
+        cx = -0.45 + sx * 0.6
+        b.prism((cx, 0, h / 2 + 0.16), [(-0.36, -0.3), (0.36, -0.3), (sx * 0.08, 0.4)], depth * 0.9, "spa_mint",
+                bevel=True, rot=X)
+        b.prism((cx + sx * 0.02, -depth * 0.45 - 0.02, h / 2 + 0.12), [(-0.17, -0.16), (0.17, -0.16),
+                (sx * 0.04, 0.2)], 0.06, "spa_bubblegum", bevel=False, rot=X)          # pink inside each ear
+    b.star((-0.45, -depth / 2 - 0.08, -0.05), 0.62, 0.3, 0.2, "gold_mid", rot=X)        # the star
+    b.star((1.06, -depth / 2 - 0.04, 0.0), 0.26, 0.13, 0.1, "spa_cream", rot=X)          # a small star on the stub
+    _twinkle(b, -1.08, -depth / 2 - 0.1, 0.5, 0.2)
+    return _fin(b, "CatPassTicket", mat, tilt=-8.0)
+
+
 def crate(mat):
     """The pet crate (crates.py, simplified): wooden slats in a lilac frame, a lilac lid with two cat ears and a
     gold paw latch on the front."""
@@ -1181,6 +1236,7 @@ BUILDERS = {                                       # name -> (builder, (yaw, pit
     "Crate": (crate, (-28.0, 20.0)),
     "Drop": (drop, (-14.0, 20.0)),                    # the Drop pill (#2494), in place of the crate
     "Calendar": (calendar, (-12.0, 8.0)),            # the CatPass days left (#1883)
+    "CatPassTicket": (catpass_ticket, (-14.0, 8.0)),  # the CatPass top bar button (#2565), in place of the paw
     "Bow": (bow, (-10.0, 6.0)),
     "Helpers": (helpers, (-18.0, 10.0)),
     "HeartOutline": (heart_outline, (-14.0, 8.0)),   # the like how-to's pictures (#869), no hands

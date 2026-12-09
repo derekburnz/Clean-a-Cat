@@ -14,8 +14,11 @@
 -- (petReveal, issue 1889; Derek: "the purple doesn't really fit the popup") the card is light cream with the rim, rays
 -- and glow in the rarity's colour, and Effects/CrateReveal opens a crate on it: the crate shakes, bursts open and the
 -- pet pops in as the rarity word slams in.
+-- (rewardBurst, issue 2568; Derek: "not such a stale popup vfx/animation") every other pop is a white card rimmed in
+-- pink: it bounces in, pink and white rays and a glow grow behind the item, the item pops and settles, sparkles and
+-- confetti burst, the numbers count up and a soft sound plays (Effects/RewardBurst, RewardBurstRules). A tap closes it.
 --
---   local close = RewardPop.show(root, pop, picture, onClosed)
+--   local close = RewardPop.show(root, pop, picture, onClosed, card?, sound?)
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
@@ -31,6 +34,8 @@ local Kit = require(script.Parent:WaitForChild("Kit"))
 local LiveFlags = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LiveFlags"))
 local Pop = require(script.Parent.Parent:WaitForChild("Effects"):WaitForChild("Pop"))
 local Portraits = require(script.Parent:WaitForChild("Portraits"))
+local RewardBurst =
+	require(script.Parent.Parent:WaitForChild("Effects"):WaitForChild("RewardBurst"))
 local Window = require(script.Parent:WaitForChild("Window"))
 
 local RewardPop = {}
@@ -63,6 +68,11 @@ local NICE = Vector2.new(190, 58)
 local NICE_MIN = Vector2.new(150, 48) -- screen px
 local NICE_TEXT = 30
 local GREEN_TOP, GREEN_BOTTOM = Color3.fromHex("7BE85A"), Color3.fromHex("3DBF3F")
+-- (rewardBurst, issue 2568) the lively card
+local LIVELY_ROOM = 1.75 -- the rays' room against the picture
+local LIVELY_WIDE = 420 -- design px: the card's words
+local LIVELY_PAD = 20
+local LIVELY_RIM = 6
 
 -- The rarity a notice names at the start of its second line ("Common, +5% on your tips"), if any.
 local function rarityOf(sub: string): string?
@@ -115,7 +125,8 @@ function RewardPop.show(
 	pop: ToastRules.Pop,
 	picture: ToastRules.Picture?,
 	onClosed: (() -> ())?,
-	card: RevealRules.Card?
+	card: RevealRules.Card?,
+	sound: string?
 ): () -> ()
 	-- its own screen layer over the whole screen (Sync on #1026): the dim reaches under Roblox's top bar, and the
 	-- tutorial hint and the starter ad never draw over it
@@ -150,6 +161,7 @@ function RewardPop.show(
 	local rarity = if card then card.rarity else rarityOf(pop.sub)
 	local rim = if rarity then Kit.RARITY[rarity] or Kit.GOLD else Kit.GOLD
 	local fresh = card ~= nil and LiveFlags.isOn(CrateReveal.FLAG) -- (petReveal) the light card and the crate
+	local lively = card == nil and LiveFlags.isOn(RewardBurst.FLAG) -- (rewardBurst) the lively white and pink card
 
 	-- the dimmed screen: a tap anywhere closes
 	local back = Instance.new("TextButton")
@@ -186,7 +198,21 @@ function RewardPop.show(
 	local grow = Instance.new("UIScale")
 	grow.Scale = if reduced then 1 else Pop.FROM
 	grow.Parent = stack
-	if card then
+	if lively then
+		-- (rewardBurst) a white card with a soft pink rim; RewardBurst bounces it in
+		stack.BackgroundColor3 = RewardBurst.CARD
+		stack.BackgroundTransparency = 0
+		Kit.corner(stack, UDim.new(0, math.floor(26 * scale)))
+		local edge = Kit.stroke(stack, math.max(3, math.floor(LIVELY_RIM * scale)))
+		edge.Color = RewardBurst.RIM
+		local pad = Instance.new("UIPadding")
+		local inset = UDim.new(0, math.floor(LIVELY_PAD * scale))
+		pad.PaddingTop = inset
+		pad.PaddingBottom = inset
+		pad.PaddingLeft = inset
+		pad.PaddingRight = inset
+		pad.Parent = stack
+	elseif card then
 		-- the card itself: dark, so the white outlined words read, with a thick rim in the rarity's colour
 		stack.BackgroundColor3 = if fresh then Kit.CREAM else Kit.INK
 		stack.BackgroundTransparency = CARD_FILL
@@ -209,18 +235,21 @@ function RewardPop.show(
 	holder.Size = UDim2.fromOffset(side, side)
 	holder.LayoutOrder = 1
 	holder.ZIndex = 52
-	if card then
+	local room: Frame? = nil
+	if card or lively then
 		-- (petCard) room round the picture for its glow and rays, so they never run under the words
-		local room = Instance.new("Frame")
-		room.Name = "PictureRoom"
-		room.BackgroundTransparency = 1
-		room.Size = UDim2.fromOffset(math.floor(side * CARD_RAYS), math.floor(side * CARD_RAYS))
-		room.LayoutOrder = 1
-		room.ZIndex = 52
-		room.Parent = stack
+		local roomSide = if lively then LIVELY_ROOM else CARD_RAYS
+		local made = Instance.new("Frame")
+		room = made
+		made.Name = "PictureRoom"
+		made.BackgroundTransparency = 1
+		made.Size = UDim2.fromOffset(math.floor(side * roomSide), math.floor(side * roomSide))
+		made.LayoutOrder = 1
+		made.ZIndex = 52
+		made.Parent = stack
 		holder.AnchorPoint = Vector2.new(0.5, 0.5)
 		holder.Position = UDim2.fromScale(0.5, 0.5)
-		holder.Parent = room
+		holder.Parent = made
 	else
 		holder.Parent = stack
 	end
@@ -235,6 +264,8 @@ function RewardPop.show(
 	rays.Size = UDim2.fromScale(raysSize, raysSize)
 	rays.ZIndex = 1
 	rays.Parent = holder
+	local itemScale: UIScale? = nil
+	local glows: { GuiObject } = {}
 	local glow = Instance.new("Frame")
 	glow.Name = "Glow"
 	glow.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -245,6 +276,29 @@ function RewardPop.show(
 	glow.ZIndex = 2
 	Kit.corner(glow, UDim.new(0.5, 0))
 	glow.Parent = holder
+	table.insert(glows, glow)
+	local livelyRoom = room
+	if lively and livelyRoom then
+		-- (rewardBurst) the rays and glow sit in the room, not on the item, so the item pops on its own; two soft
+		-- pink rings make the glow
+		rays.Parent = livelyRoom
+		rays.Size = UDim2.fromScale(1, 1)
+		glow.Parent = livelyRoom
+		glow.Size = UDim2.fromScale(1.5 / LIVELY_ROOM, 1.5 / LIVELY_ROOM)
+		glow.BackgroundColor3 = RewardBurst.RIM
+		glow.BackgroundTransparency = 0.6
+		local inner = glow:Clone() :: Frame
+		inner.Name = "GlowInner"
+		inner.Size = UDim2.fromScale(1.18 / LIVELY_ROOM, 1.18 / LIVELY_ROOM)
+		inner.BackgroundColor3 = RewardBurst.PINK_SOFT
+		inner.BackgroundTransparency = 0.25
+		inner.Parent = livelyRoom
+		table.insert(glows, inner)
+		local itemPop = Instance.new("UIScale")
+		itemPop.Scale = if reduced then 1 else 0
+		itemPop.Parent = holder
+		itemScale = itemPop
+	end
 	for i = 1, RAYS do
 		local ray = Instance.new("Frame")
 		ray.Name = `Ray{i}`
@@ -252,8 +306,9 @@ function RewardPop.show(
 		ray.Position = UDim2.fromScale(0.5, 0.5)
 		ray.Size = UDim2.fromScale(RAY_W, 1)
 		ray.Rotation = (i - 1) * 180 / RAYS
-		ray.BackgroundColor3 = if fresh
-			then (if i % 2 == 0 then rim else rim:Lerp(Kit.WHITE, 0.45))
+		ray.BackgroundColor3 = if lively
+			then (if i % 2 == 0 then RewardBurst.RIM else RewardBurst.PINK_SOFT)
+			elseif fresh then (if i % 2 == 0 then rim else rim:Lerp(Kit.WHITE, 0.45))
 			else (if i % 2 == 0 then Kit.GOLD_TEXT else Kit.GOLD)
 		ray.BackgroundTransparency = 0.25
 		ray.BorderSizePixel = 0
@@ -262,8 +317,20 @@ function RewardPop.show(
 		ray.Parent = rays
 	end
 	drawPicture(holder, picture, rarity)
+	if lively then
+		-- (rewardBurst) no purple ink: the item's outline turns raspberry like the title
+		for _, d in holder:GetDescendants() do
+			if d:IsA("UIStroke") then
+				local line = d :: UIStroke
+				if line.Color == Kit.INK then
+					line.Color = RewardBurst.RASPBERRY
+				end
+			end
+		end
+	end
 
-	local wide = math.floor((if card then CARD_WIDE else WIDE) * scale)
+	local wide =
+		math.floor((if card then CARD_WIDE elseif lively then LIVELY_WIDE else WIDE) * scale)
 	local function words(name: string, text: string, size: number, order: number): TextLabel
 		local label = Kit.outlined(name, stack)
 		label.Text = text
@@ -282,8 +349,10 @@ function RewardPop.show(
 	local title = words("Title", if card then card.name else pop.title, TITLE, 2)
 	title.TextColor3 = Kit.WHITE
 	local subText = if card then card.more else pop.sub
+	local subLabel: TextLabel? = nil
 	if subText ~= "" then
 		local sub = words("Sub", subText, SUB, 3)
+		subLabel = sub
 		sub.TextColor3 = if fresh
 			then Kit.INK
 			elseif rarity then rim:Lerp(Kit.WHITE, 0.35)
@@ -298,6 +367,7 @@ function RewardPop.show(
 	end
 	local nice: TextButton? = nil
 	local rarityWord: TextLabel? = nil
+	local hintLabel: TextLabel? = nil
 	if card then
 		-- the rarity big and in its colour over the picture, and "Nice!" to close (no buy, no "open another")
 		local word = words("Rarity", RevealRules.word(card.rarity), CARD_WORD, 0)
@@ -316,6 +386,28 @@ function RewardPop.show(
 		local hint = words("Hint", "Tap to close", CLOSE, 4)
 		hint.TextColor3 = Kit.CREAM
 		hint.TextTransparency = 0.15
+		hintLabel = hint
+	end
+	if lively then
+		-- (rewardBurst) dark berry words on the white card, no ink outline (high contrast for kids)
+		title.TextColor3 = RewardBurst.RASPBERRY
+		local plain: { TextLabel? } = { title, subLabel, hintLabel }
+		for _, label in plain do
+			if label then
+				local line = label:FindFirstChildOfClass("UIStroke") :: UIStroke?
+				if line then
+					line.Color = RewardBurst.CARD
+				end
+			end
+		end
+		local sub = subLabel
+		if sub then
+			sub.TextColor3 = RewardBurst.BERRY
+		end
+		local hint = hintLabel
+		if hint then
+			hint.TextColor3 = RewardBurst.BERRY_SOFT
+		end
 	end
 
 	back.Parent = host
@@ -326,11 +418,35 @@ function RewardPop.show(
 		end)
 	end
 
+	local stopBurst: (() -> ())? = nil
+	local popped = itemScale
+	if lively and popped then
+		stopBurst = RewardBurst.play({
+			back = back,
+			cardScale = grow,
+			item = holder,
+			itemScale = popped,
+			rays = rays,
+			glow = glows,
+			title = title,
+			titleText = title.Text,
+			sub = subLabel,
+			subText = subText,
+			hint = hintLabel,
+			sound = sound,
+		})
+	end
+
 	local spin: RBXScriptConnection? = nil
 	local began = os.clock()
 	spin = RunService.RenderStepped:Connect(function()
 		local t = os.clock() - began
-		if not reduced then
+		if lively then
+			-- (rewardBurst) RewardBurst moves everything until it settles; then only the slow turn
+			if not reduced and t >= RewardBurst.SETTLED then
+				rays.Rotation = RewardBurst.raysTurn(t)
+			end
+		elseif not reduced then
 			rays.Rotation = (t * TURN) % 360
 			grow.Scale = if Pop.done(t) then 1 else Pop.scale(t)
 		end
@@ -343,6 +459,11 @@ function RewardPop.show(
 			return
 		end
 		closed = true
+		local burst = stopBurst
+		if burst then
+			stopBurst = nil
+			burst()
+		end
 		local turning = spin
 		if turning then
 			turning:Disconnect()

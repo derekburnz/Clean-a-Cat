@@ -107,6 +107,56 @@ function BowTableRules.front(
 	return ahead, -share * 2 * t * depth
 end
 
+-- (switch toolTableRight, issue 2599) Derek on dev, 2026-12-09: "table just a little too close to screen maybe organize
+-- stuff so it can sit well on the right side of the tub/cat in minigame and camera on left". bowTableSeen stood the
+-- table 4 studs from the camera, left of the cat, so it filled the lower left of the screen. With this switch it
+-- stands on the screen's right of the cat instead, beside the tub: its middle stand RIGHT_GAP studs to the right of
+-- the cat's middle and RIGHT_FORWARD studs nearer the camera (by the tub's front half), turned RIGHT_YAW so its far
+-- end points back at the cat. The photo camera takes the left side (ScrubController.photoSpot). On a narrow screen
+-- (a 4:3 tablet, a small cat) the wash shot slides right by rightPan, so the table's far end stays on the screen.
+BowTableRules.RIGHT_FLAG = "toolTableRight"
+BowTableRules.RIGHT_GAP = 4.4 -- studs: the tub's rim is about 2.9 from its middle, the table about 1.7 to its middle
+BowTableRules.RIGHT_FORWARD = 0.6
+BowTableRules.RIGHT_YAW = math.rad(-30) -- the mirror of FRONT_YAW: the far end turned toward the cat
+BowTableRules.RIGHT_HALF = 1.8 -- studs: half the table as the camera sees it turned, the tools' overhang included
+BowTableRules.RIGHT_EDGE = 0.04 -- screen heights it keeps from the right edge
+BowTableRules.RIGHT_PAN = 2 -- studs: the most the shot slides right (the tub's left rim stays on every screen)
+
+-- How far the wash shot slides to the camera's right so the table's far end stays RIGHT_EDGE inside the screen.
+-- `catAhead` is the cat's distance along the camera's flat look, `fov` the vertical field of view in degrees and
+-- `viewport` the screen in pixels. 0 when the table already fits (a 16:9 phone or a desktop), never over RIGHT_PAN.
+function BowTableRules.rightPan(catAhead: number, fov: number, viewport: Vector2): number
+	if catAhead ~= catAhead or fov ~= fov or fov <= 0 or fov >= 180 then
+		return 0
+	end
+	if viewport.X <= 0 or viewport.Y <= 0 or catAhead <= BowTableRules.RIGHT_FORWARD then
+		return 0
+	end
+	local t = math.tan(math.rad(fov) / 2)
+	local depth = catAhead - BowTableRules.RIGHT_FORWARD
+	local half = viewport.X / viewport.Y * t * depth -- half the screen's width there, in studs
+	local edge = BowTableRules.RIGHT_EDGE * 2 * t * depth
+	local need = BowTableRules.RIGHT_GAP + BowTableRules.RIGHT_HALF + edge - half
+	return math.clamp(need, 0, BowTableRules.RIGHT_PAN)
+end
+
+-- (switch bowSeat, issue 2599) Derek on dev, 2026-12-09: "also make sure the bow is not floating in the minigame". A bow
+-- and a wash tool stood with their middle on a stand's BowSpot, which is SEAT_DROP over the stand's base (the model:
+-- top part's middle 1.92, BowSpot 0.78 over it, stand base top 2.12), so anything shorter than 1.16 studs hung in the
+-- air over its stand. With the switch each sits with its lowest point SEAT_GAP over the base.
+BowTableRules.SEAT_FLAG = "bowSeat"
+BowTableRules.SEAT_DROP = 0.58
+BowTableRules.SEAT_GAP = 0.02
+
+-- How far to lower a thing whose lowest point is `bottom` studs under its middle so it rests on the stand whose
+-- BowSpot its middle is on (negative raises one taller than the stand's reach).
+function BowTableRules.seatDrop(bottom: number): number
+	if bottom ~= bottom then
+		return 0
+	end
+	return BowTableRules.SEAT_DROP - BowTableRules.SEAT_GAP - math.max(bottom, 0)
+end
+
 -- The bow's yellow outline `t` seconds in: its transparency, a slow pulse between 0 and OUTLINE_DIM. `still`
 -- (Reduced Motion) keeps it solid.
 function BowTableRules.outline(t: number, still: boolean): number

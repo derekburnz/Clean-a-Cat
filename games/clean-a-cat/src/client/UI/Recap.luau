@@ -93,6 +93,7 @@ local ROW_ICONS = {
 	bow = "Bow",
 	pass = "Coins", -- 2x Coins and the Golden Sponge (switch passes)
 	friends = "Helper", -- "Friends here", the friend bonus (switch friendBonus, issue 520)
+	plus = "PlusMark", -- "Roblox Plus", the members' coins (switch plusPerks, issue 2531): the gold + drawn in code
 } :: { [string]: string }
 local GREEN_TOP, GREEN_BOTTOM = Color3.fromHex("7BE85A"), Color3.fromHex("3DBF3F")
 local RED_TOP, RED_BOTTOM = Color3.fromHex("FF7062"), Color3.fromHex("E83A3A")

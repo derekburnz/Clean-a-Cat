@@ -29,6 +29,17 @@ return function()
 			expect(#QuestTabsViewRules.tabs(true, true, false, false)).to.equal(2)
 		end)
 
+		it("(passButton) leaves out Pass while the pass has its own top bar button", function()
+			local tabs = QuestTabsViewRules.tabs(true, true, true, true, true)
+			expect(#tabs).to.equal(3)
+			expect(tabs[3]).to.equal("awards")
+			for _, key in tabs do
+				expect(key).never.to.equal("pass")
+			end
+			expect(#QuestTabsViewRules.tabs(true, true, true, true, false)).to.equal(4)
+			expect(QuestTabsViewRules.PASS_BUTTON).to.equal("passButton")
+		end)
+
 		it("falls back to the first tab when the one picked is gone", function()
 			local tabs = QuestTabsViewRules.tabs(true, true, false, false)
 			expect(QuestTabsViewRules.pick(tabs, "pass")).to.equal("today")

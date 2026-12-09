@@ -26,7 +26,7 @@ function JarService.payOut(player: Player, save: any): number
 	end
 	save.coins += paid
 	WalletService.show(player)
-	NetService.notice(player, `+{paid} coins from your old tip jar`, "info", "Coins")
+	NetService.notice(player, `+{paid} coins saved for you`, "info", "Coins")
 	Telemetry.economy(player, "coins", "source", paid, save.coins, "Gameplay", "tip_jar_payout")
 	return paid
 end

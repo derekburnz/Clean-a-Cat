@@ -528,3 +528,20 @@ No new economy number: prices, times, tiers and bonuses are the Tub look line's 
 | `helperTabs.button` | one, at least 360 by 60 design px, state from the next step's `BuildViewRules` row | cannot disagree with the Build window |
 | `helperTabs.dot` | on the Your tub tab when the next step is `buy`, not `short` and not `busy`; no new HUD mark | the Build window's dot rule, and no extra nagging on the HUD |
 | `helperTabs.robux` | none: no Finish now and no pass offer in this window | keeps Robux prices out of a window seen in the first minutes |
+
+## 24. Special pay and rarity mix (issue 2620, switch `payBalance`, off by default; `CatRules.BALANCED_PAY`, `CatRules.MIX_TIERS`)
+
+Derek, 2026-12-09: "special cats give way too much money ... a normal cat ... like 200 and then special just boom 2k and everything else feels useless tune it down a bit maybe change the rates so there is more variety of rarity cats". The switch wins over `rareMore` for the chances; stars, dirt chances, tier thresholds and every price stay as they are.
+
+| Key | With payBalance | Before | Reason |
+|---|---|---|---|
+| `pay.base` and `pay.tip` | Common 10 + 2, Uncommon 15 + 3, Rare 24 + 5, Epic 35 + 7, Legendary 50 + 10, Special 55 + 11 | 10 + 2, 15 + 3, 25 + 5, 40 + 8, 80 + 15, 120 + 20 | A special is always dirt level 4 (x2): its line was about 19x an average Common's (260 vs 13.8), about 10x on the card once the flat parts (bow, built stations) are in. Now about 9x on the line and about 5x on the card, and about 1.2x a Legendary |
+| `rarity.chance` tier 1 (0 stars) | Common 36, Uncommon 30, Rare 20, Epic 9, Legendary 5 | rareMore 48.5, 28, 15, 5.5, 3 | Common or Uncommon 66 in 100, was 76.5; a Rare or better 1 in 2.9, was 1 in 4.3 |
+| `rarity.chance` tier 2 (15 stars x scale) | 31, 30, 22, 11, 6 | 42.5, 30, 17, 7, 3.5 | |
+| `rarity.chance` tier 3 (40 stars x scale) | 25, 30, 25, 13, 7 | 35.5, 31, 20, 9, 4.5 | Common or Uncommon 55 in 100 |
+
+Average wash line plus tip per rarity (base x average dirt pay + tip, rareSteps dirt on): Common 13.8 (same), Uncommon 22.0 (same), Rare 38.0 (39.4), Epic 63.5 (72.6), Legendary 102.0 (162.2), Special 121 (260).
+
+Economy check (no passes, events or supplies; 13.6 flat coins a card from bow and builds, the figure that makes today's special read 10x): the average customer pays 30.0 at tier 1 and 34.9 at tier 3 (was 27.6 and 33.4), because more rare cats come. An 11.5 minute stretch (about 34 customers and one special visitor) pays about 1,616 coins at tier 1 (was 1,674, 3.5% less) and 1,785 at tier 3 (was 1,872, 4.6% less). Upgrade prices and the early pace table hold; the Common based worker guard rail (section 7) does not move. Workers earn a little less on Rare and rarer cats, so their share of the player's pay only goes down.
+
+Odds: customer rarity is earned, never bought, so this is not a paid random item, but the chance board, the Cat Index rarity lines and the queue all read the tier number the server sets, so with the switch on they show the new numbers exactly as rolled.

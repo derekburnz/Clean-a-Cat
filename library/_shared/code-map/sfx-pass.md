@@ -1,0 +1,1 @@
+- Sound effects pass (issue 2515, switch sfxPass): `src/client/Audio/MoreSounds.luau` (BathStart, PawClipped, PerfumeSpritz, CatToWindow, CatReturned), started by `Controllers/AudioController.luau`; cues bathSwell, pawDone, perfumeMist in `Audio/Cues.luau`.

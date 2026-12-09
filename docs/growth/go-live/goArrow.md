@@ -1,0 +1,1 @@
+- `goArrow` (issue 2640): a goal's Go opens the right window (Pets on Jo's slot for Give Jo a pet, Helpers for hires, Build on the row) and a yellow arrow points at the button to tap, moving to the HUD button when the window is closed, gone when the goal is done. Needs guideGo and PR 2639's arrow; a dev check of Give Jo a pet and one build goal. Live only on Derek's words.

@@ -110,6 +110,9 @@ end
 LaterStepRules.PERFUME_FLAG = "rareSteps"
 LaterStepRules.PERFUME = "perfume" -- the step's name in the wash plan, on the step bar and for its bar
 LaterStepRules.PERFUME_SECONDS = 2 -- of holding on the cat
+-- (switch perfumeAim, issue 2599) a press whose ray passes within this share of the cat's biggest size from his middle
+-- sprays as if it were on him (0.5 is his box's edge, so 0.8 reaches a good way round him)
+LaterStepRules.PERFUME_NEAR = 0.8
 LaterStepRules.PERFUME_PUFF = 0.4 -- seconds of holding between two puffs of mist
 LaterStepRules.PERFUME_RARITIES =
 	table.freeze({ Epic = true, Legendary = true }) :: { [string]: boolean }

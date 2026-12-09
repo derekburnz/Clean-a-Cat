@@ -1,0 +1,1 @@
+- `foamTidy` (issue 2599): smaller foam clumps, and the shower clears the foam it is aimed at, about 2 s of spraying a side. Client only. Live after Derek has foamed and rinsed a cat on dev and the rinse feels right.

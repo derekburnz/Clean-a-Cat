@@ -1,0 +1,1 @@
+- `scrubGrit` (issue 2600): mud takes real scrubbing, about three passes a patch, and the last of it pops off only at 19 of 20 patches. Needs a dev check: a scrub takes about 8 seconds on a phone, never sticks (the stall backstop still pops the rest), and a wash still gets 3 stars at a normal pace. Changes the first wash, so live only on Derek's words.
