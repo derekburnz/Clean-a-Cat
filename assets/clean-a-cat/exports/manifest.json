@@ -129907,45 +129907,50 @@
  {
   "name": "CleanACat_Prop_IdeasBoard",
   "category": "Prop",
-  "module": "spa_props",
+  "module": "ideas_board",
   "objects": [
    "CleanACat_Prop_IdeasBoard",
-   "CleanACat_Prop_IdeasBoard_Screen"
+   "CleanACat_Prop_IdeasBoard_Screen",
+   "CleanACat_Prop_IdeasBoard_Bulb_Glow",
+   "CleanACat_Prop_IdeasBoard_Flowers",
+   "CleanACat_Prop_IdeasBoard_Barrier"
   ],
-  "triangles": 656,
-  "budget": 800,
-  "parts": 20,
+  "triangles": 2668,
+  "budget": 4000,
+  "parts": 173,
   "size_studs": {
-   "x": 7.2,
-   "y": 1.31,
-   "z": 5.87
+   "x": 9.72,
+   "y": 1.67,
+   "z": 10.03
   },
   "size_roblox": [
-   7.2,
-   5.87,
-   1.31
+   9.72,
+   10.03,
+   1.67
   ],
   "pivot": "base center (floor contact)",
   "front": "-Z in Roblox, the LookVector (Blender -Y)",
   "gates": {
    "pass": true,
    "failed": [],
-   "warnings": [
-    "centered"
-   ],
-   "qa_accepted": {},
+   "warnings": [],
+   "qa_accepted": {
+    "shared corners": 1,
+    "back to back": 3
+   },
    "checks": {
-    "budget": "656/800 tris",
+    "budget": "2668/4000 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "434 faces on swatch centers",
+    "uv": "1576 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=0.00 (want 0)",
-    "centered": "footprint center x=0.00 y=-0.11",
+    "centered": "footprint center x=0.00 y=-0.03",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
    }
-  }
+  },
+  "preview": "docs/concepts/clean-a-cat/previews/CleanACat_Prop_IdeasBoard.png"
  },
  {
   "name": "CleanACat_Prop_Leaf",
