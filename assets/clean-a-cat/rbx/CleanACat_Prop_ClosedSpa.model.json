@@ -15,9 +15,9 @@
     "CFrame": {
      "CFrame": {
       "position": [
-       8.5,
-       10.92,
-       -15.76
+       14.4125,
+       6.96,
+       -15.68
       ],
       "orientation": [
        [
@@ -39,14 +39,14 @@
      }
     },
     "Size": [
-     15.6,
-     0.3,
-     0.3
+     1.075,
+     7.76,
+     0.12
     ],
     "Color": [
-     0.7882,
-     0.5412,
-     0.2941
+     0.5608,
+     0.8275,
+     0.9961
     ],
     "Material": "SmoothPlastic",
     "Anchored": true,
@@ -58,9 +58,9 @@
     "PivotOffset": {
      "CFrame": {
       "position": [
-       -8.5,
-       -10.92,
-       15.76
+       -14.4125,
+       -6.96,
+       15.68
       ],
       "orientation": [
        [
@@ -436,9 +436,9 @@
     "CFrame": {
      "CFrame": {
       "position": [
-       15.4457,
-       6.915,
-       -15.8
+       13.3375,
+       6.955,
+       -15.62
       ],
       "orientation": [
        [
@@ -460,57 +460,8 @@
      }
     },
     "Size": [
-     1.0686,
-     7.75,
-     0.12
-    ],
-    "Color": [
-     0.5608,
-     0.8275,
-     0.9961
-    ],
-    "Material": "SmoothPlastic",
-    "Anchored": true,
-    "CanCollide": false,
-    "CanTouch": false,
-    "CastShadow": true,
-    "TopSurface": "Smooth",
-    "BottomSurface": "Smooth"
-   }
-  },
-  {
-   "name": "CleanACat_Prop_ClosedSpa",
-   "className": "Part",
-   "properties": {
-    "CFrame": {
-     "CFrame": {
-      "position": [
-       14.3771,
-       6.91,
-       -15.74
-      ],
-      "orientation": [
-       [
-        1.0,
-        0.0,
-        0.0
-       ],
-       [
-        0.0,
-        1.0,
-        0.0
-       ],
-       [
-        0.0,
-        0.0,
-        1.0
-       ]
-      ]
-     }
-    },
-    "Size": [
-     1.0726,
-     7.72,
+     1.079,
+     7.73,
      0.12
     ],
     "Color": [
@@ -534,9 +485,9 @@
     "CFrame": {
      "CFrame": {
       "position": [
-       13.3086,
-       6.915,
-       -15.8
+       12.2625,
+       6.96,
+       -15.68
       ],
       "orientation": [
        [
@@ -558,8 +509,8 @@
      }
     },
     "Size": [
-     1.0686,
-     7.75,
+     1.075,
+     7.76,
      0.12
     ],
     "Color": [
@@ -583,9 +534,9 @@
     "CFrame": {
      "CFrame": {
       "position": [
-       12.24,
-       6.91,
-       -15.74
+       11.1875,
+       6.955,
+       -15.62
       ],
       "orientation": [
        [
@@ -607,8 +558,8 @@
      }
     },
     "Size": [
-     1.0726,
-     7.72,
+     1.079,
+     7.73,
      0.12
     ],
     "Color": [
@@ -632,9 +583,9 @@
     "CFrame": {
      "CFrame": {
       "position": [
-       11.1714,
-       6.915,
-       -15.8
+       10.1125,
+       6.96,
+       -15.68
       ],
       "orientation": [
        [
@@ -656,8 +607,8 @@
      }
     },
     "Size": [
-     1.0686,
-     7.75,
+     1.075,
+     7.76,
      0.12
     ],
     "Color": [
@@ -681,9 +632,9 @@
     "CFrame": {
      "CFrame": {
       "position": [
-       10.1029,
-       6.91,
-       -15.74
+       9.0375,
+       6.955,
+       -15.62
       ],
       "orientation": [
        [
@@ -705,8 +656,8 @@
      }
     },
     "Size": [
-     1.0726,
-     7.72,
+     1.079,
+     7.73,
      0.12
     ],
     "Color": [
@@ -730,9 +681,9 @@
     "CFrame": {
      "CFrame": {
       "position": [
-       9.0343,
-       6.915,
-       -15.8
+       7.9625,
+       6.96,
+       -15.68
       ],
       "orientation": [
        [
@@ -754,8 +705,8 @@
      }
     },
     "Size": [
-     1.0686,
-     7.75,
+     1.075,
+     7.76,
      0.12
     ],
     "Color": [
@@ -779,9 +730,9 @@
     "CFrame": {
      "CFrame": {
       "position": [
-       7.9657,
-       6.91,
-       -15.74
+       6.8875,
+       6.955,
+       -15.62
       ],
       "orientation": [
        [
@@ -803,8 +754,8 @@
      }
     },
     "Size": [
-     1.0726,
-     7.72,
+     1.079,
+     7.73,
      0.12
     ],
     "Color": [
@@ -828,9 +779,9 @@
     "CFrame": {
      "CFrame": {
       "position": [
-       6.8971,
-       6.915,
-       -15.8
+       5.8125,
+       6.96,
+       -15.68
       ],
       "orientation": [
        [
@@ -852,8 +803,8 @@
      }
     },
     "Size": [
-     1.0686,
-     7.75,
+     1.075,
+     7.76,
      0.12
     ],
     "Color": [
@@ -877,9 +828,9 @@
     "CFrame": {
      "CFrame": {
       "position": [
-       5.8286,
-       6.91,
-       -15.74
+       4.7375,
+       6.955,
+       -15.62
       ],
       "orientation": [
        [
@@ -901,8 +852,8 @@
      }
     },
     "Size": [
-     1.0726,
-     7.72,
+     1.079,
+     7.73,
      0.12
     ],
     "Color": [
@@ -926,9 +877,9 @@
     "CFrame": {
      "CFrame": {
       "position": [
-       4.76,
-       6.915,
-       -15.8
+       3.6625,
+       6.96,
+       -15.68
       ],
       "orientation": [
        [
@@ -950,8 +901,8 @@
      }
     },
     "Size": [
-     1.0686,
-     7.75,
+     1.075,
+     7.76,
      0.12
     ],
     "Color": [
@@ -975,9 +926,9 @@
     "CFrame": {
      "CFrame": {
       "position": [
-       3.6914,
-       6.91,
-       -15.74
+       2.5875,
+       6.955,
+       -15.62
       ],
       "orientation": [
        [
@@ -999,106 +950,8 @@
      }
     },
     "Size": [
-     1.0726,
-     7.72,
-     0.12
-    ],
-    "Color": [
-     0.6588,
-     0.8471,
-     0.9412
-    ],
-    "Material": "SmoothPlastic",
-    "Anchored": true,
-    "CanCollide": false,
-    "CanTouch": false,
-    "CastShadow": true,
-    "TopSurface": "Smooth",
-    "BottomSurface": "Smooth"
-   }
-  },
-  {
-   "name": "CleanACat_Prop_ClosedSpa",
-   "className": "Part",
-   "properties": {
-    "CFrame": {
-     "CFrame": {
-      "position": [
-       2.6229,
-       6.915,
-       -15.8
-      ],
-      "orientation": [
-       [
-        1.0,
-        0.0,
-        0.0
-       ],
-       [
-        0.0,
-        1.0,
-        0.0
-       ],
-       [
-        0.0,
-        0.0,
-        1.0
-       ]
-      ]
-     }
-    },
-    "Size": [
-     1.0686,
-     7.75,
-     0.12
-    ],
-    "Color": [
-     0.5608,
-     0.8275,
-     0.9961
-    ],
-    "Material": "SmoothPlastic",
-    "Anchored": true,
-    "CanCollide": false,
-    "CanTouch": false,
-    "CastShadow": true,
-    "TopSurface": "Smooth",
-    "BottomSurface": "Smooth"
-   }
-  },
-  {
-   "name": "CleanACat_Prop_ClosedSpa",
-   "className": "Part",
-   "properties": {
-    "CFrame": {
-     "CFrame": {
-      "position": [
-       1.5543,
-       6.91,
-       -15.74
-      ],
-      "orientation": [
-       [
-        1.0,
-        0.0,
-        0.0
-       ],
-       [
-        0.0,
-        1.0,
-        0.0
-       ],
-       [
-        0.0,
-        0.0,
-        1.0
-       ]
-      ]
-     }
-    },
-    "Size": [
-     1.0726,
-     7.72,
+     1.079,
+     7.73,
      0.12
     ],
     "Color": [
@@ -1124,7 +977,7 @@
       "position": [
        8.67,
        7.125,
-       -15.84
+       -15.72
       ],
       "orientation": [
        [
@@ -1173,7 +1026,7 @@
       "position": [
        8.33,
        7.125,
-       -15.84
+       -15.72
       ],
       "orientation": [
        [
