@@ -53,6 +53,10 @@ PASSES = [
     # Derek 2026-11-27: the pass is "Extra Worker", not the helper's name; the dev pass made as "Lou" is renamed
     ("Lou", "Extra Worker", 249, "A third helper, with his own wash stand.", ("Lou",)),
     ("SecondPetSlot", "Second pet slot", 249, "A second pet for you and every helper."),
+    # Every Pass (issues 2475, 2481): every pass in the game and every new one; sold only with allPasses on and only
+    # while it saves the player Robux (AllPassesRules). Never on the launch sale (NO_SALE). Its id goes in
+    # AllPassesRules.IDS_BY_GAME, not Passes.
+    ("AllPasses", "Every Pass", 599, "Every game pass in Clean a Cat, and every new pass we add later, in one purchase. Not the Starter Pack, CatPass, crates or other items bought with Robux."),
 ]
 PRODUCTS = [
     ("FinishTier1", "Finish now (5 minutes)", 5, "Finishes a build with 5 minutes or less left."),
@@ -84,6 +88,7 @@ ICONS = {
     "GoldenSponge": "CleanACat_UI_Shop_GoldenSponge.png",
     "Lou": "CleanACat_UI_Shop_ExtraWorker.png",
     "SecondPetSlot": "CleanACat_UI_Shop_PetSlot2.png",
+    "AllPasses": "CleanACat_UI_Shop_EveryPass.png",
     "FinishTier1": "CleanACat_UI_Shop_Finish1.png",
     "FinishTier2": "CleanACat_UI_Shop_Finish2.png",
     "FinishTier3": "CleanACat_UI_Shop_Finish3.png",
@@ -314,7 +319,7 @@ def make(kind, wanted, keys, universe, confirm, summary):
 
 
 # Keys the launch sale never cuts (SaleRules.NO_SALE; change both together).
-NO_SALE = {"DoubleCoins"}
+NO_SALE = {"DoubleCoins", "AllPasses"}
 
 
 def sale_price(regular, our_key=None):
