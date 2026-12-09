@@ -309,9 +309,27 @@ local function placeBoard(wanted: boolean)
 	local wood = Color3.fromHex("8A5A3C")
 	local cream = Color3.fromHex("FFF4DC")
 	local gold = Color3.fromHex("F5C542")
-	part(model, "PH_SupportersPostL", Vector3.new(0.6, 11.8, 0.6), spot * CFrame.new(-4.5, 5.9, 0), wood)
-	part(model, "PH_SupportersPostR", Vector3.new(0.6, 11.8, 0.6), spot * CFrame.new(4.5, 5.9, 0), wood)
-	part(model, "PH_SupportersPanel", Vector3.new(8.4, 9.6, 0.5), spot * CFrame.new(0, 6.6, 0), cream)
+	part(
+		model,
+		"PH_SupportersPostL",
+		Vector3.new(0.6, 11.8, 0.6),
+		spot * CFrame.new(-4.5, 5.9, 0),
+		wood
+	)
+	part(
+		model,
+		"PH_SupportersPostR",
+		Vector3.new(0.6, 11.8, 0.6),
+		spot * CFrame.new(4.5, 5.9, 0),
+		wood
+	)
+	part(
+		model,
+		"PH_SupportersPanel",
+		Vector3.new(8.4, 9.6, 0.5),
+		spot * CFrame.new(0, 6.6, 0),
+		cream
+	)
 	part(model, "PH_SupportersTop", Vector3.new(9.6, 0.6, 0.9), spot * CFrame.new(0, 11.7, 0), gold)
 	local screen = part(
 		model,
