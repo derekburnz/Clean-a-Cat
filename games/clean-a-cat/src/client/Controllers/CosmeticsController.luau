@@ -3,6 +3,9 @@
 -- keeps what the server last said the player owns and has on (the PassWear remote, PassWearService) and the Player
 -- attribute CollectionCount (switch collectionBonus, issue 2191), and sends a tap on a tile through the one wear path
 -- there is (PassWearRules.REMOTE: a kind and an item, or "none"). The server puts on only what the save owns.
+-- (signDecor, issue 2611) The spa name sign trims the player owns (the Player attributes SignDecorRules.OWNED_ATTRIBUTE
+-- and ATTRIBUTE, SignDecorService) join the Spa looks tab after the looks that can be tapped, before the locked ones,
+-- one tile each; a tap turns that trim on or off through SignDecorRules.REMOTE.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -12,6 +15,7 @@ local CosmeticsViewRules = require(Shared:WaitForChild("CosmeticsViewRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local PassWearRules = require(Shared:WaitForChild("PassWearRules"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
+local SignDecorRules = require(Shared:WaitForChild("SignDecorRules"))
 
 local UI = require(script.Parent.Parent:WaitForChild("UI"))
 
@@ -51,6 +55,26 @@ local function refresh()
 	for _, tab in CosmeticsViewRules.TABS do
 		tiles[tab.kind] = CosmeticsViewRules.tiles(tab.kind, wear, collection, shards)
 	end
+	if LiveFlags.isOn(SignDecorRules.FLAG) then
+		local trims = SignDecorRules.tiles(
+			SignDecorRules.parse(player:GetAttribute(SignDecorRules.OWNED_ATTRIBUTE)),
+			SignDecorRules.parse(player:GetAttribute(SignDecorRules.ATTRIBUTE))
+		)
+		local looks = tiles[PassWearRules.THEME] or {}
+		local merged: { CosmeticsViewRules.Tile } = {}
+		local placed = false
+		for _, each in looks do
+			if not placed and each.state == "locked" then
+				placed = true
+				table.move(trims, 1, #trims, #merged + 1, merged)
+			end
+			table.insert(merged, each)
+		end
+		if not placed then
+			table.move(trims, 1, #trims, #merged + 1, merged)
+		end
+		tiles[PassWearRules.THEME] = merged
+	end
 	UI.setCosmetics({
 		top = CosmeticsViewRules.top(
 			collection,
@@ -69,17 +93,27 @@ function CosmeticsController.Start()
 		refresh()
 	end)
 	UI.onCosmeticsWear(function(kind: string, item: string)
+		local trim = SignDecorRules.trimOfKind(kind)
+		if trim ~= nil then
+			if on() and LiveFlags.isOn(SignDecorRules.FLAG) then
+				Remotes.event(SignDecorRules.REMOTE):FireServer(trim, item ~= PassWearRules.NONE)
+			end
+			return
+		end
 		if on() and wear ~= nil and table.find(PassWearRules.KINDS, kind) then
 			Remotes.event(PassWearRules.REMOTE):FireServer(kind, item)
 		end
 	end)
 	player:GetAttributeChangedSignal(CollectionRules.COUNT_ATTRIBUTE):Connect(refresh)
+	player:GetAttributeChangedSignal(SignDecorRules.ATTRIBUTE):Connect(refresh)
+	player:GetAttributeChangedSignal(SignDecorRules.OWNED_ATTRIBUTE):Connect(refresh)
 	for _, flag in
 		{
 			CosmeticsViewRules.FLAG,
 			CollectionRules.FLAG,
 			PassWearRules.FLAG,
 			CosmeticsViewRules.GACHA_FLAG,
+			SignDecorRules.FLAG,
 		}
 	do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)

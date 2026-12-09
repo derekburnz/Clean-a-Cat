@@ -21,7 +21,8 @@ The gate name sign on the town ring (`town.py` `_gate_sign`, its face `_Gate<k>_
 Picture: shared folder `model/issue-2580/sign-decor-sheet.png` (three signs: all winter trims, Neon tier, Gold tier with a wreath; a customer for scale).
 
 ## Rules
-- **Owned is enough, no pick.** A trim shows while its source is owned; the look need not be worn in the spa. No menu change. Winter looks count while they count as owned for wearing (`christmasEvent` or `collectionBonus` on, as `PassWearService`).
+- **Owned is enough.** A trim shows as soon as its source is owned; the look need not be worn in the spa.
+- **On or off in Looks > Spa looks (issue 2611).** One tile per owned trim, after the looks that can be tapped and before the locked ones; its picture is what gives it (the Spa Sign build's or the Winter Bells look's). Tap to take it off the sign, tap again to put it back. Owned only (no locked trim tiles), no luck chip. The trims turned off are kept as letters in the save's `catPass.wear.signOff` (no new save field); the server checks the save owns the trim (`RequestSignDecor`). Winter looks count while they count as owned for wearing (`christmasEvent` or `collectionBonus` on, as `PassWearService`).
 - **Looks only.** No perk, not in the collection count, nothing new sold, no odds involved. The Spa Sign builds keep their own rare cat perk; the Winter Bells looks keep theirs.
 - **Everyone sees it.** The server works the list out from the save and sets the Player attribute `SignDecor`; each client draws every owner's trims. No remote, no save field.
 - **Free plot:** a plain sign.
@@ -31,5 +32,4 @@ Picture: shared folder `model/issue-2580/sign-decor-sheet.png` (three signs: all
 
 ## Follow-ups
 1. Model, issue 2603: take the winter town's row of bulbs off the gate signs (`winter_kit.gate`), so the Lights trim is the only sign lights and a plain sign stays plain. After PR 2592 merges (same function).
-2. UI, not filed, only if players ask: a sign row in Looks > Spa looks to turn each owned trim on or off (saved in `catPass.wear`), after the Looks window work (issues 2552, 2578) lands.
-3. Design, not filed, later: trims for non-winter looks (the CatPass themes Mint, Peach, Lilac as a coloured ribbon) and a Gingerbread trim.
+2. Design, not filed, later: trims for non-winter looks (the CatPass themes Mint, Peach, Lilac as a coloured ribbon) and a Gingerbread trim.

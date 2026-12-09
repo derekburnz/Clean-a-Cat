@@ -62,6 +62,9 @@ Remotes.ClientToServer = {
 	"RequestPassWear", -- (kind: "outfit" | "theme", item: an id of PassWearRules.ITEMS or "none")  2 a second (burst 4);
 	-- switches catPass and passWear on, save loaded, the save owns the item: puts it on, or takes the kind off for
 	-- "none" (PassWearService)
+	"RequestSignDecor", -- (id: one of SignDecorRules.IDS, on: boolean)  2 a second (burst 4); switches signDecor and
+	-- catPass on, save loaded, the save owns that trim: shows it on the gate name sign or hides it (SignDecorService,
+	-- issue 2611)
 	"RequestOpenCrate", -- (kind: one of CrateRules.KINDS)  1 a second; the save holds one: the pet is rolled and kept
 	"RequestPlacePet", -- (petId: int, slot: string?)  2 a second; one of CrateRules.slots, or nil for the pen
 	"RequestFusePets", -- (a: int, b: int, c: int)  1 a second; three different pets, same kind and star, below star 3
