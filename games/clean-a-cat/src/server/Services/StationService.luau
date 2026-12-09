@@ -499,7 +499,6 @@ local function drawInto(
 		index: any?,
 		pets: any?,
 		expansionUnlocked: any?,
-		readyBuilds: any?,
 	},
 	isOn: (flag: string) -> boolean,
 	builderShown: boolean?
@@ -563,10 +562,7 @@ local function drawInto(
 	-- while something builds
 	local shown = if builderShown ~= nil
 		then builderShown
-		else not isOn(BuilderAwayRules.FLAG) or BuilderAwayRules.busy(
-			save.builds,
-			save.readyBuilds
-		)
+		else not isOn(BuilderAwayRules.FLAG) or kittenBuild ~= nil
 	drawKitten(folder, assets :: Instance, slot, kittenBuild, shown)
 	-- noVipRoom (issue 1063): no VIP Room at all; its doorway is walled in by Model-Agent's fill piece
 	if not BuildRules.shown(SpaLayout.VIP_ID, isOn) then
@@ -656,7 +652,7 @@ function StationService.refresh(player: Player)
 	end
 	-- (builderAway) the builder stands only while a build or upgrade runs or waits for its tap, and a few seconds
 	-- after the last one; then this draws the plot again without him
-	local busy = BuilderAwayRules.busy(save.builds, save.readyBuilds)
+	local busy = BuilderAwayRules.busy(save.builds, LiveFlags.isOn(BuildRules.TUBS_FLAG))
 	local shown, state = BuilderAwayRules.step(
 		LiveFlags.isOn(BuilderAwayRules.FLAG),
 		busy,
