@@ -30,7 +30,7 @@ The Pets window has one crates row. It shows one picture (the first kind held), 
 
 ## More variety: next steps (not built here)
 1. **Gold crates (issue 2628, switch `goldCrates`).** Gold Bubble, Gold Garden and Gold Royal Crates: the plain crate's pets, Epic 75% and Legendary 25% only, no luck counter. Earned only, never sold: the 10th, 15th and 20th tier of a Trophies track give one in place of that tier's normal crate. They show on the Crates window while held, with a gold band and a gold star on the crate picture; their own gold pictures are a model follow-up (the plain picture stands in).
-2. **Snow Crate (issue 2637, after the event).** A winter crate with about eight new winter pets (scarf, earmuffs, snowflake coats) that do "more bells", earned from the Winter Bells shop and advent, only during the event. Needs eight pet models and portraits (model area, Blender package, Derek's uploads), so it is a decision for Derek because of the event date.
+2. **Snow Crate (issue 2637, switch `snowCrate`).** Spec in `snow-crate.md`: eight winter pets whose bonus is more bells while a winter event runs (tips the rest of the year), earned only from a bells row at the Event Booth and advent doors 12 and 22, odds shown before every buy and open.
 3. **A crate reel per crate.** The roll's strip could use the crate's colour in its band, so the crate is seen while it spins (motion-fx).
 
 Rules for any new crate: odds shown before any open or buy, earned crates never pushed, no timers or near misses, a paid one only through `CrateShopService.readPolicy` (maturity Minimal).
