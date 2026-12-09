@@ -251,7 +251,8 @@ function WindowTabs.show(window: string, frame: GuiObject)
 	local function place()
 		local left = titleBox.Position.X.Offset + titleBox.AbsoluteSize.X / scale + AFTER_TITLE
 		if closeBox and closeBox.AbsoluteSize.X > 0 then
-			local clear = (closeBox.AbsolutePosition.X - bandBox.AbsolutePosition.X) / scale - CLOSE_GAP
+			local clear = (closeBox.AbsolutePosition.X - bandBox.AbsolutePosition.X) / scale
+				- CLOSE_GAP
 			left = math.max(titleBox.Position.X.Offset, math.min(left, clear - rowW))
 		end
 		holder.Position = UDim2.new(0, left, 0.5, 0)
