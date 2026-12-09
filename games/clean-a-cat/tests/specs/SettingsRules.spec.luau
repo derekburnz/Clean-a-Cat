@@ -162,7 +162,7 @@ return function()
 			local extra = good()
 			extra.coins = 5
 			expect(SettingsRules.parse(extra)).to.equal(nil)
-			local numbered = good()
+			local numbered = good() :: { [any]: any }
 			numbered[1] = true
 			expect(SettingsRules.parse(numbered)).to.equal(nil)
 		end)
