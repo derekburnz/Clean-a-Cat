@@ -1434,6 +1434,15 @@ local function payPhoto(player: Player, cat: SpaRules.Cat)
 		extra = more
 		coins += friendExtra
 	end
+	-- Roblox Plus (switch plusPerks, issue 2531): PlusRules.COIN_SHARE of the pay so far, added after the coin passes
+	-- so they never multiply it; its own line. Required here to spare a top level local.
+	local plusExtra = 0
+	if LiveFlags.isOn("plusPerks") then
+		local PlusService = require(script.Parent:WaitForChild("PlusService")) :: any
+		local PlusRules =
+			require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("PlusRules")) :: any
+		plusExtra = PlusRules.coinExtra(coins, PlusService.isMember(player), true)
+	end
 	-- 2x Coins and the Golden Sponge (switch passes, issue 518): on top of this hand wash's whole pay, its own line
 	local function owns(key: string): boolean
 		return PassService.owns(player, key)
@@ -1444,6 +1453,11 @@ local function payPhoto(player: Player, cat: SpaRules.Cat)
 		more.passLine = Passes.handLine(owns)
 		extra = more
 		coins += passExtra
+	end
+	if plusExtra > 0 then
+		more.plus = plusExtra
+		extra = more
+		coins += plusExtra
 	end
 	local beforeLucky = coins
 	-- Lucky Hour (switch checkinPlus, issue 1286; the check in card's day 3): this hand wash's whole pay again, its own
@@ -2008,7 +2022,7 @@ function SpaService.Start()
 	end
 	-- (rareMore) a switch that changes the chances changes them for the very next roll, so everyone's shown tier
 	-- moves in the same moment: the board, the Index and the line never print the table the rolls just left.
-	for _, flag in { CatRules.RARE_MORE_FLAG, CatRules.GRADE_STARS_FLAG } do
+	for _, flag in { CatRules.RARE_MORE_FLAG, CatRules.GRADE_STARS_FLAG, CatRules.BALANCE_FLAG } do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
 			:Connect(function()
 				for _, player in Players:GetPlayers() do

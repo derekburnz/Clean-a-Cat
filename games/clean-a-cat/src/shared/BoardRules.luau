@@ -15,6 +15,11 @@
 --          once the date has passed. No countdown.
 -- A picture is the name of one of our own icons (Icons.IMAGES), never a raw asset id: devices skip a name they do not
 -- know. Text is at most TEXT_MAX letters. Pure, so tests/specs/BoardRules.spec.luau covers it.
+-- (issue 2605, switch boardUpdates) The game's own updates also come from the repo: one file per update in the folder
+-- UPDATES_FOLDER beside this module (src/shared/BoardUpdates/<date>-<key>.luau), each returning
+-- { icon, name, date, flag? }. An update with `flag` shows only while that switch is on, so nothing unreleased shows.
+-- BoardService adds them to the DataStore's news (withUpdates); a DataStore entry with the same name wins. Every
+-- player-facing feature PR adds its one file (library/areas/gameplay/CONTEXT.md).
 
 local BoardRules = {}
 
@@ -30,6 +35,9 @@ BoardRules.SCREEN = "Screen" -- the part that takes the board's SurfaceGui
 BoardRules.WINDOW = "Board"
 BoardRules.READ_SECONDS = 600
 BoardRules.SHOWN_NEWS = 3
+BoardRules.SHOWN_NEWS_FULL = 8 -- (boardUpdates) on the board's screen while no ideas show: two rows of four
+BoardRules.UPDATES_FLAG = "boardUpdates"
+BoardRules.UPDATES_FOLDER = "BoardUpdates"
 BoardRules.SHOWN_IDEAS = 6
 BoardRules.WINDOW_MAX = 12
 BoardRules.NEW_DAYS = 7
@@ -43,6 +51,7 @@ export type News = { icon: string, name: string, date: string }
 export type Idea = { icon: string, name: string }
 export type Next = { date: string, icon: string }
 export type Board = { news: { News }, ideas: { Idea }, next: Next? }
+export type Update = { icon: string, name: string, date: string, flag: string? }
 
 local DAY = 24 * 3600
 local WEEKDAYS = { "Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat" }
@@ -100,19 +109,27 @@ function BoardRules.clean(raw: unknown): Board
 		return board
 	end
 	local value = raw :: { [string]: any }
+	local order: { [News]: number } = {}
 	if type(value.news) == "table" then
 		for _, entry in value.news :: { any } do
 			if type(entry) == "table" then
 				local icon, name = iconName(entry.icon), text(entry.name)
 				local date = if BoardRules.dayOf(entry.date) then entry.date :: string else nil
 				if icon and name and date then
-					table.insert(board.news, { icon = icon, name = name, date = date })
+					local news: News = { icon = icon, name = name, date = date }
+					table.insert(board.news, news)
+					order[news] = #board.news
 				end
 			end
 		end
 	end
+	-- newest first; one day's entries keep the order they came in
 	table.sort(board.news, function(a: News, b: News): boolean
-		return (BoardRules.dayOf(a.date) :: number) > (BoardRules.dayOf(b.date) :: number)
+		local dayA, dayB = BoardRules.dayOf(a.date) :: number, BoardRules.dayOf(b.date) :: number
+		if dayA ~= dayB then
+			return dayA > dayB
+		end
+		return order[a] < order[b]
 	end)
 	while #board.news > BoardRules.WINDOW_MAX do
 		table.remove(board.news)
@@ -135,6 +152,39 @@ function BoardRules.clean(raw: unknown): Board
 		end
 	end
 	return board
+end
+
+-- (boardUpdates) The DataStore's value `raw` with the repo's `updates` (the BoardUpdates files' tables, in the order
+-- they should show within a day) added after its own news, for clean. An update whose `flag` is not on by
+-- `isOn(flag)` is left out, and so is one whose name the DataStore already has. Ideas and next stay as they are.
+function BoardRules.withUpdates(
+	raw: unknown,
+	updates: { unknown },
+	isOn: (flag: string) -> boolean
+): { [string]: any }
+	local value: { [string]: any } = if type(raw) == "table" then raw :: { [string]: any } else {}
+	local news: { any } = {}
+	local names: { [string]: boolean } = {}
+	if type(value.news) == "table" then
+		for _, entry in value.news :: { any } do
+			table.insert(news, entry)
+			if type(entry) == "table" and type(entry.name) == "string" then
+				names[entry.name] = true
+			end
+		end
+	end
+	for _, update in updates do
+		if type(update) == "table" then
+			local entry = update :: { [string]: any }
+			local flag = entry.flag
+			local shows = flag == nil or (type(flag) == "string" and isOn(flag))
+			if shows and type(entry.name) == "string" and not names[entry.name] then
+				names[entry.name] = true
+				table.insert(news, { icon = entry.icon, name = entry.name, date = entry.date })
+			end
+		end
+	end
+	return { news = news, ideas = value.ideas, next = value.next }
 end
 
 -- The first `count` entries of a list whose picture `known(icon)` accepts (devices pass Icons.IMAGES's check).

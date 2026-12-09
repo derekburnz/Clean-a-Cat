@@ -1,0 +1,1 @@
+- Owner heads over the spas (ownerHeads, issue 2610): `shared/OwnerHeadRules.luau` (height, size, colours, name cut, picture), `client/Controllers/OwnerHeadController.luau` (one client-only anchor part and BillboardGui per owned plot in `Workspace.CleanACat_OwnerHeads`), spec `tests/specs/OwnerHeadRules.spec.luau`.
