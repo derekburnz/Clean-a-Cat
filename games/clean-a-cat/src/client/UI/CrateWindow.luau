@@ -652,7 +652,7 @@ local function drawLuck(p: Parts, s: Sizes, marks: CrateViewRules.LuckMarks?)
 		end
 	end
 	p.luck.Visible = marks ~= nil
-	local layout = p.luck:FindFirstChildOfClass("UIListLayout")
+	local layout = p.luck:FindFirstChildOfClass("UIListLayout") :: UIListLayout?
 	local bar = LiveFlags.isOn(CrateViewRules.LUCK_BAR_FLAG)
 	if layout then
 		layout.FillDirection = if bar
@@ -780,8 +780,8 @@ local function redraw()
 			nameMost = math.max(nameMost, measure(row.pet, s.name))
 			chanceMost = math.max(chanceMost, measure(row.chance, s.chance))
 		end
-		slots = { name = nameMost, chance = chanceMost, beside = true }
-		local listed = slots :: { name: number, chance: number, beside: boolean }
+		local listed = { name = nameMost, chance = chanceMost, beside = true }
+		slots = listed
 		for _, row in rows do
 			if nameMost + 8 + Kit.chipWidth(row.rarity) + FIT_SLACK > whoWidth(row, s, cellW) then
 				listed.beside = false
