@@ -137,8 +137,11 @@ return function()
 			save.workers.Jo = { level = 2 }
 			save.workers.Sam = { level = 1 }
 			state = GuideRules.state(save)
-			expect(state.thirdTub).to.equal(true)
-			expect(state.fourthTub).to.equal(true)
+			-- (issue 2305) a tub goal is done once the tub is finished; started has its own key
+			expect(state.thirdTub).to.equal(false)
+			expect(state.thirdTubStarted).to.equal(true)
+			expect(state.fourthTub).to.equal(false)
+			expect(state.fourthTubStarted).to.equal(true)
 			expect(state.garden).to.equal(true)
 			expect(state.secondTub).to.equal(false)
 			expect(state.indexClaim).to.equal(true)
@@ -321,7 +324,7 @@ return function()
 			error(`no PATH step {id}`)
 		end
 
-		it("holds the path in order, every id once, paying 2,700 coins in all", function()
+		it("holds the path in order, every id once, paying 2,810 coins in all", function()
 			local coins = 0
 			local seen: { [string]: boolean } = {}
 			for _, step in GuideRules.PATH do
@@ -329,7 +332,7 @@ return function()
 				expect(seen[step.id]).to.equal(nil)
 				seen[step.id] = true
 			end
-			expect(coins).to.equal(2700)
+			expect(coins).to.equal(2810)
 			expect(GuideRules.PATH[1].id).to.equal("wash1")
 			expect(GuideRules.PATH[#GuideRules.PATH].id).to.equal("garden")
 			-- the tier ups come before what they open, the visitor before the crate it gives
@@ -379,10 +382,13 @@ return function()
 			local state = GuideRules.state(save)
 			expect(state.playGift).to.equal(true)
 			expect(state.checkin).to.equal(true)
-			expect(state.seats1).to.equal(true)
+			-- (issue 2305) a build the next goal needs is done once finished; started is its own key, for the funnel
+			expect(state.seats1).to.equal(false)
+			expect(state.seats1Started).to.equal(true)
 			expect(state.counter1).to.equal(true)
 			expect(state.spaTier2).to.equal(true)
-			expect(state.spaTier3).to.equal(true)
+			expect(state.spaTier3).to.equal(false)
+			expect(state.spaTier3Started).to.equal(true)
 			expect(state.hotel).to.equal(false)
 			save.expansionUnlocked = true
 			expect(GuideRules.state(save).hotel).to.equal(true)
@@ -443,5 +449,193 @@ return function()
 			expect(step.id).to.equal("hireJo")
 			expect(guide.at).to.equal(base + place("playGift"))
 		end)
+	end)
+
+	-- Issue 2305 (Derek 2026-12-08: "it asked for garden upgrade once, but it wasn't even in the game"): walk each list
+	-- as a save would, against the real build tables and switches. Every goal that is shown must name a real thing,
+	-- and a build goal must be startable the moment it comes (BuildRules.canStart with coins to spare and the builder
+	-- free), from what the goals before it finished. A goal for something not offered must be skipped.
+	describe("every goal can be done when it comes (issue 2305)", function()
+		local Shared = game:GetService("ReplicatedStorage").Shared
+		local BuildRules = require(Shared.BuildRules)
+		local LiveFlags = require(Shared.LiveFlags)
+		local TelemetryRules = require(Shared.TelemetryRules)
+
+		local function offeredFor(isOn: (string) -> boolean, roomy: boolean): GuideRules.Offered
+			local set: { [string]: boolean } = {}
+			for _, id in BuildRules.offered(isOn, roomy) do
+				set[id] = true
+			end
+			return function(id: string): boolean
+				return set[id] == true
+			end
+		end
+
+		local function without(...: string): (string) -> boolean
+			local off = { ... }
+			return function(flag: string): boolean
+				return flag ~= GuideRules.SMALL_FLAG and table.find(off, flag) == nil
+			end
+		end
+
+		-- Walks `list` with the switches `isOn` on a plot (`roomy`: big or walk-in). Returns the ids shown, and the
+		-- first build goal that could not be started when it came, with the reason.
+		local function walk(
+			list: { GuideRules.Step },
+			isOn: (string) -> boolean,
+			roomy: boolean
+		): ({ string }, string?)
+			local offered = offeredFor(isOn, roomy)
+			local stations: { [string]: boolean } = {}
+			local shown: { string } = {}
+			for _, step in list do
+				if GuideRules.available(step, isOn, offered) then
+					table.insert(shown, step.id)
+					local id = step.build
+					if id then
+						local ok, why = BuildRules.canStart(
+							{
+								coins = math.huge,
+								stations = stations,
+								builds = {},
+							} :: any,
+							id,
+							isOn
+						)
+						if not ok then
+							return shown, `{step.id}: {why}`
+						end
+						-- a goal done on start leaves its build running: no later goal may count on it
+						if step.built then
+							stations[id] = true
+						end
+					end
+				end
+			end
+			return shown, nil
+		end
+
+		local SETS: { { name: string, isOn: (string) -> boolean } } = {
+			{ name = "dev (all on)", isOn = without() },
+			{ name = "spaTiers off", isOn = without("spaTiers") },
+			{ name = "buildLines and spaTiers off", isOn = without("buildLines", "spaTiers") },
+			{ name = "catHotel off", isOn = without("catHotel") },
+			{ name = "waitSeats off", isOn = without("waitSeats") },
+			{ name = "hotelWing off", isOn = without("hotelWing") },
+			{ name = "buildCatalogue off", isOn = without("buildCatalogue") },
+		}
+
+		it("names only real switches and real builds", function()
+			local switches: { [string]: boolean } = {}
+			for _, name in LiveFlags.KEYS do
+				switches[name] = true
+			end
+			for _, list in { GuideRules.STEPS, GuideRules.PATH } do
+				for _, step in list do
+					for _, flag in step.flags do
+						expect(`{step.id}:{flag}:{switches[flag] == true}`).to.equal(
+							`{step.id}:{flag}:true`
+						)
+					end
+					if step.build then
+						expect(BuildRules.ITEMS[step.build] ~= nil).to.equal(true)
+					end
+				end
+			end
+		end)
+
+		it(
+			"asks for every PATH build only once it can be started, on either plot and switch set",
+			function()
+				for _, set in SETS do
+					for _, roomy in { false, true } do
+						local _, stuck = walk(GuideRules.PATH, set.isOn, roomy)
+						expect(`{set.name}, big {roomy}: {stuck or "ok"}`).to.equal(
+							`{set.name}, big {roomy}: ok`
+						)
+					end
+				end
+			end
+		)
+
+		it(
+			"asks for every STEPS build only once it can be started while spaTiers is off",
+			function()
+				for _, set in SETS do
+					if not set.isOn("spaTiers") then
+						for _, roomy in { false, true } do
+							local _, stuck = walk(GuideRules.STEPS, set.isOn, roomy)
+							expect(`{set.name}, big {roomy}: {stuck or "ok"}`).to.equal(
+								`{set.name}, big {roomy}: ok`
+							)
+						end
+					end
+				end
+			end
+		)
+
+		it(
+			"puts every save on PATH while spaTiers is on, as STEPS asks for the Third Tub before its tier",
+			function()
+				expect(GuideRules.pathOn(without("goalPath"))).to.equal(true)
+				expect(GuideRules.pathOn(without("goalPath", "spaTiers"))).to.equal(false)
+				expect(GuideRules.pathOn(without("spaTiers"))).to.equal(true)
+				local _, stuck = walk(GuideRules.STEPS, without(), false)
+				expect(stuck ~= nil).to.equal(true) -- the reason pathOn takes spaTiers
+			end
+		)
+
+		it(
+			"skips the Garden where the hotel wing parks it, and keeps it on the small plot",
+			function()
+				local big = walk(GuideRules.PATH, without(), true)
+				local small = walk(GuideRules.PATH, without(), false)
+				expect(table.find(big, "garden")).to.equal(nil)
+				expect(table.find(small, "garden") ~= nil).to.equal(true)
+				-- a save at the Garden on a big plot moves on to Wash N cats, with Claim on and off
+				local base = GuideRules.PATH_BASE
+				local at = base + #GuideRules.PATH
+				expect(GuideRules.PATH[#GuideRules.PATH].id).to.equal("garden")
+				local offered = offeredFor(without(), true)
+				local guide = { at = at, count = 0 }
+				expect(GuideRules.ready(guide, GuideRules.state(owned()), without(), offered)).to.equal(
+					false
+				)
+				expect(guide.at).to.equal(at + 1)
+				expect((GuideRules.stepAt(guide.at) :: GuideRules.Step).id).to.equal("washMore")
+				local settled = { at = at, count = 0 }
+				GuideRules.settle(settled, GuideRules.state(owned()), without(), false, offered)
+				expect(settled.at).to.equal(at + 1)
+			end
+		)
+
+		it(
+			"waits for a tier up to finish before the next goal, and the funnel still logs its start",
+			function()
+				local save = owned()
+				save.builds = { room = { item = "SpaTier2" } }
+				local state = GuideRules.state(save)
+				expect(state.spaTier2).to.equal(false)
+				expect(state.spaTier2Started).to.equal(true)
+				local facts = TelemetryRules.v3Facts({
+					suds = 0,
+					stars = 0,
+					tools = {},
+					bows = {},
+					stations = {},
+					workers = {},
+					pets = {},
+					funnel = {},
+				}, state, nil, { box = 1, done = 2 })
+				expect(facts.spa_tier_2_started).to.equal(true)
+				expect(facts.spa_tier_2).to.equal(false)
+				save.builds = { station = { item = "ThirdTub" } }
+				save.stations = { SpaTier2 = true }
+				local later = GuideRules.state(save)
+				expect(later.thirdTub).to.equal(false)
+				expect(later.thirdTubStarted).to.equal(true)
+				expect(later.spaTier2).to.equal(true)
+			end
+		)
 	end)
 end
