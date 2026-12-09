@@ -156,24 +156,22 @@ function TownPropRules.ringRadius(asset: string): number?
 	return math.max(found.size.X, found.size.Z) / 2 + TownPropRules.RING_MARGIN
 end
 
--- The spot `turn` degrees round `centre` from `from` and `radius` studs out, at `from`'s height, its -Z facing the
--- fountain like every Spot_.
-function TownPropRules.spreadFrame(
-	from: CFrame,
+-- The point `turn` degrees round `centre` from `from` and `radius` studs out, at `from`'s height (the map's bearing:
+-- a point at bearing a is (sin a, cos a), and a turn adds to a). Plain Vector3 maths, so specs cover it.
+function TownPropRules.spreadPoint(
+	from: Vector3,
 	centre: Vector3,
 	turn: number,
 	radius: number
-): CFrame
-	local out = Vector3.new(from.Position.X - centre.X, 0, from.Position.Z - centre.Z)
-	local dir = if out.Magnitude > 1e-3 then out.Unit else Vector3.new(0, 0, 1)
-	local turned = CFrame.Angles(0, math.rad(turn), 0):VectorToWorldSpace(dir)
-	local at =
-		Vector3.new(centre.X + turned.X * radius, from.Position.Y, centre.Z + turned.Z * radius)
-	return CFrame.lookAt(at, Vector3.new(centre.X, at.Y, centre.Z))
+): Vector3
+	local bearing = math.atan2(from.X - centre.X, from.Z - centre.Z) + math.rad(turn)
+	return Vector3.new(
+		centre.X + math.sin(bearing) * radius,
+		from.Y,
+		centre.Z + math.cos(bearing) * radius
+	)
 end
 
--- The frame of `station`'s spot: the town's Spot_<station> from `find` (name to world frame), nil when it has none.
--- With `spread` (stationLayout on) a station in SPREAD stands at its own spot round the fountain instead.
 -- Townsfolk that have a Winter model (Model-Agent's CleanACat_NPC_Townsfolk_<Name>Winter), issue 2364.
 TownPropRules.WINTER_TOWNSFOLK = table.freeze({ "Bea", "Mo", "Pip", "Theo" })
 
@@ -186,6 +184,9 @@ function TownPropRules.winterLook(look: string, winter: boolean): string
 	return look
 end
 
+-- The frame of `station`'s spot: the town's Spot_<station> from `find` (name to world frame), nil when it has none.
+-- With `spread` (stationLayout on) a station in SPREAD stands at its own spot round the fountain instead, its -Z
+-- facing the fountain like every Spot_.
 function TownPropRules.spotFrame(
 	station: string,
 	find: (string) -> CFrame?,
@@ -197,12 +198,9 @@ function TownPropRules.spotFrame(
 		local a = find(TownPropRules.SPOT_PREFIX .. TownPropRules.ACROSS[1])
 		local b = find(TownPropRules.SPOT_PREFIX .. TownPropRules.ACROSS[2])
 		if from and a and b then
-			return TownPropRules.spreadFrame(
-				from,
-				(a.Position + b.Position) / 2,
-				moved.turn,
-				moved.radius
-			)
+			local centre = (a.Position + b.Position) / 2
+			local at = TownPropRules.spreadPoint(from.Position, centre, moved.turn, moved.radius)
+			return CFrame.lookAt(at, Vector3.new(centre.X, at.Y, centre.Z))
 		end
 	end
 	return find(TownPropRules.SPOT_PREFIX .. station)
