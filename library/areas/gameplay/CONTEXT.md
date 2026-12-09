@@ -20,8 +20,9 @@ Do NOT load: other areas' folders, `docs/growth/`, studio reports.
 
 ## Process
 1. Claim, build on your branch. Add the switch and its go-live line, each a new file (`tools/addflag.py` here writes both; `library/_shared/rules.md` section 5).
-2. Prepush, PR with the test plan and the old-server answer for any save change, Review-QA, merge.
-3. Confirm the publish's upload job ran and the switch turned on in dev. Player-facing change: a short checklist for Derek's dev test, via the coordinator.
+2. **Board line** (issue 2605, Derek 2026-12-09: he tracks what is done on the town Thank You board): a PR that adds or changes something players see also adds one file `games/clean-a-cat/src/shared/BoardUpdates/<YYYY-MM-DD>-<key>.luau` returning `{ icon, name, date, flag }`: an uploaded `Icons.IMAGES` name, at most 24 letters a child can read, the merge day, and the feature's switch (the line shows only while it is on). One file each, so two PRs never conflict. `tools/board-updates.sh` checks the files and lists merged PRs since the newest one.
+3. Prepush, PR with the test plan and the old-server answer for any save change, Review-QA, merge.
+4. Confirm the publish's upload job ran and the switch turned on in dev. Player-facing change: a short checklist for Derek's dev test, via the coordinator.
 
 ## May dispatch
 `publish.yml`, `flags.yml` (dev or studio, to turn something off, bring the Studio store in step, or `new-on` after a hand publish), `watch.yml`, `upload-asset.yml` (one run at a time; a queued dispatch behind a pending one is cancelled). Never a live target or `restart-servers.yml` without Derek's own words.
@@ -52,7 +53,7 @@ Do NOT load: other areas' folders, `docs/growth/`, studio reports.
 - **Christmas items:** `ChristmasRules.buffs` had no caller after PR 2077; buffs go through `PerkRules` inside the existing caps (Review-QA's condition, `library/areas/review-qa/status.md`).
 
 ## Files here
-- `tools/`: `nextpr.sh`, `openpr.sh`, `lsp.sh` (CI's luau-lsp on a worktree), `addflag.py <repo root> <key> '<what it does>' '<go-live line>'`, `shot.js` (UI gate SVG to PNG), `chain.sh`, `waitpub.sh` (wait for a publish run). Set `THREAD_BRANCH` and `S` first; they assume the game repo at `/home/claude/Clean-a-Cat`, so pass your path.
+- `tools/`: `board-updates.sh` (the Thank You board's update files, above), `nextpr.sh`, `openpr.sh`, `lsp.sh` (CI's luau-lsp on a worktree), `addflag.py <repo root> <key> '<what it does>' '<go-live line>'`, `shot.js` (UI gate SVG to PNG), `chain.sh`, `waitpub.sh` (wait for a publish run). Set `THREAD_BRANCH` and `S` first; they assume the game repo at `/home/claude/Clean-a-Cat`, so pass your path.
 - `tool-trials-1803.md`: tool trials, keep or remove asked on 2026-12-15.
 - `build-catalogue-2026-11-30.md`: the reasons behind the builds catalogue numbers (final numbers are in `tuning.md`).
 - `portraits-2026-11-30-sha256.txt`, `uploads-2026-11-28/`: records of group uploads, so nobody uploads the same pictures twice.
