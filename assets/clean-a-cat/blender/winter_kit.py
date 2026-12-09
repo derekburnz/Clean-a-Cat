@@ -185,7 +185,16 @@ def gate(b, g, k):
     f.base(b, (0, 0, top - 0.03), (w + 1.9, 0.86, 0.25), SNOW)
     for sx in (1, -1):
         f.base(b, (sx * (w / 2 + 0.55), 0.06, -0.02), (1.5, 1.5, 0.5), SNOW)
-    wreath(b, g, f, (0, 0, top + 0.86), r=0.72, t=0.34, berries=False)                    # standing on the roof, in its snow
+    # the wreath stands on the roof's snow (issue 2534: its bow and tails hung down into the roof and read as inside
+    # the sign): the ring's two low blocks sunk 0.03 into the snow's top, its bow on its top, tails left off
+    r, t, snow = 0.72, 0.34, top + 0.22
+    a = math.radians(67.5)                                                 # the low blocks' angle off the upright
+    seg = 2 * r * math.tan(math.pi / 8) + t * 0.42
+    low = r * math.sin(a) + (t / 2) * math.sin(a) + (seg / 2) * math.cos(a)   # middle to a low block's lowest corner
+    zc = snow - 0.03 + low
+    wreath(b, g, f, (0, 0, zc), r=r, t=t, berries=False, bowed=False)
+    bow(b, f, (0, -0.21, zc + r), k=r / 0.8, tails=False)
+    f.box(g, (0, -0.15 - 0.24 * r / 0.8, zc + r), (0.1, 0.06, 0.1), "gold_light")
     for j in range(5):                                                     # bulbs under the roof's front edge
         lx = (j - 2) * (w + 1.0) / 5
         f.box(g, (lx, -0.36, top - 0.3 - 0.13 + 0.03), (0.26, 0.2, 0.26), BULBS[(j + k) % len(BULBS)])
