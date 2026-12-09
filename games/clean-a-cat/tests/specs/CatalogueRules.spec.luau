@@ -323,15 +323,11 @@ return function()
 			expect(math.abs(most - CatalogueRules.PATIENCE_CAP) < 1e-9).to.equal(true) -- 15 + 10 + 10, capped at 30
 		end)
 
-		it("fills the tip jar 25% faster with the Sun Deck, on top of the Garden", function()
-			local _, plain = BuildRules.jar({ SunDeck = true }, ON)
-			expect(plain).to.equal(1)
-			local _, deck = BuildRules.jar({ SunDeck = true }, PERKS)
-			expect(math.abs(deck - 1.25) < 1e-9).to.equal(true)
-			local gardenOn = flags({ "builds", "buildCatalogue", "sunDeck" })
-			local _, both = BuildRules.jar({ SunDeck = true, Garden = true }, gardenOn)
-			local _, gardenOnly = BuildRules.jar({ Garden = true }, gardenOn)
-			expect(math.abs(both - (gardenOnly + 0.25)) < 1e-9).to.equal(true) -- adds to the Garden's rate
+		it("keeps the Sun Deck as decor now the tip jar is gone (issue 2311)", function()
+			expect(CatalogueRules.PERKS.SunDeck.say).to.equal("Looks nice")
+			expect(BuildRules.refillSeconds({ SunDeck = true }, PERKS)).to.equal(
+				BuildRules.REFILL_START
+			)
 			expect(BuildRules.ITEMS.SunDeck.price).to.equal(45000)
 			expect(BuildRules.ITEMS.SunDeck.seconds).to.equal(20 * 3600)
 		end)

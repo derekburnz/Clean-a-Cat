@@ -133,29 +133,6 @@ return function()
 			expect(WaitAreaRules.freeSpot({ [1] = true, [2] = true, [3] = true })).to.equal(nil)
 		end)
 
-		it("moves the tip jar only with the switch on, on the big plot", function()
-			expect(WaitAreaRules.jarShift("SpotTipJar", true, true)).to.equal(
-				WaitAreaRules.JAR_SHIFT
-			)
-			expect(WaitAreaRules.jarShift("SpotTipJar", false, true)).to.equal(Vector3.zero)
-			expect(WaitAreaRules.jarShift("SpotTipJar", true, false)).to.equal(Vector3.zero)
-			expect(WaitAreaRules.jarShift("SpotTub", true, true)).to.equal(Vector3.zero)
-			-- the walk-in room's jar stands by the pickup end already
-			expect(WaitAreaRules.jarShift("SpotTipJar", true, true, true)).to.equal(Vector3.zero)
-			expect(WaitAreaRules.jarShift("SpotTipJar", true, true, false)).to.equal(
-				WaitAreaRules.JAR_SHIFT
-			)
-			-- the far end: past the sixth counter cat
-			local jar = (SpaLayout.plotSpotFor("SpotTipJar", true) :: any).position
-			local sixth = (SpaLayout.plotSpotFor("SpotCounterCat6", true) :: any).position
-			local moved = jar + WaitAreaRules.JAR_SHIFT
-			expect(moved.X > sixth.X + 1).to.equal(true)
-			-- and still on the counter top (x 0.79 to 21.61, z -17.7 to -13.6), the jar being 1.04 wide
-			expect(moved.X + 0.52 <= 21.61).to.equal(true)
-			expect(moved.Z - 0.52 >= -17.7 and moved.Z + 0.52 <= -13.6).to.equal(true)
-			expect(moved.Y).to.be.near(jar.Y, 1e-9)
-		end)
-
 		it("walks back from the counter, along the front, then in", function()
 			local points = WaitAreaRules.path(counter, inward, wait1)
 			expect(#points).to.equal(3)

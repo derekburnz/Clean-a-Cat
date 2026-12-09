@@ -407,38 +407,6 @@
      }
     },
     {
-     "name": "SpotTipJar",
-     "className": "Attachment",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         2.4,
-         2.78,
-         -14.2
-        ],
-        "orientation": [
-         [
-          1.0,
-          0.0,
-          0.0
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          1.0
-         ]
-        ]
-       }
-      }
-     }
-    },
-    {
      "name": "SpotSign",
      "className": "Attachment",
      "properties": {

@@ -56,29 +56,6 @@ function GiftRules.verifyGrant(
 	return { pet = member and not giftClaimed, coins = member and not coinsPaid }
 end
 
--- (switch townGift, issue 2175, Derek 2026-12-08: "a free cat instead in town circle that has a red exclamation mark at
--- a stand until opened") While the town ring is the placed layout, one stand on Bubble Square (TownPropRules' Gift
--- prop, TOWN_STAND, at the town's Spot_Gift) is everyone's gift stand, and no plot holds its own. The gift is still
--- per player, from the same save fields and the same checks. The stand's card opens from it at any time (no 7:00
--- light to wait for: the player walked there). A red ! (ALERT_NAME) floats over it, on each player's own device,
--- while a gift is left for them and until they open the card that visit. Off the ring the plot stands stay.
-GiftRules.TOWN_FLAG = "townGift"
-GiftRules.TOWN_STAND = "TownGift" -- TownPropRules.NAME_PREFIX .. "Gift", in Workspace.SpaPlots.Town.Stations
-GiftRules.ALERT_NAME = "GiftAlert" -- the red ! BillboardGui on the town stand (GiftController)
--- What a town Claim without the group answers (Derek 2026-12-08): never says the like was checked
-GiftRules.TOWN_NOT_YET_TEXT = "Like and join the group, then claim again!"
-
--- Whether the gift stand is the town's: the switch on and the ring placed.
-function GiftRules.inTown(townOn: boolean, ring: boolean): boolean
-	return townOn and ring
-end
-
--- Whether the red ! shows over the town stand: a gift is `left` for the player and they have not `seen` the card
--- this visit.
-function GiftRules.alert(left: boolean, seen: boolean): boolean
-	return left and not seen
-end
-
 export type State = { favourite: boolean, group: boolean, claimed: boolean }
 
 -- Whether the stand is lit at `played` seconds of play.

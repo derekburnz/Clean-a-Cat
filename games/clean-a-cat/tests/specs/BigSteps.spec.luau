@@ -49,7 +49,7 @@ return function()
 		it("gives every build a bonus of a tenth or more, and words that say the same", function()
 			for id in CatalogueRules.PERKS do
 				local perk = CatalogueRules.perk(id, true) :: CatalogueRules.Perk
-				for _, key in { "tips", "patience", "rarer", "speed", "wetTips", "rarePay", "jar" } do
+				for _, key in { "tips", "patience", "rarer", "speed", "wetTips", "rarePay" } do
 					local share = (perk :: any)[key]
 					if share ~= nil then
 						expect(share >= TENTH).to.equal(true)
@@ -69,9 +69,13 @@ return function()
 			expect((CatalogueRules.perk("RugSet", true) :: CatalogueRules.Perk).say).to.equal(
 				"Heart bars last 10% longer"
 			)
+			-- (issue 2311) but the Rooftop Sun Deck: its only bonus was the tip jar's, and with the jar gone it is decor
+			-- on Derek's call (2026-12-08) until he picks its new price
 			for id in CatalogueRules.PERKS do
 				local say = (CatalogueRules.perk(id, true) :: CatalogueRules.Perk).say
-				expect(string.find(say, "Looks nice", 1, true)).to.equal(nil)
+				if id ~= "SunDeck" then
+					expect(string.find(say, "Looks nice", 1, true)).to.equal(nil)
+				end
 			end
 			-- every BIG_PERKS id is a real build
 			for id in CatalogueRules.BIG_PERKS do

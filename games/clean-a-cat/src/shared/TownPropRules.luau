@@ -46,7 +46,6 @@ TownPropRules.PROPS = table.freeze({
 	}),
 	table.freeze({ station = "Codes", asset = "CleanACat_Prop_CodeStall", flag = "codeStall" }),
 	table.freeze({ station = "Board", asset = "CleanACat_Prop_IdeasBoard", flag = "streetBoard" }),
-	table.freeze({ station = "Gift", asset = "CleanACat_Prop_GiftStand", flag = "townGift" }), -- issue 2175
 	-- (issues 2185 and 2232) Model-Agent's red feedback mailbox at the town's Spot_Feedback
 	table.freeze({
 		station = "Feedback",
