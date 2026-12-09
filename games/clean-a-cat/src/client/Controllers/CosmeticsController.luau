@@ -60,7 +60,7 @@ local function refresh()
 			SignDecorRules.parse(player:GetAttribute(SignDecorRules.OWNED_ATTRIBUTE)),
 			SignDecorRules.parse(player:GetAttribute(SignDecorRules.ATTRIBUTE))
 		)
-		local looks = tiles[PassWearRules.THEME] or {}
+		local looks: { CosmeticsViewRules.Tile } = tiles[PassWearRules.THEME] or {}
 		local merged: { CosmeticsViewRules.Tile } = {}
 		local placed = false
 		for _, each in looks do

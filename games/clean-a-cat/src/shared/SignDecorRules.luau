@@ -188,14 +188,23 @@ function SignDecorRules.set(
 	if (off[id] == true) == not on then
 		return false
 	end
-	off[id] = if on then nil else true
+	if on then
+		off[id] = nil
+	else
+		off[id] = true
+	end
 	local codes = ""
 	for _, each in SignDecorRules.IDS do
 		if off[each] and table.find(owned, each) then
-			codes ..= SignDecorRules.CODES[each]
+			local code: string = SignDecorRules.CODES[each]
+			codes ..= code
 		end
 	end
-	wear[SignDecorRules.OFF_KEY] = if codes == "" then nil else codes
+	if codes == "" then
+		wear[SignDecorRules.OFF_KEY] = nil
+	else
+		wear[SignDecorRules.OFF_KEY] = codes
+	end
 	return true
 end
 
