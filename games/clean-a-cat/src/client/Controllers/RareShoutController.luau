@@ -2,7 +2,8 @@
 -- RareShoutController: shows the gold banner when someone on any server gets a Legendary (issue 2057, switch
 -- rareShout, RareShoutService). The server's RareShout (who, what, sort) is checked again here and becomes a notice
 -- card (UI.toast) with the pet's or cat's portrait; the card is gold and shows 4 s (ToastRules). Nothing shows while
--- the switch is off or the player turned "Rare finds" off on the Settings card. No remotes are fired.
+-- the switch is off or the player turned "Rare finds" off on the Settings card (or, with saveSettings, turned it off on
+-- an earlier visit: SettingsController.onLoaded). No remotes are fired.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -23,7 +24,12 @@ local function noDecode(_text: string): unknown
 	error("no JSON here")
 end
 
-function RareShoutController.Init(_controllers: { [string]: any }) end
+function RareShoutController.Init(controllers: { [string]: any })
+	-- (saveSettings, issue 2316) the saved Rare finds choice, applied on join
+	controllers.SettingsController.onLoaded(function(settings: SettingsRules.Settings)
+		wanted = settings.rareShouts ~= false
+	end)
+end
 
 function RareShoutController.Start()
 	UI.onSettingsChanged(function(settings: SettingsRules.Settings)

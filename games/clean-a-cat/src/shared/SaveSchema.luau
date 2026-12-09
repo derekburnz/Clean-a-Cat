@@ -197,6 +197,10 @@ export type Save = {
 	-- the Profile card's counters, all time and this week (the leaderboards' UTC week): washes, coins earned, best
 	-- stars, Legendary cats, friend washes and the week's time, pets and builds. Not in a new save; nil until the
 	-- switch is first on for it. Read with ProfileRules.clean.
+	settings: { [string]: any }?, -- (switch saveSettings, issue 2316) the Settings card's values: music, sounds,
+	-- lessShake, lessSparkle, hudSize and rareShouts (SettingsRules.KEYS). Only SettingsService writes it, with values
+	-- SettingsRules.parse checked. Not in a new save; nil until the player first changes one. Read with
+	-- SettingsRules.clean.
 }
 
 local CrateRules = require(script.Parent:WaitForChild("CrateRules"))
