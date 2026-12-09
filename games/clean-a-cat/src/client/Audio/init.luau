@@ -20,7 +20,7 @@
 --   Audio.allowOutdoor(on), Audio.allowPlayer(on)   the xmasMusic and musicPlayer switches
 --   Audio.skip(), Audio.pickTrack(cueId), Audio.setShuffle(on)   the music player's three buttons
 --   Audio.music()                         { track, shuffle, tracks } for the music player
---   Audio.musicChanged                    an event that fires when the song or shuffle changes
+--   Audio.onMusicChanged(fn)              fn() when the song or shuffle changes; returns a function that stops it
 local ContentProvider = game:GetService("ContentProvider")
 local SoundService = game:GetService("SoundService")
 local TweenService = game:GetService("TweenService")
@@ -58,9 +58,15 @@ local outdoorAllowed = false -- the xmasMusic switch
 local playerAllowed = false -- the musicPlayer switch
 local shuffle = true -- the default; a pick turns it off
 local picked: string? = nil -- the song the player picked, repeated while shuffle is off
-local changed = Instance.new("BindableEvent")
-
-Audio.musicChanged = changed.Event
+-- music player listeners (a plain list: no Instance at load, so pure specs can require this module)
+local musicListeners: { () -> () } = {}
+local changed = {
+	Fire = function(_self: any)
+		for _, listener in musicListeners do
+			task.spawn(listener)
+		end
+	end,
+}
 
 local function warnOnce(key: string, message: string)
 	if not warned[key] then
@@ -364,6 +370,16 @@ function Audio.setShuffle(on: boolean)
 	end
 	changed:Fire()
 	followZone()
+end
+
+function Audio.onMusicChanged(listener: () -> ()): () -> ()
+	table.insert(musicListeners, listener)
+	return function()
+		local at = table.find(musicListeners, listener)
+		if at then
+			table.remove(musicListeners, at)
+		end
+	end
 end
 
 -- What the music player shows: the song playing (nil while quiet), shuffle, and the songs that can play.
