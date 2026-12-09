@@ -149,6 +149,11 @@ return function()
 				local way = TrailRules.route(Vector3.new(10, 0.5, -8), Vector3.new(5, 0.5, 17))
 				expect(#way).to.equal(4)
 				expect(clear(way)).to.equal(true)
+				-- beside the counter's end already: straight to the back corner, never back to the front one
+				local beside = TrailRules.route(Vector3.new(-8, 0.5, -3), Vector3.new(5, 0.5, 17))
+				expect(#beside).to.equal(3)
+				expect(beside[2].Z > TrailRules.BAR_BACK_Z).to.equal(true)
+				expect(clear(beside)).to.equal(true)
 				-- street to the lobby: the doorway alone
 				expect(#TrailRules.route(Vector3.new(-14, 0.5, -24), Vector3.new(10, 0.5, -8))).to.equal(
 					3
@@ -172,7 +177,7 @@ return function()
 				{ 50, 40, 30, 20, 10, 0 },
 				0.5
 			)
-			expect(#out).to.equal(6)
+			expect(#out).to.equal(5) -- the last sample is inside END_STOP
 			for _, h in out do
 				expect(h).to.equal(0.5)
 			end
@@ -188,8 +193,20 @@ return function()
 			expect(out[2]).to.equal(0.6)
 		end)
 
-		it("never leaves fewer than two samples", function()
-			expect(#TrailRules.floorHeights({ 0.5, 3, 3 }, { 2, 1, 0 }, 0.5) >= 2).to.equal(true)
+		it("always ends outside the tub, pointing at it from the floor", function()
+			local out = TrailRules.floorHeights(
+				{ 0.5, 0.5, 0.5, 0.5, 0.5, 0.5 },
+				{ 10, 8, 6, 4, 2, 0 },
+				0.5
+			)
+			expect(#out).to.equal(4)
 		end)
+
+		it(
+			"keeps the feet's sample, so a line next to the tub draws nothing rather than climbing in",
+			function()
+				expect(#TrailRules.floorHeights({ 0.5, 3, 3 }, { 2, 1, 0 }, 0.5)).to.equal(1)
+			end
+		)
 	end)
 end

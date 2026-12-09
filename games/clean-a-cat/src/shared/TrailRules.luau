@@ -63,6 +63,7 @@ TrailRules.BAR_END_X = -5.7 -- the counter's open end
 TrailRules.BAR_FRONT_Z = -1.7
 TrailRules.BAR_BACK_Z = 2.4
 TrailRules.BAR_CLEAR = 2.8 -- studs kept between the line's middle and the counter's end and faces
+TrailRules.BAR_PASS = 2.2 -- studs: a straight leg passing the counter's end further out than this needs no corner
 TrailRules.STEP = 1.5 -- studs: ground higher than this over the path's own floor is a prop's top, not floor
 
 export type Room = "street" | "lobby" | "back"
@@ -96,7 +97,7 @@ local function crossesBar(a: Vector3, b: Vector3): boolean
 		return true
 	end
 	local x = a.X + (b.X - a.X) * (mid - a.Z) / dz
-	return x > TrailRules.BAR_END_X - TrailRules.BAR_CLEAR
+	return x > TrailRules.BAR_END_X - TrailRules.BAR_PASS
 end
 
 -- The corners of the guide from `from` to `to` (plot-local points of the walk-in room), feet first and the spot
@@ -129,7 +130,11 @@ function TrailRules.route(from: Vector3, to: Vector3): { Vector3 }
 		lobbyPoint = door
 	end
 	if inner == "back" and crossesBar(lobbyPoint, innerPoint) then
-		table.insert(legs, flat(front))
+		-- (Derek on dev, 2026-12-09) a player already beside the counter's end goes straight to the back corner,
+		-- never back to the front one first
+		if crossesBar(lobbyPoint, back) then
+			table.insert(legs, flat(front))
+		end
 		table.insert(legs, flat(back))
 	end
 	if inward then
@@ -149,16 +154,21 @@ end
 -- each sample is from the path's end (along the path) and `floor` the floor the path starts on. A sample over a prop
 -- (a counter top, a tub rim: more than STEP over the last floor sample) is lowered to that floor. Within END_REACH of
 -- the end, the first prop sample cuts the path there, so the line stops at the edge of the prop it leads to (the tub)
--- rather than climbing over its rim. Returns the height of each kept sample, fewer than given when the end was cut,
--- and never fewer than two.
+-- rather than climbing over its rim, and it never comes closer than END_STOP to the end. Returns the height of each
+-- kept sample, fewer than given when the end was cut; the first (the feet) is always kept.
 TrailRules.END_REACH = 6 -- studs: about half the tub's length plus a step
+TrailRules.END_STOP = 3.5 -- studs: (Derek, 2026-12-09: "just pointing outside it") the line always ends at least
+-- this far short of the spot, outside a tub's rim (the tub is 6 by 4.6), even when no ray found the rim
 
 function TrailRules.floorHeights(heights: { number }, toEnd: { number }, floor: number): { number }
 	local out: { number } = {}
 	local last = floor
 	for i, h in heights do
+		if i > 1 and toEnd[i] < TrailRules.END_STOP then
+			break
+		end
 		if h > last + TrailRules.STEP then
-			if i > 2 and toEnd[i] <= TrailRules.END_REACH then
+			if i > 1 and toEnd[i] <= TrailRules.END_REACH then
 				break
 			end
 			table.insert(out, last)

@@ -55,6 +55,7 @@ FloorTrail.DOOR_FLAG = "trailDoor"
 -- not needed with it.
 FloorTrail.ROUND_FLAG = TrailRules.ROUND_FLAG
 FloorTrail.ROUND_SAMPLE = 2 -- studs between the ground checks with trailRound, so the cut at a prop is close to it
+FloorTrail.ROUND_RADIUS = 4 -- studs back along each leg where a trailRound bend starts
 -- (issue 2326, Derek 2026-12-08: "Giant yellow arrow at the end is a little too obnoxious ... you can't even see
 -- anything") The marks over the spot are about a third of their old size, lower and see-through.
 FloorTrail.GOAL_SIZE = 40 -- px: the goal arrow's box (was 110; the plain arrow is PLAIN_SIZE)
@@ -353,9 +354,15 @@ local function drawLine(dt: number)
 		return
 	end
 	local way, onFloor = corners(a, b)
+	if onFloor and #way > 2 then
+		-- (trailRound) wide round bends at the doorway and the counter's end before the ground samples: rounded
+		-- after sampling, a bend is only one sample spacing wide and looks jagged
+		way = TrailLine.smooth(way, FloorTrail.ROUND_RADIUS, 8)
+	end
 	-- (2326) every point on the ground under it, so a step or a kerb never hides the line
 	local path = groundPath(way, onFloor)
 	if #path < 2 then
+		dropLine() -- (trailRound) close to the tub nothing is left outside it to draw
 		return
 	end
 	if #way > 2 then
