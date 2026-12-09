@@ -59,7 +59,10 @@ local function draw(slot: number, on: boolean)
 		return
 	end
 	local owner = if on then ownerOf(slot) else nil
-	local ids = if owner then SignDecorRules.parse(owner:GetAttribute(SignDecorRules.ATTRIBUTE)) else {}
+	local ids: { string } = {}
+	if owner then
+		ids = SignDecorRules.parse(owner:GetAttribute(SignDecorRules.ATTRIBUTE))
+	end
 	local key = table.concat(ids, ",")
 	local existing = holder:FindFirstChild(SignDecorRules.MODEL)
 	if existing and existing:GetAttribute(KEY_ATTRIBUTE) == key then
@@ -103,7 +106,8 @@ local function refresh()
 end
 
 local function watch(player: Player)
-	if watched[player] == nil then
+	local existing: { RBXScriptConnection }? = watched[player]
+	if existing == nil then
 		watched[player] = {
 			player:GetAttributeChangedSignal(SpaLayout.SLOT_ATTRIBUTE):Connect(refresh),
 			player:GetAttributeChangedSignal(SignDecorRules.ATTRIBUTE):Connect(refresh),
@@ -149,7 +153,7 @@ function SignDecorController.Start()
 	Players.PlayerAdded:Connect(watch)
 	Players.PlayerRemoving:Connect(function(player: Player)
 		leaving[player] = true
-		local connections = watched[player]
+		local connections: { RBXScriptConnection }? = watched[player]
 		watched[player] = nil
 		if connections then
 			for _, connection in connections do

@@ -59,7 +59,8 @@ local function refreshAll()
 end
 
 local function watch(player: Player)
-	if watched[player] == nil then
+	local existing: RBXScriptConnection? = watched[player]
+	if existing == nil then
 		watched[player] = player
 			:GetAttributeChangedSignal(CollectionRules.COUNT_ATTRIBUTE)
 			:Connect(function()
@@ -79,7 +80,7 @@ function SignDecorService.Start()
 		refresh(player)
 	end)
 	Players.PlayerRemoving:Connect(function(player: Player)
-		local connection = watched[player]
+		local connection: RBXScriptConnection? = watched[player]
 		watched[player] = nil
 		if connection then
 			connection:Disconnect()
