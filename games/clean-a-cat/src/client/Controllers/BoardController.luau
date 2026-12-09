@@ -3,6 +3,8 @@
 -- on the street and mirrors its words into the ReplicatedStorage attribute BoardRules.ATTRIBUTE; this draws them on
 -- the board's screen (a SurfaceGui on its Screen part: the newest updates and up to six ideas) and adds one hand
 -- prompt that opens the board's window with the older entries. Walking past opens nothing. No remote.
+-- (issue 2605, switch boardUpdates) Also draws on the town's board (TownMapService's Town<station> prop on Bubble
+-- Square), which stood blank before, and shows up to SHOWN_NEWS_FULL updates on the screen while no ideas show.
 local HttpService = game:GetService("HttpService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
@@ -11,6 +13,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local BoardRules = require(Shared:WaitForChild("BoardRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
+local TownPropRules = require(Shared:WaitForChild("TownPropRules"))
 
 local Client = script.Parent.Parent
 local BoardView = require(Client:WaitForChild("UI"):WaitForChild("BoardView"))
@@ -31,10 +34,20 @@ local function current(): BoardRules.Board
 	return BoardView.decode(ReplicatedStorage:GetAttribute(BoardRules.ATTRIBUTE), decode)
 end
 
+local function updatesOn(): boolean
+	return LiveFlags.isOn(BoardRules.UPDATES_FLAG)
+end
+
 local function screenPart(): BasePart?
 	local plots = Workspace:FindFirstChild(SpaLayout.PLOTS_FOLDER)
 	local street = if plots then plots:FindFirstChild("Street") else nil
-	local board = if street then street:FindFirstChild(BoardRules.MODEL_NAME) else nil
+	local board: Instance? = if street then street:FindFirstChild(BoardRules.MODEL_NAME) else nil
+	if board == nil and plots and updatesOn() then
+		-- (boardUpdates) the town's board on Bubble Square
+		local town = plots:FindFirstChild(SpaLayout.RING_NAME)
+		local stations = if town then town:FindFirstChild(TownPropRules.FOLDER) else nil
+		board = if stations then stations:FindFirstChild(TownPropRules.NAME_PREFIX .. "Board") else nil
+	end
 	local screen = if board then board:FindFirstChild(BoardRules.SCREEN, true) else nil
 	return if screen and screen:IsA("BasePart") then screen :: BasePart else nil
 end
@@ -81,10 +94,12 @@ local function draw()
 	end
 	drawnOn = screen
 	local paper = (gui :: SurfaceGui):FindFirstChild("Paper") :: Frame
+	-- (boardUpdates) with no ideas to show, the screen has room for two rows of updates
+	local news = if updatesOn() and #board.ideas == 0 then BoardRules.SHOWN_NEWS_FULL else BoardRules.SHOWN_NEWS
 	BoardView.draw(
 		paper,
 		board,
-		BoardRules.SHOWN_NEWS,
+		news,
 		BoardRules.SHOWN_IDEAS,
 		SCREEN_PIC,
 		os.time()
@@ -95,7 +110,7 @@ function BoardController.Init(_controllers: { [string]: any }) end
 
 function BoardController.Start()
 	ReplicatedStorage:GetAttributeChangedSignal(BoardRules.ATTRIBUTE):Connect(draw)
-	for _, flag in { BoardRules.FLAG, BoardRules.NEXT_FLAG } do
+	for _, flag in { BoardRules.FLAG, BoardRules.NEXT_FLAG, BoardRules.UPDATES_FLAG } do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
 			:Connect(draw)
 	end

@@ -5,6 +5,8 @@
 -- BoardRules.STORE / KEY when it starts and each READ_SECONDS. The cleaned board goes to every device as JSON in the
 -- ReplicatedStorage attribute BoardRules.ATTRIBUTE; BoardController draws it. No remote: devices only read.
 -- The entry is written only by tools/opencloud/board.sh (the team's own words and our own icon names).
+-- (issue 2605, switch boardUpdates) The repo's update files (Shared.BoardUpdates, one ModuleScript per update) are
+-- added to the entry's news, each only while its own switch is on (BoardRules.withUpdates).
 local DataStoreService = game:GetService("DataStoreService")
 local HttpService = game:GetService("HttpService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -70,29 +72,69 @@ local function place()
 	board.Parent = folder
 end
 
+local function updatesOn(): boolean
+	return LiveFlags.isOn(BoardRules.UPDATES_FLAG)
+end
+
+-- The BoardUpdates files' tables, newest file name first (names start with the date), so one day's updates show in
+-- a fixed order. A file that does not load is skipped; BoardRules.clean drops one with bad fields.
+local function repoUpdates(): { unknown }
+	local out: { unknown } = {}
+	local folder = Shared:FindFirstChild(BoardRules.UPDATES_FOLDER)
+	if folder == nil then
+		return out
+	end
+	local files = folder:GetChildren()
+	table.sort(files, function(a: Instance, b: Instance): boolean
+		return a.Name > b.Name
+	end)
+	for _, file in files do
+		if file:IsA("ModuleScript") then
+			local ok, update = pcall(function(): unknown
+				return (require :: any)(file)
+			end)
+			if ok then
+				table.insert(out, update)
+			end
+		end
+	end
+	return out
+end
+
+-- The DataStore entry's value, or (false, nil) when it cannot be read now.
+local function fetch(): (boolean, unknown)
+	if store == nil then
+		local ok, found = pcall(function()
+			return DataStoreService:GetDataStore(BoardRules.STORE)
+		end)
+		if not ok then
+			return false, nil
+		end
+		store = found
+	end
+	local from = store :: DataStore
+	return pcall(function(): unknown
+		return from:GetAsync(BoardRules.KEY)
+	end)
+end
+
 local function read()
 	if not on() then
 		ReplicatedStorage:SetAttribute(BoardRules.ATTRIBUTE, nil)
 		return
 	end
 	lastRead = os.clock()
-	if store == nil then
-		local ok, found = pcall(function()
-			return DataStoreService:GetDataStore(BoardRules.STORE)
-		end)
-		if not ok then
+	local ok, raw = fetch()
+	if not ok then
+		-- the last good board stays; the next read tries again. (boardUpdates) With no board yet, the repo's
+		-- updates show on their own meanwhile.
+		if not (updatesOn() and ReplicatedStorage:GetAttribute(BoardRules.ATTRIBUTE) == nil) then
 			return
 		end
-		store = found
+		raw = nil
 	end
-	local from = store :: DataStore
-	local ok, raw = pcall(function()
-		return from:GetAsync(BoardRules.KEY)
-	end)
-	if not ok then
-		return -- the last good board stays; the next read tries again
-	end
-	local encoded = HttpService:JSONEncode(BoardRules.clean(raw))
+	local value: unknown = if updatesOn() then BoardRules.withUpdates(raw, repoUpdates(), LiveFlags.isOn) else raw
+	local encoded = HttpService:JSONEncode(BoardRules.clean(value))
 	if ReplicatedStorage:GetAttribute(BoardRules.ATTRIBUTE) ~= encoded then
 		ReplicatedStorage:SetAttribute(BoardRules.ATTRIBUTE, encoded)
 	end
@@ -106,6 +148,8 @@ function BoardService.Start()
 			place()
 			read()
 		end)
+	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. BoardRules.UPDATES_FLAG)
+		:Connect(read)
 	ReplicatedStorage:GetAttributeChangedSignal(SpaLayout.PLACED_ATTRIBUTE):Connect(place)
 	task.spawn(function()
 		while true do
