@@ -58,6 +58,11 @@ return {
 	},
 	close = function()
 		h.UI.setDayCardOpen(false)
+		for _, name in
+			{ "dayEvents", "dayTheme", "dayLower", "buildDay", "eventIcons", "eventTimeLeft" }
+		do
+			h.flag(name, false)
+		end
 		local ReplicatedStorage = game:GetService("ReplicatedStorage")
 		for _, name in { "DayEvent", "DayEventEnds", "DayEventNext", "DayEventNextAt" } do
 			ReplicatedStorage:SetAttribute(name, nil)
