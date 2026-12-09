@@ -95,19 +95,28 @@ return function()
 			return true
 		end
 
-		it("goes from outside to the tub through the doorway and round the counter, never through either", function()
-			local tub = Vector3.new(5, 0.5, 17)
-			for _, box in { Vector3.new(-14, 0.5, -24), Vector3.new(6, 0.5, -26), Vector3.new(-20, 0.5, -30) } do
-				local way = TrailRules.route(box, tub)
-				expect(way[1]).to.equal(box)
-				expect(way[#way]).to.equal(tub)
-				expect(#way).to.equal(5)
-				expect(way[2].X).to.equal(TrailRules.DOOR.X)
-				expect(clear(way)).to.equal(true)
-				-- the straight line it replaces did cut through
-				expect(clear({ box, tub })).to.equal(false)
+		it(
+			"goes from outside to the tub through the doorway and round the counter, never through either",
+			function()
+				local tub = Vector3.new(5, 0.5, 17)
+				for _, box in
+					{
+						Vector3.new(-14, 0.5, -24),
+						Vector3.new(6, 0.5, -26),
+						Vector3.new(-20, 0.5, -30),
+					}
+				do
+					local way = TrailRules.route(box, tub)
+					expect(way[1]).to.equal(box)
+					expect(way[#way]).to.equal(tub)
+					expect(#way).to.equal(5)
+					expect(way[2].X).to.equal(TrailRules.DOOR.X)
+					expect(clear(way)).to.equal(true)
+					-- the straight line it replaces did cut through
+					expect(clear({ box, tub })).to.equal(false)
+				end
 			end
-		end)
+		)
 
 		it("goes the same way back out, reversed", function()
 			local tub = Vector3.new(5, 0.5, 17)
@@ -120,19 +129,32 @@ return function()
 			end
 		end)
 
-		it("keeps a walk in one part of the room straight, and skips the aisle when the counter is not in the way", function()
-			expect(#TrailRules.route(Vector3.new(-14, 0.5, -24), Vector3.new(20, 0.5, -30))).to.equal(2)
-			expect(#TrailRules.route(Vector3.new(-10, 0.5, -10), Vector3.new(10, 0.5, -5))).to.equal(2)
-			expect(#TrailRules.route(Vector3.new(5, 0.5, 10), Vector3.new(15, 0.5, 20))).to.equal(2)
-			-- far left of the counter's end: straight past it
-			expect(#TrailRules.route(Vector3.new(-15, 0.5, -8), Vector3.new(-15, 0.5, 10))).to.equal(2)
-			-- lobby to the tub: round the end, no doorway
-			local way = TrailRules.route(Vector3.new(10, 0.5, -8), Vector3.new(5, 0.5, 17))
-			expect(#way).to.equal(4)
-			expect(clear(way)).to.equal(true)
-			-- street to the lobby: the doorway alone
-			expect(#TrailRules.route(Vector3.new(-14, 0.5, -24), Vector3.new(10, 0.5, -8))).to.equal(3)
-		end)
+		it(
+			"keeps a walk in one part of the room straight, and skips the aisle when the counter is not in the way",
+			function()
+				expect(#TrailRules.route(Vector3.new(-14, 0.5, -24), Vector3.new(20, 0.5, -30))).to.equal(
+					2
+				)
+				expect(#TrailRules.route(Vector3.new(-10, 0.5, -10), Vector3.new(10, 0.5, -5))).to.equal(
+					2
+				)
+				expect(#TrailRules.route(Vector3.new(5, 0.5, 10), Vector3.new(15, 0.5, 20))).to.equal(
+					2
+				)
+				-- far left of the counter's end: straight past it
+				expect(#TrailRules.route(Vector3.new(-15, 0.5, -8), Vector3.new(-15, 0.5, 10))).to.equal(
+					2
+				)
+				-- lobby to the tub: round the end, no doorway
+				local way = TrailRules.route(Vector3.new(10, 0.5, -8), Vector3.new(5, 0.5, 17))
+				expect(#way).to.equal(4)
+				expect(clear(way)).to.equal(true)
+				-- street to the lobby: the doorway alone
+				expect(#TrailRules.route(Vector3.new(-14, 0.5, -24), Vector3.new(10, 0.5, -8))).to.equal(
+					3
+				)
+			end
+		)
 
 		it("puts every corner at the feet's height", function()
 			for _, p in TrailRules.route(Vector3.new(-14, 2, -24), Vector3.new(5, 0.5, 17)) do
@@ -145,7 +167,11 @@ return function()
 
 	describe("TrailRules.floorHeights (trailRound)", function()
 		it("keeps samples over a prop's top on the floor", function()
-			local out = TrailRules.floorHeights({ 0.5, 0.5, 3.3, 3.3, 0.5, 0.5 }, { 50, 40, 30, 20, 10, 0 }, 0.5)
+			local out = TrailRules.floorHeights(
+				{ 0.5, 0.5, 3.3, 3.3, 0.5, 0.5 },
+				{ 50, 40, 30, 20, 10, 0 },
+				0.5
+			)
 			expect(#out).to.equal(6)
 			for _, h in out do
 				expect(h).to.equal(0.5)
@@ -153,7 +179,11 @@ return function()
 		end)
 
 		it("follows a small step up, and stops at the edge of the prop at the end", function()
-			local out = TrailRules.floorHeights({ 0, 0.6, 0.6, 3.2, 1.2, 1.2 }, { 10, 8, 6, 4, 2, 0 }, 0)
+			local out = TrailRules.floorHeights(
+				{ 0, 0.6, 0.6, 3.2, 1.2, 1.2 },
+				{ 10, 8, 6, 4, 2, 0 },
+				0
+			)
 			expect(#out).to.equal(3)
 			expect(out[2]).to.equal(0.6)
 		end)
