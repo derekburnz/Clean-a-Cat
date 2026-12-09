@@ -59,7 +59,8 @@ local function join(player: Player)
 	local ok, signal = pcall(function(): any
 		return player:GetPropertyChangedSignal("HasRobloxSubscription" :: any)
 	end)
-	if ok and typeof(signal) == "RBXScriptSignal" and watched[player] == nil then
+	local existing: RBXScriptConnection? = watched[player]
+	if ok and typeof(signal) == "RBXScriptSignal" and existing == nil then
 		watched[player] = signal:Connect(function()
 			show(player)
 		end)
