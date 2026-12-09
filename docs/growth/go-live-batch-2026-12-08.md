@@ -117,15 +117,15 @@ Run: `key` = `coinSideBySide`, after the checklist's money group (passes made, i
 | `townMap` | `townRing` | no | on | running | |
 | `townBoards` | `townRing` | no | on | running | turn on early: Washers counts from the day it is on |
 | `townStall` | `townRing`, `pets`, `spaSupplies`, `buildCatalogue` | no | on | running, save field | |
-| `townGift` | `townRing`, `giftStand`, `pets`, `groupVerify` | no | on | running | |
-| `feedbackMailbox` | `feedback`, `townRing` | no | on | running | must never be on where the ring is not placed: it hides the spa stand and Settings' Send feedback |
+| `townGift` | `townRing`, `giftStand`, `pets`, `groupVerify` | no | **off** | running | Derek 2026-12-08: remove the town gift stand; off on dev and live (issues 2318, 2321) |
+| `feedbackMailbox` | `feedback`, `townRing` | no | on | running | must never be on where the ring is not placed: it hides the spa stand and Settings' Send feedback. Set false on dev 2026-12-08 20:54 UTC while the ring was off there; turn it back on in dev now that `townRing` is on there |
 | `codeStall` | `codes`, `storeTabs` | no | on | running | on the street too (StreetDressController) |
 | `townSky` | `townRing` | no | on | running | client listens |
 
 Run, once the holds below are lifted and Derek has said restart (or no street server is left): first `key` = `townRing`; then, after a smoke on a new server, `key` = `townMap,townBoards,townStall,townGift,feedbackMailbox,codeStall,townSky`. Smoke: on a new server the spas stand round the fountain, Map travels to each pin and home, the boards fill, the stall sells, the gift stand and mailbox open.
 
 ### Group 7: Winter Bells (held: see below)
-Event start is `ChristmasRules.START` on main: Thu 2026-12-10 00:00 UTC (Wed Dec 9, 7 PM ET). Open PR 2268 moves it to Sat 2026-12-12 15:00 UTC (10 AM ET); update this line when it merges. These go on before the start; the event clock keeps the event closed until then, so turning them on early shows nothing.
+Event start is `ChristmasRules.START` on main: Sat 2026-12-12 15:00 UTC (10 AM ET; PR 2268, issue 2261). Live build v86 (commit 7fd0dc1) still holds the old start, Thu 2026-12-10 00:00 UTC, so these stay off on live until a live publish holds PR 2268. These go on before the start; the event clock keeps the event closed until then, so turning them on early shows nothing.
 
 | Key | Needs | First session | Dev | Flips | Notes |
 |---|---|---|---|---|---|
@@ -138,6 +138,17 @@ Event start is `ChristmasRules.START` on main: Thu 2026-12-10 00:00 UTC (Wed Dec
 | `adventStar` | `passWear`, `catPass`, `advent` | no | on | running | PassWearService listens |
 
 Run, once held reasons are cleared: `key` = `christmasEvent,eventBooth,winterFx,passChristmas,eventGacha,advent,adventStar`, before the start time above. Smoke: the bell pill shows, the booth window opens, the odds page shows before the first roll, today's advent door opens once.
+
+## What ran on 2026-12-08
+
+Derek asked that live hold what dev has (2026-12-08 4:41 PM ET). Live build v86 (commit 7fd0dc1) was published at 20:56 UTC. At 21:45 to 21:58 UTC, 346 switches were set on in live (every one on in dev and off on live, not only this page's), and `openingReplay` and `starterNoClock` were set off to match dev. After that, live showed 522 on and 44 off. These 21 were still on in dev and off on live, on purpose:
+
+- Winter Bells (`christmasEvent`, `advent`, `adventStar`, `passChristmas`, `eventGacha`, `winterFx`, `townWinter`, `eventBooth`): live's build has the old start date (above).
+- Robux with no live product (every live id is 0): `crateShop`, `crateBuyTidy`, `starterPack`, `catPassPaid`, `passPaidEarly`, `finishPill`, `busyBuy`, `builderAd`.
+- Dev or owner only: `ownerTest`, `starterAlways`, `figureWatch`.
+- `badges` (every id 0) and `hudSize` (merged after v86).
+
+`townGift` is off on both. Servers started before the publish have none of this code, and servers started before 21:58 UTC keep the street (`townRing` is placed at start); a restart waits on Derek's own words.
 
 ## Held back, and why
 
