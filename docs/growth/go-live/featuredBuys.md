@@ -1,0 +1,1 @@
+- `featuredBuys` (issue 2473): Shop Featured shows the Starter Pack, the next coin step, Second Builder and Extra Worker; no Thank You or CatPass card there (Thank You at the end of Passes). Needs `storeTabs` (best with `shopLook`). May go live once Derek has opened the Shop on dev and likes the cards.

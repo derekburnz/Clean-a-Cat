@@ -62,12 +62,44 @@ end
 
 JoinQuiet.CRATE_MENU_FLAG = "crateMenu" -- CrateViewRules.MENU_FLAG: a held crate is in the Pets window, not the spa
 
+-- (switch noOldCrateArrow, issue 2492, Derek 2026-12-09: "random arrow briefly on join pointing to old crate
+-- location") Every pointer to the held crate follows where it is now: with crateMenu on no crate stands in the spa,
+-- so no floor arrow leads there (the guide card, the Next goal's Go and the stuck pointer open the Pets window
+-- instead); with crateMenu off and crateCorner on the arrow leads to the side wall, where the crate is drawn.
+JoinQuiet.ARROW_FLAG = "noOldCrateArrow"
+JoinQuiet.CRATE_CORNER_FLAG = "crateCorner" -- CrateController's: the held crate waits at SpotCrateCorner
+JoinQuiet.CRATE_WINDOW = "Pets" -- where a held crate is opened under crateMenu
+
+-- The SpaLayout spot a pointer to the held crate leads to, or nil when no crate stands in the spa.
+function JoinQuiet.crateSpot(isOn: (string) -> boolean): string?
+	if not isOn(JoinQuiet.ARROW_FLAG) then
+		return "Crate"
+	end
+	if isOn(JoinQuiet.CRATE_MENU_FLAG) then
+		return nil
+	end
+	return if isOn(JoinQuiet.CRATE_CORNER_FLAG) then "SpotCrateCorner" else "Crate"
+end
+
 -- The window guide card `id`'s "Show me" opens in place of a floor trail to a spot where nothing stands, or nil.
 function JoinQuiet.window(id: string, isOn: (string) -> boolean): string?
-	if id == "crate" and isOn(JoinQuiet.FLAG) and isOn(JoinQuiet.CRATE_MENU_FLAG) then
-		return "Pets"
+	if
+		id == "crate"
+		and (isOn(JoinQuiet.FLAG) or isOn(JoinQuiet.ARROW_FLAG))
+		and isOn(JoinQuiet.CRATE_MENU_FLAG)
+	then
+		return JoinQuiet.CRATE_WINDOW
 	end
 	return nil
+end
+
+-- (noOldCrateArrow) The window a Next goal's Go opens for a step whose place is `spot` (GuideViewRules.go), given
+-- the step's own `window`: a crate step's goes to the Pets window while no crate stands in the spa.
+function JoinQuiet.goWindow(window: string?, spot: string, isOn: (string) -> boolean): string?
+	if spot == "crate" and isOn(JoinQuiet.ARROW_FLAG) and isOn(JoinQuiet.CRATE_MENU_FLAG) then
+		return JoinQuiet.CRATE_WINDOW
+	end
+	return window
 end
 
 return table.freeze(JoinQuiet)
