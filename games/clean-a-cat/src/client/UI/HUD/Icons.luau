@@ -328,7 +328,8 @@ local STAND_INS: { [string]: StandIn } = {
 	Check = { glyph = "✅", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	Crown = { glyph = "👑", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	Lock = { glyph = "🔒", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
-	CatPassTicket = { glyph = "🎟️", fill = Color3.fromHex("FFFFFF"), round = true, bare = true }, -- (passButton)
+	-- (passButton) the CatPass top bar button's ticket
+	CatPassTicket = { glyph = "🎫", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	Calendar = { glyph = "📅", fill = Color3.fromHex("FFFFFF"), round = true, bare = true }, -- the CatPass's days left
 	Leaf = { glyph = "🍃", fill = Color3.fromHex("FFFFFF"), round = true, bare = true }, -- the Uncommon mark
 	Mud = { glyph = "🟤", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
