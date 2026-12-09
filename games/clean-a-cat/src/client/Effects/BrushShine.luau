@@ -186,7 +186,12 @@ local function wake()
 	end
 end
 
-function BrushShine.track(cat: Model, coat: { [BasePart]: Color3 }, wetDarken: number, byShade: boolean?)
+function BrushShine.track(
+	cat: Model,
+	coat: { [BasePart]: Color3 },
+	wetDarken: number,
+	byShade: boolean?
+)
 	local darken: { [BasePart]: number } = {}
 	for part, dry in coat do
 		darken[part] = BrushShine.wetDarken(dry, wetDarken, byShade == true)
