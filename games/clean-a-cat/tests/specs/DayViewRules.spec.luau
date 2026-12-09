@@ -149,15 +149,16 @@ return function()
 
 	describe("DayViewRules.timeLeft", function()
 		it("counts down the running event honestly", function()
-			local state = {
+			local ends = 1000 + 2 * 3600 + 14 * 60
+			local state: DayViewRules.State = {
 				event = "BigTips",
-				ends = 1000 + 2 * 3600 + 14 * 60,
+				ends = ends,
 				next = "BowDay",
 				nextAt = 99999,
 			}
 			expect(DayViewRules.timeLeft(state, 1000)).to.equal("2h 14m left")
-			expect(DayViewRules.timeLeft(state, state.ends - 42)).to.equal("42s left")
-			expect(DayViewRules.timeLeft(state, state.ends - 0.2)).to.equal("1s left")
+			expect(DayViewRules.timeLeft(state, ends - 42)).to.equal("42s left")
+			expect(DayViewRules.timeLeft(state, ends - 0.2)).to.equal("1s left")
 		end)
 
 		it("says when the next one starts in a gap, without its name", function()
