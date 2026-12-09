@@ -167,6 +167,40 @@ return function()
 			)
 		end)
 
+		it("puts the Thank You card after the CatPass, only with a price (thankYouItem, issue 2426)", function()
+			local input: StoreTabRules.Input = {
+				passes = { card("DoubleCoins"), card("SecondBuilder"), card("SecondPetSlot") },
+				crates = {},
+				starter = nil,
+				catPass = true,
+				catPassPrice = 299,
+				thankYouPrice = 25,
+			}
+			local look = StoreTabRules.featuredLook(input)
+			expect(table.concat(keys(look), ",")).to.equal("DoubleCoins,CatPass,ThankYou,SecondBuilder")
+			local thanks = look[3]
+			expect(thanks.kind).to.equal("thankyou")
+			expect(thanks.name).to.equal("Thank You")
+			expect(thanks.icon).to.equal(StoreTabRules.THANK_YOU_ICON)
+			expect(thanks.price).to.equal(25)
+			expect(thanks.owned).to.equal(false) -- never "Yours": it looks the same after a buy
+			expect(StoreTabRules.tagOf(thanks.key, nil)).to.equal(nil) -- no count, no timer, no tag
+			-- the old look: after the pack and the sale, before the two best passes
+			local plain = keys(StoreTabRules.entries("Featured", input))
+			expect(table.concat(plain, ",")).to.equal("ThankYou,DoubleCoins,SecondBuilder")
+			-- no price (switch off or the product not made): no card anywhere
+			input.thankYouPrice = nil
+			expect(table.find(keys(StoreTabRules.featuredLook(input)), "ThankYou")).to.equal(nil)
+			expect(table.find(keys(StoreTabRules.entries("Featured", input)), "ThankYou")).to.equal(nil)
+			input.thankYouPrice = 0
+			expect(StoreTabRules.thankYouEntry(input)).to.equal(nil)
+			-- only on Featured
+			input.thankYouPrice = 25
+			for _, id in { "Passes", "Boosts", "Crates", "CatPass", "Codes" } do
+				expect(table.find(keys(StoreTabRules.entries(id, input)), "ThankYou")).to.equal(nil)
+			end
+		end)
+
 		it("tags real numbers only", function()
 			expect(StoreTabRules.tagOf("DoubleCoins")).to.equal("+100% coins")
 			expect(StoreTabRules.tagOf("GoldenSponge", only({}))).to.equal("+20% coins")

@@ -21,6 +21,7 @@ local ShopViewRules = require(Shared:WaitForChild("ShopViewRules"))
 local StarterRules = require(Shared:WaitForChild("StarterRules"))
 local StarterViewRules = require(Shared:WaitForChild("StarterViewRules"))
 local StoreTabRules = require(Shared:WaitForChild("StoreTabRules"))
+local ThankYouRules = require(Shared:WaitForChild("ThankYouRules"))
 
 local UI = require(script.Parent.Parent:WaitForChild("UI"))
 
@@ -37,6 +38,7 @@ local function owns(key: string): boolean
 end
 
 local crateWindow: any = nil -- CrateWindowController, for the store's crate cards
+local thankYou: any = nil -- (thankYouItem, issue 2426) ThankYouController: the Thank You card's price and buy
 
 local function productPrice(key: string): unknown
 	return ReplicatedStorage:GetAttribute(Products.PRICE_PREFIX .. key)
@@ -70,8 +72,20 @@ local function catPassPrice(): number?
 	return if type(raw) == "number" and raw > 0 then math.floor(raw) else nil
 end
 
+-- (thankYouItem) the Thank You item's price while its switch is on and Roblox's price is known, else nil (no card)
+local function thankYouPrice(): number?
+	local price: unknown = if thankYou then thankYou.price() else nil
+	return if type(price) == "number" then price else nil
+end
+
 local function refreshStore()
-	UI.setStore(crateRows(), starter(), LiveFlags.isOn(StoreTabRules.CATPASS_FLAG), catPassPrice())
+	UI.setStore(
+		crateRows(),
+		starter(),
+		LiveFlags.isOn(StoreTabRules.CATPASS_FLAG),
+		catPassPrice(),
+		thankYouPrice()
+	)
 end
 
 local function refresh()
@@ -81,6 +95,7 @@ end
 
 function ShopController.Init(controllers: { [string]: any })
 	crateWindow = controllers.CrateWindowController
+	thankYou = controllers.ThankYouController
 end
 
 function ShopController.Start()
@@ -102,6 +117,8 @@ function ShopController.Start()
 			UI.open(StarterViewRules.WINDOW)
 		elseif kind == "catpass" and LiveFlags.isOn(StoreTabRules.CATPASS_FLAG) then
 			UI.open("CatPass")
+		elseif kind == "thankyou" and thankYou and thankYouPrice() ~= nil then
+			thankYou.buy() -- the server opens Roblox's prompt, which is the player's real confirm
 		end
 	end)
 	-- (codes) Redeem sends the typed text; the server alone checks it and answers with CodeResult
@@ -135,7 +152,8 @@ function ShopController.Start()
 	for _, attribute in { StarterRules.ENDS_ATTRIBUTE, CrateRules.SHOP_ATTRIBUTE } do
 		player:GetAttributeChangedSignal(attribute):Connect(refreshStore)
 	end
-	local priceKeys: { string } = { StarterRules.PRODUCT, "CrateOne", "CrateFive" }
+	local priceKeys: { string } =
+		{ StarterRules.PRODUCT, "CrateOne", "CrateFive", ThankYouRules.PRODUCT }
 	for _, season in CatPassRules.SEASONS do
 		table.insert(priceKeys, season.product)
 	end
@@ -150,6 +168,7 @@ function ShopController.Start()
 			StoreTabRules.LOOK_FLAG,
 			StarterRules.FLAG,
 			CrateRules.SHOP_FLAG,
+			ThankYouRules.FLAG, -- the Thank You card shows only with it on
 		}
 	do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)

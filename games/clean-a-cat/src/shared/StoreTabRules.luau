@@ -13,6 +13,9 @@
 --   Crates    the Robux crate rows (CrateViewRules.shopRows, only while PolicyService allows paid random items). A tap
 --             opens the crate window with its chance list, where the buy button is: chances always show first (rule 9)
 --   CatPass   one card that opens the CatPass window, the one place to buy the paid track; only with catPass on
+-- (thankYouItem, issue 2426) Featured also carries the Thank You card (a gold heart, "Thank You", its price button;
+-- a tap opens Roblox's prompt through ThankYouController) after the CatPass, only while Roblox's price is known. It
+-- never says "buy again", counts buys or runs a clock, and looks the same after a buy.
 --   Codes     the code box; only with the switch codes on (its own build)
 -- Pure, so tests/specs/StoreTabRules.spec.luau covers it.
 local Passes = require(script.Parent:WaitForChild("Passes"))
@@ -48,7 +51,7 @@ StoreTabRules.BOOSTS =
 	table.freeze({ DoubleCoins = true, TripleCoins = true, QuadCoins = true }) :: { [string]: boolean }
 
 -- kind: "pass" buys the pass (Roblox's prompt), "crate" opens the crate window on the shop crate, "starter" opens the
--- Starter Pack window, "catpass" opens the CatPass window. `wide` is the Featured pack card, a whole row.
+-- Starter Pack window, "catpass" opens the CatPass window, "thankyou" asks for the Thank You item's prompt. `wide` is the Featured pack card, a whole row.
 export type Entry = {
 	kind: string,
 	key: string,
@@ -67,7 +70,30 @@ export type Input = {
 	starter: { price: number?, name: string }?, -- while the pack's clock runs, else nil
 	catPass: boolean, -- the CatPass is on
 	catPassPrice: number?, -- (shopLook) the season's paid track in Robux, when Roblox's price is known
+	thankYouPrice: number?, -- (thankYouItem) the Thank You item's Robux price; nil hides its card
 }
+
+StoreTabRules.THANK_YOU = "ThankYou" -- the card's key (ThankYouRules.PRODUCT)
+StoreTabRules.THANK_YOU_NAME = "Thank You"
+StoreTabRules.THANK_YOU_ICON = "ThankYouHeart" -- a gold heart (Icons stand-in, no upload)
+
+-- (thankYouItem) The Thank You card, or nil without a price.
+function StoreTabRules.thankYouEntry(input: Input): Entry?
+	local price = input.thankYouPrice
+	if price == nil or price <= 0 then
+		return nil
+	end
+	return {
+		kind = "thankyou",
+		key = StoreTabRules.THANK_YOU,
+		name = StoreTabRules.THANK_YOU_NAME,
+		icon = StoreTabRules.THANK_YOU_ICON,
+		price = price,
+		was = nil,
+		owned = false, -- it can be bought again; the card never changes after a buy
+		wide = false,
+	}
+end
 
 type IsOn = (flag: string) -> boolean
 
@@ -144,6 +170,10 @@ local function featured(input: Input): { Entry }
 			table.insert(out, passEntry(card))
 			taken[card.key] = true
 		end
+	end
+	local thanks = StoreTabRules.thankYouEntry(input)
+	if thanks then
+		table.insert(out, thanks)
 	end
 	local best = 0
 	for _, key in ShopViewRules.FEATURE_ORDER do
@@ -287,8 +317,8 @@ function StoreTabRules.tagOf(key: string, isOn: IsOn?): string?
 end
 
 -- (shopLook) Featured, the Cat Cafe order (monetization deep dive, pick 6): the Starter Pack while its clock runs,
--- then the next coin step (2x, 3x once 2x is owned, 4x once 3x is owned), then the CatPass, then the best passes
--- not owned (ShopViewRules.FEATURE_ORDER, then shop order), FEATURED_MOST in all. The first is the big card. Owned
+-- then the next coin step (2x, 3x once 2x is owned, 4x once 3x is owned), then the CatPass, then (thankYouItem) the
+-- Thank You card while it has a price, then the best passes not owned (ShopViewRules.FEATURE_ORDER, then shop order), FEATURED_MOST in all. The first is the big card. Owned
 -- and greyed passes never show here.
 function StoreTabRules.featuredLook(input: Input): { Entry }
 	local out: { Entry } = {}
@@ -333,6 +363,10 @@ function StoreTabRules.featuredLook(input: Input): { Entry }
 			owned = false,
 			wide = false,
 		})
+	end
+	local thanks = StoreTabRules.thankYouEntry(input)
+	if thanks and not full() then
+		table.insert(out, thanks)
 	end
 	for _, key in ShopViewRules.FEATURE_ORDER do
 		for _, card in input.passes do

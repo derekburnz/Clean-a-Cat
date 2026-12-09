@@ -1478,14 +1478,16 @@ function UI.onShopBuy(fn: (key: string) -> ())
 end
 
 -- (storeTabs, issue 1769) what the store's other tabs hold: the crate rows, the Starter Pack while its clock runs, and
--- whether the CatPass is on, with (shopLook) its paid track's Robux price when known (ShopController).
+-- whether the CatPass is on, with (shopLook) its paid track's Robux price when known, and (thankYouItem) the Thank
+-- You item's price, which shows its Featured card (ShopController).
 function UI.setStore(
 	crates: { any },
 	starter: { price: number?, name: string }?,
 	catPass: boolean,
-	catPassPrice: number?
+	catPassPrice: number?,
+	thankYouPrice: number?
 )
-	ShopWindow.setStore(crates, starter, catPass, catPassPrice)
+	ShopWindow.setStore(crates, starter, catPass, catPassPrice, thankYouPrice)
 end
 
 -- (codesWalkUp, issue 2335) the Shop's next draw glows tab `id`: the Codes stand opens the Shop on Featured and its

@@ -298,6 +298,8 @@ local STAND_INS: { [string]: StandIn } = {
 	Star = { glyph = "⭐", fill = Color3.fromHex("FFC94D"), round = true, bare = true },
 	Paw = { glyph = "🐾", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	Heart = { glyph = "💗", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
+	-- (thankYouItem, issue 2426) the Thank You card's gold heart: a glyph only, nothing to upload
+	ThankYouHeart = { glyph = "💛", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	-- the like how-to's loop (issue 869) until Model-Agent's icons are uploaded
 	HeartOutline = { glyph = "🤍", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	HeartFilled = { glyph = "💗", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
