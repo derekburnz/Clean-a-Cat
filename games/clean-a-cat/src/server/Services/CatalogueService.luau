@@ -107,7 +107,7 @@ local function refresh(player: Player)
 		return not SpaLayout.tidyHides(station, tidy) -- (issue 1933) no tub drawn there, so nothing of a tub's
 	end, function(id: string): boolean
 		return BuildLineRules.hidden(id, park) -- (buildPark, issue 1939) a parked build has no model
-	end)
+	end, SpaLayout.counterWall()) -- (counterWall, issue 2579) the wall counter's own tiers
 	local folder: Folder? = folders[player]
 	if folder and folder.Parent ~= plot then
 		clear(player) -- the player moved plot, or the plot was rebuilt

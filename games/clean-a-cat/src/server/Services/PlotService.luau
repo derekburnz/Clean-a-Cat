@@ -26,6 +26,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local ChristmasRules = require(Shared:WaitForChild("ChristmasRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local PlotSlotRules = require(Shared:WaitForChild("PlotSlotRules"))
+local CounterRules = require(Shared:WaitForChild("CounterRules"))
 local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
 local StandRules = require(Shared:WaitForChild("StandRules"))
 
@@ -67,13 +68,39 @@ local function spotOn(plot: Model, name: string, slot: number): CFrame
 end
 
 -- One plot in slot `slot`, with its props, parented to `folder`.
-local function placePlot(asset: Model, assets: Instance, slot: number, folder: Folder)
+local function placePlot(
+	asset: Model,
+	assets: Instance,
+	slot: number,
+	folder: Folder,
+	wallCounter: Model?
+)
 	local plot = asset:Clone() :: Model
 	plot.Name = `Plot{slot}`
 	plot:SetAttribute("Slot", slot)
 	-- With streaming on, every plot stays on every client, so the spots are always there to read.
 	plot.ModelStreamingMode = Enum.ModelStreamingMode.Persistent
 	plot:PivotTo(SpaLayout.slotFrame(slot))
+	if wallCounter then
+		-- (switch counterWall, issue 2579) the plot's own counter and its spots go, and the wall counter, built in
+		-- the plot's frame with spots of its own, stands at the plot's pivot
+		local own: { Instance } = {}
+		for _, descendant in plot:GetDescendants() do
+			if descendant:IsA("Attachment") then
+				if CounterRules.plotOwnSpot(descendant.Name) then
+					table.insert(own, descendant)
+				end
+			elseif descendant.Parent == plot and CounterRules.plotOwn(descendant.Name) then
+				table.insert(own, descendant)
+			end
+		end
+		for _, piece in own do
+			piece:Destroy()
+		end
+		local counter = wallCounter:Clone() :: Model
+		counter:PivotTo(plot:GetPivot())
+		counter.Parent = plot
+	end
 	anchorAll(plot)
 	plot.Parent = folder
 	-- The props, each on its spot. A missing prop asset is skipped; the spot stays empty.
@@ -346,6 +373,17 @@ local function place()
 	ReplicatedStorage:SetAttribute(SpaLayout.BIG_ATTRIBUTE, useBig)
 	ReplicatedStorage:SetAttribute(SpaLayout.WIDE_ATTRIBUTE, useWide or useInside)
 	ReplicatedStorage:SetAttribute(SpaLayout.INSIDE_ATTRIBUTE, useInside)
+	-- (switch counterWall, issue 2579) the walk-in room's counter against the side wall, when its model is in the game
+	local wallAsset = if useInside and LiveFlags.isOn(SpaLayout.COUNTER_WALL_FLAG)
+		then (assets :: Instance):FindFirstChild(SpaLayout.COUNTER_WALL_ASSET)
+		else nil
+	local wallCounter: Model? = if wallAsset and wallAsset:IsA("Model") then wallAsset else nil
+	if useInside and LiveFlags.isOn(SpaLayout.COUNTER_WALL_FLAG) and wallCounter == nil then
+		warn(
+			`[PlotService] counterWall is on but {SpaLayout.COUNTER_WALL_ASSET} is missing; keeping the plot's counter`
+		)
+	end
+	ReplicatedStorage:SetAttribute(SpaLayout.COUNTER_WALL_ATTRIBUTE, wallCounter ~= nil)
 	local folder = Instance.new("Folder")
 	folder.Name = SpaLayout.PLOTS_FOLDER
 	local streetAsset = if useRing
@@ -377,7 +415,7 @@ local function place()
 		warn(`[PlotService] {SpaLayout.STREET_ASSET} is missing from ReplicatedStorage.Assets`)
 	end
 	for slot = 1, SpaLayout.PLOT_COUNT do
-		placePlot(asset :: Model, assets :: Instance, slot, folder)
+		placePlot(asset :: Model, assets :: Instance, slot, folder, wallCounter)
 	end
 	folder.Parent = Workspace
 	street = folder
@@ -392,6 +430,7 @@ local function remove()
 	ReplicatedStorage:SetAttribute(SpaLayout.BIG_ATTRIBUTE, false)
 	ReplicatedStorage:SetAttribute(SpaLayout.WIDE_ATTRIBUTE, false)
 	ReplicatedStorage:SetAttribute(SpaLayout.INSIDE_ATTRIBUTE, false)
+	ReplicatedStorage:SetAttribute(SpaLayout.COUNTER_WALL_ATTRIBUTE, false)
 	local folder = street
 	street = nil
 	if folder then
