@@ -25,4 +25,16 @@ return function()
 			end
 		end)
 	end)
+
+	describe("Sky.clockTarget (issue 2583)", function()
+		it(
+			"runs the clock forward: the sun sets on the way out and rises on the way back",
+			function()
+				expect(Sky.clockTarget(14.5, 0)).to.equal(24)
+				expect(Sky.clockTarget(0, 14.5)).to.equal(14.5)
+				expect(Sky.clockTarget(24, 14.5)).to.equal(14.5)
+				expect(Sky.clockTarget(20, 14.5)).to.equal(38.5)
+			end
+		)
+	end)
 end

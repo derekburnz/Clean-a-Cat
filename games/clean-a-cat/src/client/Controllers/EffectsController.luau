@@ -84,6 +84,13 @@ function EffectsController.Start()
 			Sky.setSoft(LiveFlags.isOn("softLight"))
 		end
 		soft()
+		-- a gentle fade between the spa's day and the town's night (switch skyFade, issue 2583)
+		local function fade()
+			Sky.setFade(LiveFlags.isOn("skyFade"))
+		end
+		fade()
+		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. "skyFade")
+			:Connect(fade)
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. "softLight")
 			:Connect(soft)
 	end
