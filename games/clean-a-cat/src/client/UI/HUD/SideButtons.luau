@@ -833,14 +833,11 @@ local function redrawQuick(r: Frame, scale: UIScale, screenScale: number, short:
 						Vector2.new(1000, 100)
 					).X * CAPTION_WIDER
 					else 0
-				table.insert(
-					row,
-					{
-						width = wide,
-						size = entry.button.Size.X.Offset,
-						order = entry.button.LayoutOrder,
-					}
-				)
+				table.insert(row, {
+					width = wide,
+					size = entry.button.Size.X.Offset,
+					order = entry.button.LayoutOrder,
+				})
 			end
 		end
 		table.sort(row, function(x, y)
