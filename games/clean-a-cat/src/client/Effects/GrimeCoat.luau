@@ -197,8 +197,11 @@ local function measure(model: Model, level: number, dry: { [BasePart]: Color3 }?
 		end
 		local part = item :: BasePart
 		index += 1
-		if dry and dry[part] == nil then
-			continue
+		if dry then
+			local had: Color3? = dry[part]
+			if had == nil then
+				continue
+			end
 		end
 		if dry == nil and skipped(part, model) then
 			continue
