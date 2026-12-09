@@ -16,11 +16,20 @@ export const PROFILES = [
 // More devices, run on their own with --devices: a tablet held
 // sideways (iPad Air, 1180 x 820 points), the smallest phone still sold (iPhone SE, 667 x 375) and a console on a
 // 1080p TV, which plays with a gamepad (no tap floor, the mouse one stands in for a cursor).
+// (issues 2275 and 2380) The two ends of the device range, gated (each on its own machine in check.yml): an iPhone 14
+// held sideways with its notch, where 47 points at each side are out of the safe area, so every ScreenGui but a full
+// screen cover (ScreenInsets None) is laid out between them and nothing pressable may sit there; and a console on a
+// 1080p TV, which plays with a gamepad (no tap floor, the mouse one stands in for a cursor).
+const NOTCH_PHONE = { name: 'notchphone', width: 844, height: 390, touch: true, inset: 58, sideInset: 47 };
+const CONSOLE = { name: 'console', width: 1920, height: 1080, touch: false, inset: 58, displaySize: 'Large' }; // GuiService.ViewportDisplaySize on a TV
+export const EDGE_PROFILES = [NOTCH_PHONE, CONSOLE];
+
 export const DEVICE_PROFILES = [
   { name: 'tablet', width: 1180, height: 820, touch: true, inset: 58 },
   { name: 'smallphone', width: 667, height: 375, touch: true, inset: 58 },
-  { name: 'console', width: 1920, height: 1080, touch: false, inset: 58, displaySize: 'Large' }, // GuiService.ViewportDisplaySize on a TV
+  CONSOLE,
   { name: 'a06', width: 705, height: 338, touch: true, inset: 58 }, // a Galaxy A06's game view in Studio's Device Simulator (800 x 360 screen)
+  NOTCH_PHONE,
 ];
 
 // Dev's switch state (issue 1465), run on their own with --devstate. The scenes above build each window with only
@@ -67,7 +76,7 @@ export const LIMITS = {
 };
 
 // gate: fails the run when new; warn: in the report only
-const GATED = new Set(['centre', 'corners', 'closecoins', 'tap', 'text', 'offscreen', 'topbar', 'fonts', 'jitter', 'error', 'tiles', 'strokeclip', 'darkstroke', 'cut', 'coverpic']);
+const GATED = new Set(['centre', 'corners', 'closecoins', 'tap', 'text', 'offscreen', 'topbar', 'notch', 'fonts', 'jitter', 'error', 'tiles', 'strokeclip', 'darkstroke', 'cut', 'coverpic']);
 
 // The HUD's buttons (a tile can sit on its neighbours, or a key badge half under one): a Components/Button is a holder with a Depth frame (the outlined shape) and a Face. What a
 // tile draws is every piece under it, each grown by its outline (UIStroke Border draws outside the box): the
@@ -346,6 +355,19 @@ export function checkScene(profile, scene) {
         const catcher = node.press && !node.text && rect.x1 <= 0 && rect.y1 <= 0 && rect.x2 >= W && rect.y2 >= H;
         if (bar && bar.w > LIMITS.edge && bar.h > LIMITS.edge && !catcher) {
           add('topbar', node, `under Roblox's menu buttons (top left ${LIMITS.topbarLeft} x ${profile.inset})${label(node)}`);
+        }
+        // (issue 2275) a notch phone held sideways: a button or a word in a side strip out of the safe area sits
+        // under the notch (only a ScreenGui with ScreenInsets None reaches there; covers may, buttons may not)
+        const side = profile.sideInset || 0;
+        // words riding a strip clipped edge to edge (the pet roll's cards) slide under the notch on their way past
+        const riding = !node.press && node.clip && (node.clip[0] < side || node.clip[2] > W - side);
+        if (side > 0 && !catcher && !riding) {
+          // a word's own width, not its label's box: a centred line in a full width label is clear of the notch
+          // (and only the part its list or window still shows)
+          const words = !node.press && node.text !== undefined ? wordsRect(node) : null;
+          const area = words ? intersect(words, rect) : rect;
+          const notch = area ? Math.max(side - area.x1, area.x2 - (W - side)) : 0;
+          if (notch > LIMITS.edge) add('notch', node, `${px(notch)} px into the ${side} px notch strip${label(node)}`);
         }
       }
       // fully off-screen is parked (slid out, or waiting to tween in), not broken

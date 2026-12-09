@@ -73,13 +73,12 @@ TownPropRules.PROPS = table.freeze({
 		offMap = true,
 	}),
 	-- (issue 2341) Model-Agent's group reward stand (issue 2340) at the town's Spot_Gift (GroupStandRules); it has its
-	-- own invisible barrier. No map pin yet: the map's pins and trips stand whether or not a stand is on.
+	-- own invisible barrier. (issue 2403) Its pin and trip on the town map show while it stands (TownMapRules.shown).
 	table.freeze({
 		station = "Gift",
 		asset = "CleanACat_Prop_GroupStand",
 		flag = "groupStand",
 		needs = "giftStand",
-		offMap = true,
 	}),
 }) :: { Prop }
 -- The frame of `station`'s spot: the town's Spot_<station> from `find` (name to world frame), nil when it has none.

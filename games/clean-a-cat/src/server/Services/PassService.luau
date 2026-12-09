@@ -15,6 +15,10 @@
 -- Every effect but Lou reads owns(), so turning the switch passes off takes them away at once (and back on gives them
 -- back): the rollback. Lou is hired into the save the moment his pass counts and stays like any hire, with his level.
 -- Coins are never sold. Behind the LiveFlags switch passes.
+-- Every Pass (AllPassesRules, issue 2475, switch allPasses): one pass that counts as every pass made here, now and
+-- later. owns() answers true for each made pass while the player holds it, so every feature works unchanged, and
+-- changed fires for each pass it adds. The switch allPasses only opens its sale; the server refuses it whenever it
+-- would save this player nothing (AllPassesRules.value).
 -- Owner test mode (switch ownerTest, issue 1397; OwnerTestRules): for a tester, RequestPass gives the pass for this
 -- session only, without Roblox's prompt or Robux. It is never written to the save, so a rejoin drops it (Lou, hired
 -- when his pass counts, stays hired like any hire).
@@ -23,6 +27,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local AllPassesRules = require(Shared:WaitForChild("AllPassesRules"))
 local Guard = require(Shared:WaitForChild("Guard"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local OwnerTestRules = require(Shared:WaitForChild("OwnerTestRules"))
@@ -51,10 +56,7 @@ local function on(): boolean
 	return LiveFlags.isOn(Passes.FLAG)
 end
 
-function PassService.owns(player: Player, key: string): boolean
-	if not on() then
-		return false
-	end
+local function holds(player: Player, key: string): boolean
 	local now = ownedNow[player]
 	if now and now[key] then
 		return true
@@ -63,13 +65,36 @@ function PassService.owns(player: Player, key: string): boolean
 	return save ~= nil and save.passes[key] == true
 end
 
+local function made(key: string): boolean
+	return Passes.id(key) ~= nil
+end
+
+function PassService.owns(player: Player, key: string): boolean
+	if not on() then
+		return false
+	end
+	if holds(player, key) then
+		return true
+	end
+	-- (allPasses) Every Pass covers every pass made here, also one made after it was bought
+	return AllPassesRules.covers(key, made) and holds(player, AllPassesRules.KEY)
+end
+
+-- Every key the service sells: the passes, then Every Pass.
+local ALL_KEYS: { string } = {}
+for _, key in Passes.KEYS do
+	table.insert(ALL_KEYS, key)
+end
+table.insert(ALL_KEYS, AllPassesRules.KEY)
+table.freeze(ALL_KEYS)
+
 local function priceOf(key: string): number?
 	local price = ReplicatedStorage:GetAttribute(Passes.PRICE_PREFIX .. key)
 	return if type(price) == "number" and price > 0 then price else nil
 end
 
 local function show(player: Player)
-	for _, key in Passes.KEYS do
+	for _, key in ALL_KEYS do
 		local name = Passes.ATTRIBUTE_PREFIX .. key
 		local value = if PassService.owns(player, key) then true else nil
 		if player:GetAttribute(name) ~= value then
@@ -80,8 +105,16 @@ end
 
 -- Marks `key` owned for `player` (in the save when it is loaded) and tells every feature when it is new. Also
 -- PassService.grant, for a pass given by another purchase (the starter pack, issue 519).
-local function give(player: Player, key: string, isNew: boolean?)
+-- `sessionOnly` (ownerTest): ownedNow only, never the save.
+local function give(player: Player, key: string, isNew: boolean?, sessionOnly: boolean?)
 	local had = isNew ~= true and PassService.owns(player, key)
+	-- (allPasses) the passes Every Pass is about to add, so each feature hears of each
+	local before: { [string]: boolean } = {}
+	if key == AllPassesRules.KEY then
+		for _, other in Passes.KEYS do
+			before[other] = PassService.owns(player, other)
+		end
+	end
 	local now = ownedNow[player]
 	if now == nil then
 		now = {}
@@ -89,12 +122,19 @@ local function give(player: Player, key: string, isNew: boolean?)
 	end
 	now[key] = true
 	local save = DataService.get(player)
-	if save then
+	if save and not sessionOnly then
 		save.passes[key] = true
 	end
 	show(player)
 	if not had and PassService.owns(player, key) then
 		PassService.changed:Fire(player, key)
+	end
+	if key == AllPassesRules.KEY then
+		for _, other in Passes.KEYS do
+			if not before[other] and PassService.owns(player, other) then
+				PassService.changed:Fire(player, other)
+			end
+		end
 	end
 end
 
@@ -105,10 +145,32 @@ function PassService.grant(player: Player, key: string, isNew: boolean?)
 	give(player, key, isNew)
 end
 
+local function idOf(key: string): number?
+	return if key == AllPassesRules.KEY then AllPassesRules.id() else Passes.id(key)
+end
+
+local function keyOf(id: number): string?
+	if id > 0 and id == AllPassesRules.id() then
+		return AllPassesRules.KEY
+	end
+	return Passes.keyOf(id)
+end
+
+local function nameOf(key: string): string
+	return if key == AllPassesRules.KEY then AllPassesRules.NAME else Passes.INFO[key].name
+end
+
+-- (allPasses) Every Pass's saving for this player, or nil when it saves nothing or a price is unknown.
+function PassService.allValue(player: Player): AllPassesRules.Value?
+	return AllPassesRules.value(Passes.KEYS, made, function(key: string): boolean
+		return PassService.owns(player, key)
+	end, LiveFlags.isOn, priceOf, priceOf(AllPassesRules.KEY))
+end
+
 -- Asks Roblox about every created pass the save does not hold yet. Yields.
 local function check(player: Player, save: SaveSchema.Save)
-	for _, key in Passes.KEYS do
-		local id = Passes.id(key)
+	for _, key in ALL_KEYS do
+		local id = idOf(key)
 		if id == nil or save.passes[key] then
 			continue
 		end
@@ -128,7 +190,7 @@ local function onRequest(player: Player, rawKey: unknown)
 	if not on() then
 		return
 	end
-	local key = Guard.oneOf(rawKey, Passes.KEYS)
+	local key = Guard.oneOf(rawKey, ALL_KEYS)
 	local save = DataService.get(player)
 	if key == nil or save == nil or PassService.owns(player, key) then
 		return
@@ -136,24 +198,21 @@ local function onRequest(player: Player, rawKey: unknown)
 	local function owns(other: string): boolean
 		return PassService.owns(player, other)
 	end
-	if not Passes.offered(key, owns, LiveFlags.isOn) then
+	if key == AllPassesRules.KEY then
+		if not LiveFlags.isOn(AllPassesRules.FLAG) or PassService.allValue(player) == nil then
+			return -- (allPasses) not on sale, or it would save this player nothing: its card does not show either
+		end
+	elseif not Passes.offered(key, owns, LiveFlags.isOn) then
 		return -- a coin rung before the one below it: 3x before 2x (coinLadder, issue 1031), 4x before 3x or with
 		-- quadCoins off (issue 2368); its card does not show either
 	end
 	if priceOf(key) ~= nil and OwnerTestService.isTester(player) then
 		-- (ownerTest) this session only: ownedNow, never the save (onLoaded has already run, so it is not copied in)
-		local now = ownedNow[player]
-		if now == nil then
-			now = {}
-			ownedNow[player] = now
-		end
-		now[key] = true
-		show(player)
-		PassService.changed:Fire(player, key)
-		NetService.notice(player, OwnerTestRules.notice(Passes.INFO[key].name))
+		give(player, key, true, true)
+		NetService.notice(player, OwnerTestRules.notice(nameOf(key)))
 		return
 	end
-	local id = Passes.id(key)
+	local id = idOf(key)
 	if id == nil or priceOf(key) == nil then
 		return -- not created or not priced yet: its button should not have shown
 	end
@@ -168,7 +227,7 @@ local function onRequest(player: Player, rawKey: unknown)
 end
 
 local function onFinished(player: Player, passId: number, bought: boolean)
-	local key = Passes.keyOf(passId)
+	local key = keyOf(passId)
 	if key == nil then
 		return
 	end
@@ -197,7 +256,7 @@ local function onFinished(player: Player, passId: number, bought: boolean)
 	Telemetry.event(player, "purchase_step", 1, { key, "granted" })
 	LikeAskService.moment(player, "purchase")
 	if on() then
-		NetService.notice(player, `{Passes.INFO[key].name} is yours. Thank you!`)
+		NetService.notice(player, `{nameOf(key)} is yours. Thank you!`)
 	end
 end
 
@@ -207,8 +266,11 @@ local priceWarned: { [string]: boolean } = {}
 local function readPrices()
 	while true do
 		local missing = false
-		for _, key in Passes.KEYS do
-			local id = Passes.priceId(key) -- the dev ids in a local Studio copy, so prices show (issue 1147)
+		for _, key in ALL_KEYS do
+			-- the dev ids in a local Studio copy, so prices show (issue 1147)
+			local id = if key == AllPassesRules.KEY
+				then AllPassesRules.priceId()
+				else Passes.priceId(key)
 			if id == nil or priceOf(key) ~= nil then
 				continue
 			end

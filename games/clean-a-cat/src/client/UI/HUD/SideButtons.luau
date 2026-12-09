@@ -301,6 +301,22 @@ SideButtons.BUTTONS = {
 		bottom = Color3.fromHex("FFD97A"),
 	},
 	{
+		-- (coinBoostButton, issue 2358) the next coin pass not owned, its picture with the price under it, last in the
+		-- quick menu; CoinBoostController offers it (setOffered) once the tutorial and the first 3 minutes are over and
+		-- sets its picture and price (setLook). A tap opens the Shop on that pass (onTap), never a prompt.
+		window = "CoinBoost",
+		quickOnly = true,
+		offered = true,
+		quick = "left",
+		quickOrder = 6,
+		flag = "coinBoostButton",
+		also = "passes",
+		icon = "ShopCoins2x",
+		caption = "",
+		top = Color3.fromHex("FFE9A8"),
+		bottom = Color3.fromHex("FFC94D"),
+	},
+	{
 		-- last in the row, so it never crowds the first minutes (starterpack.html "hud")
 		window = "Starter",
 		quick = "ad",
@@ -419,6 +435,8 @@ local function quickOn(): boolean
 end
 
 local offered: { [string]: boolean } = {}
+-- (coinBoostButton) window -> what a tap does in place of opening that window (SideButtons.onTap)
+local tapped: { [string]: () -> () } = {}
 
 local function shown(spec: Spec): boolean
 	if calm and not SettledRules.calmKeeps(spec.window) then
@@ -1122,6 +1140,25 @@ function SideButtons.setOffered(window: string, on: boolean)
 	end
 end
 
+-- (coinBoostButton, issue 2358) A tap on button `window` runs fn in place of opening a window of that name.
+function SideButtons.onTap(window: string, fn: () -> ())
+	tapped[window] = fn
+end
+
+-- (coinBoostButton) Button `window`'s picture and word in the quick menu, and its hint; redraws when they change.
+function SideButtons.setLook(window: string, icon: string, caption: string, says: string)
+	for _, entry in buttons do
+		local spec = entry.spec
+		if spec.window == window then
+			entry.button:SetAttribute("Says", says)
+			if spec.quickIcon ~= icon or spec.quickCaption ~= caption then
+				spec.quickIcon, spec.quickCaption = icon, caption
+				redraw()
+			end
+		end
+	end
+end
+
 -- True while the quick menu layout (switch hudQuick) is on.
 function SideButtons.quick(): boolean
 	return quickOn()
@@ -1530,6 +1567,11 @@ function SideButtons.build(root: Instance, open: (window: string) -> ())
 			if trayOpen then
 				trayOpen = false
 				redraw()
+			end
+			local instead = tapped[spec.window]
+			if instead then
+				instead()
+				return
 			end
 			open(spec.window)
 		end)

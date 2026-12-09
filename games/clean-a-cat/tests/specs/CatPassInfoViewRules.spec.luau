@@ -1,0 +1,46 @@
+--!strict
+return function()
+	local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
+	local CatPassInfoViewRules = require(Shared:WaitForChild("CatPassInfoViewRules"))
+	local CatPassRules = require(Shared:WaitForChild("CatPassRules"))
+	local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+
+	describe("CatPassInfoViewRules (catPassInfo, issue 2315)", function()
+		it("ships behind a switch that starts off", function()
+			expect(table.find(LiveFlags.KEYS, CatPassInfoViewRules.FLAG)).to.be.ok()
+			expect(LiveFlags.OFF_BY_DEFAULT[CatPassInfoViewRules.FLAG]).to.equal(true)
+		end)
+
+		it("says how paws come and what they fill, with the pass's own numbers", function()
+			local steps = CatPassInfoViewRules.steps(false)
+			expect(#steps).to.equal(4)
+			expect(steps[1].icon).to.equal("Quests")
+			expect(steps[1].words).to.equal(`+{CatPassRules.POINTS.daily.points}`)
+			expect(steps[2].words).to.equal(`+{CatPassRules.POINTS.wash.points}`)
+			expect(steps[3].icon).to.equal("Paw")
+			expect(steps[3].words).to.equal(tostring(CatPassRules.LEVEL_POINTS))
+			expect(steps[4].icon).to.equal("Gift")
+			for _, step in steps do
+				expect(step.paid).to.equal(false)
+				expect(#step.says > 0).to.equal(true)
+			end
+		end)
+
+		it("adds the Paid crown only while the paid track can be bought", function()
+			local steps = CatPassInfoViewRules.steps(true)
+			expect(#steps).to.equal(5)
+			expect(steps[5].icon).to.equal("Crown")
+			expect(steps[5].paid).to.equal(true)
+			expect(string.find(CatPassInfoViewRules.line(30, true), "Paid", 1, true)).to.be.ok()
+			expect(string.find(CatPassInfoViewRules.line(30, false), "Paid", 1, true)).to.equal(nil)
+			expect(string.find(CatPassInfoViewRules.line(30, false), "30 levels", 1, true)).to.be.ok()
+		end)
+
+		it("counts down in whole days with no hurry words", function()
+			expect(CatPassInfoViewRules.endsText(12)).to.equal("Ends in 12 days")
+			expect(CatPassInfoViewRules.endsText(2.7)).to.equal("Ends in 2 days")
+			expect(CatPassInfoViewRules.endsText(1)).to.equal("Ends today")
+			expect(CatPassInfoViewRules.endsText(0)).to.equal("Ends today")
+		end)
+	end)
+end

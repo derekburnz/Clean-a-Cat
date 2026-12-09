@@ -1573,6 +1573,20 @@ function UI.onCoinOffer(buy: (key: string) -> (), info: (key: string) -> ())
 	StarterAd.onOffer(buy, info)
 end
 
+-- (coinBoostButton, issue 2358) The coin boost button in the quick menu: `boost` is CoinBoostViewRules.boost's pass
+-- (nil hides it).
+function UI.setCoinBoost(boost: any)
+	if boost then
+		SideButtons.setLook("CoinBoost", boost.icon, boost.caption, boost.says)
+	end
+	SideButtons.setOffered("CoinBoost", boost ~= nil)
+end
+
+-- (coinBoostButton) fn() when the coin boost button is tapped; the UI fires no remote.
+function UI.onCoinBoost(fn: () -> ())
+	SideButtons.onTap("CoinBoost", fn)
+end
+
 -- The gift stand's card (GiftCardController): GiftController.state().
 function UI.setGift(state: GiftViewRules.State)
 	GiftCard.set(state)

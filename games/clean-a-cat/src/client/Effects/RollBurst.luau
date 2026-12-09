@@ -87,7 +87,12 @@ function RollBurst.play(card: GuiObject, isOn: (() -> boolean)?)
 	local quiet = still or Comfort.lessSparkle()
 	local size = card.Size
 	local w, h = size.X.Offset, size.Y.Offset
-	local middle = UDim2.fromOffset(card.Position.X.Offset + w / 2, card.Position.Y.Offset + h / 2)
+	-- the card's middle whatever its anchor (PetRoll centres the won card's anchor so it grows in place, issue 2275)
+	local anchor = card.AnchorPoint
+	local middle = UDim2.fromOffset(
+		card.Position.X.Offset + w * (0.5 - anchor.X),
+		card.Position.Y.Offset + h * (0.5 - anchor.Y)
+	)
 
 	local burst = Instance.new("Frame")
 	burst.Name = "CleanACat_Fx_RollBurst"
