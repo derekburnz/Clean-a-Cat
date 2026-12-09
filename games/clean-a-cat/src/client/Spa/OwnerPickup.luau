@@ -681,7 +681,10 @@ function OwnerPickup.meet(cat: Model, kind: string?): boolean
 	local floorCarrier = owner.carrier
 	if
 		floorCarrier ~= nil
-		and WaitCarrierRules.metAtCarrier(LiveFlags.isOn(WaitCarrierRules.FLAG), floorCarrier.Parent ~= nil)
+		and WaitCarrierRules.metAtCarrier(
+			LiveFlags.isOn(WaitCarrierRules.FLAG),
+			floorCarrier.Parent ~= nil
+		)
 	then
 		meetAtCarrier(owner, floorCarrier, cat, kind)
 		return true
