@@ -66,10 +66,11 @@ TrailRules.BAR_CLEAR = 2.8 -- studs kept between the line's middle and the count
 TrailRules.BAR_PASS = 2.2 -- studs: a straight leg passing the counter's end further out than this needs no corner
 TrailRules.STEP = 1.5 -- studs: ground higher than this over the path's own floor is a prop's top, not floor
 
-export type Room = "street" | "lobby" | "back"
+export type Room = "street" | "lobby" | "back" | "counter"
 
 -- Which part of the walk-in room the plot-local point `p` is in: in front of the front wall or outside the side and
--- back walls is the street, between the front wall and the counter is the lobby, past the counter is the back.
+-- back walls is the street, between the front wall and the counter is the lobby, past the counter is the back, and
+-- over the counter itself is the counter.
 function TrailRules.room(p: Vector3): Room
 	if
 		p.Z < TrailRules.FRONT_WALL_Z
@@ -77,6 +78,14 @@ function TrailRules.room(p: Vector3): Room
 		or math.abs(p.X) > TrailRules.SIDE_WALL_X
 	then
 		return "street"
+	end
+	-- (goalSlim, issue 2623) a cat on the counter is reached from either side of it
+	if
+		p.Z >= TrailRules.BAR_FRONT_Z
+		and p.Z <= TrailRules.BAR_BACK_Z
+		and p.X >= TrailRules.BAR_END_X
+	then
+		return "counter"
 	end
 	return if p.Z < (TrailRules.BAR_FRONT_Z + TrailRules.BAR_BACK_Z) / 2 then "lobby" else "back"
 end
@@ -110,7 +119,14 @@ function TrailRules.route(from: Vector3, to: Vector3): { Vector3 }
 		return Vector3.new(p.X, y, p.Z)
 	end
 	local points = { from }
-	local a, b = TrailRules.room(from), TrailRules.room(to)
+	local a: string, b: string = TrailRules.room(from), TrailRules.room(to)
+	-- the counter's top is reached from the side the other end is on (from the street, through the doorway)
+	if a == "counter" then
+		a = if b == "back" then "back" else "lobby"
+	end
+	if b == "counter" then
+		b = if a == "back" then "back" else "lobby"
+	end
 	if a == b then
 		table.insert(points, to)
 		return points

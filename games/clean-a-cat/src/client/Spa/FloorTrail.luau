@@ -55,6 +55,7 @@ FloorTrail.DOOR_FLAG = "trailDoor"
 -- not needed with it.
 FloorTrail.ROUND_FLAG = TrailRules.ROUND_FLAG
 FloorTrail.ROUND_SAMPLE = 2 -- studs between the ground checks with trailRound, so the cut at a prop is close to it
+FloorTrail.SLIM_FLAG = "goalSlim" -- (issue 2623) see FloorTrail.show's `slim`
 FloorTrail.ROUND_RADIUS = 4 -- studs back along each leg where a trailRound bend starts
 -- (issue 2326, Derek 2026-12-08: "Giant yellow arrow at the end is a little too obnoxious ... you can't even see
 -- anything") The marks over the spot are about a third of their old size, lower and see-through.
@@ -91,6 +92,7 @@ local line: TrailLine.Handle? = nil -- the guide line drawn now (trailLine)
 local bent: TrailLine.LineHandle? = nil -- (trailDoor) the guide line through the doorway, in place of `line`
 local bentAt = 0 -- os.clock() of its last draw
 local shownPlain = false -- shown with `plain` (no goal marks), kept for a re-show on a switch change
+local soft = false -- (goalSlim) a goal's Go: the slim line and the small arrow over the spot, no floor ring
 local goal = false -- the spot is marked the goalArrow way (big arrow, bigger ring, both looks)
 local arrowHidden = false -- (onePointer) the pill pointer points at the pill here, so the arrow over the spot hides
 
@@ -262,8 +264,9 @@ local function drawSpot(target: Vector3, floorY: number, still: boolean)
 	local r = ring
 	if r then
 		r.CFrame = CFrame.new(target.X, floorY + 0.05, target.Z) * CFrame.Angles(0, 0, math.rad(90))
-		r.Transparency = if still
-			then 0.55
+		r.Transparency = if soft
+			then 1
+			elseif still then 0.55
 			else 0.55 + 0.2 * (0.5 + 0.5 * math.sin(clock * 2 * math.pi / 2.2))
 	end
 	local m = marker
@@ -377,7 +380,7 @@ local function drawLine(dt: number)
 		if bent then
 			drawer = bent
 		else
-			drawer = TrailLine.new()
+			drawer = TrailLine.new(nil, soft)
 			bent = drawer
 			bentAt = now
 		end
@@ -390,7 +393,7 @@ local function drawLine(dt: number)
 	if drawn then
 		drawn.draw(path)
 	else
-		line = TrailLine.show(path)
+		line = TrailLine.show(path, soft)
 	end
 end
 
@@ -428,6 +431,7 @@ function FloorTrail.hide()
 	end
 	folder, ring, marker, arrows = nil, nil, nil, {}
 	goal = false
+	soft = false
 end
 
 -- The ring and the arrow that mark the spot, in folder `f`.
@@ -457,11 +461,16 @@ local function markSpot(f: Folder, target: Vector3)
 	box.Parent = gui
 	Icons.draw("Pointer", box)
 	gui.Enabled = not arrowHidden
+	if soft then
+		r.Transparency = 1 -- (goalSlim) the spot is up on the counter: a floor ring there would sit inside it
+	end
 	ring, marker = r, gui
 end
 
 -- `plain`: never the goalArrow marks (the opening's box has Motion-FX's own arrow, switch boxArrow, issue 1226).
-function FloorTrail.show(target: Vector3, plain: boolean?)
+-- `slim` (switch goalSlim, issue 2623): a goal's Go, a slight line and the small arrow over the spot (the first cat
+-- on the counter), with no floor ring.
+function FloorTrail.show(target: Vector3, plain: boolean?, slim: boolean?)
 	FloorTrail.hide()
 	local wantLine = LiveFlags.isOn(FloorTrail.LINE_FLAG)
 	if not (LiveFlags.isOn(FloorTrail.FLAG) or wantLine) then
@@ -470,6 +479,7 @@ function FloorTrail.show(target: Vector3, plain: boolean?)
 	spot = target
 	goal = LiveFlags.isOn(FloorTrail.GOAL_FLAG) and plain ~= true
 	shownPlain = plain == true
+	soft = slim == true and LiveFlags.isOn(FloorTrail.SLIM_FLAG)
 	phase, clock = 0, 0
 	if wantLine then
 		local f = Instance.new("Folder") -- kept so the feet's ray skips it, as with the chevrons
@@ -498,7 +508,7 @@ local function onSwitch()
 		return
 	end
 	if LiveFlags.isOn(FloorTrail.FLAG) or LiveFlags.isOn(FloorTrail.LINE_FLAG) then
-		FloorTrail.show(target, shownPlain) -- the other look, the same spot
+		FloorTrail.show(target, shownPlain, soft) -- the other look, the same spot
 	else
 		FloorTrail.hide()
 	end

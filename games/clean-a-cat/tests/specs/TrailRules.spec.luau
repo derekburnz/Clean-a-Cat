@@ -161,6 +161,15 @@ return function()
 			end
 		)
 
+		it("reaches a cat on the counter from the side the player is on (goalSlim)", function()
+			local cat = Vector3.new(3.4, 3.38, 1.1)
+			expect(#TrailRules.route(Vector3.new(-10, 0.5, -10), cat)).to.equal(2)
+			expect(#TrailRules.route(Vector3.new(5, 0.5, 17), cat)).to.equal(2)
+			local fromStreet = TrailRules.route(Vector3.new(-14, 0.5, -24), cat)
+			expect(#fromStreet).to.equal(3)
+			expect(fromStreet[2].X).to.equal(TrailRules.DOOR.X)
+		end)
+
 		it("puts every corner at the feet's height", function()
 			for _, p in TrailRules.route(Vector3.new(-14, 2, -24), Vector3.new(5, 0.5, 17)) do
 				if p ~= Vector3.new(5, 0.5, 17) then

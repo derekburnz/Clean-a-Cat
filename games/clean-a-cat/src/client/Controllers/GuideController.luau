@@ -59,6 +59,10 @@ local function place(spot: string): Vector3?
 			return SpaLayout.spot(crateAt :: string).Position
 		end
 		-- the next cat: the counter window's first place (counterLine), else the head of the line
+		-- (goalSlim, issue 2623) with the counter line, the first cat itself on the counter
+		if LiveFlags.isOn(CounterRules.FLAG) and LiveFlags.isOn(FloorTrail.SLIM_FLAG) then
+			return SpaLayout.spot(CounterRules.CAT_SPOT_PREFIX .. "1").Position
+		end
 		return SpaLayout.spot(
 			if LiveFlags.isOn(CounterRules.FLAG)
 				then CounterRules.SPOT_PREFIX .. "1"
@@ -80,7 +84,9 @@ local function go(id: string?)
 	end
 	trailToken += 1
 	local mine = trailToken
-	FloorTrail.show(spot)
+	-- (switch goalSlim, issue 2623) a slight line, and the small arrow over the first cat on the counter rather than
+	-- the customer's feet
+	FloorTrail.show(spot, nil, true)
 	task.delay(GuideViewRules.GO_SECONDS, function()
 		-- only our own arrow: a tutorial step that pointed somewhere else since keeps its own
 		if mine == trailToken and FloorTrail.target() == spot then
