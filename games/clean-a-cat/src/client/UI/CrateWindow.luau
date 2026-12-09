@@ -271,6 +271,7 @@ local function drawRow(
 		shade.Size = UDim2.fromScale(1, 1)
 		shade.BackgroundTransparency = 0.35
 		shade.BackgroundColor3 = Kit.INK
+		shade:SetAttribute("WarmDim", true) -- (warmTheme, issue 2543) a plain charcoal shade, not a purple one
 		shade.ZIndex = 3
 		Kit.corner(shade, UDim.new(0.5, 0))
 	end
@@ -519,19 +520,24 @@ local function drawBuy(
 		pic.Size = UDim2.fromOffset(picH, picH)
 		Icons.draw(CrateRules.icon(shownKind), pic) -- (cratePics)
 		local crates = row.crates
+		local countW = 0
 		if crates and crates > 1 then
-			local many = Kit.outlined("Count", pic)
+			-- (issue 2398) "x5" beside the crate's foot, not on it: the label moves over to make room
+			local many = Kit.outlined("Count", line)
 			many.AutomaticSize = Enum.AutomaticSize.None
-			many.AnchorPoint = Vector2.new(1, 1)
-			many.Position = UDim2.new(1, 6, 1, 2)
-			many.Size = UDim2.fromOffset(picH, TEXT_FLOOR + 2)
-			many.TextXAlignment = Enum.TextXAlignment.Right
+			many.AnchorPoint = Vector2.new(0, 1)
+			many.Position = UDim2.fromOffset(picH + 2, picH + 2)
+			many.TextXAlignment = Enum.TextXAlignment.Left
 			many.TextSize = TEXT_FLOOR
 			many.Text = `x{crates}`
+			countW = math.ceil(
+				TextService:GetTextSize(many.Text, TEXT_FLOOR, Kit.FONT, Vector2.new(1000, 100)).X
+			) + 2
+			many.Size = UDim2.fromOffset(countW, TEXT_FLOOR + 2)
 			many.ZIndex = pic.ZIndex + 2
 		end
-		label.Position = UDim2.fromOffset(picH + 10, 0)
-		label.Size = UDim2.new(1, -(picH + 10), 0, topH)
+		label.Position = UDim2.fromOffset(picH + 4 + countW, 0)
+		label.Size = UDim2.new(1, -(picH + 4 + countW), 0, topH)
 	end
 	Kit.shrinkToFit(label, s.buyLabel)
 	label.Text = row.label

@@ -1,0 +1,1 @@
+- `topIconRow` (issue 2532): the top bar buttons as small dark round icons in one row, with Looks and Trophies added. Needs hudQuick (best with hudPolish). May go live once Derek has seen the row on a phone and a desktop on dev.

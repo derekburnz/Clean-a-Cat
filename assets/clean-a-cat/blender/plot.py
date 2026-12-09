@@ -316,28 +316,6 @@ def sign_spots():
     return (place_x(2), y), (pickup_x(), y)
 
 
-def _lobby_counter_decor(b, a, c):
-    """The walk-in counter's lobby side (#1890): over the counter two picture boards hung from the ceiling on
-    cords, facing the lobby: a down arrow over the drop off places and a sparkle over the pickup place. Pictures
-    only, no words (the owner: little kids play). The front panels are in the counter's pieces (`_counter_piece`)."""
-    (dx, dy), (px, py) = sign_spots()
-    for k, (x, y, board, ink) in enumerate(((dx, dy, "spa_sky", "offwhite"), (px, py, "pastel_butter", "spa_bubblegum"))):
-        for sx in (-1, 1):
-            b.box((x + sx * 1.0, y, FLOOR + (SIGN_Z + 1.0 + WALL_H) / 2), (0.08, 0.08, WALL_H - SIGN_Z - 1.0 + 0.06),
-                  "fur_charcoal", bevel=False)
-        b.box((x, y, FLOOR + SIGN_Z), (2.8, 0.2, 2.2), "offwhite", bevel=False)
-        b.box((x, y - 0.02, FLOOR + SIGN_Z), (2.5, 0.2, 1.9), board, bevel=False)
-        yf = y - 0.14
-        if k == 0:                                     # a down arrow: a stem over a head stood on its corner
-            b.box((x, yf, FLOOR + SIGN_Z + 0.3), (0.36, 0.08, 0.9), ink, bevel=False)
-            b.box((x, yf - 0.004, FLOOR + SIGN_Z - 0.25), (0.8, 0.08, 0.8), ink, bevel=False, rot=(math.radians(45), "Y"))
-            b.box((x, yf - 0.008, FLOOR + SIGN_Z + 0.16), (1.3, 0.1, 0.6), board, bevel=False)   # cuts the head's top
-        else:                                          # a sparkle: a tall and a wide diamond crossed
-            b.box((x, yf, FLOOR + SIGN_Z), (0.34, 0.08, 1.5), ink, bevel=False)
-            b.box((x, yf - 0.004, FLOOR + SIGN_Z), (1.5, 0.08, 0.34), ink, bevel=False)
-            b.box((x, yf - 0.008, FLOOR + SIGN_Z), (0.62, 0.08, 0.62), ink, bevel=False, rot=(math.radians(45), "Y"))
-
-
 def _pickup_mat(b):
     """The pickup place's mat (#1890), its own part `_PickupMat` so the game can tint it: butter where the places'
     mats are cream."""
@@ -348,9 +326,9 @@ def _counter_decor(b):
     """The counter's bubblegum front panel inside the room and a desk bell at its far end. Walk-through. On the
     walk-in plot the panels are in the counter's pieces and the bell stands at the door end, which always stands."""
     a, c = _counter_x()
-    if LOBBY:
-        _lobby_counter_decor(b, a, c)
-    else:
+    # the walk-in plot's two picture boards hung over the counter (#1890) are gone (issue 2534, Derek 2026-12-09:
+    # "hanging signs in the spa just add bloat and are not helpful"); SpotDropOffSign and SpotPickupSign stay
+    if not LOBBY:
         b.box(((a + c) / 2, COUNTER_Y[1] + LOBBY - 0.3 + 0.0, FLOOR + 1.2), (c - a - 1.6, 0.09, 1.5), "spa_bubblegum",
               bevel=False)
     bx, by, bz = (c - 0.75) if LOBBY else (a + 0.75), -14.5 + LOBBY, FLOOR + WINDOW_SEAT

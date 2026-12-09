@@ -20,7 +20,7 @@ What follows from this:
 - **Click to play matters as much as the click.** A picture that gets taps from people who never join (a slow load, a store page that does not match) scores badly.
 
 ## Targeting and objectives
-- Targeting: location, age, gender, genre and device.
+- Targeting: location, age, gender, genre and device. **Set the audience age to match a kids game before any ad runs** (issue 2501): ads sold to 16+ players bring clicks from people who do not want it.
 - Audiences: all players, new players, recent players and lapsed players (the last two need a large existing player base).
 - **Plays** objective: the cheapest way to get players in. **Engagement** objective: reaches proven engaged players, costs more per play and often brings players who stay longer. Compare them on minutes per ad player, not on cost alone.
 - Age rules and the path to younger audiences change. Read the current Ads Manager and Kids and Select pages before planning around an age group.

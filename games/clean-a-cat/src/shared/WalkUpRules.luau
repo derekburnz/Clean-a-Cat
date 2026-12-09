@@ -21,11 +21,17 @@
 --   fit(radius, offset, reach)           the radius shrunk so a player still inside the leave edge stands EDGE_SLACK
 --                                        inside the server's `reach` from the stand (`offset`: studs from the stand's
 --                                        spot to the ring's back edge), so a window the ring opened is never refused
+--   fitAround(radius, reach)             (stationLayout, issue 2567) the same for a ring centred on its stand: its leave
+--                                        edge stays EDGE_SLACK inside `reach`
 --   apart(rings)                         radii shrunk so RING_GAP studs of floor show between any two rings
 --   pick(candidates)                     which of several stations a look may open: the one whose rim is nearest
---   SETTLE_SECONDS                       a session's first minutes, when a stand behind walkUpStands opens nothing
+--   SETTLE_SECONDS                       a session's first seconds, when a stand behind walkUpStands opens nothing
 --                                        (issue 2320); `step`'s `skip` takes that visit as served, so nothing pops up
---                                        later while the player stands still
+--                                        later while the player stands still. Issue 2567: it was 3 minutes, so on a
+--                                        short visit (every dev test) no ring opened at all ("pretty much all of the
+--                                        walk-on bubbles don't actually work", Derek 2026-12-09); the first session's
+--                                        tutorial already keeps every ring shut (TutorialDone), so it only covers the
+--                                        load in now
 local WalkUpRules = {}
 
 WalkUpRules.LEAVE_EXTRA = 2 -- studs past the radius before the player counts as gone (Cat Cafe's town rings)
@@ -37,7 +43,7 @@ WalkUpRules.RADIUS = 8 * 0.7 -- Cat Cafe's FRONT_RADIUS at its TOWN_SCALE (the a
 WalkUpRules.MIN_RADIUS = 2.5 -- no ring shrinks below this
 WalkUpRules.EDGE_SLACK = 2 -- studs the leave edge stays inside a server's reach
 WalkUpRules.RING_GAP = 1 -- studs of floor between two rings
-WalkUpRules.SETTLE_SECONDS = 180 -- issue 2320: "never in the first 3 minutes of a session"
+WalkUpRules.SETTLE_SECONDS = 10 -- the load in (issue 2567; was 180 from issue 2320)
 
 export type State = {
 	inside: boolean, -- the player is at the station
@@ -95,6 +101,14 @@ function WalkUpRules.fit(radius: number, offset: number, reach: number?): number
 	end
 	local room = (reach - WalkUpRules.EDGE_SLACK - WalkUpRules.LEAVE_EXTRA - math.max(offset, 0))
 		/ 2
+	return math.max(WalkUpRules.MIN_RADIUS, math.min(radius, room))
+end
+
+function WalkUpRules.fitAround(radius: number, reach: number?): number
+	if reach == nil then
+		return radius
+	end
+	local room = reach - WalkUpRules.EDGE_SLACK - WalkUpRules.LEAVE_EXTRA
 	return math.max(WalkUpRules.MIN_RADIUS, math.min(radius, room))
 end
 

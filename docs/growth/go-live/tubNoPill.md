@@ -1,0 +1,1 @@
+- `tubNoPill` (issue 2595): no "Put in tub" or "Wash him" pill; walking up to the tub with a cat (Suds included) puts it in. Runs the autoTubDrop walk-up by itself. Needs a dev check on a new save: carry Suds to the tub, then a customer cat. First session, so live only on Derek's words.

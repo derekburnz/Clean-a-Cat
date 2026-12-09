@@ -1,0 +1,1 @@
+- `gamepadNav` (menus with a gamepad alone, issue 2380): needs a controller test on dev (open Shop, Build, Cats and Settings with the select button, move with the stick, A presses, B closes, the gold ring shows where you are). May go live once that test passes; nothing else depends on it.

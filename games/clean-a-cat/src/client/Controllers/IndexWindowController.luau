@@ -9,6 +9,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CatRules = require(Shared:WaitForChild("CatRules"))
+local ClaimAllRules = require(Shared:WaitForChild("ClaimAllRules"))
 local CrateRules = require(Shared:WaitForChild("CrateRules"))
 local IndexMilestones = require(Shared:WaitForChild("IndexMilestones"))
 local IndexRules = require(Shared:WaitForChild("IndexRules"))
@@ -16,6 +17,7 @@ local IndexViewRules = require(Shared:WaitForChild("IndexViewRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
 
+local CatIndex = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("CatIndex"))
 local UI = require(script.Parent.Parent:WaitForChild("UI"))
 
 local IndexWindowController = {}
@@ -70,6 +72,12 @@ function IndexWindowController.Start()
 	UI.onIndexClaim(function(key: string)
 		if LiveFlags.isOn(IndexMilestones.FLAG) then
 			Remotes.event(IndexMilestones.REMOTE):FireServer(key)
+		end
+	end)
+	-- (claimAll, issue 2549) the banner's Claim all: the server pays every step reached and not claimed
+	CatIndex.onClaimAll(function()
+		if LiveFlags.isOn(IndexMilestones.FLAG) and LiveFlags.isOn(ClaimAllRules.FLAG) then
+			Remotes.event(ClaimAllRules.REMOTE):FireServer("index")
 		end
 	end)
 	-- (indexSpecial, issue 1743) its two switches change the steps and what they pay

@@ -1,0 +1,1 @@
+- `xmasMusic` (issue 2513): needs `spaMusic` and the four Christmas songs uploaded under the group with their ids in `Audio/Cues.luau`. Christmas songs outside the spas, shuffled; spa songs inside. Client only, no remote or save field. Live once Derek has walked in and out of a spa on dev and likes the songs; turn off after the holidays.

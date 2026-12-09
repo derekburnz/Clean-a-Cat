@@ -1,0 +1,1 @@
+- `toolTableRight` (issue 2599): the wash tool table stands right of the tub, fully on screen and away from the camera, and the photo camera stands left of the tub. Client only. Live after Derek has washed a cat on dev on a phone and a tablet or narrow window and the table and the photo camera both show.

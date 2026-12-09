@@ -19,6 +19,7 @@ local HelperTabRules = require(Shared:WaitForChild("HelperTabRules"))
 
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
+local LockLook = require(script.Parent:WaitForChild("LockLook"))
 
 local HelperTubTab = {}
 
@@ -123,7 +124,7 @@ local function tierBadge(tier: number, parent: Instance, side: number, order: nu
 	badge.LayoutOrder = order
 	badge.Size = UDim2.fromOffset(side, side)
 	badge.BackgroundTransparency = 0
-	badge.BackgroundColor3 = TIER_GOLD
+	badge.BackgroundColor3 = if LockLook.on() then LockLook.TIER_FILL else TIER_GOLD -- (lockDark) never a coin
 	Kit.corner(badge, UDim.new(0.5, 0))
 	Kit.stroke(badge, 2)
 	local number = Instance.new("TextLabel")
@@ -227,6 +228,11 @@ local function drawCard(
 		shade.Size = UDim2.fromScale(1, 1)
 		shade.BackgroundTransparency = if locked then 0.55 else 0.75
 		shade.BackgroundColor3 = GREY
+		if locked and LockLook.on() then
+			-- (lockDark, issue 2601) the same dark as every locked row
+			shade.BackgroundColor3 = LockLook.SHADE
+			shade.BackgroundTransparency = LockLook.SHADE_SEE
+		end
 		shade.ZIndex = 2
 		Kit.corner(shade, UDim.new(0, 16))
 	end

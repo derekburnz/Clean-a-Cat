@@ -11,6 +11,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local ClaimAllRules = require(Shared:WaitForChild("ClaimAllRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local PlayGiftRules = require(Shared:WaitForChild("PlayGiftRules"))
 local SaveSchema = require(Shared:WaitForChild("SaveSchema"))
@@ -89,11 +90,39 @@ local function onClaim(player: Player)
 	end
 	-- marked taken before paying, so a second tap can never pay it twice
 	recordOf(save, { day = record.day, seconds = record.seconds, got = index })
-	local step = PlayGiftRules.STEPS[index]
+	local step = PlayGiftRules.steps()[index]
 	CheckinService.give(player, save, step.reward, 1, "play_gift")
 	show(player)
 	NetService.notice(player, `Play gift: {step.reward.text}!`)
 	Telemetry.event(player, "play_gift_claimed", index)
+end
+
+-- (claimAll, issue 2549) Every gift whose time has come on the server's own clock, in order, into `haul`: the save's
+-- count moves past them all before any is paid, so a second tap can never pay one twice. ClaimAllService sends the
+-- one notice.
+function PlayGiftService.claimAll(player: Player, haul: ClaimAllRules.Haul)
+	if not on() then
+		return
+	end
+	local save = DataService.get(player)
+	if save == nil then
+		return
+	end
+	local record = recordOf(save)
+	local through = PlayGiftRules.readyThrough(record)
+	if through == nil then
+		return
+	end
+	local from = record.got + 1
+	recordOf(save, { day = record.day, seconds = record.seconds, got = through })
+	local steps = PlayGiftRules.steps()
+	for index = from, through do
+		local reward = steps[index].reward
+		CheckinService.give(player, save, reward, 1, "play_gift")
+		ClaimAllRules.add(haul, reward.coins, if reward.coins then nil else reward.text)
+		Telemetry.event(player, "play_gift_claimed", index)
+	end
+	show(player)
 end
 
 function PlayGiftService.Init(_services: { [string]: any }) end

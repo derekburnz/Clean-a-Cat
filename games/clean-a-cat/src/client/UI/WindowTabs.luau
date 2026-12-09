@@ -14,12 +14,21 @@
 --                                         advent calendar in Daily or Profile in Settings); shown() says if it may show
 --   WindowTabs.show(window, frame)        a window opened (UI.onOpened): the column shows while `frame` stays visible
 --   WindowTabs.waitingFrom(fn)            fn(window) -> boolean: a tab's red "!" (SideButtons.waiting)
+--
+-- Switch windowTabRow (issue 2551, Derek 2026-12-09: "make the tabs a little more obvious as to what they actually
+-- are ... they're kind of colliding with each other and going out almost out of the menu"): the tabs stand in the
+-- band in the title's place, as pills with a picture and a short word ("Index", "Pets", "Looks"), like the Quests
+-- window's tab pills, with a gap between them and never past the coins or the X. The open one is gold and names the
+-- window, so the title hides while they show; the window grows no taller (a row under the band pushed the tallest
+-- windows off a small phone). A band too narrow for the words keeps the pictures alone.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TextService = game:GetService("TextService")
 
 local LiveFlags = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LiveFlags"))
 
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
+local MenuIcons = require(script.Parent:WaitForChild("MenuIcons"))
 
 local WindowTabs = {}
 
@@ -27,6 +36,7 @@ WindowTabs.FLAG = "hudQuick"
 
 local GAP = 8 -- the window's design px between tabs
 local AFTER_TITLE = 14 -- the window's design px from the title to the first tab
+local CLOSE_GAP = 6 -- the window's design px between the last tab and the window's X
 local MIN_TAP = 44 -- real px
 local LIT_TOP, LIT_EDGE = Color3.fromHex("FFE98F"), Color3.fromHex("E8A21A")
 local ALERT_RED = Color3.fromHex("E83A3A")
@@ -41,7 +51,7 @@ local leadsOf: { [string]: { string } } = {}
 local row: Frame? = nil -- the tabs now, in the open window's band
 local openFn: ((window: string) -> ())? = nil
 local waitingFn: ((window: string) -> boolean)? = nil
-local watch: RBXScriptConnection? = nil
+local watching: { RBXScriptConnection } = {} -- the open window's Visible, X and title, while the row shows
 
 function WindowTabs.add(lead: string, window: string, icon: string, shown: () -> boolean)
 	local group = groups[lead]
@@ -81,6 +91,18 @@ local function leadNow(window: string): string?
 	return leads[1]
 end
 
+-- (crateBang) leads whose button is lit only by one of their tabs' alerts (UI init sets it)
+WindowTabs.borrowed = {} :: { [string]: boolean }
+
+-- (crateBang) the leads of every group `window` is a tab in (itself included when it leads one), and a group's tabs.
+function WindowTabs.leadsOf(window: string): { string }
+	return table.clone(leadsOf[window] or {})
+end
+
+function WindowTabs.tabsOf(lead: string): { Tab }
+	return table.clone(groups[lead] or {})
+end
+
 -- The lead window of `window`'s tab group, or nil for a window in no group (UI/Window keeps a group's place).
 function WindowTabs.lead(window: string): string?
 	return leadNow(if window == "IndexTabs" then "CatIndex" else window)
@@ -90,17 +112,47 @@ function WindowTabs.waitingFrom(fn: (window: string) -> boolean)
 	waitingFn = fn
 end
 
+-- (windowTabRow) the word under each tab's picture: short, the window's name as a player says it
+local WORDS: { [string]: string } = {
+	CatIndex = "Index",
+	Pets = "Pets",
+	Cosmetics = "Looks",
+	Shop = "Shop",
+	Supplies = "Supplies",
+	Build = "Build",
+	Quests = "Quests",
+	CatPass = "CatPass",
+	Achievements = "Trophies",
+	PlayGiftLadder = "Gifts",
+	Gift = "Free cat",
+	Checkin = "Daily",
+	Advent = "Advent",
+	Settings = "Settings",
+	Profile = "Profile",
+}
+WindowTabs.ROW_FLAG = "windowTabRow"
+local ROW_INSET = 7 -- design px between a pill's face and the band's top and bottom
+local ROW_TEXT = 22
+local ROW_ICON_PAD = 8 -- design px between the pill's edge and its picture
+local ROW_WORD_PAD = 16 -- design px after the word
+
+local hiddenTitle: GuiObject? = nil -- (windowTabRow) the title the tabs stand in for
+
 local function hide()
+	local t = hiddenTitle
+	if t then
+		t.Visible = true
+		hiddenTitle = nil
+	end
 	local r = row
 	if r then
 		r:Destroy()
 		row = nil
 	end
-	local w = watch
-	if w then
-		w:Disconnect()
-		watch = nil
+	for _, connection in watching do
+		connection:Disconnect()
 	end
+	table.clear(watching)
 end
 
 -- Switch windowFit (issue 2310, Derek: "the little bubbles to tab between things ... are sticking out of the banner"):
@@ -155,7 +207,7 @@ local function tabButton(
 	pic.Size = UDim2.fromScale(0.74, 0.74)
 	pic.ZIndex = 22
 	pic.Parent = face
-	Icons.draw(tab.icon, pic)
+	Icons.draw(MenuIcons.icon(tab.window, tab.icon), pic) -- (menuIcons) a merged menu's own picture
 	local check = waitingFn
 	if check and not lit and check(tab.window) then
 		local alert = Instance.new("TextLabel")
@@ -189,6 +241,209 @@ local function tabButton(
 	button.Parent = parent
 end
 
+function WindowTabs.wordOf(window: string): string
+	return WORDS[window] or window
+end
+
+-- (windowTabRow) a pill: the picture, then the word (nil: the picture alone). Gold while open, else white. The
+-- pill's face is `high` tall inside a see-through button at least `reach` tall, so the tap stays 44 real px while
+-- the face fits the band.
+local function rowPill(
+	tab: Tab,
+	lit: boolean,
+	order: number,
+	high: number,
+	reach: number,
+	word: string?,
+	parent: Instance
+)
+	local button = Instance.new("TextButton")
+	button.Name = tab.window
+	button.LayoutOrder = order
+	button.Text = ""
+	button.AutoButtonColor = false
+	button.BackgroundTransparency = 1
+	button.AutomaticSize = Enum.AutomaticSize.X
+	button.Size = UDim2.fromOffset(0, math.max(high, reach))
+	button.ZIndex = 21
+	button:SetAttribute("Says", tab.window)
+	local center = Instance.new("UIListLayout")
+	center.FillDirection = Enum.FillDirection.Horizontal
+	center.VerticalAlignment = Enum.VerticalAlignment.Center
+	center.Parent = button
+	local face = Instance.new("Frame")
+	face.Name = "Face"
+	face.AutomaticSize = Enum.AutomaticSize.X
+	face.Size = UDim2.fromOffset(if word then 0 else high + 8, high)
+	face.BackgroundColor3 = if lit then LIT_TOP else Kit.WHITE
+	face.ZIndex = 21
+	face.Parent = button
+	Kit.corner(face, UDim.new(0.5, 0))
+	local edge = Kit.stroke(face, if lit then 4 else 3)
+	edge.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	if lit then
+		edge.Color = LIT_EDGE
+	end
+	local pad = Instance.new("UIPadding")
+	pad.PaddingLeft = UDim.new(0, if word then ROW_ICON_PAD else 4)
+	pad.PaddingRight = UDim.new(0, if word then ROW_WORD_PAD else 4)
+	pad.Parent = face
+	local list = Instance.new("UIListLayout")
+	list.FillDirection = Enum.FillDirection.Horizontal
+	list.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	list.VerticalAlignment = Enum.VerticalAlignment.Center
+	list.SortOrder = Enum.SortOrder.LayoutOrder
+	list.Padding = UDim.new(0, 6)
+	list.Parent = face
+	local pic = Instance.new("Frame")
+	pic.Name = "Pic"
+	pic.BackgroundTransparency = 1
+	pic.LayoutOrder = 1
+	pic.Size = UDim2.fromOffset(high - 8, high - 8)
+	pic.ZIndex = 22
+	pic.Parent = face
+	Icons.draw(MenuIcons.icon(tab.window, tab.icon), pic) -- (menuIcons) a merged menu's own picture
+	if word then
+		local label = Instance.new("TextLabel")
+		label.Name = "Word"
+		label.LayoutOrder = 2
+		label.BackgroundTransparency = 1
+		label.AutomaticSize = Enum.AutomaticSize.X
+		label.Size = UDim2.fromOffset(0, high)
+		label.Font = Kit.FONT
+		label.TextSize = ROW_TEXT
+		label.TextColor3 = Kit.INK
+		label.Text = word
+		label.ZIndex = 22
+		Kit.minText(label)
+		label.Parent = face
+	end
+	local check = waitingFn
+	if check and not lit and check(tab.window) then
+		-- the red "!" after the word, inside the pill, so it never pokes past the pill's round ends or the band
+		local alert = Instance.new("TextLabel")
+		alert.Name = "Alert"
+		alert.LayoutOrder = 3
+		alert.Size = UDim2.fromOffset(22, 22)
+		alert.BackgroundColor3 = ALERT_RED
+		alert.Font = Kit.FONT
+		alert.Text = "!"
+		alert.TextColor3 = Kit.WHITE
+		alert.TextSize = 16
+		alert.ZIndex = 24
+		Kit.corner(alert, UDim.new(0.5, 0))
+		Kit.stroke(alert, 2).ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+		alert.Parent = face
+	end
+	button.Activated:Connect(function()
+		local fn = openFn
+		if fn and not lit then
+			fn(tab.window)
+		end
+	end)
+	button.Parent = parent
+end
+
+-- (windowTabRow) the tabs in the band in the title's place: the lit pill names the window, so the title hides while
+-- they show, and the window grows no taller. Pills with words when they fit before the coins and the X, else the
+-- pictures alone with a gap between them.
+local function rowShow(
+	window: string,
+	tabs: { Tab },
+	bandBox: GuiObject,
+	titleBox: GuiObject,
+	frame: GuiObject
+)
+	local high = bandBox.Size.Y.Offset
+	local scale = if high > 0 and bandBox.AbsoluteSize.Y > 0
+		then bandBox.AbsoluteSize.Y / high
+		else Kit.screenScale()
+	-- 2 px to spare: a window shrunk to fit a short screen takes a few percent off (Fire tablet, issue 2551)
+	local reach = math.ceil((MIN_TAP + 2) / scale)
+	local face = math.max(high - ROW_INSET * 2, 28)
+	local left = titleBox.Position.X.Offset
+	-- the room before the coins (when shown) and the X
+	local right = bandBox.AbsoluteSize.X / scale
+	for _, name in { "Coins" } do
+		local piece = bandBox:FindFirstChild(name)
+		if piece and piece:IsA("GuiObject") and (piece :: GuiObject).Visible then
+			right = math.min(
+				right,
+				((piece :: GuiObject).AbsolutePosition.X - bandBox.AbsolutePosition.X) / scale
+			)
+		end
+	end
+	local close = frame:FindFirstChild("Close", true)
+	if close and close:IsA("GuiObject") and (close :: GuiObject).AbsoluteSize.X > 0 then
+		right = math.min(
+			right,
+			((close :: GuiObject).AbsolutePosition.X - bandBox.AbsolutePosition.X) / scale
+		)
+	end
+	local room = right - left - CLOSE_GAP
+	local wide = 0
+	for _, tab in tabs do
+		local say = WindowTabs.wordOf(tab.window)
+		local textW = TextService:GetTextSize(say, ROW_TEXT, Kit.FONT, Vector2.new(1000, 100)).X
+		wide += ROW_ICON_PAD + (face - 8) + 6 + math.ceil(textW) + 6 + ROW_WORD_PAD + GAP
+		local check = waitingFn
+		if check and tab.window ~= window and check(tab.window) then
+			wide += 28 -- its red "!"
+		end
+	end
+	local withWords = wide - GAP <= room
+	local holder = Instance.new("Frame")
+	holder.Name = "Tabs"
+	holder.BackgroundTransparency = 1
+	holder.AnchorPoint = Vector2.new(0, 0.5)
+	holder.Position = UDim2.new(0, left, 0.5, 0)
+	holder.AutomaticSize = Enum.AutomaticSize.XY
+	holder.Size = UDim2.fromOffset(0, 0)
+	holder.ZIndex = 20
+	local list = Instance.new("UIListLayout")
+	list.FillDirection = Enum.FillDirection.Horizontal
+	list.VerticalAlignment = Enum.VerticalAlignment.Center
+	list.SortOrder = Enum.SortOrder.LayoutOrder
+	list.Padding = UDim.new(0, GAP)
+	list.Parent = holder
+	for index, tab in tabs do
+		rowPill(
+			tab,
+			tab.window == window,
+			index,
+			face,
+			reach,
+			if withWords then WindowTabs.wordOf(tab.window) else nil,
+			holder
+		)
+	end
+	holder.Parent = bandBox
+	row = holder
+	titleBox.Visible = false
+	hiddenTitle = titleBox
+	table.insert(
+		watching,
+		frame:GetPropertyChangedSignal("Visible"):Connect(function()
+			if not frame.Visible then
+				hide()
+			end
+		end)
+	)
+	-- a window can fit its width after it opened (issue 2636): the X moved, so the pills are laid out again
+	if close and close:IsA("GuiObject") then
+		local closeBox = close :: GuiObject
+		local at = closeBox.AbsolutePosition.X
+		table.insert(
+			watching,
+			closeBox:GetPropertyChangedSignal("AbsolutePosition"):Connect(function()
+				if math.abs(closeBox.AbsolutePosition.X - at) > 1 and frame.Visible then
+					task.defer(WindowTabs.show, window, frame)
+				end
+			end)
+		)
+	end
+end
+
 function WindowTabs.show(window: string, frame: GuiObject)
 	hide()
 	if not LiveFlags.isOn(WindowTabs.FLAG) then
@@ -215,6 +470,10 @@ function WindowTabs.show(window: string, frame: GuiObject)
 	end
 	local bandBox = band :: GuiObject
 	local titleBox = title :: GuiObject
+	if LiveFlags.isOn(WindowTabs.ROW_FLAG) then
+		rowShow(window, tabs, bandBox, titleBox, frame)
+		return
+	end
 	-- the window's own scale (UI/Window: its UIScale, shrunk further on a short screen), read from the band
 	local high = bandBox.Size.Y.Offset
 	local scale = if high > 0 and bandBox.AbsoluteSize.Y > 0
@@ -227,12 +486,6 @@ function WindowTabs.show(window: string, frame: GuiObject)
 	holder.Name = "Tabs"
 	holder.BackgroundTransparency = 1
 	holder.AnchorPoint = Vector2.new(0, 0.5)
-	holder.Position = UDim2.new(
-		0,
-		titleBox.Position.X.Offset + titleBox.AbsoluteSize.X / scale + AFTER_TITLE,
-		0.5,
-		0
-	)
 	holder.AutomaticSize = Enum.AutomaticSize.XY
 	holder.Size = UDim2.fromOffset(0, 0)
 	holder.ZIndex = 20
@@ -246,13 +499,42 @@ function WindowTabs.show(window: string, frame: GuiObject)
 	for index, tab in tabs do
 		tabButton(tab, tab.window == window, index, side, holder, if fit then reach else nil)
 	end
+	-- right after the title, but never under the window's X (issue 2398: with a large text size the title grew and
+	-- the last tab sat under the X): the row moves left to end clear of it. Placed again whenever the X or the title
+	-- moves, since a window can fit its width after it opened (issue 2636: the Advent card narrowed and its X came
+	-- down over the last tab)
+	local close = frame:FindFirstChild("Close", true)
+	local closeBox: GuiObject? = if close and close:IsA("GuiObject")
+		then close :: GuiObject
+		else nil
+	local each = if fit then math.max(reach, side) else side
+	local rowW = #tabs * each + (#tabs - 1) * (if fit then 0 else GAP)
+	local function place()
+		local left = titleBox.Position.X.Offset + titleBox.AbsoluteSize.X / scale + AFTER_TITLE
+		if closeBox and closeBox.AbsoluteSize.X > 0 then
+			local clear = (closeBox.AbsolutePosition.X - bandBox.AbsolutePosition.X) / scale
+				- CLOSE_GAP
+			left = math.max(titleBox.Position.X.Offset, math.min(left, clear - rowW))
+		end
+		holder.Position = UDim2.new(0, left, 0.5, 0)
+	end
+	place()
 	holder.Parent = bandBox
 	row = holder
-	watch = frame:GetPropertyChangedSignal("Visible"):Connect(function()
-		if not frame.Visible then
-			hide()
-		end
-	end)
+	table.insert(
+		watching,
+		frame:GetPropertyChangedSignal("Visible"):Connect(function()
+			if not frame.Visible then
+				hide()
+			end
+		end)
+	)
+	table.insert(watching, titleBox:GetPropertyChangedSignal("AbsoluteSize"):Connect(place))
+	table.insert(watching, bandBox:GetPropertyChangedSignal("AbsolutePosition"):Connect(place))
+	if closeBox then
+		table.insert(watching, closeBox:GetPropertyChangedSignal("AbsolutePosition"):Connect(place))
+		table.insert(watching, closeBox:GetPropertyChangedSignal("AbsoluteSize"):Connect(place))
+	end
 end
 
 function WindowTabs.build(open: (window: string) -> ())

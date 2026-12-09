@@ -15,7 +15,7 @@ Roblox's Discovery page (updated 2026-12-07) puts them in two tiers and says no 
 1. **Play through rate:** of the people shown the tile, how many press play. Moved by the icon, the thumbnails and the title. This gates everything.
 2. **First play bounce rate** (a negative signal): the share who leave after a short first play, split into under 60 seconds and 61 to 180 seconds. Moved by load time, the first 20 seconds and whether the game is what the tile promised.
 3. **Play days per user:** coming back, split day 1, days 2 to 7 and days 8 to 28.
-4. **Playtime per user,** in the same three splits.
+4. **Playtime per user,** in the same three splits. Roblox caps it at 60 minutes per user, per game, per day (Discovery page, read 2026-12-09, issue 2500), so short daily visits help ranking and long grind sessions add nothing past the cap. The play days splits (day 1, days 2 to 7, days 8 to 28) cover 28 days, so the video claim of about 4 weeks is right.
 
 **Important (second tier):**
 5. **Intentional co-play days:** days players return to play with friends by join, invite or private server.
