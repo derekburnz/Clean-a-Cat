@@ -126,7 +126,7 @@ local function stageForeign(item: Instance, top: Instance): boolean
 	end
 	if
 		string.sub(name, 1, #FX_PREFIX) == FX_PREFIX
-		or Players:GetPlayerFromCharacter(top) ~= nil
+		or (top:IsA("Model") and Players:GetPlayerFromCharacter(top :: Model) ~= nil)
 	then
 		return true -- a helper's effects (or another figure's), or another player
 	end
