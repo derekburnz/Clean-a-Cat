@@ -67,18 +67,9 @@ return {
 			end,
 		},
 	},
+	-- only this file's own switch: Scenes.close runs every file's close after every scene, so turning off a switch
+	-- other scenes leave on (hudQuick, windowFit) would change the scenes after it
 	close = function()
 		h.flag("windowTabRow", false)
-		h.flag("hudQuick", false)
-		h.flag("hudPolish", false)
-		h.flag("windowFit", false)
-		h.flag("coinBand", false)
-		h.flag("petsWindow", false)
-		h.flag("cosmeticsMenu", false)
-		h.flag("settingsCard", false)
-		h.flag("profile", false)
-		h.flag("checkinCard", false)
-		h.flag("christmasEvent", false)
-		h.flag("advent", false)
 	end,
 }

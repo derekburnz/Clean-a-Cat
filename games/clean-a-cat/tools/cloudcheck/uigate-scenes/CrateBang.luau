@@ -25,14 +25,12 @@ return {
 			end,
 		},
 	},
+	-- only this file's own switch and state (Scenes.close runs every file's close after every scene)
 	close = function()
-		h.UI.setPetCrates(nil, 0)
-		h.UI.setSideAlert("Pets", false)
+		if game:GetService("ReplicatedStorage"):GetAttribute("LiveFlag_crateBang") then
+			h.UI.setPetCrates(nil, 0)
+			h.UI.setSideAlert("Pets", false)
+		end
 		h.flag("crateBang", false)
-		h.flag("crateMenu", false)
-		h.flag("petsWindow", false)
-		h.flag("windowTabRow", false)
-		h.flag("windowFit", false)
-		h.flag("hudQuick", false)
 	end,
 }
