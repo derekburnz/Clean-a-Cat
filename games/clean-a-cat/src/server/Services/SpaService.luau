@@ -1434,6 +1434,14 @@ local function payPhoto(player: Player, cat: SpaRules.Cat)
 		extra = more
 		coins += friendExtra
 	end
+	-- Roblox Plus (switch plusPerks, issue 2531): PlusRules.COIN_SHARE of the pay so far, added after the coin passes
+	-- so they never multiply it; its own line. Required here to spare a top level local.
+	local plusExtra = 0
+	if LiveFlags.isOn("plusPerks") then
+		local PlusService = require(script.Parent:WaitForChild("PlusService")) :: any
+		local PlusRules = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("PlusRules")) :: any
+		plusExtra = PlusRules.coinExtra(coins, PlusService.isMember(player), true)
+	end
 	-- 2x Coins and the Golden Sponge (switch passes, issue 518): on top of this hand wash's whole pay, its own line
 	local function owns(key: string): boolean
 		return PassService.owns(player, key)
@@ -1444,6 +1452,11 @@ local function payPhoto(player: Player, cat: SpaRules.Cat)
 		more.passLine = Passes.handLine(owns)
 		extra = more
 		coins += passExtra
+	end
+	if plusExtra > 0 then
+		more.plus = plusExtra
+		extra = more
+		coins += plusExtra
 	end
 	local beforeLucky = coins
 	-- Lucky Hour (switch checkinPlus, issue 1286; the check in card's day 3): this hand wash's whole pay again, its own
