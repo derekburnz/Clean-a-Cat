@@ -1087,8 +1087,23 @@ function redraw()
 		end
 	end
 	local barHigh = 0
-	p.tierBar.Visible = tierRow ~= nil
-	if tierRow then
+	-- a short screen that already pins running builds has no height left for a second strip: there the bar is the
+	-- list's first entry and scrolls with it (the gate's BuildPinnedFinish on a small phone)
+	local barInList = tierRow ~= nil and short and pinHigh > 0
+	local function addBar()
+		local row = tierRow
+		if row == nil or not barInList then
+			return
+		end
+		order += 1
+		local holder = frame("TierBarRow", p.scroller)
+		holder.LayoutOrder = order
+		local high = drawTierBar(row, s, holder, width - s.pad * 2 - EDGE_ROOM * 2)
+		holder.Size = UDim2.new(1, 0, 0, high)
+		add(high)
+	end
+	p.tierBar.Visible = tierRow ~= nil and not barInList
+	if tierRow and not barInList then
 		local high = drawTierBar(tierRow, s, p.tierBar, width - s.pad * 2 - EDGE_ROOM * 2)
 		p.tierBar.Position = UDim2.fromOffset(EDGE_ROOM, pinHigh + EDGE_ROOM)
 		p.tierBar.Size = UDim2.new(1, -EDGE_ROOM * 2, 0, high)
@@ -1145,6 +1160,7 @@ function redraw()
 			offer.Size = UDim2.new(1, 0, 0, high)
 			add(high)
 		end
+		addBar()
 		if shownTab and shownTab.name == BuildTabRules.TUB and view then
 			-- (tubInBuild) the tub cards, the look line and the one button, as the Helpers window drew them
 			order += 1
@@ -1200,7 +1216,8 @@ function redraw()
 				add(s.rowH)
 			end
 		end
-	elseif #listRows > 0 then
+	elseif #listRows > 0 or barInList then
+		addBar()
 		order += 1
 		add(heading("Builds", order, s, p.scroller))
 		for _, row in listRows do
