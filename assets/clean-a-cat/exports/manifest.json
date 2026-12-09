@@ -132847,11 +132847,14 @@
  {
   "name": "CleanACat_Prop_CodeStall",
   "category": "Prop",
-  "module": "boards",
+  "module": "codes_stand",
   "objects": [
    "CleanACat_Prop_CodeStall",
-   "CleanACat_Prop_CodeStall_Screen",
+   "CleanACat_Prop_CodeStall_Bulb_Glow",
    "CleanACat_Prop_CodeStall_CodesCircle",
+   "CleanACat_Prop_CodeStall_Ring_Glow",
+   "CleanACat_Prop_CodeStall_Ticket_Decor",
+   "CleanACat_Prop_CodeStall_Barrier",
    "CleanACat_Prop_CodeStall_Keeper_Step",
    "CleanACat_Prop_CodeStall_Keeper_Body",
    "CleanACat_Prop_CodeStall_Keeper_Head",
@@ -132863,20 +132866,21 @@
    "CleanACat_Prop_CodeStall_Keeper_LegF1",
    "CleanACat_Prop_CodeStall_Keeper_LegF2",
    "CleanACat_Prop_CodeStall_Keeper_LegB1",
-   "CleanACat_Prop_CodeStall_Keeper_LegB2"
+   "CleanACat_Prop_CodeStall_Keeper_LegB2",
+   "CleanACat_Prop_CodeStall_Keeper_Prop"
   ],
-  "triangles": 1324,
-  "budget": 1800,
-  "parts": 62,
+  "triangles": 3804,
+  "budget": 5000,
+  "parts": 238,
   "size_studs": {
-   "x": 4.0,
-   "y": 6.4,
-   "z": 5.34
+   "x": 6.88,
+   "y": 7.98,
+   "z": 8.6
   },
   "size_roblox": [
-   4.0,
-   5.34,
-   6.4
+   6.88,
+   8.6,
+   7.98
   ],
   "pivot": "base center (floor contact)",
   "front": "-Z in Roblox, the LookVector (Blender -Y)",
@@ -132887,16 +132891,17 @@
     "centered"
    ],
    "qa_accepted": {
-    "back to back": 3
+    "shared corners": 2,
+    "back to back": 9
    },
    "checks": {
-    "budget": "1324/1800 tris",
+    "budget": "3804/5000 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "768 faces on swatch centers",
+    "uv": "2166 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=0.00 (want 0)",
-    "centered": "footprint center x=0.00 y=-1.10",
+    "centered": "footprint center x=0.00 y=-2.74",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
    }

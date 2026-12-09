@@ -49,7 +49,8 @@ def row(name, mat, render):
              "gates": gates.check(objs, name, budget, tris, lo, hi, mat=mat)}
     if render:
         path = os.path.join(build_all.ROOT, "docs", "concepts", build_all.SLUG, "previews", name + ".png")
-        common.render_preview(objs, path, res=(480, 480), samples=16)
+        seen = [o for o in objs if not o.name.endswith(rbx_export.INVISIBLE_OBJECTS)]   # not a `_Barrier` box
+        common.render_preview(seen, path, res=(480, 480), samples=16)
         entry["preview"] = os.path.relpath(path, build_all.ROOT)
     return entry
 
@@ -72,6 +73,8 @@ def main(argv):
     for name in names:
         entry = row(name, mat, "--render" in argv)
         old = next((i for i, e in enumerate(manifest) if e["name"] == name), None)
+        if old is not None and "preview" in manifest[old]:
+            entry.setdefault("preview", manifest[old]["preview"])           # without --render the old picture stays
         if old is not None:
             manifest[old] = entry
         else:
