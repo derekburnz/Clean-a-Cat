@@ -489,7 +489,16 @@ function QuestTracker.build(root: Instance)
 	holder.Size = UDim2.fromOffset(0, 0)
 	holder.Visible = false
 	holder.Parent = root
-	TipLine.onChanged(redraw) -- (oneTracker) the card waits while the tip line shows a step
+	-- (oneTracker) the card waits while the tip line shows a step: redrawn only when the tip comes or goes, since the
+	-- tip line also reports every size change and a redraw on each one made the card flicker
+	local tipShown = TipLine.isShown()
+	TipLine.onChanged(function()
+		local now = TipLine.isShown()
+		if now ~= tipShown then
+			tipShown = now
+			redraw()
+		end
+	end)
 	local scale = Instance.new("UIScale")
 	scale.Name = "HudScale"
 	scale.Parent = holder
