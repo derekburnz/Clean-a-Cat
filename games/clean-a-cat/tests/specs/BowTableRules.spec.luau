@@ -149,11 +149,16 @@ return function()
 			local t = math.tan(math.rad(fov) / 2)
 			local depth = 9.2 - BowTableRules.RIGHT_FORWARD
 			local farEnd = BowTableRules.RIGHT_GAP + BowTableRules.RIGHT_HALF - tablet
-			expect(farEnd).to.be.near(1024 / 768 * t * depth - BowTableRules.RIGHT_EDGE * 2 * t * depth, 1e-6)
+			expect(farEnd).to.be.near(
+				1024 / 768 * t * depth - BowTableRules.RIGHT_EDGE * 2 * t * depth,
+				1e-6
+			)
 		end)
 
 		it("never slides more than RIGHT_PAN, and not at all for odd input", function()
-			expect(BowTableRules.rightPan(4, 50, Vector2.new(1024, 768))).to.equal(BowTableRules.RIGHT_PAN)
+			expect(BowTableRules.rightPan(4, 50, Vector2.new(1024, 768))).to.equal(
+				BowTableRules.RIGHT_PAN
+			)
 			expect(BowTableRules.rightPan(0 / 0, 50, Vector2.new(1024, 768))).to.equal(0)
 			expect(BowTableRules.rightPan(9, 0, Vector2.new(1024, 768))).to.equal(0)
 			expect(BowTableRules.rightPan(9, 50, Vector2.new(0, 768))).to.equal(0)
@@ -162,11 +167,14 @@ return function()
 	end)
 
 	describe("BowTableRules.seatDrop (bowSeat)", function()
-		it("lowers a short thing onto the stand's base and leaves a tall one resting on it", function()
-			expect(BowTableRules.seatDrop(0.2)).to.be.near(0.36, 1e-6)
-			expect(BowTableRules.seatDrop(0.56)).to.be.near(0, 1e-6)
-			expect(BowTableRules.seatDrop(0.8)).to.be.near(-0.24, 1e-6)
-			expect(BowTableRules.seatDrop(0 / 0)).to.equal(0)
-		end)
+		it(
+			"lowers a short thing onto the stand's base and leaves a tall one resting on it",
+			function()
+				expect(BowTableRules.seatDrop(0.2)).to.be.near(0.36, 1e-6)
+				expect(BowTableRules.seatDrop(0.56)).to.be.near(0, 1e-6)
+				expect(BowTableRules.seatDrop(0.8)).to.be.near(-0.24, 1e-6)
+				expect(BowTableRules.seatDrop(0 / 0)).to.equal(0)
+			end
+		)
 	end)
 end

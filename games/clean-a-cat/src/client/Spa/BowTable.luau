@@ -173,7 +173,13 @@ end
 -- new shot, unless a bow sits on it (the bows keep the spots they were put on).
 WashView.onChanged(function()
 	local model, tub = tableModel, seatedTub
-	if model and model.Parent and tub and #held == 0 and LiveFlags.isOn(BowTableRules.RIGHT_FLAG) then
+	if
+		model
+		and model.Parent
+		and tub
+		and #held == 0
+		and LiveFlags.isOn(BowTableRules.RIGHT_FLAG)
+	then
 		seat(model, tub)
 	end
 end)

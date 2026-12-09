@@ -754,7 +754,9 @@ function FoamCoat.popped(cat: Model, at: Vector3, left: number)
 	local scores: { [Spot]: number } = {}
 	-- (foamTidy) where the water hits now, when it hit this cat in the last moment
 	local hit = sprays[cat]
-	local water: Vector3? = if hit and LiveFlags.isOn(FoamCoat.TIDY_FLAG) and os.clock() - hit.at < 0.5
+	local water: Vector3? = if hit
+			and LiveFlags.isOn(FoamCoat.TIDY_FLAG)
+			and os.clock() - hit.at < 0.5
 		then hit.point
 		else nil
 	for _, spot in coat.spots do
