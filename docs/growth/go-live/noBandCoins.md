@@ -1,0 +1,1 @@
+- `noBandCoins` (issue 2566): needs nothing else. Only the windows where coins are spent (Build, Supplies, Helpers, Hotel, Stall) show the coin count in their title band; the Shop, Looks, crates and the rest show none. Client only, no remote or save field. Live once Derek has opened the Shop and Build on dev and likes it.

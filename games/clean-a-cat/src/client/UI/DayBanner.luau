@@ -26,6 +26,12 @@
 -- floating in white words with an ink outline, no gold pill, no badge and no time; the card (dayTheme's) keeps the
 -- full name, the plain line and the time left, and opens only on a tap. It takes dayTheme's place and card.
 --
+-- With the switch eventTimeLeft as well (issue 2572; Derek 2026-12-09: "make sure the things like the "big tips" is
+-- clear that its a day/event going on its hard to tell maybe add a small timer/time left on it"): the bare line
+-- stacks a small live countdown in soft gold under the short name ("Big Tips" over "2h 14m left"; "Soon" over
+-- "in 4m" in a gap), and the card says "Today's event" over the name and "Ends at 4:00 PM" under the time left.
+-- Honest timers: the server's end time, calm colours, no pulse.
+--
 --   DayBanner.build(root, hidden, held)  makes it once; it hides while hidden() is true, and a "started!" note
 --                                   that comes while held() is true (a reward card is up) waits until it is not
 --   DayBanner.setOpen(on)           opens or closes the card (the UI gate's scene; a tap does it in play)
@@ -85,6 +91,8 @@ local T_CARD_PIC = 38
 local T_NOTE_SECONDS = 4
 local B_PIC = 32 -- (eventIcons) design px, the bare line's picture
 local B_INK = 3 -- (eventIcons) the bare words' ink outline
+local C_ROW = 21 -- (eventTimeLeft) design px, each of the bare line's two stacked rows
+local C_KICK = 22 -- (eventTimeLeft) design px, the card head's "Today's event" row
 local SURPRISE_NAME = "Surprise event"
 local SURPRISE_SAYS = "A new event starts soon."
 
@@ -191,6 +199,12 @@ function DayBanner.build(root: Frame, hidden: () -> boolean, held: (() -> boolea
 	local wordsInk = Kit.stroke(words, B_INK)
 	wordsInk.LineJoinMode = Enum.LineJoinMode.Round
 	wordsInk.Enabled = false
+	-- (eventTimeLeft) the small countdown under the short name: soft gold words with the same ink outline
+	local clock = label("TimeLeft", line, TEXT)
+	clock.TextColor3 = Kit.GOLD_TEXT
+	clock.ZIndex = 6
+	clock.Visible = false
+	Kit.stroke(clock, B_INK).LineJoinMode = Enum.LineJoinMode.Round
 	line.Parent = root
 
 	local card = Instance.new("Frame")
@@ -307,6 +321,18 @@ function DayBanner.build(root: Frame, hidden: () -> boolean, held: (() -> boolea
 	tLeft.ZIndex = 10
 	tLeft.TextColor3 = Kit.INK_SOFT
 	tLeft.Size = UDim2.fromOffset(tSaysW, TEXT + 4)
+	-- (eventTimeLeft) "Today's event" over the name in the gold head, and "Ends at 4:00 PM" under the time left
+	local tKick = label("Kicker", tCard, TEXT)
+	tKick.ZIndex = 11
+	tKick.Position = UDim2.fromOffset(tTextX, 6)
+	tKick.Size = UDim2.fromOffset(T_CARD_W - tTextX - CARD_PAD, C_KICK)
+	tKick.FontFace = Kit.BODY_FACE
+	tKick.Visible = false
+	local tEnds = label("EndsAt", tCard, TEXT)
+	tEnds.ZIndex = 10
+	tEnds.TextColor3 = Kit.INK_SOFT
+	tEnds.Size = UDim2.fromOffset(tSaysW, TEXT + 4)
+	tEnds.Visible = false
 	tCard.Parent = root
 
 	-- (dayTheme) the "Bow Day started!" note: the line's look, under the bar for a few seconds, not tappable
@@ -396,6 +422,10 @@ function DayBanner.build(root: Frame, hidden: () -> boolean, held: (() -> boolea
 	local function bare(): boolean
 		return LiveFlags.isOn(DayViewRules.SHORT_FLAG)
 	end
+	-- (eventTimeLeft) the countdown under the bare line's name and the card's extra lines
+	local function timed(): boolean
+		return bare() and LiveFlags.isOn(DayViewRules.TIME_FLAG)
+	end
 	local function themed(): boolean
 		return LiveFlags.isOn(DayViewRules.THEME_FLAG) or bare()
 	end
@@ -448,16 +478,31 @@ function DayBanner.build(root: Frame, hidden: () -> boolean, held: (() -> boolea
 	-- (dayTheme) the card's words and its height from the words
 	local function fillThemedCard(current: DayViewRules.State, now: number)
 		local running = DayRules.get(current.event)
-		local cardPicture: string?, title: string, says: string, left: string
+		local cardPicture: string?, title: string, says: string, left: string, at: number
 		if running and current.ends then
 			cardPicture, title, says = DayViewRules.picture(running.id), running.name, running.says
 			left = `{DayViewRules.soon(current.ends - now)} left`
+			at = current.ends
 		elseif current.nextAt then
 			cardPicture, title, says = DayViewRules.SURPRISE_PICTURE, SURPRISE_NAME, SURPRISE_SAYS
 			left = `Starts in {DayViewRules.soon(current.nextAt - now)}`
+			at = current.nextAt
 		else
 			return
 		end
+		local timer = timed()
+		local kick = if timer then DayViewRules.kicker(current) else nil
+		tKick.Visible = kick ~= nil
+		tKick.Text = kick or ""
+		if kick then
+			tName.Position = UDim2.fromOffset(tTextX, 6 + C_KICK - 2)
+			tName.Size = UDim2.fromOffset(T_CARD_W - tTextX - CARD_PAD, T_BAND - C_KICK - 8)
+		else
+			tName.Position = UDim2.fromOffset(tTextX, 0)
+			tName.Size = UDim2.fromOffset(T_CARD_W - tTextX - CARD_PAD, T_BAND)
+		end
+		tEnds.Visible = timer
+		tEnds.Text = if running then `Ends at {endsAt(at)}` else `Starts at {endsAt(at)}`
 		tName.Text = title
 		tSays.Text = says
 		tLeft.Text = left
@@ -478,7 +523,9 @@ function DayBanner.build(root: Frame, hidden: () -> boolean, held: (() -> boolea
 		local saysH = lines * lineH
 		tSays.Size = UDim2.fromOffset(tSaysW, saysH)
 		tLeft.Position = UDim2.fromOffset(CARD_PAD, T_BAND + 10 + saysH + 6)
-		tCard.Size = UDim2.fromOffset(T_CARD_W, T_BAND + 10 + saysH + 6 + lineH + CARD_PAD)
+		local extra = if timer then lineH else 0
+		tEnds.Position = UDim2.fromOffset(CARD_PAD, T_BAND + 10 + saysH + 6 + lineH)
+		tCard.Size = UDim2.fromOffset(T_CARD_W, T_BAND + 10 + saysH + 6 + lineH + extra + CARD_PAD)
 	end
 
 	local function showNote(id: string)
@@ -566,14 +613,40 @@ function DayBanner.build(root: Frame, hidden: () -> boolean, held: (() -> boolea
 			words.Size = UDim2.fromOffset(wide + 4, T_HEIGHT)
 			size = UDim2.fromOffset(T_LEFT + T_BADGE + 6 + wide + 4 + T_RIGHT, lineHigh)
 			pic.Size = UDim2.fromOffset(T_PIC, T_PIC)
-			if short then
+			local countdown = if short and timed() then DayViewRules.timeLeft(current, now) else nil
+			if short and countdown then
+				-- (eventTimeLeft) the name and the countdown stacked beside the picture, centred in the row
+				if clock.Text ~= countdown then
+					clock.Text = countdown
+				end
+				local clockWide = math.ceil(measure(countdown, TEXT) * ROOM)
+				local top = math.max(0, (lineHigh - 2 * C_ROW) / 2)
+				local textX = B_INK + B_PIC + 6
+				pillTop = top + 2 * C_ROW - T_HEIGHT -- the card and the note sit under the stack's foot
+				pic.Size = UDim2.fromOffset(B_PIC, B_PIC)
+				pic.Position = UDim2.fromOffset(B_INK, top + (2 * C_ROW - B_PIC) / 2)
+				words.Position = UDim2.fromOffset(textX, top)
+				words.Size = UDim2.fromOffset(wide + 4, C_ROW)
+				words.TextXAlignment = Enum.TextXAlignment.Left
+				clock.Position = UDim2.fromOffset(textX, top + C_ROW)
+				clock.Size = UDim2.fromOffset(clockWide + 4, C_ROW)
+				Kit.shrinkToFit(clock, TEXT)
+				clock.Visible = true
+				size = UDim2.fromOffset(textX + math.max(wide, clockWide) + 4 + B_INK * 2, lineHigh)
+			elseif short then
 				-- (eventIcons) a bigger picture where the badge was, the words beside it, the outline's room each side
 				pic.Size = UDim2.fromOffset(B_PIC, B_PIC)
 				pic.Position = UDim2.fromOffset(B_INK, pillTop + (T_HEIGHT - B_PIC) / 2)
 				words.Position = UDim2.fromOffset(B_INK + B_PIC + 6, pillTop)
 				size = UDim2.fromOffset(B_INK + B_PIC + 6 + wide + 4 + B_INK * 2, lineHigh)
 			end
+			if not countdown then
+				clock.Visible = false
+				words.TextXAlignment = Enum.TextXAlignment.Center
+			end
 		else
+			clock.Visible = false
+			words.TextXAlignment = Enum.TextXAlignment.Center
 			words.Size = UDim2.fromOffset(wide + 4, HEIGHT)
 			size = UDim2.fromOffset(PAD + PIC + 6 + wide + 4 + PAD, HIT)
 		end
@@ -768,6 +841,9 @@ function DayBanner.build(root: Frame, hidden: () -> boolean, held: (() -> boolea
 		ReplicatedStorage:GetAttributeChangedSignal(attribute):Connect(redraw)
 	end
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. DayRules.FLAG)
+		:Connect(redraw)
+	ReplicatedStorage
+		:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. DayViewRules.TIME_FLAG)
 		:Connect(redraw)
 	redraw()
 end

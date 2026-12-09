@@ -1,0 +1,1 @@
+- Waiting owners' carrier on the floor (waitCarrier, issue 2536): `shared/WaitCarrierRules.luau` (carrier place, the cat's stop, timings), `client/Spa/OwnerPickup.luau` (`setDown`, `pickUp`, `meetAtCarrier`).

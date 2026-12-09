@@ -1,0 +1,1 @@
+- `eventTimeLeft` (issue 2572): the day event on the top bar shows a small live countdown under its name ("Big Tips" over "2h 14m left") and its card says "Today's event" and when it ends. Needs dayEvents and eventIcons on to show anything; client only. May go live with eventIcons once Derek has seen a day event on dev on a phone and likes it.

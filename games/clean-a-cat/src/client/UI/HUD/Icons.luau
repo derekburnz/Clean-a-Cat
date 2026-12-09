@@ -55,6 +55,11 @@ Icons.IMAGES = {
 	Helper = "rbxassetid://123201195323322",
 	Tools = "rbxassetid://100929090324662",
 	Build = "rbxassetid://84861881998122",
+	-- the Build window's tab pictures (issue 1716, style guide; gate passed), group uploads 2026-12-09 (upload-asset run
+	-- 48363154424, issue 2601). TabUpgrades is the renamed Upgrades menu's own picture with menuIcons on.
+	TabUpgrades = "rbxassetid://73710313969187",
+	TabBuildings = "rbxassetid://113609679301322",
+	TabDecor = "rbxassetid://140369410518367",
 	-- the HUD buttons' own pictures (Model-Agent, PR 706, group uploads 2026-11-26)
 	Quests = "rbxassetid://80864490324180", -- a clipboard with a tick
 	-- (townMap, issue 2047) the town map card: Model-Agent's top down town picture (1024 px, north up) and the six
@@ -69,7 +74,8 @@ Icons.IMAGES = {
 	TownPinCodes = "rbxassetid://91224893098737",
 	TownPinBoard = "rbxassetid://122288092954762",
 	TownPinGift = "rbxassetid://125038818381841",
-	TownPinFeedback = "", -- (feedbackMailbox) no picture yet, so its stand-in (a mailbox) draws
+	-- (feedbackMailbox) "" until its group upload (issue 2465: the pin with a square post box), so its stand-in draws
+	TownPinFeedback = "",
 	Home = "rbxassetid://121229482717924", -- the Home button's butter house (group upload 2026-12-09, issue 2131)
 	-- (profile, issue 2192) the Profile button: the player's own avatar face (Icons.draw: Roblox's thumbnail
 	-- of them, no upload); the stand-in draws where it cannot load (the cloud UI gate)
@@ -77,6 +83,13 @@ Icons.IMAGES = {
 	Shop = "rbxassetid://75206569453389", -- a shopfront with a striped awning; soft below 48 px, so keep it 48+
 	Pets = "rbxassetid://112809586144557", -- a lilac cat's head in a collar with a bell
 	Crate = "rbxassetid://79856687835511", -- the pet crate with cat ears and a paw latch
+	-- (passButton, issue 2565) the CatPass top bar button: a mint ticket with cat ears, a gold star and a pink stub;
+	-- "" until its group upload, so its stand-in (a ticket) draws
+	CatPassTicket = "",
+	-- (issue 2464) Finish now on the CatPass credits and a build's pill: a little house under a scaffold with a gold
+	-- fast-forward badge; "" until its group upload, so its stand-in draws
+	Finish = "",
+	Drop = "", -- the Drop pill (issue 2494): a butter arrow down onto a sky-blue pad; "" until its group upload
 	-- a picture for each crate type (switch cratePics, issue 1937; group upload 2026-12-07, gate PR 1943)
 	CrateBubble = "rbxassetid://131291371266207",
 	CrateGarden = "rbxassetid://120353575891550",
@@ -115,6 +128,7 @@ Icons.IMAGES = {
 	ShopCoins2x = "rbxassetid://71955337810834",
 	ShopCoins3x = "rbxassetid://118344697143431",
 	ShopCoins4x = "rbxassetid://127052290549461", -- 4x Coins (issue 2368): a mint wagon heaped with coins and "4x"
+	ShopEveryPass = "rbxassetid://107961307994183", -- Every Pass (issue 2475): a gold crown on a lilac cushion
 	ShopBuilder2 = "rbxassetid://105410384504894", -- no blush (issue 1140); was 79901743380915
 	ShopGoldenSponge = "rbxassetid://89559848537020",
 	ShopPetSlot2 = "rbxassetid://114149856510592",
@@ -268,7 +282,10 @@ local STAND_INS: { [string]: StandIn } = {
 	GachaShard = { glyph = "💎", fill = Color3.fromHex("FFFFFF"), round = true, bare = true }, -- (eventGacha) until its render lands
 	Clock = { glyph = "⏱️", fill = Color3.fromHex("FFFFFF"), round = true, bare = true }, -- the steady pace star (fiveStars, issue 1751); no render yet
 	Bolt = { glyph = "⚡", fill = Color3.fromHex("FFFFFF"), round = true, bare = true }, -- the quick pace star (fiveStars)
-	Finish = { glyph = "⏩", fill = Color3.fromHex("FFFFFF"), round = true, bare = true }, -- Finish now on a build's pill (finishPill, issue 1755); no render yet
+	-- the music player's buttons in Settings (musicPlayer, issue 2514); no render yet
+	Skip = { glyph = "⏭️", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
+	Shuffle = { glyph = "🔀", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
+	Finish = { glyph = "⏩", fill = Color3.fromHex("FFFFFF"), round = true, bare = true }, -- Finish now on a build's pill (finishPill, issue 1755) and the CatPass credits; the stand-in until its upload (issue 2464)
 	Perfume = { glyph = "🌸", fill = Color3.fromHex("FFFFFF"), round = true, bare = true }, -- the perfume step (rareSteps, issue 1721): the flower if the picture fails to load
 	Friends = { glyph = "👥", fill = Color3.fromHex("FFFFFF"), round = true, bare = true }, -- the invite chip (inviteChip, issue 1776); no render yet
 	Bell = { glyph = "🔔", fill = Color3.fromHex("FFFFFF"), round = true, bare = true }, -- the long build bell on a build's pill (pillBell, issue 1837); no render yet
@@ -323,6 +340,8 @@ local STAND_INS: { [string]: StandIn } = {
 	Check = { glyph = "✅", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	Crown = { glyph = "👑", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	Lock = { glyph = "🔒", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
+	-- (passButton) the CatPass top bar button's ticket
+	CatPassTicket = { glyph = "🎫", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	Calendar = { glyph = "📅", fill = Color3.fromHex("FFFFFF"), round = true, bare = true }, -- the CatPass's days left
 	Leaf = { glyph = "🍃", fill = Color3.fromHex("FFFFFF"), round = true, bare = true }, -- the Uncommon mark
 	Mud = { glyph = "🟤", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
@@ -335,6 +354,7 @@ local STAND_INS: { [string]: StandIn } = {
 	Shop = { glyph = "🏪", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	Pets = { glyph = "🐱", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	Crate = { glyph = "📦", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
+	Drop = { glyph = "⬇️", fill = Color3.fromHex("FFFFFF"), round = true, bare = true }, -- (issue 2494) until uploaded
 	CrateBubble = { glyph = "📦", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	CrateGarden = { glyph = "📦", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	CrateGift = { glyph = "🎁", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
@@ -363,6 +383,7 @@ local STAND_INS: { [string]: StandIn } = {
 	ShopCoins2x = { glyph = "🪙", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	ShopCoins3x = { glyph = "💰", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	ShopCoins4x = { glyph = "💰", fill = Color3.fromHex("FFE08A"), round = true, bare = true },
+	ShopEveryPass = { glyph = "👑", fill = Color3.fromHex("FFE08A"), round = true, bare = true },
 	ShopBuilder2 = { glyph = "🔨", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	ShopGoldenSponge = {
 		glyph = "🧽",
@@ -631,6 +652,9 @@ local STAND_INS: { [string]: StandIn } = {
 	ShopBowSatin = { glyph = "🎀", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	ShopBowGolden = { glyph = "🎀", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	Build = { glyph = "🔨", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
+	TabUpgrades = { glyph = "⬆️", fill = Color3.fromHex("FFFFFF"), round = true, bare = true }, -- (menuIcons) #2601
+	TabBuildings = { glyph = "🏠", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
+	TabDecor = { glyph = "🌸", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	-- (townMap) the map button and the trips, until their own pictures land
 	TownMap = { glyph = "🗺️", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	TownMapWinter = {
@@ -760,12 +784,40 @@ local function ownFace(): string
 	return ""
 end
 
+-- (plusPerks, issue 2531) the Roblox Plus mark: a bold gold "+" with an ink outline, drawn in code (no upload, so no
+-- image gate), as the Thank You heart is
+local PLUS_MARK = "PlusMark"
+local PLUS_GOLD = Color3.fromHex("F5C542")
+local function drawPlus(parent: GuiObject, fade: number): GuiObject
+	local label = Instance.new("TextLabel")
+	label.Name = "Icon"
+	label.BackgroundTransparency = 1
+	label.AnchorPoint = Vector2.new(0.5, 0.5)
+	label.Position = UDim2.fromScale(0.5, 0.5)
+	label.Size = UDim2.fromScale(1.15, 1.15) -- the glyph's own side bearings leave room: this fills the box
+	label.Font = Enum.Font.FredokaOne
+	label.Text = "+"
+	label.TextColor3 = PLUS_GOLD
+	label.TextScaled = true -- a mark, not words: it fills its box
+	label.TextTransparency = fade
+	local edge = Instance.new("UIStroke")
+	edge.Color = INK
+	edge.Thickness = 2
+	edge.Transparency = fade
+	edge.Parent = label
+	label.Parent = parent
+	return label
+end
+
 function Icons.draw(name: string, parent: GuiObject, faded: boolean?): GuiObject
 	local old = parent:FindFirstChild("Icon")
 	if old then
 		old:Destroy()
 	end
 	local fade = if faded then 0.55 else 0
+	if name == PLUS_MARK then
+		return drawPlus(parent, fade)
+	end
 	local image = Icons.IMAGES[name] or ""
 	if name == "Profile" then
 		image = ownFace()

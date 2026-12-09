@@ -1,0 +1,1 @@
+- `showMeArrow` (issue 2595): a yellow arrow beside the Buy or Build button a Suds "Show me" card is about, moving to the HUD button when the window is closed, gone once done. Needs sudsBubble and showLit; a dev check with the New soap card: Show me, close the window, reopen from the arrow, buy, arrow gone. First session, so live only on Derek's words.

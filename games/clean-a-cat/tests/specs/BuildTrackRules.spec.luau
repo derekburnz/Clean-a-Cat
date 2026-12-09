@@ -77,4 +77,31 @@ return function()
 			expect(BuildTrackRules.left(5400)).to.equal("1h 30m")
 		end)
 	end)
+
+	describe("BuildTrackRules.done (buildProgress, issue 2609)", function()
+		it("gives the share built, held between 0 and 1", function()
+			expect(BuildTrackRules.done(10, 10)).to.equal(0)
+			expect(BuildTrackRules.done(5, 10)).to.equal(0.5)
+			expect(BuildTrackRules.done(0, 10)).to.equal(1)
+			expect(BuildTrackRules.done(-3, 10)).to.equal(1)
+			expect(BuildTrackRules.done(60, 10)).to.equal(0) -- started under a longer time
+			expect(BuildTrackRules.done(5, 0)).to.equal(1)
+			expect(BuildTrackRules.done(0 / 0, 10)).to.equal(1)
+		end)
+
+		it("puts the share and the whole time on a running pill, 1 on a ready one", function()
+			local pills = BuildTrackRules.pills({
+				station = { item = "ThirdTub", endsAt = 1000 + 30 },
+			}, 1000, nil, { "SecondTub" })
+			expect(#pills).to.equal(2)
+			expect(pills[1].ready).to.equal(true)
+			expect(pills[1].done).to.equal(1)
+			expect(pills[1].total).to.equal(nil)
+			local running = pills[2]
+			expect(running.total).to.be.ok()
+			local total = running.total :: number
+			expect(running.done).to.equal(BuildTrackRules.done(30, total))
+			expect(BuildTrackRules.fold(pills, 1)[1].done).to.equal(1)
+		end)
+	end)
 end

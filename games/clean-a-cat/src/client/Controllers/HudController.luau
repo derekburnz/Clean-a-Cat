@@ -115,6 +115,12 @@ function HudController.Start()
 		scrub.pointerMoved:Connect(function(at: Vector2?, centre: Vector2?, head: Vector2?)
 			UI.setToolPoint(at, centre, head)
 		end)
+		-- the "hold to clean" hand where the pointer rests on the cat (switch pressHand, issue 2597)
+		if scrub.restingOnCat then
+			scrub.restingOnCat:Connect(function(at: Vector2?)
+				UI.setRestPoint(at)
+			end)
+		end
 		-- the show-how tap on the next claw (switches washShowHow and clawSnip)
 		if scrub.nextClaw then
 			UI.setClawSource(scrub.nextClaw)

@@ -125,7 +125,7 @@ Dependencies to respect: `notifyAsk`, `longBuildOffer` and `pillBell` need the l
 4. An image problem (a moderation notice): stop uploads, tell Derek, no more image runs until Review-QA clears the file.
 
 ## 6. What only Derek can do
-His settings in section 2 (server size, private servers, questionnaire, dragging in the store art, game links) and his word to go live and to restart. Everything else on this page is Claude's.
+His settings in section 2 (server size, private servers, questionnaire, dragging in the store art, game links) and his word to go live and to restart. Before any ad runs he checks the ad audience age matches a kids game (`library/areas/growth/playbooks/ads-basics.md`, issue 2501). Everything else on this page is Claude's.
 
 ## 7. Dry run record (issue 1450)
 2026-12-08, Growth-Agent, read-only runs from a cloud thread, nothing changed on live:

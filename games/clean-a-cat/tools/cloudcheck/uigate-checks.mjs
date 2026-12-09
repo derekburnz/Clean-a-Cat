@@ -68,14 +68,17 @@ export const LIMITS = {
   overlap: 0.25, // share of the smaller pressable covered by another
   near: 1, // px between what two buttons draw (outlines left out: touching outlines are a look), or text under one
   catcher: 0.2, // a pressable this share of the screen or more is a catcher or a cover (a dim, a reel), not a button
+  textInk: 0.2, // a word's outline over its text size with the switch textInk (shared/TextInkViewRules.luau SHARE)
+  textInkPale: 1.5, // a solid box under this contrast with its words hides their holes (TextInkViewRules PALE)
   coverPic: 0.15, // share of a window's picture a word or button on top of it may hide (issue 2317)
   centre: 2, // px a window's middle may sit from the screen's middle, across (issue 2317)
+  cardfit: 2, // px a window's card may run past the screen's bottom or up under the top bar (issue 2483)
   pillMargin: 2, // px between an outlined word and the round end of its pill
   capHeight: 0.72, // a capital's height as a share of the text size (Fredoka One 0.70, Nunito 0.71)
 };
 
 // gate: fails the run when new; warn: in the report only
-const GATED = new Set(['centre', 'corners', 'closecoins', 'tap', 'text', 'offscreen', 'topbar', 'notch', 'fonts', 'jitter', 'error', 'tiles', 'strokeclip', 'darkstroke', 'cut']);
+const GATED = new Set(['centre', 'corners', 'closecoins', 'tap', 'text', 'offscreen', 'topbar', 'notch', 'fonts', 'jitter', 'error', 'tiles', 'strokeclip', 'darkstroke', 'cut', 'coverpic']);
 
 // The HUD's buttons (a tile can sit on its neighbours, or a key badge half under one): a Components/Button is a holder with a Depth frame (the outlined shape) and a Face. What a
 // tile draws is every piece under it, each grown by its outline (UIStroke Border draws outside the box): the
@@ -89,8 +92,9 @@ export const HUD_GUI = 'HUD'; // the ScreenGui name of the always-on HUD (src/cl
 const STARTER_PIECES = /^HUD\/(Root\/(Menu|Toast)|Example)(\/|$)/; // the template's live starter UI, still in Gotham
 // Gated only at the sizes that run in dev's switch state (phonedev, smallphonedev): there the pills are what a
 // player on dev sees. At the default switches a pill is still the older one until its switch goes on, so there it
-// stays a warning.
-const GATED_AS_DEV = new Set(['pillfit', 'coverpct']);
+// stays a warning. cardfit (issue 2483) too: with switch windowRoom off a few windows still run 2 to 13 px past the
+// bottom at the default switches (Settings, Crate, CatPass, Looks, Cat Index, Hotel; full run 2026-12-09).
+const GATED_AS_DEV = new Set(['pillfit', 'coverpct', 'textink', 'cardfit']);
 const DEV_STATE = /dev$/;
 const GATED_TILES = /^HUD\/Root\/[^/]+$/; // HUD tiles that must keep their outline apart
 const SKIPPED_TILES = /^HUD\/Root\/Pop\//; // pop ups that sit over the HUD on purpose
@@ -213,10 +217,16 @@ export function checkScene(profile, scene) {
     });
 
   const screen = { x1: 0, y1: 0, x2: W, y2: H };
+  const dev = DEV_STATE.test(profile.name);
   // the row of the nearest scrolling list a piece sits in (the list's own child): null while that row is scrolled
   // part way out, else the sides on which the list's content ends (nothing more to scroll to), so a row that only
   // happens to sit flush with the window mid-scroll is not counted
   const byPath = new Map(scene.nodes.map((n) => [n.path, n]));
+  const boxesAt = new Map();
+  for (const n of scene.nodes) {
+    if (!boxesAt.has(n.path)) boxesAt.set(n.path, []);
+    boxesAt.get(n.path).push(n);
+  }
   const rowsOf = new Map();
   for (const n of scene.nodes) {
     const cut = n.path.lastIndexOf('/');
@@ -319,6 +329,31 @@ export function checkScene(profile, scene) {
         add('darkstroke', node, `dark text #${node.tc} inside a dark #${node.ts2[0]} outline${label(node)}`);
       }
     }
+    // textink (issue 2313): in dev's switch state every outlined word has the one outline TextInk gives it, at least
+    // TEXT_INK of its size, so no letter's hole is left half open (an 8 filled at the bottom and hollow at the top)
+    // (words on a solid box and dark words with a pale halo keep their window's outline, as TextInk leaves them)
+    // (two siblings can share a name, two rarity chips in a row: any solid box of the parent's path under the middle)
+    const middleX = node.x + node.w / 2;
+    const middleY = node.y + node.h / 2;
+    // (a box as pale as the words, white on the cream coin pill, shows no hole: its words count as over the world)
+    const showsHoles = (box) => !box.bg || !node.tc || contrast(box.bg, node.tc) >= LIMITS.textInkPale;
+    const onBox =
+      ((node.bgT ?? 1) < 0.5 && showsHoles(node)) ||
+      (boxesAt.get(node.path.slice(0, node.path.lastIndexOf('/'))) ?? []).some(
+        (box) =>
+          (box.bgT ?? 1) < 0.5 &&
+          showsHoles(box) &&
+          middleX >= box.x &&
+          middleX <= box.x + box.w &&
+          middleY >= box.y &&
+          middleY <= box.y + box.h,
+      );
+    const lightWords = node.tc && node.ts2 && luminance(node.ts2[0]) < luminance(node.tc);
+    if (dev && !onBox && lightWords && node.text !== undefined && node.ts && node.ts2[2] > 0.3 && /[\p{L}\p{N}]/u.test(node.text)) {
+      if (node.ts2[1] + 1 < LIMITS.textInk * node.ts) {
+        add('textink', node, `its ${px(node.ts2[1])} px outline on ${px(node.ts)} px words is under ${LIMITS.textInk} of the size: letter holes stay open${label(node)}`);
+      }
+    }
     const matters = node.press || node.text !== undefined || node.scroller;
     if (matters) {
       const onScreen = intersect(rect, screen);
@@ -407,23 +442,44 @@ export function checkScene(profile, scene) {
     const covers = shown.filter(
       ({ node }) => WINDOW_PART.test(node.path) && (node.press || (node.text !== undefined && node.text.trim() !== '')),
     );
+    const byPath = new Map(scene.nodes.map((n) => [n.path, n]));
+    // whether an opaque ancestor of `node`, inside the window, is drawn over the picture and lies over all of `box`
+    const onPanel = (node, picNode, picAt, box) => {
+      let path = node.path;
+      for (;;) {
+        const cut = path.lastIndexOf('/');
+        if (cut < 0) return false;
+        path = path.slice(0, cut);
+        if (!WINDOW_PART.test(path + '/') || picNode.path.startsWith(path + '/')) return false;
+        const panel = byPath.get(path);
+        if (!panel || panel.bgT === undefined || panel.bgT > 0.05) continue;
+        if (!((indexOf.get(path) ?? -1) > picAt)) continue; // painted before the picture: under it
+        const r = visibleRect(panel);
+        if (r && r.x1 <= box.x1 + 1 && r.y1 <= box.y1 + 1 && r.x2 >= box.x2 - 1 && r.y2 >= box.y2 - 1) return true;
+      }
+    };
     for (const pic of pictures) {
       const card = WINDOW_PART.exec(pic.node.path)[1];
       const at = indexOf.get(pic.node.path) ?? -1;
       for (const cover of covers) {
         if (!cover.node.path.startsWith(card + '/')) continue;
         if (pic.node.path.startsWith(cover.node.path + '/') || cover.node.path.startsWith(pic.node.path + '/')) continue;
+        // the HUD draws siblings by ZIndex and then in order (ZIndexBehavior Sibling), and the snapshot lists pieces in
+        // that paint order: a later piece is drawn over an earlier one, whatever their ZIndex across parents (issue
+        // 2398: the CatPass's "Next big reward" sits under its crown, a sibling with a higher ZIndex)
         const ci = indexOf.get(cover.node.path) ?? -1;
-        const cz = cover.node.z ?? 1;
-        const pz = pic.node.z ?? 1;
-        if (!(cz > pz || (ci > at && cz >= pz))) continue; // drawn under the picture
+        if (!(ci > at)) continue; // drawn under the picture
         // what the cover draws: a see-through tap pad over a picture draws nothing and hides nothing
         const r = drawnRect(cover.node, true);
         if (!r) continue;
         const both = intersect(r, pic.rect);
+        // a word on a solid panel that already lies over the picture (a card that pops up over a map) hides nothing
+        // the panel does not (issue 2398: the town map's Go on the picked place's card over the other pins)
+        if (both && onPanel(cover.node, pic.node, at, both)) continue;
         if (both && area(both) > LIMITS.coverPic * area(pic.rect)) {
           const share = Math.round((100 * area(both)) / area(pic.rect));
-          // a percent (odds, a bonus) over a picture is gated in dev's switch state; any other word or button warns
+          // a percent (odds, a bonus) over a picture is gated in dev's switch state; any other word or button fails
+          // the gate at every size (issue 2398)
           const check = /%/.test(cover.node.text ?? '') ? 'coverpct' : 'coverpic';
           add(check, cover.node, `hides ${share}% of the picture ${pic.node.path}${label(cover.node)}`);
         }
@@ -436,6 +492,13 @@ export function checkScene(profile, scene) {
   for (const { node } of cardShown) {
     const off = node.x + node.w / 2 - W / 2;
     if (Math.abs(off) > LIMITS.centre) add('centre', node, `the window's middle is ${px(off)} px from the screen's middle`);
+    // Issue 2483 (Studio look check on dev, 667 x 375: Shop, Advent, Build, Cats and Looks ran off the bottom): the
+    // card itself, outline and all, stays between Roblox's top bar and the screen's bottom. The offscreen check sees
+    // only words and buttons, so a card whose last row was cut passed it.
+    const below = node.y + node.h - H;
+    if (below > LIMITS.cardfit) add('cardfit', node, `the window runs ${px(below)} px past the screen's bottom`);
+    const under = profile.inset - node.y;
+    if (under > LIMITS.cardfit) add('cardfit', node, `the window starts ${px(under)} px up under Roblox's top bar`);
   }
 
   // pressables on top of each other in the same screen (one may steal the other's taps)

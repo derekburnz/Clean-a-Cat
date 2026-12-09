@@ -140,14 +140,23 @@ function BuildLineRules.hidden(id: string, on: boolean): boolean
 	return on and BuildLineRules.parked(id)
 end
 
--- How long build `id` takes: `base` (its own time), held to the most its place on its line allows. A build on no
--- line keeps its time.
-function BuildLineRules.seconds(id: string, base: number): number
+-- (switch buildProgress, issue 2609; Derek 2026-12-09: "lower them to be quick for the beginning tutorial steps like
+-- 15 seconds max but around 5-10 with bar progressing so people wait around") a line's first step builds this long at
+-- most, so the tutorial's first builds are a short wait with the bar filling.
+BuildLineRules.QUICK_FLAG = "buildProgress"
+BuildLineRules.QUICK_FIRST = 10
+
+-- How long build `id` takes: `base` (its own time), held to the most its place on its line allows (`quick`: the
+-- switch buildProgress is on, so a first step is at most QUICK_FIRST). A build on no line keeps its time.
+function BuildLineRules.seconds(id: string, base: number, quick: boolean?): number
 	local step = stepOf[id]
 	if step == nil then
 		return base
 	end
 	local most = BuildLineRules.STEP_SECONDS[math.min(step, #BuildLineRules.STEP_SECONDS)]
+	if quick and step == 1 then
+		most = math.min(most, BuildLineRules.QUICK_FIRST)
+	end
 	return math.min(base, most)
 end
 

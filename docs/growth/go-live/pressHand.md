@@ -1,0 +1,1 @@
+- `pressHand` (issue 2597): the "hold to clean" hand where the pointer rests on the cat with the step's tool and nothing pressed. Client only, needs nothing else. Goes live with Derek's word after he hovers on the cat on dev (desktop) and taps and lifts on the cat (phone) and sees the hand press, then go on any press.

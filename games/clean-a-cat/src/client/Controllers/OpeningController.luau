@@ -26,6 +26,7 @@ local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local CarryRules = require(Shared:WaitForChild("CarryRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
 local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
@@ -74,7 +75,17 @@ local function pickTip()
 	return if LiveFlags.isOn(TIP_FLAG) then TIP_PICK_THREE else TIP_PICK
 end
 
+-- (switch tubNoPill, issue 2595, Derek 2026-12-09: "make it automattically do it for spudds tutorial cat also") he
+-- goes into the tub as the player walks up with him, with no "Wash him" pill; the tip says where to take him
+local TIP_TUB = { step = 3, total = 3, say = "Take him to the tub" }
+local AUTO_CHECK_SECONDS = 0.2
+local AUTO_SETTLE_SECONDS = 0.6 -- after the lift, as CarryController's walk-up drop
+local liftedAt = 0
+
 local function washTip()
+	if LiveFlags.isOn(CarryRules.NO_PILL_FLAG) then
+		return TIP_TUB
+	end
 	return if LiveFlags.isOn(TIP_FLAG) then TIP_WASH_THREE else TIP_WASH
 end
 local HINT_FOLLOW_SECONDS = 10 -- TelemetryRules.HINT_FOLLOW_SECONDS: hint_followed_10s
@@ -318,10 +329,14 @@ local function leadToTub()
 	spot.Size = Vector3.new(4, 3, 4)
 	spot.CFrame = if scrub then scrub.seatSpot() else tub
 	tapTarget(spot, "Wash him", PLACE_REACH, CLICK_REACH.place, setDown)
+	local wash = spot:FindFirstChildOfClass("ProximityPrompt")
+	if wash and LiveFlags.isOn(CarryRules.NO_PILL_FLAG) then
+		wash:SetAttribute(CarryRules.PILL_HIDDEN, true) -- (tubNoPill) set before it is parented: never drawn
+	end
+	liftedAt = os.clock()
 	spot.Parent = Workspace
 	placer = spot
 	-- with him in their arms, "Wash him" always wins over a board's prompt nearby (switch promptFocus, #540)
-	local wash = spot:FindFirstChildOfClass("ProximityPrompt")
 	if wash then
 		PromptFocus.claim(wash :: ProximityPrompt)
 	end
@@ -627,6 +642,38 @@ function OpeningController.Start()
 		OpeningController.leaveWash()
 	end)
 	onBoxChanged()
+	-- (switch tubNoPill) walking up to the tub with him in their arms sets him down, as a tap on "Wash him" would
+	task.spawn(function()
+		while true do
+			task.wait(AUTO_CHECK_SECONDS)
+			if not LiveFlags.isOn(CarryRules.NO_PILL_FLAG) then
+				continue
+			end
+			if
+				not leading
+				or placing
+				or handle == nil
+				or boxState() ~= false
+				or os.clock() - liftedAt < AUTO_SETTLE_SECONDS
+				or UI.anyWindowOpen()
+			then
+				continue
+			end
+			local character = player.Character
+			local root = if character then character:FindFirstChild("HumanoidRootPart") else nil
+			if
+				root
+				and root:IsA("BasePart")
+				and CarryRules.within(
+					(root :: BasePart).Position,
+					SpaLayout.tubSpot().Position,
+					CarryRules.AUTO_PLACE_REACH
+				)
+			then
+				setDown()
+			end
+		end
+	end)
 end
 
 return OpeningController

@@ -29,6 +29,7 @@ local Arrive = require(script.Parent.Parent.Parent:WaitForChild("Effects"):WaitF
 local HudSize = require(script.Parent.Parent:WaitForChild("HudSize"))
 local Icons = require(script.Parent:WaitForChild("Icons"))
 local Kit = require(script.Parent.Parent:WaitForChild("Kit"))
+local MenuIcons = require(script.Parent.Parent:WaitForChild("MenuIcons"))
 local Motion = require(script.Parent.Parent:WaitForChild("Motion"))
 local TipLine = require(script.Parent:WaitForChild("TipLine"))
 
@@ -51,6 +52,7 @@ local QUICK_GAP = 8 -- design px between pictures
 local QUICK_ROW_GAP = 6 -- design px between rows: the word sits on the picture, so no caption room
 local QUICK_ICON = 0.9 -- of the picture's square
 local QUICK_CAPTION = 19 -- design px
+local QUICK_CAPTION_CLEAR = 8 -- design px between two of the quick menu's words side by side (issue 2485)
 -- (switch hudSize, issue 2216) the player's HUD size scales the quick menu's pictures, words and gaps; set in redrawQuick
 local hudFactor = 1
 local PILL_H = 44 -- real px, as tall as Roblox's own top bar buttons
@@ -73,6 +75,16 @@ local POLISH = table.freeze({
 	badge = 22, -- design px: a picture badge inside the button's top left corner
 })
 
+-- Switch topIconRow (issue 2532, Derek 2026-12-09: "I also like this small ui style row for things that are not
+-- needed often"). With hudQuick on, the top bar buttons are small dark circles with the picture alone, the size and
+-- look of Roblox's own top bar buttons, in one even row; Looks and Trophies join Quests, Daily and the gear there, and
+-- the Plus "+" (plusPerks) goes last. Each spec's `row` is its place in that row. Off: nothing here changes.
+local ROW = table.freeze({
+	flag = "topIconRow",
+	see = 0.3, -- the circle's see-through, as Roblox's own top bar buttons
+	icon = 30, -- real px: the picture in the 44 px circle; its "!" and dot are hudPolish's, inside the circle
+})
+
 type Spec = {
 	window: string,
 	flag: string,
@@ -89,11 +101,14 @@ type Spec = {
 	tidyOrder: number?, -- its place in the grid or the tray
 	quick: string?, -- with hudQuick on: "left" (the quick menu), "top" (a top bar pill) or "ad"; nil: from a window's tabs
 	quickOrder: number?, -- its place in the quick menu or the pills
+	quickFlag: string?, -- (passButton) with hudQuick on, it shows in its quick place only while this switch is on
 	quickCaption: string?, -- its word there ("" for none), when not caption
 	quickIcon: string?, -- its picture there, when not icon
 	quickSwap: { flag: string, icon: string }?, -- with that switch on, its picture there instead (catsBook)
 	quickOnly: boolean?, -- shows only with hudQuick on (Claim)
 	offered: boolean?, -- also waits for SideButtons.setOffered(window, true) (Claim: the play gifts' clock has come)
+	row: number?, -- (topIconRow) its place in the top bar's round icon row; with that switch on it goes there
+	rowFlag: string?, -- (petsIcon) a further switch the row place needs
 }
 
 -- In order, left to right. Tools and Build join when their windows exist.
@@ -117,6 +132,10 @@ SideButtons.BUTTONS = {
 	},
 	{
 		window = "Pets",
+		-- (petsIcon, issue 2577; Derek 2026-12-09: "have pets / decoration be there own ui icon") a round icon of its
+		-- own in the top row, before Looks, instead of a tab of the Cats window
+		row = 3.5,
+		rowFlag = "petsIcon",
 		tidy = "more",
 		tidyOrder = 3,
 		flag = "petsWindow",
@@ -161,6 +180,7 @@ SideButtons.BUTTONS = {
 		window = "Checkin",
 		quick = "top",
 		quickOrder = 2,
+		row = 3,
 		quickCaption = "Daily",
 		quickIcon = "Calendar",
 		tidy = "more",
@@ -175,6 +195,7 @@ SideButtons.BUTTONS = {
 		window = "Quests",
 		quick = "top",
 		quickOrder = 1,
+		row = 2,
 		tidy = "more",
 		tidyOrder = 1,
 		flag = "quests",
@@ -188,6 +209,7 @@ SideButtons.BUTTONS = {
 		-- (cosmeticsMenu, issue 2195) the Looks window: every pet outfit and spa look, owned or locked. A slot of its
 		-- own in the HUD layout of issue 2193 replaces the tray place.
 		window = "Cosmetics",
+		row = 4,
 		tidy = "more",
 		tidyOrder = 8,
 		flag = "cosmeticsMenu",
@@ -205,6 +227,13 @@ SideButtons.BUTTONS = {
 		tidyOrder = 7,
 		flag = "catPass",
 		attribute = "CatPassSeason", -- CatPassController sets it while a season runs
+		-- (passButton, issue 2565; Derek 2026-12-09: "Make the pass its own little bubble and symbol. Don't put it
+		-- inside the quest menu") with hudQuick on, a top bar button of its own with the ticket picture
+		quick = "top",
+		quickOrder = 2.5, -- after Quests: quick pills Quests 1, Daily 2; topIconRow row Quests 2, Daily 3
+		quickFlag = "passButton",
+		quickIcon = "CatPassTicket",
+		quickCaption = "Pass",
 		icon = "Paw",
 		caption = "CatPass",
 		top = Color3.fromHex("E4F7D8"),
@@ -214,6 +243,7 @@ SideButtons.BUTTONS = {
 		-- (achievements, issue 2184) the Trophies card: tiered achievements, from an hour of play; its "!" shows while a
 		-- tier waits (AchievementController)
 		window = "Achievements",
+		row = 5,
 		tidy = "more",
 		tidyOrder = 8,
 		flag = "achievements",
@@ -277,6 +307,7 @@ SideButtons.BUTTONS = {
 		window = "Settings",
 		quick = "top",
 		quickOrder = 3,
+		row = 1,
 		quickCaption = "",
 		tidy = "more",
 		tidyOrder = 5,
@@ -297,6 +328,21 @@ SideButtons.BUTTONS = {
 		flag = "playGifts",
 		icon = "Gift",
 		caption = "Claim",
+		top = Color3.fromHex("FFF1C2"),
+		bottom = Color3.fromHex("FFD97A"),
+	},
+	{
+		-- (plusPerks, issue 2531) the small round "+" that opens the Roblox Plus perks card (UI/PlusCard), last in the
+		-- top bar; never opens anything by itself
+		window = "Plus",
+		quickOnly = true,
+		quick = "top",
+		quickOrder = 9,
+		row = 9,
+		quickCaption = "",
+		flag = "plusPerks",
+		icon = "PlusMark",
+		caption = "",
 		top = Color3.fromHex("FFF1C2"),
 		bottom = Color3.fromHex("FFD97A"),
 	},
@@ -486,6 +532,14 @@ end
 -- Where a button goes now: "row" (the old single row), "main", "more" or "ad".
 local function place(spec: Spec): string
 	if quickOn() then
+		local rowFlag = spec.rowFlag
+		if
+			spec.row ~= nil
+			and LiveFlags.isOn(ROW.flag)
+			and (rowFlag == nil or LiveFlags.isOn(rowFlag))
+		then
+			return "top" -- (topIconRow) the round icon row
+		end
 		return spec.quick or "none"
 	end
 	if spec.quickOnly then
@@ -535,7 +589,16 @@ function SideButtons.find(window: string): TextButton?
 end
 
 function SideButtons.onChanged(fn: () -> ())
-	local names = { HUD_FLAG, TIDY_FLAG, ARROW_FLAG, SETTINGS_MAIN_FLAG, QUICK_FLAG, POLISH.flag }
+	local names = {
+		HUD_FLAG,
+		TIDY_FLAG,
+		ARROW_FLAG,
+		SETTINGS_MAIN_FLAG,
+		QUICK_FLAG,
+		POLISH.flag,
+		ROW.flag,
+		MenuIcons.FLAG,
+	}
 	for _, spec in SideButtons.BUTTONS do
 		table.insert(names, spec.flag)
 		local swap = spec.quickSwap
@@ -555,6 +618,14 @@ function SideButtons.onChanged(fn: () -> ())
 			if not table.find(names, name) then
 				table.insert(names, name)
 			end
+		end
+		local quickFlag = spec.quickFlag
+		if quickFlag and not table.find(names, quickFlag) then
+			table.insert(names, quickFlag)
+		end
+		local rowFlag = spec.rowFlag
+		if rowFlag and not table.find(names, rowFlag) then
+			table.insert(names, rowFlag)
 		end
 	end
 	for _, name in names do
@@ -590,13 +661,22 @@ local function dress(entry: Button, look: string, size: number)
 	local word = if quick and spec.quickCaption ~= nil
 		then spec.quickCaption :: string
 		else spec.caption
-	if polish and look == "pill" then
-		word = "" -- (hudPolish) the picture alone
+	local roundRow = look == "pill" and LiveFlags.isOn(ROW.flag)
+	if (polish or roundRow) and look == "pill" then
+		word = "" -- (hudPolish, topIconRow) the picture alone
 	end
 	local icon = if quick and spec.quickIcon ~= nil then spec.quickIcon :: string else spec.icon
 	local swap = spec.quickSwap
 	if quick and swap and LiveFlags.isOn(swap.flag) then
 		icon = swap.icon
+	end
+	-- (menuIcons, issue 2601) a merged menu's word and picture, in every look
+	local renamed = MenuIcons.of(spec.window)
+	if renamed then
+		icon = renamed.icon
+		if word ~= "" then
+			word = renamed.caption
+		end
 	end
 	if icon ~= entry.drawn and icon ~= "" then
 		entry.drawn = icon
@@ -630,7 +710,8 @@ local function dress(entry: Button, look: string, size: number)
 		local width = if word == "" then PILL_H else PILL_PAD + PILL_ICON + 6 + math.ceil(text) + 14
 		button.Size = UDim2.fromOffset(width, PILL_H)
 		button.BackgroundColor3 = PILL_FILL
-		button.BackgroundTransparency = if polish then 1 else PILL_SEE
+		-- (topIconRow) a dark circle like Roblox's own top bar buttons, even with hudPolish's bare pictures
+		button.BackgroundTransparency = if roundRow then ROW.see elseif polish then 1 else PILL_SEE
 		if round then
 			round.CornerRadius = UDim.new(0.5, 0)
 		end
@@ -639,16 +720,19 @@ local function dress(entry: Button, look: string, size: number)
 		iconBox.Position = if word == ""
 			then UDim2.fromScale(0.5, 0.5)
 			else UDim2.new(0, PILL_PAD, 0.5, 0)
-		local picture = if polish then POLISH.icon else PILL_ICON
+		local picture = if roundRow then ROW.icon elseif polish then POLISH.icon else PILL_ICON
 		iconBox.Size = UDim2.fromOffset(picture, picture)
 		caption.AnchorPoint = Vector2.new(0, 0.5)
 		caption.Position = UDim2.new(0, PILL_PAD + PILL_ICON + 6, 0.5, 0)
 		caption.TextSize = PILL_TEXT
 		caption.Visible = word ~= ""
-		if polish then
-			-- (hudPolish) the "!" and the dot inside the box's top right corner, never past its edge
+		if polish or roundRow then
+			-- (hudPolish, topIconRow) the "!" and the dot inside the box's top right corner, never past its edge
 			entry.alert.AnchorPoint = Vector2.new(1, 0)
-			entry.alert.Position = UDim2.new(1, -1, 0, 1)
+			-- (topIconRow) one px further in: a round badge flush with a circle's box corner reads as a square end
+			entry.alert.Position = if roundRow
+				then UDim2.new(1, -2, 0, 2)
+				else UDim2.new(1, -1, 0, 1)
 			entry.alert.Size = UDim2.fromOffset(POLISH.alert, POLISH.alert)
 			entry.alert.TextSize = 14
 			entry.dot.AnchorPoint = Vector2.new(1, 0)
@@ -745,6 +829,9 @@ local function placePills()
 end
 
 local function quickOrder(entry: Button): number
+	if entry.spec.row ~= nil and LiveFlags.isOn(ROW.flag) then
+		return entry.spec.row :: number -- (topIconRow) the round icon row's order
+	end
 	return entry.spec.quickOrder or 50
 end
 
@@ -758,12 +845,6 @@ local function redrawQuick(r: Frame, scale: UIScale, screenScale: number, short:
 	local size =
 		SettingsRules.quickSize(if short then QUICK_SHORT else QUICK_FULL, hudSize, screenScale)
 	local across = if short then 3 else 2 -- a short screen's 3 by 2 stays above the thumbstick
-	for _, line in lines do
-		local list = line:FindFirstChildOfClass("UIListLayout") :: UIListLayout?
-		if list then
-			list.Padding = UDim.new(0, math.floor(QUICK_GAP * hudFactor + 0.5))
-		end
-	end
 	local entries = table.clone(buttons)
 	table.sort(entries, function(a, b)
 		return quickOrder(a) < quickOrder(b)
@@ -774,7 +855,10 @@ local function redrawQuick(r: Frame, scale: UIScale, screenScale: number, short:
 	local holder = pills
 	for _, entry in entries do
 		local at = place(entry.spec)
-		local on = shown(entry.spec) and (at == "left" or at == "top")
+		local quickFlag = entry.spec.quickFlag -- (passButton) a quick place that waits for its own switch
+		local on = shown(entry.spec)
+			and (at == "left" or at == "top")
+			and (quickFlag == nil or LiveFlags.isOn(quickFlag))
 		entry.button.Visible = on
 		if at == "top" and holder then
 			dress(entry, "pill", size)
@@ -819,8 +903,47 @@ local function redrawQuick(r: Frame, scale: UIScale, screenScale: number, short:
 	if starterAd then
 		starterAd.setAside(aside or calm)
 	end
+	-- (issue 2485, Studio look check on dev at 667 x 375: "Helpers" ran into the Claim tile, "Helper:Claim") a word
+	-- under a picture may be wider than the picture, so two neighbours in a row stand far enough apart for their two
+	-- words, with the room a phone's font takes over TextService's width
+	local base = math.floor(QUICK_GAP * hudFactor + 0.5)
+	local spread = LiveFlags.isOn(POLISH.flag) -- (hudPolish) goes live with the polish
 	for index, line in lines do
 		line.Visible = count > (index - 1) * across
+		local row: { { width: number, size: number, order: number } } = {}
+		for _, entry in entries do
+			if spread and entry.button.Visible and entry.button.Parent == line then
+				local caption = entry.caption
+				local wide = if caption.Visible and caption.Text ~= ""
+					then TextService:GetTextSize(
+						caption.Text,
+						caption.TextSize,
+						Kit.FONT,
+						Vector2.new(1000, 100)
+					).X * CAPTION_WIDER
+					else 0
+				table.insert(row, {
+					width = wide,
+					size = entry.button.Size.X.Offset,
+					order = entry.button.LayoutOrder,
+				})
+			end
+		end
+		table.sort(row, function(x: { order: number }, y: { order: number }): boolean
+			return x.order < y.order
+		end)
+		local gap = base
+		for i = 2, #row do
+			local left, right = row[i - 1], row[i]
+			local need = (left.width + right.width) / 2
+				+ QUICK_CAPTION_CLEAR
+				- (left.size + right.size) / 2
+			gap = math.max(gap, math.ceil(need))
+		end
+		local list = line:FindFirstChildOfClass("UIListLayout") :: UIListLayout?
+		if list then
+			list.Padding = UDim.new(0, gap)
+		end
 	end
 	local stack = r:FindFirstChildOfClass("UIListLayout") :: UIListLayout?
 	if stack then

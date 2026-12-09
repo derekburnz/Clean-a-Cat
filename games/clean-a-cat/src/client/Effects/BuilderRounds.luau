@@ -12,8 +12,13 @@
 --   rounds   the real builder is hidden (each part's own Transparency, saved and given back) and a copy of him walks
 --            round the target (near side, a flank, near side, the other flank), facing it: at each he stands a moment, then hammers for a while
 --            (CustomerMotion walks his legs as he moves and swings the hammer while the copy's Building is set)
---   end      the build stops, the builder is redrawn or gone, the switch goes off, or the player has Reduced Motion:
+--   end      the build stops, the builder is gone, the switch goes off, or the player has Reduced Motion:
 --            the copy goes and the real builder shows again by the board
+--   (builderAway, issue 2575) a server redraw mid-build gives a new real builder: the round goes on with the same copy
+--            (it used to start again from the board, a jump). When his build ends the copy is not destroyed but handed
+--            to BuilderPuff, which walks it home and puffs it out, and a new build takes a leaving copy back
+--            (BuilderPuff.take), so he turns round instead of popping up at the board. The finish moment borrows the
+--            copy with `take` and gives it back with `giveBack`; while it is lent no new copy is made.
 --
 -- Client only and cosmetic; nothing here reaches the server. Other players see the builder by the board as before.
 --
@@ -29,6 +34,9 @@
 -- the build, the builders and every character) is dropped, and the round goes on with the spots left: the near side
 -- and the flank that is clear, or the near side alone.
 --   BuilderRounds.start(isOn)                                binds once
+--   BuilderRounds.take() -> Model?                           (builderAway) lends the working copy to the finish
+--                                                            moment; nil when there is none or the switch is off
+--   BuilderRounds.giveBack(copy)                             the moment is over: BuilderPuff walks the copy home
 --
 -- Build site (switch buildSite, issue 1865; Derek 2026-12-06: "have some sort of constructions animation/area while
 -- hes working on it and give him tools / different positions / animations he switches between"). With it on too, a
@@ -48,6 +56,8 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
+
+local BuilderPuff = require(script.Parent:WaitForChild("BuilderPuff"))
 
 local BuilderRounds = {}
 
@@ -69,7 +79,7 @@ BuilderRounds.CONE_SIDE = 1.8 -- (issue 1910) studs to each side of where he fir
 BuilderRounds.CONE_AHEAD = 0.5 -- studs on toward the build
 BuilderRounds.PILE_SIDE = 3.2 -- the planks, past the left cone
 BuilderRounds.FRAME = 0.3 -- the cover frame's post and beam thickness
-local FOLDER = "CleanACat_Fx_BuilderRounds"
+local FOLDER = BuilderPuff.FOLDER -- "CleanACat_Fx_BuilderRounds"
 local WOOD = Color3.fromRGB(196, 150, 98)
 local siteOn: () -> boolean = function()
 	return false
@@ -156,6 +166,7 @@ type Round = {
 local round: Round? = nil
 local gaveUp: Model? = nil -- a builder with no target found: not looked at again until the builds change
 local running: { [string]: any } = {} -- the Builds remote's builds, by slot
+local lent = false -- (builderAway) the finish moment holds the copy
 
 local function partsOf(model: Model): { BasePart }
 	local list: { BasePart } = {}
@@ -167,13 +178,14 @@ local function partsOf(model: Model): { BasePart }
 	return list
 end
 
-local function stop()
+-- Ends the round. Its copy is destroyed, or with `keep` returned with only its own hammer, for BuilderPuff or the
+-- finish moment.
+local function stop(keep: boolean?): Model?
 	local r = round
 	round = nil
 	if r == nil then
-		return
+		return nil
 	end
-	r.copy:Destroy()
 	if r.site then
 		r.site:Destroy()
 	end
@@ -182,6 +194,66 @@ local function stop()
 			part.Transparency = was
 		end
 	end
+	if not keep then
+		r.copy:Destroy()
+		return nil
+	end
+	-- the saw and the brush were made for this round; the hammer is his own
+	local tools = r.tools
+	if tools then
+		for name, parts in tools do
+			for part, own in parts do
+				if name == "hammer" then
+					part.Transparency = own
+				else
+					part:Destroy()
+				end
+			end
+		end
+	end
+	r.copy:SetAttribute(BuilderRounds.TOOL_ATTRIBUTE, nil)
+	r.copy:SetAttribute("Building", false)
+	return r.copy
+end
+
+-- The round is over because his build ended: with builderAway the copy walks home (BuilderPuff), else it goes.
+local function finish()
+	local copy = stop(BuilderPuff.on())
+	if copy then
+		BuilderPuff.hand(copy)
+	end
+end
+
+function BuilderRounds.take(): Model?
+	if not BuilderPuff.on() or round == nil then
+		return nil
+	end
+	local copy = stop(true)
+	lent = copy ~= nil
+	return copy
+end
+
+function BuilderRounds.giveBack(copy: Model)
+	lent = false
+	BuilderPuff.hand(copy)
+end
+
+-- (builderAway) A redraw gave a new real builder while he still works: the copy goes on, the new one is hidden.
+local function adopt(r: Round, real: Model)
+	for part, was in r.saved do
+		if part.Parent then
+			part.Transparency = was
+		end
+	end
+	table.clear(r.saved)
+	for _, d in real:GetDescendants() do
+		if d:IsA("BasePart") then
+			local p = d :: BasePart
+			r.saved[p] = p.Transparency
+			p.Transparency = 1
+		end
+	end
+	r.real = real
 end
 
 -- The plot's stations folder and the build that the builder works on now (the station slot, else the room slot).
@@ -255,6 +327,11 @@ local function copyOf(real: Model): Model?
 		end
 	end
 	copy:SetAttribute("Building", false)
+	for _, d in copy:GetDescendants() do
+		if d:IsA("BasePart") then
+			(d :: BasePart).LocalTransparencyModifier = 0 -- (builderAway) the real one may be hidden on this device
+		end
+	end
 	return copy
 end
 
@@ -505,19 +582,23 @@ local function begin(real: Model)
 	if camera and (camera.CFrame.Position - center).Magnitude > BuilderRounds.RANGE then
 		return
 	end
-	local copy = copyOf(real)
+	-- (builderAway) a copy on its way home turns round and comes back; it starts from where it is
+	local taken = BuilderPuff.take()
+	local copy = taken or copyOf(real)
 	if copy == nil then
 		return
 	end
-	local pivot = real:GetPivot()
+	local pivot = if taken then taken:GetPivot() else real:GetPivot()
 	local box, boxSize = real:GetBoundingBox()
-	local lift = pivot.Position.Y - (box.Position.Y - boxSize.Y / 2)
+	local lift = real:GetPivot().Position.Y - (box.Position.Y - boxSize.Y / 2)
 	local saved: { [BasePart]: number } = {}
 	for _, p in partsOf(real) do
 		saved[p] = p.Transparency
 		p.Transparency = 1
 	end
-	copy.Parent = folderOut()
+	if copy.Parent ~= folderOut() then
+		copy.Parent = folderOut()
+	end
 	round = {
 		real = real,
 		copy = copy,
@@ -546,10 +627,11 @@ local function step()
 	if r == nil then
 		return
 	end
-	if r.real.Parent == nil or r.copy.Parent == nil then
+	if r.copy.Parent == nil then
 		stop()
 		return
 	end
+	-- a real builder that has gone mid-round is looked at by check: a redraw brings a new one (adopted), else it ends
 	local now = os.clock()
 	local t = now - r.legAt
 	if t >= legSeconds(r.walk) then
@@ -598,10 +680,17 @@ function BuilderRounds.start(isOn: () -> boolean)
 			and real ~= nil
 			and real:IsA("Model")
 			and real:GetAttribute("Building") == true
-		if r and (not want or r.real ~= real) then
-			stop()
+		if r and want and r.real ~= real and BuilderPuff.on() then
+			adopt(r, real :: Model)
+		elseif r and (not want or r.real ~= real) then
+			-- his build ended (or he is gone): with builderAway he walks home; switch off or Reduced Motion: he goes
+			if isOn() and not Effects.reducedMotion() then
+				finish()
+			else
+				stop()
+			end
 		end
-		if want and round == nil and gaveUp ~= real then
+		if want and round == nil and gaveUp ~= real and not lent then
 			begin(real :: Model)
 			if round == nil then
 				gaveUp = real :: Model

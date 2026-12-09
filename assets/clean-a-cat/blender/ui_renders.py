@@ -39,6 +39,7 @@ import common  # noqa: E402
 import crates  # noqa: E402
 import customers  # noqa: E402
 import dirt  # noqa: E402
+import feedback_stand  # noqa: E402
 import gift  # noqa: E402
 import palette  # noqa: E402
 import pets  # noqa: E402
@@ -297,9 +298,11 @@ TOWN_PINS = {
     "Gift": (gift.NAME, (), (28, 22)),
     # (issue 2403) the group reward stand at Spot_Gift (issue 2341) and the feedback mailbox (issue 2173)
     "GroupStand": ("CleanACat_Prop_GroupStand", (), (28, 18)),
-    # (issue 2403) the mailbox pin fails the image gate (its pillar box is an upright rounded column): not uploaded
+    # (issue 2465) the pin draws the stand with a square, flat-topped post box (PIN_MAKERS): the pillar box failed the
+    # image gate (issue 2403, an upright rounded column with a knob on top)
     "Feedback": ("CleanACat_Prop_FeedbackMailbox", (), (28, 16)),
 }
+PIN_MAKERS = {"Feedback": feedback_stand.build_pin}      # a pin drawn from a variant of its asset
 
 
 def _no_words(self, s, origin, px, depth, swatch, right=(1, 0, 0), up=(0, 1, 0)):
@@ -318,7 +321,10 @@ def town_pin(key, mat, out, makers):
     keep = common.RB.text
     common.RB.text = _no_words
     try:
-        built = gift.build_gift_stand(mat, balloon=False) if asset == gift.NAME else makers[asset][0](mat)
+        if key in PIN_MAKERS:
+            built = PIN_MAKERS[key](mat)
+        else:
+            built = gift.build_gift_stand(mat, balloon=False) if asset == gift.NAME else makers[asset][0](mat)
     finally:
         common.RB.text = keep
     objs = built[0] if isinstance(built, tuple) else built

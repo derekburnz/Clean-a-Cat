@@ -66,6 +66,47 @@ local GO: { [string]: Go } = {
 }
 local LINE: Go = { spot = "line" } -- every wash, bow and visitor step: the next cat in line
 
+-- (switch goArrow, issue 2640, Derek 2026-12-09: "clicking things like go on the give jo a pet shows and arrow towards
+-- the helper tub when it should do things like open the pet menu and highlight/point at where to equip pet for her")
+-- Go opens its window even when the HUD button is in the tray, and the yellow arrow (UI/GuideArrow) points at the
+-- one button inside it: a Build row's Buy or Build (`kind`, `row`), a helper card's Hire or Level up (`helper`,
+-- `button`), or with a helper's pet slot picked (`slot`), a pet to tap. nil: the window alone, no button inside.
+GuideViewRules.ARROW_FLAG = "goArrow"
+GuideViewRules.ARROW_SECONDS = 300 -- the arrow goes after this even when the goal is not done
+export type Target = {
+	kind: string?,
+	row: string?,
+	helper: string?,
+	button: string?,
+	slot: string?,
+}
+local TARGETS: { [string]: Target } = {
+	sponge2 = { kind = "tool", row = "BubbleSoap" },
+	hireJo = { helper = "Jo", button = "Hire" },
+	joLevel2 = { helper = "Jo", button = "Level" },
+	hireSam = { helper = "Sam", button = "Hire" },
+	petJo = { slot = "Jo1" }, -- PetsWindow's slot id for Jo's first pet
+}
+
+-- The button inside Go's window for the step with this id, or nil.
+function GuideViewRules.target(id: string?): Target?
+	if id == nil then
+		return nil
+	end
+	local own = TARGETS[id]
+	if own then
+		return own
+	end
+	for _, list in { GuideRules.STEPS, GuideRules.PATH } do
+		for _, which in list do
+			if which.id == id and which.build ~= nil then
+				return { kind = "build", row = which.build }
+			end
+		end
+	end
+	return nil
+end
+
 -- Where Go takes the player for the step with this id.
 function GuideViewRules.go(id: string?): Go
 	return (if id then GO[id] else nil) or LINE

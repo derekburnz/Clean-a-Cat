@@ -58,6 +58,22 @@ local CrateController = {}
 
 -- (kind) when the player taps the crate while the crate window is on (CrateWindowController opens the window).
 CrateController.lookInside = Signal.new() :: Signal.Signal<string>
+-- (crateShelf, issue 2622) when the Pets window's crates row is tapped while the Crates window is on
+-- (CrateShelfController opens it: one card per crate, each with its own Open).
+CrateController.openShelf = Signal.new() :: Signal.Signal<()>
+local SHELF_FLAG = "crateShelf"
+
+local function shelfOn(): boolean
+	return LiveFlags.isOn(SHELF_FLAG) and LiveFlags.isOn(WINDOW_FLAG)
+end
+
+-- (crateShelf) the roll's title names the crate being opened: "Opening Garden Crate"
+local function rollTitle(rawKind: unknown): string?
+	if not LiveFlags.isOn(SHELF_FLAG) or type(rawKind) ~= "string" then
+		return nil
+	end
+	return require(Shared:WaitForChild("CrateShelfRules")).rollTitle(rawKind)
+end
 
 local crate: Model? = nil
 local rug: Model? = nil -- (crateRug) the corner set under the crate shown now
@@ -424,7 +440,7 @@ local function onOpened(rawKind: unknown, rawPet: unknown)
 			)
 			local before = RollRules.before(joinCount, rolled)
 			rolled += 1
-			PetRoll.play(strip, RollRules.canSkip(before), function() end)
+			PetRoll.play(strip, RollRules.canSkip(before), function() end, rollTitle(rawKind))
 		else
 			rolled += 1
 		end
@@ -451,7 +467,7 @@ local function onOpened(rawKind: unknown, rawPet: unknown)
 		rolled += 1
 		PetRoll.play(strip, RollRules.canSkip(before), function()
 			reveal(rawKind, rawPet)
-		end)
+		end, rollTitle(rawKind))
 		return
 	end
 	reveal(rawKind, rawPet)
@@ -539,10 +555,18 @@ function CrateController.Start()
 	Remotes.event("CrateOpened").OnClientEvent:Connect(onOpened)
 	-- (crateMenu) the Pets window's crates row opens the crate window, as a tap on the crate does
 	UI.onPetCrate(function(kind: string)
+		if shelfOn() then
+			CrateController.openShelf:Fire() -- (crateShelf) every crate side by side, each with its own Open
+			return
+		end
 		CrateController.lookInside:Fire(kind)
 	end)
 	-- (crateOpenNow, issue 1941) the row's Open opens one crate at once; the server checks the crate is held
 	UI.onPetCrateOpen(function(kind: string)
+		if shelfOn() then
+			CrateController.openShelf:Fire() -- (crateShelf) the player picks which crate to open
+			return
+		end
 		if not busy then
 			Remotes.event("RequestOpenCrate"):FireServer(kind)
 		end
