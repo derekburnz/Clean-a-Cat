@@ -200,10 +200,9 @@ local function collectionBar(s: Sizes, parent: Instance)
 	local luck = words("luck", s.small, now, 3)
 	luck.TextColor3 = Kit.WHITE
 	-- the bar: looks owned toward the next milestone (full once every milestone is reached)
-	local barW = math.max(120, card.AbsoluteSize.X) -- replaced below once the card has its size
 	local bar = box("Bar", card)
 	bar.LayoutOrder = 2
-	bar.Size = UDim2.new(0, barW, 0, s.top - 16)
+	bar.Size = UDim2.fromOffset(120, s.top - 16) -- fit() below gives it the room left
 	bar.BackgroundTransparency = 0
 	bar.BackgroundColor3 = BAR_TRACK
 	Kit.corner(bar, UDim.new(0.5, 0))
@@ -239,7 +238,7 @@ local function collectionBar(s: Sizes, parent: Instance)
 			+ (if ahead then ahead.AbsoluteSize.X + s.gap else 0)
 			+ s.gap
 		bar.Size =
-			UDim2.new(0, math.max(120, math.floor((room - used) / scale) - 24 - 6), 0, s.top - 16)
+			UDim2.fromOffset(math.max(120, math.floor((room - used) / scale) - 30), s.top - 16)
 	end
 	card:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
 	now:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
