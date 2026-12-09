@@ -20,6 +20,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local BuildRules = require(Shared:WaitForChild("BuildRules"))
+local BuilderAwayRules = require(Shared:WaitForChild("BuilderAwayRules"))
 local CrateRules = require(Shared:WaitForChild("CrateRules"))
 local ExpansionRules = require(Shared:WaitForChild("ExpansionRules"))
 local GardenRules = require(Shared:WaitForChild("GardenRules"))
@@ -40,6 +41,8 @@ local NO_PADS_FLAG = "noBuildPads" -- (issue 1387) unbuilt stations draw no buil
 
 local warned: { [string]: boolean } = {}
 local drawnHooks: { (player: Player, folder: Folder) -> () } = {}
+-- (builderAway, issue 2493) per plot slot: whether builds ran at its last draw, and how long the builder stays on
+local builderStates: { [number]: BuilderAwayRules.State } = {}
 
 local function missing(name: string)
 	if not warned[name] then
@@ -74,13 +77,18 @@ end
 
 -- The builder kitten by the board, with its hat, hammer and toolbox, all in `folder`. With humanBuilder (issue 891)
 -- the human builder stands there instead, his hard hat on his head already, with the same hammer and toolbox; the
--- kitten while his model is not in the game.
+-- kitten while his model is not in the game. (builderAway, issue 2493) Neither is drawn while `shown` is false: no
+-- build or upgrade runs or waits, so nobody stands idle by the board.
 local function drawKitten(
 	folder: Folder,
 	assets: Instance,
 	slot: number,
-	running: BuildRules.Build?
+	running: BuildRules.Build?,
+	shown: boolean
 )
+	if not shown then
+		return
+	end
 	local humanAsset = if LiveFlags.isOn(SpaLayout.BUILDER_FLAG)
 		then assets:FindFirstChild(SpaLayout.BUILDER_ASSET)
 		else nil
@@ -491,8 +499,10 @@ local function drawInto(
 		index: any?,
 		pets: any?,
 		expansionUnlocked: any?,
+		readyBuilds: any?,
 	},
-	isOn: (flag: string) -> boolean
+	isOn: (flag: string) -> boolean,
+	builderShown: boolean?
 )
 	local folder = Instance.new("Folder")
 	folder.Name = SpaLayout.STATIONS_FOLDER
@@ -549,7 +559,12 @@ local function drawInto(
 	if kittenBuild == nil and isOn(BuildRules.TUBS_FLAG) then
 		kittenBuild = running.room
 	end
-	drawKitten(folder, assets :: Instance, slot, kittenBuild)
+	-- (builderAway) refresh passes whether the builder stands, with his stay after a build; others draw him only
+	-- while something builds
+	local shown = if builderShown ~= nil
+		then builderShown
+		else not isOn(BuilderAwayRules.FLAG) or BuilderAwayRules.busy(save.builds, save.readyBuilds)
+	drawKitten(folder, assets :: Instance, slot, kittenBuild, shown)
 	-- noVipRoom (issue 1063): no VIP Room at all; its doorway is walled in by Model-Agent's fill piece
 	if not BuildRules.shown(SpaLayout.VIP_ID, isOn) then
 		drawVipFill(folder, assets :: Instance, slot)
@@ -636,7 +651,28 @@ function StationService.refresh(player: Player)
 	if not LiveFlags.isOn(FLAG) or save == nil or assets == nil then
 		return
 	end
-	drawInto(plot, slot, assets :: Instance, save, LiveFlags.isOn)
+	-- (builderAway) the builder stands only while a build or upgrade runs or waits for its tap, and a few seconds
+	-- after the last one; then this draws the plot again without him
+	local busy = BuilderAwayRules.busy(save.builds, save.readyBuilds)
+	local shown, state = BuilderAwayRules.step(
+		LiveFlags.isOn(BuilderAwayRules.FLAG),
+		busy,
+		builderStates[slot],
+		os.clock()
+	)
+	local stayStarted = state.stayUntil > 0
+		and (builderStates[slot] == nil or builderStates[slot].stayUntil ~= state.stayUntil)
+	builderStates[slot] = state
+	if stayStarted then
+		local stayUntil = state.stayUntil
+		task.delay(BuilderAwayRules.STAY + 0.1, function()
+			local now = builderStates[slot]
+			if player.Parent ~= nil and SpaLayout.slotOf(player) == slot and now and now.stayUntil == stayUntil then
+				StationService.refresh(player)
+			end
+		end)
+	end
+	drawInto(plot, slot, assets :: Instance, save, LiveFlags.isOn, shown)
 	-- (catHotel) the Player attribute the back door's prompt reads: true while the Cat Hotel's build runs
 	local running = BuildRules.cleanBuilds(save.builds)
 	local hotelBuild = running[BuildRules.ITEMS[HotelRules.ID].slot]
@@ -726,8 +762,14 @@ function StationService.Start()
 		if plot then
 			clear(plot)
 		end
+		if slot then
+			builderStates[slot] = nil -- (builderAway) the next owner starts fresh
+		end
 	end)
 	ReplicatedStorage:GetAttributeChangedSignal(SpaLayout.PLACED_ATTRIBUTE):Connect(refreshAll)
+	-- (builderAway, issue 2493) the idle builder goes or comes back
+	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. BuilderAwayRules.FLAG)
+		:Connect(refreshAll)
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. FLAG)
 		:Connect(refreshAll)
 	ReplicatedStorage
