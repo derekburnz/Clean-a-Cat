@@ -83,6 +83,9 @@ local function placePlot(asset: Model, assets: Instance, slot: number, folder: F
 		if SpaLayout.big() and SpaLayout.BIG_SKIPS_PROPS[entry.name] then
 			continue
 		end
+		if SpaLayout.ring() and SpaLayout.RING_SKIPS_PROPS[entry.name] then
+			continue
+		end
 		local propAsset = assets:FindFirstChild(entry.asset)
 		if propAsset and propAsset:IsA("Model") then
 			local prop = (propAsset :: Model):Clone() :: Model
