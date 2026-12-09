@@ -51,7 +51,13 @@ end
 AdventViewRules.COLUMN_CHOICES = table.freeze({ 6, 8, 12 })
 AdventViewRules.BOARD_PAD = 12 -- the board's padding around the doors, both sides together
 
-export type Layout = { columns: number, side: number, height: number, width: number, scrolls: boolean }
+export type Layout = {
+	columns: number,
+	side: number,
+	height: number,
+	width: number,
+	scrolls: boolean,
+}
 
 function AdventViewRules.layout(
 	doors: number,

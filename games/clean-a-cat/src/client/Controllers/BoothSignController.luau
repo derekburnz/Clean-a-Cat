@@ -36,7 +36,9 @@ local function screenPart(): BasePart?
 	local plots = Workspace:FindFirstChild(SpaLayout.PLOTS_FOLDER)
 	local town = if plots then plots:FindFirstChild("Town") else nil
 	local stations = if town then town:FindFirstChild(TownPropRules.FOLDER) else nil
-	local booth = if stations then stations:FindFirstChild(TownPropRules.NAME_PREFIX .. STATION) else nil
+	local booth = if stations
+		then stations:FindFirstChild(TownPropRules.NAME_PREFIX .. STATION)
+		else nil
 	local screen = if booth then booth:FindFirstChild(SCREEN_NAME, true) else nil
 	return if screen and screen:IsA("BasePart") then screen :: BasePart else nil
 end
@@ -105,7 +107,8 @@ end
 function BoothSignController.Init(_controllers: { [string]: any }) end
 
 function BoothSignController.Start()
-	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. EVENT_FLAG):Connect(draw)
+	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. EVENT_FLAG)
+		:Connect(draw)
 	-- the booth streams in with the town and is placed again when its switch turns; look now and then
 	task.spawn(function()
 		while true do
