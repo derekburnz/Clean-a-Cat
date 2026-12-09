@@ -296,7 +296,7 @@ local function setDown(owner: Owner, stand: CFrame)
 	if asset == nil or not asset:IsA("Model") or owner.carrier ~= nil then
 		return
 	end
-	local carrier = (asset :: Model):Clone()
+	local carrier = (asset :: Model):Clone() :: Model
 	carrier.Name = WaitCarrierRules.NAME
 	for _, d in carrier:GetDescendants() do
 		if d:IsA("BasePart") then
