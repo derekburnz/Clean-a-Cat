@@ -9,18 +9,22 @@
 -- for the scrub and the rinse the mark left in the worst places (low on a leg, on his side, under the water line).
 --
 -- The world here is a model of the game's, not the game: the cats' boxes are typical sizes, the bow stands where
--- BowTableRules.front puts it on the screen, the photo camera at ScrubController's PHOTO_SPOT. Studio stays the judge
--- of the real models; this keeps the maths that put the finger on them from drifting.
+-- BowTableRules.front puts it on the screen, the photo camera where PhotoSpotRules.place stands it from
+-- ScrubController's PHOTO_SPOT (switch photoInView, issue 2412). Studio stays the judge of the real models; this keeps
+-- the maths that put the finger on them from drifting. The photo scene also fails when the camera's tap box is not
+-- wholly on the screen (PhotoSpotRules.fits) or stands in front of the cat, at every size and cat size.
 local h = ...
 
 local GuiService = game:GetService("GuiService")
 
 local WashScreenRules = h.UIShim.require("ReplicatedStorage.Shared.WashScreenRules")
 local ClawSnipRules = h.UIShim.require("ReplicatedStorage.Shared.ClawSnipRules")
+local PhotoSpotRules = h.UIShim.require("ReplicatedStorage.Shared.PhotoSpotRules")
 
 local FOV = 50 -- Effects/WashCamera's SCENE.fov
 local SEAT = Vector3.new(0, 1.5, 0) -- the tub's floor (ScrubController SEAT_HEIGHT); the tub at the origin, front -Z
-local PHOTO = Vector3.new(-4.5, 1.7, -1) -- ScrubController PHOTO_SPOT plus half of PHOTO_HIT_SIZE
+local PHOTO_SPOT = CFrame.new(-4.5, 0, -1) -- ScrubController PHOTO_SPOT, the tub at the origin
+local PHOTO_HIT = Vector3.new(2.2, 3.4, 2.2) -- ScrubController PHOTO_HIT_SIZE
 local LOOP = 1.2 -- seconds sampled: a loop of the slowest motion (the scrub's circle, 1.1 s)
 -- Seconds a case waits for the finger to show before it counts as never shown: the wait once a minigame has been met
 -- this session (ShowHowRules.IDLE_WAIT, 3 s; earlier scenes set the wash stages too) and the fade in, with room.
@@ -327,15 +331,49 @@ return {
 			"WashHintPhoto",
 			function()
 				local misses = {}
-				local photo = false
+				local photo = nil
 				h.UI.setHintSpot(function()
-					return if photo then PHOTO else nil
+					return photo
 				end)
 				start("styled", nil)
 				for _, entry in CATS do
-					seat(entry[2], 0)
-					photo = true
-					sample(entry[1] .. " cat", nil, misses, PHOTO)
+					local cat = seat(entry[2], 0)
+					local cam = camera()
+					local size = cam.ViewportSize
+					local inset = GuiService:GetGuiInset().Y
+					local tub = CFrame.new()
+					local foot = PhotoSpotRules.place(
+						tub,
+						PHOTO_SPOT.Position,
+						PHOTO_HIT,
+						cam.CFrame,
+						FOV,
+						size,
+						inset,
+						cat.box,
+						cat.size
+					)
+					local rect = PhotoSpotRules.hitRect(tub, foot, PHOTO_HIT, cam.CFrame, FOV, size)
+					local label = entry[1] .. " cat"
+					if rect == nil or not PhotoSpotRules.fits(rect, size, inset) then
+						table.insert(
+							misses,
+							if rect
+								then string.format(
+									"%s: camera tap box off the screen (%d, %d)-(%d, %d)",
+									label,
+									rect.x1,
+									rect.y1,
+									rect.x2,
+									rect.y2
+								)
+								else label .. ": camera behind the view"
+						)
+					elseif not PhotoSpotRules.sideBySide(rect, rectOf(cat)) then
+						table.insert(misses, label .. ": camera in front of the cat")
+					end
+					photo = PhotoSpotRules.hitMiddle(tub, foot, PHOTO_HIT)
+					sample(label, nil, misses, photo)
 				end
 				report("WashHintPhoto", misses)
 			end,
