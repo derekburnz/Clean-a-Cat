@@ -142,7 +142,14 @@ local function note(parent: Instance, o: Opts, width: number)
 end
 
 -- One used code: its reward's picture on a pink tile with a tick in the corner, the code under it.
-local function tile(parent: Instance, used: Used, index: number, w: number, short: boolean, name: number)
+local function tile(
+	parent: Instance,
+	used: Used,
+	index: number,
+	w: number,
+	short: boolean,
+	name: number
+)
 	local cell = frame(`Used{index}`, parent)
 	cell.LayoutOrder = index
 	local face = frame("Face", cell)
