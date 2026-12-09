@@ -1,0 +1,1 @@
+- `playGiftSteps` (issue 2550): ten Play gifts from 1 to 60 minutes, each saying what it gives. Needs Review-QA PASS and Derek's look on dev on a phone (ten gifts across). Changes the daily coins from Play gifts (525 coins, two crates over an hour instead of 200 coins and one crate over 30 minutes): Derek's OK on the numbers before live.
