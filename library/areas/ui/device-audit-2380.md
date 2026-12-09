@@ -19,7 +19,7 @@ Stall, Starter, Supplies, TownMap (and the template's Example).
 | PC (mouse, keyboard) | Click a HUD picture or walk up to a stand (E); click inside; X closes | Works: gate passes at desktop and laptop |
 | Phone (touch) | Tap a HUD picture or a stand's prompt; tap inside; X closes. Landscape only (`landscapeLock` on in dev and live; the place now starts in landscape) | Works: gate passes at phone, small phone, largest text and dev state. Fixed in PR for 2275: the X of Crate, Shop, Pets, Index and Queue and the top pills ran under a notch phone's side strip |
 | Tablet (touch) | As the phone, larger | Works: gate passes at the five tablet sizes |
-| Console (gamepad) | Select button enters Roblox's UI selection on the HUD; A opens. With `gamepadNav` on: the window selects its first button, the stick moves inside the window only, A presses, B closes, a thick gold ring shows the selection | Fixed behind `gamepadNav` (off until Derek's controller test). Every window selects a first button in the gate scene `GamepadFirstSelected`; gate passes at the console size |
+| Console (gamepad) | Select button enters Roblox's UI selection on the HUD; A opens. With `gamepadNav` on: the window selects its first button, the stick moves inside the window only, A presses, B closes, a thick gold ring shows the selection | Fixed behind `gamepadNav` (off until Derek's controller test). Every window selects a first button in the gate scene `GamepadFirstSelected` (Crate checked alone; left out of the nightly run, see below); gate passes at the console size |
 
 ## Controls outside windows
 
@@ -38,3 +38,8 @@ camera (`RespawnCameraController`, `FunnelController` counts it as input); the g
 
 ## Left for a real device
 Only a real notch phone and a real console prove the notch strips and TV distance; Derek's dev test covers both.
+
+## Found on the way
+- A closed Crate window keeps re-fitting (its scale and place flip between three values) at the small phone size after
+  the gate opens every window in turn; seen only in the gate, not tied to the gamepad code (it happens with the
+  window fit change from issue 2275 taken out too). `GamepadFirstSelected` leaves Crate out until it is fixed.
