@@ -43,7 +43,8 @@ local after: { [string]: string } = {
 }
 LeaveRules.CLIENT_AFTER = table.freeze(after)
 -- What the client may report as a wash step (ReportStep("wash_v2", detail), the tag wash_v2 already uses).
-LeaveRules.REPORTS = table.freeze({ "foamed", "rinsed", "clipped", "perfumed", "recap_closed" }) :: { string }
+LeaveRules.REPORTS =
+	table.freeze({ "foamed", "rinsed", "clipped", "perfumed", "recap_closed" }) :: { string }
 -- The wash meter's bars (WashMeter.STEPS) that report a wash_v3 step when full.
 LeaveRules.BAR_STEPS = table.freeze({
 	lather = "foamed",

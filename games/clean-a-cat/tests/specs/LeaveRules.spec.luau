@@ -138,7 +138,10 @@ return function()
 		end)
 
 		it("stays well under Roblox's 8000 field combinations", function()
-			local combos = #LeaveRules.ACTIVITIES * (#LeaveRules.WASH_AT + #LeaveRules.WINDOWS + 1) * #LeaveRules.BANDS * 2
+			local combos = #LeaveRules.ACTIVITIES
+				* (#LeaveRules.WASH_AT + #LeaveRules.WINDOWS + 1)
+				* #LeaveRules.BANDS
+				* 2
 			expect(combos < 8000).to.equal(true)
 			expect(LeaveRules.rarity(nil)).to.equal("common")
 			expect(LeaveRules.rarity("Epic")).to.equal("epic")
