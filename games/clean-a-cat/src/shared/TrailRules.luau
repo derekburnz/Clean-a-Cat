@@ -118,8 +118,8 @@ function TrailRules.route(from: Vector3, to: Vector3): { Vector3 }
 	local door = flat(TrailRules.DOOR)
 	-- the way in, ends switched for the way out, so both read the same
 	local inward = a == "street" or (a == "lobby" and b == "back")
-	local outer: Room = if inward then a else b
-	local inner: Room = if inward then b else a
+	local outer: string = if inward then a else b
+	local inner: string = if inward then b else a
 	local outerPoint = if inward then from else to
 	local innerPoint = if inward then to else from
 	local legs: { Vector3 } = {}
