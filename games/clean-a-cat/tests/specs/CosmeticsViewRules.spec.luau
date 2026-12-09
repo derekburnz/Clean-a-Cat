@@ -88,6 +88,42 @@ return function()
 			end
 		end)
 
+		it("shows no luck chip on a Winter Bells item won from Robux, so the chips match the bonus (issue 2258)", function()
+			local CollectionRules =
+				require(game:GetService("ReplicatedStorage").Shared.CollectionRules)
+			local paid: PassWearRules.State = {
+				owned = wear.owned,
+				wear = wear.wear,
+				paid = { "SantaHat" },
+			}
+			local chips = 0
+			for _, tile in CosmeticsViewRules.tiles("outfit", paid, true) do
+				if tile.id == "SantaHat" then
+					expect(tile.luck).to.equal(nil)
+					expect(tile.state).to.equal("on") -- still owned and worn
+					expect(CosmeticsViewRules.ask(tile)).to.equal(PassWearRules.NONE)
+				elseif tile.id == "BowTie" then
+					expect(tile.luck).to.equal("+0.4%")
+				end
+				if tile.state ~= "locked" and tile.luck then
+					chips += 1
+				end
+			end
+			-- the server's count for the same save: the bells hat from Robux and the paid track hat do not count
+			local count = CollectionRules.count(
+				{ "SantaHat" },
+				{ items = { ["outfit:BowTie"] = true, ["outfit:TopHat"] = true } },
+				{ SantaHat = "robux" }
+			)
+			expect(chips).to.equal(count)
+			-- a state from an older server has no paid list: the hat keeps its chip
+			for _, tile in CosmeticsViewRules.tiles("outfit", wear, true) do
+				if tile.id == "SantaHat" then
+					expect(tile.luck).to.equal("+0.4%")
+				end
+			end
+		end)
+
 		it("tops the window with the bonus, or the count owned with the switch off", function()
 			local top = CosmeticsViewRules.top(true, 2, wear)
 			expect(top.now).to.equal("+0.8%")

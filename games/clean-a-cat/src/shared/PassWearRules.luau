@@ -247,22 +247,55 @@ function PassWearRules.onGiven(pass: CatPassRules.Pass, reward: CatPassRules.Rew
 end
 
 -- What the client is sent: what is owned and what is on, for each kind.
+-- (issue 2258) `paid` lists the owned Winter Bells items that came from Robux (ChristmasRules.PAID in the save's
+-- bellsSource): looks only, so the Looks window shows no luck chip on them (CollectionRules.count leaves them out).
+-- Nil from an older server, which reads as none.
 export type State = {
 	owned: { [string]: { string } },
 	wear: { [string]: string },
+	paid: { string }?,
 }
 
-function PassWearRules.state(pass: CatPassRules.Pass): State
+-- `paid` is the save's Winter Bells items from Robux (any list); only owned Winter Bells outfits and looks are kept.
+function PassWearRules.state(pass: CatPassRules.Pass, paid: { string }?): State
 	local owned: { [string]: { string } } = {}
 	local wear: { [string]: string } = {}
+	local robux: { string } = {}
 	for _, kind in PassWearRules.KINDS do
 		owned[kind] = PassWearRules.owned(pass, kind)
 		local on = PassWearRules.worn(pass, kind)
 		if on then
 			wear[kind] = on
 		end
+		for _, id in paid or {} do
+			if
+				PassWearRules.isChristmas(kind, id)
+				and table.find(owned[kind], id)
+				and not table.find(robux, id)
+			then
+				table.insert(robux, id)
+			end
+		end
 	end
-	return { owned = owned, wear = wear }
+	return { owned = owned, wear = wear, paid = robux }
+end
+
+-- (issue 2258) The owned Winter Bells items whose save source is Robux, from the save's bellsItems and bellsSource.
+function PassWearRules.paidOf(bellsItems: unknown, bellsSource: unknown): { string }
+	local out: { string } = {}
+	local sources = ChristmasRules.cleanSources(bellsSource)
+	for _, id in ChristmasRules.cleanOwned(bellsItems) do
+		if ChristmasRules.sourceOf(sources, id) == ChristmasRules.PAID then
+			table.insert(out, id)
+		end
+	end
+	return out
+end
+
+-- (issue 2258) Whether `state` says item `id` came from Robux.
+function PassWearRules.isPaid(state: State?, id: string): boolean
+	local paid = if state then state.paid else nil
+	return paid ~= nil and table.find(paid, id) ~= nil
 end
 
 -- The State from whatever arrived (the client's side): only kinds and items the game has.
@@ -271,6 +304,8 @@ function PassWearRules.cleanState(raw: unknown): State
 	local data: { [string]: any } = if type(raw) == "table" then raw :: any else {}
 	local owned: any = if type(data.owned) == "table" then data.owned else {}
 	local wear: any = if type(data.wear) == "table" then data.wear else {}
+	local paid: any = if type(data.paid) == "table" then data.paid else {}
+	local robux: { string } = {}
 	for _, kind in PassWearRules.KINDS do
 		local list: { string } = {}
 		local got: any = owned[kind]
@@ -286,7 +321,17 @@ function PassWearRules.cleanState(raw: unknown): State
 		if type(on) == "string" and table.find(list, on) then
 			out.wear[kind] = on
 		end
+		for _, id in list do
+			if
+				PassWearRules.isChristmas(kind, id)
+				and table.find(paid, id)
+				and not table.find(robux, id)
+			then
+				table.insert(robux, id)
+			end
+		end
 	end
+	out.paid = robux
 	return out
 end
 
