@@ -12,10 +12,10 @@ local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Comfort = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("Comfort"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local OwnerHeadRules = require(Shared:WaitForChild("OwnerHeadRules"))
 local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
-local Comfort = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("Comfort"))
 
 local FOLDER_NAME = "CleanACat_OwnerHeads"
 local LEAVING_KEEP = 10 -- seconds a leaver stays marked (see SpaSignController)
@@ -123,7 +123,8 @@ local function make(slot: number, base: Vector3): Head
 	gui.Adornee = part
 	gui.Parent = part
 
-	local headShare = OwnerHeadRules.HEAD_STUDS / (OwnerHeadRules.HEAD_STUDS + OwnerHeadRules.NAME_STUDS)
+	local headShare = OwnerHeadRules.HEAD_STUDS
+		/ (OwnerHeadRules.HEAD_STUDS + OwnerHeadRules.NAME_STUDS)
 	local face = Instance.new("ImageLabel")
 	face.Name = "Face"
 	face.AnchorPoint = Vector2.new(0.5, 0)
@@ -162,7 +163,8 @@ local function make(slot: number, base: Vector3): Head
 	name.Parent = gui
 
 	part.Parent = headFolder()
-	local head: Head = { part = part, gui = gui, face = face, ring = ring, name = name, base = base, bob = nil }
+	local head: Head =
+		{ part = part, gui = gui, face = face, ring = ring, name = name, base = base, bob = nil }
 	startBob(head)
 	return head
 end
@@ -238,7 +240,12 @@ function OwnerHeadController.Start()
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. OwnerHeadRules.FLAG)
 		:Connect(refreshSoon)
 	for _, attribute in
-		{ SpaLayout.PLACED_ATTRIBUTE, SpaLayout.RING_ATTRIBUTE, SpaLayout.BIG_ATTRIBUTE, SpaLayout.WIDE_ATTRIBUTE }
+		{
+			SpaLayout.PLACED_ATTRIBUTE,
+			SpaLayout.RING_ATTRIBUTE,
+			SpaLayout.BIG_ATTRIBUTE,
+			SpaLayout.WIDE_ATTRIBUTE,
+		}
 	do
 		ReplicatedStorage:GetAttributeChangedSignal(attribute):Connect(refreshSoon)
 	end

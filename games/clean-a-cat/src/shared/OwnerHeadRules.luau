@@ -54,8 +54,16 @@ end
 -- The ring and name colours: gold for the local player's own spa.
 function OwnerHeadRules.look(own: boolean): Look
 	local look: Look = if own
-		then { ring = OwnerHeadRules.GOLD, ringWidth = OwnerHeadRules.OWN_RING, name = OwnerHeadRules.GOLD }
-		else { ring = OwnerHeadRules.INK, ringWidth = OwnerHeadRules.RING, name = OwnerHeadRules.WHITE }
+		then {
+			ring = OwnerHeadRules.GOLD,
+			ringWidth = OwnerHeadRules.OWN_RING,
+			name = OwnerHeadRules.GOLD,
+		}
+		else {
+			ring = OwnerHeadRules.INK,
+			ringWidth = OwnerHeadRules.RING,
+			name = OwnerHeadRules.WHITE,
+		}
 	return look
 end
 
