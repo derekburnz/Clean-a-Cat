@@ -23,6 +23,7 @@ export type Bubble = {
 	showMe: boolean, -- true: the button says "Show me" and points the way; false: "OK!" and just closes
 	button: string?, -- a bubble's own button word in place of both (the like ask's "Sure!", LikeAskViewRules)
 	icon: string?, -- a picture on the button, by name in SudsBubble.ICONS ("bell": the notify ask, issue 2299)
+	picture: string?, -- (sudsQuickTip) an Icons name drawn on the card beside the words
 }
 
 local function bubble(id: string, title: string, line: string, showMe: boolean): Bubble
@@ -194,6 +195,52 @@ function BubbleRules.fitTitle(
 		end
 	end
 	return size, 2
+end
+
+-- Quick tips (switch sudsQuickTip, issue 2595; Derek 2026-12-09: "no need for a show me on every spudds text pop up
+-- its already showing them pretty much so can just make it a quick text pop up telling the people who will read what
+-- to do"). With it on every card is a quick tip: a picture of the thing (PICTURES, Icons names), the words, and "OK!"
+-- that only closes. The trail and Suds's point start as the card shows (the caller's), nothing opens by itself, and
+-- the card goes by itself after QUICK_SECONDS. A card whose "Show me" opens a window keeps it (asQuick).
+BubbleRules.QUICK_FLAG = "sudsQuickTip"
+BubbleRules.QUICK_SECONDS = 6
+BubbleRules.PICTURES = table.freeze({
+	openSpa = "Paw",
+	firstCustomer = "ShopBuildSecondTub", -- a tub: bring the cat there
+	stationReady = "Build",
+	wetCat = "ShopBuildDryer",
+	newSoap = "ShopToolBubbleSoap",
+	build = "Build",
+	longBuild = "Build",
+	longBuildTub = "ShopBuildThirdTub",
+	quests = "Quests",
+	gift = "Gift",
+	special = "Star",
+	crate = "Crate",
+	hireJo = "StaffJo",
+	hotel = "ShopBuildCatHotel",
+}) :: { [string]: string }
+
+-- Whether the switch sudsQuickTip is on for `isOn` (off when nil).
+function BubbleRules.quickOn(isOn: ((flag: string) -> boolean)?): boolean
+	return isOn ~= nil and isOn(BubbleRules.QUICK_FLAG)
+end
+
+-- `bubble` as it shows with the switch on: its picture added, and its "Show me" kept only when it opens a window
+-- (`opensWindow`, the caller's MenuRules.windowFor), where it opens the window on the thing to tap. Every other card
+-- says "OK!": its trail already shows. A card with its own button word, or the switch off, comes back as it is.
+function BubbleRules.asQuick(
+	bubble: Bubble,
+	opensWindow: boolean,
+	isOn: ((flag: string) -> boolean)?
+): Bubble
+	if not BubbleRules.quickOn(isOn) or bubble.button ~= nil then
+		return bubble
+	end
+	local out = table.clone(bubble)
+	out.showMe = bubble.showMe and opensWindow
+	out.picture = BubbleRules.PICTURES[bubble.id]
+	return table.freeze(out) :: Bubble
 end
 
 -- Switch showLit (MenuRules.LIT_FLAG, issue 1811; Sync-Agent's fresh save run of 2026-12-05): a "Show me" card that came

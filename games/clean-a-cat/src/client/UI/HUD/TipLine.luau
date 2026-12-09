@@ -29,6 +29,10 @@ TipLine.FLAG = "tutorialTip"
 -- 2026-12-04). The player has just asked for the tray, so the pill steps away while it is open and comes back when it
 -- closes. It still holds the top line (isShown stays true), so the wash step bar does not pop in under the tray.
 TipLine.TRAY_FLAG = "tipTray"
+-- (switch noStepCount, issue 2595, Derek 2026-12-09: "remove all the step bubbles/step # of # out of the game") the
+-- pill shows only its words: the gold "1 / 3" chip goes.
+TipLine.QUIET_FLAG = "noStepCount"
+local QUIET_PAD = 20 -- design px: the pill's left padding once the chip is gone (the right side's)
 local HUD_FLAG = "gameHud"
 
 export type Tip = { step: number, total: number, say: string }
@@ -148,6 +152,15 @@ local function redraw()
 	-- the pill and everything placed under it flicker
 	p.count.TextSize = s.count
 	p.count.Text = `{current.step} / {current.total}`
+	local quiet = LiveFlags.isOn(TipLine.QUIET_FLAG)
+	local chip = p.count.Parent
+	if chip and chip:IsA("GuiObject") then
+		chip.Visible = not quiet
+	end
+	local pad = p.pill:FindFirstChildOfClass("UIPadding")
+	if pad then
+		pad.PaddingLeft = UDim.new(0, if quiet then QUIET_PAD else 8)
+	end
 	p.say.TextSize = s.say
 	p.say.Text = current.say
 	fit()

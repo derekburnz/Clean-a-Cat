@@ -248,7 +248,14 @@ local function due(): BubbleRules.Bubble?
 	for id in told do
 		seen[id] = true
 	end
-	return BubbleRules.pick(facts(), seen, LiveFlags.isOn)
+	local picked = BubbleRules.pick(facts(), seen, LiveFlags.isOn)
+	if picked == nil then
+		return nil
+	end
+	-- (sudsQuickTip) a quick tip with its picture; "Show me" stays only where it opens a window
+	local opens = MenuRules.windowFor(picked.id, LiveFlags.isOn) ~= nil
+		or JoinQuiet.window(picked.id, LiveFlags.isOn) ~= nil
+	return BubbleRules.asQuick(picked, opens, LiveFlags.isOn)
 end
 
 local function show(bubble: BubbleRules.Bubble, onGone: ((closed: boolean) -> ())?)
@@ -275,21 +282,39 @@ local function show(bubble: BubbleRules.Bubble, onGone: ((closed: boolean) -> ()
 		end, onGone)
 		return
 	end
+	-- (sudsQuickTip) an OK card goes by itself after a few seconds; its trail or point started as it showed
+	local quick = BubbleRules.quickOn(LiveFlags.isOn) and not bubble.showMe
+	if quick then
+		task.delay(BubbleRules.QUICK_SECONDS, function()
+			if UI.shownBubble() == bubble then
+				UI.hideBubble()
+			end
+		end)
+	end
 	if bubble.id == "firstCustomer" and LiveFlags.isOn(LEAD_FLAG) then
-		-- (doorLead) CarryController already leads to the cat; "Show me" only has Suds point at it, so no second
-		-- trail of ours replaces that one and hides it as the player arrives
-		UI.showBubble(bubble, function()
+		local function point()
 			local at = FloorTrail.target()
 			local suds = sudsOnBed()
 			if at and suds then
 				Moments.SudsPoint:Fire(suds, at)
 			end
-		end, onGone)
+		end
+		if quick then
+			point() -- (sudsQuickTip) Suds points as the card shows; CarryController's lead is already there
+			UI.showBubble(bubble, nil, onGone)
+			return
+		end
+		-- (doorLead) CarryController already leads to the cat; "Show me" only has Suds point at it, so no second
+		-- trail of ours replaces that one and hides it as the player arrives
+		UI.showBubble(bubble, point, onGone)
 		return
 	end
-	local spot = if bubble.showMe then target(bubble.id) else nil
+	-- (sudsQuickTip) a card that pointed the way with "Show me" now does it as it shows
+	local original = BubbleRules.get(bubble.id)
+	local guides = bubble.showMe or (quick and original ~= nil and original.showMe)
+	local spot = if guides then target(bubble.id) else nil
 	-- contextAsks (issue 877): a guide card shows its trail with it, not only after "Show me"
-	if spot and BubbleRules.contextOn(LiveFlags.isOn) then
+	if spot and (BubbleRules.contextOn(LiveFlags.isOn) or quick) then
 		pointTo(spot)
 		if bubble.id == "hireJo" then
 			-- Motion-FX's walk up (issue 913) on WorkerController's prompt anchor for Jo
@@ -302,7 +327,7 @@ local function show(bubble: BubbleRules.Bubble, onGone: ((closed: boolean) -> ()
 	end
 	UI.showBubble(
 		bubble,
-		if spot
+		if spot and not quick
 			then function()
 				pointTo(spot)
 			end

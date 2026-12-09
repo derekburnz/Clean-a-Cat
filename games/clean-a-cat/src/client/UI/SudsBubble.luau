@@ -45,6 +45,7 @@ SudsBubble.ICONS = table.freeze({
 
 local MINT_TOP, MINT_BOTTOM = Color3.fromHex("8CF0C4"), Color3.fromHex("3FC48A")
 local FACE_FILL = Color3.fromHex("E7DBFF")
+local FACE_PINK = Color3.fromHex("FFE3EE") -- (sudsQuickTip) the white and pink look: no lilac behind his face
 
 -- Design px (the card's UIScale takes them to the screen), full then compact for a short screen.
 local SIZES = {
@@ -90,6 +91,7 @@ type Parts = {
 	button: TextButton,
 	icon: Frame,
 	pad: UIPadding,
+	picture: Frame,
 	close: TextButton,
 }
 
@@ -98,6 +100,8 @@ local shown: BubbleRules.Bubble? = nil
 local pressed: (() -> ())? = nil
 local gone: ((closed: boolean) -> ())? = nil
 local drawnIcon: string? = nil -- the Icons name drawn on the button's picture
+local drawnPicture: string? = nil -- (sudsQuickTip) the Icons name drawn beside the words
+local OK_WIDTH = 110 -- design px: a quick tip's "OK!" button, narrower to make room for its picture
 
 function SudsBubble.isShown(): boolean
 	return shown ~= nil and LiveFlags.isOn(SudsBubble.FLAG)
@@ -156,7 +160,11 @@ local function redraw()
 	local designWidth = width / scale
 	p.scale.Scale = scale
 	local wordsLeft = PAD + s.face + GAP
-	local wordsWidth = math.max(0, designWidth - wordsLeft - GAP - s.buttonWidth - PAD)
+	-- (sudsQuickTip) a picture of the thing between the words and a narrower OK button
+	local pictureName = current.picture
+	local buttonWidth = if pictureName and not current.showMe then OK_WIDTH else s.buttonWidth
+	local pictureRoom = if pictureName then s.button + GAP else 0
+	local wordsWidth = math.max(0, designWidth - wordsLeft - GAP - pictureRoom - buttonWidth - PAD)
 	-- the card grows to hold the whole line when it wraps past two rows on a narrow phone (#835)
 	local lineH = TextService:GetTextSize(
 		current.line,
@@ -180,6 +188,7 @@ local function redraw()
 	p.card.Position = UDim2.new(0, centre, 1, -BOTTOM_GAP - lift)
 
 	p.face.Size = UDim2.fromOffset(s.face, s.face)
+	p.face.BackgroundColor3 = if LiveFlags.isOn(BubbleRules.QUICK_FLAG) then FACE_PINK else FACE_FILL
 	-- The face sits on the card's left with its top s.poke above the card's top edge.
 	p.face.Position = UDim2.fromOffset(PAD, -s.poke)
 
@@ -203,8 +212,18 @@ local function redraw()
 	p.line.Text = current.line
 	p.line.TextSize = s.line
 
-	p.button.Size = UDim2.fromOffset(s.buttonWidth, s.button)
-	p.button.Position = UDim2.fromOffset(designWidth - PAD - s.buttonWidth, height - PAD - s.button)
+	p.button.Size = UDim2.fromOffset(buttonWidth, s.button)
+	p.button.Position = UDim2.fromOffset(designWidth - PAD - buttonWidth, height - PAD - s.button)
+	p.picture.Visible = pictureName ~= nil
+	if pictureName ~= nil then
+		if drawnPicture ~= pictureName then
+			drawnPicture = pictureName
+			Icons.draw(pictureName, p.picture)
+		end
+		p.picture.Size = UDim2.fromOffset(s.button, s.button)
+		p.picture.Position =
+			UDim2.fromOffset(designWidth - PAD - buttonWidth - GAP - s.button, (height - s.button) / 2)
+	end
 	p.button.Text = current.button or if current.showMe then BubbleRules.SHOW_ME else BubbleRules.OK
 	p.button.TextSize = if short then 24 else 26
 	-- a picture on the button's left (issue 2299), the word moved right to make room
@@ -349,6 +368,12 @@ function SudsBubble.build(root: Frame)
 	icon.Parent = button
 	local pad = Instance.new("UIPadding")
 	pad.Parent = button
+	-- (sudsQuickTip) the thing the tip is about, as a picture: little kids read the picture, not the words
+	local picture = Instance.new("Frame")
+	picture.Name = "TipPicture"
+	picture.BackgroundTransparency = 1
+	picture.Visible = false
+	picture.Parent = card
 	button.Activated:Connect(function()
 		local fn = pressed
 		pressed = nil
@@ -396,6 +421,7 @@ function SudsBubble.build(root: Frame)
 		button = button,
 		icon = icon,
 		pad = pad,
+		picture = picture,
 		close = close,
 	}
 	card.Parent = root
