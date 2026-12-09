@@ -1327,7 +1327,7 @@ function UI.setTownSpas(spas: { { slot: number, userId: number?, own: boolean } 
 	require(script:WaitForChild("TownMapCard")).setSpas(spas)
 end
 
--- (townMap) While a cat is carried, Go and Home are dimmed with the carrier picture.
+-- (townMap) While a cat is carried, Go is dimmed and the Home button hidden (issue 2557: no crate picture).
 function UI.setTownCarrying(on: boolean)
 	require(script:WaitForChild("TownMapCard")).setCarrying(on)
 end
