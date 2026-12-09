@@ -165,8 +165,8 @@ function RewardBurstRules.countK(t: number): number
 	return easeOut((t - R.COUNT_FROM) / R.COUNT_SECONDS)
 end
 
--- numbers that name a step, not an amount, never count ("Day 3", "level 4", "star 2", "(3 of 12)")
-local NOT_AMOUNT = { "day ", "level ", "star ", "tier ", "(" }
+-- numbers that name a step or a total, not an amount, never count ("Day 3", "level 4", "star 2", "(3 of 12)")
+local NOT_AMOUNT = { "day ", "level ", "star ", "tier ", "(", " of " }
 
 local function isAmount(before: string): boolean
 	local lower = string.lower(before)
