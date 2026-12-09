@@ -1,0 +1,34 @@
+<!doctype html>
+<!-- Pause summary behind Roblox's Escape menu (issue 2539, switch pauseSummary). Real px at 1920 x 1080; the dark
+     panel in the middle stands in for Roblox's own menu (about 840 px wide) and is not ours. -->
+<html><head><meta charset="utf-8"><title>Pause summary</title>
+<style>
+  body{margin:0;width:1920px;height:1080px;overflow:hidden;font-family:"Fredoka One","Fredoka",Nunito,system-ui,sans-serif;color:#45226B}
+  .bg{position:absolute;inset:0;background:linear-gradient(#FFE3F1,#DCEBFF)}
+  .roblox{position:absolute;left:540px;top:183px;width:840px;height:733px;background:#232527;border-radius:12px;color:#ccc;
+          font:600 18px system-ui;display:flex;align-items:center;justify-content:center;opacity:.95}
+  .topbar{position:absolute;left:16px;top:12px;width:192px;height:44px;border-radius:22px;background:#fff;opacity:.9}
+  .card{position:absolute;top:183px;height:733px;width:440px;background:#fff;border:4px solid #45226B;border-radius:24px;box-sizing:border-box;
+        display:flex;flex-direction:column;align-items:center;padding:28px 22px;gap:14px}
+  .left{left:32px}.right{right:32px}
+  h2{margin:0;font-size:34px}
+  .pic{width:150px;height:150px;border-radius:50%;background:#FFE9A8;display:flex;align-items:center;justify-content:center;font-size:90px}
+  .num{font-size:96px;color:#1E7A45;-webkit-text-stroke:2px #fff}
+  .row{width:100%;display:flex;gap:16px;align-items:center;background:#FFF6FB;border-radius:18px;padding:12px 14px;box-sizing:border-box;min-height:132px}
+  .ico{flex:0 0 92px;height:92px;border-radius:50%;background:#fff;border:3px solid #45226B;display:flex;align-items:center;justify-content:center;font-size:52px}
+  .big{font-size:38px;line-height:1.05}.big.green{color:#1E7A45}
+  .small{font:700 22px Nunito,system-ui;color:#6C4F86}
+  .dots{display:flex;gap:6px;margin-top:6px}.dots i{width:22px;height:22px;border-radius:50%;border:3px solid #45226B;background:#fff}.dots i.on{background:#FFD45C}
+  .bar{height:16px;border-radius:8px;background:#eee;border:3px solid #45226B;margin-top:6px;width:220px}.bar b{display:block;height:100%;width:40%;background:#6FE3B0;border-radius:6px}
+</style></head><body>
+<div class="bg"></div>
+<div class="topbar"></div>
+<div class="card left"><h2>This visit</h2><div class="pic">🪙</div><div class="num">+284</div></div>
+<div class="roblox">Roblox's own menu (not ours)</div>
+<div class="card right"><h2>Next time</h2>
+  <div class="row"><div class="ico">🐾</div><div><div class="big green">+1,440</div><div class="small">window cats, while you're away</div></div></div>
+  <div class="row"><div class="ico">🎁</div><div><div class="big">Tomorrow</div><div class="small">day 3: 300 coins</div></div></div>
+  <div class="row"><div class="ico">📅</div><div><div class="big">2 of 7</div><div class="dots"><i class="on"></i><i class="on"></i><i></i><i></i><i></i><i></i><i></i></div></div></div>
+  <div class="row"><div class="ico">📋</div><div><div class="big">Wash 5 cats</div><div class="small">2 / 5</div><div class="bar"><b></b></div></div></div>
+</div>
+</body></html>

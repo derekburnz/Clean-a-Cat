@@ -1,0 +1,1 @@
+- `noStepCount` (issue 2595): the wash shows only the left checklist (no "Step N of M" line or numbered circles; on a short screen the top line keeps just the words) and the tutorial tip drops its "1 / 3" chip. Needs washChecklist; a dev check of one wash on a desktop and a phone. First session, so live only on Derek's words.

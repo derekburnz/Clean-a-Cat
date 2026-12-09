@@ -62,6 +62,9 @@ Remotes.ClientToServer = {
 	"RequestPassWear", -- (kind: "outfit" | "theme", item: an id of PassWearRules.ITEMS or "none")  2 a second (burst 4);
 	-- switches catPass and passWear on, save loaded, the save owns the item: puts it on, or takes the kind off for
 	-- "none" (PassWearService)
+	"RequestSignDecor", -- (id: one of SignDecorRules.IDS, on: boolean)  2 a second (burst 4); switches signDecor and
+	-- catPass on, save loaded, the save owns that trim: shows it on the gate name sign or hides it (SignDecorService,
+	-- issue 2611)
 	"RequestOpenCrate", -- (kind: one of CrateRules.KINDS)  1 a second; the save holds one: the pet is rolled and kept
 	"RequestPlacePet", -- (petId: int, slot: string?)  2 a second; one of CrateRules.slots, or nil for the pen
 	"RequestFusePets", -- (a: int, b: int, c: int)  1 a second; three different pets, same kind and star, below star 3
@@ -85,6 +88,10 @@ Remotes.ClientToServer = {
 	-- Playtime gift ladder (PlayGiftService, behind playGifts, issue 2060).
 	"RequestPlayGift", -- ()  1 a second; switch on, save loaded, the next of today's five gifts reached on the server's
 	-- own clock of today's play (PlayGiftRules.ready): pays it once, in order
+	-- Claim all (ClaimAllService, behind claimAll, issue 2549).
+	"RequestClaimAll", -- (what: one of ClaimAllRules.KINDS)  1 a second (burst 2); switch claimAll and that place's own
+	-- switches on, save loaded: pays every reward of that place that is ready on the save, each with the same checks as
+	-- its single claim, at most ClaimAllRules.MAX; one notice names them all
 	-- Tiered achievements (AchievementService, behind achievements, issue 2184).
 	"RequestAchievementClaim", -- (key: one of AchievementRules.TRACKS' keys)  3 a second (burst 6); switch on, save
 	-- loaded, the card open (AchievementsOpen), the track shown and its next tier reached and not claimed: pays that
@@ -231,6 +238,9 @@ Remotes.ClientToServer = {
 	-- Thank You item (ThankYouService, behind thankYouItem, issue 2359).
 	"RequestThankYou", -- ()  1 each 2 seconds; switch on, save loaded, the product made and priced, under
 	-- ThankYouRules.DAILY_MAX buys today and ThankYouRules.PROMPT_SECONDS since the last prompt: opens Roblox's prompt
+	-- Roblox Plus perks card (PlusService, behind plusPerks, issue 2531).
+	"RequestPlusPrompt", -- ()  1 each 2 seconds; switch on, the player not a Plus member (Player.HasRobloxSubscription)
+	-- and PlusRules.PROMPT_SECONDS since their last prompt: opens Roblox's own Plus prompt
 }
 
 -- Server -> client.
@@ -256,6 +266,8 @@ Remotes.ServerToClient = {
 	-- the Cat Hotel as it is now, after every change (catHotel)
 	"EventGacha", -- (state: { open, rolls, sureIn, shards, robux, results: { EventGachaRules.Result }? }?)  (eventGacha,
 	-- issue 2194) the player's snow globe rolls after a roll, a shard buy, a policy read and on join; nil while off
+	"TownGiftOpened", -- (rewardId: a TownGiftRules reward id, at: Vector3, left: number)  (townGifts, issue 2560) this
+	-- player walked into a town gift at `at`: the reward rolled and already paid, and how many more they may pick up today
 	"BellItems", -- (owned: { string })  (christmasEvent, issue 2051) the Winter Bells items the player owns, after a
 	-- buy or a present and on join
 	"StallStock", -- (stock: TownStallRules.Stock)  (townStall, issue 2050) the Travelling Stall for this player: the

@@ -53,4 +53,21 @@ return function()
 			expect(TextInkViewRules.closes(3, 19, 1)).to.equal(true)
 		end)
 	end)
+
+	describe("TextInkViewRules.hidesHoles", function()
+		local L = TextInkViewRules.luminance
+		local white = L(1, 1, 1)
+		it("counts a cream pill as hiding white words' holes (the coin count's 9)", function()
+			expect(TextInkViewRules.hidesHoles(white, L(1, 0.97, 0.9))).to.equal(true)
+		end)
+
+		it("leaves a coloured button's words to their window", function()
+			expect(TextInkViewRules.hidesHoles(white, L(0.36, 0.77, 0.36))).to.equal(false)
+			expect(TextInkViewRules.hidesHoles(white, L(0.2, 0.2, 0.3))).to.equal(false)
+		end)
+
+		it("reads the same both ways", function()
+			expect(TextInkViewRules.hidesHoles(L(1, 0.97, 0.9), white)).to.equal(true)
+		end)
+	end)
 end

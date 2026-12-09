@@ -1,0 +1,1 @@
+- `crateBang` (issue 2607): needs `crateMenu` and `hudQuick` (the Cats button and its Pets tab). While crates wait to be opened, a red "!" shows on the Cats button, the Pets tab and the crate in the Pets window; all go once every crate is opened. Client only. Live after Derek has held a crate on dev, seen the three marks, opened it and seen them go.

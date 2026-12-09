@@ -35,6 +35,15 @@ local SPAWN_NAME = "PH_Spawn" -- the spawn in default.project.json
 local FLOOR_NAME = "PH_Floor" -- the placeholder floor in default.project.json
 local ASSET_WAIT_SECONDS = 10
 local WINTER_CHECK_SECONDS = 60 -- (issue 2331) how often the winter town looks at its dates
+-- (issue 2629, Derek 2026-12-09: "random blank box in the side of the spa") the props of a feature, placed only while
+-- its switch is on: the strays' box and their window cushions belong to `strays`, which pets replaced.
+local PROP_FLAGS: { [string]: string } = {
+	StrayBox = "strays",
+	Cushion1 = "strays",
+	Cushion2 = "strays",
+	Cushion3 = "strays",
+	Cushion4 = "strays",
+}
 local VIEW_FLAG = SpaLayout.VIEW_FLAG -- moves the spawn beside the turned tub (SpaLayout.spawnSpot, #169)
 
 local PlotService = {}
@@ -155,6 +164,10 @@ local function placePlot(
 		end
 		if SpaLayout.ring() and SpaLayout.RING_SKIPS_PROPS[entry.name] then
 			continue
+		end
+		local flag = PROP_FLAGS[entry.name]
+		if flag and not LiveFlags.isOn(flag) then
+			continue -- (issue 2629) its feature is off: no empty box or cushions
 		end
 		local propAsset = assets:FindFirstChild(entry.asset)
 		if propAsset and propAsset:IsA("Model") then

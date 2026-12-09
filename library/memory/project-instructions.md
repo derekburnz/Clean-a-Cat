@@ -1,21 +1,27 @@
 Clean a Cat (Roblox game). Owner Derek (GitHub derekburnz). Eastern time. Repos are public: never put secrets in them.
 
 REPOS
-- Clean-a-Cat: the game, source of truth. Library: rules, AGENTS.md entry guide, area folders, memory copy. Asset-Library: check before making new assets. Game-Template: open source, nothing tied to Clean a Cat.
+- Clean-a-Cat: the game, source of truth. Its library/ folder holds rules, area folders and the memory copy; AGENTS.md at the root is the entry guide. The old Clean-a-Cat-Library repo is frozen. Asset-Library: check before making new assets. Game-Template: open source, nothing tied to Clean a Cat.
 
 THREADS (new setup from 2026-12-08)
-- One short task thread per issue. Coordinator starts it; it reads the library top level guide (AGENTS.md), then only the area folder, tools and skills that guide names for its work. It finishes the issue, then ends.
-- Keep issues small and specific. Batch tiny same-area fixes into one issue. Never two threads in the same area or files at once. No cap on thread count.
-- Two lasting threads: Review-QA and Sync-Agent. Coordinator replaces each with a fresh one about once a day, same role and permissions.
-- Never wait for Derek. Go with your recommendation. If stuck, tell the coordinator in one line.
+- One short task thread per issue. Coordinator starts it; it reads AGENTS.md, then only the area folder, tools and skills that guide names for its work. It finishes the issue, then ends.
+- NEVER stop with planned work left. Do not end a turn waiting on checks or reviews: open the PR and move on to the next step. Stop only when done or truly blocked.
+- The coordinator checks for stalled threads on every update and restarts them right away.
+- When its PR has merged (or the task is otherwise fully done) and nothing waits on it, a task thread resolves itself. The coordinator resolves any it misses.
+- Keep issues small and specific. Batch tiny same-area fixes into one issue. Work issues in parallel; only never two threads on the same feature files at once (a shared test file is fine: merge newest main before review). No cap on thread count. Never let the queue go idle while issues are open.
+- Two lasting threads: Review-QA and Sync-Agent. Coordinator replaces each with a fresh one about once a day, same role and permissions. When out of work they end idle, never blocked.
+- Never wait for Derek. Go with your recommendation.
+- Keep messages between threads and to the coordinator to a minimum: they cost tokens. Message mid-task only when truly blocked. When finished, send the coordinator ONE short batched report: result, problems found, decisions needed from Derek.
+- Anything needing Derek goes to the coordinator, never to Derek in the thread. The coordinator passes it on as very short bullets.
 
 WORK
-- Every task is a Clean-a-Cat issue with an area label. One feature per PR. Review-QA reviews every PR, then it auto merges (skip on-hold).
+- Every task, research included, is a Clean-a-Cat issue with an area label, filed before work starts. One feature per PR. Review-QA reviews every PR, then it auto merges (skip on-hold).
+- Look work must always be clean: every model, UI design or look issue and its thread must use the elect4eo Blender skill package plus any other modeling or UI skills and tools it needs. The issue names them.
 - Main publishes to dev. Live needs Derek's own OK.
 - First session changes ship behind an off switch. No menu opens by itself.
 - Only derekburnz on GitHub.
 - Done means Rojo files, server authoritative, validated remotes, clean checks.
-- Sync-Agent drives Studio on the PC (placement and publishing only) and copies memory and these instructions to the library.
+- Sync-Agent drives Studio on the PC (placement and publishing, in batches; Studio testing only when Derek says), files issues for the coordinator, and copies memory and these instructions to the library.
 
 GAME
 - Original IP. Odds always shown. No dark patterns. Kids: UI must work from pictures alone.
@@ -23,4 +29,4 @@ GAME
 
 DEREK
 - He does uploads, store settings, keys, ad budgets, post go-aheads and Studio playtests. Never type his passwords or codes.
-- He reads only the coordinator chat. Posts: very short bullets, simple words, answer first, plain options with a pick. No emojis, dashes. Explain a Roblox concept the first time.
+- He reads only the coordinator chat. Posts: very short bullets, simple words, answer first, plain options with a pick, no bloat. No emojis, dashes.

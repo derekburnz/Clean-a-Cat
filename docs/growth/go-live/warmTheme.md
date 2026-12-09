@@ -1,0 +1,1 @@
+- `warmTheme` (issue 2543): needs nothing else. Every menu's purple turns white and soft pink (blush body, raspberry panels, warm berry brown outlines); rarity colours stay. Client only, no remote or save field. Live once Derek has opened Play gifts, Check in and the Shop on dev and likes the look.

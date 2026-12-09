@@ -156,7 +156,7 @@
      "CFrame": {
       "position": [
        -0.15,
-       0.65,
+       0.66,
        0.32
       ],
       "orientation": [
@@ -180,7 +180,7 @@
     },
     "Size": [
      0.09,
-     0.06,
+     0.08,
      0.09
     ],
     "Color": [
@@ -548,7 +548,7 @@
      "CFrame": {
       "position": [
        0.22,
-       0.65,
+       0.66,
        0.24
       ],
       "orientation": [
@@ -572,7 +572,7 @@
     },
     "Size": [
      0.09,
-     0.06,
+     0.08,
      0.09
     ],
     "Color": [
@@ -646,7 +646,7 @@
      "CFrame": {
       "position": [
        -0.12,
-       0.65,
+       0.66,
        0.07
       ],
       "orientation": [
@@ -670,7 +670,7 @@
     },
     "Size": [
      0.09,
-     0.06,
+     0.08,
      0.09
     ],
     "Color": [
@@ -4301,38 +4301,38 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         0.0,
-         0.68,
-         0.211
+         0.1125,
+         0.9861,
+         0.1567
         ],
         "orientation": [
          [
-          0.9945,
-          0.0,
+          0.1212,
+          -0.9926,
+          -0.0064
+         ],
+         [
+          0.9871,
+          0.1212,
           -0.1045
          ],
          [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
           0.1045,
-          0.0,
+          0.0064,
           0.9945
          ]
         ]
        }
       },
       "Size": [
-       0.5,
-       0.14,
-       0.36
+       0.0413,
+       0.3667,
+       0.3667
       ],
       "Color": [
-       0.2431,
-       0.498,
-       0.3059
+       0.6588,
+       0.902,
+       0.8118
       ],
       "Material": "SmoothPlastic",
       "Anchored": true,
@@ -4341,27 +4341,28 @@
       "CastShadow": false,
       "TopSurface": "Smooth",
       "BottomSurface": "Smooth",
+      "Shape": "Cylinder",
       "PivotOffset": {
        "CFrame": {
         "position": [
-         -0.0221,
-         -0.95,
-         -0.2098
+         -1.27,
+         -0.0416,
+         -0.0238
         ],
         "orientation": [
          [
-          0.9945,
-          0.0,
+          0.1212,
+          0.9871,
           0.1045
          ],
          [
-          0.0,
-          1.0,
-          0.0
+          -0.9926,
+          0.1212,
+          0.0064
          ],
          [
+          -0.0064,
           -0.1045,
-          0.0,
           0.9945
          ]
         ]
@@ -4380,38 +4381,38 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         -0.15,
-         0.75,
-         0.311
+         0.0876,
+         0.7831,
+         0.1352
         ],
         "orientation": [
          [
-          1.0,
           0.0,
-          0.0
+          -0.9926,
+          0.1212
          ],
          [
-          0.0,
-          1.0,
-          0.0
+          0.1053,
+          0.1205,
+          0.9871
          ],
          [
-          0.0,
-          0.0,
-          1.0
+          -0.9944,
+          0.0128,
+          0.1045
          ]
         ]
        }
       },
       "Size": [
-       0.234,
-       0.108,
-       0.198
+       0.085,
+       0.085,
+       0.43
       ],
       "Color": [
-       0.3725,
-       0.7216,
-       0.3529
+       1.0,
+       0.9765,
+       0.949
       ],
       "Material": "SmoothPlastic",
       "Anchored": true,
@@ -4421,15 +4422,6 @@
       "TopSurface": "Smooth",
       "BottomSurface": "Smooth"
      },
-     "children": [
-      {
-       "name": "Mesh",
-       "className": "SpecialMesh",
-       "properties": {
-        "MeshType": "Sphere"
-       }
-      }
-     ],
      "attributes": {
       "Follows": "Body"
      }
@@ -4441,86 +4433,33 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         0.05,
-         0.87,
-         0.211
+         0.1175,
+         1.0269,
+         0.161
         ],
         "orientation": [
          [
-          0.0,
-          -1.0,
-          0.0
+          0.1212,
+          -0.9926,
+          -0.0064
          ],
          [
-          1.0,
-          0.0,
-          0.0
+          0.9871,
+          0.1212,
+          -0.1045
          ],
          [
-          0.0,
-          0.0,
-          1.0
+          0.1045,
+          0.0064,
+          0.9945
          ]
         ]
        }
       },
       "Size": [
+       0.0413,
        0.3,
-       0.08,
-       0.08
-      ],
-      "Color": [
-       1.0,
-       0.9765,
-       0.949
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": false,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth",
-      "Shape": "Cylinder"
-     },
-     "attributes": {
-      "Follows": "Body"
-     }
-    },
-    {
-     "name": "CleanACat_Cat_Moonstag_Loaf_Prop2",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         0.05,
-         1.025,
-         0.211
-        ],
-        "orientation": [
-         [
-          0.0,
-          -1.0,
-          0.0
-         ],
-         [
-          1.0,
-          0.0,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          1.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       0.03,
-       0.306,
-       0.306
+       0.3
       ],
       "Color": [
        0.6588,
@@ -4547,33 +4486,33 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         0.05,
-         1.055,
-         0.211
+         0.1225,
+         1.0677,
+         0.1653
         ],
         "orientation": [
          [
-          0.0,
-          -1.0,
-          0.0
+          0.1212,
+          -0.9926,
+          -0.0064
          ],
          [
-          1.0,
-          0.0,
-          0.0
+          0.9871,
+          0.1212,
+          -0.1045
          ],
          [
-          0.0,
-          0.0,
-          1.0
+          0.1045,
+          0.0064,
+          0.9945
          ]
         ]
        }
       },
       "Size": [
-       0.03,
-       0.238,
-       0.238
+       0.0413,
+       0.2333,
+       0.2333
       ],
       "Color": [
        0.6588,
@@ -4600,33 +4539,613 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         0.05,
-         1.085,
-         0.211
+         0.1093,
+         0.9598,
+         0.1539
         ],
         "orientation": [
          [
-          0.0,
-          -1.0,
-          0.0
+          0.1212,
+          -0.9926,
+          -0.0064
          ],
          [
-          1.0,
-          0.0,
-          0.0
+          0.9871,
+          0.1212,
+          -0.1045
          ],
          [
-          0.0,
-          0.0,
-          1.0
+          0.1045,
+          0.0064,
+          0.9945
          ]
         ]
        }
       },
       "Size": [
-       0.03,
-       0.17,
-       0.17
+       0.028,
+       0.312,
+       0.312
+      ],
+      "Color": [
+       1.0,
+       0.9569,
+       0.6902
+      ],
+      "Material": "SmoothPlastic",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth",
+      "Shape": "Cylinder"
+     },
+     "attributes": {
+      "Follows": "Body"
+     }
+    },
+    {
+     "name": "CleanACat_Cat_Moonstag_Loaf_Prop2",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         -0.229,
+         0.7197,
+         0.0759
+        ],
+        "orientation": [
+         [
+          0.0,
+          -0.94,
+          -0.3412
+         ],
+         [
+          0.0742,
+          -0.3402,
+          0.9374
+         ],
+         [
+          -0.9972,
+          -0.0253,
+          0.0698
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.07,
+       0.07,
+       0.31
+      ],
+      "Color": [
+       1.0,
+       0.9765,
+       0.949
+      ],
+      "Material": "SmoothPlastic",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     },
+     "attributes": {
+      "Follows": "Body"
+     }
+    },
+    {
+     "name": "CleanACat_Cat_Moonstag_Loaf_Prop2",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         -0.2766,
+         0.8504,
+         0.0857
+        ],
+        "orientation": [
+         [
+          -0.3412,
+          -0.9399,
+          0.0123
+         ],
+         [
+          0.9374,
+          -0.3412,
+          -0.0698
+         ],
+         [
+          0.0698,
+          -0.0123,
+          0.9975
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.0289,
+       0.2613,
+       0.2613
+      ],
+      "Color": [
+       0.6588,
+       0.8471,
+       0.9412
+      ],
+      "Material": "SmoothPlastic",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth",
+      "Shape": "Cylinder"
+     },
+     "attributes": {
+      "Follows": "Body"
+     }
+    },
+    {
+     "name": "CleanACat_Cat_Moonstag_Loaf_Prop2",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         -0.2865,
+         0.8775,
+         0.0877
+        ],
+        "orientation": [
+         [
+          -0.3412,
+          -0.9399,
+          0.0123
+         ],
+         [
+          0.9374,
+          -0.3412,
+          -0.0698
+         ],
+         [
+          0.0698,
+          -0.0123,
+          0.9975
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.0289,
+       0.224,
+       0.224
+      ],
+      "Color": [
+       0.6588,
+       0.8471,
+       0.9412
+      ],
+      "Material": "SmoothPlastic",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth",
+      "Shape": "Cylinder"
+     },
+     "attributes": {
+      "Follows": "Body"
+     }
+    },
+    {
+     "name": "CleanACat_Cat_Moonstag_Loaf_Prop2",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         -0.2963,
+         0.9047,
+         0.0897
+        ],
+        "orientation": [
+         [
+          -0.3412,
+          -0.9399,
+          0.0123
+         ],
+         [
+          0.9374,
+          -0.3412,
+          -0.0698
+         ],
+         [
+          0.0698,
+          -0.0123,
+          0.9975
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.0289,
+       0.1867,
+       0.1867
+      ],
+      "Color": [
+       0.6588,
+       0.8471,
+       0.9412
+      ],
+      "Material": "SmoothPlastic",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth",
+      "Shape": "Cylinder"
+     },
+     "attributes": {
+      "Follows": "Body"
+     }
+    },
+    {
+     "name": "CleanACat_Cat_Moonstag_Loaf_Prop2",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         -0.2696,
+         0.8312,
+         0.0842
+        ],
+        "orientation": [
+         [
+          -0.3412,
+          -0.9399,
+          0.0123
+         ],
+         [
+          0.9374,
+          -0.3412,
+          -0.0698
+         ],
+         [
+          0.0698,
+          -0.0123,
+          0.9975
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.028,
+       0.2184,
+       0.2184
+      ],
+      "Color": [
+       1.0,
+       0.9569,
+       0.6902
+      ],
+      "Material": "SmoothPlastic",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth",
+      "Shape": "Cylinder"
+     },
+     "attributes": {
+      "Follows": "Body"
+     }
+    },
+    {
+     "name": "CleanACat_Cat_Moonstag_Loaf_Prop2",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         0.2782,
+         0.6774,
+         0.3604
+        ],
+        "orientation": [
+         [
+          0.0,
+          -0.905,
+          0.4253
+         ],
+         [
+          0.2673,
+          0.4099,
+          0.8721
+         ],
+         [
+          -0.9636,
+          0.1137,
+          0.2419
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.06,
+       0.06,
+       0.2256
+      ],
+      "Color": [
+       1.0,
+       0.9765,
+       0.949
+      ],
+      "Material": "SmoothPlastic",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     },
+     "attributes": {
+      "Follows": "Body"
+     }
+    },
+    {
+     "name": "CleanACat_Cat_Moonstag_Loaf_Prop2",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         0.3314,
+         0.7864,
+         0.3906
+        ],
+        "orientation": [
+         [
+          0.4253,
+          -0.9034,
+          -0.055
+         ],
+         [
+          0.8721,
+          0.4253,
+          -0.2419
+         ],
+         [
+          0.2419,
+          0.055,
+          0.9687
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.0356,
+       0.2128,
+       0.2128
+      ],
+      "Color": [
+       0.5569,
+       0.4863,
+       0.9412
+      ],
+      "Material": "SmoothPlastic",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth",
+      "Shape": "Cylinder"
+     },
+     "attributes": {
+      "Follows": "Body"
+     }
+    },
+    {
+     "name": "CleanACat_Cat_Moonstag_Loaf_Prop2",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         0.3465,
+         0.8174,
+         0.3992
+        ],
+        "orientation": [
+         [
+          0.4253,
+          -0.9034,
+          -0.055
+         ],
+         [
+          0.8721,
+          0.4253,
+          -0.2419
+         ],
+         [
+          0.2419,
+          0.055,
+          0.9687
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.0356,
+       0.1782,
+       0.1782
+      ],
+      "Color": [
+       0.5569,
+       0.4863,
+       0.9412
+      ],
+      "Material": "SmoothPlastic",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth",
+      "Shape": "Cylinder"
+     },
+     "attributes": {
+      "Follows": "Body"
+     }
+    },
+    {
+     "name": "CleanACat_Cat_Moonstag_Loaf_Prop2",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         0.3213,
+         0.7656,
+         0.3848
+        ],
+        "orientation": [
+         [
+          0.4253,
+          -0.9034,
+          -0.055
+         ],
+         [
+          0.8721,
+          0.4253,
+          -0.2419
+         ],
+         [
+          0.2419,
+          0.055,
+          0.9687
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.028,
+       0.1794,
+       0.1794
+      ],
+      "Color": [
+       1.0,
+       0.9569,
+       0.6902
+      ],
+      "Material": "SmoothPlastic",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth",
+      "Shape": "Cylinder"
+     },
+     "attributes": {
+      "Follows": "Body"
+     }
+    },
+    {
+     "name": "CleanACat_Cat_Moonstag_Loaf_Prop2",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         -0.183,
+         0.6852,
+         0.409
+        ],
+        "orientation": [
+         [
+          0.0,
+          -0.9668,
+          -0.2556
+         ],
+         [
+          0.3875,
+          -0.2356,
+          0.8913
+         ],
+         [
+          -0.9219,
+          -0.099,
+          0.3746
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.05,
+       0.05,
+       0.2414
+      ],
+      "Color": [
+       1.0,
+       0.9765,
+       0.949
+      ],
+      "Material": "SmoothPlastic",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     },
+     "attributes": {
+      "Follows": "Body"
+     }
+    },
+    {
+     "name": "CleanACat_Cat_Moonstag_Loaf_Prop2",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         -0.1989,
+         0.7409,
+         0.4324
+        ],
+        "orientation": [
+         [
+          -0.2556,
+          -0.9655,
+          0.0506
+         ],
+         [
+          0.8913,
+          -0.2556,
+          -0.3746
+         ],
+         [
+          0.3746,
+          -0.0506,
+          0.9258
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.0264,
+       0.1573,
+       0.1573
       ],
       "Color": [
        0.6588,
@@ -4653,38 +5172,38 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         0.05,
-         1.003,
-         0.211
+         -0.2057,
+         0.7644,
+         0.4423
         ],
         "orientation": [
          [
-          0.0,
-          -1.0,
-          0.0
+          -0.2556,
+          -0.9655,
+          0.0506
          ],
          [
-          1.0,
-          0.0,
-          0.0
+          0.8913,
+          -0.2556,
+          -0.3746
          ],
          [
-          0.0,
-          0.0,
-          1.0
+          0.3746,
+          -0.0506,
+          0.9258
          ]
         ]
        }
       },
       "Size": [
-       0.02,
-       0.272,
-       0.272
+       0.0264,
+       0.1317,
+       0.1317
       ],
       "Color": [
-       1.0,
-       0.9569,
-       0.6902
+       0.6588,
+       0.902,
+       0.8118
       ],
       "Material": "SmoothPlastic",
       "Anchored": true,
@@ -4706,33 +5225,33 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         -0.15,
-         0.81,
-         0.121
+         -0.3352,
+         0.6468,
+         0.1906
         ],
         "orientation": [
          [
           0.0,
-          -1.0,
-          0.0
+          -0.7892,
+          -0.6142
          ],
          [
-          1.0,
-          0.0,
-          0.0
+          0.0884,
+          -0.6118,
+          0.7861
          ],
          [
-          0.0,
-          0.0,
-          1.0
+          -0.9961,
+          -0.0543,
+          0.0698
          ]
         ]
        }
       },
       "Size": [
-       0.18,
-       0.08,
-       0.08
+       0.045,
+       0.045,
+       0.1571
       ],
       "Color": [
        1.0,
@@ -4745,8 +5264,7 @@
       "CanTouch": false,
       "CastShadow": false,
       "TopSurface": "Smooth",
-      "BottomSurface": "Smooth",
-      "Shape": "Cylinder"
+      "BottomSurface": "Smooth"
      },
      "attributes": {
       "Follows": "Body"
@@ -4759,37 +5277,37 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         -0.15,
-         0.905,
-         0.121
+         -0.389,
+         0.7155,
+         0.1967
         ],
         "orientation": [
          [
-          0.0,
-          -1.0,
-          0.0
+          -0.6142,
+          -0.7888,
+          0.024
          ],
          [
-          1.0,
-          0.0,
-          0.0
+          0.7861,
+          -0.6142,
+          -0.0698
          ],
          [
-          0.0,
-          0.0,
-          1.0
+          0.0698,
+          -0.024,
+          0.9973
          ]
         ]
        }
       },
       "Size": [
-       0.03,
-       0.216,
-       0.216
+       0.0422,
+       0.1326,
+       0.1326
       ],
       "Color": [
-       0.6588,
-       0.8471,
+       0.5569,
+       0.4863,
        0.9412
       ],
       "Material": "SmoothPlastic",
@@ -4812,192 +5330,33 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         -0.15,
-         0.935,
-         0.121
+         0.3156,
+         0.6483,
+         0.0
         ],
         "orientation": [
          [
           0.0,
+          -0.829,
+          0.5592
+         ],
+         [
+          0.0,
+          0.5592,
+          0.829
+         ],
+         [
           -1.0,
-          0.0
-         ],
-         [
-          1.0,
           0.0,
           0.0
-         ],
-         [
-          0.0,
-          0.0,
-          1.0
          ]
         ]
        }
       },
       "Size": [
-       0.03,
-       0.168,
-       0.168
-      ],
-      "Color": [
-       0.6588,
-       0.8471,
-       0.9412
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": false,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth",
-      "Shape": "Cylinder"
-     },
-     "attributes": {
-      "Follows": "Body"
-     }
-    },
-    {
-     "name": "CleanACat_Cat_Moonstag_Loaf_Prop2",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         -0.15,
-         0.965,
-         0.121
-        ],
-        "orientation": [
-         [
-          0.0,
-          -1.0,
-          0.0
-         ],
-         [
-          1.0,
-          0.0,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          1.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       0.03,
-       0.12,
-       0.12
-      ],
-      "Color": [
-       0.6588,
-       0.8471,
-       0.9412
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": false,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth",
-      "Shape": "Cylinder"
-     },
-     "attributes": {
-      "Follows": "Body"
-     }
-    },
-    {
-     "name": "CleanACat_Cat_Moonstag_Loaf_Prop2",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         -0.15,
-         0.883,
-         0.121
-        ],
-        "orientation": [
-         [
-          0.0,
-          -1.0,
-          0.0
-         ],
-         [
-          1.0,
-          0.0,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          1.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       0.02,
-       0.192,
-       0.192
-      ],
-      "Color": [
-       1.0,
-       0.9569,
-       0.6902
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": false,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth",
-      "Shape": "Cylinder"
-     },
-     "attributes": {
-      "Follows": "Body"
-     }
-    },
-    {
-     "name": "CleanACat_Cat_Moonstag_Loaf_Prop2",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         0.16,
-         0.79,
-         0.311
-        ],
-        "orientation": [
-         [
-          0.0,
-          -1.0,
-          0.0
-         ],
-         [
-          1.0,
-          0.0,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          1.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       0.14,
-       0.08,
-       0.08
+       0.042,
+       0.042,
+       0.16
       ],
       "Color": [
        1.0,
@@ -5010,8 +5369,7 @@
       "CanTouch": false,
       "CastShadow": false,
       "TopSurface": "Smooth",
-      "BottomSurface": "Smooth",
-      "Shape": "Cylinder"
+      "BottomSurface": "Smooth"
      },
      "attributes": {
       "Follows": "Body"
@@ -5024,19 +5382,19 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         0.16,
-         0.865,
-         0.311
+         0.354,
+         0.7052,
+         0.0
         ],
         "orientation": [
          [
-          0.0,
-          -1.0,
+          0.5592,
+          -0.829,
           0.0
          ],
          [
-          1.0,
-          0.0,
+          0.829,
+          0.5592,
           0.0
          ],
          [
@@ -5048,173 +5406,14 @@
        }
       },
       "Size": [
-       0.03,
-       0.171,
-       0.171
+       0.0372,
+       0.117,
+       0.117
       ],
       "Color": [
-       0.5569,
-       0.4863,
+       0.6588,
+       0.8471,
        0.9412
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": false,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth",
-      "Shape": "Cylinder"
-     },
-     "attributes": {
-      "Follows": "Body"
-     }
-    },
-    {
-     "name": "CleanACat_Cat_Moonstag_Loaf_Prop2",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         0.16,
-         0.895,
-         0.311
-        ],
-        "orientation": [
-         [
-          0.0,
-          -1.0,
-          0.0
-         ],
-         [
-          1.0,
-          0.0,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          1.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       0.03,
-       0.133,
-       0.133
-      ],
-      "Color": [
-       0.5569,
-       0.4863,
-       0.9412
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": false,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth",
-      "Shape": "Cylinder"
-     },
-     "attributes": {
-      "Follows": "Body"
-     }
-    },
-    {
-     "name": "CleanACat_Cat_Moonstag_Loaf_Prop2",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         0.16,
-         0.925,
-         0.311
-        ],
-        "orientation": [
-         [
-          0.0,
-          -1.0,
-          0.0
-         ],
-         [
-          1.0,
-          0.0,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          1.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       0.03,
-       0.095,
-       0.095
-      ],
-      "Color": [
-       0.5569,
-       0.4863,
-       0.9412
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": false,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth",
-      "Shape": "Cylinder"
-     },
-     "attributes": {
-      "Follows": "Body"
-     }
-    },
-    {
-     "name": "CleanACat_Cat_Moonstag_Loaf_Prop2",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         0.16,
-         0.843,
-         0.311
-        ],
-        "orientation": [
-         [
-          0.0,
-          -1.0,
-          0.0
-         ],
-         [
-          1.0,
-          0.0,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          1.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       0.02,
-       0.152,
-       0.152
-      ],
-      "Color": [
-       1.0,
-       0.9569,
-       0.6902
       ],
       "Material": "SmoothPlastic",
       "Anchored": true,
@@ -5273,9 +5472,9 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         0.05,
-         1.115,
-         0.211
+         0.1284,
+         1.1158,
+         0.1704
         ],
         "orientation": [
          [
@@ -5317,9 +5516,9 @@
       "PivotOffset": {
        "CFrame": {
         "position": [
-         -0.05,
-         -0.175,
-         -0.1
+         -0.1284,
+         -0.1758,
+         -0.0594
         ],
         "orientation": [
          [
@@ -5353,9 +5552,9 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         -0.15,
-         0.995,
-         0.121
+         -0.3108,
+         0.9445,
+         0.0927
         ],
         "orientation": [
          [

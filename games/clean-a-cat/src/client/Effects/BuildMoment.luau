@@ -16,6 +16,9 @@
 --   never    during the wash, before the tutorial has ended, while another moment plays, or further than RANGE studs
 --   builder  a client copy of the plot's "Builder" (CustomerMotion swings his hammer while its Building mark is set);
 --            with no builder on the plot the camera move and the dust still play
+--            (builderAway, issue 2575) the builder who was working (BuilderRounds' copy, or one walking home) is
+--            borrowed instead and walks into place over WALK_IN seconds at his own height, so he never jumps; at the
+--            end, skipped or not, he is given back and BuilderPuff walks him home. Only one builder is ever seen.
 --
 -- Client only and cosmetic: it decides nothing and never moves the build. The build is hidden for the first part by
 -- LocalTransparencyModifier only and always shown again at the end.
@@ -47,6 +50,8 @@ local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
+local BuilderPuff = require(script.Parent:WaitForChild("BuilderPuff"))
+local BuilderRounds = require(script.Parent:WaitForChild("BuilderRounds"))
 local Effects = require(script.Parent)
 
 local BuildMoment = {}
@@ -64,6 +69,7 @@ BuildMoment.SHOW_RANGE = 300 -- (buildShow) the Build window opens from anywhere
 BuildMoment.SHOW_FLAG = "buildShow"
 BuildMoment.TUTORIAL_DONE = "TutorialDone" -- OutdoorWalkRules.ATTRIBUTE on the player
 BuildMoment.BUILDER_NAME = "Builder" -- StationService's builder on the plot
+BuildMoment.WALK_IN = 0.8 -- (builderAway) seconds a borrowed builder takes to walk to where the moment needs him
 BuildMoment.DUST = "roadDust"
 BuildMoment.SPARKLE = "revealSparkle"
 
@@ -267,6 +273,7 @@ local function builderCopy(plot: Instance?, at: CFrame): Model?
 			p.CanCollide = false
 			p.CanQuery = false
 			p.CanTouch = false
+			p.LocalTransparencyModifier = 0 -- (builderAway) the real one may be hidden on this device
 		elseif d:IsA("ProximityPrompt") or d:IsA("Script") or d:IsA("LocalScript") then
 			d:Destroy()
 		end
@@ -274,6 +281,49 @@ local function builderCopy(plot: Instance?, at: CFrame): Model?
 	copy:PivotTo(at)
 	copy:SetAttribute("Building", true) -- CustomerMotion swings the hammer while this is set
 	return copy
+end
+
+-- (builderAway, issue 2575) The moment's builder: the one already working, borrowed with where he stands now, else a
+-- new copy (with no start, so it stands where the moment puts it).
+local function borrow(plot: Instance?, at: CFrame): (Model?, CFrame?)
+	if BuilderPuff.on() then
+		local taken = BuilderRounds.take() or BuilderPuff.take()
+		if taken then
+			taken:SetAttribute("Building", false)
+			return taken, taken:GetPivot()
+		end
+	end
+	return builderCopy(plot, at), nil
+end
+
+-- Puts the moment's builder at `goal` t seconds in: a borrowed one (start set) walks there over WALK_IN seconds and
+-- keeps his own height; true once he is there.
+local function place(builder: Model, start: CFrame?, goal: CFrame, t: number): boolean
+	if start == nil then
+		builder:PivotTo(goal)
+		return true
+	end
+	local y = start.Position.Y
+	local to = Vector3.new(goal.Position.X, y, goal.Position.Z)
+	if t >= BuildMoment.WALK_IN then
+		builder:PivotTo(CFrame.new(to) * goal.Rotation)
+		return true
+	end
+	local at = start.Position:Lerp(to, smooth(t / BuildMoment.WALK_IN))
+	local flat = Vector3.new(to.X - at.X, 0, to.Z - at.Z)
+	builder:PivotTo(
+		if flat.Magnitude > 0.05
+			then CFrame.lookAt(at, at + flat.Unit)
+			else CFrame.new(at) * goal.Rotation
+	)
+	return false
+end
+
+-- The moment is over: with builderAway (or a borrowed builder) he is handed on, out of the scene before it goes.
+local function giveBack(builder: Model?, borrowed: boolean)
+	if builder and (borrowed or BuilderPuff.on()) and builder.Parent ~= nil then
+		BuilderRounds.giveBack(builder)
+	end
 end
 
 type DropScene = {
@@ -388,8 +438,8 @@ local function runDrop(scene: DropScene, onStart: (() -> ())?): boolean
 	lines.Transparency = 1
 	lines.Parent = folderScene
 
-	local builder = builderCopy(build.Parent and build.Parent.Parent, scene.stand)
-	if builder then
+	local builder, start = borrow(build.Parent and build.Parent.Parent, scene.stand)
+	if builder and start == nil then
 		builder.Parent = folderScene
 	end
 	local facing = Vector3.new(scene.box.Position.X, floorY, scene.box.Position.Z)
@@ -408,6 +458,7 @@ local function runDrop(scene: DropScene, onStart: (() -> ())?): boolean
 			tap:Disconnect()
 			tap = nil
 		end
+		giveBack(builder, start ~= nil)
 		for _, p in parts do
 			if p.Parent then
 				p.LocalTransparencyModifier = 0
@@ -489,10 +540,10 @@ local function runDrop(scene: DropScene, onStart: (() -> ())?): boolean
 					then before:Lerp(front, beat.walk * 2)
 					else front:Lerp(here, (beat.walk - 0.5) * 2)
 			end
-			builder:PivotTo(CFrame.lookAt(at, facing))
+			local there = place(builder, start, CFrame.lookAt(at, facing), t)
 			local hammering = builder:GetAttribute("Building") == true
-			if hammering ~= beat.hammering then
-				builder:SetAttribute("Building", beat.hammering)
+			if hammering ~= (beat.hammering and there) then
+				builder:SetAttribute("Building", beat.hammering and there)
 			end
 		end
 		if beat.finishing and not sparkled then
@@ -610,8 +661,9 @@ function BuildMoment.play(
 	local scene = Instance.new("Folder")
 	scene.Name = "CleanACat_Fx_BuildMoment"
 	scene.Parent = Workspace
-	local builder = builderCopy(parent.Parent, CFrame.lookAt(stand, facing))
-	if builder then
+	local standAt = CFrame.lookAt(stand, facing)
+	local builder, start = borrow(parent.Parent, standAt)
+	if builder and start == nil then
 		builder.Parent = scene
 	end
 	show(0)
@@ -631,6 +683,7 @@ function BuildMoment.play(
 			tap = nil
 		end
 		show(1)
+		giveBack(builder, start ~= nil)
 		scene:Destroy()
 		-- the camera goes back to what it was; with that gone, to the player's own Humanoid
 		local cam = Workspace.CurrentCamera
@@ -677,6 +730,13 @@ function BuildMoment.play(
 		end
 		cam.CFrame = from:Lerp(to, beat.camIn * (1 - beat.camOut))
 		show(beat.shown)
+		if builder and start then
+			-- (builderAway) the borrowed builder walks over, then hammers
+			local there = place(builder, start, standAt, t)
+			if (builder:GetAttribute("Building") == true) ~= there then
+				builder:SetAttribute("Building", there)
+			end
+		end
 		if beat.hammering then
 			local due = math.floor((t - BuildMoment.IN) / BuildMoment.DUST_EVERY) + 1
 			if due > dusted then

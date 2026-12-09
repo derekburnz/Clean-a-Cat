@@ -1,0 +1,166 @@
+--!strict
+-- PressHint: the "hold to clean" hand (switch pressHand, issue 2597, PressHintRules). Derek, 2026-12-09: "if the player
+-- is on top of the cat with the proper tool but not clicking show them a click down hand". While the pointer rests on
+-- the cat with the wash step's tool and nothing is pressed, a small pointing hand presses down on that spot and a ring
+-- opens under its fingertip while it holds, then lifts and presses again. It shows after PressHintRules.WAIT, so a
+-- pointer passing over the cat shows nothing, and it goes at once on any press.
+--
+--   PressHint.build(playerGui, windowOpen)  makes it once, hidden, in its own ScreenGui in GUI space (as
+--                                            InputObject.Position); windowOpen() hides it under any open window
+--   PressHint.rest(at)                       where the pointer rests on the cat (ScrubController.restingOnCat), nil
+--                                            when it pressed, left the cat or the step has no tool
+--   PressHint.showing()                      whether the hand is on the screen now: the show-how finger waits then
+--
+-- On a mouse `at` follows the hover; on a phone it is where the finger lifted off the cat, and stays until the next
+-- touch. It only shows: it is not pressable and never takes a touch.
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+local PressHintRules = require(Shared:WaitForChild("PressHintRules"))
+
+local Comfort = require(script.Parent.Parent:WaitForChild("Comfort"))
+local Icons = require(script.Parent:WaitForChild("Icons"))
+local Kit = require(script.Parent.Parent:WaitForChild("Kit"))
+
+local PressHint = {}
+
+PressHint.FLAG = PressHintRules.FLAG
+
+local HAND = 56 -- design px: the hand's box, a little smaller than the show-how hand so the tool stays in view
+local RING = 30 -- design px: the ring under the fingertip at rest; it grows by half while held
+local STRONGEST = 0.15 -- the hand's see-through at its strongest: clear, but the tool under it still shows
+
+type Parts = { layer: ScreenGui, holder: Frame, hand: Frame, ring: Frame }
+
+local parts: Parts? = nil
+local windowOpen: (() -> boolean)? = nil
+local restAt: Vector2? = nil
+local restSince: number? = nil
+local shownFor = 0
+local shown = false
+
+local function hide(p: Parts)
+	p.holder.Visible = false
+	shownFor = 0
+	shown = false
+end
+
+local function paint(frame: Instance, see: number)
+	for _, piece in frame:GetDescendants() do
+		if piece:IsA("ImageLabel") then
+			(piece :: ImageLabel).ImageTransparency = see
+		elseif piece:IsA("TextLabel") then -- the stand-in hand is a glyph
+			(piece :: TextLabel).TextTransparency = see
+		end
+	end
+end
+
+local function step(dt: number)
+	local p = parts
+	if p == nil then
+		return
+	end
+	local covered = if windowOpen then windowOpen() else false
+	local at = restAt
+	if
+		at == nil
+		or not LiveFlags.isOn(PressHint.FLAG)
+		or not PressHintRules.due(restSince, os.clock(), false, covered)
+	then
+		hide(p)
+		return
+	end
+	shownFor += dt
+	shown = true
+	local scale = Kit.screenScale()
+	local pressed = if Comfort.reducedMotion()
+		then 0.5 + 0.5 * math.sin(shownFor * math.pi) -- Reduced Motion: a slow press in place
+		else PressHintRules.pressed(shownFor)
+	local see = PressHintRules.seeThrough(shownFor, STRONGEST)
+	local side = HAND * scale * (1 - 0.1 * pressed)
+	local dip = HAND * scale * PressHintRules.DIP * (1 - pressed)
+	p.holder.Position = UDim2.fromOffset(at.X, at.Y)
+	-- the fingertip (the turned hand's top middle) sits on the spot when pressed, and lifts a little below it between
+	-- presses, so it reads as a push down onto the cat
+	p.hand.Size = UDim2.fromOffset(side, side)
+	p.hand.Position = UDim2.fromOffset(0, side / 2 + dip)
+	paint(p.hand, see)
+	local ring = RING * scale * (1 + 0.5 * pressed)
+	p.ring.Size = UDim2.fromOffset(ring, ring)
+	p.ring.BackgroundTransparency = 1 - 0.5 * pressed * (1 - see)
+	local stroke = p.ring:FindFirstChildOfClass("UIStroke") :: UIStroke?
+	if stroke then
+		stroke.Transparency = 1 - pressed * (1 - see)
+	end
+	p.holder.Visible = true
+end
+
+function PressHint.rest(at: Vector2?)
+	if at == nil then
+		restAt = nil
+		restSince = nil
+		return
+	end
+	if restAt == nil then
+		restSince = os.clock()
+	end
+	restAt = at
+end
+
+function PressHint.showing(): boolean
+	return shown
+end
+
+function PressHint.build(playerGui: Instance, anyWindowOpen: (() -> boolean)?)
+	if parts then
+		return
+	end
+	windowOpen = anyWindowOpen
+	local layer = Instance.new("ScreenGui")
+	layer.Name = "PressHint"
+	layer.ResetOnSpawn = false
+	layer.IgnoreGuiInset = false -- GUI space, as InputObject.Position
+	layer.DisplayOrder = 20 -- with the show-how finger: over the HUD, under windows (it hides while one is open)
+	layer.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+	local holder = Instance.new("Frame")
+	holder.Name = "Press"
+	holder.BackgroundTransparency = 1
+	holder.Size = UDim2.fromOffset(0, 0)
+	holder.Visible = false
+	holder.Active = false
+	holder.Parent = layer
+	local ring = Instance.new("Frame")
+	ring.Name = "Ring"
+	ring.AnchorPoint = Vector2.new(0.5, 0.5)
+	ring.BackgroundColor3 = Kit.WHITE
+	ring.BackgroundTransparency = 1
+	ring.Active = false
+	Kit.corner(ring, UDim.new(0.5, 0))
+	local stroke = Instance.new("UIStroke")
+	stroke.Color = Kit.INK
+	stroke.Thickness = 3
+	stroke.Transparency = 1
+	stroke.Parent = ring
+	ring.Parent = holder
+	local hand = Instance.new("Frame")
+	hand.Name = "Hand"
+	hand.BackgroundTransparency = 1
+	hand.AnchorPoint = Vector2.new(0.5, 0.5)
+	hand.Rotation = 90 -- the left-pointing hand turned to point up, as the show-how hand
+	hand.ZIndex = 2
+	hand.Active = false
+	hand.Parent = holder
+	Icons.draw("Pointer", hand)
+	layer.Parent = playerGui
+	parts = { layer = layer, holder = holder, hand = hand, ring = ring }
+	RunService.Heartbeat:Connect(step)
+	-- a new character or a lost window focus never leaves the hand up
+	Players.LocalPlayer.CharacterAdded:Connect(function()
+		PressHint.rest(nil)
+	end)
+end
+
+return PressHint
