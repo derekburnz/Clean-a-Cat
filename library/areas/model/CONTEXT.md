@@ -52,6 +52,10 @@ Four checks after every build: build log has no FAIL, `gates.md` shows 0 FAIL, `
 - **A stand that must block players gets one invisible `_Barrier` box,** not solid parts (`codes_stand.py`): add the asset to `NO_QUERY_BARRIERS` in `rbx_export.py` so the camera and taps pass through, and start the box a little off the ground so its underside is not in the ground's plane (the qa check fails faces in one plane, hidden ones too).
 - **`RB.text` reads along +X,** which is right to left for a player in front of a stand: pass `right=(-1, 0, 0)` and start at the word's +X end (`codes_stand._sign`).
 - **A door or lid that turns is its own object with its origin on the hinge** (`finalize(..., location=hinge)`); give it a strap that reaches the frame, or it touches nothing when shut (`advent.py`).
+- **Flat picture pieces that end on one line share a side plane.** On a crest or sign, a tile whose edge lines up with the tile under it (an awning as wide as its wall, a door down to the wall's foot) has a side face in the other's plane where their depths overlap, and the qa check fails it. Let one overhang or stop short by 0.02 or more, and give each layer its own front and back depth (`leaderboards._flat`).
+- **A part that stands in another shares its underside plane** when both start at one height (a post and its foot, a lamp post and the soil): start the inner one a little inside the outer.
+- **A sleeping cat on a prop** is `loaf.build_sleep(<cat>)` renamed to the prop's own names, turned and baked in place (`leaderboards._sleeper`). Its head is tipped nose down, so from the side it reads as blocks: turn the head family a quarter about the upright through the head's middle so the face looks at the players.
+- **A Screen with buttons:** keep the `_Barrier` behind the Screen's front face, so nothing stands between a tap and the SurfaceGui (`leaderboards.py`).
 - **The scratch disk fills** with worktrees and renders; a removal with a shell variable target is blocked, use literal paths.
 
 ## Files here
