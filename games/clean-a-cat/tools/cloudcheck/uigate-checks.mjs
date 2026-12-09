@@ -59,6 +59,7 @@ export const LIMITS = {
   overlap: 0.25, // share of the smaller pressable covered by another
   near: 1, // px between what two buttons draw (outlines left out: touching outlines are a look), or text under one
   catcher: 0.2, // a pressable this share of the screen or more is a catcher or a cover (a dim, a reel), not a button
+  textInk: 0.2, // a word's outline over its text size with the switch textInk (shared/TextInkViewRules.luau SHARE)
   coverPic: 0.15, // share of a window's picture a word or button on top of it may hide (issue 2317)
   centre: 2, // px a window's middle may sit from the screen's middle, across (issue 2317)
   pillMargin: 2, // px between an outlined word and the round end of its pill
@@ -81,7 +82,7 @@ const STARTER_PIECES = /^HUD\/(Root\/(Menu|Toast)|Example)(\/|$)/; // the templa
 // Gated only at the sizes that run in dev's switch state (phonedev, smallphonedev): there the pills are what a
 // player on dev sees. At the default switches a pill is still the older one until its switch goes on, so there it
 // stays a warning.
-const GATED_AS_DEV = new Set(['pillfit', 'coverpct']);
+const GATED_AS_DEV = new Set(['pillfit', 'coverpct', 'textink']);
 const DEV_STATE = /dev$/;
 const GATED_TILES = /^HUD\/Root\/[^/]+$/; // HUD tiles that must keep their outline apart
 const SKIPPED_TILES = /^HUD\/Root\/Pop\//; // pop ups that sit over the HUD on purpose
@@ -204,6 +205,7 @@ export function checkScene(profile, scene) {
     });
 
   const screen = { x1: 0, y1: 0, x2: W, y2: H };
+  const dev = DEV_STATE.test(profile.name);
   // the row of the nearest scrolling list a piece sits in (the list's own child): null while that row is scrolled
   // part way out, else the sides on which the list's content ends (nothing more to scroll to), so a row that only
   // happens to sit flush with the window mid-scroll is not counted
@@ -308,6 +310,17 @@ export function checkScene(profile, scene) {
     if (node.text !== undefined && node.tc && node.ts2 && node.ts2[1] >= 0.5 && node.ts2[2] > 0.3 && /[\p{L}\p{N}]/u.test(node.text)) {
       if (luminance(node.tc) < 0.2 && contrast(node.tc, node.ts2[0]) < 3) {
         add('darkstroke', node, `dark text #${node.tc} inside a dark #${node.ts2[0]} outline${label(node)}`);
+      }
+    }
+    // textink (issue 2313): in dev's switch state every outlined word has the one outline TextInk gives it, at least
+    // TEXT_INK of its size, so no letter's hole is left half open (an 8 filled at the bottom and hollow at the top)
+    // (words on a solid box and dark words with a pale halo keep their window's outline, as TextInk leaves them)
+    const box = byPath.get(node.path.slice(0, node.path.lastIndexOf('/')));
+    const onBox = (node.bgT ?? 1) < 0.5 || (box && (box.bgT ?? 1) < 0.5);
+    const lightWords = node.tc && node.ts2 && luminance(node.ts2[0]) < luminance(node.tc);
+    if (dev && !onBox && lightWords && node.text !== undefined && node.ts && node.ts2[2] > 0.3 && /[\p{L}\p{N}]/u.test(node.text)) {
+      if (node.ts2[1] + 1 < LIMITS.textInk * node.ts) {
+        add('textink', node, `its ${px(node.ts2[1])} px outline on ${px(node.ts)} px words is under ${LIMITS.textInk} of the size: letter holes stay open${label(node)}`);
       }
     }
     const matters = node.press || node.text !== undefined || node.scroller;

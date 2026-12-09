@@ -1,0 +1,217 @@
+--!strict
+-- TextInk: the one way an outlined word is drawn, behind the switch textInk (issue 2313). Every window still makes
+-- its words its own way (Kit.outlined, Kit.stroke on a label, ButtonInk's InkWords, the HUD pills); while the switch
+-- is on this module gives each text outline it sees under the PlayerGui (a UIStroke in Contextual mode on a
+-- TextLabel, TextButton or TextBox) the same thickness for the same text size (TextInkViewRules: 0.2 of the size)
+-- and round joins. So the holes of o, p, d, 8, 6, 9, 0, A, B and U are ink at every size and scale: no digit half
+-- filled, no world showing through a letter, the same look in every window. It replaces what the switch inkHoles
+-- did for the menu buttons' captions only (a second copy of each caption behind it).
+-- Words on a solid box (a pill, a chip, a coloured button) and dark words with a pale halo are left as their window
+-- drew them: their holes show the box's own colour, not the world (decision 1859, calmWords).
+-- A window that changes its outline later (a thicker picked tab, a calm dark green on a green button) keeps its
+-- colour; its thickness is kept as its own and comes back when the switch goes off. A border stroke (a button's or a
+-- card's edge, ApplyStrokeMode Border) is never touched.
+--
+--   TextInk.watch(root)       follows every text outline under root, now and as windows are drawn (UI.init: PlayerGui)
+--   TextInk.edge(size, own)   the outline words of `size` get: the rule while on, else `own` (room for a pill)
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+local TextInkViewRules = require(Shared:WaitForChild("TextInkViewRules"))
+
+local TextInk = {}
+
+TextInk.FLAG = TextInkViewRules.FLAG
+TextInk.OWN = "TextInk_Own" -- attribute on the UIStroke: the thickness its window gave it
+local JOIN = "TextInk_Join" -- its window's own line join, by name
+local SET = "TextInk_Set" -- our last thickness write, so its change signal is told from the window's own writes
+
+type Words = TextLabel | TextButton | TextBox
+
+-- Every stroke followed, weakly: a destroyed window's strokes go with it.
+local strokes: { [UIStroke]: boolean } = setmetatable({}, { __mode = "k" }) :: any
+local labels: { [Instance]: boolean } = setmetatable({}, { __mode = "k" }) :: any
+
+local function isWords(piece: Instance?): boolean
+	return piece ~= nil and (piece:IsA("TextLabel") or piece:IsA("TextButton") or piece:IsA("TextBox"))
+end
+
+-- The screen scale of a piece: every UIScale on its way up (a window's fit, a press squash).
+local function scaleOf(piece: Instance): number
+	local scale = 1
+	local at: Instance? = piece
+	while at ~= nil and not at:IsA("LayerCollector") do
+		local found = at:FindFirstChildOfClass("UIScale") :: UIScale?
+		if found then
+			scale *= found.Scale
+		end
+		at = at.Parent
+	end
+	return scale
+end
+
+-- Whether a GuiObject draws a solid box (a pill, a chip, a button's face): words on it show its colour through their
+-- holes, not the world, so they keep the outline their window chose (a calm button colour framed, decision 1859).
+local function solid(piece: Instance?): boolean
+	return piece ~= nil and piece:IsA("GuiObject") and (piece :: GuiObject).BackgroundTransparency < TextInkViewRules.SOLID
+end
+
+local function luminance(colour: Color3): number
+	return 0.2126 * colour.R + 0.7152 * colour.G + 0.0722 * colour.B
+end
+
+-- Whether the outline is an ink edge round light words over the world: the look TextInk evens out. Dark words with a
+-- pale halo (a step number in its circle) and words on a solid box are left as their window drew them.
+local function inked(stroke: UIStroke, words: Words): boolean
+	if solid(words) or solid(words.Parent) then
+		return false
+	end
+	return luminance(stroke.Color) < luminance(words.TextColor3)
+end
+
+local function sizeOf(words: Words): number
+	local scaled = words.TextScaled
+	local bounds = if scaled then words.TextBounds.Y else nil
+	return TextInkViewRules.size(words.TextSize, scaled, bounds, if scaled then scaleOf(words) else 1)
+end
+
+local function write(stroke: UIStroke, thickness: number)
+	stroke:SetAttribute(SET, thickness)
+	if math.abs(stroke.Thickness - thickness) > 1e-3 then
+		stroke.Thickness = thickness
+	end
+end
+
+local function restore(stroke: UIStroke)
+	local own = stroke:GetAttribute(TextInk.OWN)
+	if typeof(own) ~= "number" then
+		return
+	end
+	local join = stroke:GetAttribute(JOIN)
+	-- cleared first, so the change signal below reads the write as the window's own and stops there
+	stroke:SetAttribute(SET, nil)
+	stroke:SetAttribute(TextInk.OWN, nil)
+	stroke:SetAttribute(JOIN, nil)
+	stroke.Thickness = own
+	if join == "Bevel" then
+		stroke.LineJoinMode = Enum.LineJoinMode.Bevel
+	elseif join == "Miter" then
+		stroke.LineJoinMode = Enum.LineJoinMode.Miter
+	elseif join == "Round" then
+		stroke.LineJoinMode = Enum.LineJoinMode.Round
+	end
+end
+
+local function apply(stroke: UIStroke)
+	local parent = stroke.Parent
+	local outlinesWords = isWords(parent)
+		and stroke.ApplyStrokeMode == Enum.ApplyStrokeMode.Contextual
+		and inked(stroke, parent :: any)
+	if not (outlinesWords and LiveFlags.isOn(TextInk.FLAG)) then
+		restore(stroke)
+		return
+	end
+	if typeof(stroke:GetAttribute(TextInk.OWN)) ~= "number" then
+		stroke:SetAttribute(TextInk.OWN, stroke.Thickness)
+		stroke:SetAttribute(JOIN, stroke.LineJoinMode.Name)
+	end
+	write(stroke, TextInkViewRules.thickness(sizeOf(parent :: any)))
+	stroke.LineJoinMode = Enum.LineJoinMode.Round
+end
+
+local function applyWords(words: Instance)
+	for _, child in words:GetChildren() do
+		if child:IsA("UIStroke") then
+			apply(child :: UIStroke)
+		end
+	end
+end
+
+-- A label's words change size: its outline follows.
+local function followWords(words: Instance)
+	if labels[words] then
+		return
+	end
+	labels[words] = true
+	local function again()
+		applyWords(words)
+	end
+	for _, property in { "TextSize", "TextScaled", "TextBounds", "TextColor3", "BackgroundTransparency" } do
+		words:GetPropertyChangedSignal(property):Connect(again)
+	end
+	local box = words.Parent
+	if box and box:IsA("GuiObject") then
+		box:GetPropertyChangedSignal("BackgroundTransparency"):Connect(again)
+	end
+end
+
+local function follow(stroke: UIStroke)
+	if strokes[stroke] then
+		return
+	end
+	strokes[stroke] = true
+	stroke:GetPropertyChangedSignal("Thickness"):Connect(function()
+		local set = stroke:GetAttribute(SET)
+		if typeof(set) == "number" and math.abs(stroke.Thickness - set) < 1e-3 then
+			return -- our own write
+		end
+		-- the window set its own thickness: kept for when the switch goes off, and the rule again while on
+		if typeof(stroke:GetAttribute(TextInk.OWN)) == "number" then
+			stroke:SetAttribute(TextInk.OWN, stroke.Thickness)
+		end
+		apply(stroke)
+	end)
+	-- Kit.stroke parents the stroke, then the caller makes it a border: that one is put back as it was
+	for _, property in { "ApplyStrokeMode", "Color" } do
+		stroke:GetPropertyChangedSignal(property):Connect(function()
+			apply(stroke)
+		end)
+	end
+	stroke:GetPropertyChangedSignal("Parent"):Connect(function()
+		local parent = stroke.Parent
+		if parent and isWords(parent) then
+			followWords(parent)
+		end
+		apply(stroke)
+	end)
+	local parent = stroke.Parent
+	if parent and isWords(parent) then
+		followWords(parent)
+	end
+	apply(stroke)
+end
+
+local function applyAll()
+	for stroke in strokes do
+		if stroke.Parent ~= nil then
+			apply(stroke)
+		end
+	end
+end
+
+-- The outline light words of `size` design px get over the world: TextInk's while the switch is on, else `own`. For a
+-- window that leaves room for its words' outline (a pill sized to its number).
+function TextInk.edge(size: number, own: number): number
+	return if LiveFlags.isOn(TextInk.FLAG) then TextInkViewRules.thickness(size) else own
+end
+
+local heard = false
+function TextInk.watch(root: Instance)
+	if not heard then
+		heard = true
+		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. TextInk.FLAG):Connect(applyAll)
+	end
+	for _, piece in root:GetDescendants() do
+		if piece:IsA("UIStroke") then
+			follow(piece :: UIStroke)
+		end
+	end
+	root.DescendantAdded:Connect(function(piece: Instance)
+		if piece:IsA("UIStroke") then
+			follow(piece :: UIStroke)
+		end
+	end)
+end
+
+return TextInk

@@ -1,0 +1,1 @@
+- `textInk` (issue 2313): needs Derek's look on dev at a phone and a PC (big numbers such as 8 and 88, the menu captions, Supplies, shop prices, the Travelling Stall's words): every letter hole ink, outlines not too heavy. May go live once he says the words read well on dev.
