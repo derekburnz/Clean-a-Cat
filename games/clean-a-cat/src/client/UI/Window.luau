@@ -262,23 +262,23 @@ end
 -- already as short as it goes. The window's own redraw sets the list's height again, and this runs again after it.
 local function squeeze(w: Window, need: number): boolean
 	local best: ScrollingFrame? = nil
+	local bestHeight = ROOM_MIN
 	for _, item in w.body:GetDescendants() do
-		if
-			item:IsA("ScrollingFrame")
-			and item.Visible
-			and item.Size.Y.Scale == 0
-			and item.Size.Y.Offset > ROOM_MIN
-			and (best == nil or item.Size.Y.Offset > best.Size.Y.Offset)
-		then
-			best = item
+		if item:IsA("ScrollingFrame") then
+			local list = item :: ScrollingFrame
+			if list.Visible and list.Size.Y.Scale == 0 and list.Size.Y.Offset > bestHeight then
+				best = list
+				bestHeight = list.Size.Y.Offset
+			end
 		end
 	end
-	if best == nil then
+	local list = best
+	if list == nil then
 		return false
 	end
-	local height = math.max(ROOM_MIN, best.Size.Y.Offset - need)
-	best.ScrollingEnabled = true
-	best.Size = UDim2.new(best.Size.X.Scale, best.Size.X.Offset, 0, height)
+	local size = list.Size
+	list.ScrollingEnabled = true
+	list.Size = UDim2.new(size.X.Scale, size.X.Offset, 0, math.max(ROOM_MIN, bestHeight - need))
 	return true
 end
 

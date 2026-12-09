@@ -840,7 +840,7 @@ local function redrawQuick(r: Frame, scale: UIScale, screenScale: number, short:
 				})
 			end
 		end
-		table.sort(row, function(x, y)
+		table.sort(row, function(x: { order: number }, y: { order: number }): boolean
 			return x.order < y.order
 		end)
 		local gap = base
