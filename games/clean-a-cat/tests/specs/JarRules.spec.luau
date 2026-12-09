@@ -32,19 +32,24 @@ return function()
 		it("pays whole coins and never more than its guard", function()
 			expect(JarRules.leftover(12.9, nil)).to.equal(12)
 			expect(JarRules.leftover(math.huge, nil)).to.equal(JarRules.MOST)
-			expect(JarRules.leftover(JarRules.MOST, { count = 1, coins = JarRules.MOST })).to.equal(JarRules.MOST)
+			expect(JarRules.leftover(JarRules.MOST, { count = 1, coins = JarRules.MOST })).to.equal(
+				JarRules.MOST
+			)
 		end)
 
-		it("pays nothing for a new save, which still has the jar's fields so old saves load", function()
-			local save = SaveSchema.template(1000) :: any
-			expect(save.jarCoins).to.equal(0)
-			expect(JarRules.leftover(save.jarCoins, save.jarTips)).to.equal(0)
-			-- an old save with coins in its jar keeps them through a load
-			save.jarCoins = 90
-			save.jarTips = { count = 2, coins = 10 }
-			local loaded = SaveSchema.migrate(save, 2000) :: any
-			expect(loaded).never.to.equal(nil)
-			expect(JarRules.leftover(loaded.jarCoins, loaded.jarTips)).to.equal(100)
-		end)
+		it(
+			"pays nothing for a new save, which still has the jar's fields so old saves load",
+			function()
+				local save = SaveSchema.template(1000) :: any
+				expect(save.jarCoins).to.equal(0)
+				expect(JarRules.leftover(save.jarCoins, save.jarTips)).to.equal(0)
+				-- an old save with coins in its jar keeps them through a load
+				save.jarCoins = 90
+				save.jarTips = { count = 2, coins = 10 }
+				local loaded = SaveSchema.migrate(save, 2000) :: any
+				expect(loaded).never.to.equal(nil)
+				expect(JarRules.leftover(loaded.jarCoins, loaded.jarTips)).to.equal(100)
+			end
+		)
 	end)
 end

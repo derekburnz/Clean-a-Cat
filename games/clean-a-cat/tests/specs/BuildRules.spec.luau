@@ -261,11 +261,14 @@ return function()
 			expect(BuildRules.payBonus(stations, all)).to.equal(0)
 		end)
 
-		it("brings the VIP Room's visitors; the Garden is decor since the tip jar went (issue 2311)", function()
-			expect((BuildRules :: any).jar).to.equal(nil)
-			expect(BuildRules.hasVip({ VipRoom = true }, all)).to.equal(true)
-			expect(BuildRules.hasVip({ VipRoom = true }, off)).to.equal(false)
-		end)
+		it(
+			"brings the VIP Room's visitors; the Garden is decor since the tip jar went (issue 2311)",
+			function()
+				expect((BuildRules :: any).jar).to.equal(nil)
+				expect(BuildRules.hasVip({ VipRoom = true }, all)).to.equal(true)
+				expect(BuildRules.hasVip({ VipRoom = true }, off)).to.equal(false)
+			end
+		)
 
 		it(
 			"never offers more rows than the board has keys for, the bell included (#574)",

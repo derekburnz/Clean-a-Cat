@@ -55,7 +55,6 @@ function GiftController.state(): State
 	}
 end
 
-
 function GiftController.onOpen(fn: () -> ())
 	opened:Connect(fn)
 end

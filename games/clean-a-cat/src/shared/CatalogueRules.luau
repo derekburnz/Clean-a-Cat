@@ -320,7 +320,10 @@ function CatalogueRules.perks(
 end
 
 -- The seconds sooner a new customer walks in with the builds (the Cafe Corner).
-function CatalogueRules.extras(stations: { [string]: boolean }, shown: (id: string) -> boolean): number
+function CatalogueRules.extras(
+	stations: { [string]: boolean },
+	shown: (id: string) -> boolean
+): number
 	local refill = 0
 	for _, id in CatalogueRules.counted(stations, shown) do
 		local perk = CatalogueRules.PERKS[id]

@@ -6,8 +6,7 @@ local CheckinRules = require(Shared:WaitForChild("CheckinRules"))
 local LeaveLineRules = require(Shared:WaitForChild("LeaveLineRules"))
 
 local function state(over: { [string]: any }): LeaveLineRules.State
-	local s: { [string]: any } =
-		{ checkin = false, ready = nil, days = 0 }
+	local s: { [string]: any } = { checkin = false, ready = nil, days = 0 }
 	for key, value in over do
 		s[key] = value
 	end

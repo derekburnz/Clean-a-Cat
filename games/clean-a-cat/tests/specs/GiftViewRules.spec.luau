@@ -264,7 +264,12 @@ return function()
 		end)
 	end)
 	describe("GiftViewRules, the menu's Gift card with the town stand gone (issue 2318)", function()
-		local function menu(group: boolean, claimed: boolean, coinsPaid: boolean, verify: string): GiftViewRules.State
+		local function menu(
+			group: boolean,
+			claimed: boolean,
+			coinsPaid: boolean,
+			verify: string
+		): GiftViewRules.State
 			return {
 				lit = false,
 				favourite = false,

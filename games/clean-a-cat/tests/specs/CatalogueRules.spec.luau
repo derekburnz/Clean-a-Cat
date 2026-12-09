@@ -325,7 +325,9 @@ return function()
 
 		it("keeps the Sun Deck as decor now the tip jar is gone (issue 2311)", function()
 			expect(CatalogueRules.PERKS.SunDeck.say).to.equal("Looks nice")
-			expect(BuildRules.refillSeconds({ SunDeck = true }, PERKS)).to.equal(BuildRules.REFILL_START)
+			expect(BuildRules.refillSeconds({ SunDeck = true }, PERKS)).to.equal(
+				BuildRules.REFILL_START
+			)
 			expect(BuildRules.ITEMS.SunDeck.price).to.equal(45000)
 			expect(BuildRules.ITEMS.SunDeck.seconds).to.equal(20 * 3600)
 		end)

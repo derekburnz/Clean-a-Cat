@@ -36,7 +36,11 @@ local function refresh()
 		week = number(player:GetAttribute(CheckinRules.WEEK_ATTRIBUTE)),
 	}
 	UI.setLeaveLines(nil, LeaveLineRules.bottom(state))
-	UI.setLeaveScreen(LiveFlags.isOn(LeaveLineRules.SCREEN_FLAG), LeaveLineRules.visitText(visit), nil)
+	UI.setLeaveScreen(
+		LiveFlags.isOn(LeaveLineRules.SCREEN_FLAG),
+		LeaveLineRules.visitText(visit),
+		nil
+	)
 	UI.showLeaveLines(LiveFlags.isOn(LeaveLineRules.FLAG) and GuiService.MenuIsOpen)
 end
 
