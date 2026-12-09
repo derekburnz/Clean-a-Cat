@@ -28,11 +28,14 @@ local HelperTabRules = require(Shared:WaitForChild("HelperTabRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local Passes = require(Shared:WaitForChild("Passes"))
 local PlainWordsRules = require(Shared:WaitForChild("PlainWordsRules"))
+local TierBarRules = require(Shared:WaitForChild("TierBarRules"))
 
 local BuyGuard = require(script.Parent:WaitForChild("BuyGuard"))
 local HelperTubTab = require(script.Parent:WaitForChild("HelperTubTab"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
+local LockLook = require(script.Parent:WaitForChild("LockLook"))
+local MenuIcons = require(script.Parent:WaitForChild("MenuIcons"))
 local Window = require(script.Parent:WaitForChild("Window"))
 
 local BuildWindow = {}
@@ -104,6 +107,7 @@ type Parts = {
 	stack: UIListLayout,
 	tabsRow: Frame,
 	pinned: Frame,
+	tierBar: Frame,
 }
 
 local parts: Parts? = nil
@@ -600,6 +604,189 @@ local function drawRow(
 			end
 		end
 	end
+	if row.state == "locked" and LockLook.on() and card.Name ~= lit then
+		-- (lockDark, issue 2601) plainly locked: the card dark, a big lock on its picture, and what opens it bright
+		-- above the shade (the tier on a white disc, so it never reads as a gold coin price)
+		LockLook.shade(card, 18)
+		local side = math.floor(s.icon * 0.66)
+		LockLook.bigLock(card, side, UDim2.new(0, s.icon / 2, 0.5, 0))
+		for _, child in card:GetChildren() do
+			if not child:IsA("GuiObject") then
+				continue
+			end
+			local gui = child :: GuiObject
+			local name: string = gui.Name
+			if name == "Lock" then
+				gui.Visible = false -- the big lock says it
+			elseif string.sub(name, 1, 5) == "Opens" then
+				LockLook.lift(gui)
+				if name == "OpensTier" then
+					gui.BackgroundColor3 = LockLook.TIER_FILL
+				end
+			end
+		end
+	end
+	return height
+end
+
+-- (tierBar, issue 2601) The next spa tier up as a bar pinned over the tabs, not a list row: its picture with the tier's
+-- badge, its name, a green progress bar with "built of needed", and the pieces' pictures (ticked once built). Once
+-- every piece stands the pieces give way to its green button; while it is built, to its countdown. Returns its
+-- height in design px. The button asks, as a row's does; the bar changes only when the server's state comes back.
+local BAR_FILL = Color3.fromHex("FFF6CC")
+local BAR_TRACK = Color3.fromHex("F3E8FF")
+local BAR_GREEN = Color3.fromHex("5CCB45")
+
+local function drawTierBar(row: BuildViewRules.Row, s: Sizes, holder: Frame, width: number): number
+	local scale = Kit.screenScale()
+	local buttonH = math.max(s.button, math.ceil(MIN_TAP / scale))
+	local height = math.max(s.icon, buttonH) + 12
+	local card = frame(`{row.kind}_{row.id}`, holder)
+	card.Size = UDim2.new(1, 0, 0, height)
+	card.BackgroundTransparency = 0
+	card.BackgroundColor3 = BAR_FILL
+	Kit.corner(card, UDim.new(0, 18))
+	local edge = Kit.stroke(card, 3)
+	edge.Color = Kit.INK
+	local pad = Instance.new("UIPadding")
+	pad.PaddingLeft, pad.PaddingRight = UDim.new(0, 8), UDim.new(0, 10)
+	pad.Parent = card
+
+	local icon = frame("Icon", card)
+	icon.AnchorPoint = Vector2.new(0, 0.5)
+	icon.Position = UDim2.fromScale(0, 0.5)
+	icon.Size = UDim2.fromOffset(s.icon, s.icon)
+	icon.BackgroundTransparency = 0
+	icon.BackgroundColor3 = ICON_FILL
+	Kit.corner(icon, UDim.new(0, 14))
+	Kit.stroke(icon, 3)
+	local art = frame("Art", icon)
+	art.AnchorPoint = Vector2.new(0.5, 0.5)
+	art.Position = UDim2.fromScale(0.5, 0.5)
+	art.Size = UDim2.fromScale(0.9, 0.9)
+	Icons.draw(row.icon, art)
+	local tier = row.tier
+	if tier then
+		local side = math.max(math.floor(s.icon * 0.42), 20)
+		local badge = tierBadge("Tier", tier, icon)
+		badge.AnchorPoint = Vector2.new(1, 0)
+		badge.Position = UDim2.new(1, 4, 0, -4)
+		badge.Size = UDim2.fromOffset(side, side)
+		badge.ZIndex = icon.ZIndex + 3
+	end
+
+	-- the right end: the button once it can be built, else the pieces' pictures
+	local right = 0
+	local action = row.action
+	if row.state == "buy" and action then
+		local wide = math.max(math.ceil(measure(action, s.buttonText)) + BUTTON_PAD, buttonH + 24)
+		local button = if row.short
+			then Window.button("Action", action, card, GREY_TOP, GREY_BOTTOM)
+			else Window.button("Action", action, card, GREEN_TOP, GREEN_BOTTOM)
+		button.AnchorPoint = Vector2.new(1, 0.5)
+		button.Position = UDim2.fromScale(1, 0.5)
+		button.Size = UDim2.fromOffset(wide, buttonH)
+		button.TextSize = s.buttonText
+		button:SetAttribute("Says", `{action} {row.name}, {sayOf(row)}`)
+		drawnButtons[card.Name] = button
+		local kind, id = row.kind, row.id
+		button.Activated:Connect(function()
+			if not BuyGuard.take(`build:{kind}`) then
+				return
+			end
+			for _, listener in pressListeners do
+				task.spawn(listener, kind, id)
+			end
+		end)
+		right = wide + 8
+	elseif row.state == "locked" then
+		local pieces: { BuildViewRules.Piece } = row.pieces or {}
+		local side = math.max(math.floor(height * 0.5), math.ceil(30 / scale))
+		for index = #pieces, 1, -1 do
+			local each = pieces[index]
+			local tile = frame(`Piece{index}`, card)
+			tile.AnchorPoint = Vector2.new(1, 0.5)
+			tile.Position = UDim2.new(1, -right, 0.5, 0)
+			tile.Size = UDim2.fromOffset(side, side)
+			tile.BackgroundTransparency = 0
+			tile.BackgroundColor3 = if each.done then DONE_FILL else Kit.WHITE
+			Kit.corner(tile, UDim.new(0, 10))
+			Kit.stroke(tile, 2)
+			local picture = frame("Art", tile)
+			picture.AnchorPoint = Vector2.new(0.5, 0.5)
+			picture.Position = UDim2.fromScale(0.5, 0.5)
+			picture.Size = UDim2.fromScale(0.86, 0.86)
+			Icons.draw(each.icon, picture, not each.done)
+			if each.done then
+				local tick = frame("Done", tile)
+				tick.AnchorPoint = Vector2.new(0.5, 0.5)
+				tick.Position = UDim2.fromScale(1, 1)
+				tick.Size = UDim2.fromOffset(math.floor(side * 0.5), math.floor(side * 0.5))
+				tick.ZIndex = tile.ZIndex + 3
+				Icons.draw("Check", tick)
+			end
+			right += side + 6
+		end
+		-- a narrow window keeps the bar's middle readable: the pieces show only while they fit beside it
+		if right > (width - s.icon) * 0.45 then
+			for _, child in card:GetChildren() do
+				if string.sub(child.Name, 1, 5) == "Piece" then
+					child:Destroy()
+				end
+			end
+			right = 0
+		end
+	end
+
+	-- the middle: the name, then the progress bar (or the countdown while it is built)
+	local middle = frame("Middle", card)
+	middle.Position = UDim2.fromOffset(s.icon + 12, 0)
+	middle.Size = UDim2.new(1, -(s.icon + 12 + right + 4), 1, 0)
+	local stack = Instance.new("UIListLayout")
+	stack.SortOrder = Enum.SortOrder.LayoutOrder
+	stack.VerticalAlignment = Enum.VerticalAlignment.Center
+	stack.Padding = UDim.new(0, 4)
+	stack.Parent = middle
+	local name = words("Name", middle, s.name)
+	name.LayoutOrder = 1
+	name.Size = UDim2.new(1, 0, 0, s.name + 4)
+	Kit.shrinkToFit(name, s.name)
+	name.Text = row.name
+	local say = words("Says", middle, s.say)
+	say.LayoutOrder = 3
+	say.FontFace = Kit.BODY_FACE
+	say.TextColor3 = Kit.INK_SOFT
+	say.Size = UDim2.new(1, 0, 0, s.say + 4)
+	say.Text = sayOf(row)
+	say.Visible = row.state ~= "locked" and row.state ~= "buy"
+	drawnSays[card.Name] = say -- the countdown ticks in place (retext)
+	if row.state == "locked" or row.state == "buy" then
+		local done, total = TierBarRules.progress(row)
+		local barH = s.say + 8
+		local track = frame("Progress", middle)
+		track.LayoutOrder = 2
+		track.Size = UDim2.new(1, -4, 0, barH)
+		track.BackgroundTransparency = 0
+		track.BackgroundColor3 = BAR_TRACK
+		Kit.corner(track, UDim.new(0.5, 0))
+		Kit.stroke(track, 2)
+		local fill = frame("Fill", track)
+		fill.Size = UDim2.fromScale(if total > 0 then done / total else 0, 1)
+		fill.BackgroundTransparency = 0
+		fill.BackgroundColor3 = BAR_GREEN
+		fill.Visible = done > 0
+		Kit.corner(fill, UDim.new(0.5, 0))
+		local count = Kit.outlined("Count", track)
+		count.AnchorPoint = Vector2.new(0.5, 0.5)
+		count.Position = UDim2.fromScale(0.5, 0.5)
+		count.Size = UDim2.fromScale(1, 1)
+		count.AutomaticSize = Enum.AutomaticSize.None
+		count.TextSize = s.say
+		count.TextXAlignment = Enum.TextXAlignment.Center
+		count.ZIndex = fill.ZIndex + 1
+		count.Text = `{done}/{total}`
+		card:SetAttribute("Says", `{row.name}: {done} of {total} built`)
+	end
 	return height
 end
 
@@ -726,6 +913,14 @@ local redraw: () -> ()
 
 -- buildTabs: the pill tabs, the chosen one filled; a dot on a tab with a Buy the player can afford. Returns the row's
 -- height in design px.
+-- A tab's words: with menuIcons on the window itself is "Upgrades", so its tools and bows tab reads "Tools" (#2601).
+local function tabWord(name: string, pics: boolean): string
+	if name == BuildTabRules.UPGRADES and MenuIcons.of(BuildViewRules.WINDOW) then
+		return "Tools"
+	end
+	return BuildTabRules.label(name, pics)
+end
+
 local function drawTabs(
 	tabs: { BuildTabRules.Tab },
 	chosen: string,
@@ -745,7 +940,7 @@ local function drawTabs(
 	local function wide(tab: BuildTabRules.Tab, slack: number): number
 		return math.max(
 			height + 24,
-			math.ceil(measure(BuildTabRules.label(tab.name, pics), s.tabText) * slack)
+			math.ceil(measure(tabWord(tab.name, pics), s.tabText) * slack)
 				+ (if pics then picSize + 14 else 22)
 				+ (if tab.dot then 32 else 22)
 		) + 12
@@ -774,10 +969,10 @@ local function drawTabs(
 		button.Size = UDim2.fromOffset(0, height)
 		button.Font = Kit.FONT
 		button.TextSize = s.tabText
-		button.Text = if pictureOnly then "" else BuildTabRules.label(tab.name, pics)
+		button.Text = if pictureOnly then "" else tabWord(tab.name, pics)
 		button.BackgroundColor3 = if on then TAB_ON else Kit.WHITE
 		button.TextColor3 = if on then Kit.WHITE else Kit.INK
-		local label = BuildTabRules.label(tab.name, pics)
+		local label = tabWord(tab.name, pics)
 		button:SetAttribute("Says", if tab.dot then `{label}, something to buy` else label)
 		Kit.minText(button)
 		Kit.corner(button, UDim.new(0.5, 0))
@@ -845,6 +1040,7 @@ function redraw()
 	local s: Sizes = if short then SIZES.short else SIZES.full
 	local screen = screenSize(scale)
 	local width = math.min(s.width, screen.X - SCREEN_MARGIN)
+	MenuIcons.dress(p.window, BuildViewRules.WINDOW, BuildViewRules.TITLE, "Build") -- (menuIcons, issue 2601) its word and picture
 	Window.fit(p.window, width, s.band, s.title, s.badge, if short then SHORT_SHIFT else nil)
 	local pad = UDim.new(0, s.pad)
 	p.pad.PaddingLeft, p.pad.PaddingRight, p.pad.PaddingTop, p.pad.PaddingBottom =
@@ -882,6 +1078,38 @@ function redraw()
 			p.pinned.Size = UDim2.new(1, 0, 0, strip + EDGE_ROOM * 2)
 		end
 	end
+	-- (tierBar, issue 2601) the next spa tier up in its own bar under the pinned strip, and out of the list
+	local tierRow = if LiveFlags.isOn(TierBarRules.FLAG) then TierBarRules.pick(buildRows) else nil
+	local listRows = TierBarRules.without(buildRows, tierRow)
+	for _, child in p.tierBar:GetChildren() do
+		if child:IsA("GuiObject") then
+			child:Destroy()
+		end
+	end
+	local barHigh = 0
+	-- a short screen that already pins running builds has no height left for a second strip: there the bar is the
+	-- list's first entry and scrolls with it (the gate's BuildPinnedFinish on a small phone)
+	local barInList = tierRow ~= nil and short and pinHigh > 0
+	local function addBar()
+		local row = tierRow
+		if row == nil or not barInList then
+			return
+		end
+		order += 1
+		local holder = frame("TierBarRow", p.scroller)
+		holder.LayoutOrder = order
+		local high = drawTierBar(row, s, holder, width - s.pad * 2 - EDGE_ROOM * 2)
+		holder.Size = UDim2.new(1, 0, 0, high)
+		add(high)
+	end
+	p.tierBar.Visible = tierRow ~= nil and not barInList
+	if tierRow and not barInList then
+		local high = drawTierBar(tierRow, s, p.tierBar, width - s.pad * 2 - EDGE_ROOM * 2)
+		p.tierBar.Position = UDim2.fromOffset(EDGE_ROOM, pinHigh + EDGE_ROOM)
+		p.tierBar.Size = UDim2.new(1, -EDGE_ROOM * 2, 0, high)
+		barHigh = high + EDGE_ROOM * 2 + s.gap
+	end
+	pinHigh += barHigh
 	p.tabsRow.Position = UDim2.fromOffset(0, pinHigh)
 	local tabsHigh = 0
 	local tabbed = LiveFlags.isOn(BuildTabRules.FLAG)
@@ -905,7 +1133,7 @@ function redraw()
 	if tabbed then
 		local view = tubView
 		local tubbed = view ~= nil and HelperTabRules.inBuild(LiveFlags.isOn)
-		local tabs = BuildTabRules.tabs(buildRows, upgradeRows, tubbed)
+		local tabs = BuildTabRules.tabs(listRows, upgradeRows, tubbed)
 		local shownTab = BuildTabRules.pick(tabs, chosenTab)
 		local chosen = if shownTab then shownTab.name else chosenTab
 		onBuildTab = chosen == BuildTabRules.BUILD
@@ -932,6 +1160,7 @@ function redraw()
 			offer.Size = UDim2.new(1, 0, 0, high)
 			add(high)
 		end
+		addBar()
 		if shownTab and shownTab.name == BuildTabRules.TUB and view then
 			-- (tubInBuild) the tub cards, the look line and the one button, as the Helpers window drew them
 			order += 1
@@ -987,10 +1216,11 @@ function redraw()
 				add(s.rowH)
 			end
 		end
-	elseif #buildRows > 0 then
+	elseif #listRows > 0 or barInList then
+		addBar()
 		order += 1
 		add(heading("Builds", order, s, p.scroller))
-		for _, row in buildRows do
+		for _, row in listRows do
 			addRow(row)
 		end
 	end
@@ -1159,6 +1389,11 @@ function BuildWindow.light(kind: string, id: string)
 	BuildWindow.refresh()
 end
 
+-- (switch showMeArrow, issue 2595) The row's Buy or Build button as last drawn, or nil while the row is not drawn.
+function BuildWindow.buttonFor(kind: string, id: string): GuiButton?
+	return drawnButtons[`{kind}_{id}`]
+end
+
 function BuildWindow.onPress(fn: (kind: string, id: string) -> ())
 	table.insert(pressListeners, fn)
 end
@@ -1225,6 +1460,10 @@ function BuildWindow.build(root: Instance): Frame
 	pinInset.PaddingLeft = UDim.new(0, EDGE_ROOM)
 	pinInset.Parent = pinned
 
+	-- tierBar: the next spa tier up's bar under the pinned strip (issue 2601)
+	local tierBar = frame("TierBar", window.body)
+	tierBar.Visible = false
+
 	parts = {
 		window = window,
 		pad = pad,
@@ -1232,6 +1471,7 @@ function BuildWindow.build(root: Instance): Frame
 		stack = stack,
 		tabsRow = tabsRow,
 		pinned = pinned,
+		tierBar = tierBar,
 	}
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. BuildViewRules.FLAG)
 		:Connect(function()

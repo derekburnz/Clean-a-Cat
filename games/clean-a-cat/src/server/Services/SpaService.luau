@@ -605,6 +605,7 @@ end
 -- Tells the client a dirty cat is in the tub; for a customer's cat, which cat, its needs and the needs whose
 -- station is not built yet. Last, the brush strokes this cat takes (fewer with the Pro Brush), so the client
 -- counts the same strokes as the server.
+local quickCut: { [SpaRules.Cat]: boolean } = setmetatable({}, { __mode = "k" }) :: any -- (brushQuick)
 local function sendCat(player: Player, cat: SpaRules.Cat)
 	local kind = cat.kind
 	if kind == nil then
@@ -630,6 +631,12 @@ local function sendCat(player: Player, cat: SpaRules.Cat)
 	-- scrub and lather ask for more too.
 	local slow = WashPace.slow(LiveFlags.isOn, cat.mascot == true or cat.tutorial == true)
 	cat.brushStrokes = WashPace.slowStrokes(cat.brushStrokes, slow)
+	-- (brushQuick, issue 2599) every brushing a little shorter; slowStrokes reads the full count, so this goes last,
+	-- once a cat (sendCat runs again for the same cat)
+	if not quickCut[cat] then
+		quickCut[cat] = true
+		cat.brushStrokes = WashPace.quickStrokes(cat.brushStrokes, LiveFlags.isOn)
+	end
 	NetService.fire(
 		player,
 		"CatReady",
@@ -1434,6 +1441,15 @@ local function payPhoto(player: Player, cat: SpaRules.Cat)
 		extra = more
 		coins += friendExtra
 	end
+	-- Roblox Plus (switch plusPerks, issue 2531): PlusRules.COIN_SHARE of the pay so far, added after the coin passes
+	-- so they never multiply it; its own line. Required here to spare a top level local.
+	local plusExtra = 0
+	if LiveFlags.isOn("plusPerks") then
+		local PlusService = require(script.Parent:WaitForChild("PlusService")) :: any
+		local PlusRules =
+			require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("PlusRules")) :: any
+		plusExtra = PlusRules.coinExtra(coins, PlusService.isMember(player), true)
+	end
 	-- 2x Coins and the Golden Sponge (switch passes, issue 518): on top of this hand wash's whole pay, its own line
 	local function owns(key: string): boolean
 		return PassService.owns(player, key)
@@ -1444,6 +1460,11 @@ local function payPhoto(player: Player, cat: SpaRules.Cat)
 		more.passLine = Passes.handLine(owns)
 		extra = more
 		coins += passExtra
+	end
+	if plusExtra > 0 then
+		more.plus = plusExtra
+		extra = more
+		coins += plusExtra
 	end
 	local beforeLucky = coins
 	-- Lucky Hour (switch checkinPlus, issue 1286; the check in card's day 3): this hand wash's whole pay again, its own

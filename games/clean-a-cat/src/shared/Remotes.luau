@@ -88,6 +88,10 @@ Remotes.ClientToServer = {
 	-- Playtime gift ladder (PlayGiftService, behind playGifts, issue 2060).
 	"RequestPlayGift", -- ()  1 a second; switch on, save loaded, the next of today's five gifts reached on the server's
 	-- own clock of today's play (PlayGiftRules.ready): pays it once, in order
+	-- Claim all (ClaimAllService, behind claimAll, issue 2549).
+	"RequestClaimAll", -- (what: one of ClaimAllRules.KINDS)  1 a second (burst 2); switch claimAll and that place's own
+	-- switches on, save loaded: pays every reward of that place that is ready on the save, each with the same checks as
+	-- its single claim, at most ClaimAllRules.MAX; one notice names them all
 	-- Tiered achievements (AchievementService, behind achievements, issue 2184).
 	"RequestAchievementClaim", -- (key: one of AchievementRules.TRACKS' keys)  3 a second (burst 6); switch on, save
 	-- loaded, the card open (AchievementsOpen), the track shown and its next tier reached and not claimed: pays that
@@ -234,6 +238,9 @@ Remotes.ClientToServer = {
 	-- Thank You item (ThankYouService, behind thankYouItem, issue 2359).
 	"RequestThankYou", -- ()  1 each 2 seconds; switch on, save loaded, the product made and priced, under
 	-- ThankYouRules.DAILY_MAX buys today and ThankYouRules.PROMPT_SECONDS since the last prompt: opens Roblox's prompt
+	-- Roblox Plus perks card (PlusService, behind plusPerks, issue 2531).
+	"RequestPlusPrompt", -- ()  1 each 2 seconds; switch on, the player not a Plus member (Player.HasRobloxSubscription)
+	-- and PlusRules.PROMPT_SECONDS since their last prompt: opens Roblox's own Plus prompt
 }
 
 -- Server -> client.
@@ -259,6 +266,8 @@ Remotes.ServerToClient = {
 	-- the Cat Hotel as it is now, after every change (catHotel)
 	"EventGacha", -- (state: { open, rolls, sureIn, shards, robux, results: { EventGachaRules.Result }? }?)  (eventGacha,
 	-- issue 2194) the player's snow globe rolls after a roll, a shard buy, a policy read and on join; nil while off
+	"TownGiftOpened", -- (rewardId: a TownGiftRules reward id, at: Vector3, left: number)  (townGifts, issue 2560) this
+	-- player walked into a town gift at `at`: the reward rolled and already paid, and how many more they may pick up today
 	"BellItems", -- (owned: { string })  (christmasEvent, issue 2051) the Winter Bells items the player owns, after a
 	-- buy or a present and on join
 	"StallStock", -- (stock: TownStallRules.Stock)  (townStall, issue 2050) the Travelling Stall for this player: the

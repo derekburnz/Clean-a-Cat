@@ -1,0 +1,1 @@
+- `waitCarrier` (issue 2536): needs ownerPickup, waitLeft and waitSeats on live, and Derek's look on dev at a wash with a seated owner (carrier on the floor, cat curls up in it, owner walks out with it). After waitWindow.

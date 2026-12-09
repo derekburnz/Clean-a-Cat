@@ -66,6 +66,11 @@ PhotoFx.TICK_FLAG = "printTick"
 PhotoFx.TICK_SECONDS = 1.5 -- the whole tick out
 PhotoFx.QUICK_FLAG = "quickPrint"
 PhotoFx.QUICK_SHARE = 0.7 -- (quickPrint, Derek 2026-12-04, issue 1722: "a little faster") 1.5 s becomes 1.05 s
+-- (switch quickerPrint, issue 2599, Derek 2026-12-09: "show the camera printing picture just slightly faster") with
+-- quickPrint on too, the ticks take QUICKER_SHARE of TICK_SECONDS: 1.5 s becomes 0.84 s (quickPrint alone: 1.05 s).
+-- Read at each tap into `quicker`, which tickSeconds uses; the specs, which never tap, keep quickPrint's 1.05 s.
+PhotoFx.QUICKER_FLAG = "quickerPrint"
+PhotoFx.QUICKER_SHARE = 0.56
 PhotoFx.TICK_STEPS = 5
 PhotoFx.TICK_MOVE = 0.35 -- share of each step spent moving; the rest it rests
 PhotoFx.TICK_HOLD = 0.7 -- it stays out, done, before the stand-in camera goes
@@ -86,8 +91,12 @@ export type Beat = {
 }
 
 -- Seconds the card takes to come out, and how long it then hangs before dropping.
+local quicker = false -- (quickerPrint) read at each tap
 function PhotoFx.tickSeconds(quick: boolean?): number
-	return if quick then PhotoFx.TICK_SECONDS * PhotoFx.QUICK_SHARE else PhotoFx.TICK_SECONDS
+	if not quick then
+		return PhotoFx.TICK_SECONDS
+	end
+	return PhotoFx.TICK_SECONDS * (if quicker then PhotoFx.QUICKER_SHARE else PhotoFx.QUICK_SHARE)
 end
 
 local function printTimes(slow: boolean?, tick: boolean?, quick: boolean?): (number, number)
@@ -183,6 +192,7 @@ local function play(source: Model, still: boolean, sameBack: () -> boolean)
 	local slow = LiveFlags.isOn(PhotoFx.SLOW_FLAG) == true
 	local tick = LiveFlags.isOn(PhotoFx.TICK_FLAG) == true
 	local quick = LiveFlags.isOn(PhotoFx.QUICK_FLAG) == true
+	quicker = LiveFlags.isOn(PhotoFx.QUICKER_FLAG) == true
 	local done = PhotoFx.done(slow, tick, quick)
 	local tickOut = PhotoFx.tickSeconds(quick)
 	local cardSize = if tick then PhotoFx.TICK_CARD else PhotoFx.CARD
