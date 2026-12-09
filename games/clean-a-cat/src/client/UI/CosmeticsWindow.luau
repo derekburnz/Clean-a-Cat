@@ -14,6 +14,12 @@
 --   CosmeticsWindow.onWear(fn)    fn(kind, item) on a tap that asks to wear (item PassWearRules.NONE takes it off)
 --   CosmeticsWindow.showTab(kind) opens a tab (the UI gate's scene)
 -- UI never fires remotes: CosmeticsController does.
+--
+-- Switch looksClear (issue 2552, Derek 2026-12-09: "make the section have tabs for cosmetics and make them a little
+-- bit better. Also, the plus whatever under a lot of the decorations ... is not obvious at all. And the legend at the
+-- top is also not that obvious"): the top line becomes one collection bar (the luck now, the looks owned toward the
+-- next milestone and what it adds), the tabs are pills with a picture and a word ("Pet outfits", "Spa decor"), and a
+-- tile shows its name under the picture with no luck chip. Looks stay looks only: the bar is the one place luck shows.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
@@ -43,6 +49,10 @@ local GREY_TOP, GREY_BOTTOM = Color3.fromHex("E6E1EA"), Color3.fromHex("C9C2D0")
 local LOCKED_FILL = Color3.fromHex("3E3550")
 local OWNED_FILL = Color3.fromHex("FFFFFF")
 local ON_FILL = Color3.fromHex("FFF1C2")
+local CLEAR_FLAG = "looksClear"
+local TAB_WORDS: { [string]: string } = { outfit = "Pet outfits", theme = "Spa decor" } -- (looksClear) by kind
+local BAR_TRACK = Color3.fromHex("F3E6FF")
+local BAR_FILL = Color3.fromHex("FFC94D")
 
 local SIZES = {
 	full = {
@@ -162,6 +172,115 @@ local function topLine(s: Sizes, parent: Instance)
 	end
 end
 
+-- (looksClear) the collection bar: the luck now, then a bar of looks owned toward the next milestone and what it adds.
+-- With collectionBonus off: the count owned alone.
+local function collectionBar(s: Sizes, parent: Instance)
+	local top = state.top
+	local count, nextCount = top.count, top.next
+	local card = box("Collection", parent)
+	card.LayoutOrder = 1
+	card.Size = UDim2.new(1, 0, 0, s.top + 4)
+	card.BackgroundTransparency = 0
+	card.BackgroundColor3 = Kit.WHITE
+	card:SetAttribute("Says", top.say)
+	Kit.corner(card, UDim.new(0, 16))
+	Kit.stroke(card, 3).ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	local pad = Instance.new("UIPadding")
+	pad.PaddingLeft, pad.PaddingRight = UDim.new(0, 12), UDim.new(0, 12)
+	pad.Parent = card
+	local list = row(card, true, s.gap)
+	list.HorizontalAlignment = Enum.HorizontalAlignment.Left
+	local now = strip("Now", card, s.top, 1)
+	icon(top.icon, s.icon + 4, now, 1)
+	local nowWords = words(top.now, s.text + 2, now, 2)
+	nowWords.TextColor3 = Kit.GOLD_TEXT
+	if count == nil then
+		return
+	end
+	local luck = words("luck", s.small, now, 3)
+	luck.TextColor3 = Kit.WHITE
+	-- the bar: looks owned toward the next milestone (full once every milestone is reached)
+	local barW = math.max(120, card.AbsoluteSize.X) -- replaced below once the card has its size
+	local bar = box("Bar", card)
+	bar.LayoutOrder = 2
+	bar.Size = UDim2.new(0, barW, 0, s.top - 16)
+	bar.BackgroundTransparency = 0
+	bar.BackgroundColor3 = BAR_TRACK
+	Kit.corner(bar, UDim.new(0.5, 0))
+	Kit.stroke(bar, 3).ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	local share = if nextCount then math.clamp(count / nextCount, 0, 1) else 1
+	local fill = box("Fill", bar)
+	fill.BackgroundTransparency = 0
+	fill.BackgroundColor3 = BAR_FILL
+	fill.Size = UDim2.fromScale(if share > 0 then math.max(share, 0.08) else 0, 1)
+	Kit.corner(fill, UDim.new(0.5, 0))
+	local barWords =
+		words(if nextCount then `{count} / {nextCount} looks` else `{count} looks`, s.small, bar, 1)
+	barWords.AnchorPoint = Vector2.new(0.5, 0.5)
+	barWords.Position = UDim2.fromScale(0.5, 0.5)
+	barWords.ZIndex = 3
+	local nextText = top.nextText
+	local ahead: Frame? = nil
+	if nextCount and nextText then
+		local goal = strip("Next", card, s.top, 3)
+		icon(CosmeticsViewRules.LOCK_ICON, s.icon - 6, goal, 1)
+		local goalWords = words(nextText, s.small, goal, 2)
+		goalWords.TextColor3 = Kit.GOLD_TEXT
+		icon(top.icon, s.icon - 6, goal, 3)
+		ahead = goal
+	end
+	-- the bar takes the room the luck and the next step leave
+	local function fit()
+		local room = card.AbsoluteSize.X
+		local scale = if card.Size.Y.Offset > 0 and card.AbsoluteSize.Y > 0
+			then card.AbsoluteSize.Y / card.Size.Y.Offset
+			else 1
+		local used = now.AbsoluteSize.X
+			+ (if ahead then ahead.AbsoluteSize.X + s.gap else 0)
+			+ s.gap
+		bar.Size =
+			UDim2.new(0, math.max(120, math.floor((room - used) / scale) - 24 - 6), 0, s.top - 16)
+	end
+	card:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
+	now:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
+	fit()
+end
+
+-- (looksClear) a tab pill: its picture and its word, the open one gold.
+local function clearTabs(s: Sizes, parent: Instance)
+	local line = box("Tabs", parent)
+	line.LayoutOrder = 2
+	line.Size = UDim2.new(1, 0, 0, s.tab)
+	row(line, true, s.gap)
+	for index, each in CosmeticsViewRules.TABS do
+		local open = each.kind == tab
+		local b = Window.button(
+			`Tab_{each.kind}`,
+			"",
+			line,
+			if open then GOLD_TOP else Kit.WHITE,
+			if open then GOLD_BOTTOM else Kit.WHITE
+		)
+		b.LayoutOrder = index
+		b.AutomaticSize = Enum.AutomaticSize.X
+		b.Size = UDim2.fromOffset(0, s.tab)
+		b:SetAttribute("Says", each.say)
+		local bPad = Instance.new("UIPadding")
+		bPad.PaddingLeft, bPad.PaddingRight = UDim.new(0, 10), UDim.new(0, 18)
+		bPad.Parent = b
+		row(b, true, 6)
+		icon(each.icon, s.tab - 14, b, 1)
+		local say = words(TAB_WORDS[each.kind] or each.say, s.small + 2, b, 2)
+		say.TextColor3 = Kit.WHITE
+		b.Activated:Connect(function()
+			if tab ~= each.kind then
+				tab = each.kind
+				CosmeticsWindow.refresh()
+			end
+		end)
+	end
+end
+
 local function tabs(s: Sizes, parent: Instance)
 	local line = box("Tabs", parent)
 	line.LayoutOrder = 2
@@ -228,7 +347,8 @@ local function tile(t: CosmeticsViewRules.Tile, s: Sizes, parent: Instance, orde
 		lock.ZIndex = 6
 		Icons.draw(CosmeticsViewRules.LOCK_ICON, lock)
 	end
-	local luck = t.luck
+	local clear = LiveFlags.isOn(CLEAR_FLAG)
+	local luck = if clear then nil else t.luck
 	-- (windowFit, issue 2317, Derek's phone test: "percentage labels cover the item pictures") the luck chip stands
 	-- in the foot row under the picture instead of over its top right corner
 	local luckBelow = LiveFlags.isOn("windowFit")
@@ -248,6 +368,20 @@ local function tile(t: CosmeticsViewRules.Tile, s: Sizes, parent: Instance, orde
 		local stroke = label:FindFirstChildOfClass("UIStroke") :: UIStroke?
 		if stroke then
 			stroke.Color = Kit.WHITE -- dark green words read on a white edge, as on the booth's chips
+		end
+	end
+	if clear then
+		-- (looksClear) the look's name under its picture
+		local name = Kit.outlined("Name", b)
+		name.LayoutOrder = 3
+		name.AutomaticSize = Enum.AutomaticSize.None
+		-- two short lines at most ("Reindeer antlers"), so a long name wraps instead of cutting off
+		name.Size = UDim2.new(1, -10, 0, (s.small - 2) * 2 + 4)
+		name.TextSize = s.small - 2
+		name.TextWrapped = true
+		name.Text = t.say
+		if t.state ~= "on" and not locked then
+			foot.Visible = false -- an owned look not worn: its picture and name are enough
 		end
 	end
 	if t.state == "on" then
@@ -279,6 +413,14 @@ function CosmeticsWindow.refresh()
 	local scale, short = Kit.screenScale()
 	local s: Sizes = table.clone(if short then SIZES.short else SIZES.full)
 	s.tab = math.max(s.tab, math.ceil(MIN_TAP / scale))
+	if LiveFlags.isOn(CLEAR_FLAG) then
+		-- (looksClear) room for a two line name under each picture; on a short screen a lower grid keeps the window,
+		-- with its tab row, on screen
+		s.tile = Vector2.new(s.tile.X, s.tile.Y + s.small)
+		if short then
+			s.grid = math.min(s.grid, 128)
+		end
+	end
 	local camera = Workspace.CurrentCamera
 	local screen = (if camera then camera.ViewportSize.X else 1280) / scale
 	local width = math.min(s.width, screen - SCREEN_MARGIN)
@@ -295,8 +437,13 @@ function CosmeticsWindow.refresh()
 		pad.PaddingLeft = UDim.new(0, s.pad)
 		pad.PaddingRight = UDim.new(0, s.pad)
 	end
-	topLine(s, holder)
-	tabs(s, holder)
+	if LiveFlags.isOn(CLEAR_FLAG) then
+		collectionBar(s, holder)
+		clearTabs(s, holder)
+	else
+		topLine(s, holder)
+		tabs(s, holder)
+	end
 	local scroll = Instance.new("ScrollingFrame")
 	scroll.Name = "Grid"
 	scroll.LayoutOrder = 3
