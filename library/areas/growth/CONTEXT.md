@@ -56,4 +56,4 @@ Every percentage has its player count and says when too few to trust; official s
 - **Passes cannot be deleted:** create each after the code is merged. A countdown is fair only if accurate, server owned, never restarting and gone at zero.
 
 ## Files here
-Playbooks and helper files above; `store-page-uploads/` (the launch store set, `GATE-STATUS.txt`); `story-kit/` (video engine); `group-brand-2026-11-30/`, `teaser/`; `dev-purchase-test-checklist-2026-11-30.md` (Derek's dev Robux test, issue 1236); `video-takeaways-2026-12-05.md`, `instagram-2026-12-07.md`, `instagram-crystalixstudio-2026-12-08.md`, `transcripts-*/` (research notes).
+Playbooks and helper files above; `store-page-uploads/` (the launch store set, `GATE-STATUS.txt`); `story-kit/` (video engine); `group-brand-2026-11-30/`, `teaser/`; `dev-purchase-test-checklist-2026-11-30.md` (Derek's dev Robux test, issue 1236); `video-takeaways-2026-12-05.md`, `instagram-2026-12-07.md`, `instagram-crystalixstudio-2026-12-08.md`, `countdown-reels-drafts-2026-12-09.md` (countdown reel and caption drafts, need Derek's go), `transcripts-*/` (research notes).
