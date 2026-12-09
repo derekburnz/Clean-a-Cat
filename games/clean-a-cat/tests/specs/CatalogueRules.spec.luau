@@ -345,4 +345,20 @@ return function()
 			expect(rug.icon).to.equal("ShopBuildRugSet")
 		end)
 	end)
+
+	describe("CatalogueRules.pieceOf (issue 2506)", function()
+		it("finds a catalogue build's placed model by its <id>_<spot> name", function()
+			local key = CatalogueRules.placements({ WaitSeats1 = true }, function()
+				return true
+			end)[1].key
+			expect(CatalogueRules.pieceOf("WaitSeats1", { "Rug_SpotA", key })).to.equal(key)
+		end)
+
+		it("never takes another tier, and picks the same spot on every device", function()
+			local names = { "Counter10_SpotB", "Counter1_SpotZ", "Counter1_SpotA" }
+			expect(CatalogueRules.pieceOf("Counter1", names)).to.equal("Counter1_SpotA")
+			expect(CatalogueRules.pieceOf("Counter2", { "Counter1_SpotCounterTier" })).to.equal(nil)
+			expect(CatalogueRules.pieceOf("Counter1", {})).to.equal(nil)
+		end)
+	end)
 end

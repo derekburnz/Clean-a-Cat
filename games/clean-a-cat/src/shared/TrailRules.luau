@@ -48,4 +48,126 @@ function TrailRules.lineShown(from: Vector3, to: Vector3): boolean
 	return Vector3.new(to.X - from.X, 0, to.Z - from.Z).Magnitude > TrailRules.LINE_HIDE
 end
 
+-- (switch trailRound, issue 2505; Sync-Agent's 2459 look check: the line ran straight from the opening box outside to
+-- the tub inside, through the front wall and the counter) In the walk-in spa (CleanACat_Area_SpaPlotInside) the guide
+-- goes the way a player walks: through the doorway, and round the counter's open end, which is its left end (its
+-- right end meets the side wall). Plot-local studs, from the room's model: the front wall is z -17 to -16 with the
+-- doorway at x -9 to -1, the counter runs x -5.7 to 23.7 and z -1.7 to 2.4, the room's inside walls are at x -24 and
+-- 24 and the back wall at z 32.
+TrailRules.ROUND_FLAG = "trailRound"
+TrailRules.DOOR = Vector3.new(-5, 0, -17) -- SpaLayout's SpotDoorWay
+TrailRules.FRONT_WALL_Z = -16.5
+TrailRules.BACK_WALL_Z = 32
+TrailRules.SIDE_WALL_X = 24
+TrailRules.BAR_END_X = -5.7 -- the counter's open end
+TrailRules.BAR_FRONT_Z = -1.7
+TrailRules.BAR_BACK_Z = 2.4
+TrailRules.BAR_CLEAR = 2.8 -- studs kept between the line's middle and the counter's end and faces
+TrailRules.STEP = 1.5 -- studs: ground higher than this over the path's own floor is a prop's top, not floor
+
+export type Room = "street" | "lobby" | "back"
+
+-- Which part of the walk-in room the plot-local point `p` is in: in front of the front wall or outside the side and
+-- back walls is the street, between the front wall and the counter is the lobby, past the counter is the back.
+function TrailRules.room(p: Vector3): Room
+	if
+		p.Z < TrailRules.FRONT_WALL_Z
+		or p.Z > TrailRules.BACK_WALL_Z
+		or math.abs(p.X) > TrailRules.SIDE_WALL_X
+	then
+		return "street"
+	end
+	return if p.Z < (TrailRules.BAR_FRONT_Z + TrailRules.BAR_BACK_Z) / 2 then "lobby" else "back"
+end
+
+-- The two corners round the counter's open end: the lobby's, then the back's.
+local function aisle(): (Vector3, Vector3)
+	local x = TrailRules.BAR_END_X - TrailRules.BAR_CLEAR
+	return Vector3.new(x, 0, TrailRules.BAR_FRONT_Z - TrailRules.BAR_CLEAR),
+		Vector3.new(x, 0, TrailRules.BAR_BACK_Z + TrailRules.BAR_CLEAR)
+end
+
+-- True when the straight way from `a` to `b` (one in the lobby, one in the back) crosses the counter's line where
+-- the counter stands, rather than past its open end.
+local function crossesBar(a: Vector3, b: Vector3): boolean
+	local mid = (TrailRules.BAR_FRONT_Z + TrailRules.BAR_BACK_Z) / 2
+	local dz = b.Z - a.Z
+	if math.abs(dz) < 1e-6 then
+		return true
+	end
+	local x = a.X + (b.X - a.X) * (mid - a.Z) / dz
+	return x > TrailRules.BAR_END_X - TrailRules.BAR_CLEAR
+end
+
+-- The corners of the guide from `from` to `to` (plot-local points of the walk-in room), feet first and the spot
+-- last: the doorway when one end is in the street and the other inside, and the two aisle corners when one is in the
+-- lobby side and the other behind the counter and the straight way would cross it. A walk that stays in one part of
+-- the room, or in the street, is the two ends alone. Every corner is at `from`'s height.
+function TrailRules.route(from: Vector3, to: Vector3): { Vector3 }
+	local y = from.Y
+	local function flat(p: Vector3): Vector3
+		return Vector3.new(p.X, y, p.Z)
+	end
+	local points = { from }
+	local a, b = TrailRules.room(from), TrailRules.room(to)
+	if a == b then
+		table.insert(points, to)
+		return points
+	end
+	local front, back = aisle()
+	local door = flat(TrailRules.DOOR)
+	-- the way in, ends switched for the way out, so both read the same
+	local inward = a == "street" or (a == "lobby" and b == "back")
+	local outer: Room = if inward then a else b
+	local inner: Room = if inward then b else a
+	local outerPoint = if inward then from else to
+	local innerPoint = if inward then to else from
+	local legs: { Vector3 } = {}
+	local lobbyPoint = outerPoint
+	if outer == "street" then
+		table.insert(legs, door)
+		lobbyPoint = door
+	end
+	if inner == "back" and crossesBar(lobbyPoint, innerPoint) then
+		table.insert(legs, flat(front))
+		table.insert(legs, flat(back))
+	end
+	if inward then
+		for _, p in legs do
+			table.insert(points, p)
+		end
+	else
+		for i = #legs, 1, -1 do
+			table.insert(points, legs[i])
+		end
+	end
+	table.insert(points, to)
+	return points
+end
+
+-- (trailRound) The path's samples kept on the floor. `heights` is the ground found under each sample, `toEnd` how far
+-- each sample is from the path's end (along the path) and `floor` the floor the path starts on. A sample over a prop
+-- (a counter top, a tub rim: more than STEP over the last floor sample) is lowered to that floor. Within END_REACH of
+-- the end, the first prop sample cuts the path there, so the line stops at the edge of the prop it leads to (the tub)
+-- rather than climbing over its rim. Returns the height of each kept sample, fewer than given when the end was cut,
+-- and never fewer than two.
+TrailRules.END_REACH = 6 -- studs: about half the tub's length plus a step
+
+function TrailRules.floorHeights(heights: { number }, toEnd: { number }, floor: number): { number }
+	local out: { number } = {}
+	local last = floor
+	for i, h in heights do
+		if h > last + TrailRules.STEP then
+			if i > 2 and toEnd[i] <= TrailRules.END_REACH then
+				break
+			end
+			table.insert(out, last)
+		else
+			table.insert(out, h)
+			last = h
+		end
+	end
+	return out
+end
+
 return table.freeze(TrailRules)
