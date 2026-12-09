@@ -149,7 +149,7 @@ local function credit(tier: number, count: number): Reward
 		text = if count > 1
 			then `{count} Finish now ({CREDIT_WORDS[tier]})`
 			else `Finish now ({CREDIT_WORDS[tier]})`,
-		icon = "Build",
+		icon = "Finish", -- (issue 2464) its own picture: a build site with a gold fast-forward badge
 	})
 end
 

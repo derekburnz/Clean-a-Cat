@@ -11,6 +11,7 @@ local CatRules = require(script.Parent:WaitForChild("CatRules"))
 local DayRules = require(script.Parent:WaitForChild("DayRules"))
 local FiveStarRules = require(script.Parent:WaitForChild("FiveStarRules"))
 local Passes = require(script.Parent:WaitForChild("Passes"))
+local PlusRules = require(script.Parent:WaitForChild("PlusRules"))
 local SupplyRules = require(script.Parent:WaitForChild("SupplyRules"))
 
 local RecapRules = {}
@@ -54,6 +55,7 @@ export type Recap = {
 	pass: number?, -- what 2x Coins and the Golden Sponge added (switch passes, Passes.handExtra); 0 or nil without
 	passLine: string?, -- the line's words, one of Passes.LINES
 	friends: number?, -- what friends in the server added (switch friendBonus, VisitRules.friendExtra); 0 or nil without
+	plus: number?, -- what Roblox Plus added (switch plusPerks, PlusRules.coinExtra); 0 or nil without
 	opening: number?, -- the first customer's one-time gift up to Jo's price (switch openingBonus, issue 913)
 	lucky: number?, -- what Lucky Hour doubled (switch checkinPlus, CheckinRules.LUCKY_TIMES); 0 or nil without
 	event: number?, -- what a live event's coins added (switch liveEvents, EventRules.coinExtra); 0 or nil without
@@ -76,6 +78,7 @@ export type Extra = {
 	pass: number?,
 	passLine: string?,
 	friends: number?,
+	plus: number?,
 	opening: number?,
 	lucky: number?,
 	event: number?,
@@ -134,6 +137,7 @@ function RecapRules.make(
 		pass = more.pass or 0,
 		passLine = more.passLine,
 		friends = more.friends or 0,
+		plus = more.plus or 0,
 		opening = more.opening or 0,
 		lucky = more.lucky or 0,
 		event = more.event or 0,
@@ -210,6 +214,7 @@ function RecapRules.total(recap: Recap): number
 		+ (recap.bow or 0)
 		+ (recap.pass or 0)
 		+ (recap.friends or 0)
+		+ (recap.plus or 0)
 		+ (recap.opening or 0)
 		+ (recap.lucky or 0)
 		+ (recap.event or 0)
@@ -250,6 +255,7 @@ function RecapRules.rows(recap: Recap): { Row }
 	add("bonus", "Spa stations bonus", recap.bonus)
 	add("friends", "Friends here", recap.friends or 0)
 	add("pass", recap.passLine or "Pass bonus", recap.pass or 0)
+	add("plus", PlusRules.RECAP_LINE, recap.plus or 0)
 	add("opening", "Grand opening gift", recap.opening or 0)
 	add("lucky", "Lucky Hour", recap.lucky or 0)
 	add("event", "Live event", recap.event or 0)
@@ -308,6 +314,7 @@ function RecapRules.clean(raw: unknown): Recap?
 	local bow = optional(t.bow, MAX_AMOUNT)
 	local pass = optional(t.pass, MAX_AMOUNT)
 	local friends = optional(t.friends, MAX_AMOUNT)
+	local plus = optional(t.plus, MAX_AMOUNT)
 	local opening = optional(t.opening, MAX_AMOUNT)
 	local lucky = optional(t.lucky, MAX_AMOUNT)
 	local event = optional(t.event, MAX_AMOUNT)
@@ -323,6 +330,7 @@ function RecapRules.clean(raw: unknown): Recap?
 		or bow == nil
 		or pass == nil
 		or friends == nil
+		or plus == nil
 		or opening == nil
 		or lucky == nil
 		or event == nil
@@ -371,6 +379,7 @@ function RecapRules.clean(raw: unknown): Recap?
 		pass = pass,
 		passLine = if type(passLine) == "string" then passLine else nil,
 		friends = friends,
+		plus = plus,
 		opening = opening,
 		lucky = lucky,
 		event = event,

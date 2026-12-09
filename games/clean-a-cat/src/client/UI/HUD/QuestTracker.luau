@@ -46,6 +46,7 @@ local QuestViewRules = require(Shared:WaitForChild("QuestViewRules"))
 --                                     line's `ready`), else "go"; id is the step's id
 local Icons = require(script.Parent:WaitForChild("Icons"))
 local Kit = require(script.Parent.Parent:WaitForChild("Kit"))
+local TipLine = require(script.Parent:WaitForChild("TipLine"))
 
 local QuestTracker = {}
 
@@ -104,6 +105,16 @@ local ACT_SMALL = 0.85 -- text of the button, of the row's text size
 -- goal's words; the green Claim keeps the full width, since a reward waiting is the main thing.
 local GO_SMALL_FLAG = "goSmall"
 local GO_SHARE = 0.4 -- of the card's width
+-- (switch goalTapAll, issue 2495, Derek 2026-12-09: "sometimes when clicking on the goal (its missing the go button
+-- also for some) it bugs me out depending on where I am standing") Off the Getting Started list the card was not a
+-- button, so a click on its words went through to the world behind it: a counter cat's tap box there took that cat
+-- and walked the player to the counter. And on the list the Go button hid, so some goals had none. With the switch
+-- on the whole card is one tap on every goal, the card sinks every click so none reaches the world,
+-- and the small Go button shows on every goal too.
+QuestTracker.TAP_ALL_FLAG = "goalTapAll"
+local function tapAll(): boolean
+	return LiveFlags.isOn(QuestTracker.TAP_ALL_FLAG)
+end
 
 function QuestTracker.onGuidePress(fn: (kind: string, id: string?) -> ())
 	table.insert(pressListeners, fn)
@@ -142,6 +153,10 @@ end
 -- Switch trackerClear (issue 1289): while any window is open the tracker steps away, so a window's close X never sits
 -- over its first line (Sync on 1250: the Settings card's X on desktop). UI.syncControls calls setCovered.
 QuestTracker.CLEAR_FLAG = "trackerClear"
+-- Switch oneTracker (issue 2485, Studio look check on dev at 667 x 375: "two goal trackers at once", the opening's
+-- "1/3 Open the box" pill and "Goal 2/26 Hire Jo" under the coins): while the tutorial's tip line shows a step, this
+-- card waits, so there is one goal on screen at a time; it comes back when the tip goes.
+QuestTracker.ONE_FLAG = "oneTracker"
 local covered = false
 local calm = false -- (switch firstCalm, issue 2005) true until the first cat is washed: the card waits
 
@@ -186,6 +201,9 @@ function QuestTracker.isShown(): boolean
 		return false
 	end
 	if focus or calm then
+		return false
+	end
+	if TipLine.isShown() and LiveFlags.isOn(QuestTracker.ONE_FLAG) then
 		return false
 	end
 	return guiding() or (flagsOn() and QuestViewRules.tracker(entries).mode ~= "none")
@@ -271,6 +289,7 @@ local function redraw()
 	local view = QuestViewRules.tracker(entries)
 	local shown = QuestTracker.isShown()
 	p.holder.Visible = shown
+	p.card.Active = tapAll() -- (goalTapAll) a click on the card never reaches the world behind it
 	if not shown then
 		announce()
 		return
@@ -285,10 +304,10 @@ local function redraw()
 	local isStarted = step ~= nil and started()
 	p.reward.Visible = step ~= nil
 	local kind = actKind(step)
-	if isStarted and kind == "go" then
+	if isStarted and kind == "go" and not tapAll() then
 		kind = nil -- (gettingStarted) the whole card is the Go
 	end
-	p.tap.Visible = isStarted
+	p.tap.Visible = isStarted or tapAll() -- (goalTapAll) every goal is one tap
 	local days = if isStarted
 		then GettingStartedViewRules.days(
 			player:GetAttribute(CheckinRules.READY_ATTRIBUTE),
@@ -481,6 +500,16 @@ function QuestTracker.build(root: Instance)
 	holder.Size = UDim2.fromOffset(0, 0)
 	holder.Visible = false
 	holder.Parent = root
+	-- (oneTracker) the card waits while the tip line shows a step: redrawn only when the tip comes or goes, since the
+	-- tip line also reports every size change and a redraw on each one made the card flicker
+	local tipShown = TipLine.isShown()
+	TipLine.onChanged(function()
+		local now = TipLine.isShown()
+		if now ~= tipShown then
+			tipShown = now
+			redraw()
+		end
+	end)
 	local scale = Instance.new("UIScale")
 	scale.Name = "HudScale"
 	scale.Parent = holder
@@ -658,7 +687,7 @@ function QuestTracker.build(root: Instance)
 	tap.Parent = holder
 	card.ZIndex = 1
 	tap.Activated:Connect(function()
-		local step = if started() then guide else nil
+		local step = if started() or (tapAll() and guiding()) then guide else nil
 		press(tapKind(step), step)
 	end)
 
@@ -688,6 +717,7 @@ function QuestTracker.build(root: Instance)
 			GuideRules.CLAIM_FLAG,
 			GuideViewRules.GO_FLAG,
 			GO_SMALL_FLAG,
+			QuestTracker.TAP_ALL_FLAG,
 			GuideViewRules.PICS_FLAG,
 			QuestTracker.ROOM_FLAG,
 			GettingStartedViewRules.FLAG,

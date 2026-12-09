@@ -97,6 +97,9 @@ ICONS = {
     "CrateOne": "CleanACat_UI_Shop_Crate1.png",
     "CrateFive": "CleanACat_UI_Shop_Crate5.png",
     "StarterPack": "CleanACat_UI_Shop_StarterPet.png",
+    # issue 2527: both sat on Roblox's default grey cube on 2026-12-09 (CatPass on live and dev, Thank You on dev)
+    "CatPass1": "CleanACat_UI_Shop_CatPass1.png",
+    "ThankYou": "CleanACat_UI_Shop_ThankYou.png",
 }
 # The image gate's run rule (Review-QA on #1128): at most ICONS_PER_RUN pictures per run, named in ONLY, and the
 # run stops at the first answer that is not 2xx. 20 since Derek's "up to 20 per run" for picture batches (2026-12-08).
@@ -282,7 +285,7 @@ def make(kind, wanted, keys, universe, confirm, summary):
         if confirm != "yes":
             summary.append(f"would make {name} for {price} Robux")
             continue
-        on_sale = "false" if our_key in OFF_SALE_UNTIL_SWITCH else "true"
+        on_sale = "false" if held_off_sale(our_key) else "true"
         fields = [("name", name), ("description", text), ("price", str(price)), ("isForSale", on_sale)]
         if kind == "passes":
             # price optimization off on every pass (Derek 2026-12-08, issue 2357); regional pricing has no API field
@@ -309,7 +312,7 @@ def make(kind, wanted, keys, universe, confirm, summary):
             found[0][1] if found else None,
         )
         ids[our_key] = ident
-        held = ", OFF SALE until its switch" if our_key in OFF_SALE_UNTIL_SWITCH else ""
+        held = ", OFF SALE until its switch" if held_off_sale(our_key) else ""
         summary.append(f"made {name} for {price} Robux{held}: id {ident} ({short(made)[:200]})")
         time.sleep(1)
     if ids:
@@ -323,7 +326,15 @@ def make(kind, wanted, keys, universe, confirm, summary):
 # Passes made and kept OFF SALE (Review-QA on PR 2490): a game pass can be bought from the experience's Store tab on
 # the Roblox site, around our prompt and its switch. Every Pass stays off sale until its id is on main, published to
 # every server and allPasses is on (Derek's word on live); the PR that turns it on takes its key out of this set.
-OFF_SALE_UNTIL_SWITCH = {"AllPasses"}
+# Dev (issue 2475): its id is on main since PR 2525, so on dev it is made and priced like any pass (regular-prices
+# with only AllPasses puts it on sale there). Live (2026-12-09, Derek's word "turn on whatever needed for live"): made
+# as 2113995724, its id in AllPassesRules, so the hold is lifted everywhere and the set is empty.
+OFF_SALE_UNTIL_SWITCH: set = set()
+
+
+def held_off_sale(our_key):
+    """Whether this run keeps our_key off sale: a key in OFF_SALE_UNTIL_SWITCH, on any target but dev."""
+    return our_key in OFF_SALE_UNTIL_SWITCH and os.environ.get("TARGET", "") != "dev"
 
 # Keys the launch sale never cuts (SaleRules.NO_SALE; change both together).
 NO_SALE = {"DoubleCoins", "AllPasses"}
@@ -356,7 +367,7 @@ def set_prices(kind, wanted, keys, universe, confirm, summary, sale):
         if not there:
             summary.append(f"skip {name}: not made on this experience yet")
             continue
-        held = our_key in OFF_SALE_UNTIL_SWITCH                     # stays off sale: price only, never put on sale
+        held = held_off_sale(our_key)                               # stays off sale: price only, never put on sale
         off_sale = FOR_SALE_OF.get(str(there[1])) is False and not held
         if there[2] == target and not off_sale:
             summary.append(f"ok {name}: already {target} Robux")

@@ -42,7 +42,7 @@ return function()
 	end
 
 	describe("AllPassesRules", function()
-		it("is not made anywhere until Derek makes it", function()
+		it("has no id outside the dev and live games", function()
 			expect(AllPassesRules.id()).to.equal(nil)
 			expect(AllPassesRules.KEY).to.equal("AllPasses")
 		end)
@@ -123,6 +123,16 @@ return function()
 				return if key == "Lou" then nil else PRICES[key]
 			end
 			expect(AllPassesRules.value(KEYS, made, owning({}), flags({}), missing, 599)).to.equal(
+				nil
+			)
+		end)
+		it("has no Shop card while the pass is not made or the switch is off", function()
+			local on = flags({ "allPasses", "coinLadder" })
+			local function withPrice(key: string): number?
+				return if key == "AllPasses" then 599 else PRICES[key]
+			end
+			expect(AllPassesRules.card(KEYS, made, owning({}), on, withPrice, false)).to.equal(nil) -- id 0 here
+			expect(AllPassesRules.card(KEYS, made, owning({}), flags({}), withPrice, false)).to.equal(
 				nil
 			)
 		end)

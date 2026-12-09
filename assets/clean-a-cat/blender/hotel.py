@@ -42,6 +42,9 @@ brings the butter frame and the open door leaf; this model has neither.
   CleanACat_Area_HotelWing  the hotel as the whole back of the building on the big and walk-in plots (#1987):
                            see the notes over WING_NAME below.
 
+  CleanACat_Area_HotelPlay  the wing twice as deep with no rooms: a lobby with the desk and a check-out rug, and an
+                           open playroom where the guests wander (#2544): see the notes over PLAY_NAME below.
+
 No rules here: prices, stays and which rooms are open are the game's.
 """
 
@@ -585,6 +588,346 @@ def hotel_wing_rbx_extras():
                            "GuestScale": {"Float64": GUEST_SCALE}}}
 
 
+
+# -- the playroom (issue 2544, switch hotelPlay) ---------------------------------------------------------------------
+# Derek, 2026-12-09: "make the cat hotels nicer. You can expand the back again to be like 2 times longer. It just feels
+# very cramped with all the stalls ... They can just check out at the front, and that's where you get your rewards.
+# And then you can have like a play area where the cats just wander from position to position" and "Don't want the
+# cat hotel to be like stalls ... lots of toys and places to run around or tunnels to run through or cat trees to
+# climb or cat beds to sit in ... or food bowls to eat from".
+# `CleanACat_Area_HotelPlay` is the wing with no rooms, twice as deep (the back wall at y 25.6, 12 studs past the
+# plot's back fence: the walk-in street's hedge and trees stand behind it, street.DEEP_YARD), laid out like the
+# cage-free playrooms of real cat hotels and cat cafes: a lobby at the front with the desk and a check-out rug, and
+# behind it one open playroom with three cat trees, four round beds, a tunnel, a feeding station with three bowls,
+# steps of wall shelves up the left wall, two window perches, a cat condo, scratching posts, toys and play rugs.
+# Same pivot and spot names as the wing for the way in, the desk and the bell. New Attachments:
+#   SpotHotelPlay1..N   where a guest cat may sit or lie while it plays, turned the way it faces there. The model's
+#                       attribute PlayKinds lists each spot's kind in order (bed, tree, tunnel, bowl, shelf, perch,
+#                       condo, toy), comma separated
+#   SpotHotelOut1..8    the check-out rug's cushions in front of the desk: where a cat whose stay is over waits
+# No SpotHotelRoom or SpotHotelSign: the game puts the guests' own bubble spots on the cats (HotelService).
+PLAY_NAME = "CleanACat_Area_HotelPlay"
+PLAY_YI, PLAY_Y1 = 24.8, 25.6     # the back wall's inner and outer face: twice the wing's depth from the spa wall
+PLAY_LOBBY = 7.2                  # the lobby's back edge: the playroom's rugs and toys stay behind it
+PLAY_OUT_Y = 6.5                  # the check-out rug's middle
+PLAY_OUT_X = (7.0, 11.0, 5.0, 13.0, 3.0, 15.0, 1.0, 17.0)       # its cushions, the first four nearest the desk
+PLAY_LAMPS = ((-6.0, 4.6), (6.0, 4.6), (18.0, 4.6), (30.0, 4.6), (-4.0, 15.5), (12.0, 15.5), (28.0, 15.5))
+SISAL, PLAYC = "cardboard", ("spa_bubblegum", "pastel_sky", "spa_mint", "pastel_butter", "pastel_lilac")
+PLAY_SPOTS = []                   # (kind, x, y, z, turn), filled as the pieces are built
+
+
+def _spot(kind, x, y, z, turn=0.0):
+    PLAY_SPOTS.append((kind, x, y, z, turn))
+
+
+def _play_shell(b, art):
+    """The wing's floor, walls, bands and roof, carried back to PLAY_YI."""
+    global WING_YI, WING_Y1
+    old = WING_YI, WING_Y1
+    WING_YI, WING_Y1 = PLAY_YI, PLAY_Y1
+    try:
+        _wing_shell(b, art)
+    finally:
+        WING_YI, WING_Y1 = old
+
+
+def _cat_tree(b, d, x, y, levels, col, turn=0.0):
+    """A cat tree: a carpeted base, sisal posts and offset platforms going up, a cup bed on top, a dangling toy."""
+    R = _RZ(turn)
+
+    def p(dx, dy):
+        v = R @ Vector((dx, dy, 0.0))
+        return x + v.x, y + v.y
+
+    b.box_base((x, y, FLOOR_UP - 0.01), (2.8, 2.8, 0.4), col, rot=R)
+    b.box_base((x, y, FLOOR_UP + 0.38), (2.5, 2.5, 0.06), "offwhite", bevel=False, rot=R)
+    z = FLOOR_UP + 0.44
+    offs = ((0.55, 0.55), (-0.6, -0.5), (0.5, -0.55))
+    for k, h in enumerate(levels):
+        ox, oy = offs[k % 3]
+        px, py = p(ox * 0.6, oy * 0.6)
+        top = FLOOR_UP + h
+        b.cyl_base((px, py, z - 0.02), 0.32, top - z + 0.04, SISAL, segments=10, bevel=False)
+        for j in range(3):                                         # sisal wraps: a darker ring now and then
+            d.cyl((px, py, z + (top - z) * (0.3 + 0.25 * j)), 0.335, 0.1, "caramel_wood", segments=10, bevel=False)
+        qx, qy = p(ox, oy)
+        last = k == len(levels) - 1
+        size = 2.0 if not last else 2.2
+        b.box_base((qx, qy, top), (size, size, 0.26), col, rot=R @ _RZ(15 * k))
+        b.box_base((qx, qy, top + 0.26), (size - 0.2, size - 0.2, 0.05 + 0.003 * k), "offwhite", bevel=False,
+                   rot=R @ _RZ(15 * k))
+        st = top + 0.31 + 0.003 * k
+        if last:                                                   # a cup bed on the top platform
+            d.ring((qx, qy, st + 0.18), 0.85, 0.22, 0.36, col, segments=12, bevel=False)
+            d.cyl_base((qx, qy, st - 0.005), 0.66, 0.1, "offwhite", segments=12, bevel=False)
+            _spot("tree", qx, qy, st + 0.1, turn)
+        else:
+            _spot("tree", qx, qy, st, turn)
+            # a pompom on a cord from the platform's edge
+            ex, ey = p(ox + 0.6, oy - 0.6)                            # well under the turned platform
+            d.box((ex, ey, top - 0.4), (0.04, 0.04, 1.0), "metal", bevel=False)    # 0.1 into the platform
+            d.sphere((ex, ey, top - 0.95), 0.18, PLAYC[(k + 2) % 5], segments=8, rings=5)
+        z = top + 0.26
+
+
+def _bed(b, d, x, y, col, k, turn=0.0):
+    """A round bed with a rolled rim and a cream cushion (the wing's bed, no bedside mat)."""
+    b.cyl_base((x, y, FLOOR_UP - 0.022), 1.4, 0.462, col, segments=14)          # its foot under the rugs' feet
+    b.cyl_base((x, y, FLOOR_UP + 0.4), 1.18, BED_TOP - FLOOR_UP - 0.4, "offwhite", segments=14, bevel=False)
+    for a in range(-80, 81, 32):
+        r = math.radians(90 + a + turn)
+        d.sphere((x + 1.18 * math.cos(r), y + 1.18 * math.sin(r), FLOOR_UP + 0.62), 0.36, col, segments=6, rings=4)
+    _spot("bed", x, y, BED_TOP, turn)
+
+
+def _tunnel(b, d, x, y, length=6.0, r=1.15, col="pastel_lilac"):
+    """A crinkle tunnel along X lying on the floor: an arch of slats with darker rings, open at both ends."""
+    n = 9
+    for k in range(n):
+        a = math.pi * (k + 0.5) / n                               # 0 to 180 degrees over the top
+        cz, cy = math.sin(a) * r, math.cos(a) * r
+        rot = Matrix.Rotation(a, 3, "X")          # thin across the radius, its height along the arch
+        b.box((x, y + cy, FLOOR_UP + cz), (length, 0.16, 2 * r * math.sin(math.pi / n / 2) * 1.08), col, bevel=False,
+              rot=rot)
+    for j in range(5):                                             # stripes around it
+        rx = x - length / 2 + 0.6 + j * (length - 1.2) / 4
+        for k in range(n):
+            a = math.pi * (k + 0.5) / n
+            cz, cy = math.sin(a) * (r + 0.09), math.cos(a) * (r + 0.09)
+            rot = Matrix.Rotation(a, 3, "X")          # thin across the radius, its height along the arch
+            d.box((rx, y + cy, FLOOR_UP + cz), (0.22, 0.06, 2 * (r + 0.09) * math.sin(math.pi / n / 2) * 1.08),
+                  "spa_bubblegum" if j % 2 else "offwhite", bevel=False, rot=rot)
+    _spot("tunnel", x, y, FLOOR_UP + 0.02, 90.0)                  # inside, looking out of one end
+    _spot("tunnel", x - length / 2 - 1.0, y, FLOOR_UP + 0.02, 90.0)
+
+
+def _feeding(b, d, x0, y):
+    """A feeding station against the back wall: a mint mat with a paw print, three bowls and a water fountain."""
+    d.box_base((x0 + 4.0, y, FLOOR_UP - 0.01), (9.0, 2.2, 0.07), "spa_mint", bevel=False)
+    d.box_base((x0 + 4.0, y, FLOOR_UP - 0.012), (8.6, 1.8, 0.086), "offwhite", bevel=False)
+    for k, (dx, food) in enumerate(((1.0, "kibble"), (3.5, "fish_blue"), (6.0, "kibble"))):
+        bx = x0 + dx
+        b.cyl_base((bx, y + 0.2, FLOOR_UP + 0.07), 0.6, 0.38, ("bowl_red", "pastel_sky", "spa_bubblegum")[k],
+                   segments=12, radius2=0.8)
+        d.cyl_base((bx, y + 0.2, FLOOR_UP + 0.4), 0.42, 0.08, food, segments=10, bevel=False)
+        _spot("bowl", bx, y - 1.25, FLOOR_UP + 0.02, 180.0)
+    fx = x0 + 8.0                                                  # the water fountain
+    b.cyl_base((fx, y + 0.2, FLOOR_UP + 0.07), 0.55, 0.5, "offwhite", segments=12)
+    d.cyl_base((fx, y + 0.2, FLOOR_UP + 0.56), 0.42, 0.05, "water", segments=10, bevel=False)
+    d.cyl_base((fx, y + 0.2, FLOOR_UP + 0.6), 0.1, 0.35, "pastel_sky", segments=6, bevel=False)
+
+
+def _shelves(b, d, x_wall, ys, zs, col):
+    """Steps of wall shelves on the left wall: each a plank on two brackets with a cushion pad."""
+    for k, (yy, zz) in enumerate(zip(ys, zs)):
+        z = FLOOR_UP + zz
+        xc = x_wall - 0.035 + 0.75                                 # into the wall past the wainscot: held by it
+        b.box_base((xc, yy, z), (1.5, 2.6, 0.24), "wood_light")
+        for sy in (-0.9, 0.9):
+            b.box_base((x_wall - 0.035 + 0.35, yy + sy, z - 0.55), (0.7, 0.2, 0.57), "caramel_wood", bevel=False)
+        d.box_base((xc + 0.05, yy, z + 0.24), (1.24, 2.3, 0.07 + 0.002 * k), col if k % 2 else "pastel_lilac",
+                   bevel=False)
+        if k >= len(ys) - 2:
+            _spot("shelf", xc + 0.05, yy, z + 0.31 + 0.002 * k, 270.0)
+
+
+def _perch(b, d, x, y_wall):
+    """A window perch on the back wall: an arched window over a padded sill shelf."""
+    wz = FLOOR_UP + 4.2                                           # an arched window: a butter frame, sky glass
+    d.box((x, y_wall - 0.04, wz), (2.8, 0.12, 2.6), RAIL, bevel=False)                # 0.02 into the wall
+    d.cyl((x, y_wall - 0.04, wz + 1.3), 1.4, 0.14, RAIL, segments=12, bevel=False, rot=_STAND)
+    d.box((x, y_wall - 0.1125, wz), (2.3, 0.065, 2.4), "pastel_sky", bevel=False)
+    d.cyl((x, y_wall - 0.12, wz + 1.2), 1.15, 0.07, "pastel_sky", segments=12, bevel=False, rot=_STAND)
+    d.box((x, y_wall - 0.16, wz + 0.4), (0.12, 0.04, 2.4), RAIL, bevel=False)      # the glazing bars
+    d.box((x, y_wall - 0.165, wz + 0.5), (2.3, 0.04, 0.12), RAIL, bevel=False)
+    z = FLOOR_UP + 2.4
+    b.box_base((x, y_wall - 0.8, z), (2.8, 1.6, 0.22), RAIL)
+    for sx in (-1.0, 1.0):
+        b.box_base((x + sx, y_wall - 0.4, z - 0.6), (0.2, 0.7, 0.62), "caramel_wood", bevel=False)
+    d.box_base((x, y_wall - 0.82, z + 0.22), (2.5, 1.36, 0.08), "spa_bubblegum", bevel=False)
+    _spot("perch", x, y_wall - 0.85, z + 0.3, 0.0)
+
+
+def _condo(b, d, x, y, turn=0.0):
+    """A cat condo: a boxy house with a round door, a cushion on its roof and a sisal corner."""
+    R = _RZ(turn)
+    b.box_base((x, y, FLOOR_UP - 0.01), (2.6, 2.6, 2.4), "pastel_butter", rot=R)
+    door = R @ Vector((0.0, -1.32, 0.0))
+    d.cyl((x + door.x, y + door.y, FLOOR_UP + 1.0), 0.72, 0.06, "fur_charcoal", segments=14, bevel=False,
+          rot=R @ _STAND)
+    d.ring((x + door.x * 1.01, y + door.y * 1.01, FLOOR_UP + 1.0), 0.86, 0.16, 0.08, "spa_bubblegum", segments=14,
+           bevel=False, rot=(R @ _STAND))
+    d.box_base((x, y, FLOOR_UP + 2.39), (2.3, 2.3, 0.12), "pastel_lilac", bevel=False, rot=R)
+    _spot("condo", x, y, FLOOR_UP + 2.51, turn)
+
+
+def _scratcher(b, d, x, y, col):
+    """A scratching post: a sisal post on a square base with a pompom on top."""
+    b.box_base((x, y, FLOOR_UP - 0.01), (1.4, 1.4, 0.24), col)
+    b.cyl_base((x, y, FLOOR_UP + 0.22), 0.3, 2.6, SISAL, segments=10, bevel=False)
+    b.cyl_base((x, y, FLOOR_UP + 2.8), 0.5, 0.16, col, segments=10, bevel=False)
+    d.sphere((x, y, FLOOR_UP + 3.16), 0.24, "offwhite", segments=8, rings=5)
+
+
+def _yarn(d, x, y, r, col):
+    """A ball of yarn with a loose end."""
+    d.sphere((x, y, FLOOR_UP + r), r, col, segments=10, rings=7)
+    d.ring((x, y, FLOOR_UP + r), r + 0.02, 0.05, 0.08, "offwhite", segments=10, bevel=False,
+           rot=Matrix.Rotation(0.6, 3, "X"))
+    d.box_base((x + r + 0.5, y + 0.2, FLOOR_UP + 0.005), (1.0, 0.06, 0.13), col, bevel=False, rot=_RZ(20))
+
+
+def _mouse(d, x, y, col, turn=0.0):
+    """A toy mouse: a body, two ears and a tail."""
+    R = _RZ(turn)
+    d.sphere((x, y, FLOOR_UP + 0.2), 0.22, col, segments=8, rings=5, scale=(1.5, 1, 1), rot=R)
+    for sy in (-0.12, 0.12):
+        e = R @ Vector((0.22, sy, 0.0))
+        d.cyl((x + e.x, y + e.y, FLOOR_UP + 0.38), 0.09, 0.03, "nose_bubblegum", segments=6, bevel=False,
+              rot=R @ Matrix.Rotation(math.pi / 2, 3, "Y"))
+    t = R @ Vector((-0.6, 0.0, 0.0))
+    d.box((x + t.x, y + t.y, FLOOR_UP + 0.035), (0.6, 0.04, 0.04), "nose_bubblegum", bevel=False, rot=R)
+
+
+def _track(b, d, x, y):
+    """A ball track: a round ring on the floor with two balls in it, a cat's batting toy."""
+    b.ring((x, y, FLOOR_UP + 0.12), 1.0, 0.36, 0.26, "spa_bubblegum", segments=14, bevel=False)
+    d.cyl_base((x, y, FLOOR_UP - 0.005), 0.66, 0.24, "offwhite", segments=12, bevel=False)
+    for a in (40.0, 220.0):
+        r = math.radians(a)
+        d.sphere((x + 0.82 * math.cos(r), y + 0.82 * math.sin(r), FLOOR_UP + 0.3), 0.17,
+                 "pastel_butter" if a < 100 else "pastel_sky", segments=8, rings=5)
+
+
+def _wand(b, d, x, y):
+    """A feather wand toy in a weighted stand, bent over with a feather tuft."""
+    b.cyl_base((x, y, FLOOR_UP - 0.024), 0.45, 0.214, "pastel_lilac", segments=10, bevel=False)   # under the rug
+    d.box_base((x, y, FLOOR_UP + 0.18), (0.08, 0.08, 2.7), "wood_light", bevel=False)
+    d.box((x + 0.55, y, FLOOR_UP + 2.6), (1.2, 0.05, 0.05), "metal", bevel=False, rot=Matrix.Rotation(0.5, 3, "Y"))
+    for k, col in enumerate(("spa_bubblegum", "pastel_sky", "pastel_butter")):
+        d.box((x + 1.1 + 0.03 * k, y + 0.08 * (k - 1), FLOOR_UP + 2.2 - 0.08 * k), (0.12, 0.06, 0.6), col, bevel=False,
+              rot=Matrix.Rotation(0.3 * (k - 1), 3, "X"))
+
+
+def _rug(d, x, y, r, cols, k):
+    """A round play rug in rings."""
+    for j, col in enumerate(cols):
+        d.cyl_base((x, y, FLOOR_UP - 0.01 - 0.002 * j), r * (1 - 0.3 * j), 0.05 + 0.014 * j + 0.001 * k, col,
+                   segments=18, bevel=False)
+
+
+def _plant(d, x, y, k=1.0):
+    d.cyl_base((x, y, FLOOR_UP - 0.01), 0.55 * k, 0.9 * k, "terracotta", segments=8, radius2=0.7 * k)
+    d.sphere((x, y, FLOOR_UP + 1.7 * k), 0.85 * k, "leaf_green", segments=8, rings=5)
+    d.sphere((x + 0.3 * k, y - 0.2 * k, FLOOR_UP + 2.5 * k), 0.6 * k, "leaf_dark", segments=8, rings=5)
+
+
+def _checkout(b, d):
+    """The check-out rug in front of the desk: a long butter runner with a paw cushion per waiting place."""
+    xs = sorted(PLAY_OUT_X)
+    x0, x1 = xs[0] - 1.0, xs[-1] + 1.0
+    d.box_base(((x0 + x1) / 2, PLAY_OUT_Y, FLOOR_UP - 0.01), (x1 - x0, 1.6, 0.07), RAIL, bevel=False)
+    d.box_base(((x0 + x1) / 2, PLAY_OUT_Y, FLOOR_UP - 0.012), (x1 - x0 - 0.3, 1.3, 0.086), "offwhite", bevel=False)
+    for k, x in enumerate(PLAY_OUT_X):
+        d.cyl_base((x, PLAY_OUT_Y, FLOOR_UP + 0.07), 0.62, 0.1 + 0.002 * k, PLAYC[k % 4], segments=12, bevel=False)
+
+
+def _play_room(b, d):
+    PLAY_SPOTS.clear()
+    xa, xb = WING_X[0] + WING_SIDE_T, WING_X[1] - WING_SIDE_T     # -12 to 36
+    # play rugs first: the beds and toys stand on top of them
+    _rug(d, 11.0, 15.0, 4.6, ("pastel_lilac", "offwhite", "spa_bubblegum"), 1)
+    _rug(d, -5.0, 11.5, 3.0, ("spa_mint", "offwhite"), 2)
+    _rug(d, 27.0, 10.5, 3.0, ("pastel_sky", "offwhite"), 3)
+    # cat trees: two tall ones in the back corners and a small one in the middle
+    _cat_tree(b, d, xa + 3.6, PLAY_YI - 3.6, (2.0, 4.0, 6.0), "spa_bubblegum", 0.0)
+    _cat_tree(b, d, xb - 3.6, PLAY_YI - 3.6, (2.2, 4.3, 6.4), "pastel_sky", 0.0)
+    _cat_tree(b, d, 19.5, 12.2, (1.8, 3.6), "spa_mint", 0.0)
+    # beds round the room
+    _bed(b, d, -5.0, 11.5, "spa_mint", 1, 0.0)
+    _bed(b, d, 27.0, 10.5, "pastel_sky", 2, 0.0)
+    _bed(b, d, 4.0, 21.8, "spa_bubblegum", 3, 0.0)
+    _bed(b, d, 11.0, 20.0, "pastel_butter", 4, 0.0)
+    # the tunnel across the middle rug's left side, the feeding station on the back wall
+    _tunnel(b, d, 3.0, 15.5)
+    _feeding(b, d, 16.0, PLAY_YI - 1.3)
+    # shelves up the left wall, window perches on the back wall, a condo on the right
+    _shelves(b, d, xa, (9.5, 12.5, 15.5, 18.5), (1.6, 3.2, 4.8, 6.4), "spa_bubblegum")
+    _perch(b, d, -2.5, PLAY_YI)
+    _perch(b, d, 9.0, PLAY_YI)
+    _condo(b, d, xb - 2.2, 15.0, 270.0)
+    _scratcher(b, d, -9.0, 9.0, "pastel_butter")
+    _scratcher(b, d, 33.5, 9.2, "spa_mint")
+    # toys
+    _yarn(d, 12.4, 13.0, 0.4, "spa_bubblegum")
+    _spot("toy", 11.8, 14.6, FLOOR_UP + 0.07, 180.0)
+    _yarn(d, 23.5, 19.0, 0.32, "pastel_sky")
+    _mouse(d, 9.5, 16.8, "fur_grey", 30.0)
+    _spot("toy", 8.6, 15.6, FLOOR_UP + 0.07, 220.0)
+    _track(b, d, 24.0, 15.2)
+    _spot("toy", 24.0, 13.6, FLOOR_UP + 0.02, 180.0)
+    _wand(b, d, 14.5, 17.8)
+    _mouse(d, -1.0, 20.0, "fur_cream", -60.0)
+    # plants in the lobby's corners
+    _plant(d, xa + 1.0, 1.6)
+    _plant(d, xb - 1.0, 1.6)
+    _plant(d, 31.0, PLAY_YI - 1.0, 0.85)
+
+
+def _play_lamps(mat):
+    """Pendant lamps over the lobby and the playroom; the warm parts are `_Bulbs`, lit at night."""
+    b, g = Builder(), Builder()
+    for px, py in PLAY_LAMPS:
+        b.cyl_base((px, py, 9.5), 0.06, WING_H + 0.02 - 9.5, "metal", segments=6, bevel=False)
+        b.cyl_base((px, py, 8.8), 1.1, 0.7, RAIL, segments=10, radius2=0.4, bevel=False)
+        g.sphere((px, py, 8.75), 0.5, "lamp_warm", segments=8, rings=5)
+    return [_tris(b.finalize(PLAY_NAME + "_Lamp_Decor", mat)), _tris(g.finalize(PLAY_NAME + "_Bulbs", mat))]
+
+
+def _paw_art(art, d):
+    """Paw prints and a fish on the side walls over the wainscot, as a cat cafe's walls have."""
+    for k, y in enumerate((5.0, 21.0)):
+        for sx, x in ((1, WING_X[0] + WING_SIDE_T), (-1, WING_X[1] - WING_SIDE_T)):
+            if sx == 1 and y > 8:
+                continue                                           # the shelves are on the left wall there
+            d.cyl((x + sx * 0.02, y, 5.2), 0.45, 0.06, PLAYC[k], segments=10, bevel=False,     # 0.01 into the wall
+                  rot=Matrix.Rotation(math.pi / 2, 3, "Y"))
+            for dy, dz in ((-0.5, 0.72), (0.0, 0.9), (0.5, 0.72)):
+                d.cyl((x + sx * 0.02, y + dy, 5.2 + dz), 0.17, 0.06, PLAYC[k], segments=8, bevel=False,
+                      rot=Matrix.Rotation(math.pi / 2, 3, "Y"))
+
+
+def build_hotel_play(mat):
+    b, a, d = Builder(), Builder(), Builder()
+    _play_shell(b, a)
+    _play_room(b, d)
+    _wing_desk(b, d)
+    _checkout(b, d)
+    _paw_art(a, d)
+    return [_tris(b.finalize(PLAY_NAME, mat)), _tris(a.finalize(PLAY_NAME + "_WallArt", mat)),
+            _tris(d.finalize(PLAY_NAME + "_Decor", mat))] + _play_lamps(mat)
+
+
+def hotel_play_rbx_extras():
+    def at(x, y, z=FLOOR_UP, turn=0.0):
+        return Matrix.Translation((x, y, z)) @ Matrix.Rotation(math.radians(turn), 4, "Z")
+    if not PLAY_SPOTS:                                             # the spots are noted while the room is built
+        _play_room(Builder(), Builder())
+    d2 = (WING_DOOR2[0] + WING_DOOR2[1]) / 2
+    atts = [(PLAY_NAME, "SpotHotelEnter", at(0.0, RY0 + 1.6)),
+            (PLAY_NAME, "SpotHotelEnter2", at(d2, RY0 + 1.6)),
+            (PLAY_NAME, "SpotHotelDesk", at(WING_MAT[0], WING_MAT[1], FLOOR_UP + 0.1)),
+            (PLAY_NAME, "SpotHotelBell", at(WING_DESK[0] - 1.1, WING_DESK[1] + 0.3, FLOOR_UP + 3.2))]
+    for k, x in enumerate(PLAY_OUT_X):
+        atts.append((PLAY_NAME, f"SpotHotelOut{k + 1}", at(x, PLAY_OUT_Y, FLOOR_UP + 0.17)))
+    for k, (_, x, y, z, turn) in enumerate(PLAY_SPOTS):
+        atts.append((PLAY_NAME, f"SpotHotelPlay{k + 1}", at(x, y, z, turn)))
+    return {"attachments": atts,
+            "attributes": {"FloorUp": {"Float64": FLOOR_UP}, "Rooms": 0, "Play": {"Bool": True},
+                           "PlayKinds": ",".join(s[0] for s in PLAY_SPOTS),
+                           "GuestScale": {"Float64": GUEST_SCALE}}}
+
+
 DOOR_BUILD = "CleanACat_Area_BackDoorBuilding"
 
 
@@ -663,7 +1006,7 @@ def suitcase_rbx_extras():
     return {"attachments": [(CASE, "Grip", Matrix.Translation((0.0, 0.0, 0.9)))]}
 
 
-ASSETS = {NAME: (build_hotel, 7500), WING_NAME: (build_hotel_wing, 14000), CASE: (build_suitcase, 300),
+ASSETS = {NAME: (build_hotel, 7500), WING_NAME: (build_hotel_wing, 14000), PLAY_NAME: (build_hotel_play, 20000), CASE: (build_suitcase, 300),
           DOOR_BUILD: (build_door_building, 3200)}
-EXTRAS = {NAME: hotel_rbx_extras, WING_NAME: hotel_wing_rbx_extras, CASE: suitcase_rbx_extras,
+EXTRAS = {NAME: hotel_rbx_extras, WING_NAME: hotel_wing_rbx_extras, PLAY_NAME: hotel_play_rbx_extras, CASE: suitcase_rbx_extras,
           DOOR_BUILD: door_building_rbx_extras}

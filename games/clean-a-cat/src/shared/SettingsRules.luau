@@ -56,6 +56,21 @@ function SettingsRules.defaults(): Settings
 	return table.clone(SettingsRules.DEFAULTS) :: Settings
 end
 
+-- (switch halfVolume, issue 2530, Derek 2026-12-09: "usually 100% is too loud") A player who has not moved the
+-- Music or Sounds slider yet starts at START_LEVEL on both; a saved or moved level always wins.
+SettingsRules.HALF_FLAG = "halfVolume"
+SettingsRules.START_LEVEL = 0.5
+
+-- The defaults a fresh player starts with: both sliders at START_LEVEL when `half`, else DEFAULTS.
+function SettingsRules.startDefaults(half: boolean): Settings
+	local out = SettingsRules.defaults()
+	if half then
+		out.music = SettingsRules.START_LEVEL
+		out.sounds = SettingsRules.START_LEVEL
+	end
+	return out
+end
+
 -- A HUD size from anything; a missing or broken value is "normal".
 function SettingsRules.hudSize(raw: unknown): HudSize
 	if raw == "small" then

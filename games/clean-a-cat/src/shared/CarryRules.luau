@@ -38,6 +38,11 @@ CarryRules.PLACE_REACH = 16 -- studs, flat, from the tub's spot; the client's pr
 -- it for range. Once per carry: after an ask the player must step out past AUTO_REARM_REACH before it asks again.
 CarryRules.AUTO_PLACE_FLAG = "autoTubDrop"
 CarryRules.AUTO_PLACE_REACH = 7 -- studs, flat, from the tub's spot
+-- (switch tubNoPill, issue 2595, Derek 2026-12-09: "no need to show the put in tub button") the walk-up drop runs
+-- with this switch too, the tub's pill is not drawn (a prompt with PILL_HIDDEN set: PromptController skips it), and the
+-- opening's kitten goes in the same way (OpeningController).
+CarryRules.NO_PILL_FLAG = "tubNoPill"
+CarryRules.PILL_HIDDEN = "PillHidden"
 CarryRules.AUTO_REARM_REACH = 9 -- studs, flat: a step back out of the tub's reach before a second try
 -- (switch loafCarry, issue 1138) Derek 2026-11-27: every carried cat lies in the arms as a loaf, like Suds, for the
 -- player and for the helpers. A kind's held loaf is CleanACat_Cat_<Kind>_Dirty_Loaf (dirty, the take and the fetch)

@@ -47,8 +47,30 @@ Rules and spot table: studio-tools/the game repo skill `.claude/skills/studio-te
 - Capture with screen_capture, from the default play camera or a scripted one. Close-ups: bind a RenderStep after the camera (priority Last+5) setting CFrame and FieldOfView each frame, and hide the PlayerGui ScreenGuis. screen_capture camera_position can leave the camera stuck Scriptable and is often ignored in the wash view. Captures land in C:\Users\Derek\.claude\projects\C--Users-Derek-Downloads\<session id>\tool-results\mcp-Roblox_Studio-blob-*.jpg; copy them with readable names.
 - Draft PR recipe: `git worktree add -b qa/<topic> <scratchpad>/wt/qa-bNN origin/main`; pictures and README.md in docs/playtests/captures/bNN-<topic>-<sha>/ (Motion-FX pass used docs/vfx/clean-a-cat/); commit with the Co-Authored-By line; push; `gh pr create --draft`; body starts with the two attribution lines. Check every picture for names (only the tester name). No assignee, no review request, never merge, docs only. README style: setup block (build sha, place, switches, seeds, frame, input method), PASS/FAIL tables with numbers, then the console.
 
+## rbx-studio bridge
+The rbx-studio MCP (EL4CTEO's package, 1.3.0, port 44755) is a second Studio bridge, separate from Roblox's built-in StudioMCP.exe that the Roblox_Studio tools use. Written 2026-12-09.
+- Parts:
+  - The server is `C:\Users\Derek\Downloads\roblox\tools\rbx-studio-mcp\node_modules\@el4cteo\rbx-studio-mcp-win32-x64\bin\rbx-studio-mcp.exe`.
+  - The Studio plugin is `%LOCALAPPDATA%\Roblox\Plugins\StudioMCP.rbxmx`.
+  - The server is set up as a stdio MCP in `~/.claude.json` for the project folder `C:/Users/Derek/Downloads/roblox/Clean-a-Cat` only.
+- How it runs: the server listens on 127.0.0.1:44755 only while a Claude Code chat opened in that folder is running it. With no such chat, the Studio panel loops through "connecting", "disconnected", "stream error -1" and "nothing is listening". That is normal, not a fault.
+- Start it:
+  1. Run `claude` in a terminal in `C:\Users\Derek\Downloads\roblox\Clean-a-Cat` and leave it open.
+  2. The first time, Claude Code shows two prompts. Only Derek answers them: a thread never answers a safety prompt for him. Once answered, later starts skip them.
+     - "Do you trust this folder?": pick "Yes, I trust this folder".
+     - "New MCP server found in this project: roblox-devforum" (from the repo's `.mcp.json`): pick "Continue without using this MCP server". The bridge does not need it.
+  3. Open Studio with any place. On 2026-12-09 no 127.0.0.1 prompt appeared; accept it if the plugin asks. The rbx-studio panel shows "Connected", "Port 44755", "1 agent" and the place name. A thread can read that panel text with a read-only execute_luau on PluginGuiService (the widget titled rbx-studio). The bridge keeps listening after Studio closes.
+- Check it:
+  - Run the server exe with `doctor` (30 s). It checks the server, the plugin and the bridge.
+  - `netstat -ano | findstr 44755` shows LISTENING while a chat runs it.
+- When it fails:
+  - Nothing on 44755 with a chat open: the chat may have started in another folder. Look for rbx-studio in that chat's `/mcp` list.
+  - Something else holds 44755: start with `--port <other>` and set the same port in the Studio panel.
+  - Never start a stray copy by hand. It would hold the port against the real chat.
+- Rules: read-only calls only, unless the issue says otherwise. No sync push, script_edit, universe, datastore or product tools, and never a key.
+
 ## Known quirks
-240 fps cap, quality level 21; no lowest graphics level from script; no phone speed or memory (Stats memory is Studio's whole process). No iPhone 12 preset; portrait presets exist but the game locks landscape. Text filter passes everything. One player per local place: no second client, rejoin, join/leave, favourite or purchase prompts (never tap Favourite or buy). No real touch; mouse arrives as touch; drags must be slow (about 10 px per 50 to 100 ms). Screen control denied for Studio and its prompts time out. Smart App Control blocks unsigned exe files; RbxSync vetted and skipped. A Bash sleep over a few seconds is blocked: use until-loops. Each scratch window is 1.5 to 3 GB: keep one open. Never run a multi-second execute_luau during the opening (the MCP resets CameraType and leaves the camera Scriptable). Keyboard tool timing drifts: use scripted actions for timed sequences. AutoJumpEnabled is true on touch (anything under 7.2 studs hops).
+240 fps cap, quality level 21; no lowest graphics level from script; no phone speed or memory (Stats memory is Studio's whole process). No iPhone 12 preset; portrait presets exist but the game locks landscape. Text filter passes everything. One player per local place: no second client, rejoin, join/leave, favourite or purchase prompts (never tap Favourite or buy). No real touch; mouse arrives as touch; drags must be slow (about 10 px per 50 to 100 ms). Screen control denied for Studio and its prompts time out. Smart App Control blocks unsigned exe files; RbxSync vetted and skipped. A Bash sleep over a few seconds is blocked: use until-loops. Each scratch window is 1.5 to 3 GB: keep one open. Never run a multi-second execute_luau during the opening (the MCP resets CameraType and leaves the camera Scriptable). Keyboard tool timing drifts: use scripted actions for timed sequences. AutoJumpEnabled is true on touch (anything under 7.2 studs hops). For video, use the Roblox_Studio video_capture tool (Studio's own capture, up to 30 s a take), not a desktop grabber such as ffmpeg gdigrab: a desktop grab records whatever window is in front, and the Claude app or Derek's own windows end up in the take. screen_capture and video_capture show a dark world while Studio is minimized. Restoring Studio behind the other windows (ShowWindow 4, then SetWindowPos HWND_BOTTOM) is enough to render, and leaves Derek's screen alone. Never make Studio topmost.
 
 ## Cleanup rules
 Never save or publish a place; nothing touches dev or live; no passwords or codes; no live servers. Close scratch windows by PID only after the title check. Remove worktrees with `git worktree remove` from the clone; delete local branches only once their PR is closed or merged.

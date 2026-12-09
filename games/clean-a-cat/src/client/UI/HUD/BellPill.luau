@@ -17,6 +17,7 @@ local BellViewRules =
 
 local Icons = require(script.Parent:WaitForChild("Icons"))
 local Kit = require(script.Parent.Parent:WaitForChild("Kit"))
+local TextInk = require(script.Parent.Parent:WaitForChild("TextInk"))
 
 local BellPill = {}
 
@@ -70,7 +71,9 @@ local function redraw()
 	p.amount.Text = state.text
 	p.amount.TextSize = text
 	local left = LEAD + bell + GAP
-	p.amount.Position = UDim2.fromOffset(left, -2)
+	-- (textInk) a thicker outline reaches higher: the number sits lower by as much, clear of the pill's round end
+	local edge = TextInk.edge(text, OUTLINE / 2)
+	p.amount.Position = UDim2.fromOffset(left, -2 + math.max(0, edge - OUTLINE / 2))
 	p.bar.Position = UDim2.fromOffset(left, height - BAR.Y - 2)
 	p.bar.Size = UDim2.fromOffset(BAR.X, BAR.Y)
 	p.fill.Size = UDim2.fromScale(state.fill, 1)
@@ -80,7 +83,8 @@ local function redraw()
 	p.moon.Size = UDim2.fromOffset(MOON, MOON)
 	p.moon.Position = UDim2.fromOffset(left + BAR.X + 4, height - BAR.Y / 2 - 2)
 	local words = TextService:GetTextSize(state.text, text, Kit.FONT, Vector2.new(10000, 1000)).X
-	local right = math.max(words + OUTLINE, BAR.X + (if state.full then MOON + 4 else 0))
+	-- (textInk) the number's outline grows with its size: room for it both sides
+	local right = math.max(words + 2 * edge, BAR.X + (if state.full then MOON + 4 else 0))
 	p.frame.Size = UDim2.fromOffset(left + right, height)
 	-- a real 44 px tall tap area however small the pill is drawn
 	p.tap.Size = UDim2.new(1, 8, 0, math.max(height + 8, math.ceil(MIN_TAP / math.max(scale, 0.1))))

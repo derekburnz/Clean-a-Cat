@@ -165,8 +165,11 @@ local function openNow(): boolean
 end
 local CRATE_TOP, CRATE_BOTTOM = Color3.fromHex("7BE85A"), Color3.fromHex("3DBF3F") -- the shared green button
 local CRATES_H = 56 -- design px: the crates row
+local CRATE_BANG_FLAG = "crateBang" -- (issue 2607) the crates row's red "!" and the Cats button's
 local FACES_FLAG = "petFaces"
 local ASLEEP = Color3.fromHex("DDEBFF") -- the hotel window's asleep blue
+local ZZZ_DOWN = 12 -- design px: the "Zzz" plate's middle below the picture's top, so the list never cuts its top
+local ZZZ_LEFT = -6 -- design px: its middle left of the picture's edge, so most of it stands off the picture
 local pets: { CrateRules.Pet } = {}
 local hired: { [string]: boolean } = {}
 local away: { [number]: boolean } = {} -- (hotelPets, issue 2001) the pets asleep in the Cat Hotel, by id
@@ -589,13 +592,14 @@ local function drawTile(
 		tick.ZIndex = 3
 		Icons.draw("Check", tick)
 	end
-	-- (hotelPets) "Zzz" along the picture's foot while one of them is asleep in the Cat Hotel: it cannot go to a
-	-- slot or be fused until it is collected, and the mark says why before a tap does
+	-- (hotelPets) "Zzz" while one of them is asleep in the Cat Hotel: it cannot go to a slot or be fused until it is
+	-- collected, and the mark says why before a tap does. Issue 2398: a small plate on the picture's top left corner,
+	-- mostly off the picture (beside the slot tick when there is one), so it never hides the cat's face
 	local asleep = HotelViewRules.asleep(group.ids, away)
 	if asleep > 0 then
 		local zzz = words("Asleep", pic, 18)
-		zzz.AnchorPoint = Vector2.new(0.5, 1)
-		zzz.Position = UDim2.new(0.5, 0, 1, 4)
+		zzz.AnchorPoint = Vector2.new(0.5, 0.5)
+		zzz.Position = UDim2.fromOffset(if #group.slots > 0 then 30 else ZZZ_LEFT, ZZZ_DOWN)
 		zzz.AutomaticSize = Enum.AutomaticSize.X
 		zzz.Size = UDim2.fromOffset(0, 24)
 		zzz.BackgroundTransparency = 0
@@ -992,6 +996,11 @@ function PetsWindow.redraw()
 				else LiveFlags.isOn(CrateViewRules.BUY_FLAG)
 		)
 	p.crates.Visible = cratesOn
+	-- (crateBang, issue 2607) a red "!" on the crate while one waits; gone once every crate is opened
+	local bang = p.crates:FindFirstChild("Alert") :: GuiObject?
+	if bang then
+		bang.Visible = cratesOn and crateCount > 0 and LiveFlags.isOn(CRATE_BANG_FLAG)
+	end
 	-- (cratePics, issue 1937) the held crate type's own picture
 	local crateIcon = CrateRules.icon(crateKind)
 	if p.cratePic:GetAttribute("Shows") ~= crateIcon then
@@ -1214,6 +1223,22 @@ function PetsWindow.build(root: Instance): Frame
 	cratePic.Size = UDim2.fromOffset(CRATES_H - 14, CRATES_H - 14)
 	Icons.draw("Crate", cratePic)
 	cratePic:SetAttribute("Shows", "Crate")
+	-- (crateBang) the red "!" on the crate picture's top right while a crate waits to be opened
+	local crateBang = Instance.new("TextLabel")
+	crateBang.Name = "Alert"
+	crateBang.AnchorPoint = Vector2.new(0.5, 0.5)
+	crateBang.Position = UDim2.fromOffset(CRATES_H - 12, 11)
+	crateBang.Size = UDim2.fromOffset(20, 20)
+	crateBang.BackgroundColor3 = Color3.fromHex("E83A3A")
+	crateBang.Font = Kit.FONT
+	crateBang.Text = "!"
+	crateBang.TextColor3 = Kit.WHITE
+	crateBang.TextSize = 15
+	crateBang.ZIndex = 5
+	crateBang.Visible = false
+	Kit.corner(crateBang, UDim.new(0.5, 0))
+	Kit.stroke(crateBang, 2).ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	crateBang.Parent = crates
 	local cratesButton = Window.button("LookInside", "Look inside", crates, CRATE_TOP, CRATE_BOTTOM)
 	cratesButton.AnchorPoint = Vector2.new(1, 0.5)
 	cratesButton.Position = UDim2.new(1, -6, 0.5, 0)

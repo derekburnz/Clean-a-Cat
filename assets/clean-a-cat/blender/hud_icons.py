@@ -28,6 +28,8 @@ bell), Crate (the pet crate of crates.py, simplified: slats, a lilac lid with ca
 bow) and Helpers (Jo of the real staff, spa_staff.py, in the headband and the bib apron; the Helpers button used the
 older Helper picture, which has neither). Each was checked at 36 px.
 
+Drop (#2494) is the Drop pill's picture: a butter arrow pointing down onto a sky-blue pad. Checked at 28 px.
+
 Three for the build menu's tabs (#1716): TabBuildings (a little house with a pointed pink roof), TabDecor (a potted
 pink flower) and TabUpgrades (a fat green up arrow with a gold star). Each was checked at 32 px.
 
@@ -38,6 +40,12 @@ QuestSpecial (a cat in a crown). Each was checked at 24 px.
 Bell (#2052) is Winter Bells' currency: a gold bell with a red bow and holly, for the HUD counter and the prices.
 GachaGlobe (#2242) is the Winter Bells snow globe, for the Gacha window's roll cards and the Christmas Pass: a blue
 globe on a wide red stand, a tiny snowy spa and a tree inside. Checked at 48 and 24 px.
+
+CatPassTicket (#2565) is the CatPass top bar button, in place of the paw: a mint ticket with cat ears, a gold star
+and a bubblegum stub. Checked at 48 and 28 px.
+
+Finish (#2464) is Finish now, on the CatPass credits and a build's pill: a little house under a scaffold with a gold
+fast-forward badge. Checked at 48 and 28 px.
 
 HelpersTeam (#1110) is the Helpers button: two staff heads side by side, so it is never one helper. The apron (#929)
 and the other #1110 options were removed on 2026-11-28.
@@ -713,6 +721,82 @@ def calendar(mat):
     return _fin(b, "Calendar", mat)
 
 
+def _ticket_pts(x0, x1, h, notch, corner, left_notch, right_notch, n=8):
+    """A ticket's edge, anticlockwise from the bottom left: rounded corners, and a half round bite out of the
+    middle of a side where asked (the notches of a torn-off pass)."""
+    pts = []
+
+    def arc(cx, cy, r, a0, a1, steps):
+        for i in range(steps + 1):
+            a = math.radians(a0 + (a1 - a0) * i / steps)
+            pts.append((cx + r * math.cos(a), cy + r * math.sin(a)))
+
+    z0, z1 = -h / 2, h / 2
+    arc(x0 + corner, z0 + corner, corner, 180, 270, n // 2)            # bottom left corner
+    arc(x1 - corner, z0 + corner, corner, 270, 360, n // 2)            # bottom right corner
+    if right_notch:
+        for i in range(n + 1):                                        # the bite in the right side, going up
+            a = math.radians(270 - 180 * i / n)
+            pts.append((x1 + notch * math.cos(a), notch * math.sin(a)))
+    arc(x1 - corner, z1 - corner, corner, 0, 90, n // 2)               # top right corner
+    arc(x0 + corner, z1 - corner, corner, 90, 180, n // 2)             # top left corner
+    if left_notch:
+        for i in range(n + 1):                                        # the bite in the left side, going down
+            a = math.radians(90 - 180 * i / n)
+            pts.append((x0 + notch * math.cos(a), notch * math.sin(a)))
+    return pts
+
+
+def catpass_ticket(mat):
+    """The CatPass button (#2565, Derek 2026-12-09: "I don't like the paw icon. Make it more high quality one"): a
+    fat mint pass ticket with two cat ears on its top edge, so it reads as the cats' pass, a big gold star on its
+    face, and a bubblegum stub past a row of cream perforation dots, with a round bite out of each end. Wide and low,
+    no hand, no money sign, no words. Checked at 48 and 28 px."""
+    b = Builder()
+    h, depth = 1.7, 0.42
+    split = 0.62                                                                       # where the stub tears off
+    for x0, x1, swatch, left in ((-1.5, split - 0.03, "spa_mint", True), (split + 0.03, 1.5, "spa_bubblegum", False)):
+        mid = (x0 + x1) / 2                       # prism fans from its centre, so each piece is drawn about its own
+        pts = _ticket_pts(x0 - mid, x1 - mid, h, 0.26, 0.2, left, not left)
+        b.prism((mid, 0, 0), pts, depth, swatch, bevel=True, rot=X)                   # the pass, then the stub
+    for k in range(5):                                                                 # the perforation
+        b.cyl((split, -depth / 2 - 0.02, -0.6 + k * 0.3), 0.07, 0.08, "spa_cream", segments=10, bevel=False, rot=X)
+    for sx in (-1, 1):                                                                 # the ears
+        cx = -0.45 + sx * 0.6
+        b.prism((cx, 0, h / 2 + 0.16), [(-0.36, -0.3), (0.36, -0.3), (sx * 0.08, 0.4)], depth * 0.9, "spa_mint",
+                bevel=True, rot=X)
+        b.prism((cx + sx * 0.02, -depth * 0.45 - 0.02, h / 2 + 0.12), [(-0.17, -0.16), (0.17, -0.16),
+                (sx * 0.04, 0.2)], 0.06, "spa_bubblegum", bevel=False, rot=X)          # pink inside each ear
+    b.star((-0.45, -depth / 2 - 0.08, -0.05), 0.62, 0.3, 0.2, "gold_mid", rot=X)        # the star
+    b.star((1.06, -depth / 2 - 0.04, 0.0), 0.26, 0.13, 0.1, "spa_cream", rot=X)          # a small star on the stub
+    _twinkle(b, -1.08, -depth / 2 - 0.1, 0.5, 0.2)
+    return _fin(b, "CatPassTicket", mat, tilt=-8.0)
+
+
+def finish(mat):
+    """Finish now (#2464): a build done at once, for the CatPass credit tiles and a build's Finish now pill. A little
+    cream house under its pink roof with a sky-blue scaffold pole still at one corner (a build site, not the Home or
+    TabBuildings house), and a big gold fast-forward mark, two fat arrows on a round mint badge, in front of its
+    lower right, with the set's twinkle. No hands, no clock, no words: the arrows say "fast", the house says "build".
+    Checked at 48 and 28 px."""
+    b = Builder()
+    b.box((-0.35, 0.3, 0.75), (2.0, 1.2, 1.5), "spa_cream")                               # the walls
+    b.box((-0.35, 0.3, 0.1), (2.3, 1.4, 0.2), "velvet_lilac")                             # the step
+    b.prism((-0.35, 0.3, 1.45), [(-1.35, 0.0), (1.35, 0.0), (0.0, 1.1)], 1.5, "nose_bubblegum", rot=X)   # the roof
+    b.box((-0.85, -0.32, 0.62), (0.56, 0.1, 0.9), "bow_mint")                             # the door
+    for x in (-1.5, 0.8):                                                                # the scaffold: two poles
+        b.box((x, -0.35, 1.25), (0.16, 0.16, 2.5), "spa_sky")
+    b.box((-0.35, -0.35, 2.42), (2.62, 0.2, 0.2), "spa_sky")                              # and its plank, over them
+    c = (0.8, -0.75, 0.5)
+    b.cyl(c, 1.06, 0.3, "spa_cream", segments=32, rot=X)                                  # the badge's rim
+    b.cyl((c[0], c[1] - 0.06, c[2]), 0.92, 0.3, "spa_mint", segments=32, rot=X)           # the badge
+    arrow = [(-0.33, -0.48), (0.3, 0.0), (-0.33, 0.48)]
+    for dx in (-0.27, 0.27):                                                             # the two arrows
+        b.prism((c[0] + dx, c[1] - 0.26, c[2]), arrow, 0.2, "fur_golden", bevel=True, rot=X)
+    _twinkle(b, 1.55, -0.9, 1.5, 0.3)
+    return _fin(b, "Finish", mat)
+
+
 def crate(mat):
     """The pet crate (crates.py, simplified): wooden slats in a lilac frame, a lilac lid with two cat ears and a
     gold paw latch on the front."""
@@ -732,6 +816,20 @@ def crate(mat):
     b.cyl((0, -d / 2 - 0.1, 1.02), 0.44, 0.12, "gold_mid", segments=18, rot=X)           # the latch
     _paw(b, 0, -d / 2 - 0.18, 1.0, 0.15, "spa_cream", rot=Matrix.Rotation(math.radians(90), 3, "X"), depth=0.05)
     return _fin(b, "Crate", mat)
+
+
+def drop(mat):
+    """The Drop pill's picture (#2494): a fat butter arrow pointing down onto a round sky-blue pad, the place a
+    carried cat goes back to. Our own build of the drop picture in the owner's Catch a Cat Cafe (an arrow onto a
+    pad), in Bubble Pastel colours, in place of the pet crate the pill used to show (Derek, 2026-12-09: "its a
+    crate for some reason"). One plain shape: checked at 28 px."""
+    b = Builder()
+    b.cyl((0, 0, -0.12), 1.55, 0.24, "spa_sky", segments=32)                             # the pad
+    b.cyl((0, 0, 0.02), 1.15, 0.04, "bubble", segments=32, bevel=False)                  # its pale top
+    b.box((0, 0, 2.5), (1.0, 0.7, 1.6), "fur_golden")                                    # the shaft
+    b.prism((0, 0, 1.317), [(1.3, 0.483), (-1.3, 0.483), (0.0, -0.967)], 0.7, "fur_golden", bevel=True, rot=X)
+    b.box((-0.18, -0.36, 2.55), (0.2, 0.05, 1.0), "foam", bevel=False)                  # a glint down the shaft
+    return _fin(b, "Drop", mat)
 
 
 def bow(mat):
@@ -1163,7 +1261,10 @@ BUILDERS = {                                       # name -> (builder, (yaw, pit
     "Shop": (shop, (-22.0, 14.0)),
     "Pets": (pets, (-14.0, 8.0)),
     "Crate": (crate, (-28.0, 20.0)),
+    "Drop": (drop, (-14.0, 20.0)),                    # the Drop pill (#2494), in place of the crate
     "Calendar": (calendar, (-12.0, 8.0)),            # the CatPass days left (#1883)
+    "CatPassTicket": (catpass_ticket, (-14.0, 8.0)),  # the CatPass top bar button (#2565), in place of the paw
+    "Finish": (finish, (-14.0, 8.0)),                # Finish now on CatPass credits and the build pill (#2464)
     "Bow": (bow, (-10.0, 6.0)),
     "Helpers": (helpers, (-18.0, 10.0)),
     "HeartOutline": (heart_outline, (-14.0, 8.0)),   # the like how-to's pictures (#869), no hands

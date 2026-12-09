@@ -11,6 +11,7 @@ local BuildRules = require(script.Parent:WaitForChild("BuildRules"))
 local CatalogueRules = require(script.Parent:WaitForChild("CatalogueRules"))
 local SpaTierRules = require(script.Parent:WaitForChild("SpaTierRules"))
 local ToolRules = require(script.Parent:WaitForChild("ToolRules"))
+local WaitWindowRules = require(script.Parent:WaitForChild("WaitWindowRules"))
 
 local BuildViewRules = {}
 
@@ -559,7 +560,8 @@ function BuildViewRules.builds(
 			-- the Build catalogue (issue 1374): what the build adds, "+2% tips" or "Looks nice"
 			-- (switch bigSteps, issue 1594) with the bigger numbers when the switch is on
 			local perk = CatalogueRules.perk(id, isOn(CatalogueRules.BIG_FLAG))
-			local does: string? = if perk then perk.say else nil
+			-- (waitWindow) free seats stand, so a seat card sells its tips, not its seats
+			local does: string? = if perk then WaitWindowRules.say(id, perk.say, isOn) else nil
 			-- (counterSteps) a Counter step says the cats it lets wait first: "4 cats can wait · +10% tips"
 			local places = if counterSteps then BuildRules.counterStepPlaces(id) else nil
 			if places then

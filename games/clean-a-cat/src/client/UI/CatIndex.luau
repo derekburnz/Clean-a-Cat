@@ -18,6 +18,7 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CatRules = require(Shared:WaitForChild("CatRules"))
+local ClaimAllRules = require(Shared:WaitForChild("ClaimAllRules"))
 local IndexMilestones = require(Shared:WaitForChild("IndexMilestones"))
 local IndexRules = require(Shared:WaitForChild("IndexRules"))
 local IndexScrollRules = require(Shared:WaitForChild("IndexScrollRules"))
@@ -74,6 +75,7 @@ local CLAIM_FILL = Kit.TICK_STRONG -- 1E7A45: white words at 5.4 to 1
 local milestoneRows: { IndexMilestones.Row } = {}
 local milestoneBonus: { string } = {}
 local claimListeners: { (key: string) -> () } = {}
+local claimAllListeners: { () -> () } = {} -- (claimAll, issue 2549)
 local strip: Frame? = nil
 local STRIP_TOP = 6 -- the strip's air at the top of the scrolling list
 
@@ -415,7 +417,15 @@ local function drawBanner(
 		Icons.draw(name, holder)
 		x += picture + 6
 	end
-	local buttonW = if banner.ready then 104 else 0
+	-- (claimAll, issue 2549) two or more steps reached on any page: the gold Claim says "Claim all" and asks for all
+	local readyCount = 0
+	for _, r in milestoneRows do
+		if r.reached and not r.claimed then
+			readyCount += 1
+		end
+	end
+	local all = banner.ready and ClaimAllRules.offer(readyCount, LiveFlags.isOn)
+	local buttonW = if all then 150 elseif banner.ready then 104 else 0
 	local say = words("Reward", box, Kit.FONT, Kit.INK)
 	say.FontFace = Kit.BODY_FACE
 	say.TextXAlignment = Enum.TextXAlignment.Left
@@ -437,13 +447,19 @@ local function drawBanner(
 		claim.Font = Kit.FONT
 		claim.TextSize = s.cardText + 2
 		claim.TextColor3 = Kit.INK
-		claim.Text = "Claim"
+		claim.Text = if all then `{ClaimAllRules.LABEL} ({readyCount})` else "Claim"
 		Kit.corner(claim, UDim.new(0.5, 0))
 		local rim = Kit.stroke(claim, 3)
 		rim.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 		rim.Color = Kit.INK
 		local key = row.key
 		claim.Activated:Connect(function()
+			if all then
+				for _, listener in claimAllListeners do
+					task.spawn(listener)
+				end
+				return
+			end
 			for _, listener in claimListeners do
 				task.spawn(listener, key)
 			end
@@ -943,6 +959,11 @@ end
 -- (indexMilestones) fn(key) when a reached milestone's Claim pill is tapped.
 function CatIndex.onClaim(fn: (key: string) -> ())
 	table.insert(claimListeners, fn)
+end
+
+-- (claimAll, issue 2549) fn() when the banner's Claim all is tapped (two or more steps reached)
+function CatIndex.onClaimAll(fn: () -> ())
+	table.insert(claimAllListeners, fn)
 end
 
 function CatIndex.onClosed(fn: () -> ())

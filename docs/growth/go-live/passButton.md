@@ -1,0 +1,1 @@
+- `passButton` (issue 2565): the CatPass gets its own top bar button with the ticket picture and leaves the Quests window. Needs hudQuick and catPass on, and the CatPassTicket picture uploaded under the group (its id in `HUD/Icons.luau`; until then a ticket glyph draws). May go live once Derek has seen it on dev.

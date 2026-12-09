@@ -60,13 +60,17 @@ export type Awards = {
 	titles: { Title },
 }
 
+-- (passButton, issue 2565) the switch that gives the CatPass its own top bar button: with it on, no Pass tab here
+QuestTabsViewRules.PASS_BUTTON = "passButton"
+
 -- The tabs in order: Today, This week (when there are weekly quests), then with the switch Awards (when the server
--- sent any track) and Pass (while a season runs).
+-- sent any track) and Pass (while a season runs, and not while the pass has its own button: `ownButton`).
 function QuestTabsViewRules.tabs(
 	on: boolean,
 	weekly: boolean,
 	awards: boolean,
-	pass: boolean
+	pass: boolean,
+	ownButton: boolean?
 ): { Tab }
 	local out: { Tab } = { "today" }
 	if weekly then
@@ -75,7 +79,7 @@ function QuestTabsViewRules.tabs(
 	if on and awards then
 		out[#out + 1] = "awards" :: Tab
 	end
-	if on and pass then
+	if on and pass and not ownButton then
 		out[#out + 1] = "pass" :: Tab
 	end
 	return out

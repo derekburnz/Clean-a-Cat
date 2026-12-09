@@ -41,6 +41,7 @@ local Kit = require(script.Parent:WaitForChild("Kit"))
 local PhoneSteps = require(script:WaitForChild("PhoneSteps"))
 local QuestTracker = require(script:WaitForChild("QuestTracker"))
 local StepList = require(script:WaitForChild("StepList"))
+local TextInk = require(script.Parent:WaitForChild("TextInk"))
 local TipLine = require(script:WaitForChild("TipLine"))
 local WashMeter = require(script:WaitForChild("WashMeter"))
 
@@ -60,6 +61,11 @@ HUD.BOW_CLEAR_FLAG = "bowClear"
 -- Luau's limit of top-level locals.
 HUD.POLISH_FLAG = "hudPolish"
 HUD.POLISH_COIN = table.freeze({ icon = 36, text = 30 }) -- design px on a short screen (was 48 and 40)
+-- (switch noStepCount, issue 2595, Derek 2026-12-09: "just use the chart on the left side checklist and nothing else
+-- and remove all the step bubbles/step # of # out of the game") The wash's top line goes while the left checklist
+-- shows. Where it has no checklist (a short screen, the bow step) the top line keeps only the step's words: no
+-- "Step 2 of 5" and no numbered circles.
+HUD.QUIET_FLAG = "noStepCount"
 local BOW_CLEAR_FLAG = HUD.BOW_CLEAR_FLAG
 local BOW_STAGE = "fluffed" -- the bow step's stage (HUD.STEPS)
 
@@ -71,6 +77,7 @@ local FRIEND_TEXT = 19 -- design px: the friend chip under the coins (issue 520)
 -- With hudTidy (issue 738, Derek: the coins looked like they hover) the coins sit on a solid cream pill.
 local TIDY_FLAG = "hudTidy"
 local PILL_PAD = Vector2.new(18, 4) -- design px inside the pill: right and left (the coin sits near the edge), top
+local COIN_OUTLINE = 3 -- design px: the coin number's own outline (Kit.outlined)
 local PILL_LIFT = 12 -- design px the pill and the friend tag sit higher than the bare coins (Derek, 2026-11-26)
 
 -- One wash step per stage the player acts in, in order (ScrubController and SpaRules). A `later` step (#267) shows
@@ -331,10 +338,6 @@ local function redraw()
 	p.coins.Position = UDim2.new(1, -EDGE, 0, 8 - lift)
 	p.coins.BackgroundTransparency = if pill then 0 else 1
 	p.coinEdge.Enabled = pill
-	p.coinPad.PaddingLeft = UDim.new(0, if pill then PILL_PAD.Y else 0)
-	p.coinPad.PaddingRight = UDim.new(0, if pill then PILL_PAD.X else 0)
-	p.coinPad.PaddingTop = UDim.new(0, if pill then PILL_PAD.Y else 0)
-	p.coinPad.PaddingBottom = UDim.new(0, if pill then PILL_PAD.Y else 0)
 	-- (hudPolish, issue 2310) a smaller coin pill on a phone: Derek, "I don't even think you need as big of text"
 	local polish = LiveFlags.isOn(HUD.POLISH_FLAG)
 	local slim = polish and short
@@ -342,6 +345,15 @@ local function redraw()
 		then UDim2.fromOffset(HUD.POLISH_COIN.icon, HUD.POLISH_COIN.icon)
 		else UDim2.fromOffset(s.coinIcon, s.coinIcon)
 	p.coinText.TextSize = if slim then HUD.POLISH_COIN.text else s.coinText
+	-- (textInk, issue 2313) the number's outline grows with it and inks its holes (a 9 on the cream pill read as a
+	-- blob, Derek 2026-12-09): the pill grows by the outline's extra, so it stays inside the pill's rim
+	local inkRoom = if pill
+		then math.max(0, TextInk.edge(p.coinText.TextSize, COIN_OUTLINE) - COIN_OUTLINE)
+		else 0
+	p.coinPad.PaddingLeft = UDim.new(0, if pill then PILL_PAD.Y else 0)
+	p.coinPad.PaddingRight = UDim.new(0, if pill then PILL_PAD.X + inkRoom else 0)
+	p.coinPad.PaddingTop = UDim.new(0, if pill then PILL_PAD.Y + inkRoom else 0)
+	p.coinPad.PaddingBottom = UDim.new(0, if pill then PILL_PAD.Y + inkRoom else 0)
 	p.coinText.Text = Wallet.format(coinShown or coins)
 	BellPill.fit(s.coinIcon, scale) -- (christmasEvent) the bells inside the pill
 	-- the friend chip under the coins: friends in the server and their bonus, nothing with none
@@ -427,6 +439,7 @@ local function redraw()
 		current, heldStep = nil, nil
 	end
 	local washing = on() and current ~= nil
+	local quiet = LiveFlags.isOn(HUD.QUIET_FLAG) -- (noStepCount) the checklist alone, no counts, no circles
 	p.steps.Visible = washing and not TipLine.isShown() -- one line at the top centre: a tutorial tip wins
 	-- The tick list (switch washChecklist) shows this cat's steps at the left and takes the pips' place; the top line
 	-- keeps its words. Parent, not Visible: a hidden child still counts in the list's gaps in some layouts.
@@ -450,7 +463,10 @@ local function redraw()
 	-- with no tray (switch autoTool) the pips stay where there is no card
 	local checklist = StepList.isOn()
 	local noTray = LiveFlags.isOn(HUD.AUTO_TOOL_FLAG)
-	p.pipRow.Parent = if checklist and not (noTray and not listNow) then nil else p.steps
+	p.pipRow.Parent = if quiet or (checklist and not (noTray and not listNow)) then nil else p.steps
+	if quiet and listNow then
+		p.steps.Visible = false -- (noStepCount) the checklist says the step
+	end
 	if listNow ~= listWas or washing ~= washWas then
 		listWas, washWas = listNow, washing
 		for _, fn in listListeners do
@@ -469,7 +485,7 @@ local function redraw()
 	p.stepText.TextSize = s.stepText
 	-- (stepWords, issue 1880) the bath's line reads the rinse's words while the bar is the rinse's
 	local say = StepWords.say(step.stage, meterStep, sayOf(step), LiveFlags.isOn)
-	p.stepText.Text = `Step {current} of {#shown} · {say}`
+	p.stepText.Text = if quiet then say else `Step {current} of {#shown} · {say}`
 	-- each step's place among the shown ones; a later step this wash skips is hidden
 	local placeOf: { [number]: number } = {}
 	for place, index in shown do
@@ -765,6 +781,8 @@ function HUD.build(rootFrame: Frame)
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. TIDY_FLAG)
 		:Connect(redraw)
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. HUD.POLISH_FLAG)
+		:Connect(redraw)
+	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. TextInk.FLAG)
 		:Connect(redraw)
 	-- (hudPolish) the friend chip sits left of the coin pill, so it follows the pill's width
 	local coinWide = coinsFrame.AbsoluteSize.X
