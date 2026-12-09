@@ -1,0 +1,11 @@
+--!strict
+-- counterWall (issue 2579, Derek on dev 2026-12-09: "mismatching counter top colors and stuff also and also looks like
+-- gaps in it when it doesn't go all the way to wall maybe make the check in side start in the very side against wall
+-- and make it not multicolor make it expand into spa"). In the walk-in spa the counter starts at the side wall with
+-- its check-in place and grows into the room a place at a time: PlotService takes the plot's own counter and its spots
+-- out and stands Model's CleanACat_Area_SpaCounterWall in their place, the Counter line's tiers are the full length
+-- CleanACat_Build_CounterWall1 to 4 (one finish from the wall to the end, CatalogueRules.WALL_PLACES) and a worn
+-- gingerbread counter is its Wall model (PassWearService). Read when the plots are placed, like spaInside, so it
+-- takes effect on the next server. Needs spaInside, counterGrow and counterSteps; a missing model keeps the old
+-- counter. No remote, nothing saved. Go-live line: docs/growth/go-live/counterWall.md.
+return { default = "off" }
