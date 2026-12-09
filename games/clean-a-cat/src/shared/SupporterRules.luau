@@ -35,9 +35,12 @@ SupporterRules.READ_TOP = 100 -- read so a hidden or nameless entry does not lea
 SupporterRules.MAX_SPEND = 1000000 -- the most one purchase can add; anything above is a bad value, not a buy
 SupporterRules.HIDE_PER_SECOND = 0.5 -- RequestSupporterHide: one each 2 seconds
 
--- Where the board stands. The town ring has no spot of its own for it yet (the model area may add an Attachment
--- named SPOT): until then it stands on the square's edge TURN radians round the fountain from the leaderboards,
--- toward the Stall, in the gap between them (the leaderboards are about 26 studs wide, the board 9).
+-- Where the board stands (issue 2415): board 4 of the leaderboards' four board row, the board whose Ranks attribute is
+-- RANKS (LeaderboardRules.screenIn; TownPropRules stands that row while this switch is on). Without that row
+-- (townBoards off, or its model missing) a placeholder stand: the town's own Attachment SPOT if it has one, else on
+-- the square's edge TURN radians round the fountain from the leaderboards, toward the Stall, in the gap between them
+-- (the three board row is about 26 studs wide, the stand 9).
+SupporterRules.RANKS = "Supporters"
 SupporterRules.SPOT = "Spot_Supporters"
 SupporterRules.LEAD_SPOT = "Spot_Leaderboards"
 SupporterRules.TOWARD_SPOT = "Spot_Stall"

@@ -10,6 +10,9 @@
 -- (issue 2376) A prop with `block` also gets one invisible box that players bump into (BLOCK_NAME), `size` studs
 -- with its middle `at` studs from the prop's pivot, so nobody stands inside a prop whose parts let them through. A
 -- prop with `offMap` has no pin or trip on the town map card (its spot is not one of TownMapRules.STATIONS).
+-- (issue 2415) A prop with `swap` stands `swap.asset` instead of `asset` while `swap.flag` is on (TownPropRules.assetOf):
+-- the leaderboards' four board row while topSupporters is on, so the Top Supporters list has board 4. TownMapService
+-- marks each placed prop with the asset it is (ASSET_ATTRIBUTE) and swaps it when the wanted asset changes.
 --
 -- Paths: the town has a garden path between each pair of spas, from the map's edge (PathIn<k>) to the ring in front
 -- of the spas (PathJoin<k>). A new customer starts PATH_LEAD studs up the path nearest their spa's pavement, walks
@@ -18,6 +21,7 @@
 local TownPropRules = {}
 
 export type Block = { size: Vector3, at: Vector3 }
+export type Swap = { flag: string, asset: string }
 export type Prop = {
 	station: string,
 	asset: string,
@@ -25,6 +29,7 @@ export type Prop = {
 	needs: string?,
 	block: Block?,
 	offMap: boolean?,
+	swap: Swap?,
 }
 
 TownPropRules.FOLDER = "Stations" -- Workspace.SpaPlots.Town.Stations
@@ -32,12 +37,15 @@ TownPropRules.NAME_PREFIX = "Town" -- each prop is named Town<station>, so nothi
 -- model's name in a spa (the gift stand's glow, the street's board and code stall) takes it for its own
 TownPropRules.SPOT_PREFIX = "Spot_" -- as TownMapRules.SPOT_PREFIX
 TownPropRules.BLOCK_NAME = "Blocker" -- the invisible box a prop with `block` gets
+TownPropRules.ASSET_ATTRIBUTE = "TownAsset" -- on each placed prop: the asset it was cloned from
 TownPropRules.PROPS = table.freeze({
 	table.freeze({
 		station = "Leaderboards",
 		asset = "CleanACat_Prop_Leaderboards",
 		flag = "townBoards",
-	}),
+		-- (issue 2415) four boards while Top Supporters is on: board 4 (Ranks "Supporters") is its list
+		swap = table.freeze({ flag = "topSupporters", asset = "CleanACat_Prop_LeaderboardsWide" }),
+	} :: Prop),
 	table.freeze({ station = "Stall", asset = "CleanACat_Prop_TravelStall", flag = "townStall" }),
 	table.freeze({
 		station = "EventBooth",
@@ -82,6 +90,15 @@ function TownPropRules.wanted(ring: boolean, isOn: (string) -> boolean): { Prop 
 		end
 	end
 	return out
+end
+
+-- The asset `prop` should stand as now: its swap's while the swap's switch is on, else its own.
+function TownPropRules.assetOf(prop: Prop, isOn: (string) -> boolean): string
+	local swap = prop.swap
+	if swap and isOn(swap.flag) then
+		return swap.asset
+	end
+	return prop.asset
 end
 
 TownPropRules.PATH_IN_PREFIX = "PathIn"
