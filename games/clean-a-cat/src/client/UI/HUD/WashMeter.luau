@@ -29,6 +29,7 @@ local Kit = require(script.Parent.Parent:WaitForChild("Kit"))
 local LiveFlags =
 	require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("LiveFlags"))
 local PhoneSteps = require(script.Parent:WaitForChild("PhoneSteps"))
+local TextInk = require(script.Parent.Parent:WaitForChild("TextInk"))
 
 local WashMeter = {}
 
@@ -62,6 +63,9 @@ local STROKE = 4 -- the kit's ink edge
 local INSET = 4 -- the fill sits this far inside the track's edge
 local FILL_LEFT = BADGE / 2 - 6 -- in the track: the fill starts just under the badge's right edge, so a started bar shows
 local PERCENT_TEXT = 24
+-- (textInk, issue 2313) white on the cream track inks its holes with an outline of 0.2 of the size: 20 px words and
+-- their 4 px outline fit inside the 30 px bar, as the 24 px words with their 3 px outline did
+local PERCENT_INK_TEXT = 20
 local CHEER_TEXT = 26 -- on the 30 px bar, outlined
 local GAP = 8 -- between the step line (or tip pill) and the bar
 local CHEER_SECONDS = 1.3
@@ -210,6 +214,7 @@ local function redraw()
 		Icons.draw(l.icon, p.iconBox)
 	end
 	p.percent.Text = `{math.floor(value * 100 + 0.5)}%`
+	p.percent.TextSize = if LiveFlags.isOn(TextInk.FLAG) then PERCENT_INK_TEXT else PERCENT_TEXT
 	local target = fillWidth(value)
 	if Comfort.reducedMotion() then
 		p.fill.Size = target

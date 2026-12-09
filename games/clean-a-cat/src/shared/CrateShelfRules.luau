@@ -1,0 +1,222 @@
+--!strict
+-- CrateShelfRules: the Crates window (switch crateShelf, issue 2622; spec docs/design/clean-a-cat/features/
+-- crate-shelf.md). Derek, 2026-12-09: "make the different crate opening from menu more obvious and make more variety
+-- of crates and easy to tell which gives what type of pets / which your opening". From Catch a Cat Cafe's Market
+-- crates tab: one card per crate, side by side, each with its own colour, picture and name, how many are held, the
+-- pets inside (rarest last, a pet not owned yet as a shadow), what its pets do as a picture and a few words, its own
+-- Open and its odds one tap away. A kind the player holds none of still shows (faded, with where it comes from) so
+-- the crates on offer are seen; the Gift and Star crates only while held. The cards keep one order, so a child learns
+-- where each crate sits. Pure, so tests/specs/CrateShelfRules.spec.luau covers it; client only, nothing saved.
+local CrateRules = require(script.Parent:WaitForChild("CrateRules"))
+
+local CrateShelfRules = {}
+
+CrateShelfRules.FLAG = "crateShelf"
+CrateShelfRules.WINDOW = "CrateShelf"
+CrateShelfRules.TITLE = "Crates"
+CrateShelfRules.BADGE = "Crate"
+
+-- Every card's place, left to right: the crates anyone gets first, then the rarer gifts.
+-- (goldCrates, issue 2628) the gold crates sit after the plain ones, while held.
+CrateShelfRules.ORDER = table.freeze({
+	"normal",
+	"garden",
+	"good",
+	"goldBubble",
+	"goldGarden",
+	"goldRoyal",
+	"star",
+	"gift",
+}) :: { string }
+
+-- Each crate's own colours (the band's top and bottom), so a crate is told apart by colour before its name is read.
+-- No purple (Derek, 2026-12-09: the purple window look clashes).
+CrateShelfRules.COLOURS = table.freeze({
+	normal = table.freeze({ top = Color3.fromHex("9ED8FF"), bottom = Color3.fromHex("4DAEF0") }), -- Bubble: sky
+	garden = table.freeze({ top = Color3.fromHex("A8E889"), bottom = Color3.fromHex("4FB84A") }), -- Garden: leaf
+	good = table.freeze({ top = Color3.fromHex("FFE38A"), bottom = Color3.fromHex("F2B230") }), -- Royal: gold
+	star = table.freeze({ top = Color3.fromHex("FFC79A"), bottom = Color3.fromHex("F28A4B") }), -- Star: sunset
+	gift = table.freeze({ top = Color3.fromHex("FFC2DA"), bottom = Color3.fromHex("F27AAE") }), -- Gift: pink
+	-- (goldCrates) the gold crates share one deep gold, its name saying which crate it is
+	goldBubble = table.freeze({ top = Color3.fromHex("FFE066"), bottom = Color3.fromHex("D99A00") }),
+	goldGarden = table.freeze({ top = Color3.fromHex("FFE066"), bottom = Color3.fromHex("D99A00") }),
+	goldRoyal = table.freeze({ top = Color3.fromHex("FFE066"), bottom = Color3.fromHex("D99A00") }),
+}) :: { [string]: { top: Color3, bottom: Color3 } }
+
+-- What a crate's pets do, as a picture (UI/HUD/Icons, the same ones BonusPicRules uses) and the fewest words.
+CrateShelfRules.DOES = table.freeze({
+	tips = table.freeze({ icon = "Coins", text = "More tips" }),
+	speed = table.freeze({ icon = "ShopGoldenSponge", text = "Quick wash" }),
+	luck = table.freeze({ icon = "Sparkle", text = "Rarer cats" }),
+}) :: { [string]: { icon: string, text: string } }
+
+-- Where a crate comes from, for a card with none held: a picture and a few words.
+CrateShelfRules.FROM = table.freeze({
+	normal = table.freeze({ icon = "Calendar", text = "Check in and gifts" }),
+	garden = table.freeze({ icon = "Quests", text = "Weekly quests" }),
+	good = table.freeze({ icon = "Calendar", text = "Check in day 2" }),
+	star = table.freeze({ icon = "Calendar", text = "Check in day 7" }),
+	gift = table.freeze({ icon = "Gift", text = "Gift stand" }),
+	goldBubble = table.freeze({ icon = "Crown", text = "Trophies tier 10" }),
+	goldGarden = table.freeze({ icon = "Crown", text = "Trophies tier 15" }),
+	goldRoyal = table.freeze({ icon = "Crown", text = "Trophies tier 20" }),
+}) :: { [string]: { icon: string, text: string } }
+
+export type Pet = { pet: string, rarity: string, owned: boolean }
+export type Card = {
+	kind: string,
+	name: string, -- "Garden Crate"
+	icon: string, -- the crate's picture (CrateRules.icon)
+	count: number, -- held
+	top: Color3,
+	bottom: Color3,
+	does: string, -- a DOES key: "tips", "speed" or "luck"
+	doesIcon: string,
+	doesText: string,
+	fromIcon: string,
+	fromText: string,
+	pets: { Pet }, -- every pet inside, rarest last, as the chance list
+	rare: string, -- the chance of an Epic or better: "12%"
+	luck: string?, -- the luck counter's line ("Epic in 4"), when this crate has one and the count is known
+	canOpen: boolean, -- one or more held
+	canBuy: boolean, -- none held, but the crate window sells this kind for Robux (its odds beside the buy rows)
+	gold: boolean, -- (goldCrates) a gold crate: Epic or better only, earned only
+}
+
+export type Inputs = {
+	counts: { [string]: number }, -- held, by kind
+	owned: { [string]: boolean }, -- the pets the player has, by name
+	luck: { [string]: number }?, -- crates left to the sure Epic (CrateRules.luckLeft), by kind
+	canBuy: boolean?, -- the Robux rows would show on the crate window (CrateRules.SHOP_KIND)
+	types: boolean?, -- crateTypes (tests; LiveFlags when nil)
+	kinds: boolean?, -- crateKinds (tests; LiveFlags when nil)
+	isOn: ((flag: string) -> boolean)?, -- for the picture (cratePics); LiveFlags when nil
+}
+
+-- What crate `kind`'s pets do: "speed" or "luck" when its pets have that power (CrateRules.POWERS), else "tips".
+function CrateShelfRules.does(kind: string, types: boolean?, kinds: boolean?): string
+	for _, entry in CrateRules.odds(kind, types, kinds) do
+		local power = CrateRules.POWERS[entry.pet]
+		if power ~= nil and CrateShelfRules.DOES[power] ~= nil then
+			return power
+		end
+	end
+	return "tips"
+end
+
+-- A percent as the windows write it: whole numbers plain, else one decimal place (CrateViewRules.percentText).
+local function percentText(percent: number): string
+	local tenths = math.floor(percent * 10 + 0.5)
+	if tenths % 10 == 0 then
+		return `{tenths // 10}%`
+	end
+	return `{tenths / 10}%`
+end
+
+-- The chance of an Epic or better from crate `kind`, from the list the roll uses.
+function CrateShelfRules.rareChance(kind: string, types: boolean?, kinds: boolean?): number
+	local sum = 0
+	for _, entry in CrateRules.odds(kind, types, kinds) do
+		if entry.rarity == "Epic" or entry.rarity == "Legendary" then
+			sum += entry.percent
+		end
+	end
+	return sum
+end
+
+-- Whether crate `kind` gets a card: the Bubble Crate always; the Garden and Royal Crates while they are crate kinds
+-- (crateKinds) or held; any other kind only while held.
+function CrateShelfRules.shows(
+	kind: string,
+	count: number,
+	types: boolean?,
+	kinds: boolean?
+): boolean
+	if count > 0 or kind == CrateRules.SHOP_KIND then
+		return true
+	end
+	if kind == CrateRules.GARDEN_KIND or kind == CrateRules.ROYAL_KIND then
+		return CrateRules.kindsOn(kinds, types)
+	end
+	return false
+end
+
+local function name(kind: string, types: boolean?, kinds: boolean?): string
+	if kind == CrateRules.GIFT_KIND then
+		return "Gift Crate"
+	elseif kind == "star" then
+		return "Star Crate"
+	end
+	return CrateRules.nameOf(kind, types, kinds)
+end
+
+-- The cards, in ORDER.
+function CrateShelfRules.cards(inputs: Inputs): { Card }
+	local types, kinds = inputs.types, inputs.kinds
+	local out: { Card } = {}
+	for _, kind in CrateShelfRules.ORDER do
+		local count = math.max(0, math.floor(inputs.counts[kind] or 0))
+		if not CrateShelfRules.shows(kind, count, types, kinds) then
+			continue
+		end
+		local pets: { Pet } = {}
+		for _, entry in CrateRules.odds(kind, types, kinds) do
+			table.insert(
+				pets,
+				{ pet = entry.pet, rarity = entry.rarity, owned = inputs.owned[entry.pet] == true }
+			)
+		end
+		local does = CrateShelfRules.does(kind, types, kinds)
+		local colours = CrateShelfRules.COLOURS[kind]
+		local from = CrateShelfRules.FROM[kind]
+		local luck: string? = nil
+		local left = if inputs.luck then inputs.luck[kind] else nil
+		if left ~= nil and CrateRules.hasLuck(kind, types, kinds) then
+			local n = math.clamp(math.floor(left), 1, CrateRules.LUCK_COUNT)
+			luck = if n == 1 then "Next is Epic!" else `Epic in {n}`
+		end
+		table.insert(out, {
+			kind = kind,
+			name = name(kind, types, kinds),
+			icon = CrateRules.icon(kind, inputs.isOn),
+			count = count,
+			top = colours.top,
+			bottom = colours.bottom,
+			does = does,
+			doesIcon = CrateShelfRules.DOES[does].icon,
+			doesText = CrateShelfRules.DOES[does].text,
+			fromIcon = from.icon,
+			fromText = from.text,
+			pets = pets,
+			rare = percentText(CrateShelfRules.rareChance(kind, types, kinds)),
+			luck = luck,
+			canOpen = count > 0,
+			canBuy = count <= 0 and kind == CrateRules.SHOP_KIND and inputs.canBuy == true,
+			gold = CrateRules.isGold(kind),
+		})
+	end
+	return out
+end
+
+-- The crates held in all, for the window's title line: "3 crates to open", or "" with none.
+function CrateShelfRules.heldLine(cards: { Card }): string
+	local total = 0
+	for _, card in cards do
+		total += card.count
+	end
+	if total <= 0 then
+		return ""
+	end
+	return if total == 1 then "1 crate to open" else `{total} crates to open`
+end
+
+-- The roll's title while crate `kind` opens: "Opening Garden Crate", so the player sees which one it was.
+function CrateShelfRules.rollTitle(kind: string?, types: boolean?, kinds: boolean?): string
+	local clean = if kind then CrateRules.cleanKind(kind) else nil
+	if clean == nil then
+		return "Opening your crate..."
+	end
+	return `Opening {name(clean, types, kinds)}`
+end
+
+return table.freeze(CrateShelfRules)

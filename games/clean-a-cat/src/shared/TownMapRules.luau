@@ -153,8 +153,23 @@ TownMapRules.INNER_PIN =
 		[string]: { like: string, radius: number },
 	}
 
-function TownMapRules.pinPoint(index: number): (number, number)
-	local inner = TownMapRules.INNER_PIN[TownMapRules.STATIONS[index]]
+-- (stationLayout, issue 2567) With `spread`, a station that moved to its own spot (TownPropRules.SPREAD: the mailbox,
+-- onto the next spa's bearing nearer the fountain) has its pin on that bearing, SPREAD_PIN_RADIUS out: the world's 36
+-- studs. Further out (60) its pin and label covered 30% of the Stall's and Event Booth's pictures on a small phone
+-- (UI gate, PR 2596).
+TownMapRules.SPREAD_PIN_RADIUS = 36
+
+function TownMapRules.pinPoint(index: number, spread: boolean?): (number, number)
+	local station = TownMapRules.STATIONS[index]
+	local moved: TownPropRules.Spread? = if spread then TownPropRules.SPREAD[station] else nil
+	local from = if moved then table.find(TownMapRules.STATIONS, moved.from) else nil
+	if moved and from then
+		return TownMapRules.ringPoint(
+			TownMapRules.stationAngle(from) + math.rad(moved.turn),
+			TownMapRules.SPREAD_PIN_RADIUS
+		)
+	end
+	local inner = TownMapRules.INNER_PIN[station]
 	local at = if inner then table.find(TownMapRules.STATIONS, inner.like) else nil
 	if inner and at then
 		return TownMapRules.ringPoint(TownMapRules.stationAngle(at), inner.radius)

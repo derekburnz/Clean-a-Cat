@@ -165,6 +165,7 @@ local function openNow(): boolean
 end
 local CRATE_TOP, CRATE_BOTTOM = Color3.fromHex("7BE85A"), Color3.fromHex("3DBF3F") -- the shared green button
 local CRATES_H = 56 -- design px: the crates row
+local CRATE_BANG_FLAG = "crateBang" -- (issue 2607) the crates row's red "!" and the Cats button's
 local FACES_FLAG = "petFaces"
 local ASLEEP = Color3.fromHex("DDEBFF") -- the hotel window's asleep blue
 local ZZZ_DOWN = 12 -- design px: the "Zzz" plate's middle below the picture's top, so the list never cuts its top
@@ -995,6 +996,11 @@ function PetsWindow.redraw()
 				else LiveFlags.isOn(CrateViewRules.BUY_FLAG)
 		)
 	p.crates.Visible = cratesOn
+	-- (crateBang, issue 2607) a red "!" on the crate while one waits; gone once every crate is opened
+	local bang = p.crates:FindFirstChild("Alert") :: GuiObject?
+	if bang then
+		bang.Visible = cratesOn and crateCount > 0 and LiveFlags.isOn(CRATE_BANG_FLAG)
+	end
 	-- (cratePics, issue 1937) the held crate type's own picture
 	local crateIcon = CrateRules.icon(crateKind)
 	if p.cratePic:GetAttribute("Shows") ~= crateIcon then
@@ -1217,6 +1223,22 @@ function PetsWindow.build(root: Instance): Frame
 	cratePic.Size = UDim2.fromOffset(CRATES_H - 14, CRATES_H - 14)
 	Icons.draw("Crate", cratePic)
 	cratePic:SetAttribute("Shows", "Crate")
+	-- (crateBang) the red "!" on the crate picture's top right while a crate waits to be opened
+	local crateBang = Instance.new("TextLabel")
+	crateBang.Name = "Alert"
+	crateBang.AnchorPoint = Vector2.new(0.5, 0.5)
+	crateBang.Position = UDim2.fromOffset(CRATES_H - 12, 11)
+	crateBang.Size = UDim2.fromOffset(20, 20)
+	crateBang.BackgroundColor3 = Color3.fromHex("E83A3A")
+	crateBang.Font = Kit.FONT
+	crateBang.Text = "!"
+	crateBang.TextColor3 = Kit.WHITE
+	crateBang.TextSize = 15
+	crateBang.ZIndex = 5
+	crateBang.Visible = false
+	Kit.corner(crateBang, UDim.new(0.5, 0))
+	Kit.stroke(crateBang, 2).ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	crateBang.Parent = crates
 	local cratesButton = Window.button("LookInside", "Look inside", crates, CRATE_TOP, CRATE_BOTTOM)
 	cratesButton.AnchorPoint = Vector2.new(1, 0.5)
 	cratesButton.Position = UDim2.new(1, -6, 0.5, 0)

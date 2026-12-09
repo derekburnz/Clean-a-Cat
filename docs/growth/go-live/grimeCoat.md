@@ -1,0 +1,1 @@
+- `grimeCoat` (issue 2600): dirty cats wear a grimy mud film on the coat that fades as they are washed. Needs a dev look: waiting, carried and helper cats read as dirty on a phone, the tub cat gets cleaner with each mud patch and is fully clean at the reveal, no colour stays on a washed cat. Changes how the first wash looks, so live only on Derek's words.

@@ -1,0 +1,1 @@
+- `pauseSummary` (issue 2539): needs nothing else; reads `checkinCard`, `strays` and `quests` for its rows and leaves a row out when its switch is off. Live after Derek has pressed Escape on dev on a computer and a phone: full screen backdrop with no top strip or HUD showing, cards clear of Roblox's menu, gone at once on close.

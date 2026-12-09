@@ -278,6 +278,7 @@ local function drawRow(
 		shade.Size = UDim2.fromScale(1, 1)
 		shade.BackgroundTransparency = 0.35
 		shade.BackgroundColor3 = Kit.INK
+		shade:SetAttribute("WarmDim", true) -- (warmTheme, issue 2543) a plain charcoal shade, not a purple one
 		shade.ZIndex = 3
 		Kit.corner(shade, UDim.new(0.5, 0))
 	end

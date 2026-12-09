@@ -81,4 +81,23 @@ return function()
 			expect(Products.keyOf(0)).to.equal(nil)
 		end)
 	end)
+
+	describe("FinishRules.tier with buildProgress (issue 2609)", function()
+		local function quick(flag: string): boolean
+			return flag == FinishRules.QUICK_FLAG
+		end
+		local function off(_flag: string): boolean
+			return false
+		end
+		it("shows no price under a minute left with the switch on", function()
+			expect(FinishRules.hideUnder(quick)).to.equal(60)
+			expect(FinishRules.hideUnder(off)).to.equal(FinishRules.HIDE_UNDER)
+			expect(FinishRules.tier(59, quick)).to.equal(nil)
+			expect(FinishRules.tier(15, quick)).to.equal(nil)
+			expect(FinishRules.tier(60, quick)).to.equal(1)
+			expect(FinishRules.tier(3601, quick)).to.equal(3)
+			expect(FinishRules.tier(59, off)).to.equal(1)
+			expect(FinishRules.tier(59)).to.equal(1)
+		end)
+	end)
 end

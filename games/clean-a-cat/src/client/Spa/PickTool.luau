@@ -92,7 +92,8 @@ local TOP = CFrame.Angles(-math.pi / 2, 0, 0) * CFrame.Angles(0, math.pi, 0) -- 
 type Tool = {
 	step: string,
 	box: BasePart, -- the tap box, facing the camera
-	base: Vector3, -- its stand's spot
+	spot: Attachment, -- its stand's spot (read each frame: toolTableRight may stand the table again)
+	lift: Vector3, -- (bowSeat) from the spot to the tool's middle, so it rests on the stand
 	look: Model?, -- the tool's model inside the box
 	centre: Vector3, -- the model's middle from its pivot
 	face: CFrame,
@@ -301,13 +302,23 @@ local function makeTool(state: State, step: string, spot: Attachment): Tool
 	paw.AlwaysOnTop = true -- the paw is the hint: the table's edge never hides it
 	Icons.draw("Hand", pawHolder)
 
+	local front = PickToolRules.face(model) == "front"
+	local lift = Vector3.zero
+	if look and LiveFlags.isOn(BowTableRules.SEAT_FLAG) then
+		-- (bowSeat, issue 2599) the tool rests on its stand instead of hanging with its middle on the spot: a front
+		-- tool stands on its own bottom, a lying one (TOP) on its back, whose depth is then its height
+		local _, size = look:GetBoundingBox()
+		lift = Vector3.new(0, -BowTableRules.seatDrop((if front then size.Y else size.Z) / 2), 0)
+	end
+
 	return {
 		step = step,
 		box = box,
-		base = spot.WorldPosition,
+		spot = spot,
+		lift = lift,
 		look = look,
 		centre = centre,
-		face = if PickToolRules.face(model) == "front" then CFrame.identity else TOP,
+		face = if front then CFrame.identity else TOP,
 		parts = parts,
 		ring = ring,
 		glow = glow,
@@ -443,7 +454,7 @@ local function draw(state: State, now: number, waiting: boolean): boolean
 	local all = true
 	for _, tool in tools do
 		local right = waiting and tool.step == waitStep
-		local at = tool.base
+		local at = tool.spot.WorldPosition + tool.lift
 		local across = (camera.CFrame.RightVector * Vector3.new(1, 0, 1))
 		if right then
 			at += Vector3.new(

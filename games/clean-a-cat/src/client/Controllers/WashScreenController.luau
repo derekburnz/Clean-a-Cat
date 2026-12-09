@@ -88,14 +88,66 @@ local SOLO_FOLDERS = table.freeze({
 }) :: { [string]: boolean }
 local CAT_PREFIX = "CleanACat_Cat_" -- a helper's carried cat, cloned straight into Workspace
 local HUSH_GROUP = "CleanACat_WashHush"
+-- each figure part: true when it is hidden wherever it stands (washStage), false when it stays shown at the tub
 local soloParts: { [BasePart]: boolean } = {}
 local soloWatch: { RBXScriptConnection } = {}
 type Hushed = { group: SoundGroup?, watch: { RBXScriptConnection } }
 local hushed: { [Sound]: Hushed } = {}
 local sounds: { [Sound]: RBXScriptConnection } = {}
 
+-- (switch washStage, issue 2619) the wash room as a stage of its own: see WashScreenRules.STAGE_FLAG. It needs the
+-- figure hiding of washSolo, so it runs that too.
+local function stageOn(): boolean
+	return on() and LiveFlags.isOn(WashScreenRules.STAGE_FLAG)
+end
+
 local function soloOn(): boolean
-	return on() and LiveFlags.isOn(SOLO_FLAG)
+	return on() and (LiveFlags.isOn(SOLO_FLAG) or LiveFlags.isOn(WashScreenRules.STAGE_FLAG))
+end
+
+-- Is a Workspace or Terrain child named `name` one of the wash's own effects (with washStage, never a helper's)?
+local function isWashFx(name: string): boolean
+	return WashScreenRules.washFx(name, stageOn())
+end
+
+-- (washStage) Is `item` a figure's, or a helper's effect, wherever it stands? `top` is the Workspace or Terrain child
+-- it sits under. The player's own avatar and carried cat (WashView and CarryController look after those), the room,
+-- the wash's folder and the wash's own effects never are.
+local function stageForeign(item: Instance, top: Instance): boolean
+	local name = top.Name
+	if
+		top == room
+		or top == player.Character
+		or name == WASH_FOLDER
+		or name == "CleanACat_CarriedCat"
+		or WashScreenRules.washFx(name, true)
+	then
+		return false
+	end
+	if
+		string.sub(name, 1, #FX_PREFIX) == FX_PREFIX
+		or (top:IsA("Model") and Players:GetPlayerFromCharacter(top :: Model) ~= nil)
+	then
+		return true -- a helper's effects (or another figure's), or another player
+	end
+	local at: Instance? = item
+	while at do
+		if
+			at:IsA("Model")
+			and (
+				WashScreenRules.figureName(at.Name)
+				or at:FindFirstChildWhichIsA("Humanoid") ~= nil
+				or at:FindFirstChildWhichIsA("AnimationController") ~= nil
+			)
+		then
+			return true
+		end
+		if at == top then
+			break
+		end
+		at = at.Parent
+	end
+	return WashScreenRules.figureName(name)
 end
 
 -- Motion-FX's wipe (Effects/BubbleWipe): covers the screen, calls onCovered once while covered, then uncovers. If it
@@ -137,14 +189,40 @@ local function setFocus(focused: boolean)
 	end)
 end
 
+-- (washStage) each hidden item's watch on its fade: other code that writes it (a carry's fade in, a figure's show) is
+-- undone at once, before the frame draws, instead of on the next look.
+local guards: { [Instance]: RBXScriptConnection } = {}
+
+local function guard(item: Instance)
+	if guards[item] or not stageOn() then
+		return
+	end
+	local it: any = item -- a part, decal or texture: each has the fade
+	local changed: RBXScriptSignal = it:GetPropertyChangedSignal("LocalTransparencyModifier")
+	guards[item] = changed:Connect(function()
+		if up and hidden[item] ~= nil and it.LocalTransparencyModifier ~= 1 then
+			it.LocalTransparencyModifier = 1
+		end
+	end)
+end
+
 local function hideOne(item: Instance)
 	if hidden[item] == nil then
 		hidden[item] = (item :: any).LocalTransparencyModifier
 	end
 	(item :: any).LocalTransparencyModifier = 1
+	guard(item)
+end
+
+local function unguardAll()
+	for _, connection in guards do
+		connection:Disconnect()
+	end
+	table.clear(guards)
 end
 
 local function showAll()
+	unguardAll()
 	for item, was in hidden do
 		if item.Parent then
 			(item :: any).LocalTransparencyModifier = was
@@ -189,7 +267,7 @@ local function looseChild(child: Instance)
 	if
 		child.Name == SpaLayout.PLOTS_FOLDER
 		or child.Name == WASH_FOLDER
-		or string.sub(child.Name, 1, #FX_PREFIX) == FX_PREFIX
+		or isWashFx(child.Name)
 		or child == room
 		or child == player.Character
 		or child.Name == "CleanACat_CarriedCat" -- the player's own cat hopping into the tub (CarryController)
@@ -337,6 +415,11 @@ local function hideClutter(spot: Vector3)
 			(item :: any).LocalTransparencyModifier = 1
 		else
 			hidden[item] = nil
+			local watch = guards[item]
+			guards[item] = nil
+			if watch then
+				watch:Disconnect()
+			end
 		end
 	end
 	local params = OverlapParams.new()
@@ -350,7 +433,7 @@ local function hideClutter(spot: Vector3)
 	end
 	-- the wash's own pieces: ScrubController's folder (the cat, the bow buttons) and the effects' folders (suds, foam)
 	for _, child in Workspace:GetChildren() do
-		if child.Name == WASH_FOLDER or string.sub(child.Name, 1, #FX_PREFIX) == FX_PREFIX then
+		if child.Name == WASH_FOLDER or isWashFx(child.Name) then
 			table.insert(skip, child)
 		end
 	end
@@ -466,6 +549,20 @@ local function placeholder(pivot: CFrame): Model
 	return model
 end
 
+-- (washStage) An effect (a particle, beam or trail) that goes off wherever it is: a helper's water line on Terrain,
+-- the puffs on a helper's tool, anything on a figure.
+local function stageEffect(item: Instance): boolean
+	local top: Instance? = item
+	while
+		top
+		and top.Parent ~= (Workspace :: Instance)
+		and top.Parent ~= (Workspace.Terrain :: Instance)
+	do
+		top = top.Parent
+	end
+	return top ~= nil and stageForeign(item, top)
+end
+
 -- The wash's own pieces, which stay drawn: the room, ScrubController's folder (the cat, its paw marker and ring) and
 -- the effects' folders (suds, foam, glows).
 local function washOwns(item: Instance): boolean
@@ -476,12 +573,12 @@ local function washOwns(item: Instance): boolean
 		end
 		local parent = at.Parent
 		if parent == (Workspace :: Instance) then
-			return at.Name == WASH_FOLDER or string.sub(at.Name, 1, #FX_PREFIX) == FX_PREFIX
+			return at.Name == WASH_FOLDER or isWashFx(at.Name)
 		end
 		-- the effects' pooled emitters sit on Terrain attachments (Effects.stream's foam, spray, shower): theirs too, so
 		-- the scrub foam shows on the wash screen and is not turned back on when it closes (Sync's trace on a77e3e6)
 		if parent == (Workspace.Terrain :: Instance) then
-			return string.sub(at.Name, 1, #FX_PREFIX) == FX_PREFIX
+			return isWashFx(at.Name)
 		end
 		at = parent
 	end
@@ -537,8 +634,15 @@ local function isFigure(part: BasePart): boolean
 end
 
 local function soloTrack(item: Instance)
-	if item:IsA("BasePart") and isFigure(item :: BasePart) then
-		soloParts[item :: BasePart] = true
+	if not item:IsA("BasePart") then
+		return
+	end
+	local part = item :: BasePart
+	local top = if stageOn() then topOf(part) else nil
+	if top and stageForeign(part, top) then
+		soloParts[part] = true
+	elseif isFigure(part) then
+		soloParts[part] = false
 	end
 end
 
@@ -548,10 +652,10 @@ local function soloHide()
 	if at == nil then
 		return
 	end
-	for part in soloParts do
+	for part, anywhere in soloParts do
 		if not part:IsDescendantOf(Workspace) then
 			soloParts[part] = nil
-		elseif not WashScreenRules.keeps(part.Position, at) then
+		elseif anywhere or not WashScreenRules.keeps(part.Position, at) then
 			if hidden[part] == nil then
 				for _, child in part:GetChildren() do
 					if child:IsA("Decal") or child:IsA("Texture") then
@@ -752,7 +856,7 @@ local function enter(my: number)
 	trackPlots()
 	trackMarked()
 	placeRoom(spot)
-	WashQuiet.start(washOwns, inRoom)
+	WashQuiet.start(washOwns, inRoom, if stageOn() then stageEffect else nil)
 	soloStart()
 	-- (washSeal) what the room hid stays hidden every frame, whatever else wrote its modifier
 	local sealed = LiveFlags.isOn(WashScreenRules.SEAL_FLAG)
@@ -824,15 +928,18 @@ function WashScreenController.Start()
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. WashScreenRules.FLAG)
 		:Connect(update)
 	-- (washSolo) flipped while the screen is up: it starts or stops at once; what it hid comes back when it closes
-	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. SOLO_FLAG)
-		:Connect(function()
-			if up then
-				soloStop()
-				if soloOn() then
-					soloStart()
+	-- (washStage) the same when the stage switch flips: its own hides start with the next wash screen
+	for _, key in { SOLO_FLAG, WashScreenRules.STAGE_FLAG } do
+		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. key)
+			:Connect(function()
+				if up then
+					soloStop()
+					if soloOn() then
+						soloStart()
+					end
 				end
-			end
-		end)
+			end)
+	end
 	update()
 end
 
