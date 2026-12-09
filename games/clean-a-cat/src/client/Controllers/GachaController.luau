@@ -52,7 +52,7 @@ local function refresh()
 		bells = BellViewRules.format(bells),
 		sure = GachaViewRules.sureText(now.sureIn),
 		shards = BellViewRules.format(now.shards),
-		rolls = GachaViewRules.rolls(bells, prices()),
+		rolls = GachaViewRules.rolls(bells, prices(), now.free),
 		featured = GachaViewRules.featured(owned, now.shards),
 		results = results,
 	})

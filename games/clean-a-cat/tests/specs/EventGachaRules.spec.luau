@@ -171,6 +171,40 @@ return function()
 			expect(state.paid).to.equal(0)
 		end)
 
+		it("keeps the Christmas Pass's free rolls, cleaned and capped (issue 2243)", function()
+			expect(EventGachaRules.clean(nil).free).to.equal(0)
+			expect(EventGachaRules.clean({ free = -2 }).free).to.equal(0)
+			expect(EventGachaRules.clean({ free = "3" }).free).to.equal(0)
+			expect(EventGachaRules.clean({ free = 2.7 }).free).to.equal(2)
+			expect(EventGachaRules.clean({ free = 500 }).free).to.equal(EventGachaRules.FREE_MAX)
+			local state = EventGachaRules.clean(nil)
+			expect(EventGachaRules.addFree(state, 1)).to.equal(1)
+			expect(EventGachaRules.addFree(state, 2)).to.equal(2)
+			expect(state.free).to.equal(3)
+			expect(EventGachaRules.addFree(state, 50)).to.equal(EventGachaRules.FREE_MAX - 3)
+			expect(state.free).to.equal(EventGachaRules.FREE_MAX)
+			expect(EventGachaRules.addFree(state, -4)).to.equal(0)
+		end)
+
+		it("spends a free roll one at a time and never below none (issue 2243)", function()
+			local state = EventGachaRules.clean({ free = 2 })
+			expect(EventGachaRules.takeFree(state)).to.equal(true)
+			expect(EventGachaRules.takeFree(state)).to.equal(true)
+			expect(EventGachaRules.takeFree(state)).to.equal(false)
+			expect(state.free).to.equal(0)
+		end)
+
+		it(
+			"turns free rolls left at the end into a roll's bells each, once (issue 2243)",
+			function()
+				expect(EventGachaRules.FREE_BELLS).to.equal(EventGachaRules.BELLS[1])
+				local state = EventGachaRules.clean({ free = 3 })
+				expect(EventGachaRules.cashFree(state)).to.equal(3 * EventGachaRules.BELLS[1])
+				expect(state.free).to.equal(0)
+				expect(EventGachaRules.cashFree(state)).to.equal(0)
+			end
+		)
+
 		it("has a product key for each Robux roll", function()
 			for _, size in EventGachaRules.SIZES do
 				expect(Products.NONE[EventGachaRules.PRODUCTS[size]]).to.be.ok()

@@ -70,6 +70,9 @@ function CatPassViewRules.words(reward: CatPassRules.Reward, isOn: IsOn?): strin
 	elseif kind == "bells" then
 		-- (passChristmas, issue 2207) the number beside the gold bell picture, as coins are
 		return tostring(count)
+	elseif kind == "roll" then
+		-- (issue 2243) "x2" beside the snow globe picture
+		return `x{count}`
 	elseif kind == "supply" then
 		return `{count} {SUPPLY_WORDS[reward.item or ""] or "supplies"}`
 	elseif kind == "crate" then

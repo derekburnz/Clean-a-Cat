@@ -3,7 +3,8 @@
 -- only by a tap on the Snow Globe button in the Event Booth window; nothing opens it by itself. Pictures first:
 --   the chances:  a chip per rarity with its chance ("Rare 75%") and the odds button, always on the card
 --   the rolls:    x1, x5 and x10, each with its globes, its bell price (a first tap turns it into a green tick, a
---                 second rolls) and, where Robux rolls are allowed, its Robux price (Roblox's own prompt confirms)
+--                 second rolls) and, where Robux rolls are allowed, its Robux price (Roblox's own prompt confirms);
+--                 while the Christmas Pass's free rolls wait, x1's bell price is a green "Free x2" (issue 2243)
 --   the pity:     "Legendary sure in N"
 --   the shards:   the shards held and the featured items they buy (the same two taps)
 --   the results:  after a roll, each item with a sparkle when new or "+N" shards when a duplicate
@@ -274,9 +275,18 @@ local function rollCard(roll: GachaViewRules.Roll, s: Sizes, parent: Instance, o
 	end
 	local key = `roll{roll.size}`
 	local b: TextButton
+	local free = roll.free
 	if isArmed(key) then
 		b = picButton("Sure", "Check", "", s, c, GREEN_TOP, GREEN_BOTTOM)
-		b:SetAttribute("Says", `Roll {roll.size} for {roll.bellsText} bells`)
+		b:SetAttribute(
+			"Says",
+			if free then `Roll {roll.size} free` else `Roll {roll.size} for {roll.bellsText} bells`
+		)
+	elseif free then
+		-- (issue 2243) a free roll from the Christmas Pass: the gift picture and the count, the same two taps
+		local text = GachaViewRules.freeText(free)
+		b = picButton("Free", "Gift", text, s, c, GREEN_TOP, GREEN_BOTTOM)
+		b:SetAttribute("Says", text)
 	else
 		b = picButton(
 			"Bells",
