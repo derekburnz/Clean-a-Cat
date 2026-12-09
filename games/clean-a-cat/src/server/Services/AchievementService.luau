@@ -17,6 +17,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local AchievementRules = require(Shared:WaitForChild("AchievementRules"))
+local ClaimAllRules = require(Shared:WaitForChild("ClaimAllRules"))
 local Guard = require(Shared:WaitForChild("Guard"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local SaveSchema = require(Shared:WaitForChild("SaveSchema"))
@@ -199,19 +200,18 @@ local function onEvent(player: Player, name: string, value: number?)
 	end
 end
 
-local function onClaim(player: Player, rawKey: unknown, ...: unknown)
-	if select("#", ...) > 0 or not on() or not isOpen(player) then
-		return
-	end
-	local key = Guard.id(rawKey)
-	local save = DataService.get(player)
-	if key == nil or save == nil or AchievementRules.get(key) == nil then
-		return
-	end
-	local record, write = recordOf(save)
+-- One tier of `key` paid when it is ready: marks it, pays its coins (and crate) and fires `claimed`. Returns the
+-- coins and the title it unlocked (nil when none, or titles off), or nil when nothing was ready.
+local function payTier(
+	player: Player,
+	save: any,
+	record: AchievementRules.Record,
+	write: () -> (),
+	key: string
+): (number?, TitleRules.Title?)
 	local tier, reward = AchievementRules.claim(record, key, LiveFlags.isOn)
 	if tier == nil or reward == nil then
-		return
+		return nil, nil
 	end
 	write()
 	local coins = reward.coins
@@ -224,7 +224,6 @@ local function onClaim(player: Player, rawKey: unknown, ...: unknown)
 	end
 	save.coins += coins
 	Telemetry.economy(player, "coins", "source", coins, save.coins, "Gameplay", SKU)
-	WalletService.show(player)
 	Telemetry.event(player, "achievement_claim", tier, { key })
 	local unlocked: TitleRules.Title? = nil
 	for _, t in TitleRules.TITLES do
@@ -232,14 +231,60 @@ local function onClaim(player: Player, rawKey: unknown, ...: unknown)
 			unlocked = t
 		end
 	end
-	if unlocked and titlesOn() then
+	AchievementService.claimed:Fire(player, tier)
+	return coins, if titlesOn() then unlocked else nil
+end
+
+local function onClaim(player: Player, rawKey: unknown, ...: unknown)
+	if select("#", ...) > 0 or not on() or not isOpen(player) then
+		return
+	end
+	local key = Guard.id(rawKey)
+	local save = DataService.get(player)
+	if key == nil or save == nil or AchievementRules.get(key) == nil then
+		return
+	end
+	local record, write = recordOf(save)
+	local coins, unlocked = payTier(player, save, record, write, key)
+	if coins == nil then
+		return
+	end
+	WalletService.show(player)
+	if unlocked then
 		NetService.notice(player, `+{coins} coins! New title: {unlocked.name}`, "info", "Crown")
 		PetService.show(player) -- its perk counts now
 	else
 		NetService.notice(player, `+{coins} coins!`, "info", "Coins")
 	end
-	AchievementService.claimed:Fire(player, tier)
 	send(player, record)
+end
+
+-- (claimAll, issue 2549) Every ready tier of every shown track, each with payTier's checks, into `haul`; tiers of
+-- one track in order. ClaimAllService sends the one notice. The card must be open, as for a single claim.
+function AchievementService.claimAll(player: Player, haul: ClaimAllRules.Haul)
+	local save = DataService.get(player)
+	if save == nil or not on() or not isOpen(player) then
+		return
+	end
+	local record, write = recordOf(save)
+	local titled = false
+	for _, t in AchievementRules.TRACKS do
+		while haul.count < ClaimAllRules.MAX do
+			local coins, unlocked = payTier(player, save, record, write, t.key)
+			if coins == nil then
+				break
+			end
+			ClaimAllRules.add(haul, coins, if unlocked then `New title: {unlocked.name}` else nil)
+			titled = titled or unlocked ~= nil
+		end
+	end
+	if haul.count > 0 then
+		WalletService.show(player)
+		if titled then
+			PetService.show(player)
+		end
+		send(player, record)
+	end
 end
 
 local function onWear(player: Player, rawKey: unknown, ...: unknown)
