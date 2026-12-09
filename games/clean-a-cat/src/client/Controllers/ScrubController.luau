@@ -4082,6 +4082,16 @@ local function enable()
 	-- When the app loses focus mid-scrub (a call, a swipe home), Roblox can skip that touch's InputEnded. Let go
 	-- here so the camera and the controls are never left held and the next press can scrub.
 	trove:Connect(UserInputService.WindowFocusReleased, release)
+	-- (washTool, issue 2590) back in the window: the step's tool returns at the pointer at once, not only on the next
+	-- move (deferred, so ToolOnCat has given the cursor back first)
+	trove:Connect(UserInputService.WindowFocused, function()
+		task.defer(function()
+			local mouse = lastMouse
+			if mouse and activeInput == nil then
+				hover(mouse, false)
+			end
+		end)
+	end)
 	trove:Connect(Players.LocalPlayer:GetAttributeChangedSignal(CarryRules.ATTRIBUTE), clearDoneCat)
 	if RunService:IsStudio() then
 		trove:Connect(Workspace:GetAttributeChangedSignal(TEST_STEP_ATTRIBUTE), testFinishStep)

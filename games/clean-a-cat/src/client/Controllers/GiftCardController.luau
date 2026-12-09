@@ -270,6 +270,12 @@ function GiftCardController.Start()
 		if not GiftViewRules.ready(now) then
 			return
 		elseif GiftViewRules.isBoard(now) then
+			-- (joinPromptCheck, issue 2602) not in the group as far as the server knows: Roblox's join prompt first,
+			-- then the server checks again by itself
+			if LiveFlags.isOn(GiftRules.JOIN_PROMPT_FLAG) and not now.group then
+				gift.joinThenVerify()
+				return
+			end
 			-- (groupVerify) Verify: the server reads the group itself and gives the gifts on a join
 			Remotes.event(GiftRules.VERIFY_REMOTE):FireServer()
 		else
