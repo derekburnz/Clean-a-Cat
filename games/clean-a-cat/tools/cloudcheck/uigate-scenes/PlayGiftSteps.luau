@@ -31,4 +31,9 @@ return {
 			end,
 		},
 	},
+	-- the two switches this file turns on go back off, so later scenes see the five gift ladder and no Claim all
+	close = function()
+		h.flag("playGiftSteps", false)
+		h.flag("claimAll", false)
+	end,
 }
