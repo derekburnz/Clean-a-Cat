@@ -1,0 +1,1 @@
+- `waitWindow` (issue 2535): needs spaInside and waitSeats on live, and Derek's look at the left front window on dev (seats there, no pink cushions, Suds's bed right of the door). Takes effect on the next server.
