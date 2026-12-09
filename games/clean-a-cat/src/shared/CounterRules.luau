@@ -189,6 +189,25 @@ function CounterRules.pieceOf(name: string): number?
 	return number
 end
 
+-- (switch counterWall, issue 2579) Whether a piece of the plot called `name` is part of the plot's own counter: a
+-- place's piece (pieceOf), the pickup end, its bell, its barrier or the pickup mat. PlotService takes these out when
+-- the wall counter stands in their place.
+function CounterRules.plotOwn(name: string): boolean
+	return CounterRules.pieceOf(name) ~= nil
+		or string.match(name, "_Counter$") ~= nil
+		or string.match(name, "_Counter_Decor$") ~= nil
+		or string.match(name, "_Counter_Barrier$") ~= nil
+		or string.match(name, "_PickupMat$") ~= nil
+end
+
+-- (switch counterWall) Whether the plot's Attachment `name` is one of its own counter's spots (the places, the cats,
+-- the crates, the Counter line's spot, the pickup end and the two sign spots): the wall counter brings its own.
+function CounterRules.plotOwnSpot(name: string): boolean
+	return string.match(name, "^SpotCounter") ~= nil
+		or string.match(name, "^SpotPickup") ~= nil
+		or name == "SpotDropOffSign"
+end
+
 -- Whether the piece of `place` stands when the counter has `places` places. A count that is not a number shows all.
 function CounterRules.pieceShown(place: number, places: number?): boolean
 	if places == nil or places ~= places then
