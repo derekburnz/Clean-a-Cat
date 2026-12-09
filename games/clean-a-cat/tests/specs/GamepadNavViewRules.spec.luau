@@ -1,0 +1,66 @@
+--!strict
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local GamepadNavViewRules = require(Shared:WaitForChild("GamepadNavViewRules"))
+
+local WINDOW = { x = 100, y = 50, w = 600, h = 300 }
+
+return function()
+	describe("GamepadNavViewRules.before", function()
+		it("reads the top row first, then left to right", function()
+			local high = { x = 500, y = 60, w = 50, h = 50 }
+			local low = { x = 110, y = 200, w = 50, h = 50 }
+			expect(GamepadNavViewRules.before(high, low)).to.equal(true)
+			expect(GamepadNavViewRules.before(low, high)).to.equal(false)
+		end)
+
+		it("counts tops a few px apart as one row", function()
+			local left = { x = 110, y = 66, w = 50, h = 50 }
+			local right = { x = 300, y = 60, w = 50, h = 50 }
+			expect(GamepadNavViewRules.before(left, right)).to.equal(true)
+		end)
+	end)
+
+	describe("GamepadNavViewRules.pick", function()
+		it("takes the marked button over reading order", function()
+			local list: { GamepadNavViewRules.Candidate } = {
+				{ x = 110, y = 60, w = 50, h = 50 },
+				{ x = 300, y = 250, w = 120, h = 50, marked = true },
+			}
+			expect(GamepadNavViewRules.pick(list, WINDOW)).to.equal(2)
+		end)
+
+		it("takes the first in reading order, leaving out the X", function()
+			local list: { GamepadNavViewRules.Candidate } = {
+				{ x = 640, y = 55, w = 50, h = 50, close = true },
+				{ x = 300, y = 150, w = 120, h = 50 },
+				{ x = 120, y = 152, w = 120, h = 50 },
+			}
+			expect(GamepadNavViewRules.pick(list, WINDOW)).to.equal(3)
+		end)
+
+		it("leaves out a tap catcher as big as the window", function()
+			local list: { GamepadNavViewRules.Candidate } = {
+				{ x = 100, y = 50, w = 600, h = 300 },
+				{ x = 300, y = 250, w = 120, h = 50 },
+			}
+			expect(GamepadNavViewRules.pick(list, WINDOW)).to.equal(2)
+		end)
+
+		it("falls back on the X when it is the only button", function()
+			local list: { GamepadNavViewRules.Candidate } = {
+				{ x = 640, y = 55, w = 50, h = 50, close = true },
+				{ x = 100, y = 50, w = 600, h = 300 },
+			}
+			expect(GamepadNavViewRules.pick(list, WINDOW)).to.equal(1)
+		end)
+
+		it("skips empty boxes and gives nil for nothing", function()
+			expect(GamepadNavViewRules.pick({ { x = 110, y = 60, w = 0, h = 0 } }, WINDOW)).to.equal(
+				nil
+			)
+			expect(GamepadNavViewRules.pick({}, WINDOW)).to.equal(nil)
+		end)
+	end)
+end

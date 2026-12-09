@@ -1145,6 +1145,7 @@ local function drawLook(p: Parts, short: boolean, inner: number)
 		catPass = storeExtras.catPass,
 		catPassPrice = storeExtras.catPassPrice,
 		thankYouPrice = storeExtras.thankYouPrice,
+		buyersFirst = LiveFlags.isOn(StoreTabRules.BUYS_FLAG),
 	}
 	local entries = if storeTab == StoreTabRules.FIRST
 		then StoreTabRules.featuredLook(input)
@@ -1234,6 +1235,7 @@ local function drawStore(p: Parts, short: boolean, inner: number)
 		starter = storeExtras.starter,
 		catPass = storeExtras.catPass,
 		thankYouPrice = storeExtras.thankYouPrice,
+		buyersFirst = LiveFlags.isOn(StoreTabRules.BUYS_FLAG),
 	}
 	if storeTab == "Codes" then
 		drawCodes(scroll, st, cardsW)

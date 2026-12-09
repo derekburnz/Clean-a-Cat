@@ -1,0 +1,1 @@
+- `noGiftStand` (issue 2492): no gift stand in the spa corner; gifts claimed from the Gift card. May go live once Derek saw it on dev and claimed a gift from the menu.

@@ -1,0 +1,1 @@
+- `goalTapAll` (issue 2495): needs nothing new; client only. The Next goal card is one tap on every goal and keeps the small Go button, and a helper cat not yet washed shows no empty bar. Goes live with Derek's word after he clicks the goal card on dev from beside the counter.

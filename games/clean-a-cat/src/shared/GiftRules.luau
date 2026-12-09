@@ -16,6 +16,10 @@ GiftRules.PET = "Starcoat" -- CrateRules.GIFT_PETS: Model-Agent's CleanACat_Pet_
 GiftRules.STAND_ASSET = "CleanACat_Prop_GiftStand" -- with parts PetSeat, Prompt, Glow and Lamp (Model-Agent, #502)
 GiftRules.STAND_NAME = "GiftStand" -- the stand's name in the plot's Props folder
 GiftRules.STAND_SPOT = "SpotGift" -- Model-Agent's plot Attachment, SpaLayout.PLOT_SPOTS
+-- (switch noGiftStand, issue 2492, Derek 2026-12-09: the gift stand "in corner of shop ... shouldnt be there") no
+-- stand is placed in any spa; every gift is claimed from the Gift card in the menu (issue 2318), as before.
+GiftRules.GONE_FLAG = "noGiftStand"
+GiftRules.GONE_LINE = "A free pet is waiting. Take a look!" -- Suds's gift ask with no stand ("Your stand has ...")
 GiftRules.LIGHT_AT = 420 -- seconds of play before the stand lights (7:00)
 -- The game's Roblox group, whose members get the pet. Group ids are public on Roblox.
 GiftRules.GROUP_ID = 107520049
