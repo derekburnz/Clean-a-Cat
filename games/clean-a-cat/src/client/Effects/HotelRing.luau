@@ -4,18 +4,17 @@
 -- Model-Agent's bigger hotel (CleanACat_Area_HotelBig, placed by Gameplay as the plot's "Hotel" station with
 -- hotelBig on) has a ring sign over each room at the attachment SpotHotelSign<n>: a disc in the room's colour with a
 -- cream face set into it. Over the coloured rim this lays SEGMENTS small glowing pieces, lit clockwise from the top
--- as the stay runs, so the ring reads as a clock. When the stay is done the whole ring is lit, glows (a soft light)
--- and bobs gently until the cat is collected. A free room shows no ring. Reduced Motion: no bob.
+-- as the stay runs, so the ring reads as a clock. When the stay is done the whole ring is lit and glows (a dim soft
+-- light) until the cat is collected. A free room shows no ring. The ring holds still on its sign: the bob moved only
+-- the pieces, not the sign, so they slid off the rim (Derek 2026-12-09, issue 2540).
 -- The stays come from the Hotel event (HotelRules.STATE_EVENT), the same state the hotel window reads.
 -- Client only and cosmetic.
 --
 --   HotelRing.done(endsAt, minutes, now) -> number   pure: 0 at check in to 1 when the stay is done
 --   HotelRing.lit(done, segments) -> number          pure: how many pieces are lit
 --   HotelRing.around(i, segments, radius) -> Vector3 pure: piece i's place in the sign's frame (x right, y up)
---   HotelRing.bob(t) -> number                       pure: a full ring's lift in studs at t seconds
 --   HotelRing.start(isOn)                             binds once
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
-local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -36,10 +35,9 @@ HotelRing.WIDTH = 0.17 -- studs across the rim
 HotelRing.OUT = 0.16 -- studs in front of the sign's face
 HotelRing.FILL = Color3.fromRGB(255, 214, 92) -- butter gold, bright on every room colour
 HotelRing.FULL = Color3.fromRGB(255, 236, 150)
-HotelRing.BOB = 0.12 -- studs
-HotelRing.BOB_HZ = 0.8
+HotelRing.LIGHT_BRIGHTNESS = 0.5 -- the done ring's light: a soft glow on the sign, not a lamp on the wall (issue 2540)
+HotelRing.LIGHT_RANGE = 4 -- studs
 HotelRing.TICK = 0.25 -- seconds between fills
-HotelRing.RANGE = 120 -- studs from the camera
 
 function HotelRing.done(endsAt: number, minutes: number, now: number): number
 	local length = minutes * 60
@@ -60,10 +58,6 @@ function HotelRing.around(i: number, segments: number, radius: number): Vector3
 	return Vector3.new(-math.sin(angle) * radius, math.cos(angle) * radius, 0)
 end
 
-function HotelRing.bob(t: number): number
-	return HotelRing.BOB * math.sin(2 * math.pi * HotelRing.BOB_HZ * t)
-end
-
 type Ring = {
 	folder: Folder,
 	pieces: { BasePart },
@@ -79,8 +73,6 @@ function HotelRing.start(isOn: () -> boolean)
 		return
 	end
 	bound = true
-	local Effects = require(script.Parent) :: any
-
 	local state: HotelViewRules.State = HotelViewRules.EMPTY
 	local skew = 0
 	Remotes.event(HotelRules.STATE_EVENT).OnClientEvent:Connect(function(raw: unknown)
@@ -144,16 +136,16 @@ function HotelRing.start(isOn: () -> boolean)
 		glow.Parent = f
 		local light = Instance.new("PointLight")
 		light.Color = HotelRing.FULL
-		light.Range = 7
-		light.Brightness = 1.6
+		light.Range = HotelRing.LIGHT_RANGE
+		light.Brightness = HotelRing.LIGHT_BRIGHTNESS
 		light.Enabled = false
 		light.Parent = glow
 		f.Parent = folder()
 		return { folder = f, pieces = pieces, light = light, sign = sign, full = false }
 	end
 
-	local function place(ring: Ring, lift: number)
-		local base = ring.sign.WorldCFrame * CFrame.new(0, lift, -HotelRing.OUT)
+	local function place(ring: Ring)
+		local base = ring.sign.WorldCFrame * CFrame.new(0, 0, -HotelRing.OUT)
 		local frames: { CFrame } = {}
 		for i, _ in ring.pieces do
 			local at = HotelRing.around(i, HotelRing.SEGMENTS, HotelRing.RADIUS)
@@ -198,7 +190,7 @@ function HotelRing.start(isOn: () -> boolean)
 					piece.Color = if r.full then HotelRing.FULL else HotelRing.FILL
 				end
 				r.light.Enabled = r.full
-				place(r, 0)
+				place(r)
 			end
 		end
 		for room, _ in rings do
@@ -214,27 +206,6 @@ function HotelRing.start(isOn: () -> boolean)
 				warn("HotelRing:", err)
 			end)
 			task.wait(HotelRing.TICK)
-		end
-	end)
-
-	RunService.PreRender:Connect(function()
-		if next(rings) == nil or Effects.reducedMotion() then
-			return
-		end
-		local camera = Workspace.CurrentCamera
-		local t = os.clock()
-		for _, ring in rings do
-			if not ring.full or ring.sign.Parent == nil then
-				continue
-			end
-			if
-				camera
-				and (camera.CFrame.Position - ring.sign.WorldPosition).Magnitude
-					> HotelRing.RANGE
-			then
-				continue
-			end
-			place(ring, HotelRing.bob(t))
 		end
 	end)
 end

@@ -78,6 +78,14 @@ function EffectsController.Start()
 	local Moments = require(shared:WaitForChild("Moments")) :: any
 
 	-- the draft sky and light, while its switch is on (instant rollback when it goes off)
+	-- the softer, more even day light (switch softLight, issue 2540); set before watch so the first look is the right one
+	do
+		local function soft()
+			Sky.setSoft(LiveFlags.isOn("softLight"))
+		end
+		soft()
+		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. "softLight"):Connect(soft)
+	end
 	Sky.watch(LiveFlags.ATTRIBUTE_PREFIX .. "skyDraft")
 	-- the town circle's night sky and falling snow, outside the spas only (Effects/TownSky, switch townSky, issue 2174)
 	local TownSky =
