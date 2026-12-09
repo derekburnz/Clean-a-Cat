@@ -105,7 +105,7 @@ CrateRules.TYPES_FLAG = "crateTypes"
 CrateRules.KINDS_FLAG = "crateKinds"
 CrateRules.GARDEN_KIND = "garden"
 CrateRules.ROYAL_KIND = "good"
-local typePets: { [string]: { [string]: { string } } } = {
+local typePets: any = {
 	normal = table.freeze({
 		Common = table.freeze({ "Clover", "Ghost" }),
 		Uncommon = table.freeze({ "Ooze", "Glitch" }),
@@ -132,7 +132,7 @@ local typePets: { [string]: { [string]: { string } } } = {
 typePets.goldBubble = typePets.normal
 typePets.goldGarden = typePets.garden
 typePets.goldRoyal = typePets.good
-CrateRules.TYPE_PETS = table.freeze(typePets)
+CrateRules.TYPE_PETS = table.freeze(typePets) :: { [string]: { [string]: { string } } }
 -- (switch goldCrates, issue 2628; Derek 2026-12-09: "make more variety of crates"; Catch a Cat Cafe's golden crates)
 -- A gold version of each crate type: the very same pets as its plain crate, Epic or better only, at the luck
 -- counter's odds (LUCK_EPIC, LUCK_LEGENDARY). Earned only, never sold (AchievementRules.reward), its chance list shown
