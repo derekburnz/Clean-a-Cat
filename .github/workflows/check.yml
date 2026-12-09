@@ -363,6 +363,8 @@ jobs:
           - { id: small, name: 'Fire tablet and small phone', sizes: 'fire7,smallphone' }
           - { id: phonedev, name: "phone in dev's switch state", sizes: 'phonedev' }
           - { id: smallphonedev, name: "small phone in dev's switch state", sizes: 'smallphonedev' }
+          - { id: notchphone, name: 'phone with a notch', sizes: 'notchphone' }
+          - { id: console, name: 'console on a TV', sizes: 'console' }
           # sizes-end
     defaults:
       run:

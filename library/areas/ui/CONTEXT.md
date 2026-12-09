@@ -36,6 +36,7 @@ Do NOT load: server services beyond the controller the screen reads, other areas
 - **Scroll canvas numbers are on-screen pixels** under a UIScale.
 - **SurfaceGui axes differ from the part's.** On a default part's Top face the canvas top left is the part's (-X, +Z) corner, canvas +X runs along -Z, +Y along +X. Probe before drawing.
 - **A window that opens over a cutscene or another window** waits for calm, not only "no window open".
+- **A notch phone held sideways** (gate size `notchphone`, issue 2275) keeps 47 px at each side out of the safe area, and Roblox cuts off anything a ScreenGui draws there. Size a window from its layer's `AbsoluteSize.X`, not `camera.ViewportSize.X`; a full screen cover (fade, wipe, dim) gets `ScreenInsets = None` so it leaves no bar at the sides, and holds no button near its edges.
 - **Short screens (705 x 338):** tighten rows to the tap size plus 2 and put secondary lines inline before cutting content. After a phone turns, a window keeps the width it chose; re-run its fit on resize.
 - **The dev-state gate** builds with every dev switch on, which normal CI does not; a new HUD button can overflow only there.
 - **The cloud gate cannot load asset images,** so a real picture renders blank; do not "fix" a blank that is a real id.

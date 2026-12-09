@@ -22,6 +22,7 @@ export type Bubble = {
 	line: string,
 	showMe: boolean, -- true: the button says "Show me" and points the way; false: "OK!" and just closes
 	button: string?, -- a bubble's own button word in place of both (the like ask's "Sure!", LikeAskViewRules)
+	icon: string?, -- a picture on the button, by name in SudsBubble.ICONS ("bell": the notify ask, issue 2299)
 }
 
 local function bubble(id: string, title: string, line: string, showMe: boolean): Bubble
