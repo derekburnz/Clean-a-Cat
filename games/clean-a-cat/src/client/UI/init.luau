@@ -1682,6 +1682,12 @@ function UI.questTab(key: "today" | "week" | "awards" | "pass")
 	QuestBook.pickTab(key)
 end
 
+-- (goArrow, issue 2640) Window `name`'s layer, or nil when there is no such window: a guide finds the one button to
+-- point at inside it.
+function UI.windowFrame(name: string): Frame?
+	return windows[name]
+end
+
 -- True while window `name` shows.
 function UI.isOpen(name: string): boolean
 	local frame: Frame? = windows[name]
