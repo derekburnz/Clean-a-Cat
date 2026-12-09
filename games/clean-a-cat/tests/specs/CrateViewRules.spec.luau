@@ -45,7 +45,9 @@ return function()
 					local total = 0
 					local last = 0
 					for _, chance in CrateViewRules.rarityChances(kind, types, types) do
-						expect(math.abs(chance.percent - sums[chance.rarity]) < 0.001).to.equal(true)
+						expect(math.abs(chance.percent - sums[chance.rarity]) < 0.001).to.equal(
+							true
+						)
 						expect(chance.percent > 0).to.equal(true)
 						expect(chance.text).to.equal(CrateViewRules.percentText(chance.percent))
 						local at = table.find(CatRules.RARITIES, chance.rarity) or 0

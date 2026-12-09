@@ -1006,7 +1006,8 @@ local function storeCard(
 	end
 	local column = list(c, false, 4)
 	column.HorizontalAlignment = Enum.HorizontalAlignment.Center
-	local picSize = math.max(32, st.cardH - 16 - (st.name + 6) - buyH - 8 - (if crate then oddsH + 4 else 0))
+	local picSize =
+		math.max(32, st.cardH - 16 - (st.name + 6) - buyH - 8 - (if crate then oddsH + 4 else 0))
 	local pic = picture(asCard(entry), c, picSize, 15)
 	pic.LayoutOrder = 1
 	local name = words("Name", c, st.name)

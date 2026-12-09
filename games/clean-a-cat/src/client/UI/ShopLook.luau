@@ -512,7 +512,8 @@ local function small(
 	if crate and not oddsBelow then
 		CrateOddsStrip.draw(right, inner - picSide - 8, oddsH, s.tag + 2, open).LayoutOrder = 3
 	elseif oddsBelow then
-		CrateOddsStrip.draw(c, inner, oddsH, s.tag + 2, open).Position = UDim2.fromOffset(0, picSide + 4)
+		CrateOddsStrip.draw(c, inner, oddsH, s.tag + 2, open).Position =
+			UDim2.fromOffset(0, picSide + 4)
 	end
 	local say = if lineH > 0 and not crate then lineOf(entry, ctx.isOn) else ""
 	if say ~= "" then

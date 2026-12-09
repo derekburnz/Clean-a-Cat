@@ -257,7 +257,11 @@ end
 -- percents of CrateRules.odds (the list the server rolls from) added up per rarity, so the card always says what the
 -- crate window and the roll say. A rarity the crate never gives is left out. `types` and `kinds` are for tests.
 export type RarityChance = { rarity: string, percent: number, text: string }
-function CrateViewRules.rarityChances(kind: string, types: boolean?, kinds: boolean?): { RarityChance }
+function CrateViewRules.rarityChances(
+	kind: string,
+	types: boolean?,
+	kinds: boolean?
+): { RarityChance }
 	local sums: { [string]: number } = {}
 	for _, entry in CrateRules.odds(kind, types, kinds) do
 		sums[entry.rarity] = (sums[entry.rarity] or 0) + entry.percent
@@ -266,7 +270,10 @@ function CrateViewRules.rarityChances(kind: string, types: boolean?, kinds: bool
 	for _, rarity in CatRules.RARITIES do
 		local sum: number? = sums[rarity]
 		if sum ~= nil and sum > 0 then
-			table.insert(out, { rarity = rarity, percent = sum, text = CrateViewRules.percentText(sum) })
+			table.insert(
+				out,
+				{ rarity = rarity, percent = sum, text = CrateViewRules.percentText(sum) }
+			)
 		end
 	end
 	return out
