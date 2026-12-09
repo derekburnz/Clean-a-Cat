@@ -1,8 +1,7 @@
 --!strict
 return function()
-	local Shared = game:GetService("ReplicatedStorage").Shared
-	local ClaimAllRules = require(Shared.ClaimAllRules)
-	local ToastRules = require(Shared.ToastRules)
+	local ClaimAllRules = require(game:GetService("ReplicatedStorage").Shared.ClaimAllRules)
+	local ToastRules = require(game:GetService("ReplicatedStorage").Shared.ToastRules)
 
 	describe("ClaimAllRules", function()
 		it("takes only the known kinds", function()
