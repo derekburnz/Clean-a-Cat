@@ -576,7 +576,7 @@ function BuildMoment.play(
 		local dist, lookUp =
 			BuildMoment.dropFrame(size.X, size.Y, size.Z, dropH, camera.FieldOfView, aspect)
 		local focus = Vector3.new(box.Position.X, floor + lookUp, box.Position.Z)
-		return runDrop({
+		local started = runDrop({
 			build = build,
 			box = box,
 			size = size,
@@ -591,6 +591,7 @@ function BuildMoment.play(
 			subjectWas = subjectWas,
 			dropH = dropH,
 		}, if show then show.onStart else nil)
+		return started, nil
 	end
 
 	playing = true
