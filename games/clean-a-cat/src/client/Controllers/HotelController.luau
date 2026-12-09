@@ -211,10 +211,20 @@ local function startWalk(cat: Model)
 	local from = cat:GetAttribute(HotelPlayRules.FROM_ATTRIBUTE)
 	local to = cat:GetAttribute(HotelPlayRules.TO_ATTRIBUTE)
 	local time = cat:GetAttribute(HotelPlayRules.TIME_ATTRIBUTE)
-	if typeof(from) ~= "CFrame" or typeof(to) ~= "CFrame" or type(time) ~= "number" or time <= 0 then
+	if
+		typeof(from) ~= "CFrame"
+		or typeof(to) ~= "CFrame"
+		or type(time) ~= "number"
+		or time <= 0
+	then
 		return
 	end
-	walks[cat] = { from = from :: CFrame, to = to :: CFrame, start = os.clock(), time = math.min(time :: number, 10) }
+	walks[cat] = {
+		from = from :: CFrame,
+		to = to :: CFrame,
+		start = os.clock(),
+		time = math.min(time :: number, 10),
+	}
 end
 
 local function watch(item: Instance)
@@ -246,7 +256,9 @@ local function walkFrame(walk: Walk, alpha: number): CFrame
 	local lift = HotelPlayRules.hop(b.Y - a.Y) * math.sin(math.pi * alpha)
 	local at = a:Lerp(b, eased) + Vector3.new(0, lift, 0)
 	local flat = Vector3.new(b.X - a.X, 0, b.Z - a.Z)
-	local going = if flat.Magnitude > 0.2 then CFrame.lookAt(at, at + flat) else walk.from.Rotation + at
+	local going = if flat.Magnitude > 0.2
+		then CFrame.lookAt(at, at + flat)
+		else walk.from.Rotation + at
 	if alpha < 0.8 then
 		return going
 	end

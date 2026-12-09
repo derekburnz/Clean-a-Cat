@@ -127,7 +127,11 @@ end
 
 -- How long the walk over `distance` studs takes, in seconds.
 function HotelPlayRules.moveTime(distance: number): number
-	return math.clamp(distance / HotelPlayRules.WALK_SPEED, HotelPlayRules.MIN_MOVE, HotelPlayRules.MAX_MOVE)
+	return math.clamp(
+		distance / HotelPlayRules.WALK_SPEED,
+		HotelPlayRules.MIN_MOVE,
+		HotelPlayRules.MAX_MOVE
+	)
 end
 
 -- The check-out place for each ready guest: `ready` is the ready guests' rooms; the lowest room takes place 1, the

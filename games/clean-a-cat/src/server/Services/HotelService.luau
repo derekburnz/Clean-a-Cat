@@ -182,7 +182,10 @@ local function drawGuests(player: Player, hotel: Model)
 		if play then
 			local at: number? = nil
 			if ready then
-				spot = hotel:FindFirstChild(HotelPlayRules.OUT_PREFIX .. (outAt[tonumber(key) or 0] or 1), true)
+				spot = hotel:FindFirstChild(
+					HotelPlayRules.OUT_PREFIX .. (outAt[tonumber(key) or 0] or 1),
+					true
+				)
 			else
 				at = HotelPlayRules.spotOf(play.claims, key)
 				if at == nil then
@@ -192,7 +195,8 @@ local function drawGuests(player: Player, hotel: Model)
 					spot = hotel:FindFirstChild(HotelPlayRules.PLAY_PREFIX .. at, true)
 					kind = kinds[at]
 					if play.nextAt[key] == nil then
-						play.nextAt[key] = os.clock() + HotelPlayRules.dwell(kind, random:NextNumber())
+						play.nextAt[key] = os.clock()
+							+ HotelPlayRules.dwell(kind, random:NextNumber())
 					end
 				else
 					spot = nil
@@ -299,7 +303,11 @@ local function wander(player: Player)
 	local clock = os.clock()
 	for _, child in hotel:GetChildren() do
 		local room = child:GetAttribute(HotelRules.ROOM_ATTRIBUTE)
-		if not child:IsA("Model") or type(room) ~= "number" or child:GetAttribute("Ready") == true then
+		if
+			not child:IsA("Model")
+			or type(room) ~= "number"
+			or child:GetAttribute("Ready") == true
+		then
 			continue
 		end
 		local cat = child :: Model
@@ -309,7 +317,9 @@ local function wander(player: Player)
 			continue
 		end
 		local at = HotelPlayRules.claim(play.claims, #kinds, key, random:NextNumber())
-		local spot = if at then hotel:FindFirstChild(HotelPlayRules.PLAY_PREFIX .. at, true) else nil
+		local spot = if at
+			then hotel:FindFirstChild(HotelPlayRules.PLAY_PREFIX .. at, true)
+			else nil
 		local kind = if at then kinds[at] else nil
 		if spot == nil or not spot:IsA("Attachment") then
 			play.nextAt[key] = clock + HotelPlayRules.dwell(nil, random:NextNumber())
@@ -324,7 +334,10 @@ local function wander(player: Player)
 		cat:SetAttribute(HotelPlayRules.TIME_ATTRIBUTE, walk)
 		cat:SetAttribute(HotelPlayRules.KIND_ATTRIBUTE, kind)
 		local count = cat:GetAttribute(HotelPlayRules.MOVE_ATTRIBUTE)
-		cat:SetAttribute(HotelPlayRules.MOVE_ATTRIBUTE, (if type(count) == "number" then count else 0) + 1)
+		cat:SetAttribute(
+			HotelPlayRules.MOVE_ATTRIBUTE,
+			(if type(count) == "number" then count else 0) + 1
+		)
 		play.nextAt[key] = clock + walk + HotelPlayRules.dwell(kind, random:NextNumber())
 	end
 end

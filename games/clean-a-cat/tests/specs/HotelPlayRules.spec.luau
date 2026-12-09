@@ -28,8 +28,12 @@ return function()
 			end
 			expect(HotelRules.areaAsset(true, all, true, true)).to.equal(HotelRules.PLAY_AREA_ASSET)
 			-- a server whose Assets lack the playroom keeps the wing
-			expect(HotelRules.areaAsset(true, onlyWing, true, true)).to.equal(HotelRules.WING_AREA_ASSET)
-			expect(HotelRules.areaAsset(true, all, true, false)).to.equal(HotelRules.WING_AREA_ASSET)
+			expect(HotelRules.areaAsset(true, onlyWing, true, true)).to.equal(
+				HotelRules.WING_AREA_ASSET
+			)
+			expect(HotelRules.areaAsset(true, all, true, false)).to.equal(
+				HotelRules.WING_AREA_ASSET
+			)
 		end)
 
 		it("reads the room's kinds", function()

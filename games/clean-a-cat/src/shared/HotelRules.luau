@@ -306,7 +306,12 @@ end
 -- Assets, else the first hotel. A server that publishes before the bigger model lands keeps the first one.
 -- (hotelWing) The wing first where `wing` (HotelRules.wingHere) and it is in Assets.
 -- (hotelPlay) The playroom before all where `play` (HotelRules.playHere) and it is in Assets.
-function HotelRules.areaAsset(big: boolean, has: (name: string) -> boolean, wing: boolean?, play: boolean?): string
+function HotelRules.areaAsset(
+	big: boolean,
+	has: (name: string) -> boolean,
+	wing: boolean?,
+	play: boolean?
+): string
 	if play and has(HotelRules.PLAY_AREA_ASSET) then
 		return HotelRules.PLAY_AREA_ASSET
 	end
