@@ -592,7 +592,7 @@ export type V3Save = {
 	funnel: { [string]: boolean },
 }
 
--- The fact steps that hold for a save, joined aside (the caller knows whether the save is in the funnel). `guide` is GuideRules.state for it (the path's own checks), `sudsBox` the
+-- The fact steps that hold for a save, joined aside (the caller knows whether the save is in the funnel). `guide` is GuideRules.state for it (the path's own checks; a "started" step reads its `<id>Started`, issue 2305), `sudsBox` the
 -- player's SudsBox attribute (true while the box waits, false from the tap until he is in the tub). Pure.
 function TelemetryRules.v3Facts(
 	save: V3Save,
@@ -616,20 +616,20 @@ function TelemetryRules.v3Facts(
 		visitor_cat_washed = save.funnel[TelemetryRules.V3_VISITOR] == true,
 		crate_opened = #pets > 0,
 		pet_with_helper = guide.petJo == true,
-		waiting_chairs = guide.seats1 == true,
-		wood_counter = guide.counter1 == true,
+		waiting_chairs = guide.seats1Started == true,
+		wood_counter = guide.counter1Started == true,
 		index_reward = guide.indexClaim == true,
 		jo_level_2 = guide.joLevel2 == true,
-		spa_tier_2_started = guide.spaTier2 == true,
+		spa_tier_2_started = guide.spaTier2Started == true,
 		spa_tier_2 = save.stations.SpaTier2 == true,
-		third_tub_started = guide.thirdTub == true,
+		third_tub_started = guide.thirdTubStarted == true,
 		cat_hotel = guide.hotel == true,
 		sam_hired = guide.hireSam == true,
 		pets_fused = guide.fuse1 == true,
-		spa_tier_3_started = guide.spaTier3 == true,
+		spa_tier_3_started = guide.spaTier3Started == true,
 		spa_tier_3 = save.stations.SpaTier3 == true,
-		fourth_tub_started = guide.fourthTub == true,
-		garden_started = guide.garden == true,
+		fourth_tub_started = guide.fourthTubStarted == true,
+		garden_started = guide.gardenStarted == true,
 	}
 end
 

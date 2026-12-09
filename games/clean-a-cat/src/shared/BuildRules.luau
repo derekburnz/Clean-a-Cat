@@ -716,8 +716,9 @@ function BuildRules.wingParks(id: string, isOn: IsOn, roomy: boolean?): boolean
 	return if roomy == nil then SpaLayout.big() else roomy
 end
 
--- The ids the board shows and the server takes: IDS less those the switches `isOn` leave out (shown).
-function BuildRules.offered(isOn: IsOn): { string }
+-- The ids the board shows and the server takes: IDS less those the switches `isOn` leave out (shown). `roomy` is
+-- SpaLayout.big() when nil (wingParks).
+function BuildRules.offered(isOn: IsOn, roomy: boolean?): { string }
 	local out: { string } = {}
 	local lines = isOn(BuildLineRules.FLAG) or isOn(BuildLineRules.PARK_FLAG)
 	for _, id in BuildRules.IDS do
@@ -725,7 +726,7 @@ function BuildRules.offered(isOn: IsOn): { string }
 		if
 			BuildRules.shown(id, isOn)
 			and not (lines and BuildLineRules.parked(id))
-			and not BuildRules.wingParks(id, isOn)
+			and not BuildRules.wingParks(id, isOn, roomy)
 		then
 			table.insert(out, id)
 		end
