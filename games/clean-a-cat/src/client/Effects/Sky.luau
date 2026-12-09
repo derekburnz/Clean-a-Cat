@@ -12,14 +12,24 @@
 --   Sky.LOOK                      every value it sets, in one table, so a change of mind is a one-line edit
 --   Sky.NIGHT                     the night look for the town circle (issue 2174, switch townSky): deep blue and purple,
 --                                 stars and a moon; the same shape as LOOK
---   Sky.apply(look)               sets the look ("day", the default, or "night"; safe to call twice; a change of look
+--   Sky.SOFT                      the softer day look (issue 2540, switch softLight): less sun, more even ambient, softer
+--                                 shadows, less contrast and bloom, no sun rays; the same shape as LOOK
+--   Sky.setSoft(on)               uses SOFT for the day look (on) or LOOK (off); EffectsController calls it as the
+--                                 softLight switch turns
+--   Sky.apply(look)               sets the look ("day", the default, "soft" or "night"; safe to call twice; a change of look
 --                                 puts the first back before it sets the second)
+--   Sky.FADE_SECONDS              how long a change of look takes with skyFade on (issue 2583)
+--   Sky.setFade(on)               with on, a change between looks (day, soft, night) eases every light, haze, colour and
+--                                 bloom value over FADE_SECONDS instead of snapping; the clock runs forward, so the
+--                                 sun sets on the way out to town and rises on the way back in
+--   Sky.clockTarget(from, to)     pure: the ClockTime to ease to so the clock only runs forward (may be over 24)
 --   Sky.revert()                  puts back what apply changed and removes what it added
 --   Sky.setNight(on)              asks for the night look (on) or not; TownSky calls it as the player steps out of or
 --                                 into a spa, and the day look (if skyDraft is on) comes back by itself
 --   Sky.watch(flagAttribute)      applies or reverts as ReplicatedStorage's attribute turns true or not
 local Lighting = game:GetService("Lighting")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
 local Sky = {}
@@ -30,6 +40,10 @@ local Sky = {}
 -- road against pavement at 4.3:1 on the a06 view, so a touch less exposure and more contrast for 4.5:1.
 
 local PREFIX = "CleanACat_Sky_"
+
+-- Derek 2026-12-09: "the light change from day to night and sky is really aggressive when stepping outside spa bounds
+-- into town make it more gentle transition". Three seconds, eased in and out, the same as the music's crossfade.
+Sky.FADE_SECONDS = 3
 
 Sky.LOOK = table.freeze({
 	lighting = table.freeze({
@@ -118,6 +132,44 @@ Sky.NIGHT = table.freeze({
 	sunRays = table.freeze({ Intensity = 0, Spread = 0.6 } :: { [string]: any }),
 })
 
+-- The soft day look (Derek 2026-12-09: "the light is a little too aggressive in the game now. Lighting doesn't have
+-- to be like that ambient"). The sun drops from 2 to 1.3 and the ambient rises, so light comes evenly from all round
+-- instead of one hard side; shadows soften, specular shine and sun glare drop, contrast and bloom come down so neon
+-- trims and white walls stop glowing, and there are no sun rays. Exposure stays a touch under zero so the raised
+-- ambient does not wash the cream walls out.
+Sky.SOFT = table.freeze({
+	lighting = table.freeze({
+		ClockTime = 14.5,
+		GeographicLatitude = 35,
+		Brightness = 1.3,
+		Ambient = Color3.fromRGB(132, 127, 142),
+		OutdoorAmbient = Color3.fromRGB(150, 144, 160),
+		ColorShift_Top = Color3.fromRGB(255, 242, 228),
+		EnvironmentDiffuseScale = 0.6,
+		EnvironmentSpecularScale = 0.2,
+		ShadowSoftness = 0.7,
+		ExposureCompensation = -0.35,
+	} :: { [string]: any }),
+	atmosphere = table.freeze({
+		Density = 0.2,
+		Offset = 0.6,
+		Color = Color3.fromRGB(255, 220, 230),
+		Decay = Color3.fromRGB(190, 176, 222),
+		Glare = 0.04,
+		Haze = 0.7,
+	} :: { [string]: any }),
+	sky = Sky.LOOK.sky,
+	clouds = Sky.LOOK.clouds,
+	colorCorrection = table.freeze({
+		Saturation = 0.05,
+		Contrast = 0.04,
+		Brightness = 0,
+		TintColor = Color3.fromRGB(255, 251, 246),
+	} :: { [string]: any }),
+	bloom = table.freeze({ Intensity = 0.06, Size = 20, Threshold = 2.9 } :: { [string]: any }),
+	sunRays = table.freeze({ Intensity = 0, Spread = 0.6 } :: { [string]: any }),
+})
+
 type Saved = { target: Instance, values: { [string]: any } }
 
 local saved: { Saved } = {} -- properties apply changed on instances it did not make, to put back
@@ -126,6 +178,22 @@ local applied = false
 local appliedLook = "day"
 local dayWanted = false -- the skyDraft switch
 local nightWanted = false -- TownSky says the player is outside a spa with townSky on
+local softWanted = false -- the softLight switch
+local fadeWanted = false -- the skyFade switch
+local targets: { [string]: Instance } = {} -- the instance each group of a look was set on, while applied
+local tweens: { Tween } = {} -- the fade running, if any
+
+local function stopFade()
+	for _, tween in tweens do
+		tween:Cancel()
+	end
+	table.clear(tweens)
+end
+
+function Sky.clockTarget(from: number, to: number): number
+	local now = from % 24
+	return if to < now then to + 24 else to
+end
 
 local function set(target: Instance, values: { [string]: any }, remember: boolean)
 	local before: { [string]: any } = {}
@@ -147,39 +215,84 @@ end
 
 -- The one instance of `className` under `parent`: an existing one is changed (and put back on revert), else a new
 -- one is made (and removed on revert).
-local function useOrMake(parent: Instance, className: string, values: { [string]: any })
+local function useOrMake(parent: Instance, className: string, values: { [string]: any }): Instance
 	local existing = parent:FindFirstChildOfClass(className)
 	if existing then
 		set(existing, values, true)
-		return
+		return existing
 	end
 	local created = Instance.new(className)
 	created.Name = PREFIX .. className
 	set(created, values, false)
 	created.Parent = parent
 	table.insert(made, created)
+	return created
+end
+
+-- Eases every number and colour of `look` from what shows now; anything else (a switch like CelestialBodiesShown)
+-- is set at once. Only on the instances the first apply set, so revert still puts back the world's own values.
+local function fadeTo(look: any)
+	stopFade()
+	local info = TweenInfo.new(Sky.FADE_SECONDS, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
+	for group: string, values: { [string]: any } in look do
+		local found: Instance? = targets[group]
+		if found == nil or found.Parent == nil then
+			continue
+		end
+		local target = found :: Instance
+		local goal: { [string]: any } = {}
+		for name, value in values do
+			local kind = typeof(value)
+			if kind == "number" or kind == "Color3" then
+				goal[name] = value
+			else
+				pcall(function()
+					(target :: any)[name] = value
+				end)
+			end
+		end
+		if group == "lighting" and type(goal.ClockTime) == "number" then
+			Lighting.ClockTime = Lighting.ClockTime % 24 -- a fade that ended on 24 starts the next from 0
+			goal.ClockTime = Sky.clockTarget(Lighting.ClockTime, goal.ClockTime)
+		end
+		local ok, tween = pcall(function(): Tween
+			return TweenService:Create(target, info, goal)
+		end)
+		if ok then
+			table.insert(tweens, tween)
+			tween:Play()
+		else
+			set(target, goal, false)
+		end
+	end
 end
 
 function Sky.apply(lookName: string?)
-	local name = if lookName == "night" then "night" else "day"
+	local name = if lookName == "night" then "night" elseif lookName == "soft" then "soft" else "day"
+	local look = if name == "night" then Sky.NIGHT elseif name == "soft" then Sky.SOFT else Sky.LOOK
 	if applied then
 		if appliedLook == name then
+			return
+		end
+		if fadeWanted then
+			appliedLook = name
+			fadeTo(look)
 			return
 		end
 		Sky.revert()
 	end
 	applied = true
 	appliedLook = name
-	local look = if name == "night" then Sky.NIGHT else Sky.LOOK
 	set(Lighting, look.lighting, true)
-	useOrMake(Lighting, "Atmosphere", look.atmosphere)
-	useOrMake(Lighting, "Sky", look.sky)
-	useOrMake(Lighting, "ColorCorrectionEffect", look.colorCorrection)
-	useOrMake(Lighting, "BloomEffect", look.bloom)
-	useOrMake(Lighting, "SunRaysEffect", look.sunRays)
+	targets.lighting = Lighting
+	targets.atmosphere = useOrMake(Lighting, "Atmosphere", look.atmosphere)
+	targets.sky = useOrMake(Lighting, "Sky", look.sky)
+	targets.colorCorrection = useOrMake(Lighting, "ColorCorrectionEffect", look.colorCorrection)
+	targets.bloom = useOrMake(Lighting, "BloomEffect", look.bloom)
+	targets.sunRays = useOrMake(Lighting, "SunRaysEffect", look.sunRays)
 	local terrain = Workspace:FindFirstChildOfClass("Terrain")
 	if terrain then
-		useOrMake(terrain, "Clouds", look.clouds)
+		targets.clouds = useOrMake(terrain, "Clouds", look.clouds)
 	end
 end
 
@@ -188,6 +301,8 @@ function Sky.revert()
 		return
 	end
 	applied = false
+	stopFade()
+	table.clear(targets)
 	for i = #saved, 1, -1 do
 		local entry = saved[i]
 		set(entry.target, entry.values, false)
@@ -204,7 +319,7 @@ local function reconcile()
 	if nightWanted then
 		Sky.apply("night")
 	elseif dayWanted then
-		Sky.apply("day")
+		Sky.apply(if softWanted then "soft" else "day")
 	else
 		Sky.revert()
 	end
@@ -216,6 +331,18 @@ function Sky.setNight(on: boolean)
 	end
 	nightWanted = on
 	reconcile()
+end
+
+function Sky.setSoft(on: boolean)
+	if softWanted == on then
+		return
+	end
+	softWanted = on
+	reconcile()
+end
+
+function Sky.setFade(on: boolean)
+	fadeWanted = on
 end
 
 function Sky.watch(flagAttribute: string)

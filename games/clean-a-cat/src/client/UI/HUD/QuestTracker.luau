@@ -157,6 +157,13 @@ QuestTracker.CLEAR_FLAG = "trackerClear"
 -- "1/3 Open the box" pill and "Goal 2/26 Hire Jo" under the coins): while the tutorial's tip line shows a step, this
 -- card waits, so there is one goal on screen at a time; it comes back when the tip goes.
 QuestTracker.ONE_FLAG = "oneTracker"
+-- Switch noDayDots (issue 2533, Derek 2026-12-09: "the random dots towards the star crate for I think thats day login
+-- rewards is not needed to be on screen"): the Getting Started card drops its row of seven check in day dots and the
+-- day 7 prize; the streak stays in the Check in window.
+QuestTracker.NO_DAYS_FLAG = "noDayDots"
+-- Switch goalCardPanel (issue 2533): with hudPolish the goal card keeps its cream card and ink words instead of white
+-- outlined words straight on the world.
+QuestTracker.PANEL_FLAG = "goalCardPanel"
 local covered = false
 local calm = false -- (switch firstCalm, issue 2005) true until the first cat is washed: the card waits
 
@@ -261,7 +268,11 @@ local function edge(text: TextLabel, on: boolean)
 end
 
 local function bare(p: Parts)
-	local on = LiveFlags.isOn(POLISH_FLAG) and LiveFlags.isOn("hudQuick")
+	-- (goalCardPanel, issue 2533) the cream card stays: bare white words with an ink edge read as smeared, overlapping
+	-- text on the world behind them (Derek on dev, 2026-12-09: "it looks like text overlapping from goals here")
+	local on = LiveFlags.isOn(POLISH_FLAG)
+		and LiveFlags.isOn("hudQuick")
+		and not LiveFlags.isOn(QuestTracker.PANEL_FLAG)
 	p.card.BackgroundTransparency = if on then 1 else 0
 	local rim = p.card:FindFirstChildOfClass("UIStroke") :: UIStroke?
 	if rim then
@@ -308,7 +319,7 @@ local function redraw()
 		kind = nil -- (gettingStarted) the whole card is the Go
 	end
 	p.tap.Visible = isStarted or tapAll() -- (goalTapAll) every goal is one tap
-	local days = if isStarted
+	local days = if isStarted and not LiveFlags.isOn(QuestTracker.NO_DAYS_FLAG)
 		then GettingStartedViewRules.days(
 			player:GetAttribute(CheckinRules.READY_ATTRIBUTE),
 			player:GetAttribute(CheckinRules.DAYS_ATTRIBUTE),

@@ -50,8 +50,22 @@ PassWearRules.KEPT = table.freeze({
 	outfit = table.freeze({}) :: { string },
 	theme = table.freeze({ AdventRules.STAR }) :: { string },
 }) :: { [string]: { string } }
+-- (wallLooks, issue 2578; Derek, 2026-12-09: "too much wallpaper missmatching make it clean and simple and make
+-- cosmetics to change it if needed") The built looks by kind: a wall look owned once its build is in the save's
+-- stations, worn in the theme slot like any spa look, so one finish covers every wall and plain cream is the default
+-- (no theme on). A build no longer papers the walls by itself while the switch is on (CatalogueRules.plainHides). The
+-- build's own model is the look's model (BUILT_ASSETS). Listed after the kept looks, and only once owned. Looks only:
+-- no collection bonus (CollectionRules counts CatPass and Winter Bells items only).
+PassWearRules.BUILT_FLAG = "wallLooks"
+PassWearRules.BUILT = table.freeze({
+	outfit = table.freeze({}) :: { string },
+	theme = table.freeze({ "BubbleWallpaper" }) :: { string },
+}) :: { [string]: { string } }
+PassWearRules.BUILT_ASSETS = table.freeze({
+	BubbleWallpaper = "CleanACat_Build_BubbleWallpaper",
+}) :: { [string]: string }
 -- Every outfit and theme the game has, in the order the window shows them: the free track's first, Christmas and
--- the kept looks last.
+-- the kept looks last, then the built looks (wallLooks).
 local items: { [string]: { string } } = {
 	outfit = { "BowTie", "SailorHat", "Crown", "FlowerCrown", "Scarf", "TopHat" },
 	theme = { "Mint", "Peach", "Lilac" },
@@ -62,6 +76,11 @@ for kind, list in christmas do
 	end
 end
 for kind, list in PassWearRules.KEPT do
+	for _, id in list do
+		table.insert(items[kind], id)
+	end
+end
+for kind, list in PassWearRules.BUILT do
 	for _, id in list do
 		table.insert(items[kind], id)
 	end
@@ -90,6 +109,7 @@ PassWearRules.NAMES = table.freeze({
 	Mint = "Mint walls",
 	Peach = "Peach walls",
 	Lilac = "Lilac walls",
+	BubbleWallpaper = "Bubble wallpaper",
 	AdventStar = "Advent star",
 }) :: { [string]: string }
 local ASSET_PREFIX = table.freeze({ outfit = "CleanACat_Outfit_", theme = "CleanACat_Theme_" }) :: {
@@ -104,10 +124,19 @@ function PassWearRules.known(kind: string, item: string): boolean
 	return items ~= nil and table.find(items, item) ~= nil
 end
 
+-- (wallLooks) Whether `item` is a built look (BUILT): owned only while its build is built.
+function PassWearRules.isBuilt(kind: string, item: string): boolean
+	local items = PassWearRules.BUILT[kind]
+	return items ~= nil and table.find(items, item) ~= nil
+end
+
 -- The model's name in Assets for `item`, or nil for anything the game does not have.
 function PassWearRules.asset(kind: string, item: string): string?
 	if not PassWearRules.known(kind, item) then
 		return nil
+	end
+	if PassWearRules.isBuilt(kind, item) then
+		return PassWearRules.BUILT_ASSETS[item]
 	end
 	return ASSET_PREFIX[kind] .. item
 end
@@ -170,6 +199,35 @@ function PassWearRules.withKept(pass: CatPassRules.Pass, ids: { string }): CatPa
 	for _, id in ids do
 		for _, kind in PassWearRules.KINDS do
 			if PassWearRules.isKept(kind, id) then
+				items[key(kind, id)] = true
+			end
+		end
+	end
+	local view = table.clone(pass) :: any
+	view.items = items
+	view.wear = pass.wear
+	return view :: CatPassRules.Pass
+end
+
+-- (wallLooks) The built looks a save's stations give: each built look whose build is built.
+function PassWearRules.built(stations: { [string]: boolean }?): { string }
+	local out: { string } = {}
+	for _, id in PassWearRules.BUILT.theme do
+		if stations and stations[id] == true then
+			table.insert(out, id)
+		end
+	end
+	return out
+end
+
+-- (wallLooks) `pass` as these rules should see it with the built looks `ids` owned too, as `withKept` does: a copy of
+-- its items plus those, and the same wear table, so a `set` on the view changes `pass`. Pass.items never gets one, so
+-- turning wallLooks off (or losing the build) takes them away and the walls go back to plain.
+function PassWearRules.withBuilt(pass: CatPassRules.Pass, ids: { string }): CatPassRules.Pass
+	local items = table.clone(pass.items)
+	for _, id in ids do
+		for _, kind in PassWearRules.KINDS do
+			if PassWearRules.isBuilt(kind, id) then
 				items[key(kind, id)] = true
 			end
 		end

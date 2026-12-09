@@ -34,8 +34,9 @@
 --   BuildMoment.dropFrame(x, y, z, dropH, vfov, aspect) -> (number, number)   pure: how far out the camera sits and
 --                                                      how high above the floor it looks, so the outline and every
 --                                                      piece at the top of its drop fit the screen (a phone too)
---   BuildMoment.play(build, folder, show?, drop?) -> boolean   plays it on a built Model inside the plot's stations folder;
---                                                      true when it started. show (switch buildShow, issue 1745):
+--   BuildMoment.play(build, folder, show?, drop?) -> (boolean, string?)   plays it on a built Model inside the
+--                                                      plot's stations folder; true when it started, else false and
+--                                                      why (issue 2571). show (switch buildShow, issue 1745):
 --                                                      range = studs it may play from (RANGE when nil), onStart =
 --                                                      called once as it starts (EffectsController closes an open
 --                                                      window there, since the Build window hid the whole moment)
@@ -473,6 +474,9 @@ local function runDrop(scene: DropScene, onStart: (() -> ())?): boolean
 		if cam then
 			local character = player.Character
 			local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+			-- (issue 2571) put back where it was before the camera module takes it again: Custom starts from
+			-- Camera.CFrame, so a skip mid-scene would otherwise leave the view at the build
+			cam.CFrame = scene.from
 			if scene.subjectWas and scene.subjectWas.Parent then
 				cam.CameraSubject = scene.subjectWas
 			elseif humanoid then
@@ -498,7 +502,7 @@ local function runDrop(scene: DropScene, onStart: (() -> ())?): boolean
 			finish()
 		end
 	end)
-	connection = RunService.PreRender:Connect(function()
+	local function step()
 		local t = os.clock() - began
 		local beat = BuildMoment.dropAt(t)
 		local cam = Workspace.CurrentCamera
@@ -550,25 +554,47 @@ local function runDrop(scene: DropScene, onStart: (() -> ())?): boolean
 			)
 			Effects.glow(build, 1.2)
 		end
+	end
+	-- (issue 2571) an error mid-scene must not leave the camera at the build or `playing` stuck true, which would
+	-- refuse every later moment of the visit
+	connection = RunService.PreRender:Connect(function()
+		local ok = xpcall(step, function(err: unknown)
+			warn(`[BuildMoment] {err}`)
+		end)
+		if not ok then
+			finish()
+		end
 	end)
 	return true
 end
 
-function BuildMoment.play(build: Model, folder: string, show: Show?, drop: boolean?): boolean
+-- (issue 2571) The second value says why a moment did not start, for the Studio output (EffectsController).
+function BuildMoment.play(
+	build: Model,
+	folder: string,
+	show: Show?,
+	drop: boolean?
+): (boolean, string?)
 	local parent = build.Parent
-	if playing or parent == nil or parent.Name ~= folder or not build:IsDescendantOf(Workspace) then
-		return false
+	if playing then
+		return false, "another build moment is playing"
+	end
+	if parent == nil or parent.Name ~= folder or not build:IsDescendantOf(Workspace) then
+		return false, `{build:GetFullName()} is not a built model in the plot's {folder}`
 	end
 	local player = Players.LocalPlayer
 	if player == nil or player:GetAttribute(BuildMoment.TUTORIAL_DONE) ~= true then
-		return false
+		return false, "the tutorial is not done (Player attribute TutorialDone)"
 	end
-	if Effects.reducedMotion() or inWash() then
-		return false
+	if Effects.reducedMotion() then
+		return false, "Reduced Motion is on (Roblox setting or the comfort toggles)"
+	end
+	if inWash() then
+		return false, "the player is washing"
 	end
 	local camera = Workspace.CurrentCamera
 	if camera == nil or camera.CameraType == Enum.CameraType.Scriptable then
-		return false -- no camera, or another shot has it
+		return false, "another shot has the camera" -- no camera, or another shot has it
 	end
 	local box, size = build:GetBoundingBox()
 	local from = camera.CFrame
@@ -576,7 +602,7 @@ function BuildMoment.play(build: Model, folder: string, show: Show?, drop: boole
 	local subjectWas = camera.CameraSubject
 	local range = if show and show.range then show.range else BuildMoment.RANGE
 	if (from.Position - box.Position).Magnitude > range then
-		return false
+		return false, `the build is more than {range} studs from the camera`
 	end
 	-- seen from the side the player's camera is on, so the move is short and nothing new is in the way
 	local flat = Vector3.new(from.Position.X - box.Position.X, 0, from.Position.Z - box.Position.Z)
@@ -601,7 +627,7 @@ function BuildMoment.play(build: Model, folder: string, show: Show?, drop: boole
 		local dist, lookUp =
 			BuildMoment.dropFrame(size.X, size.Y, size.Z, dropH, camera.FieldOfView, aspect)
 		local focus = Vector3.new(box.Position.X, floor + lookUp, box.Position.Z)
-		return runDrop({
+		local started = runDrop({
 			build = build,
 			box = box,
 			size = size,
@@ -616,6 +642,7 @@ function BuildMoment.play(build: Model, folder: string, show: Show?, drop: boole
 			subjectWas = subjectWas,
 			dropH = dropH,
 		}, if show then show.onStart else nil)
+		return started, nil
 	end
 
 	playing = true
@@ -663,6 +690,7 @@ function BuildMoment.play(build: Model, folder: string, show: Show?, drop: boole
 		if cam then
 			local character = player.Character
 			local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+			cam.CFrame = from -- (issue 2571) as in the drop version: never left at the build on a skip
 			if subjectWas and subjectWas.Parent then
 				cam.CameraSubject = subjectWas
 			elseif humanoid then
@@ -689,7 +717,7 @@ function BuildMoment.play(build: Model, folder: string, show: Show?, drop: boole
 			finish()
 		end
 	end)
-	connection = RunService.PreRender:Connect(function()
+	local function step()
 		local t = os.clock() - began
 		local beat = BuildMoment.at(t)
 		local cam = Workspace.CurrentCamera
@@ -724,8 +752,18 @@ function BuildMoment.play(build: Model, folder: string, show: Show?, drop: boole
 			Effects.burst(BuildMoment.SPARKLE, box.Position + Vector3.yAxis * (size.Y / 2 + 0.6))
 			Effects.glow(build, 1.2)
 		end
+	end
+	-- (issue 2571) an error mid-scene must not leave the camera at the build or `playing` stuck true, which would
+	-- refuse every later moment of the visit
+	connection = RunService.PreRender:Connect(function()
+		local ok = xpcall(step, function(err: unknown)
+			warn(`[BuildMoment] {err}`)
+		end)
+		if not ok then
+			finish()
+		end
 	end)
-	return true
+	return true, nil
 end
 
 return BuildMoment

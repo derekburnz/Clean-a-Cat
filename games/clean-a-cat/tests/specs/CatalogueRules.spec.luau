@@ -5,6 +5,7 @@ return function()
 	local BuildViewRules = require(Shared:WaitForChild("BuildViewRules"))
 	local CatalogueRules = require(Shared:WaitForChild("CatalogueRules"))
 	local CatRules = require(Shared:WaitForChild("CatRules"))
+	local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 
 	local function flags(on: { string }): (string) -> boolean
 		return function(name: string): boolean
@@ -45,7 +46,8 @@ return function()
 				expect(item.flag).to.equal(CatalogueRules.FLAG)
 				expect(table.find(BuildRules.IDS, id)).to.be.ok()
 				-- the tub look puts nothing beside the tubs: the tubs themselves change (TubLookRules)
-				if string.sub(id, 1, 7) ~= "TubLook" then
+				-- and the hose draws nothing on the rim (issue 2538)
+				if string.sub(id, 1, 7) ~= "TubLook" and id ~= "Rinser2" then
 					expect(CatalogueRules.PLACES[id]).to.be.ok()
 				end
 				expect(item.seconds <= 20 * 3600).to.equal(true) -- Growth: no build over 20 h
@@ -239,17 +241,51 @@ return function()
 			expect(most <= CatalogueRules.SPEED_CAP + 1e-9).to.equal(true)
 		end)
 
+		it(
+			"keeps the walls plain with plainWalls on: the wallpaper counts but draws nothing (issue 2573)",
+			function()
+				expect(CatalogueRules.plainHides("BubbleWallpaper", true)).to.equal(true)
+				expect(CatalogueRules.plainHides("BubbleWallpaper", false)).to.equal(false)
+				expect(CatalogueRules.plainHides("Chandelier", true)).to.equal(false)
+				expect(LiveFlags.OFF_BY_DEFAULT[CatalogueRules.PLAIN_FLAG]).to.equal(true)
+				local function shown(id: string): boolean
+					return BuildRules.shown(id, ON)
+				end
+				expect(#CatalogueRules.placements({ BubbleWallpaper = true }, shown)).to.equal(1)
+				local placed = CatalogueRules.placements(
+					{ BubbleWallpaper = true },
+					shown,
+					nil,
+					function(id: string): boolean
+						return CatalogueRules.plainHides(id, true)
+					end
+				)
+				expect(#placed).to.equal(0)
+			end
+		)
+
+		it("draws the walk-in room's own wallpaper on walk-in plots (issue 2538)", function()
+			local paper = "CleanACat_Build_BubbleWallpaper"
+			expect(CatalogueRules.modelFor(paper, false)).to.equal(paper)
+			expect(CatalogueRules.modelFor(paper, true)).to.equal(paper .. "_Inside")
+			expect(CatalogueRules.modelFor("CleanACat_Build_Rug", true)).to.equal(
+				"CleanACat_Build_Rug"
+			)
+		end)
+
 		it("stands a Rinser on each built tub only, as the tub stands", function()
 			local function shown(id: string): boolean
 				return BuildRules.shown(id, RINSE)
 			end
-			local one = CatalogueRules.placements({ Rinser2 = true }, shown)
+			local one = CatalogueRules.placements({ Rinser3 = true }, shown)
 			expect(#one).to.equal(1)
 			expect(one[1].spot).to.equal("SpotTub")
 			expect(one[1].tub).to.equal(true)
-			expect(one[1].model).to.equal("CleanACat_Build_Rinser2")
+			expect(one[1].model).to.equal("CleanACat_Build_Rinser3")
+			-- (issue 2538) the hose draws nothing on the rim; its perk stays
+			expect(#CatalogueRules.placements({ Rinser2 = true }, shown)).to.equal(0)
 			local three = CatalogueRules.placements(
-				{ Rinser2 = true, SecondTub = true, FourthTub = true },
+				{ Rinser3 = true, SecondTub = true, FourthTub = true },
 				shown
 			)
 			expect(#three).to.equal(3)
@@ -364,6 +400,22 @@ return function()
 			local rug = find(BuildViewRules.builds({}, {}, 0, ON), "RugSet")
 			expect(rug.say).to.equal("400 coins · 10m · Looks nice")
 			expect(rug.icon).to.equal("ShopBuildRugSet")
+		end)
+	end)
+
+	describe("CatalogueRules.pieceOf (issue 2506)", function()
+		it("finds a catalogue build's placed model by its <id>_<spot> name", function()
+			local key = CatalogueRules.placements({ WaitSeats1 = true }, function()
+				return true
+			end)[1].key
+			expect(CatalogueRules.pieceOf("WaitSeats1", { "Rug_SpotA", key })).to.equal(key)
+		end)
+
+		it("never takes another tier, and picks the same spot on every device", function()
+			local names = { "Counter10_SpotB", "Counter1_SpotZ", "Counter1_SpotA" }
+			expect(CatalogueRules.pieceOf("Counter1", names)).to.equal("Counter1_SpotA")
+			expect(CatalogueRules.pieceOf("Counter2", { "Counter1_SpotCounterTier" })).to.equal(nil)
+			expect(CatalogueRules.pieceOf("Counter1", {})).to.equal(nil)
 		end)
 	end)
 end

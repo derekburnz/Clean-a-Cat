@@ -1,0 +1,1 @@
+- `codesTidy` (issue 2569): the Shop's Codes tab drawn tidy (box and Redeem in one row, a picture line on where new codes are, used codes as reward picture tiles). Needs `codes` (the tab itself). Live once Derek has opened the Codes tab on dev, redeemed a code and seen the tile appear, and a wrong code shake the box.

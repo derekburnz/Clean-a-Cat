@@ -1,0 +1,1 @@
+- `noDayDots` (issue 2533): needs `gettingStarted`. Client only. The goal card under the coins drops its seven day dots and day 7 prize; the streak stays in Check in. First session change: live once Derek has seen the goal card on dev without the dots.

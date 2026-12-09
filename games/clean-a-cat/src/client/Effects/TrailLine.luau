@@ -12,10 +12,10 @@
 -- This module only draws. Spa/FloorTrail decides when (switch trailLine) and hands it the path every frame.
 --
 -- API
---   TrailLine.show(points) -> Handle        Gameplay's entry (FloorTrail): the path on the ground, feet first, the
+--   TrailLine.show(points, slim?) -> Handle  Gameplay's entry (FloorTrail): the path on the ground, feet first, the
 --                                           spot last (the arrow's tip touches it); handle.draw(points) every
 --                                           frame, handle.destroy() when done. Corners are rounded (TrailLine.smooth).
---   TrailLine.new(parent?) -> Line          parent defaults to Workspace
+--   TrailLine.new(parent?, slim?) -> Line   parent defaults to Workspace; slim: TrailLine.slimOf's look (goalSlim)
 --   line.draw(points, dt)                   points: the path on the floor, feet first, the spot last (floor height
 --                                           per point); dt moves the running dash
 --   line.hide()                             hides every part (keeps them for the next draw)
@@ -91,6 +91,22 @@ function TrailLine.look(): typeof(TrailLine.LOOK)
 		return LiveFlags.isOn(TrailLine.BOLD_FLAG)
 	end)
 	return if ok and bold == true then TrailLine.LOOK_BOLD else TrailLine.LOOK
+end
+
+-- (switch goalSlim, issue 2623; Derek 2026-12-09: "can just have a slight arrow pointing towards where you need to
+-- go") A goal's Go line: the same colours, about half as wide, more see-through, with a smaller arrowhead. The
+-- arrow's length and the dash spacing stay LOOK's, so layout and dashes hold for it too.
+function TrailLine.slimOf(look: typeof(TrailLine.LOOK)): typeof(TrailLine.LOOK)
+	local out = table.clone(look) :: any
+	out.width = look.width * 0.45
+	out.edgeWidth = math.min(look.edgeWidth, 0.1)
+	out.glowWidth = look.glowWidth * 0.5
+	out.arrowWidth = look.arrowWidth * 0.6
+	out.fillSeen = math.max(look.fillSeen, 0.45)
+	out.glowSeen = math.max(look.glowSeen, 0.8)
+	out.arrowSeen = math.max(look.arrowSeen, 0.6)
+	out.dashLength = look.dashLength
+	return table.freeze(out) :: typeof(TrailLine.LOOK)
 end
 
 export type Leg = { from: Vector3, to: Vector3, length: number }
@@ -268,8 +284,8 @@ local function halfArrow(
 	p.CFrame = CFrame.fromMatrix(centre, xAxis, yAxis, zAxis)
 end
 
-function TrailLine.new(parent: Instance?): LineHandle
-	local look = TrailLine.look()
+function TrailLine.new(parent: Instance?, slim: boolean?): LineHandle
+	local look = if slim == true then TrailLine.slimOf(TrailLine.look()) else TrailLine.look()
 	local folder = Instance.new("Folder")
 	folder.Name = "CleanACat_TrailLine"
 	folder.Parent = parent or Workspace
@@ -434,8 +450,8 @@ export type Handle = { draw: (points: { Vector3 }) -> (), destroy: () -> () }
 
 -- A path of floor points (feet first, the spot last; each at its own ground height): `show(points)` draws it and
 -- `handle.draw(points)` redraws every frame.
-function TrailLine.show(points: { Vector3 }): Handle
-	local line = TrailLine.new()
+function TrailLine.show(points: { Vector3 }, slim: boolean?): Handle
+	local line = TrailLine.new(nil, slim)
 	local last = os.clock()
 	local function draw(path: { Vector3 })
 		local now = os.clock()

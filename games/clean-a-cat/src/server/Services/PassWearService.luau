@@ -14,6 +14,9 @@
 -- (adventStar, issue 2225) The advent star (AdventRules.STAR), kept once door 24 is in the save's adventOpened, can be
 -- worn as a theme while adventStar is on, also after the event: the rules see it through PassWearRules.withKept.
 -- AdventService calls `gotten` when door 24 opens, so it goes on by itself while no theme is on.
+-- (wallLooks, issue 2578) A built wall look (PassWearRules.BUILT: the Bubble Wallpaper once built) can be worn as a
+-- theme while wallLooks is on: the rules see it through PassWearRules.withBuilt. It is not put on by itself (plain
+-- walls by default), and its model is the build's own, the walk-in room's where it has one (CatalogueRules.modelFor).
 -- (collectionBonus, issue 2191) It also keeps the Player attribute CollectionRules.COUNT_ATTRIBUTE: how many cosmetics
 -- count toward the collection bonus (PetService.perks adds the luck), sent again on join, a claim and a bells item.
 local Players = game:GetService("Players")
@@ -22,6 +25,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local AdventRules = require(Shared:WaitForChild("AdventRules"))
 local CatPassRules = require(Shared:WaitForChild("CatPassRules"))
+local CatalogueRules = require(Shared:WaitForChild("CatalogueRules"))
 local ChristmasRules = require(Shared:WaitForChild("ChristmasRules"))
 local CollectionRules = require(Shared:WaitForChild("CollectionRules"))
 local Guard = require(Shared:WaitForChild("Guard"))
@@ -30,6 +34,7 @@ local PassWearRules = require(Shared:WaitForChild("PassWearRules"))
 local SaveSchema = require(Shared:WaitForChild("SaveSchema"))
 local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
 
+local AssetStashService = require(script.Parent:WaitForChild("AssetStashService"))
 local CounterGrowService = require(script.Parent:WaitForChild("CounterGrowService"))
 local DataService = require(script.Parent:WaitForChild("DataService"))
 local NetService = require(script.Parent:WaitForChild("NetService"))
@@ -77,13 +82,21 @@ local function drawTheme(player: Player, item: string?)
 		clearTheme(player)
 		return
 	end
+	-- (wallLooks) a built look's model is the build's: the walk-in room has its own
+	local model = CatalogueRules.modelFor(name :: string, SpaLayout.inside())
 	local standing = themes[player]
-	if standing and standing.Parent == plot and standing:GetAttribute("PassThemeId") == item then
+	if
+		standing
+		and standing.Parent == plot
+		and standing:GetAttribute("PassThemeId") == item
+		and standing:GetAttribute("PassThemeModel") == model
+	then
 		return -- the same theme already stands in this plot
 	end
 	clearTheme(player)
+	-- in Assets, or (catStash) a Build piece still kept in ServerStorage
+	local asset = AssetStashService.find(model)
 	local assets = ReplicatedStorage:FindFirstChild("Assets")
-	local asset = if assets then assets:FindFirstChild(name :: string) else nil
 	-- (switch counterWall, issue 2579) a theme made for the plot's own counter has a twin for the wall counter,
 	-- named <name>Wall (the gingerbread fronts); every other theme has none and stands as it is
 	local wallTwin = if assets and SpaLayout.counterWall()
@@ -105,15 +118,21 @@ local function drawTheme(player: Player, item: string?)
 		return
 	end
 	-- (switch themeFloor, issue 2613) a theme is built in the plot's frame, from the plot's pivot; the spot is on the
-	-- floor, FloorHeight over that pivot, so the theme stood that much too high
+	-- floor, FloorHeight over that pivot, so the theme stood that much too high. (wallLooks) A built look is the
+	-- build's model, made to stand on the spot as CatalogueService places it, so it is not lowered.
 	local floor = plot:GetAttribute("FloorHeight")
-	if LiveFlags.isOn(FLOOR_FLAG) and type(floor) == "number" then
+	if
+		LiveFlags.isOn(FLOOR_FLAG)
+		and type(floor) == "number"
+		and not PassWearRules.isBuilt(PassWearRules.THEME, item :: string)
+	then
 		at *= CFrame.new(0, -floor, 0)
 	end
-	local model = (asset :: Model):Clone() :: Model
-	model.Name = PassWearRules.THEME_MODEL
-	model:SetAttribute("PassThemeId", item)
-	for _, part in model:GetDescendants() do
+	local clone = (asset :: Model):Clone() :: Model
+	clone.Name = PassWearRules.THEME_MODEL
+	clone:SetAttribute("PassThemeId", item)
+	clone:SetAttribute("PassThemeModel", model)
+	for _, part in clone:GetDescendants() do
 		if part:IsA("BasePart") then
 			local base = part :: BasePart
 			base.Anchored = true
@@ -122,9 +141,9 @@ local function drawTheme(player: Player, item: string?)
 			base.CanQuery = false
 		end
 	end
-	model:PivotTo(at)
-	model.Parent = plot
-	themes[player] = model
+	clone:PivotTo(at)
+	clone.Parent = plot
+	themes[player] = clone
 	if wallTwin then
 		CounterGrowService.refresh(player) -- its fronts of places not bought yet go away with those places
 	end
@@ -176,6 +195,9 @@ local function viewOf(save: SaveSchema.Save?, pass: CatPassRules.Pass): CatPassR
 			view,
 			PassWearRules.kept(AdventRules.clean((save :: any).adventOpened))
 		)
+	end
+	if LiveFlags.isOn(PassWearRules.BUILT_FLAG) then
+		view = PassWearRules.withBuilt(view, PassWearRules.built(save.stations))
 	end
 	return view
 end
@@ -271,6 +293,7 @@ function PassWearService.Start()
 			ChristmasRules.FLAG,
 			CollectionRules.FLAG,
 			PassWearRules.KEPT_FLAG,
+			PassWearRules.BUILT_FLAG,
 		}
 	do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)

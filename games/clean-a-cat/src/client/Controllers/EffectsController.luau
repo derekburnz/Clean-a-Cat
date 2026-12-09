@@ -78,6 +78,22 @@ function EffectsController.Start()
 	local Moments = require(shared:WaitForChild("Moments")) :: any
 
 	-- the draft sky and light, while its switch is on (instant rollback when it goes off)
+	-- the softer, more even day light (switch softLight, issue 2540); set before watch so the first look is the right one
+	do
+		local function soft()
+			Sky.setSoft(LiveFlags.isOn("softLight"))
+		end
+		soft()
+		-- a gentle fade between the spa's day and the town's night (switch skyFade, issue 2583)
+		local function fade()
+			Sky.setFade(LiveFlags.isOn("skyFade"))
+		end
+		fade()
+		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. "skyFade")
+			:Connect(fade)
+		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. "softLight")
+			:Connect(soft)
+	end
 	Sky.watch(LiveFlags.ATTRIBUTE_PREFIX .. "skyDraft")
 	-- the town circle's night sky and falling snow, outside the spas only (Effects/TownSky, switch townSky, issue 2174)
 	local TownSky =
@@ -336,8 +352,14 @@ function EffectsController.Start()
 		local BuildMoment =
 			require(script.Parent.Parent:WaitForChild("Effects"):WaitForChild("BuildMoment")) :: any
 		local Layout = require(shared:WaitForChild("SpaLayout")) :: any
+		local CatalogueRules = require(shared:WaitForChild("CatalogueRules")) :: any
 		if Moments.BuildFinished then
 			Moments.BuildFinished:Connect(function(build: Model)
+				-- (issue 2506) a catalogue build (Waiting Chairs, the Counter tiers) stands in the catalogue folder
+				local parent = build.Parent
+				local folder = if parent and parent.Name == CatalogueRules.FOLDER
+					then CatalogueRules.FOLDER
+					else Layout.STATIONS_FOLDER
 				-- (switch buildMoment, issue 1570) the camera visits the build while a builder hammers
 				if LiveFlags.isOn(BuildMoment.FLAG) then
 					-- (switch buildShow, issue 1745) the ready build is tapped in the Build window, which then hid
@@ -356,15 +378,15 @@ function EffectsController.Start()
 						}
 						else nil
 					-- (switch buildDrop, issue 2277) the drop version: a blue outline, pieces fall in, the builder works round
-					BuildMoment.play(
-						build,
-						Layout.STATIONS_FOLDER,
-						show,
-						LiveFlags.isOn(BuildMoment.DROP_FLAG)
-					)
+					local started, why =
+						BuildMoment.play(build, folder, show, LiveFlags.isOn(BuildMoment.DROP_FLAG))
+					-- (issue 2571) a look check in Studio can see why no scene played
+					if not started and RunService:IsStudio() then
+						print(`[BuildMoment] no scene for {build.Name}: {why}`)
+					end
 				end
 				if LiveFlags.isOn(CHEER_FLAG) then
-					BuildCheer.play(build, Layout.STATIONS_FOLDER)
+					BuildCheer.play(build, folder)
 				end
 			end)
 		end

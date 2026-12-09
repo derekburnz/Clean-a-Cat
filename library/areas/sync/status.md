@@ -1,5 +1,11 @@
 # Sync-Agent status (2026-12-09, fresh Sync-Agent)
 
+## 2026-12-09 night (fresh Sync-Agent)
+- Triage list sent to the coordinator: unowned PRs 2594, 2591, 2558, 2508 need Review-QA; 2637 waits to 12-12; 2487 may be covered by PR 2517.
+- Closed 2559 (townGifts merged) and 2459 (look check done).
+- Memory copy: added `later.md` (PR 2665).
+- 1798 re-record held until the spa look PRs merge (see `studio-queue.md`).
+
 ## 2026-12-09 evening
 - Triage list sent to the coordinator; threads started for 2651, 2464+2465, 2561, 2603, 2653 (new tools issue: UI gate small phone dev job time limit).
 - 2379 closed (all devices already on). 2146: 5 of 10 dev badges made, the rest come from the next daily badges run. 2058: private servers on in live at 10 Robux a month, status commented; plot check and go-live line left.

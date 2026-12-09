@@ -244,10 +244,38 @@ CatalogueRules.PLACES = table.freeze({
 	WaitSeats2 = table.freeze({ model = "CleanACat_Build_WaitSeats2", spots = { "SpotWaitSeats" } }) :: Place,
 	WaitSeats3 = table.freeze({ model = "CleanACat_Build_WaitSeats3", spots = { "SpotWaitSeats" } }) :: Place,
 	Rinser1 = rinser(1),
-	Rinser2 = rinser(2),
+	-- Rinser2 (the hose) has no model: its brass post stood on the tub's rim like a floating stand (Derek,
+	-- 2026-12-09: "not sure what this floating gold thing in main tub is holding smth but remove it", issue 2538).
+	-- The perk stays.
 	Rinser3 = rinser(3),
 	Rinser4 = rinser(4),
 }) :: { [string]: Place }
+
+-- (switch plainWalls, issue 2573) Builds that count for their perk but draw nothing on the walls while the switch is
+-- on: the spa's walls stay one plain finish (Derek, 2026-12-09: "too much wallpaper missmatching make it clean and
+-- simple"). A wall look players pick comes with its own issue; the models stay in Assets for it.
+CatalogueRules.PLAIN_FLAG = "plainWalls"
+-- (switch wallLooks, issue 2578) The same builds are then a wall look the player picks in the Looks window
+-- (PassWearRules.BUILT, drawn by PassWearService in the theme slot): the build itself still draws nothing.
+CatalogueRules.LOOKS_FLAG = "wallLooks"
+CatalogueRules.LOOK_ONLY = table.freeze({ BubbleWallpaper = true }) :: { [string]: boolean }
+
+-- Does the build `id` draw no model while `plain` (the plainWalls switch) is on?
+function CatalogueRules.plainHides(id: string, plain: boolean): boolean
+	return plain and CatalogueRules.LOOK_ONLY[id] == true
+end
+
+-- The models the walk-in plot (switch spaInside) uses in place of the big plot's: a build drawn in the plot's own
+-- frame at a spot that stays put while the walk-in room is 16 deeper (issue 2538: the big plot's wallpaper hung its
+-- back wall across the middle of the wash floor there).
+CatalogueRules.INSIDE_MODELS = table.freeze({
+	CleanACat_Build_BubbleWallpaper = "CleanACat_Build_BubbleWallpaper_Inside",
+}) :: { [string]: string }
+
+-- The model to draw for `model` on this plot: the walk-in one where it has its own.
+function CatalogueRules.modelFor(model: string, inside: boolean): string
+	return if inside then CatalogueRules.INSIDE_MODELS[model] or model else model
+end
 
 -- (switch counterWall, issue 2579) With the walk-in spa's wall counter the Counter line's tiers are Model's full
 -- length covers, one finish from the wall to the counter's end, each on its own spot of the wall counter (the middle
@@ -435,6 +463,20 @@ function CatalogueRules.placements(
 		end
 	end
 	return out
+end
+
+-- (issue 2506) The name of the placed model of build `id` among `names` (the children of a plot's FOLDER), or nil
+-- when none stands yet. Placements are keyed "<id>_<spot>", so a catalogue build is never under its own id; the
+-- first spot in sorted order is picked so every device picks the same one.
+function CatalogueRules.pieceOf(id: string, names: { string }): string?
+	local prefix = `{id}_`
+	local best: string? = nil
+	for _, name in names do
+		if string.sub(name, 1, #prefix) == prefix and (best == nil or name < best) then
+			best = name
+		end
+	end
+	return best
 end
 
 return table.freeze(CatalogueRules)

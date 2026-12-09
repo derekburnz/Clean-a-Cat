@@ -408,6 +408,8 @@ function UI.init()
 	require(script:WaitForChild("PauseSummary")).build(playerGui, hud) -- (pauseSummary, issue 2539)
 	HeldTool.build(playerGui) -- the step's tool under the finger (switch toolCursor), its own layer in GUI space
 	ShowHow.build(playerGui, UI.anyWindowOpen) -- the show-how finger over a step left waiting (switch washShowHow, issue 1232); hides under a window (showHowClear)
+	-- the "hold to clean" hand (switch pressHand, issue 2597); required here, the top level has few locals to spare
+	require(script:WaitForChild("HUD"):WaitForChild("PressHint")).build(playerGui, UI.anyWindowOpen)
 	Spotlight.build(root, HUD.tipShown) -- the tutorial's dim step (switch tutorialDim), over the HUD and under the
 	-- windows; its words keep clear of the step pill
 	HUD.onTipChanged(Spotlight.refit)
@@ -713,6 +715,12 @@ function UI.setToolPoint(at: Vector2?, centre: Vector2?, head: Vector2?)
 	ShowHow.touch(at, centre)
 end
 
+-- (pressHand, issue 2597) Where the pointer rests on the cat with the step's tool and nothing pressed
+-- (ScrubController.restingOnCat), nil on a press: the "hold to clean" hand presses there.
+function UI.setRestPoint(at: Vector2?)
+	require(script:WaitForChild("HUD"):WaitForChild("PressHint")).rest(at)
+end
+
 -- (clawSnip, washShowHow) Where the next claw is and how long the claw step has waited (ScrubController.nextClaw),
 -- for the show-how tap on it.
 function UI.setClawSource(source: () -> (Vector3?, number))
@@ -958,6 +966,7 @@ end
 function UI.setWashStage(stage: string?)
 	HUD.setStage(stage)
 	ShowHow.setStage(stage, HUD.toolIcon())
+	require(script:WaitForChild("HUD"):WaitForChild("PressHint")).rest(nil) -- (pressHand) a new step starts clear
 end
 
 -- The bar that fills while the player works an area step: fraction 0 to 1 (nil hides it) and the step ("scrub",
@@ -1395,7 +1404,7 @@ function UI.setTownSpas(spas: { { slot: number, userId: number?, own: boolean } 
 	require(script:WaitForChild("TownMapCard")).setSpas(spas)
 end
 
--- (townMap) While a cat is carried, Go and Home are dimmed with the carrier picture.
+-- (townMap) While a cat is carried, Go is dimmed and the Home button hidden (issue 2557: no crate picture).
 function UI.setTownCarrying(on: boolean)
 	require(script:WaitForChild("TownMapCard")).setCarrying(on)
 end
