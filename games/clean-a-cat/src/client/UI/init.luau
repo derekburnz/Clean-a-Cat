@@ -282,6 +282,8 @@ function UI.init()
 	Preload.start() -- switch firstPreload: the first session's pictures, before a card shows one (issue 1183)
 	local player = Players.LocalPlayer
 	local playerGui = player:WaitForChild("PlayerGui")
+	-- switch textInk (issue 2313): every outlined word under the PlayerGui gets the one outline for its size
+	require(script:WaitForChild("TextInk")).watch(playerGui)
 	local hud = Instance.new("ScreenGui")
 	hud.Name = "HUD"
 	hud.ResetOnSpawn = false
@@ -618,6 +620,10 @@ function UI.init()
 		frame:GetPropertyChangedSignal("Visible"):Connect(syncControls)
 		frame:GetPropertyChangedSignal("Visible"):Connect(syncWindows)
 	end
+	-- (gamepadNav, issue 2380) windows with a gamepad alone: first button selected, B closes, the gold ring
+	require(script:WaitForChild("GamepadNav")).start(windows, function(name: string)
+		UI.close(name)
+	end)
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. CONTROLS_FLAG)
 		:Connect(syncControls)
 	Recap.onShownChanged(syncControls)

@@ -488,9 +488,11 @@ local function small(
 	)
 	local top = frame("Top", c)
 	top.Size = UDim2.new(1, 0, 0, picSide)
-	local pic = tile(entry, top, picSide, s.tag - 2, false)
+	tile(entry, top, picSide, s.tag - 2, false)
 	if entry.kind == "pass" or crate then
-		ctx.info(entry, pic)
+		-- (issue 2398) the "i" hangs on the row's top right corner: on a phone the picture is small and the dot on its
+		-- corner hid a fifth of it. (issue 2486) a crate's "i" opens its chance list.
+		ctx.info(entry, top)
 	end
 	local right = frame("Right", top)
 	right.Position = UDim2.fromOffset(picSide + 8, 0)

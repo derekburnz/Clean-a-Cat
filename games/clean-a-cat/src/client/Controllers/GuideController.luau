@@ -16,6 +16,7 @@ local CounterRules = require(Shared:WaitForChild("CounterRules"))
 local FloorTrail = require(script.Parent.Parent:WaitForChild("Spa"):WaitForChild("FloorTrail"))
 local GuideRules = require(Shared:WaitForChild("GuideRules"))
 local GuideViewRules = require(Shared:WaitForChild("GuideViewRules"))
+local JoinQuiet = require(Shared:WaitForChild("JoinQuiet"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
 local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
@@ -40,6 +41,11 @@ local trailToken = 0
 
 -- (guideGo) the world place a Go points at, or nil when the spa has no such place yet
 local function place(spot: string): Vector3?
+	-- (noOldCrateArrow, issue 2492) where the held crate is now; no arrow while it is in the Pets window
+	local crateAt = JoinQuiet.crateSpot(LiveFlags.isOn)
+	if spot == "crate" and crateAt == nil then
+		return nil
+	end
 	local ok, where = pcall(function(): Vector3
 		if spot == "jo" then
 			return SpaLayout.spot(WorkerRules.WORKERS.Jo.spot).Position
@@ -50,7 +56,7 @@ local function place(spot: string): Vector3?
 		elseif spot == "builder" then
 			return SpaLayout.spot(BUILDER_SPOT).Position
 		elseif spot == "crate" then
-			return SpaLayout.spot("Crate").Position
+			return SpaLayout.spot(crateAt :: string).Position
 		end
 		-- the next cat: the counter window's first place (counterLine), else the head of the line
 		return SpaLayout.spot(
@@ -64,7 +70,7 @@ end
 
 local function go(id: string?)
 	local where = GuideViewRules.go(id)
-	local window = where.window
+	local window = JoinQuiet.goWindow(where.window, where.spot, LiveFlags.isOn)
 	if window and UI.openIfShown(window) then
 		return
 	end

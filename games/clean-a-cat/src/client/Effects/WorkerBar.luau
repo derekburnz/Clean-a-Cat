@@ -13,8 +13,11 @@
 --   WorkerBar.start()                       watches every cat (the `Cat` attribute) in Workspace
 --   WorkerBar.ease(shown, target, dt) -> number   pure: the fill moved toward `target` this frame
 --   WorkerBar.popAt(t) -> number            pure: the bar's scale `t` seconds after it filled (1 when over)
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
+
+local LiveFlags = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LiveFlags"))
 
 local Comfort = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("Comfort"))
 
@@ -28,6 +31,20 @@ WorkerBar.RATE = 6 -- how fast the fill catches up, per second
 WorkerBar.POP_SECONDS = 0.35
 WorkerBar.FADE_SECONDS = 0.4 -- after the pop
 WorkerBar.FAR = 60 -- studs: hidden past this (MaxDistance), and the loop skips it
+-- (switch goalTapAll, issue 2495, Derek's screenshot 2026-12-09) A helper's cat seated and not yet started carried an
+-- empty bar, drawn from up to FAR studs off, so it stuck out wide beside a counter cat's labels in front of it. With
+-- the switch on the bar waits for the wash to start (a fill over 0) and draws only within NEAR studs.
+WorkerBar.QUIET_FLAG = "goalTapAll"
+WorkerBar.NEAR = 32 -- studs, as the counter cards (CounterCardRules.FAR)
+
+local function quiet(): boolean
+	return LiveFlags.isOn(WorkerBar.QUIET_FLAG)
+end
+
+-- Whether a bar shows for a worker's progress `value` (pure but the switch): with the switch on, not at 0.
+function WorkerBar.shows(value: number, isQuiet: boolean): boolean
+	return not isQuiet or value > 0
+end
 local TRACK = Color3.fromRGB(255, 255, 255)
 -- Kit.INK, the screens' outline (lilac means special customers in the style guide: Review-QA on #557); copied, not
 -- required, so the specs can load this module without the UI kit
@@ -82,7 +99,7 @@ local function make(cat: Model): Bar?
 	gui.Size = UDim2.fromScale(WorkerBar.WIDTH, WorkerBar.HEIGHT)
 	gui.StudsOffsetWorldSpace =
 		Vector3.new(0, (box.Position.Y + size.Y / 2) - part.Position.Y + WorkerBar.OVER, 0)
-	gui.MaxDistance = WorkerBar.FAR
+	gui.MaxDistance = if quiet() then WorkerBar.NEAR else WorkerBar.FAR
 	gui.LightInfluence = 0
 	gui.ResetOnSpawn = false
 	gui.Adornee = part
@@ -201,6 +218,10 @@ local function refresh(cat: Model)
 	if bar and bar.doneAt and value < 1 then
 		drop(cat) -- a new cat on the same model: a fresh bar
 		bar = nil
+	end
+	if value < 1 and not WorkerBar.shows(value, quiet()) then
+		drop(cat) -- (goalTapAll) not started yet: no empty bar
+		return
 	end
 	if bar == nil and value < 1 then
 		local made = make(cat)

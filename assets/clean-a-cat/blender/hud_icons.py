@@ -28,6 +28,8 @@ bell), Crate (the pet crate of crates.py, simplified: slats, a lilac lid with ca
 bow) and Helpers (Jo of the real staff, spa_staff.py, in the headband and the bib apron; the Helpers button used the
 older Helper picture, which has neither). Each was checked at 36 px.
 
+Drop (#2494) is the Drop pill's picture: a butter arrow pointing down onto a sky-blue pad. Checked at 28 px.
+
 Three for the build menu's tabs (#1716): TabBuildings (a little house with a pointed pink roof), TabDecor (a potted
 pink flower) and TabUpgrades (a fat green up arrow with a gold star). Each was checked at 32 px.
 
@@ -734,6 +736,20 @@ def crate(mat):
     return _fin(b, "Crate", mat)
 
 
+def drop(mat):
+    """The Drop pill's picture (#2494): a fat butter arrow pointing down onto a round sky-blue pad, the place a
+    carried cat goes back to. Our own build of the drop picture in the owner's Catch a Cat Cafe (an arrow onto a
+    pad), in Bubble Pastel colours, in place of the pet crate the pill used to show (Derek, 2026-12-09: "its a
+    crate for some reason"). One plain shape: checked at 28 px."""
+    b = Builder()
+    b.cyl((0, 0, -0.12), 1.55, 0.24, "spa_sky", segments=32)                             # the pad
+    b.cyl((0, 0, 0.02), 1.15, 0.04, "bubble", segments=32, bevel=False)                  # its pale top
+    b.box((0, 0, 2.5), (1.0, 0.7, 1.6), "fur_golden")                                    # the shaft
+    b.prism((0, 0, 1.317), [(1.3, 0.483), (-1.3, 0.483), (0.0, -0.967)], 0.7, "fur_golden", bevel=True, rot=X)
+    b.box((-0.18, -0.36, 2.55), (0.2, 0.05, 1.0), "foam", bevel=False)                  # a glint down the shaft
+    return _fin(b, "Drop", mat)
+
+
 def bow(mat):
     """The bow a washed cat wears: two fat pink loops, a knot and two tails."""
     b = Builder()
@@ -1163,6 +1179,7 @@ BUILDERS = {                                       # name -> (builder, (yaw, pit
     "Shop": (shop, (-22.0, 14.0)),
     "Pets": (pets, (-14.0, 8.0)),
     "Crate": (crate, (-28.0, 20.0)),
+    "Drop": (drop, (-14.0, 20.0)),                    # the Drop pill (#2494), in place of the crate
     "Calendar": (calendar, (-12.0, 8.0)),            # the CatPass days left (#1883)
     "Bow": (bow, (-10.0, 6.0)),
     "Helpers": (helpers, (-18.0, 10.0)),

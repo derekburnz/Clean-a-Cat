@@ -51,6 +51,17 @@
 -- room behind the cat is past its range, so the scene keeps its look. FILL holds its numbers. Behind the switch
 -- `tubFill` (FILL_FLAG), off by default, like `washScene` listed in LiveFlags before it counts.
 --   WashCamera.fillBrightness(k) -> number  the fill light's brightness `k` (0 to 1) of the way into the view; pure
+--
+-- Sharp wash room (issue 2478, Derek on dev 2026-12-09: "the spa/tub area to glow to bright during minigame"). The
+-- blur and the fill were tuned before the wash screen (switch washScreen) put a small clean room around the shot.
+-- Inside that room the blur had nothing busy left to hide: it softened the whole room, walls 4 to 13 studs behind
+-- the cat, and its focus sat at the 3.5 stud scene distance, not the cat's own, so pale edges haloed. The fill at
+-- 1.6 and 13 studs reached the tool table, the tub's front and the floor as well as the cat, and pushed a cream
+-- coat toward white. Behind `washSharp` (SHARP_FLAG), off by default: while washScreen is on there is no blur, and
+-- the fill uses FILL_SHARP (softer, shorter: the cat and his rim only). Without washScreen (the cat over the busy
+-- spa) the blur stays as it was.
+--   WashCamera.blurFor(scene, sharpRoom, tier) -> number  the blur's far intensity for the view; pure
+--   WashCamera.fillFor(sharp) -> {brightness, range, color}  the fill light's numbers; pure
 local Lighting = game:GetService("Lighting")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -94,6 +105,8 @@ WashCamera.SCENE = table.freeze({
 })
 WashCamera.FLAG = "washScene"
 WashCamera.FILL_FLAG = "tubFill" -- the fill light below (issue 2063); off by default
+WashCamera.SHARP_FLAG = "washSharp" -- no blur in the wash screen's room, a softer fill (issue 2478); off by default
+WashCamera.SCREEN_FLAG = "washScreen" -- the wash screen's own clean room (WashScreenRules.FLAG)
 
 -- The fill light (issue 2063): a PointLight at the camera. The shots sit 6.5 to 9 studs from the cat (the scene's
 -- distance for a 3 to 3.5 stud box, the old close-up 7.5), so `range` reaches the whole cat and his tub and stops
@@ -103,6 +116,27 @@ WashCamera.FILL = table.freeze({
 	range = 13,
 	color = Color3.fromRGB(255, 236, 214),
 })
+
+-- The fill under washSharp (issue 2478): half the brightness, so a cream coat stays cream instead of clipping, and a
+-- range that stops just past the far side of a cat 6.5 to 9 studs out (2 studs of room), well short of the walls.
+WashCamera.FILL_SHARP = table.freeze({
+	brightness = 0.8,
+	range = 11,
+	color = Color3.fromRGB(255, 236, 214),
+})
+
+function WashCamera.fillFor(sharp: boolean): typeof(WashCamera.FILL)
+	return if sharp then WashCamera.FILL_SHARP else WashCamera.FILL
+end
+
+-- The depth of field's far intensity: none without the scene; none in the wash screen's clean room under washSharp
+-- (`sharpRoom`); else the tier's.
+function WashCamera.blurFor(scene: boolean, sharpRoom: boolean, tier: string): number
+	if not scene or sharpRoom then
+		return 0
+	end
+	return if tier == "low" then WashCamera.SCENE.blurLow else WashCamera.SCENE.blur
+end
 
 local BIND_NAME = "CleanACat_WashCamera"
 local BLUR_NAME = "CleanACat_WashSceneBlur"
@@ -184,8 +218,8 @@ function WashCamera.retarget(move: Move, from: CFrame, shot: CFrame, now: number
 	return { from = from, to = shot, start = now, leaving = false }
 end
 
-function WashCamera.fillBrightness(k: number): number
-	return WashCamera.FILL.brightness * math.clamp(k, 0, 1)
+function WashCamera.fillBrightness(k: number, sharp: boolean?): number
+	return WashCamera.fillFor(sharp == true).brightness * math.clamp(k, 0, 1)
 end
 
 -- Ease in and out (a sine curve), so the move starts and ends softly. 0 to 1.
@@ -264,7 +298,11 @@ function WashCamera.enter(shot: CFrame, onDone: (() -> ())?, cut: boolean?): Han
 	local fovFrom, fovTo = homeFov, if scene then WashCamera.SCENE.fov else homeFov
 	local blur: DepthOfFieldEffect? = nil
 	local blurFrom, blurTo = 0, 0
-	if scene then
+	-- washSharp (issue 2478): no blur inside the wash screen's own clean room, and the softer fill
+	local sharp = flagOn(WashCamera.SHARP_FLAG)
+	local sharpRoom = sharp and flagOn(WashCamera.SCREEN_FLAG)
+	local fillLook = WashCamera.fillFor(sharp)
+	if scene and not sharpRoom then
 		local made = Instance.new("DepthOfFieldEffect")
 		made.Name = BLUR_NAME
 		made.FarIntensity = 0
@@ -273,7 +311,7 @@ function WashCamera.enter(shot: CFrame, onDone: (() -> ())?, cut: boolean?): Han
 		made.InFocusRadius = WashCamera.SCENE.focusRadius
 		made.Parent = Lighting
 		blur = made
-		blurTo = if Effects.tier() == "low" then WashCamera.SCENE.blurLow else WashCamera.SCENE.blur
+		blurTo = WashCamera.blurFor(scene, sharpRoom, Effects.tier())
 	end
 	local function aim(toFov: number, toBlur: number)
 		fovFrom, fovTo = cam.FieldOfView, toFov
@@ -291,8 +329,8 @@ function WashCamera.enter(shot: CFrame, onDone: (() -> ())?, cut: boolean?): Han
 		at.WorldPosition = cam.CFrame.Position
 		local light = Instance.new("PointLight")
 		light.Brightness = 0
-		light.Range = WashCamera.FILL.range
-		light.Color = WashCamera.FILL.color
+		light.Range = fillLook.range
+		light.Color = fillLook.color
 		light.Shadows = false
 		light.Parent = at
 		at.Parent = Workspace.Terrain
@@ -302,7 +340,7 @@ function WashCamera.enter(shot: CFrame, onDone: (() -> ())?, cut: boolean?): Han
 	-- the fill's share (0 to 1) now, so a new move eases on from it
 	local function fillShare(): number
 		local light = fill
-		return if light then light.Brightness / WashCamera.FILL.brightness else 0
+		return if light then light.Brightness / fillLook.brightness else 0
 	end
 
 	local function unbind()
@@ -339,7 +377,7 @@ function WashCamera.enter(shot: CFrame, onDone: (() -> ())?, cut: boolean?): Han
 		local at, light = fillHolder, fill
 		if at and light then
 			at.WorldPosition = cam.CFrame.Position
-			light.Brightness = WashCamera.fillBrightness(fillFrom + (fillTo - fillFrom) * k)
+			light.Brightness = WashCamera.fillBrightness(fillFrom + (fillTo - fillFrom) * k, sharp)
 		end
 		if scene then
 			cam.FieldOfView = fovFrom + (fovTo - fovFrom) * k
