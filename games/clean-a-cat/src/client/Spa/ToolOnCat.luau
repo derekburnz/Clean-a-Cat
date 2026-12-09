@@ -416,9 +416,10 @@ ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. ToolOn
 	:Connect(switched)
 ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. WashToolRules.FLAG)
 	:Connect(switched)
-ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. FaintCursor.FLAG):Connect(function()
-	FaintCursor.show(cursorTaken and LiveFlags.isOn(FaintCursor.FLAG))
-end)
+ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. FaintCursor.FLAG)
+	:Connect(function()
+		FaintCursor.show(cursorTaken and LiveFlags.isOn(FaintCursor.FLAG))
+	end)
 
 -- (switch faintCursor, issue 2590) Derek on dev, 2026-12-09: "if people click off screen it fully bugs out and can't
 -- see cursor on screen or equipment". The game window losing focus, or getting it back, puts the tool away and hands
