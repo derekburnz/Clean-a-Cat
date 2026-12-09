@@ -1159,6 +1159,11 @@ function BuildWindow.light(kind: string, id: string)
 	BuildWindow.refresh()
 end
 
+-- (switch showMeArrow, issue 2595) The row's Buy or Build button as last drawn, or nil while the row is not drawn.
+function BuildWindow.buttonFor(kind: string, id: string): GuiButton?
+	return drawnButtons[`{kind}_{id}`]
+end
+
 function BuildWindow.onPress(fn: (kind: string, id: string) -> ())
 	table.insert(pressListeners, fn)
 end

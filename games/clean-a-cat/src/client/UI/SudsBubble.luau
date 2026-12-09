@@ -188,7 +188,9 @@ local function redraw()
 	p.card.Position = UDim2.new(0, centre, 1, -BOTTOM_GAP - lift)
 
 	p.face.Size = UDim2.fromOffset(s.face, s.face)
-	p.face.BackgroundColor3 = if LiveFlags.isOn(BubbleRules.QUICK_FLAG) then FACE_PINK else FACE_FILL
+	p.face.BackgroundColor3 = if LiveFlags.isOn(BubbleRules.QUICK_FLAG)
+		then FACE_PINK
+		else FACE_FILL
 	-- The face sits on the card's left with its top s.poke above the card's top edge.
 	p.face.Position = UDim2.fromOffset(PAD, -s.poke)
 
@@ -221,8 +223,10 @@ local function redraw()
 			Icons.draw(pictureName, p.picture)
 		end
 		p.picture.Size = UDim2.fromOffset(s.button, s.button)
-		p.picture.Position =
-			UDim2.fromOffset(designWidth - PAD - buttonWidth - GAP - s.button, (height - s.button) / 2)
+		p.picture.Position = UDim2.fromOffset(
+			designWidth - PAD - buttonWidth - GAP - s.button,
+			(height - s.button) / 2
+		)
 	end
 	p.button.Text = current.button or if current.showMe then BubbleRules.SHOW_ME else BubbleRules.OK
 	p.button.TextSize = if short then 24 else 26
