@@ -13,7 +13,7 @@
 --   TownMapCard.pick(spot)                opens that place's small card as a tap does (the UI gate)
 --
 -- Pictures only: a top down picture of the ring, the six spa roofs with their owners' faces (the player's own with a
--- gold ring and a house), and six station pins in the gaps. A tap on a pin or a roof opens a small card over the
+-- gold ring and a house), and a pin for each station that stands (issue 2403) in the gaps. A tap on a pin or a roof opens a small card over the
 -- fountain with that place's picture and a big Go button with a paw; a tap on the map closes it. UI never fires
 -- remotes: TownMapController sends TownTravel.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -279,7 +279,14 @@ function redraw()
 	back.Size = UDim2.fromScale(1, 1)
 	back.ZIndex = 1
 	back.Parent = map
-	local drawn = Icons.draw("TownMap", back)
+	-- (issue 2403) the snowy town's picture while the winter town stands, once it has one
+	local winterName =
+		TownMapRules.picture(Workspace:GetAttribute(SpaLayout.WINTER_ON_ATTRIBUTE) == true)
+	local winterImage = Icons.IMAGES[winterName]
+	local pictureName = if winterImage ~= nil and winterImage ~= ""
+		then winterName
+		else TownMapRules.PICTURE
+	local drawn = Icons.draw(pictureName, back)
 	if drawn:IsA("ImageLabel") then
 		local offset, size = TownMapRules.viewRect()
 		local image = drawn :: ImageLabel
@@ -330,6 +337,10 @@ function redraw()
 
 	local pin = math.max(tap, math.floor(side * PIN_SHARE))
 	for index, station in TownMapRules.STATIONS do
+		-- (issue 2403) only the stands that stand now get a pin
+		if not TownMapRules.shown(station, LiveFlags.isOn) then
+			continue
+		end
 		local u, v = TownMapRules.mapPoint(TownMapRules.pinPoint(index))
 		local button = place(station, map, u, v, pin)
 		picture(`TownPin{station}`, button, 0.86)
@@ -414,9 +425,14 @@ function TownMapCard.setNew(station: string, on: boolean)
 	end
 end
 
--- Whether any pin has its red dot (the Map button's own "!").
+-- Whether any pin has its red dot (the Map button's own "!"): only a pin that shows (issue 2403).
 function TownMapCard.anyNew(): boolean
-	return next(news) ~= nil
+	for station in news do
+		if TownMapRules.shown(station, LiveFlags.isOn) then
+			return true
+		end
+	end
+	return false
 end
 
 function TownMapCard.setHome(shown: boolean)
