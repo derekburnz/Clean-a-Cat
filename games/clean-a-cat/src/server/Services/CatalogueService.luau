@@ -13,6 +13,8 @@
 -- stands on each built tub as the tub stands (SpotTub turned with spawnView), and follows it when it turns. No remote.
 -- (switch petPerks, issue 1504) The pets beside the player add their share of rarer rolls to RARER_ATTRIBUTE, so every
 -- shown chance stays the rolled one, and their hand speed goes out as the Player attribute PerkRules.SPEED_ATTRIBUTE.
+-- (switch waitWindow, issue 2535) In the walk-in spa a WaitSeats model with a seat for the player and each hired
+-- helper always stands, whatever is built (WaitWindowRules.withSeats); its tips still come only with the build.
 --
 -- API: none; it runs on its own.
 
@@ -27,6 +29,8 @@ local CatalogueRules = require(Shared:WaitForChild("CatalogueRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local PerkRules = require(Shared:WaitForChild("PerkRules"))
 local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
+local WaitWindowRules = require(Shared:WaitForChild("WaitWindowRules"))
+local WorkerRules = require(Shared:WaitForChild("WorkerRules"))
 
 local AssetStashService = require(script.Parent:WaitForChild("AssetStashService"))
 local DataService = require(script.Parent:WaitForChild("DataService"))
@@ -108,6 +112,22 @@ local function refresh(player: Player)
 	end, function(id: string): boolean
 		return BuildLineRules.hidden(id, park) -- (buildPark, issue 1939) a parked build has no model
 	end, SpaLayout.counterWall()) -- (counterWall, issue 2579) the wall counter's own tiers
+	-- (switch waitWindow, issue 2535) a seat for every cat washed at once: the player's and each hired helper's
+	if
+		WaitWindowRules.on(SpaLayout.inside(), LiveFlags.isOn)
+		and LiveFlags.isOn(WaitWindowRules.SEATS_FLAG)
+		and BuildRules.shown(`{WaitWindowRules.SEATS_PREFIX}1`, LiveFlags.isOn)
+	then
+		local helpers = 0
+		if LiveFlags.isOn(WorkerRules.FLAG) then
+			for _, id in WorkerRules.IDS do
+				if save.workers[id] ~= nil then
+					helpers += 1
+				end
+			end
+		end
+		want = WaitWindowRules.withSeats(want, helpers)
+	end
 	local folder: Folder? = folders[player]
 	if folder and folder.Parent ~= plot then
 		clear(player) -- the player moved plot, or the plot was rebuilt
