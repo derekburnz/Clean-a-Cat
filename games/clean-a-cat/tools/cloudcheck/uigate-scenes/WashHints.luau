@@ -22,7 +22,9 @@ local FOV = 50 -- Effects/WashCamera's SCENE.fov
 local SEAT = Vector3.new(0, 1.5, 0) -- the tub's floor (ScrubController SEAT_HEIGHT); the tub at the origin, front -Z
 local PHOTO = Vector3.new(-4.5, 1.7, -1) -- ScrubController PHOTO_SPOT plus half of PHOTO_HIT_SIZE
 local LOOP = 1.2 -- seconds sampled: a loop of the slowest motion (the scrub's circle, 1.1 s)
-local WARM = 1.2 -- seconds before the first sample: the first wait (ShowHowRules.MEET_WAIT) and the fade in
+-- Seconds a case waits for the finger to show before it counts as never shown: the wait once a minigame has been met
+-- this session (ShowHowRules.IDLE_WAIT, 3 s; earlier scenes set the wash stages too) and the fade in, with room.
+local SHOW_WAIT = 4
 local SAMPLE = 0.05
 
 -- Typical cat boxes in the tub (width, height, depth), studs
@@ -111,6 +113,11 @@ local function sample(label, rect, misses, near)
 	local shown, outCat, outSafe = 0, 0, 0
 	local worst = ""
 	wait(SAMPLE) -- a frame for the new cat or camera to reach the finger
+	local waited = 0
+	while tip() == nil and waited < SHOW_WAIT do
+		wait(SAMPLE)
+		waited += SAMPLE
+	end
 	local t = 0
 	while t < LOOP do
 		local at = tip()
@@ -172,7 +179,6 @@ local function start(stage, meterStep)
 	end
 	h.UI.setWashStage(stage)
 	h.UI.setWashMeter(0, meterStep)
-	wait(WARM)
 end
 
 local function report(name, misses)
