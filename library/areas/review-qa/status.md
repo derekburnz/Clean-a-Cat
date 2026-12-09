@@ -1,11 +1,15 @@
-# Review-QA status (2026-12-08, 1:45 PM UTC)
+# Review-QA status (2026-12-09, 10:45 PM UTC)
 
 Derek is moving to one fresh thread per issue (2026-12-08). A fresh Review-QA thread replaces this one and is reset about once a day with the same permissions. Read `CONTEXT.md` beside it first, then this file, and you can take the role cold. Older states are in git history.
 
-## 1. State (2026-12-09, 11:45 AM UTC, fresh Review-QA thread, branch `claude/project-thread-hob0uc`)
-- **Merged today:** 2272, 2430, 2442, 2443, 2444, 2445, 2447, 2448, 2449, 2451, 2281 (buildDrop), 2301 (inviteChip go-live line), 2450 (UI batch 2258/2426/2329/2322). Check and dev publish ran green for each merge up to 7dc29ae.
-- **Open PRs at 11:45 AM UTC:** none. Expected next: UI threads for 2313+2398, 2380+2275, 2315+2358+2403, 2299, and the badge fix 2146. They share `uigate-scenes.luau`: check each has merged newest main before review, and arm them one at a time.
-- **UPLOAD_GATE_BRANCH** names an older reviewer branch; arm gate PRs by hand until a tools thread points it at this one.
+## 1. State (2026-12-09, 10:45 PM UTC, fresh Review-QA thread, branch `claude/project-thread-0ic7o0`)
+- **Merged this shift:** 2658 (2651 CatPass jitter; 2662 closed as the duplicate), 2512, 2503, 2504, 2661, 2529, 2664 (upload gate), 2644, 2542, 2516, 2591, 2594, 2511, 2564, 2558; 2508 armed.
+- **Open at handover:** 2510 (crate odds, launch blocker 2486; author was fixing UI gate taps and cut text, full run on 674496b) and 2517 (advent card, booth sign; full run on 5fa79a6). Review each once its full run is in.
+- **Live blockers on main's full UI gate:** issue 2663 (Pets window labels cut and offscreen, from PR 2576) and issue 2666 (GamepadFirstSelected fails at the dev-switch phone sizes). A live publish needs `full-check-passed-<sha>`, so both must merge first.
+- **Model PR check:** `pr_qa.sh` runs in a cloud thread after `pip install bpy numpy`; run `run_qa.py` with `GAME_REPO` set. A FAIL line that main's own FBX also shows is KNOWN (PR 2516: SpaPlotInside Bands<->Tiles, 1 coplanar pair).
+- **Uploads:** CatPass1 128708797032856, ThankYou 103338703776202 (shared folder `review-qa/upload-ids-2026-12-09.txt`), set on dev by store-setup icons; CatPass1 on live needs Derek's words.
+- **Full UI gate on a branch:** dispatch `check.yml` with `ref=<branch>`. Runners queue fast; do not start more than a few at once, and never ahead of main's own full check before a live publish.
+- **UPLOAD_GATE_BRANCH** still names an older reviewer branch; gate PRs are armed by hand.
 - **Trials ending 2026-12-15** (list: `library/areas/gameplay/tool-trials-1803.md`): ask Derek keep or remove that day.
 
 ## 2. Conditions I set that a later PR must meet
