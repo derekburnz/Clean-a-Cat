@@ -288,6 +288,92 @@ local function facesOut(kind: string, n: Vector3, fromMiddle: Vector3): boolean
 	return n.Y > 0.7 or n:Dot(fromMiddle) > 1e-3
 end
 
+-- (switch foamCheeks, issue 2599) Derek on dev, 2026-12-09: "can make foam go on the cheeks/side of cats heads when
+-- foaming it up it looks a little odd going on the top but not side just not the front face is my only ask". With the
+-- switch, clumps also go on both sides of the head's biggest part (in the cat's own space, he faces -Z): from
+-- CHEEK_LOW to CHEEK_HIGH of its height and from CHEEK_FRONT of its depth in front of its middle to its back, so the
+-- eyes, nose and mouth on its front stay clear. They are welded to the cap's slab, so they turn with the head's area
+-- and come and go with the cap in LatherOrder.
+FoamCoat.CHEEK_FLAG = "foamCheeks"
+FoamCoat.CHEEK_LOW = 0.15
+FoamCoat.CHEEK_HIGH = 0.85
+FoamCoat.CHEEK_FRONT = 0.1
+
+local function cheeks(
+	cat: Model,
+	slabs: { [Model]: BasePart },
+	pivot: CFrame,
+	spacing: number,
+	rng: Random,
+	spots: { any }
+)
+	local cap: BasePart? = nil
+	local order = 1
+	for area, slab in slabs do
+		if area:GetAttribute(FoamCoat.AREA) == "Cap" then
+			cap = slab
+			local o = area:GetAttribute(FoamCoat.ORDER)
+			order = if type(o) == "number" then o else 1
+		end
+	end
+	local main: BasePart? = nil
+	for _, d in cat:GetDescendants() do
+		if d:IsA("Model") and string.match(d.Name, "_Head$") then
+			for _, p in d:GetChildren() do
+				if p:IsA("BasePart") then
+					local part = p :: BasePart
+					local have = main
+					if
+						have == nil
+						or part.Size.X * part.Size.Y * part.Size.Z > have.Size.X * have.Size.Y * have.Size.Z
+					then
+						main = part
+					end
+				end
+			end
+		end
+	end
+	local slab, head = cap, main
+	if slab == nil or head == nil then
+		return
+	end
+	local frame = pivot:ToObjectSpace(head.CFrame)
+	local half = head.Size / 2
+	local step = spacing * FoamCoat.CAP_SIZE
+	local r0 = step
+		* (FoamCoat.ROUND[1] + FoamCoat.ROUND[2])
+		/ 4
+		* (if LiveFlags.isOn(FoamCoat.TIDY_FLAG) then FoamCoat.TIDY_SIZE / FoamCoat.TIDY_SPACING else 1)
+	local y1 = -half.Y + head.Size.Y * FoamCoat.CHEEK_LOW
+	local y2 = -half.Y + head.Size.Y * FoamCoat.CHEEK_HIGH
+	local z1 = -head.Size.Z * FoamCoat.CHEEK_FRONT -- the front is -Z: a little in front of the middle
+	local z2 = half.Z
+	local ny = FoamCoat.cells(y2 - y1, step)
+	local nz = FoamCoat.cells(z2 - z1, step)
+	for _, sideSign in { -1, 1 } do
+		for i = 1, ny do
+			for j = 1, nz do
+				if rng:NextNumber() > FoamCoat.KEEP then
+					continue
+				end
+				local r = r0 * rng:NextNumber(0.85, 1.15)
+				local y = y1 + (i - 0.5) / ny * (y2 - y1)
+				local z = z1 + (j - 0.5) / nz * (z2 - z1)
+				local inHead = Vector3.new(sideSign * (half.X + r * 0.15), y, z)
+				local world = pivot:PointToWorldSpace(frame:PointToWorldSpace(inHead))
+				local here = slab.CFrame:PointToObjectSpace(world)
+				table.insert(spots, {
+					slab = slab,
+					order = order,
+					balls = { { at = CFrame.new(here), size = r * 2 } },
+					parts = {},
+					shown = false,
+				})
+			end
+		end
+	end
+end
+
 local function slabsOf(cat: Model): { [Model]: BasePart }
 	local slabs: { [Model]: BasePart } = {}
 	for _, area in areaModels(cat) do
@@ -385,10 +471,8 @@ local function layout(cat: Model): { Spot }
 					-- (the cap) inset, so no clump hangs over the brow or an ear's edge
 					local insetU = if kind == "Cap" then math.min(r, reachU * 0.5) else 0
 					local insetV = if kind == "Cap" then math.min(r, reachV * 0.5) else 0
-					local a = ((i - 0.5) / nu * 2 - 1) * (reachU - insetU)
-						+ rng:NextNumber(-0.3, 0.3) * step
-					local b = ((j - 0.5) / nv * 2 - 1) * (reachV - insetV)
-						+ rng:NextNumber(-0.3, 0.3) * step
+					local a = ((i - 0.5) / nu * 2 - 1) * (reachU - insetU) + rng:NextNumber(-0.3, 0.3) * step
+					local b = ((j - 0.5) / nv * 2 - 1) * (reachV - insetV) + rng:NextNumber(-0.3, 0.3) * step
 					a = math.clamp(a, -(reachU - insetU), reachU - insetU)
 					b = math.clamp(b, -(reachV - insetV), reachV - insetV)
 					local here = u * a + v * b + axis * (depth + r * 0.15)
@@ -414,12 +498,15 @@ local function layout(cat: Model): { Spot }
 						local at = here + side * r * 0.7 + axis * r * 0.25
 						table.insert(balls, { at = CFrame.new(at), size = small * 2 })
 					end
-					local spot: Spot =
-						{ slab = slab, order = order, balls = balls, parts = {}, shown = false }
+					local spot: Spot = { slab = slab, order = order, balls = balls, parts = {}, shown = false }
 					table.insert(spots, spot)
 				end
 			end
 		end
+	end
+	-- (switch foamCheeks, issue 2599) the cheeks and the sides of the head take foam too, behind the face
+	if LiveFlags.isOn(FoamCoat.CHEEK_FLAG) then
+		cheeks(cat, slabs, pivot, spacing, rng, spots)
 	end
 	-- the phone budget: drop clumps at random until the parts fit
 	local max = if high then FoamCoat.MAX.high else FoamCoat.MAX.low
@@ -559,13 +646,7 @@ local function bubble(coat: Coat)
 	):Play()
 	task.delay(FoamCoat.BUBBLE_SECONDS * 0.8, function()
 		if ball.Parent then
-			TweenService
-				:Create(
-					ball,
-					TweenInfo.new(0.2),
-					{ Transparency = 1, Size = Vector3.one * size * 1.5 }
-				)
-				:Play()
+			TweenService:Create(ball, TweenInfo.new(0.2), { Transparency = 1, Size = Vector3.one * size * 1.5 }):Play()
 		end
 	end)
 	task.delay(FoamCoat.BUBBLE_SECONDS + 0.25, function()
