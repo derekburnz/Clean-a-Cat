@@ -886,6 +886,11 @@ function UI.setDayCardOpen(on: boolean)
 	require(script:WaitForChild("DayBanner")).setOpen(on)
 end
 
+-- (eventIcons, issue 2336) shows the live events banner's full lines, as a tap on it does (the UI gate's scene)
+function UI.setEventsOpen(on: boolean)
+	EventBanner.setOpen(on)
+end
+
 function UI.setWashMeter(fraction: number?, step: string?)
 	HUD.setMeter(fraction, step)
 	ShowHow.meter(step) -- (stepHint) the lather and the rinse are two minigames

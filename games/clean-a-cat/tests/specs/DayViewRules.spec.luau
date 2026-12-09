@@ -19,6 +19,30 @@ return function()
 		end)
 	end)
 
+	describe("DayViewRules.short", function()
+		it("gives every event a short name of at most 12 letters and no time", function()
+			for _, entry in DayRules.WITH_BUILD do
+				local words, picture =
+					DayViewRules.short({ event = entry.id, ends = 900, next = "BowDay", nextAt = 2000 })
+				expect(words).to.equal(DayViewRules.SHORT[entry.id])
+				expect(#(words :: string) <= 12).to.equal(true)
+				expect((words :: string):find("%d")).to.equal(nil)
+				expect(picture).to.equal(DayViewRules.picture(entry.id))
+			end
+		end)
+
+		it("calls Speedy Build Day Speedy Day", function()
+			expect((DayViewRules.short({ event = "BuildDay", ends = 900 }))).to.equal("Speedy Day")
+		end)
+
+		it("says Soon with the present in a gap, and nothing with no event", function()
+			local words, picture = DayViewRules.short({ nextAt = 2000 })
+			expect(words).to.equal(DayViewRules.SOON)
+			expect(picture).to.equal(DayViewRules.SURPRISE_PICTURE)
+			expect((DayViewRules.short({}))).to.equal(nil)
+		end)
+	end)
+
 	describe("DayViewRules.left", function()
 		it("reads hours and minutes", function()
 			expect(DayViewRules.left(2 * 3600 + 14 * 60)).to.equal("2h 14m")
