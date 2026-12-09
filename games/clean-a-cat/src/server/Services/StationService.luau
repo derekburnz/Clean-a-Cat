@@ -563,7 +563,10 @@ local function drawInto(
 	-- while something builds
 	local shown = if builderShown ~= nil
 		then builderShown
-		else not isOn(BuilderAwayRules.FLAG) or BuilderAwayRules.busy(save.builds, save.readyBuilds)
+		else not isOn(BuilderAwayRules.FLAG) or BuilderAwayRules.busy(
+			save.builds,
+			save.readyBuilds
+		)
 	drawKitten(folder, assets :: Instance, slot, kittenBuild, shown)
 	-- noVipRoom (issue 1063): no VIP Room at all; its doorway is walled in by Model-Agent's fill piece
 	if not BuildRules.shown(SpaLayout.VIP_ID, isOn) then
@@ -667,7 +670,12 @@ function StationService.refresh(player: Player)
 		local stayUntil = state.stayUntil
 		task.delay(BuilderAwayRules.STAY + 0.1, function()
 			local now = builderStates[slot]
-			if player.Parent ~= nil and SpaLayout.slotOf(player) == slot and now and now.stayUntil == stayUntil then
+			if
+				player.Parent ~= nil
+				and SpaLayout.slotOf(player) == slot
+				and now
+				and now.stayUntil == stayUntil
+			then
 				StationService.refresh(player)
 			end
 		end)

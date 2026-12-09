@@ -13,8 +13,8 @@
 --                                                             whether he is shown now, and the state to keep for the
 --                                                             next draw of that plot (`last` nil on the first draw)
 
-local BuildRules = require(script.Parent:WaitForChild("BuildRules"))
 local BuildReadyRules = require(script.Parent:WaitForChild("BuildReadyRules"))
+local BuildRules = require(script.Parent:WaitForChild("BuildRules"))
 
 local BuilderAwayRules = {}
 
@@ -27,10 +27,16 @@ export type State = {
 }
 
 function BuilderAwayRules.busy(builds: unknown, readyBuilds: unknown): boolean
-	return next(BuildRules.cleanBuilds(builds)) ~= nil or next(BuildReadyRules.clean(readyBuilds)) ~= nil
+	return next(BuildRules.cleanBuilds(builds)) ~= nil
+		or next(BuildReadyRules.clean(readyBuilds)) ~= nil
 end
 
-function BuilderAwayRules.step(on: boolean, busy: boolean, last: State?, now: number): (boolean, State)
+function BuilderAwayRules.step(
+	on: boolean,
+	busy: boolean,
+	last: State?,
+	now: number
+): (boolean, State)
 	if not on or busy then
 		return true, { busy = busy, stayUntil = 0 }
 	end
