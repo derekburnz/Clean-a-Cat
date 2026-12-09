@@ -96,20 +96,43 @@ PRESENTS = (("spa_bubblegum", "gold_mid", 2.2), ("pastel_sky", "offwhite", 1.7),
 CONES = ((4.6, 0.7, 1.6, 5.6), (3.8, 0.5, 5.2, 4.8), (3.0, 0.4, 8.6, 4.2), (2.1, 0.2, 11.6, 3.8))   # r0, r1, z0, h
 
 
-def big_tree(b, g, x, y, z, k=1.0, presents=True):
+CONE_BANDS = 3          # a cone this tapered reaches Roblox as three stacked cylinders (rbx_export._cyl_parts)
+BAND_OVERLAP = 0.05     # each band but the top reaches this far (times k) into the one above: no shared planes
+BULB_BURY = 0.012       # how far a bulb's back sits inside its band's flat sides, the shallowest spot on 12 sides
+
+
+def big_tree(b, g, x, y, z, k=1.0, presents=True, bands=False):
     """A Christmas tree standing at (x, y, z): a cream pot with a gold band, four green cones, bulbs on the cones'
-    skins and a gold star on top (bulbs and star in g). `k` scales it."""
+    skins and a gold star on top (bulbs and star in g). `k` scales it.
+
+    bands=True (the lit tree spa look, issue 2460) builds each cone as the three plain cylinder bands Roblox draws
+    for it, and seats every bulb on the side of the band at its height: on a smooth cone the bulbs over a band's
+    middle floated off the narrower band in Roblox and the ones low in a band were buried in it. The shop card
+    keeps the smooth cones its uploaded picture was drawn from."""
     b.cyl_base((x, y, z - 0.02), 1.7 * k, 1.1 * k, "spa_cream", segments=12, bevel=False, radius2=1.9 * k)
     b.cyl_base((x, y, z + 0.75 * k), 1.88 * k, 0.22 * k, "gold_mid", segments=12, bevel=False)
     b.cyl_base((x, y, z + 1.0 * k), 0.55 * k, 1.0 * k, "dark_wood", segments=8, bevel=False)
     n = 0
+    half = 0.18 * k
     for i, (r0, r1, z0, h) in enumerate(CONES):
-        b.cyl_base((x, y, z + z0 * k), r0 * k, h * k, ("leaf_dark", "fur_emerald")[i % 2], segments=12, bevel=False,
-                   radius2=r1 * k)
+        green = ("leaf_dark", "fur_emerald")[i % 2]
+        if bands:
+            for m in range(CONE_BANDS):
+                over = BAND_OVERLAP * k if m < CONE_BANDS - 1 else 0.0
+                b.cyl_base((x, y, z + (z0 + h * m / CONE_BANDS) * k), (r0 + (r1 - r0) * (m + 0.5) / CONE_BANDS) * k,
+                           h / CONE_BANDS * k + over, green, segments=12, bevel=False)
+        else:
+            b.cyl_base((x, y, z + z0 * k), r0 * k, h * k, green, segments=12, bevel=False, radius2=r1 * k)
         for j in range(9 - 2 * i):                    # bulbs on the cone's skin, a ring round its lower half
             a = 2 * math.pi * (j + 0.5 * i) / (9 - 2 * i)
             s = 0.3 + 0.12 * (j % 2)
-            rr = (r0 + (r1 - r0) * s) * k + 0.08 * k
+            if bands:                                 # on a band's side, its back just inside the flat sides, and
+                s = 0.5 if j % 2 else 0.2             # well clear of the band's ends (a face near another flickers)
+                m = min(int(s * CONE_BANDS), CONE_BANDS - 1)
+                rb = (r0 + (r1 - r0) * (m + 0.5) / CONE_BANDS) * k
+                rr = rb * math.cos(math.pi / 12) + half - BULB_BURY
+            else:
+                rr = (r0 + (r1 - r0) * s) * k + 0.08 * k
             g.box((x + rr * math.cos(a), y + rr * math.sin(a), z + (z0 + h * s) * k), (0.36 * k, 0.36 * k, 0.36 * k),
                   BULBS[n % len(BULBS)], bevel=False, rot=Matrix.Rotation(a, 3, "Z"))
             n += 1
@@ -399,7 +422,7 @@ TREE_SPOT = (9.0, -2.0)            # the walk-in lobby, left of the counter's pi
 
 def build_lit_tree(mat):
     b, g = Builder(), Builder()
-    big_tree(b, g, TREE_SPOT[0], TREE_SPOT[1], plot.FLOOR, k=0.42)
+    big_tree(b, g, TREE_SPOT[0], TREE_SPOT[1], plot.FLOOR, k=0.42, bands=True)
     return [_tris(b.finalize(PREFIX + "LitTree", mat, bevel=0)), _tris(g.finalize(PREFIX + "LitTree_Glow", mat, bevel=0))]
 
 

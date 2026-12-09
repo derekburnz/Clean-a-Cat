@@ -12,6 +12,14 @@ when no direction separates them by more than TOUCH: the gap is measured along e
 a spread of others, as rbx_bowfit.py does it.
 
     python3 library/areas/model/tools/grounded.py CleanACat_Prop_AdventBoard [more names]
+    python3 library/areas/model/tools/grounded.py --rbx /tmp/pr_models CleanACat_Prop_AdventBoard
+
+--rbx reads the .model.json files from another folder (Review-QA's pr_qa.sh puts a PR's and main's copies there).
+--with Base checks a layer that stands on another model (a winter dress on its asset, snow on the town ring): Base's
+parts join the walk in the same frame and only the layer's own loose parts are listed. Base is read from --with-rbx
+(default: this repo's rbx folder).
+
+    python3 library/areas/model/tools/grounded.py --with CleanACat_Area_TownRing CleanACat_Area_TownWinter
 
 Ends "every part is held" and exits 0, or lists the loose parts and exits 1. Needs numpy.
 """
@@ -87,9 +95,16 @@ def gap(a, b):
     return float(np.max(np.maximum(pb.min(axis=0) - pa.max(axis=0), pa.min(axis=0) - pb.max(axis=0))))
 
 
-def loose(name, rbx=RBX):
+def _read(name, rbx):
     with open(os.path.join(rbx, name + ".model.json"), encoding="utf-8") as f:
-        parts = parts_of(json.load(f))
+        return parts_of(json.load(f))
+
+
+def loose(name, rbx=RBX, base=None, base_rbx=RBX):
+    parts = _read(name, rbx)
+    own = len(parts)
+    if base:
+        parts += _read(base, base_rbx)
     floor = min(p["lo"][1] for p in parts)
     held = [p["lo"][1] <= floor + GROUND for p in parts]
     edges = [[] for _ in parts]
@@ -108,13 +123,13 @@ def loose(name, rbx=RBX):
             if not held[j]:
                 held[j] = True
                 stack.append(j)
-    return [p for p, h in zip(parts, held) if not h], len(parts)
+    return [p for p, h in zip(parts[:own], held) if not h], own
 
 
-def main(names):
+def main(names, rbx=RBX, base=None, base_rbx=RBX):
     bad = 0
     for name in names:
-        left, n = loose(name)
+        left, n = loose(name, rbx, base, base_rbx)
         if left:
             bad += 1
             print(f"{name}: {len(left)} of {n} parts are held by nothing")
@@ -127,6 +142,10 @@ def main(names):
 
 
 if __name__ == "__main__":
-    if len(sys.argv) < 2:
+    args = sys.argv[1:]
+    opts = {"--rbx": RBX, "--with": None, "--with-rbx": RBX}
+    while args[:1] and args[0] in opts and len(args) >= 2:
+        opts[args[0]], args = args[1], args[2:]
+    if not args:
         sys.exit(__doc__)
-    sys.exit(main(sys.argv[1:]))
+    sys.exit(main(args, opts["--rbx"], opts["--with"], opts["--with-rbx"]))
