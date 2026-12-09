@@ -27,6 +27,49 @@ return function()
 			end
 		)
 
+		it("knows the plot's own counter pieces and spots, which the wall counter replaces", function()
+			local plot = "CleanACat_Area_SpaPlotInside"
+			for _, piece in
+				{
+					"_Counter",
+					"_Counter_Decor",
+					"_Counter_Barrier",
+					"_CounterPlace1",
+					"_CounterPlace6_Barrier",
+					"_CounterMat3",
+					"_PickupMat",
+				}
+			do
+				expect(CounterRules.plotOwn(plot .. piece)).to.equal(true)
+			end
+			for _, piece in { "", "_Wall", "_Decor", "_Tiles", "_Show_Tier2_Floor_Decor", "_Trim" } do
+				expect(CounterRules.plotOwn(plot .. piece)).to.equal(false)
+			end
+			for _, spot in
+				{
+					"SpotCounter1",
+					"SpotCounterCat6",
+					"SpotCounterCrate2",
+					"SpotCounterTier",
+					"SpotPickup",
+					"SpotPickupCat",
+					"SpotPickupSign",
+					"SpotDropOffSign",
+				}
+			do
+				expect(CounterRules.plotOwnSpot(spot)).to.equal(true)
+			end
+			for _, spot in { "SpotTub", "SpotWallpaper", "SpotQueue1", "SpotWaitSeats", "Tools" } do
+				expect(CounterRules.plotOwnSpot(spot)).to.equal(false)
+			end
+			-- the wall counter's pieces are named as the plot's were, so counterGrow works on it unchanged
+			local wall = "CleanACat_Area_SpaCounterWall"
+			expect(CounterRules.pieceOf(`{wall}_CounterPlace5`)).to.equal(5)
+			expect(CounterRules.pieceOf(`{wall}_CounterMat2`)).to.equal(2)
+			expect(CounterRules.pieceOf(wall)).to.equal(nil)
+			expect(CounterRules.pieceOf("CleanACat_Theme_GingerbreadCounterWall_CounterPlace4")).to.equal(4)
+		end)
+
 		it("shows a counter piece only for a place the spa has", function()
 			expect(CounterRules.pieceShown(3, 3)).to.equal(true)
 			expect(CounterRules.pieceShown(4, 3)).to.equal(false)

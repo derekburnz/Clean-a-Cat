@@ -113,6 +113,13 @@ return function()
 				expect(GiftRules.verifyReady(100, 100 + GiftRules.VERIFY_COOLDOWN)).to.equal(true)
 			end)
 
+			it("answers a tap after the join prompt on its own short wait (joinPromptCheck)", function()
+				expect(GiftRules.PROMPT_COOLDOWN < GiftRules.VERIFY_COOLDOWN).to.equal(true)
+				expect(GiftRules.promptVerifyReady(nil, 5)).to.equal(true)
+				expect(GiftRules.promptVerifyReady(100, 100 + GiftRules.PROMPT_COOLDOWN - 1)).to.equal(false)
+				expect(GiftRules.promptVerifyReady(100, 100 + GiftRules.PROMPT_COOLDOWN)).to.equal(true)
+			end)
+
 			it("gives only on a verified join, and each part once", function()
 				local none = GiftRules.verifyGrant(false, false, false)
 				expect(none.pet).to.equal(false)
