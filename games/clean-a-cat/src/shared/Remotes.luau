@@ -222,6 +222,10 @@ Remotes.ClientToServer = {
 	-- (burst 2); switches saveSettings and settingsCard on, save loaded, a table holding exactly SettingsRules.KEYS with
 	-- levels in 0..1, booleans and a HUD size of SettingsRules.HUD_SIZES (SettingsRules.parse), else refused: stored in
 	-- save.settings
+	-- Top Supporters board (SupporterService, behind topSupporters, issue 2351).
+	"RequestSupporterHide", -- (hidden: boolean)  1 each 2 seconds; switch on, save loaded, a boolean
+	-- (SupporterRules.parseHide), else refused: save.supporter.hidden, and the player's store entry is taken out
+	-- (hidden) or written back (shown)
 }
 
 -- Server -> client.

@@ -201,6 +201,10 @@ export type Save = {
 	-- lessShake, lessSparkle, hudSize and rareShouts (SettingsRules.KEYS). Only SettingsService writes it, with values
 	-- SettingsRules.parse checked. Not in a new save; nil until the player first changes one. Read with
 	-- SettingsRules.clean.
+	supporter: { spent: number, hidden: boolean }?, -- (switch topSupporters, issue 2351) Robux this player spent in
+	-- the game (counted by the server from Roblox's receipts and in-game pass purchases only) and whether they hide
+	-- themselves on the Top Supporters board. Not in a new save; nil until the first purchase or hide with the switch
+	-- on. Read with SupporterRules.clean.
 }
 
 local CrateRules = require(script.Parent:WaitForChild("CrateRules"))
