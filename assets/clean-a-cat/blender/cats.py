@@ -1667,7 +1667,7 @@ LITE_MIN = 0.13             # a light twin leaves out every piece smaller than t
 # A cat's own value for one of its objects, where the default drops what makes it that cat from 10 studs: Rosette's
 # four berry marks on a pale face, Prism's rainbow whiskers and brow on a black one, Bathtile's tiles.
 LITE_MIN_BY_CAT = {"Rosette": {"_Head": 0.11}, "Prism": {"_Head": 0.07}, "Bathtile": {"_Head": 0.105, "_Body": 0.115},
-                   "Moonstag": {"_Prop": 0.06}, "WhiteTiger": {"_Head": 0.06}, "Phoenix": {"_Head": 0.06}}
+                   "Moonstag": {"_Prop": 0.06, "_Prop2": 0.085}, "WhiteTiger": {"_Head": 0.06}, "Phoenix": {"_Head": 0.06}}
 LITE = "_Lite"
 LITE_EYES = ("_Eye1", "_Eye2")
 
