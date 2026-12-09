@@ -11,6 +11,7 @@
 --   PurchaseService.priced(key)            true when the product is created and its price is known
 --   PurchaseService.closed:Connect(fn)     fn(player, key, bought) when the player closes that prompt
 --
+-- (topSupporters, issue 2351) A granted receipt's Robux (CurrencySpent) go to SupporterService in the same write.
 -- A receipt is granted once: its PurchaseId goes into save.receipts with the grant, and Roblox hears PurchaseGranted
 -- only after a write that holds it has landed (DataService.saveAndConfirm). When anything is unsure the answer is
 -- NotProcessedYet: the purchase stays open and Roblox sends it again when the player next joins; it is never lost
@@ -37,6 +38,7 @@ local DataService = require(script.Parent:WaitForChild("DataService"))
 local LikeAskService = require(script.Parent:WaitForChild("LikeAskService"))
 local NetService = require(script.Parent:WaitForChild("NetService"))
 local OwnerTestService = require(script.Parent:WaitForChild("OwnerTestService"))
+local SupporterService = require(script.Parent:WaitForChild("SupporterService"))
 local Telemetry = require(script.Parent:WaitForChild("Telemetry"))
 
 export type Grant = (player: Player, save: SaveSchema.Save, receipt: { [string]: any }) -> boolean
@@ -154,6 +156,10 @@ local function processReceipt(receipt: { [string]: any }): Enum.ProductPurchaseD
 		table.insert(save.receipts, purchaseId)
 		while #save.receipts > SaveSchema.RECEIPTS_KEPT do
 			table.remove(save.receipts, 1)
+		end
+		if receipt.CurrencyType == Enum.CurrencyType.Robux then
+			-- (topSupporters) Roblox's own number, in the same write as the receipt, so it is counted once
+			SupporterService.count(player, save, receipt.CurrencySpent)
 		end
 		Telemetry.event(player, "purchase_step", 1, { key, "granted" })
 		LikeAskService.moment(player, "purchase") -- (likeAsk) two minutes later, off the purchase screen
