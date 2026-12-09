@@ -1,0 +1,1 @@
+- Every Pass (issue 2475, switch allPasses): rules and honest saving `shared/AllPassesRules.luau`, ownership and sale `server/Services/PassService.luau` (owns covers every made pass), design `docs/design/clean-a-cat/features/all-passes.md`, card mockup `assets/clean-a-cat/ui/screens/all-passes-card.html`. Shop card not built yet (follow-up after issue 2473).
