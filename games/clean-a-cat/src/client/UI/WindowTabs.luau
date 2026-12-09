@@ -254,7 +254,7 @@ local function rowPill(tab: Tab, lit: boolean, order: number, high: number, word
 	content.Name = "Content"
 	content.BackgroundTransparency = 1
 	content.AutomaticSize = Enum.AutomaticSize.X
-	content.Size = UDim2.new(0, 0, 1, 0)
+	content.Size = UDim2.fromScale(0, 1)
 	content.ZIndex = 21
 	content.Parent = button
 	local list = Instance.new("UIListLayout")
