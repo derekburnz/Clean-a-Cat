@@ -219,6 +219,16 @@ function PetService.perks(player: Player): PerkRules.Perks
 	return total
 end
 
+-- (snowCrate, issue 2673) The share more bells the player's Snow pets add to each task while a winter event runs,
+-- from any slot that counts, at most CrateRules.BELLS_CAP (PerkRules.bells). 0 with pets off or no event.
+function PetService.bellsShare(player: Player): number
+	local save = DataService.get(player)
+	if save == nil or not LiveFlags.isOn(CrateRules.FLAG) then
+		return 0
+	end
+	return PerkRules.bells(save.pets, CrateRules.slots(save, second(player)))
+end
+
 -- (crateKinds, with pets and petPerks) How much faster helper `id` washes for the Garden pets beside them.
 function PetService.workerSpeed(player: Player, id: string): number
 	local save = DataService.get(player)

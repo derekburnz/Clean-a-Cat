@@ -7,6 +7,10 @@
 --   ClaimBellGift()        today's GIFT, once a UTC day
 --   BuyBellItem(id)        one ChristmasRules item for its bells, once each; Jingle goes into the pen
 --   ClaimBellPresent(id)   a waiting day 7, 14 or 21 present: one of the cheapest items not owned, free
+--   BuySnowCrate()         (switch snowCrate, issue 2673) a Snow Crate for SNOW_PRICE bells, at most SNOW_MAX an
+--                          event (save.bellsSnow); open whether or not eventGacha closes the item shop
+-- (snowCrate) The Snow pets add their Bells bonus to every task's bells (PetService.bellsShare), inside the daily
+-- cap; the part bell waits in bellsDay.part. The booth gift and the Christmas Pass bells get no bonus.
 -- The Workspace attribute ON_ATTRIBUTE says the event runs; Player attributes show the bells, today's earnings and
 -- what waits. After the event, the first load turns left over bells into coins once (bellsEnded).
 -- Nothing here costs Robux and nothing is random.
@@ -16,6 +20,7 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local ChristmasRules = require(Shared:WaitForChild("ChristmasRules"))
+local CrateRules = require(Shared:WaitForChild("CrateRules"))
 local EventGachaRules = require(Shared:WaitForChild("EventGachaRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
@@ -81,9 +86,15 @@ local function show(player: Player)
 		player:SetAttribute(ChristmasRules.EARNED_ATTRIBUTE, nil)
 		player:SetAttribute(ChristmasRules.GIFT_ATTRIBUTE, nil)
 		player:SetAttribute(ChristmasRules.PRESENT_ATTRIBUTE, nil)
+		player:SetAttribute(ChristmasRules.SNOW_ATTRIBUTE, nil)
 		return
 	end
 	local day = dayOf(save)
+	-- (snowCrate) Snow Crates bought this event, for the booth's "2 of 4"
+	player:SetAttribute(
+		ChristmasRules.SNOW_ATTRIBUTE,
+		if LiveFlags.isOn(CrateRules.SNOW_FLAG) then ChristmasRules.snowBought(save.bellsSnow) else nil
+	)
 	player:SetAttribute(ChristmasRules.BELLS_ATTRIBUTE, bellsOf(save))
 	player:SetAttribute(ChristmasRules.EARNED_ATTRIBUTE, day.earned)
 	player:SetAttribute(ChristmasRules.GIFT_ATTRIBUTE, not day.gift)
@@ -110,7 +121,16 @@ function BellService.earn(player: Player, source: string, count: number?)
 		return
 	end
 	local day = dayOf(save)
-	local amount = ChristmasRules.capped(day, each * math.max(0, count or 1))
+	local wanted = each * math.max(0, count or 1)
+	local amount: number
+	if LiveFlags.isOn(CrateRules.SNOW_FLAG) then
+		-- (snowCrate) the Snow pets' bonus, the fraction kept as the part bell; the cap stays
+		local part: number
+		amount, part = ChristmasRules.withBells(day, wanted, PetService.bellsShare(player))
+		day.part = part
+	else
+		amount = ChristmasRules.capped(day, wanted)
+	end
 	if amount <= 0 then
 		return
 	end
@@ -222,6 +242,35 @@ local function onPresent(player: Player, rawId: unknown)
 	NetService.fire(player, "BellItems", owned)
 end
 
+-- (switch snowCrate, issue 2673) One Snow Crate for SNOW_PRICE bells: no arguments, the event running, at the booth,
+-- fewer than SNOW_MAX bought this event and bells enough. The bells and the count are taken before the crate is
+-- given, and put back if it can't be.
+local function onBuySnow(player: Player, ...: unknown)
+	if select("#", ...) > 0 or not LiveFlags.isOn(CrateRules.SNOW_FLAG) then
+		return
+	end
+	local save = DataService.get(player)
+	if save == nil or not running() or not atBooth(player) then
+		return
+	end
+	local bells = bellsOf(save)
+	local bought = ChristmasRules.snowBought(save.bellsSnow)
+	if not ChristmasRules.canBuySnow(true, bells, bought) then
+		return
+	end
+	local left = bells - ChristmasRules.SNOW_PRICE
+	save.bells = left
+	save.bellsSnow = bought + 1
+	if not PetService.give(player, CrateRules.SNOW_KIND, 1) then
+		save.bells = bells
+		save.bellsSnow = bought
+		return
+	end
+	Telemetry.economy(player, "bells", "sink", ChristmasRules.SNOW_PRICE, left, "Shop", "SnowCrate")
+	show(player)
+	NetService.done(player, "Snow Crate!", "info", CrateRules.icon(CrateRules.SNOW_KIND))
+end
+
 -- After the event: left over bells become coins, once. (issue 2243) Free snow globe rolls left from the Christmas Pass
 -- count as a roll's bells each (EventGachaRules.cashFree).
 local function settleEnd(player: Player, save: any)
@@ -279,6 +328,7 @@ function BellService.Start()
 	NetService.on("ClaimBellGift", { perSecond = 1, burst = 2 }, onGift)
 	NetService.on("BuyBellItem", { perSecond = 1, burst = 3 }, onBuy)
 	NetService.on("ClaimBellPresent", { perSecond = 1, burst = 2 }, onPresent)
+	NetService.on(ChristmasRules.SNOW_REMOTE, { perSecond = 1, burst = 2 }, onBuySnow)
 	DataService.onLoaded:Connect(onLoaded)
 	-- SpaService.washed fires only for a cat washed by hand, so helpers' washes pay no bells
 	SpaService.washed:Connect(function(player: Player)
