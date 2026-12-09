@@ -124,7 +124,10 @@ local function stageForeign(item: Instance, top: Instance): boolean
 	then
 		return false
 	end
-	if string.sub(name, 1, #FX_PREFIX) == FX_PREFIX or Players:GetPlayerFromCharacter(top) ~= nil then
+	if
+		string.sub(name, 1, #FX_PREFIX) == FX_PREFIX
+		or Players:GetPlayerFromCharacter(top) ~= nil
+	then
 		return true -- a helper's effects (or another figure's), or another player
 	end
 	local at: Instance? = item
@@ -194,9 +197,11 @@ local function guard(item: Instance)
 	if guards[item] or not stageOn() then
 		return
 	end
-	guards[item] = item:GetPropertyChangedSignal("LocalTransparencyModifier"):Connect(function()
-		if up and hidden[item] ~= nil and (item :: any).LocalTransparencyModifier ~= 1 then
-			(item :: any).LocalTransparencyModifier = 1
+	local it: any = item -- a part, decal or texture: each has the fade
+	local changed: RBXScriptSignal = it:GetPropertyChangedSignal("LocalTransparencyModifier")
+	guards[item] = changed:Connect(function()
+		if up and hidden[item] ~= nil and it.LocalTransparencyModifier ~= 1 then
+			it.LocalTransparencyModifier = 1
 		end
 	end)
 end
@@ -548,7 +553,11 @@ end
 -- the puffs on a helper's tool, anything on a figure.
 local function stageEffect(item: Instance): boolean
 	local top: Instance? = item
-	while top and top.Parent ~= (Workspace :: Instance) and top.Parent ~= (Workspace.Terrain :: Instance) do
+	while
+		top
+		and top.Parent ~= (Workspace :: Instance)
+		and top.Parent ~= (Workspace.Terrain :: Instance)
+	do
 		top = top.Parent
 	end
 	return top ~= nil and stageForeign(item, top)
@@ -921,14 +930,15 @@ function WashScreenController.Start()
 	-- (washSolo) flipped while the screen is up: it starts or stops at once; what it hid comes back when it closes
 	-- (washStage) the same when the stage switch flips: its own hides start with the next wash screen
 	for _, key in { SOLO_FLAG, WashScreenRules.STAGE_FLAG } do
-		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. key):Connect(function()
-			if up then
-				soloStop()
-				if soloOn() then
-					soloStart()
+		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. key)
+			:Connect(function()
+				if up then
+					soloStop()
+					if soloOn() then
+						soloStart()
+					end
 				end
-			end
-		end)
+			end)
 	end
 	update()
 end
