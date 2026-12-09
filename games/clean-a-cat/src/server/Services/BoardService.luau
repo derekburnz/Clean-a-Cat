@@ -133,7 +133,9 @@ local function read()
 		end
 		raw = nil
 	end
-	local value: unknown = if updatesOn() then BoardRules.withUpdates(raw, repoUpdates(), LiveFlags.isOn) else raw
+	local value: unknown = if updatesOn()
+		then BoardRules.withUpdates(raw, repoUpdates(), LiveFlags.isOn)
+		else raw
 	local encoded = HttpService:JSONEncode(BoardRules.clean(value))
 	if ReplicatedStorage:GetAttribute(BoardRules.ATTRIBUTE) ~= encoded then
 		ReplicatedStorage:SetAttribute(BoardRules.ATTRIBUTE, encoded)
@@ -148,7 +150,8 @@ function BoardService.Start()
 			place()
 			read()
 		end)
-	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. BoardRules.UPDATES_FLAG)
+	ReplicatedStorage
+		:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. BoardRules.UPDATES_FLAG)
 		:Connect(read)
 	ReplicatedStorage:GetAttributeChangedSignal(SpaLayout.PLACED_ATTRIBUTE):Connect(place)
 	task.spawn(function()

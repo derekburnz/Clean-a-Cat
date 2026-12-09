@@ -46,7 +46,9 @@ local function screenPart(): BasePart?
 		-- (boardUpdates) the town's board on Bubble Square
 		local town = plots:FindFirstChild(SpaLayout.RING_NAME)
 		local stations = if town then town:FindFirstChild(TownPropRules.FOLDER) else nil
-		board = if stations then stations:FindFirstChild(TownPropRules.NAME_PREFIX .. "Board") else nil
+		board = if stations
+			then stations:FindFirstChild(TownPropRules.NAME_PREFIX .. "Board")
+			else nil
 	end
 	local screen = if board then board:FindFirstChild(BoardRules.SCREEN, true) else nil
 	return if screen and screen:IsA("BasePart") then screen :: BasePart else nil
@@ -95,15 +97,10 @@ local function draw()
 	drawnOn = screen
 	local paper = (gui :: SurfaceGui):FindFirstChild("Paper") :: Frame
 	-- (boardUpdates) with no ideas to show, the screen has room for two rows of updates
-	local news = if updatesOn() and #board.ideas == 0 then BoardRules.SHOWN_NEWS_FULL else BoardRules.SHOWN_NEWS
-	BoardView.draw(
-		paper,
-		board,
-		news,
-		BoardRules.SHOWN_IDEAS,
-		SCREEN_PIC,
-		os.time()
-	)
+	local news = if updatesOn() and #board.ideas == 0
+		then BoardRules.SHOWN_NEWS_FULL
+		else BoardRules.SHOWN_NEWS
+	BoardView.draw(paper, board, news, BoardRules.SHOWN_IDEAS, SCREEN_PIC, os.time())
 end
 
 function BoardController.Init(_controllers: { [string]: any }) end
