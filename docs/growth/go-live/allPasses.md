@@ -1,0 +1,1 @@
+- `allPasses` (issue 2475): needs Derek to make the Every Pass pass in Creator Hub at the price he picks (design 599), its id in AllPassesRules.IDS_BY_GAME and the Shop card issue merged. Goes live with Derek's word after he sees the card on dev.
