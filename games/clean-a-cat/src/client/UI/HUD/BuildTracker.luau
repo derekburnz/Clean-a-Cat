@@ -156,7 +156,12 @@ local function fillBar(fill: Frame, pill: BuildTrackRules.Pill)
 		return
 	end
 	local after = math.min(1, pill.done + 1 / total)
-	TweenService:Create(fill, TweenInfo.new(1, Enum.EasingStyle.Linear), { Size = UDim2.fromScale(after, 1) })
+	TweenService
+		:Create(
+			fill,
+			TweenInfo.new(1, Enum.EasingStyle.Linear),
+			{ Size = UDim2.fromScale(after, 1) }
+		)
 		:Play()
 end
 
@@ -483,7 +488,8 @@ local function redrawPin(pills: { BuildTrackRules.Pill })
 			end
 		end
 	end
-	local key = `{height}:{width}:{room}:{rows}:{finishWidth}:{LiveFlags.isOn(NUDGE_FLAG)}:{progressOn()}`
+	local key =
+		`{height}:{width}:{room}:{rows}:{finishWidth}:{LiveFlags.isOn(NUDGE_FLAG)}:{progressOn()}`
 	local shape = key
 	for _, pill in shownPills do
 		key ..= `|{pill.slot}:{pill.name}:{pill.say}:{pill.ready}`

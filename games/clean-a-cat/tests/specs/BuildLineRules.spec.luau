@@ -403,7 +403,9 @@ return function()
 
 	describe("BuildLineRules.seconds with buildProgress (issue 2609)", function()
 		it("makes every first step 10 seconds at most and leaves later steps alone", function()
-			expect(BuildLineRules.seconds("SecondTub", 15, true)).to.equal(BuildLineRules.QUICK_FIRST)
+			expect(BuildLineRules.seconds("SecondTub", 15, true)).to.equal(
+				BuildLineRules.QUICK_FIRST
+			)
 			expect(BuildLineRules.seconds("Counter1", 5 * 60, true)).to.equal(10)
 			expect(BuildLineRules.seconds("BrushTable", 8, true)).to.equal(8) -- already quicker
 			expect(BuildLineRules.seconds("ThirdTub", 30 * 60, true)).to.equal(5 * 60)

@@ -120,7 +120,9 @@ function BuildTrackRules.pills(
 				say = if ready
 					then BuildTrackRules.READY_SAY
 					else BuildTrackRules.left(running.endsAt - now),
-				done = if ready then 1 else BuildTrackRules.done(running.endsAt - now, item.seconds),
+				done = if ready
+					then 1
+					else BuildTrackRules.done(running.endsAt - now, item.seconds),
 				total = if ready then nil else item.seconds,
 			})
 		end
