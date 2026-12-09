@@ -1,8 +1,8 @@
 --!strict
 -- SupporterBoardController: draws the Top Supporters board on Bubble Square (issue 2351, SupporterRules, switch
--- topSupporters). SupporterService stands the board and reads the top into a ReplicatedStorage attribute (names and
--- places only) and this player's own place, thank you and hidden marks into Player attributes; this draws them on the
--- board's Screen part as a SurfaceGui in PlayerGui (so the face button takes taps and each player sees their own foot):
+-- topSupporters). SupporterService reads the top into a ReplicatedStorage attribute (names and places only) and this
+-- player's own place, thank you and hidden marks into Player attributes; this draws them on board 4 of the
+-- leaderboards' four board row (issue 2415), else on SupporterService's placeholder stand, as a SurfaceGui in PlayerGui (so the face button takes taps and each player sees their own foot):
 -- a heart, the top 10 by place and name, and at the foot the player's own face and "You: 3rd", "Thank you!" or
 -- "Hidden". The face is the hide switch: tap it to leave the board (the face fades), tap again to come back. No
 -- Robux amounts, no buy button, and nothing opens by itself. The only thing sent is RequestSupporterHide.
@@ -12,10 +12,12 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local LeaderboardRules = require(Shared:WaitForChild("LeaderboardRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
 local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
 local SupporterRules = require(Shared:WaitForChild("SupporterRules"))
+local TownPropRules = require(Shared:WaitForChild("TownPropRules"))
 
 local Client = script.Parent.Parent
 local Icons = require(Client:WaitForChild("UI"):WaitForChild("HUD"):WaitForChild("Icons"))
@@ -50,9 +52,17 @@ local function decode(raw: unknown): unknown
 	return if ok then value else nil
 end
 
+-- Board 4 of the leaderboards' row (its Ranks is "Supporters"), else the placeholder stand's screen.
 local function screen(): BasePart?
 	local plots = Workspace:FindFirstChild(SpaLayout.PLOTS_FOLDER)
 	local town = if plots then plots:FindFirstChild(SpaLayout.RING_NAME) else nil
+	local onRow = LeaderboardRules.screenIn(
+		LeaderboardRules.rowIn(town, TownPropRules.FOLDER),
+		SupporterRules.RANKS
+	)
+	if onRow then
+		return onRow
+	end
 	local model = if town then town:FindFirstChild(SupporterRules.MODEL_NAME) else nil
 	local found = if model then model:FindFirstChild(SupporterRules.SCREEN) else nil
 	return if found and found:IsA("BasePart") then found :: BasePart else nil
@@ -265,7 +275,7 @@ function SupporterBoardController.Start()
 	do
 		player:GetAttributeChangedSignal(name):Connect(draw)
 	end
-	-- the board streams in with the town: look now and then until its screen is drawn
+	-- the board streams in with the town, and moves between the row and the stand: look now and then
 	task.spawn(function()
 		local drawnOn: BasePart? = nil
 		while true do

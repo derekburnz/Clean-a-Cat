@@ -5,7 +5,8 @@
 -- the character: to a station's spot on the square, to their own spa's spawn for Home, or to another spa's front
 -- step. A trip that can't happen does nothing; the map card dims what can't be tapped.
 -- (issue 2127) It also stands the station props on the square, each at its Spot_<station> behind its own switch
--- (TownPropRules); a prop whose model is missing is left out with a warning.
+-- (TownPropRules); a prop whose model is missing is left out with a warning. (issue 2415) A prop with a swap stands
+-- as the swap's asset while the swap's switch is on, and is swapped in place when that changes.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
@@ -63,22 +64,39 @@ local function drawProps()
 	local assets = ReplicatedStorage:FindFirstChild("Assets")
 	for _, prop in wanted do
 		local name = TownPropRules.NAME_PREFIX .. prop.station
-		if (stations :: Instance):FindFirstChild(name) then
-			continue
+		-- (issue 2415) the swap's asset while its switch is on; the prop's own if the swap's model is missing
+		local assetName = TownPropRules.assetOf(prop, LiveFlags.isOn)
+		local asset = if assets then assets:FindFirstChild(assetName) else nil
+		if (asset == nil or not asset:IsA("Model")) and assetName ~= prop.asset then
+			if not warned[assetName] then
+				warned[assetName] = true
+				warn(
+					`[TownMapService] {assetName} is missing; {prop.station} stands as {prop.asset}`
+				)
+			end
+			assetName = prop.asset
+			asset = if assets then assets:FindFirstChild(assetName) else nil
 		end
-		local asset = if assets then assets:FindFirstChild(prop.asset) else nil
+		local placed = (stations :: Instance):FindFirstChild(name)
+		if placed then
+			if placed:GetAttribute(TownPropRules.ASSET_ATTRIBUTE) == assetName then
+				continue
+			end
+			placed:Destroy() -- the wanted asset changed: swap it
+		end
 		local spot = TownPropRules.spotFrame(prop.station, findSpot)
 		if asset == nil or not asset:IsA("Model") or spot == nil then
 			if not warned[name] then
 				warned[name] = true
 				warn(
-					`[TownMapService] {prop.flag} is on but {prop.asset} or its spot is missing; no {prop.station} prop`
+					`[TownMapService] {prop.flag} is on but {assetName} or its spot is missing; no {prop.station} prop`
 				)
 			end
 			continue
 		end
 		local model = (asset :: Model):Clone()
 		model.Name = name
+		model:SetAttribute(TownPropRules.ASSET_ATTRIBUTE, assetName)
 		for _, item in model:GetDescendants() do
 			if item:IsA("BasePart") then
 				(item :: BasePart).Anchored = true
@@ -189,6 +207,11 @@ function TownMapService.Start()
 			:Connect(redraw)
 		if prop.needs then
 			ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. prop.needs)
+				:Connect(redraw)
+		end
+		local swap = prop.swap
+		if swap then
+			ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. swap.flag)
 				:Connect(redraw)
 		end
 	end
