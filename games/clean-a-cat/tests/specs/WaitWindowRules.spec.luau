@@ -1,10 +1,10 @@
 --!strict
 return function()
-	local Shared = game:GetService("ReplicatedStorage").Shared
-	local WaitWindowRules = require(Shared.WaitWindowRules)
-	local CatalogueRules = require(Shared.CatalogueRules)
-	local LiveFlags = require(Shared.LiveFlags)
-	local SpaLayout = require(Shared.SpaLayout)
+	local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
+	local WaitWindowRules = require(Shared:WaitForChild("WaitWindowRules"))
+	local CatalogueRules = require(Shared:WaitForChild("CatalogueRules"))
+	local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+	local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
 
 	local function keys(list: { CatalogueRules.Placement }): { [string]: boolean }
 		local out: { [string]: boolean } = {}
@@ -54,7 +54,7 @@ return function()
 		end)
 
 		it("adds, swaps up or keeps the seats", function()
-			local garden = { key = "FrontGarden_SpotFrontGarden", model = "x", spot = "SpotFrontGarden" }
+			local garden: CatalogueRules.Placement = { key = "FrontGarden_SpotFrontGarden", model = "x", spot = "SpotFrontGarden" }
 			-- nothing built: the least for two helpers is added, the rest kept
 			local added = WaitWindowRules.withSeats({ garden }, 2)
 			expect(keys(added)["WaitSeats2_SpotWaitSeats"]).to.equal(true)
@@ -67,13 +67,13 @@ return function()
 				end
 			end
 			-- a smaller build is swapped for the least
-			local built1 = { key = "WaitSeats1_SpotWaitSeats", model = "m1", spot = "SpotWaitSeats" }
+			local built1: CatalogueRules.Placement = { key = "WaitSeats1_SpotWaitSeats", model = "m1", spot = "SpotWaitSeats" }
 			local swapped = WaitWindowRules.withSeats({ built1, garden }, 3)
 			expect(keys(swapped)["WaitSeats3_SpotWaitSeats"]).to.equal(true)
 			expect(keys(swapped)["WaitSeats1_SpotWaitSeats"]).to.equal(nil)
 			expect(seatKeys(swapped)).to.equal(1)
 			-- a bigger build stays as built
-			local built3 = { key = "WaitSeats3_SpotWaitSeats", model = "m3", spot = "SpotWaitSeats" }
+			local built3: CatalogueRules.Placement = { key = "WaitSeats3_SpotWaitSeats", model = "m3", spot = "SpotWaitSeats" }
 			local kept = WaitWindowRules.withSeats({ built3 }, 1)
 			expect(#kept).to.equal(1)
 			expect(kept[1]).to.equal(built3)
