@@ -223,7 +223,7 @@ function PlusCard.build(root: Instance): Frame
 	end)
 	getButton = get
 	local have = Kit.outlined("Have", foot)
-	have.TextColor3 = Kit.TICK
+	have.TextColor3 = Kit.GOLD -- light letters in the ink outline, as the perk numbers
 	have.Text = PlusRules.HAVE
 	have.Visible = false
 	haveLabel = have
