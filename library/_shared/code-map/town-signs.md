@@ -1,0 +1,1 @@
+- Town square signs (issue 2484): `client/Controllers/BoothSignController.luau` (the Event Booth's name on its Screen: bell and "Winter Bells" while christmasEvent is on, else star and "Event Booth"), the doors' layout per screen in `shared/AdventViewRules.luau` (`layout`, eight or twelve across on a phone).
