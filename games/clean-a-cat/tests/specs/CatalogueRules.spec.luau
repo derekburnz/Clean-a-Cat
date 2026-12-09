@@ -112,29 +112,26 @@ return function()
 			expect(later[1].model).to.equal("CleanACat_Build_Counter2")
 		end)
 
-		it(
-			"takes the wall counter's own tiers and spots with counterWall, and nothing else moves",
-			function()
-				local stations = { PottedPlants = true, Counter1 = true, Counter3 = true }
-				local placed = CatalogueRules.placements(stations, all, nil, nil, true)
-				local counters = 0
-				for _, entry in placed do
-					if entry.model == "CleanACat_Build_CounterWall3" then
-						counters += 1
-						expect(entry.spot).to.equal("SpotCounterWall3")
-						expect(entry.key).to.equal("Counter3_SpotCounterWall3")
-					else
-						expect(entry.model).to.equal("CleanACat_Build_PottedPlant")
-					end
-				end
-				expect(counters).to.equal(1)
-				expect(#placed).to.equal(4)
-				for id, place in CatalogueRules.WALL_PLACES do
-					expect(CatalogueRules.PLACES[id]).to.be.ok()
-					expect(place.model).never.to.equal(CatalogueRules.PLACES[id].model)
+		it("takes the wall counter's own tiers and spots with counterWall, and nothing else moves", function()
+			local stations = { PottedPlants = true, Counter1 = true, Counter3 = true }
+			local placed = CatalogueRules.placements(stations, all, nil, nil, true)
+			local counters = 0
+			for _, entry in placed do
+				if entry.model == "CleanACat_Build_CounterWall3" then
+					counters += 1
+					expect(entry.spot).to.equal("SpotCounterWall3")
+					expect(entry.key).to.equal("Counter3_SpotCounterWall3")
+				else
+					expect(entry.model).to.equal("CleanACat_Build_PottedPlant")
 				end
 			end
-		)
+			expect(counters).to.equal(1)
+			expect(#placed).to.equal(4)
+			for id, place in CatalogueRules.WALL_PLACES do
+				expect(CatalogueRules.PLACES[id]).to.be.ok()
+				expect(place.model).never.to.equal(CatalogueRules.PLACES[id].model)
+			end
+		end)
 
 		it("shows the Counter as one tier slot with its perk", function()
 			local rows = BuildViewRules.builds({}, {}, 0, ON)
