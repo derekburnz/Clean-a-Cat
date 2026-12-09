@@ -57,9 +57,9 @@
    "CleanACat_Area_BackDoorLocked_Decor",
    "CleanACat_Area_BackDoorLocked_Barrier"
   ],
-  "triangles": 3012,
+  "triangles": 3036,
   "budget": 3200,
-  "parts": 119,
+  "parts": 121,
   "size_studs": {
    "x": 7.2,
    "y": 3.78,
@@ -83,10 +83,10 @@
     "pivot off the floor": 1
    },
    "checks": {
-    "budget": "3012/3200 tris",
+    "budget": "3036/3200 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "1794 faces on swatch centers",
+    "uv": "1806 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=-0.05 (want 0)",
     "centered": "footprint center x=0.00 y=-1.05",
@@ -745,9 +745,9 @@
    "CleanACat_Area_HotelWing_Room3Build_Decor",
    "CleanACat_Area_HotelWing_Room4Build_Decor"
   ],
-  "triangles": 10780,
+  "triangles": 11116,
   "budget": 14000,
-  "parts": 493,
+  "parts": 521,
   "size_studs": {
    "x": 51.04,
    "y": 14.55,
@@ -772,10 +772,10 @@
     "pivot off the floor": 1
    },
    "checks": {
-    "budget": "10780/14000 tris",
+    "budget": "11116/14000 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "6460 faces on swatch centers",
+    "uv": "6628 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=-0.32 (want 0)",
     "centered": "footprint center x=12.00 y=6.63",

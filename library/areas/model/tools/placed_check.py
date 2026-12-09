@@ -31,12 +31,19 @@ import rbx_zfight  # noqa: E402
 MARK = "PLACED_"
 
 
-def _spot(node, name):
+def _spot(node, name, parent=None):
+    """The marker's frame in the model: an Attachment's CFrame is in its parent Part's frame (issue 2461: read
+    alone, SpotGardenDoor put the hotel wing 0.25 low and 3 studs short, inside the plot's base and grass)."""
     if node.get("className") == "Attachment" and node.get("name") == name:
         cf = node["properties"]["CFrame"]["CFrame"]
-        return np.array(cf["orientation"], float), np.array(cf["position"], float)
+        rot, pos = np.array(cf["orientation"], float), np.array(cf["position"], float)
+        if parent is not None and parent.get("className") in ("Part", "WedgePart"):
+            pcf = parent["properties"]["CFrame"]["CFrame"]
+            prot, ppos = np.array(pcf["orientation"], float), np.array(pcf["position"], float)
+            rot, pos = prot @ rot, prot @ pos + ppos
+        return rot, pos
     for c in node.get("children", []):
-        found = _spot(c, name)
+        found = _spot(c, name, node)
         if found is not None:
             return found
     return None
