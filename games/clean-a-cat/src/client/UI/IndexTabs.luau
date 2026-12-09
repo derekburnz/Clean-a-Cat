@@ -234,6 +234,9 @@ local function looks(): { IndexTabRules.Cosmetic }
 	for _, kind in PassWearRules.KINDS do
 		local ids: { string } = PassWearRules.ITEMS[kind] or {}
 		for _, id in ids do
+			if PassWearRules.isBuilt(kind, id) then
+				continue -- (wallLooks, issue 2578) a build's wall look: the Build window has it, not a collection
+			end
 			local shop = ChristmasRules.itemOf(id)
 			local christmas = PassWearRules.isChristmas(kind, id)
 			table.insert(out, {

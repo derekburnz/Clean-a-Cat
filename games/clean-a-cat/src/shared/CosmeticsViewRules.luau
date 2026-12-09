@@ -51,8 +51,12 @@ export type Tile = {
 
 -- The item's picture in Icons: Bells<id> for a Winter Bells item, Outfit<id> or Theme<id> for a CatPass one, and
 -- (adventStar, issue 2225) the advent card's star for a kept look.
+-- (wallLooks, issue 2578) a built look has its build's Shop picture (ShopBuild<id>).
 CosmeticsViewRules.KEPT_ICON = "Star"
 function CosmeticsViewRules.icon(kind: string, id: string): string
+	if PassWearRules.isBuilt(kind, id) then
+		return `ShopBuild{id}`
+	end
 	if PassWearRules.isChristmas(kind, id) then
 		return `Bells{id}`
 	end
@@ -84,7 +88,11 @@ function CosmeticsViewRules.tiles(
 	local out: { Tile } = {}
 	for _, id in items do
 		-- (adventStar) a kept look shows only once owned: no locked tile for a star that can no longer be gotten
-		if PassWearRules.isKept(kind, id) and not table.find(owned, id) then
+		-- (wallLooks, issue 2578) a built look the same: it shows once its build is built
+		if
+			(PassWearRules.isKept(kind, id) or PassWearRules.isBuilt(kind, id))
+			and not table.find(owned, id)
+		then
 			continue
 		end
 		local state: "on" | "owned" | "locked" = if id == on

@@ -241,26 +241,36 @@ return function()
 			expect(most <= CatalogueRules.SPEED_CAP + 1e-9).to.equal(true)
 		end)
 
-		it("keeps the walls plain with plainWalls on: the wallpaper counts but draws nothing (issue 2573)", function()
-			expect(CatalogueRules.plainHides("BubbleWallpaper", true)).to.equal(true)
-			expect(CatalogueRules.plainHides("BubbleWallpaper", false)).to.equal(false)
-			expect(CatalogueRules.plainHides("Chandelier", true)).to.equal(false)
-			expect(LiveFlags.OFF_BY_DEFAULT[CatalogueRules.PLAIN_FLAG]).to.equal(true)
-			local function shown(id: string): boolean
-				return BuildRules.shown(id, ON)
+		it(
+			"keeps the walls plain with plainWalls on: the wallpaper counts but draws nothing (issue 2573)",
+			function()
+				expect(CatalogueRules.plainHides("BubbleWallpaper", true)).to.equal(true)
+				expect(CatalogueRules.plainHides("BubbleWallpaper", false)).to.equal(false)
+				expect(CatalogueRules.plainHides("Chandelier", true)).to.equal(false)
+				expect(LiveFlags.OFF_BY_DEFAULT[CatalogueRules.PLAIN_FLAG]).to.equal(true)
+				local function shown(id: string): boolean
+					return BuildRules.shown(id, ON)
+				end
+				expect(#CatalogueRules.placements({ BubbleWallpaper = true }, shown)).to.equal(1)
+				local placed = CatalogueRules.placements(
+					{ BubbleWallpaper = true },
+					shown,
+					nil,
+					function(id: string): boolean
+						return CatalogueRules.plainHides(id, true)
+					end
+				)
+				expect(#placed).to.equal(0)
 			end
-			expect(#CatalogueRules.placements({ BubbleWallpaper = true }, shown)).to.equal(1)
-			local placed = CatalogueRules.placements({ BubbleWallpaper = true }, shown, nil, function(id: string): boolean
-				return CatalogueRules.plainHides(id, true)
-			end)
-			expect(#placed).to.equal(0)
-		end)
+		)
 
 		it("draws the walk-in room's own wallpaper on walk-in plots (issue 2538)", function()
 			local paper = "CleanACat_Build_BubbleWallpaper"
 			expect(CatalogueRules.modelFor(paper, false)).to.equal(paper)
 			expect(CatalogueRules.modelFor(paper, true)).to.equal(paper .. "_Inside")
-			expect(CatalogueRules.modelFor("CleanACat_Build_Rug", true)).to.equal("CleanACat_Build_Rug")
+			expect(CatalogueRules.modelFor("CleanACat_Build_Rug", true)).to.equal(
+				"CleanACat_Build_Rug"
+			)
 		end)
 
 		it("stands a Rinser on each built tub only, as the tub stands", function()

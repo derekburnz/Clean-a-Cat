@@ -27,6 +27,22 @@ return function()
 			expect(tiles[#tiles].state).to.equal("locked")
 		end)
 
+		it("shows a built wall look only once built, with its Shop picture (wallLooks)", function()
+			for _, tile in CosmeticsViewRules.tiles("theme", nil, true) do
+				expect(tile.id ~= "BubbleWallpaper").to.equal(true)
+			end
+			local built: PassWearRules.State = {
+				owned = { outfit = {}, theme = { "BubbleWallpaper" } },
+				wear = { theme = "BubbleWallpaper" },
+			}
+			local tiles = CosmeticsViewRules.tiles("theme", built, true)
+			expect(tiles[1].id).to.equal("BubbleWallpaper")
+			expect(tiles[1].state).to.equal("on")
+			expect(tiles[1].icon).to.equal("ShopBuildBubbleWallpaper")
+			expect(tiles[1].luck).to.equal(nil) -- a build's look adds no luck
+			expect(CosmeticsViewRules.ask(tiles[1])).to.equal(PassWearRules.NONE)
+		end)
+
 		it("locks everything with no state from the server", function()
 			for _, tile in CosmeticsViewRules.tiles("theme", nil, true) do
 				expect(tile.state).to.equal("locked")

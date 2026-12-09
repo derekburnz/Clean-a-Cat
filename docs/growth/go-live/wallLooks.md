@@ -1,0 +1,1 @@
+- `wallLooks` (issue 2578): players pick their spa's wall look in Looks > Spa looks; plain walls by default, Bubble Wallpaper once built (looks only, no luck). Needs `passWear` and `catPass` on (and `cosmeticsMenu` for the window). Live once Derek has built the Bubble Wallpaper on dev, seen plain walls, put the paper on from the Looks window and taken it off again.
