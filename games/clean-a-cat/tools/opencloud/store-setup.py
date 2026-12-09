@@ -53,6 +53,10 @@ PASSES = [
     # Derek 2026-11-27: the pass is "Extra Worker", not the helper's name; the dev pass made as "Lou" is renamed
     ("Lou", "Extra Worker", 249, "A third helper, with his own wash stand.", ("Lou",)),
     ("SecondPetSlot", "Second pet slot", 249, "A second pet for you and every helper."),
+    # Every Pass (issues 2475, 2481): every pass in the game and every new one; sold only with allPasses on and only
+    # while it saves the player Robux (AllPassesRules). Never on the launch sale (NO_SALE). Its id goes in
+    # AllPassesRules.IDS_BY_GAME, not Passes.
+    ("AllPasses", "Every Pass", 599, "Every game pass in Clean a Cat, and every new pass we add later, in one purchase. Not the Starter Pack, CatPass, crates or other items bought with Robux."),
 ]
 PRODUCTS = [
     ("FinishTier1", "Finish now (5 minutes)", 5, "Finishes a build with 5 minutes or less left."),
@@ -84,6 +88,7 @@ ICONS = {
     "GoldenSponge": "CleanACat_UI_Shop_GoldenSponge.png",
     "Lou": "CleanACat_UI_Shop_ExtraWorker.png",
     "SecondPetSlot": "CleanACat_UI_Shop_PetSlot2.png",
+    "AllPasses": "CleanACat_UI_Shop_EveryPass.png",
     "FinishTier1": "CleanACat_UI_Shop_Finish1.png",
     "FinishTier2": "CleanACat_UI_Shop_Finish2.png",
     "FinishTier3": "CleanACat_UI_Shop_Finish3.png",
@@ -277,7 +282,8 @@ def make(kind, wanted, keys, universe, confirm, summary):
         if confirm != "yes":
             summary.append(f"would make {name} for {price} Robux")
             continue
-        fields = [("name", name), ("description", text), ("price", str(price)), ("isForSale", "true")]
+        on_sale = "false" if our_key in OFF_SALE_UNTIL_SWITCH else "true"
+        fields = [("name", name), ("description", text), ("price", str(price)), ("isForSale", on_sale)]
         if kind == "passes":
             # price optimization off on every pass (Derek 2026-12-08, issue 2357); regional pricing has no API field
             fields.append(("isManagedPricingEnabled", "false"))
@@ -303,7 +309,8 @@ def make(kind, wanted, keys, universe, confirm, summary):
             found[0][1] if found else None,
         )
         ids[our_key] = ident
-        summary.append(f"made {name} for {price} Robux: id {ident} ({short(made)[:200]})")
+        held = ", OFF SALE until its switch" if our_key in OFF_SALE_UNTIL_SWITCH else ""
+        summary.append(f"made {name} for {price} Robux{held}: id {ident} ({short(made)[:200]})")
         time.sleep(1)
     if ids:
         summary.append("Ids for the code (key = id):")
@@ -313,8 +320,13 @@ def make(kind, wanted, keys, universe, confirm, summary):
     return ok
 
 
+# Passes made and kept OFF SALE (Review-QA on PR 2490): a game pass can be bought from the experience's Store tab on
+# the Roblox site, around our prompt and its switch. Every Pass stays off sale until its id is on main, published to
+# every server and allPasses is on (Derek's word on live); the PR that turns it on takes its key out of this set.
+OFF_SALE_UNTIL_SWITCH = {"AllPasses"}
+
 # Keys the launch sale never cuts (SaleRules.NO_SALE; change both together).
-NO_SALE = {"DoubleCoins"}
+NO_SALE = {"DoubleCoins", "AllPasses"}
 
 
 def sale_price(regular, our_key=None):
@@ -344,7 +356,8 @@ def set_prices(kind, wanted, keys, universe, confirm, summary, sale):
         if not there:
             summary.append(f"skip {name}: not made on this experience yet")
             continue
-        off_sale = FOR_SALE_OF.get(str(there[1])) is False
+        held = our_key in OFF_SALE_UNTIL_SWITCH                     # stays off sale: price only, never put on sale
+        off_sale = FOR_SALE_OF.get(str(there[1])) is False and not held
         if there[2] == target and not off_sale:
             summary.append(f"ok {name}: already {target} Robux")
             continue
@@ -352,13 +365,15 @@ def set_prices(kind, wanted, keys, universe, confirm, summary, sale):
             also = " and put it on sale" if off_sale else ""
             summary.append(f"would set {name} (id {there[1]}) from {there[2]} to {target} Robux{also}")
             continue
-        body, ctype = multipart([("price", str(target)), ("isForSale", "true")])
+        body, ctype = multipart([("price", str(target)), ("isForSale", "false" if held else "true")])
         status, answer = request("PATCH", f"{base}/{there[1]}", key, body, ctype)
         time.sleep(2)
         _, again, _ = list_all(key, base + "/creator")
         now = next((item for item in again if str(item[1]) == str(there[1])), None)
-        if now and now[2] == target and FOR_SALE_OF.get(str(there[1])) is not False:
-            summary.append(f"set {name} from {there[2]} to {target} Robux, for sale: id {there[1]} (HTTP {status})")
+        sale_now = FOR_SALE_OF.get(str(there[1]))
+        if now and now[2] == target and (sale_now is not True if held else sale_now is not False):
+            state = "kept off sale" if held else "for sale"
+            summary.append(f"set {name} from {there[2]} to {target} Robux, {state}: id {there[1]} (HTTP {status})")
             continue
         seen = now[2] if now else "?"
         state = "off sale" if FOR_SALE_OF.get(str(there[1])) is False else "on sale"
