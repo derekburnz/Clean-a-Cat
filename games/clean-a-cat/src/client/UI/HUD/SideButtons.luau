@@ -826,10 +826,21 @@ local function redrawQuick(r: Frame, scale: UIScale, screenScale: number, short:
 			if spread and entry.button.Visible and entry.button.Parent == line then
 				local caption = entry.caption
 				local wide = if caption.Visible and caption.Text ~= ""
-					then TextService:GetTextSize(caption.Text, caption.TextSize, Kit.FONT, Vector2.new(1000, 100)).X
-						* CAPTION_WIDER
+					then TextService:GetTextSize(
+						caption.Text,
+						caption.TextSize,
+						Kit.FONT,
+						Vector2.new(1000, 100)
+					).X * CAPTION_WIDER
 					else 0
-				table.insert(row, { width = wide, size = entry.button.Size.X.Offset, order = entry.button.LayoutOrder })
+				table.insert(
+					row,
+					{
+						width = wide,
+						size = entry.button.Size.X.Offset,
+						order = entry.button.LayoutOrder,
+					}
+				)
 			end
 		end
 		table.sort(row, function(x, y)
@@ -838,7 +849,9 @@ local function redrawQuick(r: Frame, scale: UIScale, screenScale: number, short:
 		local gap = base
 		for i = 2, #row do
 			local left, right = row[i - 1], row[i]
-			local need = (left.width + right.width) / 2 + QUICK_CAPTION_CLEAR - (left.size + right.size) / 2
+			local need = (left.width + right.width) / 2
+				+ QUICK_CAPTION_CLEAR
+				- (left.size + right.size) / 2
 			gap = math.max(gap, math.ceil(need))
 		end
 		local list = line:FindFirstChildOfClass("UIListLayout") :: UIListLayout?

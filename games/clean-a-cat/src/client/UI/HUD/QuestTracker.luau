@@ -45,8 +45,8 @@ local QuestViewRules = require(Shared:WaitForChild("QuestViewRules"))
 --                                     guide step's button: kind "claim" while the step waits for its Claim (the
 --                                     line's `ready`), else "go"; id is the step's id
 local Icons = require(script.Parent:WaitForChild("Icons"))
-local TipLine = require(script.Parent:WaitForChild("TipLine"))
 local Kit = require(script.Parent.Parent:WaitForChild("Kit"))
+local TipLine = require(script.Parent:WaitForChild("TipLine"))
 
 local QuestTracker = {}
 

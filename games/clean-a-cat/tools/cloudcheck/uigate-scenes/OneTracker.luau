@@ -10,7 +10,20 @@ return {
 			"OneTracker",
 			function()
 				h.allButtons(true)
-				for _, name in { "hudQuick", "hudPolish", "tutorialTip", "boxTip", "questTracker", "guideQuest", "guideGo", "goalPics", "gettingStarted", "oneTracker" } do
+				for _, name in
+					{
+						"hudQuick",
+						"hudPolish",
+						"tutorialTip",
+						"boxTip",
+						"questTracker",
+						"guideQuest",
+						"guideGo",
+						"goalPics",
+						"gettingStarted",
+						"oneTracker",
+					}
+				do
 					h.flag(name, true)
 				end
 				local GuideRules = h.UIShim.require("ReplicatedStorage.Shared.GuideRules")

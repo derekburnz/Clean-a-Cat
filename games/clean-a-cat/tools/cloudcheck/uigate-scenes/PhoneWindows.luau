@@ -49,9 +49,14 @@ return {
 				local HelperTabRules = h.UIShim.require("ReplicatedStorage.Shared.HelperTabRules")
 				local built = { SecondTub = true, TubLook1 = true }
 				local running = { station = { item = "WaitingChairs", endsAt = 1000 + 45 } }
-				local rows = BuildViewRules.markShort(BuildViewRules.builds(running, built, 1000, isOn, 1, {}), 3641)
+				local rows = BuildViewRules.markShort(
+					BuildViewRules.builds(running, built, 1000, isOn, 1, {}),
+					3641
+				)
 				h.UI.setHelperTub(HelperTabRules.view(rows, built, running, {}, 1000, isOn))
-				h.UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.BuildWindow").choose("Build")
+				h.UIShim
+					.require("StarterPlayer.StarterPlayerScripts.Client.UI.BuildWindow")
+					.choose("Build")
 				h.UI.setBuild(
 					rows,
 					BuildViewRules.markShort(
