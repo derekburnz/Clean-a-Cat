@@ -673,9 +673,29 @@ local NumberRange = {
 	end,
 }
 local NumberSequenceKeypoint = genericType("NumberSequenceKeypoint")
-local ColorSequenceKeypoint = genericType("ColorSequenceKeypoint")
+-- A colour keypoint keeps its arguments in order (the UI gate's pictures read them) and names them Time and Value,
+-- and a colour sequence lists its Keypoints, as Roblox's do (UI/WarmTheme maps each keypoint, issue 2543).
+local ColorSequenceKeypoint = {
+	new = function(time, value)
+		return valueType("ColorSequenceKeypoint", { time, value, Time = time, Value = value })
+	end,
+}
 local NumberSequence = genericType("NumberSequence")
-local ColorSequence = genericType("ColorSequence")
+local ColorSequence = {
+	new = function(...)
+		local fields = { ... }
+		local first, last = fields[1], fields[2]
+		if type(first) == "table" and first.R == nil then
+			fields.Keypoints = first
+		else
+			fields.Keypoints = {
+				ColorSequenceKeypoint.new(0, first),
+				ColorSequenceKeypoint.new(1, last or first),
+			}
+		end
+		return valueType("ColorSequence", fields)
+	end,
+}
 local TweenInfo = genericType("TweenInfo")
 local PhysicalProperties = genericType("PhysicalProperties")
 local Rect = genericType("Rect")

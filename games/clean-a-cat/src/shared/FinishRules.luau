@@ -18,6 +18,11 @@ local FinishRules = {}
 FinishRules.FLAG = "finishNow"
 FinishRules.HIDE_UNDER = 15 -- seconds left; under this the button is gone (Growth's rule, issue 531)
 FinishRules.CREDIT_REACH = 1 -- tiers below its own that a credit still covers
+-- (switch buildProgress, issue 2609; Derek 2026-12-09: "make things like the beginning upgrades less then 60 seconds
+-- not even show skips/skip now for robux") with it on there is no price under this many seconds left, so a build
+-- shorter than a minute never shows Finish now at all.
+FinishRules.QUICK_FLAG = "buildProgress"
+FinishRules.QUICK_UNDER = 60
 FinishRules.HOLD_SECONDS = 0.5 -- the Finish now prompt is held this long, so a passing tap never buys
 
 export type Tier = {
@@ -40,9 +45,17 @@ export type State = {
 	builds: { [string]: Build },
 }
 
--- The tier for `secondsLeft`, or nil when there is no price (under HIDE_UNDER, or not a real number).
-function FinishRules.tier(secondsLeft: number): number?
-	if secondsLeft ~= secondsLeft or secondsLeft < FinishRules.HIDE_UNDER then
+-- The seconds left under which there is no price: QUICK_UNDER with buildProgress on (`isOn`), else HIDE_UNDER.
+function FinishRules.hideUnder(isOn: ((flag: string) -> boolean)?): number
+	if isOn and isOn(FinishRules.QUICK_FLAG) then
+		return math.max(FinishRules.HIDE_UNDER, FinishRules.QUICK_UNDER)
+	end
+	return FinishRules.HIDE_UNDER
+end
+
+-- The tier for `secondsLeft`, or nil when there is no price (under hideUnder(isOn), or not a real number).
+function FinishRules.tier(secondsLeft: number, isOn: ((flag: string) -> boolean)?): number?
+	if secondsLeft ~= secondsLeft or secondsLeft < FinishRules.hideUnder(isOn) then
 		return nil
 	end
 	for index, tier in FinishRules.TIERS do

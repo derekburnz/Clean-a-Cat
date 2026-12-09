@@ -26,6 +26,7 @@ local PlainWordsRules = require(Shared:WaitForChild("PlainWordsRules"))
 
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
+local MenuIcons = require(script.Parent:WaitForChild("MenuIcons"))
 local OddsBadge = require(script.Parent:WaitForChild("OddsBadge"))
 local Window = require(script.Parent:WaitForChild("Window"))
 
@@ -291,6 +292,9 @@ local function drawTile(
 		does.TextYAlignment = Enum.TextYAlignment.Top
 		does.Size = UDim2.new(1, 0, 0, math.ceil(s.note * 2.5))
 		does.Text = tile.does
+		if LiveFlags.isOn(Window.ROOM_FLAG) and select(2, Kit.screenScale()) then
+			does.Text = tile.doesShort -- (windowRoom) one short line on a small phone's tile
+		end
 	end
 
 	local kind = tile.crate
@@ -381,6 +385,7 @@ local function redraw()
 	local scale, short = Kit.screenScale()
 	local s: Sizes = if short then SIZES.short else SIZES.full
 	local width = math.min(s.width, screenWidth(scale) - SCREEN_MARGIN)
+	MenuIcons.dress(p.window, "Checkin", "Check in", "Gift") -- (menuIcons, issue 2601) its word and picture
 	Window.fit(p.window, width, s.band, s.title, s.badge, if short then SHORT_SHIFT else nil)
 	local pad = UDim.new(0, s.pad)
 	p.pad.PaddingLeft, p.pad.PaddingRight, p.pad.PaddingTop, p.pad.PaddingBottom =

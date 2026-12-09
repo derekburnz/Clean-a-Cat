@@ -22,6 +22,12 @@
 -- Speedy Day, and then if someone clicks into it, have explain more"):
 --   DayViewRules.short(state)         the line's words and picture: the picture and a short name only ("Speedy
 --                                     Day"), no time; in a gap the present and "Soon". The time left is on the card
+--
+-- With the switch eventTimeLeft as well (TIME_FLAG, issue 2572; Derek 2026-12-09: "make sure the things like the
+-- "big tips" is clear that its a day/event going on its hard to tell maybe add a small timer/time left on it"):
+--   DayViewRules.timeLeft(state, now) the small countdown under the short name: "2h 14m left", "42s left" in the
+--                                     last minute, "in 4m" in a gap. Honest: the server's own end time, nothing else
+--   DayViewRules.kicker(state)        the card's small line over the name: "Today's event", or "Coming soon" in a gap
 
 local DayRules = require(script.Parent:WaitForChild("DayRules"))
 
@@ -34,6 +40,10 @@ DayViewRules.SURPRISE_PICTURE = "Gift" -- (dayTheme) the gap's picture: a wrappe
 
 DayViewRules.SHORT_FLAG = "eventIcons"
 DayViewRules.SOON = "Soon" -- (eventIcons) the gap's word beside the present
+
+DayViewRules.TIME_FLAG = "eventTimeLeft"
+DayViewRules.KICKER = "Today's event" -- (eventTimeLeft) over the card's name while an event runs
+DayViewRules.KICKER_GAP = "Coming soon" -- (eventTimeLeft) over the card's name in a gap
 
 -- (eventIcons) each event's short name on the HUD line; the card keeps the full name
 local SHORT: { [string]: string } = {
@@ -121,6 +131,30 @@ function DayViewRules.short(state: State): (string?, string?)
 		return DayViewRules.SOON, DayViewRules.SURPRISE_PICTURE
 	end
 	return nil, nil
+end
+
+-- (eventTimeLeft) The countdown under the short name at `now`, or nil when there is nothing to show: the running
+-- event's time left, or in a gap the time until the next one starts (its name still unsaid).
+function DayViewRules.timeLeft(state: State, now: number): string?
+	local running = DayRules.get(state.event)
+	if running and state.ends then
+		return `{DayViewRules.soon(state.ends - now)} left`
+	end
+	if state.nextAt then
+		return `in {DayViewRules.soon(state.nextAt - now)}`
+	end
+	return nil
+end
+
+-- (eventTimeLeft) The card's small line over the name.
+function DayViewRules.kicker(state: State): string?
+	if DayRules.get(state.event) and state.ends then
+		return DayViewRules.KICKER
+	end
+	if state.nextAt then
+		return DayViewRules.KICKER_GAP
+	end
+	return nil
 end
 
 -- (dayTheme) The event that has just started when the running event changed from `was` to `now`, or nil: a gap,

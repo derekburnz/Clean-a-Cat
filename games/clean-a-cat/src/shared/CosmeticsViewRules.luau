@@ -179,6 +179,7 @@ end
 
 export type Top = {
 	icon: string, -- the luck picture, or the window's own with the switch off
+	count: number?, -- (looksClear) the looks that count, nil with collectionBonus off
 	now: string, -- "+2.4%" with collectionBonus on, the count owned ("5") with it off
 	next: number?, -- the next milestone's count, nil with none left or the switch off
 	nextText: string?, -- its extra luck, "+1%"
@@ -196,6 +197,7 @@ function CosmeticsViewRules.top(
 		local head = CollectionRules.header(count)
 		return {
 			icon = head.icon,
+			count = head.count,
 			now = head.now,
 			next = head.next,
 			nextText = head.nextText,
@@ -206,6 +208,7 @@ function CosmeticsViewRules.top(
 	local owned = CosmeticsViewRules.ownedCount(wear)
 	return {
 		icon = CosmeticsViewRules.ICON,
+		count = nil,
 		now = tostring(owned),
 		next = nil,
 		nextText = nil,

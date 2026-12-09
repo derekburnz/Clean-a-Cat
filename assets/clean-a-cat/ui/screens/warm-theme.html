@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<!-- Issue 2543: the Play gifts window in the old purple look, the white and soft pink look (switch warmTheme, built)
+     and a dark and pink look (not built; for comparison). Colours are the ones WarmThemeRules gives. -->
+<html><head><meta charset="utf-8"><title>Window look: purple vs white and pink vs dark and pink</title>
+<style>
+body{margin:0;padding:24px;background:#8a9a8c;font-family:"Fredoka","Arial Rounded MT Bold",Arial,sans-serif;display:flex;gap:28px;flex-wrap:wrap}
+.col{display:flex;flex-direction:column;gap:10px;align-items:center}
+.cap{font-weight:700;color:#fff;font-size:20px;text-shadow:0 2px 0 #0006}
+.win{position:relative;width:400px;border-radius:26px;border:4px solid var(--ink);background:var(--body);padding:0 0 14px}
+.band{height:58px;margin:4px;border-radius:22px;background:linear-gradient(var(--bt),var(--bb));display:flex;align-items:center;gap:12px;padding-left:8px}
+.badge{width:44px;height:44px;border-radius:50%;background:var(--card);border:4px solid var(--ink);display:grid;place-items:center;font-size:22px}
+.title{font-size:28px;font-weight:800;color:#fff;-webkit-text-stroke:6px var(--ink);paint-order:stroke fill}
+.x{position:absolute;right:-18px;top:-20px;width:56px;height:56px;border-radius:16px;background:linear-gradient(#FF7062,#E83A3A);border:4px solid var(--ink);color:#fff;font-size:30px;font-weight:900;display:grid;place-items:center}
+.panel{margin:10px 14px;height:92px;border-radius:16px;border:4px solid var(--ink);background:linear-gradient(var(--pt),var(--pb));display:flex;align-items:center;justify-content:space-between;padding:0 14px}
+.coins{font-size:44px}.n{font-size:30px;font-weight:800;color:#fff;-webkit-text-stroke:5px var(--ink);paint-order:stroke fill;margin-right:auto;margin-left:12px}
+.claim{background:linear-gradient(#7BE85A,#3FBF3A);border:4px solid #1F6B34;border-radius:16px;padding:12px 26px;color:#fff;font-weight:800;font-size:24px;-webkit-text-stroke:4px #1F6B34;paint-order:stroke fill}
+.row{display:flex;justify-content:space-around;margin:8px 14px 4px}.r{width:56px;height:56px;border-radius:50%;display:grid;place-items:center;font-size:30px}
+.r.got{background:#FFF1C9;border:4px solid #E8A21A}
+.bar{margin:6px 40px;height:16px;border-radius:9px;background:var(--track);border:3px solid var(--ink);overflow:hidden}.bar i{display:block;width:48%;height:100%;background:#4CCB8E}
+.mins{display:flex;justify-content:space-around;margin:4px 14px 0;font-weight:800;color:var(--text);font-size:17px}
+.purple{--ink:#45226B;--body:#DCC8F2;--card:#FFF6EC;--bt:#E7DBFF;--bb:#F6A9C9;--pt:#6A3A9E;--pb:#45226B;--track:#ECE4DA;--text:#45226B}
+.light{--ink:#662E37;--body:#F7E4E9;--card:#FFFFFF;--bt:#F7EFF2;--bb:#F6A9C9;--pt:#C64C78;--pb:#7F2944;--track:#F4ECEE;--text:#662E37}
+.dark{--ink:#1C1418;--body:#2F2529;--card:#3A2E33;--bt:#F48FB5;--bb:#D9628F;--pt:#47373D;--pb:#3A2E33;--track:#5A4A50;--text:#FFD9E6}
+</style></head><body>
+<div class="col"><div class="cap">Now: pure purple</div><div class="win purple"><div class="x">X</div><div class="band"><div class="badge">&#127873;</div><div class="title">Play gifts</div></div><div class="panel"><span class="coins">&#129689;</span><span class="n">50</span><span class="claim">Claim</span></div><div class="row"><div class="r got">&#129689;</div><div class="r got">&#129532;</div><div class="r">&#129689;</div><div class="r">&#128296;</div><div class="r">&#128230;</div></div><div class="bar"><i></i></div><div class="mins"><span>2 min</span><span>5 min</span><span>10 min</span><span>20 min</span><span>30 min</span></div></div></div>
+<div class="col"><div class="cap">Pick: white and soft pink</div><div class="win light"><div class="x">X</div><div class="band"><div class="badge">&#127873;</div><div class="title">Play gifts</div></div><div class="panel"><span class="coins">&#129689;</span><span class="n">50</span><span class="claim">Claim</span></div><div class="row"><div class="r got">&#129689;</div><div class="r got">&#129532;</div><div class="r">&#129689;</div><div class="r">&#128296;</div><div class="r">&#128230;</div></div><div class="bar"><i></i></div><div class="mins"><span>2 min</span><span>5 min</span><span>10 min</span><span>20 min</span><span>30 min</span></div></div></div>
+<div class="col"><div class="cap">Other: dark and pink</div><div class="win dark"><div class="x">X</div><div class="band"><div class="badge">&#127873;</div><div class="title">Play gifts</div></div><div class="panel"><span class="coins">&#129689;</span><span class="n">50</span><span class="claim">Claim</span></div><div class="row"><div class="r got">&#129689;</div><div class="r got">&#129532;</div><div class="r">&#129689;</div><div class="r">&#128296;</div><div class="r">&#128230;</div></div><div class="bar"><i></i></div><div class="mins"><span>2 min</span><span>5 min</span><span>10 min</span><span>20 min</span><span>30 min</span></div></div></div>
+</body></html>

@@ -21,6 +21,13 @@
 -- "Rare finds" (issue 2057, switch rareShout) hides the gold banner shown when someone on any server gets a Legendary;
 -- the row shows only while the switch is on.
 --
+-- "Songs" (issue 2514, switch musicPlayer): the music player, three picture buttons. Shuffle (green while on, the
+-- default), the song list (its picture is the song playing: the music note for a spa song, the lit tree for a
+-- Christmas one) and Skip. The list opens only on a tap, over the card, one picture and name per song, the one
+-- playing in green; a tap on a song plays it and closes the list, and so does the X. The Songs button's picture
+-- shows the kind of song playing. setMusic(state) draws it; onMusic(fn(action, value)) runs on "shuffle" (on), "skip" and "pick" (id),
+-- and SettingsController hands them to Audio. Hidden while the switch is off or no song can play.
+--
 -- "Tips on screen" from the draft waits until the game has tips to turn off: a switch that does nothing would mislead.
 local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
@@ -39,12 +46,15 @@ local Window = require(script.Parent:WaitForChild("Window"))
 local SettingsCard = {}
 
 type Settings = SettingsRules.Settings
-type RowKind = "slider" | "toggle" | "info" | "choice"
+type RowKind = "slider" | "toggle" | "info" | "choice" | "player"
 type RowSpec = { key: string, kind: RowKind, icon: string, say: string, detail: string? }
 
 local ROWS: { RowSpec } = {
 	{ key = "music", kind = "slider", icon = "Music", say = "Music" },
 	{ key = "sounds", kind = "slider", icon = "Speaker", say = "Sounds" },
+	-- (musicPlayer, issue 2514) hidden while the switch is off; no detail line: a song's name did not fit beside the
+	-- three buttons on a small phone, and the Songs button's picture and the list's green row show the song playing
+	{ key = "song", kind = "player", icon = "Music", say = "Songs" },
 	{
 		key = "lessShake",
 		kind = "toggle",
@@ -87,6 +97,7 @@ local ROWS: { RowSpec } = {
 		detail = "Always shown, for every cat",
 	},
 }
+local MUSIC_FLAG = "musicPlayer" -- the Songs row (issue 2514)
 local RARE_FLAG = "rareShout" -- RareShoutRules.FLAG: the Rare finds row (issue 2057)
 local ROW_CARDS_FLAG = "menuContrast3" -- each row on a white card (issue 1096, UI/ButtonInk)
 local SHORT_FIRST_COLUMN = 3 -- rows in the left column on a short screen
@@ -176,6 +187,9 @@ type Row = {
 	-- choice rows (hudSize): a button per size, smallest first, with its gradient
 	choices: { TextButton }?,
 	choiceGradients: { UIGradient }?,
+	-- player rows (musicPlayer): Shuffle, Songs, Skip, left to right, with their gradients
+	player: { TextButton }?,
+	playerGradients: { UIGradient }?,
 }
 
 type Parts = {
@@ -189,9 +203,18 @@ type Parts = {
 	rows: { Row },
 	reset: TextButton,
 	feedback: TextButton,
+	songList: Frame, -- (musicPlayer) the song list over the card
+	songItems: ScrollingFrame,
 }
 
+export type MusicTrack = { id: string, name: string, kind: string }
+export type MusicView = { track: string?, shuffle: boolean, tracks: { MusicTrack } }
+
 local parts: Parts? = nil
+local music: MusicView? = nil -- (musicPlayer) what Audio says is playing
+local musicListeners: { (action: string, value: any) -> () } = {}
+local songKind: string? = nil -- the kind the Songs button's picture shows
+local PLAYER_PICTURE = 0.7 -- of a player button's side
 local current: Settings = SettingsRules.defaults()
 local changed: ((Settings) -> ())? = nil
 local visitors: boolean? = nil -- the server's VisitorsAllowed; nil hides the row
@@ -239,7 +262,35 @@ local function rowShown(key: string): boolean
 	if key == "rareShouts" then
 		return LiveFlags.isOn(RARE_FLAG)
 	end
+	if key == "song" then
+		local view = music
+		return LiveFlags.isOn(MUSIC_FLAG) and view ~= nil and #view.tracks > 0
+	end
 	return true
+end
+
+local function fireMusic(action: string, value: any)
+	for _, listener in musicListeners do
+		task.spawn(listener, action, value)
+	end
+end
+
+-- The song playing, from the music view (nil while quiet).
+local function playingTrack(): MusicTrack?
+	local view = music
+	if view == nil or view.track == nil then
+		return nil
+	end
+	for _, track in view.tracks do
+		if track.id == view.track then
+			return track
+		end
+	end
+	return nil
+end
+
+local function songPicture(kind: string?): string
+	return if kind == "xmas" then "BellsLitTree" else "Music"
 end
 
 local function frame(name: string, parent: Instance): Frame
@@ -292,6 +343,7 @@ local function usingGamepad(): boolean
 end
 
 local redraw: () -> ()
+local drawSongs: (p: any, s: any) -> ()
 
 -- The whole slider takes the press: a touch or click jumps the bubble there and dragging moves it; a gamepad
 -- press steps it a quarter, down to 0 and back up (SettingsRules.step).
@@ -506,6 +558,52 @@ local function buildRow(spec: RowSpec, parent: Instance, order: number): Row
 			choices[index] = choice
 		end
 		row.choices, row.choiceGradients = choices, gradients
+	elseif spec.kind == "player" then
+		local buttons: { TextButton } = {}
+		local gradients: { UIGradient } = {}
+		local looks = {
+			{ name = "Shuffle", icon = "Shuffle", says = "Shuffle: a different song each time" },
+			{ name = "Songs", icon = "Music", says = "Songs: pick a song" },
+			{ name = "Skip", icon = "Skip", says = "Skip: the next song" },
+		}
+		for index, look in looks do
+			local button = Instance.new("TextButton")
+			button.Name = look.name
+			button.Text = ""
+			button.AutoButtonColor = true
+			button.AnchorPoint = Vector2.new(1, 0.5)
+			button.BackgroundColor3 = Kit.WHITE
+			button.Size = UDim2.fromOffset(CHOICE, CHOICE)
+			button:SetAttribute("Says", look.says)
+			Kit.corner(button, UDim.new(0, 14))
+			Kit.stroke(button, 3)
+			gradients[index] = gradient(button, OFF_TOP, OFF_BOTTOM)
+			local picture = frame("Picture", button)
+			picture.AnchorPoint = Vector2.new(0.5, 0.5)
+			picture.Position = UDim2.fromScale(0.5, 0.5)
+			local side = math.floor(CHOICE * PLAYER_PICTURE)
+			picture.Size = UDim2.fromOffset(side, side)
+			Icons.draw(look.icon, picture)
+			button.Parent = holder
+			buttons[index] = button
+		end
+		buttons[1].Activated:Connect(function()
+			local view = music
+			if view then
+				fireMusic("shuffle", not view.shuffle)
+			end
+		end)
+		buttons[2].Activated:Connect(function()
+			local p = parts
+			if p then
+				p.songList.Visible = not p.songList.Visible
+				redraw()
+			end
+		end)
+		buttons[3].Activated:Connect(function()
+			fireMusic("skip", nil)
+		end)
+		row.player, row.playerGradients = buttons, gradients
 	else
 		local check = frame("Check", holder)
 		check.AnchorPoint = Vector2.new(1, 0.5)
@@ -513,6 +611,77 @@ local function buildRow(spec: RowSpec, parent: Instance, order: number): Row
 		row.check = check
 	end
 	return row
+end
+
+local SONG_ROW = 64 -- design px: one song in the list, 48 real px at the smallest scale
+
+-- (musicPlayer) The song list's rows: one per song that can play, the one playing in green. Built again only when
+-- the songs change.
+local drawnSongs = ""
+drawSongs = function(p: Parts, s: Sizes)
+	local view = music
+	if view == nil or not LiveFlags.isOn(MUSIC_FLAG) then
+		p.songList.Visible = false
+		return
+	end
+	local key = ""
+	for _, track in view.tracks do
+		key ..= track.id .. ","
+	end
+	if key ~= drawnSongs then
+		drawnSongs = key
+		for _, child in p.songItems:GetChildren() do
+			if child:IsA("GuiObject") then
+				child:Destroy()
+			end
+		end
+		for index, track in view.tracks do
+			local item = Instance.new("TextButton")
+			item.Name = track.id
+			item.Text = ""
+			item.AutoButtonColor = true
+			item.LayoutOrder = index
+			item.BackgroundColor3 = Kit.WHITE
+			item.Size = UDim2.new(1, 0, 0, SONG_ROW)
+			item:SetAttribute("Says", `Play {track.name}`)
+			Kit.corner(item, UDim.new(0, 14))
+			Kit.stroke(item, 3)
+			gradient(item, OFF_TOP, OFF_BOTTOM)
+			local picture = frame("Picture", item)
+			picture.AnchorPoint = Vector2.new(0, 0.5)
+			picture.Position = UDim2.new(0, 10, 0.5, 0)
+			picture.Size = UDim2.fromOffset(SONG_ROW - 16, SONG_ROW - 16)
+			Icons.draw(songPicture(track.kind), picture)
+			local name = words("Name", item, Kit.FONT, Kit.INK)
+			name.AutomaticSize = Enum.AutomaticSize.None
+			name.AnchorPoint = Vector2.new(0, 0.5)
+			name.Position = UDim2.new(0, SONG_ROW + 4, 0.5, 0)
+			name.Size = UDim2.new(1, -SONG_ROW - 12, 0, s.label + 2)
+			name.TextSize = s.label
+			name.TextTruncate = Enum.TextTruncate.AtEnd
+			name.Text = track.name
+			local id = track.id
+			item.Activated:Connect(function()
+				fireMusic("pick", id)
+				p.songList.Visible = false
+				redraw()
+			end)
+			item.Parent = p.songItems
+		end
+	end
+	for _, child in p.songItems:GetChildren() do
+		if child:IsA("TextButton") then
+			local found = child:FindFirstChildOfClass("UIGradient")
+			if found then
+				local g = found :: UIGradient
+				g.Color = if child.Name == view.track
+					then ColorSequence.new(GREEN_TOP, GREEN_BOTTOM)
+					else ColorSequence.new(OFF_TOP, OFF_BOTTOM)
+			end
+		end
+	end
+	p.songItems.CanvasSize =
+		UDim2.fromOffset(0, math.ceil(#view.tracks / 2) * (SONG_ROW + GRID_ROW_GAP))
 end
 
 local function screenWidth(scale: number): number
@@ -642,12 +811,35 @@ redraw = function()
 				end
 			end
 		end
+		local player, playerGradients = row.player, row.playerGradients
+		if player and playerGradients then
+			local view = music
+			local count = #player
+			for index, button in player do
+				button.Position = UDim2.new(1, -4 - (count - index) * (CHOICE + CHOICE_GAP), 0.5, 0)
+				local lit = (index == 1 and view ~= nil and view.shuffle)
+					or (index == 2 and p.songList.Visible)
+				playerGradients[index].Color = if lit
+					then ColorSequence.new(GREEN_TOP, GREEN_BOTTOM)
+					else ColorSequence.new(OFF_TOP, OFF_BOTTOM)
+			end
+			local playing = playingTrack()
+			local kind = if playing then playing.kind else nil
+			if kind ~= songKind then
+				songKind = kind
+				local picture = player[2]:FindFirstChild("Picture")
+				if picture and picture:IsA("GuiObject") then
+					Icons.draw(songPicture(kind), picture :: GuiObject)
+				end
+			end
+		end
 		local check = row.check
 		if check then
 			check.Size = UDim2.fromOffset(s.icon, s.icon)
 			check.Position = UDim2.new(1, -14, 0.5, 0)
 		end
 	end
+	drawSongs(p, s)
 	local buttonH = if short then 60 else 64 -- 44 real px at the smallest scale
 	p.footer.Visible = grid and (canReset or feedbackOn)
 	if grid then
@@ -718,6 +910,26 @@ function SettingsCard.onVisitors(fn: (allowed: boolean) -> ())
 	table.insert(visitorListeners, fn)
 end
 
+-- (musicPlayer) What Audio says is playing: the song, shuffle and the songs that can play.
+function SettingsCard.setMusic(view: MusicView?)
+	music = view
+	redraw()
+end
+
+-- Opens or closes the song list (the Songs button does this; the UI gate's MusicPlayer scene calls it too).
+function SettingsCard.showSongList(open: boolean)
+	local p = parts
+	if p then
+		p.songList.Visible = open
+		redraw()
+	end
+end
+
+-- fn(action, value) when a music button is pressed: "shuffle" (true or false), "skip" (nil) or "pick" (a song id).
+function SettingsCard.onMusic(fn: (action: string, value: any) -> ())
+	table.insert(musicListeners, fn)
+end
+
 function SettingsCard.show(settings: Settings)
 	current = table.clone(settings) :: any
 	redraw()
@@ -726,8 +938,60 @@ end
 function SettingsCard.build(root: Instance, onChange: (Settings) -> ()): Frame
 	changed = onChange
 	local window = Window.new("Settings", "Settings", "Gear", root)
+
+	-- (musicPlayer) the song list, over the whole card while open; only a tap on the Songs button opens it
+	local songList = frame("SongList", window.card)
+	songList.Visible = false
+	songList.ZIndex = 20
+	songList.Size = UDim2.fromScale(1, 1)
+	songList.BackgroundTransparency = 0
+	songList.BackgroundColor3 = Kit.CREAM
+	Kit.corner(songList, UDim.new(0, 26)) -- the card's own corner, so no square edge shows past it
+	Kit.stroke(songList, 4).Color = Kit.INK
+	local listClose = Instance.new("TextButton")
+	listClose.Name = "Close"
+	listClose.Text = "X"
+	listClose.Font = Kit.FONT
+	listClose.TextSize = 30
+	listClose.TextColor3 = Kit.WHITE
+	listClose.TextStrokeColor3 = Kit.INK
+	listClose.TextStrokeTransparency = 0
+	listClose.AnchorPoint = Vector2.new(1, 0)
+	listClose.Position = UDim2.new(1, -12, 0, 8)
+	listClose.Size = UDim2.fromOffset(60, 60)
+	listClose.BackgroundColor3 = Kit.WHITE
+	listClose:SetAttribute("Says", "Close the song list")
+	Kit.corner(listClose, UDim.new(0.5, 0))
+	Kit.stroke(listClose, 3)
+	gradient(listClose, RESET_TOP, RESET_BOTTOM)
+	listClose.Parent = songList
+	local songItems = Instance.new("ScrollingFrame")
+	songItems.Name = "Songs"
+	songItems.BackgroundTransparency = 1
+	songItems.BorderSizePixel = 0
+	songItems.ScrollBarThickness = 8
+	songItems.ScrollingDirection = Enum.ScrollingDirection.Y
+	-- two songs a row, beside the X, so all six show at once on a phone held sideways
+	songItems.Position = UDim2.fromOffset(12, 10)
+	songItems.Size = UDim2.new(1, -96, 1, -20)
+	songItems.Parent = songList
+	local itemsList = Instance.new("UIGridLayout")
+	itemsList.SortOrder = Enum.SortOrder.LayoutOrder
+	itemsList.CellPadding = UDim2.fromOffset(GRID_ROW_GAP, GRID_ROW_GAP)
+	itemsList.CellSize = UDim2.new(0.5, -GRID_ROW_GAP, 0, SONG_ROW)
+	itemsList.Parent = songItems
+	local itemsPad = Instance.new("UIPadding")
+	itemsPad.PaddingLeft, itemsPad.PaddingRight = UDim.new(0, 6), UDim.new(0, 14)
+	itemsPad.PaddingTop = UDim.new(0, 4)
+	itemsPad.Parent = songItems
+	listClose.Activated:Connect(function()
+		songList.Visible = false
+		redraw()
+	end)
+
 	window.close.Activated:Connect(function()
 		window.layer.Visible = false
+		songList.Visible = false
 	end)
 
 	local pad = Instance.new("UIPadding")
@@ -835,6 +1099,8 @@ function SettingsCard.build(root: Instance, onChange: (Settings) -> ()): Frame
 		rows = rows,
 		reset = reset,
 		feedback = feedback,
+		songList = songList,
+		songItems = songItems,
 	}
 	local camera = Workspace.CurrentCamera
 	if camera then
@@ -848,6 +1114,8 @@ function SettingsCard.build(root: Instance, onChange: (Settings) -> ()): Frame
 		:Connect(redraw)
 	HudSize.onChanged(redraw) -- (hudSize) the switch
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. RARE_FLAG)
+		:Connect(redraw)
+	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. MUSIC_FLAG)
 		:Connect(redraw)
 	redraw()
 	return window.layer

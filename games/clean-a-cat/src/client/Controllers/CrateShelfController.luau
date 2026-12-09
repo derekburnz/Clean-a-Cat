@@ -1,0 +1,152 @@
+--!strict
+-- CrateShelfController: feeds the Crates window (UI/CrateShelf, switch crateShelf, issue 2622). The Pets window's crates
+-- row opens it (CrateController.openShelf, the player's own tap); it shows one card per crate with how many are held
+-- (the server's Crates_<kind> attributes), the luck counter (CrateLuck_<kind>), the pets inside and which the player
+-- owns (the server's Pets list). A card's Open sends RequestOpenCrate(kind) for that very crate; the server checks it
+-- is held and rolls, and CrateController plays the roll, which names the crate. A card's odds button (or Get more on
+-- an empty Bubble Crate) opens the crate window on that kind (CrateWindowController.show), with every pet's chance and,
+-- where PolicyService allows paid random items, the buy rows beside them. Client only; behind crateShelf, pets and
+-- crateWindow.
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local CrateRules = require(Shared:WaitForChild("CrateRules"))
+local CrateShelfRules = require(Shared:WaitForChild("CrateShelfRules"))
+local CrateViewRules = require(Shared:WaitForChild("CrateViewRules"))
+local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+local Products = require(Shared:WaitForChild("Products"))
+local Remotes = require(Shared:WaitForChild("Remotes"))
+
+local PetRoll = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("PetRoll"))
+local UI = require(script.Parent.Parent:WaitForChild("UI"))
+
+local CrateShelfController = {}
+
+local WINDOW_FLAG = CrateViewRules.FLAG
+local owned: { [string]: boolean } = {}
+local showCrate: ((kind: string) -> boolean)? = nil -- CrateWindowController.show, for a card's odds
+
+function CrateShelfController.on(): boolean
+	return LiveFlags.isOn(CrateShelfRules.FLAG)
+		and LiveFlags.isOn(CrateRules.FLAG)
+		and LiveFlags.isOn(WINDOW_FLAG)
+end
+
+local function count(kind: string): number
+	local raw = Players.LocalPlayer:GetAttribute(CrateRules.CRATE_ATTRIBUTE_PREFIX .. kind)
+	return if type(raw) == "number" then math.max(0, math.floor(raw)) else 0
+end
+
+-- The crate window would show its Robux rows: crateShop on, PolicyService allows this player, a price is known.
+local function canBuy(): boolean
+	if
+		not (
+			LiveFlags.isOn(CrateRules.SHOP_FLAG)
+			and Players.LocalPlayer:GetAttribute(CrateRules.SHOP_ATTRIBUTE) == true
+		)
+	then
+		return false
+	end
+	local rows = CrateViewRules.shopRows(CrateRules.SHOP_KIND, true, function(key: string): unknown
+		return ReplicatedStorage:GetAttribute(Products.PRICE_PREFIX .. key)
+	end)
+	return #rows > 0
+end
+
+local function cards(): { CrateShelfRules.Card }
+	local counts: { [string]: number } = {}
+	local luck: { [string]: number } = {}
+	for _, kind in CrateRules.KINDS do
+		counts[kind] = count(kind)
+		local left = Players.LocalPlayer:GetAttribute(CrateRules.LUCK_ATTRIBUTE_PREFIX .. kind)
+		if type(left) == "number" then
+			luck[kind] = left
+		end
+	end
+	return CrateShelfRules.cards({ counts = counts, owned = owned, luck = luck, canBuy = canBuy() })
+end
+
+local function refresh()
+	if CrateShelfController.on() then
+		UI.setCrateShelf(cards())
+	end
+end
+
+-- Opens the Crates window. False with the switches off (the caller keeps the old way).
+function CrateShelfController.show(): boolean
+	if not CrateShelfController.on() then
+		return false
+	end
+	UI.setCrateShelf(cards(), true)
+	return true
+end
+
+local function cleanOwned(raw: unknown): { [string]: boolean }
+	local out: { [string]: boolean } = {}
+	if type(raw) ~= "table" then
+		return out
+	end
+	for _, entry in raw :: { any } do
+		if type(entry) == "table" and type(entry.kind) == "string" then
+			out[entry.kind] = true
+		end
+	end
+	return out
+end
+
+function CrateShelfController.Init(controllers: { [string]: any })
+	local window = controllers.CrateWindowController
+	if window and type(window.show) == "function" then
+		showCrate = window.show
+	end
+	local crates = controllers.CrateController
+	if crates and crates.openShelf then
+		crates.openShelf:Connect(function()
+			CrateShelfController.show()
+		end)
+	end
+	-- the server sends the whole list once the save loads and again after each change
+	Remotes.event("Pets").OnClientEvent:Connect(function(raw: unknown)
+		owned = cleanOwned(raw)
+		refresh()
+	end)
+end
+
+function CrateShelfController.Start()
+	UI.onShelfOpen(function(kind: string)
+		-- one at a time: the roll plays over the window, and the server checks the crate is held
+		if CrateShelfController.on() and count(kind) > 0 and not PetRoll.isPlaying() then
+			Remotes.event("RequestOpenCrate"):FireServer(kind)
+		end
+	end)
+	UI.onShelfOdds(function(kind: string)
+		local show = showCrate
+		if show then
+			show(kind)
+		end
+	end)
+	local player = Players.LocalPlayer
+	for _, kind in CrateRules.KINDS do
+		player:GetAttributeChangedSignal(CrateRules.CRATE_ATTRIBUTE_PREFIX .. kind):Connect(refresh)
+		player:GetAttributeChangedSignal(CrateRules.LUCK_ATTRIBUTE_PREFIX .. kind):Connect(refresh)
+	end
+	player:GetAttributeChangedSignal(CrateRules.SHOP_ATTRIBUTE):Connect(refresh)
+	for _, flag in
+		{
+			CrateShelfRules.FLAG,
+			CrateRules.TYPES_FLAG,
+			CrateRules.KINDS_FLAG,
+			CrateRules.PICS_FLAG,
+			CrateRules.SHOP_FLAG,
+		}
+	do
+		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
+			:Connect(refresh)
+	end
+	for _, key in CrateRules.SHOP_KEYS do
+		ReplicatedStorage:GetAttributeChangedSignal(Products.PRICE_PREFIX .. key):Connect(refresh)
+	end
+end
+
+return CrateShelfController

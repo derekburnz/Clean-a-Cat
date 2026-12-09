@@ -59,6 +59,23 @@ return function()
 		end)
 	end)
 
+	describe("WashPace.quickStrokes (brushQuick, issue 2599)", function()
+		local function on(flag: string): boolean
+			return flag == WashPace.QUICK_FLAG
+		end
+		it("cuts every brushing to 0.6 of its strokes, rounded up, only with the switch", function()
+			expect(WashPace.quickStrokes(8, on)).to.equal(5)
+			expect(WashPace.quickStrokes(10, on)).to.equal(6)
+			expect(WashPace.quickStrokes(6, on)).to.equal(4)
+			expect(WashPace.quickStrokes(3, on)).to.equal(2)
+			expect(WashPace.quickStrokes(1, on)).to.equal(1)
+			expect(WashPace.quickStrokes(8, function()
+				return false
+			end)).to.equal(8)
+			expect(WashPace.quickStrokes(8, nil)).to.equal(8)
+		end)
+	end)
+
 	describe("WashPace starter tools (starterSlow, issue 1721 part B)", function()
 		local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 		local function both(flag: string): boolean

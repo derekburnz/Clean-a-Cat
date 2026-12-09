@@ -459,7 +459,7 @@ local function drawHotel(
 	local areaName = HotelRules.areaAsset(HotelRules.bigHere(isOn), function(name: string): boolean
 		local found = assets:FindFirstChild(name)
 		return found ~= nil and found:IsA("Model")
-	end, HotelRules.wingHere(isOn))
+	end, HotelRules.wingHere(isOn), HotelRules.playHere(isOn))
 	local area = assets:FindFirstChild(areaName)
 	if area == nil or not area:IsA("Model") then
 		missing(areaName)
@@ -502,7 +502,6 @@ local function drawInto(
 		index: any?,
 		pets: any?,
 		expansionUnlocked: any?,
-		readyBuilds: any?,
 	},
 	isOn: (flag: string) -> boolean,
 	builderShown: boolean?
@@ -566,10 +565,7 @@ local function drawInto(
 	-- while something builds
 	local shown = if builderShown ~= nil
 		then builderShown
-		else not isOn(BuilderAwayRules.FLAG) or BuilderAwayRules.busy(
-			save.builds,
-			save.readyBuilds
-		)
+		else not isOn(BuilderAwayRules.FLAG) or kittenBuild ~= nil
 	drawKitten(folder, assets :: Instance, slot, kittenBuild, shown)
 	-- noVipRoom (issue 1063): no VIP Room at all; its doorway is walled in by Model-Agent's fill piece
 	if not BuildRules.shown(SpaLayout.VIP_ID, isOn) then
@@ -628,6 +624,11 @@ local function drawInto(
 			-- (hotelWing) the wing covers the side yard, so no side Garden is drawn where it stands
 			local wing = (assets :: Instance):FindFirstChild(HotelRules.WING_AREA_ASSET)
 			local wingStands = HotelRules.wingHere(isOn) and wing ~= nil and wing:IsA("Model")
+			-- (hotelPlay, issue 2544) the playroom covers it too
+			local play = (assets :: Instance):FindFirstChild(HotelRules.PLAY_AREA_ASSET)
+			if HotelRules.playHere(isOn) and play ~= nil and play:IsA("Model") then
+				wingStands = true
+			end
 			if
 				HotelRules.gardenAtSide(isOn)
 				and SpaLayout.PLOT_SPOTS[HotelRules.GARDEN_SPOT] ~= nil
@@ -665,7 +666,7 @@ function StationService.refresh(player: Player)
 	end
 	-- (builderAway) the builder stands only while a build or upgrade runs or waits for its tap, and a few seconds
 	-- after the last one; then this draws the plot again without him
-	local busy = BuilderAwayRules.busy(save.builds, save.readyBuilds)
+	local busy = BuilderAwayRules.busy(save.builds, LiveFlags.isOn(BuildRules.TUBS_FLAG))
 	local shown, state = BuilderAwayRules.step(
 		LiveFlags.isOn(BuilderAwayRules.FLAG),
 		busy,
@@ -799,6 +800,9 @@ function StationService.Start()
 		:Connect(refreshAll)
 	-- hotelBig (issue 1860): the bigger hotel stands, or the first one comes back
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. HotelRules.BIG_FLAG)
+		:Connect(refreshAll)
+	-- hotelPlay (issue 2544): the playroom stands, or the hotel before it comes back
+	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. HotelRules.PLAY_FLAG)
 		:Connect(refreshAll)
 	-- a station's own switches (#267, tubBuilds) show or hide it and its pad
 	for _, flag in BuildRules.itemFlags() do

@@ -1,0 +1,1 @@
+- `clipWater` (issue 2599): the tub water is a light tint in the claw step, claws easy to see. Client only. Live after Derek has clipped claws on dev.

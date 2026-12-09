@@ -1,0 +1,1 @@
+- `rewardBurst` (issue 2568): the lively reward pop-up on every claim (white and pink card, rays, item pop, sparkles and confetti, count up, soft sound, tap to close). Client only, no save change. Needs Derek to claim a check-in, a Play gift and an achievement on dev on a phone and say it feels right. May go live after that, with or after `rewardPop`.

@@ -35,12 +35,15 @@ local SaveSchema = require(Shared:WaitForChild("SaveSchema"))
 local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
 
 local AssetStashService = require(script.Parent:WaitForChild("AssetStashService"))
+local CounterGrowService = require(script.Parent:WaitForChild("CounterGrowService"))
 local DataService = require(script.Parent:WaitForChild("DataService"))
 local NetService = require(script.Parent:WaitForChild("NetService"))
 local StationService = require(script.Parent:WaitForChild("StationService"))
 local Telemetry = require(script.Parent:WaitForChild("Telemetry"))
 
 local PassWearService = {}
+
+local FLOOR_FLAG = "themeFloor"
 
 local themes: { [Player]: Model } = {} -- the theme model standing in each player's plot
 
@@ -93,6 +96,15 @@ local function drawTheme(player: Player, item: string?)
 	clearTheme(player)
 	-- in Assets, or (catStash) a Build piece still kept in ServerStorage
 	local asset = AssetStashService.find(model)
+	local assets = ReplicatedStorage:FindFirstChild("Assets")
+	-- (switch counterWall, issue 2579) a theme made for the plot's own counter has a twin for the wall counter,
+	-- named <name>Wall (the gingerbread fronts); every other theme has none and stands as it is
+	local wallTwin = if assets and SpaLayout.counterWall()
+		then assets:FindFirstChild((name :: string) .. "Wall")
+		else nil
+	if wallTwin and wallTwin:IsA("Model") then
+		asset = wallTwin
+	end
 	if asset == nil or not asset:IsA("Model") then
 		return -- a build with no such model: nothing is drawn, and the pick stays saved
 	end
@@ -104,6 +116,17 @@ local function drawTheme(player: Player, item: string?)
 		at = SpaLayout.slotSpot(PassWearRules.THEME_SPOT, slot)
 	else
 		return
+	end
+	-- (switch themeFloor, issue 2613) a theme is built in the plot's frame, from the plot's pivot; the spot is on the
+	-- floor, FloorHeight over that pivot, so the theme stood that much too high. (wallLooks) A built look is the
+	-- build's model, made to stand on the spot as CatalogueService places it, so it is not lowered.
+	local floor = plot:GetAttribute("FloorHeight")
+	if
+		LiveFlags.isOn(FLOOR_FLAG)
+		and type(floor) == "number"
+		and not PassWearRules.isBuilt(PassWearRules.THEME, item :: string)
+	then
+		at *= CFrame.new(0, -floor, 0)
 	end
 	local clone = (asset :: Model):Clone() :: Model
 	clone.Name = PassWearRules.THEME_MODEL
@@ -121,6 +144,9 @@ local function drawTheme(player: Player, item: string?)
 	clone:PivotTo(at)
 	clone.Parent = plot
 	themes[player] = clone
+	if wallTwin then
+		CounterGrowService.refresh(player) -- its fronts of places not bought yet go away with those places
+	end
 end
 
 -- Shows what `pass` has on: the pets' outfit, the plot's theme and the window's state. Nothing with the switch off.

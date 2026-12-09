@@ -97,7 +97,7 @@ local function onLoaded(player: Player, save: any)
 		if LiveFlags.isOn(AwayRules.FLAG) then
 			AwayService.add(player, coins)
 		else
-			NetService.notice(player, `Your window cats saved {coins} coins in the tip jar`)
+			NetService.notice(player, `Your window cats saved you {coins} coins`)
 		end
 	end
 end

@@ -130,7 +130,7 @@ local function finishText(left: number): string?
 	if not LiveFlags.isOn(FinishRules.FLAG) or FinishPillRules.active(LiveFlags.isOn) then
 		return nil
 	end
-	local tier = FinishRules.tier(left)
+	local tier = FinishRules.tier(left, LiveFlags.isOn)
 	if tier == nil then
 		return nil
 	end

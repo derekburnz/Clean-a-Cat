@@ -105,6 +105,13 @@ SpaLayout.WIDE_PLOT_SPACING = 84
 SpaLayout.INSIDE_FLAG = "spaInside"
 SpaLayout.INSIDE_ATTRIBUTE = "SpaInside" -- ReplicatedStorage attribute: true while the walk-in plots are the placed ones
 SpaLayout.INSIDE_ASSET = "CleanACat_Area_SpaPlotInside"
+-- (switch counterWall, issue 2579; Derek on dev 2026-12-09: "make the check in side start in the very side against
+-- wall ... make it expand into spa") The walk-in room's counter starts at the side wall: PlotService takes the plot's
+-- own counter out and stands this model at the plot's pivot. It carries its own Attachments (WALL_SPOTS below holds
+-- the same places). Chosen when the plots are placed, like the room itself.
+SpaLayout.COUNTER_WALL_FLAG = "counterWall"
+SpaLayout.COUNTER_WALL_ATTRIBUTE = "SpaCounterWall" -- ReplicatedStorage attribute: true while the plots have it
+SpaLayout.COUNTER_WALL_ASSET = "CleanACat_Area_SpaCounterWall"
 SpaLayout.INSIDE_STREET_ASSET = "CleanACat_Area_StreetWideDeep"
 SpaLayout.INSIDE_BACKDROP_ASSET = "CleanACat_Area_BackdropWideDeep"
 -- The doorway's floor in the walk-in room: the only way through the front wall, so every walk in or out goes through
@@ -396,6 +403,30 @@ SpaLayout.INSIDE_SPOTS = table.freeze({
 	SpotWindow4 = at(-13.9, 3.03, -14.2, 0),
 }) :: { [string]: Spot }
 
+-- (switch counterWall, issue 2579) The counter's spots with the wall counter, as Model's
+-- CleanACat_Area_SpaCounterWall has them: the check-in place against the side wall (x 24), places 1 to 6 after it
+-- 4.2 apart toward the middle of the room, and where each tier of the Counter line stands (the middle of its length).
+local function wallSpots(): { [string]: Spot }
+	local out: { [string]: Spot } = {}
+	local function x(place: number): number
+		return 24 - 4.2 * (place + 0.5)
+	end
+	for place = 1, 6 do
+		out[`SpotCounter{place}`] = at(x(place), 0.5, -3.4, TURNED)
+		out[`SpotCounterCat{place}`] = at(x(place), 3.38, 1.1, TURNED)
+		out[`SpotCounterCrate{place}`] = at(x(place), 3.3, -0.62, TURNED)
+	end
+	out.SpotPickup = at(x(0), 0.5, -3.4, TURNED)
+	out.SpotPickupCat = at(x(0), 3.38, 1.1, 0)
+	out.SpotDropOffSign = at(x(2), 8.7, 0.35, 0)
+	out.SpotPickupSign = at(x(0), 8.7, 0.35, 0)
+	for tier, places in { 4, 5, 6, 6 } do
+		out[`SpotCounterWall{tier}`] = at(24 - 4.2 * (places + 1) / 2, 0.5, 0, 0)
+	end
+	return table.freeze(out) :: { [string]: Spot }
+end
+SpaLayout.WALL_SPOTS = wallSpots()
+
 -- Are the big plots the placed ones (switch bigSpa, as PlotService placed them)?
 -- Whether `now` (event clock seconds) is inside the winter town's own dates (issue 2331).
 function SpaLayout.winterDates(now: number): boolean
@@ -442,8 +473,19 @@ function SpaLayout.plotSpotFor(name: string, big: boolean, inside: boolean?): Sp
 	return SpaLayout.PLOT_SPOTS[name]
 end
 
+-- Do the walk-in plots have the wall counter (switch counterWall, as PlotService placed them)?
+function SpaLayout.counterWall(): boolean
+	return ReplicatedStorage:GetAttribute(SpaLayout.COUNTER_WALL_ATTRIBUTE) == true
+end
+
 -- The plot's own spot `name` from the tables, for the street placed now.
 function SpaLayout.plotSpot(name: string): Spot?
+	if SpaLayout.inside() and SpaLayout.counterWall() then
+		local moved = SpaLayout.WALL_SPOTS[name]
+		if moved then
+			return moved
+		end
+	end
 	return SpaLayout.plotSpotFor(name, SpaLayout.big(), SpaLayout.inside())
 end
 

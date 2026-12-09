@@ -147,7 +147,7 @@ end
 -- (finishPill) The offer on the pill of the build in `slot`; the first time the window shows a priced one, the
 -- server hears of it (skip_offer_seen, once a build).
 local function finishOffer(slot: string, left: number): FinishPillRules.Offer?
-	local offer = FinishPillRules.offer(slot, left, credits, priceOf)
+	local offer = FinishPillRules.offer(slot, left, credits, priceOf, LiveFlags.isOn)
 	local build = builds[slot]
 	if offer and not offer.credit and build and UI.isOpen(BuildViewRules.WINDOW) then
 		local key = `{slot}:{build.endsAt}`

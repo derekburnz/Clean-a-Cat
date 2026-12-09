@@ -82,6 +82,28 @@ return function()
 			expect(kept[1]).to.equal(built3)
 		end)
 
+		it("sells a seat card's tips, not its seats, with free seats standing", function()
+			local on = function(_: string): boolean
+				return true
+			end
+			local off = function(flag: string): boolean
+				return flag ~= WaitWindowRules.FLAG
+			end
+			expect(WaitWindowRules.say("WaitSeats2", "3 seats, +15% tips", on)).to.equal(
+				"Comfier seats, +15% tips"
+			)
+			expect(WaitWindowRules.say("WaitSeats1", "2 seats for waiting owners", on)).to.equal(
+				WaitWindowRules.SEATS_SAY
+			)
+			expect(WaitWindowRules.say("WaitSeats2", "3 seats, +15% tips", off)).to.equal(
+				"3 seats, +15% tips"
+			)
+			expect(WaitWindowRules.INSIDE_FLAG).to.equal(SpaLayout.INSIDE_FLAG)
+			expect(WaitWindowRules.say("RugSet", "Heart bars last 10% longer", on)).to.equal(
+				"Heart bars last 10% longer"
+			)
+		end)
+
 		it("has a picture for every tier it may stand", function()
 			for tier = 1, WaitWindowRules.TIERS do
 				expect(CatalogueRules.PLACES[`{WaitWindowRules.SEATS_PREFIX}{tier}`] ~= nil).to.equal(
