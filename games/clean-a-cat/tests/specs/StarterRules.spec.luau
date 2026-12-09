@@ -160,7 +160,8 @@ return function()
 				end)
 				expect(triple).to.equal(StarterRules.TRIPLE_CONTENTS)
 				expect(both).to.equal(StarterRules.TRIPLE_BUILDER_CONTENTS)
-				for _, list in { triple, both } do
+				local lists: { { string } } = { triple, both }
+				for _, list in lists do
 					expect(#list).to.equal(3)
 					expect(table.find(list, "DoubleCoins")).to.equal(nil)
 					expect(table.find(list, "TripleCoins")).to.be.ok()
