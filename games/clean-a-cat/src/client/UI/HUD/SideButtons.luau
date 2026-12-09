@@ -108,6 +108,7 @@ type Spec = {
 	quickOnly: boolean?, -- shows only with hudQuick on (Claim)
 	offered: boolean?, -- also waits for SideButtons.setOffered(window, true) (Claim: the play gifts' clock has come)
 	row: number?, -- (topIconRow) its place in the top bar's round icon row; with that switch on it goes there
+	rowFlag: string?, -- (petsIcon) a further switch the row place needs
 }
 
 -- In order, left to right. Tools and Build join when their windows exist.
@@ -131,6 +132,10 @@ SideButtons.BUTTONS = {
 	},
 	{
 		window = "Pets",
+		-- (petsIcon, issue 2577; Derek 2026-12-09: "have pets / decoration be there own ui icon") a round icon of its
+		-- own in the top row, before Looks, instead of a tab of the Cats window
+		row = 3.5,
+		rowFlag = "petsIcon",
 		tidy = "more",
 		tidyOrder = 3,
 		flag = "petsWindow",
@@ -527,7 +532,12 @@ end
 -- Where a button goes now: "row" (the old single row), "main", "more" or "ad".
 local function place(spec: Spec): string
 	if quickOn() then
-		if spec.row ~= nil and LiveFlags.isOn(ROW.flag) then
+		local rowFlag = spec.rowFlag
+		if
+			spec.row ~= nil
+			and LiveFlags.isOn(ROW.flag)
+			and (rowFlag == nil or LiveFlags.isOn(rowFlag))
+		then
 			return "top" -- (topIconRow) the round icon row
 		end
 		return spec.quick or "none"
@@ -612,6 +622,10 @@ function SideButtons.onChanged(fn: () -> ())
 		local quickFlag = spec.quickFlag
 		if quickFlag and not table.find(names, quickFlag) then
 			table.insert(names, quickFlag)
+		end
+		local rowFlag = spec.rowFlag
+		if rowFlag and not table.find(names, rowFlag) then
+			table.insert(names, rowFlag)
 		end
 	end
 	for _, name in names do

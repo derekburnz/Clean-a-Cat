@@ -468,8 +468,18 @@ function UI.init()
 			return true
 		end
 		WindowTabs.add("CatIndex", "CatIndex", "Index", always)
-		WindowTabs.add("CatIndex", "Pets", "Pets", has("Pets"))
-		WindowTabs.add("CatIndex", "Cosmetics", "Bow", has("Cosmetics"))
+		-- (petsIcon, issue 2577) Pets and Looks each have their own round icon in the top row: no tabs in Cats then
+		local function ownIcons(): boolean
+			return LiveFlags.isOn("petsIcon") and LiveFlags.isOn("topIconRow")
+		end
+		local function catsTab(window: string): () -> boolean
+			local shown = has(window)
+			return function()
+				return not ownIcons() and shown()
+			end
+		end
+		WindowTabs.add("CatIndex", "Pets", "Pets", catsTab("Pets"))
+		WindowTabs.add("CatIndex", "Cosmetics", "Bow", catsTab("Cosmetics"))
 		-- (shopOnly, issue 2314) the Shop is the paid store alone: Supplies is a tab of Build instead (bought with
 		-- coins, used in a wash); with the switch off it stays a tab of the Shop
 		local function shopOnly(on: boolean, shown: () -> boolean): () -> boolean
