@@ -4,7 +4,8 @@ The build's qa gate (blender-asset-qa's qa_check.py, in gates.py) says only how 
 asset has and between which objects. This builds one asset the way build_all does, runs the check's own loop
 (faces that look the same way, within 1 mm of one plane, one's sample point inside the other) and prints each
 pair's two objects, the way the faces look and the place, so the cause can be read off: hidden backs at one
-depth, two ends cut at the same x, a lid level with its box.
+depth, two ends cut at the same x, a lid level with its box. A layer that stands on another asset (gates.SUPPORTS)
+is checked with it in the scene, as the gate does, and only pairs with a face of the layer are listed.
 
 Run from assets/clean-a-cat/blender with the bpy venv:
     python ../../../library/areas/model/tools/qa_pairs.py CleanACat_Prop_TravelStall
@@ -21,6 +22,7 @@ from mathutils.bvhtree import BVHTree  # noqa: E402
 
 import build_all  # noqa: E402
 import common  # noqa: E402
+import gates  # noqa: E402
 import palette  # noqa: E402
 
 EPS = 0.001          # qa_check.run's eps
@@ -36,9 +38,12 @@ def main(name):
     mat = common.palette_material(os.path.join(exports, palette.TEXTURE_NAME + ".png"))
     built = build_all.all_assets()[name][0](mat)
     objs = built[0] if isinstance(built, tuple) else built
+    own = len(objs)
+    if name in gates.SUPPORTS:                        # a layer is checked with what it stands on (issue 2365)
+        objs = list(objs) + list(gates.SUPPORTS[name](mat))
     bpy.context.view_layer.update()
-    verts, tris, meta = [], [], []
-    for o in objs:
+    verts, tris, meta, mine = [], [], [], []
+    for k, o in enumerate(objs):
         mw = o.matrix_world
         o.data.calc_loop_triangles()
         base = len(verts)
@@ -48,6 +53,7 @@ def main(name):
             a, b, c = (verts[i] for i in t)
             n = (b - a).cross(c - a)
             tris.append(t)
+            mine.append(k < own)
             meta.append((o.name.replace(name, "") or "main", n.normalized() if n.length > 1e-12 else Vector()))
     bvh = BVHTree.FromPolygons(verts, tris, epsilon=0.0)
     sets = [set(t) for t in tris]
@@ -60,7 +66,7 @@ def main(name):
         cen = (a + b + c) / 3
         for p in (cen, cen.lerp(a, .6), cen.lerp(b, .6), cen.lerp(c, .6)):
             for _, _, tj, _ in bvh.find_nearest_range(p, EPS):
-                if tj is None or tj == ti or sets[ti] & sets[tj]:
+                if tj is None or tj == ti or sets[ti] & sets[tj] or not (mine[ti] or mine[tj]):
                     continue
                 n2 = meta[tj][1]
                 if n.dot(n2) < 0.999:

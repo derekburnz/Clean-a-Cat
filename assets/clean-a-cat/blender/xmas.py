@@ -11,6 +11,10 @@ looks bought with bells.
                               candy cane stripes on those posts, and string lights from lamp post to lamp post
                               round the square and across every walk (`_Lights_Decor`, `_Lights_Glow`). Both
                               `_Glow` Models have Twinkle = true for Motion-FX's slow twinkle. The paths stay clear.
+                              Since issue 2365 the street's own pieces wear winter too (`winter_kit.street`, read
+                              from `town.PLACED`): `_Street_Decor`, `_Street_Glow` (Twinkle) and `_Windows_Glow`
+                              (the cottages' warm panes, steady). The spa fronts and the stalls get their own
+                              layers in `winter_dress.py`.
 
 The spa looks are built in the walk-in plot's frame (CleanACat_Area_SpaPlotInside, pivot at the plot's pivot): the
 game puts a look at the plot's pivot. Root attributes Theme true, ThemeId, Event "Christmas" and Plots (the plots it
@@ -37,6 +41,7 @@ from mathutils import Matrix, Vector
 import gates
 import plot
 import town
+import winter_kit
 from common import Builder
 from stations import _tris
 
@@ -279,16 +284,21 @@ def build_town_winter(mat):
     town_tree(t, tg, s)
     _snow(s)
     _lights(lc, lg)
+    st, sg, sw = Builder(), Builder(), Builder()           # the streets' dress (issue 2365, winter_kit.py)
+    winter_kit.street(st, sg, sw)
     return [_tris(t.finalize(AREA, mat, bevel=0)), _tris(tg.finalize(AREA + "_Tree_Glow", mat, bevel=0)),
             _tris(s.finalize(AREA + "_Snow_Decor", mat, bevel=0)), _tris(lc.finalize(AREA + "_Lights_Decor", mat, bevel=0)),
-            _tris(lg.finalize(AREA + "_Lights_Glow", mat, bevel=0))]
+            _tris(lg.finalize(AREA + "_Lights_Glow", mat, bevel=0)),
+            _tris(st.finalize(AREA + "_Street_Decor", mat, bevel=0)), _tris(sg.finalize(AREA + "_Street_Glow", mat, bevel=0)),
+            _tris(sw.finalize(AREA + "_Windows_Glow", mat, bevel=0))]
 
 
 def town_winter_rbx_extras():
     x, y = town.at(*TREE_AT)
     return {"attributes": {"Event": "Christmas"},
             "attachments": [(AREA, "Tree", Matrix.Translation((x, y, town.Z_SQUARE)))],
-            "model_attributes": {"_Tree_Glow": {"Twinkle": True}, "_Lights_Glow": {"Twinkle": True}}}
+            "model_attributes": {"_Tree_Glow": {"Twinkle": True}, "_Lights_Glow": {"Twinkle": True},
+                                 "_Street_Glow": {"Twinkle": True}}}
 
 
 # -- the spa looks ------------------------------------------------------------------------------------------------
@@ -503,7 +513,7 @@ def card_tree(mat):
 CARDS = {"Wreath": card_wreath, "StringLights": card_lights, "SnowyRoof": card_roof, "LitTree": card_tree,
          "GingerbreadCounter": card_gingerbread}
 
-ASSETS = {AREA: (build_town_winter, 30000)}
+ASSETS = {AREA: (build_town_winter, 33000)}   # 30,000 until the streets' dress (issue 2365), all of it blocks
 gates.SUPPORTS[AREA] = town.build_town_ring          # the snow caps rest on the town's hedges and trees
 ASSETS.update({PREFIX + n: (fn, 3400 if n == "GingerbreadCounter" else 2600) for n, (fn, _plots) in LOOKS.items()})
 EXTRAS = {AREA: town_winter_rbx_extras}
