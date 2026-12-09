@@ -50,6 +50,9 @@ local BUTTON_PAD = 28
 local TOPBAR = 58 -- real px of Roblox's top bar
 local TEXT_FLOOR = 19
 local MEASURE_SLACK = 1.08
+-- (windowRoom) a phone's font draws the tab words about 15% wider than TextService measures them (the Studio phone at
+-- 667 x 375, issue 2483: "Upgrades" 75 px against 65), so the tabs' fit is judged with this on top
+local TAB_WORD_SLACK = 1.2
 local EDGE_ROOM = 4 -- design px inside the scrolling list for the rows' outlines
 local TAB_ON = Color3.fromHex("45226B") -- the chosen tab, as in the Cat Index
 local DOT = Color3.fromHex("3DBF3F") -- a tab with a Buy the player can afford now
@@ -727,7 +730,8 @@ local function drawTabs(
 	tabs: { BuildTabRules.Tab },
 	chosen: string,
 	s: Sizes,
-	row: Frame
+	row: Frame,
+	room: number
 ): (number, number)
 	for _, child in row:GetChildren() do
 		if child:IsA("GuiObject") then
@@ -738,15 +742,30 @@ local function drawTabs(
 	local height = math.max(s.tab, math.ceil(MIN_TAP / scale))
 	local pics = LiveFlags.isOn(BuildTabRules.PICS_FLAG)
 	local picSize = height - 12
-	local used = EDGE_ROOM -- design px across the tabs take, for the busy pill's room (busyOffer)
-	for index, tab in tabs do
-		local on = tab.name == chosen
-		used += math.max(
+	local function wide(tab: BuildTabRules.Tab, slack: number): number
+		return math.max(
 			height + 24,
-			math.ceil(measure(BuildTabRules.label(tab.name, pics), s.tabText))
+			math.ceil(measure(BuildTabRules.label(tab.name, pics), s.tabText) * slack)
 				+ (if pics then picSize + 14 else 22)
 				+ (if tab.dot then 32 else 22)
 		) + 12
+	end
+	-- (windowRoom, issue 2483: on the Studio phone at 667 x 375 the Upgrades tab stuck out past the window) when the
+	-- words, measured with the room a phone's font takes over TextService's width, do not fit across, the tabs not
+	-- chosen show their picture alone; the chosen one keeps its word
+	local bare = false
+	if pics and LiveFlags.isOn(Window.ROOM_FLAG) then
+		local across = EDGE_ROOM
+		for _, tab in tabs do
+			across += wide(tab, TAB_WORD_SLACK)
+		end
+		bare = across > room
+	end
+	local used = EDGE_ROOM -- design px across the tabs take, for the busy pill's room (busyOffer)
+	for index, tab in tabs do
+		local on = tab.name == chosen
+		local pictureOnly = bare and not on
+		used += if pictureOnly then height + 24 + 12 else wide(tab, 1)
 		local button = Instance.new("TextButton")
 		button.Name = `Tab{tab.name}`
 		button.LayoutOrder = index
@@ -755,7 +774,7 @@ local function drawTabs(
 		button.Size = UDim2.fromOffset(0, height)
 		button.Font = Kit.FONT
 		button.TextSize = s.tabText
-		button.Text = BuildTabRules.label(tab.name, pics)
+		button.Text = if pictureOnly then "" else BuildTabRules.label(tab.name, pics)
 		button.BackgroundColor3 = if on then TAB_ON else Kit.WHITE
 		button.TextColor3 = if on then Kit.WHITE else Kit.INK
 		local label = BuildTabRules.label(tab.name, pics)
@@ -771,13 +790,18 @@ local function drawTabs(
 		local side = Instance.new("UIPadding")
 		side.PaddingLeft, side.PaddingRight =
 			UDim.new(0, if pics then picSize + 14 else 22), UDim.new(0, if tab.dot then 32 else 22)
+		if pictureOnly then
+			side.PaddingLeft, side.PaddingRight = UDim.new(0, 0), UDim.new(0, 0)
+		end
 		side.Parent = button
 		local picture = BuildTabRules.PICTURES[tab.name]
 		if pics and picture then
 			-- (buildTabPics) the tab's picture on a white round, so it reads on the chosen tab's dark fill too
 			local pic = frame("Picture", button)
-			pic.AnchorPoint = Vector2.new(0, 0.5)
-			pic.Position = UDim2.new(0, -(picSize + 8), 0.5, 0)
+			pic.AnchorPoint = if pictureOnly then Vector2.new(0.5, 0.5) else Vector2.new(0, 0.5)
+			pic.Position = if pictureOnly
+				then UDim2.fromScale(0.5, 0.5)
+				else UDim2.new(0, -(picSize + 8), 0.5, 0)
 			pic.Size = UDim2.fromOffset(picSize, picSize)
 			pic.BackgroundTransparency = 0
 			pic.BackgroundColor3 = Kit.WHITE
@@ -791,7 +815,9 @@ local function drawTabs(
 		if tab.dot then
 			local dot = frame("Dot", button)
 			dot.AnchorPoint = Vector2.new(0.5, 0.5)
-			dot.Position = UDim2.new(1, 10, 0.5, 0) -- just after the word, inside the pill's right padding
+			dot.Position = if pictureOnly
+				then UDim2.new(1, -10, 0.5, 0) -- the pill's right end, beside the picture
+				else UDim2.new(1, 10, 0.5, 0) -- just after the word, inside the pill's right padding
 			dot.Size = UDim2.fromOffset(14, 14)
 			dot.BackgroundTransparency = 0
 			dot.BackgroundColor3 = DOT
@@ -883,7 +909,7 @@ function redraw()
 		local shownTab = BuildTabRules.pick(tabs, chosenTab)
 		local chosen = if shownTab then shownTab.name else chosenTab
 		onBuildTab = chosen == BuildTabRules.BUILD
-		local tabsTall, tabsWide = drawTabs(tabs, chosen, s, p.tabsRow)
+		local tabsTall, tabsWide = drawTabs(tabs, chosen, s, p.tabsRow, width - s.pad * 2)
 		tabsHigh = tabsTall + s.gap
 		if
 			offered

@@ -28,6 +28,7 @@ export type Tile = {
 	crate: string?, -- the crate kind when the reward is a crate, for its chance list
 	name: string, -- (checkinShow) the name line: `what`, but a crate with coins is only its name
 	does: string, -- (checkinShow) one plain line on what the gift does: "Double coins for 15 min"
+	doesShort: string, -- (windowRoom) the same in the fewest words, for a small phone's tile: "2x coins"
 	last: boolean, -- (checkinShow) the card's last day, drawn as the big prize
 }
 
@@ -182,6 +183,19 @@ function CheckinViewRules.name(reward: CheckinRules.Reward, week: number?): stri
 	return CheckinViewRules.what(reward, week)
 end
 
+-- (windowRoom, issue 2483: on a small phone the tile has room for one short line and cut "Skips a 1 h build" to
+-- "Skips a 1 h") `does` in the fewest words, for that one line: "Skips 1 h", "2x coins"; the rest as `does`.
+function CheckinViewRules.doesShort(reward: CheckinRules.Reward, week: number?): string
+	if reward.lucky then
+		return "2x coins"
+	end
+	if reward.credit then
+		local covers = CheckinRules.creditText(reward.credit)
+		return if covers then `Skips {covers}` else "Skips a build"
+	end
+	return CheckinViewRules.does(reward, week)
+end
+
 -- The seven tiles. A day 1 waiting after day 7 starts a fresh card, so nothing shows ticked then. With `plus`
 -- (switch checkinPlus, issue 1286) they are Design's new rewards at week count `week`, the ones the server gives.
 function CheckinViewRules.tiles(
@@ -203,6 +217,7 @@ function CheckinViewRules.tiles(
 			big = day == CheckinViewRules.BIG_DAY,
 			crate = reward.crate,
 			does = CheckinViewRules.does(reward, week),
+			doesShort = CheckinViewRules.doesShort(reward, week),
 			name = CheckinViewRules.name(reward, week),
 			last = day == CheckinRules.DAYS,
 		})
