@@ -420,7 +420,9 @@ local function place()
 	local wallAsset = if useInside and LiveFlags.isOn(SpaLayout.COUNTER_WALL_FLAG)
 		then (assets :: Instance):FindFirstChild(SpaLayout.COUNTER_WALL_ASSET)
 		else nil
-	local wallCounter: Model? = if wallAsset and wallAsset:IsA("Model") then wallAsset else nil
+	local wallCounter: Model? = if wallAsset and wallAsset:IsA("Model")
+		then wallAsset :: Model
+		else nil
 	if useInside and LiveFlags.isOn(SpaLayout.COUNTER_WALL_FLAG) and wallCounter == nil then
 		warn(
 			`[PlotService] counterWall is on but {SpaLayout.COUNTER_WALL_ASSET} is missing; keeping the plot's counter`

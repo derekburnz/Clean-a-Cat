@@ -4,15 +4,12 @@ return function()
 	local CrateRules = require(game:GetService("ReplicatedStorage").Shared.CrateRules)
 
 	describe("GiftRules", function()
-		it(
-			"(noGiftStand, issue 2492) is a new switch, off by default, with its own ask line",
-			function()
-				local LiveFlags = require(game:GetService("ReplicatedStorage").Shared.LiveFlags)
-				expect(LiveFlags.OFF_BY_DEFAULT[GiftRules.GONE_FLAG]).to.equal(true)
-				expect(table.find(LiveFlags.KEYS, GiftRules.GONE_FLAG) ~= nil).to.equal(true)
-				expect(string.find(GiftRules.GONE_LINE, "stand", 1, true)).to.equal(nil)
-			end
-		)
+		it("(noGiftStand, issue 2492) is a new switch, off by default, with its own ask line", function()
+			local LiveFlags = require(game:GetService("ReplicatedStorage").Shared.LiveFlags)
+			expect(LiveFlags.OFF_BY_DEFAULT[GiftRules.GONE_FLAG]).to.equal(true)
+			expect(table.find(LiveFlags.KEYS, GiftRules.GONE_FLAG) ~= nil).to.equal(true)
+			expect(string.find(GiftRules.GONE_LINE, "stand", 1, true)).to.equal(nil)
+		end)
 
 		it("lights at 7:00 of play", function()
 			expect(GiftRules.lit(419)).to.equal(false)
