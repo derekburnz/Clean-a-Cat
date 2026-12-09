@@ -490,7 +490,11 @@ function UI.init()
 				return not LiveFlags.isOn("questPassAwards") and shown()
 			end
 		end
-		WindowTabs.add("Quests", "CatPass", "Paw", untabbed("CatPass"))
+		-- (passButton, issue 2565) the CatPass has its own top bar button, so it is no Quests tab
+		local passTab = untabbed("CatPass")
+		WindowTabs.add("Quests", "CatPass", "Paw", function()
+			return not LiveFlags.isOn("passButton") and passTab()
+		end)
 		WindowTabs.add("Quests", "Achievements", "Crown", untabbed("Achievements"))
 		WindowTabs.add(PlayGiftLadder.WINDOW, PlayGiftLadder.WINDOW, "Gift", always)
 		WindowTabs.add(PlayGiftLadder.WINDOW, "Gift", "Pets", function()

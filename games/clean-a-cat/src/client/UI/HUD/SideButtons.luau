@@ -100,6 +100,7 @@ type Spec = {
 	tidyOrder: number?, -- its place in the grid or the tray
 	quick: string?, -- with hudQuick on: "left" (the quick menu), "top" (a top bar pill) or "ad"; nil: from a window's tabs
 	quickOrder: number?, -- its place in the quick menu or the pills
+	quickFlag: string?, -- (passButton) with hudQuick on, it shows in its quick place only while this switch is on
 	quickCaption: string?, -- its word there ("" for none), when not caption
 	quickIcon: string?, -- its picture there, when not icon
 	quickSwap: { flag: string, icon: string }?, -- with that switch on, its picture there instead (catsBook)
@@ -220,6 +221,13 @@ SideButtons.BUTTONS = {
 		tidyOrder = 7,
 		flag = "catPass",
 		attribute = "CatPassSeason", -- CatPassController sets it while a season runs
+		-- (passButton, issue 2565; Derek 2026-12-09: "Make the pass its own little bubble and symbol. Don't put it
+		-- inside the quest menu") with hudQuick on, a top bar button of its own with the ticket picture
+		quick = "top",
+		quickOrder = 2.5, -- after Quests: quick pills Quests 1, Daily 2; topIconRow row Quests 2, Daily 3
+		quickFlag = "passButton",
+		quickIcon = "CatPassTicket",
+		quickCaption = "Pass",
 		icon = "Paw",
 		caption = "CatPass",
 		top = Color3.fromHex("E4F7D8"),
@@ -592,6 +600,10 @@ function SideButtons.onChanged(fn: () -> ())
 				table.insert(names, name)
 			end
 		end
+		local quickFlag = spec.quickFlag
+		if quickFlag and not table.find(names, quickFlag) then
+			table.insert(names, quickFlag)
+		end
 	end
 	for _, name in names do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. name):Connect(fn)
@@ -812,7 +824,10 @@ local function redrawQuick(r: Frame, scale: UIScale, screenScale: number, short:
 	local holder = pills
 	for _, entry in entries do
 		local at = place(entry.spec)
-		local on = shown(entry.spec) and (at == "left" or at == "top")
+		local quickFlag = entry.spec.quickFlag -- (passButton) a quick place that waits for its own switch
+		local on = shown(entry.spec)
+			and (at == "left" or at == "top")
+			and (quickFlag == nil or LiveFlags.isOn(quickFlag))
 		entry.button.Visible = on
 		if at == "top" and holder then
 			dress(entry, "pill", size)
