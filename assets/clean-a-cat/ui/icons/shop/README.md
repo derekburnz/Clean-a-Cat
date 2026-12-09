@@ -9,6 +9,7 @@ the ink outline all round). Render, don't edit by hand.
 | `CleanACat_UI_Shop_Coins2x.png` | 2x coins: two stacks of gold coins with "2x" (#1122; was a heap). The coins carry a star, never a money sign (Review-QA's gate) |
 | `CleanACat_UI_Shop_Coins3x.png` | 3x coins: a chest brimming with coins and "3x" (#1122; was the same heap, only bigger) |
 | `CleanACat_UI_Shop_Coins4x.png` | 4x coins: a mint wagon on big wheels heaped high with coins and "4x" (#2368); waits for the image gate and its group upload |
+| `CleanACat_UI_Shop_EveryPass.png` | Every Pass: a big gold crown on a lilac cushion with five coloured gems (#2475); waits for the image gate, then Derek puts it on the pass in Creator Hub |
 | `CleanACat_UI_Shop_Builder2.png` | the second builder: the builder with his toolbox and "+1" |
 | `CleanACat_UI_Shop_GoldenSponge.png` | the golden sponge with sparkles |
 | `CleanACat_UI_Shop_ExtraWorker.png` | the Extra Worker pass: Lou with "+1" (never Jo's picture, #1036) |
