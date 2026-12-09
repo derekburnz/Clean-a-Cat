@@ -42,6 +42,7 @@ export type Roll = {
 	afford: boolean,
 	off: string?, -- "10% off" on the bigger rolls
 	robux: number?, -- the Robux price as Roblox gives it, nil while Robux rolls are not shown or not priced
+	free: number?, -- (issue 2243) on the x1 card only: the free rolls held from the Christmas Pass, nil for none
 }
 export type OddsRow = { id: string, icon: string, say: string, rarity: string, text: string } -- "12.5%"
 export type Featured = {
@@ -74,22 +75,32 @@ function GachaViewRules.chips(): { Chip }
 	return out
 end
 
--- The three roll cards. `bells` is the player's bells; `prices` the Robux price by size, or nil for no Robux.
-function GachaViewRules.rolls(bells: unknown, prices: { [number]: number }?): { Roll }
+-- The three roll cards. `bells` is the player's bells; `prices` the Robux price by size, or nil for no Robux; `free`
+-- the Christmas Pass's free rolls (issue 2243): while there are some, the x1 card rolls free, and needs no bells.
+function GachaViewRules.rolls(
+	bells: unknown,
+	prices: { [number]: number }?,
+	free: unknown?
+): { Roll }
 	local have = if type(bells) == "number" then bells else 0
+	local tokens = if type(free) == "number" and free == free
+		then math.clamp(math.floor(free), 0, EventGachaRules.FREE_MAX)
+		else 0
 	local out = {}
 	for _, size in EventGachaRules.SIZES do
 		local cost = EventGachaRules.BELLS[size]
 		local full = EventGachaRules.BELLS[1] * size
 		local off = math.floor((full - cost) / full * 100 + 0.5)
+		local freeHere = if size == 1 and tokens > 0 then tokens else nil
 		table.insert(out, {
 			size = size,
 			label = `x{size}`,
 			bells = cost,
 			bellsText = BellViewRules.format(cost),
-			afford = have >= cost,
+			afford = freeHere ~= nil or have >= cost,
 			off = if off > 0 then `{off}% off` else nil,
 			robux = if prices then prices[size] else nil,
+			free = freeHere,
 		})
 	end
 	return out
@@ -108,6 +119,11 @@ function GachaViewRules.odds(): { OddsRow }
 		})
 	end
 	return out
+end
+
+-- "Free x2" on the x1 card while free rolls wait (issue 2243).
+function GachaViewRules.freeText(free: number): string
+	return `Free x{free}`
 end
 
 -- "Legendary sure in 7"

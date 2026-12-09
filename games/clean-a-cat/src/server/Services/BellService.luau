@@ -222,12 +222,18 @@ local function onPresent(player: Player, rawId: unknown)
 	NetService.fire(player, "BellItems", owned)
 end
 
--- After the event: left over bells become coins, once.
+-- After the event: left over bells become coins, once. (issue 2243) Free snow globe rolls left from the Christmas Pass
+-- count as a roll's bells each (EventGachaRules.cashFree).
 local function settleEnd(player: Player, save: any)
 	if not ChristmasRules.ended(ChristmasRules.now()) or save.bellsEnded == true then
 		return
 	end
-	local bells = bellsOf(save)
+	local gacha = EventGachaRules.clean(save.bellsGacha)
+	local fromRolls = EventGachaRules.cashFree(gacha)
+	if fromRolls > 0 then
+		save.bellsGacha = gacha
+	end
+	local bells = bellsOf(save) + fromRolls
 	save.bellsEnded = true
 	if bells <= 0 then
 		return
@@ -237,7 +243,8 @@ local function settleEnd(player: Player, save: any)
 	save.coins += coins
 	Telemetry.economy(player, "coins", "source", coins, save.coins, "Gameplay", "bells_to_coins")
 	WalletService.show(player)
-	NetService.notice(player, `Your bells turned into {coins} coins!`, "info", "Coins")
+	local what = if fromRolls > 0 then "bells and free rolls" else "bells"
+	NetService.notice(player, `Your {what} turned into {coins} coins!`, "info", "Coins")
 end
 
 local function onLoaded(player: Player, save: any)

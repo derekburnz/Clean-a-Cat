@@ -67,7 +67,7 @@ Icons.IMAGES = {
 	TownPinBoard = "rbxassetid://101551842850931",
 	TownPinGift = "rbxassetid://129309061364667",
 	TownPinFeedback = "", -- (feedbackMailbox) no picture yet, so its stand-in (a mailbox) draws
-	Home = "", -- the Home button's house: no render yet, so its stand-in draws
+	Home = "rbxassetid://121229482717924", -- the Home button's butter house (group upload 2026-12-09, issue 2131)
 	-- (profile, issue 2192) the Profile button: the player's own avatar face (Icons.draw: Roblox's thumbnail
 	-- of them, no upload); the stand-in draws where it cannot load (the cloud UI gate)
 	Profile = "",
