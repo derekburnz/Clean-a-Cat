@@ -381,7 +381,9 @@ local function keepOnScreen(w: Window)
 	if w.close.Position ~= closeAt then
 		w.close.Position = closeAt
 	end
-	if math.abs(w.scale.Scale - scale) > 0.001 then
+	-- (issue 2651) a closed window keeps its scale: placing it while hidden fed back into its card's size and flipped
+	-- between two scales every frame; opening it (Visible) places it again
+	if w.layer.Visible and math.abs(w.scale.Scale - scale) > 0.001 then
 		w.scale.Scale = scale
 	end
 	local position = UDim2.new(0.5, 0, 0.5, shift)
