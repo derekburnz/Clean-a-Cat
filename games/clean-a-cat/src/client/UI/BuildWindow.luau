@@ -342,7 +342,7 @@ local function drawRow(
 
 	-- (buildPieces) a piece of the next spa tier carries its number on its picture's other corner
 	local piece = row.piece
-	if piece then
+	if piece and not LiveFlags.isOn(BuildViewRules.STEP_FLAG) then
 		local side = math.max(math.floor(s.icon * 0.42), 20)
 		local badge = tierBadge("Piece", piece, icon, PIECE_BLUE, Kit.WHITE)
 		badge.Position = UDim2.fromOffset(-4, -4)
@@ -519,6 +519,7 @@ local function drawRow(
 		-- the number's disc never under PIECE_DIGIT real px of digit, so a small phone still reads it
 		local disc = math.max(math.floor((s.say + 12) * 0.5), math.ceil(PIECE_DIGIT / scale))
 		local side = math.max(s.say + 12, math.ceil(disc * 1.6))
+		local stepped = LiveFlags.isOn(BuildViewRules.STEP_FLAG)
 		local line = frame("Pieces", text)
 		line.LayoutOrder = 4
 		line.Size = UDim2.new(1, 0, 0, side + 8)
@@ -536,11 +537,13 @@ local function drawRow(
 			picture.Position = UDim2.fromScale(0.5, 0.5)
 			picture.Size = UDim2.fromScale(0.86, 0.86)
 			Icons.draw(each.icon, picture)
-			local number = tierBadge("Number", each.number, tile, PIECE_BLUE, Kit.WHITE)
-			number.AnchorPoint = Vector2.new(0.5, 0.5)
-			number.Position = UDim2.fromScale(0, 0)
-			number.Size = UDim2.fromOffset(disc, disc)
-			number.ZIndex = tile.ZIndex + 3
+			if not stepped then -- (stepOrder, issue 2497) no blue number discs: the list's order says it
+				local number = tierBadge("Number", each.number, tile, PIECE_BLUE, Kit.WHITE)
+				number.AnchorPoint = Vector2.new(0.5, 0.5)
+				number.Position = UDim2.fromScale(0, 0)
+				number.Size = UDim2.fromOffset(disc, disc)
+				number.ZIndex = tile.ZIndex + 3
+			end
 			if each.done then
 				local tick = frame("Done", tile)
 				tick.AnchorPoint = Vector2.new(0.5, 0.5)

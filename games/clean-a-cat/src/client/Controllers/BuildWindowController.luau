@@ -52,6 +52,7 @@ local readyNow: { [string]: boolean } = {}
 -- (switch buildOrder, issue 1648) the build rows' places, taken when the window opens (cheapest first) and kept
 -- while it shows, so no row moves under a finger; nil while it is closed
 local order: { string }? = nil
+local upgradeOrder: { string }? = nil -- (stepOrder, issue 2497) the same for the Upgrades rows
 local credits: { [string]: number } = {} -- (finishPill) the saved finishes by tier, as the server last sent them
 local seenOffers: { [string]: boolean } = {} -- (finishPill) builds ("slot:endsAt") whose priced offer was reported
 -- (pillBell) what the bell knows: whether Roblox would show the opt-in prompt (asked once, nil until it answers),
@@ -95,7 +96,8 @@ local function draw()
 		builders,
 		readyNow
 	)
-	if LiveFlags.isOn(BuildViewRules.ORDER_FLAG) then
+	local stepped = LiveFlags.isOn(BuildViewRules.STEP_FLAG)
+	if stepped or LiveFlags.isOn(BuildViewRules.ORDER_FLAG) then
 		local kept: { string }? = if UI.isOpen(BuildViewRules.WINDOW) then order else nil
 		local places: { string } = kept or BuildViewRules.order(rows, LiveFlags.isOn)
 		order = places
@@ -125,17 +127,21 @@ local function draw()
 			else nil
 	)
 	UI.setBuildOld(BuildViewRules.oldBuilds(built, LiveFlags.isOn))
-	UI.setBuild(
-		shortRows,
-		BuildViewRules.markShort(
-			BuildViewRules.upgrades(
-				LiveFlags.isOn,
-				owns,
-				if type(bowTier) == "string" then bowTier else nil
-			),
-			coins
-		)
+	local upgrades = BuildViewRules.upgrades(
+		LiveFlags.isOn,
+		owns,
+		if type(bowTier) == "string" then bowTier else nil
 	)
+	if stepped then
+		-- (stepOrder) the next buy first, owned last, kept in place while the window shows
+		local kept: { string }? = if UI.isOpen(BuildViewRules.WINDOW) then upgradeOrder else nil
+		local places: { string } = kept or BuildViewRules.order(upgrades, LiveFlags.isOn)
+		upgradeOrder = places
+		upgrades = BuildViewRules.arrange(upgrades, places, LiveFlags.isOn)
+	else
+		upgradeOrder = nil
+	end
+	UI.setBuild(shortRows, BuildViewRules.markShort(upgrades, coins))
 end
 
 -- (finishPill) Roblox's price for a product key, as the server published it; nil while the product has none.
@@ -343,6 +349,7 @@ function BuildWindowController.Start()
 		end
 		if name == BuildViewRules.WINDOW then
 			order = nil -- (buildOrder) sorted again on each open
+			upgradeOrder = nil
 			draw()
 			tick()
 			UI.refreshBuildFinish() -- (finishPill) an offer first seen now is reported now
