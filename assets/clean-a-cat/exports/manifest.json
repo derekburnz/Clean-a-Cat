@@ -914,6 +914,9 @@
    "CleanACat_Area_SpaPlot_Bands",
    "CleanACat_Area_SpaPlot_Tiles",
    "CleanACat_Area_SpaPlot_Decor",
+   "CleanACat_Area_SpaPlot_Shell_Decor",
+   "CleanACat_Area_SpaPlot_Ceiling_Decor",
+   "CleanACat_Area_SpaPlot_Facade_Decor",
    "CleanACat_Area_SpaPlot_WallArt",
    "CleanACat_Area_SpaPlot_Glow",
    "CleanACat_Area_SpaPlot_Show_Tier2_Floor_Decor",
@@ -928,9 +931,9 @@
    "CleanACat_Area_SpaPlot_Show_Tier3_Outside_Decor",
    "CleanACat_Area_SpaPlot_Show_Tier3_Outside_Glow"
   ],
-  "triangles": 4880,
+  "triangles": 5144,
   "budget": 25000,
-  "parts": 328,
+  "parts": 350,
   "size_studs": {
    "x": 44.0,
    "y": 48.0,
@@ -951,10 +954,10 @@
     "back to back": 8
    },
    "checks": {
-    "budget": "4880/25000 tris",
+    "budget": "5144/25000 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "2706 faces on swatch centers",
+    "uv": "2838 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=0.00 (want 0)",
     "centered": "footprint center x=0.00 y=0.00",
@@ -977,6 +980,9 @@
    "CleanACat_Area_SpaPlotBig_Bands",
    "CleanACat_Area_SpaPlotBig_Tiles",
    "CleanACat_Area_SpaPlotBig_Decor",
+   "CleanACat_Area_SpaPlotBig_Shell_Decor",
+   "CleanACat_Area_SpaPlotBig_Ceiling_Decor",
+   "CleanACat_Area_SpaPlotBig_Facade_Decor",
    "CleanACat_Area_SpaPlotBig_WallArt",
    "CleanACat_Area_SpaPlotBig_Glow",
    "CleanACat_Area_SpaPlotBig_Show_Tier2_Floor_Decor",
@@ -1000,9 +1006,9 @@
    "CleanACat_Area_SpaPlotBig_CounterMat5",
    "CleanACat_Area_SpaPlotBig_CounterMat6"
   ],
-  "triangles": 5644,
+  "triangles": 5908,
   "budget": 25000,
-  "parts": 390,
+  "parts": 412,
   "size_studs": {
    "x": 56.0,
    "y": 54.0,
@@ -1025,10 +1031,10 @@
     "back to back": 8
    },
    "checks": {
-    "budget": "5644/25000 tris",
+    "budget": "5908/25000 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "3110 faces on swatch centers",
+    "uv": "3242 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=0.00 (want 0)",
     "centered": "footprint center x=0.00 y=3.00",
@@ -1051,6 +1057,9 @@
    "CleanACat_Area_SpaPlotInside_Bands",
    "CleanACat_Area_SpaPlotInside_Tiles",
    "CleanACat_Area_SpaPlotInside_Decor",
+   "CleanACat_Area_SpaPlotInside_Shell_Decor",
+   "CleanACat_Area_SpaPlotInside_Ceiling_Decor",
+   "CleanACat_Area_SpaPlotInside_Facade_Decor",
    "CleanACat_Area_SpaPlotInside_WallArt",
    "CleanACat_Area_SpaPlotInside_Glow",
    "CleanACat_Area_SpaPlotInside_Show_Tier2_Floor_Decor",
@@ -1087,9 +1096,9 @@
    "CleanACat_Area_SpaPlotInside_CounterMat6",
    "CleanACat_Area_SpaPlotInside_PickupMat"
   ],
-  "triangles": 7028,
+  "triangles": 7352,
   "budget": 27000,
-  "parts": 504,
+  "parts": 531,
   "size_studs": {
    "x": 56.0,
    "y": 70.0,
@@ -1112,10 +1121,10 @@
     "back to back": 15
    },
    "checks": {
-    "budget": "7028/27000 tris",
+    "budget": "7352/27000 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "3822 faces on swatch centers",
+    "uv": "3984 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=0.00 (want 0)",
     "centered": "footprint center x=0.00 y=11.00",
