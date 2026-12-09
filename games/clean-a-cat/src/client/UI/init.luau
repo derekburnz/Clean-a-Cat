@@ -1510,6 +1510,12 @@ function UI.openFeedback()
 	UI.open(FeedbackCard.WINDOW)
 end
 
+-- (feedbackWalkUp, issue 2418) puts the cursor in the Send feedback card's note while the card shows (a keyboard
+-- player who walked up to the mailbox and stood still; FeedbackStandController).
+function UI.focusFeedbackNote()
+	FeedbackCard.focus()
+end
+
 -- (streetBoard, issue 1767) the street board's words for its window (BoardController).
 function UI.setBoard(board: any)
 	require(script:WaitForChild("BoardWindow")).set(board)

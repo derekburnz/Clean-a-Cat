@@ -28,6 +28,14 @@ FeedbackRules.MAILBOX_FLAG = "feedbackMailbox"
 FeedbackRules.MAILBOX_STATION = "Feedback"
 FeedbackRules.MAILBOX_NAME = "TownFeedback" -- TownPropRules.NAME_PREFIX .. MAILBOX_STATION
 FeedbackRules.MAILBOX_PROMPT = "Prompt" -- the mailbox's Attachment the hand prompt sits on (issue 2232)
+-- Switch feedbackWalkUp (issue 2418; Derek 2026-12-08: "having stands that automatically open when you go up to them
+-- are nice"), off by default, with walkUpStands: the mailbox opens its card on walking into its ring (WalkUpController)
+-- instead of by its hand prompt. A keyboard player gets the cursor in the note only once they have stood still
+-- STILL_SECONDS (focusReady), so a held W never types "www"; touch and gamepad players get no keyboard until they tap
+-- the box. Nothing to claim there, so no red "!".
+FeedbackRules.WALK_UP_FLAG = "feedbackWalkUp"
+FeedbackRules.STILL_SECONDS = 0.4
+FeedbackRules.FOCUS_WAIT = 20 -- seconds after the ring opened the card that the cursor may still be given
 FeedbackRules.REMOTE = "SendFeedback"
 FeedbackRules.STORE = "Feedback_v1"
 FeedbackRules.STUDIO_STORE = "Feedback_v1_Studio" -- a Studio test never mixes with players' feedback
@@ -54,6 +62,20 @@ end
 -- Whether the mailbox's prompt works: feedback and feedbackMailbox on.
 function FeedbackRules.mailboxOn(isOn: (string) -> boolean): boolean
 	return isOn(FeedbackRules.FLAG) and isOn(FeedbackRules.MAILBOX_FLAG)
+end
+
+-- (feedbackWalkUp) Whether the mailbox opens on walking up: the mailbox works and feedbackWalkUp is on.
+function FeedbackRules.walkUpOn(isOn: (string) -> boolean): boolean
+	return FeedbackRules.mailboxOn(isOn) and isOn(FeedbackRules.WALK_UP_FLAG)
+end
+
+-- (feedbackWalkUp) Whether a card the ring opened puts the cursor in the note now: only for a keyboard player
+-- (`input` is UserInputService.PreferredInput's name) who has stood still `still` seconds, and only once.
+function FeedbackRules.focusReady(input: string, still: number, given: boolean): boolean
+	return not given
+		and input == "KeyboardAndMouse"
+		and still == still
+		and still >= FeedbackRules.STILL_SECONDS
 end
 
 -- The tap choices, in the window's order: our ids (the window's words are Design-Agent's).

@@ -72,6 +72,15 @@ TownPropRules.PROPS = table.freeze({
 		block = table.freeze({ size = Vector3.new(11.6, 18, 3.4), at = Vector3.new(0, 9, 0.65) }),
 		offMap = true,
 	}),
+	-- (issue 2341) Model-Agent's group reward stand (issue 2340) at the town's Spot_Gift (GroupStandRules); it has its
+	-- own invisible barrier. No map pin yet: the map's pins and trips stand whether or not a stand is on.
+	table.freeze({
+		station = "Gift",
+		asset = "CleanACat_Prop_GroupStand",
+		flag = "groupStand",
+		needs = "giftStand",
+		offMap = true,
+	}),
 }) :: { Prop }
 -- The frame of `station`'s spot: the town's Spot_<station> from `find` (name to world frame), nil when it has none.
 -- Townsfolk that have a Winter model (Model-Agent's CleanACat_NPC_Townsfolk_<Name>Winter), issue 2364.

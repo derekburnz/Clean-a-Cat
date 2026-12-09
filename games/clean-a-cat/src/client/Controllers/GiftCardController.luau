@@ -17,6 +17,7 @@
 --     shows "Your gift crate is here!" for a moment, then closes and opens the Crate window on the gift crate, so the
 --     player lands on its chances and its Open button (CrateWindowController.show; the card's button says "Open your
 --     gift crate", Design-Agent).
+--   * (groupStand, issue 2341) GiftCardController.open(): the group reward stand's walk-up ring opens the card.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -130,6 +131,11 @@ local function open()
 	if gift then
 		gift.check()
 	end
+end
+
+-- (groupStand, issue 2341) the group reward stand's walk-up ring opens the card the same way (WalkUpController).
+function GiftCardController.open()
+	open()
 end
 
 local function askOnce()

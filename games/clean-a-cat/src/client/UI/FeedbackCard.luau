@@ -4,6 +4,7 @@
 --
 --   FeedbackCard.build(root)   makes the window once and returns its layer ("Feedback")
 --   FeedbackCard.reset()       clears the pick and the note (each time Settings opens it)
+--   FeedbackCard.focus()       the cursor in the note (feedbackWalkUp: a keyboard player standing at the mailbox)
 --   FeedbackCard.onSend(fn)    fn(choice, note) when Send is pressed: choice one of FeedbackRules.CHOICES, note "" or text
 --
 -- Four big tap choices in two rows (WORDS), an optional note of at most FeedbackRules.NOTE_MAX characters, and Send,
@@ -11,6 +12,7 @@
 -- you itself (FeedbackRules.THANKS), so nothing here says thanks twice. UI never fires remotes: FeedbackController
 -- asks the server.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -156,6 +158,15 @@ function FeedbackCard.reset()
 		p.box.Text = ""
 	end
 	redraw()
+end
+
+-- (feedbackWalkUp, issue 2418) The cursor in the note, while the card shows and nothing else has the keyboard.
+function FeedbackCard.focus()
+	local p = parts
+	if p == nil or not p.window.layer.Visible or UserInputService:GetFocusedTextBox() ~= nil then
+		return
+	end
+	p.box:CaptureFocus()
 end
 
 function FeedbackCard.picked(): string?
