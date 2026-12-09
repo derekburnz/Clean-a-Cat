@@ -228,7 +228,14 @@ function WindowTabs.wordOf(window: string): string
 end
 
 -- (windowTabRow) a pill: the picture, then the word (nil: the picture alone). Gold while open, else white.
-local function rowPill(tab: Tab, lit: boolean, order: number, high: number, word: string?, parent: Instance)
+local function rowPill(
+	tab: Tab,
+	lit: boolean,
+	order: number,
+	high: number,
+	word: string?,
+	parent: Instance
+)
 	local button = Instance.new("TextButton")
 	button.Name = tab.window
 	button.LayoutOrder = order
@@ -319,7 +326,13 @@ local function rowShow(window: string, tabs: { Tab }, bandBox: GuiObject, frame:
 	local stack = bandBox.Parent
 	local body = if stack then stack:FindFirstChild("Body") else nil
 	local card = if stack then stack.Parent else nil
-	if stack == nil or body == nil or not body:IsA("GuiObject") or card == nil or not card:IsA("GuiObject") then
+	if
+		stack == nil
+		or body == nil
+		or not body:IsA("GuiObject")
+		or card == nil
+		or not card:IsA("GuiObject")
+	then
 		return false
 	end
 	local high = bandBox.Size.Y.Offset
@@ -361,7 +374,8 @@ local function rowShow(window: string, tabs: { Tab }, bandBox: GuiObject, frame:
 		)
 	end
 	-- the body moves below the row (Window puts the band at 1 and the body at 2)
-	;(body :: GuiObject).LayoutOrder = 3
+	local bodyBox = body :: GuiObject
+	bodyBox.LayoutOrder = 3
 	holder.Parent = stack
 	row = holder
 	watch = frame:GetPropertyChangedSignal("Visible"):Connect(function()
