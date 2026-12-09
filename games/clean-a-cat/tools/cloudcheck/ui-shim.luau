@@ -1744,17 +1744,12 @@ InstanceMT.__newindex = function(self, key, value)
 			if value ~= nil and eventSignals[value] then
 				fire(eventSignals[value].ChildAdded, self)
 			end
-			-- DescendantAdded on every ancestor, as Roblox fires it: for the piece and for every piece under it (a
-			-- window built whole and then parented, issue 2313)
-			local added = methods.GetDescendants(self)
-			table.insert(added, 1, self)
+			-- DescendantAdded on every ancestor, as Roblox fires it
 			local above = value
 			while above ~= nil do
 				local signals = eventSignals[above]
 				if signals and signals.DescendantAdded then
-					for _, piece in added do
-						fire(signals.DescendantAdded, piece)
-					end
+					fire(signals.DescendantAdded, self)
 				end
 				above = state[above] and state[above].Parent
 			end

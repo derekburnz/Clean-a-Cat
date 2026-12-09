@@ -420,10 +420,7 @@ export function checkScene(profile, scene) {
         if (!WINDOW_PART.test(path + '/') || picNode.path.startsWith(path + '/')) return false;
         const panel = byPath.get(path);
         if (!panel || panel.bgT === undefined || panel.bgT > 0.05) continue;
-        const pz = panel.z ?? 1;
-        const qz = picNode.z ?? 1;
-        const pi = indexOf.get(path) ?? -1;
-        if (!(pz > qz || (pi > picAt && pz >= qz))) continue;
+        if (!((indexOf.get(path) ?? -1) > picAt)) continue; // painted before the picture: under it
         const r = visibleRect(panel);
         if (r && r.x1 <= box.x1 + 1 && r.y1 <= box.y1 + 1 && r.x2 >= box.x2 - 1 && r.y2 >= box.y2 - 1) return true;
       }
@@ -434,10 +431,11 @@ export function checkScene(profile, scene) {
       for (const cover of covers) {
         if (!cover.node.path.startsWith(card + '/')) continue;
         if (pic.node.path.startsWith(cover.node.path + '/') || cover.node.path.startsWith(pic.node.path + '/')) continue;
+        // the HUD draws siblings by ZIndex and then in order (ZIndexBehavior Sibling), and the snapshot lists pieces in
+        // that paint order: a later piece is drawn over an earlier one, whatever their ZIndex across parents (issue
+        // 2398: the CatPass's "Next big reward" sits under its crown, a sibling with a higher ZIndex)
         const ci = indexOf.get(cover.node.path) ?? -1;
-        const cz = cover.node.z ?? 1;
-        const pz = pic.node.z ?? 1;
-        if (!(cz > pz || (ci > at && cz >= pz))) continue; // drawn under the picture
+        if (!(ci > at)) continue; // drawn under the picture
         // what the cover draws: a see-through tap pad over a picture draws nothing and hides nothing
         const r = drawnRect(cover.node, true);
         if (!r) continue;

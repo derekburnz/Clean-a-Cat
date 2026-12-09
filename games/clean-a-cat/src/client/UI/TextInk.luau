@@ -246,6 +246,14 @@ function TextInk.watch(root: Instance)
 	root.DescendantAdded:Connect(function(piece: Instance)
 		if piece:IsA("UIStroke") then
 			follow(piece :: UIStroke)
+		elseif piece:IsA("GuiBase2d") and #piece:GetChildren() > 0 then
+			-- a window built whole and then parented: Roblox names each piece in it, but look inside as well, so no
+			-- outline is missed wherever the signal stops (the cloud UI gate names only the top piece)
+			for _, inside in piece:GetDescendants() do
+				if inside:IsA("UIStroke") then
+					follow(inside :: UIStroke)
+				end
+			end
 		end
 	end)
 end
