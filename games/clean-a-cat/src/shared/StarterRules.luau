@@ -40,7 +40,9 @@ function StarterRules.contents(isOn: ((key: string) -> boolean)?): { string }
 	local builder = isOn ~= nil and isOn(StarterRules.BUILDER_FLAG)
 	local triple = isOn ~= nil and isOn(StarterRules.TRIPLE_FLAG)
 	if triple then
-		return if builder then StarterRules.TRIPLE_BUILDER_CONTENTS else StarterRules.TRIPLE_CONTENTS
+		return if builder
+			then StarterRules.TRIPLE_BUILDER_CONTENTS
+			else StarterRules.TRIPLE_CONTENTS
 	end
 	return if builder then StarterRules.BUILDER_CONTENTS else StarterRules.CONTENTS
 end

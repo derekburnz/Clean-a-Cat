@@ -172,16 +172,23 @@ return function()
 				expect(table.find(both, "SecondBuilder")).to.be.ok()
 			end)
 
-			it("is still offered to a player who owns 2x Coins, never to one who owns 3x Coins", function()
-				local function owning(owned: string): (string) -> boolean
-					return function(key: string): boolean
-						return key == owned
+			it(
+				"is still offered to a player who owns 2x Coins, never to one who owns 3x Coins",
+				function()
+					local function owning(owned: string): (string) -> boolean
+						return function(key: string): boolean
+							return key == owned
+						end
 					end
+					local list = StarterRules.TRIPLE_BUILDER_CONTENTS
+					expect(StarterRules.offered(100000, 1000, 9999, owning("DoubleCoins"), list)).to.equal(
+						true
+					)
+					expect(StarterRules.offered(100000, 1000, 9999, owning("TripleCoins"), list)).to.equal(
+						false
+					)
 				end
-				local list = StarterRules.TRIPLE_BUILDER_CONTENTS
-				expect(StarterRules.offered(100000, 1000, 9999, owning("DoubleCoins"), list)).to.equal(true)
-				expect(StarterRules.offered(100000, 1000, 9999, owning("TripleCoins"), list)).to.equal(false)
-			end)
+			)
 
 			it("counts a bought 3x pack as bought before", function()
 				expect(StarterRules.boughtBefore({
@@ -197,9 +204,9 @@ return function()
 			end)
 
 			it("lists the grant in plain words", function()
-				expect(StarterRules.listText(StarterRules.TRIPLE_BUILDER_CONTENTS, StarterRules.PET)).to.equal(
-					"Midas, a second pet slot, 3x Coins and a second builder"
-				)
+				expect(
+					StarterRules.listText(StarterRules.TRIPLE_BUILDER_CONTENTS, StarterRules.PET)
+				).to.equal("Midas, a second pet slot, 3x Coins and a second builder")
 			end)
 		end)
 	end)
