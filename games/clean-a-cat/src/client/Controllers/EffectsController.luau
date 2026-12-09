@@ -133,6 +133,12 @@ function EffectsController.Start()
 		Moments.SudsPopped:Connect(function(cat: Model, at: Vector3, left: number)
 			FoamCoat.popped(cat, at, left)
 		end)
+		if Moments.RinseSpray then
+			-- (foamTidy, issue 2599) the rinse washes the clumps nearest the water off first
+			Moments.RinseSpray:Connect(function(cat: Model, point: Vector3)
+				FoamCoat.sprayed(cat, point)
+			end)
+		end
 		if Moments.BathDone then
 			Moments.BathDone:Connect(function(cat: Model)
 				FoamCoat.clear(cat) -- the last puff is gone: no lather is left behind

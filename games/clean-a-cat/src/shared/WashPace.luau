@@ -57,6 +57,25 @@ WashPace.SLOW = table.freeze({
 }) :: Pace
 WashPace.SLOW_TURNS = 2 -- turns in a step, at a third and two thirds of its bar; 1 at a half today
 
+-- (switch brushQuick, issue 2599) Derek on dev, 2026-12-09: "the brush the fur minigame takes a little too long feels
+-- tedious". With the switch every cat's brushing takes QUICK_SHARE of its strokes, rounded up, never under
+-- QUICK_LEAST: the hand brush's 8 becomes 5 (about 2.5 s), a slow starter cat's 10 becomes 6, the Pro Brush's 6
+-- becomes 4. The server counts the strokes, so it is the server that cuts them; the client is told in CatReady.
+WashPace.QUICK_FLAG = "brushQuick"
+WashPace.QUICK_SHARE = 0.6
+WashPace.QUICK_LEAST = 2
+
+-- (brushQuick) The brush strokes of a cat whose strokes were worked out as `strokes`, with the switch read by `isOn`.
+function WashPace.quickStrokes(strokes: number, isOn: ((flag: string) -> boolean)?): number
+	if isOn == nil or not isOn(WashPace.QUICK_FLAG) or strokes ~= strokes then
+		return strokes
+	end
+	return math.max(
+		math.min(strokes, WashPace.QUICK_LEAST),
+		math.ceil(strokes * WashPace.QUICK_SHARE - 1e-9)
+	)
+end
+
 -- The most strokes any cat's brushing can take; the client trusts no more than this from the server.
 WashPace.MAX_STROKES =
 	math.max(WashPace.ON.brushStrokes, WashPace.OFF.brushStrokes, WashPace.SLOW.brushStrokes)
