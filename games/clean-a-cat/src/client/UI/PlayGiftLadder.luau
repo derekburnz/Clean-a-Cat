@@ -7,6 +7,7 @@
 --   PlayGiftLadder.set(seconds, got)        today's seconds played and gifts taken: the ring, the dot and the card
 --   PlayGiftLadder.setShown(on)             whether the button may show (PlayGiftController decides)
 --   PlayGiftLadder.onClaim(fn)              fn() when the card's Claim is pressed
+--   PlayGiftLadder.onClaimAll(fn)           (claimAll, issue 2549) fn() when Claim all is pressed (two or more wait)
 --   PlayGiftLadder.close()                  hides the card
 --
 -- The button is a round present just under the side buttons, with a ring round it that fills toward the next gift
@@ -22,6 +23,7 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CheckinViewRules = require(Shared:WaitForChild("CheckinViewRules"))
+local ClaimAllRules = require(Shared:WaitForChild("ClaimAllRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local PlayGiftRules = require(Shared:WaitForChild("PlayGiftRules"))
 local PlayGiftViewRules = require(Shared:WaitForChild("PlayGiftViewRules"))
@@ -108,6 +110,8 @@ local seconds = 0
 local got = 0
 local allowed = false
 local claimListeners: { () -> () } = {}
+local claimAllListeners: { () -> () } = {}
+local claimingAll = false -- (claimAll) the foot's Claim says Claim all and asks for every waiting gift
 local openListeners: { () -> () } = {}
 
 local function frame(name: string, parent: Instance): Frame
@@ -220,7 +224,7 @@ local function place(p: Parts)
 end
 
 local function drawTile(index: number, state: string, s: Sizes, width: number, parent: Instance)
-	local step = PlayGiftRules.STEPS[index]
+	local step = PlayGiftRules.steps()[index]
 	local tile = frame(`Gift{index}`, parent)
 	tile.LayoutOrder = index
 	tile.Size = UDim2.fromOffset(width, s.tileH)
@@ -253,6 +257,16 @@ local function drawTile(index: number, state: string, s: Sizes, width: number, p
 		under.Text = PlayGiftRules.minutesText(index)
 	end
 	under.TextColor3 = if state == "got" then Kit.INK_SOFT else Kit.INK
+	-- (playGiftSteps, issue 2550) what the gift gives, between its picture and its minutes
+	if LiveFlags.isOn(PlayGiftRules.STEPS_FLAG) then
+		local what = words("What", tile, s.n)
+		what.AnchorPoint = Vector2.new(0.5, 1)
+		what.Position = UDim2.new(0.5, 0, 1, -(s.n + 14))
+		what.Size = UDim2.new(1, -6, 0, s.n + 4)
+		what.Text = PlayGiftViewRules.what(index)
+		what.TextColor3 = under.TextColor3
+		Kit.shrinkToFit(what, s.n)
+	end
 
 	if state == "got" then
 		local tick = frame("Tick", tile)
@@ -298,7 +312,7 @@ local function drawCard(p: Parts)
 			child:Destroy()
 		end
 	end
-	local count = #PlayGiftRules.STEPS
+	local count = #PlayGiftRules.steps()
 	local inner = width - 2 * s.pad
 	local tileW = math.floor((inner - (count - 1) * s.gap) / count)
 	p.row.Padding = UDim.new(0, s.gap)
@@ -307,7 +321,10 @@ local function drawCard(p: Parts)
 	end
 	p.tiles.Size = UDim2.new(1, 0, 0, s.tileH)
 
-	local waiting = PlayGiftRules.waiting(seconds, got) > 0
+	local waitCount = PlayGiftRules.waiting(seconds, got)
+	local waiting = waitCount > 0
+	claimingAll = ClaimAllRules.offer(waitCount, LiveFlags.isOn)
+	p.claim.Text = if claimingAll then `{ClaimAllRules.LABEL} ({waitCount})` else "Claim"
 	local claimH = tapSize(s.foot)
 	p.foot.Size = UDim2.new(1, 0, 0, claimH)
 	p.claim.Visible = waiting
@@ -315,7 +332,7 @@ local function drawCard(p: Parts)
 	p.claim.Size = UDim2.fromOffset(s.claimW, claimH)
 	p.note.TextSize = s.note
 	p.note.Size = UDim2.new(1, if waiting then -(s.claimW + 16) else 0, 1, 0)
-	local nextStep = PlayGiftRules.STEPS[got + 1]
+	local nextStep = PlayGiftRules.steps()[got + 1]
 	p.note.Text = if nextStep == nil
 		then "All done today. More tomorrow!"
 		elseif waiting then ""
@@ -369,6 +386,10 @@ end
 
 function PlayGiftLadder.onClaim(fn: () -> ())
 	table.insert(claimListeners, fn)
+end
+
+function PlayGiftLadder.onClaimAll(fn: () -> ())
+	table.insert(claimAllListeners, fn)
 end
 
 function PlayGiftLadder.onOpen(fn: () -> ())
@@ -472,16 +493,19 @@ function PlayGiftLadder.build(root: GuiObject): Frame
 	local claim = Window.button("Claim", "Claim", foot, GREEN_TOP, GREEN_BOTTOM)
 	claim.AnchorPoint = Vector2.new(1, 0)
 	claim.Position = UDim2.fromScale(1, 0)
-	claim.Activated:Connect(function()
-		for _, listener in claimListeners do
+	local function fire(listeners: { () -> () })
+		for _, listener in listeners do
 			task.spawn(listener)
 		end
+	end
+	claim.Activated:Connect(function()
+		fire(if claimingAll then claimAllListeners else claimListeners)
 	end)
 
 	local look = PlayGiftCard.build(window.body, function()
-		for _, listener in claimListeners do
-			task.spawn(listener)
-		end
+		fire(claimListeners)
+	end, function()
+		fire(claimAllListeners)
 	end)
 
 	local p: Parts = {

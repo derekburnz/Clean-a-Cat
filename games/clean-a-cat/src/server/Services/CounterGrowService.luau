@@ -114,6 +114,12 @@ local function refreshAll()
 	end
 end
 
+-- Sets `player`'s counter again: for a piece put into their plot after the last time (PassWearService's gingerbread
+-- fronts for the wall counter, one a place, named as the counter's own pieces; issue 2579).
+function CounterGrowService.refresh(player: Player)
+	refresh(player)
+end
+
 function CounterGrowService.Init(_services: { [string]: any }) end
 
 function CounterGrowService.Start()

@@ -1,0 +1,1 @@
+- Music player (issue 2514, switch musicPlayer): the Songs row and song list in `src/client/UI/Settings.luau` (setMusic, onMusic), wired to Audio's skip, pickTrack and setShuffle by `src/client/Controllers/SettingsController.luau`; the Skip and Shuffle stand-ins in `src/client/UI/HUD/Icons.luau`.

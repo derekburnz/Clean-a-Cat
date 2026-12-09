@@ -3,6 +3,7 @@
 -- tests/specs/PlayGiftViewRules.spec.luau covers it; UI/PlayGiftCard draws it.
 --   hero(seconds, got) -> Hero     the band's gift: the next one to take (waiting or counting down), or done
 --   trackFill(seconds) -> number   how far along the track (0 at the first gift, 1 at the last) today's play has come
+--   what(index) -> string          (playGiftSteps, issue 2550) the words under a gift on the track: "25", "4 supplies"
 local CheckinViewRules = require(script.Parent:WaitForChild("CheckinViewRules"))
 local PlayGiftRules = require(script.Parent:WaitForChild("PlayGiftRules"))
 
@@ -21,7 +22,7 @@ export type Hero = {
 
 function PlayGiftViewRules.hero(seconds: number, got: number): Hero
 	local index = got + 1
-	local step = PlayGiftRules.STEPS[index]
+	local step = PlayGiftRules.steps()[index]
 	if step == nil then
 		return {
 			state = "done",
@@ -44,7 +45,7 @@ end
 -- The gifts sit evenly along the track, so the fill goes from one gift's place to the next at the pace of its own
 -- minutes: halfway between the 10 and 20 minute gifts at 15 minutes.
 function PlayGiftViewRules.trackFill(seconds: number): number
-	local steps = PlayGiftRules.STEPS
+	local steps = PlayGiftRules.steps()
 	local count = #steps
 	if count < 2 or seconds ~= seconds or seconds <= steps[1].at then
 		return 0
@@ -56,6 +57,13 @@ function PlayGiftViewRules.trackFill(seconds: number): number
 		end
 	end
 	return 1
+end
+
+-- (playGiftSteps, issue 2550) Derek: the gifts "are not very clear as to what they actually are". Each gift on the
+-- track says what it gives under its picture: the coin count beside the coin, else the reward's short words.
+function PlayGiftViewRules.what(index: number): string
+	local step = PlayGiftRules.steps()[index]
+	return if step then CheckinViewRules.what(step.reward) else ""
 end
 
 return table.freeze(PlayGiftViewRules)

@@ -284,6 +284,8 @@ function UI.init()
 	local playerGui = player:WaitForChild("PlayerGui")
 	-- switch textInk (issue 2313): every outlined word under the PlayerGui gets the one outline for its size
 	require(script:WaitForChild("TextInk")).watch(playerGui)
+	-- (rewardBurst, issue 2568) when the player last tapped a Claim button, so its reward shows as the lively pop
+	require(script:WaitForChild("ClaimTap")).start(playerGui)
 	local hud = Instance.new("ScreenGui")
 	hud.Name = "HUD"
 	hud.ResetOnSpawn = false
@@ -401,6 +403,7 @@ function UI.init()
 		end
 	end)
 	LeaveLines.build(playerGui, hud) -- two lines around Roblox's leave screen (switch leaveLines, issue 726)
+	require(script:WaitForChild("PauseSummary")).build(playerGui, hud) -- (pauseSummary, issue 2539)
 	HeldTool.build(playerGui) -- the step's tool under the finger (switch toolCursor), its own layer in GUI space
 	ShowHow.build(playerGui, UI.anyWindowOpen) -- the show-how finger over a step left waiting (switch washShowHow, issue 1232); hides under a window (showHowClear)
 	-- the "hold to clean" hand (switch pressHand, issue 2597); required here, the top level has few locals to spare
@@ -449,6 +452,8 @@ function UI.init()
 	windows[PlayGiftLadder.WINDOW] = PlayGiftLadder.build(root)
 	-- (achievements, issue 2184) the Trophies card from its HUD button; required here to spare a local
 	windows.Achievements = require(script:WaitForChild("AchievementCard")).build(root)
+	-- (plusPerks, issue 2531) the Roblox Plus perks card from the top bar's small "+"; required here to spare a local
+	windows.Plus = require(script:WaitForChild("PlusCard")).build(root)
 	-- (hudQuick, issue 2193) picture tabs that make a few windows read as one: Pets and Looks in Cats, Supplies in
 	-- Shop, the free cat in Claim, the advent calendar in Daily, the CatPass and Trophies in Quests while
 	-- questPassAwards is off, Profile in Settings; required here to spare a top level local
@@ -826,6 +831,11 @@ end
 -- (inviteChip, issue 1776) `on`: the friend chip is the invite button now. fn() when it is tapped.
 function UI.setInvite(on: boolean)
 	HUD.setInvite(on)
+end
+
+-- (plusPerks, issue 2531) fn() when the Plus card's Get Roblox Plus is pressed (PlusController asks the server)
+function UI.onPlusGet(fn: () -> ())
+	require(script:WaitForChild("PlusCard")).onGet(fn)
 end
 
 function UI.onInvite(fn: () -> ())
@@ -1268,6 +1278,16 @@ end
 
 function UI.showLeaveLines(on: boolean)
 	LeaveLines.setShown(on)
+end
+
+-- (pauseSummary, issue 2539) The full screen summary behind Roblox's Escape menu: this visit's "+284" (nil leaves
+-- its card out) and PauseSummaryRules' Next time rows; shown and hidden at once.
+function UI.setPauseSummary(visit: string?, rows: { any })
+	require(script:WaitForChild("PauseSummary")).set(visit, rows)
+end
+
+function UI.showPauseSummary(on: boolean)
+	require(script:WaitForChild("PauseSummary")).setShown(on)
 end
 
 -- fn(helperId) when a helper's Takes button is pressed in the Helpers window.
@@ -1805,9 +1825,26 @@ local function showNextToast()
 	local pop = if LiveFlags.isOn(ToastCard.POP_FLAG)
 		then ToastCard.popOf(nextToast.text, nextToast.kind)
 		else nil
+	-- (rewardBurst, issue 2568) every claim's reward is the lively pop too: check-in, Play gifts, achievements, the
+	-- Cat Index, CatPass, Free Rewards and Claim all, known by their words or by a tap on Claim just before
+	local BurstRules = require(Shared:WaitForChild("RewardBurstRules"))
+	local burst = LiveFlags.isOn(BurstRules.FLAG)
+	local sound: string? = nil
+	if
+		burst
+		and BurstRules.isClaim(
+			nextToast.text,
+			nextToast.kind,
+			require(script:WaitForChild("ClaimTap")).ago()
+		)
+	then
+		pop = BurstRules.popFor(nextToast.text, pop)
+		sound = BurstRules.soundOf(nextToast.text)
+	end
 	local root = label.Parent
 	if pop and root and root:IsA("GuiObject") then
 		label.Visible = false
+		local words = pop -- (rewardBurst) kept narrowed for the closure below
 		local picture = ToastCard.pictureOf(nextToast.text, nextToast.icon)
 		-- (petCard, issue 1748) a crate pet's notice is the pet reveal card: it waits for the roll to finish, so it is
 		-- never hidden under the roll, and it stays until tapped
@@ -1820,25 +1857,25 @@ local function showNextToast()
 			end
 			popShown = true
 			syncControls()
-			closePop = RewardPop.show(root :: GuiObject, pop, picture, function()
+			closePop = RewardPop.show(root :: GuiObject, words, picture, function()
 				popShown = false
 				syncControls()
 				if token == toastToken then
 					closePop = nil
 					showNextToast()
 				end
-			end, card)
+			end, card, sound)
 			toastShownAt = os.clock()
 			if card then
 				return -- the card stays until "Nice!" or a tap; notices behind it wait
 			end
+			-- (rewardBurst) the lively pop is quick: it holds a short while, shorter when more wait
+			local hold = if burst then BurstRules.HOLD else RewardPop.SECONDS
+			local holdShort = if burst then BurstRules.HOLD_SHORT else RewardPop.SHORT
 			task.spawn(function()
 				while token == toastToken do
 					local shownFor = os.clock() - toastShownAt
-					if
-						shownFor >= RewardPop.SECONDS
-						or (#toastQueue > 0 and shownFor >= RewardPop.SHORT)
-					then
+					if shownFor >= hold or (#toastQueue > 0 and shownFor >= holdShort) then
 						break
 					end
 					task.wait(0.1)
