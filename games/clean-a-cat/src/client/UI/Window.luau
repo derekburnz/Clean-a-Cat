@@ -479,6 +479,7 @@ function Window.new(name: string, title: string, badgeIcon: string, root: Instan
 	sink.Text = ""
 	sink.Selectable = false
 	sink.ZIndex = 0
+	sink.Visible = LiveFlags.isOn(Window.TAP_OUT_FLAG) -- shown again as the window opens, while the switch is on
 	sink.Parent = card
 
 	local stack = frame("Stack", card)
@@ -574,6 +575,7 @@ function Window.new(name: string, title: string, badgeIcon: string, root: Instan
 	-- (coinBand) the pill steps away as this window opens and comes back as it closes; a longer title or a new
 	-- coin count can change whether the band has room for the coins
 	layer:GetPropertyChangedSignal("Visible"):Connect(function()
+		sink.Visible = LiveFlags.isOn(Window.TAP_OUT_FLAG)
 		keepOnScreen(w)
 	end)
 	heading:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
