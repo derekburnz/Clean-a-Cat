@@ -45,7 +45,8 @@ function MusicZone.start(Audio: any, isOn: () -> boolean)
 		-- from just over the head, so the floor of an upper room or a step never counts as a roof
 		local head = (root :: BasePart).Position + Vector3.new(0, 3, 0)
 		local hit = Workspace:Raycast(head, Vector3.new(0, MusicZone.ROOF_REACH, 0), params)
-		return if hit then "spa" else "outdoor"
+		local zone: Playlist.Zone = if hit then "spa" else "outdoor"
+		return zone
 	end
 
 	task.spawn(function()
