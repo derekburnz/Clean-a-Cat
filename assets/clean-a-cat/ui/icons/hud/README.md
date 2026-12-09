@@ -134,3 +134,7 @@ Pass, a sky blue globe on a wide red stand with a gold band, a tiny snowy spa an
 `hud_icons.py`). Checked at 512, 96, 48 and 24 px and as a black shape; the sheet is
 `docs/concepts/clean-a-cat/2026-12-08-gacha-globe.png`. Uploaded under the group on 2026-12-08: `rbxassetid://90344274175496`,
 in `Icons.IMAGES.GachaGlobe` in `HUD/Icons.luau`.
+
+## CatPass button (#2565)
+
+`CleanACat_Icon_Hud_CatPassTicket.png`: the CatPass's own top bar button (switch `passButton`), in place of the paw (Derek, 2026-12-09: "I don't like the paw icon. Make it more high quality one"). A fat mint pass ticket with two cat ears on its top edge, a big gold star, and a bubblegum stub past cream perforation dots, a round bite out of each end. Wide and low, no hand, no money sign, no words. Checked at 48 and 28 px and on the 44 px dark top bar circle. Made by `hud_icons.py --only CatPassTicket`. Not uploaded yet: Review-QA's image gate first, then the group upload and its id in `HUD/Icons.luau`.

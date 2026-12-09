@@ -121,6 +121,11 @@ local BANNER_BAR = 110 -- design px, the banner's bar
 -- rework it") the weekly crate leaves the tab row and the top of the window: it is one full card on the "This week"
 -- tab only, first in that tab's list, so it is seen on a phone without scrolling. Today's tab has no crate at all.
 local CRATE_ROW_FLAG = "crateRow"
+-- (switch weekCrateCard, Derek 2026-12-09: the weekly crate "image is glitched out ... I can't even tell what's inside
+-- it because the bar is overlapping") the chances badge leaves the crate picture's corner, where it sat half under the
+-- bar: the card has three clean slots, the crate picture, the words and bar, and the chances button at the right,
+-- which opens the crate's list of what is inside.
+local WEEK_CARD_FLAG = "weekCrateCard"
 local TAB_SLACK = 8 -- design px: room in a fixed tab pill for the chosen pill's outlined words (crateWeek)
 local redrawNow: () -> () = function() end -- set to redraw below (a tab tap redraws)
 
@@ -358,7 +363,11 @@ local function drawCrate(parent: Frame, order: number, s: Sizes, weekly: { Quest
 		tick.Position = UDim2.new(1, -inset, 0.5, 0)
 		tick.Size = UDim2.fromOffset(s.crateIcon, s.crateIcon)
 		Icons.draw("Check", tick)
-	elseif canSeeChances and LiveFlags.isOn(OddsBadge.FLAG) then
+	elseif
+		canSeeChances
+		and LiveFlags.isOn(OddsBadge.FLAG)
+		and not LiveFlags.isOn(WEEK_CARD_FLAG)
+	then
 		-- (oddsCorner, issue 1501) a small badge in the crate picture's corner, not a big square beside the row
 		local chances = OddsBadge.attach(gift, s.crateIcon, "See the chances in the crate")
 		chances.Activated:Connect(function()
@@ -658,8 +667,13 @@ local function redrawTabs(p: Parts, s: Sizes, scale: number, short: boolean)
 	local daily, weekly = QuestViewRules.split(entries)
 	-- (questPassAwards) Awards while the server sent tracks, Pass while a season runs
 	local extra = LiveFlags.isOn(QuestTabsViewRules.FLAG)
-	local shownTabs =
-		QuestTabsViewRules.tabs(extra, #weekly > 0, QuestTabs.hasAwards(), QuestTabs.hasPass())
+	local shownTabs = QuestTabsViewRules.tabs(
+		extra,
+		#weekly > 0,
+		QuestTabs.hasAwards(),
+		QuestTabs.hasPass(),
+		LiveFlags.isOn(QuestTabsViewRules.PASS_BUTTON) -- (passButton) the pass has its own button instead
+	)
 	tab = QuestTabsViewRules.pick(shownTabs, tab)
 	local other = tab == "awards" or tab == "pass"
 	clear(p.today)

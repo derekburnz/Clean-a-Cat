@@ -1,0 +1,1 @@
+- `claimAll` (issue 2549): Claim all on Play gifts, Achievements, Cat Index milestones and the CatPass, one combined pop. Needs Review-QA PASS and Derek's check on dev with several rewards waiting in each place. May go live once Derek has seen it on dev.

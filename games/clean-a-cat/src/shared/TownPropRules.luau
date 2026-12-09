@@ -14,6 +14,14 @@
 -- the leaderboards' four board row while topSupporters is on, so the Top Supporters list has board 4. TownMapService
 -- marks each placed prop with the asset it is (ASSET_ATTRIBUTE) and swaps it when the wanted asset changes.
 --
+-- (stationLayout, issue 2567, Derek 2026-12-09: "Certain stations are a little too close together ... the bubble is not
+-- inside the station for one, and also make it clear what they actually are. Can use writing up top") with the switch
+-- on: the mailbox and the advent board leave their squeezed spots for their own (SPREAD: turned from a gap station's
+-- spot round the fountain onto a spa's bearing, nearer the fountain, so nothing stands in the spas' walk out); each
+-- station's walk-up ring is centred on the station and circles it (bodyOf: the solid part of the model, ringRadius);
+-- every prop gets the invisible box players bump into (its body, unless it has `block` or its own barrier); and a
+-- short name floats over each (TITLES, UI/StationTitle).
+--
 -- Paths: the town has a garden path between each pair of spas, from the map's edge (PathIn<k>) to the ring in front
 -- of the spas (PathJoin<k>). A new customer starts PATH_LEAD studs up the path nearest their spa's pavement, walks
 -- to its end, along the ring to the pavement and on to their place (WalkRules.route; FigureService). Pure, so
@@ -38,6 +46,8 @@ TownPropRules.NAME_PREFIX = "Town" -- each prop is named Town<station>, so nothi
 TownPropRules.SPOT_PREFIX = "Spot_" -- as TownMapRules.SPOT_PREFIX
 TownPropRules.BLOCK_NAME = "Blocker" -- the invisible box a prop with `block` gets
 TownPropRules.ASSET_ATTRIBUTE = "TownAsset" -- on each placed prop: the asset it was cloned from
+TownPropRules.LAYOUT_FLAG = "stationLayout"
+TownPropRules.LAYOUT_ATTRIBUTE = "TownLayout" -- on each placed prop: whether it was placed with stationLayout on
 TownPropRules.PROPS = table.freeze({
 	table.freeze({
 		station = "Leaderboards",
@@ -81,7 +91,87 @@ TownPropRules.PROPS = table.freeze({
 		needs = "giftStand",
 	}),
 }) :: { Prop }
--- The frame of `station`'s spot: the town's Spot_<station> from `find` (name to world frame), nil when it has none.
+-- (stationLayout) Stations that move off their own Spot_: `from` a gap station's spot, turned `turn` degrees round the
+-- fountain (the town map's bearing: -30 is half a gap clockwise, onto the next spa's bearing) and `radius` studs out.
+-- The mailbox stood 15 degrees from the Stall and the advent board 16 from the Event Booth (both rings touched); on
+-- the spa bearings at 36 studs each is about 27 studs from its two neighbours.
+export type Spread = { from: string, turn: number, radius: number }
+TownPropRules.SPREAD = table.freeze({
+	Feedback = table.freeze({ from = "Stall", turn = -30, radius = 36 }),
+	Advent = table.freeze({ from = "EventBooth", turn = -30, radius = 36 }),
+}) :: { [string]: Spread }
+-- Two spots straight across the fountain from each other: their middle is the fountain.
+TownPropRules.ACROSS = table.freeze({ "Stall", "Board" }) :: { string }
+
+-- (stationLayout) The solid part of each asset, in its pivot's frame (Model-Agent's models, measured without their
+-- roofs, signs and floor circles): `size` and its middle `at`. `bump` false: the model has its own barrier.
+export type Body = { size: Vector3, at: Vector3, bump: boolean }
+local function body(x: number, y: number, z: number, atX: number, atZ: number, bump: boolean?): Body
+	local made: Body = {
+		size = Vector3.new(x, y, z),
+		at = Vector3.new(atX, y / 2, atZ),
+		bump = bump ~= false,
+	}
+	return made
+end
+TownPropRules.BODIES = table.freeze({
+	CleanACat_Prop_TravelStall = body(10.1, 8, 6.5, -0.15, -0.25),
+	CleanACat_Prop_EventBooth = body(8.8, 8, 5.4, 0, 0.7),
+	CleanACat_Prop_CodeStall = body(6.8, 8, 3.6, 0, -0.6),
+	CleanACat_Prop_IdeasBoard = body(9.8, 8, 1.6, 0, -0.1),
+	CleanACat_Prop_FeedbackMailbox = body(5.8, 7, 3.4, 0.1, 0.8),
+	CleanACat_Prop_AdventBoard = body(11.2, 8, 4.1, 0, -1.05),
+	CleanACat_Prop_GroupStand = body(8, 8, 7.1, 0, -0.35, false),
+	CleanACat_Prop_Leaderboards = body(32.4, 8, 2.2, 0, 0),
+	CleanACat_Prop_LeaderboardsWide = body(41.8, 8, 2.2, 0, 0),
+}) :: { [string]: Body }
+-- (stationLayout) Studs of ring past the body's longer half side, so a player touching the station's front or side
+-- stands inside its ring.
+TownPropRules.RING_MARGIN = 3
+
+-- (stationLayout) The short name over each station: what it is, in a word or two (Derek: "playable from pictures"
+-- does not mean no text; short clear text with the pictures).
+TownPropRules.TITLES = table.freeze({
+	Leaderboards = "Top Players",
+	Stall = "Pet Stall",
+	EventBooth = "Winter Event",
+	Codes = "Codes",
+	Board = "Ideas Board",
+	Feedback = "Feedback",
+	Advent = "Advent Calendar",
+	Gift = "Free Pet",
+}) :: { [string]: string }
+
+function TownPropRules.bodyOf(asset: string): Body?
+	local found: Body? = TownPropRules.BODIES[asset]
+	return found
+end
+
+-- The walk-up ring's radius round `asset`'s middle, nil when it has no body.
+function TownPropRules.ringRadius(asset: string): number?
+	local found = TownPropRules.bodyOf(asset)
+	if found == nil then
+		return nil
+	end
+	return math.max(found.size.X, found.size.Z) / 2 + TownPropRules.RING_MARGIN
+end
+
+-- The point `turn` degrees round `centre` from `from` and `radius` studs out, at `from`'s height (the map's bearing:
+-- a point at bearing a is (sin a, cos a), and a turn adds to a). Plain Vector3 maths, so specs cover it.
+function TownPropRules.spreadPoint(
+	from: Vector3,
+	centre: Vector3,
+	turn: number,
+	radius: number
+): Vector3
+	local bearing = math.atan2(from.X - centre.X, from.Z - centre.Z) + math.rad(turn)
+	return Vector3.new(
+		centre.X + math.sin(bearing) * radius,
+		from.Y,
+		centre.Z + math.cos(bearing) * radius
+	)
+end
+
 -- Townsfolk that have a Winter model (Model-Agent's CleanACat_NPC_Townsfolk_<Name>Winter), issue 2364.
 TownPropRules.WINTER_TOWNSFOLK = table.freeze({ "Bea", "Mo", "Pip", "Theo" })
 
@@ -94,7 +184,25 @@ function TownPropRules.winterLook(look: string, winter: boolean): string
 	return look
 end
 
-function TownPropRules.spotFrame(station: string, find: (string) -> CFrame?): CFrame?
+-- The frame of `station`'s spot: the town's Spot_<station> from `find` (name to world frame), nil when it has none.
+-- With `spread` (stationLayout on) a station in SPREAD stands at its own spot round the fountain instead, its -Z
+-- facing the fountain like every Spot_.
+function TownPropRules.spotFrame(
+	station: string,
+	find: (string) -> CFrame?,
+	spread: boolean?
+): CFrame?
+	local moved: Spread? = if spread then TownPropRules.SPREAD[station] else nil
+	if moved then
+		local from = find(TownPropRules.SPOT_PREFIX .. moved.from)
+		local a = find(TownPropRules.SPOT_PREFIX .. TownPropRules.ACROSS[1])
+		local b = find(TownPropRules.SPOT_PREFIX .. TownPropRules.ACROSS[2])
+		if from and a and b then
+			local centre = (a.Position + b.Position) / 2
+			local at = TownPropRules.spreadPoint(from.Position, centre, moved.turn, moved.radius)
+			return CFrame.lookAt(at, Vector3.new(centre.X, at.Y, centre.Z))
+		end
+	end
 	return find(TownPropRules.SPOT_PREFIX .. station)
 end
 
