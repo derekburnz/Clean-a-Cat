@@ -1,0 +1,1 @@
+- `bowSeat` (issue 2599): bows and tools sit on the table stands instead of hanging over them. Client only. Live after Derek has seen the tools and the bows on the table on dev.

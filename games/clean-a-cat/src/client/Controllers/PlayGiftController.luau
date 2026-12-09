@@ -11,6 +11,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local ClaimAllRules = require(Shared:WaitForChild("ClaimAllRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local PlayGiftRules = require(Shared:WaitForChild("PlayGiftRules"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
@@ -53,6 +54,12 @@ function PlayGiftController.Start()
 	PlayGiftLadder.onClaim(function()
 		if LiveFlags.isOn(PlayGiftRules.FLAG) then
 			Remotes.event(PlayGiftRules.REMOTE):FireServer()
+		end
+	end)
+	-- (claimAll, issue 2549) Claim all asks for every waiting gift; the server pays each whose time has come
+	PlayGiftLadder.onClaimAll(function()
+		if LiveFlags.isOn(PlayGiftRules.FLAG) and LiveFlags.isOn(ClaimAllRules.FLAG) then
+			Remotes.event(ClaimAllRules.REMOTE):FireServer("playGifts")
 		end
 	end)
 	-- the card is a UI window ("PlayGifts"): UI.open closes the others, so two never stand on each other

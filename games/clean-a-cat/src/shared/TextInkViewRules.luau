@@ -19,12 +19,19 @@
 --                                                 how tall words are drawn, in design px: TextSize, or for TextScaled
 --                                                 words their drawn height (TextBounds, in screen px) over the UIScale
 --   TextInkViewRules.closes(thickness, size)      whether an outline closes every hole at that size (the UI gate)
+--   TextInkViewRules.luminance(r, g, b)           a colour's light (0 to 1, sRGB channels 0 to 1), as the UI gate reads it
+--   TextInkViewRules.hidesHoles(words, box)       whether a box's colour (luminance) is so near the words' that their
+--                                                 holes vanish into it (white words on a cream pill: a 9 reads as a
+--                                                 blob, Derek 2026-12-09): such words get the rule like words over the world
 local TextInkViewRules = {}
 
 TextInkViewRules.FLAG = "textInk"
 TextInkViewRules.SHARE = 0.2 -- of the text size
 -- a box at most this see-through is solid: words on it show its colour through their holes, so TextInk leaves them
 TextInkViewRules.SOLID = 0.5
+-- a box under this contrast with its words (WCAG ratio) shows no hole: white on cream is 1.1, on yellow 1.4, on the
+-- green or blue buttons 2 and more (those keep their window's calm outline, decision 1859)
+TextInkViewRules.PALE = 1.5
 TextInkViewRules.LEAST = 2 -- design px: the thinnest outline, so small words keep an edge on a busy picture
 
 function TextInkViewRules.thickness(size: number): number
@@ -46,6 +53,19 @@ end
 -- `slack` design px under the rule still counts (TextScaled words are measured, so a rounding apart is the same).
 function TextInkViewRules.closes(thickness: number, size: number, slack: number?): boolean
 	return thickness + (slack or 0) >= size * TextInkViewRules.SHARE - 1e-6
+end
+
+local function linear(c: number): number
+	return if c <= 0.03928 then c / 12.92 else ((c + 0.055) / 1.055) ^ 2.4
+end
+
+function TextInkViewRules.luminance(r: number, g: number, b: number): number
+	return 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b)
+end
+
+function TextInkViewRules.hidesHoles(words: number, box: number): boolean
+	local hi, lo = math.max(words, box), math.min(words, box)
+	return (hi + 0.05) / (lo + 0.05) < TextInkViewRules.PALE
 end
 
 return TextInkViewRules

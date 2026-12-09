@@ -93,6 +93,7 @@ local ROW_ICONS = {
 	bow = "Bow",
 	pass = "Coins", -- 2x Coins and the Golden Sponge (switch passes)
 	friends = "Helper", -- "Friends here", the friend bonus (switch friendBonus, issue 520)
+	plus = "PlusMark", -- "Roblox Plus", the members' coins (switch plusPerks, issue 2531): the gold + drawn in code
 } :: { [string]: string }
 local GREEN_TOP, GREEN_BOTTOM = Color3.fromHex("7BE85A"), Color3.fromHex("3DBF3F")
 local RED_TOP, RED_BOTTOM = Color3.fromHex("FF7062"), Color3.fromHex("E83A3A")
@@ -922,6 +923,7 @@ function Recap.build(root: Frame)
 	backdrop.Size = UDim2.fromScale(1.5, 1.5)
 	backdrop.BackgroundTransparency = 0.58
 	backdrop.BackgroundColor3 = BACKDROP
+	backdrop:SetAttribute("WarmDim", true) -- (warmTheme, issue 2543) a plain charcoal dim, not a purple tint
 	backdrop.Active = true
 
 	-- The screen scale goes on a see-through holder the size of the layer, scaled about the point the piece is

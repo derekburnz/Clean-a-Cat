@@ -179,6 +179,13 @@ end
 
 function WindowController.Init(_controllers: { [string]: any }) end
 
+-- (pauseSummary, issue 2539) How many cats sit in the window by the server's newest list: 0 while the switch is off
+-- or no list came yet. Read only; the pause summary works out what they tip while away from it.
+function WindowController.count(): number
+	local list = lastResidents
+	return if type(list) == "table" then #(list :: { unknown }) else 0
+end
+
 function WindowController.Start()
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. FLAG):Connect(refresh)
 	-- The plot placed or taken away: cushions and cats are drawn again at the new spots.

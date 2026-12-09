@@ -10,7 +10,10 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local Workspace = game:GetService("Workspace")
 
+local BowTableRules =
+	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("BowTableRules"))
 local ClawSnipRules =
 	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ClawSnipRules"))
 local LiveFlags = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LiveFlags"))
@@ -95,6 +98,18 @@ local function shotFor(where: CFrame, cat: Model?): CFrame
 		local distance = WashScreenRules.frontDistance(size.Y, fov)
 		local look = box.Position + Vector3.yAxis * WashScreenRules.frontLookUp(distance, fov)
 		local from = WashScreenRules.frontFrom(look, facingOf(cat, where), distance, eyeHeight(cat))
+		-- (switch toolTableRight, issue 2599) the tool table stands on the cat's right: on a narrow screen the shot
+		-- slides right just enough that its far end stays on the screen (BowTableRules.rightPan; none on 16:9)
+		local camera = Workspace.CurrentCamera
+		if camera and LiveFlags.isOn(BowTableRules.RIGHT_FLAG) then
+			local flat = Vector3.new(look.X - from.X, 0, look.Z - from.Z)
+			if flat.Magnitude > 0.01 then
+				local pan = BowTableRules.rightPan(flat.Magnitude, fov, camera.ViewportSize)
+				local right = flat.Unit:Cross(Vector3.yAxis) * pan
+				from += right
+				look += right
+			end
+		end
 		return CFrame.lookAt(from, look)
 	end
 	local look = where.Position + Vector3.yAxis * WashCamera.SCENE.lookUp

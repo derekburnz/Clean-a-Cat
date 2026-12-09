@@ -1,0 +1,288 @@
+--!strict
+-- TownGiftRules: the Christmas town gifts (issues 2560, 2562, 2563; claim 2559). Derek, 2026-12-09: "little gifts
+-- that appear around the map ... they can see the red exclamation mark, and if they go and pick them up, it gives
+-- them random rewards from crates to OP pets", "make sure there's a max of how much gifts can actually spawn around
+-- the server ... or people AFK on private servers and get a lot of them", "make gifts disappear after a decent amount
+-- of time, unless people are within a certain vicinity".
+--
+-- Behind the switch townGifts with christmasEvent, only inside the Winter Bells dates (ChristmasRules) and only while
+-- the town ring is the placed layout. TownGiftService spawns gift boxes on the ring, at most `cap(active)` at once:
+-- PER_ACTIVE for each active player (moved MOVED_STUDS in the last IDLE_SECONDS), never more than MAX_GIFTS, so a
+-- server where every player is idle gets none. A gift goes after LIFETIME seconds unless a player is within
+-- KEEP_NEAR studs, and after HARD_LIFETIME whatever, so one that fell out of reach always goes.
+-- An active player who walks within REACH studs picks it up (the server checks; no client remote). Each player gets at
+-- most DAILY_CAP a UTC day (saved, so rejoining does not reset it) and one each COOLDOWN seconds.
+-- The reward is rolled on the server from REWARDS, whose chances add up to 100 and are shown in full on the
+-- pop-up's info card (oddsRows). Free: nothing here costs Robux or bells. Pure, so tests/specs covers it.
+local TownGiftRules = {}
+
+TownGiftRules.FLAG = "townGifts"
+TownGiftRules.EVENT_FLAG = "christmasEvent"
+TownGiftRules.REMOTE = "TownGiftOpened" -- server to client: (rewardId: string, at: Vector3, left: number)
+TownGiftRules.FOLDER = "TownGifts" -- Workspace.TownGifts holds the gift models
+TownGiftRules.ASSET = "CleanACat_Prop_TownGift" -- Model-Agent's model (issue 2561); a parts stand-in until it lands
+TownGiftRules.GIFT_ATTRIBUTE = "TownGift" -- on each gift model: its id
+
+TownGiftRules.MAX_GIFTS = 6 -- never more in one server at once
+TownGiftRules.PER_ACTIVE = 2 -- gifts allowed for each active player, up to MAX_GIFTS
+TownGiftRules.SPAWN_EVERY = 45 -- seconds between new gifts while under the cap
+TownGiftRules.LIFETIME = 240 -- seconds a gift stays with nobody near
+TownGiftRules.HARD_LIFETIME = 900 -- seconds a gift stays at most, even with a player near
+TownGiftRules.KEEP_NEAR = 45 -- studs: a player this near keeps a gift past LIFETIME
+TownGiftRules.REACH = 6 -- studs, flat: walking this near picks it up
+TownGiftRules.COOLDOWN = 20 -- seconds between one player's pickups
+TownGiftRules.DAILY_CAP = 12 -- pickups a player gets each UTC day
+TownGiftRules.IDLE_SECONDS = 120 -- a player who has not moved for this long is idle
+TownGiftRules.MOVED_STUDS = 4 -- moving this far counts as active
+TownGiftRules.MIN_GAP = 30 -- studs between two gifts
+TownGiftRules.INNER = 28 -- studs from the town's centre: the fountain stays clear
+TownGiftRules.OUTER = 108 -- studs from the town's centre: the spas' fronts stay clear
+TownGiftRules.SIGHT = 90 -- studs: inside their own spa a player sees the ! only this near (client)
+TownGiftRules.SPA_RADIUS = 48 -- studs from the own plot's pivot that count as inside the spa (client)
+
+export type Rarity = "Common" | "Uncommon" | "Rare" | "Epic" | "Legendary"
+export type Reward = {
+	id: string,
+	chance: number, -- percent; all add up to 100
+	rarity: Rarity,
+	text: string, -- what the pop-up says
+	icon: string, -- the HUD icon (Icons.IMAGES), or a pet's portrait when `pet`
+	coins: number?,
+	supply: string?, -- a SupplyRules item
+	uses: number?,
+	crate: string?, -- a CrateRules kind
+	pet: string?, -- a CrateRules pet kind, given at star 1
+	worth: number?, -- coins instead when the crate or pet cannot be given (switch pets off)
+}
+
+local function reward(entry: Reward): Reward
+	return table.freeze(entry) :: Reward
+end
+
+-- In the order the info card lists them: most common first.
+TownGiftRules.REWARDS = table.freeze({
+	reward({
+		id = "coinsSmall",
+		chance = 32,
+		rarity = "Common",
+		text = "150 coins",
+		icon = "Coins",
+		coins = 150,
+	}),
+	reward({
+		id = "shampoo",
+		chance = 14,
+		rarity = "Uncommon",
+		text = "3 Bubble Shampoo",
+		icon = "SupplyShampoo",
+		supply = "BubbleShampoo",
+		uses = 3,
+	}),
+	reward({
+		id = "coinsBig",
+		chance = 18,
+		rarity = "Rare",
+		text = "400 coins",
+		icon = "Coins",
+		coins = 400,
+	}),
+	reward({
+		id = "crate",
+		chance = 18,
+		rarity = "Rare",
+		text = "Bubble Crate",
+		icon = "CrateBubble",
+		crate = "normal",
+		worth = 300,
+	}),
+	reward({
+		id = "royalCrate",
+		chance = 10,
+		rarity = "Epic",
+		text = "Royal Crate",
+		icon = "CrateRoyal",
+		crate = "good",
+		worth = 600,
+	}),
+	reward({
+		id = "dragon",
+		chance = 6,
+		rarity = "Epic",
+		text = "Dragon pet",
+		icon = "Dragon",
+		pet = "Dragon",
+		worth = 1500,
+	}),
+	reward({
+		id = "blaze",
+		chance = 2,
+		rarity = "Legendary",
+		text = "Blaze pet",
+		icon = "Blaze",
+		pet = "Blaze",
+		worth = 4000,
+	}),
+}) :: { Reward }
+
+local RANK: { [string]: number } = { Common = 1, Uncommon = 2, Rare = 3, Epic = 4, Legendary = 5 }
+
+function TownGiftRules.rank(rarity: string): number
+	return RANK[rarity] or 1
+end
+
+-- Whether gifts may spawn: both switches on, inside the event's dates (`inDates`) and the ring placed.
+function TownGiftRules.running(
+	on: boolean,
+	eventOn: boolean,
+	inDates: boolean,
+	ring: boolean
+): boolean
+	return on and eventOn and inDates and ring
+end
+
+-- How many gifts may stand at once with `active` active players.
+function TownGiftRules.cap(active: number): number
+	return math.clamp(math.floor(active) * TownGiftRules.PER_ACTIVE, 0, TownGiftRules.MAX_GIFTS)
+end
+
+-- Whether a player last moved at `movedAt` is active at `now`.
+function TownGiftRules.active(movedAt: number?, now: number): boolean
+	return movedAt ~= nil and now - movedAt < TownGiftRules.IDLE_SECONDS
+end
+
+-- Whether a gift `age` seconds old goes now, with a player within KEEP_NEAR (`near`) or not.
+function TownGiftRules.expired(age: number, near: boolean): boolean
+	if age >= TownGiftRules.HARD_LIFETIME then
+		return true
+	end
+	return age >= TownGiftRules.LIFETIME and not near
+end
+
+export type Day = { day: number, count: number }
+
+-- A save's townGifts, cleaned and moved to the UTC day of `now`: a new day starts the count again.
+function TownGiftRules.today(raw: unknown, now: number): Day
+	local day = now // 86400
+	if type(raw) == "table" then
+		local old = raw :: { [string]: unknown }
+		local count = old.count
+		if old.day == day and type(count) == "number" and count == count then
+			return { day = day, count = math.clamp(math.floor(count), 0, TownGiftRules.DAILY_CAP) }
+		end
+	end
+	return { day = day, count = 0 }
+end
+
+-- Why a player may not pick up a gift now, or nil when they may: "cap" (today's are all taken), "wait" (cooldown).
+function TownGiftRules.blocked(day: Day, lastClaim: number?, now: number): ("cap" | "wait")?
+	if day.count >= TownGiftRules.DAILY_CAP then
+		return "cap"
+	end
+	if lastClaim ~= nil and now - lastClaim < TownGiftRules.COOLDOWN then
+		return "wait"
+	end
+	return nil
+end
+
+-- The reward a roll `r` in [0, 1) lands on, by the shown chances.
+function TownGiftRules.pick(r: number): Reward
+	local at = math.clamp(r, 0, 0.999999) * 100
+	local sum = 0
+	for _, entry in TownGiftRules.REWARDS do
+		sum += entry.chance
+		if at < sum then
+			return entry
+		end
+	end
+	return TownGiftRules.REWARDS[#TownGiftRules.REWARDS]
+end
+
+-- The reward with `id`, or nil (the client checks what the server sent).
+function TownGiftRules.byId(id: unknown): Reward?
+	if type(id) ~= "string" then
+		return nil
+	end
+	for _, entry in TownGiftRules.REWARDS do
+		if entry.id == id then
+			return entry
+		end
+	end
+	return nil
+end
+
+-- The info card's rows: picture, words and the chance as the card prints it.
+export type OddsRow = { icon: string, text: string, rarity: Rarity, chance: string, pet: string? }
+function TownGiftRules.oddsRows(): { OddsRow }
+	local rows = {}
+	for _, entry in TownGiftRules.REWARDS do
+		table.insert(rows, {
+			icon = entry.icon,
+			text = entry.text,
+			rarity = entry.rarity,
+			chance = `{entry.chance}%`,
+			pet = entry.pet,
+		})
+	end
+	return rows
+end
+
+-- A point on the town's ground ring for the spawner to try: `a` and `b` in [0, 1) pick the angle and the distance
+-- (spread evenly over the ring's area), around `centre`.
+function TownGiftRules.ringPoint(centre: Vector3, a: number, b: number): Vector3
+	local angle = a * math.pi * 2
+	local inner2, outer2 = TownGiftRules.INNER ^ 2, TownGiftRules.OUTER ^ 2
+	local radius = math.sqrt(inner2 + b * (outer2 - inner2))
+	return centre + Vector3.new(math.cos(angle) * radius, 0, math.sin(angle) * radius)
+end
+
+-- Whether `point` is at least MIN_GAP studs (flat) from every one of `others`.
+function TownGiftRules.farEnough(point: Vector3, others: { Vector3 }): boolean
+	for _, other in others do
+		if
+			Vector3.new(point.X - other.X, 0, point.Z - other.Z).Magnitude < TownGiftRules.MIN_GAP
+		then
+			return false
+		end
+	end
+	return true
+end
+
+-- Whether `feet` is within `studs` (flat) of `at`.
+function TownGiftRules.within(feet: Vector3, at: Vector3, studs: number): boolean
+	return Vector3.new(feet.X - at.X, 0, feet.Z - at.Z).Magnitude <= studs
+end
+
+-- (client) Whether a player whose feet are at `feet` sees the ! over a gift at `at`: always while outside their own
+-- spa (`spa` is their plot's pivot, nil when they have none), else only within SIGHT.
+function TownGiftRules.markerShown(feet: Vector3?, at: Vector3, spa: Vector3?): boolean
+	if feet == nil then
+		return false
+	end
+	local inside = spa ~= nil and TownGiftRules.within(feet, spa, TownGiftRules.SPA_RADIUS)
+	return not inside or TownGiftRules.within(feet, at, TownGiftRules.SIGHT)
+end
+
+-- (client) The roll strip: `count` reward ids ending a few cards past `stop`, with the reward `won` at `stop`.
+-- `r()` gives numbers in [0, 1). The cards beside the stop are never rarer than the reward won, so there is no near
+-- miss (the same rule as the crate roll, RollRules).
+function TownGiftRules.strip(won: Reward, count: number, stop: number, r: () -> number): { string }
+	local ids = {}
+	local plain = {}
+	for _, entry in TownGiftRules.REWARDS do
+		if TownGiftRules.rank(entry.rarity) <= TownGiftRules.rank(won.rarity) then
+			table.insert(plain, entry.id)
+		end
+	end
+	for index = 1, count do
+		if index == stop then
+			table.insert(ids, won.id)
+		elseif math.abs(index - stop) <= 1 then
+			table.insert(ids, plain[math.clamp(math.floor(r() * #plain) + 1, 1, #plain)])
+		else
+			table.insert(ids, TownGiftRules.pick(r()).id)
+		end
+	end
+	return ids
+end
+
+return TownGiftRules

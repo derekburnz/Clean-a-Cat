@@ -1,0 +1,1 @@
+- `buildProgress` (issue 2609): progress bar on build pills, first builds 10 s at most, no Finish now under 60 s left. Needs buildPin for the bar in the window. May go live once Derek has watched a fresh save build its first tubs on dev.

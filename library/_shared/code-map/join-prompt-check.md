@@ -1,0 +1,1 @@
+- Join prompt on the free reward board's Check (switch joinPromptCheck, issue 2602): `src/client/Controllers/GiftController.luau` (joinThenVerify), `src/client/Controllers/GiftCardController.luau` (board tap), `src/server/Services/GiftService.luau` (onVerify, inGroupFresh), `src/shared/GiftRules.luau` (JOIN_PROMPT_FLAG, PROMPT_COOLDOWN)

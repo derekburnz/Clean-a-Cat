@@ -134,6 +134,30 @@ def _post_box(b):
     _envelope(b, x - 0.5, x + 0.5, py + 0.16, py + 0.84, zb + 0.05, 1)
 
 
+def _square_box(b):
+    """The map pin's post box (issue 2465): a square red box with a flat top, in place of the pillar box, whose upright
+    rounded body with a knob on top fails the image gate. A dark foot, the body with two gold bands, a flat lid a
+    little wider than the body, the hooded slot with a letter going in, and the envelope plate. Drawn for the pin
+    only: the game's stand keeps its pillar box."""
+    x, z, y0 = BOX_X, BOX_Z, PL_H
+    hw, hd, h = 0.95, 0.8, 2.7
+    top = y0 + h
+    b.span((x - hw - 0.12, y0 - 0.02, z - hd - 0.12), (x + hw + 0.12, y0 + 0.3, z + hd + 0.12), INK)   # the foot
+    b.span((x - hw, y0 + 0.28, z - hd), (x + hw, top, z + hd), RED)                                    # the body
+    for ya in (y0 + 0.5, top - 0.36):                                                                  # its bands
+        b.span((x - hw - 0.04, ya, z - hd - 0.04), (x + hw + 0.04, ya + 0.14, z + hd + 0.04), GOLD)
+    b.span((x - hw - 0.16, top - 0.02, z - hd - 0.16), (x + hw + 0.16, top + 0.26, z + hd + 0.16), RED)  # the lid
+    zf = z - hd
+    sy = top - 0.85
+    b.span((x - 0.5, sy, zf - 0.05), (x + 0.5, sy + 0.18, zf + 0.2), INK)                             # the slot
+    b.span((x - 0.6, sy + 0.16, zf - 0.17), (x + 0.6, sy + 0.3, zf + 0.2), RED)                       # its hood
+    b.span((x - 0.3, sy + 0.05, zf - 0.36), (x + 0.34, sy + 0.11, zf + 0.1), WHITE)                   # a letter
+    b.span((x + 0.12, sy + 0.1, zf - 0.33), (x + 0.26, sy + 0.125, zf - 0.19), PINK)                  # its stamp
+    py = y0 + 0.8
+    b.span((x - 0.68, py, zf - 0.05), (x + 0.68, py + 1.0, zf + 0.1), CREAM)                          # the plate
+    _envelope(b, x - 0.5, x + 0.5, py + 0.16, py + 0.84, zf - 0.05, -1)
+
+
 def _board(b, bulb):
     """A teal board on two dark posts with gold caps: FEEDBACK over TELL US!, read from both sides, a lamp over it."""
     z, y0, y1, hw = BOARD_Z, BOARD_Y0, BOARD_Y1, BOARD_HW
@@ -237,10 +261,14 @@ def _keeper_at():
     return -(P_X + P2_DX), y - stand_cats.GAP - (sy / 2 - cy) * k, stand_cats.top_for(KEEPER, FEET), y
 
 
-def build(mat):
+def build(mat, square=False):
+    """The stand. `square` draws the town map pin's square post box (issue 2465) in place of the pillar box."""
     b, bulb, pad, glow, icon, box = RB(), RB(), RB(), RB(), RB(), RB()
     _plinth(b)
-    _post_box(b)
+    if square:
+        _square_box(b)
+    else:
+        _post_box(b)
     _board(b, bulb)
     _parcels(b)
     _crate(b)
@@ -270,6 +298,11 @@ def rbx_extras():
             (NAME, "Stand", Matrix.Translation(Vector(RB.p(0.0, 0.0, RING_Z))))]
     return {"attachments": atts, "nest": {"_Keeper_Prop": "_Keeper_Head"},
             "attributes": {"RingRadius": {"Float64": RING_R}, "KeeperScale": {"Float64": float(KEEPER["scale"])}}}
+
+
+def build_pin(mat):
+    """The town map pin's stand (ui_renders.TOWN_PINS "Feedback"): the square post box in place of the pillar box."""
+    return build(mat, square=True)
 
 
 ASSETS = {NAME: (build, 6000)}

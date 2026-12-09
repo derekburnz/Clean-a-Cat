@@ -46,6 +46,7 @@ local QuestViewRules = require(Shared:WaitForChild("QuestViewRules"))
 --                                     line's `ready`), else "go"; id is the step's id
 local Icons = require(script.Parent:WaitForChild("Icons"))
 local Kit = require(script.Parent.Parent:WaitForChild("Kit"))
+local TipLine = require(script.Parent:WaitForChild("TipLine"))
 
 local QuestTracker = {}
 
@@ -152,6 +153,10 @@ end
 -- Switch trackerClear (issue 1289): while any window is open the tracker steps away, so a window's close X never sits
 -- over its first line (Sync on 1250: the Settings card's X on desktop). UI.syncControls calls setCovered.
 QuestTracker.CLEAR_FLAG = "trackerClear"
+-- Switch oneTracker (issue 2485, Studio look check on dev at 667 x 375: "two goal trackers at once", the opening's
+-- "1/3 Open the box" pill and "Goal 2/26 Hire Jo" under the coins): while the tutorial's tip line shows a step, this
+-- card waits, so there is one goal on screen at a time; it comes back when the tip goes.
+QuestTracker.ONE_FLAG = "oneTracker"
 local covered = false
 local calm = false -- (switch firstCalm, issue 2005) true until the first cat is washed: the card waits
 
@@ -196,6 +201,9 @@ function QuestTracker.isShown(): boolean
 		return false
 	end
 	if focus or calm then
+		return false
+	end
+	if TipLine.isShown() and LiveFlags.isOn(QuestTracker.ONE_FLAG) then
 		return false
 	end
 	return guiding() or (flagsOn() and QuestViewRules.tracker(entries).mode ~= "none")
@@ -492,6 +500,16 @@ function QuestTracker.build(root: Instance)
 	holder.Size = UDim2.fromOffset(0, 0)
 	holder.Visible = false
 	holder.Parent = root
+	-- (oneTracker) the card waits while the tip line shows a step: redrawn only when the tip comes or goes, since the
+	-- tip line also reports every size change and a redraw on each one made the card flicker
+	local tipShown = TipLine.isShown()
+	TipLine.onChanged(function()
+		local now = TipLine.isShown()
+		if now ~= tipShown then
+			tipShown = now
+			redraw()
+		end
+	end)
 	local scale = Instance.new("UIScale")
 	scale.Name = "HudScale"
 	scale.Parent = holder

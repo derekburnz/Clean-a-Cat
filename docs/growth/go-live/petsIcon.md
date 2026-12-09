@@ -1,0 +1,1 @@
+- `petsIcon` (issue 2577): needs `hudQuick` and `topIconRow`. Pets gets its own round icon in the top row before Looks; the Cats window shows the Index alone (no Pets or Looks tabs). The Pets icon wears the crates "!" itself. Client only. Live after Derek has tapped the Pets and Looks icons on dev on his phone and the top row still clears Roblox's buttons.

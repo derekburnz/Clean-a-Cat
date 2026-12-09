@@ -10,6 +10,15 @@ RinseRules.FLAG = "rinseLocal"
 RinseRules.REACH = 0.6 -- share of the usual rinse reach that still gets wet
 RinseRules.EDGE = 0.15 -- weight a puff right at the edge of the reach still gets, against 1 at the aim
 RinseRules.STAGGER = 0.05 -- seconds between two leftover puffs popping at a full bar
+-- (switch foamTidy, issue 2599) Derek on dev, 2026-12-09: "because their is more foam now adjust it so the minigame
+-- takes a proper amount of time/cleaning each side and the water gun actually clears better". The foam coat
+-- (foamCoat) covers the whole cat, but the puffs the rinse counts sit where the player rubbed, and REACH left the
+-- spray about half a stud wide: water on plain foam often cleared nothing. With the switch the spray reaches
+-- TIDY_REACH of the usual (still weighted to the aim), and a puff takes TIDY_SOAK seconds of spray to itself, so the
+-- whole rinse is about 14 x 0.32 = 4.5 s of spraying, a little over 2 s on each side (the cat turns half way).
+RinseRules.TIDY_FLAG = "foamTidy"
+RinseRules.TIDY_REACH = 1.6
+RinseRules.TIDY_SOAK = 0.32
 
 -- The weight of a puff `dist` studs from the aim with a reach of `reach`: 1 at the aim, EDGE at the edge, 0 past it.
 function RinseRules.weight(dist: number, reach: number): number
