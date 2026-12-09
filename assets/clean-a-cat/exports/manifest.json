@@ -124143,6 +124143,325 @@
   }
  },
  {
+  "name": "CleanACat_Decor_SignFlowers",
+  "category": "Decor",
+  "module": "sign_decor",
+  "objects": [
+   "CleanACat_Decor_SignFlowers"
+  ],
+  "triangles": 372,
+  "budget": 2400,
+  "parts": 31,
+  "size_studs": {
+   "x": 4.5,
+   "y": 0.76,
+   "z": 1.3
+  },
+  "size_roblox": [
+   4.5,
+   1.3,
+   0.76
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [
+    "pivot",
+    "centered"
+   ],
+   "qa_accepted": {
+    "pivot off the floor": 1
+   },
+   "checks": {
+    "budget": "372/2400 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "186 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=-4.66 (want 0)",
+    "centered": "footprint center x=0.00 y=-0.81",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  }
+ },
+ {
+  "name": "CleanACat_Decor_SignGold",
+  "category": "Decor",
+  "module": "sign_decor",
+  "objects": [
+   "CleanACat_Decor_SignGold"
+  ],
+  "triangles": 96,
+  "budget": 2400,
+  "parts": 8,
+  "size_studs": {
+   "x": 6.22,
+   "y": 0.27,
+   "z": 2.57
+  },
+  "size_roblox": [
+   6.22,
+   2.57,
+   0.27
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [
+    "pivot",
+    "centered"
+   ],
+   "qa_accepted": {
+    "pivot off the floor": 1
+   },
+   "checks": {
+    "budget": "96/2400 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "48 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=-1.28 (want 0)",
+    "centered": "footprint center x=0.00 y=-0.12",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  }
+ },
+ {
+  "name": "CleanACat_Decor_SignIcicles",
+  "category": "Decor",
+  "module": "sign_decor",
+  "objects": [
+   "CleanACat_Decor_SignIcicles"
+  ],
+  "triangles": 264,
+  "budget": 2400,
+  "parts": 22,
+  "size_studs": {
+   "x": 5.87,
+   "y": 0.21,
+   "z": 0.77
+  },
+  "size_roblox": [
+   5.87,
+   0.77,
+   0.21
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [
+    "pivot",
+    "centered"
+   ],
+   "qa_accepted": {
+    "pivot off the floor": 1
+   },
+   "checks": {
+    "budget": "264/2400 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "132 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=-1.99 (want 0)",
+    "centered": "footprint center x=0.00 y=0.21",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  }
+ },
+ {
+  "name": "CleanACat_Decor_SignLights",
+  "category": "Decor",
+  "module": "sign_decor",
+  "objects": [
+   "CleanACat_Decor_SignLights",
+   "CleanACat_Decor_SignLights_Glow"
+  ],
+  "triangles": 192,
+  "budget": 2400,
+  "parts": 16,
+  "size_studs": {
+   "x": 6.66,
+   "y": 0.26,
+   "z": 0.82
+  },
+  "size_roblox": [
+   6.66,
+   0.82,
+   0.26
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [
+    "pivot",
+    "centered"
+   ],
+   "qa_accepted": {
+    "pivot off the floor": 1
+   },
+   "checks": {
+    "budget": "192/2400 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "96 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=-2.72 (want 0)",
+    "centered": "footprint center x=0.00 y=-0.07",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  }
+ },
+ {
+  "name": "CleanACat_Decor_SignNeon",
+  "category": "Decor",
+  "module": "sign_decor",
+  "objects": [
+   "CleanACat_Decor_SignNeon",
+   "CleanACat_Decor_SignNeon_Glow"
+  ],
+  "triangles": 96,
+  "budget": 2400,
+  "parts": 8,
+  "size_studs": {
+   "x": 6.05,
+   "y": 0.2,
+   "z": 2.4
+  },
+  "size_roblox": [
+   6.05,
+   2.4,
+   0.2
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [
+    "pivot",
+    "centered"
+   ],
+   "qa_accepted": {
+    "pivot off the floor": 1
+   },
+   "checks": {
+    "budget": "96/2400 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "48 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=-1.20 (want 0)",
+    "centered": "footprint center x=0.00 y=-0.08",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  }
+ },
+ {
+  "name": "CleanACat_Decor_SignPine",
+  "category": "Decor",
+  "module": "sign_decor",
+  "objects": [
+   "CleanACat_Decor_SignPine",
+   "CleanACat_Decor_SignPine_Glow"
+  ],
+  "triangles": 264,
+  "budget": 2400,
+  "parts": 22,
+  "size_studs": {
+   "x": 1.82,
+   "y": 1.82,
+   "z": 2.84
+  },
+  "size_roblox": [
+   1.82,
+   2.84,
+   1.82
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [
+    "pivot",
+    "centered"
+   ],
+   "qa_accepted": {
+    "pivot off the floor": 1
+   },
+   "checks": {
+    "budget": "264/2400 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "132 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=-4.69 (want 0)",
+    "centered": "footprint center x=-5.30 y=0.21",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  }
+ },
+ {
+  "name": "CleanACat_Decor_SignWreath",
+  "category": "Decor",
+  "module": "sign_decor",
+  "objects": [
+   "CleanACat_Decor_SignWreath",
+   "CleanACat_Decor_SignWreath_Glow"
+  ],
+  "triangles": 192,
+  "budget": 2400,
+  "parts": 16,
+  "size_studs": {
+   "x": 1.93,
+   "y": 0.55,
+   "z": 1.95
+  },
+  "size_roblox": [
+   1.93,
+   1.95,
+   0.55
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [
+    "pivot",
+    "centered"
+   ],
+   "qa_accepted": {
+    "pivot off the floor": 1
+   },
+   "checks": {
+    "budget": "192/2400 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "96 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=1.48 (want 0)",
+    "centered": "footprint center x=0.00 y=0.09",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  }
+ },
+ {
   "name": "CleanACat_NPC_Builder",
   "category": "NPC",
   "module": "npc_builder",
@@ -133893,9 +134212,9 @@
    "CleanACat_Area_TownWinter_Street_Glow",
    "CleanACat_Area_TownWinter_Windows_Glow"
   ],
-  "triangles": 32188,
+  "triangles": 31324,
   "budget": 33000,
-  "parts": 2008,
+  "parts": 1936,
   "size_studs": {
    "x": 1282.0,
    "y": 1282.0,
@@ -133920,10 +134239,10 @@
     "pivot off the floor": 1
    },
    "checks": {
-    "budget": "32188/33000 tris",
+    "budget": "31324/33000 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "17600 faces on swatch centers",
+    "uv": "17168 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=-140.29 (want 0)",
     "centered": "footprint center x=0.00 y=0.00",
