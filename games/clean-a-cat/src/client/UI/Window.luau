@@ -233,7 +233,11 @@ local coveringTucked = false
 local function showChip(w: Window, show: boolean, tucked: boolean, width: number)
 	local chip = w.coins
 	local source = Window.coinText
-	local label = if show and source and not LiveFlags.isOn(Window.NO_COINS_FLAG) then source() else nil
+	local label = if show
+			and source
+			and not LiveFlags.isOn(Window.NO_COINS_FLAG)
+		then source()
+		else nil
 	if label == nil then
 		chip.Visible = false
 		return

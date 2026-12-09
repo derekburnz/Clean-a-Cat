@@ -28,10 +28,24 @@ return function()
 
 	describe("WarmThemeRules (warmTheme, issue 2543)", function()
 		it("finds the purples the windows use and nothing else", function()
-			for _, hex in { "45226B", "6C4F86", "9A7FBA", "DCC8F2", "E7DBFF", "6A3A9E", "F1E9FB", "241038" } do
+			for _, hex in
+				{ "45226B", "6C4F86", "9A7FBA", "DCC8F2", "E7DBFF", "6A3A9E", "F1E9FB", "241038" }
+			do
 				expect(WarmThemeRules.isPurple(Color3.fromHex(hex))).to.equal(true)
 			end
-			for _, hex in { "FFFFFF", "FFF6EC", "ECDCCA", "F6A9C9", "FFC94D", "3FA868", "E83A3A", "5FA8FF", "8E97B2" } do
+			for _, hex in
+				{
+					"FFFFFF",
+					"FFF6EC",
+					"ECDCCA",
+					"F6A9C9",
+					"FFC94D",
+					"3FA868",
+					"E83A3A",
+					"5FA8FF",
+					"8E97B2",
+				}
+			do
 				expect(WarmThemeRules.isPurple(Color3.fromHex(hex))).to.equal(false)
 			end
 		end)
@@ -51,7 +65,9 @@ return function()
 		end)
 
 		it("turns every purple warm, and a second pass changes nothing", function()
-			for _, hex in { "45226B", "6C4F86", "9A7FBA", "DCC8F2", "E7DBFF", "6A3A9E", "9B6BE0", "241038" } do
+			for _, hex in
+				{ "45226B", "6C4F86", "9A7FBA", "DCC8F2", "E7DBFF", "6A3A9E", "9B6BE0", "241038" }
+			do
 				local c = Color3.fromHex(hex)
 				for _, out in { WarmThemeRules.ink(c), WarmThemeRules.fill(c) } do
 					expect(WarmThemeRules.isPurple(out)).to.equal(false)
@@ -69,8 +85,12 @@ return function()
 			expect(WarmThemeRules.contrast(ink, WHITE) >= 7).to.equal(true)
 			expect(WarmThemeRules.contrast(ink, CREAM) >= 7).to.equal(true)
 			expect(WarmThemeRules.contrast(ink, body) >= 7).to.equal(true)
-			expect(WarmThemeRules.contrast(WarmThemeRules.ink(INK_SOFT), WHITE) >= 4.5).to.equal(true)
-			expect(WarmThemeRules.contrast(WarmThemeRules.ink(INK_SOFT), body) >= 4.5).to.equal(true)
+			expect(WarmThemeRules.contrast(WarmThemeRules.ink(INK_SOFT), WHITE) >= 4.5).to.equal(
+				true
+			)
+			expect(WarmThemeRules.contrast(WarmThemeRules.ink(INK_SOFT), body) >= 4.5).to.equal(
+				true
+			)
 		end)
 
 		it("keeps white words readable on the dark panels and the window body soft", function()

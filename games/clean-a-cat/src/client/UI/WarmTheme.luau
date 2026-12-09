@@ -31,7 +31,7 @@ for _, colour in Kit.RARITY do
 	table.insert(keep, colour)
 end
 
-type Role = "ink" | "fill" | "sequence"
+type Role = string -- "ink", "fill" or "sequence"
 
 local function map(own: any, role: Role): any
 	if role == "ink" then
@@ -185,18 +185,19 @@ function WarmTheme.watch(root: Instance)
 	end
 end
 
-ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. WarmTheme.FLAG):Connect(function()
-	local on = LiveFlags.isOn(WarmTheme.FLAG)
-	if on and not started then
-		started = true
-		for _, root in roots do
-			start(root)
+ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. WarmTheme.FLAG)
+	:Connect(function()
+		local on = LiveFlags.isOn(WarmTheme.FLAG)
+		if on and not started then
+			started = true
+			for _, root in roots do
+				start(root)
+			end
+		elseif started then
+			for _, root in roots do
+				applyAll(root, on)
+			end
 		end
-	elseif started then
-		for _, root in roots do
-			applyAll(root, on)
-		end
-	end
-end)
+	end)
 
 return WarmTheme

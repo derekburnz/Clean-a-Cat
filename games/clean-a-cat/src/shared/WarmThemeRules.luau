@@ -50,7 +50,9 @@ local function hsv(c: Color3): (number, number, number)
 end
 
 local function near(a: Color3, b: Color3): boolean
-	return math.abs(a.R - b.R) < 0.004 and math.abs(a.G - b.G) < 0.004 and math.abs(a.B - b.B) < 0.004
+	return math.abs(a.R - b.R) < 0.004
+		and math.abs(a.G - b.G) < 0.004
+		and math.abs(a.B - b.B) < 0.004
 end
 
 local function kept(c: Color3, keep: { Color3 }?): boolean
@@ -66,7 +68,9 @@ end
 
 function WarmThemeRules.isPurple(c: Color3): boolean
 	local h, s = hsv(c)
-	return h >= WarmThemeRules.HUE_FROM and h <= WarmThemeRules.HUE_TO and s >= WarmThemeRules.MIN_SATURATION
+	return h >= WarmThemeRules.HUE_FROM
+		and h <= WarmThemeRules.HUE_TO
+		and s >= WarmThemeRules.MIN_SATURATION
 end
 
 function WarmThemeRules.ink(c: Color3, keep: { Color3 }?): Color3
