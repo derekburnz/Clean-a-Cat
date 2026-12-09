@@ -15,7 +15,12 @@ PressHintRules.DIP = 0.18 -- of the hand's size: how far it pushes in at the bot
 
 -- Whether the hand shows: resting on the cat (`restSince` the moment the rest began, nil when not resting) for at least
 -- WAIT, with nothing pressed and no window open.
-function PressHintRules.due(restSince: number?, now: number, pressing: boolean, covered: boolean): boolean
+function PressHintRules.due(
+	restSince: number?,
+	now: number,
+	pressing: boolean,
+	covered: boolean
+): boolean
 	if restSince == nil or pressing or covered then
 		return false
 	end

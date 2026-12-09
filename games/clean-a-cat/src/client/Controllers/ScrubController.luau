@@ -2704,7 +2704,9 @@ function ScrubController.hintSpot(): (Vector3?, CFrame?, Vector3?)
 		-- (switch hintAim, issue 2597, Derek 2026-12-09: "make sure the tap the camera actually points at the button")
 		-- the camera body's Tap attachment, about 0.75 studs over the middle of the tall tap box, which is the stand
 		local model = v.cameraModel
-		local tap = if LiveFlags.isOn("hintAim") and model and model.Parent
+		local tap = if LiveFlags.isOn("hintAim")
+				and model
+				and model.Parent
 			then model:FindFirstChild("Tap", true)
 			else nil
 		if tap and tap:IsA("Attachment") then
@@ -4065,7 +4067,9 @@ local function enable()
 			local mouse = lastMouse
 			if mouse and input.UserInputType == Enum.UserInputType.MouseButton1 then
 				hover(mouse, false) -- (washTool) the button let go: the tool stays at the pointer
-			elseif input.UserInputType == Enum.UserInputType.Touch and LiveFlags.isOn("pressHand") then
+			elseif
+				input.UserInputType == Enum.UserInputType.Touch and LiveFlags.isOn("pressHand")
+			then
 				-- (pressHand) a phone has no hover: a finger that lifts on the cat mid hand step leaves the hand there
 				-- until the next touch
 				local ray = pointerRay(input)
@@ -4077,7 +4081,10 @@ local function enable()
 					and (v.stage == "dirty" or v.stage == "clean" or v.step ~= nil)
 					and ScrubController.picking(v) == nil
 				ScrubController.restingOnCat:Fire(
-					if handStep and v and ray and cast(ray, v.catParams)
+					if handStep
+							and v
+							and ray
+							and cast(ray, v.catParams)
 						then Vector2.new(input.Position.X, input.Position.Y)
 						else nil
 				)

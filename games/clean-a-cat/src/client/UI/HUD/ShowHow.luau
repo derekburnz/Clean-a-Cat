@@ -418,8 +418,9 @@ local function step(dt: number)
 				and catMax ~= nil
 			then
 				-- (hintAim) on the middle of his body, the words centred under him
-				spot = (catMin + catMax) / 2
-				aimWords = Vector2.new(spot.X, catMax.Y)
+				local middle = ((catMin :: Vector2) + (catMax :: Vector2)) / 2
+				spot = middle
+				aimWords = Vector2.new(middle.X, (catMax :: Vector2).Y)
 			end
 		end
 	elseif claw then
