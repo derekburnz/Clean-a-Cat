@@ -1,0 +1,1 @@
+- `washStage` (issue 2619, the wash minigame as a stage of its own: no helper water, helpers, carried cats or other players during the wash): needs Derek's look on dev at a spa with two or more helpers washing, for a whole wash with no figure or water stream showing and everything back after. May go live with the next live publish once he has seen it on dev.

@@ -171,5 +171,43 @@ return function()
 				)
 			end)
 		end)
+
+		describe("washStage (issue 2619)", function()
+			it("ships behind its own switch that starts off", function()
+				expect(table.find(LiveFlags.KEYS, WashScreenRules.STAGE_FLAG)).to.be.ok()
+				expect(LiveFlags.OFF_BY_DEFAULT[WashScreenRules.STAGE_FLAG]).to.equal(true)
+			end)
+
+			it("never counts a helper's water, tool or puff as the wash's own on the stage", function()
+				for _, name in
+					{
+						"CleanACat_Fx_HelperWater",
+						"CleanACat_Fx_HelperWaterEnd",
+						"CleanACat_Fx_HelperTool",
+						"CleanACat_Fx_HelperPuff",
+						"CleanACat_Fx_CounterCrate",
+					}
+				do
+					expect(WashScreenRules.washFx(name, false)).to.equal(true) -- as before, switch off
+					expect(WashScreenRules.washFx(name, true)).to.equal(false)
+				end
+			end)
+
+			it("keeps the wash's own effects", function()
+				for _, name in { "CleanACat_Fx_FoamClump", "CleanACat_Fx_Photo", "CleanACat_Fx_LatherBubble" } do
+					expect(WashScreenRules.washFx(name, true)).to.equal(true)
+				end
+				expect(WashScreenRules.washFx("PH_SpaPrototype", true)).to.equal(false)
+			end)
+
+			it("knows a figure by its name", function()
+				expect(WashScreenRules.figureName("CleanACat_NPC_Staff_1")).to.equal(true)
+				expect(WashScreenRules.figureName("CleanACat_NPC_Customer_3")).to.equal(true)
+				expect(WashScreenRules.figureName("CleanACat_Cat_Tabby")).to.equal(true)
+				expect(WashScreenRules.figureName("CleanACat_FetchHeld")).to.equal(true)
+				expect(WashScreenRules.figureName("CleanACat_CarriedCat")).to.equal(false) -- the player's own
+				expect(WashScreenRules.figureName("CleanACat_WashRoom")).to.equal(false)
+			end)
+		end)
 	end)
 end
