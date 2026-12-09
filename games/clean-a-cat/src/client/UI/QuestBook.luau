@@ -669,8 +669,13 @@ local function redrawTabs(p: Parts, s: Sizes, scale: number, short: boolean)
 	local daily, weekly = QuestViewRules.split(entries)
 	-- (questPassAwards) Awards while the server sent tracks, Pass while a season runs
 	local extra = LiveFlags.isOn(QuestTabsViewRules.FLAG)
-	local shownTabs =
-		QuestTabsViewRules.tabs(extra, #weekly > 0, QuestTabs.hasAwards(), QuestTabs.hasPass())
+	local shownTabs = QuestTabsViewRules.tabs(
+		extra,
+		#weekly > 0,
+		QuestTabs.hasAwards(),
+		QuestTabs.hasPass(),
+		LiveFlags.isOn(QuestTabsViewRules.PASS_BUTTON) -- (passButton) the pass has its own button instead
+	)
 	tab = QuestTabsViewRules.pick(shownTabs, tab)
 	local other = tab == "awards" or tab == "pass"
 	clear(p.today)

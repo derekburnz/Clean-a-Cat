@@ -1,0 +1,1 @@
+- `lockDark` (issue 2601): no other switch needed. Locked rows in the Build window (bows, buildings), its Tub tab and the Looks window turn dark with a big lock and a white tier disc. Live after Derek has looked at a locked bow and a locked building on dev and they read as locked.

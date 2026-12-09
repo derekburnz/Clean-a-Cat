@@ -1,0 +1,1 @@
+- `tierBar` (issue 2601): needs `spaTiers` (and `buildPieces` for the piece pictures). The next spa tier sits in a bar at the top of the Build window with a progress bar, not as a list row. Live after Derek has seen the bar on dev with a tier part built and once more when the tier can be built.

@@ -63,6 +63,12 @@ function ClawSnipRules.lands(toClaw: number, toCentre: number, ring: number): bo
 	return toClaw <= ClawSnipRules.TAP_RADIUS or toCentre <= ring
 end
 
+-- (switch clipWater, issue 2599) In the claw close-up the tub's water stays as a light tint instead of going (with
+-- clawClear) or staying 70% see-through (without): this LocalTransparencyModifier, so the cat still sits in water but
+-- the claws under it show.
+ClawSnipRules.CLIP_WATER_FLAG = "clipWater"
+ClawSnipRules.CLIP_WATER = 0.82
+
 -- (clawClear) Is this tub part hidden for the close-up? `parent` is the name of the Model the part is in, `name` its
 -- own: the tub's water, foam, bubbles and stream (Model-Agent's CleanACat_Station_Tub), and the effects Motion-FX adds
 -- to the tub (TubLife's ripple, named CleanACat_Fx_...). The tub itself and the cat never are.

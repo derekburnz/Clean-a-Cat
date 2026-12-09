@@ -77,13 +77,16 @@ local CAT_ASSET = "CleanACat_Cat_Smudge_Dirty_Sit" -- the prototype's cat; a cus
 local TUB_ASSET = "CleanACat_Station_Tub"
 local PHOTO_FLAG = "photoCamera" -- Model-Agent's photo camera on its stand instead of the pink placeholder block
 local PHOTO_ASSET = "CleanACat_Prop_PhotoCamera" -- pivot at the base centre, lens on its front (-Z)
--- The photo camera stands here in the tub's frame (its front, -Z, faces the player): beside the tub, on the floor.
-local PHOTO_SPOT = CFrame.new(-4.5, 0, -1)
+-- The photo camera stands here in the tub's frame (its front, -Z, faces the player): beside the tub, on the floor,
+-- 4.5 studs to the screen's right. (switch toolTableRight, issue 2599, Derek: "table ... on the right side of the
+-- tub/cat in minigame and camera on left") the tool table takes the right, so the camera stands on the left.
+local function photoSpot(): CFrame
+	return CFrame.new(if LiveFlags.isOn("toolTableRight") then 4.5 else -4.5, 0, -1)
+end
 -- The tap target over the camera model: its body is only about 1.4 by 0.9 studs, so an invisible box over the
 -- whole camera and stand takes the tap, wide enough for a thumb on a phone (Review-QA on #359).
 local PHOTO_HIT_SIZE = Vector3.new(2.2, 3.4, 2.2)
 local PLACEHOLDER_SIZE = Vector3.new(1.4, 1, 1)
-local PLACEHOLDER_SPOT = CFrame.new(-4.5, 2.5, -1)
 local CAT_SCALE = 1.5 -- Model-Agent's size for a cat sitting in the tub
 local ASSET_WAIT_SECONDS = 5
 local WET_DARKEN = 0.3 -- used when the cat has no WetDarken attribute
@@ -759,7 +762,7 @@ end
 local function photoFoot(v: { cat: Cat? }, tub: CFrame): CFrame
 	local camera = Workspace.CurrentCamera
 	if not (LiveFlags.isOn("photoInView") and camera and WashView.active()) then
-		return tub * PHOTO_SPOT
+		return tub * photoSpot()
 	end
 	local rules = require(Shared:WaitForChild("PhotoSpotRules")) :: any
 	local cat = v.cat
@@ -769,7 +772,7 @@ local function photoFoot(v: { cat: Cat? }, tub: CFrame): CFrame
 	end
 	local foot: Vector3 = rules.place(
 		tub,
-		PHOTO_SPOT.Position,
+		photoSpot().Position,
 		PHOTO_HIT_SIZE,
 		WashView.shot() or camera.CFrame,
 		camera.FieldOfView,
@@ -790,7 +793,7 @@ local function showCamera(v: { camera: BasePart, cameraModel: Model?, cat: Cat? 
 		target.Size = PHOTO_HIT_SIZE
 		if visible or not LiveFlags.isOn("photoInView") then
 			-- (photoInView) hidden while the photo develops, it stays where it stood: the hint reads its spot
-			local foot = if visible then photoFoot(v, tub) else tub * PHOTO_SPOT
+			local foot = if visible then photoFoot(v, tub) else tub * photoSpot()
 			target.CFrame = foot * CFrame.new(0, PHOTO_HIT_SIZE.Y / 2, 0)
 			if visible and model then
 				-- the lens turned on the tub's middle, as buildPhotoCamera stands it
@@ -801,7 +804,7 @@ local function showCamera(v: { camera: BasePart, cameraModel: Model?, cat: Cat? 
 		target.CanQuery = visible
 	else
 		target.Size = PLACEHOLDER_SIZE
-		target.CFrame = tub * PLACEHOLDER_SPOT
+		target.CFrame = tub * photoSpot() * CFrame.new(0, 2.5, 0)
 		show(target, visible)
 	end
 	if model then
@@ -845,15 +848,24 @@ local function seeThroughWater(on: boolean)
 				and ClawSnipRules.hidesForCloseUp(holder.Name, descendant.Name)
 			then
 				local part = descendant :: BasePart
-				part.LocalTransparencyModifier = 1
+				-- (switch clipWater, issue 2599, Derek: "make the water there during this minigame just more
+				-- transparent so it still feels like their in the tub just can see well") the water stays as a light
+				-- see-through tint, ClawSnipRules.CLIP_WATER; foam, bubbles and stream still go
+				part.LocalTransparencyModifier = if LiveFlags.isOn(ClawSnipRules.CLIP_WATER_FLAG)
+						and string.sub(holder.Name, -6) == "_Water"
+					then ClawSnipRules.CLIP_WATER
+					else 1
 				table.insert(clearView.hidden, part)
 			end
 		end
 		return
 	end
+	local see = if LiveFlags.isOn(ClawSnipRules.CLIP_WATER_FLAG)
+		then ClawSnipRules.CLIP_WATER
+		else WATER_SEE_THROUGH
 	for _, part in tubWater do
 		if part.Parent ~= nil then
-			part.LocalTransparencyModifier = if on then WATER_SEE_THROUGH else 0
+			part.LocalTransparencyModifier = if on then see else 0
 		end
 	end
 end
@@ -1005,7 +1017,7 @@ local function buildButtons(parent: Instance): ({ BasePart }, BasePart)
 		PLACEHOLDER_SIZE,
 		-- pastel, not a black block (Derek's dev test); with the switch photoCamera on, the camera model shows instead
 		Color3.fromRGB(255, 205, 222),
-		tub * PLACEHOLDER_SPOT
+		tub * photoSpot() * CFrame.new(0, 2.5, 0)
 	)
 	show(camera, false)
 	camera.Parent = buttons
@@ -1502,11 +1514,12 @@ local function rubAt(v: Visit, cat: Cat, point: Vector3, travel: number, hit: In
 	local reached = false
 	local clearedAny = false -- (mudSight) for the backstop
 	-- (switch petPerks) a pet's quick hands: less rubbing clears a patch (the server sets HandSpeed, capped)
-	local toClear = (
+	local toClear = ScrubRules.grit(
 		if LiveFlags.isOn(FEEL_FLAG)
 			-- 3.6, or 2 with the switch washPace (issue 865); (starterSlow) 2.6 until Bubble Soap is owned
 			then WashPace.hand(LiveFlags.isOn, v.slow, ScrubController.ownsSoap()).rubToClear
-			else ScrubRules.RUB_TO_CLEAR
+			else ScrubRules.RUB_TO_CLEAR,
+		LiveFlags.isOn(ScrubRules.GRIT_FLAG) -- (scrubGrit, issue 2600) mud takes real scrubbing
 	)
 		/ (
 			PerkRules.hand(Players.LocalPlayer:GetAttribute(PerkRules.SPEED_ATTRIBUTE))
@@ -2205,10 +2218,13 @@ local function rinseAt(v: Visit, cat: Cat, point: Vector3, normal: Vector3)
 	-- pops what is left one by one from the aim; required here as the file is at Luau's top-level locals limit
 	local RinseRules = require(Shared:WaitForChild("RinseRules"))
 	local localRinse = slow and LiveFlags.isOn(RinseRules.FLAG)
+	-- (switch foamTidy, issue 2599) a wider spray and a set pace, so the water clears the foam it is aimed at
+	local tidy = localRinse and LiveFlags.isOn(RinseRules.TIDY_FLAG)
+	local soakNeed = if tidy then RinseRules.TIDY_SOAK else RINSE_SOAK
 	local reach = spongeRadius()
 		* WashPace.pace(LiveFlags.isOn).rinseReach
 		* (if slow then 1 else boost)
-		* (if localRinse then RinseRules.REACH else 1)
+		* (if tidy then RinseRules.TIDY_REACH elseif localRinse then RinseRules.REACH else 1)
 	local count = #v.suds
 	local soak = 0
 	local shareOf: { [Model]: number } = {}
@@ -2259,8 +2275,8 @@ local function rinseAt(v: Visit, cat: Cat, point: Vector3, normal: Vector3)
 				soaked[puff] = wet
 				local own = soakScale[puff] or puff:GetScale()
 				soakScale[puff] = own
-				if wet < RINSE_SOAK then
-					puff:ScaleTo(own * (1 - RINSE_SHRINK * wet / RINSE_SOAK))
+				if wet < soakNeed then
+					puff:ScaleTo(own * (1 - RINSE_SHRINK * wet / soakNeed))
 					continue
 				end
 			end
@@ -2942,6 +2958,31 @@ local function onPointer(input: InputObject)
 		stroking = result ~= nil
 		if result then
 			lastHit = result.Position
+		elseif ray and LiveFlags.isOn("perfumeAim") then
+			-- (switch perfumeAim, issue 2599, Derek: "make it bigger hitbox for progress no need to be directly on
+			-- cat") a press within PERFUME_NEAR of the cat's box sprays too, at the point of the ray nearest his
+			-- middle, and the can shows aimed there
+			local box, size = cat.model:GetBoundingBox()
+			local toBox = box.Position - ray.Origin
+			local along = math.max(toBox:Dot(ray.Direction.Unit), 0)
+			local near = ray.Origin + ray.Direction.Unit * along
+			if
+				(box.Position - near).Magnitude
+				<= math.max(size.X, size.Y, size.Z) * LaterStepRules.PERFUME_NEAR
+			then
+				stroking = true
+				lastHit = near
+				ToolOnCat.show(
+					ToolOnCat.modelFor(
+						v.stage,
+						LaterStepRules.toolStep(v.step, v.rinsing),
+						ownsUpgrade
+					),
+					near,
+					-ray.Direction.Unit,
+					false
+				)
+			end
 		end
 		return
 	end
@@ -3258,6 +3299,11 @@ local function testFinishStep()
 	end
 end
 
+-- (scrubGrit, issue 2600) The share of mud cleared at which the rest pops off.
+function ScrubController.revealShare(): number?
+	return if LiveFlags.isOn(ScrubRules.GRIT_FLAG) then ScrubRules.GRIT_REVEAL else nil
+end
+
 -- A new dirty cat in the tub (the server's cat `catId`): the last cat goes and a fresh copy sits down.
 local function startCat(v: Visit, asset: Model, seat: CFrame, catId: number, dirt: number?)
 	local old = v.cat
@@ -3280,12 +3326,12 @@ local function startCat(v: Visit, asset: Model, seat: CFrame, catId: number, dir
 	-- (switch meterFresh, issue 1317) the last cat's finished scrub, held bar and shake are cleared before the stage
 	-- is set, so the meter opens on the new cat's empty first step, not the last cat's "Squeaky clean!"
 	if LiveFlags.isOn(METER_FRESH_FLAG) then
-		v.scrub = ScrubRules.newState(#cat.mud)
+		v.scrub = ScrubRules.newState(#cat.mud, ScrubController.revealShare())
 		v.held = nil
 		v.shaking = nil
 	end
 	setStage(v, "dirty")
-	v.scrub = ScrubRules.newState(#cat.mud)
+	v.scrub = ScrubRules.newState(#cat.mud, ScrubController.revealShare())
 	v.strokes = 0
 	v.strokeTravel = 0
 	v.lastStrokeAt = -math.huge
@@ -3338,7 +3384,7 @@ local function buildPhotoCamera(): Model?
 	local model = (found :: Model):Clone() :: Model
 	model.Name = "PhotoCamera"
 	local tub = SpaLayout.tubSpot()
-	local base = (tub * PHOTO_SPOT).Position
+	local base = (tub * photoSpot()).Position
 	local middle = Vector3.new(tub.Position.X, base.Y, tub.Position.Z)
 	model:PivotTo(CFrame.lookAt(base, middle))
 	for _, part in partsOf(model) do

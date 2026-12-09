@@ -133,6 +133,12 @@ function EffectsController.Start()
 		Moments.SudsPopped:Connect(function(cat: Model, at: Vector3, left: number)
 			FoamCoat.popped(cat, at, left)
 		end)
+		if Moments.RinseSpray then
+			-- (foamTidy, issue 2599) the rinse washes the clumps nearest the water off first
+			Moments.RinseSpray:Connect(function(cat: Model, point: Vector3)
+				FoamCoat.sprayed(cat, point)
+			end)
+		end
 		if Moments.BathDone then
 			Moments.BathDone:Connect(function(cat: Model)
 				FoamCoat.clear(cat) -- the last puff is gone: no lather is left behind
@@ -631,6 +637,10 @@ function EffectsController.Start()
 	-- The bar over a cat a worker is washing (issue #528): drawn from the cat's WorkerProgress attribute, which
 	-- Gameplay sets with workers (#509), behind that feature's switch. Nothing shows until it is set.
 	WorkerBar.start()
+
+	-- (switch grimeCoat, issue 2600) every dirty cat wears a grimy film on its coat, darkest at the paws, that the wash
+	-- takes off; the module checks its switch
+	require(script.Parent.Parent:WaitForChild("Effects"):WaitForChild("GrimeCoat")).start()
 
 	-- The gift stand's light (issue #528): from the stand's Lit attribute, which GiftService sets at 7:00 of the
 	-- owner's play (giftStand, #521). Nothing shows until a stand is lit.

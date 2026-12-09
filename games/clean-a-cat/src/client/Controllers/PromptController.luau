@@ -73,6 +73,7 @@ local THEME_ICON = "Paw" -- the cat's paw (UI/HUD/Icons)
 -- (switch catBack, issue 1930) A prompt with this attribute (the name of a UI/HUD/Icons picture) has that picture in a
 -- white round badge in front of its words, so the step reads without them. Not on the take pill, which has its own.
 local ICON_ATTRIBUTE = "PillIcon" -- PromptController.ICON_ATTRIBUTE
+local HIDDEN_ATTRIBUTE = "PillHidden" -- CarryRules.PILL_HIDDEN: a prompt that works but is never drawn
 local SETTLE_SECONDS = 0.1 -- how often overlapping pills are sorted out
 local GAMEPAD_NAMES: { [Enum.KeyCode]: string } = {
 	[Enum.KeyCode.ButtonA] = "A",
@@ -96,7 +97,8 @@ local player = Players.LocalPlayer
 local drawn: { [ProximityPrompt]: BillboardGui } = {}
 
 local function style(prompt: ProximityPrompt)
-	prompt.Style = if LiveFlags.isOn(FLAG)
+	-- (tubNoPill, issue 2595) a prompt marked hidden is never drawn: custom style, and show() skips it
+	prompt.Style = if LiveFlags.isOn(FLAG) or prompt:GetAttribute(HIDDEN_ATTRIBUTE) == true
 		then Enum.ProximityPromptStyle.Custom
 		else Enum.ProximityPromptStyle.Default
 end
@@ -145,6 +147,9 @@ end
 
 local function show(prompt: ProximityPrompt, input: Enum.ProximityPromptInputType)
 	hide(prompt)
+	if prompt:GetAttribute(HIDDEN_ATTRIBUTE) == true then
+		return
+	end
 	local adornee = adorneeOf(prompt)
 	local playerGui = player:FindFirstChildOfClass("PlayerGui")
 	if adornee == nil or playerGui == nil then

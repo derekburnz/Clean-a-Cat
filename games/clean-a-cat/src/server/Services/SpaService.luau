@@ -605,6 +605,7 @@ end
 -- Tells the client a dirty cat is in the tub; for a customer's cat, which cat, its needs and the needs whose
 -- station is not built yet. Last, the brush strokes this cat takes (fewer with the Pro Brush), so the client
 -- counts the same strokes as the server.
+local quickCut: { [SpaRules.Cat]: boolean } = setmetatable({}, { __mode = "k" }) :: any -- (brushQuick)
 local function sendCat(player: Player, cat: SpaRules.Cat)
 	local kind = cat.kind
 	if kind == nil then
@@ -630,6 +631,12 @@ local function sendCat(player: Player, cat: SpaRules.Cat)
 	-- scrub and lather ask for more too.
 	local slow = WashPace.slow(LiveFlags.isOn, cat.mascot == true or cat.tutorial == true)
 	cat.brushStrokes = WashPace.slowStrokes(cat.brushStrokes, slow)
+	-- (brushQuick, issue 2599) every brushing a little shorter; slowStrokes reads the full count, so this goes last,
+	-- once a cat (sendCat runs again for the same cat)
+	if not quickCut[cat] then
+		quickCut[cat] = true
+		cat.brushStrokes = WashPace.quickStrokes(cat.brushStrokes, LiveFlags.isOn)
+	end
 	NetService.fire(
 		player,
 		"CatReady",
