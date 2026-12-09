@@ -17,7 +17,6 @@ faces there (the Attachment's LookVector), all at floor height:
   SpotQueue1..3        the customer queue: 1 just inside the entrance, 2 in the doorway, 3 on the apron
   SpotStray            the stray box, in the back left corner beside the back door, facing the room
   SpotWindow1..4       the four cushions on the window seat (CleanACat_Prop_Cushion's pivot, on the seat top)
-  SpotTipJar           the tip jar, at the right end of the window seat
   SpotSign             the spa's name sign, flat on the outside of the front wall right of the entrance, facing
                        the street
   SpotBuilder          where the builder kitten works
@@ -110,7 +109,6 @@ SPOTS = {
     "SpotWindow2": (-11.0, -14.2, WINDOW_SEAT + 0.03, 0.0),
     "SpotWindow3": (-8.0, -14.2, WINDOW_SEAT + 0.03, 0.0),
     "SpotWindow4": (-5.0, -14.2, WINDOW_SEAT + 0.03, 0.0),
-    "SpotTipJar": (-2.4, -14.2, WINDOW_SEAT + 0.03, 0.0),
     "SpotSign": (13.5, ROOM_Y[0] - WALL_T, 6.0, 0.0),
     "SpotBuilder": (16.0, 3.5, 0.0, 270.0),          # on the right wall facing the room; Jo's stand took (13, 6) (#878)
     "SpotStation2": (7.0, -1.0, 0.0, 0.0),
@@ -1123,7 +1121,7 @@ def plot_rbx_extras():
 #              off the counter and from hopping out through the window.
 #   the display window  the residents' cushions (SpotWindow1 to 4) move to a new, lower glazed window right of the
 #              entrance, with the spa's sign on the wall over it. The chance board and the gift stand move along
-#              the right wall to make room for its seat; the tip jar stands on the counter's entrance end.
+#              the right wall to make room for its seat.
 BIG_NAME = "CleanACat_Area_SpaPlotBig"
 BIG_ROOM_X, BIG_ROOM_Y = (-24.0, 24.0), (-16.0, 16.0)
 BIG_WINDOW = (-21.6, -0.8)
@@ -1201,7 +1199,6 @@ def _big_spots():
     s["SpotSunDeck"] = ((ENTRANCE[0] + ENTRANCE[1]) / 2, ROOM_Y[0] + 5.0, WALL_H - 0.03 + 0.8, 0.0)
     for i in range(4):                                # the cushions, 1 furthest from the entrance as before
         s["SpotWindow%d" % (i + 1)] = (d1 - 1.3 - 2.6 * i, -14.2, DISPLAY_SEAT + 0.03, 0.0)
-    s["SpotTipJar"] = (-1.5, -15.0, BIG_SEAT, 0.0)                    # the counter's entrance end
     for i in range(1, PLACES + 1):
         s["SpotCounter%d" % i] = (place_x(i), STAND_Y, 0.0, 180.0)
         s["SpotCounterCat%d" % i] = (place_x(i), CAT_Y, BIG_SEAT + MAT[2] - 0.01, 180.0)
@@ -1295,8 +1292,6 @@ def _inside_spots():
             _x, y, z, turn = s[name % i]
             s[name % i] = (px_(i), y, z, turn)
     px = INSIDE_PLACE_X1 + INSIDE_PITCH                 # pickup_x()
-    _x, y, z, turn = s["SpotTipJar"]                   # between place 1's mat and the pickup mat
-    s["SpotTipJar"] = (INSIDE_PLACE_X1 + INSIDE_PITCH / 2, y, z, turn)
     s["SpotPickup"] = (px, STAND_Y + d, 0.0, 180.0)
     s["SpotPickupCat"] = (px, CAT_Y + d, BIG_SEAT + MAT[2] - 0.01, 0.0)
     cy = (COUNTER_Y[0] + COUNTER_Y[1]) / 2 + d

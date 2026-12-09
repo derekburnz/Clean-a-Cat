@@ -23,7 +23,6 @@
   CleanACat_Prop_QueueMat     a welcome mat with two paw prints, where a customer waits (put one at each SpotQueue).
   CleanACat_Prop_Cushion      a round pastel cushion for the display window, `CatSeat` on top for a sitting cat at
                               ScaleTo(CatScale) (root attribute, 1.3); one at each SpotWindow.
-  CleanACat_Prop_TipJar       the window cats' tip jar: glass, a coin `Fill` the game sizes, a `Screen` label (SpotTipJar).
   CleanACat_Prop_WindowSign   the spa's name sign on the front wall, a `Screen` face for the name (SpotSign).
   CleanACat_Prop_BuildPad     where a locked station will go (#18): a cream floor square inside a dashed pastel tape
                               border, two cones at the front corners, a stack of planks and a small sign at the back
@@ -321,117 +320,6 @@ def build_suds_bed(mat):
 def suds_bed_rbx_extras():
     return {"attachments": [(BED, "CatSeat", Matrix.Translation((*BED_SIT, BED_SEAT)))],
             "attributes": {"CatScale": {"Float64": BED_CAT_SCALE}}}
-
-
-JAR = (0.9, 0.9, 1.2)    # the glass jar's outer size
-JAR_WALL = 0.06
-
-
-def build_tip_jar(mat):
-    """The tip jar (#17, redone in #1714: the owner on 2026-12-04, "redo the tipjar model ... to look much better").
-    It was a bare glass box on a slab. Now a little money jar a child reads at once: a bubblegum plinth on four cream
-    ball feet, the square glass (its own part, `_Glass`, 0.6 see-through, still one box: see-through parts must never
-    overlap, #176, #235) held by four cream corner posts between a gold foot band and a gold collar, a bubblegum lid
-    in two steps with a dark coin slot and a big gold coin standing half way into it, a pink bow under the lid and the
-    cream label on the front (`Screen`, for a SurfaceGui with the count) with a gold coin over it. The coin fill
-    (`Fill`) is the same Block the game sizes: its bottom stays at the root attribute FillBottom and its full height
-    is FillHeight; keep it hidden when empty. Attachment `Slot` at the coin slot, +Y up, is where a tossed tip lands
-    (Motion-FX's toss). Same footprint as before, 1.81 to the coin's top."""
-    return _tip_jar("CleanACat_Prop_TipJar", mat)
-
-
-COIN_LEVELS = 3                         # how many coin layers the coin jar has, bottom up
-COIN_R = 0.16
-
-
-def _coin_layer(name, mat, level):
-    """One layer of the coin jar's coins (child Model `Coins<level>`): a gold heap in the middle with six big coins
-    leaning on it, their round faces to the glass, two to the front. Every coin has its own lean and height, so no
-    two faces share a plane, and each sinks into the heap, so the layer is one piece."""
-    lo = FILL_BOTTOM + (level - 1) * FILL_HEIGHT / COIN_LEVELS
-    lh = FILL_HEIGHT / COIN_LEVELS
-    c = Builder()
-    c.box_base((0, 0, lo + 0.004 * level), (0.44, 0.44, lh - 0.03), "fur_golden", bevel=False)      # the heap
-    spots = ((-0.17, -0.25, 0, 62), (0.18, -0.26, 0, 74), (0.26, 0.02, 90, 66), (-0.26, -0.03, -90, 70),
-             (0.02, 0.26, 180, 64), (0.0, 0.0, 0, 8 + 5 * level))
-    for i, (x, y, turn, lean) in enumerate(spots):
-        flat = i == len(spots) - 1                                     # the last coin lies on the heap's top
-        z = lo + (lh - 0.02 if flat else lh / 2 + 0.012 * ((i + level) % 3 - 1))
-        rot = Matrix.Rotation(math.radians(turn + 9 * ((i * 2 + level) % 3 - 1)), 3, "Z") @ \
-            Matrix.Rotation(math.radians(lean), 3, "X")
-        c.cyl((x, y, z), COIN_R - 0.012 * (i % 2), 0.045 + 0.004 * i, "pastel_butter" if (i + level) % 2 else "gold_mid",
-              segments=10, bevel=False, rot=rot)
-    return c.finalize(f"{name}_Coins{level}", mat, bevel=0)
-
-
-def build_tip_jar_coins(mat):
-    """The tip jar with real coins in it (issue 1867, the owner's playtest on 2026-12-06: "make it so it actually
-    looks like a tip jar maybe with coins inside of it instead of just yellow grain looking stuff"). The same jar as
-    `CleanACat_Prop_TipJar`, but the stretched gold block is gone: the coins are three layers, child Models
-    `Coins1` (bottom) to `Coins3`, each a gold heap with six big coins leaning on it, faces to the glass. The game
-    shows layers 1 to n for how full the jar is (root attribute CoinLevels = 3) and hides the rest; all hidden is
-    an empty jar. The label (`Screen`) is a low banner under the collar, 0.62 by 0.25, so it hides no coin; `Slot` and
-    the footprint are the old jar's, which stays for rollback."""
-    return _tip_jar("CleanACat_Prop_TipJarCoins", mat, coins=True)
-
-
-def _tip_jar(name, mat, coins=False):
-    w, d, h = JAR
-    stand = Matrix.Rotation(math.radians(90), 3, "X")          # a disc stood up to face the front
-    b = Builder()
-    b.box_base((0, 0, 0.06), (w + 0.14, d + 0.14, 0.08), "spa_bubblegum")                    # the plinth
-    for sx in (1, -1):
-        for sy in (1, -1):
-            b.sphere((sx * (w / 2 - 0.02), sy * (d / 2 - 0.02), 0.07), 0.07, "spa_cream", segments=6, rings=4)
-            # a corner post, proud of the glass on both faces so no face shares its plane
-            b.box_base((sx * (w / 2 + 0.005), sy * (d / 2 + 0.005), 0.13), (0.07, 0.07, h - 0.09), "spa_cream",
-                       bevel=False)
-    b.box_base((0, 0, 0.125), (w + 0.05, d + 0.05, 0.07), "gold_mid", bevel=False)             # the foot band
-    b.box_base((0, 0, h + 0.03), (w + 0.05, d + 0.05, 0.07), "gold_mid", bevel=False)          # the collar
-    b.cyl_base((0, 0, h + 0.09), 0.5, 0.12, "spa_bubblegum", segments=14, bevel=False)         # the lid
-    b.cyl_base((0, 0, h + 0.2), 0.4, 0.1, "spa_bubblegum", segments=14, bevel=False, radius2=0.3)
-    b.box_base((0, 0, h + 0.29), (0.4, 0.09, 0.02), "fur_black", bevel=False)                  # the coin slot
-    b.cyl((0, 0, h + 0.44), 0.17, 0.05, "gold_mid", segments=12, bevel=False, rot=stand)       # a coin going in
-    b.cyl((0, -0.03, h + 0.44), 0.11, 0.02, "pastel_butter", segments=10, bevel=False, rot=stand)
-    b.cyl((0, 0.03, h + 0.44), 0.11, 0.02, "pastel_butter", segments=10, bevel=False, rot=stand)
-    y = -d / 2 - 0.075                                                                         # the bow, on the collar
-    b.box((0, y, h + 0.06), (0.1, 0.08, 0.1), "bow_pink", bevel=False)
-    for sx in (1, -1):
-        b.sphere((sx * 0.13, y, h + 0.07), 0.1, "bow_pink", segments=6, rings=4, scale=(1.0, 0.5, 0.75),
-                 rot=Matrix.Rotation(math.radians(-18 * sx), 3, "Y"))
-    if not coins:                                              # the coin jar's front is clear: its coins are real
-        b.cyl((0, -d / 2 - 0.012, 0.78), 0.13, 0.03, "gold_mid", segments=10, bevel=False, rot=stand)   # a coin over the label
-        b.cyl((0, -d / 2 - 0.035, 0.78), 0.08, 0.02, "pastel_butter", segments=8, bevel=False, rot=stand)
-    main = _tris(b.finalize(name, mat))
-    g = Builder()
-    g.box_base((0, 0, 0.145), (w, d, h - 0.11), "glass", bevel=False)
-    glass = g.finalize(name + "_Glass", mat, bevel=0)
-    s = Builder()
-    if coins:                                                  # a low banner under the collar, over the coins' top
-        s.box_base((0, -d / 2 - 0.012, 0.93), (0.62, 0.04, 0.25), "spa_cream", bevel=False)
-    else:
-        s.box_base((0, -d / 2 - 0.012, 0.22), (0.62, 0.04, 0.4), "spa_cream", bevel=False)
-    screen = s.finalize(name + "_Screen", mat, bevel=0)
-    if coins:
-        return [main, glass, screen] + [_coin_layer(name, mat, n) for n in range(1, COIN_LEVELS + 1)]
-    f = Builder()
-    f.box_base((0, 0, FILL_BOTTOM), (w - 2 * JAR_WALL, d - 2 * JAR_WALL, FILL_HEIGHT), "gold_mid", bevel=False)
-    fill = f.finalize(name + "_Fill", mat, bevel=0)
-    return [main, glass, fill, screen]
-
-
-FILL_BOTTOM = 0.15                      # a hair over the glass's floor, inside it
-FILL_HEIGHT = 0.8                       # full: a little under the jar's shoulder
-
-
-def tip_jar_coins_rbx_extras():
-    return {"attachments": [("CleanACat_Prop_TipJarCoins", "Slot", Matrix.Translation((0.0, 0.0, JAR[2] + 0.31)))],
-            "attributes": {"CoinLevels": {"Float64": float(COIN_LEVELS)}}}
-
-
-def tip_jar_rbx_extras():
-    return {"attachments": [("CleanACat_Prop_TipJar", "Slot", Matrix.Translation((0.0, 0.0, JAR[2] + 0.31)))],
-            "attributes": {"FillBottom": {"Float64": FILL_BOTTOM}, "FillHeight": {"Float64": FILL_HEIGHT}}}
 
 
 SIGN_W, SIGN_H = 6.0, 2.4
@@ -830,8 +718,6 @@ def wait_seats_rbx_extras(tier):
 ASSETS = {
     "CleanACat_Prop_BuildPad": (build_build_pad, 600),
     "CleanACat_Prop_Cushion": (build_cushion, 300),
-    "CleanACat_Prop_TipJar": (build_tip_jar, 700),
-    "CleanACat_Prop_TipJarCoins": (build_tip_jar_coins, 1400),
     "CleanACat_Prop_WindowSign": (build_window_sign, 300),
     "CleanACat_Prop_Carrier": (build_carrier, 950),
     "CleanACat_Prop_CarrierSky": (lambda mat: _carrier("CleanACat_Prop_CarrierSky", mat), 950),
@@ -855,8 +741,7 @@ EXTRAS = {"CleanACat_Prop_Carrier": carrier_rbx_extras,
           "CleanACat_Prop_CarrierButter": lambda: carrier_rbx_extras("CleanACat_Prop_CarrierButter"),
           "CleanACat_Prop_CarrierRoyal": lambda: carrier_rbx_extras("CleanACat_Prop_CarrierRoyal"),
           "CleanACat_Prop_StrayBox": stray_box_rbx_extras,
-          "CleanACat_Prop_Cushion": cushion_rbx_extras, "CleanACat_Prop_TipJar": tip_jar_rbx_extras,
-          "CleanACat_Prop_TipJarCoins": tip_jar_coins_rbx_extras,
+          "CleanACat_Prop_Cushion": cushion_rbx_extras,
           BED: suds_bed_rbx_extras, CAMERA: photo_camera_rbx_extras,
           BOW_TABLE: bow_table_rbx_extras, FEEDBACK: feedback_stand_rbx_extras,
           WAIT + "1": lambda: wait_seats_rbx_extras(1), WAIT + "2": lambda: wait_seats_rbx_extras(2),
