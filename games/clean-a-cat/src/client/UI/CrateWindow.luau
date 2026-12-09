@@ -32,6 +32,7 @@ local BonusPic = require(script.Parent:WaitForChild("BonusPic"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
 local Portraits = require(script.Parent:WaitForChild("Portraits"))
+local ShopMotion = require(script.Parent:WaitForChild("ShopMotion"))
 local Window = require(script.Parent:WaitForChild("Window"))
 
 local CrateWindow = {}
@@ -184,9 +185,14 @@ local function measure(text: string, size: number): number
 end
 
 -- Design px for the name's column in a card `cellW` wide: what the picture and the chance leave.
+-- (crateRowSlots) the list's widest name and widest chance, so every row puts its tag and its words in one place;
+-- nil while the switch is off
+local slots: { name: number, chance: number, beside: boolean }? = nil
+
 local function whoWidth(row: CrateViewRules.Row, s: Sizes, cellW: number): number
 	local inset = math.floor((s.rowH - s.pic) / 2)
-	return cellW - inset - 12 - (s.pic + 10) - measure(row.chance, s.chance) - 10
+	local chanceW = if slots then slots.chance else measure(row.chance, s.chance)
+	return cellW - inset - 12 - (s.pic + 10) - chanceW - 10
 end
 
 -- The boost in its fewest words: "+5% tips" with petOddsRead, else the row's own "+5%".
@@ -204,7 +210,8 @@ end
 -- the column has), and the boost ran over the chance and past the card.
 local function crowded(row: CrateViewRules.Row, s: Sizes, cellW: number): boolean
 	local whoW = whoWidth(row, s, cellW)
-	if measure(row.pet, s.name) + 8 + Kit.chipWidth(row.rarity) + FIT_SLACK <= whoW then
+	local nameW = if slots then slots.name else measure(row.pet, s.name)
+	if nameW + 8 + Kit.chipWidth(row.rarity) + FIT_SLACK <= whoW then
 		return false -- the pill sits beside the name
 	end
 	return Kit.chipWidth(row.rarity, 0) + 6 + measure(shortBoost(row), s.boost) + FIT_SLACK > whoW
@@ -290,6 +297,16 @@ local function drawRow(
 	who.Size = UDim2.new(0, whoW, 1, 0)
 	local whoList = list(who, false, 2)
 	whoList.VerticalAlignment = Enum.VerticalAlignment.Center
+	local alsoLine = CrateViewRules.alsoLine(row.pet, 1, LiveFlags.isOn)
+	if slots and s.rowH >= ALSO_ROW then
+		-- (crateRowSlots) the lines start at one height in every row: the room of name, boost and perk line is kept
+		-- whether this pet has a perk line or not, so a row without one does not centre its two lines lower
+		whoList.VerticalAlignment = Enum.VerticalAlignment.Top
+		local used = math.max(s.name + 4, s.chip) + 2 + (s.boost + 4) + 2 + (s.boost + 2)
+		local top = Instance.new("UIPadding")
+		top.PaddingTop = UDim.new(0, math.max(0, math.floor((s.rowH - used) / 2)))
+		top.Parent = who
+	end
 	local top = frame("Top", who)
 	top.LayoutOrder = 1
 	top.Size = UDim2.new(1, 0, 0, math.max(s.name + 4, s.chip))
@@ -302,8 +319,17 @@ local function drawRow(
 	name.Text = row.pet
 	-- the pill goes beside the name when both fit, else under it beside the boost, so it never reaches the chance
 	-- (crateRowFit) a gem always sits under the name, in front of the boost
+	-- (crateRowSlots) the name takes the widest name's room, so every pill starts at one x
+	local nameW = if slots then slots.name else measure(row.pet, s.name)
 	local chipW = if gems then s.chip else Kit.chipWidth(row.rarity)
-	local besideName = not gems and measure(row.pet, s.name) + 8 + chipW + FIT_SLACK <= whoW
+	local besideName = not gems
+		and nameW + 8 + chipW + FIT_SLACK <= whoW
+		and (slots == nil or slots.beside) -- (crateRowSlots) every pill beside its name, or every one under it
+	if slots and besideName then
+		name.AutomaticSize = Enum.AutomaticSize.None
+		name.Size = UDim2.fromOffset(nameW, s.name + 4)
+		name.TextXAlignment = Enum.TextXAlignment.Left
+	end
 	local second: Frame = who
 	if not besideName then
 		second = frame("Bottom", who)
@@ -366,7 +392,7 @@ local function drawRow(
 	BonusPic.decorate(boost, boost.Text, s.boost)
 	-- (petPerks, issue 1503) what the pet does beyond tips: its own line where the row has room for it (in full, or
 	-- in the fewest words), else "+20% tips, 2 more" on the boost line; a tap on the row shows them all in a notice
-	local also = CrateViewRules.alsoLine(row.pet, 1, LiveFlags.isOn)
+	local also = alsoLine
 	if also then
 		local few = table.concat(CrateViewRules.alsoShort(row.pet, 1, LiveFlags.isOn), ", ")
 		local roomy = s.rowH >= ALSO_ROW
@@ -561,6 +587,62 @@ local function clearGrid(grid: GuiObject)
 	end
 end
 
+-- (luckBar, issue 2548) The luck counter as a bar: its line ("Epic or better in 6 crates") over a track that fills as
+-- crates open, with the Epic prize at its end (a lilac circle with a star, the Epic colour of the chance list). When
+-- the next crate is the sure one the track is full, the prize gets its gold rim and gently pulses (not with Reduce
+-- Motion or low graphics).
+local LUCK_LIGHT = Color3.fromHex("F1E8FA") -- the empty track
+local function drawLuckBar(p: Parts, s: Sizes, marks: CrateViewRules.LuckMarks)
+	local inner = s.boxW - 20
+	local prize = if s.have >= 20 then 40 else 34
+	local trackH = math.max(14, math.floor(prize * 0.45))
+	local lineH = s.have + 4
+	p.luck.Size = UDim2.new(1, 0, 0, lineH + 2 + prize)
+	local say = words("LuckLine", p.luck, s.have)
+	say.LayoutOrder = 1
+	say.Size = UDim2.new(1, 0, 0, lineH)
+	say.TextXAlignment = Enum.TextXAlignment.Center
+	say.Text = CrateViewRules.luckWords(marks)
+	Kit.shrinkToFit(say, s.have)
+	local row = frame("LuckRow", p.luck)
+	row.LayoutOrder = 2
+	row.Size = UDim2.fromOffset(inner, prize)
+	local track = frame("Track", row)
+	track.AnchorPoint = Vector2.new(0, 0.5)
+	track.Position = UDim2.fromScale(0, 0.5)
+	-- the track runs under the prize's left half, so the prize reads as the bar's end
+	track.Size = UDim2.fromOffset(inner - math.floor(prize / 2), trackH)
+	track.BackgroundTransparency = 0
+	track.BackgroundColor3 = LUCK_LIGHT
+	Kit.corner(track, UDim.new(0.5, 0))
+	Kit.stroke(track, 2).Color = Kit.INK
+	local fill = frame("Fill", track)
+	fill.BackgroundTransparency = 0
+	fill.BackgroundColor3 = if marks.sure then Kit.GOLD else Kit.RARITY.Epic
+	fill.Size = UDim2.fromScale(CrateViewRules.luckFill(marks), 1)
+	fill.Visible = CrateViewRules.luckFill(marks) > 0
+	Kit.corner(fill, UDim.new(0.5, 0))
+	local gem = frame("Prize", row)
+	gem.AnchorPoint = Vector2.new(1, 0.5)
+	gem.Position = UDim2.fromScale(1, 0.5)
+	gem.Size = UDim2.fromOffset(prize, prize)
+	gem.BackgroundTransparency = 0
+	gem.BackgroundColor3 = Kit.RARITY.Epic
+	gem.ZIndex = track.ZIndex + 2
+	Kit.corner(gem, UDim.new(0.5, 0))
+	local rim = Kit.stroke(gem, 3)
+	rim.Color = if marks.sure then Kit.GOLD else Kit.INK
+	local star = frame("Star", gem)
+	star.AnchorPoint = Vector2.new(0.5, 0.5)
+	star.Position = UDim2.fromScale(0.5, 0.5)
+	star.Size = UDim2.fromScale(0.68, 0.68)
+	star.ZIndex = gem.ZIndex + 1
+	Icons.draw("Star", star)
+	if marks.sure then
+		ShopMotion.pulse(gem)
+	end
+end
+
 -- (crateLuck, issue 2056) The luck counter as pictures under the count: a paw mark per crate, the opened ones lit,
 -- then the Epic gem, lit when the next crate is the sure one. Sized to the box's inner width.
 local function drawLuck(p: Parts, s: Sizes, marks: CrateViewRules.LuckMarks?)
@@ -570,7 +652,18 @@ local function drawLuck(p: Parts, s: Sizes, marks: CrateViewRules.LuckMarks?)
 		end
 	end
 	p.luck.Visible = marks ~= nil
+	local layout = p.luck:FindFirstChildOfClass("UIListLayout") :: UIListLayout?
+	local bar = LiveFlags.isOn(CrateViewRules.LUCK_BAR_FLAG)
+	if layout then
+		layout.FillDirection = if bar
+			then Enum.FillDirection.Vertical
+			else Enum.FillDirection.Horizontal
+	end
 	if marks == nil then
+		return
+	end
+	if bar then
+		drawLuckBar(p, s, marks)
 		return
 	end
 	local gap = 2
@@ -626,6 +719,9 @@ local function redraw()
 	-- (crateLuck) as paw marks with the Epic gem, and the count "6 / 10" in place of "Epic in 4"
 	local marks = CrateViewRules.luckMarks(shownKind, left)
 	local luck = if marks then marks.text else CrateViewRules.luckText(shownKind, left)
+	if marks and LiveFlags.isOn(CrateViewRules.LUCK_BAR_FLAG) then
+		luck = nil -- (luckBar) the bar has its own line over it
+	end
 	-- On a short screen with the Robux rows the box holds Open crate and both rows already, and the count wraps to
 	-- two lines there: a luck line of any kind pushes the last row off the bottom (UI gate, phonecomfort). The
 	-- chance list's own sum line carries the same rule in full, so nothing is lost by leaving it out here.
@@ -676,6 +772,22 @@ local function redraw()
 	layout.CellPadding = UDim2.fromOffset(s.rowGap, rowGap)
 	clearGrid(p.grid)
 	clearGrid(p.scroll)
+	-- (crateRowSlots) one name width and one chance width for the whole list
+	slots = nil
+	if LiveFlags.isOn(CrateViewRules.ROW_SLOTS_FLAG) then
+		local nameMost, chanceMost = 0, 0
+		for _, row in rows do
+			nameMost = math.max(nameMost, measure(row.pet, s.name))
+			chanceMost = math.max(chanceMost, measure(row.chance, s.chance))
+		end
+		local listed = { name = nameMost, chance = chanceMost, beside = true }
+		slots = listed
+		for _, row in rows do
+			if nameMost + 8 + Kit.chipWidth(row.rarity) + FIT_SLACK > whoWidth(row, s, cellW) then
+				listed.beside = false
+			end
+		end
+	end
 	-- (crateRowFit) one look for the whole list: gems for every row as soon as one row's pill cannot fit
 	local gems = false
 	if LiveFlags.isOn(CrateViewRules.ROW_FIT_FLAG) then

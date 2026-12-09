@@ -338,6 +338,34 @@ function CrateViewRules.luckMarks(
 	}
 end
 
+-- (switch luckBar, issue 2548; Derek 2026-12-09: the luck counter "is not obvious, make that more clear") the counter
+-- as a bar that fills as crates open, with the Epic prize picture at its end and a short line over it. LUCK_BAR_FLAG
+-- needs crateLuck (luckMarks). Client only; off by default.
+CrateViewRules.LUCK_BAR_FLAG = "luckBar"
+
+-- The bar's line: how many crates until the sure Epic or better, or that the next one is it.
+function CrateViewRules.luckWords(marks: LuckMarks): string
+	if marks.sure then
+		return "Next crate: Epic or better!"
+	end
+	local n = marks.total - marks.filled
+	return if n == 1 then "Epic or better in 1 crate" else `Epic or better in {n} crates`
+end
+
+-- The bar's fill, 0 to 1: the crates opened since the last Epic or better, full when the next one is the sure one.
+function CrateViewRules.luckFill(marks: LuckMarks): number
+	if marks.sure or marks.total <= 0 then
+		return 1
+	end
+	return math.clamp(marks.filled / marks.total, 0, 1)
+end
+
+-- (switch crateRowSlots, issue 2548; Derek 2026-12-09: the rarity tags "not in the same line", "make sure that it's
+-- in a set spot where it doesn't move") every row of the chance list keeps its name, tag, boost and perk lines in
+-- the same places: the lines start at one height whether a row has a perk line or not, and the tag starts at one x
+-- (after the longest name in the list). Client only; off by default.
+CrateViewRules.ROW_SLOTS_FLAG = "crateRowSlots"
+
 -- The chance list's closing line for `kind`: the sum line, with the luck counter's rule where there is one.
 function CrateViewRules.sumLine(kind: string): string
 	local luck = CrateRules.luckLine(kind)
