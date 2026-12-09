@@ -50,7 +50,7 @@ local SIZES = {
 		big = 24,
 		say = 18,
 		lead = 18,
-		button = 52,
+		button = 60, -- 45 real px at the small phone's 0.75: over the 44 px tap
 		buttonText = 24,
 	},
 }

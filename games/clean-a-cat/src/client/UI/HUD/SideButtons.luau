@@ -685,7 +685,8 @@ local function dress(entry: Button, look: string, size: number)
 		if polish or roundRow then
 			-- (hudPolish, topIconRow) the "!" and the dot inside the box's top right corner, never past its edge
 			entry.alert.AnchorPoint = Vector2.new(1, 0)
-			entry.alert.Position = UDim2.new(1, -1, 0, 1)
+			-- (topIconRow) one px further in: a round badge flush with a circle's box corner reads as a square end
+			entry.alert.Position = if roundRow then UDim2.new(1, -2, 0, 2) else UDim2.new(1, -1, 0, 1)
 			entry.alert.Size = UDim2.fromOffset(POLISH.alert, POLISH.alert)
 			entry.alert.TextSize = 14
 			entry.dot.AnchorPoint = Vector2.new(1, 0)
