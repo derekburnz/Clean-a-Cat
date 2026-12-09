@@ -8,7 +8,13 @@
 -- The rewards are CheckinRules.Reward shapes, so CheckinService.give pays them the same way the check in card does
 -- (supplies that do not fit, and a Finish now with finishNow off, pay their worth in coins).
 -- Pure, so tests/specs/PlayGiftRules.spec.luau covers it; PlayGiftService and PlayGiftController use it.
+-- (playGiftSteps, issue 2550) Derek, 2026-12-09: "don't just do up to 30 minutes. You can do closer intervals like 1
+-- minute, 5 minutes, 10 minutes, 15, 20". With the switch on the ladder is HOUR_STEPS: ten gifts at 1, 5, 10, 15, 20,
+-- 25, 30, 40, 50 and 60 minutes, after Derek's Cat Cafe daily gifts (ten steps from 1 to 60 minutes). Every function
+-- below reads the ladder in play (steps()). A save keeps how many gifts it took, so a switch flip in the middle of a
+-- day carries that count to the other ladder.
 local CheckinRules = require(script.Parent:WaitForChild("CheckinRules"))
+local LiveFlags = require(script.Parent:WaitForChild("LiveFlags"))
 local SupplyRules = require(script.Parent:WaitForChild("SupplyRules"))
 
 local PlayGiftRules = {}
@@ -55,6 +61,72 @@ PlayGiftRules.STEPS = table.freeze({
 	}),
 }) :: { Step }
 
+PlayGiftRules.STEPS_FLAG = "playGiftSteps"
+
+local function coins(amount: number): CheckinRules.Reward
+	return table.freeze({ coins = amount, text = `{amount} coins` }) :: CheckinRules.Reward
+end
+
+-- Design numbers (issue 2550). Steady gaps: every 5 minutes to half an hour, then every 10 to an hour. `short` is
+-- what the track says under each picture.
+PlayGiftRules.HOUR_STEPS = table.freeze({
+	table.freeze({ at = 1 * 60, reward = coins(25) }),
+	table.freeze({
+		at = 5 * 60,
+		reward = table.freeze({
+			supplies = {
+				{ item = SupplyRules.SHAMPOO, uses = 2 },
+				{ item = SupplyRules.SOAP, uses = 2 },
+			},
+			text = "2 Bubble Shampoo + 2 Speedy Soap",
+			short = "4 supplies",
+		}) :: CheckinRules.Reward,
+	}),
+	table.freeze({ at = 10 * 60, reward = coins(100) }),
+	table.freeze({
+		at = 15 * 60,
+		reward = table.freeze({
+			supplies = { { item = SupplyRules.RIBBON, uses = 2 } },
+			text = "2 Silk Ribbons",
+			short = "2 ribbons",
+		}) :: CheckinRules.Reward,
+	}),
+	table.freeze({
+		at = 20 * 60,
+		reward = table.freeze({ credit = 2, worth = 300, text = "Finish now", short = "Finish" }) :: CheckinRules.Reward,
+	}),
+	table.freeze({ at = 25 * 60, reward = coins(150) }),
+	table.freeze({
+		at = 30 * 60,
+		reward = table.freeze({ crate = "normal", text = "Bubble crate", short = "Crate" }) :: CheckinRules.Reward,
+	}),
+	table.freeze({ at = 40 * 60, reward = coins(250) }),
+	table.freeze({
+		at = 50 * 60,
+		reward = table.freeze({
+			supplies = {
+				{ item = SupplyRules.SHAMPOO, uses = 3 },
+				{ item = SupplyRules.SOAP, uses = 3 },
+			},
+			text = "3 Bubble Shampoo + 3 Speedy Soap",
+			short = "6 supplies",
+		}) :: CheckinRules.Reward,
+	}),
+	-- the good crate; the crate window shows its chances before it is opened
+	table.freeze({
+		at = 60 * 60,
+		reward = table.freeze({ crate = "good", text = "Good crate", short = "Crate" }) :: CheckinRules.Reward,
+	}),
+}) :: { Step }
+
+-- The most gifts any ladder has: a save's count is kept up to it, so a switch flip loses nothing.
+PlayGiftRules.MAX_STEPS = math.max(#PlayGiftRules.STEPS, #PlayGiftRules.HOUR_STEPS)
+
+-- The ladder in play: HOUR_STEPS with playGiftSteps on, else STEPS.
+function PlayGiftRules.steps(): { Step }
+	return if LiveFlags.isOn(PlayGiftRules.STEPS_FLAG) then PlayGiftRules.HOUR_STEPS else PlayGiftRules.STEPS
+end
+
 PlayGiftRules.MAX_TICK = 30 -- seconds: a longer gap between two server ticks (a stall) counts as this much
 
 export type Record = { day: number, seconds: number, got: number }
@@ -72,7 +144,7 @@ function PlayGiftRules.clean(raw: unknown): Record
 	return {
 		day = wholeAtLeast(data.day, 0, math.huge),
 		seconds = wholeAtLeast(data.seconds, 0, 24 * 60 * 60),
-		got = wholeAtLeast(data.got, 0, #PlayGiftRules.STEPS),
+		got = wholeAtLeast(data.got, 0, PlayGiftRules.MAX_STEPS),
 	}
 end
 
@@ -97,17 +169,32 @@ end
 -- The step a tap now would take (got + 1) when its time has come, else nil.
 function PlayGiftRules.ready(record: Record): number?
 	local index = record.got + 1
-	local step = PlayGiftRules.STEPS[index]
+	local step = PlayGiftRules.steps()[index]
 	if step == nil or record.seconds < step.at then
 		return nil
 	end
 	return index
 end
 
+-- (claimAll, issue 2549) The last step a Claim all would take now: every step after `got` whose time has come, in
+-- order, so the save's count jumps to it. Nil when none waits.
+function PlayGiftRules.readyThrough(record: Record): number?
+	local last: number? = nil
+	for index, step in PlayGiftRules.steps() do
+		if index > record.got then
+			if record.seconds < step.at then
+				break
+			end
+			last = index
+		end
+	end
+	return last
+end
+
 -- How many gifts wait for a tap now.
 function PlayGiftRules.waiting(seconds: number, got: number): number
 	local count = 0
-	for index, step in PlayGiftRules.STEPS do
+	for index, step in PlayGiftRules.steps() do
 		if index > got and seconds >= step.at then
 			count += 1
 		end
@@ -116,13 +203,14 @@ function PlayGiftRules.waiting(seconds: number, got: number): number
 end
 
 -- The share of the way from the last gift's time to the next gift's, 0 to 1, for the button's ring; 1 when a gift
--- waits and once all five are taken.
+-- waits and once all are taken.
 function PlayGiftRules.ringFill(seconds: number, got: number): number
-	local nextStep = PlayGiftRules.STEPS[got + 1]
+	local steps = PlayGiftRules.steps()
+	local nextStep = steps[got + 1]
 	if nextStep == nil or seconds >= nextStep.at then
 		return 1
 	end
-	local before = PlayGiftRules.STEPS[got]
+	local before = steps[got]
 	local from = if before then before.at else 0
 	return math.clamp((seconds - from) / (nextStep.at - from), 0, 1)
 end
@@ -133,7 +221,7 @@ export type TileState = "got" | "ready" | "next" | "later"
 function PlayGiftRules.tiles(seconds: number, got: number): { TileState }
 	local out: { TileState } = {}
 	local toward = false
-	for index, step in PlayGiftRules.STEPS do
+	for index, step in PlayGiftRules.steps() do
 		if index <= got then
 			out[index] = "got"
 		elseif seconds >= step.at then
@@ -159,7 +247,7 @@ end
 
 -- The minutes a step is at, as its tile says it: "2 min".
 function PlayGiftRules.minutesText(index: number): string
-	local step = PlayGiftRules.STEPS[index]
+	local step = PlayGiftRules.steps()[index]
 	return if step then `{step.at // 60} min` else ""
 end
 
@@ -173,7 +261,7 @@ end
 
 -- The gifts taken from the attribute GOT_ATTRIBUTE, 0 when it is not a whole number in range.
 function PlayGiftRules.gotFrom(raw: unknown): number
-	return wholeAtLeast(raw, 0, #PlayGiftRules.STEPS)
+	return wholeAtLeast(raw, 0, PlayGiftRules.MAX_STEPS)
 end
 
 return table.freeze(PlayGiftRules)

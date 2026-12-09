@@ -12,6 +12,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local AchievementRules = require(Shared:WaitForChild("AchievementRules"))
+local ClaimAllRules = require(Shared:WaitForChild("ClaimAllRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
 local TitleRules = require(Shared:WaitForChild("TitleRules"))
@@ -20,6 +21,7 @@ local AchievementCard =
 	require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("AchievementCard"))
 local SideButtons =
 	require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("HUD"):WaitForChild("SideButtons"))
+local QuestTabs = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("QuestTabs"))
 local UI = require(script.Parent.Parent:WaitForChild("UI"))
 
 local AWARDS_FLAG = "questPassAwards" -- QuestTabsViewRules.FLAG
@@ -46,6 +48,12 @@ function AchievementController.Start()
 	end
 	AchievementCard.onClaim(claim)
 	UI.onAwardClaim(claim) -- (questPassAwards) the Awards tab's Claim
+	-- (claimAll, issue 2549) the Awards tab's Claim all: the server pays every star that is won
+	QuestTabs.onClaimAll(function()
+		if LiveFlags.isOn(AchievementRules.FLAG) and LiveFlags.isOn(ClaimAllRules.FLAG) then
+			Remotes.event(ClaimAllRules.REMOTE):FireServer("achievements")
+		end
+	end)
 	-- (achievementTitles) a tap on an owned title wears it; "" takes the worn one off
 	local function wear(key: string)
 		if LiveFlags.isOn(AchievementRules.FLAG) and LiveFlags.isOn(TitleRules.FLAG) then

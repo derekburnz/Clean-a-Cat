@@ -15,6 +15,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CatRules = require(Shared:WaitForChild("CatRules"))
+local ClaimAllRules = require(Shared:WaitForChild("ClaimAllRules"))
 local CrateRules = require(Shared:WaitForChild("CrateRules"))
 local IndexMilestones = require(Shared:WaitForChild("IndexMilestones"))
 local IndexRules = require(Shared:WaitForChild("IndexRules"))
@@ -137,27 +138,24 @@ function IndexService.stamp(player: Player, cat: string, stamp: IndexRules.Stamp
 	return true
 end
 
--- (indexMilestones) The player's tap on a reached milestone. `rawKey` must be a milestone of the roster in play,
--- reached on the save's own stamps and not claimed before; anything else does nothing, so a reward pays once.
-local function onClaim(player: Player, rawKey: unknown)
-	if not milestonesOn() or not IndexMilestones.isKey(rawKey) then
-		return
-	end
-	local save = DataService.get(player)
-	if save == nil then
-		return
-	end
-	local index = IndexRules.clean(save.index, isCat)
-	local claims = claimsOf(save)
+-- (indexMilestones) One reached milestone paid: `key` must be a milestone of the roster in play, reached on the
+-- save's own stamps and not claimed before; anything else pays nothing, so a reward pays once. Returns the reward
+-- and the words of any supplies given on top, or nil when nothing was paid.
+local function payMilestone(
+	player: Player,
+	save: any,
+	index: { [string]: any },
+	claims: { [string]: boolean },
+	rawKey: unknown
+): (IndexMilestones.Reward?, string?)
 	local reward = IndexMilestones.claim(index, claims, CatRules.roster(), rawKey)
 	if reward == nil then
-		return
+		return nil, nil
 	end
 	local key = rawKey :: string
 	local coins = reward.coins or 0
 	if coins > 0 then
 		save.coins += coins
-		WalletService.show(player)
 		Telemetry.economy(
 			player,
 			"coins",
@@ -174,26 +172,85 @@ local function onClaim(player: Player, rawKey: unknown)
 		Telemetry.event(player, "crate_earned", crates, { "index" })
 	end
 	Telemetry.event(player, "index_milestone", 1, { key })
-	local text = IndexMilestones.rewardText(reward, CrateRules.goodName())
 	-- (switch spaSupplies, issue 1615) the Common tab's half milestone gives Silk Ribbons on top; nothing with the
 	-- switch off
 	local SupplyRules = require(Shared:WaitForChild("SupplyRules"))
+	local supply: string? = nil
 	if key == SupplyRules.MILESTONE_KEY then
-		local supply =
-			require(script.Parent:WaitForChild("SupplyService")).reward(player, "milestone")
-		if supply then
-			text = `{text}, {supply}`
-		end
+		supply = require(script.Parent:WaitForChild("SupplyService")).reward(player, "milestone")
+	end
+	return reward, supply
+end
+
+-- (indexMilestones) The player's tap on a reached milestone.
+local function onClaim(player: Player, rawKey: unknown)
+	if not milestonesOn() or not IndexMilestones.isKey(rawKey) then
+		return
+	end
+	local save = DataService.get(player)
+	if save == nil then
+		return
+	end
+	local index = IndexRules.clean(save.index, isCat)
+	local claims = claimsOf(save)
+	local reward, supply = payMilestone(player, save, index, claims, rawKey)
+	if reward == nil then
+		return
+	end
+	local coins = reward.coins or 0
+	local crates = reward.crates or 0
+	if coins > 0 then
+		WalletService.show(player)
+	end
+	local text = IndexMilestones.rewardText(reward, CrateRules.goodName())
+	if supply then
+		text = `{text}, {supply}`
 	end
 	NetService.notice(
 		player,
-		if reward.perk
-				and coins == 0
-				and crates == 0
+		if reward.perk and coins == 0 and crates == 0
 			then `Cat Index bonus for good: {text}`
 			else `Cat Index reward: {text}`
 	)
 	IndexService.send(player)
+end
+
+-- (claimAll, issue 2549) Every reached milestone not claimed yet, each with payMilestone's checks, into `haul`.
+-- ClaimAllService sends the one notice.
+function IndexService.claimAll(player: Player, haul: ClaimAllRules.Haul)
+	if not milestonesOn() then
+		return
+	end
+	local save = DataService.get(player)
+	if save == nil then
+		return
+	end
+	local index = IndexRules.clean(save.index, isCat)
+	local claims = claimsOf(save)
+	local coinsPaid = false
+	for _, milestone in IndexMilestones.list(CatRules.roster()) do
+		if haul.count >= ClaimAllRules.MAX then
+			break
+		end
+		local reward, supply = payMilestone(player, save, index, claims, milestone.key)
+		if reward ~= nil then
+			local coins = reward.coins or 0
+			local rest = table.clone(reward)
+			rest.coins = nil
+			local words = IndexMilestones.rewardText(rest, CrateRules.goodName())
+			if supply then
+				words = if words == "" then supply else `{words}, {supply}`
+			end
+			ClaimAllRules.add(haul, coins, words)
+			coinsPaid = coinsPaid or coins > 0
+		end
+	end
+	if haul.count > 0 then
+		if coinsPaid then
+			WalletService.show(player)
+		end
+		IndexService.send(player)
+	end
 end
 
 function IndexService.Init(_services: { [string]: any }) end

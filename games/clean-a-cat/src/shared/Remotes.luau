@@ -85,6 +85,10 @@ Remotes.ClientToServer = {
 	-- Playtime gift ladder (PlayGiftService, behind playGifts, issue 2060).
 	"RequestPlayGift", -- ()  1 a second; switch on, save loaded, the next of today's five gifts reached on the server's
 	-- own clock of today's play (PlayGiftRules.ready): pays it once, in order
+	-- Claim all (ClaimAllService, behind claimAll, issue 2549).
+	"RequestClaimAll", -- (what: one of ClaimAllRules.KINDS)  1 a second (burst 2); switch claimAll and that place's own
+	-- switches on, save loaded: pays every reward of that place that is ready on the save, each with the same checks as
+	-- its single claim, at most ClaimAllRules.MAX; one notice names them all
 	-- Tiered achievements (AchievementService, behind achievements, issue 2184).
 	"RequestAchievementClaim", -- (key: one of AchievementRules.TRACKS' keys)  3 a second (burst 6); switch on, save
 	-- loaded, the card open (AchievementsOpen), the track shown and its next tier reached and not claimed: pays that

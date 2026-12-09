@@ -7,6 +7,8 @@
 --   QuestTabs.onOpenPass(fn)      fn() on the Pass tab's Open button (UI opens the CatPass window)
 --   QuestTabs.onClaim(fn)         fn(trackId) on a track's Claim (the server checks the star is won)
 --   QuestTabs.onWear(fn)          fn(titleId) on a title's Wear (the server checks it is owned)
+--   QuestTabs.onClaimAll(fn)      (claimAll, issue 2549) fn() on the Awards tab's Claim all, shown over the tracks
+--                                 while two or more stars wait; the server pays each that is won
 --   QuestTabs.height(tab, s)      the tab's content height in design px, for QuestBook's scroller
 --   QuestTabs.draw(tab, holder, s) draws the tab's cards into `holder` (a vertical list)
 --
@@ -18,6 +20,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CatPassRules = require(Shared:WaitForChild("CatPassRules"))
 local CatPassViewRules = require(Shared:WaitForChild("CatPassViewRules"))
+local ClaimAllRules = require(Shared:WaitForChild("ClaimAllRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local QuestTabsViewRules = require(Shared:WaitForChild("QuestTabsViewRules"))
 
@@ -49,6 +52,7 @@ local awards: QuestTabsViewRules.Awards = { tracks = {}, titles = {} }
 local openPassListeners: { () -> () } = {}
 local claimListeners: { (id: string) -> () } = {}
 local wearListeners: { (id: string) -> () } = {}
+local claimAllListeners: { () -> () } = {}
 
 local function frame(name: string, parent: Instance): Frame
 	local f = Instance.new("Frame")
@@ -517,8 +521,35 @@ local function drawPass(holder: Instance, s: Sizes)
 	dot(open, view.waiting, 26)
 end
 
+-- (claimAll) the Awards tab's Claim all: how many stars wait, when it shows (two or more, switch on), and its height
+local function awardsAll(): number?
+	local waiting = QuestTabsViewRules.waiting(awards)
+	return if ClaimAllRules.offer(waiting, LiveFlags.isOn) then waiting else nil
+end
+
+local function allH(): number
+	return tapSize(MIN_TAP + 12)
+end
+
 local function drawAwards(holder: Instance, s: Sizes)
 	local order = 0
+	local waiting = awardsAll()
+	if waiting then
+		order += 1
+		local h = allH()
+		local row = frame("ClaimAllRow", holder)
+		row.LayoutOrder = order
+		row.Size = UDim2.new(1, 0, 0, h)
+		local all = button("ClaimAll", row, 260, h, GO_FILL, "Gift", ClaimAllRules.LABEL, 24, function()
+			for _, fn in claimAllListeners do
+				task.spawn(fn)
+			end
+		end)
+		all.AnchorPoint = Vector2.new(1, 0)
+		all.Position = UDim2.new(1, -4, 0, 0)
+		all:SetAttribute("Says", `Claim all {waiting} stars`)
+		dot(all, waiting, 26)
+	end
 	for _, track in awards.tracks do
 		order += 1
 		drawTrack(track, holder, order, s)
@@ -569,6 +600,10 @@ function QuestTabs.onClaim(fn: (id: string) -> ())
 	table.insert(claimListeners, fn)
 end
 
+function QuestTabs.onClaimAll(fn: () -> ())
+	table.insert(claimAllListeners, fn)
+end
+
 function QuestTabs.onWear(fn: (id: string) -> ())
 	table.insert(wearListeners, fn)
 end
@@ -592,6 +627,10 @@ function QuestTabs.height(tab: QuestTabsViewRules.Tab, s: Sizes): number
 	end
 	local rows = #awards.tracks
 	local total = rows * trackH(s)
+	if awardsAll() then
+		total += allH()
+		rows += 1
+	end
 	if #awards.titles > 0 then
 		total += s.head + 8 + #awards.titles * titleH(s)
 		rows += 1 + #awards.titles

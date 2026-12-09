@@ -15,6 +15,7 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CatPassRules = require(Shared:WaitForChild("CatPassRules"))
+local ClaimAllRules = require(Shared:WaitForChild("ClaimAllRules"))
 local ChristmasRules = require(Shared:WaitForChild("ChristmasRules"))
 local Guard = require(Shared:WaitForChild("Guard"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
@@ -293,6 +294,49 @@ local function onClaim(player: Player, rawTrack: unknown, rawLevel: unknown, ...
 	Telemetry.event(player, "catpass_claim", level, { track })
 	NetService.notice(player, `{shown.text}!`, "info", shown.icon)
 	show(player, pass, season)
+end
+
+-- (claimAll, issue 2549) Every reward that waits on the pass (CatPassRules.waiting: lowest level first, free before
+-- paid), each claimed with CatPassRules.claim's checks, into `haul`. ClaimAllService sends the one notice in place of
+-- one notice for each level.
+function CatPassService.claimAll(player: Player, haul: ClaimAllRules.Haul)
+	if not on() then
+		return
+	end
+	local save = DataService.get(player)
+	if save == nil then
+		return
+	end
+	local pass, season = current(player, save)
+	if pass == nil or season == nil then
+		return
+	end
+	local coinsPaid = 0
+	for _, wait in CatPassRules.waiting(pass) do
+		if haul.count >= ClaimAllRules.MAX then
+			break
+		end
+		local reward = CatPassRules.claim(pass, season, wait.track, wait.level)
+		if reward then
+			local shown = settle(save, reward) or reward
+			local coins = give(
+				player,
+				save,
+				pass,
+				reward,
+				if wait.track == CatPassRules.PAID then "catpass_paid" else "catpass"
+			)
+			coinsPaid += coins
+			Telemetry.event(player, "catpass_claim", wait.level, { wait.track })
+			ClaimAllRules.add(haul, coins, if shown.kind == "coins" then nil else shown.text)
+		end
+	end
+	if coinsPaid > 0 then
+		WalletService.show(player)
+	end
+	if haul.count > 0 then
+		show(player, pass, season)
+	end
 end
 
 local function onBuy(player: Player, ...: unknown)
