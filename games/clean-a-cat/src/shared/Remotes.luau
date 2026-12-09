@@ -254,6 +254,8 @@ Remotes.ServerToClient = {
 	-- the Cat Hotel as it is now, after every change (catHotel)
 	"EventGacha", -- (state: { open, rolls, sureIn, shards, robux, results: { EventGachaRules.Result }? }?)  (eventGacha,
 	-- issue 2194) the player's snow globe rolls after a roll, a shard buy, a policy read and on join; nil while off
+	"TownGiftOpened", -- (rewardId: a TownGiftRules reward id, at: Vector3, left: number)  (townGifts, issue 2560) this
+	-- player walked into a town gift at `at`: the reward rolled and already paid, and how many more they may pick up today
 	"BellItems", -- (owned: { string })  (christmasEvent, issue 2051) the Winter Bells items the player owns, after a
 	-- buy or a present and on join
 	"StallStock", -- (stock: TownStallRules.Stock)  (townStall, issue 2050) the Travelling Stall for this player: the
