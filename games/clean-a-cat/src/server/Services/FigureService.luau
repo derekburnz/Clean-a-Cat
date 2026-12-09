@@ -704,7 +704,12 @@ local function townsfolkFor(
 		-- (switch flatCustomers, step two) the record names Model-Agent's flat model of the same look, which each
 		-- device draws with Motion-FX's CustomerFigure; a look with no flat model keeps the jointed one
 		local flat = if LiveFlags.isOn(LineRecord.FLAT_FLAG)
-			then asset(`CleanACat_NPC_Townsfolk_{look}`)
+			then asset(
+				`CleanACat_NPC_Townsfolk_{TownPropRules.winterLook(
+					look,
+					not special and Workspace:GetAttribute(SpaLayout.WINTER_ON_ATTRIBUTE) == true
+				)}`
+			)
 			else nil
 		local named = flat or base
 		return if named then recordFor(named, lookNumber, kind, spot, place, slot) else nil

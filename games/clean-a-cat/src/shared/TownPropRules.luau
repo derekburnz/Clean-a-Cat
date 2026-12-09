@@ -74,6 +74,18 @@ TownPropRules.PROPS = table.freeze({
 	}),
 }) :: { Prop }
 -- The frame of `station`'s spot: the town's Spot_<station> from `find` (name to world frame), nil when it has none.
+-- Townsfolk that have a Winter model (Model-Agent's CleanACat_NPC_Townsfolk_<Name>Winter), issue 2364.
+TownPropRules.WINTER_TOWNSFOLK = table.freeze({ "Bea", "Mo", "Pip", "Theo" })
+
+-- The townsfolk look to draw: `look` with "Winter" on the end while the winter town stands (Workspace TownWinterOn)
+-- and that look has a Winter model, else `look` itself. Special visitors keep their own look.
+function TownPropRules.winterLook(look: string, winter: boolean): string
+	if winter and table.find(TownPropRules.WINTER_TOWNSFOLK, look) then
+		return look .. "Winter"
+	end
+	return look
+end
+
 function TownPropRules.spotFrame(station: string, find: (string) -> CFrame?): CFrame?
 	return find(TownPropRules.SPOT_PREFIX .. station)
 end
