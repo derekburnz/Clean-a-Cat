@@ -1846,10 +1846,7 @@ local function showNextToast()
 			task.spawn(function()
 				while token == toastToken do
 					local shownFor = os.clock() - toastShownAt
-					if
-						shownFor >= hold
-						or (#toastQueue > 0 and shownFor >= holdShort)
-					then
+					if shownFor >= hold or (#toastQueue > 0 and shownFor >= holdShort) then
 						break
 					end
 					task.wait(0.1)

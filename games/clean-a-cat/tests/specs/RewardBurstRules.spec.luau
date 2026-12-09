@@ -80,18 +80,24 @@ return function()
 			end
 			expect(words("Play gift: +50 coins!")).to.equal("+50 coins!|Play gift")
 			expect(words("Day 3: 120 coins!")).to.equal("120 coins!|Day 3")
-			expect(words("+80 coins! New title: Bubble Pro")).to.equal("+80 coins!|New title: Bubble Pro")
+			expect(words("+80 coins! New title: Bubble Pro")).to.equal(
+				"+80 coins!|New title: Bubble Pro"
+			)
 			expect(words("Cat Index reward: 200 coins")).to.equal("200 coins|Cat Index reward")
 			expect(words("200 coins!")).to.equal("200 coins!|")
 		end)
 
-		it("keeps the big popup's own words except for a notice led by where it came from", function()
-			local crate = { title = "A crate is yours!", sub = "It's waiting on your spa floor" }
-			expect(R.popFor("A crate is yours! Tap it to open", crate)).to.equal(crate)
-			local day = R.popFor("Day 3: 120 coins!", { title = "Day 3:", sub = "120 coins!" })
-			expect(day.title).to.equal("120 coins!")
-			expect(R.popFor("200 coins!", nil).title).to.equal("200 coins!")
-		end)
+		it(
+			"keeps the big popup's own words except for a notice led by where it came from",
+			function()
+				local crate =
+					{ title = "A crate is yours!", sub = "It's waiting on your spa floor" }
+				expect(R.popFor("A crate is yours! Tap it to open", crate)).to.equal(crate)
+				local day = R.popFor("Day 3: 120 coins!", { title = "Day 3:", sub = "120 coins!" })
+				expect(day.title).to.equal("120 coins!")
+				expect(R.popFor("200 coins!", nil).title).to.equal("200 coins!")
+			end
+		)
 
 		it("plays the soft sound, but not over the check-in's own", function()
 			expect(R.soundOf("Play gift: +50 coins!")).to.equal("giftClaim")

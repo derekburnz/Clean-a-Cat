@@ -293,10 +293,10 @@ function RewardPop.show(
 		inner.BackgroundTransparency = 0.25
 		inner.Parent = livelyRoom
 		table.insert(glows, inner)
-		local pop = Instance.new("UIScale")
-		pop.Scale = if reduced then 1 else 0
-		pop.Parent = holder
-		itemScale = pop
+		local itemPop = Instance.new("UIScale")
+		itemPop.Scale = if reduced then 1 else 0
+		itemPop.Parent = holder
+		itemScale = itemPop
 	end
 	for i = 1, RAYS do
 		local ray = Instance.new("Frame")
@@ -317,7 +317,8 @@ function RewardPop.show(
 	end
 	drawPicture(holder, picture, rarity)
 
-	local wide = math.floor((if card then CARD_WIDE elseif lively then LIVELY_WIDE else WIDE) * scale)
+	local wide =
+		math.floor((if card then CARD_WIDE elseif lively then LIVELY_WIDE else WIDE) * scale)
 	local function words(name: string, text: string, size: number, order: number): TextLabel
 		local label = Kit.outlined(name, stack)
 		label.Text = text

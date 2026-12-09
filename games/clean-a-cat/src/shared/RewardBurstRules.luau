@@ -103,12 +103,30 @@ end
 
 function RewardBurstRules.cardScale(t: number): number
 	local R = RewardBurstRules
-	return bounce(t, 0, R.CARD_FROM, R.CARD_PEAK_AT, R.CARD_PEAK, R.CARD_DIP_AT, R.CARD_DIP, R.CARD_AT)
+	return bounce(
+		t,
+		0,
+		R.CARD_FROM,
+		R.CARD_PEAK_AT,
+		R.CARD_PEAK,
+		R.CARD_DIP_AT,
+		R.CARD_DIP,
+		R.CARD_AT
+	)
 end
 
 function RewardBurstRules.itemScale(t: number): number
 	local R = RewardBurstRules
-	return bounce(t, R.ITEM_FROM_AT, 0, R.ITEM_PEAK_AT, R.ITEM_PEAK, R.ITEM_DIP_AT, R.ITEM_DIP, R.ITEM_AT)
+	return bounce(
+		t,
+		R.ITEM_FROM_AT,
+		0,
+		R.ITEM_PEAK_AT,
+		R.ITEM_PEAK,
+		R.ITEM_DIP_AT,
+		R.ITEM_DIP,
+		R.ITEM_AT
+	)
 end
 
 function RewardBurstRules.itemTurn(t: number): number
@@ -164,14 +182,25 @@ function RewardBurstRules.countUp(text: string, k: number): string
 	if k >= 1 then
 		return text
 	end
-	local shown = string.gsub(text, "()(%d+)", function(at: number, digits: string): string
-		local value = tonumber(digits) or 0
-		if value < 2 or not isAmount(string.sub(text, math.max(1, at - 6), at - 1)) then
-			return digits
+	local parts: { string } = {}
+	local from = 1
+	while true do
+		local at, stop = string.find(text, "%d+", from)
+		if at == nil or stop == nil then
+			break
 		end
-		return tostring(math.floor(value * math.clamp(k, 0, 1)))
-	end)
-	return shown
+		local digits = string.sub(text, at, stop)
+		local value = tonumber(digits) or 0
+		table.insert(parts, string.sub(text, from, at - 1))
+		if value < 2 or not isAmount(string.sub(text, math.max(1, at - 6), at - 1)) then
+			table.insert(parts, digits)
+		else
+			table.insert(parts, tostring(math.floor(value * math.clamp(k, 0, 1))))
+		end
+		from = stop + 1
+	end
+	table.insert(parts, string.sub(text, from))
+	return table.concat(parts)
 end
 
 -- notice shapes that are always a claim's reward, tap or not (the server's own words)
@@ -190,7 +219,11 @@ local CLAIM_SHAPES = {
 -- True when `text` is the reward of a claim the player made: one of the claim shapes, or any reward notice that came
 -- within CLAIM_WINDOW seconds of their tap on a Claim or Claim all button (`tappedAgo`, math.huge when none).
 -- A warning is never a claim.
-function RewardBurstRules.isClaim(text: string, kind: ("info" | "warning")?, tappedAgo: number): boolean
+function RewardBurstRules.isClaim(
+	text: string,
+	kind: ("info" | "warning")?,
+	tappedAgo: number
+): boolean
 	if kind == "warning" then
 		return false
 	end

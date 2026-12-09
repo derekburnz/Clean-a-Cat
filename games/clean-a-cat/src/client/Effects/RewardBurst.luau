@@ -38,7 +38,8 @@ RewardBurst.RASPBERRY = Color3.fromHex("E0457B")
 RewardBurst.BERRY = Color3.fromHex("6B2A45")
 RewardBurst.BERRY_SOFT = Color3.fromHex("8C4A66")
 local GOLD = Color3.fromHex("FFC94D")
-local CONFETTI_COLOURS = { RewardBurst.RIM, RewardBurst.CARD, GOLD, RewardBurst.RASPBERRY, RewardBurst.PINK_SOFT }
+local CONFETTI_COLOURS =
+	{ RewardBurst.RIM, RewardBurst.CARD, GOLD, RewardBurst.RASPBERRY, RewardBurst.PINK_SOFT }
 
 export type Parts = {
 	back: GuiObject, -- the full-screen dim the sparkles and confetti fly over
@@ -109,7 +110,7 @@ local function burst(parts: Parts, less: boolean): { Bit }
 		star.ZIndex = 54 -- over the card: they leave from the item
 		star.Parent = back
 		table.insert(bits, {
-			gui = star,
+			gui = star :: GuiObject,
 			angle = (i - 1) / sparkles * math.pi * 2 + random:NextNumber(-0.25, 0.25),
 			speed = side * random:NextNumber(0.9, 1.25),
 			spin = random:NextNumber(-90, 90),
@@ -134,7 +135,7 @@ local function burst(parts: Parts, less: boolean): { Bit }
 			bit.Parent = back
 			-- mostly upwards, so they rise past the card's top and fall back
 			table.insert(bits, {
-				gui = bit,
+				gui = bit :: GuiObject,
 				angle = -math.pi / 2 + random:NextNumber(-1.25, 1.25),
 				speed = side * random:NextNumber(2.6, 3.8),
 				spin = random:NextNumber(-540, 540),
@@ -210,7 +211,8 @@ function RewardBurst.play(parts: Parts): () -> ()
 			running:Disconnect()
 			connection = nil
 		end
-		for _, bit in bits or {} do
+		local made: { Bit } = bits or {}
+		for _, bit in made do
 			bit.gui:Destroy()
 		end
 		bits = nil
@@ -245,7 +247,9 @@ function RewardBurst.play(parts: Parts): () -> ()
 		hintSeen(parts.hint, math.clamp((t - R.HINT_AT) / 0.2, 0, 1))
 		if bits == nil and t >= R.BURST_AT then
 			bits = burst(parts, less)
-			origin = parts.item.AbsolutePosition + parts.item.AbsoluteSize / 2 - parts.back.AbsolutePosition
+			origin = parts.item.AbsolutePosition
+				+ parts.item.AbsoluteSize / 2
+				- parts.back.AbsolutePosition
 			side = math.max(parts.item.AbsoluteSize.X, 40)
 		end
 		local made = bits
