@@ -717,7 +717,9 @@ def build_dirty(name, mat, body, base=None):
     spec = cats.spec_of(name)
     own = base is None                                 # the held loaf renumbers its mud: it carries no levels
     base = base or f"CleanACat_Cat_{name}_Dirty{cats.SUFFIX[body]}"
-    objs = cats.build_cat(name, mat, spec={**spec, "collar": None}, base=base, body=body)   # a stray wears no collar
+    # a stray wears no collar, and a customer's cat comes to the bath without its hip bag (#2378): no mud, tangle or
+    # puff is ever hidden under it, and the dirty models stay the plain cat's
+    objs = cats.build_cat(name, mat, spec={**spec, "collar": None, "bag": None}, base=base, body=body)
     worn = [o for o in objs if o.get("rides")]         # a special cat's built-in pieces (props.py): no mud, no
     objs = [o for o in objs if o not in worn]          # tangles and no fluff on them; they join again at the end
     bpy.context.view_layer.update()

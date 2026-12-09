@@ -4,7 +4,8 @@ One job: build or fix one `model` or `store-art` picture issue with the Python g
 
 ## Inputs
 - Working: the issue, `docs/art/style-guide.md` (the state of every model), the generator for that family in `assets/clean-a-cat/blender/`.
-- Reference, always: skills `asset-pipeline`, `blender-core` (routes to the other Blender skills), `blender-asset-qa`.
+- Reference, always: skills `asset-pipeline`, `blender-core` (routes to the other Blender skills), `blender-asset-qa`. The whole Blender skill package is REQUIRED on every model issue (Derek, 2026-12-08: top quality models are a main focus); a model thread may run on a higher model.
+- Quality reference: Derek's own Catch a Cat Cafe repo (github.com/derekburnz/Cat-Cafe, public; `git clone --depth 1 --filter=blob:none --sparse https://github.com/derekburnz/Cat-Cafe.git` then `git sparse-checkout set assets/cat-cafe/blender`): cats.py, shopcats.py, npc.py, street.py, townbuildings.py, areakit.py, plot.py, leaderboards.py. It is his own game and models: copy designs and construction freely.
 - Reference, by kind of work: export to Roblox `blender-to-roblox`; too heavy `blender-game-optimization`; UVs `blender-retopology-uv`; rough concepts `concept-visuals`; free assets `find-resources` and `roblox-creator-store-security-audit`; store pictures `roblox-publishing-discovery` and `library/areas/growth/playbooks/home-recommendations.md`; any picture for upload `library/areas/review-qa/image-gate.md`. Check derekburnz/Roblox-Asset-Library first (`asset-library-reuse.md` here).
 
 Do NOT load: Luau beyond the code that places the model, other areas' folders.
@@ -41,8 +42,16 @@ Four checks after every build: build log has no FAIL, `gates.md` shows 0 FAIL, `
 - **A Blender look is not a Roblox look.** Measure fits on the exported Part models; get a Studio look before calling a fit good.
 - **A client prop under Workspace with `CanQuery` off** is invisible to part queries, so a view that hides clutter by query keeps it.
 - **Generated files clash on merge** (manifest, gate report): merge main, take main's header, put your rows back. Revert files that only changed by timestamp.
+- **A character in a picture floats unless it is stood on the ground found under it:** a model's lowest point is not its pivot and the ground is not one height. Cast a ray down at its spot and put its lowest part there (`event_picture.py` `stand`, with a foot gap check); look level or a little down at characters, a wide lens from the floor distorts them (Derek, 2026-12-08). Outfits go on pets the way `Spa/PetOutfit.luau` does.
 - **Coplanar faces render black** in a path tracer; a squashed sphere may collide as a box; transparent parts may not show in a cut-out render.
 - **Roblox asset names have a length limit:** pass a short name on upload.
+- **The qa check's "floating" test passes two pieces that touch only each other.** For "nothing floating" run `python3 library/areas/model/tools/grounded.py <Name>`: it walks the exported Parts up from the ground and names any that nothing holds (issue 2343).
+- **The qa check counts hidden faces too.** Flat pieces laid on a board (a sign's picture) that all start at one depth inside it have their backs in one plane and fail as z-fighting; give each layer its own depth. To find a pair, copy the check's loop and print each pair's place (a model with 400 pairs had six causes).
+- **A new prop's manifest row and gate report after a partial build:** `python ../../../library/areas/model/tools/manifest_row.py <Name> [--render]` from the blender folder (issue 2340).
+- **The qa skill's `review_shots.py` needs a GPU (Workbench, EGL), which a cloud thread lacks.** Draw the Part model with `rbx_render.py` (Cycles on the CPU) instead; one random colour a part shows a loose piece as well.
+- **A stand that must block players gets one invisible `_Barrier` box,** not solid parts (`codes_stand.py`): add the asset to `NO_QUERY_BARRIERS` in `rbx_export.py` so the camera and taps pass through, and start the box a little off the ground so its underside is not in the ground's plane (the qa check fails faces in one plane, hidden ones too).
+- **`RB.text` reads along +X,** which is right to left for a player in front of a stand: pass `right=(-1, 0, 0)` and start at the word's +X end (`codes_stand._sign`).
+- **A door or lid that turns is its own object with its origin on the hinge** (`finalize(..., location=hinge)`); give it a strap that reaches the frame, or it touches nothing when shut (`advent.py`).
 - **The scratch disk fills** with worktrees and renders; a removal with a shell variable target is blocked, use literal paths.
 
 ## Files here

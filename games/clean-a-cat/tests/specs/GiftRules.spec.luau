@@ -124,29 +124,13 @@ return function()
 			end)
 		end)
 	end)
-	describe("GiftRules, the town stand (townGift, issue 2175)", function()
-		it("is the town's only with the switch on and the ring placed", function()
-			expect(GiftRules.inTown(true, true)).to.equal(true)
-			expect(GiftRules.inTown(true, false)).to.equal(false)
-			expect(GiftRules.inTown(false, true)).to.equal(false)
-		end)
-
-		it("shows the red ! while a gift is left, until the card is opened", function()
-			expect(GiftRules.alert(true, false)).to.equal(true)
-			expect(GiftRules.alert(true, true)).to.equal(false)
-			expect(GiftRules.alert(false, false)).to.equal(false)
-		end)
-
-		it("lets only a player near the town stand claim (issue 2257)", function()
-			local stand = Vector3.new(10, 5, 10)
-			expect(GiftRules.inReach(Vector3.new(10, 5, 10), stand)).to.equal(true)
-			expect(GiftRules.inReach(Vector3.new(10 + GiftRules.TOWN_REACH, 40, 10), stand)).to.equal(
-				true
-			)
-			expect(GiftRules.inReach(Vector3.new(10 + GiftRules.TOWN_REACH + 1, 5, 10), stand)).to.equal(
-				false
-			)
-			expect(GiftRules.inReach(Vector3.new(300, 5, -200), stand)).to.equal(false)
+	describe("GiftRules without the town stand (issue 2318)", function()
+		it("has no town stand, switch or red ! left", function()
+			local rules = GiftRules :: any
+			expect(rules.TOWN_FLAG).to.equal(nil)
+			expect(rules.TOWN_STAND).to.equal(nil)
+			expect(rules.inTown).to.equal(nil)
+			expect(rules.alert).to.equal(nil)
 		end)
 	end)
 end

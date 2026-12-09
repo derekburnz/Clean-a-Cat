@@ -3,7 +3,7 @@
 -- (can just have beginning rewards grayed out and missed"). 24 doors: door d is the UTC calendar day December d, and it
 -- opens only on its own UTC day, only once, and only while the event runs (switch advent with christmasEvent, inside
 -- ChristmasRules.START and FINISH). A day that passes without its door opened is missed for good, so the doors before
--- the event starts (ChristmasRules.START: 1 to 9 with the 10 December 00:00 UTC start) and before the player's first join show grey.
+-- the event starts (ChristmasRules.START: 1 to 11 with the 12 December 15:00 UTC start) and before the player's first join show grey.
 -- Door 24 is the big star: a star the player keeps (STAR, owned once door 24 is in the save) and some coins.
 -- No door pays bells, so the calendar never doubles the booth's daily bell gift; doors pay small coins, spa supplies
 -- and one Bubble Crate. Free for everyone: nothing is sold for Robux, nothing is random and no day can be bought back.

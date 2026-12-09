@@ -35,6 +35,7 @@ local WinterFx = {}
 
 WinterFx.FLAG = "winterFx"
 WinterFx.EVENT_ATTRIBUTE = "ChristmasOn" -- on Workspace: true while the event runs
+WinterFx.TOWN_ATTRIBUTE = "TownWinterOn" -- on Workspace: true while the winter town stands
 WinterFx.BELLS_ATTRIBUTE = "Bells" -- on the Player: the bell count
 WinterFx.TWINKLE_ATTRIBUTE = "Twinkle" -- on a bulb part, or a Model holding bulbs
 WinterFx.PET_NAME = "CleanACat_Pet_Jingle"
@@ -61,8 +62,9 @@ local GOLD = Color3.fromRGB(255, 208, 80)
 local RED = Color3.fromRGB(230, 70, 70)
 local SNOW = Color3.fromRGB(250, 252, 255)
 
-function WinterFx.running(flagOn: boolean, attribute: unknown): boolean
-	return flagOn and attribute == true
+-- attribute is ChristmasOn; town is the Workspace's TownWinterOn (the winter town, issue 2331). Either one is enough.
+function WinterFx.running(flagOn: boolean, attribute: unknown, town: unknown?): boolean
+	return flagOn and (attribute == true or town == true)
 end
 
 function WinterFx.snowRate(tier: string, less: boolean, still: boolean): number
@@ -112,7 +114,11 @@ function WinterFx.start(isOn: () -> boolean)
 		require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LiveFlags")) :: any
 
 	local function active(): boolean
-		return WinterFx.running(isOn(), Workspace:GetAttribute(WinterFx.EVENT_ATTRIBUTE))
+		return WinterFx.running(
+			isOn(),
+			Workspace:GetAttribute(WinterFx.EVENT_ATTRIBUTE),
+			Workspace:GetAttribute(WinterFx.TOWN_ATTRIBUTE)
+		)
 	end
 
 	-- snow -------------------------------------------------------------------------------------------------------
@@ -395,6 +401,7 @@ function WinterFx.start(isOn: () -> boolean)
 		end
 	end)
 	Workspace:GetAttributeChangedSignal(WinterFx.EVENT_ATTRIBUTE):Connect(refresh)
+	Workspace:GetAttributeChangedSignal(WinterFx.TOWN_ATTRIBUTE):Connect(refresh)
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. WinterFx.FLAG)
 		:Connect(refresh)
 

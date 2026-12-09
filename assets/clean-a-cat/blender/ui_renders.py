@@ -149,8 +149,8 @@ def portrait(name, mat, out, dirty=False, level=None):
         for o in bpy.context.scene.objects:
             if o.type == "MESH" and o not in objs:
                 o.hide_render = True
-    else:
-        objs = cats.build_cat(name, mat, body="sit")
+    else:                                             # no hip bag (#2378): the crop would show only a sliver of it
+        objs = cats.build_cat(name, mat, spec={**cats.spec_of(name), "bag": None}, body="sit")
     bpy.context.view_layer.update()
     head = [o for o in objs if o.name.endswith(("_Head", "_EarL", "_EarR", "_Eye1", "_Eye2"))]
     lo, hi = common.bounds(head)
@@ -292,7 +292,7 @@ TOWN_PINS = {
     "Stall": ("CleanACat_Prop_TravelStall", (), (28, 16)),
     "EventBooth": ("CleanACat_Prop_EventBooth", ("_Christmas_",), (24, 14)),
     "EventBoothChristmas": ("CleanACat_Prop_EventBooth", ("_Plain_",), (24, 14)),
-    "Codes": ("CleanACat_Prop_CodeStall", ("_CodesCircle",), (28, 16)),
+    "Codes": ("CleanACat_Prop_CodeStall", ("_CodesCircle", "_Ring_Glow", "_Ticket_Decor"), (28, 16)),
     "Board": ("CleanACat_Prop_IdeasBoard", (), (24, 12)),
     "Gift": (gift.NAME, (), (28, 22)),
 }

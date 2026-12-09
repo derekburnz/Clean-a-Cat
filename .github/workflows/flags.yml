@@ -17,7 +17,7 @@ on:
       action:
         description: "show | set | clear (clear puts the switch back at its default) | migrate (rebuild the one entry from the older per-switch entries) | new-show, new-on (dev and studio only: list or turn on every new switch, the ones never set and not in tools/opencloud/dev-switch-hold.txt; every automatic dev publish runs new-on by itself)"
         type: choice
-        options: [show, set, clear, migrate, new-show, new-on]
+        options: [show, set, clear, migrate, compare, new-show, new-on]
         default: show
       key:
         description: "Which switch (set and clear): a name in LiveFlags.KEYS, or several split by commas"
@@ -45,6 +45,7 @@ env:
   # Switches live in each experience's own DataStore, so dev and live are set apart.
   UNIVERSE_ID: ${{ inputs.target == 'live' && (vars.ROBLOX_UNIVERSE_ID || '10778773655') || (vars.ROBLOX_DEV_UNIVERSE_ID || '10778775478') }}
   LIVE_UNIVERSE_ID: ${{ vars.ROBLOX_UNIVERSE_ID || '10778773655' }}
+  DEV_UNIVERSE_ID: ${{ vars.ROBLOX_DEV_UNIVERSE_ID || '10778775478' }}
 
 jobs:
   flags:
@@ -53,6 +54,9 @@ jobs:
     timeout-minutes: 5
     env:
       ROBLOX_PUBLISH_KEY: ${{ inputs.target == 'live' && (secrets.ROBLOX_PUBLISH_KEY || secrets.OWNER_KEY) || (secrets.ROBLOX_GROUP_KEY || secrets.ROBLOX_PUBLISH_KEY || secrets.OWNER_KEY) }}
+      # compare reads both experiences, each with its own key
+      LIVE_KEY: ${{ secrets.ROBLOX_PUBLISH_KEY || secrets.OWNER_KEY }}
+      DEV_KEY: ${{ secrets.ROBLOX_GROUP_KEY || secrets.ROBLOX_PUBLISH_KEY || secrets.OWNER_KEY }}
       STORE_SUFFIX: ${{ inputs.target == 'studio' && '_dev' || '' }}
       ACTION: ${{ inputs.action }}
       KEY: ${{ inputs.key }}
@@ -79,6 +83,7 @@ jobs:
             echo "- Owner's go-ahead, as written on this run: $(printf '%s' "$GO_AHEAD" | tr -d '`<>|\r\n' | cut -c1-300)" >> "$GITHUB_STEP_SUMMARY"
           fi
           case "$ACTION" in
+          compare) STORE_SUFFIX="" bash tools/opencloud/flags.sh compare ;;
           show) bash tools/opencloud/flags.sh show ;;
           migrate) bash tools/opencloud/flags.sh migrate && bash tools/opencloud/flags.sh show ;;
           new-show | new-on)

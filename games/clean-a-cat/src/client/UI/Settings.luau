@@ -16,6 +16,8 @@
 -- (the Player attribute VisitorsAllowed, nil while visiting is off, and then the row is hidden): a press asks the
 -- server (SettingsCard.onVisitors) and the switch moves only when the server's answer comes back (setVisitors).
 --
+-- "HUD size" (issue 2216, switch hudSize, shown with hudQuick): three picture buttons, the HUD's Shop picture small,
+-- middling and big, for Small, Normal and Large; the picked one is green. UI/HudSize applies it to the quick menu.
 -- "Rare finds" (issue 2057, switch rareShout) hides the gold banner shown when someone on any server gets a Legendary;
 -- the row shows only while the switch is on.
 --
@@ -29,6 +31,7 @@ local SettingsRules =
 
 local LiveFlags = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LiveFlags"))
 
+local HudSize = require(script.Parent:WaitForChild("HudSize"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
 local Window = require(script.Parent:WaitForChild("Window"))
@@ -36,7 +39,7 @@ local Window = require(script.Parent:WaitForChild("Window"))
 local SettingsCard = {}
 
 type Settings = SettingsRules.Settings
-type RowKind = "slider" | "toggle" | "info"
+type RowKind = "slider" | "toggle" | "info" | "choice"
 type RowSpec = { key: string, kind: RowKind, icon: string, say: string, detail: string? }
 
 local ROWS: { RowSpec } = {
@@ -55,6 +58,12 @@ local ROWS: { RowSpec } = {
 		icon = "Sparkle",
 		say = "Less sparkle",
 		detail = "Fewer flashes",
+	},
+	{
+		key = "hudSize",
+		kind = "choice",
+		icon = "Shop",
+		say = "HUD size", -- no detail line: the three pictures say it, and the row stays narrow beside them
 	},
 	{
 		key = "rareShouts", -- (rareShout, issue 2057) hidden while the switch is off
@@ -100,6 +109,10 @@ local THUMB = 48 -- design px: the slider's bubble
 local SLIDER_TOUCH = 60 -- design px tall: the slider's touch area, 45 real px at the smallest scale (44 needed)
 local TRACK_HEIGHT = 18
 local SCREEN_MARGIN = 64 -- design px kept clear beside the window
+local QUICK_FLAG = "hudQuick" -- (hudSize) the size scales the quick menu, so the row shows only with it
+local CHOICE = 59 -- design px: one HUD size button, 44 real px at the smallest scale, as tall as TIGHT_ROW
+local CHOICE_GAP = 8 -- design px between the size buttons
+local CHOICE_PICTURE: { [string]: number } = { small = 0.5, normal = 0.68, large = 0.86 } -- of a size button's side
 
 -- Sizes in design pixels: full, then compact for a short screen.
 local SIZES = {
@@ -160,6 +173,9 @@ type Row = {
 	knob: Frame?,
 	-- info rows
 	check: Frame?,
+	-- choice rows (hudSize): a button per size, smallest first, with its gradient
+	choices: { TextButton }?,
+	choiceGradients: { UIGradient }?,
 }
 
 type Parts = {
@@ -212,10 +228,13 @@ local function toggleOn(key: string): boolean
 end
 
 -- A row shows unless its feature is off: the visitors row while the server says nothing, Rare finds while the
--- switch rareShout is off.
+-- switch rareShout is off, HUD size while hudSize or the quick menu it scales is off.
 local function rowShown(key: string): boolean
 	if key == "visitors" then
 		return visitors ~= nil
+	end
+	if key == "hudSize" then
+		return HudSize.ON() and LiveFlags.isOn(QUICK_FLAG)
 	end
 	if key == "rareShouts" then
 		return LiveFlags.isOn(RARE_FLAG)
@@ -458,6 +477,35 @@ local function buildRow(spec: RowSpec, parent: Instance, order: number): Row
 			setValue(key, not toggleOn(key))
 			redraw()
 		end)
+	elseif spec.kind == "choice" then
+		local choices: { TextButton } = {}
+		local gradients: { UIGradient } = {}
+		for index, size in SettingsRules.HUD_SIZES do
+			local choice = Instance.new("TextButton")
+			choice.Name = `Size_{size}`
+			choice.Text = ""
+			choice.AutoButtonColor = true
+			choice.AnchorPoint = Vector2.new(1, 0.5)
+			choice.BackgroundColor3 = Kit.WHITE
+			choice.Size = UDim2.fromOffset(CHOICE, CHOICE)
+			choice:SetAttribute("Says", `HUD size: {size}`)
+			Kit.corner(choice, UDim.new(0, 14))
+			Kit.stroke(choice, 3)
+			gradients[index] = gradient(choice, OFF_TOP, OFF_BOTTOM)
+			local picture = frame("Picture", choice)
+			picture.AnchorPoint = Vector2.new(0.5, 0.5)
+			picture.Position = UDim2.fromScale(0.5, 0.5)
+			local side = math.floor(CHOICE * CHOICE_PICTURE[size])
+			picture.Size = UDim2.fromOffset(side, side)
+			Icons.draw(spec.icon, picture)
+			choice.Parent = holder
+			choice.Activated:Connect(function()
+				setValue("hudSize", size)
+				redraw()
+			end)
+			choices[index] = choice
+		end
+		row.choices, row.choiceGradients = choices, gradients
 	else
 		local check = frame("Check", holder)
 		check.AnchorPoint = Vector2.new(1, 0.5)
@@ -578,6 +626,21 @@ redraw = function()
 			knob.Position = if on
 				then UDim2.new(1, -s.knob - 3, 0.5, 0)
 				else UDim2.new(0, 3, 0.5, 0)
+		end
+		local choices, choiceGradients = row.choices, row.choiceGradients
+		if choices and choiceGradients then
+			local count = #choices
+			for index, choice in choices do
+				local picked = SettingsRules.HUD_SIZES[index] == current.hudSize
+				choice.Position = UDim2.new(1, -4 - (count - index) * (CHOICE + CHOICE_GAP), 0.5, 0)
+				choiceGradients[index].Color = if picked
+					then ColorSequence.new(GREEN_TOP, GREEN_BOTTOM)
+					else ColorSequence.new(OFF_TOP, OFF_BOTTOM)
+				local edge = choice:FindFirstChildOfClass("UIStroke") :: UIStroke?
+				if edge then
+					edge.Thickness = if picked then 4 else 3
+				end
+			end
 		end
 		local check = row.check
 		if check then
@@ -781,6 +844,9 @@ function SettingsCard.build(root: Instance, onChange: (Settings) -> ()): Frame
 		:Connect(redraw)
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. GRID_FLAG)
 		:Connect(redraw)
+	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. QUICK_FLAG)
+		:Connect(redraw)
+	HudSize.onChanged(redraw) -- (hudSize) the switch
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. RARE_FLAG)
 		:Connect(redraw)
 	redraw()

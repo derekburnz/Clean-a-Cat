@@ -17,8 +17,6 @@
 --     shows "Your gift crate is here!" for a moment, then closes and opens the Crate window on the gift crate, so the
 --     player lands on its chances and its Open button (CrateWindowController.show; the card's button says "Open your
 --     gift crate", Design-Agent).
---   * with the switch townGift (issue 2176) the card opened from the town's stand has two numbered rows, 1 Like the
---     game and 2 Join the group, and Claim (the board's Verify). Opening the card clears the stand's red ! for the visit.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -98,7 +96,6 @@ local function state(): GiftViewRules.State
 		groupOnly = LiveFlags.isOn(GiftRules.GROUP_ONLY_FLAG), -- issue 1068: the group join alone
 		verify = verify(),
 		coinsPaid = player:GetAttribute(FreeRewardRules.LIKE_CLAIMED_ATTRIBUTE) == true,
-		town = gift ~= nil and gift.town(),
 	}
 end
 
@@ -240,7 +237,6 @@ function GiftCardController.Start()
 			FreeRewardRules.FLAG,
 			GiftRules.GROUP_ONLY_FLAG,
 			GiftRules.VERIFY_FLAG,
-			GiftRules.TOWN_FLAG,
 		}
 	do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
@@ -250,7 +246,6 @@ function GiftCardController.Start()
 	end
 	UI.onOpened(function(name: string)
 		if name == GiftViewRules.WINDOW then
-			gift.seen() -- (townGift) the stand's red ! goes for this visit
 			tick()
 		end
 	end)

@@ -28,7 +28,6 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local LiveFlags = require(script.Parent.LiveFlags)
-local WaitAreaRules = require(script.Parent.WaitAreaRules)
 
 local SpaLayout = {}
 
@@ -57,6 +56,23 @@ SpaLayout.RING_ATTRIBUTE = "TownRing"
 SpaLayout.RING_RADIUS = 150
 SpaLayout.RING_CENTRE = Vector3.new(-5, 0, -160) -- PIVOT_POSITION less RING_RADIUS on Z: slot 1 stays put
 SpaLayout.PLOT_SPACING = 44
+-- Switch townWinter (issue 2232, with townRing), off by default. Inside its own dates, WINTER_START to WINTER_FINISH
+-- on the event clock (ChristmasRules.now, so the dev test clock moves it too; issue 2331: the Christmas look goes on
+-- before Winter Bells and does not need christmasEvent), and while the ring is the placed layout, PlotService lays
+-- Model-Agent's snowy town circle (WINTER_ASSET: snow, lit garlands and the big lit tree over the fountain) over the
+-- town at the ring's own pivot, RING_CENTRE, named WINTER_NAME in the plots folder, and sets the Workspace attribute
+-- WINTER_ON_ATTRIBUTE true; it is taken away when the dates end or a switch goes off. While it stands, the fountain's bubble effects (under the town's Attachment FOUNTAIN_SPOT) are turned off and
+-- the Attachment carries BUBBLES_OFF_ATTRIBUTE true, so a client effect there can stop too. The street gets none.
+SpaLayout.WINTER_FLAG = "townWinter"
+SpaLayout.WINTER_ASSET = "CleanACat_Area_TownWinter"
+SpaLayout.WINTER_NAME = "TownWinter" -- Workspace.SpaPlots.TownWinter
+SpaLayout.WINTER_ON_ATTRIBUTE = "TownWinterOn" -- on Workspace: true while the winter town stands
+-- The winter town's dates, the one config row (issue 2331). Winter Bells, its shop and the advent calendar keep
+-- ChristmasRules.START (Sat 2026-12-12 15:00 UTC); the look ends with the event.
+SpaLayout.WINTER_START = 1796688000 -- Tue 2026-12-08 00:00 UTC (Derek 2026-12-08: "Christmas themes now")
+SpaLayout.WINTER_FINISH = 1799020800 -- Mon 2027-01-04 00:00 UTC, the same moment as ChristmasRules.FINISH
+SpaLayout.FOUNTAIN_SPOT = "Fountain"
+SpaLayout.BUBBLES_OFF_ATTRIBUTE = "BubblesOff"
 SpaLayout.PLOTS_FOLDER = "SpaPlots" -- Workspace.SpaPlots.Plot<slot>
 SpaLayout.SLOT_ATTRIBUTE = "SpaPlot" -- Player attribute: the player's slot, 1 to PLOT_COUNT
 SpaLayout.STREET_ASSET = "CleanACat_Area_Street" -- the street under the plots; its pivot is slot 1's pivot
@@ -122,13 +138,14 @@ SpaLayout.PLOT_SPOTS = table.freeze({
 	SpotWindow2 = at(11, 3.03, -14.2, 0),
 	SpotWindow3 = at(8, 3.03, -14.2, 0),
 	SpotWindow4 = at(5, 3.03, -14.2, 0),
-	SpotTipJar = at(2.4, 3.03, -14.2, 0),
 	SpotSign = at(-13.5, 6.5, -17, 0), -- the spa sign on the front wall, its back on the wall
 	SpotBuilder = at(-16, 0.5, 3.5, -math.pi / 2), -- Model-Agent, issue 878: clear of the bigger stands
 	SpotStation2 = at(-7, 0.5, -1, 0),
 	SpotStation3 = at(-13.5, 0.5, -1, 0),
-	SpotStation4 = at(15.2, 0.5, 1, 0), -- the Bubble Bath, against the wall on the tub's side (#267, #276)
-	SpotStation5 = at(15.2, 0.5, -6.6, 0), -- the Pawdicure, in front of it
+	-- the Bubble Bath, against the wall on the tub's side (#267, #276); turned a quarter like the model's Attachment
+	-- (issue 2330: unturned, a tub here would reach into the side wall)
+	SpotStation4 = at(15.2, 0.5, 1, math.pi / 2),
+	SpotStation5 = at(15.2, 0.5, -6.6, math.pi / 2), -- the Pawdicure, in front of it
 	SpotVipDoor = at(-7, 0.5, 10.5, 0),
 	SpotGardenDoor = at(12, 0.5, 10.5, 0), -- the back door to the Garden (GardenRules, Model-Agent's #579)
 	SpotGardenSide = at(-7, 0.5, 10.5, 0), -- (catHotel) the side yard Garden, on the old VIP door's site (#1050, PR 1103)
@@ -179,7 +196,6 @@ SpaLayout.PROPS = table.freeze({
 	{ name = "Cushion2", asset = "CleanACat_Prop_Cushion", spot = "SpotWindow2" },
 	{ name = "Cushion3", asset = "CleanACat_Prop_Cushion", spot = "SpotWindow3" },
 	{ name = "Cushion4", asset = "CleanACat_Prop_Cushion", spot = "SpotWindow4" },
-	{ name = "TipJar", asset = "CleanACat_Prop_TipJar", spot = "SpotTipJar" },
 	{ name = "WindowSign", asset = "CleanACat_Prop_WindowSign", spot = "SpotSign" },
 }) :: { Prop }
 
@@ -238,8 +254,8 @@ SpaLayout.ROOM_SPOTS = table.freeze({
 -- the model: with counterLine the counter's six places hold the whole bench.
 SpaLayout.BIG_SPOTS = table.freeze({
 	SpotStray = at(22.4, 0.5, 13.6, math.pi / 2),
-	SpotStation4 = at(21.2, 0.5, 1, 0),
-	SpotStation5 = at(21.2, 0.5, -6.6, 0),
+	SpotStation4 = at(21.2, 0.5, 1, math.pi / 2), -- turned like the model's Attachment (issue 2330)
+	SpotStation5 = at(21.2, 0.5, -6.6, math.pi / 2),
 	SpotCrateCorner = at(21.2, 0.5, -11, math.pi / 2), -- (crateCorner) the big spa's side wall
 	SpotBuilder = at(-22.5, 0.5, 5, -math.pi / 2), -- issue 878
 	SpotVipDoor = at(-7, 0.5, 16.5, 0),
@@ -252,7 +268,6 @@ SpaLayout.BIG_SPOTS = table.freeze({
 	SpotWindow2 = at(-19.1, 3.03, -14.2, 0),
 	SpotWindow3 = at(-16.5, 3.03, -14.2, 0),
 	SpotWindow4 = at(-13.9, 3.03, -14.2, 0),
-	SpotTipJar = at(1.5, 3.3, -15.0, 0), -- the counter's entrance end
 	-- (switch waitLeft, issue 1867) the waiting area outside, left of the entrance, and the spot outside the entrance
 	-- where an owner meets their clean cat; all face the spa. Model-Agent's numbers from the built plot, 2026-12-06:
 	-- the entrance is x -9 to -1, the Front Garden build stands at x -23 to -12.4, z -21 to -17 and a pot at x -11.55
@@ -346,7 +361,6 @@ SpaLayout.INSIDE_SPOTS = table.freeze({
 	SpotPickup = at(-0.4, 0.5, -3.4, TURNED), -- the pickup end, where an owner meets their clean cat
 	SpotPickupCat = at(-0.4, 3.38, 1.1, 0),
 	SpotPickupSign = at(-0.4, 8.7, 0.35, 0),
-	SpotTipJar = at(1.5, 3.3, 1, 0),
 	SpotWallpaper = at(0, 0.5, 0, 0),
 	-- the lobby: the seats face the wash floor, the standing places are by the door, the decor is around them
 	SpotWaitSeats = at(12, 0.5, -14.3, TURNED),
@@ -377,6 +391,20 @@ SpaLayout.INSIDE_SPOTS = table.freeze({
 }) :: { [string]: Spot }
 
 -- Are the big plots the placed ones (switch bigSpa, as PlotService placed them)?
+-- Whether `now` (event clock seconds) is inside the winter town's own dates (issue 2331).
+function SpaLayout.winterDates(now: number): boolean
+	return now >= SpaLayout.WINTER_START and now < SpaLayout.WINTER_FINISH
+end
+
+-- Whether the winter town stands: the ring placed, townRing and townWinter on and `now` inside its dates. It does not
+-- read christmasEvent or the event's running state (issue 2331).
+function SpaLayout.winterOn(ring: boolean, isOn: (string) -> boolean, now: number): boolean
+	return ring
+		and SpaLayout.winterDates(now)
+		and isOn(SpaLayout.RING_FLAG)
+		and isOn(SpaLayout.WINTER_FLAG)
+end
+
 function SpaLayout.big(): boolean
 	return ReplicatedStorage:GetAttribute(SpaLayout.BIG_ATTRIBUTE) == true
 end
@@ -592,24 +620,45 @@ SpaLayout.TIDY_SHIFT = table.freeze({
 SpaLayout.TIDY_HIDES =
 	table.freeze({ SecondTub = true, ThirdTub = true, FourthTub = true }) :: { [string]: boolean }
 
--- (switch coinJar, issue 1867) Derek on dev, 2026-12-06: "make it so it actually looks like a tip jar maybe with
--- coins inside of it instead of just yellow grain looking stuff". Model-Agent's CleanACat_Prop_TipJarCoins has the
--- same footprint, with layers of coins (JarBar.fillJar). With the switch on a plot placed from then on gets it in
--- the old jar's place; a server that has no such asset yet keeps the old jar.
-SpaLayout.COIN_JAR_FLAG = "coinJar"
-SpaLayout.COIN_JAR_ASSET = "CleanACat_Prop_TipJarCoins"
+-- Issue 2330 (Derek on dev, 2026-12-08: "Some of the helper tubs are still inside of walls or too close to
+-- doorways"). The Cat Hotel's door is SpotGardenDoor (x 12, ExpansionRules.SPOT), not the old VIP door at x -7 that
+-- TIDY_SHIFT moved the stands away from, so Sam's stand stood in the hotel door's frame and over its locked sign, and
+-- every stand's back touched the back wall's trim. With spaTidy on and the VIP Room out of the game (ONE_DOOR_FLAG,
+-- so the back wall has the hotel's door only and the old VIP door is walled in), the three stands stand at
+-- STAND_SPOTS instead: evenly along the back wall left of the hotel door, Lou in front of the walled-in VIP door,
+-- each STAND_WALL_GAP clear of the walls and its trim, clear of the hotel door's path and of the builder by the side
+-- wall. tests/specs/SpaLayout.spec.luau checks every plot against the walls and doors measured from the models. With
+-- the VIP door still open the back wall has no room for three stands between two door paths, so the stands keep
+-- TIDY_SHIFT. These are plot frame positions, not shifts: the plot's own SpotWorker Attachments are not used for them.
+SpaLayout.ONE_DOOR_FLAG = "noVipRoom" -- HotelRules.NO_VIP_FLAG (HotelRules requires this module)
+local function stands(z: number, jo: number, lou: number, sam: number): { [string]: Spot }
+	return table.freeze({
+		SpotWorkerJo = at(jo, 0.5, z, 0),
+		SpotWorkerLou = at(lou, 0.5, z, 0),
+		SpotWorkerSam = at(sam, 0.5, z, 0),
+	}) :: { [string]: Spot }
+end
+SpaLayout.STAND_SPOTS = table.freeze({
+	-- back wall z 10, the builder at x -16: tight, 1.2 between stands
+	small = stands(5.9, -10.8, -3.6, 3.6),
+	big = stands(11.8, -16, -7, 2), -- back wall z 16
+	inside = stands(27.8, -16, -7, 2), -- back wall z 32
+}) :: { [string]: { [string]: Spot } }
 
--- The asset to place for prop `name`, whose own asset is `asset`. `has(assetName)` says whether the server holds it.
-function SpaLayout.propAsset(
+-- Where helper stand `name` stands with spaTidy `tidy` and the back wall's one door `oneDoor`, on the plot `big` and
+-- `inside` say; nil when it keeps its Attachment (and TIDY_SHIFT) or for any other name. Pure, for the specs.
+function SpaLayout.standSpotFor(
 	name: string,
-	asset: string,
-	isOn: (string) -> boolean,
-	has: (string) -> boolean
-): string
-	if name == "TipJar" and isOn(SpaLayout.COIN_JAR_FLAG) and has(SpaLayout.COIN_JAR_ASSET) then
-		return SpaLayout.COIN_JAR_ASSET
+	tidy: boolean,
+	oneDoor: boolean,
+	big: boolean,
+	inside: boolean?
+): Spot?
+	if not (tidy and oneDoor) then
+		return nil
 	end
-	return asset
+	local key = if inside then "inside" elseif big then "big" else "small"
+	return SpaLayout.STAND_SPOTS[key][name]
 end
 
 -- How far plot spot `name` moves with spaTidy `on`, in the plot's frame (the plots stand unrotated).
@@ -625,16 +674,23 @@ end
 
 local function spotIn(name: string, slot: number?): CFrame
 	local onPlot = slot ~= nil and placed()
-	local shift = SpaLayout.tidyShift(name, onPlot and LiveFlags.isOn(SpaLayout.TIDY_FLAG))
-		-- (switch waitLeft, issue 1867) the tip jar on the counter's far end
-		-- not in the walk-in room, whose jar already stands by the pickup end (Sync-Agent in Studio, 2026-12-07:
-		-- the shift put it about 19 studs away, at the drop off end)
-		+ WaitAreaRules.jarShift(
+	local tidy = onPlot and LiveFlags.isOn(SpaLayout.TIDY_FLAG)
+	-- (issue 2330) the helpers' stands clear of the walls and the hotel door
+	local stand = if tidy
+		then SpaLayout.standSpotFor(
 			name,
-			onPlot and LiveFlags.isOn(WaitAreaRules.FLAG),
+			true,
+			LiveFlags.isOn(SpaLayout.ONE_DOOR_FLAG),
 			SpaLayout.big(),
 			SpaLayout.inside()
 		)
+		else nil
+	if stand then
+		return SpaLayout.slotFrame(slot :: number)
+			* CFrame.new(stand.position)
+			* CFrame.Angles(0, stand.yaw, 0)
+	end
+	local shift = SpaLayout.tidyShift(name, tidy)
 	if onPlot then
 		-- the shifts are in the plot's own axes: on the ring the plot is turned
 		local _, yaw = SpaLayout.slotPose(slot :: number, SpaLayout.ring())
@@ -771,9 +827,6 @@ end
 function SpaLayout.changed(fn: () -> ())
 	ReplicatedStorage:GetAttributeChangedSignal(SpaLayout.PLACED_ATTRIBUTE):Connect(fn)
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. SpaLayout.TIDY_FLAG)
-		:Connect(fn)
-	-- (waitLeft) the tip jar's spot moves with its switch
-	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. WaitAreaRules.FLAG)
 		:Connect(fn)
 	local player = Players.LocalPlayer
 	if player then

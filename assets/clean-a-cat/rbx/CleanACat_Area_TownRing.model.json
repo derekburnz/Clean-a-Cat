@@ -513,6 +513,38 @@
      }
     },
     {
+     "name": "Spot_Advent",
+     "className": "Attachment",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         1.03,
+         35.967,
+         -34.7329
+        ],
+        "orientation": [
+         [
+          0.0,
+          1.0,
+          0.0
+         ],
+         [
+          0.6947,
+          0.0,
+          0.7193
+         ],
+         [
+          0.7193,
+          0.0,
+          -0.6947
+         ]
+        ]
+       }
+      }
+     }
+    },
+    {
      "name": "PathIn1",
      "className": "Attachment",
      "properties": {

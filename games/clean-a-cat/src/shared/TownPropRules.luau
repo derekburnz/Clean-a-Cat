@@ -7,6 +7,9 @@
 -- and its front (-Z) facing the fountain, each behind its own switch; TownMapService places them. A prop whose model
 -- is not in ReplicatedStorage.Assets is left out with a warning. The props are looks only: what each station does
 -- comes with its own issue (leaderboards 2049, stall 2050, booth 2051).
+-- (issue 2376) A prop with `block` also gets one invisible box that players bump into (BLOCK_NAME), `size` studs
+-- with its middle `at` studs from the prop's pivot, so nobody stands inside a prop whose parts let them through. A
+-- prop with `offMap` has no pin or trip on the town map card (its spot is not one of TownMapRules.STATIONS).
 --
 -- Paths: the town has a garden path between each pair of spas, from the map's edge (PathIn<k>) to the ring in front
 -- of the spas (PathJoin<k>). A new customer starts PATH_LEAD studs up the path nearest their spa's pavement, walks
@@ -14,12 +17,21 @@
 -- tests/specs/TownPropRules.spec.luau covers it.
 local TownPropRules = {}
 
-export type Prop = { station: string, asset: string, flag: string, needs: string? }
+export type Block = { size: Vector3, at: Vector3 }
+export type Prop = {
+	station: string,
+	asset: string,
+	flag: string,
+	needs: string?,
+	block: Block?,
+	offMap: boolean?,
+}
 
 TownPropRules.FOLDER = "Stations" -- Workspace.SpaPlots.Town.Stations
 TownPropRules.NAME_PREFIX = "Town" -- each prop is named Town<station>, so nothing that finds a stand by its
 -- model's name in a spa (the gift stand's glow, the street's board and code stall) takes it for its own
 TownPropRules.SPOT_PREFIX = "Spot_" -- as TownMapRules.SPOT_PREFIX
+TownPropRules.BLOCK_NAME = "Blocker" -- the invisible box a prop with `block` gets
 TownPropRules.PROPS = table.freeze({
 	table.freeze({
 		station = "Leaderboards",
@@ -34,33 +46,28 @@ TownPropRules.PROPS = table.freeze({
 	}),
 	table.freeze({ station = "Codes", asset = "CleanACat_Prop_CodeStall", flag = "codeStall" }),
 	table.freeze({ station = "Board", asset = "CleanACat_Prop_IdeasBoard", flag = "streetBoard" }),
-	table.freeze({ station = "Gift", asset = "CleanACat_Prop_GiftStand", flag = "townGift" }), -- issue 2175
-	-- (issue 2185) the feedback mailbox; Model-Agent's stand until a red mailbox model lands
+	-- (issues 2185 and 2232) Model-Agent's red feedback mailbox at the town's Spot_Feedback
 	table.freeze({
 		station = "Feedback",
-		asset = "CleanACat_Prop_FeedbackStand",
+		asset = "CleanACat_Prop_FeedbackMailbox",
 		flag = "feedbackMailbox",
 		needs = "feedback",
 	}),
+	-- (issue 2376) Model-Agent's advent board (issue 2343) at the town's Spot_Advent, while the advent calendar is
+	-- offered; AdventBoardController swings each player's opened doors and draws its ring. Its parts let players
+	-- through, so one box the size of the board (not the presents in front) stops them.
+	table.freeze({
+		station = "Advent",
+		asset = "CleanACat_Prop_AdventBoard",
+		flag = "advent",
+		needs = "christmasEvent",
+		block = table.freeze({ size = Vector3.new(11.6, 18, 3.4), at = Vector3.new(0, 9, 0.65) }),
+		offMap = true,
+	}),
 }) :: { Prop }
--- A station whose town model has no Spot_<station> Attachment yet stands INWARD studs toward the fountain from
--- another station's spot (same facing), so it needs no change to the town model; a Spot_<station> added later wins.
-TownPropRules.FALLBACK = table.freeze({
-	Feedback = table.freeze({ from = "Stall", inward = 22 }),
-}) :: { [string]: { from: string, inward: number } }
-
--- The frame of `station`'s spot: its own Spot_<station> from `find` (name to world frame), else the fallback's.
+-- The frame of `station`'s spot: the town's Spot_<station> from `find` (name to world frame), nil when it has none.
 function TownPropRules.spotFrame(station: string, find: (string) -> CFrame?): CFrame?
-	local own = find(TownPropRules.SPOT_PREFIX .. station)
-	if own then
-		return own
-	end
-	local fallback = TownPropRules.FALLBACK[station]
-	local base = if fallback then find(TownPropRules.SPOT_PREFIX .. fallback.from) else nil
-	if fallback == nil or base == nil then
-		return nil
-	end
-	return base * CFrame.new(0, 0, -fallback.inward) -- toward the fountain (-Z)
+	return find(TownPropRules.SPOT_PREFIX .. station)
 end
 
 -- The props that stand now: none off the ring, else each whose switch is on.

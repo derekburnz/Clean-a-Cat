@@ -12,9 +12,7 @@
 --                                (save.giftClaimed), the save is written, then GiftClaimed and the notice.
 -- The like is asked on the card and never checked or needed: a game cannot read it.
 -- Behind the LiveFlags switch giftStand, with pets on too.
--- (switch townGift, issue 2175) While the town ring is placed, the stand is the town's one (GiftRules.TOWN_STAND, put
--- on Bubble Square by TownMapService): no plot holds a stand, the town stand is lit for everyone, the pet sits on it
--- as on a plot stand, and a claim needs no 7:00 light. Each gift stays per player, from the same save fields.
+-- (issue 2318) The town's own gift stand (switch townGift) is gone: the gift is claimed from the Gift card in the menu.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -47,19 +45,6 @@ local verifiedAt: { [Player]: number } = {} -- (groupVerify) os.clock() of the l
 
 local function on(): boolean
 	return LiveFlags.isOn(GiftRules.FLAG) and LiveFlags.isOn(CrateRules.FLAG)
-end
-
--- (townGift) The gift stand is the town's: the switch on with the stand's own, and the ring placed.
-local function town(): boolean
-	return on() and GiftRules.inTown(LiveFlags.isOn(GiftRules.TOWN_FLAG), SpaLayout.ring())
-end
-
--- (townGift) The town's stand, once TownMapService has stood it on the square.
-local function townStand(): Model?
-	local folder = game:GetService("Workspace"):FindFirstChild(SpaLayout.PLOTS_FOLDER)
-	local square = if folder then folder:FindFirstChild(SpaLayout.RING_NAME) else nil
-	local found = if square then square:FindFirstChild(GiftRules.TOWN_STAND, true) else nil
-	return if found and found:IsA("Model") then found :: Model else nil
 end
 
 -- (switch giftFlow, issue 919) The save's gift stage, or nil with the switch off.
@@ -182,13 +167,6 @@ local function drawStands()
 	if folder == nil then
 		return
 	end
-	local inTown = town()
-	local square = if inTown then townStand() else nil
-	if square then
-		-- everyone's stand: lit, the pet on it while the gift is a pet (each player's own gift is on their card)
-		light(square, true)
-		seatPet(square, not LiveFlags.isOn(CrateRules.GIFT_FLAG))
-	end
 	for _, plot in folder:GetChildren() do
 		local slot = plot:GetAttribute("Slot")
 		if type(slot) ~= "number" then
@@ -199,7 +177,7 @@ local function drawStands()
 			continue
 		end
 		local found = props:FindFirstChild(GiftRules.STAND_NAME)
-		if not (on() and placed) or inTown then
+		if not (on() and placed) then
 			if found then
 				found:Destroy()
 			end
@@ -310,29 +288,12 @@ local function onFavourite(player: Player, raw: unknown)
 	show(player)
 end
 
--- (townGift, issue 2257) Whether the player's character stands within GiftRules.TOWN_REACH of the town stand. The
--- server measures it; a missing stand or character counts as too far.
-local function nearTownStand(player: Player): boolean
-	local stand = townStand()
-	local root = if player.Character
-		then player.Character:FindFirstChild("HumanoidRootPart")
-		else nil
-	if stand == nil or root == nil or not root:IsA("BasePart") then
-		return false
-	end
-	return GiftRules.inReach((root :: BasePart).Position, stand:GetPivot().Position)
-end
-
 local function onClaim(player: Player)
 	if not on() or claiming[player] then
 		return
 	end
-	if town() and not nearTownStand(player) then
-		return
-	end
 	local save = DataService.get(player)
-	-- (townGift) the town stand needs no 7:00 light: the player walked to it
-	if save == nil or (player:GetAttribute(GiftRules.LIT_ATTRIBUTE) ~= true and not town()) then
+	if save == nil or player:GetAttribute(GiftRules.LIT_ATTRIBUTE) ~= true then
 		return
 	end
 	claiming[player] = true
@@ -439,13 +400,7 @@ local function onVerify(player: Player)
 	)
 	if not member then
 		claiming[player] = nil
-		NetService.notice(
-			player,
-			PlainWordsRules.now(
-				if town() then GiftRules.TOWN_NOT_YET_TEXT else GiftRules.NOT_YET_TEXT
-			),
-			"warning"
-		)
+		NetService.notice(player, PlainWordsRules.now(GiftRules.NOT_YET_TEXT), "warning")
 		return
 	end
 	local grant = GiftRules.verifyGrant(member, save.giftClaimed, save.freeRewards.like)
@@ -523,7 +478,6 @@ function GiftService.Start()
 			CrateRules.GIFT_FLAG,
 			GiftFlowRules.FLAG,
 			GiftRules.VERIFY_FLAG,
-			GiftRules.TOWN_FLAG,
 		}
 	do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)

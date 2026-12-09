@@ -5,17 +5,20 @@ return function()
 	local PerkRules = require(game:GetService("ReplicatedStorage").Shared.PerkRules)
 
 	describe("ChristmasRules (christmasEvent, issue 2051)", function()
-		it("shifts the clock on dev and in Studio only, and ignores bad values (issue 2226)", function()
-			local live, dev = 111, 222
-			expect(ChristmasRules.shifted(1000, 500, live, dev, false)).to.equal(1000)
-			expect(ChristmasRules.shifted(1000, 500, dev, dev, false)).to.equal(1500)
-			expect(ChristmasRules.shifted(1000, 500, live, dev, true)).to.equal(1500)
-			expect(ChristmasRules.shifted(1000, "500", dev, dev, false)).to.equal(1000)
-			expect(ChristmasRules.shifted(1000, nil, dev, dev, true)).to.equal(1000)
-			expect(ChristmasRules.shifted(1000, 0 / 0, dev, dev, true)).to.equal(1000)
-			expect(ChristmasRules.shifted(1000, math.huge, dev, dev, true)).to.equal(1000)
-			expect(ChristmasRules.shifted(1000, 5, 0, 0, false)).to.equal(1000)
-		end)
+		it(
+			"shifts the clock on dev and in Studio only, and ignores bad values (issue 2226)",
+			function()
+				local live, dev = 111, 222
+				expect(ChristmasRules.shifted(1000, 500, live, dev, false)).to.equal(1000)
+				expect(ChristmasRules.shifted(1000, 500, dev, dev, false)).to.equal(1500)
+				expect(ChristmasRules.shifted(1000, 500, live, dev, true)).to.equal(1500)
+				expect(ChristmasRules.shifted(1000, "500", dev, dev, false)).to.equal(1000)
+				expect(ChristmasRules.shifted(1000, nil, dev, dev, true)).to.equal(1000)
+				expect(ChristmasRules.shifted(1000, 0 / 0, dev, dev, true)).to.equal(1000)
+				expect(ChristmasRules.shifted(1000, math.huge, dev, dev, true)).to.equal(1000)
+				expect(ChristmasRules.shifted(1000, 5, 0, 0, false)).to.equal(1000)
+			end
+		)
 
 		it("ships behind a switch that starts off", function()
 			expect(table.find(LiveFlags.KEYS, ChristmasRules.FLAG)).to.be.ok()
@@ -23,10 +26,10 @@ return function()
 		end)
 
 		it(
-			"runs only with the switch on, from Thu 2026-12-10 00:00 UTC to Mon 2027-01-04 00:00 UTC",
+			"runs only with the switch on, from Sat 2026-12-12 15:00 UTC to Mon 2027-01-04 00:00 UTC",
 			function()
 				local start, finish = ChristmasRules.START, ChristmasRules.FINISH
-				expect(os.date("!%Y-%m-%d %H:%M", start)).to.equal("2026-12-10 00:00")
+				expect(os.date("!%Y-%m-%d %H:%M", start)).to.equal("2026-12-12 15:00")
 				expect(os.date("!%Y-%m-%d %H:%M", finish)).to.equal("2027-01-04 00:00")
 				expect(ChristmasRules.running(true, start - 1)).to.equal(false)
 				expect(ChristmasRules.running(true, start)).to.equal(true)
@@ -56,13 +59,13 @@ return function()
 			expect(total).to.equal(9100)
 		end)
 
-		it("has 25 UTC days from Dec 10, so the 21 day present still fits (issue 2227)", function()
+		it("has 23 UTC days from Dec 12, so the 21 day present still fits (issue 2227)", function()
 			local first = ChristmasRules.dayOf(ChristmasRules.START)
 			local last = ChristmasRules.dayOf(ChristmasRules.FINISH - 1)
-			expect(last - first + 1).to.equal(25)
+			expect(last - first + 1).to.equal(23)
 			expect(ChristmasRules.dayOf(ChristmasRules.START + 3600)).to.equal(first)
-			expect(ChristmasRules.dayOf(ChristmasRules.START - 1)).to.equal(first - 1)
-			expect(ChristmasRules.PRESENT_DAYS[#ChristmasRules.PRESENT_DAYS] <= 25).to.equal(true)
+			expect(ChristmasRules.dayOf(first * 86400 - 1)).to.equal(first - 1)
+			expect(ChristmasRules.PRESENT_DAYS[#ChristmasRules.PRESENT_DAYS] <= 23).to.equal(true)
 		end)
 
 		it("caps the bells a day at 350 and counts a new day as played", function()

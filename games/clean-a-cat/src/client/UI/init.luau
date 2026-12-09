@@ -446,8 +446,8 @@ function UI.init()
 	-- (achievements, issue 2184) the Trophies card from its HUD button; required here to spare a local
 	windows.Achievements = require(script:WaitForChild("AchievementCard")).build(root)
 	-- (hudQuick, issue 2193) picture tabs that make a few windows read as one: Pets and Looks in Cats, Supplies in
-	-- Shop, the free cat in Claim, the advent calendar in Daily, the CatPass and Trophies in Quests while questPassAwards is off;
-	-- required here to spare a top level local
+	-- Shop, the free cat in Claim, the advent calendar in Daily, the CatPass and Trophies in Quests while
+	-- questPassAwards is off, Profile in Settings; required here to spare a top level local
 	do
 		local WindowTabs = require(script:WaitForChild("WindowTabs"))
 		local GiftRules = require(Shared:WaitForChild("GiftRules"))
@@ -490,6 +490,7 @@ function UI.init()
 			return frame ~= nil and frame:GetAttribute("Offered") == true
 		end)
 		WindowTabs.add("Settings", "Settings", "Settings", always)
+		WindowTabs.add("Settings", "Profile", "Profile", has("Profile")) -- (profile, issue 2192)
 		WindowTabs.waitingFrom(SideButtons.waiting)
 		WindowTabs.build(function(window: string)
 			UI.open(window)
@@ -568,6 +569,8 @@ function UI.init()
 	-- the coins (switch coinBand, issue 1464)
 	WindowKit.cover = HUD.setCoinsAway
 	WindowKit.coinText = HUD.coinAmount
+	-- (windowFit, issue 2310) a tab keeps its group's place
+	WindowKit.groupOf = require(script:WaitForChild("WindowTabs")).lead
 	local coinAmount = HUD.coinAmount()
 	if coinAmount then
 		coinAmount:GetPropertyChangedSignal("Text"):Connect(WindowKit.coinsChanged)

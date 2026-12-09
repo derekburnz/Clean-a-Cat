@@ -80,7 +80,7 @@ return function()
 			"shows 3x Coins only after 2x, and the struck regular price only on a real sale",
 			function()
 				local prices: { [string]: number } =
-					{ DoubleCoins = 25, TripleCoins = 50, Lou = 249 }
+					{ DoubleCoins = 10, TripleCoins = 19, Lou = 249 }
 				local function price(key: string): unknown
 					return prices[key]
 				end
@@ -92,7 +92,7 @@ return function()
 				end
 				local cards = ShopViewRules.cards(price, none, isOn)
 				expect(#cards).to.equal(2) -- 2x Coins and Lou; no 3x before 2x is owned
-				expect(cards[1].was).to.equal(SaleRules.REGULAR_PASSES.DoubleCoins)
+				expect(cards[1].was).to.equal(nil) -- 2x Coins is never on sale (SaleRules.NO_SALE)
 				expect(cards[2].was).to.equal(nil) -- Lou at his regular price: nothing struck
 				local owner = ShopViewRules.cards(price, function(key: string): boolean
 					return key == "DoubleCoins"

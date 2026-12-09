@@ -43,12 +43,13 @@ Passes.IDS_BY_GAME = table.freeze({
 		SecondPetSlot = 2098518803,
 	}),
 	[Products.LIVE_GAME_ID] = table.freeze({
-		DoubleCoins = 0,
-		TripleCoins = 0,
-		SecondBuilder = 0,
-		GoldenSponge = 0,
-		Lou = 0,
-		SecondPetSlot = 0,
+		DoubleCoins = 2114369198, -- made in Creator Hub 2026-12-08 at 10 Robux (issue 2357)
+		-- the rest made by store-setup.yml on 2026-12-08 (issue 2381)
+		TripleCoins = 2114677266,
+		SecondBuilder = 2115019247,
+		GoldenSponge = 2112991239,
+		Lou = 2114303280,
+		SecondPetSlot = 2113317172,
 	}),
 }) :: { [number]: { [string]: number } }
 

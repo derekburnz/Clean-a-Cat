@@ -76,7 +76,7 @@ Rules for the whole session: one ask at a time and at least a minute apart, noth
 **Reason to come back tomorrow**
 - The check in card shows a reward for each of the next seven days played, with a good free crate on day 2. There is no streak and nothing is lost by missing a day.
 - A long build started before leaving is finished.
-- The tip jar has filled from the workers, up to a cap.
+- The window cats' tips from while away are in (up to an hour of them). The tip jar is gone (Derek, 2026-12-08).
 - A couple of daily quests reset each day. A couple of weekly quests give a crate when all are done.
 - Empty slots in the Cat Index and a different visitor cat each day.
 - Players of 13 and over who said yes get one notification when their long build finishes while they are away (at most one a day, Roblox's limit).
@@ -93,7 +93,7 @@ Rules for the whole session: one ask at a time and at least a minute apart, noth
 
 | What | Kind | Robux | Rule |
 |---|---|---|---|
-| 2x Coins | Game pass | 199 | |
+| 2x Coins | Game pass | 10 | Cheap first buy, never on sale; then 3x Coins 39 (issue 2357, `features/coin-ladder.md`) |
 | Second Builder | Game pass | 299 | Two builds at once |
 | Golden Sponge | Game pass | 99 | |
 | Lou, the extra helper | Game pass | 249 | Comes with his station and works like Jo and Sam |

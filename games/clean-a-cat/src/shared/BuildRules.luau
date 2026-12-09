@@ -9,8 +9,8 @@
 -- Second, Third and Fourth Tub (90 coins 15 s, 1,000 coins 30 min, 5,000 coins 4 h, in that order), the VIP Room at
 -- 15,000 coins 12 h and the Garden at 25,000 coins 24 h. One builder: one build at a time. Each built tub adds a bench
 -- place (3 to at most 6), takes 1 s off the bench refill (6 to 3) and adds TUB_HAND_BONUS coins to every cat washed by
--- hand (never a worker's or the jar); a tub is not a washer. The VIP Room brings special visitors every 5 to 10 minutes
--- of play instead of 8 to 15; the Garden makes the tip jar hold 12 h and fill 25% faster. While dirtLevels is on too,
+-- hand (never a worker's); a tub is not a washer. The VIP Room brings special visitors every 5 to 10 minutes
+-- of play instead of 8 to 15; the Garden is decor since the tip jar went (issue 2311). While dirtLevels is on too,
 -- the Brush Table, Dryer, Bubble Bath and Pawdicure leave the board, stop standing in the plot and stop paying.
 -- Every read of an item goes through BuildRules.item(id, isOn), which gives the VIP Room its new price and time.
 -- With the switch noVipRoom on (issue 1063, Derek 2026-11-27: "remove the vip room entirely"), the VIP Room is out of
@@ -219,7 +219,7 @@ BuildRules.ITEMS = table.freeze({
 	TowelRack = catalogue("Warm Towel Rack", "station", 1800, 45 * 60, nil, "towelRack"),
 	GroomingRoom = catalogue("Grooming Room", "room", 12000, 8 * 3600, nil, "groomingRoom"),
 	-- the Cat Cafe Corner (switch cafeCorner): customers come sooner and wait longer; the Rooftop Sun Deck (switch
-	-- sunDeck, Growth: 45,000 coins and no longer than 20 h): the tip jar fills faster while the player is away
+	-- sunDeck, Growth: 45,000 coins and no longer than 20 h): decor since the tip jar went (issue 2311)
 	CafeCorner = catalogue("Cat Cafe Corner", "room", 9000, 6 * 3600, nil, "cafeCorner"),
 	SunDeck = catalogue("Rooftop Sun Deck", "room", 45000, 20 * 3600, nil, "sunDeck"),
 	-- the seats outside, left of the entrance (switch waitSeats, issues 1867 and 1864; Design-Agent's numbers on 1864):
@@ -342,8 +342,6 @@ BuildRules.TUB_HAND_BONUS = 2 -- build.tub.effect: coins on every cat washed by 
 BuildRules.BENCH_START = 3 -- bench.size before any tub
 BuildRules.BENCH_MAX = 6
 BuildRules.REFILL_START = 6 -- bench.refillSeconds before any tub
-BuildRules.GARDEN_JAR_HOURS = 12 -- build.Garden.effect: the tip jar holds this many hours (jar.cap is 8)
-BuildRules.GARDEN_JAR_TIMES = 1.25 -- and fills this much faster (jar.rate 30 to 37.5 an hour per worker)
 BuildRules.LONG_SECONDS = 3600 -- a build this long or longer logs long_build_started
 BuildRules.PROMPT_REACH = 10 -- studs; the board's prompts show within this distance
 BuildRules.SERVER_REACH = 16 -- studs; the server's distance check, with room for lag
@@ -716,8 +714,9 @@ function BuildRules.wingParks(id: string, isOn: IsOn, roomy: boolean?): boolean
 	return if roomy == nil then SpaLayout.big() else roomy
 end
 
--- The ids the board shows and the server takes: IDS less those the switches `isOn` leave out (shown).
-function BuildRules.offered(isOn: IsOn): { string }
+-- The ids the board shows and the server takes: IDS less those the switches `isOn` leave out (shown). `roomy` is
+-- SpaLayout.big() when nil (wingParks).
+function BuildRules.offered(isOn: IsOn, roomy: boolean?): { string }
 	local out: { string } = {}
 	local lines = isOn(BuildLineRules.FLAG) or isOn(BuildLineRules.PARK_FLAG)
 	for _, id in BuildRules.IDS do
@@ -725,7 +724,7 @@ function BuildRules.offered(isOn: IsOn): { string }
 		if
 			BuildRules.shown(id, isOn)
 			and not (lines and BuildLineRules.parked(id))
-			and not BuildRules.wingParks(id, isOn)
+			and not BuildRules.wingParks(id, isOn, roomy)
 		then
 			table.insert(out, id)
 		end
@@ -848,18 +847,6 @@ function BuildRules.hasVip(stations: { [string]: boolean }, isOn: IsOn): boolean
 	return stations.VipRoom == true
 		and isOn(BuildRules.TUBS_FLAG)
 		and BuildRules.shown("VipRoom", isOn)
-end
-
--- The tip jar (issue 517) with the Garden built: hours it holds and how much faster it fills; 8 h and 1 without.
--- The Rooftop Sun Deck (switch sunDeck) adds its share to how fast it fills.
-function BuildRules.jar(stations: { [string]: boolean }, isOn: IsOn): (number, number)
-	local _, faster = CatalogueRules.extras(stations, function(id: string): boolean
-		return BuildRules.shown(id, isOn)
-	end)
-	if stations.Garden and BuildRules.shown("Garden", isOn) then
-		return BuildRules.GARDEN_JAR_HOURS, BuildRules.GARDEN_JAR_TIMES + faster
-	end
-	return 8, 1 + faster
 end
 
 -- The Build catalogue's perks for the builds in `stations` that are in the game now (CatalogueRules.perks): the share

@@ -47,7 +47,7 @@ The same thumbnails go in all three so the audience is the only difference.
 ## How to read it
 - Judge the game on Home players, not ad players. Expect totals to look worse while ads run.
 - Read by device and give the player count with every number. Under 100 players per group is too few to call.
-- Each day: click rate and cost per play per thumbnail and campaign (Ads Manager); sessions, bounce and D1 for Home players (Creator Hub). Log each start and stop minute in the benchmark sheet.
+- Each day, read the 8 Home signals in `library/areas/growth/benchmark-sheet.md` (section "Roblox's 8 Home signals"), two days after the day they cover, with the quit under 60 s and 61 to 180 s split by device, day 1 return and co-play days, and beside the day 1 read the switch-on minutes of that day. Also: click rate and cost per play per thumbnail and campaign (Ads Manager); sessions, bounce and D1 for Home players (Creator Hub). Log each start and stop minute in the benchmark sheet.
 - Stop line: if after 7 days Home players still show a red flag on session length or bounce (`library/areas/growth/benchmark-sheet.md`), stop ads and fix the first minute.
 - Stop ads once Home brings players on its own.
 
