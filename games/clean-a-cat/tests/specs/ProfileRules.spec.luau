@@ -94,5 +94,12 @@ return function()
 			expect(ProfileRules.text("coins", 1234567)).to.equal("1,234,567")
 			expect(ProfileRules.text("washes", 7)).to.equal("7")
 		end)
+
+		it("skips coins that came from Robux, keeps earned ones (issue 2257)", function()
+			expect(ProfileRules.fromRobux("IAP", "coin_pack")).to.equal(true)
+			expect(ProfileRules.fromRobux("Gameplay", "catpass_paid")).to.equal(true)
+			expect(ProfileRules.fromRobux("Gameplay", "tip_jar")).to.equal(false)
+			expect(ProfileRules.fromRobux("Gameplay", "quest_reward")).to.equal(false)
+		end)
 	end)
 end

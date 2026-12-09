@@ -384,6 +384,8 @@ return function()
 			pass.paid["1"] = true
 			local owed = CatPassRules.roll(pass, SEASON.endsAt + 10)
 			expect(#owed).to.equal(3) -- free 1, free 2, paid 2
+			expect(owed[1].paid).to.equal(nil)
+			expect(owed[3].paid).to.equal(true) -- its coins are Robux coins, not earned (issue 2257)
 		end)
 	end)
 

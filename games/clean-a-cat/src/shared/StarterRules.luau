@@ -23,11 +23,28 @@ StarterRules.BUILDER_FLAG = "starterBuilder"
 StarterRules.BUILDER_CONTENTS =
 	table.freeze({ "SecondPetSlot", "DoubleCoins", "SecondBuilder" }) :: { string }
 
--- The pack's three passes now: BUILDER_CONTENTS with starterBuilder on, else CONTENTS. `isOn` is LiveFlags.isOn.
+-- (switch starterTriple, issue 2360, docs/growth/monetization-deep-dive.md section 4 pick 4) With 2x Coins now 10
+-- Robux on its own (issue 2357) it made the pack look weak, so the pack gives 3x Coins in its place, still 199 Robux,
+-- once per player. 3x Coins works on its own (Passes: TripleCoins pays triple in place of double), so a pack buyer
+-- without 2x Coins is not short of anything. A player who owns 3x Coins already is not offered the pack, as with any
+-- part (offered).
+StarterRules.TRIPLE_FLAG = "starterTriple"
+StarterRules.TRIPLE_CONTENTS =
+	table.freeze({ "GoldenSponge", "SecondPetSlot", "TripleCoins" }) :: { string }
+StarterRules.TRIPLE_BUILDER_CONTENTS =
+	table.freeze({ "SecondPetSlot", "TripleCoins", "SecondBuilder" }) :: { string }
+
+-- The pack's three passes now: with starterBuilder the Second Builder in place of the Golden Sponge, with
+-- starterTriple 3x Coins in place of 2x Coins. `isOn` is LiveFlags.isOn.
 function StarterRules.contents(isOn: ((key: string) -> boolean)?): { string }
-	return if isOn and isOn(StarterRules.BUILDER_FLAG)
-		then StarterRules.BUILDER_CONTENTS
-		else StarterRules.CONTENTS
+	local builder = isOn ~= nil and isOn(StarterRules.BUILDER_FLAG)
+	local triple = isOn ~= nil and isOn(StarterRules.TRIPLE_FLAG)
+	if triple then
+		return if builder
+			then StarterRules.TRIPLE_BUILDER_CONTENTS
+			else StarterRules.TRIPLE_CONTENTS
+	end
+	return if builder then StarterRules.BUILDER_CONTENTS else StarterRules.CONTENTS
 end
 
 -- What the grant's notice lists, by pass key.
@@ -35,6 +52,7 @@ StarterRules.NAMES = table.freeze({
 	GoldenSponge = "the Golden Sponge",
 	SecondPetSlot = "a second pet slot",
 	DoubleCoins = "2x Coins",
+	TripleCoins = "3x Coins",
 	SecondBuilder = "a second builder",
 }) :: { [string]: string }
 
@@ -74,11 +92,13 @@ local function holdsAll(passes: { [string]: boolean }, keys: { string }): boolea
 	return true
 end
 
--- Whether `passes` (save.passes) hold all three passes of the pack, as it was (CONTENTS) or is with starterBuilder
--- (BUILDER_CONTENTS): the pack was bought (or all three were).
+-- Whether `passes` (save.passes) hold all three passes of the pack in any of its forms (CONTENTS, BUILDER_CONTENTS
+-- and the starterTriple two): the pack was bought (or all three were).
 function StarterRules.boughtBefore(passes: { [string]: boolean }): boolean
 	return holdsAll(passes, StarterRules.CONTENTS)
 		or holdsAll(passes, StarterRules.BUILDER_CONTENTS)
+		or holdsAll(passes, StarterRules.TRIPLE_CONTENTS)
+		or holdsAll(passes, StarterRules.TRIPLE_BUILDER_CONTENTS)
 end
 
 -- Gives the starter pet into `save` once: into the player's slot when it is empty. Nil when it was given already.
