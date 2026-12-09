@@ -224,6 +224,11 @@ def build_fill(mat):
     b.box_base((0, -t / 2 - 0.08, -0.008), (w, 0.2, 2.5), "spa_mint", bevel=False)            # inside: the mint band
     b.box_base((0, -t / 2 - 0.12, 2.44), (w + 0.02, 0.3, 0.26), "offwhite", bevel=False)     # and its cap rail
     b.box_base((0, t / 2 + 0.08, -0.016), (w, 0.2, 3.0), "spa_bubblegum", bevel=False)        # outside: the pink band
+    # issue 2325: the plot's wainscot carried across (plot._wainscot's back wall numbers): the deeper mint
+    # baseboard, and a plank groove at each edge, where it covers the seam to the wall, and two between
+    b.box_base((0, -t / 2 - 0.105, -0.012), (w + 0.024, 0.29, 0.44), "mint", bevel=False)
+    for x in (-w / 2, -w / 6, w / 6, w / 2):
+        b.box_base((x, -t / 2 - 0.0965, 0.398), (0.09, 0.217, 2.07), "mint", bevel=False)
     y = -t / 2
     d.box((0, y - 0.05, 6.2), (3.4, 0.14, 2.8), "pastel_butter")
     d.box((0, y - 0.1, 6.2), (2.9, 0.1, 2.3), "spa_sky", bevel=False)
@@ -237,5 +242,5 @@ def fill_rbx_extras():
     return {"attributes": {"Fills": "SpotVipDoor"}}
 
 
-ASSETS = {LOCKED: (build_locked, 3200), OPEN: (build_open, 800), FILL: (build_fill, 300)}
+ASSETS = {LOCKED: (build_locked, 3200), OPEN: (build_open, 800), FILL: (build_fill, 400)}
 EXTRAS = {LOCKED: locked_rbx_extras, OPEN: open_rbx_extras, FILL: fill_rbx_extras}

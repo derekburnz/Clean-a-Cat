@@ -111,6 +111,7 @@ Icons.IMAGES = {
 	-- 2x and 3x remade so the two look apart (issue 1122): two coin stacks, and a chest
 	ShopCoins2x = "rbxassetid://71955337810834",
 	ShopCoins3x = "rbxassetid://118344697143431",
+	ShopCoins4x = "rbxassetid://127052290549461", -- 4x Coins (issue 2368): a mint wagon heaped with coins and "4x"
 	ShopBuilder2 = "rbxassetid://105410384504894", -- no blush (issue 1140); was 79901743380915
 	ShopGoldenSponge = "rbxassetid://89559848537020",
 	ShopPetSlot2 = "rbxassetid://114149856510592",
@@ -199,7 +200,7 @@ Icons.IMAGES = {
 	-- issue 2073, group uploads 2026-12-08, shared folder upload-ids-2026-12-08b.txt). Moon has no render yet.
 	WinterBell = "rbxassetid://138983469521330",
 	Moon = "",
-	GachaGlobe = "", -- (eventGacha, issue 2194) the snow globe, no render yet
+	GachaGlobe = "rbxassetid://90344274175496", -- (eventGacha, issues 2194, 2242) the snow globe
 	GachaShard = "", -- (eventGacha) a shard, no render yet
 	BellsSantaHat = "rbxassetid://133536134954789",
 	BellsKnitScarf = "rbxassetid://96839142388489",
@@ -226,7 +227,6 @@ local STAND_INS: { [string]: StandIn } = {
 	Bow = { glyph = "🎀", fill = Color3.fromHex("FFD6E7"), round = false },
 	-- (spaSupplies, issue 1616) the four spa supplies until Model-Agent's pictures are uploaded
 	Hand = { glyph = "👆", fill = Color3.fromHex("FFFFFF"), round = true, bare = true }, -- the show-how hand (handPicture), until its picture lands
-	TipJar = { glyph = "🫙", fill = Color3.fromHex("FFE98F"), round = false }, -- the tip jar (awayCoins line)
 	-- (christmasEvent, issue 2051) Winter Bells, for a picture that will not load
 	WinterBell = { glyph = "🔔", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	Moon = { glyph = "🌙", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
@@ -261,7 +261,7 @@ local STAND_INS: { [string]: StandIn } = {
 		bare = true,
 	},
 	BellsJingle = { glyph = "🐱", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
-	GachaGlobe = { glyph = "🔮", fill = Color3.fromHex("FFFFFF"), round = true, bare = true }, -- (eventGacha) until its render lands
+	GachaGlobe = { glyph = "🔮", fill = Color3.fromHex("FFFFFF"), round = true, bare = true }, -- (eventGacha) for a picture that will not load
 	GachaShard = { glyph = "💎", fill = Color3.fromHex("FFFFFF"), round = true, bare = true }, -- (eventGacha) until its render lands
 	Clock = { glyph = "⏱️", fill = Color3.fromHex("FFFFFF"), round = true, bare = true }, -- the steady pace star (fiveStars, issue 1751); no render yet
 	Bolt = { glyph = "⚡", fill = Color3.fromHex("FFFFFF"), round = true, bare = true }, -- the quick pace star (fiveStars)
@@ -357,6 +357,7 @@ local STAND_INS: { [string]: StandIn } = {
 	ShopExtraWorker = { glyph = "🧑", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	ShopCoins2x = { glyph = "🪙", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	ShopCoins3x = { glyph = "💰", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
+	ShopCoins4x = { glyph = "💰", fill = Color3.fromHex("FFE08A"), round = true, bare = true },
 	ShopBuilder2 = { glyph = "🔨", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	ShopGoldenSponge = {
 		glyph = "🧽",

@@ -3,6 +3,7 @@
 -- starting from character to destination ... with an arrow at the end pointing at it"). Design-Agent's spec is
 -- issue #451, the mock is assets/clean-a-cat/ui/screens/tutorial.html state `line`.
 --
+-- (issue 2326) Corners are rounded by TrailLine.smooth; the band follows the ground's height point by point.
 -- One continuous see-through green band from the player's feet along the path, with a dark edge and a soft light
 -- glow, ending in one arrowhead whose tip sits on the spot. A lighter dash runs along it toward the spot about once a
 -- second and holds still with reduced motion. Phone budget: flat anchored parts (a few per path leg), no particles,
@@ -11,9 +12,9 @@
 -- This module only draws. Spa/FloorTrail decides when (switch trailLine) and hands it the path every frame.
 --
 -- API
---   TrailLine.show(from, to) -> Handle      Gameplay's entry (FloorTrail): both points on the floor, `from` the feet,
---                                           `to` the spot (the arrow's tip touches it); handle.update(from, to) every
---                                           frame, handle.destroy() when done. A straight path.
+--   TrailLine.show(points) -> Handle        Gameplay's entry (FloorTrail): the path on the ground, feet first, the
+--                                           spot last (the arrow's tip touches it); handle.draw(points) every
+--                                           frame, handle.destroy() when done. Corners are rounded (TrailLine.smooth).
 --   TrailLine.new(parent?) -> Line          parent defaults to Workspace
 --   line.draw(points, dt)                   points: the path on the floor, feet first, the spot last (floor height
 --                                           per point); dt moves the running dash
@@ -38,8 +39,9 @@ TrailLine.LOOK = table.freeze({
 	glow = Color3.fromHex("d6ffd9"),
 	glowWidth = 0.35, -- each side, past the edge
 	glowSeen = 0.8,
-	arrowWidth = 3.8,
-	arrowLength = 5,
+	arrowWidth = 2.2, -- issue 2326, Derek: the tip was too big and hid the view; about a third of the old 3.8 by 5
+	arrowLength = 1.8,
+	arrowSeen = 0.7, -- the arrowhead's fill, more see-through than the band
 	dash = Color3.fromHex("d6ffd9"),
 	dashLength = 0.9,
 	dashSeen = 0.25,
@@ -66,7 +68,8 @@ TrailLine.LOOK_BOLD = table.freeze({
 	glow = Color3.fromHex("FFFFFF"),
 	glowWidth = 0.4,
 	glowSeen = 0.55,
-	arrowWidth = 4.6,
+	arrowWidth = 2.8,
+	arrowSeen = 0.5,
 	arrowLength = TrailLine.LOOK.arrowLength,
 	dash = Color3.fromHex("FFFFFF"),
 	dashLength = TrailLine.LOOK.dashLength,
@@ -139,6 +142,48 @@ function TrailLine.layout(points: { Vector3 }): Layout
 	return { legs = legs, length = total, base = base, tip = tip }
 end
 
+-- (issue 2326, Derek: "it is really odd when it bends around corners") The path with every corner rounded: each
+-- interior point is replaced by a short curve (a quadratic bezier whose ends sit up to `radius` studs back along each
+-- leg, never more than half a leg, so neighbouring corners never fight). A straight run, or a path of two points, comes
+-- back unchanged. Heights are blended too, so a sloped path stays on its ground. Pure.
+TrailLine.CORNER_RADIUS = 3
+TrailLine.CORNER_STEPS = 6
+TrailLine.JOIN = 0.25 -- studs each band piece reaches past its ends, so rounded bends show no gap
+
+function TrailLine.smooth(points: { Vector3 }, radius: number?, steps: number?): { Vector3 }
+	local n = #points
+	if n < 3 then
+		return table.clone(points)
+	end
+	local r = radius or TrailLine.CORNER_RADIUS
+	local count = steps or TrailLine.CORNER_STEPS
+	local out: { Vector3 } = { points[1] }
+	for i = 2, n - 1 do
+		local prev, here, nextPoint = points[i - 1], points[i], points[i + 1]
+		local toPrev, toNext = flat(prev - here), flat(nextPoint - here)
+		local lp, ln = toPrev.Magnitude, toNext.Magnitude
+		if lp < 1e-3 or ln < 1e-3 then
+			table.insert(out, here)
+		else
+			local straight = toPrev.Unit:Dot(toNext.Unit) < -0.9999
+			if straight then
+				table.insert(out, here)
+			else
+				local cut = math.min(r, lp / 2, ln / 2)
+				local a = here + (prev - here) * (cut / lp)
+				local b = here + (nextPoint - here) * (cut / ln)
+				for k = 0, count do
+					local t = k / count
+					local u = 1 - t
+					table.insert(out, a * (u * u) + here * (2 * u * t) + b * (t * t))
+				end
+			end
+		end
+	end
+	table.insert(out, points[n])
+	return out
+end
+
 -- Where the dashes are, in studs from the feet: every `dashGap`, shifted by `offset` (which grows with time, so they
 -- run toward the spot), only those whose whole dash fits on the band.
 function TrailLine.dashes(length: number, offset: number): { number }
@@ -177,14 +222,25 @@ export type LineHandle = Line
 local UP = Vector3.yAxis
 
 -- A flat strip lying on the floor from `a` to `b` (floor heights), `width` across, `up` over the floor.
-local function strip(p: BasePart, a: Vector3, b: Vector3, width: number, up: number, side: number?)
+-- (issue 2326) It follows the ground's slope (a step down), and `extend` studs more at each end close the small
+-- wedge gap on the outside of a rounded bend.
+local function strip(
+	p: BasePart,
+	a: Vector3,
+	b: Vector3,
+	width: number,
+	up: number,
+	side: number?,
+	extend: number?
+)
 	local d = flat(b - a)
-	local length = d.Magnitude
 	local dir = d.Unit
 	local s = dir:Cross(UP) -- to the right of the way
+	local slope = (b - a).Unit -- the same way, tilted with the ground
+	local more = extend or 0
 	local middle = (a + b) / 2 + UP * up + s * (side or 0)
-	p.Size = Vector3.new(width, TrailLine.LOOK.thick, length)
-	p.CFrame = CFrame.lookAt(middle, middle + dir)
+	p.Size = Vector3.new(width, TrailLine.LOOK.thick, (b - a).Magnitude + more * 2)
+	p.CFrame = CFrame.lookAt(middle, middle + slope)
 end
 
 -- Half the arrowhead as a WedgePart lying flat: the right angle at the base's middle, one leg along the way to the
@@ -275,22 +331,27 @@ function TrailLine.new(parent: Instance?): LineHandle
 		if not Effects.reducedMotion() then
 			offset += dt * look.dashSpeed
 		end
-		local layout = TrailLine.layout(points)
+		local layout = TrailLine.layout(TrailLine.smooth(points))
 		local w = look.width
+		local join = TrailLine.JOIN
 		for _, leg in layout.legs do
 			strip(
 				take("Glow", false, look.glow, look.glowSeen, true),
 				leg.from,
 				leg.to,
 				w + look.glowWidth * 2,
-				look.lift
+				look.lift,
+				nil,
+				join
 			)
 			strip(
 				take("Fill", false, look.fill, look.fillSeen, false),
 				leg.from,
 				leg.to,
 				w,
-				look.lift + look.layer
+				look.lift + look.layer,
+				nil,
+				join
 			)
 			for _, sign in { -1, 1 } do
 				strip(
@@ -299,7 +360,8 @@ function TrailLine.new(parent: Instance?): LineHandle
 					leg.to,
 					look.edgeWidth,
 					look.lift + look.layer * 2,
-					sign * (w - look.edgeWidth) / 2
+					sign * (w - look.edgeWidth) / 2,
+					join
 				)
 			end
 		end
@@ -308,7 +370,7 @@ function TrailLine.new(parent: Instance?): LineHandle
 			local dir = flat(tip - base).Unit
 			for _, sign in { -1, 1 } do
 				halfArrow(
-					take("ArrowGlow", true, look.glow, look.glowSeen, true),
+					take("ArrowGlow", true, look.glow, math.max(look.glowSeen, 0.88), true),
 					base,
 					dir,
 					sign,
@@ -317,7 +379,7 @@ function TrailLine.new(parent: Instance?): LineHandle
 					look
 				)
 				halfArrow(
-					take("Arrow", true, look.fill, look.fillSeen, false),
+					take("Arrow", true, look.fill, look.arrowSeen, false),
 					base,
 					dir,
 					sign,
@@ -368,19 +430,21 @@ function TrailLine.new(parent: Instance?): LineHandle
 	return line
 end
 
-export type Handle = { update: (from: Vector3, to: Vector3) -> (), destroy: () -> () }
+export type Handle = { draw: (points: { Vector3 }) -> (), destroy: () -> () }
 
-function TrailLine.show(from: Vector3, to: Vector3): Handle
+-- A path of floor points (feet first, the spot last; each at its own ground height): `show(points)` draws it and
+-- `handle.draw(points)` redraws every frame.
+function TrailLine.show(points: { Vector3 }): Handle
 	local line = TrailLine.new()
 	local last = os.clock()
-	local function update(a: Vector3, b: Vector3)
+	local function draw(path: { Vector3 })
 		local now = os.clock()
 		local dt = math.min(now - last, 0.1)
 		last = now
-		line.draw({ a, b }, dt)
+		line.draw(path, dt)
 	end
-	update(from, to)
-	return { update = update, destroy = line.destroy }
+	draw(points)
+	return { draw = draw, destroy = line.destroy }
 end
 
 return TrailLine

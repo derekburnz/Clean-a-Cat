@@ -1,0 +1,3178 @@
+{
+ "className": "Model",
+ "attributes": {
+  "Rojo_Target_PrimaryPart": "CleanACat_Prop_CodeStallWinter/0",
+  "PartBuilt": true,
+  "Event": "Christmas",
+  "Dress": "Winter",
+  "DressOf": "CleanACat_Prop_CodeStall"
+ },
+ "children": [
+  {
+   "name": "CleanACat_Prop_CodeStallWinter_Snow_Decor",
+   "className": "Part",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -4.6,
+       1.02,
+       -0.2
+      ],
+      "orientation": [
+       [
+        0.9553,
+        0.0,
+        0.2955
+       ],
+       [
+        0.0,
+        1.0,
+        0.0
+       ],
+       [
+        -0.2955,
+        0.0,
+        0.9553
+       ]
+      ]
+     }
+    },
+    "Size": [
+     2.24,
+     0.92,
+     2.24
+    ],
+    "Color": [
+     0.2431,
+     0.498,
+     0.3059
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": true,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth",
+    "PivotOffset": {
+     "CFrame": {
+      "position": [
+       4.3354,
+       -1.02,
+       1.5505
+      ],
+      "orientation": [
+       [
+        0.9553,
+        0.0,
+        -0.2955
+       ],
+       [
+        0.0,
+        1.0,
+        0.0
+       ],
+       [
+        0.2955,
+        0.0,
+        0.9553
+       ]
+      ]
+     }
+    }
+   },
+   "attributes": {
+    "Rojo_Id": "CleanACat_Prop_CodeStallWinter/0"
+   }
+  },
+  {
+   "name": "CleanACat_Prop_CodeStallWinter_Snow_Decor",
+   "className": "Part",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -2.5375,
+       5.7536,
+       -0.6941
+      ],
+      "orientation": [
+       [
+        -1.0,
+        0.0,
+        0.0
+       ],
+       [
+        0.0,
+        0.1815,
+        0.9834
+       ],
+       [
+        0.0,
+        0.9834,
+        -0.1815
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.845,
+     3.4249,
+     0.1608
+    ],
+    "Color": [
+     0.9333,
+     0.9569,
+     0.9647
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": true,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Prop_CodeStallWinter_Snow_Decor",
+   "className": "Part",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -1.8125,
+       5.761,
+       -0.6955
+      ],
+      "orientation": [
+       [
+        -1.0,
+        0.0,
+        0.0
+       ],
+       [
+        0.0,
+        0.1815,
+        0.9834
+       ],
+       [
+        0.0,
+        0.9834,
+        -0.1815
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.869,
+     3.4489,
+     0.1958
+    ],
+    "Color": [
+     0.9333,
+     0.9569,
+     0.9647
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": true,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Prop_CodeStallWinter_Snow_Decor",
+   "className": "Part",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -1.0875,
+       5.7705,
+       -0.6972
+      ],
+      "orientation": [
+       [
+        -1.0,
+        0.0,
+        0.0
+       ],
+       [
+        0.0,
+        0.1815,
+        0.9834
+       ],
+       [
+        0.0,
+        0.9834,
+        -0.1815
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.893,
+     3.4729,
+     0.2308
+    ],
+    "Color": [
+     0.9333,
+     0.9569,
+     0.9647
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": true,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Prop_CodeStallWinter_Snow_Decor",
+   "className": "Part",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -0.3625,
+       5.7536,
+       -0.6941
+      ],
+      "orientation": [
+       [
+        -1.0,
+        0.0,
+        0.0
+       ],
+       [
+        0.0,
+        0.1815,
+        0.9834
+       ],
+       [
+        0.0,
+        0.9834,
+        -0.1815
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.917,
+     3.4969,
+     0.1608
+    ],
+    "Color": [
+     0.9333,
+     0.9569,
+     0.9647
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": true,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Prop_CodeStallWinter_Snow_Decor",
+   "className": "Part",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.3625,
+       5.761,
+       -0.6955
+      ],
+      "orientation": [
+       [
+        -1.0,
+        0.0,
+        0.0
+       ],
+       [
+        0.0,
+        0.1815,
+        0.9834
+       ],
+       [
+        0.0,
+        0.9834,
+        -0.1815
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.845,
+     3.4249,
+     0.1958
+    ],
+    "Color": [
+     0.9333,
+     0.9569,
+     0.9647
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": true,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Prop_CodeStallWinter_Snow_Decor",
+   "className": "Part",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       1.0875,
+       5.7705,
+       -0.6972
+      ],
+      "orientation": [
+       [
+        -1.0,
+        0.0,
+        0.0
+       ],
+       [
+        0.0,
+        0.1815,
+        0.9834
+       ],
+       [
+        0.0,
+        0.9834,
+        -0.1815
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.869,
+     3.4489,
+     0.2308
+    ],
+    "Color": [
+     0.9333,
+     0.9569,
+     0.9647
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": true,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Prop_CodeStallWinter_Snow_Decor",
+   "className": "Part",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       1.8125,
+       5.7536,
+       -0.6941
+      ],
+      "orientation": [
+       [
+        -1.0,
+        0.0,
+        0.0
+       ],
+       [
+        0.0,
+        0.1815,
+        0.9834
+       ],
+       [
+        0.0,
+        0.9834,
+        -0.1815
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.893,
+     3.4729,
+     0.1608
+    ],
+    "Color": [
+     0.9333,
+     0.9569,
+     0.9647
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": true,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Prop_CodeStallWinter_Snow_Decor",
+   "className": "Part",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       2.5375,
+       5.761,
+       -0.6955
+      ],
+      "orientation": [
+       [
+        -1.0,
+        0.0,
+        0.0
+       ],
+       [
+        0.0,
+        0.1815,
+        0.9834
+       ],
+       [
+        0.0,
+        0.9834,
+        -0.1815
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.917,
+     3.4969,
+     0.1958
+    ],
+    "Color": [
+     0.9333,
+     0.9569,
+     0.9647
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": true,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Prop_CodeStallWinter_Snow_Decor",
+   "className": "Part",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0,
+       8.05,
+       0.85
+      ],
+      "orientation": [
+       [
+        -1.0,
+        0.0,
+        0.0
+       ],
+       [
+        0.0,
+        0.0,
+        1.0
+       ],
+       [
+        0.0,
+        1.0,
+        0.0
+       ]
+      ]
+     }
+    },
+    "Size": [
+     6.7,
+     0.5,
+     0.31
+    ],
+    "Color": [
+     0.9333,
+     0.9569,
+     0.9647
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": true,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Prop_CodeStallWinter_Snow_Decor",
+   "className": "Part",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0,
+       8.045,
+       0.83
+      ],
+      "orientation": [
+       [
+        -1.0,
+        0.0,
+        0.0
+       ],
+       [
+        0.0,
+        0.0,
+        1.0
+       ],
+       [
+        0.0,
+        1.0,
+        0.0
+       ]
+      ]
+     }
+    },
+    "Size": [
+     7.024,
+     0.564,
+     0.14
+    ],
+    "Color": [
+     0.9333,
+     0.9569,
+     0.9647
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": true,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Prop_CodeStallWinter_Snow_Decor",
+   "className": "Part",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       2.0833,
+       2.5167,
+       -2.52
+      ],
+      "orientation": [
+       [
+        0.9806,
+        -0.1961,
+        0.0
+       ],
+       [
+        0.1961,
+        0.9806,
+        0.0
+       ],
+       [
+        0.0,
+        0.0,
+        1.0
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.9798,
+     0.26,
+     0.26
+    ],
+    "Color": [
+     0.2431,
+     0.498,
+     0.3059
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": true,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Prop_CodeStallWinter_Snow_Decor",
+   "className": "Part",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       1.25,
+       2.3833,
+       -2.52
+      ],
+      "orientation": [
+       [
+        0.9929,
+        -0.1191,
+        0.0
+       ],
+       [
+        0.1191,
+        0.9929,
+        0.0
+       ],
+       [
+        0.0,
+        0.0,
+        1.0
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.9693,
+     0.26,
+     0.2288
+    ],
+    "Color": [
+     0.2431,
+     0.498,
+     0.3059
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": true,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Prop_CodeStallWinter_Snow_Decor",
+   "className": "Part",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.4167,
+       2.3167,
+       -2.52
+      ],
+      "orientation": [
+       [
+        0.9992,
+        -0.04,
+        0.0
+       ],
+       [
+        0.04,
+        0.9992,
+        0.0
+       ],
+       [
+        0.0,
+        0.0,
+        1.0
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.964,
+     0.26,
+     0.26
+    ],
+    "Color": [
+     0.2431,
+     0.498,
+     0.3059
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": true,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Prop_CodeStallWinter_Snow_Decor",
+   "className": "Part",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -0.4167,
+       2.3167,
+       -2.52
+      ],
+      "orientation": [
+       [
+        0.9992,
+        0.04,
+        0.0
+       ],
+       [
+        -0.04,
+        0.9992,
+        0.0
+       ],
+       [
+        0.0,
+        0.0,
+        1.0
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.964,
+     0.26,
+     0.2288
+    ],
+    "Color": [
+     0.2431,
+     0.498,
+     0.3059
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": true,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Prop_CodeStallWinter_Snow_Decor",
+   "className": "Part",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -1.25,
+       2.3833,
+       -2.52
+      ],
+      "orientation": [
+       [
+        0.9929,
+        0.1191,
+        0.0
+       ],
+       [
+        -0.1191,
+        0.9929,
+        0.0
+       ],
+       [
+        0.0,
+        0.0,
+        1.0
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.9693,
+     0.26,
+     0.26
+    ],
+    "Color": [
+     0.2431,
+     0.498,
+     0.3059
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": true,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Prop_CodeStallWinter_Snow_Decor",
+   "className": "Part",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -2.0833,
+       2.5167,
+       -2.52
+      ],
+      "orientation": [
+       [
+        0.9806,
+        0.1961,
+        0.0
+       ],
+       [
+        -0.1961,
+        0.9806,
+        0.0
+       ],
+       [
+        0.0,
+        0.0,
+        1.0
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.9798,
+     0.26,
+     0.2288
+    ],
+    "Color": [
+     0.2431,
+     0.498,
+     0.3059
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": true,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Prop_CodeStallWinter_Snow_Decor",
+   "className": "Part",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -4.6,
+       0.36,
+       -0.2
+      ],
+      "orientation": [
+       [
+        0.9553,
+        0.0,
+        0.2955
+       ],
+       [
+        0.0,
+        1.0,
+        0.0
+       ],
+       [
+        -0.2955,
+        0.0,
+        0.9553
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.44,
+     0.8,
+     0.44
+    ],
+    "Color": [
+     0.6353,
+     0.4784,
+     0.3333
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": true,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Prop_CodeStallWinter_Snow_Decor",
+   "className": "Part",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -4.6,
+       1.54,
+       -0.2
+      ],
+      "orientation": [
+       [
+        0.9553,
+        0.0,
+        0.2955
+       ],
+       [
+        0.0,
+        1.0,
+        0.0
+       ],
+       [
+        -0.2955,
+        0.0,
+        0.9553
+       ]
+      ]
+     }
+    },
+    "Size": [
+     1.7472,
+     0.2,
+     1.7472
+    ],
+    "Color": [
+     0.9333,
+     0.9569,
+     0.9647
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": true,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Prop_CodeStallWinter_Snow_Decor",
+   "className": "Part",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -4.6,
+       1.82,
+       -0.2
+      ],
+      "orientation": [
+       [
+        0.4666,
+        0.0,
+        0.8845
+       ],
+       [
+        0.0,
+        1.0,
+        0.0
+       ],
+       [
+        -0.8845,
+        0.0,
+        0.4666
+       ]
+      ]
+     }
+    },
+    "Size": [
+     1.8,
+     0.92,
+     1.8
+    ],
+    "Color": [
+     0.1804,
+     0.6196,
+     0.4196
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": true,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Prop_CodeStallWinter_Snow_Decor",
+   "className": "Part",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -4.6,
+       2.34,
+       -0.2
+      ],
+      "orientation": [
+       [
+        0.4666,
+        0.0,
+        0.8845
+       ],
+       [
+        0.0,
+        1.0,
+        0.0
+       ],
+       [
+        -0.8845,
+        0.0,
+        0.4666
+       ]
+      ]
+     }
+    },
+    "Size": [
+     1.404,
+     0.2,
+     1.404
+    ],
+    "Color": [
+     0.9333,
+     0.9569,
+     0.9647
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": true,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Prop_CodeStallWinter_Snow_Decor",
+   "className": "Part",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -4.6,
+       2.58,
+       -0.2
+      ],
+      "orientation": [
+       [
+        0.9553,
+        0.0,
+        0.2955
+       ],
+       [
+        0.0,
+        1.0,
+        0.0
+       ],
+       [
+        -0.2955,
+        0.0,
+        0.9553
+       ]
+      ]
+     }
+    },
+    "Size": [
+     1.32,
+     0.92,
+     1.32
+    ],
+    "Color": [
+     0.2431,
+     0.498,
+     0.3059
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": true,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Prop_CodeStallWinter_Snow_Decor",
+   "className": "Part",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -4.6,
+       3.1,
+       -0.2
+      ],
+      "orientation": [
+       [
+        0.9553,
+        0.0,
+        0.2955
+       ],
+       [
+        0.0,
+        1.0,
+        0.0
+       ],
+       [
+        -0.2955,
+        0.0,
+        0.9553
+       ]
+      ]
+     }
+    },
+    "Size": [
+     1.0296,
+     0.2,
+     1.0296
+    ],
+    "Color": [
+     0.9333,
+     0.9569,
+     0.9647
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": true,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Prop_CodeStallWinter_Snow_Decor",
+   "className": "Part",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -4.6,
+       3.26,
+       -0.2
+      ],
+      "orientation": [
+       [
+        0.4666,
+        0.0,
+        0.8845
+       ],
+       [
+        0.0,
+        1.0,
+        0.0
+       ],
+       [
+        -0.8845,
+        0.0,
+        0.4666
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.84,
+     0.92,
+     0.84
+    ],
+    "Color": [
+     0.1804,
+     0.6196,
+     0.4196
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": true,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Prop_CodeStallWinter_Snow_Decor",
+   "className": "Part",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -4.6,
+       3.78,
+       -0.2
+      ],
+      "orientation": [
+       [
+        0.4666,
+        0.0,
+        0.8845
+       ],
+       [
+        0.0,
+        1.0,
+        0.0
+       ],
+       [
+        -0.8845,
+        0.0,
+        0.4666
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.6552,
+     0.2,
+     0.6552
+    ],
+    "Color": [
+     0.9333,
+     0.9569,
+     0.9647
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": true,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Prop_CodeStallWinter_Snow_Decor",
+   "className": "Part",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -4.6,
+       3.8,
+       -0.2
+      ],
+      "orientation": [
+       [
+        0.4666,
+        0.0,
+        0.8845
+       ],
+       [
+        0.0,
+        1.0,
+        0.0
+       ],
+       [
+        -0.8845,
+        0.0,
+        0.4666
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.4,
+     0.4,
+     0.4
+    ],
+    "Color": [
+     0.9333,
+     0.9569,
+     0.9647
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Prop_CodeStallWinter_Snow_Decor",
+   "className": "Part",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -4.05,
+       0.3738,
+       -1.45
+      ],
+      "orientation": [
+       [
+        0.9394,
+        0.0,
+        0.3429
+       ],
+       [
+        0.0,
+        1.0,
+        0.0
+       ],
+       [
+        -0.3429,
+        0.0,
+        0.9394
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.95,
+     0.8075,
+     0.95
+    ],
+    "Color": [
+     0.851,
+     0.2824,
+     0.2314
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": true,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Prop_CodeStallWinter_Snow_Decor",
+   "className": "Part",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -4.05,
+       0.3988,
+       -1.45
+      ],
+      "orientation": [
+       [
+        0.9394,
+        0.0,
+        0.3429
+       ],
+       [
+        0.0,
+        1.0,
+        0.0
+       ],
+       [
+        -0.3429,
+        0.0,
+        0.9394
+       ]
+      ]
+     }
+    },
+    "Size": [
+     1.01,
+     0.8375,
+     0.19
+    ],
+    "Color": [
+     1.0,
+     0.9765,
+     0.949
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": true,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Prop_CodeStallWinter_Snow_Decor",
+   "className": "Part",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -4.05,
+       0.4238,
+       -1.45
+      ],
+      "orientation": [
+       [
+        0.9394,
+        0.0,
+        0.3429
+       ],
+       [
+        0.0,
+        1.0,
+        0.0
+       ],
+       [
+        -0.3429,
+        0.0,
+        0.9394
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.19,
+     0.8675,
+     1.05
+    ],
+    "Color": [
+     1.0,
+     0.9765,
+     0.949
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": true,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Prop_CodeStallWinter_Snow_Decor",
+   "className": "Part",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -5.2,
+       0.2635,
+       -1.25
+      ],
+      "orientation": [
+       [
+        0.9211,
+        0.0,
+        -0.3894
+       ],
+       [
+        0.0,
+        1.0,
+        0.0
+       ],
+       [
+        0.3894,
+        0.0,
+        0.9211
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.7,
+     0.595,
+     0.7
+    ],
+    "Color": [
+     1.0,
+     0.702,
+     0.7804
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": true,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Prop_CodeStallWinter_Snow_Decor",
+   "className": "Part",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -5.2,
+       0.2885,
+       -1.25
+      ],
+      "orientation": [
+       [
+        0.9211,
+        0.0,
+        -0.3894
+       ],
+       [
+        0.0,
+        1.0,
+        0.0
+       ],
+       [
+        0.3894,
+        0.0,
+        0.9211
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.76,
+     0.625,
+     0.14
+    ],
+    "Color": [
+     0.949,
+     0.7569,
+     0.3059
+    ],
+    "Material": "Metal",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": true,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Prop_CodeStallWinter_Snow_Decor",
+   "className": "Part",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -5.2,
+       0.3135,
+       -1.25
+      ],
+      "orientation": [
+       [
+        0.9211,
+        0.0,
+        -0.3894
+       ],
+       [
+        0.0,
+        1.0,
+        0.0
+       ],
+       [
+        0.3894,
+        0.0,
+        0.9211
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.14,
+     0.655,
+     0.8
+    ],
+    "Color": [
+     0.949,
+     0.7569,
+     0.3059
+    ],
+    "Material": "Metal",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": true,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Prop_CodeStallWinter_Snow_Decor",
+   "className": "Part",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -5.5,
+       0.1262,
+       0.8
+      ],
+      "orientation": [
+       [
+        0.0,
+        -1.0,
+        0.0
+       ],
+       [
+        1.0,
+        0.0,
+        0.0
+       ],
+       [
+        0.0,
+        0.0,
+        1.0
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.3525,
+     2.3,
+     2.3
+    ],
+    "Color": [
+     0.9333,
+     0.9569,
+     0.9647
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": true,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth",
+    "Shape": "Cylinder"
+   }
+  },
+  {
+   "name": "CleanACat_Prop_CodeStallWinter_Snow_Decor",
+   "className": "Part",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -5.2125,
+       0.4125,
+       0.685
+      ],
+      "orientation": [
+       [
+        0.0,
+        -1.0,
+        0.0
+       ],
+       [
+        1.0,
+        0.0,
+        0.0
+       ],
+       [
+        0.0,
+        0.0,
+        1.0
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.275,
+     1.426,
+     1.426
+    ],
+    "Color": [
+     0.9333,
+     0.9569,
+     0.9647
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": true,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth",
+    "Shape": "Cylinder"
+   }
+  },
+  {
+   "name": "CleanACat_Prop_CodeStallWinter_Snow_Decor",
+   "className": "Part",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       3.9,
+       0.1262,
+       0.3
+      ],
+      "orientation": [
+       [
+        0.0,
+        -1.0,
+        0.0
+       ],
+       [
+        1.0,
+        0.0,
+        0.0
+       ],
+       [
+        0.0,
+        0.0,
+        1.0
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.3525,
+     2.1,
+     2.1
+    ],
+    "Color": [
+     0.9333,
+     0.9569,
+     0.9647
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": true,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth",
+    "Shape": "Cylinder"
+   }
+  },
+  {
+   "name": "CleanACat_Prop_CodeStallWinter_Snow_Decor",
+   "className": "Part",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       3.69,
+       0.4125,
+       0.51
+      ],
+      "orientation": [
+       [
+        0.0,
+        -1.0,
+        0.0
+       ],
+       [
+        1.0,
+        0.0,
+        0.0
+       ],
+       [
+        0.0,
+        0.0,
+        1.0
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.275,
+     1.302,
+     1.302
+    ],
+    "Color": [
+     0.9333,
+     0.9569,
+     0.9647
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": true,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth",
+    "Shape": "Cylinder"
+   }
+  },
+  {
+   "className": "Model",
+   "attributes": {
+    "Rojo_Target_PrimaryPart": "CleanACat_Prop_CodeStallWinter/1",
+    "Twinkle": true
+   },
+   "children": [
+    {
+     "name": "CleanACat_Prop_CodeStallWinter_Lights_Glow",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         2.0833,
+         2.2367,
+         -2.52
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          1.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.0,
+          1.0
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.3,
+       0.36,
+       0.3
+      ],
+      "Color": [
+       0.3686,
+       0.7451,
+       1.0
+      ],
+      "Material": "Neon",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth",
+      "PivotOffset": {
+       "CFrame": {
+        "position": [
+         -2.0833,
+         -2.2367,
+         2.52
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          1.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.0,
+          1.0
+         ]
+        ]
+       }
+      }
+     },
+     "attributes": {
+      "Rojo_Id": "CleanACat_Prop_CodeStallWinter/1"
+     }
+    },
+    {
+     "name": "CleanACat_Prop_CodeStallWinter_Lights_Glow",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         3.0,
+         7.975,
+         0.55
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          1.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.0,
+          1.0
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.28,
+       0.308,
+       0.28
+      ],
+      "Color": [
+       0.851,
+       0.2824,
+       0.2314
+      ],
+      "Material": "Neon",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     }
+    },
+    {
+     "name": "CleanACat_Prop_CodeStallWinter_Lights_Glow",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         2.1429,
+         7.971,
+         0.55
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          1.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.0,
+          1.0
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.28,
+       0.308,
+       0.28
+      ],
+      "Color": [
+       0.9843,
+       0.8941,
+       0.6039
+      ],
+      "Material": "Neon",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     }
+    },
+    {
+     "name": "CleanACat_Prop_CodeStallWinter_Lights_Glow",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         1.2857,
+         7.975,
+         0.55
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          1.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.0,
+          1.0
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.28,
+       0.308,
+       0.28
+      ],
+      "Color": [
+       0.1804,
+       0.6196,
+       0.4196
+      ],
+      "Material": "Neon",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     }
+    },
+    {
+     "name": "CleanACat_Prop_CodeStallWinter_Lights_Glow",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         0.4286,
+         7.971,
+         0.55
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          1.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.0,
+          1.0
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.28,
+       0.308,
+       0.28
+      ],
+      "Color": [
+       0.3686,
+       0.7451,
+       1.0
+      ],
+      "Material": "Neon",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     }
+    },
+    {
+     "name": "CleanACat_Prop_CodeStallWinter_Lights_Glow",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         -0.4286,
+         7.975,
+         0.55
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          1.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.0,
+          1.0
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.28,
+       0.308,
+       0.28
+      ],
+      "Color": [
+       1.0,
+       0.4196,
+       0.5059
+      ],
+      "Material": "Neon",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     }
+    },
+    {
+     "name": "CleanACat_Prop_CodeStallWinter_Lights_Glow",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         -1.2857,
+         7.971,
+         0.55
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          1.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.0,
+          1.0
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.28,
+       0.308,
+       0.28
+      ],
+      "Color": [
+       0.851,
+       0.2824,
+       0.2314
+      ],
+      "Material": "Neon",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     }
+    },
+    {
+     "name": "CleanACat_Prop_CodeStallWinter_Lights_Glow",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         -2.1429,
+         7.975,
+         0.55
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          1.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.0,
+          1.0
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.28,
+       0.308,
+       0.28
+      ],
+      "Color": [
+       0.9843,
+       0.8941,
+       0.6039
+      ],
+      "Material": "Neon",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     }
+    },
+    {
+     "name": "CleanACat_Prop_CodeStallWinter_Lights_Glow",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         -3.0,
+         7.971,
+         0.55
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          1.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.0,
+          1.0
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.28,
+       0.308,
+       0.28
+      ],
+      "Color": [
+       0.1804,
+       0.6196,
+       0.4196
+      ],
+      "Material": "Neon",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     }
+    },
+    {
+     "name": "CleanACat_Prop_CodeStallWinter_Lights_Glow",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         1.25,
+         2.0993,
+         -2.52
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          1.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.0,
+          1.0
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.3,
+       0.36,
+       0.3
+      ],
+      "Color": [
+       1.0,
+       0.4196,
+       0.5059
+      ],
+      "Material": "Neon",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     }
+    },
+    {
+     "name": "CleanACat_Prop_CodeStallWinter_Lights_Glow",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         0.4167,
+         2.0367,
+         -2.52
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          1.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.0,
+          1.0
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.3,
+       0.36,
+       0.3
+      ],
+      "Color": [
+       0.851,
+       0.2824,
+       0.2314
+      ],
+      "Material": "Neon",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     }
+    },
+    {
+     "name": "CleanACat_Prop_CodeStallWinter_Lights_Glow",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         -0.4167,
+         2.0327,
+         -2.52
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          1.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.0,
+          1.0
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.3,
+       0.36,
+       0.3
+      ],
+      "Color": [
+       0.9843,
+       0.8941,
+       0.6039
+      ],
+      "Material": "Neon",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     }
+    },
+    {
+     "name": "CleanACat_Prop_CodeStallWinter_Lights_Glow",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         -1.25,
+         2.1033,
+         -2.52
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          1.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.0,
+          1.0
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.3,
+       0.36,
+       0.3
+      ],
+      "Color": [
+       0.1804,
+       0.6196,
+       0.4196
+      ],
+      "Material": "Neon",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     }
+    },
+    {
+     "name": "CleanACat_Prop_CodeStallWinter_Lights_Glow",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         -2.0833,
+         2.2327,
+         -2.52
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          1.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.0,
+          1.0
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.3,
+       0.36,
+       0.3
+      ],
+      "Color": [
+       0.3686,
+       0.7451,
+       1.0
+      ],
+      "Material": "Neon",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     }
+    },
+    {
+     "name": "CleanACat_Prop_CodeStallWinter_Lights_Glow",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         -5.3017,
+         0.8,
+         1.1302
+        ],
+        "orientation": [
+         [
+          0.4666,
+          0.0,
+          0.8845
+         ],
+         [
+          0.0,
+          1.0,
+          0.0
+         ],
+         [
+          -0.8845,
+          0.0,
+          0.4666
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.22,
+       0.264,
+       0.22
+      ],
+      "Color": [
+       1.0,
+       0.4196,
+       0.5059
+      ],
+      "Material": "Neon",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     }
+    },
+    {
+     "name": "CleanACat_Prop_CodeStallWinter_Lights_Glow",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         -3.2698,
+         0.8,
+         0.5017
+        ],
+        "orientation": [
+         [
+          -0.8845,
+          0.0,
+          0.4666
+         ],
+         [
+          0.0,
+          1.0,
+          0.0
+         ],
+         [
+          -0.4666,
+          0.0,
+          -0.8845
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.22,
+       0.264,
+       0.22
+      ],
+      "Color": [
+       0.851,
+       0.2824,
+       0.2314
+      ],
+      "Material": "Neon",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     }
+    },
+    {
+     "name": "CleanACat_Prop_CodeStallWinter_Lights_Glow",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         -3.8983,
+         0.8,
+         -1.5302
+        ],
+        "orientation": [
+         [
+          -0.4666,
+          0.0,
+          -0.8845
+         ],
+         [
+          0.0,
+          1.0,
+          0.0
+         ],
+         [
+          0.8845,
+          0.0,
+          -0.4666
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.22,
+       0.264,
+       0.22
+      ],
+      "Color": [
+       0.9843,
+       0.8941,
+       0.6039
+      ],
+      "Material": "Neon",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     }
+    },
+    {
+     "name": "CleanACat_Prop_CodeStallWinter_Lights_Glow",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         -5.9302,
+         0.8,
+         -0.9017
+        ],
+        "orientation": [
+         [
+          0.8845,
+          0.0,
+          -0.4666
+         ],
+         [
+          0.0,
+          1.0,
+          0.0
+         ],
+         [
+          0.4666,
+          0.0,
+          0.8845
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.22,
+       0.264,
+       0.22
+      ],
+      "Color": [
+       0.1804,
+       0.6196,
+       0.4196
+      ],
+      "Material": "Neon",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     }
+    },
+    {
+     "name": "CleanACat_Prop_CodeStallWinter_Lights_Glow",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         -4.2475,
+         1.6,
+         0.9395
+        ],
+        "orientation": [
+         [
+          -0.2955,
+          0.0,
+          0.9553
+         ],
+         [
+          0.0,
+          1.0,
+          0.0
+         ],
+         [
+          -0.9553,
+          0.0,
+          -0.2955
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.22,
+       0.264,
+       0.22
+      ],
+      "Color": [
+       0.3686,
+       0.7451,
+       1.0
+      ],
+      "Material": "Neon",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     }
+    },
+    {
+     "name": "CleanACat_Prop_CodeStallWinter_Lights_Glow",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         -3.4605,
+         1.6,
+         -0.5525
+        ],
+        "orientation": [
+         [
+          -0.9553,
+          0.0,
+          -0.2955
+         ],
+         [
+          0.0,
+          1.0,
+          0.0
+         ],
+         [
+          0.2955,
+          0.0,
+          -0.9553
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.22,
+       0.264,
+       0.22
+      ],
+      "Color": [
+       1.0,
+       0.4196,
+       0.5059
+      ],
+      "Material": "Neon",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     }
+    },
+    {
+     "name": "CleanACat_Prop_CodeStallWinter_Lights_Glow",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         -4.9525,
+         1.6,
+         -1.3395
+        ],
+        "orientation": [
+         [
+          0.2955,
+          0.0,
+          -0.9553
+         ],
+         [
+          0.0,
+          1.0,
+          0.0
+         ],
+         [
+          0.9553,
+          0.0,
+          0.2955
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.22,
+       0.264,
+       0.22
+      ],
+      "Color": [
+       0.851,
+       0.2824,
+       0.2314
+      ],
+      "Material": "Neon",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     }
+    },
+    {
+     "name": "CleanACat_Prop_CodeStallWinter_Lights_Glow",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         -5.7395,
+         1.6,
+         0.1525
+        ],
+        "orientation": [
+         [
+          0.9553,
+          0.0,
+          0.2955
+         ],
+         [
+          0.0,
+          1.0,
+          0.0
+         ],
+         [
+          -0.2955,
+          0.0,
+          0.9553
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.22,
+       0.264,
+       0.22
+      ],
+      "Color": [
+       0.9843,
+       0.8941,
+       0.6039
+      ],
+      "Material": "Neon",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     }
+    },
+    {
+     "name": "CleanACat_Prop_CodeStallWinter_Lights_Glow",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         -4.9982,
+         2.36,
+         0.5548
+        ],
+        "orientation": [
+         [
+          0.4666,
+          0.0,
+          0.8845
+         ],
+         [
+          0.0,
+          1.0,
+          0.0
+         ],
+         [
+          -0.8845,
+          0.0,
+          0.4666
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.22,
+       0.264,
+       0.22
+      ],
+      "Color": [
+       0.1804,
+       0.6196,
+       0.4196
+      ],
+      "Material": "Neon",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     }
+    },
+    {
+     "name": "CleanACat_Prop_CodeStallWinter_Lights_Glow",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         -3.8452,
+         2.36,
+         0.1982
+        ],
+        "orientation": [
+         [
+          -0.8845,
+          0.0,
+          0.4666
+         ],
+         [
+          0.0,
+          1.0,
+          0.0
+         ],
+         [
+          -0.4666,
+          0.0,
+          -0.8845
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.22,
+       0.264,
+       0.22
+      ],
+      "Color": [
+       0.3686,
+       0.7451,
+       1.0
+      ],
+      "Material": "Neon",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     }
+    },
+    {
+     "name": "CleanACat_Prop_CodeStallWinter_Lights_Glow",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         -4.2018,
+         2.36,
+         -0.9548
+        ],
+        "orientation": [
+         [
+          -0.4666,
+          0.0,
+          -0.8845
+         ],
+         [
+          0.0,
+          1.0,
+          0.0
+         ],
+         [
+          0.8845,
+          0.0,
+          -0.4666
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.22,
+       0.264,
+       0.22
+      ],
+      "Color": [
+       1.0,
+       0.4196,
+       0.5059
+      ],
+      "Material": "Neon",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     }
+    },
+    {
+     "name": "CleanACat_Prop_CodeStallWinter_Lights_Glow",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         -5.3548,
+         2.36,
+         -0.5982
+        ],
+        "orientation": [
+         [
+          0.8845,
+          0.0,
+          -0.4666
+         ],
+         [
+          0.0,
+          1.0,
+          0.0
+         ],
+         [
+          0.4666,
+          0.0,
+          0.8845
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.22,
+       0.264,
+       0.22
+      ],
+      "Color": [
+       0.851,
+       0.2824,
+       0.2314
+      ],
+      "Material": "Neon",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     }
+    }
+   ],
+   "properties": {
+    "WorldPivotData": {
+     "OptionalCFrame": {
+      "position": [
+       0.0,
+       0.0,
+       0.0
+      ],
+      "orientation": [
+       [
+        1.0,
+        0.0,
+        0.0
+       ],
+       [
+        0.0,
+        1.0,
+        0.0
+       ],
+       [
+        0.0,
+        0.0,
+        1.0
+       ]
+      ]
+     }
+    }
+   },
+   "name": "CleanACat_Prop_CodeStallWinter_Lights_Glow"
+  }
+ ],
+ "properties": {
+  "WorldPivotData": {
+   "OptionalCFrame": {
+    "position": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "orientation": [
+     [
+      1.0,
+      0.0,
+      0.0
+     ],
+     [
+      0.0,
+      1.0,
+      0.0
+     ],
+     [
+      0.0,
+      0.0,
+      1.0
+     ]
+    ]
+   }
+  }
+ }
+}

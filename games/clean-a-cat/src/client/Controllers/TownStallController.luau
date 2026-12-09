@@ -2,7 +2,11 @@
 -- TownStallController: the Travelling Stall on the client (TownStallRules, switch townStall, issue 2050). It keeps the
 -- stock the server sends (StallStock), adds one hand prompt to the stall's Prompt attachment that opens the stall card
 -- (UI/StallCard), floats each slot's picture over its Slot1 to Slot3 on the cart (a tick once bought) and fires
--- BuyStallItem(slot, window) on a confirmed buy. Walking past opens nothing. The server decides every buy.
+-- BuyStallItem(slot, window) on a confirmed buy. The server decides every buy.
+-- (walkUpStands, issue 2320) Derek: "don't hover things like check marks or the actual stock of what is there. Just
+-- have them go into the menu. When they walk nearby, have it auto open." With the switch on nothing floats over the
+-- cart (the stock and ticks show only in the card), and WalkUpController's ring opens the card (TownStallController.open)
+-- and turns the hand prompt off while the ring stands.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
@@ -13,6 +17,7 @@ local Remotes = require(Shared:WaitForChild("Remotes"))
 local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
 local TownPropRules = require(Shared:WaitForChild("TownPropRules"))
 local TownStallRules = require(Shared:WaitForChild("TownStallRules"))
+local WalkUpRules = require(Shared:WaitForChild("WalkUpRules"))
 local Wallet = require(Shared:WaitForChild("Wallet"))
 
 local Icons =
@@ -103,11 +108,16 @@ local function addPrompt(model: Model)
 	prompt.RequiresLineOfSight = false
 	prompt.Parent = anchor
 	prompt.Triggered:Connect(function()
-		if on() then
-			show()
-			UI.open(TownStallRules.WINDOW)
-		end
+		TownStallController.open()
 	end)
+end
+
+-- The stall card, drawn fresh: the hand prompt's tap and the walk-up ring (WalkUpController).
+function TownStallController.open()
+	if on() then
+		show()
+		UI.open(TownStallRules.WINDOW)
+	end
 end
 
 -- Each slot's picture over the cart: the pet's portrait or the item's picture, a tick once bought or built.
@@ -180,7 +190,7 @@ local function look()
 		return
 	end
 	addPrompt(model)
-	if on() and #stock.items > 0 then
+	if on() and #stock.items > 0 and not LiveFlags.isOn(WalkUpRules.FLAG) then
 		drawPictures(model)
 	else
 		clearPictures(model)

@@ -14,6 +14,9 @@ local TubLookRules = require(script.Parent:WaitForChild("TubLookRules"))
 local HelperTabRules = {}
 
 HelperTabRules.FLAG = "helperTabs"
+-- (tubInBuild, issue 2349; Derek 2026-12-08: the Tub goes into the Build menu) Your tub is a tab of the Build window
+-- (BuildTabRules.TUB) instead of the Helpers window's; it needs helperTabs on too
+HelperTabRules.BUILD_FLAG = "tubInBuild"
 HelperTabRules.HELPERS = "Helpers"
 HelperTabRules.TUB = "Your tub"
 HelperTabRules.ORDER = table.freeze({ HelperTabRules.HELPERS, HelperTabRules.TUB })
@@ -67,6 +70,15 @@ export type View = {
 -- Whether the strip shows: the switch on and the Tub look line in the game.
 function HelperTabRules.shows(isOn: IsOn): boolean
 	return isOn(HelperTabRules.FLAG) and BuildRules.shown(HelperTabRules.IDS[1], isOn)
+end
+
+-- (tubInBuild) Where Your tub shows: the Helpers window's tabs, or the Build window's.
+function HelperTabRules.inHelpers(isOn: IsOn): boolean
+	return HelperTabRules.shows(isOn) and not isOn(HelperTabRules.BUILD_FLAG)
+end
+
+function HelperTabRules.inBuild(isOn: IsOn): boolean
+	return HelperTabRules.shows(isOn) and isOn(HelperTabRules.BUILD_FLAG)
 end
 
 -- The tab the window opens on: always Helpers (no memory of the last tab).

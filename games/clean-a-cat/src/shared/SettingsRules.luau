@@ -1,7 +1,9 @@
 --!strict
 -- SettingsRules: the player's own settings on the Settings card (#230, switch settingsCard) and how a slider turns
--- a pointer into a level. Pure, so tests/specs/SettingsRules.spec.luau covers it. Settings live on the player's
--- device for the session for now; saving them is a later change under a claim issue (it touches SaveSchema).
+-- a pointer into a level. Pure, so tests/specs/SettingsRules.spec.luau covers it. With the switch saveSettings on
+-- (issue 2316) they are kept in the save field `settings` (SaveSchema): SettingsService sends them on join and saves
+-- a change the client sends with RequestSaveSettings once the player stops (SAVE_QUIET); clean() reads the saved
+-- field and parse() checks what a client sends.
 local SettingsRules = {}
 
 export type Settings = {
@@ -9,23 +11,72 @@ export type Settings = {
 	sounds: number, -- 0..1, the Sounds slider
 	lessShake: boolean, -- calmer cat motion and bursts (with Roblox's Reduced Motion, through UI/Comfort)
 	lessSparkle: boolean, -- fewer flashes and particles (through UI/Comfort)
+	hudSize: HudSize, -- (switch hudSize, issue 2216) how big the HUD's quick menu pictures are (through UI/HudSize)
 	rareShouts: boolean, -- (rareShout, issue 2057) the banner when someone on any server gets a Legendary
 }
+
+export type HudSize = "small" | "normal" | "large"
 
 SettingsRules.DEFAULTS = table.freeze({
 	music = 1,
 	sounds = 1,
 	lessShake = false,
 	lessSparkle = false,
+	hudSize = "normal" :: HudSize,
 	rareShouts = true,
 }) :: Settings
+
+-- (switch hudSize, issue 2216) the three HUD sizes, smallest first, and how much each scales the HUD's buttons.
+-- A size never takes a picture under the 44 px tap: UI/HUD/SideButtons floors it (SettingsRules.quickSize).
+local HUD_SIZES: { HudSize } = { "small", "normal", "large" }
+SettingsRules.HUD_SIZES = table.freeze(HUD_SIZES)
+SettingsRules.HUD_SCALE =
+	table.freeze({ small = 0.85, normal = 1, large = 1.2 }) :: { [string]: number }
+SettingsRules.MIN_TAP = 44 -- real px
 
 -- One press of a slider with a gamepad moves it this far. It goes down from full to 0 and then back up a step at a
 -- time, so a controller player never drops from full to silence in one press (Review-QA on #231).
 SettingsRules.GAMEPAD_STEP = 0.25
 
+-- (saveSettings, issue 2316) the keys a saved or sent settings table may hold, and how long the client waits after
+-- the last change (a slider is still moving) before it sends the values to be saved. The server takes one a second.
+SettingsRules.KEYS = table.freeze({
+	"music",
+	"sounds",
+	"lessShake",
+	"lessSparkle",
+	"hudSize",
+	"rareShouts",
+}) :: { string }
+SettingsRules.SAVE_QUIET = 1
+local LEVEL_KEYS = { music = true, sounds = true }
+local SWITCH_KEYS = { lessShake = true, lessSparkle = true, rareShouts = true }
+
 function SettingsRules.defaults(): Settings
 	return table.clone(SettingsRules.DEFAULTS) :: Settings
+end
+
+-- A HUD size from anything; a missing or broken value is "normal".
+function SettingsRules.hudSize(raw: unknown): HudSize
+	if raw == "small" then
+		return "small"
+	elseif raw == "large" then
+		return "large"
+	end
+	return "normal"
+end
+
+-- How much a HUD size scales the HUD's buttons.
+function SettingsRules.hudScale(size: unknown): number
+	return SettingsRules.HUD_SCALE[SettingsRules.hudSize(size)]
+end
+
+-- A quick menu picture's side in design px: `base` times the size, never under the 44 px tap once the screen's
+-- `screenScale` applies.
+function SettingsRules.quickSize(base: number, size: unknown, screenScale: number): number
+	local wanted = math.floor(base * SettingsRules.hudScale(size) + 0.5)
+	local floor = math.ceil(SettingsRules.MIN_TAP / math.max(screenScale, 0.01))
+	return math.max(wanted, floor)
 end
 
 -- A slider level kept inside 0..1; a missing or broken value is the default.
@@ -34,6 +85,78 @@ function SettingsRules.level(raw: unknown, default: number): number
 		return default
 	end
 	return math.clamp(raw, 0, 1)
+end
+
+-- (saveSettings, issue 2316) A Settings from anything, such as the save's `settings` field: each known key of the
+-- right kind is kept (levels clamped to 0..1, a HUD size not in HUD_SIZES is Normal), a missing or broken one takes
+-- its default and unknown keys are dropped. Never fails, so an old or damaged save always loads.
+function SettingsRules.clean(raw: unknown): Settings
+	local out = SettingsRules.defaults()
+	if type(raw) ~= "table" then
+		return out
+	end
+	local data = raw :: { [any]: unknown }
+	out.music = SettingsRules.level(data.music, out.music)
+	out.sounds = SettingsRules.level(data.sounds, out.sounds)
+	out.hudSize = SettingsRules.hudSize(data.hudSize)
+	local lessShake, lessSparkle, rareShouts = data.lessShake, data.lessSparkle, data.rareShouts
+	if type(lessShake) == "boolean" then
+		out.lessShake = lessShake
+	end
+	if type(lessSparkle) == "boolean" then
+		out.lessSparkle = lessSparkle
+	end
+	if type(rareShouts) == "boolean" then
+		out.rareShouts = rareShouts
+	end
+	return out
+end
+
+-- (saveSettings, issue 2316) What a client sends with RequestSaveSettings, checked strictly: a table holding every
+-- key of KEYS and nothing else, levels finite numbers in 0..1, switches booleans and the HUD size one of HUD_SIZES.
+-- Anything else is refused (nil), so a bad client value is never stored.
+function SettingsRules.parse(raw: unknown): Settings?
+	if type(raw) ~= "table" then
+		return nil
+	end
+	local data = raw :: { [any]: unknown }
+	local count = 0
+	for key, value in data do
+		count += 1
+		if count > #SettingsRules.KEYS or type(key) ~= "string" then
+			return nil
+		end
+		if LEVEL_KEYS[key] then
+			if type(value) ~= "number" or value ~= value or value < 0 or value > 1 then
+				return nil
+			end
+		elseif SWITCH_KEYS[key] then
+			if type(value) ~= "boolean" then
+				return nil
+			end
+		elseif key == "hudSize" then
+			if SettingsRules.hudSize(value) ~= value then
+				return nil
+			end
+		else
+			return nil
+		end
+	end
+	if count ~= #SettingsRules.KEYS then
+		return nil
+	end
+	return SettingsRules.clean(data)
+end
+
+-- (saveSettings) Whether two settings hold the same values, so an unchanged one is not sent or saved again.
+function SettingsRules.same(a: Settings, b: Settings): boolean
+	local left, right = a :: any, b :: any
+	for _, key in SettingsRules.KEYS do
+		if left[key] ~= right[key] then
+			return false
+		end
+	end
+	return true
 end
 
 -- The level for a pointer at screen x on a slider whose track starts at `left` and is `width` wide, with a thumb

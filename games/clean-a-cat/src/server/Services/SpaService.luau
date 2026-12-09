@@ -94,9 +94,6 @@ local SpaService = {}
 -- Fired once for each customer's cat the player washed by hand and was paid for: (player, facts), the facts by quest
 -- kind (QuestRules.Facts) for the quest book (QuestService, issue 516).
 SpaService.washed = (require(Shared:WaitForChild("Signal")) :: any).new()
--- (jarFill, issue 1870) Fired with it: (player, tip), the tip that wash paid after every tip bonus, for the tip jar
--- (JarService). Its own signal, since `washed`'s facts are read as quest kinds.
-SpaService.tipped = (require(Shared:WaitForChild("Signal")) :: any).new()
 
 local cats: { [Player]: SpaRules.Cat } = {}
 local nextId: { [Player]: number } = {}
@@ -1495,7 +1492,6 @@ local function payPhoto(player: Player, cat: SpaRules.Cat)
 		"Gameplay",
 		"wash_pay"
 	)
-	SpaService.tipped:Fire(player, pay.tip)
 	local dirt = if dirtOn then cat.dirt else nil
 	SpaService.washed:Fire(player, {
 		wash = 1,

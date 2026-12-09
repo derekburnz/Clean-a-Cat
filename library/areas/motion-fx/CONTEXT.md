@@ -50,6 +50,7 @@ Budgets met on a phone profile, Reduced Motion respected, no more than three fla
 - **CI judges the merge with main:** a red gate can be main's own.
 - **Choppy recordings** are usually the capture tool (`video-tools/recording-tips.md`).
 - **Shell:** never leave a bare `cat` reading stdin; wrap gate steps in `timeout`.
+- **Hints on world points are gate-checked** (issue 2385): the gate's camera projects only in a scene that calls `UIShim.setProjecting(true)`; `uigate-scenes/WashHints.luau` frames the cat like WashView and fails a hint that leaves the cat or the safe area. Size a motion from the cat's box on the screen, never in design pixels alone: a phone shows the cat about 110 x 150 px.
 
 ## Files here
 `vfx.md`, `animation.md`, `sound.md` (per kind of work); `video-tools/` (cut scripts, shot lists, recording tips); `page-video-takes-*/` (store video takes, 1798); `parked/` (an old patch for issue 779).

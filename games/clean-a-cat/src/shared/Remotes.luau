@@ -78,10 +78,6 @@ Remotes.ClientToServer = {
 	-- else changes
 	"RequestCollectBuild", -- (what: an item id that waits, or one of BuildRules.SLOTS)  2 a second; switches builds and
 	-- buildTrack on, save loaded, that build's time ran out on the server's clock and it waits in the save: builds it
-	-- Tip jar (JarService, behind tipJar).
-	"RequestCollectJar", -- ()  1 a second; switch on, save loaded, the character within JarRules.SERVER_REACH studs of the
-	-- player's SpotTipJar, coins in the jar: pays them and empties the jar; with jarFill on, only a full jar (JarRules.full) pays,
-	-- JarRules.payout of it
 	-- Check in card (CheckinService, behind checkinCard).
 	"RequestCheckin", -- ()  1 a second; switch on, save loaded, today's day not taken yet (and for a save that never
 	-- took one, 3:45 of play): gives that day's reward once
@@ -166,7 +162,7 @@ Remotes.ClientToServer = {
 	"RequestBuyGachaRoll", -- (size: 1 | 5 | 10)  1 a second (burst 2): eventGachaRobux on and PolicyService allows
 	-- paid random items for this player; opens Roblox's prompt for that roll's product
 	-- Funnel (FunnelService, behind onboardingFunnel).
-	"ReportStep", -- (step: one of TelemetryRules.CLIENT_STEPS, CLIENT_STEPS_V2 or CLIENT_STEPS_TABS) or ("shop", one of TelemetryRules.SHOP_REPORTS) or ("wash_v2", one of TelemetryRules.WASH_V2_REPORTS) or (name, detail: a pair in TelemetryRules.CLIENT_EVENTS)
+	"ReportStep", -- (step: one of TelemetryRules.CLIENT_STEPS, CLIENT_STEPS_V2, CLIENT_STEPS_V3 or CLIENT_STEPS_TABS) or ("shop", one of TelemetryRules.SHOP_REPORTS) or ("wash_v2", one of TelemetryRules.WASH_V2_REPORTS) or (name, detail: a pair in TelemetryRules.CLIENT_EVENTS)
 	-- 2 a second (burst 4); logged once per save (first_move also once per session as playtime_v1's moved), side
 	-- events only in the save's first session; nothing else changes. (issue 2061) Also ("loaded", device: one of
 	-- TelemetryRules.DEVICES), kept for this session's onboarding_v2 fields only, and (step: one of
@@ -221,6 +217,18 @@ Remotes.ClientToServer = {
 	-- heart sign, not liked before (SpaHeartRules.canLike): one heart more in the owner's save; no reward
 	-- The Profile card (ProfileService, behind profile, issue 2192).
 	"RequestProfile", -- ()  1 a second (burst 2); switch on, save loaded: Profile answers with the player's own numbers
+	-- Saved settings (SettingsService, behind saveSettings, issue 2316).
+	"RequestSaveSettings", -- (settings: { music, sounds, lessShake, lessSparkle, hudSize, rareShouts })  1 a second
+	-- (burst 2); switches saveSettings and settingsCard on, save loaded, a table holding exactly SettingsRules.KEYS with
+	-- levels in 0..1, booleans and a HUD size of SettingsRules.HUD_SIZES (SettingsRules.parse), else refused: stored in
+	-- save.settings
+	-- Top Supporters board (SupporterService, behind topSupporters, issue 2351).
+	"RequestSupporterHide", -- (hidden: boolean)  1 each 2 seconds; switch on, save loaded, a boolean
+	-- (SupporterRules.parseHide), else refused: save.supporter.hidden, and the player's store entry is taken out
+	-- (hidden) or written back (shown)
+	-- Thank You item (ThankYouService, behind thankYouItem, issue 2359).
+	"RequestThankYou", -- ()  1 each 2 seconds; switch on, save loaded, the product made and priced, under
+	-- ThankYouRules.DAILY_MAX buys today and ThankYouRules.PROMPT_SECONDS since the last prompt: opens Roblox's prompt
 }
 
 -- Server -> client.
@@ -263,8 +271,6 @@ Remotes.ServerToClient = {
 	"PassWear", -- (state: PassWearRules.State?)  the outfits and themes the save owns and the one of each that is on; nil
 	-- with the switch off (switch passWear)
 	"CrateOpened", -- (kind: string, pet: { id, kind, star })  the crate the player tapped and the pet in it (switch pets)
-	"JarCollected", -- (coins: number, bonus: number)  the player's full tip jar was collected: all it paid, and how
-	-- many of those coins are the full jar's bonus (switch jarFill, issue 1870); a "+N" over the jar, no toast
 	"HelperPaid", -- (id: one of WorkerRules.IDS, coins: number)  that helper just finished a cat and paid this many coins
 	-- into the save: a popup over their stand, only for the owner (switch helperPopups, issue 743)
 	"CodeResult", -- (ok: boolean?, icon: string?, used: { { code, icon } })  the answer to RedeemCode: true and the
@@ -280,6 +286,8 @@ Remotes.ServerToClient = {
 	-- liked, to that player alone, whenever it changes; no names or ids
 	"Profile", -- (view: { name: string, all: { [key]: number }, week: { [key]: number } })  the answer to RequestProfile:
 	-- the player's own display name and the Profile card's numbers (ProfileRules.view), to that player only (switch profile)
+	"PlayerSettings", -- (settings: SettingsRules.Settings)  the player's saved Settings card values, cleaned
+	-- (SettingsRules.clean), once when the save loads and only if it holds some (switches saveSettings and settingsCard)
 }
 
 function Remotes.folder(): Folder

@@ -22,10 +22,13 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CheckinViewRules = require(Shared:WaitForChild("CheckinViewRules"))
+local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local PlayGiftRules = require(Shared:WaitForChild("PlayGiftRules"))
+local PlayGiftViewRules = require(Shared:WaitForChild("PlayGiftViewRules"))
 
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
+local PlayGiftCard = require(script.Parent:WaitForChild("PlayGiftCard"))
 local SideButtons = require(script.Parent:WaitForChild("HUD"):WaitForChild("SideButtons"))
 local Window = require(script.Parent:WaitForChild("Window"))
 
@@ -97,6 +100,7 @@ type Parts = {
 	foot: Frame,
 	note: TextLabel,
 	claim: TextButton,
+	look: PlayGiftCard.Card, -- (giftLook, issue 2317) the gift card look's band and track
 }
 
 local parts: Parts? = nil
@@ -280,6 +284,15 @@ local function drawCard(p: Parts)
 	p.pad.PaddingLeft, p.pad.PaddingRight, p.pad.PaddingTop, p.pad.PaddingBottom =
 		pad, pad, pad, pad
 
+	-- (giftLook, issue 2317) the Cat Cafe gift card look in place of the tiles and the foot
+	local look = LiveFlags.isOn(PlayGiftViewRules.FLAG)
+	p.tiles.Visible = not look
+	p.foot.Visible = not look
+	if look then
+		PlayGiftCard.draw(p.look, seconds, got, short, width - 2 * s.pad)
+		return
+	end
+	PlayGiftCard.hide(p.look)
 	for _, child in p.tiles:GetChildren() do
 		if child:IsA("GuiObject") then
 			child:Destroy()
@@ -465,6 +478,12 @@ function PlayGiftLadder.build(root: GuiObject): Frame
 		end
 	end)
 
+	local look = PlayGiftCard.build(window.body, function()
+		for _, listener in claimListeners do
+			task.spawn(listener)
+		end
+	end)
+
 	local p: Parts = {
 		root = root,
 		button = button,
@@ -478,6 +497,7 @@ function PlayGiftLadder.build(root: GuiObject): Frame
 		foot = foot,
 		note = note,
 		claim = claim,
+		look = look,
 	}
 	parts = p
 	button.Activated:Connect(function()

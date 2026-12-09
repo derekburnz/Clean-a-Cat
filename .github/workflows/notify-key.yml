@@ -20,9 +20,9 @@ on:
         options: [check, install, string]
         default: check
       string_name:
-        description: "string: which notification string (hotel_ready is the Cat Hotel's, issue 1049)"
+        description: "string: which notification string (hotel_ready is the Cat Hotel's, issue 1049; away_coins the daily come back message, issue 2298)"
         type: choice
-        options: [build_done, hotel_ready]
+        options: [build_done, hotel_ready, away_coins]
         default: build_done
       owner_go_ahead:
         description: "Live only: Derek's own words that say this may happen (for example: install the notification key on live). A live install or string with this empty stops before it changes anything; check needs none"

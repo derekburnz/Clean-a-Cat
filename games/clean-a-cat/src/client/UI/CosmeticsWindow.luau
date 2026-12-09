@@ -19,6 +19,7 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CosmeticsViewRules = require(Shared:WaitForChild("CosmeticsViewRules"))
+local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 
 local BuyGuard = require(script.Parent:WaitForChild("BuyGuard"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
@@ -228,10 +229,17 @@ local function tile(t: CosmeticsViewRules.Tile, s: Sizes, parent: Instance, orde
 		Icons.draw(CosmeticsViewRules.LOCK_ICON, lock)
 	end
 	local luck = t.luck
+	-- (windowFit, issue 2317, Derek's phone test: "percentage labels cover the item pictures") the luck chip stands
+	-- in the foot row under the picture instead of over its top right corner
+	local luckBelow = LiveFlags.isOn("windowFit")
+	local foot = strip("Foot", b, s.icon, 2)
 	if luck then
-		local chip = strip("Luck", pic, s.icon - 8, 0)
-		chip.AnchorPoint = Vector2.new(1, 0)
-		chip.Position = UDim2.fromScale(1, 0)
+		local chip =
+			strip("Luck", if luckBelow then foot else pic, s.icon - 8, if luckBelow then 3 else 0)
+		if not luckBelow then
+			chip.AnchorPoint = Vector2.new(1, 0)
+			chip.Position = UDim2.fromScale(1, 0)
+		end
 		chip.ZIndex = 7
 		icon("Sparkle", s.icon - 10, chip, 1)
 		local label = words(luck, s.small - 2, chip, 2)
@@ -242,7 +250,6 @@ local function tile(t: CosmeticsViewRules.Tile, s: Sizes, parent: Instance, orde
 			stroke.Color = Kit.WHITE -- dark green words read on a white edge, as on the booth's chips
 		end
 	end
-	local foot = strip("Foot", b, s.icon, 2)
 	if t.state == "on" then
 		icon(CosmeticsViewRules.ON_ICON, s.icon, foot, 1)
 	elseif locked then

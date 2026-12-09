@@ -63,10 +63,12 @@ return function()
 		it("follows Growth's review on #1369: no 24 h Garden, and one cheap 8 h build", function()
 			local tubs = flags({ "builds", "buildCatalogue", "tubBuilds", "dirtLevels" })
 			local garden = BuildRules.item("Garden", tubs)
-			expect(garden and garden.seconds).to.equal(20 * 3600)
-			expect(garden and garden.price).to.equal(25000)
+			-- (issue 2400) decor only now: 6,000 coins and 4 h, with or without buildCatalogue
+			expect(garden and garden.seconds).to.equal(4 * 3600)
+			expect(garden and garden.price).to.equal(6000)
 			local before = BuildRules.item("Garden", flags({ "tubBuilds", "dirtLevels" }))
-			expect(before and before.seconds).to.equal(24 * 3600)
+			expect(before and before.seconds).to.equal(4 * 3600)
+			expect(before and before.price).to.equal(6000)
 			local tank = BuildRules.ITEMS.FishTank
 			expect(tank.seconds >= 8 * 3600).to.equal(true)
 			expect(tank.price <= 1000).to.equal(true)
@@ -323,17 +325,18 @@ return function()
 			expect(math.abs(most - CatalogueRules.PATIENCE_CAP) < 1e-9).to.equal(true) -- 15 + 10 + 10, capped at 30
 		end)
 
-		it("fills the tip jar 25% faster with the Sun Deck, on top of the Garden", function()
-			local _, plain = BuildRules.jar({ SunDeck = true }, ON)
-			expect(plain).to.equal(1)
-			local _, deck = BuildRules.jar({ SunDeck = true }, PERKS)
-			expect(math.abs(deck - 1.25) < 1e-9).to.equal(true)
-			local gardenOn = flags({ "builds", "buildCatalogue", "sunDeck" })
-			local _, both = BuildRules.jar({ SunDeck = true, Garden = true }, gardenOn)
-			local _, gardenOnly = BuildRules.jar({ Garden = true }, gardenOn)
-			expect(math.abs(both - (gardenOnly + 0.25)) < 1e-9).to.equal(true) -- adds to the Garden's rate
-			expect(BuildRules.ITEMS.SunDeck.price).to.equal(45000)
-			expect(BuildRules.ITEMS.SunDeck.seconds).to.equal(20 * 3600)
+		it("keeps the Sun Deck as decor now the tip jar is gone (issue 2311)", function()
+			expect(CatalogueRules.PERKS.SunDeck.say).to.equal("Looks nice")
+			expect(BuildRules.refillSeconds({ SunDeck = true }, PERKS)).to.equal(
+				BuildRules.REFILL_START
+			)
+			-- (issue 2400) decor costs less than the effect builds in its band (Cat Cafe Corner 9,000 coins, 6 h)
+			expect(BuildRules.ITEMS.SunDeck.price).to.equal(8000)
+			expect(BuildRules.ITEMS.SunDeck.seconds).to.equal(5 * 3600)
+			expect(BuildRules.ITEMS.SunDeck.price < BuildRules.ITEMS.CafeCorner.price).to.equal(
+				true
+			)
+			expect(BuildRules.ITEMS.Garden.price < BuildRules.ITEMS.CafeCorner.price).to.equal(true)
 		end)
 
 		it("says what a decor build adds", function()

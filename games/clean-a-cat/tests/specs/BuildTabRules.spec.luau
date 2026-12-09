@@ -35,6 +35,26 @@ return function()
 		end)
 	end)
 
+	describe("BuildTabRules.tabOf with Your tub (tubInBuild)", function()
+		it("puts the Tub look rows in Your tub only when asked", function()
+			expect(BuildTabRules.tabOf(row("build", "TubLook2", "buy"), true)).to.equal("Tub")
+			expect(BuildTabRules.tabOf(row("build", "TubLook2", "buy"))).to.equal("Build")
+			expect(BuildTabRules.tabOf(row("build", "Tub2", "buy"), true)).to.equal("Build")
+		end)
+
+		it("lists Your tub after Build, with its dot", function()
+			local tabs = BuildTabRules.tabs({
+				row("build", "Tub2", "built"),
+				row("build", "TubLook1", "buy"),
+			}, { row("tool", "Brush", "buy", true) }, true)
+			expect(#tabs).to.equal(3)
+			expect(tabs[1].name).to.equal("Build")
+			expect(tabs[2].name).to.equal("Tub")
+			expect(tabs[2].dot).to.equal(true)
+			expect(#tabs[1].rows).to.equal(1)
+		end)
+	end)
+
 	describe("BuildTabRules.tabs", function()
 		it("shows only tabs with rows, in order, with a dot for an affordable Buy", function()
 			local tabs = BuildTabRules.tabs(
