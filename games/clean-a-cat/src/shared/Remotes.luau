@@ -62,6 +62,9 @@ Remotes.ClientToServer = {
 	"RequestPassWear", -- (kind: "outfit" | "theme", item: an id of PassWearRules.ITEMS or "none")  2 a second (burst 4);
 	-- switches catPass and passWear on, save loaded, the save owns the item: puts it on, or takes the kind off for
 	-- "none" (PassWearService)
+	"RequestSignDecor", -- (id: one of SignDecorRules.IDS, on: boolean)  2 a second (burst 4); switches signDecor and
+	-- catPass on, save loaded, the save owns that trim: shows it on the gate name sign or hides it (SignDecorService,
+	-- issue 2611)
 	"RequestOpenCrate", -- (kind: one of CrateRules.KINDS)  1 a second; the save holds one: the pet is rolled and kept
 	"RequestPlacePet", -- (petId: int, slot: string?)  2 a second; one of CrateRules.slots, or nil for the pen
 	"RequestFusePets", -- (a: int, b: int, c: int)  1 a second; three different pets, same kind and star, below star 3
@@ -109,6 +112,8 @@ Remotes.ClientToServer = {
 	-- and the player in the group (asked again on the server): gives Starcoat once and writes the save
 	"VerifyGroup", -- ()  switch groupVerify, one answered tap per 10 s (else GroupVerify "wait"): the server asks Roblox
 	-- whether the player is in the group; on a join, the stand's gift and 150 coins, each once per save (issue 1111)
+	-- (afterPrompt: true | nil) switch joinPromptCheck (issue 2602): true when sent after Roblox's join prompt closed;
+	-- that tap waits 3 s instead of 10 and the server reads the group afresh. The prompt's own answer is never sent
 	-- Free Rewards rows on the gift card (FreeRewardService, behind freeRewards, giftStand and pets).
 	"ReportAsk", -- (id: string, answer: "yes" | "no" | "closed" | nil)  2 a second; an AskRules id the queue showed
 	-- (answer nil) or that was answered: logged as ask_shown / ask_answered, at most 60 a visit (AskReportService)
