@@ -295,12 +295,31 @@ TOWN_PINS = {
     "Codes": ("CleanACat_Prop_CodeStall", ("_CodesCircle", "_Ring_Glow", "_Ticket_Decor"), (28, 16)),
     "Board": ("CleanACat_Prop_IdeasBoard", (), (24, 12)),
     "Gift": (gift.NAME, (), (28, 22)),
+    # (issue 2403) the group reward stand at Spot_Gift (issue 2341) and the feedback mailbox (issue 2173)
+    "GroupStand": ("CleanACat_Prop_GroupStand", (), (28, 18)),
+    "Feedback": ("CleanACat_Prop_FeedbackMailbox", (), (28, 16)),
 }
+
+
+def _no_words(self, s, origin, px, depth, swatch, right=(1, 0, 0), up=(0, 1, 0)):
+    """common.RB.text without the letters: the same width back, nothing drawn."""
+    cur = 0
+    for ch in s.upper():
+        g = common.GLYPHS.get(ch)
+        cur += 2 if g is None else len(g[0]) + 1
+    return cur * px
 
 
 def town_pin(key, mat, out, makers):
     asset, leave, view = TOWN_PINS[key]
-    built = gift.build_gift_stand(mat, balloon=False) if asset == gift.NAME else makers[asset][0](mat)
+    # (issue 2403) a pin carries no words: the image gate fails any text but the title, and a sign's letters are a
+    # smudge at pin size anyway. The plank or board stays, blank.
+    keep = common.RB.text
+    common.RB.text = _no_words
+    try:
+        built = gift.build_gift_stand(mat, balloon=False) if asset == gift.NAME else makers[asset][0](mat)
+    finally:
+        common.RB.text = keep
     objs = built[0] if isinstance(built, tuple) else built
     objs = [o for o in objs if not o.name.endswith("_Barrier") and not any(w in o.name for w in leave)]
     bpy.context.view_layer.update()

@@ -230,6 +230,10 @@ local function onTravel(player: Player, rawSpot: unknown)
 	if spot == nil then
 		return
 	end
+	-- (issue 2403) no trip to a station whose stand is not up
+	if table.find(TownMapRules.STATIONS, spot) and not TownMapRules.shown(spot, LiveFlags.isOn) then
+		return
+	end
 	local now = os.clock()
 	local carrying = player:GetAttribute(CarryRules.ATTRIBUTE) ~= nil
 	if

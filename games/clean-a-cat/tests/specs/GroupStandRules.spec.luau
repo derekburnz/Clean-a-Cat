@@ -7,6 +7,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local GroupStandRules = require(Shared:WaitForChild("GroupStandRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+local TownMapRules = require(Shared:WaitForChild("TownMapRules"))
 local TownPropRules = require(Shared:WaitForChild("TownPropRules"))
 
 return function()
@@ -24,7 +25,7 @@ return function()
 			end
 		end)
 
-		it("stands at the town's Spot_Gift as the group stand model, off the map", function()
+		it("stands at the town's Spot_Gift as the group stand model, with a pin while it stands", function()
 			local found: TownPropRules.Prop? = nil
 			for _, prop in TownPropRules.PROPS do
 				if prop.station == GroupStandRules.STATION then
@@ -36,8 +37,15 @@ return function()
 				expect(found.asset).to.equal(GroupStandRules.ASSET)
 				expect(found.flag).to.equal(GroupStandRules.FLAG)
 				expect(found.needs).to.equal("giftStand")
-				expect(found.offMap).to.equal(true)
+				expect(found.offMap).to.equal(nil)
 			end
+			-- (issue 2403) its pin shows only while the stand stands
+			expect(TownMapRules.shown(GroupStandRules.STATION, function(key: string): boolean
+				return key == "groupStand"
+			end)).to.equal(false)
+			expect(TownMapRules.shown(GroupStandRules.STATION, function(key: string): boolean
+				return key == "groupStand" or key == "giftStand"
+			end)).to.equal(true)
 		end)
 
 		it("opens until the claim and shows the red ! only for a lit unclaimed gift", function()

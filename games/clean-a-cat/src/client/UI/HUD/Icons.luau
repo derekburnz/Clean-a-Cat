@@ -60,6 +60,7 @@ Icons.IMAGES = {
 	-- (townMap, issue 2047) the town map card: Model-Agent's top down town picture (1024 px, north up) and the six
 	-- station pins, group uploads 2026-12-08 (shared folder Review-QA-Agent/upload-ids-2026-12-08b.txt)
 	TownMap = "rbxassetid://129763686996195",
+	TownMapWinter = "", -- (issue 2403) the snowy town while the winter town stands; "" draws the plain map
 	TownPinLeaderboards = "rbxassetid://107863234098176",
 	TownPinStall = "rbxassetid://138250872035665",
 	TownPinEventBooth = "rbxassetid://83199591920928",
@@ -630,6 +631,7 @@ local STAND_INS: { [string]: StandIn } = {
 	Build = { glyph = "🔨", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	-- (townMap) the map button and the trips, until their own pictures land
 	TownMap = { glyph = "🗺️", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
+	TownMapWinter = { glyph = "🗺️", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	Home = { glyph = "🏠", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	Profile = { glyph = "🙂", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	TownPinLeaderboards = {
