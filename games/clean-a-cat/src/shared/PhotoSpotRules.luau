@@ -144,7 +144,14 @@ function PhotoSpotRules.hitRect(
 	fov: number,
 	viewport: Vector2
 ): Rect?
-	return PhotoSpotRules.rectOf(eye, fov, viewport, PhotoSpotRules.hitMiddle(tub, foot, hit), tub, hit)
+	return PhotoSpotRules.rectOf(
+		eye,
+		fov,
+		viewport,
+		PhotoSpotRules.hitMiddle(tub, foot, hit),
+		tub,
+		hit
+	)
 end
 
 -- Where the camera's foot stands, in the world: `tub` is the tub's spot (base middle on the floor, front -Z), `spot`
