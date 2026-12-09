@@ -147,6 +147,40 @@ return function()
 		end)
 	end)
 
+	describe("DayViewRules.timeLeft", function()
+		it("counts down the running event honestly", function()
+			local state = { event = "BigTips", ends = 1000 + 2 * 3600 + 14 * 60, next = "BowDay", nextAt = 99999 }
+			expect(DayViewRules.timeLeft(state, 1000)).to.equal("2h 14m left")
+			expect(DayViewRules.timeLeft(state, state.ends - 42)).to.equal("42s left")
+			expect(DayViewRules.timeLeft(state, state.ends - 0.2)).to.equal("1s left")
+		end)
+
+		it("says when the next one starts in a gap, without its name", function()
+			local text = DayViewRules.timeLeft({ next = "BowDay", nextAt = 1000 + 4 * 60 }, 1000)
+			expect(text).to.equal("in 4m")
+		end)
+
+		it("shows nothing with no event and no next one", function()
+			expect(DayViewRules.timeLeft({}, 1000)).to.equal(nil)
+			expect(DayViewRules.timeLeft({ event = "Nope", ends = 2000 }, 1000)).to.equal(nil)
+		end)
+
+		it("keeps every running line short enough for the top bar", function()
+			for _, entry in DayRules.WITH_BUILD do
+				local text = DayViewRules.timeLeft({ event = entry.id, ends = 1000 + 71 * 3600 }, 1000)
+				expect(#(text :: string) <= 12).to.equal(true)
+			end
+		end)
+	end)
+
+	describe("DayViewRules.kicker", function()
+		it("says it is today's event while one runs, and coming soon in a gap", function()
+			expect(DayViewRules.kicker({ event = "BigTips", ends = 2000 })).to.equal("Today's event")
+			expect(DayViewRules.kicker({ nextAt = 2000 })).to.equal("Coming soon")
+			expect(DayViewRules.kicker({})).to.equal(nil)
+		end)
+	end)
+
 	describe("DayViewRules.clock", function()
 		it("reads a 12 hour time", function()
 			expect(DayViewRules.clock(16, 0)).to.equal("4:00 PM")
