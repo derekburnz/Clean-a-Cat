@@ -499,4 +499,24 @@ return function()
 			end
 		)
 	end)
+
+	describe("ScrubRules grit (scrubGrit)", function()
+		it("asks for more rubbing a patch with the switch on", function()
+			expect(ScrubRules.grit(2, false)).to.equal(2)
+			expect(ScrubRules.grit(2, true) > 3).to.equal(true)
+		end)
+		it("pops the rest off later", function()
+			local state = ScrubRules.newState(20, ScrubRules.GRIT_REVEAL)
+			expect(ScrubRules.patchesNeeded(state)).to.equal(19)
+			for index = 1, 18 do
+				ScrubRules.rub(state, index, ScrubRules.RUB_TO_CLEAR)
+			end
+			expect(ScrubRules.shouldReveal(state)).to.equal(false)
+			ScrubRules.rub(state, 19, ScrubRules.RUB_TO_CLEAR)
+			expect(ScrubRules.shouldReveal(state)).to.equal(true)
+		end)
+		it("keeps the old reveal without a share", function()
+			expect(ScrubRules.patchesNeeded(ScrubRules.newState(20))).to.equal(16)
+		end)
+	end)
 end

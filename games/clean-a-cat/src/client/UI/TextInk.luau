@@ -6,8 +6,9 @@
 -- and round joins. So the holes of o, p, d, 8, 6, 9, 0, A, B and U are ink at every size and scale: no digit half
 -- filled, no world showing through a letter, the same look in every window. It replaces what the switch inkHoles
 -- did for the menu buttons' captions only (a second copy of each caption behind it).
--- Words on a solid box (a pill, a chip, a coloured button) and dark words with a pale halo are left as their window
--- drew them: their holes show the box's own colour, not the world (decision 1859, calmWords).
+-- Words on a solid coloured box (a chip, a green button) and dark words with a pale halo are left as their window
+-- drew them: their holes show the box's own colour, not the world (decision 1859, calmWords). Words on a box as pale
+-- as they are (white on the cream coin pill) get the rule: there a hole shows nothing and a 9 reads as a blob.
 -- A window that changes its outline later (a thicker picked tab, a calm dark green on a green button) keeps its
 -- colour; its thickness is kept as its own and comes back when the switch goes off. A border stroke (a button's or a
 -- card's edge, ApplyStrokeMode Border) is never touched.
@@ -82,12 +83,27 @@ local function onBox(words: Words, box: GuiObject): boolean
 		and middle.Y <= at.Y + size.Y
 end
 
+-- Whether a solid box keeps its words' holes visible: its colour differs enough from the words'. A pale box (white
+-- words on a cream pill, the coin count) shows no hole at all, so its words get the rule as over the world.
+local function showsHoles(box: GuiObject, words: Words): boolean
+	local b, t = box.BackgroundColor3, words.TextColor3
+	return not TextInkViewRules.hidesHoles(
+		TextInkViewRules.luminance(t.R, t.G, t.B),
+		TextInkViewRules.luminance(b.R, b.G, b.B)
+	)
+end
+
 local function inked(stroke: UIStroke, words: Words): boolean
-	if solid(words) then
+	if solid(words) and showsHoles(words, words) then
 		return false
 	end
 	local box = words.Parent
-	if box ~= nil and solid(box) and onBox(words, box :: GuiObject) then
+	if
+		box ~= nil
+		and solid(box)
+		and onBox(words, box :: GuiObject)
+		and showsHoles(box :: GuiObject, words)
+	then
 		return false
 	end
 	return luminance(stroke.Color) < luminance(words.TextColor3)
@@ -174,6 +190,7 @@ local function followWords(words: Instance)
 			"TextScaled",
 			"TextColor3",
 			"BackgroundTransparency",
+			"BackgroundColor3",
 			"Position",
 			"AnchorPoint",
 			"Size",
@@ -197,6 +214,7 @@ local function followWords(words: Instance)
 	local box = words.Parent
 	if box and box:IsA("GuiObject") then
 		box:GetPropertyChangedSignal("BackgroundTransparency"):Connect(again)
+		box:GetPropertyChangedSignal("BackgroundColor3"):Connect(again)
 		if solid(box) then
 			-- whether the words hang off their box is read from the layout: once more after it settles
 			task.defer(again)

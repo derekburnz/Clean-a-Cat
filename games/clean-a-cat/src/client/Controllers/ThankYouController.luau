@@ -8,13 +8,16 @@
 --
 -- The chat tag: a gold heart before the name of every player whose ThankYouRules.ATTRIBUTE the server set, drawn on
 -- this device by TextChatService.OnIncomingMessage. That callback has one owner per client, and this is it: a later
--- chat tag adds its prefix here rather than setting the callback again. Nothing is sent for it.
+-- chat tag adds its prefix here rather than setting the callback again. Nothing is sent for it. (plusPerks, issue
+-- 2531) A Roblox Plus member's gold + (PlusRules.ATTRIBUTE, set by PlusService) goes right before the name, after
+-- the heart.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TextChatService = game:GetService("TextChatService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+local PlusRules = require(Shared:WaitForChild("PlusRules"))
 local Products = require(Shared:WaitForChild("Products"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
 local ThankYouRules = require(Shared:WaitForChild("ThankYouRules"))
@@ -48,17 +51,29 @@ local function hasHeart(message: TextChatMessage): boolean
 	return player ~= nil and player:GetAttribute(ThankYouRules.ATTRIBUTE) == true
 end
 
+-- Whether the speaker of `message` shows the Plus mark.
+local function hasPlus(message: TextChatMessage): boolean
+	local source: TextSource? = message.TextSource
+	if source == nil or not LiveFlags.isOn(PlusRules.FLAG) then
+		return false
+	end
+	local player = Players:GetPlayerByUserId(source.UserId)
+	return player ~= nil and player:GetAttribute(PlusRules.ATTRIBUTE) == true
+end
+
 function ThankYouController.Init(_controllers: { [string]: any }) end
 
 function ThankYouController.Start()
 	TextChatService.OnIncomingMessage = function(
 		message: TextChatMessage
 	): TextChatMessageProperties?
-		if not hasHeart(message) then
+		local heart, plus = hasHeart(message), hasPlus(message)
+		if not heart and not plus then
 			return nil
 		end
 		local properties = Instance.new("TextChatMessageProperties")
-		properties.PrefixText = ThankYouRules.prefix(message.PrefixText, true)
+		properties.PrefixText =
+			ThankYouRules.prefix(PlusRules.prefix(message.PrefixText, plus), heart)
 		return properties
 	end
 end

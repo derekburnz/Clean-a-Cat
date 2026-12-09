@@ -52,7 +52,7 @@ Passes.IDS_BY_GAME = table.freeze({
 		DoubleCoins = 2114369198, -- made in Creator Hub 2026-12-08 at 10 Robux (issue 2357)
 		-- the rest made by store-setup.yml on 2026-12-08 (issue 2381)
 		TripleCoins = 2114677266,
-		QuadCoins = 0, -- 4x Coins (issue 2368): made only on Derek's word
+		QuadCoins = 2113983699, -- 4x Coins, made by store-setup 2026-12-09 on Derek's word (issue 2368)
 		SecondBuilder = 2115019247,
 		GoldenSponge = 2112991239,
 		Lou = 2114303280,

@@ -1,0 +1,1 @@
+- `perfumeAim` (issue 2599): the perfume can is held back and upright, and spraying near the cat counts. Client only. Live after Derek has perfumed an Epic or Legendary cat on dev.

@@ -255,6 +255,18 @@ function AudioController.Start()
 		:Connect(function()
 			Audio.allowMusic(LiveFlags.isOn(MUSIC_FLAG))
 		end)
+	-- issue 2515: sounds for the wash and cat moments that had none (switch sfxPass)
+	local MoreSounds =
+		require(script.Parent.Parent:WaitForChild("Audio"):WaitForChild("MoreSounds")) :: any
+	local momentsModule = shared:FindFirstChild("Moments")
+	if momentsModule and momentsModule:IsA("ModuleScript") then
+		local ok, moments = pcall(require, momentsModule)
+		if ok then
+			MoreSounds.start(Audio, moments, function(): boolean
+				return LiveFlags.isOn(MoreSounds.FLAG)
+			end)
+		end
+	end
 	-- issue 2513: Christmas songs outside the spas, the spa songs inside, shuffled (switch xmasMusic)
 	local MusicZone =
 		require(script.Parent.Parent:WaitForChild("Audio"):WaitForChild("MusicZone")) :: any
