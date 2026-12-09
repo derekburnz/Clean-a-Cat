@@ -1,0 +1,252 @@
+--!strict
+-- CodesPage (issue 2569, switch codesTidy): the Shop's Codes tab drawn tidy, picture first. One row with the code box
+-- and Redeem, one line under it (where new codes are, or the answer to the last try), then the codes the player has
+-- used as reward picture tiles in a grid that fills the page's width. A view only: ShopWindow keeps what is typed,
+-- the answer and the used list, and reports Redeem to its listeners; the server decides every code.
+local CodesPage = {}
+
+local Comfort = require(script.Parent:WaitForChild("Comfort"))
+local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
+local Kit = require(script.Parent:WaitForChild("Kit"))
+local Window = require(script.Parent:WaitForChild("Window"))
+
+CodesPage.FLAG = "codesTidy"
+CodesPage.HINT = "New codes in our group"
+CodesPage.EMPTY = "Codes give free gifts!"
+CodesPage.BAD = "Not a code"
+
+local GREEN_TOP, GREEN_BOTTOM = Color3.fromHex("7BE85A"), Color3.fromHex("3DBF3F")
+-- a reward tile: a solid pink that stands apart from the window's cream (about 1.4 to 1) with ink on it above 8 to 1
+local TILE_FILL = Color3.fromHex("FFC4DC")
+local GOOD = Color3.fromHex("1E7A45")
+local BAD = Color3.fromHex("C8323C")
+
+export type Answer = { ok: boolean, icon: string? }
+export type Used = { code: string, icon: string }
+export type Opts = {
+	width: number, -- the page's inner width (design px)
+	short: boolean, -- a phone held sideways
+	name: number, -- the store's name text size
+	tap: number, -- the row's height, already at least a tap
+	text: string,
+	answer: Answer?,
+	used: { Used },
+	onText: (string) -> (),
+	onRedeem: () -> (),
+}
+
+local function frame(name: string, parent: Instance): Frame
+	local f = Instance.new("Frame")
+	f.Name = name
+	f.BackgroundTransparency = 1
+	f.BorderSizePixel = 0
+	f.Parent = parent
+	return f
+end
+
+local function words(name: string, parent: Instance, size: number): TextLabel
+	local label = Instance.new("TextLabel")
+	label.Name = name
+	label.BackgroundTransparency = 1
+	label.Font = Kit.FONT
+	label.TextColor3 = Kit.INK
+	label.TextSize = size
+	label.TextXAlignment = Enum.TextXAlignment.Left
+	Kit.minText(label)
+	label.Parent = parent
+	return label
+end
+
+local function row(parent: Instance, gap: number): UIListLayout
+	local layout = Instance.new("UIListLayout")
+	layout.FillDirection = Enum.FillDirection.Horizontal
+	layout.SortOrder = Enum.SortOrder.LayoutOrder
+	layout.VerticalAlignment = Enum.VerticalAlignment.Center
+	layout.Padding = UDim.new(0, gap)
+	layout.Parent = parent
+	return layout
+end
+
+-- How many tiles a row holds and how wide each is, so a row fills the width with no blank strip at the right.
+function CodesPage.tiles(width: number, short: boolean, gap: number): (number, number)
+	local want = if short then 124 else 140
+	local perRow = math.max(3, math.floor((width + gap) / (want + gap)))
+	return perRow, math.floor((width - (perRow - 1) * gap) / perRow)
+end
+
+-- The box and Redeem side by side. Returns the box, for the shake.
+local function bar(parent: Instance, o: Opts, width: number, gap: number): TextBox
+	local line = frame("Bar", parent)
+	line.LayoutOrder = 1
+	line.Size = UDim2.fromOffset(width, o.tap)
+	row(line, gap)
+	local redeemW = math.clamp(math.floor(width * 0.34), 128, 200)
+	local box = Instance.new("TextBox")
+	box.Name = "CodeBox"
+	box.LayoutOrder = 1
+	box.ClearTextOnFocus = false
+	box.PlaceholderText = "Type a code"
+	box.Text = o.text
+	box.Font = Kit.FONT
+	box.TextSize = o.name + 2
+	box.TextColor3 = Kit.INK
+	box.PlaceholderColor3 = Kit.INK_SOFT
+	box.BackgroundColor3 = Kit.WHITE
+	box.Size = UDim2.fromOffset(width - redeemW - gap, o.tap)
+	Kit.corner(box, UDim.new(0, 14))
+	local edge = Kit.stroke(box, 3)
+	edge.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	box.Parent = line
+	box:GetPropertyChangedSignal("Text"):Connect(function()
+		o.onText(string.sub(box.Text, 1, 40))
+	end)
+	local redeem = Window.button("Redeem", "Redeem", line, GREEN_TOP, GREEN_BOTTOM)
+	redeem.LayoutOrder = 2
+	redeem.TextSize = o.name + 2
+	redeem.Size = UDim2.fromOffset(redeemW, o.tap)
+	redeem:SetAttribute("Says", "Redeem the code")
+	redeem.Activated:Connect(o.onRedeem)
+	return box
+end
+
+-- One line under the bar: the answer to the last try when there is one, else where new codes are posted.
+local function note(parent: Instance, o: Opts, width: number)
+	local line = frame("Note", parent)
+	line.LayoutOrder = 2
+	local pic = o.name + 14
+	line.Size = UDim2.fromOffset(width, pic)
+	row(line, 8)
+	local icon = frame("Pic", line)
+	icon.LayoutOrder = 1
+	icon.Size = UDim2.fromOffset(pic, pic)
+	local say = words("Says", line, o.name)
+	say.LayoutOrder = 2
+	say.Size = UDim2.fromOffset(width - pic - 8, pic)
+	local answer = o.answer
+	if answer then
+		if answer.ok then
+			Icons.draw(answer.icon or "Gift", icon)
+			say.Text = "Yours!"
+			say.TextColor3 = GOOD
+		else
+			Icons.draw("Lock", icon, true)
+			say.Text = CodesPage.BAD
+			say.TextColor3 = BAD
+		end
+	else
+		Icons.draw("Friends", icon)
+		say.Text = CodesPage.HINT
+		say.FontFace = Kit.BODY_FACE
+		say.TextColor3 = Kit.INK_SOFT
+	end
+end
+
+-- One used code: its reward's picture on a pink tile with a tick in the corner, the code under it.
+local function tile(parent: Instance, used: Used, index: number, w: number, short: boolean, name: number)
+	local cell = frame(`Used{index}`, parent)
+	cell.LayoutOrder = index
+	local face = frame("Face", cell)
+	face.BackgroundTransparency = 0
+	face.BackgroundColor3 = TILE_FILL
+	local faceH = w - (if short then 22 else 26)
+	face.Size = UDim2.fromOffset(w, faceH)
+	Kit.corner(face, UDim.new(0, 14))
+	local pic = frame("Pic", face)
+	local picSize = math.floor(faceH * 0.72)
+	pic.AnchorPoint = Vector2.new(0.5, 0.5)
+	pic.Position = UDim2.fromScale(0.5, 0.5)
+	pic.Size = UDim2.fromOffset(picSize, picSize)
+	Icons.draw(used.icon, pic)
+	local tick = frame("Tick", face)
+	local tickSize = if short then 22 else 26
+	tick.AnchorPoint = Vector2.new(1, 0)
+	tick.Position = UDim2.new(1, -3, 0, 3)
+	tick.Size = UDim2.fromOffset(tickSize, tickSize)
+	Icons.draw("Check", tick)
+	local code = words("Code", cell, name - 2)
+	code.TextXAlignment = Enum.TextXAlignment.Center
+	code.Position = UDim2.fromOffset(0, faceH + 2)
+	code.Size = UDim2.fromOffset(w, (if short then 22 else 26) - 2)
+	code.Text = used.code
+	Kit.shrinkToFit(code, name - 2)
+end
+
+-- No code used yet: one calm picture and a line, so the page is not an empty field.
+local function none(parent: Instance, o: Opts, width: number)
+	local block = frame("None", parent)
+	block.LayoutOrder = 3
+	local pic = if o.short then 64 else 88
+	block.Size = UDim2.fromOffset(width, pic)
+	local layout = row(block, 12)
+	layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	local face = frame("Face", block)
+	face.LayoutOrder = 1
+	face.BackgroundTransparency = 0
+	face.BackgroundColor3 = TILE_FILL
+	face.Size = UDim2.fromOffset(pic, pic)
+	Kit.corner(face, UDim.new(0, 14))
+	local gift = frame("Pic", face)
+	gift.AnchorPoint = Vector2.new(0.5, 0.5)
+	gift.Position = UDim2.fromScale(0.5, 0.5)
+	gift.Size = UDim2.fromOffset(math.floor(pic * 0.72), math.floor(pic * 0.72))
+	Icons.draw("Gift", gift)
+	local say = words("Says", block, o.name)
+	say.LayoutOrder = 2
+	say.AutomaticSize = Enum.AutomaticSize.X
+	say.Size = UDim2.fromOffset(0, pic)
+	say.Text = CodesPage.EMPTY
+end
+
+local function shake(box: TextBox)
+	if Comfort.reducedMotion() then
+		return
+	end
+	task.spawn(function()
+		local start = box.Position
+		for _, dx in { 8, -8, 6, -6, 0 } do
+			box.Position = start + UDim2.fromOffset(dx, 0)
+			task.wait(0.04)
+		end
+		box.Position = start
+	end)
+end
+
+-- Draws the page into `page` (the Shop's scrolling page, which already lists its children top to bottom).
+function CodesPage.draw(page: ScrollingFrame, o: Opts)
+	local gap = if o.short then 8 else 12
+	local width = o.width
+	local holder = frame("CodesPage", page)
+	holder.LayoutOrder = 1
+	holder.Size = UDim2.fromOffset(width, 0)
+	holder.AutomaticSize = Enum.AutomaticSize.Y
+	local stack = Instance.new("UIListLayout")
+	stack.SortOrder = Enum.SortOrder.LayoutOrder
+	stack.Padding = UDim.new(0, gap)
+	stack.Parent = holder
+	local box = bar(holder, o, width, gap)
+	note(holder, o, width)
+	local answer = o.answer
+	if answer and not answer.ok then
+		shake(box)
+	end
+	if #o.used == 0 then
+		none(holder, o, width)
+		return
+	end
+	local shelf = frame("Used", holder)
+	shelf.LayoutOrder = 3
+	shelf.Size = UDim2.fromOffset(width, 0)
+	shelf.AutomaticSize = Enum.AutomaticSize.Y
+	local perRow, w = CodesPage.tiles(width, o.short, gap)
+	local grid = Instance.new("UIGridLayout")
+	grid.SortOrder = Enum.SortOrder.LayoutOrder
+	grid.CellSize = UDim2.fromOffset(w, w) -- the face (w less the code line) and the code line under it
+	grid.CellPadding = UDim2.fromOffset(gap, gap)
+	grid.FillDirectionMaxCells = perRow
+	grid.Parent = shelf
+	for index, used in o.used do
+		tile(shelf, used, index, w, o.short, o.name)
+	end
+end
+
+return CodesPage

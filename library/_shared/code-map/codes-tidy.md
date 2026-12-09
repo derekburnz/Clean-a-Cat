@@ -1,0 +1,1 @@
+- Codes tab tidy page (codesTidy, issue 2569): `client/UI/CodesPage.luau` (box and Redeem row, hint or answer line, used codes as reward tiles), called from `drawCodes` in `client/UI/ShopWindow.luau`; gate scenes `tools/cloudcheck/uigate-scenes/CodesTidy.luau`.
