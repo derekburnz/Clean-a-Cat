@@ -19,7 +19,17 @@ local CrateRules = {}
 CrateRules.FLAG = "pets"
 -- "garden" is the Garden Crate (switch crateKinds, issue 1892): a kind every server knows, so a held one is never
 -- lost, though nothing gives one while the switch is off.
-CrateRules.KINDS = table.freeze({ "normal", "good", "gift", "star", "garden" }) :: { string }
+-- (switch goldCrates, issue 2628) the three gold crates: kinds every server knows, so a held one is never lost.
+CrateRules.KINDS = table.freeze({
+	"normal",
+	"good",
+	"gift",
+	"star",
+	"garden",
+	"goldBubble",
+	"goldGarden",
+	"goldRoyal",
+}) :: { string }
 
 -- The "good" crate's name (switch oddsLook, issue 1239; Derek 2026-11-29: "name the crate something better then
 -- good crate like maybe cute crate"). Only the words change: the save, the remotes and the odds keep the kind "good".
@@ -95,7 +105,7 @@ CrateRules.TYPES_FLAG = "crateTypes"
 CrateRules.KINDS_FLAG = "crateKinds"
 CrateRules.GARDEN_KIND = "garden"
 CrateRules.ROYAL_KIND = "good"
-CrateRules.TYPE_PETS = table.freeze({
+local typePets: any = {
 	normal = table.freeze({
 		Common = table.freeze({ "Clover", "Ghost" }),
 		Uncommon = table.freeze({ "Ooze", "Glitch" }),
@@ -117,17 +127,50 @@ CrateRules.TYPE_PETS = table.freeze({
 		Epic = table.freeze({ "Prince", "Princess" }),
 		Legendary = table.freeze({ "King", "Queen" }),
 	}),
-}) :: { [string]: { [string]: { string } } }
+}
+-- (goldCrates) each gold crate holds its plain crate's pets (only its Epic and Legendary ones can come out)
+typePets.goldBubble = typePets.normal
+typePets.goldGarden = typePets.garden
+typePets.goldRoyal = typePets.good
+CrateRules.TYPE_PETS = table.freeze(typePets) :: { [string]: { [string]: { string } } }
+-- (switch goldCrates, issue 2628; Derek 2026-12-09: "make more variety of crates"; Catch a Cat Cafe's golden crates)
+-- A gold version of each crate type: the very same pets as its plain crate, Epic or better only, at the luck
+-- counter's odds (LUCK_EPIC, LUCK_LEGENDARY). Earned only, never sold (AchievementRules.reward), its chance list shown
+-- before every open as every crate's is. No luck counter: every one is Epic or better already.
+CrateRules.GOLD_FLAG = "goldCrates"
+CrateRules.GOLD_OF = table.freeze({
+	goldBubble = "normal",
+	goldGarden = "garden",
+	goldRoyal = "good",
+}) :: { [string]: string }
+local GOLD_CHANCES = table.freeze({
+	Common = 0,
+	Uncommon = 0,
+	Rare = 0,
+	Epic = 75, -- as LUCK_EPIC
+	Legendary = 25, -- as LUCK_LEGENDARY
+})
 CrateRules.TYPE_CHANCES = table.freeze({
 	normal = table.freeze({ Common = 42, Uncommon = 28, Rare = 18, Epic = 9, Legendary = 3 }),
 	garden = table.freeze({ Common = 42, Uncommon = 28, Rare = 18, Epic = 9, Legendary = 3 }),
 	good = table.freeze({ Common = 0, Uncommon = 40, Rare = 35, Epic = 18, Legendary = 7 }),
+	goldBubble = GOLD_CHANCES,
+	goldGarden = GOLD_CHANCES,
+	goldRoyal = GOLD_CHANCES,
 }) :: { [string]: { [string]: number } }
 CrateRules.TYPE_NAMES = table.freeze({
 	normal = "Bubble Crate",
 	garden = "Garden Crate",
 	good = "Royal Crate",
+	goldBubble = "Gold Bubble Crate",
+	goldGarden = "Gold Garden Crate",
+	goldRoyal = "Gold Royal Crate",
 }) :: { [string]: string }
+
+-- Whether `kind` is a gold crate.
+function CrateRules.isGold(kind: string): boolean
+	return CrateRules.GOLD_OF[kind] ~= nil
+end
 -- The pets only a crate type has, with their rarity: known to every server, so a pet won while the switch was on
 -- keeps its rarity and boost when it goes off.
 CrateRules.TYPE_ONLY_PETS = table.freeze({
@@ -206,8 +249,8 @@ function CrateRules.typed(kind: string, types: boolean?, kinds: boolean?): boole
 	if CrateRules.TYPE_CHANCES[kind] == nil then
 		return false
 	end
-	if kind == CrateRules.GARDEN_KIND then
-		return true
+	if kind == CrateRules.GARDEN_KIND or CrateRules.isGold(kind) then
+		return true -- (goldCrates) a gold crate, like the Garden Crate, was never anything else
 	end
 	if kind == CrateRules.ROYAL_KIND then
 		return CrateRules.kindsOn(kinds, types)
@@ -228,6 +271,9 @@ end
 
 -- Whether crate `kind` has a luck counter now.
 function CrateRules.hasLuck(kind: string, on: boolean?, kinds: boolean?): boolean
+	if CrateRules.isGold(kind) then
+		return false -- (goldCrates) every gold crate is Epic or better already
+	end
 	return CrateRules.typesOn(on) and CrateRules.typed(kind, on, kinds)
 end
 
@@ -256,6 +302,10 @@ CrateRules.CHANCES = table.freeze({
 	-- (switch checkinPlus, issue 1286) the check in card's day 7 crate: earned only, never sold, its list shown as
 	-- every crate's is
 	star = table.freeze({ Common = 0, Uncommon = 0, Rare = 70, Epic = 25, Legendary = 5 }),
+	-- (goldCrates) the gold crates are always their type (CrateRules.typed), so these rows only make them kinds
+	goldBubble = table.freeze({ Common = 0, Uncommon = 0, Rare = 0, Epic = 75, Legendary = 25 }),
+	goldGarden = table.freeze({ Common = 0, Uncommon = 0, Rare = 0, Epic = 75, Legendary = 25 }),
+	goldRoyal = table.freeze({ Common = 0, Uncommon = 0, Rare = 0, Epic = 75, Legendary = 25 }),
 }) :: { [string]: { [string]: number } }
 
 -- (switch giftCrate, issue 859) Derek, 2026-11-26: "for the group reward maybe make it a crate to open so that people
@@ -278,6 +328,10 @@ local PICS = table.freeze({
 	garden = "CrateGarden",
 	gift = "CrateGift",
 	star = "CrateStar",
+	-- (goldCrates) the plain crate's picture until the gold pictures are uploaded; the name and the gold card say gold
+	goldBubble = "CrateBubble",
+	goldGarden = "CrateGarden",
+	goldRoyal = "CrateRoyal",
 }) :: { [string]: string }
 
 function CrateRules.icon(kind: string?, isOn: ((flag: string) -> boolean)?): string
@@ -422,8 +476,12 @@ function CrateRules.odds(kind: string, types: boolean?, kinds: boolean?): { Odds
 		end
 		return out
 	end
+	local gold = CrateRules.isGold(clean)
 	for _, rarity in CatRules.RARITIES do
 		local pets: { string } = petsOf[rarity] or {}
+		if gold and (chances[rarity] or 0) <= 0 then
+			continue -- (goldCrates) only the pets it can give: its Epic and Legendary ones
+		end
 		for _, pet in pets do
 			table.insert(out, {
 				pet = pet,
