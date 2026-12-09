@@ -44,6 +44,17 @@ Window.COIN_FLAG = "coinBand"
 -- A window that is open when the screen changes size is fitted to the new screen at once (see Window.new). Client
 -- only; off by default.
 Window.REFIT_FLAG = "windowRefit"
+-- (switch noBandCoins, issue 2566; Derek 2026-12-09: "stop showing current coin amount in the corner of menus like
+-- store when opening", then "stop showing money in corner of every menu (only when needed)") only the windows where
+-- coins are spent show the coins in their title band; every other window (the Shop's Robux buys included) shows none.
+Window.NO_COINS_FLAG = "noBandCoins"
+local COIN_SPEND: { [string]: boolean } = {
+	Build = true,
+	Supplies = true,
+	Helpers = true,
+	Hotel = true,
+	Stall = true,
+}
 local COIN_TEXT = 24 -- design px: 18 real px at the 0.75 floor
 local COIN_ICON = 26 -- design px
 local COIN_GAP = 8 -- design px between the coin and its number, and between the chip and the X or the title
@@ -246,7 +257,11 @@ local coveringTucked = false
 local function showChip(w: Window, show: boolean, tucked: boolean, width: number)
 	local chip = w.coins
 	local source = Window.coinText
-	local label = if show and source then source() else nil
+	local label = if show
+			and source
+			and (COIN_SPEND[w.layer.Name] == true or not LiveFlags.isOn(Window.NO_COINS_FLAG))
+		then source()
+		else nil
 	if label == nil then
 		chip.Visible = false
 		return
@@ -439,6 +454,7 @@ function Window.new(name: string, title: string, badgeIcon: string, root: Instan
 	backdrop.Size = UDim2.fromScale(1.5, 1.5)
 	backdrop.BackgroundTransparency = 0.58
 	backdrop.BackgroundColor3 = BACKDROP
+	backdrop:SetAttribute("WarmDim", true) -- (warmTheme, issue 2543) a plain charcoal dim, not a purple tint
 	backdrop.Active = true
 	-- (tapOutClose) the dim as one blank button: a tap on it closes the window while the switch is on
 	local dimTap = Instance.new("TextButton")
@@ -565,7 +581,11 @@ function Window.new(name: string, title: string, badgeIcon: string, root: Instan
 		coins = coinChip,
 	}
 	card:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
-		keepOnScreen(w)
+		-- a closed window is placed again when it opens (Visible below); refitting it while hidden could flip its
+		-- scale back and forth unseen (issue 2651: the CatPass window's WindowScale, 20 times a second)
+		if layer.Visible or covering == w then
+			keepOnScreen(w)
+		end
 	end)
 	dimTap.Activated:Connect(function()
 		if LiveFlags.isOn(Window.TAP_OUT_FLAG) and layer.Visible and close.Visible then

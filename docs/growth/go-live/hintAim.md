@@ -1,0 +1,1 @@
+- `hintAim` (issue 2597): Brush the fur (and the lather) hint centred on the cat with its words under him, and the Tap the camera hint on the camera body. Needs `hintOnCat` on (it reads the same spot). Client only. Goes live with Derek's word after he sees both hints on dev on a phone and a desktop.

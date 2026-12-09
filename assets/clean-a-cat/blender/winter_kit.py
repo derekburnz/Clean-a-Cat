@@ -185,10 +185,7 @@ def gate(b, g, k):
     f.base(b, (0, 0, top - 0.03), (w + 1.9, 0.86, 0.25), SNOW)
     for sx in (1, -1):
         f.base(b, (sx * (w / 2 + 0.55), 0.06, -0.02), (1.5, 1.5, 0.5), SNOW)
-    # no wreath on the name sign (issue 2580, Derek 2026-12-09): sign trims will come from the player's cosmetics or upgrades
-    for j in range(5):                                                     # bulbs under the roof's front edge
-        lx = (j - 2) * (w + 1.0) / 5
-        f.box(g, (lx, -0.36, top - 0.3 - 0.13 + 0.03), (0.26, 0.2, 0.26), BULBS[(j + k) % len(BULBS)])
+    # no wreath and no bulbs on the name sign (issues 2580, 2603, Derek 2026-12-09): sign lights come from the String lights trim
 
 
 def cottage(b, g, x, y, z, turn, i, panes=None):

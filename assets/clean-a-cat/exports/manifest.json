@@ -131463,6 +131463,47 @@
   "preview": "docs/concepts/clean-a-cat/previews/CleanACat_Prop_ToolsBoard.png"
  },
  {
+  "name": "CleanACat_Prop_TownGift",
+  "category": "Prop",
+  "module": "town_gift",
+  "objects": [
+   "CleanACat_Prop_TownGift"
+  ],
+  "triangles": 660,
+  "budget": 1000,
+  "parts": 11,
+  "size_studs": {
+   "x": 2.32,
+   "y": 2.3,
+   "z": 2.55
+  },
+  "size_roblox": [
+   2.32,
+   2.55,
+   2.3
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [],
+   "qa_accepted": {},
+   "checks": {
+    "budget": "660/1000 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "390 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=0.00 (want 0)",
+    "centered": "footprint center x=0.00 y=0.00",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  },
+  "preview": "docs/concepts/clean-a-cat/previews/CleanACat_Prop_TownGift.png"
+ },
+ {
   "name": "CleanACat_Prop_Twig",
   "category": "Prop",
   "module": "burrs",

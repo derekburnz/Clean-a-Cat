@@ -284,6 +284,8 @@ function UI.init()
 	local playerGui = player:WaitForChild("PlayerGui")
 	-- switch textInk (issue 2313): every outlined word under the PlayerGui gets the one outline for its size
 	require(script:WaitForChild("TextInk")).watch(playerGui)
+	-- switch warmTheme (issue 2543): every purple under the PlayerGui turns white and soft pink
+	require(script:WaitForChild("WarmTheme")).watch(playerGui)
 	-- (rewardBurst, issue 2568) when the player last tapped a Claim button, so its reward shows as the lively pop
 	require(script:WaitForChild("ClaimTap")).start(playerGui)
 	local hud = Instance.new("ScreenGui")
@@ -406,6 +408,8 @@ function UI.init()
 	require(script:WaitForChild("PauseSummary")).build(playerGui, hud) -- (pauseSummary, issue 2539)
 	HeldTool.build(playerGui) -- the step's tool under the finger (switch toolCursor), its own layer in GUI space
 	ShowHow.build(playerGui, UI.anyWindowOpen) -- the show-how finger over a step left waiting (switch washShowHow, issue 1232); hides under a window (showHowClear)
+	-- the "hold to clean" hand (switch pressHand, issue 2597); required here, the top level has few locals to spare
+	require(script:WaitForChild("HUD"):WaitForChild("PressHint")).build(playerGui, UI.anyWindowOpen)
 	Spotlight.build(root, HUD.tipShown) -- the tutorial's dim step (switch tutorialDim), over the HUD and under the
 	-- windows; its words keep clear of the step pill
 	HUD.onTipChanged(Spotlight.refit)
@@ -468,8 +472,18 @@ function UI.init()
 			return true
 		end
 		WindowTabs.add("CatIndex", "CatIndex", "Index", always)
-		WindowTabs.add("CatIndex", "Pets", "Pets", has("Pets"))
-		WindowTabs.add("CatIndex", "Cosmetics", "Bow", has("Cosmetics"))
+		-- (petsIcon, issue 2577) Pets and Looks each have their own round icon in the top row: no tabs in Cats then
+		local function ownIcons(): boolean
+			return LiveFlags.isOn("petsIcon") and LiveFlags.isOn("topIconRow")
+		end
+		local function catsTab(window: string): () -> boolean
+			local shown = has(window)
+			return function()
+				return not ownIcons() and shown()
+			end
+		end
+		WindowTabs.add("CatIndex", "Pets", "Pets", catsTab("Pets"))
+		WindowTabs.add("CatIndex", "Cosmetics", "Bow", catsTab("Cosmetics"))
 		-- (shopOnly, issue 2314) the Shop is the paid store alone: Supplies is a tab of Build instead (bought with
 		-- coins, used in a wash); with the switch off it stays a tab of the Shop
 		local function shopOnly(on: boolean, shown: () -> boolean): () -> boolean
@@ -511,7 +525,17 @@ function UI.init()
 		end)
 		WindowTabs.add("Settings", "Settings", "Settings", always)
 		WindowTabs.add("Settings", "Profile", "Profile", has("Profile")) -- (profile, issue 2192)
-		WindowTabs.waitingFrom(SideButtons.waiting)
+		-- (windowTabRow, issue 2551) the advent calendar has no HUD button: its tab's red "!" is today's door waiting
+		WindowTabs.waitingFrom(function(window: string): boolean
+			local frame: Frame? = windows[window]
+			if WindowTabs.borrowed[window] then
+				return false -- (crateBang) its button shows a tab's "!", not its own
+			end
+			if window == "Advent" and frame and LiveFlags.isOn(WindowTabs.ROW_FLAG) then
+				return frame:GetAttribute("Ready") == true
+			end
+			return SideButtons.waiting(window)
+		end)
 		WindowTabs.build(function(window: string)
 			UI.open(window)
 		end)
@@ -691,6 +715,12 @@ function UI.setToolPoint(at: Vector2?, centre: Vector2?, head: Vector2?)
 	ShowHow.touch(at, centre)
 end
 
+-- (pressHand, issue 2597) Where the pointer rests on the cat with the step's tool and nothing pressed
+-- (ScrubController.restingOnCat), nil on a press: the "hold to clean" hand presses there.
+function UI.setRestPoint(at: Vector2?)
+	require(script:WaitForChild("HUD"):WaitForChild("PressHint")).rest(at)
+end
+
 -- (clawSnip, washShowHow) Where the next claw is and how long the claw step has waited (ScrubController.nextClaw),
 -- for the show-how tap on it.
 function UI.setClawSource(source: () -> (Vector3?, number))
@@ -763,6 +793,7 @@ function UI.setAdvent(shown: boolean, ready: boolean, card: any)
 	local frame = windows.Advent
 	if frame then
 		frame:SetAttribute("Offered", shown) -- (hudQuick) its tab in the Daily window shows only while it runs
+		frame:SetAttribute("Ready", shown and ready) -- (windowTabRow) its tab's red "!" until today's door is opened
 	end
 	if frame and frame.Visible and not shown then
 		frame.Visible = false
@@ -935,6 +966,7 @@ end
 function UI.setWashStage(stage: string?)
 	HUD.setStage(stage)
 	ShowHow.setStage(stage, HUD.toolIcon())
+	require(script:WaitForChild("HUD"):WaitForChild("PressHint")).rest(nil) -- (pressHand) a new step starts clear
 end
 
 -- The bar that fills while the player works an area step: fraction 0 to 1 (nil hides it) and the step ("scrub",
@@ -1684,8 +1716,28 @@ function UI.onMoreOpened(fn: () -> ())
 end
 
 -- (crateMenu, issue 1518) A red "!" on a HUD side button while something waits behind it.
+-- (crateBang, issue 2607, Derek: "when crates are in inventory to be opened show the red exclamation marks are the
+-- proper place") a window that is a tab of another (Pets in Cats) also lights its group lead's button, since with
+-- hudQuick the tab's own button is not shown: unopened crates light Cats, the Pets tab and the crates row.
+local sideAlerts: { [string]: boolean } = {}
 function UI.setSideAlert(window: string, on: boolean)
+	sideAlerts[window] = on
 	SideButtons.setAlert(window, on)
+	local WindowTabs = require(script:WaitForChild("WindowTabs"))
+	if not LiveFlags.isOn("crateBang") then
+		return
+	end
+	for _, lead in WindowTabs.leadsOf(window) do
+		local lit = sideAlerts[lead] == true
+		for _, tab in WindowTabs.tabsOf(lead) do
+			if tab.window ~= lead and sideAlerts[tab.window] == true and tab.shown() then
+				lit = true
+			end
+		end
+		SideButtons.setAlert(lead, lit)
+		-- lit only by a tab's alert: the lead's own tab in the row stays plain (WindowTabs.waiting wrapper below)
+		WindowTabs.borrowed[lead] = lit and sideAlerts[lead] ~= true
+	end
 end
 
 -- (crateMenu) The crates the player holds, for the Pets window's crates row (nil kind or 0 hides it), and the

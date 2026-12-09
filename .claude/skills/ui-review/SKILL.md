@@ -20,6 +20,7 @@ These are the owner's default tastes from a first game. Setup confirms them, and
 - The UI is a view. It reads the state it is given and reports presses. It never fires a remote and never decides an outcome. A Claim button shows "..." until the server says the claim happened.
 - Logic that can be tested goes in a pure module with no Roblox services, so it can be unit tested without Studio.
 - Colours, sizes and fonts come from one `Theme.luau`. No hex codes in a screen.
+- No pure purple (Derek, 2026-12-09, issue 2543: "It's just very clashy, the pure purple. Don't use that design."). The window look is white and soft pink: cream or white body, soft pink title band, raspberry panels, a warm berry brown ink (662E37) for text and outlines. No lilac bodies, deep purple panels or purple outlines in new UI; the switch `warmTheme` maps the old ones (`WarmThemeRules`). Only the Epic and Special rarity colours stay purple.
 
 ## 2. Standing rules
 - **Brief by default.** A screen shows the one thing the player needs; details sit behind a tap. Hide rows and pictures that say nothing new.

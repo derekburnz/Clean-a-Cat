@@ -44,6 +44,9 @@ globe on a wide red stand, a tiny snowy spa and a tree inside. Checked at 48 and
 CatPassTicket (#2565) is the CatPass top bar button, in place of the paw: a mint ticket with cat ears, a gold star
 and a bubblegum stub. Checked at 48 and 28 px.
 
+Finish (#2464) is Finish now, on the CatPass credits and a build's pill: a little house under a scaffold with a gold
+fast-forward badge. Checked at 48 and 28 px.
+
 HelpersTeam (#1110) is the Helpers button: two staff heads side by side, so it is never one helper. The apron (#929)
 and the other #1110 options were removed on 2026-11-28.
 
@@ -770,6 +773,30 @@ def catpass_ticket(mat):
     return _fin(b, "CatPassTicket", mat, tilt=-8.0)
 
 
+def finish(mat):
+    """Finish now (#2464): a build done at once, for the CatPass credit tiles and a build's Finish now pill. A little
+    cream house under its pink roof with a sky-blue scaffold pole still at one corner (a build site, not the Home or
+    TabBuildings house), and a big gold fast-forward mark, two fat arrows on a round mint badge, in front of its
+    lower right, with the set's twinkle. No hands, no clock, no words: the arrows say "fast", the house says "build".
+    Checked at 48 and 28 px."""
+    b = Builder()
+    b.box((-0.35, 0.3, 0.75), (2.0, 1.2, 1.5), "spa_cream")                               # the walls
+    b.box((-0.35, 0.3, 0.1), (2.3, 1.4, 0.2), "velvet_lilac")                             # the step
+    b.prism((-0.35, 0.3, 1.45), [(-1.35, 0.0), (1.35, 0.0), (0.0, 1.1)], 1.5, "nose_bubblegum", rot=X)   # the roof
+    b.box((-0.85, -0.32, 0.62), (0.56, 0.1, 0.9), "bow_mint")                             # the door
+    for x in (-1.5, 0.8):                                                                # the scaffold: two poles
+        b.box((x, -0.35, 1.25), (0.16, 0.16, 2.5), "spa_sky")
+    b.box((-0.35, -0.35, 2.42), (2.62, 0.2, 0.2), "spa_sky")                              # and its plank, over them
+    c = (0.8, -0.75, 0.5)
+    b.cyl(c, 1.06, 0.3, "spa_cream", segments=32, rot=X)                                  # the badge's rim
+    b.cyl((c[0], c[1] - 0.06, c[2]), 0.92, 0.3, "spa_mint", segments=32, rot=X)           # the badge
+    arrow = [(-0.33, -0.48), (0.3, 0.0), (-0.33, 0.48)]
+    for dx in (-0.27, 0.27):                                                             # the two arrows
+        b.prism((c[0] + dx, c[1] - 0.26, c[2]), arrow, 0.2, "fur_golden", bevel=True, rot=X)
+    _twinkle(b, 1.55, -0.9, 1.5, 0.3)
+    return _fin(b, "Finish", mat)
+
+
 def crate(mat):
     """The pet crate (crates.py, simplified): wooden slats in a lilac frame, a lilac lid with two cat ears and a
     gold paw latch on the front."""
@@ -1237,6 +1264,7 @@ BUILDERS = {                                       # name -> (builder, (yaw, pit
     "Drop": (drop, (-14.0, 20.0)),                    # the Drop pill (#2494), in place of the crate
     "Calendar": (calendar, (-12.0, 8.0)),            # the CatPass days left (#1883)
     "CatPassTicket": (catpass_ticket, (-14.0, 8.0)),  # the CatPass top bar button (#2565), in place of the paw
+    "Finish": (finish, (-14.0, 8.0)),                # Finish now on CatPass credits and the build pill (#2464)
     "Bow": (bow, (-10.0, 6.0)),
     "Helpers": (helpers, (-18.0, 10.0)),
     "HeartOutline": (heart_outline, (-14.0, 8.0)),   # the like how-to's pictures (#869), no hands

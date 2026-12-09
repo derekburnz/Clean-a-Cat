@@ -1,0 +1,122 @@
+--!strict
+-- WarmThemeRules: the colour map of the switch warmTheme (issue 2543, Derek 2026-12-09: "I don't like the purple
+-- design that we keep reusing for a lot of the menus ... It's just very clashy, the pure purple. Don't use that
+-- design."). Pure, so the spec can check every colour and its contrast. UI/WarmTheme applies it to every window.
+--
+-- A colour is "purple" when its hue is between 245 and 295 degrees and it has some colour in it (HSV saturation at
+-- least 0.05); anything else (cream, white, pink, gold, green, red, blue, grey) comes back unchanged. The two rarity
+-- colours that are purple on purpose (Epic, Special: Kit.RARITY) are passed in as `keep` and stay as they are, so a
+-- cat's rarity still reads the same everywhere.
+--
+-- Purple becomes the white and soft pink look:
+--   ink    (text, text outlines, card edges)  a warm dark berry brown at hue 350, as dark as the purple was, so text
+--          keeps its contrast (the old ink 45226B becomes 662E37: 10.4 to 1 on white, 7.8 to 1 on the window body)
+--   fill   (backgrounds, gradients, tints)
+--          pale lilac (value 0.85 and up)  a pale cream blush at hue 345 (the window body DCC8F2 becomes F7E4E9)
+--          dim purple (value under 0.3)     a dim warm brown at hue 350 (the dark backdrop behind a window)
+--          any other purple                 a raspberry pink at hue 340, a little lighter (the Play gifts panel)
+--
+--   WarmThemeRules.isPurple(c)            true when the map changes c
+--   WarmThemeRules.ink(c, keep?)          the colour text or an outline in colour c shows
+--   WarmThemeRules.fill(c, keep?)         the colour a background in colour c shows
+--   WarmThemeRules.dim(c)                 the colour a full-screen dim in colour c shows: a plain soft charcoal, no
+--                                         purple and no pink tint over the world (Derek 2026-12-09 on the pet
+--                                         reveal: "I don't like the purplish background when pulling a cat")
+--   WarmThemeRules.contrast(a, b)         the WCAG contrast ratio of two colours (1 to 21)
+local WarmThemeRules = {}
+
+WarmThemeRules.HUE_FROM = 245 / 360
+WarmThemeRules.HUE_TO = 295 / 360
+WarmThemeRules.MIN_SATURATION = 0.05
+WarmThemeRules.INK_HUE = 350 / 360
+WarmThemeRules.PALE_HUE = 345 / 360
+WarmThemeRules.PANEL_HUE = 340 / 360
+
+local function hsv(c: Color3): (number, number, number)
+	local r, g, b = c.R, c.G, c.B
+	local high = math.max(r, g, b)
+	local low = math.min(r, g, b)
+	local span = high - low
+	local h = 0
+	if span > 0 then
+		if high == r then
+			h = ((g - b) / span) % 6
+		elseif high == g then
+			h = (b - r) / span + 2
+		else
+			h = (r - g) / span + 4
+		end
+		h /= 6
+	end
+	local s = if high > 0 then span / high else 0
+	return h, s, high
+end
+
+local function near(a: Color3, b: Color3): boolean
+	return math.abs(a.R - b.R) < 0.004
+		and math.abs(a.G - b.G) < 0.004
+		and math.abs(a.B - b.B) < 0.004
+end
+
+local function kept(c: Color3, keep: { Color3 }?): boolean
+	if keep then
+		for _, k in keep do
+			if near(c, k) then
+				return true
+			end
+		end
+	end
+	return false
+end
+
+function WarmThemeRules.isPurple(c: Color3): boolean
+	local h, s = hsv(c)
+	return h >= WarmThemeRules.HUE_FROM
+		and h <= WarmThemeRules.HUE_TO
+		and s >= WarmThemeRules.MIN_SATURATION
+end
+
+function WarmThemeRules.ink(c: Color3, keep: { Color3 }?): Color3
+	if not WarmThemeRules.isPurple(c) or kept(c, keep) then
+		return c
+	end
+	local _, s, v = hsv(c)
+	return Color3.fromHSV(WarmThemeRules.INK_HUE, math.min(0.55, s * 0.8), v * 0.95)
+end
+
+function WarmThemeRules.fill(c: Color3, keep: { Color3 }?): Color3
+	if not WarmThemeRules.isPurple(c) or kept(c, keep) then
+		return c
+	end
+	local _, s, v = hsv(c)
+	if v >= 0.85 then
+		return Color3.fromHSV(WarmThemeRules.PALE_HUE, math.min(s * 0.45, 0.16), math.max(v, 0.97))
+	elseif v < 0.3 then
+		return Color3.fromHSV(WarmThemeRules.INK_HUE, math.min(0.5, s), v)
+	end
+	return Color3.fromHSV(WarmThemeRules.PANEL_HUE, math.max(s, 0.55), math.min(0.8, v * 1.2))
+end
+
+WarmThemeRules.DIM = Color3.fromHex("1E1A1C")
+
+function WarmThemeRules.dim(c: Color3): Color3
+	return if WarmThemeRules.isPurple(c) then WarmThemeRules.DIM else c
+end
+
+local function channel(x: number): number
+	return if x <= 0.03928 then x / 12.92 else ((x + 0.055) / 1.055) ^ 2.4
+end
+
+local function luminance(c: Color3): number
+	return 0.2126 * channel(c.R) + 0.7152 * channel(c.G) + 0.0722 * channel(c.B)
+end
+
+function WarmThemeRules.contrast(a: Color3, b: Color3): number
+	local la, lb = luminance(a), luminance(b)
+	if la < lb then
+		la, lb = lb, la
+	end
+	return (la + 0.05) / (lb + 0.05)
+end
+
+return WarmThemeRules

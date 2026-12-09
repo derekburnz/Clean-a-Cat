@@ -29,6 +29,7 @@ local CrateViewRules = require(Shared:WaitForChild("CrateViewRules"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
 local Portraits = require(script.Parent:WaitForChild("Portraits"))
+local TextInk = require(script.Parent:WaitForChild("TextInk"))
 local Window = require(script.Parent:WaitForChild("Window"))
 
 local CrateShelf = {}
@@ -241,8 +242,11 @@ local function drawCard(
 	pill.AnchorPoint = Vector2.new(0.75, 0.25)
 	pill.Position = UDim2.fromScale(1, 0)
 	local says = `x{card.count}`
-	-- wide enough for the words and their outline with room each side (the UI gate's pillfit)
-	pill.Size = UDim2.fromOffset(math.ceil(#says * s.text * 0.62) + 18, s.text + 8)
+	-- wide enough for the words and their outline with room each side (the UI gate's pillfit); with textInk the
+	-- words on this pale pill get a thicker outline (their holes inked), and the pill grows by it
+	local extra = math.max(0, TextInk.edge(s.text, 3) - 3)
+	pill.Size =
+		UDim2.fromOffset(math.ceil(#says * s.text * 0.62) + 18 + 2 * extra, s.text + 8 + 2 * extra)
 	pill.BackgroundTransparency = 0
 	pill.BackgroundColor3 = if held then Kit.GOLD else Kit.LINE
 	pill.ZIndex = 3

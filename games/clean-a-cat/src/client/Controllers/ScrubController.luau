@@ -247,6 +247,10 @@ ScrubController.walkChanged = Signal.new() :: Signal.Signal<boolean>
 -- are on the screen (GUI space, as InputObject.Position; nil when off screen), and (nil, nil, nil) when it lifts. The
 -- HUD draws the step's tool there (UI/HUD/HeldTool, switch toolCursor). Not for a gamepad, whose point is the middle.
 ScrubController.pointerMoved = Signal.new() :: Signal.Signal<Vector2?, Vector2?, Vector2?>
+-- (switch pressHand, issue 2597) Fires (at) where the pointer rests on the cat with the hand step's tool and nothing
+-- pressed, in GUI space: the mouse's hover, or on a phone where a finger lifted off the cat; (nil) on any press, off
+-- the cat or outside a hand step. The HUD draws the "hold to clean" hand there (UI/HUD/PressHint).
+ScrubController.restingOnCat = Signal.new() :: Signal.Signal<Vector2?>
 -- Fires (fill, step) as the player works an area step (switch washMeter, WashMeter): how full its bar is, 0 to 1,
 -- and the step ("scrub", "brush", "lather", "rinse" or "claws"); (nil, nil) when no bar shows. The HUD draws the bar
 -- at the top (HudController). ScrubController.meter() gives the latest.
@@ -1195,8 +1199,9 @@ local function buildCat(asset: Model, parent: Instance, seat: CFrame, dirt: numb
 		else WET_DARKEN
 	model.Parent = parent
 	-- Effects/BrushShine owns the coat's colours from here: the wet look, its gradual way back to dry under the
-	-- brush, and the shine (Motion-FX's #372, Derek's dev test).
-	BrushShine.track(model, coat, wetDarken)
+	-- brush, and the shine (Motion-FX's #372, Derek's dev test). Switch wetShade (issue 2489): a light coat darkens
+	-- less, so a clean white cat never looks tan or darker than when muddy.
+	BrushShine.track(model, coat, wetDarken, LiveFlags.isOn("wetShade"))
 	return {
 		model = model,
 		mud = mud,
@@ -2713,6 +2718,17 @@ function ScrubController.hintSpot(): (Vector3?, CFrame?, Vector3?)
 		return nil, nil, nil
 	end
 	if v.stage == "styled" and v.step == nil then
+		-- (switch hintAim, issue 2597, Derek 2026-12-09: "make sure the tap the camera actually points at the button")
+		-- the camera body's Tap attachment, about 0.75 studs over the middle of the tall tap box, which is the stand
+		local model = v.cameraModel
+		local tap = if LiveFlags.isOn("hintAim")
+				and model
+				and model.Parent
+			then model:FindFirstChild("Tap", true)
+			else nil
+		if tap and tap:IsA("Attachment") then
+			return tap.WorldPosition, nil, nil
+		end
 		return v.camera.Position, nil, nil
 	end
 	local rules = require(Shared:WaitForChild("WashScreenRules"))
@@ -3935,9 +3951,13 @@ local function enable()
 	-- (switch washTool, issue 2106) a mouse with no button down: the step's tool follows it during a hand step and
 	-- the plain cursor hides (ToolOnCat). Over a button, outside a hand step or while a tool waits on the table, the
 	-- tool goes and the cursor comes back.
+	-- (switch pressHand, issue 2597) the same rest, on the cat with the step's tool and no button down, also tells the
+	-- "hold to clean" hand where to press (restingOnCat), with or without washTool.
 	local lastMouse: InputObject? = nil
 	local function hover(input: InputObject, processed: boolean)
-		if not LiveFlags.isOn(ToolOnCat.WASH_FLAG) then
+		local toolOn = LiveFlags.isOn(ToolOnCat.WASH_FLAG)
+		local handOn = LiveFlags.isOn("pressHand")
+		if not toolOn and not handOn then
 			return
 		end
 		lastMouse = input
@@ -3965,23 +3985,35 @@ local function enable()
 			or (v.stage ~= "dirty" and v.stage ~= "clean" and v.step == nil)
 			or ScrubController.picking(v) ~= nil
 		then
-			ToolOnCat.hide()
+			if toolOn then
+				ToolOnCat.hide()
+			end
+			ScrubController.restingOnCat:Fire(nil)
 			return
 		end
 		local ray = pointerRay(input)
-		ToolOnCat.at(
-			ToolOnCat.modelFor(v.stage, LaterStepRules.toolStep(v.step, v.rinsing), ownsUpgrade),
-			ray,
-			if ray then cast(ray, v.catParams) else nil,
-			cat.model:GetPivot().Position,
-			if cat.head then cat.head.Parent else nil,
-			"mouse",
-			false
+		local hit = if ray then cast(ray, v.catParams) else nil
+		if toolOn then
+			ToolOnCat.at(
+				ToolOnCat.modelFor(v.stage, LaterStepRules.toolStep(v.step, v.rinsing), ownsUpgrade),
+				ray,
+				hit,
+				cat.model:GetPivot().Position,
+				if cat.head then cat.head.Parent else nil,
+				"mouse",
+				false
+			)
+		end
+		ScrubController.restingOnCat:Fire(
+			if handOn and hit then Vector2.new(input.Position.X, input.Position.Y) else nil
 		)
 	end
 	trove:Connect(UserInputService.InputBegan, function(input: InputObject, processed: boolean)
 		-- `processed` is true for taps on buttons, the thumbstick and the jump button: those never scrub.
 		local v = visit
+		if isPress(input) then
+			ScrubController.restingOnCat:Fire(nil) -- (pressHand) any press: the "hold to clean" hand goes
+		end
 		if not processed and isPress(input) and ScrubController.picking(v) ~= nil then
 			-- (pickTool) a tool waits on the table: this press picks it (or wiggles a wrong one) and nothing else. Looked
 			-- at before the one-press rule below, so a second finger can pick while the first still rests on the cat.
@@ -4082,6 +4114,27 @@ local function enable()
 			local mouse = lastMouse
 			if mouse and input.UserInputType == Enum.UserInputType.MouseButton1 then
 				hover(mouse, false) -- (washTool) the button let go: the tool stays at the pointer
+			elseif
+				input.UserInputType == Enum.UserInputType.Touch and LiveFlags.isOn("pressHand")
+			then
+				-- (pressHand) a phone has no hover: a finger that lifts on the cat mid hand step leaves the hand there
+				-- until the next touch
+				local ray = pointerRay(input)
+				local handStep = v ~= nil
+					and cat ~= nil
+					and not v.steppedOut
+					and not v.shaking
+					and not BowDrag.active()
+					and (v.stage == "dirty" or v.stage == "clean" or v.step ~= nil)
+					and ScrubController.picking(v) == nil
+				ScrubController.restingOnCat:Fire(
+					if handStep
+							and v
+							and ray
+							and cast(ray, v.catParams)
+						then Vector2.new(input.Position.X, input.Position.Y)
+						else nil
+				)
 			end
 		end
 	end)

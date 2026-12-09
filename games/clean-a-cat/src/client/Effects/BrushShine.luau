@@ -11,7 +11,8 @@
 -- the wet look itself is part of the wash and always runs.
 --
 -- API
---   BrushShine.track(cat, coat, wetDarken)  takes over the coat: `coat` maps each coat part to its dry colour
+--   BrushShine.track(cat, coat, wetDarken, byShade?)  takes over the coat: `coat` maps each coat part to its dry
+--                                           colour; with `byShade` (switch wetShade) a light part darkens less
 --   BrushShine.setWet(cat, amount)          0 dry to 1 fully wet (the scrub sets 1, each stroke lowers it)
 --   BrushShine.sweep(cat)                   one shine from the top of the coat to the bottom
 --   BrushShine.done(cat)                    the last sweep and a sparkle over the coat
@@ -19,6 +20,12 @@
 --   BrushShine.band(height, along)          the shine's strength on a part `height` (0 bottom, 1 top) of the way up
 --                                           the coat, `along` (0 to 1) the sweep; pure, for the specs
 --   BrushShine.tint(dry, keep, shine)       a part's colour: its dry colour darkened to `keep`, lifted by `shine`
+--   BrushShine.wetDarken(dry, darken, byShade)  pure: how much a part darkens when fully wet
+--
+-- (issue 2489, switch wetShade) The wet look multiplied every part by 1 - WetDarken (0.3), so Marshmallow's cream
+-- coat went tan after "Squeaky clean!", darker than her muddy self (the mud is spots on a bright coat). With the
+-- switch on a part darkens by WetDarken times how dark it already is (1 - its brightness): a white or cream coat
+-- stays near its card colour, a black coat keeps almost the whole wet look.
 --
 -- (switch grimeCoat, issue 2600) Effects/GrimeCoat lays a grimy film under the wet look, as the scrub takes it off:
 --   BrushShine.coatOf(cat)                  the coat map handed to track (dry colours), or nil when not tracked
@@ -65,7 +72,7 @@ BrushShine.DONE = table.freeze({
 
 type Entry = {
 	coat: { [BasePart]: Color3 },
-	darken: number,
+	darken: { [BasePart]: number }, -- how much each part darkens when fully wet
 	wet: number,
 	sweeps: { number }, -- start times of the sweeps still running
 	dirty: boolean, -- colours to write this frame
@@ -130,8 +137,16 @@ function BrushShine.tint(dry: Color3, keep: number, shine: number): Color3
 	return base:Lerp(BrushShine.SWEEP.color, math.clamp(shine, 0, 1) * BrushShine.SWEEP.lift)
 end
 
+function BrushShine.wetDarken(dry: Color3, darken: number, byShade: boolean): number
+	local d = math.clamp(darken, 0, 1)
+	if not byShade then
+		return d
+	end
+	local brightness = 0.299 * dry.R + 0.587 * dry.G + 0.114 * dry.B
+	return d * math.clamp(1 - brightness, 0, 1)
+end
+
 local function write(cat: Model, entry: Entry, now: number)
-	local keep = 1 - entry.darken * entry.wet
 	local running: { number } = {}
 	for _, started in entry.sweeps do
 		if now - started < BrushShine.SWEEP.seconds then
@@ -180,7 +195,7 @@ local function write(cat: Model, entry: Entry, now: number)
 			flashing = flashing or since < BrushShine.DONE.seconds
 			shine = math.max(shine, BrushShine.flash(since))
 		end
-		part.Color = BrushShine.tint(dry, keep, shine)
+		part.Color = BrushShine.tint(dry, 1 - (entry.darken[part] or 0) * entry.wet, shine)
 	end
 	-- keep writing while a sweep runs, a part glimmers (unless it holds still) or a flash fades, and once more after
 	entry.dirty = #running > 0 or flashing or (next(entry.cue) ~= nil and not still)
@@ -207,10 +222,19 @@ local function wake()
 	end
 end
 
-function BrushShine.track(cat: Model, coat: { [BasePart]: Color3 }, wetDarken: number)
+function BrushShine.track(
+	cat: Model,
+	coat: { [BasePart]: Color3 },
+	wetDarken: number,
+	byShade: boolean?
+)
+	local darken: { [BasePart]: number } = {}
+	for part, dry in coat do
+		darken[part] = BrushShine.wetDarken(dry, wetDarken, byShade == true)
+	end
 	entries[cat] = {
 		coat = coat,
-		darken = math.clamp(wetDarken, 0, 1),
+		darken = darken,
 		wet = 0,
 		sweeps = {},
 		dirty = false,
