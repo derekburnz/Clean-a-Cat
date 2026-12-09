@@ -92,7 +92,7 @@ return function()
 					news = { { icon = "Star", name = "Same name", date = "2026-12-01" } },
 					ideas = { { icon = "Paw", name = "Pet hotel" } },
 				}
-				local updates = {
+				local updates: { unknown } = {
 					{ icon = "Gift", name = "Shown", date = "2026-12-09" },
 					{ icon = "Gift", name = "Switch off", date = "2026-12-09", flag = "offOne" },
 					{ icon = "Gift", name = "Switch on", date = "2026-12-09", flag = "onOne" },
