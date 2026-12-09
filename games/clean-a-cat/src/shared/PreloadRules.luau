@@ -24,15 +24,41 @@ PreloadRules.WARM_ICONS = {
 	StarterViewRules.PET_ICON,
 }
 PreloadRules.WARM_SECONDS = 300
+
+-- (switch shopOnly, issue 2314; Derek 2026-12-08: "a lot of the passes are fuzzy and loading when I go to open shop for
+-- the first time") the Shop's pictures: every pass, the Starter Pack, a crate, the tab pictures and the marks on the
+-- cards. With `shop` they load right after the opening's portraits and stay warm with the opening's icons, so the
+-- first Shop open draws them sharp.
+PreloadRules.SHOP_FLAG = "shopOnly"
+PreloadRules.SHOP_ICONS = {
+	"ShopCoins2x",
+	"ShopCoins3x",
+	"ShopBuilder2",
+	"ShopGoldenSponge",
+	"ShopExtraWorker",
+	"ShopPetSlot2",
+	StarterViewRules.PET_ICON,
+	"Crate",
+	"Shop",
+	"Star",
+	"Crown",
+	"Coins",
+	"Paw",
+	"Gift",
+	"Lock",
+	"Check",
+}
 -- How many cats' clean portraits load ahead when the caller names the cats to prefer. The group upload of 2026-12-07
 -- took the table from about 50 clean portraits to over 130 (512 px each): fetching them all at join is a lot of data
 -- and picture memory for a phone, so the commonest cats load ahead and the rest load when first drawn.
 PreloadRules.CATS = 48
 
--- The opening's pictures, by id: the FIRST portraits and the WARM_ICONS. Empty ids and repeats are left out.
+-- The opening's pictures, by id: the FIRST portraits and the WARM_ICONS (and with `shop` the SHOP_ICONS). Empty ids
+-- and repeats are left out.
 function PreloadRules.warmList(
 	icons: { [string]: string },
-	portraits: { [string]: string }
+	portraits: { [string]: string },
+	shop: boolean?
 ): { string }
 	local list: { string } = {}
 	local seen: { [string]: boolean } = {}
@@ -48,16 +74,23 @@ function PreloadRules.warmList(
 	for _, name in PreloadRules.WARM_ICONS do
 		add(icons[name])
 	end
+	if shop then
+		for _, name in PreloadRules.SHOP_ICONS do
+			add(icons[name])
+		end
+	end
 	return list
 end
 
 -- The images in the order they load: the opening's portraits, every icon by name, then each cat's clean portrait.
 -- Empty ids (no upload yet) and repeats are left out. With `prefer` (cat names, the likeliest to be seen first) only
--- those cats' portraits follow the icons, in that order, CATS of them at most.
+-- those cats' portraits follow the icons, in that order, CATS of them at most. With `shop` the SHOP_ICONS come right
+-- after the opening's portraits, before the other icons.
 function PreloadRules.order(
 	icons: { [string]: string },
 	portraits: { [string]: string },
-	prefer: { string }?
+	prefer: { string }?,
+	shop: boolean?
 ): { string }
 	local list: { string } = {}
 	local seen: { [string]: boolean } = {}
@@ -69,6 +102,11 @@ function PreloadRules.order(
 	end
 	for _, name in PreloadRules.FIRST do
 		add(portraits[name])
+	end
+	if shop then
+		for _, name in PreloadRules.SHOP_ICONS do
+			add(icons[name])
+		end
 	end
 	local iconNames: { string } = {}
 	for name in icons do

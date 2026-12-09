@@ -463,8 +463,17 @@ function UI.init()
 		WindowTabs.add("CatIndex", "CatIndex", "Index", always)
 		WindowTabs.add("CatIndex", "Pets", "Pets", has("Pets"))
 		WindowTabs.add("CatIndex", "Cosmetics", "Bow", has("Cosmetics"))
+		-- (shopOnly, issue 2314) the Shop is the paid store alone: Supplies is a tab of Build instead (bought with
+		-- coins, used in a wash); with the switch off it stays a tab of the Shop
+		local function shopOnly(on: boolean, shown: () -> boolean): () -> boolean
+			return function()
+				return LiveFlags.isOn("shopOnly") == on and shown()
+			end
+		end
 		WindowTabs.add("Shop", "Shop", "Shop", always)
-		WindowTabs.add("Shop", "Supplies", "SupplyShampoo", has("Supplies"))
+		WindowTabs.add("Shop", "Supplies", "SupplyShampoo", shopOnly(false, has("Supplies")))
+		WindowTabs.add("Build", "Build", "Build", always)
+		WindowTabs.add("Build", "Supplies", "SupplyShampoo", shopOnly(true, has("Supplies")))
 		WindowTabs.add("Quests", "Quests", "Quests", always)
 		-- (questPassAwards off) the CatPass and Trophies have no other way in once the tray is gone, so they are
 		-- Quests tabs until the Quests window's own Pass and Awards tabs take over
@@ -1034,6 +1043,11 @@ function UI.busy(): boolean
 	return Recap.isOpen() or Spotlight.isOn()
 end
 
+-- True while a wash is under way (the HUD's step line is up): a walk-up station waits (WalkUpController).
+function UI.washing(): boolean
+	return HUD.washing()
+end
+
 -- Opens the crate window on crate `kind`, `count` of them held, with its chance list (CrateViewRules.rows).
 function UI.showCrate(kind: string, count: number, rows: { CrateViewRules.Row })
 	CrateWindow.set(kind, count, rows)
@@ -1439,9 +1453,20 @@ function UI.onShopBuy(fn: (key: string) -> ())
 end
 
 -- (storeTabs, issue 1769) what the store's other tabs hold: the crate rows, the Starter Pack while its clock runs, and
--- whether the CatPass is on (ShopController).
-function UI.setStore(crates: { any }, starter: { price: number?, name: string }?, catPass: boolean)
-	ShopWindow.setStore(crates, starter, catPass)
+-- whether the CatPass is on, with (shopLook) its paid track's Robux price when known (ShopController).
+function UI.setStore(
+	crates: { any },
+	starter: { price: number?, name: string }?,
+	catPass: boolean,
+	catPassPrice: number?
+)
+	ShopWindow.setStore(crates, starter, catPass, catPassPrice)
+end
+
+-- (codesWalkUp, issue 2335) the Shop's next draw glows tab `id`: the Codes stand opens the Shop on Featured and its
+-- Codes tab glows, so the store is seen first and the codes are one tap away.
+function UI.nudgeShopTab(id: string)
+	ShopWindow.nudge(id)
 end
 
 -- (storeTabs) fn(kind, key) when a store card that opens another window is tapped.
