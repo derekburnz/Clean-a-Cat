@@ -14,10 +14,9 @@ local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
 local TownPropRules = require(Shared:WaitForChild("TownPropRules"))
 
-local Client = (script.Parent :: Instance).Parent :: Instance
-local UIFolder = Client:WaitForChild("UI")
-local Icons = require(UIFolder:WaitForChild("HUD"):WaitForChild("Icons"))
-local Kit = require(UIFolder:WaitForChild("Kit"))
+local Client = script.Parent.Parent
+local Icons = require(Client:WaitForChild("UI"):WaitForChild("HUD"):WaitForChild("Icons"))
+local Kit = require(Client:WaitForChild("UI"):WaitForChild("Kit"))
 
 local EVENT_FLAG = "christmasEvent"
 local STATION = "EventBooth"
