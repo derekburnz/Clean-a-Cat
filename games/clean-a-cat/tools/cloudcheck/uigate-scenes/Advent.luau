@@ -27,7 +27,7 @@ return {
 			function()
 				local AdventRules = h.UIShim.require("ReplicatedStorage.Shared.AdventRules")
 				-- 8 December, 18:00 UTC: four days before the start
-				card({}, AdventRules.DECEMBER_1 + 7 * 86400 + 18 * 3600, "Sat 10:00 AM", nil)
+				card({}, AdventRules.DECEMBER_1 + 7 * 86400 + 18 * 3600, "Dec 12, 10:00 AM", nil)
 			end,
 		},
 		{

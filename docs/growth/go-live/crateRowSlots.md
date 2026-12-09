@@ -1,0 +1,1 @@
+- `crateRowSlots` (issue 2548): needs `crateWindow`. Every chance row in the crate window keeps its name, rarity tag, boost and perk line in fixed places. Live after Derek has opened a crate window on dev at desktop and phone size and the tags line up.

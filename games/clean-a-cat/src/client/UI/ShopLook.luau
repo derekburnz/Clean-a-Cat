@@ -19,6 +19,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local ShopViewRules = require(Shared:WaitForChild("ShopViewRules"))
 local StoreTabRules = require(Shared:WaitForChild("StoreTabRules"))
 
+local CrateOddsStrip = require(script.Parent:WaitForChild("CrateOddsStrip"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
 local ShopMotion = require(script.Parent:WaitForChild("ShopMotion"))
@@ -467,13 +468,22 @@ local function small(
 	local buyH = ctx.tap(s.buy)
 	local inner = width - 16
 	local lineH = if s.line > 0 then s.line + 6 else 0
+	-- (issue 2486, rule 9) a crate shows its chances on the card: under the picture where a card has a line (a wide
+	-- screen), else beside the picture under the name (a phone)
+	local crate = entry.kind == "crate"
+	local oddsH = s.tag + 12
+	local oddsBelow = crate and lineH > 0
+	if oddsBelow then
+		lineH = oddsH + 4
+	end
 	local tagWords = if entry.owned
 		then nil
 		elseif entry.was and not entry.locked then SALE_WORDS
 		else entry.save or StoreTabRules.tagOf(entry.key, nil)
 	local textNeed = math.max(
 		measure(entry.name, s.name),
-		if tagWords then measure(tagWords, s.tag) + 16 else 0
+		if tagWords then measure(tagWords, s.tag) + 16 else 0,
+		if crate and not oddsBelow then CrateOddsStrip.need() else 0
 	) + 10
 	local picSide = math.max(
 		40,
@@ -482,9 +492,9 @@ local function small(
 	local top = frame("Top", c)
 	top.Size = UDim2.new(1, 0, 0, picSide)
 	tile(entry, top, picSide, s.tag - 2, false)
-	if entry.kind == "pass" then
+	if entry.kind == "pass" or crate then
 		-- (issue 2398) the "i" hangs on the row's top right corner: on a phone the picture is small and the dot on its
-		-- corner hid a fifth of it
+		-- corner hid a fifth of it. (issue 2486) a crate's "i" opens its chance list.
 		ctx.info(entry, top)
 	end
 	local right = frame("Right", top)
@@ -501,7 +511,12 @@ local function small(
 	if chip then
 		chip.LayoutOrder = 2
 	end
-	local say = if lineH > 0 then lineOf(entry, ctx.isOn) else ""
+	if crate and not oddsBelow then
+		CrateOddsStrip.draw(right, inner - picSide - 8, oddsH, s.tag + 2).LayoutOrder = 3
+	elseif oddsBelow then
+		CrateOddsStrip.draw(c, inner, oddsH, s.tag + 2).Position = UDim2.fromOffset(0, picSide + 4)
+	end
+	local say = if lineH > 0 and not crate then lineOf(entry, ctx.isOn) else ""
 	if say ~= "" then
 		local line = words("What", c, s.line)
 		line.FontFace = Kit.BODY_FACE

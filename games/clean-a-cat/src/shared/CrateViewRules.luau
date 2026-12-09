@@ -2,6 +2,7 @@
 -- CrateViewRules: what the crate window (UI/CrateWindow, switch crateWindow, issue 526) shows, from CrateRules. Every
 -- pet in the crate with its chance and its boost, read from CrateRules.odds, the very list the server rolls from, so a
 -- shown chance is always the real one. Pure, so tests/specs/CrateViewRules.spec.luau covers it.
+local CatRules = require(script.Parent:WaitForChild("CatRules"))
 local CrateRules = require(script.Parent:WaitForChild("CrateRules"))
 local LiveFlags = require(script.Parent:WaitForChild("LiveFlags"))
 local PerkRules = require(script.Parent:WaitForChild("PerkRules"))
@@ -252,6 +253,32 @@ function CrateViewRules.rows(kind: string, owned: { [string]: boolean }): { Row 
 	return out
 end
 
+-- (issue 2486, odds rule 9) The chances of crate `kind` per rarity, Common first, for the Shop's crate cards: the
+-- percents of CrateRules.odds (the list the server rolls from) added up per rarity, so the card always says what the
+-- crate window and the roll say. A rarity the crate never gives is left out. `types` and `kinds` are for tests.
+export type RarityChance = { rarity: string, percent: number, text: string }
+function CrateViewRules.rarityChances(
+	kind: string,
+	types: boolean?,
+	kinds: boolean?
+): { RarityChance }
+	local sums: { [string]: number } = {}
+	for _, entry in CrateRules.odds(kind, types, kinds) do
+		sums[entry.rarity] = (sums[entry.rarity] or 0) + entry.percent
+	end
+	local out: { RarityChance } = {}
+	for _, rarity in CatRules.RARITIES do
+		local sum: number? = sums[rarity]
+		if sum ~= nil and sum > 0 then
+			table.insert(
+				out,
+				{ rarity = rarity, percent = sum, text = CrateViewRules.percentText(sum) }
+			)
+		end
+	end
+	return out
+end
+
 -- The chances of crate `kind` added up (100 for every kind: CrateRules.CHANCES).
 function CrateViewRules.total(kind: string): number
 	local sum = 0
@@ -310,6 +337,42 @@ function CrateViewRules.luckMarks(
 		text = if n == 1 then "Next is Epic!" else `{filled} / {total}`,
 	}
 end
+
+-- (switch luckBar, issue 2548; Derek 2026-12-09: the luck counter "is not obvious, make that more clear") the counter
+-- as a bar that fills as crates open, with the Epic prize picture at its end and a short line over it. LUCK_BAR_FLAG
+-- needs crateLuck (luckMarks). Client only; off by default.
+CrateViewRules.LUCK_BAR_FLAG = "luckBar"
+
+-- The bar's line: how many crates until the sure Epic or better, or that the next one is it.
+function CrateViewRules.luckWords(marks: LuckMarks): string
+	if marks.sure then
+		return "Next crate: Epic or better!"
+	end
+	local n = marks.total - marks.filled
+	return if n == 1 then "Epic or better in 1 crate" else `Epic or better in {n} crates`
+end
+
+-- The same in the fewest words, for a narrow box (a small phone): "Epic in 4", "Next is Epic!".
+function CrateViewRules.luckWordsShort(marks: LuckMarks): string
+	if marks.sure then
+		return "Next is Epic!"
+	end
+	return `Epic in {marks.total - marks.filled}`
+end
+
+-- The bar's fill, 0 to 1: the crates opened since the last Epic or better, full when the next one is the sure one.
+function CrateViewRules.luckFill(marks: LuckMarks): number
+	if marks.sure or marks.total <= 0 then
+		return 1
+	end
+	return math.clamp(marks.filled / marks.total, 0, 1)
+end
+
+-- (switch crateRowSlots, issue 2548; Derek 2026-12-09: the rarity tags "not in the same line", "make sure that it's
+-- in a set spot where it doesn't move") every row of the chance list keeps its name, tag, boost and perk lines in
+-- the same places: the lines start at one height whether a row has a perk line or not, and the tag starts at one x
+-- (after the longest name in the list). Client only; off by default.
+CrateViewRules.ROW_SLOTS_FLAG = "crateRowSlots"
 
 -- The chance list's closing line for `kind`: the sum line, with the luck counter's rule where there is one.
 function CrateViewRules.sumLine(kind: string): string

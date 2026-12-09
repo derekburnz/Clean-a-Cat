@@ -40,17 +40,18 @@ local function running(at: number): boolean
 		)
 end
 
--- "7:00 PM" in the player's own clock and language; with `day`, "Sat 10:00 AM".
+-- "7:00 PM" in the player's own clock and language; with `day`, "Dec 12, 10:00 AM" (the date, not only the weekday,
+-- so "Sat" is never read as a day that already passed; issue 2484).
 local function clock(at: number, day: boolean?): string
 	local ok, text = pcall(function()
 		local time = DateTime.fromUnixTimestamp(at)
 		local hours = time:FormatLocalTime("LT", "en-us")
-		return if day then `{time:FormatLocalTime("ddd", "en-us")} {hours}` else hours
+		return if day then `{time:FormatLocalTime("MMM D", "en-us")}, {hours}` else hours
 	end)
 	if ok then
 		return text
 	elseif day then
-		return os.date("%a %H:%M", at)
+		return os.date("%b %d, %H:%M", at)
 	end
 	return os.date("%H:%M", at)
 end

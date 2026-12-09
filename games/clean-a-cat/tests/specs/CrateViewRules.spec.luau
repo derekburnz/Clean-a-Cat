@@ -2,6 +2,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local CatRules = require(Shared:WaitForChild("CatRules"))
 local CrateRules = require(Shared:WaitForChild("CrateRules"))
 local CrateViewRules = require(Shared:WaitForChild("CrateViewRules"))
 
@@ -30,6 +31,78 @@ return function()
 			expect(rows[#rows].rarity).to.equal("Legendary")
 			expect(rows[#rows].chance).to.equal("2%")
 			expect(rows[#rows].boost).to.equal("+20%")
+		end)
+	end)
+
+	describe("CrateViewRules.rarityChances", function()
+		it("adds the roll's chances up per rarity, Common first, for every crate kind", function()
+			for _, kind in CrateRules.KINDS do
+				for _, types in { false, true } do
+					local sums: { [string]: number } = {}
+					for _, entry in CrateRules.odds(kind, types, types) do
+						sums[entry.rarity] = (sums[entry.rarity] or 0) + entry.percent
+					end
+					local total = 0
+					local last = 0
+					for _, chance in CrateViewRules.rarityChances(kind, types, types) do
+						expect(math.abs(chance.percent - sums[chance.rarity]) < 0.001).to.equal(
+							true
+						)
+						expect(chance.percent > 0).to.equal(true)
+						expect(chance.text).to.equal(CrateViewRules.percentText(chance.percent))
+						local at = table.find(CatRules.RARITIES, chance.rarity) or 0
+						expect(at > last).to.equal(true)
+						last = at
+						total += chance.percent
+					end
+					expect(math.abs(total - 100) < 0.001).to.equal(true)
+				end
+			end
+		end)
+
+		it("shows the shop crate's five rarities as tuning has them", function()
+			local chances = CrateViewRules.rarityChances(CrateRules.SHOP_KIND, false, false)
+			expect(#chances).to.equal(5)
+			expect(chances[1].rarity).to.equal("Common")
+			expect(chances[1].text).to.equal("50%")
+			expect(chances[5].rarity).to.equal("Legendary")
+			expect(chances[5].text).to.equal("2%")
+		end)
+
+		it("leaves out a rarity the crate never gives", function()
+			for _, chance in CrateViewRules.rarityChances(CrateRules.GIFT_KIND, false, false) do
+				expect(chance.rarity == "Common").to.equal(false)
+			end
+		end)
+	end)
+
+	describe("CrateViewRules luck bar", function()
+		it("counts down to the sure Epic and fills as crates open", function()
+			expect(CrateViewRules.luckWords({ filled = 0, total = 10, sure = false, text = "" })).to.equal(
+				"Epic or better in 10 crates"
+			)
+			expect(CrateViewRules.luckFill({ filled = 0, total = 10, sure = false, text = "" })).to.equal(
+				0
+			)
+			expect(CrateViewRules.luckFill({ filled = 4, total = 10, sure = false, text = "" })).to.equal(
+				0.4
+			)
+			expect(CrateViewRules.luckWords({ filled = 8, total = 10, sure = false, text = "" })).to.equal(
+				"Epic or better in 2 crates"
+			)
+			expect(CrateViewRules.luckWords({ filled = 9, total = 10, sure = false, text = "" })).to.equal(
+				"Epic or better in 1 crate"
+			)
+		end)
+
+		it("says the next crate is the sure one and shows the bar full", function()
+			local sure = { filled = 9, total = 10, sure = true, text = "" }
+			expect(CrateViewRules.luckWords(sure)).to.equal("Next crate: Epic or better!")
+			expect(CrateViewRules.luckFill(sure)).to.equal(1)
+			expect(CrateViewRules.luckWordsShort(sure)).to.equal("Next is Epic!")
+			expect(
+				CrateViewRules.luckWordsShort({ filled = 6, total = 10, sure = false, text = "" })
+			).to.equal("Epic in 4")
 		end)
 	end)
 
