@@ -302,7 +302,7 @@ local function rowPill(
 	pic.Size = UDim2.fromOffset(high - 8, high - 8)
 	pic.ZIndex = 22
 	pic.Parent = face
-	Icons.draw(tab.icon, pic)
+	Icons.draw(MenuIcons.icon(tab.window, tab.icon), pic) -- (menuIcons) a merged menu's own picture
 	if word then
 		local label = Instance.new("TextLabel")
 		label.Name = "Word"
@@ -421,11 +421,27 @@ local function rowShow(
 	row = holder
 	titleBox.Visible = false
 	hiddenTitle = titleBox
-	watch = frame:GetPropertyChangedSignal("Visible"):Connect(function()
-		if not frame.Visible then
-			hide()
-		end
-	end)
+	table.insert(
+		watching,
+		frame:GetPropertyChangedSignal("Visible"):Connect(function()
+			if not frame.Visible then
+				hide()
+			end
+		end)
+	)
+	-- a window can fit its width after it opened (issue 2636): the X moved, so the pills are laid out again
+	if close and close:IsA("GuiObject") then
+		local closeBox = close :: GuiObject
+		local at = closeBox.AbsolutePosition.X
+		table.insert(
+			watching,
+			closeBox:GetPropertyChangedSignal("AbsolutePosition"):Connect(function()
+				if math.abs(closeBox.AbsolutePosition.X - at) > 1 and frame.Visible then
+					task.defer(WindowTabs.show, window, frame)
+				end
+			end)
+		)
+	end
 end
 
 function WindowTabs.show(window: string, frame: GuiObject)
