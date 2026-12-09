@@ -3,10 +3,9 @@
 -- cat size, framed as Spa/WashView frames the wash view (WashScreenRules.frontDistance, frontLookUp, frontFrom). The
 -- cloud runner has no CFrame, so frames here are stand-ins with the four fields the rules read.
 return function()
-	local Shared = game:GetService("ReplicatedStorage").Shared
-	local LiveFlags = require(Shared.LiveFlags)
-	local PhotoSpotRules = require(Shared.PhotoSpotRules)
-	local WashScreenRules = require(Shared.WashScreenRules)
+	local LiveFlags = require(game:GetService("ReplicatedStorage").Shared.LiveFlags)
+	local PhotoSpotRules = require(game:GetService("ReplicatedStorage").Shared.PhotoSpotRules)
+	local WashScreenRules = require(game:GetService("ReplicatedStorage").Shared.WashScreenRules)
 
 	local FOV = 50 -- Effects/WashCamera's SCENE.fov
 	local SEAT = Vector3.new(0, 1.5, 0) -- the tub's floor, the tub at the origin facing -Z
@@ -15,21 +14,21 @@ return function()
 	local INSET = 58
 
 	local SCREENS = {
-		{ "phone", Vector2.new(844, 390) },
-		{ "small phone", Vector2.new(667, 375) },
-		{ "Galaxy A06", Vector2.new(705, 338) },
-		{ "desktop", Vector2.new(1280, 720) },
-		{ "console", Vector2.new(1920, 1080) },
-		{ "iPad 4:3", Vector2.new(1024, 768) },
-		{ "iPad Pro", Vector2.new(1366, 1024) },
-		{ "iPad mini", Vector2.new(1133, 744) },
-		{ "16:10 tablet", Vector2.new(1280, 800) },
-		{ "Fire 7", Vector2.new(1024, 600) },
+		{ name = "phone", size = Vector2.new(844, 390) },
+		{ name = "small phone", size = Vector2.new(667, 375) },
+		{ name = "Galaxy A06", size = Vector2.new(705, 338) },
+		{ name = "desktop", size = Vector2.new(1280, 720) },
+		{ name = "console", size = Vector2.new(1920, 1080) },
+		{ name = "iPad 4:3", size = Vector2.new(1024, 768) },
+		{ name = "iPad Pro", size = Vector2.new(1366, 1024) },
+		{ name = "iPad mini", size = Vector2.new(1133, 744) },
+		{ name = "16:10 tablet", size = Vector2.new(1280, 800) },
+		{ name = "Fire 7", size = Vector2.new(1024, 600) },
 	}
 	local CATS = {
-		{ "small", Vector3.new(1.5, 2.1, 1.6) },
-		{ "usual", Vector3.new(2.1, 3.0, 2.3) },
-		{ "big", Vector3.new(2.9, 4.2, 3.2) },
+		{ name = "small", size = Vector3.new(1.5, 2.1, 1.6) },
+		{ name = "usual", size = Vector3.new(2.1, 3.0, 2.3) },
+		{ name = "big", size = Vector3.new(2.9, 4.2, 3.2) },
 	}
 
 	-- a x b (the cloud runner's Vector3 has no Cross)
@@ -42,11 +41,11 @@ return function()
 		local f = look.Unit
 		local right = cross(f, Vector3.new(0, 1, 0)).Unit
 		return {
-				Position = at,
-				LookVector = f,
-				RightVector = right,
-				UpVector = cross(right, f),
-			} :: any
+			Position = at,
+			LookVector = f,
+			RightVector = right,
+			UpVector = cross(right, f),
+		} :: any
 	end
 	local TUB = frame(Vector3.zero, Vector3.new(0, 0, -1))
 
@@ -97,7 +96,7 @@ return function()
 
 		it("keeps the old spot when the whole tap box is already on the screen", function()
 			-- the big cat brings the view far enough out that the old spot shows on every screen
-			local eye, cat = shot(CATS[3][2])
+			local eye, cat = shot(CATS[3].size)
 			for _, screen in SCREENS do
 				local foot = PhotoSpotRules.place(
 					TUB,
@@ -105,17 +104,17 @@ return function()
 					HIT,
 					eye,
 					FOV,
-					screen[2],
+					screen.size,
 					INSET,
 					cat,
-					CATS[3][2]
+					CATS[3].size
 				)
 				expect((foot - SPOT).Magnitude).to.be.near(0, 1e-6)
 			end
 		end)
 
 		it("used to stand off the screen with a small cat on the 4:3 and 16:10 tablets", function()
-			local eye = shot(CATS[1][2])
+			local eye = shot(CATS[1].size)
 			for _, size in { Vector2.new(1024, 768), Vector2.new(1280, 800) } do
 				local rect = PhotoSpotRules.hitRect(TUB, SPOT, HIT, eye, FOV, size)
 				expect(rect).to.be.ok()
@@ -129,10 +128,10 @@ return function()
 			"stands the whole tap box on the screen, beside the tub and the cat, on every screen and cat",
 			function()
 				for _, entry in CATS do
-					local size = entry[2]
+					local size = entry.size
 					local eye, cat = shot(size)
 					for _, screen in SCREENS do
-						local viewport = screen[2]
+						local viewport = screen.size
 						local foot = PhotoSpotRules.place(
 							TUB,
 							SPOT,
@@ -144,7 +143,7 @@ return function()
 							cat,
 							size
 						)
-						local where = entry[1] .. " cat on the " .. screen[1]
+						local where = entry.name .. " cat on the " .. screen.name
 						local rect = PhotoSpotRules.hitRect(TUB, foot, HIT, eye, FOV, viewport)
 						if rect == nil or not PhotoSpotRules.fits(rect, viewport, INSET) then
 							error(where .. ": the camera's tap box is off the screen", 0)
@@ -174,7 +173,7 @@ return function()
 		it(
 			"follows the tub: a turned tub somewhere else gives the same spot in its own frame",
 			function()
-				local size = CATS[1][2]
+				local size = CATS[1].size
 				local eye, cat = shot(size)
 				local viewport = Vector2.new(1024, 768)
 				local here =
@@ -208,7 +207,7 @@ return function()
 		)
 
 		it("takes the spot that leaves the least off the screen when none fits", function()
-			local size = CATS[1][2]
+			local size = CATS[1].size
 			local eye, cat = shot(size)
 			local thin = Vector2.new(200, 800) -- narrower than any device
 			local foot = PhotoSpotRules.place(TUB, SPOT, HIT, eye, FOV, thin, INSET, cat, size)

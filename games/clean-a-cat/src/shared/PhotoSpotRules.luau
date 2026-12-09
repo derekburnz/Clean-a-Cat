@@ -90,7 +90,10 @@ function PhotoSpotRules.rectOf(
 	turn: CFrame,
 	size: Vector3
 ): Rect?
-	local x1, y1, x2, y2 = math.huge, math.huge, -math.huge, -math.huge
+	local x1: number = math.huge
+	local y1: number = math.huge
+	local x2: number = -math.huge
+	local y2: number = -math.huge
 	for _, sx in { -0.5, 0.5 } do
 		for _, sy in { -0.5, 0.5 } do
 			for _, sz in { -0.5, 0.5 } do
@@ -102,8 +105,10 @@ function PhotoSpotRules.rectOf(
 				if depth <= 0.1 then
 					return nil
 				end
-				x1, y1 = math.min(x1, at.X), math.min(y1, at.Y)
-				x2, y2 = math.max(x2, at.X), math.max(y2, at.Y)
+				x1 = math.min(x1, at.X)
+				y1 = math.min(y1, at.Y)
+				x2 = math.max(x2, at.X)
+				y2 = math.max(y2, at.Y)
 			end
 		end
 	end
