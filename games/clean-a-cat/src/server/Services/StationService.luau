@@ -365,14 +365,17 @@ local function drawGarden(
 end
 
 -- (noVipRoom) The wall piece in the VIP door's opening, so the back wall has one door (issue 1063).
-local function drawVipFill(folder: Folder, assets: Instance, slot: number)
-	local asset = assets:FindFirstChild(SpaLayout.VIP_FILL_ASSET)
+-- (hotelWing, issue 2547) `wing`: the wing stands behind it, so the piece lined on that side goes in.
+local function drawVipFill(folder: Folder, assets: Instance, slot: number, wing: boolean)
+	local name = HotelRules.fillAsset(wing, function(found: string): boolean
+		local model = assets:FindFirstChild(found)
+		return model ~= nil and model:IsA("Model")
+	end)
+	local asset = assets:FindFirstChild(name)
 	if asset == nil or not asset:IsA("Model") then
-		if not warned[SpaLayout.VIP_FILL_ASSET] then
-			warned[SpaLayout.VIP_FILL_ASSET] = true
-			warn(
-				`[StationService] {SpaLayout.VIP_FILL_ASSET} is missing from ReplicatedStorage.Assets`
-			)
+		if not warned[name] then
+			warned[name] = true
+			warn(`[StationService] {name} is missing from ReplicatedStorage.Assets`)
 		end
 		return
 	end
@@ -570,7 +573,13 @@ local function drawInto(
 	drawKitten(folder, assets :: Instance, slot, kittenBuild, shown)
 	-- noVipRoom (issue 1063): no VIP Room at all; its doorway is walled in by Model-Agent's fill piece
 	if not BuildRules.shown(SpaLayout.VIP_ID, isOn) then
-		drawVipFill(folder, assets :: Instance, slot)
+		-- (hotelWing) the wing stands once the hotel is open, where drawHotel puts it
+		local wing = isOn(ExpansionRules.FLAG)
+			and isOn(HotelRules.FLAG)
+			and HotelRules.open(save.stations, save.expansionUnlocked == true)
+			and HotelRules.wingHere(isOn)
+			and (assets :: Instance):FindFirstChild(HotelRules.WING_AREA_ASSET) ~= nil
+		drawVipFill(folder, assets :: Instance, slot, wing)
 	else
 		-- The VIP Room door: locked, a building site while it builds, gone once built.
 		local vip = BuildRules.item(SpaLayout.VIP_ID, isOn) :: BuildRules.Item

@@ -1364,6 +1364,53 @@
   "preview": "docs/concepts/clean-a-cat/previews/CleanACat_Area_VipDoorFill.png"
  },
  {
+  "name": "CleanACat_Area_VipDoorFillWing",
+  "category": "Area",
+  "module": "backdoor",
+  "objects": [
+   "CleanACat_Area_VipDoorFillWing",
+   "CleanACat_Area_VipDoorFillWing_Decor"
+  ],
+  "triangles": 344,
+  "budget": 400,
+  "parts": 18,
+  "size_studs": {
+   "x": 9.08,
+   "y": 1.74,
+   "z": 9.69
+  },
+  "size_roblox": [
+   9.08,
+   9.69,
+   1.74
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [
+    "pivot",
+    "centered"
+   ],
+   "qa_accepted": {
+    "back to back": 1,
+    "pivot off the floor": 1
+   },
+   "checks": {
+    "budget": "344/400 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "210 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=-0.05 (want 0)",
+    "centered": "footprint center x=0.00 y=0.10",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  }
+ },
+ {
   "name": "CleanACat_Area_VipLocked",
   "category": "Area",
   "module": "vip",
