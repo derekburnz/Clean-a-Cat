@@ -71,15 +71,15 @@ Free track:
 |---|---|---|
 | 4 | 300 coins | 100 bells |
 | 6 | Bow tie | Santa hat |
-| 9 | Bubble Crate | 1 snow globe roll (stand-in: 100 bells) |
+| 9 | Bubble Crate | 1 free snow globe roll |
 | 10 | Mint walls | Wreath |
 | 13 | 1,000 coins | 150 bells |
 | 18 | Sailor hat | Knit scarf |
-| 21 | Bubble Crate | 2 snow globe rolls (stand-in: 200 bells) |
+| 21 | Bubble Crate | 2 free snow globe rolls |
 | 27 | Bubble Crate | 200 bells |
 | 29 | Crown | Elf hat |
 
-Bells on the free track: 750 with the stand-ins (450 once the rolls land), under a tenth of the 9,100 the shop costs. Pass bells are outside the 350 a day cap. The free items count for the collection luck (source `pass`).
+Bells on the free track: 450 (the 1 and 2 rolls are tokens, not bells), under a tenth of the 9,100 the shop costs. Pass bells are outside the 350 a day cap. The free items count for the collection luck (source `pass`).
 
 Paid track: each outfit or walls level gives a Winter Bells item and its own item as well, so an owner gets more, never less. No bells and no rolls: nothing random and no event currency comes with Robux through the pass. The Winter Bells items from it are looks only (source `robux`, no collection luck).
 
@@ -95,7 +95,7 @@ What a player gets when things change:
 - An item already owned, or a claim after the event ended, gives the level's season reward instead (the paid track: its own item).
 - After Jan 4 the season rewards come back for every unclaimed level; the season ends Jan 7 and pays what is left as always.
 - An owner of the paid track loses nothing: every paid level still gives its season item, coins and Finish now.
-- The snow globe has no picture yet, so its levels give the price of a roll in bells until the model issue lands; the follow-up issue turns them into free roll tokens spent at the booth, where the odds show.
+- Levels 9 and 21 give free snow globe roll tokens (issue 2243, PR 2444), spent as the x1 roll at the booth before any bells, with the odds shown on the card first. Tokens count for collection luck (source `pass`). If the snow globe is switched off, or the event is over, a roll gives its price in bells (100 each) or the level's season reward instead. Tokens left when the event ends turn into coins at 100 bells each. A player holds at most 10.
 
 ## Rules for young players
 - Days left show as a plain number beside a calendar picture. No ticking clock, no "hurry" words.
