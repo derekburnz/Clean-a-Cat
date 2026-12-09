@@ -78,4 +78,27 @@ return function()
 			expect(WashCamera.fillBrightness(-1)).to.equal(0)
 		end)
 	end)
+
+	describe("sharp wash room (issue 2478)", function()
+		it("drops the blur only inside the wash screen's room", function()
+			expect(WashCamera.blurFor(true, true, "high")).to.equal(0)
+			expect(WashCamera.blurFor(true, true, "low")).to.equal(0)
+			expect(WashCamera.blurFor(false, false, "high")).to.equal(0)
+			expect(WashCamera.blurFor(true, false, "high")).to.equal(S.blur)
+			expect(WashCamera.blurFor(true, false, "low")).to.equal(S.blurLow)
+		end)
+
+		it("softens the fill but still lights the whole cat", function()
+			local F, H = WashCamera.FILL, WashCamera.FILL_SHARP
+			expect(H.brightness < F.brightness and H.brightness > 0).to.equal(true)
+			expect(H.range <= F.range).to.equal(true)
+			local old = WashCamera.SHOT
+			local oldDistance = math.sqrt(old.ahead ^ 2 + (old.up - old.lookUp) ^ 2)
+			expect(H.range > math.max(oldDistance, WashCamera.sceneDistanceFor(3.6)) + 2).to.equal(true)
+			expect(WashCamera.fillFor(true)).to.equal(H)
+			expect(WashCamera.fillFor(false)).to.equal(F)
+			expect(math.abs(WashCamera.fillBrightness(1, true) - H.brightness) < 1e-9).to.equal(true)
+			expect(WashCamera.fillBrightness(0, true)).to.equal(0)
+		end)
+	end)
 end
