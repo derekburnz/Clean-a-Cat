@@ -307,6 +307,12 @@ local function keepOnScreen(w: Window)
 	if cover then
 		scale, shift, tucked = place(want, designH, layerTop, layerH, top, bottom, top, true)
 	end
+	-- (issue 2275) a card about as wide as the room (a notch phone held sideways keeps 47 px at each side out of it):
+	-- an X standing 20 px out past the card's right edge ran under the notch strip, where Roblox cuts it off, so it
+	-- tucks into the card's corner instead
+	if not tucked and (want.width / 2 + 20) * scale + EDGE > w.layer.AbsoluteSize.X / 2 then
+		tucked = true
+	end
 	if fitOn then
 		cover = w.layer.Visible and Window.cover ~= nil
 		local groupFn = Window.groupOf

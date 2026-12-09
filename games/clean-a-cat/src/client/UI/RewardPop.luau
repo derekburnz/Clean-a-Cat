@@ -130,6 +130,9 @@ function RewardPop.show(
 		local made = Instance.new("ScreenGui")
 		made.Name = LAYER
 		made.IgnoreGuiInset = true
+		-- (issue 2275) the whole screen, under the notch too: a cover kept to the safe area leaves a bar at
+		-- each side of a notch phone held sideways
+		made.ScreenInsets = Enum.ScreenInsets.None
 		made.DisplayOrder = DISPLAY_ORDER
 		made.ResetOnSpawn = false
 		made.ZIndexBehavior = Enum.ZIndexBehavior.Sibling

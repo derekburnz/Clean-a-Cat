@@ -89,6 +89,9 @@ local function veilFrame(): Frame
 	local gui = Instance.new("ScreenGui")
 	gui.Name = "TownTravelFade"
 	gui.IgnoreGuiInset = true
+	-- (issue 2275) the whole screen, under the notch too: a cover kept to the safe area leaves a bar at
+	-- each side of a notch phone held sideways
+	gui.ScreenInsets = Enum.ScreenInsets.None
 	gui.ResetOnSpawn = false
 	gui.DisplayOrder = 60 -- over everything of ours
 	local frame = Instance.new("Frame")
