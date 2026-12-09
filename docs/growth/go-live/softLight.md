@@ -1,0 +1,1 @@
+- `softLight` (issue 2540): the softer, more even day light (Effects/Sky, `Sky.SOFT`). Needs `skyDraft`. Live after Derek has walked the spa, the hotel and the street on dev and finds the light calm and nothing washed out on a phone. Off again puts back the old day look at once.

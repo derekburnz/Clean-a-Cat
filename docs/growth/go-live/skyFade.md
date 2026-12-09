@@ -1,0 +1,1 @@
+- `skyFade` (issue 2583): the spa's day light and the town's night sky ease into each other over three seconds instead of snapping (Effects/Sky). Needs `skyDraft` and `townSky`. Live after Derek has walked out of a spa into town and back on dev and finds the change gentle. Off again brings back the instant change. The music crossfade (3 s, eased) is not switched.
