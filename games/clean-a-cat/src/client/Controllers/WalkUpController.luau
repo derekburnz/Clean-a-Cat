@@ -1,51 +1,105 @@
 --!strict
--- WalkUpController: the stations whose window opens when the player walks onto their ring (WalkUpRules, issue 2335;
--- the walk-up rule of docs/design/clean-a-cat/features/cat-cafe-stations.md section 2, from Cat Cafe). One line in
--- STATIONS per station; today the Codes stand (switch codesWalkUp with codeStall), on the street (StreetDressController's
--- copy) and in town (TownMapService's TownCodes): walking onto its ring opens the Shop on Featured with the Codes tab
--- glowing, so the store is seen first. Walking off closes a window the ring opened. Once a visit, only while calm (no
--- window, recap or dim step up, no wash, no cat carried, the first session's tutorial over); a window closed by hand
--- stays shut until the player walks away and back, and a player who spawns inside a ring is not served until they step
--- out and in. While a station's walk-up is on, its hand prompt is off (the ring is the way in). Derek's own exception to
--- "no menu opens by itself" (2026-12-08). Measures on this client only and fires nothing.
+-- WalkUpController: the one walk-up ring for every town stand (WalkUpRules; issue 2335 for the Codes stand, issue 2320
+-- for the rest; the walk-up rule of docs/design/clean-a-cat/features/cat-cafe-stations.md section 2, from Cat Cafe)
+-- and the stands' red "!" (UI/ReadyBang, issue 2339). One entry in STATIONS per stand:
+--   Codes        (codesWalkUp with codeStall) the street's and the town's Codes stand open the Shop on Featured with
+--                the Codes tab glowing, so the store is seen first
+--   Advent       (advent with christmasEvent) the advent board opens the advent card; "!" while today's door waits
+--   Stall        (walkUpStands with townStall) the Travelling Stall's keeper opens the stall card (issue 2320)
+--   Feedback     (walkUpStands with feedbackMailbox) the mailbox opens the Send feedback card
+--   EventBooth   (walkUpStands with christmasEvent) the booth opens the Event Booth window; "!" while its gift or a
+--                present waits
+-- With walkUpStands on, every stand gets the same drawn ring (StandRing: RADIUS, in front of the stand, its colour and
+-- picture; a ring built into the model is hidden), fitted inside the server's reach (WalkUpRules.fit) and kept apart
+-- from its neighbours (WalkUpRules.apart). Off, the Codes stand keeps its model's small ring and the advent board its
+-- gold ring, as they shipped.
+-- The rule: walking onto a ring opens its window, walking off closes a window the ring opened. Once a visit, only while
+-- calm (no window, recap or dim step up, no wash, no cat carried, the first session's tutorial over); a window closed
+-- by hand stays shut until the player walks away and back; a player who spawns inside a ring is not served until they
+-- step out and in; the stands behind walkUpStands open nothing in a session's first SETTLE_SECONDS; where two rings
+-- still touch only the nearer opens. While a stand's ring stands, its hand prompt is off (the ring is the way in); it
+-- comes back when the ring is gone, so a stand always has a way in. Derek's own exception to "no menu opens by itself"
+-- (2026-12-08), for town stands with a drawn ring. Measures on this client only and fires nothing: every window keeps
+-- its own server checks (the stall's buy its 20 stud reach).
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local AdventBoardRules = require(Shared:WaitForChild("AdventBoardRules"))
+local AdventRules = require(Shared:WaitForChild("AdventRules"))
 local CarryRules = require(Shared:WaitForChild("CarryRules"))
+local FeedbackRules = require(Shared:WaitForChild("FeedbackRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local OutdoorWalkRules = require(Shared:WaitForChild("OutdoorWalkRules"))
+local ReadyBangViewRules = require(Shared:WaitForChild("ReadyBangViewRules"))
 local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
 local StoreTabRules = require(Shared:WaitForChild("StoreTabRules"))
 local StreetDressRules = require(Shared:WaitForChild("StreetDressRules"))
 local TownPropRules = require(Shared:WaitForChild("TownPropRules"))
+local TownStallRules = require(Shared:WaitForChild("TownStallRules"))
 local WalkUpRules = require(Shared:WaitForChild("WalkUpRules"))
 
+local ReadyBang = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("ReadyBang"))
+local StandRing = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("StandRing"))
 local UI = require(script.Parent.Parent:WaitForChild("UI"))
 
 local WalkUpController = {}
 
-local PROMPT_EVERY = 20 -- looks between passes that switch the stations' hand prompts (2 s at LOOK_SECONDS)
+local SLOW_EVERY = 10 -- looks between passes that find the stands, draw rings and "!" and switch prompts (1 s)
+local ANCHORS = { "PromptAnchor", "Prompt" } -- the stand's front attachments a drawn ring sits in front of
+local GOLD = Color3.fromHex("FFC94D")
 
 type Station = {
 	name: string,
-	on: () -> boolean, -- its walk-up switch and the stand's own
+	on: () -> boolean, -- its walk-up switches and the stand's own
+	drawn: () -> boolean, -- uses the drawn ring (else the model's own `ring` part)
 	models: () -> { Model }, -- every copy standing now
-	ring: string, -- the name ending of the ring's part in the model (its middle); else the model's pivot
-	prompt: string?, -- the stand's hand prompt, off while the walk-up is on
+	ring: string?, -- the name ending of the model's own ring part (its middle), while not drawn
+	colour: Color3,
+	icon: string, -- the drawn ring's picture (Icons)
+	reach: number?, -- studs from the stand's spot the server takes its window's actions
+	settle: boolean?, -- opens nothing in a session's first SETTLE_SECONDS
+	prompt: string?, -- the stand's hand prompt, off while its ring stands
 	window: string,
 	open: () -> (),
+	bang: (() -> boolean)?, -- a real reward waits there for this player
 }
 
-local function stationModel(name: string): Model?
+-- One copy of a stand as measured on the last slow pass.
+type Spot = { station: Station, model: Model, x: number, z: number, radius: number }
+
+local player = Players.LocalPlayer
+local controllers: { [string]: any } = {}
+local spots: { Spot } = {}
+local states: { [string]: WalkUpRules.State } = {}
+local opened: { [string]: boolean } = {} -- the ring opened this station's window on this visit
+local looks = 0
+
+local function walkUpOn(): boolean
+	return LiveFlags.isOn(WalkUpRules.FLAG) and SpaLayout.ring()
+end
+
+local function townStand(name: string): Model?
 	local plots = Workspace:FindFirstChild(SpaLayout.PLOTS_FOLDER)
-	local town = if plots then plots:FindFirstChild("Town") else nil
+	local town = if plots then plots:FindFirstChild(SpaLayout.RING_NAME) else nil
 	local stations = if town then town:FindFirstChild(TownPropRules.FOLDER) else nil
 	local found = if stations
 		then stations:FindFirstChild(TownPropRules.NAME_PREFIX .. name)
 		else nil
 	return if found and found:IsA("Model") then found :: Model else nil
+end
+
+local function oneStand(name: string): () -> { Model }
+	return function()
+		local model = townStand(name)
+		return if model then { model } else {}
+	end
+end
+
+local function adventView(): any
+	local advent = controllers.AdventController
+	return if advent then advent.view() else nil
 end
 
 local STATIONS: { Station } = {
@@ -56,6 +110,7 @@ local STATIONS: { Station } = {
 		on = function()
 			return LiveFlags.isOn("codesWalkUp") and StreetDressRules.stallOn(LiveFlags.isOn)
 		end,
+		drawn = walkUpOn,
 		models = function()
 			local out: { Model } = {}
 			local street = Workspace:FindFirstChild(StreetDressRules.FOLDER)
@@ -63,13 +118,15 @@ local STATIONS: { Station } = {
 			if stall and stall:IsA("Model") then
 				table.insert(out, stall :: Model)
 			end
-			local town = stationModel("Codes")
+			local town = townStand("Codes")
 			if town then
 				table.insert(out, town)
 			end
 			return out
 		end,
 		ring = "_CodesCircle", -- Model-Agent's codes_stand.py
+		colour = Color3.fromHex("FF6B5E"),
+		icon = "TownPinCodes",
 		prompt = "CodesPrompt", -- StreetDressController's
 		window = "Shop",
 		open = function()
@@ -80,80 +137,230 @@ local STATIONS: { Station } = {
 			end
 		end,
 	},
+	{
+		-- (advent, issue 2376) the board's gold ring, moved here from AdventBoardController so there is one ring rule
+		name = "Advent",
+		on = function()
+			local view = adventView()
+			return view ~= nil and view.offered == true
+		end,
+		drawn = function()
+			return true
+		end,
+		models = oneStand(AdventBoardRules.STATION),
+		colour = GOLD,
+		icon = "Calendar",
+		window = AdventRules.WINDOW,
+		open = function()
+			UI.open(AdventRules.WINDOW)
+		end,
+		bang = function()
+			local view = adventView()
+			return view ~= nil and AdventBoardRules.bang(view.running == true, view.today)
+		end,
+	},
+	{
+		-- (walkUpStands, issue 2320) Derek: "When they walk nearby, have it auto open"
+		name = "Stall",
+		on = function()
+			return walkUpOn() and LiveFlags.isOn(TownStallRules.FLAG)
+		end,
+		drawn = walkUpOn,
+		models = oneStand("Stall"),
+		colour = Color3.fromHex("8FD16A"),
+		icon = "TownPinStall",
+		reach = TownStallRules.REACH,
+		settle = true,
+		prompt = "StallPrompt", -- TownStallController's
+		window = TownStallRules.WINDOW,
+		open = function()
+			local stall = controllers.TownStallController
+			if stall then
+				stall.open()
+			end
+		end,
+	},
+	{
+		name = "Feedback",
+		on = function()
+			return walkUpOn() and FeedbackRules.mailboxOn(LiveFlags.isOn)
+		end,
+		drawn = walkUpOn,
+		models = oneStand(FeedbackRules.MAILBOX_STATION),
+		colour = Color3.fromHex("7EC8FF"),
+		icon = "TownPinFeedback",
+		settle = true,
+		prompt = "FeedbackPrompt", -- FeedbackStandController's
+		window = "Feedback",
+		open = function()
+			UI.openFeedback()
+		end,
+	},
+	{
+		name = "EventBooth",
+		on = function()
+			return walkUpOn() and UI.boothOffered()
+		end,
+		drawn = walkUpOn,
+		models = oneStand("EventBooth"),
+		colour = GOLD,
+		icon = "TownPinEventBooth",
+		settle = true,
+		window = "EventBooth",
+		open = function()
+			UI.open("EventBooth")
+		end,
+		bang = function()
+			return UI.boothReady()
+		end,
+	},
 }
 
-local states: { [string]: WalkUpRules.State } = {}
-local opened: { [string]: boolean } = {} -- the ring opened this station's window on this visit
-local looks = 0
-
-local function ringAt(model: Model, ending: string): Vector3
+local function ownRingAt(model: Model, ending: string): Vector3?
 	for _, item in model:GetDescendants() do
 		if item:IsA("BasePart") and string.sub(item.Name, -#ending) == ending then
 			return (item :: BasePart).Position
 		end
 	end
-	return model:GetPivot().Position
+	return nil
 end
 
--- The flat distance to the nearest copy's ring and that ring's radius (nil with none standing).
-local function nearest(station: Station, root: Vector3): (number?, number)
-	local best: number? = nil
-	local bestRadius = WalkUpRules.radiusOf(nil)
-	for _, model in station.models() do
-		local at = ringAt(model, station.ring)
-		local distance = Vector3.new(at.X - root.X, 0, at.Z - root.Z).Magnitude
-		local radius = WalkUpRules.radiusOf(model:GetAttribute("RingRadius"))
-		if best == nil or distance - radius < (best :: number) - bestRadius then
-			best, bestRadius = distance, radius
+local function prompts(station: Station, model: Model, off: boolean)
+	local name = station.prompt
+	if name == nil then
+		return
+	end
+	local prompt = model:FindFirstChild(name, true)
+	if prompt and prompt:IsA("ProximityPrompt") then
+		(prompt :: ProximityPrompt).Enabled = not off
+	end
+end
+
+-- The slow pass: find every stand, place and draw its ring, hang its "!" and switch its prompt.
+local function survey()
+	local found: { Spot } = {}
+	local drawnRings: { { spot: Spot, middle: Vector3, offset: number } } = {}
+	local tutorialDone = player:GetAttribute(OutdoorWalkRules.ATTRIBUTE) == true
+	for _, station in STATIONS do
+		local on = station.on()
+		local drawn = on and station.drawn()
+		for _, model in station.models() do
+			local ringStands = false
+			if drawn then
+				StandRing.hideOwn(model, true)
+				local middle, offset = StandRing.place(model, WalkUpRules.RADIUS, ANCHORS)
+				if middle then
+					local radius = WalkUpRules.fit(WalkUpRules.RADIUS, offset, station.reach)
+					-- with a smaller ring the middle moves in, so it still touches the stand's front
+					local again = StandRing.place(model, radius, ANCHORS) or middle
+					local spot = {
+						station = station,
+						model = model,
+						x = again.X,
+						z = again.Z,
+						radius = radius,
+					}
+					table.insert(found, spot)
+					table.insert(drawnRings, { spot = spot, middle = again, offset = offset })
+					ringStands = true
+				else
+					StandRing.clear(model)
+				end
+			else
+				StandRing.clear(model)
+				StandRing.hideOwn(model, false)
+				local ending = station.ring
+				local at = if on and ending then ownRingAt(model, ending) else nil
+				if at then
+					table.insert(found, {
+						station = station,
+						model = model,
+						x = at.X,
+						z = at.Z,
+						radius = WalkUpRules.radiusOf(model:GetAttribute("RingRadius")),
+					})
+					ringStands = true
+				end
+			end
+			prompts(station, model, ringStands)
+			local bang = station.bang
+			ReadyBang.set(
+				model,
+				on and bang ~= nil and ReadyBangViewRules.shows(bang(), tutorialDone)
+			)
 		end
 	end
-	return best, bestRadius
+	-- drawn rings kept apart, then drawn
+	local rings: { WalkUpRules.Ring } = {}
+	for k, entry in drawnRings do
+		rings[k] = { x = entry.spot.x, z = entry.spot.z, radius = entry.spot.radius }
+	end
+	local radii = WalkUpRules.apart(rings)
+	for k, entry in drawnRings do
+		entry.spot.radius = radii[k]
+		StandRing.draw(
+			entry.spot.model,
+			entry.middle,
+			radii[k],
+			entry.spot.station.colour,
+			entry.spot.station.icon
+		)
+	end
+	spots = found
 end
 
 local function calm(): boolean
-	local player = Players.LocalPlayer
 	return player:GetAttribute(OutdoorWalkRules.ATTRIBUTE) == true
 		and player:GetAttribute(CarryRules.ATTRIBUTE) == nil
 		and not UI.busy()
 		and not UI.washing()
 end
 
-local function prompts(station: Station, on: boolean)
-	local name = station.prompt
-	if name == nil then
-		return
-	end
-	for _, model in station.models() do
-		local prompt = model:FindFirstChild(name, true)
-		if prompt and prompt:IsA("ProximityPrompt") then
-			(prompt :: ProximityPrompt).Enabled = not on
-		end
-	end
-end
-
 local function look()
 	looks += 1
-	local character = Players.LocalPlayer.Character
+	if looks % SLOW_EVERY == 1 then
+		survey()
+	end
+	local character = player.Character
 	local root = if character then character:FindFirstChild("HumanoidRootPart") else nil
+	local at: Vector3? = if root and root:IsA("BasePart") then (root :: BasePart).Position else nil
+	-- each station's nearest copy
+	local near: { [string]: { distance: number, radius: number } } = {}
+	if at then
+		for _, spot in spots do
+			if spot.model.Parent == nil then
+				continue
+			end
+			local distance = math.sqrt((spot.x - at.X) ^ 2 + (spot.z - at.Z) ^ 2)
+			local best = near[spot.station.name]
+			if best == nil or distance - spot.radius < best.distance - best.radius then
+				near[spot.station.name] = { distance = distance, radius = spot.radius }
+			end
+		end
+	end
 	local free: boolean? = nil -- read once a look, only when a station needs it
+	local early = time() < WalkUpRules.SETTLE_SECONDS
+	local wants: { { name: string, distance: number, radius: number } } = {}
+	local nextStates: { [string]: WalkUpRules.State } = {}
 	for _, station in STATIONS do
-		local on = station.on()
-		if looks % PROMPT_EVERY == 0 then
-			prompts(station, on)
-		end
-		local distance: number?, radius = nil, WalkUpRules.radiusOf(nil)
-		if on and root and root:IsA("BasePart") then
-			distance, radius = nearest(station, (root :: BasePart).Position)
-		end
-		if free == nil and distance ~= nil then
+		local here = near[station.name]
+		if free == nil and here ~= nil then
 			free = calm()
 		end
 		local state = states[station.name] or WalkUpRules.ARRIVED
-		local nextState, action = WalkUpRules.step(state, distance, radius, free == true)
-		states[station.name] = nextState
-		if action == "open" then
-			opened[station.name] = true
-			station.open()
+		local nextState, action = WalkUpRules.step(
+			state,
+			if here then here.distance else nil,
+			if here then here.radius else WalkUpRules.RADIUS,
+			free == true,
+			station.settle == true and early
+		)
+		nextStates[station.name] = nextState
+		if action == "open" and here then
+			table.insert(
+				wants,
+				{ name = station.name, distance = here.distance, radius = here.radius }
+			)
 		elseif action == "close" then
 			if opened[station.name] and UI.isOpen(station.window) then
 				UI.close(station.window)
@@ -161,15 +368,32 @@ local function look()
 			opened[station.name] = nil
 		end
 	end
+	-- where rings still touch only the nearer opens; the other visit counts as served
+	local chosen = WalkUpRules.pick(wants)
+	for _, station in STATIONS do
+		states[station.name] = nextStates[station.name]
+		if station.name == chosen then
+			opened[station.name] = true
+			station.open()
+		end
+	end
 end
 
-function WalkUpController.Init(_controllers: { [string]: any }) end
+function WalkUpController.Init(all: { [string]: any })
+	controllers = all
+end
 
 function WalkUpController.Start()
 	task.spawn(function()
 		while true do
 			task.wait(WalkUpRules.LOOK_SECONDS)
-			look()
+			local ok, problem = pcall(function()
+				look()
+				return nil :: any
+			end)
+			if not ok then
+				warn(`[WalkUp] {problem}`)
+			end
 		end
 	end)
 end
