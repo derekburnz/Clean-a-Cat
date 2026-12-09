@@ -20,8 +20,10 @@ local function cards(counts)
 	})
 end
 
+local FLAGS = { "pets", "crateWindow", "crateMenu", "crateShelf", "crateTypes", "crateKinds", "cratePics" }
+
 local function flags()
-	for _, name in { "pets", "crateWindow", "crateMenu", "crateShelf", "crateTypes", "crateKinds", "cratePics" } do
+	for _, name in FLAGS do
 		h.flag(name, true)
 	end
 end
@@ -43,4 +45,11 @@ return {
 			end,
 		},
 	},
+	-- the shelf hidden and its switches back off, so no later scene starts with them
+	close = function()
+		h.UI.close("CrateShelf")
+		for _, name in FLAGS do
+			h.flag(name, false)
+		end
+	end,
 }

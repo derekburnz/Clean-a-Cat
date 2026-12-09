@@ -401,6 +401,7 @@ function UI.init()
 		end
 	end)
 	LeaveLines.build(playerGui, hud) -- two lines around Roblox's leave screen (switch leaveLines, issue 726)
+	require(script:WaitForChild("PauseSummary")).build(playerGui, hud) -- (pauseSummary, issue 2539)
 	HeldTool.build(playerGui) -- the step's tool under the finger (switch toolCursor), its own layer in GUI space
 	ShowHow.build(playerGui, UI.anyWindowOpen) -- the show-how finger over a step left waiting (switch washShowHow, issue 1232); hides under a window (showHowClear)
 	Spotlight.build(root, HUD.tipShown) -- the tutorial's dim step (switch tutorialDim), over the HUD and under the
@@ -447,6 +448,8 @@ function UI.init()
 	windows[PlayGiftLadder.WINDOW] = PlayGiftLadder.build(root)
 	-- (achievements, issue 2184) the Trophies card from its HUD button; required here to spare a local
 	windows.Achievements = require(script:WaitForChild("AchievementCard")).build(root)
+	-- (plusPerks, issue 2531) the Roblox Plus perks card from the top bar's small "+"; required here to spare a local
+	windows.Plus = require(script:WaitForChild("PlusCard")).build(root)
 	-- (hudQuick, issue 2193) picture tabs that make a few windows read as one: Pets and Looks in Cats, Supplies in
 	-- Shop, the free cat in Claim, the advent calendar in Daily, the CatPass and Trophies in Quests while
 	-- questPassAwards is off, Profile in Settings; required here to spare a top level local
@@ -838,6 +841,11 @@ end
 -- (inviteChip, issue 1776) `on`: the friend chip is the invite button now. fn() when it is tapped.
 function UI.setInvite(on: boolean)
 	HUD.setInvite(on)
+end
+
+-- (plusPerks, issue 2531) fn() when the Plus card's Get Roblox Plus is pressed (PlusController asks the server)
+function UI.onPlusGet(fn: () -> ())
+	require(script:WaitForChild("PlusCard")).onGet(fn)
 end
 
 function UI.onInvite(fn: () -> ())
@@ -1279,6 +1287,16 @@ end
 
 function UI.showLeaveLines(on: boolean)
 	LeaveLines.setShown(on)
+end
+
+-- (pauseSummary, issue 2539) The full screen summary behind Roblox's Escape menu: this visit's "+284" (nil leaves
+-- its card out) and PauseSummaryRules' Next time rows; shown and hidden at once.
+function UI.setPauseSummary(visit: string?, rows: { any })
+	require(script:WaitForChild("PauseSummary")).set(visit, rows)
+end
+
+function UI.showPauseSummary(on: boolean)
+	require(script:WaitForChild("PauseSummary")).setShown(on)
 end
 
 -- fn(helperId) when a helper's Takes button is pressed in the Helpers window.
