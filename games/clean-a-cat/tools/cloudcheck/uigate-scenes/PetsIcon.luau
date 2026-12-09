@@ -3,6 +3,8 @@
 -- the Index alone, as dev has it with hudQuick, hudPolish and topIconRow on.
 local h = ...
 
+local scrollWas: boolean? = nil -- indexScroll before PetsIconCats turned it on, put back by close
+
 local function on()
 	h.allButtons(true)
 	h.flag("hudQuick", true)
@@ -32,6 +34,11 @@ return {
 			function()
 				on()
 				h.flag("catIndexWindow", true)
+				-- (issue 2663) the Index scrolls as dev and live have it: earlier scenes leave the long rosters
+				-- (moreCats, catVariants) on, and without indexScroll 76 cats ran off an iPad mini's bottom
+				local storage = game:GetService("ReplicatedStorage")
+				scrollWas = storage:GetAttribute("LiveFlag_indexScroll") == true
+				h.flag("indexScroll", true)
 				h.UI.open("CatIndex")
 			end,
 		},
@@ -44,5 +51,9 @@ return {
 			side.setAlert("Pets", false)
 		end
 		h.flag("petsIcon", false)
+		if scrollWas ~= nil then
+			h.flag("indexScroll", scrollWas)
+			scrollWas = nil
+		end
 	end,
 }
