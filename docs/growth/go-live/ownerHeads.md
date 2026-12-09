@@ -1,0 +1,1 @@
+- `ownerHeads` (issue 2610): needs the spa plots placed (`spaPlot`); best with `townRing`. Owner headshots and names float high over each owned spa, own one ringed in gold. Client only, no save change. Live once Derek has looked up at the heads on dev with a second player (street and town) and they read well on a phone.
