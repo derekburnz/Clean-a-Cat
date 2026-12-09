@@ -50,7 +50,7 @@ Order, and why:
 3. **Customers and the spa:** `customers`, `townsfolk`, `customerWalk`, `customerCarry`, `counterLine`, `counterCrate`, `counterCards`, `heartBar`, `dirtLevels`, `bowTiers`, `bowDrag`, `workers`, `helpersWindow`, `helperFetch`, `stations`.
 4. **Look, sound and feel:** the effects and sound switches (`scrubEffects`, `revealEffects`, `fluffEffects`, `spaMusic`, `uiSounds`, `claimFx`, `counterSounds`, `coinBump`, `catMotion`, `catWalkOut`, `photoFx`, `springUi`).
 5. **HUD and menus:** `hudTidy`, `fewerPills`, `helperPopups`, `menuContrast`, `toastCards`, `settingsCard`, `queueWindow`, `catIndexWindow`.
-6. **Builds and progress:** `builds`, then `tubBuilds` only after the old station refund has run (`oldRefunds`), then `quests`, `checkinCard` (only where `pets` will be on), `visiting`, `friendBonus`.
+6. **Builds and progress:** `builds`, then `tubBuilds` only after the old station refund has run (`oldRefunds`), then `quests`, `checkinCard` (only where `pets` will be on). The friend switches (`visiting`, `friendBonus`, `inviteChip`, `friendWash`) go on in that order before the game opens to players and before the money group: see group 3b of the batch page below.
 7. **Money, last and only after sections 2 and 0.5 are ticked:**
    - `passes` after the live passes and their ids exist.
    - `finishNow` after the five Finish now products exist.
