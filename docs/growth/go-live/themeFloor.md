@@ -1,0 +1,1 @@
+- `themeFloor` (issue 2613): spa themes stand where their models were built, half a stud lower than before (the lit tree on the floor, theme rails under the ceiling). Needs nothing. May go live after Derek has seen a worn theme on dev; go live together with `counterWall`, whose gingerbread fronts are built for it.
