@@ -26,6 +26,7 @@ local GroupStandController = {}
 
 local player = Players.LocalPlayer
 local hopping = false
+local hopCopy: Model? = nil -- the leaping copy while it is in Workspace, so an error mid hop still removes it
 
 -- The stand on the square: Workspace.SpaPlots.Town.Stations.TownGift.
 local function stand(): Model?
@@ -93,6 +94,7 @@ local function hop(model: Model, root: BasePart)
 		)
 	end
 	copy.Parent = Workspace
+	hopCopy = copy
 	setHidden(parts, 1)
 	local started = os.clock()
 	while true do
@@ -110,6 +112,7 @@ local function hop(model: Model, root: BasePart)
 		RunService.Heartbeat:Wait()
 	end
 	copy:Destroy()
+	hopCopy = nil
 	task.wait(GroupStandRules.BACK_AFTER)
 	local back = os.clock()
 	while true do
@@ -150,6 +153,10 @@ local function claimed()
 	end)
 	if not ok then
 		hopping = false
+		if hopCopy then
+			hopCopy:Destroy()
+			hopCopy = nil
+		end
 		setHidden(catParts(model), 0)
 		warn(`[GroupStand] {problem}`)
 	end
