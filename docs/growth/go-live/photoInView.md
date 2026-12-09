@@ -1,0 +1,1 @@
+- `photoInView` (issue 2412): the photo camera (with `photoCamera`) stands where the wash view shows its whole tap box on every screen, small cats included; it moves only when the old spot was off the screen. Client only, nothing sent to the server changes. Live after Derek has seen a small cat's photo step on dev on a tablet or a narrow window.
