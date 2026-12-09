@@ -540,7 +540,11 @@ function Window.new(name: string, title: string, badgeIcon: string, root: Instan
 		coins = coinChip,
 	}
 	card:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
-		keepOnScreen(w)
+		-- a closed window is placed again when it opens (Visible below); refitting it while hidden could flip its
+		-- scale back and forth unseen (issue 2651: the CatPass window's WindowScale, 20 times a second)
+		if layer.Visible or covering == w then
+			keepOnScreen(w)
+		end
 	end)
 	-- (coinBand) the pill steps away as this window opens and comes back as it closes; a longer title or a new
 	-- coin count can change whether the band has room for the coins
