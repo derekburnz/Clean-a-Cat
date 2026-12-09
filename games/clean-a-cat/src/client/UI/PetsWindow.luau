@@ -997,8 +997,8 @@ function PetsWindow.redraw()
 		)
 	p.crates.Visible = cratesOn
 	-- (crateBang, issue 2607) a red "!" on the crate while one waits; gone once every crate is opened
-	local bang = p.crates:FindFirstChild("Alert")
-	if bang and bang:IsA("GuiObject") then
+	local bang = p.crates:FindFirstChild("Alert") :: GuiObject?
+	if bang then
 		bang.Visible = cratesOn and crateCount > 0 and LiveFlags.isOn(CRATE_BANG_FLAG)
 	end
 	-- (cratePics, issue 1937) the held crate type's own picture
