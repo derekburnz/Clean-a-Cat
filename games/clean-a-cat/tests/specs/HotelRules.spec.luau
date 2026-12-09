@@ -349,18 +349,21 @@ return function()
 			end
 		end)
 
-		it("lines the VIP doorway's wall piece on the wing's side only while the wing stands (issue 2547)", function()
-			local SpaLayout = require(game:GetService("ReplicatedStorage").Shared.SpaLayout)
-			local function all(_name: string): boolean
-				return true
+		it(
+			"lines the VIP doorway's wall piece on the wing's side only while the wing stands (issue 2547)",
+			function()
+				local SpaLayout = require(game:GetService("ReplicatedStorage").Shared.SpaLayout)
+				local function all(_name: string): boolean
+					return true
+				end
+				local function none(_name: string): boolean
+					return false
+				end
+				expect(HotelRules.fillAsset(true, all)).to.equal(SpaLayout.VIP_FILL_WING_ASSET)
+				expect(HotelRules.fillAsset(false, all)).to.equal(SpaLayout.VIP_FILL_ASSET)
+				expect(HotelRules.fillAsset(true, none)).to.equal(SpaLayout.VIP_FILL_ASSET)
 			end
-			local function none(_name: string): boolean
-				return false
-			end
-			expect(HotelRules.fillAsset(true, all)).to.equal(SpaLayout.VIP_FILL_WING_ASSET)
-			expect(HotelRules.fillAsset(false, all)).to.equal(SpaLayout.VIP_FILL_ASSET)
-			expect(HotelRules.fillAsset(true, none)).to.equal(SpaLayout.VIP_FILL_ASSET)
-		end)
+		)
 
 		it("places the bigger hotel only where it is on and its model has landed", function()
 			local function all(_name: string): boolean
