@@ -46,7 +46,7 @@ local function catParts(model: Model): { BasePart }
 		if
 			item:IsA("BasePart")
 			and holder
-			and holder ~= model
+			and holder ~= (model :: Instance)
 			and holder:IsA("Model")
 			and GroupStandRules.isCat(holder.Name)
 		then
@@ -80,7 +80,7 @@ local function hop(model: Model, root: BasePart)
 	copy.Name = "GroupStandHop"
 	local copies: { { part: BasePart, offset: CFrame, see: number } } = {}
 	for _, part in parts do
-		local made = part:Clone()
+		local made = part:Clone() :: BasePart
 		made.Anchored = true
 		made.CanCollide = false
 		made.CanQuery = false
