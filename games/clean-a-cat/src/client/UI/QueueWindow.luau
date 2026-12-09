@@ -231,6 +231,13 @@ end
 local function screenWidth(scale: number): number
 	local camera = Workspace.CurrentCamera
 	local width = if camera then camera.ViewportSize.X else 1280
+	-- (issue 2275) the window's own layer, inside the safe area: a notch phone held sideways keeps a strip at each
+	-- side out of it, and a line of six as wide as the whole screen ran under the notch
+	local p = parts
+	local room = if p then p.window.layer.AbsoluteSize.X else 0
+	if room > 0 then
+		width = math.min(width, room)
+	end
 	return width / scale
 end
 

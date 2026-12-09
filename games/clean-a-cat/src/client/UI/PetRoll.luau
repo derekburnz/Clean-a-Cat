@@ -75,6 +75,9 @@ function PetRoll.play(strip: { string }, canSkip: boolean, done: () -> ())
 	screen.Name = "CleanACat_PetRoll"
 	screen.DisplayOrder = 50
 	screen.IgnoreGuiInset = true
+	-- (issue 2275) the whole screen, under the notch too: a cover kept to the safe area leaves a bar at
+	-- each side of a notch phone held sideways
+	screen.ScreenInsets = Enum.ScreenInsets.None
 	-- each frame draws over its parent: a new ScreenGui is Global, so the cards (ZIndex 1) hid under the band (51)
 	screen.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	screen.ResetOnSpawn = false
@@ -203,6 +206,10 @@ function PetRoll.play(strip: { string }, canSkip: boolean, done: () -> ())
 		title.Text = `You got {strip[to]}!`
 		local won = cards[to]
 		won.ZIndex = 55
+		-- (issue 2275) grow from the card's middle: a UIScale grows a box from its anchor, so from the top left corner
+		-- the card slid down and right out of the gold frame and the band cut off its outline's bottom
+		won.AnchorPoint = Vector2.new(0.5, 0.5)
+		won.Position = UDim2.fromOffset((to - 1) * (CARD.X + GAP) + CARD.X / 2, CARD.Y / 2)
 		Moments.PetRollLanded:Fire(won, strip[to])
 		local grow = Instance.new("UIScale")
 		grow.Parent = won
