@@ -112,6 +112,8 @@ Remotes.ClientToServer = {
 	-- and the player in the group (asked again on the server): gives Starcoat once and writes the save
 	"VerifyGroup", -- ()  switch groupVerify, one answered tap per 10 s (else GroupVerify "wait"): the server asks Roblox
 	-- whether the player is in the group; on a join, the stand's gift and 150 coins, each once per save (issue 1111)
+	-- (afterPrompt: true | nil) switch joinPromptCheck (issue 2602): true when sent after Roblox's join prompt closed;
+	-- that tap waits 3 s instead of 10 and the server reads the group afresh. The prompt's own answer is never sent
 	-- Free Rewards rows on the gift card (FreeRewardService, behind freeRewards, giftStand and pets).
 	"ReportAsk", -- (id: string, answer: "yes" | "no" | "closed" | nil)  2 a second; an AskRules id the queue showed
 	-- (answer nil) or that was answered: logged as ask_shown / ask_answered, at most 60 a visit (AskReportService)
