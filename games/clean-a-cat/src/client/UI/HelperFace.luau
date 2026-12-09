@@ -85,15 +85,17 @@ function HelperFace.draw(
 	if not faded and (smock ~= HelperLookRules.DEFAULT_SMOCK or not hasPicture) and preview then
 		model = preview(look, smock)
 	end
-	local face = HelperLookRules.face(smock, hasPicture, model ~= nil)
-	if face == "model" and model then
+	local face: HelperLookRules.Face = HelperLookRules.face(smock, hasPicture, model ~= nil)
+	local disc = HelperLookRules.disc(smock, face)
+	local drawn: string = face
+	if drawn == "model" and model then
 		drawModel(model, parent)
-	elseif face == "portrait" then
+	elseif drawn == "portrait" then
 		Icons.draw(picture, parent, faded)
 	else
 		Icons.draw("Helper", parent, faded)
 	end
-	return face, HelperLookRules.disc(smock, face)
+	return face, disc
 end
 
 return HelperFace
