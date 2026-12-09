@@ -194,7 +194,12 @@ function GamepadNav.start(windows: { [string]: Frame }, close: (name: string) ->
 	end
 
 	local function refresh()
-		playerGui.SelectionImageObject = if on() then selectionRing() else nil
+		if on() then
+			playerGui.SelectionImageObject = selectionRing()
+		else
+			-- the type list calls it never nil; nil gives Roblox's own selection look back
+			(playerGui :: any).SelectionImageObject = nil
+		end
 		bind(on() and openName ~= nil)
 		local name = openName
 		local window = if name then windows[name] else nil
