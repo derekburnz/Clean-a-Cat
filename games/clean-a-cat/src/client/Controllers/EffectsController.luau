@@ -336,8 +336,14 @@ function EffectsController.Start()
 		local BuildMoment =
 			require(script.Parent.Parent:WaitForChild("Effects"):WaitForChild("BuildMoment")) :: any
 		local Layout = require(shared:WaitForChild("SpaLayout")) :: any
+		local CatalogueRules = require(shared:WaitForChild("CatalogueRules")) :: any
 		if Moments.BuildFinished then
 			Moments.BuildFinished:Connect(function(build: Model)
+				-- (issue 2506) a catalogue build (Waiting Chairs, the Counter tiers) stands in the catalogue folder
+				local parent = build.Parent
+				local folder = if parent and parent.Name == CatalogueRules.FOLDER
+					then CatalogueRules.FOLDER
+					else Layout.STATIONS_FOLDER
 				-- (switch buildMoment, issue 1570) the camera visits the build while a builder hammers
 				if LiveFlags.isOn(BuildMoment.FLAG) then
 					-- (switch buildShow, issue 1745) the ready build is tapped in the Build window, which then hid
@@ -356,15 +362,15 @@ function EffectsController.Start()
 						}
 						else nil
 					-- (switch buildDrop, issue 2277) the drop version: a blue outline, pieces fall in, the builder works round
-					BuildMoment.play(
-						build,
-						Layout.STATIONS_FOLDER,
-						show,
-						LiveFlags.isOn(BuildMoment.DROP_FLAG)
-					)
+					local started, why =
+						BuildMoment.play(build, folder, show, LiveFlags.isOn(BuildMoment.DROP_FLAG))
+					-- (issue 2571) a look check in Studio can see why no scene played
+					if not started and RunService:IsStudio() then
+						print(`[BuildMoment] no scene for {build.Name}: {why}`)
+					end
 				end
 				if LiveFlags.isOn(CHEER_FLAG) then
-					BuildCheer.play(build, Layout.STATIONS_FOLDER)
+					BuildCheer.play(build, folder)
 				end
 			end)
 		end

@@ -49,6 +49,14 @@ FloorTrail.GOAL_FLAG = "goalArrow"
 -- wall is between the player and the spot: the line bends at the door, and the arrows lead to the door first. The
 -- same rule the customers walk by (WalkRules.doorVia).
 FloorTrail.DOOR_FLAG = "trailDoor"
+-- (switch trailRound, issue 2505) In the walk-in spa the trail goes the way a player walks: through the doorway and
+-- round the counter's open end (TrailRules.route), every sample on the floor and never over a prop's top, and the line
+-- stops at the edge of the prop it leads to (TrailRules.floorHeights). It takes the doorway itself, so trailDoor is
+-- not needed with it.
+FloorTrail.ROUND_FLAG = TrailRules.ROUND_FLAG
+FloorTrail.ROUND_SAMPLE = 2 -- studs between the ground checks with trailRound, so the cut at a prop is close to it
+FloorTrail.SLIM_FLAG = "goalSlim" -- (issue 2623) see FloorTrail.show's `slim`
+FloorTrail.ROUND_RADIUS = 4 -- studs back along each leg where a trailRound bend starts
 -- (issue 2326, Derek 2026-12-08: "Giant yellow arrow at the end is a little too obnoxious ... you can't even see
 -- anything") The marks over the spot are about a third of their old size, lower and see-through.
 FloorTrail.GOAL_SIZE = 40 -- px: the goal arrow's box (was 110; the plain arrow is PLAIN_SIZE)
@@ -84,6 +92,7 @@ local line: TrailLine.Handle? = nil -- the guide line drawn now (trailLine)
 local bent: TrailLine.LineHandle? = nil -- (trailDoor) the guide line through the doorway, in place of `line`
 local bentAt = 0 -- os.clock() of its last draw
 local shownPlain = false -- shown with `plain` (no goal marks), kept for a re-show on a switch change
+local soft = false -- (goalSlim) a goal's Go: the slim line and the small arrow over the spot, no floor ring
 local goal = false -- the spot is marked the goalArrow way (big arrow, bigger ring, both looks)
 local arrowHidden = false -- (onePointer) the pill pointer points at the pill here, so the arrow over the spot hides
 
@@ -142,22 +151,44 @@ local function groundAt(x: number, z: number, aboveY: number, params: RaycastPar
 	return lastGround
 end
 
--- The path from `a` to `b` (through `via`, a doorway, if given), a point every SAMPLE studs, each lifted from the
--- ground under it. Never below the ground at either end.
-local function groundPath(a: Vector3, via: Vector3?, b: Vector3): { Vector3 }
+-- The path through `corners` (the feet first, the spot last, a doorway or an aisle corner between), a point every
+-- SAMPLE studs, each lifted from the ground under it. Never below the ground at either end. With `onFloor`
+-- (trailRound) a sample over a prop's top is kept on the floor and the end stops at the prop it leads to.
+local function groundPath(corners: { Vector3 }, onFloor: boolean): { Vector3 }
 	local params = groundParams()
-	local top = math.max(a.Y, b.Y, if via then via.Y else a.Y)
-	local corners: { Vector3 } = if via then { a, via, b } else { a, b }
-	local out: { Vector3 } = {}
+	local top = corners[1].Y
+	for _, c in corners do
+		top = math.max(top, c.Y)
+	end
+	local sample = if onFloor then FloorTrail.ROUND_SAMPLE else FloorTrail.SAMPLE
+	local spots: { Vector3 } = {}
+	local heights: { number } = {}
+	local along: { number } = {}
+	local walked = 0
 	for i = 1, #corners - 1 do
 		local p, q = corners[i], corners[i + 1]
 		local length = Vector3.new(q.X - p.X, 0, q.Z - p.Z).Magnitude
-		local pieces = math.clamp(math.ceil(length / FloorTrail.SAMPLE), 1, FloorTrail.MAX_SAMPLES)
+		local pieces = math.clamp(math.ceil(length / sample), 1, FloorTrail.MAX_SAMPLES)
 		for k = if i == 1 then 0 else 1, pieces do
 			local t = k / pieces
 			local x, z = p.X + (q.X - p.X) * t, p.Z + (q.Z - p.Z) * t
-			table.insert(out, Vector3.new(x, groundAt(x, z, top, params) + FloorTrail.LIFT, z))
+			table.insert(spots, Vector3.new(x, 0, z))
+			table.insert(heights, groundAt(x, z, top, params))
+			table.insert(along, walked + length * t)
 		end
+		walked += length
+	end
+	if onFloor then
+		local toEnd: { number } = {}
+		for i, d in along do
+			toEnd[i] = walked - d
+		end
+		heights = TrailRules.floorHeights(heights, toEnd, corners[1].Y)
+	end
+	local out: { Vector3 } = {}
+	for i, h in heights do
+		local at = spots[i]
+		table.insert(out, Vector3.new(at.X, h + FloorTrail.LIFT, at.Z))
 	end
 	return out
 end
@@ -208,13 +239,34 @@ local function doorway(from: Vector3, to: Vector3): Vector3?
 	return WalkRules.doorVia(from, to, door.Position, door.LookVector)
 end
 
+-- The corners of the way from `from` to `to`: the feet first, the spot last. With trailRound in the walk-in spa
+-- through the doorway and round the counter (TrailRules.route, in the plot's own axes); else through the doorway alone
+-- (trailDoor) when the front wall is in the way. The second value is true with trailRound's floor rules.
+local function corners(from: Vector3, to: Vector3): ({ Vector3 }, boolean)
+	local slot = if SpaLayout.inside() then SpaLayout.slotOf(Players.LocalPlayer) else nil
+	if slot and LiveFlags.isOn(FloorTrail.ROUND_FLAG) then
+		local frame = SpaLayout.slotFrame(slot)
+		local out: { Vector3 } = {}
+		for i, p in TrailRules.route(frame:PointToObjectSpace(from), frame:PointToObjectSpace(to)) do
+			local world = frame:PointToWorldSpace(p)
+			-- the ends stay exactly where they were; the corners take the feet's height
+			out[i] = if i == 1 then from else Vector3.new(world.X, from.Y, world.Z)
+		end
+		out[#out] = to
+		return out, true
+	end
+	local door = doorway(from, to)
+	return if door then { from, door, to } else { from, to }, false
+end
+
 -- The ring on the floor round the spot and the arrow bobbing over it.
 local function drawSpot(target: Vector3, floorY: number, still: boolean)
 	local r = ring
 	if r then
 		r.CFrame = CFrame.new(target.X, floorY + 0.05, target.Z) * CFrame.Angles(0, 0, math.rad(90))
-		r.Transparency = if still
-			then 0.55
+		r.Transparency = if soft
+			then 1
+			elseif still then 0.55
 			else 0.55 + 0.2 * (0.5 + 0.5 * math.sin(clock * 2 * math.pi / 2.2))
 	end
 	local m = marker
@@ -237,8 +289,8 @@ local function draw(dt: number)
 		clock += dt
 	end
 	local from, floorY = feet()
-	-- (trailDoor) to the doorway first while the front wall is in the way
-	local lead = if from then doorway(from, target) or target else target
+	-- (trailDoor, trailRound) to the doorway or the counter's end first while a wall or the counter is in the way
+	local lead = if from then corners(from, target)[2] else target
 	local marks = if from
 		then TrailRules.marks(from, lead, floorY, if still then 0.5 else phase)
 		else {}
@@ -304,14 +356,20 @@ local function drawLine(dt: number)
 		dropLine()
 		return
 	end
-	local door = doorway(a, b)
+	local way, onFloor = corners(a, b)
+	if onFloor and #way > 2 then
+		-- (trailRound) wide round bends at the doorway and the counter's end before the ground samples: rounded
+		-- after sampling, a bend is only one sample spacing wide and looks jagged
+		way = TrailLine.smooth(way, FloorTrail.ROUND_RADIUS, 8)
+	end
 	-- (2326) every point on the ground under it, so a step or a kerb never hides the line
-	local path = groundPath(a, door, b)
+	local path = groundPath(way, onFloor)
 	if #path < 2 then
+		dropLine() -- (trailRound) close to the tub nothing is left outside it to draw
 		return
 	end
-	if door then
-		-- (trailDoor) two legs: to the doorway and on to the spot
+	if #way > 2 then
+		-- (trailDoor, trailRound) legs: to the doorway, round the counter and on to the spot
 		local straight = line
 		line = nil
 		if straight then
@@ -322,7 +380,7 @@ local function drawLine(dt: number)
 		if bent then
 			drawer = bent
 		else
-			drawer = TrailLine.new()
+			drawer = TrailLine.new(nil, soft)
 			bent = drawer
 			bentAt = now
 		end
@@ -335,7 +393,7 @@ local function drawLine(dt: number)
 	if drawn then
 		drawn.draw(path)
 	else
-		line = TrailLine.show(path)
+		line = TrailLine.show(path, soft)
 	end
 end
 
@@ -373,6 +431,7 @@ function FloorTrail.hide()
 	end
 	folder, ring, marker, arrows = nil, nil, nil, {}
 	goal = false
+	soft = false
 end
 
 -- The ring and the arrow that mark the spot, in folder `f`.
@@ -402,11 +461,16 @@ local function markSpot(f: Folder, target: Vector3)
 	box.Parent = gui
 	Icons.draw("Pointer", box)
 	gui.Enabled = not arrowHidden
+	if soft then
+		r.Transparency = 1 -- (goalSlim) the spot is up on the counter: a floor ring there would sit inside it
+	end
 	ring, marker = r, gui
 end
 
 -- `plain`: never the goalArrow marks (the opening's box has Motion-FX's own arrow, switch boxArrow, issue 1226).
-function FloorTrail.show(target: Vector3, plain: boolean?)
+-- `slim` (switch goalSlim, issue 2623): a goal's Go, a slight line and the small arrow over the spot (the first cat
+-- on the counter), with no floor ring.
+function FloorTrail.show(target: Vector3, plain: boolean?, slim: boolean?)
 	FloorTrail.hide()
 	local wantLine = LiveFlags.isOn(FloorTrail.LINE_FLAG)
 	if not (LiveFlags.isOn(FloorTrail.FLAG) or wantLine) then
@@ -415,6 +479,7 @@ function FloorTrail.show(target: Vector3, plain: boolean?)
 	spot = target
 	goal = LiveFlags.isOn(FloorTrail.GOAL_FLAG) and plain ~= true
 	shownPlain = plain == true
+	soft = slim == true and LiveFlags.isOn(FloorTrail.SLIM_FLAG)
 	phase, clock = 0, 0
 	if wantLine then
 		local f = Instance.new("Folder") -- kept so the feet's ray skips it, as with the chevrons
@@ -443,7 +508,7 @@ local function onSwitch()
 		return
 	end
 	if LiveFlags.isOn(FloorTrail.FLAG) or LiveFlags.isOn(FloorTrail.LINE_FLAG) then
-		FloorTrail.show(target, shownPlain) -- the other look, the same spot
+		FloorTrail.show(target, shownPlain, soft) -- the other look, the same spot
 	else
 		FloorTrail.hide()
 	end

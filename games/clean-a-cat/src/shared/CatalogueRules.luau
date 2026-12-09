@@ -465,4 +465,18 @@ function CatalogueRules.placements(
 	return out
 end
 
+-- (issue 2506) The name of the placed model of build `id` among `names` (the children of a plot's FOLDER), or nil
+-- when none stands yet. Placements are keyed "<id>_<spot>", so a catalogue build is never under its own id; the
+-- first spot in sorted order is picked so every device picks the same one.
+function CatalogueRules.pieceOf(id: string, names: { string }): string?
+	local prefix = `{id}_`
+	local best: string? = nil
+	for _, name in names do
+		if string.sub(name, 1, #prefix) == prefix and (best == nil or name < best) then
+			best = name
+		end
+	end
+	return best
+end
+
 return table.freeze(CatalogueRules)
