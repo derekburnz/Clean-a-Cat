@@ -39,7 +39,9 @@ export type MusicState = { track: string?, shuffle: boolean, tracks: { Playlist.
 -- A crossfade eases over three seconds (Derek 2026-12-09: "music etc fading well"), the same as the sky's fade
 -- between the spa and the town (Effects/Sky.FADE_SECONDS, issue 2583).
 local MUSIC_FADE = 3
-local MUSIC_EASE = TweenInfo.new(MUSIC_FADE, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
+local function musicEase(): TweenInfo
+	return TweenInfo.new(MUSIC_FADE, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
+end
 
 local Audio = {}
 
@@ -175,7 +177,7 @@ local function stopMusic()
 	musicSound = nil
 	musicTrack = nil
 	if old then
-		local fade = TweenService:Create(old, MUSIC_EASE, { Volume = 0 })
+		local fade = TweenService:Create(old, musicEase(), { Volume = 0 })
 		fade.Completed:Once(function()
 			old:Destroy()
 		end)
@@ -224,7 +226,7 @@ playTrack = function(track: string?)
 		musicEnded:Disconnect()
 	end
 	if old then
-		TweenService:Create(old, MUSIC_EASE, { Volume = 0 }):Play()
+		TweenService:Create(old, musicEase(), { Volume = 0 }):Play()
 		task.delay(MUSIC_FADE, function()
 			old:Destroy()
 		end)
@@ -241,7 +243,7 @@ playTrack = function(track: string?)
 	musicTrack = track
 	musicEnded = sound.Ended:Connect(playNextTrack)
 	sound:Play()
-	TweenService:Create(sound, MUSIC_EASE, { Volume = cue.volume }):Play()
+	TweenService:Create(sound, musicEase(), { Volume = cue.volume }):Play()
 	changed:Fire()
 end
 
