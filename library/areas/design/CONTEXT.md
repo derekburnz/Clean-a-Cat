@@ -5,6 +5,7 @@ One job: turn one `design` issue into a spec, numbers or a decision a builder ne
 ## Inputs
 - Working: the issue (Derek's words), `docs/design/clean-a-cat/gdd.md`, `docs/design/clean-a-cat/tuning.md`, `products.md`, the newest part of `docs/decisions.md`.
 - Reference, always: skill `gdd-onepager`.
+- Look specs (a screen, model or effect): the issue's Look skills field is REQUIRED (`rules.md` section 8); use `concept-visuals` and `ui-review`, and name the Blender package (github.com/EL4CTEO/blender-skills) in the build issue you file.
 - Reference, by kind of work: first session or tutorial `tutorial.md` here, then `library/areas/growth/playbooks/home-recommendations.md` and `library/areas/growth/playbooks/funnels.md`; prices, odds or anything sold `monetization-policy`, `roblox-policy-compliance`; a look or screen `library/areas/ui/CONTEXT.md` and `ui-review`; mood or graybox `concept-visuals`; Derek's decisions page `decisions-needed/README.md`.
 
 Do NOT load: code beyond the `Config` values you quote, other areas' folders.
