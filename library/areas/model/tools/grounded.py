@@ -7,8 +7,9 @@ assets/clean-a-cat/rbx/<Name>.model.json up from the ground instead: a part is h
 not. Child Models count too, so a door must reach the board through its hinge.
 
 Shapes are the ones Roblox draws: a block, a WedgePart, a Cylinder along its X, a Ball, and the ellipsoid of a
-SpecialMesh Sphere. All are convex, so two parts touch when no direction separates them by more than TOUCH: the gap
-is measured along each shape's own face directions and a spread of others, as rbx_bowfit.py does it.
+SpecialMesh Sphere at its drawn size (the Part's Size times the mesh's Scale). All are convex, so two parts touch
+when no direction separates them by more than TOUCH: the gap is measured along each shape's own face directions and
+a spread of others, as rbx_bowfit.py does it.
 
     python3 library/areas/model/tools/grounded.py CleanACat_Prop_AdventBoard [more names]
 
@@ -48,6 +49,9 @@ def _points(node):
     pos = np.array(cf["position"], dtype=float)
     size = np.array(p["Size"], dtype=float)
     mesh = any(c.get("className") == "SpecialMesh" for c in node.get("children", []))
+    for c in node.get("children", []):         # a solid ellipsoid's Part is smaller than what is drawn (rbx_export's
+        if c.get("className") == "SpecialMesh":    # ELLIPSOID_FIT): the mesh's Scale gives the drawn size back
+            size = size * np.array(c["properties"].get("Scale", [1.0, 1.0, 1.0]), dtype=float)
     if node["className"] == "WedgePart":       # full bottom, full back (+Z), the slope from the back's top to the front
         local = [(-.5, -.5, -.5), (.5, -.5, -.5), (.5, -.5, .5), (-.5, -.5, .5), (-.5, .5, .5), (.5, .5, .5)]
     elif mesh:

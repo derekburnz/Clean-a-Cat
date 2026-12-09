@@ -133186,6 +133186,8 @@
    "CleanACat_Area_TownRing",
    "CleanACat_Area_TownRing_Square",
    "CleanACat_Area_TownRing_Hills",
+   "CleanACat_Area_TownRing_HillsFar_Decor",
+   "CleanACat_Area_TownRing_Peaks_Decor",
    "CleanACat_Area_TownRing_Fountain",
    "CleanACat_Area_TownRing_Tub_Water",
    "CleanACat_Area_TownRing_Tub_Stream",
@@ -133196,6 +133198,7 @@
    "CleanACat_Area_TownRing_Greenery",
    "CleanACat_Area_TownRing_Flowers",
    "CleanACat_Area_TownRing_Glow",
+   "CleanACat_Area_TownRing_Bunting_Decor",
    "CleanACat_Area_TownRing_Gate1_Screen",
    "CleanACat_Area_TownRing_Gate2_Screen",
    "CleanACat_Area_TownRing_Gate3_Screen",
@@ -133204,18 +133207,18 @@
    "CleanACat_Area_TownRing_Gate6_Screen",
    "CleanACat_Area_TownRing_Barrier"
   ],
-  "triangles": 37032,
+  "triangles": 39416,
   "budget": 40000,
-  "parts": 1431,
+  "parts": 1772,
   "size_studs": {
-   "x": 720.0,
-   "y": 720.0,
-   "z": 59.9
+   "x": 1603.55,
+   "y": 1600.36,
+   "z": 563.2
   },
   "size_roblox": [
-   720.0,
-   59.9,
-   720.0
+   1603.55,
+   563.2,
+   1600.36
   ],
   "pivot": "base center (floor contact)",
   "front": "-Z in Roblox, the LookVector (Blender -Y)",
@@ -133226,17 +133229,18 @@
     "pivot"
    ],
    "qa_accepted": {
-    "back to back": 5,
+    "shared corners": 1,
+    "back to back": 8,
     "pivot off the floor": 1
    },
    "checks": {
-    "budget": "37032/40000 tris",
+    "budget": "39416/40000 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "21652 faces on swatch centers",
+    "uv": "22816 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
-    "pivot": "floor at z=-20.00 (want 0)",
-    "centered": "footprint center x=0.00 y=0.00",
+    "pivot": "floor at z=-387.23 (want 0)",
+    "centered": "footprint center x=0.00 y=-0.00",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
    }
@@ -133502,18 +133506,18 @@
    "CleanACat_Area_TownWinter_Lights_Decor",
    "CleanACat_Area_TownWinter_Lights_Glow"
   ],
-  "triangles": 23356,
+  "triangles": 22072,
   "budget": 30000,
-  "parts": 980,
+  "parts": 1165,
   "size_studs": {
-   "x": 716.0,
-   "y": 716.0,
-   "z": 74.99
+   "x": 1282.0,
+   "y": 1282.0,
+   "z": 204.02
   },
   "size_roblox": [
-   716.0,
-   74.99,
-   716.0
+   1282.0,
+   204.02,
+   1282.0
   ],
   "pivot": "base center (floor contact)",
   "front": "-Z in Roblox, the LookVector (Blender -Y)",
@@ -133524,16 +133528,17 @@
     "pivot"
    ],
    "qa_accepted": {
-    "back to back": 7,
+    "shared corners": 1,
+    "back to back": 10,
     "pivot off the floor": 1
    },
    "checks": {
-    "budget": "23356/30000 tris",
+    "budget": "22072/30000 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "13702 faces on swatch centers",
+    "uv": "12542 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
-    "pivot": "floor at z=-20.19 (want 0)",
+    "pivot": "floor at z=-140.29 (want 0)",
     "centered": "footprint center x=0.00 y=0.00",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
