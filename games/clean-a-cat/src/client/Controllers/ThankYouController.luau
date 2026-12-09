@@ -40,7 +40,7 @@ end
 
 -- Whether the speaker of `message` shows the heart.
 local function hasHeart(message: TextChatMessage): boolean
-	local source = message.TextSource
+	local source: TextSource? = message.TextSource
 	if source == nil or not LiveFlags.isOn(ThankYouRules.FLAG) then
 		return false
 	end
@@ -51,7 +51,9 @@ end
 function ThankYouController.Init(_controllers: { [string]: any }) end
 
 function ThankYouController.Start()
-	TextChatService.OnIncomingMessage = function(message: TextChatMessage): TextChatMessageProperties?
+	TextChatService.OnIncomingMessage = function(
+		message: TextChatMessage
+	): TextChatMessageProperties?
 		if not hasHeart(message) then
 			return nil
 		end

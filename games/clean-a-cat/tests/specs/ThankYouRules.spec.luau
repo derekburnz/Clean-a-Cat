@@ -70,12 +70,16 @@ return function()
 		it("waits between two prompts", function()
 			expect(ThankYouRules.mayPrompt(nil, NOON, nil, 100)).to.equal(true)
 			expect(ThankYouRules.mayPrompt(nil, NOON, 100, 101)).to.equal(false)
-			expect(ThankYouRules.mayPrompt(nil, NOON, 100, 100 + ThankYouRules.PROMPT_SECONDS)).to.equal(true)
+			expect(ThankYouRules.mayPrompt(nil, NOON, 100, 100 + ThankYouRules.PROMPT_SECONDS)).to.equal(
+				true
+			)
 		end)
 
 		it("keeps the cap low and the prompts slow", function()
 			expect(ThankYouRules.DAILY_MAX <= 5).to.equal(true)
-			expect(ThankYouRules.PROMPT_SECONDS >= 1 / ThankYouRules.REQUEST_PER_SECOND).to.equal(true)
+			expect(ThankYouRules.PROMPT_SECONDS >= 1 / ThankYouRules.REQUEST_PER_SECOND).to.equal(
+				true
+			)
 		end)
 
 		it("puts the gold heart before a buyer's name in chat only", function()
