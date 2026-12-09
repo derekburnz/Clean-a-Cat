@@ -40,6 +40,7 @@ SaleRules.REGULAR_PRODUCTS = table.freeze({
 	GachaOne = 49, -- (issue 2194) snow globe rolls x1, x5 and x10, event-gacha spec; Derek may change them
 	GachaFive = 229,
 	GachaTen = 449,
+	ThankYou = 25, -- the Thank You item (issue 2359, monetization-deep-dive pick 3): 12 on the sale (half, rounded down)
 }) :: { [string]: number }
 
 -- Keys the launch sale never cuts: 2x Coins is already the cheap first buy and stays at 10 (issue 2357, Derek
