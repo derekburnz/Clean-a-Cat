@@ -923,6 +923,7 @@ function Recap.build(root: Frame)
 	backdrop.Size = UDim2.fromScale(1.5, 1.5)
 	backdrop.BackgroundTransparency = 0.58
 	backdrop.BackgroundColor3 = BACKDROP
+	backdrop:SetAttribute("WarmDim", true) -- (warmTheme, issue 2543) a plain charcoal dim, not a purple tint
 	backdrop.Active = true
 
 	-- The screen scale goes on a see-through holder the size of the layer, scaled about the point the piece is

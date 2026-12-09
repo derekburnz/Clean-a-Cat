@@ -221,6 +221,7 @@ function Spotlight.build(root: Instance, keepClearOf: (() -> GuiObject?)?)
 		local dim = frame(`Dim{index}`, layer)
 		dim.BackgroundTransparency = DIM_SHOW
 		dim.BackgroundColor3 = DIM
+		dim:SetAttribute("WarmDim", true) -- (warmTheme, issue 2543) a plain charcoal dim, not a purple tint
 		dim.ZIndex = 8
 		table.insert(dims, dim)
 	end

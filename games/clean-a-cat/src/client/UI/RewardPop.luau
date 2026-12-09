@@ -169,6 +169,7 @@ function RewardPop.show(
 	back.Text = ""
 	back.AutoButtonColor = false
 	back.BackgroundColor3 = Kit.INK
+	back:SetAttribute("WarmDim", true) -- (warmTheme, issue 2543) a plain charcoal dim, not a purple tint
 	back.BackgroundTransparency = 1
 	back.BorderSizePixel = 0
 	back.Size = UDim2.fromScale(1, 1)
