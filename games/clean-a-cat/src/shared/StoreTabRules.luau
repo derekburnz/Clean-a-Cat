@@ -9,12 +9,13 @@
 --   Featured  the Starter Pack while its clock runs (one wide card), then the passes on the launch sale, then the
 --             two best passes not owned yet (ShopViewRules.FEATURE_ORDER)
 --   Passes    every pass but the coin boosts
---   Boosts    2x Coins and 3x Coins (BOOSTS)
+--   Boosts    2x, 3x and 4x Coins (BOOSTS)
 --   Crates    the Robux crate rows (CrateViewRules.shopRows, only while PolicyService allows paid random items). A tap
 --             opens the crate window with its chance list, where the buy button is: chances always show first (rule 9)
 --   CatPass   one card that opens the CatPass window, the one place to buy the paid track; only with catPass on
 --   Codes     the code box; only with the switch codes on (its own build)
 -- Pure, so tests/specs/StoreTabRules.spec.luau covers it.
+local Passes = require(script.Parent:WaitForChild("Passes"))
 local ShopViewRules = require(script.Parent:WaitForChild("ShopViewRules"))
 
 local StoreTabRules = {}
@@ -44,7 +45,7 @@ StoreTabRules.TABS = table.freeze({
 
 -- The passes on the Boosts tab: what pays more coins on every wash.
 StoreTabRules.BOOSTS =
-	table.freeze({ DoubleCoins = true, TripleCoins = true }) :: { [string]: boolean }
+	table.freeze({ DoubleCoins = true, TripleCoins = true, QuadCoins = true }) :: { [string]: boolean }
 
 -- kind: "pass" buys the pass (Roblox's prompt), "crate" opens the crate window on the shop crate, "starter" opens the
 -- Starter Pack window, "catpass" opens the CatPass window. `wide` is the Featured pack card, a whole row.
@@ -65,6 +66,7 @@ export type Input = {
 	crates: { { key: string, label: string, price: number, crates: number? } }, -- CrateViewRules.shopRows
 	starter: { price: number?, name: string }?, -- while the pack's clock runs, else nil
 	catPass: boolean, -- the CatPass is on
+	catPassPrice: number?, -- (shopLook) the season's paid track in Robux, when Roblox's price is known
 }
 
 type IsOn = (flag: string) -> boolean
@@ -251,6 +253,129 @@ function StoreTabRules.rows(entries: { Entry }, perRow: number): { { Entry } }
 		table.insert(out, row)
 	end
 	return out
+end
+
+-- Switch shopLook (issues 2335 and 2314, Derek 2026-12-08: "honestly make our store closer to the Catch a Cat Cafe
+-- design" and "right now, the shop, you have to scroll to see all the tabs"): the same tabs and cards, drawn the Cat
+-- Cafe way (UI/ShopLook). Every tab shows down the left with no scrolling (rail), Featured is one big card across the
+-- top and the three next under it (featuredLook), each card carries a gold tag with a real number (tagOf), and the
+-- pictures move gently (UI/ShopMotion). Client only; off by default.
+StoreTabRules.LOOK_FLAG = "shopLook"
+StoreTabRules.FEATURED_MOST = 4 -- the big card and three under it: Featured fits every screen with no scrolling
+
+-- What a pass adds, as a real number on a gold tag (monetization deep dive, pick 6: "value tags state real numbers,
+-- never best deal"). `isOn` swaps the Golden Sponge's number with spongeBig.
+local TAGS: { [string]: string } = {
+	DoubleCoins = "+100% coins",
+	TripleCoins = "+200% coins",
+	QuadCoins = "+300% coins",
+	GoldenSponge = "+20% coins",
+	SecondBuilder = "2 builds",
+	Lou = "+1 helper",
+	SecondPetSlot = "+1 pet",
+	StarterPack = "3 items",
+	CatPass = "30 levels",
+}
+StoreTabRules.TAGS = table.freeze(TAGS)
+
+function StoreTabRules.tagOf(key: string, isOn: IsOn?): string?
+	local tag = TAGS[key]
+	if tag and key == "GoldenSponge" then
+		return Passes.spongeText(tag, isOn) -- spongeBig: "+200% coins"
+	end
+	return tag
+end
+
+-- (shopLook) Featured, the Cat Cafe order (monetization deep dive, pick 6): the Starter Pack while its clock runs,
+-- then the next coin step (2x, 3x once 2x is owned, 4x once 3x is owned), then the CatPass, then the best passes
+-- not owned (ShopViewRules.FEATURE_ORDER, then shop order), FEATURED_MOST in all. The first is the big card. Owned
+-- and greyed passes never show here.
+function StoreTabRules.featuredLook(input: Input): { Entry }
+	local out: { Entry } = {}
+	local taken: { [string]: boolean } = {}
+	local function full(): boolean
+		return #out >= StoreTabRules.FEATURED_MOST
+	end
+	local function offer(card: ShopViewRules.Card)
+		if not full() and not card.owned and not card.locked and not taken[card.key] then
+			table.insert(out, passEntry(card))
+			taken[card.key] = true
+		end
+	end
+	local starter = input.starter
+	if starter then
+		table.insert(out, {
+			kind = "starter",
+			key = "StarterPack",
+			name = starter.name,
+			icon = "ShopStarterPet",
+			price = starter.price,
+			was = nil,
+			owned = false,
+			wide = true,
+		})
+	end
+	-- the next coin step: the first of the boosts in shop order not owned
+	for _, card in input.passes do
+		if StoreTabRules.BOOSTS[card.key] and not card.owned and not card.locked then
+			offer(card)
+			break
+		end
+	end
+	if input.catPass and not full() then
+		table.insert(out, {
+			kind = "catpass",
+			key = "CatPass",
+			name = "CatPass",
+			icon = "Paw",
+			price = input.catPassPrice,
+			was = nil,
+			owned = false,
+			wide = false,
+		})
+	end
+	for _, key in ShopViewRules.FEATURE_ORDER do
+		for _, card in input.passes do
+			if card.key == key and not StoreTabRules.BOOSTS[key] then
+				offer(card)
+			end
+		end
+	end
+	for _, card in input.passes do
+		if not StoreTabRules.BOOSTS[card.key] then
+			offer(card)
+		end
+	end
+	return out
+end
+
+-- (shopLook) The tab rail: `count` tabs in `room` design px of height, each ideally `want` tall, never under `least`
+-- (the 44 px tap), `gap` between. One column while they fit, at `want` or shrunk toward `least`; else two columns of
+-- round pictures. Returns the columns and each tab's height.
+function StoreTabRules.rail(
+	count: number,
+	room: number,
+	want: number,
+	least: number,
+	gap: number
+): (number, number)
+	if count <= 0 then
+		return 1, want
+	end
+	local function fits(columns: number, size: number): boolean
+		local rows = math.ceil(count / columns)
+		return rows * size + (rows - 1) * gap <= room
+	end
+	if fits(1, want) then
+		return 1, want
+	end
+	local shrunk = math.floor((room - (count - 1) * gap) / count)
+	if shrunk >= least then
+		return 1, math.min(shrunk, want)
+	end
+	local rows = math.ceil(count / 2)
+	local size = math.floor((room - (rows - 1) * gap) / rows)
+	return 2, math.max(least, math.min(size, want))
 end
 
 return table.freeze(StoreTabRules)

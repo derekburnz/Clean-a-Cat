@@ -13,6 +13,8 @@
 -- (achievementTitles with achievements, issue 2184) The owner's worn title (Player attribute SpaTitle, a TitleRules
 -- key set by the server) takes the bottom line's place in its own colour; titles are our own fixed names, so they
 -- need no filter either.
+-- (thankYouItem, issue 2359) A Thank You buyer (Player attribute ThankYouRules.ATTRIBUTE, set by the server) gets a
+-- gold heart at the right end of the card, the same after one buy or many; the two lines move over to make room.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
@@ -20,6 +22,7 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
+local ThankYouRules = require(Shared:WaitForChild("ThankYouRules"))
 local TitleRules = require(Shared:WaitForChild("TitleRules"))
 
 local FLAG = "spaSign"
@@ -45,6 +48,8 @@ local SIGN_SCALE = 0.8 -- the sign's size on this client with signFace on (1 is 
 local SIGN_LIFT = 0.5 -- studs the sign rises with signFace on; Sync-Agent tunes both with real pixels
 local FACE_WIDTH = 0.3 -- the headshot's share of the face's width
 local FACE_GAP = 0.04
+local HEART_NAME = "Heart"
+local HEART_WIDTH = 0.14 -- the heart's share of the face's width (thankYouItem)
 
 local SpaSignController = {}
 local thumbnails: { [number]: string } = {} -- user id to the picture's content id; "" while it loads or failed
@@ -52,6 +57,7 @@ local scaled: { [Model]: { scale: number, pivot: CFrame } } = {}
 
 local watched: { [Player]: RBXScriptConnection } = {}
 local titleWatched: { [Player]: RBXScriptConnection } = {}
+local heartWatched: { [Player]: RBXScriptConnection } = {}
 -- still listed while they leave; a strong table (a weak one on Instances can drop a player who still exists), each
 -- entry cleared once the leaver has gone
 local leaving: { [Player]: boolean } = {}
@@ -169,7 +175,8 @@ end
 local function placeText(gui: SurfaceGui, face: boolean)
 	local name, spa = gui:FindFirstChild("Name"), gui:FindFirstChild("Spa")
 	local left = if face then FACE_WIDTH + 2 * FACE_GAP else 0.06
-	local width = 1 - left - 0.06
+	local right = if gui:FindFirstChild(HEART_NAME) then HEART_WIDTH + FACE_GAP else 0.06
+	local width = 1 - left - right
 	for _, piece in { name, spa } do
 		if piece and piece:IsA("TextLabel") then
 			local label = piece :: TextLabel
@@ -212,6 +219,36 @@ local function drawFace(gui: SurfaceGui, content: string?)
 	end
 	(image :: ImageLabel).Image = content
 	placeText(gui, true)
+end
+
+-- (thankYouItem) The gold heart at the card's right end, or none.
+local function drawHeart(gui: SurfaceGui, show: boolean)
+	local heart = gui:FindFirstChild(HEART_NAME)
+	if not show then
+		if heart then
+			heart:Destroy()
+		end
+		return
+	end
+	if heart then
+		return
+	end
+	local label = Instance.new("TextLabel")
+	label.Name = HEART_NAME
+	label.AnchorPoint = Vector2.new(1, 0.5)
+	label.Position = UDim2.fromScale(1 - FACE_GAP / 2, 0.5)
+	label.Size = UDim2.fromScale(HEART_WIDTH, 0.7)
+	label.BackgroundTransparency = 1
+	label.Font = Enum.Font.FredokaOne
+	label.Text = ThankYouRules.HEART
+	label.TextColor3 = Color3.fromHex(ThankYouRules.GOLD)
+	label.TextWrapped = false
+	label.TextScaled = true
+	local edge = Instance.new("UIStroke")
+	edge.Thickness = 2
+	edge.Color = INK
+	edge.Parent = label
+	label.Parent = gui
 end
 
 -- The sign model drawn smaller and lifted on this client while signFace is on, and put back when it goes off.
@@ -282,6 +319,12 @@ local function draw(screen: BasePart, text: string, owner: Player?)
 	local made = screen:FindFirstChild(GUI_NAME)
 	if made and made:IsA("SurfaceGui") then
 		local face = LiveFlags.isOn(FACE_FLAG)
+		drawHeart(
+			made :: SurfaceGui,
+			owner ~= nil
+				and LiveFlags.isOn(ThankYouRules.FLAG)
+				and owner:GetAttribute(ThankYouRules.ATTRIBUTE) == true
+		)
 		drawFace(made :: SurfaceGui, if face then thumbnailOf(owner) else nil)
 	end
 end
@@ -325,6 +368,8 @@ local function watch(player: Player)
 			player:GetAttributeChangedSignal(SpaLayout.SLOT_ATTRIBUTE):Connect(refresh)
 		titleWatched[player] =
 			player:GetAttributeChangedSignal(TitleRules.ATTRIBUTE):Connect(refresh)
+		heartWatched[player] =
+			player:GetAttributeChangedSignal(ThankYouRules.ATTRIBUTE):Connect(refresh)
 	end
 	refresh()
 end
@@ -338,6 +383,8 @@ function SpaSignController.Start()
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. FACE_FLAG)
 		:Connect(refresh)
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. TitleRules.FLAG)
+		:Connect(refresh)
+	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. ThankYouRules.FLAG)
 		:Connect(refresh)
 	ReplicatedStorage:GetAttributeChangedSignal(SpaLayout.PLACED_ATTRIBUTE):Connect(refresh)
 	-- The street can reach this client a moment after the attribute that says it is placed, and a plot rebuilt or
@@ -387,6 +434,11 @@ function SpaSignController.Start()
 		titleWatched[player] = nil
 		if titleConnection then
 			titleConnection:Disconnect()
+		end
+		local heartConnection: RBXScriptConnection? = heartWatched[player]
+		heartWatched[player] = nil
+		if heartConnection then
+			heartConnection:Disconnect()
 		end
 		refresh() -- the leaver's sign goes back to the empty text
 		task.delay(LEAVING_KEEP, function()

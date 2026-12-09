@@ -2,12 +2,12 @@
 -- WindowTabs: picture tabs beside an open window, so a few windows read as one (switch hudQuick, issue 2193, Derek
 -- 2026-12-08: "what menus we can merge together into one button"; plan docs/design/clean-a-cat/features/hud-layout.md).
 -- The quick menu shows Shop, Build, Cats, Helpers and Claim, and the top bar Quests, Daily and the gear; the windows
--- they no longer have a button for are a tab of one that does: Pets and Looks in Cats, Supplies in Shop, the CatPass
--- and Trophies in Quests, the free cat in Claim. While a window of a group is open and two or more of its tabs may
--- show, a row of round picture tabs sits in its title band right after the title, the open one lit gold; a tap opens
--- that window (UI.open closes the other). In the band, not beside the card: a phone's Shop fills the screen and has
--- its own side tabs. A tab with something waiting has a red "!". Pictures only, so it works without reading. Nothing
--- opens by itself, and the UI never fires a remote.
+-- they no longer have a button for are a tab of one that does: Pets and Looks in Cats, Supplies in Shop (in Build with
+-- shopOnly, issue 2314), the CatPass and Trophies in Quests, the free cat in Claim. While a window of a group is open
+-- and two or more of its tabs may show, a row of round picture tabs sits in its title band right after the title, the
+-- open one lit gold; a tap opens that window (UI.open closes the other). In the band, not beside the card: a phone's
+-- Shop fills the screen and has its own side tabs. A tab with something waiting has a red "!". Pictures only, so it
+-- works without reading. Nothing opens by itself, and the UI never fires a remote.
 --
 --   WindowTabs.build(open)                open(window) runs on a tab's tap
 --   WindowTabs.add(lead, window, icon, shown)  adds a tab to `lead`'s group (a later feature's own window, e.g. the
@@ -34,7 +34,9 @@ local ALERT_RED = Color3.fromHex("E83A3A")
 export type Tab = { window: string, icon: string, shown: () -> boolean }
 
 local groups: { [string]: { Tab } } = {} -- by lead window, in order
-local leadOf: { [string]: string } = {} -- every tab's window to its group's lead
+-- every tab's window to its groups' leads, in the order added: a window may sit in two groups, each tab with its own
+-- `shown` (shopOnly, issue 2314: Supplies in Shop's group with the switch off, in Build's with it on)
+local leadsOf: { [string]: { string } } = {}
 
 local row: Frame? = nil -- the tabs now, in the open window's band
 local openFn: ((window: string) -> ())? = nil
@@ -48,12 +50,40 @@ function WindowTabs.add(lead: string, window: string, icon: string, shown: () ->
 		groups[lead] = group
 	end
 	table.insert(group, { window = window, icon = icon, shown = shown })
-	leadOf[window] = lead
+	local leads = leadsOf[window]
+	if leads == nil then
+		leads = {}
+		leadsOf[window] = leads
+	end
+	table.insert(leads, lead)
+end
+
+-- The lead of the group `window` shows in now: the first whose own tab for it may show (a lead is always its own
+-- group's), else the first it was added to.
+local function leadNow(window: string): string?
+	local leads = leadsOf[window]
+	if leads == nil then
+		return nil
+	end
+	for _, lead in leads do
+		if lead == window then
+			return lead
+		end
+		local group: { Tab }? = groups[lead]
+		if group then
+			for _, tab in group do
+				if tab.window == window and tab.shown() then
+					return lead
+				end
+			end
+		end
+	end
+	return leads[1]
 end
 
 -- The lead window of `window`'s tab group, or nil for a window in no group (UI/Window keeps a group's place).
 function WindowTabs.lead(window: string): string?
-	return leadOf[if window == "IndexTabs" then "CatIndex" else window]
+	return leadNow(if window == "IndexTabs" then "CatIndex" else window)
 end
 
 function WindowTabs.waitingFrom(fn: (window: string) -> boolean)
@@ -164,7 +194,7 @@ function WindowTabs.show(window: string, frame: GuiObject)
 	if not LiveFlags.isOn(WindowTabs.FLAG) then
 		return
 	end
-	local lead = leadOf[window]
+	local lead = leadNow(window)
 	local group = if lead then groups[lead] else nil
 	if group == nil then
 		return

@@ -12,6 +12,7 @@ its own, different in shape and colour at card size and never only by a small ta
   shop_Tool_<Id>      the tool's own model
   shop_Bow_<Tier>     that tier's bow (Silk the double bow, Satin the royal bow, Golden the golden bow)
   shop_Coins2x        two stacks of coins and "2x"; shop_Coins3x a chest brimming with coins and "3x"
+  shop_Coins4x        a mint wagon on big wheels heaped high with coins and "4x" (#2368)
   shop_Crate1         one pet crate; shop_Crate5 a stack of five and "x5"
   shop_Crate<Kind>    one crate of each kind (#1937): Bubble, Garden, Royal, Star and Gift
   shop_Finish<n>      a stopwatch in its tier's colour, the hand further round each tier, with the tier's time
@@ -203,6 +204,47 @@ def coins3(mat, makers):
     sparkle(s, (-1.5, -D / 2, H + 1.35), 0.34)
     sparkle(s, (0.2, -D / 2, H + 1.7), 0.26, WHITE)
     sparkle(s, (1.75, -D / 2, H + 1.0), 0.22)
+    objs.append(s.finalize("CleanACat_Sparkles", mat, bevel=0))
+    return objs
+
+
+def coins4(mat, makers):
+    """A low mint wagon on big wheels, heaped high over the brim with coins, and "4x" (#2368). Boxy and wide, so it
+    reads apart from the 2x stacks and the 3x chest at card size and passes the image gate's silhouette rule; the
+    heap is the tallest of the three, as it pays the most."""
+    b = common.Builder()
+    W, D, H, LIFT = 2.9, 1.7, 0.85, 0.5
+    b.box_base((0, 0, LIFT), (W, D, H), "spa_mint", bevel=False)                         # the wagon's tub
+    b.box_base((0, 0, LIFT + H - 0.01), (W + 0.12, D + 0.12, 0.16), "cream", bevel=False)  # its rim
+    for x in (-W / 2 + 0.3, W / 2 - 0.3):                                                # gold bands
+        b.box_base((x, 0, LIFT - 0.01), (0.24, D + 0.06, H + 0.02), "gold_mid", bevel=False)
+    wheel = Matrix.Rotation(math.pi / 2, 3, "X")                                         # axles along Y
+    for x in (-W / 2 + 0.55, W / 2 - 0.55):
+        for y in (-D / 2 - 0.12, D / 2 + 0.12):
+            b.cyl((x, y, 0.5), 0.5, 0.2, "dark_wood", segments=20, bevel=False, rot=wheel)
+            b.cyl((x, y + (0.06 if y > 0 else -0.06), 0.5), 0.18, 0.14, "gold_light", segments=12, bevel=False,
+                  rot=wheel)
+    top = LIFT + H + 0.1
+    A, B, TALL = W * 0.5, D * 0.5, 1.35                                                  # the heap's half sizes
+    i = 0
+    for row, y in enumerate((-0.6, -0.2, 0.2, 0.55)):
+        for x in [(-1.2 + 0.4 * k + 0.2 * (row % 2)) for k in range(7)]:
+            r = (x / A) ** 2 + (y / B) ** 2
+            if r < 0.95:
+                z = TALL * math.sqrt(1 - r)
+                shop_art._coin(b, (x, y, top + z - 0.1), (0.55 * math.sin(i * 1.7), 0.55 * math.cos(i * 1.1)), i * 0.8)
+                i += 1
+    shop_art._coin(b, (0.0, -0.15, top + TALL), (0.2, 0.1), 0.4)                         # the one on top
+    for k, x in enumerate((-1.9, 1.95)):                                                 # spilled in front
+        shop_art._coin(b, (x, -D / 2 - 0.5, 0.09), (0, 0), AZ + k)
+    fill = common.Builder()
+    fill.sphere((0, 0, top - 0.15), 1.0, "gold_mid", segments=24, rings=12, scale=(A * 0.92, B * 0.9, TALL))
+    objs = [b.finalize("CleanACat_CoinWagon", mat, bevel=0), fill.finalize("CleanACat_CoinWagonFill", mat, bevel=0)]
+    objs += word("4x", 1.6, (0.95, -D / 2 - 1.0, 0.35), mat)
+    s = common.Builder()
+    sparkle(s, (-1.55, -D / 2, top + 1.3), 0.34)
+    sparkle(s, (0.75, -D / 2, top + 1.75), 0.26, WHITE)
+    sparkle(s, (1.7, -D / 2, top + 0.7), 0.22)
     objs.append(s.finalize("CleanACat_Sparkles", mat, bevel=0))
     return objs
 
@@ -448,6 +490,7 @@ SHOTS = {
     "shop_Bow_Golden": bow("Golden", 3),
     "shop_Coins2x": coins2,
     "shop_Coins3x": coins3,
+    "shop_Coins4x": coins4,
     "shop_Crate1": crates(1),
     "shop_Crate5": crates(5),
     **{"shop_Crate" + k: crate_kind(m) for k, m in CRATE_KINDS.items()},

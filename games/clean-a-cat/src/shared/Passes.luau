@@ -17,6 +17,11 @@
 -- The coin ladder (issue 1031, Derek 2026-11-27: "2x/3x coins ... make 3x appear when 2x is purchased"): 3x Coins
 -- (TripleCoins) is offered only once 2x Coins is owned, with the switch coinLadder on (Passes.offered), and takes the
 -- place of 2x on a hand wash (3 times, never 6). It always works once owned, switch or not.
+--
+-- 4x Coins (QuadCoins, issue 2368; docs/design/clean-a-cat/features/coin-ladder.md) is the next rung: offered only
+-- once 3x Coins is owned, with the switch quadCoins on, and it pays 4 times in place of 3x (never 12). Like 3x it
+-- always works once owned. Its id is 0 until the pass is made on that experience, so until then it has no card and the
+-- server never prompts it.
 
 local Products = require(script.Parent:WaitForChild("Products"))
 
@@ -37,6 +42,7 @@ Passes.IDS_BY_GAME = table.freeze({
 	[Products.DEV_GAME_ID] = table.freeze({
 		DoubleCoins = 2098734880,
 		TripleCoins = 2101069385, -- 3x Coins, made by store-setup 2026-11-27 (issue 1031)
+		QuadCoins = 2114591305, -- 4x Coins, made by store-setup 2026-12-09 at 79 (issue 2368)
 		SecondBuilder = 2098968783,
 		GoldenSponge = 2102105899,
 		Lou = 2100252843,
@@ -46,6 +52,7 @@ Passes.IDS_BY_GAME = table.freeze({
 		DoubleCoins = 2114369198, -- made in Creator Hub 2026-12-08 at 10 Robux (issue 2357)
 		-- the rest made by store-setup.yml on 2026-12-08 (issue 2381)
 		TripleCoins = 2114677266,
+		QuadCoins = 0, -- 4x Coins (issue 2368): made only on Derek's word
 		SecondBuilder = 2115019247,
 		GoldenSponge = 2112991239,
 		Lou = 2114303280,
@@ -57,6 +64,7 @@ Passes.IDS_BY_GAME = table.freeze({
 Passes.NONE = table.freeze({
 	DoubleCoins = 0, -- 2x Coins (SaleRules.REGULAR_PASSES)
 	TripleCoins = 0, -- 3x Coins, offered once 2x is owned
+	QuadCoins = 0, -- 4x Coins, offered once 3x is owned (quadCoins)
 	SecondBuilder = 0, -- Second Builder (299)
 	GoldenSponge = 0, -- Golden Sponge (99)
 	Lou = 0, -- Extra Worker, Lou the third helper (249)
@@ -73,6 +81,7 @@ Passes.PRICE_IDS =
 Passes.KEYS = table.freeze({
 	"DoubleCoins",
 	"TripleCoins",
+	"QuadCoins",
 	"SecondBuilder",
 	"GoldenSponge",
 	"Lou",
@@ -87,6 +96,10 @@ Passes.INFO = table.freeze({
 	TripleCoins = table.freeze({
 		name = "3x Coins",
 		text = "Every cat you wash by hand pays triple, in place of double",
+	}) :: Info,
+	QuadCoins = table.freeze({
+		name = "4x Coins",
+		text = "Every cat you wash by hand pays 4 times, in place of triple",
 	}) :: Info,
 	SecondBuilder = table.freeze({
 		name = "Second Builder",
@@ -107,7 +120,9 @@ Passes.INFO = table.freeze({
 -- Hand wash pay (tuning worker.doubleCoins: hand washes only, never a worker's pay or the tip jar).
 Passes.DOUBLE_TIMES = 2
 Passes.TRIPLE_TIMES = 3 -- 3x Coins, in place of DOUBLE_TIMES (never both)
+Passes.QUAD_TIMES = 4 -- 4x Coins, in place of TRIPLE_TIMES (the highest owned pays, never a product)
 Passes.LADDER_FLAG = "coinLadder"
+Passes.QUAD_FLAG = "quadCoins" -- 4x Coins is offered (issue 2368)
 Passes.SPONGE_TIMES = 1.2
 -- Switch spongeBig (issue 1938, Derek 2026-12-06: "make the golden sponge pass much better should be +200% coins for
 -- every cat you wash by hand to entice people who actually play the game and wash to buy it over buying 2x coins";
@@ -127,8 +142,10 @@ Passes.ALL_FLAG = "coinsAll"
 Passes.ALL_WORDS = table.freeze({
 	["Every cat you wash by hand pays double"] = "Every cat washed in your spa pays double",
 	["Every cat you wash by hand pays triple, in place of double"] = "Every cat washed in your spa pays triple, in place of double",
+	["Every cat you wash by hand pays 4 times, in place of triple"] = "Every cat washed in your spa pays 4 times, in place of triple",
 	["Double coins on cats you wash by hand"] = "Double coins on every cat in your spa",
 	["Triple coins on hand washes, in place of 2x"] = "Triple coins on every cat, in place of 2x",
+	["4x coins on hand washes, in place of 3x"] = "4x coins on every cat, in place of 3x",
 }) :: { [string]: string }
 
 -- A card's words about 2x or 3x Coins as the switch has them (`isOn` is LiveFlags.isOn; nil is off). Any other words
@@ -140,17 +157,26 @@ function Passes.coinsText(text: string, isOn: ((flag: string) -> boolean)?): str
 	return Passes.ALL_WORDS[text] or text
 end
 
+-- How many times a wash pays with the coin passes a player owns: the highest rung owned (4x, else 3x, else 2x), 1
+-- with none. The rungs never multiply each other (issue 2368: 4x pays 4 times, never 4 x 3 x 2).
+function Passes.coinTimes(owns: (key: string) -> boolean): number
+	if owns("QuadCoins") then
+		return Passes.QUAD_TIMES
+	elseif owns("TripleCoins") then
+		return Passes.TRIPLE_TIMES
+	elseif owns("DoubleCoins") then
+		return Passes.DOUBLE_TIMES
+	end
+	return 1
+end
+
 -- (coinsAll) The extra coins 2x or 3x Coins add to a helper's wash that paid `coins`: as much again, or twice as much
--- again with 3x. 0 with neither pass or with the switch off (`all` false).
+-- again with 3x (three times as much again with 4x). 0 with no coin pass or with the switch off (`all` false).
 function Passes.helperExtra(coins: number, owns: (key: string) -> boolean, all: boolean?): number
 	if not all or coins ~= coins or coins <= 0 then
 		return 0
 	end
-	local share = if owns("TripleCoins")
-		then Passes.TRIPLE_TIMES - 1
-		elseif owns("DoubleCoins") then Passes.DOUBLE_TIMES - 1
-		else 0
-	return math.floor(coins * share + 0.5)
+	return math.floor(coins * (Passes.coinTimes(owns) - 1) + 0.5)
 end
 
 -- The pass id for `key`, or nil while it is not created (0) or unknown.
@@ -178,19 +204,24 @@ function Passes.keyOf(id: number): string?
 	return nil
 end
 
--- Whether the shop offers pass `key` now. The coin ladder shows one rung: 2x Coins until 3x is offered; 3x Coins
--- only while coinLadder is on and 2x is owned (or 3x is owned already, so its card says Owned), and then in 2x's
--- place, as it pays in its place. Every other pass always.
+-- Whether the shop offers pass `key` now; PassService.onRequest refuses any pass this says no to. The coin ladder
+-- shows one rung: 2x Coins until 3x is offered; 3x Coins only while coinLadder is on and 2x is owned (or 3x is owned
+-- already, so its card says Owned), and then in 2x's place, as it pays in its place; 4x Coins only while quadCoins is
+-- on and 3x is owned (or 4x is owned already), and then in 3x's place. Every other pass always.
 function Passes.offered(
 	key: string,
 	owns: (key: string) -> boolean,
 	isOn: (flag: string) -> boolean
 ): boolean
-	local triple = owns("TripleCoins") or (isOn(Passes.LADDER_FLAG) and owns("DoubleCoins"))
-	if key == "TripleCoins" then
+	local quad = owns("QuadCoins") or (isOn(Passes.QUAD_FLAG) and owns("TripleCoins"))
+	local triple = not quad
+		and (owns("TripleCoins") or (isOn(Passes.LADDER_FLAG) and owns("DoubleCoins")))
+	if key == "QuadCoins" then
+		return quad
+	elseif key == "TripleCoins" then
 		return triple
 	elseif key == "DoubleCoins" then
-		return not triple
+		return not quad and not triple
 	end
 	return true
 end
@@ -202,14 +233,17 @@ end
 Passes.SIDE_FLAG = "coinSideBySide"
 
 -- Whether the shop draws a card for pass `key`. Without coinSideBySide this is Passes.offered; with it (and the
--- ladder on) both rungs show, except 2x once 3x is owned, as 3x pays in its place.
+-- ladder on) both rungs show, except 2x once 3x is owned, as 3x pays in its place. 4x Coins is never greyed: it shows
+-- as Passes.offered says, and once it shows it takes the place of both.
 function Passes.shown(
 	key: string,
 	owns: (key: string) -> boolean,
 	isOn: (flag: string) -> boolean
 ): boolean
-	if isOn(Passes.SIDE_FLAG) and isOn(Passes.LADDER_FLAG) then
-		if key == "DoubleCoins" then
+	if key ~= "QuadCoins" and isOn(Passes.SIDE_FLAG) and isOn(Passes.LADDER_FLAG) then
+		if Passes.offered("QuadCoins", owns, isOn) then
+			return key ~= "DoubleCoins" and key ~= "TripleCoins"
+		elseif key == "DoubleCoins" then
 			return not owns("TripleCoins")
 		end
 		return true
@@ -230,31 +264,23 @@ function Passes.locked(
 		and not Passes.offered(key, owns, isOn)
 end
 
--- The most cards the shop shows at once: every pass but one rung of the coin ladder (six with coinSideBySide).
+-- The most cards the shop shows at once: every pass but one rung of the three step coin ladder (six with
+-- coinSideBySide).
 Passes.SHOP_CARDS = 5
 
 -- The extra coins the pay passes add to a hand wash that paid `coins`: 2x Coins doubles it (3x Coins triples it in
--- its place) and the Golden Sponge adds 20%, one on top of the other (2x and the sponge give 2.4 times, 3x and the
--- sponge 3.6). 0 with none. `big` (switch spongeBig): the sponge adds SPONGE_BIG and the shares add.
+-- its place, 4x Coins pays 4 times in the place of both) and the Golden Sponge adds 20%, one on top of the other (2x
+-- and the sponge give 2.4 times, 3x and the sponge 3.6, 4x and the sponge 4.8). 0 with none. `big` (switch
+-- spongeBig): the sponge adds SPONGE_BIG and the shares add (4x and the sponge 6 times).
 function Passes.handExtra(coins: number, owns: (key: string) -> boolean, big: boolean?): number
 	if big then
-		local share = 0
-		if owns("TripleCoins") then
-			share += Passes.TRIPLE_TIMES - 1
-		elseif owns("DoubleCoins") then
-			share += Passes.DOUBLE_TIMES - 1
-		end
+		local share = Passes.coinTimes(owns) - 1
 		if owns("GoldenSponge") then
 			share += Passes.SPONGE_BIG
 		end
 		return math.max(0, math.floor(coins * share + 0.5))
 	end
-	local times = 1
-	if owns("TripleCoins") then
-		times *= Passes.TRIPLE_TIMES
-	elseif owns("DoubleCoins") then
-		times *= Passes.DOUBLE_TIMES
-	end
+	local times = Passes.coinTimes(owns)
 	if owns("GoldenSponge") then
 		times *= Passes.SPONGE_TIMES
 	end
@@ -274,6 +300,8 @@ end
 
 -- Every recap line handLine can give, for the client's check of a recap.
 Passes.LINES = table.freeze({
+	"4x Coins and Golden Sponge",
+	"4x Coins",
 	"3x Coins and Golden Sponge",
 	"3x Coins",
 	"2x Coins and Golden Sponge",
@@ -284,7 +312,9 @@ Passes.LINES = table.freeze({
 -- The recap line's words for the pay passes a player owns, or nil with neither.
 function Passes.handLine(owns: (key: string) -> boolean): string?
 	local triple, double, sponge = owns("TripleCoins"), owns("DoubleCoins"), owns("GoldenSponge")
-	if triple then
+	if owns("QuadCoins") then
+		return if sponge then "4x Coins and Golden Sponge" else "4x Coins"
+	elseif triple then
 		return if sponge then "3x Coins and Golden Sponge" else "3x Coins"
 	elseif double and sponge then
 		return "2x Coins and Golden Sponge"

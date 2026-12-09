@@ -122,4 +122,78 @@ return function()
 			expect(StoreTabRules.perRow(false)).to.equal(3)
 		end)
 	end)
+
+	describe("StoreTabRules shopLook (issue 2335)", function()
+		it("is off by default", function()
+			expect(LiveFlags.OFF_BY_DEFAULT[StoreTabRules.LOOK_FLAG]).to.equal(true)
+		end)
+
+		it("orders Featured: pack, next coin step, CatPass, best passes, four at most", function()
+			local list = {
+				card("DoubleCoins"),
+				card("TripleCoins"),
+				card("SecondBuilder"),
+				card("GoldenSponge", false, 198),
+				card("Lou", true),
+				card("SecondPetSlot"),
+			}
+			list[2].locked = true
+			local input: StoreTabRules.Input = {
+				passes = list,
+				crates = {},
+				starter = { price = 199, name = "Pack" },
+				catPass = true,
+				catPassPrice = 299,
+			}
+			local first = StoreTabRules.featuredLook(input)
+			expect(table.concat(keys(first), ",")).to.equal(
+				"StarterPack,DoubleCoins,CatPass,SecondBuilder"
+			)
+			expect(first[3].price).to.equal(299)
+			input.starter = nil
+			input.catPass = false
+			expect(table.concat(keys(StoreTabRules.featuredLook(input)), ",")).to.equal(
+				"DoubleCoins,SecondBuilder,GoldenSponge,SecondPetSlot"
+			)
+			-- 2x owned: 3x is the next step; owned passes never show
+			list[1].owned = true
+			list[2].locked = nil
+			list[3].owned = true
+			expect(table.concat(keys(StoreTabRules.featuredLook(input)), ",")).to.equal(
+				"TripleCoins,GoldenSponge,SecondPetSlot"
+			)
+			expect(#StoreTabRules.featuredLook({ passes = {}, crates = {}, catPass = false })).to.equal(
+				0
+			)
+		end)
+
+		it("tags real numbers only", function()
+			expect(StoreTabRules.tagOf("DoubleCoins")).to.equal("+100% coins")
+			expect(StoreTabRules.tagOf("GoldenSponge", only({}))).to.equal("+20% coins")
+			expect(StoreTabRules.tagOf("GoldenSponge", only({ spongeBig = true }))).to.equal(
+				"+200% coins"
+			)
+			expect(StoreTabRules.tagOf("Nothing")).to.equal(nil)
+			for _, words in StoreTabRules.TAGS do
+				expect(string.find(string.lower(words), "best", 1, true)).to.equal(nil)
+				expect(string.find(words, "%d") ~= nil).to.equal(true)
+			end
+		end)
+
+		it("fits every tab on the rail with no scrolling, each a full tap", function()
+			-- a wide screen: six pills in one column at their size
+			expect(select(1, StoreTabRules.rail(6, 428, 50, 44, 10))).to.equal(1)
+			expect(select(2, StoreTabRules.rail(6, 428, 50, 44, 10))).to.equal(50)
+			-- a small phone: six 59 px pictures do not fit one column of 308, so two columns of three
+			local columns, size = StoreTabRules.rail(6, 308, 59, 59, 6)
+			expect(columns).to.equal(2)
+			expect(size).to.equal(59)
+			expect(3 * size + 2 * 6 <= 308).to.equal(true)
+			-- a little short: one column, shrunk but never under the tap
+			local c2, s2 = StoreTabRules.rail(4, 220, 60, 44, 6)
+			expect(c2).to.equal(1)
+			expect(s2 >= 44 and 4 * s2 + 3 * 6 <= 220).to.equal(true)
+			expect(select(1, StoreTabRules.rail(0, 100, 50, 44, 6))).to.equal(1)
+		end)
+	end)
 end
