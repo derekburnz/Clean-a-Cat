@@ -39,6 +39,8 @@ Every path is from this repo's root: library files start with `library/`, game f
 
 An issue that spans areas goes to its first pipeline step (design, then build, then review, then QA). No thread signs off its own work.
 
+**Look issues** (model, store-art, ui, vfx, animation, look design) carry a required `Look skills` field naming the skills and tools that keep the result clean: the EL4CTEO Blender skill package for models and pictures (github.com/EL4CTEO/blender-skills), `ui-review` and `roblox-gui` for UI. The area `CONTEXT.md` lists them and `library/_shared/rules.md` section 8 states the rule.
+
 **Code map.** `library/_shared/code-map.md` lists the real files for each feature. The issue's Files field comes from it. A task thread that finds the issue's files were wrong corrects the map in its PR (one line, same PR). A new feature adds its line as a new file in `library/_shared/code-map/` (issue 2246), never an append.
 
 **Closing issues.** Every PR body says `Closes #N` for the issue it finishes, so GitHub closes it on merge. A PR that finishes only part says `Part of #N` and leaves the rest written under Where it stands. Sync-Agent sweeps for open issues whose work has merged and closes them.

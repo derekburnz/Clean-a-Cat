@@ -4,7 +4,7 @@ One job: build or fix one `model` or `store-art` picture issue with the Python g
 
 ## Inputs
 - Working: the issue, `docs/art/style-guide.md` (the state of every model), the generator for that family in `assets/clean-a-cat/blender/`.
-- Reference, always: skills `asset-pipeline`, `blender-core` (routes to the other Blender skills), `blender-asset-qa`. The whole Blender skill package is REQUIRED on every model issue (Derek, 2026-12-08: top quality models are a main focus); a model thread may run on a higher model.
+- Reference, always: skills `asset-pipeline`, `blender-core` (routes to the other Blender skills), `blender-asset-qa`. The whole Blender skill package (github.com/EL4CTEO/blender-skills, copied into `.claude/skills/`) is REQUIRED on every model issue (Derek, 2026-12-08: top quality models are a main focus); a model thread may run on a higher model.
 - Quality reference: Derek's own Catch a Cat Cafe repo (github.com/derekburnz/Cat-Cafe, public; `git clone --depth 1 --filter=blob:none --sparse https://github.com/derekburnz/Cat-Cafe.git` then `git sparse-checkout set assets/cat-cafe/blender`): cats.py, shopcats.py, npc.py, street.py, townbuildings.py, areakit.py, plot.py, leaderboards.py. It is his own game and models: copy designs and construction freely.
 - Reference, by kind of work: export to Roblox `blender-to-roblox`; too heavy `blender-game-optimization`; UVs `blender-retopology-uv`; rough concepts `concept-visuals`; free assets `find-resources` and `roblox-creator-store-security-audit`; store pictures `roblox-publishing-discovery` and `library/areas/growth/playbooks/home-recommendations.md`; any picture for upload `library/areas/review-qa/image-gate.md`. Check derekburnz/Roblox-Asset-Library first (`asset-library-reuse.md` here).
 
