@@ -481,7 +481,9 @@ return function()
 				expect(tier.stars).to.equal(CatRules.TIERS[index].stars)
 				expect(CatRules.chancesAt(steps * 2 + index)).to.equal(tier.chances)
 				expect(CatRules.tierStep(steps * 2 + index)).to.equal(index)
-				expect(CatRules.nextTierStars(steps * 2 + index)).to.equal(CatRules.nextTierStars(index))
+				expect(CatRules.nextTierStars(steps * 2 + index)).to.equal(
+					CatRules.nextTierStars(index)
+				)
 				-- the board's lines and a roll just inside each line agree
 				local edge = 0
 				for _, line in CatRules.boardLines(steps * 2 + index) do

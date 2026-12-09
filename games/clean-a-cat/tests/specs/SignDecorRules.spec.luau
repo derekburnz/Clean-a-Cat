@@ -34,18 +34,15 @@ return function()
 		it(
 			"adds a trim for each owned Winter Bells look, in the fixed order, and ignores the rest",
 			function()
-				local ids = SignDecorRules.decor(
-					{ SpaSign1 = true },
-					{
-						"LitTree",
-						"SantaHat",
-						"Wreath",
-						"GingerbreadCounter",
-						"Jingle",
-						"StringLights",
-						"SnowyRoof",
-					}
-				)
+				local ids = SignDecorRules.decor({ SpaSign1 = true }, {
+					"LitTree",
+					"SantaHat",
+					"Wreath",
+					"GingerbreadCounter",
+					"Jingle",
+					"StringLights",
+					"SnowyRoof",
+				})
 				expect(table.concat(ids, ",")).to.equal("Flowers,Wreath,Lights,Icicles,Pine")
 			end
 		)

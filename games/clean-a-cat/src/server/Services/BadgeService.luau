@@ -74,7 +74,9 @@ local function plainTier(stars: number, stations: { [string]: boolean }): number
 		return SpaTierRules.tier(stations)
 	end
 	return CatRules.tierFor(stars, function(flag: string): boolean
-		return flag ~= CatRules.RARE_MORE_FLAG and flag ~= CatRules.BALANCE_FLAG and LiveFlags.isOn(flag)
+		return flag ~= CatRules.RARE_MORE_FLAG
+			and flag ~= CatRules.BALANCE_FLAG
+			and LiveFlags.isOn(flag)
 	end)
 end
 
