@@ -122,7 +122,11 @@ function GamepadNav.start(windows: { [string]: Frame }, close: (name: string) ->
 	local openName: string? = nil
 	local bound = false
 
-	local function back(_action: string, state: Enum.UserInputState, _input: InputObject): Enum.ContextActionResult
+	local function back(
+		_action: string,
+		state: Enum.UserInputState,
+		_input: InputObject
+	): Enum.ContextActionResult
 		local name = openName
 		if state ~= Enum.UserInputState.Begin or name == nil or not on() then
 			return Enum.ContextActionResult.Pass
@@ -222,7 +226,8 @@ function GamepadNav.start(windows: { [string]: Frame }, close: (name: string) ->
 			current = window
 		end
 	end
-	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. GamepadNav.FLAG):Connect(refresh)
+	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. GamepadNav.FLAG)
+		:Connect(refresh)
 	Comfort.onInputChanged(function()
 		local name = openName
 		local window = if name then windows[name] else nil

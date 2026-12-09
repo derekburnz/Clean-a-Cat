@@ -57,7 +57,9 @@ return function()
 		end)
 
 		it("skips empty boxes and gives nil for nothing", function()
-			expect(GamepadNavViewRules.pick({ { x = 110, y = 60, w = 0, h = 0 } }, WINDOW)).to.equal(nil)
+			expect(GamepadNavViewRules.pick({ { x = 110, y = 60, w = 0, h = 0 } }, WINDOW)).to.equal(
+				nil
+			)
 			expect(GamepadNavViewRules.pick({}, WINDOW)).to.equal(nil)
 		end)
 	end)

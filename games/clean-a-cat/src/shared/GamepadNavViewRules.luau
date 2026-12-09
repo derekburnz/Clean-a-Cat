@@ -19,7 +19,14 @@ GamepadNavViewRules.ROW = 12 -- px: tops this close count as one row
 GamepadNavViewRules.CATCHER = 0.8 -- share of the window's width and height a tap catcher covers
 
 export type Box = { x: number, y: number, w: number, h: number }
-export type Candidate = { x: number, y: number, w: number, h: number, marked: boolean?, close: boolean? }
+export type Candidate = {
+	x: number,
+	y: number,
+	w: number,
+	h: number,
+	marked: boolean?,
+	close: boolean?,
+}
 
 function GamepadNavViewRules.before(a: Box, b: Box): boolean
 	if math.abs(a.y - b.y) > GamepadNavViewRules.ROW then
@@ -32,7 +39,8 @@ function GamepadNavViewRules.before(a: Box, b: Box): boolean
 end
 
 local function catcher(c: Candidate, window: Box): boolean
-	return c.w >= window.w * GamepadNavViewRules.CATCHER and c.h >= window.h * GamepadNavViewRules.CATCHER
+	return c.w >= window.w * GamepadNavViewRules.CATCHER
+		and c.h >= window.h * GamepadNavViewRules.CATCHER
 end
 
 local function first(candidates: { Candidate }, keep: (Candidate) -> boolean): number?
