@@ -126,6 +126,22 @@ function WaitWindowRules.withSeats(
 	return out
 end
 
+-- (Review-QA on PR 2556) With free seats standing, a WaitSeats card must not sell seats the player already has: the
+-- Build window's "what it does" line for `id` drops its "N seats, " part and says what buying adds, the tips. A line
+-- with no tips left says SEATS_SAY. Other ids and the switch off (or not the walk-in spa) keep `say`.
+WaitWindowRules.SEATS_SAY = "Comfier seats for waiting owners"
+WaitWindowRules.INSIDE_FLAG = "spaInside" -- SpaLayout.INSIDE_FLAG
+function WaitWindowRules.say(id: string, say: string, isOn: (string) -> boolean): string
+	if
+		string.sub(id, 1, #WaitWindowRules.SEATS_PREFIX) ~= WaitWindowRules.SEATS_PREFIX
+		or not (isOn(WaitWindowRules.FLAG) and isOn(WaitWindowRules.INSIDE_FLAG))
+	then
+		return say
+	end
+	local tips = string.match(say, "(%+%d+%% tips)")
+	return if tips then `Comfier seats, {tips}` else WaitWindowRules.SEATS_SAY
+end
+
 -- A spot's CFrame on a plot whose pivot is `pivot`.
 function WaitWindowRules.frame(pivot: CFrame, spot: Spot): CFrame
 	return pivot * CFrame.new(spot.position) * CFrame.Angles(0, spot.yaw, 0)

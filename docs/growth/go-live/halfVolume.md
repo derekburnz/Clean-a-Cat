@@ -1,0 +1,1 @@
+- `halfVolume` (issue 2530): needs `settingsCard` (and `saveSettings` to keep a moved slider). Fresh players start with Music and Sounds at 50%. Client only, no remote or save field change. Live once Derek has joined dev on a fresh save and likes the level.

@@ -24,6 +24,10 @@
 -- the line. So it is told where its ground is and never moved, it walks on its own legs, and it leaves through
 -- CustomerLeave.walkOff with no further copy.
 --
+-- (switch waitCarrier, issue 2536; shared/WaitCarrierRules) An owner who reaches a seat sets their carrier on the
+-- floor in front of them. Their clean cat walks straight to it (they stay seated), curls up in it, and they pick it
+-- up and walk out; a walk that has not arrived after WaitCarrierRules.STUCK_SECONDS puts the cat in it anyway.
+--
 -- API
 --   OwnerPickup.FLAG
 --   OwnerPickup.expect(place)            the customer at line place `place` is about to hand over their cat
@@ -44,6 +48,7 @@ local CounterRules = require(Shared:WaitForChild("CounterRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
 local WaitAreaRules = require(Shared:WaitForChild("WaitAreaRules"))
+local WaitCarrierRules = require(Shared:WaitForChild("WaitCarrierRules"))
 
 local Client = script.Parent.Parent :: Instance
 local EffectsFolder = Client:WaitForChild("Effects")
@@ -68,6 +73,7 @@ local TAKE_SECONDS = 6 -- the figure must leave this long after the ask, or the 
 local CUSTOMERS_FOLDER = "Customers"
 local PLACE_ATTRIBUTE = "LinePlace"
 local FILL_ATTRIBUTE = "HeartFill"
+local EMPTY_HAND_ATTRIBUTE = "CarrierHidden" -- CounterCrate.EMPTY_HAND_ATTRIBUTE: no carrier on the arm
 
 type Owner = {
 	copy: Model,
@@ -77,6 +83,8 @@ type Owner = {
 	spot: number?, -- (waitLeft) the waiting spot they hold
 	stop: (() -> ())?, -- (waitLeft) ends the walk they are on
 	arriveAt: number?, -- (waitLeft) os.clock() their walk to the pickup end reaches it
+	carrier: Model?, -- (waitCarrier) their carrier on the floor in front of their seat
+	handWas: unknown, -- (waitCarrier) their EMPTY_HAND_ATTRIBUTE before the carrier was set down
 }
 
 local waiting: { Owner } = {}
@@ -253,6 +261,61 @@ local function walkOff(copy: Model)
 	end
 end
 
+-- Hides or shows the carrier on the copy's arm, on this device only (its parts' LocalTransparencyModifier).
+local function veilHand(copy: Model, hidden: boolean)
+	local carrier = copy:FindFirstChild(FlatFigures.CARRIER)
+	if carrier == nil then
+		return
+	end
+	for _, d in carrier:GetDescendants() do
+		if d:IsA("BasePart") then
+			(d :: BasePart).LocalTransparencyModifier = if hidden then 1 else 0
+		elseif d:IsA("Decal") then
+			(d :: Decal).LocalTransparencyModifier = if hidden then 1 else 0
+		end
+	end
+end
+
+-- (waitCarrier) The carrier on the floor goes and the one on the arm shows again.
+local function pickUp(owner: Owner)
+	local carrier = owner.carrier
+	if carrier == nil then
+		return
+	end
+	owner.carrier = nil
+	carrier:Destroy()
+	owner.copy:SetAttribute(EMPTY_HAND_ATTRIBUTE, owner.handWas)
+	veilHand(owner.copy, false)
+end
+
+-- (waitCarrier) The owner at `stand` (facing their seat's way) sets their carrier on the floor in front of them: a
+-- scenery copy of WaitCarrierRules.ASSET, while the one on their arm is hidden.
+local function setDown(owner: Owner, stand: CFrame)
+	local assets = ReplicatedStorage:FindFirstChild("Assets")
+	local asset = if assets then assets:FindFirstChild(WaitCarrierRules.ASSET) else nil
+	if asset == nil or not asset:IsA("Model") or owner.carrier ~= nil then
+		return
+	end
+	local carrier = (asset :: Model):Clone() :: Model
+	carrier.Name = WaitCarrierRules.NAME
+	for _, d in carrier:GetDescendants() do
+		if d:IsA("BasePart") then
+			local p = d :: BasePart
+			p.Anchored = true
+			p.CanCollide = false
+			p.CanQuery = false
+			p.CanTouch = false
+		end
+	end
+	local at, look = WaitCarrierRules.place(stand.Position, stand.LookVector)
+	carrier:PivotTo(CFrame.lookAt(at, at + look))
+	carrier.Parent = folder()
+	owner.carrier = carrier
+	owner.handWas = owner.copy:GetAttribute(EMPTY_HAND_ATTRIBUTE)
+	owner.copy:SetAttribute(EMPTY_HAND_ATTRIBUTE, true) -- the arm hangs down: nothing to hold
+	veilHand(owner.copy, true)
+end
+
 local function leave(owner: Owner)
 	local at = table.find(waiting, owner)
 	if at then
@@ -262,6 +325,7 @@ local function leave(owner: Owner)
 	if stop then
 		stop() -- (waitLeft) a walk to the waiting spot ends here: walkOff moves them from now on
 	end
+	pickUp(owner) -- (waitCarrier) they take their carrier with them
 	if owner.copy.Parent ~= nil then
 		walkOff(owner.copy)
 	end
@@ -279,6 +343,7 @@ function OwnerPickup.back()
 	if stop then
 		stop()
 	end
+	pickUp(owner)
 	if owner.copy.Parent ~= nil then
 		owner.copy:Destroy()
 	end
@@ -393,14 +458,22 @@ local function arrive(owner: Owner, start: CFrame, copy: Model)
 			-- for a sitting pose (Motion-FX): the seat this owner stands at, nil for one who stands beside the seats
 			copy:SetAttribute(WaitAreaRules.SEAT_ATTRIBUTE, seats[spot])
 		end
-		owner.stop = (
-			walkTo(
-				copy,
-				start,
-				WaitAreaRules.path(start.Position, start.LookVector, goal.Position),
-				goal
-			)
+		local stopWalk, seconds = walkTo(
+			copy,
+			start,
+			WaitAreaRules.path(start.Position, start.LookVector, goal.Position),
+			goal
 		)
+		owner.stop = stopWalk
+		if seatFacing and LiveFlags.isOn(WaitCarrierRules.FLAG) and spot <= #seats then
+			-- (waitCarrier) at their seat they set the carrier down; one beside the seats keeps it on the arm
+			local stand = goal
+			task.delay(seconds, function()
+				if table.find(waiting, owner) and owner.spot == spot and copy.Parent ~= nil then
+					setDown(owner, stand)
+				end
+			end)
+		end
 	else
 		stepAside(copy, start, OwnerPickup.asideAt(start, owner.index))
 	end
@@ -500,9 +573,8 @@ function OwnerPickup.expect(place: number)
 	end)
 end
 
--- The clean cat sits in the owner's carrier: its sitting model, or none when that is missing.
-local function seatCat(copy: Model, kind: string?)
-	local carrier = copy:FindFirstChild("Carrier", true)
+-- The clean cat sits in `carrier`: its sitting model, or none when that is missing. True when it was seated.
+local function seatIn(carrier: Instance?, kind: string?): boolean
 	local seat = if carrier then carrier:FindFirstChild("CatSeat", true) else nil
 	local assets = ReplicatedStorage:FindFirstChild("Assets")
 	if
@@ -512,15 +584,16 @@ local function seatCat(copy: Model, kind: string?)
 		or assets == nil
 		or kind == nil
 	then
-		return
+		return false
 	end
 	local model = assets:FindFirstChild(`CleanACat_Cat_{kind}_Sit`)
 		or assets:FindFirstChild(`CleanACat_Cat_{kind}`)
 	if model == nil or not model:IsA("Model") then
-		return
+		return false
 	end
+	local holder = carrier :: Instance
 	local cat = (model :: Model):Clone()
-	local scale = carrier:GetAttribute("CatScale")
+	local scale = holder:GetAttribute("CatScale")
 	cat:ScaleTo(if type(scale) == "number" and scale > 0 then scale else 0.8)
 	cat:PivotTo((seat :: Attachment).WorldCFrame)
 	for _, d in cat:GetDescendants() do
@@ -533,8 +606,47 @@ local function seatCat(copy: Model, kind: string?)
 		end
 	end
 	cat.Name = "PackedCat"
-	cat.Parent = carrier
-	FlatFigures.refit(copy) -- (flatCustomers) the cat rides the arm with the carrier
+	cat.Parent = holder
+	return true
+end
+
+-- The clean cat sits in the owner's carrier on their arm.
+local function seatCat(copy: Model, kind: string?)
+	if seatIn(copy:FindFirstChild("Carrier", true), kind) then
+		FlatFigures.refit(copy) -- (flatCustomers) the cat rides the arm with the carrier
+	end
+end
+
+-- (waitCarrier) The clean cat walks straight to the seated owner's carrier on the floor, curls up in it, and the
+-- owner picks it up and walks out. Past STUCK_SECONDS the cat is put in the carrier wherever its walk is.
+local function meetAtCarrier(owner: Owner, carrier: Model, cat: Model, kind: string?)
+	local pivot = carrier:GetPivot()
+	local stop = WaitCarrierRules.catStop(pivot.Position, pivot.LookVector)
+	local to = CFrame.lookAt(stop, Vector3.new(pivot.X, stop.Y, pivot.Z))
+	local done = false
+	local function curl()
+		if done then
+			return
+		end
+		done = true
+		if owner.copy.Parent == nil or owner.carrier ~= carrier then
+			return
+		end
+		Effects.burst("bowHearts", pivot.Position + Vector3.new(0, 2.5, 0))
+		seatIn(carrier, owner.kind or kind)
+		local copy = owner.copy
+		task.delay(WaitCarrierRules.CURL_SECONDS, function()
+			if not copy:IsDescendantOf(Workspace) then
+				return
+			end
+			pickUp(owner)
+			seatCat(copy, owner.kind or kind)
+			copy:SetAttribute(WaitAreaRules.SEAT_ATTRIBUTE, nil) -- (ownerSit) they stand up to go
+			walkOff(copy)
+		end)
+	end
+	CatWalkOut.play(cat, to, curl)
+	task.delay(WaitCarrierRules.STUCK_SECONDS, curl)
 end
 
 -- Walks the tub cat to the owner waiting for it (the same cat's name, else the one waiting longest). False when no
@@ -565,6 +677,17 @@ function OwnerPickup.meet(cat: Model, kind: string?): boolean
 	local at = table.find(waiting, owner)
 	if at then
 		table.remove(waiting, at) -- no other cat walks to them
+	end
+	local floorCarrier = owner.carrier
+	if
+		floorCarrier ~= nil
+		and WaitCarrierRules.metAtCarrier(
+			LiveFlags.isOn(WaitCarrierRules.FLAG),
+			floorCarrier.Parent ~= nil
+		)
+	then
+		meetAtCarrier(owner, floorCarrier, cat, kind)
+		return true
 	end
 	local stand = owner.copy:GetPivot()
 	if owner.spot ~= nil and waitArea() then
