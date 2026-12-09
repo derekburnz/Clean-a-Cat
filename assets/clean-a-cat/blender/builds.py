@@ -12,7 +12,7 @@ Original designs in the spa's pastel family; no rules here (prices, times and bo
                                 short of the plot's front edge and 3.4 studs clear of the entrance.
   CleanACat_Build_SpaSign1      row 15, the Spa Sign in three tiers over the entrance, at the plot's SpotDoorSign
   CleanACat_Build_SpaSign2      (on the front wall's outside face, its bottom 0.62 over the entrance's top, front -Z):
-  CleanACat_Build_SpaSign3      a board 10.6 wide and 1.0 tall with "CLEAN A CAT" in block letters.
+  CleanACat_Build_SpaSign3      a board 8.4 wide and 1.0 tall with "CLEAN A CAT" in block letters.
                                   1 wood: a light wood board in a caramel frame, cream painted letters, a brass
                                     screw in each corner.
                                   2 neon: an ink board in a mint tube frame, bubblegum neon letters (`_Glow`: Neon day
@@ -113,8 +113,10 @@ SIGN = "CleanACat_Build_SpaSign%d"
 GW, GD = 10.6, 4.0                # the garden's width (the display window's span) and depth from the wall
 BED_W, BED_D, BED_H = 3.7, 1.5, 0.7
 FLOWERS = ("bow_pink", "pastel_butter", "spa_sky", "velvet_lilac", "coat_cotton")
-SW, SH, ST = 10.6, 1.0, 0.3       # the sign board's width, height and depth off the wall: between the entrance's
-                                  # trim (DOOR_H + 0.4) and the awning, whose underside is 10.8 over the floor here
+SW, SH, ST = 8.4, 1.0, 0.3        # the sign board's width, height and depth off the wall: between the entrance's
+                                  # trim (DOOR_H + 0.4) and the awning, whose underside is 10.8 over the floor here.
+                                  # 8.4 (issue 2534, was 10.6): with its frame 0.12 inside the entrance casing's
+                                  # outer edges, so it clears the tier 2 awnings either side
 _STAND = Matrix.Rotation(math.pi / 2, 3, "X")
 
 
@@ -219,7 +221,7 @@ def build_sign(tier, mat):
             for y in (0.17, SH - 0.17):
                 b.box((sx * (SW / 2 - 0.2), y, z0 - 0.025), (0.12, 0.12, 0.05), "brass")
     elif tier == 2:                                        # a sky neon line under the letters
-        g.span((-3.9, 0.025, z0 - 0.05), (3.9, 0.075, z0), "spa_sky")
+        g.span((-3.3, 0.025, z0 - 0.05), (3.3, 0.075, z0), "spa_sky")
     else:                                                  # a ring of bulbs and a paw medallion at each end
         n = 16
         for i in range(n):
@@ -230,8 +232,8 @@ def build_sign(tier, mat):
             for sx in (1, -1):
                 bulbs.box((sx * (SW / 2 + fr / 2), y, z0 - 0.12), (0.16, 0.16, 0.12), "lamp_warm")
         st = Builder()                                     # gold medallions with a pearl paw, Blender axes
-        cz, y, r = SH / 2, -ST - 0.04, 0.38                # on the board's face either side of the letters
-        for mx in (SW / 2 - 0.62, -SW / 2 + 0.62):
+        cz, y, r = SH / 2, -ST - 0.04, 0.32                # on the board's face either side of the letters
+        for mx in (SW / 2 - 0.5, -SW / 2 + 0.5):           # 0.26 clear of the letters on the 8.4 board (issue 2534)
             st.cyl((mx, y, cz), r, 0.1, "gold_light", segments=14, bevel=False, rot=_STAND)
             st.cyl((mx, y - 0.06, cz - 0.06), 0.13, 0.04, "pearl", segments=10, bevel=False, rot=_STAND)      # pad
             for dx, dz in ((-0.15, 0.1), (-0.05, 0.18), (0.05, 0.18), (0.15, 0.1)):                         # toes
