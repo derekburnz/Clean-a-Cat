@@ -16,7 +16,7 @@ Home Page tab.
    subject in the round and the clearest promise of the first minute; no words, so nothing is too small on a phone.
 2. `home-2-split-name-top.png` (variant 01): the same split with CLEAN A CAT across the top. The name still reads at
    150 px.
-3. `home-3-stray-face-name.png` (variant 09): the muddy stray from the opening, big, looking out of his box, the
+3. `home-3-stray-face-name.png` (variant 09): the muddy stray from the opening, his head big over the box rim (front legs under the frame since Review-QA), the
    stacked name on the left. The strongest contrast in the round.
 4. `home-4-stray-box-name.png` (variant 08): the stray in the whole box, the stacked name. A spare if Derek wants
    four; the cat is smaller than in 3.

@@ -149,14 +149,15 @@ def v08(raw):
 def v09(raw):
     """The muddy stray's face over the rim of his box, big on the right, the stacked name on the left."""
     bg = sc.bubble_backdrop((W, H), seed=9)
-    side = int(H * 1.08)
+    side = int(H * 1.5)          # the head big and the front legs under the frame's foot (Review-QA on #2502: the
+    #                              mud between them read as a lone upright rounded shape)
     glow = Image.new("L", (W, H), 0)
-    gx, gy, gr = W - side * 0.5, H * 0.42, side * 0.42
+    gx, gy, gr = W - side * 0.36, H * 0.36, side * 0.36
     ImageDraw.Draw(glow).ellipse((gx - gr, gy - gr, gx + gr, gy + gr), fill=215)
     bg.paste(Image.new("RGBA", (W, H), (255, 255, 255, 255)), (0, 0), glow.filter(ImageFilter.GaussianBlur(gr * 0.42)))
     art = _raw(raw, "icon-box").resize((side, side), Image.LANCZOS)
     art.putalpha(art.getchannel("A").point(lambda v: v if v >= 250 else int(v * 0.5)))
-    bg.alpha_composite(art, (W - side, H - side))
+    bg.alpha_composite(art, (W - side + int(side * 0.14), int(-side * 0.04)))
     _stacked(bg, W * 0.235, H * 0.48, W * 0.44, H * 0.84)
     return bg
 
