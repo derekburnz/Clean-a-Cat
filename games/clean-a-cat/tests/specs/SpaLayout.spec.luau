@@ -285,14 +285,11 @@ return function()
 				}
 				for _, plot in PLOTS do
 					for _, name in NAMES do
-						local spot = SpaLayout.standSpotFor(
-							name,
-							true,
-							true,
-							plot.big,
-							plot.inside
-						) :: SpaLayout.Spot
-						expect((spot.position - MARKERS[plot.key][name]).Magnitude < 1e-4).to.equal(true)
+						local spot =
+							SpaLayout.standSpotFor(name, true, true, plot.big, plot.inside) :: SpaLayout.Spot
+						expect((spot.position - MARKERS[plot.key][name]).Magnitude < 1e-4).to.equal(
+							true
+						)
 						expect(spot.yaw).to.equal(0)
 					end
 				end
@@ -303,15 +300,12 @@ return function()
 			"keeps the older places in the tables for a spa whose VIP door is open or spaTidy is off",
 			function()
 				-- the markers no longer hold these (issue 2325): SpaLayout.spot reads the tables for the three stands
-				expect(SpaLayout.plotSpotFor("SpotWorkerJo", false).position).to.equal(
-					Vector3.new(-14.5, 0.5, 6.5)
-				)
-				expect(SpaLayout.plotSpotFor("SpotWorkerSam", true).position).to.equal(
-					Vector3.new(6.3, 0.5, 12.5)
-				)
-				expect(SpaLayout.plotSpotFor("SpotWorkerLou", true, true).position).to.equal(
-					Vector3.new(-0.2, 0.5, 28.5)
-				)
+				local jo = SpaLayout.plotSpotFor("SpotWorkerJo", false) :: SpaLayout.Spot
+				local sam = SpaLayout.plotSpotFor("SpotWorkerSam", true) :: SpaLayout.Spot
+				local lou = SpaLayout.plotSpotFor("SpotWorkerLou", true, true) :: SpaLayout.Spot
+				expect(jo.position).to.equal(Vector3.new(-14.5, 0.5, 6.5))
+				expect(sam.position).to.equal(Vector3.new(6.3, 0.5, 12.5))
+				expect(lou.position).to.equal(Vector3.new(-0.2, 0.5, 28.5))
 				for _, name in NAMES do
 					expect(SpaLayout.TIDY_SHIFT[name]).to.be.ok()
 				end
