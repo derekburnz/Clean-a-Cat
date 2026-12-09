@@ -7,6 +7,7 @@
 -- notification is the build finished one (issue 816).
 -- Pure, so tests/specs/NotifyAskRules.spec.luau covers it; NotifyAskService and NotifyAskController use it.
 local BubbleRules = require(script.Parent:WaitForChild("BubbleRules"))
+local SpaRules = require(script.Parent:WaitForChild("SpaRules"))
 
 local NotifyAskRules = {}
 
@@ -43,6 +44,44 @@ function NotifyAskRules.due(
 		return built == true
 	end
 	return played >= NotifyAskRules.AT
+end
+
+-- With the switch notifyAsk3 (issue 2299, Derek 2026-12-08: "maybe after 3 minutes or so, and the tutorial is done,
+-- to ask them if they want to notify for next update"): the ask is due only once the first session's tutorial is
+-- done (past SpaRules.TUTORIAL_ENDS_AT of play and a customer served, as the TutorialDone badge counts it) and this
+-- session has lasted SESSION_AT seconds. It covers the events and the daily come back message, so it no longer waits
+-- for a build (contextAsks) or the build notification (longBuildOffer). Derek's one exception to "no menu opens by
+-- itself": a bubble, not a window, once a save, and only a tap on its button opens Roblox's prompt. Turning
+-- notifyAsk3 off puts back notifyAsk's 1:45 ask (the rollback).
+NotifyAskRules.FLAG3 = "notifyAsk3"
+NotifyAskRules.SESSION_AT = 3 * 60 -- seconds of this session (3:00)
+
+NotifyAskRules.BUBBLE3 = table.freeze({
+	id = "notify",
+	title = "Want a nudge when something new comes?",
+	line = "A ding for new events and your daily spa news.",
+	showMe = false,
+	button = "Sure!",
+	icon = "bell",
+}) :: BubbleRules.Bubble
+
+-- Whether the first session's tutorial is over after `played` seconds of play with `served` a customer (stars > 0).
+function NotifyAskRules.tutorialDone(played: number, served: boolean): boolean
+	return served and played == played and played >= SpaRules.TUTORIAL_ENDS_AT
+end
+
+-- notifyAsk3: whether the ask is due `session` seconds into this session, for a save with `played` seconds of play in
+-- all, that has `served` a customer and has `asked` before.
+function NotifyAskRules.due3(session: number, played: number, served: boolean, asked: boolean): boolean
+	if asked then
+		return false
+	end
+	return NotifyAskRules.tutorialDone(played, served) and session == session and session >= NotifyAskRules.SESSION_AT
+end
+
+-- The bubble for the switches: notifyAsk3's words and bell when it is on, else notifyAsk's.
+function NotifyAskRules.bubble(isOn: (flag: string) -> boolean): BubbleRules.Bubble
+	return if isOn(NotifyAskRules.FLAG3) then NotifyAskRules.BUBBLE3 else NotifyAskRules.BUBBLE
 end
 
 return table.freeze(NotifyAskRules)

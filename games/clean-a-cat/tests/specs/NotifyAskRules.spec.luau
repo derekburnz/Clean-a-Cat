@@ -37,5 +37,40 @@ return function()
 			expect(NotifyAskRules.due(10, true, true, on)).to.equal(false)
 			expect(NotifyAskRules.due(600, false, false)).to.equal(true)
 		end)
+
+		it("with notifyAsk3 waits for the tutorial and 3 minutes of this session", function()
+			local SpaRules = require(game:GetService("ReplicatedStorage").Shared.SpaRules)
+			local done = SpaRules.TUTORIAL_ENDS_AT
+			expect(NotifyAskRules.SESSION_AT).to.equal(180)
+			expect(table.find(LiveFlags.KEYS, NotifyAskRules.FLAG3)).to.be.ok()
+			expect(LiveFlags.OFF_BY_DEFAULT[NotifyAskRules.FLAG3]).to.equal(true)
+			-- not before 3 minutes of this session, even with the tutorial long done
+			expect(NotifyAskRules.due3(179, 5000, true, false)).to.equal(false)
+			expect(NotifyAskRules.due3(180, 5000, true, false)).to.equal(true)
+			-- not before the tutorial is done: its time and a customer served
+			expect(NotifyAskRules.due3(600, done - 1, true, false)).to.equal(false)
+			expect(NotifyAskRules.due3(600, 600, false, false)).to.equal(false)
+			expect(NotifyAskRules.due3(600, 600, true, false)).to.equal(true)
+			-- once a save
+			expect(NotifyAskRules.due3(600, 600, true, true)).to.equal(false)
+			expect(NotifyAskRules.due3(0 / 0, 600, true, false)).to.equal(false)
+		end)
+
+		it("with notifyAsk3 asks about new things with a bell and no reward", function()
+			local function on(flag: string): boolean
+				return flag == NotifyAskRules.FLAG3
+			end
+			local bubble = NotifyAskRules.bubble(on)
+			expect(bubble).to.equal(NotifyAskRules.BUBBLE3)
+			expect(NotifyAskRules.bubble(function()
+				return false
+			end)).to.equal(NotifyAskRules.BUBBLE)
+			expect(bubble.id).to.equal(NotifyAskRules.ASK_ID)
+			expect(bubble.title).to.equal("Want a nudge when something new comes?")
+			expect(bubble.icon).to.equal("bell")
+			local words = string.lower(bubble.title .. " " .. bubble.line)
+			expect(string.find(words, "coin", 1, true)).to.equal(nil)
+			expect(string.find(words, "free", 1, true)).to.equal(nil)
+		end)
 	end)
 end

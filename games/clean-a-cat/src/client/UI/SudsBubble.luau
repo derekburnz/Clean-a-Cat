@@ -28,6 +28,7 @@ local SudsRules = require(Shared:WaitForChild("SudsRules"))
 
 local ButtonInk = require(script.Parent:WaitForChild("ButtonInk"))
 local Comfort = require(script.Parent:WaitForChild("Comfort"))
+local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
 local Motion = require(script.Parent:WaitForChild("Motion"))
 local Portraits = require(script.Parent:WaitForChild("Portraits"))
@@ -35,6 +36,11 @@ local Portraits = require(script.Parent:WaitForChild("Portraits"))
 local SudsBubble = {}
 
 SudsBubble.FLAG = BubbleRules.FLAG
+
+-- A bubble's button picture by the name in its `icon` (issue 2299: the notify ask's bell, so it reads without words).
+SudsBubble.ICONS = table.freeze({
+	bell = Icons.WinterBell,
+} :: { [string]: string })
 
 local MINT_TOP, MINT_BOTTOM = Color3.fromHex("8CF0C4"), Color3.fromHex("3FC48A")
 local FACE_FILL = Color3.fromHex("E7DBFF")
@@ -81,6 +87,8 @@ type Parts = {
 	title: TextLabel,
 	line: TextLabel,
 	button: TextButton,
+	icon: ImageLabel,
+	pad: UIPadding,
 	close: TextButton,
 }
 
@@ -197,6 +205,15 @@ local function redraw()
 	p.button.Position = UDim2.fromOffset(designWidth - PAD - s.buttonWidth, height - PAD - s.button)
 	p.button.Text = current.button or if current.showMe then BubbleRules.SHOW_ME else BubbleRules.OK
 	p.button.TextSize = if short then 24 else 26
+	-- a picture on the button's left (issue 2299), the word moved right to make room
+	local image = if current.icon then SudsBubble.ICONS[current.icon] else nil
+	local iconSize = s.button - 18
+	p.icon.Visible = image ~= nil and image ~= ""
+	p.icon.Image = image or ""
+	p.icon.Size = UDim2.fromOffset(iconSize, iconSize)
+	local padLeft = if p.icon.Visible then iconSize + 6 else 0
+	p.pad.PaddingLeft = UDim.new(0, padLeft)
+	p.icon.Position = UDim2.new(0, 8 - padLeft, 0.5, 0) -- the padding moves children too: put it back at 8 px
 end
 
 -- Takes the card away and runs the gone callback of the bubble that was up, once.
@@ -318,6 +335,16 @@ function SudsBubble.build(root: Frame)
 	line.Parent = card
 
 	local button = chunky("Go", card)
+	local icon = Instance.new("ImageLabel")
+	icon.Name = "Icon"
+	icon.AnchorPoint = Vector2.new(0, 0.5)
+	icon.Position = UDim2.new(0, 8, 0.5, 0)
+	icon.BackgroundTransparency = 1
+	icon.ScaleType = Enum.ScaleType.Fit
+	icon.Visible = false
+	icon.Parent = button
+	local pad = Instance.new("UIPadding")
+	pad.Parent = button
 	button.Activated:Connect(function()
 		local fn = pressed
 		pressed = nil
@@ -363,6 +390,8 @@ function SudsBubble.build(root: Frame)
 		title = title,
 		line = line,
 		button = button,
+		icon = icon,
+		pad = pad,
 		close = close,
 	}
 	card.Parent = root
