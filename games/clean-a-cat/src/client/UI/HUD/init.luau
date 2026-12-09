@@ -60,6 +60,11 @@ HUD.BOW_CLEAR_FLAG = "bowClear"
 -- Luau's limit of top-level locals.
 HUD.POLISH_FLAG = "hudPolish"
 HUD.POLISH_COIN = table.freeze({ icon = 36, text = 30 }) -- design px on a short screen (was 48 and 40)
+-- (switch noStepCount, issue 2595, Derek 2026-12-09: "just use the chart on the left side checklist and nothing else
+-- and remove all the step bubbles/step # of # out of the game") The wash's top line goes while the left checklist
+-- shows. Where it has no checklist (a short screen, the bow step) the top line keeps only the step's words: no
+-- "Step 2 of 5" and no numbered circles.
+HUD.QUIET_FLAG = "noStepCount"
 local BOW_CLEAR_FLAG = HUD.BOW_CLEAR_FLAG
 local BOW_STAGE = "fluffed" -- the bow step's stage (HUD.STEPS)
 
@@ -427,6 +432,7 @@ local function redraw()
 		current, heldStep = nil, nil
 	end
 	local washing = on() and current ~= nil
+	local quiet = LiveFlags.isOn(HUD.QUIET_FLAG) -- (noStepCount) the checklist alone, no counts, no circles
 	p.steps.Visible = washing and not TipLine.isShown() -- one line at the top centre: a tutorial tip wins
 	-- The tick list (switch washChecklist) shows this cat's steps at the left and takes the pips' place; the top line
 	-- keeps its words. Parent, not Visible: a hidden child still counts in the list's gaps in some layouts.
@@ -450,7 +456,10 @@ local function redraw()
 	-- with no tray (switch autoTool) the pips stay where there is no card
 	local checklist = StepList.isOn()
 	local noTray = LiveFlags.isOn(HUD.AUTO_TOOL_FLAG)
-	p.pipRow.Parent = if checklist and not (noTray and not listNow) then nil else p.steps
+	p.pipRow.Parent = if quiet or (checklist and not (noTray and not listNow)) then nil else p.steps
+	if quiet and listNow then
+		p.steps.Visible = false -- (noStepCount) the checklist says the step
+	end
 	if listNow ~= listWas or washing ~= washWas then
 		listWas, washWas = listNow, washing
 		for _, fn in listListeners do
@@ -469,7 +478,7 @@ local function redraw()
 	p.stepText.TextSize = s.stepText
 	-- (stepWords, issue 1880) the bath's line reads the rinse's words while the bar is the rinse's
 	local say = StepWords.say(step.stage, meterStep, sayOf(step), LiveFlags.isOn)
-	p.stepText.Text = `Step {current} of {#shown} · {say}`
+	p.stepText.Text = if quiet then say else `Step {current} of {#shown} · {say}`
 	-- each step's place among the shown ones; a later step this wash skips is hidden
 	local placeOf: { [number]: number } = {}
 	for place, index in shown do

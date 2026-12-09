@@ -33,7 +33,7 @@ return function()
 			local broken = PlayGiftRules.clean({ day = "x", seconds = -5, got = 99 })
 			expect(broken.day).to.equal(0)
 			expect(broken.seconds).to.equal(0)
-			expect(broken.got).to.equal(5)
+			expect(broken.got).to.equal(PlayGiftRules.MAX_STEPS)
 			local nan = PlayGiftRules.clean({ day = 3, seconds = 0 / 0, got = 1.7 })
 			expect(nan.seconds).to.equal(0)
 			expect(nan.got).to.equal(1)
@@ -88,6 +88,31 @@ return function()
 			expect(tiles[3]).to.equal("next")
 			expect(tiles[4]).to.equal("later")
 			expect(tiles[5]).to.equal("later")
+		end)
+
+		it("has ten hour steps at steady gaps, each with short words", function()
+			local steps = PlayGiftRules.HOUR_STEPS
+			expect(#steps).to.equal(10)
+			local minutes = { 1, 5, 10, 15, 20, 25, 30, 40, 50, 60 }
+			for index, step in steps do
+				expect(step.at).to.equal(minutes[index] * 60)
+				expect(step.reward.text).to.be.a("string")
+			end
+			expect(PlayGiftRules.MAX_STEPS).to.equal(10)
+			expect(CrateRules.cleanKind(steps[7].reward.crate)).to.equal(steps[7].reward.crate)
+			expect(CrateRules.cleanKind(steps[10].reward.crate)).to.equal(steps[10].reward.crate)
+		end)
+
+		it("plays the five step ladder with playGiftSteps off", function()
+			expect(PlayGiftRules.steps()).to.equal(PlayGiftRules.STEPS)
+		end)
+
+		it("finds every waiting gift for Claim all, in order", function()
+			expect(PlayGiftRules.readyThrough(record(1, 100, 0))).to.equal(nil)
+			expect(PlayGiftRules.readyThrough(record(1, 120, 0))).to.equal(1)
+			expect(PlayGiftRules.readyThrough(record(1, 700, 0))).to.equal(3)
+			expect(PlayGiftRules.readyThrough(record(1, 700, 3))).to.equal(nil)
+			expect(PlayGiftRules.readyThrough(record(1, 9999, 2))).to.equal(5)
 		end)
 
 		it("reads the client attributes safely", function()

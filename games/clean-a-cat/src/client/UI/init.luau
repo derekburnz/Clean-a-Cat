@@ -284,6 +284,8 @@ function UI.init()
 	local playerGui = player:WaitForChild("PlayerGui")
 	-- switch textInk (issue 2313): every outlined word under the PlayerGui gets the one outline for its size
 	require(script:WaitForChild("TextInk")).watch(playerGui)
+	-- (rewardBurst, issue 2568) when the player last tapped a Claim button, so its reward shows as the lively pop
+	require(script:WaitForChild("ClaimTap")).start(playerGui)
 	local hud = Instance.new("ScreenGui")
 	hud.Name = "HUD"
 	hud.ResetOnSpawn = false
@@ -488,7 +490,11 @@ function UI.init()
 				return not LiveFlags.isOn("questPassAwards") and shown()
 			end
 		end
-		WindowTabs.add("Quests", "CatPass", "Paw", untabbed("CatPass"))
+		-- (passButton, issue 2565) the CatPass has its own top bar button, so it is no Quests tab
+		local passTab = untabbed("CatPass")
+		WindowTabs.add("Quests", "CatPass", "Paw", function()
+			return not LiveFlags.isOn("passButton") and passTab()
+		end)
 		WindowTabs.add("Quests", "Achievements", "Crown", untabbed("Achievements"))
 		WindowTabs.add(PlayGiftLadder.WINDOW, PlayGiftLadder.WINDOW, "Gift", always)
 		WindowTabs.add(PlayGiftLadder.WINDOW, "Gift", "Pets", function()
@@ -1702,6 +1708,12 @@ function UI.questTab(key: "today" | "week" | "awards" | "pass")
 	QuestBook.pickTab(key)
 end
 
+-- (goArrow, issue 2640) Window `name`'s layer, or nil when there is no such window: a guide finds the one button to
+-- point at inside it.
+function UI.windowFrame(name: string): Frame?
+	return windows[name]
+end
+
 -- True while window `name` shows.
 function UI.isOpen(name: string): boolean
 	local frame: Frame? = windows[name]
@@ -1834,9 +1846,26 @@ local function showNextToast()
 	local pop = if LiveFlags.isOn(ToastCard.POP_FLAG)
 		then ToastCard.popOf(nextToast.text, nextToast.kind)
 		else nil
+	-- (rewardBurst, issue 2568) every claim's reward is the lively pop too: check-in, Play gifts, achievements, the
+	-- Cat Index, CatPass, Free Rewards and Claim all, known by their words or by a tap on Claim just before
+	local BurstRules = require(Shared:WaitForChild("RewardBurstRules"))
+	local burst = LiveFlags.isOn(BurstRules.FLAG)
+	local sound: string? = nil
+	if
+		burst
+		and BurstRules.isClaim(
+			nextToast.text,
+			nextToast.kind,
+			require(script:WaitForChild("ClaimTap")).ago()
+		)
+	then
+		pop = BurstRules.popFor(nextToast.text, pop)
+		sound = BurstRules.soundOf(nextToast.text)
+	end
 	local root = label.Parent
 	if pop and root and root:IsA("GuiObject") then
 		label.Visible = false
+		local words = pop -- (rewardBurst) kept narrowed for the closure below
 		local picture = ToastCard.pictureOf(nextToast.text, nextToast.icon)
 		-- (petCard, issue 1748) a crate pet's notice is the pet reveal card: it waits for the roll to finish, so it is
 		-- never hidden under the roll, and it stays until tapped
@@ -1849,25 +1878,25 @@ local function showNextToast()
 			end
 			popShown = true
 			syncControls()
-			closePop = RewardPop.show(root :: GuiObject, pop, picture, function()
+			closePop = RewardPop.show(root :: GuiObject, words, picture, function()
 				popShown = false
 				syncControls()
 				if token == toastToken then
 					closePop = nil
 					showNextToast()
 				end
-			end, card)
+			end, card, sound)
 			toastShownAt = os.clock()
 			if card then
 				return -- the card stays until "Nice!" or a tap; notices behind it wait
 			end
+			-- (rewardBurst) the lively pop is quick: it holds a short while, shorter when more wait
+			local hold = if burst then BurstRules.HOLD else RewardPop.SECONDS
+			local holdShort = if burst then BurstRules.HOLD_SHORT else RewardPop.SHORT
 			task.spawn(function()
 				while token == toastToken do
 					local shownFor = os.clock() - toastShownAt
-					if
-						shownFor >= RewardPop.SECONDS
-						or (#toastQueue > 0 and shownFor >= RewardPop.SHORT)
-					then
+					if shownFor >= hold or (#toastQueue > 0 and shownFor >= holdShort) then
 						break
 					end
 					task.wait(0.1)

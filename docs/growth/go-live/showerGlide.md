@@ -1,0 +1,1 @@
+- `showerGlide` (issue 2599): the water gun glides smoothly round the cat. Client only. Live after Derek has rinsed a cat on dev.

@@ -1,0 +1,1 @@
+- `brushQuick` (issue 2599): Brush the fur takes about 5 strokes instead of 8 (first session too). Live after Derek has brushed a few cats on dev, the kitten included.

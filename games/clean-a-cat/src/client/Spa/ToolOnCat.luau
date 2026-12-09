@@ -74,7 +74,37 @@ function ToolOnCat.modelFor(stage: string?, step: string?, owns: (string) -> boo
 	end)
 end
 
-type Copy = { model: Model, offset: CFrame, parts: { BasePart }, faint: boolean, aimed: boolean }
+type Copy = {
+	model: Model,
+	offset: CFrame,
+	parts: { BasePart },
+	faint: boolean,
+	aimed: boolean,
+	tipped: boolean, -- (clawSnip) held by its Tip: the clipper
+	perfume: boolean, -- the perfume can (its name ends in Perfume)
+}
+
+-- (switch clipSide, issue 2599) Derek on dev, 2026-12-09: "the clippers change direction downward and phase into the
+-- spa bottom when doing the clipping minigame just always have it sideways and not covering the toe nails so player
+-- can see". The clipper lay on the fur's normal, so on a paw's front or underside it turned down into the tub. With
+-- the switch it always lies flat to the screen, its grip out to the side away from the middle of the screen, and its
+-- jaw CLIP_AWAY studs along that side from the claw, so the claw it works on stays in sight.
+local CLIP_FLAG = "clipSide"
+local CLIP_AWAY = 0.3
+-- (switch perfumeAim, issue 2599) Derek, same day: "make the perfume minigame hold the can further back and angle it
+-- properly". The can stood like the shower, 1.2 studs off the fur and tipped up the screen. With the switch it stands
+-- upright PERFUME_BACK studs from the spot, out toward the camera and to the screen's right, its nozzle turned level
+-- at the cat, like a perfume bottle is held.
+-- (switch showerGlide, issue 2599) Derek, same day: "the water gun that shoots for the minigame moves a little too
+-- weird/agressively fast when moving it around to clean cats". The shower caught up at GLIDE a second and turned with
+-- every bump of the fur's normal. With the switch it glides at SHOWER_GLIDE and is aimed off a normal leaned
+-- SHOWER_STEADY of the way toward the camera, so it slides round the cat instead of snapping.
+local SHOWER_FLAG = "showerGlide"
+local SHOWER_GLIDE = 12
+local SHOWER_STEADY = 0.65
+local PERFUME_FLAG = "perfumeAim"
+local PERFUME_BACK = 2.2
+local PERFUME_OUT = Vector3.new(0.7, 0.25, 0.6) -- screen right, up, toward the camera (made a unit)
 
 local copies: { [string]: Copy } = {} -- one copy per tool, made on first use and kept, parented only while shown
 local missing: { [string]: boolean } = {}
@@ -146,6 +176,8 @@ local function copyOf(name: string): Copy?
 		parts = parts,
 		faint = false,
 		aimed = aimed,
+		tipped = tipped,
+		perfume = string.sub(name, -7) == "Perfume",
 	}
 	copies[key] = copy
 	return copy
@@ -184,6 +216,58 @@ local function aimFrame(at: Vector3, normal: Vector3): CFrame
 	local grip = (up - spray * up:Dot(spray)).Unit
 	local back = if LiveFlags.isOn(UPRIGHT_FLAG) then grip else -grip
 	return CFrame.fromMatrix(from, spray:Cross(back), spray, back)
+end
+
+-- (clipSide) The clipper's frame for a claw at `at`: flat to the screen (+Y at the camera), its grip (+Z) out to the
+-- screen's side away from the middle, the Tip CLIP_AWAY along it from the claw.
+local function clipFrame(at: Vector3): CFrame
+	local camera = Workspace.CurrentCamera
+	if camera == nil then
+		return CFrame.new(at)
+	end
+	local view = camera.CFrame
+	local toCamera = -view.LookVector
+	local right = view.RightVector
+	local point = camera:WorldToViewportPoint(at)
+	local side = if point.X < camera.ViewportSize.X / 2 then -right else right
+	local x = toCamera:Cross(side)
+	return CFrame.fromMatrix(at + side * CLIP_AWAY, x, toCamera, side)
+end
+
+-- (showerGlide) The fur's normal leaned SHOWER_STEADY of the way toward the camera, for the shower only.
+local function steadyNormal(copy: Copy, normal: Vector3): Vector3
+	local camera = Workspace.CurrentCamera
+	if
+		copy.perfume
+		or camera == nil
+		or not LiveFlags.isOn(SHOWER_FLAG)
+		or normal.Magnitude < 1e-4
+	then
+		return normal
+	end
+	local toCamera = -camera.CFrame.LookVector
+	local mixed = normal.Unit * (1 - SHOWER_STEADY) + toCamera * SHOWER_STEADY
+	return if mixed.Magnitude > 1e-3 then mixed.Unit else normal
+end
+
+-- (perfumeAim) The nozzle's frame for a spray at `at`: PERFUME_BACK studs out toward the camera and the screen's
+-- right, +Y (the spray) at the point, the can's own up (the nozzle's -X) as near world up as the aim allows.
+local function perfumeFrame(at: Vector3): CFrame
+	local camera = Workspace.CurrentCamera
+	if camera == nil then
+		return CFrame.new(at)
+	end
+	local view = camera.CFrame
+	local back = Vector3.new(-view.LookVector.X, 0, -view.LookVector.Z)
+	back = if back.Magnitude > 1e-3 then back.Unit else Vector3.zAxis
+	local right = back:Cross(Vector3.yAxis) * -1 -- the camera's right, flat
+	local out = (right * PERFUME_OUT.X + Vector3.yAxis * PERFUME_OUT.Y + back * PERFUME_OUT.Z).Unit
+	local from = at + out * PERFUME_BACK
+	local spray = (at - from).Unit
+	local up = Vector3.yAxis - spray * spray.Y
+	up = if up.Magnitude > 1e-3 then up.Unit else back
+	local x = -up
+	return CFrame.fromMatrix(from, x, spray, x:Cross(spray))
 end
 
 local function stopFollow()
@@ -264,7 +348,12 @@ local function place(copy: Copy, frame: CFrame, mouse: boolean?)
 			if goal == nil or now == nil or on == nil then
 				return
 			end
-			local step = now:Lerp(goal, 1 - math.exp(-GLIDE * dt))
+			local rate = if on.aimed
+					and not on.perfume
+					and LiveFlags.isOn(SHOWER_FLAG)
+				then SHOWER_GLIDE
+				else GLIDE
+			local step = now:Lerp(goal, 1 - math.exp(-rate * dt))
 			current = step
 			on.model:PivotTo(step * on.offset)
 		end)
@@ -288,7 +377,14 @@ function ToolOnCat.show(
 		return
 	end
 	setFaint(copy, faint == true)
-	place(copy, if copy.aimed then aimFrame(at, normal) else surfaceFrame(at, normal), mouse)
+	local frame = if copy.tipped and LiveFlags.isOn(CLIP_FLAG)
+		then clipFrame(at)
+		elseif copy.aimed and copy.perfume and LiveFlags.isOn(PERFUME_FLAG) then perfumeFrame(
+			at
+		)
+		elseif copy.aimed then aimFrame(at, steadyNormal(copy, normal))
+		else surfaceFrame(at, normal)
+	place(copy, frame, mouse)
 end
 
 function ToolOnCat.float(

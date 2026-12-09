@@ -56,6 +56,13 @@ return function()
 		end)
 	end)
 
+	describe("FoamCoat.tidyScore (foamTidy)", function()
+		it("takes the clump nearest the water first, the higher of two as near", function()
+			expect(FoamCoat.tidyScore(1, 0.2) > FoamCoat.tidyScore(3, 1)).to.equal(true)
+			expect(FoamCoat.tidyScore(2, 0.5) > FoamCoat.tidyScore(1, 0.5)).to.equal(true)
+		end)
+	end)
+
 	describe("FoamCoat.cascade", function()
 		it("clears the top clump first and the lowest last", function()
 			local delays = FoamCoat.cascade({ 3, 1, 2 })

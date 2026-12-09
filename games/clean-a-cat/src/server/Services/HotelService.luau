@@ -24,6 +24,7 @@ local CatRules = require(Shared:WaitForChild("CatRules"))
 local CrateRules = require(Shared:WaitForChild("CrateRules"))
 local ExpansionRules = require(Shared:WaitForChild("ExpansionRules"))
 local Guard = require(Shared:WaitForChild("Guard"))
+local HotelPlayRules = require(Shared:WaitForChild("HotelPlayRules"))
 local HotelRules = require(Shared:WaitForChild("HotelRules"))
 local IdleRules = require(Shared:WaitForChild("IdleRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
@@ -50,8 +51,13 @@ local SUITCASE_OFFSET = CFrame.new(1.6, 0, 0.4) -- beside the waiting guest, fro
 local GUEST_PREFIX = "HotelGuest" -- the guest models' names in the hotel: HotelGuestDesk, HotelGuest1 to 4
 local READY_CHECK = 5 -- seconds between looks for stays that just ended, so the guest sits up
 
+local WANDER_TICK = 1 -- seconds between looks for playroom guests ready to move on
+
 local random = Random.new()
 local guests: { [Player]: HotelRules.Guest } = {}
+-- (hotelPlay, issue 2545) per player: which guest holds which play spot, and when each guest moves on (os.clock())
+type Play = { claims: HotelPlayRules.Claims, nextAt: { [string]: number } }
+local plays: { [Player]: Play } = {}
 local readyShown: { [Player]: { [string]: boolean } } = {}
 
 local function on(): boolean
@@ -147,14 +153,61 @@ local function drawGuests(player: Player, hotel: Model)
 	local raw = hotel:GetAttribute(HotelRules.GUEST_SCALE_ATTRIBUTE)
 	local scale = if type(raw) == "number" and raw > 0.2 and raw < 3 then raw else 1
 	local now = os.time()
+	-- (hotelPlay, issues 2545 and 2546) in the playroom a guest stands on the play spot it holds, and once its stay
+	-- is over it waits on the check-out rug by the desk; nobody shares a play spot
+	local isPlay = hotel:GetAttribute(HotelPlayRules.PLAY_ATTRIBUTE) == true
+	local kinds = HotelPlayRules.kinds(hotel:GetAttribute(HotelPlayRules.KINDS_ATTRIBUTE))
+	local play: Play? = nil
+	local outAt: { [number]: number } = {}
+	if isPlay then
+		local made = plays[player] or { claims = {}, nextAt = {} }
+		plays[player] = made
+		play = made
+		local playing: { [string]: boolean } = {}
+		local ready: { number } = {}
+		for key, stay in staysOf(save) do
+			if now >= stay.endsAt then
+				table.insert(ready, tonumber(key) or 0)
+			else
+				playing[key] = true
+			end
+		end
+		HotelPlayRules.prune(made.claims, #kinds, playing)
+		outAt = HotelPlayRules.outPlaces(ready, HotelPlayRules.OUT_SPOTS)
+	end
 	for key, stay in staysOf(save) do
 		local spot = hotel:FindFirstChild(HotelRules.ROOM_SPOT_PREFIX .. key, true)
+		local ready = now >= stay.endsAt
+		local kind: string? = nil
+		if play then
+			local at: number? = nil
+			if ready then
+				spot = hotel:FindFirstChild(
+					HotelPlayRules.OUT_PREFIX .. (outAt[tonumber(key) or 0] or 1),
+					true
+				)
+			else
+				at = HotelPlayRules.spotOf(play.claims, key)
+				if at == nil then
+					at = HotelPlayRules.claim(play.claims, #kinds, key, random:NextNumber())
+				end
+				if at then
+					spot = hotel:FindFirstChild(HotelPlayRules.PLAY_PREFIX .. at, true)
+					kind = kinds[at]
+					if play.nextAt[key] == nil then
+						play.nextAt[key] = os.clock()
+							+ HotelPlayRules.dwell(kind, random:NextNumber())
+					end
+				else
+					spot = nil
+				end
+			end
+		end
 		if spot == nil or not spot:IsA("Attachment") then
 			continue
 		end
-		local ready = now >= stay.endsAt
 		local names = sittingNames(stay.kind)
-		if not ready then
+		if not ready and not isPlay then -- a playing cat sits up: it walks from spot to spot
 			table.insert(names, 1, `CleanACat_Cat_{stay.kind}{SLEEP_SUFFIX}`)
 		end
 		local isPet = stay.pet ~= nil
@@ -182,6 +235,20 @@ local function drawGuests(player: Player, hotel: Model)
 			IdleRules.mark(cat, "room", LiveFlags.isOn(IdleRules.FLAG)) -- (switch catIdles, issue 1139)
 			cat:ScaleTo(scale)
 			cat:PivotTo((spot :: Attachment).WorldCFrame)
+			if isPlay then
+				-- the stay's bubble and its check-out prompt ride on the cat (HotelController finds this by name)
+				local body = cat:FindFirstChildWhichIsA("BasePart", true)
+				if body then
+					local mark = Instance.new("Attachment")
+					mark.Name = HotelRules.ROOM_SPOT_PREFIX .. key
+					mark.Parent = body
+					mark.WorldCFrame = cat:GetPivot()
+				end
+				if kind then
+					cat:SetAttribute(HotelPlayRules.KIND_ATTRIBUTE, kind)
+				end
+				cat:AddTag(HotelPlayRules.TAG)
+			end
 			cat.Parent = hotel
 		end
 	end
@@ -221,6 +288,58 @@ local function hotelModel(player: Player): Model?
 	local folder = if plot then plot:FindFirstChild(SpaLayout.STATIONS_FOLDER) else nil
 	local hotel = if folder then folder:FindFirstChild(HotelRules.AREA_NAME) else nil
 	return if hotel and hotel:IsA("Model") then hotel :: Model else nil
+end
+
+-- (hotelPlay, issue 2545) Moves the playroom guests whose time on their spot is up to a free spot of their own. The
+-- server holds the spots and puts each cat on its new one at once; the cat carries where it came from, so every
+-- client walks it there (HotelController). A cat with no free spot to go to stays where it is a while longer.
+local function wander(player: Player)
+	local play = plays[player]
+	local hotel = hotelModel(player)
+	if play == nil or hotel == nil or hotel:GetAttribute(HotelPlayRules.PLAY_ATTRIBUTE) ~= true then
+		return
+	end
+	local kinds = HotelPlayRules.kinds(hotel:GetAttribute(HotelPlayRules.KINDS_ATTRIBUTE))
+	local clock = os.clock()
+	for _, child in hotel:GetChildren() do
+		local room = child:GetAttribute(HotelRules.ROOM_ATTRIBUTE)
+		if
+			not child:IsA("Model")
+			or type(room) ~= "number"
+			or child:GetAttribute("Ready") == true
+		then
+			continue
+		end
+		local cat = child :: Model
+		local key = tostring(room)
+		local due = play.nextAt[key]
+		if due ~= nil and clock < due then
+			continue
+		end
+		local at = HotelPlayRules.claim(play.claims, #kinds, key, random:NextNumber())
+		local spot = if at
+			then hotel:FindFirstChild(HotelPlayRules.PLAY_PREFIX .. at, true)
+			else nil
+		local kind = if at then kinds[at] else nil
+		if spot == nil or not spot:IsA("Attachment") then
+			play.nextAt[key] = clock + HotelPlayRules.dwell(nil, random:NextNumber())
+			continue
+		end
+		local from = cat:GetPivot()
+		local to = (spot :: Attachment).WorldCFrame
+		local walk = HotelPlayRules.moveTime((to.Position - from.Position).Magnitude)
+		cat:PivotTo(to)
+		cat:SetAttribute(HotelPlayRules.FROM_ATTRIBUTE, from)
+		cat:SetAttribute(HotelPlayRules.TO_ATTRIBUTE, to)
+		cat:SetAttribute(HotelPlayRules.TIME_ATTRIBUTE, walk)
+		cat:SetAttribute(HotelPlayRules.KIND_ATTRIBUTE, kind)
+		local count = cat:GetAttribute(HotelPlayRules.MOVE_ATTRIBUTE)
+		cat:SetAttribute(
+			HotelPlayRules.MOVE_ATTRIBUTE,
+			(if type(count) == "number" then count else 0) + 1
+		)
+		play.nextAt[key] = clock + walk + HotelPlayRules.dwell(kind, random:NextNumber())
+	end
 end
 
 -- Tells the client the hotel as it is now.
@@ -537,6 +656,21 @@ function HotelService.Start()
 	Players.PlayerRemoving:Connect(function(player: Player)
 		guests[player] = nil
 		readyShown[player] = nil
+		plays[player] = nil
+	end)
+	-- (hotelPlay) the playroom guests move from spot to spot
+	task.spawn(function()
+		while true do
+			task.wait(WANDER_TICK)
+			if not on() then
+				continue
+			end
+			for player in plays do
+				if player.Parent == Players then
+					wander(player)
+				end
+			end
+		end
 	end)
 	-- a stay that ended while the player is here: the guest sits up with its coin bubble
 	task.spawn(function()

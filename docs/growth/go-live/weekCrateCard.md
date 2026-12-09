@@ -1,0 +1,1 @@
+- `weekCrateCard` (issue 2549 thread): the Weekly crate card's chances button moves off the crate picture to its own slot at the right. Needs Review-QA PASS and a look on dev on a phone. May go live with the next look batch.

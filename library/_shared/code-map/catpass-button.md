@@ -1,0 +1,1 @@
+- CatPass top bar button (`passButton`, issue 2565): `src/client/UI/HUD/SideButtons.luau` (CatPass spec, `quickFlag`), `src/shared/QuestTabsViewRules.luau` (`tabs` ownButton), `src/client/UI/QuestBook.luau`, `src/client/UI/init.luau` (Quests tabs), picture `CatPassTicket` in `HUD/Icons.luau` from `assets/clean-a-cat/blender/hud_icons.py`.

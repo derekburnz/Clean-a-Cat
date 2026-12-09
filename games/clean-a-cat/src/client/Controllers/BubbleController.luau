@@ -53,6 +53,12 @@ local WorkerRules = require(Shared:WaitForChild("WorkerRules"))
 local Client = script.Parent.Parent
 local FloorTrail = require(Client:WaitForChild("Spa"):WaitForChild("FloorTrail"))
 local UI = require(Client:WaitForChild("UI"))
+local Guide = {
+	-- (switch showMeArrow) the arrow's look and the Build window's row buttons; required from their modules so the
+	-- UI module's top level gains nothing
+	Arrow = require(Client:WaitForChild("UI"):WaitForChild("GuideArrow")),
+	Build = require(Client:WaitForChild("UI"):WaitForChild("BuildWindow")),
+}
 
 local CHECK_SECONDS = 1
 local SETTLE_SECONDS = 1.5 -- the screen stays free this long before a bubble shows between washes
@@ -176,6 +182,33 @@ local function target(id: string): Vector3?
 	return nil
 end
 
+-- (switch showMeArrow, issue 2595; Derek 2026-12-09: "when doing tutorial with spudds and clicking show me show yellow
+-- arrows beside what they should actually be clicking by on and clear when it done if they close the menu make sure it
+-- shows arrow in the proper location to click to re open the menu and go finish that task until they do it show the
+-- arrow but make sure it clears after done") After a card's "Show me" opened its window, a yellow arrow sits beside
+-- the row's Buy or Build button. With the window closed it sits beside the HUD button that opens it again (and the
+-- row is lit again as it opens). It goes once the task is done: the card's fact is no longer true (the soap owned,
+-- the build started, Jo hired, the crate opened) or the player pressed that row's button; or after GUIDE_SECONDS.
+-- It hides while a cat is in the tub and while another window is open. It never opens or presses anything.
+local ARROW_FLAG = "showMeArrow"
+local GUIDE_SECONDS = 300
+local GUIDE_CHECK_SECONDS = 0.2
+type Guided = { id: string, window: string, kind: string?, row: string?, untilAt: number }
+local guided: Guided? = nil
+
+local function endGuide()
+	guided = nil
+	Guide.Arrow.point(nil)
+end
+
+local function startGuide(id: string, window: string, kind: string?, row: string?)
+	if not LiveFlags.isOn(ARROW_FLAG) then
+		return
+	end
+	guided =
+		{ id = id, window = window, kind = kind, row = row, untilAt = os.clock() + GUIDE_SECONDS }
+end
+
 local function stopTrail()
 	if trailUntil ~= nil then
 		trailUntil, trailTo = nil, nil
@@ -230,6 +263,30 @@ local function catInTub(): boolean
 	return stage ~= nil and stage ~= "waiting"
 end
 
+-- (showMeArrow) Where the arrow points now, and whether the guided task is done.
+local function checkGuide()
+	local g = guided
+	if g == nil then
+		return
+	end
+	if not LiveFlags.isOn(ARROW_FLAG) or os.clock() > g.untilAt or not facts()[g.id] then
+		endGuide()
+		return
+	end
+	local lit: GuiObject? = nil
+	if catInTub() then
+		lit = nil
+	elseif UI.isOpen(g.window) then
+		if g.kind and g.row then
+			lit = Guide.Build.buttonFor(g.kind, g.row)
+		end
+	elseif not UI.anyWindowOpen() then
+		local button = UI.sideButton(g.window)
+		lit = if button and button.Visible then button else nil
+	end
+	Guide.Arrow.point(lit)
+end
+
 -- The bubble due now, or nil: the switch on, the save's list loaded, and nothing else on screen or in the tub.
 local function due(): BubbleRules.Bubble?
 	if
@@ -248,7 +305,14 @@ local function due(): BubbleRules.Bubble?
 	for id in told do
 		seen[id] = true
 	end
-	return BubbleRules.pick(facts(), seen, LiveFlags.isOn)
+	local picked = BubbleRules.pick(facts(), seen, LiveFlags.isOn)
+	if picked == nil then
+		return nil
+	end
+	-- (sudsQuickTip) a quick tip with its picture; "Show me" stays only where it opens a window
+	local opens = MenuRules.windowFor(picked.id, LiveFlags.isOn) ~= nil
+		or JoinQuiet.window(picked.id, LiveFlags.isOn) ~= nil
+	return BubbleRules.asQuick(picked, opens, LiveFlags.isOn)
 end
 
 local function show(bubble: BubbleRules.Bubble, onGone: ((closed: boolean) -> ())?)
@@ -272,24 +336,43 @@ local function show(bubble: BubbleRules.Bubble, onGone: ((closed: boolean) -> ()
 			else
 				UI.open(opens)
 			end
+			startGuide(bubble.id, opens, kind, row) -- (showMeArrow) the arrow beside the button to tap
 		end, onGone)
 		return
 	end
+	-- (sudsQuickTip) an OK card goes by itself after a few seconds; its trail or point started as it showed
+	local quick = BubbleRules.quickOn(LiveFlags.isOn) and not bubble.showMe
+	if quick then
+		task.delay(BubbleRules.QUICK_SECONDS, function()
+			if UI.shownBubble() == bubble then
+				UI.hideBubble()
+			end
+		end)
+	end
 	if bubble.id == "firstCustomer" and LiveFlags.isOn(LEAD_FLAG) then
-		-- (doorLead) CarryController already leads to the cat; "Show me" only has Suds point at it, so no second
-		-- trail of ours replaces that one and hides it as the player arrives
-		UI.showBubble(bubble, function()
+		local function point()
 			local at = FloorTrail.target()
 			local suds = sudsOnBed()
 			if at and suds then
 				Moments.SudsPoint:Fire(suds, at)
 			end
-		end, onGone)
+		end
+		if quick then
+			point() -- (sudsQuickTip) Suds points as the card shows; CarryController's lead is already there
+			UI.showBubble(bubble, nil, onGone)
+			return
+		end
+		-- (doorLead) CarryController already leads to the cat; "Show me" only has Suds point at it, so no second
+		-- trail of ours replaces that one and hides it as the player arrives
+		UI.showBubble(bubble, point, onGone)
 		return
 	end
-	local spot = if bubble.showMe then target(bubble.id) else nil
+	-- (sudsQuickTip) a card that pointed the way with "Show me" now does it as it shows
+	local original = BubbleRules.get(bubble.id)
+	local guides = bubble.showMe or (quick and original ~= nil and original.showMe)
+	local spot = if guides then target(bubble.id) else nil
 	-- contextAsks (issue 877): a guide card shows its trail with it, not only after "Show me"
-	if spot and BubbleRules.contextOn(LiveFlags.isOn) then
+	if spot and (BubbleRules.contextOn(LiveFlags.isOn) or quick) then
 		pointTo(spot)
 		if bubble.id == "hireJo" then
 			-- Motion-FX's walk up (issue 913) on WorkerController's prompt anchor for Jo
@@ -302,7 +385,7 @@ local function show(bubble: BubbleRules.Bubble, onGone: ((closed: boolean) -> ()
 	end
 	UI.showBubble(
 		bubble,
-		if spot
+		if spot and not quick
 			then function()
 				pointTo(spot)
 			end
@@ -501,6 +584,25 @@ function BubbleController.Start()
 	end)
 	Moments.ScrubStart:Connect(function()
 		stopTrail()
+	end)
+	-- (showMeArrow) the guided row lit again as its window opens, and a press on it ends the guide
+	UI.onOpened(function(name: string)
+		local g = guided
+		if g and name == g.window and g.kind and g.row then
+			Guide.Build.light(g.kind, g.row)
+		end
+	end)
+	UI.onBuildPress(function(kind: string, id: string)
+		local g = guided
+		if g and g.kind == kind and g.row == id then
+			endGuide()
+		end
+	end)
+	task.spawn(function()
+		while true do
+			task.wait(GUIDE_CHECK_SECONDS)
+			checkGuide()
+		end
 	end)
 	task.spawn(function()
 		while true do

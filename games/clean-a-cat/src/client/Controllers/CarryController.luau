@@ -235,7 +235,8 @@ local function promptAt(
 	size: Vector3,
 	action: string,
 	fn: () -> (),
-	focus: boolean?
+	focus: boolean?,
+	hidden: boolean?
 )
 	clearPrompt()
 	local anchor = Instance.new("Part")
@@ -253,6 +254,9 @@ local function promptAt(
 	p.RequiresLineOfSight = false
 	p.MaxActivationDistance = PROMPT_REACH
 	p:SetAttribute("PillWins", true) -- the carry's step always shows over a nearby board or crate (issue 648)
+	if hidden then
+		p:SetAttribute(CarryRules.PILL_HIDDEN, true) -- (tubNoPill) set before it is parented, so it is never drawn
+	end
 	p.Triggered:Connect(function(_who: Player)
 		fn()
 	end)
@@ -916,7 +920,16 @@ function leadToTub()
 		trailShown = true
 		FloorTrail.show(SpaLayout.tubSpot().Position)
 	end
-	promptAt(seat, Vector3.new(4, 3, 4), "Put in tub", putIn, true)
+	-- (switch tubNoPill, issue 2595) the cat goes in by walking up, so the pill is not drawn (PromptController); the
+	-- prompt stays for the walk-up drop's checks and the E key
+	promptAt(
+		seat,
+		Vector3.new(4, 3, 4),
+		"Put in tub",
+		putIn,
+		true,
+		LiveFlags.isOn(CarryRules.NO_PILL_FLAG)
+	)
 	offerBack()
 end
 
@@ -1143,8 +1156,11 @@ function CarryController.Start()
 		local promptService = game:GetService("ProximityPromptService")
 		while true do
 			task.wait(AUTO_CHECK_SECONDS)
-			if not LiveFlags.isOn(CarryRules.AUTO_PLACE_FLAG) then
-				continue -- switch off: nothing new runs
+			if
+				not LiveFlags.isOn(CarryRules.AUTO_PLACE_FLAG)
+				and not LiveFlags.isOn(CarryRules.NO_PILL_FLAG)
+			then
+				continue -- switches off: nothing new runs
 			end
 			local pill = carryPrompt()
 			local character = player.Character

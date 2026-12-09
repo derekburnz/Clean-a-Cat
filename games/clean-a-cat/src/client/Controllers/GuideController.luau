@@ -22,6 +22,13 @@ local Remotes = require(Shared:WaitForChild("Remotes"))
 local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
 local UI = require(script.Parent.Parent:WaitForChild("UI"))
 local WorkerRules = require(Shared:WaitForChild("WorkerRules"))
+local Client = script.Parent.Parent
+local Guide = {
+	-- (switch goArrow, issue 2640) the yellow arrow, and the windows whose buttons it points at
+	Arrow = require(Client:WaitForChild("UI"):WaitForChild("GuideArrow")),
+	Build = require(Client:WaitForChild("UI"):WaitForChild("BuildWindow")),
+	Pets = require(Client:WaitForChild("UI"):WaitForChild("PetsWindow")),
+}
 
 local GuideController = {}
 
@@ -68,9 +75,116 @@ local function place(spot: string): Vector3?
 	return if ok then where else nil
 end
 
+-- (switch goArrow, issue 2640) The goal Go is guiding: its window and button, until the goal is done (the step moves on
+-- or waits for Claim) or ARROW_SECONDS pass. With the window open the arrow is on the button inside it; with no window
+-- open it is on the HUD button that opens it again (the row lit again, a helper's pet slot picked again).
+type Guided = {
+	id: string,
+	window: string,
+	target: GuideViewRules.Target?,
+	at: unknown,
+	untilAt: number,
+}
+local guided: Guided? = nil
+
+local function endGuide()
+	guided = nil
+	Guide.Arrow.point(nil)
+end
+
+-- The first TextButton under `root` named `name` whose "Says" starts with `says` (any when nil).
+local function findButton(root: Instance, name: string, says: string?): GuiObject?
+	for _, item in root:GetDescendants() do
+		if item:IsA("GuiButton") and item.Name == name then
+			local label = item:GetAttribute("Says")
+			if says == nil or (type(label) == "string" and string.sub(label, 1, #says) == says) then
+				return item :: GuiObject
+			end
+		end
+	end
+	return nil
+end
+
+-- The button inside `window` that `target` names, or nil.
+local function inside(window: string, target: GuideViewRules.Target?): GuiObject?
+	local frame = UI.windowFrame(window)
+	if target == nil or frame == nil then
+		return nil
+	end
+	if target.kind and target.row then
+		return Guide.Build.buttonFor(target.kind, target.row)
+	elseif target.helper and target.button then
+		-- HelpersWindow: one card a helper, named by its id, holding a Hire or Level button
+		local rows = frame:FindFirstChild("Rows", true)
+		local card = if rows then rows:FindFirstChild(target.helper, true) else nil
+		return if card then findButton(card, target.button) else nil
+	elseif target.slot then
+		-- PetsWindow: with the helper's slot picked, one tap on a pet tile gives it to them
+		return findButton(frame, "Tap", "Put ")
+	end
+	return nil
+end
+
+-- Opens `window` on the thing `target` is about (the Build row lit, the helper's slot picked).
+local function openOn(window: string, target: GuideViewRules.Target?)
+	if target and target.slot then
+		Guide.Pets.pickOnOpen(target.slot)
+	end
+	UI.open(window)
+	if target and target.kind and target.row then
+		Guide.Build.light(target.kind, target.row)
+	end
+end
+
+local function checkGuide()
+	local g = guided
+	if g == nil then
+		return
+	end
+	if
+		not LiveFlags.isOn(GuideViewRules.ARROW_FLAG)
+		or os.clock() > g.untilAt
+		or player:GetAttribute(GuideRules.AT_ATTRIBUTE) ~= g.at
+		or player:GetAttribute(GuideRules.READY_ATTRIBUTE) == true
+	then
+		endGuide()
+		return
+	end
+	local lit: GuiObject? = nil
+	if UI.isOpen(g.window) then
+		lit = inside(g.window, g.target)
+	elseif not UI.anyWindowOpen() then
+		if g.target and g.target.slot then
+			Guide.Pets.pickOnOpen(g.target.slot) -- the next open, from the HUD button, starts on the slot too
+		end
+		local button = UI.sideButton(g.window)
+		lit = if button and button.Visible then button else nil
+	end
+	Guide.Arrow.point(lit)
+end
+
 local function go(id: string?)
 	local where = GuideViewRules.go(id)
 	local window = JoinQuiet.goWindow(where.window, where.spot, LiveFlags.isOn)
+	-- (goArrow) the window opens even with its HUD button in the tray, and the arrow points at the button inside
+	if
+		id ~= nil
+		and window ~= nil
+		and LiveFlags.isOn(GuideViewRules.ARROW_FLAG)
+		and UI.windowFrame(window) ~= nil
+	then
+		local target = GuideViewRules.target(id)
+		openOn(window, target)
+		guided = {
+			id = id,
+			window = window,
+			target = target,
+			at = player:GetAttribute(GuideRules.AT_ATTRIBUTE),
+			untilAt = os.clock() + GuideViewRules.ARROW_SECONDS,
+		}
+		checkGuide()
+		return
+	end
 	if window and UI.openIfShown(window) then
 		return
 	end
@@ -109,6 +223,19 @@ function GuideController.Start()
 	player:GetAttributeChangedSignal(GuideRules.COUNT_ATTRIBUTE):Connect(refresh)
 	player:GetAttributeChangedSignal(GuideRules.READY_ATTRIBUTE):Connect(refresh)
 	UI.onGuidePress(pressed)
+	-- (goArrow) the guided Build row lit again when the window opens from its HUD button
+	UI.onOpened(function(name: string)
+		local g = guided
+		if g and name == g.window and g.target and g.target.kind and g.target.row then
+			Guide.Build.light(g.target.kind, g.target.row)
+		end
+	end)
+	task.spawn(function()
+		while true do
+			task.wait(0.2)
+			checkGuide()
+		end
+	end)
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. GuideRules.SMALL_FLAG)
 		:Connect(refresh)
 	refresh()

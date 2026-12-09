@@ -1,0 +1,387 @@
+--!strict
+-- GrimeCoat: a dirty cat looks dirty all over, not only where its mud blobs sit (switch grimeCoat, issue 2600; Derek
+-- 2026-12-09: "make it so cats show with more dirt as thats one of the main things we show in the ads/game a lot").
+--
+-- Every dirty cat model (root attribute `Dirty`, Model-Agent's dirty cats) gets a grimy film on its coat: each coat
+-- part's colour is pulled toward a mud colour, most at the paws and belly and least on the head, a little more or less
+-- part by part so it reads as smudges, and more the dirtier the cat (its dirt level 1 to 4). The film fades as the cat
+-- is washed and is gone when it is clean:
+--   * the cat in the tub: with each mud patch scrubbed off (Moments.MudPatchCleared) and all of it at the reveal
+--     (Moments.CatClean). BrushShine owns that coat's colours, so the film goes through BrushShine.setGrime;
+--   * a helper's cat on a wash stand: as its WorkerProgress fills, over the same stretch its mud goes
+--     (DirtRules.HELPER_FROM to HELPER_TO);
+--   * any other copy (the line, the carrier, a held cat, a friend's tub): from the mud pieces it still has, so a copy
+--     trimmed to a lower level, or losing its pieces, gets lighter with them.
+-- Only colours change: no mud patch, step, timing or remote. Eyes, mud, tangles, fluff, claws, lather, props and
+-- anything glowing or see-through keep their colours.
+--
+-- Client only and cosmetic. Phone budget: no new instances; one Workspace DescendantAdded watcher that looks at
+-- Models only, and colour writes only when a cat appears or its share changes (a short fade loop runs only while a
+-- tub cat's film is fading).
+--
+-- API
+--   GrimeCoat.start()                                   watches Workspace (with the switch on)
+--   GrimeCoat.levelFrom(attribute, mudLeft, mudAt) -> number   pure: the dirt level to show (0 to 4)
+--   GrimeCoat.amount(level, height, jitter) -> number  pure: how far a part goes toward the mud colour
+--   GrimeCoat.target(dry) -> (Color3, number)           pure: the mud colour for fur `dry`, and its strength
+--   GrimeCoat.mix(dry, amount) -> Color3                pure: `dry` with `amount` (0 to 1) of its grime
+--   GrimeCoat.helperShare(progress) -> number           pure: the share of the film left at a helper's progress
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local DirtRules = require(Shared:WaitForChild("DirtRules"))
+local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+local Moments = require(Shared:WaitForChild("Moments"))
+
+local BrushShine = require(script.Parent:WaitForChild("BrushShine"))
+
+local GrimeCoat = {}
+
+GrimeCoat.FLAG = "grimeCoat"
+GrimeCoat.DIRTY_ATTRIBUTE = "Dirty" -- on the root of every dirty cat model
+GrimeCoat.PROGRESS_ATTRIBUTE = "WorkerProgress" -- 0 to 1 on a helper's cat (WorkerRules.PROGRESS_ATTRIBUTE)
+
+-- How far the paws and belly go toward the mud colour at each dirt level (1 to 4); the top of the head goes TOP of it.
+GrimeCoat.LEVEL = table.freeze({ 0.34, 0.42, 0.5, 0.58 }) :: { number }
+GrimeCoat.TOP = 0.5
+GrimeCoat.JITTER = 0.25 -- each part 25% more or less, so the film reads as smudges, not a dyed coat
+GrimeCoat.MOST = 0.7 -- never past this, so the cat's own colours still show
+
+-- The mud colours, the same swatches as the mud pieces (assets/clean-a-cat/blender/palette.py, dirt.py _mud_for):
+-- brown on most fur, the duller drab on pale fur (brown on white read as a brown coat, #155) and pale dust on dark fur,
+-- where brown would vanish. Dark fur takes less, so a black cat looks dusty, not tan.
+GrimeCoat.MUD = Color3.fromHex("5A4632")
+GrimeCoat.DRAB = Color3.fromHex("6B6252")
+GrimeCoat.DUST = Color3.fromHex("A39683")
+GrimeCoat.PALE = 0.72 -- fur lighter than this takes the drab
+GrimeCoat.DARK = 0.28 -- fur darker than this takes the dust
+GrimeCoat.DARK_STRENGTH = 0.6
+GrimeCoat.SKIP_DARK = 0.12 -- parts darker than this (pupils, noses) keep their colour
+
+GrimeCoat.FADE_SECONDS = 0.35 -- the tub cat's film eases to each new share over this
+
+-- Piece models whose parts are never grimed: the mud and tangles carry their own look, the rest are not fur.
+local SKIP_PIECES =
+	{ "_Mud%d*$", "_Tangle%d*$", "_Fluff%d*$", "_Claw%d*$", "_Lather%d*$", "_Eye%d*$", "_Prop" }
+local SKIP_MATERIALS = {
+	[Enum.Material.Neon] = true,
+	[Enum.Material.Glass] = true,
+	[Enum.Material.ForceField] = true,
+}
+
+local function luminance(c: Color3): number
+	return 0.2126 * c.R + 0.7152 * c.G + 0.0722 * c.B
+end
+
+function GrimeCoat.levelFrom(attribute: unknown, mudLeft: number, mudAt: { number? }): number
+	local fixed = DirtRules.levelOf(attribute)
+	if fixed then
+		return fixed
+	end
+	if mudLeft <= 0 then
+		return 0
+	end
+	for level = 1, DirtRules.LEVELS do
+		local at = mudAt[level]
+		if at ~= nil and mudLeft <= at then
+			return level
+		end
+	end
+	-- a model with no per-level counts (or more mud than they list) shows the middle look
+	return if mudAt[1] == nil then 2 else DirtRules.LEVELS
+end
+
+function GrimeCoat.amount(level: number, height: number, jitter: number): number
+	local base = GrimeCoat.LEVEL[math.clamp(math.floor(level), 1, DirtRules.LEVELS)]
+	if level < 1 then
+		return 0
+	end
+	local h = math.clamp(height, 0, 1)
+	local along = 1 - (1 - GrimeCoat.TOP) * h * h -- the lower half stays near full, the head eases off
+	local j = 1 + GrimeCoat.JITTER * (2 * math.clamp(jitter, 0, 1) - 1)
+	return math.clamp(base * along * j, 0, GrimeCoat.MOST)
+end
+
+function GrimeCoat.target(dry: Color3): (Color3, number)
+	local lum = luminance(dry)
+	if lum < GrimeCoat.DARK then
+		return GrimeCoat.DUST, GrimeCoat.DARK_STRENGTH
+	elseif lum > GrimeCoat.PALE then
+		return GrimeCoat.DRAB, 1
+	end
+	return GrimeCoat.MUD, 1
+end
+
+function GrimeCoat.mix(dry: Color3, amount: number): Color3
+	if amount <= 0 then
+		return dry
+	end
+	local mud, strength = GrimeCoat.target(dry)
+	return dry:Lerp(mud, math.clamp(amount * strength, 0, 1))
+end
+
+function GrimeCoat.helperShare(progress: unknown): number
+	local p = if type(progress) == "number" and progress == progress then progress else 0
+	return 1
+		- math.clamp(
+			(p - DirtRules.HELPER_FROM) / (DirtRules.HELPER_TO - DirtRules.HELPER_FROM),
+			0,
+			1
+		)
+end
+
+-- A stable 0 to 1 per part, so a cat's smudges sit in the same places each time it is drawn.
+local function jitterOf(index: number): number
+	return (index * 0.6180339887) % 1
+end
+
+local function skipped(part: BasePart, root: Instance): boolean
+	if
+		part.Transparency >= 0.5
+		or SKIP_MATERIALS[part.Material]
+		or string.sub(part.Name, 1, 3) == "PH_"
+	then
+		return true
+	end
+	if luminance(part.Color) < GrimeCoat.SKIP_DARK then
+		return true
+	end
+	local node = part.Parent
+	while node and node ~= root do
+		for _, pattern in SKIP_PIECES do
+			if string.find(node.Name, pattern) then
+				return true
+			end
+		end
+		node = node.Parent
+	end
+	return false
+end
+
+type Coat = {
+	dry: { [BasePart]: Color3 },
+	share: { [BasePart]: number }, -- each part's amount at the full film
+	level: number,
+	watch: { RBXScriptConnection },
+}
+
+local coats: { [Model]: Coat } = {}
+local tubCleared: { [Model]: number } = {} -- the tub cat's patches scrubbed so far
+-- cats washed clean in the tub: never grimed again, even when moved (to the window, the walk out)
+local washed: { [Model]: boolean } = setmetatable({}, { __mode = "k" }) :: any
+
+local function mudLeft(model: Model): number
+	local count = 0
+	for _, item in model:GetDescendants() do
+		if item:IsA("Model") and string.find(item.Name, "_Mud%d+$") then
+			count += 1
+		end
+	end
+	return count
+end
+
+local function levelOf(model: Model): number
+	local mudAt: { number? } = {}
+	for level = 1, DirtRules.LEVELS do
+		local at = model:GetAttribute(`MudAtLevel{level}`)
+		mudAt[level] = if type(at) == "number" then at else nil
+	end
+	return GrimeCoat.levelFrom(model:GetAttribute(DirtRules.ATTRIBUTE), mudLeft(model), mudAt)
+end
+
+-- The coat parts of `model` and each one's amount at `level`, from their height in the model's box.
+local function measure(
+	model: Model,
+	level: number,
+	dry: { [BasePart]: Color3 }?
+): { [BasePart]: number }
+	local box, size = model:GetBoundingBox()
+	local tall = math.max(size.Y, 0.01)
+	local out: { [BasePart]: number } = {}
+	local index = 0
+	for _, item in model:GetDescendants() do
+		if not item:IsA("BasePart") then
+			continue
+		end
+		local part = item :: BasePart
+		index += 1
+		if dry then
+			local had: Color3? = dry[part]
+			if had == nil then
+				continue
+			end
+		end
+		if dry == nil and skipped(part, model) then
+			continue
+		end
+		local h = (box:PointToObjectSpace(part.Position).Y + tall / 2) / tall
+		out[part] = GrimeCoat.amount(level, h, jitterOf(index))
+	end
+	return out
+end
+
+local function write(coat: Coat, share: number)
+	for part, dry in coat.dry do
+		if part.Parent then
+			part.Color = GrimeCoat.mix(dry, (coat.share[part] or 0) * share)
+		end
+	end
+end
+
+local function forget(model: Model)
+	local coat = coats[model]
+	coats[model] = nil
+	tubCleared[model] = nil
+	if coat then
+		for _, connection in coat.watch do
+			connection:Disconnect()
+		end
+	end
+end
+
+-- (the tub) BrushShine owns this coat: hand it the film; the scrub's moments fade it.
+local function giveTub(model: Model, coat: { [BasePart]: Color3 })
+	local amounts = measure(model, levelOf(model), coat)
+	local targets: { [BasePart]: Color3 } = {}
+	for part, amount in amounts do
+		local mud, strength = GrimeCoat.target(coat[part])
+		targets[part] = mud
+		amounts[part] = amount * strength
+	end
+	tubCleared[model] = 0
+	local gone: RBXScriptConnection? = nil
+	gone = model.AncestryChanged:Connect(function()
+		if not model:IsDescendantOf(game) then
+			tubCleared[model] = nil
+			if gone then
+				gone:Disconnect()
+			end
+		end
+	end)
+	BrushShine.setGrime(model, amounts, targets)
+end
+
+local function helperShareOf(model: Model): number
+	local progress = model:GetAttribute(GrimeCoat.PROGRESS_ATTRIBUTE)
+	return if progress == nil then 1 else GrimeCoat.helperShare(progress)
+end
+
+local function redraw(model: Model)
+	local coat = coats[model]
+	if coat == nil then
+		return
+	end
+	if model:GetAttribute(GrimeCoat.PROGRESS_ATTRIBUTE) ~= nil then
+		write(coat, helperShareOf(model))
+		return
+	end
+	local level = levelOf(model)
+	if level ~= coat.level then
+		coat.level = level
+		coat.share = measure(model, level, coat.dry)
+	end
+	write(coat, 1)
+end
+
+local function track(model: Model)
+	if
+		coats[model]
+		or tubCleared[model]
+		or washed[model]
+		or not model:IsDescendantOf(Workspace)
+	then
+		return
+	end
+	local tubCoat = BrushShine.coatOf(model)
+	if tubCoat then
+		giveTub(model, tubCoat)
+		return
+	end
+	local level = levelOf(model)
+	local amounts = measure(model, level, nil)
+	local dry: { [BasePart]: Color3 } = {}
+	for part in amounts do
+		dry[part] = part.Color
+	end
+	local coat: Coat = { dry = dry, share = amounts, level = level, watch = {} }
+	coats[model] = coat
+	local pending = false
+	local function later()
+		if pending then
+			return
+		end
+		pending = true
+		task.defer(function()
+			pending = false
+			if coats[model] == coat then
+				redraw(model)
+			end
+		end)
+	end
+	table.insert(coat.watch, model.DescendantRemoving:Connect(later))
+	table.insert(coat.watch, model:GetAttributeChangedSignal(DirtRules.ATTRIBUTE):Connect(later))
+	table.insert(
+		coat.watch,
+		model:GetAttributeChangedSignal(GrimeCoat.PROGRESS_ATTRIBUTE):Connect(later)
+	)
+	table.insert(
+		coat.watch,
+		model.AncestryChanged:Connect(function()
+			if not model:IsDescendantOf(game) then
+				forget(model)
+			end
+		end)
+	)
+	table.insert(
+		coat.watch,
+		model.Destroying:Connect(function()
+			forget(model)
+		end)
+	)
+	redraw(model)
+end
+
+local function consider(item: Instance)
+	if not item:IsA("Model") or item:GetAttribute(GrimeCoat.DIRTY_ATTRIBUTE) ~= true then
+		return
+	end
+	local model = item :: Model
+	-- deferred: a copy is trimmed and handed to BrushShine in the same frame it is parented
+	task.defer(function()
+		if LiveFlags.isOn(GrimeCoat.FLAG) and model.Parent then
+			track(model)
+		end
+	end)
+end
+
+local started = false
+
+function GrimeCoat.start()
+	if started then
+		return
+	end
+	started = true
+	Workspace.DescendantAdded:Connect(consider)
+	for _, item in Workspace:GetDescendants() do
+		consider(item)
+	end
+	Moments.MudPatchCleared:Connect(function(cat: Model, _at: Vector3, left: number)
+		local cleared = tubCleared[cat]
+		if cleared == nil then
+			return
+		end
+		cleared += 1
+		tubCleared[cat] = cleared
+		BrushShine.setGrimeShare(cat, math.clamp(left / math.max(left + cleared, 1), 0, 1))
+	end)
+	Moments.CatClean:Connect(function(cat: Model)
+		washed[cat] = true
+		if tubCleared[cat] ~= nil then
+			BrushShine.setGrimeShare(cat, 0)
+			tubCleared[cat] = nil
+		end
+	end)
+end
+
+return GrimeCoat

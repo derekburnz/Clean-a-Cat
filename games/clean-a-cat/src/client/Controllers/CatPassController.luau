@@ -1,7 +1,8 @@
 --!strict
 -- CatPassController: the CatPass window (UI/CatPassWindow, issue 1883), behind the switch catPass. It draws the
 -- window from the state CatPassService sends (the CatPass remote; nil between seasons) and sends the window's taps:
--- a reward's Claim (track and level), Claim all (one claim after another, inside the remote's limit) and the paid
+-- a reward's Claim (track and level), Claim all (one claim after another, inside the remote's limit; with claimAll
+-- on one RequestClaimAll the server pays in one go) and the paid
 -- track's button, which asks the server to open Roblox's prompt. The server checks every claim against the save.
 -- The window never opens by itself: the HUD's CatPass button shows while a season runs (the Player attribute
 -- CatPassSeason, set here) with a red "!" while a reward waits. A crate tile's chance badge opens the crate window,
@@ -14,6 +15,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CatPassRules = require(Shared:WaitForChild("CatPassRules"))
 local CatPassViewRules = require(Shared:WaitForChild("CatPassViewRules"))
+local ClaimAllRules = require(Shared:WaitForChild("ClaimAllRules"))
 local CrateRules = require(Shared:WaitForChild("CrateRules"))
 local CrateViewRules = require(Shared:WaitForChild("CrateViewRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
@@ -124,6 +126,11 @@ function CatPassController.Start()
 	UI.onCatPassClaimAll(function()
 		local now = state
 		if not on() or now == nil or claimingAll then
+			return
+		end
+		-- (claimAll, issue 2549) one ask: the server pays every waiting reward and sends one pop for all of them
+		if LiveFlags.isOn(ClaimAllRules.FLAG) then
+			Remotes.event(ClaimAllRules.REMOTE):FireServer("catPass")
 			return
 		end
 		claimingAll = true
