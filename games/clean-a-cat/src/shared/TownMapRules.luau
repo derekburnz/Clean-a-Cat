@@ -21,14 +21,14 @@ TownMapRules.HOLD_MAX = 1
 TownMapRules.MOVED_STUDS = 8
 TownMapRules.SPA_PREFIX = "Spa"
 -- The square's stations, in the map's order, each at the town's Attachment Spot_<name> (Model-Agent's
--- CleanACat_Area_TownRing), whose -Z faces the fountain.
+-- CleanACat_Area_TownRing), whose -Z faces the fountain. (issue 2318) The town gift stand is gone, so Gift has no pin
+-- now; its Spot_Gift stays in the model for the group reward stand (issue 2341), which adds its pin back here.
 TownMapRules.STATIONS = table.freeze({
 	"Leaderboards",
 	"Stall",
 	"EventBooth",
 	"Codes",
 	"Board",
-	"Gift",
 	"Feedback",
 }) :: { string }
 TownMapRules.SPOT_PREFIX = "Spot_"

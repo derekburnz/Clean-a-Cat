@@ -156,10 +156,11 @@ export type Save = {
 	expansionUnlocked: boolean, -- the back door expansion is unlocked with coins (ExpansionRules, issue 1041)
 	hotel: { stays: { [string]: any }, kept: { { key: string, value: any } }? }, -- the Cat Hotel's stays by room "1"
 	-- to "4" (HotelRules.Stay; issue 1049). `kept`: stays this server does not know, parked (SaveKeep, issue 1469)
-	jarCoins: number, -- the tip jar's coins waiting (issue 517)
-	jarTips: { count: number, coins: number }?, -- the tips hand washes dropped in the jar since it was last collected
-	-- (JarRules, switch jarFill, issue 1870). Not in a new save; nil is an empty jar.
-	jarAt: number, -- os.time() the jar was last filled or emptied
+	jarCoins: number, -- the tip jar's coins waiting (issue 517). The jar is gone (issue 2311): JarService pays what is
+	-- left once on load and sets this to 0. Kept so old saves load; nothing else reads it.
+	jarTips: { count: number, coins: number }?, -- the tips hand washes dropped in the jar (issue 1870); paid and
+	-- cleared on load with jarCoins (issue 2311). Not in a new save; nil is an empty jar.
+	jarAt: number, -- os.time() the jar was last filled or emptied; no longer read (issue 2311)
 	bench: { BenchCat }, -- the cats waiting, front first, as last saved
 	reopens: number, -- Grand Reopenings done (none at launch; see reopen)
 	finishCredits: { [string]: number }, -- Finish now bought with nothing left to finish, by tier "1" to "5": the next

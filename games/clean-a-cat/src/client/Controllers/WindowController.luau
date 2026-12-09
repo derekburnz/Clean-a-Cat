@@ -8,11 +8,9 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local BowFit = require(script.Parent.Parent:WaitForChild("Spa"):WaitForChild("BowFit"))
-local JarBar = require(script.Parent.Parent:WaitForChild("Spa"):WaitForChild("JarBar"))
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local BowRules = require(Shared:WaitForChild("BowRules"))
 local CatRules = require(Shared:WaitForChild("CatRules"))
-local JarRules = require(Shared:WaitForChild("JarRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
 local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
@@ -52,15 +50,6 @@ local function seat(index: number): (CFrame, number)
 	end
 	local base = cushionCFrame(index)
 	return base * CFrame.new(0, if SpaLayout.onPlot() then 0 else CUSHION_SIZE.Y, 0), CAT_SCALE
-end
-
--- The tip jar fills with the window: empty with no cats, full with every cushion taken (Spa/JarBar). Only on the
--- plot, on this client. (switch jarFill, issue 1870) With that switch on the jar shows its own tips: JarController's.
-local function fillJar(cats: number)
-	if LiveFlags.isOn(JarRules.FLAG) and LiveFlags.isOn(JarRules.FILL_FLAG) then
-		return
-	end
-	JarBar.fillJar(cats / WindowRules.CUSHIONS)
 end
 
 -- The placeholder cushions, only in the placeholder room: the plot has its own window seat.
@@ -149,7 +138,6 @@ local function onResidents(rawList: unknown)
 		child.Parent = current
 	end
 	line:Destroy()
-	fillJar(index)
 end
 
 local function enable()

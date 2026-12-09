@@ -124,9 +124,6 @@ return function()
 			expect(say(BuildViewRules.bitsOf("Rinser2", CatalogueRules.PERKS.Rinser2, nil))).to.equal(
 				"Wet +10%"
 			)
-			expect(say(BuildViewRules.bitsOf("SunDeck", CatalogueRules.PERKS.SunDeck, nil))).to.equal(
-				"TipJar +25%"
-			)
 			expect(say(BuildViewRules.bitsOf("CafeCorner", CatalogueRules.PERKS.CafeCorner, nil))).to.equal(
 				"Heart +10%, Clock -1s"
 			)
@@ -149,6 +146,8 @@ return function()
 			expect(#BuildViewRules.bitsOf("RugSet", CatalogueRules.PERKS.RugSet, nil)).to.equal(0)
 			expect(#BuildViewRules.bitsOf("CatHotel", nil, nil)).to.equal(0)
 			expect(#BuildViewRules.bitsOf("Garden", nil, nil)).to.equal(0)
+			-- (issue 2311) the Sun Deck is decor now the tip jar is gone
+			expect(#BuildViewRules.bitsOf("SunDeck", CatalogueRules.PERKS.SunDeck, nil)).to.equal(0)
 		end)
 
 		it("shows every number a perk's words say, so no bonus is lost", function()

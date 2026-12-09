@@ -101,9 +101,6 @@ local buildFinished: Signal<Model> = Signal.new()
 local questDone: Signal<()> = Signal.new()
 -- (): (switch checkinCard) the player claimed today's check in gift.
 local checkInClaimed: Signal<()> = Signal.new()
--- (jarPosition, bonus): (switch jarFill, issue 1870) the player collected their full tip jar; `bonus` is whether the
--- full jar's bonus was paid. Not a cat's moment, so it starts with the jar's place.
-local jarCollected: Signal<Vector3, boolean> = Signal.new()
 
 local Moments = {
 	ScrubStart = scrubStart,
@@ -146,7 +143,6 @@ local Moments = {
 	BuildFinished = buildFinished,
 	QuestDone = questDone,
 	CheckInClaimed = checkInClaimed,
-	JarCollected = jarCollected,
 
 	-- Every moment name, in the order they happen in a first session. Tests and tools read this list.
 	NAMES = table.freeze({
@@ -190,7 +186,6 @@ local Moments = {
 		"BuildFinished",
 		"QuestDone",
 		"CheckInClaimed",
-		"JarCollected",
 	}),
 }
 
