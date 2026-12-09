@@ -70,6 +70,8 @@ PRODUCTS = [
     ("GachaOne", "Snow Globe Roll", 49, "One roll for a Christmas cosmetic, look only. Every chance is shown in the game before you buy."),
     ("GachaFive", "5 Snow Globe Rolls", 229, "Five rolls for Christmas cosmetics, look only. Every chance is shown in the game before you buy."),
     ("GachaTen", "10 Snow Globe Rolls", 449, "Ten rolls for Christmas cosmetics, look only. Every chance is shown in the game before you buy."),
+    # the Thank You item (issue 2359, monetization-deep-dive pick 3): can be bought again; 12 on the launch sale
+    ("ThankYou", "Thank You", 25, "Say thank you to the spa team. You get a gold heart on your spa sign and in chat. It gives no coins or items and nothing in it is random."),
 ]
 # The picture Roblox shows in the buy prompt for each pass and product (issue 1122, Model-Agent's PR 1126): 512 px PNGs
 # in ICON_DIR, set by the icons action after main's upload approval list has them (approved()).
