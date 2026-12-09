@@ -102,23 +102,28 @@ return function()
 			expect(FeedbackRules.STAND_PAD).to.equal("Pad")
 		end)
 
-		it("opens the mailbox on walking up only with feedbackWalkUp on too (issue 2418)", function()
-			expect(LiveFlags.OFF_BY_DEFAULT[FeedbackRules.WALK_UP_FLAG]).to.equal(true)
-			local function without(off: string): (string) -> boolean
-				return function(key: string): boolean
-					return key ~= off
+		it(
+			"opens the mailbox on walking up only with feedbackWalkUp on too (issue 2418)",
+			function()
+				expect(LiveFlags.OFF_BY_DEFAULT[FeedbackRules.WALK_UP_FLAG]).to.equal(true)
+				local function without(off: string): (string) -> boolean
+					return function(key: string): boolean
+						return key ~= off
+					end
 				end
+				expect(FeedbackRules.walkUpOn(without("nothing"))).to.equal(true)
+				expect(FeedbackRules.walkUpOn(without(FeedbackRules.WALK_UP_FLAG))).to.equal(false)
+				expect(FeedbackRules.walkUpOn(without(FeedbackRules.MAILBOX_FLAG))).to.equal(false)
+				expect(FeedbackRules.walkUpOn(without(FeedbackRules.FLAG))).to.equal(false)
 			end
-			expect(FeedbackRules.walkUpOn(without("nothing"))).to.equal(true)
-			expect(FeedbackRules.walkUpOn(without(FeedbackRules.WALK_UP_FLAG))).to.equal(false)
-			expect(FeedbackRules.walkUpOn(without(FeedbackRules.MAILBOX_FLAG))).to.equal(false)
-			expect(FeedbackRules.walkUpOn(without(FeedbackRules.FLAG))).to.equal(false)
-		end)
+		)
 
 		it("gives the cursor only to a keyboard player who stood still, once", function()
 			local still = FeedbackRules.STILL_SECONDS
 			expect(FeedbackRules.focusReady("KeyboardAndMouse", still, false)).to.equal(true)
-			expect(FeedbackRules.focusReady("KeyboardAndMouse", still - 0.05, false)).to.equal(false) -- a held W
+			expect(FeedbackRules.focusReady("KeyboardAndMouse", still - 0.05, false)).to.equal(
+				false
+			) -- a held W
 			expect(FeedbackRules.focusReady("KeyboardAndMouse", still, true)).to.equal(false)
 			expect(FeedbackRules.focusReady("Touch", 10, false)).to.equal(false) -- no keyboard until a tap
 			expect(FeedbackRules.focusReady("Gamepad", 10, false)).to.equal(false)

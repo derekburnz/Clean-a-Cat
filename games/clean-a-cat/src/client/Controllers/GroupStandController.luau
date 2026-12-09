@@ -144,7 +144,10 @@ local function claimed()
 	if not GroupStandRules.near(at.X - spot.X, at.Z - spot.Z) then
 		return
 	end
-	local ok, problem = pcall(hop, model, root :: BasePart)
+	local ok, problem = pcall(function()
+		hop(model, root :: BasePart)
+		return nil :: any
+	end)
 	if not ok then
 		hopping = false
 		setHidden(catParts(model), 0)
