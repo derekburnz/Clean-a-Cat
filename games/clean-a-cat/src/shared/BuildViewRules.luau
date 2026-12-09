@@ -845,7 +845,14 @@ local function priceOf(row: Row, isOn: IsOn): number
 	return 0
 end
 
-type Stepped = { key: string, group: number, section: number, rank: number, price: number, at: number }
+type Stepped = {
+	key: string,
+	group: number,
+	section: number,
+	rank: number,
+	price: number,
+	at: number,
+}
 
 local function stepKeys(rows: { Row }, isOn: IsOn): { string }
 	local tiers = isOn(BuildViewRules.TIER_FLAG)

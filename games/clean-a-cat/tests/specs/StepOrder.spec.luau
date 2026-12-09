@@ -13,7 +13,11 @@ return function()
 			return table.find(on, name) ~= nil
 		end
 	end
-	local function ids(rows: { BuildViewRules.Row }, order: { string }, isOn: (string) -> boolean): { string }
+	local function ids(
+		rows: { BuildViewRules.Row },
+		order: { string },
+		isOn: (string) -> boolean
+	): { string }
 		local out: { string } = {}
 		for index, row in BuildViewRules.arrange(rows, order, isOn) do
 			out[index] = row.id
@@ -44,30 +48,33 @@ return function()
 		table.insert(stepped, BuildViewRules.STEP_FLAG)
 		local ON = flags(stepped)
 
-		it("puts the next tier's pieces in their order, then the tier up, then later tiers", function()
-			local rows = BuildViewRules.builds({}, {}, 0, ON)
-			local list = ids(rows, BuildViewRules.order(rows, ON), ON)
-			local place: { [string]: number } = {}
-			for index, id in list do
-				place[id] = index
-			end
-			local up = SpaTierRules.TIERS[1]
-			local last = 0
-			for _, need in up.needs do
-				local at = place[need]
-				if at then
-					expect(at > last).to.equal(true)
-					last = at
+		it(
+			"puts the next tier's pieces in their order, then the tier up, then later tiers",
+			function()
+				local rows = BuildViewRules.builds({}, {}, 0, ON)
+				local list = ids(rows, BuildViewRules.order(rows, ON), ON)
+				local place: { [string]: number } = {}
+				for index, id in list do
+					place[id] = index
 				end
+				local up = SpaTierRules.TIERS[1]
+				local last = 0
+				for _, need in up.needs do
+					local at = place[need]
+					if at then
+						expect(at > last).to.equal(true)
+						last = at
+					end
+				end
+				expect(place[up.id] ~= nil).to.equal(true)
+				expect(place[up.id] > last).to.equal(true)
+				local nextUp = SpaTierRules.TIERS[2]
+				if place[nextUp.id] then
+					expect(place[nextUp.id] > place[up.id]).to.equal(true)
+				end
+				expect(#list).to.equal(#rows)
 			end
-			expect(place[up.id] ~= nil).to.equal(true)
-			expect(place[up.id] > last).to.equal(true)
-			local nextUp = SpaTierRules.TIERS[2]
-			if place[nextUp.id] then
-				expect(place[nextUp.id] > place[up.id]).to.equal(true)
-			end
-			expect(#list).to.equal(#rows)
-		end)
+		)
 
 		it("puts built rows last", function()
 			local rows = BuildViewRules.builds({}, { SecondTub = true }, 0, ON)
@@ -88,7 +95,8 @@ return function()
 	end)
 
 	describe("the upgrades", function()
-		local ON = flags({ "toolsBoard", "bowTiers", "toolLocks", "proBrush", BuildViewRules.STEP_FLAG })
+		local ON =
+			flags({ "toolsBoard", "bowTiers", "toolLocks", "proBrush", BuildViewRules.STEP_FLAG })
 
 		it("lists the next buys cheapest first, locked bows after, owned tools last", function()
 			local function owns(id: string): boolean
