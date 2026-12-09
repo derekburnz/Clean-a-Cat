@@ -69,9 +69,12 @@ local function leadNow(window: string): string?
 		if lead == window then
 			return lead
 		end
-		for _, tab in groups[lead] or {} do
-			if tab.window == window and tab.shown() then
-				return lead
+		local group: { Tab }? = groups[lead]
+		if group then
+			for _, tab in group do
+				if tab.window == window and tab.shown() then
+					return lead
+				end
 			end
 		end
 	end

@@ -205,7 +205,7 @@ local function tag(entry: StoreTabRules.Entry, parent: Instance, size: number): 
 	pad(chip, 8, 0)
 	local label = words("Text", chip, size)
 	label.AutomaticSize = Enum.AutomaticSize.X
-	label.Size = UDim2.new(0, 0, 1, 0)
+	label.Size = UDim2.fromScale(0, 1)
 	label.TextColor3 = TAG_INK
 	label.Text = says
 	return chip
