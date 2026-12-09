@@ -59,21 +59,25 @@ Icons.IMAGES = {
 	Quests = "rbxassetid://80864490324180", -- a clipboard with a tick
 	-- (townMap, issue 2047) the town map card: Model-Agent's top down town picture (1024 px, north up) and the six
 	-- station pins, group uploads 2026-12-08 (shared folder Review-QA-Agent/upload-ids-2026-12-08b.txt)
-	TownMap = "rbxassetid://129763686996195",
-	TownPinLeaderboards = "rbxassetid://107863234098176",
-	TownPinStall = "rbxassetid://138250872035665",
-	TownPinEventBooth = "rbxassetid://83199591920928",
-	TownPinCodes = "rbxassetid://92742697052212",
-	TownPinBoard = "rbxassetid://101551842850931",
-	TownPinGift = "rbxassetid://129309061364667",
+	TownMap = "rbxassetid://85277632935371",
+	-- (issue 2403) the new town ring and its winter look, and the pins drawn from each stand's new model (TownPinGift:
+	-- the group reward stand at Spot_Gift); group upload run 48297958839, gate PR 2458
+	TownMapWinter = "rbxassetid://100556451601495", -- while the winter town stands
+	TownPinLeaderboards = "rbxassetid://90693874360503",
+	TownPinStall = "rbxassetid://126398733956785",
+	TownPinEventBooth = "rbxassetid://93385685102911",
+	TownPinCodes = "rbxassetid://91224893098737",
+	TownPinBoard = "rbxassetid://122288092954762",
+	TownPinGift = "rbxassetid://125038818381841",
 	TownPinFeedback = "", -- (feedbackMailbox) no picture yet, so its stand-in (a mailbox) draws
-	Home = "", -- the Home button's house: no render yet, so its stand-in draws
+	Home = "rbxassetid://121229482717924", -- the Home button's butter house (group upload 2026-12-09, issue 2131)
 	-- (profile, issue 2192) the Profile button: the player's own avatar face (Icons.draw: Roblox's thumbnail
 	-- of them, no upload); the stand-in draws where it cannot load (the cloud UI gate)
 	Profile = "",
 	Shop = "rbxassetid://75206569453389", -- a shopfront with a striped awning; soft below 48 px, so keep it 48+
 	Pets = "rbxassetid://112809586144557", -- a lilac cat's head in a collar with a bell
 	Crate = "rbxassetid://79856687835511", -- the pet crate with cat ears and a paw latch
+	Drop = "", -- the Drop pill (issue 2494): a butter arrow down onto a sky-blue pad; "" until its group upload
 	-- a picture for each crate type (switch cratePics, issue 1937; group upload 2026-12-07, gate PR 1943)
 	CrateBubble = "rbxassetid://131291371266207",
 	CrateGarden = "rbxassetid://120353575891550",
@@ -111,6 +115,8 @@ Icons.IMAGES = {
 	-- 2x and 3x remade so the two look apart (issue 1122): two coin stacks, and a chest
 	ShopCoins2x = "rbxassetid://71955337810834",
 	ShopCoins3x = "rbxassetid://118344697143431",
+	ShopCoins4x = "rbxassetid://127052290549461", -- 4x Coins (issue 2368): a mint wagon heaped with coins and "4x"
+	ShopEveryPass = "rbxassetid://107961307994183", -- Every Pass (issue 2475): a gold crown on a lilac cushion
 	ShopBuilder2 = "rbxassetid://105410384504894", -- no blush (issue 1140); was 79901743380915
 	ShopGoldenSponge = "rbxassetid://89559848537020",
 	ShopPetSlot2 = "rbxassetid://114149856510592",
@@ -226,7 +232,6 @@ local STAND_INS: { [string]: StandIn } = {
 	Bow = { glyph = "🎀", fill = Color3.fromHex("FFD6E7"), round = false },
 	-- (spaSupplies, issue 1616) the four spa supplies until Model-Agent's pictures are uploaded
 	Hand = { glyph = "👆", fill = Color3.fromHex("FFFFFF"), round = true, bare = true }, -- the show-how hand (handPicture), until its picture lands
-	TipJar = { glyph = "🫙", fill = Color3.fromHex("FFE98F"), round = false }, -- the tip jar (awayCoins line)
 	-- (christmasEvent, issue 2051) Winter Bells, for a picture that will not load
 	WinterBell = { glyph = "🔔", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	Moon = { glyph = "🌙", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
@@ -298,6 +303,8 @@ local STAND_INS: { [string]: StandIn } = {
 	Star = { glyph = "⭐", fill = Color3.fromHex("FFC94D"), round = true, bare = true },
 	Paw = { glyph = "🐾", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	Heart = { glyph = "💗", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
+	-- (thankYouItem, issue 2426) the Thank You card's gold heart: a glyph only, nothing to upload
+	ThankYouHeart = { glyph = "💛", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	-- the like how-to's loop (issue 869) until Model-Agent's icons are uploaded
 	HeartOutline = { glyph = "🤍", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	HeartFilled = { glyph = "💗", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
@@ -330,6 +337,7 @@ local STAND_INS: { [string]: StandIn } = {
 	Shop = { glyph = "🏪", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	Pets = { glyph = "🐱", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	Crate = { glyph = "📦", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
+	Drop = { glyph = "⬇️", fill = Color3.fromHex("FFFFFF"), round = true, bare = true }, -- (issue 2494) until uploaded
 	CrateBubble = { glyph = "📦", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	CrateGarden = { glyph = "📦", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	CrateGift = { glyph = "🎁", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
@@ -357,6 +365,8 @@ local STAND_INS: { [string]: StandIn } = {
 	ShopExtraWorker = { glyph = "🧑", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	ShopCoins2x = { glyph = "🪙", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	ShopCoins3x = { glyph = "💰", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
+	ShopCoins4x = { glyph = "💰", fill = Color3.fromHex("FFE08A"), round = true, bare = true },
+	ShopEveryPass = { glyph = "👑", fill = Color3.fromHex("FFE08A"), round = true, bare = true },
 	ShopBuilder2 = { glyph = "🔨", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	ShopGoldenSponge = {
 		glyph = "🧽",
@@ -627,6 +637,12 @@ local STAND_INS: { [string]: StandIn } = {
 	Build = { glyph = "🔨", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	-- (townMap) the map button and the trips, until their own pictures land
 	TownMap = { glyph = "🗺️", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
+	TownMapWinter = {
+		glyph = "🗺️",
+		fill = Color3.fromHex("FFFFFF"),
+		round = true,
+		bare = true,
+	},
 	Home = { glyph = "🏠", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	Profile = { glyph = "🙂", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	TownPinLeaderboards = {

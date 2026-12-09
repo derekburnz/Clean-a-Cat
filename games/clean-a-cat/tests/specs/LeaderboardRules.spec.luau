@@ -125,6 +125,50 @@ return function()
 			expect(leaders["33"]).to.equal(nil)
 		end)
 
+		it("says what each board ranks in words and pictures (issue 2322)", function()
+			local tops = LeaderboardRules.decodeTops({
+				Washers = {
+					all = {
+						{ name = "Ada", score = 1240 },
+						{ name = "Bo", score = 900 },
+						{ name = "Cy", score = 800 },
+						{ name = "Di", score = 10 },
+					},
+					week = {},
+				},
+			})
+			local places =
+				LeaderboardRules.decodePlaces({ Washers = { all = { place = 48, score = 3 } } })
+			for _, board in LeaderboardRules.BOARDS do
+				local words = LeaderboardRules.WORDS[board.key]
+				expect(words).to.be.ok()
+				expect(#words.title > 0 and #words.all > 0 and #words.week > 0).to.equal(true)
+			end
+			local washers = LeaderboardRules.BOARDS[1]
+			local screen = LeaderboardRules.screen(washers, "all", tops, places)
+			expect(screen.title).to.equal("Top Washers")
+			expect(screen.line).to.equal("Most cats washed")
+			expect(screen.picture).to.equal("Sponge")
+			expect(#screen.rows).to.equal(4)
+			expect(screen.rows[1].score).to.equal("1,240")
+			expect(screen.rows[3].crown).to.equal(true)
+			expect(screen.rows[4].crown).to.equal(false)
+			expect(screen.foot).to.equal("You: 48th")
+			expect(screen.footScore).to.equal("3")
+			expect(screen.tabs[1].on).to.equal(true)
+			expect(screen.tabs[2].word).to.equal("This week")
+			local week = LeaderboardRules.screen(washers, "week", tops, places)
+			expect(week.line).to.equal("Most cats washed this week")
+			expect(week.empty).to.equal(true)
+			expect(week.foot).to.equal("You")
+			expect(week.footScore).to.equal("")
+			expect(week.tabs[2].on).to.equal(true)
+			-- an unknown tab is all time
+			expect(LeaderboardRules.screen(washers, "nope", tops, places).line).to.equal(
+				"Most cats washed"
+			)
+		end)
+
 		it("draws empty boards from a bad attribute and keeps only names and scores", function()
 			local empty = LeaderboardRules.decodeTops("nope")
 			for _, board in LeaderboardRules.BOARDS do

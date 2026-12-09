@@ -3,7 +3,8 @@
 -- hired helper's picture in Helpers opens the card with the looks Assets holds and the look and smock the server
 -- shows now (HelperLook_<id>, HelperSmock_<id>); a tap sends SetHelperLook, and the card redraws when those come
 -- back. Looks with no picture are drawn from a local copy of their model in the picked smock colour. Nothing opens by
--- itself.
+-- itself. (issue 2329) It also sends every hired helper's look and smock to UI.setHelperLooks, so the Helpers and
+-- Pets pictures follow the server's values too.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -55,6 +56,19 @@ local function current(id: string): (string, string)
 	return look, smock
 end
 
+-- (issue 2329) What every hired helper shows now, for all their pictures: the server's values with the switch on,
+-- none with it off (each helper's own look and the default smock).
+local function sendLooks()
+	local looks: { [string]: { look: string, smock: string } } = {}
+	if LiveFlags.isOn(HelperLookRules.FLAG) then
+		for _, id in WorkerRules.IDS do
+			local look, smock = current(id)
+			looks[id] = { look = look, smock = smock }
+		end
+	end
+	UI.setHelperLooks(looks)
+end
+
 local function show(id: string, open: boolean)
 	local look, smock = current(id)
 	UI.showHelperLook(id, nameOf(id), offered(), look, smock, open)
@@ -103,13 +117,17 @@ function HelperLookController.Start()
 	for _, id in WorkerRules.IDS do
 		for _, prefix in { HelperLookRules.LOOK_ATTRIBUTE, HelperLookRules.SMOCK_ATTRIBUTE } do
 			player:GetAttributeChangedSignal(prefix .. id):Connect(function()
-				-- redraw the open card when it shows this helper
+				-- every picture of this helper follows (issue 2329), and the open card when it shows them
+				sendLooks()
 				if UI.helperLookShown() == id then
 					show(id, false)
 				end
 			end)
 		end
 	end
+	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. HelperLookRules.FLAG)
+		:Connect(sendLooks)
+	sendLooks()
 end
 
 return HelperLookController

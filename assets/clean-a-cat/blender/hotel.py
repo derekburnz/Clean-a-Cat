@@ -352,6 +352,15 @@ def _ring_sign(b, x, y, z, col, turn=0.0):
     b.cyl((x + out.x, y + out.y, z), r - 0.22, 0.2, "offwhite", segments=16, bevel=False, rot=R)
 
 
+def _ring_stem(b, x, ya, col):
+    """The neck that holds a ring sign on its door plate (issue 2461: the sign hung in the air over the plate and in
+    front of it). It starts inside the plate's top (WING_ARCH + 0.5), runs back into the plate and ends inside the
+    disc's rim (its foot is WING_ARCH + 0.5 too, 0.08 in front), below the cream face, so none of its faces lies in
+    another part's plane."""
+    lo, hi = WING_ARCH + 0.42, WING_ARCH + 0.70
+    b.box((x, ya - 0.245, (lo + hi) / 2), (0.3, 0.19, hi - lo), col, bevel=False)
+
+
 def _wing_shell(b, art):
     """Floor, walls, bands and roof into `b`; the lining on the spa wall's back into `art`."""
     x0, x1 = WING_X
@@ -372,14 +381,16 @@ def _wing_shell(b, art):
         b.box_base((x, cy, FLOOR_UP - 0.015), (t, yi - y0 - 0.04, 0.055), PINK, bevel=False)
     for y in (y0 + t / 2, yi - t / 2):
         b.box_base(((xa + xb) / 2, y, FLOOR_UP - 0.015), (xb - xa - 2 * t - 0.02, t, 0.055), PINK, bevel=False)
-    b.box_base((0, 0, -SINK), (DOOR_W - 0.1, WALL_T + 0.3, 0.05 + SINK), RAIL, bevel=False)                # a threshold
+    # a threshold, its top 0.09 over the spa's floor tiles at the door (at 0.05 it flickered with them, issue 2461)
+    b.box_base((0, 0, -SINK), (DOOR_W - 0.1, WALL_T + 0.3, 0.15 + SINK), RAIL, bevel=False)
     # the walls: the sides carry on the spa's, the back one between them
     for sx, x in ((-1, x0 + WING_SIDE_T / 2), (1, x1 - WING_SIDE_T / 2)):
         b.box_base((x, (y0 + y1) / 2, -SINK), (WING_SIDE_T, y1 - y0, WING_H + SINK), WALLC, bevel=False)
         b.box_base((x + sx * (WING_SIDE_T / 2 + 0.08), (y0 + y1) / 2 + 0.12, -0.02), (0.2, y1 - y0 - 0.06, 3.0), PINK,
                    bevel=False)                                                          # the band outside
         xi = x - sx * WING_SIDE_T / 2                                                    # this wall's inner face
-        b.box_base((xi - sx * 0.08, cy, -0.013), (0.2, yi - y0 + 0.04, 2.5), MINT, bevel=False)
+        # starts inside the spa-wall lining (its back face is at y0 - WALL_SINK), so its end face is buried, not level with it
+        b.box_base((xi - sx * 0.08, (y0 + 0.03 + yi + 0.02) / 2, -0.013), (0.2, yi - y0 - 0.01, 2.5), MINT, bevel=False)
         b.box_base((xi - sx * 0.12, cy, 2.44), (0.3, yi - y0 + 0.09, 0.26), CAP, bevel=False)
     b.box_base(((xa + xb) / 2, (yi + y1) / 2, -SINK + 0.004), (xb - xa + 0.02, y1 - yi, WING_H + SINK - 0.004), WALLC,
                bevel=False)
@@ -448,6 +459,7 @@ def _wing_rooms(b, d):
         b.box_base((x, yb - 0.04 - 0.002 * room, 2.72), (WING_PITCH - 1.2, 0.1, WING_PART - 2.72), col,
                    bevel=False)                                                                        # back panel
         _ring_sign(b, x, ya - 0.4, WING_ARCH + 1.5, col)
+        _ring_stem(b, x, ya, col)
         _wing_bed(b, d, x, col, room)
 
 
@@ -501,29 +513,44 @@ def _wing_lock(room, mat):
     b = Builder()
     for sx in (1, -1):
         px = x + sx * half
-        b.cyl_base((px, y, FLOOR_UP + 0.005), 0.3, 0.12, backdoor.STRIPE, segments=8, bevel=False)
+        b.cyl_base((px, y, FLOOR_UP - 0.012), 0.3, 0.137, backdoor.STRIPE, segments=8, bevel=False)   # into the floor
         b.cyl_base((px, y, FLOOR_UP + 0.1), 0.1, 2.5, backdoor.SIGNAL, segments=6, bevel=False)
         b.cyl_base((px, y, FLOOR_UP + 1.3), 0.115, 0.5, "offwhite", segments=6, bevel=False)
         b.box((px, y, FLOOR_UP + 2.63), (0.32, 0.32, 0.12), backdoor.TAPE, bevel=False)
     lo, hi = FLOOR_UP + 0.75, FLOOR_UP + 2.45
     backdoor._tape(b, x - half + 0.07, hi, x + half - 0.07, lo, ty=y - 0.16, k=0.45)
     backdoor._tape(b, x - half + 0.07, lo, x + half - 0.07, hi, ty=y - 0.25, k=0.45)    # in front of the first
+    for tx, tz in ((x - half + 0.07, lo), (x + half - 0.07, hi)):     # its ends wrapped back round the posts: its
+        b.box((tx, y - 0.19, tz), (0.12, 0.28, 0.16), backdoor.TAPE, bevel=False)    # knots stop 0.08 short (2461)
     pz = FLOOR_UP + 0.62
     b.box((x, y - 0.025, pz), (1.3, 0.1, 0.62), RAIL, bevel=False)
     b.box((x, y - 0.08, pz), (1.12, 0.06, 0.46), "offwhite", bevel=False)
     b.box((x - 0.05, y - 0.13, pz - 0.02), (0.08, 0.05, 0.34), "wood_light", bevel=False, rot=Matrix.Rotation(0.6, 3, "Y"))
     b.box((x + 0.07, y - 0.135, pz + 0.1), (0.3, 0.07, 0.15), backdoor.SIGNAL, bevel=False, rot=Matrix.Rotation(0.6, 3, "Y"))
+    # the plate hangs from the tapes' crossing on two cords (issue 2461: it hung in the air in front of the posts)
+    top = Vector((x, y - 0.16, (lo + hi) / 2 + 0.06))
+    for sx in (1, -1):
+        _cord(b, Vector((x + sx * 0.45, y - 0.03, pz + 0.26)), top, "metal")
     return _tris(b.finalize(f"{WING_NAME}_Room{room}Lock_Decor", mat))
+
+
+def _cord(b, a, c, swatch, t=0.04):
+    """A thin straight cord from point a to point c, as a block turned along the line between them."""
+    v = c - a
+    rot = v.to_track_quat("Z", "Y").to_matrix()
+    b.box(tuple((a + c) / 2), (t, t, v.length), swatch, bevel=False, rot=rot)
 
 
 def _wing_site(room, mat):
     """Room 3 or 4 while its build runs: a stepladder, a paint pot and two planks in the alcove, beside the bed."""
     x = WING_ROOM_X[room]
     b = Builder()
-    _ladder(b, x - 2.1, WING_ROOM_Y0 + 0.9, FLOOR_UP + 0.03, turn=20)
-    backdoor._pot(b, x + 2.2, WING_ROOM_Y0 + 0.6, FLOOR_UP + 0.036, ROOMS[room - 1], room)
-    for k, dx in enumerate((1.9, 2.3)):
-        b.box((x + dx, WING_ROOM_Y0 + 2.4 + 0.3 * k, FLOOR_UP + 0.16 + 0.13 * k), (0.5, 3.0, 0.12),
+    # everything stands in the floor (issue 2461: the ladder, pot and planks hung 0.01 to 0.1 over it); the floor's
+    # checks and borders stand 0.02 and 0.04 over FLOOR_UP, so a foot at FLOOR_UP - 0.01 shares no plane with them
+    _ladder(b, x - 2.1, WING_ROOM_Y0 + 0.9, FLOOR_UP + 0.005, turn=20)
+    backdoor._pot(b, x + 2.2, WING_ROOM_Y0 + 0.6, FLOOR_UP - 0.012, ROOMS[room - 1], room)
+    for k, dx in enumerate((1.9, 2.3)):                    # the second plank lies over the first
+        b.box((x + dx, WING_ROOM_Y0 + 2.4 + 0.3 * k, FLOOR_UP + 0.05 + 0.105 * k), (0.5, 3.0, 0.12),
               "wood_light" if k else "caramel_wood", rot=_RZ(8 - 14 * k))
     return _tris(b.finalize(f"{WING_NAME}_Room{room}Build_Decor", mat))
 

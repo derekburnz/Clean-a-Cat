@@ -11,6 +11,12 @@
 --   BuildWindow.set(builds, upgrades)  the rows (BuildViewRules.builds and .upgrades)
 --   BuildWindow.onPress(fn)          fn(kind, id) when a row's button is pressed
 --   BuildWindow.choose(name)         buildTabs: the tab to show (the UI gate's scenes use it)
+--   BuildWindow.setTub(view)         (tubInBuild) the Your tub tab's view (HelperTabRules.view), nil while none
+--   BuildWindow.onTub(fn)            (tubInBuild) fn(id) when the Your tub tab's green button is pressed
+--
+-- With tubInBuild on as well (issue 2349; Derek 2026-12-08: the Tub goes into the Build menu): a Your tub tab after
+-- Build holds the Tub look line as the Helpers window's tub cards drew it (UI/HelperTubTab, the same view and the same
+-- button), and the Helpers window loses its tabs.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TextService = game:GetService("TextService")
 local Workspace = game:GetService("Workspace")
@@ -18,11 +24,13 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local BuildTabRules = require(Shared:WaitForChild("BuildTabRules"))
 local BuildViewRules = require(Shared:WaitForChild("BuildViewRules"))
+local HelperTabRules = require(Shared:WaitForChild("HelperTabRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local Passes = require(Shared:WaitForChild("Passes"))
 local PlainWordsRules = require(Shared:WaitForChild("PlainWordsRules"))
 
 local BuyGuard = require(script.Parent:WaitForChild("BuyGuard"))
+local HelperTubTab = require(script.Parent:WaitForChild("HelperTubTab"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
 local Window = require(script.Parent:WaitForChild("Window"))
@@ -42,6 +50,9 @@ local BUTTON_PAD = 28
 local TOPBAR = 58 -- real px of Roblox's top bar
 local TEXT_FLOOR = 19
 local MEASURE_SLACK = 1.08
+-- (windowRoom) a phone's font draws the tab words about 15% wider than TextService measures them (the Studio phone at
+-- 667 x 375, issue 2483: "Upgrades" 75 px against 65), so the tabs' fit is judged with this on top
+local TAB_WORD_SLACK = 1.2
 local EDGE_ROOM = 4 -- design px inside the scrolling list for the rows' outlines
 local TAB_ON = Color3.fromHex("45226B") -- the chosen tab, as in the Cat Index
 local DOT = Color3.fromHex("3DBF3F") -- a tab with a Buy the player can afford now
@@ -99,6 +110,8 @@ local parts: Parts? = nil
 local buildRows: { BuildViewRules.Row } = {}
 local upgradeRows: { BuildViewRules.Row } = {}
 local pressListeners: { (kind: string, id: string) -> () } = {}
+local tubView: HelperTabRules.View? = nil -- (tubInBuild) the Your tub tab
+local tubListeners: { (id: string) -> () } = {}
 local chosenTab: string = BuildTabRules.BUILD -- buildTabs: the tab last pressed, kept while the window closes
 -- Each drawn row's words and button by "<kind>_<id>", so a ticking countdown changes only its words (issue 822): a
 -- row rebuilt every second costs a phone a full redraw and can drop a tap whose button is replaced mid press.
@@ -120,6 +133,7 @@ local pinFit: ((width: number) -> number)? = nil -- (buildPin) HUD/BuildTracker'
 local PIP, PIP_GAP = 10, 4 -- (buildLines) design px: a line's dot and the gap between two
 local LOCK_FILL = Color3.fromHex("CFC6D6") -- (buildLines) a locked row's card
 local BIT_GAP = 14 -- (buildBits) design px between two bonuses on a row's line
+local TUB_TOP = 6 -- (tubInBuild) design px over and beside the tub cards for their outline
 
 local function frame(name: string, parent: Instance): Frame
 	local f = Instance.new("Frame")
@@ -645,8 +659,14 @@ end
 -- card with square shoulders, pushed to the far right end of the row, away from the tabs.
 local AD_FLAG = "builderAd"
 
--- (busyOffer) The small pill at the end of the tabs row: the two builders' picture and "2 builders".
-local function drawOfferPill(row: Frame, s: Sizes, height: number, room: number)
+-- (busyOffer) The small pill at the end of the tabs row: the two builders' picture and "2 builders". False, with
+-- nothing drawn, when even "x2" does not fit the room the tabs leave (four tabs on a small phone, tubInBuild): the
+-- window then lists the offer as a line instead.
+local function drawOfferPill(row: Frame, s: Sizes, height: number, room: number): boolean
+	local tiny = math.ceil(measure(BuildViewRules.BUSY_TINY, s.tabText)) + height - 10 + 12 + 18
+	if tiny > room then
+		return false
+	end
 	local button = Instance.new("TextButton")
 	button.Name = "BusyOffer"
 	button.LayoutOrder = 99
@@ -699,6 +719,7 @@ local function drawOfferPill(row: Frame, s: Sizes, height: number, room: number)
 		end
 	end)
 	button.Parent = row
+	return true
 end
 
 local redraw: () -> ()
@@ -709,7 +730,8 @@ local function drawTabs(
 	tabs: { BuildTabRules.Tab },
 	chosen: string,
 	s: Sizes,
-	row: Frame
+	row: Frame,
+	room: number
 ): (number, number)
 	for _, child in row:GetChildren() do
 		if child:IsA("GuiObject") then
@@ -720,15 +742,30 @@ local function drawTabs(
 	local height = math.max(s.tab, math.ceil(MIN_TAP / scale))
 	local pics = LiveFlags.isOn(BuildTabRules.PICS_FLAG)
 	local picSize = height - 12
-	local used = EDGE_ROOM -- design px across the tabs take, for the busy pill's room (busyOffer)
-	for index, tab in tabs do
-		local on = tab.name == chosen
-		used += math.max(
+	local function wide(tab: BuildTabRules.Tab, slack: number): number
+		return math.max(
 			height + 24,
-			math.ceil(measure(BuildTabRules.label(tab.name, pics), s.tabText))
+			math.ceil(measure(BuildTabRules.label(tab.name, pics), s.tabText) * slack)
 				+ (if pics then picSize + 14 else 22)
 				+ (if tab.dot then 32 else 22)
 		) + 12
+	end
+	-- (windowRoom, issue 2483: on the Studio phone at 667 x 375 the Upgrades tab stuck out past the window) when the
+	-- words, measured with the room a phone's font takes over TextService's width, do not fit across, the tabs not
+	-- chosen show their picture alone; the chosen one keeps its word
+	local bare = false
+	if pics and LiveFlags.isOn(Window.ROOM_FLAG) then
+		local across = EDGE_ROOM
+		for _, tab in tabs do
+			across += wide(tab, TAB_WORD_SLACK)
+		end
+		bare = across > room
+	end
+	local used = EDGE_ROOM -- design px across the tabs take, for the busy pill's room (busyOffer)
+	for index, tab in tabs do
+		local on = tab.name == chosen
+		local pictureOnly = bare and not on
+		used += if pictureOnly then height + 24 + 12 else wide(tab, 1)
 		local button = Instance.new("TextButton")
 		button.Name = `Tab{tab.name}`
 		button.LayoutOrder = index
@@ -737,7 +774,7 @@ local function drawTabs(
 		button.Size = UDim2.fromOffset(0, height)
 		button.Font = Kit.FONT
 		button.TextSize = s.tabText
-		button.Text = BuildTabRules.label(tab.name, pics)
+		button.Text = if pictureOnly then "" else BuildTabRules.label(tab.name, pics)
 		button.BackgroundColor3 = if on then TAB_ON else Kit.WHITE
 		button.TextColor3 = if on then Kit.WHITE else Kit.INK
 		local label = BuildTabRules.label(tab.name, pics)
@@ -753,13 +790,18 @@ local function drawTabs(
 		local side = Instance.new("UIPadding")
 		side.PaddingLeft, side.PaddingRight =
 			UDim.new(0, if pics then picSize + 14 else 22), UDim.new(0, if tab.dot then 32 else 22)
+		if pictureOnly then
+			side.PaddingLeft, side.PaddingRight = UDim.new(0, 0), UDim.new(0, 0)
+		end
 		side.Parent = button
 		local picture = BuildTabRules.PICTURES[tab.name]
 		if pics and picture then
 			-- (buildTabPics) the tab's picture on a white round, so it reads on the chosen tab's dark fill too
 			local pic = frame("Picture", button)
-			pic.AnchorPoint = Vector2.new(0, 0.5)
-			pic.Position = UDim2.new(0, -(picSize + 8), 0.5, 0)
+			pic.AnchorPoint = if pictureOnly then Vector2.new(0.5, 0.5) else Vector2.new(0, 0.5)
+			pic.Position = if pictureOnly
+				then UDim2.fromScale(0.5, 0.5)
+				else UDim2.new(0, -(picSize + 8), 0.5, 0)
 			pic.Size = UDim2.fromOffset(picSize, picSize)
 			pic.BackgroundTransparency = 0
 			pic.BackgroundColor3 = Kit.WHITE
@@ -773,7 +815,9 @@ local function drawTabs(
 		if tab.dot then
 			local dot = frame("Dot", button)
 			dot.AnchorPoint = Vector2.new(0.5, 0.5)
-			dot.Position = UDim2.new(1, 10, 0.5, 0) -- just after the word, inside the pill's right padding
+			dot.Position = if pictureOnly
+				then UDim2.new(1, -10, 0.5, 0) -- the pill's right end, beside the picture
+				else UDim2.new(1, 10, 0.5, 0) -- just after the word, inside the pill's right padding
 			dot.Size = UDim2.fromOffset(14, 14)
 			dot.BackgroundTransparency = 0
 			dot.BackgroundColor3 = DOT
@@ -859,16 +903,60 @@ function redraw()
 	end
 	local onBuildTab = not tabbed -- (buildPark) the old builds' line goes with the builds
 	if tabbed then
-		local tabs = BuildTabRules.tabs(buildRows, upgradeRows)
+		local view = tubView
+		local tubbed = view ~= nil and HelperTabRules.inBuild(LiveFlags.isOn)
+		local tabs = BuildTabRules.tabs(buildRows, upgradeRows, tubbed)
 		local shownTab = BuildTabRules.pick(tabs, chosenTab)
 		local chosen = if shownTab then shownTab.name else chosenTab
 		onBuildTab = chosen == BuildTabRules.BUILD
-		local tabsTall, tabsWide = drawTabs(tabs, chosen, s, p.tabsRow)
+		local tabsTall, tabsWide = drawTabs(tabs, chosen, s, p.tabsRow, width - s.pad * 2)
 		tabsHigh = tabsTall + s.gap
-		if offered then
-			drawOfferPill(p.tabsRow, s, tabsTall - EDGE_ROOM * 2, width - s.pad * 2 - tabsWide)
+		if
+			offered
+			and not drawOfferPill(
+				p.tabsRow,
+				s,
+				tabsTall - EDGE_ROOM * 2,
+				width - s.pad * 2 - tabsWide
+			)
+		then
+			-- no room beside the tabs: the calm line first in the list, as with no tabs
+			order += 1
+			local offer = frame("BusyOffer", p.scroller)
+			offer.LayoutOrder = order
+			offer.BackgroundTransparency = 0
+			offer.BackgroundColor3 = OFFER_FILL
+			Kit.corner(offer, UDim.new(0, 16))
+			Kit.stroke(offer, 2)
+			local high = drawOffer(offer, s)
+			offer.Size = UDim2.new(1, 0, 0, high)
+			add(high)
 		end
-		if shownTab then
+		if shownTab and shownTab.name == BuildTabRules.TUB and view then
+			-- (tubInBuild) the tub cards, the look line and the one button, as the Helpers window drew them
+			order += 1
+			local tub = frame("YourTub", p.scroller)
+			tub.LayoutOrder = order
+			-- the cards' outline reaches above their box: room for it under the tabs, as the list's rows have
+			local high = HelperTubTab.height(view, short) + TUB_TOP
+			tub.Size = UDim2.new(1, 0, 0, high)
+			local room = Instance.new("UIPadding")
+			room.PaddingTop = UDim.new(0, TUB_TOP)
+			room.PaddingLeft, room.PaddingRight = UDim.new(0, TUB_TOP), UDim.new(0, TUB_TOP)
+			room.Parent = tub
+			HelperTubTab.draw(
+				view,
+				tub,
+				short,
+				width - s.pad * 2 - EDGE_ROOM * 2 - TUB_TOP * 2,
+				function(id: string)
+					for _, fn in tubListeners do
+						task.spawn(fn, id)
+					end
+				end
+			)
+			add(high)
+		elseif shownTab then
 			local listed = 0
 			for _, row in shownTab.rows do
 				if not gone(row) then
@@ -998,6 +1086,27 @@ function BuildWindow.setOld(text: string?)
 end
 
 -- buildTabs: shows tab `name` (one of BuildTabRules.ORDER) the next time the window draws, as a press on it does.
+-- (tubInBuild) The Your tub tab's view, from BuildWindowController through UI.setHelperTub.
+function BuildWindow.setTub(view: HelperTabRules.View?)
+	local had = tubView ~= nil
+	tubView = view
+	local p = parts
+	-- only while its tab is up (the controller sends it every second, and the other tabs change only their words),
+	-- or when the tab comes or goes
+	if
+		p
+		and p.window.layer.Visible
+		and HelperTabRules.inBuild(LiveFlags.isOn)
+		and (chosenTab == BuildTabRules.TUB or had ~= (view ~= nil))
+	then
+		redraw()
+	end
+end
+
+function BuildWindow.onTub(fn: (id: string) -> ())
+	table.insert(tubListeners, fn)
+end
+
 function BuildWindow.choose(name: string)
 	chosenTab = name
 	local p = parts

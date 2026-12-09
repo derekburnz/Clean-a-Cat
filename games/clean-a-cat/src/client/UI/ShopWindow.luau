@@ -21,6 +21,7 @@ local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local AllPassesRules = require(Shared:WaitForChild("AllPassesRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local Passes = require(Shared:WaitForChild("Passes"))
 local PlainWordsRules = require(Shared:WaitForChild("PlainWordsRules"))
@@ -30,11 +31,14 @@ local StoreTabRules = require(Shared:WaitForChild("StoreTabRules"))
 local ButtonInk = require(script.Parent:WaitForChild("ButtonInk"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
+local ShopLook = require(script.Parent:WaitForChild("ShopLook"))
 local Window = require(script.Parent:WaitForChild("Window"))
 
 local ShopWindow = {}
 
 local GREEN_TOP, GREEN_BOTTOM = Color3.fromHex("7BE85A"), Color3.fromHex("3DBF3F")
+-- (shopLook) the buy buttons' face: Cat Cafe's gold with the switch on, else green; set on each redraw
+local buyTop, buyBottom = GREEN_TOP, GREEN_BOTTOM
 local PIC_TOP, PIC_BOTTOM = Color3.fromHex("FFF6D6"), Color3.fromHex("FFE7A8")
 local BADGE_PINK = Color3.fromHex("FF7EB0")
 local OWNED_GREEN = Color3.fromHex("2F9A63")
@@ -158,8 +162,23 @@ local infoKey: string? = nil -- shopInfo: the pass whose info card is open
 -- storeTabs (issue 1769): the tab shown (Featured each time the window opens), what the other tabs hold and who hears
 -- a tap on a card that opens another window (a crate, the Starter Pack, the CatPass)
 local storeTab = StoreTabRules.FIRST
-local storeExtras: { crates: { any }, starter: { price: number?, name: string }?, catPass: boolean } =
-	{ crates = {}, starter = nil, catPass = false }
+local storeExtras: {
+	crates: { any },
+	starter: { price: number?, name: string }?,
+	catPass: boolean,
+	catPassPrice: number?,
+	thankYouPrice: number?,
+	everyPass: AllPassesRules.Card?,
+} =
+	{
+		crates = {},
+		starter = nil,
+		catPass = false,
+		catPassPrice = nil,
+		thankYouPrice = nil,
+		everyPass = nil,
+	}
+local nudgeTab: string? = nil -- (codesWalkUp) a tab to glow on the next draw: Codes, after the stand opened the Shop
 local otherListeners: { (kind: string, key: string) -> () } = {}
 local useListeners: { (use: string) -> () } = {} -- (shopFunnel, issue 2153) "tab" and "info": what a player did in the window
 
@@ -459,7 +478,7 @@ local function priceButton(
 			else "Owned"
 		return owned
 	end
-	local buy = Window.button("Buy", "", parent, GREEN_TOP, GREEN_BOTTOM)
+	local buy = Window.button("Buy", "", parent, buyTop, buyBottom)
 	buy.Size = UDim2.new(1, 0, 0, height)
 	buy:SetAttribute("Says", `Buy {card.name} for {card.price} Robux`)
 	local was = card.was
@@ -885,39 +904,55 @@ end
 
 -- The card's button: a pass buys (Roblox's prompt), anything else opens its own window. A crate opens the crate
 -- window, where its chances show before its buy button (rule 9); the CatPass opens its window (one place to buy).
+-- `height` is the button's (already a tap's size), `textSize` its price's words.
+local function entryButton(
+	entry: StoreTabRules.Entry,
+	parent: Instance,
+	height: number,
+	textSize: number,
+	room: number
+): GuiObject
+	local card = asCard(entry)
+	if entry.kind == "pass" then
+		return priceButton(card, parent, height, textSize, room)
+	elseif entry.kind == "everypass" then
+		-- (allPasses) buys like a pass; the struck number is the real one by one total, only on the button
+		card.was = entry.each
+		return priceButton(card, parent, height, textSize, room)
+	end
+	local function open()
+		tellOther(entry.kind, entry.key)
+	end
+	if entry.price ~= nil then
+		local button = priceButton(card, parent, height, textSize, room, open)
+		button:SetAttribute(
+			"Says",
+			if entry.kind == "crate"
+				then `See the chances of {entry.name}, {entry.price} Robux`
+				elseif entry.kind == "thankyou" then `Buy {entry.name}, {entry.price} Robux`
+				else `See {entry.name}, {entry.price} Robux`
+		)
+		return button
+	end
+	local button = Window.button("Open", "", parent, buyTop, buyBottom)
+	button.Size = UDim2.new(1, 0, 0, height)
+	button:SetAttribute("Says", `Open {entry.name}`)
+	local pic = frame("Pic", button)
+	pic.AnchorPoint = Vector2.new(0.5, 0.5)
+	pic.Position = UDim2.fromScale(0.5, 0.5)
+	pic.Size = UDim2.fromOffset(height - 12, height - 12)
+	Icons.draw(entry.icon, pic)
+	button.Activated:Connect(open)
+	return button
+end
+
 local function storeButton(
 	entry: StoreTabRules.Entry,
 	parent: Instance,
 	st: Store,
 	room: number
 ): GuiObject
-	local card = asCard(entry)
-	if entry.kind == "pass" then
-		return priceButton(card, parent, tapSize(st.buy), st.buyText, room)
-	end
-	local function open()
-		tellOther(entry.kind, entry.key)
-	end
-	if entry.price ~= nil then
-		local button = priceButton(card, parent, tapSize(st.buy), st.buyText, room, open)
-		button:SetAttribute(
-			"Says",
-			if entry.kind == "crate"
-				then `See the chances of {entry.name}, {entry.price} Robux`
-				else `See {entry.name}, {entry.price} Robux`
-		)
-		return button
-	end
-	local button = Window.button("Open", "", parent, GREEN_TOP, GREEN_BOTTOM)
-	button.Size = UDim2.new(1, 0, 0, tapSize(st.buy))
-	button:SetAttribute("Says", `Open {entry.name}`)
-	local pic = frame("Pic", button)
-	pic.AnchorPoint = Vector2.new(0.5, 0.5)
-	pic.Position = UDim2.fromScale(0.5, 0.5)
-	pic.Size = UDim2.fromOffset(st.buy - 12, st.buy - 12)
-	Icons.draw(entry.icon, pic)
-	button.Activated:Connect(open)
-	return button
+	return entryButton(entry, parent, tapSize(st.buy), st.buyText, room)
 end
 
 local function storeCard(
@@ -961,8 +996,17 @@ local function storeCard(
 		if entry.kind == "pass" and not entry.wide then
 			infoDot(asCard(entry), pic)
 		end
+		if entry.save and not entry.owned then
+			-- (allPasses) the saving in Robux and percent, under the name
+			local save = words("Save", right, st.name - 2)
+			save.LayoutOrder = 2
+			save.Size = UDim2.new(1, 0, 0, st.name + 4)
+			save.TextXAlignment = Enum.TextXAlignment.Left
+			save.Text = entry.save
+			Kit.shrinkToFit(save, st.name - 2)
+		end
 		local holder = frame("Button", right)
-		holder.LayoutOrder = 2
+		holder.LayoutOrder = 3
 		holder.Size = UDim2.fromOffset(room, buyH)
 		storeButton(entry, holder, st, room)
 		return
@@ -1113,11 +1157,64 @@ local function drawCodes(scroll: ScrollingFrame, st: Store, width: number)
 	end
 end
 
+-- (shopLook) the Cat Cafe look: UI/ShopLook draws the rail and the cards; the buttons, info dots and code box are
+-- this module's own, so buying works as before.
+local function drawLook(p: Parts, short: boolean, inner: number)
+	local input: StoreTabRules.Input = {
+		passes = cards,
+		crates = storeExtras.crates :: any,
+		starter = storeExtras.starter,
+		catPass = storeExtras.catPass,
+		catPassPrice = storeExtras.catPassPrice,
+		thankYouPrice = storeExtras.thankYouPrice,
+		buyersFirst = LiveFlags.isOn(StoreTabRules.BUYS_FLAG),
+		everyPass = storeExtras.everyPass,
+	}
+	local entries = if storeTab == StoreTabRules.FIRST
+		then StoreTabRules.featuredLook(input)
+		else StoreTabRules.entries(storeTab, input)
+	local _, _, tiny = Kit.screenScale()
+	p.gridLayout.Padding = UDim.new(0, ShopLook.sizes(short, tiny).gap)
+	local nudge = nudgeTab
+	nudgeTab = nil
+	ShopLook.draw(p.grid, {
+		tabs = StoreTabRules.tabs(LiveFlags.isOn),
+		current = storeTab,
+		entries = entries,
+		short = short,
+		tiny = tiny,
+		inner = inner,
+		tap = tapSize,
+		least = math.ceil(MIN_TAP / Kit.SCALE_MIN),
+		pickTab = function(id: string)
+			if storeTab ~= id then
+				storeTab = id
+				infoKey = nil
+				used("tab")
+				redraw()
+			end
+		end,
+		button = entryButton,
+		info = function(entry: StoreTabRules.Entry, pic: GuiObject)
+			infoDot(asCard(entry), pic)
+		end,
+		codes = function(page: ScrollingFrame, width: number)
+			drawCodes(page, if short then STORE.short else STORE.full, width)
+		end,
+		isOn = LiveFlags.isOn,
+		nudge = nudge,
+	})
+end
+
 local function drawStore(p: Parts, short: boolean, inner: number)
 	local st: Store = if short then STORE.short else STORE.full
 	p.grid.Size = UDim2.new(1, 0, 0, st.height)
 	p.gridLayout.Padding = UDim.new(0, st.gap)
 	storeTab = StoreTabRules.clean(storeTab, LiveFlags.isOn)
+	if LiveFlags.isOn(StoreTabRules.LOOK_FLAG) then
+		drawLook(p, short, inner)
+		return
+	end
 	local column = Instance.new("ScrollingFrame")
 	column.Name = "Tabs"
 	column.LayoutOrder = 1
@@ -1160,6 +1257,9 @@ local function drawStore(p: Parts, short: boolean, inner: number)
 		crates = storeExtras.crates :: any,
 		starter = storeExtras.starter,
 		catPass = storeExtras.catPass,
+		thankYouPrice = storeExtras.thankYouPrice,
+		buyersFirst = LiveFlags.isOn(StoreTabRules.BUYS_FLAG),
+		everyPass = storeExtras.everyPass,
 	}
 	if storeTab == "Codes" then
 		drawCodes(scroll, st, cardsW)
@@ -1204,6 +1304,12 @@ redraw = function()
 		if child:IsA("GuiObject") then
 			child:Destroy()
 		end
+	end
+	local look = LiveFlags.isOn(StoreTabRules.FLAG) and LiveFlags.isOn(StoreTabRules.LOOK_FLAG)
+	if look then
+		buyTop, buyBottom = ShopLook.BUY_TOP, ShopLook.BUY_BOTTOM
+	else
+		buyTop, buyBottom = GREEN_TOP, GREEN_BOTTOM
 	end
 	if LiveFlags.isOn(StoreTabRules.FLAG) then
 		drawStore(p, short, width - 2 * s.pad)
@@ -1257,12 +1363,23 @@ function ShopWindow.onBuy(fn: (key: string) -> ())
 end
 
 -- storeTabs: what the other tabs hold (StoreTabRules.Input's crates, starter and catPass), from ShopController.
+-- (thankYouItem) `thankYouPrice` shows the Thank You card on Featured; nil hides it.
 function ShopWindow.setStore(
 	crates: { any },
 	starter: { price: number?, name: string }?,
-	catPass: boolean
+	catPass: boolean,
+	catPassPrice: number?,
+	thankYouPrice: number?,
+	everyPass: AllPassesRules.Card?
 )
-	storeExtras = { crates = crates, starter = starter, catPass = catPass }
+	storeExtras = {
+		crates = crates,
+		starter = starter,
+		catPass = catPass,
+		catPassPrice = catPassPrice,
+		thankYouPrice = thankYouPrice,
+		everyPass = everyPass,
+	}
 	local p = parts
 	if p and p.window.layer.Visible and LiveFlags.isOn(StoreTabRules.FLAG) then
 		redraw()
@@ -1289,7 +1406,8 @@ function ShopWindow.setCodes(ok: boolean?, icon: string?, used: { { code: string
 	end
 end
 
--- storeTabs: fn(kind, key) when a card that opens another window is tapped ("crate", "starter" or "catpass").
+-- storeTabs: fn(kind, key) when a card that opens another window is tapped ("crate", "starter" or "catpass"), or
+-- (thankYouItem) the Thank You card's price button ("thankyou"), which asks for Roblox's prompt.
 function ShopWindow.onOther(fn: (kind: string, key: string) -> ())
 	table.insert(otherListeners, fn)
 end
@@ -1301,6 +1419,15 @@ end
 
 -- storeTabs: shows tab `id` (the codes stall opens the store on Codes; the UI gate picks tabs). Unknown ids show
 -- Featured.
+-- (codesWalkUp) the next draw glows tab `id` (the Codes stand opens the Shop on Featured, its Codes tab glowing).
+function ShopWindow.nudge(id: string)
+	nudgeTab = id
+	local p = parts
+	if p and p.window.layer.Visible then
+		redraw()
+	end
+end
+
 function ShopWindow.showTab(id: string)
 	storeTab = StoreTabRules.clean(id, LiveFlags.isOn)
 	local p = parts
@@ -1321,6 +1448,7 @@ function ShopWindow.build(root: Instance): Frame
 		else
 			storeTab = StoreTabRules.FIRST -- (storeTabs) it opens on Featured every time
 			codeAnswer = nil
+			nudgeTab = nil
 		end
 	end)
 
@@ -1358,7 +1486,14 @@ function ShopWindow.build(root: Instance): Frame
 				redraw()
 			end
 		end)
-	for _, flag in { StoreTabRules.FLAG, StoreTabRules.CODES_FLAG, StoreTabRules.CATPASS_FLAG } do
+	for _, flag in
+		{
+			StoreTabRules.FLAG,
+			StoreTabRules.CODES_FLAG,
+			StoreTabRules.CATPASS_FLAG,
+			StoreTabRules.LOOK_FLAG,
+		}
+	do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
 			:Connect(function()
 				if window.layer.Visible then

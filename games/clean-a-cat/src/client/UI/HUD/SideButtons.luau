@@ -51,6 +51,7 @@ local QUICK_GAP = 8 -- design px between pictures
 local QUICK_ROW_GAP = 6 -- design px between rows: the word sits on the picture, so no caption room
 local QUICK_ICON = 0.9 -- of the picture's square
 local QUICK_CAPTION = 19 -- design px
+local QUICK_CAPTION_CLEAR = 8 -- design px between two of the quick menu's words side by side (issue 2485)
 -- (switch hudSize, issue 2216) the player's HUD size scales the quick menu's pictures, words and gaps; set in redrawQuick
 local hudFactor = 1
 local PILL_H = 44 -- real px, as tall as Roblox's own top bar buttons
@@ -60,6 +61,18 @@ local PILL_PAD = 6 -- real px inside the pill, left of the picture
 local PILL_GAP = 8 -- real px between pills, and from the top bar's right end
 local PILL_FILL = Color3.fromRGB(18, 18, 21) -- Roblox's own top bar buttons
 local PILL_SEE = 0.38
+-- Switch hudPolish (issue 2310, Derek's phone test 2026-12-08: "Daily and quests can just be quick symbols. Doesn't
+-- have to have text in this annoying black bubble"; "Lots of those little bubbles in the top are sticking out"). With
+-- hudQuick on: the top bar pills are bare pictures with no dark fill and no word; every red dot, "!" and picture badge
+-- sits inside its button's box; the quick menu's words are as small as the 14 real px floor allows.
+local POLISH = table.freeze({
+	flag = "hudPolish",
+	icon = 40, -- real px: the top bar picture in its 44 px box
+	alert = 18, -- real px: the top bar's "!" (dot 12)
+	bareAlert = 22, -- design px: the quick menu's "!" (dot 14)
+	caption = 15, -- design px: the quick menu's words, raised to 14 real px on small screens
+	badge = 22, -- design px: a picture badge inside the button's top left corner
+})
 
 type Spec = {
 	window: string,
@@ -79,6 +92,7 @@ type Spec = {
 	quickOrder: number?, -- its place in the quick menu or the pills
 	quickCaption: string?, -- its word there ("" for none), when not caption
 	quickIcon: string?, -- its picture there, when not icon
+	quickSwap: { flag: string, icon: string }?, -- with that switch on, its picture there instead (catsBook)
 	quickOnly: boolean?, -- shows only with hudQuick on (Claim)
 	offered: boolean?, -- also waits for SideButtons.setOffered(window, true) (Claim: the play gifts' clock has come)
 }
@@ -91,6 +105,9 @@ SideButtons.BUTTONS = {
 		quickOrder = 3,
 		quickCaption = "Cats",
 		quickIcon = "Pets",
+		-- (catsBook, issue 2349; Derek 2026-12-08: the Cats button gets a symbol) the index book, so the button reads
+		-- as the cats' book from the picture alone
+		quickSwap = { flag = "catsBook", icon = "Index" },
 		tidy = "more",
 		tidyOrder = 4,
 		flag = "catIndexWindow",
@@ -285,6 +302,22 @@ SideButtons.BUTTONS = {
 		bottom = Color3.fromHex("FFD97A"),
 	},
 	{
+		-- (coinBoostButton, issue 2358) the next coin pass not owned, its picture with the price under it, last in the
+		-- quick menu; CoinBoostController offers it (setOffered) once the tutorial and the first 3 minutes are over and
+		-- sets its picture and price (setLook). A tap opens the Shop on that pass (onTap), never a prompt.
+		window = "CoinBoost",
+		quickOnly = true,
+		offered = true,
+		quick = "left",
+		quickOrder = 6,
+		flag = "coinBoostButton",
+		also = "passes",
+		icon = "ShopCoins2x",
+		caption = "",
+		top = Color3.fromHex("FFE9A8"),
+		bottom = Color3.fromHex("FFC94D"),
+	},
+	{
 		-- last in the row, so it never crowds the first minutes (starterpack.html "hud")
 		window = "Starter",
 		quick = "ad",
@@ -403,6 +436,8 @@ local function quickOn(): boolean
 end
 
 local offered: { [string]: boolean } = {}
+-- (coinBoostButton) window -> what a tap does in place of opening that window (SideButtons.onTap)
+local tapped: { [string]: () -> () } = {}
 
 local function shown(spec: Spec): boolean
 	if calm and not SettledRules.calmKeeps(spec.window) then
@@ -501,9 +536,13 @@ function SideButtons.find(window: string): TextButton?
 end
 
 function SideButtons.onChanged(fn: () -> ())
-	local names = { HUD_FLAG, TIDY_FLAG, ARROW_FLAG, SETTINGS_MAIN_FLAG, QUICK_FLAG }
+	local names = { HUD_FLAG, TIDY_FLAG, ARROW_FLAG, SETTINGS_MAIN_FLAG, QUICK_FLAG, POLISH.flag }
 	for _, spec in SideButtons.BUTTONS do
 		table.insert(names, spec.flag)
+		local swap = spec.quickSwap
+		if swap and not table.find(names, swap.flag) then
+			table.insert(names, swap.flag)
+		end
 		local also = spec.also
 		if also and not table.find(names, also) then
 			table.insert(names, also)
@@ -548,10 +587,18 @@ local function dress(entry: Button, look: string, size: number)
 	local button = entry.button
 	local spec = entry.spec
 	local quick = look ~= "tile"
+	local polish = quick and LiveFlags.isOn(POLISH.flag)
 	local word = if quick and spec.quickCaption ~= nil
 		then spec.quickCaption :: string
 		else spec.caption
+	if polish and look == "pill" then
+		word = "" -- (hudPolish) the picture alone
+	end
 	local icon = if quick and spec.quickIcon ~= nil then spec.quickIcon :: string else spec.icon
+	local swap = spec.quickSwap
+	if quick and swap and LiveFlags.isOn(swap.flag) then
+		icon = swap.icon
+	end
 	if icon ~= entry.drawn and icon ~= "" then
 		entry.drawn = icon
 		drawIcon(entry.iconBox, icon)
@@ -584,7 +631,7 @@ local function dress(entry: Button, look: string, size: number)
 		local width = if word == "" then PILL_H else PILL_PAD + PILL_ICON + 6 + math.ceil(text) + 14
 		button.Size = UDim2.fromOffset(width, PILL_H)
 		button.BackgroundColor3 = PILL_FILL
-		button.BackgroundTransparency = PILL_SEE
+		button.BackgroundTransparency = if polish then 1 else PILL_SEE
 		if round then
 			round.CornerRadius = UDim.new(0.5, 0)
 		end
@@ -593,15 +640,30 @@ local function dress(entry: Button, look: string, size: number)
 		iconBox.Position = if word == ""
 			then UDim2.fromScale(0.5, 0.5)
 			else UDim2.new(0, PILL_PAD, 0.5, 0)
-		iconBox.Size = UDim2.fromOffset(PILL_ICON, PILL_ICON)
+		local picture = if polish then POLISH.icon else PILL_ICON
+		iconBox.Size = UDim2.fromOffset(picture, picture)
 		caption.AnchorPoint = Vector2.new(0, 0.5)
 		caption.Position = UDim2.new(0, PILL_PAD + PILL_ICON + 6, 0.5, 0)
 		caption.TextSize = PILL_TEXT
 		caption.Visible = word ~= ""
-		entry.alert.Position = UDim2.new(1, -4, 0, 4)
-		entry.alert.Size = UDim2.fromOffset(20, 20)
-		entry.alert.TextSize = 15
-		entry.dot.Position = UDim2.new(1, -4, 0, 4)
+		if polish then
+			-- (hudPolish) the "!" and the dot inside the box's top right corner, never past its edge
+			entry.alert.AnchorPoint = Vector2.new(1, 0)
+			entry.alert.Position = UDim2.new(1, -1, 0, 1)
+			entry.alert.Size = UDim2.fromOffset(POLISH.alert, POLISH.alert)
+			entry.alert.TextSize = 14
+			entry.dot.AnchorPoint = Vector2.new(1, 0)
+			entry.dot.Position = UDim2.new(1, -2, 0, 2)
+			entry.dot.Size = UDim2.fromOffset(12, 12)
+		else
+			entry.alert.AnchorPoint = Vector2.new(0.5, 0.5)
+			entry.alert.Position = UDim2.new(1, -4, 0, 4)
+			entry.alert.Size = UDim2.fromOffset(20, 20)
+			entry.alert.TextSize = 15
+			entry.dot.AnchorPoint = Vector2.new(0.5, 0.5)
+			entry.dot.Position = UDim2.new(1, -4, 0, 4)
+			entry.dot.Size = UDim2.fromOffset(16, 16)
+		end
 	elseif look == "bare" then
 		button.Size = UDim2.fromOffset(size, size)
 		button.BackgroundTransparency = 1
@@ -614,13 +676,32 @@ local function dress(entry: Button, look: string, size: number)
 		entry.iconBox.Size = UDim2.fromOffset(picture, picture)
 		caption.AnchorPoint = Vector2.new(0.5, 1)
 		caption.Position = UDim2.new(0.5, 0, 1, 2)
-		-- (hudSize) words shrink with Small but never grow: a longer word under a big picture runs off the edge
-		caption.TextSize = math.floor(QUICK_CAPTION * math.min(hudFactor, 1) + 0.5)
 		caption.Visible = true
-		entry.alert.Position = UDim2.new(1, -6, 0, 6)
-		entry.alert.Size = UDim2.fromOffset(26, 26)
-		entry.alert.TextSize = 20
-		entry.dot.Position = UDim2.new(1, -6, 0, 6)
+		if polish then
+			-- (hudPolish) smaller words, never under 14 real px; the "!" and dot inside the picture's top right
+			local screenScale = Kit.screenScale()
+			caption.TextSize = math.max(
+				math.floor(POLISH.caption * math.min(hudFactor, 1) + 0.5),
+				math.ceil(14 / math.max(screenScale, 0.01))
+			)
+			entry.alert.AnchorPoint = Vector2.new(1, 0)
+			entry.alert.Position = UDim2.fromScale(1, 0)
+			entry.alert.Size = UDim2.fromOffset(POLISH.bareAlert, POLISH.bareAlert)
+			entry.alert.TextSize = 16
+			entry.dot.AnchorPoint = Vector2.new(1, 0)
+			entry.dot.Position = UDim2.fromScale(1, 0)
+			entry.dot.Size = UDim2.fromOffset(14, 14)
+		else
+			-- (hudSize) words shrink with Small but never grow: a longer word under a big picture runs off the edge
+			caption.TextSize = math.floor(QUICK_CAPTION * math.min(hudFactor, 1) + 0.5)
+			entry.alert.AnchorPoint = Vector2.new(0.5, 0.5)
+			entry.alert.Position = UDim2.new(1, -6, 0, 6)
+			entry.alert.Size = UDim2.fromOffset(26, 26)
+			entry.alert.TextSize = 20
+			entry.dot.AnchorPoint = Vector2.new(0.5, 0.5)
+			entry.dot.Position = UDim2.new(1, -6, 0, 6)
+			entry.dot.Size = UDim2.fromOffset(16, 16)
+		end
 	else
 		button.Size = UDim2.fromOffset(size, size)
 		button.BackgroundTransparency = 0
@@ -633,6 +714,7 @@ local function dress(entry: Button, look: string, size: number)
 		caption.Position = UDim2.new(0.5, 0, 1, -6)
 		caption.TextSize = CAPTION_TEXT
 		caption.Visible = true
+		entry.alert.AnchorPoint = Vector2.new(0.5, 0.5)
 		entry.alert.Position = UDim2.new(1, -6, 0, 6)
 		entry.alert.Size = UDim2.fromOffset(26, 26)
 		entry.alert.TextSize = 20
@@ -677,12 +759,6 @@ local function redrawQuick(r: Frame, scale: UIScale, screenScale: number, short:
 	local size =
 		SettingsRules.quickSize(if short then QUICK_SHORT else QUICK_FULL, hudSize, screenScale)
 	local across = if short then 3 else 2 -- a short screen's 3 by 2 stays above the thumbstick
-	for _, line in lines do
-		local list = line:FindFirstChildOfClass("UIListLayout") :: UIListLayout?
-		if list then
-			list.Padding = UDim.new(0, math.floor(QUICK_GAP * hudFactor + 0.5))
-		end
-	end
 	local entries = table.clone(buttons)
 	table.sort(entries, function(a, b)
 		return quickOrder(a) < quickOrder(b)
@@ -738,8 +814,47 @@ local function redrawQuick(r: Frame, scale: UIScale, screenScale: number, short:
 	if starterAd then
 		starterAd.setAside(aside or calm)
 	end
+	-- (issue 2485, Studio look check on dev at 667 x 375: "Helpers" ran into the Claim tile, "Helper:Claim") a word
+	-- under a picture may be wider than the picture, so two neighbours in a row stand far enough apart for their two
+	-- words, with the room a phone's font takes over TextService's width
+	local base = math.floor(QUICK_GAP * hudFactor + 0.5)
+	local spread = LiveFlags.isOn(POLISH.flag) -- (hudPolish) goes live with the polish
 	for index, line in lines do
 		line.Visible = count > (index - 1) * across
+		local row: { { width: number, size: number, order: number } } = {}
+		for _, entry in entries do
+			if spread and entry.button.Visible and entry.button.Parent == line then
+				local caption = entry.caption
+				local wide = if caption.Visible and caption.Text ~= ""
+					then TextService:GetTextSize(
+						caption.Text,
+						caption.TextSize,
+						Kit.FONT,
+						Vector2.new(1000, 100)
+					).X * CAPTION_WIDER
+					else 0
+				table.insert(row, {
+					width = wide,
+					size = entry.button.Size.X.Offset,
+					order = entry.button.LayoutOrder,
+				})
+			end
+		end
+		table.sort(row, function(x: { order: number }, y: { order: number }): boolean
+			return x.order < y.order
+		end)
+		local gap = base
+		for i = 2, #row do
+			local left, right = row[i - 1], row[i]
+			local need = (left.width + right.width) / 2
+				+ QUICK_CAPTION_CLEAR
+				- (left.size + right.size) / 2
+			gap = math.max(gap, math.ceil(need))
+		end
+		local list = line:FindFirstChildOfClass("UIListLayout") :: UIListLayout?
+		if list then
+			list.Padding = UDim.new(0, gap)
+		end
 	end
 	local stack = r:FindFirstChildOfClass("UIListLayout") :: UIListLayout?
 	if stack then
@@ -1059,6 +1174,25 @@ function SideButtons.setOffered(window: string, on: boolean)
 	end
 end
 
+-- (coinBoostButton, issue 2358) A tap on button `window` runs fn in place of opening a window of that name.
+function SideButtons.onTap(window: string, fn: () -> ())
+	tapped[window] = fn
+end
+
+-- (coinBoostButton) Button `window`'s picture and word in the quick menu, and its hint; redraws when they change.
+function SideButtons.setLook(window: string, icon: string, caption: string, says: string)
+	for _, entry in buttons do
+		local spec = entry.spec
+		if spec.window == window then
+			entry.button:SetAttribute("Says", says)
+			if spec.quickIcon ~= icon or spec.quickCaption ~= caption then
+				spec.quickIcon, spec.quickCaption = icon, caption
+				redraw()
+			end
+		end
+	end
+end
+
 -- True while the quick menu layout (switch hudQuick) is on.
 function SideButtons.quick(): boolean
 	return quickOn()
@@ -1128,6 +1262,11 @@ local function badgeAt(
 	badge:SetAttribute("Across", size)
 	badge.AnchorPoint = Vector2.new(0.5, 0.5)
 	badge.Position = UDim2.fromOffset(x, 6)
+	if LiveFlags.isOn(QUICK_FLAG) and LiveFlags.isOn(POLISH.flag) then
+		-- (hudPolish) inside the button's top left corner, never hanging past its edge
+		local half = size / 2 + 1
+		badge.Position = UDim2.fromOffset(math.max(x, half), half)
+	end
 	badge.Size = UDim2.fromOffset(size, size)
 	badge.BackgroundColor3 = if ready then Kit.TICK_STRONG else Kit.WHITE
 	badge.ZIndex = button.ZIndex + 2 + layer
@@ -1166,6 +1305,9 @@ function SideButtons.setBadges(window: string, icons: { string }, ready: boolean
 		if entry.spec.window == window then
 			local count = math.min(#icons, SideButtons.BADGES_MOST)
 			local size = if count > 1 then BADGE_SMALL else BADGE
+			if LiveFlags.isOn(QUICK_FLAG) and LiveFlags.isOn(POLISH.flag) then
+				size = math.min(size, POLISH.badge)
+			end
 			for index = 1, SideButtons.BADGES_MOST do
 				badgeAt(
 					entry.button,
@@ -1459,6 +1601,11 @@ function SideButtons.build(root: Instance, open: (window: string) -> ())
 			if trayOpen then
 				trayOpen = false
 				redraw()
+			end
+			local instead = tapped[spec.window]
+			if instead then
+				instead()
+				return
 			end
 			open(spec.window)
 		end)

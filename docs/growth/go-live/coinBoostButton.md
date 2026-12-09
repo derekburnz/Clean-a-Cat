@@ -1,0 +1,1 @@
+- `coinBoostButton` (issue 2358): the quick menu's coin boost button (the next coin pass and its price, a tap opens the Shop on it). Needs `passes` and `hudQuick` (it lives in the quick menu); hides while `coinOffer` shows the same pass. May go live with the 2x Coins launch price (deep dive section 4, pick 1), once Derek has seen it on dev after the tutorial.

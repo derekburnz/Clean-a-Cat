@@ -1,0 +1,292 @@
+--!strict
+-- SupporterBoardController: draws the Top Supporters board on Bubble Square (issue 2351, SupporterRules, switch
+-- topSupporters). SupporterService reads the top into a ReplicatedStorage attribute (names and places only) and this
+-- player's own place, thank you and hidden marks into Player attributes; this draws them on board 4 of the
+-- leaderboards' four board row (issue 2415), else on SupporterService's placeholder stand, as a SurfaceGui in PlayerGui (so the face button takes taps and each player sees their own foot):
+-- a heart, the top 10 by place and name, and at the foot the player's own face and "You: 3rd", "Thank you!" or
+-- "Hidden". The face is the hide switch: tap it to leave the board (the face fades), tap again to come back. No
+-- Robux amounts, no buy button, and nothing opens by itself. The only thing sent is RequestSupporterHide.
+local HttpService = game:GetService("HttpService")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local LeaderboardRules = require(Shared:WaitForChild("LeaderboardRules"))
+local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+local Remotes = require(Shared:WaitForChild("Remotes"))
+local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
+local SupporterRules = require(Shared:WaitForChild("SupporterRules"))
+local TownPropRules = require(Shared:WaitForChild("TownPropRules"))
+
+local Client = script.Parent.Parent
+local Icons = require(Client:WaitForChild("UI"):WaitForChild("HUD"):WaitForChild("Icons"))
+
+local SupporterBoardController = {}
+
+local PIXELS_PER_STUD = 50 -- the 7 x 8.6 stud screen is 350 x 430 px, as a leaderboard's
+local HEADER = 84
+local ROW = 29
+local FOOT = 52
+local FONT = Enum.Font.FredokaOne
+local INK = Color3.fromHex("4A3A5A")
+local PAPER = Color3.fromHex("FFFDF5")
+local GOLD = Color3.fromHex("F5C542")
+local MEDALS = { Color3.fromHex("E8B020"), Color3.fromHex("A9B4C2"), Color3.fromHex("C98A4B") }
+
+local player = Players.LocalPlayer
+local gui: SurfaceGui? = nil
+local sentAt = -math.huge
+
+local function on(): boolean
+	return LiveFlags.isOn(SupporterRules.FLAG) and SpaLayout.ring()
+end
+
+local function decode(raw: unknown): unknown
+	if type(raw) ~= "string" then
+		return nil
+	end
+	local ok, value = pcall(function(): unknown
+		return HttpService:JSONDecode(raw)
+	end)
+	return if ok then value else nil
+end
+
+-- Board 4 of the leaderboards' row (its Ranks is "Supporters"), else the placeholder stand's screen.
+local function screen(): BasePart?
+	local plots = Workspace:FindFirstChild(SpaLayout.PLOTS_FOLDER)
+	local town = if plots then plots:FindFirstChild(SpaLayout.RING_NAME) else nil
+	local onRow = LeaderboardRules.screenIn(
+		LeaderboardRules.rowIn(town, TownPropRules.FOLDER),
+		SupporterRules.RANKS
+	)
+	if onRow then
+		return onRow
+	end
+	local model = if town then town:FindFirstChild(SupporterRules.MODEL_NAME) else nil
+	local found = if model then model:FindFirstChild(SupporterRules.SCREEN) else nil
+	return if found and found:IsA("BasePart") then found :: BasePart else nil
+end
+
+local function hidden(): boolean
+	return player:GetAttribute(SupporterRules.HIDDEN_ATTRIBUTE) == true
+end
+
+local function text(
+	parent: Instance,
+	name: string,
+	value: string,
+	size: UDim2,
+	position: UDim2,
+	align: Enum.TextXAlignment
+): TextLabel
+	local label = Instance.new("TextLabel")
+	label.Name = name
+	label.BackgroundTransparency = 1
+	label.Font = FONT
+	label.TextColor3 = INK
+	label.TextSize = 22
+	label.TextXAlignment = align
+	label.TextTruncate = Enum.TextTruncate.AtEnd
+	label.Text = value
+	label.Size = size
+	label.Position = position
+	label.Parent = parent
+	return label
+end
+
+local function corner(parent: Instance, px: number)
+	local c = Instance.new("UICorner")
+	c.CornerRadius = UDim.new(0, px)
+	c.Parent = parent
+end
+
+-- The SurfaceGui, made once: paper, the heart and title, an empty list and the foot with the face button.
+local function made(): SurfaceGui
+	if gui then
+		return gui
+	end
+	local surface = Instance.new("SurfaceGui")
+	surface.Name = "TownSupporters"
+	surface.Face = Enum.NormalId.Front
+	surface.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	surface.PixelsPerStud = PIXELS_PER_STUD
+	surface.LightInfluence = 0
+	surface.ResetOnSpawn = false
+	surface.MaxDistance = 120
+	local paper = Instance.new("Frame")
+	paper.Name = "Paper"
+	paper.BackgroundColor3 = PAPER
+	paper.Size = UDim2.fromScale(1, 1)
+	paper.Parent = surface
+	local picture = Instance.new("Frame")
+	picture.Name = "Picture"
+	picture.BackgroundTransparency = 1
+	picture.Size = UDim2.fromOffset(72, 72)
+	picture.Position = UDim2.fromOffset(12, 6)
+	picture.Parent = paper
+	Icons.draw("Heart", picture)
+	local title = text(
+		paper,
+		"Title",
+		"Top Supporters",
+		UDim2.new(1, -108, 0, 72),
+		UDim2.fromOffset(96, 6),
+		Enum.TextXAlignment.Left
+	)
+	title.TextSize = 30
+	local list = Instance.new("Frame")
+	list.Name = "List"
+	list.BackgroundTransparency = 1
+	list.Position = UDim2.fromOffset(0, HEADER)
+	list.Size = UDim2.new(1, 0, 1, -HEADER - FOOT)
+	list.Parent = paper
+	local foot = Instance.new("Frame")
+	foot.Name = "Foot"
+	foot.BackgroundColor3 = GOLD
+	foot.BackgroundTransparency = 0.35
+	foot.AnchorPoint = Vector2.new(0, 1)
+	foot.Position = UDim2.fromScale(0, 1)
+	foot.Size = UDim2.new(1, 0, 0, FOOT)
+	foot.Parent = paper
+	-- the hide switch: the player's own face, faded while hidden (big enough to tap on a phone up close)
+	local face = Instance.new("ImageButton")
+	face.Name = "Face"
+	face.AutoButtonColor = true
+	face.BackgroundColor3 = PAPER
+	face.Size = UDim2.fromOffset(44, 44)
+	face.Position = UDim2.fromOffset(6, 4)
+	face.Parent = foot
+	corner(face, 22)
+	local ring = Instance.new("UIStroke")
+	ring.Name = "Ring"
+	ring.Thickness = 3
+	ring.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	ring.Parent = face
+	local holder = Instance.new("Frame")
+	holder.Name = "Holder"
+	holder.BackgroundTransparency = 1
+	holder.Size = UDim2.new(1, -6, 1, -6)
+	holder.Position = UDim2.fromOffset(3, 3)
+	holder.Parent = face
+	face.Activated:Connect(function()
+		if not on() or os.clock() - sentAt < 1 / SupporterRules.HIDE_PER_SECOND then
+			return
+		end
+		sentAt = os.clock()
+		Remotes.event("RequestSupporterHide"):FireServer(not hidden())
+	end)
+	text(
+		foot,
+		"Place",
+		"You",
+		UDim2.new(1, -68, 1, 0),
+		UDim2.fromOffset(60, 0),
+		Enum.TextXAlignment.Left
+	)
+	surface.Parent = player:WaitForChild("PlayerGui")
+	gui = surface
+	return surface
+end
+
+local function clear()
+	if gui then
+		gui:Destroy()
+		gui = nil
+	end
+end
+
+local function draw()
+	local part = screen()
+	if not on() or part == nil then
+		clear()
+		return
+	end
+	local surface = made()
+	surface.Adornee = part
+	local paper = surface:FindFirstChild("Paper") :: Frame
+	local list = paper:FindFirstChild("List") :: Frame
+	list:ClearAllChildren()
+	local rows =
+		SupporterRules.decode(decode(ReplicatedStorage:GetAttribute(SupporterRules.ATTRIBUTE)))
+	for i, row in rows do
+		local line = Instance.new("Frame")
+		line.Name = `Row{i}`
+		line.BackgroundTransparency = if i % 2 == 0 then 1 else 0.85
+		line.BackgroundColor3 = Color3.fromHex("EDE4D3")
+		line.BorderSizePixel = 0
+		line.Size = UDim2.new(1, 0, 0, ROW)
+		line.Position = UDim2.fromOffset(0, (i - 1) * ROW)
+		line.Parent = list
+		local place = text(
+			line,
+			"Place",
+			tostring(row.place),
+			UDim2.fromOffset(40, ROW),
+			UDim2.fromOffset(10, 0),
+			Enum.TextXAlignment.Center
+		)
+		local medal = MEDALS[row.place]
+		if medal then
+			place.TextColor3 = medal
+		end
+		text(
+			line,
+			"Name",
+			row.name,
+			UDim2.new(1, -70, 1, 0),
+			UDim2.fromOffset(56, 0),
+			Enum.TextXAlignment.Left
+		)
+	end
+	local foot = paper:FindFirstChild("Foot") :: Frame
+	local face = foot:FindFirstChild("Face") :: ImageButton
+	local isHidden = hidden()
+	local ring = face:FindFirstChild("Ring") :: UIStroke
+	ring.Color = if isHidden then Color3.fromHex("D9D2C3") else GOLD
+	Icons.draw("Profile", face:FindFirstChild("Holder") :: Frame, isHidden)
+	for _, d in face:GetDescendants() do
+		if d:IsA("GuiObject") then
+			(d :: GuiObject).Active = false
+		end
+	end
+	local place: unknown = player:GetAttribute(SupporterRules.PLACE_ATTRIBUTE)
+	local footPlace = foot:FindFirstChild("Place") :: TextLabel
+	footPlace.Text = SupporterRules.footText(
+		if type(place) == "number" and place >= 1 then math.floor(place) else nil,
+		player:GetAttribute(SupporterRules.SUPPORTED_ATTRIBUTE) == true,
+		isHidden
+	)
+end
+
+function SupporterBoardController.Init(_controllers: { [string]: any }) end
+
+function SupporterBoardController.Start()
+	ReplicatedStorage:GetAttributeChangedSignal(SupporterRules.ATTRIBUTE):Connect(draw)
+	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. SupporterRules.FLAG)
+		:Connect(draw)
+	ReplicatedStorage:GetAttributeChangedSignal(SpaLayout.RING_ATTRIBUTE):Connect(draw)
+	for _, name in
+		{
+			SupporterRules.PLACE_ATTRIBUTE,
+			SupporterRules.SUPPORTED_ATTRIBUTE,
+			SupporterRules.HIDDEN_ATTRIBUTE,
+		}
+	do
+		player:GetAttributeChangedSignal(name):Connect(draw)
+	end
+	-- the board streams in with the town, and moves between the row and the stand: look now and then
+	task.spawn(function()
+		local drawnOn: BasePart? = nil
+		while true do
+			local part = if on() then screen() else nil
+			if part ~= drawnOn then
+				drawnOn = part
+				draw()
+			end
+			task.wait(2)
+		end
+	end)
+end
+
+return SupporterBoardController

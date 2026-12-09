@@ -122,4 +122,184 @@ return function()
 			expect(StoreTabRules.perRow(false)).to.equal(3)
 		end)
 	end)
+
+	describe("StoreTabRules shopLook (issue 2335)", function()
+		it("is off by default", function()
+			expect(LiveFlags.OFF_BY_DEFAULT[StoreTabRules.LOOK_FLAG]).to.equal(true)
+		end)
+
+		it("orders Featured: pack, next coin step, CatPass, best passes, four at most", function()
+			local list = {
+				card("DoubleCoins"),
+				card("TripleCoins"),
+				card("SecondBuilder"),
+				card("GoldenSponge", false, 198),
+				card("Lou", true),
+				card("SecondPetSlot"),
+			}
+			list[2].locked = true
+			local input: StoreTabRules.Input = {
+				passes = list,
+				crates = {},
+				starter = { price = 199, name = "Pack" },
+				catPass = true,
+				catPassPrice = 299,
+			}
+			local first = StoreTabRules.featuredLook(input)
+			expect(table.concat(keys(first), ",")).to.equal(
+				"StarterPack,DoubleCoins,CatPass,SecondBuilder"
+			)
+			expect(first[3].price).to.equal(299)
+			input.starter = nil
+			input.catPass = false
+			expect(table.concat(keys(StoreTabRules.featuredLook(input)), ",")).to.equal(
+				"DoubleCoins,SecondBuilder,GoldenSponge,SecondPetSlot"
+			)
+			-- 2x owned: 3x is the next step; owned passes never show
+			list[1].owned = true
+			list[2].locked = nil
+			list[3].owned = true
+			expect(table.concat(keys(StoreTabRules.featuredLook(input)), ",")).to.equal(
+				"TripleCoins,GoldenSponge,SecondPetSlot"
+			)
+			expect(#StoreTabRules.featuredLook({ passes = {}, crates = {}, catPass = false })).to.equal(
+				0
+			)
+		end)
+
+		it(
+			"puts the Thank You card after the CatPass, only with a price (thankYouItem, issue 2426)",
+			function()
+				local input: StoreTabRules.Input = {
+					passes = { card("DoubleCoins"), card("SecondBuilder"), card("SecondPetSlot") },
+					crates = {},
+					starter = nil,
+					catPass = true,
+					catPassPrice = 299,
+					thankYouPrice = 25,
+				}
+				local look = StoreTabRules.featuredLook(input)
+				expect(table.concat(keys(look), ",")).to.equal(
+					"DoubleCoins,CatPass,ThankYou,SecondBuilder"
+				)
+				local thanks = look[3]
+				expect(thanks.kind).to.equal("thankyou")
+				expect(thanks.name).to.equal("Thank You")
+				expect(thanks.icon).to.equal(StoreTabRules.THANK_YOU_ICON)
+				expect(thanks.price).to.equal(25)
+				expect(thanks.owned).to.equal(false) -- never "Yours": it looks the same after a buy
+				expect(StoreTabRules.tagOf(thanks.key, nil)).to.equal(nil) -- no count, no timer, no tag
+				-- the old look: after the pack and the sale, before the two best passes
+				local plain = keys(StoreTabRules.entries("Featured", input))
+				expect(table.concat(plain, ",")).to.equal("ThankYou,DoubleCoins,SecondBuilder")
+				-- no price (switch off or the product not made): no card anywhere
+				input.thankYouPrice = nil
+				expect(table.find(keys(StoreTabRules.featuredLook(input)), "ThankYou")).to.equal(
+					nil
+				)
+				expect(table.find(keys(StoreTabRules.entries("Featured", input)), "ThankYou")).to.equal(
+					nil
+				)
+				input.thankYouPrice = 0
+				expect(StoreTabRules.thankYouEntry(input)).to.equal(nil)
+				-- only on Featured
+				input.thankYouPrice = 25
+				for _, id in { "Passes", "Boosts", "Crates", "CatPass", "Codes" } do
+					expect(table.find(keys(StoreTabRules.entries(id, input)), "ThankYou")).to.equal(
+						nil
+					)
+				end
+			end
+		)
+
+		it("tags real numbers only", function()
+			expect(StoreTabRules.tagOf("DoubleCoins")).to.equal("+100% coins")
+			expect(StoreTabRules.tagOf("GoldenSponge", only({}))).to.equal("+20% coins")
+			expect(StoreTabRules.tagOf("GoldenSponge", only({ spongeBig = true }))).to.equal(
+				"+200% coins"
+			)
+			expect(StoreTabRules.tagOf("Nothing")).to.equal(nil)
+			for _, words in StoreTabRules.TAGS do
+				expect(string.find(string.lower(words), "best", 1, true)).to.equal(nil)
+				expect(string.find(words, "%d") ~= nil).to.equal(true)
+			end
+		end)
+
+		it("fits every tab on the rail with no scrolling, each a full tap", function()
+			-- a wide screen: six pills in one column at their size
+			expect(select(1, StoreTabRules.rail(6, 428, 50, 44, 10))).to.equal(1)
+			expect(select(2, StoreTabRules.rail(6, 428, 50, 44, 10))).to.equal(50)
+			-- a small phone: six 59 px pictures do not fit one column of 308, so two columns of three
+			local columns, size = StoreTabRules.rail(6, 308, 59, 59, 6)
+			expect(columns).to.equal(2)
+			expect(size).to.equal(59)
+			expect(3 * size + 2 * 6 <= 308).to.equal(true)
+			-- a little short: one column, shrunk but never under the tap
+			local c2, s2 = StoreTabRules.rail(4, 220, 60, 44, 6)
+			expect(c2).to.equal(1)
+			expect(s2 >= 44 and 4 * s2 + 3 * 6 <= 220).to.equal(true)
+			expect(select(1, StoreTabRules.rail(0, 100, 50, 44, 6))).to.equal(1)
+		end)
+	end)
+	describe("StoreTabRules Every Pass (issue 2475, switch allPasses)", function()
+		local function input(every: any): StoreTabRules.Input
+			return {
+				passes = passes,
+				crates = {},
+				starter = { price = 199, name = "Pack" },
+				catPass = false,
+				everyPass = every,
+			}
+		end
+		local saving = { price = 599, each = 945, save = "Save 346 (36%)", owned = false }
+
+		it("has no card without its numbers", function()
+			for _, id in { "Featured", "Passes" } do
+				expect(table.find(keys(StoreTabRules.entries(id, input(nil))), "AllPasses")).to.equal(
+					nil
+				)
+			end
+			expect(table.find(keys(StoreTabRules.featuredLook(input(nil))), "AllPasses")).to.equal(
+				nil
+			)
+		end)
+
+		it("comes right after the pack on Featured and first on Passes, never on Boosts", function()
+			local featured = keys(StoreTabRules.entries("Featured", input(saving)))
+			expect(featured[1]).to.equal("StarterPack")
+			expect(featured[2]).to.equal("AllPasses")
+			local look = keys(StoreTabRules.featuredLook(input(saving)))
+			expect(look[2]).to.equal("AllPasses")
+			expect(keys(StoreTabRules.entries("Passes", input(saving)))[1]).to.equal("AllPasses")
+			expect(table.find(keys(StoreTabRules.entries("Boosts", input(saving))), "AllPasses")).to.equal(
+				nil
+			)
+		end)
+
+		it("carries the real numbers and never a sale price", function()
+			local entry = StoreTabRules.everyPassEntry(input(saving))
+			assert(entry, "a card")
+			expect(entry.kind).to.equal("everypass")
+			expect(entry.was).to.equal(nil) -- no "50% off" tag
+			expect(entry.each).to.equal(945)
+			expect(entry.save).to.equal("Save 346 (36%)")
+			expect(entry.wide).to.equal(true)
+		end)
+
+		it("once owned leaves Featured and says Yours at the end of Passes", function()
+			local owned = { price = 599, owned = true }
+			expect(table.find(keys(StoreTabRules.entries("Featured", input(owned))), "AllPasses")).to.equal(
+				nil
+			)
+			local tab = StoreTabRules.entries("Passes", input(owned))
+			local at = table.find(keys(tab), "AllPasses")
+			assert(at, "still on Passes")
+			expect(tab[at].owned).to.equal(true)
+			for index, entry in tab do
+				if not entry.owned then
+					expect(index < at).to.equal(true) -- with the owned ones, after everything still for sale
+				end
+			end
+		end)
+	end)
 end

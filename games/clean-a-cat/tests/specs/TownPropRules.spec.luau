@@ -6,13 +6,46 @@ return function()
 
 	describe("TownPropRules (townRing, issue 2127)", function()
 		it("puts every station on the map behind a switch that starts off", function()
+			local onMap = 0
 			for _, prop in TownPropRules.PROPS do
-				expect(table.find(TownMapRules.STATIONS, prop.station)).to.be.ok()
+				if prop.offMap then
+					expect(table.find(TownMapRules.STATIONS, prop.station)).to.equal(nil)
+				else
+					expect(table.find(TownMapRules.STATIONS, prop.station)).to.be.ok()
+					onMap += 1
+				end
 				expect(table.find(LiveFlags.KEYS, prop.flag)).to.be.ok()
 				expect(LiveFlags.OFF_BY_DEFAULT[prop.flag]).to.equal(true)
 			end
-			expect(#TownPropRules.PROPS).to.equal(#TownMapRules.STATIONS)
+			expect(onMap).to.equal(#TownMapRules.STATIONS)
 		end)
+
+		it(
+			"stands the advent board only with advent and christmasEvent on, with one box to bump into",
+			function()
+				local function adventOnly(key: string): boolean
+					return key == "advent"
+				end
+				local function both(key: string): boolean
+					return key == "advent" or key == "christmasEvent"
+				end
+				expect(#TownPropRules.wanted(true, adventOnly)).to.equal(0)
+				expect(#TownPropRules.wanted(false, both)).to.equal(0)
+				local some = TownPropRules.wanted(true, both)
+				expect(#some).to.equal(1)
+				expect(some[1].station).to.equal("Advent")
+				expect(some[1].asset).to.equal("CleanACat_Prop_AdventBoard")
+				expect(some[1].offMap).to.equal(true)
+				local block = some[1].block
+				expect(block).to.be.ok()
+				if block then
+					-- the board is 11.7 wide and 18 tall from the ground at its pivot; the box stands on the ground
+					expect(block.size.Y).to.equal(18)
+					expect(block.at.Y - block.size.Y / 2).to.equal(0)
+					expect(block.size.X <= 12).to.equal(true)
+				end
+			end
+		)
 
 		it(
 			"stands the feedback mailbox only with feedback on too, beside the Stall's spot until the model has its own",
@@ -54,6 +87,54 @@ return function()
 			expect(some[1].station).to.equal("Leaderboards")
 		end)
 
+		it(
+			"stands the four board row while topSupporters is on, the three board row otherwise (issue 2415)",
+			function()
+				local boards: TownPropRules.Prop? = nil
+				for _, prop in TownPropRules.PROPS do
+					local swap = prop.swap
+					if swap then
+						expect(table.find(LiveFlags.KEYS, swap.flag)).to.be.ok()
+						expect(LiveFlags.OFF_BY_DEFAULT[swap.flag]).to.equal(true)
+						expect(swap.asset ~= prop.asset).to.equal(true)
+					end
+					if prop.station == "Leaderboards" then
+						boards = prop
+					end
+				end
+				expect(boards).to.be.ok()
+				if boards then
+					local function boardsOnly(key: string): boolean
+						return key == "townBoards"
+					end
+					local function withSupporters(key: string): boolean
+						return key == "townBoards" or key == "topSupporters"
+					end
+					expect(TownPropRules.assetOf(boards, boardsOnly)).to.equal(
+						"CleanACat_Prop_Leaderboards"
+					)
+					expect(TownPropRules.assetOf(boards, withSupporters)).to.equal(
+						"CleanACat_Prop_LeaderboardsWide"
+					)
+					-- Top Supporters alone does not stand the row: the supporters keep their own stand then
+					local function supportersOnly(key: string): boolean
+						return key == "topSupporters"
+					end
+					for _, prop in TownPropRules.wanted(true, supportersOnly) do
+						expect(prop.station ~= "Leaderboards").to.equal(true)
+					end
+				end
+				-- a prop with no swap always stands as its own asset
+				for _, prop in TownPropRules.PROPS do
+					if prop.swap == nil then
+						expect(TownPropRules.assetOf(prop, function(_key: string): boolean
+							return true
+						end)).to.equal(prop.asset)
+					end
+				end
+			end
+		)
+
 		it("starts a new customer up the path nearest their pavement, at its height", function()
 			local joins = { [1] = Vector3.new(58, 0.4, 100), [2] = Vector3.new(116, 0.4, 0) }
 			local ins = { [1] = Vector3.new(167, 0.4, 289), [2] = Vector3.new(334, 0.4, 0) }
@@ -70,5 +151,17 @@ return function()
 			local none = TownPropRules.entry(Vector3.new(0, 0, 0), {}, {})
 			expect(none).to.equal(nil)
 		end)
+
+		it(
+			"picks the Winter townsfolk while the winter town stands and the normal ones otherwise (issue 2364)",
+			function()
+				for _, name in TownPropRules.WINTER_TOWNSFOLK do
+					expect(TownPropRules.winterLook(name, true)).to.equal(name .. "Winter")
+					expect(TownPropRules.winterLook(name, false)).to.equal(name)
+				end
+				expect(TownPropRules.winterLook("Sunny", true)).to.equal("Sunny")
+				expect(TownPropRules.winterLook("Kit", true)).to.equal("Kit")
+			end
+		)
 	end)
 end

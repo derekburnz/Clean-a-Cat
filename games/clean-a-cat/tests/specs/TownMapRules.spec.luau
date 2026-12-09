@@ -80,6 +80,33 @@ return function()
 			expect(math.abs(offset * 2 + size - TownMapRules.MAP_PIXELS) < 1e-6).to.equal(true)
 		end)
 
+		it(
+			"shows a station's pin only while its stand stands, the group stand in the sixth gap",
+			function()
+				local function none(_key: string): boolean
+					return false
+				end
+				local function all(_key: string): boolean
+					return true
+				end
+				for _, station in TownMapRules.STATIONS do
+					expect(TownMapRules.shown(station, all)).to.equal(true)
+					expect(TownMapRules.shown(station, none)).to.equal(false)
+				end
+				expect(TownMapRules.shown("Advent", all)).to.equal(false) -- off the map
+				expect(TownMapRules.shown("Vault", all)).to.equal(false)
+				local gift = table.find(TownMapRules.STATIONS, "Gift") :: number
+				local gx, gz = TownMapRules.pinPoint(gift)
+				local ex, ez =
+					TownMapRules.ringPoint(TownMapRules.stationAngle(6), TownMapRules.PIN_RADIUS)
+				expect(math.abs(gx - ex) < 1e-6 and math.abs(gz - ez) < 1e-6).to.equal(true)
+				-- south east of the fountain: east (+X) and south (+Z)
+				expect(gx > 0 and gz > 0).to.equal(true)
+				expect(TownMapRules.picture(false)).to.equal("TownMap")
+				expect(TownMapRules.picture(true)).to.equal("TownMapWinter")
+			end
+		)
+
 		it("counts a player home inside their plot's box and a little round it", function()
 			local size = Vector3.new(70, 20, 70)
 			expect(TownMapRules.away(Vector3.new(0, 0, 0), size)).to.equal(false)

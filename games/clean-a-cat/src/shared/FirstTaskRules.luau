@@ -5,33 +5,25 @@
 -- ShowHowRules.TASK_SAY); this only names the task from what the server already tells the client, and says when the
 -- player has done one. Pure, so the tests cover it.
 --
--- The ids are ShowHowRules.TASK_SAY's: takeCat, tubCat and tip. Its fourth, pickUp, has no step in the game today:
--- the clean cat walks back to its owner by itself (ownerPickup), so nothing here ever names it.
+-- The ids are ShowHowRules.TASK_SAY's: takeCat and tubCat. Its pickUp has no step in the game today: the clean cat
+-- walks back to its owner by itself (ownerPickup), and its tip went with the tip jar (issue 2311), so nothing here
+-- names either.
 local FirstTaskRules = {}
 
 FirstTaskRules.FLAG = "firstPointer"
 FirstTaskRules.TAKE = "takeCat"
 FirstTaskRules.TUB = "tubCat"
-FirstTaskRules.TIP = "tip"
 
 local DOOR = "door" -- CarryRules.DOOR: the next cat waits with its customer
 local ARMS = "arms" -- CarryRules.ARMS: the player carries it
 
--- The task that waits on the player now, or nil. `carry` is the Player attribute CarryRules.ATTRIBUTE, `jarCoins` the
--- attribute JarRules.ATTRIBUTE and `jarOn` whether the tip jar's switch is on. One at a time: a cat in the arms comes
--- first, then a cat to take, then tips to collect.
-function FirstTaskRules.waiting(carry: any, jarCoins: any, jarOn: boolean?): string?
+-- The task that waits on the player now, or nil. `carry` is the Player attribute CarryRules.ATTRIBUTE. One at a
+-- time: a cat in the arms comes first, then a cat to take.
+function FirstTaskRules.waiting(carry: any): string?
 	if carry == ARMS then
 		return FirstTaskRules.TUB
 	elseif carry == DOOR then
 		return FirstTaskRules.TAKE
-	elseif
-		jarOn == true
-		and type(jarCoins) == "number"
-		and jarCoins == jarCoins
-		and jarCoins > 0
-	then
-		return FirstTaskRules.TIP
 	end
 	return nil
 end
@@ -47,15 +39,6 @@ function FirstTaskRules.carried(was: any, now: any, asked: boolean?): string?
 		return FirstTaskRules.TUB
 	end
 	return nil
-end
-
--- Whether the jar going from `was` coins to `now` was a collect: it held coins and now holds none. The server
--- clears the attribute for an empty jar, so none is nil as well as 0 (it was only 0 before, and the finger came
--- back on every full jar: issue 1871). The caller asks only while the jar's switch is on.
-function FirstTaskRules.collected(was: any, now: any): boolean
-	return type(was) == "number"
-		and was > 0
-		and (now == nil or (type(now) == "number" and now <= 0))
 end
 
 return FirstTaskRules

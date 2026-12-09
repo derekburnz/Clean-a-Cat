@@ -60,6 +60,13 @@ local LOOK: { [string]: { name: string, what: string, icon: string, badge: strin
 		icon = "ShopCoins2x",
 		badge = "x2",
 	},
+	-- (starterTriple, issue 2360) 3x Coins in place of 2x Coins
+	TripleCoins = {
+		name = "3x Coins",
+		what = "Triple coins on cats you wash by hand",
+		icon = "ShopCoins3x",
+		badge = "x3",
+	},
 }
 
 local function whole(raw: unknown): number?
@@ -134,6 +141,18 @@ function StarterViewRules.saving(items: { Item }, pack: number?): (number?, numb
 		return nil, nil
 	end
 	return total, math.floor((1 - pack / total) * 100)
+end
+
+-- (starterTriple, issue 2360; Review-QA on PR 2355) A struck price must be a real price the item goes back to
+-- (SaleRules), and the pack never sold at the sum of its parts, so with the switch on that sum is shown in plain
+-- words, never struck through, and no SAVE tag is drawn: the window says "Worth N Robux on their own", the HUD ad
+-- shows only the pack's price.
+function StarterViewRules.plain(isOn: ((key: string) -> boolean)?): boolean
+	return isOn ~= nil and isOn(StarterRules.TRIPLE_FLAG)
+end
+
+function StarterViewRules.worthText(total: number): string
+	return `Worth {total} Robux on their own`
 end
 
 function StarterViewRules.saveText(percent: number): string

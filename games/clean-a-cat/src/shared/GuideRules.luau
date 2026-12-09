@@ -26,6 +26,10 @@ export type Step = {
 	picture: string, -- a key of the UI's Icons
 	counts: string?, -- the fact a counting step counts (Facts); nil for a state step
 	flags: { string }, -- LiveFlags switches that must all be on, else the step is skipped
+	-- (issue 2305) the BuildRules id a build step asks for: the step is skipped where that build is not offered (a
+	-- switch took it out, or the hotel wing parks the Garden on the big plots), and its state is read from the save
+	build: string?,
+	built: boolean?, -- true: done once the build is finished (stations); else once it is started or built
 }
 
 -- Where a save is in the guide.
@@ -57,6 +61,8 @@ export type Owned = {
 }
 
 type IsOn = (flag: string) -> boolean
+-- (issue 2305) whether BuildRules id `id` is offered now (BuildRules.offered); nil reads every build as offered
+export type Offered = (id: string) -> boolean
 
 local function step(
 	id: string,
@@ -80,27 +86,61 @@ local function step(
 	) :: Step
 end
 
+-- (issue 2305) `which` as a build step for BuildRules id `id`, done once it is built when `built`, else once started.
+local function build(which: Step, id: string, built: boolean): Step
+	local copy = table.clone(which :: any)
+	copy.build = id
+	copy.built = built
+	return (table.freeze(copy) :: any) :: Step
+end
+
+-- (issue 2305) A build step whose next goal needs it is done when the build is finished, not started: "Start Spa
+-- Tier 2" was done the moment it started, and "Start the Third Tub" then sat over a row still locked behind the tier
+-- for its 5 minutes (one builder, and the Third Tub opens at tier 2). The same for the Third Tub before the Cat
+-- Hotel, the tier 3 pieces before Spa Tier 3, and Spa Tier 3 and the Fourth Tub before the Garden. Shared by both
+-- lists, so a step means the same on either.
+local SECOND_TUB = build(
+	step("secondTub", "Build the Second Tub", 1, 30, "Build", nil, "builds", "tubBuilds"),
+	"SecondTub",
+	true
+)
+local THIRD_TUB = build(
+	step("thirdTub", "Build the Third Tub", 1, 100, "Build", nil, "builds", "tubBuilds"),
+	"ThirdTub",
+	true
+)
+local FOURTH_TUB = build(
+	step("fourthTub", "Build the Fourth Tub", 1, 300, "Build", nil, "builds", "tubBuilds"),
+	"FourthTub",
+	true
+)
+local GARDEN = build(
+	step("garden", "Start the Garden", 1, 500, "Build", nil, "builds", "tubBuilds", "dirtLevels"),
+	"Garden",
+	false
+)
+
 GuideRules.STEPS = table.freeze({
 	step("wash3", "Wash 3 cats", 3, 20, "Sponge", "wash"),
 	step("hireJo", "Hire Jo", 1, 25, "Helper", nil, "workers"),
 	-- Design's "Upgrade your Sponge": the sponge's one upgrade is the Bubble Soap tool (ToolRules.TOOLS), so the line
 	-- and the picture are the Tools board's own (Design-Agent, 2026-12-03)
 	step("sponge2", "Buy Bubble Soap", 1, 20, "ShopToolBubbleSoap", nil, "toolsBoard"),
-	step("secondTub", "Build the Second Tub", 1, 30, "Build", nil, "builds", "tubBuilds"),
+	SECOND_TUB,
 	step("wash10", "Wash 10 cats", 10, 40, "Sponge", "wash"),
 	step("bows3", "Put a bow on 3 cats", 3, 30, "Bow", "bow", "bowTiers"),
 	step("dirty1", "Wash a dirty cat", 1, 40, "Mud", "dirty", "dirtLevels"),
 	step("crate1", "Open a crate", 1, 50, "Crate", nil, "pets"),
 	step("petJo", "Give Jo a pet", 1, 40, "QuestJoPet", nil, "pets", "workers"),
 	step("joLevel2", "Level up Jo", 1, 60, "Helper", nil, "workers"),
-	step("thirdTub", "Start the Third Tub", 1, 100, "Build", nil, "builds", "tubBuilds"),
+	THIRD_TUB,
 	step("special1", "Wash a special visitor's cat", 1, 100, "Star", "special", "specialVisitors"),
 	step("hireSam", "Hire Sam", 1, 150, "Helper", nil, "workers"),
 	step("indexClaim", "Claim a Cat Index reward", 1, 100, "Index", nil, "indexMilestones"),
 	step("fuse1", "Fuse three pets", 1, 150, "QuestFuse", nil, "pets"),
 	step("wash50", "Wash 50 cats", 50, 250, "Sponge", "any"),
-	step("fourthTub", "Start the Fourth Tub", 1, 300, "Build", nil, "builds", "tubBuilds"),
-	step("garden", "Start the Garden", 1, 500, "Build", nil, "builds", "tubBuilds", "dirtLevels"),
+	FOURTH_TUB,
+	GARDEN,
 }) :: { Step }
 
 GuideRules.MORE_FIRST = 100 -- the first "Wash N cats" after the chain
@@ -121,52 +161,124 @@ GuideRules.MORE_PAY = 2 -- coins a cat
 -- and the client's side panel reads the same attribute); follow moves a save between the lists when the switch moves.
 GuideRules.PATH_FLAG = "goalPath"
 GuideRules.PATH_BASE = 10000
+-- (issue 2305) STEPS predates the spa tiers: with spaTiers on it asks for the Third Tub at goal 11 while the Build
+-- window holds it behind Spa Tier 2, a goal that cannot be done. So with spaTiers on the guide is on PATH whatever
+-- goalPath says; with both off it is STEPS as before.
+GuideRules.TIERS_FLAG = "spaTiers"
+
+-- Whether the guide follows PATH under the switches `isOn`.
+function GuideRules.pathOn(isOn: (flag: string) -> boolean): boolean
+	return isOn(GuideRules.PATH_FLAG) or isOn(GuideRules.TIERS_FLAG)
+end
 
 GuideRules.PATH = table.freeze({
 	step("wash1", "Wash a cat", 1, 10, "Sponge", "wash"),
 	step("hireJo", "Hire Jo", 1, 25, "Helper", nil, "workers"),
 	step("playGift", "Open a play gift", 1, 20, "Gift", nil, "playGifts"),
 	step("sponge2", "Buy Bubble Soap", 1, 20, "ShopToolBubbleSoap", nil, "toolsBoard"),
-	step("secondTub", "Build the Second Tub", 1, 30, "Build", nil, "builds", "tubBuilds"),
+	SECOND_TUB,
 	step("checkin", "Claim a check in gift", 1, 20, "Calendar", nil, "checkinCard"),
 	step("special1", "Wash a special visitor's cat", 1, 40, "Star", "special", "specialVisitors"),
 	step("crate1", "Open a crate", 1, 50, "Crate", nil, "pets"),
 	step("petJo", "Give Jo a pet", 1, 40, "QuestJoPet", nil, "pets", "workers"),
-	step(
-		"seats1",
-		"Build the Waiting Chairs",
-		1,
-		30,
-		"Build",
-		nil,
-		"builds",
-		"buildCatalogue",
-		"waitSeats"
+	build(
+		step(
+			"seats1",
+			"Build the Waiting Chairs",
+			1,
+			30,
+			"Build",
+			nil,
+			"builds",
+			"buildCatalogue",
+			"waitSeats"
+		),
+		"WaitSeats1",
+		true
 	),
-	step("counter1", "Build the Wood Counter", 1, 40, "Build", nil, "builds", "buildCatalogue"),
+	build(
+		step("counter1", "Build the Wood Counter", 1, 40, "Build", nil, "builds", "buildCatalogue"),
+		"Counter1",
+		true
+	),
 	step("wash5", "Wash 5 cats", 5, 25, "Sponge", "wash"),
 	step("dirty1", "Wash a dirty cat", 1, 40, "Mud", "dirty", "dirtLevels"),
 	step("indexClaim", "Claim a Cat Index reward", 1, 100, "Index", nil, "indexMilestones"),
 	step("joLevel2", "Level up Jo", 1, 60, "Helper", nil, "workers"),
-	step("spaTier2", "Start Spa Tier 2", 1, 150, "Build", nil, "builds", "spaTiers", "buildLines"),
-	step("thirdTub", "Start the Third Tub", 1, 100, "Build", nil, "builds", "tubBuilds"),
-	step(
-		"hotel",
-		"Open the Cat Hotel",
-		1,
-		200,
-		"Hotel",
-		nil,
-		"builds",
-		"catHotel",
-		"expansionDoor"
+	build(
+		step(
+			"spaTier2",
+			"Reach Spa Tier 2",
+			1,
+			150,
+			"Build",
+			nil,
+			"builds",
+			"spaTiers",
+			"buildLines"
+		),
+		"SpaTier2",
+		true
+	),
+	THIRD_TUB,
+	build(
+		step(
+			"hotel",
+			"Open the Cat Hotel",
+			1,
+			200,
+			"Hotel",
+			nil,
+			"builds",
+			"catHotel",
+			"expansionDoor"
+		),
+		"CatHotel",
+		false
 	),
 	step("hireSam", "Hire Sam", 1, 150, "Helper", nil, "workers"),
 	step("fuse1", "Fuse three pets", 1, 150, "QuestFuse", nil, "pets"),
 	step("wash20", "Wash 20 cats", 20, 100, "Sponge", "any"),
-	step("spaTier3", "Start Spa Tier 3", 1, 500, "Build", nil, "builds", "spaTiers", "buildLines"),
-	step("fourthTub", "Start the Fourth Tub", 1, 300, "Build", nil, "builds", "tubBuilds"),
-	step("garden", "Start the Garden", 1, 500, "Build", nil, "builds", "tubBuilds", "dirtLevels"),
+	-- (issue 2305) the pieces Spa Tier 3 needs (SpaTierRules.TIERS), so it is never asked while its row still waits for
+	-- them. Its Brush Table has no goal: it is in the game only while tubBuilds or dirtLevels is off, and then there
+	-- are no tubs and so no tier ups (BuildRules.shown).
+	build(
+		step("counter2", "Upgrade the Counter", 1, 60, "Build", nil, "builds", "buildCatalogue"),
+		"Counter2",
+		true
+	),
+	build(
+		step(
+			"seats2",
+			"Upgrade the Waiting Seats",
+			1,
+			50,
+			"Build",
+			nil,
+			"builds",
+			"buildCatalogue",
+			"waitSeats"
+		),
+		"WaitSeats2",
+		true
+	),
+	build(
+		step(
+			"spaTier3",
+			"Reach Spa Tier 3",
+			1,
+			500,
+			"Build",
+			nil,
+			"builds",
+			"spaTiers",
+			"buildLines"
+		),
+		"SpaTier3",
+		true
+	),
+	FOURTH_TUB,
+	GARDEN,
 }) :: { Step }
 
 -- The longest list, for the loops that walk past skipped steps.
@@ -201,6 +313,8 @@ for index, usual in GuideRules.STEPS do
 			picture = usual.picture,
 			counts = usual.counts,
 			flags = usual.flags,
+			build = usual.build,
+			built = usual.built,
 		}) :: any) :: Step
 		else usual
 end
@@ -274,12 +388,17 @@ function GuideRules.stepAt(at: unknown, small: boolean?): Step?
 	}
 end
 
--- Whether every switch a step needs is on.
-function GuideRules.available(which: Step, isOn: IsOn): boolean
+-- Whether every switch a step needs is on, and (issue 2305) a build step's build is offered: a step never asks for
+-- a build the Build window does not have.
+function GuideRules.available(which: Step, isOn: IsOn, offered: Offered?): boolean
 	for _, flag in which.flags do
 		if not isOn(flag) then
 			return false
 		end
+	end
+	local id = which.build
+	if id ~= nil and offered ~= nil and not offered(id) then
+		return false
 	end
 	return true
 end
@@ -314,29 +433,34 @@ function GuideRules.state(owned: Owned): State
 	local jo = owned.workers.Jo
 	local checkin = owned.checkin
 	local gifts = owned.playGifts
-	return {
+	local out: State = {
 		hireJo = jo ~= nil,
 		sponge2 = owned.tools.BubbleSoap == true,
-		secondTub = owned.stations.SecondTub == true,
 		crate1 = #owned.pets > 0,
 		petJo = helperPet,
 		joLevel2 = jo ~= nil and jo.level >= 2,
-		thirdTub = going("ThirdTub"),
 		hireSam = owned.workers.Sam ~= nil,
 		indexClaim = next(owned.indexClaims) ~= nil,
 		fuse1 = starred,
-		fourthTub = going("FourthTub"),
-		garden = going("Garden"),
 		-- (goalPath) PATH's own steps
 		playGift = gifts ~= nil and (tonumber(gifts.got) or 0) > 0,
 		checkin = checkin ~= nil
 			and ((tonumber(checkin.lastDay) or 0) > 0 or (tonumber(checkin.days) or 0) > 0),
-		seats1 = going("WaitSeats1"),
-		counter1 = going("Counter1"),
-		spaTier2 = going("SpaTier2"),
-		spaTier3 = going("SpaTier3"),
-		hotel = going("CatHotel") or owned.expansionUnlocked == true,
 	}
+	-- (issue 2305) every build step from its own build: finished (and tapped) when `built`, else started or built.
+	-- `<id>Started` says started or built for each, for onboarding_v3's "started" steps (TelemetryRules.v3Facts).
+	for _, list in { GuideRules.STEPS, GuideRules.PATH } do
+		for _, which in list do
+			local id = which.build
+			if id ~= nil then
+				local started = going(id)
+				out[which.id] = if which.built then owned.stations[id] == true else started
+				out[`{which.id}Started`] = started
+			end
+		end
+	end
+	out.hotel = out.hotel == true or owned.expansionUnlocked == true
+	return out
 end
 
 -- (goalPath) Moves a guide to PATH when `path` is on, or back to STEPS when it is off, and says whether it moved. A
@@ -379,9 +503,13 @@ function GuideRules.follow(guide: Guide, path: boolean): boolean
 end
 
 -- Adds one wash's facts to the current step when it counts one of them. True when the count moved.
-function GuideRules.count(guide: Guide, facts: Facts, isOn: IsOn): boolean
+function GuideRules.count(guide: Guide, facts: Facts, isOn: IsOn, offered: Offered?): boolean
 	local current = GuideRules.stepAt(guide.at, isOn(GuideRules.SMALL_FLAG))
-	if current == nil or current.counts == nil or not GuideRules.available(current, isOn) then
+	if
+		current == nil
+		or current.counts == nil
+		or not GuideRules.available(current, isOn, offered)
+	then
 		return false
 	end
 	local add = facts[current.counts]
@@ -397,8 +525,15 @@ end
 -- Brings the guide up to date and returns the steps done, in order, for the caller to pay. The current step is done
 -- when its count is reached or its state holds; then the next becomes current, and so on. A step that becomes
 -- current is skipped, with no pay, when its switches are off or its state already holds. `fresh` is true for a
--- guide just made (GuideRules.new), whose first step has only now become current.
-function GuideRules.settle(guide: Guide, state: State, isOn: IsOn, fresh: boolean?): { Step }
+-- guide just made (GuideRules.new), whose first step has only now become current. `offered` (issue 2305) skips a
+-- build step whose build is not offered.
+function GuideRules.settle(
+	guide: Guide,
+	state: State,
+	isOn: IsOn,
+	fresh: boolean?,
+	offered: Offered?
+): { Step }
 	local done: { Step } = {}
 	local entering = fresh == true
 	local small = isOn(GuideRules.SMALL_FLAG)
@@ -409,7 +544,7 @@ function GuideRules.settle(guide: Guide, state: State, isOn: IsOn, fresh: boolea
 			break
 		end
 		local holds = current.counts == nil and state[current.id] == true
-		if not GuideRules.available(current, isOn) or (entering and holds) then
+		if not GuideRules.available(current, isOn, offered) or (entering and holds) then
 			guide.at += 1 -- skipped
 			guide.count = 0
 			entering = true
@@ -439,7 +574,7 @@ GuideRules.READY_ATTRIBUTE = "GuideReady" -- Player attribute: true while the cu
 
 -- (guideClaim) Moves past steps whose switches are off, then says whether the current step is done and waits for
 -- its Claim.
-function GuideRules.ready(guide: Guide, state: State, isOn: IsOn): boolean
+function GuideRules.ready(guide: Guide, state: State, isOn: IsOn, offered: Offered?): boolean
 	local small = isOn(GuideRules.SMALL_FLAG)
 	for _ = 1, LONGEST + 8 do
 		local current = GuideRules.stepAt(guide.at, small)
@@ -447,7 +582,7 @@ function GuideRules.ready(guide: Guide, state: State, isOn: IsOn): boolean
 			guide.at, guide.count = 1, 0
 			return false
 		end
-		if GuideRules.available(current, isOn) then
+		if GuideRules.available(current, isOn, offered) then
 			if current.counts ~= nil then
 				return guide.count >= current.goal
 			end
@@ -460,8 +595,8 @@ function GuideRules.ready(guide: Guide, state: State, isOn: IsOn): boolean
 end
 
 -- (guideClaim) The player's Claim: the step it pays, with the next one made current, or nil when nothing waits.
-function GuideRules.claim(guide: Guide, state: State, isOn: IsOn): Step?
-	if not GuideRules.ready(guide, state, isOn) then
+function GuideRules.claim(guide: Guide, state: State, isOn: IsOn, offered: Offered?): Step?
+	if not GuideRules.ready(guide, state, isOn, offered) then
 		return nil
 	end
 	local done = GuideRules.stepAt(guide.at, isOn(GuideRules.SMALL_FLAG))

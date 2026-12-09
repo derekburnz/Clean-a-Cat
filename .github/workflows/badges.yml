@@ -19,9 +19,9 @@ on:
         options: [dev, live]
         default: dev
       action:
-        description: "list: print the badge ids. create: make the missing badges with today's free slots. describe: update the text of existing badges to match badges.tsv"
+        description: "list: print the badge ids. keys: say which key holds the badge scope (makes nothing). create: make the missing badges with today's free slots. describe: update the text of existing badges to match badges.tsv"
         type: choice
-        options: [list, create, describe]
+        options: [list, keys, create, describe]
         default: list
       owner_go_ahead:
         description: "Live create only: Derek's own words that say this may happen"
@@ -47,8 +47,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
-      # The group key (or the owner key) holds the badge scope (Derek, 2026-12-08). A refused key ends the daily run green.
-      ROBLOX_BADGE_KEY: ${{ secrets.ROBLOX_GROUP_KEY || secrets.OWNER_KEY }}
+      # The group key or the owner key holds the badge scope (Derek, 2026-12-08/09). badges.sh tries the group key,
+      # then the owner key, for each badge (issue 2146). A refused key ends the daily run green.
+      BADGE_KEY_GROUP: ${{ secrets.ROBLOX_GROUP_KEY }}
+      BADGE_KEY_OWNER: ${{ secrets.OWNER_KEY }}
       SCHEDULED: ${{ github.event_name == 'schedule' && '1' || '' }}
       ACTION: ${{ inputs.action || 'create' }}
       OWNER_GO_AHEAD: ${{ inputs.owner_go_ahead }}

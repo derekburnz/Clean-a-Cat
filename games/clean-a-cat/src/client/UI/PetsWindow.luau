@@ -36,6 +36,7 @@ local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local PlainWordsRules = require(Shared:WaitForChild("PlainWordsRules"))
 
 local BonusPic = require(script.Parent:WaitForChild("BonusPic"))
+local HelperFace = require(script.Parent:WaitForChild("HelperFace"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
 local Portraits = require(script.Parent:WaitForChild("Portraits"))
@@ -166,6 +167,8 @@ local CRATE_TOP, CRATE_BOTTOM = Color3.fromHex("7BE85A"), Color3.fromHex("3DBF3F
 local CRATES_H = 56 -- design px: the crates row
 local FACES_FLAG = "petFaces"
 local ASLEEP = Color3.fromHex("DDEBFF") -- the hotel window's asleep blue
+local ZZZ_DOWN = 12 -- design px: the "Zzz" plate's middle below the picture's top, so the list never cuts its top
+local ZZZ_LEFT = -6 -- design px: its middle left of the picture's edge, so most of it stands off the picture
 local pets: { CrateRules.Pet } = {}
 local hired: { [string]: boolean } = {}
 local away: { [number]: boolean } = {} -- (hotelPets, issue 2001) the pets asleep in the Cat Hotel, by id
@@ -588,13 +591,14 @@ local function drawTile(
 		tick.ZIndex = 3
 		Icons.draw("Check", tick)
 	end
-	-- (hotelPets) "Zzz" along the picture's foot while one of them is asleep in the Cat Hotel: it cannot go to a
-	-- slot or be fused until it is collected, and the mark says why before a tap does
+	-- (hotelPets) "Zzz" while one of them is asleep in the Cat Hotel: it cannot go to a slot or be fused until it is
+	-- collected, and the mark says why before a tap does. Issue 2398: a small plate on the picture's top left corner,
+	-- mostly off the picture (beside the slot tick when there is one), so it never hides the cat's face
 	local asleep = HotelViewRules.asleep(group.ids, away)
 	if asleep > 0 then
 		local zzz = words("Asleep", pic, 18)
-		zzz.AnchorPoint = Vector2.new(0.5, 1)
-		zzz.Position = UDim2.new(0.5, 0, 1, 4)
+		zzz.AnchorPoint = Vector2.new(0.5, 0.5)
+		zzz.Position = UDim2.fromOffset(if #group.slots > 0 then 30 else ZZZ_LEFT, ZZZ_DOWN)
 		zzz.AutomaticSize = Enum.AutomaticSize.X
 		zzz.Size = UDim2.fromOffset(0, 24)
 		zzz.BackgroundTransparency = 0
@@ -640,10 +644,24 @@ local function drawSlot(
 	whoIcon.Size = UDim2.fromScale(0.7, 0.7)
 	-- (switch petFaces, issue 1996, Derek 2026-12-07: "in pets the helpers all look the same for symbol/icon but
 	-- should be different") a helper's row shows that helper's own face, as the Helpers window does
+	-- (helperLooks, issue 2329) in the look and smock the server sent back, as in Helpers (UI/HelperFace)
 	local own = if row.helper then `Staff{row.helper}` else nil
-	if own and not row.locked and Icons.IMAGES[own] and LiveFlags.isOn(FACES_FLAG) then
+	if
+		own
+		and row.helper
+		and not row.locked
+		and Icons.IMAGES[own]
+		and LiveFlags.isOn(FACES_FLAG)
+	then
 		whoIcon.Size = UDim2.fromScale(0.86, 0.86)
-		Icons.draw(own, whoIcon)
+		local shown = HelperFace.shown(row.helper)
+		local face, disc = HelperFace.draw(shown.look, shown.smock, whoIcon)
+		if disc then
+			who.BackgroundColor3 = disc
+		end
+		if face == "model" then
+			whoIcon.Size = UDim2.fromScale(1, 1)
+		end
 		for _, piece in whoIcon:GetDescendants() do
 			if piece:IsA("ImageLabel") and piece:FindFirstChildOfClass("UICorner") == nil then
 				Kit.corner(piece, UDim.new(0.5, 0)) -- the square picture stays inside the ring
@@ -1155,6 +1173,12 @@ function PetsWindow.build(root: Instance): Frame
 	local window = Window.new("Pets", "Pets", "Pets", root)
 	window.close.Activated:Connect(function()
 		window.layer.Visible = false
+	end)
+	-- (issue 2329) a helper's look or smock the server sent back redraws the open window's helper pictures
+	HelperFace.onChange(function()
+		if window.layer.Visible then
+			PetsWindow.redraw()
+		end
 	end)
 	window.layer:GetPropertyChangedSignal("Visible"):Connect(function()
 		if window.layer.Visible then

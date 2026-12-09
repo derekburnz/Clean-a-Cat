@@ -88,4 +88,43 @@ function HelperLookRules.picture(look: string): string
 	return `Staff{look}`
 end
 
+-- (issue 2329, Derek 2026-12-08: "it should change the look of the icon / image also") Every picture of a hired
+-- helper (the Helpers row, the Pets row, the look card's faces) follows the look and smock the server sent back.
+-- How one is drawn, from what this device has:
+--   "portrait"  the look's picture (picture(look)): with the default smock, which the pictures show, or when the
+--               look's model is not in Assets; then the round behind it takes the smock colour (disc)
+--   "model"     the look's model in that smock in a ViewportFrame, so the apron colour shows on the helper
+--   "none"      no picture and no model: the plain helper picture
+export type Face = "portrait" | "model" | "none"
+function HelperLookRules.face(smock: string, hasPicture: boolean, hasModel: boolean): Face
+	local face: Face = if hasModel
+			and (smock ~= HelperLookRules.DEFAULT_SMOCK or not hasPicture)
+		then "model"
+		elseif hasPicture then "portrait"
+		else "none"
+	return face
+end
+
+-- The colour the round behind a portrait takes: the smock's when it is not the default and no model shows it, else
+-- nil (the window's own fill).
+function HelperLookRules.disc(smock: string, face: Face): Color3?
+	if face ~= "model" and smock ~= HelperLookRules.DEFAULT_SMOCK then
+		return HelperLookRules.color(smock)
+	end
+	return nil
+end
+
+-- The look and smock helper `id` shows, from what the server sent (`looks`: id to { look, smock }, empty with the
+-- switch off): its saved ones, else its own look and the default smock.
+export type Shown = { look: string, smock: string }
+function HelperLookRules.shownOf(looks: { [string]: Shown }?, id: string): Shown
+	local got = if looks then looks[id] else nil
+	return {
+		look = if got then HelperLookRules.cleanLook(got.look) or id else id,
+		smock = if got
+			then HelperLookRules.cleanSmock(got.smock) or HelperLookRules.DEFAULT_SMOCK
+			else HelperLookRules.DEFAULT_SMOCK,
+	}
+end
+
 return table.freeze(HelperLookRules)

@@ -73,14 +73,15 @@ TUFTS = False     # no tangle clumps and no fluff puffs in store art. The owner,
 
 def cat_state(name, mat, body, state, at=(0, 0, 0), k=1.0, rot_z=0.0):
     """A roster cat: state 'dirty', 'half' (mud gone on its left, +X), 'clean' or 'plain' (no dirt). With TUFTS on,
-    a dirty side also has its tangles and a clean side its fluff ('plain' never has fluff). Claws never show here."""
+    a dirty side also has its tangles and a clean side its fluff ('plain' never has fluff). Claws and the lather coat
+    never show here."""
     objs, _, _ = dirt.build_dirty(name, mat, body)
     keep = []
     bpy.context.view_layer.update()
     for o in objs:
         n = o.name
         cleanside = _centre(o).x > 0.02
-        if "_Claw" in n:
+        if "_Claw" in n or "_Lather" in n:            # the lather coat (#2075) is hidden until the wash (#2502)
             _remove(o)
             continue
         if not TUFTS and ("_Tangle" in n or "_Fluff" in n):

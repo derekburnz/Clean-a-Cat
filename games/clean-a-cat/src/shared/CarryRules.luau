@@ -32,6 +32,13 @@ CarryRules.SIZE_FLAG = "carrySize"
 CarryRules.SHARED_FLAG = "carryShared"
 CarryRules.TAKE_REACH = 14 -- studs, flat, from the front customer's spot; the client's prompt reaches 10
 CarryRules.PLACE_REACH = 16 -- studs, flat, from the tub's spot; the client's prompt reaches 10
+-- (switch autoTubDrop, issue 2384, Derek 2026-12-08: "dropping off cat in tub happen automatically when nearby tub
+-- with cat in arms no need to click tub") Walking this near the player's own tub with the cat in their arms puts it
+-- in with no tap: CarryController asks the same RequestPlaceCat, well inside PLACE_REACH so the server never refuses
+-- it for range. Once per carry: after an ask the player must step out past AUTO_REARM_REACH before it asks again.
+CarryRules.AUTO_PLACE_FLAG = "autoTubDrop"
+CarryRules.AUTO_PLACE_REACH = 7 -- studs, flat, from the tub's spot
+CarryRules.AUTO_REARM_REACH = 9 -- studs, flat: a step back out of the tub's reach before a second try
 -- (switch loafCarry, issue 1138) Derek 2026-11-27: every carried cat lies in the arms as a loaf, like Suds, for the
 -- player and for the helpers. A kind's held loaf is CleanACat_Cat_<Kind>_Dirty_Loaf (dirty, the take and the fetch)
 -- and CleanACat_Cat_<Kind>_Loaf (clean, a helper's walk back); a kind with none still goes as its sitting body.
@@ -62,6 +69,16 @@ end
 function CarryRules.within(at: Vector3, spot: Vector3, reach: number): boolean
 	local offset = at - spot
 	return Vector3.new(offset.X, 0, offset.Z).Magnitude <= reach
+end
+
+-- (switch autoTubDrop) What the auto drop does for a player carrying a cat at `at`, with their tub at `tub`: "place"
+-- (ask to put it in) when `armed` and within AUTO_PLACE_REACH; "rearm" when not armed (it already asked for this cat)
+-- and out past AUTO_REARM_REACH; nil otherwise. Flat distances, like the server's check.
+function CarryRules.autoPlace(at: Vector3, tub: Vector3, armed: boolean): ("place" | "rearm")?
+	if armed then
+		return if CarryRules.within(at, tub, CarryRules.AUTO_PLACE_REACH) then "place" else nil
+	end
+	return if CarryRules.within(at, tub, CarryRules.AUTO_REARM_REACH) then nil else "rearm"
 end
 
 -- The Assets model a customer's cat of `kind` is carried as, and how it is held: with `loaf` (switch loafCarry) its

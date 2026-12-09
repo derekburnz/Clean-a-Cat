@@ -117,6 +117,9 @@ function RevealFx.play(card: GuiObject)
 		local made = Instance.new("ScreenGui")
 		made.Name = NAME
 		made.IgnoreGuiInset = true
+		-- (issue 2275) the whole screen, under the notch too: a cover kept to the safe area leaves a bar at
+		-- each side of a notch phone held sideways
+		made.ScreenInsets = Enum.ScreenInsets.None
 		made.ResetOnSpawn = false
 		-- over the roll's window: its dim (0.4) would darken confetti drawn under it
 		made.DisplayOrder = if rollGui then rollGui.DisplayOrder + 1 else 60

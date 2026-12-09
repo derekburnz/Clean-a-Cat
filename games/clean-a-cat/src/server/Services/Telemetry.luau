@@ -10,6 +10,7 @@
 --   Telemetry.economy(player, "coins", "source", 50, balance, "Gameplay", "quest_reward")
 --   Telemetry.onboardingV2(player, "box_opened", "phone")  (switch onboardingV2) a step of ONBOARDING_V2_STEPS
 --   Telemetry.playtimeV2(player, session, 3, "phone", first)  (switch playtimeV2) a mark of PLAYTIME_V2_MARKS
+--   Telemetry.funnelStep(player, "onboarding_v3", 5, "box_opened", { "phone" })  (switch cleanFunnels) FunnelService
 --   Telemetry.tabTry(player, flag, "wash_v1", steps, session, 2, { "phone" })  (issue 2153) a step of a funnel tab per try
 --   Telemetry.tabOnce(player, flag, "starter_v1", steps, 1, { "phone" })  (issue 2153) a step of a once per save tab
 --   Telemetry.hook(player, "brushed")  (issue 2155) tells FunnelService a step happened; sends nothing itself
@@ -31,6 +32,13 @@ local TelemetryRules = require(Shared:WaitForChild("TelemetryRules"))
 local FUNNEL_FLAG = "onboardingFunnel"
 local V2_FLAG = "onboardingV2" -- onboarding_v2, stuck and left_at_v2 (issue 2061)
 local PLAYTIME_V2_FLAG = "playtimeV2" -- playtime_v2 (issue 2061)
+
+-- (switch cleanFunnels, issues 2356 and 2304) The funnel set for the real game: with it on, the side by side copies
+-- (onboarding_v1, the built in Onboarding funnel of onboarding_v2, playtime_v1 and playtime_v2) send nothing; FunnelService
+-- sends onboarding_v3 and playtime_v3 through Telemetry.funnelStep instead, and stops wash_v1 and return_v1.
+local function cleanOn(): boolean
+	return LiveFlags.isOn(TelemetryRules.CLEAN_FLAG)
+end
 
 local Telemetry = {}
 
@@ -146,7 +154,7 @@ function Telemetry.onboarding(player: Player, stepName: string): boolean
 	for _, fn in onboardingListeners do
 		task.spawn(fn, player, stepName)
 	end
-	if not LiveFlags.isOn(FUNNEL_FLAG) then
+	if not LiveFlags.isOn(FUNNEL_FLAG) or cleanOn() then
 		return false
 	end
 	local current = DataService.get(player)
@@ -177,7 +185,7 @@ function Telemetry.playtime(
 	firstSession: boolean
 ): boolean
 	local mark = TelemetryRules.PLAYTIME_MARKS[step]
-	if mark == nil or not LiveFlags.isOn(FUNNEL_FLAG) then
+	if mark == nil or not LiveFlags.isOn(FUNNEL_FLAG) or cleanOn() then
 		return false
 	end
 	local custom =
@@ -205,7 +213,7 @@ function Telemetry.onboardingV2(player: Player, stepName: string, device: string
 		warn(`Telemetry: {stepName} is not an onboarding_v2 step`)
 		return false
 	end
-	if not LiveFlags.isOn(V2_FLAG) then
+	if not LiveFlags.isOn(V2_FLAG) or cleanOn() then
 		return false
 	end
 	local save = DataService.get(player)
@@ -235,7 +243,7 @@ function Telemetry.playtimeV2(
 	firstSession: boolean
 ): boolean
 	local mark = TelemetryRules.PLAYTIME_V2_MARKS[step]
-	if mark == nil or not LiveFlags.isOn(PLAYTIME_V2_FLAG) then
+	if mark == nil or not LiveFlags.isOn(PLAYTIME_V2_FLAG) or cleanOn() then
 		return false
 	end
 	local custom = TelemetryRules.fields({

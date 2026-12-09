@@ -59,17 +59,30 @@ return function()
 					claim(`bow {tier}`, BuildViewRules.bowIcon(tier))
 				end
 			end
-			-- the Shop's cards: with nothing owned, then with 2x owned (3x takes its place)
-			for _, owned in { {}, { DoubleCoins = true } } do
+			-- A pass made on no experience yet (every id 0) is sold nowhere: its picture may still wait for its group
+			-- upload (issue 2368, 4x Coins). Its picture must be in before its first id goes in, so this fails then.
+			local function madeAnywhere(key: string): boolean
+				for _, ids in Passes.IDS_BY_GAME do
+					local id = ids[key]
+					if type(id) == "number" and id > 0 then
+						return true
+					end
+				end
+				return false
+			end
+			-- the Shop's cards: with nothing owned, then with 2x owned (3x takes its place), then 3x (4x takes its)
+			for _, owned in { {}, { DoubleCoins = true }, { TripleCoins = true } } do
 				local cards = ShopViewRules.cards(anyPrice, function(key: string): boolean
 					return (owned :: any)[key] == true
 				end, allOn)
 				for _, card in cards do
-					claim(`pass {card.key}`, card.icon)
+					if madeAnywhere(card.key) or Icons.IMAGES[card.icon] ~= "" then
+						claim(`pass {card.key}`, card.icon)
+					end
 				end
 			end
 			for _, key in Passes.KEYS do
-				expect(imageOf[`pass {key}`] ~= nil).to.equal(true)
+				expect(imageOf[`pass {key}`] ~= nil or not madeAnywhere(key)).to.equal(true)
 			end
 			-- the starter pack's items, with and without the Second Builder swap
 			local switchSets: { (string) -> boolean } = { allOn, allOff }

@@ -4,7 +4,10 @@
 -- only a tap on it asks Roblox to show the opt-in prompt. When the player leaves with a long build running, the
 -- server queues one message for the moment the last of their long builds finishes, and sends at most one a day.
 -- Pure, so tests/specs/NotifyRules.spec.luau covers it; NotifyService and BuildBoardController use it.
+-- (switch comeBackNotify, issue 2298) The daily come back message: see COMEBACK_FLAG below.
 local BuildRules = require(script.Parent.BuildRules)
+local Wallet = require(script.Parent.Wallet)
+local WindowRules = require(script.Parent.WindowRules)
 
 local NotifyRules = {}
 
@@ -40,12 +43,93 @@ NotifyRules.HOTEL_MESSAGE_IDS = table.freeze({
 	[10778773655] = "", -- Clean a Cat
 }) :: { [number]: string }
 
+-- (switch comeBackNotify, issue 2298) "Your spa earned {coins} coins while you were away!": Derek, 2026-12-08: "send it
+-- every single day for you've earned this much, come back to the game". A player who leaves with cats in the display
+-- window gets one a day, a day after leaving and each day after, for COMEBACK_DAYS days, then nothing until they come
+-- back; coming back removes it. The number is the window cats' tips the player really gets on return
+-- (WindowRules.tips, capped at the window's hour, the only coins a spa earns while away since the tip jar went,
+-- issue 2311), so it never says more than is paid. A spa with no window cats earns nothing away: no message.
+-- Its own queue (NotifyService), the same claim and the same once a day cap as build_done and hotel_ready, so a
+-- player never gets two in one day; a day that already had one moves on to the next.
+NotifyRules.COMEBACK_FLAG = "comeBackNotify"
+NotifyRules.COMEBACK_KIND = "comeBack" -- also the analytics category and the join's launch data
+NotifyRules.COMEBACK_DAYS = 7
+NotifyRules.STRAYS_FLAG = "strays" -- WindowService's switch: the window cats earn only while it is on
+-- The away_coins string's id per experience (notify-key workflow, action string, string_name away_coins). "" until
+-- it is made: nothing is sent.
+NotifyRules.COMEBACK_MESSAGE_IDS = table.freeze({
+	[10778775478] = "", -- Clean-a-Cat-Dev
+	[10778773655] = "", -- Clean a Cat
+}) :: { [number]: string }
+
+-- A queued come back message: the player left at `leftAt` with `residents` window cats; this is message `day`
+-- (1 to COMEBACK_DAYS), due at leftAt + day days.
+export type ComeBack = { leftAt: number, residents: number, day: number }
+
 -- The string id for `kind` (nil: build_done) in experience `gameId`, or "" when it is not made yet.
 function NotifyRules.messageId(kind: string?, gameId: number): string
 	local ids = if kind == NotifyRules.HOTEL_KIND
 		then NotifyRules.HOTEL_MESSAGE_IDS
+		elseif kind == NotifyRules.COMEBACK_KIND then NotifyRules.COMEBACK_MESSAGE_IDS
 		else NotifyRules.MESSAGE_IDS
 	return ids[gameId] or ""
+end
+
+-- The first come back message for a player leaving at `now` with `residents` window cats, or nil when the spa earns
+-- nothing while they are away.
+function NotifyRules.comeBackAtLeave(residents: number, now: number): ComeBack?
+	local count = math.min(math.floor(residents), WindowRules.CUSHIONS)
+	if not (count > 0) then
+		return nil
+	end
+	return { leftAt = now, residents = count, day = 1 }
+end
+
+-- When `entry` is due.
+function NotifyRules.comeBackDueAt(entry: ComeBack): number
+	return entry.leftAt + entry.day * NotifyRules.DAY_SECONDS
+end
+
+-- The message after `entry` (sent or skipped), or nil after the last day.
+function NotifyRules.comeBackNext(entry: ComeBack): ComeBack?
+	if entry.day >= NotifyRules.COMEBACK_DAYS then
+		return nil
+	end
+	return { leftAt = entry.leftAt, residents = entry.residents, day = entry.day + 1 }
+end
+
+-- The coins the player gets if they come back when `entry` is due: what WindowService pays on load.
+function NotifyRules.comeBackCoins(entry: ComeBack): number
+	return WindowRules.tips(entry.residents, entry.day * NotifyRules.DAY_SECONDS, true)
+end
+
+-- The {coins} parameter for `coins`, as the coin pill writes it.
+function NotifyRules.coinsText(coins: number): string
+	return Wallet.format(coins)
+end
+
+-- A queued come back message read back from the MemoryStore, checked: whole numbers in range, a real leave time.
+function NotifyRules.cleanComeBack(raw: unknown): ComeBack?
+	if type(raw) ~= "table" then
+		return nil
+	end
+	local entry = raw :: { [string]: unknown }
+	local leftAt, residents, day = entry.leftAt, entry.residents, entry.day
+	if type(leftAt) ~= "number" or leftAt ~= leftAt or math.abs(leftAt) == math.huge then
+		return nil
+	end
+	if
+		type(residents) ~= "number"
+		or residents % 1 ~= 0
+		or residents < 1
+		or residents > WindowRules.CUSHIONS
+	then
+		return nil
+	end
+	if type(day) ~= "number" or day % 1 ~= 0 or day < 1 or day > NotifyRules.COMEBACK_DAYS then
+		return nil
+	end
+	return { leftAt = leftAt, residents = residents, day = day }
 end
 
 -- The hotel message to queue at `now`: when the last stay of `stays` (HotelRules.cleanStays) ends, or nil when no

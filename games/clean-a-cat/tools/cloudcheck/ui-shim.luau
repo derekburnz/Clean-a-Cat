@@ -1413,12 +1413,18 @@ function place(self, x, y, aw, ah, kk, clip, inScroll, gui)
 end
 
 local INSET = profile.inset or 58
+-- (issue 2275) a notch phone held sideways keeps a strip at each side out of its safe area (sideInset px, the notch
+-- side and its twin): every ScreenGui but one with ScreenInsets None is laid out between them. 0 on other sizes.
+local SIDE = profile.sideInset or 0
 
 local function screenRect(gui)
-	if rawProp(gui, "IgnoreGuiInset") == true or enumName(rawProp(gui, "ScreenInsets")) == "None" then
+	if enumName(rawProp(gui, "ScreenInsets")) == "None" then
 		return 0, 0, profile.width, profile.height
 	end
-	return 0, INSET, profile.width, profile.height - INSET
+	if rawProp(gui, "IgnoreGuiInset") == true or enumName(rawProp(gui, "ScreenInsets")) == "DeviceSafeInsets" then
+		return SIDE, 0, profile.width - 2 * SIDE, profile.height
+	end
+	return SIDE, INSET, profile.width - 2 * SIDE, profile.height - INSET
 end
 
 local function layoutScreenGui(gui)
@@ -2012,8 +2018,27 @@ function methods.GetPlayers(self)
 	end
 	return {}
 end
-function methods.WorldToViewportPoint()
-	return V.Vector3.new(-1000, -1000, -1), false
+-- (issue 2385) A pinhole camera for the scenes that put world points on the screen (the wash hints): off unless a
+-- scene turns it on with UIShim.setProjecting(true), so every other scene keeps its world points off the screen.
+local projecting = false
+function UIShim.setProjecting(on)
+	projecting = on == true
+end
+function methods.WorldToViewportPoint(self, point)
+	if not projecting or point == nil then
+		return V.Vector3.new(-1000, -1000, -1), false
+	end
+	local props = state[self].props
+	local rel = props.CFrame:PointToObjectSpace(point)
+	local depth = -rel.Z
+	local size = props.ViewportSize
+	if math.abs(depth) < 1e-6 then
+		return V.Vector3.new(size.X / 2, size.Y / 2, 0), false
+	end
+	local f = (size.Y / 2) / math.tan(math.rad(props.FieldOfView) / 2)
+	local x = size.X / 2 + rel.X * f / depth
+	local y = size.Y / 2 - rel.Y * f / depth
+	return V.Vector3.new(x, y, depth), depth > 0 and x >= 0 and x <= size.X and y >= 0 and y <= size.Y
 end
 methods.WorldToScreenPoint = methods.WorldToViewportPoint
 function methods.ViewportPointToRay()
@@ -2154,7 +2179,10 @@ state[GuiService].props.ReducedMotionEnabled = false
 state[GuiService].props.PreferredTextSize = Enum.PreferredTextSize[profile.textSize or "Medium"]
 state[GuiService].props.PreferredTransparency = profile.transparency or 1 -- 1 is Roblox's default, 0 asks for solid
 state[GuiService].props.MenuIsOpen = false
-state[GuiService].props.TopbarInset = Rect.new(Vector2.new(184, 0), Vector2.new(profile.width - 16, INSET))
+-- in a DeviceSafeInsets gui's space (Roblox's own example places it in an IgnoreGuiInset gui), so it ends before a
+-- notch phone's right strip (issue 2275)
+state[GuiService].props.TopbarInset =
+	Rect.new(Vector2.new(184, 0), Vector2.new(profile.width - 2 * SIDE - 16, INSET))
 state[GuiService].props.ViewportDisplaySize = Enum.DisplaySize[profile.displaySize or "Medium"] -- Large on a TV
 state[GuiService].props.TouchControlsEnabled = true -- false hides the phone's thumbstick and jump button
 

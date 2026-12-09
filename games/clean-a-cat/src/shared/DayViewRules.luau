@@ -16,6 +16,12 @@
 --                                     left, or in a gap "Next event in 4m" with the surprise picture and no name
 --   DayViewRules.soon(seconds)        like left, but "42s" in the last minute
 --   DayViewRules.started(was, now)    the id of an event that has just started (was another or none), else nil
+--
+-- With the switch eventIcons as well (SHORT_FLAG, issue 2336; Derek 2026-12-08: "too much text on some of the
+-- events, like Speedy Day Build event. 15 minutes left is just a long banner ... just like a symbol and go like
+-- Speedy Day, and then if someone clicks into it, have explain more"):
+--   DayViewRules.short(state)         the line's words and picture: the picture and a short name only ("Speedy
+--                                     Day"), no time; in a gap the present and "Soon". The time left is on the card
 
 local DayRules = require(script.Parent:WaitForChild("DayRules"))
 
@@ -25,6 +31,19 @@ DayViewRules.SWAP_SECONDS = 6 -- the line shows the running event, then the next
 DayViewRules.GAP_PICTURE = "Star" -- the line's picture in a gap, when no event runs
 DayViewRules.THEME_FLAG = "dayTheme"
 DayViewRules.SURPRISE_PICTURE = "Gift" -- (dayTheme) the gap's picture: a wrapped present, the next event unsaid
+
+DayViewRules.SHORT_FLAG = "eventIcons"
+DayViewRules.SOON = "Soon" -- (eventIcons) the gap's word beside the present
+
+-- (eventIcons) each event's short name on the HUD line; the card keeps the full name
+local SHORT: { [string]: string } = {
+	LuckyDay = "Lucky Day",
+	BigTips = "Big Tips",
+	QuickWash = "Quick Wash",
+	BowDay = "Bow Day",
+	BuildDay = "Speedy Day",
+}
+DayViewRules.SHORT = table.freeze(SHORT)
 
 local PICTURES: { [string]: string } = {
 	LuckyDay = "Sparkle",
@@ -87,6 +106,19 @@ function DayViewRules.steady(state: State, now: number): (string?, string?)
 	if state.nextAt then
 		return `Next event in {DayViewRules.soon(state.nextAt - now)}`,
 			DayViewRules.SURPRISE_PICTURE
+	end
+	return nil, nil
+end
+
+-- (eventIcons) The line's words and picture: a short name and the picture, no time (the card has it). In a gap the
+-- present and "Soon", the next event unsaid as with dayTheme.
+function DayViewRules.short(state: State): (string?, string?)
+	local running = DayRules.get(state.event)
+	if running and state.ends then
+		return SHORT[running.id] or running.name, PICTURES[running.id]
+	end
+	if state.nextAt then
+		return DayViewRules.SOON, DayViewRules.SURPRISE_PICTURE
 	end
 	return nil, nil
 end

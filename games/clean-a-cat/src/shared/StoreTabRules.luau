@@ -9,12 +9,17 @@
 --   Featured  the Starter Pack while its clock runs (one wide card), then the passes on the launch sale, then the
 --             two best passes not owned yet (ShopViewRules.FEATURE_ORDER)
 --   Passes    every pass but the coin boosts
---   Boosts    2x Coins and 3x Coins (BOOSTS)
+--   Boosts    2x, 3x and 4x Coins (BOOSTS)
 --   Crates    the Robux crate rows (CrateViewRules.shopRows, only while PolicyService allows paid random items). A tap
 --             opens the crate window with its chance list, where the buy button is: chances always show first (rule 9)
 --   CatPass   one card that opens the CatPass window, the one place to buy the paid track; only with catPass on
+-- (thankYouItem, issue 2426) Featured also carries the Thank You card (a gold heart, "Thank You", its price button;
+-- a tap opens Roblox's prompt through ThankYouController) after the CatPass, only while Roblox's price is known. It
+-- never says "buy again", counts buys or runs a clock, and looks the same after a buy.
 --   Codes     the code box; only with the switch codes on (its own build)
 -- Pure, so tests/specs/StoreTabRules.spec.luau covers it.
+local AllPassesRules = require(script.Parent:WaitForChild("AllPassesRules"))
+local Passes = require(script.Parent:WaitForChild("Passes"))
 local ShopViewRules = require(script.Parent:WaitForChild("ShopViewRules"))
 
 local StoreTabRules = {}
@@ -44,10 +49,10 @@ StoreTabRules.TABS = table.freeze({
 
 -- The passes on the Boosts tab: what pays more coins on every wash.
 StoreTabRules.BOOSTS =
-	table.freeze({ DoubleCoins = true, TripleCoins = true }) :: { [string]: boolean }
+	table.freeze({ DoubleCoins = true, TripleCoins = true, QuadCoins = true }) :: { [string]: boolean }
 
 -- kind: "pass" buys the pass (Roblox's prompt), "crate" opens the crate window on the shop crate, "starter" opens the
--- Starter Pack window, "catpass" opens the CatPass window. `wide` is the Featured pack card, a whole row.
+-- Starter Pack window, "catpass" opens the CatPass window, "thankyou" asks for the Thank You item's prompt. `wide` is the Featured pack card, a whole row.
 export type Entry = {
 	kind: string,
 	key: string,
@@ -58,6 +63,8 @@ export type Entry = {
 	owned: boolean,
 	wide: boolean,
 	locked: boolean?, -- coinSideBySide: greyed, needs 2x first (ShopViewRules.NEEDS)
+	each: number?, -- (allPasses) Every Pass: its passes one by one, struck on its button (never a sale tag)
+	save: string?, -- (allPasses) Every Pass: "Save 346 (36%)", its tag
 }
 
 export type Input = {
@@ -65,7 +72,73 @@ export type Input = {
 	crates: { { key: string, label: string, price: number, crates: number? } }, -- CrateViewRules.shopRows
 	starter: { price: number?, name: string }?, -- while the pack's clock runs, else nil
 	catPass: boolean, -- the CatPass is on
+	catPassPrice: number?, -- (shopLook) the season's paid track in Robux, when Roblox's price is known
+	thankYouPrice: number?, -- (thankYouItem) the Thank You item's Robux price; nil hides its card
+	buyersFirst: boolean?, -- (featuredBuys) Featured holds only what players buy; Thank You moves to Passes
+	everyPass: AllPassesRules.Card?, -- (allPasses) Every Pass's card; nil hides it
 }
+
+-- (allPasses, issue 2475) Every Pass: one wide card at the top of the Passes tab, and on Featured right after the
+-- Starter Pack while it saves this player Robux (AllPassesRules.card). Its button strikes the real one by one total
+-- and its tag says the saving; never "50% off" or a clock. Bought: "Yours", at the end of the Passes tab.
+StoreTabRules.EVERY_PASS_ICON = "ShopEveryPass" -- Icons: CleanACat_UI_Shop_EveryPass, a gold crown on a cushion
+
+function StoreTabRules.everyPassEntry(input: Input): Entry?
+	local card = input.everyPass
+	if card == nil then
+		return nil
+	end
+	return {
+		kind = "everypass",
+		key = AllPassesRules.KEY,
+		name = AllPassesRules.NAME,
+		icon = StoreTabRules.EVERY_PASS_ICON,
+		price = card.price,
+		was = nil,
+		owned = card.owned,
+		wide = true,
+		each = card.each,
+		save = card.save,
+	}
+end
+
+local function everyPassFeatured(input: Input, out: { Entry })
+	local entry = StoreTabRules.everyPassEntry(input)
+	if entry and not entry.owned then
+		table.insert(out, entry)
+	end
+end
+
+-- Switch featuredBuys (issue 2473, Derek 2026-12-09: "feature the passes that people will actually buy not like thank
+-- you or a plane pass buy image that people can already see when pass is open feature things like the starter pack
+-- extra builder 2x money, extra worker"). With it on, Featured is the Starter Pack, the next coin step, then BUY_ORDER;
+-- the CatPass card (its own tab) and the Thank You card (end of the Passes tab) leave Featured.
+StoreTabRules.BUYS_FLAG = "featuredBuys"
+StoreTabRules.BUY_ORDER =
+	table.freeze({ "SecondBuilder", "Lou", "SecondPetSlot", "GoldenSponge" }) :: { string }
+StoreTabRules.FEATURED_BUYS = 3 -- (featuredBuys) passes on the old Featured after the pack and the sale
+
+StoreTabRules.THANK_YOU = "ThankYou" -- the card's key (ThankYouRules.PRODUCT)
+StoreTabRules.THANK_YOU_NAME = "Thank You"
+StoreTabRules.THANK_YOU_ICON = "ThankYouHeart" -- a gold heart (Icons stand-in, no upload)
+
+-- (thankYouItem) The Thank You card, or nil without a price.
+function StoreTabRules.thankYouEntry(input: Input): Entry?
+	local price = input.thankYouPrice
+	if price == nil or price <= 0 then
+		return nil
+	end
+	return {
+		kind = "thankyou",
+		key = StoreTabRules.THANK_YOU,
+		name = StoreTabRules.THANK_YOU_NAME,
+		icon = StoreTabRules.THANK_YOU_ICON,
+		price = price,
+		was = nil,
+		owned = false, -- it can be bought again; the card never changes after a buy
+		wide = false,
+	}
+end
 
 type IsOn = (flag: string) -> boolean
 
@@ -137,21 +210,40 @@ local function featured(input: Input): { Entry }
 			wide = true,
 		})
 	end
+	everyPassFeatured(input, out)
 	for _, card in input.passes do
 		if card.was ~= nil and not card.owned and not card.locked then
 			table.insert(out, passEntry(card))
 			taken[card.key] = true
 		end
 	end
+	local buyers = input.buyersFirst == true
+	local thanks = if buyers then nil else StoreTabRules.thankYouEntry(input)
+	if thanks then
+		table.insert(out, thanks)
+	end
+	local most = if buyers then StoreTabRules.FEATURED_BUYS else StoreTabRules.FEATURED_PASSES
+	local order: { string } = ShopViewRules.FEATURE_ORDER
+	if buyers then
+		-- one coin step (the first boost on offer in shop order), then the passes players buy
+		order = {}
+		for _, card in input.passes do
+			if StoreTabRules.BOOSTS[card.key] and not card.owned and not card.locked then
+				table.insert(order, card.key)
+				break
+			end
+		end
+		table.move(StoreTabRules.BUY_ORDER, 1, #StoreTabRules.BUY_ORDER, #order + 1, order)
+	end
 	local best = 0
-	for _, key in ShopViewRules.FEATURE_ORDER do
+	for _, key in order do
 		for _, card in input.passes do
 			if
 				card.key == key
 				and not card.owned
 				and not card.locked
 				and not taken[key]
-				and best < StoreTabRules.FEATURED_PASSES
+				and best < most
 			then
 				table.insert(out, passEntry(card))
 				taken[key] = true
@@ -161,12 +253,7 @@ local function featured(input: Input): { Entry }
 	end
 	-- with the best ones owned, the next passes not owned fill the two places
 	for _, card in input.passes do
-		if
-			not card.owned
-			and not card.locked
-			and not taken[card.key]
-			and best < StoreTabRules.FEATURED_PASSES
-		then
+		if not card.owned and not card.locked and not taken[card.key] and best < most then
 			table.insert(out, passEntry(card))
 			taken[card.key] = true
 			best += 1
@@ -182,12 +269,23 @@ function StoreTabRules.entries(id: string, input: Input): { Entry }
 	elseif id == "Passes" or id == "Boosts" then
 		local boosts = id == "Boosts"
 		local out: { Entry } = {}
+		local every = if boosts then nil else StoreTabRules.everyPassEntry(input)
+		if every then
+			table.insert(out, every)
+		end
 		for _, card in input.passes do
 			if (StoreTabRules.BOOSTS[card.key] == true) == boosts then
 				table.insert(out, passEntry(card))
 			end
 		end
-		return ownedLast(out)
+		local sorted = ownedLast(out)
+		local thanks = if not boosts and input.buyersFirst == true
+			then StoreTabRules.thankYouEntry(input)
+			else nil
+		if thanks then
+			table.insert(sorted, thanks)
+		end
+		return sorted
 	elseif id == "Crates" then
 		local out: { Entry } = {}
 		for _, row in input.crates do
@@ -251,6 +349,138 @@ function StoreTabRules.rows(entries: { Entry }, perRow: number): { { Entry } }
 		table.insert(out, row)
 	end
 	return out
+end
+
+-- Switch shopLook (issues 2335 and 2314, Derek 2026-12-08: "honestly make our store closer to the Catch a Cat Cafe
+-- design" and "right now, the shop, you have to scroll to see all the tabs"): the same tabs and cards, drawn the Cat
+-- Cafe way (UI/ShopLook). Every tab shows down the left with no scrolling (rail), Featured is one big card across the
+-- top and the three next under it (featuredLook), each card carries a gold tag with a real number (tagOf), and the
+-- pictures move gently (UI/ShopMotion). Client only; off by default.
+StoreTabRules.LOOK_FLAG = "shopLook"
+StoreTabRules.FEATURED_MOST = 4 -- the big card and three under it: Featured fits every screen with no scrolling
+
+-- What a pass adds, as a real number on a gold tag (monetization deep dive, pick 6: "value tags state real numbers,
+-- never best deal"). `isOn` swaps the Golden Sponge's number with spongeBig.
+local TAGS: { [string]: string } = {
+	DoubleCoins = "+100% coins",
+	TripleCoins = "+200% coins",
+	QuadCoins = "+300% coins",
+	GoldenSponge = "+20% coins",
+	SecondBuilder = "2 builds",
+	Lou = "+1 helper",
+	SecondPetSlot = "+1 pet",
+	StarterPack = "3 items",
+	CatPass = "30 levels",
+}
+StoreTabRules.TAGS = table.freeze(TAGS)
+
+function StoreTabRules.tagOf(key: string, isOn: IsOn?): string?
+	local tag = TAGS[key]
+	if tag and key == "GoldenSponge" then
+		return Passes.spongeText(tag, isOn) -- spongeBig: "+200% coins"
+	end
+	return tag
+end
+
+-- (shopLook) Featured, the Cat Cafe order (monetization deep dive, pick 6): the Starter Pack while its clock runs,
+-- then the next coin step (2x, 3x once 2x is owned, 4x once 3x is owned), then the CatPass, then (thankYouItem) the
+-- Thank You card while it has a price, then the best passes not owned (ShopViewRules.FEATURE_ORDER, then shop order), FEATURED_MOST in all. The first is the big card. Owned
+-- and greyed passes never show here. (featuredBuys) No CatPass or Thank You card; BUY_ORDER after the coin step.
+function StoreTabRules.featuredLook(input: Input): { Entry }
+	local out: { Entry } = {}
+	local taken: { [string]: boolean } = {}
+	local function full(): boolean
+		return #out >= StoreTabRules.FEATURED_MOST
+	end
+	local function offer(card: ShopViewRules.Card)
+		if not full() and not card.owned and not card.locked and not taken[card.key] then
+			table.insert(out, passEntry(card))
+			taken[card.key] = true
+		end
+	end
+	local starter = input.starter
+	if starter then
+		table.insert(out, {
+			kind = "starter",
+			key = "StarterPack",
+			name = starter.name,
+			icon = "ShopStarterPet",
+			price = starter.price,
+			was = nil,
+			owned = false,
+			wide = true,
+		})
+	end
+	everyPassFeatured(input, out)
+	-- the next coin step: the first of the boosts in shop order not owned
+	for _, card in input.passes do
+		if StoreTabRules.BOOSTS[card.key] and not card.owned and not card.locked then
+			offer(card)
+			break
+		end
+	end
+	local buyers = input.buyersFirst == true
+	if input.catPass and not buyers and not full() then
+		table.insert(out, {
+			kind = "catpass",
+			key = "CatPass",
+			name = "CatPass",
+			icon = "Paw",
+			price = input.catPassPrice,
+			was = nil,
+			owned = false,
+			wide = false,
+		})
+	end
+	local thanks = if buyers then nil else StoreTabRules.thankYouEntry(input)
+	if thanks and not full() then
+		table.insert(out, thanks)
+	end
+	local order: { string } = if buyers
+		then StoreTabRules.BUY_ORDER
+		else ShopViewRules.FEATURE_ORDER
+	for _, key in order do
+		for _, card in input.passes do
+			if card.key == key and not StoreTabRules.BOOSTS[key] then
+				offer(card)
+			end
+		end
+	end
+	for _, card in input.passes do
+		if not StoreTabRules.BOOSTS[card.key] then
+			offer(card)
+		end
+	end
+	return out
+end
+
+-- (shopLook) The tab rail: `count` tabs in `room` design px of height, each ideally `want` tall, never under `least`
+-- (the 44 px tap), `gap` between. One column while they fit, at `want` or shrunk toward `least`; else two columns of
+-- round pictures. Returns the columns and each tab's height.
+function StoreTabRules.rail(
+	count: number,
+	room: number,
+	want: number,
+	least: number,
+	gap: number
+): (number, number)
+	if count <= 0 then
+		return 1, want
+	end
+	local function fits(columns: number, size: number): boolean
+		local rows = math.ceil(count / columns)
+		return rows * size + (rows - 1) * gap <= room
+	end
+	if fits(1, want) then
+		return 1, want
+	end
+	local shrunk = math.floor((room - (count - 1) * gap) / count)
+	if shrunk >= least then
+		return 1, math.min(shrunk, want)
+	end
+	local rows = math.ceil(count / 2)
+	local size = math.floor((room - (rows - 1) * gap) / rows)
+	return 2, math.max(least, math.min(size, want))
 end
 
 return table.freeze(StoreTabRules)

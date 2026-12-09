@@ -37,7 +37,7 @@ end
 
 local ON = only("coinOffer", "passes", "coinLadder")
 local SALE = only("coinOffer", "passes", "coinLadder", "launchSale")
-local PRICES = prices({ DoubleCoins = 10, TripleCoins = 50, SecondBuilder = 149 })
+local PRICES = prices({ DoubleCoins = 10, TripleCoins = 19, SecondBuilder = 149 })
 
 return function()
 	describe("CoinOfferRules", function()
@@ -82,12 +82,15 @@ return function()
 			function()
 				local offer =
 					CoinOfferRules.offer(PRICES, owning(), SALE, true) :: CoinOfferRules.Offer
-				expect(offer.was).to.equal(SaleRules.REGULAR_PASSES.DoubleCoins)
-				expect(CoinOfferRules.says(offer)).to.equal("2x Coins: 10 Robux instead of 50")
-				local full = prices({ DoubleCoins = 50, TripleCoins = 100 })
+				expect(offer.was).to.equal(nil) -- 2x Coins at 10 is its regular price: nothing struck
+				local third =
+					CoinOfferRules.offer(PRICES, owning("DoubleCoins"), SALE, true) :: CoinOfferRules.Offer
+				expect(third.was).to.equal(SaleRules.REGULAR_PASSES.TripleCoins)
+				expect(CoinOfferRules.says(third)).to.equal("3x Coins: 19 Robux instead of 39")
+				local full = prices({ DoubleCoins = 10, TripleCoins = 39 })
 				local plain =
-					CoinOfferRules.offer(full, owning(), SALE, true) :: CoinOfferRules.Offer
-				expect(plain.price).to.equal(50)
+					CoinOfferRules.offer(full, owning("DoubleCoins"), SALE, true) :: CoinOfferRules.Offer
+				expect(plain.price).to.equal(39)
 				expect(plain.was).to.equal(nil)
 			end
 		)
@@ -97,8 +100,8 @@ return function()
 				CoinOfferRules.offer(PRICES, owning("DoubleCoins"), SALE, true) :: CoinOfferRules.Offer
 			expect(next.key).to.equal("TripleCoins")
 			expect(next.title).to.equal("3x Coins")
-			expect(next.price).to.equal(50)
-			expect(next.was).to.equal(100)
+			expect(next.price).to.equal(19)
+			expect(next.was).to.equal(39)
 			expect(CoinOfferRules.offer(PRICES, owning("DoubleCoins", "TripleCoins"), SALE, true)).to.equal(
 				nil
 			)
@@ -109,6 +112,49 @@ return function()
 				nil
 			)
 		end)
+
+		it(
+			"turns to 4x Coins once 3x is owned with quadCoins on, then to nothing (issue 2368)",
+			function()
+				local QUAD = only("coinOffer", "passes", "coinLadder", "launchSale", "quadCoins")
+				local all = prices({ DoubleCoins = 10, TripleCoins = 19, QuadCoins = 39 })
+				local fourth = CoinOfferRules.offer(
+					all,
+					owning("DoubleCoins", "TripleCoins"),
+					QUAD,
+					true
+				) :: CoinOfferRules.Offer
+				expect(fourth.key).to.equal("QuadCoins")
+				expect(fourth.title).to.equal("4x Coins")
+				expect(fourth.icon).to.equal("ShopCoins4x")
+				expect(fourth.price).to.equal(39)
+				expect(fourth.was).to.equal(79)
+				expect(CoinOfferRules.says(fourth)).to.equal("4x Coins: 39 Robux instead of 79")
+				-- the rungs below still come first
+				local first =
+					CoinOfferRules.offer(all, owning(), QUAD, true) :: CoinOfferRules.Offer
+				expect(first.key).to.equal("DoubleCoins")
+				local second =
+					CoinOfferRules.offer(all, owning("DoubleCoins"), QUAD, true) :: CoinOfferRules.Offer
+				expect(second.key).to.equal("TripleCoins")
+				-- all three owned: nothing; switch off: 3x owned ends the ladder as before
+				expect(
+					CoinOfferRules.offer(
+						all,
+						owning("DoubleCoins", "TripleCoins", "QuadCoins"),
+						QUAD,
+						true
+					)
+				).to.equal(nil)
+				expect(CoinOfferRules.offer(all, owning("DoubleCoins", "TripleCoins"), SALE, true)).to.equal(
+					nil
+				)
+				-- not made yet (no price): no 4x card
+				expect(
+					CoinOfferRules.offer(PRICES, owning("DoubleCoins", "TripleCoins"), QUAD, true)
+				).to.equal(nil)
+			end
+		)
 
 		it(
 			"shows nothing for a pass with no price, with the switch off, or for another pass",
@@ -127,7 +173,9 @@ return function()
 				local other = prices({ SecondBuilder = 149 })
 				expect(CoinOfferRules.offer(other, owning(), ON, true)).to.equal(nil)
 				for _, key in CoinOfferRules.RUNGS do
-					expect(key == "DoubleCoins" or key == "TripleCoins").to.equal(true)
+					expect(key == "DoubleCoins" or key == "TripleCoins" or key == "QuadCoins").to.equal(
+						true
+					)
 				end
 			end
 		)

@@ -272,6 +272,9 @@ local function play(source: Model, still: boolean, sameBack: () -> boolean)
 		g.Name = "CleanACat_Fx_PhotoFlash"
 		g.ResetOnSpawn = false
 		g.IgnoreGuiInset = true
+		-- (issue 2275) the whole screen, under the notch too: a cover kept to the safe area leaves a bar at
+		-- each side of a notch phone held sideways
+		g.ScreenInsets = Enum.ScreenInsets.None
 		g.DisplayOrder = 40
 		local w = Instance.new("Frame")
 		w.BorderSizePixel = 0

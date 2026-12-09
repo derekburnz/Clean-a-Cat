@@ -9,13 +9,14 @@
 -- Clients and other services read the spots through Shared.SpaLayout; the ReplicatedStorage attribute
 -- SpaLayout.PLACED_ATTRIBUTE says whether the street is placed, so they redraw when it changes.
 -- With each plot come Model-Agent's fixed props on their spots (SpaLayout.PROPS, in the plot's Props folder):
--- queue mats, the stray box, the window cushions, the tip jar and the spa sign. What changes per player (cats,
--- the jar's fill, the chance board) is drawn by the owner's client on top.
+-- queue mats, the stray box, the window cushions and the spa sign. What changes per player (cats, the chance board)
+-- is drawn by the owner's client on top.
 -- Under the plots goes Model-Agent's street (SpaLayout.STREET_ASSET, pivot at slot 1's pivot, unrotated). While it
 -- is placed the placeholder floor PH_Floor is put away in ServerStorage, so the two grounds never fight; it comes
 -- back with the room.
--- (switch townWinter, issue 2232) While Winter Bells runs on the town ring, the snowy town circle lies over the town
--- at the ring's pivot and the fountain's bubbles stop (SpaLayout.WINTER_*; refreshWinter).
+-- (switch townWinter, issue 2232) Inside the winter town's own dates (SpaLayout.WINTER_START to WINTER_FINISH, issue
+-- 2331, not the Winter Bells dates) on the town ring, the snowy town circle with its lit tree lies over the town at
+-- the ring's pivot and the fountain's bubbles stop (SpaLayout.WINTER_*; refreshWinter).
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerStorage = game:GetService("ServerStorage")
@@ -27,11 +28,12 @@ local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local PlotSlotRules = require(Shared:WaitForChild("PlotSlotRules"))
 local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
 local StandRules = require(Shared:WaitForChild("StandRules"))
-local WaitAreaRules = require(Shared:WaitForChild("WaitAreaRules"))
+local WaitWindowRules = require(Shared:WaitForChild("WaitWindowRules"))
 
 local SPAWN_NAME = "PH_Spawn" -- the spawn in default.project.json
 local FLOOR_NAME = "PH_Floor" -- the placeholder floor in default.project.json
 local ASSET_WAIT_SECONDS = 10
+local WINTER_CHECK_SECONDS = 60 -- (issue 2331) how often the winter town looks at its dates
 local VIEW_FLAG = SpaLayout.VIEW_FLAG -- moves the spawn beside the turned tub (SpaLayout.spawnSpot, #169)
 
 local PlotService = {}
@@ -65,6 +67,41 @@ local function spotOn(plot: Model, name: string, slot: number): CFrame
 	return CFrame.new(position or Vector3.zero) * CFrame.Angles(0, yaw, 0)
 end
 
+-- (switch waitWindow, issue 2535) A walk-in plot not yet in Workspace, made over for the waiting area under the
+-- left front window: the window seat out, the wainscot strip in, the seats' and Suds's bed's Attachments moved.
+local function waitWindow(plot: Model)
+	for _, name in WaitWindowRules.REMOVE do
+		for _, descendant in plot:GetDescendants() do
+			if descendant.Name == name and descendant.Parent ~= nil then
+				descendant:Destroy()
+			end
+		end
+	end
+	local pivot = plot:GetPivot()
+	local fill = Instance.new("Model")
+	fill.Name = WaitWindowRules.FILL_NAME
+	for _, piece in WaitWindowRules.FILL do
+		local part = Instance.new("Part")
+		part.Name = `{WaitWindowRules.FILL_NAME}_{piece.name}`
+		part.Size = piece.size
+		part.CFrame = pivot * CFrame.new(piece.position)
+		part.Color = piece.color
+		part.Material = Enum.Material.SmoothPlastic
+		part.TopSurface = Enum.SurfaceType.Smooth
+		part.BottomSurface = Enum.SurfaceType.Smooth
+		part.Anchored = true
+		part.CanTouch = false
+		part.Parent = fill
+	end
+	fill.Parent = plot
+	for name, spot in WaitWindowRules.SPOTS do
+		local attachment = plot:FindFirstChild(name, true)
+		if attachment and attachment:IsA("Attachment") then
+			(attachment :: Attachment).WorldCFrame = WaitWindowRules.frame(pivot, spot)
+		end
+	end
+end
+
 -- One plot in slot `slot`, with its props, parented to `folder`.
 local function placePlot(asset: Model, assets: Instance, slot: number, folder: Folder)
 	local plot = asset:Clone() :: Model
@@ -74,6 +111,10 @@ local function placePlot(asset: Model, assets: Instance, slot: number, folder: F
 	plot.ModelStreamingMode = Enum.ModelStreamingMode.Persistent
 	plot:PivotTo(SpaLayout.slotFrame(slot))
 	anchorAll(plot)
+	local window = WaitWindowRules.on(SpaLayout.inside(), LiveFlags.isOn)
+	if window then
+		waitWindow(plot)
+	end
 	plot.Parent = folder
 	-- The props, each on its spot. A missing prop asset is skipped; the spot stays empty.
 	local props = Instance.new("Folder")
@@ -82,16 +123,13 @@ local function placePlot(asset: Model, assets: Instance, slot: number, folder: F
 		if SpaLayout.big() and SpaLayout.BIG_SKIPS_PROPS[entry.name] then
 			continue
 		end
-		-- (switch coinJar) the jar of coins in the old jar's place, once the server has it
-		local assetName = SpaLayout.propAsset(
-			entry.name,
-			entry.asset,
-			LiveFlags.isOn,
-			function(name: string): boolean
-				return assets:FindFirstChild(name) ~= nil
-			end
-		)
-		local propAsset = assets:FindFirstChild(assetName)
+		if window and WaitWindowRules.SKIP_PROPS[entry.name] then
+			continue -- (waitWindow) the window seat's cushions go with the seat
+		end
+		if SpaLayout.ring() and SpaLayout.RING_SKIPS_PROPS[entry.name] then
+			continue
+		end
+		local propAsset = assets:FindFirstChild(entry.asset)
 		if propAsset and propAsset:IsA("Model") then
 			local prop = (propAsset :: Model):Clone() :: Model
 			prop.Name = entry.name
@@ -103,24 +141,6 @@ local function placePlot(asset: Model, assets: Instance, slot: number, folder: F
 		end
 	end
 	props.Parent = plot
-end
-
--- (switch waitLeft, issue 1867) Each plot's tip jar stands on its spot as the switches have it now: the counter's
--- entrance end, or with waitLeft on its far end (SpaLayout's spot carries the shift). The same place as placePlot
--- gave it while the switch is off.
-local function placeJars()
-	local folder = street
-	if folder == nil then
-		return
-	end
-	for slot = 1, SpaLayout.PLOT_COUNT do
-		local plot = folder:FindFirstChild(`Plot{slot}`)
-		local props = if plot then plot:FindFirstChild(SpaLayout.PROPS_FOLDER) else nil
-		local jar = if props then props:FindFirstChild("TipJar") else nil
-		if jar and jar:IsA("Model") then
-			(jar :: Model):PivotTo(SpaLayout.slotSpot(WaitAreaRules.JAR_SPOT, slot))
-		end
-	end
 end
 
 local spawnSpot = SpaLayout.spawnSpot
@@ -251,17 +271,19 @@ local function setBubbles(town: Instance, off: boolean)
 	end
 end
 
--- (switch townWinter, issue 2232) Lays the winter town over the ring or takes it away, as the event and switches say.
+-- (switch townWinter, issue 2232) Lays the winter town over the ring or takes it away, as its dates (issue 2331) and
+-- the switches say, and keeps Workspace's SpaLayout.WINTER_ON_ATTRIBUTE in step for client effects.
 local function refreshWinter()
 	local folder = street
 	local town = if folder then folder:FindFirstChild(SpaLayout.RING_NAME) else nil
 	if folder == nil or town == nil then
+		Workspace:SetAttribute(SpaLayout.WINTER_ON_ATTRIBUTE, false)
 		return -- no ring placed: nothing to dress (a new street places nothing old)
 	end
 	local want = SpaLayout.winterOn(
 		ReplicatedStorage:GetAttribute(SpaLayout.RING_ATTRIBUTE) == true,
 		LiveFlags.isOn,
-		Workspace:GetAttribute(ChristmasRules.ON_ATTRIBUTE) == true
+		ChristmasRules.now()
 	)
 	local layer: Instance? = folder:FindFirstChild(SpaLayout.WINTER_NAME)
 	if want and layer == nil then
@@ -271,6 +293,7 @@ local function refreshWinter()
 			warn(
 				`[PlotService] townWinter is on but {SpaLayout.WINTER_ASSET} is missing; the plain town stays`
 			)
+			Workspace:SetAttribute(SpaLayout.WINTER_ON_ATTRIBUTE, false)
 			return
 		end
 		local winter = (asset :: Model):Clone() :: Model
@@ -284,6 +307,7 @@ local function refreshWinter()
 		layer:Destroy()
 		setBubbles(town, false)
 	end
+	Workspace:SetAttribute(SpaLayout.WINTER_ON_ATTRIBUTE, want)
 end
 
 local function place()
@@ -402,7 +426,6 @@ local function place()
 	street = folder
 	ReplicatedStorage:SetAttribute(SpaLayout.PLACED_ATTRIBUTE, true)
 	placeSpawnLocation()
-	placeJars()
 	refreshWinter()
 end
 
@@ -417,6 +440,7 @@ local function remove()
 	if folder then
 		folder:Destroy()
 	end
+	Workspace:SetAttribute(SpaLayout.WINTER_ON_ATTRIBUTE, false) -- the winter town went with the street
 	local floor = storedFloor
 	storedFloor = nil
 	if floor then
@@ -520,14 +544,19 @@ function PlotService.Start()
 		:Connect(placeSpawnLocation)
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. SpaLayout.SIDE_FLAG)
 		:Connect(placeSpawnLocation)
-	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. WaitAreaRules.FLAG)
-		:Connect(placeJars)
-	-- (townWinter, issue 2232) the winter town follows the event's own attribute and its switches
-	Workspace:GetAttributeChangedSignal(ChristmasRules.ON_ATTRIBUTE):Connect(refreshWinter)
+	-- (townWinter, issue 2232) the winter town follows its switches and (issue 2331) its own dates on the event clock:
+	-- a look once a minute catches the start and the end, and the dev test clock's shift redraws it at once
+	Workspace:GetAttributeChangedSignal(ChristmasRules.SHIFT_ATTRIBUTE):Connect(refreshWinter)
 	for _, flag in { SpaLayout.WINTER_FLAG, SpaLayout.RING_FLAG } do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
 			:Connect(refreshWinter)
 	end
+	task.spawn(function()
+		while true do
+			task.wait(WINTER_CHECK_SECONDS)
+			refreshWinter()
+		end
+	end)
 	-- the street's size (bigSpa) is chosen once, when it is placed: wait for the switches' first read, or a server
 	-- that placed before it would keep the small spa all its life while the counter line is on (#871)
 	task.spawn(function()

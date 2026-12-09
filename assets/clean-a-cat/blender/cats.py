@@ -92,9 +92,11 @@ ROSTER = {
     "Bramble":    dict(rarity="Uncommon", fur="fur_bramble", second="fur_acorn", eyes="eye_amber", pattern="stripes",
                        muzzle="fur_oat", ear_tufts=True, eye_k=1.08),
     "Peaches":    dict(rarity="Uncommon", fur="fur_peach", second="fur_apricot", eyes="eye_mint", pattern="solid",
-                       muzzle="fur_cream", socks="fur_cream", tip="fur_cream", nose="nose_bubblegum", eye_k=1.08),
+                       muzzle="fur_cream", socks="fur_cream", tip="fur_cream", nose="nose_bubblegum", eye_k=1.08,
+                       bag=("pastel_lilac", "spa_cream", "berries")),
     "Smoky":      dict(rarity="Uncommon", fur="fur_smoke_light", second="fur_slate", third="fur_pewter",
-                       eyes="eye_copper", pattern="gradient", muzzle=None, nose="nose_dark", eye_k=1.08),
+                       eyes="eye_copper", pattern="gradient", muzzle=None, nose="nose_dark", eye_k=1.08,
+                       bag=("spa_mint", "spa_cream", "brush")),
     "Mossy":      dict(rarity="Rare", fur="fur_moss", second="fur_fern", eyes="eye_gold", pattern="spots", leafy=True,
                        muzzle="fur_oat", ear_tufts=True, eye_k=1.08),
     "Sprinkles":  dict(rarity="Rare", fur="fur_strawberry", second="fur_strawberry", eyes="eye_sky", pattern="solid",
@@ -310,7 +312,8 @@ NEW_COATS = {
     "Zigzag": dict(rarity="Uncommon", fur="fur_pewter", second="coat_marble_spot", eyes="eye_violet",
         pattern="stripes", muzzle="fur_silver", tip="fur_silver", eye_k=1.08),
     "Hazel": dict(rarity="Uncommon", fur="coat_toffee_dark", second="fur_cream", third="fur_hazel",
-        eyes="eye_mint", pattern="patches", muzzle="fur_cream", eye_k=1.08),
+        eyes="eye_mint", pattern="patches", muzzle="fur_cream", eye_k=1.08,
+        bag=("spa_sky", "spa_cream", "sponge")),
     "Checkers": dict(rarity="Uncommon", fur="fur_white", second="coat_patches_black", third="coat_patches_black",
         eyes="eye_gold", pattern="patches", muzzle=None, nose="nose_dark", eye_k=1.08),
     "Sandy": dict(rarity="Uncommon", fur="fur_sand", second="fur_toffee", eyes="eye_blue", pattern="points",
@@ -324,21 +327,27 @@ NEW_COATS = {
     "Honeycomb": dict(rarity="Uncommon", fur="fur_golden", second="fur_orange_dark", eyes="eye_copper",
         pattern="spots", muzzle="fur_cream", eye_k=1.08),
     "Stormy": dict(rarity="Uncommon", fur="fur_gunmetal", second="fur_charcoal", third="fur_ash", eyes="eye_sky",
-        pattern="gradient", muzzle=None, nose="nose_dark", eye_k=1.08),
+        pattern="gradient", muzzle=None, nose="nose_dark", eye_k=1.08,
+        bag=("pastel_butter", "caramel_wood", "soap")),
     "Butterscotch": dict(rarity="Uncommon", fur="fur_croissant", second="fur_croissant_dark", eyes="eye_sky",
         pattern="stripes", muzzle="fur_cream", socks="fur_cream", eye_k=1.08),
     "Fudge": dict(rarity="Uncommon", fur="fur_toffee", second="fur_toffee", eyes="eye_green", pattern="solid",
-        muzzle="fur_cream", socks="fur_cream", tip="fur_cream", eye_k=1.08),
+        muzzle="fur_cream", socks="fur_cream", tip="fur_cream", eye_k=1.08,
+        bag=("fur_cream", "spa_mint", "brownies")),
     "Dapple": dict(rarity="Uncommon", fur="fur_mist", second="fur_slate", eyes="eye_blue", pattern="spots",
         muzzle="fur_white", eye_k=1.08),
     "Truffle": dict(rarity="Uncommon", fur="coat_smudge_dark", second="coat_smudge_dark", eyes="eye_green",
-        pattern="solid", muzzle="fur_white", socks="fur_white", tip="fur_white", eye_k=1.08),
+        pattern="solid", muzzle="fur_white", socks="fur_white", tip="fur_white", eye_k=1.08,
+        bag=("spa_bubblegum", "spa_cream", "towel")),
     "Nutmeg": dict(rarity="Uncommon", fur="coat_muffin_dark", second="fur_seal", eyes="eye_mint", pattern="spots",
-        muzzle="fur_oat", eye_k=1.08),
+        muzzle="fur_oat", eye_k=1.08,
+        bag=("fur_oat", "caramel_wood", "bread")),
     "Saffron": dict(rarity="Uncommon", fur="fur_rust_red", second="fur_golden", eyes="eye_gold", pattern="stripes",
-        muzzle="fur_cream", tip="fur_golden", eye_k=1.08),
+        muzzle="fur_cream", tip="fur_golden", eye_k=1.08,
+        bag=("leaf_green", "leaf_dark", "sunflower")),
     "Marmalade": dict(rarity="Uncommon", fur="fur_marmalade", second="fur_white", third="fur_orange_dark",
-        eyes="eye_green", pattern="patches", muzzle="fur_white", eye_k=1.08),
+        eyes="eye_green", pattern="patches", muzzle="fur_white", eye_k=1.08,
+        bag=("caramel_wood", "dark_wood", "fish")),
     # Eighteen Rare coats: an unusual colour and one special marking (a mark on the brow, a flower, painted toes, a
     # curled tail, eye spots).
     "Blueberry": dict(rarity="Rare", fur="galaxy_blue", second="galaxy_blue", eyes="eye_sky", pattern="solid",
@@ -1180,7 +1189,8 @@ def _top_tiles(b, c, xc, yc, z, nx, ny, w, d):
 # prop, so it takes no PropSlot and never keeps a role piece or a paid Looks accessory off. bag = (bag colour, flap
 # and strap colour, contents), contents one of HIP_BAG_CONTENTS.
 HIP_BAG_CONTENTS = ("acorns", "fish", "cookies", "brownies", "bread", "berries", "ferns", "moss", "chilis", "yarn",
-                    "newspaper", "sunflower", "letters", "tools", "scroll", "star", "coins", "jar")
+                    "newspaper", "sunflower", "letters", "tools", "scroll", "star", "coins", "jar",
+                    "sponge", "towel", "brush", "soap")   # #2378: Clean a Cat's own, the wash tools' colours (tools.py)
 
 
 def _bag_contents(b, kind, x, y, z):
@@ -1266,11 +1276,33 @@ def _bag_contents(b, kind, x, y, z):
             b.box((x + 0.006 * (k - 1), y + dy, z + 0.07 + 0.01 * k), (0.03 - 0.005 * k, 0.13, 0.1), sw, bevel=False,
                   rot=_rot(a, "X"))            # each its own depth, so no two faces share a plane
         b.box((x - 0.016, y + 0.02, z + 0.1), (0.008, 0.03, 0.03), "bowl_red", bevel=False, rot=_rot(6, "X"))
-    elif kind == "sunflower":
-        b.cyl((x, y, z + 0.08), 0.014, 0.16, "leaf_green", segments=6, bevel=False)
-        b.cyl((x - 0.004, y - 0.01, z + 0.17), 0.08, 0.025, "pastel_butter", segments=10, bevel=False,
-              rot=_rot(70, "X"))
-        b.cyl((x - 0.004, y - 0.022, z + 0.174), 0.036, 0.03, "fur_brown", segments=8, bevel=False, rot=_rot(70, "X"))
+    elif kind == "sponge":                                                   # #2378 the wash sponge, a pad on top
+        a = _rot(-8, "X")
+        b.box((x, y - 0.01, z + 0.06), (0.085, 0.2, 0.15), "pastel_butter", bevel=False, rot=a)
+        b.box((x, y - 0.012, z + 0.15), (0.09, 0.21, 0.045), "spa_mint", bevel=False, rot=a)
+        for (dy, dz, r) in ((-0.05, 0.07, 0.022), (0.04, 0.04, 0.017), (0.02, 0.095, 0.014)):   # pores, outer face
+            b.cyl((x - 0.043, y + dy - 0.01, z + dz), r, 0.012, "wood_light", segments=6, bevel=False, rot=_rot(90, "Y"))
+    elif kind == "towel":                                                    # #2378 two rolled towels, ends out
+        for i, (dy, dz) in enumerate(((-0.06, 0.05), (0.065, 0.058))):        # each sunk in the bag's top
+            b.cyl((x - 0.004 * i, y + dy, z + dz), 0.062, 0.1 - 0.008 * i, "spa_bubblegum", segments=10, bevel=False,
+                  rot=_rot(90, "Y"))
+            b.cyl((x - 0.052, y + dy, z + dz), 0.03, 0.03, "spa_cream", segments=8, bevel=False,
+                  rot=_rot(90, "Y"))   # the roll's cream inside, over its end (both end at x - 0.05) and 0.017 and
+                                       # 0.013 past it each way, so no two end faces lie close (#2378 reopened)
+    elif kind == "brush":                                                    # #2378 the paddle brush, head up
+        a = _rot(10, "X")                                                    # (its handle down in the bag)
+        b.box((x, y + 0.02, z + 0.075), (0.06, 0.1, 0.17), "spa_bubblegum", bevel=False, rot=a)        # the back
+        b.box((x - 0.04, y + 0.022, z + 0.09), (0.024, 0.08, 0.12), "foam", bevel=False, rot=a)         # bristles out
+    elif kind == "soap":                                                     # #2378 a soap bar on edge, lather on top
+        b.box((x, y - 0.02, z + 0.05), (0.07, 0.19, 0.13), "spa_bubblegum", bevel=False, rot=_rot(-6, "X"))
+        b.box((x - 0.037, y - 0.022, z + 0.06), (0.012, 0.1, 0.06), "spa_cream", bevel=False, rot=_rot(-6, "X"))
+        for (dy, dz, r) in ((-0.07, 0.125, 0.05), (0.0, 0.14, 0.04)):
+            b.ico((x, y + dy, z + dz), r, "foam", subdivisions=1)
+    elif kind == "sunflower":          # #2378: the head sits on the bag's top, so it never floats when the light
+        b.cyl((x, y, z + 0.04), 0.014, 0.08, "leaf_green", segments=6, bevel=False)   # twin drops the stem
+        b.cyl((x - 0.004, y - 0.01, z + 0.075), 0.08, 0.025, "pastel_butter", segments=10, bevel=False,
+              rot=_rot(80, "X"))
+        b.cyl((x - 0.004, y - 0.022, z + 0.077), 0.036, 0.03, "fur_brown", segments=8, bevel=False, rot=_rot(80, "X"))
 
 
 class _Grow:
@@ -1372,8 +1404,9 @@ def _body_a(spec, c, d):
             b.box((0, y0 - hy + 0.08 + i * 0.15, top + 0.03 + 0.01 * (i % 2)), (0.16 + 0.02 * (i % 2), 0.17, 0.1),
                   spec["mane"][(i + 5) % len(spec["mane"])], bevel=False)
     if spec.get("bag"):                                 # on the right hip, the strap round the waist behind it
-        yb = y0 + 0.24 * sy
-        _hip_bag(b, spec, -hx - 0.01, yb, z0 - 0.04,
+        yb = y0 + 0.24 * sy             # #2378 reopened: the bag's inner face sunk 0.03 into the fur. At 0.01 off it
+        _hip_bag(b, spec, -hx + 0.03, yb, z0 - 0.04,    # the bag hung on a coat piece, so plain coats left it loose
+                 # (grounded.py); 0.03 clears the flank patches' and spots' inner faces (-hx + 0.01) by the qa's reach
                  [((0, yb, top + 0.012), (sx + 0.03, 0.07, 0.03)), ((hx + 0.012, yb, z0), (0.03, 0.07, sz)),
                   ((0, yb, bottom - 0.012), (sx + 0.03, 0.07, 0.03))])
     return b

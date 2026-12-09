@@ -66,7 +66,12 @@ EventGachaRules.FEATURED = table.freeze({
 -- What the save keeps (save.bellsGacha): rolls made, rolls since the last Legendary and shards held. (issue 2235)
 -- `paid` is the part of `shards` that came from Robux rolls: a shards buy spends the other shards first, and one that
 -- needs paid shards gives an item recorded as from Robux, so the collection luck never comes from Robux this way either.
-export type State = { rolls: number, pity: number, shards: number, paid: number }
+-- (issue 2243) `free` counts the free roll tokens from the Christmas Pass's free track: an x1 roll spends one before
+-- any bells, with the same rollOne; left at the event's end, each turns into FREE_BELLS bells' worth of coins.
+export type State = { rolls: number, pity: number, shards: number, paid: number, free: number }
+
+EventGachaRules.FREE_MAX = 10 -- the free tokens a save may hold (the pass gives 3 in all)
+EventGachaRules.FREE_BELLS = EventGachaRules.BELLS[1] -- a token's worth at the event's end, in bells
 
 export type Odds = { id: string, rarity: Rarity, percent: number }
 
@@ -86,7 +91,31 @@ function EventGachaRules.clean(raw: unknown): State
 		pity = math.min(count(old.pity), EventGachaRules.PITY - 1),
 		shards = shards,
 		paid = math.min(count(old.paid), shards),
+		free = math.min(count(old.free), EventGachaRules.FREE_MAX),
 	}
+end
+
+-- (issue 2243) Adds `tokens` free rolls, up to FREE_MAX. Returns how many were added.
+function EventGachaRules.addFree(state: State, tokens: number): number
+	local added = math.clamp(math.floor(tokens), 0, EventGachaRules.FREE_MAX - state.free)
+	state.free += added
+	return added
+end
+
+-- Spends one free roll when there is one. Returns whether it did.
+function EventGachaRules.takeFree(state: State): boolean
+	if state.free <= 0 then
+		return false
+	end
+	state.free -= 1
+	return true
+end
+
+-- The free rolls left, as bells for the event's end payout, and none left after. Returns the bells.
+function EventGachaRules.cashFree(state: State): number
+	local bells = state.free * EventGachaRules.FREE_BELLS
+	state.free = 0
+	return bells
 end
 
 -- Roll size `raw` when it is 1, 5 or 10, else nil.

@@ -282,6 +282,8 @@ function UI.init()
 	Preload.start() -- switch firstPreload: the first session's pictures, before a card shows one (issue 1183)
 	local player = Players.LocalPlayer
 	local playerGui = player:WaitForChild("PlayerGui")
+	-- switch textInk (issue 2313): every outlined word under the PlayerGui gets the one outline for its size
+	require(script:WaitForChild("TextInk")).watch(playerGui)
 	local hud = Instance.new("ScreenGui")
 	hud.Name = "HUD"
 	hud.ResetOnSpawn = false
@@ -463,8 +465,17 @@ function UI.init()
 		WindowTabs.add("CatIndex", "CatIndex", "Index", always)
 		WindowTabs.add("CatIndex", "Pets", "Pets", has("Pets"))
 		WindowTabs.add("CatIndex", "Cosmetics", "Bow", has("Cosmetics"))
+		-- (shopOnly, issue 2314) the Shop is the paid store alone: Supplies is a tab of Build instead (bought with
+		-- coins, used in a wash); with the switch off it stays a tab of the Shop
+		local function shopOnly(on: boolean, shown: () -> boolean): () -> boolean
+			return function()
+				return LiveFlags.isOn("shopOnly") == on and shown()
+			end
+		end
 		WindowTabs.add("Shop", "Shop", "Shop", always)
-		WindowTabs.add("Shop", "Supplies", "SupplyShampoo", has("Supplies"))
+		WindowTabs.add("Shop", "Supplies", "SupplyShampoo", shopOnly(false, has("Supplies")))
+		WindowTabs.add("Build", "Build", "Build", always)
+		WindowTabs.add("Build", "Supplies", "SupplyShampoo", shopOnly(true, has("Supplies")))
 		WindowTabs.add("Quests", "Quests", "Quests", always)
 		-- (questPassAwards off) the CatPass and Trophies have no other way in once the tray is gone, so they are
 		-- Quests tabs until the Quests window's own Pass and Awards tabs take over
@@ -569,11 +580,14 @@ function UI.init()
 	-- the coins (switch coinBand, issue 1464)
 	WindowKit.cover = HUD.setCoinsAway
 	WindowKit.coinText = HUD.coinAmount
+	-- (windowFit, issue 2310) a tab keeps its group's place
+	WindowKit.groupOf = require(script:WaitForChild("WindowTabs")).lead
 	local coinAmount = HUD.coinAmount()
 	if coinAmount then
 		coinAmount:GetPropertyChangedSignal("Text"):Connect(WindowKit.coinsChanged)
 	end
 	Recap.avoid = HUD.topRight -- the recap card's X clears the coin pill too (issue 873)
+	require(script:WaitForChild("HUD"):WaitForChild("TipLine")).avoid = HUD.topRight -- (oneTracker, issue 2485)
 	HelpersWindow.onPet(function(id: string)
 		PetsWindow.pickOnOpen(`{id}1`) -- Pets opens on this helper's slot: one tap on a pet gives it to them
 		UI.open("Pets")
@@ -607,6 +621,10 @@ function UI.init()
 		frame:GetPropertyChangedSignal("Visible"):Connect(syncControls)
 		frame:GetPropertyChangedSignal("Visible"):Connect(syncWindows)
 	end
+	-- (gamepadNav, issue 2380) windows with a gamepad alone: first button selected, B closes, the gold ring
+	require(script:WaitForChild("GamepadNav")).start(windows, function(name: string)
+		UI.close(name)
+	end)
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. CONTROLS_FLAG)
 		:Connect(syncControls)
 	Recap.onShownChanged(syncControls)
@@ -668,8 +686,9 @@ function UI.setClawSource(source: () -> (Vector3?, number))
 	ShowHow.claws(source)
 end
 
--- (hintOnCat, issue 2105) The point on the cat the wash step works on (ScrubController.hintSpot), for the hint.
-function UI.setHintSpot(source: () -> Vector3?)
+-- (hintOnCat, issue 2105) The point on the cat the wash step works on (ScrubController.hintSpot), for the hint, and
+-- (issue 2385) the cat's box (its CFrame and size) the hint keeps on.
+function UI.setHintSpot(source: () -> (Vector3?, CFrame?, Vector3?))
 	ShowHow.spots(source)
 end
 
@@ -703,9 +722,26 @@ function UI.setBells(pill: any, booth: any)
 	require(script:WaitForChild("HUD"):WaitForChild("BellPill")).set(pill)
 	require(script:WaitForChild("EventBoothWindow")).set(booth)
 	local frame = windows.EventBooth
+	if frame then
+		-- (walkUpStands, issue 2320) the town booth's ring opens it while offered; its "!" while a gift waits
+		frame:SetAttribute("Offered", pill.shown == true)
+		frame:SetAttribute("Ready", pill.shown == true and pill.ready == true)
+	end
 	if frame and frame.Visible and not pill.shown then
 		frame.Visible = false
 	end
+end
+
+-- (walkUpStands, issue 2320) whether the Event Booth window may open now (the event runs) and whether its gift or a
+-- present waits (the town booth's red "!", issue 2339).
+function UI.boothOffered(): boolean
+	local frame: Frame? = windows.EventBooth
+	return frame ~= nil and frame:GetAttribute("Offered") == true
+end
+
+function UI.boothReady(): boolean
+	local frame: Frame? = windows.EventBooth
+	return frame ~= nil and frame:GetAttribute("Ready") == true
 end
 
 -- (advent, issue 2178) The advent calendar: `shown` puts its button in the Event Booth window, `ready` makes it glow
@@ -874,6 +910,11 @@ function UI.setDayCardOpen(on: boolean)
 	require(script:WaitForChild("DayBanner")).setOpen(on)
 end
 
+-- (eventIcons, issue 2336) shows the live events banner's full lines, as a tap on it does (the UI gate's scene)
+function UI.setEventsOpen(on: boolean)
+	EventBanner.setOpen(on)
+end
+
 function UI.setWashMeter(fraction: number?, step: string?)
 	HUD.setMeter(fraction, step)
 	ShowHow.meter(step) -- (stepHint) the lather and the rinse are two minigames
@@ -1030,6 +1071,11 @@ function UI.busy(): boolean
 		end
 	end
 	return Recap.isOpen() or Spotlight.isOn()
+end
+
+-- True while a wash is under way (the HUD's step line is up): a walk-up station waits (WalkUpController).
+function UI.washing(): boolean
+	return HUD.washing()
 end
 
 -- Opens the crate window on crate `kind`, `count` of them held, with its chance list (CrateViewRules.rows).
@@ -1191,11 +1237,13 @@ end
 -- there is none.
 function UI.setHelperTub(view: any)
 	HelpersWindow.setTub(view)
+	BuildWindow.setTub(view) -- (tubInBuild, issue 2349) Your tub as a Build window tab
 end
 
 -- (helperTabs) fn(id) when the Your tub tab's green button is pressed: the Tub look step to build.
 function UI.onHelperTubPress(fn: (id: string) -> ())
 	HelpersWindow.onTub(fn)
+	BuildWindow.onTub(fn) -- (tubInBuild)
 end
 
 -- The two lines shown around Roblox's leave screen (LeaveLinesController, LeaveLineRules); nil leaves one out.
@@ -1263,6 +1311,12 @@ end
 -- (helperLooks) The model a look is drawn with when it has no picture, and fn(id, look, smock) on a pick.
 function UI.setHelperLookPreview(fn: (look: string, smock: string) -> Model?)
 	require(script:WaitForChild("HelperLookCard")).setPreview(fn)
+end
+
+-- (helperLooks, issue 2329) What each hired helper shows, as the server sent it back (id to look and smock; empty with
+-- the switch off): every picture of that helper (Helpers, Pets, the look card) follows it.
+function UI.setHelperLooks(looks: { [string]: { look: string, smock: string } })
+	require(script:WaitForChild("HelperFace")).set(looks)
 end
 
 function UI.onHelperLookPick(fn: (id: string, look: string, smock: string) -> ())
@@ -1437,9 +1491,23 @@ function UI.onShopBuy(fn: (key: string) -> ())
 end
 
 -- (storeTabs, issue 1769) what the store's other tabs hold: the crate rows, the Starter Pack while its clock runs, and
--- whether the CatPass is on (ShopController).
-function UI.setStore(crates: { any }, starter: { price: number?, name: string }?, catPass: boolean)
-	ShopWindow.setStore(crates, starter, catPass)
+-- whether the CatPass is on, with (shopLook) its paid track's Robux price when known, and (thankYouItem) the Thank
+-- You item's price, which shows its Featured card (ShopController).
+function UI.setStore(
+	crates: { any },
+	starter: { price: number?, name: string }?,
+	catPass: boolean,
+	catPassPrice: number?,
+	thankYouPrice: number?,
+	everyPass: any? -- (allPasses) AllPassesRules.Card
+)
+	ShopWindow.setStore(crates, starter, catPass, catPassPrice, thankYouPrice, everyPass)
+end
+
+-- (codesWalkUp, issue 2335) the Shop's next draw glows tab `id`: the Codes stand opens the Shop on Featured and its
+-- Codes tab glows, so the store is seen first and the codes are one tap away.
+function UI.nudgeShopTab(id: string)
+	ShopWindow.nudge(id)
 end
 
 -- (storeTabs) fn(kind, key) when a store card that opens another window is tapped.
@@ -1456,6 +1524,12 @@ end
 function UI.openFeedback()
 	FeedbackCard.reset()
 	UI.open(FeedbackCard.WINDOW)
+end
+
+-- (feedbackWalkUp, issue 2418) puts the cursor in the Send feedback card's note while the card shows (a keyboard
+-- player who walked up to the mailbox and stood still; FeedbackStandController).
+function UI.focusFeedbackNote()
+	FeedbackCard.focus()
 end
 
 -- (streetBoard, issue 1767) the street board's words for its window (BoardController).
@@ -1503,6 +1577,20 @@ end
 -- (coinOffer) buy(key) when the offer's card is tapped, info(key) when its "i" is. The UI fires no remote.
 function UI.onCoinOffer(buy: (key: string) -> (), info: (key: string) -> ())
 	StarterAd.onOffer(buy, info)
+end
+
+-- (coinBoostButton, issue 2358) The coin boost button in the quick menu: `boost` is CoinBoostViewRules.boost's pass
+-- (nil hides it).
+function UI.setCoinBoost(boost: any)
+	if boost then
+		SideButtons.setLook("CoinBoost", boost.icon, boost.caption, boost.says)
+	end
+	SideButtons.setOffered("CoinBoost", boost ~= nil)
+end
+
+-- (coinBoostButton) fn() when the coin boost button is tapped; the UI fires no remote.
+function UI.onCoinBoost(fn: () -> ())
+	SideButtons.onTap("CoinBoost", fn)
 end
 
 -- The gift stand's card (GiftCardController): GiftController.state().

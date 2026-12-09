@@ -209,9 +209,11 @@ local function drawItem(
 	Icons.draw(item.icon, icon)
 	local badge = item.badge
 	if badge then
+		-- (issue 2398) a sticker across the picture panel's top right edge, above the picture: on the panel's foot
+		-- "Bonus" hid part of the item
 		local tag = frame("Tag", pic)
-		tag.AnchorPoint = Vector2.new(1, 1)
-		tag.Position = UDim2.new(1, -12, 1, -10)
+		tag.AnchorPoint = Vector2.new(1, 0.3)
+		tag.Position = UDim2.new(1, -6, 0, 0)
 		tag.AutomaticSize = Enum.AutomaticSize.X
 		tag.Size = UDim2.fromOffset(0, s.tag + 8)
 		tag.Rotation = -8
@@ -364,10 +366,18 @@ local function redraw()
 	-- the struck total, Get pack and the saving: the saving only when every price is known and it is real (the
 	-- three passes only: Midas has no price of his own)
 	local total, percent = StarterViewRules.saving(items, pack)
+	-- (starterTriple, issue 2360) the sum of the parts in plain words, never struck, and no saving tag
+	local plain = StarterViewRules.plain(LiveFlags.isOn)
+	if plain then
+		percent = nil
+	end
 	p.was.Visible = total ~= nil
 	p.was.TextSize = s.was
 	p.was.Size = UDim2.fromOffset(0, s.buyH)
-	p.was.Text = if total then `<s><font color="{STRIKE}">{total} Robux</font></s>` else ""
+	p.was.Text = if total == nil
+		then ""
+		elseif plain then StarterViewRules.worthText(total)
+		else `<s><font color="{STRIKE}">{total} Robux</font></s>`
 	local price = pack
 	p.buy.Visible = price ~= nil
 	p.buy.Text = if price then StarterViewRules.buyText(price) else ""

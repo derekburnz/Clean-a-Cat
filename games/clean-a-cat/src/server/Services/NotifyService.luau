@@ -13,6 +13,13 @@
 -- Without them nothing is sent and the log says so once.
 -- (hotelNotify, issue 1049) Leaving with Cat Hotel guests asleep queues "Your hotel guests are ready to check out"
 -- the same way (NotifyRules.hotelDueAtLeave); only one message is queued, the one that comes first.
+-- (comeBackNotify, issue 2298) Leaving with window cats also queues the daily come back message in its own map,
+-- COMEBACK_QUEUE: due a day after leaving, then each day after for NotifyRules.COMEBACK_DAYS days. Each is claimed
+-- like the others and shares the once a day cap (SENT), so a player never gets two in a day: a day that already had
+-- one, or a send that failed, moves on to the next day; a player Roblox will not deliver to (not opted in, under 13)
+-- is dropped at once. The amount is the window tips they get on return (NotifyRules.comeBackCoins). Offline players
+-- cannot be logged, so a join from any of these messages logs notify_join with the message's category, and Creator
+-- Hub's notification analytics count the sends.
 local HttpService = game:GetService("HttpService")
 local MemoryStoreService = game:GetService("MemoryStoreService")
 local Players = game:GetService("Players")
@@ -24,7 +31,9 @@ local BuildRules = require(Shared:WaitForChild("BuildRules"))
 local Guard = require(Shared:WaitForChild("Guard"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local NotifyRules = require(Shared:WaitForChild("NotifyRules"))
+local WindowRules = require(Shared:WaitForChild("WindowRules"))
 
+local CatRules = require(Shared:WaitForChild("CatRules"))
 local HotelRules = require(Shared:WaitForChild("HotelRules"))
 
 local DataService = require(script.Parent:WaitForChild("DataService"))
@@ -33,6 +42,7 @@ local Telemetry = require(script.Parent:WaitForChild("Telemetry"))
 
 local FLAG = "longBuildOffer"
 local QUEUE = "CleanACat_NotifyQueue"
+local COMEBACK_QUEUE = "CleanACat_ComeBackQueue" -- (comeBackNotify) one daily come back message per player
 local SENT = "CleanACat_NotifySent" -- last send time per player, kept two days
 local SECRET_NAME = "CleanACat_NotifyKey"
 local MESSAGE_ATTRIBUTE = "NotifyMessageId"
@@ -44,13 +54,28 @@ local NotifyService = {}
 
 local queue: MemoryStoreSortedMap? = nil
 local sent: MemoryStoreSortedMap? = nil
-local warned = false
+local comeBacks: MemoryStoreSortedMap? = nil
+local warned: { [string]: boolean } = {}
+
+-- What a send came to: sent, refused (Roblox will not deliver to this player: drop it) or retry (anything else).
+type Outcome = "sent" | "refused" | "retry"
 
 local function warnOnce(text: string)
-	if not warned then
-		warned = true
+	if not warned[text] then
+		warned[text] = true
 		warn(`[NotifyService] {text}`)
 	end
+end
+
+local function comeBackMap(): MemoryStoreSortedMap
+	if comeBacks == nil then
+		comeBacks = MemoryStoreService:GetSortedMap(COMEBACK_QUEUE)
+	end
+	return comeBacks :: MemoryStoreSortedMap
+end
+
+local function isCat(name: string): boolean
+	return CatRules.rarityOf(name) ~= nil
 end
 
 local function maps(): (MemoryStoreSortedMap, MemoryStoreSortedMap)
@@ -69,8 +94,33 @@ local function onReportOptIn(player: Player, rawResult: unknown)
 	Telemetry.event(player, "notify_opt_in", 1, { result })
 end
 
+-- (comeBackNotify) Queues the first come back message for a player leaving with window cats.
+local function queueComeBack(player: Player, save: any)
+	if
+		not LiveFlags.isOn(NotifyRules.COMEBACK_FLAG) or not LiveFlags.isOn(NotifyRules.STRAYS_FLAG)
+	then
+		return
+	end
+	local now = os.time()
+	local entry =
+		NotifyRules.comeBackAtLeave(#WindowRules.validResidents(save.residents, isCat), now)
+	if entry == nil then
+		return
+	end
+	local first: NotifyRules.ComeBack = entry
+	local dueAt = NotifyRules.comeBackDueAt(first)
+	local map = comeBackMap()
+	local ok, err = pcall(function()
+		map:SetAsync(tostring(player.UserId), first, dueAt - now + NotifyRules.DAY_SECONDS, dueAt)
+	end)
+	if not ok then
+		warn("[NotifyService] could not queue a come back message:", err)
+	end
+end
+
 -- Queues the message for a player leaving with a long build running.
 local function queueAtLeave(player: Player, save: any)
+	queueComeBack(player, save)
 	if not LiveFlags.isOn(FLAG) then
 		return
 	end
@@ -114,6 +164,68 @@ local function unqueue(player: Player)
 	end)
 end
 
+-- Posts one notification to `userId` through Open Cloud: `category` is the analytics category and the launch data.
+local function post(
+	userId: number,
+	messageId: string,
+	category: string,
+	parameters: { [string]: any }?
+): Outcome
+	local okSecret, secret = pcall(function()
+		return HttpService:GetSecret(SECRET_NAME)
+	end)
+	if not okSecret then
+		warnOnce(`no Open Cloud key: add the experience secret {SECRET_NAME}`)
+		return "retry"
+	end
+	local payload: { [string]: any } = {
+		message_id = messageId,
+		type = "MOMENT",
+		join_experience = { launch_data = category },
+		analytics_data = { category = category },
+	}
+	if parameters ~= nil then
+		payload.parameters = parameters
+	end
+	local body = HttpService:JSONEncode({
+		source = { universe = `universes/{game.GameId}` },
+		payload = payload,
+	})
+	local ok, response = pcall(function()
+		return HttpService:RequestAsync({
+			Url = `https://apis.roblox.com/cloud/v2/users/{userId}/notifications`,
+			Method = "POST",
+			Headers = { ["Content-Type"] = "application/json", ["x-api-key"] = secret :: any },
+			Body = body,
+		})
+	end)
+	if not ok then
+		return "retry"
+	end
+	local reply = response :: any
+	if reply.Success == true then
+		return "sent"
+	end
+	local code = reply.StatusCode
+	-- 429 is this player's daily limit or a busy API; 401 and 403 are the key's, not the player's.
+	if
+		type(code) == "number"
+		and code >= 400
+		and code < 500
+		and code ~= 429
+		and code ~= 401
+		and code ~= 403
+	then
+		return "refused"
+	end
+	if code == 401 or code == 403 then
+		warnOnce(
+			`the Open Cloud key was refused (HTTP {code}): it needs user notification write access`
+		)
+	end
+	return "retry"
+end
+
 local function send(userId: number, due: NotifyRules.Due): boolean
 	local hotel = due.kind == NotifyRules.HOTEL_KIND
 	local listed = NotifyRules.messageId(due.kind, game.GameId)
@@ -129,36 +241,11 @@ local function send(userId: number, due: NotifyRules.Due): boolean
 		)
 		return false
 	end
-	local okSecret, secret = pcall(function()
-		return HttpService:GetSecret(SECRET_NAME)
-	end)
-	if not okSecret then
-		warnOnce(`no Open Cloud key: add the experience secret {SECRET_NAME}`)
-		return false
-	end
 	local category = if hotel then "hotel_ready" else "build_done"
-	local payload: { [string]: any } = {
-		message_id = messageId,
-		type = "MOMENT",
-		join_experience = { launch_data = category },
-		analytics_data = { category = category },
-	}
-	if not hotel then
-		payload.parameters = { buildName = { string_value = BuildRules.ITEMS[due.item].name } }
-	end
-	local body = HttpService:JSONEncode({
-		source = { universe = `universes/{game.GameId}` },
-		payload = payload,
-	})
-	local ok, response = pcall(function()
-		return HttpService:RequestAsync({
-			Url = `https://apis.roblox.com/cloud/v2/users/{userId}/notifications`,
-			Method = "POST",
-			Headers = { ["Content-Type"] = "application/json", ["x-api-key"] = secret :: any },
-			Body = body,
-		})
-	end)
-	return ok and (response :: any).Success == true
+	local parameters = if hotel
+		then nil
+		else { buildName = { string_value = BuildRules.ITEMS[due.item].name } }
+	return post(userId, messageId, category, parameters) == "sent"
 end
 
 -- Claims one due message, so no other server sends it; true when this server got it.
@@ -175,7 +262,107 @@ local function claim(map: MemoryStoreSortedMap, key: string, jobId: string): boo
 	return ok and type(result) == "table" and (result :: any).claimedBy == jobId
 end
 
+-- When the last message to `key` went out (nil: none in the last two days).
+local function lastSentOf(sentMap: MemoryStoreSortedMap, key: string): number?
+	local okLast, last = pcall(function()
+		return sentMap:GetAsync(key)
+	end)
+	return if okLast and type(last) == "number" then last else nil
+end
+
+-- (comeBackNotify) Sends the come back messages that are due, then queues each player's next day.
+local function sendComeBacks()
+	if not LiveFlags.isOn(NotifyRules.COMEBACK_FLAG) then
+		return
+	end
+	local map = comeBackMap()
+	local _, sentMap = maps()
+	local now = os.time()
+	local ok, items = pcall(function()
+		return map:GetRangeAsync(Enum.SortDirection.Ascending, BATCH, nil, { sortKey = now + 1 })
+	end)
+	if not ok or type(items) ~= "table" then
+		return
+	end
+	local messageId = NotifyRules.messageId(NotifyRules.COMEBACK_KIND, game.GameId)
+	for _, item in items :: { any } do
+		local key = item.key
+		local userId = tonumber(key)
+		local entry = NotifyRules.cleanComeBack(item.value)
+		if type(key) ~= "string" or userId == nil or entry == nil then
+			pcall(function()
+				map:RemoveAsync(key)
+			end)
+			continue
+		end
+		local current: NotifyRules.ComeBack = entry
+		if
+			NotifyRules.comeBackDueAt(current) > now
+			or Players:GetPlayerByUserId(userId)
+			or not claim(map, key, game.JobId)
+		then
+			continue
+		end
+		-- WindowService pays the window cats only while strays is on: off, the spa earns nothing and the run ends.
+		local coins = if LiveFlags.isOn(NotifyRules.STRAYS_FLAG)
+			then NotifyRules.comeBackCoins(current)
+			else 0
+		local outcome: Outcome = "retry"
+		if messageId == "" then
+			warnOnce("no away_coins message id in NotifyRules.COMEBACK_MESSAGE_IDS")
+		elseif coins > 0 and NotifyRules.canSend(lastSentOf(sentMap, key), now) then
+			outcome = post(userId, messageId, NotifyRules.COMEBACK_KIND, {
+				coins = { string_value = NotifyRules.coinsText(coins) },
+			})
+			if outcome == "sent" then
+				pcall(function()
+					sentMap:SetAsync(key, now, 2 * NotifyRules.DAY_SECONDS)
+				end)
+			end
+		end
+		local nextEntry = if outcome == "refused" or coins <= 0
+			then nil
+			else NotifyRules.comeBackNext(current)
+		pcall(function()
+			if nextEntry == nil then
+				map:RemoveAsync(key)
+			else
+				local dueAt = NotifyRules.comeBackDueAt(nextEntry)
+				map:SetAsync(
+					key,
+					nextEntry,
+					math.max(60, dueAt - now + NotifyRules.DAY_SECONDS),
+					dueAt
+				)
+			end
+		end)
+	end
+end
+
+-- (comeBackNotify) A join from one of these messages: log which kind brought the player back.
+local function logJoin(player: Player)
+	if not LiveFlags.isOn(NotifyRules.COMEBACK_FLAG) then
+		return
+	end
+	local ok, data = pcall(function()
+		return player:GetJoinData()
+	end)
+	local launch: unknown = if ok and type(data) == "table" then (data :: any).LaunchData else nil
+	if
+		type(launch) == "string"
+		and (
+			launch == NotifyRules.COMEBACK_KIND
+			or launch == "build_done"
+			or launch == "hotel_ready"
+		)
+	then
+		local category: string = launch
+		Telemetry.event(player, "notify_join", 1, { category })
+	end
+end
+
 local function sendDue()
+	sendComeBacks()
 	if not LiveFlags.isOn(FLAG) then
 		return
 	end
@@ -204,11 +391,7 @@ local function sendDue()
 		then
 			continue
 		end
-		local okLast, last = pcall(function()
-			return sentMap:GetAsync(key)
-		end)
-		local lastSent = if okLast and type(last) == "number" then last else nil
-		if NotifyRules.canSend(lastSent, now) and send(userId, due) then
+		if NotifyRules.canSend(lastSentOf(sentMap, key), now) and send(userId, due) then
 			pcall(function()
 				sentMap:SetAsync(key, now, 2 * NotifyRules.DAY_SECONDS)
 			end)
@@ -227,6 +410,13 @@ function NotifyService.Start()
 	DataService.onLoaded:Connect(function(player: Player)
 		if LiveFlags.isOn(FLAG) then
 			unqueue(player)
+		end
+		if LiveFlags.isOn(NotifyRules.COMEBACK_FLAG) then
+			local map = comeBackMap()
+			pcall(function()
+				map:RemoveAsync(tostring(player.UserId))
+			end)
+			logJoin(player)
 		end
 	end)
 	task.spawn(function()

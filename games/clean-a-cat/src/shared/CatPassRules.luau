@@ -96,7 +96,7 @@ end
 
 -- What one level gives on one track.
 export type Reward = {
-	kind: string, -- "coins", "supply", "crate", "credit", "outfit", "theme", "pet", "frame" or "bells"
+	kind: string, -- "coins", "supply", "crate", "credit", "outfit", "theme", "pet", "frame", "bells" or "roll"
 	coins: number?,
 	item: string?, -- a SupplyRules item, an outfit or theme key, the pet's kind
 	count: number?, -- uses of a supply, crates, credits; 1 when nil
@@ -109,6 +109,7 @@ export type Reward = {
 	also: Reward?, -- a second reward on the same level (the paid track's level 30)
 	-- (switch passChristmas, issue 2207) the Christmas Pass's own rewards:
 	event: boolean?, -- an outfit or theme that is a Winter Bells item (ChristmasRules.ITEMS), kept in save.bellsItems
+	paid: boolean?, -- set by roll on a paid-track reward owed at season end, so its coins are logged as Robux (issue 2257)
 	source: string?, -- for an event item, its ChristmasRules source: "pass" on the free track, "robux" on the paid one
 	instead: Reward?, -- given in its place when it cannot be given: the event item is owned already, or the event ended
 }
@@ -298,9 +299,9 @@ end
 -- items on some levels. The level count, the points and the paid track's price do not change, and neither do the
 -- coins, supplies, Finish now, Royal Crates and the season pet. Table: docs/design/clean-a-cat/features/catpass.md.
 --   * Free track: Winter Bells outfits and a spa look (source "pass": they count for the collection luck), bells,
---     and snow globe rolls. Each keeps the season's own reward as `instead`, given when the item is owned already
---     or the event has ended by the claim. Bells on the track: 750 in all (450, and 300 standing in for the rolls),
---     under a tenth of the shop (ChristmasRules.ITEMS adds to 9,100), and outside the daily cap.
+--     and snow globe rolls (free tokens, issue 2243). Each keeps the season's own reward as `instead`, given when the
+--     item is owned already or the event has ended by the claim. Bells on the track: 450 in all, under a tenth of the
+--     shop (ChristmasRules.ITEMS adds to 9,100), and outside the daily cap.
 --   * Paid track: its five outfits and walls become Winter Bells items (source "robux": looks only, no luck is sold)
 --     and the season's own item comes `also`, so an owner gets more, never less. No bells and no rolls on it: nothing
 --     random and no event currency is bought with Robux through the pass.
@@ -309,9 +310,10 @@ end
 --     its own rewards as before.
 CatPassRules.XMAS_FLAG = "passChristmas"
 
--- (issue 2207) Snow globe rolls wait for the globe's picture (Icons.GachaGlobe has none yet, model issue in the PR):
--- until then each roll level gives ROLL_BELLS bells a roll, the price of one roll (EventGachaRules.BELLS[1]), as its
--- stand-in. The rolls come as free tokens spent at the booth, where the odds show, in the follow-up issue.
+-- (issue 2243) Snow globe rolls: a "roll" reward gives `count` free roll tokens (EventGachaRules.State.free), spent one
+-- at a time by the booth's x1 roll, where the odds show first, with the same odds as a bells roll. Free track only:
+-- nothing random comes with Robux through the pass. With eventGacha off the level gives ROLL_BELLS bells a roll, the
+-- price of one roll (EventGachaRules.BELLS[1]), and with the event over the season's own reward (`instead`).
 CatPassRules.ROLL_BELLS = 100
 CatPassRules.XMAS_ROLLS = table.freeze({ [9] = 1, [21] = 2 }) :: { [number]: number }
 
@@ -336,6 +338,25 @@ local function bells(amount: number, text: string?): Reward
 		text = text or `{amount} bells`,
 		icon = "WinterBell",
 	})
+end
+
+-- `rolls` free snow globe rolls (issue 2243).
+local function roll(rolls: number): Reward
+	return made({
+		kind = "roll",
+		count = rolls,
+		text = if rolls == 1 then "1 snow globe roll" else `{rolls} snow globe rolls`,
+		icon = "GachaGlobe", -- GachaViewRules.GLOBE_ICON, the booth's picture
+	})
+end
+
+-- What a "roll" level gives while the snow globe is switched off (eventGacha): a roll's price in bells for each, the
+-- season's own reward still `instead`.
+function CatPassRules.rollBells(reward: Reward): Reward
+	local copy: Reward =
+		table.clone(bells(math.max(1, reward.count or 1) * CatPassRules.ROLL_BELLS) :: any) :: any
+	copy.instead = reward.instead
+	return made(copy)
 end
 
 local function eventItem(id: string, source: string, instead: Reward?, also: Reward?): Reward
@@ -369,7 +390,7 @@ local function christmasFree(base: { Reward }): { Reward }
 	swap(27, bells(200))
 	swap(29, eventItem("ElfHat", "pass"))
 	for level, rolls in CatPassRules.XMAS_ROLLS do
-		swap(level, bells(rolls * CatPassRules.ROLL_BELLS))
+		swap(level, roll(rolls))
 	end
 	return track
 end
@@ -679,7 +700,9 @@ function CatPassRules.roll(pass: Pass, now: number): { Reward }
 				table.insert(out, CatPassRules.rewards(old, CatPassRules.FREE)[level])
 			end
 			if pass.owned and not pass.paid[key] then
-				table.insert(out, CatPassRules.rewards(old, CatPassRules.PAID)[level])
+				local owed = table.clone(CatPassRules.rewards(old, CatPassRules.PAID)[level])
+				owed.paid = true
+				table.insert(out, owed)
 			end
 		end
 	end

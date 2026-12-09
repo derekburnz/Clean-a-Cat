@@ -1,0 +1,616 @@
+--!strict
+-- ShopLook: the Shop drawn the Catch a Cat Cafe way (switch shopLook with storeTabs, issue 2335; Derek 2026-12-08:
+-- "honestly make our store closer to the Catch a Cat Cafe design", "right now, the shop, you have to scroll to see all
+-- the tabs", and Cat Cafe's UI "is a little bigger than I wished"). Cat Cafe's Store (games/cat-cafe/src/client/UI/
+-- Screens/Store.luau) is the model, a size smaller:
+--   * every tab down the left with no scrolling: gold pills with a picture and a word on a wide screen, two columns
+--     of round pictures on a phone (StoreTabRules.rail keeps each one a 44 px tap)
+--   * Featured: one big card across the top (picture, name, gold tag, one line, the price button at the right) and the
+--     next three under it (StoreTabRules.featuredLook), no scrolling on any screen
+--   * every other tab: gold cards three across (two on a phone), picture and name at the top, the button at the foot
+--   * gentle motion from UI/ShopMotion: pictures sway, one shine crosses the big card, its price button breathes and
+--     sale tags pulse; nothing with Reduce Motion or low graphics
+-- Buying stays ShopWindow's: `ctx.button` draws each card's button (Roblox's prompt for a pass, the crate window with
+-- its chances first for a crate, the Starter Pack and CatPass windows for theirs). The UI never fires a remote.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TextService = game:GetService("TextService")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local ShopViewRules = require(Shared:WaitForChild("ShopViewRules"))
+local StoreTabRules = require(Shared:WaitForChild("StoreTabRules"))
+
+local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
+local Kit = require(script.Parent:WaitForChild("Kit"))
+local ShopMotion = require(script.Parent:WaitForChild("ShopMotion"))
+
+local ShopLook = {}
+
+-- Cat Cafe's gold, a touch calmer on our cream windows
+ShopLook.BUY_TOP, ShopLook.BUY_BOTTOM = Color3.fromHex("FFD84D"), Color3.fromHex("FFA51F")
+local CARD_FILL = Color3.fromHex("FFF1C4")
+local HERO_FILL = Color3.fromHex("FFE7A0")
+local HERO_LIGHT = Color3.fromHex("FFFBEA")
+local CARD_EDGE = Color3.fromHex("F2B630")
+local OWNED_FILL = Color3.fromHex("F4EEE2")
+local OWNED_EDGE = Color3.fromHex("D9CBB0")
+local LOCK_FILL = Color3.fromHex("ECECF0")
+local TILE_TOP, TILE_BOTTOM = Color3.fromHex("FFFFFF"), Color3.fromHex("FFE9B0")
+local TAG_FILL = Color3.fromHex("FFD34D")
+local TAG_EDGE = Color3.fromHex("E8A21A")
+local TAG_INK = Color3.fromHex("4A2E12")
+local SALE_RED = Color3.fromHex("E83A3A")
+local TAB_ON_TOP, TAB_ON_BOTTOM = Color3.fromHex("FFE98F"), Color3.fromHex("FFB52E")
+local TAB_OFF = Color3.fromHex("FFFFFF")
+
+-- Design px, full then short (a phone held sideways). Smaller than Cat Cafe's (Derek: its UI is a bit big).
+local SIZES = {
+	full = {
+		height = 440,
+		railW = 150, -- one column of pills
+		tab = 50,
+		tabWord = 20,
+		gap = 10,
+		heroH = 190,
+		heroName = 30,
+		name = 21,
+		line = 17,
+		tag = 16,
+		buy = 50,
+		buyText = 22,
+		heroBuyW = 210,
+		cardH = 200,
+	},
+	short = {
+		height = 320,
+		railW = 0, -- from StoreTabRules.rail
+		tab = 56,
+		tabWord = 0,
+		gap = 6,
+		heroH = 138,
+		heroName = 24,
+		name = 19,
+		line = 0, -- no line under a pick on a phone; the big card keeps one
+		tag = 15,
+		buy = 46,
+		buyText = 20,
+		heroBuyW = 170,
+		cardH = 160,
+	},
+	-- a very short phone (a Galaxy A06 held sideways, 338 px under the top bar): the window's slim band and these
+	-- keep the Shop's foot on screen
+	tiny = {
+		height = 280,
+		railW = 0,
+		tab = 56,
+		tabWord = 0,
+		gap = 6,
+		heroH = 118,
+		heroName = 22,
+		name = 19,
+		line = 0,
+		tag = 15,
+		buy = 44,
+		buyText = 19,
+		heroBuyW = 160,
+		cardH = 150,
+	},
+}
+export type Sizes = typeof(SIZES.full)
+
+-- What ShopWindow gives the look to draw with.
+export type Ctx = {
+	tabs: { StoreTabRules.Tab },
+	current: string,
+	entries: { StoreTabRules.Entry }, -- the current tab's cards (StoreTabRules.featuredLook on Featured)
+	short: boolean,
+	tiny: boolean, -- a very short screen (Kit.screenScale's third answer)
+	inner: number, -- the body's width, design px
+	tap: (size: number) -> number, -- a size grown to the 44 px tap
+	least: number, -- the 44 px tap in design px at the smallest window scale
+	pickTab: (id: string) -> (),
+	button: (
+		entry: StoreTabRules.Entry,
+		parent: Instance,
+		height: number,
+		textSize: number,
+		room: number
+	) -> GuiObject,
+	info: (entry: StoreTabRules.Entry, pic: GuiObject) -> (),
+	codes: (page: ScrollingFrame, width: number) -> (),
+	isOn: (flag: string) -> boolean,
+	nudge: string?, -- a tab to nudge once (Codes after the stand opened the Shop)
+}
+
+function ShopLook.sizes(short: boolean, tiny: boolean?): Sizes
+	return if tiny then SIZES.tiny elseif short then SIZES.short else SIZES.full
+end
+
+local function frame(name: string, parent: Instance): Frame
+	local f = Instance.new("Frame")
+	f.Name = name
+	f.BackgroundTransparency = 1
+	f.BorderSizePixel = 0
+	f.Parent = parent
+	return f
+end
+
+local function words(name: string, parent: Instance, size: number): TextLabel
+	local label = Instance.new("TextLabel")
+	label.Name = name
+	label.BackgroundTransparency = 1
+	label.Font = Kit.FONT
+	label.TextColor3 = Kit.INK
+	label.TextSize = size
+	label.TextXAlignment = Enum.TextXAlignment.Left
+	Kit.minText(label)
+	label.Parent = parent
+	return label
+end
+
+local function list(parent: Instance, horizontal: boolean, gap: number): UIListLayout
+	local layout = Instance.new("UIListLayout")
+	layout.FillDirection = if horizontal
+		then Enum.FillDirection.Horizontal
+		else Enum.FillDirection.Vertical
+	layout.SortOrder = Enum.SortOrder.LayoutOrder
+	layout.Padding = UDim.new(0, gap)
+	layout.Parent = parent
+	return layout
+end
+
+-- A word's drawn width in design px (TextService), so a card's picture gives way before its name is cut (issue 1598).
+local function measure(text: string, size: number): number
+	return math.ceil(TextService:GetTextSize(text, size, Kit.FONT, Vector2.new(10000, 1000)).X)
+end
+
+local function pad(parent: Instance, side: number, top: number?)
+	local p = Instance.new("UIPadding")
+	p.PaddingLeft, p.PaddingRight = UDim.new(0, side), UDim.new(0, side)
+	p.PaddingTop, p.PaddingBottom = UDim.new(0, top or side), UDim.new(0, top or side)
+	p.Parent = parent
+end
+
+-- A card's one short line: the pass's own line, else a few words for the pack, the CatPass and a crate.
+local OTHER_LINES: { [string]: string } = {
+	starter = "Once per player",
+	catpass = "Free and paid rewards",
+	crate = "See the chances first",
+	thankyou = "A gold heart by your name",
+	everypass = "Every pass, now and later", -- (allPasses)
+}
+local function lineOf(entry: StoreTabRules.Entry, isOn: (flag: string) -> boolean): string
+	if entry.kind == "pass" then
+		local line = ShopViewRules.lineOf({
+			key = entry.key,
+			name = entry.name,
+			text = "",
+			icon = entry.icon,
+			badge = nil,
+			price = entry.price or 0,
+			owned = entry.owned,
+		}, isOn)
+		-- "2x coins" under "2x Coins" says nothing new; the gold tag says the number
+		return if string.lower(line) == string.lower(entry.name) then "" else line
+	end
+	return OTHER_LINES[entry.kind] or ""
+end
+
+local SALE_WORDS = "50% off" -- the launch sale's tag (issue 1032)
+
+-- The tag under a card's name: on the launch sale a red "50% off" that pulses (a small card's picture is too small to
+-- carry it), else the gold tag with a real number ("+100% coins"), or nil.
+local function tag(
+	entry: StoreTabRules.Entry,
+	parent: Instance,
+	size: number,
+	sale: boolean?
+): Frame?
+	local onSale = sale == true and entry.was ~= nil and not entry.owned and not entry.locked
+	local found: string? = if onSale
+		then SALE_WORDS
+		else entry.save or StoreTabRules.tagOf(entry.key, nil)
+	if found == nil or entry.owned then
+		return nil
+	end
+	local says: string = found
+	local chip = frame(if onSale then "Sale" else "Tag", parent)
+	chip.AutomaticSize = Enum.AutomaticSize.X
+	chip.Size = UDim2.fromOffset(0, size + 8)
+	chip.BackgroundTransparency = 0
+	chip.BackgroundColor3 = if onSale then SALE_RED else TAG_FILL
+	Kit.corner(chip, UDim.new(0, 8))
+	local edge = Kit.stroke(chip, 2)
+	edge.Color = if onSale then Kit.INK else TAG_EDGE
+	edge.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	pad(chip, 8, 0)
+	local label = if onSale then Kit.outlined("Text", chip) else words("Text", chip, size)
+	label.AutomaticSize = Enum.AutomaticSize.X
+	label.Size = UDim2.fromScale(0, 1)
+	label.TextSize = size
+	label.TextColor3 = if onSale then Kit.WHITE else TAG_INK
+	label.Text = says
+	if onSale then
+		ShopMotion.pulse(chip)
+	end
+	return chip
+end
+
+-- The picture on its bright tile, swaying; a red sale tag (pulsing) or a lock in its corners.
+local function tile(
+	entry: StoreTabRules.Entry,
+	parent: Instance,
+	side: number,
+	tagSize: number,
+	sale: boolean -- the big card carries its sale tag on the picture; a small card under its name (tag)
+): Frame
+	local pic = frame("Pic", parent)
+	pic.Size = UDim2.fromOffset(side, side)
+	pic.BackgroundTransparency = 0
+	pic.BackgroundColor3 = Kit.WHITE
+	local tint = Instance.new("UIGradient")
+	tint.Rotation = 90
+	tint.Color = ColorSequence.new(TILE_TOP, TILE_BOTTOM)
+	tint.Parent = pic
+	Kit.corner(pic, UDim.new(0.22, 0))
+	local edge = Kit.stroke(pic, 3)
+	edge.Color = CARD_EDGE
+	local icon = frame("Icon", pic)
+	icon.AnchorPoint = Vector2.new(0.5, 0.5)
+	icon.Position = UDim2.fromScale(0.5, 0.5)
+	icon.Size = UDim2.fromScale(0.9, 0.9)
+	Icons.draw(entry.icon, icon, entry.locked)
+	if not entry.owned and not entry.locked then
+		ShopMotion.sway(icon)
+	end
+	if entry.locked then
+		local lock = frame("LockMark", pic)
+		lock.AnchorPoint = Vector2.new(1, 1)
+		lock.Position = UDim2.new(1, 6, 1, 6)
+		lock.Size = UDim2.fromOffset(math.max(24, side // 3), math.max(24, side // 3))
+		lock.ZIndex = 3
+		Icons.draw("Lock", lock)
+	elseif sale and entry.was and not entry.owned then
+		local sale = frame("Sale", pic)
+		sale.Position = UDim2.fromOffset(-8, -8)
+		sale.AutomaticSize = Enum.AutomaticSize.X
+		sale.Size = UDim2.fromOffset(0, tagSize + 8)
+		sale.BackgroundTransparency = 0
+		sale.BackgroundColor3 = SALE_RED
+		sale.ZIndex = 3
+		Kit.corner(sale, UDim.new(0, 8))
+		Kit.stroke(sale, 3).ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+		pad(sale, 6, 0)
+		local saleText = Kit.outlined("Text", sale)
+		saleText.AnchorPoint = Vector2.new(0, 0.5)
+		saleText.Position = UDim2.fromScale(0, 0.5)
+		saleText.TextSize = tagSize
+		saleText.ZIndex = 3
+		saleText.Text = SALE_WORDS
+		ShopMotion.pulse(sale)
+	end
+	return pic
+end
+
+local function card(name: string, parent: Instance, size: UDim2, entry: StoreTabRules.Entry?): Frame
+	local c = frame(name, parent)
+	c.Size = size
+	c.BackgroundTransparency = 0
+	c.BackgroundColor3 = if entry and entry.owned
+		then OWNED_FILL
+		elseif entry and entry.locked then LOCK_FILL
+		else CARD_FILL
+	Kit.corner(c, UDim.new(0, 16))
+	local edge = Kit.stroke(c, 3)
+	edge.Color = if entry and entry.owned then OWNED_EDGE else CARD_EDGE
+	return c
+end
+
+-- (rail) one tab: a gold pill with picture and word, or (phone) a round picture
+local function tabButton(
+	tab: StoreTabRules.Tab,
+	ctx: Ctx,
+	s: Sizes,
+	parent: Instance,
+	order: number,
+	size: number,
+	wide: number?
+)
+	local picked = tab.id == ctx.current
+	local button = Instance.new("TextButton")
+	button.Name = tab.id
+	button.Text = ""
+	button.AutoButtonColor = false
+	button.LayoutOrder = order
+	button.BackgroundTransparency = 1
+	button.Size = UDim2.fromOffset(wide or size, size)
+	button:SetAttribute("Says", tab.word)
+	button:SetAttribute("Picked", picked)
+	button.Parent = parent
+	local face = frame("Face", button)
+	face.AnchorPoint = Vector2.new(0.5, 0.5)
+	face.Position = UDim2.fromScale(0.5, 0.5)
+	face.Size = UDim2.fromScale(1, 1)
+	face.BackgroundTransparency = 0
+	face.BackgroundColor3 = if picked then Kit.WHITE else TAB_OFF
+	if picked then
+		local gold = Instance.new("UIGradient")
+		gold.Rotation = 90
+		gold.Color = ColorSequence.new(TAB_ON_TOP, TAB_ON_BOTTOM)
+		gold.Parent = face
+	end
+	Kit.corner(face, if wide then UDim.new(0, 14) else UDim.new(0.5, 0))
+	local edge = Kit.stroke(face, if picked then 4 else 3)
+	edge.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	local icon = frame("Icon", face)
+	icon.AnchorPoint = Vector2.new(0, 0.5)
+	local iconSide = math.floor(size * (if wide then 0.66 else 0.7))
+	icon.Size = UDim2.fromOffset(iconSide, iconSide)
+	icon.Position = if wide
+		then UDim2.new(0, 10, 0.5, 0)
+		else UDim2.new(0.5, -iconSide // 2, 0.5, 0)
+	Icons.draw(tab.icon, icon)
+	if wide then
+		local word = words("Word", face, s.tabWord)
+		word.Position = UDim2.fromOffset(iconSide + 18, 0)
+		word.Size = UDim2.new(1, -(iconSide + 24), 1, 0)
+		word.Text = tab.word
+		Kit.shrinkToFit(word, s.tabWord)
+	end
+	if ctx.nudge == tab.id and not picked then
+		face.BackgroundColor3 = TAB_ON_TOP -- the Codes tab glows after the stand opened the Shop
+		edge.Color = TAG_EDGE
+		ShopMotion.nudge(face)
+	end
+	button.Activated:Connect(function()
+		if not picked then
+			ctx.pickTab(tab.id)
+		end
+	end)
+end
+
+-- The rail: every tab, no scrolling. Returns its width.
+local function rail(grid: Frame, ctx: Ctx, s: Sizes): number
+	local room = s.height - 12
+	local want = math.max(ctx.tap(s.tab), ctx.least)
+	local least = if ctx.short then ctx.least else ctx.tap(44)
+	local columns, size = StoreTabRules.rail(#ctx.tabs, room, want, least, s.gap)
+	local wide = not ctx.short and columns == 1
+	local width = if wide then s.railW else columns * size + (columns - 1) * s.gap
+	local column = frame("Tabs", grid)
+	column.LayoutOrder = 1
+	column.Size = UDim2.fromOffset(width, s.height)
+	local holder = frame("Rail", column)
+	holder.Position = UDim2.fromOffset(0, 6)
+	holder.Size = UDim2.new(1, 0, 1, -12)
+	if columns == 1 then
+		local layout = list(holder, false, s.gap)
+		layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	else
+		local layout = Instance.new("UIGridLayout")
+		layout.SortOrder = Enum.SortOrder.LayoutOrder
+		layout.CellSize = UDim2.fromOffset(size, size)
+		layout.CellPadding = UDim2.fromOffset(s.gap, s.gap)
+		layout.Parent = holder
+	end
+	for index, tab in ctx.tabs do
+		tabButton(tab, ctx, s, holder, index, size, if wide then s.railW else nil)
+	end
+	return width
+end
+
+-- The big card across the top of Featured: picture, name, tag and line, the price button at the right.
+local function hero(entry: StoreTabRules.Entry, page: Instance, ctx: Ctx, s: Sizes, width: number)
+	local c = card(entry.key, page, UDim2.fromOffset(width, s.heroH), entry)
+	c.LayoutOrder = 1
+	c.BackgroundColor3 = HERO_FILL
+	local edge = c:FindFirstChildOfClass("UIStroke") :: UIStroke?
+	if edge then
+		edge.Thickness = 4
+	end
+	ShopMotion.shine(c, HERO_FILL, HERO_LIGHT)
+	local inset = 10
+	local picSide = s.heroH - 2 * inset
+	local pic = tile(entry, c, picSide, s.tag, true)
+	pic.Position = UDim2.fromOffset(inset, inset)
+	if entry.kind == "pass" then
+		ctx.info(entry, pic)
+	end
+	local buyW = math.min(s.heroBuyW, math.floor(width * 0.3))
+	local buyH = ctx.tap(s.buy)
+	local middle = frame("Words", c)
+	middle.Position = UDim2.fromOffset(inset + picSide + 14, 0)
+	middle.Size = UDim2.new(1, -(inset + picSide + 14 + buyW + 2 * inset), 1, 0)
+	local stack = list(middle, false, 6)
+	stack.VerticalAlignment = Enum.VerticalAlignment.Center
+	local name = words("Name", middle, s.heroName)
+	name.LayoutOrder = 1
+	name.Size = UDim2.new(1, 0, 0, s.heroName + 6)
+	name.Text = entry.name
+	Kit.shrinkToFit(name, s.heroName)
+	local chip = tag(entry, middle, s.tag)
+	if chip then
+		chip.LayoutOrder = 2
+	end
+	local say = lineOf(entry, ctx.isOn)
+	if say ~= "" then
+		local line = words("What", middle, math.max(s.line, 17))
+		line.LayoutOrder = 3
+		line.FontFace = Kit.BODY_FACE
+		line.TextColor3 = Kit.INK_SOFT
+		line.Size = UDim2.new(1, 0, 0, math.max(s.line, 17) + 6)
+		line.Text = say
+		Kit.shrinkToFit(line, math.max(s.line, 17))
+	end
+	local holder = frame("Button", c)
+	holder.AnchorPoint = Vector2.new(1, 0.5)
+	holder.Position = UDim2.new(1, -inset - 4, 0.5, 0)
+	holder.Size = UDim2.fromOffset(buyW, buyH)
+	ctx.button(entry, holder, buyH, s.buyText + 2, buyW)
+	if not entry.owned and not entry.locked then
+		ShopMotion.breathe(holder)
+	end
+end
+
+-- A card in a row: picture and name (with its tag) at the top, the line (wide screens), the button at the foot.
+local function small(
+	entry: StoreTabRules.Entry,
+	parent: Instance,
+	ctx: Ctx,
+	s: Sizes,
+	width: number,
+	height: number,
+	order: number
+)
+	local c = card(entry.key, parent, UDim2.fromOffset(width, height), entry)
+	c.LayoutOrder = order
+	pad(c, 8)
+	local buyH = ctx.tap(s.buy)
+	local inner = width - 16
+	local lineH = if s.line > 0 then s.line + 6 else 0
+	local tagWords = if entry.owned
+		then nil
+		elseif entry.was and not entry.locked then SALE_WORDS
+		else entry.save or StoreTabRules.tagOf(entry.key, nil)
+	local textNeed = math.max(
+		measure(entry.name, s.name),
+		if tagWords then measure(tagWords, s.tag) + 16 else 0
+	) + 10
+	local picSide = math.max(
+		40,
+		math.min(math.floor(inner * 0.4), height - 16 - buyH - 8 - lineH - 4, inner - 8 - textNeed)
+	)
+	local top = frame("Top", c)
+	top.Size = UDim2.new(1, 0, 0, picSide)
+	tile(entry, top, picSide, s.tag - 2, false)
+	if entry.kind == "pass" then
+		-- (issue 2398) the "i" hangs on the row's top right corner: on a phone the picture is small and the dot on its
+		-- corner hid a fifth of it
+		ctx.info(entry, top)
+	end
+	local right = frame("Right", top)
+	right.Position = UDim2.fromOffset(picSide + 8, 0)
+	right.Size = UDim2.new(1, -(picSide + 8), 1, 0)
+	local stack = list(right, false, 4)
+	stack.VerticalAlignment = Enum.VerticalAlignment.Center
+	local name = words("Name", right, s.name)
+	name.LayoutOrder = 1
+	name.Size = UDim2.new(1, 0, 0, s.name + 6)
+	name.Text = entry.name
+	Kit.shrinkToFit(name, s.name)
+	local chip = tag(entry, right, s.tag, true)
+	if chip then
+		chip.LayoutOrder = 2
+	end
+	local say = if lineH > 0 then lineOf(entry, ctx.isOn) else ""
+	if say ~= "" then
+		local line = words("What", c, s.line)
+		line.FontFace = Kit.BODY_FACE
+		line.TextColor3 = Kit.INK_SOFT
+		line.Position = UDim2.fromOffset(0, picSide + 4)
+		line.Size = UDim2.new(1, 0, 0, lineH)
+		line.Text = say
+		Kit.shrinkToFit(line, s.line)
+	end
+	local holder = frame("Button", c)
+	holder.AnchorPoint = Vector2.new(0, 1)
+	holder.Position = UDim2.fromScale(0, 1)
+	holder.Size = UDim2.new(1, 0, 0, buyH)
+	ctx.button(entry, holder, buyH, s.buyText, inner)
+end
+
+local function empty(page: Instance, s: Sizes)
+	local label = words("Empty", page, s.name)
+	label.LayoutOrder = 1
+	label.FontFace = Kit.BODY_FACE
+	label.TextColor3 = Kit.INK_SOFT
+	label.TextXAlignment = Enum.TextXAlignment.Center
+	label.Size = UDim2.new(1, 0, 0, s.cardH // 2)
+	label.Text = ShopViewRules.EMPTY
+end
+
+-- Featured: the big card and up to three under it, sized to the page so nothing scrolls.
+local function featured(page: Frame, ctx: Ctx, s: Sizes, width: number)
+	list(page, false, s.gap)
+	local first = ctx.entries[1]
+	if first == nil then
+		empty(page, s)
+		return
+	end
+	hero(first, page, ctx, s, width)
+	if #ctx.entries < 2 then
+		return
+	end
+	local row = frame("Picks", page)
+	row.LayoutOrder = 2
+	local rowH = s.height - 8 - s.heroH - s.gap
+	row.Size = UDim2.fromOffset(width, rowH)
+	list(row, true, s.gap)
+	local cellW = math.floor((width - 2 * s.gap) / 3)
+	for index = 2, math.min(#ctx.entries, StoreTabRules.FEATURED_MOST) do
+		small(ctx.entries[index], row, ctx, s, cellW, rowH, index)
+	end
+end
+
+-- Every other tab: rows of cards in a list that scrolls when a tab has more than fits.
+local function cardGrid(page: ScrollingFrame, ctx: Ctx, s: Sizes, width: number)
+	local rowsList = list(page, false, s.gap)
+	rowsList.HorizontalAlignment = Enum.HorizontalAlignment.Left
+	if #ctx.entries == 0 then
+		empty(page, s)
+		return
+	end
+	local perRow = StoreTabRules.perRow(ctx.short)
+	local cellW = math.floor((width - 14 - (perRow - 1) * s.gap) / perRow)
+	for rowIndex, row in StoreTabRules.rows(ctx.entries, perRow) do
+		local line = frame(`Row{rowIndex}`, page)
+		line.LayoutOrder = rowIndex
+		line.Size = UDim2.new(1, 0, 0, s.cardH)
+		list(line, true, s.gap)
+		for index, entry in row do
+			small(entry, line, ctx, s, cellW, s.cardH, index)
+		end
+	end
+end
+
+-- Draws the rail and the current tab into `grid` (ShopWindow's body row, a horizontal list).
+function ShopLook.draw(grid: Frame, ctx: Ctx)
+	local s = ShopLook.sizes(ctx.short, ctx.tiny)
+	grid.Size = UDim2.new(1, 0, 0, s.height)
+	local railW = rail(grid, ctx, s)
+	local width = ctx.inner - railW - s.gap
+	if ctx.current == StoreTabRules.FIRST then
+		local page = frame("Cards", grid)
+		page.LayoutOrder = 2
+		page.Size = UDim2.fromOffset(width, s.height)
+		local inset = Instance.new("UIPadding")
+		inset.PaddingTop, inset.PaddingBottom = UDim.new(0, 6), UDim.new(0, 2)
+		inset.PaddingLeft, inset.PaddingRight = UDim.new(0, 4), UDim.new(0, 4)
+		inset.Parent = page
+		featured(page, ctx, s, width - 8)
+		return
+	end
+	local page = Instance.new("ScrollingFrame")
+	page.Name = "Cards"
+	page.LayoutOrder = 2
+	page.BackgroundTransparency = 1
+	page.BorderSizePixel = 0
+	page.ScrollBarThickness = 6
+	page.ScrollingDirection = Enum.ScrollingDirection.Y
+	page.AutomaticCanvasSize = Enum.AutomaticSize.Y
+	page.CanvasSize = UDim2.new()
+	page.Size = UDim2.fromOffset(width, s.height)
+	page.Parent = grid
+	local inset = Instance.new("UIPadding")
+	inset.PaddingTop, inset.PaddingBottom = UDim.new(0, 8), UDim.new(0, 4)
+	inset.PaddingLeft, inset.PaddingRight = UDim.new(0, 4), UDim.new(0, 10)
+	inset.Parent = page
+	if ctx.current == "Codes" then
+		local codes = list(page, false, s.gap)
+		codes.HorizontalAlignment = Enum.HorizontalAlignment.Left
+		ctx.codes(page, width)
+		return
+	end
+	cardGrid(page, ctx, s, width)
+end
+
+return ShopLook

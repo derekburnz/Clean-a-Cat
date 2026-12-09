@@ -1871,7 +1871,7 @@
      "CFrame": {
       "position": [
        0.0,
-       0.015,
+       0.065,
        0.0
       ],
       "orientation": [
@@ -1895,7 +1895,7 @@
     },
     "Size": [
      5.9,
-     0.07,
+     0.17,
      1.3
     ],
     "Color": [
@@ -1921,7 +1921,7 @@
       "position": [
        12.5,
        5.975,
-       6.9175
+       6.94
       ],
       "orientation": [
        [
@@ -1945,7 +1945,7 @@
     "Size": [
      1.0,
      11.99,
-     12.965
+     12.92
     ],
     "Color": [
      1.0,
@@ -2019,7 +2019,7 @@
       "position": [
        11.92,
        1.237,
-       6.55
+       6.575
       ],
       "orientation": [
        [
@@ -2043,7 +2043,7 @@
     "Size": [
      0.2,
      2.5,
-     12.14
+     12.09
     ],
     "Color": [
      0.6588,
@@ -2068,7 +2068,7 @@
       "position": [
        11.88,
        2.57,
-       6.585
+       6.5425
       ],
       "orientation": [
        [
@@ -2092,7 +2092,7 @@
     "Size": [
      0.3,
      0.26,
-     12.12
+     12.205
     ],
     "Color": [
      1.0,
@@ -2117,7 +2117,7 @@
       "position": [
        -36.5,
        5.975,
-       6.9175
+       6.94
       ],
       "orientation": [
        [
@@ -2141,7 +2141,7 @@
     "Size": [
      1.0,
      11.99,
-     12.965
+     12.92
     ],
     "Color": [
      1.0,
@@ -2215,7 +2215,7 @@
       "position": [
        -35.92,
        1.237,
-       6.5825
+       6.575
       ],
       "orientation": [
        [
@@ -2239,7 +2239,7 @@
     "Size": [
      0.2,
      2.5,
-     12.075
+     12.09
     ],
     "Color": [
      0.6588,
@@ -2264,7 +2264,7 @@
       "position": [
        -35.88,
        2.57,
-       6.57
+       6.5425
       ],
       "orientation": [
        [
@@ -2288,7 +2288,7 @@
     "Size": [
      0.3,
      0.26,
-     12.15
+     12.205
     ],
     "Color": [
      1.0,
@@ -4078,6 +4078,55 @@
      "CFrame": {
       "position": [
        -3.0,
+       6.16,
+       8.155
+      ],
+      "orientation": [
+       [
+        1.0,
+        0.0,
+        0.0
+       ],
+       [
+        0.0,
+        1.0,
+        0.0
+       ],
+       [
+        0.0,
+        0.0,
+        1.0
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.3,
+     0.28,
+     0.19
+    ],
+    "Color": [
+     1.0,
+     0.702,
+     0.7804
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Area_HotelWing",
+   "className": "Part",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -3.0,
        0.295,
        10.6
       ],
@@ -4415,6 +4464,55 @@
     "TopSurface": "Smooth",
     "BottomSurface": "Smooth",
     "Shape": "Cylinder"
+   }
+  },
+  {
+   "name": "CleanACat_Area_HotelWing",
+   "className": "Part",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -9.0,
+       6.16,
+       8.155
+      ],
+      "orientation": [
+       [
+        1.0,
+        0.0,
+        0.0
+       ],
+       [
+        0.0,
+        1.0,
+        0.0
+       ],
+       [
+        0.0,
+        0.0,
+        1.0
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.3,
+     0.28,
+     0.19
+    ],
+    "Color": [
+     0.6588,
+     0.8471,
+     0.9412
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
    }
   },
   {
@@ -4772,6 +4870,55 @@
      "CFrame": {
       "position": [
        -15.0,
+       6.16,
+       8.155
+      ],
+      "orientation": [
+       [
+        1.0,
+        0.0,
+        0.0
+       ],
+       [
+        0.0,
+        1.0,
+        0.0
+       ],
+       [
+        0.0,
+        0.0,
+        1.0
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.3,
+     0.28,
+     0.19
+    ],
+    "Color": [
+     0.6588,
+     0.902,
+     0.8118
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Area_HotelWing",
+   "className": "Part",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -15.0,
        0.295,
        10.6
       ],
@@ -5109,6 +5256,55 @@
     "TopSurface": "Smooth",
     "BottomSurface": "Smooth",
     "Shape": "Cylinder"
+   }
+  },
+  {
+   "name": "CleanACat_Area_HotelWing",
+   "className": "Part",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -21.0,
+       6.16,
+       8.155
+      ],
+      "orientation": [
+       [
+        1.0,
+        0.0,
+        0.0
+       ],
+       [
+        0.0,
+        1.0,
+        0.0
+       ],
+       [
+        0.0,
+        0.0,
+        1.0
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.3,
+     0.28,
+     0.19
+    ],
+    "Color": [
+     0.9647,
+     0.8745,
+     0.6275
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
    }
   },
   {
@@ -10093,7 +10289,7 @@
        "CFrame": {
         "position": [
          -17.4,
-         0.145,
+         0.1365,
          7.65
         ],
         "orientation": [
@@ -10116,7 +10312,7 @@
        }
       },
       "Size": [
-       0.12,
+       0.137,
        0.6,
        0.6
       ],
@@ -10242,7 +10438,7 @@
        "CFrame": {
         "position": [
          -12.6,
-         0.145,
+         0.1365,
          7.65
         ],
         "orientation": [
@@ -10265,7 +10461,7 @@
        }
       },
       "Size": [
-       0.12,
+       0.137,
        0.6,
        0.6
       ],
@@ -12084,6 +12280,104 @@
        0.225,
        0.135,
        0.2
+      ],
+      "Color": [
+       0.949,
+       0.7569,
+       0.3059
+      ],
+      "Material": "SmoothPlastic",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     }
+    },
+    {
+     "name": "CleanACat_Area_HotelWing_Room3Lock_Decor",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         -12.67,
+         0.83,
+         7.46
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          1.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.0,
+          1.0
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.12,
+       0.16,
+       0.28
+      ],
+      "Color": [
+       0.949,
+       0.7569,
+       0.3059
+      ],
+      "Material": "SmoothPlastic",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     }
+    },
+    {
+     "name": "CleanACat_Area_HotelWing_Room3Lock_Decor",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         -17.33,
+         2.53,
+         7.46
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          1.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.0,
+          1.0
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.12,
+       0.16,
+       0.28
       ],
       "Color": [
        0.949,
@@ -12294,6 +12588,104 @@
       "TopSurface": "Smooth",
       "BottomSurface": "Smooth"
      }
+    },
+    {
+     "name": "CleanACat_Area_HotelWing_Room3Lock_Decor",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         -15.225,
+         1.35,
+         7.555
+        ],
+        "orientation": [
+         [
+          0.2775,
+          0.4946,
+          -0.8236
+         ],
+         [
+          0.0,
+          0.8573,
+          0.5148
+         ],
+         [
+          0.9607,
+          -0.1429,
+          0.2379
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.04,
+       0.9098,
+       0.04
+      ],
+      "Color": [
+       0.6627,
+       0.6863,
+       0.7216
+      ],
+      "Material": "SmoothPlastic",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": true,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     }
+    },
+    {
+     "name": "CleanACat_Area_HotelWing_Room3Lock_Decor",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         -14.775,
+         1.35,
+         7.555
+        ],
+        "orientation": [
+         [
+          0.2775,
+          -0.4946,
+          0.8236
+         ],
+         [
+          0.0,
+          0.8573,
+          0.5148
+         ],
+         [
+          -0.9607,
+          -0.1429,
+          0.2379
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.04,
+       0.9098,
+       0.04
+      ],
+      "Color": [
+       0.6627,
+       0.6863,
+       0.7216
+      ],
+      "Material": "SmoothPlastic",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": true,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     }
     }
    ],
    "properties": {
@@ -12419,7 +12811,7 @@
        "CFrame": {
         "position": [
          -23.4,
-         0.145,
+         0.1365,
          7.65
         ],
         "orientation": [
@@ -12442,7 +12834,7 @@
        }
       },
       "Size": [
-       0.12,
+       0.137,
        0.6,
        0.6
       ],
@@ -12568,7 +12960,7 @@
        "CFrame": {
         "position": [
          -18.6,
-         0.145,
+         0.1365,
          7.65
         ],
         "orientation": [
@@ -12591,7 +12983,7 @@
        }
       },
       "Size": [
-       0.12,
+       0.137,
        0.6,
        0.6
       ],
@@ -14410,6 +14802,104 @@
        0.225,
        0.135,
        0.2
+      ],
+      "Color": [
+       0.949,
+       0.7569,
+       0.3059
+      ],
+      "Material": "SmoothPlastic",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     }
+    },
+    {
+     "name": "CleanACat_Area_HotelWing_Room4Lock_Decor",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         -18.67,
+         0.83,
+         7.46
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          1.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.0,
+          1.0
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.12,
+       0.16,
+       0.28
+      ],
+      "Color": [
+       0.949,
+       0.7569,
+       0.3059
+      ],
+      "Material": "SmoothPlastic",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     }
+    },
+    {
+     "name": "CleanACat_Area_HotelWing_Room4Lock_Decor",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         -23.33,
+         2.53,
+         7.46
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          1.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.0,
+          1.0
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.12,
+       0.16,
+       0.28
       ],
       "Color": [
        0.949,
@@ -14620,6 +15110,104 @@
       "TopSurface": "Smooth",
       "BottomSurface": "Smooth"
      }
+    },
+    {
+     "name": "CleanACat_Area_HotelWing_Room4Lock_Decor",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         -21.225,
+         1.35,
+         7.555
+        ],
+        "orientation": [
+         [
+          0.2775,
+          0.4946,
+          -0.8236
+         ],
+         [
+          0.0,
+          0.8573,
+          0.5148
+         ],
+         [
+          0.9607,
+          -0.1429,
+          0.2379
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.04,
+       0.9098,
+       0.04
+      ],
+      "Color": [
+       0.6627,
+       0.6863,
+       0.7216
+      ],
+      "Material": "SmoothPlastic",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": true,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     }
+    },
+    {
+     "name": "CleanACat_Area_HotelWing_Room4Lock_Decor",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         -20.775,
+         1.35,
+         7.555
+        ],
+        "orientation": [
+         [
+          0.2775,
+          -0.4946,
+          0.8236
+         ],
+         [
+          0.0,
+          0.8573,
+          0.5148
+         ],
+         [
+          -0.9607,
+          -0.1429,
+          0.2379
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.04,
+       0.9098,
+       0.04
+      ],
+      "Color": [
+       0.6627,
+       0.6863,
+       0.7216
+      ],
+      "Material": "SmoothPlastic",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": true,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     }
     }
    ],
    "properties": {
@@ -14745,7 +15333,7 @@
        "CFrame": {
         "position": [
          0.6,
-         0.145,
+         0.1365,
          7.65
         ],
         "orientation": [
@@ -14768,7 +15356,7 @@
        }
       },
       "Size": [
-       0.12,
+       0.137,
        0.6,
        0.6
       ],
@@ -14894,7 +15482,7 @@
        "CFrame": {
         "position": [
          5.4,
-         0.145,
+         0.1365,
          7.65
         ],
         "orientation": [
@@ -14917,7 +15505,7 @@
        }
       },
       "Size": [
-       0.12,
+       0.137,
        0.6,
        0.6
       ],
@@ -16736,6 +17324,104 @@
        0.225,
        0.135,
        0.2
+      ],
+      "Color": [
+       0.949,
+       0.7569,
+       0.3059
+      ],
+      "Material": "SmoothPlastic",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     }
+    },
+    {
+     "name": "CleanACat_Area_HotelWing_Room5Lock_Decor",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         5.33,
+         0.83,
+         7.46
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          1.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.0,
+          1.0
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.12,
+       0.16,
+       0.28
+      ],
+      "Color": [
+       0.949,
+       0.7569,
+       0.3059
+      ],
+      "Material": "SmoothPlastic",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     }
+    },
+    {
+     "name": "CleanACat_Area_HotelWing_Room5Lock_Decor",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         0.67,
+         2.53,
+         7.46
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          1.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.0,
+          1.0
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.12,
+       0.16,
+       0.28
       ],
       "Color": [
        0.949,
@@ -16946,6 +17632,104 @@
       "TopSurface": "Smooth",
       "BottomSurface": "Smooth"
      }
+    },
+    {
+     "name": "CleanACat_Area_HotelWing_Room5Lock_Decor",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         2.775,
+         1.35,
+         7.555
+        ],
+        "orientation": [
+         [
+          0.2775,
+          0.4946,
+          -0.8236
+         ],
+         [
+          0.0,
+          0.8573,
+          0.5148
+         ],
+         [
+          0.9607,
+          -0.1429,
+          0.2379
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.04,
+       0.9098,
+       0.04
+      ],
+      "Color": [
+       0.6627,
+       0.6863,
+       0.7216
+      ],
+      "Material": "SmoothPlastic",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": true,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     }
+    },
+    {
+     "name": "CleanACat_Area_HotelWing_Room5Lock_Decor",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         3.225,
+         1.35,
+         7.555
+        ],
+        "orientation": [
+         [
+          0.2775,
+          -0.4946,
+          0.8236
+         ],
+         [
+          0.0,
+          0.8573,
+          0.5148
+         ],
+         [
+          -0.9607,
+          -0.1429,
+          0.2379
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.04,
+       0.9098,
+       0.04
+      ],
+      "Color": [
+       0.6627,
+       0.6863,
+       0.7216
+      ],
+      "Material": "SmoothPlastic",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": true,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     }
     }
    ],
    "properties": {
@@ -17071,7 +17855,7 @@
        "CFrame": {
         "position": [
          -29.4,
-         0.145,
+         0.1365,
          7.65
         ],
         "orientation": [
@@ -17094,7 +17878,7 @@
        }
       },
       "Size": [
-       0.12,
+       0.137,
        0.6,
        0.6
       ],
@@ -17220,7 +18004,7 @@
        "CFrame": {
         "position": [
          -24.6,
-         0.145,
+         0.1365,
          7.65
         ],
         "orientation": [
@@ -17243,7 +18027,7 @@
        }
       },
       "Size": [
-       0.12,
+       0.137,
        0.6,
        0.6
       ],
@@ -19062,6 +19846,104 @@
        0.225,
        0.135,
        0.2
+      ],
+      "Color": [
+       0.949,
+       0.7569,
+       0.3059
+      ],
+      "Material": "SmoothPlastic",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     }
+    },
+    {
+     "name": "CleanACat_Area_HotelWing_Room6Lock_Decor",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         -24.67,
+         0.83,
+         7.46
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          1.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.0,
+          1.0
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.12,
+       0.16,
+       0.28
+      ],
+      "Color": [
+       0.949,
+       0.7569,
+       0.3059
+      ],
+      "Material": "SmoothPlastic",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     }
+    },
+    {
+     "name": "CleanACat_Area_HotelWing_Room6Lock_Decor",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         -29.33,
+         2.53,
+         7.46
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          1.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.0,
+          1.0
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.12,
+       0.16,
+       0.28
       ],
       "Color": [
        0.949,
@@ -19272,6 +20154,104 @@
       "TopSurface": "Smooth",
       "BottomSurface": "Smooth"
      }
+    },
+    {
+     "name": "CleanACat_Area_HotelWing_Room6Lock_Decor",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         -27.225,
+         1.35,
+         7.555
+        ],
+        "orientation": [
+         [
+          0.2775,
+          0.4946,
+          -0.8236
+         ],
+         [
+          0.0,
+          0.8573,
+          0.5148
+         ],
+         [
+          0.9607,
+          -0.1429,
+          0.2379
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.04,
+       0.9098,
+       0.04
+      ],
+      "Color": [
+       0.6627,
+       0.6863,
+       0.7216
+      ],
+      "Material": "SmoothPlastic",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": true,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     }
+    },
+    {
+     "name": "CleanACat_Area_HotelWing_Room6Lock_Decor",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         -26.775,
+         1.35,
+         7.555
+        ],
+        "orientation": [
+         [
+          0.2775,
+          -0.4946,
+          0.8236
+         ],
+         [
+          0.0,
+          0.8573,
+          0.5148
+         ],
+         [
+          -0.9607,
+          -0.1429,
+          0.2379
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.04,
+       0.9098,
+       0.04
+      ],
+      "Color": [
+       0.6627,
+       0.6863,
+       0.7216
+      ],
+      "Material": "SmoothPlastic",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": true,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     }
     }
    ],
    "properties": {
@@ -19397,7 +20377,7 @@
        "CFrame": {
         "position": [
          6.6,
-         0.145,
+         0.1365,
          7.65
         ],
         "orientation": [
@@ -19420,7 +20400,7 @@
        }
       },
       "Size": [
-       0.12,
+       0.137,
        0.6,
        0.6
       ],
@@ -19546,7 +20526,7 @@
        "CFrame": {
         "position": [
          11.4,
-         0.145,
+         0.1365,
          7.65
         ],
         "orientation": [
@@ -19569,7 +20549,7 @@
        }
       },
       "Size": [
-       0.12,
+       0.137,
        0.6,
        0.6
       ],
@@ -21388,6 +22368,104 @@
        0.225,
        0.135,
        0.2
+      ],
+      "Color": [
+       0.949,
+       0.7569,
+       0.3059
+      ],
+      "Material": "SmoothPlastic",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     }
+    },
+    {
+     "name": "CleanACat_Area_HotelWing_Room7Lock_Decor",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         11.33,
+         0.83,
+         7.46
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          1.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.0,
+          1.0
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.12,
+       0.16,
+       0.28
+      ],
+      "Color": [
+       0.949,
+       0.7569,
+       0.3059
+      ],
+      "Material": "SmoothPlastic",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     }
+    },
+    {
+     "name": "CleanACat_Area_HotelWing_Room7Lock_Decor",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         6.67,
+         2.53,
+         7.46
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          1.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.0,
+          1.0
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.12,
+       0.16,
+       0.28
       ],
       "Color": [
        0.949,
@@ -21598,6 +22676,104 @@
       "TopSurface": "Smooth",
       "BottomSurface": "Smooth"
      }
+    },
+    {
+     "name": "CleanACat_Area_HotelWing_Room7Lock_Decor",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         8.775,
+         1.35,
+         7.555
+        ],
+        "orientation": [
+         [
+          0.2775,
+          0.4946,
+          -0.8236
+         ],
+         [
+          0.0,
+          0.8573,
+          0.5148
+         ],
+         [
+          0.9607,
+          -0.1429,
+          0.2379
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.04,
+       0.9098,
+       0.04
+      ],
+      "Color": [
+       0.6627,
+       0.6863,
+       0.7216
+      ],
+      "Material": "SmoothPlastic",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": true,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     }
+    },
+    {
+     "name": "CleanACat_Area_HotelWing_Room7Lock_Decor",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         9.225,
+         1.35,
+         7.555
+        ],
+        "orientation": [
+         [
+          0.2775,
+          -0.4946,
+          0.8236
+         ],
+         [
+          0.0,
+          0.8573,
+          0.5148
+         ],
+         [
+          -0.9607,
+          -0.1429,
+          0.2379
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.04,
+       0.9098,
+       0.04
+      ],
+      "Color": [
+       0.6627,
+       0.6863,
+       0.7216
+      ],
+      "Material": "SmoothPlastic",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": true,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     }
     }
    ],
    "properties": {
@@ -21723,7 +22899,7 @@
        "CFrame": {
         "position": [
          -35.4,
-         0.145,
+         0.1365,
          7.65
         ],
         "orientation": [
@@ -21746,7 +22922,7 @@
        }
       },
       "Size": [
-       0.12,
+       0.137,
        0.6,
        0.6
       ],
@@ -21872,7 +23048,7 @@
        "CFrame": {
         "position": [
          -30.6,
-         0.145,
+         0.1365,
          7.65
         ],
         "orientation": [
@@ -21895,7 +23071,7 @@
        }
       },
       "Size": [
-       0.12,
+       0.137,
        0.6,
        0.6
       ],
@@ -23736,6 +24912,104 @@
       "CFrame": {
        "CFrame": {
         "position": [
+         -30.67,
+         0.83,
+         7.46
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          1.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.0,
+          1.0
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.12,
+       0.16,
+       0.28
+      ],
+      "Color": [
+       0.949,
+       0.7569,
+       0.3059
+      ],
+      "Material": "SmoothPlastic",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     }
+    },
+    {
+     "name": "CleanACat_Area_HotelWing_Room8Lock_Decor",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         -35.33,
+         2.53,
+         7.46
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          1.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.0,
+          1.0
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.12,
+       0.16,
+       0.28
+      ],
+      "Color": [
+       0.949,
+       0.7569,
+       0.3059
+      ],
+      "Material": "SmoothPlastic",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     }
+    },
+    {
+     "name": "CleanACat_Area_HotelWing_Room8Lock_Decor",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
          -33.0,
          0.7,
          7.625
@@ -23924,6 +25198,104 @@
       "TopSurface": "Smooth",
       "BottomSurface": "Smooth"
      }
+    },
+    {
+     "name": "CleanACat_Area_HotelWing_Room8Lock_Decor",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         -33.225,
+         1.35,
+         7.555
+        ],
+        "orientation": [
+         [
+          0.2775,
+          0.4946,
+          -0.8236
+         ],
+         [
+          0.0,
+          0.8573,
+          0.5148
+         ],
+         [
+          0.9607,
+          -0.1429,
+          0.2379
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.04,
+       0.9098,
+       0.04
+      ],
+      "Color": [
+       0.6627,
+       0.6863,
+       0.7216
+      ],
+      "Material": "SmoothPlastic",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": true,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     }
+    },
+    {
+     "name": "CleanACat_Area_HotelWing_Room8Lock_Decor",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         -32.775,
+         1.35,
+         7.555
+        ],
+        "orientation": [
+         [
+          0.2775,
+          -0.4946,
+          0.8236
+         ],
+         [
+          0.0,
+          0.8573,
+          0.5148
+         ],
+         [
+          -0.9607,
+          -0.1429,
+          0.2379
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.04,
+       0.9098,
+       0.04
+      ],
+      "Color": [
+       0.6627,
+       0.6863,
+       0.7216
+      ],
+      "Material": "SmoothPlastic",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": true,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     }
     }
    ],
    "properties": {
@@ -23970,7 +25342,7 @@
        "CFrame": {
         "position": [
          -17.2,
-         0.426,
+         0.378,
          9.0
         ],
         "orientation": [
@@ -24013,7 +25385,7 @@
       "PivotOffset": {
        "CFrame": {
         "position": [
-         -0.426,
+         -0.378,
          -17.2,
          -9.0
         ],
@@ -24049,7 +25421,7 @@
        "CFrame": {
         "position": [
          -13.2555,
-         1.41,
+         1.385,
          9.7851
         ],
         "orientation": [
@@ -24098,7 +25470,7 @@
        "CFrame": {
         "position": [
          -12.3158,
-         1.41,
+         1.385,
          9.443
         ],
         "orientation": [
@@ -24147,7 +25519,7 @@
        "CFrame": {
         "position": [
          -13.4842,
-         1.41,
+         1.385,
          9.157
         ],
         "orientation": [
@@ -24196,7 +25568,7 @@
        "CFrame": {
         "position": [
          -12.5445,
-         1.41,
+         1.385,
          8.8149
         ],
         "orientation": [
@@ -24245,7 +25617,7 @@
        "CFrame": {
         "position": [
          -13.0843,
-         0.76,
+         0.735,
          8.7937
         ],
         "orientation": [
@@ -24294,7 +25666,7 @@
        "CFrame": {
         "position": [
          -13.0251,
-         1.41,
+         1.385,
          8.9562
         ],
         "orientation": [
@@ -24343,7 +25715,7 @@
        "CFrame": {
         "position": [
          -12.966,
-         2.06,
+         2.035,
          9.1187
         ],
         "orientation": [
@@ -24392,7 +25764,7 @@
        "CFrame": {
         "position": [
          -12.9,
-         2.74,
+         2.715,
          9.3
         ],
         "orientation": [
@@ -24441,7 +25813,7 @@
        "CFrame": {
         "position": [
          -17.2,
-         0.416,
+         0.368,
          9.0
         ],
         "orientation": [
@@ -24491,7 +25863,7 @@
        "CFrame": {
         "position": [
          -17.2,
-         0.766,
+         0.718,
          9.0
         ],
         "orientation": [
@@ -24541,7 +25913,7 @@
        "CFrame": {
         "position": [
          -16.8707,
-         0.616,
+         0.568,
          8.8375
         ],
         "orientation": [
@@ -24590,7 +25962,7 @@
        "CFrame": {
         "position": [
          -17.2,
-         1.056,
+         1.008,
          9.0
         ],
         "orientation": [
@@ -24639,7 +26011,7 @@
        "CFrame": {
         "position": [
          -17.36,
-         0.926,
+         0.878,
          9.2771
         ],
         "orientation": [
@@ -24688,7 +26060,7 @@
        "CFrame": {
         "position": [
          -17.04,
-         0.926,
+         0.878,
          8.7229
         ],
         "orientation": [
@@ -24737,7 +26109,7 @@
        "CFrame": {
         "position": [
          -16.9,
-         0.24,
+         0.13,
          10.8
         ],
         "orientation": [
@@ -24786,7 +26158,7 @@
        "CFrame": {
         "position": [
          -17.3,
-         0.37,
+         0.235,
          11.1
         ],
         "orientation": [
@@ -24872,7 +26244,7 @@
        "CFrame": {
         "position": [
          -23.2,
-         0.426,
+         0.378,
          9.0
         ],
         "orientation": [
@@ -24915,7 +26287,7 @@
       "PivotOffset": {
        "CFrame": {
         "position": [
-         -0.426,
+         -0.378,
          -23.2,
          -9.0
         ],
@@ -24951,7 +26323,7 @@
        "CFrame": {
         "position": [
          -19.2555,
-         1.41,
+         1.385,
          9.7851
         ],
         "orientation": [
@@ -25000,7 +26372,7 @@
        "CFrame": {
         "position": [
          -18.3158,
-         1.41,
+         1.385,
          9.443
         ],
         "orientation": [
@@ -25049,7 +26421,7 @@
        "CFrame": {
         "position": [
          -19.4842,
-         1.41,
+         1.385,
          9.157
         ],
         "orientation": [
@@ -25098,7 +26470,7 @@
        "CFrame": {
         "position": [
          -18.5445,
-         1.41,
+         1.385,
          8.8149
         ],
         "orientation": [
@@ -25147,7 +26519,7 @@
        "CFrame": {
         "position": [
          -19.0843,
-         0.76,
+         0.735,
          8.7937
         ],
         "orientation": [
@@ -25196,7 +26568,7 @@
        "CFrame": {
         "position": [
          -19.0251,
-         1.41,
+         1.385,
          8.9562
         ],
         "orientation": [
@@ -25245,7 +26617,7 @@
        "CFrame": {
         "position": [
          -18.966,
-         2.06,
+         2.035,
          9.1187
         ],
         "orientation": [
@@ -25294,7 +26666,7 @@
        "CFrame": {
         "position": [
          -18.9,
-         2.74,
+         2.715,
          9.3
         ],
         "orientation": [
@@ -25343,7 +26715,7 @@
        "CFrame": {
         "position": [
          -23.2,
-         0.416,
+         0.368,
          9.0
         ],
         "orientation": [
@@ -25393,7 +26765,7 @@
        "CFrame": {
         "position": [
          -23.2,
-         0.766,
+         0.718,
          9.0
         ],
         "orientation": [
@@ -25443,7 +26815,7 @@
        "CFrame": {
         "position": [
          -23.1588,
-         0.616,
+         0.568,
          8.6351
         ],
         "orientation": [
@@ -25492,7 +26864,7 @@
        "CFrame": {
         "position": [
          -23.2,
-         1.056,
+         1.008,
          9.0
         ],
         "orientation": [
@@ -25541,7 +26913,7 @@
        "CFrame": {
         "position": [
          -23.2556,
-         0.926,
+         0.878,
          9.3151
         ],
         "orientation": [
@@ -25590,7 +26962,7 @@
        "CFrame": {
         "position": [
          -23.1444,
-         0.926,
+         0.878,
          8.6849
         ],
         "orientation": [
@@ -25639,7 +27011,7 @@
        "CFrame": {
         "position": [
          -22.9,
-         0.24,
+         0.13,
          10.8
         ],
         "orientation": [
@@ -25688,7 +27060,7 @@
        "CFrame": {
         "position": [
          -23.3,
-         0.37,
+         0.235,
          11.1
         ],
         "orientation": [

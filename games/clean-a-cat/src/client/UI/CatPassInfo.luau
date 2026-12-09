@@ -1,0 +1,173 @@
+--!strict
+-- CatPassInfo: the row at the top of the CatPass window that says what the pass is, in pictures (switch catPassInfo,
+-- issue 2315; CatPassInfoViewRules). A quest and a washed cat give paws, the paws fill a level, each level gives a
+-- reward, and the Paid crown while it can be bought; on a big screen a plain sentence under it. Looks only: nothing
+-- in it is a button, and it never opens anything.
+--
+--   CatPassInfo.build(body)          makes the row once in the window's body and returns its parts
+--   CatPassInfo.apply(parts, look)   shows or hides it at the window's sizes (CatPassWindow's redraw)
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local CatPassInfoViewRules = require(Shared:WaitForChild("CatPassInfoViewRules"))
+
+local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
+local Kit = require(script.Parent:WaitForChild("Kit"))
+
+local CatPassInfo = {}
+
+local STRIP_FILL = Color3.fromHex("FFF9EF")
+local PAID_FILL, PAID_EDGE = Color3.fromHex("FFF3C4"), Color3.fromHex("F2B01E")
+
+export type Parts = {
+	frame: Frame,
+	row: Frame,
+	list: UIListLayout,
+	line: TextLabel,
+}
+
+export type Look = {
+	shown: boolean,
+	paidOn: boolean,
+	levels: number,
+	height: number, -- design px of the picture row
+	text: number, -- the numbers' text size
+	lineText: number, -- the sentence's text size; 0 hides the sentence (a short screen)
+	gap: number,
+}
+
+local function frame(name: string, parent: Instance): Frame
+	local f = Instance.new("Frame")
+	f.Name = name
+	f.BackgroundTransparency = 1
+	f.BorderSizePixel = 0
+	f.Parent = parent
+	return f
+end
+
+-- A small ink chevron pointing right, from two bars: an arrow without a glyph.
+local function arrow(parent: Instance, order: number, side: number)
+	local holder = frame("Arrow", parent)
+	holder.LayoutOrder = order
+	holder.Size = UDim2.fromOffset(math.floor(side * 0.5), side)
+	local length = math.floor(side * 0.32)
+	local thick = math.max(3, math.floor(side * 0.09))
+	for i, turn in { 45, -45 } do
+		local bar = frame(`Bar{i}`, holder)
+		bar.BackgroundTransparency = 0
+		bar.BackgroundColor3 = Kit.INK_SOFT
+		bar.AnchorPoint = Vector2.new(0.5, 0.5)
+		bar.Size = UDim2.fromOffset(length, thick)
+		bar.Rotation = turn
+		-- each bar's right end meets the other's at the chevron's point
+		local reach = length * 0.35
+		bar.Position = UDim2.new(0.5, 0, 0.5, if i == 1 then -reach else reach)
+		Kit.corner(bar, UDim.new(0.5, 0))
+	end
+end
+
+local function drawStep(
+	step: CatPassInfoViewRules.Step,
+	parent: Instance,
+	order: number,
+	look: Look
+)
+	local chip = frame(`Step{order}`, parent)
+	chip.LayoutOrder = order
+	chip:SetAttribute("Hint", step.says)
+	local pic = look.height - 6
+	local wordsW = math.ceil(look.text * (#step.words * 0.62 + 0.6))
+	chip.Size = UDim2.fromOffset(pic + 4 + wordsW + (if step.paid then 14 else 0), look.height)
+	if step.paid then
+		chip.BackgroundTransparency = 0
+		chip.BackgroundColor3 = PAID_FILL
+		Kit.corner(chip, UDim.new(0, 12))
+		local edge = Kit.stroke(chip, 3)
+		edge.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+		edge.Color = PAID_EDGE
+	end
+	local holder = frame("Pic", chip)
+	holder.AnchorPoint = Vector2.new(0, 0.5)
+	holder.Position = UDim2.new(0, if step.paid then 7 else 0, 0.5, 0)
+	holder.Size = UDim2.fromOffset(pic, pic)
+	Icons.draw(step.icon, holder)
+	local words = Kit.outlined("Words", chip)
+	words.AnchorPoint = Vector2.new(0, 0.5)
+	words.Position = UDim2.new(0, pic + 4 + (if step.paid then 7 else 0), 0.5, 0)
+	words.Size = UDim2.fromOffset(wordsW, look.height)
+	words.TextSize = look.text
+	words.TextXAlignment = Enum.TextXAlignment.Left
+	words.Text = step.words
+end
+
+function CatPassInfo.build(body: Instance): Parts
+	local holder = frame("Info", body)
+	holder.LayoutOrder = 1
+	holder.Visible = false
+	holder.BackgroundTransparency = 0
+	holder.BackgroundColor3 = STRIP_FILL
+	holder.AutomaticSize = Enum.AutomaticSize.Y
+	holder.Size = UDim2.fromScale(1, 0)
+	Kit.corner(holder, UDim.new(0, 14))
+	local edge = Kit.stroke(holder, 2)
+	edge.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	edge.Color = Kit.line()
+	local pad = Instance.new("UIPadding")
+	pad.PaddingTop, pad.PaddingBottom = UDim.new(0, 4), UDim.new(0, 4)
+	pad.PaddingLeft, pad.PaddingRight = UDim.new(0, 8), UDim.new(0, 8)
+	pad.Parent = holder
+	local stack = Instance.new("UIListLayout")
+	stack.SortOrder = Enum.SortOrder.LayoutOrder
+	stack.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	stack.Padding = UDim.new(0, 2)
+	stack.Parent = holder
+
+	local row = frame("Steps", holder)
+	row.LayoutOrder = 1
+	local list = Instance.new("UIListLayout")
+	list.FillDirection = Enum.FillDirection.Horizontal
+	list.SortOrder = Enum.SortOrder.LayoutOrder
+	list.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	list.VerticalAlignment = Enum.VerticalAlignment.Center
+	list.Parent = row
+
+	local line = Instance.new("TextLabel")
+	line.Name = "Line"
+	line.LayoutOrder = 2
+	line.BackgroundTransparency = 1
+	line.FontFace = Kit.BODY_FACE
+	line.TextColor3 = Kit.INK_SOFT
+	line.TextWrapped = true
+	line.Size = UDim2.fromScale(1, 0)
+	line.AutomaticSize = Enum.AutomaticSize.Y
+	line.Parent = holder
+	return { frame = holder, row = row, list = list, line = line }
+end
+
+function CatPassInfo.apply(parts: Parts, look: Look)
+	parts.frame.Visible = look.shown
+	if not look.shown then
+		return
+	end
+	for _, child in parts.row:GetChildren() do
+		if child:IsA("GuiObject") then
+			child:Destroy()
+		end
+	end
+	parts.row.Size = UDim2.new(1, 0, 0, look.height)
+	parts.list.Padding = UDim.new(0, look.gap)
+	local order = 0
+	for _, step in CatPassInfoViewRules.steps(look.paidOn) do
+		order += 1
+		drawStep(step, parts.row, order, look)
+		if step.arrow then
+			order += 1
+			arrow(parts.row, order, look.height)
+		end
+	end
+	parts.line.Visible = look.lineText > 0
+	parts.line.TextSize = math.max(look.lineText, 14)
+	parts.line.Text = CatPassInfoViewRules.line(look.levels, look.paidOn)
+end
+
+return CatPassInfo
