@@ -20,6 +20,7 @@ local LiveFlags = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild(
 
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
+local MenuIcons = require(script.Parent:WaitForChild("MenuIcons"))
 
 local WindowTabs = {}
 
@@ -156,7 +157,7 @@ local function tabButton(
 	pic.Size = UDim2.fromScale(0.74, 0.74)
 	pic.ZIndex = 22
 	pic.Parent = face
-	Icons.draw(tab.icon, pic)
+	Icons.draw(MenuIcons.icon(tab.window, tab.icon), pic) -- (menuIcons) a merged menu's own picture
 	local check = waitingFn
 	if check and not lit and check(tab.window) then
 		local alert = Instance.new("TextLabel")
