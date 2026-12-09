@@ -324,6 +324,15 @@ function HotelRules.areaAsset(
 	return HotelRules.AREA_ASSET
 end
 
+-- (hotelWing, issue 2547) The VIP doorway's wall piece: the one lined on its back like the wing's hall while the wing
+-- stands behind it (`wingStands`) and `has` finds it in Assets, else the plain piece.
+function HotelRules.fillAsset(wingStands: boolean, has: (name: string) -> boolean): string
+	if wingStands and has(SpaLayout.VIP_FILL_WING_ASSET) then
+		return SpaLayout.VIP_FILL_WING_ASSET
+	end
+	return SpaLayout.VIP_FILL_ASSET
+end
+
 -- How many rooms take guests: 2, then 3 with HotelRoom3 built, 4 with HotelRoom4 too.
 function HotelRules.rooms(stations: { [string]: boolean }): number
 	local rooms = HotelRules.START_ROOMS

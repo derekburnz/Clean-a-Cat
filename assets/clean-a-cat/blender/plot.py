@@ -745,6 +745,100 @@ def _wall_decor(b, show=None):
         _wall_round(b, "back", bx + dx, F + DOOR_H + 1.2 + dz, 0.14, mid, "spa_cream", k=3 + j, segments=8)
 
 
+# The room's shell, finished at every tier (issue 2507: the 2325 pass gave the walls a wainscot and the ceiling beams,
+# but a new spa still read as a bare box). What a player buys or earns stays out of it: the wallpaper, the rug, the
+# plants, the chandelier and the wall art are builds or tier pieces (#1993, the start stays plain), so this is only
+# what a builder would have finished before opening: a cream ceiling, white posts under the beams with a corner board
+# in each corner, and outside a mint plinth, a white cornice under the roof and a white post at each front corner.
+POST_W = 0.5                      # a post's width along the wall
+POST_OUT = 0.1                    # how far a post's face stands off the wall: under the crown's lower step (0.13)
+POST_SINK = 0.05                  # how far its back goes into the wall, deeper than every other wall piece's back
+CEILING = (11.90, 11.99)          # the ceiling board's underside and top above the floor (the roof's underside 11.97)
+
+
+def _side_post(b, wall, y, w, z0, z1, k=0):
+    sx = 1 if wall == "left" else -1
+    xw = ROOM_X[0] if wall == "left" else ROOM_X[1]
+    t = POST_OUT + POST_SINK + 0.003 * k
+    b.box_base((xw + sx * (t / 2 - POST_SINK - 0.003 * k), y, FLOOR + z0), (t, w, z1 - z0), "offwhite", bevel=False)
+
+
+def _back_post(b, x, w, z0, z1):
+    t = POST_OUT + POST_SINK
+    b.box_base((x, ROOM_Y[1] - (t / 2 - POST_SINK), FLOOR + z0), (w, t, z1 - z0), "offwhite", bevel=False)
+
+
+def back_posts():
+    """The back wall's posts (their x): 1.5 clear of each back door's edge, past the door's own frame, and one in
+    the middle of a run longer than 14."""
+    x0, x1 = ROOM_X
+    out = []
+    for a, c in ((x0, BACK_DOOR[0]), (BACK_DOOR[1], VIP_DOOR[0]), (VIP_DOOR[1], x1)):
+        if a != x0:
+            out.append(a + 1.5)
+        if c != x1:
+            out.append(c - 1.5)
+        lo = a + (1.5 if a != x0 else 0.0)
+        hi = c - (1.5 if c != x1 else 0.0)
+        if hi - lo > 14.0:
+            out.append((lo + hi) / 2)
+    return sorted(out)
+
+
+def _ceiling(b):
+    """A cream ceiling board under the mint roof (`_Ceiling_Decor`, its own object so a roofless picture can leave it
+    out): 0.045 into every wall, its top 0.02 into the roof. The beams, the lamp cords and a chandelier's plate (0.07
+    of it shows) go through it."""
+    x0, x1 = ROOM_X
+    y0, y1 = ROOM_Y
+    za, zb = CEILING
+    b.box_base(((x0 + x1) / 2, (y0 + y1) / 2, FLOOR + za), (x1 - x0 + 0.09, y1 - y0 + 0.09, zb - za), "spa_cream",
+               bevel=False)
+
+
+def _shell(b):
+    """The finished room shell inside (`_Shell_Decor`): the posts under the beams and the corner boards."""
+    F = FLOOR
+    y0, y1 = ROOM_Y
+    bottom = 2.6                                       # every post starts inside the cap rail (2.44 to 2.70)
+    bracket = WALL_H - BEAM[1] - 0.3                   # the beam brackets' underside: the posts carry them
+    for wall in ("left", "right"):
+        for y in beam_rows():
+            _side_post(b, wall, y, POST_W, bottom, bracket + 0.16)
+        # a corner board at each end, up into the crown's lower step (11.29 to 11.47)
+        _side_post(b, wall, y0 + 0.24, 0.5, bottom + 0.02, WALL_H - CROWN_H - 0.08, k=1)
+        _side_post(b, wall, y1 - 0.24, 0.5, bottom + 0.02, WALL_H - CROWN_H - 0.08, k=1)
+    for x in back_posts():
+        _back_post(b, x, POST_W, bottom + 0.01, WALL_H - CROWN_H - 0.06)
+
+
+PLINTH = (-0.045, 1.1, 0.14)      # the front's plinth: bottom and top above the floor, and how far out it stands
+CORNICE = ((11.1, 11.32, 0.18), (11.3, 11.8, 0.3))   # the cornice's two steps: bottom, top, how far out
+
+
+def _facade(b):
+    """The shop front's finish outside (`_Facade_Decor`): a mint plinth along the foot of the front wall, broken at
+    the entrance inside its mint frame; a white cornice in two steps under the roof's edge; a white post at each
+    front corner, inside where tier 3's pearl pilasters stand (`_show_front3`), so those cover it whole; a white sill
+    under each glazed window."""
+    F = FLOOR
+    x0, x1 = ROOM_X
+    yw = ROOM_Y[0] - WALL_T                            # the front wall's outer face
+    t = WALL_T
+    z0, z1, out = PLINTH
+    for a, c in ((x0 - t - 0.1, ENTRANCE[0] - 0.27), (ENTRANCE[1] + 0.27, x1 + t + 0.1)):
+        b.box_base(((a + c) / 2, yw - (out - 0.04) / 2, F + z0), (c - a, out + 0.04, z1 - z0), "spa_mint", bevel=False)
+    for k, (za, zb, o) in enumerate(CORNICE):
+        w = x1 - x0 + 2 * t + 0.2 + 0.16 * k
+        b.box_base(((x0 + x1) / 2, yw - (o - 0.05) / 2, F + za), (w, o + 0.05, zb - za), "offwhite", bevel=False)
+    for x in (x0 - 0.35, x1 + 0.35):
+        b.box_base((x, yw - (0.22 - 0.05) / 2, F - 0.04), (0.8, 0.27, 11.54), "offwhite", bevel=False)
+    # a white sill under each glazed window, under its mint frame's bottom rail and further out than it
+    for a, c, sill, _top, _seat in _glazed():
+        b.box_base(((a + c) / 2, yw - (0.36 - 0.05) / 2, F + sill - 0.62), (c - a + 1.3, 0.41, 0.25), "offwhite",
+                   bevel=False)
+
+
 # What a new spa has only for show is in objects of its own (#1993, Derek 2026-12-07: "the spa/hotel should be
 # relatively plain and blank when you first start and you should upgrade it overtime"), named for the spa tier that
 # brings them (#1989, Design-Agent): `_Show_Tier2_Floor_Decor` the tub rug and the plants, `_Show_Tier2_Outside_Decor`
@@ -1041,7 +1135,8 @@ def build_plot(mat):
     name = NAME
     parts = [("", lambda b: (_floor(b), _yard(b))), ("_Wall", _walls), ("_WindowSeat", _window_seat),
              ("_Glass", _glass), ("_Roof", _roof), ("_Trim", _trim), ("_Bands", _bands),
-             ("_Tiles", _tiles), ("_Decor", _decor), ("_WallArt", _wall_art), ("_Glow", _glow),
+             ("_Tiles", _tiles), ("_Decor", _decor), ("_Shell_Decor", _shell), ("_Ceiling_Decor", _ceiling),
+             ("_Facade_Decor", _facade), ("_WallArt", _wall_art), ("_Glow", _glow),
              ("_Show_Tier2_Floor_Decor", _show_floor), ("_Show_Tier2_Outside_Decor", _show_outside),
              ("_Show_Tier2_Outside_Flowers", _flowers), ("_Show_Tier2_Outside_Glow", _show_outside_glow),
              ("_Show_Tier2_Walls_Decor", _show_walls2), ("_Show_Tier2_Outside_Canopy", _canopy), ("_Show_Tier2_Outside_Trim_Decor", lambda b: _trim(b, wood=True)),

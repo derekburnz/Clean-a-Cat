@@ -22,6 +22,8 @@ ink on yellow. Props are `_Decor` (not solid), the frame and the door collide. W
 is the Cat Hotel (hotel.py, #1050).
 
   CleanACat_Area_VipDoorFill     the wall piece that closes the VIP Room's doorway at SpotVipDoor (#1063).
+  CleanACat_Area_VipDoorFillWing the same with the hotel wing's lining on its back, so the wing's hall shows wall
+                                 there, not a doorway-shaped hole (#2547). The game draws it while the wing stands.
 """
 
 import math
@@ -215,9 +217,10 @@ def open_rbx_extras():
 
 FILL = "CleanACat_Area_VipDoorFill"
 FILL_W, WALL_T = 8.0, 1.0         # plot.VIP_DOOR's width and plot.WALL_T
+FILL_WING = FILL + "Wing"         # the same piece where the hotel wing stands behind it (issue 2547)
 
 
-def build_fill(mat):
+def build_fill(mat, wing=False, name=FILL):
     """The wall that closes the VIP Room's doorway (Derek, #1063: no VIP Room, one door at the back). Stands at the
     plot's SpotVipDoor (the middle of the opening, in the middle of the wall's thickness) and carries on the wall on
     both faces: cream, the mint band with its white cap rail inside, the pink band outside. A separate piece, so the
@@ -227,7 +230,10 @@ def build_fill(mat):
     b.box_base((0, 0, -0.05), (w, t, DOOR_H + 0.05), "spa_cream", bevel=False)
     b.box_base((0, -t / 2 - 0.08, -0.008), (w, 0.2, 2.5), "spa_mint", bevel=False)            # inside: the mint band
     b.box_base((0, -t / 2 - 0.12, 2.44), (w + 0.02, 0.3, 0.26), "offwhite", bevel=False)     # and its cap rail
-    b.box_base((0, t / 2 + 0.08, -0.016), (w, 0.2, 3.0), "spa_bubblegum", bevel=False)        # outside: the pink band
+    if not wing:
+        b.box_base((0, t / 2 + 0.08, -0.016), (w, 0.2, 3.0), "spa_bubblegum", bevel=False)    # outside: the pink band
+    else:
+        _wing_face(b, w, t)
     # issue 2325: the plot's wainscot carried across (plot._wainscot's back wall numbers): the deeper mint
     # baseboard, and a plank groove at each edge, where it covers the seam to the wall, and two between
     b.box_base((0, -t / 2 - 0.105, -0.012), (w + 0.024, 0.29, 0.44), "mint", bevel=False)
@@ -239,12 +245,36 @@ def build_fill(mat):
     d.cyl((0, y - 0.15, 5.95), 0.52, 0.06, "offwhite", segments=12, bevel=False, rot=_STAND)
     for dx, dz in ((-0.62, 0.52), (-0.22, 0.86), (0.22, 0.86), (0.62, 0.52)):
         d.cyl((dx, y - 0.15, 5.95 + dz), 0.2, 0.06, "offwhite", segments=8, bevel=False, rot=_STAND)
-    return [_tris(b.finalize(FILL, mat)), _tris(d.finalize(FILL + "_Decor", mat))]
+    return [_tris(b.finalize(name, mat)), _tris(d.finalize(name + "_Decor", mat))]
+
+
+def _wing_face(b, w, t):
+    """The hotel wing's side of the fill (issue 2547; Derek, 2026-12-09: "the hole in the wall from where there used to
+    be 2 back doors for the spa is still there"). The wing lines the spa wall's back face (hotel._wing_shell) but
+    leaves the old VIP doorway and 0.52 either side of it bare, so from the wing's hall the fill sat back in a
+    doorway-shaped hole with the outside pink band in it. This carries the wing's lining across that gap: the cream
+    lining up to over the door, the mint band and the white cap rail, each 0.01 deeper than the wing's own and 0.02
+    into the wing's runs at each end, their backs at their own depths in the wall so no two faces share a plane."""
+    half = w / 2 + 0.52 + 0.02                         # over the wing lining's gap (hotel: d2a - 0.52 .. d2b + 0.52)
+    face = t / 2                                       # the spa wall's back face (hotel.RY0)
+    top = DOOR_H + 0.64                                # into the wing's over-door piece (it starts at DOOR_H + 0.62)
+    lo = 0.07                                          # the wing's floor is 0.08 over the spa's
+    b.box_base((0, face + (0.25 - 0.04) / 2, lo), (2 * half, 0.25 + 0.04, top - lo), "spa_cream", bevel=False)
+    b.box_base((0, face + (0.41 - 0.07) / 2, -0.012), (2 * half - 0.01, 0.41 + 0.07, 2.512), "spa_mint",
+               bevel=False)
+    b.box_base((0, face + (0.47 - 0.1) / 2, 2.445), (2 * half - 0.02, 0.47 + 0.1, 0.264), "offwhite",
+               bevel=False)
+
+
+def build_fill_wing(mat):
+    """CleanACat_Area_VipDoorFillWing: the fill with the wing's lining on its back, drawn while the wing stands."""
+    return build_fill(mat, wing=True, name=FILL_WING)
 
 
 def fill_rbx_extras():
     return {"attributes": {"Fills": "SpotVipDoor"}}
 
 
-ASSETS = {LOCKED: (build_locked, 3200), OPEN: (build_open, 800), FILL: (build_fill, 400)}
-EXTRAS = {LOCKED: locked_rbx_extras, OPEN: open_rbx_extras, FILL: fill_rbx_extras}
+ASSETS = {LOCKED: (build_locked, 3200), OPEN: (build_open, 800), FILL: (build_fill, 400),
+          FILL_WING: (build_fill_wing, 400)}
+EXTRAS = {LOCKED: locked_rbx_extras, OPEN: open_rbx_extras, FILL: fill_rbx_extras, FILL_WING: fill_rbx_extras}

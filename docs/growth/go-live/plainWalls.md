@@ -1,0 +1,1 @@
+- `plainWalls` (issue 2573): the spa's walls stay plain cream with the mint wainscot; the Bubble Wallpaper build keeps its +tips perk but no longer papers the walls. Needs nothing. Live once Derek has looked at a spa with the Bubble Wallpaper built on dev and the walls read plain and matching.
