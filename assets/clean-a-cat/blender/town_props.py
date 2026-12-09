@@ -8,11 +8,7 @@ toward the fountain. Pivot: the middle of the footprint on the ground. Props are
                                `_Board3_Screen`) and a big picture on top: a sponge (washers), the Index book
                                (collectors), a spa front with a gold star (best spa). Attachments Board1 to Board3 in
                                front of each screen's middle.
-  CleanACat_Prop_TravelStall   a caramel cart on four wheels under a lilac and white striped roof, a grey seller cat
-                               with a lilac neckerchief behind the counter, three coloured cushions on the counter
-                               where the game puts the three items (Attachments Slot1 to Slot3, left to right for a
-                               player facing it), a cream `Screen` board under the roof's front for the restock clock
-                               and two warm lanterns. Attachments Prompt and Stand.
+  CleanACat_Prop_TravelStall   the covered wagon with its hooded keeper cat: see travel_stall.py
   CleanACat_Prop_EventBooth    a cream booth with a sky back wall, a silver cat keeper (issue 2323: our own standing
                                cat in a bubblegum smock on a step behind the counter, waving; stand_cats.py; its
                                pieces `_Keeper_Head`, `_Keeper_Tail` ... jointed like any cat) and a big framed `Screen` on
@@ -33,11 +29,12 @@ from mathutils import Matrix, Vector
 import common
 import rbx_export
 import stand_cats
+import travel_stall
 from common import Builder
 from stations import _tris
 
 BOARDS = "CleanACat_Prop_Leaderboards"
-STALL = "CleanACat_Prop_TravelStall"
+STALL = travel_stall.NAME
 BOOTH = "CleanACat_Prop_EventBooth"
 MAILBOX = "CleanACat_Prop_FeedbackMailbox"
 for _sfx in ("_Leaderboards", "_TravelStall", "_EventBooth", "_FeedbackMailbox"):
@@ -137,102 +134,7 @@ def leaderboards_rbx_extras():
     return {"attachments": atts, "attributes": {"Boards": {"Float64": 3}}}
 
 
-# -- the travelling stall (#2050) ------------------------------------------------------------------------------------
-C_W, C_D, C_Z0, C_TOP = 7.0, 3.0, 1.2, 3.6     # the cart's body and its counter top's top
-SLOT_X = (-2.3, 0.0, 2.3)
-SLOT_COLOURS = ("spa_bubblegum", "spa_mint", "spa_sky")
-ROOF_Z = 7.4
-
-
-def _wheel(b, x, y):
-    r = 1.3
-    b.cyl((x, y, r), r, 0.26, "dark_wood", segments=14, bevel=False, rot=(math.pi / 2, "X"))         # the tyre
-    b.cyl((x, y, r), r - 0.25, 0.32, "wood_light", segments=14, bevel=False, rot=(math.pi / 2, "X"))
-    for k in range(2):                                                                             # the spokes
-        b.box((x, y - 0.18 * (1 if y < 0 else -1), r), (2 * r - 0.6, 0.06 + 0.004 * k, 0.18), "caramel_wood",
-              bevel=False, rot=Matrix.Rotation(math.radians(90 * k + 45), 3, "Y"))
-    b.cyl((x, y - 0.2 * (1 if y < 0 else -1), r), 0.3, 0.12, "gold_mid", segments=10, bevel=False,
-          rot=(math.pi / 2, "X"))
-
-
-def _cart(b):
-    b.box_base((0, 0, C_Z0), (C_W, C_D, C_TOP - 0.2 - C_Z0), "caramel_wood", bevel=False)            # the body
-    b.box_base((0, -0.05, C_TOP - 0.21), (C_W + 0.6, C_D + 0.5, 0.22), "offwhite", bevel=False)      # the counter
-    for x, sw in zip(SLOT_X, SLOT_COLOURS):                                                          # a panel each
-        b.box((x, -C_D / 2 - 0.03, (C_Z0 + C_TOP - 0.2) / 2), (2.0, 0.06, 1.5), sw, bevel=False)
-        b.cyl_base((x, -0.4, C_TOP), 0.85, 0.22, sw, segments=14, bevel=False)                       # its cushion
-    for sx in (1, -1):
-        for sy in (1, -1):
-            _wheel(b, sx * 2.6, sy * (C_D / 2 + 0.25))
-    for sx in (1, -1):                                                                               # the handles
-        b.box((C_W / 2 + 1.0, sx * 0.9, C_Z0 + 0.6), (2.4, 0.22, 0.22), "dark_wood", bevel=False,
-              rot=Matrix.Rotation(math.radians(-14), 3, "Y"))
-    for sx in (1, -1):                                                                               # roof posts
-        for sy in (1, -1):
-            b.box_base((sx * (C_W / 2 - 0.15), sy * (C_D / 2 - 0.15) - 0.2, C_TOP - 0.02), (0.22, 0.22,
-                       ROOF_Z - C_TOP + 0.3), "caramel_wood", bevel=False)
-    n = 7
-    w = (C_W + 1.2) / n
-    for i in range(n):                                                                               # the roof
-        b.box((-(C_W + 1.2) / 2 + w * (i + 0.5), -0.3, ROOF_Z + 0.35 + 0.004 * (i % 2)),
-              (w + 0.004 * (i % 2), C_D + 1.6, 0.22 + 0.03 * (i % 2)), "pastel_lilac" if i % 2 == 0 else "offwhite",
-              bevel=False, rot=(math.radians(10), "X"))
-    for i in range(n):                                                                               # its valance
-        b.box((-(C_W + 1.2) / 2 + w * (i + 0.5), -C_D / 2 - 1.05, ROOF_Z - 0.05 - 0.004 * (i % 2)),
-              (w - 0.1, 0.1, 0.55), "offwhite" if i % 2 == 0 else "pastel_lilac", bevel=False)
-    # the board for the restock clock, hanging from the roof's front on two cords
-    for sx in (1, -1):
-        b.box((sx * 0.9, -C_D / 2 - 0.95, ROOF_Z - 0.6), (0.06, 0.06, 0.8), "fur_ink", bevel=False)
-    b.box((0, -C_D / 2 - 0.95, ROOF_Z - 1.35), (2.6, 0.14, 1.0), "caramel_wood", bevel=False)
-
-
-def _seller(b):
-    """A grey cat behind the counter, standing on the ground, paws on the counter, a lilac neckerchief."""
-    ky, kz = C_D / 2 + 0.6, C_TOP
-    b.box_base((0.0, ky, 0.0), (1.2, 0.9, kz + 0.6), "fur_grey", bevel=False)                        # body
-    b.box_base((0.0, ky - 0.15, kz + 0.55), (1.45, 1.15, 1.1), "fur_grey", bevel=False)              # head
-    for sx in (1, -1):
-        b.pyramid((sx * 0.46, ky - 0.1, kz + 1.63), 0.46, 0.44, "fur_grey")                         # ears
-        b.box((sx * 0.32, ky - 0.75, kz + 1.15), (0.17, 0.05, 0.26), "fur_ink", bevel=False)        # eyes
-        b.box_base((sx * 0.32, C_D / 2 - 0.1, C_TOP + 0.01), (0.34, 0.6, 0.2), "fur_grey", bevel=False)   # paws
-    b.box((0.0, ky - 0.75, kz + 0.9), (0.16, 0.06, 0.1), "nose_bubblegum", bevel=False)              # nose
-    b.box((0.0, ky - 0.47, kz + 0.48), (1.0, 0.1, 0.5), "pastel_lilac", bevel=False,
-          rot=Matrix.Rotation(math.radians(45), 3, "Y"))                                             # neckerchief
-    for sx in (1, -1):                                                                               # stripes
-        b.box((sx * 0.4, ky - 0.73, kz + 1.48), (0.1, 0.04, 0.26), "fur_charcoal", bevel=False)
-
-
-def _stall_glow(b):
-    for sx in (1, -1):
-        b.box((sx * (C_W / 2 + 0.25), -C_D / 2 - 0.6, ROOF_Z - 0.75), (0.5, 0.5, 0.65), "lamp_warm", bevel=False)
-
-
-def _stall_lantern_frames(b):
-    for sx in (1, -1):
-        x = sx * (C_W / 2 + 0.25)
-        b.box((x, -C_D / 2 - 0.6, ROOF_Z - 0.3), (0.06, 0.06, 0.4), "fur_ink", bevel=False)
-        b.box((x, -C_D / 2 - 0.6, ROOF_Z - 0.4), (0.62, 0.62, 0.12), "fur_charcoal", bevel=False)
-        b.box((x, -C_D / 2 - 0.6, ROOF_Z - 1.1), (0.58, 0.58, 0.1), "fur_charcoal", bevel=False)
-
-
-def build_travel_stall(mat):
-    b = Builder()
-    _cart(b)
-    _seller(b)
-    _stall_lantern_frames(b)
-    main = _tris(b.finalize(STALL, mat, bevel=0))
-    s = Builder()
-    s.box((0, -C_D / 2 - 1.035, ROOF_Z - 1.35), (2.3, 0.04, 0.8), "offwhite", bevel=False)
-    g = Builder()
-    _stall_glow(g)
-    return [main, s.finalize(STALL + "_Screen", mat, bevel=0), g.finalize(STALL + "_Glow", mat, bevel=0)]
-
-
-def travel_stall_rbx_extras():
-    atts = [(STALL, f"Slot{i}", Matrix.Translation((x, -0.4, C_TOP + 0.22))) for i, x in enumerate(SLOT_X, start=1)]
-    atts += [(STALL, "Prompt", Matrix.Translation((0.0, -C_D / 2 - 0.6, C_TOP))),
-             (STALL, "Stand", Matrix.Translation((0.0, -C_D / 2 - 3.5, 0.0)))]
-    return {"attachments": atts, "attributes": {"Slots": {"Float64": 3}}}
+# -- the travelling stall: travel_stall.py (issues 2344 and 2319) -------------------------------------------------------
 
 
 # -- the event booth (#2052) -----------------------------------------------------------------------------------------
@@ -398,7 +300,7 @@ def feedback_mailbox_rbx_extras():
                             (MAILBOX, "Stand", Matrix.Translation((0.0, -4.0, 0.0)))]}
 
 
-ASSETS = {BOARDS: (build_leaderboards, 2500), STALL: (build_travel_stall, 2000), BOOTH: (build_event_booth, 3500),
+ASSETS = {BOARDS: (build_leaderboards, 2500), STALL: (travel_stall.build, 9000), BOOTH: (build_event_booth, 3500),
           MAILBOX: (build_feedback_mailbox, 400)}
-EXTRAS = {BOARDS: leaderboards_rbx_extras, STALL: travel_stall_rbx_extras, BOOTH: event_booth_rbx_extras,
+EXTRAS = {BOARDS: leaderboards_rbx_extras, STALL: travel_stall.rbx_extras, BOOTH: event_booth_rbx_extras,
           MAILBOX: feedback_mailbox_rbx_extras}
