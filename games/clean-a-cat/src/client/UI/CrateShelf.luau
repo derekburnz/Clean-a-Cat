@@ -158,8 +158,9 @@ local function petTile(pet: CrateShelfRules.Pet, size: number, parent: Instance,
 	local tile = Portraits.draw(pet.pet, pet.rarity, holder, true)
 	local stroke = Kit.stroke(tile, 3)
 	stroke.Color = Kit.RARITY[pet.rarity] or Kit.INK
-	local image = tile:FindFirstChild("Image")
-	if image and image:IsA("ImageLabel") then
+	local found = tile:FindFirstChild("Image")
+	if found and found:IsA("ImageLabel") then
+		local image = found :: ImageLabel
 		image.Size = UDim2.fromScale(CrateViewRules.ODDS_PIC_FIT, CrateViewRules.ODDS_PIC_FIT)
 		if not pet.owned then
 			image.ImageColor3 = CrateViewRules.SHAPE_INK

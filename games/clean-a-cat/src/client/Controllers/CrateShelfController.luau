@@ -25,7 +25,7 @@ local CrateShelfController = {}
 
 local WINDOW_FLAG = CrateViewRules.FLAG
 local owned: { [string]: boolean } = {}
-local crateWindow: any = nil -- CrateWindowController, for a card's odds
+local showCrate: ((kind: string) -> boolean)? = nil -- CrateWindowController.show, for a card's odds
 
 function CrateShelfController.on(): boolean
 	return LiveFlags.isOn(CrateShelfRules.FLAG)
@@ -96,7 +96,10 @@ local function cleanOwned(raw: unknown): { [string]: boolean }
 end
 
 function CrateShelfController.Init(controllers: { [string]: any })
-	crateWindow = controllers.CrateWindowController
+	local window = controllers.CrateWindowController
+	if window and type(window.show) == "function" then
+		showCrate = window.show
+	end
 	local crates = controllers.CrateController
 	if crates and crates.openShelf then
 		crates.openShelf:Connect(function()
@@ -118,8 +121,9 @@ function CrateShelfController.Start()
 		end
 	end)
 	UI.onShelfOdds(function(kind: string)
-		if crateWindow and crateWindow.show then
-			crateWindow.show(kind)
+		local show = showCrate
+		if show then
+			show(kind)
 		end
 	end)
 	local player = Players.LocalPlayer
