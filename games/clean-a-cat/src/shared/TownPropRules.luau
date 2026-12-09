@@ -107,11 +107,12 @@ TownPropRules.ACROSS = table.freeze({ "Stall", "Board" }) :: { string }
 -- roofs, signs and floor circles): `size` and its middle `at`. `bump` false: the model has its own barrier.
 export type Body = { size: Vector3, at: Vector3, bump: boolean }
 local function body(x: number, y: number, z: number, atX: number, atZ: number, bump: boolean?): Body
-	return table.freeze({
+	local made: Body = {
 		size = Vector3.new(x, y, z),
 		at = Vector3.new(atX, y / 2, atZ),
 		bump = bump ~= false,
-	})
+	}
+	return made
 end
 TownPropRules.BODIES = table.freeze({
 	CleanACat_Prop_TravelStall = body(10.1, 8, 6.5, -0.15, -0.25),
