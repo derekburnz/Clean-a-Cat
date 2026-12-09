@@ -96,9 +96,10 @@ local function marker(model: Model): (BillboardGui, Frame)
 	ink.Color = RED_DARK
 	ink.Thickness = 2
 	ink.Parent = bang
-	local anchor = model.PrimaryPart or model:FindFirstChildWhichIsA("BasePart", true)
+	local part: Instance? = model.PrimaryPart or model:FindFirstChildWhichIsA("BasePart", true)
+	local anchor: Instance = part or model
 	gui.Adornee = anchor
-	gui.Parent = anchor or model
+	gui.Parent = anchor
 	return gui, disc
 end
 
