@@ -155,9 +155,9 @@ local function redraw()
 	local quiet = LiveFlags.isOn(TipLine.QUIET_FLAG)
 	local chip = p.count.Parent
 	if chip and chip:IsA("GuiObject") then
-		chip.Visible = not quiet
+		(chip :: GuiObject).Visible = not quiet
 	end
-	local pad = p.pill:FindFirstChildOfClass("UIPadding")
+	local pad = p.pill:FindFirstChildOfClass("UIPadding") :: UIPadding?
 	if pad then
 		pad.PaddingLeft = UDim.new(0, if quiet then QUIET_PAD else 8)
 	end
