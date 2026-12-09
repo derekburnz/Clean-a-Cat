@@ -165,7 +165,9 @@ local function target(id: string): Vector3?
 				else "SpotQueue1"
 		).Position
 	elseif id == "crate" then
-		return SpaLayout.spot("Crate").Position -- CrateController's crate
+		-- CrateController's crate; none with crateMenu on (noOldCrateArrow, issue 2492)
+		local spot = JoinQuiet.crateSpot(LiveFlags.isOn)
+		return if spot then SpaLayout.spot(spot).Position else nil
 	elseif id == "hireJo" then
 		return SpaLayout.spot(WorkerRules.WORKERS.Jo.spot).Position
 	elseif id == "hotel" then

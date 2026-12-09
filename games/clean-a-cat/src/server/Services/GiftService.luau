@@ -177,7 +177,7 @@ local function drawStands()
 			continue
 		end
 		local found = props:FindFirstChild(GiftRules.STAND_NAME)
-		if not (on() and placed) then
+		if not (on() and placed) or LiveFlags.isOn(GiftRules.GONE_FLAG) then
 			if found then
 				found:Destroy()
 			end
@@ -478,6 +478,7 @@ function GiftService.Start()
 			CrateRules.GIFT_FLAG,
 			GiftFlowRules.FLAG,
 			GiftRules.VERIFY_FLAG,
+			GiftRules.GONE_FLAG,
 		}
 	do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
