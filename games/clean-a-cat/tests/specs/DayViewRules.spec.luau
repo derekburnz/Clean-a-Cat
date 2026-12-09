@@ -22,8 +22,12 @@ return function()
 	describe("DayViewRules.short", function()
 		it("gives every event a short name of at most 12 letters and no time", function()
 			for _, entry in DayRules.WITH_BUILD do
-				local words, picture =
-					DayViewRules.short({ event = entry.id, ends = 900, next = "BowDay", nextAt = 2000 })
+				local words, picture = DayViewRules.short({
+					event = entry.id,
+					ends = 900,
+					next = "BowDay",
+					nextAt = 2000,
+				})
 				expect(words).to.equal(DayViewRules.SHORT[entry.id])
 				expect(#(words :: string) <= 12).to.equal(true)
 				expect((words :: string):find("%d")).to.equal(nil)

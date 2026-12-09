@@ -60,7 +60,10 @@ local function lines(now: number): { Row }
 			local line = EventRules.line(cap.name, value, ends - now)
 			if line then
 				local short, picture = EventViewRules.short(cap.name, value, ends - now)
-				table.insert(out, { name = cap.name, line = line, short = short or line, picture = picture })
+				table.insert(
+					out,
+					{ name = cap.name, line = line, short = short or line, picture = picture }
+				)
 			end
 		end
 	end
@@ -144,8 +147,9 @@ function EventBanner.build(root: Frame, above: () -> { GuiObject }, hidden: () -
 				pic.Size = UDim2.fromOffset(S_PIC, S_PIC)
 				pic.Visible = false
 				pic.Parent = made
-				drawn = { label = made, pic = pic, ink = ink, picture = nil }
-				rows[index] = drawn
+				local fresh: Drawn = { label = made, pic = pic, ink = ink, picture = nil }
+				rows[index] = fresh
+				drawn = fresh
 			end
 			if drawn then
 				local label = drawn.label
@@ -164,7 +168,9 @@ function EventBanner.build(root: Frame, above: () -> { GuiObject }, hidden: () -
 				label.Size = UDim2.fromOffset(wordsW, rowH)
 				label.TextColor3 = if full then Kit.INK else Kit.WHITE
 				-- short words sit right by their picture; the full lines keep their right edge
-				label.TextXAlignment = if full then Enum.TextXAlignment.Right else Enum.TextXAlignment.Left
+				label.TextXAlignment = if full
+					then Enum.TextXAlignment.Right
+					else Enum.TextXAlignment.Left
 				drawn.ink.Enabled = not full
 				drawn.pic.Visible = not full and row ~= nil and row.picture ~= nil
 				Kit.shrinkToFit(label, if full then TEXT else S_TEXT)
