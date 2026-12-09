@@ -1502,11 +1502,12 @@ local function rubAt(v: Visit, cat: Cat, point: Vector3, travel: number, hit: In
 	local reached = false
 	local clearedAny = false -- (mudSight) for the backstop
 	-- (switch petPerks) a pet's quick hands: less rubbing clears a patch (the server sets HandSpeed, capped)
-	local toClear = (
+	local toClear = ScrubRules.grit(
 		if LiveFlags.isOn(FEEL_FLAG)
 			-- 3.6, or 2 with the switch washPace (issue 865); (starterSlow) 2.6 until Bubble Soap is owned
 			then WashPace.hand(LiveFlags.isOn, v.slow, ScrubController.ownsSoap()).rubToClear
-			else ScrubRules.RUB_TO_CLEAR
+			else ScrubRules.RUB_TO_CLEAR,
+		LiveFlags.isOn(ScrubRules.GRIT_FLAG) -- (scrubGrit, issue 2600) mud takes real scrubbing
 	)
 		/ (
 			PerkRules.hand(Players.LocalPlayer:GetAttribute(PerkRules.SPEED_ATTRIBUTE))
@@ -3258,6 +3259,11 @@ local function testFinishStep()
 	end
 end
 
+-- (scrubGrit, issue 2600) The share of mud cleared at which the rest pops off.
+function ScrubController.revealShare(): number?
+	return if LiveFlags.isOn(ScrubRules.GRIT_FLAG) then ScrubRules.GRIT_REVEAL else nil
+end
+
 -- A new dirty cat in the tub (the server's cat `catId`): the last cat goes and a fresh copy sits down.
 local function startCat(v: Visit, asset: Model, seat: CFrame, catId: number, dirt: number?)
 	local old = v.cat
@@ -3280,12 +3286,12 @@ local function startCat(v: Visit, asset: Model, seat: CFrame, catId: number, dir
 	-- (switch meterFresh, issue 1317) the last cat's finished scrub, held bar and shake are cleared before the stage
 	-- is set, so the meter opens on the new cat's empty first step, not the last cat's "Squeaky clean!"
 	if LiveFlags.isOn(METER_FRESH_FLAG) then
-		v.scrub = ScrubRules.newState(#cat.mud)
+		v.scrub = ScrubRules.newState(#cat.mud, ScrubController.revealShare())
 		v.held = nil
 		v.shaking = nil
 	end
 	setStage(v, "dirty")
-	v.scrub = ScrubRules.newState(#cat.mud)
+	v.scrub = ScrubRules.newState(#cat.mud, ScrubController.revealShare())
 	v.strokes = 0
 	v.strokeTravel = 0
 	v.lastStrokeAt = -math.huge
