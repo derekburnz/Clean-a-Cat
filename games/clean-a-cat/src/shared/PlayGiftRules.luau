@@ -79,7 +79,7 @@ PlayGiftRules.HOUR_STEPS = table.freeze({
 				{ item = SupplyRules.SOAP, uses = 2 },
 			},
 			text = "2 Bubble Shampoo + 2 Speedy Soap",
-			short = "4 supplies",
+			short = "x4",
 		}) :: CheckinRules.Reward,
 	}),
 	table.freeze({ at = 10 * 60, reward = coins(100) }),
@@ -88,7 +88,7 @@ PlayGiftRules.HOUR_STEPS = table.freeze({
 		reward = table.freeze({
 			supplies = { { item = SupplyRules.RIBBON, uses = 2 } },
 			text = "2 Silk Ribbons",
-			short = "2 ribbons",
+			short = "x2",
 		}) :: CheckinRules.Reward,
 	}),
 	table.freeze({
@@ -109,7 +109,7 @@ PlayGiftRules.HOUR_STEPS = table.freeze({
 				{ item = SupplyRules.SOAP, uses = 3 },
 			},
 			text = "3 Bubble Shampoo + 3 Speedy Soap",
-			short = "6 supplies",
+			short = "x6",
 		}) :: CheckinRules.Reward,
 	}),
 	-- the good crate; the crate window shows its chances before it is opened
