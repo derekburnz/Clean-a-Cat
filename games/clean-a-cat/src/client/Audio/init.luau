@@ -12,20 +12,30 @@
 --                                         the moment it is applied
 --   Audio.play(cueId, options?)           one shot, 2D or at a BasePart / Attachment (options.at)
 --   Audio.loop(cueId, at?)                a looping cue; returns a handle with stop() and setSpeed()
+--
+-- Music (issue 2513, rules in Playlist.luau): with xmasMusic or musicPlayer on, songs shuffle (the default) within
+-- the zone's list: the spa songs inside a spa, the Christmas songs outside (xmasMusic). With both off it plays the
+-- two spa songs in turn as before.
+--   Audio.setZone(zone)                   "spa" or "outdoor" (AudioController reads where the player stands)
+--   Audio.allowOutdoor(on), Audio.allowPlayer(on)   the xmasMusic and musicPlayer switches
+--   Audio.skip(), Audio.pickTrack(cueId), Audio.setShuffle(on)   the music player's three buttons
+--   Audio.music()                         { track, shuffle, tracks } for the music player
+--   Audio.musicChanged                    an event that fires when the song or shuffle changes
 local ContentProvider = game:GetService("ContentProvider")
 local SoundService = game:GetService("SoundService")
 local TweenService = game:GetService("TweenService")
 
 local CueRules = require(script:WaitForChild("CueRules"))
 local Cues = require(script:WaitForChild("Cues"))
+local Playlist = require(script:WaitForChild("Playlist"))
 
 type Cue = CueRules.Cue
 
 export type Settings = { music: boolean, sound: boolean, musicLevel: number?, soundLevel: number? }
 export type PlayOptions = { at: Instance?, variant: number?, pitch: number? }
 export type LoopHandle = { stop: () -> (), setSpeed: (speed: number) -> () }
+export type MusicState = { track: string?, shuffle: boolean, tracks: { Playlist.Track } }
 
-local MUSIC_TRACKS = { "spaMusicA", "spaMusicB" }
 local MUSIC_FADE = 2
 
 local Audio = {}
@@ -43,6 +53,14 @@ local musicSound: Sound? = nil
 local musicAllowed = false -- the spaMusic switch (AudioController); the player's own music setting comes on top
 local musicTrack: string? = nil
 local musicEnded: RBXScriptConnection? = nil
+local zone: Playlist.Zone = "spa"
+local outdoorAllowed = false -- the xmasMusic switch
+local playerAllowed = false -- the musicPlayer switch
+local shuffle = true -- the default; a pick turns it off
+local picked: string? = nil -- the song the player picked, repeated while shuffle is off
+local changed = Instance.new("BindableEvent")
+
+Audio.musicChanged = changed.Event
 
 local function warnOnce(key: string, message: string)
 	if not warned[key] then
@@ -154,14 +172,44 @@ local function stopMusic()
 		end)
 		fade:Play()
 	end
+	changed:Fire()
 end
 
+-- Shuffle and zones run only with one of their switches on; with both off the spa songs alternate as before.
+local function smart(): boolean
+	return outdoorAllowed or playerAllowed
+end
+
+local function zoneList(): { string }
+	return Playlist.listFor(zone, outdoorAllowed, hasIds)
+end
+
+local function chooseNext(): string?
+	if not smart() then
+		return CueRules.nextTrack(Playlist.LISTS.spa, musicTrack, hasIds)
+	end
+	local pick = picked
+	if not shuffle and pick ~= nil and hasIds(pick) then
+		return pick
+	end
+	return Playlist.shuffleNext(zoneList(), musicTrack, rng:NextNumber(), hasIds)
+end
+
+local playTrack: (track: string?) -> ()
+
 local function playNextTrack()
-	local track = CueRules.nextTrack(MUSIC_TRACKS, musicTrack, hasIds)
+	playTrack(chooseNext())
+end
+
+-- Crossfades from the song playing (if any) to `track`.
+playTrack = function(track: string?)
 	if track == nil then
 		return
 	end
 	local cue = Cues[track]
+	if cue == nil or #cue.ids == 0 then
+		return
+	end
 	local old = musicSound
 	if musicEnded then
 		musicEnded:Disconnect()
@@ -185,6 +233,18 @@ local function playNextTrack()
 	musicEnded = sound.Ended:Connect(playNextTrack)
 	sound:Play()
 	TweenService:Create(sound, TweenInfo.new(MUSIC_FADE), { Volume = cue.volume }):Play()
+	changed:Fire()
+end
+
+-- With shuffle on, a song from the wrong list (the zone changed, or a switch) gives way to one from the right one.
+local function followZone()
+	if musicSound == nil or not smart() or not shuffle then
+		return
+	end
+	local current = musicTrack
+	if current == nil or table.find(zoneList(), current) == nil then
+		playNextTrack()
+	end
 end
 
 -- A slider level kept inside 0..1; a missing or broken one is full volume.
@@ -228,6 +288,93 @@ function Audio.allowMusic(allowed: boolean)
 	end
 	musicAllowed = allowed
 	Audio.applySettings(current)
+end
+
+-- Where the player stands: "spa" inside any spa, "outdoor" outside them all.
+function Audio.setZone(newZone: Playlist.Zone)
+	if newZone ~= "spa" and newZone ~= "outdoor" then
+		return
+	end
+	if zone == newZone then
+		return
+	end
+	zone = newZone
+	followZone()
+end
+
+-- The xmasMusic switch: the Christmas songs outside the spas.
+function Audio.allowOutdoor(on: boolean)
+	if outdoorAllowed == on then
+		return
+	end
+	outdoorAllowed = on
+	followZone()
+end
+
+-- The musicPlayer switch. Turning it off forgets a pick, so the next song is a shuffled one again.
+function Audio.allowPlayer(on: boolean)
+	if playerAllowed == on then
+		return
+	end
+	playerAllowed = on
+	if not on then
+		shuffle = true
+		picked = nil
+	end
+	changed:Fire()
+end
+
+-- The next song now: a random one with shuffle on, else the next in the list (and that one is then kept).
+function Audio.skip()
+	if musicSound == nil then
+		return
+	end
+	if shuffle then
+		playTrack(Playlist.shuffleNext(zoneList(), musicTrack, rng:NextNumber(), hasIds))
+	else
+		local nextOne = Playlist.stepNext(musicTrack, hasIds)
+		picked = nextOne
+		playTrack(nextOne)
+	end
+end
+
+-- Plays the song the player picked and keeps it (shuffle off) until they skip or turn shuffle on.
+function Audio.pickTrack(track: string)
+	if not Playlist.isTrack(track) or not hasIds(track) then
+		return
+	end
+	picked = track
+	shuffle = false
+	if musicSound ~= nil and musicTrack ~= track then
+		playTrack(track)
+	else
+		changed:Fire()
+	end
+end
+
+function Audio.setShuffle(on: boolean)
+	if shuffle == on then
+		return
+	end
+	shuffle = on
+	if on then
+		picked = nil
+	else
+		picked = musicTrack
+	end
+	changed:Fire()
+	followZone()
+end
+
+-- What the music player shows: the song playing (nil while quiet), shuffle, and the songs that can play.
+function Audio.music(): MusicState
+	local tracks: { Playlist.Track } = {}
+	for _, track in Playlist.TRACKS do
+		if hasIds(track.id) and (track.kind ~= "xmas" or outdoorAllowed) then
+			table.insert(tracks, track)
+		end
+	end
+	return { track = musicTrack, shuffle = shuffle, tracks = tracks }
 end
 
 function Audio.play(cueId: string, options: PlayOptions?)
