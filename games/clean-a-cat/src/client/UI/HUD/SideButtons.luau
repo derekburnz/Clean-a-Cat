@@ -51,6 +51,7 @@ local QUICK_GAP = 8 -- design px between pictures
 local QUICK_ROW_GAP = 6 -- design px between rows: the word sits on the picture, so no caption room
 local QUICK_ICON = 0.9 -- of the picture's square
 local QUICK_CAPTION = 19 -- design px
+local QUICK_CAPTION_CLEAR = 8 -- design px between two of the quick menu's words side by side (issue 2485)
 -- (switch hudSize, issue 2216) the player's HUD size scales the quick menu's pictures, words and gaps; set in redrawQuick
 local hudFactor = 1
 local PILL_H = 44 -- real px, as tall as Roblox's own top bar buttons
@@ -758,12 +759,6 @@ local function redrawQuick(r: Frame, scale: UIScale, screenScale: number, short:
 	local size =
 		SettingsRules.quickSize(if short then QUICK_SHORT else QUICK_FULL, hudSize, screenScale)
 	local across = if short then 3 else 2 -- a short screen's 3 by 2 stays above the thumbstick
-	for _, line in lines do
-		local list = line:FindFirstChildOfClass("UIListLayout") :: UIListLayout?
-		if list then
-			list.Padding = UDim.new(0, math.floor(QUICK_GAP * hudFactor + 0.5))
-		end
-	end
 	local entries = table.clone(buttons)
 	table.sort(entries, function(a, b)
 		return quickOrder(a) < quickOrder(b)
@@ -819,8 +814,47 @@ local function redrawQuick(r: Frame, scale: UIScale, screenScale: number, short:
 	if starterAd then
 		starterAd.setAside(aside or calm)
 	end
+	-- (issue 2485, Studio look check on dev at 667 x 375: "Helpers" ran into the Claim tile, "Helper:Claim") a word
+	-- under a picture may be wider than the picture, so two neighbours in a row stand far enough apart for their two
+	-- words, with the room a phone's font takes over TextService's width
+	local base = math.floor(QUICK_GAP * hudFactor + 0.5)
+	local spread = LiveFlags.isOn(POLISH.flag) -- (hudPolish) goes live with the polish
 	for index, line in lines do
 		line.Visible = count > (index - 1) * across
+		local row: { { width: number, size: number, order: number } } = {}
+		for _, entry in entries do
+			if spread and entry.button.Visible and entry.button.Parent == line then
+				local caption = entry.caption
+				local wide = if caption.Visible and caption.Text ~= ""
+					then TextService:GetTextSize(
+						caption.Text,
+						caption.TextSize,
+						Kit.FONT,
+						Vector2.new(1000, 100)
+					).X * CAPTION_WIDER
+					else 0
+				table.insert(row, {
+					width = wide,
+					size = entry.button.Size.X.Offset,
+					order = entry.button.LayoutOrder,
+				})
+			end
+		end
+		table.sort(row, function(x: { order: number }, y: { order: number }): boolean
+			return x.order < y.order
+		end)
+		local gap = base
+		for i = 2, #row do
+			local left, right = row[i - 1], row[i]
+			local need = (left.width + right.width) / 2
+				+ QUICK_CAPTION_CLEAR
+				- (left.size + right.size) / 2
+			gap = math.max(gap, math.ceil(need))
+		end
+		local list = line:FindFirstChildOfClass("UIListLayout") :: UIListLayout?
+		if list then
+			list.Padding = UDim.new(0, gap)
+		end
 	end
 	local stack = r:FindFirstChildOfClass("UIListLayout") :: UIListLayout?
 	if stack then
