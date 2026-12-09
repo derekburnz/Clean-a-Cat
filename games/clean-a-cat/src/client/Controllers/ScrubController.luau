@@ -1195,8 +1195,9 @@ local function buildCat(asset: Model, parent: Instance, seat: CFrame, dirt: numb
 		else WET_DARKEN
 	model.Parent = parent
 	-- Effects/BrushShine owns the coat's colours from here: the wet look, its gradual way back to dry under the
-	-- brush, and the shine (Motion-FX's #372, Derek's dev test).
-	BrushShine.track(model, coat, wetDarken)
+	-- brush, and the shine (Motion-FX's #372, Derek's dev test). Switch wetShade (issue 2489): a light coat darkens
+	-- less, so a clean white cat never looks tan or darker than when muddy.
+	BrushShine.track(model, coat, wetDarken, LiveFlags.isOn("wetShade"))
 	return {
 		model = model,
 		mud = mud,
