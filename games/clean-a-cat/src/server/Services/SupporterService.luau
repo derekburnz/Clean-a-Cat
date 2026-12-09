@@ -449,7 +449,9 @@ function SupporterService.Start()
 			wasOn = true
 			placeBoard(true)
 			for player in states do
-				task.spawn(flush, player)
+				task.spawn(function()
+					flush(player, false)
+				end)
 			end
 			if os.clock() - lastRead >= SupporterRules.READ_SECONDS then
 				lastRead = os.clock()

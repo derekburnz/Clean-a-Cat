@@ -84,7 +84,7 @@ return function()
 		it(
 			"shows names and places only, at most ten, skipping hidden, nameless and empty entries",
 			function()
-				local page = {}
+				local page: { SupporterRules.Entry } = {}
 				for i = 1, 14 do
 					table.insert(page, { key = tostring(i), value = 200 - i })
 				end
