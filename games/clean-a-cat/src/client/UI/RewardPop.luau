@@ -319,8 +319,11 @@ function RewardPop.show(
 	if lively then
 		-- (rewardBurst) no purple ink: the item's outline turns raspberry like the title
 		for _, d in holder:GetDescendants() do
-			if d:IsA("UIStroke") and d.Color == Kit.INK then
-				d.Color = RewardBurst.RASPBERRY
+			if d:IsA("UIStroke") then
+				local line = d :: UIStroke
+				if line.Color == Kit.INK then
+					line.Color = RewardBurst.RASPBERRY
+				end
 			end
 		end
 	end
