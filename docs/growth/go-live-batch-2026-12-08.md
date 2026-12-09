@@ -136,7 +136,7 @@ Run: `key` = `coinSideBySide`, after the checklist's money group (passes made, i
 Run, once the holds below are lifted and Derek has said restart (or no street server is left): first `key` = `townRing`; then, after a smoke on a new server, `key` = `townMap,townBoards,townStall,townGift,feedbackMailbox,codeStall,townSky`. Smoke: on a new server the spas stand round the fountain, Map travels to each pin and home, the boards fill, the stall sells, the gift stand and mailbox open.
 
 ### Group 7: Winter Bells (held: see below)
-Event start is `ChristmasRules.START` on main: Thu 2026-12-10 00:00 UTC (Wed Dec 9, 7 PM ET). Open PR 2268 moves it to Sat 2026-12-12 15:00 UTC (10 AM ET); update this line when it merges. These go on before the start; the event clock keeps the event closed until then, so turning them on early shows nothing.
+Event start is `ChristmasRules.START` on main: Sat 2026-12-12 15:00 UTC (10 AM ET), set by PR 2268. These go on before the start; the event clock keeps the event closed until then, so turning them on early shows nothing.
 
 | Key | Needs | First session | Dev | Flips | Notes |
 |---|---|---|---|---|---|
@@ -161,4 +161,4 @@ Run, once held reasons are cleared: `key` = `christmasEvent,eventBooth,winterFx,
 
 ## Switches counted
 
-56 switches merged on 2026-12-08: the 53 added to the closed lists in `LiveFlags.luau` that day plus `adventStar`, `helperTabs` and `passChristmas` in `LiveFlagSwitches/`. All 56 appear above: groups 1 to 5 (39), the town (8), Winter Bells (7, `eventBooth` with them), and `eventGachaRobux` and `badges` held on their own (2). `exampleFeature` moved to its own file the same day and stays off.
+56 switches merged on 2026-12-08: the 53 added to the closed lists in `LiveFlags.luau` that day plus `adventStar`, `helperTabs` and `passChristmas` in `LiveFlagSwitches/`. All 56 appear above: groups 1 to 5 (39), the town (8), Winter Bells (7, `eventBooth` with them), and `eventGachaRobux` and `badges` held on their own (2). `exampleFeature` moved to its own file the same day and stays off. Group 3b (the four friend switches: `visiting`, `friendBonus`, `inviteChip`, `friendWash`) is not part of this count: they merged before 2026-12-08 and are listed there for their go-live order (issue 2293).
