@@ -325,7 +325,8 @@ local function cheeks(
 					local have = main
 					if
 						have == nil
-						or part.Size.X * part.Size.Y * part.Size.Z > have.Size.X * have.Size.Y * have.Size.Z
+						or part.Size.X * part.Size.Y * part.Size.Z
+							> have.Size.X * have.Size.Y * have.Size.Z
 					then
 						main = part
 					end
@@ -343,7 +344,11 @@ local function cheeks(
 	local r0 = step
 		* (FoamCoat.ROUND[1] + FoamCoat.ROUND[2])
 		/ 4
-		* (if LiveFlags.isOn(FoamCoat.TIDY_FLAG) then FoamCoat.TIDY_SIZE / FoamCoat.TIDY_SPACING else 1)
+		* (
+			if LiveFlags.isOn(FoamCoat.TIDY_FLAG)
+				then FoamCoat.TIDY_SIZE / FoamCoat.TIDY_SPACING
+				else 1
+		)
 	local y1 = -half.Y + head.Size.Y * FoamCoat.CHEEK_LOW
 	local y2 = -half.Y + head.Size.Y * FoamCoat.CHEEK_HIGH
 	local z1 = -head.Size.Z * FoamCoat.CHEEK_FRONT -- the front is -Z: a little in front of the middle
@@ -471,8 +476,10 @@ local function layout(cat: Model): { Spot }
 					-- (the cap) inset, so no clump hangs over the brow or an ear's edge
 					local insetU = if kind == "Cap" then math.min(r, reachU * 0.5) else 0
 					local insetV = if kind == "Cap" then math.min(r, reachV * 0.5) else 0
-					local a = ((i - 0.5) / nu * 2 - 1) * (reachU - insetU) + rng:NextNumber(-0.3, 0.3) * step
-					local b = ((j - 0.5) / nv * 2 - 1) * (reachV - insetV) + rng:NextNumber(-0.3, 0.3) * step
+					local a = ((i - 0.5) / nu * 2 - 1) * (reachU - insetU)
+						+ rng:NextNumber(-0.3, 0.3) * step
+					local b = ((j - 0.5) / nv * 2 - 1) * (reachV - insetV)
+						+ rng:NextNumber(-0.3, 0.3) * step
 					a = math.clamp(a, -(reachU - insetU), reachU - insetU)
 					b = math.clamp(b, -(reachV - insetV), reachV - insetV)
 					local here = u * a + v * b + axis * (depth + r * 0.15)
@@ -498,7 +505,8 @@ local function layout(cat: Model): { Spot }
 						local at = here + side * r * 0.7 + axis * r * 0.25
 						table.insert(balls, { at = CFrame.new(at), size = small * 2 })
 					end
-					local spot: Spot = { slab = slab, order = order, balls = balls, parts = {}, shown = false }
+					local spot: Spot =
+						{ slab = slab, order = order, balls = balls, parts = {}, shown = false }
 					table.insert(spots, spot)
 				end
 			end
@@ -646,7 +654,13 @@ local function bubble(coat: Coat)
 	):Play()
 	task.delay(FoamCoat.BUBBLE_SECONDS * 0.8, function()
 		if ball.Parent then
-			TweenService:Create(ball, TweenInfo.new(0.2), { Transparency = 1, Size = Vector3.one * size * 1.5 }):Play()
+			TweenService
+				:Create(
+					ball,
+					TweenInfo.new(0.2),
+					{ Transparency = 1, Size = Vector3.one * size * 1.5 }
+				)
+				:Play()
 		end
 	end)
 	task.delay(FoamCoat.BUBBLE_SECONDS + 0.25, function()
