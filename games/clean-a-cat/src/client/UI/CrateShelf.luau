@@ -183,7 +183,13 @@ local function wordButton(
 	return b
 end
 
-local function drawCard(card: CrateShelfRules.Card, s: Sizes, parent: Instance, order: number, height: number)
+local function drawCard(
+	card: CrateShelfRules.Card,
+	s: Sizes,
+	parent: Instance,
+	order: number,
+	height: number
+)
 	local held = card.count > 0
 	local f = box(`Card_{card.kind}`, parent, order)
 	f.Size = UDim2.fromOffset(s.cardW, height)
@@ -335,7 +341,13 @@ function CrateShelf.refresh()
 	for _, card in cards do
 		most = math.max(most, math.ceil(#card.pets / PER_ROW))
 	end
-	local height = s.cardBand + s.pic + most * s.tile + (most - 1) * s.tileGap + s.button + 5 * s.gap + 4
+	local height = s.cardBand
+		+ s.pic
+		+ most * s.tile
+		+ (most - 1) * s.tileGap
+		+ s.button
+		+ 5 * s.gap
+		+ 4
 	local scroll = Instance.new("ScrollingFrame")
 	scroll.Name = "Shelf"
 	scroll.BackgroundTransparency = 1
@@ -352,7 +364,8 @@ function CrateShelf.refresh()
 		else Enum.HorizontalAlignment.Left
 	row.VerticalAlignment = Enum.VerticalAlignment.Top
 	local inset = Instance.new("UIPadding")
-	inset.PaddingTop, inset.PaddingLeft, inset.PaddingRight = UDim.new(0, 3), UDim.new(0, 3), UDim.new(0, 3)
+	inset.PaddingTop, inset.PaddingLeft, inset.PaddingRight =
+		UDim.new(0, 3), UDim.new(0, 3), UDim.new(0, 3)
 	inset.Parent = scroll
 	for index, card in cards do
 		drawCard(card, s, scroll, index, height)
@@ -373,12 +386,7 @@ function CrateShelf.onOdds(fn: (kind: string) -> ())
 end
 
 function CrateShelf.build(root: Instance): Frame
-	local w = Window.new(
-		CrateShelfRules.WINDOW,
-		CrateShelfRules.TITLE,
-		CrateShelfRules.BADGE,
-		root
-	)
+	local w = Window.new(CrateShelfRules.WINDOW, CrateShelfRules.TITLE, CrateShelfRules.BADGE, root)
 	window = w
 	w.close.Activated:Connect(function()
 		w.layer.Visible = false

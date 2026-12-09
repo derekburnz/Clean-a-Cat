@@ -11,41 +11,50 @@ end
 
 return function()
 	describe("CrateShelfRules.cards", function()
-		it("shows Bubble, Garden and Royal in a fixed order, Star and Gift only while held", function()
-			local cards = CrateShelfRules.cards({
-				counts = { garden = 2 },
-				owned = {},
-				types = true,
-				kinds = true,
-				isOn = allOn,
-			})
-			expect(#cards).to.equal(3)
-			expect(cards[1].kind).to.equal("normal")
-			expect(cards[2].kind).to.equal("garden")
-			expect(cards[3].kind).to.equal("good")
-			expect(cards[1].name).to.equal("Bubble Crate")
-			expect(cards[2].name).to.equal("Garden Crate")
-			expect(cards[3].name).to.equal("Royal Crate")
-			expect(cards[2].count).to.equal(2)
-			expect(cards[2].canOpen).to.equal(true)
-			expect(cards[1].canOpen).to.equal(false)
-			local held = CrateShelfRules.cards({
-				counts = { star = 1, gift = 1 },
-				owned = {},
-				types = true,
-				kinds = true,
-				isOn = allOn,
-			})
-			expect(#held).to.equal(5)
-			expect(held[4].kind).to.equal("star")
-			expect(held[5].kind).to.equal("gift")
-		end)
+		it(
+			"shows Bubble, Garden and Royal in a fixed order, Star and Gift only while held",
+			function()
+				local cards = CrateShelfRules.cards({
+					counts = { garden = 2 },
+					owned = {},
+					types = true,
+					kinds = true,
+					isOn = allOn,
+				})
+				expect(#cards).to.equal(3)
+				expect(cards[1].kind).to.equal("normal")
+				expect(cards[2].kind).to.equal("garden")
+				expect(cards[3].kind).to.equal("good")
+				expect(cards[1].name).to.equal("Bubble Crate")
+				expect(cards[2].name).to.equal("Garden Crate")
+				expect(cards[3].name).to.equal("Royal Crate")
+				expect(cards[2].count).to.equal(2)
+				expect(cards[2].canOpen).to.equal(true)
+				expect(cards[1].canOpen).to.equal(false)
+				local held = CrateShelfRules.cards({
+					counts = { star = 1, gift = 1 },
+					owned = {},
+					types = true,
+					kinds = true,
+					isOn = allOn,
+				})
+				expect(#held).to.equal(5)
+				expect(held[4].kind).to.equal("star")
+				expect(held[5].kind).to.equal("gift")
+			end
+		)
 
 		it("leaves Garden and Royal off without crateKinds unless held", function()
-			local cards = CrateShelfRules.cards({ counts = {}, owned = {}, types = false, kinds = false })
+			local cards =
+				CrateShelfRules.cards({ counts = {}, owned = {}, types = false, kinds = false })
 			expect(#cards).to.equal(1)
 			expect(cards[1].kind).to.equal("normal")
-			local held = CrateShelfRules.cards({ counts = { good = 1 }, owned = {}, types = false, kinds = false })
+			local held = CrateShelfRules.cards({
+				counts = { good = 1 },
+				owned = {},
+				types = false,
+				kinds = false,
+			})
 			expect(#held).to.equal(2)
 			expect(held[2].kind).to.equal("good")
 		end)
@@ -73,7 +82,13 @@ return function()
 		end)
 
 		it("says what each crate's pets do and where it comes from", function()
-			local cards = CrateShelfRules.cards({ counts = {}, owned = {}, types = true, kinds = true, isOn = allOn })
+			local cards = CrateShelfRules.cards({
+				counts = {},
+				owned = {},
+				types = true,
+				kinds = true,
+				isOn = allOn,
+			})
 			expect(cards[1].does).to.equal("tips")
 			expect(cards[2].does).to.equal("speed")
 			expect(cards[3].does).to.equal("luck")
@@ -101,7 +116,13 @@ return function()
 		it("adds the Epic or better chance from the list the roll uses", function()
 			expect(CrateShelfRules.rareChance("normal", true, true)).to.equal(12)
 			expect(CrateShelfRules.rareChance("good", true, true)).to.equal(25)
-			local cards = CrateShelfRules.cards({ counts = {}, owned = {}, types = true, kinds = true, isOn = allOn })
+			local cards = CrateShelfRules.cards({
+				counts = {},
+				owned = {},
+				types = true,
+				kinds = true,
+				isOn = allOn,
+			})
 			expect(cards[1].rare).to.equal("12%")
 		end)
 
@@ -116,7 +137,12 @@ return function()
 			})
 			expect(cards[1].canBuy).to.equal(true)
 			expect(cards[2].canBuy).to.equal(false)
-			local held = CrateShelfRules.cards({ counts = { normal = 2 }, owned = {}, canBuy = true, types = true })
+			local held = CrateShelfRules.cards({
+				counts = { normal = 2 },
+				owned = {},
+				canBuy = true,
+				types = true,
+			})
 			expect(held[1].canBuy).to.equal(false)
 		end)
 
@@ -137,7 +163,12 @@ return function()
 
 	describe("CrateShelfRules words", function()
 		it("counts the crates held and names the crate opening", function()
-			local cards = CrateShelfRules.cards({ counts = { normal = 2, garden = 1 }, owned = {}, types = true, kinds = true })
+			local cards = CrateShelfRules.cards({
+				counts = { normal = 2, garden = 1 },
+				owned = {},
+				types = true,
+				kinds = true,
+			})
 			expect(CrateShelfRules.heldLine(cards)).to.equal("3 crates to open")
 			expect(CrateShelfRules.heldLine({})).to.equal("")
 			expect(CrateShelfRules.rollTitle("garden", true, true)).to.equal("Opening Garden Crate")

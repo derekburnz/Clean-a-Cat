@@ -108,7 +108,12 @@ end
 
 -- Whether crate `kind` gets a card: the Bubble Crate always; the Garden and Royal Crates while they are crate kinds
 -- (crateKinds) or held; any other kind only while held.
-function CrateShelfRules.shows(kind: string, count: number, types: boolean?, kinds: boolean?): boolean
+function CrateShelfRules.shows(
+	kind: string,
+	count: number,
+	types: boolean?,
+	kinds: boolean?
+): boolean
 	if count > 0 or kind == CrateRules.SHOP_KIND then
 		return true
 	end
@@ -138,7 +143,10 @@ function CrateShelfRules.cards(inputs: Inputs): { Card }
 		end
 		local pets: { Pet } = {}
 		for _, entry in CrateRules.odds(kind, types, kinds) do
-			table.insert(pets, { pet = entry.pet, rarity = entry.rarity, owned = inputs.owned[entry.pet] == true })
+			table.insert(
+				pets,
+				{ pet = entry.pet, rarity = entry.rarity, owned = inputs.owned[entry.pet] == true }
+			)
 		end
 		local does = CrateShelfRules.does(kind, types, kinds)
 		local colours = CrateShelfRules.COLOURS[kind]

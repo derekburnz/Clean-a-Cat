@@ -137,7 +137,8 @@ function CrateShelfController.Start()
 			CrateRules.SHOP_FLAG,
 		}
 	do
-		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag):Connect(refresh)
+		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
+			:Connect(refresh)
 	end
 	for _, key in CrateRules.SHOP_KEYS do
 		ReplicatedStorage:GetAttributeChangedSignal(Products.PRICE_PREFIX .. key):Connect(refresh)
