@@ -611,14 +611,17 @@ local function drawRow(
 		local side = math.floor(s.icon * 0.66)
 		LockLook.bigLock(card, side, UDim2.new(0, s.icon / 2, 0.5, 0))
 		for _, child in card:GetChildren() do
-			if child:IsA("GuiObject") then
-				if child.Name == "Lock" then
-					child.Visible = false -- the big lock says it
-				elseif string.sub(child.Name, 1, 5) == "Opens" then
-					LockLook.lift(child)
-					if child.Name == "OpensTier" then
-						child.BackgroundColor3 = LockLook.TIER_FILL
-					end
+			if not child:IsA("GuiObject") then
+				continue
+			end
+			local gui = child :: GuiObject
+			local name: string = gui.Name
+			if name == "Lock" then
+				gui.Visible = false -- the big lock says it
+			elseif string.sub(name, 1, 5) == "Opens" then
+				LockLook.lift(gui)
+				if name == "OpensTier" then
+					gui.BackgroundColor3 = LockLook.TIER_FILL
 				end
 			end
 		end
