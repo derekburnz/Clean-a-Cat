@@ -93,7 +93,9 @@ local function show(player: Player)
 	-- (snowCrate) Snow Crates bought this event, for the booth's "2 of 4"
 	player:SetAttribute(
 		ChristmasRules.SNOW_ATTRIBUTE,
-		if LiveFlags.isOn(CrateRules.SNOW_FLAG) then ChristmasRules.snowBought(save.bellsSnow) else nil
+		if LiveFlags.isOn(CrateRules.SNOW_FLAG)
+			then ChristmasRules.snowBought(save.bellsSnow)
+			else nil
 	)
 	player:SetAttribute(ChristmasRules.BELLS_ATTRIBUTE, bellsOf(save))
 	player:SetAttribute(ChristmasRules.EARNED_ATTRIBUTE, day.earned)

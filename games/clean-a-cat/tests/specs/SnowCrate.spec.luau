@@ -59,24 +59,31 @@ return function()
 			expect(CrateRules.isBellsPet("Jingle")).to.equal(false)
 		end)
 
-		it("rolls a Snow pet from its list, and the luck counter's crate is Epic or better", function()
-			local save = { crates = { snow = 2 }, pets = {}, nextPetId = 1, workers = {} }
-			local first = CrateRules.open(save :: any, "snow", function(): number
-				return 0
-			end, true, true) :: CrateRules.Pet
-			expect(first.kind).to.equal("Flurry")
-			local sure = CrateRules.roll("snow", function(): number
-				return 0.99
-			end, true)
-			expect(sure).to.equal("Snowball")
-		end)
+		it(
+			"rolls a Snow pet from its list, and the luck counter's crate is Epic or better",
+			function()
+				local save = { crates = { snow = 2 }, pets = {}, nextPetId = 1, workers = {} }
+				local first = CrateRules.open(save :: any, "snow", function(): number
+					return 0
+				end, true, true) :: CrateRules.Pet
+				expect(first.kind).to.equal("Flurry")
+				local sure = CrateRules.roll("snow", function(): number
+					return 0.99
+				end, true)
+				expect(sure).to.equal("Snowball")
+			end
+		)
 	end)
 
 	describe("Snow pets' Bells bonus (snowCrate, issue 2673)", function()
 		it("gives tips only outside a winter event, and bells only during one", function()
-			expect(CrateRules.boost("Frost", 1, false, false)).to.equal(CrateRules.boostFor("Rare", false))
+			expect(CrateRules.boost("Frost", 1, false, false)).to.equal(
+				CrateRules.boostFor("Rare", false)
+			)
 			expect(CrateRules.boost("Frost", 1, false, true)).to.equal(0)
-			expect(CrateRules.boost("Clover", 1, false, true)).to.equal(CrateRules.boostFor("Common", false))
+			expect(CrateRules.boost("Clover", 1, false, true)).to.equal(
+				CrateRules.boostFor("Common", false)
+			)
 			local pets = { pet(1, "Frost", 1, "player") }
 			expect(PerkRules.bells(pets, { "player" }, false)).to.equal(0)
 			expect(math.abs(PerkRules.bells(pets, { "player" }, true) - 0.15) < 1e-9).to.equal(true)
@@ -93,32 +100,38 @@ return function()
 				pet(2, "Icicle", 3, "w11"),
 				pet(3, "Clover", 1, "player2"),
 			}
-			expect(PerkRules.bells(many, { "player", "player2", "w11" }, true)).to.equal(CrateRules.BELLS_CAP)
+			expect(PerkRules.bells(many, { "player", "player2", "w11" }, true)).to.equal(
+				CrateRules.BELLS_CAP
+			)
 			expect(CrateRules.BELLS_CAP).to.equal(0.4)
 		end)
 
-		it("pays more bells a wash with a +40% pet set, the day still stops at 350, the gift stays 50", function()
-			local now = ChristmasRules.START + 3600
-			local day = ChristmasRules.today(nil, now)
-			local paid = 0
-			for _ = 1, 10 do
-				local amount, part = ChristmasRules.withBells(day, ChristmasRules.EARN.wash, 0.4)
+		it(
+			"pays more bells a wash with a +40% pet set, the day still stops at 350, the gift stays 50",
+			function()
+				local now = ChristmasRules.START + 3600
+				local day = ChristmasRules.today(nil, now)
+				local paid = 0
+				for _ = 1, 10 do
+					local amount, part =
+						ChristmasRules.withBells(day, ChristmasRules.EARN.wash, 0.4)
+					day.earned += amount
+					day.part = part
+					paid += amount
+				end
+				-- 10 washes at 3 bells with +40%: 42 bells, the fractions kept as the part bell
+				expect(paid).to.equal(42)
+				day.earned = 340
+				local amount, part = ChristmasRules.withBells(day, ChristmasRules.EARN.weekly, 0.4)
+				expect(amount).to.equal(10)
+				expect(part).to.equal(0)
 				day.earned += amount
-				day.part = part
-				paid += amount
+				local after = ChristmasRules.withBells(day, ChristmasRules.EARN.daily, 0.4)
+				expect(after).to.equal(0)
+				expect(ChristmasRules.GIFT).to.equal(50)
+				expect(ChristmasRules.DAILY_CAP).to.equal(350)
 			end
-			-- 10 washes at 3 bells with +40%: 42 bells, the fractions kept as the part bell
-			expect(paid).to.equal(42)
-			day.earned = 340
-			local amount, part = ChristmasRules.withBells(day, ChristmasRules.EARN.weekly, 0.4)
-			expect(amount).to.equal(10)
-			expect(part).to.equal(0)
-			day.earned += amount
-			local after = ChristmasRules.withBells(day, ChristmasRules.EARN.daily, 0.4)
-			expect(after).to.equal(0)
-			expect(ChristmasRules.GIFT).to.equal(50)
-			expect(ChristmasRules.DAILY_CAP).to.equal(350)
-		end)
+		)
 
 		it("keeps the part bell from day to day and cleans a bad one", function()
 			local now = ChristmasRules.START + 3600
@@ -166,7 +179,9 @@ return function()
 				expect(AdventRules.snowCrates(door, false)).to.equal(0)
 				expect(AdventRules.rewardText(door, false)).to.equal(AdventRules.REWARDS[door].text)
 			end
-			expect(AdventRules.rewardText(22, true)).to.equal(`{AdventRules.REWARDS[22].text} + Snow Crate`)
+			expect(AdventRules.rewardText(22, true)).to.equal(
+				`{AdventRules.REWARDS[22].text} + Snow Crate`
+			)
 		end)
 	end)
 end

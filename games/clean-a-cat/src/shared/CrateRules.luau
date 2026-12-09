@@ -306,7 +306,11 @@ function CrateRules.typed(kind: string, types: boolean?, kinds: boolean?): boole
 	if CrateRules.TYPE_CHANCES[kind] == nil then
 		return false
 	end
-	if kind == CrateRules.GARDEN_KIND or kind == CrateRules.SNOW_KIND or CrateRules.isGold(kind) then
+	if
+		kind == CrateRules.GARDEN_KIND
+		or kind == CrateRules.SNOW_KIND
+		or CrateRules.isGold(kind)
+	then
 		return true -- (goldCrates, snowCrate) a gold or Snow crate, like the Garden Crate, was never anything else
 	end
 	if kind == CrateRules.ROYAL_KIND then

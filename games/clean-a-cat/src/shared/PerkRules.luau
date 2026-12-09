@@ -242,8 +242,11 @@ function PerkRules.bells(pets: { CrateRules.Pet }, every: { string }, on: boolea
 			and rarity ~= nil
 			and CrateRules.isBellsPet(pet.kind)
 		then
-			local times = CrateRules.STAR_TIMES[math.clamp(math.floor(pet.star), 1, CrateRules.MAX_STAR)]
-				or 1
+			local times = CrateRules.STAR_TIMES[math.clamp(
+				math.floor(pet.star),
+				1,
+				CrateRules.MAX_STAR
+			)] or 1
 			total += (CrateRules.BELLS[rarity] or 0) * times
 		end
 	end
@@ -266,8 +269,12 @@ function PerkRules.lines(kind: string, star: number, big: boolean?): { string }
 	local rarity = CrateRules.rarityOf(kind)
 	if rarity and CrateRules.isBellsPet(kind) and CrateRules.bellsOn() then
 		-- (snowCrate) during a winter event a Snow pet's line is its bells
-		local times = CrateRules.STAR_TIMES[math.clamp(math.floor(star), 1, CrateRules.MAX_STAR)] or 1
-		table.insert(out, `+{percentText((CrateRules.BELLS[rarity] or 0) * times)} {PerkRules.SAY.bells}`)
+		local times = CrateRules.STAR_TIMES[math.clamp(math.floor(star), 1, CrateRules.MAX_STAR)]
+			or 1
+		table.insert(
+			out,
+			`+{percentText((CrateRules.BELLS[rarity] or 0) * times)} {PerkRules.SAY.bells}`
+		)
 	end
 	if perks.tips > 0 then
 		table.insert(out, `+{percentText(perks.tips)} {PerkRules.SAY.tips}`)
