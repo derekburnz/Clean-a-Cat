@@ -152,16 +152,13 @@ return function()
 			expect(none).to.equal(nil)
 		end)
 
-		it(
-			"picks the Winter townsfolk while the winter town stands and the normal ones otherwise (issue 2364)",
-			function()
-				for _, name in TownPropRules.WINTER_TOWNSFOLK do
-					expect(TownPropRules.winterLook(name, true)).to.equal(name .. "Winter")
-					expect(TownPropRules.winterLook(name, false)).to.equal(name)
-				end
-				expect(TownPropRules.winterLook("Sunny", true)).to.equal("Sunny")
-				expect(TownPropRules.winterLook("Kit", true)).to.equal("Kit")
+		it("picks the Winter townsfolk while the winter town stands and the normal ones otherwise (issue 2364)", function()
+			for _, name in TownPropRules.WINTER_TOWNSFOLK do
+				expect(TownPropRules.winterLook(name, true)).to.equal(name .. "Winter")
+				expect(TownPropRules.winterLook(name, false)).to.equal(name)
 			end
-		)
+			expect(TownPropRules.winterLook("Sunny", true)).to.equal("Sunny")
+			expect(TownPropRules.winterLook("Kit", true)).to.equal("Kit")
+		end)
 	end)
 end
