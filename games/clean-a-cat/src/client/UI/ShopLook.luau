@@ -175,6 +175,7 @@ local OTHER_LINES: { [string]: string } = {
 	starter = "Once per player",
 	catpass = "Free and paid rewards",
 	crate = "See the chances first",
+	thankyou = "A gold heart by your name",
 }
 local function lineOf(entry: StoreTabRules.Entry, isOn: (flag: string) -> boolean): string
 	if entry.kind == "pass" then

@@ -1,0 +1,1 @@
+- Thank You card in the Shop (thankYouItem, issue 2426): `shared/StoreTabRules.luau` (`thankYouEntry`, Featured after the CatPass), `client/UI/ShopWindow.luau` and `client/UI/ShopLook.luau` (the card), `client/Controllers/ShopController.luau` (price from ThankYouController, tap calls `ThankYouController.buy()`), gate scenes `tools/cloudcheck/uigate-scenes/ThankYouCard.luau`.

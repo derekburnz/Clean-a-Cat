@@ -2,9 +2,12 @@
 -- LeaderboardController: draws the three leaderboards on Bubble Square (issue 2049, LeaderboardRules, switch
 -- townBoards). LeaderboardService reads the tops into a ReplicatedStorage attribute and this player's places into
 -- a Player attribute; this draws them on each board's Screen part as a SurfaceGui in PlayerGui (so the tab buttons
--- take taps and each player sees their own foot line): the board's picture, a star tab (all time) and a calendar tab
--- (this week), the top 10 and "You: 48th" at the foot. It also puts a small gold crown over the head of every player
--- the server marks as an all time leader. Display only: nothing here is sent back.
+-- take taps and each player sees their own foot line). (issue 2322) What a screen shows is UI/BoardScreen's: the
+-- board's picture and title in words, one line on what it ranks, a star tab (all time) and a calendar tab (this week),
+-- the top 10 as rank, face, name and number with crowns on the top 3, and "You: 48th" at the foot. A row's face is
+-- the avatar of a player in this server with that display name, else a paw (the server sends names only). It also
+-- puts a small gold crown over the head of every player the server marks as an all time leader. Display only:
+-- nothing here is sent back.
 local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -15,22 +18,15 @@ local LeaderboardRules = require(Shared:WaitForChild("LeaderboardRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
 local TownPropRules = require(Shared:WaitForChild("TownPropRules"))
-local Wallet = require(Shared:WaitForChild("Wallet"))
 
 local Client = script.Parent.Parent
+local BoardScreen = require(Client:WaitForChild("UI"):WaitForChild("BoardScreen"))
 local Icons = require(Client:WaitForChild("UI"):WaitForChild("HUD"):WaitForChild("Icons"))
 
 local LeaderboardController = {}
 
-local PIXELS_PER_STUD = 50 -- a 7 x 8.6 stud screen is 350 x 430 px
-local HEADER = 84
-local ROW = 29
-local FOOT = 44
-local FONT = Enum.Font.FredokaOne
-local INK = Color3.fromHex("4A3A5A")
+local PIXELS_PER_STUD = 50 -- a 7 x 8.6 stud screen is 350 x 430 px (BoardScreen.SIZE)
 local PAPER = Color3.fromHex("FFFDF5")
-local GOLD = Color3.fromHex("F5C542")
-local MEDALS = { Color3.fromHex("E8B020"), Color3.fromHex("A9B4C2"), Color3.fromHex("C98A4B") }
 local CROWN_SIZE = 1.6 -- studs
 local CROWN_LIFT = 2.6 -- studs over the head's middle
 
@@ -60,38 +56,19 @@ local function screenOf(board: LeaderboardRules.Board): BasePart?
 	return LeaderboardRules.screenIn(LeaderboardRules.rowIn(town, TownPropRules.FOLDER), board.key)
 end
 
-local function text(
-	parent: Instance,
-	name: string,
-	value: string,
-	size: UDim2,
-	position: UDim2,
-	align: Enum.TextXAlignment
-): TextLabel
-	local label = Instance.new("TextLabel")
-	label.Name = name
-	label.BackgroundTransparency = 1
-	label.Font = FONT
-	label.TextColor3 = INK
-	label.TextSize = 22
-	label.TextXAlignment = align
-	label.TextTruncate = Enum.TextTruncate.AtEnd
-	label.Text = value
-	label.Size = size
-	label.Position = position
-	label.Parent = parent
-	return label
-end
-
-local function corner(parent: Instance, px: number)
-	local c = Instance.new("UICorner")
-	c.CornerRadius = UDim.new(0, px)
-	c.Parent = parent
-end
-
 local draw: () -> ()
 
--- A board's SurfaceGui, made once: paper, the picture, the two tabs, an empty list and the foot.
+-- The avatar of a player in this server whose display name is `name`, else nil (BoardScreen draws a paw).
+local function faceOf(name: string): string?
+	for _, other in Players:GetPlayers() do
+		if other.DisplayName == name then
+			return `rbxthumb://type=AvatarHeadShot&id={other.UserId}&w=48&h=48`
+		end
+	end
+	return nil
+end
+
+-- A board's SurfaceGui, made once, with its paper; BoardScreen fills the paper on each draw.
 local function guiFor(board: LeaderboardRules.Board): SurfaceGui
 	local made = guis[board.key]
 	if made then
@@ -110,74 +87,6 @@ local function guiFor(board: LeaderboardRules.Board): SurfaceGui
 	paper.BackgroundColor3 = PAPER
 	paper.Size = UDim2.fromScale(1, 1)
 	paper.Parent = gui
-	local picture = Instance.new("Frame")
-	picture.Name = "Picture"
-	picture.BackgroundTransparency = 1
-	picture.Size = UDim2.fromOffset(72, 72)
-	picture.Position = UDim2.fromOffset(12, 6)
-	picture.Parent = paper
-	Icons.draw(board.picture, picture)
-	for i, period in LeaderboardRules.PERIODS do
-		local tab = Instance.new("ImageButton")
-		tab.Name = `Tab_{period}`
-		tab.AutoButtonColor = true
-		tab.BackgroundColor3 = PAPER
-		tab.Size = UDim2.fromOffset(64, 64)
-		tab.AnchorPoint = Vector2.new(1, 0)
-		tab.Position = UDim2.new(1, -12 - (2 - i) * 74, 0, 10)
-		tab.Parent = paper
-		corner(tab, 14)
-		local stroke = Instance.new("UIStroke")
-		stroke.Name = "Ring"
-		stroke.Thickness = 4
-		stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-		stroke.Parent = tab
-		local holder = Instance.new("Frame")
-		holder.BackgroundTransparency = 1
-		holder.Size = UDim2.new(1, -12, 1, -12)
-		holder.Position = UDim2.fromOffset(6, 6)
-		holder.Parent = tab
-		Icons.draw(if period == "all" then "Star" else "Calendar", holder)
-		for _, d in holder:GetDescendants() do
-			if d:IsA("GuiObject") then
-				(d :: GuiObject).Active = false
-			end
-		end
-		tab.Activated:Connect(function()
-			tabs[board.key] = period
-			draw()
-		end)
-	end
-	local list = Instance.new("Frame")
-	list.Name = "List"
-	list.BackgroundTransparency = 1
-	list.Position = UDim2.fromOffset(0, HEADER)
-	list.Size = UDim2.new(1, 0, 1, -HEADER - FOOT)
-	list.Parent = paper
-	local foot = Instance.new("Frame")
-	foot.Name = "Foot"
-	foot.BackgroundColor3 = GOLD
-	foot.BackgroundTransparency = 0.35
-	foot.AnchorPoint = Vector2.new(0, 1)
-	foot.Position = UDim2.fromScale(0, 1)
-	foot.Size = UDim2.new(1, 0, 0, FOOT)
-	foot.Parent = paper
-	text(
-		foot,
-		"Place",
-		"You",
-		UDim2.new(0.6, -12, 1, 0),
-		UDim2.fromOffset(12, 0),
-		Enum.TextXAlignment.Left
-	)
-	text(
-		foot,
-		"Score",
-		"",
-		UDim2.new(0.4, -12, 1, 0),
-		UDim2.fromScale(0.6, 0),
-		Enum.TextXAlignment.Right
-	)
 	gui.Parent = player:WaitForChild("PlayerGui")
 	guis[board.key] = gui
 	return gui
@@ -214,59 +123,18 @@ draw = function()
 		local period = tabs[board.key] or "all"
 		local gui = guiFor(board)
 		gui.Adornee = screen
-		local paper = gui:FindFirstChild("Paper") :: Frame
-		for _, p in LeaderboardRules.PERIODS do
-			local tab = paper:FindFirstChild(`Tab_{p}`) :: ImageButton
-			local ring = tab:FindFirstChild("Ring") :: UIStroke
-			ring.Color = if p == period then GOLD else Color3.fromHex("D9D2C3")
-			tab.BackgroundColor3 = if p == period then Color3.fromHex("FFF1C2") else PAPER
-		end
-		local list = paper:FindFirstChild("List") :: Frame
-		list:ClearAllChildren()
-		for i, row in tops[board.key][period] do
-			local line = Instance.new("Frame")
-			line.Name = `Row{i}`
-			line.BackgroundTransparency = if i % 2 == 0 then 1 else 0.85
-			line.BackgroundColor3 = Color3.fromHex("EDE4D3")
-			line.BorderSizePixel = 0
-			line.Size = UDim2.new(1, 0, 0, ROW)
-			line.Position = UDim2.fromOffset(0, (i - 1) * ROW)
-			line.Parent = list
-			local place = text(
-				line,
-				"Place",
-				tostring(i),
-				UDim2.fromOffset(40, ROW),
-				UDim2.fromOffset(10, 0),
-				Enum.TextXAlignment.Center
-			)
-			if MEDALS[i] then
-				place.TextColor3 = MEDALS[i]
-			end
-			text(
-				line,
-				"Name",
-				row.name,
-				UDim2.new(1, -170, 1, 0),
-				UDim2.fromOffset(56, 0),
-				Enum.TextXAlignment.Left
-			)
-			text(
-				line,
-				"Score",
-				Wallet.format(row.score),
-				UDim2.fromOffset(100, ROW),
-				UDim2.new(1, -112, 0, 0),
-				Enum.TextXAlignment.Right
-			)
-		end
-		local byPeriod: { [string]: LeaderboardRules.Place }? = places[board.key]
-		local mine: LeaderboardRules.Place? = if byPeriod then byPeriod[period] else nil
-		local foot = paper:FindFirstChild("Foot") :: Frame
-		local footPlace = foot:FindFirstChild("Place") :: TextLabel
-		local footScore = foot:FindFirstChild("Score") :: TextLabel
-		footPlace.Text = LeaderboardRules.footText(mine)
-		footScore.Text = if mine and mine.score > 0 then Wallet.format(mine.score) else ""
+		local key = board.key
+		BoardScreen.draw(
+			gui:FindFirstChild("Paper") :: Frame,
+			LeaderboardRules.screen(board, period, tops, places),
+			{
+				faceOf = faceOf,
+				pickTab = function(picked: string)
+					tabs[key] = picked
+					draw()
+				end,
+			}
+		)
 	end
 end
 
@@ -324,6 +192,13 @@ function LeaderboardController.Start()
 		:Connect(draw)
 	ReplicatedStorage:GetAttributeChangedSignal(SpaLayout.RING_ATTRIBUTE):Connect(draw)
 	player:GetAttributeChangedSignal(LeaderboardRules.PLACES_ATTRIBUTE):Connect(draw)
+	-- (issue 2322) a row's face is a player in this server: redraw as players come and go
+	Players.PlayerAdded:Connect(function()
+		draw()
+	end)
+	Players.PlayerRemoving:Connect(function()
+		task.defer(draw)
+	end)
 	-- the boards stream in with the town; look now and then until each screen is drawn, and keep the crowns on heads
 	task.spawn(function()
 		local drawnOn: { [string]: BasePart? } = {}

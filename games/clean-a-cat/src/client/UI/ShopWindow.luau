@@ -166,8 +166,9 @@ local storeExtras: {
 	starter: { price: number?, name: string }?,
 	catPass: boolean,
 	catPassPrice: number?,
+	thankYouPrice: number?,
 } =
-	{ crates = {}, starter = nil, catPass = false, catPassPrice = nil }
+	{ crates = {}, starter = nil, catPass = false, catPassPrice = nil, thankYouPrice = nil }
 local nudgeTab: string? = nil -- (codesWalkUp) a tab to glow on the next draw: Codes, after the stand opened the Shop
 local otherListeners: { (kind: string, key: string) -> () } = {}
 local useListeners: { (use: string) -> () } = {} -- (shopFunnel, issue 2153) "tab" and "info": what a player did in the window
@@ -915,6 +916,7 @@ local function entryButton(
 			"Says",
 			if entry.kind == "crate"
 				then `See the chances of {entry.name}, {entry.price} Robux`
+				elseif entry.kind == "thankyou" then `Buy {entry.name}, {entry.price} Robux`
 				else `See {entry.name}, {entry.price} Robux`
 		)
 		return button
@@ -1142,6 +1144,7 @@ local function drawLook(p: Parts, short: boolean, inner: number)
 		starter = storeExtras.starter,
 		catPass = storeExtras.catPass,
 		catPassPrice = storeExtras.catPassPrice,
+		thankYouPrice = storeExtras.thankYouPrice,
 	}
 	local entries = if storeTab == StoreTabRules.FIRST
 		then StoreTabRules.featuredLook(input)
@@ -1230,6 +1233,7 @@ local function drawStore(p: Parts, short: boolean, inner: number)
 		crates = storeExtras.crates :: any,
 		starter = storeExtras.starter,
 		catPass = storeExtras.catPass,
+		thankYouPrice = storeExtras.thankYouPrice,
 	}
 	if storeTab == "Codes" then
 		drawCodes(scroll, st, cardsW)
@@ -1333,14 +1337,21 @@ function ShopWindow.onBuy(fn: (key: string) -> ())
 end
 
 -- storeTabs: what the other tabs hold (StoreTabRules.Input's crates, starter and catPass), from ShopController.
+-- (thankYouItem) `thankYouPrice` shows the Thank You card on Featured; nil hides it.
 function ShopWindow.setStore(
 	crates: { any },
 	starter: { price: number?, name: string }?,
 	catPass: boolean,
-	catPassPrice: number?
+	catPassPrice: number?,
+	thankYouPrice: number?
 )
-	storeExtras =
-		{ crates = crates, starter = starter, catPass = catPass, catPassPrice = catPassPrice }
+	storeExtras = {
+		crates = crates,
+		starter = starter,
+		catPass = catPass,
+		catPassPrice = catPassPrice,
+		thankYouPrice = thankYouPrice,
+	}
 	local p = parts
 	if p and p.window.layer.Visible and LiveFlags.isOn(StoreTabRules.FLAG) then
 		redraw()
@@ -1367,7 +1378,8 @@ function ShopWindow.setCodes(ok: boolean?, icon: string?, used: { { code: string
 	end
 end
 
--- storeTabs: fn(kind, key) when a card that opens another window is tapped ("crate", "starter" or "catpass").
+-- storeTabs: fn(kind, key) when a card that opens another window is tapped ("crate", "starter" or "catpass"), or
+-- (thankYouItem) the Thank You card's price button ("thankyou"), which asks for Roblox's prompt.
 function ShopWindow.onOther(fn: (kind: string, key: string) -> ())
 	table.insert(otherListeners, fn)
 end
