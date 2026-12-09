@@ -2,10 +2,9 @@
 -- AwayRules: the coins a player's spa earned while they were away, shown once on join (switch awayCoins, issue 1568).
 --
 -- Derek, 2026-12-03: "Also shows the money earned offline (we should do that)".
--- The number is the server's and adds nothing new to the economy: it is what the tip jar gained from the helpers
--- (JarRules.fill, coins that wait in the jar for a tap) plus what the window cats paid (WindowRules.tips) as the save
--- loaded. Each of those services reports its part to AwayService, which puts the sum on the Player attribute
--- ATTRIBUTE. The HUD shows "+1,240 while away" by the coin pill once, for SHOW_SECONDS or until the first tap. The
+-- The number is the server's and adds nothing new to the economy: it is what the window cats paid (WindowRules.tips) as
+-- the save loaded (the tip jar's part went with the jar, issue 2311). WindowService reports it to AwayService, which
+-- puts the sum on the Player attribute ATTRIBUTE. The HUD shows "+1,240 while away" by the coin pill once, for SHOW_SECONDS or until the first tap. The
 -- client never works the number out, and the server never reads the attribute back.
 -- Pure, so tests/specs/AwayRules.spec.luau covers it.
 

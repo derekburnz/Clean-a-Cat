@@ -261,16 +261,14 @@ return function()
 			expect(BuildRules.payBonus(stations, all)).to.equal(0)
 		end)
 
-		it("makes the jar hold 12 hours and fill 25% faster with the Garden", function()
-			local hours, times = BuildRules.jar({}, all)
-			expect(hours).to.equal(8)
-			expect(times).to.equal(1)
-			hours, times = BuildRules.jar({ Garden = true }, all)
-			expect(hours).to.equal(12)
-			expect(times).to.equal(1.25)
-			expect(BuildRules.hasVip({ VipRoom = true }, all)).to.equal(true)
-			expect(BuildRules.hasVip({ VipRoom = true }, off)).to.equal(false)
-		end)
+		it(
+			"brings the VIP Room's visitors; the Garden is decor since the tip jar went (issue 2311)",
+			function()
+				expect((BuildRules :: any).jar).to.equal(nil)
+				expect(BuildRules.hasVip({ VipRoom = true }, all)).to.equal(true)
+				expect(BuildRules.hasVip({ VipRoom = true }, off)).to.equal(false)
+			end
+		)
 
 		it(
 			"never offers more rows than the board has keys for, the bell included (#574)",
