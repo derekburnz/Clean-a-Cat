@@ -47,6 +47,7 @@ return {
 		},
 	},
 	close = function()
+		h.flag("gamepadNav", false)
 		gamepad(false)
 		game:GetService("GuiService").SelectedObject = nil
 	end,
