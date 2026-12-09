@@ -511,7 +511,17 @@ function UI.init()
 		end)
 		WindowTabs.add("Settings", "Settings", "Settings", always)
 		WindowTabs.add("Settings", "Profile", "Profile", has("Profile")) -- (profile, issue 2192)
-		WindowTabs.waitingFrom(SideButtons.waiting)
+		-- (windowTabRow, issue 2551) the advent calendar has no HUD button: its tab's red "!" is today's door waiting
+		WindowTabs.waitingFrom(function(window: string): boolean
+			local frame: Frame? = windows[window]
+			if WindowTabs.borrowed[window] then
+				return false -- (crateBang) its button shows a tab's "!", not its own
+			end
+			if window == "Advent" and frame and LiveFlags.isOn(WindowTabs.ROW_FLAG) then
+				return frame:GetAttribute("Ready") == true
+			end
+			return SideButtons.waiting(window)
+		end)
 		WindowTabs.build(function(window: string)
 			UI.open(window)
 		end)
@@ -763,6 +773,7 @@ function UI.setAdvent(shown: boolean, ready: boolean, card: any)
 	local frame = windows.Advent
 	if frame then
 		frame:SetAttribute("Offered", shown) -- (hudQuick) its tab in the Daily window shows only while it runs
+		frame:SetAttribute("Ready", shown and ready) -- (windowTabRow) its tab's red "!" until today's door is opened
 	end
 	if frame and frame.Visible and not shown then
 		frame.Visible = false
@@ -1684,8 +1695,28 @@ function UI.onMoreOpened(fn: () -> ())
 end
 
 -- (crateMenu, issue 1518) A red "!" on a HUD side button while something waits behind it.
+-- (crateBang, issue 2607, Derek: "when crates are in inventory to be opened show the red exclamation marks are the
+-- proper place") a window that is a tab of another (Pets in Cats) also lights its group lead's button, since with
+-- hudQuick the tab's own button is not shown: unopened crates light Cats, the Pets tab and the crates row.
+local sideAlerts: { [string]: boolean } = {}
 function UI.setSideAlert(window: string, on: boolean)
+	sideAlerts[window] = on
 	SideButtons.setAlert(window, on)
+	local WindowTabs = require(script:WaitForChild("WindowTabs"))
+	if not LiveFlags.isOn("crateBang") then
+		return
+	end
+	for _, lead in WindowTabs.leadsOf(window) do
+		local lit = sideAlerts[lead] == true
+		for _, tab in WindowTabs.tabsOf(lead) do
+			if tab.window ~= lead and sideAlerts[tab.window] == true and tab.shown() then
+				lit = true
+			end
+		end
+		SideButtons.setAlert(lead, lit)
+		-- lit only by a tab's alert: the lead's own tab in the row stays plain (WindowTabs.waiting wrapper below)
+		WindowTabs.borrowed[lead] = lit and sideAlerts[lead] ~= true
+	end
 end
 
 -- (crateMenu) The crates the player holds, for the Pets window's crates row (nil kind or 0 hides it), and the
