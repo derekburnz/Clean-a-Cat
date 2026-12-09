@@ -126,6 +126,9 @@ local function placePlot(asset: Model, assets: Instance, slot: number, folder: F
 		if window and WaitWindowRules.SKIP_PROPS[entry.name] then
 			continue -- (waitWindow) the window seat's cushions go with the seat
 		end
+		if SpaLayout.ring() and SpaLayout.RING_SKIPS_PROPS[entry.name] then
+			continue
+		end
 		local propAsset = assets:FindFirstChild(entry.asset)
 		if propAsset and propAsset:IsA("Model") then
 			local prop = (propAsset :: Model):Clone() :: Model
