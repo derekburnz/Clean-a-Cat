@@ -78,6 +78,14 @@ body:
         - [ ] 
     validations:
       required: true
+  - type: textarea
+    id: look
+    attributes:
+      label: Look skills
+      description: "REQUIRED on every look issue (area model, store-art, ui, vfx, animation, or a design spec of a look): name the skills and tools the thread must use so the result is clean (rules.md section 8). Model and store-art: the whole Blender skill package from EL4CTEO/blender-skills (blender-core, blender-asset-qa, blender-game-optimization, blender-retopology-uv, blender-export-pipelines, blender-to-roblox) plus asset-pipeline. UI: ui-review, roblox-gui, roblox-ui-genre-studs, plus the Blender package for icons and portraits. Vfx and animation: animation-vfx plus blender-core for rigs. Design: concept-visuals and ui-review. Not a look issue: write none."
+      value: "none"
+    validations:
+      required: true
   - type: input
     id: related
     attributes:

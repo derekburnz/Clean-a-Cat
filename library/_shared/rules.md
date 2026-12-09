@@ -59,6 +59,8 @@ Never: force-push, reset a branch with an open PR, `--no-verify`, skip or disabl
 - Uploads are owned by the group Creampuff Games; a personal upload does not load in the game.
 - Check `derekburnz/Roblox-Asset-Library` before making a new model, UI piece or sound. Roblox-Game-Template is open source: nothing tied to Clean a Cat goes there.
 
+- **Look work is always clean** (Derek, 2026-12-09). Every model, store-art, UI, vfx, animation or look-design issue has a required "Look skills" field, and its thread uses exactly those skills and tools before calling the work done. The Blender package is the skills from github.com/EL4CTEO/blender-skills copied into `.claude/skills/` (`blender-core`, `blender-asset-qa` as the gate, `blender-game-optimization`, `blender-retopology-uv`, `blender-export-pipelines`, plus `blender-to-roblox` and `asset-pipeline`); UI skills `ui-review`, `roblox-gui`, `roblox-ui-genre-studs`, `roblox-ui` come from github.com/EL4CTEO/roblox-skills and our own. An issue on a look with the field empty or "none" goes back to the triager (Sync-Agent) before a thread starts. Review-QA fails a look PR whose Look skills were not used.
+
 ## 9. General traps
 - **Queued CI:** when runners are slow, main's check sits queued and the automatic publish never fires. A `tools` or `gameplay` thread dispatches the publish by hand.
 - **A merge that started no runs** (GitHub startup failure, seen on PR 2013): dispatch `publish.yml` for dev, then `flags.yml` action `new-on` for dev and then studio, because a hand publish skips the new switch job.
