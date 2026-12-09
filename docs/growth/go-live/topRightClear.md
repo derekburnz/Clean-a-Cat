@@ -1,0 +1,1 @@
+- `topRightClear` (issue 2533): needs `hudQuick`, and `hudPolish` for the chip part. Client only. Coin pill clear of the top bar icons; friend chip tucked under the coin pill. Live together with `hudPolish` once Derek has seen the top right on dev at desktop and phone size.

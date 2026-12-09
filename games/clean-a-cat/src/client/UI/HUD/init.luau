@@ -22,6 +22,7 @@
 -- One only, and every piece is laid out in design pixels on a 1280 x 720 canvas and scaled like Scale.luau:
 -- clamp(min(w / 1280, h / 720), 0.75, 1.3). A screen shorter than 560 design pixels (a phone held sideways) gets the
 -- compact sizes. The tray only shows the tool each step uses; it is not pressable yet. UI never fires remotes.
+local GuiService = game:GetService("GuiService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
@@ -59,6 +60,12 @@ HUD.BOW_CLEAR_FLAG = "bowClear"
 -- chip as a picture and "+10%" left of the pill (FriendViewRules.shortText). Fields, not locals: this module is near
 -- Luau's limit of top-level locals.
 HUD.POLISH_FLAG = "hudPolish"
+-- Switch topRightClear (issue 2533, Derek on dev 2026-12-09: "still ui overlap problems in the top right corner"):
+-- the coin pill stays clear of the top bar row's icons, and the friend chip is a white chip tucked under the pill's
+-- left end instead of loose words beside it.
+HUD.CLEAR_FLAG = "topRightClear"
+local BAR_CLEAR = 6 -- real px between the top bar row's bottom and the coin pill
+local CHIP_TUCK = 10 -- design px the friend chip runs under the coin pill's left end (inside its 12 px pad)
 HUD.POLISH_COIN = table.freeze({ icon = 36, text = 30 }) -- design px on a short screen (was 48 and 40)
 local BOW_CLEAR_FLAG = HUD.BOW_CLEAR_FLAG
 local BOW_STAGE = "fluffed" -- the bow step's stage (HUD.STEPS)
@@ -328,6 +335,19 @@ local function redraw()
 	p.coins.Visible = home.coins and not away
 	local pill = LiveFlags.isOn(TIDY_FLAG)
 	local lift = if pill then PILL_LIFT * scale else 0
+	if LiveFlags.isOn(HUD.CLEAR_FLAG) and LiveFlags.isOn("hudQuick") then
+		-- (topRightClear, issue 2533: on a 1920 x 1080 screen the lift, 12 design px times the 1.3 scale, put the
+		-- pill's top on the Quests, Daily and gear icons in Roblox's top bar row) never higher than BAR_CLEAR under
+		-- that row's bottom; AbsolutePosition counts from under the top inset
+		local holder = root
+		local rootTop = (if holder then holder.AbsolutePosition.Y else 0)
+			+ GuiService:GetGuiInset().Y
+		local ok, bar = pcall(function()
+			return GuiService.TopbarInset
+		end)
+		local barBottom = if ok and typeof(bar) == "Rect" and bar.Height > 0 then bar.Max.Y else 58
+		lift = math.min(lift, math.max(0, rootTop + 8 - (barBottom + BAR_CLEAR)))
+	end
 	p.coins.Position = UDim2.new(1, -EDGE, 0, 8 - lift)
 	p.coins.BackgroundTransparency = if pill then 0 else 1
 	p.coinEdge.Enabled = pill
@@ -362,7 +382,10 @@ local function redraw()
 	-- (hudPolish) no white chip behind the picture and "+10%": white words with an ink outline, as the coins.
 	-- Each property is set once, to its final value: redraw runs often, and a value set and then set again in the same
 	-- call flickers between the two (the UI gate's jitter at phonecomfort on main, 2026-12-08).
-	local bareChip = polish and awayLine == nil
+	-- (topRightClear, issue 2533: Derek, "the invite +10% floats loose") a white chip with its ink edge, as the coin
+	-- pill, tucked under the pill's left end so the two read as one piece
+	local tucked = polish and awayLine == nil and LiveFlags.isOn(HUD.CLEAR_FLAG)
+	local bareChip = polish and awayLine == nil and not tucked
 	p.friendText.TextColor3 = if awayLine
 		then Kit.GAIN_STRONG
 		elseif bareChip then Kit.WHITE
@@ -386,12 +409,13 @@ local function redraw()
 	if wordEdge then
 		wordEdge.Enabled = bareChip
 	end
-	if bareChip then
+	p.friends.ZIndex = if tucked then 0 else 1 -- (topRightClear) under the coin pill's end
+	if bareChip or tucked then
 		-- (hudPolish) on the coin pill's row, just left of it: the card under the coins keeps its column to itself
 		local chipHigh = (FRIEND_TEXT + 14) * scale
 		p.friends.Position = UDim2.new(
 			1,
-			-EDGE - p.coins.AbsoluteSize.X - 8 * scale,
+			-EDGE - p.coins.AbsoluteSize.X + (if tucked then CHIP_TUCK else -8) * scale,
 			0,
 			8 - lift + math.max(0, (p.coins.AbsoluteSize.Y - chipHigh) / 2)
 		)

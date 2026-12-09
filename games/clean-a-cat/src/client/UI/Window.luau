@@ -69,6 +69,16 @@ Window.FIT_FLAG = "windowFit"
 -- text floor), so it cannot shrink any more; with this on, a card still past the bottom takes the rows that do not fit
 -- off its list (which then scrolls), so the whole card, its bottom edge too, stays on the screen.
 Window.ROOM_FLAG = "windowRoom"
+-- Switch windowCentre (issue 2533, Derek on dev 2026-12-09: "menu centering issues should take a proper amount of the
+-- screen up"; Quests sat low on a 1920 x 1080 screen): with windowFit on, every window sits in the middle of the room
+-- under the top bar. The tabs of one group still keep each other's scale, but no longer the top edge of the one
+-- before, which could hold a shorter window low.
+Window.CENTRE_FLAG = "windowCentre"
+-- Switch tapOutClose (issue 2533, Derek: "make it close if someone clicks somewhere outside of the menu not just the X
+-- as good qol improvements"; it replaces the old rule that only the X closes a window): a tap on the dim around a
+-- window closes it, as its X does. A window whose X is hidden (a roll in progress) stays. Taps on the card itself
+-- never reach the dim (a blank sink button under the card's contents).
+Window.TAP_OUT_FLAG = "tapOutClose"
 local ROOM_MIN = 72 -- design px: a list keeps at least about one row
 local FIT_OVERHANG = 28 -- design px the X stands above the card with windowFit
 local overhangNow = OVERHANG -- OVERHANG, or FIT_OVERHANG while windowFit is on (keepOnScreen sets it)
@@ -350,7 +360,14 @@ local function keepOnScreen(w: Window)
 		local group = if groupFn then groupFn(w.layer.Name) else nil
 		local held = if group then groupPlace[group] else nil
 		if group and w.layer.Visible then
-			if held and (held.keep < 0 or os.clock() < held.keep) then
+			if
+				held
+				and (held.keep < 0 or os.clock() < held.keep)
+				and LiveFlags.isOn(Window.CENTRE_FLAG)
+			then
+				-- (windowCentre) the same scale as the tab before, never larger than fits, in the middle as placed
+				scale = math.min(scale, held.scale)
+			elseif held and (held.keep < 0 or os.clock() < held.keep) then
 				-- the tab just before had this place: the same scale (never larger than fits), the same top edge
 				-- while the card still fits under it, else raised only as far as it must
 				scale = math.min(scale, held.scale)
@@ -423,6 +440,17 @@ function Window.new(name: string, title: string, badgeIcon: string, root: Instan
 	backdrop.BackgroundTransparency = 0.58
 	backdrop.BackgroundColor3 = BACKDROP
 	backdrop.Active = true
+	-- (tapOutClose) the dim as one blank button: a tap on it closes the window while the switch is on
+	local dimTap = Instance.new("TextButton")
+	dimTap.Name = "DimTap"
+	dimTap.AnchorPoint = Vector2.new(0.5, 0.5)
+	dimTap.Position = UDim2.fromScale(0.5, 0.5)
+	dimTap.Size = UDim2.fromScale(1 / 1.5, 1 / 1.5) -- the screen, inside the dim's 1.5 times cover
+	dimTap.BackgroundTransparency = 1
+	dimTap.AutoButtonColor = false
+	dimTap.Text = ""
+	dimTap.Selectable = false
+	dimTap.Parent = backdrop
 
 	local holder = frame("Holder", layer)
 	holder.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -440,6 +468,18 @@ function Window.new(name: string, title: string, badgeIcon: string, root: Instan
 	card.BackgroundColor3 = Kit.CREAM
 	Kit.corner(card, UDim.new(0, 26))
 	Kit.stroke(card, 4)
+
+	-- (tapOutClose) a blank button under the card's contents, so a tap on the card's own empty space never reaches
+	-- the dim's button under it (a Frame, even an Active one, lets a tap through to a button below)
+	local sink = Instance.new("TextButton")
+	sink.Name = "Sink"
+	sink.Size = UDim2.fromScale(1, 1)
+	sink.BackgroundTransparency = 1
+	sink.AutoButtonColor = false
+	sink.Text = ""
+	sink.Selectable = false
+	sink.ZIndex = 0
+	sink.Parent = card
 
 	local stack = frame("Stack", card)
 	stack.Size = UDim2.fromScale(1, 0)
@@ -525,6 +565,11 @@ function Window.new(name: string, title: string, badgeIcon: string, root: Instan
 	}
 	card:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
 		keepOnScreen(w)
+	end)
+	dimTap.Activated:Connect(function()
+		if LiveFlags.isOn(Window.TAP_OUT_FLAG) and layer.Visible and close.Visible then
+			layer.Visible = false -- what every window's X does (UI.close)
+		end
 	end)
 	-- (coinBand) the pill steps away as this window opens and comes back as it closes; a longer title or a new
 	-- coin count can change whether the band has room for the coins
