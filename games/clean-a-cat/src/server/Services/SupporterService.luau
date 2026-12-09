@@ -14,7 +14,9 @@
 -- right away. The top is read each SupporterRules.READ_SECONDS; display names come from Roblox (filtered by it) and
 -- no user id leaves the server. Every device gets the rows (names and places only, never Robux) in a ReplicatedStorage
 -- attribute, and each player their own place, thank you and hidden marks in Player attributes; SupporterBoardController
--- draws them on the board this service stands on the square (placeholder parts until the model area makes one).
+-- draws them on board 4 of the leaderboards' four board row (issue 2415: TownMapService stands that row while
+-- topSupporters and townBoards are on), else on a placeholder stand this service puts on the square (townBoards off,
+-- or the row's model missing). The placeholder goes as soon as the row's board 4 stands.
 local DataStoreService = game:GetService("DataStoreService")
 local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
@@ -23,10 +25,12 @@ local UserService = game:GetService("UserService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local LeaderboardRules = require(Shared:WaitForChild("LeaderboardRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local SaveSchema = require(Shared:WaitForChild("SaveSchema"))
 local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
 local SupporterRules = require(Shared:WaitForChild("SupporterRules"))
+local TownPropRules = require(Shared:WaitForChild("TownPropRules"))
 
 local DataService = require(script.Parent:WaitForChild("DataService"))
 local NetService = require(script.Parent:WaitForChild("NetService"))
@@ -243,8 +247,9 @@ local function readTop()
 	publish()
 end
 
--- The board on the square: placeholder parts (PH_) at SupporterRules.spotFrame, its front (-Z) to the fountain and
--- its Screen part for the controller's SurfaceGui. Made once while wanted, taken away when not.
+-- The placeholder board on the square: placeholder parts (PH_) at SupporterRules.spotFrame, its front (-Z) to the
+-- fountain and its Screen part for the controller's SurfaceGui. Made once while wanted, taken away when not, and
+-- never while the leaderboards' row has a Supporters board (issue 2415).
 local function findSpot(name: string): CFrame?
 	local attachment = SpaLayout.townAttachment(name)
 	return if attachment then attachment.WorldCFrame else nil
@@ -289,7 +294,9 @@ local function placeBoard(wanted: boolean)
 	local folder = Workspace:FindFirstChild(SpaLayout.PLOTS_FOLDER)
 	local town = if folder then folder:FindFirstChild(SpaLayout.RING_NAME) else nil
 	local old = if town then town:FindFirstChild(SupporterRules.MODEL_NAME) else nil
-	if not wanted or town == nil then
+	local onRow = LeaderboardRules.screenIn(LeaderboardRules.rowIn(town, TownPropRules.FOLDER), SupporterRules.RANKS)
+		~= nil
+	if not wanted or town == nil or onRow then
 		if old then
 			old:Destroy()
 		end

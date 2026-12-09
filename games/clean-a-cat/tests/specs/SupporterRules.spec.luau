@@ -147,6 +147,15 @@ return function()
 			expect(rows[2].place).to.equal(2)
 		end)
 
+		it("names board 4 of the leaderboards' row by a Ranks no leaderboard uses (issue 2415)", function()
+			local LeaderboardRules = require(game:GetService("ReplicatedStorage").Shared.LeaderboardRules)
+			expect(SupporterRules.RANKS).to.equal("Supporters")
+			for _, board in LeaderboardRules.BOARDS do
+				expect(board.key ~= SupporterRules.RANKS).to.equal(true)
+			end
+			expect(LeaderboardRules.screenIn(nil, SupporterRules.RANKS)).to.equal(nil)
+		end)
+
 		it(
 			"turns the way CFrame.Angles does, toward the Stall, at the same distance and height",
 			function()
