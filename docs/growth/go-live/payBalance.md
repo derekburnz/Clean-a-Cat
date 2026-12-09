@@ -1,0 +1,1 @@
+- `payBalance` (issue 2620) fairer special visitor pay (about 5x a Common, was about 10x) and a wider customer rarity mix. Needs Review-QA's pass and Derek's look on dev (wash a special visitor's cat and a few normal ones; check the chance board). May go live with the next live publish once Derek says the numbers feel right.

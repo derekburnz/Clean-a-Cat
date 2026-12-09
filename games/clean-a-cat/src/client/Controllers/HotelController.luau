@@ -9,17 +9,26 @@
 -- or minutes with hotelBig on, exactly as the server reads it. The server checks the room, the length, the guest, the
 -- distance and the time, and pays; nothing here decides anything.
 --
+-- (switch hotelPlay, issue 2545) In the playroom the server moves each guest from play spot to play spot and marks
+-- the move on the cat (HotelPlayRules' Play attributes); this walks it there on every client, in any player's hotel,
+-- with a little hop that grows for a climb onto a cat tree or a shelf, facing the way it goes and turning to face
+-- out at the end. Looks only: where the cat stands is the server's. The bubble and the check-out prompt ride on an
+-- Attachment inside the cat, so they follow it, and a finished stay waits on the check-out rug by the desk.
+--
 -- (switch hotelPets, issue 2001) With the switch on the rooms take the player's own spare pets instead of guest
 -- cats. The desk then shows one spare pet (the one that pays best first); a tap on its face shows the next. The pet
 -- shown is this controller's pick, kept by its id; BookStay sends that id as its third argument and the server
 -- reads the pet from the save, so a made up id books nothing. The Pets window learns which pets are asleep here.
 -- With no spare pet the server's guest cat waits at the desk as before, and its stay pays as a Common pet's
 -- (HotelRules.leanPay), so the desk is never a dead end.
+local CollectionService = game:GetService("CollectionService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CrateRules = require(Shared:WaitForChild("CrateRules"))
+local HotelPlayRules = require(Shared:WaitForChild("HotelPlayRules"))
 local HotelRules = require(Shared:WaitForChild("HotelRules"))
 local HotelViewRules = require(Shared:WaitForChild("HotelViewRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
@@ -193,6 +202,87 @@ local function refresh()
 	end
 end
 
+-- (hotelPlay) Playroom walks under way: the cat, where it left, where it goes, when it left and for how long.
+type Walk = { from: CFrame, to: CFrame, start: number, time: number }
+local walks: { [Model]: Walk } = {}
+local watched: { [Instance]: RBXScriptConnection } = {}
+
+local function startWalk(cat: Model)
+	local from = cat:GetAttribute(HotelPlayRules.FROM_ATTRIBUTE)
+	local to = cat:GetAttribute(HotelPlayRules.TO_ATTRIBUTE)
+	local time = cat:GetAttribute(HotelPlayRules.TIME_ATTRIBUTE)
+	if
+		typeof(from) ~= "CFrame"
+		or typeof(to) ~= "CFrame"
+		or type(time) ~= "number"
+		or time <= 0
+	then
+		return
+	end
+	walks[cat] = {
+		from = from :: CFrame,
+		to = to :: CFrame,
+		start = os.clock(),
+		time = math.min(time :: number, 10),
+	}
+end
+
+local function watch(item: Instance)
+	if watched[item] or not item:IsA("Model") then
+		return
+	end
+	local cat = item :: Model
+	watched[item] = cat:GetAttributeChangedSignal(HotelPlayRules.MOVE_ATTRIBUTE):Connect(function()
+		startWalk(cat)
+	end)
+end
+
+local function unwatch(item: Instance)
+	local connection = watched[item]
+	if connection then
+		connection:Disconnect()
+		watched[item] = nil
+	end
+	if item:IsA("Model") then
+		walks[item :: Model] = nil
+	end
+end
+
+-- Where a walk puts the cat at `alpha` (0 to 1): along the floor with an eased pace, a hop at the middle, facing the
+-- way it goes, then turning to the spot's own facing over the last fifth.
+local function walkFrame(walk: Walk, alpha: number): CFrame
+	local eased = alpha * alpha * (3 - 2 * alpha)
+	local a, b = walk.from.Position, walk.to.Position
+	local lift = HotelPlayRules.hop(b.Y - a.Y) * math.sin(math.pi * alpha)
+	local at = a:Lerp(b, eased) + Vector3.new(0, lift, 0)
+	local flat = Vector3.new(b.X - a.X, 0, b.Z - a.Z)
+	local going = if flat.Magnitude > 0.2
+		then CFrame.lookAt(at, at + flat)
+		else walk.from.Rotation + at
+	if alpha < 0.8 then
+		return going
+	end
+	local turn = (alpha - 0.8) / 0.2
+	return going:Lerp(walk.to.Rotation + at, turn)
+end
+
+local function stepWalks()
+	local clock = os.clock()
+	for cat, walk in walks do
+		if cat.Parent == nil then
+			walks[cat] = nil
+			continue
+		end
+		local alpha = (clock - walk.start) / walk.time
+		if alpha >= 1 then
+			walks[cat] = nil
+			cat:PivotTo(walk.to)
+		else
+			cat:PivotTo(walkFrame(walk, alpha))
+		end
+	end
+end
+
 function HotelController.Init(_controllers: { [string]: any }) end
 
 function HotelController.Start()
@@ -225,6 +315,17 @@ function HotelController.Start()
 			:FireServer(room, length, if guest then guest.pet else nil)
 	end)
 	UI.onHotelCollect(collect)
+	-- (hotelPlay) the playroom guests' walks, in every hotel in view
+	CollectionService:GetInstanceAddedSignal(HotelPlayRules.TAG):Connect(watch)
+	CollectionService:GetInstanceRemovedSignal(HotelPlayRules.TAG):Connect(unwatch)
+	for _, item in CollectionService:GetTagged(HotelPlayRules.TAG) do
+		watch(item)
+	end
+	RunService.RenderStepped:Connect(function()
+		if next(walks) ~= nil then
+			stepWalks()
+		end
+	end)
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. HotelRules.FLAG)
 		:Connect(refresh)
 	for _, flag in { HotelRules.PETS_FLAG, HotelRules.BIG_FLAG } do

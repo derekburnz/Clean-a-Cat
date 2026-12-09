@@ -79,4 +79,59 @@ return function()
 			end
 		)
 	end)
+	describe("BoardRules.withUpdates (issue 2605, switch boardUpdates)", function()
+		it("is off by default", function()
+			expect(LiveFlags.OFF_BY_DEFAULT[BoardRules.UPDATES_FLAG]).to.equal(true)
+			expect(table.find(LiveFlags.KEYS, BoardRules.UPDATES_FLAG) ~= nil).to.equal(true)
+		end)
+
+		it(
+			"adds the repo's updates whose switch is on, the DataStore's own entry winning a name",
+			function()
+				local raw = {
+					news = { { icon = "Star", name = "Same name", date = "2026-12-01" } },
+					ideas = { { icon = "Paw", name = "Pet hotel" } },
+				}
+				local updates: { unknown } = {
+					{ icon = "Gift", name = "Shown", date = "2026-12-09" },
+					{ icon = "Gift", name = "Switch off", date = "2026-12-09", flag = "offOne" },
+					{ icon = "Gift", name = "Switch on", date = "2026-12-09", flag = "onOne" },
+					{ icon = "Build", name = "Same name", date = "2026-12-09" },
+					"not a table",
+				}
+				local board = BoardRules.clean(
+					BoardRules.withUpdates(raw, updates, function(flag: string): boolean
+						return flag == "onOne"
+					end)
+				)
+				expect(#board.news).to.equal(3)
+				expect(board.news[1].name).to.equal("Shown")
+				expect(board.news[2].name).to.equal("Switch on")
+				expect(board.news[3].icon).to.equal("Star")
+				expect(#board.ideas).to.equal(1)
+				expect(#BoardRules.clean(BoardRules.withUpdates(nil, updates, function()
+					return false
+				end)).news).to.equal(2)
+			end
+		)
+
+		it(
+			"every BoardUpdates file is a good update with a real switch and its date in its name",
+			function()
+				local folder = Shared:FindFirstChild(BoardRules.UPDATES_FOLDER)
+				expect(folder ~= nil).to.equal(true)
+				local files = (folder :: Instance):GetChildren()
+				expect(#files > 0).to.equal(true)
+				for _, file in files do
+					local update: any = (require :: any)(file)
+					local board = BoardRules.clean({ news = { update } })
+					expect(#board.news).to.equal(1)
+					expect(string.sub(file.Name, 1, 11)).to.equal(update.date .. "-")
+					if update.flag ~= nil then
+						expect(table.find(LiveFlags.KEYS, update.flag) ~= nil).to.equal(true)
+					end
+				end
+			end
+		)
+	end)
 end
