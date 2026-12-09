@@ -48,6 +48,7 @@ local CALM_FLAG = "indexCalm"
 local CALM_SPECIAL = Color3.fromHex("FF4FA3")
 local CALM_ALERT = Color3.fromHex("E83A3A") -- the side buttons' "!" red
 local CALM_ROWS = 2
+local CAPTION_FLOOR = 16 -- design px: a card caption's smallest words (12 real px at the smallest scale)
 
 -- A rarity's outline in the Index: its rim or colour, with Special's own pink while indexCalm is on.
 local function rarityEdge(rarity: string): Color3?
@@ -258,6 +259,17 @@ local function cornerGlyph(
 	box.Parent = parent
 end
 
+-- (issue 2663) A card caption's text size in design px: the card's size when the word fits its width with a tenth
+-- to spare (a phone draws a little wider than the gate), else the size that does, never under CAPTION_FLOOR.
+local function captionSize(text: string, s: Sizes): number
+	local room = s.cardW - 4 - 2 -- the caption's box less a pixel of air at each side
+	local wide = game:GetService("TextService"):GetTextSize(text, s.cardText, Kit.FONT, Vector2.new(10000, 1000)).X * 1.1
+	if wide <= room then
+		return s.cardText
+	end
+	return math.max(CAPTION_FLOOR, math.floor(s.cardText * room / wide))
+end
+
 local function drawCard(card: IndexViewRules.Card, grid: Frame, order: number, s: Sizes)
 	-- catIndexTidy (issue 1256): a strip along the card's top holds the New! chip and the corner marks, so none
 	-- of them sit over the portrait or straddle the card's edge
@@ -313,8 +325,15 @@ local function drawCard(card: IndexViewRules.Card, grid: Frame, order: number, s
 	caption.AnchorPoint = Vector2.new(0.5, 1)
 	caption.Position = UDim2.new(0.5, 0, 1, -4)
 	caption.Size = UDim2.new(1, -4, 0, s.cardText + 4)
-	Kit.shrinkToFit(caption, s.cardText)
-	caption.Text = if card.seen then card.cat else card.rarity
+	-- (issue 2663) sized in design px, never TextScaled: a tall Index on a laptop is fitted below the screen scale,
+	-- and TextScaled's floor stays in screen px, so "Uncommon" and "Legendary" ended in "..." in a narrower card.
+	-- Here the window's own scale shrinks the words with the card; a long word steps down to the caption floor.
+	local captionText = if card.seen then card.cat else card.rarity
+	caption.TextScaled = false
+	caption.TextWrapped = false
+	caption.TextTruncate = Enum.TextTruncate.None
+	caption.TextSize = captionSize(captionText, s)
+	caption.Text = captionText
 
 	if card.washed then
 		cornerGlyph(
