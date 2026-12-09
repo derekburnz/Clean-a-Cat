@@ -446,24 +446,19 @@ return function()
 			end)
 
 			it("reads the path facts off the save, in tuning 11c's order", function()
-				local facts = TelemetryRules.v3Facts(
-					{
-						suds = 2,
-						stars = 3,
-						tools = { BubbleSoap = true },
-						bows = {},
-						stations = { SecondTub = true },
-						workers = { Jo = { level = 1 } },
-						pets = {},
-						funnel = {},
-					},
-					{ hireJo = true, playGift = true, secondTub = true },
-					nil,
-					{
-						box = 1,
-						done = 2,
-					}
-				)
+				local facts = TelemetryRules.v3Facts({
+					suds = 2,
+					stars = 3,
+					tools = { BubbleSoap = true },
+					bows = {},
+					stations = { SecondTub = true },
+					workers = { Jo = { level = 1 } },
+					pets = {},
+					funnel = {},
+				}, { hireJo = true, playGift = true, secondTub = true }, nil, {
+					box = 1,
+					done = 2,
+				})
 				expect(facts.suds_named).to.equal(true)
 				expect(facts.suds_in_tub).to.equal(true)
 				expect(facts.first_coins).to.equal(true)
