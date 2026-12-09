@@ -11,7 +11,7 @@ Why: a Claude project can be lost or remade. These copies let a new project star
 
 ## Topic files
 
-Since 2026-12-05 13:37 UTC the project memory is `project-memory.md` (the index) plus the files it links (`derek-calls.md`, `how-we-work.md`, `youtube-transcripts-need-pc.md`, `page-video.md`, `creator-hub-settings.md`). Those are the current rules; every other file here is history, and the newest date wins. Old setup and handoff copies were removed 2026-12-05 (git history keeps them).
+Since 2026-12-05 13:37 UTC the project memory is `project-memory.md` (the index) plus the files it links (`derek-calls.md`, `how-we-work.md`, `youtube-transcripts-need-pc.md`, `page-video.md`, `creator-hub-settings.md`, `later.md`). Those are the current rules; every other file here is history, and the newest date wins. Old setup and handoff copies were removed 2026-12-05 (git history keeps them).
 
 
 The live memory page (`project-memory.md`) holds only current key facts, so this list indexes every topic file kept here (generated 2026-12-04 from each file's description). Older files hold history and can be out of date; the newest date wins.
