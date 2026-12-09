@@ -280,9 +280,12 @@ function redraw()
 	back.ZIndex = 1
 	back.Parent = map
 	-- (issue 2403) the snowy town's picture while the winter town stands, once it has one
-	local winterName = TownMapRules.picture(Workspace:GetAttribute(SpaLayout.WINTER_ON_ATTRIBUTE) == true)
+	local winterName =
+		TownMapRules.picture(Workspace:GetAttribute(SpaLayout.WINTER_ON_ATTRIBUTE) == true)
 	local winterImage = Icons.IMAGES[winterName]
-	local pictureName = if winterImage ~= nil and winterImage ~= "" then winterName else TownMapRules.PICTURE
+	local pictureName = if winterImage ~= nil and winterImage ~= ""
+		then winterName
+		else TownMapRules.PICTURE
 	local drawn = Icons.draw(pictureName, back)
 	if drawn:IsA("ImageLabel") then
 		local offset, size = TownMapRules.viewRect()
