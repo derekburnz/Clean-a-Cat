@@ -44,6 +44,19 @@ GiftRules.VERIFY_ATTRIBUTE = "GroupVerify"
 GiftRules.VERIFY_COOLDOWN = 10
 GiftRules.VERIFY_ANSWERS = table.freeze({ "joined", "notYet", "wait" })
 GiftRules.NOT_YET_TEXT = "Join the group, then tap Verify" -- the group only (Growth-Agent on #1111)
+-- (switch joinPromptCheck, issue 2602, Derek 2026-12-09: "if someone clicks check for the community reward and their
+-- not in it just prompt them to join the community then") With groupVerify on, a Verify tap from a player the server
+-- has not found in the group opens Roblox's own join prompt first (on the device); when it closes the device sends
+-- VerifyGroup(true). The server reads the group itself as on any tap; the prompt's answer is never trusted. A tap
+-- sent after the prompt skips VERIFY_COOLDOWN (the player may have tapped moments before) but waits PROMPT_COOLDOWN
+-- since the last one of its own kind.
+GiftRules.JOIN_PROMPT_FLAG = "joinPromptCheck"
+GiftRules.PROMPT_COOLDOWN = 3
+
+-- Whether a Verify tap sent after the join prompt (`lastAt`: the last answered one of that kind, nil: none) is answered.
+function GiftRules.promptVerifyReady(lastAt: number?, now: number): boolean
+	return lastAt == nil or now - lastAt >= GiftRules.PROMPT_COOLDOWN
+end
 
 -- Whether a Verify tap at `now` is answered, after the last answered one at `lastAt` (nil: none this visit).
 function GiftRules.verifyReady(lastAt: number?, now: number): boolean

@@ -10,6 +10,8 @@
 --   GiftController.favourite()    opens Roblox's own favourite prompt for the game; a yes is told to the server
 --   GiftController.join()         opens Roblox's own join prompt for the game's group, then asks the server to check
 --   GiftController.check()        asks the server to check the group again (the card's refresh)
+--   GiftController.joinThenVerify()  (joinPromptCheck, issue 2602) the board's Verify for a player the server has not
+--                                found in the group: Roblox's join prompt first, then VerifyGroup(true) once it closes
 --   GiftController.claim()        asks for the pet; the server checks both again and gives it once
 --
 -- The like has no prompt and no check on Roblox: the card asks for it in words and never ticks it.
@@ -89,6 +91,26 @@ function GiftController.join()
 			warn(`GiftController: group prompt failed: {err}`)
 		end
 		Remotes.event("RequestGiftCheck"):FireServer()
+	end)
+end
+
+local joining = false -- (joinPromptCheck) the join prompt is open: a second tap waits for it
+
+function GiftController.joinThenVerify()
+	if not on() or joining then
+		return
+	end
+	joining = true
+	task.spawn(function()
+		local ok, err = pcall(function()
+			return GroupService:PromptJoinAsync(GiftRules.GROUP_ID)
+		end)
+		if not ok then
+			warn(`GiftController: group prompt failed: {err}`)
+		end
+		joining = false
+		-- the server checks the group itself; whatever the prompt said, it answers on the board
+		Remotes.event(GiftRules.VERIFY_REMOTE):FireServer(true)
 	end)
 end
 
