@@ -10,6 +10,8 @@
 -- towards other people's spas") each spa also has a wooden name sign at its gate, part of Model-Agent's town model:
 -- the child Model <town asset>_Gate<slot>_Screen holds its cream face, a part named Screen of the window sign's
 -- size. The same card is drawn on it, with the same switches. No floating heads or bubbles.
+-- On the ring the window sign is left out of the plot (SpaLayout.RING_SKIPS_PROPS, issue 2534), so only the gate sign
+-- shows the name there; screenOf finds nothing and skips it.
 -- (achievementTitles with achievements, issue 2184) The owner's worn title (Player attribute SpaTitle, a TitleRules
 -- key set by the server) takes the bottom line's place in its own colour; titles are our own fixed names, so they
 -- need no filter either.

@@ -79941,7 +79941,7 @@
        "CFrame": {
         "position": [
          -14.6652,
-         7.7355,
+         8.0292,
          123.0
         ],
         "orientation": [
@@ -79990,7 +79990,7 @@
        "CFrame": {
         "position": [
          -14.2755,
-         8.1252,
+         8.4189,
          123.0
         ],
         "orientation": [
@@ -80039,7 +80039,7 @@
        "CFrame": {
         "position": [
          -13.7245,
-         8.1252,
+         8.4189,
          123.0
         ],
         "orientation": [
@@ -80088,7 +80088,7 @@
        "CFrame": {
         "position": [
          -13.3348,
-         7.7355,
+         8.0292,
          123.0
         ],
         "orientation": [
@@ -80137,7 +80137,7 @@
        "CFrame": {
         "position": [
          -13.3348,
-         7.1845,
+         7.4782,
          123.0
         ],
         "orientation": [
@@ -80186,7 +80186,7 @@
        "CFrame": {
         "position": [
          -13.7245,
-         6.7948,
+         7.0885,
          123.0
         ],
         "orientation": [
@@ -80235,7 +80235,7 @@
        "CFrame": {
         "position": [
          -14.2755,
-         6.7948,
+         7.0885,
          123.0
         ],
         "orientation": [
@@ -80284,7 +80284,7 @@
        "CFrame": {
         "position": [
          -14.6652,
-         7.1845,
+         7.4782,
          123.0
         ],
         "orientation": [
@@ -80333,7 +80333,7 @@
        "CFrame": {
         "position": [
          -14.279,
-         6.785,
+         8.5187,
          122.79
         ],
         "orientation": [
@@ -80370,55 +80370,6 @@
       "CanCollide": false,
       "CanTouch": false,
       "CastShadow": false,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_TownWinter_Street_Decor",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         -14.153,
-         6.398,
-         122.817
-        ],
-        "orientation": [
-         [
-          0.9703,
-          -0.2419,
-          0.0
-         ],
-         [
-          0.2419,
-          0.9703,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          1.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       0.153,
-       0.504,
-       0.108
-      ],
-      "Color": [
-       0.851,
-       0.2824,
-       0.2314
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": true,
       "TopSurface": "Smooth",
       "BottomSurface": "Smooth"
      }
@@ -80431,7 +80382,7 @@
        "CFrame": {
         "position": [
          -13.721,
-         6.785,
+         8.5187,
          122.79
         ],
         "orientation": [
@@ -80479,57 +80430,8 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         -13.847,
-         6.398,
-         122.817
-        ],
-        "orientation": [
-         [
-          0.9703,
-          0.2419,
-          0.0
-         ],
-         [
-          -0.2419,
-          0.9703,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          1.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       0.153,
-       0.504,
-       0.108
-      ],
-      "Color": [
-       0.851,
-       0.2824,
-       0.2314
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_TownWinter_Street_Decor",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
          -14.0,
-         6.74,
+         8.4737,
          122.745
         ],
         "orientation": [
@@ -81999,7 +81901,7 @@
        "CFrame": {
         "position": [
          -113.8537,
-         7.7355,
+         8.0292,
          48.7996
         ],
         "orientation": [
@@ -82048,7 +81950,7 @@
        "CFrame": {
         "position": [
          -113.6589,
-         8.1252,
+         8.4189,
          49.137
         ],
         "orientation": [
@@ -82097,7 +81999,7 @@
        "CFrame": {
         "position": [
          -113.3834,
-         8.1252,
+         8.4189,
          49.6143
         ],
         "orientation": [
@@ -82146,7 +82048,7 @@
        "CFrame": {
         "position": [
          -113.1885,
-         7.7355,
+         8.0292,
          49.9517
         ],
         "orientation": [
@@ -82195,7 +82097,7 @@
        "CFrame": {
         "position": [
          -113.1885,
-         7.1845,
+         7.4782,
          49.9517
         ],
         "orientation": [
@@ -82244,7 +82146,7 @@
        "CFrame": {
         "position": [
          -113.3834,
-         6.7948,
+         7.0885,
          49.6143
         ],
         "orientation": [
@@ -82293,7 +82195,7 @@
        "CFrame": {
         "position": [
          -113.6589,
-         6.7948,
+         7.0885,
          49.137
         ],
         "orientation": [
@@ -82342,7 +82244,7 @@
        "CFrame": {
         "position": [
          -113.8537,
-         7.1845,
+         7.4782,
          48.7996
         ],
         "orientation": [
@@ -82391,7 +82293,7 @@
        "CFrame": {
         "position": [
          -113.4788,
-         6.785,
+         8.5187,
          49.029
         ],
         "orientation": [
@@ -82439,57 +82341,8 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         -113.4391,
-         6.398,
-         49.1516
-        ],
-        "orientation": [
-         [
-          0.4851,
-          -0.121,
-          -0.866
-         ],
-         [
-          0.2419,
-          0.9703,
-          0.0
-         ],
-         [
-          0.8403,
-          -0.2095,
-          0.5
-         ]
-        ]
-       }
-      },
-      "Size": [
-       0.153,
-       0.504,
-       0.108
-      ],
-      "Color": [
-       0.851,
-       0.2824,
-       0.2314
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_TownWinter_Street_Decor",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
          -113.1998,
-         6.785,
+         8.5187,
          49.5123
         ],
         "orientation": [
@@ -82537,57 +82390,8 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         -113.2861,
-         6.398,
-         49.4166
-        ],
-        "orientation": [
-         [
-          0.4851,
-          0.121,
-          -0.866
-         ],
-         [
-          -0.2419,
-          0.9703,
-          0.0
-         ],
-         [
-          0.8403,
-          0.2095,
-          0.5
-         ]
-        ]
-       }
-      },
-      "Size": [
-       0.153,
-       0.504,
-       0.108
-      ],
-      "Color": [
-       0.851,
-       0.2824,
-       0.2314
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_TownWinter_Street_Decor",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
          -113.3003,
-         6.74,
+         8.4737,
          49.2481
         ],
         "orientation": [
@@ -84008,7 +83812,7 @@
        "CFrame": {
         "position": [
          -99.1885,
-         7.7355,
+         8.0292,
          -74.2004
         ],
         "orientation": [
@@ -84057,7 +83861,7 @@
        "CFrame": {
         "position": [
          -99.3834,
-         8.1252,
+         8.4189,
          -73.863
         ],
         "orientation": [
@@ -84106,7 +83910,7 @@
        "CFrame": {
         "position": [
          -99.6589,
-         8.1252,
+         8.4189,
          -73.3857
         ],
         "orientation": [
@@ -84155,7 +83959,7 @@
        "CFrame": {
         "position": [
          -99.8537,
-         7.7355,
+         8.0292,
          -73.0483
         ],
         "orientation": [
@@ -84204,7 +84008,7 @@
        "CFrame": {
         "position": [
          -99.8537,
-         7.1845,
+         7.4782,
          -73.0483
         ],
         "orientation": [
@@ -84253,7 +84057,7 @@
        "CFrame": {
         "position": [
          -99.6589,
-         6.7948,
+         7.0885,
          -73.3857
         ],
         "orientation": [
@@ -84302,7 +84106,7 @@
        "CFrame": {
         "position": [
          -99.3834,
-         6.7948,
+         7.0885,
          -73.863
         ],
         "orientation": [
@@ -84351,7 +84155,7 @@
        "CFrame": {
         "position": [
          -99.1885,
-         7.1845,
+         7.4782,
          -74.2004
         ],
         "orientation": [
@@ -84400,7 +84204,7 @@
        "CFrame": {
         "position": [
          -99.1998,
-         6.785,
+         8.5187,
          -73.761
         ],
         "orientation": [
@@ -84448,57 +84252,8 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         -99.2861,
-         6.398,
-         -73.6654
-        ],
-        "orientation": [
-         [
-          -0.4851,
-          0.121,
-          -0.866
-         ],
-         [
-          0.2419,
-          0.9703,
-          0.0
-         ],
-         [
-          0.8403,
-          -0.2095,
-          -0.5
-         ]
-        ]
-       }
-      },
-      "Size": [
-       0.153,
-       0.504,
-       0.108
-      ],
-      "Color": [
-       0.851,
-       0.2824,
-       0.2314
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_TownWinter_Street_Decor",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
          -99.4788,
-         6.785,
+         8.5187,
          -73.2777
         ],
         "orientation": [
@@ -84546,57 +84301,8 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         -99.4391,
-         6.398,
-         -73.4004
-        ],
-        "orientation": [
-         [
-          -0.4851,
-          -0.121,
-          -0.866
-         ],
-         [
-          -0.2419,
-          0.9703,
-          0.0
-         ],
-         [
-          0.8403,
-          0.2095,
-          -0.5
-         ]
-        ]
-       }
-      },
-      "Size": [
-       0.153,
-       0.504,
-       0.108
-      ],
-      "Color": [
-       0.851,
-       0.2824,
-       0.2314
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_TownWinter_Street_Decor",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
          -99.3003,
-         6.74,
+         8.4737,
          -73.4969
         ],
         "orientation": [
@@ -86066,7 +85772,7 @@
        "CFrame": {
         "position": [
          14.6652,
-         7.7355,
+         8.0292,
          -123.0
         ],
         "orientation": [
@@ -86115,7 +85821,7 @@
        "CFrame": {
         "position": [
          14.2755,
-         8.1252,
+         8.4189,
          -123.0
         ],
         "orientation": [
@@ -86164,7 +85870,7 @@
        "CFrame": {
         "position": [
          13.7245,
-         8.1252,
+         8.4189,
          -123.0
         ],
         "orientation": [
@@ -86213,7 +85919,7 @@
        "CFrame": {
         "position": [
          13.3348,
-         7.7355,
+         8.0292,
          -123.0
         ],
         "orientation": [
@@ -86262,7 +85968,7 @@
        "CFrame": {
         "position": [
          13.3348,
-         7.1845,
+         7.4782,
          -123.0
         ],
         "orientation": [
@@ -86311,7 +86017,7 @@
        "CFrame": {
         "position": [
          13.7245,
-         6.7948,
+         7.0885,
          -123.0
         ],
         "orientation": [
@@ -86360,7 +86066,7 @@
        "CFrame": {
         "position": [
          14.2755,
-         6.7948,
+         7.0885,
          -123.0
         ],
         "orientation": [
@@ -86409,7 +86115,7 @@
        "CFrame": {
         "position": [
          14.6652,
-         7.1845,
+         7.4782,
          -123.0
         ],
         "orientation": [
@@ -86458,7 +86164,7 @@
        "CFrame": {
         "position": [
          14.279,
-         6.785,
+         8.5187,
          -122.79
         ],
         "orientation": [
@@ -86495,55 +86201,6 @@
       "CanCollide": false,
       "CanTouch": false,
       "CastShadow": false,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_TownWinter_Street_Decor",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         14.153,
-         6.398,
-         -122.817
-        ],
-        "orientation": [
-         [
-          -0.9703,
-          0.2419,
-          0.0
-         ],
-         [
-          0.2419,
-          0.9703,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          -1.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       0.153,
-       0.504,
-       0.108
-      ],
-      "Color": [
-       0.851,
-       0.2824,
-       0.2314
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": true,
       "TopSurface": "Smooth",
       "BottomSurface": "Smooth"
      }
@@ -86556,7 +86213,7 @@
        "CFrame": {
         "position": [
          13.721,
-         6.785,
+         8.5187,
          -122.79
         ],
         "orientation": [
@@ -86604,57 +86261,8 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         13.847,
-         6.398,
-         -122.817
-        ],
-        "orientation": [
-         [
-          -0.9703,
-          -0.2419,
-          0.0
-         ],
-         [
-          -0.2419,
-          0.9703,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          -1.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       0.153,
-       0.504,
-       0.108
-      ],
-      "Color": [
-       0.851,
-       0.2824,
-       0.2314
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_TownWinter_Street_Decor",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
          14.0,
-         6.74,
+         8.4737,
          -122.745
         ],
         "orientation": [
@@ -88124,7 +87732,7 @@
        "CFrame": {
         "position": [
          113.8537,
-         7.7355,
+         8.0292,
          -48.7996
         ],
         "orientation": [
@@ -88173,7 +87781,7 @@
        "CFrame": {
         "position": [
          113.6589,
-         8.1252,
+         8.4189,
          -49.137
         ],
         "orientation": [
@@ -88222,7 +87830,7 @@
        "CFrame": {
         "position": [
          113.3834,
-         8.1252,
+         8.4189,
          -49.6143
         ],
         "orientation": [
@@ -88271,7 +87879,7 @@
        "CFrame": {
         "position": [
          113.1885,
-         7.7355,
+         8.0292,
          -49.9517
         ],
         "orientation": [
@@ -88320,7 +87928,7 @@
        "CFrame": {
         "position": [
          113.1885,
-         7.1845,
+         7.4782,
          -49.9517
         ],
         "orientation": [
@@ -88369,7 +87977,7 @@
        "CFrame": {
         "position": [
          113.3834,
-         6.7948,
+         7.0885,
          -49.6143
         ],
         "orientation": [
@@ -88418,7 +88026,7 @@
        "CFrame": {
         "position": [
          113.6589,
-         6.7948,
+         7.0885,
          -49.137
         ],
         "orientation": [
@@ -88467,7 +88075,7 @@
        "CFrame": {
         "position": [
          113.8537,
-         7.1845,
+         7.4782,
          -48.7996
         ],
         "orientation": [
@@ -88516,7 +88124,7 @@
        "CFrame": {
         "position": [
          113.4788,
-         6.785,
+         8.5187,
          -49.029
         ],
         "orientation": [
@@ -88564,57 +88172,8 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         113.4391,
-         6.398,
-         -49.1516
-        ],
-        "orientation": [
-         [
-          -0.4851,
-          0.121,
-          0.866
-         ],
-         [
-          0.2419,
-          0.9703,
-          0.0
-         ],
-         [
-          -0.8403,
-          0.2095,
-          -0.5
-         ]
-        ]
-       }
-      },
-      "Size": [
-       0.153,
-       0.504,
-       0.108
-      ],
-      "Color": [
-       0.851,
-       0.2824,
-       0.2314
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_TownWinter_Street_Decor",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
          113.1998,
-         6.785,
+         8.5187,
          -49.5123
         ],
         "orientation": [
@@ -88662,57 +88221,8 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         113.2861,
-         6.398,
-         -49.4166
-        ],
-        "orientation": [
-         [
-          -0.4851,
-          -0.121,
-          0.866
-         ],
-         [
-          -0.2419,
-          0.9703,
-          0.0
-         ],
-         [
-          -0.8403,
-          -0.2095,
-          -0.5
-         ]
-        ]
-       }
-      },
-      "Size": [
-       0.153,
-       0.504,
-       0.108
-      ],
-      "Color": [
-       0.851,
-       0.2824,
-       0.2314
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_TownWinter_Street_Decor",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
          113.3003,
-         6.74,
+         8.4737,
          -49.2481
         ],
         "orientation": [
@@ -90182,7 +89692,7 @@
        "CFrame": {
         "position": [
          99.1885,
-         7.7355,
+         8.0292,
          74.2004
         ],
         "orientation": [
@@ -90231,7 +89741,7 @@
        "CFrame": {
         "position": [
          99.3834,
-         8.1252,
+         8.4189,
          73.863
         ],
         "orientation": [
@@ -90280,7 +89790,7 @@
        "CFrame": {
         "position": [
          99.6589,
-         8.1252,
+         8.4189,
          73.3857
         ],
         "orientation": [
@@ -90329,7 +89839,7 @@
        "CFrame": {
         "position": [
          99.8537,
-         7.7355,
+         8.0292,
          73.0483
         ],
         "orientation": [
@@ -90378,7 +89888,7 @@
        "CFrame": {
         "position": [
          99.8537,
-         7.1845,
+         7.4782,
          73.0483
         ],
         "orientation": [
@@ -90427,7 +89937,7 @@
        "CFrame": {
         "position": [
          99.6589,
-         6.7948,
+         7.0885,
          73.3857
         ],
         "orientation": [
@@ -90476,7 +89986,7 @@
        "CFrame": {
         "position": [
          99.3834,
-         6.7948,
+         7.0885,
          73.863
         ],
         "orientation": [
@@ -90525,7 +90035,7 @@
        "CFrame": {
         "position": [
          99.1885,
-         7.1845,
+         7.4782,
          74.2004
         ],
         "orientation": [
@@ -90574,7 +90084,7 @@
        "CFrame": {
         "position": [
          99.1998,
-         6.785,
+         8.5187,
          73.761
         ],
         "orientation": [
@@ -90622,57 +90132,8 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         99.2861,
-         6.398,
-         73.6654
-        ],
-        "orientation": [
-         [
-          0.4851,
-          -0.121,
-          0.866
-         ],
-         [
-          0.2419,
-          0.9703,
-          0.0
-         ],
-         [
-          -0.8403,
-          0.2095,
-          0.5
-         ]
-        ]
-       }
-      },
-      "Size": [
-       0.153,
-       0.504,
-       0.108
-      ],
-      "Color": [
-       0.851,
-       0.2824,
-       0.2314
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_TownWinter_Street_Decor",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
          99.4788,
-         6.785,
+         8.5187,
          73.2777
         ],
         "orientation": [
@@ -90720,57 +90181,8 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         99.4391,
-         6.398,
-         73.4004
-        ],
-        "orientation": [
-         [
-          0.4851,
-          0.121,
-          0.866
-         ],
-         [
-          -0.2419,
-          0.9703,
-          0.0
-         ],
-         [
-          -0.8403,
-          -0.2095,
-          0.5
-         ]
-        ]
-       }
-      },
-      "Size": [
-       0.153,
-       0.504,
-       0.108
-      ],
-      "Color": [
-       0.851,
-       0.2824,
-       0.2314
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_TownWinter_Street_Decor",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
          99.3003,
-         6.74,
+         8.4737,
          73.4969
         ],
         "orientation": [
@@ -92797,7 +92209,7 @@
        "CFrame": {
         "position": [
          -14.0,
-         6.74,
+         8.4737,
          122.634
         ],
         "orientation": [
@@ -93826,7 +93238,7 @@
        "CFrame": {
         "position": [
          -113.2042,
-         6.74,
+         8.4737,
          49.1926
         ],
         "orientation": [
@@ -94904,7 +94316,7 @@
        "CFrame": {
         "position": [
          -99.2042,
-         6.74,
+         8.4737,
          -73.4414
         ],
         "orientation": [
@@ -95982,7 +95394,7 @@
        "CFrame": {
         "position": [
          14.0,
-         6.74,
+         8.4737,
          -122.634
         ],
         "orientation": [
@@ -97060,7 +96472,7 @@
        "CFrame": {
         "position": [
          113.2042,
-         6.74,
+         8.4737,
          -49.1926
         ],
         "orientation": [
@@ -98138,7 +97550,7 @@
        "CFrame": {
         "position": [
          99.2042,
-         6.74,
+         8.4737,
          73.4414
         ],
         "orientation": [

@@ -25,11 +25,12 @@
 -- Switch helperTubLife (issue 1932; Derek's evening playtest, 2026-12-06: "the stagnant designs of the helper tubs do
 -- not look as good with just stuck foam and no water running"). A hired helper's wash stand (a station with Worker and
 -- Hired) is brought to life the same way, and its parts are found by their name's ending (the server renames the
--- stand to the helper's id). A stand has no bubbles or tap of its own, so a few clear bubbles and a running stream from
--- above the rim, on the side away from the helper, are made for it (PH_ parts in CleanACat_Fx_StandLife). They show
--- only while the helper washes (the staff's Washing attribute): the water runs with its ripple, the bubbles rise and
--- pop, and the foam drifts in slow circles and bobs higher; between washes the water and bubbles go and the foam only
--- breathes. Same budget: FAR from the camera nothing moves, one BulkMoveTo per stand.
+-- stand to the helper's id). A stand has no bubbles of its own, so a few clear bubbles are made for it (PH_ parts in
+-- CleanACat_Fx_StandLife). They show only while the helper washes (the staff's Washing attribute): the bubbles rise
+-- and pop, and the foam drifts in slow circles and bobs higher; between washes the bubbles go and the foam only
+-- breathes. The running water is the helper's sprayer line onto the cat (HelperWash, helperSpray): issue 2537 took out
+-- the stand's made tap stream, because a stand cat fills the water and the stream stood up through its head. Same
+-- budget: FAR from the camera nothing moves, one BulkMoveTo per stand.
 --   TubLife.drift(now, phase, washing) -> (x, z, bob)  pure: a foam blob's drift and bob in studs at tub scale 1
 --
 -- Switch bubbleSides (issue 1275; Derek 2026-11-29: "bubbles sometimes pop up infront of cats face which is
@@ -60,7 +61,6 @@ TubLife.STAND_FLAG = "helperTubLife"
 TubLife.STAND_BUBBLES = 5
 TubLife.STAND_DRIFT = 0.1 -- studs: a washing stand's foam drifts in a circle this wide
 TubLife.STAND_BOB = 2 -- times the foam's bob while washing
-TubLife.STAND_STREAM = 1.5 -- studs the made stream falls to the water
 local STAND_FX = "CleanACat_Fx_StandLife"
 local STAFF_PREFIX = "CleanACat_NPC_Staff_"
 
@@ -112,7 +112,7 @@ type Tub = {
 	ripple: BasePart?,
 	rippleAt: Vector3?,
 	stand: boolean, -- (helperTubLife) a helper's wash stand
-	fx: Folder?, -- its made bubbles and stream
+	fx: Folder?, -- its made bubbles
 }
 
 local rng = Random.new()
@@ -300,27 +300,6 @@ local function build(model: Model): Tub?
 				table.insert(madeBubbles, ball)
 			end
 		end
-		if child(model, "_Stream") == nil then
-			-- from above the rim on the side away from the helper, down to the water
-			local spot = model:FindFirstChild("WorkerSpot", true)
-			local away = if spot and spot:IsA("Attachment")
-				then widest.Position - (spot :: Attachment).WorldPosition
-				else widest.CFrame.LookVector
-			local flat = Vector3.new(away.X, 0, away.Z)
-			local dir = if flat.Magnitude > 1e-3 then flat.Unit else Vector3.xAxis
-			local reach = math.min(widest.Size.X, widest.Size.Z) * 0.3
-			local fall = TubLife.STAND_STREAM * tub.scale
-			local foot = Vector3.new(widest.Position.X, tub.waterTop, widest.Position.Z)
-				+ dir * reach
-			local stream = fxPart(
-				"PH_StandStream",
-				Vector3.new(fall, 0.12 * tub.scale, 0.12 * tub.scale),
-				Color3.fromHex("9EE3FF"),
-				CFrame.new(foot + Vector3.new(0, fall / 2, 0)) * CFrame.Angles(0, 0, math.rad(90)),
-				fx
-			)
-			stream.Shape = Enum.PartType.Cylinder
-		end
 	end
 	local function addBubble(p: BasePart, seen: number)
 		local b: Bubble = {
@@ -387,13 +366,6 @@ local function build(model: Model): Tub?
 		)
 	end
 	local stream: BasePart? = partsIn(child(model, "_Stream"))[1]
-	local fx = tub.fx
-	if stream == nil and fx then
-		local made = fx:FindFirstChild("PH_StandStream")
-		if made and made:IsA("BasePart") then
-			stream = made :: BasePart
-		end
-	end
 	if stream then
 		tub.stream = stream
 		tub.streamHome = stream.Size
@@ -438,7 +410,7 @@ local function restore(tub: Tub)
 		tub.ripple = nil
 	end
 	if tub.fx then
-		tub.fx:Destroy() -- (helperTubLife) the made bubbles and stream go; a rebuild makes them again
+		tub.fx:Destroy() -- (helperTubLife) the made bubbles go; a rebuild makes them again
 		tub.fx = nil
 	end
 end
@@ -468,13 +440,6 @@ local function update(tub: Tub, now: number, still: boolean)
 	if tub.stand then
 		-- the made water and bubbles show only while the helper washes
 		local fx = tub.fx
-		if fx then
-			for _, d in fx:GetChildren() do
-				if d:IsA("BasePart") and d.Name == "PH_StandStream" then
-					(d :: BasePart).Transparency = if running then 0.4 else 1
-				end
-			end
-		end
 		if not running then
 			for _, b in tub.bubbles do
 				if b.part.Parent == fx then
