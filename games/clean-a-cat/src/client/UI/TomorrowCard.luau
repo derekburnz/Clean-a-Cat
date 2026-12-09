@@ -2,7 +2,7 @@
 -- TomorrowCard: the come back tomorrow card (switch returnGift, issue 2055; ReturnGiftRules has the rule). Catch a
 -- Cat Cafe's lesson: players liked the session and did not come back, so one calm card says what waits tomorrow.
 --
--- A cream card slides up at the bottom middle with a calendar and "Tomorrow", then up to three pictures, each with a
+-- A white card with a pink title band and an ink edge (issue 2618) slides up at the bottom middle with a calendar and "Tomorrow", then up to three pictures, each with a
 -- short word under it: the free crate, tomorrow's Check in reward and the coins the spa earns while away. It works
 -- from the pictures alone. No countdown, no "don't leave", no button: a tap anywhere on it closes it, and it hides
 -- by itself after ReturnGiftRules.CARD_SECONDS (TomorrowController keeps that time). With Reduced Motion it shows and
@@ -36,7 +36,8 @@ local HEAD_H = 40
 local HEAD_PIC = 34
 local TITLE_TEXT = 26
 local PAD = 12
-local EDGE = 3 -- the ink edge: the card stands apart from the world behind it
+local EDGE = 4 -- the ink edge: the card stands apart from the world behind it
+local BAND = Color3.fromHex("FFD6EA") -- the pink title band (issue 2618: white and pink, apart from the floor)
 local RADIUS = 16
 local BOTTOM = 20 -- real px above the safe area's bottom
 local DISPLAY_ORDER = 5 -- over the HUD, under Roblox's own menus
@@ -79,10 +80,29 @@ local function build(parent: Instance): TextButton
 	box.AutoButtonColor = false
 	box.Selectable = false -- it never takes a controller's focus; it hides by itself
 	box.AnchorPoint = Vector2.new(0.5, 1)
-	box.BackgroundColor3 = Kit.CREAM
+	box.BackgroundColor3 = Kit.WHITE
 	Kit.corner(box, UDim.new(0, RADIUS))
-	Kit.stroke(box, EDGE)
+	-- On a TextButton a stroke goes on the text unless told otherwise, and this text is empty, so without Border the
+	-- card had no edge at all and blended into the floor (issue 2618).
+	Kit.stroke(box, EDGE).ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 	box.Parent = screen
+
+	-- the pink band behind the calendar and "Tomorrow", rounded at the top like the card
+	local band = Instance.new("Frame")
+	band.Name = "Band"
+	band.BorderSizePixel = 0
+	band.BackgroundColor3 = BAND
+	band.Size = UDim2.new(1, 0, 0, PAD + HEAD_H + 2)
+	Kit.corner(band, UDim.new(0, RADIUS))
+	band.Parent = box
+	local square = Instance.new("Frame") -- squares off the band's bottom corners
+	square.Name = "Square"
+	square.BorderSizePixel = 0
+	square.BackgroundColor3 = BAND
+	square.AnchorPoint = Vector2.new(0, 1)
+	square.Position = UDim2.fromScale(0, 1)
+	square.Size = UDim2.new(1, 0, 0, RADIUS)
+	square.Parent = band
 
 	local scale = Instance.new("UIScale")
 	scale.Parent = box
