@@ -268,7 +268,13 @@ local function onClaim(player: Player, rawTrack: unknown, rawLevel: unknown, ...
 	end
 	-- (passChristmas) the notice names what the level really gives, read before the give changes what is owned
 	local shown = settle(save, reward) or reward
-	giveAll(player, save, pass, { reward }, if track == CatPassRules.PAID then "catpass_paid" else "catpass")
+	giveAll(
+		player,
+		save,
+		pass,
+		{ reward },
+		if track == CatPassRules.PAID then "catpass_paid" else "catpass"
+	)
 	Telemetry.event(player, "catpass_claim", level, { track })
 	NetService.notice(player, `{shown.text}!`, "info", shown.icon)
 	show(player, pass, season)
