@@ -58,7 +58,7 @@ NotifyAskRules.SESSION_AT = 3 * 60 -- seconds of this session (3:00)
 
 NotifyAskRules.BUBBLE3 = table.freeze({
 	id = "notify",
-	title = "Want a nudge when something new comes?",
+	title = "Want a nudge for new stuff?",
 	line = "A ding for new events and your daily spa news.",
 	showMe = false,
 	button = "Sure!",

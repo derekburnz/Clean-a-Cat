@@ -66,7 +66,7 @@ return function()
 				return false
 			end)).to.equal(NotifyAskRules.BUBBLE)
 			expect(bubble.id).to.equal(NotifyAskRules.ASK_ID)
-			expect(bubble.title).to.equal("Want a nudge when something new comes?")
+			expect(bubble.title).to.equal("Want a nudge for new stuff?")
 			expect(bubble.icon).to.equal("bell")
 			local words = string.lower(bubble.title .. " " .. bubble.line)
 			expect(string.find(words, "coin", 1, true)).to.equal(nil)
