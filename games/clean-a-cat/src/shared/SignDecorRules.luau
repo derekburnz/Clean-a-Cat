@@ -30,6 +30,42 @@ SignDecorRules.LOOKS = table.freeze({
 -- The Spa Sign upgrade line, lowest first (BuildRules.CATALOGUE, the doorSign line).
 SignDecorRules.SIGN_TIERS = table.freeze({ "SpaSign1", "SpaSign2", "SpaSign3" }) :: { string }
 
+-- (issue 2611) A player turns each owned trim on or off from Looks > Spa looks. The trims turned off are kept in the
+-- save's catPass.wear under OFF_KEY as one letter each (CODES; the wear table keeps short text only), so there is no
+-- new save field. A trim is on while owned and not in that list, so a new one shows at once.
+SignDecorRules.OWNED_ATTRIBUTE = "SignDecorOwned" -- Player attribute: every trim owned, on or off, in IDS order
+SignDecorRules.OFF_KEY = "signOff"
+SignDecorRules.REMOTE = "RequestSignDecor" -- client to server: (id: one of IDS, on: boolean)
+SignDecorRules.TILE_PREFIX = "sign:" -- a Looks tile's kind: "sign:<id>", so a tap names its trim
+SignDecorRules.CODES = table.freeze({
+	Flowers = "F",
+	Neon = "N",
+	Gold = "G",
+	Wreath = "W",
+	Lights = "L",
+	Icicles = "I",
+	Pine = "P",
+}) :: { [string]: string }
+SignDecorRules.NAMES = table.freeze({
+	Flowers = "Sign flowers",
+	Neon = "Neon sign frame",
+	Gold = "Gold sign frame",
+	Wreath = "Sign wreath",
+	Lights = "Sign lights",
+	Icicles = "Sign icicles",
+	Pine = "Sign pine",
+}) :: { [string]: string }
+-- A tile's picture (Icons): the picture of what gives the trim.
+SignDecorRules.ICONS = table.freeze({
+	Flowers = "ShopBuildSpaSign1",
+	Neon = "ShopBuildSpaSign2",
+	Gold = "ShopBuildSpaSign3",
+	Wreath = "BellsWreath",
+	Lights = "BellsStringLights",
+	Icicles = "BellsSnowyRoof",
+	Pine = "BellsLitTree",
+}) :: { [string]: string }
+
 -- The highest Spa Sign tier built in `stations` (the save's finished stations), 0 for none.
 function SignDecorRules.tier(stations: unknown): number
 	if type(stations) ~= "table" then
@@ -107,6 +143,101 @@ function SignDecorRules.asset(id: string): string?
 		return nil
 	end
 	return SignDecorRules.ASSET_PREFIX .. id
+end
+
+-- The trims turned off, from the save's wear table (any value): known ids only.
+function SignDecorRules.offOf(wear: unknown): { [string]: boolean }
+	local out: { [string]: boolean } = {}
+	local raw: unknown = if type(wear) == "table"
+		then (wear :: { [any]: any })[SignDecorRules.OFF_KEY]
+		else nil
+	if type(raw) ~= "string" then
+		return out
+	end
+	for id, code in SignDecorRules.CODES do
+		if string.find(raw :: string, code, 1, true) then
+			out[id] = true
+		end
+	end
+	return out
+end
+
+-- `owned` without the trims turned off: what the sign shows.
+function SignDecorRules.shown(owned: { string }, off: { [string]: boolean }): { string }
+	local out: { string } = {}
+	for _, id in owned do
+		if not off[id] then
+			table.insert(out, id)
+		end
+	end
+	return out
+end
+
+-- Turns trim `id` on or off in `wear` (the save's catPass.wear, changed in place). False, and nothing changes, for a
+-- trim not in `owned` or no change. The off list holds only owned trims' letters, in IDS order; none clears the key.
+function SignDecorRules.set(
+	wear: { [string]: string },
+	owned: { string },
+	id: string,
+	on: boolean
+): boolean
+	if table.find(owned, id) == nil then
+		return false
+	end
+	local off = SignDecorRules.offOf(wear)
+	if (off[id] == true) == not on then
+		return false
+	end
+	if on then
+		off[id] = nil
+	else
+		off[id] = true
+	end
+	local codes = ""
+	for _, each in SignDecorRules.IDS do
+		if off[each] and table.find(owned, each) then
+			local code: string = SignDecorRules.CODES[each]
+			codes ..= code
+		end
+	end
+	if codes == "" then
+		wear[SignDecorRules.OFF_KEY] = nil
+	else
+		wear[SignDecorRules.OFF_KEY] = codes
+	end
+	return true
+end
+
+-- The Looks window's tiles for the trims: one per owned trim (`owned`), "on" while shown (`shown`), in IDS order.
+-- Owned only, so none is locked; no luck chip (trims are not in the collection count). Tile is
+-- CosmeticsViewRules.Tile's shape.
+function SignDecorRules.tiles(owned: { string }, shown: { string }): { any }
+	local out: { any } = {}
+	for _, id in owned do
+		local icon = SignDecorRules.ICONS[id]
+		if icon then
+			table.insert(out, {
+				kind = SignDecorRules.TILE_PREFIX .. id,
+				id = id,
+				icon = icon,
+				say = SignDecorRules.NAMES[id],
+				state = if table.find(shown, id) then "on" else "owned",
+				from = icon,
+				fromText = nil,
+				luck = nil,
+			})
+		end
+	end
+	return out
+end
+
+-- The trim a tile's kind names ("sign:<id>"), or nil for any other kind.
+function SignDecorRules.trimOfKind(kind: string): string?
+	if string.sub(kind, 1, #SignDecorRules.TILE_PREFIX) ~= SignDecorRules.TILE_PREFIX then
+		return nil
+	end
+	local id = string.sub(kind, #SignDecorRules.TILE_PREFIX + 1)
+	return if table.find(SignDecorRules.IDS, id) then id else nil
 end
 
 return table.freeze(SignDecorRules)
