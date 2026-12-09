@@ -263,7 +263,8 @@ end
 -- to spare (a phone draws a little wider than the gate), else the size that does, never under CAPTION_FLOOR.
 local function captionSize(text: string, s: Sizes): number
 	local room = s.cardW - 4 - 2 -- the caption's box less a pixel of air at each side
-	local wide = game:GetService("TextService"):GetTextSize(text, s.cardText, Kit.FONT, Vector2.new(10000, 1000)).X * 1.1
+	local wide = game:GetService("TextService")
+		:GetTextSize(text, s.cardText, Kit.FONT, Vector2.new(10000, 1000)).X * 1.1
 	if wide <= room then
 		return s.cardText
 	end
