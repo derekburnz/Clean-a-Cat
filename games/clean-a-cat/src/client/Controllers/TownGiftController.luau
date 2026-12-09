@@ -38,13 +38,13 @@ local function spaPivot(): Vector3?
 end
 
 local function watch(child: Instance)
-	if
-		child:IsA("Model")
-		and child:GetAttribute(TownGiftRules.GIFT_ATTRIBUTE) ~= nil
-		and not models[child]
-	then
-		models[child] = true
-		TownGiftFx.attach(child)
+	if not child:IsA("Model") or child:GetAttribute(TownGiftRules.GIFT_ATTRIBUTE) == nil then
+		return
+	end
+	local model = child :: Model
+	if not models[model] then
+		models[model] = true
+		TownGiftFx.attach(model)
 	end
 end
 

@@ -126,13 +126,14 @@ local function newModel(): Model
 	local asset = if assets then assets:FindFirstChild(TownGiftRules.ASSET) else nil
 	local model: Model
 	if asset and asset:IsA("Model") then
-		model = (asset :: Model):Clone()
+		model = (asset :: Model):Clone() :: Model
 		for _, piece in model:GetDescendants() do
 			if piece:IsA("BasePart") then
-				piece.Anchored = true
-				piece.CanCollide = false
-				piece.CanQuery = false
-				piece.CanTouch = false
+				local solid = piece :: BasePart
+				solid.Anchored = true
+				solid.CanCollide = false
+				solid.CanQuery = false
+				solid.CanTouch = false
 			elseif piece:IsA("Script") or piece:IsA("LocalScript") then
 				piece:Destroy()
 			end

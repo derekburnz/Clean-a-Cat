@@ -162,7 +162,7 @@ local function oddsCard(card: Frame): Frame
 	title.TextSize = 32
 	title.AnchorPoint = Vector2.new(0, 0.5)
 	title.Position = UDim2.new(0, 22, 0.5, 0)
-	local outline = title:FindFirstChildOfClass("UIStroke")
+	local outline = title:FindFirstChildOfClass("UIStroke") :: UIStroke?
 	if outline then
 		outline.Color = BERRY
 	end
@@ -303,7 +303,7 @@ local function play(reward: TownGiftRules.Reward, left: number, finished: () -> 
 	title.TextSize = 34
 	title.AnchorPoint = Vector2.new(0, 0.5)
 	title.Position = UDim2.new(0, 74, 0.5, 0)
-	local titleRim = title:FindFirstChildOfClass("UIStroke")
+	local titleRim = title:FindFirstChildOfClass("UIStroke") :: UIStroke?
 	if titleRim then
 		titleRim.Color = BERRY
 	end
@@ -414,7 +414,7 @@ local function play(reward: TownGiftRules.Reward, left: number, finished: () -> 
 	name.Size = UDim2.fromOffset(500, 44)
 	name.ZIndex = 12
 	Kit.shrinkToFit(name, 38)
-	local nameRim = name:FindFirstChildOfClass("UIStroke")
+	local nameRim = name:FindFirstChildOfClass("UIStroke") :: UIStroke?
 	if nameRim then
 		nameRim.Color = BERRY
 	end
