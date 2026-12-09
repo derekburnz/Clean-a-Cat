@@ -13,6 +13,7 @@ its own, different in shape and colour at card size and never only by a small ta
   shop_Bow_<Tier>     that tier's bow (Silk the double bow, Satin the royal bow, Golden the golden bow)
   shop_Coins2x        two stacks of coins and "2x"; shop_Coins3x a chest brimming with coins and "3x"
   shop_Coins4x        a mint wagon on big wheels heaped high with coins and "4x" (#2368)
+  shop_EveryPass      a big gold crown on a lilac cushion with five coloured gems: every pass (#2475)
   shop_Crate1         one pet crate; shop_Crate5 a stack of five and "x5"
   shop_Crate<Kind>    one crate of each kind (#1937): Bubble, Garden, Royal, Star and Gift
   shop_Finish<n>      a stopwatch in its tier's colour, the hand further round each tier, with the tier's time
@@ -248,6 +249,41 @@ def coins4(mat, makers):
     objs.append(s.finalize("CleanACat_Sparkles", mat, bevel=0))
     return objs
 
+
+def every_pass(mat, makers):
+    """Every Pass (#2475): a big gold crown on a low lilac cushion, one gem a colour round its band and sparkles. The
+    crown is the Shop's Passes tab picture, so it reads as "all the passes"; low and wide for the image gate's
+    silhouette rule, no words."""
+    b = common.Builder()
+    W, D, H = 3.0, 2.2, 0.55
+    b.box_base((0, 0, 0), (W, D, H), "velvet_lilac", bevel=True)                         # the cushion
+    b.box_base((0, 0, H - 0.02), (W - 0.4, D - 0.4, 0.08), "pastel_lilac", bevel=False)   # its soft top
+    for x in (-W / 2, W / 2):                                                             # gold tassels at the corners
+        for y in (-D / 2, D / 2):
+            b.sphere((x, y, H * 0.55), 0.15, "gold_light", segments=8, rings=5)
+    r, base, band = 1.0, H + 0.06, 0.5
+    b.ring((0, 0, base + band / 2), r, 0.14, band, "gold_mid", segments=24, bevel=False)  # the band
+    b.ring((0, 0, base + 0.04), r + 0.04, 0.2, 0.08, "gold_light", segments=24, bevel=False)
+    b.ring((0, 0, base + band - 0.03), r + 0.03, 0.18, 0.07, "gold_light", segments=24, bevel=False)
+    for k in range(5):                                                                    # five flat points, ball on each
+        a = math.radians(72 * k - 90)
+        rot = Matrix.Rotation(a + math.pi / 2, 3, "Z")
+        tip = 0.85 if k == 0 else 0.7
+        at = (r * math.cos(a), r * math.sin(a), base + band - 0.05 + tip / 2)
+        b.cyl(at, 0.34, tip, "gold_mid", segments=4, bevel=False, radius2=0.02, rot=rot, scale=(1, 0.32, 1))
+        b.sphere((at[0], at[1], at[2] + tip / 2 + 0.06), 0.13, "gold_light", segments=8, rings=5)
+    gems = ("eye_sky", "spa_mint", "royal_berry", "eye_gold", "pastel_lilac")
+    for k, sw in enumerate(gems):                                                         # a gem a colour on the band
+        a = math.radians(-90 + (k - 2) * 30)
+        b.sphere((r * 1.03 * math.cos(a), r * 1.03 * math.sin(a), base + band / 2), 0.13, sw, segments=10, rings=6,
+                 scale=(1, 0.6, 1.2))
+    objs = [b.finalize("CleanACat_EveryPassCrown", mat, bevel=0)]
+    s = common.Builder()
+    sparkle(s, (-1.6, -D / 2, base + 1.4), 0.34)
+    sparkle(s, (1.5, -D / 2, base + 1.55), 0.26, WHITE)
+    sparkle(s, (1.75, -D / 2, base + 0.45), 0.2)
+    objs.append(s.finalize("CleanACat_Sparkles", mat, bevel=0))
+    return objs
 
 def crates(n):
     def make(mat, makers):
@@ -491,6 +527,7 @@ SHOTS = {
     "shop_Coins2x": coins2,
     "shop_Coins3x": coins3,
     "shop_Coins4x": coins4,
+    "shop_EveryPass": every_pass,
     "shop_Crate1": crates(1),
     "shop_Crate5": crates(5),
     **{"shop_Crate" + k: crate_kind(m) for k, m in CRATE_KINDS.items()},
@@ -541,5 +578,6 @@ VIEWS = {
     **{"shop_Theme" + k: (20, 14) for k in themes.THEMES},
     **{"shop_Outfit" + k: (22, 20) for k in outfits.OUTFITS},
     **{"shop_Theme" + k: (20, 14) for k in xmas.CARDS},
+    "shop_EveryPass": (20, 22),
     "shop_ThemeSnowyRoof": (24, 26), "shop_ThemeGingerbreadCounter": (14, 12),
 }
