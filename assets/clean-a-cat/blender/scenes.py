@@ -467,7 +467,6 @@ def plot_views(mat, out_dir, stem="plot-real", date="2026-11-23", built=False):
         allo += fresh(place(spa_props.build_cushion(mat), f"SpotWindow{i}"))
         allo += fresh(place(cats.build_cat(name, mat, body="sit"), f"SpotWindow{i}", lift=spa_props.CUSHION_H - 0.03,
                             k=spa_props.WINDOW_CAT_SCALE))
-    allo += fresh(place(spa_props.build_tip_jar(mat), "SpotTipJar"))
     allo += fresh(place(spa_props.build_window_sign(mat), "SpotSign"))
     if built:
         for spot, build in (("SpotStation2", stations.build_brush_table), ("SpotStation3", stations.build_dryer),
@@ -574,7 +573,6 @@ def opening_board(mat, out_dir, only=""):
     world += fresh(at_spot(stations.build_tub(mat), "SpotTub"))
     world += fresh(at_spot(spa_props.build_chance_board(mat), "SpotBoard"))
     world += fresh(at_spot(spa_props.build_window_sign(mat), "SpotSign"))
-    world += fresh(at_spot(spa_props.build_tip_jar(mat), "SpotTipJar"))
     for i in range(1, 5):
         world += fresh(at_spot(spa_props.build_cushion(mat), f"SpotWindow{i}"))
     bump_x, lane = plot.SPOTS["SpotBump"][0], plot.SPOTS["SpotBump"][1]         # the near lane's middle
