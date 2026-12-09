@@ -36,6 +36,7 @@ local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local PlainWordsRules = require(Shared:WaitForChild("PlainWordsRules"))
 
 local BonusPic = require(script.Parent:WaitForChild("BonusPic"))
+local HelperFace = require(script.Parent:WaitForChild("HelperFace"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
 local Portraits = require(script.Parent:WaitForChild("Portraits"))
@@ -640,10 +641,18 @@ local function drawSlot(
 	whoIcon.Size = UDim2.fromScale(0.7, 0.7)
 	-- (switch petFaces, issue 1996, Derek 2026-12-07: "in pets the helpers all look the same for symbol/icon but
 	-- should be different") a helper's row shows that helper's own face, as the Helpers window does
+	-- (helperLooks, issue 2329) in the look and smock the server sent back, as in Helpers (UI/HelperFace)
 	local own = if row.helper then `Staff{row.helper}` else nil
-	if own and not row.locked and Icons.IMAGES[own] and LiveFlags.isOn(FACES_FLAG) then
+	if own and row.helper and not row.locked and Icons.IMAGES[own] and LiveFlags.isOn(FACES_FLAG) then
 		whoIcon.Size = UDim2.fromScale(0.86, 0.86)
-		Icons.draw(own, whoIcon)
+		local shown = HelperFace.shown(row.helper)
+		local face, disc = HelperFace.draw(shown.look, shown.smock, whoIcon)
+		if disc then
+			who.BackgroundColor3 = disc
+		end
+		if face == "model" then
+			whoIcon.Size = UDim2.fromScale(1, 1)
+		end
 		for _, piece in whoIcon:GetDescendants() do
 			if piece:IsA("ImageLabel") and piece:FindFirstChildOfClass("UICorner") == nil then
 				Kit.corner(piece, UDim.new(0.5, 0)) -- the square picture stays inside the ring
@@ -1155,6 +1164,12 @@ function PetsWindow.build(root: Instance): Frame
 	local window = Window.new("Pets", "Pets", "Pets", root)
 	window.close.Activated:Connect(function()
 		window.layer.Visible = false
+	end)
+	-- (issue 2329) a helper's look or smock the server sent back redraws the open window's helper pictures
+	HelperFace.onChange(function()
+		if window.layer.Visible then
+			PetsWindow.redraw()
+		end
 	end)
 	window.layer:GetPropertyChangedSignal("Visible"):Connect(function()
 		if window.layer.Visible then
