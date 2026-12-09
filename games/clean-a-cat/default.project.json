@@ -29,6 +29,13 @@
       }
     },
 
+    "StarterGui": {
+      "$className": "StarterGui",
+      "$properties": {
+        "ScreenOrientation": "LandscapeSensor"
+      }
+    },
+
     "Workspace": {
       "$className": "Workspace",
       "$properties": {

@@ -44,7 +44,7 @@ import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { Lua } from '@luau-rs/luau';
 import { buildTree, jsonToLuau } from './rojo-tree.mjs';
-import { DEVICE_PROFILES, DEVSTATE_PROFILES, PROFILES, TABLET_PROFILES, checkScene, compareBaseline, writeReport } from './uigate-checks.mjs';
+import { DEVICE_PROFILES, DEVSTATE_PROFILES, EDGE_PROFILES, PROFILES, TABLET_PROFILES, checkScene, compareBaseline, writeReport } from './uigate-checks.mjs';
 import { switchKeys } from './switch-list.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -118,6 +118,7 @@ async function runProfile(profile) {
       height: profile.height,
       touch: profile.touch,
       inset: profile.inset,
+      sideInset: profile.sideInset,
       textSize: profile.textSize,
       transparency: profile.transparency,
       displaySize: profile.displaySize,
@@ -207,13 +208,13 @@ const all = [];
 // --devices runs the three device sizes on their own. Each size also runs in its own node process (--emit), so
 // every size gets a fresh wasm heap: three Luau states in one process sat at the wasm's memory ceiling, and on
 // 2026-11-03 CI's phone run died with "not enough memory" after desktop and laptop.
-// --gated is the three sets a pull request is gated on (the usual sizes, --tablets and --devstate) as one run:
+// --gated is the sets a pull request is gated on (the usual sizes, --tablets, --devstate and EDGE_PROFILES) as one run:
 // CI runs each set on a machine of its own, prepush.sh has one machine and fills its cores with this instead.
 //
 // --sizes is some of those sizes by name, for one CI machine. A size's scenes, findings and baseline keys are its
 // own (each size is one process with the whole scene list, and every baseline key starts with the size's name), so
 // the sizes checked on separate machines add up to exactly the --gated run.
-const GATED_PROFILES = [...PROFILES, ...TABLET_PROFILES, ...DEVSTATE_PROFILES];
+const GATED_PROFILES = [...PROFILES, ...TABLET_PROFILES, ...DEVSTATE_PROFILES, ...EDGE_PROFILES];
 if (args.list) {
   for (const profile of GATED_PROFILES) console.log(profile.name);
   process.exit(0);

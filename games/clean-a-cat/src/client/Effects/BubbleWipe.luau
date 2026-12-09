@@ -116,6 +116,9 @@ local function makeGui(): (ScreenGui, Frame)
 	gui.Name = "CleanACat_Fx_BubbleWipe"
 	gui.ResetOnSpawn = false
 	gui.IgnoreGuiInset = true
+	-- (issue 2275) the whole screen, under the notch too: a cover kept to the safe area leaves a bar at
+	-- each side of a notch phone held sideways
+	gui.ScreenInsets = Enum.ScreenInsets.None
 	gui.DisplayOrder = 100 -- over every window and the wash interface
 	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 	local fill = Instance.new("Frame")
