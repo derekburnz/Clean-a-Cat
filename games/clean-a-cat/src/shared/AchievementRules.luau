@@ -24,6 +24,13 @@ AchievementRules.MAX_TIER = 20 -- tiers past the listed ones double the target, 
 AchievementRules.MAX_COUNT = 1e12
 AchievementRules.CRATE_EVERY = 5 -- every fifth tier also gives a normal crate (shown before the claim)
 AchievementRules.CRATE = "normal"
+-- (switch goldCrates, issue 2628) the 10th, 15th and 20th tiers of a track give a gold crate in place of the normal
+-- one: Epic or better pets only, earned here and never sold (CrateRules.GOLD_OF). Its chances show before it opens.
+AchievementRules.GOLD_FLAG = "goldCrates"
+AchievementRules.GOLD_AT =
+	table.freeze({ [10] = "goldBubble", [15] = "goldGarden", [20] = "goldRoyal" }) :: {
+		[number]: string,
+	}
 AchievementRules.COINS_STEP = 100 -- coins for tier n: n * COINS_STEP, at most COINS_MAX
 AchievementRules.COINS_MAX = 1500
 
@@ -104,11 +111,15 @@ end
 
 export type Reward = { coins: number, crate: string? }
 
--- What claiming tier `tier` gives.
-function AchievementRules.reward(tier: number): Reward
+-- What claiming tier `tier` gives. `isOn` reads the switches (goldCrates); nil gives no gold crate.
+function AchievementRules.reward(tier: number, isOn: IsOn?): Reward
 	local coins =
 		math.min(math.max(1, tier) * AchievementRules.COINS_STEP, AchievementRules.COINS_MAX)
 	local crate = if tier % AchievementRules.CRATE_EVERY == 0 then AchievementRules.CRATE else nil
+	local gold = AchievementRules.GOLD_AT[tier]
+	if crate and gold and isOn and isOn(AchievementRules.GOLD_FLAG) then
+		crate = gold
+	end
 	return { coins = coins, crate = crate }
 end
 
@@ -186,7 +197,7 @@ function AchievementRules.claim(record: Record, key: string, isOn: IsOn): (numbe
 	end
 	local tier = (record.tiers[key] or 0) + 1
 	record.tiers[key] = tier
-	return tier, AchievementRules.reward(tier)
+	return tier, AchievementRules.reward(tier, isOn)
 end
 
 -- One row of the card, as the server sends it.
@@ -202,6 +213,7 @@ export type Row = {
 	done: boolean, -- every tier claimed
 	coins: number, -- the next tier's coins
 	crate: boolean, -- the next tier also gives a crate
+	crateKind: string?, -- (goldCrates) which crate: "normal", or a gold one at tiers 10, 15 and 20
 }
 
 function AchievementRules.rows(record: Record, isOn: IsOn): { Row }
@@ -210,7 +222,7 @@ function AchievementRules.rows(record: Record, isOn: IsOn): { Row }
 		if AchievementRules.shown(t, isOn) then
 			local tier = record.tiers[t.key] or 0
 			local nextTarget = AchievementRules.target(t, tier + 1)
-			local reward = AchievementRules.reward(tier + 1)
+			local reward = AchievementRules.reward(tier + 1, isOn)
 			table.insert(out, {
 				key = t.key,
 				icon = t.icon,
@@ -223,6 +235,7 @@ function AchievementRules.rows(record: Record, isOn: IsOn): { Row }
 				done = nextTarget == nil,
 				coins = reward.coins,
 				crate = reward.crate ~= nil,
+				crateKind = reward.crate,
 			})
 		end
 	end

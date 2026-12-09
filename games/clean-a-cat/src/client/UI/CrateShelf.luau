@@ -227,6 +227,15 @@ local function drawCard(
 	local pic = box("Pic", top, 1)
 	pic.Size = UDim2.fromOffset(s.pic, s.pic)
 	Icons.draw(card.icon, pic, not held)
+	if card.gold then
+		-- (goldCrates, issue 2628) a gold star on the crate's corner: this one gives Epic or better only
+		local star = box("Gold", pic)
+		star.AnchorPoint = Vector2.new(0.25, 0.75)
+		star.Position = UDim2.fromScale(0, 1)
+		star.Size = UDim2.fromOffset(math.floor(s.pic * 0.42), math.floor(s.pic * 0.42))
+		star.ZIndex = 3
+		Icons.draw("Star", star)
+	end
 	-- how many are held: a small pill on the picture's top right corner, so it hides little of the crate
 	local pill = box("Count", pic)
 	pill.AnchorPoint = Vector2.new(0.75, 0.25)

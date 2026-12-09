@@ -17,7 +17,17 @@ CrateShelfRules.TITLE = "Crates"
 CrateShelfRules.BADGE = "Crate"
 
 -- Every card's place, left to right: the crates anyone gets first, then the rarer gifts.
-CrateShelfRules.ORDER = table.freeze({ "normal", "garden", "good", "star", "gift" }) :: { string }
+-- (goldCrates, issue 2628) the gold crates sit after the plain ones, while held.
+CrateShelfRules.ORDER = table.freeze({
+	"normal",
+	"garden",
+	"good",
+	"goldBubble",
+	"goldGarden",
+	"goldRoyal",
+	"star",
+	"gift",
+}) :: { string }
 
 -- Each crate's own colours (the band's top and bottom), so a crate is told apart by colour before its name is read.
 -- No purple (Derek, 2026-12-09: the purple window look clashes).
@@ -27,6 +37,10 @@ CrateShelfRules.COLOURS = table.freeze({
 	good = table.freeze({ top = Color3.fromHex("FFE38A"), bottom = Color3.fromHex("F2B230") }), -- Royal: gold
 	star = table.freeze({ top = Color3.fromHex("FFC79A"), bottom = Color3.fromHex("F28A4B") }), -- Star: sunset
 	gift = table.freeze({ top = Color3.fromHex("FFC2DA"), bottom = Color3.fromHex("F27AAE") }), -- Gift: pink
+	-- (goldCrates) the gold crates share one deep gold, its name saying which crate it is
+	goldBubble = table.freeze({ top = Color3.fromHex("FFE066"), bottom = Color3.fromHex("D99A00") }),
+	goldGarden = table.freeze({ top = Color3.fromHex("FFE066"), bottom = Color3.fromHex("D99A00") }),
+	goldRoyal = table.freeze({ top = Color3.fromHex("FFE066"), bottom = Color3.fromHex("D99A00") }),
 }) :: { [string]: { top: Color3, bottom: Color3 } }
 
 -- What a crate's pets do, as a picture (UI/HUD/Icons, the same ones BonusPicRules uses) and the fewest words.
@@ -43,6 +57,9 @@ CrateShelfRules.FROM = table.freeze({
 	good = table.freeze({ icon = "Calendar", text = "Check in day 2" }),
 	star = table.freeze({ icon = "Calendar", text = "Check in day 7" }),
 	gift = table.freeze({ icon = "Gift", text = "Gift stand" }),
+	goldBubble = table.freeze({ icon = "Crown", text = "Trophies tier 10" }),
+	goldGarden = table.freeze({ icon = "Crown", text = "Trophies tier 15" }),
+	goldRoyal = table.freeze({ icon = "Crown", text = "Trophies tier 20" }),
 }) :: { [string]: { icon: string, text: string } }
 
 export type Pet = { pet: string, rarity: string, owned: boolean }
@@ -63,6 +80,7 @@ export type Card = {
 	luck: string?, -- the luck counter's line ("Epic in 4"), when this crate has one and the count is known
 	canOpen: boolean, -- one or more held
 	canBuy: boolean, -- none held, but the crate window sells this kind for Robux (its odds beside the buy rows)
+	gold: boolean, -- (goldCrates) a gold crate: Epic or better only, earned only
 }
 
 export type Inputs = {
@@ -174,6 +192,7 @@ function CrateShelfRules.cards(inputs: Inputs): { Card }
 			luck = luck,
 			canOpen = count > 0,
 			canBuy = count <= 0 and kind == CrateRules.SHOP_KIND and inputs.canBuy == true,
+			gold = CrateRules.isGold(kind),
 		})
 	end
 	return out

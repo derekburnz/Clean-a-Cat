@@ -120,6 +120,15 @@ local function picture(name: string, icon: string, parent: Instance, side: numbe
 	return box
 end
 
+-- (goldCrates, issue 2628) the crate the tier gives, by its own picture: a gold crate at tiers 10, 15 and 20
+local function crateIcon(row: AchievementRules.Row): string
+	if row.crateKind == nil then
+		return "Crate"
+	end
+	local CrateRules = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("CrateRules"))
+	return CrateRules.icon(row.crateKind)
+end
+
 local function drawTile(row: AchievementRules.Row, order: number, s: Sizes, parent: Instance)
 	local tile = frame(`Tile_{row.key}`, parent)
 	tile.LayoutOrder = order
@@ -165,7 +174,7 @@ local function drawTile(row: AchievementRules.Row, order: number, s: Sizes, pare
 		coin.AnchorPoint = Vector2.new(0.5, 0.5)
 		coin.Position = UDim2.fromScale(if row.crate then 0.3 else 0.5, 0.5)
 		if row.crate then
-			local crate = picture("Crate", "Crate", claim, math.floor(side * 0.7))
+			local crate = picture("Crate", crateIcon(row), claim, math.floor(side * 0.7))
 			crate.AnchorPoint = Vector2.new(0.5, 0.5)
 			crate.Position = UDim2.fromScale(0.72, 0.5)
 		end
@@ -180,7 +189,7 @@ local function drawTile(row: AchievementRules.Row, order: number, s: Sizes, pare
 		coin.AnchorPoint = Vector2.new(0.5, 0)
 		coin.Position = UDim2.fromScale(if row.crate then 0.28 else 0.5, 0)
 		if row.crate then
-			local crate = picture("Crate", "Crate", right, math.floor(side * 0.55))
+			local crate = picture("Crate", crateIcon(row), right, math.floor(side * 0.55))
 			crate.AnchorPoint = Vector2.new(0.5, 0)
 			crate.Position = UDim2.fromScale(0.74, 0)
 		end
