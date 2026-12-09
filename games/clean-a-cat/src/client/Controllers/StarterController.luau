@@ -160,7 +160,7 @@ function StarterController.Start()
 	ReplicatedStorage:GetAttributeChangedSignal(Products.PRICE_PREFIX .. StarterRules.PRODUCT)
 		:Connect(refresh)
 	-- both packs' passes (starterBuilder): a card's price follows whichever pack is offered
-	for _, list in { StarterRules.CONTENTS, StarterRules.BUILDER_CONTENTS } do
+	for _, list in { StarterRules.CONTENTS, StarterRules.BUILDER_CONTENTS, StarterRules.TRIPLE_CONTENTS } do
 		for _, key in list do
 			ReplicatedStorage:GetAttributeChangedSignal(Passes.PRICE_PREFIX .. key):Connect(refresh)
 		end
@@ -171,6 +171,7 @@ function StarterController.Start()
 			Passes.FLAG,
 			StarterViewRules.NO_CLOCK_FLAG,
 			StarterRules.BUILDER_FLAG,
+			StarterRules.TRIPLE_FLAG, -- starterTriple: 3x Coins in the pack, the plain worth line
 		}
 	do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
