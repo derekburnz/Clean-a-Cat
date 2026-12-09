@@ -1023,7 +1023,7 @@ local function storeCard(
 		storeButton(entry, holder, st, room)
 		if crate then
 			CrateOddsStrip.dot(pic, entry.name, openCrate)
-			CrateOddsStrip.draw(right, room, oddsH, st.name, openCrate).LayoutOrder = 3
+			CrateOddsStrip.draw(right, room, oddsH, st.name).LayoutOrder = 3
 		end
 		return
 	end
@@ -1046,7 +1046,7 @@ local function storeCard(
 		infoDot(asCard(entry), pic)
 	elseif crate then
 		CrateOddsStrip.dot(pic, entry.name, openCrate)
-		CrateOddsStrip.draw(c, width - 16, oddsH, st.name, openCrate).LayoutOrder = 4
+		CrateOddsStrip.draw(c, width - 16, oddsH, st.name).LayoutOrder = 4
 	end
 end
 
@@ -1224,9 +1224,6 @@ local function drawLook(p: Parts, short: boolean, inner: number)
 				return
 			end
 			infoDot(asCard(entry), pic)
-		end,
-		open = function(entry: StoreTabRules.Entry)
-			tellOther(entry.kind, entry.key)
 		end,
 		codes = function(page: ScrollingFrame, width: number)
 			drawCodes(page, if short then STORE.short else STORE.full, width)

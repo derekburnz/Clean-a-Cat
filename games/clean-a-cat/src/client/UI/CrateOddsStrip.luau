@@ -2,9 +2,9 @@
 -- CrateOddsStrip: the chances on a Shop crate card (issue 2486, rule 9: odds always show before a purchase). One chip
 -- per rarity in the rarity's own colour, Common on the left and Legendary on the right, each with its percent
 -- (CrateViewRules.rarityChances, added up from the very list the server rolls from), so a child sees the odds from
--- the colours the crate window and the index use. The whole strip is one tap that opens the crate window's full
--- chance list, and `dot` puts the round "i" on the crate's picture that opens the same list. Client only; it never
--- fires a remote.
+-- the colours the crate window and the index use. The strip is a picture only (too short for a 44 px tap): `dot` puts
+-- the round "i" on the crate's picture that opens the crate window's full chance list, as the price button does.
+-- Client only; it never fires a remote.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -29,21 +29,21 @@ function CrateOddsStrip.need(kind: string?): number
 end
 
 -- Draws the strip for crate `kind` (the Shop's crate when nil) into `parent`: `width` by `height` design px, the
--- percents at `textSize`. `open` runs on a tap. Returns the strip, a TextButton named "Odds".
+-- percents at `textSize`. Returns the strip, a Frame named "Odds".
 function CrateOddsStrip.draw(
 	parent: Instance,
 	width: number,
 	height: number,
 	textSize: number,
-	open: () -> (),
 	kind: string?
-): TextButton
+): Frame
 	local chances = CrateViewRules.rarityChances(kind or CrateRules.SHOP_KIND)
-	local strip = Instance.new("TextButton")
+	-- a picture, not a button: at 20 real px tall it is under the 44 px tap (UI gate), and the "i" and the price
+	-- button both open the full list
+	local strip = Instance.new("Frame")
 	strip.Name = "Odds"
-	strip.Text = ""
-	strip.AutoButtonColor = false
 	strip.BackgroundTransparency = 1
+	strip.BorderSizePixel = 0
 	strip.Size = UDim2.fromOffset(width, height)
 	local says: { string } = {}
 	for _, chance in chances do
@@ -85,9 +85,6 @@ function CrateOddsStrip.draw(
 		chip.Parent = strip
 	end
 	strip.Parent = parent
-	strip.Activated:Connect(function()
-		open()
-	end)
 	return strip
 end
 

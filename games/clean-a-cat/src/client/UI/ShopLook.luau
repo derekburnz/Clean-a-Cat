@@ -117,7 +117,6 @@ export type Ctx = {
 		room: number
 	) -> GuiObject,
 	info: (entry: StoreTabRules.Entry, pic: GuiObject) -> (),
-	open: (entry: StoreTabRules.Entry) -> (), -- what a tap on a crate's chances does: the crate window's full list
 	codes: (page: ScrollingFrame, width: number) -> (),
 	isOn: (flag: string) -> boolean,
 	nudge: string?, -- a tab to nudge once (Codes after the stand opened the Shop)
@@ -512,14 +511,10 @@ local function small(
 	if chip then
 		chip.LayoutOrder = 2
 	end
-	local function open()
-		ctx.open(entry)
-	end
 	if crate and not oddsBelow then
-		CrateOddsStrip.draw(right, inner - picSide - 8, oddsH, s.tag + 2, open).LayoutOrder = 3
+		CrateOddsStrip.draw(right, inner - picSide - 8, oddsH, s.tag + 2).LayoutOrder = 3
 	elseif oddsBelow then
-		CrateOddsStrip.draw(c, inner, oddsH, s.tag + 2, open).Position =
-			UDim2.fromOffset(0, picSide + 4)
+		CrateOddsStrip.draw(c, inner, oddsH, s.tag + 2).Position = UDim2.fromOffset(0, picSide + 4)
 	end
 	local say = if lineH > 0 and not crate then lineOf(entry, ctx.isOn) else ""
 	if say ~= "" then
