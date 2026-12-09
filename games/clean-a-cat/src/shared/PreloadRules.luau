@@ -33,6 +33,7 @@ PreloadRules.SHOP_FLAG = "shopOnly"
 PreloadRules.SHOP_ICONS = {
 	"ShopCoins2x",
 	"ShopCoins3x",
+	"ShopCoins4x",
 	"ShopBuilder2",
 	"ShopGoldenSponge",
 	"ShopExtraWorker",
