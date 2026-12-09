@@ -2008,7 +2008,7 @@ function SpaService.Start()
 	end
 	-- (rareMore) a switch that changes the chances changes them for the very next roll, so everyone's shown tier
 	-- moves in the same moment: the board, the Index and the line never print the table the rolls just left.
-	for _, flag in { CatRules.RARE_MORE_FLAG, CatRules.GRADE_STARS_FLAG } do
+	for _, flag in { CatRules.RARE_MORE_FLAG, CatRules.GRADE_STARS_FLAG, CatRules.BALANCE_FLAG } do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
 			:Connect(function()
 				for _, player in Players:GetPlayers() do

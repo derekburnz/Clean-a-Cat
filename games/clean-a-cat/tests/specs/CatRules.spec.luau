@@ -355,7 +355,8 @@ return function()
 					return false
 				end)).to.equal(1)
 				expect(CatRules.cleanTier(steps * 2)).to.equal(steps * 2)
-				expect(CatRules.cleanTier(steps * 2 + 1)).to.equal(1)
+				expect(CatRules.cleanTier(steps * 3)).to.equal(steps * 3) -- payBalance's MIX_TIERS
+				expect(CatRules.cleanTier(steps * 3 + 1)).to.equal(1)
 				for step = 1, steps do
 					expect(CatRules.tierStep(step)).to.equal(step)
 					expect(CatRules.tierStep(steps + step)).to.equal(step)
@@ -420,6 +421,78 @@ return function()
 		it("pays more for rarer cats and like a common for an unknown name", function()
 			expect(CatRules.pay("Starcoat").coins > CatRules.pay("Smudge").coins).to.equal(true)
 			expect(CatRules.pay("Nobody").coins).to.equal(CatRules.PAY.Common.coins)
+		end)
+
+		it("(payBalance) pays a special visitor's cat about 5x a Common, not about 10x", function()
+			expect(LiveFlags.OFF_BY_DEFAULT[CatRules.BALANCE_FLAG]).to.equal(true)
+			local function on(flag: string): boolean
+				return flag == CatRules.BALANCE_FLAG
+			end
+			local function off(_flag: string): boolean
+				return false
+			end
+			local special = CatRules.SPECIAL_CATS[1]
+			expect(CatRules.payFor(special, off).coins).to.equal(120)
+			expect(CatRules.payFor(special, on).coins).to.equal(55)
+			expect(CatRules.payFor(special, on).tip).to.equal(11)
+			expect(CatRules.payFor("Smudge", on)).to.equal(CatRules.BALANCED_PAY.Common)
+			expect(CatRules.payFor("Nobody", on)).to.equal(CatRules.BALANCED_PAY.Common)
+			-- rarer always pays at least as much, stars never change, and a special stays the best paid
+			local before = 0
+			for _, rarity in CatRules.ALL_RARITIES do
+				local row = CatRules.BALANCED_PAY[rarity]
+				expect(row.coins >= before).to.equal(true)
+				expect(row.stars).to.equal(CatRules.PAY[rarity].stars)
+				expect(row.coins <= CatRules.PAY[rarity].coins).to.equal(true)
+				before = row.coins
+			end
+			-- a special is always dirt level 4 (x2): its wash line and tip against an average Common's (about 1.18)
+			local common = CatRules.BALANCED_PAY.Common
+			local ratio = (55 * 2 + 11) / (common.coins * 1.18 + common.tip)
+			expect(ratio > 7 and ratio < 10).to.equal(true) -- was about 19 before the flat parts every card has
+		end)
+
+		it("(payBalance) has its own tiers, wins over rareMore, and shows what it rolls", function()
+			local steps = #CatRules.TIERS
+			expect(#CatRules.MIX_TIERS).to.equal(steps)
+			local function both(flag: string): boolean
+				return flag == CatRules.BALANCE_FLAG or flag == CatRules.RARE_MORE_FLAG
+			end
+			expect(CatRules.tierFor(0, both)).to.equal(steps * 2 + 1)
+			expect(CatRules.tierFor(10 ^ 6, both)).to.equal(steps * 3)
+			local first = CatRules.MIX_TIERS[1].chances
+			expect(first.Common + first.Uncommon).to.equal(66)
+			expect(first.Legendary).to.equal(5)
+			for index, tier in CatRules.MIX_TIERS do
+				local sum, rare, moreRare = 0, 0, 0
+				for at, rarity in CatRules.RARITIES do
+					sum += tier.chances[rarity]
+					if at >= 3 then
+						rare += tier.chances[rarity]
+						moreRare += CatRules.MORE_TIERS[index].chances[rarity]
+					end
+					local before = CatRules.MIX_TIERS[index - 1]
+					if before and rarity ~= "Common" then
+						expect(tier.chances[rarity] >= before.chances[rarity]).to.equal(true)
+					end
+				end
+				expect(sum).to.be.near(100, 1e-9)
+				expect(rare > moreRare).to.equal(true)
+				expect(tier.stars).to.equal(CatRules.TIERS[index].stars)
+				expect(CatRules.chancesAt(steps * 2 + index)).to.equal(tier.chances)
+				expect(CatRules.tierStep(steps * 2 + index)).to.equal(index)
+				expect(CatRules.nextTierStars(steps * 2 + index)).to.equal(
+					CatRules.nextTierStars(index)
+				)
+				-- the board's lines and a roll just inside each line agree
+				local edge = 0
+				for _, line in CatRules.boardLines(steps * 2 + index) do
+					local pick = (edge + line.percent / 2) / 100
+					local kind = CatRules.roll(sequence({ pick, 0 }), false, steps * 2 + index)
+					edge += line.percent
+					expect(CatRules.rarityOf(kind)).to.equal(line.rarity)
+				end
+			end
 		end)
 	end)
 
