@@ -571,6 +571,8 @@ function UI.init()
 	require(script:WaitForChild("EventBoothWindow")).onAdvent(function()
 		UI.open("Advent")
 	end)
+	-- (crateShelf, issue 2622) the Crates window, one card per crate, opened from the Pets window's crates row
+	windows.CrateShelf = require(script:WaitForChild("CrateShelf")).build(root)
 	-- (eventGacha, issue 2194) the snow globe rolls, opened only from the booth's Snow Globe button
 	windows.SnowGlobe = require(script:WaitForChild("GachaWindow")).build(root)
 	require(script:WaitForChild("EventBoothWindow")).onGlobe(function()
@@ -828,6 +830,24 @@ end
 
 function UI.onGachaShardBuy(fn: (id: string) -> ())
 	require(script:WaitForChild("GachaWindow")).onShardBuy(fn)
+end
+
+-- (crateShelf, issue 2622) The Crates window's cards (CrateShelfRules.cards); `show` opens it (the player's own tap on
+-- the Pets window's crates row), else it is only drawn again.
+function UI.setCrateShelf(cards: { any }, show: boolean?)
+	require(script:WaitForChild("CrateShelf")).set(cards)
+	if show and not windows.CrateShelf.Visible then
+		UI.open("CrateShelf")
+	end
+end
+
+-- (crateShelf) fn(kind) on a crate card's Open; fn(kind) on its odds button or Get more.
+function UI.onShelfOpen(fn: (kind: string) -> ())
+	require(script:WaitForChild("CrateShelf")).onOpen(fn)
+end
+
+function UI.onShelfOdds(fn: (kind: string) -> ())
+	require(script:WaitForChild("CrateShelf")).onOdds(fn)
 end
 
 -- (switch awayCoins, issue 1568) "+1,240 while away" under the coin pill, or nil; `seen` fades it out (0 to 1).

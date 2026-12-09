@@ -98,6 +98,27 @@ return function()
 			expect(AchievementRules.reward(50).coins).to.equal(AchievementRules.COINS_MAX)
 		end)
 
+		it("gives a gold crate at tiers 10, 15 and 20 only with goldCrates (issue 2628)", function()
+			local function on(_flag: string): boolean
+				return true
+			end
+			local function off(_flag: string): boolean
+				return false
+			end
+			expect(AchievementRules.reward(10, off).crate).to.equal("normal")
+			expect(AchievementRules.reward(10).crate).to.equal("normal")
+			expect(AchievementRules.reward(5, on).crate).to.equal("normal")
+			expect(AchievementRules.reward(10, on).crate).to.equal("goldBubble")
+			expect(AchievementRules.reward(15, on).crate).to.equal("goldGarden")
+			expect(AchievementRules.reward(20, on).crate).to.equal("goldRoyal")
+			expect(AchievementRules.reward(11, on).crate).to.equal(nil)
+			for _, tier in { 10, 15, 20 } do
+				local crate = AchievementRules.reward(tier, on).crate :: string
+				expect(CrateRules.cleanKind(crate)).to.equal(crate)
+				expect(CrateRules.isGold(crate)).to.equal(true)
+			end
+		end)
+
 		it("marks a finished track done with a full bar", function()
 			local record = AchievementRules.clean({
 				counts = {},
