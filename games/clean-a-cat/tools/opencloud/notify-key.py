@@ -11,7 +11,8 @@ is enabled, and its scope names and operations.
   UNIVERSE_ID            the experience id (not secret)
   ACTION                 check (default), install, or string: find or make the notification string STRING_NAME
                          (the open cloud notification-string API, experimental) and print its id, which is public
-                         and goes in NotifyRules.MESSAGE_IDS (build_done) or HOTEL_MESSAGE_IDS (hotel_ready)
+                         and goes in NotifyRules.MESSAGE_IDS (build_done), HOTEL_MESSAGE_IDS (hotel_ready)
+                         or COMEBACK_MESSAGE_IDS (away_coins)
   STRING_NAME            string: which string, a key of STRINGS (default build_done)
 """
 import base64
@@ -31,6 +32,8 @@ SECRET_DOMAIN = "apis.roblox.com"
 STRINGS = {
     "build_done": "Your {buildName} is ready! Come back and show it off.",
     "hotel_ready": "Your hotel guests are ready to check out! Come back to say goodbye.",
+    # away_coins (issue 2298, switch comeBackNotify): NotifyService fills {coins} with the window cats' tips paid on return.
+    "away_coins": "Your spa earned {coins} coins while you were away! Come back and collect them.",
 }
 STRING_NAME = (os.environ.get("STRING_NAME") or "build_done").strip()
 if STRING_NAME not in STRINGS:
@@ -225,7 +228,9 @@ def main():
             elif found is not None:
                 summary.append(f"The notification string {STRING_NAME} already exists.")
             if found is not None:
-                table = "HOTEL_MESSAGE_IDS" if STRING_NAME == "hotel_ready" else "MESSAGE_IDS"
+                table = {"hotel_ready": "HOTEL_MESSAGE_IDS", "away_coins": "COMEBACK_MESSAGE_IDS"}.get(
+                    STRING_NAME, "MESSAGE_IDS"
+                )
                 summary.append(f"Message id for NotifyRules.{table}[{universe}]: {found['id']}")
                 summary.append(f"Text: {found.get('content', '')}")
 

@@ -1,0 +1,1 @@
+- Daily come back notification (comeBackNotify, issue 2298): `server/Services/NotifyService.luau` (queueComeBack, sendComeBacks, post, logJoin; queue `CleanACat_ComeBackQueue`), `shared/NotifyRules.luau` (COMEBACK_*, comeBackAtLeave, comeBackNext, comeBackCoins, cleanComeBack); string `away_coins` in `tools/opencloud/notify-key.py`.
