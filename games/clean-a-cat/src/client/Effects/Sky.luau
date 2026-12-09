@@ -235,10 +235,11 @@ local function fadeTo(look: { [string]: { [string]: any } })
 	stopFade()
 	local info = TweenInfo.new(Sky.FADE_SECONDS, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
 	for group, values in look do
-		local target = targets[group]
-		if target == nil or target.Parent == nil then
+		local found: Instance? = targets[group]
+		if found == nil or found.Parent == nil then
 			continue
 		end
+		local target = found :: Instance
 		local goal: { [string]: any } = {}
 		for name, value in values do
 			local kind = typeof(value)
