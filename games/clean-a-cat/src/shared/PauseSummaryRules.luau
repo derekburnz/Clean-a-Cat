@@ -92,7 +92,10 @@ function PauseSummaryRules.rows(input: Input, isOn: ((flag: string) -> boolean)?
 	if input.checkin then
 		local days = whole(input.days)
 		if input.ready ~= nil then
-			table.insert(out, { key = "gift", icon = "Gift", big = "Gift ready!", small = "open Gifts" })
+			table.insert(
+				out,
+				{ key = "gift", icon = "Gift", big = "Gift ready!", small = "open Gifts" }
+			)
 		elseif days >= 1 then
 			local nextDay = CheckinRules.nextDay({ days = days, lastDay = 0 })
 			local reward = CheckinRules.rewards(input.plus == true, input.best)[nextDay]
@@ -100,7 +103,15 @@ function PauseSummaryRules.rows(input: Input, isOn: ((flag: string) -> boolean)?
 				local what = if input.plus
 					then CheckinRules.textFor(reward, input.week or 1, isOn)
 					else CheckinRules.nameOf(reward, isOn)
-				table.insert(out, { key = "gift", icon = "Gift", big = "Tomorrow", small = `day {nextDay}: {what}` })
+				table.insert(
+					out,
+					{
+						key = "gift",
+						icon = "Gift",
+						big = "Tomorrow",
+						small = `day {nextDay}: {what}`,
+					}
+				)
 			end
 		end
 		if days >= 1 then
@@ -114,7 +125,8 @@ function PauseSummaryRules.rows(input: Input, isOn: ((flag: string) -> boolean)?
 			})
 		end
 	end
-	for _, quest in input.quests or {} do
+	local quests: { Quest } = input.quests or {}
+	for _, quest in quests do
 		if not quest.done and quest.goal > 0 then
 			table.insert(out, {
 				key = "quest",

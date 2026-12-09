@@ -68,7 +68,9 @@ return function()
 				windowCats = 4,
 				checkin = true,
 				days = 7,
-				quests = { { id = "y", text = "Wash 5 cats", goal = 5, progress = 0, done = false } },
+				quests = {
+					{ id = "y", text = "Wash 5 cats", goal = 5, progress = 0, done = false },
+				},
 			}))
 			expect(keys(rows)).to.equal("away,gift,days,quest")
 			expect(#rows <= PauseSummaryRules.MAX_ROWS).to.equal(true)
@@ -79,11 +81,17 @@ return function()
 				windowCats = 4,
 				checkin = true,
 				days = 3,
-				quests = { { id = "y", text = "Wash 5 cats", goal = 5, progress = 0, done = false } },
+				quests = {
+					{ id = "y", text = "Wash 5 cats", goal = 5, progress = 0, done = false },
+				},
 			}))
 			for _, row in rows do
-				for _, word in { "hurry", "miss", "lose", "only", "last chance", "don't leave", "stay" } do
-					expect(string.find(string.lower(row.big .. " " .. row.small), word, 1, true)).to.equal(nil)
+				for _, word in
+					{ "hurry", "miss", "lose", "only", "last chance", "don't leave", "stay" }
+				do
+					expect(string.find(string.lower(row.big .. " " .. row.small), word, 1, true)).to.equal(
+						nil
+					)
 				end
 			end
 		end)

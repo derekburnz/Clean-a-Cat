@@ -9,9 +9,11 @@
 --   PauseSummary.build(playerGui, hud)    makes its ScreenGui once, hidden
 --   PauseSummary.set(visit, rows)         this visit's "+284" (nil leaves the card out) and the Next time rows
 --   PauseSummary.setShown(on)             shows it at once, hides it at once (no fade: Derek, 2026-12-09)
-local PauseSummaryRules = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("PauseSummaryRules"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
+local PauseSummaryRules = require(
+	game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("PauseSummaryRules")
+)
 
 local PauseSummary = {}
 
@@ -46,7 +48,13 @@ local shown = false
 local visitText: string? = nil
 local rows: { PauseSummaryRules.Row } = {}
 
-local function label(name: string, parent: Instance, font: Enum.Font, colour: Color3, max: number): TextLabel
+local function label(
+	name: string,
+	parent: Instance,
+	font: Enum.Font,
+	colour: Color3,
+	max: number
+): TextLabel
 	local l = Instance.new("TextLabel")
 	l.Name = name
 	l.BackgroundTransparency = 1
@@ -160,7 +168,15 @@ local function row(parent: Instance, order: number): RowParts
 	barFill.Parent = bar
 	bar.Parent = words
 	frame.Parent = parent
-	return { frame = frame, pic = pic, big = big, small = small, dots = dots, bar = bar, barFill = barFill }
+	return {
+		frame = frame,
+		pic = pic,
+		big = big,
+		small = small,
+		dots = dots,
+		bar = bar,
+		barFill = barFill,
+	}
 end
 
 local function drawRow(r: RowParts, data: PauseSummaryRules.Row?)

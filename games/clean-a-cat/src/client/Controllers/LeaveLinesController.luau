@@ -83,7 +83,10 @@ local function refresh()
 	if LiveFlags.isOn(PauseSummaryRules.FLAG) then
 		UI.showLeaveLines(false)
 		if open and os.clock() >= hiddenUntil then
-			UI.setPauseSummary(LeaveLineRules.visitText(visit), PauseSummaryRules.rows(summaryInput(state), LiveFlags.isOn))
+			UI.setPauseSummary(
+				LeaveLineRules.visitText(visit),
+				PauseSummaryRules.rows(summaryInput(state), LiveFlags.isOn)
+			)
 			UI.showPauseSummary(true)
 		else
 			UI.showPauseSummary(false)
@@ -124,7 +127,11 @@ function LeaveLinesController.Start()
 	GuiService:GetPropertyChangedSignal("MenuIsOpen"):Connect(refresh)
 	-- (pauseSummary) Escape, B or Start closes Roblox's menu: hide at once instead of after its close animation.
 	UserInputService.InputBegan:Connect(function(input: InputObject)
-		if not CLOSE_KEYS[input.KeyCode] or not GuiService.MenuIsOpen or os.clock() - openedAt < OPEN_KEY_SECONDS then
+		if
+			not CLOSE_KEYS[input.KeyCode]
+			or not GuiService.MenuIsOpen
+			or os.clock() - openedAt < OPEN_KEY_SECONDS
+		then
 			return
 		end
 		if not LiveFlags.isOn(PauseSummaryRules.FLAG) then
