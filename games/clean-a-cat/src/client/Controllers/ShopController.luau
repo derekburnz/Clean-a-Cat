@@ -9,6 +9,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local AllPassesRules = require(Shared:WaitForChild("AllPassesRules"))
 local CatPassRules = require(Shared:WaitForChild("CatPassRules"))
 local CrateRules = require(Shared:WaitForChild("CrateRules"))
 local CrateViewRules = require(Shared:WaitForChild("CrateViewRules"))
@@ -78,13 +79,32 @@ local function thankYouPrice(): number?
 	return if type(price) == "number" then price else nil
 end
 
+-- (allPasses, issue 2475) Every Pass's card from the same attributes the pass cards read; the server checks the
+-- saving again before any prompt (PassService.allValue)
+local function everyPass(): AllPassesRules.Card?
+	return AllPassesRules.card(
+		Passes.KEYS,
+		function(key: string): boolean
+			return Passes.id(key) ~= nil
+		end,
+		owns,
+		LiveFlags.isOn,
+		function(key: string): number?
+			local robux = price(key)
+			return if type(robux) == "number" and robux > 0 then robux else nil
+		end,
+		owns(AllPassesRules.KEY)
+	)
+end
+
 local function refreshStore()
 	UI.setStore(
 		crateRows(),
 		starter(),
 		LiveFlags.isOn(StoreTabRules.CATPASS_FLAG),
 		catPassPrice(),
-		thankYouPrice()
+		thankYouPrice(),
+		everyPass()
 	)
 end
 
@@ -100,7 +120,9 @@ end
 
 function ShopController.Start()
 	UI.onShopBuy(function(key: string)
-		if LiveFlags.isOn(Passes.FLAG) and Passes.INFO[key] ~= nil and not owns(key) then
+		local sold = Passes.INFO[key] ~= nil
+			or (key == AllPassesRules.KEY and LiveFlags.isOn(AllPassesRules.FLAG)) -- (allPasses)
+		if LiveFlags.isOn(Passes.FLAG) and sold and not owns(key) then
 			Remotes.event("RequestPass"):FireServer(key)
 		end
 	end)
@@ -177,6 +199,16 @@ function ShopController.Start()
 	for _, key in Passes.KEYS do
 		ReplicatedStorage:GetAttributeChangedSignal(Passes.PRICE_PREFIX .. key):Connect(refresh)
 		player:GetAttributeChangedSignal(Passes.ATTRIBUTE_PREFIX .. key):Connect(refresh)
+	end
+	-- (allPasses) Every Pass's price, the player's own Every Pass and the switches its saving reads
+	ReplicatedStorage:GetAttributeChangedSignal(Passes.PRICE_PREFIX .. AllPassesRules.KEY)
+		:Connect(refreshStore)
+	player
+		:GetAttributeChangedSignal(Passes.ATTRIBUTE_PREFIX .. AllPassesRules.KEY)
+		:Connect(refreshStore)
+	for _, flag in { AllPassesRules.FLAG, Passes.QUAD_FLAG } do
+		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
+			:Connect(refreshStore)
 	end
 	for _, flag in { Passes.LADDER_FLAG, SaleRules.FLAG } do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
