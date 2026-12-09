@@ -38,13 +38,13 @@ AdventCard.TITLE = "Advent Calendar"
 export type State = {
 	doors: { AdventRules.Door },
 	nextText: string?, -- "7:00 PM": when the next door opens, in the player's clock; nil when none is left or one waits
-	startText: string?, -- "Sat 10:00 AM": when the calendar opens, while the event has not started (issue 2337)
+	startText: string?, -- "Dec 12, 10:00 AM": when the calendar opens, while the event has not started (issue 2337)
 }
 
 local SCREEN_MARGIN = 64
 local MIN_TAP = 48 -- real px
+local FLOOR_TAP = 44 -- real px: the smallest door, only where 48 px doors would not all fit (issue 2484)
 local MIN_TEXT = 19 -- design px: 14 real px at the smallest screen scale
-local COLUMNS, SHORT_COLUMNS = 6, 8 -- eight across, three lines deep, where four lines do not fit
 local BOARD = Color3.fromHex("B3262E") -- the calendar's red board behind the doors
 local TILE = Color3.fromHex("FFF6E0") -- a door still shut: cream
 local OPENED = TILE:Lerp(Color3.fromHex("3DBF3F"), 0.22) -- an opened door: cream tinted green (Cat Cafe's)
@@ -58,6 +58,7 @@ local POP_SECONDS = 0.35
 local SIZES = {
 	full = {
 		width = 720,
+		wide = 720, -- the widest the card grows to fit twelve doors across (issue 2484)
 		band = 72,
 		title = 34,
 		badge = 96,
@@ -69,6 +70,7 @@ local SIZES = {
 	},
 	short = {
 		width = 640,
+		wide = 840,
 		band = 56,
 		title = 28,
 		badge = 80,
@@ -257,8 +259,6 @@ function AdventCard.refresh()
 	local camera = Workspace.CurrentCamera
 	local screenX = (if camera then camera.ViewportSize.X else 1280) / scale
 	local screenY = (if camera then camera.ViewportSize.Y else 720) / scale
-	local width = math.min(s.width, screenX - SCREEN_MARGIN)
-	Window.fit(w, width, s.band, s.title, s.badge)
 	for _, child in holder:GetChildren() do
 		if child:IsA("GuiObject") then
 			child:Destroy()
@@ -276,24 +276,23 @@ function AdventCard.refresh()
 		end
 	end
 	local tall = if today then math.max(s.top, math.ceil(MIN_TAP / scale) + 8) else s.top
-	strip(s, today, tall, holder)
-	-- the doors: six across, each at least a full tap; a short screen scrolls the last lines
-	local inner = width - s.pad * 2
 	-- the title band, the top line, the window's edges and the coin pill above the window's X
 	local room = screenY - s.band - tall - s.pad * 4 - 160
-	-- six across when four lines fit, else eight across in three lines (a phone held sideways)
-	local function fit(columns: number): (number, number)
-		local side = math.max(
-			math.floor((inner - 12 - s.gap * (columns - 1)) / columns),
-			math.ceil(MIN_TAP / scale)
-		)
-		local rows = math.ceil(AdventRules.DOORS / columns)
-		return side, rows * side + (rows - 1) * s.gap + 12
-	end
-	local side, gridHeight = fit(COLUMNS)
-	if short or gridHeight > room then
-		side, gridHeight = fit(SHORT_COLUMNS)
-	end
+	-- six across in four lines, eight in three or twelve in two: the first where every door shows whole (issue 2484)
+	local lay = AdventViewRules.layout(
+		AdventRules.DOORS,
+		math.min(s.wide, screenX - SCREEN_MARGIN) - s.pad * 2,
+		room,
+		s.gap,
+		math.ceil(MIN_TAP / scale),
+		math.ceil(FLOOR_TAP / scale),
+		short
+	)
+	local side = lay.side
+	-- the card is its usual width, wider only when twelve doors across need it (a phone held sideways)
+	local width = math.min(math.max(s.width, lay.width + s.pad * 2), screenX - SCREEN_MARGIN)
+	Window.fit(w, width, s.band, s.title, s.badge)
+	strip(s, today, tall, holder)
 	local scroll = Instance.new("ScrollingFrame")
 	scroll.Name = "Doors"
 	scroll.LayoutOrder = 2
@@ -304,7 +303,8 @@ function AdventCard.refresh()
 	scroll.ScrollingDirection = Enum.ScrollingDirection.Y
 	scroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
 	scroll.CanvasSize = UDim2.new()
-	scroll.Size = UDim2.new(1, 0, 0, math.min(gridHeight, math.max(room, side + 12)))
+	scroll.Size = UDim2.new(1, 0, 0, math.min(lay.height, math.max(room, side + 12)))
+	scroll:SetAttribute("Columns", lay.columns)
 	scroll.Parent = holder
 	Kit.corner(scroll, UDim.new(0, 16))
 	local grid = box("Grid", scroll)

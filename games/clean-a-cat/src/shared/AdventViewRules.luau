@@ -28,7 +28,7 @@ function AdventViewRules.early(now: number): boolean
 	return now < ChristmasRules.START
 end
 
--- The top line. `startText` is the start's day and clock time in the player's own clock ("Sat 10:00 AM") while the
+-- The top line. `startText` is the start's date and clock time in the player's own clock ("Dec 12, 10:00 AM") while the
 -- event has not started; `today` the door to tap now; `nextText` the next door's clock time ("7:00 PM").
 function AdventViewRules.headline(startText: string?, today: number?, nextText: string?): Line
 	if startText then
@@ -39,6 +39,70 @@ function AdventViewRules.headline(startText: string?, today: number?, nextText: 
 		return { kind = "next", icon = "Calendar", text = `Next door {nextText}` }
 	end
 	return { kind = "done", icon = "Star", text = "See you next Christmas!" }
+end
+
+-- (issue 2484) How the doors lie on the card: `columns` across, each `side` px square, `height` px for the board
+-- with its padding, `width` px for the doors with the board's padding, and whether the board still has to scroll.
+-- `inner` is the widest the doors may be. Tries each count in COLUMN_CHOICES (six across is skipped on a short
+-- screen) and takes the first whose lines all fit `room` with doors at least `minSide` (the 48 real px tap). When
+-- none does (a phone held sideways), it takes the count whose doors fit `room` and `inner` at `floorSide` (44 real
+-- px) or more, the biggest doors first; only if none fits does the board scroll. Before this the phone showed eight
+-- across in three lines, and the third line was cut off in a scrolling box.
+AdventViewRules.COLUMN_CHOICES = table.freeze({ 6, 8, 12 })
+AdventViewRules.BOARD_PAD = 12 -- the board's padding around the doors, both sides together
+
+export type Layout = { columns: number, side: number, height: number, width: number, scrolls: boolean }
+
+function AdventViewRules.layout(
+	doors: number,
+	inner: number,
+	room: number,
+	gap: number,
+	minSide: number,
+	floorSide: number,
+	short: boolean
+): Layout
+	local pad = AdventViewRules.BOARD_PAD
+	local function make(columns: number, side: number): Layout
+		local rows = math.ceil(doors / columns)
+		local height = rows * side + (rows - 1) * gap + pad
+		return {
+			columns = columns,
+			side = side,
+			height = height,
+			width = columns * side + (columns - 1) * gap + pad,
+			scrolls = height > room,
+		}
+	end
+	local function widest(columns: number): number
+		return math.floor((inner - pad - gap * (columns - 1)) / columns)
+	end
+	for _, columns in AdventViewRules.COLUMN_CHOICES do
+		if not (short and columns == 6) and widest(columns) >= minSide then
+			local lay = make(columns, widest(columns))
+			if not lay.scrolls then
+				return lay
+			end
+		end
+	end
+	local best: Layout? = nil
+	for _, columns in AdventViewRules.COLUMN_CHOICES do
+		if not (short and columns == 6) then
+			local rows = math.ceil(doors / columns)
+			local tallest = math.floor((room - pad - gap * (rows - 1)) / rows)
+			local side = math.max(math.min(widest(columns), tallest), floorSide)
+			if side <= widest(columns) or best == nil then
+				local lay = make(columns, math.min(side, math.max(widest(columns), floorSide)))
+				local better = best == nil
+					or (best.scrolls and not lay.scrolls)
+					or (best.scrolls == lay.scrolls and lay.side > best.side)
+				if better then
+					best = lay
+				end
+			end
+		end
+	end
+	return best :: Layout
 end
 
 -- The doors whose state changed from today to open between `before` and `after` (the card pops their tick).
