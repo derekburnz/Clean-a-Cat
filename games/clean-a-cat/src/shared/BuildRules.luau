@@ -7,7 +7,7 @@
 --
 -- Tubs, the VIP Room and the Garden (switch tubBuilds, issue 515; tuning section 8, "What each build does"): the
 -- Second, Third and Fourth Tub (90 coins 15 s, 1,000 coins 30 min, 5,000 coins 4 h, in that order), the VIP Room at
--- 15,000 coins 12 h and the Garden at 25,000 coins 24 h. One builder: one build at a time. Each built tub adds a bench
+-- 15,000 coins 12 h and the Garden at 6,000 coins 4 h (issue 2400: decor only, so cheaper). One builder: one build at a time. Each built tub adds a bench
 -- place (3 to at most 6), takes 1 s off the bench refill (6 to 3) and adds TUB_HAND_BONUS coins to every cat washed by
 -- hand (never a worker's); a tub is not a washer. The VIP Room brings special visitors every 5 to 10 minutes
 -- of play instead of 8 to 15; the Garden is decor since the tip jar went (issue 2311). While dirtLevels is on too,
@@ -150,11 +150,13 @@ BuildRules.ITEMS = table.freeze({
 	SecondTub = tub("Second Tub", 60, 15), -- 60 coins, about cat 5 (Design, #660); must stay 15 s or less: Finish now hides under 15 s left (issue 531)
 	ThirdTub = tub("Third Tub", 1000, 30 * 60, "SecondTub"),
 	FourthTub = tub("Fourth Tub", 5000, 4 * 3600, "ThirdTub"),
+	-- (issue 2400) decor only since the tip jar went (issue 2311), so it costs less than any build with an effect in
+	-- its band: 6,000 coins and 4 h (was 25,000 and 24 h). A save that built it keeps it.
 	Garden = table.freeze({
 		name = "Garden",
 		slot = "room",
-		price = 25000,
-		seconds = 24 * 3600, -- never more than 24 h
+		price = 6000,
+		seconds = 4 * 3600,
 		payBonus = 0,
 		flag = BuildRules.TUBS_FLAG,
 		alsoFlag = DIRT_FLAG, -- the new board comes whole, so it never has more rows than MAX_ROWS
@@ -219,9 +221,10 @@ BuildRules.ITEMS = table.freeze({
 	TowelRack = catalogue("Warm Towel Rack", "station", 1800, 45 * 60, nil, "towelRack"),
 	GroomingRoom = catalogue("Grooming Room", "room", 12000, 8 * 3600, nil, "groomingRoom"),
 	-- the Cat Cafe Corner (switch cafeCorner): customers come sooner and wait longer; the Rooftop Sun Deck (switch
-	-- sunDeck, Growth: 45,000 coins and no longer than 20 h): decor since the tip jar went (issue 2311)
+	-- sunDeck): decor since the tip jar went (issue 2311), so 8,000 coins and 5 h (issue 2400; was 45,000 and 20 h),
+	-- under the Cat Cafe Corner, which has an effect
 	CafeCorner = catalogue("Cat Cafe Corner", "room", 9000, 6 * 3600, nil, "cafeCorner"),
-	SunDeck = catalogue("Rooftop Sun Deck", "room", 45000, 20 * 3600, nil, "sunDeck"),
+	SunDeck = catalogue("Rooftop Sun Deck", "room", 8000, 5 * 3600, nil, "sunDeck"),
 	-- the seats outside, left of the entrance (switch waitSeats, issues 1867 and 1864; Design-Agent's numbers on 1864):
 	-- owners sit there while their cat is washed (WaitAreaRules), and the second and third add tips
 	WaitSeats1 = catalogue("Waiting Chairs", "station", 200, 45, nil, "waitSeats"),
@@ -249,13 +252,13 @@ local VIP_TUNED: Item = table.freeze({
 	payBonus = 0,
 }) :: Item
 
--- The Garden while buildCatalogue is on: 20 h, not 24 (Growth on #1369, Derek 2026-11-30: "go with all
--- suggestions"), so a player back at the same time tomorrow finds it done rather than a Finish now button.
+-- The Garden while buildCatalogue is on: once 20 h, not 24 (Growth on #1369). Since issue 2400 the Garden is 4 h
+-- either way, so this is the same as its ITEMS entry and stays only so the switch keeps one read path.
 local GARDEN_SHORT: Item = table.freeze({
 	name = "Garden",
 	slot = "room",
-	price = 25000,
-	seconds = 20 * 3600,
+	price = 6000,
+	seconds = 4 * 3600,
 	payBonus = 0,
 	flag = BuildRules.TUBS_FLAG,
 	alsoFlag = DIRT_FLAG,
