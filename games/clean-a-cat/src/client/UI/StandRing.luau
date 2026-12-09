@@ -59,7 +59,12 @@ end
 
 export type Picture = { at: Vector3, side: number }
 
-function StandRing.around(model: Model, at: Vector3, halfDepth: number, radius: number): (Vector3, Picture)
+function StandRing.around(
+	model: Model,
+	at: Vector3,
+	halfDepth: number,
+	radius: number
+): (Vector3, Picture)
 	local pivot = model:GetPivot()
 	local spot = pivot:PointToWorldSpace(Vector3.new(at.X, 0, at.Z))
 	local middle = Vector3.new(spot.X, pivot.Position.Y, spot.Z)

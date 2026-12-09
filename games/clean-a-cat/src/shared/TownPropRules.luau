@@ -107,7 +107,11 @@ TownPropRules.ACROSS = table.freeze({ "Stall", "Board" }) :: { string }
 -- roofs, signs and floor circles): `size` and its middle `at`. `bump` false: the model has its own barrier.
 export type Body = { size: Vector3, at: Vector3, bump: boolean }
 local function body(x: number, y: number, z: number, atX: number, atZ: number, bump: boolean?): Body
-	return table.freeze({ size = Vector3.new(x, y, z), at = Vector3.new(atX, y / 2, atZ), bump = bump ~= false })
+	return table.freeze({
+		size = Vector3.new(x, y, z),
+		at = Vector3.new(atX, y / 2, atZ),
+		bump = bump ~= false,
+	})
 end
 TownPropRules.BODIES = table.freeze({
 	CleanACat_Prop_TravelStall = body(10.1, 8, 6.5, -0.15, -0.25),
@@ -153,11 +157,17 @@ end
 
 -- The spot `turn` degrees round `centre` from `from` and `radius` studs out, at `from`'s height, its -Z facing the
 -- fountain like every Spot_.
-function TownPropRules.spreadFrame(from: CFrame, centre: Vector3, turn: number, radius: number): CFrame
+function TownPropRules.spreadFrame(
+	from: CFrame,
+	centre: Vector3,
+	turn: number,
+	radius: number
+): CFrame
 	local out = Vector3.new(from.Position.X - centre.X, 0, from.Position.Z - centre.Z)
 	local dir = if out.Magnitude > 1e-3 then out.Unit else Vector3.new(0, 0, 1)
 	local turned = CFrame.Angles(0, math.rad(turn), 0):VectorToWorldSpace(dir)
-	local at = Vector3.new(centre.X + turned.X * radius, from.Position.Y, centre.Z + turned.Z * radius)
+	local at =
+		Vector3.new(centre.X + turned.X * radius, from.Position.Y, centre.Z + turned.Z * radius)
 	return CFrame.lookAt(at, Vector3.new(centre.X, at.Y, centre.Z))
 end
 
@@ -175,14 +185,23 @@ function TownPropRules.winterLook(look: string, winter: boolean): string
 	return look
 end
 
-function TownPropRules.spotFrame(station: string, find: (string) -> CFrame?, spread: boolean?): CFrame?
+function TownPropRules.spotFrame(
+	station: string,
+	find: (string) -> CFrame?,
+	spread: boolean?
+): CFrame?
 	local moved: Spread? = if spread then TownPropRules.SPREAD[station] else nil
 	if moved then
 		local from = find(TownPropRules.SPOT_PREFIX .. moved.from)
 		local a = find(TownPropRules.SPOT_PREFIX .. TownPropRules.ACROSS[1])
 		local b = find(TownPropRules.SPOT_PREFIX .. TownPropRules.ACROSS[2])
 		if from and a and b then
-			return TownPropRules.spreadFrame(from, (a.Position + b.Position) / 2, moved.turn, moved.radius)
+			return TownPropRules.spreadFrame(
+				from,
+				(a.Position + b.Position) / 2,
+				moved.turn,
+				moved.radius
+			)
 		end
 	end
 	return find(TownPropRules.SPOT_PREFIX .. station)

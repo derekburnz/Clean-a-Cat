@@ -104,22 +104,33 @@ return function()
 			-- on: nothing with crateMenu, the side wall with crateCorner, else the old spot
 			local arrow = JoinQuiet.ARROW_FLAG
 			expect(JoinQuiet.crateSpot(only(arrow, JoinQuiet.CRATE_MENU_FLAG))).to.equal(nil)
-			expect(JoinQuiet.crateSpot(only(arrow, JoinQuiet.CRATE_MENU_FLAG, JoinQuiet.CRATE_CORNER_FLAG))).to.equal(
-				nil
+			expect(
+				JoinQuiet.crateSpot(
+					only(arrow, JoinQuiet.CRATE_MENU_FLAG, JoinQuiet.CRATE_CORNER_FLAG)
+				)
+			).to.equal(nil)
+			expect(JoinQuiet.crateSpot(only(arrow, JoinQuiet.CRATE_CORNER_FLAG))).to.equal(
+				"SpotCrateCorner"
 			)
-			expect(JoinQuiet.crateSpot(only(arrow, JoinQuiet.CRATE_CORNER_FLAG))).to.equal("SpotCrateCorner")
 			expect(JoinQuiet.crateSpot(only(arrow))).to.equal("Crate")
 		end)
 
-		it("(noOldCrateArrow) sends the crate's card and a crate goal's Go to the Pets window", function()
-			local arrow = only(JoinQuiet.ARROW_FLAG, JoinQuiet.CRATE_MENU_FLAG)
-			expect(JoinQuiet.window("crate", arrow)).to.equal("Pets")
-			expect(JoinQuiet.goWindow("Crate", "crate", arrow)).to.equal("Pets")
-			expect(JoinQuiet.goWindow("Build", "builder", arrow)).to.equal("Build")
-			expect(JoinQuiet.goWindow(nil, "line", arrow)).to.equal(nil)
-			-- off, or no crateMenu: the step's own window
-			expect(JoinQuiet.goWindow("Crate", "crate", only(JoinQuiet.CRATE_MENU_FLAG))).to.equal("Crate")
-			expect(JoinQuiet.goWindow("Crate", "crate", only(JoinQuiet.ARROW_FLAG))).to.equal("Crate")
-		end)
+		it(
+			"(noOldCrateArrow) sends the crate's card and a crate goal's Go to the Pets window",
+			function()
+				local arrow = only(JoinQuiet.ARROW_FLAG, JoinQuiet.CRATE_MENU_FLAG)
+				expect(JoinQuiet.window("crate", arrow)).to.equal("Pets")
+				expect(JoinQuiet.goWindow("Crate", "crate", arrow)).to.equal("Pets")
+				expect(JoinQuiet.goWindow("Build", "builder", arrow)).to.equal("Build")
+				expect(JoinQuiet.goWindow(nil, "line", arrow)).to.equal(nil)
+				-- off, or no crateMenu: the step's own window
+				expect(JoinQuiet.goWindow("Crate", "crate", only(JoinQuiet.CRATE_MENU_FLAG))).to.equal(
+					"Crate"
+				)
+				expect(JoinQuiet.goWindow("Crate", "crate", only(JoinQuiet.ARROW_FLAG))).to.equal(
+					"Crate"
+				)
+			end
+		)
 	end)
 end

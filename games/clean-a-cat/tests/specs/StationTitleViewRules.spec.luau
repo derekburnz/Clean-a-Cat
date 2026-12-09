@@ -18,7 +18,10 @@ return function()
 			local codes = 5 * StationTitleViewRules.LETTER_STUDS + StationTitleViewRules.PAD_STUDS
 			expect(math.abs(StationTitleViewRules.width("Codes") - codes) < 1e-9).to.equal(true)
 			expect(StationTitleViewRules.width("A")).to.equal(StationTitleViewRules.MIN_STUDS)
-			expect(StationTitleViewRules.width("Advent Calendar") > StationTitleViewRules.width("Codes")).to.equal(true)
+			expect(
+				StationTitleViewRules.width("Advent Calendar")
+					> StationTitleViewRules.width("Codes")
+			).to.equal(true)
 		end)
 
 		it("hangs the red ! above the name", function()
@@ -26,7 +29,9 @@ return function()
 			expect(titled.over).to.equal(ReadyBangViewRules.TITLED_OVER)
 			expect(
 				ReadyBangViewRules.TITLED_OVER
-					>= StationTitleViewRules.OVER + StationTitleViewRules.TALL + ReadyBangViewRules.STUDS / 2
+					>= StationTitleViewRules.OVER
+						+ StationTitleViewRules.TALL
+						+ ReadyBangViewRules.STUDS / 2
 			).to.equal(true)
 			expect(ReadyBangViewRules.look(true, false).over).to.equal(ReadyBangViewRules.OVER)
 		end)

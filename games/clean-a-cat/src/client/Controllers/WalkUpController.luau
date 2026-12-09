@@ -291,16 +291,26 @@ local function survey()
 		for _, model in station.models() do
 			local ringStands = false
 			local asset = model:GetAttribute(TownPropRules.ASSET_ATTRIBUTE)
-			local solid = if drawn and layout and type(asset) == "string"
+			local solid = if drawn
+					and layout
+					and type(asset) == "string"
 				then TownPropRules.bodyOf(asset)
 				else nil
-			local around = if solid and type(asset) == "string" then TownPropRules.ringRadius(asset) else nil
+			local around = if solid and type(asset) == "string"
+				then TownPropRules.ringRadius(asset)
+				else nil
 			if solid and around then
 				-- (stationLayout, issue 2567) the ring centred on the station, round it
 				StandRing.hideOwn(model, true)
 				local radius = WalkUpRules.fitAround(around, station.reach)
 				local middle, picture = StandRing.around(model, solid.at, solid.size.Z / 2, radius)
-				local spot = { station = station, model = model, x = middle.X, z = middle.Z, radius = radius }
+				local spot = {
+					station = station,
+					model = model,
+					x = middle.X,
+					z = middle.Z,
+					radius = radius,
+				}
 				table.insert(found, spot)
 				table.insert(drawnRings, { spot = spot, middle = middle, picture = picture })
 				ringStands = true

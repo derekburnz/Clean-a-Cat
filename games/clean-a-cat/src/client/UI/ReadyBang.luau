@@ -112,7 +112,8 @@ function ReadyBang.set(model: Model?, want: boolean)
 	local look = ReadyBangViewRules.look(
 		LiveFlags.isOn(WalkUpRules.FLAG),
 		Comfort.reducedMotion(),
-		LiveFlags.isOn(TownPropRules.LAYOUT_FLAG) and model:GetAttribute(TownPropRules.ASSET_ATTRIBUTE) ~= nil
+		LiveFlags.isOn(TownPropRules.LAYOUT_FLAG)
+			and model:GetAttribute(TownPropRules.ASSET_ATTRIBUTE) ~= nil
 	)
 	local key = `{look.over}:{look.bob}`
 	if old and old:GetAttribute(LOOK_ATTRIBUTE) == key then
