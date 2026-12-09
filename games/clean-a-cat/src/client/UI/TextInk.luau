@@ -12,7 +12,7 @@
 -- colour; its thickness is kept as its own and comes back when the switch goes off. A border stroke (a button's or a
 -- card's edge, ApplyStrokeMode Border) is never touched.
 --
---   TextInk.watch(root)       follows every text outline under root, now and as windows are drawn (UI.init: PlayerGui)
+--   TextInk.watch(root)       follows every text outline under root once the switch is first on (UI.init: PlayerGui)
 --   TextInk.edge(size, own)   the outline words of `size` get: the rule while on, else `own` (room for a pill)
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -254,13 +254,8 @@ function TextInk.edge(size: number, own: number): number
 	return if LiveFlags.isOn(TextInk.FLAG) then TextInkViewRules.thickness(size) else own
 end
 
-local heard = false
-function TextInk.watch(root: Instance)
-	if not heard then
-		heard = true
-		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. TextInk.FLAG)
-			:Connect(applyAll)
-	end
+-- Follow every text outline under root, now and as windows are drawn.
+local function start(root: Instance)
 	for _, piece in root:GetDescendants() do
 		if piece:IsA("UIStroke") then
 			follow(piece :: UIStroke)
@@ -282,6 +277,41 @@ function TextInk.watch(root: Instance)
 			end
 		end
 	end)
+end
+
+-- Nothing is walked or listened to until the switch is first on: off (live), the PlayerGui costs nothing and nothing
+-- here can fail. Once started it keeps following, so turning the switch off puts every outline back.
+local roots: { Instance } = {}
+local started = false
+local heard = false
+local function startAll()
+	if started or not LiveFlags.isOn(TextInk.FLAG) then
+		return
+	end
+	started = true
+	for _, root in roots do
+		start(root)
+	end
+end
+
+function TextInk.watch(root: Instance)
+	table.insert(roots, root)
+	if not heard then
+		heard = true
+		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. TextInk.FLAG)
+			:Connect(function()
+				if started then
+					applyAll()
+				else
+					startAll()
+				end
+			end)
+	end
+	if started then
+		start(root)
+	else
+		startAll()
+	end
 end
 
 return TextInk
