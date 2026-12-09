@@ -78,6 +78,9 @@ local USE_W_LEFT, USE_W_SHORT, BUY_W_WIDE = 104, 96, 108 -- design px
 local COIN, PRICE_TEXT = 22, 20 -- design px: the coin and the price on Buy's lower line
 local ODDS = 28 -- design px: the bomb's chances line
 local COUNT = 24 -- design px: the "x7" chip's height
+local COUNT_TEXT = 22 -- design px
+local COUNT_EDGE = 3 -- design px: the count's ink outline each side (Kit.outlined)
+local COUNT_GAP = 8 -- design px between the name and its count
 
 type Row = {
 	item: string,
@@ -202,13 +205,22 @@ local function redraw()
 		local buttons = if sideUse then buyW else USE_W + BUY_W + 8
 		local picX = if sideUse then 10 + useW + (if short then 6 else 12) else 10
 		row.pic.Position = UDim2.fromOffset(picX, (rowH - s.pic) / 2)
-		row.count.Position = if sideUse then UDim2.fromScale(1, 1) else UDim2.new(1, 6, 1, 6)
 		local textX = picX + s.pic + (if sideUse and short then 8 else 12)
 		local textW = inner - textX - buttons - 20
+		-- (issue 2398) the "x7" stands right after the name, not on the picture: a word over a picture hides it
+		local countW = math.ceil(
+			TextService:GetTextSize(row.count.Text, COUNT_TEXT, Kit.FONT, Vector2.new(1000, 100)).X
+		) + 2 * COUNT_EDGE
+		local nameW = math.min(
+			textW - countW - COUNT_GAP,
+			math.ceil(TextService:GetTextSize(info.name, s.name, Kit.FONT, Vector2.new(1000, 100)).X) + 4
+		)
 		row.name.Text = info.name
 		row.name.Position = UDim2.fromOffset(textX, 6)
-		row.name.Size = UDim2.fromOffset(textW, s.name + 4)
+		row.name.Size = UDim2.fromOffset(nameW, s.name + 4)
 		Kit.shrinkToFit(row.name, s.name)
+		row.count.AnchorPoint = Vector2.new(0, 0)
+		row.count.Position = UDim2.fromOffset(textX + nameW + COUNT_GAP, 6 + (s.name + 4 - COUNT) / 2)
 		row.does.Text = info.does
 		row.does.Position = UDim2.fromOffset(textX, 6 + s.name + 4)
 		row.does.Size = UDim2.fromOffset(textW, rowH - (12 + s.name + 4))
@@ -345,11 +357,9 @@ local function makeRow(item: string, order: number, parent: Instance): Row
 	pic.BackgroundTransparency = 1
 	pic.Parent = frame
 	Icons.draw(SupplyViewRules.PICTURES[item], pic)
-	local count = Kit.outlined("Count", pic)
-	count.AnchorPoint = Vector2.new(1, 1)
-	count.Position = UDim2.new(1, 6, 1, 6)
+	local count = Kit.outlined("Count", frame)
 	count.AutomaticSize = Enum.AutomaticSize.X
-	count.TextSize = 22
+	count.TextSize = COUNT_TEXT
 	count.ZIndex = 4
 
 	local name = words("Name", frame, 24)

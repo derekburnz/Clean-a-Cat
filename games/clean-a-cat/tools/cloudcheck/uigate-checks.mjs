@@ -66,7 +66,7 @@ export const LIMITS = {
 };
 
 // gate: fails the run when new; warn: in the report only
-const GATED = new Set(['centre', 'corners', 'closecoins', 'tap', 'text', 'offscreen', 'topbar', 'fonts', 'jitter', 'error', 'tiles', 'strokeclip', 'darkstroke', 'cut']);
+const GATED = new Set(['centre', 'corners', 'closecoins', 'tap', 'text', 'offscreen', 'topbar', 'fonts', 'jitter', 'error', 'tiles', 'strokeclip', 'darkstroke', 'cut', 'coverpic']);
 
 // The HUD's buttons (a tile can sit on its neighbours, or a key badge half under one): a Components/Button is a holder with a Depth frame (the outlined shape) and a Face. What a
 // tile draws is every piece under it, each grown by its outline (UIStroke Border draws outside the box): the
@@ -385,6 +385,25 @@ export function checkScene(profile, scene) {
     const covers = shown.filter(
       ({ node }) => WINDOW_PART.test(node.path) && (node.press || (node.text !== undefined && node.text.trim() !== '')),
     );
+    const byPath = new Map(scene.nodes.map((n) => [n.path, n]));
+    // whether an opaque ancestor of `node`, inside the window, is drawn over the picture and lies over all of `box`
+    const onPanel = (node, picNode, picAt, box) => {
+      let path = node.path;
+      for (;;) {
+        const cut = path.lastIndexOf('/');
+        if (cut < 0) return false;
+        path = path.slice(0, cut);
+        if (!WINDOW_PART.test(path + '/') || picNode.path.startsWith(path + '/')) return false;
+        const panel = byPath.get(path);
+        if (!panel || panel.bgT === undefined || panel.bgT > 0.05) continue;
+        const pz = panel.z ?? 1;
+        const qz = picNode.z ?? 1;
+        const pi = indexOf.get(path) ?? -1;
+        if (!(pz > qz || (pi > picAt && pz >= qz))) continue;
+        const r = visibleRect(panel);
+        if (r && r.x1 <= box.x1 + 1 && r.y1 <= box.y1 + 1 && r.x2 >= box.x2 - 1 && r.y2 >= box.y2 - 1) return true;
+      }
+    };
     for (const pic of pictures) {
       const card = WINDOW_PART.exec(pic.node.path)[1];
       const at = indexOf.get(pic.node.path) ?? -1;
@@ -399,9 +418,13 @@ export function checkScene(profile, scene) {
         const r = drawnRect(cover.node, true);
         if (!r) continue;
         const both = intersect(r, pic.rect);
+        // a word on a solid panel that already lies over the picture (a card that pops up over a map) hides nothing
+        // the panel does not (issue 2398: the town map's Go on the picked place's card over the other pins)
+        if (both && onPanel(cover.node, pic.node, at, both)) continue;
         if (both && area(both) > LIMITS.coverPic * area(pic.rect)) {
           const share = Math.round((100 * area(both)) / area(pic.rect));
-          // a percent (odds, a bonus) over a picture is gated in dev's switch state; any other word or button warns
+          // a percent (odds, a bonus) over a picture is gated in dev's switch state; any other word or button fails
+          // the gate at every size (issue 2398)
           const check = /%/.test(cover.node.text ?? '') ? 'coverpct' : 'coverpic';
           add(check, cover.node, `hides ${share}% of the picture ${pic.node.path}${label(cover.node)}`);
         }

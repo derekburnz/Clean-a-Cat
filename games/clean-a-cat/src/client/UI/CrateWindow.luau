@@ -523,15 +523,15 @@ local function drawBuy(
 			local many = Kit.outlined("Count", pic)
 			many.AutomaticSize = Enum.AutomaticSize.None
 			many.AnchorPoint = Vector2.new(1, 1)
-			many.Position = UDim2.new(1, 6, 1, 2)
+			many.Position = UDim2.new(1, 12, 1, 6) -- mostly off the picture's corner, so "x5" never hides the crate (issue 2398)
 			many.Size = UDim2.fromOffset(picH, TEXT_FLOOR + 2)
 			many.TextXAlignment = Enum.TextXAlignment.Right
 			many.TextSize = TEXT_FLOOR
 			many.Text = `x{crates}`
 			many.ZIndex = pic.ZIndex + 2
 		end
-		label.Position = UDim2.fromOffset(picH + 10, 0)
-		label.Size = UDim2.new(1, -(picH + 10), 0, topH)
+		label.Position = UDim2.fromOffset(picH + 16, 0)
+		label.Size = UDim2.new(1, -(picH + 16), 0, topH)
 	end
 	Kit.shrinkToFit(label, s.buyLabel)
 	label.Text = row.label
