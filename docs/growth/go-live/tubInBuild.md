@@ -1,0 +1,1 @@
+- `tubInBuild` (issue 2349): Your tub moves from the Helpers window to a tab of the Build window. Needs helperTabs and buildTabs (and what they need); client only. May go live with helperTabs once Derek has bought a tub look from the Build window on dev.

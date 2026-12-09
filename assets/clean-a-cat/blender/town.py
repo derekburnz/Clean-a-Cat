@@ -380,7 +380,12 @@ def _fountain(mat):
 # bearing), hedges (x, y, z top, length, depth, turn in degrees), the island's lantern posts (x, y, foot z) in order
 # round the circle, the walks' posts the same way and the cottages' roofs (x, y, wall top z, width, depth, rise,
 # turn in radians).
-PLACED = {"trees": [], "lamps": [], "hedges": [], "posts": [], "walk_posts": [], "roofs": []}
+# What _greens stood where, for the layers that dress it (xmas.py, winter_kit.py). Besides the first six lists:
+# benches (x, y, z, turn), beds (x, y, z, turn, i), twin_lamps and walk_post_frames (x, y, z, bearing, side: 1 or -1
+# along the local +X of a thing at that bearing facing the middle), path_lamps (x, y, z, turn), cottages
+# (x, y, z, turn, i) and tower (x, y, z, turn).
+PLACED = {"trees": [], "lamps": [], "hedges": [], "posts": [], "walk_posts": [], "roofs": [], "benches": [],
+          "beds": [], "twin_lamps": [], "walk_post_frames": [], "path_lamps": [], "cottages": [], "tower": []}
 
 
 def _gate_xy(k, dx=0.0, dy=0.0):
@@ -432,6 +437,7 @@ def _greens(b, fl, g, d=None):
     for _, sb in STATIONS:
         x, y = at(BENCH_R, sb)
         kit.bench(b, x, y, Z_ISLAND, facing(sb + 180.0))
+        PLACED["benches"].append((x, y, Z_ISLAND, facing(sb + 180.0)))
     # the ways to the spas (#2186): lantern posts both sides of every walk, bunting across the walk from the pair
     # nearer the circle, tied to the lanterns' tops so it clears every head, and each spa's gate sign
     for k in range(1, PLOTS + 1):
@@ -442,6 +448,7 @@ def _greens(b, fl, g, d=None):
                 z = lawn_z(r)
                 kit.post(b, g, x, y, z, POST_H)
                 PLACED["walk_posts"].append((x, y, z))
+                PLACED["walk_post_frames"].append((x, y, z, plot_bearing(k), sx))
                 pair.append((x, y))
             if r == WALK_POSTS[0]:
                 kit.bunting(d, pair[0], pair[1], lawn_z(r) + POST_H + 1.42, cords=3, flags=7, k0=k)
@@ -456,12 +463,14 @@ def _greens(b, fl, g, d=None):
             kit.hedge(b, PLACED["hedges"], x, y, lawn_z(67.0), 8.6, 2.2, 2.4 - 0.4 * (j != 1), facing(gap + dd))
         x, y = at(74.0, gap)
         kit.bed(b, fl, x, y, lawn_z(74.0), facing(gap), k)
+        PLACED["beds"].append((x, y, lawn_z(74.0), facing(gap), k))
         for sx in (1, -1):
             x, y = at(92.0, gap + sx * 11.0)
             kit.tree(b, trees, x, y, lawn_z(92.0), n, 1.0, 3)
             n += 1
             x, y = at(80.0, gap + sx * 17.0)
             kit.bench(b, x, y, lawn_z(80.0), facing(gap + sx * 17.0))
+            PLACED["benches"].append((x, y, lawn_z(80.0), facing(gap + sx * 17.0)))
         x, y = at(101.0, gap)
         kit.tree(b, trees, x, y, lawn_z(101.0), n, 0.95, 3, kit.BLOSSOM)
         n += 1
@@ -471,8 +480,10 @@ def _greens(b, fl, g, d=None):
             x, y = at(SQUARE_R + 2.0, brg, sx * (WALK_W / 2 + 1.5))
             kit.twin_lamp(b, g, x, y, lawn_z(SQUARE_R + 3.0), facing(brg) + math.pi / 2)
             PLACED["lamps"].append((x, y, brg))
+            PLACED["twin_lamps"].append((x, y, lawn_z(SQUARE_R + 3.0), brg, sx))
         x, y = at(PROM[1] + 2.5, gap, GARDEN_W / 2 + 2.0)
         kit.path_lamp(b, g, x, y, 0.0, facing(gap))
+        PLACED["path_lamps"].append((x, y, 0.0, facing(gap)))
         PLACED["lamps"].append((x, y, gap))
         # along the garden path, on alternate sides: a round tree, then a cypress by turns; two lamps
         for j in range(PATH_TREES):
@@ -490,11 +501,13 @@ def _greens(b, fl, g, d=None):
             if j in (1, 3):
                 x, y = at(r + 14.0, gap, -side * (GARDEN_W / 2 + 1.6))
                 kit.path_lamp(b, g, x, y, 0.0, facing(gap + (-side) * 90.0))
+                PLACED["path_lamps"].append((x, y, 0.0, facing(gap + (-side) * 90.0)))
                 PLACED["lamps"].append((x, y, gap + (-side) * 90.0))
         # the edge of town: a pastel cottage either side of the garden path, seen from the square between the spas
         for sx in (1, -1):
             x, y = at(COTTAGE_AT[0], gap + sx * COTTAGE_AT[1])
             kit.cottage(b, PLACED["roofs"], x, y, 0.0, facing(gap + sx * COTTAGE_AT[1]), 2 * k + (sx > 0))
+            PLACED["cottages"].append((x, y, 0.0, facing(gap + sx * COTTAGE_AT[1]), 2 * k + (sx > 0)))
         # behind the plot: a hedge, a round tree and a cypress at each end, taller than the spa's roof
         hr = RING_R + PLOT_Y[1] + 8.0
         x, y = at(hr, brg)
@@ -508,6 +521,7 @@ def _greens(b, fl, g, d=None):
             n += 1
     x, y = at(*TOWER_AT)
     kit.tower(b, x, y, 0.0, facing(TOWER_AT[1]))
+    PLACED["tower"].append((x, y, 0.0, facing(TOWER_AT[1])))
     # the outer ring of trees, leaving the garden paths' ends open: two round ones, then a cypress
     for i in range(OUTER_TREES):
         brg = 360.0 * (i + 0.5) / OUTER_TREES

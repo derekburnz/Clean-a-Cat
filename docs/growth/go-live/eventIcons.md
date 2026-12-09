@@ -1,0 +1,1 @@
+- `eventIcons` (issue 2336): the day event line and the live events banner become a picture and a short name ("Speedy Day", "2x" beside the coin) with no bubble; details on tap. Needs dayEvents (and so dayTheme's card) or liveEvents on to show anything; client only. May go live once Derek has seen a Speedy Day and a live event on dev on a phone and likes the look.
