@@ -209,9 +209,11 @@ local function drawItem(
 	Icons.draw(item.icon, icon)
 	local badge = item.badge
 	if badge then
+		-- (issue 2398) a sticker across the picture panel's top right edge, above the picture: on the panel's foot
+		-- "Bonus" hid part of the item
 		local tag = frame("Tag", pic)
-		tag.AnchorPoint = Vector2.new(1, 1)
-		tag.Position = UDim2.new(1, -12, 1, -10)
+		tag.AnchorPoint = Vector2.new(1, 0.3)
+		tag.Position = UDim2.new(1, -6, 0, 0)
 		tag.AutomaticSize = Enum.AutomaticSize.X
 		tag.Size = UDim2.fromOffset(0, s.tag + 8)
 		tag.Rotation = -8
