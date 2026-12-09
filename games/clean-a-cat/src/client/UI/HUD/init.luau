@@ -41,6 +41,7 @@ local Kit = require(script.Parent:WaitForChild("Kit"))
 local PhoneSteps = require(script:WaitForChild("PhoneSteps"))
 local QuestTracker = require(script:WaitForChild("QuestTracker"))
 local StepList = require(script:WaitForChild("StepList"))
+local TextInk = require(script.Parent:WaitForChild("TextInk"))
 local TipLine = require(script:WaitForChild("TipLine"))
 local WashMeter = require(script:WaitForChild("WashMeter"))
 
@@ -71,6 +72,7 @@ local FRIEND_TEXT = 19 -- design px: the friend chip under the coins (issue 520)
 -- With hudTidy (issue 738, Derek: the coins looked like they hover) the coins sit on a solid cream pill.
 local TIDY_FLAG = "hudTidy"
 local PILL_PAD = Vector2.new(18, 4) -- design px inside the pill: right and left (the coin sits near the edge), top
+local COIN_OUTLINE = 3 -- design px: the coin number's own outline (Kit.outlined)
 local PILL_LIFT = 12 -- design px the pill and the friend tag sit higher than the bare coins (Derek, 2026-11-26)
 
 -- One wash step per stage the player acts in, in order (ScrubController and SpaRules). A `later` step (#267) shows
@@ -331,10 +333,6 @@ local function redraw()
 	p.coins.Position = UDim2.new(1, -EDGE, 0, 8 - lift)
 	p.coins.BackgroundTransparency = if pill then 0 else 1
 	p.coinEdge.Enabled = pill
-	p.coinPad.PaddingLeft = UDim.new(0, if pill then PILL_PAD.Y else 0)
-	p.coinPad.PaddingRight = UDim.new(0, if pill then PILL_PAD.X else 0)
-	p.coinPad.PaddingTop = UDim.new(0, if pill then PILL_PAD.Y else 0)
-	p.coinPad.PaddingBottom = UDim.new(0, if pill then PILL_PAD.Y else 0)
 	-- (hudPolish, issue 2310) a smaller coin pill on a phone: Derek, "I don't even think you need as big of text"
 	local polish = LiveFlags.isOn(HUD.POLISH_FLAG)
 	local slim = polish and short
@@ -342,6 +340,15 @@ local function redraw()
 		then UDim2.fromOffset(HUD.POLISH_COIN.icon, HUD.POLISH_COIN.icon)
 		else UDim2.fromOffset(s.coinIcon, s.coinIcon)
 	p.coinText.TextSize = if slim then HUD.POLISH_COIN.text else s.coinText
+	-- (textInk, issue 2313) the number's outline grows with it and inks its holes (a 9 on the cream pill read as a
+	-- blob, Derek 2026-12-09): the pill grows by the outline's extra, so it stays inside the pill's rim
+	local inkRoom = if pill
+		then math.max(0, TextInk.edge(p.coinText.TextSize, COIN_OUTLINE) - COIN_OUTLINE)
+		else 0
+	p.coinPad.PaddingLeft = UDim.new(0, if pill then PILL_PAD.Y else 0)
+	p.coinPad.PaddingRight = UDim.new(0, if pill then PILL_PAD.X + inkRoom else 0)
+	p.coinPad.PaddingTop = UDim.new(0, if pill then PILL_PAD.Y + inkRoom else 0)
+	p.coinPad.PaddingBottom = UDim.new(0, if pill then PILL_PAD.Y + inkRoom else 0)
 	p.coinText.Text = Wallet.format(coinShown or coins)
 	BellPill.fit(s.coinIcon, scale) -- (christmasEvent) the bells inside the pill
 	-- the friend chip under the coins: friends in the server and their bonus, nothing with none
@@ -765,6 +772,8 @@ function HUD.build(rootFrame: Frame)
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. TIDY_FLAG)
 		:Connect(redraw)
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. HUD.POLISH_FLAG)
+		:Connect(redraw)
+	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. TextInk.FLAG)
 		:Connect(redraw)
 	-- (hudPolish) the friend chip sits left of the coin pill, so it follows the pill's width
 	local coinWide = coinsFrame.AbsoluteSize.X
