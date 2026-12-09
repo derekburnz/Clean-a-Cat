@@ -222,9 +222,9 @@ SideButtons.BUTTONS = {
 		flag = "catPass",
 		attribute = "CatPassSeason", -- CatPassController sets it while a season runs
 		-- (passButton, issue 2565; Derek 2026-12-09: "Make the pass its own little bubble and symbol. Don't put it
-		-- inside the quest menu") with hudQuick on, a top bar button of its own after Quests, with the ticket picture
+		-- inside the quest menu") with hudQuick on, a top bar button of its own with the ticket picture
 		quick = "top",
-		quickOrder = 1.5,
+		quickOrder = 2.5, -- after Quests: quick pills Quests 1, Daily 2; topIconRow row Quests 2, Daily 3
 		quickFlag = "passButton",
 		quickIcon = "CatPassTicket",
 		quickCaption = "Pass",

@@ -45,6 +45,17 @@ return {
 			end,
 		},
 		{
+			-- (topIconRow, issue 2532) the round icon row as dev has it: the pass between Quests and Daily
+			"PassButtonRound",
+			function()
+				row()
+				h.flag("topIconRow", true)
+				h.flag("plusPerks", true)
+				h.flag("cosmeticsMenu", true)
+				h.flag("passWear", true)
+			end,
+		},
+		{
 			"PassButtonQuests",
 			function()
 				row()
@@ -61,6 +72,8 @@ return {
 	},
 	close = function()
 		h.flag("passButton", false)
+		h.flag("topIconRow", false)
+		h.flag("plusPerks", false)
 		local me = game:GetService("Players").LocalPlayer
 		me:SetAttribute("CatPassSeason", nil)
 		me:SetAttribute("QuestsOpen", nil)
