@@ -1,0 +1,1 @@
+- `musicPlayer` (issue 2514): needs `settingsCard` and `spaMusic` (and `xmasMusic` for the Christmas songs in the list). The Songs row in Settings: shuffle, pick a song, skip. Client only, no remote or save field. Live once Derek has tried the three buttons on dev on a phone and a PC.

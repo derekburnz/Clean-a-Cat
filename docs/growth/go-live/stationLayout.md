@@ -1,0 +1,1 @@
+- `stationLayout` (issue 2567) spread, centred rings, solid props and floating names on Bubble Square. Needs Derek's look on dev; may go live once he says the square reads well, with walkUpStands on in live.

@@ -571,21 +571,74 @@ def moon_antlers(ctx):
     P.cyl(tuple(c + Vector((0.08, 0, 0.04))), 0.155, 0.075, "paw_sewer", rot=_rx(90), segments=12)
 
 
+def _toadstool(M, G, root, lean, h, r, sw, stem=0.07, top=0.5, gill=True, lit=False):
+    """One toadstool growing out of the fur at `root` (Body space): a square stem along `lean`, sunk into the body,
+    under a round cap tipped the same way, its pale underside showing. `top` is the cap's top radius over its rim
+    (the export stacks a cone as drums: three under 0.65, two under 0.88, see rbx_export._cyl_parts)."""
+    root, n = Vector(root), Vector(lean).normalized()
+    R = Vector((0.0, 0.0, 1.0)).rotation_difference(n).to_matrix()
+    side = Vector((1.0, 0.0, 0.0)) if abs(n.x) < 0.8 else Vector((0.0, 1.0, 0.0))
+    ch = r * 0.62                                                           # the cap's height
+    M.bar(tuple(root - n * STEM_SINK), tuple(root + n * (h + 0.03)), stem, stem, "offwhite", up=tuple(side))
+    M.cyl(tuple(root + n * (h + ch / 2)), r, ch, sw, rot=R, r2=r * top, segments=8)
+    if gill:
+        M.cyl(tuple(root + n * (h - 0.006)), r * 0.78, 0.028, STAR, rot=R, segments=8)
+    if lit:
+        G.ico(tuple(root + n * (h + ch + 0.028)), 0.04, NEON_GOLD)
+
+
+STEM_SINK = 0.07            # how far a stem's foot is sunk into the body: under the coat's spots and any mud (#2378)
+# Moonstag's toadstools, biggest first: (root x, along the back, lean off the surface's own way out in degrees to the
+# cat's left and to its tail, stem height, cap radius, cap colour, stem width, cap top, gill, lit). On the walking
+# body "along the back" is y from the middle of the back's top; on the sitting body it is height up the back of the
+# chest, or with `seat` set, y on top of the haunches behind it.
+GROVE_WALK = ((-0.07, 0.0, -7, 6, 0.33, 0.2, "spa_mint", 0.085, 0.5, True, True),
+              (0.2, -0.05, 20, 4, 0.21, 0.14, "pastel_sky", 0.07, 0.6, True, True),
+              (-0.26, 0.23, -26, 14, 0.15, 0.115, "aurora_violet", 0.06, 0.7, True, False),
+              (0.17, 0.27, 16, 22, 0.1, 0.085, "spa_mint", 0.05, 0.7, False, False),
+              (0.33, 0.07, 38, 4, 0.075, 0.068, "aurora_violet", 0.045, 0.95, False, False),
+              (-0.31, -0.12, -34, 0, 0.06, 0.06, "pastel_sky", 0.042, 0.95, False, False))
+GROVE_LITE = 3              # a light twin keeps the three biggest (cats.LITE_MIN_BY_CAT keeps their stems)
+
+
 def spirit_grove(ctx):
-    """Moonstag's back piece: a patch of moss with three toadstools, mint, sky and violet, a lit spark on the two
-    tallest. From Catch a Cat Cafe's spirit_grove; the fireflies sit on the caps so nothing floats."""
-    U = ctx.pen("up")
-    G = ctx.piece("Grove_Glow", "up", (0, 0.2, 0.3))
-    y0 = 0.3 if ctx.body == "walk" else 0.14
-    U.box((0, y0, 0.04), (0.5, 0.36, 0.14), "leaf_dark", rot=_rz(-6), bevel=True)
-    U.ico((0.15, y0 + 0.1, 0.11), 0.09, "leaf_green", scale=(1.3, 1.1, 0.6))
-    for x, y, h, r, sw, lit in ((-0.05, 0.0, 0.3, 0.17, "spa_mint", True), (0.15, -0.09, 0.18, 0.12, "pastel_sky", True),
-                                (-0.16, 0.1, 0.14, 0.095, "aurora_violet", False)):
-        U.cyl((x, y0 + y, h / 2 + 0.08), 0.04, h, "offwhite", segments=6)
-        U.cyl((x, y0 + y, h + 0.115), r, 0.09, sw, r2=r * 0.4, segments=8)
-        U.cyl((x, y0 + y, h + 0.063), r * 0.8, 0.02, STAR, segments=8)
-        if lit:
-            G.ico((x, y0 + y, h + 0.175), 0.04, NEON_GOLD)
+    """Moonstag's back piece: six toadstools, mint, sky and violet, from a big one to two buttons, growing out of
+    its back. Each stem is rooted in the fur and leans its own way, so every cap sits at its own angle; a lit spark
+    on the two tallest. There is no pad under them: on a moss slab (Catch a Cat Cafe's spirit_grove, here until
+    #2627) the three upright toadstools read as a backpack (the owner, 2026-12-09: "the mushrooms on its back look
+    more like a backpack when it should look like mushrooms growing out the back"). On the sitting cat they grow
+    out of the back of the chest and turn up, two small ones stand on the haunches behind it."""
+    M = Pen(ctx.main, -ctx.origin, I3, 1.0)                                # the Body's own space
+    ctx.piece("Grove_Glow", "up", (0, 0.2, 0.3))
+    gb, gat = ctx.extra["Grove_Glow"]
+    G = Pen(gb, -gat, I3, 1.0)
+    count = GROVE_LITE if common.lite() else None
+    if ctx.body == "walk":
+        (cx, cy, cz), (_sx, _sy, sz) = ctx.d["body"]
+        for x, y, left, back, h, r, sw, stem, top, gill, lit in GROVE_WALK[:count]:
+            lean = _ry(left) @ _rx(-back) @ Vector((0.0, 0.0, 1.0))
+            _toadstool(M, G, (cx + x, cy + y, cz + sz / 2), lean, h, r, sw, stem, top, gill, lit)
+        return
+    (cx, cy, cz), (_sx, sy, _sz) = ctx.d["chest"]
+    (_hx, hy, _hz), (_hsx, hsy, hsz) = ctx.d["haunch"]
+    wall, seat_y = cy + sy / 2, hy + hsy / 2
+    for x, z, left, up, h, r, sw, stem, top, gill, lit in GROVE_SIT[:count]:
+        lean = _rz(-left) @ _rx(up) @ Vector((0.0, 1.0, 0.0))             # out of the back, turned up and aside
+        _toadstool(M, G, (cx + x, wall, z), lean, h, r, sw, stem, top, gill, lit)
+    if count is None:
+        for x, back, left, tip, h, r, sw, stem, top in GROVE_SEAT:
+            lean = _ry(left) @ _rx(-tip) @ Vector((0.0, 0.0, 1.0))
+            _toadstool(M, G, (cx + x, seat_y - back, hsz), lean, h, r, sw, stem, top, gill=False)
+
+
+# On the sitting cat: (x, height on the back of the chest, degrees turned to the cat's left, degrees turned up from
+# straight out, ...) as GROVE_WALK, then the two on the haunches (x, in from their back edge, lean left, lean back).
+GROVE_SIT = ((-0.05, 0.8, -6, 62, 0.37, 0.2, "spa_mint", 0.085, 0.5, True, True),
+             (0.19, 0.62, 20, 52, 0.27, 0.14, "pastel_sky", 0.07, 0.6, True, True),
+             (-0.2, 0.58, -26, 44, 0.21, 0.115, "aurora_violet", 0.06, 0.7, True, False),
+             (0.24, 0.95, 28, 50, 0.1, 0.068, "aurora_violet", 0.045, 0.95, False, False))
+GROVE_SEAT = ((0.05, 0.09, 12, 16, 0.1, 0.085, "spa_mint", 0.05, 0.7),
+              (-0.27, 0.07, -24, 20, 0.06, 0.06, "pastel_sky", 0.042, 0.95))
 
 
 # Djinn ------------------------------------------------------------------------------------------------------
