@@ -52,6 +52,7 @@ import crates  # noqa: E402
 import wash_room  # noqa: E402
 import pets  # noqa: E402
 import gift  # noqa: E402
+import town_gift  # noqa: E402
 import garden  # noqa: E402
 import townsfolk  # noqa: E402
 import town  # noqa: E402
@@ -96,7 +97,7 @@ def all_assets():
         out[name] = (fn, budget, "dirt")
     for module in (stations, tools, props, plot, spa_props, customers, build_props, vip, street, rewards,
                    burrs, busy_spa, opening, loaf, backdrop, boards, foam_puffs, crates, townsfolk, spa_staff,
-                   worker_stations, pets, gift, garden, npc_builder, wash_room, backdoor, hotel, builds, outfits, themes, town, town_props, xmas,
+                   worker_stations, pets, gift, town_gift, garden, npc_builder, wash_room, backdoor, hotel, builds, outfits, themes, town, town_props, xmas,
                    advent, codes_stand, group_stand, leaderboards, feedback_stand, ideas_board, sign_decor, spa_counter,
                    winter_dress):                # last: a dress reads the Part model of the stall it lies on
         for name, (fn, budget) in module.ASSETS.items():
@@ -197,7 +198,7 @@ def main():
         if name in props.EXTRAS:
             extra = props.EXTRAS[name]()
         for maker in (tools, plot, spa_props, customers, build_props, street, busy_spa, opening, backdrop,
-                      boards, crates, townsfolk, vip, spa_staff, worker_stations, pets, gift,
+                      boards, crates, townsfolk, vip, spa_staff, worker_stations, pets, gift, town_gift,
                       garden, npc_builder, backdoor, hotel, builds, outfits, themes, town, town_props, xmas, advent,
                       codes_stand, group_stand, leaderboards, feedback_stand, ideas_board, sign_decor, spa_counter, winter_dress):
             if name in maker.EXTRAS:
