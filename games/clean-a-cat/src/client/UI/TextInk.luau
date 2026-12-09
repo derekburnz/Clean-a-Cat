@@ -63,8 +63,24 @@ end
 
 -- Whether the outline is an ink edge round light words over the world: the look TextInk evens out. Dark words with a
 -- pale halo (a step number in its circle) and words on a solid box are left as their window drew them.
+-- Whether the middle of the words lies on their parent's box (a button's own words), not hanging off it over the world
+-- (a menu button's caption under it). Before the first layout the box has no size: counted as on it.
+local function onBox(words: Words, box: GuiObject): boolean
+	local size = box.AbsoluteSize
+	if size.X < 1 or size.Y < 1 then
+		return true
+	end
+	local at = box.AbsolutePosition
+	local middle = words.AbsolutePosition + words.AbsoluteSize / 2
+	return middle.X >= at.X and middle.X <= at.X + size.X and middle.Y >= at.Y and middle.Y <= at.Y + size.Y
+end
+
 local function inked(stroke: UIStroke, words: Words): boolean
-	if solid(words) or solid(words.Parent) then
+	if solid(words) then
+		return false
+	end
+	local box = words.Parent
+	if box ~= nil and solid(box) and onBox(words, box :: GuiObject) then
 		return false
 	end
 	return luminance(stroke.Color) < luminance(words.TextColor3)
@@ -77,7 +93,9 @@ local function sizeOf(words: Words): number
 end
 
 local function write(stroke: UIStroke, thickness: number)
-	stroke:SetAttribute(SET, thickness)
+	if stroke:GetAttribute(SET) ~= thickness then
+		stroke:SetAttribute(SET, thickness)
+	end
 	if math.abs(stroke.Thickness - thickness) > 1e-3 then
 		stroke.Thickness = thickness
 	end
@@ -143,6 +161,10 @@ local function followWords(words: Instance)
 	local box = words.Parent
 	if box and box:IsA("GuiObject") then
 		box:GetPropertyChangedSignal("BackgroundTransparency"):Connect(again)
+		-- on a solid box, whether the words hang off it can change as the layout moves them
+		if solid(box) then
+			words:GetPropertyChangedSignal("AbsolutePosition"):Connect(again)
+		end
 	end
 end
 

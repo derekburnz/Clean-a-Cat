@@ -210,6 +210,11 @@ export function checkScene(profile, scene) {
   // part way out, else the sides on which the list's content ends (nothing more to scroll to), so a row that only
   // happens to sit flush with the window mid-scroll is not counted
   const byPath = new Map(scene.nodes.map((n) => [n.path, n]));
+  const boxesAt = new Map();
+  for (const n of scene.nodes) {
+    if (!boxesAt.has(n.path)) boxesAt.set(n.path, []);
+    boxesAt.get(n.path).push(n);
+  }
   const rowsOf = new Map();
   for (const n of scene.nodes) {
     const cut = n.path.lastIndexOf('/');
@@ -315,8 +320,14 @@ export function checkScene(profile, scene) {
     // textink (issue 2313): in dev's switch state every outlined word has the one outline TextInk gives it, at least
     // TEXT_INK of its size, so no letter's hole is left half open (an 8 filled at the bottom and hollow at the top)
     // (words on a solid box and dark words with a pale halo keep their window's outline, as TextInk leaves them)
-    const box = byPath.get(node.path.slice(0, node.path.lastIndexOf('/')));
-    const onBox = (node.bgT ?? 1) < 0.5 || (box && (box.bgT ?? 1) < 0.5);
+    // (two siblings can share a name, two rarity chips in a row: any solid box of the parent's path under the middle)
+    const middleX = node.x + node.w / 2;
+    const middleY = node.y + node.h / 2;
+    const onBox =
+      (node.bgT ?? 1) < 0.5 ||
+      (boxesAt.get(node.path.slice(0, node.path.lastIndexOf('/'))) ?? []).some(
+        (box) => (box.bgT ?? 1) < 0.5 && middleX >= box.x && middleX <= box.x + box.w && middleY >= box.y && middleY <= box.y + box.h,
+      );
     const lightWords = node.tc && node.ts2 && luminance(node.ts2[0]) < luminance(node.tc);
     if (dev && !onBox && lightWords && node.text !== undefined && node.ts && node.ts2[2] > 0.3 && /[\p{L}\p{N}]/u.test(node.text)) {
       if (node.ts2[1] + 1 < LIMITS.textInk * node.ts) {
