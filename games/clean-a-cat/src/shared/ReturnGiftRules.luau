@@ -43,7 +43,7 @@ ReturnGiftRules.CARD_SECONDS = 12 -- the card hides by itself after this long
 ReturnGiftRules.CARD_TITLE = "Tomorrow"
 ReturnGiftRules.CARD_ICON = "Calendar"
 ReturnGiftRules.AWAY_FLAG = "awayCoins" -- AwayRules.FLAG
-ReturnGiftRules.AWAY_ICON = "TipJar"
+ReturnGiftRules.AWAY_ICON = "Coins" -- coins earned while away (the jar left the game, issue 2401)
 
 export type Pic = { icon: string, words: string }
 

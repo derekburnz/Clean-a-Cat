@@ -136,7 +136,7 @@ type Pieces = {
 	coinPad: UIPadding,
 	friends: Frame,
 	friendText: TextLabel,
-	friendJar: Frame,
+	friendCoin: Frame,
 	friendFace: Frame, -- (inviteChip) the friends picture in front of the words
 	friendTap: TextButton, -- (inviteChip) the chip's tap area
 	friendChip: Frame,
@@ -354,7 +354,7 @@ local function redraw()
 		elseif bareChip then Kit.WHITE
 		else Kit.INK
 	p.friendText.TextTransparency = fade
-	p.friendJar.Visible = awayLine ~= nil and fade < 0.5 -- it goes halfway through the words' fade
+	p.friendCoin.Visible = awayLine ~= nil and fade < 0.5 -- it goes halfway through the words' fade
 	-- (hudPolish) the friends picture always leads the short "+20%", so the chip reads from the picture
 	p.friendFace.Visible = inviting or (polish and awayLine == nil)
 	p.friendTap.Visible = inviting
@@ -563,14 +563,14 @@ function HUD.build(rootFrame: Frame)
 	friendRow.SortOrder = Enum.SortOrder.LayoutOrder
 	friendRow.Padding = UDim.new(0, 6)
 	friendRow.Parent = friendWords
-	local friendJar = Instance.new("Frame")
-	friendJar.Name = "Jar"
-	friendJar.BackgroundTransparency = 1
-	friendJar.Size = UDim2.fromOffset(FRIEND_TEXT + 6, FRIEND_TEXT + 6)
-	friendJar.LayoutOrder = 1
-	friendJar.Visible = false
-	friendJar.Parent = friendWords
-	Icons.draw("TipJar", friendJar)
+	local friendCoin = Instance.new("Frame")
+	friendCoin.Name = "Coin"
+	friendCoin.BackgroundTransparency = 1
+	friendCoin.Size = UDim2.fromOffset(FRIEND_TEXT + 6, FRIEND_TEXT + 6)
+	friendCoin.LayoutOrder = 1
+	friendCoin.Visible = false
+	friendCoin.Parent = friendWords
+	Icons.draw("Coins", friendCoin)
 	-- (inviteChip) the friends picture, and one see-through button over the chip: a tap opens Roblox's invite window
 	local friendFace = Instance.new("Frame")
 	friendFace.Name = "Face"
@@ -712,7 +712,7 @@ function HUD.build(rootFrame: Frame)
 		coinPad = coinPad,
 		friends = friendsFrame,
 		friendText = friendText,
-		friendJar = friendJar,
+		friendCoin = friendCoin,
 		friendFace = friendFace,
 		friendTap = friendTap,
 		friendChip = friendChip,

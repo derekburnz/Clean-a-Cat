@@ -226,7 +226,6 @@ local STAND_INS: { [string]: StandIn } = {
 	Bow = { glyph = "🎀", fill = Color3.fromHex("FFD6E7"), round = false },
 	-- (spaSupplies, issue 1616) the four spa supplies until Model-Agent's pictures are uploaded
 	Hand = { glyph = "👆", fill = Color3.fromHex("FFFFFF"), round = true, bare = true }, -- the show-how hand (handPicture), until its picture lands
-	TipJar = { glyph = "🫙", fill = Color3.fromHex("FFE98F"), round = false }, -- the tip jar (awayCoins line)
 	-- (christmasEvent, issue 2051) Winter Bells, for a picture that will not load
 	WinterBell = { glyph = "🔔", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	Moon = { glyph = "🌙", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
