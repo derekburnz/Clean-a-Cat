@@ -263,63 +263,48 @@ return function()
 			expect(GiftViewRules.isBoard(play)).to.equal(false)
 		end)
 	end)
-	describe("GiftViewRules, the town stand's card (townGift, issue 2176)", function()
-		local function town(
+	describe("GiftViewRules, the menu's Gift card with the town stand gone (issue 2318)", function()
+		local function menu(
 			group: boolean,
 			claimed: boolean,
-			coinsPaid: boolean
+			coinsPaid: boolean,
+			verify: string
 		): GiftViewRules.State
 			return {
 				lit = false,
 				favourite = false,
 				group = group,
 				claimed = claimed,
-				verify = "",
+				verify = verify,
 				coinsPaid = coinsPaid,
-				town = true,
 				stage = 1,
 			}
 		end
 
-		it("shows 1 Like the game, then 2 Join the group, and Claim", function()
-			local s = town(false, false, false)
-			local steps = GiftViewRules.steps(s, true)
-			expect(#steps).to.equal(2)
-			expect(steps[1].key).to.equal("like")
-			expect(steps[2].key).to.equal("group")
-			expect(steps[2].action).to.equal("Join")
+		it("still offers every claim: Join, then Verify, which pays the gift", function()
+			local s = menu(false, false, false, "")
+			expect(GiftViewRules.isBoard(s)).to.equal(true)
+			expect(GiftViewRules.title(s)).to.equal(GiftViewRules.VERIFY_TITLE)
+			expect(GiftViewRules.claimText(s, true)).to.equal("Verify")
 			expect(GiftViewRules.hasClaim(s)).to.equal(true)
-			expect(GiftViewRules.claimText(s, true)).to.equal(GiftViewRules.TOWN_CLAIM)
-			expect(#GiftViewRules.asks(s)).to.equal(0)
-			expect(GiftViewRules.title(s)).to.equal(GiftViewRules.TOWN_TITLE)
-		end)
-
-		it("never ticks the like or puts a button on it", function()
-			local steps = GiftViewRules.steps(town(true, true, true), true)
-			expect(steps[1].action).to.equal(nil)
-			expect(steps[1].done).to.equal(false)
-			expect(steps[2].done).to.equal(true)
-		end)
-
-		it("answers a Claim without the group with like and join, then claim again", function()
-			local s = town(false, false, false)
-			expect(GiftViewRules.waitLine(s)).to.equal(nil)
-			s.verify = "notYet"
-			expect(GiftViewRules.waitLine(s)).to.equal(GiftRules.TOWN_NOT_YET_TEXT)
-			expect(string.find(string.lower(GiftRules.TOWN_NOT_YET_TEXT), "checked")).to.equal(nil)
-		end)
-
-		it(
-			"is the old board without the switch, and the playtime stage keeps its own row",
-			function()
-				local off = town(false, false, false)
-				off.town = nil
-				expect(GiftViewRules.isTown(off)).to.equal(false)
-				expect(GiftViewRules.claimText(off, true)).to.equal("Verify")
-				local play = town(true, true, true)
-				play.stage = 2
-				expect(GiftViewRules.isTown(play)).to.equal(false)
+			local group = nil
+			for _, step in GiftViewRules.steps(s, true) do
+				if step.key == "group" then
+					group = step
+				end
 			end
-		)
+			expect(group).never.to.equal(nil)
+			expect((group :: any).action).to.equal("Join")
+			-- a joined player's Verify pays: the card says the gifts are in
+			local done = menu(true, true, true, "joined")
+			expect(GiftViewRules.claimText(done, true)).to.equal("Your gifts are in!")
+		end)
+
+		it("has no town card left", function()
+			local rules = GiftViewRules :: any
+			expect(rules.isTown).to.equal(nil)
+			expect(rules.TOWN_TITLE).to.equal(nil)
+			expect(rules.TOWN_CLAIM).to.equal(nil)
+		end)
 	end)
 end

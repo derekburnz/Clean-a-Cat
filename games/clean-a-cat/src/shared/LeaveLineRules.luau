@@ -4,15 +4,15 @@
 -- or is left out: never a guess, never guilt or a hurry (a young audience). Pure, so
 -- tests/specs/LeaveLineRules.spec.luau covers it; UI/LeaveLines draws them and LeaveLinesController feeds them.
 local CheckinRules = require(script.Parent:WaitForChild("CheckinRules"))
-local JarRules = require(script.Parent:WaitForChild("JarRules"))
 
 local LeaveLineRules = {}
 
 LeaveLineRules.FLAG = "leaveLines"
 
 -- Switch leaveScreen (issue 1569, Derek 2026-12-03: "what they show with a clean background when people go to leave
--- also should do this"): a clean backdrop behind Roblox's leave screen with this visit's coins on one side and what
--- keeps going while away on the other. Facts only: nothing shown when it would be zero, no bait to stay.
+-- also should do this"): a clean backdrop behind Roblox's leave screen with this visit's coins. Its other side said
+-- what the tip jar would fill while away, gone with the jar (issue 2311). Facts only: nothing shown when it would be
+-- zero, no bait to stay.
 LeaveLineRules.SCREEN_FLAG = "leaveScreen"
 
 -- The coins this visit has earned after the coin count went from `before` to `after`: what was added, never what was
@@ -38,27 +38,7 @@ function LeaveLineRules.visitText(coins: number): string?
 	return "+" .. out
 end
 
--- What fills while away: "Tip jar: up to +240", or nil with no helpers or no jar.
-function LeaveLineRules.awayText(
-	workers: number,
-	hours: number,
-	times: number,
-	jar: boolean
-): string?
-	if not jar or workers < 1 then
-		return nil
-	end
-	local most = JarRules.cap(workers, hours, times)
-	if most < 1 then
-		return nil
-	end
-	local text = LeaveLineRules.visitText(most) :: string
-	return `Tip jar: up to {text}`
-end
-
 export type State = {
-	helpers: boolean, -- a helper is hired (any WorkerLevel_<id>)
-	jar: boolean, -- the tip jar fills while away (switch tipJar, with workers)
 	checkin: boolean, -- the check in card is on (switch checkinCard)
 	ready: number?, -- the check in day waiting to be taken now (CheckinReady), nil when none
 	days: number, -- check in days already taken (CheckinDays)
@@ -67,13 +47,8 @@ export type State = {
 	week: number?, -- their week count (CheckinWeek), 1 when nil
 }
 
--- The top line, about what happens while the player is away, or nil.
-function LeaveLineRules.top(state: State): string?
-	if state.helpers and state.jar then
-		return "Your helpers fill the tip jar while you're away!"
-	end
-	return nil
-end
+-- The top line said what fills while away: the tip jar, gone since issue 2311, so there is none now and the top
+-- line is left out (UI/LeaveLines draws nothing for nil).
 
 -- The bottom line, about the next visit, or nil.
 function LeaveLineRules.bottom(state: State, isOn: ((flag: string) -> boolean)?): string?
