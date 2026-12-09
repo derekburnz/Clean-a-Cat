@@ -134878,7 +134878,7 @@
     "material": "one material (CleanACat_Palette)",
     "uv": "1430 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
-    "pivot": "floor at z=0.34 (want 0)",
+    "pivot": "floor at z=0.84 (want 0)",
     "centered": "footprint center x=-9.15 y=-1.52",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
