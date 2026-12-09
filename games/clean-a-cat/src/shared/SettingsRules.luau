@@ -40,7 +40,14 @@ SettingsRules.GAMEPAD_STEP = 0.25
 
 -- (saveSettings, issue 2316) the keys a saved or sent settings table may hold, and how long the client waits after
 -- the last change (a slider is still moving) before it sends the values to be saved. The server takes one a second.
-SettingsRules.KEYS = table.freeze({ "music", "sounds", "lessShake", "lessSparkle", "hudSize", "rareShouts" }) :: { string }
+SettingsRules.KEYS = table.freeze({
+	"music",
+	"sounds",
+	"lessShake",
+	"lessSparkle",
+	"hudSize",
+	"rareShouts",
+}) :: { string }
 SettingsRules.SAVE_QUIET = 1
 local LEVEL_KEYS = { music = true, sounds = true }
 local SWITCH_KEYS = { lessShake = true, lessSparkle = true, rareShouts = true }
