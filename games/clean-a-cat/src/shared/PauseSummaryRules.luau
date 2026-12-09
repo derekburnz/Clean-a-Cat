@@ -103,15 +103,12 @@ function PauseSummaryRules.rows(input: Input, isOn: ((flag: string) -> boolean)?
 				local what = if input.plus
 					then CheckinRules.textFor(reward, input.week or 1, isOn)
 					else CheckinRules.nameOf(reward, isOn)
-				table.insert(
-					out,
-					{
-						key = "gift",
-						icon = "Gift",
-						big = "Tomorrow",
-						small = `day {nextDay}: {what}`,
-					}
-				)
+				table.insert(out, {
+					key = "gift",
+					icon = "Gift",
+					big = "Tomorrow",
+					small = `day {nextDay}: {what}`,
+				})
 			end
 		end
 		if days >= 1 then
