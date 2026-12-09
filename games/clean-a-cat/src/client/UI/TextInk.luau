@@ -181,19 +181,19 @@ local function followWords(words: Instance)
 	do
 		words:GetPropertyChangedSignal(property):Connect(again)
 	end
-	local bounds: RBXScriptConnection? = nil
+	local label = words :: TextLabel
+	local bounds: { RBXScriptConnection } = {}
 	local function measure()
 		-- TextScaled words: their drawn size is read from TextBounds, so it is followed while they scale
-		local scaled = (words :: any).TextScaled == true
-		if scaled and bounds == nil then
-			bounds = words:GetPropertyChangedSignal("TextBounds"):Connect(again)
-		elseif not scaled and bounds ~= nil then
-			(bounds :: RBXScriptConnection):Disconnect()
-			bounds = nil
+		if label.TextScaled and #bounds == 0 then
+			table.insert(bounds, label:GetPropertyChangedSignal("TextBounds"):Connect(again))
+		elseif not label.TextScaled and #bounds > 0 then
+			local gone = table.remove(bounds) :: RBXScriptConnection
+			gone:Disconnect()
 		end
 	end
 	measure()
-	words:GetPropertyChangedSignal("TextScaled"):Connect(measure)
+	label:GetPropertyChangedSignal("TextScaled"):Connect(measure)
 	local box = words.Parent
 	if box and box:IsA("GuiObject") then
 		box:GetPropertyChangedSignal("BackgroundTransparency"):Connect(again)
