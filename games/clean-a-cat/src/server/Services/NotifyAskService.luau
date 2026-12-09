@@ -2,7 +2,8 @@
 -- NotifyAskService: when Suds's one notification ask is due (NotifyAskRules, issue 814, switch notifyAsk). It sets the
 -- Player attribute NotifyAskDue from 1:45 of play for a save that never saw it; the client shows it when the ask queue
 -- gives it a turn and Roblox would prompt, then reports RequestNotifyAskSeen, which saves it as shown for good.
--- Nothing here opens a prompt: only the player's tap on the bubble does, on their device.
+-- Nothing here opens a prompt: only the player's tap on the bubble does, on their device. With notifyAsk3 (issue 2299)
+-- it is due only once the tutorial is done and the session has lasted 3 minutes, and needs no build or build bell.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -22,10 +23,27 @@ local BELL_FLAG = "longBuildOffer" -- NotifyService: the notification is only se
 local NotifyAskService = {}
 
 local function on(): boolean
-	return LiveFlags.isOn(NotifyAskRules.FLAG)
-		and LiveFlags.isOn(AskRules.FLAG)
-		and LiveFlags.isOn(BubbleRules.FLAG)
-		and LiveFlags.isOn(BELL_FLAG)
+	if not (LiveFlags.isOn(AskRules.FLAG) and LiveFlags.isOn(BubbleRules.FLAG)) then
+		return false
+	end
+	return LiveFlags.isOn(NotifyAskRules.FLAG3)
+		or (LiveFlags.isOn(NotifyAskRules.FLAG) and LiveFlags.isOn(BELL_FLAG))
+end
+
+local function dueFor(player: Player, save: any): boolean
+	local asked = save.asks[NotifyAskRules.SAVE_KEY] == true
+	local played: number = Telemetry.played(player) or save.playSeconds or 0
+	if LiveFlags.isOn(NotifyAskRules.FLAG3) then
+		local stars = if type(save.stars) == "number" then save.stars else 0
+		return NotifyAskRules.due3(Telemetry.sessionSeconds(player), played, stars > 0, asked)
+	end
+	return NotifyAskRules.due(
+		played,
+		asked,
+		-- contextAsks: a build started (save.builds) or finished (save.stations)
+		next(save.builds or {}) ~= nil or next(save.stations or {}) ~= nil,
+		LiveFlags.isOn
+	)
 end
 
 local function check(player: Player)
@@ -33,14 +51,7 @@ local function check(player: Player)
 	if save == nil then
 		return
 	end
-	local due = on()
-		and NotifyAskRules.due(
-			Telemetry.played(player) or save.playSeconds,
-			save.asks[NotifyAskRules.SAVE_KEY] == true,
-			-- contextAsks: a build started (save.builds) or finished (save.stations)
-			next(save.builds or {}) ~= nil or next(save.stations or {}) ~= nil,
-			LiveFlags.isOn
-		)
+	local due = on() and dueFor(player, save)
 	if player:GetAttribute(NotifyAskRules.ATTRIBUTE) ~= (if due then true else nil) then
 		player:SetAttribute(NotifyAskRules.ATTRIBUTE, if due then true else nil)
 	end

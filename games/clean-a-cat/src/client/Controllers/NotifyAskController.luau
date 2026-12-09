@@ -3,7 +3,8 @@
 -- it is due (NotifyAskDue) and Roblox would show this player the opt-in prompt (CanPromptOptInAsync: never under 13 or
 -- once opted in), it waits its turn in the ask queue (id "notify", so never in a wash or a recap and a minute from any
 -- other ask) and shows Design's bubble. Only a tap on Sure! calls PromptOptIn; the X just closes. Either way the
--- server saves it as shown, so it never comes back.
+-- server saves it as shown, so it never comes back. With notifyAsk3 (issue 2299) the server makes it due only after the
+-- tutorial and 3 minutes into the session, and the bubble has the event and daily words with a bell on its button.
 local ExperienceNotificationService = game:GetService("ExperienceNotificationService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -31,7 +32,9 @@ local wanted = false
 local shown = false -- this session: the bubble went up
 
 local function on(): boolean
-	return LiveFlags.isOn(NotifyAskRules.FLAG) and LiveFlags.isOn(BubbleRules.FLAG) and ask.on()
+	return (LiveFlags.isOn(NotifyAskRules.FLAG) or LiveFlags.isOn(NotifyAskRules.FLAG3))
+		and LiveFlags.isOn(BubbleRules.FLAG)
+		and ask.on()
 end
 
 local function show()
@@ -43,7 +46,7 @@ local function show()
 	shown = true
 	Remotes.event("RequestNotifyAskSeen"):FireServer()
 	local pressed = false
-	local bubble = table.clone(NotifyAskRules.BUBBLE)
+	local bubble = table.clone(NotifyAskRules.bubble(LiveFlags.isOn))
 	bubble.title = PlainWordsRules.now(bubble.title)
 	UI.showBubble(bubble, function()
 		pressed = true
@@ -94,7 +97,7 @@ end
 
 function NotifyAskController.Start()
 	player:GetAttributeChangedSignal(NotifyAskRules.ATTRIBUTE):Connect(sync)
-	for _, flag in { NotifyAskRules.FLAG, BubbleRules.FLAG, AskRules.FLAG } do
+	for _, flag in { NotifyAskRules.FLAG, NotifyAskRules.FLAG3, BubbleRules.FLAG, AskRules.FLAG } do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
 			:Connect(sync)
 	end
