@@ -1,5 +1,5 @@
 --!strict
--- noBandCoins (issue 2566, Derek 2026-12-09: "stop showing current coin amount in the corner of menus like store
--- when opening"): no window shows the coin chip in its title band (Shop, Looks, crates and the rest); the HUD's coin
--- count is enough. UI/Window's showChip reads it. Client only, no remote or save field.
+-- noBandCoins (issue 2566, Derek 2026-12-09: "stop showing money in corner of every menu (only when needed)"): only
+-- the windows where coins are spent (Build, Supplies, Helpers, Hotel, Stall) show the coin chip in their title band;
+-- the Shop, Looks, crates and the rest show none. UI/Window's showChip reads it. Client only, no remote or save field.
 return { default = "off" }

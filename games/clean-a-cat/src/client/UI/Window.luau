@@ -45,8 +45,16 @@ Window.COIN_FLAG = "coinBand"
 -- only; off by default.
 Window.REFIT_FLAG = "windowRefit"
 -- (switch noBandCoins, issue 2566; Derek 2026-12-09: "stop showing current coin amount in the corner of menus like
--- store when opening") no window shows the coins in its title band; the HUD's coin count is enough.
+-- store when opening", then "stop showing money in corner of every menu (only when needed)") only the windows where
+-- coins are spent show the coins in their title band; every other window (the Shop's Robux buys included) shows none.
 Window.NO_COINS_FLAG = "noBandCoins"
+local COIN_SPEND: { [string]: boolean } = {
+	Build = true,
+	Supplies = true,
+	Helpers = true,
+	Hotel = true,
+	Stall = true,
+}
 local COIN_TEXT = 24 -- design px: 18 real px at the 0.75 floor
 local COIN_ICON = 26 -- design px
 local COIN_GAP = 8 -- design px between the coin and its number, and between the chip and the X or the title
@@ -235,7 +243,7 @@ local function showChip(w: Window, show: boolean, tucked: boolean, width: number
 	local source = Window.coinText
 	local label = if show
 			and source
-			and not LiveFlags.isOn(Window.NO_COINS_FLAG)
+			and (COIN_SPEND[w.layer.Name] == true or not LiveFlags.isOn(Window.NO_COINS_FLAG))
 		then source()
 		else nil
 	if label == nil then
