@@ -24,11 +24,23 @@
 --   BuildMoment.total() -> number                      pure: seconds the whole moment takes
 --   BuildMoment.standOff(x, y, z) -> (number, number, number)   pure: for a build's box size, how far out the builder
 --                                                      stands, how far out the camera sits and how high
---   BuildMoment.play(build, folder, show?) -> boolean   plays it on a built Model inside the plot's stations folder;
+--   BuildMoment.dropAt(t) -> DropBeat                  pure: the drop version's state t seconds in (switch buildDrop)
+--   BuildMoment.dropTotal() -> number                   pure: seconds the drop version takes (about 4.5)
+--   BuildMoment.groups(count) -> { {number, number} }   pure: the build's parts (bottom up) in at most MAX_PIECES pieces
+--   BuildMoment.pieceFall(t, i, n) -> number            pure: piece i of n, 0 not dropped yet to 1 landed
+--   BuildMoment.dropFrame(x, y, z, dropH, vfov, aspect) -> (number, number)   pure: how far out the camera sits and
+--                                                      how high above the floor it looks, so the outline and every
+--                                                      piece at the top of its drop fit the screen (a phone too)
+--   BuildMoment.play(build, folder, show?, drop?) -> boolean   plays it on a built Model inside the plot's stations folder;
 --                                                      true when it started. show (switch buildShow, issue 1745):
 --                                                      range = studs it may play from (RANGE when nil), onStart =
 --                                                      called once as it starts (EffectsController closes an open
 --                                                      window there, since the Build window hid the whole moment)
+--                                                      drop (switch buildDrop, issue 2277): true plays the drop
+--                                                      version: a blue outline, the build's own parts fall in one
+--                                                      piece at a time (moved on this device only, put back at the
+--                                                      end) with a puff and a thud each, the builder works on three
+--                                                      sides, then the glow
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
@@ -54,6 +66,21 @@ BuildMoment.BUILDER_NAME = "Builder" -- StationService's builder on the plot
 BuildMoment.DUST = "roadDust"
 BuildMoment.SPARKLE = "revealSparkle"
 
+BuildMoment.DROP_FLAG = "buildDrop"
+BuildMoment.DROP_IN = 0.5 -- the camera goes over; the outline fades in as it does
+BuildMoment.DROP_OUTLINE = 0.4 -- the outline stands alone for a moment before the first piece
+BuildMoment.DROP_WORK = 2.6 -- the pieces drop and the builder works round the build
+BuildMoment.DROP_FINISH = 0.5 -- the outline fades, the glow and sparkle
+BuildMoment.DROP_OUT = 0.5
+BuildMoment.DROP_SIDES = 3 -- the near side and both flanks
+BuildMoment.DROP_WALK = 0.35 -- seconds of each new side spent walking over before he hammers
+BuildMoment.FALL = 0.4 -- seconds one piece takes to fall
+BuildMoment.SETTLE = 0.2 -- the last piece lands this long before the work ends
+BuildMoment.MAX_PIECES = 12 -- also the most puffs a scene makes
+BuildMoment.MAX_STEP = 0.3 -- seconds between two pieces at most
+BuildMoment.OUTLINE_COLOR = Color3.fromRGB(90, 170, 255)
+BuildMoment.THUD = "boxThud" -- Audio/Cues
+
 export type Show = {
 	range: number?,
 	onStart: (() -> ())?,
@@ -70,6 +97,95 @@ export type Beat = {
 local function smooth(u: number): number
 	local c = math.clamp(u, 0, 1)
 	return c * c * (3 - 2 * c)
+end
+
+export type DropBeat = {
+	camIn: number, -- 0 to 1: how far the camera has gone over to the build
+	outline: number, -- 0 to 1: how strong the blue outline is
+	side: number, -- 1 to DROP_SIDES: which side the builder works on (or walks to)
+	walk: number, -- 0 to 1: how far along the walk to that side (1 at the first side from the start)
+	hammering: boolean,
+	finishing: boolean, -- the last piece has landed: the glow and sparkle play
+	camOut: number,
+	done: boolean,
+}
+
+function BuildMoment.dropTotal(): number
+	return BuildMoment.DROP_IN
+		+ BuildMoment.DROP_OUTLINE
+		+ BuildMoment.DROP_WORK
+		+ BuildMoment.DROP_FINISH
+		+ BuildMoment.DROP_OUT
+end
+
+function BuildMoment.dropAt(t: number): DropBeat
+	local workFrom = BuildMoment.DROP_IN + BuildMoment.DROP_OUTLINE
+	local workTo = workFrom + BuildMoment.DROP_WORK
+	local finishTo = workTo + BuildMoment.DROP_FINISH
+	local per = BuildMoment.DROP_WORK / BuildMoment.DROP_SIDES
+	local into = math.max(t - workFrom, 0)
+	local side = math.clamp(math.floor(into / per) + 1, 1, BuildMoment.DROP_SIDES)
+	local inSide = into - (side - 1) * per
+	local working = t >= workFrom and t < workTo
+	local walk = if side == 1 then 1 else smooth(inSide / BuildMoment.DROP_WALK)
+	local outline = if t < workTo
+		then math.clamp((t - BuildMoment.DROP_IN) / BuildMoment.DROP_OUTLINE, 0, 1)
+		else 1 - math.clamp((t - workTo) / BuildMoment.DROP_FINISH, 0, 1)
+	return {
+		camIn = smooth(t / BuildMoment.DROP_IN),
+		outline = outline,
+		side = side,
+		walk = walk,
+		hammering = working and (side == 1 or inSide >= BuildMoment.DROP_WALK),
+		finishing = t >= workTo,
+		camOut = smooth((t - finishTo) / BuildMoment.DROP_OUT),
+		done = t >= BuildMoment.dropTotal(),
+	}
+end
+
+-- `count` parts, bottom up, in at most MAX_PIECES pieces: piece j holds parts first to last.
+function BuildMoment.groups(count: number): { { number } }
+	local list: { { number } } = {}
+	if count <= 0 then
+		return list
+	end
+	local n = math.min(count, BuildMoment.MAX_PIECES)
+	for j = 1, n do
+		table.insert(list, { math.floor((j - 1) * count / n) + 1, math.floor(j * count / n) })
+	end
+	return list
+end
+
+-- Piece i of n (1 first): how far it has fallen at t, 0 (still up, unseen) to 1 (landed). The pieces start one
+-- after another, bottom up, so the last has landed SETTLE seconds before the work ends.
+function BuildMoment.pieceFall(t: number, i: number, n: number): number
+	local workFrom = BuildMoment.DROP_IN + BuildMoment.DROP_OUTLINE
+	local step = 0
+	if n > 1 then
+		step = math.min(
+			(BuildMoment.DROP_WORK - BuildMoment.FALL - BuildMoment.SETTLE) / (n - 1),
+			BuildMoment.MAX_STEP
+		)
+	end
+	return math.clamp((t - workFrom - (i - 1) * step) / BuildMoment.FALL, 0, 1)
+end
+
+-- A box x wide, y tall and z deep with its pieces dropping from dropH above: the camera's distance from the box's
+-- middle and the height above the floor it looks at, for a camera with vertical field of view `vfov` degrees on a
+-- screen `aspect` (width over height) wide. The shorter side decides, so a 667 by 375 phone fits it all too.
+function BuildMoment.dropFrame(
+	x: number,
+	y: number,
+	z: number,
+	dropH: number,
+	vfov: number,
+	aspect: number
+): (number, number)
+	local halfH = (y + dropH) / 2 + 1
+	local halfW = math.max(x, z) / 2 + 2
+	local tanV = math.tan(math.rad(math.clamp(vfov, 20, 100)) / 2)
+	local dist = math.max(halfH / tanV, halfW / (tanV * math.max(aspect, 0.4))) * 1.15 + z / 2
+	return math.clamp(dist, 14, 80), (y + dropH) / 2
 end
 
 function BuildMoment.total(): number
@@ -159,7 +275,235 @@ local function builderCopy(plot: Instance?, at: CFrame): Model?
 	return copy
 end
 
-function BuildMoment.play(build: Model, folder: string, show: Show?): boolean
+type DropScene = {
+	build: Model,
+	box: CFrame,
+	size: Vector3,
+	from: CFrame,
+	to: CFrame,
+	spots: { Vector3 },
+	stand: CFrame,
+	typeWas: Enum.CameraType,
+	subjectWas: (BasePart | Humanoid)?,
+	dropH: number,
+}
+
+local function audioPlay(cue: string, at: Instance?)
+	local client = script.Parent.Parent
+	local audio = if client then client:FindFirstChild("Audio") else nil
+	if not (audio and audio:IsA("ModuleScript")) then
+		return
+	end
+	local ok, Audio = pcall(require, audio)
+	if ok and type(Audio) == "table" and type(Audio.play) == "function" then
+		pcall(Audio.play, cue, if at then { at = at } else nil)
+	end
+end
+
+local function roundSpots(box: CFrame, size: Vector3, from: Vector3): { Vector3 }
+	local effects = script.Parent
+	local module = if effects then effects:FindFirstChild("BuilderRounds") else nil
+	if module and module:IsA("ModuleScript") then
+		local ok, Rounds = pcall(require, module)
+		if ok and type(Rounds) == "table" and type(Rounds.spots) == "function" then
+			local okSpots, spots = pcall(Rounds.spots, box.Position, size, from)
+			if okSpots and type(spots) == "table" and #spots >= 4 then
+				return { spots[1], spots[2], spots[4] } -- the near side, then each flank
+			end
+		end
+	end
+	return {}
+end
+
+-- The drop version (switch buildDrop, issue 2277). Returns true once it has started.
+local function runDrop(scene: DropScene, onStart: (() -> ())?): boolean
+	local player = Players.LocalPlayer
+	local build = scene.build
+	local parts = partsOf(build)
+	table.sort(parts, function(a: BasePart, b: BasePart)
+		return a.Position.Y < b.Position.Y
+	end)
+	local origin: { [BasePart]: CFrame } = {}
+	local collide: { [BasePart]: boolean } = {}
+	for _, p in parts do
+		if p.Anchored then
+			origin[p] = p.CFrame
+			collide[p] = p.CanCollide
+			p.CanCollide = false -- a lifted piece must not catch the player, put back as it lands
+		end
+	end
+	local pieces = BuildMoment.groups(#parts)
+	local n = #pieces
+	local landed: { boolean } = {}
+	local floorY = scene.box.Position.Y - scene.size.Y / 2
+
+	playing = true
+	if onStart then
+		pcall(onStart)
+	end
+	local function setPiece(j: number, p: number)
+		local span = pieces[j]
+		local off = scene.dropH * (1 - p * p)
+		local seen = if p > 0 then 0 else 1
+		for k = span[1], span[2] do
+			local part = parts[k]
+			if part.Parent then
+				part.LocalTransparencyModifier = seen
+				local was = origin[part]
+				if was then
+					part.CFrame = was + Vector3.new(0, off, 0)
+					if p >= 1 then
+						part.CanCollide = collide[part]
+					end
+				end
+			end
+		end
+	end
+	for j = 1, n do
+		setPiece(j, 0)
+	end
+
+	local folderScene = Instance.new("Folder")
+	folderScene.Name = "CleanACat_Fx_BuildMoment"
+	folderScene.Parent = Workspace
+	local ghost = Instance.new("Part")
+	ghost.Name = "Outline"
+	ghost.Anchored = true
+	ghost.CanCollide = false
+	ghost.CanQuery = false
+	ghost.CanTouch = false
+	ghost.CastShadow = false
+	ghost.Material = Enum.Material.SmoothPlastic
+	ghost.Color = BuildMoment.OUTLINE_COLOR
+	ghost.Size = scene.size
+	ghost.CFrame = scene.box
+	ghost.Transparency = 1
+	ghost.Parent = folderScene
+	local lines = Instance.new("SelectionBox")
+	lines.Adornee = ghost
+	lines.Color3 = BuildMoment.OUTLINE_COLOR
+	lines.LineThickness = 0.06
+	lines.SurfaceTransparency = 1
+	lines.Transparency = 1
+	lines.Parent = folderScene
+
+	local builder = builderCopy(build.Parent and build.Parent.Parent, scene.stand)
+	if builder then
+		builder.Parent = folderScene
+	end
+	local facing = Vector3.new(scene.box.Position.X, floorY, scene.box.Position.Z)
+	local spots = scene.spots
+
+	local began = os.clock()
+	local sparkled = false
+	local connection: RBXScriptConnection? = nil
+	local tap: RBXScriptConnection? = nil
+	local function finish()
+		if connection then
+			connection:Disconnect()
+			connection = nil
+		end
+		if tap then
+			tap:Disconnect()
+			tap = nil
+		end
+		for _, p in parts do
+			if p.Parent then
+				p.LocalTransparencyModifier = 0
+				local was = origin[p]
+				if was then
+					p.CFrame = was
+					p.CanCollide = collide[p]
+				end
+			end
+		end
+		folderScene:Destroy()
+		local cam = Workspace.CurrentCamera
+		if cam then
+			local character = player.Character
+			local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+			if scene.subjectWas and scene.subjectWas.Parent then
+				cam.CameraSubject = scene.subjectWas
+			elseif humanoid then
+				cam.CameraSubject = humanoid :: Humanoid
+			end
+			cam.CameraType = scene.typeWas
+		end
+		playing = false
+	end
+	tap = UserInputService.InputBegan:Connect(function(input: InputObject, processed: boolean)
+		if processed and input.KeyCode ~= Enum.KeyCode.ButtonA then
+			return
+		end
+		local kind = input.UserInputType
+		if
+			os.clock() - began >= BuildMoment.SKIP_AFTER
+			and (
+				kind == Enum.UserInputType.Touch
+				or kind == Enum.UserInputType.MouseButton1
+				or input.KeyCode == Enum.KeyCode.ButtonA
+			)
+		then
+			finish()
+		end
+	end)
+	connection = RunService.PreRender:Connect(function()
+		local t = os.clock() - began
+		local beat = BuildMoment.dropAt(t)
+		local cam = Workspace.CurrentCamera
+		if beat.done or cam == nil or build.Parent == nil or inWash() then
+			finish()
+			return
+		end
+		if cam.CameraType ~= Enum.CameraType.Scriptable then
+			cam.CameraType = Enum.CameraType.Scriptable
+		end
+		cam.CFrame = scene.from:Lerp(scene.to, beat.camIn * (1 - beat.camOut))
+		ghost.Transparency = 1 - 0.15 * beat.outline
+		lines.Transparency = 1 - 0.9 * beat.outline
+		for j = 1, n do
+			local p = BuildMoment.pieceFall(t, j, n)
+			if p > 0 and not landed[j] then
+				setPiece(j, p)
+				if p >= 1 then
+					landed[j] = true
+					local first = parts[pieces[j][1]]
+					local land = first.Position - Vector3.yAxis * (first.Size.Y / 2)
+					Effects.burst(BuildMoment.DUST, land)
+					audioPlay(BuildMoment.THUD, first)
+				end
+			end
+		end
+		if builder and #spots > 0 then
+			local here = spots[math.min(beat.side, #spots)]
+			local before = spots[math.max(math.min(beat.side, #spots) - 1, 1)]
+			local at = before:Lerp(here, beat.walk)
+			if beat.side == 3 and #spots >= 3 then
+				-- flank to flank goes back round the near side, never across the build
+				local front = spots[1]
+				at = if beat.walk < 0.5
+					then before:Lerp(front, beat.walk * 2)
+					else front:Lerp(here, (beat.walk - 0.5) * 2)
+			end
+			builder:PivotTo(CFrame.lookAt(at, facing))
+			local hammering = builder:GetAttribute("Building") == true
+			if hammering ~= beat.hammering then
+				builder:SetAttribute("Building", beat.hammering)
+			end
+		end
+		if beat.finishing and not sparkled then
+			sparkled = true
+			Effects.burst(
+				BuildMoment.SPARKLE,
+				scene.box.Position + Vector3.yAxis * (scene.size.Y / 2 + 0.6)
+			)
+			Effects.glow(build, 1.2)
+		end
+	end)
+	return true
+end
+
+function BuildMoment.play(build: Model, folder: string, show: Show?, drop: boolean?): boolean
 	local parent = build.Parent
 	if playing or parent == nil or parent.Name ~= folder or not build:IsDescendantOf(Workspace) then
 		return false
@@ -197,6 +541,31 @@ function BuildMoment.play(build: Model, folder: string, show: Show?): boolean
 		box.Position + toward * camOut + side * 3 + Vector3.yAxis * camUp,
 		box.Position
 	)
+
+	if drop == true then
+		local dropH = math.clamp(size.Y + 6, 10, 20)
+		local aspect = if camera.ViewportSize.Y > 0
+			then camera.ViewportSize.X / camera.ViewportSize.Y
+			else 16 / 9
+		local dist, lookUp =
+			BuildMoment.dropFrame(size.X, size.Y, size.Z, dropH, camera.FieldOfView, aspect)
+		local focus = Vector3.new(box.Position.X, floor + lookUp, box.Position.Z)
+		return runDrop({
+			build = build,
+			box = box,
+			size = size,
+			from = from,
+			to = CFrame.lookAt(
+				focus + toward * dist + side * 3 + Vector3.yAxis * (dist * 0.12),
+				focus
+			),
+			spots = roundSpots(box, size, from.Position),
+			stand = CFrame.lookAt(stand, facing),
+			typeWas = typeWas,
+			subjectWas = subjectWas,
+			dropH = dropH,
+		}, if show then show.onStart else nil)
+	end
 
 	playing = true
 	local onStart = if show then show.onStart else nil

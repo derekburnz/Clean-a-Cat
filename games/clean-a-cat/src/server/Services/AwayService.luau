@@ -1,8 +1,8 @@
 --!strict
 -- AwayService: the coins earned while the player was away, summed for the HUD (AwayRules, switch awayCoins, issue
--- 1568). JarService and WindowService each call AwayService.add with what they just worked out as the save loaded;
--- nothing is paid here and nothing is saved. The sum sits on a Player attribute for this visit only, so a rejoin
--- starts from nothing. No remote: the device only reads the attribute.
+-- 1568). WindowService calls AwayService.add with what it just worked out as the save loaded (the tip jar's part went
+-- with the jar, issue 2311); nothing is paid here and nothing is saved. The sum sits on a Player attribute for this
+-- visit only, so a rejoin starts from nothing. No remote: the device only reads the attribute.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 

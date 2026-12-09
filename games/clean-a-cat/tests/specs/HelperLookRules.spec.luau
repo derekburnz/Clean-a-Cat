@@ -19,6 +19,41 @@ return function()
 			end
 		end)
 
+		it(
+			"draws every helper picture in the look and smock the server sent (issue 2329)",
+			function()
+				local default = HelperLookRules.DEFAULT_SMOCK
+				-- the default smock: the look's own picture, which shows it
+				expect(HelperLookRules.face(default, true, true)).to.equal("portrait")
+				expect(HelperLookRules.disc(default, "portrait")).to.equal(nil)
+				-- another smock: the model in that smock when this device has it
+				expect(HelperLookRules.face("Sky", true, true)).to.equal("model")
+				expect(HelperLookRules.disc("Sky", "model")).to.equal(nil)
+				-- no model (the gate, a build without the asset): the picture on a round of the smock colour
+				expect(HelperLookRules.face("Sky", true, false)).to.equal("portrait")
+				expect(HelperLookRules.disc("Sky", "portrait")).to.equal(
+					HelperLookRules.color("Sky")
+				)
+				-- no picture: the model, else the plain helper
+				expect(HelperLookRules.face(default, false, true)).to.equal("model")
+				expect(HelperLookRules.face(default, false, false)).to.equal("none")
+				-- what each helper shows: the server's values, cleaned; its own look and the default without them
+				local looks = {
+					Jo = { look = "Robin", smock = "Sky" },
+					Sam = { look = "Nope", smock = "Gold" },
+				}
+				local jo = HelperLookRules.shownOf(looks, "Jo")
+				expect(jo.look).to.equal("Robin")
+				expect(jo.smock).to.equal("Sky")
+				local sam = HelperLookRules.shownOf(looks, "Sam")
+				expect(sam.look).to.equal("Sam")
+				expect(sam.smock).to.equal(default)
+				local lou = HelperLookRules.shownOf(nil, "Lou")
+				expect(lou.look).to.equal("Lou")
+				expect(lou.smock).to.equal(default)
+			end
+		)
+
 		it("keeps only names on the lists", function()
 			expect(HelperLookRules.cleanLook("Robin")).to.equal("Robin")
 			expect(HelperLookRules.cleanLook("robin")).to.equal(nil)

@@ -10,6 +10,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local BuildRules = require(Shared:WaitForChild("BuildRules"))
 local GuideRules = require(Shared:WaitForChild("GuideRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local SaveSchema = require(Shared:WaitForChild("SaveSchema"))
@@ -47,6 +48,18 @@ local function showReady(player: Player, ready: boolean)
 	end
 end
 
+-- (issue 2305) the builds the Build window offers now, the same list BuildService takes a start from: a goal never
+-- asks for a build that is not there (the hotel wing parks the Garden on the big plots).
+local function offeredNow(): GuideRules.Offered
+	local set: { [string]: boolean } = {}
+	for _, id in BuildRules.offered(LiveFlags.isOn) do
+		set[id] = true
+	end
+	return function(id: string): boolean
+		return set[id] == true
+	end
+end
+
 local function pay(player: Player, save: SaveSchema.Save, step: GuideRules.Step)
 	save.coins += step.coins
 	Telemetry.economy(player, "coins", "source", step.coins, save.coins, "Gameplay", "guide_reward")
@@ -67,23 +80,32 @@ local function update(player: Player, save: SaveSchema.Save, facts: GuideRules.F
 		return
 	end
 	local fresh = save.guide == nil
-	local path = LiveFlags.isOn(GuideRules.PATH_FLAG)
+	local path = GuideRules.pathOn(LiveFlags.isOn)
+	local offered = offeredNow()
 	local guide = if fresh then GuideRules.new(path) else GuideRules.clean(save.guide)
 	-- (goalPath, issue 2182) the save moves to the list the switch says; its new step counts as just started
 	local moved = GuideRules.follow(guide, path)
 	save.guide = guide
 	if facts and not fresh then
-		GuideRules.count(guide, facts, LiveFlags.isOn)
+		GuideRules.count(guide, facts, LiveFlags.isOn, offered)
 	end
 	if LiveFlags.isOn(GuideRules.CLAIM_FLAG) then
 		-- guideClaim (issue 1895): nothing pays by itself; a step done waits for the player's tap
-		showReady(player, GuideRules.ready(guide, GuideRules.state(save :: any), LiveFlags.isOn))
+		showReady(
+			player,
+			GuideRules.ready(guide, GuideRules.state(save :: any), LiveFlags.isOn, offered)
+		)
 		show(player, guide)
 		return
 	end
 	showReady(player, false)
-	local done =
-		GuideRules.settle(guide, GuideRules.state(save :: any), LiveFlags.isOn, fresh or moved)
+	local done = GuideRules.settle(
+		guide,
+		GuideRules.state(save :: any),
+		LiveFlags.isOn,
+		fresh or moved,
+		offered
+	)
 	for _, step in done do
 		pay(player, save, step)
 	end
@@ -113,14 +135,15 @@ local function onClaim(player: Player, ...: unknown)
 		return
 	end
 	local guide = GuideRules.clean(save.guide)
-	if GuideRules.follow(guide, LiveFlags.isOn(GuideRules.PATH_FLAG)) then
+	if GuideRules.follow(guide, GuideRules.pathOn(LiveFlags.isOn)) then
 		save.guide = guide
 		update(player, save, nil) -- (goalPath) moved list just now: show the new step before anything is claimed
 		return
 	end
 	save.guide = guide
 	local state = GuideRules.state(save :: any)
-	local step = GuideRules.claim(guide, state, LiveFlags.isOn)
+	local offered = offeredNow()
+	local step = GuideRules.claim(guide, state, LiveFlags.isOn, offered)
 	if step == nil then
 		return
 	end
@@ -129,7 +152,7 @@ local function onClaim(player: Player, ...: unknown)
 	-- (christmasEvent, issue 2051) bells for a Next goal claimed
 	local BellService = require(script.Parent:WaitForChild("BellService")) :: any
 	BellService.earn(player, "goal", 1)
-	showReady(player, GuideRules.ready(guide, state, LiveFlags.isOn))
+	showReady(player, GuideRules.ready(guide, state, LiveFlags.isOn, offered))
 	show(player, guide)
 end
 
@@ -180,11 +203,13 @@ function GuideService.Start()
 		:Connect(function()
 			task.defer(updateAll)
 		end)
-	-- goalPath (issue 2182): saves move between the lists as the switch moves
-	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. GuideRules.PATH_FLAG)
-		:Connect(function()
-			task.defer(updateAll)
-		end)
+	-- goalPath (issue 2182): saves move between the lists as the switch moves; spaTiers moves them too (issue 2305)
+	for _, flag in { GuideRules.PATH_FLAG, GuideRules.TIERS_FLAG } do
+		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
+			:Connect(function()
+				task.defer(updateAll)
+			end)
+	end
 	-- guideSmall (issue 1746): a count already at the smaller goal ends its step as the switch goes on
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. GuideRules.SMALL_FLAG)
 		:Connect(function()

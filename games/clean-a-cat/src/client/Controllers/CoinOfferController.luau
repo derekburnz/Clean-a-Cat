@@ -47,7 +47,9 @@ function CoinOfferController.Start()
 		UI.open(ShopViewRules.WINDOW)
 		UI.showShopInfo(key)
 	end)
-	for _, flag in { CoinOfferRules.FLAG, Passes.FLAG, Passes.LADDER_FLAG, SaleRules.FLAG } do
+	for _, flag in
+		{ CoinOfferRules.FLAG, Passes.FLAG, Passes.LADDER_FLAG, Passes.QUAD_FLAG, SaleRules.FLAG }
+	do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
 			:Connect(refresh)
 	end

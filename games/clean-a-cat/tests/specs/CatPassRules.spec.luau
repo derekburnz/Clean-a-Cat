@@ -384,6 +384,8 @@ return function()
 			pass.paid["1"] = true
 			local owed = CatPassRules.roll(pass, SEASON.endsAt + 10)
 			expect(#owed).to.equal(3) -- free 1, free 2, paid 2
+			expect(owed[1].paid).to.equal(nil)
+			expect(owed[3].paid).to.equal(true) -- its coins are Robux coins, not earned (issue 2257)
 		end)
 	end)
 
@@ -552,6 +554,8 @@ return function()
 						expect(reward.instead).to.equal(base[level])
 						if reward.kind == "bells" then
 							bells += reward.count or 0
+						elseif reward.kind == "roll" then
+							expect(CatPassRules.XMAS_ROLLS[level]).to.equal(reward.count)
 						else
 							expect(reward.event).to.equal(true)
 							expect(reward.source).to.equal("pass")
@@ -567,18 +571,30 @@ return function()
 				for _, entry in ChristmasRules.ITEMS do
 					shop += entry.price
 				end
-				expect(bells).to.equal(750)
+				expect(bells).to.equal(450)
 				expect(bells < shop / 10).to.equal(true)
 				expect(xmas[30]).to.equal(base[30]) -- the season pet stays
 			end
 		)
 
-		it("prices a stand-in roll at one snow globe roll", function()
+		it("gives snow globe rolls as free tokens on levels 9 and 21 (issue 2243)", function()
 			expect(CatPassRules.ROLL_BELLS).to.equal(EventGachaRules.BELLS[1])
+			expect(CatPassRules.XMAS_ROLLS[9]).to.equal(1)
+			expect(CatPassRules.XMAS_ROLLS[21]).to.equal(2)
+			local base = CatPassRules.rewards(SEASON, CatPassRules.FREE, false, false)
 			local xmas = CatPassRules.rewards(SEASON, CatPassRules.FREE, false, true)
 			for level, rolls in CatPassRules.XMAS_ROLLS do
-				expect(xmas[level].kind).to.equal("bells")
-				expect(xmas[level].count).to.equal(rolls * CatPassRules.ROLL_BELLS)
+				expect(xmas[level].kind).to.equal("roll")
+				expect(xmas[level].count).to.equal(rolls)
+				expect(xmas[level].icon).to.equal("GachaGlobe")
+				expect(xmas[level].instead).to.equal(base[level])
+			end
+			-- nothing random on the paid track
+			for _, early in { false, true } do
+				for _, reward in CatPassRules.rewards(SEASON, CatPassRules.PAID, early, true) do
+					expect(reward.kind ~= "roll").to.equal(true)
+					expect(reward.also == nil or reward.also.kind ~= "roll").to.equal(true)
+				end
 			end
 		end)
 

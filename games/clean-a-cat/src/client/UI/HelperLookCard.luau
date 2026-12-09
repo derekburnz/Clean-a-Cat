@@ -5,8 +5,9 @@
 --   HelperLookCard.build(root)                    makes the window once and returns its layer ("HelperLook")
 --   HelperLookCard.show(id, name, looks, look, smock)  fills it for helper `id`: the looks on offer (those in Assets),
 --                                                 and the look and smock colour shown now
---   HelperLookCard.setPreview(fn)                 fn(look, smock) gives a Model to draw a look with when it has no
---                                                 picture (HelperLookController; none in the UI gate)
+--   HelperLookCard.setPreview(fn)                 fn(look, smock) gives a Model to draw a look with in a smock
+--                                                 (HelperLookController; none in the UI gate), for every helper
+--                                                 face (UI/HelperFace, issue 2329)
 --   HelperLookCard.onPick(fn)                     fn(id, look, smock) when a look or a colour is tapped
 --
 -- Pictures only: a grid of faces, the one shown now with a gold edge, then a row of colour dots for the smock. A tap
@@ -19,6 +20,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local HelperLookRules = require(Shared:WaitForChild("HelperLookRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 
+local HelperFace = require(script.Parent:WaitForChild("HelperFace"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
 local Window = require(script.Parent:WaitForChild("Window"))
@@ -73,7 +75,6 @@ local helperName = ""
 local offered: { string } = {}
 local shownLook = ""
 local shownSmock = HelperLookRules.DEFAULT_SMOCK
-local preview: ((look: string, smock: string) -> Model?)? = nil
 local pickListeners: { (id: string, look: string, smock: string) -> () } = {}
 
 local function screenWidth(scale: number): number
@@ -92,49 +93,25 @@ local function pick(look: string, smock: string)
 	end
 end
 
--- A look's picture: its Icons picture when there is one, else the model itself in a ViewportFrame.
+-- A look's picture in the smock shown now (issue 2329, UI/HelperFace): its Icons picture with the default smock, else
+-- the model itself in that smock in a ViewportFrame; with no model here, the picture on a round of the smock colour.
 local function drawFace(look: string, parent: GuiObject)
-	if Icons.IMAGES[HelperLookRules.picture(look)] then
-		local pic = Instance.new("Frame")
-		pic.Name = "Pic"
-		pic.BackgroundTransparency = 1
-		pic.AnchorPoint = Vector2.new(0.5, 0.5)
-		pic.Position = UDim2.fromScale(0.5, 0.5)
-		pic.Size = UDim2.fromScale(0.86, 0.86)
-		pic.Parent = parent
-		Icons.draw(HelperLookRules.picture(look), pic)
-		return
-	end
-	local model = if preview then preview(look, shownSmock) else nil
-	if model == nil then
-		local pic = Instance.new("Frame")
-		pic.Name = "Pic"
-		pic.BackgroundTransparency = 1
-		pic.AnchorPoint = Vector2.new(0.5, 0.5)
-		pic.Position = UDim2.fromScale(0.5, 0.5)
+	local pic = Instance.new("Frame")
+	pic.Name = "Pic"
+	pic.BackgroundTransparency = 1
+	pic.AnchorPoint = Vector2.new(0.5, 0.5)
+	pic.Position = UDim2.fromScale(0.5, 0.5)
+	pic.Size = UDim2.fromScale(0.86, 0.86)
+	pic.Parent = parent
+	local face, disc = HelperFace.draw(look, shownSmock, pic)
+	if face == "model" then
+		pic.Size = UDim2.fromScale(1, 1)
+	elseif face == "none" then
 		pic.Size = UDim2.fromScale(0.7, 0.7)
-		pic.Parent = parent
-		Icons.draw("Helper", pic)
-		return
 	end
-	local view = Instance.new("ViewportFrame")
-	view.Name = "View"
-	view.BackgroundTransparency = 1
-	view.Size = UDim2.fromScale(1, 1)
-	view.Ambient = Color3.fromRGB(200, 200, 200)
-	view.LightColor = Color3.new(1, 1, 1)
-	view.Parent = parent
-	local camera = Instance.new("Camera")
-	camera.FieldOfView = 30
-	camera.Parent = view
-	view.CurrentCamera = camera
-	model:PivotTo(CFrame.new())
-	model.Parent = view
-	-- head and shoulders: the top third of the model, seen from its front
-	local box, size = model:GetBoundingBox()
-	local focus = box.Position + Vector3.new(0, size.Y * 0.3, 0)
-	local front = model:GetPivot().LookVector
-	camera.CFrame = CFrame.lookAt(focus + front * (size.Y * 1.6), focus)
+	if disc then
+		parent.BackgroundColor3 = disc
+	end
 end
 
 local function redraw()
@@ -255,7 +232,7 @@ function HelperLookCard.shownFor(): string?
 end
 
 function HelperLookCard.setPreview(fn: (look: string, smock: string) -> Model?)
-	preview = fn
+	HelperFace.setPreview(fn)
 end
 
 function HelperLookCard.onPick(fn: (id: string, look: string, smock: string) -> ())

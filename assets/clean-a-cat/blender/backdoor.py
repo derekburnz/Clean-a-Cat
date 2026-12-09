@@ -52,8 +52,10 @@ def _frame(b):
     """The butter frame round the opening on the wall's room face (garden._frame)."""
     w, h = DOOR_W, DOOR_H
     fy, fo = -0.6, (FRAME_T - 0.3) / 2
+    # each post 0.06 into the opening (issue 2461): level with the jamb, its inner face fought the wall's where it is
+    # sunk in; the plots' mint band ends 0.03 into the opening, so the post stands 0.03 in front of that too
     for sx in (1, -1):
-        b.box_base((sx * (w / 2 + 0.25), fy - fo, -SINK), (0.5, FRAME_T, h + 0.3 + SINK), "pastel_butter",
+        b.box_base((sx * (w / 2 + 0.22), fy - fo, -SINK), (0.56, FRAME_T, h + 0.3 + SINK), "pastel_butter",
                    bevel=False)
     b.box_base((0, fy - 0.01 - fo, h - 0.02), (w + 1.2, FRAME_T + 0.02, 0.62), "pastel_butter", bevel=False)
 
@@ -181,7 +183,9 @@ def build_locked(mat):
     _door(b, (-DOOR_W / 2 + 0.04, 0.0), 0)
     _tape(d, -2.95, 7.6, 2.95, 1.8)
     _tape(d, -2.95, 1.8, 2.95, 7.6, TAPE_Y - 0.09)       # in front of the first, so the crossing never flickers
-    _sign(d, 0.0, 4.7, TAPE_Y - 0.24)
+    for tx, tz in ((-2.95, 1.8), (2.95, 7.6)):            # its ends wrapped back round the frame: its knots and the
+        d.box((tx, TAPE_Y - 0.03, tz), (0.12, 0.34, 0.18), TAPE, bevel=False)   # sign on it hung 0.11 off it (2461)
+    _sign(d, 0.0, 4.7, TAPE_Y - 0.175)                    # its back just into the front tape (it hung 0.04 off it)
     _yard_tape(d)
     beam = _sawhorse(d, -1.75)
     _planks(d)
@@ -224,6 +228,11 @@ def build_fill(mat):
     b.box_base((0, -t / 2 - 0.08, -0.008), (w, 0.2, 2.5), "spa_mint", bevel=False)            # inside: the mint band
     b.box_base((0, -t / 2 - 0.12, 2.44), (w + 0.02, 0.3, 0.26), "offwhite", bevel=False)     # and its cap rail
     b.box_base((0, t / 2 + 0.08, -0.016), (w, 0.2, 3.0), "spa_bubblegum", bevel=False)        # outside: the pink band
+    # issue 2325: the plot's wainscot carried across (plot._wainscot's back wall numbers): the deeper mint
+    # baseboard, and a plank groove at each edge, where it covers the seam to the wall, and two between
+    b.box_base((0, -t / 2 - 0.105, -0.012), (w + 0.024, 0.29, 0.44), "mint", bevel=False)
+    for x in (-w / 2, -w / 6, w / 6, w / 2):
+        b.box_base((x, -t / 2 - 0.0965, 0.398), (0.09, 0.217, 2.07), "mint", bevel=False)
     y = -t / 2
     d.box((0, y - 0.05, 6.2), (3.4, 0.14, 2.8), "pastel_butter")
     d.box((0, y - 0.1, 6.2), (2.9, 0.1, 2.3), "spa_sky", bevel=False)
@@ -237,5 +246,5 @@ def fill_rbx_extras():
     return {"attributes": {"Fills": "SpotVipDoor"}}
 
 
-ASSETS = {LOCKED: (build_locked, 3200), OPEN: (build_open, 800), FILL: (build_fill, 300)}
+ASSETS = {LOCKED: (build_locked, 3200), OPEN: (build_open, 800), FILL: (build_fill, 400)}
 EXTRAS = {LOCKED: locked_rbx_extras, OPEN: open_rbx_extras, FILL: fill_rbx_extras}

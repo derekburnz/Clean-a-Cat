@@ -28,7 +28,9 @@ Pivot: the middle of the fountain on the ground. North (Roblox -Z) is the model'
   PathIn1 to PathIn6   where customers come in: the outer end of garden path k (between Plot k and Plot k+1),
                        facing in. PathJoin1 to PathJoin6: where that path meets the promenade.
   Spot_Feedback        radius 47, bearing 285 (west north west, between the Stall and spa 3's walk), facing the
-                       fountain: the feedback mailbox (CleanACat_Prop_FeedbackMailbox, town_props.py).
+                       fountain: the feedback stand (CleanACat_Prop_FeedbackMailbox, feedback_stand.py).
+  Spot_Advent          radius 50, bearing 314 (north west, between spa 3's walk and the Event Booth), facing the
+                       fountain: the advent board (CleanACat_Prop_AdventBoard, advent.py; issue 2343).
   Fountain             over the tub's water, for the bubbles' effects.
 Child Models `_Gate1_Screen` to `_Gate6_Screen` (#2186): each holds the part Screen, the cream face of spa k's name
 sign at its gate, with the attribute Slot (k); SpaSignController writes the owner's name on it.
@@ -40,10 +42,11 @@ import math
 from mathutils import Matrix, Vector
 
 import common
+import rbx_export
 import stations
+import town_kit as kit
 from common import Builder
 from stations import _tris
-from street import _flower
 
 NAME = "CleanACat_Area_TownRing"
 RING_R = 150.0                    # plot pivots
@@ -61,6 +64,9 @@ Z_GRASS, Z_PROM, Z_GARDEN, Z_FORE, Z_WALK, Z_SQUARE = -0.03, 0.40, 0.42, 0.44, 0
 STATION_R = 52.0
 FEEDBACK_AT = (47.0, 285.0)      # the feedback mailbox (issue 2185): between the Stall and spa 3's walk, on the
 #                                   ring road's outer edge, clear of both
+ADVENT_AT = (50.0, 314.0)        # the advent board (issue 2343): between spa 3's walk and the Event Booth, 4 studs
+#                                   clear of the walk's paw stripe and of the booth's canopy; from spa 1's gate it
+#                                   shows beside the winter tree, not behind it
 # The town circle (#2173): the island in the middle of the square, the ring road round it and what stands on it.
 ISLAND_R = 22.0
 Z_ISLAND = Z_SQUARE + 0.5         # the island's lawn; its curb stands 0.15 over it
@@ -76,6 +82,21 @@ WALK_POSTS = (80.0, 100.0)        # radii of the posts along a walk
 GATE_AT = (14.0, -27.0)           # a gate sign's middle in its plot's frame
 GATE_SCREEN = (5.5, 1.9)          # its cream face: the window sign's size, so SpaSignController draws the same card
 GATE_Z = 3.4                      # the board's bottom over the forecourt
+# The repaving and the kit (issue 2324).
+LAWN_RINGS = ((110.5, 0.0, "paw_park"), (100.0, 0.03, "leaf_green"), (90.0, 0.06, "paw_park"),
+              (80.0, 0.09, "leaf_green"), (70.0, 0.12, "paw_park"))    # the lawns' mown stripes: radius, top, swatch
+RAYS = 36                         # sun ray joints across the square's outer paving, none within 5 degrees of a walk
+WALK_JOINTS = 6                   # joints across each front walk
+PATH_TREES = 4                    # trees along each garden path
+OUTER_TREES = 12                  # trees in the outer ring, every 30 degrees from 15, so none stands on a garden path
+HILLS = ((-11.0, 280.0, 42.0, 16.0), (9.0, 300.0, 36.0, 12.0))    # a sector's hills: bearing off its plot's, radius,
+#                                   the hill's own radius and its rise
+COTTAGE_AT = (215.0, 11.0)        # the cottages: radius, and degrees either side of each garden path
+TOWER_AT = (246.0, 15.0)          # the clock tower, behind spa 4's right shoulder as the spawn camera sees it
+FAR_R, FAR_HILLS, FAR_GROUND_R = 470.0, 10, 640.0
+PEAK_R, PEAKS = 680.0, 6
+FAR_RGB = (166, 204, 150)         # backdrop.py's far hills: the grass, paler
+PEAK_RGB = (184, 188, 226)        # and its peaks: lavender blue, the sky's haze colour (Effects/Sky)
 STATIONS = (("Leaderboards", 210), ("Stall", 270), ("EventBooth", 330), ("Codes", 30), ("Board", 90), ("Gift", 150))
 
 
@@ -146,8 +167,25 @@ def _band(b, r0, r1, z, swatch, n):
         _slab(b, x, y, z + 0.003 * (i % 2), chord, w, swatch, rz(brg))
 
 
+def _disc(b, r, top, swatch, depth=0.5, segments=32):
+    """A round plate whose top is `top`: one Cylinder part. Plates laid one on another, each smaller and 0.03 higher
+    than the last, draw every ring of the ground in one part a ring where a ring of blocks took thirty (issue 2324)."""
+    b.cyl_base((0, 0, top - depth), r, depth, swatch, segments=segments, bevel=False)
+
+
+def lawn_z(r):
+    """The lawn's top at radius r: the mown stripes step up 0.03 a ring toward the square."""
+    z = Z_GRASS
+    for ring_r, top, _ in LAWN_RINGS:
+        if r < ring_r:
+            z = top
+    return z
+
+
 def _ground(b):
-    b.cyl_base((0, 0, Z_GRASS - 1.0), MAP_R, 1.0, "leaf_green", segments=64, bevel=False)
+    b.cyl_base((0, 0, Z_GRASS - 1.0), MAP_R, 1.0, "leaf_green", segments=48, bevel=False)
+    for r, top, sw in LAWN_RINGS:                       # mown stripes on the six lawns, under the walks
+        _disc(b, r, top, sw)
     b.cyl_base((0, 0, 0.0), SQUARE_R, Z_SQUARE, "paving_light", segments=48, bevel=False)
     _band(b, PROM[0], PROM[1], Z_PROM, "paving_sand", 36)
     for k in range(1, PLOTS + 1):
@@ -156,10 +194,18 @@ def _ground(b):
         fy0, fy1 = RING_R + PLOT_Y[0] - FORE, RING_R + PLOT_Y[0] + 2.0
         x, y = at((fy0 + fy1) / 2, brg)
         _slab(b, x, y, Z_FORE, 2 * PLOT_HALF_W + 8.0, fy1 - fy0, "paving_light", rz(brg))
-        # the front walk: from under the square to the forecourt
+        # the front walk: from under the square to the forecourt, big cream slabs with sand joints between tan
+        # edge bands (Cat Cafe's kerbed walks)
         r0, r1 = SQUARE_R - 4.0, PROM[1] - 4.0
         x, y = at((r0 + r1) / 2, brg)
         _slab(b, x, y, Z_WALK, WALK_W, r1 - r0, "paving_light", rz(brg))
+        e0, e1 = SQUARE_R + 0.6, r1 - 0.3
+        for sx in (1, -1):
+            x, y = at((e0 + e1) / 2, brg, sx * (WALK_W / 2 - 0.76))
+            _slab(b, x, y, Z_WALK + 0.03, 1.4, e1 - e0, "paving_tan", rz(brg), depth=0.2)
+        for j in range(WALK_JOINTS):
+            x, y = at(e0 + (e1 - e0) * (j + 1) / (WALK_JOINTS + 1), brg)
+            _slab(b, x, y, Z_WALK + 0.03, WALK_W - 3.0, 0.4, "paving_sand", rz(brg), depth=0.2)
         # the garden path between this spa and the next, from the promenade out to the edge
         g = brg + 30.0
         r0, r1 = PROM[0] + 2.0, WALL_R - 12.0
@@ -173,15 +219,23 @@ def _ground(b):
 
 
 def _square(b):
-    """Bubble Square's pattern, a town circle (#2173): a cream ring round its edge, the round island in the middle
-    (a lawn one step up inside a cream curb, the pool standing in it), a tan ring road with cream lines round the
-    island, and a paw stripe from each spa's walk in to the ring road, so every door has a straight way in."""
-    _band(b, SQUARE_R - 3.0, SQUARE_R, Z_SQUARE + 0.06, "spa_cream", 32)
-    _band(b, POOL_R - 0.6, ISLAND_R + 0.3, Z_ISLAND, "leaf_green", 24)        # the lawn: from inside the pool's wall
-    _blocks(b, ISLAND_R, ISLAND_R + 1.2, Z_SQUARE - 0.2, Z_ISLAND + 0.15, "spa_cream", 36)   # to inside its curb
-    _band(b, ROAD[0], ROAD[1], Z_SQUARE + 0.05, "paving_tan", 32)
-    _band(b, ROAD[0] - 1.2, ROAD[0] + 0.3, Z_SQUARE + 0.08, "spa_cream", 28)
-    _band(b, ROAD[1] - 0.3, ROAD[1] + 1.2, Z_SQUARE + 0.08, "spa_cream", 36)
+    """Bubble Square's pattern, a town circle (#2173, repaved in issue 2324): a pink rim round its edge, sun ray
+    joints across the outer paving (a long and a short one by turns, none on a walk's line), a tan ring road between
+    two cream lines, and in the middle the round island: a cream curb and a lawn one step up, the pool standing in
+    it. A paw stripe runs from each spa's walk in to the ring road, so every door has a straight way in. The rings
+    are round plates laid one on another, each 0.03 higher than the one it lies on."""
+    _band(b, SQUARE_R - 3.0, SQUARE_R, Z_SQUARE + 0.06, "fur_rose", 24)
+    _disc(b, ROAD[1] + 1.2, Z_SQUARE + 0.03, "spa_cream")
+    _disc(b, ROAD[1] - 0.3, Z_SQUARE + 0.06, "paving_tan")
+    _disc(b, ROAD[0] + 0.3, Z_SQUARE + 0.09, "spa_cream")
+    _disc(b, ROAD[0] - 1.2, Z_SQUARE + 0.12, "paving_light")
+    _disc(b, ISLAND_R + 1.2, Z_ISLAND - 0.1, "spa_cream", depth=0.6)
+    _disc(b, ISLAND_R, Z_ISLAND, "leaf_green", depth=0.57)
+    for i in range(RAYS):
+        brg = 360.0 * (i + 0.5) / RAYS
+        r0, r1 = (ROAD[1] + 1.5 if i % 2 == 0 else 50.2), SQUARE_R - 3.2
+        x, y = at((r0 + r1) / 2, brg)
+        _slab(b, x, y, Z_SQUARE + 0.03, 0.42, r1 - r0, "paving_tan", rz(brg), depth=0.2)
     for k in range(1, PLOTS + 1):
         brg = plot_bearing(k)
         r0, r1 = ROAD[1] + 1.4, SQUARE_R - 3.0
@@ -224,8 +278,8 @@ def _blocks(b, r0, r1, z0, z1, swatch, n):
 
 
 def _pool(b):
-    _blocks(b, POOL_R - POOL_WALL, POOL_R, -0.2, POOL_TOP - 0.1, "spa_mint", 36)       # the wall
-    _blocks(b, POOL_R - POOL_WALL - 0.6, POOL_R + 0.3, POOL_TOP - 0.1, POOL_TOP + 0.3, "spa_cream", 36)   # its coping
+    _blocks(b, POOL_R - POOL_WALL, POOL_R, -0.2, POOL_TOP - 0.1, "spa_mint", 30)       # the wall
+    _blocks(b, POOL_R - POOL_WALL - 0.6, POOL_R + 0.3, POOL_TOP - 0.1, POOL_TOP + 0.3, "spa_cream", 30)   # its coping
     r, sx, sy = PED
     b.cyl_base((0, 0, Z_SQUARE - 0.1), r, TUB_Z - Z_SQUARE + 0.1, "spa_cream", segments=32, bevel=False,
                scale=(sx, sy, 1.0))
@@ -278,8 +332,8 @@ def _foam(b):
             b.sphere((xe + 0.25 * sy, sy * (edge + 0.4), TUB_Z - 1.1), 0.8, "foam", segments=10, rings=6)
             b.sphere((x + 0.8 * sy, sy * (PED[0] * PED[2] + 1.9), POOL_WATER), 1.5, "foam", segments=10, rings=5,
                      scale=(1.4, 1.0, 0.45))
-    for i in range(10):                                 # lather floating round the pool
-        t = 2 * math.pi * (i + 0.3) / 10
+    for i in range(5):                                  # lather floating round the pool
+        t = 2 * math.pi * (i + 0.3) / 5
         r = 10.0 + 0.6 * (i % 3)
         b.sphere((r * math.cos(t), r * math.sin(t), POOL_WATER), 0.9 + 0.25 * (i % 2), "foam", segments=10, rings=5,
                  scale=(1.3, 1.0, 0.45))
@@ -322,42 +376,16 @@ def _fountain(mat):
 
 
 # -- greenery, lamps and benches ------------------------------------------------------------------------------------
-TREE_LEAVES = ("leaf_green", "leaf_dark", "spa_mint")
 # What _greens placed, for the winter dressing (xmas.py): trees (x, y, canopy z, canopy r), lamps (x, y, arm
 # bearing), hedges (x, y, z top, length, depth, turn in degrees), the island's lantern posts (x, y, foot z) in order
-# round the circle.
-PLACED = {"trees": [], "lamps": [], "hedges": [], "posts": [], "walk_posts": []}
-
-
-def _tree(b, x, y, i, big=1.0):
-    h = (6.5 + 1.5 * (i % 3)) * big
-    PLACED["trees"].append((x, y, h + 2.8 * big, 4.0 * big))
-    b.cyl_base((x, y, -0.05), 0.8 * big, h, "wood_light", segments=6, bevel=False)
-    b.sphere((x, y, h + 2.8 * big), 4.0 * big, TREE_LEAVES[i % 3], segments=8, rings=6)
-
-
-def _lamp(b, g, x, y, arm_bearing):
-    """A street lamp of blocks (#1490), its arm reaching toward `arm_bearing`'s middle side."""
-    R = rz(arm_bearing)
-    PLACED["lamps"].append((x, y, arm_bearing))
-    b.box_base((x, y, -0.05), (0.9, 0.9, 0.6), "fur_slate", bevel=False, rot=R)
-    b.box_base((x, y, 0.5), (0.36, 0.36, 8.5), "fur_slate", bevel=False, rot=R)
-    ax, ay = (R @ Vector((0.0, -0.7, 0.0)))[:2]
-    b.box_base((x + ax, y + ay, 8.9), (0.5, 1.9, 0.3), "fur_slate", bevel=False, rot=R)
-    lx, ly = (R @ Vector((0.0, -1.3, 0.0)))[:2]
-    g.box_base((x + lx, y + ly, 8.25), (0.9, 0.9, 0.66), "lamp_warm", bevel=False, rot=R)
-
-
-def _post(b, g, x, y, z, key="posts"):
-    """A lantern post of blocks on the island's edge (#2173): a foot, a pole and a square lantern under a cap.
-    The winter dressing hangs its garlands from post to post just under the lantern."""
-    PLACED[key].append((x, y, z))
-    b.box_base((x, y, z - 0.05), (0.9, 0.9, 0.5), "fur_slate", bevel=False)
-    b.box_base((x, y, z + 0.4), (0.4, 0.4, POST_H - 0.35), "fur_slate", bevel=False)
-    b.box_base((x, y, z + POST_H), (1.2, 1.2, 0.16), "fur_slate", bevel=False)
-    g.box_base((x, y, z + POST_H + 0.12), (0.9, 0.9, 1.0), "lamp_warm", bevel=False)
-    b.box_base((x, y, z + POST_H + 1.08), (1.3, 1.3, 0.2), "fur_slate", bevel=False)
-    b.box_base((x, y, z + POST_H + 1.24), (0.5, 0.5, 0.3), "fur_slate", bevel=False)
+# round the circle, the walks' posts the same way and the cottages' roofs (x, y, wall top z, width, depth, rise,
+# turn in radians).
+# What _greens stood where, for the layers that dress it (xmas.py, winter_kit.py). Besides the first six lists:
+# benches (x, y, z, turn), beds (x, y, z, turn, i), twin_lamps and walk_post_frames (x, y, z, bearing, side: 1 or -1
+# along the local +X of a thing at that bearing facing the middle), path_lamps (x, y, z, turn), cottages
+# (x, y, z, turn, i) and tower (x, y, z, turn).
+PLACED = {"trees": [], "lamps": [], "hedges": [], "posts": [], "walk_posts": [], "roofs": [], "benches": [],
+          "beds": [], "twin_lamps": [], "walk_post_frames": [], "path_lamps": [], "cottages": [], "tower": []}
 
 
 def _gate_xy(k, dx=0.0, dy=0.0):
@@ -389,118 +417,172 @@ def _gate_screen(k):
     return b
 
 
-def _bench(b, x, y, bearing, z=0.0):
-    """A wooden bench facing the middle, standing on ground at height z."""
-    R = rz(bearing)
-    V = Vector
-    b.box_base((x, y, z + 1.2), (5.0, 1.4, 0.26), "wood_light", bevel=False, rot=R)
-    bx, by = (R @ V((0.0, 0.66, 0.0)))[:2]
-    b.box_base((x + bx, y + by, z + 1.44), (5.0, 0.26, 1.4), "wood_light", bevel=False, rot=R)
-    for sx in (-2.1, 2.1):
-        lx, ly = (R @ V((sx, 0.0, 0.0)))[:2]
-        b.box_base((x + lx, y + ly, z - 0.04), (0.3, 1.2, 1.26), "fur_slate", bevel=False, rot=R)
-
-
-def _bed(b, fl, r, bearing, i, w=10.0, d=4.0):
-    """A raised cream flower bed facing the middle, a row of flowers in it."""
-    x, y = at(r, bearing)
-    R = rz(bearing)
-    b.box_base((x, y, -0.04), (w, d, 0.9), "spa_cream", bevel=False, rot=R)
-    b.box_base((x, y, 0.84), (w - 0.6, d - 0.6, 0.12), "dark_wood", bevel=False, rot=R)
-    n = int(w // 1.6)
-    for k in range(n):
-        dx = -w / 2 + 1.0 + (w - 2.0) * k / max(1, n - 1)
-        fx, fy = at(r + (0.6 if k % 2 else -0.6), bearing, dx)
-        _flower(fl, fx, fy, 1.24, ("spa_bubblegum", "pastel_butter", "pastel_lilac", "spa_sky", "blush")[(i + k) % 5],
-                math.degrees(facing(bearing)) + 22.5 * ((i + k) % 4))
-
-
-def _hedge(b, x, y, length, depth, h, turn_brg):
-    PLACED["hedges"].append((x, y, h - 0.05, length, depth, math.degrees(facing(turn_brg))))
-    b.box_base((x, y, -0.05), (length, depth, h), "leaf_dark", bevel=False, rot=rz(turn_brg))
-
-
-def _greens(b, fl, g):
+def _greens(b, fl, g, d=None):
+    """Everything that stands on the town's ground (issue 2324: Catch a Cat Cafe's kit in our colours, town_kit.py).
+    `d` takes the bunting, which is walk-through."""
     for v in PLACED.values():
         v.clear()
-    n = 0
-    # the town circle's island (#2173): lantern posts round its edge and a bench facing out toward each station
+    d = d or Builder()
+    trees, n = PLACED["trees"], 0
+    # the town circle's island (#2173): lantern posts round its edge with a flower at the pool's foot inside each,
+    # and a bench facing out toward each station
     for i in range(POSTS):
-        x, y = at(POST_R, 15.0 + 360.0 * i / POSTS)
-        _post(b, g, x, y, Z_ISLAND)
+        brg = 15.0 + 360.0 * i / POSTS
+        x, y = at(POST_R, brg)
+        kit.post(b, g, x, y, Z_ISLAND, POST_H)
+        PLACED["posts"].append((x, y, Z_ISLAND))
+        x, y = at(POOL_R + 1.7, brg)
+        kit.flower(fl, kit.Frame(x, y, Z_ISLAND, facing(brg) + math.pi), 0.0, 0.0, 0.45, kit.BLOOMS[i % len(kit.BLOOMS)],
+                   22.5 * (i % 4))
     for _, sb in STATIONS:
         x, y = at(BENCH_R, sb)
-        _bench(b, x, y, sb + 180.0, Z_ISLAND)
-    # the ways to the spas (#2186): lantern posts both sides of every walk, and each spa's gate sign
+        kit.bench(b, x, y, Z_ISLAND, facing(sb + 180.0))
+        PLACED["benches"].append((x, y, Z_ISLAND, facing(sb + 180.0)))
+    # the ways to the spas (#2186): lantern posts both sides of every walk, bunting across the walk from the pair
+    # nearer the circle, tied to the lanterns' tops so it clears every head, and each spa's gate sign
     for k in range(1, PLOTS + 1):
         for r in WALK_POSTS:
+            pair = []
             for sx in (1, -1):
                 x, y = at(r, plot_bearing(k), sx * (WALK_W / 2 + 1.6))
-                _post(b, g, x, y, 0.0, "walk_posts")
+                z = lawn_z(r)
+                kit.post(b, g, x, y, z, POST_H)
+                PLACED["walk_posts"].append((x, y, z))
+                PLACED["walk_post_frames"].append((x, y, z, plot_bearing(k), sx))
+                pair.append((x, y))
+            if r == WALK_POSTS[0]:
+                kit.bunting(d, pair[0], pair[1], lawn_z(r) + POST_H + 1.42, cords=3, flags=7, k0=k)
         _gate_sign(b, k)
     for k in range(1, PLOTS + 1):
         brg = plot_bearing(k)
         gap = brg + 30.0
-        # the lawn behind the gap's station: a low hedge arc framing it, a bed and two trees, a bench each side
-        for j, d in enumerate((-9.0, 0.0, 9.0)):
-            x, y = at(67.0, gap + d)
-            _hedge(b, x, y, 8.6, 2.2, 2.4 - 0.4 * (j != 1), gap + d)
-        _bed(b, fl, 74.0, gap, k)
+        # the lawn behind the gap's station: a low hedge arc framing it, a bed with the topiary cat, two big trees
+        # and a blossom tree at the back, a bench each side
+        for j, dd in enumerate((-9.0, 0.0, 9.0)):
+            x, y = at(67.0, gap + dd)
+            kit.hedge(b, PLACED["hedges"], x, y, lawn_z(67.0), 8.6, 2.2, 2.4 - 0.4 * (j != 1), facing(gap + dd))
+        x, y = at(74.0, gap)
+        kit.bed(b, fl, x, y, lawn_z(74.0), facing(gap), k)
+        PLACED["beds"].append((x, y, lawn_z(74.0), facing(gap), k))
         for sx in (1, -1):
             x, y = at(92.0, gap + sx * 11.0)
-            _tree(b, x, y, n)
+            kit.tree(b, trees, x, y, lawn_z(92.0), n, 1.0, 3)
             n += 1
             x, y = at(80.0, gap + sx * 17.0)
-            _bench(b, x, y, gap + sx * 17.0)
-        # a lamp each side of the walk, at the square's edge, and one where the garden path meets the promenade
+            kit.bench(b, x, y, lawn_z(80.0), facing(gap + sx * 17.0))
+            PLACED["benches"].append((x, y, lawn_z(80.0), facing(gap + sx * 17.0)))
+        x, y = at(101.0, gap)
+        kit.tree(b, trees, x, y, lawn_z(101.0), n, 0.95, 3, kit.BLOSSOM)
+        n += 1
+        # a twin lamp each side of the walk at the square's edge, its arm along the walk so the winter lights'
+        # cords pass between its lanterns, and a plain lamp where the garden path meets the promenade
         for sx in (1, -1):
             x, y = at(SQUARE_R + 2.0, brg, sx * (WALK_W / 2 + 1.5))
-            _lamp(b, g, x, y, brg + sx * 90.0 + 180.0)
+            kit.twin_lamp(b, g, x, y, lawn_z(SQUARE_R + 3.0), facing(brg) + math.pi / 2)
+            PLACED["lamps"].append((x, y, brg))
+            PLACED["twin_lamps"].append((x, y, lawn_z(SQUARE_R + 3.0), brg, sx))
         x, y = at(PROM[1] + 2.5, gap, GARDEN_W / 2 + 2.0)
-        _lamp(b, g, x, y, gap)
-        # trees and lamps along the garden path, on alternate sides
-        for j in range(7):
+        kit.path_lamp(b, g, x, y, 0.0, facing(gap))
+        PLACED["path_lamps"].append((x, y, 0.0, facing(gap)))
+        PLACED["lamps"].append((x, y, gap))
+        # along the garden path, on alternate sides: a round tree, then a cypress by turns; two lamps
+        for j in range(PATH_TREES):
             r = 140.0 + 28.0 * j
             side = 1 if j % 2 == 0 else -1
             x, y = at(r, gap, side * (GARDEN_W / 2 + 6.0))
             if clear(x, y, 1.0):
-                _tree(b, x, y, n)
+                if j == 0:
+                    kit.tree(b, trees, x, y, 0.0, n, 1.0, 2)
+                elif j % 2:
+                    kit.cypress(b, trees, x, y, 0.0, n)
+                else:
+                    kit.far_tree(b, trees, x, y, 0.0, n)
                 n += 1
-            if j in (2, 5):
+            if j in (1, 3):
                 x, y = at(r + 14.0, gap, -side * (GARDEN_W / 2 + 1.6))
-                _lamp(b, g, x, y, gap + (-side) * 90.0)
-        # behind the plot: a hedge and four trees
+                kit.path_lamp(b, g, x, y, 0.0, facing(gap + (-side) * 90.0))
+                PLACED["path_lamps"].append((x, y, 0.0, facing(gap + (-side) * 90.0)))
+                PLACED["lamps"].append((x, y, gap + (-side) * 90.0))
+        # the edge of town: a pastel cottage either side of the garden path, seen from the square between the spas
+        for sx in (1, -1):
+            x, y = at(COTTAGE_AT[0], gap + sx * COTTAGE_AT[1])
+            kit.cottage(b, PLACED["roofs"], x, y, 0.0, facing(gap + sx * COTTAGE_AT[1]), 2 * k + (sx > 0))
+            PLACED["cottages"].append((x, y, 0.0, facing(gap + sx * COTTAGE_AT[1]), 2 * k + (sx > 0)))
+        # behind the plot: a hedge, a round tree and a cypress at each end, taller than the spa's roof
         hr = RING_R + PLOT_Y[1] + 8.0
         x, y = at(hr, brg)
-        _hedge(b, x, y, 2 * PLOT_HALF_W + 14.0, 3.0, 4.0, brg)
-        for j, dx in enumerate((-24.0, -8.0, 8.0, 24.0)):
+        kit.hedge(b, PLACED["hedges"], x, y, 0.0, 2 * PLOT_HALF_W + 14.0, 3.0, 4.0, facing(brg))
+        for j, dx in enumerate((-22.0, 0.0, 22.0)):
             x, y = at(hr + 11.0 + 3.0 * (j % 2), brg, dx)
-            _tree(b, x, y, n, 1.1)
+            if j in (0, 2):
+                kit.cypress(b, trees, x, y, 0.0, n, 1.2)
+            else:
+                kit.far_tree(b, trees, x, y, 0.0, n, 1.1)
             n += 1
-    # the outer ring of trees, leaving the garden paths' ends open
-    for i in range(48):
-        brg = 360.0 * (i + 0.5) / 48
+    x, y = at(*TOWER_AT)
+    kit.tower(b, x, y, 0.0, facing(TOWER_AT[1]))
+    PLACED["tower"].append((x, y, 0.0, facing(TOWER_AT[1])))
+    # the outer ring of trees, leaving the garden paths' ends open: two round ones, then a cypress
+    for i in range(OUTER_TREES):
+        brg = 360.0 * (i + 0.5) / OUTER_TREES
         r = 318.0 + 10.0 * (i % 3)
         x, y = at(r, brg)
         if clear(x, y, 6.0):
-            _tree(b, x, y, n, 1.2)
+            if i % 3 == 1:
+                kit.cypress(b, trees, x, y, 0.0, n, 1.5)
+            else:
+                kit.far_tree(b, trees, x, y, 0.0, n, 1.2)
             n += 1
     return n
+
+
+def _mound(b, x, y, along, across, rise, turn, swatch, sink=0.6):
+    """A hill: a squashed ball sunk into the ground, `along` and `across` its half lengths at the ground and `rise`
+    its height over it, turned `turn` radians about Z."""
+    full = rise * (1 + sink)
+    f = math.sqrt(1 - (sink / (1 + sink)) ** 2)
+    b.sphere((x, y, Z_GRASS - rise * sink), 1.0, swatch, segments=12, rings=6, scale=(along / f, across / f, full),
+             rot=Matrix.Rotation(turn, 3, "Z"))
+
+
+def far_hills():
+    """The far ring of hills past the map's edge and the peaks past them: (x, y, along, across, rise, turn)."""
+    far, peaks = [], []
+    for i in range(FAR_HILLS):
+        brg = 360.0 * (i + 0.5) / FAR_HILLS
+        x, y = at(FAR_R + 14.0 * (i % 3), brg)
+        far.append((x, y, 168.0, 70.0 + 8.0 * (i % 2), 36.0 + 9.0 * ((i * 5) % 4), facing(brg)))
+    for i in range(PEAKS):
+        brg = 360.0 * i / PEAKS + 20.0
+        x, y = at(PEAK_R, brg)
+        peaks.append((x, y, 330.0, 110.0, 110.0 + 22.0 * ((i * 3) % 4), facing(brg)))
+    return far, peaks
 
 
 def _hills(b):
     """Low grassy hills past the spas, in each spa's sector, so the town reads as one round island."""
     for k in range(1, PLOTS + 1):
         brg = plot_bearing(k)
-        for j, (d, r, rad, h) in enumerate(((-11.0, 280.0, 42.0, 16.0), (9.0, 300.0, 36.0, 12.0))):
-            x, y = at(r, brg + d)
-            b.sphere((x, y, -h * 0.25), rad, "leaf_green" if (k + j) % 2 else "paw_park", segments=16, rings=8,
+        for j, (dd, r, rad, h) in enumerate(HILLS):
+            x, y = at(r, brg + dd)
+            b.sphere((x, y, -h * 0.25), rad, "leaf_green" if (k + j) % 2 else "paw_park", segments=12, rings=6,
                      scale=(1.0, 0.8, h / rad))
+
+
+def _far(far, peaks):
+    """The sky line (issue 2324, after backdrop.py's layers): a paler plate of ground past the map's edge, a ring of
+    paler hills on it and lavender peaks behind them, so the town does not end at a flat rim."""
+    far.cyl_base((0, 0, Z_GRASS - 1.33), FAR_GROUND_R, 1.0, "fur_fern", segments=32, bevel=False)
+    hills, tops = far_hills()
+    for h in hills:
+        _mound(far, *h, "fur_fern")
+    for h in tops:
+        _mound(peaks, *h, "pastel_lilac")
 
 
 def _barrier(mat):
     b = Builder()
-    b.ring((0, 0, 19.9), WALL_R + 1.0, 2.0, 40.0, "metal", segments=40, bevel=False)
+    b.ring((0, 0, 19.9), WALL_R + 1.0, 2.0, 40.0, "metal", segments=28, bevel=False)
     ob = b.finalize(NAME + "_Barrier", mat, bevel=0)
     ob.hide_render = True
     return ob
@@ -512,11 +594,15 @@ def build_town_ring(mat):
         b = Builder()
         fn(b)
         objs.append(_tris(b.finalize(NAME + suffix, mat, bevel=0)))
+    far, peaks = Builder(), Builder()
+    _far(far, peaks)
+    objs += [_tris(far.finalize(NAME + "_HillsFar_Decor", mat, bevel=0)),
+             _tris(peaks.finalize(NAME + "_Peaks_Decor", mat, bevel=0))]
     objs += _fountain(mat)
-    b, fl, g = Builder(), Builder(), Builder()
-    _greens(b, fl, g)
+    b, fl, g, d = Builder(), Builder(), Builder(), Builder()
+    _greens(b, fl, g, d)
     objs += [_tris(b.finalize(NAME + "_Greenery", mat, bevel=0)), _tris(fl.finalize(NAME + "_Flowers", mat, bevel=0)),
-             _tris(g.finalize(NAME + "_Glow", mat, bevel=0))]
+             _tris(g.finalize(NAME + "_Glow", mat, bevel=0)), _tris(d.finalize(NAME + "_Bunting_Decor", mat, bevel=0))]
     objs += [_gate_screen(k).finalize(f"{NAME}_Gate{k}_Screen", mat, bevel=0) for k in range(1, PLOTS + 1)]
     objs.append(_barrier(mat))
     return objs
@@ -531,6 +617,7 @@ def town_ring_rbx_extras():
     atts = [_att(f"Plot{k}", RING_R, plot_bearing(k), 0.0) for k in range(1, PLOTS + 1)]
     atts += [_att("Spot_" + s, STATION_R, brg) for s, brg in STATIONS]
     atts.append(_att("Spot_Feedback", *FEEDBACK_AT))
+    atts.append(_att("Spot_Advent", *ADVENT_AT))
     for k in range(1, PLOTS + 1):
         gap = plot_bearing(k) + 30.0
         atts += [_att(f"PathIn{k}", WALL_R - 16.0, gap, Z_GARDEN), _att(f"PathJoin{k}", (PROM[0] + PROM[1]) / 2, gap, Z_PROM)]
@@ -540,6 +627,9 @@ def town_ring_rbx_extras():
             "attributes": {"RingRadius": {"Float64": RING_R}, "SquareRadius": {"Float64": SQUARE_R},
                            "PlotCount": {"Float64": PLOTS}, "MapRadius": {"Float64": MAP_R}}}
 
+
+rbx_export.LOOKS[NAME + "_HillsFar_Decor"] = ([round(v / 255, 4) for v in FAR_RGB], "SmoothPlastic")
+rbx_export.LOOKS[NAME + "_Peaks_Decor"] = ([round(v / 255, 4) for v in PEAK_RGB], "SmoothPlastic")
 
 ASSETS = {NAME: (build_town_ring, 40000)}
 EXTRAS = {NAME: town_ring_rbx_extras}

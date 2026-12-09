@@ -17,8 +17,7 @@
 --     shows "Your gift crate is here!" for a moment, then closes and opens the Crate window on the gift crate, so the
 --     player lands on its chances and its Open button (CrateWindowController.show; the card's button says "Open your
 --     gift crate", Design-Agent).
---   * with the switch townGift (issue 2176) the card opened from the town's stand has two numbered rows, 1 Like the
---     game and 2 Join the group, and Claim (the board's Verify). Opening the card clears the stand's red ! for the visit.
+--   * (groupStand, issue 2341) GiftCardController.open(): the group reward stand's walk-up ring opens the card.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -98,7 +97,6 @@ local function state(): GiftViewRules.State
 		groupOnly = LiveFlags.isOn(GiftRules.GROUP_ONLY_FLAG), -- issue 1068: the group join alone
 		verify = verify(),
 		coinsPaid = player:GetAttribute(FreeRewardRules.LIKE_CLAIMED_ATTRIBUTE) == true,
-		town = gift ~= nil and gift.town(),
 	}
 end
 
@@ -135,14 +133,29 @@ local function open()
 	end
 end
 
+-- (groupStand, issue 2341) the group reward stand's walk-up ring opens the card the same way (WalkUpController).
+function GiftCardController.open()
+	open()
+end
+
 local function askOnce()
 	local now = state()
 	if asked or asks == nil or not now.lit or now.claimed then
 		return
 	end
-	local bubble = BubbleRules.get(ASK_ID)
-	if bubble == nil then
+	local found = BubbleRules.get(ASK_ID)
+	if found == nil then
 		return
+	end
+	local bubble: BubbleRules.Bubble = found
+	if LiveFlags.isOn(GiftRules.GONE_FLAG) then
+		-- (noGiftStand, issue 2492) no stand in the spa to talk about: the card itself holds the gift
+		bubble = table.freeze({
+			id = found.id,
+			title = found.title,
+			line = GiftRules.GONE_LINE,
+			showMe = found.showMe,
+		}) :: BubbleRules.Bubble
 	end
 	asked = asks.want(ASK_ID, function()
 		local answered = false
@@ -240,7 +253,6 @@ function GiftCardController.Start()
 			FreeRewardRules.FLAG,
 			GiftRules.GROUP_ONLY_FLAG,
 			GiftRules.VERIFY_FLAG,
-			GiftRules.TOWN_FLAG,
 		}
 	do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
@@ -250,7 +262,6 @@ function GiftCardController.Start()
 	end
 	UI.onOpened(function(name: string)
 		if name == GiftViewRules.WINDOW then
-			gift.seen() -- (townGift) the stand's red ! goes for this visit
 			tick()
 		end
 	end)

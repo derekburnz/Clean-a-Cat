@@ -16,11 +16,20 @@ export const PROFILES = [
 // More devices, run on their own with --devices: a tablet held
 // sideways (iPad Air, 1180 x 820 points), the smallest phone still sold (iPhone SE, 667 x 375) and a console on a
 // 1080p TV, which plays with a gamepad (no tap floor, the mouse one stands in for a cursor).
+// (issues 2275 and 2380) The two ends of the device range, gated (each on its own machine in check.yml): an iPhone 14
+// held sideways with its notch, where 47 points at each side are out of the safe area, so every ScreenGui but a full
+// screen cover (ScreenInsets None) is laid out between them and nothing pressable may sit there; and a console on a
+// 1080p TV, which plays with a gamepad (no tap floor, the mouse one stands in for a cursor).
+const NOTCH_PHONE = { name: 'notchphone', width: 844, height: 390, touch: true, inset: 58, sideInset: 47 };
+const CONSOLE = { name: 'console', width: 1920, height: 1080, touch: false, inset: 58, displaySize: 'Large' }; // GuiService.ViewportDisplaySize on a TV
+export const EDGE_PROFILES = [NOTCH_PHONE, CONSOLE];
+
 export const DEVICE_PROFILES = [
   { name: 'tablet', width: 1180, height: 820, touch: true, inset: 58 },
   { name: 'smallphone', width: 667, height: 375, touch: true, inset: 58 },
-  { name: 'console', width: 1920, height: 1080, touch: false, inset: 58, displaySize: 'Large' }, // GuiService.ViewportDisplaySize on a TV
+  CONSOLE,
   { name: 'a06', width: 705, height: 338, touch: true, inset: 58 }, // a Galaxy A06's game view in Studio's Device Simulator (800 x 360 screen)
+  NOTCH_PHONE,
 ];
 
 // Dev's switch state (issue 1465), run on their own with --devstate. The scenes above build each window with only
@@ -59,12 +68,14 @@ export const LIMITS = {
   overlap: 0.25, // share of the smaller pressable covered by another
   near: 1, // px between what two buttons draw (outlines left out: touching outlines are a look), or text under one
   catcher: 0.2, // a pressable this share of the screen or more is a catcher or a cover (a dim, a reel), not a button
+  coverPic: 0.15, // share of a window's picture a word or button on top of it may hide (issue 2317)
+  centre: 2, // px a window's middle may sit from the screen's middle, across (issue 2317)
   pillMargin: 2, // px between an outlined word and the round end of its pill
   capHeight: 0.72, // a capital's height as a share of the text size (Fredoka One 0.70, Nunito 0.71)
 };
 
 // gate: fails the run when new; warn: in the report only
-const GATED = new Set(['corners', 'closecoins', 'tap', 'text', 'offscreen', 'topbar', 'fonts', 'jitter', 'error', 'tiles', 'strokeclip', 'darkstroke', 'cut']);
+const GATED = new Set(['centre', 'corners', 'closecoins', 'tap', 'text', 'offscreen', 'topbar', 'notch', 'fonts', 'jitter', 'error', 'tiles', 'strokeclip', 'darkstroke', 'cut']);
 
 // The HUD's buttons (a tile can sit on its neighbours, or a key badge half under one): a Components/Button is a holder with a Depth frame (the outlined shape) and a Face. What a
 // tile draws is every piece under it, each grown by its outline (UIStroke Border draws outside the box): the
@@ -79,7 +90,7 @@ const STARTER_PIECES = /^HUD\/(Root\/(Menu|Toast)|Example)(\/|$)/; // the templa
 // Gated only at the sizes that run in dev's switch state (phonedev, smallphonedev): there the pills are what a
 // player on dev sees. At the default switches a pill is still the older one until its switch goes on, so there it
 // stays a warning.
-const GATED_AS_DEV = new Set(['pillfit']);
+const GATED_AS_DEV = new Set(['pillfit', 'coverpct']);
 const DEV_STATE = /dev$/;
 const GATED_TILES = /^HUD\/Root\/[^/]+$/; // HUD tiles that must keep their outline apart
 const SKIPPED_TILES = /^HUD\/Root\/Pop\//; // pop ups that sit over the HUD on purpose
@@ -321,6 +332,19 @@ export function checkScene(profile, scene) {
         if (bar && bar.w > LIMITS.edge && bar.h > LIMITS.edge && !catcher) {
           add('topbar', node, `under Roblox's menu buttons (top left ${LIMITS.topbarLeft} x ${profile.inset})${label(node)}`);
         }
+        // (issue 2275) a notch phone held sideways: a button or a word in a side strip out of the safe area sits
+        // under the notch (only a ScreenGui with ScreenInsets None reaches there; covers may, buttons may not)
+        const side = profile.sideInset || 0;
+        // words riding a strip clipped edge to edge (the pet roll's cards) slide under the notch on their way past
+        const riding = !node.press && node.clip && (node.clip[0] < side || node.clip[2] > W - side);
+        if (side > 0 && !catcher && !riding) {
+          // a word's own width, not its label's box: a centred line in a full width label is clear of the notch
+          // (and only the part its list or window still shows)
+          const words = !node.press && node.text !== undefined ? wordsRect(node) : null;
+          const area = words ? intersect(words, rect) : rect;
+          const notch = area ? Math.max(side - area.x1, area.x2 - (W - side)) : 0;
+          if (notch > LIMITS.edge) add('notch', node, `${px(notch)} px into the ${side} px notch strip${label(node)}`);
+        }
       }
       // fully off-screen is parked (slid out, or waiting to tween in), not broken
     }
@@ -370,6 +394,49 @@ export function checkScene(profile, scene) {
   // cannot be pressed: it neither loses a tap to the card's own buttons nor crowds them (issue 1816, the Shop's info card)
   const sinks = scene.nodes.map((n, i) => ({ n, i, r: visibleRect(n) })).filter(({ n, r }) => n.sink && r);
   const shielded = (node, r) => under(sinks, node, r);
+
+  // Issue 2317 (Derek's phone test: "percentage labels cover the item pictures", the X over day 7): inside a window,
+  // no word or button drawn on top of a picture may hide more than LIMITS.coverPic of it. A small plate in a corner
+  // (a tick, a count) stays under it; a button's own picture is part of the button and left out.
+  const WINDOW_PART = /^(HUD\/Root\/[^/]+\/Holder\/Card)\//;
+  const pictures = shown.filter(
+    ({ node, rect }) =>
+      node.image && (node.imageT ?? 0) < 0.95 && WINDOW_PART.test(node.path) && rect.x2 - rect.x1 >= 24 && rect.y2 - rect.y1 >= 24,
+  );
+  if (pictures.length) {
+    const covers = shown.filter(
+      ({ node }) => WINDOW_PART.test(node.path) && (node.press || (node.text !== undefined && node.text.trim() !== '')),
+    );
+    for (const pic of pictures) {
+      const card = WINDOW_PART.exec(pic.node.path)[1];
+      const at = indexOf.get(pic.node.path) ?? -1;
+      for (const cover of covers) {
+        if (!cover.node.path.startsWith(card + '/')) continue;
+        if (pic.node.path.startsWith(cover.node.path + '/') || cover.node.path.startsWith(pic.node.path + '/')) continue;
+        const ci = indexOf.get(cover.node.path) ?? -1;
+        const cz = cover.node.z ?? 1;
+        const pz = pic.node.z ?? 1;
+        if (!(cz > pz || (ci > at && cz >= pz))) continue; // drawn under the picture
+        // what the cover draws: a see-through tap pad over a picture draws nothing and hides nothing
+        const r = drawnRect(cover.node, true);
+        if (!r) continue;
+        const both = intersect(r, pic.rect);
+        if (both && area(both) > LIMITS.coverPic * area(pic.rect)) {
+          const share = Math.round((100 * area(both)) / area(pic.rect));
+          // a percent (odds, a bonus) over a picture is gated in dev's switch state; any other word or button warns
+          const check = /%/.test(cover.node.text ?? '') ? 'coverpct' : 'coverpic';
+          add(check, cover.node, `hides ${share}% of the picture ${pic.node.path}${label(cover.node)}`);
+        }
+      }
+    }
+  }
+
+  // Issue 2317 ("menus are a little off center on a phone"): a window's card sits in the middle of the screen across
+  const cardShown = shown.filter(({ node }) => /^HUD\/Root\/[^/]+\/Holder\/Card$/.test(node.path));
+  for (const { node } of cardShown) {
+    const off = node.x + node.w / 2 - W / 2;
+    if (Math.abs(off) > LIMITS.centre) add('centre', node, `the window's middle is ${px(off)} px from the screen's middle`);
+  }
 
   // pressables on top of each other in the same screen (one may steal the other's taps)
   const presses = shown.filter(({ node }) => node.press);

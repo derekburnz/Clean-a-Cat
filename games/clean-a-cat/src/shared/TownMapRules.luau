@@ -6,6 +6,8 @@
 -- "Spa1" to "Spa6" (another spa's front step). The server checks it, refuses it while the player carries a cat or
 -- within COOLDOWN seconds of their last trip, and moves the character itself; the client never sends a position.
 -- Pure, so tests/specs/TownMapRules.spec.luau covers it.
+local TownPropRules = require(script.Parent:WaitForChild("TownPropRules"))
+
 local TownMapRules = {}
 
 TownMapRules.FLAG = "townMap"
@@ -21,16 +23,23 @@ TownMapRules.HOLD_MAX = 1
 TownMapRules.MOVED_STUDS = 8
 TownMapRules.SPA_PREFIX = "Spa"
 -- The square's stations, in the map's order, each at the town's Attachment Spot_<name> (Model-Agent's
--- CleanACat_Area_TownRing), whose -Z faces the fountain.
+-- CleanACat_Area_TownRing), whose -Z faces the fountain. (issue 2318) The town gift stand is gone; (issue 2403) its
+-- Spot_Gift holds the group reward stand (issue 2341, GroupStandRules.STATION), whose pin sits in the sixth gap (GAP).
+-- A station's pin and trip show only while its prop stands (shown: TownPropRules' switches for it).
 TownMapRules.STATIONS = table.freeze({
 	"Leaderboards",
 	"Stall",
 	"EventBooth",
 	"Codes",
 	"Board",
-	"Gift",
 	"Feedback",
+	"Gift",
 }) :: { string }
+-- (issue 2403) A station whose pin is not in the gap its place in STATIONS gives: the gap it is in.
+TownMapRules.GAP = table.freeze({ Gift = 6 }) :: { [string]: number }
+-- (issue 2403) The town map's picture while the winter town stands (Workspace SpaLayout.WINTER_ON_ATTRIBUTE)
+TownMapRules.PICTURE = "TownMap"
+TownMapRules.WINTER_PICTURE = "TownMapWinter"
 TownMapRules.SPOT_PREFIX = "Spot_"
 -- A trip to a station puts the player this many studs from its spot toward the fountain, facing the station.
 TownMapRules.STATION_GAP = 6
@@ -61,6 +70,25 @@ function TownMapRules.slotOf(spot: string, own: number?): number?
 	end
 	local digit: string? = string.match(spot, `^{TownMapRules.SPA_PREFIX}(%d)$`)
 	return if digit then tonumber(digit) else nil
+end
+
+-- (issue 2403) Whether `station`'s pin and trip show: its prop stands (TownPropRules: its switch and the one it needs
+-- are on); a station with no prop always shows. Not a station: false.
+function TownMapRules.shown(station: string, isOn: (string) -> boolean): boolean
+	if not table.find(TownMapRules.STATIONS, station) then
+		return false
+	end
+	for _, prop in TownPropRules.PROPS do
+		if prop.station == station then
+			return isOn(prop.flag) and (prop.needs == nil or isOn(prop.needs))
+		end
+	end
+	return true
+end
+
+-- The map picture's Icons name: the winter one while the winter town stands.
+function TownMapRules.picture(winter: boolean): string
+	return if winter then TownMapRules.WINTER_PICTURE else TownMapRules.PICTURE
 end
 
 -- Whether a trip may start now: the switch and the ring on, no cat carried, and the cooldown passed since `last`.
@@ -131,7 +159,8 @@ function TownMapRules.pinPoint(index: number): (number, number)
 	if inner and at then
 		return TownMapRules.ringPoint(TownMapRules.stationAngle(at), inner.radius)
 	end
-	return TownMapRules.ringPoint(TownMapRules.stationAngle(index), TownMapRules.PIN_RADIUS)
+	local gap = TownMapRules.GAP[TownMapRules.STATIONS[index]] or index
+	return TownMapRules.ringPoint(TownMapRules.stationAngle(gap), TownMapRules.PIN_RADIUS)
 end
 
 -- The point `radius` studs from the fountain at bearing `angle`, as (x, z).

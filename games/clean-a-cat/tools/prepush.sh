@@ -165,7 +165,7 @@ node mapcheck.mjs
 node mapcheck.mjs --selftest
 # GitHub runs the line checks and each set of UI gate sizes on machines of their own (check.yml). Here there is one
 # machine, so its cores are kept full instead: the three line checks run behind the UI gate (their lines are
-# printed when it ends), and the gate runs all twelve sizes of the three sets as one run, one size per core.
+# printed when it ends), and the gate runs all fourteen gated sizes as one run, one size per core.
 # Same scenes, same sizes, same checks and baseline as GitHub's; about 7 minutes where it took 15 (2026-12-06).
 LINES_LOG=$(mktemp)
 node linechecks.mjs >"$LINES_LOG" 2>&1 &

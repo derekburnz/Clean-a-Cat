@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="states" content="new,some,yours">
+<title>Every Pass card</title>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@700;800;900&display=block" rel="stylesheet">
+<link rel="stylesheet" href="kit.css">
+<style>
+/* Every Pass (issue 2475, switch allPasses; docs/design/clean-a-cat/features/all-passes.md). One wide card at the top
+   of the Passes tab (and on Featured after the Starter Pack while it saves Robux). Read from pictures alone: the
+   pictures of every pass it gives in a row, then a sparkle "+" tile that means "and every new pass". Under them the
+   honest numbers: what those same passes cost one by one, struck through, and the price on the green button. The
+   yellow tag says how much is saved in Robux and percent, rounded down.
+   new:   a new player. Live today: 2x 10, 3x 39, Second Builder 299, Golden Sponge 99, Extra Worker 249, 2nd pet slot
+          249 = 945 one by one; Every Pass 599; saves 346 (36%).
+   some:  a player who owns 2x Coins and Second Builder: only the passes they still need count (636), so it saves 37
+          (5%). Owned pictures are greyed with a tick. With nothing saved the card is not drawn at all.
+   yours: bought. "Yours" and every picture ticked; no button. Nothing here counts down, says hurry or limited. */
+.win.shop { width: 1080px; }
+.rbx { width: 1em; height: 1em; flex: none; }
+.btn .rbx { width: 28px; height: 28px; }
+.every { display: grid; grid-template-columns: 1fr auto; gap: 18px; align-items: center; padding: 16px 18px;
+  background: linear-gradient(#efe4ff, #fff); border: 3px solid #b48cf2; border-radius: var(--radius-card); }
+.every .t { font-family: var(--font-head); font-size: 30px; display: flex; align-items: center; gap: 12px; }
+.every .t .ic { font-size: 34px; }
+.pics { display: flex; gap: 10px; margin-top: 12px; flex-wrap: wrap; align-items: center; }
+.pic { width: 76px; height: 76px; border-radius: 18px; border: 3px solid var(--ink); background: linear-gradient(#fff6d6, #ffe7a8);
+  display: grid; place-items: center; position: relative; }
+.pic img { width: 90%; height: 90%; object-fit: contain; }
+.pic.have { filter: grayscale(1); opacity: .55; }
+.pic .tick { position: absolute; right: -8px; bottom: -8px; width: 30px; height: 30px; border-radius: 50%; background: #5fc98b;
+  border: 3px solid var(--ink); display: none; place-items: center; color: #fff; font-size: 18px; }
+.pic.have .tick, body[data-state="yours"] .pic .tick { display: grid; }
+.pic.more { background: linear-gradient(#fff, #e9dcff); border-style: dashed; font-family: var(--font-head); font-size: 44px; color: #8a5cd6; }
+.pic.more .ic { position: absolute; top: -10px; right: -10px; font-size: 26px; }
+.price { display: flex; flex-direction: column; align-items: center; gap: 8px; min-width: 220px; }
+.was { font-family: var(--font-head); font-size: 22px; color: var(--ink-soft); display: inline-flex; align-items: center; gap: 4px; }
+.save { font-family: var(--font-head); font-size: 20px; background: #ffd84d; border: 3px solid var(--ink); border-radius: 12px; padding: 0 10px; }
+.yours { font-family: var(--font-head); font-size: 26px; color: #2f9a63; display: none; align-items: center; gap: 8px; }
+.v { display: none; }
+body[data-state="new"] .v-new, body:not([data-state]) .v-new, body[data-state="some"] .v-some { display: inline-flex; }
+body[data-state="yours"] .yours { display: inline-flex; }
+body[data-state="yours"] .price .v, body[data-state="yours"] .price .btn { display: none !important; }
+body:not([data-state="some"]) .pic.have:not(.keep) { filter: none; opacity: 1; }
+body:not([data-state="some"]) .pic.have:not(.keep) .tick { display: none; }
+body[data-state="yours"] .pic .tick { display: grid !important; }
+.btn.v { display: none; }
+body[data-state="new"] .btn.v-new, body:not([data-state]) .btn.v-new, body[data-state="some"] .btn.v-some { display: inline-flex; }
+
+body.short .win.shop { width: 900px; }
+body.short .every { padding: 8px 12px; gap: 10px; }
+body.short .every .t { font-size: 22px; }
+body.short .pic { width: 46px; height: 46px; border-radius: 12px; }
+body.short .pic.more { font-size: 28px; }
+body.short .pics { gap: 6px; margin-top: 6px; }
+body.short .price { min-width: 170px; gap: 4px; }
+body.short .was { font-size: 18px; }
+body.short .save { font-size: 16px; }
+</style>
+</head>
+<body class="no-move">
+<div id="screen"><div id="stage">
+  <div class="world spa" style="background-image:url(img/world-spa.jpg)"></div>
+  <div class="backdrop"></div>
+
+  <div class="win shop">
+    <div class="band">
+      <div class="badge"><i data-ic="crown"></i></div>
+      <span class="title outlined">Shop</span>
+    </div>
+    <button class="xbtn" data-tap aria-label="Close"><i data-ic="x"></i></button>
+    <div class="body">
+      <div class="every card">
+        <div>
+          <div class="t"><i data-ic="crown"></i>Every Pass</div>
+          <div class="pics" aria-label="Every pass, and every new pass">
+            <span class="pic have"><img src="../icons/shop/CleanACat_UI_Shop_Coins2x.png" alt="2x Coins"><span class="tick">&#10003;</span></span>
+            <span class="pic"><img src="../icons/shop/CleanACat_UI_Shop_Coins3x.png" alt="3x Coins"><span class="tick">&#10003;</span></span>
+            <span class="pic have"><img src="../icons/shop/CleanACat_UI_Shop_Builder2.png" alt="Second Builder"><span class="tick">&#10003;</span></span>
+            <span class="pic"><img src="../icons/shop/CleanACat_UI_Shop_GoldenSponge.png" alt="Golden Sponge"><span class="tick">&#10003;</span></span>
+            <span class="pic"><img src="../icons/shop/CleanACat_UI_Shop_ExtraWorker.png" alt="Extra Worker"><span class="tick">&#10003;</span></span>
+            <span class="pic"><img src="../icons/shop/CleanACat_UI_Shop_PetSlot2.png" alt="2nd pet slot"><span class="tick">&#10003;</span></span>
+            <span class="pic more" aria-label="and every new pass">+<i data-ic="sparkle"></i></span>
+          </div>
+        </div>
+        <div class="price">
+          <span class="was v v-new"><svg class="rbx"><use href="#rbx"/></svg><s>945</s></span>
+          <span class="was v v-some"><svg class="rbx"><use href="#rbx"/></svg><s>636</s></span>
+          <button class="btn green v v-new" data-tap aria-label="Buy Every Pass for 599 Robux"><svg class="rbx"><use href="#rbx"/></svg><span class="lbl">599</span></button>
+          <button class="btn green v v-some" data-tap aria-label="Buy Every Pass for 599 Robux"><svg class="rbx"><use href="#rbx"/></svg><span class="lbl">599</span></button>
+          <span class="save v v-new">Save 346 (36%)</span>
+          <span class="save v v-some">Save 37 (5%)</span>
+          <span class="yours"><i data-ic="check"></i>Yours</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div></div>
+<svg width="0" height="0" style="position:absolute"><symbol id="rbx" viewBox="0 0 64 64"><path d="M32 4l24 14v28L32 60 8 46V18z" fill="#5fc98b" stroke="#45226b" stroke-width="6" stroke-linejoin="round"/><path d="M32 20l11 6v12l-11 6-11-6V26z" fill="#fff" stroke="#45226b" stroke-width="4" stroke-linejoin="round"/></symbol></svg>
+<script src="kit.js"></script>
+</body>
+</html>

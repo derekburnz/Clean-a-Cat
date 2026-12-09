@@ -7,8 +7,9 @@
 --           CatRules.shifted), speed (the Rinser, switch rinser: how much faster the hand rinse goes), wetTips (the
 --           Warm Towel Rack, switch towelRack: tips on a cat that needed drying, inside the tips cap) and rarePay (the
 --           Grooming Room, switch groomingRoom: a Rare or rarer cat's coins), refill (the Cat Cafe Corner, switch
---           cafeCorner: seconds sooner the next customer walks in, with its patience) and jar (the Rooftop Sun Deck,
---           switch sunDeck: how much faster the tip jar fills while the player is away). Tiers of one group (the Counter) count only the best one built. Totals are capped (TIPS_CAP,
+--           cafeCorner: seconds sooner the next customer walks in, with its patience). The Rooftop Sun Deck (switch
+--           sunDeck) filled the tip jar faster; with the jar gone (issue 2311) it is decor. Tiers of one group (the
+--           Counter) count only the best one built. Totals are capped (TIPS_CAP,
 --           PATIENCE_CAP, Growth: stacked tips about 20%), so a build is always a nice extra, never needed.
 --   places: Model-Agent's CleanACat_Build_ models (PRs 1302 and 1325) and the plot spot attachments each one is
 --           pivoted to. A group shows only its best tier built.
@@ -40,7 +41,6 @@ export type Perk = {
 	rarePay: number?, -- share added to the coins of a Rare or rarer cat (RARE_PAY)
 	pay: number?, -- share added to every cat's coins (the tub look, switch tubLook)
 	refill: number?, -- seconds sooner a new customer walks in after one is taken (BuildRules.refillSeconds)
-	jar: number?, -- share faster the tip jar fills (BuildRules.jar)
 	group: string?, -- tiers of one slot: only the best built counts and shows
 	onTop: boolean?, -- with bigSteps its tips are added after BIG_TIPS_CAP, so the buy is never swallowed (perks)
 	rank: number?, -- the tier's place in its group, 1 first
@@ -102,7 +102,7 @@ CatalogueRules.PERKS = table.freeze({
 		refill = 1,
 		say = "Customers come sooner and wait 10% longer",
 	}) :: Perk,
-	SunDeck = table.freeze({ jar = 0.25, say = "Tip jar fills 25% faster" }) :: Perk, -- switch sunDeck
+	SunDeck = table.freeze({ say = "Looks nice" }) :: Perk, -- switch sunDeck; decor since the tip jar went (issue 2311)
 	-- the seats outside (switch waitSeats; Design-Agent on issue 1864): 2, 3 and 4 seats for waiting owners, tips
 	-- from the second on. With bigSteps every one gives 10% or more (BIG_PERKS) on top of BIG_TIPS_CAP (onTop).
 	WaitSeats1 = table.freeze({
@@ -319,19 +319,17 @@ function CatalogueRules.perks(
 	return math.min(tips, CatalogueRules.TIPS_CAP), math.min(patience, CatalogueRules.PATIENCE_CAP)
 end
 
--- The seconds sooner a new customer walks in (the Cafe Corner) and the share faster the tip jar fills (the Sun Deck)
--- with the builds.
+-- The seconds sooner a new customer walks in with the builds (the Cafe Corner).
 function CatalogueRules.extras(
 	stations: { [string]: boolean },
 	shown: (id: string) -> boolean
-): (number, number)
-	local refill, jar = 0, 0
+): number
+	local refill = 0
 	for _, id in CatalogueRules.counted(stations, shown) do
 		local perk = CatalogueRules.PERKS[id]
 		refill += perk.refill or 0
-		jar += perk.jar or 0
 	end
-	return refill, jar
+	return refill
 end
 
 -- The share the builds add to the coins of a cat of `rarity`: the tub look on every cat (switch tubLook), and the

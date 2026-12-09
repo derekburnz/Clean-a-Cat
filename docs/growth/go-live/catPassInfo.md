@@ -1,0 +1,1 @@
+- `catPassInfo` (issue 2315): the CatPass window says what the pass is in pictures, "Ends in N days" beside the calendar, the season pet's face at level 30. Needs `catPass`. May go live with `catPass`, once Derek has opened the CatPass on his phone on dev and the row reads well.
