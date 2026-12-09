@@ -28,6 +28,7 @@ local ShopViewRules = require(Shared:WaitForChild("ShopViewRules"))
 local StoreTabRules = require(Shared:WaitForChild("StoreTabRules"))
 
 local ButtonInk = require(script.Parent:WaitForChild("ButtonInk"))
+local CrateOddsStrip = require(script.Parent:WaitForChild("CrateOddsStrip"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
 local ShopLook = require(script.Parent:WaitForChild("ShopLook"))
@@ -957,6 +958,12 @@ local function storeCard(
 	pad.PaddingTop, pad.PaddingBottom = UDim.new(0, 8), UDim.new(0, 8)
 	pad.Parent = c
 	local buyH = tapSize(st.buy)
+	-- (issue 2486, rule 9) a crate card shows its chances per rarity and an "i", both opening the full list
+	local crate = entry.kind == "crate"
+	local oddsH = st.name + 10
+	local function openCrate()
+		tellOther(entry.kind, entry.key)
+	end
 	if entry.owned then
 		c.BackgroundColor3 = Color3.fromHex("F2F2F2") -- owned cards dim a little and sit at the end
 	elseif entry.locked then
@@ -966,6 +973,10 @@ local function storeCard(
 		-- the Starter Pack, and every card on a phone: picture on the left, name and button on the right, so the
 		-- picture stays big on a short screen
 		local picSize = st.cardH - 16
+		if crate then
+			-- (issue 2486) the chances need the room beside the picture more than the picture needs its size
+			picSize = math.max(64, math.min(picSize, width - 16 - 12 - CrateOddsStrip.need()))
+		end
 		local pic = picture(asCard(entry), c, picSize, 17)
 		pic.Position = UDim2.fromOffset(0, 0)
 		local right = frame("Right", c)
@@ -987,11 +998,15 @@ local function storeCard(
 		holder.LayoutOrder = 2
 		holder.Size = UDim2.fromOffset(room, buyH)
 		storeButton(entry, holder, st, room)
+		if crate then
+			CrateOddsStrip.dot(pic, entry.name, openCrate)
+			CrateOddsStrip.draw(right, room, oddsH, st.name, openCrate).LayoutOrder = 3
+		end
 		return
 	end
 	local column = list(c, false, 4)
 	column.HorizontalAlignment = Enum.HorizontalAlignment.Center
-	local picSize = math.max(32, st.cardH - 16 - (st.name + 6) - buyH - 8)
+	local picSize = math.max(32, st.cardH - 16 - (st.name + 6) - buyH - 8 - (if crate then oddsH + 4 else 0))
 	local pic = picture(asCard(entry), c, picSize, 15)
 	pic.LayoutOrder = 1
 	local name = words("Name", c, st.name)
@@ -1005,6 +1020,9 @@ local function storeCard(
 	storeButton(entry, holder, st, width - 16)
 	if entry.kind == "pass" then
 		infoDot(asCard(entry), pic)
+	elseif crate then
+		CrateOddsStrip.dot(pic, entry.name, openCrate)
+		CrateOddsStrip.draw(c, width - 16, oddsH, st.name, openCrate).LayoutOrder = 4
 	end
 end
 
@@ -1172,7 +1190,17 @@ local function drawLook(p: Parts, short: boolean, inner: number)
 		end,
 		button = entryButton,
 		info = function(entry: StoreTabRules.Entry, pic: GuiObject)
+			if entry.kind == "crate" then
+				-- (issue 2486) a crate's "i" opens its full chance list
+				CrateOddsStrip.dot(pic, entry.name, function()
+					tellOther(entry.kind, entry.key)
+				end)
+				return
+			end
 			infoDot(asCard(entry), pic)
+		end,
+		open = function(entry: StoreTabRules.Entry)
+			tellOther(entry.kind, entry.key)
 		end,
 		codes = function(page: ScrollingFrame, width: number)
 			drawCodes(page, if short then STORE.short else STORE.full, width)

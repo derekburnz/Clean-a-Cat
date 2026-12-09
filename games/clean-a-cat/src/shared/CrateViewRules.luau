@@ -2,6 +2,7 @@
 -- CrateViewRules: what the crate window (UI/CrateWindow, switch crateWindow, issue 526) shows, from CrateRules. Every
 -- pet in the crate with its chance and its boost, read from CrateRules.odds, the very list the server rolls from, so a
 -- shown chance is always the real one. Pure, so tests/specs/CrateViewRules.spec.luau covers it.
+local CatRules = require(script.Parent:WaitForChild("CatRules"))
 local CrateRules = require(script.Parent:WaitForChild("CrateRules"))
 local LiveFlags = require(script.Parent:WaitForChild("LiveFlags"))
 local PerkRules = require(script.Parent:WaitForChild("PerkRules"))
@@ -248,6 +249,25 @@ function CrateViewRules.rows(kind: string, owned: { [string]: boolean }): { Row 
 			powerShort = powerShort,
 			owned = owned[entry.pet] == true,
 		})
+	end
+	return out
+end
+
+-- (issue 2486, odds rule 9) The chances of crate `kind` per rarity, Common first, for the Shop's crate cards: the
+-- percents of CrateRules.odds (the list the server rolls from) added up per rarity, so the card always says what the
+-- crate window and the roll say. A rarity the crate never gives is left out. `types` and `kinds` are for tests.
+export type RarityChance = { rarity: string, percent: number, text: string }
+function CrateViewRules.rarityChances(kind: string, types: boolean?, kinds: boolean?): { RarityChance }
+	local sums: { [string]: number } = {}
+	for _, entry in CrateRules.odds(kind, types, kinds) do
+		sums[entry.rarity] = (sums[entry.rarity] or 0) + entry.percent
+	end
+	local out: { RarityChance } = {}
+	for _, rarity in CatRules.RARITIES do
+		local sum: number? = sums[rarity]
+		if sum ~= nil and sum > 0 then
+			table.insert(out, { rarity = rarity, percent = sum, text = CrateViewRules.percentText(sum) })
+		end
 	end
 	return out
 end
