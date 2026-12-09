@@ -79,8 +79,7 @@ def state(rbx, plot_rbx, tier, ginger):
         placed["name"] = MARK + TIER % tier
         tree["children"].append(placed)
     if ginger:
-        at = placed_check._spot(tree, "SpotWallpaper")        # where the game stands a theme: on the floor
-        fronts = placed_check._moved(upto(load(rbx, GINGER), PLACES[tier]), *at)
+        fronts = upto(load(rbx, GINGER), PLACES[tier])      # a theme stands in the plot's frame (themeFloor, 2613)
         fronts["name"] = MARK + GINGER
         tree["children"].append(fronts)
     return tree
