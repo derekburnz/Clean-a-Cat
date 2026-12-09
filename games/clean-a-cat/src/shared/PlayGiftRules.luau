@@ -124,7 +124,9 @@ PlayGiftRules.MAX_STEPS = math.max(#PlayGiftRules.STEPS, #PlayGiftRules.HOUR_STE
 
 -- The ladder in play: HOUR_STEPS with playGiftSteps on, else STEPS.
 function PlayGiftRules.steps(): { Step }
-	return if LiveFlags.isOn(PlayGiftRules.STEPS_FLAG) then PlayGiftRules.HOUR_STEPS else PlayGiftRules.STEPS
+	return if LiveFlags.isOn(PlayGiftRules.STEPS_FLAG)
+		then PlayGiftRules.HOUR_STEPS
+		else PlayGiftRules.STEPS
 end
 
 PlayGiftRules.MAX_TICK = 30 -- seconds: a longer gap between two server ticks (a stall) counts as this much

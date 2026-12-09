@@ -17,7 +17,8 @@ ClaimAllRules.LABEL = "Claim all"
 ClaimAllRules.DOT = Color3.fromHex("E83A3A") -- the red count on the button's corner, as the other "waits" dots
 ClaimAllRules.MAX = 60 -- rewards one tap pays at most (the CatPass has 30 levels on two tracks)
 
-ClaimAllRules.KINDS = table.freeze({ "playGifts", "achievements", "index", "catPass" }) :: { string }
+ClaimAllRules.KINDS =
+	table.freeze({ "playGifts", "achievements", "index", "catPass" }) :: { string }
 
 -- `raw` as a kind when it is one of KINDS, else nil.
 function ClaimAllRules.kind(raw: unknown): string?
@@ -61,7 +62,9 @@ function ClaimAllRules.summary(haul: Haul): string?
 	for _, words in haul.words do
 		table.insert(parts, words)
 	end
-	local title = if haul.count == 1 then "1 reward is yours!" else `{haul.count} rewards are yours!`
+	local title = if haul.count == 1
+		then "1 reward is yours!"
+		else `{haul.count} rewards are yours!`
 	if #parts == 0 then
 		return title
 	end

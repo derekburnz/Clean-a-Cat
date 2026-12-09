@@ -208,7 +208,9 @@ local function onClaim(player: Player, rawKey: unknown)
 	end
 	NetService.notice(
 		player,
-		if reward.perk and coins == 0 and crates == 0
+		if reward.perk
+				and coins == 0
+				and crates == 0
 			then `Cat Index bonus for good: {text}`
 			else `Cat Index reward: {text}`
 	)

@@ -19,9 +19,9 @@ local TitleRules = require(Shared:WaitForChild("TitleRules"))
 
 local AchievementCard =
 	require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("AchievementCard"))
+local QuestTabs = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("QuestTabs"))
 local SideButtons =
 	require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("HUD"):WaitForChild("SideButtons"))
-local QuestTabs = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("QuestTabs"))
 local UI = require(script.Parent.Parent:WaitForChild("UI"))
 
 local AWARDS_FLAG = "questPassAwards" -- QuestTabsViewRules.FLAG

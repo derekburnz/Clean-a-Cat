@@ -540,11 +540,21 @@ local function drawAwards(holder: Instance, s: Sizes)
 		local row = frame("ClaimAllRow", holder)
 		row.LayoutOrder = order
 		row.Size = UDim2.new(1, 0, 0, h)
-		local all = button("ClaimAll", row, 260, h, GO_FILL, "Gift", ClaimAllRules.LABEL, 24, function()
-			for _, fn in claimAllListeners do
-				task.spawn(fn)
+		local all = button(
+			"ClaimAll",
+			row,
+			260,
+			h,
+			GO_FILL,
+			"Gift",
+			ClaimAllRules.LABEL,
+			24,
+			function()
+				for _, fn in claimAllListeners do
+					task.spawn(fn)
+				end
 			end
-		end)
+		)
 		all.AnchorPoint = Vector2.new(1, 0)
 		all.Position = UDim2.new(1, -4, 0, 0)
 		all:SetAttribute("Says", `Claim all {waiting} stars`)

@@ -363,7 +363,11 @@ local function drawCrate(parent: Frame, order: number, s: Sizes, weekly: { Quest
 		tick.Position = UDim2.new(1, -inset, 0.5, 0)
 		tick.Size = UDim2.fromOffset(s.crateIcon, s.crateIcon)
 		Icons.draw("Check", tick)
-	elseif canSeeChances and LiveFlags.isOn(OddsBadge.FLAG) and not LiveFlags.isOn(WEEK_CARD_FLAG) then
+	elseif
+		canSeeChances
+		and LiveFlags.isOn(OddsBadge.FLAG)
+		and not LiveFlags.isOn(WEEK_CARD_FLAG)
+	then
 		-- (oddsCorner, issue 1501) a small badge in the crate picture's corner, not a big square beside the row
 		local chances = OddsBadge.attach(gift, s.crateIcon, "See the chances in the crate")
 		chances.Activated:Connect(function()
