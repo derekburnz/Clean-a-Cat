@@ -400,4 +400,28 @@ return function()
 			expect(BuildViewRules.doesOf(tub)).to.equal("One more cat waits, +2 coins a cat")
 		end)
 	end)
+
+	describe("BuildLineRules.seconds with buildProgress (issue 2609)", function()
+		it("makes every first step 10 seconds at most and leaves later steps alone", function()
+			expect(BuildLineRules.seconds("SecondTub", 15, true)).to.equal(BuildLineRules.QUICK_FIRST)
+			expect(BuildLineRules.seconds("Counter1", 5 * 60, true)).to.equal(10)
+			expect(BuildLineRules.seconds("BrushTable", 8, true)).to.equal(8) -- already quicker
+			expect(BuildLineRules.seconds("ThirdTub", 30 * 60, true)).to.equal(5 * 60)
+			expect(BuildLineRules.seconds("Garden", 20 * 3600, true)).to.equal(20 * 3600)
+			expect(BuildLineRules.seconds("SecondTub", 15, false)).to.equal(15)
+			local quick = table.clone(withLines)
+			table.insert(quick, BuildLineRules.QUICK_FLAG)
+			local QUICK = flags(quick)
+			for _, line in BuildLineRules.LINES do
+				local item = BuildRules.item(line.ids[1], QUICK)
+				if item then
+					expect(item.seconds <= BuildLineRules.QUICK_FIRST).to.equal(true)
+				end
+			end
+			-- the switch off keeps the old times, from the same cache
+			local tub = BuildRules.item("SecondTub", ON) :: BuildRules.Item
+			expect(tub.seconds).to.equal(15)
+			expect((BuildRules.item("SecondTub", QUICK) :: BuildRules.Item).seconds).to.equal(10)
+		end)
+	end)
 end

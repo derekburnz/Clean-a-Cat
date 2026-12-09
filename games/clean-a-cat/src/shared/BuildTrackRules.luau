@@ -33,7 +33,18 @@ export type Pill = {
 	ready: boolean,
 	say: string, -- "2m 10s" while it runs, READY_SAY once it is done
 	count: number?, -- set on a folded pill: how many builds it stands for
+	done: number, -- (buildProgress) the share built, 0 to 1 (1 once ready)
+	total: number?, -- (buildProgress) the build's whole time in seconds while it runs; nil once ready
 }
+
+-- (switch buildProgress, issue 2609) The share of a build done with `left` of `total` seconds to go, 0 to 1. A build
+-- started under a longer time than the item has now (a switch changed under it) starts at 0, never below.
+function BuildTrackRules.done(left: number, total: number): number
+	if total ~= total or left ~= left or total <= 0 then
+		return 1
+	end
+	return math.clamp(1 - left / total, 0, 1)
+end
 
 type IsOn = (flag: string) -> boolean
 
@@ -89,6 +100,7 @@ function BuildTrackRules.pills(
 				endsAt = index - 1e9, -- first ready first, ahead of every running build
 				ready = true,
 				say = BuildTrackRules.READY_SAY,
+				done = 1,
 			})
 		end
 	end
@@ -108,6 +120,8 @@ function BuildTrackRules.pills(
 				say = if ready
 					then BuildTrackRules.READY_SAY
 					else BuildTrackRules.left(running.endsAt - now),
+				done = if ready then 1 else BuildTrackRules.done(running.endsAt - now, item.seconds),
+				total = if ready then nil else item.seconds,
 			})
 		end
 	end
@@ -141,6 +155,8 @@ function BuildTrackRules.fold(pills: { Pill }, room: number): { Pill }
 			ready = first.ready,
 			say = first.say,
 			count = #pills,
+			done = first.done,
+			total = first.total,
 		},
 	}
 end

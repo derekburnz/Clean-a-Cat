@@ -34,6 +34,10 @@
 -- Switch pillBell (issue 1837, BellPillRules): in that strip the long build that finishes last has a small bell
 -- button after its pill (and its Finish now button), placed the same way. A picture, no words; the UI opens no
 -- prompt: BuildWindowController does on the press.
+--
+-- Switch buildProgress (issue 2609, Derek 2026-12-09: "have a progress bar for builds in the build menu of how much
+-- they are done so people can see it progressing"): a running build's pill has a thin pink bar under its time that
+-- fills as it builds (BuildTrackRules.done), gliding on each second. A picture of progress, no new words.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 
@@ -68,6 +72,11 @@ local FINISH_MIN = 132 -- real px: its picture and "Finish now" at the 14 px tex
 local FINISH_TOP, FINISH_BOTTOM = Color3.fromHex("8FD8FF"), Color3.fromHex("4FB3F0") -- the crate window's Robux blue
 
 local PIN_FLAG = "buildPin"
+local PROGRESS_FLAG = "buildProgress"
+local BAR_H = 8 -- design px: the progress bar under the time (buildProgress)
+local BAR_TRACK = Color3.fromHex("FFE3EE") -- blush, the white and pink look
+local BAR_FILL = Color3.fromHex("F0679C") -- pink
+local BAR_EDGE = Color3.fromHex("E3A1BD")
 -- (buildNudge, issue 1744, Derek 2026-12-04: "point them towards pressing complete on it") a finished build pinned in
 -- the Build window wears a gold edge and a paw that bobs toward it: one gentle pointer, a picture and no words, there
 -- only while the player has the Build window open to start something else. Nothing is pressed for them.
@@ -132,6 +141,42 @@ local function words(name: string, parent: Instance, size: number, order: number
 	Kit.minText(label)
 	label.Parent = parent
 	return label
+end
+
+local function progressOn(): boolean
+	return LiveFlags.isOn(PROGRESS_FLAG)
+end
+
+-- (buildProgress) Sets the bar's fill to the pill's share done, then glides it to where it will be a second on, so
+-- the once-a-second redraw reads as one smooth fill.
+local function fillBar(fill: Frame, pill: BuildTrackRules.Pill)
+	fill.Size = UDim2.fromScale(pill.done, 1)
+	local total = pill.total
+	if total == nil or Comfort.reducedMotion() then
+		return
+	end
+	local after = math.min(1, pill.done + 1 / total)
+	TweenService:Create(fill, TweenInfo.new(1, Enum.EasingStyle.Linear), { Size = UDim2.fromScale(after, 1) })
+		:Play()
+end
+
+-- (buildProgress) The bar under a running build's time, as the third line of the pill's words.
+local function drawBar(pill: BuildTrackRules.Pill, parent: Frame, scale: number)
+	local track = Instance.new("Frame")
+	track.Name = "Bar"
+	track.LayoutOrder = 3
+	track.BackgroundColor3 = BAR_TRACK
+	track.Size = UDim2.new(1, 0, 0, math.max(6, math.floor(BAR_H * scale + 0.5)))
+	Kit.corner(track, UDim.new(1, 0))
+	Kit.stroke(track, 1).Color = BAR_EDGE
+	local fill = Instance.new("Frame")
+	fill.Name = "Fill"
+	fill.BackgroundColor3 = BAR_FILL
+	fill.BorderSizePixel = 0
+	Kit.corner(fill, UDim.new(1, 0))
+	fill.Parent = track
+	fillBar(fill, pill)
+	track.Parent = parent
 end
 
 local function drawPill(
@@ -244,6 +289,9 @@ local function drawPill(
 	say.TextColor3 = if pill.ready then Kit.WHITE else Kit.INK_SOFT
 	Kit.shrinkToFit(say, saySize)
 	say.Text = if pill.ready then `✓ {pill.say}` else pill.say
+	if not pill.ready and pill.total ~= nil and progressOn() then
+		drawBar(pill, text, scale)
+	end
 
 	local key, ready = pill.key, pill.ready
 	button.Activated:Connect(function()
@@ -435,10 +483,13 @@ local function redrawPin(pills: { BuildTrackRules.Pill })
 			end
 		end
 	end
-	local key = `{height}:{width}:{room}:{rows}:{finishWidth}:{LiveFlags.isOn(NUDGE_FLAG)}`
+	local key = `{height}:{width}:{room}:{rows}:{finishWidth}:{LiveFlags.isOn(NUDGE_FLAG)}:{progressOn()}`
 	local shape = key
 	for _, pill in shownPills do
 		key ..= `|{pill.slot}:{pill.name}:{pill.say}:{pill.ready}`
+		if progressOn() then
+			key ..= `:{math.floor(pill.done * 200)}` -- (buildProgress) a long build's bar still moves between its minutes
+		end
 		shape ..= `|{pill.slot}:{pill.name}:{pill.ready}`
 		local offer = if pill.ready then nil else offers[pill.key]
 		if offer then
@@ -472,6 +523,11 @@ local function redrawPin(pills: { BuildTrackRules.Pill })
 			if button and say and say:IsA("TextLabel") then
 				(say :: TextLabel).Text = pill.say
 				button:SetAttribute("Says", `{pill.name}, {pill.say}`)
+			end
+			local bar = if text then text:FindFirstChild("Bar") else nil
+			local fill = if bar then bar:FindFirstChild("Fill") else nil
+			if fill and fill:IsA("Frame") then
+				fillBar(fill :: Frame, pill)
 			end
 		end
 		return
@@ -578,9 +634,12 @@ function redraw()
 			side.AbsolutePosition.Y + side.AbsoluteSize.Y + GAP - origin.Y
 		)
 	end
-	local key = `{height}:{width}`
+	local key = `{height}:{width}:{progressOn()}`
 	for _, pill in pills do
 		key ..= `|{pill.slot}:{pill.name}:{pill.say}:{pill.ready}`
+		if progressOn() then
+			key ..= `:{math.floor(pill.done * 200)}`
+		end
 	end
 	if key == drawn then
 		return
@@ -707,6 +766,7 @@ function BuildTracker.build(root: GuiObject, tapped: (key: string, ready: boolea
 			BuildTrackRules.FLAG,
 			PIN_FLAG,
 			NUDGE_FLAG,
+			PROGRESS_FLAG,
 			FinishPillRules.FLAG,
 			"finishNow",
 			FinishPillRules.WINDOW_FLAG,
