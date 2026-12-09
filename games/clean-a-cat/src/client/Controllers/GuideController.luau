@@ -22,12 +22,12 @@ local Remotes = require(Shared:WaitForChild("Remotes"))
 local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
 local UI = require(script.Parent.Parent:WaitForChild("UI"))
 local WorkerRules = require(Shared:WaitForChild("WorkerRules"))
-local UIFolder = (script.Parent.Parent :: Instance):WaitForChild("UI")
+local Client = script.Parent.Parent
 local Guide = {
 	-- (switch goArrow, issue 2640) the yellow arrow, and the windows whose buttons it points at
-	Arrow = require(UIFolder:WaitForChild("GuideArrow")),
-	Build = require(UIFolder:WaitForChild("BuildWindow")),
-	Pets = require(UIFolder:WaitForChild("PetsWindow")),
+	Arrow = require(Client:WaitForChild("UI"):WaitForChild("GuideArrow")),
+	Build = require(Client:WaitForChild("UI"):WaitForChild("BuildWindow")),
+	Pets = require(Client:WaitForChild("UI"):WaitForChild("PetsWindow")),
 }
 
 local GuideController = {}
