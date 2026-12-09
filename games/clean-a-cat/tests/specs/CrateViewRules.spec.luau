@@ -99,6 +99,10 @@ return function()
 			local sure = { filled = 9, total = 10, sure = true, text = "" }
 			expect(CrateViewRules.luckWords(sure)).to.equal("Next crate: Epic or better!")
 			expect(CrateViewRules.luckFill(sure)).to.equal(1)
+			expect(CrateViewRules.luckWordsShort(sure)).to.equal("Next is Epic!")
+			expect(
+				CrateViewRules.luckWordsShort({ filled = 6, total = 10, sure = false, text = "" })
+			).to.equal("Epic in 4")
 		end)
 	end)
 

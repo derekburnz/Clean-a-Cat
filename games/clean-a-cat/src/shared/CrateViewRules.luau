@@ -352,6 +352,14 @@ function CrateViewRules.luckWords(marks: LuckMarks): string
 	return if n == 1 then "Epic or better in 1 crate" else `Epic or better in {n} crates`
 end
 
+-- The same in the fewest words, for a narrow box (a small phone): "Epic in 4", "Next is Epic!".
+function CrateViewRules.luckWordsShort(marks: LuckMarks): string
+	if marks.sure then
+		return "Next is Epic!"
+	end
+	return `Epic in {marks.total - marks.filled}`
+end
+
 -- The bar's fill, 0 to 1: the crates opened since the last Epic or better, full when the next one is the sure one.
 function CrateViewRules.luckFill(marks: LuckMarks): number
 	if marks.sure or marks.total <= 0 then

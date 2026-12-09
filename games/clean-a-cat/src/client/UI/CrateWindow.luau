@@ -597,14 +597,30 @@ local function drawLuckBar(p: Parts, s: Sizes, marks: CrateViewRules.LuckMarks)
 	local inner = s.boxW - 20
 	local prize = if s.have >= 20 then 40 else 34
 	local trackH = math.max(14, math.floor(prize * 0.45))
-	local lineH = s.have + 4
+	-- (UI gate: "Epic or better in 10 crates" was cut in the box) one line where it fits; on a wide screen two
+	-- lines where it does not; on a phone, where the box has no height to spare, the fewest words ("Epic in 4")
+	local full = CrateViewRules.luckWords(marks)
+	local fullW = measure(full, s.have) + 4
+	local text, lines = full, 1
+	if fullW > inner then
+		if s.have >= 20 and fullW <= 2 * (inner - 12) then
+			lines = 2
+		else
+			text = CrateViewRules.luckWordsShort(marks)
+		end
+	end
+	local lineH = lines * (s.have + 4)
 	p.luck.Size = UDim2.new(1, 0, 0, lineH + 2 + prize)
 	local say = words("LuckLine", p.luck, s.have)
 	say.LayoutOrder = 1
 	say.Size = UDim2.new(1, 0, 0, lineH)
 	say.TextXAlignment = Enum.TextXAlignment.Center
-	say.Text = CrateViewRules.luckWords(marks)
-	Kit.shrinkToFit(say, s.have)
+	say.Text = text
+	if lines == 1 then
+		Kit.shrinkToFit(say, s.have)
+	else
+		say.TextWrapped = true
+	end
 	local row = frame("LuckRow", p.luck)
 	row.LayoutOrder = 2
 	row.Size = UDim2.fromOffset(inner, prize)
