@@ -16,10 +16,12 @@ SaleRules.FLAG = "launchSale"
 SaleRules.LABEL = "Launch sale: 50% off"
 
 -- Robux, by Passes key: 2x then 3x Coins is the cheap ladder (issue 2357, Derek 2026-12-08: 2x Coins "at least 10
--- robux"; 3x 39, 19 on the sale; 4x Coins 79 comes with its own switch, docs/design/clean-a-cat/coin-ladder.md).
+-- robux"; 3x 39, 19 on the sale; 4x Coins 79, 39 on the sale, offered with its own switch quadCoins, issue 2368;
+-- docs/design/clean-a-cat/features/coin-ladder.md).
 SaleRules.REGULAR_PASSES = table.freeze({
 	DoubleCoins = 10,
 	TripleCoins = 39,
+	QuadCoins = 79,
 	SecondBuilder = 299,
 	GoldenSponge = 99,
 	Lou = 249,
