@@ -2,7 +2,8 @@
 -- SettingsController: applies the Settings card (UI/Settings, switch settingsCard, #230). The Music and Sounds sliders
 -- set the SoundGroup levels through Audio; Less screen shake and Less sparkle go to UI/Comfort, so every screen and
 -- effect that asks Comfort.reducedMotion() or Comfort.lessSparkle() calms down; the HUD size goes to UI/HudSize (issue
--- 2216). If the switch goes off, everything goes back to the defaults.
+-- 2216). If the switch goes off, everything goes back to the defaults. (musicPlayer, issue 2514) The Songs row's
+-- skip, pick and shuffle go to Audio, and Audio's song goes back to the row.
 -- (switch saveSettings, issue 2316) The values are kept in the save: the server's PlayerSettings on join is applied
 -- and drawn on the card unless the player already changed one this visit, and a change is sent with
 -- RequestSaveSettings once the player stops for SettingsRules.SAVE_QUIET seconds (a slider being dragged sends once,
@@ -82,7 +83,37 @@ function SettingsController.onLoaded(fn: (SettingsRules.Settings) -> ())
 	table.insert(loadedListeners, fn)
 end
 
+-- (musicPlayer, issue 2514) The Songs row: shows what Audio plays and hands its three buttons to Audio.
+local MUSIC_FLAG = "musicPlayer"
+local function startMusicPlayer()
+	local SettingsCard = require(Client:WaitForChild("UI"):WaitForChild("Settings")) :: any
+	local function show()
+		SettingsCard.setMusic(if LiveFlags.isOn(MUSIC_FLAG) then Audio.music() else nil)
+	end
+	Audio.onMusicChanged(show)
+	SettingsCard.onMusic(function(action: string, value: any)
+		if not LiveFlags.isOn(MUSIC_FLAG) then
+			return
+		end
+		if action == "skip" then
+			Audio.skip()
+		elseif action == "pick" and type(value) == "string" then
+			Audio.pickTrack(value)
+		elseif action == "shuffle" and type(value) == "boolean" then
+			Audio.setShuffle(value)
+		end
+	end)
+	local function follow()
+		Audio.allowPlayer(LiveFlags.isOn(MUSIC_FLAG))
+		show()
+	end
+	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. MUSIC_FLAG)
+		:Connect(follow)
+	follow()
+end
+
 function SettingsController.Start()
+	startMusicPlayer()
 	UI.onSettingsChanged(function(settings: SettingsRules.Settings)
 		if not LiveFlags.isOn(FLAG) then
 			return

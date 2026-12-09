@@ -25,7 +25,7 @@ local TRACKS: { Track } = {
 	{ id = "spaMusicB", name = "Fluff and Fold", kind = "spa" },
 	{ id = "xmasBells", name = "Jingle Bells", kind = "xmas" },
 	{ id = "xmasHalls", name = "Deck the Halls", kind = "xmas" },
-	{ id = "xmasWish", name = "We Wish You a Merry Christmas", kind = "xmas" },
+	{ id = "xmasWish", name = "Merry Christmas", kind = "xmas" },
 	{ id = "xmasNight", name = "Silent Night", kind = "xmas" },
 }
 Playlist.TRACKS = table.freeze(TRACKS)
