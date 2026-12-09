@@ -238,21 +238,20 @@ GINGER_Y = (YL - 0.25, YL - 0.07)            # from in front of a tier's kick pl
 
 def _ginger_front(b, a, c):
     """xmas.gingerbread_front for this counter: a caramel slab on the lobby face with white icing zigzags along its
-    top and bottom and two candy buttons, deep enough to hold a tier's lobby front inside it. The game stands a
-    theme at SpotWallpaper, which is on the floor, so z 0 here is the floor (xmas.py's own fronts are built from
-    plot.FLOOR and stand half a stud high in the game)."""
+    top and bottom and two candy buttons, deep enough to hold a tier's lobby front inside it. Built in the plot's frame like
+    every theme (heights from plot.FLOOR): with the switch themeFloor the game stands a theme there (issue 2613)."""
     w = c - a - 0.3
     xm = (a + c) / 2
     yf = GINGER_Y[0]
-    _box(b, xm - w / 2, xm + w / 2, yf, GINGER_Y[1], 0.35, 2.15, "caramel_wood")
-    for row, z in enumerate((2.02, 0.48)):
+    _box(b, xm - w / 2, xm + w / 2, yf, GINGER_Y[1], FLOOR + 0.35, FLOOR + 2.15, "caramel_wood")
+    for row, z in enumerate((FLOOR + 2.02, FLOOR + 0.48)):
         m = int(w // 0.36)
         for j in range(m):
             x = xm - (m - 1) * 0.18 + 0.36 * j
             b.box((x, yf - 0.02 - 0.003 * row, z), (0.2, 0.06, 0.2), "offwhite", bevel=False,
                   rot=Matrix.Rotation(math.radians(45), 3, "Y"))
     for j, sw in enumerate(("spa_bubblegum", "spa_mint")):
-        b.sphere((xm + (j - 0.5) * 1.2, yf - 0.02, 1.25), 0.16, sw, segments=8, rings=5, scale=(1.0, 0.6, 1.0))
+        b.sphere((xm + (j - 0.5) * 1.2, yf - 0.02, FLOOR + 1.25), 0.16, sw, segments=8, rings=5, scale=(1.0, 0.6, 1.0))
 
 
 def build_gingerbread(mat):
