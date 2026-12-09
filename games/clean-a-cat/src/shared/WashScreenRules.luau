@@ -51,6 +51,67 @@ WashScreenRules.CLEAR_FLAG = "washClear"
 WashScreenRules.HIDE_ATTRIBUTE = "WashHide"
 WashScreenRules.KEEP_LONGEST = 12
 
+-- Switch washStage (issue 2619, Derek on dev, 2026-12-09: "can still see the water from helper guns and sometimes
+-- helper phase in and out of minigame is it possible to make the minigame happen in entire different scene/area").
+-- The wash room becomes a stage of its own: nothing from the spa that moves shows on it, wherever it stands.
+--   helper effects  Every effects folder and Terrain attachment named CleanACat_Fx* counted as the wash's own, so a
+--                   helper's water line (a Beam on Terrain), its tool and its puffs were never hidden or switched off.
+--                   With the switch a name in FOREIGN_FX, or one that starts with FOREIGN_FX_PREFIX, is not the
+--                   wash's (washFx), and its effects go off wherever they are.
+--   figures         A helper (CleanACat_NPC_Staff_*) is a plain model in the plot, so it was only hidden by the
+--                   room's look every SEAL_REFRESH seconds and kept when it walked within KEEP of the tub: it phased
+--                   in and out. With the switch every figure (a model named with a FIGURE_PREFIXES prefix, a folder
+--                   in FIGURE_FOLDERS, any Humanoid or AnimationController model, another player) is hidden at once
+--                   and every frame wherever it stands, the tub included.
+--   fades           A part the room hid is hidden again the moment other code writes its LocalTransparencyModifier
+--                   (a carry's fade in, a figure's show), so it never shows for a frame.
+WashScreenRules.STAGE_FLAG = "washStage"
+WashScreenRules.FX_PREFIX = "CleanACat_Fx"
+WashScreenRules.FOREIGN_FX_PREFIX = "CleanACat_Fx_Helper" -- HelperWash: tool, tip, puff, water, water end
+WashScreenRules.FOREIGN_FX = table.freeze({
+	CleanACat_Fx_CounterCrate = true,
+	CleanACat_Fx_CatWalkOut = true,
+	CleanACat_Fx_CatGoingHome = true,
+	CleanACat_Fx_Leaving = true,
+	CleanACat_Fx_WorkerBar = true,
+	CleanACat_Fx_Zzz = true,
+}) :: { [string]: boolean }
+WashScreenRules.FIGURE_PREFIXES = table.freeze({
+	"CleanACat_NPC_", -- helpers, customers, the builder, Jo
+	"CleanACat_Cat_", -- the counter cats, helpers' cats, a helper's carried cat
+}) :: { string }
+WashScreenRules.FIGURE_FOLDERS = table.freeze({
+	CleanACat_FetchHeld = true, -- HelperFetchController's held copy
+	GroupStandHop = true, -- GroupStandController's hopping copy
+}) :: { [string]: boolean }
+
+-- Is a Workspace or Terrain child named `name` one of the wash's own effects? With `stage` (switch washStage) a
+-- helper's or another figure's effects are not.
+function WashScreenRules.washFx(name: string, stage: boolean): boolean
+	local prefix = WashScreenRules.FX_PREFIX
+	if string.sub(name, 1, #prefix) ~= prefix then
+		return false
+	end
+	if not stage then
+		return true
+	end
+	local foreign = WashScreenRules.FOREIGN_FX_PREFIX
+	return string.sub(name, 1, #foreign) ~= foreign and not WashScreenRules.FOREIGN_FX[name]
+end
+
+-- (washStage) Is a model or folder named `name` a figure, by its name alone?
+function WashScreenRules.figureName(name: string): boolean
+	if WashScreenRules.FIGURE_FOLDERS[name] then
+		return true
+	end
+	for _, prefix in WashScreenRules.FIGURE_PREFIXES do
+		if string.sub(name, 1, #prefix) == prefix then
+			return true
+		end
+	end
+	return false
+end
+
 -- The placeholder's look: Bubble Pastel teal walls, a lighter floor.
 WashScreenRules.WALL_COLOR = Color3.fromRGB(168, 224, 226)
 WashScreenRules.FLOOR_COLOR = Color3.fromRGB(226, 246, 244)
