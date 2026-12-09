@@ -47,7 +47,7 @@ local function makeFront(
 	tier: number?,
 	pivot: CFrame
 ): Model
-	local front = asset:Clone()
+	local front = asset:Clone() :: Model
 	front.Name = `{WinterLayerRules.SPA_FRONT_PREFIX}{slot}`
 	front:SetAttribute(WinterLayerRules.SHOWN_ATTRIBUTE, WinterLayerRules.frontKey(owned, tier))
 	local hidden: { Instance } = {}
