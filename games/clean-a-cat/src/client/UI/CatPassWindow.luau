@@ -647,7 +647,8 @@ local function redraw()
 		levels = #columns,
 		height = s.info,
 		text = s.infoText,
-		lineText = s.infoLine,
+		-- the sentence only on a tall screen: on a Fire 7 (600 px) its room would shrink the window under the tap size
+		lineText = if sceneFits then s.infoLine else 0,
 		gap = s.gap,
 	})
 
