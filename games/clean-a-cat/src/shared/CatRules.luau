@@ -83,7 +83,30 @@ CatRules.MORE_TIERS = table.freeze({
 		}),
 	}),
 }) :: { Tier }
--- A tier number says which table it is from: 1 to #TIERS is TIERS, and the same step of MORE_TIERS is #TIERS higher.
+-- (switch payBalance, issue 2620) Derek on 2026-12-09, after playing dev: customers feel "almost always
+-- common/uncommons", so he wants "more variety of rarity cats". With rareMore a new spa still sends Common or Uncommon
+-- 76.5 times in 100. These tables make that 66 at a new spa, 61 and 55 at the later tiers, with a Legendary 5, 6 and
+-- 7 in 100 (was 3, 3.5 and 4.5). Every rarer chance is at least the step before's, and the Rare or better share is
+-- above rareMore's at every step. The switch wins over rareMore; the stars a tier starts at do not change. Nothing
+-- paid changes these. Pay comes down for the rarer cats at the same time (BALANCED_PAY), so the coins an hour stay
+-- about where they were.
+CatRules.BALANCE_FLAG = "payBalance"
+CatRules.MIX_TIERS = table.freeze({
+	table.freeze({
+		stars = 0,
+		chances = table.freeze({ Common = 36, Uncommon = 30, Rare = 20, Epic = 9, Legendary = 5 }),
+	}),
+	table.freeze({
+		stars = 15,
+		chances = table.freeze({ Common = 31, Uncommon = 30, Rare = 22, Epic = 11, Legendary = 6 }),
+	}),
+	table.freeze({
+		stars = 40,
+		chances = table.freeze({ Common = 25, Uncommon = 30, Rare = 25, Epic = 13, Legendary = 7 }),
+	}),
+}) :: { Tier }
+-- A tier number says which table it is from: 1 to #TIERS is TIERS, and the same step of MORE_TIERS is #TIERS higher
+-- (and of MIX_TIERS, payBalance's, 2 x #TIERS higher).
 -- The server works it out once (tierFor with the switches) and the board, the Index, the line and the rolls all read
 -- that one number, so a shown chance is the rolled one whichever way the switch stands.
 CatRules.TIER_ATTRIBUTE = "ChanceTier" -- Player attribute the server sets, so the board shows the player's tier
@@ -340,6 +363,22 @@ CatRules.PAY = table.freeze({
 	Special = table.freeze({ coins = 120, tip = 20, stars = 5 }), -- tuning pay.base.Special and pay.tip
 }) :: { [string]: Pay }
 
+-- (switch payBalance, issue 2620) Derek on 2026-12-09: a normal cat "will give like 200 and then special just boom 2k
+-- and everything else feels useless tune it down a bit". A special visitor's cat is always dirt level 4 (x2), so at
+-- 120 its wash line was about 19 times a Common's (240 + 20 tip against about 12 + 2); with the flat parts every card
+-- has (bow, built stations) that read about 10 times on the card. At 55 it is about 5 times a Common and a bit over a
+-- Legendary. Rare, Epic and Legendary come down too, as payBalance sends more of them (MIX_TIERS): the average cat at
+-- a new spa pays about what it did, and an 11 minute stretch with one special visitor pays about 4% less. Stars do
+-- not change.
+CatRules.BALANCED_PAY = table.freeze({
+	Common = table.freeze({ coins = 10, tip = 2, stars = 1 }),
+	Uncommon = table.freeze({ coins = 15, tip = 3, stars = 1 }),
+	Rare = table.freeze({ coins = 24, tip = 5, stars = 2 }),
+	Epic = table.freeze({ coins = 35, tip = 7, stars = 3 }),
+	Legendary = table.freeze({ coins = 50, tip = 10, stars = 5 }),
+	Special = table.freeze({ coins = 55, tip = 11, stars = 5 }),
+}) :: { [string]: Pay }
+
 -- Station that each need takes; a need whose station is not built shows locked.
 CatRules.NEED_STATION = table.freeze({
 	mud = "Tub",
@@ -417,13 +456,15 @@ function CatRules.tierFor(stars: number, isOn: ((flag: string) -> boolean)?): nu
 			tier = index
 		end
 	end
-	if isOn ~= nil and isOn(CatRules.RARE_MORE_FLAG) then
+	if isOn ~= nil and isOn(CatRules.BALANCE_FLAG) then
+		tier += 2 * #CatRules.TIERS -- (payBalance) the same step of MIX_TIERS; it wins over rareMore
+	elseif isOn ~= nil and isOn(CatRules.RARE_MORE_FLAG) then
 		tier += #CatRules.TIERS -- (rareMore) the same step of MORE_TIERS
 	end
 	return tier
 end
 
--- A tier number made safe: a whole number within TIERS and MORE_TIERS, else tier 1. For a value read from an
+-- A tier number made safe: a whole number within TIERS, MORE_TIERS and MIX_TIERS, else tier 1. For a value read from an
 -- attribute.
 function CatRules.cleanTier(raw: unknown): number
 	if
@@ -431,7 +472,7 @@ function CatRules.cleanTier(raw: unknown): number
 		or raw ~= raw
 		or raw % 1 ~= 0
 		or raw < 1
-		or raw > #CatRules.TIERS + #CatRules.MORE_TIERS
+		or raw > #CatRules.TIERS + #CatRules.MORE_TIERS + #CatRules.MIX_TIERS
 	then
 		return 1
 	end
@@ -443,9 +484,12 @@ function CatRules.tierStep(tier: number?): number
 	return (CatRules.cleanTier(tier) - 1) % #CatRules.TIERS + 1
 end
 
--- The tier's own entry: TIERS', or (rareMore) MORE_TIERS' for a number past #TIERS.
+-- The tier's own entry: TIERS', (rareMore) MORE_TIERS' for a number past #TIERS, or (payBalance) MIX_TIERS' past both.
 function CatRules.tierEntry(tier: number?): Tier
 	local clean = CatRules.cleanTier(tier)
+	if clean > #CatRules.TIERS + #CatRules.MORE_TIERS then
+		return CatRules.MIX_TIERS[clean - #CatRules.TIERS - #CatRules.MORE_TIERS]
+	end
 	if clean > #CatRules.TIERS then
 		return CatRules.MORE_TIERS[clean - #CatRules.TIERS]
 	end
@@ -712,7 +756,13 @@ end
 
 -- What `name` pays. A cat not on the roster pays like a common one.
 function CatRules.pay(name: string): Pay
-	return CatRules.PAY[CatRules.rarityOf(name) or "Common"]
+	return CatRules.payFor(name, LiveFlags.isOn)
+end
+
+-- What `name` pays: BALANCED_PAY while payBalance is on (`isOn`), else PAY. Pure, for the specs.
+function CatRules.payFor(name: string, isOn: (flag: string) -> boolean): Pay
+	local rows = if isOn(CatRules.BALANCE_FLAG) then CatRules.BALANCED_PAY else CatRules.PAY
+	return rows[CatRules.rarityOf(name) or "Common"]
 end
 
 return table.freeze(CatRules)

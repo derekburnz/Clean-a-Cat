@@ -1,0 +1,656 @@
+--!strict
+-- TownGiftRoll: the town gift's roll pop-up (switch townGifts; issues 2562 and 2563). Derek, 2026-12-09: "mainly focus
+-- on the reward that they get, make it do a rolling animation into a pop-up with some clean, good-looking visual
+-- effects and animations", "They can see the possibilities. If they click info".
+--   * Roll: a white and pink card pops in; a strip of reward cards slides fast under a pink marker, slows and clicks
+--     onto the reward the server already rolled and paid (TownGiftRules.strip: the cards beside it are never rarer,
+--     so there is no near miss). A tap speeds it to the end.
+--   * Reveal: the strip gives way to the reward big on turning rays in its rarity's colour, a sparkle burst, its name
+--     and rarity, and a green tick button. How many gifts are left today shows at the bottom with a gift picture.
+--   * Info: the (%) button in the band opens every reward with its picture and chance (TownGiftRules.oddsRows), the
+--     same table the server rolls with; X goes back.
+-- Opens only after the player's own pickup; closes on the tick, a tap on the dim after the reveal, or by itself
+-- AUTO_CLOSE seconds after the reveal while the info is shut. Reduced Motion: no slide and still rays.
+-- The white and pink look (issue 2543): cream body, pink band, berry brown outline, no purple. Nothing here buys.
+--
+--   TownGiftRoll.play(reward, left)   queues one pop-up; plays now when none is showing
+--   TownGiftRoll.pose(reward, left, pose) / TownGiftRoll.clear()   the UI gate's still moments and its close
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+local Workspace = game:GetService("Workspace")
+
+local TownGiftRules =
+	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("TownGiftRules"))
+
+local Comfort = require(script.Parent:WaitForChild("Comfort"))
+local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
+local Kit = require(script.Parent:WaitForChild("Kit"))
+local Pop = require(script.Parent.Parent:WaitForChild("Effects"):WaitForChild("Pop"))
+local Portraits = require(script.Parent:WaitForChild("Portraits"))
+
+local TownGiftRoll = {}
+
+-- design px
+local CARD_W, CARD_H = 560, 410
+local TOP_ROOM = 62 -- px over the card for Roblox's top bar
+local BUTTON = 60 -- design px: round buttons stay 44 real px at the smallest scale
+local BAND_H = 66
+local WINDOW_W, WINDOW_H = 520, 176
+local TILE_W, TILE_H = 124, 152
+local GAP = 12
+local STRIP = 40 -- cards in the strip
+local STOP = 34 -- the card it lands on
+local ROLL_SECONDS = 4.2
+local SETTLE = 0.3
+local AUTO_CLOSE = 8
+local RAYS = 12
+local SPARKS = 22
+local DIM = 0.45
+local DISPLAY_ORDER = 47
+
+local CREAM = Color3.fromHex("FFF8F3")
+local PINK = Color3.fromHex("FF8FB8")
+local PINK_DEEP = Color3.fromHex("F2628F")
+local BERRY = Color3.fromHex("5A2B36") -- the warm dark outline in place of purple
+local GREEN = Color3.fromHex("3FA868")
+
+export type Pose = "roll" | "reveal" | "odds"
+
+local queue: { { reward: TownGiftRules.Reward, left: number } } = {}
+local showing = false
+local current: ScreenGui? = nil
+
+local function frame(
+	name: string,
+	parent: Instance,
+	size: UDim2,
+	position: UDim2,
+	color: Color3?
+): Frame
+	local f = Instance.new("Frame")
+	f.Name = name
+	f.Size = size
+	f.Position = position
+	f.BorderSizePixel = 0
+	if color then
+		f.BackgroundColor3 = color
+	else
+		f.BackgroundTransparency = 1
+	end
+	f.Parent = parent
+	return f
+end
+
+local function words(
+	name: string,
+	parent: Instance,
+	text: string,
+	size: number,
+	color: Color3
+): TextLabel
+	local label = Instance.new("TextLabel")
+	label.Name = name
+	label.BackgroundTransparency = 1
+	label.Font = Kit.FONT
+	label.Text = text
+	label.TextColor3 = color
+	label.TextSize = size
+	label.Parent = parent
+	return label
+end
+
+-- The picture of a reward in `holder`: a pet's portrait, else its HUD icon.
+local function picture(pet: string?, icon: string, rarity: string, holder: GuiObject)
+	if pet then
+		Portraits.draw(pet, rarity, holder, true)
+	else
+		Icons.draw(icon, holder)
+	end
+end
+
+local function tile(reward: TownGiftRules.Reward, parent: Instance, index: number): Frame
+	local box = frame(
+		`Tile{index}`,
+		parent,
+		UDim2.fromOffset(TILE_W, TILE_H),
+		UDim2.fromOffset((index - 1) * (TILE_W + GAP), (WINDOW_H - TILE_H) / 2),
+		Kit.WHITE
+	)
+	Kit.corner(box, UDim.new(0, 16))
+	local edge = Kit.stroke(box, 4)
+	edge.Color = Kit.RARITY[reward.rarity] or BERRY
+	local glow = Instance.new("UIGradient")
+	glow.Color =
+		ColorSequence.new(Kit.WHITE, (Kit.RARITY[reward.rarity] or Kit.WHITE):Lerp(Kit.WHITE, 0.7))
+	glow.Rotation = 90
+	glow.Parent = box
+	local pic = frame("Pic", box, UDim2.fromOffset(84, 84), UDim2.new(0.5, -42, 0, 12))
+	picture(reward.pet, reward.icon, reward.rarity, pic)
+	local name = words("Name", box, reward.text, 19, BERRY)
+	name.AnchorPoint = Vector2.new(0.5, 1)
+	name.Position = UDim2.new(0.5, 0, 1, -10)
+	name.Size = UDim2.new(1, -12, 0, 40)
+	name.TextWrapped = true
+	name.TextScaled = true
+	local fit = Instance.new("UITextSizeConstraint")
+	fit.MaxTextSize = 19
+	fit.MinTextSize = 12
+	fit.Parent = name
+	return box
+end
+
+local function roundButton(name: string, parent: Instance, side: number, fill: Color3): TextButton
+	local button = Instance.new("TextButton")
+	button.Name = name
+	button.Text = ""
+	button.AutoButtonColor = true
+	button.Size = UDim2.fromOffset(side, side)
+	button.BackgroundColor3 = fill
+	button.Parent = parent
+	Kit.corner(button, UDim.new(1, 0))
+	local rim = Kit.stroke(button, 3)
+	rim.Color = BERRY
+	rim.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	return button
+end
+
+-- The info card over the pop-up: every reward, its picture and chance. Returns the card (hidden).
+local function oddsCard(card: Frame): Frame
+	local sheet = frame("Odds", card, UDim2.fromScale(1, 1), UDim2.fromOffset(0, 0), CREAM)
+	sheet.ZIndex = 20
+	sheet.Visible = false
+	Kit.corner(sheet, UDim.new(0, 24))
+	local band = frame("Band", sheet, UDim2.new(1, 0, 0, BAND_H), UDim2.fromOffset(0, 0), PINK)
+	Kit.corner(band, UDim.new(0, 24))
+	local title = Kit.outlined("Title", band)
+	title.Text = "What's inside"
+	title.TextSize = 32
+	title.AnchorPoint = Vector2.new(0, 0.5)
+	title.Position = UDim2.new(0, 22, 0.5, 0)
+	local outline = title:FindFirstChildOfClass("UIStroke") :: UIStroke?
+	if outline then
+		outline.Color = BERRY
+	end
+	local close = roundButton("Close", band, BUTTON, Color3.fromHex("F23D4F"))
+	close.AnchorPoint = Vector2.new(1, 0.5)
+	close.Position = UDim2.new(1, -14, 0.5, 0)
+	local x = Kit.outlined("X", close)
+	x.Text = "X"
+	x.TextSize = 28
+	x.AnchorPoint = Vector2.new(0.5, 0.5)
+	x.Position = UDim2.fromScale(0.5, 0.5)
+	close.Activated:Connect(function()
+		sheet.Visible = false
+	end)
+	local list =
+		frame("List", sheet, UDim2.new(1, -32, 1, -BAND_H - 16), UDim2.fromOffset(16, BAND_H + 8))
+	local layout = Instance.new("UIListLayout")
+	layout.Padding = UDim.new(0, 2)
+	layout.SortOrder = Enum.SortOrder.LayoutOrder
+	layout.Parent = list
+	for index, row in TownGiftRules.oddsRows() do
+		local line =
+			frame(`Row{index}`, list, UDim2.new(1, 0, 0, 42), UDim2.fromOffset(0, 0), Kit.WHITE)
+		line.LayoutOrder = index
+		Kit.corner(line, UDim.new(0, 12))
+		local edge = Kit.stroke(line, 2)
+		edge.Color = Kit.RARITY[row.rarity] or BERRY
+		local bar = frame(
+			"Bar",
+			line,
+			UDim2.new(0, 8, 1, -12),
+			UDim2.fromOffset(6, 6),
+			Kit.RARITY[row.rarity]
+		)
+		Kit.corner(bar, UDim.new(1, 0))
+		local pic = frame("Pic", line, UDim2.fromOffset(36, 36), UDim2.fromOffset(20, 3))
+		picture(row.pet, row.icon, row.rarity, pic)
+		local name = words("Name", line, row.text, 22, BERRY)
+		name.TextXAlignment = Enum.TextXAlignment.Left
+		name.Position = UDim2.fromOffset(70, 0)
+		name.Size = UDim2.new(1, -170, 1, 0)
+		local chance = words("Chance", line, row.chance, 26, BERRY)
+		chance.TextXAlignment = Enum.TextXAlignment.Right
+		chance.AnchorPoint = Vector2.new(1, 0)
+		chance.Position = UDim2.new(1, -14, 0, 0)
+		chance.Size = UDim2.new(0, 90, 1, 0)
+	end
+	return sheet
+end
+
+local function tween(
+	object: Instance,
+	seconds: number,
+	goal: { [string]: any },
+	style: Enum.EasingStyle?
+)
+	local t = TweenService:Create(
+		object,
+		TweenInfo.new(seconds, style or Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+		goal
+	)
+	t:Play()
+	return t
+end
+
+-- Sparkles fly out from the middle of `holder` and fade.
+local function sparkle(holder: Frame, color: Color3)
+	if Comfort.lessSparkle() then
+		return
+	end
+	local random = Random.new()
+	for index = 1, SPARKS do
+		local spark =
+			frame(`Spark{index}`, holder, UDim2.fromOffset(12, 12), UDim2.fromScale(0.5, 0.5))
+		spark.AnchorPoint = Vector2.new(0.5, 0.5)
+		spark.BackgroundTransparency = 0
+		spark.BackgroundColor3 = if index % 3 == 0
+			then Kit.WHITE
+			elseif index % 3 == 1 then PINK
+			else color
+		spark.Rotation = 45
+		spark.ZIndex = 12
+		local angle = (index / SPARKS) * math.pi * 2 + random:NextNumber() * 0.3
+		local reach = 150 + random:NextNumber() * 90
+		local side = 6 + random:NextNumber() * 10
+		spark.Size = UDim2.fromOffset(side, side)
+		tween(spark, 0.7 + random:NextNumber() * 0.3, {
+			Position = UDim2.new(0.5, math.cos(angle) * reach, 0.5, math.sin(angle) * reach),
+			BackgroundTransparency = 1,
+			Rotation = 45 + random:NextNumber() * 180,
+		})
+	end
+end
+
+-- `pose` (the UI gate only): "roll", "reveal" or "odds" draws that moment held still, with a fixed strip.
+local function play(reward: TownGiftRules.Reward, left: number, finished: () -> (), pose: Pose?)
+	local still = pose ~= nil or Comfort.reducedMotion()
+	local screen = Instance.new("ScreenGui")
+	screen.Name = "CleanACat_TownGiftRoll"
+	screen.DisplayOrder = DISPLAY_ORDER
+	screen.IgnoreGuiInset = true
+	screen.ScreenInsets = Enum.ScreenInsets.None
+	screen.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+	screen.ResetOnSpawn = false
+	screen.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
+	current = screen
+
+	local dim = Instance.new("TextButton")
+	dim.Name = "Dim"
+	dim.Text = ""
+	dim.AutoButtonColor = false
+	dim.Size = UDim2.fromScale(1, 1)
+	dim.BackgroundColor3 = Color3.new(0, 0, 0)
+	dim.BackgroundTransparency = 1
+	dim.Parent = screen
+	tween(dim, 0.2, { BackgroundTransparency = DIM })
+
+	local card =
+		frame("Card", screen, UDim2.fromOffset(CARD_W, CARD_H), UDim2.fromScale(0.5, 0.5), CREAM)
+	card.AnchorPoint = Vector2.new(0.5, 0.5)
+	Kit.corner(card, UDim.new(0, 24))
+	local rim = Kit.stroke(card, 4)
+	rim.Color = BERRY
+	local scale = Instance.new("UIScale")
+	local fitScale = Kit.screenScale()
+	scale.Scale = if pose then fitScale else fitScale * Pop.FROM
+	scale.Parent = card
+	-- the card's middle: the screen's middle, lowered on a short screen so its top clears Roblox's top bar
+	local camera = Workspace.CurrentCamera
+	local tall = if camera then camera.ViewportSize.Y else 720
+	card.Position = UDim2.new(0.5, 0, 0, math.max(tall / 2, TOP_ROOM + CARD_H * fitScale / 2))
+
+	-- the band: a gift picture and "Gift!", the odds button at the right
+	local band = frame("Band", card, UDim2.new(1, 0, 0, BAND_H), UDim2.fromOffset(0, 0), PINK)
+	Kit.corner(band, UDim.new(0, 24))
+	local shine = Instance.new("UIGradient")
+	shine.Color = ColorSequence.new(PINK, PINK_DEEP)
+	shine.Rotation = 90
+	shine.Parent = band
+	local giftPic = frame("Gift", band, UDim2.fromOffset(48, 48), UDim2.fromOffset(16, 9))
+	Icons.draw("Gift", giftPic)
+	local title = Kit.outlined("Title", band)
+	title.Text = "Gift!"
+	title.TextSize = 34
+	title.AnchorPoint = Vector2.new(0, 0.5)
+	title.Position = UDim2.new(0, 74, 0.5, 0)
+	local titleRim = title:FindFirstChildOfClass("UIStroke") :: UIStroke?
+	if titleRim then
+		titleRim.Color = BERRY
+	end
+	local info = roundButton("Info", band, BUTTON, Kit.WHITE)
+	info.AnchorPoint = Vector2.new(1, 0.5)
+	info.Position = UDim2.new(1, -14, 0.5, 0)
+	local infoPic = frame("Pic", info, UDim2.fromScale(0.72, 0.72), UDim2.fromScale(0.14, 0.14))
+	Icons.draw(Icons.oddsIcon(), infoPic)
+	local sheet = oddsCard(card)
+	info.Activated:Connect(function()
+		sheet.Visible = true
+	end)
+
+	-- the strip window, its marker and the strip
+	local window = frame(
+		"Window",
+		card,
+		UDim2.fromOffset(WINDOW_W, WINDOW_H),
+		UDim2.fromOffset((CARD_W - WINDOW_W) / 2, BAND_H + 22),
+		Color3.fromHex("FFE6EF")
+	)
+	window.ClipsDescendants = true
+	Kit.corner(window, UDim.new(0, 18))
+	local fade = Instance.new("UIGradient")
+	fade.Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 0.6),
+		NumberSequenceKeypoint.new(0.15, 0),
+		NumberSequenceKeypoint.new(0.85, 0),
+		NumberSequenceKeypoint.new(1, 0.6),
+	})
+	fade.Parent = window
+	local random = if pose then Random.new(1) else Random.new()
+	local ids = TownGiftRules.strip(reward, STRIP, STOP, function()
+		return random:NextNumber()
+	end)
+	local row = frame(
+		"Row",
+		window,
+		UDim2.fromOffset(STRIP * (TILE_W + GAP), WINDOW_H),
+		UDim2.fromOffset(0, 0)
+	)
+	local tiles: { Frame } = {}
+	for index, id in ids do
+		local entry = TownGiftRules.byId(id) or reward
+		tiles[index] = tile(entry, row, index)
+	end
+	local marker = frame(
+		"Marker",
+		card,
+		UDim2.fromOffset(TILE_W + 14, TILE_H + 14),
+		UDim2.new(0.5, 0, 0, BAND_H + 22 + WINDOW_H / 2)
+	)
+	marker.AnchorPoint = Vector2.new(0.5, 0.5)
+	marker.ZIndex = 5
+	Kit.corner(marker, UDim.new(0, 20))
+	local markRim = Kit.stroke(marker, 5)
+	markRim.Color = PINK_DEEP
+	local markScale = Instance.new("UIScale")
+	markScale.Parent = marker
+	for _, top in { true, false } do
+		local notch = frame(
+			if top then "NotchTop" else "NotchBottom",
+			marker,
+			UDim2.fromOffset(20, 20),
+			UDim2.new(0.5, 0, if top then 0 else 1, if top then -6 else 6),
+			PINK_DEEP
+		)
+		notch.AnchorPoint = Vector2.new(0.5, 0.5)
+		notch.Rotation = 45
+		notch.ZIndex = 6
+	end
+
+	-- the reveal (hidden until the strip stops)
+	local reveal = frame("Reveal", card, UDim2.new(1, 0, 0, 300), UDim2.fromOffset(0, BAND_H))
+	reveal.Visible = false
+	reveal.ZIndex = 8
+	local color = Kit.RARITY[reward.rarity] or PINK
+	local rays = frame("Rays", reveal, UDim2.fromOffset(300, 300), UDim2.new(0.5, 0, 0, 108))
+	rays.AnchorPoint = Vector2.new(0.5, 0.5)
+	for index = 1, RAYS do
+		local ray =
+			frame(`Ray{index}`, rays, UDim2.fromScale(0.09, 0.5), UDim2.fromScale(0.5, 0.5), color)
+		ray.AnchorPoint = Vector2.new(0.5, 1)
+		ray.Rotation = (index - 1) * 360 / RAYS
+		ray.BackgroundTransparency = 0.55
+		local taper = Instance.new("UIGradient")
+		taper.Transparency = NumberSequence.new(1, 0.1)
+		taper.Rotation = 90
+		taper.Parent = ray
+	end
+	local big =
+		frame("Prize", reveal, UDim2.fromOffset(150, 150), UDim2.new(0.5, 0, 0, 108), Kit.WHITE)
+	big.AnchorPoint = Vector2.new(0.5, 0.5)
+	big.ZIndex = 10
+	Kit.corner(big, UDim.new(0, 26))
+	local bigRim = Kit.stroke(big, 6)
+	bigRim.Color = color
+	local bigPic = frame("Pic", big, UDim2.fromScale(0.8, 0.8), UDim2.fromScale(0.1, 0.1))
+	bigPic.ZIndex = 11
+	picture(reward.pet, reward.icon, reward.rarity, bigPic)
+	local bigScale = Instance.new("UIScale")
+	bigScale.Parent = big
+	local name = Kit.outlined("Name", reveal)
+	name.AutomaticSize = Enum.AutomaticSize.None
+	name.Text = `{reward.text}!`
+	name.AnchorPoint = Vector2.new(0.5, 0)
+	name.Position = UDim2.new(0.5, 0, 0, 190)
+	name.Size = UDim2.fromOffset(500, 44)
+	name.ZIndex = 12
+	Kit.shrinkToFit(name, 38)
+	local nameRim = name:FindFirstChildOfClass("UIStroke") :: UIStroke?
+	if nameRim then
+		nameRim.Color = BERRY
+	end
+	local chip = Kit.rarityChip(reveal, reward.rarity, 30, 1)
+	chip.AnchorPoint = Vector2.new(0.5, 0)
+	chip.Position = UDim2.new(0.5, 0, 0, 236)
+	chip.ZIndex = 12
+	-- the chip's ink outlines in berry brown, not the shared purple ink
+	for _, piece in chip:GetDescendants() do
+		if piece:IsA("UIStroke") then
+			(piece :: UIStroke).Color = BERRY
+		end
+	end
+	local chipRim = chip:FindFirstChildOfClass("UIStroke") :: UIStroke?
+	if chipRim then
+		chipRim.Color = BERRY
+	end
+
+	-- the bottom: gifts left today, and the tick button once revealed
+	local leftRow = frame("Left", card, UDim2.fromOffset(220, 40), UDim2.new(0, 20, 1, -54))
+	local leftPic = frame("Pic", leftRow, UDim2.fromOffset(36, 36), UDim2.fromOffset(0, 2))
+	Icons.draw("Gift", leftPic)
+	local leftText = words("Text", leftRow, `{math.max(0, left)} left today`, 22, BERRY)
+	leftText.TextXAlignment = Enum.TextXAlignment.Left
+	leftText.Position = UDim2.fromOffset(44, 0)
+	leftText.Size = UDim2.new(1, -44, 1, 0)
+	local ok = Instance.new("TextButton")
+	ok.Name = "Ok"
+	ok.Text = ""
+	ok.Size = UDim2.fromOffset(150, BUTTON)
+	ok.AnchorPoint = Vector2.new(1, 1)
+	ok.Position = UDim2.new(1, -20, 1, -10)
+	ok.BackgroundColor3 = GREEN
+	ok.Visible = false
+	ok.Parent = card
+	Kit.corner(ok, UDim.new(0, 18))
+	local okRim = Kit.stroke(ok, 3)
+	okRim.Color = BERRY
+	okRim.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	local tickPic = frame("Pic", ok, UDim2.fromOffset(40, 40), UDim2.new(0.5, -20, 0.5, -20))
+	Icons.draw("Check", tickPic)
+
+	-- the roll
+	local stepping: RBXScriptConnection? = nil
+	local closed = false
+	local revealed = false
+	local began = os.clock()
+	local hurry = false
+	local pitch = TILE_W + GAP
+	local jitter = if pose then 0 else (random:NextNumber() - 0.5) * TILE_W * 0.5
+	local stopAt = (STOP - 1) * pitch + TILE_W / 2 -- the won card's middle along the strip
+	local lastTile = 0
+
+	local function close()
+		if closed then
+			return
+		end
+		closed = true
+		if stepping then
+			stepping:Disconnect()
+		end
+		tween(dim, 0.15, { BackgroundTransparency = 1 })
+		tween(scale, 0.15, { Scale = fitScale * 0.85 })
+		task.delay(0.16, function()
+			screen:Destroy()
+			if current == screen then
+				current = nil
+			end
+			finished()
+		end)
+	end
+
+	local function showReveal()
+		revealed = true
+		window.Visible = false
+		marker.Visible = false
+		reveal.Visible = true
+		ok.Visible = true
+		bigScale.Scale = 0.3
+		if still then
+			bigScale.Scale = 1
+		else
+			tween(bigScale, 0.35, { Scale = 1 }, Enum.EasingStyle.Back)
+		end
+		if pose == nil then
+			sparkle(reveal, color)
+		end
+		local shown = os.clock()
+		local turning: RBXScriptConnection? = nil
+		if not still then
+			turning = RunService.RenderStepped:Connect(function(dt: number)
+				rays.Rotation += dt * 24
+			end)
+		end
+		ok.Activated:Connect(close)
+		dim.Activated:Connect(close)
+		if pose ~= nil then
+			sheet.Visible = pose == "odds"
+			return
+		end
+		task.spawn(function()
+			while not closed do
+				task.wait(0.5)
+				if not sheet.Visible and os.clock() - shown >= AUTO_CLOSE then
+					close()
+				end
+			end
+			if turning then
+				turning:Disconnect()
+			end
+		end)
+	end
+
+	local function place(distance: number)
+		-- the strip's left edge so that `distance` along it sits under the marker
+		row.Position = UDim2.fromOffset(WINDOW_W / 2 - distance, 0)
+	end
+
+	local function landed()
+		place(stopAt)
+		local won = tiles[STOP]
+		local wonScale = Instance.new("UIScale")
+		wonScale.Parent = won
+		if still then
+			showReveal()
+			return
+		end
+		tween(wonScale, 0.18, { Scale = 1.1 }, Enum.EasingStyle.Back)
+		tween(markRim, 0.18, { Color = color })
+		task.delay(0.55, function()
+			if not closed then
+				showReveal()
+			end
+		end)
+	end
+
+	if pose == nil then
+		tween(scale, 0.25, { Scale = fitScale }, Enum.EasingStyle.Back)
+	else
+		dim.BackgroundTransparency = DIM
+	end
+	if pose == "roll" then
+		-- mid roll: the strip a card and a half short of the stop
+		place(stopAt - pitch * 1.5)
+	elseif still then
+		landed()
+	else
+		place(TILE_W / 2)
+		dim.Activated:Connect(function()
+			if not revealed then
+				hurry = true
+			end
+		end)
+		stepping = RunService.RenderStepped:Connect(function()
+			local t = os.clock() - began
+			if hurry then
+				t = math.max(t, ROLL_SECONDS - 0.4)
+				began = os.clock() - t
+				hurry = false
+			end
+			local k = math.clamp(t / ROLL_SECONDS, 0, 1)
+			local eased = 1 - (1 - k) ^ 4
+			local start = TILE_W / 2
+			local distance = start + (stopAt + jitter - start) * eased
+			if k >= 1 then
+				-- click into the middle of the won card
+				local settle = math.clamp((t - ROLL_SECONDS) / SETTLE, 0, 1)
+				distance = stopAt + jitter * (1 - settle)
+				if settle >= 1 then
+					if stepping then
+						stepping:Disconnect()
+						stepping = nil
+					end
+					landed()
+					return
+				end
+			end
+			place(distance)
+			-- the marker bumps as each card passes under it
+			local under = math.floor(distance / pitch)
+			if under ~= lastTile then
+				lastTile = under
+				markScale.Scale = 1.06
+			else
+				markScale.Scale = 1 + (markScale.Scale - 1) * 0.8
+			end
+		end)
+	end
+end
+
+local function nextOne()
+	local item = table.remove(queue, 1)
+	if item == nil then
+		showing = false
+		return
+	end
+	showing = true
+	play(item.reward, item.left, nextOne)
+end
+
+function TownGiftRoll.play(reward: TownGiftRules.Reward, left: number)
+	table.insert(queue, { reward = reward, left = left })
+	if not showing then
+		nextOne()
+	end
+end
+
+-- (UI gate) Draws one moment of the pop-up held still, for the gate's pictures: the roll a card and a half short of
+-- the stop, the reveal, or the reveal with the odds list open.
+function TownGiftRoll.pose(reward: TownGiftRules.Reward, left: number, pose: Pose)
+	TownGiftRoll.clear()
+	showing = true
+	play(reward, left, function() end, pose)
+end
+
+-- Takes away the pop-up showing and any waiting (the gate's close).
+function TownGiftRoll.clear()
+	table.clear(queue)
+	if current then
+		current:Destroy()
+		current = nil
+	end
+	showing = false
+end
+
+return TownGiftRoll

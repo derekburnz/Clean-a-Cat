@@ -273,6 +273,9 @@ local STAND_INS: { [string]: StandIn } = {
 	GachaShard = { glyph = "💎", fill = Color3.fromHex("FFFFFF"), round = true, bare = true }, -- (eventGacha) until its render lands
 	Clock = { glyph = "⏱️", fill = Color3.fromHex("FFFFFF"), round = true, bare = true }, -- the steady pace star (fiveStars, issue 1751); no render yet
 	Bolt = { glyph = "⚡", fill = Color3.fromHex("FFFFFF"), round = true, bare = true }, -- the quick pace star (fiveStars)
+	-- the music player's buttons in Settings (musicPlayer, issue 2514); no render yet
+	Skip = { glyph = "⏭️", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
+	Shuffle = { glyph = "🔀", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	Finish = { glyph = "⏩", fill = Color3.fromHex("FFFFFF"), round = true, bare = true }, -- Finish now on a build's pill (finishPill, issue 1755); no render yet
 	Perfume = { glyph = "🌸", fill = Color3.fromHex("FFFFFF"), round = true, bare = true }, -- the perfume step (rareSteps, issue 1721): the flower if the picture fails to load
 	Friends = { glyph = "👥", fill = Color3.fromHex("FFFFFF"), round = true, bare = true }, -- the invite chip (inviteChip, issue 1776); no render yet
@@ -769,12 +772,40 @@ local function ownFace(): string
 	return ""
 end
 
+-- (plusPerks, issue 2531) the Roblox Plus mark: a bold gold "+" with an ink outline, drawn in code (no upload, so no
+-- image gate), as the Thank You heart is
+local PLUS_MARK = "PlusMark"
+local PLUS_GOLD = Color3.fromHex("F5C542")
+local function drawPlus(parent: GuiObject, fade: number): GuiObject
+	local label = Instance.new("TextLabel")
+	label.Name = "Icon"
+	label.BackgroundTransparency = 1
+	label.AnchorPoint = Vector2.new(0.5, 0.5)
+	label.Position = UDim2.fromScale(0.5, 0.5)
+	label.Size = UDim2.fromScale(1.15, 1.15) -- the glyph's own side bearings leave room: this fills the box
+	label.Font = Enum.Font.FredokaOne
+	label.Text = "+"
+	label.TextColor3 = PLUS_GOLD
+	label.TextScaled = true -- a mark, not words: it fills its box
+	label.TextTransparency = fade
+	local edge = Instance.new("UIStroke")
+	edge.Color = INK
+	edge.Thickness = 2
+	edge.Transparency = fade
+	edge.Parent = label
+	label.Parent = parent
+	return label
+end
+
 function Icons.draw(name: string, parent: GuiObject, faded: boolean?): GuiObject
 	local old = parent:FindFirstChild("Icon")
 	if old then
 		old:Destroy()
 	end
 	local fade = if faded then 0.55 else 0
+	if name == PLUS_MARK then
+		return drawPlus(parent, fade)
+	end
 	local image = Icons.IMAGES[name] or ""
 	if name == "Profile" then
 		image = ownFace()

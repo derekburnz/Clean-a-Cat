@@ -111,7 +111,7 @@ local function refresh(player: Player)
 		return not SpaLayout.tidyHides(station, tidy) -- (issue 1933) no tub drawn there, so nothing of a tub's
 	end, function(id: string): boolean
 		return BuildLineRules.hidden(id, park) -- (buildPark, issue 1939) a parked build has no model
-	end)
+	end, SpaLayout.counterWall()) -- (counterWall, issue 2579) the wall counter's own tiers
 	-- (switch waitWindow, issue 2535) a seat for every cat washed at once: the player's and each hired helper's
 	if
 		WaitWindowRules.on(SpaLayout.inside(), LiveFlags.isOn)
