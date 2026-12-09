@@ -12,10 +12,16 @@
 -- gift's picture over its place, the minutes under it; the track fills toward the next gift; a gift that waits has a
 -- gold glow, a taken one is faded with a small tick in its corner. Pictures carry the meaning. The UI never fires a
 -- remote: Claim calls onClaim, and PlayGiftController asks the server.
+-- (playGiftSteps, issue 2550) Each gift on the track says what it gives under its picture ("25", "4 supplies"), and
+-- the pictures shrink to fit the ten gifts of the hour ladder across a small phone.
+-- (claimAll, issue 2549) With two or more gifts waiting, the band's Claim says "Claim all" with a red count, and one
+-- tap asks for every waiting gift (onClaimAll); one pop names them all.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CheckinViewRules = require(Shared:WaitForChild("CheckinViewRules"))
+local ClaimAllRules = require(Shared:WaitForChild("ClaimAllRules"))
+local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local PlayGiftRules = require(Shared:WaitForChild("PlayGiftRules"))
 local PlayGiftViewRules = require(Shared:WaitForChild("PlayGiftViewRules"))
 
@@ -48,6 +54,7 @@ local SIZES = {
 		pic = 66,
 		track = 16,
 		minutes = 22,
+		what = 20,
 	},
 	short = {
 		heroH = 104,
@@ -62,6 +69,7 @@ local SIZES = {
 		pic = 52,
 		track = 14,
 		minutes = 19,
+		what = 17,
 	},
 }
 type Sizes = typeof(SIZES.full)
@@ -77,6 +85,9 @@ export type Card = {
 	claim: TextButton,
 	claimIcon: Frame,
 	claimPad: UIPadding,
+	count: Frame,
+	countText: TextLabel,
+	mode: { all: boolean }, -- (claimAll) whether Claim asks for every waiting gift
 	ladder: Frame,
 	trackBack: Frame,
 	trackFill: Frame,
@@ -96,7 +107,7 @@ local function tapSize(size: number): number
 	return math.max(size, math.ceil(MIN_TAP / Kit.screenScale()))
 end
 
-function PlayGiftCard.build(body: Instance, onClaim: () -> ()): Card
+function PlayGiftCard.build(body: Instance, onClaim: () -> (), onClaimAll: () -> ()): Card
 	local root = frame("GiftLook", body)
 	root.LayoutOrder = 0
 	root.Visible = false
@@ -142,8 +153,33 @@ function PlayGiftCard.build(body: Instance, onClaim: () -> ()): Card
 	local claimIcon = frame("GiftIcon", claim)
 	claimIcon.AnchorPoint = Vector2.new(0, 0.5)
 	Icons.draw("Gift", claimIcon)
+	-- (claimAll) the red count of waiting gifts on Claim all's corner
+	local count = frame("Count", claim)
+	count.AnchorPoint = Vector2.new(0.5, 0.5)
+	count.Position = UDim2.new(1, -6, 0, 6)
+	count.Size = UDim2.fromOffset(30, 30)
+	count.BackgroundTransparency = 0
+	count.BackgroundColor3 = ClaimAllRules.DOT
+	count.ZIndex = claim.ZIndex + 2
+	count.Visible = false
+	Kit.corner(count, UDim.new(0.5, 0))
+	Kit.stroke(count, 2).Color = Kit.WHITE
+	local countText = Instance.new("TextLabel")
+	countText.Name = "Number"
+	countText.BackgroundTransparency = 1
+	countText.Size = UDim2.fromScale(1, 1)
+	countText.Font = Kit.FONT
+	countText.TextSize = 19
+	countText.TextColor3 = Kit.WHITE
+	countText.ZIndex = count.ZIndex + 1
+	countText.Parent = count
+	local mode = { all = false }
 	claim.Activated:Connect(function()
-		onClaim()
+		if mode.all then
+			onClaimAll()
+		else
+			onClaim()
+		end
 	end)
 
 	-- the track and the five gifts floating over it
@@ -171,6 +207,9 @@ function PlayGiftCard.build(body: Instance, onClaim: () -> ()): Card
 		claim = claim,
 		claimIcon = claimIcon,
 		claimPad = claimPad,
+		count = count,
+		countText = countText,
+		mode = mode,
 		ladder = ladder,
 		trackBack = trackBack,
 		trackFill = trackFill,
@@ -197,6 +236,13 @@ local function drawHero(c: Card, s: Sizes, width: number, seconds: number, got: 
 		c.claimIcon.Position = UDim2.new(0, 12, 0.5, 0)
 		c.claimPad.PaddingLeft = UDim.new(0, icon + 12)
 	end
+	-- (claimAll) two or more gifts waiting: Claim all, with their count
+	local waiting = PlayGiftRules.waiting(seconds, got)
+	local all = ready and ClaimAllRules.offer(waiting, LiveFlags.isOn)
+	c.mode.all = all
+	c.claim.Text = if all then ClaimAllRules.LABEL else "Claim"
+	c.count.Visible = all
+	c.countText.Text = tostring(waiting)
 
 	c.words.Text = if hero.state == "done" then "All done!" else hero.words
 	c.words.TextSize = s.words
@@ -217,6 +263,19 @@ local function drawHero(c: Card, s: Sizes, width: number, seconds: number, got: 
 	end
 end
 
+-- (playGiftSteps) the words under each picture, and the pictures' side so the whole ladder fits across
+local function clear(): boolean
+	return LiveFlags.isOn(PlayGiftRules.STEPS_FLAG)
+end
+
+local function picSide(s: Sizes, colW: number): number
+	return math.floor(math.min(s.pic, colW - 10))
+end
+
+local function whatH(s: Sizes): number
+	return if clear() then s.what + 4 else 0
+end
+
 local function drawStep(
 	index: number,
 	state: string,
@@ -225,18 +284,20 @@ local function drawStep(
 	colW: number,
 	parent: Instance
 )
-	local step = PlayGiftRules.STEPS[index]
+	local step = PlayGiftRules.steps()[index]
+	local side = picSide(s, colW)
+	local under = side + whatH(s)
 	local holder = frame(`Gift{index}`, parent)
 	holder.AnchorPoint = Vector2.new(0.5, 0)
 	holder.Position = UDim2.fromOffset(x, 0)
-	holder.Size = UDim2.fromOffset(colW, s.pic + s.gap + s.track + 6 + s.minutes + 4)
+	holder.Size = UDim2.fromOffset(colW, under + s.gap + s.track + 6 + s.minutes + 4)
 
 	if state == "ready" then
 		-- the one bright thing on the track: a gold glow behind a gift that waits
 		local glow = frame("Glow", holder)
 		glow.AnchorPoint = Vector2.new(0.5, 0.5)
-		glow.Position = UDim2.new(0.5, 0, 0, s.pic / 2)
-		glow.Size = UDim2.fromOffset(s.pic + 14, s.pic + 14)
+		glow.Position = UDim2.new(0.5, 0, 0, side / 2)
+		glow.Size = UDim2.fromOffset(side + 14, side + 14)
 		glow.BackgroundTransparency = 0.15
 		glow.BackgroundColor3 = GLOW
 		Kit.corner(glow, UDim.new(0.5, 0))
@@ -246,23 +307,37 @@ local function drawStep(
 	local pic = frame("Pic", holder)
 	pic.AnchorPoint = Vector2.new(0.5, 0)
 	pic.Position = UDim2.fromScale(0.5, 0)
-	pic.Size = UDim2.fromOffset(s.pic, s.pic)
+	pic.Size = UDim2.fromOffset(side, side)
 	Icons.draw(CheckinViewRules.icon(step.reward), pic, state == "got")
 
 	if state == "got" then
 		local tick = frame("Tick", pic)
-		local side = math.floor(s.pic * TICK_SHARE)
+		local tickSide = math.floor(side * TICK_SHARE)
 		tick.AnchorPoint = Vector2.new(1, 1)
 		tick.Position = UDim2.fromScale(1, 1)
-		tick.Size = UDim2.fromOffset(side, side)
+		tick.Size = UDim2.fromOffset(tickSide, tickSide)
 		Icons.draw("Check", tick)
+	end
+
+	if clear() then
+		local what = Instance.new("TextLabel")
+		what.Name = "What"
+		what.BackgroundTransparency = 1
+		what.AnchorPoint = Vector2.new(0.5, 0)
+		what.Position = UDim2.new(0.5, 0, 0, side + 2)
+		what.Size = UDim2.new(1, -2, 0, s.what + 2)
+		what.Font = Kit.FONT
+		what.TextColor3 = if state == "got" then Kit.INK_SOFT else Kit.INK
+		what.Text = PlayGiftViewRules.what(index)
+		what.Parent = holder
+		Kit.shrinkToFit(what, s.what)
 	end
 
 	local minutes = Instance.new("TextLabel")
 	minutes.Name = "Minutes"
 	minutes.BackgroundTransparency = 1
 	minutes.AnchorPoint = Vector2.new(0.5, 0)
-	minutes.Position = UDim2.new(0.5, 0, 0, s.pic + s.gap + s.track + 6)
+	minutes.Position = UDim2.new(0.5, 0, 0, under + s.gap + s.track + 6)
 	minutes.Size = UDim2.new(1, -4, 0, s.minutes + 4)
 	minutes.Font = Kit.FONT
 	minutes.TextSize = s.minutes
@@ -273,15 +348,16 @@ local function drawStep(
 end
 
 local function drawLadder(c: Card, s: Sizes, width: number, seconds: number, got: number)
-	local count = #PlayGiftRules.STEPS
+	local count = #PlayGiftRules.steps()
 	local colW = width / count
-	local height = s.pic + s.gap + s.track + 6 + s.minutes + 4
+	local under = picSide(s, colW) + whatH(s)
+	local height = under + s.gap + s.track + 6 + s.minutes + 4
 	c.ladder.Size = UDim2.fromOffset(width, height)
 	c.ladder.Position = UDim2.fromOffset(0, s.heroH + s.gap + LADDER_TOP)
 
 	local first, last = colW / 2, width - colW / 2
 	local length = last - first
-	c.trackBack.Position = UDim2.fromOffset(first, s.pic + s.gap)
+	c.trackBack.Position = UDim2.fromOffset(first, under + s.gap)
 	c.trackBack.Size = UDim2.fromOffset(length, s.track)
 	local fill = PlayGiftViewRules.trackFill(seconds)
 	c.trackFill.Visible = fill > 0

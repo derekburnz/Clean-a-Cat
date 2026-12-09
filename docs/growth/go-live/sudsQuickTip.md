@@ -1,0 +1,1 @@
+- `sudsQuickTip` (issue 2595): Suds's help cards are quick tips with a picture and OK; the trail starts as the card shows and the card goes by itself; only cards that open a window keep "Show me". Needs sudsBubble; a dev check on a new save (first customer card, Wet cat card). First session, so live only on Derek's words.

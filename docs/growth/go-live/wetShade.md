@@ -1,0 +1,1 @@
+- `wetShade` Needs: Derek washes Marshmallow and one dark cat on dev; the clean coat matches the card and is never darker than muddy. May go live: with the next live publish once he says it looks right.

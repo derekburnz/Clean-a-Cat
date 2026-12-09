@@ -98,7 +98,7 @@ Products.IDS_BY_GAME = table.freeze({
 		GachaOne = 0,
 		GachaFive = 0,
 		GachaTen = 0,
-		ThankYou = 0, -- (issue 2359) made on live by store-setup with Derek's words
+		ThankYou = 3742104542, -- made by store-setup.yml on 2026-12-09 on Derek's word (issue 2359)
 	}),
 }) :: { [number]: { [string]: number } }
 

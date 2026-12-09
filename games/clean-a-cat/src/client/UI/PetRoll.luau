@@ -4,8 +4,9 @@
 -- never rarer than that pet, so there is no near miss). The roll is the same length for every pet. A tap skips it,
 -- except on the player's first opening. Reduced Motion: no slide, the strip shows stopped on the pet at once.
 --
---   PetRoll.play(strip, canSkip, done)   shows the strip over the screen (its own ScreenGui), then calls done()
---                                        once it is gone
+--   PetRoll.play(strip, canSkip, done, heading?)   shows the strip over the screen (its own ScreenGui), then calls
+--                                        done() once it is gone; `heading` (crateShelf, issue 2622) names the crate
+--                                        opening, "Opening Garden Crate", in place of "Opening your crate..."
 --   PetRoll.isPlaying() -> boolean
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -69,7 +70,7 @@ local function card(kind: string, parent: Instance, index: number): Frame
 	return box
 end
 
-function PetRoll.play(strip: { string }, canSkip: boolean, done: () -> ())
+function PetRoll.play(strip: { string }, canSkip: boolean, done: () -> (), heading: string?)
 	playing = true
 	local screen = Instance.new("ScreenGui")
 	screen.Name = "CleanACat_PetRoll"
@@ -142,7 +143,7 @@ function PetRoll.play(strip: { string }, canSkip: boolean, done: () -> ())
 	title.AnchorPoint = Vector2.new(0.5, 1)
 	title.Position = UDim2.new(0.5, 0, 0.5, -(BAND_H / 2 + 12) * scale)
 	title.Size = UDim2.new(1, 0, 0, 40 * scale)
-	title.Text = "Opening your crate..."
+	title.Text = heading or "Opening your crate..."
 	title.ZIndex = 52
 	title.Parent = gui
 

@@ -24,6 +24,7 @@ Do NOT load: server services beyond the controller the screen reads, other areas
 
 ## Standing rules
 - Pictures for little kids: every bonus, reward and action has a picture, not words alone.
+- No pure purple (Derek, 2026-12-09, issue 2543). Windows are white and soft pink with warm berry brown ink; new UI never uses lilac bodies, deep purple panels or purple outlines. The switch `warmTheme` (UI/WarmTheme, WarmThemeRules) maps the old purples everywhere under the PlayerGui; the Epic and Special rarity colours stay. Only windows where coins are spent (Build, Supplies, Helpers, Hotel, Stall) show the coin chip in their band (switch `noBandCoins`, issue 2566); a new coin-spending window adds itself to `COIN_SPEND` in Window.luau.
 - Menus brief and calm, detail behind a tap, only a window's X closes it. HUD numbers are outlined text with no box; only pressable things look like buttons. No menu opens by itself; no pop-up over a full-screen menu except warnings and purchase confirmations.
 - Odds shown before any purchase of a random thing, even for coins, from the same rules everywhere (`CatRules.chancesAt`).
 - Touch targets at least 44 px with an offset height (a scale height falls under 44 px on a small phone).
@@ -39,6 +40,7 @@ Do NOT load: server services beyond the controller the screen reads, other areas
 - **A notch phone held sideways** (gate size `notchphone`, issue 2275) keeps 47 px at each side out of the safe area, and Roblox cuts off anything a ScreenGui draws there. Size a window from its layer's `AbsoluteSize.X`, not `camera.ViewportSize.X`; a full screen cover (fade, wipe, dim) gets `ScreenInsets = None` so it leaves no bar at the sides, and holds no button near its edges.
 - **Short screens (705 x 338):** tighten rows to the tap size plus 2 and put secondary lines inline before cutting content. After a phone turns, a window keeps the width it chose; re-run its fit on resize.
 - **The dev-state gate** builds with every dev switch on, which normal CI does not; a new HUD button can overflow only there.
+- **The cloud gate draws text a little smaller than a real phone** (Studio at 667 x 375, issue 2483: tab words about 15% wider, rows a few px taller), so a window that fits by 2 px in the gate ran off the bottom in Studio. Leave real room, and measure words with about 1.2 on top before deciding they fit. The gate's `cardfit` check fails a card past the bottom; switch `windowRoom` trims the list of one that still is.
 - **The cloud gate cannot load asset images,** so a real picture renders blank; do not "fix" a blank that is a real id.
 - **"Code is too complex to typecheck"** in a big module after adding requires: move a block into a top-level helper.
 - **Cast `FindFirstChildOfClass` results** (`:: UIGradient?`) before setting properties.
