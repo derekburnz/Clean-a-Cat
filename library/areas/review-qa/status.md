@@ -2,12 +2,10 @@
 
 Derek is moving to one fresh thread per issue (2026-12-08). A fresh Review-QA thread replaces this one and is reset about once a day with the same permissions. Read `CONTEXT.md` beside it first, then this file, and you can take the role cold. Older states are in git history.
 
-## 1. State (2026-12-08, 1:45 PM UTC, fresh Review-QA thread, branch `claude/project-thread-pj7m46`)
-- **Open PR queue:** empty. 2079 and 2083 (lather coat, badge pictures) merged; 2083 published to dev. Gate PR 2086 (12 badge allow lines) merged.
-- **Badges (2054):** 12 of 15 pictures allowed. FirstBuild, SpaTier3 (peach skin tone field) and FirstCustomer (dark brown standing body) FAIL and need a redraw issue. No Image upload: a badge takes its picture when it is created, so the files go straight into badge creation.
-- **UPLOAD_GATE_BRANCH** still names the old reviewer branch `claude/project-thread-b1pvnn`; until a tools thread points it at the current reviewer branch, arm auto-merge on gate PRs by hand (worked on 2086).
-- **Upload batches:** up to 20 a run (Derek, 2026-12-08).
-- **Open issues (all owned elsewhere):** 1798 page video waits on Derek watching it. 2047 to 2060 town, Winter Bells and Cat Cafe lessons. Derek paused new issue work on 2026-12-08.
+## 1. State (2026-12-09, 10:30 AM UTC, fresh Review-QA thread, branch `claude/project-thread-yh1qik`)
+- **Merged today:** 2272 (go-live batch page, issue 2270), 2430 (Christmas Pass refresh on ChristmasOn, issue 2283).
+- **CHANGES NEEDED, waiting on the author threads:** 2301 (inviteChip go-live line; fix the stale event start line 139 of the batch page, PR 2268 merged: Sat 2026-12-12 15:00 UTC), 2281 (buildDrop: `prepush.sh --full` pass missing; builder walks flank to flank through the build).
+- **UPLOAD_GATE_BRANCH** names an older reviewer branch; arm gate PRs by hand until a tools thread points it at this one.
 - **Trials ending 2026-12-15** (list: `library/areas/gameplay/tool-trials-1803.md`): ask Derek keep or remove that day.
 
 ## 2. Conditions I set that a later PR must meet
