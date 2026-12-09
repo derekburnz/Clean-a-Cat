@@ -149,7 +149,7 @@ What each build does once finished (answers Gameplay-Engineer on issue 515, 2026
 |---|---|---|---|
 | `build.tub.effect` | each built tub adds one bench place (3 at the start, then 4, 5, 6), takes 1 s off `bench.refillSeconds` (6, 5, 4, 3) and adds +2 coins to each cat the player washes by hand (after rounding, with the bow and tip; never to worker pay or the tip jar) | More cats to choose from and a busier spa as the player and workers wash more; the bench never goes past 6 | 2026-11-26 |
 | `build.VipRoom.effect` | removed with the room | Special visitors keep their normal pace (every 8 to 15 min of play). Their washed cats still fill the special visitors' page in the Cat Index, so nothing a player earns is lost (issue 1063) | 2026-11-27 |
-| `build.Garden.effect` | the tip jar (`jar.cap`, `jar.rate` in section 13) holds 12 hours instead of 8 and fills 25% faster (30 → 37.5 coins an hour per hired worker); the player's and workers' pets play there | The longest build pays off the next morning, the day 2 reason | 2026-11-26 |
+| `build.Garden.effect` | decor ("Looks nice"): the player's and workers' pets play there. It made the tip jar hold 12 hours and fill 25% faster until the jar was removed (issue 2311); price and time unchanged until Derek picks | The jar is gone (Derek, 2026-12-08) | 2026-12-09 |
 | `build.oldStations` | Brush Table, Dryer, Bubble Bath and Pawdicure leave the Build board while `dirtLevels` is on (every step is in from the start); with it off they stay as they are | No build that is only a hidden pay bonus | 2026-11-26 |
 
 `bench.size` above becomes 3 plus one per built tub. `bench.tutorialSize` wins until the tutorial ends; only then does `bench.size` apply (a first-session change, so behind its own switch, rule 16). The guard rail in section 7 holds: tubs add bench places, not washers.
@@ -182,7 +182,7 @@ Design-Agent's calls on Gameplay-Engineer's draft (shared folder Gameplay-Engine
 | `catalogue.sign` | One tier slot (switch `doorSign`): Wood 800 coins 10 min, Neon 4,000 coins 2 h, Gold 15,000 coins 8 h. "A few more rare cats", "More rare cats", "Lots more rare cats": the Rare or better share up 5%, 10%, 15% (RARER_CAP 0.15) | Customer rarity is not a paid random item (no Robux) | 2026-12-01 |
 | `catalogue.groomingRoom` | Grooming Room (switch `groomingRoom`), 12,000 coins, 8 h: +15% coins on Rare and rarer cats. No new step for now | A new Style step needs UI and motion work; it can follow as its own feature | 2026-12-01 |
 | `catalogue.cafeCorner` | Cat Cafe Corner (switch `cafeCorner`), 9,000 coins, 6 h: "Customers come sooner and wait 10% longer": the next customer walks in 1 s sooner (never under 2 s) and heart bars are 10% longer | The bench is already at 6 once the tubs are built, so a bench place would do nothing | 2026-12-01 |
-| `catalogue.sunDeck` | Rooftop Sun Deck (switch `sunDeck`), 45,000 coins, 20 h: "Tip jar fills 25% faster", added to the Garden's rate (1.25 + 0.25), not multiplied | Pets do not level over time, so the tip jar is what grows while away. 20 h is the longest build (Growth's cap) | 2026-12-01 |
+| `catalogue.sunDeck` | Rooftop Sun Deck (switch `sunDeck`), 45,000 coins, 20 h: decor ("Looks nice"). It filled the tip jar 25% faster until the jar was removed (issue 2311); price and time unchanged until Derek picks | The jar is gone (Derek, 2026-12-08). 20 h is the longest build (Growth's cap) | 2026-12-09 |
 | `catalogue.decor` | The Decor tab (switch `buildTabs`). Potted Plants 150 coins 2 min +1% tips; Bubble Wallpaper 600 coins 15 min +2% tips; Rug Set 400 coins 10 min, looks only; Fish Tank 800 coins 8 h, heart bars 10% longer; Chandelier 7,500 coins 4 h +3% tips | As built | 2026-12-01 |
 | `catalogue.caps` | Tips from builds and decor together at most +20% (TIPS_CAP), heart bar length at most +30% (PATIENCE_CAP); pets are separate (PET_CAP) | Growth on #1369: builds stay a nice extra; washing stays the best pay | 2026-12-01 |
 | `catalogue.card` | Each card: name, one "what it is" line, the bonus ("+2% tips", "Rinse 10% faster"), cost and time on the button. A tier slot shows "Tier 2 to 3" as in tierSlots | Derek's ask: what it is, its bonus, cost and time at a glance | 2026-11-30 |
@@ -266,22 +266,23 @@ Derek 2026-12-08: "make sure the goals actually follow the milestones that peopl
 | 8 | First special visitor, its crate | 4:00 (within 30 s while it is the goal) | Wash a special visitor's cat | 40 | | 23 to 25 |
 | 9 | Crate opened, a pet | after 8 | Open a crate | 50 | 6 First Pet | 26 |
 | 10 | The pet beside Jo | after 9 | Give Jo a pet | 40 | | 27 pet_out |
-| 11 | Waiting Chairs (200), Wood Counter (300) | about 6 to 10 min | Build the Waiting Chairs, Build the Wood Counter | 30, 40 | | |
+| 11 | Waiting Chairs (200), Wood Counter (300) | about 6 to 10 min | Build the Waiting Chairs, Build the Wood Counter (each done when finished) | 30, 40 | | |
 | 12 | More cats, a dirty one, the Cat Index | 10 to 20 min | Wash 5 cats, Wash a dirty cat, Claim a Cat Index reward | 25, 40, 100 | | 19 index_opened |
 | 13 | Jo level 2 (200) | about 20 min | Level up Jo | 60 | | |
-| 14 | Spa Tier 2 (2,500, 5 min), needs the Second Tub, Wood Counter and Waiting Chairs | 30 to 60 min | Start Spa Tier 2 | 150 | 7 Spa Tier 2 | |
-| 15 | Third Tub (1,000), a tier 2 build | after 14 | Start the Third Tub | 100 | | |
+| 14 | Spa Tier 2 (2,500, 5 min), needs the Second Tub, Wood Counter and Waiting Chairs | 30 to 60 min | Reach Spa Tier 2 (done when finished) | 150 | 7 Spa Tier 2 | |
+| 15 | Third Tub (1,000), a tier 2 build | after 14 | Build the Third Tub (done when finished) | 100 | | |
 | 16 | Cat Hotel (1,500, 20 min), behind the Third Tub | after 15 | Open the Cat Hotel | 200 | 8 Cat Hotel Open | |
 | 17 | Sam (1,200) | about 1 to 2 h | Hire Sam | 150 | 9 100 Cats Washed about here | |
 | 18 | Three of one pet fused | day 2 or later | Fuse three pets | 150 | | |
 | 19 | Return gift, the next day | day 2 | Wash 20 cats | 100 | | |
-| 20 | Spa Tier 3 (20,000, 1 h) | day 2 or later | Start Spa Tier 3 | 500 | 10 Spa Tier 3 | |
-| 21 | Fourth Tub (5,000), Garden (25,000), tier 3 builds | after 20 | Start the Fourth Tub, Start the Garden | 300, 500 | | |
+| 20 | Counter step 2, seats step 2: Spa Tier 3's pieces (issue 2305) | day 2 | Upgrade the Counter, Upgrade the Waiting Seats (each done when finished) | 60, 50 | | |
+| 21 | Spa Tier 3 (20,000, 1 h), needs the Third Tub and the pieces in 20 | day 2 or later | Reach Spa Tier 3 (done when finished) | 500 | 10 Spa Tier 3 | |
+| 22 | Fourth Tub (5,000), Garden (25,000), tier 3 builds | after 21 | Build the Fourth Tub (done when finished), Start the Garden (skipped where the Garden is not offered: hotelWing parks it on the big and walk-in plots) | 300, 500 | | |
 | after | | | Wash N cats for ever (25, +25, at most 100 with guideSmall) | N x 2 | | |
 
-The PATH goals pay 2,700 coins in all over about two days (STEPS paid 2,005), about one Third Tub per day; the extra is the tier ups at 150 and 500, small next to their 2,500 and 20,000. Every goal whose switch is off is skipped, so with spaTiers off the tier goals drop out and the rest still reads in order. Not goals, by choice: the town ring, its map, boards and stall (townRing is held off in dev), Winter Bells (an event, held off in dev until its review) and the foam split wash (it is how every wash goes, not a milestone). The bow goal went: a bow is a step of every wash now.
+The PATH goals (26) pay 2,810 coins in all over about two days (STEPS paid 2,005), about one Third Tub per day; the extra is the tier ups at 150 and 500, small next to their 2,500 and 20,000. Every goal whose switch is off, or whose build is not offered on the player's plot, is skipped (issue 2305, `GuideRules.available`), so with spaTiers off the tier goals drop out and the rest still reads in order. A tier or tub goal that a later goal needs is done when the build finishes, not when it starts. Not goals, by choice: the town ring, its map, boards and stall (townRing is held off in dev), Winter Bells (an event, held off in dev until its review) and the foam split wash (it is how every wash goes, not a milestone). The bow goal went: a bow is a step of every wash now.
 
-Quests (daily and weekly) are not a path: they count washes, bows, dirty cats, stars, early picks and special visitors, all still in the game, and open at 6:00. The first-time pointer (FirstTaskRules) points at take, tub and tip, all still the first steps.
+Quests (daily and weekly) are not a path: they count washes, bows, dirty cats, stars, early picks and special visitors, all still in the game, and open at 6:00. The first-time pointer (FirstTaskRules) points at take and tub, still the first steps (the tip went with the tip jar, issue 2311).
 
 onboarding_v2 is left as it is until it has run a week (issue 2061): changing a step once logged means a new name. It lists helper_hired last (30), but with openingBonus Jo is hired at about 1:45, between steps 16 and 17, and Roblox counts the steps before a logged step as done, so v2 reads as if those players reached step 29. onboarding_v3 should follow this table: helper_hired after first_coins, then play gift, first tool, first build, check in, visitor, crate, pet, Spa Tier 2.
 
@@ -317,13 +318,13 @@ Every day gives something the player can feel in the next few minutes, the card 
 
 Server: Gameplay-Engineer (the Star crate kind, the Lucky Hour boost, the week count in the save). Card: Design-Agent.
 
-## 13. Tip jar, notifications
+## 13. Notifications (the tip jar is gone)
+
+The tip jar was removed on Derek's word (2026-12-08, issue 2311): `jar.rate` (30 coins an hour per hired worker while away) and `jar.cap` (8 hours) no longer apply. Coins a save still held in its jar are paid once on its next load (`JarRules.leftover`, with a full jar's bonus as a tap paid it).
 
 | key | value | why | changed |
 |---|---|---|---|
-| `jar.rate` | 30 coins an hour per hired worker while away | | 2026-11-25 |
-| `jar.cap` | 8 hours of fill | A night's sleep | 2026-11-25 |
-| `jar.notify` | when full, 13 and over who said yes, at most once a day | | 2026-11-25 |
+| `jar.notify` | gone with the jar; a come back notification counts the window cats' tips and what the spa earned instead (issue 2298) | | 2026-12-09 |
 
 ## 14. Shop prices (Robux)
 

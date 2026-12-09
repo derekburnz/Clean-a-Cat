@@ -9,8 +9,8 @@
 -- Clients and other services read the spots through Shared.SpaLayout; the ReplicatedStorage attribute
 -- SpaLayout.PLACED_ATTRIBUTE says whether the street is placed, so they redraw when it changes.
 -- With each plot come Model-Agent's fixed props on their spots (SpaLayout.PROPS, in the plot's Props folder):
--- queue mats, the stray box, the window cushions, the tip jar and the spa sign. What changes per player (cats,
--- the jar's fill, the chance board) is drawn by the owner's client on top.
+-- queue mats, the stray box, the window cushions and the spa sign. What changes per player (cats, the chance board)
+-- is drawn by the owner's client on top.
 -- Under the plots goes Model-Agent's street (SpaLayout.STREET_ASSET, pivot at slot 1's pivot, unrotated). While it
 -- is placed the placeholder floor PH_Floor is put away in ServerStorage, so the two grounds never fight; it comes
 -- back with the room.
@@ -28,7 +28,6 @@ local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local PlotSlotRules = require(Shared:WaitForChild("PlotSlotRules"))
 local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
 local StandRules = require(Shared:WaitForChild("StandRules"))
-local WaitAreaRules = require(Shared:WaitForChild("WaitAreaRules"))
 
 local SPAWN_NAME = "PH_Spawn" -- the spawn in default.project.json
 local FLOOR_NAME = "PH_Floor" -- the placeholder floor in default.project.json
@@ -84,16 +83,7 @@ local function placePlot(asset: Model, assets: Instance, slot: number, folder: F
 		if SpaLayout.big() and SpaLayout.BIG_SKIPS_PROPS[entry.name] then
 			continue
 		end
-		-- (switch coinJar) the jar of coins in the old jar's place, once the server has it
-		local assetName = SpaLayout.propAsset(
-			entry.name,
-			entry.asset,
-			LiveFlags.isOn,
-			function(name: string): boolean
-				return assets:FindFirstChild(name) ~= nil
-			end
-		)
-		local propAsset = assets:FindFirstChild(assetName)
+		local propAsset = assets:FindFirstChild(entry.asset)
 		if propAsset and propAsset:IsA("Model") then
 			local prop = (propAsset :: Model):Clone() :: Model
 			prop.Name = entry.name
@@ -105,24 +95,6 @@ local function placePlot(asset: Model, assets: Instance, slot: number, folder: F
 		end
 	end
 	props.Parent = plot
-end
-
--- (switch waitLeft, issue 1867) Each plot's tip jar stands on its spot as the switches have it now: the counter's
--- entrance end, or with waitLeft on its far end (SpaLayout's spot carries the shift). The same place as placePlot
--- gave it while the switch is off.
-local function placeJars()
-	local folder = street
-	if folder == nil then
-		return
-	end
-	for slot = 1, SpaLayout.PLOT_COUNT do
-		local plot = folder:FindFirstChild(`Plot{slot}`)
-		local props = if plot then plot:FindFirstChild(SpaLayout.PROPS_FOLDER) else nil
-		local jar = if props then props:FindFirstChild("TipJar") else nil
-		if jar and jar:IsA("Model") then
-			(jar :: Model):PivotTo(SpaLayout.slotSpot(WaitAreaRules.JAR_SPOT, slot))
-		end
-	end
 end
 
 local spawnSpot = SpaLayout.spawnSpot
@@ -408,7 +380,6 @@ local function place()
 	street = folder
 	ReplicatedStorage:SetAttribute(SpaLayout.PLACED_ATTRIBUTE, true)
 	placeSpawnLocation()
-	placeJars()
 	refreshWinter()
 end
 
@@ -527,8 +498,6 @@ function PlotService.Start()
 		:Connect(placeSpawnLocation)
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. SpaLayout.SIDE_FLAG)
 		:Connect(placeSpawnLocation)
-	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. WaitAreaRules.FLAG)
-		:Connect(placeJars)
 	-- (townWinter, issue 2232) the winter town follows its switches and (issue 2331) its own dates on the event clock:
 	-- a look once a minute catches the start and the end, and the dev test clock's shift redraws it at once
 	Workspace:GetAttributeChangedSignal(ChristmasRules.SHIFT_ATTRIBUTE):Connect(refreshWinter)

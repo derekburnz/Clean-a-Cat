@@ -484,40 +484,16 @@ return function()
 		end)
 	end)
 
-	describe("SpaLayout.propAsset (coinJar, issue 1867)", function()
-		local LiveFlags = require(game:GetService("ReplicatedStorage").Shared.LiveFlags)
-		local function on(_flag: string): boolean
-			return true
-		end
-		local function off(_flag: string): boolean
-			return false
-		end
-		local function has(_asset: string): boolean
-			return true
-		end
-		local function hasNot(_asset: string): boolean
-			return false
-		end
-
-		it("is behind its own switch, off by default", function()
-			expect(LiveFlags.OFF_BY_DEFAULT[SpaLayout.COIN_JAR_FLAG]).to.equal(true)
-		end)
-
-		it("places the jar of coins only with the switch on and the asset there", function()
-			local old = "CleanACat_Prop_TipJar"
-			expect(SpaLayout.propAsset("TipJar", old, on, has)).to.equal(SpaLayout.COIN_JAR_ASSET)
-			expect(SpaLayout.propAsset("TipJar", old, off, has)).to.equal(old)
-			expect(SpaLayout.propAsset("TipJar", old, on, hasNot)).to.equal(old)
-		end)
-
-		it("leaves every other prop alone", function()
+	describe("SpaLayout without the tip jar (issue 2311)", function()
+		it("places no tip jar and has no spot for one", function()
 			for _, entry in SpaLayout.PROPS do
-				if entry.name ~= "TipJar" then
-					expect(SpaLayout.propAsset(entry.name, entry.asset, on, has)).to.equal(
-						entry.asset
-					)
-				end
+				expect(entry.name).never.to.equal("TipJar")
+				expect(entry.spot).never.to.equal("SpotTipJar")
 			end
+			expect(SpaLayout.plotSpotFor("SpotTipJar", false)).to.equal(nil)
+			expect(SpaLayout.plotSpotFor("SpotTipJar", true)).to.equal(nil)
+			expect(SpaLayout.plotSpotFor("SpotTipJar", true, true)).to.equal(nil)
+			expect((SpaLayout :: any).propAsset).to.equal(nil)
 		end)
 	end)
 
@@ -568,7 +544,6 @@ return function()
 					"SpotCounter1",
 					"SpotCounter6",
 					"SpotPickup",
-					"SpotTipJar",
 					"SpotWaitSeats",
 					"SpotLobbyWait1",
 					"SpotLobbyWait3",

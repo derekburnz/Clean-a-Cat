@@ -7,7 +7,7 @@ local LeaveLineRules = require(Shared:WaitForChild("LeaveLineRules"))
 
 local function state(over: { [string]: any }): LeaveLineRules.State
 	local s: { [string]: any } =
-		{ helpers = false, jar = false, checkin = false, ready = nil, days = 0 }
+		{ checkin = false, ready = nil, days = 0 }
 	for key, value in over do
 		s[key] = value
 	end
@@ -17,17 +17,13 @@ end
 return function()
 	describe("LeaveLineRules", function()
 		it("says nothing that is not true", function()
-			expect(LeaveLineRules.top(state({}))).to.equal(nil)
 			expect(LeaveLineRules.bottom(state({}))).to.equal(nil)
-			expect(LeaveLineRules.top(state({ helpers = true }))).to.equal(nil)
-			expect(LeaveLineRules.top(state({ jar = true }))).to.equal(nil)
 			expect(LeaveLineRules.bottom(state({ checkin = true, days = 0 }))).to.equal(nil)
 		end)
 
-		it("tells about the tip jar only with a helper hired and the jar on", function()
-			expect(LeaveLineRules.top(state({ helpers = true, jar = true }))).to.equal(
-				"Your helpers fill the tip jar while you're away!"
-			)
+		it("has no tip jar line any more (issue 2311)", function()
+			expect((LeaveLineRules :: any).top).to.equal(nil)
+			expect((LeaveLineRules :: any).awayText).to.equal(nil)
 		end)
 
 		it("names tomorrow's check in gift, or the one waiting now", function()
@@ -44,11 +40,10 @@ return function()
 
 		it("never hurries or blames", function()
 			local lines: { string? } = {
-				LeaveLineRules.top(state({ helpers = true, jar = true })),
 				LeaveLineRules.bottom(state({ checkin = true, days = 3 })),
 				LeaveLineRules.bottom(state({ checkin = true, ready = 1, days = 0 })),
 			}
-			for index = 1, 3 do
+			for index = 1, 2 do
 				local text: string = lines[index] or ""
 				local lower = string.lower(text)
 				for _, word in
@@ -78,11 +73,6 @@ return function()
 			expect(LeaveLineRules.visitText(12345)).to.equal("+12,345")
 			expect(LeaveLineRules.visitText(1000000)).to.equal("+1,000,000")
 			expect(LeaveLineRules.visitText(0)).to.equal(nil)
-		end)
-		it("says the jar's true cap, and nothing without helpers or a jar", function()
-			expect(LeaveLineRules.awayText(1, 8, 1, true)).to.equal("Tip jar: up to +240")
-			expect(LeaveLineRules.awayText(0, 8, 1, true)).to.equal(nil)
-			expect(LeaveLineRules.awayText(2, 8, 1, false)).to.equal(nil)
 		end)
 	end)
 end
