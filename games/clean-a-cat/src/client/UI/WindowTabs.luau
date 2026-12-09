@@ -256,7 +256,7 @@ local function rowPill(
 	pad.PaddingLeft = UDim.new(0, if word then ROW_ICON_PAD else 4)
 	pad.PaddingRight = UDim.new(0, if word then ROW_WORD_PAD else 4)
 	pad.Parent = button
-	-- the picture and word in a list of their own, so the red "!" (the button's own child) is placed freely
+	-- the picture, the word and any red "!" in a row
 	local content = Instance.new("Frame")
 	content.Name = "Content"
 	content.BackgroundTransparency = 1
@@ -295,21 +295,20 @@ local function rowPill(
 	end
 	local check = waitingFn
 	if check and not lit and check(tab.window) then
-		-- the red "!" inside the pill's top right, so it never pokes past the card
+		-- the red "!" after the word, inside the pill, so it never pokes past the pill's round ends or the card
 		local alert = Instance.new("TextLabel")
 		alert.Name = "Alert"
-		alert.AnchorPoint = Vector2.new(1, 0)
-		alert.Position = UDim2.new(1, if word then ROW_WORD_PAD - 2 else 2, 0, 2)
-		alert.Size = UDim2.fromOffset(20, 20)
+		alert.LayoutOrder = 3
+		alert.Size = UDim2.fromOffset(24, 24)
 		alert.BackgroundColor3 = ALERT_RED
 		alert.Font = Kit.FONT
 		alert.Text = "!"
 		alert.TextColor3 = Kit.WHITE
-		alert.TextSize = 15
+		alert.TextSize = 17
 		alert.ZIndex = 24
 		Kit.corner(alert, UDim.new(0.5, 0))
 		Kit.stroke(alert, 2).ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-		alert.Parent = button
+		alert.Parent = content
 	end
 	button.Activated:Connect(function()
 		local fn = openFn
@@ -347,6 +346,10 @@ local function rowShow(window: string, tabs: { Tab }, bandBox: GuiObject, frame:
 		local say = WindowTabs.wordOf(tab.window)
 		local textW = TextService:GetTextSize(say, ROW_TEXT, Kit.FONT, Vector2.new(1000, 100)).X
 		wide += ROW_ICON_PAD + (pillH - 10) + 6 + math.ceil(textW) + 4 + ROW_WORD_PAD + 8
+		local check = waitingFn
+		if check and tab.window ~= window and check(tab.window) then
+			wide += 30 -- its red "!"
+		end
 	end
 	wide -= 8
 	local withWords = wide <= room

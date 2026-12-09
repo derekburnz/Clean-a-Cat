@@ -1,7 +1,8 @@
 --!nocheck
 -- WindowTabRow (issue 2551, switch windowTabRow): the window tabs in their own labelled row under the title band, with
 -- hudQuick, hudPolish and windowFit on as dev has them. Pets (Index, Pets, Looks), Settings (Settings, Profile) and
--- the Shop (Shop, Supplies).
+-- the Shop (Shop, Supplies)
+-- and Check in (Daily, Advent with its red "!").
 local h = ...
 
 local function on()
@@ -36,6 +37,26 @@ return {
 				h.flag("settingsCard", true)
 				h.flag("profile", true)
 				h.UI.open("Settings")
+			end,
+		},
+		{
+			-- Derek's check in picture: the Daily and Advent tabs in their row, the Advent tab's red "!" while
+			-- today's door waits
+			"WindowTabRowCheckin",
+			function()
+				on()
+				h.flag("checkinCard", true)
+				h.flag("christmasEvent", true)
+				h.flag("advent", true)
+				h.UI.setCheckin(1, 0, true)
+				local AdventRules = h.UIShim.require("ReplicatedStorage.Shared.AdventRules")
+				local at = os.time({ year = 2026, month = 12, day = 9, hour = 12 })
+				h.UI.setAdvent(
+					true,
+					true,
+					{ doors = AdventRules.doors({}, at, true), nextText = "" }
+				)
+				h.UI.open("Checkin")
 			end,
 		},
 		{

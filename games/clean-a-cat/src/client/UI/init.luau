@@ -502,7 +502,14 @@ function UI.init()
 		end)
 		WindowTabs.add("Settings", "Settings", "Settings", always)
 		WindowTabs.add("Settings", "Profile", "Profile", has("Profile")) -- (profile, issue 2192)
-		WindowTabs.waitingFrom(SideButtons.waiting)
+		-- (windowTabRow, issue 2551) the advent calendar has no HUD button: its tab's red "!" is today's door waiting
+		WindowTabs.waitingFrom(function(window: string): boolean
+			local frame: Frame? = windows[window]
+			if window == "Advent" and frame and LiveFlags.isOn(WindowTabs.ROW_FLAG) then
+				return frame:GetAttribute("Ready") == true
+			end
+			return SideButtons.waiting(window)
+		end)
 		WindowTabs.build(function(window: string)
 			UI.open(window)
 		end)
@@ -751,6 +758,7 @@ function UI.setAdvent(shown: boolean, ready: boolean, card: any)
 	local frame = windows.Advent
 	if frame then
 		frame:SetAttribute("Offered", shown) -- (hudQuick) its tab in the Daily window shows only while it runs
+		frame:SetAttribute("Ready", shown and ready) -- (windowTabRow) its tab's red "!" until today's door is opened
 	end
 	if frame and frame.Visible and not shown then
 		frame.Visible = false
