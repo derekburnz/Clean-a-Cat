@@ -28,6 +28,7 @@ local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local PlotSlotRules = require(Shared:WaitForChild("PlotSlotRules"))
 local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
 local StandRules = require(Shared:WaitForChild("StandRules"))
+local WaitWindowRules = require(Shared:WaitForChild("WaitWindowRules"))
 
 local SPAWN_NAME = "PH_Spawn" -- the spawn in default.project.json
 local FLOOR_NAME = "PH_Floor" -- the placeholder floor in default.project.json
@@ -66,6 +67,41 @@ local function spotOn(plot: Model, name: string, slot: number): CFrame
 	return CFrame.new(position or Vector3.zero) * CFrame.Angles(0, yaw, 0)
 end
 
+-- (switch waitWindow, issue 2535) A walk-in plot not yet in Workspace, made over for the waiting area under the
+-- left front window: the window seat out, the wainscot strip in, the seats' and Suds's bed's Attachments moved.
+local function waitWindow(plot: Model)
+	for _, name in WaitWindowRules.REMOVE do
+		for _, descendant in plot:GetDescendants() do
+			if descendant.Name == name and descendant.Parent ~= nil then
+				descendant:Destroy()
+			end
+		end
+	end
+	local pivot = plot:GetPivot()
+	local fill = Instance.new("Model")
+	fill.Name = WaitWindowRules.FILL_NAME
+	for _, piece in WaitWindowRules.FILL do
+		local part = Instance.new("Part")
+		part.Name = `{WaitWindowRules.FILL_NAME}_{piece.name}`
+		part.Size = piece.size
+		part.CFrame = pivot * CFrame.new(piece.position)
+		part.Color = piece.color
+		part.Material = Enum.Material.SmoothPlastic
+		part.TopSurface = Enum.SurfaceType.Smooth
+		part.BottomSurface = Enum.SurfaceType.Smooth
+		part.Anchored = true
+		part.CanTouch = false
+		part.Parent = fill
+	end
+	fill.Parent = plot
+	for name, spot in WaitWindowRules.SPOTS do
+		local attachment = plot:FindFirstChild(name, true)
+		if attachment and attachment:IsA("Attachment") then
+			(attachment :: Attachment).WorldCFrame = WaitWindowRules.frame(pivot, spot)
+		end
+	end
+end
+
 -- One plot in slot `slot`, with its props, parented to `folder`.
 local function placePlot(asset: Model, assets: Instance, slot: number, folder: Folder)
 	local plot = asset:Clone() :: Model
@@ -75,6 +111,10 @@ local function placePlot(asset: Model, assets: Instance, slot: number, folder: F
 	plot.ModelStreamingMode = Enum.ModelStreamingMode.Persistent
 	plot:PivotTo(SpaLayout.slotFrame(slot))
 	anchorAll(plot)
+	local window = WaitWindowRules.on(SpaLayout.inside(), LiveFlags.isOn)
+	if window then
+		waitWindow(plot)
+	end
 	plot.Parent = folder
 	-- The props, each on its spot. A missing prop asset is skipped; the spot stays empty.
 	local props = Instance.new("Folder")
@@ -82,6 +122,9 @@ local function placePlot(asset: Model, assets: Instance, slot: number, folder: F
 	for _, entry in SpaLayout.PROPS do
 		if SpaLayout.big() and SpaLayout.BIG_SKIPS_PROPS[entry.name] then
 			continue
+		end
+		if window and WaitWindowRules.SKIP_PROPS[entry.name] then
+			continue -- (waitWindow) the window seat's cushions go with the seat
 		end
 		local propAsset = assets:FindFirstChild(entry.asset)
 		if propAsset and propAsset:IsA("Model") then
