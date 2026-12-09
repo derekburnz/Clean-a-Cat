@@ -62,7 +62,7 @@ function MusicZone.start(Audio: any, isOn: () -> boolean)
 			if on then
 				local now = reading()
 				if now ~= nil then
-					zone, since = Playlist.settle(zone, now, since, os.clock(), Playlist.ZONE_HOLD)
+					zone, since = Playlist.settle(zone, now :: Playlist.Zone, since, os.clock(), Playlist.ZONE_HOLD)
 					Audio.setZone(zone)
 				end
 			end
