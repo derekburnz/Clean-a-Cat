@@ -463,12 +463,32 @@ local Cues: { [string]: Cue } = {
 		voices = 1,
 	},
 	-- synth: assets/clean-a-cat/audio/synth/xmas_music.py, public domain carols in new arrangements (issue 2513).
-	-- The "outdoor" playlist (Playlist.luau, switch xmasMusic). Ids fill in after the upload under the group; until
-	-- then the outdoor list falls back to the spa songs.
-	xmasBells = { ids = {}, group = "Music", volume = 0.5, voices = 1 }, -- CleanACat_Music_XmasBells, Jingle Bells
-	xmasHalls = { ids = {}, group = "Music", volume = 0.5, voices = 1 }, -- CleanACat_Music_XmasHalls, Deck the Halls
-	xmasWish = { ids = {}, group = "Music", volume = 0.5, voices = 1 }, -- CleanACat_Music_XmasWish, We Wish You...
-	xmasNight = { ids = {}, group = "Music", volume = 0.5, voices = 1 }, -- CleanACat_Music_XmasNight, Silent Night
+	-- The "outdoor" playlist (Playlist.luau, switch xmasMusic). Uploaded under the group 2026-12-09 (upload-asset run
+	-- 48371647852); an empty ids list would fall back to the spa songs.
+	xmasBells = {
+		ids = { "rbxassetid://131618908924591" },
+		group = "Music",
+		volume = 0.5,
+		voices = 1,
+	}, -- CleanACat_Music_XmasBells, Jingle Bells
+	xmasHalls = {
+		ids = { "rbxassetid://110351547134963" },
+		group = "Music",
+		volume = 0.5,
+		voices = 1,
+	}, -- CleanACat_Music_XmasHalls, Deck the Halls
+	xmasWish = {
+		ids = { "rbxassetid://106805773609648" },
+		group = "Music",
+		volume = 0.5,
+		voices = 1,
+	}, -- CleanACat_Music_XmasWish, We Wish You...
+	xmasNight = {
+		ids = { "rbxassetid://104936398147877" },
+		group = "Music",
+		volume = 0.5,
+		voices = 1,
+	}, -- CleanACat_Music_XmasNight, Silent Night
 }
 
 return Cues
