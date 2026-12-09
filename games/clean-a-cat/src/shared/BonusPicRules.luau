@@ -17,6 +17,7 @@ local WORDS: { { word: string, icon: string } } = {
 	{ word = "rare", icon = "Sparkle" }, -- rare cats come more often
 	{ word = "patience", icon = "Heart" }, -- customers wait longer
 	{ word = "wash", icon = "ShopGoldenSponge" }, -- faster wash
+	{ word = "bell", icon = "WinterBell" }, -- (snowCrate, issue 2674) a Snow pet's more bells in a winter event
 	{ word = "tip", icon = "Coins" }, -- tips and tip money
 	{ word = "pay", icon = "Coins" }, -- pay
 	{ word = "boost", icon = "Coins" }, -- the old "+5% boost" words, which are tips
