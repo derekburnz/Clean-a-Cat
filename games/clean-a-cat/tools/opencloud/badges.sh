@@ -10,13 +10,20 @@
 # they were made): the first badge that is not ready (picture not approved yet) or that fails stops the run. It never makes a second badge with a name the experience already has.
 #
 #   ROBLOX_BADGE_KEY   Open Cloud key with legacy-universe.badge:manage-and-spend-robux (to make a badge), with the
-#                      experience added to the key. The workflow passes the group key ROBLOX_GROUP_KEY, else OWNER_KEY.
+#                      experience added to the key. From Git Bash, set this one.
+#   BADGE_KEY_GROUP, BADGE_KEY_OWNER
+#                      what the workflow passes instead: the group key (ROBLOX_GROUP_KEY) and the owner key
+#                      (OWNER_KEY). Each is tried in that order; a key Roblox refuses for scope ("Scope not
+#                      authorized", which makes nothing) hands the same badge to the next key (issue 2146).
 #   UNIVERSE_ID        the experience id (not secret); the live one only with OWNER_GO_AHEAD for create
 #   OWNER_GO_AHEAD     live create only: Derek's own words that say so
 #   SCHEDULED          1 on the daily run: no key, or a key Roblox refuses, ends green with a notice (a red run emails
 #                      the owner each day); with all made a create only reads the list and needs no key
 #
 # Usage:  badges.sh list      the ids of the badges that exist (no key needed), as Luau lines for Badges.luau
+#         badges.sh keys      say which key holds the badge scope for this experience. Makes nothing: it sends each
+#                             key a create Roblox must reject (no name, no picture, cost -1), so a scope refusal
+#                             (HTTP 401 or 403) means the key lacks the scope and any other answer means it has it.
 #         badges.sh describe  update the description of each existing badge that differs from badges.tsv (issue 2203;
 #                             after a reorder). Never makes, renames or re-pictures a badge. Needs the badge key;
 #                             legacy-universe.badge:write is enough. Live needs OWNER_GO_AHEAD.
@@ -35,6 +42,32 @@ action=${1:-list}
 
 reply=$(mktemp)
 trap 'rm -f "$reply"' EXIT
+
+# The keys to try, as name=value pairs; names are printed, values never.
+key_names=()
+key_values=()
+add_key() {
+	[ -n "$2" ] || return 0
+	local v
+	for v in ${key_values[@]+"${key_values[@]}"}; do
+		[ "$v" = "$2" ] && return 0
+	done
+	key_names+=("$1")
+	key_values+=("$2")
+}
+add_key "ROBLOX_BADGE_KEY" "${ROBLOX_BADGE_KEY:-}"
+add_key "group key" "${BADGE_KEY_GROUP:-}"
+add_key "owner key" "${BADGE_KEY_OWNER:-}"
+key_list() { local IFS=,; echo "${key_names[*]:-none}"; }
+
+# A refusal for the key itself (scope, experience not added, IP list): the gateway answers before anything is made.
+key_refused() {
+	case "$1" in
+	401) return 0 ;;
+	403) grep -qiE 'scope|not authorized|api key|ip address|allowed ip|moderated' "$reply" && ! jq -e '[.errors[]?.code] | any(. == 12 or . == 17 or . == 18 or . == 28)' >/dev/null 2>&1 <"$reply" ;;
+	*) return 1 ;;
+	esac
+}
 
 # get url -> $status and $body; 5xx, 429 and lost connections get three more tries (a read, so safe to repeat).
 get() {
@@ -119,7 +152,7 @@ existing_full() {
 # Change only the description of badges that exist, to what badges.tsv says. One try each (a PATCH of the same text is
 # safe to repeat on the next run). A refusal stops the run.
 describe() {
-	if [ -z "${ROBLOX_BADGE_KEY:-}" ]; then
+	if [ "${#key_values[@]}" = 0 ]; then
 		echo "set ROBLOX_BADGE_KEY (an Open Cloud key with legacy-universe.badge:write)" >&2
 		exit 1
 	fi
@@ -140,10 +173,15 @@ describe() {
 			same=$((same + 1))
 			continue
 		fi
-		status=$(curl -sS -o "$reply" -w '%{http_code}' -X PATCH \
-			"https://apis.roblox.com/legacy-badges/v1/badges/$id" \
-			-H "x-api-key: $ROBLOX_BADGE_KEY" -H "Content-Type: application/json" \
-			--data "$(jq -cn --arg d "$want" '{description: $d}')") || status=000
+		local k
+		for k in "${!key_values[@]}"; do
+			status=$(curl -sS -o "$reply" -w '%{http_code}' -X PATCH \
+				"https://apis.roblox.com/legacy-badges/v1/badges/$id" \
+				-H "x-api-key: ${key_values[$k]}" -H "Content-Type: application/json" \
+				--data "$(jq -cn --arg d "$want" '{description: $d}')") || status=000
+			key_refused "$status" || break
+			echo "The ${key_names[$k]} was refused for badge scope (HTTP $status); trying the next key."
+		done
 		if [ "$status" != 200 ]; then
 			echo "Roblox did not update '$name' (HTTP $status): $(cat "$reply")" >&2
 			exit 1
@@ -154,9 +192,41 @@ describe() {
 	echo "$changed description(s) updated, $same already right, $skipped badge(s) not made yet."
 }
 
+# Which key holds the create scope for this experience. Every request here is invalid on purpose (no name, no
+# picture, expected cost -1, payment source 0), so Roblox can only reject it: the gateway answers 401 or 403 when the
+# key lacks the scope, and the badge service answers 400 (or another error) when the key got through.
+keys() {
+	if [ "${#key_values[@]}" = 0 ]; then
+		echo "No badge key is set (ROBLOX_GROUP_KEY or OWNER_KEY)."
+		return 0
+	fi
+	local k ok=0
+	for k in "${!key_values[@]}"; do
+		status=$(curl -sS -o "$reply" -w '%{http_code}' -X POST \
+			"https://apis.roblox.com/legacy-badges/v1/universes/$UNIVERSE_ID/badges" \
+			-H "x-api-key: ${key_values[$k]}" \
+			--form-string "paymentSourceType=0" \
+			--form-string "expectedCost=-1") || status=000
+		if [ "$status" = 200 ]; then
+			echo "::warning::Roblox accepted the invalid test create with the ${key_names[$k]}: $(cat "$reply")"
+			ok=1
+		elif key_refused "$status"; then
+			echo "The ${key_names[$k]}: NO badge scope for experience $UNIVERSE_ID (HTTP $status: $(head -c 200 "$reply"))"
+		else
+			echo "The ${key_names[$k]}: got past the scope check for experience $UNIVERSE_ID (test create rejected by the badge service as expected, HTTP $status: $(head -c 200 "$reply"))"
+			ok=1
+		fi
+	done
+	[ "$ok" = 1 ] || echo "No key holds legacy-universe.badge:manage-and-spend-robux for experience $UNIVERSE_ID."
+}
+
 case "$action" in
 list)
 	list
+	exit 0
+	;;
+keys)
+	keys
 	exit 0
 	;;
 describe)
@@ -166,7 +236,7 @@ describe)
 	;;
 create) ;;
 *)
-	echo "usage: badges.sh list | create | describe" >&2
+	echo "usage: badges.sh list | keys | create | describe" >&2
 	exit 64
 	;;
 esac
@@ -184,7 +254,7 @@ if [ "$missing" = 0 ]; then
 	exit 0
 fi
 
-if [ -z "${ROBLOX_BADGE_KEY:-}" ]; then
+if [ "${#key_values[@]}" = 0 ]; then
 	if [ "${SCHEDULED:-}" = 1 ]; then
 		echo "::notice::No badge key (ROBLOX_GROUP_KEY or OWNER_KEY, an Open Cloud key with legacy-universe.badge:manage-and-spend-robux); nothing was made."
 		exit 0
@@ -231,6 +301,9 @@ fi
 made=0
 failed=0
 n=0
+ki=0
+source=2
+echo "Badge keys to try, in order: $(key_list)"
 for row in "${rows[@]}"; do
 	IFS=$'\t' read -r key name description <<<"$row"
 	n=$((n + 1))
@@ -245,16 +318,32 @@ for row in "${rows[@]}"; do
 		echo "No free slot left today for '$name'; the next run (after 00:00 UTC) makes it and the rest."
 		break
 	fi
-	# Never retried: a create that timed out may have gone through, and the next run skips it by name.
-	status=$(curl -sS -o "$reply" -w '%{http_code}' -X POST \
-		"https://apis.roblox.com/legacy-badges/v1/universes/$UNIVERSE_ID/badges" \
-		-H "x-api-key: $ROBLOX_BADGE_KEY" \
-		--form-string "name=$name" \
-		--form-string "description=$description" \
-		--form-string "paymentSourceType=2" \
-		--form-string "expectedCost=0" \
-		--form-string "isActive=true" \
-		-F "files=@\"$ROOT/$PICTURES/CleanACat_UI_Badge_$key.png\";type=image/png") || status=000
+	# Never retried after a timeout: a create that timed out may have gone through, and the next run skips it by
+	# name. It is tried again only after a refusal that makes nothing: the key's scope (next key) or group funds
+	# (code 28: pay from the key owner's own funds instead, still cost 0).
+	while :; do
+		status=$(curl -sS -o "$reply" -w '%{http_code}' -X POST \
+			"https://apis.roblox.com/legacy-badges/v1/universes/$UNIVERSE_ID/badges" \
+			-H "x-api-key: ${key_values[$ki]}" \
+			--form-string "name=$name" \
+			--form-string "description=$description" \
+			--form-string "paymentSourceType=$source" \
+			--form-string "expectedCost=0" \
+			--form-string "isActive=true" \
+			-F "files=@\"$ROOT/$PICTURES/CleanACat_UI_Badge_$key.png\";type=image/png") || status=000
+		if key_refused "$status" && [ $((ki + 1)) -lt "${#key_values[@]}" ]; then
+			echo "The ${key_names[$ki]} was refused for badge scope (HTTP $status: $(head -c 200 "$reply")); trying the ${key_names[$((ki + 1))]}."
+			ki=$((ki + 1))
+			source=2
+			continue
+		fi
+		if [ "$status" = 403 ] && [ "$source" = 2 ] && jq -e '[.errors[]?.code] | any(. == 28)' >/dev/null 2>&1 <"$reply"; then
+			echo "The ${key_names[$ki]} may not spend group funds (code 28); trying with the key owner's own funds (cost 0)."
+			source=1
+			continue
+		fi
+		break
+	done
 	body=$(cat "$reply")
 	if [ "$status" = 200 ]; then
 		echo "Made '$name': badge $(jq -r '.id' <<<"$body")"

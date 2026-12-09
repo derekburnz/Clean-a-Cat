@@ -15,7 +15,7 @@ Do NOT load: gameplay code beyond what the workflow runs, other areas' folders.
 3. A failed run: read the log first. 401 or 403 is the key's scope or IP list, 409 is Studio holding the place, a job dying in seconds is the account.
 
 ## May dispatch
-`publish.yml` {target, commit, owner_go_ahead}, `flags.yml` {target, action set|show|compare|new-on, key, value} (compare is read only: switches that differ between dev and live), `watch.yml` {days}, `nightly.yml`, `notify-key.yml`, `upload-asset.yml`, `asset-permissions.yml`, `archive-asset.yml`, `store-setup.yml`, `events.yml`, `feedback.yml`, `codes.yml`, `badges.yml` {target, action list|create, owner_go_ahead}. Live targets and `restart-servers.yml` only with Derek's own words in `owner_go_ahead`.
+`publish.yml` {target, commit, owner_go_ahead}, `flags.yml` {target, action set|show|compare|new-on, key, value} (compare is read only: switches that differ between dev and live), `watch.yml` {days}, `nightly.yml`, `notify-key.yml`, `upload-asset.yml`, `asset-permissions.yml`, `archive-asset.yml`, `store-setup.yml`, `events.yml`, `feedback.yml`, `codes.yml`, `badges.yml` {target, action list|keys|create|describe, owner_go_ahead} (keys is read only: which key holds the badge scope). Live targets and `restart-servers.yml` only with Derek's own words in `owner_go_ahead`.
 
 ## Check
 The workflow's own run on a branch is green; Review-QA PASS; the next real run after merge is green and did its job (read the job, not the badge).
