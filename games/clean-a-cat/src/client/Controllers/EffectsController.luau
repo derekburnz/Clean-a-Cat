@@ -356,7 +356,12 @@ function EffectsController.Start()
 						}
 						else nil
 					-- (switch buildDrop, issue 2277) the drop version: a blue outline, pieces fall in, the builder works round
-					BuildMoment.play(build, folder, show, LiveFlags.isOn(BuildMoment.DROP_FLAG))
+					local started, why =
+						BuildMoment.play(build, folder, show, LiveFlags.isOn(BuildMoment.DROP_FLAG))
+					-- (issue 2571) a look check in Studio can see why no scene played
+					if not started and RunService:IsStudio() then
+						print(`[BuildMoment] no scene for {build.Name}: {why}`)
+					end
 				end
 				if LiveFlags.isOn(CHEER_FLAG) then
 					BuildCheer.play(build, folder)

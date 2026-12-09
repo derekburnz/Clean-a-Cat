@@ -12,6 +12,7 @@
 -- A moment only reports what happened: nothing here changes gameplay.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local BuildRules = require(Shared:WaitForChild("BuildRules"))
@@ -53,6 +54,11 @@ local function onBuildFinished(rawId: unknown)
 			plot = if slot then SpaLayout.plotModel(slot) else nil
 			local folder = if plot then plot:FindFirstChild(SpaLayout.STATIONS_FOLDER) else nil
 			local built = if folder then folder:FindFirstChild(name) else nil
+			if built and built:GetAttribute("Built") == false then
+				-- (issue 2571) the unbuilt pad StationService is about to redraw as the build: the moment would
+				-- play on a model that is gone a frame later, so wait for the built one
+				built = nil
+			end
 			if built == nil and plot then
 				-- (issue 2506) a catalogue build (Waiting Chairs, the Counter tiers) stands in the catalogue folder
 				-- as "<id>_<spot>", never in the stations folder under its id
@@ -71,6 +77,11 @@ local function onBuildFinished(rawId: unknown)
 				return
 			end
 			task.wait(BUILD_POLL)
+		end
+		if RunService:IsStudio() then
+			print(
+				`[BuildMoment] no model found for build {rawId} in {BUILD_WAIT} s: the cheer plays on the plot`
+			)
 		end
 		if plot then
 			Moments.BuildFinished:Fire(plot)
