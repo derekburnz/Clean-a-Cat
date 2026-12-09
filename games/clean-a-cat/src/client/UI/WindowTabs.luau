@@ -227,19 +227,28 @@ function WindowTabs.show(window: string, frame: GuiObject)
 	-- right after the title, but never under the window's X (issue 2398: with a large text size the title grew and
 	-- the last tab sat under the X): the row moves left to end clear of it
 	local left = titleBox.Position.X.Offset + titleBox.AbsoluteSize.X / scale + AFTER_TITLE
+	local each = if fit then math.max(reach, side) else side
+	local rowW = #tabs * each + (#tabs - 1) * (if fit then 0 else GAP)
 	local close = frame:FindFirstChild("Close", true)
-	if close and close:IsA("GuiObject") and (close :: GuiObject).AbsoluteSize.X > 0 then
-		local each = if fit then math.max(reach, side) else side
-		local rowW = #tabs * each + (#tabs - 1) * (if fit then 0 else GAP)
-		local clear = ((close :: GuiObject).AbsolutePosition.X - bandBox.AbsolutePosition.X) / scale
-			- CLOSE_GAP
-		left = math.max(titleBox.Position.X.Offset, math.min(left, clear - rowW))
+	local closeBox: GuiObject? = if close and close:IsA("GuiObject")
+		then close :: GuiObject
+		else nil
+	-- the X's left edge in the band, from its design place (UI/Window: anchored on the card's right edge, outside it
+	-- or tucked inside on a short screen; the band as wide as the card), so it is right before the first layout too
+	local function clearLeft(): number
+		if closeBox == nil then
+			return left
+		end
+		local closeLeft = bandBox.AbsoluteSize.X / scale * closeBox.Position.X.Scale
+			+ closeBox.Position.X.Offset
+			- closeBox.AnchorPoint.X * closeBox.Size.X.Offset
+		return math.max(titleBox.Position.X.Offset, math.min(left, closeLeft - CLOSE_GAP - rowW))
 	end
 	local holder = Instance.new("Frame")
 	holder.Name = "Tabs"
 	holder.BackgroundTransparency = 1
 	holder.AnchorPoint = Vector2.new(0, 0.5)
-	holder.Position = UDim2.new(0, left, 0.5, 0)
+	holder.Position = UDim2.new(0, clearLeft(), 0.5, 0)
 	holder.AutomaticSize = Enum.AutomaticSize.XY
 	holder.Size = UDim2.fromOffset(0, 0)
 	holder.ZIndex = 20
@@ -255,6 +264,19 @@ function WindowTabs.show(window: string, frame: GuiObject)
 	end
 	holder.Parent = bandBox
 	row = holder
+	if closeBox then
+		-- the window tucks its X inside the card on a short screen once it has measured itself: the row follows
+		local moved: RBXScriptConnection? = nil
+		moved = closeBox:GetPropertyChangedSignal("Position"):Connect(function()
+			if row ~= holder or holder.Parent == nil then
+				if moved then
+					moved:Disconnect()
+				end
+				return
+			end
+			holder.Position = UDim2.new(0, clearLeft(), 0.5, 0)
+		end)
+	end
 	watch = frame:GetPropertyChangedSignal("Visible"):Connect(function()
 		if not frame.Visible then
 			hide()
