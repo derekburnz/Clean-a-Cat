@@ -292,9 +292,14 @@ return function()
 				nil
 			)
 			local tab = StoreTabRules.entries("Passes", input(owned))
-			local last = tab[#tab]
-			expect(last.key).to.equal("AllPasses")
-			expect(last.owned).to.equal(true)
+			local at = table.find(keys(tab), "AllPasses")
+			assert(at, "still on Passes")
+			expect(tab[at].owned).to.equal(true)
+			for index, entry in tab do
+				if not entry.owned then
+					expect(index < at).to.equal(true) -- with the owned ones, after everything still for sale
+				end
+			end
 		end)
 	end)
 end
