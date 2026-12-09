@@ -94,6 +94,7 @@ local groupPlace: { [string]: { scale: number, top: number, keep: number } } = {
 local GROUP_KEEP = 1 -- seconds after a group's window closes that the next one of the group keeps its place
 local EDGE = 2 -- real px kept clear above and below a window that had to shrink
 local MIN_FIT = 0.8 -- a tall window shrinks to at most this share of its size
+local SETTLE = 0.02 -- a shrunk window grows back only by more than this share (issue 2651)
 local TINY_BAND, TINY_TITLE, TINY_BADGE = 46, 28, 68 -- design px: the band on a very short screen (Kit.screenScale)
 
 -- What Window.fit last asked for, per card: the screen scale and the shift below the middle.
@@ -173,6 +174,7 @@ end
 -- shift below the layer's middle (design px), whether the X tucks into the corner, and the X's top edge (screen px).
 -- `top` is the top bar's edge; `clearTop` is lower when the X has a HUD piece to stay under. `band` (switch
 -- coinBand): a card still too tall tucks its X even with no HUD piece above it, and is never made larger than asked.
+-- `now` is the scale the card has right now: a shrunk card does not grow back by less than SETTLE (issue 2651).
 local function place(
 	want: { scale: number, shift: number, width: number },
 	designH: number,
@@ -181,7 +183,8 @@ local function place(
 	top: number,
 	bottom: number,
 	clearTop: number,
-	band: boolean
+	band: boolean,
+	now: number
 ): (number, number, boolean, number)
 	local scale, shift = want.scale, want.shift
 	local room = bottom - clearTop
@@ -203,6 +206,13 @@ local function place(
 				-- again, round and round
 				scale = math.min(scale, want.scale)
 			end
+		end
+		-- (issue 2651) the card's design height moves a little with its scale (the text floor holds in real px), so
+		-- the scale that just fits it can flip between two values, each fitting the other's height: on desktop the
+		-- CatPass window's WindowScale changed 20 times a second. A shrunk card keeps its scale while the new one is
+		-- only a hair larger; it always shrinks at once, so it never runs past the bottom.
+		if now < scale and now >= scale * (1 - SETTLE) then
+			scale = now
 		end
 		-- the card's middle, so its X sits EDGE under the top bar (or under the coin pill)
 		local middle = clearTop + (over + (designH - overhangNow) / 2) * scale
@@ -326,7 +336,7 @@ local function keepOnScreen(w: Window)
 		band = true
 	end
 	local scale, shift, tucked, closeTop =
-		place(want, designH, layerTop, layerH, top, bottom, clearTop, band)
+		place(want, designH, layerTop, layerH, top, bottom, clearTop, band, w.scale.Scale)
 	-- (coinBand, issue 1464) on a short phone a tall window has no room under the coin pill, and its X stood on
 	-- the coins. Then the pill and the friend tag step away while this window is open, the window is placed as if
 	-- they were not there, and its title band shows the coins instead.
@@ -336,7 +346,7 @@ local function keepOnScreen(w: Window)
 		and w.layer.Visible
 		and Window.cover ~= nil
 	if cover then
-		scale, shift, tucked = place(want, designH, layerTop, layerH, top, bottom, top, true)
+		scale, shift, tucked = place(want, designH, layerTop, layerH, top, bottom, top, true, w.scale.Scale)
 	end
 	-- (issue 2275) a card about as wide as the room (a notch phone held sideways keeps 47 px at each side out of it):
 	-- an X standing 20 px out past the card's right edge ran under the notch strip, where Roblox cuts it off, so it
