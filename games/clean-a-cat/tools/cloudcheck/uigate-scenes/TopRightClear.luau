@@ -19,6 +19,14 @@ local function top()
 			"topRightClear",
 			"windowCentre",
 			"tapOutClose",
+			"questTracker",
+			"guideQuest",
+			"guideGo",
+			"goalPics",
+			"checkinCard",
+			"gettingStarted",
+			"noDayDots",
+			"goalCardPanel",
 		}
 	do
 		h.flag(name, true)

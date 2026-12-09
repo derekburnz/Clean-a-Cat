@@ -161,6 +161,9 @@ QuestTracker.ONE_FLAG = "oneTracker"
 -- rewards is not needed to be on screen"): the Getting Started card drops its row of seven check in day dots and the
 -- day 7 prize; the streak stays in the Check in window.
 QuestTracker.NO_DAYS_FLAG = "noDayDots"
+-- Switch goalCardPanel (issue 2533): with hudPolish the goal card keeps its cream card and ink words instead of white
+-- outlined words straight on the world.
+QuestTracker.PANEL_FLAG = "goalCardPanel"
 local covered = false
 local calm = false -- (switch firstCalm, issue 2005) true until the first cat is washed: the card waits
 
@@ -265,7 +268,11 @@ local function edge(text: TextLabel, on: boolean)
 end
 
 local function bare(p: Parts)
-	local on = LiveFlags.isOn(POLISH_FLAG) and LiveFlags.isOn("hudQuick")
+	-- (goalCardPanel, issue 2533) the cream card stays: bare white words with an ink edge read as smeared, overlapping
+	-- text on the world behind them (Derek on dev, 2026-12-09: "it looks like text overlapping from goals here")
+	local on = LiveFlags.isOn(POLISH_FLAG)
+		and LiveFlags.isOn("hudQuick")
+		and not LiveFlags.isOn(QuestTracker.PANEL_FLAG)
 	p.card.BackgroundTransparency = if on then 1 else 0
 	local rim = p.card:FindFirstChildOfClass("UIStroke") :: UIStroke?
 	if rim then
