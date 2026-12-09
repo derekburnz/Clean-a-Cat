@@ -11,6 +11,7 @@
 -- Behind the LiveFlags switch catPass.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CatPassRules = require(Shared:WaitForChild("CatPassRules"))
@@ -363,6 +364,13 @@ function CatPassService.Start()
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
 			:Connect(refreshAll)
 	end
+	-- (passChristmas, issue 2283) the Christmas Pass look changes in the same moment as the snow, the booth and the
+	-- town: BellService sets this attribute when the event starts and ends, so the pass need not wait for its loop
+	Workspace:GetAttributeChangedSignal(ChristmasRules.ON_ATTRIBUTE):Connect(function()
+		if on() then
+			refreshAll()
+		end
+	end)
 	task.spawn(function()
 		while true do
 			task.wait(CHECK_SECONDS)
