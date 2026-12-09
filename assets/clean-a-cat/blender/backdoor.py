@@ -52,8 +52,10 @@ def _frame(b):
     """The butter frame round the opening on the wall's room face (garden._frame)."""
     w, h = DOOR_W, DOOR_H
     fy, fo = -0.6, (FRAME_T - 0.3) / 2
+    # each post 0.06 into the opening (issue 2461): level with the jamb, its inner face fought the wall's where it is
+    # sunk in; the plots' mint band ends 0.03 into the opening, so the post stands 0.03 in front of that too
     for sx in (1, -1):
-        b.box_base((sx * (w / 2 + 0.25), fy - fo, -SINK), (0.5, FRAME_T, h + 0.3 + SINK), "pastel_butter",
+        b.box_base((sx * (w / 2 + 0.22), fy - fo, -SINK), (0.56, FRAME_T, h + 0.3 + SINK), "pastel_butter",
                    bevel=False)
     b.box_base((0, fy - 0.01 - fo, h - 0.02), (w + 1.2, FRAME_T + 0.02, 0.62), "pastel_butter", bevel=False)
 
@@ -181,7 +183,9 @@ def build_locked(mat):
     _door(b, (-DOOR_W / 2 + 0.04, 0.0), 0)
     _tape(d, -2.95, 7.6, 2.95, 1.8)
     _tape(d, -2.95, 1.8, 2.95, 7.6, TAPE_Y - 0.09)       # in front of the first, so the crossing never flickers
-    _sign(d, 0.0, 4.7, TAPE_Y - 0.24)
+    for tx, tz in ((-2.95, 1.8), (2.95, 7.6)):            # its ends wrapped back round the frame: its knots and the
+        d.box((tx, TAPE_Y - 0.03, tz), (0.12, 0.34, 0.18), TAPE, bevel=False)   # sign on it hung 0.11 off it (2461)
+    _sign(d, 0.0, 4.7, TAPE_Y - 0.175)                    # its back just into the front tape (it hung 0.04 off it)
     _yard_tape(d)
     beam = _sawhorse(d, -1.75)
     _planks(d)
