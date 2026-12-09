@@ -231,10 +231,10 @@ end
 
 -- Eases every number and colour of `look` from what shows now; anything else (a switch like CelestialBodiesShown)
 -- is set at once. Only on the instances the first apply set, so revert still puts back the world's own values.
-local function fadeTo(look: { [string]: { [string]: any } })
+local function fadeTo(look: any)
 	stopFade()
 	local info = TweenInfo.new(Sky.FADE_SECONDS, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
-	for group, values in look do
+	for group: string, values: { [string]: any } in look do
 		local found: Instance? = targets[group]
 		if found == nil or found.Parent == nil then
 			continue
@@ -251,7 +251,7 @@ local function fadeTo(look: { [string]: { [string]: any } })
 				end)
 			end
 		end
-		if target == Lighting and type(goal.ClockTime) == "number" then
+		if group == "lighting" and type(goal.ClockTime) == "number" then
 			Lighting.ClockTime = Lighting.ClockTime % 24 -- a fade that ended on 24 starts the next from 0
 			goal.ClockTime = Sky.clockTarget(Lighting.ClockTime, goal.ClockTime)
 		end
