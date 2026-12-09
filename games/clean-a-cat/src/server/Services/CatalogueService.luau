@@ -101,12 +101,14 @@ local function refresh(player: Player)
 	end
 	local tidy = LiveFlags.isOn(SpaLayout.TIDY_FLAG)
 	local park = LiveFlags.isOn(BuildLineRules.PARK_FLAG)
+	local plain = LiveFlags.isOn(CatalogueRules.PLAIN_FLAG)
 	local want = CatalogueRules.placements(save.stations, function(id: string): boolean
 		return BuildRules.shown(id, LiveFlags.isOn)
 	end, function(station: string): boolean
 		return not SpaLayout.tidyHides(station, tidy) -- (issue 1933) no tub drawn there, so nothing of a tub's
 	end, function(id: string): boolean
 		return BuildLineRules.hidden(id, park) -- (buildPark, issue 1939) a parked build has no model
+			or CatalogueRules.plainHides(id, plain) -- (plainWalls, issue 2573) the walls stay plain
 	end)
 	local folder: Folder? = folders[player]
 	if folder and folder.Parent ~= plot then

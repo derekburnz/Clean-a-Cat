@@ -251,6 +251,17 @@ CatalogueRules.PLACES = table.freeze({
 	Rinser4 = rinser(4),
 }) :: { [string]: Place }
 
+-- (switch plainWalls, issue 2573) Builds that count for their perk but draw nothing on the walls while the switch is
+-- on: the spa's walls stay one plain finish (Derek, 2026-12-09: "too much wallpaper missmatching make it clean and
+-- simple"). A wall look players pick comes with its own issue; the models stay in Assets for it.
+CatalogueRules.PLAIN_FLAG = "plainWalls"
+CatalogueRules.LOOK_ONLY = table.freeze({ BubbleWallpaper = true }) :: { [string]: boolean }
+
+-- Does the build `id` draw no model while `plain` (the plainWalls switch) is on?
+function CatalogueRules.plainHides(id: string, plain: boolean): boolean
+	return plain and CatalogueRules.LOOK_ONLY[id] == true
+end
+
 -- The models the walk-in plot (switch spaInside) uses in place of the big plot's: a build drawn in the plot's own
 -- frame at a spot that stays put while the walk-in room is 16 deeper (issue 2538: the big plot's wallpaper hung its
 -- back wall across the middle of the wash floor there).

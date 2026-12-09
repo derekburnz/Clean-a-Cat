@@ -5,6 +5,7 @@ return function()
 	local BuildViewRules = require(Shared:WaitForChild("BuildViewRules"))
 	local CatalogueRules = require(Shared:WaitForChild("CatalogueRules"))
 	local CatRules = require(Shared:WaitForChild("CatRules"))
+	local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 
 	local function flags(on: { string }): (string) -> boolean
 		return function(name: string): boolean
@@ -217,6 +218,21 @@ return function()
 			local most = BuildRules.catalogueSpeed(stations, RINSE)
 			expect(math.abs(most - 0.3) < 1e-9).to.equal(true)
 			expect(most <= CatalogueRules.SPEED_CAP + 1e-9).to.equal(true)
+		end)
+
+		it("keeps the walls plain with plainWalls on: the wallpaper counts but draws nothing (issue 2573)", function()
+			expect(CatalogueRules.plainHides("BubbleWallpaper", true)).to.equal(true)
+			expect(CatalogueRules.plainHides("BubbleWallpaper", false)).to.equal(false)
+			expect(CatalogueRules.plainHides("Chandelier", true)).to.equal(false)
+			expect(LiveFlags.OFF_BY_DEFAULT[CatalogueRules.PLAIN_FLAG]).to.equal(true)
+			local function shown(id: string): boolean
+				return BuildRules.shown(id, ON)
+			end
+			expect(#CatalogueRules.placements({ BubbleWallpaper = true }, shown)).to.equal(1)
+			local placed = CatalogueRules.placements({ BubbleWallpaper = true }, shown, nil, function(id: string): boolean
+				return CatalogueRules.plainHides(id, true)
+			end)
+			expect(#placed).to.equal(0)
 		end)
 
 		it("draws the walk-in room's own wallpaper on walk-in plots (issue 2538)", function()
