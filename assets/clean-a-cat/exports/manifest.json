@@ -129596,6 +129596,66 @@
   "preview": "docs/concepts/clean-a-cat/previews/CleanACat_Prop_GiftStand.png"
  },
  {
+  "name": "CleanACat_Prop_GroupStand",
+  "category": "Prop",
+  "module": "group_stand",
+  "objects": [
+   "CleanACat_Prop_GroupStand",
+   "CleanACat_Prop_GroupStand_Bulbs_Glow",
+   "CleanACat_Prop_GroupStand_Sparkles_Glow",
+   "CleanACat_Prop_GroupStand_Star_Glow",
+   "CleanACat_Prop_GroupStand_Barrier",
+   "CleanACat_Prop_GroupStand_Cat_Body",
+   "CleanACat_Prop_GroupStand_Cat_Head",
+   "CleanACat_Prop_GroupStand_Cat_Eye1",
+   "CleanACat_Prop_GroupStand_Cat_Eye2",
+   "CleanACat_Prop_GroupStand_Cat_EarL",
+   "CleanACat_Prop_GroupStand_Cat_EarR",
+   "CleanACat_Prop_GroupStand_Cat_Tail",
+   "CleanACat_Prop_GroupStand_Cat_LegF1",
+   "CleanACat_Prop_GroupStand_Cat_LegF2",
+   "CleanACat_Prop_GroupStand_Cat_Prop",
+   "CleanACat_Prop_GroupStand_Cat_Prop2"
+  ],
+  "triangles": 6812,
+  "budget": 9000,
+  "parts": 472,
+  "size_studs": {
+   "x": 9.6,
+   "y": 9.6,
+   "z": 11.82
+  },
+  "size_roblox": [
+   9.6,
+   11.82,
+   9.6
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [],
+   "qa_accepted": {
+    "shared corners": 1,
+    "back to back": 7,
+    "enclosed parts": 1
+   },
+   "checks": {
+    "budget": "6812/9000 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "4054 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=0.00 (want 0)",
+    "centered": "footprint center x=0.00 y=0.00",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  },
+  "preview": "docs/concepts/clean-a-cat/previews/CleanACat_Prop_GroupStand.png"
+ },
+ {
   "name": "CleanACat_Prop_Hammer",
   "category": "Prop",
   "module": "build_props",
