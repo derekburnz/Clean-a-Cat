@@ -18,8 +18,10 @@ Motion-FX can blink, twitch and wave it later by name.
       the keeper's objects for a stand: `base` is the asset name plus "_Keeper", `spec` a cats.py coat spec (its
       `scale` sets the size), `x` the keeper's middle across the stand, `back` the y of the back edge of the
       counter's top (the keeper's chest stands just behind it), `top` the counter top's height. `wave` 1 waves the
-      cat's left arm (LegF1, Blender +X), -1 its right. `step` is the step's (body, top board) swatches. Returns
-      (objects, head_top), head_top the Blender point on the top of the head, where a hat goes.
+      cat's left arm (LegF1, Blender +X), -1 its right. `step` is the step's (body, top board) swatches, or None
+      for a stand that builds what the keeper stands on itself (the feedback stand's parcels): then `top` is still
+      the counter height the step would serve, so pass top_for(spec, feet) for a cat whose feet are `feet` high.
+      Returns (objects, head_top), head_top the Blender point on the top of the head, where a hat goes.
   step_for(spec, top)
       how high the keeper's step is for a counter `top` high: its shoulders a little over the counter.
 """
@@ -57,6 +59,11 @@ def step_for(spec, top):
     return round(top + SHOULDER_OVER - cats.S_SHOULDER[2] * _k(spec), 3)
 
 
+def top_for(spec, feet):
+    """step_for the other way round: the counter top whose step is `feet` high."""
+    return feet - SHOULDER_OVER + cats.S_SHOULDER[2] * _k(spec)
+
+
 def _step(mat, name, x, y, h, w, d, colours):
     """A sturdy wooden step from the ground up to the keeper's feet, a darker board on top."""
     wood, board = colours
@@ -88,9 +95,9 @@ def keeper(mat, base, spec, x, back, top, wave=1, step=STEP):
         o.matrix_world = at @ o.matrix_world
     paw_w = cats.dims(spec, "work")["leg_w"] + 0.03
     foot_x = cats.S_LEG_XY["LegB1"][0] * k
-    step = _step(mat, base + "_Step", x, y + cats.S_LEG_XY["LegB1"][1] * k,
-                 h, 2 * foot_x + paw_w * k + 0.3, max(sy * k, 0.7), step)
+    under = [] if step is None else [_step(mat, base + "_Step", x, y + cats.S_LEG_XY["LegB1"][1] * k,
+                                           h, 2 * foot_x + paw_w * k + 0.3, max(sy * k, 0.7), step)]
     j = cats.joints(spec, "work")
     hd = cats.dims(spec, "work")["head"]
     head_top = Vector((x, y, h)) + Vector(j["Head"]) + Vector((0.0, hd["c"][1], hd["top"])) * k
-    return [step] + objs, head_top
+    return under + objs, head_top
