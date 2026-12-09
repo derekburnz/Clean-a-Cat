@@ -842,7 +842,8 @@ function DayBanner.build(root: Frame, hidden: () -> boolean, held: (() -> boolea
 	end
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. DayRules.FLAG)
 		:Connect(redraw)
-	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. DayViewRules.TIME_FLAG)
+	ReplicatedStorage
+		:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. DayViewRules.TIME_FLAG)
 		:Connect(redraw)
 	redraw()
 end
