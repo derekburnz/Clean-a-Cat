@@ -48,7 +48,7 @@ BubbleRules.BUBBLES = table.freeze({
 	-- line (AskController's "gift"), not BubbleController's own facts
 	bubble("gift", "A gift for you!", "Your stand has a free pet. Take a look!", true),
 	-- switch contextAsks (issue 877): only with it on, both guide cards with the trail
-	bubble("special", "A special visitor!", "Wash their cat for a big tip.", true), -- one is at the door
+	bubble("special", "A special visitor!", "Wash their cat for lots of coins.", true), -- one is at the door
 	bubble("crate", "You got a crate!", "Open it for a pet that helps.", true), -- the first crate held
 	-- Jo affordable and not hired yet (issue 913): his pad, with Jo walking up (Moments.JoArrives)
 	bubble("hireJo", "Hire your first helper", "Jo washes cats for you.", true),
