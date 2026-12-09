@@ -13,7 +13,8 @@
 --   ToolOnCat.modelFor(stage, step, owns)  which tool model a wash step shows (nil for a step with no tool)
 --   ToolOnCat.float(name, origin, direction, centre, mouse)  (switch washTool, issue 2106) the pointer is beside the
 --       cat: tool `name` floats where the pointer's ray (`origin`, `direction`) meets the cat's depth, tilted toward
---       his middle `centre` (WashToolRules); with `mouse` the plain cursor hides while it shows
+--       his middle `centre` (WashToolRules); with `mouse` the plain cursor hides while it shows (switch faintCursor,
+--       issue 2590: a half see-through arrow stays at the pointer instead, FaintCursor)
 --   ToolOnCat.at(name, ray, result, centre, head, kind, pressed)  the pointer's tool: show on the cat, float beside
 --       him (washTool) or hide
 --   ToolOnCat.nozzle()                the shown tool's nozzle (its Attachment "Nozzle") in the world, +Y the way it
@@ -27,6 +28,7 @@ local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
+local FaintCursor = require(script.Parent:WaitForChild("FaintCursor"))
 local LiveFlags = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LiveFlags"))
 local WashToolRules =
 	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("WashToolRules"))
@@ -193,15 +195,18 @@ local function stopFollow()
 end
 
 -- (switch washTool) the plain mouse cursor is hidden while the tool stands in for it; this module only gives back
--- what it took, so the cursor always returns when the tool goes
+-- what it took, so the cursor always returns when the tool goes. With switch faintCursor (issue 2590) a faint arrow
+-- (FaintCursor) stands in for it while it is hidden.
 local cursorTaken = false
 local function takeCursor(take: boolean)
 	if take and not cursorTaken then
 		cursorTaken = true
 		UserInputService.MouseIconEnabled = false
+		FaintCursor.show(LiveFlags.isOn(FaintCursor.FLAG))
 	elseif not take and cursorTaken then
 		cursorTaken = false
 		UserInputService.MouseIconEnabled = true
+		FaintCursor.show(false)
 	end
 end
 
@@ -411,5 +416,24 @@ ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. ToolOn
 	:Connect(switched)
 ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. WashToolRules.FLAG)
 	:Connect(switched)
+ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. FaintCursor.FLAG):Connect(function()
+	FaintCursor.show(cursorTaken and LiveFlags.isOn(FaintCursor.FLAG))
+end)
+
+-- (switch faintCursor, issue 2590) Derek on dev, 2026-12-09: "if people click off screen it fully bugs out and can't
+-- see cursor on screen or equipment". The game window losing focus, or getting it back, puts the tool away and hands
+-- the plain cursor back whatever this module thinks it holds, so a skipped event can never leave the pointer hidden
+-- with no tool; the tool comes back with the next mouse move over the wash.
+local function refocus()
+	if not LiveFlags.isOn(FaintCursor.FLAG) then
+		return
+	end
+	ToolOnCat.hide()
+	cursorTaken = false
+	UserInputService.MouseIconEnabled = true
+	FaintCursor.show(false)
+end
+UserInputService.WindowFocusReleased:Connect(refocus)
+UserInputService.WindowFocused:Connect(refocus)
 
 return ToolOnCat
