@@ -58,7 +58,8 @@ globals().update(_numbers(PITCH, -PLOT_D / 2, PLOT_D / 2))
 def _ground(b):
     w = X1 - X0 + 40
     cx = (X0 + X1) / 2
-    b.box_base((cx, -20.0, -1.03), (w, BACK - Y_FAR + 70, 1.0), "leaf_green", bevel=False)      # grass, top -0.03
+    b.box_base((cx, -20.0 + YARD / 2, -1.03), (w, BACK + YARD - Y_FAR + 70, 1.0), "leaf_green", bevel=False)   # grass,
+    # top -0.03; on the deep street it reaches YARD further back, under the moved trees
     # the pavements and curbs: the near pavement meets the plots' front edge
     b.box_base((cx, FRONT - PAVE / 2, -0.04), (X1 - X0, PAVE, TOP + 0.04), "paving_light", bevel=False)
     b.box_base((cx, FRONT - PAVE - 0.3, -0.05), (X1 - X0 + 0.02, 0.6, TOP + 0.13), "spa_cream", bevel=False)

@@ -664,8 +664,8 @@ def _cat_tree(b, d, x, y, levels, col, turn=0.0):
         else:
             _spot("tree", qx, qy, st, turn)
             # a pompom on a cord from the platform's edge
-            ex, ey = p(ox + 0.85, oy - 0.85)
-            d.box((ex, ey, top - 0.45), (0.04, 0.04, 0.9), "metal", bevel=False)
+            ex, ey = p(ox + 0.6, oy - 0.6)                            # well under the turned platform
+            d.box((ex, ey, top - 0.4), (0.04, 0.04, 1.0), "metal", bevel=False)    # 0.1 into the platform
             d.sphere((ex, ey, top - 0.95), 0.18, PLAYC[(k + 2) % 5], segments=8, rings=5)
         z = top + 0.26
 
@@ -721,10 +721,10 @@ def _shelves(b, d, x_wall, ys, zs, col):
     """Steps of wall shelves on the left wall: each a plank on two brackets with a cushion pad."""
     for k, (yy, zz) in enumerate(zip(ys, zs)):
         z = FLOOR_UP + zz
-        xc = x_wall + 0.15 + 0.75
+        xc = x_wall - 0.035 + 0.75                                 # into the wall past the wainscot: held by it
         b.box_base((xc, yy, z), (1.5, 2.6, 0.24), "wood_light")
         for sy in (-0.9, 0.9):
-            b.box_base((x_wall + 0.15 + 0.35, yy + sy, z - 0.55), (0.7, 0.2, 0.56), "caramel_wood", bevel=False)
+            b.box_base((x_wall - 0.035 + 0.35, yy + sy, z - 0.55), (0.7, 0.2, 0.57), "caramel_wood", bevel=False)
         d.box_base((xc + 0.05, yy, z + 0.24), (1.24, 2.3, 0.07 + 0.002 * k), col if k % 2 else "pastel_lilac",
                    bevel=False)
         if k >= len(ys) - 2:
@@ -802,10 +802,10 @@ def _track(b, d, x, y):
 def _wand(b, d, x, y):
     """A feather wand toy in a weighted stand, bent over with a feather tuft."""
     b.cyl_base((x, y, FLOOR_UP - 0.024), 0.45, 0.214, "pastel_lilac", segments=10, bevel=False)   # under the rug
-    d.box_base((x, y, FLOOR_UP + 0.18), (0.08, 0.08, 2.6), "wood_light", bevel=False)
-    d.box((x + 0.55, y, FLOOR_UP + 2.6), (1.2, 0.05, 0.05), "metal", bevel=False, rot=Matrix.Rotation(-0.5, 3, "Y"))
+    d.box_base((x, y, FLOOR_UP + 0.18), (0.08, 0.08, 2.7), "wood_light", bevel=False)
+    d.box((x + 0.55, y, FLOOR_UP + 2.6), (1.2, 0.05, 0.05), "metal", bevel=False, rot=Matrix.Rotation(0.5, 3, "Y"))
     for k, col in enumerate(("spa_bubblegum", "pastel_sky", "pastel_butter")):
-        d.box((x + 1.1 + 0.03 * k, y + 0.08 * (k - 1), FLOOR_UP + 2.0 - 0.1 * k), (0.12, 0.06, 0.6), col, bevel=False,
+        d.box((x + 1.1 + 0.03 * k, y + 0.08 * (k - 1), FLOOR_UP + 2.2 - 0.08 * k), (0.12, 0.06, 0.6), col, bevel=False,
               rot=Matrix.Rotation(0.3 * (k - 1), 3, "X"))
 
 
