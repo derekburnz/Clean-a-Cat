@@ -112,8 +112,23 @@ local function startMusicPlayer()
 	follow()
 end
 
+-- (halfVolume, issue 2530) Until the player moves a slider or their saved values arrive, both sliders start at
+-- SettingsRules.START_LEVEL while the switch is on (full while it is off). Run again when either switch changes.
+local function freshStart()
+	if not LiveFlags.isOn(FLAG) or changedByPlayer or loadedApplied then
+		return
+	end
+	local start = SettingsRules.startDefaults(LiveFlags.isOn(SettingsRules.HALF_FLAG))
+	apply(start)
+	UI.showSettings(start)
+end
+
 function SettingsController.Start()
 	startMusicPlayer()
+	freshStart()
+	ReplicatedStorage
+		:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. SettingsRules.HALF_FLAG)
+		:Connect(freshStart)
 	UI.onSettingsChanged(function(settings: SettingsRules.Settings)
 		if not LiveFlags.isOn(FLAG) then
 			return
@@ -132,6 +147,7 @@ function SettingsController.Start()
 				apply(defaults)
 				UI.showSettings(defaults)
 			end
+			freshStart()
 		end)
 end
 
