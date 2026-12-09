@@ -95,9 +95,15 @@ return function()
 			-- the Covered Bench's reach from its pivot, from Model-Agent's model: 6.61 one side, 7.3 to the table,
 			-- 1.64 in front and 2.04 behind; turned half round, its back faces the front wall
 			local seats = WaitWindowRules.SPOTS.SpotWaitSeats
-			local at = WaitWindowRules.frame(CFrame.new(), seats)
-			local left = at:PointToWorldSpace(Vector3.new(6.61, 0, 2.04))
-			local right = at:PointToWorldSpace(Vector3.new(-7.3, 0, -1.64))
+			-- a point of the model in the plot: turned by the spot's yaw about Y (as CFrame.Angles), then moved
+			local function world(x: number, z: number): (number, number)
+				local c, s = math.cos(seats.yaw), math.sin(seats.yaw)
+				return seats.position.X + c * x + s * z, seats.position.Z - s * x + c * z
+			end
+			local lx, lz = world(6.61, 2.04)
+			local rx, rz = world(-7.3, -1.64)
+			local left = { X = lx, Z = lz }
+			local right = { X = rx, Z = rz }
 			expect(math.min(left.X, right.X) > -23.8).to.equal(true) -- the side wall
 			expect(math.max(left.X, right.X) < -9).to.equal(true) -- the doorway
 			expect(math.min(left.Z, right.Z) > -15.75).to.equal(true) -- the curtains on the front wall
