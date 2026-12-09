@@ -88,8 +88,9 @@ local function mat(place: unknown): BasePart?
 	matParts[place] = nil
 	for _, descendant in plot:GetDescendants() do
 		if descendant:IsA("BasePart") and CounterCardRules.isMat(descendant.Name, place) then
-			matParts[place] = descendant
-			return descendant
+			local part = descendant :: BasePart
+			matParts[place] = part
+			return part
 		end
 	end
 	return nil
