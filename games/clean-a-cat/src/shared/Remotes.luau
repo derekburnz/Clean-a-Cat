@@ -226,6 +226,9 @@ Remotes.ClientToServer = {
 	"RequestSupporterHide", -- (hidden: boolean)  1 each 2 seconds; switch on, save loaded, a boolean
 	-- (SupporterRules.parseHide), else refused: save.supporter.hidden, and the player's store entry is taken out
 	-- (hidden) or written back (shown)
+	-- Thank You item (ThankYouService, behind thankYouItem, issue 2359).
+	"RequestThankYou", -- ()  1 each 2 seconds; switch on, save loaded, the product made and priced, under
+	-- ThankYouRules.DAILY_MAX buys today and ThankYouRules.PROMPT_SECONDS since the last prompt: opens Roblox's prompt
 }
 
 -- Server -> client.

@@ -82,6 +82,7 @@ Products.IDS_BY_GAME = table.freeze({
 		GachaOne = 0, -- (issue 2194) not made yet
 		GachaFive = 0,
 		GachaTen = 0,
+		ThankYou = 3741838728, -- made by store-setup.yml on 2026-12-09 (issue 2359)
 	}),
 	[Products.LIVE_GAME_ID] = table.freeze({
 		-- made by store-setup.yml on 2026-12-08 (issue 2381); the snow globe rolls wait until dev has them
@@ -97,6 +98,7 @@ Products.IDS_BY_GAME = table.freeze({
 		GachaOne = 0,
 		GachaFive = 0,
 		GachaTen = 0,
+		ThankYou = 0, -- (issue 2359) made on live by store-setup with Derek's words
 	}),
 }) :: { [number]: { [string]: number } }
 
@@ -114,6 +116,7 @@ Products.NONE = table.freeze({
 	GachaOne = 0, -- one snow globe roll (EventGachaRules, issue 2194; 49): a paid random item, odds shown first
 	GachaFive = 0, -- five rolls (229)
 	GachaTen = 0, -- ten rolls (449)
+	ThankYou = 0, -- the Thank You item (ThankYouRules, issue 2359; 25, 12 on the launch sale): can be bought again
 }) :: { [string]: number }
 
 -- key -> product id in the experience this runs in.
