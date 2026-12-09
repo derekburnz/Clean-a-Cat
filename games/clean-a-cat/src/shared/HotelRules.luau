@@ -44,6 +44,13 @@ HotelRules.BIG_AREA_ASSET = "CleanACat_Area_HotelBig"
 -- covers the side Garden's site, so the side Garden is not drawn where the wing stands (HotelRules.wingHere).
 HotelRules.WING_FLAG = "hotelWing"
 HotelRules.WING_AREA_ASSET = "CleanACat_Area_HotelWing"
+-- (switch hotelPlay, issue 2544) Derek, 2026-12-09: "make the cat hotels nicer. You can expand the back again to be like
+-- 2 times longer. It just feels very cramped with all the stalls" and "Don't want the cat hotel to be like stalls".
+-- Model-Agent's playroom: the wing twice as deep with no rooms, a lobby with the desk and a check-out rug, and an open
+-- playroom of cat trees, beds, a tunnel, bowls, shelves, perches and toys, where the guests wander (HotelPlayRules).
+-- Only on the walk-in plots: the deep street's hedge stands back far enough for it (street.DEEP_YARD).
+HotelRules.PLAY_FLAG = "hotelPlay"
+HotelRules.PLAY_AREA_ASSET = "CleanACat_Area_HotelPlay"
 HotelRules.AREA_NAME = "Hotel" -- in the plot's stations folder
 HotelRules.DOOR_BUILDING_ASSET = "CleanACat_Area_BackDoorBuilding" -- the door while CatHotel builds
 HotelRules.SUITCASE_ASSET = "CleanACat_Prop_Suitcase"
@@ -120,6 +127,11 @@ end
 function HotelRules.wingHere(isOn: (flag: string) -> boolean, roomy: boolean?): boolean
 	local fits = if roomy == nil then SpaLayout.big() else roomy
 	return isOn(HotelRules.WING_FLAG) and fits
+end
+-- (hotelPlay) Does the playroom stand here? The switch, and the walk-in plots (`inside` is SpaLayout.inside() when nil).
+function HotelRules.playHere(isOn: (flag: string) -> boolean, inside: boolean?): boolean
+	local fits = if inside == nil then SpaLayout.inside() else inside
+	return isOn(HotelRules.PLAY_FLAG) and fits
 end
 HotelRules.MINUTES = table.freeze({ 10, 30, 60, 8 * 60 }) :: { number }
 HotelRules.MINUTE_PAY = table.freeze({
@@ -293,7 +305,11 @@ end
 -- (hotelBig) The hotel's model to place: the bigger one where `big` (HotelRules.bigHere) and `has` finds it in
 -- Assets, else the first hotel. A server that publishes before the bigger model lands keeps the first one.
 -- (hotelWing) The wing first where `wing` (HotelRules.wingHere) and it is in Assets.
-function HotelRules.areaAsset(big: boolean, has: (name: string) -> boolean, wing: boolean?): string
+-- (hotelPlay) The playroom before all where `play` (HotelRules.playHere) and it is in Assets.
+function HotelRules.areaAsset(big: boolean, has: (name: string) -> boolean, wing: boolean?, play: boolean?): string
+	if play and has(HotelRules.PLAY_AREA_ASSET) then
+		return HotelRules.PLAY_AREA_ASSET
+	end
 	if wing and has(HotelRules.WING_AREA_ASSET) then
 		return HotelRules.WING_AREA_ASSET
 	end

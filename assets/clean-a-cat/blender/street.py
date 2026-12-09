@@ -49,6 +49,7 @@ def _numbers(pitch, front, back):
 
 PLOT_D = 48.0                     # plot.PLOT_D
 PITCH = 44.0                      # plot pivot to plot pivot (plot.PLOT_W)
+YARD = 0.0                        # grass between the plots' back edge and the hedge behind them (DEEP_YARD on the deep street)
 PLOT_W = PITCH                    # a plot's width: under the pitch, the street has gardens between the plots (Wide)
 XS = X0 = X1 = FRONT = BACK = Y_ROAD0 = Y_ROAD1 = Y_FAR = None
 globals().update(_numbers(PITCH, -PLOT_D / 2, PLOT_D / 2))
@@ -211,13 +212,14 @@ def _far_pavement(b):
 def _greenery(b):
     """A hedge behind the plots and beside the outer plots, and round trees behind the hedge."""
     cx = (X0 + X1) / 2
-    b.box_base((cx, BACK + 2.0, -0.05), (X1 - X0, 3.0, 4.0), "leaf_dark", bevel=False)
+    b.box_base((cx, BACK + YARD + 2.0, -0.05), (X1 - X0, 3.0, 4.0), "leaf_dark", bevel=False)
     for x in (X0 - 1.5, X1 + 1.5):                 # beside the outer plots only: the road runs on past the street's
-        b.box_base((x, (FRONT + BACK) / 2 + 2.0, -0.06), (3.0, BACK - FRONT + 4.0, 4.02), "leaf_dark", bevel=False)   # ends (#349)
+        b.box_base((x, (FRONT + BACK + YARD) / 2 + 2.0, -0.06), (3.0, BACK + YARD - FRONT + 4.0, 4.02), "leaf_dark",
+                   bevel=False)                    # ends (#349)
     n = int((X1 - X0) // 24)
     for i in range(n):
         x = X0 + 12.0 + 24.0 * i
-        y = BACK + 9.0 + 3.0 * (i % 2)
+        y = BACK + YARD + 9.0 + 3.0 * (i % 2)
         h = 7.0 + 1.5 * (i % 3)
         b.cyl_base((x, y, -0.05), 0.9, h, "wood_light", segments=8, bevel=False)
         b.sphere((x, y, h + 3.0), 4.5, "leaf_green" if i % 2 else "leaf_dark", segments=10, rings=7)
@@ -299,7 +301,7 @@ def _barrier(name, mat):
     """Invisible walls round the street: both ends, behind the trees and in front of the houses."""
     b = Builder()
     H = 40.0
-    yb0, yb1 = Y_FAR - 2.45, BACK + 18.0               # its face a hair off the house fronts, not in their plane
+    yb0, yb1 = Y_FAR - 2.45, BACK + YARD + 18.0               # its face a hair off the house fronts, not in their plane
     for x in (X0 - 3.5, X1 + 3.5):
         b.box_base((x, (yb0 + yb1) / 2, -0.1), (1.0, yb1 - yb0 + 1.0, H), "metal", bevel=False)
     for y in (yb0, yb1):
@@ -412,7 +414,11 @@ def street_wide_rbx_extras():
 # where StreetWide's are, and the pivot, PlotSlot1 to PlotSlot6 and PlotSpacing (84) work the same.
 DEEP_NAME = "CleanACat_Area_StreetWideDeep"
 DEEP_BACK = BIG_BACK + 16.0       # plot.INSIDE's PLOT_Y end
-DEEP = dict(_numbers(WIDE_PITCH, BIG_FRONT, DEEP_BACK), NAME=DEEP_NAME, GRID0=5.0, PLOT_W=BIG_PITCH)
+# (issue 2544) The Cat Hotel's playroom (hotel.PLAY_NAME, switch hotelPlay) runs 12.1 studs past the walk-in plot's
+# back edge, so on this street the hedge, the trees and the wall behind the plots stand DEEP_YARD further back, with
+# grass between. The backdrop's first trees stand at BACK + 34, clear of the trees here (BACK + 21.6 to 24.6).
+DEEP_YARD = 12.6
+DEEP = dict(_numbers(WIDE_PITCH, BIG_FRONT, DEEP_BACK), NAME=DEEP_NAME, GRID0=5.0, PLOT_W=BIG_PITCH, YARD=DEEP_YARD)
 
 
 class deep_layout(big_layout):
