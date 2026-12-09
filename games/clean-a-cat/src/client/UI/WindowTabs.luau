@@ -245,7 +245,9 @@ function WindowTabs.show(window: string, frame: GuiObject)
 	-- moves, since a window can fit its width after it opened (issue 2636: the Advent card narrowed and its X came
 	-- down over the last tab)
 	local close = frame:FindFirstChild("Close", true)
-	local closeBox: GuiObject? = if close and close:IsA("GuiObject") then close :: GuiObject else nil
+	local closeBox: GuiObject? = if close and close:IsA("GuiObject")
+		then close :: GuiObject
+		else nil
 	local each = if fit then math.max(reach, side) else side
 	local rowW = #tabs * each + (#tabs - 1) * (if fit then 0 else GAP)
 	local function place()
