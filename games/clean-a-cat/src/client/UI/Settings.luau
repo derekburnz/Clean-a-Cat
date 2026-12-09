@@ -24,8 +24,8 @@
 -- "Songs" (issue 2514, switch musicPlayer): the music player, three picture buttons. Shuffle (green while on, the
 -- default), the song list (its picture is the song playing: the music note for a spa song, the lit tree for a
 -- Christmas one) and Skip. The list opens only on a tap, over the card, one picture and name per song, the one
--- playing in green; a tap on a song plays it and closes the list, and so does the X. The row's small words name the
--- song playing. setMusic(state) draws it; onMusic(fn(action, value)) runs on "shuffle" (on), "skip" and "pick" (id),
+-- playing in green; a tap on a song plays it and closes the list, and so does the X. The Songs button's picture
+-- shows the kind of song playing. setMusic(state) draws it; onMusic(fn(action, value)) runs on "shuffle" (on), "skip" and "pick" (id),
 -- and SettingsController hands them to Audio. Hidden while the switch is off or no song can play.
 --
 -- "Tips on screen" from the draft waits until the game has tips to turn off: a switch that does nothing would mislead.
@@ -52,8 +52,9 @@ type RowSpec = { key: string, kind: RowKind, icon: string, say: string, detail: 
 local ROWS: { RowSpec } = {
 	{ key = "music", kind = "slider", icon = "Music", say = "Music" },
 	{ key = "sounds", kind = "slider", icon = "Speaker", say = "Sounds" },
-	-- (musicPlayer, issue 2514) hidden while the switch is off; the detail line names the song playing
-	{ key = "song", kind = "player", icon = "Music", say = "Songs", detail = " " },
+	-- (musicPlayer, issue 2514) hidden while the switch is off; no detail line: a song's name did not fit beside the
+	-- three buttons on a small phone, and the Songs button's picture and the list's green row show the song playing
+	{ key = "song", kind = "player", icon = "Music", say = "Songs" },
 	{
 		key = "lessShake",
 		kind = "toggle",
@@ -830,15 +831,6 @@ redraw = function()
 				if picture and picture:IsA("GuiObject") then
 					Icons.draw(songPicture(kind), picture :: GuiObject)
 				end
-			end
-			local detail = row.detail
-			if detail then
-				-- the name fits the room left of the three buttons, cut short with "..." on a narrow column
-				detail.AutomaticSize = Enum.AutomaticSize.None
-				detail.TextTruncate = Enum.TextTruncate.AtEnd
-				local room = columnWidth - (s.icon + 14) - count * (CHOICE + CHOICE_GAP) - 8
-				detail.Size = UDim2.fromOffset(math.max(room, 40), s.detail + 2)
-				detail.Text = if playing then playing.name else " "
 			end
 		end
 		local check = row.check
