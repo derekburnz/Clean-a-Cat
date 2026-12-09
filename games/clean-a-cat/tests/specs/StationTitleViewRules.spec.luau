@@ -2,9 +2,10 @@
 -- StationTitleViewRules (stationLayout, issue 2567): every town station has a short name, its pill fits the words,
 -- and the red "!" hangs over the name instead of on it.
 return function()
-	local Shared = game:GetService("ReplicatedStorage").Shared
-	local StationTitleViewRules = require(Shared.StationTitleViewRules)
-	local ReadyBangViewRules = require(Shared.ReadyBangViewRules)
+	local StationTitleViewRules =
+		require(game:GetService("ReplicatedStorage").Shared.StationTitleViewRules)
+	local ReadyBangViewRules =
+		require(game:GetService("ReplicatedStorage").Shared.ReadyBangViewRules)
 
 	describe("StationTitleViewRules", function()
 		it("names the stations in a word or two", function()
