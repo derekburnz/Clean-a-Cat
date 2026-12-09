@@ -1,0 +1,1 @@
+- Special pay and customer rarity mix (payBalance, issue 2620): `shared/CatRules.luau` (`BALANCED_PAY`, `payFor`, `MIX_TIERS`, `tierFor`); the tier attribute refresh in `server/Services/SpaService.luau`, badge tier in `server/Services/BadgeService.luau`.

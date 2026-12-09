@@ -249,6 +249,28 @@ CatalogueRules.PLACES = table.freeze({
 	Rinser4 = rinser(4),
 }) :: { [string]: Place }
 
+-- (switch counterWall, issue 2579) With the walk-in spa's wall counter the Counter line's tiers are Model's full
+-- length covers, one finish from the wall to the counter's end, each on its own spot of the wall counter (the middle
+-- of its length). Every other build stands as PLACES says.
+CatalogueRules.WALL_PLACES = table.freeze({
+	Counter1 = table.freeze({
+		model = "CleanACat_Build_CounterWall1",
+		spots = { "SpotCounterWall1" },
+	}) :: Place,
+	Counter2 = table.freeze({
+		model = "CleanACat_Build_CounterWall2",
+		spots = { "SpotCounterWall2" },
+	}) :: Place,
+	Counter3 = table.freeze({
+		model = "CleanACat_Build_CounterWall3",
+		spots = { "SpotCounterWall3" },
+	}) :: Place,
+	Counter4 = table.freeze({
+		model = "CleanACat_Build_CounterWall4",
+		spots = { "SpotCounterWall4" },
+	}) :: Place,
+}) :: { [string]: Place }
+
 -- The ids that count now: built (`stations`) and in the game (`shown`), with only the best tier of each group.
 function CatalogueRules.counted(
 	stations: { [string]: boolean },
@@ -384,16 +406,18 @@ export type Placement = { key: string, model: string, spot: string, tub: boolean
 -- and only while that station stands there: `stands` (nil for always) is false for a tub the plot does not draw
 -- (spaTidy's extra tubs, SpaLayout.tidyHides), so no Hand Jug hangs in the air over an empty spot (issue 1933).
 -- `hidden` (nil for none) is true for a build that still counts but has no model in the world (a parked build with
--- buildPark on, BuildLineRules.hidden).
+-- buildPark on, BuildLineRules.hidden). `wall` (counterWall: the plots have the wall counter) takes WALL_PLACES first.
 function CatalogueRules.placements(
 	stations: { [string]: boolean },
 	shown: (id: string) -> boolean,
 	stands: ((station: string) -> boolean)?,
-	hidden: ((id: string) -> boolean)?
+	hidden: ((id: string) -> boolean)?,
+	wall: boolean?
 ): { Placement }
 	local out: { Placement } = {}
 	for _, id in CatalogueRules.counted(stations, shown) do
-		local place = CatalogueRules.PLACES[id]
+		local place = (if wall then CatalogueRules.WALL_PLACES[id] else nil)
+			or CatalogueRules.PLACES[id]
 		if place and not (hidden and hidden(id)) then
 			local needs = place.needs
 			for _, spot in place.spots do
