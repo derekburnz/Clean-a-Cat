@@ -58,6 +58,9 @@ Four checks after every build: build log has no FAIL, `gates.md` shows 0 FAIL, `
 - **A part that stands in another shares its underside plane** when both start at one height (a post and its foot, a lamp post and the soil): start the inner one a little inside the outer.
 - **A sleeping cat on a prop** is `loaf.build_sleep(<cat>)` renamed to the prop's own names, turned and baked in place (`leaderboards._sleeper`). Its head is tipped nose down, so from the side it reads as blocks: turn the head family a quarter about the upright through the head's middle so the face looks at the players.
 - **A Screen with buttons:** keep the `_Barrier` behind the Screen's front face, so nothing stands between a tap and the SurfaceGui (`leaderboards.py`).
+- **A keeper that stands on the stand's own pieces** (parcels, a crate): `stand_cats.keeper(..., step=None)` builds no step, and `stand_cats.top_for(spec, feet)` gives the `top` to pass for feet at that height (`feedback_stand.py`).
+- **A flat piece on a round body must reach into it:** at half width w the curve is r - sqrt(r*r - w*w) behind the front line, so a slot or plate that stops at the front line hangs off the curve at its ends (Cat Cafe's post box did).
+- **A pad on the town square that reaches the ring road** lies across its curb (0.08 over the square): make the pad 0.12 high. Name it `_WalkCircle` (the exporter's walk-in circle, as `_CodesCircle`) and its picture `_RingIcon_Decor` (taps pass through). A stand's sheet can reuse `tools/codes_sheet.py` (`tools/feedback_sheet.py`).
 - **The scratch disk fills** with worktrees and renders; a removal with a shell variable target is blocked, use literal paths.
 
 ## Files here

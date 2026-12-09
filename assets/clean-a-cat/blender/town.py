@@ -28,7 +28,7 @@ Pivot: the middle of the fountain on the ground. North (Roblox -Z) is the model'
   PathIn1 to PathIn6   where customers come in: the outer end of garden path k (between Plot k and Plot k+1),
                        facing in. PathJoin1 to PathJoin6: where that path meets the promenade.
   Spot_Feedback        radius 47, bearing 285 (west north west, between the Stall and spa 3's walk), facing the
-                       fountain: the feedback mailbox (CleanACat_Prop_FeedbackMailbox, town_props.py).
+                       fountain: the feedback stand (CleanACat_Prop_FeedbackMailbox, feedback_stand.py).
   Spot_Advent          radius 50, bearing 314 (north west, between spa 3's walk and the Event Booth), facing the
                        fountain: the advent board (CleanACat_Prop_AdventBoard, advent.py; issue 2343).
   Fountain             over the tub's water, for the bubbles' effects.
