@@ -1286,8 +1286,9 @@ def _bag_contents(b, kind, x, y, z):
         for i, (dy, dz) in enumerate(((-0.06, 0.05), (0.065, 0.058))):        # each sunk in the bag's top
             b.cyl((x - 0.004 * i, y + dy, z + dz), 0.062, 0.1 - 0.008 * i, "spa_bubblegum", segments=10, bevel=False,
                   rot=_rot(90, "Y"))
-            b.cyl((x - 0.054 + 0.004 * i, y + dy, z + dz), 0.03, 0.012, "spa_cream", segments=8, bevel=False,
-                  rot=_rot(90, "Y"))                                         # the roll's cream inside, at its end
+            b.cyl((x - 0.052, y + dy, z + dz), 0.03, 0.03, "spa_cream", segments=8, bevel=False,
+                  rot=_rot(90, "Y"))   # the roll's cream inside, over its end (both end at x - 0.05) and 0.017 and
+                                       # 0.013 past it each way, so no two end faces lie close (#2378 reopened)
     elif kind == "brush":                                                    # #2378 the paddle brush, head up
         a = _rot(10, "X")                                                    # (its handle down in the bag)
         b.box((x, y + 0.02, z + 0.075), (0.06, 0.1, 0.17), "spa_bubblegum", bevel=False, rot=a)        # the back
@@ -1403,8 +1404,9 @@ def _body_a(spec, c, d):
             b.box((0, y0 - hy + 0.08 + i * 0.15, top + 0.03 + 0.01 * (i % 2)), (0.16 + 0.02 * (i % 2), 0.17, 0.1),
                   spec["mane"][(i + 5) % len(spec["mane"])], bevel=False)
     if spec.get("bag"):                                 # on the right hip, the strap round the waist behind it
-        yb = y0 + 0.24 * sy
-        _hip_bag(b, spec, -hx - 0.01, yb, z0 - 0.04,
+        yb = y0 + 0.24 * sy             # #2378 reopened: the bag's inner face sunk 0.03 into the fur. At 0.01 off it
+        _hip_bag(b, spec, -hx + 0.03, yb, z0 - 0.04,    # the bag hung on a coat piece, so plain coats left it loose
+                 # (grounded.py); 0.03 clears the flank patches' and spots' inner faces (-hx + 0.01) by the qa's reach
                  [((0, yb, top + 0.012), (sx + 0.03, 0.07, 0.03)), ((hx + 0.012, yb, z0), (0.03, 0.07, sz)),
                   ((0, yb, bottom - 0.012), (sx + 0.03, 0.07, 0.03))])
     return b

@@ -34,7 +34,7 @@ Deeper lists this one points to, read only when the PR touches that area: `remot
 - **One switch PR armed at a time.** The next one merges main right before it is armed.
 - **Hot shared files** (`LiveFlags.luau`, `Remotes.luau`, toast and HUD modules): only the feature's own lines, unless the PR is a small one of its own.
 - **Young audience:** odds always shown, no fake timers or pressure copy, players tap steps themselves, no menu opens by itself.
-- **Models:** no `Script`, `LocalScript` or `Source` in an added `.model.json`; uploads owned by the group (Creampuff Games); pivots and seats checked with the asset tools.
+- **Models:** `library/areas/review-qa/tools/pr_qa.sh N` ends `pr_qa: PASS` (Blender QA and the grounded check, five model checks in all); no `Script`, `LocalScript` or `Source` in an added `.model.json`; uploads owned by the group (Creampuff Games); pivots and seats checked with the asset tools.
 - **Public repo:** no player names, user ids, sales numbers or keys anywhere in the diff.
 
 ## 5. Verdict
