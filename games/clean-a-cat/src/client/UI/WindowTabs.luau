@@ -16,10 +16,11 @@
 --   WindowTabs.waitingFrom(fn)            fn(window) -> boolean: a tab's red "!" (SideButtons.waiting)
 --
 -- Switch windowTabRow (issue 2551, Derek 2026-12-09: "make the tabs a little more obvious as to what they actually
--- are ... they're kind of colliding with each other and going out almost out of the menu"): the tabs leave the band
--- and stand in their own row under it, inside the card, as pills with a picture and a short word ("Index", "Pets",
--- "Looks"), like the Quests window's tab pills. The open one is gold. A row too narrow for the words keeps the
--- pictures alone, still in their own row.
+-- are ... they're kind of colliding with each other and going out almost out of the menu"): the tabs stand in the
+-- band in the title's place, as pills with a picture and a short word ("Index", "Pets", "Looks"), like the Quests
+-- window's tab pills, with a gap between them and never past the coins or the X. The open one is gold and names the
+-- window, so the title hides while they show; the window grows no taller (a row under the band pushed the tallest
+-- windows off a small phone). A band too narrow for the words keeps the pictures alone.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TextService = game:GetService("TextService")
 
@@ -129,14 +130,19 @@ local WORDS: { [string]: string } = {
 	Profile = "Profile",
 }
 WindowTabs.ROW_FLAG = "windowTabRow"
-local ROW_PILL = 50 -- design px: a pill's height (at least 44 real px, see rowShow)
-local ROW_PAD = 8 -- design px above and below the pills
+local ROW_INSET = 7 -- design px between a pill's face and the band's top and bottom
 local ROW_TEXT = 22
 local ROW_ICON_PAD = 8 -- design px between the pill's edge and its picture
 local ROW_WORD_PAD = 16 -- design px after the word
-local ROW_SIDE = 20 -- design px kept clear at each side of the card
+
+local hiddenTitle: GuiObject? = nil -- (windowTabRow) the title the tabs stand in for
 
 local function hide()
+	local t = hiddenTitle
+	if t then
+		t.Visible = true
+		hiddenTitle = nil
+	end
 	local r = row
 	if r then
 		r:Destroy()
@@ -239,12 +245,15 @@ function WindowTabs.wordOf(window: string): string
 	return WORDS[window] or window
 end
 
--- (windowTabRow) a pill: the picture, then the word (nil: the picture alone). Gold while open, else white.
+-- (windowTabRow) a pill: the picture, then the word (nil: the picture alone). Gold while open, else white. The
+-- pill's face is `high` tall inside a see-through button at least `reach` tall, so the tap stays 44 real px while
+-- the face fits the band.
 local function rowPill(
 	tab: Tab,
 	lit: boolean,
 	order: number,
 	high: number,
+	reach: number,
 	word: string?,
 	parent: Instance
 )
@@ -252,14 +261,25 @@ local function rowPill(
 	button.Name = tab.window
 	button.LayoutOrder = order
 	button.Text = ""
-	button.AutoButtonColor = not lit
+	button.AutoButtonColor = false
+	button.BackgroundTransparency = 1
 	button.AutomaticSize = Enum.AutomaticSize.X
-	button.Size = UDim2.fromOffset(if word then 0 else high + 8, high)
-	button.BackgroundColor3 = if lit then LIT_TOP else Kit.WHITE
+	button.Size = UDim2.fromOffset(0, math.max(high, reach))
 	button.ZIndex = 21
 	button:SetAttribute("Says", tab.window)
-	Kit.corner(button, UDim.new(0.5, 0))
-	local edge = Kit.stroke(button, if lit then 4 else 3)
+	local center = Instance.new("UIListLayout")
+	center.FillDirection = Enum.FillDirection.Horizontal
+	center.VerticalAlignment = Enum.VerticalAlignment.Center
+	center.Parent = button
+	local face = Instance.new("Frame")
+	face.Name = "Face"
+	face.AutomaticSize = Enum.AutomaticSize.X
+	face.Size = UDim2.fromOffset(if word then 0 else high + 8, high)
+	face.BackgroundColor3 = if lit then LIT_TOP else Kit.WHITE
+	face.ZIndex = 21
+	face.Parent = button
+	Kit.corner(face, UDim.new(0.5, 0))
+	local edge = Kit.stroke(face, if lit then 4 else 3)
 	edge.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 	if lit then
 		edge.Color = LIT_EDGE
@@ -267,28 +287,21 @@ local function rowPill(
 	local pad = Instance.new("UIPadding")
 	pad.PaddingLeft = UDim.new(0, if word then ROW_ICON_PAD else 4)
 	pad.PaddingRight = UDim.new(0, if word then ROW_WORD_PAD else 4)
-	pad.Parent = button
-	-- the picture, the word and any red "!" in a row
-	local content = Instance.new("Frame")
-	content.Name = "Content"
-	content.BackgroundTransparency = 1
-	content.AutomaticSize = Enum.AutomaticSize.X
-	content.Size = UDim2.fromScale(0, 1)
-	content.ZIndex = 21
-	content.Parent = button
+	pad.Parent = face
 	local list = Instance.new("UIListLayout")
 	list.FillDirection = Enum.FillDirection.Horizontal
+	list.HorizontalAlignment = Enum.HorizontalAlignment.Center
 	list.VerticalAlignment = Enum.VerticalAlignment.Center
 	list.SortOrder = Enum.SortOrder.LayoutOrder
 	list.Padding = UDim.new(0, 6)
-	list.Parent = content
+	list.Parent = face
 	local pic = Instance.new("Frame")
 	pic.Name = "Pic"
 	pic.BackgroundTransparency = 1
 	pic.LayoutOrder = 1
-	pic.Size = UDim2.fromOffset(high - 10, high - 10)
+	pic.Size = UDim2.fromOffset(high - 8, high - 8)
 	pic.ZIndex = 22
-	pic.Parent = content
+	pic.Parent = face
 	Icons.draw(tab.icon, pic)
 	if word then
 		local label = Instance.new("TextLabel")
@@ -303,24 +316,24 @@ local function rowPill(
 		label.Text = word
 		label.ZIndex = 22
 		Kit.minText(label)
-		label.Parent = content
+		label.Parent = face
 	end
 	local check = waitingFn
 	if check and not lit and check(tab.window) then
-		-- the red "!" after the word, inside the pill, so it never pokes past the pill's round ends or the card
+		-- the red "!" after the word, inside the pill, so it never pokes past the pill's round ends or the band
 		local alert = Instance.new("TextLabel")
 		alert.Name = "Alert"
 		alert.LayoutOrder = 3
-		alert.Size = UDim2.fromOffset(24, 24)
+		alert.Size = UDim2.fromOffset(22, 22)
 		alert.BackgroundColor3 = ALERT_RED
 		alert.Font = Kit.FONT
 		alert.Text = "!"
 		alert.TextColor3 = Kit.WHITE
-		alert.TextSize = 17
+		alert.TextSize = 16
 		alert.ZIndex = 24
 		Kit.corner(alert, UDim.new(0.5, 0))
 		Kit.stroke(alert, 2).ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-		alert.Parent = content
+		alert.Parent = face
 	end
 	button.Activated:Connect(function()
 		local fn = openFn
@@ -331,74 +344,88 @@ local function rowPill(
 	button.Parent = parent
 end
 
--- (windowTabRow) the tabs in their own row between the band and the body. Returns false when the window has no
--- stack to put them in (it keeps the band row then).
-local function rowShow(window: string, tabs: { Tab }, bandBox: GuiObject, frame: GuiObject): boolean
-	local stack = bandBox.Parent
-	local body = if stack then stack:FindFirstChild("Body") else nil
-	local card = if stack then stack.Parent else nil
-	if
-		stack == nil
-		or body == nil
-		or not body:IsA("GuiObject")
-		or card == nil
-		or not card:IsA("GuiObject")
-	then
-		return false
-	end
+-- (windowTabRow) the tabs in the band in the title's place: the lit pill names the window, so the title hides while
+-- they show, and the window grows no taller. Pills with words when they fit before the coins and the X, else the
+-- pictures alone with a gap between them.
+local function rowShow(
+	window: string,
+	tabs: { Tab },
+	bandBox: GuiObject,
+	titleBox: GuiObject,
+	frame: GuiObject
+)
 	local high = bandBox.Size.Y.Offset
 	local scale = if high > 0 and bandBox.AbsoluteSize.Y > 0
 		then bandBox.AbsoluteSize.Y / high
 		else Kit.screenScale()
-	local pillH = math.max(ROW_PILL, math.ceil(MIN_TAP / scale))
-	-- the words only when every pill fits across the card with them
-	local room = (card :: GuiObject).AbsoluteSize.X / scale - ROW_SIDE * 2
+	-- 2 px to spare: a window shrunk to fit a short screen takes a few percent off (Fire tablet, issue 2551)
+	local reach = math.ceil((MIN_TAP + 2) / scale)
+	local face = math.max(high - ROW_INSET * 2, 28)
+	local left = titleBox.Position.X.Offset
+	-- the room before the coins (when shown) and the X
+	local right = bandBox.AbsoluteSize.X / scale
+	for _, name in { "Coins" } do
+		local piece = bandBox:FindFirstChild(name)
+		if piece and piece:IsA("GuiObject") and (piece :: GuiObject).Visible then
+			right = math.min(
+				right,
+				((piece :: GuiObject).AbsolutePosition.X - bandBox.AbsolutePosition.X) / scale
+			)
+		end
+	end
+	local close = frame:FindFirstChild("Close", true)
+	if close and close:IsA("GuiObject") and (close :: GuiObject).AbsoluteSize.X > 0 then
+		right = math.min(
+			right,
+			((close :: GuiObject).AbsolutePosition.X - bandBox.AbsolutePosition.X) / scale
+		)
+	end
+	local room = right - left - CLOSE_GAP
 	local wide = 0
 	for _, tab in tabs do
 		local say = WindowTabs.wordOf(tab.window)
 		local textW = TextService:GetTextSize(say, ROW_TEXT, Kit.FONT, Vector2.new(1000, 100)).X
-		wide += ROW_ICON_PAD + (pillH - 10) + 6 + math.ceil(textW) + 4 + ROW_WORD_PAD + 8
+		wide += ROW_ICON_PAD + (face - 8) + 6 + math.ceil(textW) + 6 + ROW_WORD_PAD + GAP
 		local check = waitingFn
 		if check and tab.window ~= window and check(tab.window) then
-			wide += 30 -- its red "!"
+			wide += 28 -- its red "!"
 		end
 	end
-	wide -= 8
-	local withWords = wide <= room
+	local withWords = wide - GAP <= room
 	local holder = Instance.new("Frame")
 	holder.Name = "Tabs"
 	holder.BackgroundTransparency = 1
-	holder.LayoutOrder = 2
-	holder.Size = UDim2.new(1, 0, 0, pillH + ROW_PAD * 2)
+	holder.AnchorPoint = Vector2.new(0, 0.5)
+	holder.Position = UDim2.new(0, left, 0.5, 0)
+	holder.AutomaticSize = Enum.AutomaticSize.XY
+	holder.Size = UDim2.fromOffset(0, 0)
 	holder.ZIndex = 20
 	local list = Instance.new("UIListLayout")
 	list.FillDirection = Enum.FillDirection.Horizontal
-	list.HorizontalAlignment = Enum.HorizontalAlignment.Center
 	list.VerticalAlignment = Enum.VerticalAlignment.Center
 	list.SortOrder = Enum.SortOrder.LayoutOrder
-	list.Padding = UDim.new(0, 8)
+	list.Padding = UDim.new(0, GAP)
 	list.Parent = holder
 	for index, tab in tabs do
 		rowPill(
 			tab,
 			tab.window == window,
 			index,
-			pillH,
+			face,
+			reach,
 			if withWords then WindowTabs.wordOf(tab.window) else nil,
 			holder
 		)
 	end
-	-- the body moves below the row (Window puts the band at 1 and the body at 2)
-	local bodyBox = body :: GuiObject
-	bodyBox.LayoutOrder = 3
-	holder.Parent = stack
+	holder.Parent = bandBox
 	row = holder
+	titleBox.Visible = false
+	hiddenTitle = titleBox
 	watch = frame:GetPropertyChangedSignal("Visible"):Connect(function()
 		if not frame.Visible then
 			hide()
 		end
 	end)
-	return true
 end
 
 function WindowTabs.show(window: string, frame: GuiObject)
@@ -427,7 +454,8 @@ function WindowTabs.show(window: string, frame: GuiObject)
 	end
 	local bandBox = band :: GuiObject
 	local titleBox = title :: GuiObject
-	if LiveFlags.isOn(WindowTabs.ROW_FLAG) and rowShow(window, tabs, bandBox, frame) then
+	if LiveFlags.isOn(WindowTabs.ROW_FLAG) then
+		rowShow(window, tabs, bandBox, titleBox, frame)
 		return
 	end
 	-- the window's own scale (UI/Window: its UIScale, shrunk further on a short screen), read from the band

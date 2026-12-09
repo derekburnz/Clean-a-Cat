@@ -1007,7 +1007,9 @@ function PetsWindow.redraw()
 		p.cratePic:SetAttribute("Shows", crateIcon)
 		Icons.draw(crateIcon, p.cratePic)
 	end
-	local cratesH = math.max(CRATES_H, math.ceil(44 / scale) + 10) -- Look inside stays a 44 real px tap
+	-- Look inside stays a 44 real px tap, with a little to spare: a window shrunk to fit a short screen (a tab row
+	-- above it, windowTabRow) takes a few percent off
+	local cratesH = math.max(CRATES_H, math.ceil(46 / scale) + 10)
 	p.crates.Size = UDim2.new(1, -8, 0, cratesH)
 	p.cratesLine.TextSize = s.say
 	p.cratesLine.Text = CrateViewRules.cratesLine(crateCount)
