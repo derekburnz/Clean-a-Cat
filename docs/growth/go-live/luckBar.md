@@ -1,0 +1,1 @@
+- `luckBar` (issue 2548): needs `crateLuck`, `crateTypes` and `crateWindow`. The crate window's luck counter becomes a bar to the Epic prize with "Epic or better in N crates" over it. Live after Derek has opened a Bubble or Garden Crate window on dev at desktop and phone size and the bar and line read clearly.

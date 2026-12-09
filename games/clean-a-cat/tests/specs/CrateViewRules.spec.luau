@@ -33,6 +33,32 @@ return function()
 		end)
 	end)
 
+	describe("CrateViewRules luck bar", function()
+		it("counts down to the sure Epic and fills as crates open", function()
+			expect(CrateViewRules.luckWords({ filled = 0, total = 10, sure = false, text = "" })).to.equal(
+				"Epic or better in 10 crates"
+			)
+			expect(CrateViewRules.luckFill({ filled = 0, total = 10, sure = false, text = "" })).to.equal(
+				0
+			)
+			expect(CrateViewRules.luckFill({ filled = 4, total = 10, sure = false, text = "" })).to.equal(
+				0.4
+			)
+			expect(CrateViewRules.luckWords({ filled = 8, total = 10, sure = false, text = "" })).to.equal(
+				"Epic or better in 2 crates"
+			)
+			expect(CrateViewRules.luckWords({ filled = 9, total = 10, sure = false, text = "" })).to.equal(
+				"Epic or better in 1 crate"
+			)
+		end)
+
+		it("says the next crate is the sure one and shows the bar full", function()
+			local sure = { filled = 9, total = 10, sure = true, text = "" }
+			expect(CrateViewRules.luckWords(sure)).to.equal("Next crate: Epic or better!")
+			expect(CrateViewRules.luckFill(sure)).to.equal(1)
+		end)
+	end)
+
 	describe("CrateViewRules text", function()
 		it("writes whole percents plain and others to one place", function()
 			expect(CrateViewRules.percentText(25)).to.equal("25%")
