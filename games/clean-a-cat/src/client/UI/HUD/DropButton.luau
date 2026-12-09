@@ -1,15 +1,21 @@
 --!strict
 -- DropButton: puts the cat in the player's arms back on the counter (switch dropButton, issue 1981). Derek,
 -- 2026-12-07: "the q to put back thing is really buggy and should just be a like 'drop' button on the bottom of
--- screen (don't have it for tutorial steps)". One button at the bottom middle of the screen while a cat is carried:
--- the pet carrier with a down arrow and the word "Drop". It takes the place of the "Put back" pill in the world
--- (CarryController), which showed only beside the counter place, hid near the tub and needed the Q key.
+-- screen (don't have it for tutorial steps)". One small pill at the bottom middle of the screen while a cat is
+-- carried: the drop picture (an arrow down onto a pad) and the word "Drop". It takes the place of the "Put back" pill
+-- in the world (CarryController), which showed only beside the counter place, hid near the tub and needed the Q key.
+--
+-- Issue 2494 (Derek, 2026-12-09: "drop button looks buggy and its a crate for some reason make it a random drop
+-- button like in catch a cat cafe repo and make it smaller so people don't think they are supposed to click it"):
+-- the crate and the drawn chevron are gone; the pill shows the Drop picture (hud_icons.py, the arrow onto a pad
+-- of his Catch a Cat Cafe drop picture in our colours) and is about two thirds of its old height, with a thin edge,
+-- so it reads as a quiet option and not the next thing to press.
 --
 --   DropButton.build(playerGui, press)   makes it once, hidden; press() runs when it is pressed
 --   DropButton.set(shown)                shows or hides it (CarryController, via UI.setDrop)
 --
--- 64 design px tall, never under 48 real px, above the screen's bottom edge inside the safe area. The Q key and
--- gamepad ButtonY press it too. UI never fires remotes: press() is CarryController's ask.
+-- 44 design px tall, never under 44 real px (a thumb's tap), above the screen's bottom edge inside the safe area.
+-- The Q key and gamepad ButtonY press it too. UI never fires remotes: press() is CarryController's ask.
 local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
@@ -21,42 +27,17 @@ local DropButton = {}
 
 DropButton.LABEL = "Drop"
 DropButton.SAYS = "Put the cat back on the counter"
-DropButton.ICON = "Crate" -- the pet carrier (Model-Agent's cat with a down arrow takes its place when it is uploaded)
+DropButton.ICON = "Drop" -- an arrow down onto a pad (issue 2494; its stand-in until the upload lands: ⬇️)
 
-local HEIGHT = 64 -- design px
-local MIN_HEIGHT = 48 -- real px: a thumb's reach
-local BOTTOM = 18 -- design px above the safe area's bottom edge
-local TEXT = 28 -- design px
+local HEIGHT = 44 -- design px (64 before issue 2494)
+local MIN_HEIGHT = 44 -- real px: the smallest tap a thumb hits
+local BOTTOM = 14 -- design px above the safe area's bottom edge
+local TEXT = 20 -- design px
 
 local button: TextButton? = nil
 local label: TextLabel? = nil
 local shown = false
 local onPress: (() -> ())? = nil
-
--- A chevron pointing down, from two short bars, so the arrow needs no image upload.
-local function arrow(parent: Instance): Frame
-	local box = Instance.new("Frame")
-	box.Name = "Arrow"
-	box.BackgroundTransparency = 1
-	box.Size = UDim2.fromScale(0.6, 0.6)
-	box.SizeConstraint = Enum.SizeConstraint.RelativeYY
-	box.LayoutOrder = 2
-	box.Parent = parent
-	for _, turn in { 40, -40 } do
-		local bar = Instance.new("Frame")
-		bar.Name = "Bar"
-		bar.BackgroundColor3 = Kit.INK
-		bar.BorderSizePixel = 0
-		bar.AnchorPoint = Vector2.new(0.5, 0.5)
-		bar.Size = UDim2.fromScale(0.62, 0.2)
-		-- the two bars meet at the point of the chevron, low in the box
-		bar.Position = UDim2.fromScale(0.5 + (if turn > 0 then -0.2 else 0.2), 0.52)
-		bar.Rotation = turn
-		Kit.corner(bar, UDim.new(1, 0))
-		bar.Parent = box
-	end
-	return box
-end
 
 local function redraw()
 	local b, l = button, label
@@ -110,14 +91,14 @@ function DropButton.build(playerGui: Instance, pressed: () -> ())
 	g.Rotation = 90
 	g.Color = ColorSequence.new(Kit.WHITE, Kit.CREAM)
 	g.Parent = b
-	Kit.corner(b, UDim.new(0, 22))
-	local edge = Kit.stroke(b, 3)
+	Kit.corner(b, UDim.new(1, 0))
+	local edge = Kit.stroke(b, 2)
 	edge.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 	local pad = Instance.new("UIPadding")
-	pad.PaddingLeft = UDim.new(0, 12)
-	pad.PaddingRight = UDim.new(0, 18)
-	pad.PaddingTop = UDim.new(0, 6)
-	pad.PaddingBottom = UDim.new(0, 6)
+	pad.PaddingLeft = UDim.new(0, 8)
+	pad.PaddingRight = UDim.new(0, 14)
+	pad.PaddingTop = UDim.new(0, 4)
+	pad.PaddingBottom = UDim.new(0, 4)
 	pad.Parent = b
 	local list = Instance.new("UIListLayout")
 	list.FillDirection = Enum.FillDirection.Horizontal
@@ -133,10 +114,9 @@ function DropButton.build(playerGui: Instance, pressed: () -> ())
 	pic.LayoutOrder = 1
 	pic.Parent = b
 	Icons.draw(DropButton.ICON, pic)
-	arrow(b)
 	local l = Instance.new("TextLabel")
 	l.Name = "Label"
-	l.LayoutOrder = 3
+	l.LayoutOrder = 2
 	l.BackgroundTransparency = 1
 	l.Font = Kit.FONT
 	l.Text = DropButton.LABEL
