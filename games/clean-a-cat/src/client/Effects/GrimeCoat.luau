@@ -62,7 +62,8 @@ GrimeCoat.SKIP_DARK = 0.12 -- parts darker than this (pupils, noses) keep their 
 GrimeCoat.FADE_SECONDS = 0.35 -- the tub cat's film eases to each new share over this
 
 -- Piece models whose parts are never grimed: the mud and tangles carry their own look, the rest are not fur.
-local SKIP_PIECES = { "_Mud%d*$", "_Tangle%d*$", "_Fluff%d*$", "_Claw%d*$", "_Lather%d*$", "_Eye%d*$", "_Prop" }
+local SKIP_PIECES =
+	{ "_Mud%d*$", "_Tangle%d*$", "_Fluff%d*$", "_Claw%d*$", "_Lather%d*$", "_Eye%d*$", "_Prop" }
 local SKIP_MATERIALS = {
 	[Enum.Material.Neon] = true,
 	[Enum.Material.Glass] = true,
@@ -136,7 +137,11 @@ local function jitterOf(index: number): number
 end
 
 local function skipped(part: BasePart, root: Instance): boolean
-	if part.Transparency >= 0.5 or SKIP_MATERIALS[part.Material] or string.sub(part.Name, 1, 3) == "PH_" then
+	if
+		part.Transparency >= 0.5
+		or SKIP_MATERIALS[part.Material]
+		or string.sub(part.Name, 1, 3) == "PH_"
+	then
 		return true
 	end
 	if luminance(part.Color) < GrimeCoat.SKIP_DARK then
@@ -186,7 +191,11 @@ local function levelOf(model: Model): number
 end
 
 -- The coat parts of `model` and each one's amount at `level`, from their height in the model's box.
-local function measure(model: Model, level: number, dry: { [BasePart]: Color3 }?): { [BasePart]: number }
+local function measure(
+	model: Model,
+	level: number,
+	dry: { [BasePart]: Color3 }?
+): { [BasePart]: number }
 	local box, size = model:GetBoundingBox()
 	local tall = math.max(size.Y, 0.01)
 	local out: { [BasePart]: number } = {}
@@ -276,7 +285,12 @@ local function redraw(model: Model)
 end
 
 local function track(model: Model)
-	if coats[model] or tubCleared[model] or washed[model] or not model:IsDescendantOf(Workspace) then
+	if
+		coats[model]
+		or tubCleared[model]
+		or washed[model]
+		or not model:IsDescendantOf(Workspace)
+	then
 		return
 	end
 	local tubCoat = BrushShine.coatOf(model)
@@ -319,9 +333,12 @@ local function track(model: Model)
 			end
 		end)
 	)
-	table.insert(coat.watch, model.Destroying:Connect(function()
-		forget(model)
-	end))
+	table.insert(
+		coat.watch,
+		model.Destroying:Connect(function()
+			forget(model)
+		end)
+	)
 	redraw(model)
 end
 

@@ -102,8 +102,7 @@ end
 
 -- True once enough patches are cleared for the rest to pop off.
 function ScrubRules.shouldReveal(state: State): boolean
-	return not state.revealed
-		and state.clearedCount >= revealAt(state)
+	return not state.revealed and state.clearedCount >= revealAt(state)
 end
 
 -- Marks the cat revealed and returns the indexes of the patches still left, which pop off together.

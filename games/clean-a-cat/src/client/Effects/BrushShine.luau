@@ -229,7 +229,11 @@ function BrushShine.coatOf(cat: Model): { [BasePart]: Color3 }?
 	return if entry then entry.coat else nil
 end
 
-function BrushShine.setGrime(cat: Model, amounts: { [BasePart]: number }, mud: { [BasePart]: Color3 })
+function BrushShine.setGrime(
+	cat: Model,
+	amounts: { [BasePart]: number },
+	mud: { [BasePart]: Color3 }
+)
 	local entry = entries[cat]
 	if entry == nil then
 		return
