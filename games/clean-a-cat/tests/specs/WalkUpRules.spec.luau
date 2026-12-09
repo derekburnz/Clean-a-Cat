@@ -73,5 +73,62 @@ return function()
 				WalkUpRules.RING_DEFAULT + WalkUpRules.RING_SLACK
 			)
 		end)
+
+		it("ships the town stands behind walkUpStands, off by default", function()
+			expect(WalkUpRules.FLAG).to.equal("walkUpStands")
+			expect(LiveFlags.OFF_BY_DEFAULT.walkUpStands).to.equal(true)
+			expect(WalkUpRules.RADIUS).to.be.near(5.6, 1e-9)
+		end)
+
+		it(
+			"takes a visit in the session's first minutes as served, so nothing pops up later",
+			function()
+				local s, action = WalkUpRules.step(WalkUpRules.AWAY, 1, 3, true, true)
+				expect(action).to.equal(nil)
+				expect(s.done).to.equal(true)
+				s, action = WalkUpRules.step(s, 1, 3, true, false) -- the minutes pass while standing there
+				expect(action).to.equal(nil)
+				s, action = WalkUpRules.step(s, 20, 3, true, false)
+				s, action = WalkUpRules.step(s, 1, 3, true, false)
+				expect(action).to.equal("open")
+				-- skip never closes or reopens a visit already served
+				local _, again = WalkUpRules.step(s, 1, 3, true, true)
+				expect(again).to.equal(nil)
+			end
+		)
+
+		it("fits a ring so its leave edge stays inside the server's reach", function()
+			local r = WalkUpRules.fit(WalkUpRules.RADIUS, 2, 20)
+			expect(r <= WalkUpRules.RADIUS).to.equal(true)
+			expect(2 + 2 * r + WalkUpRules.LEAVE_EXTRA <= 20 - WalkUpRules.EDGE_SLACK).to.equal(
+				true
+			)
+			expect(WalkUpRules.fit(8, 4, 20)).to.equal(6)
+			expect(WalkUpRules.fit(8, 0, nil)).to.equal(8)
+			expect(WalkUpRules.fit(8, 30, 20)).to.equal(WalkUpRules.MIN_RADIUS)
+		end)
+
+		it("keeps rings apart by RING_GAP, both shrinking alike", function()
+			local radii = WalkUpRules.apart({
+				{ x = 0, z = 0, radius = 5 },
+				{ x = 10, z = 0, radius = 5 },
+				{ x = 100, z = 0, radius = 5 },
+			})
+			expect(radii[1]).to.be.near(4.5, 1e-9)
+			expect(radii[2]).to.be.near(4.5, 1e-9)
+			expect(radii[3]).to.equal(5)
+			expect(radii[1] + radii[2] + WalkUpRules.RING_GAP <= 10 + 1e-9).to.equal(true)
+			local tight =
+				WalkUpRules.apart({ { x = 0, z = 0, radius = 5 }, { x = 1, z = 0, radius = 5 } })
+			expect(tight[1]).to.equal(WalkUpRules.MIN_RADIUS)
+		end)
+
+		it("opens only the ring the player is deepest inside", function()
+			expect(WalkUpRules.pick({})).to.equal(nil)
+			expect(WalkUpRules.pick({
+				{ name = "Stall", distance = 4, radius = 5 },
+				{ name = "Feedback", distance = 1, radius = 5 },
+			})).to.equal("Feedback")
+		end)
 	end)
 end

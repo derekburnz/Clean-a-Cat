@@ -715,9 +715,26 @@ function UI.setBells(pill: any, booth: any)
 	require(script:WaitForChild("HUD"):WaitForChild("BellPill")).set(pill)
 	require(script:WaitForChild("EventBoothWindow")).set(booth)
 	local frame = windows.EventBooth
+	if frame then
+		-- (walkUpStands, issue 2320) the town booth's ring opens it while offered; its "!" while a gift waits
+		frame:SetAttribute("Offered", pill.shown == true)
+		frame:SetAttribute("Ready", pill.shown == true and pill.ready == true)
+	end
 	if frame and frame.Visible and not pill.shown then
 		frame.Visible = false
 	end
+end
+
+-- (walkUpStands, issue 2320) whether the Event Booth window may open now (the event runs) and whether its gift or a
+-- present waits (the town booth's red "!", issue 2339).
+function UI.boothOffered(): boolean
+	local frame: Frame? = windows.EventBooth
+	return frame ~= nil and frame:GetAttribute("Offered") == true
+end
+
+function UI.boothReady(): boolean
+	local frame: Frame? = windows.EventBooth
+	return frame ~= nil and frame:GetAttribute("Ready") == true
 end
 
 -- (advent, issue 2178) The advent calendar: `shown` puts its button in the Event Booth window, `ready` makes it glow
