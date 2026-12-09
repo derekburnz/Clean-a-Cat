@@ -13,6 +13,7 @@
 -- The like is asked on the card and never checked or needed: a game cannot read it.
 -- Behind the LiveFlags switch giftStand, with pets on too.
 -- (issue 2318) The town's own gift stand (switch townGift) is gone: the gift is claimed from the Gift card in the menu.
+local GroupService = game:GetService("GroupService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -42,6 +43,7 @@ local GiftService = {}
 
 local claiming: { [Player]: boolean } = {}
 local verifiedAt: { [Player]: number } = {} -- (groupVerify) os.clock() of the last answered Verify tap
+local promptedAt: { [Player]: number } = {} -- (joinPromptCheck) os.clock() of the last answered after-prompt tap
 
 local function on(): boolean
 	return LiveFlags.isOn(GiftRules.FLAG) and LiveFlags.isOn(CrateRules.FLAG)
@@ -265,6 +267,29 @@ local function inGroup(player: Player): boolean
 	return ok and result == true
 end
 
+-- (joinPromptCheck) inGroup, then, when that says no, the player's group list read afresh from Roblox: a join made
+-- moments ago in the prompt may not be in the first answer yet. Yields.
+local function inGroupFresh(player: Player): boolean
+	if inGroup(player) then
+		return true
+	end
+	if RunService:IsStudio() and type(player:GetAttribute(TEST_GROUP_ATTRIBUTE)) == "boolean" then
+		return false
+	end
+	local ok, groups = pcall(function()
+		return GroupService:GetGroupsAsync(player.UserId)
+	end)
+	if not ok or type(groups) ~= "table" then
+		return false
+	end
+	for _, group in groups do
+		if type(group) == "table" and group.Id == GiftRules.GROUP_ID then
+			return true
+		end
+	end
+	return false
+end
+
 local function check(player: Player)
 	if not on() then
 		return
@@ -370,7 +395,9 @@ end
 
 -- (groupVerify, issue 1111) The board's Verify: the server asks Roblox about the group on each answered tap and, on a
 -- join, gives what is left of the stand's gift and the 150 coins, each once per save. Nothing else is asked for.
-local function onVerify(player: Player)
+-- (joinPromptCheck, issue 2602) `raw` true: sent by the device after Roblox's join prompt closed. Anything else is a
+-- plain tap. The after-prompt tap has its own short wait instead of VERIFY_COOLDOWN and reads the group afresh.
+local function onVerify(player: Player, raw: unknown)
 	if not (on() and LiveFlags.isOn(GiftRules.VERIFY_FLAG)) or claiming[player] then
 		return
 	end
@@ -378,14 +405,21 @@ local function onVerify(player: Player)
 	if save == nil then
 		return
 	end
+	local afterPrompt = raw == true and LiveFlags.isOn(GiftRules.JOIN_PROMPT_FLAG)
 	local now = os.clock()
-	if not GiftRules.verifyReady(verifiedAt[player], now) then
+	if afterPrompt then
+		if not GiftRules.promptVerifyReady(promptedAt[player], now) then
+			player:SetAttribute(GiftRules.VERIFY_ATTRIBUTE, "wait")
+			return
+		end
+		promptedAt[player] = now
+	elseif not GiftRules.verifyReady(verifiedAt[player], now) then
 		player:SetAttribute(GiftRules.VERIFY_ATTRIBUTE, "wait")
 		return
 	end
 	verifiedAt[player] = now
 	claiming[player] = true
-	local member = inGroup(player)
+	local member = if afterPrompt then inGroupFresh(player) else inGroup(player)
 	if player.Parent ~= Players then
 		claiming[player] = nil
 		return
@@ -469,6 +503,7 @@ function GiftService.Start()
 	Players.PlayerRemoving:Connect(function(player: Player)
 		claiming[player] = nil
 		verifiedAt[player] = nil
+		promptedAt[player] = nil
 		task.defer(drawStands)
 	end)
 	for _, flag in

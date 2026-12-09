@@ -1,0 +1,1 @@
+- `joinPromptCheck` needs groupVerify on and a dev test on an account outside the group; may go live with Derek's OK after that
