@@ -297,6 +297,7 @@ TOWN_PINS = {
     "Gift": (gift.NAME, (), (28, 22)),
     # (issue 2403) the group reward stand at Spot_Gift (issue 2341) and the feedback mailbox (issue 2173)
     "GroupStand": ("CleanACat_Prop_GroupStand", (), (28, 18)),
+    # (issue 2403) the mailbox pin fails the image gate (its pillar box is an upright rounded column): not uploaded
     "Feedback": ("CleanACat_Prop_FeedbackMailbox", (), (28, 16)),
 }
 

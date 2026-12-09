@@ -28,23 +28,32 @@
 -- the days left and the next big reward. The level numbers run on one line between the free row (green, a gift) and
 -- the paid row (gold, a crown), and Claim all carries a red dot with how many rewards wait. Rewards, prices, odds
 -- and claims are untouched; the plain look comes back the moment the event ends.
+--
+-- (catPassInfo, issue 2315; Derek 2026-12-08: the pass needs "the description as to what it actually is") A row of
+-- pictures under the head says what the pass is (UI/CatPassInfo), the days left read "Ends in 12 days", and the
+-- season pet's tile shows the pet's own face. Off: as before.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local CatPassInfoViewRules = require(Shared:WaitForChild("CatPassInfoViewRules"))
 local CatPassRules = require(Shared:WaitForChild("CatPassRules"))
 local CatPassViewRules = require(Shared:WaitForChild("CatPassViewRules"))
+local CrateRules = require(Shared:WaitForChild("CrateRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local PassWearRules = require(Shared:WaitForChild("PassWearRules"))
 local ShopViewRules = require(Shared:WaitForChild("ShopViewRules"))
 
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
+-- (catPassInfo, issue 2315) the row that says what the pass is
+local CatPassInfo = require(script.Parent:WaitForChild("CatPassInfo"))
 -- (switch passLayout, issue 1983) Design's layout numbers: the Paid row, its gap, the picture and words split
 local CatPassLayout = require(script.Parent:WaitForChild("CatPassLayout"))
 -- (christmasEvent, issue 2177) the Christmas look's scene, labels and Claim all's count
 local CatPassXmas = require(script.Parent:WaitForChild("CatPassXmas"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
 local OddsBadge = require(script.Parent:WaitForChild("OddsBadge"))
+local Portraits = require(script.Parent:WaitForChild("Portraits"))
 local Window = require(script.Parent:WaitForChild("Window"))
 
 local CatPassWindow = {}
@@ -97,6 +106,9 @@ local SIZES = {
 		badgeNum = 40,
 		bigW = 164,
 		dot = 36,
+		info = 46, -- (catPassInfo) the picture row's height
+		infoText = 22,
+		infoLine = 17, -- the sentence under it; 0 hides it
 	},
 	short = {
 		width = 900,
@@ -124,6 +136,9 @@ local SIZES = {
 		badgeNum = 30,
 		bigW = 120,
 		dot = 34,
+		info = 34,
+		infoText = 18,
+		infoLine = 0, -- a short screen has the pictures only
 	},
 }
 type Sizes = typeof(SIZES.full)
@@ -154,6 +169,7 @@ type Parts = {
 	wearTab: TextButton,
 	wearPic: Frame,
 	xmas: CatPassXmas.Parts,
+	info: CatPassInfo.Parts,
 }
 
 local parts: Parts? = nil
@@ -216,6 +232,10 @@ end
 
 local function laidOut(): boolean
 	return LiveFlags.isOn(CatPassLayout.FLAG)
+end
+
+local function described(): boolean
+	return LiveFlags.isOn(CatPassInfoViewRules.FLAG)
 end
 
 local function hasPicture(name: string): boolean
@@ -306,6 +326,14 @@ local function drawCell(
 		pic.Position = UDim2.new(0.5, 0, 0, 5)
 		pic.Size = UDim2.fromOffset(s.pic, s.pic)
 		Icons.draw(cell.icon, pic)
+	end
+	local pet = cell.pet
+	if pet and described() and Portraits.imageFor(pet) ~= "" then
+		-- (catPassInfo) the season pet's own face, not the plain pets picture
+		for _, child in pic:GetChildren() do
+			child:Destroy()
+		end
+		Portraits.draw(pet, CrateRules.rarityOf(pet) or "Epic", pic, true)
 	end
 	if waits or how then
 		-- the green Claim in place of the words: the picture says what it is, the hint says it in words
@@ -482,6 +510,7 @@ local function redraw()
 	p.none.Size = UDim2.new(1, 0, 0, s.head * 2)
 	if now == nil or not shown then
 		p.foot.Visible = false
+		p.info.frame.Visible = false
 		CatPassXmas.apply(p.xmas, false, {
 			scene = 0,
 			badgeWord = s.badgeWord,
@@ -545,7 +574,11 @@ local function redraw()
 	p.days.TextColor3 = if festive then Kit.WHITE else Kit.INK
 	p.calendar.Size = UDim2.fromOffset(s.head - 8, s.head - 8)
 	p.days.TextSize = s.headText - 2
-	p.days.Text = CatPassViewRules.daysText(now)
+	-- (catPassInfo) "Ends in 23 days" where the head has room; a short screen's head holds the two buttons too
+	local ends = described() and not short
+	p.days.Text = if ends
+		then CatPassInfoViewRules.endsText(now.daysLeft)
+		else CatPassViewRules.daysText(now)
 	-- (passWear) the page button: a bow for the outfits and themes, the paw to come back to the rewards
 	local wear = wearState
 	local paging = wear ~= nil
@@ -563,7 +596,9 @@ local function redraw()
 		then CatPassViewRules.WEAR_BOTTOM
 		elseif laidOut() then CatPassLayout.PAID_WORD
 		else CatPassViewRules.PAID_LABEL
-	local levelW, daysW = math.ceil(s.headText * 5.2), math.ceil(s.headText * 4.6)
+	local levelW = math.ceil(s.headText * 5.2)
+	-- (catPassInfo) "Ends in 12 days" needs more room than "12 days"
+	local daysW = math.ceil(s.headText * (if described() and not short then 7.4 else 4.6))
 	p.level.Size = UDim2.fromOffset(levelW, s.head)
 	p.days.Size = UDim2.fromOffset(daysW, s.head)
 	local taken = if inScene then 0 else levelW + (s.head - 8) + daysW + 3 * s.gap
@@ -603,6 +638,17 @@ local function redraw()
 			else "",
 		wardrobe = wardrobe,
 		waiting = CatPassViewRules.waiting(columns),
+	})
+
+	-- (catPassInfo) the row that says what the pass is, on the track's page only
+	CatPassInfo.apply(p.info, {
+		shown = described() and not page,
+		paidOn = now.paidOn,
+		levels = #columns,
+		height = s.info,
+		text = s.infoText,
+		lineText = s.infoLine,
+		gap = s.gap,
 	})
 
 	-- the track
@@ -767,8 +813,12 @@ function CatPassWindow.build(root: Instance): Frame
 		CatPassWindow.showWear(not wardrobe)
 	end)
 
+	-- (catPassInfo) the row that says what the pass is, between the head and the track
+	local info = CatPassInfo.build(window.body)
+	info.frame.LayoutOrder = 2
+
 	local middle = frame("Middle", window.body)
-	middle.LayoutOrder = 2
+	middle.LayoutOrder = 3
 	local labels = frame("Labels", middle)
 	local freeLabel = words("FreeLabel", labels, 19)
 	freeLabel.TextColor3 = Kit.INK_SOFT
@@ -791,7 +841,7 @@ function CatPassWindow.build(root: Instance): Frame
 	trackPad.Parent = track
 
 	local foot = frame("Foot", window.body)
-	foot.LayoutOrder = 3
+	foot.LayoutOrder = 4
 	local buy = Window.button("Buy", "", foot, GOLD_TOP, GOLD_BOTTOM)
 	local buyText = Kit.outlined("Words", buy)
 	buyText.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -812,7 +862,7 @@ function CatPassWindow.build(root: Instance): Frame
 	end)
 
 	local none = words("None", window.body, 19)
-	none.LayoutOrder = 4
+	none.LayoutOrder = 5
 	none.FontFace = Kit.BODY_FACE
 	none.TextColor3 = Kit.INK_SOFT
 	none.TextWrapped = true
@@ -844,6 +894,7 @@ function CatPassWindow.build(root: Instance): Frame
 		wearTab = wearTab,
 		wearPic = wearPic,
 		xmas = CatPassXmas.build(window, { free = freeLabel, paid = paidLabel }, claimAll),
+		info = info,
 	}
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. CatPassRules.FLAG)
 		:Connect(function()
