@@ -154,10 +154,10 @@ TownMapRules.INNER_PIN =
 	}
 
 -- (stationLayout, issue 2567) With `spread`, a station that moved to its own spot (TownPropRules.SPREAD: the mailbox,
--- onto the next spa's bearing nearer the fountain) has its pin on that bearing, SPREAD_PIN_RADIUS out: on the card the
--- pins stand 1.67 times as far out as in the world (87 for 52), so 60 for 36; 46 studs from the Stall's and the Event
--- Booth's pins and 90 from the spa's roof.
-TownMapRules.SPREAD_PIN_RADIUS = 60
+-- onto the next spa's bearing nearer the fountain) has its pin on that bearing, SPREAD_PIN_RADIUS out: the world's 36
+-- studs. Further out (60) its pin and label covered 30% of the Stall's and Event Booth's pictures on a small phone
+-- (UI gate, PR 2596).
+TownMapRules.SPREAD_PIN_RADIUS = 36
 
 function TownMapRules.pinPoint(index: number, spread: boolean?): (number, number)
 	local station = TownMapRules.STATIONS[index]
