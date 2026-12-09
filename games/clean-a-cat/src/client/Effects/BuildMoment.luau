@@ -324,9 +324,12 @@ local function runDrop(scene: DropScene, onStart: (() -> ())?): boolean
 		return a.Position.Y < b.Position.Y
 	end)
 	local origin: { [BasePart]: CFrame } = {}
+	local collide: { [BasePart]: boolean } = {}
 	for _, p in parts do
 		if p.Anchored then
 			origin[p] = p.CFrame
+			collide[p] = p.CanCollide
+			p.CanCollide = false -- a lifted piece must not catch the player, put back as it lands
 		end
 	end
 	local pieces = BuildMoment.groups(#parts)
@@ -349,6 +352,9 @@ local function runDrop(scene: DropScene, onStart: (() -> ())?): boolean
 				local was = origin[part]
 				if was then
 					part.CFrame = was + Vector3.new(0, off, 0)
+					if p >= 1 then
+						part.CanCollide = collide[part]
+					end
 				end
 			end
 		end
@@ -407,6 +413,7 @@ local function runDrop(scene: DropScene, onStart: (() -> ())?): boolean
 				local was = origin[p]
 				if was then
 					p.CFrame = was
+					p.CanCollide = collide[p]
 				end
 			end
 		end
@@ -470,7 +477,15 @@ local function runDrop(scene: DropScene, onStart: (() -> ())?): boolean
 		if builder and #spots > 0 then
 			local here = spots[math.min(beat.side, #spots)]
 			local before = spots[math.max(math.min(beat.side, #spots) - 1, 1)]
-			builder:PivotTo(CFrame.lookAt(before:Lerp(here, beat.walk), facing))
+			local at = before:Lerp(here, beat.walk)
+			if beat.side == 3 and #spots >= 3 then
+				-- flank to flank goes back round the near side, never across the build
+				local front = spots[1]
+				at = if beat.walk < 0.5
+					then before:Lerp(front, beat.walk * 2)
+					else front:Lerp(here, (beat.walk - 0.5) * 2)
+			end
+			builder:PivotTo(CFrame.lookAt(at, facing))
 			local hammering = builder:GetAttribute("Building") == true
 			if hammering ~= beat.hammering then
 				builder:SetAttribute("Building", beat.hammering)
