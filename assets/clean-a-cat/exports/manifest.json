@@ -129318,22 +129318,39 @@
  {
   "name": "CleanACat_Prop_FeedbackMailbox",
   "category": "Prop",
-  "module": "town_props",
+  "module": "feedback_stand",
   "objects": [
-   "CleanACat_Prop_FeedbackMailbox"
+   "CleanACat_Prop_FeedbackMailbox",
+   "CleanACat_Prop_FeedbackMailbox_Bulb_Glow",
+   "CleanACat_Prop_FeedbackMailbox_WalkCircle",
+   "CleanACat_Prop_FeedbackMailbox_Ring_Glow",
+   "CleanACat_Prop_FeedbackMailbox_RingIcon_Decor",
+   "CleanACat_Prop_FeedbackMailbox_Barrier",
+   "CleanACat_Prop_FeedbackMailbox_Keeper_Body",
+   "CleanACat_Prop_FeedbackMailbox_Keeper_Head",
+   "CleanACat_Prop_FeedbackMailbox_Keeper_Eye1",
+   "CleanACat_Prop_FeedbackMailbox_Keeper_Eye2",
+   "CleanACat_Prop_FeedbackMailbox_Keeper_EarL",
+   "CleanACat_Prop_FeedbackMailbox_Keeper_EarR",
+   "CleanACat_Prop_FeedbackMailbox_Keeper_Tail",
+   "CleanACat_Prop_FeedbackMailbox_Keeper_LegF1",
+   "CleanACat_Prop_FeedbackMailbox_Keeper_LegF2",
+   "CleanACat_Prop_FeedbackMailbox_Keeper_LegB1",
+   "CleanACat_Prop_FeedbackMailbox_Keeper_LegB2",
+   "CleanACat_Prop_FeedbackMailbox_Keeper_Prop"
   ],
-  "triangles": 120,
-  "budget": 400,
-  "parts": 10,
+  "triangles": 4108,
+  "budget": 6000,
+  "parts": 252,
   "size_studs": {
-   "x": 2.71,
-   "y": 2.29,
-   "z": 4.62
+   "x": 7.04,
+   "y": 9.35,
+   "z": 7.5
   },
   "size_roblox": [
-   2.71,
-   4.62,
-   2.29
+   7.04,
+   7.5,
+   9.35
   ],
   "pivot": "base center (floor contact)",
   "front": "-Z in Roblox, the LookVector (Blender -Y)",
@@ -129341,19 +129358,20 @@
    "pass": true,
    "failed": [],
    "warnings": [
-    "pivot"
+    "centered"
    ],
    "qa_accepted": {
-    "pivot off the floor": 1
+    "shared corners": 1,
+    "back to back": 6
    },
    "checks": {
-    "budget": "120/400 tris",
+    "budget": "4108/6000 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "60 faces on swatch centers",
+    "uv": "2340 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
-    "pivot": "floor at z=-0.05 (want 0)",
-    "centered": "footprint center x=-0.00 y=-0.04",
+    "pivot": "floor at z=0.00 (want 0)",
+    "centered": "footprint center x=0.00 y=-1.76",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
    }

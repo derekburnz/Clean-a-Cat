@@ -31,8 +31,7 @@ from stations import _tris
 
 STALL = travel_stall.NAME
 BOOTH = "CleanACat_Prop_EventBooth"
-MAILBOX = "CleanACat_Prop_FeedbackMailbox"
-for _sfx in ("_TravelStall", "_EventBooth", "_FeedbackMailbox"):
+for _sfx in ("_TravelStall", "_EventBooth"):
     rbx_export.MODEL_PROPS[_sfx] = {"ModelStreamingMode": "Atomic"}
 
 
@@ -186,35 +185,5 @@ def event_booth_rbx_extras():
             "attributes": {"Looks": "Plain,Christmas"}}
 
 
-# -- the feedback mailbox (#2173, for the town's Send feedback station, issue 2185) -------------------------------------
-M_TOP = 4.3                           # the box's top: a young player's eye height
-
-
-def build_feedback_mailbox(mat):
-    """A red letter box of blocks on a cream post, at the town's Spot_Feedback: a gold slot and a cream letter
-    half way in on the front, a gold flag up on its right side, a cream foot. Low and boxy, front toward -Y."""
-    b = Builder()
-    b.box_base((0, 0, -0.05), (1.9, 1.9, 0.4), "spa_cream", bevel=False)                   # the foot
-    b.box_base((0, 0, 0.3), (0.6, 0.6, 1.9), "spa_cream", bevel=False)                     # the post
-    b.box_base((0, 0, 2.25), (2.4, 1.9, M_TOP - 2.25), "shirt_red", bevel=False)           # the box
-    b.box_base((0, 0, M_TOP - 0.03), (2.7, 2.2, 0.3), "shirt_red", bevel=False)            # its lid, a lip all round
-    b.box_base((0, 0, 2.1), (2.6, 2.1, 0.2), "gold_mid", bevel=False)                      # a gold band under it
-    b.box((0, -0.97, 3.55), (1.6, 0.08, 0.3), "gold_mid", bevel=False)                     # the slot
-    b.box((0.15, -1.06, 3.62), (1.2, 0.2, 0.74), "offwhite", bevel=False,
-          rot=Matrix.Rotation(math.radians(-8), 3, "Y"))                                   # a letter half way in
-    b.box((0.15, -1.17, 3.78), (0.3, 0.04, 0.26), "nose_bubblegum", bevel=False,
-          rot=Matrix.Rotation(math.radians(-8), 3, "Y"))                                   # its pink seal
-    b.box((-1.25, 0.3, 3.2), (0.14, 0.2, 2.0), "gold_mid", bevel=False)                    # the flag's arm
-    b.box((-1.3, -0.1, 3.85), (0.12, 0.9, 0.6), "gold_light", bevel=False)                  # the flag, up
-    return [_tris(b.finalize(MAILBOX, mat, bevel=0))]
-
-
-def feedback_mailbox_rbx_extras():
-    return {"attachments": [(MAILBOX, "Prompt", Matrix.Translation((0.0, -1.2, 3.4))),
-                            (MAILBOX, "Stand", Matrix.Translation((0.0, -4.0, 0.0)))]}
-
-
-ASSETS = {STALL: (travel_stall.build, 9000), BOOTH: (build_event_booth, 3500),
-          MAILBOX: (build_feedback_mailbox, 400)}
-EXTRAS = {STALL: travel_stall.rbx_extras, BOOTH: event_booth_rbx_extras,
-          MAILBOX: feedback_mailbox_rbx_extras}
+ASSETS = {STALL: (travel_stall.build, 9000), BOOTH: (build_event_booth, 3500)}
+EXTRAS = {STALL: travel_stall.rbx_extras, BOOTH: event_booth_rbx_extras}

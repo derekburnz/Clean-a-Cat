@@ -35,6 +35,9 @@ def _load(key, path):
         R._cache[key] = json.load(f)
 
 
+FIGURE_AT = (4.7, 0, -3.4)
+
+
 def _scene(name, yaw, figure=True, rand=False):
     """One stand turned `yaw` on a ground slab, a customer at its left front corner facing the camera."""
     stand = R.item(name, yaw=yaw)
@@ -45,7 +48,7 @@ def _scene(name, yaw, figure=True, rand=False):
                 p["color"] = (rng.random(), rng.random(), rng.random())
     items = [R.box((0, -0.25, 0), (60, 0.5, 60), GROUND), stand]
     if figure:
-        items.append(R.item(FIGURE, at=(4.7, 0, -3.4)))
+        items.append(R.item(FIGURE, at=FIGURE_AT))
     return items
 
 
@@ -56,7 +59,13 @@ def _shot(items, path, eye, look, lens=40):
     return img
 
 
-def main(old, theirs, out, rand=False):
+def main(old, theirs, out, rand=False, new=None, labels=None, more=None, look=(0.5, 4.1, -1.0)):
+    """`new`, `labels`, `more` (the third row's (text, yaw, figure, eye, look, lens) looks) and `look` let another
+    stand's sheet reuse this one (feedback_sheet.py)."""
+    global NEW
+    NEW = new or NEW
+    LABELS.update(labels or {})
+    LABELS.setdefault(NEW, "Ours now")
     _load("old", old)
     _load("theirs", theirs)
     names = ["old", "theirs", NEW]
@@ -76,15 +85,16 @@ def main(old, theirs, out, rand=False):
     for col, name in enumerate(names):
         d.text((col * w + (w - d.textlength(LABELS[name], font=font)) / 2, 12), LABELS[name], fill=(60, 50, 70), font=font)
         for row, yaw in enumerate((0, 180)):
-            img = _shot(_scene(name, yaw), tmp, (-8, 6.5, -19.5), (0.5, 4.1, -1.0))
+            img = _shot(_scene(name, yaw), tmp, (-8, 6.5, -19.5), look)
             sheet.paste(img, (col * w, head + row * h))
             if col == 0:
                 tag(0, row, ("from the front", "from behind")[row])
-    more = (("its side", _scene(NEW, 90, rand=rand), (-8, 6.5, -19.5), (0.5, 4.1, 0.0), 40),
-            ("the keeper", _scene(NEW, 0, figure=False, rand=rand), (-1.8, 3.9, -8.0), (0.0, 4.3, -0.6), 40),
-            ("from above", _scene(NEW, 0, rand=rand), (-5, 19, -14), (0.3, 2.2, -2.2), 40))
-    for col, (text, items, eye, look, lens) in enumerate(more):
-        sheet.paste(_shot(items, tmp, eye, look, lens), (col * w, head + 2 * h))
+    more = more or (("its side", 90, True, (-8, 6.5, -19.5), (0.5, 4.1, 0.0), 40),
+                    ("the keeper", 0, False, (-1.8, 3.9, -8.0), (0.0, 4.3, -0.6), 40),
+                    ("from above", 0, True, (-5, 19, -14), (0.3, 2.2, -2.2), 40))
+    for col, (text, yaw, figure, eye, at, lens) in enumerate(more):
+        items = _scene(NEW, yaw, figure=figure, rand=rand)
+        sheet.paste(_shot(items, tmp, eye, at, lens), (col * w, head + 2 * h))
         tag(col, 2, "Ours now: " + text)
     sheet.save(out, optimize=True)
     print("wrote", out, sheet.size, os.path.getsize(out) // 1024, "KB")
