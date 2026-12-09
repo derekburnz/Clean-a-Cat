@@ -1,0 +1,1 @@
+- `washSharp` (issue 2478): the wash minigame's room is sharp instead of blurred and the cat and tub are not lit too bright. Needs a dev check: put a cat in the tub; the wall bubbles have hard edges and a cream cat stays cream. Look only, client only; may go live with the next promotion on Derek's words.
