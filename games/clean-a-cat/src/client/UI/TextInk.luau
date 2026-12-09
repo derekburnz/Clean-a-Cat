@@ -34,7 +34,8 @@ local strokes: { [UIStroke]: boolean } = setmetatable({}, { __mode = "k" }) :: a
 local labels: { [Instance]: boolean } = setmetatable({}, { __mode = "k" }) :: any
 
 local function isWords(piece: Instance?): boolean
-	return piece ~= nil and (piece:IsA("TextLabel") or piece:IsA("TextButton") or piece:IsA("TextBox"))
+	return piece ~= nil
+		and (piece:IsA("TextLabel") or piece:IsA("TextButton") or piece:IsA("TextBox"))
 end
 
 -- The screen scale of a piece: every UIScale on its way up (a window's fit, a press squash).
@@ -54,7 +55,9 @@ end
 -- Whether a GuiObject draws a solid box (a pill, a chip, a button's face): words on it show its colour through their
 -- holes, not the world, so they keep the outline their window chose (a calm button colour framed, decision 1859).
 local function solid(piece: Instance?): boolean
-	return piece ~= nil and piece:IsA("GuiObject") and (piece :: GuiObject).BackgroundTransparency < TextInkViewRules.SOLID
+	return piece ~= nil
+		and piece:IsA("GuiObject")
+		and (piece :: GuiObject).BackgroundTransparency < TextInkViewRules.SOLID
 end
 
 local function luminance(colour: Color3): number
@@ -72,7 +75,10 @@ local function onBox(words: Words, box: GuiObject): boolean
 	end
 	local at = box.AbsolutePosition
 	local middle = words.AbsolutePosition + words.AbsoluteSize / 2
-	return middle.X >= at.X and middle.X <= at.X + size.X and middle.Y >= at.Y and middle.Y <= at.Y + size.Y
+	return middle.X >= at.X
+		and middle.X <= at.X + size.X
+		and middle.Y >= at.Y
+		and middle.Y <= at.Y + size.Y
 end
 
 local function inked(stroke: UIStroke, words: Words): boolean
@@ -89,7 +95,12 @@ end
 local function sizeOf(words: Words): number
 	local scaled = words.TextScaled
 	local bounds = if scaled then words.TextBounds.Y else nil
-	return TextInkViewRules.size(words.TextSize, scaled, bounds, if scaled then scaleOf(words) else 1)
+	return TextInkViewRules.size(
+		words.TextSize,
+		scaled,
+		bounds,
+		if scaled then scaleOf(words) else 1
+	)
 end
 
 local function write(stroke: UIStroke, thickness: number)
@@ -155,7 +166,9 @@ local function followWords(words: Instance)
 	local function again()
 		applyWords(words)
 	end
-	for _, property in { "TextSize", "TextScaled", "TextBounds", "TextColor3", "BackgroundTransparency" } do
+	for _, property in
+		{ "TextSize", "TextScaled", "TextBounds", "TextColor3", "BackgroundTransparency" }
+	do
 		words:GetPropertyChangedSignal(property):Connect(again)
 	end
 	local box = words.Parent
@@ -163,7 +176,7 @@ local function followWords(words: Instance)
 		box:GetPropertyChangedSignal("BackgroundTransparency"):Connect(again)
 		-- on a solid box, whether the words hang off it can change as the layout moves them
 		if solid(box) then
-			words:GetPropertyChangedSignal("AbsolutePosition"):Connect(again)
+			(words :: GuiObject):GetPropertyChangedSignal("AbsolutePosition"):Connect(again)
 		end
 	end
 end
@@ -222,7 +235,8 @@ local heard = false
 function TextInk.watch(root: Instance)
 	if not heard then
 		heard = true
-		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. TextInk.FLAG):Connect(applyAll)
+		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. TextInk.FLAG)
+			:Connect(applyAll)
 	end
 	for _, piece in root:GetDescendants() do
 		if piece:IsA("UIStroke") then

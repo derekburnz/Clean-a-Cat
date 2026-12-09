@@ -477,7 +477,7 @@ local function small(
 	)
 	local top = frame("Top", c)
 	top.Size = UDim2.new(1, 0, 0, picSide)
-	local pic = tile(entry, top, picSide, s.tag - 2, false)
+	tile(entry, top, picSide, s.tag - 2, false)
 	if entry.kind == "pass" then
 		-- (issue 2398) the "i" hangs on the row's top right corner: on a phone the picture is small and the dot on its
 		-- corner hid a fifth of it

@@ -31,7 +31,12 @@ function TextInkViewRules.thickness(size: number): number
 	return math.max(TextInkViewRules.LEAST, math.ceil(size * TextInkViewRules.SHARE - 1e-6))
 end
 
-function TextInkViewRules.size(textSize: number, scaled: boolean, boundsY: number?, scale: number?): number
+function TextInkViewRules.size(
+	textSize: number,
+	scaled: boolean,
+	boundsY: number?,
+	scale: number?
+): number
 	if scaled and boundsY and boundsY > 0 then
 		return boundsY / math.max(scale or 1, 0.01)
 	end

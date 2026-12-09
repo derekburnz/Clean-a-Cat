@@ -213,14 +213,17 @@ local function redraw()
 		) + 2 * COUNT_EDGE
 		local nameW = math.min(
 			textW - countW - COUNT_GAP,
-			math.ceil(TextService:GetTextSize(info.name, s.name, Kit.FONT, Vector2.new(1000, 100)).X) + 4
+			math.ceil(
+				TextService:GetTextSize(info.name, s.name, Kit.FONT, Vector2.new(1000, 100)).X
+			) + 4
 		)
 		row.name.Text = info.name
 		row.name.Position = UDim2.fromOffset(textX, 6)
 		row.name.Size = UDim2.fromOffset(nameW, s.name + 4)
 		Kit.shrinkToFit(row.name, s.name)
 		row.count.AnchorPoint = Vector2.new(0, 0)
-		row.count.Position = UDim2.fromOffset(textX + nameW + COUNT_GAP, 6 + (s.name + 4 - COUNT) / 2)
+		row.count.Position =
+			UDim2.fromOffset(textX + nameW + COUNT_GAP, 6 + (s.name + 4 - COUNT) / 2)
 		row.does.Text = info.does
 		row.does.Position = UDim2.fromOffset(textX, 6 + s.name + 4)
 		row.does.Size = UDim2.fromOffset(textW, rowH - (12 + s.name + 4))

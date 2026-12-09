@@ -1,7 +1,8 @@
 --!strict
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local TextInkViewRules = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("TextInkViewRules"))
+local TextInkViewRules =
+	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("TextInkViewRules"))
 
 return function()
 	describe("TextInkViewRules.thickness", function()
@@ -18,7 +19,9 @@ return function()
 
 		it("always closes what it draws", function()
 			for size = 1, 120 do
-				expect(TextInkViewRules.closes(TextInkViewRules.thickness(size), size)).to.equal(true)
+				expect(TextInkViewRules.closes(TextInkViewRules.thickness(size), size)).to.equal(
+					true
+				)
 			end
 		end)
 	end)
