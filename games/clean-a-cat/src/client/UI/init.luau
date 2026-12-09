@@ -903,6 +903,11 @@ function UI.setDayCardOpen(on: boolean)
 	require(script:WaitForChild("DayBanner")).setOpen(on)
 end
 
+-- (eventIcons, issue 2336) shows the live events banner's full lines, as a tap on it does (the UI gate's scene)
+function UI.setEventsOpen(on: boolean)
+	EventBanner.setOpen(on)
+end
+
 function UI.setWashMeter(fraction: number?, step: string?)
 	HUD.setMeter(fraction, step)
 	ShowHow.meter(step) -- (stepHint) the lather and the rinse are two minigames
@@ -1225,11 +1230,13 @@ end
 -- there is none.
 function UI.setHelperTub(view: any)
 	HelpersWindow.setTub(view)
+	BuildWindow.setTub(view) -- (tubInBuild, issue 2349) Your tub as a Build window tab
 end
 
 -- (helperTabs) fn(id) when the Your tub tab's green button is pressed: the Tub look step to build.
 function UI.onHelperTubPress(fn: (id: string) -> ())
 	HelpersWindow.onTub(fn)
+	BuildWindow.onTub(fn) -- (tubInBuild)
 end
 
 -- The two lines shown around Roblox's leave screen (LeaveLinesController, LeaveLineRules); nil leaves one out.

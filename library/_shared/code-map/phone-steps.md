@@ -1,0 +1,1 @@
+- Wash step circles and bar on a phone (phoneSteps, issue 2383): `client/UI/HUD/PhoneSteps.luau` (the circles' numbers, the step line's lift into the top bar row), `client/UI/HUD/init.luau` (`placeSteps`, the pips), `client/UI/HUD/WashMeter.luau` (the cheer as outlined words on the bar), gate scenes `tools/cloudcheck/uigate-scenes/PhoneSteps.luau`.
