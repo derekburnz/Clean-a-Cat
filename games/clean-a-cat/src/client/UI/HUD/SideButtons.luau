@@ -91,6 +91,7 @@ type Spec = {
 	quickOrder: number?, -- its place in the quick menu or the pills
 	quickCaption: string?, -- its word there ("" for none), when not caption
 	quickIcon: string?, -- its picture there, when not icon
+	quickSwap: { flag: string, icon: string }?, -- with that switch on, its picture there instead (catsBook)
 	quickOnly: boolean?, -- shows only with hudQuick on (Claim)
 	offered: boolean?, -- also waits for SideButtons.setOffered(window, true) (Claim: the play gifts' clock has come)
 }
@@ -103,6 +104,9 @@ SideButtons.BUTTONS = {
 		quickOrder = 3,
 		quickCaption = "Cats",
 		quickIcon = "Pets",
+		-- (catsBook, issue 2349; Derek 2026-12-08: the Cats button gets a symbol) the index book, so the button reads
+		-- as the cats' book from the picture alone
+		quickSwap = { flag = "catsBook", icon = "Index" },
 		tidy = "more",
 		tidyOrder = 4,
 		flag = "catIndexWindow",
@@ -516,6 +520,10 @@ function SideButtons.onChanged(fn: () -> ())
 	local names = { HUD_FLAG, TIDY_FLAG, ARROW_FLAG, SETTINGS_MAIN_FLAG, QUICK_FLAG, POLISH.flag }
 	for _, spec in SideButtons.BUTTONS do
 		table.insert(names, spec.flag)
+		local swap = spec.quickSwap
+		if swap and not table.find(names, swap.flag) then
+			table.insert(names, swap.flag)
+		end
 		local also = spec.also
 		if also and not table.find(names, also) then
 			table.insert(names, also)
@@ -568,6 +576,10 @@ local function dress(entry: Button, look: string, size: number)
 		word = "" -- (hudPolish) the picture alone
 	end
 	local icon = if quick and spec.quickIcon ~= nil then spec.quickIcon :: string else spec.icon
+	local swap = spec.quickSwap
+	if quick and swap and LiveFlags.isOn(swap.flag) then
+		icon = swap.icon
+	end
 	if icon ~= entry.drawn and icon ~= "" then
 		entry.drawn = icon
 		drawIcon(entry.iconBox, icon)

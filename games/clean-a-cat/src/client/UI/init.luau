@@ -1213,11 +1213,13 @@ end
 -- there is none.
 function UI.setHelperTub(view: any)
 	HelpersWindow.setTub(view)
+	BuildWindow.setTub(view) -- (tubInBuild, issue 2349) Your tub as a Build window tab
 end
 
 -- (helperTabs) fn(id) when the Your tub tab's green button is pressed: the Tub look step to build.
 function UI.onHelperTubPress(fn: (id: string) -> ())
 	HelpersWindow.onTub(fn)
+	BuildWindow.onTub(fn) -- (tubInBuild)
 end
 
 -- The two lines shown around Roblox's leave screen (LeaveLinesController, LeaveLineRules); nil leaves one out.

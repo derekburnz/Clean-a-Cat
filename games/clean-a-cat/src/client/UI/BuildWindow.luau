@@ -11,6 +11,12 @@
 --   BuildWindow.set(builds, upgrades)  the rows (BuildViewRules.builds and .upgrades)
 --   BuildWindow.onPress(fn)          fn(kind, id) when a row's button is pressed
 --   BuildWindow.choose(name)         buildTabs: the tab to show (the UI gate's scenes use it)
+--   BuildWindow.setTub(view)         (tubInBuild) the Your tub tab's view (HelperTabRules.view), nil while none
+--   BuildWindow.onTub(fn)            (tubInBuild) fn(id) when the Your tub tab's green button is pressed
+--
+-- With tubInBuild on as well (issue 2349; Derek 2026-12-08: the Tub goes into the Build menu): a Your tub tab after
+-- Build holds the Tub look line as the Helpers window's tub cards drew it (UI/HelperTubTab, the same view and the same
+-- button), and the Helpers window loses its tabs.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TextService = game:GetService("TextService")
 local Workspace = game:GetService("Workspace")
@@ -18,11 +24,13 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local BuildTabRules = require(Shared:WaitForChild("BuildTabRules"))
 local BuildViewRules = require(Shared:WaitForChild("BuildViewRules"))
+local HelperTabRules = require(Shared:WaitForChild("HelperTabRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local Passes = require(Shared:WaitForChild("Passes"))
 local PlainWordsRules = require(Shared:WaitForChild("PlainWordsRules"))
 
 local BuyGuard = require(script.Parent:WaitForChild("BuyGuard"))
+local HelperTubTab = require(script.Parent:WaitForChild("HelperTubTab"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
 local Window = require(script.Parent:WaitForChild("Window"))
@@ -99,6 +107,8 @@ local parts: Parts? = nil
 local buildRows: { BuildViewRules.Row } = {}
 local upgradeRows: { BuildViewRules.Row } = {}
 local pressListeners: { (kind: string, id: string) -> () } = {}
+local tubView: HelperTabRules.View? = nil -- (tubInBuild) the Your tub tab
+local tubListeners: { (id: string) -> () } = {}
 local chosenTab: string = BuildTabRules.BUILD -- buildTabs: the tab last pressed, kept while the window closes
 -- Each drawn row's words and button by "<kind>_<id>", so a ticking countdown changes only its words (issue 822): a
 -- row rebuilt every second costs a phone a full redraw and can drop a tap whose button is replaced mid press.
@@ -120,6 +130,7 @@ local pinFit: ((width: number) -> number)? = nil -- (buildPin) HUD/BuildTracker'
 local PIP, PIP_GAP = 10, 4 -- (buildLines) design px: a line's dot and the gap between two
 local LOCK_FILL = Color3.fromHex("CFC6D6") -- (buildLines) a locked row's card
 local BIT_GAP = 14 -- (buildBits) design px between two bonuses on a row's line
+local TUB_TOP = 6 -- (tubInBuild) design px over and beside the tub cards for their outline
 
 local function frame(name: string, parent: Instance): Frame
 	local f = Instance.new("Frame")
@@ -859,7 +870,9 @@ function redraw()
 	end
 	local onBuildTab = not tabbed -- (buildPark) the old builds' line goes with the builds
 	if tabbed then
-		local tabs = BuildTabRules.tabs(buildRows, upgradeRows)
+		local view = tubView
+		local tubbed = view ~= nil and HelperTabRules.inBuild(LiveFlags.isOn)
+		local tabs = BuildTabRules.tabs(buildRows, upgradeRows, tubbed)
 		local shownTab = BuildTabRules.pick(tabs, chosenTab)
 		local chosen = if shownTab then shownTab.name else chosenTab
 		onBuildTab = chosen == BuildTabRules.BUILD
@@ -868,7 +881,31 @@ function redraw()
 		if offered then
 			drawOfferPill(p.tabsRow, s, tabsTall - EDGE_ROOM * 2, width - s.pad * 2 - tabsWide)
 		end
-		if shownTab then
+		if shownTab and shownTab.name == BuildTabRules.TUB and view then
+			-- (tubInBuild) the tub cards, the look line and the one button, as the Helpers window drew them
+			order += 1
+			local tub = frame("YourTub", p.scroller)
+			tub.LayoutOrder = order
+			-- the cards' outline reaches above their box: room for it under the tabs, as the list's rows have
+			local high = HelperTubTab.height(view, short) + TUB_TOP
+			tub.Size = UDim2.new(1, 0, 0, high)
+			local room = Instance.new("UIPadding")
+			room.PaddingTop = UDim.new(0, TUB_TOP)
+			room.PaddingLeft, room.PaddingRight = UDim.new(0, TUB_TOP), UDim.new(0, TUB_TOP)
+			room.Parent = tub
+			HelperTubTab.draw(
+				view,
+				tub,
+				short,
+				width - s.pad * 2 - EDGE_ROOM * 2 - TUB_TOP * 2,
+				function(id: string)
+					for _, fn in tubListeners do
+						task.spawn(fn, id)
+					end
+				end
+			)
+			add(high)
+		elseif shownTab then
 			local listed = 0
 			for _, row in shownTab.rows do
 				if not gone(row) then
@@ -998,6 +1035,27 @@ function BuildWindow.setOld(text: string?)
 end
 
 -- buildTabs: shows tab `name` (one of BuildTabRules.ORDER) the next time the window draws, as a press on it does.
+-- (tubInBuild) The Your tub tab's view, from BuildWindowController through UI.setHelperTub.
+function BuildWindow.setTub(view: HelperTabRules.View?)
+	local had = tubView ~= nil
+	tubView = view
+	local p = parts
+	-- only while its tab is up (the controller sends it every second, and the other tabs change only their words),
+	-- or when the tab comes or goes
+	if
+		p
+		and p.window.layer.Visible
+		and HelperTabRules.inBuild(LiveFlags.isOn)
+		and (chosenTab == BuildTabRules.TUB or had ~= (view ~= nil))
+	then
+		redraw()
+	end
+end
+
+function BuildWindow.onTub(fn: (id: string) -> ())
+	table.insert(tubListeners, fn)
+end
+
 function BuildWindow.choose(name: string)
 	chosenTab = name
 	local p = parts
