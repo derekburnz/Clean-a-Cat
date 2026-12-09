@@ -7,6 +7,8 @@
 --   * text, text outlines and card edges (TextColor3, TextStrokeColor3, UIStroke.Color): the warm berry brown ink;
 --   * backgrounds, gradients and image tints (BackgroundColor3, UIGradient.Color, ImageColor3): pale lilac to blush,
 --     the deep purple panels to raspberry pink, the dark backdrop to a dim warm brown.
+--   * the full-screen dims behind a window, the pet reveal, the shop card and the spotlight (each tagged with the
+--     attribute WarmDim by the module that makes it): a plain soft charcoal, so no purple or pink tint over the world.
 -- The rarity colours (Kit.RARITY, Epic and Special are purple on purpose) are kept, so a cat's rarity reads the same.
 -- Each piece keeps its own colour in an attribute, so turning the switch off puts every piece back exactly. A window
 -- that sets a new colour later gets it mapped the same way. Nothing is followed until the switch is first on, so with
@@ -24,6 +26,7 @@ local Kit = require(script.Parent:WaitForChild("Kit"))
 local WarmTheme = {}
 
 WarmTheme.FLAG = "warmTheme"
+WarmTheme.DIM_TAG = "WarmDim" -- attribute (true) on a full-screen dim; modules set it by name, no require needed
 local OWN = "Warm_" -- attribute prefix holding a piece's own colour while the switch is on
 
 local keep: { Color3 } = {}
@@ -31,13 +34,15 @@ for _, colour in Kit.RARITY do
 	table.insert(keep, colour)
 end
 
-type Role = string -- "ink", "fill" or "sequence"
+type Role = string -- "ink", "fill", "dim" or "sequence"
 
 local function map(own: any, role: Role): any
 	if role == "ink" then
 		return WarmThemeRules.ink(own :: Color3, keep)
 	elseif role == "fill" then
 		return WarmThemeRules.fill(own :: Color3, keep)
+	elseif role == "dim" then
+		return WarmThemeRules.dim(own :: Color3)
 	end
 	if typeof(own) ~= "ColorSequence" then
 		return own
@@ -80,7 +85,9 @@ local function rolesOf(piece: Instance): { [string]: Role }
 	elseif piece:IsA("UIGradient") then
 		roles.Color = "sequence"
 	elseif piece:IsA("GuiObject") then
-		roles.BackgroundColor3 = "fill"
+		roles.BackgroundColor3 = if piece:GetAttribute(WarmTheme.DIM_TAG) == true
+			then "dim"
+			else "fill"
 		if piece:IsA("TextLabel") or piece:IsA("TextButton") or piece:IsA("TextBox") then
 			roles.TextColor3 = "ink"
 			roles.TextStrokeColor3 = "ink"
@@ -121,11 +128,28 @@ local function follow(piece: Instance)
 		return
 	end
 	followed[piece] = true
-	for property, role in rolesOf(piece) do
+	if piece:IsA("GuiObject") then
+		-- a dim tagged after it was drawn: its own colour (kept or current) is mapped again as a dim
+		piece:GetAttributeChangedSignal(WarmTheme.DIM_TAG):Connect(function()
+			local kept = piece:GetAttribute(OWN .. "BackgroundColor3")
+			if kept ~= nil then
+				piece:SetAttribute(OWN .. "BackgroundColor3", nil);
+				(piece :: any).BackgroundColor3 = kept
+			end
+			set(
+				piece,
+				"BackgroundColor3",
+				rolesOf(piece).BackgroundColor3,
+				LiveFlags.isOn(WarmTheme.FLAG)
+			)
+		end)
+	end
+	for property in rolesOf(piece) do
 		piece:GetPropertyChangedSignal(property):Connect(function()
 			if not LiveFlags.isOn(WarmTheme.FLAG) then
 				return
 			end
+			local role = rolesOf(piece)[property]
 			local key = OWN .. property
 			local now: any = (piece :: any)[property]
 			local kept = piece:GetAttribute(key)

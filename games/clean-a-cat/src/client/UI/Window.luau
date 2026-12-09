@@ -398,6 +398,7 @@ function Window.new(name: string, title: string, badgeIcon: string, root: Instan
 	backdrop.Size = UDim2.fromScale(1.5, 1.5)
 	backdrop.BackgroundTransparency = 0.58
 	backdrop.BackgroundColor3 = BACKDROP
+	backdrop:SetAttribute("WarmDim", true) -- (warmTheme, issue 2543) a plain charcoal dim, not a purple tint
 	backdrop.Active = true
 
 	local holder = frame("Holder", layer)

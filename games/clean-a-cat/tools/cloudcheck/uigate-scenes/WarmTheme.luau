@@ -75,6 +75,18 @@ return {
 				h.UI.showCrate("normal", 3, CrateViewRules.rows("normal", { Clover = true, Angler = true }))
 			end,
 		},
+		{
+			"WarmPetCard",
+			function()
+				on()
+				h.hud(true)
+				h.flag("toastCards", true)
+				h.flag("rewardPop", true)
+				h.flag("petCard", true)
+				h.UI.setCoins(1240)
+				h.UI.toast("You got Dragon! Epic, +12% when it sits beside you or a helper", "info")
+			end,
+		},
 	},
 	close = function()
 		h.flag("warmTheme", false)

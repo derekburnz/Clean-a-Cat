@@ -19,6 +19,9 @@
 --   WarmThemeRules.isPurple(c)            true when the map changes c
 --   WarmThemeRules.ink(c, keep?)          the colour text or an outline in colour c shows
 --   WarmThemeRules.fill(c, keep?)         the colour a background in colour c shows
+--   WarmThemeRules.dim(c)                 the colour a full-screen dim in colour c shows: a plain soft charcoal, no
+--                                         purple and no pink tint over the world (Derek 2026-12-09 on the pet
+--                                         reveal: "I don't like the purplish background when pulling a cat")
 --   WarmThemeRules.contrast(a, b)         the WCAG contrast ratio of two colours (1 to 21)
 local WarmThemeRules = {}
 
@@ -92,6 +95,12 @@ function WarmThemeRules.fill(c: Color3, keep: { Color3 }?): Color3
 		return Color3.fromHSV(WarmThemeRules.INK_HUE, math.min(0.5, s), v)
 	end
 	return Color3.fromHSV(WarmThemeRules.PANEL_HUE, math.max(s, 0.55), math.min(0.8, v * 1.2))
+end
+
+WarmThemeRules.DIM = Color3.fromHex("1E1A1C")
+
+function WarmThemeRules.dim(c: Color3): Color3
+	return if WarmThemeRules.isPurple(c) then WarmThemeRules.DIM else c
 end
 
 local function channel(x: number): number

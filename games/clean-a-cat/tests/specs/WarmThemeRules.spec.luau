@@ -97,5 +97,15 @@ return function()
 			expect(WarmThemeRules.contrast(WHITE, WarmThemeRules.fill(INK)) >= 4.5).to.equal(true)
 			expect(WarmThemeRules.contrast(WarmThemeRules.fill(PANEL), WHITE) < 1.5).to.equal(true)
 		end)
+
+		it("turns a purple full-screen dim into plain charcoal and leaves black alone", function()
+			expect(WarmThemeRules.dim(INK) == WarmThemeRules.DIM).to.equal(true)
+			expect(WarmThemeRules.dim(Color3.fromRGB(36, 16, 56)) == WarmThemeRules.DIM).to.equal(
+				true
+			)
+			expect(WarmThemeRules.isPurple(WarmThemeRules.DIM)).to.equal(false)
+			local black = Color3.new(0, 0, 0)
+			expect(WarmThemeRules.dim(black) == black).to.equal(true)
+		end)
 	end)
 end
