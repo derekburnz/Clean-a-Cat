@@ -72,6 +72,7 @@ export const LIMITS = {
   textInkPale: 1.5, // a solid box under this contrast with its words hides their holes (TextInkViewRules PALE)
   coverPic: 0.15, // share of a window's picture a word or button on top of it may hide (issue 2317)
   centre: 2, // px a window's middle may sit from the screen's middle, across (issue 2317)
+  cardfit: 2, // px a window's card may run past the screen's bottom or up under the top bar (issue 2483)
   pillMargin: 2, // px between an outlined word and the round end of its pill
   capHeight: 0.72, // a capital's height as a share of the text size (Fredoka One 0.70, Nunito 0.71)
 };
@@ -91,8 +92,9 @@ export const HUD_GUI = 'HUD'; // the ScreenGui name of the always-on HUD (src/cl
 const STARTER_PIECES = /^HUD\/(Root\/(Menu|Toast)|Example)(\/|$)/; // the template's live starter UI, still in Gotham
 // Gated only at the sizes that run in dev's switch state (phonedev, smallphonedev): there the pills are what a
 // player on dev sees. At the default switches a pill is still the older one until its switch goes on, so there it
-// stays a warning.
-const GATED_AS_DEV = new Set(['pillfit', 'coverpct', 'textink']);
+// stays a warning. cardfit (issue 2483) too: with switch windowRoom off a few windows still run 2 to 13 px past the
+// bottom at the default switches (Settings, Crate, CatPass, Looks, Cat Index, Hotel; full run 2026-12-09).
+const GATED_AS_DEV = new Set(['pillfit', 'coverpct', 'textink', 'cardfit']);
 const DEV_STATE = /dev$/;
 const GATED_TILES = /^HUD\/Root\/[^/]+$/; // HUD tiles that must keep their outline apart
 const SKIPPED_TILES = /^HUD\/Root\/Pop\//; // pop ups that sit over the HUD on purpose
@@ -490,6 +492,13 @@ export function checkScene(profile, scene) {
   for (const { node } of cardShown) {
     const off = node.x + node.w / 2 - W / 2;
     if (Math.abs(off) > LIMITS.centre) add('centre', node, `the window's middle is ${px(off)} px from the screen's middle`);
+    // Issue 2483 (Studio look check on dev, 667 x 375: Shop, Advent, Build, Cats and Looks ran off the bottom): the
+    // card itself, outline and all, stays between Roblox's top bar and the screen's bottom. The offscreen check sees
+    // only words and buttons, so a card whose last row was cut passed it.
+    const below = node.y + node.h - H;
+    if (below > LIMITS.cardfit) add('cardfit', node, `the window runs ${px(below)} px past the screen's bottom`);
+    const under = profile.inset - node.y;
+    if (under > LIMITS.cardfit) add('cardfit', node, `the window starts ${px(under)} px up under Roblox's top bar`);
   }
 
   // pressables on top of each other in the same screen (one may steal the other's taps)
