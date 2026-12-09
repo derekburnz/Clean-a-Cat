@@ -42,7 +42,7 @@ return function()
 	end
 
 	describe("AllPassesRules", function()
-		it("is not made anywhere until Derek makes it", function()
+		it("has no id outside the dev and live games", function()
 			expect(AllPassesRules.id()).to.equal(nil)
 			expect(AllPassesRules.KEY).to.equal("AllPasses")
 		end)

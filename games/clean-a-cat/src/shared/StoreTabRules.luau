@@ -81,7 +81,7 @@ export type Input = {
 -- (allPasses, issue 2475) Every Pass: one wide card at the top of the Passes tab, and on Featured right after the
 -- Starter Pack while it saves this player Robux (AllPassesRules.card). Its button strikes the real one by one total
 -- and its tag says the saving; never "50% off" or a clock. Bought: "Yours", at the end of the Passes tab.
-StoreTabRules.EVERY_PASS_ICON = "Crown" -- stand-in until CleanACat_UI_Shop_EveryPass is uploaded
+StoreTabRules.EVERY_PASS_ICON = "ShopEveryPass" -- Icons: CleanACat_UI_Shop_EveryPass, a gold crown on a cushion
 
 function StoreTabRules.everyPassEntry(input: Input): Entry?
 	local card = input.everyPass

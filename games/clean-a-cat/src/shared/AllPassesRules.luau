@@ -26,7 +26,7 @@ AllPassesRules.PRICE = 599 -- the design's price; Derek sets it on Roblox and th
 
 -- The pass id per experience; 0 until Derek makes the pass in Creator Hub (then the card can show).
 AllPassesRules.IDS_BY_GAME = table.freeze({
-	[Products.DEV_GAME_ID] = table.freeze({ AllPasses = 0 }),
+	[Products.DEV_GAME_ID] = table.freeze({ AllPasses = 2114809760 }), -- made off sale by store-setup 2026-12-09 (#2481)
 	[Products.LIVE_GAME_ID] = table.freeze({ AllPasses = 0 }),
 }) :: { [number]: { [string]: number } }
 AllPassesRules.NONE = table.freeze({ AllPasses = 0 }) :: { [string]: number }
