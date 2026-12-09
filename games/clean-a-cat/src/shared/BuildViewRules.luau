@@ -154,7 +154,7 @@ local DOES: { [string]: string } = {
 	ThirdTub = TUB_DOES,
 	FourthTub = TUB_DOES,
 	VipRoom = "Special visitors come more often",
-	Garden = "Tip jar holds 12 hours and fills faster",
+	Garden = "Looks nice", -- decor since the tip jar went (issue 2311)
 	CatHotel = "Cats stay and pay while you are away",
 	HotelRoom3 = "One more hotel room",
 	HotelRoom4 = "One more hotel room",
@@ -198,7 +198,6 @@ local PERK_BITS: { { key: string, icon: string } } = {
 	{ key = "patience", icon = "Heart" },
 	{ key = "rarer", icon = "Sparkle" },
 	{ key = "speed", icon = "Wet" },
-	{ key = "jar", icon = "TipJar" },
 }
 
 local function percentOf(share: number): string

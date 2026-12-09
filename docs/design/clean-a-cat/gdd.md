@@ -76,7 +76,7 @@ Rules for the whole session: one ask at a time and at least a minute apart, noth
 **Reason to come back tomorrow**
 - The check in card shows a reward for each of the next seven days played, with a good free crate on day 2. There is no streak and nothing is lost by missing a day.
 - A long build started before leaving is finished.
-- The tip jar has filled from the workers, up to a cap.
+- The window cats' tips from while away are in (up to an hour of them). The tip jar is gone (Derek, 2026-12-08).
 - A couple of daily quests reset each day. A couple of weekly quests give a crate when all are done.
 - Empty slots in the Cat Index and a different visitor cat each day.
 - Players of 13 and over who said yes get one notification when their long build finishes while they are away (at most one a day, Roblox's limit).
