@@ -234,6 +234,9 @@ Remotes.ClientToServer = {
 	-- Thank You item (ThankYouService, behind thankYouItem, issue 2359).
 	"RequestThankYou", -- ()  1 each 2 seconds; switch on, save loaded, the product made and priced, under
 	-- ThankYouRules.DAILY_MAX buys today and ThankYouRules.PROMPT_SECONDS since the last prompt: opens Roblox's prompt
+	-- Roblox Plus perks card (PlusService, behind plusPerks, issue 2531).
+	"RequestPlusPrompt", -- ()  1 each 2 seconds; switch on, the player not a Plus member (Player.HasRobloxSubscription)
+	-- and PlusRules.PROMPT_SECONDS since their last prompt: opens Roblox's own Plus prompt
 }
 
 -- Server -> client.

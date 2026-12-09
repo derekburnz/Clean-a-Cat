@@ -767,12 +767,40 @@ local function ownFace(): string
 	return ""
 end
 
+-- (plusPerks, issue 2531) the Roblox Plus mark: a bold gold "+" with an ink outline, drawn in code (no upload, so no
+-- image gate), as the Thank You heart is
+local PLUS_MARK = "PlusMark"
+local PLUS_GOLD = Color3.fromHex("F5C542")
+local function drawPlus(parent: GuiObject, fade: number): GuiObject
+	local label = Instance.new("TextLabel")
+	label.Name = "Icon"
+	label.BackgroundTransparency = 1
+	label.AnchorPoint = Vector2.new(0.5, 0.5)
+	label.Position = UDim2.fromScale(0.5, 0.5)
+	label.Size = UDim2.fromScale(1.15, 1.15) -- the glyph's own side bearings leave room: this fills the box
+	label.Font = Enum.Font.FredokaOne
+	label.Text = "+"
+	label.TextColor3 = PLUS_GOLD
+	label.TextScaled = true -- a mark, not words: it fills its box
+	label.TextTransparency = fade
+	local edge = Instance.new("UIStroke")
+	edge.Color = INK
+	edge.Thickness = 2
+	edge.Transparency = fade
+	edge.Parent = label
+	label.Parent = parent
+	return label
+end
+
 function Icons.draw(name: string, parent: GuiObject, faded: boolean?): GuiObject
 	local old = parent:FindFirstChild("Icon")
 	if old then
 		old:Destroy()
 	end
 	local fade = if faded then 0.55 else 0
+	if name == PLUS_MARK then
+		return drawPlus(parent, fade)
+	end
 	local image = Icons.IMAGES[name] or ""
 	if name == "Profile" then
 		image = ownFace()
