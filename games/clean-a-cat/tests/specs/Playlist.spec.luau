@@ -28,12 +28,15 @@ return function()
 	end)
 
 	describe("Playlist.listFor", function()
-		it("plays the Christmas songs outside only with the switch on and songs uploaded", function()
-			expect(Playlist.listFor("outdoor", true, all)).to.equal(Playlist.LISTS.outdoor)
-			expect(Playlist.listFor("outdoor", false, all)).to.equal(Playlist.LISTS.spa)
-			expect(Playlist.listFor("outdoor", true, spaOnly)).to.equal(Playlist.LISTS.spa)
-			expect(Playlist.listFor("spa", true, all)).to.equal(Playlist.LISTS.spa)
-		end)
+		it(
+			"plays the Christmas songs outside only with the switch on and songs uploaded",
+			function()
+				expect(Playlist.listFor("outdoor", true, all)).to.equal(Playlist.LISTS.outdoor)
+				expect(Playlist.listFor("outdoor", false, all)).to.equal(Playlist.LISTS.spa)
+				expect(Playlist.listFor("outdoor", true, spaOnly)).to.equal(Playlist.LISTS.spa)
+				expect(Playlist.listFor("spa", true, all)).to.equal(Playlist.LISTS.spa)
+			end
+		)
 	end)
 
 	describe("Playlist.shuffleNext", function()
@@ -41,7 +44,9 @@ return function()
 			local list = Playlist.LISTS.outdoor
 			for k = 0, 10 do
 				local roll = k / 10
-				expect(Playlist.shuffleNext(list, "xmasBells", roll, all) ~= "xmasBells").to.equal(true)
+				expect(Playlist.shuffleNext(list, "xmasBells", roll, all) ~= "xmasBells").to.equal(
+					true
+				)
 			end
 		end)
 
@@ -59,7 +64,9 @@ return function()
 			local only = function(id: string): boolean
 				return id == "spaMusicA"
 			end
-			expect(Playlist.shuffleNext(Playlist.LISTS.spa, "spaMusicA", 0.9, only)).to.equal("spaMusicA")
+			expect(Playlist.shuffleNext(Playlist.LISTS.spa, "spaMusicA", 0.9, only)).to.equal(
+				"spaMusicA"
+			)
 			expect(Playlist.shuffleNext(Playlist.LISTS.outdoor, nil, 0.5, spaOnly)).to.equal(nil)
 		end)
 	end)

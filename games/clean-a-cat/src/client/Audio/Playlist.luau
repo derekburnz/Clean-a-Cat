@@ -57,7 +57,12 @@ function Playlist.listFor(zone: Zone, outdoorOn: boolean, hasIds: (string) -> bo
 end
 
 -- A random playable song of `list` (`roll` from 0 to 1), never `current` while another one can play.
-function Playlist.shuffleNext(list: { string }, current: string?, roll: number, hasIds: (string) -> boolean): string?
+function Playlist.shuffleNext(
+	list: { string },
+	current: string?,
+	roll: number,
+	hasIds: (string) -> boolean
+): string?
 	local options = playable(list, hasIds)
 	if #options > 1 and current ~= nil then
 		local at = table.find(options, current)
@@ -105,7 +110,13 @@ end
 
 -- The zone after a new reading at `now`. `since` is when the reading first differed from `zone` (nil while it
 -- agrees). Returns the zone and the new `since`.
-function Playlist.settle(zone: Zone, reading: Zone, since: number?, now: number, hold: number): (Zone, number?)
+function Playlist.settle(
+	zone: Zone,
+	reading: Zone,
+	since: number?,
+	now: number,
+	hold: number
+): (Zone, number?)
 	if reading == zone then
 		return zone, nil
 	end
