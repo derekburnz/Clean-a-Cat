@@ -701,9 +701,8 @@ local function spotIn(name: string, slot: number?): CFrame
 		shift = SpaLayout.turn(shift, yaw)
 		-- (issue 2325) a helper's stand that is not at STAND_SPOTS keeps the tables' older place: its Attachment
 		-- marks the launch layout now
-		local attachment = if SpaLayout.TIDY_SHIFT[name] ~= nil
-			then nil
-			else placedAttachment(name, slot :: number)
+		local stand: Vector3? = SpaLayout.TIDY_SHIFT[name]
+		local attachment = if stand ~= nil then nil else placedAttachment(name, slot :: number)
 		if attachment then
 			return attachment.WorldCFrame + shift
 		end
