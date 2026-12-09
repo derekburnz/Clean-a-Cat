@@ -379,7 +379,8 @@ def _wing_shell(b, art):
         b.box_base((x + sx * (WING_SIDE_T / 2 + 0.08), (y0 + y1) / 2 + 0.12, -0.02), (0.2, y1 - y0 - 0.06, 3.0), PINK,
                    bevel=False)                                                          # the band outside
         xi = x - sx * WING_SIDE_T / 2                                                    # this wall's inner face
-        b.box_base((xi - sx * 0.08, cy, -0.013), (0.2, yi - y0 + 0.04, 2.5), MINT, bevel=False)
+        # starts inside the spa-wall lining (its back face is at y0 - WALL_SINK), so its end face is buried, not level with it
+        b.box_base((xi - sx * 0.08, (y0 + 0.03 + yi + 0.02) / 2, -0.013), (0.2, yi - y0 - 0.01, 2.5), MINT, bevel=False)
         b.box_base((xi - sx * 0.12, cy, 2.44), (0.3, yi - y0 + 0.09, 0.26), CAP, bevel=False)
     b.box_base(((xa + xb) / 2, (yi + y1) / 2, -SINK + 0.004), (xb - xa + 0.02, y1 - yi, WING_H + SINK - 0.004), WALLC,
                bevel=False)
