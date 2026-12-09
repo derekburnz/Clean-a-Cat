@@ -20,19 +20,21 @@ export type Zone = "spa" | "outdoor"
 export type Track = { id: string, name: string, kind: "spa" | "xmas" }
 
 -- The order the music player lists them in. Names are the songs' own (the carols are public domain).
-Playlist.TRACKS = table.freeze({
-	table.freeze({ id = "spaMusicA", name = "Warm Bubbles", kind = "spa" }),
-	table.freeze({ id = "spaMusicB", name = "Fluff and Fold", kind = "spa" }),
-	table.freeze({ id = "xmasBells", name = "Jingle Bells", kind = "xmas" }),
-	table.freeze({ id = "xmasHalls", name = "Deck the Halls", kind = "xmas" }),
-	table.freeze({ id = "xmasWish", name = "We Wish You a Merry Christmas", kind = "xmas" }),
-	table.freeze({ id = "xmasNight", name = "Silent Night", kind = "xmas" }),
-}) :: { Track }
+local TRACKS: { Track } = {
+	{ id = "spaMusicA", name = "Warm Bubbles", kind = "spa" },
+	{ id = "spaMusicB", name = "Fluff and Fold", kind = "spa" },
+	{ id = "xmasBells", name = "Jingle Bells", kind = "xmas" },
+	{ id = "xmasHalls", name = "Deck the Halls", kind = "xmas" },
+	{ id = "xmasWish", name = "We Wish You a Merry Christmas", kind = "xmas" },
+	{ id = "xmasNight", name = "Silent Night", kind = "xmas" },
+}
+Playlist.TRACKS = table.freeze(TRACKS)
 
-Playlist.LISTS = table.freeze({
-	spa = table.freeze({ "spaMusicA", "spaMusicB" }),
-	outdoor = table.freeze({ "xmasBells", "xmasHalls", "xmasWish", "xmasNight" }),
-}) :: { [string]: { string } }
+local LISTS: { [string]: { string } } = {
+	spa = { "spaMusicA", "spaMusicB" },
+	outdoor = { "xmasBells", "xmasHalls", "xmasWish", "xmasNight" },
+}
+Playlist.LISTS = table.freeze(LISTS)
 
 Playlist.ZONE_HOLD = 1.5 -- seconds a new place must hold before the music follows it (an awning is not a door)
 
