@@ -29,6 +29,7 @@ local ShopViewRules = require(Shared:WaitForChild("ShopViewRules"))
 local StoreTabRules = require(Shared:WaitForChild("StoreTabRules"))
 
 local ButtonInk = require(script.Parent:WaitForChild("ButtonInk"))
+local CodesPage = require(script.Parent:WaitForChild("CodesPage"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
 local ShopLook = require(script.Parent:WaitForChild("ShopLook"))
@@ -1074,6 +1075,28 @@ end
 
 -- (codes) the Codes tab: the box, Redeem, the last answer and the used codes. A wrong code shakes the box.
 local function drawCodes(scroll: ScrollingFrame, st: Store, width: number)
+	if LiveFlags.isOn(CodesPage.FLAG) then
+		-- (codesTidy, issue 2569) the tidy page: box and Redeem in one row, a hint line, used codes as tiles
+		CodesPage.draw(scroll, {
+			width = width - 14,
+			short = st == STORE.short,
+			name = st.name,
+			tap = tapSize(st.buy),
+			text = codeText,
+			answer = codeAnswer,
+			used = codesUsed,
+			onText = function(text: string)
+				codeText = text
+			end,
+			onRedeem = function()
+				local typed = codeText
+				for _, listener in redeemListeners do
+					task.spawn(listener, typed)
+				end
+			end,
+		})
+		return
+	end
 	local box = Instance.new("TextBox")
 	box.Name = "CodeBox"
 	box.LayoutOrder = 1
