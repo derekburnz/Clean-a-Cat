@@ -42,6 +42,9 @@ Original designs in the spa's pastel family; no rules here (prices, times and bo
                                 mint band's cap rail to the ceiling, round the two back doors, at SpotWallpaper (the
                                 room's middle, so the model is in the plot's own frame). The pink shop front keeps
                                 its colour. 0.03 proud of the walls: what hangs on them stays in front of it.
+  CleanACat_Build_BubbleWallpaper_Inside  the same paper for the walk-in plot (issue 2538): its room is 16 deeper
+                                behind the same SpotWallpaper, so the side runs are 48 long and the back run lies on
+                                its back wall 32 behind the pivot. The game picks it on walk-in plots.
   CleanACat_Build_FishTank      a lit tank on a mint wall shelf (water, sand, weed, three fish, rising bubbles), on the
                                 back wall right of the VIP door at SpotFishTank (the shelf's top on the wall's face).
   CleanACat_Build_Chandelier    a gold ring of six candles with crystal drops, hung from the ceiling at SpotChandelier
@@ -295,6 +298,7 @@ def build_counter(tier, mat):
 # ------------------------------------------------------------------------------------------------- the decor --
 PLANT, PAPER, TANK, CHANDELIER, RUG = ("CleanACat_Build_PottedPlant", "CleanACat_Build_BubbleWallpaper",
                                        "CleanACat_Build_FishTank", "CleanACat_Build_Chandelier", "CleanACat_Build_Rug")
+PAPER_INSIDE = PAPER + "_Inside"                         # the walk-in plot's (issue 2538)
 BUBBLES = ("pastel_lilac", "spa_mint", "spa_bubblegum", "offwhite", "pastel_sky")
 
 
@@ -322,10 +326,11 @@ def build_potted_plant(mat):
     return [_tris(b.finalize(PLANT, mat)), _tris(d.finalize(PLANT + "_Decor", mat))]
 
 
-def _paper_runs():
-    """The wallpaper's flat runs in the plot's frame: (axis, wall coordinate, room side sign, from, to, z0, z1)."""
+def _paper_runs(room_y=None):
+    """The wallpaper's flat runs in the plot's frame: (axis, wall coordinate, room side sign, from, to, z0, z1).
+    `room_y` is the room's front and back wall lines: the big plot's by default, the walk-in plot's for PAPER_INSIDE."""
     x0, x1 = plot.BIG_ROOM_X
-    y0, y1 = plot.BIG_ROOM_Y
+    y0, y1 = room_y or plot.BIG_ROOM_Y
     lo, hi = 2.72, plot.WALL_H - 0.05                  # over the cap rail (2.70) to just under the ceiling (11.97)
     door_top = plot.DOOR_H + 0.02
     runs = [("x", x0, 1, y0 - 0.01, y1 - 0.03, lo, hi), ("x", x1, -1, y0 - 0.01, y1 - 0.03, lo, hi)]
@@ -338,13 +343,14 @@ def _paper_runs():
     return runs
 
 
-def build_wallpaper(mat):
+def build_wallpaper(mat, name=None, room_y=None):
     """Pale sky panels 0.03 proud of the cream walls, with pastel bubbles (a disc and a white glint) scattered on a
-    jittered grid. Built in the plot's frame: the pivot is the room's middle on the floor."""
+    jittered grid. Built in the plot's frame: the pivot is the room's middle on the floor (SpotWallpaper)."""
+    name = name or PAPER
     b, d = Builder(), Builder()
     t = 0.04                                            # 0.01 into the wall, 0.03 out of it
     k = 0
-    for axis, w, side, a, c, z0, z1 in _paper_runs():
+    for axis, w, side, a, c, z0, z1 in _paper_runs(room_y):
         mid = w + side * (t / 2 - 0.01)
         if axis == "x":
             b.box_base((mid, (a + c) / 2, z0), (t, c - a, z1 - z0), "tile_sky", bevel=False)
@@ -375,7 +381,14 @@ def build_wallpaper(mat):
                     d.cyl((u, face + side * 0.01, z), r, 0.02, col, segments=8, bevel=False, rot=rot)
                     d.cyl((u - 0.35 * r, face + side * 0.025, z + 0.35 * r), 0.25 * r, 0.02, gl, segments=6,
                           bevel=False, rot=rot)
-    return [_tris(b.finalize(PAPER, mat)), _tris(d.finalize(PAPER + "_Decor", mat))]
+    return [_tris(b.finalize(name, mat)), _tris(d.finalize(name + "_Decor", mat))]
+
+
+def build_wallpaper_inside(mat):
+    """The walk-in plot's wallpaper (issue 2538). SpotWallpaper stays at the room's middle there (plot.INSIDE_STAYS:
+    the themes hang from it), but the room is plot.INSIDE_LOBBY deeper, so the big plot's paper put its back wall run
+    across the middle of the wash floor. This one runs the side walls' whole length and lies on the real back wall."""
+    return build_wallpaper(mat, PAPER_INSIDE, plot.INSIDE["ROOM_Y"])
 
 
 def _fish(d, x, z, col, flip):
@@ -980,7 +993,8 @@ for _t in (1, 2, 3, 4):
     ASSETS[COUNTER % _t] = (lambda mat, t=_t: build_counter(t, mat), 1500)
 for _t in (0, 1, 2, 3):
     ASSETS[SIGN % _t] = (lambda mat, t=_t: build_sign(t, mat), 3000)
-ASSETS.update({PLANT: (build_potted_plant, 800), PAPER: (build_wallpaper, 6000), TANK: (build_fish_tank, 2500),
+ASSETS.update({PLANT: (build_potted_plant, 800), PAPER: (build_wallpaper, 6000),
+               PAPER_INSIDE: (build_wallpaper_inside, 9000), TANK: (build_fish_tank, 2500),
                CHANDELIER: (build_chandelier, 2500), RUG: (build_rug, 800)})
 EXTRAS = {}
 for _t in (1, 2, 3, 4):

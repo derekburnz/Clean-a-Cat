@@ -45,7 +45,8 @@ return function()
 				expect(item.flag).to.equal(CatalogueRules.FLAG)
 				expect(table.find(BuildRules.IDS, id)).to.be.ok()
 				-- the tub look puts nothing beside the tubs: the tubs themselves change (TubLookRules)
-				if string.sub(id, 1, 7) ~= "TubLook" then
+				-- and the hose draws nothing on the rim (issue 2538)
+				if string.sub(id, 1, 7) ~= "TubLook" and id ~= "Rinser2" then
 					expect(CatalogueRules.PLACES[id]).to.be.ok()
 				end
 				expect(item.seconds <= 20 * 3600).to.equal(true) -- Growth: no build over 20 h
@@ -218,17 +219,26 @@ return function()
 			expect(most <= CatalogueRules.SPEED_CAP + 1e-9).to.equal(true)
 		end)
 
+		it("draws the walk-in room's own wallpaper on walk-in plots (issue 2538)", function()
+			local paper = "CleanACat_Build_BubbleWallpaper"
+			expect(CatalogueRules.modelFor(paper, false)).to.equal(paper)
+			expect(CatalogueRules.modelFor(paper, true)).to.equal(paper .. "_Inside")
+			expect(CatalogueRules.modelFor("CleanACat_Build_Rug", true)).to.equal("CleanACat_Build_Rug")
+		end)
+
 		it("stands a Rinser on each built tub only, as the tub stands", function()
 			local function shown(id: string): boolean
 				return BuildRules.shown(id, RINSE)
 			end
-			local one = CatalogueRules.placements({ Rinser2 = true }, shown)
+			local one = CatalogueRules.placements({ Rinser3 = true }, shown)
 			expect(#one).to.equal(1)
 			expect(one[1].spot).to.equal("SpotTub")
 			expect(one[1].tub).to.equal(true)
-			expect(one[1].model).to.equal("CleanACat_Build_Rinser2")
+			expect(one[1].model).to.equal("CleanACat_Build_Rinser3")
+			-- (issue 2538) the hose draws nothing on the rim; its perk stays
+			expect(#CatalogueRules.placements({ Rinser2 = true }, shown)).to.equal(0)
 			local three = CatalogueRules.placements(
-				{ Rinser2 = true, SecondTub = true, FourthTub = true },
+				{ Rinser3 = true, SecondTub = true, FourthTub = true },
 				shown
 			)
 			expect(#three).to.equal(3)

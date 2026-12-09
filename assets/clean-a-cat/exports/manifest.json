@@ -2128,6 +2128,54 @@
   "preview": "docs/concepts/clean-a-cat/previews/CleanACat_Build_BubbleWallpaper.png"
  },
  {
+  "name": "CleanACat_Build_BubbleWallpaper_Inside",
+  "category": "Build",
+  "module": "builds",
+  "objects": [
+   "CleanACat_Build_BubbleWallpaper_Inside",
+   "CleanACat_Build_BubbleWallpaper_Inside_Decor"
+  ],
+  "triangles": 5844,
+  "budget": 9000,
+  "parts": 247,
+  "size_studs": {
+   "x": 48.02,
+   "y": 48.02,
+   "z": 9.23
+  },
+  "size_roblox": [
+   48.02,
+   9.23,
+   48.02
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [
+    "pivot",
+    "centered"
+   ],
+   "qa_accepted": {
+    "shared corners": 1,
+    "back to back": 2,
+    "pivot off the floor": 1
+   },
+   "checks": {
+    "budget": "5844/9000 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "4122 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=2.72 (want 0)",
+    "centered": "footprint center x=0.00 y=8.00",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  }
+ },
+ {
   "name": "CleanACat_Build_CafeCorner",
   "category": "Build",
   "module": "builds",

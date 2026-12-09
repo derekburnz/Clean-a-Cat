@@ -152,9 +152,10 @@ local function refresh(player: Player)
 			end
 			continue
 		end
-		local asset = AssetStashService.find(entry.model)
+		local model = CatalogueRules.modelFor(entry.model, SpaLayout.inside()) -- (issue 2538) the walk-in room's own
+		local asset = AssetStashService.find(model)
 		if asset == nil or not asset:IsA("Model") then
-			missing(entry.model)
+			missing(model)
 			continue
 		end
 		place(asset :: Model, at, entry.key).Parent = inFolder

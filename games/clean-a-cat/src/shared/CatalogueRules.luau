@@ -244,10 +244,24 @@ CatalogueRules.PLACES = table.freeze({
 	WaitSeats2 = table.freeze({ model = "CleanACat_Build_WaitSeats2", spots = { "SpotWaitSeats" } }) :: Place,
 	WaitSeats3 = table.freeze({ model = "CleanACat_Build_WaitSeats3", spots = { "SpotWaitSeats" } }) :: Place,
 	Rinser1 = rinser(1),
-	Rinser2 = rinser(2),
+	-- Rinser2 (the hose) has no model: its brass post stood on the tub's rim like a floating stand (Derek,
+	-- 2026-12-09: "not sure what this floating gold thing in main tub is holding smth but remove it", issue 2538).
+	-- The perk stays.
 	Rinser3 = rinser(3),
 	Rinser4 = rinser(4),
 }) :: { [string]: Place }
+
+-- The models the walk-in plot (switch spaInside) uses in place of the big plot's: a build drawn in the plot's own
+-- frame at a spot that stays put while the walk-in room is 16 deeper (issue 2538: the big plot's wallpaper hung its
+-- back wall across the middle of the wash floor there).
+CatalogueRules.INSIDE_MODELS = table.freeze({
+	CleanACat_Build_BubbleWallpaper = "CleanACat_Build_BubbleWallpaper_Inside",
+}) :: { [string]: string }
+
+-- The model to draw for `model` on this plot: the walk-in one where it has its own.
+function CatalogueRules.modelFor(model: string, inside: boolean): string
+	return if inside then CatalogueRules.INSIDE_MODELS[model] or model else model
+end
 
 -- The ids that count now: built (`stations`) and in the game (`shown`), with only the best tier of each group.
 function CatalogueRules.counted(
