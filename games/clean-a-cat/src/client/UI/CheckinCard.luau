@@ -291,6 +291,9 @@ local function drawTile(
 		does.TextYAlignment = Enum.TextYAlignment.Top
 		does.Size = UDim2.new(1, 0, 0, math.ceil(s.note * 2.5))
 		does.Text = tile.does
+		if LiveFlags.isOn(Window.ROOM_FLAG) and select(2, Kit.screenScale()) then
+			does.Text = tile.doesShort -- (windowRoom) one short line on a small phone's tile
+		end
 	end
 
 	local kind = tile.crate
