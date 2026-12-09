@@ -29,12 +29,12 @@ export type Step = {
 
 local function step(icon: string, words: string, says: string, arrow: boolean, paid: boolean): Step
 	return table.freeze({
-			icon = icon,
-			words = words,
-			says = says,
-			arrow = arrow,
-			paid = paid,
-		}) :: any
+		icon = icon,
+		words = words,
+		says = says,
+		arrow = arrow,
+		paid = paid,
+	}) :: any
 end
 
 -- The row: a daily quest and a cat washed by hand give paws, LEVEL_POINTS paws fill a level, each level gives a
