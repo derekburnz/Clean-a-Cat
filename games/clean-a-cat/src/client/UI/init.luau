@@ -401,6 +401,7 @@ function UI.init()
 		end
 	end)
 	LeaveLines.build(playerGui, hud) -- two lines around Roblox's leave screen (switch leaveLines, issue 726)
+	require(script:WaitForChild("PauseSummary")).build(playerGui, hud) -- (pauseSummary, issue 2539)
 	HeldTool.build(playerGui) -- the step's tool under the finger (switch toolCursor), its own layer in GUI space
 	ShowHow.build(playerGui, UI.anyWindowOpen) -- the show-how finger over a step left waiting (switch washShowHow, issue 1232); hides under a window (showHowClear)
 	Spotlight.build(root, HUD.tipShown) -- the tutorial's dim step (switch tutorialDim), over the HUD and under the
@@ -1258,6 +1259,16 @@ end
 
 function UI.showLeaveLines(on: boolean)
 	LeaveLines.setShown(on)
+end
+
+-- (pauseSummary, issue 2539) The full screen summary behind Roblox's Escape menu: this visit's "+284" (nil leaves
+-- its card out) and PauseSummaryRules' Next time rows; shown and hidden at once.
+function UI.setPauseSummary(visit: string?, rows: { any })
+	require(script:WaitForChild("PauseSummary")).set(visit, rows)
+end
+
+function UI.showPauseSummary(on: boolean)
+	require(script:WaitForChild("PauseSummary")).setShown(on)
 end
 
 -- fn(helperId) when a helper's Takes button is pressed in the Helpers window.
