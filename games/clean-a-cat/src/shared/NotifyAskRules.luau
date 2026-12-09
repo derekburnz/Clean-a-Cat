@@ -72,11 +72,18 @@ end
 
 -- notifyAsk3: whether the ask is due `session` seconds into this session, for a save with `played` seconds of play in
 -- all, that has `served` a customer and has `asked` before.
-function NotifyAskRules.due3(session: number, played: number, served: boolean, asked: boolean): boolean
+function NotifyAskRules.due3(
+	session: number,
+	played: number,
+	served: boolean,
+	asked: boolean
+): boolean
 	if asked then
 		return false
 	end
-	return NotifyAskRules.tutorialDone(played, served) and session == session and session >= NotifyAskRules.SESSION_AT
+	return NotifyAskRules.tutorialDone(played, served)
+		and session == session
+		and session >= NotifyAskRules.SESSION_AT
 end
 
 -- The bubble for the switches: notifyAsk3's words and bell when it is on, else notifyAsk's.

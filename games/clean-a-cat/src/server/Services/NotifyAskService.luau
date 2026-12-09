@@ -26,7 +26,8 @@ local function on(): boolean
 	if not (LiveFlags.isOn(AskRules.FLAG) and LiveFlags.isOn(BubbleRules.FLAG)) then
 		return false
 	end
-	return LiveFlags.isOn(NotifyAskRules.FLAG3) or (LiveFlags.isOn(NotifyAskRules.FLAG) and LiveFlags.isOn(BELL_FLAG))
+	return LiveFlags.isOn(NotifyAskRules.FLAG3)
+		or (LiveFlags.isOn(NotifyAskRules.FLAG) and LiveFlags.isOn(BELL_FLAG))
 end
 
 local function dueFor(player: Player, save: any): boolean

@@ -37,9 +37,10 @@ local SudsBubble = {}
 
 SudsBubble.FLAG = BubbleRules.FLAG
 
--- A bubble's button picture by the name in its `icon` (issue 2299: the notify ask's bell, so it reads without words).
+-- A bubble's button picture: its `icon` to the Icons name drawn (issue 2299: the notify ask's bell, so it reads
+-- without words).
 SudsBubble.ICONS = table.freeze({
-	bell = Icons.WinterBell,
+	bell = "WinterBell",
 } :: { [string]: string })
 
 local MINT_TOP, MINT_BOTTOM = Color3.fromHex("8CF0C4"), Color3.fromHex("3FC48A")
@@ -87,7 +88,7 @@ type Parts = {
 	title: TextLabel,
 	line: TextLabel,
 	button: TextButton,
-	icon: ImageLabel,
+	icon: Frame,
 	pad: UIPadding,
 	close: TextButton,
 }
@@ -96,6 +97,7 @@ local parts: Parts? = nil
 local shown: BubbleRules.Bubble? = nil
 local pressed: (() -> ())? = nil
 local gone: ((closed: boolean) -> ())? = nil
+local drawnIcon: string? = nil -- the Icons name drawn on the button's picture
 
 function SudsBubble.isShown(): boolean
 	return shown ~= nil and LiveFlags.isOn(SudsBubble.FLAG)
@@ -206,10 +208,13 @@ local function redraw()
 	p.button.Text = current.button or if current.showMe then BubbleRules.SHOW_ME else BubbleRules.OK
 	p.button.TextSize = if short then 24 else 26
 	-- a picture on the button's left (issue 2299), the word moved right to make room
-	local image = if current.icon then SudsBubble.ICONS[current.icon] else nil
+	local name = if current.icon then SudsBubble.ICONS[current.icon] else nil
 	local iconSize = s.button - 18
-	p.icon.Visible = image ~= nil and image ~= ""
-	p.icon.Image = image or ""
+	p.icon.Visible = name ~= nil
+	if name ~= nil and drawnIcon ~= name then
+		drawnIcon = name
+		Icons.draw(name, p.icon)
+	end
 	p.icon.Size = UDim2.fromOffset(iconSize, iconSize)
 	local padLeft = if p.icon.Visible then iconSize + 6 else 0
 	p.pad.PaddingLeft = UDim.new(0, padLeft)
@@ -335,12 +340,11 @@ function SudsBubble.build(root: Frame)
 	line.Parent = card
 
 	local button = chunky("Go", card)
-	local icon = Instance.new("ImageLabel")
-	icon.Name = "Icon"
+	local icon = Instance.new("Frame")
+	icon.Name = "Picture"
 	icon.AnchorPoint = Vector2.new(0, 0.5)
 	icon.Position = UDim2.new(0, 8, 0.5, 0)
 	icon.BackgroundTransparency = 1
-	icon.ScaleType = Enum.ScaleType.Fit
 	icon.Visible = false
 	icon.Parent = button
 	local pad = Instance.new("UIPadding")
