@@ -89,6 +89,18 @@ local function leadNow(window: string): string?
 	return leads[1]
 end
 
+-- (crateBang) leads whose button is lit only by one of their tabs' alerts (UI init sets it)
+WindowTabs.borrowed = {} :: { [string]: boolean }
+
+-- (crateBang) the leads of every group `window` is a tab in (itself included when it leads one), and a group's tabs.
+function WindowTabs.leadsOf(window: string): { string }
+	return table.clone(leadsOf[window] or {})
+end
+
+function WindowTabs.tabsOf(lead: string): { Tab }
+	return table.clone(groups[lead] or {})
+end
+
 -- The lead window of `window`'s tab group, or nil for a window in no group (UI/Window keeps a group's place).
 function WindowTabs.lead(window: string): string?
 	return leadNow(if window == "IndexTabs" then "CatIndex" else window)
