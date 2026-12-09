@@ -1,0 +1,1 @@
+- `townGifts` (issues 2560, 2562, 2563): needs christmasEvent on and the town ring placed; Derek tries a pickup and the roll on dev, ideally with the gift model (issue 2561). May go live with christmasEvent on Sat Dec 12, on his word.

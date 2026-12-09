@@ -1,0 +1,1 @@
+- `boardUpdates` (issue 2605): needs `streetBoard` on. Before live, read the BoardUpdates files: each update shows only while its own switch is on, so nothing unreleased shows. May go live with streetBoard.

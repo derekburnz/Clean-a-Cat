@@ -56,8 +56,10 @@ The rbx-studio MCP (EL4CTEO's package, 1.3.0, port 44755) is a second Studio bri
 - How it runs: the server listens on 127.0.0.1:44755 only while a Claude Code chat opened in that folder is running it. With no such chat, the Studio panel loops through "connecting", "disconnected", "stream error -1" and "nothing is listening". That is normal, not a fault.
 - Start it:
   1. Run `claude` in a terminal in `C:\Users\Derek\Downloads\roblox\Clean-a-Cat` and leave it open.
-  2. The first time, Claude Code asks "Do you trust this folder?". Only Derek answers that prompt: a thread never answers a safety prompt for him. Once accepted, later starts skip it.
-  3. Open Studio. Accept the 127.0.0.1 prompt if the plugin asks. The panel should show Connected.
+  2. The first time, Claude Code shows two prompts. Only Derek answers them: a thread never answers a safety prompt for him. Once answered, later starts skip them.
+     - "Do you trust this folder?": pick "Yes, I trust this folder".
+     - "New MCP server found in this project: roblox-devforum" (from the repo's `.mcp.json`): pick "Continue without using this MCP server". The bridge does not need it.
+  3. Open Studio with any place. On 2026-12-09 no 127.0.0.1 prompt appeared; accept it if the plugin asks. The rbx-studio panel shows "Connected", "Port 44755", "1 agent" and the place name. A thread can read that panel text with a read-only execute_luau on PluginGuiService (the widget titled rbx-studio). The bridge keeps listening after Studio closes.
 - Check it:
   - Run the server exe with `doctor` (30 s). It checks the server, the plugin and the bridge.
   - `netstat -ano | findstr 44755` shows LISTENING while a chat runs it.

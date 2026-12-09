@@ -36,6 +36,11 @@ local function refresh()
 	UI.setQuests(entries, crateTaken, chancesOn())
 end
 
+-- (pauseSummary, issue 2539) The open quests in the book's order, or nil while the book is off. Read only.
+function QuestController.entries(): { QuestViewRules.Entry }?
+	return if on() then entries else nil
+end
+
 function QuestController.Init(controllers: { [string]: any })
 	crates = controllers.CrateWindowController
 end

@@ -1,0 +1,1 @@
+- Day event countdown on the top bar (eventTimeLeft, issue 2572): `shared/DayViewRules.luau` (`timeLeft`, `kicker`), `client/UI/DayBanner.luau` (the stacked countdown under the bare line's name, the card's "Today's event" and "Ends at" lines), gate scenes `tools/cloudcheck/uigate-scenes/EventTimeLeft.luau`.

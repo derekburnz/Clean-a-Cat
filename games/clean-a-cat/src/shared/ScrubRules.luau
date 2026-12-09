@@ -13,6 +13,14 @@ ScrubRules.RUB_TO_CLEAR = 1.2 -- studs of sponge travel over a patch to clear it
 -- back and forth rather than one swipe (one short drag cleared 14 of 20 patches at RUB_TO_CLEAR, issue #149).
 ScrubRules.RUB_TO_CLEAR_PACED = 3.6
 ScrubRules.REVEAL_FRACTION = 0.8 -- at this share cleared, the rest pops off
+-- (switch scrubGrit, issue 2600; Derek 2026-12-09: "don't make the dirt instantly clear so easily it kinda ruins the
+-- part of clearing it off being the game") Mud takes real scrubbing: each patch needs GRIT_RUB times the rubbing it
+-- needed (2 studs becomes 3.5, the starter's 2.6 becomes 4.55: about three passes a patch, each pass fading it), and
+-- the rest pops off only at GRIT_REVEAL cleared (19 of 20 patches, not 16). A scrub goes from about 4.5 s to about
+-- 8 s, well inside the 3 star time (HeartRules.GRADE_STEP_SECONDS).
+ScrubRules.GRIT_FLAG = "scrubGrit"
+ScrubRules.GRIT_RUB = 1.75
+ScrubRules.GRIT_REVEAL = 0.95
 ScrubRules.MAX_RUB_PER_STEP = 1.5 -- studs counted from one input step at most, so a teleporting pointer is not a free clear
 
 -- (switch scrubReach, issue 1606; Sync-Agent's run on dev, 2026-12-03: "the last 40 percent of the scrub is mud on
@@ -34,6 +42,7 @@ export type State = {
 	clearedCount: number,
 	total: number,
 	revealed: boolean,
+	reveal: number?, -- (scrubGrit) the share cleared at which the rest pops off; REVEAL_FRACTION when nil
 }
 
 -- The number at the end of a dirt piece's name: `pieceNumber("CleanACat_Cat_Smudge_Dirty_Mud07", "Mud")` is 7. Nil for
@@ -43,11 +52,32 @@ function ScrubRules.pieceNumber(name: string, kind: string): number?
 	return if digits then tonumber(digits) else nil
 end
 
-function ScrubRules.newState(total: number): State
+-- `reveal` (scrubGrit) is the share cleared at which the rest pops off, REVEAL_FRACTION when nil.
+function ScrubRules.newState(total: number, reveal: number?): State
 	local n = math.clamp(math.floor(total), 1, ScrubRules.MAX_PATCHES)
 	local rub = table.create(n, 0)
 	local cleared = table.create(n, false)
-	return { rub = rub, cleared = cleared, clearedCount = 0, total = n, revealed = false }
+	local share = if type(reveal) == "number" and reveal == reveal
+		then math.clamp(reveal, 0.5, 1)
+		else nil
+	return {
+		rub = rub,
+		cleared = cleared,
+		clearedCount = 0,
+		total = n,
+		revealed = false,
+		reveal = share,
+	}
+end
+
+-- The patches to clear before the rest pops off.
+local function revealAt(state: State): number
+	return math.ceil(state.total * (state.reveal or ScrubRules.REVEAL_FRACTION))
+end
+
+-- (scrubGrit) The rubbing a patch needs: `toClear` times GRIT_RUB with the switch on.
+function ScrubRules.grit(toClear: number, on: boolean): number
+	return if on then toClear * ScrubRules.GRIT_RUB else toClear
 end
 
 -- Rub patch `index` by `amount` studs of sponge travel. Returns true only on the step that clears it.
@@ -72,8 +102,7 @@ end
 
 -- True once enough patches are cleared for the rest to pop off.
 function ScrubRules.shouldReveal(state: State): boolean
-	return not state.revealed
-		and state.clearedCount >= math.ceil(state.total * ScrubRules.REVEAL_FRACTION)
+	return not state.revealed and state.clearedCount >= revealAt(state)
 end
 
 -- Marks the cat revealed and returns the indexes of the patches still left, which pop off together.
@@ -133,7 +162,7 @@ function ScrubRules.patchesNeeded(state: State): number
 	if state.revealed then
 		return 0
 	end
-	return math.max(0, math.ceil(state.total * ScrubRules.REVEAL_FRACTION) - state.clearedCount)
+	return math.max(0, revealAt(state) - state.clearedCount)
 end
 
 -- How far to turn the cat (radians about the up axis, as CFrame.Angles(0, yaw, 0) turns) so the middle of the mud

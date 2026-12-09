@@ -53,9 +53,10 @@ function FinishPillRules.offer(
 	slot: string,
 	left: number,
 	credits: { [string]: number },
-	priceOf: (key: string) -> number?
+	priceOf: (key: string) -> number?,
+	isOn: IsOn?
 ): Offer?
-	local tier = FinishRules.tier(left)
+	local tier = FinishRules.tier(left, isOn) -- (buildProgress) none under a minute left
 	if tier == nil then
 		return nil
 	end
