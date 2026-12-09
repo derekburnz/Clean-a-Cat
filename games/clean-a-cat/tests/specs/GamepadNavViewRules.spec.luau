@@ -24,7 +24,7 @@ return function()
 
 	describe("GamepadNavViewRules.pick", function()
 		it("takes the marked button over reading order", function()
-			local list = {
+			local list: { GamepadNavViewRules.Candidate } = {
 				{ x = 110, y = 60, w = 50, h = 50 },
 				{ x = 300, y = 250, w = 120, h = 50, marked = true },
 			}
@@ -32,7 +32,7 @@ return function()
 		end)
 
 		it("takes the first in reading order, leaving out the X", function()
-			local list = {
+			local list: { GamepadNavViewRules.Candidate } = {
 				{ x = 640, y = 55, w = 50, h = 50, close = true },
 				{ x = 300, y = 150, w = 120, h = 50 },
 				{ x = 120, y = 152, w = 120, h = 50 },
@@ -41,7 +41,7 @@ return function()
 		end)
 
 		it("leaves out a tap catcher as big as the window", function()
-			local list = {
+			local list: { GamepadNavViewRules.Candidate } = {
 				{ x = 100, y = 50, w = 600, h = 300 },
 				{ x = 300, y = 250, w = 120, h = 50 },
 			}
@@ -49,7 +49,7 @@ return function()
 		end)
 
 		it("falls back on the X when it is the only button", function()
-			local list = {
+			local list: { GamepadNavViewRules.Candidate } = {
 				{ x = 640, y = 55, w = 50, h = 50, close = true },
 				{ x = 100, y = 50, w = 600, h = 300 },
 			}
