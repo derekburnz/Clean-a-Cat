@@ -84,7 +84,8 @@ function EffectsController.Start()
 			Sky.setSoft(LiveFlags.isOn("softLight"))
 		end
 		soft()
-		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. "softLight"):Connect(soft)
+		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. "softLight")
+			:Connect(soft)
 	end
 	Sky.watch(LiveFlags.ATTRIBUTE_PREFIX .. "skyDraft")
 	-- the town circle's night sky and falling snow, outside the spas only (Effects/TownSky, switch townSky, issue 2174)
