@@ -103,4 +103,47 @@ return function()
 			end
 		end)
 	end)
+
+	describe("GuideViewRules.target (goArrow, issue 2640)", function()
+		it("points Give Jo a pet at Jo's pet slot, not the helper tub", function()
+			local t = GuideViewRules.target("petJo")
+			expect(t and t.slot).to.equal("Jo1")
+			expect(GuideViewRules.go("petJo").window).to.equal("Pets")
+		end)
+
+		it("points the helper goals at Hire or Level up on that helper", function()
+			local hire = GuideViewRules.target("hireJo")
+			expect(hire and hire.helper).to.equal("Jo")
+			expect(hire and hire.button).to.equal("Hire")
+			local level = GuideViewRules.target("joLevel2")
+			expect(level and level.button).to.equal("Level")
+			local sam = GuideViewRules.target("hireSam")
+			expect(sam and sam.helper).to.equal("Sam")
+		end)
+
+		it("points every Build goal at its own Build window row", function()
+			local soap = GuideViewRules.target("sponge2")
+			expect(soap and soap.kind).to.equal("tool")
+			expect(soap and soap.row).to.equal("BubbleSoap")
+			for _, list in { GuideRules.STEPS, GuideRules.PATH } do
+				for _, which in list do
+					if which.build ~= nil then
+						local t = GuideViewRules.target(which.id)
+						expect(t and t.kind).to.equal("build")
+						expect(t and t.row).to.equal(which.build)
+						expect(GuideViewRules.go(which.id).window).to.equal("Build")
+					end
+				end
+			end
+		end)
+
+		it("has no button for a wash goal or no goal", function()
+			expect(GuideViewRules.target("wash3")).to.equal(nil)
+			expect(GuideViewRules.target(nil)).to.equal(nil)
+		end)
+
+		it("ships behind its own switch, off by default", function()
+			expect(GuideViewRules.ARROW_FLAG).to.equal("goArrow")
+		end)
+	end)
 end
