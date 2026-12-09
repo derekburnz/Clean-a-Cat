@@ -132,6 +132,38 @@ function AllPassesRules.covers(key: string, made: (key: string) -> boolean): boo
 	return key ~= AllPassesRules.KEY and made(key)
 end
 
+export type Card = {
+	price: number, -- Every Pass's Robux
+	each: number?, -- the passes it adds, one by one (struck on the button); nil once owned
+	save: string?, -- "Save 346 (36%)"; nil once owned
+	owned: boolean,
+}
+
+-- (allPasses) The Shop card's numbers for one player, or nil for no card: switch off, the pass not made, no price,
+-- or (not owned) nothing saved. `ownsIt` is whether the player holds Every Pass itself.
+function AllPassesRules.card(
+	keys: { string },
+	made: (key: string) -> boolean,
+	owns: (key: string) -> boolean,
+	isOn: (flag: string) -> boolean,
+	priceOf: (key: string) -> number?,
+	ownsIt: boolean
+): Card?
+	local price = priceOf(AllPassesRules.KEY)
+	if not isOn(AllPassesRules.FLAG) or AllPassesRules.id() == nil or price == nil then
+		return nil
+	end
+	if ownsIt then
+		return { price = price, each = nil, save = nil, owned = true }
+	end
+	local value = AllPassesRules.value(keys, made, owns, isOn, priceOf, price)
+	if value == nil then
+		return nil
+	end
+	local _, save = AllPassesRules.words(value)
+	return { price = price, each = value.each, save = save, owned = false }
+end
+
 -- The card's two lines, in plain words: what it costs one by one, and what is saved.
 function AllPassesRules.words(value: Value): (string, string)
 	return `{value.each} one by one`, `Save {value.saves} ({value.percent}%)`
