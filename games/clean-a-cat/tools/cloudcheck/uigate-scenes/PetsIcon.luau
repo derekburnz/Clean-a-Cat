@@ -36,25 +36,13 @@ return {
 			end,
 		},
 	},
+	-- only this file's own switch and state (Scenes.close runs every file's close after every scene)
 	close = function()
-		local side =
-			h.UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.HUD.SideButtons")
-		side.setAlert("Pets", false)
-		game:GetService("Players").LocalPlayer:SetAttribute("QuestsOpen", nil)
-		for _, name in
-			{
-				"petsIcon",
-				"topIconRow",
-				"hudPolish",
-				"hudQuick",
-				"petsWindow",
-				"cosmeticsMenu",
-				"passWear",
-				"checkinCard",
-				"catIndexWindow",
-			}
-		do
-			h.flag(name, false)
+		if game:GetService("ReplicatedStorage"):GetAttribute("LiveFlag_petsIcon") then
+			local side =
+				h.UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.HUD.SideButtons")
+			side.setAlert("Pets", false)
 		end
+		h.flag("petsIcon", false)
 	end,
 }
