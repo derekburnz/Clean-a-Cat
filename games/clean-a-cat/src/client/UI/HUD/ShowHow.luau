@@ -59,6 +59,7 @@ local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
 local Comfort = require(script.Parent.Parent:WaitForChild("Comfort"))
 local Icons = require(script.Parent:WaitForChild("Icons"))
 local Kit = require(script.Parent.Parent:WaitForChild("Kit"))
+local PressHint = require(script.Parent:WaitForChild("PressHint"))
 
 local ShowHow = {}
 
@@ -102,6 +103,12 @@ local WORDS = 20 -- design px: the words' text
 local WORDS_DROP = 84 -- design px from a tapped spot to its words
 local WORDS_MARGIN = 10 -- design px kept to the screen's edges
 local EDGE = 4 -- design px (hintOnCat, issue 2385) the whole finger keeps from the safe area's edges
+-- (switch hintAim, issue 2597, Derek 2026-12-09: "the brush the fur tutorial is just at the very edge of the cats head
+-- and looks not right") with hintOnCat, the steps that work his whole coat (ShowHowRules.CENTRED: the brush, the
+-- lather) play their motion on the middle of his box on the screen, and their words sit centred just under him. The
+-- photo's tap aims at the camera itself (ScrubController.hintSpot), not the middle of its tall tap box.
+local AIM_FLAG = "hintAim"
+local AIM_WORDS_GAP = 8 -- design px between the cat's box and the words under him
 
 type Parts = {
 	layer: ScreenGui,
@@ -309,6 +316,12 @@ local function step(dt: number)
 		hide(p)
 		return
 	end
+	-- (pressHand, issue 2597) the "hold to clean" hand is up: this finger waits, and its wait starts again after
+	if PressHint.showing() then
+		since = now
+		hide(p)
+		return
+	end
 	-- (showHowClear) under an open window the finger goes, and the step's wait starts again when the window closes
 	local open = if windowOpen then windowOpen() else false
 	if ShowHowRules.covered(open, LiveFlags.isOn(ShowHowRules.CLEAR_FLAG)) then
@@ -330,6 +343,7 @@ local function step(dt: number)
 	local catMin: Vector2?, catMax: Vector2? = nil, nil -- (hintOnCat, issue 2385) the cat's box on the screen
 	local goal: Vector2? = nil -- (stepHint) where a drag ends
 	local say: string? = nil -- (stepHint) the words
+	local aimWords: Vector2? = nil -- (hintAim) the bottom middle of the cat's box: the words go just under it
 	local drop = 0 -- (stepHint) design px from the spot to the words
 	if LiveFlags.isOn(ShowHowRules.HINT_FLAG) then
 		local game = gameNow()
@@ -396,6 +410,17 @@ local function step(dt: number)
 		else
 			spot, catMin, catMax = target(motion)
 			drop = if motion == "tap" then WORDS_DROP else CAT_SIZE * 0.62 -- the words keep their place under the cat
+			if
+				LiveFlags.isOn(AIM_FLAG)
+				and game ~= nil
+				and ShowHowRules.CENTRED[game]
+				and catMin ~= nil
+				and catMax ~= nil
+			then
+				-- (hintAim) on the middle of his body, the words centred under him
+				spot = (catMin + catMax) / 2
+				aimWords = Vector2.new(spot.X, catMax.Y)
+			end
 		end
 	elseif claw then
 		if touching or not ClawSnipRules.hintDue(idle) then
@@ -441,6 +466,10 @@ local function step(dt: number)
 	end
 	local anchor = spot :: Vector2
 	local offset, pressed = ShowHowRules.at(motion, shownFor)
+	if motion == "tap" and LiveFlags.isOn(AIM_FLAG) then
+		-- (hintAim) a tap lifts straight down from its spot, so the fingertip points at the camera or claw all along
+		offset = Vector2.new(0, offset.Y)
+	end
 	local carried = Vector2.zero -- (stepHint) how far along a drag the finger is, in pixels
 	if motion == "drag" and goal then
 		local share, press = ShowHowRules.drag(shownFor)
@@ -558,13 +587,21 @@ local function step(dt: number)
 	end
 	p.wordsText.Text = say
 	p.wordsText.TextSize = math.max(14, math.floor(WORDS * scale + 0.5))
-	local where = ShowHowRules.wordsAt(
-		anchor,
-		drop * scale,
-		p.words.AbsoluteSize,
-		p.layer.AbsoluteSize,
-		WORDS_MARGIN * scale
-	)
+	local where = if aimWords
+		then ShowHowRules.wordsAt(
+			aimWords,
+			p.words.AbsoluteSize.Y / 2 + AIM_WORDS_GAP * scale,
+			p.words.AbsoluteSize,
+			p.layer.AbsoluteSize,
+			WORDS_MARGIN * scale
+		)
+		else ShowHowRules.wordsAt(
+			anchor,
+			drop * scale,
+			p.words.AbsoluteSize,
+			p.layer.AbsoluteSize,
+			WORDS_MARGIN * scale
+		)
 	p.words.Position = UDim2.fromOffset(where.X, where.Y)
 	p.words.BackgroundTransparency = 1 - 0.92 * fade
 	p.wordsText.TextTransparency = 1 - fade
