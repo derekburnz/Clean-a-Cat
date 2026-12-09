@@ -421,6 +421,11 @@ local function redraw()
 	else
 		heldStep = nil
 	end
+	-- a held step past the end of a plan that has since grown shorter (the wash ended on its bow, then the next plan
+	-- has no bath or claws) is no step: the gate's PhoneStepsLong then ShopLookFeatured indexed nil here
+	if current ~= nil and shown[current] == nil then
+		current, heldStep = nil, nil
+	end
 	local washing = on() and current ~= nil
 	p.steps.Visible = washing and not TipLine.isShown() -- one line at the top centre: a tutorial tip wins
 	-- The tick list (switch washChecklist) shows this cat's steps at the left and takes the pips' place; the top line

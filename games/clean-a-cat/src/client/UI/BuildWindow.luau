@@ -656,8 +656,14 @@ end
 -- card with square shoulders, pushed to the far right end of the row, away from the tabs.
 local AD_FLAG = "builderAd"
 
--- (busyOffer) The small pill at the end of the tabs row: the two builders' picture and "2 builders".
-local function drawOfferPill(row: Frame, s: Sizes, height: number, room: number)
+-- (busyOffer) The small pill at the end of the tabs row: the two builders' picture and "2 builders". False, with
+-- nothing drawn, when even "x2" does not fit the room the tabs leave (four tabs on a small phone, tubInBuild): the
+-- window then lists the offer as a line instead.
+local function drawOfferPill(row: Frame, s: Sizes, height: number, room: number): boolean
+	local tiny = math.ceil(measure(BuildViewRules.BUSY_TINY, s.tabText)) + height - 10 + 12 + 18
+	if tiny > room then
+		return false
+	end
 	local button = Instance.new("TextButton")
 	button.Name = "BusyOffer"
 	button.LayoutOrder = 99
@@ -710,6 +716,7 @@ local function drawOfferPill(row: Frame, s: Sizes, height: number, room: number)
 		end
 	end)
 	button.Parent = row
+	return true
 end
 
 local redraw: () -> ()
@@ -878,8 +885,26 @@ function redraw()
 		onBuildTab = chosen == BuildTabRules.BUILD
 		local tabsTall, tabsWide = drawTabs(tabs, chosen, s, p.tabsRow)
 		tabsHigh = tabsTall + s.gap
-		if offered then
-			drawOfferPill(p.tabsRow, s, tabsTall - EDGE_ROOM * 2, width - s.pad * 2 - tabsWide)
+		if
+			offered
+			and not drawOfferPill(
+				p.tabsRow,
+				s,
+				tabsTall - EDGE_ROOM * 2,
+				width - s.pad * 2 - tabsWide
+			)
+		then
+			-- no room beside the tabs: the calm line first in the list, as with no tabs
+			order += 1
+			local offer = frame("BusyOffer", p.scroller)
+			offer.LayoutOrder = order
+			offer.BackgroundTransparency = 0
+			offer.BackgroundColor3 = OFFER_FILL
+			Kit.corner(offer, UDim.new(0, 16))
+			Kit.stroke(offer, 2)
+			local high = drawOffer(offer, s)
+			offer.Size = UDim2.new(1, 0, 0, high)
+			add(high)
 		end
 		if shownTab and shownTab.name == BuildTabRules.TUB and view then
 			-- (tubInBuild) the tub cards, the look line and the one button, as the Helpers window drew them
