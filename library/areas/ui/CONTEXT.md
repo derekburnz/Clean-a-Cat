@@ -24,6 +24,7 @@ Do NOT load: server services beyond the controller the screen reads, other areas
 
 ## Standing rules
 - Pictures for little kids: every bonus, reward and action has a picture, not words alone.
+- No pure purple (Derek, 2026-12-09, issue 2543). Windows are white and soft pink with warm berry brown ink; new UI never uses lilac bodies, deep purple panels or purple outlines. The switch `warmTheme` (UI/WarmTheme, WarmThemeRules) maps the old purples everywhere under the PlayerGui; the Epic and Special rarity colours stay. Windows show no coin chip in their band (switch `noBandCoins`, issue 2566): the HUD coin count is enough.
 - Menus brief and calm, detail behind a tap, only a window's X closes it. HUD numbers are outlined text with no box; only pressable things look like buttons. No menu opens by itself; no pop-up over a full-screen menu except warnings and purchase confirmations.
 - Odds shown before any purchase of a random thing, even for coins, from the same rules everywhere (`CatRules.chancesAt`).
 - Touch targets at least 44 px with an offset height (a scale height falls under 44 px on a small phone).

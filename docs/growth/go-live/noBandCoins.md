@@ -1,0 +1,1 @@
+- `noBandCoins` (issue 2566): needs nothing else. No window shows the coin count in its title band; the HUD's coin count is enough. Client only, no remote or save field. Live once Derek has opened the Shop and Looks on dev and is happy without the band coins.

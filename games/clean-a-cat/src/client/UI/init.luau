@@ -284,6 +284,8 @@ function UI.init()
 	local playerGui = player:WaitForChild("PlayerGui")
 	-- switch textInk (issue 2313): every outlined word under the PlayerGui gets the one outline for its size
 	require(script:WaitForChild("TextInk")).watch(playerGui)
+	-- switch warmTheme (issue 2543): every purple under the PlayerGui turns white and soft pink
+	require(script:WaitForChild("WarmTheme")).watch(playerGui)
 	local hud = Instance.new("ScreenGui")
 	hud.Name = "HUD"
 	hud.ResetOnSpawn = false
