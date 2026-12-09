@@ -1,0 +1,1 @@
+- `goalCardPanel` (issue 2533): needs `questTracker`; matters with `hudPolish`. Client only. The goal card keeps its cream card with ink words. Live together with `hudPolish`, once Derek has seen the goal card on dev.

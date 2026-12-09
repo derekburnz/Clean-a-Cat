@@ -1,0 +1,1 @@
+- `windowCentre` (issue 2533): needs `windowFit`. Client only. Every window sits in the middle under the top bar; tabs keep scale, not the old top edge. Live with `windowFit`, once Derek has opened Quests, Shop and Build on dev at desktop and phone size.

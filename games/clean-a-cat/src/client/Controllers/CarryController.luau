@@ -128,7 +128,7 @@ local counterPrompts: { [Model]: ProximityPrompt } = {} -- (switch counterLine) 
 local takenFrom: CFrame? = nil -- (switch counterLine) where the cat asked for sat, for the lift
 -- (switch catBack, issue 1930) "Put back": while the cat is in the player's arms, a second pill where it was taken
 -- from puts it back on the counter (RequestCatBack). It has its own key, so it shows beside the tub's pill.
-local BACK_ICON = "Crate" -- the pet carrier (UI/HUD/Icons), in front of the words
+local BACK_ICON = "Drop" -- the Drop pill's arrow onto a pad (UI/HUD/Icons); was the crate until issue 2557
 local PILL_ICON = "PillIcon" -- PromptController.ICON_ATTRIBUTE
 local BACK_OUT = 1.8 -- studs from the counter cat's spot toward the spa's inside, clear of the cat now sitting there
 local BACK_DOWN = 1.2 -- and studs under it, so the pill is under that cat's heart bar and tag, not on them

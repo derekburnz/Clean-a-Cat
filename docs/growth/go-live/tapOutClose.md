@@ -1,0 +1,1 @@
+- `tapOutClose` (issue 2533): needs nothing. Client only. A tap on the dim around a window closes it like its X. Live once Derek has tried it on dev on his phone and desktop; the off switch brings back X only.

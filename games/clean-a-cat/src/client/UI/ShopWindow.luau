@@ -1497,6 +1497,7 @@ function ShopWindow.build(root: Instance): Frame
 			redraw()
 		else
 			storeTab = StoreTabRules.FIRST -- (storeTabs) it opens on Featured every time
+			infoKey = nil -- (tapOutClose) a tap on the dim closes it too, so the X is not the only way out
 			codeAnswer = nil
 			nudgeTab = nil
 		end

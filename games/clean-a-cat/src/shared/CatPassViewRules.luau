@@ -210,12 +210,14 @@ local function wearCell(kind: string, item: string?, wear: PassWearRules.State):
 end
 
 -- The items of `kind` the page shows: every CatPass one, and (christmasEvent, issue 2149) a Winter Bells one only once
--- owned, so the page never shows a shut Christmas tile; (adventStar) the same for a kept look.
+-- owned, so the page never shows a shut Christmas tile; (adventStar) the same for a kept look, (wallLooks) and a built one.
 local function shown(kind: string, wear: PassWearRules.State): { string }
 	local out: { string } = {}
 	local owned = wear.owned[kind] or {}
 	for _, item in PassWearRules.ITEMS[kind] do
-		local hidden = PassWearRules.isChristmas(kind, item) or PassWearRules.isKept(kind, item)
+		local hidden = PassWearRules.isChristmas(kind, item)
+			or PassWearRules.isKept(kind, item)
+			or PassWearRules.isBuilt(kind, item) -- (wallLooks) a build's look, not a CatPass one
 		if not hidden or table.find(owned, item) then
 			table.insert(out, item)
 		end
