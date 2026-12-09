@@ -335,7 +335,7 @@ The tip jar was removed on Derek's word (2026-12-08, issue 2311): `jar.rate` (30
 | `pass.GoldenSponge` | 99 | 2026-11-25 |
 | `pass.Lou` | 249 | 2026-11-25 |
 | `pass.SecondPetSlot` | 249 | 2026-11-25 |
-| `starterPack` | 199 for Second pet slot, 2x Coins and Second Builder plus Midas (starter-only Epic pet), worth 598 at regular prices, saves 66%; 72 hours from first join on the server clock, no clock shown, then gone. Was 299, then 199 for Golden Sponge, Second pet slot and 2x Coins | 2026-11-27 |
+| `starterPack` | 199 for Second pet slot, 3x Coins and Second Builder plus Midas with switch starterTriple (issue 2360): worth 587 at regular prices (249 + 39 + 299), shown in plain words, never struck, no SAVE tag. Before it: 199 for Second pet slot, 2x Coins and Second Builder plus Midas (starter-only Epic pet), worth 598 at regular prices, saves 66%; 72 hours from first join on the server clock, no clock shown, then gone. Was 299, then 199 for Golden Sponge, Second pet slot and 2x Coins | 2026-11-27 |
 
 ## 15. The pace number
 

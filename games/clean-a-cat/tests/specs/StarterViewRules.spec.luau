@@ -43,6 +43,29 @@ return function()
 			end
 		)
 
+		it("draws 3x Coins and the plain worth line with starterTriple (issue 2360)", function()
+			local live: { [string]: number } =
+				{ SecondPetSlot = 249, TripleCoins = 39, SecondBuilder = 299 }
+			local function on(flag: string): boolean
+				return flag == StarterRules.TRIPLE_FLAG or flag == StarterRules.BUILDER_FLAG
+			end
+			local items = StarterViewRules.items(function(key: string): unknown
+				return live[key]
+			end, on)
+			expect(#items).to.equal(3)
+			local total = 0
+			for _, item in items do
+				expect(item.key).never.to.equal("DoubleCoins")
+				total += item.price :: number
+			end
+			-- the worth is the sum of the three passes' own prices, nothing else
+			expect(StarterViewRules.saving(items, 199)).to.equal(total)
+			expect(total).to.equal(587)
+			expect(StarterViewRules.plain(on)).to.equal(true)
+			expect(StarterViewRules.plain(nil)).to.equal(false)
+			expect(StarterViewRules.worthText(587)).to.equal("Worth 587 Robux on their own")
+		end)
+
 		it("works the saving out from the live prices", function()
 			local total, percent = StarterViewRules.saving(StarterViewRules.items(price), 299)
 			expect(total).to.equal(547)
