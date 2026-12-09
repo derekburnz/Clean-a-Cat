@@ -60,6 +60,9 @@ local GO: { [string]: Go } = {
 	spaTier2 = { window = "Build", spot = "builder" },
 	spaTier3 = { window = "Build", spot = "builder" },
 	hotel = { window = "Build", spot = "builder" },
+	-- (issue 2305) the pieces Spa Tier 3 needs
+	counter2 = { window = "Build", spot = "builder" },
+	seats2 = { window = "Build", spot = "builder" },
 }
 local LINE: Go = { spot = "line" } -- every wash, bow and visitor step: the next cat in line
 

@@ -11,6 +11,7 @@
 -- Behind the LiveFlags switch catPass.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CatPassRules = require(Shared:WaitForChild("CatPassRules"))
@@ -76,6 +77,9 @@ local function give(
 	from: string
 ): number
 	local coins = 0
+	if reward.paid then
+		from = "catpass_paid" -- a paid-track reward owed at season end (issue 2257)
+	end
 	local settled = settle(save, reward)
 	if settled == nil then
 		return 0
@@ -265,7 +269,13 @@ local function onClaim(player: Player, rawTrack: unknown, rawLevel: unknown, ...
 	end
 	-- (passChristmas) the notice names what the level really gives, read before the give changes what is owned
 	local shown = settle(save, reward) or reward
-	giveAll(player, save, pass, { reward }, "catpass")
+	giveAll(
+		player,
+		save,
+		pass,
+		{ reward },
+		if track == CatPassRules.PAID then "catpass_paid" else "catpass"
+	)
 	Telemetry.event(player, "catpass_claim", level, { track })
 	NetService.notice(player, `{shown.text}!`, "info", shown.icon)
 	show(player, pass, season)
@@ -354,6 +364,13 @@ function CatPassService.Start()
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
 			:Connect(refreshAll)
 	end
+	-- (passChristmas, issue 2283) the Christmas Pass look changes in the same moment as the snow, the booth and the
+	-- town: BellService sets this attribute when the event starts and ends, so the pass need not wait for its loop
+	Workspace:GetAttributeChangedSignal(ChristmasRules.ON_ATTRIBUTE):Connect(function()
+		if on() then
+			refreshAll()
+		end
+	end)
 	task.spawn(function()
 		while true do
 			task.wait(CHECK_SECONDS)

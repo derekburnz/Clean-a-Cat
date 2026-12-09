@@ -2012,8 +2012,27 @@ function methods.GetPlayers(self)
 	end
 	return {}
 end
-function methods.WorldToViewportPoint()
-	return V.Vector3.new(-1000, -1000, -1), false
+-- (issue 2385) A pinhole camera for the scenes that put world points on the screen (the wash hints): off unless a
+-- scene turns it on with UIShim.setProjecting(true), so every other scene keeps its world points off the screen.
+local projecting = false
+function UIShim.setProjecting(on)
+	projecting = on == true
+end
+function methods.WorldToViewportPoint(self, point)
+	if not projecting or point == nil then
+		return V.Vector3.new(-1000, -1000, -1), false
+	end
+	local props = state[self].props
+	local rel = props.CFrame:PointToObjectSpace(point)
+	local depth = -rel.Z
+	local size = props.ViewportSize
+	if math.abs(depth) < 1e-6 then
+		return V.Vector3.new(size.X / 2, size.Y / 2, 0), false
+	end
+	local f = (size.Y / 2) / math.tan(math.rad(props.FieldOfView) / 2)
+	local x = size.X / 2 + rel.X * f / depth
+	local y = size.Y / 2 - rel.Y * f / depth
+	return V.Vector3.new(x, y, depth), depth > 0 and x >= 0 and x <= size.X and y >= 0 and y <= size.Y
 end
 methods.WorldToScreenPoint = methods.WorldToViewportPoint
 function methods.ViewportPointToRay()

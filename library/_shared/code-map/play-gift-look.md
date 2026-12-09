@@ -1,0 +1,1 @@
+- Play gifts gift card look (issue 2317, switch giftLook): `shared/PlayGiftViewRules.luau` (the band's gift, the track's fill), `client/UI/PlayGiftCard.luau` (the dark band and the floating track), drawn from `client/UI/PlayGiftLadder.luau`; gate scenes `tools/cloudcheck/uigate-scenes/GiftLook.luau`.

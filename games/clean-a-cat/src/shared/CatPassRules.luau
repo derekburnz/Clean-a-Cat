@@ -109,6 +109,7 @@ export type Reward = {
 	also: Reward?, -- a second reward on the same level (the paid track's level 30)
 	-- (switch passChristmas, issue 2207) the Christmas Pass's own rewards:
 	event: boolean?, -- an outfit or theme that is a Winter Bells item (ChristmasRules.ITEMS), kept in save.bellsItems
+	paid: boolean?, -- set by roll on a paid-track reward owed at season end, so its coins are logged as Robux (issue 2257)
 	source: string?, -- for an event item, its ChristmasRules source: "pass" on the free track, "robux" on the paid one
 	instead: Reward?, -- given in its place when it cannot be given: the event item is owned already, or the event ended
 }
@@ -679,7 +680,9 @@ function CatPassRules.roll(pass: Pass, now: number): { Reward }
 				table.insert(out, CatPassRules.rewards(old, CatPassRules.FREE)[level])
 			end
 			if pass.owned and not pass.paid[key] then
-				table.insert(out, CatPassRules.rewards(old, CatPassRules.PAID)[level])
+				local owed = table.clone(CatPassRules.rewards(old, CatPassRules.PAID)[level])
+				owed.paid = true
+				table.insert(out, owed)
 			end
 		end
 	end

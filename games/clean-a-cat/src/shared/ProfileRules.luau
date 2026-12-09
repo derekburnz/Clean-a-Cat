@@ -6,7 +6,8 @@
 -- week (LeaderboardRules.week: Monday 00:00 UTC). Where each number comes from:
 --   seconds       all time: the save's playSeconds with this session (Telemetry.played); week: counted here
 --   washes        hand washes (`wash_done`); all time is at least the badges' wash count (save.badges.washes)
---   coins         every coin the save was paid (Telemetry.onEconomy, coins in), not the coins held now
+--   coins         every coin the save earned (Telemetry.onEconomy, coins in), not the coins held now; coins that
+--                 came from a Robux purchase are skipped (ProfileRules.fromRobux, issue 2257)
 --   bestStars     the best star score of one wash, 1 to 5 (`wash_stars`)
 --   legendary     Legendary customers' cats washed by hand (SpaService's hook "legendary_washed")
 --   pets          all time: pets owned now (#save.pets); week: crates opened this week (`crate_opened`)
@@ -26,6 +27,13 @@ ProfileRules.WINDOW = "Profile"
 ProfileRules.REFRESH_SECONDS = 10 -- the open card asks again this often
 ProfileRules.COUNT_MAX = 1e12 -- a counter never goes past this (a damaged save stays finite)
 ProfileRules.HOOK_LEGENDARY = "legendary_washed"
+
+-- Whether a coins source came from a Robux purchase, so Coins earned skips it: an "IAP" transaction, or the paid
+-- CatPass track's grant (logged as Gameplay, sku "catpass_paid").
+local ROBUX_SKUS: { [string]: boolean } = { catpass_paid = true }
+function ProfileRules.fromRobux(transactionType: string, sku: string): boolean
+	return transactionType == "IAP" or ROBUX_SKUS[sku] == true
+end
 
 export type Counts = { [string]: number }
 export type Record = { week: number, all: Counts, wk: Counts }

@@ -17,7 +17,6 @@ faces there (the Attachment's LookVector), all at floor height:
   SpotQueue1..3        the customer queue: 1 just inside the entrance, 2 in the doorway, 3 on the apron
   SpotStray            the stray box, in the back left corner beside the back door, facing the room
   SpotWindow1..4       the four cushions on the window seat (CleanACat_Prop_Cushion's pivot, on the seat top)
-  SpotTipJar           the tip jar, at the right end of the window seat
   SpotSign             the spa's name sign, flat on the outside of the front wall right of the entrance, facing
                        the street
   SpotBuilder          where the builder kitten works
@@ -26,9 +25,9 @@ faces there (the Attachment's LookVector), all at floor height:
                        Bath beside the tub and a little behind it, and the Pawdicure in front of the bath
   SpotVipDoor          the middle of the VIP Room door, facing into the room
   SpotGardenDoor       the middle of the back door, facing into the room: the Garden's three looks (garden.py)
-  SpotWorkerJo, Sam, Lou   the three workers' wash stands (worker_stations.py, #527): Sam and Lou on the back wall
-                           between the doors, Jo right of the VIP door (#878)
-                           facing the entrance side
+  SpotWorkerJo, Sam, Lou   the three workers' wash stands (worker_stations.py, #527): along the back wall left of
+                           the hotel's door, a stud off the wall, facing the entrance side (issue 2330's places,
+                           SpaLayout.STAND_SPOTS, since issue 2325)
   SpotBoard            the chance board (CleanACat_Prop_ChanceBoard stands here), beside the entrance, facing in
   SpotMascot           the mascot's bed (CleanACat_Prop_SudsBed, #297), just inside the entrance between the door
                        and the chance board, turned to look across the room at the tub
@@ -87,6 +86,10 @@ COUNTER_X = None                  # the walk-in plot: the counter's own x span (
 DISPLAY_SEAT, DISPLAY_TOP = 2.5, 6.6
 TOWELS_Y = -7.0                   # where the towel rail hangs along the right wall
 FRAME_SHIFT = 0.0                 # how far back the left wall's three frames move with the stray box
+# Tier 3's mirror and tool board on the back wall, each clear of the tall piece of the helper's stand in front of it
+# (issue 2325; the stands' places are issue 2330's): the mirror over Sam's basin, the tool board beside Jo's shelf
+MIRROR_X = -4.5
+BOARD_X = 14.5                    # the small plot has no clear wall for it: Jo's shelf covers a corner
 BACK_DOOR = (-15.0, -9.0)         # x span of the open back door
 VIP_DOOR = (3.0, 11.0)            # x span of the VIP Room door
 DOOR_H = 9.0                      # opening height for both doors and the entrance
@@ -106,7 +109,6 @@ SPOTS = {
     "SpotWindow2": (-11.0, -14.2, WINDOW_SEAT + 0.03, 0.0),
     "SpotWindow3": (-8.0, -14.2, WINDOW_SEAT + 0.03, 0.0),
     "SpotWindow4": (-5.0, -14.2, WINDOW_SEAT + 0.03, 0.0),
-    "SpotTipJar": (-2.4, -14.2, WINDOW_SEAT + 0.03, 0.0),
     "SpotSign": (13.5, ROOM_Y[0] - WALL_T, 6.0, 0.0),
     "SpotBuilder": (16.0, 3.5, 0.0, 270.0),          # on the right wall facing the room; Jo's stand took (13, 6) (#878)
     "SpotStation2": (7.0, -1.0, 0.0, 0.0),
@@ -134,12 +136,13 @@ SPOTS = {
     # The workers' wash stands (#527). Grown to 5.4 wide (#878), two fill the 12 studs of back wall between the doors
     # (BACK_DOOR's end to VIP_DOOR's start) and Jo, the first hire, stands alone right of the VIP door, so each hire
     # pad reads as its own spot (Design-Agent: pad centres at least 5 studs apart).
-    "SpotWorkerJo": (14.5, 6.5, 0.0, 0.0),
-    # Since the stands were mirrored (#1137) Lou's worker stands between the two basins, so the pair sit 0.5 further
-    # apart than the 6 they had (Sync's Studio check: Lou's spot was 0.32 from Sam's stand), each still inside its
-    # door's edge.
-    "SpotWorkerSam": (-6.3, 6.5, 0.0, 0.0),
-    "SpotWorkerLou": (0.2, 6.5, 0.0, 0.0),
+    # Since issue 2325 the three markers are where the stands stand in the launch layout (issue 2330: spaTidy on
+    # and the VIP door walled in): SpaLayout.STAND_SPOTS, evenly along the back wall left of the hotel's door, Lou
+    # in front of the walled-in VIP door, each a stud off the wall. Until then they marked the older places, which
+    # SpaLayout's tables (PLOT_SPOTS, BIG_SPOTS, INSIDE_SPOTS) still hold for a spa whose VIP door is open.
+    "SpotWorkerJo": (10.8, 5.9, 0.0, 0.0),
+    "SpotWorkerSam": (-3.6, 5.9, 0.0, 0.0),
+    "SpotWorkerLou": (3.6, 5.9, 0.0, 0.0),
     # The gift stand (#502): against the right wall near the front, between the towel rail and the corner plant, facing
     # across the room. Clear of the door, the queue, station 3 and the walk from the door to the stations.
     "SpotGift": (16.4, -11.8, 0.0, 270.0),
@@ -268,6 +271,12 @@ def _counter_piece(i):
         b.box(((a + c) / 2, yw + 0.035, FLOOR + 1.2), (c - a - 0.5, 0.09, 1.5), "spa_bubblegum", bevel=False)
         b.box(((a + c) / 2, yl - 0.035, FLOOR + 1.2), (c - a - 0.5, 0.09, 1.5 - (0.2 if i == 0 else 0.0)),
               "pastel_butter" if i == 0 else "spa_bubblegum", bevel=False)
+        # issue 2325: each panel sits in a white frame 0.02 behind its face, over a deeper mint kick strip, the
+        # way Catch a Cat Cafe's counter is panelled. Nothing here stands further out than the panels did, so
+        # the Counter line's fronts (builds.py, FRONT_Y) still cover the wash side.
+        for sy, yf in ((1, yw), (-1, yl)):
+            b.box(((a + c) / 2, yf + sy * 0.024, FLOOR + 1.2), (c - a - 0.22, 0.072, 1.86), "offwhite", bevel=False)
+        b.box_base(((a + c) / 2, yl - 0.02, FLOOR - 0.012), (c - a - 0.08, 0.064, 0.25), "mint", bevel=False)   # lobby side
     return build
 
 
@@ -450,9 +459,93 @@ def _yard(b):
                "leaf_green", bevel=False)
 
 
+GROOVE = 4.0                      # the wainscot's planks: a groove about every this many studs
+BASE_H = 0.42                     # the baseboard's height
+CROWN_H = 0.55                    # the crown moulding's height, under the ceiling
+
+
+def _front_runs():
+    """The front wall's solid lengths at floor height, inside: (from, to) between the entrance, the windows' seats
+    and the counter. Under a glazed window with no seat the wall takes the wainscot too (the walk-in lobby)."""
+    cuts = [ENTRANCE]
+    if _front_counter() or not DISPLAY:                # a counter in the window, or the small plot's window seat
+        cuts.append(WINDOW)
+    if DISPLAY:
+        cuts.append(DISPLAY)                           # the display window's seat
+    runs, a = [], ROOM_X[0]
+    for c0, c1 in sorted(cuts):
+        runs.append((a, c0))
+        a = c1
+    runs.append((a, ROOM_X[1]))
+    return [(a, c) for a, c in runs if c - a > 0.5]
+
+
+def _wainscot(b):
+    """The inside of the walls from the floor to the cap rail, built the way Catch a Cat Cafe builds its plank
+    wainscot (its plot.py `_wainscot`) in the spa's colours: a mint plank face 2.5 high, a deeper mint baseboard,
+    a groove between planks about every GROOVE studs and the white cap rail, on the side and back walls and, new
+    with issue 2325, on the inside of the front wall. Under the ceiling a white crown moulding in two steps. Every
+    piece's back is inside a wall (#670, see `_wall_art`), and nothing stands further off a wall than the cap
+    rail's 0.27 (the clearances in tests/specs/SpaLayout.spec.luau count on that)."""
+    x0, x1 = ROOM_X
+    y0, y1 = ROOM_Y
+    runs = []                                          # (wall, from, to, k): k keeps overlapping pieces off one plane
+    for k, wall in enumerate(("left", "right")):
+        runs.append((wall, y0, y1, k))
+    for a, c in ((x0, BACK_DOOR[0]), (BACK_DOOR[1], VIP_DOOR[0]), (VIP_DOOR[1], x1)):
+        runs.append(("back", a, c, 2))
+    for a, c in _front_runs():
+        runs.append(("front", a, c, 3))
+
+    def slab(wall, a, c, z0, z1, out, sink, sw):
+        """A piece on the inside of `wall` from a to c along it, z0 to z1 above the floor slab's top, its face `out`
+        studs off the wall and its back `sink` inside it."""
+        t = out + sink
+        mid = (out - sink) / 2
+        if wall in ("left", "right"):
+            sx = 1 if wall == "left" else -1
+            xw = x0 if wall == "left" else x1
+            b.box_base((xw + sx * mid, (a + c) / 2, FLOOR + z0), (t, c - a, z1 - z0), sw, bevel=False)
+        else:
+            sy = -1 if wall == "back" else 1
+            yw = y1 if wall == "back" else y0
+            b.box_base(((a + c) / 2, yw + sy * mid, FLOOR + z0), (c - a, t, z1 - z0), sw, bevel=False)
+
+    for wall, a, c, k in runs:
+        e = 0.004 * k
+        if wall in ("left", "right"):                  # the side walls' pieces run into the front and back walls
+            ends = [(a - 0.03, c + 0.03), (a - 0.026, c + 0.026), (a - 0.035, c + 0.035)]
+        else:                                          # the others stop a hair short of the side walls' pieces, and
+            def cut(v, corner, door):                  # the rail and the baseboard a hair short of a door's edge
+                if v == x0:
+                    return v + corner
+                if v == x1:
+                    return v - corner
+                return v + (door if v == a else -door)
+            ends = [(cut(a, 0.2, 0.0), cut(c, 0.2, 0.0)), (cut(a, 0.26, 0.012), cut(c, 0.26, 0.012)),
+                    (cut(a, 0.28, 0.01), cut(c, 0.28, 0.01))]
+        (fa, fc), (ba, bc), (ra, rc) = ends
+        slab(wall, fa, fc, -0.013 + e, 2.5 - 0.013 + e, 0.18, 0.02, "spa_mint")                    # the plank face
+        slab(wall, ba, bc, -0.017 + e, BASE_H + e, 0.25, 0.026 + e, "mint")                        # the baseboard
+        slab(wall, ra, rc, 2.44 + e, 2.70 + e, 0.27, 0.03, "offwhite")                             # the cap rail (#214)
+        n = max(1, round((c - a) / GROOVE))
+        for i in range(1, n):                                                                      # the grooves
+            t = a + (c - a) * i / n
+            slab(wall, t - 0.045, t + 0.045, BASE_H - 0.03 + e, 2.46 + e, 0.205, 0.012, "mint")
+    # the crown moulding under the ceiling, on all four walls: the side walls' runs full depth, the others between
+    # them, each a step under the other so no two undersides share a plane
+    top = WALL_H - 0.012
+    for wall in ("left", "right"):
+        slab(wall, y0 - 0.02, y1 + 0.02, WALL_H - CROWN_H, top, 0.26, 0.03, "offwhite")
+        slab(wall, y0 - 0.025, y1 + 0.025, WALL_H - CROWN_H - 0.16, WALL_H - CROWN_H + 0.02, 0.13, 0.034, "offwhite")
+    for wall in ("back", "front"):
+        slab(wall, x0 + 0.1, x1 - 0.1, WALL_H - CROWN_H + 0.025, top - 0.005, 0.24, 0.03, "offwhite")
+        slab(wall, x0 + 0.06, x1 - 0.06, WALL_H - CROWN_H - 0.135, WALL_H - CROWN_H + 0.04, 0.115, 0.034, "offwhite")
+
+
 def _bands(b):
-    """A bubblegum band round the outside of the cream side and back walls, a mint band on the inside of all three
-    with a white cap rail. The inside bands' backs and ends are inside the walls (#670, see `_wall_art`)."""
+    """A bubblegum band round the outside of the cream side and back walls; inside, the wainscot and the crown
+    moulding (`_wainscot`)."""
     x0, x1 = ROOM_X
     y0, y1 = ROOM_Y
     t = WALL_T
@@ -464,39 +557,59 @@ def _bands(b):
     yb = y1 + t + 0.08                                                          # outside, the back, between doors
     for a, c in ((x0 - t - 0.06, BACK_DOOR[0]), (BACK_DOOR[1], VIP_DOOR[0]), (VIP_DOOR[1], x1 + t + 0.06)):
         b.box_base(((a + c) / 2, yb, z + 0.004), (c - a, 0.2, band), "spa_bubblegum", bevel=False)
-    for sx, x in ((-1, x0), (1, x1)):                                           # inside, the sides (behind the seat)
-        b.box_base((x - sx * 0.08, (y0 + y1) / 2, z + 0.007), (0.2, y1 - y0 + 0.06, 2.5), "spa_mint", bevel=False)
-    for a, c in ((x0 + 0.2, BACK_DOOR[0]), (BACK_DOOR[1], VIP_DOOR[0]), (VIP_DOOR[1], x1 - 0.2)):
-        b.box_base(((a + c) / 2, y1 - 0.08, z + 0.012), (c - a, 0.2, 2.5), "spa_mint", bevel=False)
-    # #214: a white cap rail along the top of the mint band, a little proud of it
-    for sx, x in ((-1, x0), (1, x1)):
-        b.box_base((x - sx * 0.12, (y0 + y1) / 2, FLOOR + 2.44), (0.3, y1 - y0 + 0.07, 0.26), "offwhite", bevel=False)
-    for a, c in ((x0 + 0.28, BACK_DOOR[0] - 0.01), (BACK_DOOR[1] + 0.01, VIP_DOOR[0] - 0.01),
-                 (VIP_DOOR[1] + 0.01, x1 - 0.28)):     # a hair short of each door edge, where the band ends
-        b.box_base(((a + c) / 2, y1 - 0.12, FLOOR + 2.445), (c - a, 0.3, 0.26), "offwhite", bevel=False)
+    _wainscot(b)
 
 
 TILE = "tile_sky"                 # the check's second colour (#214): paler than the tub's sky blue
 
 
+def wash_line():
+    """Where the walk-in plot's wash floor starts: just behind the counter's wash side (None on the other plots)."""
+    return COUNTER_Y[1] + LOBBY + 0.2 if LOBBY else None
+
+
 def _tiles(b):
     """Checked floor (#214): 4 by 4.33 stud tiles in a colour that shows from the play camera, and a bubblegum border
-    round the room. The tiles stand 0.02 over the shop floor and the border 0.02 over the tiles."""
+    round the room with a white line inside it. The tiles stand 0.02 over the shop floor and the border 0.02 over
+    the tiles. The walk-in plot's lobby (issue 2325) has a warm board floor from the front wall to behind the
+    counter, the way Catch a Cat Cafe floors its shop in wood tones, and a white threshold where the wet floor's
+    tiles start, so the room reads as a reception and a wash floor."""
     x0, x1 = ROOM_X
     y0, y1 = ROOM_Y
-    nx, ny = round((x1 - x0) / 4.0), round((y1 - y0) / 4.4)      # 9 by 6 on the small plot
-    w, d = (x1 - x0) / nx, (y1 - y0) / ny
+    t = 0.6                                            # the border's width
+    ya = y0
+    if LOBBY:
+        ya = wash_line() + 0.4
+        yl = y0 + t + 0.005                            # the boards lie inside the border, never under it
+        n = round((wash_line() - yl) / 2.05)           # boards about 2 studs deep across the lobby
+        d = (wash_line() - yl) / n
+        wb = x1 - x0 - 2 * t - 0.01
+        b.box_base(((x0 + x1) / 2, (yl + wash_line()) / 2, FLOOR - 0.01), (wb, wash_line() - yl, 0.05), "paving_sand",
+                   bevel=False)
+        for j in range(0, n, 2):                       # every other board a deeper wood, 0.02 over the pale ones
+            b.box_base(((x0 + x1) / 2, yl + d * (j + 0.5), FLOOR - 0.006), (wb - 0.01, d - 0.02, 0.066), "wood_light",
+                       bevel=False)
+        b.box_base(((x0 + x1) / 2, wash_line() + 0.2, FLOOR - 0.004), (wb - 0.02, 0.4, 0.104), "offwhite",
+                   bevel=False)                        # the threshold, 0.02 over the white line it crosses
+    nx, ny = round((x1 - x0) / 4.0), round((y1 - ya) / 4.4)      # 9 by 6 on the small plot
+    w, d = (x1 - x0) / nx, (y1 - ya) / ny
     for i in range(nx):
         for j in range(ny):
             if (i + j) % 2:
                 continue
-            b.box_base((x0 + w * (i + 0.5), y0 + d * (j + 0.5), FLOOR - 0.01), (w - 0.02, d - 0.02, 0.05), TILE,
+            b.box_base((x0 + w * (i + 0.5), ya + d * (j + 0.5), FLOOR - 0.01), (w - 0.02, d - 0.02, 0.05), TILE,
                        bevel=False)
-    t = 0.6                                            # the border starts above the tiles' undersides: no shared face
+    # the border starts above the tiles' undersides: no shared face
     for x in (x0 + t / 2, x1 - t / 2):
         b.box_base((x, (y0 + y1) / 2, FLOOR + 0.005), (t, y1 - y0 - 0.04, 0.055), "spa_bubblegum", bevel=False)
     for y in (y0 + t / 2, y1 - t / 2):
         b.box_base(((x0 + x1) / 2, y, FLOOR + 0.005), (x1 - x0 - 2 * t - 0.02, t, 0.055), "spa_bubblegum", bevel=False)
+    # a white line inside the border (issue 2325), 0.02 over the tiles and the boards it lies on
+    s, g = 0.16, t + 0.14
+    for x in (x0 + g, x1 - g):
+        b.box_base((x, (y0 + y1) / 2, FLOOR + 0.012), (s, y1 - y0 - 2 * g + s, 0.068), "offwhite", bevel=False)
+    for y in (y0 + g, y1 - g):
+        b.box_base(((x0 + x1) / 2, y, FLOOR + 0.016), (x1 - x0 - 2 * g - s - 0.02, s, 0.064), "offwhite", bevel=False)
 
 
 SINK = 0.03                       # how far the back of anything on an inside wall reaches into the wall (#670)
@@ -520,6 +633,21 @@ def _wall_disc(b, x, z, radius, front, swatch, k=0, segments=20):
     s = SINK + 0.004 * k
     b.cyl((x, ROOM_Y[1] + (s - front) / 2, z), radius, front + s, swatch, segments=segments, bevel=False,
           rot=Matrix.Rotation(math.pi / 2, 3, "X"))
+
+
+def _wall_round(b, wall, along, z, radius, front, swatch, k=0, segments=12):
+    """A flat round piece on an inside wall, as `_wall_box`: its face `front` off the wall, its back sunk. One
+    Cylinder in Roblox, about 90 triangles, where the flat lens it replaces (a squashed ball) drew about 430
+    (issue 2325, after issue 2324's count)."""
+    s = SINK + 0.004 * k
+    if wall == "back":
+        b.cyl((along, ROOM_Y[1] + (s - front) / 2, z), radius, front + s, swatch, segments=segments, bevel=False,
+              rot=Matrix.Rotation(math.pi / 2, 3, "X"))
+        return
+    sx = -1 if wall == "left" else 1
+    x = (ROOM_X[0] if wall == "left" else ROOM_X[1]) + sx * (s - front) / 2
+    b.cyl((x, along + LOBBY, z), radius, front + s, swatch, segments=segments, bevel=False,
+          rot=Matrix.Rotation(math.pi / 2, 3, "Y"))
 
 
 PLATE = 0.2                       # how far the solid face of every wall piece stands off the wall
@@ -554,10 +682,10 @@ def _wall_art(b, show=None):
     if not show:                                       # the clock is the one wall piece a new spa has (#1993)
         _wall_disc(b, 14.5, F + 9.5, 1.2, PLATE, "spa_mint", segments=16)
         return
-    _wall_disc(b, 0.0, F + 6.3, 1.75, rim, "gold_mid")                                           # the mirror's frame
-    _wall_disc(b, 0.0, F + 6.3, 1.48, PLATE, "pastel_sky", k=1)    # and its pale glass (never see-through: #176)
-    _wall_box(b, "back", 14.5, F + 5.9, (5.0, 3.0), rim, "wood_light", bevel=False)              # the tool board
-    _wall_box(b, "back", 14.5, F + 5.9, (4.6, 2.6), PLATE, "spa_cream", k=1, bevel=False)        # and its cream face
+    _wall_disc(b, MIRROR_X, F + 6.3, 1.75, rim, "gold_mid")                                      # the mirror's frame
+    _wall_disc(b, MIRROR_X, F + 6.3, 1.48, PLATE, "pastel_sky", k=1)   # and its pale glass (never see-through: #176)
+    _wall_box(b, "back", BOARD_X, F + 5.9, (5.0, 3.0), rim, "wood_light", bevel=False)           # the tool board
+    _wall_box(b, "back", BOARD_X, F + 5.9, (4.6, 2.6), PLATE, "spa_cream", k=1, bevel=False)     # and its cream face
     for k, (y, sw) in enumerate(zip(FRAMES_Y, FRAME_CARDS)):                                     # three frames
         y += FRAME_SHIFT
         z = F + 6.9 + (0.25 if k == 1 else 0.0)
@@ -600,7 +728,7 @@ def _wall_decor(b, show=None):
         _wall_box(b, "back", cx + 0.2, cz + 0.01, (0.5, 0.1), mid, "fur_charcoal", k=2, bevel=False)    # not in line with the other hand's end
         return
     # the mirror's two glints
-    mx, mz = 0.0, F + 6.3
+    mx, mz = MIRROR_X, F + 6.3
     tilt = Matrix.Rotation(math.radians(35), 3, "Y")
     _wall_box(b, "back", mx - 0.45, mz + 0.3, (0.2, 1.3), low, "foam", k=2, bevel=False, rot=tilt)
     _wall_box(b, "back", mx - 0.05, mz - 0.15, (0.12, 0.8), low + 0.004, "foam", k=3, bevel=False, rot=tilt)
@@ -612,43 +740,39 @@ def _wall_decor(b, show=None):
     _jar(b, "back", mx - 0.4, sz + 0.09, 0.38, 0.44, "spa_mint", 7)
     _wall_box(b, "back", mx + 0.8, sz + 0.3, (1.0, 0.42), 0.76, "offwhite", k=9)                   # a folded towel
     # the three tools hung on the tool board
-    tx, tz = 14.5, F + 5.9
+    tx, tz = BOARD_X, F + 5.9
     _wall_box(b, "back", tx - 1.5, tz + 0.2, (1.0, 0.56), top, "spa_bubblegum", k=2, bevel=False)   # a brush
     _wall_box(b, "back", tx - 1.5, tz - 0.36, (0.9, 0.5), mid, "offwhite", k=3, bevel=False)
     _wall_box(b, "back", tx, tz + 0.3, (0.4, 1.5), top, "spa_sky", k=4, bevel=False)                # a comb
     _wall_box(b, "back", tx + 0.42, tz + 0.0, (0.5, 0.9), mid, "offwhite", k=5, bevel=False)
     _wall_box(b, "back", tx + 1.5, tz, (1.1, 0.8), mid, "pastel_butter", k=6, bevel=False)          # a sponge
     _wall_box(b, "back", tx + 1.5, tz + 0.5, (1.14, 0.24), top, "spa_mint", k=7, bevel=False)
-    # the three framed cats on the left wall, over the stray box: a cat's face on each frame's card. A face is a
-    # flat lens whose middle is just behind the card's face
+    # the three framed cats on the left wall, over the stray box: a cat's face on each frame's card, a flat disc
+    # with two ears
     turn = Matrix.Rotation(math.radians(45), 3, "X")
-    lens = PLATE - 0.01
     for k, (y, coat) in enumerate(zip(FRAMES_Y, ("fur_orange", "fur_charcoal", "fur_grey"))):
         y += FRAME_SHIFT
         z = F + 6.9 + (0.25 if k == 1 else 0.0)
-        b.sphere((x0 + lens, y + LOBBY, z - 0.25), 0.62, coat, segments=8, rings=5, scale=((top - lens) / 0.62, 1, 0.9))
+        _wall_round(b, "left", y, z - 0.25, 0.58, top, coat, k=4)
         for j, sy in enumerate((-1, 1)):
             _wall_box(b, "left", y + sy * 0.36, z + 0.22, (0.36, 0.36), mid, coat, k=2 + j, bevel=False, rot=turn)
-    # the paw poster's paw, pads as flat lenses the same way
-    b.sphere((x1 - lens, 2.0 + LOBBY, F + 6.7), 0.55, "spa_bubblegum", segments=8, rings=4,
-             scale=((top - lens) / 0.55, 1, 0.85))
-    for dy, dz in ((-0.65, 0.65), (-0.22, 0.95), (0.22, 0.95), (0.65, 0.65)):
-        b.sphere((x1 - lens, 2.0 + LOBBY + dy, F + 6.7 + dz), 0.22, "spa_bubblegum", segments=6, rings=4,
-                 scale=((mid - lens) / 0.22, 1, 1))
+    # the paw poster's paw, its pads flat discs the same way
+    _wall_round(b, "right", 2.0, F + 6.7, 0.52, top, "spa_bubblegum", k=2)
+    for j, (dy, dz) in enumerate(((-0.65, 0.65), (-0.22, 0.95), (0.22, 0.95), (0.65, 0.65))):
+        _wall_round(b, "right", 2.0 + dy, F + 6.7 + dz, 0.2, mid, "spa_bubblegum", k=3 + j, segments=8)
     # the strays sign's paw, the same way
     bx = (BACK_DOOR[0] + BACK_DOOR[1]) / 2
-    b.sphere((bx, y1 - lens, F + DOOR_H + 1.2), 0.38, "spa_cream", segments=8, rings=4,
-             scale=(1, (top - lens) / 0.38, 0.85))
-    for dx, dz in ((-0.45, 0.42), (0.0, 0.58), (0.45, 0.42)):
-        b.sphere((bx + dx, y1 - lens, F + DOOR_H + 1.2 + dz), 0.15, "spa_cream", segments=6, rings=4,
-                 scale=(1, (mid - lens) / 0.15, 1))
+    _wall_round(b, "back", bx, F + DOOR_H + 1.2, 0.36, top, "spa_cream", k=2)
+    for j, (dx, dz) in enumerate(((-0.45, 0.42), (0.0, 0.58), (0.45, 0.42))):
+        _wall_round(b, "back", bx + dx, F + DOOR_H + 1.2 + dz, 0.14, mid, "spa_cream", k=3 + j, segments=8)
 
 
 # What a new spa has only for show is in objects of its own (#1993, Derek 2026-12-07: "the spa/hotel should be
 # relatively plain and blank when you first start and you should upgrade it overtime"), named for the spa tier that
 # brings them (#1989, Design-Agent): `_Show_Tier2_Floor_Decor` the tub rug and the plants, `_Show_Tier2_Outside_Decor`
 # the flower box, the pots and the lamp posts (with `_Show_Tier2_Outside_Flowers` and `_Show_Tier2_Outside_Glow`),
-# `_Show_Tier3_Walls_WallArt` the wall pieces' solid plates and `_Show_Tier3_Walls_Decor` their relief and the towel shelf.
+# `_Show_Tier3_Walls_WallArt` the wall pieces' solid plates and `_Show_Tier3_Walls_Decor` their relief and the towel shelf,
+# `_Show_Tier2_Walls_Decor` the pennants along the side walls (issue 2325).
 # The game leaves out the ones whose tier is not built. What stays in `_Decor`, `_WallArt` and `_Glow` does a job:
 # the pendant lamps, the yard fence and the clock.
 def _decor(b):
@@ -657,10 +781,19 @@ def _decor(b):
     x0, x1 = ROOM_X
     y0, y1 = ROOM_Y
     _wall_decor(b)
+    # the ceiling's tie beams on a bracket at each wall, as Catch a Cat Cafe's shop has them (issue 2325): one over
+    # each row of pendant lamps, so every lamp hangs from a beam, and one over the walk-in counter's boards
+    for k, y in enumerate(beam_rows()):
+        b.box_base(((x0 + x1) / 2, y, F + WALL_H - BEAM[1]), (x1 - x0 + 0.1, BEAM[0], BEAM[1] + 0.01 + 0.002 * (k % 2)),
+                   "wood_light", bevel=False)
+        for sx, xw in ((1, x0), (-1, x1)):             # the brackets: over the highest shelf's jars (11.14)
+            b.box_base((xw + sx * 0.23, y, F + WALL_H - BEAM[1] - 0.3), (0.54, BEAM[0] - 0.14, 0.32), "caramel_wood",
+                       bevel=False)                    # 0.04 into the wall: behind the crown's back
     # pendant lamp cords and shades (the bulbs glow, in _glow)
-    for x, y in LAMPS:
+    for x, y in lamp_spots():
         b.box((x, y, F + WALL_H - 1.0), (0.1, 0.1, 2.0), "fur_charcoal", bevel=False)     # a block: #1490
         b.cyl_base((x, y, F + WALL_H - 2.6), 0.9, 0.6, "spa_mint", segments=12, bevel=False, radius2=0.35)
+    _windows_inside(b)
     # a low white fence round the yard: posts and two rails, inside the plot edge so neighbours never overlap
     fy0, fy1 = y1 + WALL_T + 0.6, PLOT_Y[1] - 0.5
     fx = PLOT_X[1] - 0.5
@@ -695,6 +828,42 @@ def _show_floor(b):
         b.cyl_base((x, y, F - 0.006), 0.7 * k, 1.4 * k, "terracotta", segments=10, bevel=False, radius2=0.85 * k)
         b.sphere((x, y, F + 2.2 * k), 1.1 * k, "leaf_green", segments=8, rings=6)
         b.sphere((x + 0.3 * k, y - 0.2 * k, F + 3.0 * k), 0.7 * k, "leaf_dark", segments=8, rings=5)
+
+
+BUNTING = ("spa_bubblegum", "spa_sky", "pastel_butter", "spa_mint")
+
+
+def _bunting(b, wall, ya, yb, z, sag, k0=0):
+    """A string of pennants along a side wall from ya to yb, as Catch a Cat Cafe strings them along its shop's
+    walls (its plot.py `_string_lights`): a cord in straight pieces that sags `sag`, hung on a peg at each end that
+    goes back into the wall, a flag on the middle of each piece. A flag hangs from the piece itself, never from the
+    curve the pieces follow, and every other piece is slimmer, so no two share a side plane at a joint."""
+    sx = 1 if wall == "left" else -1
+    xw = ROOM_X[0] if wall == "left" else ROOM_X[1]
+    x = xw + sx * 0.3
+    n = max(3, round((yb - ya) / 2.2))
+    pts = [(ya + (yb - ya) * i / n, z - sag * 4 * (i / n) * (1 - i / n)) for i in range(n + 1)]
+    for y in (ya, yb):                                 # the pegs: from inside the wall out past the cord
+        b.box((xw + sx * 0.16, y, z), (0.38, 0.12, 0.12), "caramel_wood", bevel=False)
+    for i, ((y1_, z1_), (y2_, z2_)) in enumerate(zip(pts, pts[1:])):
+        ln = math.hypot(y2_ - y1_, z2_ - z1_)
+        ang = math.atan2(z2_ - z1_, y2_ - y1_)
+        t = 0.07 - 0.015 * (i % 2)
+        ym, zm = (y1_ + y2_) / 2, (z1_ + z2_) / 2
+        b.box((x, ym, zm), (t, ln + 0.06, t), "fur_charcoal", bevel=False, rot=Matrix.Rotation(ang, 3, "X"))
+        # the flag: a square stood on its corner, its top corner inside the cord; each a hair thinner than the last
+        f = 0.74
+        b.box((x + sx * 0.002 * (i % 3), ym, zm - f * 0.707 + 0.06), (0.05 - 0.004 * (i % 3), f, f),
+              BUNTING[(k0 + i) % len(BUNTING)], bevel=False, rot=Matrix.Rotation(math.radians(45) + ang * 0.0, 3, "X"))
+
+
+def _show_walls2(b):
+    """Tier 2's wall pieces (issue 2325): one string of pennants along each side wall at the front of the room,
+    from the front wall to the first ceiling beam, and in the walk-in lobby on under it to the beam over the
+    counter. High over anything that stands or hangs on those walls, and over a resting camera (SHELF_MIN)."""
+    yb = beam_rows()[1 if LOBBY else 0] - 0.45
+    for k, wall in enumerate(("left", "right")):
+        _bunting(b, wall, ROOM_Y[0] + 0.75, yb, FLOOR + 10.95, 1.2 if LOBBY else 0.75, k0=k)
 
 
 def _show_walls_decor(b):
@@ -787,13 +956,85 @@ def _show_front3_glow(b):
 
 
 LAMPS = ((-5.0, -2.0), (10.0, -1.0), (-10.0, 4.0))   # pendant lamps over the tub, the stations and the stray side
+BEAM = (0.62, 0.5)                # a ceiling beam's width and height
+BEAM_GAP = 11.0                   # the most ceiling left between two beams, or a beam and a wall
+
+
+def beam_rows():
+    """Where the ceiling's beams run across the room (their y): one for each row of pendant lamps (lamps within
+    1.5 studs of depth share a row), one over the walk-in counter's two boards, which hang from it, and one more
+    wherever that leaves more than BEAM_GAP of bare ceiling."""
+    rows = []
+    for _x, y in sorted(LAMPS, key=lambda p: p[1]):
+        if not rows or y - rows[-1] > 1.5:
+            rows.append(y)
+    if LOBBY:
+        rows.append(sign_spots()[0][1])
+    rows.sort()
+    out, last = [], ROOM_Y[0]
+    for y in rows + [ROOM_Y[1]]:
+        n = math.ceil((y - last) / BEAM_GAP)
+        out += [last + (y - last) * i / n for i in range(1, n)]
+        if y != ROOM_Y[1]:
+            out.append(y)
+        last = y
+    return out
+
+
+def lamp_spots():
+    """The pendant lamps, each on its row's beam."""
+    rows = beam_rows()
+    return tuple((x, min(rows, key=lambda r: abs(r - y))) for x, y in LAMPS)
+
+
+# The glazed windows' inside (issue 2325): a white casing, and curtains on a pole as Catch a Cat Cafe hangs them
+# (its plot.py `_curtains`): a wood pole on two brackets off the wall, a mint curtain at each side from the pole to
+# the sill, a bubblegum tie-back round each. A shut spa's curtains (`_closed`) fill the gap between these.
+CURTAIN_W = 1.3                   # an open curtain's width
+POLE_UP = 0.4                     # the pole's middle over the window's top
+CURTAIN_Y = (0.11, 0.25)          # an open curtain's back and front, off the wall's inside face
+
+
+def _glazed():
+    """The windows with glass: (from, to, sill, top, has a seat)."""
+    out = []
+    if DISPLAY:
+        out.append((DISPLAY[0], DISPLAY[1], DISPLAY_SEAT, DISPLAY_TOP, True))
+    if not _front_counter():
+        out.append((WINDOW[0], WINDOW[1], WINDOW_SEAT, WINDOW_TOP, not DISPLAY))
+    return out
+
+
+def _windows_inside(b):
+    F = FLOOR
+    y0 = ROOM_Y[0]
+    for k, (a, c, sill, top, seat) in enumerate(_glazed()):
+        def board(xa, xc, z0, z1, out, sw="offwhite", sink=SINK + 0.008):      # deeper in than the wainscot's backs
+            b.box_base(((xa + xc) / 2, y0 + (out - sink) / 2, F + z0), (xc - xa, out + sink, z1 - z0), sw, bevel=False)
+        # the casing: two sides and a head, set 0.02 back from the opening's own faces
+        board(a - 0.38, a - 0.02, sill - 0.02, top + 0.04, 0.1)
+        board(c + 0.02, c + 0.38, sill - 0.02, top + 0.04, 0.1)
+        board(a - 0.46, c + 0.46, top + 0.02, top + 0.28, 0.14, sink=SINK + 0.012)
+        if not seat:                                                           # and a sill board where no seat is
+            board(a - 0.5, c + 0.5, sill - 0.1, sill + 0.02, 0.3, sink=SINK + 0.012)       # just over the cap rail
+        pz = F + top + POLE_UP
+        b.box(((a + c) / 2, y0 + 0.2, pz), (c - a + 1.5, 0.16, 0.16), "wood_light", bevel=False)      # the pole
+        for x in (a - 0.6, c + 0.6):
+            b.box((x, y0 + 0.1, pz), (0.12, 0.26, 0.26), "caramel_wood", bevel=False)                  # its brackets
+        for x in (a - 0.02, c - CURTAIN_W + 0.02):
+            ca, cc = CURTAIN_Y
+            zb = F + sill + 0.06                                               # clear of the seat or the sill
+            b.box_base((x + CURTAIN_W / 2, y0 + (ca + cc) / 2, zb), (CURTAIN_W, cc - ca, pz - 0.06 - zb), "spa_mint",
+                       bevel=False)
+            b.box((x + CURTAIN_W / 2, y0 + (ca + cc) / 2 + 0.01, zb + (top - sill) * 0.42), (CURTAIN_W + 0.08, cc - ca + 0.08, 0.3),
+                  "spa_bubblegum", bevel=False)                                # the tie-back
 
 
 def _glow(b):
     """The warm bulbs under the pendant shades (Neon). Each is a block: a bulb this small under its shade drew a
     ball's 430 triangles for nothing (#1490)."""
     F = FLOOR
-    for x, y in LAMPS:
+    for x, y in lamp_spots():
         b.box((x, y, F + WALL_H - 2.65), (0.54, 0.54, 0.54), "lamp_warm", bevel=False)
 
 
@@ -825,7 +1066,7 @@ def build_plot(mat):
              ("_Tiles", _tiles), ("_Decor", _decor), ("_WallArt", _wall_art), ("_Glow", _glow),
              ("_Show_Tier2_Floor_Decor", _show_floor), ("_Show_Tier2_Outside_Decor", _show_outside),
              ("_Show_Tier2_Outside_Flowers", _flowers), ("_Show_Tier2_Outside_Glow", _show_outside_glow),
-             ("_Show_Tier2_Outside_Canopy", _canopy), ("_Show_Tier2_Outside_Trim_Decor", lambda b: _trim(b, wood=True)),
+             ("_Show_Tier2_Walls_Decor", _show_walls2), ("_Show_Tier2_Outside_Canopy", _canopy), ("_Show_Tier2_Outside_Trim_Decor", lambda b: _trim(b, wood=True)),
              ("_Show_Tier3_Walls_WallArt", lambda b: _wall_art(b, show=True)), ("_Show_Tier3_Walls_Decor", _show_walls_decor),
              ("_Show_Tier3_Outside_Decor", _show_front3), ("_Show_Tier3_Outside_Glow", _show_front3_glow)]
     if COUNTER and LOBBY:                              # the walk-in counter, a place at a time (#2000)
@@ -880,7 +1121,7 @@ def plot_rbx_extras():
 #              off the counter and from hopping out through the window.
 #   the display window  the residents' cushions (SpotWindow1 to 4) move to a new, lower glazed window right of the
 #              entrance, with the spa's sign on the wall over it. The chance board and the gift stand move along
-#              the right wall to make room for its seat; the tip jar stands on the counter's entrance end.
+#              the right wall to make room for its seat.
 BIG_NAME = "CleanACat_Area_SpaPlotBig"
 BIG_ROOM_X, BIG_ROOM_Y = (-24.0, 24.0), (-16.0, 16.0)
 BIG_WINDOW = (-21.6, -0.8)
@@ -897,7 +1138,7 @@ def _big_spots():
         x, y, z, turn = s[name]
         s[name] = (x + dx, y + dy, z, turn)
 
-    for name in ("SpotVipDoor", "SpotGardenSide", "SpotGardenDoor", "SpotWorkerJo", "SpotWorkerSam", "SpotWorkerLou", "SpotBuilder"):
+    for name in ("SpotVipDoor", "SpotGardenSide", "SpotGardenDoor", "SpotBuilder"):
         move(name, dy=grow_y)
     move("SpotStray", -grow_x, grow_y)
     move("SpotStation4", -grow_x)
@@ -910,7 +1151,9 @@ def _big_spots():
         move(name, dy=TUBS_BACK)
     # along the right wall, both facing across the room: the gift stand clear of the display seat, the chance board
     # behind it (it stood by the entrance, where the seat is now)
-    s["SpotWorkerJo"] = (17.5, BIG_ROOM_Y[1] - 3.5, 0.0, 0.0)            # right of the VIP door (#878)
+    # the helpers' stands (SpaLayout.STAND_SPOTS.big, issue 2330): 4.2 studs in front of the back wall, 9 apart
+    for name, x in (("SpotWorkerJo", 16.0), ("SpotWorkerLou", 7.0), ("SpotWorkerSam", -2.0)):
+        s[name] = (x, BIG_ROOM_Y[1] - 4.2, 0.0, 0.0)
     s["SpotBuilder"] = (BIG_ROOM_X[1] - 1.5, 5.0, 0.0, 270.0)            # on the right wall, clear of Jo's stand
     s["SpotGift"] = (BIG_ROOM_X[1] - 1.6, -9.5, 0.0, 270.0)
     s["SpotBoard"] = (BIG_ROOM_X[1] - 0.9, -3.5, 0.0, 270.0)
@@ -956,7 +1199,6 @@ def _big_spots():
     s["SpotSunDeck"] = ((ENTRANCE[0] + ENTRANCE[1]) / 2, ROOM_Y[0] + 5.0, WALL_H - 0.03 + 0.8, 0.0)
     for i in range(4):                                # the cushions, 1 furthest from the entrance as before
         s["SpotWindow%d" % (i + 1)] = (d1 - 1.3 - 2.6 * i, -14.2, DISPLAY_SEAT + 0.03, 0.0)
-    s["SpotTipJar"] = (-1.5, -15.0, BIG_SEAT, 0.0)                    # the counter's entrance end
     for i in range(1, PLACES + 1):
         s["SpotCounter%d" % i] = (place_x(i), STAND_Y, 0.0, 180.0)
         s["SpotCounterCat%d" % i] = (place_x(i), CAT_Y, BIG_SEAT + MAT[2] - 0.01, 180.0)
@@ -967,7 +1209,7 @@ def _big_spots():
 BIG = {
     "NAME": BIG_NAME, "ROOM_X": BIG_ROOM_X, "ROOM_Y": BIG_ROOM_Y, "PLOT_X": (-28.0, 28.0), "PLOT_Y": (-24.0, 30.0),
     "WINDOW": BIG_WINDOW, "WINDOW_SEAT": BIG_SEAT, "WINDOW_TOP": 9.0, "COUNTER": True, "DISPLAY": BIG_DISPLAY,
-    "TOWELS_Y": 8.0, "FRAME_SHIFT": 6.0, "SPOTS": _big_spots(),
+    "TOWELS_Y": 8.0, "FRAME_SHIFT": 6.0, "MIRROR_X": -2.9, "BOARD_X": 13.9, "SPOTS": _big_spots(),
     # pendant lamps: the tub, the stations, the counter's far end and two over the deeper back of the room
     "LAMPS": ((-5.0, -2.0 + TUBS_BACK), (10.0, -1.0 + TUBS_BACK), (-15.0, -8.0), (-14.0, 9.0), (15.0, 9.0)),
 }
@@ -1050,8 +1292,6 @@ def _inside_spots():
             _x, y, z, turn = s[name % i]
             s[name % i] = (px_(i), y, z, turn)
     px = INSIDE_PLACE_X1 + INSIDE_PITCH                 # pickup_x()
-    _x, y, z, turn = s["SpotTipJar"]                   # between place 1's mat and the pickup mat
-    s["SpotTipJar"] = (INSIDE_PLACE_X1 + INSIDE_PITCH / 2, y, z, turn)
     s["SpotPickup"] = (px, STAND_Y + d, 0.0, 180.0)
     s["SpotPickupCat"] = (px, CAT_Y + d, BIG_SEAT + MAT[2] - 0.01, 0.0)
     cy = (COUNTER_Y[0] + COUNTER_Y[1]) / 2 + d
@@ -1115,16 +1355,18 @@ SHUTTER_DOWN = 3.5                  # how far the entrance's shutter hangs below
 
 
 def _curtains(b, a, c, seat, top):
-    """Two sky blue curtains drawn shut across a window from x a to c, just inside the glass, in soft folds: blue reads
-    through the glass against the pink front."""
-    y = ROOM_Y[0] + 0.2
+    """A window's curtains drawn shut, from x a to c: sky blue folds that fill the gap between the plot's own two
+    open curtains (`_windows_inside`), just in front of them and up into the same pole, so blue reads through
+    the glass against the pink front. Since issue 2325 the plot has the pole; before it this hung its own rail."""
+    y = ROOM_Y[0] + CURTAIN_Y[1] + 0.07             # its back 0.01 in front of the open curtains, under the pole
+    a, c = a + CURTAIN_W - 0.25, c - CURTAIN_W + 0.25  # a quarter stud over each open curtain's edge
     n = max(4, round((c - a) / 1.1))
-    w = (c - a - 0.04) / n
+    w = (c - a) / n
+    zt = top + POLE_UP - 0.06                           # into the pole's underside
     for i in range(n):
-        o = i % 2                                       # every other fold a little wider, higher and shorter
-        b.box_base((a + 0.02 + w * (i + 0.5), y + 0.06 * o, FLOOR + seat + 0.04 + 0.01 * o), (w + 0.004 * o, 0.12,
-                   top - seat + 0.25 - 0.03 * o), "pastel_sky" if o else "spa_sky", bevel=False)
-    b.box_base(((a + c) / 2, y + 0.04, FLOOR + top + 0.27), (c - a + 0.6, 0.3, 0.3), "caramel_wood", bevel=False)  # rail
+        o = i % 2                                       # every other fold a little wider, deeper and shorter
+        b.box_base((a + w * (i + 0.5), y + 0.06 * o, FLOOR + seat + 0.08 + 0.01 * o), (w + 0.004 * o, 0.12,
+                   zt - seat - 0.08 - 0.03 * o), "pastel_sky" if o else "spa_sky", bevel=False)
     for x in ((a + c) / 2 - 0.17, (a + c) / 2 + 0.17):                  # the meeting edges, a tie of each colour
         b.box((x, y - 0.04, FLOOR + seat + (top - seat) * 0.55), (0.3, 0.1, 0.3), "pastel_butter", bevel=False)
 

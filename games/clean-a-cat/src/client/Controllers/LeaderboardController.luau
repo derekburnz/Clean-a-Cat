@@ -53,16 +53,11 @@ local function decode(raw: unknown): unknown
 	return if ok then value else nil
 end
 
-local function screenOf(index: number): BasePart?
+-- The screen of `board` on the placed row, three boards or four (issue 2415): the board whose Ranks is its key.
+local function screenOf(board: LeaderboardRules.Board): BasePart?
 	local plots = Workspace:FindFirstChild(SpaLayout.PLOTS_FOLDER)
 	local town = if plots then plots:FindFirstChild(SpaLayout.RING_NAME) else nil
-	local stations = if town then town:FindFirstChild(TownPropRules.FOLDER) else nil
-	local model = if stations then stations:FindFirstChild(LeaderboardRules.MODEL_NAME) else nil
-	local holder = if model
-		then model:FindFirstChild(`{LeaderboardRules.SCREEN_MODEL}{index}_Screen`, true)
-		else nil
-	local screen = if holder then holder:FindFirstChild(LeaderboardRules.SCREEN) else nil
-	return if screen and screen:IsA("BasePart") then screen :: BasePart else nil
+	return LeaderboardRules.screenIn(LeaderboardRules.rowIn(town, TownPropRules.FOLDER), board.key)
 end
 
 local function text(
@@ -206,8 +201,8 @@ draw = function()
 	local places = LeaderboardRules.decodePlaces(
 		decode(player:GetAttribute(LeaderboardRules.PLACES_ATTRIBUTE))
 	)
-	for index, board in LeaderboardRules.BOARDS do
-		local screen = screenOf(index)
+	for _, board in LeaderboardRules.BOARDS do
+		local screen = screenOf(board)
 		if screen == nil then
 			local old = guis[board.key]
 			if old then
@@ -334,8 +329,8 @@ function LeaderboardController.Start()
 		local drawnOn: { [string]: BasePart? } = {}
 		while true do
 			if on() then
-				for index, board in LeaderboardRules.BOARDS do
-					local screen = screenOf(index)
+				for _, board in LeaderboardRules.BOARDS do
+					local screen = screenOf(board)
 					if screen ~= drawnOn[board.key] then
 						drawnOn[board.key] = screen
 						draw()

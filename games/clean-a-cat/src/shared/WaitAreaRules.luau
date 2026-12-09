@@ -10,7 +10,7 @@
 --     the Front Garden), clear of the line: a step back from the counter, along the front, then on to the spot;
 --   * when the cat's wash is done the owner walks to the entrance (SpotPickup) and the cat walks out to them there,
 --     through the door as it always did;
---   * the tip jar stands on the counter's far end from the entrance (JAR_SHIFT, SpaLayout).
+--   * (gone with the tip jar, issue 2311) the tip jar stood on the counter's far end from the entrance.
 -- The small plot and the placeholder room have no waiting area: there the owner steps aside as before.
 -- (switch waitSeats) The chairs are builds (BuildRules WaitSeats1 to 3, Model-Agent's CleanACat_Build_WaitSeats
 -- models with Seat1.. attachments on their seats). Once one stands the owners wait at its seats, nearest the entrance
@@ -23,18 +23,13 @@ WaitAreaRules.FLAG = "waitLeft"
 WaitAreaRules.SPOT_PREFIX = "SpotWait"
 -- (switch spaInside, issue 1890) In the walk-in room the owners wait inside, so the standing places are the lobby's
 -- (SpotLobbyWait1 to SPOTS, by the door, facing the wash floor) and the seats stand along the front wall. Everything
--- else about the wait is the same: the walk there, the seats, the pickup end and the tip jar.
+-- else about the wait is the same: the walk there, the seats and the pickup end.
 WaitAreaRules.INSIDE_PREFIX = "SpotLobbyWait"
 WaitAreaRules.SPOTS = 3 -- waiting spots, and so the most owners who wait at once
 WaitAreaRules.PICKUP_SPOT = "SpotPickup" -- outside the entrance, facing in: where an owner meets their clean cat
 WaitAreaRules.BACK = 2.6 -- studs an owner steps back from the counter before walking along the front
 WaitAreaRules.SPEED = 6.5 -- studs a second (WalkRules.DEFAULT_SPEED)
 WaitAreaRules.LEAST_SECONDS = 0.4 -- a walk never snaps, however short
--- How far the tip jar moves along the counter, in the plot's frame: from the entrance end (1.5, 3.3, -15.0) to
--- (20.9, 3.3, -16.6) on the far end. Model-Agent's spot, measured on the built plot: the counter top runs x 0.79 to
--- 21.61, and there the jar (1.04 wide) clears place 6's crate by 0.26 and the desk bell by 0.9.
-WaitAreaRules.JAR_SPOT = "SpotTipJar"
-WaitAreaRules.JAR_SHIFT = Vector3.new(19.4, 0, -1.6)
 
 WaitAreaRules.SEATS_FLAG = "waitSeats"
 WaitAreaRules.SEATS_MODEL = "WaitSeats" -- the placed build's name starts with this (CatalogueRules: "<id>_<spot>")
@@ -99,15 +94,6 @@ function WaitAreaRules.freeSpot(taken: { [number]: boolean }, most: number?): nu
 		end
 	end
 	return nil
-end
-
--- How far the tip jar's spot moves with the switch `on`, on a plot that is `big`. Never in the walk-in room
--- (`inside`): its jar is placed by the pickup end already, where the owner pays.
-function WaitAreaRules.jarShift(name: string, on: boolean, big: boolean, inside: boolean?): Vector3
-	if on and big and not inside and name == WaitAreaRules.JAR_SPOT then
-		return WaitAreaRules.JAR_SHIFT
-	end
-	return Vector3.zero
 end
 
 -- The walk from where an owner stands (`from`, facing `facing`: the counter) to `to`, clear of the line: back BACK

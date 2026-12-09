@@ -434,4 +434,259 @@ function TelemetryRules.lastLogged(
 	return 0
 end
 
+-- (switch cleanFunnels, issues 2356 and 2304) The funnel set for the real game, modelled on Catch a Cat Cafe's newest
+-- (its onboarding_v9 and playtime_v1, Derek 2026-12-08: "the funnels you uploaded were too dev"). With the switch on,
+-- the game sends six funnels, one of each kind, and stops the side by side copies (onboarding_v1, the built in
+-- Onboarding funnel onboarding_v2 logged, playtime_v1, playtime_v2, wash_v1 and return_v1):
+--   onboarding_v3  every beat of the opening and the first wash one by one, then the player path (tuning.md 11c)
+--   playtime_v3    account play time marks from joined to 12 hours
+--   wash_v2, shop_v1, starter_v1, return_v2  as before (their own switches)
+-- Roblox keeps at most 10 funnels a day, so six leaves room. Names never change once live logged them: a changed list
+-- gets a new name (onboarding_v4).
+TelemetryRules.CLEAN_FLAG = "cleanFunnels"
+
+-- onboarding_v3: one run per save (Roblox's named funnel API, the user id as its run like onboarding_v1), field 1 the
+-- device. A step is one of three kinds:
+--   fact    something the save shows (the box open, a cat in the tub, Jo hired): read every second, so a missed moment
+--           never holds the funnel
+--   server  a moment the server sees as it happens (a scrub done, a photo taken): counts only where the save stands
+--   client  a moment only the player's device sees (the box landed, a bar full): counts only where the save stands,
+--           and never past a server moment, so a made up report moves at most a few client steps
+-- As in Cat Cafe's funnel (and as Roblox counts it), a step done proves every step before it: they are logged with it,
+-- in order, so a step whose switch is off (no box, no foam bar) is filled in and never shows as a cliff.
+TelemetryRules.ONBOARDING_V3 = "onboarding_v3"
+export type V3Step = { name: string, kind: "fact" | "server" | "client", moment: string? }
+local function fact(name: string): V3Step
+	return table.freeze({ name = name, kind = "fact" }) :: any
+end
+local function server(name: string, moment: string): V3Step
+	return table.freeze({ name = name, kind = "server", moment = moment }) :: any
+end
+local function client(name: string, moment: string): V3Step
+	return table.freeze({ name = name, kind = "client", moment = moment }) :: any
+end
+TelemetryRules.ONBOARDING_V3_STEPS = table.freeze({
+	-- the opening and Suds (tuning 11c row 1)
+	fact("joined"), -- 1 a brand new save loaded
+	client("loaded", "loaded"), -- 2 the game loaded and the character can move
+	client("truck_arrived", "truck_arrived"), -- 3 the truck scene started (OpeningController)
+	client("box_landed", "box_landed"), -- 4 the box is down and the camera is back: "Open the box"
+	fact("box_opened"), -- 5 the box tapped open (save.suds BOX)
+	client("kitten_out", "kitten_out"), -- 6 he peeked out and shook off: "Pick him up" (hint_shown pick)
+	client("suds_picked_up", "suds_picked_up"), -- 7 in the player's arms: "Wash him" (hint_shown wash)
+	fact("suds_in_tub"), -- 8 set down in the tub (SudsBox false to gone), or there by himself after CARRY_SECONDS
+	client("suds_first_scrub", "first_scrub"), -- 9 the first rub on him
+	server("suds_mud_off", "scrubbed"), -- 10 his mud is off (SpaRules.scrubbed)
+	server("suds_brushed", "brushed"), -- 11 his tangles brushed out (the stroke that fluffs)
+	server("suds_photo", "photo_taken"), -- 12 his photo taken
+	fact("suds_named"), -- 13 named: his "Open the spa!" card shows (save.suds DONE)
+	client("spa_opened", "recap_closed"), -- 14 "Open the spa!" tapped
+	-- the first customer, every wash step (row 2)
+	server("customer_at_door", "customer_at_door"), -- 15 the first customer at the door with their cat
+	server("cat_taken", "cat_taken"), -- 16 their cat in the player's arms (CarryCat arms)
+	server("cat_in_tub", "cat_in_tub"), -- 17 set down in the tub
+	server("cat_mud_off", "scrubbed"), -- 18 its mud is off
+	client("cat_foamed", "foamed"), -- 19 Foam up done (the lather bar full; switches washMeter, foamSplit)
+	client("cat_rinsed", "rinsed"), -- 20 rinsed (the rinse bar full)
+	server("cat_brushed", "brushed"), -- 21 brushed
+	server("cat_bow", "bow_tied"), -- 22 a bow tied
+	server("cat_photo", "photo_taken"), -- 23 its photo taken
+	fact("first_coins"), -- 24 the wash paid: coins and stars (save.stars over 0; Suds never gives stars)
+	client("first_recap_closed", "recap_closed"), -- 25 its recap card closed
+	-- the player path, in tuning.md 11c's order (rows 3 to 21); GuideRules.state reads most of them
+	fact("helper_hired"), -- 26 Jo (or any helper) hired, about 1:45
+	fact("play_gift_opened"), -- 27 the first play gift, 2:00
+	fact("first_tool_bought"), -- 28 a tool or bow bought (Bubble Soap, about cat 3)
+	fact("second_tub"), -- 29 the Second Tub built, about cat 5
+	fact("checkin_claimed"), -- 30 a check in day claimed, 3:45
+	fact("visitor_cat_washed"), -- 31 a special visitor's cat washed, about 4:00
+	fact("crate_opened"), -- 32 a crate opened: the first pet
+	fact("pet_with_helper"), -- 33 a pet in a helper's slot
+	fact("waiting_chairs"), -- 34 the Waiting Chairs started or built, 6 to 10 minutes
+	fact("wood_counter"), -- 35 the Wood Counter started or built
+	fact("index_reward"), -- 36 a Cat Index reward claimed, 10 to 20 minutes
+	fact("jo_level_2"), -- 37 Jo at level 2, about 20 minutes
+	fact("spa_tier_2_started"), -- 38 Spa Tier 2 started, 30 to 60 minutes
+	fact("spa_tier_2"), -- 39 Spa Tier 2 built
+	fact("third_tub_started"), -- 40 the Third Tub started
+	fact("cat_hotel"), -- 41 the Cat Hotel opened
+	fact("sam_hired"), -- 42 Sam hired, about 1 to 2 hours
+	fact("pets_fused"), -- 43 three of one pet fused, day 2 or later
+	fact("spa_tier_3_started"), -- 44 Spa Tier 3 started
+	fact("spa_tier_3"), -- 45 Spa Tier 3 built
+	fact("fourth_tub_started"), -- 46 the Fourth Tub started
+	fact("garden_started"), -- 47 the Garden started
+}) :: { V3Step }
+TelemetryRules.ONBOARDING_V3_COUNT = #TelemetryRules.ONBOARDING_V3_STEPS
+TelemetryRules.V3_TUTORIAL = 25 -- first_recap_closed: the end of the first customer's wash; the path follows
+-- What a client may report for onboarding_v3 with no detail (the rest come in reports it already sends).
+TelemetryRules.CLIENT_STEPS_V3 = table.freeze({ "truck_arrived", "box_landed" })
+
+-- The step's number in onboarding_v3, or nil for a name not in it.
+function TelemetryRules.v3StepNumber(name: string): number?
+	for step, rule in TelemetryRules.ONBOARDING_V3_STEPS do
+		if rule.name == name then
+			return step
+		end
+	end
+	return nil
+end
+
+-- The step `moment` counts at for a save whose furthest logged step is `base`: the first step past it with that
+-- moment, with only moment steps between (a client moment: only client steps between). Nil when none, so a moment
+-- that comes early or late (a second cat's scrub while the first is still in the tub) counts nowhere.
+local function momentStep(base: number, moment: string, fromClient: boolean): number?
+	for step = math.max(0, base) + 1, TelemetryRules.ONBOARDING_V3_COUNT do
+		local rule = TelemetryRules.ONBOARDING_V3_STEPS[step]
+		if rule.kind == "fact" then
+			return nil
+		elseif rule.moment == moment and (rule.kind == "client") == fromClient then
+			return step
+		elseif fromClient and rule.kind == "server" then
+			return nil
+		end
+	end
+	return nil
+end
+
+-- The onboarding_v3 step numbers to log now, in order, for a save whose furthest logged step is `logged` (0 before
+-- joined): up to the furthest fact step in `facts` (step names that hold now), then on to the step `moment` counts at
+-- (nil for none; `fromClient` when the player's device reported it). Every step between is logged too, since a step
+-- done proves those before it. Pure, mutates nothing.
+function TelemetryRules.v3Due(
+	logged: number,
+	facts: { [string]: boolean },
+	moment: string?,
+	fromClient: boolean?
+): { number }
+	local base = math.max(0, logged)
+	for step = TelemetryRules.ONBOARDING_V3_COUNT, base + 1, -1 do
+		local rule = TelemetryRules.ONBOARDING_V3_STEPS[step]
+		if rule.kind == "fact" and facts[rule.name] == true then
+			base = step
+			break
+		end
+	end
+	if moment ~= nil then
+		base = momentStep(base, moment, fromClient == true) or base
+	end
+	local out: { number } = {}
+	for step = math.max(0, logged) + 1, base do
+		table.insert(out, step)
+	end
+	return out
+end
+
+-- The save.funnel key that remembers a special visitor's cat washed (visitor_result washed), for its fact step.
+TelemetryRules.V3_VISITOR = `{TelemetryRules.ONBOARDING_V3}:visitor`
+
+-- The parts of a save the path facts read (SaveSchema.Save has them all; GuideRules.state reads most of them).
+export type V3Save = {
+	suds: number,
+	stars: number,
+	tools: { [string]: boolean },
+	bows: { [string]: any },
+	stations: { [string]: boolean },
+	workers: { [string]: { level: number } },
+	pets: { { star: number, slot: string? } },
+	funnel: { [string]: boolean },
+}
+
+-- The fact steps that hold for a save, joined aside (the caller knows whether the save is in the funnel). `guide` is GuideRules.state for it (the path's own checks; a "started" step reads its `<id>Started`, issue 2305), `sudsBox` the
+-- player's SudsBox attribute (true while the box waits, false from the tap until he is in the tub). Pure.
+function TelemetryRules.v3Facts(
+	save: V3Save,
+	guide: { [string]: boolean },
+	sudsBox: unknown,
+	stage: { box: number, done: number }
+): { [string]: boolean }
+	local suds = tonumber(save.suds) or 0
+	local pets = save.pets
+	local anyWorker = next(save.workers) ~= nil
+	return {
+		box_opened = suds >= stage.box,
+		suds_in_tub = (suds >= stage.box and sudsBox == nil) or suds >= stage.done,
+		suds_named = suds >= stage.done,
+		first_coins = (tonumber(save.stars) or 0) > 0,
+		helper_hired = anyWorker or guide.hireJo == true,
+		play_gift_opened = guide.playGift == true,
+		first_tool_bought = next(save.tools) ~= nil or next(save.bows) ~= nil,
+		second_tub = guide.secondTub == true,
+		checkin_claimed = guide.checkin == true,
+		visitor_cat_washed = save.funnel[TelemetryRules.V3_VISITOR] == true,
+		crate_opened = #pets > 0,
+		pet_with_helper = guide.petJo == true,
+		waiting_chairs = guide.seats1Started == true,
+		wood_counter = guide.counter1Started == true,
+		index_reward = guide.indexClaim == true,
+		jo_level_2 = guide.joLevel2 == true,
+		spa_tier_2_started = guide.spaTier2Started == true,
+		spa_tier_2 = save.stations.SpaTier2 == true,
+		third_tub_started = guide.thirdTubStarted == true,
+		cat_hotel = guide.hotel == true,
+		sam_hired = guide.hireSam == true,
+		pets_fused = guide.fuse1 == true,
+		spa_tier_3_started = guide.spaTier3Started == true,
+		spa_tier_3 = save.stations.SpaTier3 == true,
+		fourth_tub_started = guide.fourthTubStarted == true,
+		garden_started = guide.gardenStarted == true,
+	}
+end
+
+-- The highest onboarding_v3 step this save has logged: its number and name, or 0 and "none".
+function TelemetryRules.lastStepV3(logged: { [string]: boolean }): (number, string)
+	local step = TelemetryRules.lastLogged(
+		logged,
+		TelemetryRules.ONBOARDING_V3,
+		TelemetryRules.ONBOARDING_V3_COUNT
+	)
+	if step == 0 then
+		return 0, "none"
+	end
+	return step, TelemetryRules.ONBOARDING_V3_STEPS[step].name
+end
+
+-- playtime_v3 (switch cleanFunnels): Cat Cafe's playtime_v1 for this game. One run per brand new save: joined, moved
+-- (the first input), then each mark of the save's whole play time, every session counted, to 12 hours. A player who
+-- never moves stays at joined, as the order says.
+TelemetryRules.PLAYTIME_V3 = "playtime_v3"
+local marksV3: { Mark } = {
+	{ name = "joined", seconds = 0 },
+	{ name = "moved" },
+	{ name = "played_30s", seconds = 30 },
+	{ name = "played_1m", seconds = 60 },
+	{ name = "played_2m", seconds = 120 },
+	{ name = "played_3m", seconds = 180 },
+	{ name = "played_4m", seconds = 240 },
+	{ name = "played_5m", seconds = 300 },
+	{ name = "played_10m", seconds = 600 },
+	{ name = "played_15m", seconds = 900 },
+	{ name = "played_30m", seconds = 1800 },
+	{ name = "played_1h", seconds = 3600 },
+	{ name = "played_2h", seconds = 7200 },
+	{ name = "played_3h", seconds = 10800 },
+	{ name = "played_6h", seconds = 21600 },
+	{ name = "played_12h", seconds = 43200 },
+}
+TelemetryRules.PLAYTIME_V3_MARKS = table.freeze(marksV3)
+TelemetryRules.PLAYTIME_V3_MOVED = 2
+
+-- The playtime_v3 step numbers to log now, in order, for a save at `logged` (its furthest step, 0 before joined) with
+-- `played` seconds of play in all and `moved` once its first input came: each step past `logged` that is done,
+-- stopping at the first that is not. Pure.
+function TelemetryRules.playtimeV3Due(logged: number, played: number, moved: boolean): { number }
+	local out: { number } = {}
+	for step = math.max(0, logged) + 1, #TelemetryRules.PLAYTIME_V3_MARKS do
+		local seconds = TelemetryRules.PLAYTIME_V3_MARKS[step].seconds
+		local done = if step == TelemetryRules.PLAYTIME_V3_MOVED
+			then moved
+			else seconds ~= nil and played >= seconds
+		if not done then
+			break
+		end
+		table.insert(out, step)
+	end
+	return out
+end
+
 return TelemetryRules

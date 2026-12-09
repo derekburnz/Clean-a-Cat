@@ -753,14 +753,50 @@ end
 -- Shows or hides the photo camera. With the switch photoCamera on and the model in, the model stands beside the
 -- tub and an invisible box over it takes the tap; otherwise the pink placeholder block shows, as before. The switch
 -- is read at each show, so turning it off goes back to the block at the next photo.
-local function showCamera(v: { camera: BasePart, cameraModel: Model? }, visible: boolean)
+-- (switch photoInView, issue 2412) The camera's spot is picked from the wash view at each show (PhotoSpotRules.place):
+-- the old spot when its whole tap box is on the screen, else the nearest spot beside the tub where it is, so a small cat
+-- on a 4:3 or 16:10 tablet no longer leaves the camera past the screen's side.
+local function photoFoot(v: { cat: Cat? }, tub: CFrame): CFrame
+	local camera = Workspace.CurrentCamera
+	if not (LiveFlags.isOn("photoInView") and camera and WashView.active()) then
+		return tub * PHOTO_SPOT
+	end
+	local rules = require(Shared:WaitForChild("PhotoSpotRules")) :: any
+	local cat = v.cat
+	local catBox, catSize = nil, nil
+	if cat and cat.model.Parent then
+		catBox, catSize = cat.model:GetBoundingBox()
+	end
+	local foot: Vector3 = rules.place(
+		tub,
+		PHOTO_SPOT.Position,
+		PHOTO_HIT_SIZE,
+		WashView.shot() or camera.CFrame,
+		camera.FieldOfView,
+		camera.ViewportSize,
+		game:GetService("GuiService"):GetGuiInset().Y,
+		catBox,
+		catSize
+	)
+	return CFrame.new(foot) * tub.Rotation
+end
+
+local function showCamera(v: { camera: BasePart, cameraModel: Model?, cat: Cat? }, visible: boolean)
 	local target = v.camera
 	local model = v.cameraModel
 	local useModel = model ~= nil and LiveFlags.isOn(PHOTO_FLAG)
 	local tub = SpaLayout.tubSpot()
 	if useModel then
 		target.Size = PHOTO_HIT_SIZE
-		target.CFrame = tub * PHOTO_SPOT * CFrame.new(0, PHOTO_HIT_SIZE.Y / 2, 0)
+		if visible or not LiveFlags.isOn("photoInView") then
+			-- (photoInView) hidden while the photo develops, it stays where it stood: the hint reads its spot
+			local foot = if visible then photoFoot(v, tub) else tub * PHOTO_SPOT
+			target.CFrame = foot * CFrame.new(0, PHOTO_HIT_SIZE.Y / 2, 0)
+			if visible and model then
+				-- the lens turned on the tub's middle, as buildPhotoCamera stands it
+				model:PivotTo(CFrame.lookAt(foot.Position, Vector3.new(tub.X, foot.Y, tub.Z)))
+			end
+		end
 		target.Transparency = 1
 		target.CanQuery = visible
 	else
@@ -2651,18 +2687,23 @@ end
 
 -- (hintOnCat, issue 2105) For the shared hint: the point on the cat the hand step under way works on, in the world,
 -- read from his model now (WashScreenRules.hintAnchor): the mud or foam left that faces the camera, else his body.
--- nil when no cat is in the view, or the step's hint is not on the fur (the claws, the bow, the photo).
-function ScrubController.hintSpot(): Vector3?
+-- nil when no cat is in the view, or the step's hint is not on the fur (the claws, the bow). (issue 2385) Also his
+-- bounding box (its CFrame and size), which the hint keeps its motion inside, and for the photo the middle of the
+-- camera's tap box, wherever showCamera put it, with no box.
+function ScrubController.hintSpot(): (Vector3?, CFrame?, Vector3?)
 	local v = visit
 	local cat = if v then v.cat else nil
 	if v == nil or cat == nil or v.steppedOut or cat.model.Parent == nil then
-		return nil
+		return nil, nil, nil
+	end
+	if v.stage == "styled" and v.step == nil then
+		return v.camera.Position, nil, nil
 	end
 	local rules = require(Shared:WaitForChild("WashScreenRules"))
 	local step = ScrubController.handStep(v)
 	local area = rules.hintArea(step)
 	if area == nil then
-		return nil
+		return nil, nil, nil
 	end
 	local spots: { Vector3 } = {}
 	if area == "mud" then
@@ -2690,7 +2731,9 @@ function ScrubController.hintSpot(): Vector3?
 		size.Y,
 		if head and head.Parent then head.Position else nil,
 		toCamera
-	)
+	),
+		box,
+		size
 end
 
 -- A later step's switch went off mid-visit (the rollback, Review-QA on #267): the step is dropped at once. Its suds or

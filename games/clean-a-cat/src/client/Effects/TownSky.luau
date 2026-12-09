@@ -184,7 +184,8 @@ function TownSky.start(isOn: () -> boolean)
 		end
 		local winter = WinterFx.running(
 			LiveFlags.isOn(WinterFx.FLAG),
-			Workspace:GetAttribute(WinterFx.EVENT_ATTRIBUTE)
+			Workspace:GetAttribute(WinterFx.EVENT_ATTRIBUTE),
+			Workspace:GetAttribute(WinterFx.TOWN_ATTRIBUTE)
 		)
 		setSnow(night and not winter)
 	end

@@ -5,7 +5,8 @@
 -- Design-Agent's spec is on the issue.
 --
 -- With the switch on (and passes): one small card in the side ad spot shows the next rung of the coin ladder the
--- player does not own: 2x Coins, then 3x Coins once 2x is owned (coinLadder), then nothing. It shows the pass's
+-- player does not own: 2x Coins, then 3x Coins once 2x is owned (coinLadder), then 4x Coins once 3x is owned
+-- (quadCoins, issue 2368), then nothing. It shows the pass's
 -- picture, its name and the price Roblox charges, with the regular price struck beside it only when the sale is on
 -- and the live price really is lower (SaleRules.was, through ShopViewRules.cards: the same card the Shop shows). A
 -- tap asks the server for Roblox's purchase prompt (RequestPass, which checks everything again and shows the price
@@ -24,7 +25,7 @@ local CoinOfferRules = {}
 
 CoinOfferRules.FLAG = "coinOffer"
 CoinOfferRules.READY_ATTRIBUTE = SettledRules.ATTRIBUTE -- Player attribute: true once the first session has settled
-CoinOfferRules.RUNGS = table.freeze({ "DoubleCoins", "TripleCoins" }) :: { string }
+CoinOfferRules.RUNGS = table.freeze({ "DoubleCoins", "TripleCoins", "QuadCoins" }) :: { string }
 
 export type Offer = {
 	key: string, -- the Passes key, what RequestPass names

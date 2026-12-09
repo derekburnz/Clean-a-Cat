@@ -60,6 +60,18 @@ local PILL_PAD = 6 -- real px inside the pill, left of the picture
 local PILL_GAP = 8 -- real px between pills, and from the top bar's right end
 local PILL_FILL = Color3.fromRGB(18, 18, 21) -- Roblox's own top bar buttons
 local PILL_SEE = 0.38
+-- Switch hudPolish (issue 2310, Derek's phone test 2026-12-08: "Daily and quests can just be quick symbols. Doesn't
+-- have to have text in this annoying black bubble"; "Lots of those little bubbles in the top are sticking out"). With
+-- hudQuick on: the top bar pills are bare pictures with no dark fill and no word; every red dot, "!" and picture badge
+-- sits inside its button's box; the quick menu's words are as small as the 14 real px floor allows.
+local POLISH = table.freeze({
+	flag = "hudPolish",
+	icon = 40, -- real px: the top bar picture in its 44 px box
+	alert = 18, -- real px: the top bar's "!" (dot 12)
+	bareAlert = 22, -- design px: the quick menu's "!" (dot 14)
+	caption = 15, -- design px: the quick menu's words, raised to 14 real px on small screens
+	badge = 22, -- design px: a picture badge inside the button's top left corner
+})
 
 type Spec = {
 	window: string,
@@ -79,6 +91,7 @@ type Spec = {
 	quickOrder: number?, -- its place in the quick menu or the pills
 	quickCaption: string?, -- its word there ("" for none), when not caption
 	quickIcon: string?, -- its picture there, when not icon
+	quickSwap: { flag: string, icon: string }?, -- with that switch on, its picture there instead (catsBook)
 	quickOnly: boolean?, -- shows only with hudQuick on (Claim)
 	offered: boolean?, -- also waits for SideButtons.setOffered(window, true) (Claim: the play gifts' clock has come)
 }
@@ -91,6 +104,9 @@ SideButtons.BUTTONS = {
 		quickOrder = 3,
 		quickCaption = "Cats",
 		quickIcon = "Pets",
+		-- (catsBook, issue 2349; Derek 2026-12-08: the Cats button gets a symbol) the index book, so the button reads
+		-- as the cats' book from the picture alone
+		quickSwap = { flag = "catsBook", icon = "Index" },
 		tidy = "more",
 		tidyOrder = 4,
 		flag = "catIndexWindow",
@@ -501,9 +517,13 @@ function SideButtons.find(window: string): TextButton?
 end
 
 function SideButtons.onChanged(fn: () -> ())
-	local names = { HUD_FLAG, TIDY_FLAG, ARROW_FLAG, SETTINGS_MAIN_FLAG, QUICK_FLAG }
+	local names = { HUD_FLAG, TIDY_FLAG, ARROW_FLAG, SETTINGS_MAIN_FLAG, QUICK_FLAG, POLISH.flag }
 	for _, spec in SideButtons.BUTTONS do
 		table.insert(names, spec.flag)
+		local swap = spec.quickSwap
+		if swap and not table.find(names, swap.flag) then
+			table.insert(names, swap.flag)
+		end
 		local also = spec.also
 		if also and not table.find(names, also) then
 			table.insert(names, also)
@@ -548,10 +568,18 @@ local function dress(entry: Button, look: string, size: number)
 	local button = entry.button
 	local spec = entry.spec
 	local quick = look ~= "tile"
+	local polish = quick and LiveFlags.isOn(POLISH.flag)
 	local word = if quick and spec.quickCaption ~= nil
 		then spec.quickCaption :: string
 		else spec.caption
+	if polish and look == "pill" then
+		word = "" -- (hudPolish) the picture alone
+	end
 	local icon = if quick and spec.quickIcon ~= nil then spec.quickIcon :: string else spec.icon
+	local swap = spec.quickSwap
+	if quick and swap and LiveFlags.isOn(swap.flag) then
+		icon = swap.icon
+	end
 	if icon ~= entry.drawn and icon ~= "" then
 		entry.drawn = icon
 		drawIcon(entry.iconBox, icon)
@@ -584,7 +612,7 @@ local function dress(entry: Button, look: string, size: number)
 		local width = if word == "" then PILL_H else PILL_PAD + PILL_ICON + 6 + math.ceil(text) + 14
 		button.Size = UDim2.fromOffset(width, PILL_H)
 		button.BackgroundColor3 = PILL_FILL
-		button.BackgroundTransparency = PILL_SEE
+		button.BackgroundTransparency = if polish then 1 else PILL_SEE
 		if round then
 			round.CornerRadius = UDim.new(0.5, 0)
 		end
@@ -593,15 +621,30 @@ local function dress(entry: Button, look: string, size: number)
 		iconBox.Position = if word == ""
 			then UDim2.fromScale(0.5, 0.5)
 			else UDim2.new(0, PILL_PAD, 0.5, 0)
-		iconBox.Size = UDim2.fromOffset(PILL_ICON, PILL_ICON)
+		local picture = if polish then POLISH.icon else PILL_ICON
+		iconBox.Size = UDim2.fromOffset(picture, picture)
 		caption.AnchorPoint = Vector2.new(0, 0.5)
 		caption.Position = UDim2.new(0, PILL_PAD + PILL_ICON + 6, 0.5, 0)
 		caption.TextSize = PILL_TEXT
 		caption.Visible = word ~= ""
-		entry.alert.Position = UDim2.new(1, -4, 0, 4)
-		entry.alert.Size = UDim2.fromOffset(20, 20)
-		entry.alert.TextSize = 15
-		entry.dot.Position = UDim2.new(1, -4, 0, 4)
+		if polish then
+			-- (hudPolish) the "!" and the dot inside the box's top right corner, never past its edge
+			entry.alert.AnchorPoint = Vector2.new(1, 0)
+			entry.alert.Position = UDim2.new(1, -1, 0, 1)
+			entry.alert.Size = UDim2.fromOffset(POLISH.alert, POLISH.alert)
+			entry.alert.TextSize = 14
+			entry.dot.AnchorPoint = Vector2.new(1, 0)
+			entry.dot.Position = UDim2.new(1, -2, 0, 2)
+			entry.dot.Size = UDim2.fromOffset(12, 12)
+		else
+			entry.alert.AnchorPoint = Vector2.new(0.5, 0.5)
+			entry.alert.Position = UDim2.new(1, -4, 0, 4)
+			entry.alert.Size = UDim2.fromOffset(20, 20)
+			entry.alert.TextSize = 15
+			entry.dot.AnchorPoint = Vector2.new(0.5, 0.5)
+			entry.dot.Position = UDim2.new(1, -4, 0, 4)
+			entry.dot.Size = UDim2.fromOffset(16, 16)
+		end
 	elseif look == "bare" then
 		button.Size = UDim2.fromOffset(size, size)
 		button.BackgroundTransparency = 1
@@ -614,13 +657,32 @@ local function dress(entry: Button, look: string, size: number)
 		entry.iconBox.Size = UDim2.fromOffset(picture, picture)
 		caption.AnchorPoint = Vector2.new(0.5, 1)
 		caption.Position = UDim2.new(0.5, 0, 1, 2)
-		-- (hudSize) words shrink with Small but never grow: a longer word under a big picture runs off the edge
-		caption.TextSize = math.floor(QUICK_CAPTION * math.min(hudFactor, 1) + 0.5)
 		caption.Visible = true
-		entry.alert.Position = UDim2.new(1, -6, 0, 6)
-		entry.alert.Size = UDim2.fromOffset(26, 26)
-		entry.alert.TextSize = 20
-		entry.dot.Position = UDim2.new(1, -6, 0, 6)
+		if polish then
+			-- (hudPolish) smaller words, never under 14 real px; the "!" and dot inside the picture's top right
+			local screenScale = Kit.screenScale()
+			caption.TextSize = math.max(
+				math.floor(POLISH.caption * math.min(hudFactor, 1) + 0.5),
+				math.ceil(14 / math.max(screenScale, 0.01))
+			)
+			entry.alert.AnchorPoint = Vector2.new(1, 0)
+			entry.alert.Position = UDim2.fromScale(1, 0)
+			entry.alert.Size = UDim2.fromOffset(POLISH.bareAlert, POLISH.bareAlert)
+			entry.alert.TextSize = 16
+			entry.dot.AnchorPoint = Vector2.new(1, 0)
+			entry.dot.Position = UDim2.fromScale(1, 0)
+			entry.dot.Size = UDim2.fromOffset(14, 14)
+		else
+			-- (hudSize) words shrink with Small but never grow: a longer word under a big picture runs off the edge
+			caption.TextSize = math.floor(QUICK_CAPTION * math.min(hudFactor, 1) + 0.5)
+			entry.alert.AnchorPoint = Vector2.new(0.5, 0.5)
+			entry.alert.Position = UDim2.new(1, -6, 0, 6)
+			entry.alert.Size = UDim2.fromOffset(26, 26)
+			entry.alert.TextSize = 20
+			entry.dot.AnchorPoint = Vector2.new(0.5, 0.5)
+			entry.dot.Position = UDim2.new(1, -6, 0, 6)
+			entry.dot.Size = UDim2.fromOffset(16, 16)
+		end
 	else
 		button.Size = UDim2.fromOffset(size, size)
 		button.BackgroundTransparency = 0
@@ -633,6 +695,7 @@ local function dress(entry: Button, look: string, size: number)
 		caption.Position = UDim2.new(0.5, 0, 1, -6)
 		caption.TextSize = CAPTION_TEXT
 		caption.Visible = true
+		entry.alert.AnchorPoint = Vector2.new(0.5, 0.5)
 		entry.alert.Position = UDim2.new(1, -6, 0, 6)
 		entry.alert.Size = UDim2.fromOffset(26, 26)
 		entry.alert.TextSize = 20
@@ -1128,6 +1191,11 @@ local function badgeAt(
 	badge:SetAttribute("Across", size)
 	badge.AnchorPoint = Vector2.new(0.5, 0.5)
 	badge.Position = UDim2.fromOffset(x, 6)
+	if LiveFlags.isOn(QUICK_FLAG) and LiveFlags.isOn(POLISH.flag) then
+		-- (hudPolish) inside the button's top left corner, never hanging past its edge
+		local half = size / 2 + 1
+		badge.Position = UDim2.fromOffset(math.max(x, half), half)
+	end
 	badge.Size = UDim2.fromOffset(size, size)
 	badge.BackgroundColor3 = if ready then Kit.TICK_STRONG else Kit.WHITE
 	badge.ZIndex = button.ZIndex + 2 + layer
@@ -1166,6 +1234,9 @@ function SideButtons.setBadges(window: string, icons: { string }, ready: boolean
 		if entry.spec.window == window then
 			local count = math.min(#icons, SideButtons.BADGES_MOST)
 			local size = if count > 1 then BADGE_SMALL else BADGE
+			if LiveFlags.isOn(QUICK_FLAG) and LiveFlags.isOn(POLISH.flag) then
+				size = math.min(size, POLISH.badge)
+			end
 			for index = 1, SideButtons.BADGES_MOST do
 				badgeAt(
 					entry.button,

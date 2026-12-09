@@ -1,7 +1,9 @@
 --!strict
 -- SettingsRules: the player's own settings on the Settings card (#230, switch settingsCard) and how a slider turns
--- a pointer into a level. Pure, so tests/specs/SettingsRules.spec.luau covers it. Settings live on the player's
--- device for the session for now; saving them is a later change under a claim issue (it touches SaveSchema).
+-- a pointer into a level. Pure, so tests/specs/SettingsRules.spec.luau covers it. With the switch saveSettings on
+-- (issue 2316) they are kept in the save field `settings` (SaveSchema): SettingsService sends them on join and saves
+-- a change the client sends with RequestSaveSettings once the player stops (SAVE_QUIET); clean() reads the saved
+-- field and parse() checks what a client sends.
 local SettingsRules = {}
 
 export type Settings = {
@@ -36,6 +38,20 @@ SettingsRules.MIN_TAP = 44 -- real px
 -- time, so a controller player never drops from full to silence in one press (Review-QA on #231).
 SettingsRules.GAMEPAD_STEP = 0.25
 
+-- (saveSettings, issue 2316) the keys a saved or sent settings table may hold, and how long the client waits after
+-- the last change (a slider is still moving) before it sends the values to be saved. The server takes one a second.
+SettingsRules.KEYS = table.freeze({
+	"music",
+	"sounds",
+	"lessShake",
+	"lessSparkle",
+	"hudSize",
+	"rareShouts",
+}) :: { string }
+SettingsRules.SAVE_QUIET = 1
+local LEVEL_KEYS = { music = true, sounds = true }
+local SWITCH_KEYS = { lessShake = true, lessSparkle = true, rareShouts = true }
+
 function SettingsRules.defaults(): Settings
 	return table.clone(SettingsRules.DEFAULTS) :: Settings
 end
@@ -69,6 +85,78 @@ function SettingsRules.level(raw: unknown, default: number): number
 		return default
 	end
 	return math.clamp(raw, 0, 1)
+end
+
+-- (saveSettings, issue 2316) A Settings from anything, such as the save's `settings` field: each known key of the
+-- right kind is kept (levels clamped to 0..1, a HUD size not in HUD_SIZES is Normal), a missing or broken one takes
+-- its default and unknown keys are dropped. Never fails, so an old or damaged save always loads.
+function SettingsRules.clean(raw: unknown): Settings
+	local out = SettingsRules.defaults()
+	if type(raw) ~= "table" then
+		return out
+	end
+	local data = raw :: { [any]: unknown }
+	out.music = SettingsRules.level(data.music, out.music)
+	out.sounds = SettingsRules.level(data.sounds, out.sounds)
+	out.hudSize = SettingsRules.hudSize(data.hudSize)
+	local lessShake, lessSparkle, rareShouts = data.lessShake, data.lessSparkle, data.rareShouts
+	if type(lessShake) == "boolean" then
+		out.lessShake = lessShake
+	end
+	if type(lessSparkle) == "boolean" then
+		out.lessSparkle = lessSparkle
+	end
+	if type(rareShouts) == "boolean" then
+		out.rareShouts = rareShouts
+	end
+	return out
+end
+
+-- (saveSettings, issue 2316) What a client sends with RequestSaveSettings, checked strictly: a table holding every
+-- key of KEYS and nothing else, levels finite numbers in 0..1, switches booleans and the HUD size one of HUD_SIZES.
+-- Anything else is refused (nil), so a bad client value is never stored.
+function SettingsRules.parse(raw: unknown): Settings?
+	if type(raw) ~= "table" then
+		return nil
+	end
+	local data = raw :: { [any]: unknown }
+	local count = 0
+	for key, value in data do
+		count += 1
+		if count > #SettingsRules.KEYS or type(key) ~= "string" then
+			return nil
+		end
+		if LEVEL_KEYS[key] then
+			if type(value) ~= "number" or value ~= value or value < 0 or value > 1 then
+				return nil
+			end
+		elseif SWITCH_KEYS[key] then
+			if type(value) ~= "boolean" then
+				return nil
+			end
+		elseif key == "hudSize" then
+			if SettingsRules.hudSize(value) ~= value then
+				return nil
+			end
+		else
+			return nil
+		end
+	end
+	if count ~= #SettingsRules.KEYS then
+		return nil
+	end
+	return SettingsRules.clean(data)
+end
+
+-- (saveSettings) Whether two settings hold the same values, so an unchanged one is not sent or saved again.
+function SettingsRules.same(a: Settings, b: Settings): boolean
+	local left, right = a :: any, b :: any
+	for _, key in SettingsRules.KEYS do
+		if left[key] ~= right[key] then
+			return false
+		end
+	end
+	return true
 end
 
 -- The level for a pointer at screen x on a slider whose track starts at `left` and is `width` wide, with a thumb
