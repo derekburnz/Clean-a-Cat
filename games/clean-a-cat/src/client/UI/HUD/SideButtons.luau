@@ -29,6 +29,7 @@ local Arrive = require(script.Parent.Parent.Parent:WaitForChild("Effects"):WaitF
 local HudSize = require(script.Parent.Parent:WaitForChild("HudSize"))
 local Icons = require(script.Parent:WaitForChild("Icons"))
 local Kit = require(script.Parent.Parent:WaitForChild("Kit"))
+local MenuIcons = require(script.Parent.Parent:WaitForChild("MenuIcons"))
 local Motion = require(script.Parent.Parent:WaitForChild("Motion"))
 local TipLine = require(script.Parent:WaitForChild("TipLine"))
 
@@ -578,8 +579,16 @@ function SideButtons.find(window: string): TextButton?
 end
 
 function SideButtons.onChanged(fn: () -> ())
-	local names =
-		{ HUD_FLAG, TIDY_FLAG, ARROW_FLAG, SETTINGS_MAIN_FLAG, QUICK_FLAG, POLISH.flag, ROW.flag }
+	local names = {
+		HUD_FLAG,
+		TIDY_FLAG,
+		ARROW_FLAG,
+		SETTINGS_MAIN_FLAG,
+		QUICK_FLAG,
+		POLISH.flag,
+		ROW.flag,
+		MenuIcons.FLAG,
+	}
 	for _, spec in SideButtons.BUTTONS do
 		table.insert(names, spec.flag)
 		local swap = spec.quickSwap
@@ -646,6 +655,14 @@ local function dress(entry: Button, look: string, size: number)
 	local swap = spec.quickSwap
 	if quick and swap and LiveFlags.isOn(swap.flag) then
 		icon = swap.icon
+	end
+	-- (menuIcons, issue 2601) a merged menu's word and picture, in every look
+	local renamed = MenuIcons.of(spec.window)
+	if renamed then
+		icon = renamed.icon
+		if word ~= "" then
+			word = renamed.caption
+		end
 	end
 	if icon ~= entry.drawn and icon ~= "" then
 		entry.drawn = icon

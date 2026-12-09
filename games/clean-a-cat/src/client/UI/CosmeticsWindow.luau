@@ -30,6 +30,7 @@ local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local BuyGuard = require(script.Parent:WaitForChild("BuyGuard"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
+local LockLook = require(script.Parent:WaitForChild("LockLook"))
 local Window = require(script.Parent:WaitForChild("Window"))
 
 local CosmeticsWindow = {}
@@ -345,6 +346,13 @@ local function tile(t: CosmeticsViewRules.Tile, s: Sizes, parent: Instance, orde
 		lock.Position = UDim2.fromScale(0.5, 0.5)
 		lock.ZIndex = 6
 		Icons.draw(CosmeticsViewRules.LOCK_ICON, lock)
+		if LockLook.on() then
+			-- (lockDark, issue 2601) the same dark and the same lock on a white round as every locked row
+			shade.BackgroundColor3 = LockLook.SHADE
+			shade.BackgroundTransparency = LockLook.SHADE_SEE
+			lock:Destroy()
+			LockLook.bigLock(pic, math.floor(s.pic * 0.6), UDim2.fromScale(0.5, 0.5))
+		end
 	end
 	local clear = LiveFlags.isOn(CLEAR_FLAG)
 	local luck = if clear then nil else t.luck

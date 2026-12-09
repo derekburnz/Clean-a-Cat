@@ -28,6 +28,7 @@ local LiveFlags = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild(
 
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
+local MenuIcons = require(script.Parent:WaitForChild("MenuIcons"))
 
 local WindowTabs = {}
 
@@ -50,7 +51,7 @@ local leadsOf: { [string]: { string } } = {}
 local row: Frame? = nil -- the tabs now, in the open window's band
 local openFn: ((window: string) -> ())? = nil
 local waitingFn: ((window: string) -> boolean)? = nil
-local watch: RBXScriptConnection? = nil
+local watching: { RBXScriptConnection } = {} -- the open window's Visible, X and title, while the row shows
 
 function WindowTabs.add(lead: string, window: string, icon: string, shown: () -> boolean)
 	local group = groups[lead]
@@ -148,11 +149,10 @@ local function hide()
 		r:Destroy()
 		row = nil
 	end
-	local w = watch
-	if w then
-		w:Disconnect()
-		watch = nil
+	for _, connection in watching do
+		connection:Disconnect()
 	end
+	table.clear(watching)
 end
 
 -- Switch windowFit (issue 2310, Derek: "the little bubbles to tab between things ... are sticking out of the banner"):
@@ -207,7 +207,7 @@ local function tabButton(
 	pic.Size = UDim2.fromScale(0.74, 0.74)
 	pic.ZIndex = 22
 	pic.Parent = face
-	Icons.draw(tab.icon, pic)
+	Icons.draw(MenuIcons.icon(tab.window, tab.icon), pic) -- (menuIcons) a merged menu's own picture
 	local check = waitingFn
 	if check and not lit and check(tab.window) then
 		local alert = Instance.new("TextLabel")
@@ -466,22 +466,10 @@ function WindowTabs.show(window: string, frame: GuiObject)
 	local reach = math.ceil(MIN_TAP / scale)
 	local fit = LiveFlags.isOn(FIT_FLAG)
 	local side = if fit then high - 10 else math.max(high - 8, reach)
-	-- right after the title, but never under the window's X (issue 2398: with a large text size the title grew and
-	-- the last tab sat under the X): the row moves left to end clear of it
-	local left = titleBox.Position.X.Offset + titleBox.AbsoluteSize.X / scale + AFTER_TITLE
-	local close = frame:FindFirstChild("Close", true)
-	if close and close:IsA("GuiObject") and (close :: GuiObject).AbsoluteSize.X > 0 then
-		local each = if fit then math.max(reach, side) else side
-		local rowW = #tabs * each + (#tabs - 1) * (if fit then 0 else GAP)
-		local clear = ((close :: GuiObject).AbsolutePosition.X - bandBox.AbsolutePosition.X) / scale
-			- CLOSE_GAP
-		left = math.max(titleBox.Position.X.Offset, math.min(left, clear - rowW))
-	end
 	local holder = Instance.new("Frame")
 	holder.Name = "Tabs"
 	holder.BackgroundTransparency = 1
 	holder.AnchorPoint = Vector2.new(0, 0.5)
-	holder.Position = UDim2.new(0, left, 0.5, 0)
 	holder.AutomaticSize = Enum.AutomaticSize.XY
 	holder.Size = UDim2.fromOffset(0, 0)
 	holder.ZIndex = 20
@@ -495,13 +483,42 @@ function WindowTabs.show(window: string, frame: GuiObject)
 	for index, tab in tabs do
 		tabButton(tab, tab.window == window, index, side, holder, if fit then reach else nil)
 	end
+	-- right after the title, but never under the window's X (issue 2398: with a large text size the title grew and
+	-- the last tab sat under the X): the row moves left to end clear of it. Placed again whenever the X or the title
+	-- moves, since a window can fit its width after it opened (issue 2636: the Advent card narrowed and its X came
+	-- down over the last tab)
+	local close = frame:FindFirstChild("Close", true)
+	local closeBox: GuiObject? = if close and close:IsA("GuiObject")
+		then close :: GuiObject
+		else nil
+	local each = if fit then math.max(reach, side) else side
+	local rowW = #tabs * each + (#tabs - 1) * (if fit then 0 else GAP)
+	local function place()
+		local left = titleBox.Position.X.Offset + titleBox.AbsoluteSize.X / scale + AFTER_TITLE
+		if closeBox and closeBox.AbsoluteSize.X > 0 then
+			local clear = (closeBox.AbsolutePosition.X - bandBox.AbsolutePosition.X) / scale
+				- CLOSE_GAP
+			left = math.max(titleBox.Position.X.Offset, math.min(left, clear - rowW))
+		end
+		holder.Position = UDim2.new(0, left, 0.5, 0)
+	end
+	place()
 	holder.Parent = bandBox
 	row = holder
-	watch = frame:GetPropertyChangedSignal("Visible"):Connect(function()
-		if not frame.Visible then
-			hide()
-		end
-	end)
+	table.insert(
+		watching,
+		frame:GetPropertyChangedSignal("Visible"):Connect(function()
+			if not frame.Visible then
+				hide()
+			end
+		end)
+	)
+	table.insert(watching, titleBox:GetPropertyChangedSignal("AbsoluteSize"):Connect(place))
+	table.insert(watching, bandBox:GetPropertyChangedSignal("AbsolutePosition"):Connect(place))
+	if closeBox then
+		table.insert(watching, closeBox:GetPropertyChangedSignal("AbsolutePosition"):Connect(place))
+		table.insert(watching, closeBox:GetPropertyChangedSignal("AbsoluteSize"):Connect(place))
+	end
 end
 
 function WindowTabs.build(open: (window: string) -> ())
