@@ -32,7 +32,7 @@ CrateShelfRules.COLOURS = table.freeze({
 -- What a crate's pets do, as a picture (UI/HUD/Icons, the same ones BonusPicRules uses) and the fewest words.
 CrateShelfRules.DOES = table.freeze({
 	tips = table.freeze({ icon = "Coins", text = "More tips" }),
-	speed = table.freeze({ icon = "ShopGoldenSponge", text = "Faster washes" }),
+	speed = table.freeze({ icon = "ShopGoldenSponge", text = "Quick wash" }),
 	luck = table.freeze({ icon = "Sparkle", text = "Rarer cats" }),
 }) :: { [string]: { icon: string, text: string } }
 

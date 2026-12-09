@@ -92,7 +92,7 @@ return function()
 			expect(cards[1].does).to.equal("tips")
 			expect(cards[2].does).to.equal("speed")
 			expect(cards[3].does).to.equal("luck")
-			expect(cards[2].doesText).to.equal("Faster washes")
+			expect(cards[2].doesText).to.equal("Quick wash")
 			expect(cards[2].fromText).to.equal("Weekly quests")
 		end)
 

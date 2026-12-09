@@ -35,6 +35,8 @@ local CrateShelf = {}
 
 local SCREEN_MARGIN = 64 -- design px kept clear beside the window
 local MIN_TAP = 44 -- real px
+local CORNER = 14 -- design px: the card's rounding and its band's, no more than half the short band's height
+local EDGE = 7 -- design px kept clear round the cards inside the row, so their outlines are never cut
 local PER_ROW = 5 -- pets on a line of the card
 local GREEN_TOP, GREEN_BOTTOM = Color3.fromHex("7BE85A"), Color3.fromHex("3DBF3F")
 local BLUE_TOP, BLUE_BOTTOM = Color3.fromHex("8FD8FF"), Color3.fromHex("4FB3F0")
@@ -45,7 +47,7 @@ local SHADE = 0.45 -- how far a card with none held fades its picture and band
 -- Design px: full, then compact for a short screen (a phone held sideways).
 local SIZES = {
 	full = {
-		width = 1000,
+		width = 1240, -- four cards side by side where the screen has room; more scroll sideways
 		band = 72,
 		title = 36,
 		badge = 96,
@@ -68,19 +70,19 @@ local SIZES = {
 		band = 56,
 		title = 28,
 		badge = 80,
-		pad = 8,
+		pad = 6,
 		cardW = 232,
 		cardGap = 10,
-		cardBand = 36,
-		name = 22,
-		pic = 58,
+		cardBand = 30,
+		name = 20,
+		pic = 52,
 		text = 19,
 		small = 19,
-		does = 24,
-		tile = 34,
-		tileGap = 5,
-		button = 48,
-		gap = 5,
+		does = 22,
+		tile = 31,
+		tileGap = 4,
+		button = 46,
+		gap = 4,
 	},
 }
 type Sizes = typeof(SIZES.full)
@@ -199,7 +201,7 @@ local function drawCard(
 	f.ClipsDescendants = true
 	f:SetAttribute("Kind", card.kind)
 	f:SetAttribute("Count", card.count)
-	Kit.corner(f, UDim.new(0, 18))
+	Kit.corner(f, UDim.new(0, CORNER))
 	local edge = Kit.stroke(f, 4)
 	edge.Color = if held then card.bottom else Kit.line()
 	list(f, false, s.gap).VerticalAlignment = Enum.VerticalAlignment.Top
@@ -209,6 +211,7 @@ local function drawCard(
 	band.Size = UDim2.new(1, 0, 0, s.cardBand)
 	band.BackgroundTransparency = if held then 0 else SHADE
 	band.BackgroundColor3 = Kit.WHITE
+	Kit.corner(band, UDim.new(0, CORNER)) -- the card's own rounding, so the band's colour never pokes past its corners
 	gradient(band, card.top, card.bottom)
 	local name = outlined("Name", band)
 	name.Size = UDim2.fromScale(1, 1)
@@ -224,13 +227,24 @@ local function drawCard(
 	local pic = box("Pic", top, 1)
 	pic.Size = UDim2.fromOffset(s.pic, s.pic)
 	Icons.draw(card.icon, pic, not held)
-	local count = outlined("Count", pic)
-	count.AnchorPoint = Vector2.new(1, 1)
-	count.Position = UDim2.fromScale(1.08, 1.04)
-	count.Size = UDim2.fromOffset(s.pic, s.text + 6)
-	count.TextXAlignment = Enum.TextXAlignment.Right
-	count.TextSize = s.text + 4
-	count.Text = `x{card.count}`
+	-- how many are held: a small pill on the picture's top right corner, so it hides little of the crate
+	local pill = box("Count", pic)
+	pill.AnchorPoint = Vector2.new(0.75, 0.25)
+	pill.Position = UDim2.fromScale(1, 0)
+	local says = `x{card.count}`
+	-- wide enough for the words and their outline with room each side (the UI gate's pillfit)
+	pill.Size = UDim2.fromOffset(math.ceil(#says * s.text * 0.62) + 18, s.text + 8)
+	pill.BackgroundTransparency = 0
+	pill.BackgroundColor3 = if held then Kit.GOLD else Kit.LINE
+	pill.ZIndex = 3
+	Kit.corner(pill, UDim.new(0.5, 0))
+	Kit.stroke(pill, 2).Color = Kit.INK
+	local count = outlined("Words", pill)
+	count.Size = UDim2.fromScale(1, 1)
+	count.TextSize = s.text
+	count.Text = says
+	count.ZIndex = 4
+	pic:SetAttribute("Says", says)
 	local side = box("Side", top, 2)
 	side.Size = UDim2.new(1, -(s.pic + s.gap), 1, 0)
 	list(side, false, 2).HorizontalAlignment = Enum.HorizontalAlignment.Left
@@ -323,10 +337,16 @@ function CrateShelf.refresh()
 	local s: Sizes = table.clone(if short then SIZES.short else SIZES.full)
 	s.button = math.max(s.button, math.ceil(MIN_TAP / scale))
 	local camera = Workspace.CurrentCamera
-	local screen = (if camera then camera.ViewportSize.X else 1280) / scale
+	-- the layer's width, not the camera's: a notch phone held sideways keeps its sides out of the safe area
+	local wide = w.layer.AbsoluteSize.X
+	if wide <= 0 then
+		wide = if camera then camera.ViewportSize.X else 1280
+	end
+	local screen = wide / scale
 	-- as wide as the cards need, never wider than the screen; the row scrolls sideways past that
-	local want = #cards * s.cardW + math.max(#cards - 1, 0) * s.cardGap + 2 * s.pad + 12
-	s.width = math.min(math.max(want, s.cardW + 2 * s.pad + 12), s.width, screen - SCREEN_MARGIN)
+	local want = #cards * s.cardW + math.max(#cards - 1, 0) * s.cardGap + 2 * s.pad + 2 * EDGE
+	s.width =
+		math.min(math.max(want, s.cardW + 2 * s.pad + 2 * EDGE), s.width, screen - SCREEN_MARGIN)
 	Window.fit(w, s.width, s.band, s.title, s.badge)
 	for _, child in holder:GetChildren() do
 		if child:IsA("GuiObject") then
@@ -357,7 +377,7 @@ function CrateShelf.refresh()
 	scroll.ScrollingDirection = Enum.ScrollingDirection.X
 	scroll.AutomaticCanvasSize = Enum.AutomaticSize.X
 	scroll.CanvasSize = UDim2.new()
-	scroll.Size = UDim2.new(1, 0, 0, height + 12)
+	scroll.Size = UDim2.new(1, 0, 0, height + 2 * EDGE + 8)
 	scroll.Parent = holder
 	local row = list(scroll, true, s.cardGap)
 	row.HorizontalAlignment = if want <= s.width
@@ -365,8 +385,8 @@ function CrateShelf.refresh()
 		else Enum.HorizontalAlignment.Left
 	row.VerticalAlignment = Enum.VerticalAlignment.Top
 	local inset = Instance.new("UIPadding")
-	inset.PaddingTop, inset.PaddingLeft, inset.PaddingRight =
-		UDim.new(0, 3), UDim.new(0, 3), UDim.new(0, 3)
+	inset.PaddingTop, inset.PaddingBottom = UDim.new(0, EDGE), UDim.new(0, EDGE)
+	inset.PaddingLeft, inset.PaddingRight = UDim.new(0, EDGE), UDim.new(0, EDGE)
 	inset.Parent = scroll
 	for index, card in cards do
 		drawCard(card, s, scroll, index, height)

@@ -19,7 +19,7 @@ The Pets window has one crates row. It shows one picture (the first kind held), 
 - Each card:
   - a band in the crate's own colour with its name (Bubble sky blue, Garden green, Royal gold, Star sunset orange, Gift pink; no purple);
   - the crate's own picture with "x3" held;
-  - what its pets do as a picture and two words (coin "More tips", sponge "Faster washes", sparkle "Rarer cats");
+  - what its pets do as a picture and two words (coin "More tips", sponge "Quick wash", sparkle "Rarer cats");
   - "Epic+ 12%", the chance of an Epic or better from the same list the roll uses, and the luck counter ("Epic in 4");
   - every pet the crate can give, in its rarity's colour ring, rarest last; a pet not owned yet is a dark shape (like the Index silhouettes);
   - Open for that exact crate, or, with none held, where it comes from (picture and words), or Get more on the Bubble Crate where Robux crates may be bought;
