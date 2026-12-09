@@ -63,6 +63,8 @@ type Row = { frame: Frame, pic: Frame, big: TextLabel, say: TextLabel }
 
 local window: Window.Window? = nil
 local lead: TextLabel? = nil
+local bodyPad: UIPadding? = nil
+local bodyStack: UIListLayout? = nil
 local rows: { Row } = {}
 local getButton: TextButton? = nil
 local haveLabel: TextLabel? = nil
@@ -91,12 +93,12 @@ local function redraw()
 	local camera = Workspace.CurrentCamera
 	local screen = (if camera then camera.ViewportSize.X else 1280) / scale
 	Window.fit(w, math.min(s.width, screen - SCREEN_MARGIN), s.band, s.title, s.badge)
-	local pad = w.body:FindFirstChildOfClass("UIPadding")
+	local pad = bodyPad
 	if pad then
 		pad.PaddingLeft, pad.PaddingRight = UDim.new(0, s.pad), UDim.new(0, s.pad)
 		pad.PaddingTop, pad.PaddingBottom = UDim.new(0, s.pad), UDim.new(0, s.pad + 4)
 	end
-	local stack = w.body:FindFirstChildOfClass("UIListLayout")
+	local stack = bodyStack
 	if stack then
 		stack.Padding = UDim.new(0, math.floor(s.pad * 0.6))
 	end
@@ -178,10 +180,12 @@ function PlusCard.build(root: Instance): Frame
 	end)
 	local pad = Instance.new("UIPadding")
 	pad.Parent = w.body
+	bodyPad = pad
 	local stack = Instance.new("UIListLayout")
 	stack.SortOrder = Enum.SortOrder.LayoutOrder
 	stack.HorizontalAlignment = Enum.HorizontalAlignment.Center
 	stack.Parent = w.body
+	bodyStack = stack
 
 	local leadLabel = Instance.new("TextLabel")
 	leadLabel.Name = "Lead"
