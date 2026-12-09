@@ -67,13 +67,14 @@ local function count(map: unknown, skip: string?): number
 end
 
 -- The spa's tier 1 to 3. (issue 2182) With spaTiers on it is the tier ups built, the tier the Build window and the plot
--- show; else the star tier without rareMore's offset (it moves the same thresholds to MORE_TIERS' numbers).
+-- show; else the star tier without rareMore's or payBalance's offset (they move the same thresholds to MORE_TIERS' or
+-- MIX_TIERS' numbers).
 local function plainTier(stars: number, stations: { [string]: boolean }): number
 	if LiveFlags.isOn(SpaTierRules.FLAG) then
 		return SpaTierRules.tier(stations)
 	end
 	return CatRules.tierFor(stars, function(flag: string): boolean
-		return flag ~= CatRules.RARE_MORE_FLAG and LiveFlags.isOn(flag)
+		return flag ~= CatRules.RARE_MORE_FLAG and flag ~= CatRules.BALANCE_FLAG and LiveFlags.isOn(flag)
 	end)
 end
 
