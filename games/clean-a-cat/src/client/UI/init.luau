@@ -619,6 +619,10 @@ function UI.init()
 		frame:GetPropertyChangedSignal("Visible"):Connect(syncControls)
 		frame:GetPropertyChangedSignal("Visible"):Connect(syncWindows)
 	end
+	-- (gamepadNav, issue 2380) windows with a gamepad alone: first button selected, B closes, the gold ring
+	require(script:WaitForChild("GamepadNav")).start(windows, function(name: string)
+		UI.close(name)
+	end)
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. CONTROLS_FLAG)
 		:Connect(syncControls)
 	Recap.onShownChanged(syncControls)
