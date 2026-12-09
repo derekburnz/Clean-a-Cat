@@ -316,6 +316,14 @@ function RewardPop.show(
 		ray.Parent = rays
 	end
 	drawPicture(holder, picture, rarity)
+	if lively then
+		-- (rewardBurst) no purple ink: the item's outline turns raspberry like the title
+		for _, d in holder:GetDescendants() do
+			if d:IsA("UIStroke") and d.Color == Kit.INK then
+				d.Color = RewardBurst.RASPBERRY
+			end
+		end
+	end
 
 	local wide =
 		math.floor((if card then CARD_WIDE elseif lively then LIVELY_WIDE else WIDE) * scale)
