@@ -1816,6 +1816,7 @@ local function showNextToast()
 	local root = label.Parent
 	if pop and root and root:IsA("GuiObject") then
 		label.Visible = false
+		local words = pop -- (rewardBurst) kept narrowed for the closure below
 		local picture = ToastCard.pictureOf(nextToast.text, nextToast.icon)
 		-- (petCard, issue 1748) a crate pet's notice is the pet reveal card: it waits for the roll to finish, so it is
 		-- never hidden under the roll, and it stays until tapped
@@ -1828,7 +1829,7 @@ local function showNextToast()
 			end
 			popShown = true
 			syncControls()
-			closePop = RewardPop.show(root :: GuiObject, pop, picture, function()
+			closePop = RewardPop.show(root :: GuiObject, words, picture, function()
 				popShown = false
 				syncControls()
 				if token == toastToken then
