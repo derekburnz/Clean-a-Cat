@@ -38,6 +38,7 @@ local BellPill = require(script:WaitForChild("BellPill"))
 local Comfort = require(script.Parent:WaitForChild("Comfort"))
 local Icons = require(script:WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
+local PhoneSteps = require(script:WaitForChild("PhoneSteps"))
 local QuestTracker = require(script:WaitForChild("QuestTracker"))
 local StepList = require(script:WaitForChild("StepList"))
 local TipLine = require(script:WaitForChild("TipLine"))
@@ -297,6 +298,19 @@ local function placeMeter()
 	WashMeter.place(top)
 end
 
+-- (phoneSteps, issue 2383) the step line in Roblox's top bar row on a phone when it fits, else 6 px under it
+local function placeSteps()
+	local p, r = pieces, root
+	if p == nil or r == nil then
+		return
+	end
+	local scale, short = screenScale()
+	local at = UDim2.new(0.5, 0, 0, PhoneSteps.lift(p.steps, r, scale, short) or 6)
+	if p.steps.Position ~= at then
+		p.steps.Position = at
+	end
+end
+
 -- Sizes, scale and what shows, from the current coins, stage and screen.
 local function redraw()
 	local p = pieces
@@ -441,6 +455,7 @@ local function redraw()
 	-- (pickTool, issue 1752) while the wash tools show as a row at the bottom, the row has the tray's place
 	p.tray.Visible = washing and not noTray and not ToolRow.shown()
 	WashMeter.set(if on() then meterFraction else nil, meterStep)
+	placeSteps()
 	placeMeter()
 	if current == nil then
 		return
@@ -471,6 +486,7 @@ local function redraw()
 			else WHITE
 		p.ticks[index].Visible = at < current
 		p.ticks[index].TextColor3 = Kit.tick() -- the deeper green with switch hudRead (issue 1462)
+		PhoneSteps.number(pip, at, at < current, size) -- (phoneSteps) the step's number until it is done
 	end
 	for index, slot in p.slots do
 		local at = placeOf[index] or 0
@@ -700,7 +716,10 @@ function HUD.build(rootFrame: Frame)
 	TipLine.build(rootFrame)
 	TipLine.onChanged(redraw)
 	WashMeter.build(rootFrame)
-	steps:GetPropertyChangedSignal("AbsoluteSize"):Connect(placeMeter)
+	steps:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
+		placeSteps() -- (phoneSteps) longer words may no longer fit the top bar row
+		placeMeter()
+	end)
 	steps:GetPropertyChangedSignal("AbsolutePosition"):Connect(placeMeter)
 	StepList.build(rootFrame)
 	StepList.onFlagsChanged(redraw)

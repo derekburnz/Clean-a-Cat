@@ -16,6 +16,10 @@
 -- end. A short cheer pops on the bar itself, in place of the percent, as it fills (issue 542: under the bar it sat
 -- on the cat's ears in the wash view): "Keep going!" at half, "Almost!" at 80 percent and the step's own
 -- word when full ("Squeaky clean!"), each once per step. Reduced Motion (Comfort) shows the cheer without the pop.
+-- With the switch phoneSteps (issue 2383; Derek's phone test: "the actual text inside the bar showing progress feels
+-- off and kinda buggy sometimes also like its stuck as a bubble inside the bar") the cheer is white words with an ink
+-- outline sized to the bar's own box, with no white pill and no pop, and its outline fades with its words, so nothing
+-- is left on the bar after it.
 local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
@@ -24,6 +28,7 @@ local Icons = require(script.Parent:WaitForChild("Icons"))
 local Kit = require(script.Parent.Parent:WaitForChild("Kit"))
 local LiveFlags =
 	require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("LiveFlags"))
+local PhoneSteps = require(script.Parent:WaitForChild("PhoneSteps"))
 
 local WashMeter = {}
 
@@ -104,17 +109,31 @@ local function popCheer(say: string)
 	p.cheer.TextTransparency = 0
 	-- (cheerClear, issue 1931, Derek 2026-12-06: "the text for almost on the bar is hard to read") the cheer is dark
 	-- ink on a white pill, in place of pale gold words with an outline on the bar's colour
-	local clear = LiveFlags.isOn(CLEAR_FLAG)
-	p.cheer.TextColor3 = if clear then Kit.INK else Kit.GOLD_TEXT
+	local steady = PhoneSteps.isOn()
+	local clear = LiveFlags.isOn(CLEAR_FLAG) and not steady
+	p.cheer.TextColor3 = if clear then Kit.INK elseif steady then Kit.WHITE else Kit.GOLD_TEXT
 	p.cheer.BackgroundColor3 = Kit.WHITE
 	p.cheer.BackgroundTransparency = if clear then 0 else 1
 	local edge = p.cheer:FindFirstChildOfClass("UIStroke") :: UIStroke?
 	if edge then
 		edge.Thickness = if clear then 0 else 3
+		edge.Transparency = 0
+	end
+	-- (phoneSteps) the words fill the bar's box right of the badge and stay inside it
+	p.cheer.AutomaticSize = if steady then Enum.AutomaticSize.None else Enum.AutomaticSize.XY
+	p.cheer.Size = if steady
+		then UDim2.fromOffset(WIDTH - TRACK_LEFT - FILL_LEFT - 2 * STROKE, TRACK_HEIGHT - 2)
+		else UDim2.fromOffset(0, 0)
+	p.cheer.Position = UDim2.new(0.5, if steady then FILL_LEFT / 2 else BADGE / 4, 0.5, 0)
+	p.cheer.TextSize = CHEER_TEXT
+	if steady then
+		Kit.shrinkToFit(p.cheer, CHEER_TEXT - 4)
+	else
+		p.cheer.TextScaled = false
 	end
 	p.cheer.Visible = true
 	p.percent.Visible = false
-	if Comfort.reducedMotion() then
+	if Comfort.reducedMotion() or steady then
 		p.cheerScale.Scale = 1
 	else
 		p.cheerScale.Scale = 0.6
@@ -134,6 +153,11 @@ local function popCheer(say: string)
 			return
 		end
 		local fade = TweenService:Create(p.cheer, TweenInfo.new(0.3), { TextTransparency = 1 })
+		local outline = p.cheer:FindFirstChildOfClass("UIStroke") :: UIStroke?
+		if outline and PhoneSteps.isOn() then
+			-- (phoneSteps) the outline fades with the words, so no ink ring is left on the bar
+			TweenService:Create(outline, TweenInfo.new(0.3), { Transparency = 1 }):Play()
+		end
 		fade.Completed:Connect(function()
 			if token == cheerToken then
 				p.cheer.Visible = false
