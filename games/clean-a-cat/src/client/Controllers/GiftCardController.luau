@@ -143,9 +143,19 @@ local function askOnce()
 	if asked or asks == nil or not now.lit or now.claimed then
 		return
 	end
-	local bubble = BubbleRules.get(ASK_ID)
-	if bubble == nil then
+	local found = BubbleRules.get(ASK_ID)
+	if found == nil then
 		return
+	end
+	local bubble: BubbleRules.Bubble = found
+	if LiveFlags.isOn(GiftRules.GONE_FLAG) then
+		-- (noGiftStand, issue 2492) no stand in the spa to talk about: the card itself holds the gift
+		bubble = table.freeze({
+			id = found.id,
+			title = found.title,
+			line = GiftRules.GONE_LINE,
+			showMe = found.showMe,
+		}) :: BubbleRules.Bubble
 	end
 	asked = asks.want(ASK_ID, function()
 		local answered = false
