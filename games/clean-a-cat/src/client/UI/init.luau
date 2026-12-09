@@ -1504,9 +1504,10 @@ function UI.setStore(
 	starter: { price: number?, name: string }?,
 	catPass: boolean,
 	catPassPrice: number?,
-	thankYouPrice: number?
+	thankYouPrice: number?,
+	everyPass: any? -- (allPasses) AllPassesRules.Card
 )
-	ShopWindow.setStore(crates, starter, catPass, catPassPrice, thankYouPrice)
+	ShopWindow.setStore(crates, starter, catPass, catPassPrice, thankYouPrice, everyPass)
 end
 
 -- (codesWalkUp, issue 2335) the Shop's next draw glows tab `id`: the Codes stand opens the Shop on Featured and its
