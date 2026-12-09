@@ -61,6 +61,15 @@ FoamCoat.CAP_SIZE = 0.7 -- cap clumps are smaller, so the head keeps its shape
 FoamCoat.NEAR = 0.6 -- share of each new puff's clumps that pop in round it; the rest follow LatherOrder
 FoamCoat.CASCADE = 0.45 -- seconds the shake's clear takes from the top clump to the lowest
 FoamCoat.BUBBLES = 6
+-- (switch foamTidy, issue 2599) Derek on dev, 2026-12-09: "make the foam bubbles a little smaller for the minigame"
+-- and "because their is more foam now adjust it so the minigame takes a proper amount of time/cleaning each side and
+-- the water gun actually clears better". With the switch on each clump and drifting bubble is TIDY_SIZE as big,
+-- the clumps a touch closer (TIDY_SPACING) so the coat still reads full, and the rinse washes off the clumps nearest
+-- where the water hits now (FoamCoat.sprayed) before any others, so the foam goes where the player aims.
+-- ScrubController's side of it: a wider spray and its pace (RinseRules.TIDY_*).
+FoamCoat.TIDY_FLAG = "foamTidy"
+FoamCoat.TIDY_SIZE = 0.8
+FoamCoat.TIDY_SPACING = 0.9
 FoamCoat.BUBBLE_EVERY = 0.4
 FoamCoat.BUBBLE_SECONDS = 1.2
 local FOLDER = "CleanACat_Fx_FoamCoat"
@@ -97,6 +106,12 @@ function FoamCoat.washScore(height: number, gap: number): number
 	return height - 0.5 * gap
 end
 
+-- (foamTidy) The rinse's order with the switch on: the clump nearest the water first (`dist` studs from the spray's
+-- last hit, in 3D), the higher of two as near first, so the foam clears where it is aimed and runs down from there.
+function FoamCoat.tidyScore(height: number, dist: number): number
+	return 0.15 * height - dist
+end
+
 function FoamCoat.cascade(heights: { number }): { number }
 	local top, low = -math.huge, math.huge
 	for _, y in heights do
@@ -126,6 +141,7 @@ type Coat = {
 }
 local coats: { [Model]: Coat } = {}
 local fitsCache: { [Model]: boolean } = setmetatable({}, { __mode = "k" }) :: any
+local sprays: { [Model]: { point: Vector3, at: number } } = setmetatable({}, { __mode = "k" }) :: any
 
 local function effects(): any
 	return require(script.Parent) :: any -- here, not at load, so the specs can require this module
@@ -320,7 +336,10 @@ local function layout(cat: Model): { Spot }
 	end
 	middle = if bodyCount > 0 then middle / bodyCount else cat:GetPivot().Position
 	local width = FoamCoat.bodyWidth(cat, slabs)
-	local spacing = width * (if high then FoamCoat.SPACING.high else FoamCoat.SPACING.low)
+	local tidy = LiveFlags.isOn(FoamCoat.TIDY_FLAG)
+	local spacing = width
+		* (if high then FoamCoat.SPACING.high else FoamCoat.SPACING.low)
+		* (if tidy then FoamCoat.TIDY_SPACING else 1)
 	local others: { [BasePart]: Box } = {}
 	for _, slab in slabs do
 		others[slab] = boxOf(slab, -0.04) -- a little inside, so clumps on a shared edge stay
@@ -359,7 +378,10 @@ local function layout(cat: Model): { Spot }
 					if rng:NextNumber() > FoamCoat.KEEP then
 						continue -- a gap: fur shows here
 					end
-					local r = step * rng:NextNumber(FoamCoat.ROUND[1], FoamCoat.ROUND[2]) / 2
+					local r = step
+						* rng:NextNumber(FoamCoat.ROUND[1], FoamCoat.ROUND[2])
+						/ 2
+						* (if tidy then FoamCoat.TIDY_SIZE / FoamCoat.TIDY_SPACING else 1)
 					-- (the cap) inset, so no clump hangs over the brow or an ear's edge
 					local insetU = if kind == "Cap" then math.min(r, reachU * 0.5) else 0
 					local insetV = if kind == "Cap" then math.min(r, reachV * 0.5) else 0
@@ -507,7 +529,9 @@ local function bubble(coat: Coat)
 		return
 	end
 	local from = spotAt(list[math.random(#list)])
-	local size = coat.width * (0.05 + math.random() * 0.05)
+	local size = coat.width
+		* (0.05 + math.random() * 0.05)
+		* (if LiveFlags.isOn(FoamCoat.TIDY_FLAG) then FoamCoat.TIDY_SIZE else 1)
 	local ball = Instance.new("Part")
 	ball.Name = BUBBLE_NAME
 	ball.Shape = Enum.PartType.Ball
@@ -711,6 +735,12 @@ function FoamCoat.full(cat: Model)
 	bubbling(cat, coat)
 end
 
+-- (foamTidy) The shower's water hit `cat` at `point` (RinseSpray): the next clumps the rinse washes off are the ones
+-- nearest there.
+function FoamCoat.sprayed(cat: Model, point: Vector3)
+	sprays[cat] = { point = point, at = os.clock() }
+end
+
 function FoamCoat.popped(cat: Model, at: Vector3, left: number)
 	local coat = coats[cat]
 	if coat == nil then
@@ -722,12 +752,21 @@ function FoamCoat.popped(cat: Model, at: Vector3, left: number)
 	end
 	local shown: { Spot } = {}
 	local scores: { [Spot]: number } = {}
+	-- (foamTidy) where the water hits now, when it hit this cat in the last moment
+	local hit = sprays[cat]
+	local water: Vector3? = if hit and LiveFlags.isOn(FoamCoat.TIDY_FLAG) and os.clock() - hit.at < 0.5
+		then hit.point
+		else nil
 	for _, spot in coat.spots do
 		if spot.shown then
 			table.insert(shown, spot)
 			local p = spotAt(spot)
-			local gap = Vector3.new(p.X - at.X, 0, p.Z - at.Z).Magnitude
-			scores[spot] = FoamCoat.washScore(p.Y, gap)
+			if water then
+				scores[spot] = FoamCoat.tidyScore(p.Y, (p - water).Magnitude)
+			else
+				local gap = Vector3.new(p.X - at.X, 0, p.Z - at.Z).Magnitude
+				scores[spot] = FoamCoat.washScore(p.Y, gap)
+			end
 		end
 	end
 	table.sort(shown, function(a: Spot, b: Spot): boolean
