@@ -55,6 +55,8 @@ local GAP = 8
 local GOAL_MIN = 200 -- design px: a goal pill narrower than this shows alone (one goal on a narrow screen)
 local BAR = 8 -- a chip's bar
 local SCROLL_BAR = 6
+local NEW_H = 24 -- design px: the New! chip
+local NEW_ROOM = NEW_H // 2 + 2 -- design px over the top row for its New! chips
 
 local SIZES = {
 	full = {
@@ -500,10 +502,11 @@ local function drawCard(
 	Kit.shrinkToFit(caption, s.cardText)
 	caption.Text = item.name
 	if item.isNew then
+		-- (issue 2398) the chip sits across the card's top edge, above the picture, so "New!" never hides the cat
 		local chip = frame("New", button)
-		chip.AnchorPoint = Vector2.new(0.5, 0)
-		chip.Position = UDim2.new(0.5, 0, 0, 2)
-		chip.Size = UDim2.fromOffset(78, 26)
+		chip.AnchorPoint = Vector2.new(0.5, 0.5)
+		chip.Position = UDim2.fromScale(0.5, 0)
+		chip.Size = UDim2.fromOffset(78, NEW_H) -- half of it reaches up into the gap, never to the caption above
 		chip.BackgroundTransparency = 0
 		chip.BackgroundColor3 = NEW_PINK
 		chip.ZIndex = 4
@@ -544,7 +547,8 @@ local function drawSection(
 	grid.Size = UDim2.new(1, -SCROLL_BAR - 4, 0, 0)
 	grid.AutomaticSize = Enum.AutomaticSize.Y
 	local pad = Instance.new("UIPadding")
-	pad.PaddingTop, pad.PaddingBottom = UDim.new(0, 4), UDim.new(0, 4)
+	-- the top row's New! chips stand half above their cards (issue 2398): room for them under the section's band
+	pad.PaddingTop, pad.PaddingBottom = UDim.new(0, NEW_ROOM), UDim.new(0, 4)
 	pad.PaddingLeft = UDim.new(0, 4)
 	pad.Parent = grid
 	local layout = Instance.new("UIGridLayout")

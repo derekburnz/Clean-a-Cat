@@ -241,4 +241,65 @@ return function()
 			expect(select(1, StoreTabRules.rail(0, 100, 50, 44, 6))).to.equal(1)
 		end)
 	end)
+	describe("StoreTabRules Every Pass (issue 2475, switch allPasses)", function()
+		local function input(every: any): StoreTabRules.Input
+			return {
+				passes = passes,
+				crates = {},
+				starter = { price = 199, name = "Pack" },
+				catPass = false,
+				everyPass = every,
+			}
+		end
+		local saving = { price = 599, each = 945, save = "Save 346 (36%)", owned = false }
+
+		it("has no card without its numbers", function()
+			for _, id in { "Featured", "Passes" } do
+				expect(table.find(keys(StoreTabRules.entries(id, input(nil))), "AllPasses")).to.equal(
+					nil
+				)
+			end
+			expect(table.find(keys(StoreTabRules.featuredLook(input(nil))), "AllPasses")).to.equal(
+				nil
+			)
+		end)
+
+		it("comes right after the pack on Featured and first on Passes, never on Boosts", function()
+			local featured = keys(StoreTabRules.entries("Featured", input(saving)))
+			expect(featured[1]).to.equal("StarterPack")
+			expect(featured[2]).to.equal("AllPasses")
+			local look = keys(StoreTabRules.featuredLook(input(saving)))
+			expect(look[2]).to.equal("AllPasses")
+			expect(keys(StoreTabRules.entries("Passes", input(saving)))[1]).to.equal("AllPasses")
+			expect(table.find(keys(StoreTabRules.entries("Boosts", input(saving))), "AllPasses")).to.equal(
+				nil
+			)
+		end)
+
+		it("carries the real numbers and never a sale price", function()
+			local entry = StoreTabRules.everyPassEntry(input(saving))
+			assert(entry, "a card")
+			expect(entry.kind).to.equal("everypass")
+			expect(entry.was).to.equal(nil) -- no "50% off" tag
+			expect(entry.each).to.equal(945)
+			expect(entry.save).to.equal("Save 346 (36%)")
+			expect(entry.wide).to.equal(true)
+		end)
+
+		it("once owned leaves Featured and says Yours at the end of Passes", function()
+			local owned = { price = 599, owned = true }
+			expect(table.find(keys(StoreTabRules.entries("Featured", input(owned))), "AllPasses")).to.equal(
+				nil
+			)
+			local tab = StoreTabRules.entries("Passes", input(owned))
+			local at = table.find(keys(tab), "AllPasses")
+			assert(at, "still on Passes")
+			expect(tab[at].owned).to.equal(true)
+			for index, entry in tab do
+				if not entry.owned then
+					expect(index < at).to.equal(true) -- with the owned ones, after everything still for sale
+				end
+			end
+		end)
+	end)
 end

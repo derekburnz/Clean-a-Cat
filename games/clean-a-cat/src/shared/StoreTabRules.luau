@@ -18,6 +18,7 @@
 -- never says "buy again", counts buys or runs a clock, and looks the same after a buy.
 --   Codes     the code box; only with the switch codes on (its own build)
 -- Pure, so tests/specs/StoreTabRules.spec.luau covers it.
+local AllPassesRules = require(script.Parent:WaitForChild("AllPassesRules"))
 local Passes = require(script.Parent:WaitForChild("Passes"))
 local ShopViewRules = require(script.Parent:WaitForChild("ShopViewRules"))
 
@@ -62,6 +63,8 @@ export type Entry = {
 	owned: boolean,
 	wide: boolean,
 	locked: boolean?, -- coinSideBySide: greyed, needs 2x first (ShopViewRules.NEEDS)
+	each: number?, -- (allPasses) Every Pass: its passes one by one, struck on its button (never a sale tag)
+	save: string?, -- (allPasses) Every Pass: "Save 346 (36%)", its tag
 }
 
 export type Input = {
@@ -72,7 +75,39 @@ export type Input = {
 	catPassPrice: number?, -- (shopLook) the season's paid track in Robux, when Roblox's price is known
 	thankYouPrice: number?, -- (thankYouItem) the Thank You item's Robux price; nil hides its card
 	buyersFirst: boolean?, -- (featuredBuys) Featured holds only what players buy; Thank You moves to Passes
+	everyPass: AllPassesRules.Card?, -- (allPasses) Every Pass's card; nil hides it
 }
+
+-- (allPasses, issue 2475) Every Pass: one wide card at the top of the Passes tab, and on Featured right after the
+-- Starter Pack while it saves this player Robux (AllPassesRules.card). Its button strikes the real one by one total
+-- and its tag says the saving; never "50% off" or a clock. Bought: "Yours", at the end of the Passes tab.
+StoreTabRules.EVERY_PASS_ICON = "ShopEveryPass" -- Icons: CleanACat_UI_Shop_EveryPass, a gold crown on a cushion
+
+function StoreTabRules.everyPassEntry(input: Input): Entry?
+	local card = input.everyPass
+	if card == nil then
+		return nil
+	end
+	return {
+		kind = "everypass",
+		key = AllPassesRules.KEY,
+		name = AllPassesRules.NAME,
+		icon = StoreTabRules.EVERY_PASS_ICON,
+		price = card.price,
+		was = nil,
+		owned = card.owned,
+		wide = true,
+		each = card.each,
+		save = card.save,
+	}
+end
+
+local function everyPassFeatured(input: Input, out: { Entry })
+	local entry = StoreTabRules.everyPassEntry(input)
+	if entry and not entry.owned then
+		table.insert(out, entry)
+	end
+end
 
 -- Switch featuredBuys (issue 2473, Derek 2026-12-09: "feature the passes that people will actually buy not like thank
 -- you or a plane pass buy image that people can already see when pass is open feature things like the starter pack
@@ -175,6 +210,7 @@ local function featured(input: Input): { Entry }
 			wide = true,
 		})
 	end
+	everyPassFeatured(input, out)
 	for _, card in input.passes do
 		if card.was ~= nil and not card.owned and not card.locked then
 			table.insert(out, passEntry(card))
@@ -233,6 +269,10 @@ function StoreTabRules.entries(id: string, input: Input): { Entry }
 	elseif id == "Passes" or id == "Boosts" then
 		local boosts = id == "Boosts"
 		local out: { Entry } = {}
+		local every = if boosts then nil else StoreTabRules.everyPassEntry(input)
+		if every then
+			table.insert(out, every)
+		end
 		for _, card in input.passes do
 			if (StoreTabRules.BOOSTS[card.key] == true) == boosts then
 				table.insert(out, passEntry(card))
@@ -371,6 +411,7 @@ function StoreTabRules.featuredLook(input: Input): { Entry }
 			wide = true,
 		})
 	end
+	everyPassFeatured(input, out)
 	-- the next coin step: the first of the boosts in shop order not owned
 	for _, card in input.passes do
 		if StoreTabRules.BOOSTS[card.key] and not card.owned and not card.locked then

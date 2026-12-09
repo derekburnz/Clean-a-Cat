@@ -176,6 +176,7 @@ local OTHER_LINES: { [string]: string } = {
 	catpass = "Free and paid rewards",
 	crate = "See the chances first",
 	thankyou = "A gold heart by your name",
+	everypass = "Every pass, now and later", -- (allPasses)
 }
 local function lineOf(entry: StoreTabRules.Entry, isOn: (flag: string) -> boolean): string
 	if entry.kind == "pass" then
@@ -205,10 +206,13 @@ local function tag(
 	sale: boolean?
 ): Frame?
 	local onSale = sale == true and entry.was ~= nil and not entry.owned and not entry.locked
-	local says = if onSale then SALE_WORDS else StoreTabRules.tagOf(entry.key, nil)
-	if says == nil or entry.owned then
+	local found: string? = if onSale
+		then SALE_WORDS
+		else entry.save or StoreTabRules.tagOf(entry.key, nil)
+	if found == nil or entry.owned then
 		return nil
 	end
+	local says: string = found
 	local chip = frame(if onSale then "Sale" else "Tag", parent)
 	chip.AutomaticSize = Enum.AutomaticSize.X
 	chip.Size = UDim2.fromOffset(0, size + 8)
@@ -466,7 +470,7 @@ local function small(
 	local tagWords = if entry.owned
 		then nil
 		elseif entry.was and not entry.locked then SALE_WORDS
-		else StoreTabRules.tagOf(entry.key, nil)
+		else entry.save or StoreTabRules.tagOf(entry.key, nil)
 	local textNeed = math.max(
 		measure(entry.name, s.name),
 		if tagWords then measure(tagWords, s.tag) + 16 else 0
@@ -477,9 +481,11 @@ local function small(
 	)
 	local top = frame("Top", c)
 	top.Size = UDim2.new(1, 0, 0, picSide)
-	local pic = tile(entry, top, picSide, s.tag - 2, false)
+	tile(entry, top, picSide, s.tag - 2, false)
 	if entry.kind == "pass" then
-		ctx.info(entry, pic)
+		-- (issue 2398) the "i" hangs on the row's top right corner: on a phone the picture is small and the dot on its
+		-- corner hid a fifth of it
+		ctx.info(entry, top)
 	end
 	local right = frame("Right", top)
 	right.Position = UDim2.fromOffset(picSide + 8, 0)

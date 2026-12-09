@@ -434,6 +434,13 @@ local Cues: { [string]: Cue } = {
 		volume = 0.5,
 		voices = 1,
 	},
+	-- synth: assets/clean-a-cat/audio/synth/xmas_music.py, public domain carols in new arrangements (issue 2513).
+	-- The "outdoor" playlist (Playlist.luau, switch xmasMusic). Ids fill in after the upload under the group; until
+	-- then the outdoor list falls back to the spa songs.
+	xmasBells = { ids = {}, group = "Music", volume = 0.5, voices = 1 }, -- CleanACat_Music_XmasBells, Jingle Bells
+	xmasHalls = { ids = {}, group = "Music", volume = 0.5, voices = 1 }, -- CleanACat_Music_XmasHalls, Deck the Halls
+	xmasWish = { ids = {}, group = "Music", volume = 0.5, voices = 1 }, -- CleanACat_Music_XmasWish, We Wish You...
+	xmasNight = { ids = {}, group = "Music", volume = 0.5, voices = 1 }, -- CleanACat_Music_XmasNight, Silent Night
 }
 
 return Cues
