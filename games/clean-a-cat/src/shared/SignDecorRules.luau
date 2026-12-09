@@ -18,7 +18,8 @@ SignDecorRules.ATTRIBUTE = "SignDecor" -- Player attribute: the trim ids, comma 
 SignDecorRules.ASSET_PREFIX = "CleanACat_Decor_Sign"
 SignDecorRules.MODEL = "SignDecor" -- the name a placed trim gets on the client
 -- Every trim, in the order they are listed and drawn: the upgrade's first, then the winter looks'.
-SignDecorRules.IDS = table.freeze({ "Flowers", "Neon", "Gold", "Wreath", "Lights", "Icicles", "Pine" }) :: { string }
+SignDecorRules.IDS =
+	table.freeze({ "Flowers", "Neon", "Gold", "Wreath", "Lights", "Icicles", "Pine" }) :: { string }
 -- A Winter Bells look (ChristmasRules id) to the trim it puts on the sign.
 SignDecorRules.LOOKS = table.freeze({
 	Wreath = "Wreath",

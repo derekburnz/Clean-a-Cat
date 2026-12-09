@@ -135,7 +135,10 @@ function SignDecorController.Start()
 	end
 	local function watchPlots(folder: Instance)
 		folder.DescendantAdded:Connect(function(descendant: Instance)
-			if descendant.Name == SCREEN_NAME and descendant:FindFirstAncestor(SpaLayout.RING_NAME) ~= nil then
+			if
+				descendant.Name == SCREEN_NAME
+				and descendant:FindFirstAncestor(SpaLayout.RING_NAME) ~= nil
+			then
 				refreshSoon()
 			end
 		end)

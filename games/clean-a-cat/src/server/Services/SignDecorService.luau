@@ -87,7 +87,8 @@ function SignDecorService.Start()
 		end
 	end)
 	for _, flag in { SignDecorRules.FLAG, ChristmasRules.FLAG, CollectionRules.FLAG } do
-		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag):Connect(refreshAll)
+		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
+			:Connect(refreshAll)
 	end
 	for _, player in Players:GetPlayers() do
 		watch(player)
