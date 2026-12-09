@@ -30,6 +30,7 @@ local PassWearRules = require(Shared:WaitForChild("PassWearRules"))
 local SaveSchema = require(Shared:WaitForChild("SaveSchema"))
 local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
 
+local CounterGrowService = require(script.Parent:WaitForChild("CounterGrowService"))
 local DataService = require(script.Parent:WaitForChild("DataService"))
 local NetService = require(script.Parent:WaitForChild("NetService"))
 local StationService = require(script.Parent:WaitForChild("StationService"))
@@ -81,6 +82,14 @@ local function drawTheme(player: Player, item: string?)
 	clearTheme(player)
 	local assets = ReplicatedStorage:FindFirstChild("Assets")
 	local asset = if assets then assets:FindFirstChild(name :: string) else nil
+	-- (switch counterWall, issue 2579) a theme made for the plot's own counter has a twin for the wall counter,
+	-- named <name>Wall (the gingerbread fronts); every other theme has none and stands as it is
+	local wallTwin = if assets and SpaLayout.counterWall()
+		then assets:FindFirstChild((name :: string) .. "Wall")
+		else nil
+	if wallTwin and wallTwin:IsA("Model") then
+		asset = wallTwin
+	end
 	if asset == nil or not asset:IsA("Model") then
 		return -- a build with no such model: nothing is drawn, and the pick stays saved
 	end
@@ -108,6 +117,9 @@ local function drawTheme(player: Player, item: string?)
 	model:PivotTo(at)
 	model.Parent = plot
 	themes[player] = model
+	if wallTwin then
+		CounterGrowService.refresh(player) -- its fronts of places not bought yet go away with those places
+	end
 end
 
 -- Shows what `pass` has on: the pets' outfit, the plot's theme and the window's state. Nothing with the switch off.
