@@ -1,0 +1,81 @@
+--!strict
+-- CoinBoostController: the coin boost button in the HUD's quick menu (switch coinBoostButton, issue 2358;
+-- CoinBoostViewRules). It reads what the Shop reads (the pass prices on ReplicatedStorage, the player's own pass
+-- attributes), the tutorial's end (TutorialDone) and how long this session has run, and tells the HUD whether the
+-- button shows and which pass it shows: 2x Coins, then 3x, then 4x, then nothing. A tap opens the Shop on that pass's
+-- card; the Shop's own Buy sends RequestPass, where the server checks everything again before Roblox's prompt. Nothing
+-- opens by itself and nothing here fires a remote.
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local CoinBoostViewRules = require(Shared:WaitForChild("CoinBoostViewRules"))
+local CoinOfferRules = require(Shared:WaitForChild("CoinOfferRules"))
+local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+local Passes = require(Shared:WaitForChild("Passes"))
+local SaleRules = require(Shared:WaitForChild("SaleRules"))
+local ShopViewRules = require(Shared:WaitForChild("ShopViewRules"))
+
+local UI = require(script.Parent.Parent:WaitForChild("UI"))
+
+local CoinBoostController = {}
+
+local player = Players.LocalPlayer
+local started = os.clock()
+local shownKey: string? = nil
+
+local function price(key: string): unknown
+	return ReplicatedStorage:GetAttribute(Passes.PRICE_PREFIX .. key)
+end
+
+local function owns(key: string): boolean
+	return player:GetAttribute(Passes.ATTRIBUTE_PREFIX .. key) == true
+end
+
+local function refresh()
+	local boost = CoinBoostViewRules.boost(
+		price,
+		owns,
+		LiveFlags.isOn,
+		player:GetAttribute(CoinBoostViewRules.READY_ATTRIBUTE) == true,
+		os.clock() - started
+	)
+	shownKey = if boost then boost.key else nil
+	UI.setCoinBoost(boost)
+end
+
+function CoinBoostController.Init(_controllers: { [string]: any }) end
+
+function CoinBoostController.Start()
+	UI.onCoinBoost(function()
+		local key = shownKey
+		if key and LiveFlags.isOn(CoinBoostViewRules.FLAG) then
+			UI.open(ShopViewRules.WINDOW)
+			UI.showShopInfo(key)
+		end
+	end)
+	for _, flag in
+		{
+			CoinBoostViewRules.FLAG,
+			CoinOfferRules.FLAG,
+			Passes.FLAG,
+			Passes.LADDER_FLAG,
+			Passes.QUAD_FLAG,
+			Passes.SIDE_FLAG,
+			SaleRules.FLAG,
+		}
+	do
+		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
+			:Connect(refresh)
+	end
+	for _, key in CoinBoostViewRules.RUNGS do
+		ReplicatedStorage:GetAttributeChangedSignal(Passes.PRICE_PREFIX .. key):Connect(refresh)
+		player:GetAttributeChangedSignal(Passes.ATTRIBUTE_PREFIX .. key):Connect(refresh)
+	end
+	player:GetAttributeChangedSignal(CoinBoostViewRules.READY_ATTRIBUTE):Connect(refresh)
+	-- the first minutes pass with nothing to show; look again once they have
+	task.delay(CoinBoostViewRules.HIDE_SECONDS + 1, refresh)
+	refresh()
+end
+
+return CoinBoostController

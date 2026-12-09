@@ -59,13 +59,16 @@ Icons.IMAGES = {
 	Quests = "rbxassetid://80864490324180", -- a clipboard with a tick
 	-- (townMap, issue 2047) the town map card: Model-Agent's top down town picture (1024 px, north up) and the six
 	-- station pins, group uploads 2026-12-08 (shared folder Review-QA-Agent/upload-ids-2026-12-08b.txt)
-	TownMap = "rbxassetid://129763686996195",
-	TownPinLeaderboards = "rbxassetid://107863234098176",
-	TownPinStall = "rbxassetid://138250872035665",
-	TownPinEventBooth = "rbxassetid://83199591920928",
-	TownPinCodes = "rbxassetid://92742697052212",
-	TownPinBoard = "rbxassetid://101551842850931",
-	TownPinGift = "rbxassetid://129309061364667",
+	TownMap = "rbxassetid://85277632935371",
+	-- (issue 2403) the new town ring and its winter look, and the pins drawn from each stand's new model (TownPinGift:
+	-- the group reward stand at Spot_Gift); group upload run 48297958839, gate PR 2458
+	TownMapWinter = "rbxassetid://100556451601495", -- while the winter town stands
+	TownPinLeaderboards = "rbxassetid://90693874360503",
+	TownPinStall = "rbxassetid://126398733956785",
+	TownPinEventBooth = "rbxassetid://93385685102911",
+	TownPinCodes = "rbxassetid://91224893098737",
+	TownPinBoard = "rbxassetid://122288092954762",
+	TownPinGift = "rbxassetid://125038818381841",
 	TownPinFeedback = "", -- (feedbackMailbox) no picture yet, so its stand-in (a mailbox) draws
 	Home = "rbxassetid://121229482717924", -- the Home button's butter house (group upload 2026-12-09, issue 2131)
 	-- (profile, issue 2192) the Profile button: the player's own avatar face (Icons.draw: Roblox's thumbnail
@@ -630,6 +633,12 @@ local STAND_INS: { [string]: StandIn } = {
 	Build = { glyph = "🔨", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	-- (townMap) the map button and the trips, until their own pictures land
 	TownMap = { glyph = "🗺️", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
+	TownMapWinter = {
+		glyph = "🗺️",
+		fill = Color3.fromHex("FFFFFF"),
+		round = true,
+		bare = true,
+	},
 	Home = { glyph = "🏠", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	Profile = { glyph = "🙂", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	TownPinLeaderboards = {

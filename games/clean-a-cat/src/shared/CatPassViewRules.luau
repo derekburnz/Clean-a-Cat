@@ -33,6 +33,7 @@ export type Cell = {
 	says: string, -- the whole reward in words, for the tile's hint
 	wearKind: string?, -- (switch passWear) "outfit" or "theme" when the reward is one the player can put on
 	wearItem: string?, -- and its id (PassWearRules.ITEMS)
+	pet: string?, -- (catPassInfo, issue 2315) the season pet a level 30 reward gives: its tile shows the pet's face
 }
 
 export type Column = {
@@ -109,6 +110,7 @@ local function cell(reward: CatPassRules.Reward, state: string, isOn: IsOn?): Ce
 		says = CatPassViewRules.says(reward, isOn),
 		wearKind = if wearable then reward.kind else nil,
 		wearItem = if wearable then item else nil,
+		pet = if reward.kind == "pet" then item else nil,
 	}
 end
 
