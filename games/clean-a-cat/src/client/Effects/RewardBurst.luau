@@ -68,7 +68,7 @@ local function hintSeen(hint: TextLabel?, seen: number)
 		return
 	end
 	hint.TextTransparency = 1 - seen * 0.85
-	local line = hint:FindFirstChildOfClass("UIStroke")
+	local line = hint:FindFirstChildOfClass("UIStroke") :: UIStroke?
 	if line then
 		line.Transparency = 1 - seen
 	end
@@ -78,7 +78,7 @@ local function settle(parts: Parts)
 	parts.cardScale.Scale = 1
 	parts.itemScale.Scale = 1
 	parts.item.Rotation = 0
-	local raysScale = parts.rays:FindFirstChildOfClass("UIScale")
+	local raysScale = parts.rays:FindFirstChildOfClass("UIScale") :: UIScale?
 	if raysScale then
 		raysScale.Scale = 1
 	end
@@ -189,7 +189,7 @@ function RewardBurst.play(parts: Parts): () -> ()
 		settle(parts)
 		return function() end
 	end
-	local raysScale = parts.rays:FindFirstChildOfClass("UIScale")
+	local raysScale = parts.rays:FindFirstChildOfClass("UIScale") :: UIScale?
 	if raysScale == nil then
 		local made = Instance.new("UIScale")
 		made.Parent = parts.rays

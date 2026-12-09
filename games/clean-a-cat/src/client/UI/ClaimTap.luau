@@ -20,8 +20,8 @@ local function watch(object: Instance)
 		return
 	end
 	local button: GuiButton? = if object:IsA("GuiButton")
-		then object
-		else object:FindFirstAncestorWhichIsA("GuiButton")
+		then object :: GuiButton
+		else object:FindFirstAncestorWhichIsA("GuiButton") :: GuiButton?
 	if button == nil or watched[button] then
 		return
 	end

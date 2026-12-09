@@ -286,7 +286,7 @@ function RewardPop.show(
 		glow.Size = UDim2.fromScale(1.5 / LIVELY_ROOM, 1.5 / LIVELY_ROOM)
 		glow.BackgroundColor3 = RewardBurst.RIM
 		glow.BackgroundTransparency = 0.6
-		local inner = glow:Clone()
+		local inner = glow:Clone() :: Frame
 		inner.Name = "GlowInner"
 		inner.Size = UDim2.fromScale(1.18 / LIVELY_ROOM, 1.18 / LIVELY_ROOM)
 		inner.BackgroundColor3 = RewardBurst.PINK_SOFT
@@ -382,7 +382,7 @@ function RewardPop.show(
 		local plain: { TextLabel? } = { title, subLabel, hintLabel }
 		for _, label in plain do
 			if label then
-				local line = label:FindFirstChildOfClass("UIStroke")
+				local line = label:FindFirstChildOfClass("UIStroke") :: UIStroke?
 				if line then
 					line.Color = RewardBurst.CARD
 				end
