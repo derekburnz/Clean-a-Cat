@@ -66752,9 +66752,9 @@
    "CleanACat_Cat_Moonstag_Prop2",
    "CleanACat_Cat_Moonstag_Grove_Glow"
   ],
-  "triangles": 1776,
+  "triangles": 1808,
   "budget": 2100,
-  "parts": 103,
+  "parts": 107,
   "size_studs": {
    "x": 1.36,
    "y": 1.97,
@@ -66869,10 +66869,10 @@
     "back to back": 3
    },
    "checks": {
-    "budget": "1776/2100 tris",
+    "budget": "1808/2100 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "1138 faces on swatch centers",
+    "uv": "1146 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=-0.00 (want 0)",
     "centered": "footprint center x=0.00 y=-0.00",
@@ -66929,9 +66929,9 @@
    "CleanACat_Cat_Moonstag_Dirty_Prop2",
    "CleanACat_Cat_Moonstag_Dirty_Grove_Glow"
   ],
-  "triangles": 2902,
+  "triangles": 2934,
   "budget": 4300,
-  "parts": 173,
+  "parts": 177,
   "size_studs": {
    "x": 1.36,
    "y": 2.03,
@@ -67083,10 +67083,10 @@
     "back to back": 18
    },
    "checks": {
-    "budget": "2902/4300 tris",
+    "budget": "2934/4300 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "1817 faces on swatch centers",
+    "uv": "1825 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=-0.00 (want 0)",
     "centered": "footprint center x=0.00 y=0.03",
@@ -67134,9 +67134,9 @@
    "CleanACat_Cat_Moonstag_Dirty_Loaf_Tail",
    "CleanACat_Cat_Moonstag_Dirty_Loaf_Mud15"
   ],
-  "triangles": 2402,
+  "triangles": 2434,
   "budget": 3700,
-  "parts": 156,
+  "parts": 160,
   "size_studs": {
    "x": 1.36,
    "y": 2.35,
@@ -67257,10 +67257,10 @@
     "back to back": 19
    },
    "checks": {
-    "budget": "2402/3700 tris",
+    "budget": "2434/3700 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "1488 faces on swatch centers",
+    "uv": "1496 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=0.00 (want 0)",
     "centered": "footprint center x=0.00 y=-0.37",
@@ -67345,9 +67345,9 @@
    "CleanACat_Cat_Moonstag_Dirty_Sit_Prop2",
    "CleanACat_Cat_Moonstag_Dirty_Sit_Grove_Glow"
   ],
-  "triangles": 4450,
+  "triangles": 4482,
   "budget": 5200,
-  "parts": 223,
+  "parts": 227,
   "size_studs": {
    "x": 1.43,
    "y": 1.24,
@@ -67507,17 +67507,18 @@
     "pivot off the floor": 1
    },
    "checks": {
-    "budget": "4450/5200 tris",
+    "budget": "4482/5200 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "2873 faces on swatch centers",
+    "uv": "2881 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=-0.01 (want 0)",
     "centered": "footprint center x=0.12 y=-0.02",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
    }
-  }
+  },
+  "preview": "docs/concepts/clean-a-cat/previews/CleanACat_Cat_Moonstag_Dirty_Sit.png"
  },
  {
   "name": "CleanACat_Cat_Moonstag_Loaf",
@@ -67537,9 +67538,9 @@
    "CleanACat_Cat_Moonstag_Loaf_Paws",
    "CleanACat_Cat_Moonstag_Loaf_Tail"
   ],
-  "triangles": 1620,
+  "triangles": 1652,
   "budget": 2600,
-  "parts": 98,
+  "parts": 102,
   "size_studs": {
    "x": 1.36,
    "y": 2.35,
@@ -67648,10 +67649,10 @@
     "back to back": 2
    },
    "checks": {
-    "budget": "1620/2600 tris",
+    "budget": "1652/2600 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "1040 faces on swatch centers",
+    "uv": "1048 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=0.00 (want 0)",
     "centered": "footprint center x=0.00 y=-0.37",
@@ -67680,9 +67681,9 @@
    "CleanACat_Cat_Moonstag_Sit_Prop2",
    "CleanACat_Cat_Moonstag_Sit_Grove_Glow"
   ],
-  "triangles": 1608,
+  "triangles": 1640,
   "budget": 2100,
-  "parts": 89,
+  "parts": 93,
   "size_studs": {
    "x": 1.4,
    "y": 1.24,
@@ -67789,10 +67790,10 @@
     "back to back": 1
    },
    "checks": {
-    "budget": "1608/2100 tris",
+    "budget": "1640/2100 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "1054 faces on swatch centers",
+    "uv": "1062 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=0.00 (want 0)",
     "centered": "footprint center x=0.10 y=-0.02",
@@ -67819,7 +67820,7 @@
    "CleanACat_Cat_Moonstag_Sit_Lite_Prop",
    "CleanACat_Cat_Moonstag_Sit_Lite_Prop2"
   ],
-  "triangles": 1216,
+  "triangles": 1168,
   "budget": 2100,
   "parts": 58,
   "size_studs": {
@@ -67926,10 +67927,10 @@
    ],
    "qa_accepted": {},
    "checks": {
-    "budget": "1216/2100 tris",
+    "budget": "1168/2100 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "770 faces on swatch centers",
+    "uv": "728 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=0.00 (want 0)",
     "centered": "footprint center x=0.13 y=-0.02",
@@ -134878,7 +134879,7 @@
     "material": "one material (CleanACat_Palette)",
     "uv": "1430 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
-    "pivot": "floor at z=0.34 (want 0)",
+    "pivot": "floor at z=0.84 (want 0)",
     "centered": "footprint center x=-9.15 y=-1.52",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"

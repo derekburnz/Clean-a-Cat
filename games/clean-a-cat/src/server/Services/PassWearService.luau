@@ -38,6 +38,8 @@ local Telemetry = require(script.Parent:WaitForChild("Telemetry"))
 
 local PassWearService = {}
 
+local FLOOR_FLAG = "themeFloor"
+
 local themes: { [Player]: Model } = {} -- the theme model standing in each player's plot
 
 local function on(): boolean
@@ -101,6 +103,12 @@ local function drawTheme(player: Player, item: string?)
 		at = SpaLayout.slotSpot(PassWearRules.THEME_SPOT, slot)
 	else
 		return
+	end
+	-- (switch themeFloor, issue 2613) a theme is built in the plot's frame, from the plot's pivot; the spot is on the
+	-- floor, FloorHeight over that pivot, so the theme stood that much too high
+	local floor = plot:GetAttribute("FloorHeight")
+	if LiveFlags.isOn(FLOOR_FLAG) and type(floor) == "number" then
+		at *= CFrame.new(0, -floor, 0)
 	end
 	local model = (asset :: Model):Clone() :: Model
 	model.Name = PassWearRules.THEME_MODEL

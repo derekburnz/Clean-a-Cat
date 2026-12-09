@@ -5,20 +5,22 @@ return function()
 	local BuildRules = require(Shared:WaitForChild("BuildRules"))
 
 	describe("BuilderAwayRules.busy", function()
-		it("is false with no builds and nothing waiting, also for a damaged save", function()
-			expect(BuilderAwayRules.busy({}, nil)).to.equal(false)
-			expect(BuilderAwayRules.busy(nil, nil)).to.equal(false)
-			expect(BuilderAwayRules.busy("junk", { Nope = "x" })).to.equal(false)
+		it("is false with no builds, also for a damaged save", function()
+			expect(BuilderAwayRules.busy({}, true)).to.equal(false)
+			expect(BuilderAwayRules.busy(nil, true)).to.equal(false)
+			expect(BuilderAwayRules.busy("junk", true)).to.equal(false)
 		end)
 
-		it("is true while a build runs", function()
+		it("is true while a station build runs", function()
 			local s: BuildRules.State = { coins = 100, stations = {}, builds = {} }
 			BuildRules.start(s, "BrushTable", 1000)
-			expect(BuilderAwayRules.busy(s.builds, nil)).to.equal(true)
+			expect(BuilderAwayRules.busy(s.builds, false)).to.equal(true)
 		end)
 
-		it("is true while a finished build waits for its tap", function()
-			expect(BuilderAwayRules.busy({}, { BrushTable = 1000 })).to.equal(true)
+		it("counts a room build only under tubBuilds, as his Building mark does", function()
+			local builds = { room = { item = "VipRoom", endsAt = 2000 } }
+			expect(BuilderAwayRules.busy(builds, false)).to.equal(false)
+			expect(BuilderAwayRules.busy(builds, true)).to.equal(true)
 		end)
 	end)
 

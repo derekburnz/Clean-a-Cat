@@ -105,4 +105,20 @@ function CounterCardRules.matName(place: unknown): string?
 	return `{CounterCardRules.MAT_PREFIX}{place}`
 end
 
+-- (issue 2614) How the name of place `place`'s mat ends on every plot and on the wall counter
+-- ("CleanACat_Area_SpaPlotInside_CounterMat3", "CleanACat_Area_SpaCounterWall_CounterMat3"): matName is the big
+-- plot's only, so the walk-in spa's mats were never found. Nil for a place that is not a whole number from 1.
+function CounterCardRules.matSuffix(place: unknown): string?
+	if type(place) ~= "number" or place < 1 or place % 1 ~= 0 then
+		return nil
+	end
+	return `_CounterMat{place}`
+end
+
+-- Whether a part called `name` is place `place`'s mat.
+function CounterCardRules.isMat(name: string, place: unknown): boolean
+	local suffix = CounterCardRules.matSuffix(place)
+	return suffix ~= nil and string.sub(name, -#suffix) == suffix
+end
+
 return table.freeze(CounterCardRules)

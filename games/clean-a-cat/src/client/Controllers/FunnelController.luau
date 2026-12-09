@@ -20,6 +20,8 @@ local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local LeaveRules = require(Shared:WaitForChild("LeaveRules"))
+local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
 local StarterViewRules = require(Shared:WaitForChild("StarterViewRules"))
 local TelemetryRules = require(Shared:WaitForChild("TelemetryRules"))
@@ -112,8 +114,9 @@ end
 -- (washFunnelV2, issue 2155) The wash steps only this device sees, for wash_v2: foamed and rinsed when the lather or
 -- rinse bar fills (ScrubController.meterChanged, switch washMeter), recap_closed when the recap card closes. Each
 -- once per bar: a bar that fills again in the same wash (a shake holds it full) is not sent twice. The server keeps
--- a report only once its own scrub (or pay) is in the try.
-local BAR_STEPS: { [string]: string } = { lather = "foamed", rinse = "rinsed" }
+-- a report only once its own scrub (or pay) is in the try. (leaveTrack, issue 2634) The claws and perfume bars report
+-- clipped and perfumed the same way, for wash_v3 (LeaveRules.BAR_STEPS); a server without them drops the report.
+local BAR_STEPS = LeaveRules.BAR_STEPS
 local scrub: any = nil
 local recap: any = nil
 
@@ -137,6 +140,61 @@ local function reportWashV2()
 			Remotes.event("ReportStep"):FireServer(TelemetryRules.WASH_V2, "recap_closed")
 		end)
 	end
+end
+
+-- (leaveTrack, issue 2634) The wash step this device is on (LeaveRules.washAt, from the step bar and the wash meter)
+-- and the window it has open, each sent when it changes, at most once per REPORT_DELAY, so the server can say what a
+-- player was doing as they left (session_end). Nothing is sent with the switch off.
+local function reportWhere()
+	local stage: string? = nil
+	local meter: string? = nil
+	local window = "none"
+	local sentWash = "none"
+	local sentWindow = "none"
+	local queued = false
+	local function flush()
+		queued = false
+		if not LiveFlags.isOn(LeaveRules.FLAG) then
+			return
+		end
+		local wash = LeaveRules.washAt(stage, meter)
+		if wash ~= sentWash then
+			sentWash = wash
+			Remotes.event("ReportStep"):FireServer("wash_at", wash)
+		end
+		if window ~= sentWindow then
+			sentWindow = window
+			Remotes.event("ReportStep"):FireServer("window_at", window)
+		end
+	end
+	local function changed()
+		if not queued then
+			queued = true
+			task.delay(LeaveRules.REPORT_DELAY, flush)
+		end
+	end
+	if scrub then
+		scrub.stageChanged:Connect(function(now: string?)
+			stage = now
+			changed()
+		end)
+		scrub.meterChanged:Connect(function(_fill: number?, step: string?)
+			if step ~= meter then
+				meter = step
+				changed()
+			end
+		end)
+	end
+	UI.onOpened(function(name: string)
+		window = LeaveRules.window(name)
+		changed()
+	end)
+	UI.onWindowsChanged(function(open: boolean)
+		if not open then
+			window = "none"
+			changed()
+		end
+	end)
 end
 
 -- (starterFunnel, issue 2155) starter_v1's info_viewed: the pack's window still open STARTER_INFO_SECONDS after it
@@ -168,6 +226,7 @@ function FunnelController.Start()
 	task.spawn(reportWashClean)
 	task.spawn(reportWashScrubbed)
 	reportWashV2()
+	reportWhere()
 	reportStarterInfo()
 	UI.onShopUse(function(use: string)
 		Remotes.event("ReportStep"):FireServer("shop", use)
