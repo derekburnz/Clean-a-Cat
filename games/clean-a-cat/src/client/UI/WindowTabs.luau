@@ -174,6 +174,7 @@ local function tabButton(
 	button.Text = ""
 	button.ZIndex = 21
 	button:SetAttribute("Says", tab.window)
+	button:SetAttribute("WindowTab", true) -- GamepadNav.TAB: never the first selection (issue 2666)
 	-- the round face: the button itself, or (windowFit) a smaller circle inside a see-through 44 px button
 	local face: GuiObject = button
 	if reach then
@@ -267,6 +268,7 @@ local function rowPill(
 	button.Size = UDim2.fromOffset(0, math.max(high, reach))
 	button.ZIndex = 21
 	button:SetAttribute("Says", tab.window)
+	button:SetAttribute("WindowTab", true) -- GamepadNav.TAB: never the first selection (issue 2666)
 	local center = Instance.new("UIListLayout")
 	center.FillDirection = Enum.FillDirection.Horizontal
 	center.VerticalAlignment = Enum.VerticalAlignment.Center

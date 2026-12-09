@@ -29,6 +29,9 @@ local GamepadNav = {}
 
 GamepadNav.FLAG = "gamepadNav"
 GamepadNav.FIRST = "GamepadFirst" -- attribute: true on the button a window wants selected first
+-- attribute: true on a window tab (UI/WindowTabs). Never selected first: the tabs are rebuilt as a window opens, so a
+-- tab picked then was gone a moment later and nothing stayed selected (issue 2666, windowTabRow)
+GamepadNav.TAB = "WindowTab"
 GamepadNav.ACTION = "CleanACat_GamepadBack"
 GamepadNav.RING = Color3.fromRGB(255, 196, 46) -- Kit.GOLD's warm yellow
 GamepadNav.RING_PX = 4
@@ -65,7 +68,12 @@ function GamepadNav.firstButton(window: GuiObject): GuiObject?
 	for _, item in window:GetDescendants() do
 		if item:IsA("GuiButton") then
 			local button = item :: GuiButton
-			if button.Selectable and button.Active ~= false and showing(button, window) then
+			if
+				button.Selectable
+				and button.Active ~= false
+				and button:GetAttribute(GamepadNav.TAB) ~= true
+				and showing(button, window)
+			then
 				local at, size = button.AbsolutePosition, button.AbsoluteSize
 				table.insert(found, button)
 				table.insert(boxes, {
