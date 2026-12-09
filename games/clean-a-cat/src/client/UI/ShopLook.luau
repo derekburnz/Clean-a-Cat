@@ -206,10 +206,13 @@ local function tag(
 	sale: boolean?
 ): Frame?
 	local onSale = sale == true and entry.was ~= nil and not entry.owned and not entry.locked
-	local says = if onSale then SALE_WORDS else entry.save or StoreTabRules.tagOf(entry.key, nil)
-	if says == nil or entry.owned then
+	local found: string? = if onSale
+		then SALE_WORDS
+		else entry.save or StoreTabRules.tagOf(entry.key, nil)
+	if found == nil or entry.owned then
 		return nil
 	end
+	local says: string = found
 	local chip = frame(if onSale then "Sale" else "Tag", parent)
 	chip.AutomaticSize = Enum.AutomaticSize.X
 	chip.Size = UDim2.fromOffset(0, size + 8)
