@@ -20,6 +20,12 @@
 --                                           the coat, `along` (0 to 1) the sweep; pure, for the specs
 --   BrushShine.tint(dry, keep, shine)       a part's colour: its dry colour darkened to `keep`, lifted by `shine`
 --
+-- (switch grimeCoat, issue 2600) Effects/GrimeCoat lays a grimy film under the wet look, as the scrub takes it off:
+--   BrushShine.coatOf(cat)                  the coat map handed to track (dry colours), or nil when not tracked
+--   BrushShine.setGrime(cat, amounts, mud)  each part `amounts[part]` (0 to 1) of the way to `mud[part]` at full film
+--   BrushShine.setGrimeShare(cat, share)    how much of the film is left (1 to 0); eases there over GRIME_SECONDS
+--   BrushShine.grimeAt(from, to, since) -> number   pure: the share `since` seconds into an ease from `from` to `to`
+--
 -- (issue 1731, the Effects half; Derek 2026-12-04: "make it so the certain parts they brush do that shine and are done
 -- until they do enough of them") Gameplay's brush rules pick the parts of the coat to brush and call these, behind
 -- their own switch; nothing here runs until they do:
@@ -65,7 +71,14 @@ type Entry = {
 	dirty: boolean, -- colours to write this frame
 	cue: { [BasePart]: boolean }, -- (issue 1731) parts still to brush, glimmering
 	doneAt: { [BasePart]: number }, -- (issue 1731) parts brushed, and when
+	grime: { [BasePart]: number }?, -- (grimeCoat) each part's share of the way to its mud colour at the full film
+	grimeTo: { [BasePart]: Color3 }?,
+	grimeFrom: number, -- the film's share easing from this
+	grimeTarget: number, -- to this
+	grimeSince: number, -- since this os.clock()
 }
+
+BrushShine.GRIME_SECONDS = 0.35
 
 local entries: { [Model]: Entry } = {}
 local connection: RBXScriptConnection? = nil
@@ -101,6 +114,14 @@ function BrushShine.flash(since: number): number
 		+ (BrushShine.DONE.flash - BrushShine.DONE.gleam) * (1 - u) * (1 - u)
 end
 
+function BrushShine.grimeAt(from: number, to: number, since: number): number
+	if since >= BrushShine.GRIME_SECONDS or since < 0 then
+		return to
+	end
+	local u = since / BrushShine.GRIME_SECONDS
+	return from + (to - from) * (1 - (1 - u) * (1 - u))
+end
+
 function BrushShine.tint(dry: Color3, keep: number, shine: number): Color3
 	local base = Color3.new(dry.R * keep, dry.G * keep, dry.B * keep)
 	if shine <= 0 then
@@ -126,7 +147,22 @@ local function write(cat: Model, entry: Entry, now: number)
 	local still = Effects.reducedMotion()
 	local glimmer = if next(entry.cue) then BrushShine.pulse(now, still) else 0
 	local flashing = false
-	for part, dry in entry.coat do
+	local grime, grimeTo = entry.grime, entry.grimeTo
+	local film = 0
+	if grime and grimeTo then
+		local since = now - entry.grimeSince
+		film = BrushShine.grimeAt(entry.grimeFrom, entry.grimeTarget, since)
+		flashing = flashing or since < BrushShine.GRIME_SECONDS
+	end
+	for part, coatColour in entry.coat do
+		local dry = coatColour
+		if film > 0 and grime and grimeTo then
+			local amount = grime[part]
+			local mud = grimeTo[part]
+			if amount and mud then
+				dry = coatColour:Lerp(mud, math.clamp(amount * film, 0, 1))
+			end
+		end
 		local shine = 0
 		if #running > 0 then
 			local h = (part.Position.Y - bottom) / height
@@ -180,7 +216,45 @@ function BrushShine.track(cat: Model, coat: { [BasePart]: Color3 }, wetDarken: n
 		dirty = false,
 		cue = {},
 		doneAt = {},
+		grime = nil,
+		grimeTo = nil,
+		grimeFrom = 0,
+		grimeTarget = 0,
+		grimeSince = 0,
 	}
+end
+
+function BrushShine.coatOf(cat: Model): { [BasePart]: Color3 }?
+	local entry = entries[cat]
+	return if entry then entry.coat else nil
+end
+
+function BrushShine.setGrime(cat: Model, amounts: { [BasePart]: number }, mud: { [BasePart]: Color3 })
+	local entry = entries[cat]
+	if entry == nil then
+		return
+	end
+	entry.grime, entry.grimeTo = amounts, mud
+	-- the full film at once: the cat sits down already dirty
+	entry.grimeFrom, entry.grimeTarget, entry.grimeSince = 1, 1, -math.huge
+	write(cat, entry, os.clock())
+	if entry.dirty then
+		wake()
+	end
+end
+
+function BrushShine.setGrimeShare(cat: Model, share: number)
+	local entry = entries[cat]
+	if entry == nil or entry.grime == nil then
+		return
+	end
+	local now = os.clock()
+	local target = math.clamp(share, 0, 1)
+	entry.grimeFrom = BrushShine.grimeAt(entry.grimeFrom, entry.grimeTarget, now - entry.grimeSince)
+	entry.grimeTarget = target
+	entry.grimeSince = if Effects.reducedMotion() then -math.huge else now
+	entry.dirty = true
+	wake()
 end
 
 function BrushShine.setWet(cat: Model, amount: number)

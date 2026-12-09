@@ -632,6 +632,10 @@ function EffectsController.Start()
 	-- Gameplay sets with workers (#509), behind that feature's switch. Nothing shows until it is set.
 	WorkerBar.start()
 
+	-- (switch grimeCoat, issue 2600) every dirty cat wears a grimy film on its coat, darkest at the paws, that the wash
+	-- takes off; the module checks its switch
+	require(script.Parent.Parent:WaitForChild("Effects"):WaitForChild("GrimeCoat")).start()
+
 	-- The gift stand's light (issue #528): from the stand's Lit attribute, which GiftService sets at 7:00 of the
 	-- owner's play (giftStand, #521). Nothing shows until a stand is lit.
 	GiftStand.start()
