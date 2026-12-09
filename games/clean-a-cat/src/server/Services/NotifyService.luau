@@ -96,11 +96,14 @@ end
 
 -- (comeBackNotify) Queues the first come back message for a player leaving with window cats.
 local function queueComeBack(player: Player, save: any)
-	if not LiveFlags.isOn(NotifyRules.COMEBACK_FLAG) or not LiveFlags.isOn(NotifyRules.STRAYS_FLAG) then
+	if
+		not LiveFlags.isOn(NotifyRules.COMEBACK_FLAG) or not LiveFlags.isOn(NotifyRules.STRAYS_FLAG)
+	then
 		return
 	end
 	local now = os.time()
-	local entry = NotifyRules.comeBackAtLeave(#WindowRules.validResidents(save.residents, isCat), now)
+	local entry =
+		NotifyRules.comeBackAtLeave(#WindowRules.validResidents(save.residents, isCat), now)
 	if entry == nil then
 		return
 	end
@@ -162,7 +165,12 @@ local function unqueue(player: Player)
 end
 
 -- Posts one notification to `userId` through Open Cloud: `category` is the analytics category and the launch data.
-local function post(userId: number, messageId: string, category: string, parameters: { [string]: any }?): Outcome
+local function post(
+	userId: number,
+	messageId: string,
+	category: string,
+	parameters: { [string]: any }?
+): Outcome
 	local okSecret, secret = pcall(function()
 		return HttpService:GetSecret(SECRET_NAME)
 	end)
@@ -200,11 +208,20 @@ local function post(userId: number, messageId: string, category: string, paramet
 	end
 	local code = reply.StatusCode
 	-- 429 is this player's daily limit or a busy API; 401 and 403 are the key's, not the player's.
-	if type(code) == "number" and code >= 400 and code < 500 and code ~= 429 and code ~= 401 and code ~= 403 then
+	if
+		type(code) == "number"
+		and code >= 400
+		and code < 500
+		and code ~= 429
+		and code ~= 401
+		and code ~= 403
+	then
 		return "refused"
 	end
 	if code == 401 or code == 403 then
-		warnOnce(`the Open Cloud key was refused (HTTP {code}): it needs user notification write access`)
+		warnOnce(
+			`the Open Cloud key was refused (HTTP {code}): it needs user notification write access`
+		)
 	end
 	return "retry"
 end
@@ -287,7 +304,9 @@ local function sendComeBacks()
 			continue
 		end
 		-- WindowService pays the window cats only while strays is on: off, the spa earns nothing and the run ends.
-		local coins = if LiveFlags.isOn(NotifyRules.STRAYS_FLAG) then NotifyRules.comeBackCoins(current) else 0
+		local coins = if LiveFlags.isOn(NotifyRules.STRAYS_FLAG)
+			then NotifyRules.comeBackCoins(current)
+			else 0
 		local outcome: Outcome = "retry"
 		if messageId == "" then
 			warnOnce("no away_coins message id in NotifyRules.COMEBACK_MESSAGE_IDS")
@@ -301,13 +320,20 @@ local function sendComeBacks()
 				end)
 			end
 		end
-		local nextEntry = if outcome == "refused" or coins <= 0 then nil else NotifyRules.comeBackNext(current)
+		local nextEntry = if outcome == "refused" or coins <= 0
+			then nil
+			else NotifyRules.comeBackNext(current)
 		pcall(function()
 			if nextEntry == nil then
 				map:RemoveAsync(key)
 			else
 				local dueAt = NotifyRules.comeBackDueAt(nextEntry)
-				map:SetAsync(key, nextEntry, math.max(60, dueAt - now + NotifyRules.DAY_SECONDS), dueAt)
+				map:SetAsync(
+					key,
+					nextEntry,
+					math.max(60, dueAt - now + NotifyRules.DAY_SECONDS),
+					dueAt
+				)
 			end
 		end)
 	end
@@ -324,7 +350,11 @@ local function logJoin(player: Player)
 	local launch: unknown = if ok and type(data) == "table" then (data :: any).LaunchData else nil
 	if
 		type(launch) == "string"
-		and (launch == NotifyRules.COMEBACK_KIND or launch == "build_done" or launch == "hotel_ready")
+		and (
+			launch == NotifyRules.COMEBACK_KIND
+			or launch == "build_done"
+			or launch == "hotel_ready"
+		)
 	then
 		local category: string = launch
 		Telemetry.event(player, "notify_join", 1, { category })

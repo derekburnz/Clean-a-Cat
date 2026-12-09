@@ -118,7 +118,12 @@ function NotifyRules.cleanComeBack(raw: unknown): ComeBack?
 	if type(leftAt) ~= "number" or leftAt ~= leftAt or math.abs(leftAt) == math.huge then
 		return nil
 	end
-	if type(residents) ~= "number" or residents % 1 ~= 0 or residents < 1 or residents > WindowRules.CUSHIONS then
+	if
+		type(residents) ~= "number"
+		or residents % 1 ~= 0
+		or residents < 1
+		or residents > WindowRules.CUSHIONS
+	then
 		return nil
 	end
 	if type(day) ~= "number" or day % 1 ~= 0 or day < 1 or day > NotifyRules.COMEBACK_DAYS then

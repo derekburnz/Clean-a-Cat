@@ -136,7 +136,9 @@ return function()
 					if nextEntry == nil then
 						break
 					end
-					expect(NotifyRules.comeBackDueAt(nextEntry)).to.equal(NotifyRules.comeBackDueAt(last) + day)
+					expect(NotifyRules.comeBackDueAt(nextEntry)).to.equal(
+						NotifyRules.comeBackDueAt(last) + day
+					)
 					days += 1
 					last = nextEntry
 				end
@@ -149,20 +151,33 @@ return function()
 				expect(entry.residents).to.equal(WindowRules.CUSHIONS)
 				local paid = WindowRules.tips(WindowRules.CUSHIONS, day, true)
 				expect(NotifyRules.comeBackCoins(entry)).to.equal(paid)
-				expect(paid).to.equal(WindowRules.tips(WindowRules.CUSHIONS, WindowRules.JAR_SECONDS, false))
+				expect(paid).to.equal(
+					WindowRules.tips(WindowRules.CUSHIONS, WindowRules.JAR_SECONDS, false)
+				)
 				local later = NotifyRules.comeBackNext(entry) :: NotifyRules.ComeBack
 				expect(NotifyRules.comeBackCoins(later)).to.equal(paid)
 				expect(NotifyRules.coinsText(1440)).to.equal("1,440")
 			end)
 
 			it("reads a queued come back message back through a check", function()
-				local entry = NotifyRules.cleanComeBack({ leftAt = 5, residents = 1, day = 3 }) :: NotifyRules.ComeBack
+				local entry =
+					NotifyRules.cleanComeBack({ leftAt = 5, residents = 1, day = 3 }) :: NotifyRules.ComeBack
 				expect(entry.day).to.equal(3)
-				expect(NotifyRules.cleanComeBack({ leftAt = 5, residents = 0, day = 1 })).to.equal(nil)
-				expect(NotifyRules.cleanComeBack({ leftAt = 5, residents = 1.5, day = 1 })).to.equal(nil)
-				expect(NotifyRules.cleanComeBack({ leftAt = 5, residents = 1, day = 8 })).to.equal(nil)
-				expect(NotifyRules.cleanComeBack({ leftAt = 0 / 0, residents = 1, day = 1 })).to.equal(nil)
-				expect(NotifyRules.cleanComeBack({ leftAt = 5, residents = "1", day = 1 })).to.equal(nil)
+				expect(NotifyRules.cleanComeBack({ leftAt = 5, residents = 0, day = 1 })).to.equal(
+					nil
+				)
+				expect(NotifyRules.cleanComeBack({ leftAt = 5, residents = 1.5, day = 1 })).to.equal(
+					nil
+				)
+				expect(NotifyRules.cleanComeBack({ leftAt = 5, residents = 1, day = 8 })).to.equal(
+					nil
+				)
+				expect(NotifyRules.cleanComeBack({ leftAt = 0 / 0, residents = 1, day = 1 })).to.equal(
+					nil
+				)
+				expect(NotifyRules.cleanComeBack({ leftAt = 5, residents = "1", day = 1 })).to.equal(
+					nil
+				)
 				expect(NotifyRules.cleanComeBack("x")).to.equal(nil)
 			end)
 		end)
