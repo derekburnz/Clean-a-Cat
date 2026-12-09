@@ -40,7 +40,14 @@ function TownGiftFx.bob(t: number, still: boolean): number
 	return TownGiftFx.BOB * (0.5 - 0.5 * math.cos(t * math.pi * 2 / TownGiftFx.PERIOD))
 end
 
-type Entry = { model: Model, base: CFrame, marker: BillboardGui, mark: Frame, born: number, shown: boolean }
+type Entry = {
+	model: Model,
+	base: CFrame,
+	marker: BillboardGui,
+	mark: Frame,
+	born: number,
+	shown: boolean,
+}
 local entries: { [Model]: Entry } = {}
 local stepping: RBXScriptConnection? = nil
 
@@ -49,7 +56,12 @@ local function marker(model: Model): (BillboardGui, Frame)
 	gui.Name = "CleanACat_Fx_GiftMark"
 	gui.AlwaysOnTop = true
 	gui.LightInfluence = 0
-	gui.Size = UDim2.new(TownGiftFx.MARK_SIZE, TownGiftFx.MARK_MIN_PX, TownGiftFx.MARK_SIZE, TownGiftFx.MARK_MIN_PX)
+	gui.Size = UDim2.new(
+		TownGiftFx.MARK_SIZE,
+		TownGiftFx.MARK_MIN_PX,
+		TownGiftFx.MARK_SIZE,
+		TownGiftFx.MARK_MIN_PX
+	)
 	gui.StudsOffsetWorldSpace = Vector3.new(0, TownGiftFx.MARK_HEIGHT, 0)
 	gui.MaxDistance = 400
 	gui.Enabled = false
@@ -86,7 +98,7 @@ local function marker(model: Model): (BillboardGui, Frame)
 	ink.Parent = bang
 	local anchor = model.PrimaryPart or model:FindFirstChildWhichIsA("BasePart", true)
 	gui.Adornee = anchor
-	gui.Parent = anchor
+	gui.Parent = anchor or model
 	return gui, disc
 end
 
@@ -101,7 +113,9 @@ local function step()
 		local age = t - entry.born
 		if not still then
 			local lift = TownGiftFx.bob(age, false)
-			model:PivotTo(entry.base * CFrame.new(0, lift, 0) * CFrame.Angles(0, age * TownGiftFx.TURN, 0))
+			model:PivotTo(
+				entry.base * CFrame.new(0, lift, 0) * CFrame.Angles(0, age * TownGiftFx.TURN, 0)
+			)
 		end
 		if entry.shown then
 			local bounce = if still
@@ -156,7 +170,13 @@ function TownGiftFx.setMarker(model: Model, shown: boolean)
 	entry.marker.Enabled = shown
 end
 
-local function emitter(parent: Instance, colors: { Color3 }, count: number, speed: number, size: number)
+local function emitter(
+	parent: Instance,
+	colors: { Color3 },
+	count: number,
+	speed: number,
+	size: number
+)
 	local sparks = Instance.new("ParticleEmitter")
 	sparks.Texture = SPARK
 	sparks.Color = ColorSequence.new(colors[1], colors[2] or colors[1])
@@ -198,9 +218,11 @@ function TownGiftFx.burst(at: Vector3)
 	light.Range = 14
 	light.Brightness = if less then 1 else 4
 	light.Parent = holder
-	TweenService:Create(light, TweenInfo.new(0.6, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-		Brightness = 0,
-	}):Play()
+	TweenService
+		:Create(light, TweenInfo.new(0.6, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+			Brightness = 0,
+		})
+		:Play()
 	if not Comfort.reducedMotion() then
 		-- a ring that spreads over the ground and fades
 		local ring = Instance.new("Part")
@@ -217,10 +239,12 @@ function TownGiftFx.burst(at: Vector3)
 		ring.Size = Vector3.new(0.15, 2, 2)
 		ring.CFrame = CFrame.new(at + Vector3.new(0, 0.15, 0)) * CFrame.Angles(0, 0, math.pi / 2)
 		ring.Parent = holder
-		TweenService:Create(ring, TweenInfo.new(0.55, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
-			Size = Vector3.new(0.15, 16, 16),
-			Transparency = 1,
-		}):Play()
+		TweenService
+			:Create(ring, TweenInfo.new(0.55, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+				Size = Vector3.new(0.15, 16, 16),
+				Transparency = 1,
+			})
+			:Play()
 	end
 	task.delay(1.5, function()
 		holder:Destroy()

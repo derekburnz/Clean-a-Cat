@@ -61,7 +61,14 @@ end
 
 -- In the order the info card lists them: most common first.
 TownGiftRules.REWARDS = table.freeze({
-	reward({ id = "coinsSmall", chance = 32, rarity = "Common", text = "150 coins", icon = "Coins", coins = 150 }),
+	reward({
+		id = "coinsSmall",
+		chance = 32,
+		rarity = "Common",
+		text = "150 coins",
+		icon = "Coins",
+		coins = 150,
+	}),
 	reward({
 		id = "shampoo",
 		chance = 14,
@@ -71,7 +78,14 @@ TownGiftRules.REWARDS = table.freeze({
 		supply = "BubbleShampoo",
 		uses = 3,
 	}),
-	reward({ id = "coinsBig", chance = 18, rarity = "Rare", text = "400 coins", icon = "Coins", coins = 400 }),
+	reward({
+		id = "coinsBig",
+		chance = 18,
+		rarity = "Rare",
+		text = "400 coins",
+		icon = "Coins",
+		coins = 400,
+	}),
 	reward({
 		id = "crate",
 		chance = 18,
@@ -90,7 +104,15 @@ TownGiftRules.REWARDS = table.freeze({
 		crate = "good",
 		worth = 600,
 	}),
-	reward({ id = "dragon", chance = 6, rarity = "Epic", text = "Dragon pet", icon = "Dragon", pet = "Dragon", worth = 1500 }),
+	reward({
+		id = "dragon",
+		chance = 6,
+		rarity = "Epic",
+		text = "Dragon pet",
+		icon = "Dragon",
+		pet = "Dragon",
+		worth = 1500,
+	}),
 	reward({
 		id = "blaze",
 		chance = 2,
@@ -109,7 +131,12 @@ function TownGiftRules.rank(rarity: string): number
 end
 
 -- Whether gifts may spawn: both switches on, inside the event's dates (`inDates`) and the ring placed.
-function TownGiftRules.running(on: boolean, eventOn: boolean, inDates: boolean, ring: boolean): boolean
+function TownGiftRules.running(
+	on: boolean,
+	eventOn: boolean,
+	inDates: boolean,
+	ring: boolean
+): boolean
 	return on and eventOn and inDates and ring
 end
 
@@ -211,7 +238,9 @@ end
 -- Whether `point` is at least MIN_GAP studs (flat) from every one of `others`.
 function TownGiftRules.farEnough(point: Vector3, others: { Vector3 }): boolean
 	for _, other in others do
-		if Vector3.new(point.X - other.X, 0, point.Z - other.Z).Magnitude < TownGiftRules.MIN_GAP then
+		if
+			Vector3.new(point.X - other.X, 0, point.Z - other.Z).Magnitude < TownGiftRules.MIN_GAP
+		then
 			return false
 		end
 	end

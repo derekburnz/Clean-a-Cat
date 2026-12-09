@@ -70,7 +70,14 @@ local function running(): boolean
 	)
 end
 
-local function part(model: Model, name: string, size: Vector3, at: Vector3, color: Color3, shape: Enum.PartType?): Part
+local function part(
+	model: Model,
+	name: string,
+	size: Vector3,
+	at: Vector3,
+	color: Color3,
+	shape: Enum.PartType?
+): Part
 	local piece = Instance.new("Part")
 	piece.Name = name
 	piece.Size = size
@@ -93,8 +100,22 @@ local function standIn(): Model
 	part(model, "Lid", Vector3.new(2.45, 0.45, 2.45), Vector3.new(0, 2.1, 0), WHITE)
 	part(model, "RibbonX", Vector3.new(2.5, 2.4, 0.42), Vector3.new(0, 1.2, 0), PINK)
 	part(model, "RibbonZ", Vector3.new(0.42, 2.4, 2.5), Vector3.new(0, 1.2, 0), PINK)
-	part(model, "BowLeft", Vector3.new(0.75, 0.75, 0.75), Vector3.new(-0.42, 2.62, 0), PINK, Enum.PartType.Ball)
-	part(model, "BowRight", Vector3.new(0.75, 0.75, 0.75), Vector3.new(0.42, 2.62, 0), PINK, Enum.PartType.Ball)
+	part(
+		model,
+		"BowLeft",
+		Vector3.new(0.75, 0.75, 0.75),
+		Vector3.new(-0.42, 2.62, 0),
+		PINK,
+		Enum.PartType.Ball
+	)
+	part(
+		model,
+		"BowRight",
+		Vector3.new(0.75, 0.75, 0.75),
+		Vector3.new(0.42, 2.62, 0),
+		PINK,
+		Enum.PartType.Ball
+	)
 	model.PrimaryPart = box
 	model.WorldPivot = CFrame.new(0, 0, 0)
 	return model
@@ -159,18 +180,26 @@ local function findSpot(taken: { Vector3 }): Vector3?
 	overlap.FilterType = Enum.RaycastFilterType.Exclude
 	overlap.FilterDescendantsInstances = ignoreList()
 	for _ = 1, SPAWN_TRIES do
-		local flat = TownGiftRules.ringPoint(SpaLayout.RING_CENTRE, random:NextNumber(), random:NextNumber())
+		local flat =
+			TownGiftRules.ringPoint(SpaLayout.RING_CENTRE, random:NextNumber(), random:NextNumber())
 		if not TownGiftRules.farEnough(flat, taken) then
 			continue
 		end
-		local result = Workspace:Raycast(flat + Vector3.new(0, 120, 0), Vector3.new(0, -260, 0), params)
+		local result =
+			Workspace:Raycast(flat + Vector3.new(0, 120, 0), Vector3.new(0, -260, 0), params)
 		if result == nil or result.Normal.Y < 0.85 or not onTown(result.Instance) then
 			continue
 		end
 		local ground = result.Position
 		-- room for the box: nothing solid where it would stand
 		local blocked = false
-		for _, other in Workspace:GetPartBoundsInBox(CFrame.new(ground + Vector3.new(0, 2, 0)), Vector3.new(3, 3.4, 3), overlap) do
+		for _, other in
+			Workspace:GetPartBoundsInBox(
+				CFrame.new(ground + Vector3.new(0, 2, 0)),
+				Vector3.new(3, 3.4, 3),
+				overlap
+			)
+		do
 			if other.CanCollide then
 				blocked = true
 				break
@@ -232,7 +261,13 @@ local function pay(player: Player, save: any, entry: TownGiftRules.Reward)
 	elseif entry.pet and petsOn and PetService.givePet(player, entry.pet, 1) then
 		Telemetry.event(player, "town_gift_pet", 1, { entry.pet })
 	else
-		CheckinService.give(player, save, { coins = entry.worth or 0, text = entry.text }, 1, SOURCE)
+		CheckinService.give(
+			player,
+			save,
+			{ coins = entry.worth or 0, text = entry.text },
+			1,
+			SOURCE
+		)
 	end
 end
 
@@ -248,7 +283,12 @@ local function claim(player: Player, gift: Gift, clock: number): boolean
 		local said = capNoticeAt[player]
 		if said == nil or clock - said >= CAP_NOTICE_EVERY then
 			capNoticeAt[player] = clock
-			NetService.notice(player, "You found all of today's gifts! More tomorrow", "info", "Gift")
+			NetService.notice(
+				player,
+				"You found all of today's gifts! More tomorrow",
+				"info",
+				"Gift"
+			)
 		end
 		return false
 	elseif why ~= nil then
@@ -306,7 +346,10 @@ local function step(clock: number)
 	for _, gift in gifts do
 		local near = false
 		for player, feet in active do
-			if TownGiftRules.within(feet, gift.at, TownGiftRules.REACH) and claim(player, gift, clock) then
+			if
+				TownGiftRules.within(feet, gift.at, TownGiftRules.REACH)
+				and claim(player, gift, clock)
+			then
 				break
 			end
 			if TownGiftRules.within(feet, gift.at, TownGiftRules.KEEP_NEAR) then
@@ -341,7 +384,9 @@ function TownGiftService.Start()
 	end)
 	task.spawn(function()
 		while true do
-			local ok, err = pcall(step, os.clock())
+			local ok, err = pcall(function()
+				step(os.clock())
+			end)
 			if not ok then
 				warn(`[TownGiftService] {err}`)
 			end

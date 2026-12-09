@@ -19,7 +19,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
-local TownGiftRules = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("TownGiftRules"))
+local TownGiftRules =
+	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("TownGiftRules"))
 
 local Comfort = require(script.Parent:WaitForChild("Comfort"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
@@ -54,7 +55,13 @@ local GREEN = Color3.fromHex("3FA868")
 local queue: { { reward: TownGiftRules.Reward, left: number } } = {}
 local showing = false
 
-local function frame(name: string, parent: Instance, size: UDim2, position: UDim2, color: Color3?): Frame
+local function frame(
+	name: string,
+	parent: Instance,
+	size: UDim2,
+	position: UDim2,
+	color: Color3?
+): Frame
 	local f = Instance.new("Frame")
 	f.Name = name
 	f.Size = size
@@ -69,7 +76,13 @@ local function frame(name: string, parent: Instance, size: UDim2, position: UDim
 	return f
 end
 
-local function words(name: string, parent: Instance, text: string, size: number, color: Color3): TextLabel
+local function words(
+	name: string,
+	parent: Instance,
+	text: string,
+	size: number,
+	color: Color3
+): TextLabel
 	local label = Instance.new("TextLabel")
 	label.Name = name
 	label.BackgroundTransparency = 1
@@ -102,7 +115,8 @@ local function tile(reward: TownGiftRules.Reward, parent: Instance, index: numbe
 	local edge = Kit.stroke(box, 4)
 	edge.Color = Kit.RARITY[reward.rarity] or BERRY
 	local glow = Instance.new("UIGradient")
-	glow.Color = ColorSequence.new(Kit.WHITE, (Kit.RARITY[reward.rarity] or Kit.WHITE):Lerp(Kit.WHITE, 0.7))
+	glow.Color =
+		ColorSequence.new(Kit.WHITE, (Kit.RARITY[reward.rarity] or Kit.WHITE):Lerp(Kit.WHITE, 0.7))
 	glow.Rotation = 90
 	glow.Parent = box
 	local pic = frame("Pic", box, UDim2.fromOffset(84, 84), UDim2.new(0.5, -42, 0, 12))
@@ -163,18 +177,26 @@ local function oddsCard(card: Frame): Frame
 	close.Activated:Connect(function()
 		sheet.Visible = false
 	end)
-	local list = frame("List", sheet, UDim2.new(1, -32, 1, -BAND_H - 16), UDim2.fromOffset(16, BAND_H + 8))
+	local list =
+		frame("List", sheet, UDim2.new(1, -32, 1, -BAND_H - 16), UDim2.fromOffset(16, BAND_H + 8))
 	local layout = Instance.new("UIListLayout")
 	layout.Padding = UDim.new(0, 4)
 	layout.SortOrder = Enum.SortOrder.LayoutOrder
 	layout.Parent = list
 	for index, row in TownGiftRules.oddsRows() do
-		local line = frame(`Row{index}`, list, UDim2.new(1, 0, 0, 48), UDim2.fromOffset(0, 0), Kit.WHITE)
+		local line =
+			frame(`Row{index}`, list, UDim2.new(1, 0, 0, 48), UDim2.fromOffset(0, 0), Kit.WHITE)
 		line.LayoutOrder = index
 		Kit.corner(line, UDim.new(0, 12))
 		local edge = Kit.stroke(line, 2)
 		edge.Color = Kit.RARITY[row.rarity] or BERRY
-		local bar = frame("Bar", line, UDim2.new(0, 8, 1, -12), UDim2.fromOffset(6, 6), Kit.RARITY[row.rarity])
+		local bar = frame(
+			"Bar",
+			line,
+			UDim2.new(0, 8, 1, -12),
+			UDim2.fromOffset(6, 6),
+			Kit.RARITY[row.rarity]
+		)
 		Kit.corner(bar, UDim.new(1, 0))
 		local pic = frame("Pic", line, UDim2.fromOffset(40, 40), UDim2.fromOffset(20, 4))
 		picture(row.pet, row.icon, row.rarity, pic)
@@ -191,7 +213,12 @@ local function oddsCard(card: Frame): Frame
 	return sheet
 end
 
-local function tween(object: Instance, seconds: number, goal: { [string]: any }, style: Enum.EasingStyle?)
+local function tween(
+	object: Instance,
+	seconds: number,
+	goal: { [string]: any },
+	style: Enum.EasingStyle?
+)
 	local t = TweenService:Create(
 		object,
 		TweenInfo.new(seconds, style or Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
@@ -208,10 +235,14 @@ local function sparkle(holder: Frame, color: Color3)
 	end
 	local random = Random.new()
 	for index = 1, SPARKS do
-		local spark = frame(`Spark{index}`, holder, UDim2.fromOffset(12, 12), UDim2.fromScale(0.5, 0.5))
+		local spark =
+			frame(`Spark{index}`, holder, UDim2.fromOffset(12, 12), UDim2.fromScale(0.5, 0.5))
 		spark.AnchorPoint = Vector2.new(0.5, 0.5)
 		spark.BackgroundTransparency = 0
-		spark.BackgroundColor3 = if index % 3 == 0 then Kit.WHITE elseif index % 3 == 1 then PINK else color
+		spark.BackgroundColor3 = if index % 3 == 0
+			then Kit.WHITE
+			elseif index % 3 == 1 then PINK
+			else color
 		spark.Rotation = 45
 		spark.ZIndex = 12
 		local angle = (index / SPARKS) * math.pi * 2 + random:NextNumber() * 0.3
@@ -247,13 +278,8 @@ local function play(reward: TownGiftRules.Reward, left: number, finished: () -> 
 	dim.Parent = screen
 	tween(dim, 0.2, { BackgroundTransparency = DIM })
 
-	local card = frame(
-		"Card",
-		screen,
-		UDim2.fromOffset(CARD_W, CARD_H),
-		UDim2.fromScale(0.5, 0.5),
-		CREAM
-	)
+	local card =
+		frame("Card", screen, UDim2.fromOffset(CARD_W, CARD_H), UDim2.fromScale(0.5, 0.5), CREAM)
 	card.AnchorPoint = Vector2.new(0.5, 0.5)
 	Kit.corner(card, UDim.new(0, 24))
 	local rim = Kit.stroke(card, 4)
@@ -313,7 +339,12 @@ local function play(reward: TownGiftRules.Reward, left: number, finished: () -> 
 	local ids = TownGiftRules.strip(reward, STRIP, STOP, function()
 		return random:NextNumber()
 	end)
-	local row = frame("Row", window, UDim2.fromOffset(STRIP * (TILE_W + GAP), WINDOW_H), UDim2.fromOffset(0, 0))
+	local row = frame(
+		"Row",
+		window,
+		UDim2.fromOffset(STRIP * (TILE_W + GAP), WINDOW_H),
+		UDim2.fromOffset(0, 0)
+	)
 	local tiles: { Frame } = {}
 	for index, id in ids do
 		local entry = TownGiftRules.byId(id) or reward
@@ -353,7 +384,8 @@ local function play(reward: TownGiftRules.Reward, left: number, finished: () -> 
 	local rays = frame("Rays", reveal, UDim2.fromOffset(320, 320), UDim2.new(0.5, 0, 0, 120))
 	rays.AnchorPoint = Vector2.new(0.5, 0.5)
 	for index = 1, RAYS do
-		local ray = frame(`Ray{index}`, rays, UDim2.new(0.09, 0, 0.5, 0), UDim2.fromScale(0.5, 0.5), color)
+		local ray =
+			frame(`Ray{index}`, rays, UDim2.fromScale(0.09, 0.5), UDim2.fromScale(0.5, 0.5), color)
 		ray.AnchorPoint = Vector2.new(0.5, 1)
 		ray.Rotation = (index - 1) * 360 / RAYS
 		ray.BackgroundTransparency = 0.55
@@ -362,7 +394,8 @@ local function play(reward: TownGiftRules.Reward, left: number, finished: () -> 
 		taper.Rotation = 90
 		taper.Parent = ray
 	end
-	local big = frame("Prize", reveal, UDim2.fromOffset(168, 168), UDim2.new(0.5, 0, 0, 120), Kit.WHITE)
+	local big =
+		frame("Prize", reveal, UDim2.fromOffset(168, 168), UDim2.new(0.5, 0, 0, 120), Kit.WHITE)
 	big.AnchorPoint = Vector2.new(0.5, 0.5)
 	big.ZIndex = 10
 	Kit.corner(big, UDim.new(0, 26))

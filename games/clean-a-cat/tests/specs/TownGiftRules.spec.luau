@@ -33,7 +33,9 @@ return function()
 
 		it("picks by the shown chances", function()
 			expect(TownGiftRules.pick(0).id).to.equal(TownGiftRules.REWARDS[1].id)
-			expect(TownGiftRules.pick(0.999).id).to.equal(TownGiftRules.REWARDS[#TownGiftRules.REWARDS].id)
+			expect(TownGiftRules.pick(0.999).id).to.equal(
+				TownGiftRules.REWARDS[#TownGiftRules.REWARDS].id
+			)
 			local counts: { [string]: number } = {}
 			for k = 0, 9999 do
 				local id = TownGiftRules.pick(k / 10000).id
@@ -61,12 +63,15 @@ return function()
 			expect(TownGiftRules.active(100, 100 + TownGiftRules.IDLE_SECONDS)).to.equal(false)
 		end)
 
-		it("takes old gifts away unless someone is near, and always after the hard lifetime", function()
-			expect(TownGiftRules.expired(TownGiftRules.LIFETIME - 1, false)).to.equal(false)
-			expect(TownGiftRules.expired(TownGiftRules.LIFETIME, false)).to.equal(true)
-			expect(TownGiftRules.expired(TownGiftRules.LIFETIME, true)).to.equal(false)
-			expect(TownGiftRules.expired(TownGiftRules.HARD_LIFETIME, true)).to.equal(true)
-		end)
+		it(
+			"takes old gifts away unless someone is near, and always after the hard lifetime",
+			function()
+				expect(TownGiftRules.expired(TownGiftRules.LIFETIME - 1, false)).to.equal(false)
+				expect(TownGiftRules.expired(TownGiftRules.LIFETIME, false)).to.equal(true)
+				expect(TownGiftRules.expired(TownGiftRules.LIFETIME, true)).to.equal(false)
+				expect(TownGiftRules.expired(TownGiftRules.HARD_LIFETIME, true)).to.equal(true)
+			end
+		)
 
 		it("keeps a daily cap that a new UTC day resets, and a cooldown", function()
 			local day = 20000
@@ -76,10 +81,14 @@ return function()
 			local kept = TownGiftRules.today({ day = day, count = 5 }, now)
 			expect(kept.count).to.equal(5)
 			expect(TownGiftRules.today({ day = day - 1, count = 5 }, now).count).to.equal(0)
-			expect(TownGiftRules.today({ day = day, count = 999 }, now).count).to.equal(TownGiftRules.DAILY_CAP)
+			expect(TownGiftRules.today({ day = day, count = 999 }, now).count).to.equal(
+				TownGiftRules.DAILY_CAP
+			)
 			expect(TownGiftRules.today({ day = day, count = "x" }, now).count).to.equal(0)
 			expect(TownGiftRules.blocked(kept, nil, 10)).to.equal(nil)
-			expect(TownGiftRules.blocked(kept, 10, 10 + TownGiftRules.COOLDOWN - 1)).to.equal("wait")
+			expect(TownGiftRules.blocked(kept, 10, 10 + TownGiftRules.COOLDOWN - 1)).to.equal(
+				"wait"
+			)
 			expect(TownGiftRules.blocked(kept, 10, 10 + TownGiftRules.COOLDOWN)).to.equal(nil)
 			local full = { day = day, count = TownGiftRules.DAILY_CAP }
 			expect(TownGiftRules.blocked(full, nil, 10)).to.equal("cap")
@@ -94,16 +103,24 @@ return function()
 				expect(flat <= TownGiftRules.OUTER + 0.01).to.equal(true)
 			end
 			local a = Vector3.new(0, 0, 0)
-			expect(TownGiftRules.farEnough(Vector3.new(TownGiftRules.MIN_GAP, 0, 0), { a })).to.equal(true)
-			expect(TownGiftRules.farEnough(Vector3.new(TownGiftRules.MIN_GAP - 1, 5, 0), { a })).to.equal(false)
+			expect(TownGiftRules.farEnough(Vector3.new(TownGiftRules.MIN_GAP, 0, 0), { a })).to.equal(
+				true
+			)
+			expect(TownGiftRules.farEnough(Vector3.new(TownGiftRules.MIN_GAP - 1, 5, 0), { a })).to.equal(
+				false
+			)
 		end)
 
 		it("shows the ! outside the spa, and inside only in sight", function()
 			local spa = Vector3.new(0, 0, 0)
 			local far = Vector3.new(TownGiftRules.SIGHT + 50, 0, 0)
-			expect(TownGiftRules.markerShown(Vector3.new(TownGiftRules.SPA_RADIUS + 5, 0, 0), far, spa)).to.equal(true)
+			expect(
+				TownGiftRules.markerShown(Vector3.new(TownGiftRules.SPA_RADIUS + 5, 0, 0), far, spa)
+			).to.equal(true)
 			expect(TownGiftRules.markerShown(Vector3.new(1, 0, 0), far, spa)).to.equal(false)
-			expect(TownGiftRules.markerShown(Vector3.new(1, 0, 0), Vector3.new(20, 0, 0), spa)).to.equal(true)
+			expect(TownGiftRules.markerShown(Vector3.new(1, 0, 0), Vector3.new(20, 0, 0), spa)).to.equal(
+				true
+			)
 			expect(TownGiftRules.markerShown(nil, far, spa)).to.equal(false)
 			expect(TownGiftRules.markerShown(Vector3.new(1, 0, 0), far, nil)).to.equal(true)
 		end)
@@ -120,7 +137,9 @@ return function()
 			for _, index in { 33, 35 } do
 				local beside = TownGiftRules.byId(ids[index])
 				expect(beside).to.be.ok()
-				expect(TownGiftRules.rank((beside :: any).rarity) <= TownGiftRules.rank(won.rarity)).to.equal(true)
+				expect(TownGiftRules.rank((beside :: any).rarity) <= TownGiftRules.rank(won.rarity)).to.equal(
+					true
+				)
 			end
 			expect(TownGiftRules.byId("nope")).to.equal(nil)
 			expect(TownGiftRules.byId(5)).to.equal(nil)
