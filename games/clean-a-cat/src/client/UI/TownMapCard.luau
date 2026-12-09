@@ -6,7 +6,7 @@
 --                                         button in its own layer
 --   TownMapCard.setSpas(spas)             the six roofs: each slot's owner (a user id, nil when nobody has it) and
 --                                         which is the player's own
---   TownMapCard.setCarrying(on)           while a cat is carried, Go and Home are dimmed with the carrier picture
+--   TownMapCard.setCarrying(on)           while a cat is carried, Go is dimmed and the Home button is hidden
 --   TownMapCard.setNew(station, on)       a small red dot on that station's pin (only for something new)
 --   TownMapCard.setHome(shown)            the Home button at the bottom middle, while the player is away
 --   TownMapCard.onGo(fn)                  fn(spot) when Go or Home is pressed: a TownMapRules spot
@@ -47,10 +47,11 @@ local GOLD = Color3.fromHex("E8A21A") -- the gold ring of the player's own roof 
 local ALERT_RED = Color3.fromHex("E83A3A")
 local GO_TOP, GO_BOTTOM = Color3.fromHex("8EE07A"), Color3.fromHex("4CB84A")
 local DIM = 0.55
-local CARRY_ICON = "Crate" -- the pet carrier: a cat is in the player's arms (DropButton's picture)
+-- (issue 2557, Derek 2026-12-09: "The random crate that's half outlined that appears in the bottom middle of my screen
+-- is still there ... Remove it. Should not be in the game.") No crate picture as a carry sign: while a cat is carried
+-- the Home button is hidden (the Drop pill has the bottom middle) and Go keeps its own picture, dimmed.
 local HOME_HEIGHT, HOME_MIN = 64, 48 -- design px, real px floor (DropButton's)
 local HOME_BOTTOM = 18 -- design px above the bottom edge
-local HOME_RAISE = 64 + 14 -- design px more while the Drop button stands at the bottom middle
 
 local SIZES = {
 	full = { side = 520, band = 72, title = 34, badge = 96, pad = 14 },
@@ -81,7 +82,7 @@ end
 
 local function go(spot: string)
 	if carrying then
-		return -- a cat is never dropped in the square; the dimmed button says why with its picture
+		return -- a cat is never dropped in the square; the dimmed Go says so
 	end
 	for _, listener in goListeners do
 		task.spawn(listener, spot)
@@ -152,7 +153,7 @@ end
 
 local redraw: () -> ()
 
--- The small card over the fountain for `spot`: its picture and Go (dimmed with the carrier while carrying).
+-- The small card over the fountain for `spot`: its picture and Go (dimmed while a cat is carried).
 local function drawPick(map: Frame, side: number, tap: number)
 	local spot = picked
 	if spot == nil then
@@ -219,8 +220,8 @@ local function drawPick(map: Frame, side: number, tap: number)
 	goButton.ZIndex = 8
 	goButton:SetAttribute("Says", if spot == TownMapRules.HOME then "Go home" else "Go there")
 	goButton.AutoButtonColor = not carrying
-	-- a paw for go (the house for home); with a cat in arms the carrier, dimmed
-	local icon = if carrying then CARRY_ICON elseif spot == TownMapRules.HOME then "Home" else "Paw"
+	-- a paw for go (the house for home); with a cat in arms the same picture, dimmed (issue 2557: no crate)
+	local icon = if spot == TownMapRules.HOME then "Home" else "Paw"
 	local mark = Instance.new("Frame")
 	mark.Name = "Mark"
 	mark.BackgroundTransparency = 1
@@ -375,23 +376,23 @@ local function redrawHome()
 	if b == nil then
 		return
 	end
-	b.Visible = homeShown
-	if not homeShown then
+	local shownNow = homeShown and not carrying -- (issue 2557) hidden while a cat is carried
+	b.Visible = shownNow
+	if not shownNow then
 		return
 	end
 	local scale = Kit.screenScale()
 	local height = math.max(HOME_MIN, math.floor(HOME_HEIGHT * scale + 0.5))
 	b.Size = UDim2.fromOffset(height, height)
-	local up = HOME_BOTTOM + (if carrying then HOME_RAISE else 0)
-	b.Position = UDim2.new(0.5, 0, 1, -math.floor(up * scale + 0.5))
-	b.BackgroundTransparency = if carrying then DIM else 0
-	b.AutoButtonColor = not carrying
+	b.Position = UDim2.new(0.5, 0, 1, -math.floor(HOME_BOTTOM * scale + 0.5))
+	b.BackgroundTransparency = 0
+	b.AutoButtonColor = true
 	local mark = b:FindFirstChild("Mark")
 	if mark and mark:IsA("Frame") then
-		local drawn = Icons.draw(if carrying then CARRY_ICON else "Home", mark :: Frame, carrying)
+		local drawn = Icons.draw("Home", mark :: Frame)
 		drawn.ZIndex = 2
 	end
-	b:SetAttribute("Says", if carrying then "Put the cat down first" else TownMapCard.HOME_SAYS)
+	b:SetAttribute("Says", TownMapCard.HOME_SAYS)
 end
 
 function TownMapCard.setSpas(list: { Spa })
