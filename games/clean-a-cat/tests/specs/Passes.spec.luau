@@ -232,17 +232,25 @@ return function()
 			expect(Passes.coinTimes(owning({}))).to.equal(1)
 			expect(Passes.coinTimes(owning({ "DoubleCoins" }))).to.equal(2)
 			expect(Passes.coinTimes(owning({ "DoubleCoins", "TripleCoins" }))).to.equal(3)
-			expect(Passes.coinTimes(owning({ "DoubleCoins", "TripleCoins", "QuadCoins" }))).to.equal(4)
+			expect(Passes.coinTimes(owning({ "DoubleCoins", "TripleCoins", "QuadCoins" }))).to.equal(
+				4
+			)
 			expect(Passes.coinTimes(owning({ "QuadCoins" }))).to.equal(4)
 			-- the highest owned pays: 20 coins become 80, never 20 x 4 x 3 x 2
 			expect(Passes.handExtra(20, owning({ "QuadCoins" }))).to.equal(60)
-			expect(Passes.handExtra(20, owning({ "DoubleCoins", "TripleCoins", "QuadCoins" }))).to.equal(60)
+			expect(Passes.handExtra(20, owning({ "DoubleCoins", "TripleCoins", "QuadCoins" }))).to.equal(
+				60
+			)
 			-- with the Golden Sponge: 4 x 1.2 = 4.8 times; with spongeBig the shares add, 1 + 3 + 2 = 6 times
 			expect(Passes.handExtra(20, owning({ "QuadCoins", "GoldenSponge" }))).to.equal(76)
-			expect(Passes.handExtra(20, owning({ "QuadCoins", "GoldenSponge" }), true)).to.equal(100)
+			expect(Passes.handExtra(20, owning({ "QuadCoins", "GoldenSponge" }), true)).to.equal(
+				100
+			)
 			expect(Passes.handExtra(20, owning({ "QuadCoins" }), true)).to.equal(60)
 			-- (coinsAll) a helper's wash: three times as much again
-			expect(Passes.helperExtra(30, owning({ "TripleCoins", "QuadCoins" }), true)).to.equal(90)
+			expect(Passes.helperExtra(30, owning({ "TripleCoins", "QuadCoins" }), true)).to.equal(
+				90
+			)
 			expect(Passes.helperExtra(30, owning({ "QuadCoins" }), false)).to.equal(0)
 			expect(Passes.handLine(owning({ "TripleCoins", "QuadCoins" }))).to.equal("4x Coins")
 			expect(Passes.handLine(owning({ "QuadCoins", "GoldenSponge" }))).to.equal(
@@ -271,7 +279,9 @@ return function()
 			-- 3x from the Starter Pack without 2x still leads to 4x; coinLadder is not needed for this rung
 			expect(Passes.offered("QuadCoins", owning({ "TripleCoins" }), quadOnly)).to.equal(true)
 			-- switch off: never offered, unless already owned (its card says Owned and it still pays)
-			expect(Passes.offered("QuadCoins", owning({ "TripleCoins" }), ladderOnly)).to.equal(false)
+			expect(Passes.offered("QuadCoins", owning({ "TripleCoins" }), ladderOnly)).to.equal(
+				false
+			)
 			expect(Passes.offered("QuadCoins", owning({ "QuadCoins" }), ladderOnly)).to.equal(true)
 			-- one rung at a time: 4x takes 3x's place, and 2x stays gone
 			expect(Passes.offered("TripleCoins", owning({ "DoubleCoins", "TripleCoins" }), on)).to.equal(

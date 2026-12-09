@@ -214,7 +214,8 @@ function Passes.offered(
 	isOn: (flag: string) -> boolean
 ): boolean
 	local quad = owns("QuadCoins") or (isOn(Passes.QUAD_FLAG) and owns("TripleCoins"))
-	local triple = not quad and (owns("TripleCoins") or (isOn(Passes.LADDER_FLAG) and owns("DoubleCoins")))
+	local triple = not quad
+		and (owns("TripleCoins") or (isOn(Passes.LADDER_FLAG) and owns("DoubleCoins")))
 	if key == "QuadCoins" then
 		return quad
 	elseif key == "TripleCoins" then
