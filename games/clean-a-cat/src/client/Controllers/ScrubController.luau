@@ -848,15 +848,24 @@ local function seeThroughWater(on: boolean)
 				and ClawSnipRules.hidesForCloseUp(holder.Name, descendant.Name)
 			then
 				local part = descendant :: BasePart
-				part.LocalTransparencyModifier = 1
+				-- (switch clipWater, issue 2599, Derek: "make the water there during this minigame just more
+				-- transparent so it still feels like their in the tub just can see well") the water stays as a light
+				-- see-through tint, ClawSnipRules.CLIP_WATER; foam, bubbles and stream still go
+				part.LocalTransparencyModifier = if LiveFlags.isOn(ClawSnipRules.CLIP_WATER_FLAG)
+						and string.sub(holder.Name, -6) == "_Water"
+					then ClawSnipRules.CLIP_WATER
+					else 1
 				table.insert(clearView.hidden, part)
 			end
 		end
 		return
 	end
+	local see = if LiveFlags.isOn(ClawSnipRules.CLIP_WATER_FLAG)
+		then ClawSnipRules.CLIP_WATER
+		else WATER_SEE_THROUGH
 	for _, part in tubWater do
 		if part.Parent ~= nil then
-			part.LocalTransparencyModifier = if on then WATER_SEE_THROUGH else 0
+			part.LocalTransparencyModifier = if on then see else 0
 		end
 	end
 end
@@ -2948,6 +2957,31 @@ local function onPointer(input: InputObject)
 		stroking = result ~= nil
 		if result then
 			lastHit = result.Position
+		elseif ray and LiveFlags.isOn("perfumeAim") then
+			-- (switch perfumeAim, issue 2599, Derek: "make it bigger hitbox for progress no need to be directly on
+			-- cat") a press within PERFUME_NEAR of the cat's box sprays too, at the point of the ray nearest his
+			-- middle, and the can shows aimed there
+			local box, size = cat.model:GetBoundingBox()
+			local toBox = box.Position - ray.Origin
+			local along = math.max(toBox:Dot(ray.Direction.Unit), 0)
+			local near = ray.Origin + ray.Direction.Unit * along
+			if
+				(box.Position - near).Magnitude
+				<= math.max(size.X, size.Y, size.Z) * LaterStepRules.PERFUME_NEAR
+			then
+				stroking = true
+				lastHit = near
+				ToolOnCat.show(
+					ToolOnCat.modelFor(
+						v.stage,
+						LaterStepRules.toolStep(v.step, v.rinsing),
+						ownsUpgrade
+					),
+					near,
+					-ray.Direction.Unit,
+					false
+				)
+			end
 		end
 		return
 	end
