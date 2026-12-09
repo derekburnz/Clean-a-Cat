@@ -101,7 +101,8 @@ local function refresh(player: Player)
 	end
 	local tidy = LiveFlags.isOn(SpaLayout.TIDY_FLAG)
 	local park = LiveFlags.isOn(BuildLineRules.PARK_FLAG)
-	local plain = LiveFlags.isOn(CatalogueRules.PLAIN_FLAG)
+	-- (wallLooks, issue 2578) the paper is a look the player picks (PassWearService draws it), so the build draws none
+	local plain = LiveFlags.isOn(CatalogueRules.PLAIN_FLAG) or LiveFlags.isOn(CatalogueRules.LOOKS_FLAG)
 	local want = CatalogueRules.placements(save.stations, function(id: string): boolean
 		return BuildRules.shown(id, LiveFlags.isOn)
 	end, function(station: string): boolean

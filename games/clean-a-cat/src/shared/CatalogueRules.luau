@@ -255,6 +255,9 @@ CatalogueRules.PLACES = table.freeze({
 -- on: the spa's walls stay one plain finish (Derek, 2026-12-09: "too much wallpaper missmatching make it clean and
 -- simple"). A wall look players pick comes with its own issue; the models stay in Assets for it.
 CatalogueRules.PLAIN_FLAG = "plainWalls"
+-- (switch wallLooks, issue 2578) The same builds are then a wall look the player picks in the Looks window
+-- (PassWearRules.BUILT, drawn by PassWearService in the theme slot): the build itself still draws nothing.
+CatalogueRules.LOOKS_FLAG = "wallLooks"
 CatalogueRules.LOOK_ONLY = table.freeze({ BubbleWallpaper = true }) :: { [string]: boolean }
 
 -- Does the build `id` draw no model while `plain` (the plainWalls switch) is on?

@@ -259,6 +259,40 @@ return function()
 			expect(PassWearRules.outfitOf(5)).to.equal(nil)
 		end)
 
+		it("owns a built wall look only while its build is built (wallLooks, issue 2578)", function()
+			expect(PassWearRules.isBuilt("theme", "BubbleWallpaper")).to.equal(true)
+			expect(PassWearRules.isBuilt("theme", "Mint")).to.equal(false)
+			expect(PassWearRules.asset("theme", "BubbleWallpaper")).to.equal("CleanACat_Build_BubbleWallpaper")
+			expect(#PassWearRules.built({})).to.equal(0)
+			expect(#PassWearRules.built(nil)).to.equal(0)
+			expect(PassWearRules.built({ BubbleWallpaper = true })[1]).to.equal("BubbleWallpaper")
+			local pass = passWith({ "theme:Mint" })
+			-- not built: it cannot go on
+			local bare = PassWearRules.withBuilt(pass, PassWearRules.built({}))
+			expect(PassWearRules.set(bare, "theme", "BubbleWallpaper")).to.equal(false)
+			-- built: it goes on, the pick lands in the save's pass, and the save never owns it
+			local view = PassWearRules.withBuilt(pass, PassWearRules.built({ BubbleWallpaper = true }))
+			expect(PassWearRules.set(view, "theme", "BubbleWallpaper")).to.equal(true)
+			expect(pass.wear.theme).to.equal("BubbleWallpaper")
+			expect(pass.items["theme:BubbleWallpaper"]).to.equal(nil)
+			expect(PassWearRules.worn(view, "theme")).to.equal("BubbleWallpaper")
+			-- switch off or build gone: the pick stays saved but nothing is worn, so the walls are plain
+			expect(PassWearRules.worn(pass, "theme")).to.equal(nil)
+			expect(PassWearRules.state(pass).wear.theme).to.equal(nil)
+			-- back to plain from the window
+			expect(PassWearRules.set(view, "theme", PassWearRules.NONE)).to.equal(true)
+			expect(pass.wear.theme).to.equal(nil)
+		end)
+
+		it("leaves built looks off the CatPass page", function()
+			local wear = PassWearRules.state(passWith({}))
+			for _, column in CatPassViewRules.wardrobe(wear) do
+				if column.bottom then
+					expect(column.bottom.wearItem ~= "BubbleWallpaper").to.equal(true)
+				end
+			end
+		end)
+
 		it("tells the client which Winter Bells items came from Robux (issue 2258)", function()
 			local paid = PassWearRules.paidOf(
 				{ "SantaHat", "ElfHat", "Nope" },
