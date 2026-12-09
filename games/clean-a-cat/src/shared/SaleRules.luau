@@ -47,7 +47,8 @@ SaleRules.REGULAR_PRODUCTS = table.freeze({
 
 -- Keys the launch sale never cuts: 2x Coins is already the cheap first buy and stays at 10 (issue 2357, Derek
 -- 2026-12-08: no 5 Robux sale). store-setup.py's NO_SALE is the same list.
-SaleRules.NO_SALE = table.freeze({ DoubleCoins = true }) :: { [string]: boolean }
+-- Every Pass (AllPasses, issue 2481) is never on the sale: its saving is the deal (AllPassesRules).
+SaleRules.NO_SALE = table.freeze({ DoubleCoins = true, AllPasses = true }) :: { [string]: boolean }
 
 -- The sale price of a regular price: half, rounded down, at least 1 Robux.
 function SaleRules.salePrice(regular: number): number
