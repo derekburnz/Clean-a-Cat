@@ -24,7 +24,7 @@ Do NOT load: server services beyond the controller the screen reads, other areas
 
 ## Standing rules
 - Pictures for little kids: every bonus, reward and action has a picture, not words alone.
-- Menus brief and calm, detail behind a tap, only a window's X closes it. HUD numbers are outlined text with no box; only pressable things look like buttons. No menu opens by itself; no pop-up over a full-screen menu except warnings and purchase confirmations.
+- Menus brief and calm, detail behind a tap, a window closes with its X or, with switch `tapOutClose` (Derek, 2026-12-09), a tap on the dim around it; a tap on the window itself never closes it. HUD numbers are outlined text with no box; only pressable things look like buttons. No menu opens by itself; no pop-up over a full-screen menu except warnings and purchase confirmations.
 - Odds shown before any purchase of a random thing, even for coins, from the same rules everywhere (`CatRules.chancesAt`).
 - Touch targets at least 44 px with an offset height (a scale height falls under 44 px on a small phone).
 
