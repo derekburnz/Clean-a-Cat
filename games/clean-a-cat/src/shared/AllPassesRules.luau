@@ -99,7 +99,12 @@ function AllPassesRules.value(
 	local adds: { string } = {}
 	local each = 0
 	for _, key in keys do
-		if key == AllPassesRules.KEY or not made(key) or owns(key) or not AllPassesRules.sellable(key, isOn) then
+		if
+			key == AllPassesRules.KEY
+			or not made(key)
+			or owns(key)
+			or not AllPassesRules.sellable(key, isOn)
+		then
 			continue
 		end
 		local robux = priceOf(key)

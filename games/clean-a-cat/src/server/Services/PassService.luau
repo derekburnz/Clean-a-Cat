@@ -268,7 +268,9 @@ local function readPrices()
 		local missing = false
 		for _, key in ALL_KEYS do
 			-- the dev ids in a local Studio copy, so prices show (issue 1147)
-			local id = if key == AllPassesRules.KEY then AllPassesRules.priceId() else Passes.priceId(key)
+			local id = if key == AllPassesRules.KEY
+				then AllPassesRules.priceId()
+				else Passes.priceId(key)
 			if id == nil or priceOf(key) ~= nil then
 				continue
 			end

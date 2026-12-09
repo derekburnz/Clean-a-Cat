@@ -2,7 +2,15 @@
 return function()
 	local AllPassesRules = require(game:GetService("ReplicatedStorage").Shared.AllPassesRules)
 
-	local KEYS = { "DoubleCoins", "TripleCoins", "QuadCoins", "SecondBuilder", "GoldenSponge", "Lou", "SecondPetSlot" }
+	local KEYS = {
+		"DoubleCoins",
+		"TripleCoins",
+		"QuadCoins",
+		"SecondBuilder",
+		"GoldenSponge",
+		"Lou",
+		"SecondPetSlot",
+	}
 	local PRICES: { [string]: number } = {
 		DoubleCoins = 10,
 		TripleCoins = 39,
@@ -52,11 +60,14 @@ return function()
 			expect(AllPassesRules.sellable("TripleCoins", flags({}))).to.equal(false)
 			expect(AllPassesRules.sellable("TripleCoins", flags({ "coinLadder" }))).to.equal(true)
 			expect(AllPassesRules.sellable("QuadCoins", flags({ "coinLadder" }))).to.equal(false)
-			expect(AllPassesRules.sellable("QuadCoins", flags({ "coinLadder", "quadCoins" }))).to.equal(true)
+			expect(AllPassesRules.sellable("QuadCoins", flags({ "coinLadder", "quadCoins" }))).to.equal(
+				true
+			)
 		end)
 
 		it("counts the real one by one total of what a new player would buy", function()
-			local value = AllPassesRules.value(KEYS, made, owning({}), flags({ "coinLadder" }), priceOf, 599)
+			local value =
+				AllPassesRules.value(KEYS, made, owning({}), flags({ "coinLadder" }), priceOf, 599)
 			assert(value, "a new player saves")
 			expect(value.each).to.equal(945)
 			expect(value.saves).to.equal(346)
@@ -99,15 +110,21 @@ return function()
 					599
 				)
 			).to.equal(nil) -- 397 left, under 599
-			expect(AllPassesRules.value(KEYS, made, owning({}), flags({}), priceOf, 906)).to.equal(nil) -- equal
+			expect(AllPassesRules.value(KEYS, made, owning({}), flags({}), priceOf, 906)).to.equal(
+				nil
+			) -- equal
 		end)
 
 		it("never guesses a price", function()
-			expect(AllPassesRules.value(KEYS, made, owning({}), flags({}), priceOf, nil)).to.equal(nil)
+			expect(AllPassesRules.value(KEYS, made, owning({}), flags({}), priceOf, nil)).to.equal(
+				nil
+			)
 			local function missing(key: string): number?
 				return if key == "Lou" then nil else PRICES[key]
 			end
-			expect(AllPassesRules.value(KEYS, made, owning({}), flags({}), missing, 599)).to.equal(nil)
+			expect(AllPassesRules.value(KEYS, made, owning({}), flags({}), missing, 599)).to.equal(
+				nil
+			)
 		end)
 	end)
 end
