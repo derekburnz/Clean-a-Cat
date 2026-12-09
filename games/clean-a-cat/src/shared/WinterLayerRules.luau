@@ -25,7 +25,11 @@ WinterLayerRules.SPA_FRONT_PREFIX = "SpaFront" -- each spa front layer is named 
 WinterLayerRules.SHOWN_ATTRIBUTE = "WinterShown" -- on each spa front layer: the show key it was drawn for
 
 -- The layer to stand on a prop cloned from `asset`: <asset>Winter while `winter` and the game has it (`has`), else nil.
-function WinterLayerRules.stallLayer(asset: string, winter: boolean, has: (string) -> boolean): string?
+function WinterLayerRules.stallLayer(
+	asset: string,
+	winter: boolean,
+	has: (string) -> boolean
+): string?
 	if not winter then
 		return nil
 	end

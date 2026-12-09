@@ -40,7 +40,13 @@ local function tierFor(player: Player): number?
 end
 
 -- A fresh copy of the layer for a plot that is `owned` by a spa of `tier`, its hidden show pieces taken out.
-local function makeFront(asset: Model, slot: number, owned: boolean, tier: number?, pivot: CFrame): Model
+local function makeFront(
+	asset: Model,
+	slot: number,
+	owned: boolean,
+	tier: number?,
+	pivot: CFrame
+): Model
 	local front = asset:Clone()
 	front.Name = `{WinterLayerRules.SPA_FRONT_PREFIX}{slot}`
 	front:SetAttribute(WinterLayerRules.SHOWN_ATTRIBUTE, WinterLayerRules.frontKey(owned, tier))
@@ -52,7 +58,9 @@ local function makeFront(asset: Model, slot: number, owned: boolean, tier: numbe
 			part.CanCollide = false
 			part.CanTouch = false
 			part.CanQuery = false
-		elseif item:IsA("Model") and not WinterLayerRules.frontPieceShown(item.Name, owned, tier) then
+		elseif
+			item:IsA("Model") and not WinterLayerRules.frontPieceShown(item.Name, owned, tier)
+		then
 			table.insert(hidden, item)
 		end
 	end
@@ -126,7 +134,8 @@ local function draw()
 		if placed then
 			placed:Destroy()
 		end
-		makeFront(asset :: Model, slot, owner ~= nil, tier, (plot :: Model):GetPivot()).Parent = folder
+		makeFront(asset :: Model, slot, owner ~= nil, tier, (plot :: Model):GetPivot()).Parent =
+			folder
 	end
 end
 
@@ -145,7 +154,8 @@ function SpaFrontWinterService.Start()
 	Workspace:GetAttributeChangedSignal(SpaLayout.WINTER_ON_ATTRIBUTE):Connect(queue)
 	ReplicatedStorage:GetAttributeChangedSignal(SpaLayout.PLACED_ATTRIBUTE):Connect(queue)
 	for _, flag in { SpaTierRules.FLAG, BuildLineRules.FLAG } do
-		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag):Connect(queue)
+		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
+			:Connect(queue)
 	end
 	-- an owner's tier: their save read, a tier up built (the plot is drawn again), a slot taken or freed
 	DataService.onLoaded:Connect(function(_player: Player)

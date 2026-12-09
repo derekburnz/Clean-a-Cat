@@ -170,7 +170,10 @@ local function dressProps()
 	end
 	for _, child in (layers :: Instance):GetChildren() do
 		local wanted: { layer: string, pivot: CFrame }? = want[child.Name]
-		if wanted == nil or child:GetAttribute(WinterLayerRules.LAYER_ATTRIBUTE) ~= wanted.layer then
+		if
+			wanted == nil
+			or child:GetAttribute(WinterLayerRules.LAYER_ATTRIBUTE) ~= wanted.layer
+		then
 			child:Destroy()
 		end
 	end

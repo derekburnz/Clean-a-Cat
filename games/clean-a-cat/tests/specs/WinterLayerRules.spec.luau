@@ -48,8 +48,12 @@ return function()
 		end)
 
 		it("stands nothing outside winter or when the game lacks the layer", function()
-			expect(WinterLayerRules.stallLayer("CleanACat_Prop_TravelStall", false, has)).to.equal(nil)
-			expect(WinterLayerRules.stallLayer("CleanACat_Prop_GroupStand", true, has)).to.equal(nil)
+			expect(WinterLayerRules.stallLayer("CleanACat_Prop_TravelStall", false, has)).to.equal(
+				nil
+			)
+			expect(WinterLayerRules.stallLayer("CleanACat_Prop_GroupStand", true, has)).to.equal(
+				nil
+			)
 		end)
 
 		it("names a layer after its prop", function()
