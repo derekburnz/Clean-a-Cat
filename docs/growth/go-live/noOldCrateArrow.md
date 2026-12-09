@@ -1,0 +1,1 @@
+- `noOldCrateArrow` (issue 2492): no arrow to the old crate spot on join or from Go. Needs crateMenu. May go live once Derek saw it on dev.
