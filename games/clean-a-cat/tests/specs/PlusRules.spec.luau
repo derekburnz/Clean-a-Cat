@@ -27,13 +27,18 @@ return function()
 			end
 		end)
 
-		it("opens the prompt only for a non-member, with the switch on, once each PROMPT_SECONDS", function()
-			expect(PlusRules.mayPrompt(true, false, nil, 100)).to.equal(true)
-			expect(PlusRules.mayPrompt(false, false, nil, 100)).to.equal(false)
-			expect(PlusRules.mayPrompt(true, true, nil, 100)).to.equal(false)
-			expect(PlusRules.mayPrompt(true, false, 95, 100)).to.equal(false)
-			expect(PlusRules.mayPrompt(true, false, 100 - PlusRules.PROMPT_SECONDS, 100)).to.equal(true)
-		end)
+		it(
+			"opens the prompt only for a non-member, with the switch on, once each PROMPT_SECONDS",
+			function()
+				expect(PlusRules.mayPrompt(true, false, nil, 100)).to.equal(true)
+				expect(PlusRules.mayPrompt(false, false, nil, 100)).to.equal(false)
+				expect(PlusRules.mayPrompt(true, true, nil, 100)).to.equal(false)
+				expect(PlusRules.mayPrompt(true, false, 95, 100)).to.equal(false)
+				expect(PlusRules.mayPrompt(true, false, 100 - PlusRules.PROMPT_SECONDS, 100)).to.equal(
+					true
+				)
+			end
+		)
 
 		it("puts the gold + before a member's name only", function()
 			expect(PlusRules.prefix("Sam:", false)).to.equal("Sam:")

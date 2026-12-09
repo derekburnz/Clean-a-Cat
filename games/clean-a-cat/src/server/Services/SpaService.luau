@@ -1439,7 +1439,8 @@ local function payPhoto(player: Player, cat: SpaRules.Cat)
 	local plusExtra = 0
 	if LiveFlags.isOn("plusPerks") then
 		local PlusService = require(script.Parent:WaitForChild("PlusService")) :: any
-		local PlusRules = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("PlusRules")) :: any
+		local PlusRules =
+			require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("PlusRules")) :: any
 		plusExtra = PlusRules.coinExtra(coins, PlusService.isMember(player), true)
 	end
 	-- 2x Coins and the Golden Sponge (switch passes, issue 518): on top of this hand wash's whole pay, its own line
