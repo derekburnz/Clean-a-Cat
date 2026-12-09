@@ -43,6 +43,7 @@ local WorkerRules = require(Shared:WaitForChild("WorkerRules"))
 
 local BuyGuard = require(script.Parent:WaitForChild("BuyGuard"))
 local Comfort = require(script.Parent:WaitForChild("Comfort"))
+local HelperFace = require(script.Parent:WaitForChild("HelperFace"))
 local HelperTubTab = require(script.Parent:WaitForChild("HelperTubTab"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
@@ -245,11 +246,20 @@ local function drawRow(
 	whoIcon.Position = UDim2.fromScale(0.5, 0.5)
 	whoIcon.Size = UDim2.fromScale(0.7, 0.7)
 	-- each helper's own picture (issue 1036), faded until hired; Icons.draw falls back if an id has none
+	-- (helperLooks, issue 2329) a hired helper's picture follows the look and smock the server sent back
 	local own = `Staff{row.id}`
-	if Icons.IMAGES[own] then
+	local shown = if row.hired
+		then HelperFace.shown(row.id)
+		else { look = row.id, smock = HelperLookRules.DEFAULT_SMOCK }
+	if Icons.IMAGES[HelperLookRules.picture(shown.look)] or Icons.IMAGES[own] then
 		whoIcon.Size = UDim2.fromScale(0.92, 0.92)
-		Icons.draw(own, whoIcon, not row.hired)
-		if LiveFlags.isOn(HelperViewRules.STATS_FLAG) then
+		local face, disc = HelperFace.draw(shown.look, shown.smock, whoIcon, not row.hired)
+		if disc then
+			who.BackgroundColor3 = disc
+		end
+		if face == "model" then
+			whoIcon.Size = UDim2.fromScale(1, 1)
+		elseif LiveFlags.isOn(HelperViewRules.STATS_FLAG) then
 			-- (helperStats, issue 1248) the square picture's corners poked past the ring: round the picture itself,
 			-- a little inside the ring's stroke
 			whoIcon.Size = UDim2.fromScale(0.86, 0.86)
@@ -599,7 +609,8 @@ function redraw()
 	local s: Sizes = if short then SIZES.short else SIZES.full
 	local width = math.min(s.width, screenWidth(scale) - SCREEN_MARGIN)
 	local view = tubView
-	local tabbed = view ~= nil and HelperTabRules.shows(LiveFlags.isOn)
+	-- (tubInBuild, issue 2349) with Your tub in the Build window, no tabs here
+	local tabbed = view ~= nil and HelperTabRules.inHelpers(LiveFlags.isOn)
 	chosenTab = HelperTabRules.pick(chosenTab, tabbed)
 	local band = if tabbed and short then s.band + BAND_GROW else s.band
 	Window.fit(p.window, width, band, s.title, s.badge, if short then SHORT_SHIFT else nil)
@@ -716,6 +727,12 @@ function HelpersWindow.build(root: Instance): Frame
 	window.close.Activated:Connect(function()
 		window.layer.Visible = false
 	end)
+	-- (issue 2329) a look or smock the server sent back redraws the open window's pictures
+	HelperFace.onChange(function()
+		if window.layer.Visible then
+			redraw()
+		end
+	end)
 	window.layer:GetPropertyChangedSignal("Visible"):Connect(function()
 		if window.layer.Visible then
 			chosenTab = HelperTabRules.opening() -- (helperTabs) every open starts on Helpers
@@ -770,12 +787,14 @@ function HelpersWindow.build(root: Instance): Frame
 		bandTabs = bandTabs,
 		tubFrame = tubFrame,
 	}
-	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. HelperTabRules.FLAG)
-		:Connect(function()
-			if window.layer.Visible then
-				redraw()
-			end
-		end)
+	for _, flag in { HelperTabRules.FLAG, HelperTabRules.BUILD_FLAG } do
+		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
+			:Connect(function()
+				if window.layer.Visible then
+					redraw()
+				end
+			end)
+	end
 	for _, flag in { HelperViewRules.FLAG, WorkerRules.FLAG } do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
 			:Connect(function()

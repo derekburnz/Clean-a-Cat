@@ -8,6 +8,8 @@
 --
 --   HelperTubTab.draw(view, parent, size, width, pressed)  draws the tab into `parent` (cleared first) and returns
 --                                                          the green button when there is one (controller focus)
+--   HelperTubTab.height(view, short)                       the design px tall draw makes it (tubInBuild: the Build
+--                                                          window's list counts it to size its scroll)
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TextService = game:GetService("TextService")
 
@@ -392,6 +394,21 @@ local function drawThen(button: HelperTabRules.Button, parent: Instance, s: Size
 	after.LayoutOrder = 3
 	after.FontFace = Kit.BODY_FACE
 	after.TextColor3 = Kit.INK_SOFT
+end
+
+function HelperTubTab.height(view: HelperTabRules.View, short: boolean): number
+	local s = HelperTubTab.size(short)
+	local scale = Kit.screenScale()
+	local cardH = s.picH + (s.line + 6) + (s.icon + 6) + 4 + 16
+	local high = cardH
+		+ s.gap
+		+ (s.text + 10)
+		+ s.gap
+		+ math.max(s.button, math.ceil(MIN_TAP / scale))
+	if not short and HelperTabRules.thenLine(view.button) ~= nil then
+		high += s.gap + s.line + 8
+	end
+	return high
 end
 
 function HelperTubTab.draw(

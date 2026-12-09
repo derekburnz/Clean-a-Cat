@@ -95,4 +95,106 @@ return function()
 			expect(SettingsRules.quickSize(84, "small", 1.3)).to.equal(71)
 		end)
 	end)
+	-- (saveSettings, issue 2316) the saved field and what a client sends
+	describe("SettingsRules.clean", function()
+		it("reads a missing or broken saved field as the defaults", function()
+			for _, raw in { nil :: any, 5, "x", {} } do
+				local s = SettingsRules.clean(raw)
+				expect(SettingsRules.same(s, SettingsRules.defaults())).to.equal(true)
+			end
+		end)
+		it("keeps good saved values, clamps levels and drops unknown keys", function()
+			local s = SettingsRules.clean({
+				music = 0.25,
+				sounds = 7,
+				lessShake = true,
+				lessSparkle = "yes",
+				hudSize = "large",
+				rareShouts = false,
+				gems = 99,
+			}) :: any
+			expect(s.music).to.equal(0.25)
+			expect(s.sounds).to.equal(1)
+			expect(s.lessShake).to.equal(true)
+			expect(s.lessSparkle).to.equal(false)
+			expect(s.hudSize).to.equal("large")
+			expect(s.rareShouts).to.equal(false)
+			expect(s.gems).to.equal(nil)
+		end)
+		it("gives a key an old save lacks its default", function()
+			local s = SettingsRules.clean({ music = 0, sounds = 0.5 })
+			expect(s.music).to.equal(0)
+			expect(s.sounds).to.equal(0.5)
+			expect(s.hudSize).to.equal("normal")
+			expect(s.rareShouts).to.equal(true)
+			expect(SettingsRules.clean({ music = 0 / 0 }).music).to.equal(1)
+			expect(SettingsRules.clean({ hudSize = "huge" }).hudSize).to.equal("normal")
+		end)
+	end)
+
+	describe("SettingsRules.parse", function()
+		local function good(): { [string]: any }
+			return {
+				music = 0.5,
+				sounds = 0,
+				lessShake = true,
+				lessSparkle = false,
+				hudSize = "small",
+				rareShouts = false,
+			}
+		end
+		it("takes a full, good table", function()
+			local s = SettingsRules.parse(good())
+			expect(s).to.be.ok()
+			expect((s :: any).music).to.equal(0.5)
+			expect((s :: any).hudSize).to.equal("small")
+			expect(SettingsRules.same(s :: any, SettingsRules.clean(good()))).to.equal(true)
+		end)
+		it("refuses anything that is not a table", function()
+			expect(SettingsRules.parse(nil)).to.equal(nil)
+			expect(SettingsRules.parse("music")).to.equal(nil)
+			expect(SettingsRules.parse(1)).to.equal(nil)
+		end)
+		it("refuses a missing, extra or unknown key", function()
+			local missing = good()
+			missing.rareShouts = nil
+			expect(SettingsRules.parse(missing)).to.equal(nil)
+			local extra = good()
+			extra.coins = 5
+			expect(SettingsRules.parse(extra)).to.equal(nil)
+			local numbered = good() :: { [any]: any }
+			numbered[1] = true
+			expect(SettingsRules.parse(numbered)).to.equal(nil)
+		end)
+		it("refuses bad values instead of storing them", function()
+			local cases: { { string | any } } = {
+				{ "music", 1.5 },
+				{ "music", -0.1 },
+				{ "music", 0 / 0 },
+				{ "sounds", math.huge },
+				{ "sounds", "1" },
+				{ "lessShake", 1 },
+				{ "lessSparkle", "true" },
+				{ "rareShouts", {} },
+				{ "hudSize", "huge" },
+				{ "hudSize", 2 },
+			}
+			for _, case in cases do
+				local t = good()
+				t[case[1] :: string] = case[2]
+				expect(SettingsRules.parse(t)).to.equal(nil)
+			end
+		end)
+	end)
+
+	describe("SettingsRules.same", function()
+		it("compares every key", function()
+			local a = SettingsRules.defaults()
+			local b = SettingsRules.defaults()
+			expect(SettingsRules.same(a, b)).to.equal(true)
+			b.hudSize = "large"
+			expect(SettingsRules.same(a, b)).to.equal(false)
+			expect(#SettingsRules.KEYS).to.equal(6)
+		end)
+	end)
 end

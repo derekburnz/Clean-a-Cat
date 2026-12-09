@@ -38,6 +38,7 @@ local BellPill = require(script:WaitForChild("BellPill"))
 local Comfort = require(script.Parent:WaitForChild("Comfort"))
 local Icons = require(script:WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
+local PhoneSteps = require(script:WaitForChild("PhoneSteps"))
 local QuestTracker = require(script:WaitForChild("QuestTracker"))
 local StepList = require(script:WaitForChild("StepList"))
 local TipLine = require(script:WaitForChild("TipLine"))
@@ -54,6 +55,11 @@ HUD.AUTO_TOOL_FLAG = "autoTool"
 -- (switch bowClear, issue 1958) the step list's card stands down for the bow step, whose bow and outline are drawn
 -- on the cat where the card sits
 HUD.BOW_CLEAR_FLAG = "bowClear"
+-- Switch hudPolish (issue 2310, Derek's phone test 2026-12-08): on a short screen a smaller coin pill, and the friend
+-- chip as a picture and "+10%" left of the pill (FriendViewRules.shortText). Fields, not locals: this module is near
+-- Luau's limit of top-level locals.
+HUD.POLISH_FLAG = "hudPolish"
+HUD.POLISH_COIN = table.freeze({ icon = 36, text = 30 }) -- design px on a short screen (was 48 and 40)
 local BOW_CLEAR_FLAG = HUD.BOW_CLEAR_FLAG
 local BOW_STAGE = "fluffed" -- the bow step's stage (HUD.STEPS)
 
@@ -131,7 +137,7 @@ type Pieces = {
 	coinPad: UIPadding,
 	friends: Frame,
 	friendText: TextLabel,
-	friendJar: Frame,
+	friendCoin: Frame,
 	friendFace: Frame, -- (inviteChip) the friends picture in front of the words
 	friendTap: TextButton, -- (inviteChip) the chip's tap area
 	friendChip: Frame,
@@ -292,6 +298,19 @@ local function placeMeter()
 	WashMeter.place(top)
 end
 
+-- (phoneSteps, issue 2383) the step line in Roblox's top bar row on a phone when it fits, else 6 px under it
+local function placeSteps()
+	local p, r = pieces, root
+	if p == nil or r == nil then
+		return
+	end
+	local scale, short = screenScale()
+	local at = UDim2.new(0.5, 0, 0, PhoneSteps.lift(p.steps, r, scale, short) or 6)
+	if p.steps.Position ~= at then
+		p.steps.Position = at
+	end
+end
+
 -- Sizes, scale and what shows, from the current coins, stage and screen.
 local function redraw()
 	local p = pieces
@@ -316,8 +335,13 @@ local function redraw()
 	p.coinPad.PaddingRight = UDim.new(0, if pill then PILL_PAD.X else 0)
 	p.coinPad.PaddingTop = UDim.new(0, if pill then PILL_PAD.Y else 0)
 	p.coinPad.PaddingBottom = UDim.new(0, if pill then PILL_PAD.Y else 0)
-	p.coinIcon.Size = UDim2.fromOffset(s.coinIcon, s.coinIcon)
-	p.coinText.TextSize = s.coinText
+	-- (hudPolish, issue 2310) a smaller coin pill on a phone: Derek, "I don't even think you need as big of text"
+	local polish = LiveFlags.isOn(HUD.POLISH_FLAG)
+	local slim = polish and short
+	p.coinIcon.Size = if slim
+		then UDim2.fromOffset(HUD.POLISH_COIN.icon, HUD.POLISH_COIN.icon)
+		else UDim2.fromOffset(s.coinIcon, s.coinIcon)
+	p.coinText.TextSize = if slim then HUD.POLISH_COIN.text else s.coinText
 	p.coinText.Text = Wallet.format(coinShown or coins)
 	BellPill.fit(s.coinIcon, scale) -- (christmasEvent) the bells inside the pill
 	-- the friend chip under the coins: friends in the server and their bonus, nothing with none
@@ -325,8 +349,9 @@ local function redraw()
 	local inviting = invite.on and awayLine == nil
 	local friendText = awayLine
 		or (
-			if inviting
-				then FriendViewRules.inviteText(friendsHere)
+			if polish
+				then FriendViewRules.shortText(friendsHere, inviting)
+				elseif inviting then FriendViewRules.inviteText(friendsHere)
 				else FriendViewRules.chipText(friendsHere)
 		)
 	local fade = if awayLine then awaySeen else 0
@@ -334,22 +359,50 @@ local function redraw()
 	p.friends.Visible = home.friends and not away
 	p.friendText.Text = friendText or ""
 	p.friendText.TextSize = FRIEND_TEXT
-	p.friendText.TextColor3 = if awayLine then Kit.GAIN_STRONG else Kit.INK
+	-- (hudPolish) no white chip behind the picture and "+10%": white words with an ink outline, as the coins.
+	-- Each property is set once, to its final value: redraw runs often, and a value set and then set again in the same
+	-- call flickers between the two (the UI gate's jitter at phonecomfort on main, 2026-12-08).
+	local bareChip = polish and awayLine == nil
+	p.friendText.TextColor3 = if awayLine
+		then Kit.GAIN_STRONG
+		elseif bareChip then Kit.WHITE
+		else Kit.INK
 	p.friendText.TextTransparency = fade
-	p.friendJar.Visible = awayLine ~= nil and fade < 0.5 -- it goes halfway through the words' fade
-	p.friendFace.Visible = inviting
+	p.friendCoin.Visible = awayLine ~= nil and fade < 0.5 -- it goes halfway through the words' fade
+	-- (hudPolish) the friends picture always leads the short "+20%", so the chip reads from the picture
+	p.friendFace.Visible = inviting or (polish and awayLine == nil)
 	p.friendTap.Visible = inviting
 	-- a real 44 px tall tap area however small the chip is drawn
 	p.friendTap.Size = UDim2.new(1, 48, 0, math.max(FRIEND_TEXT + 14, math.ceil(44 / scale)))
 	p.friendTap:SetAttribute("Says", friendText or "")
-	p.friendChip.BackgroundTransparency = fade
-	p.friendEdge.Transparency = fade
-	p.friends.Position = UDim2.new(
-		1,
-		-EDGE,
-		0,
-		8 - lift + (s.coinIcon + 8 + (if pill then PILL_PAD.Y * 2 + 4 else 0)) * scale
-	)
+	p.friendChip.BackgroundTransparency = if bareChip then 1 else fade
+	p.friendEdge.Transparency = if bareChip then 1 else fade
+	local wordEdge = p.friendText:FindFirstChild("PolishEdge") :: UIStroke?
+	if wordEdge == nil and bareChip then
+		local made = Kit.stroke(p.friendText, 2)
+		made.Name = "PolishEdge"
+		wordEdge = made
+	end
+	if wordEdge then
+		wordEdge.Enabled = bareChip
+	end
+	if bareChip then
+		-- (hudPolish) on the coin pill's row, just left of it: the card under the coins keeps its column to itself
+		local chipHigh = (FRIEND_TEXT + 14) * scale
+		p.friends.Position = UDim2.new(
+			1,
+			-EDGE - p.coins.AbsoluteSize.X - 8 * scale,
+			0,
+			8 - lift + math.max(0, (p.coins.AbsoluteSize.Y - chipHigh) / 2)
+		)
+	else
+		p.friends.Position = UDim2.new(
+			1,
+			-EDGE,
+			0,
+			8 - lift + (s.coinIcon + 8 + (if pill then PILL_PAD.Y * 2 + 4 else 0)) * scale
+		)
+	end
 
 	local shown = shownSteps()
 	local current = if planWait then nil else stepIndex(stage, shown)
@@ -367,6 +420,11 @@ local function redraw()
 		end
 	else
 		heldStep = nil
+	end
+	-- a held step past the end of a plan that has since grown shorter (the wash ended on its bow, then the next plan
+	-- has no bath or claws) is no step: the gate's PhoneStepsLong then ShopLookFeatured indexed nil here
+	if current ~= nil and shown[current] == nil then
+		current, heldStep = nil, nil
 	end
 	local washing = on() and current ~= nil
 	p.steps.Visible = washing and not TipLine.isShown() -- one line at the top centre: a tutorial tip wins
@@ -402,6 +460,7 @@ local function redraw()
 	-- (pickTool, issue 1752) while the wash tools show as a row at the bottom, the row has the tray's place
 	p.tray.Visible = washing and not noTray and not ToolRow.shown()
 	WashMeter.set(if on() then meterFraction else nil, meterStep)
+	placeSteps()
 	placeMeter()
 	if current == nil then
 		return
@@ -432,6 +491,7 @@ local function redraw()
 			else WHITE
 		p.ticks[index].Visible = at < current
 		p.ticks[index].TextColor3 = Kit.tick() -- the deeper green with switch hudRead (issue 1462)
+		PhoneSteps.number(pip, at, at < current, size) -- (phoneSteps) the step's number until it is done
 	end
 	for index, slot in p.slots do
 		local at = placeOf[index] or 0
@@ -524,14 +584,14 @@ function HUD.build(rootFrame: Frame)
 	friendRow.SortOrder = Enum.SortOrder.LayoutOrder
 	friendRow.Padding = UDim.new(0, 6)
 	friendRow.Parent = friendWords
-	local friendJar = Instance.new("Frame")
-	friendJar.Name = "Jar"
-	friendJar.BackgroundTransparency = 1
-	friendJar.Size = UDim2.fromOffset(FRIEND_TEXT + 6, FRIEND_TEXT + 6)
-	friendJar.LayoutOrder = 1
-	friendJar.Visible = false
-	friendJar.Parent = friendWords
-	Icons.draw("TipJar", friendJar)
+	local friendCoin = Instance.new("Frame")
+	friendCoin.Name = "Coin"
+	friendCoin.BackgroundTransparency = 1
+	friendCoin.Size = UDim2.fromOffset(FRIEND_TEXT + 6, FRIEND_TEXT + 6)
+	friendCoin.LayoutOrder = 1
+	friendCoin.Visible = false
+	friendCoin.Parent = friendWords
+	Icons.draw("Coins", friendCoin)
 	-- (inviteChip) the friends picture, and one see-through button over the chip: a tap opens Roblox's invite window
 	local friendFace = Instance.new("Frame")
 	friendFace.Name = "Face"
@@ -661,7 +721,10 @@ function HUD.build(rootFrame: Frame)
 	TipLine.build(rootFrame)
 	TipLine.onChanged(redraw)
 	WashMeter.build(rootFrame)
-	steps:GetPropertyChangedSignal("AbsoluteSize"):Connect(placeMeter)
+	steps:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
+		placeSteps() -- (phoneSteps) longer words may no longer fit the top bar row
+		placeMeter()
+	end)
 	steps:GetPropertyChangedSignal("AbsolutePosition"):Connect(placeMeter)
 	StepList.build(rootFrame)
 	StepList.onFlagsChanged(redraw)
@@ -673,7 +736,7 @@ function HUD.build(rootFrame: Frame)
 		coinPad = coinPad,
 		friends = friendsFrame,
 		friendText = friendText,
-		friendJar = friendJar,
+		friendCoin = friendCoin,
 		friendFace = friendFace,
 		friendTap = friendTap,
 		friendChip = friendChip,
@@ -701,6 +764,16 @@ function HUD.build(rootFrame: Frame)
 		:Connect(redraw)
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. TIDY_FLAG)
 		:Connect(redraw)
+	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. HUD.POLISH_FLAG)
+		:Connect(redraw)
+	-- (hudPolish) the friend chip sits left of the coin pill, so it follows the pill's width
+	local coinWide = coinsFrame.AbsoluteSize.X
+	coinsFrame:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
+		if coinsFrame.AbsoluteSize.X ~= coinWide then
+			coinWide = coinsFrame.AbsoluteSize.X
+			redraw()
+		end
+	end)
 	local camera = Workspace.CurrentCamera
 	if camera then
 		camera:GetPropertyChangedSignal("ViewportSize"):Connect(redraw)

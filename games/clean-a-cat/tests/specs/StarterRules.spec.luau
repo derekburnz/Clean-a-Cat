@@ -144,5 +144,71 @@ return function()
 				)
 			end)
 		end)
+
+		describe("starterTriple (issue 2360)", function()
+			it("is a switch, off by default", function()
+				expect(table.find(LiveFlags.KEYS, StarterRules.TRIPLE_FLAG)).to.be.ok()
+				expect(LiveFlags.OFF_BY_DEFAULT[StarterRules.TRIPLE_FLAG]).to.equal(true)
+			end)
+
+			it("swaps 2x Coins for 3x Coins, with or without starterBuilder", function()
+				local triple = StarterRules.contents(function(key: string): boolean
+					return key == StarterRules.TRIPLE_FLAG
+				end)
+				local both = StarterRules.contents(function(key: string): boolean
+					return key == StarterRules.TRIPLE_FLAG or key == StarterRules.BUILDER_FLAG
+				end)
+				expect(triple).to.equal(StarterRules.TRIPLE_CONTENTS)
+				expect(both).to.equal(StarterRules.TRIPLE_BUILDER_CONTENTS)
+				local lists: { { string } } = { triple, both }
+				for _, list in lists do
+					expect(#list).to.equal(3)
+					expect(table.find(list, "DoubleCoins")).to.equal(nil)
+					expect(table.find(list, "TripleCoins")).to.be.ok()
+					for _, key in list do
+						expect(table.find(Passes.KEYS, key)).to.be.ok()
+						expect(StarterRules.NAMES[key]).to.be.ok()
+					end
+				end
+				expect(table.find(both, "SecondBuilder")).to.be.ok()
+			end)
+
+			it(
+				"is still offered to a player who owns 2x Coins, never to one who owns 3x Coins",
+				function()
+					local function owning(owned: string): (string) -> boolean
+						return function(key: string): boolean
+							return key == owned
+						end
+					end
+					local list = StarterRules.TRIPLE_BUILDER_CONTENTS
+					expect(StarterRules.offered(100000, 1000, 9999, owning("DoubleCoins"), list)).to.equal(
+						true
+					)
+					expect(StarterRules.offered(100000, 1000, 9999, owning("TripleCoins"), list)).to.equal(
+						false
+					)
+				end
+			)
+
+			it("counts a bought 3x pack as bought before", function()
+				expect(StarterRules.boughtBefore({
+					SecondPetSlot = true,
+					TripleCoins = true,
+					SecondBuilder = true,
+				})).to.equal(true)
+				expect(StarterRules.boughtBefore({
+					GoldenSponge = true,
+					SecondPetSlot = true,
+					TripleCoins = true,
+				})).to.equal(true)
+			end)
+
+			it("lists the grant in plain words", function()
+				expect(
+					StarterRules.listText(StarterRules.TRIPLE_BUILDER_CONTENTS, StarterRules.PET)
+				).to.equal("Midas, a second pet slot, 3x Coins and a second builder")
+			end)
+		end)
 	end)
 end

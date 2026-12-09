@@ -667,6 +667,9 @@ local function redraw()
 	if offer then
 		-- coinOffer: the pass's own prices, and no SAVE tag
 		total, percent, price = offer.was, nil, offer.price
+	elseif StarterViewRules.plain(LiveFlags.isOn) then
+		-- (starterTriple, issue 2360) no struck sum of the parts and no SAVE tag: the pack's price only
+		total, percent = nil, nil
 	end
 	p.was.Visible = total ~= nil
 	p.was.Text = if total then tostring(total) else ""
@@ -1270,6 +1273,7 @@ function StarterAd.build(root: Instance, open: () -> ())
 			StarterAd.FLOAT_FLAG,
 			StarterViewRules.PET_FLAG,
 			StarterRules.BUILDER_FLAG,
+			StarterRules.TRIPLE_FLAG, -- starterTriple: 3x Coins in the pack, the plain worth line
 			StarterAd.STRIP_FLAG, -- starterStrip: a flip redraws the card at once
 			StarterAd.INFO_FLAG, -- adInfoClear: off puts the "i" back at once
 			StarterViewRules.JUMP_FLAG, -- adJumpClear: a flip refits the card at once

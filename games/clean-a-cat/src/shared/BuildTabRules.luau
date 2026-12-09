@@ -4,6 +4,7 @@
 -- (DECOR_IDS, or a row marked group = "decor"; issue 1374), Upgrades the tools and bows. A tab shows only while it
 -- has rows; a tab with a Buy the player can afford now shows a dot. Pure, so tests/specs/BuildTabRules.spec.luau covers it.
 local BuildViewRules = require(script.Parent:WaitForChild("BuildViewRules"))
+local TubLookRules = require(script.Parent:WaitForChild("TubLookRules"))
 
 local BuildTabRules = {}
 
@@ -11,7 +12,15 @@ BuildTabRules.FLAG = "buildTabs"
 BuildTabRules.BUILD = "Build"
 BuildTabRules.DECOR = "Decor"
 BuildTabRules.UPGRADES = "Upgrades"
-BuildTabRules.ORDER = { BuildTabRules.BUILD, BuildTabRules.DECOR, BuildTabRules.UPGRADES }
+-- (tubInBuild, issue 2349) Your tub: the Tub look line's rows, drawn as the tub cards (UI/HelperTubTab). One short
+-- word, so four tabs and the "2 builders" pill still fit a phone's row
+BuildTabRules.TUB = "Tub"
+BuildTabRules.ORDER =
+	{ BuildTabRules.BUILD, BuildTabRules.TUB, BuildTabRules.DECOR, BuildTabRules.UPGRADES }
+local TUB_IDS: { [string]: boolean } = {}
+for _, id in TubLookRules.IDS do
+	TUB_IDS[id] = true
+end
 -- The catalogue's decor (BuildRules, CatalogueRules, issue 1374): their rows go in the Decor tab.
 BuildTabRules.DECOR_IDS = table.freeze({
 	PottedPlants = true,
@@ -29,6 +38,7 @@ BuildTabRules.PICTURES = table.freeze({
 	[BuildTabRules.BUILD] = "ShopBuildSecondTub",
 	[BuildTabRules.DECOR] = "ShopBuildPottedPlants",
 	[BuildTabRules.UPGRADES] = "ShopToolProBrush",
+	[BuildTabRules.TUB] = "ShopBuildTubLook1", -- the wood tub (tubInBuild)
 }) :: { [string]: string }
 local LABELS: { [string]: string } = { [BuildTabRules.BUILD] = "Buildings" }
 
@@ -37,10 +47,13 @@ function BuildTabRules.label(name: string, pics: boolean): string
 	return if pics then LABELS[name] or name else name
 end
 
--- The tab a row belongs in.
-function BuildTabRules.tabOf(row: BuildViewRules.Row): string
+-- The tab a row belongs in; the Tub look rows go in Your tub when `tub` (tubInBuild with the tub view ready).
+function BuildTabRules.tabOf(row: BuildViewRules.Row, tub: boolean?): string
 	if row.kind ~= "build" then
 		return BuildTabRules.UPGRADES
+	end
+	if tub and TUB_IDS[row.id] then
+		return BuildTabRules.TUB
 	end
 	local decor = row.group == "decor" or BuildTabRules.DECOR_IDS[row.id] == true
 	return if decor then BuildTabRules.DECOR else BuildTabRules.BUILD
@@ -52,10 +65,11 @@ export type Tab = {
 	dot: boolean, -- a Buy the player can afford now
 }
 
--- The tabs that have rows, in ORDER, each with its rows in their list order.
+-- The tabs that have rows, in ORDER, each with its rows in their list order. `tub` as for tabOf.
 function BuildTabRules.tabs(
 	builds: { BuildViewRules.Row },
-	upgrades: { BuildViewRules.Row }
+	upgrades: { BuildViewRules.Row },
+	tub: boolean?
 ): { Tab }
 	local byName: { [string]: Tab } = {}
 	for _, name in BuildTabRules.ORDER do
@@ -63,7 +77,7 @@ function BuildTabRules.tabs(
 	end
 	for _, list in { builds, upgrades } do
 		for _, row in list do
-			local tab = byName[BuildTabRules.tabOf(row)]
+			local tab = byName[BuildTabRules.tabOf(row, tub)]
 			table.insert(tab.rows, row)
 			if row.state == "buy" and row.short ~= true then
 				tab.dot = true

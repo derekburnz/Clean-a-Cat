@@ -34,6 +34,7 @@ local DataService = require(script.Parent:WaitForChild("DataService"))
 local LikeAskService = require(script.Parent:WaitForChild("LikeAskService"))
 local NetService = require(script.Parent:WaitForChild("NetService"))
 local OwnerTestService = require(script.Parent:WaitForChild("OwnerTestService"))
+local SupporterService = require(script.Parent:WaitForChild("SupporterService"))
 local Telemetry = require(script.Parent:WaitForChild("Telemetry"))
 
 local SAVE_WAIT = 15 -- seconds a completed purchase waits for the player's save to load
@@ -136,7 +137,8 @@ local function onRequest(player: Player, rawKey: unknown)
 		return PassService.owns(player, other)
 	end
 	if not Passes.offered(key, owns, LiveFlags.isOn) then
-		return -- 3x Coins before 2x (coinLadder, issue 1031): its card does not show either
+		return -- a coin rung before the one below it: 3x before 2x (coinLadder, issue 1031), 4x before 3x or with
+		-- quadCoins off (issue 2368); its card does not show either
 	end
 	if priceOf(key) ~= nil and OwnerTestService.isTester(player) then
 		-- (ownerTest) this session only: ownedNow, never the save (onLoaded has already run, so it is not copied in)
@@ -183,7 +185,15 @@ local function onFinished(player: Player, passId: number, bought: boolean)
 	if player.Parent ~= Players then
 		return -- Roblox holds the pass; the next join finds it
 	end
+	local now = ownedNow[player]
+	local save = DataService.get(player)
+	local had = (now ~= nil and now[key] == true) or (save ~= nil and save.passes[key] == true)
 	give(player, key)
+	if save ~= nil and not had then
+		-- (topSupporters, issue 2351) a new pass at the price this server read from Roblox; counted once, as it
+		-- can be bought once
+		SupporterService.count(player, save, priceOf(key))
+	end
 	Telemetry.event(player, "purchase_step", 1, { key, "granted" })
 	LikeAskService.moment(player, "purchase")
 	if on() then

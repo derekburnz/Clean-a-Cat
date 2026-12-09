@@ -15,7 +15,9 @@ No key is ever printed.
   CONFIRM                "yes" to make or change anything
   ART_DIR                store-art: the folder with icon-main-512.png and thumbnail-order-1..4-*.png
   GROUP_ID               store-art: the group that owns the uploaded images
-  ONLY                   icons: comma list of ICONS keys, 1 to ICONS_PER_RUN with CONFIRM yes (empty plan: all)
+  ONLY                   icons: comma list of ICONS keys, 1 to ICONS_PER_RUN with CONFIRM yes (empty plan: all).
+                         passes, products, sale-prices, regular-prices: comma list of our keys to touch (empty: all),
+                         so live gets only what dev has (issue 2381: the snow globe products are not made on dev)
 
 Open Cloud endpoints (create.roblox.com/docs/cloud/reference/features/game-passes, developer-products, and the
 guide cloud/guides/experience-icons-and-thumbnails, read 2026-11-26): passes and products are Beta.
@@ -41,8 +43,11 @@ PASSES = [
     # Derek 2026-11-27 (issue 1031): a cheap ladder, 2x then 3x, 25 and 50 Robux on the launch sale
     # the words of the three pay passes are Growth-Agent's for issue 1938 (spongeBig and coinsAll, PR 1953); pass-text
     # sets them on passes already made
-    ("DoubleCoins", "2x Coins", 50, "Double coins on every cat washed in your spa, by you or your helpers. The tip jar is not changed."),
-    ("TripleCoins", "3x Coins", 100, "Triple coins on every cat washed in your spa, by you or your helpers. The tip jar is not changed."),
+    # issue 2357 (Derek 2026-12-08): 2x Coins 10 and never on sale (NO_SALE), 3x Coins 39 (19 on the sale)
+    ("DoubleCoins", "2x Coins", 10, "Double coins on every cat washed in your spa, by you or your helpers. The tip jar is not changed."),
+    ("TripleCoins", "3x Coins", 39, "Triple coins on every cat washed in your spa, by you or your helpers. The tip jar is not changed."),
+    # issue 2368: 4x Coins 79 (39 on the sale), offered in the game only once 3x Coins is owned (switch quadCoins)
+    ("QuadCoins", "4x Coins", 79, "4 times the coins on every cat washed in your spa, by you or your helpers, in place of 3x. The tip jar is not changed."),
     ("SecondBuilder", "Second Builder", 299, "Build a tub or station and a room at the same time."),
     ("GoldenSponge", "Golden Sponge", 99, "Gold bubbles when you scrub, and +200% coins on every cat you wash by hand. With 2x Coins your hand washes pay 4x, with 3x Coins 5x."),
     # Derek 2026-11-27: the pass is "Extra Worker", not the helper's name; the dev pass made as "Lou" is renamed
@@ -65,6 +70,8 @@ PRODUCTS = [
     ("GachaOne", "Snow Globe Roll", 49, "One roll for a Christmas cosmetic, look only. Every chance is shown in the game before you buy."),
     ("GachaFive", "5 Snow Globe Rolls", 229, "Five rolls for Christmas cosmetics, look only. Every chance is shown in the game before you buy."),
     ("GachaTen", "10 Snow Globe Rolls", 449, "Ten rolls for Christmas cosmetics, look only. Every chance is shown in the game before you buy."),
+    # the Thank You item (issue 2359, monetization-deep-dive pick 3): can be bought again; 12 on the launch sale
+    ("ThankYou", "Thank You", 25, "Say thank you to the spa team. You get a gold heart on your spa sign and in chat. It gives no coins or items and nothing in it is random."),
 ]
 # The picture Roblox shows in the buy prompt for each pass and product (issue 1122, Model-Agent's PR 1126): 512 px PNGs
 # in ICON_DIR, set by the icons action after main's upload approval list has them (approved()).
@@ -72,6 +79,7 @@ ICON_DIR = "assets/clean-a-cat/ui/icons/shop"
 ICONS = {
     "DoubleCoins": "CleanACat_UI_Shop_Coins2x.png",
     "TripleCoins": "CleanACat_UI_Shop_Coins3x.png",
+    "QuadCoins": "CleanACat_UI_Shop_Coins4x.png",
     "SecondBuilder": "CleanACat_UI_Shop_Builder2.png",
     "GoldenSponge": "CleanACat_UI_Shop_GoldenSponge.png",
     "Lou": "CleanACat_UI_Shop_ExtraWorker.png",
@@ -86,8 +94,8 @@ ICONS = {
     "StarterPack": "CleanACat_UI_Shop_StarterPet.png",
 }
 # The image gate's run rule (Review-QA on #1128): at most ICONS_PER_RUN pictures per run, named in ONLY, and the
-# run stops at the first answer that is not 2xx.
-ICONS_PER_RUN = 4
+# run stops at the first answer that is not 2xx. 20 since Derek's "up to 20 per run" for picture batches (2026-12-08).
+ICONS_PER_RUN = 20
 SERVER_SIZE = 6
 MAX_PAGES = 20
 
@@ -149,6 +157,9 @@ def short(obj):
 # id -> the picture's asset id as the last list answered it (None for none), for the listing (issue 1801: "make
 # sure everything that can be purchased in the game has images"). named() fills it.
 ICON_OF = {}
+# id -> isForSale as the last list answered it (None when the answer has no such field), for set_prices (issue 2381:
+# the live 2x Coins pass was made off sale in Creator Hub).
+FOR_SALE_OF = {}
 
 
 def picture_note(icon, count):
@@ -172,6 +183,10 @@ def named(obj, found):
                     (obj[k] for k in sorted(obj) if "icon" in k.lower() and isinstance(obj[k], (int, str)) and obj[k]),
                     None,
                 )
+                sale = obj.get("isForSale")
+                if not isinstance(sale, bool) and isinstance(obj.get("priceInformation"), dict):
+                    sale = obj["priceInformation"].get("isForSale")
+                FOR_SALE_OF[str(ident)] = sale if isinstance(sale, bool) else None
             price = obj.get("price")
             if isinstance(obj.get("priceInformation"), dict):
                 price = obj["priceInformation"].get("defaultPriceInRobux", price)
@@ -226,7 +241,8 @@ def make(kind, wanted, keys, universe, confirm, summary):
     for name, ident, price in have:
         names.setdefault(name.strip().lower(), (name, ident, price))
         icon = ICON_OF.get(str(ident))
-        summary.append(f"- {name}: id {ident}, price {price}, {picture_note(icon, icons.count(icon))}")
+        sale = {True: "for sale", False: "OFF SALE", None: "sale state not given"}[FOR_SALE_OF.get(str(ident))]
+        summary.append(f"- {name}: id {ident}, price {price}, {sale}, {picture_note(icon, icons.count(icon))}")
     ids = {}
     ok = True
     for entry in wanted:
@@ -262,6 +278,9 @@ def make(kind, wanted, keys, universe, confirm, summary):
             summary.append(f"would make {name} for {price} Robux")
             continue
         fields = [("name", name), ("description", text), ("price", str(price)), ("isForSale", "true")]
+        if kind == "passes":
+            # price optimization off on every pass (Derek 2026-12-08, issue 2357); regional pricing has no API field
+            fields.append(("isManagedPricingEnabled", "false"))
         body, ctype = multipart(fields)
         # never retried (Review-QA on #852): an error after Roblox made it would make a copy that cannot be deleted,
         # so an unclear answer is checked by listing again
@@ -294,8 +313,14 @@ def make(kind, wanted, keys, universe, confirm, summary):
     return ok
 
 
-def sale_price(regular):
-    """SaleRules.salePrice: half, rounded down, at least 1 Robux."""
+# Keys the launch sale never cuts (SaleRules.NO_SALE; change both together).
+NO_SALE = {"DoubleCoins"}
+
+
+def sale_price(regular, our_key=None):
+    """SaleRules.salePriceOf: half, rounded down, at least 1 Robux; a NO_SALE key keeps its regular price."""
+    if our_key in NO_SALE:
+        return regular
     return max(1, regular // 2)
 
 
@@ -313,28 +338,31 @@ def set_prices(kind, wanted, keys, universe, confirm, summary, sale):
     summary.append(f"Using {label}. {kind}: {'sale' if sale else 'regular'} prices")
     ok = True
     for entry in wanted:
-        _, name, regular = entry[:3]
-        target = sale_price(regular) if sale else regular
+        our_key, name, regular = entry[:3]
+        target = sale_price(regular, our_key) if sale else regular
         there = names.get(name.lower())
         if not there:
             summary.append(f"skip {name}: not made on this experience yet")
             continue
-        if there[2] == target:
+        off_sale = FOR_SALE_OF.get(str(there[1])) is False
+        if there[2] == target and not off_sale:
             summary.append(f"ok {name}: already {target} Robux")
             continue
         if confirm != "yes":
-            summary.append(f"would set {name} (id {there[1]}) from {there[2]} to {target} Robux")
+            also = " and put it on sale" if off_sale else ""
+            summary.append(f"would set {name} (id {there[1]}) from {there[2]} to {target} Robux{also}")
             continue
         body, ctype = multipart([("price", str(target)), ("isForSale", "true")])
         status, answer = request("PATCH", f"{base}/{there[1]}", key, body, ctype)
         time.sleep(2)
         _, again, _ = list_all(key, base + "/creator")
         now = next((item for item in again if str(item[1]) == str(there[1])), None)
-        if now and now[2] == target:
-            summary.append(f"set {name} from {there[2]} to {target} Robux: id {there[1]} (HTTP {status})")
+        if now and now[2] == target and FOR_SALE_OF.get(str(there[1])) is not False:
+            summary.append(f"set {name} from {there[2]} to {target} Robux, for sale: id {there[1]} (HTTP {status})")
             continue
         seen = now[2] if now else "?"
-        summary.append(f"FAILED {name}: still {seen} Robux after HTTP {status}: {short(answer)}")
+        state = "off sale" if FOR_SALE_OF.get(str(there[1])) is False else "on sale"
+        summary.append(f"FAILED {name}: {seen} Robux, {state} after HTTP {status}: {short(answer)}")
         ok = False
     return ok
 
@@ -603,6 +631,21 @@ def store_art(keys, place, group, art, confirm, summary):
     return True
 
 
+def only_keys(wanted_lists, summary):
+    """The ONLY input for passes, products and prices as a set of our keys (empty: every key), or None when it names
+    a key no list has."""
+    only = {k.strip() for k in os.environ.get("ONLY", "").split(",") if k.strip()}
+    unknown = only - {entry[0] for wanted in wanted_lists for entry in wanted}
+    if unknown:
+        summary.append(f"REFUSED: unknown keys in only: {', '.join(sorted(unknown))}")
+        return None
+    return only
+
+
+def pick(wanted, only):
+    return [entry for entry in wanted if not only or entry[0] in only]
+
+
 def main():
     action = os.environ.get("ACTION", "list")
     confirm = os.environ.get("CONFIRM", "").strip().lower()
@@ -618,14 +661,19 @@ def main():
         ok = False
     elif action == "list":
         ok = make("passes", [], keys, universe, "no", summary) & make("products", [], keys, universe, "no", summary)
-    elif action == "passes":
-        ok = make("passes", PASSES, keys, universe, confirm, summary)
-    elif action == "products":
-        ok = make("products", PRODUCTS, keys, universe, confirm, summary)
-    elif action in ("sale-prices", "regular-prices"):
-        sale = action == "sale-prices"
-        ok = set_prices("passes", PASSES, keys, universe, confirm, summary, sale)
-        ok = set_prices("products", PRODUCTS, keys, universe, confirm, summary, sale) and ok
+    elif action in ("passes", "products", "sale-prices", "regular-prices"):
+        lists = [PASSES] if action == "passes" else [PRODUCTS] if action == "products" else [PASSES, PRODUCTS]
+        only = only_keys(lists, summary)
+        if only is None:
+            ok = False
+        elif action == "passes":
+            ok = make("passes", pick(PASSES, only), keys, universe, confirm, summary)
+        elif action == "products":
+            ok = make("products", pick(PRODUCTS, only), keys, universe, confirm, summary)
+        else:
+            sale = action == "sale-prices"
+            ok = set_prices("passes", pick(PASSES, only), keys, universe, confirm, summary, sale)
+            ok = set_prices("products", pick(PRODUCTS, only), keys, universe, confirm, summary, sale) and ok
     elif action == "icons":
         only = icon_keys(os.environ.get("ONLY", ""), confirm, summary)
         ok = only is not None and set_icons("passes", PASSES, keys, universe, confirm, summary, only)

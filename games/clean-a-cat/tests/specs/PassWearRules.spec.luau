@@ -259,6 +259,33 @@ return function()
 			expect(PassWearRules.outfitOf(5)).to.equal(nil)
 		end)
 
+		it("tells the client which Winter Bells items came from Robux (issue 2258)", function()
+			local paid = PassWearRules.paidOf(
+				{ "SantaHat", "ElfHat", "Nope" },
+				{ SantaHat = "robux", ElfHat = "bells", Nope = "robux" }
+			)
+			expect(#paid).to.equal(1)
+			expect(paid[1]).to.equal("SantaHat")
+			expect(#PassWearRules.paidOf(nil, nil)).to.equal(0)
+			local view =
+				PassWearRules.withOwned(passWith({ "outfit:BowTie" }), { "SantaHat", "ElfHat" })
+			local state = PassWearRules.state(view, { "SantaHat", "BowTie", "Reindeer" })
+			expect(#(state.paid or {})).to.equal(1) -- only owned Winter Bells items
+			expect(PassWearRules.isPaid(state, "SantaHat")).to.equal(true)
+			expect(PassWearRules.isPaid(state, "ElfHat")).to.equal(false)
+			local clean = PassWearRules.cleanState(state)
+			expect(PassWearRules.isPaid(clean, "SantaHat")).to.equal(true)
+			local forged = PassWearRules.cleanState({
+				owned = { outfit = { "BowTie" } },
+				paid = { "BowTie", 4 },
+			})
+			expect(#(forged.paid or {})).to.equal(0)
+			expect(PassWearRules.isPaid(PassWearRules.cleanState({ owned = {} }), "SantaHat")).to.equal(
+				false
+			)
+			expect(PassWearRules.isPaid(nil, "SantaHat")).to.equal(false)
+		end)
+
 		it("places a hat on the crown and a collar in front of the chest", function()
 			-- a pet at cat size, facing -Z (Model-Agent's numbers)
 			local head = Vector3.new(0, 1.17, -0.52)

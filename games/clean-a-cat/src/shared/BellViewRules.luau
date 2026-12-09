@@ -25,7 +25,7 @@ BellViewRules.OWNED_ICON = "Check"
 -- The buff's picture, by ChristmasRules buff key.
 BellViewRules.BUFF_ICON = table.freeze({
 	washCoins = "Coins",
-	tips = "TipJar",
+	tips = "Coins", -- the jar is gone from the game (issue 2401)
 	rarer = "Sparkle",
 	patience = "Heart",
 	helperSpeed = "Helper",

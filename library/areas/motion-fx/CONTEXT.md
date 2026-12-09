@@ -4,6 +4,7 @@ One job: make one `vfx`, `animation` or `sound` issue (or a store video cut) cli
 
 ## Inputs
 - Working: the issue, `docs/vfx/clean-a-cat/effects-list.md` (every effect, moment, budget and switch) or `docs/audio/clean-a-cat/sound-list.md`, `docs/art/style-guide.md`. Moment names and model parts: project memory `motion-hooks` (copy `library/memory/motion-hooks.md`).
+- Look skills, REQUIRED on every vfx or animation issue (`rules.md` section 8): `animation-vfx`, `roblox-mobile-playtest`; for rigs or meshes also `blender-core`, `blender-asset-qa` (github.com/EL4CTEO/blender-skills). The issue's Look skills field names them.
 - Reference, by kind of work:
   - particles, beams, glows: `vfx.md` here, skill `animation-vfx`, `roblox-mobile-playtest`
   - character, customer or prop motion: `animation.md` here, skills `animation-vfx`, `roblox-characters-animation`
@@ -50,6 +51,7 @@ Budgets met on a phone profile, Reduced Motion respected, no more than three fla
 - **CI judges the merge with main:** a red gate can be main's own.
 - **Choppy recordings** are usually the capture tool (`video-tools/recording-tips.md`).
 - **Shell:** never leave a bare `cat` reading stdin; wrap gate steps in `timeout`.
+- **Hints on world points are gate-checked** (issue 2385): the gate's camera projects only in a scene that calls `UIShim.setProjecting(true)`; `uigate-scenes/WashHints.luau` frames the cat like WashView and fails a hint that leaves the cat or the safe area. Size a motion from the cat's box on the screen, never in design pixels alone: a phone shows the cat about 110 x 150 px.
 
 ## Files here
 `vfx.md`, `animation.md`, `sound.md` (per kind of work); `video-tools/` (cut scripts, shot lists, recording tips); `page-video-takes-*/` (store video takes, 1798); `parked/` (an old patch for issue 779).

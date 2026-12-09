@@ -17,7 +17,7 @@ on:
         options: [dev, live]
         default: dev
       action:
-        description: "list: what passes and products exist. passes, products: make the missing ones (a pass with an old name is renamed, never made again). server-size: set 6. sale-prices: every made pass and product at half its regular price (the launch sale, issue 1032). regular-prices: back to the regular prices. store-art: upload the icon and 4 thumbnails and set them on the page. icons: set each made pass and product's buy prompt picture from assets/clean-a-cat/ui/icons/shop (issue 1122; approved files only). description: set the game page text from assets/clean-a-cat/store/description-2026-11-26.txt and read it back. pass-text: set each made pass's store words to its text in store-setup.py (only: pass keys, empty for all) and read them back"
+        description: "list: what passes and products exist. passes, products: make the missing ones (a pass with an old name is renamed, never made again). server-size: set 6. sale-prices: every made pass and product at half its regular price (the launch sale, issue 1032; an off sale one is put on sale). regular-prices: back to the regular prices. store-art: upload the icon and 4 thumbnails and set them on the page. icons: set each made pass and product's buy prompt picture from assets/clean-a-cat/ui/icons/shop (issue 1122; approved files only). description: set the game page text from assets/clean-a-cat/store/description-2026-11-26.txt and read it back. pass-text: set each made pass's store words to its text in store-setup.py (only: pass keys, empty for all) and read them back"
         type: choice
         options: [list, passes, products, pass-text, icons, sale-prices, regular-prices, server-size, store-art, description]
         default: list
@@ -26,7 +26,7 @@ on:
         required: false
         default: ""
       only:
-        description: "icons: 1 to 4 keys, comma separated (e.g. DoubleCoins,TripleCoins), per the image gate's run rule; empty plan lists all. pass-text: pass keys, empty for all"
+        description: "icons: 1 to 20 keys, comma separated (e.g. DoubleCoins,TripleCoins), per the image gate's run rule; empty plan lists all. pass-text, passes, products, sale-prices, regular-prices: our keys to touch, empty for all"
         required: false
         default: ""
       owner_go_ahead:

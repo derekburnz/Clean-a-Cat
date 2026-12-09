@@ -122,10 +122,15 @@ local function apply(player: Player, pass: CatPassRules.Pass?)
 		player:SetAttribute(PassWearRules.OUTFIT_ATTRIBUTE, outfit)
 	end
 	drawTheme(player, theme)
+	-- (issue 2258) the Winter Bells items from Robux, so the Looks window shows no luck chip on them
+	local save = DataService.get(player)
+	local data: any = save or {}
 	NetService.fire(
 		player,
 		PassWearRules.STATE_REMOTE,
-		if pass and on() then PassWearRules.state(pass) else nil
+		if pass and on()
+			then PassWearRules.state(pass, PassWearRules.paidOf(data.bellsItems, data.bellsSource))
+			else nil
 	)
 end
 

@@ -20,6 +20,21 @@ return function()
 		end)
 	end)
 
+	-- Switch hudPolish (issue 2310): the chip is a picture and the bonus alone.
+	describe("FriendViewRules.shortText", function()
+		it("is the bonus alone, or what one friend gives while inviting", function()
+			expect(FriendViewRules.shortText(2, false)).to.equal("+20%")
+			expect(FriendViewRules.shortText(9, true)).to.equal("+30%")
+			expect(FriendViewRules.shortText(0, true)).to.equal("+10%")
+		end)
+
+		it("shows nothing where the long words show nothing", function()
+			expect(FriendViewRules.shortText(0, false)).to.equal(nil)
+			expect(FriendViewRules.shortText(nil, true)).to.equal(nil)
+			expect(FriendViewRules.shortText("2", true)).to.equal(nil)
+		end)
+	end)
+
 	-- Switch inviteChip (issue 1776): the chip is the invite button.
 	describe("FriendViewRules invite chip", function()
 		local Shared = ReplicatedStorage:WaitForChild("Shared")

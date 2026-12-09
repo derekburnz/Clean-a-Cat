@@ -37,11 +37,16 @@ Task:
 ### Read first
 <exact files and skills the thread reads, from the area CONTEXT: its CONTEXT.md, skill names, extra files>
 
+### Look skills
+<REQUIRED; "none" only when the issue is not about how something looks. See the look rule below>
+
 ### Related issues
 <numbers, or none>
 ```
 
 Bug: `### What happened`, `### What should happen`, `### Where in the game`, `### Area`, `### How to check it is fixed`, `### Files`, `### Screenshot, clip or console error`, `### Simple`, `### Read first`, `### Steps`, `### Done means`, `### Related issues`. Research: `### Question`, `### What the answer is for`, `### Area`, `### Done means`, `### Sources to start from`, `### Read first`, `### Related issues`; its result is a doc or a file in the shared folder linked on the issue, then follow-up Task issues.
+
+Look rule (Derek, 2026-12-09: "when modeling or working on things that require ui design or look we want it to always be clean"): every model, store-art, UI, vfx, animation or look-design issue fills `### Look skills` with the skills and tools below, and the same names go first in Read first. Model and store-art: the Blender skill package (EL4CTEO/blender-skills). UI: `ui-review`, `roblox-gui`, `roblox-ui-genre-studs`, and the Blender package for icons and portraits. Vfx and animation: `animation-vfx`, plus `blender-core` for rigs. Design of a look: `concept-visuals`, `ui-review`. The Task and Bug forms carry the field.
 
 Model and store-art issues (Derek, 2026-12-08: "I just really need the models in this game to be top quality"): the Read first list must start with "REQUIRED, Blender skill package" naming blender-core, blender-asset-qa (the mandatory gate), blender-game-optimization, blender-retopology-uv, blender-export-pipelines, blender-to-roblox and asset-pipeline, and may name a higher model (Opus 5.5 high or above). Derek's own Catch a Cat Cafe repo (public, github.com/derekburnz/Cat-Cafe, `git clone --depth 1 --filter=blob:none --sparse` then `git sparse-checkout set assets/cat-cafe/blender`) is the quality reference and may be copied freely: it is his own game and models.
 

@@ -103,7 +103,7 @@ local function make(kind: string, star: number, outfit: string?): Model?
 		PetOutfit.put(pet, outfit) -- before the scale, so the outfit is sized with the pet
 	end
 	local scale = pet:GetAttribute("PetScale")
-	pet:ScaleTo(if type(scale) == "number" and scale > 0 then scale else 0.7)
+	pet:ScaleTo((if type(scale) == "number" and scale > 0 then scale else 0.7) * PetFollow.SCALE)
 	return pet
 end
 

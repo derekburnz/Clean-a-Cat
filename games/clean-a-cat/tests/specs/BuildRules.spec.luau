@@ -207,8 +207,8 @@ return function()
 			local ok = BuildRules.canStart(s, "Garden", all)
 			expect(ok).to.equal(false)
 			BuildRules.finish(s, 15)
-			expect(BuildRules.start(s, "Garden", 15, all)).to.equal(25000)
-			expect(s.builds.room.endsAt).to.equal(15 + 24 * 3600)
+			expect(BuildRules.start(s, "Garden", 15, all)).to.equal(6000)
+			expect(s.builds.room.endsAt).to.equal(15 + 4 * 3600)
 			-- with the switch off, a room and a station still build together
 			expect(BuildRules.canStart(s, "ThirdTub", off)).to.equal(true)
 		end)
@@ -216,7 +216,7 @@ return function()
 		it("builds a room and a tub at once with the Second Builder", function()
 			local s = state(100000)
 			expect(BuildRules.start(s, "SecondTub", 0, all, 2)).to.equal(60)
-			expect(BuildRules.start(s, "Garden", 0, all, 2)).to.equal(25000)
+			expect(BuildRules.start(s, "Garden", 0, all, 2)).to.equal(6000)
 			-- each slot still builds one thing: the Third Tub waits for the Second
 			BuildRules.finish(s, 15)
 			expect(BuildRules.canStart(s, "ThirdTub", all, 2)).to.equal(true)
@@ -261,16 +261,14 @@ return function()
 			expect(BuildRules.payBonus(stations, all)).to.equal(0)
 		end)
 
-		it("makes the jar hold 12 hours and fill 25% faster with the Garden", function()
-			local hours, times = BuildRules.jar({}, all)
-			expect(hours).to.equal(8)
-			expect(times).to.equal(1)
-			hours, times = BuildRules.jar({ Garden = true }, all)
-			expect(hours).to.equal(12)
-			expect(times).to.equal(1.25)
-			expect(BuildRules.hasVip({ VipRoom = true }, all)).to.equal(true)
-			expect(BuildRules.hasVip({ VipRoom = true }, off)).to.equal(false)
-		end)
+		it(
+			"brings the VIP Room's visitors; the Garden is decor since the tip jar went (issue 2311)",
+			function()
+				expect((BuildRules :: any).jar).to.equal(nil)
+				expect(BuildRules.hasVip({ VipRoom = true }, all)).to.equal(true)
+				expect(BuildRules.hasVip({ VipRoom = true }, off)).to.equal(false)
+			end
+		)
 
 		it(
 			"never offers more rows than the board has keys for, the bell included (#574)",

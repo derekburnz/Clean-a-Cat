@@ -349,7 +349,13 @@ function EffectsController.Start()
 							end,
 						}
 						else nil
-					BuildMoment.play(build, Layout.STATIONS_FOLDER, show)
+					-- (switch buildDrop, issue 2277) the drop version: a blue outline, pieces fall in, the builder works round
+					BuildMoment.play(
+						build,
+						Layout.STATIONS_FOLDER,
+						show,
+						LiveFlags.isOn(BuildMoment.DROP_FLAG)
+					)
 				end
 				if LiveFlags.isOn(CHEER_FLAG) then
 					BuildCheer.play(build, Layout.STATIONS_FOLDER)
@@ -363,14 +369,6 @@ function EffectsController.Start()
 				end
 			end)
 		end
-	end
-	-- (switch tipToss, issue 1714) a tip is seen tossed from the front of the line into the tip jar
-	do
-		local TipToss =
-			require(script.Parent.Parent:WaitForChild("Effects"):WaitForChild("TipToss")) :: any
-		TipToss.start(function(): boolean
-			return LiveFlags.isOn(TipToss.FLAG)
-		end)
 	end
 	-- (switch stepCues) pink mist on a perfume spritz and a soft sound on a wrong tool tap
 	do
@@ -415,14 +413,6 @@ function EffectsController.Start()
 			require(script.Parent.Parent:WaitForChild("Effects"):WaitForChild("WinterFx")) :: any
 		WinterFx.start(function(): boolean
 			return LiveFlags.isOn(WinterFx.FLAG)
-		end)
-	end
-	-- (switch jarFullFx, issue 1870) a full tip jar wobbles and sparkles until it is collected
-	do
-		local JarFull =
-			require(script.Parent.Parent:WaitForChild("Effects"):WaitForChild("JarFull")) :: any
-		JarFull.start(function(): boolean
-			return LiveFlags.isOn(JarFull.FLAG)
 		end)
 	end
 	-- (switch builderRounds, issue 1739) the owner's builder works round the build that runs, not only by the board

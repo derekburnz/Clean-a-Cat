@@ -5,7 +5,10 @@
 -- the character: to a station's spot on the square, to their own spa's spawn for Home, or to another spa's front
 -- step. A trip that can't happen does nothing; the map card dims what can't be tapped.
 -- (issue 2127) It also stands the station props on the square, each at its Spot_<station> behind its own switch
--- (TownPropRules); a prop whose model is missing is left out with a warning.
+-- (TownPropRules); a prop whose model is missing is left out with a warning. (issue 2415) A prop with a swap stands
+-- as the swap's asset while the swap's switch is on, and is swapped in place when that changes.
+-- (issue 2434) While the winter town stands, each placed prop whose asset has a winter layer (WinterLayerRules) gets
+-- it on its pivot, in the town's StationsWinter folder; it goes when winter ends, the prop goes or its asset swaps.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
@@ -16,6 +19,7 @@ local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
 local TownMapRules = require(Shared:WaitForChild("TownMapRules"))
 local TownPropRules = require(Shared:WaitForChild("TownPropRules"))
+local WinterLayerRules = require(Shared:WaitForChild("WinterLayerRules"))
 
 local NetService = require(script.Parent:WaitForChild("NetService"))
 local Telemetry = require(script.Parent:WaitForChild("Telemetry"))
@@ -63,29 +67,140 @@ local function drawProps()
 	local assets = ReplicatedStorage:FindFirstChild("Assets")
 	for _, prop in wanted do
 		local name = TownPropRules.NAME_PREFIX .. prop.station
-		if (stations :: Instance):FindFirstChild(name) then
-			continue
+		-- (issue 2415) the swap's asset while its switch is on; the prop's own if the swap's model is missing
+		local assetName = TownPropRules.assetOf(prop, LiveFlags.isOn)
+		local asset = if assets then assets:FindFirstChild(assetName) else nil
+		if (asset == nil or not asset:IsA("Model")) and assetName ~= prop.asset then
+			if not warned[assetName] then
+				warned[assetName] = true
+				warn(
+					`[TownMapService] {assetName} is missing; {prop.station} stands as {prop.asset}`
+				)
+			end
+			assetName = prop.asset
+			asset = if assets then assets:FindFirstChild(assetName) else nil
 		end
-		local asset = if assets then assets:FindFirstChild(prop.asset) else nil
+		local placed = (stations :: Instance):FindFirstChild(name)
+		if placed then
+			if placed:GetAttribute(TownPropRules.ASSET_ATTRIBUTE) == assetName then
+				continue
+			end
+			placed:Destroy() -- the wanted asset changed: swap it
+		end
 		local spot = TownPropRules.spotFrame(prop.station, findSpot)
 		if asset == nil or not asset:IsA("Model") or spot == nil then
 			if not warned[name] then
 				warned[name] = true
 				warn(
-					`[TownMapService] {prop.flag} is on but {prop.asset} or its spot is missing; no {prop.station} prop`
+					`[TownMapService] {prop.flag} is on but {assetName} or its spot is missing; no {prop.station} prop`
 				)
 			end
 			continue
 		end
 		local model = (asset :: Model):Clone()
 		model.Name = name
+		model:SetAttribute(TownPropRules.ASSET_ATTRIBUTE, assetName)
 		for _, item in model:GetDescendants() do
 			if item:IsA("BasePart") then
 				(item :: BasePart).Anchored = true
 			end
 		end
 		model:PivotTo(spot)
+		local block = prop.block
+		if block then
+			-- (issue 2376) one invisible box players bump into, so nobody stands inside the prop
+			local blocker = Instance.new("Part")
+			blocker.Name = TownPropRules.BLOCK_NAME
+			blocker.Anchored = true
+			blocker.CanCollide = true
+			blocker.CanQuery = false
+			blocker.CanTouch = false
+			blocker.CastShadow = false
+			blocker.Transparency = 1
+			blocker.Size = block.size
+			blocker.CFrame = spot * CFrame.new(block.at)
+			blocker.Parent = model
+		end
 		model.Parent = stations
+	end
+end
+
+-- (issue 2434) The stalls' winter layers: while the winter town stands, each placed prop whose asset has a layer
+-- (WinterLayerRules.stallLayer) gets a copy on its pivot in the town's STALL_FOLDER; the rest are taken away. Looks
+-- only: anchored, no collision, touch or query.
+local function dressProps()
+	local folder = Workspace:FindFirstChild(SpaLayout.PLOTS_FOLDER)
+	local town = if folder then folder:FindFirstChild(SpaLayout.RING_NAME) else nil
+	if town == nil then
+		return -- the layers went with the town
+	end
+	local winter = Workspace:GetAttribute(SpaLayout.WINTER_ON_ATTRIBUTE) == true
+	local stations = town:FindFirstChild(TownPropRules.FOLDER)
+	local assets = ReplicatedStorage:FindFirstChild("Assets")
+	local function has(name: string): boolean
+		local found = if assets then assets:FindFirstChild(name) else nil
+		return found ~= nil and found:IsA("Model")
+	end
+	local want: { [string]: { layer: string, pivot: CFrame } } = {}
+	if winter and stations then
+		for _, prop in stations:GetChildren() do
+			local asset = prop:GetAttribute(TownPropRules.ASSET_ATTRIBUTE)
+			if not prop:IsA("Model") or type(asset) ~= "string" then
+				continue
+			end
+			local layer = WinterLayerRules.stallLayer(asset, true, has)
+			if layer then
+				want[WinterLayerRules.stallName(prop.Name)] =
+					{ layer = layer, pivot = (prop :: Model):GetPivot() }
+			end
+		end
+	end
+	local layers = town:FindFirstChild(WinterLayerRules.STALL_FOLDER)
+	if next(want) == nil then
+		if layers then
+			layers:Destroy()
+		end
+		return
+	end
+	if layers == nil then
+		local made = Instance.new("Folder")
+		made.Name = WinterLayerRules.STALL_FOLDER
+		made.Parent = town
+		layers = made
+	end
+	for _, child in (layers :: Instance):GetChildren() do
+		local wanted: { layer: string, pivot: CFrame }? = want[child.Name]
+		if
+			wanted == nil
+			or child:GetAttribute(WinterLayerRules.LAYER_ATTRIBUTE) ~= wanted.layer
+		then
+			child:Destroy()
+		end
+	end
+	for name, wanted in want do
+		local placed = (layers :: Instance):FindFirstChild(name)
+		if placed and placed:IsA("Model") then
+			(placed :: Model):PivotTo(wanted.pivot)
+			continue
+		end
+		local asset = if assets then assets:FindFirstChild(wanted.layer) else nil
+		if asset == nil or not asset:IsA("Model") then
+			continue
+		end
+		local model = (asset :: Model):Clone()
+		model.Name = name
+		model:SetAttribute(WinterLayerRules.LAYER_ATTRIBUTE, wanted.layer)
+		for _, item in model:GetDescendants() do
+			if item:IsA("BasePart") then
+				local part = item :: BasePart
+				part.Anchored = true
+				part.CanCollide = false
+				part.CanTouch = false
+				part.CanQuery = false
+			end
+		end
+		model:PivotTo(wanted.pivot)
+		model.Parent = layers
 	end
 end
 
@@ -165,8 +280,13 @@ function TownMapService.Start()
 	end)
 	-- the town's folder is in Workspace once PlacedAttribute is set; each prop's switch can change any time
 	local function redraw()
-		task.defer(drawProps)
+		task.defer(function()
+			drawProps()
+			dressProps()
+		end)
 	end
+	-- (issue 2434) the winter layers follow the winter town (PlotService keeps the attribute in step)
+	Workspace:GetAttributeChangedSignal(SpaLayout.WINTER_ON_ATTRIBUTE):Connect(redraw)
 	ReplicatedStorage:GetAttributeChangedSignal(SpaLayout.PLACED_ATTRIBUTE):Connect(redraw)
 	ReplicatedStorage:GetAttributeChangedSignal(SpaLayout.RING_ATTRIBUTE):Connect(redraw)
 	for _, prop in TownPropRules.PROPS do
@@ -174,6 +294,11 @@ function TownMapService.Start()
 			:Connect(redraw)
 		if prop.needs then
 			ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. prop.needs)
+				:Connect(redraw)
+		end
+		local swap = prop.swap
+		if swap then
+			ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. swap.flag)
 				:Connect(redraw)
 		end
 	end

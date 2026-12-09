@@ -135,11 +135,11 @@ end
 
 Badges.IDS_BY_GAME = table.freeze({
 	[Badges.DEV_GAME_ID] = table.freeze({
-		FirstWash = 0,
-		TutorialDone = 0,
-		FirstHelper = 0,
-		FiveStarWash = 0,
-		FirstBuild = 0,
+		FirstWash = 2191652405725657,
+		TutorialDone = 1177269208016453,
+		FirstHelper = 2908094749024413,
+		FiveStarWash = 1486438352266773,
+		FirstBuild = 2816983971788136,
 		FirstPet = 0,
 		HotelOpen = 0,
 		SpaTier2 = 0,

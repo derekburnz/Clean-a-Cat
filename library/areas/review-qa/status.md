@@ -2,12 +2,10 @@
 
 Derek is moving to one fresh thread per issue (2026-12-08). A fresh Review-QA thread replaces this one and is reset about once a day with the same permissions. Read `CONTEXT.md` beside it first, then this file, and you can take the role cold. Older states are in git history.
 
-## 1. State (2026-12-08, 1:45 PM UTC, fresh Review-QA thread, branch `claude/project-thread-pj7m46`)
-- **Open PR queue:** empty. 2079 and 2083 (lather coat, badge pictures) merged; 2083 published to dev. Gate PR 2086 (12 badge allow lines) merged.
-- **Badges (2054):** 12 of 15 pictures allowed. FirstBuild, SpaTier3 (peach skin tone field) and FirstCustomer (dark brown standing body) FAIL and need a redraw issue. No Image upload: a badge takes its picture when it is created, so the files go straight into badge creation.
-- **UPLOAD_GATE_BRANCH** still names the old reviewer branch `claude/project-thread-b1pvnn`; until a tools thread points it at the current reviewer branch, arm auto-merge on gate PRs by hand (worked on 2086).
-- **Upload batches:** up to 20 a run (Derek, 2026-12-08).
-- **Open issues (all owned elsewhere):** 1798 page video waits on Derek watching it. 2047 to 2060 town, Winter Bells and Cat Cafe lessons. Derek paused new issue work on 2026-12-08.
+## 1. State (2026-12-09, 11:45 AM UTC, fresh Review-QA thread, branch `claude/project-thread-hob0uc`)
+- **Merged today:** 2272, 2430, 2442, 2443, 2444, 2445, 2447, 2448, 2449, 2451, 2281 (buildDrop), 2301 (inviteChip go-live line), 2450 (UI batch 2258/2426/2329/2322). Check and dev publish ran green for each merge up to 7dc29ae.
+- **Open PRs at 11:45 AM UTC:** none. Expected next: UI threads for 2313+2398, 2380+2275, 2315+2358+2403, 2299, and the badge fix 2146. They share `uigate-scenes.luau`: check each has merged newest main before review, and arm them one at a time.
+- **UPLOAD_GATE_BRANCH** names an older reviewer branch; arm gate PRs by hand until a tools thread points it at this one.
 - **Trials ending 2026-12-15** (list: `library/areas/gameplay/tool-trials-1803.md`): ask Derek keep or remove that day.
 
 ## 2. Conditions I set that a later PR must meet

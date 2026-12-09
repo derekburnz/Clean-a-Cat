@@ -56,6 +56,36 @@ local RED_TOP, RED_BOTTOM = Color3.fromHex("FF7062"), Color3.fromHex("E83A3A")
 local TOPBAR_SHIFT = 33
 local CLOSE = 64 -- design px
 local OVERHANG = 20 -- design px the X stands above the card
+-- Switch windowFit (issue 2310, Derek's phone test 2026-12-08: "lots of menus like check-in and claim, and honestly,
+-- all of them are off-centered and a little too low"; "the little bubbles to tab between things ... change where the
+-- menu shows up and how big it shows up"; "it's showing my money while I'm in the settings menu"). With it on: a window
+-- sits in the middle of the room under the top bar (no TOPBAR_SHIFT, and it no longer drops under the coin pill: the
+-- pill steps away while any window is open); the coins show in the band only in windows where they are spent; the X
+-- stands higher, so it sits on the band and not on the first row; and the windows of one tab group keep the scale and
+-- the top edge of the one open just before, so a tab never moves or resizes the window.
+Window.FIT_FLAG = "windowFit"
+local FIT_OVERHANG = 28 -- design px the X stands above the card with windowFit
+local overhangNow = OVERHANG -- OVERHANG, or FIT_OVERHANG while windowFit is on (keepOnScreen sets it)
+-- (windowFit) the windows whose band shows the coins: where coins are spent
+local SPEND: { [string]: boolean } = {
+	Shop = true,
+	Supplies = true,
+	Build = true,
+	Helpers = true,
+	Crate = true,
+	Cosmetics = true,
+	Hotel = true,
+	Pets = true,
+	SnowGlobe = true,
+	Stall = true,
+	Starter = true,
+	EventBooth = true,
+}
+-- (windowFit) the tab group a window belongs to (UI sets it from WindowTabs), and the last placement in each group:
+-- its scale, its card's top edge (screen px) and until when a tab's window may take it (os.clock)
+Window.groupOf = nil :: ((name: string) -> string?)?
+local groupPlace: { [string]: { scale: number, top: number, keep: number } } = {}
+local GROUP_KEEP = 1 -- seconds after a group's window closes that the next one of the group keeps its place
 local EDGE = 2 -- real px kept clear above and below a window that had to shrink
 local MIN_FIT = 0.8 -- a tall window shrinks to at most this share of its size
 local TINY_BAND, TINY_TITLE, TINY_BADGE = 46, 28, 68 -- design px: the band on a very short screen (Kit.screenScale)
@@ -154,13 +184,13 @@ local function place(
 		-- never under Kit.SCALE_MIN: the text floor (Kit.minText) holds in real pixels, so a smaller scale shrinks a
 		-- pill around words that stay the same size (Sync on 2a34a8e: "Uncommon" past its pill, prices at 12.7 px)
 		scale = math.max(room / designH, want.scale * MIN_FIT, Kit.SCALE_MIN)
-		local over = OVERHANG
+		local over = overhangNow
 		if (clearTop > top or band) and designH * scale > room then
 			-- still too tall under the coin pill (a short phone): the X tucks into the card's corner, so the card
 			-- can rise by the X's overhang and its X still clears the coins (issue 873)
 			tucked = true
 			over = 0
-			scale = math.max(room / (designH - OVERHANG), want.scale * MIN_FIT, Kit.SCALE_MIN)
+			scale = math.max(room / (designH - overhangNow), want.scale * MIN_FIT, Kit.SCALE_MIN)
 			if band then
 				-- never larger than asked: a card only a little too tall has room to spare once its X is tucked,
 				-- and growing it into that room changed its height (the text floor), which changed the scale
@@ -169,25 +199,25 @@ local function place(
 			end
 		end
 		-- the card's middle, so its X sits EDGE under the top bar (or under the coin pill)
-		local middle = clearTop + (over + (designH - OVERHANG) / 2) * scale
+		local middle = clearTop + (over + (designH - overhangNow) / 2) * scale
 		-- never past the bottom: if even that is too tall, the bottom wins over the coin pill
-		middle = math.min(middle, bottom - (designH - OVERHANG) / 2 * scale)
+		middle = math.min(middle, bottom - (designH - overhangNow) / 2 * scale)
 		-- and never above the top bar's edge, as before
-		middle = math.max(middle, top + (over + (designH - OVERHANG) / 2) * scale)
+		middle = math.max(middle, top + (over + (designH - overhangNow) / 2) * scale)
 		shift = (middle - (layerTop + layerH / 2)) / scale
 	else
 		-- it fits: moved down only as far as its X needs to clear the coin pill
-		local cardH = (designH - OVERHANG) * scale
+		local cardH = (designH - overhangNow) * scale
 		local middle = layerTop + layerH / 2 + shift * scale
-		local closeTop = middle - cardH / 2 - OVERHANG * scale
+		local closeTop = middle - cardH / 2 - overhangNow * scale
 		local spare = bottom - (middle + cardH / 2)
 		local down = math.min(clearTop - closeTop, math.max(spare, 0))
 		if down > 0 then
 			shift += down / scale
 		end
 	end
-	local cardTop = layerTop + layerH / 2 + shift * scale - (designH - OVERHANG) / 2 * scale
-	return scale, shift, tucked, cardTop - (if tucked then 0 else OVERHANG * scale)
+	local cardTop = layerTop + layerH / 2 + shift * scale - (designH - overhangNow) / 2 * scale
+	return scale, shift, tucked, cardTop - (if tucked then 0 else overhangNow * scale)
 end
 
 -- (switch coinBand, issue 1464) The window whose X needs the coin pill's spot right now: the pill has stepped away
@@ -234,7 +264,9 @@ local function keepOnScreen(w: Window)
 	local layerH = w.layer.AbsoluteSize.Y
 	local top = math.max(inset, layerTop) + EDGE
 	local bottom = math.min(camera.ViewportSize.Y, layerTop + layerH) - EDGE
-	local designH = w.card.AbsoluteSize.Y / w.scale.Scale + OVERHANG
+	local fitOn = LiveFlags.isOn(Window.FIT_FLAG)
+	overhangNow = if fitOn then FIT_OVERHANG else OVERHANG
+	local designH = w.card.AbsoluteSize.Y / w.scale.Scale + overhangNow
 	-- the lowest edge of an avoided HUD piece (the coin pill) in the X's column: the X stays below it (issue 873)
 	local clearTop = top
 	local avoid = Window.avoid
@@ -256,6 +288,12 @@ local function keepOnScreen(w: Window)
 		end
 	end
 	local band = LiveFlags.isOn(Window.COIN_FLAG)
+	if fitOn then
+		-- (windowFit) the middle of the room under the top bar; the coin pill steps away instead
+		want = { scale = want.scale, shift = 0, width = want.width }
+		clearTop = top
+		band = true
+	end
 	local scale, shift, tucked, closeTop =
 		place(want, designH, layerTop, layerH, top, bottom, clearTop, band)
 	-- (coinBand, issue 1464) on a short phone a tall window has no room under the coin pill, and its X stood on
@@ -275,7 +313,32 @@ local function keepOnScreen(w: Window)
 	if not tucked and (want.width / 2 + 20) * scale + EDGE > w.layer.AbsoluteSize.X / 2 then
 		tucked = true
 	end
-	local closeAt = if tucked then UDim2.new(1, -6, 0, 0) else UDim2.new(1, 20, 0, -OVERHANG)
+	if fitOn then
+		cover = w.layer.Visible and Window.cover ~= nil
+		local groupFn = Window.groupOf
+		local group = if groupFn then groupFn(w.layer.Name) else nil
+		local held = if group then groupPlace[group] else nil
+		if group and w.layer.Visible then
+			if held and (held.keep < 0 or os.clock() < held.keep) then
+				-- the tab just before had this place: the same scale (never larger than fits), the same top edge
+				-- while the card still fits under it, else raised only as far as it must
+				scale = math.min(scale, held.scale)
+				local cardH = (designH - overhangNow) * scale
+				local cardTop = math.min(held.top, bottom - cardH)
+				cardTop = math.max(cardTop, top + (if tucked then 0 else overhangNow * scale))
+				shift = (cardTop + cardH / 2 - (layerTop + layerH / 2)) / scale
+			end
+			local cardH = (designH - overhangNow) * scale
+			groupPlace[group] = {
+				scale = scale,
+				top = layerTop + layerH / 2 + shift * scale - cardH / 2,
+				keep = -1, -- open: held until it closes
+			}
+		elseif group and held and held.keep < 0 then
+			held.keep = os.clock() + GROUP_KEEP
+		end
+	end
+	local closeAt = if tucked then UDim2.new(1, -6, 0, 0) else UDim2.new(1, 20, 0, -overhangNow)
 	if w.close.Position ~= closeAt then
 		w.close.Position = closeAt
 	end
@@ -286,7 +349,7 @@ local function keepOnScreen(w: Window)
 	if w.card.Position ~= position then
 		w.card.Position = position
 	end
-	showChip(w, cover, tucked, want.width)
+	showChip(w, cover and (not fitOn or SPEND[w.layer.Name] == true), tucked, want.width)
 	local setCover = Window.cover
 	if cover then
 		coveringTucked = tucked
@@ -459,7 +522,8 @@ function Window.coinsChanged()
 	local w = covering
 	local want = if w then asked[w.card] else nil
 	if w and want then
-		showChip(w, true, coveringTucked, want.width)
+		local spends = not LiveFlags.isOn(Window.FIT_FLAG) or SPEND[w.layer.Name] == true
+		showChip(w, spends, coveringTucked, want.width)
 	end
 end
 

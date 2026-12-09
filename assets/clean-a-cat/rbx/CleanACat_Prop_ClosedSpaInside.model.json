@@ -15,9 +15,9 @@
     "CFrame": {
      "CFrame": {
       "position": [
-       11.2,
-       9.92,
-       -15.76
+       20.0,
+       6.61,
+       -15.68
       ],
       "orientation": [
        [
@@ -39,14 +39,14 @@
      }
     },
     "Size": [
-     21.4,
-     0.3,
-     0.3
+     1.1,
+     6.46,
+     0.12
     ],
     "Color": [
-     0.7882,
-     0.5412,
-     0.2941
+     0.5608,
+     0.8275,
+     0.9961
     ],
     "Material": "SmoothPlastic",
     "Anchored": true,
@@ -58,9 +58,9 @@
     "PivotOffset": {
      "CFrame": {
       "position": [
-       -11.2,
-       -9.92,
-       15.76
+       -20.0,
+       -6.61,
+       15.68
       ],
       "orientation": [
        [
@@ -436,9 +436,9 @@
     "CFrame": {
      "CFrame": {
       "position": [
-       21.0337,
-       6.565,
-       -15.8
+       18.9,
+       6.605,
+       -15.62
       ],
       "orientation": [
        [
@@ -460,57 +460,8 @@
      }
     },
     "Size": [
-     1.0926,
-     6.45,
-     0.12
-    ],
-    "Color": [
-     0.5608,
-     0.8275,
-     0.9961
-    ],
-    "Material": "SmoothPlastic",
-    "Anchored": true,
-    "CanCollide": false,
-    "CanTouch": false,
-    "CastShadow": true,
-    "TopSurface": "Smooth",
-    "BottomSurface": "Smooth"
-   }
-  },
-  {
-   "name": "CleanACat_Prop_ClosedSpaInside",
-   "className": "Part",
-   "properties": {
-    "CFrame": {
-     "CFrame": {
-      "position": [
-       19.9411,
-       6.56,
-       -15.74
-      ],
-      "orientation": [
-       [
-        1.0,
-        0.0,
-        0.0
-       ],
-       [
-        0.0,
-        1.0,
-        0.0
-       ],
-       [
-        0.0,
-        0.0,
-        1.0
-       ]
-      ]
-     }
-    },
-    "Size": [
-     1.0966,
-     6.42,
+     1.104,
+     6.43,
      0.12
     ],
     "Color": [
@@ -534,9 +485,9 @@
     "CFrame": {
      "CFrame": {
       "position": [
-       18.8484,
-       6.565,
-       -15.8
+       17.8,
+       6.61,
+       -15.68
       ],
       "orientation": [
        [
@@ -558,8 +509,8 @@
      }
     },
     "Size": [
-     1.0926,
-     6.45,
+     1.1,
+     6.46,
      0.12
     ],
     "Color": [
@@ -583,9 +534,9 @@
     "CFrame": {
      "CFrame": {
       "position": [
-       17.7558,
-       6.56,
-       -15.74
+       16.7,
+       6.605,
+       -15.62
       ],
       "orientation": [
        [
@@ -607,8 +558,8 @@
      }
     },
     "Size": [
-     1.0966,
-     6.42,
+     1.104,
+     6.43,
      0.12
     ],
     "Color": [
@@ -632,9 +583,9 @@
     "CFrame": {
      "CFrame": {
       "position": [
-       16.6632,
-       6.565,
-       -15.8
+       15.6,
+       6.61,
+       -15.68
       ],
       "orientation": [
        [
@@ -656,8 +607,8 @@
      }
     },
     "Size": [
-     1.0926,
-     6.45,
+     1.1,
+     6.46,
      0.12
     ],
     "Color": [
@@ -681,9 +632,9 @@
     "CFrame": {
      "CFrame": {
       "position": [
-       15.5705,
-       6.56,
-       -15.74
+       14.5,
+       6.605,
+       -15.62
       ],
       "orientation": [
        [
@@ -705,8 +656,8 @@
      }
     },
     "Size": [
-     1.0966,
-     6.42,
+     1.104,
+     6.43,
      0.12
     ],
     "Color": [
@@ -730,9 +681,9 @@
     "CFrame": {
      "CFrame": {
       "position": [
-       14.4779,
-       6.565,
-       -15.8
+       13.4,
+       6.61,
+       -15.68
       ],
       "orientation": [
        [
@@ -754,8 +705,8 @@
      }
     },
     "Size": [
-     1.0926,
-     6.45,
+     1.1,
+     6.46,
      0.12
     ],
     "Color": [
@@ -779,9 +730,9 @@
     "CFrame": {
      "CFrame": {
       "position": [
-       13.3853,
-       6.56,
-       -15.74
+       12.3,
+       6.605,
+       -15.62
       ],
       "orientation": [
        [
@@ -803,63 +754,14 @@
      }
     },
     "Size": [
-     1.0966,
-     6.42,
+     1.104,
+     6.43,
      0.12
     ],
     "Color": [
      0.6588,
      0.8471,
      0.9412
-    ],
-    "Material": "SmoothPlastic",
-    "Anchored": true,
-    "CanCollide": false,
-    "CanTouch": false,
-    "CastShadow": true,
-    "TopSurface": "Smooth",
-    "BottomSurface": "Smooth"
-   }
-  },
-  {
-   "name": "CleanACat_Prop_ClosedSpaInside",
-   "className": "Part",
-   "properties": {
-    "CFrame": {
-     "CFrame": {
-      "position": [
-       12.2926,
-       6.565,
-       -15.8
-      ],
-      "orientation": [
-       [
-        1.0,
-        0.0,
-        0.0
-       ],
-       [
-        0.0,
-        1.0,
-        0.0
-       ],
-       [
-        0.0,
-        0.0,
-        1.0
-       ]
-      ]
-     }
-    },
-    "Size": [
-     1.0926,
-     6.45,
-     0.12
-    ],
-    "Color": [
-     0.5608,
-     0.8275,
-     0.9961
     ],
     "Material": "SmoothPlastic",
     "Anchored": true,
@@ -878,8 +780,8 @@
      "CFrame": {
       "position": [
        11.2,
-       6.56,
-       -15.74
+       6.61,
+       -15.68
       ],
       "orientation": [
        [
@@ -901,57 +803,8 @@
      }
     },
     "Size": [
-     1.0966,
-     6.42,
-     0.12
-    ],
-    "Color": [
-     0.6588,
-     0.8471,
-     0.9412
-    ],
-    "Material": "SmoothPlastic",
-    "Anchored": true,
-    "CanCollide": false,
-    "CanTouch": false,
-    "CastShadow": true,
-    "TopSurface": "Smooth",
-    "BottomSurface": "Smooth"
-   }
-  },
-  {
-   "name": "CleanACat_Prop_ClosedSpaInside",
-   "className": "Part",
-   "properties": {
-    "CFrame": {
-     "CFrame": {
-      "position": [
-       10.1074,
-       6.565,
-       -15.8
-      ],
-      "orientation": [
-       [
-        1.0,
-        0.0,
-        0.0
-       ],
-       [
-        0.0,
-        1.0,
-        0.0
-       ],
-       [
-        0.0,
-        0.0,
-        1.0
-       ]
-      ]
-     }
-    },
-    "Size": [
-     1.0926,
-     6.45,
+     1.1,
+     6.46,
      0.12
     ],
     "Color": [
@@ -975,9 +828,9 @@
     "CFrame": {
      "CFrame": {
       "position": [
-       9.0147,
-       6.56,
-       -15.74
+       10.1,
+       6.605,
+       -15.62
       ],
       "orientation": [
        [
@@ -999,8 +852,8 @@
      }
     },
     "Size": [
-     1.0966,
-     6.42,
+     1.104,
+     6.43,
      0.12
     ],
     "Color": [
@@ -1024,9 +877,9 @@
     "CFrame": {
      "CFrame": {
       "position": [
-       7.9221,
-       6.565,
-       -15.8
+       9.0,
+       6.61,
+       -15.68
       ],
       "orientation": [
        [
@@ -1048,8 +901,8 @@
      }
     },
     "Size": [
-     1.0926,
-     6.45,
+     1.1,
+     6.46,
      0.12
     ],
     "Color": [
@@ -1073,9 +926,9 @@
     "CFrame": {
      "CFrame": {
       "position": [
-       6.8295,
-       6.56,
-       -15.74
+       7.9,
+       6.605,
+       -15.62
       ],
       "orientation": [
        [
@@ -1097,8 +950,8 @@
      }
     },
     "Size": [
-     1.0966,
-     6.42,
+     1.104,
+     6.43,
      0.12
     ],
     "Color": [
@@ -1122,9 +975,9 @@
     "CFrame": {
      "CFrame": {
       "position": [
-       5.7368,
-       6.565,
-       -15.8
+       6.8,
+       6.61,
+       -15.68
       ],
       "orientation": [
        [
@@ -1146,8 +999,8 @@
      }
     },
     "Size": [
-     1.0926,
-     6.45,
+     1.1,
+     6.46,
      0.12
     ],
     "Color": [
@@ -1171,9 +1024,9 @@
     "CFrame": {
      "CFrame": {
       "position": [
-       4.6442,
-       6.56,
-       -15.74
+       5.7,
+       6.605,
+       -15.62
       ],
       "orientation": [
        [
@@ -1195,8 +1048,8 @@
      }
     },
     "Size": [
-     1.0966,
-     6.42,
+     1.104,
+     6.43,
      0.12
     ],
     "Color": [
@@ -1220,9 +1073,9 @@
     "CFrame": {
      "CFrame": {
       "position": [
-       3.5516,
-       6.565,
-       -15.8
+       4.6,
+       6.61,
+       -15.68
       ],
       "orientation": [
        [
@@ -1244,8 +1097,8 @@
      }
     },
     "Size": [
-     1.0926,
-     6.45,
+     1.1,
+     6.46,
      0.12
     ],
     "Color": [
@@ -1269,9 +1122,9 @@
     "CFrame": {
      "CFrame": {
       "position": [
-       2.4589,
-       6.56,
-       -15.74
+       3.5,
+       6.605,
+       -15.62
       ],
       "orientation": [
        [
@@ -1293,8 +1146,8 @@
      }
     },
     "Size": [
-     1.0966,
-     6.42,
+     1.104,
+     6.43,
      0.12
     ],
     "Color": [
@@ -1318,9 +1171,9 @@
     "CFrame": {
      "CFrame": {
       "position": [
-       1.3663,
-       6.565,
-       -15.8
+       2.4,
+       6.61,
+       -15.68
       ],
       "orientation": [
        [
@@ -1342,8 +1195,8 @@
      }
     },
     "Size": [
-     1.0926,
-     6.45,
+     1.1,
+     6.46,
      0.12
     ],
     "Color": [
@@ -1369,7 +1222,7 @@
       "position": [
        11.37,
        6.71,
-       -15.84
+       -15.72
       ],
       "orientation": [
        [
@@ -1418,7 +1271,7 @@
       "position": [
        11.03,
        6.71,
-       -15.84
+       -15.72
       ],
       "orientation": [
        [
@@ -1465,9 +1318,9 @@
     "CFrame": {
      "CFrame": {
       "position": [
-       -12.948,
-       5.215,
-       -15.8
+       -13.9812,
+       5.26,
+       -15.68
       ],
       "orientation": [
        [
@@ -1489,8 +1342,8 @@
      }
     },
     "Size": [
-     1.056,
-     4.35,
+     1.0625,
+     4.36,
      0.12
     ],
     "Color": [
@@ -1514,9 +1367,9 @@
     "CFrame": {
      "CFrame": {
       "position": [
-       -14.004,
-       5.21,
-       -15.74
+       -15.0437,
+       5.255,
+       -15.62
       ],
       "orientation": [
        [
@@ -1538,8 +1391,8 @@
      }
     },
     "Size": [
-     1.06,
-     4.32,
+     1.0665,
+     4.33,
      0.12
     ],
     "Color": [
@@ -1563,9 +1416,9 @@
     "CFrame": {
      "CFrame": {
       "position": [
-       -15.06,
-       5.215,
-       -15.8
+       -16.1063,
+       5.26,
+       -15.68
       ],
       "orientation": [
        [
@@ -1587,8 +1440,8 @@
      }
     },
     "Size": [
-     1.056,
-     4.35,
+     1.0625,
+     4.36,
      0.12
     ],
     "Color": [
@@ -1612,9 +1465,9 @@
     "CFrame": {
      "CFrame": {
       "position": [
-       -16.116,
-       5.21,
-       -15.74
+       -17.1688,
+       5.255,
+       -15.62
       ],
       "orientation": [
        [
@@ -1636,8 +1489,8 @@
      }
     },
     "Size": [
-     1.06,
-     4.32,
+     1.0665,
+     4.33,
      0.12
     ],
     "Color": [
@@ -1661,9 +1514,9 @@
     "CFrame": {
      "CFrame": {
       "position": [
-       -17.172,
-       5.215,
-       -15.8
+       -18.2313,
+       5.26,
+       -15.68
       ],
       "orientation": [
        [
@@ -1685,8 +1538,8 @@
      }
     },
     "Size": [
-     1.056,
-     4.35,
+     1.0625,
+     4.36,
      0.12
     ],
     "Color": [
@@ -1710,9 +1563,9 @@
     "CFrame": {
      "CFrame": {
       "position": [
-       -18.228,
-       5.21,
-       -15.74
+       -19.2938,
+       5.255,
+       -15.62
       ],
       "orientation": [
        [
@@ -1734,8 +1587,8 @@
      }
     },
     "Size": [
-     1.06,
-     4.32,
+     1.0665,
+     4.33,
      0.12
     ],
     "Color": [
@@ -1759,9 +1612,9 @@
     "CFrame": {
      "CFrame": {
       "position": [
-       -19.284,
-       5.215,
-       -15.8
+       -20.3563,
+       5.26,
+       -15.68
       ],
       "orientation": [
        [
@@ -1783,8 +1636,8 @@
      }
     },
     "Size": [
-     1.056,
-     4.35,
+     1.0625,
+     4.36,
      0.12
     ],
     "Color": [
@@ -1808,9 +1661,9 @@
     "CFrame": {
      "CFrame": {
       "position": [
-       -20.34,
-       5.21,
-       -15.74
+       -21.4188,
+       5.255,
+       -15.62
       ],
       "orientation": [
        [
@@ -1832,161 +1685,14 @@
      }
     },
     "Size": [
-     1.06,
-     4.32,
+     1.0665,
+     4.33,
      0.12
     ],
     "Color": [
      0.6588,
      0.8471,
      0.9412
-    ],
-    "Material": "SmoothPlastic",
-    "Anchored": true,
-    "CanCollide": false,
-    "CanTouch": false,
-    "CastShadow": true,
-    "TopSurface": "Smooth",
-    "BottomSurface": "Smooth"
-   }
-  },
-  {
-   "name": "CleanACat_Prop_ClosedSpaInside",
-   "className": "Part",
-   "properties": {
-    "CFrame": {
-     "CFrame": {
-      "position": [
-       -21.396,
-       5.215,
-       -15.8
-      ],
-      "orientation": [
-       [
-        1.0,
-        0.0,
-        0.0
-       ],
-       [
-        0.0,
-        1.0,
-        0.0
-       ],
-       [
-        0.0,
-        0.0,
-        1.0
-       ]
-      ]
-     }
-    },
-    "Size": [
-     1.056,
-     4.35,
-     0.12
-    ],
-    "Color": [
-     0.5608,
-     0.8275,
-     0.9961
-    ],
-    "Material": "SmoothPlastic",
-    "Anchored": true,
-    "CanCollide": false,
-    "CanTouch": false,
-    "CastShadow": true,
-    "TopSurface": "Smooth",
-    "BottomSurface": "Smooth"
-   }
-  },
-  {
-   "name": "CleanACat_Prop_ClosedSpaInside",
-   "className": "Part",
-   "properties": {
-    "CFrame": {
-     "CFrame": {
-      "position": [
-       -22.452,
-       5.21,
-       -15.74
-      ],
-      "orientation": [
-       [
-        1.0,
-        0.0,
-        0.0
-       ],
-       [
-        0.0,
-        1.0,
-        0.0
-       ],
-       [
-        0.0,
-        0.0,
-        1.0
-       ]
-      ]
-     }
-    },
-    "Size": [
-     1.06,
-     4.32,
-     0.12
-    ],
-    "Color": [
-     0.6588,
-     0.8471,
-     0.9412
-    ],
-    "Material": "SmoothPlastic",
-    "Anchored": true,
-    "CanCollide": false,
-    "CanTouch": false,
-    "CastShadow": true,
-    "TopSurface": "Smooth",
-    "BottomSurface": "Smooth"
-   }
-  },
-  {
-   "name": "CleanACat_Prop_ClosedSpaInside",
-   "className": "Part",
-   "properties": {
-    "CFrame": {
-     "CFrame": {
-      "position": [
-       -17.7,
-       7.52,
-       -15.76
-      ],
-      "orientation": [
-       [
-        1.0,
-        0.0,
-        0.0
-       ],
-       [
-        0.0,
-        1.0,
-        0.0
-       ],
-       [
-        0.0,
-        0.0,
-        1.0
-       ]
-      ]
-     }
-    },
-    "Size": [
-     11.2,
-     0.3,
-     0.3
-    ],
-    "Color": [
-     0.7882,
-     0.5412,
-     0.2941
     ],
     "Material": "SmoothPlastic",
     "Anchored": true,
@@ -2006,7 +1712,7 @@
       "position": [
        -17.53,
        5.255,
-       -15.84
+       -15.72
       ],
       "orientation": [
        [
@@ -2055,7 +1761,7 @@
       "position": [
        -17.87,
        5.255,
-       -15.84
+       -15.72
       ],
       "orientation": [
        [
