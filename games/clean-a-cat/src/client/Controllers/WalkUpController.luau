@@ -14,7 +14,8 @@
 --                is claimed; "!" while the gift is lit and not claimed
 -- With walkUpStands on, every stand gets the same drawn ring (StandRing: RADIUS, in front of the stand, its colour and
 -- picture; a ring built into the model is hidden), fitted inside the server's reach (WalkUpRules.fit) and kept apart
--- from its neighbours (WalkUpRules.apart). Off, the Codes stand keeps its model's small ring and the advent board its
+-- from its neighbours (WalkUpRules.apart); with stationLayout on (issue 2567) a town stand's ring is centred on it and
+-- circles it (TownPropRules.ringRadius), its picture lying between the stand's front and the rim. Off, the Codes stand keeps its model's small ring and the advent board its
 -- gold ring, as they shipped.
 -- The rule: walking onto a ring opens its window, walking off closes a window the ring opened. Once a visit, only while
 -- calm (no window, recap or dim step up, no wash, no cat carried, the first session's tutorial over); a window closed
@@ -281,14 +282,29 @@ end
 -- The slow pass: find every stand, place and draw its ring, hang its "!" and switch its prompt.
 local function survey()
 	local found: { Spot } = {}
-	local drawnRings: { { spot: Spot, middle: Vector3, offset: number } } = {}
+	local drawnRings: { { spot: Spot, middle: Vector3, picture: StandRing.Picture? } } = {}
 	local tutorialDone = player:GetAttribute(OutdoorWalkRules.ATTRIBUTE) == true
+	local layout = LiveFlags.isOn(TownPropRules.LAYOUT_FLAG)
 	for _, station in STATIONS do
 		local on = station.on()
 		local drawn = on and station.drawn()
 		for _, model in station.models() do
 			local ringStands = false
-			if drawn then
+			local asset = model:GetAttribute(TownPropRules.ASSET_ATTRIBUTE)
+			local solid = if drawn and layout and type(asset) == "string"
+				then TownPropRules.bodyOf(asset)
+				else nil
+			local around = if solid and type(asset) == "string" then TownPropRules.ringRadius(asset) else nil
+			if solid and around then
+				-- (stationLayout, issue 2567) the ring centred on the station, round it
+				StandRing.hideOwn(model, true)
+				local radius = WalkUpRules.fitAround(around, station.reach)
+				local middle, picture = StandRing.around(model, solid.at, solid.size.Z / 2, radius)
+				local spot = { station = station, model = model, x = middle.X, z = middle.Z, radius = radius }
+				table.insert(found, spot)
+				table.insert(drawnRings, { spot = spot, middle = middle, picture = picture })
+				ringStands = true
+			elseif drawn then
 				StandRing.hideOwn(model, true)
 				local middle, offset = StandRing.place(model, WalkUpRules.RADIUS, ANCHORS)
 				if middle then
@@ -303,7 +319,7 @@ local function survey()
 						radius = radius,
 					}
 					table.insert(found, spot)
-					table.insert(drawnRings, { spot = spot, middle = again, offset = offset })
+					table.insert(drawnRings, { spot = spot, middle = again })
 					ringStands = true
 				else
 					StandRing.clear(model)
@@ -345,7 +361,8 @@ local function survey()
 			entry.middle,
 			radii[k],
 			entry.spot.station.colour,
-			entry.spot.station.icon
+			entry.spot.station.icon,
+			entry.picture
 		)
 	end
 	spots = found

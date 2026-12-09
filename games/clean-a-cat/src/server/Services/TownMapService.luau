@@ -9,6 +9,9 @@
 -- as the swap's asset while the swap's switch is on, and is swapped in place when that changes.
 -- (issue 2434) While the winter town stands, each placed prop whose asset has a winter layer (WinterLayerRules) gets
 -- it on its pivot, in the town's StationsWinter folder; it goes when winter ends, the prop goes or its asset swaps.
+-- (stationLayout, issue 2567) With the switch on the mailbox and advent board stand at their SPREAD spots and every
+-- prop with a body but no box or barrier of its own gets the invisible box players bump into; turning it places
+-- every prop again. Trips to a station follow the same spot.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
@@ -65,6 +68,7 @@ local function drawProps()
 		stations = made
 	end
 	local assets = ReplicatedStorage:FindFirstChild("Assets")
+	local layout = LiveFlags.isOn(TownPropRules.LAYOUT_FLAG)
 	for _, prop in wanted do
 		local name = TownPropRules.NAME_PREFIX .. prop.station
 		-- (issue 2415) the swap's asset while its switch is on; the prop's own if the swap's model is missing
@@ -82,12 +86,15 @@ local function drawProps()
 		end
 		local placed = (stations :: Instance):FindFirstChild(name)
 		if placed then
-			if placed:GetAttribute(TownPropRules.ASSET_ATTRIBUTE) == assetName then
+			if
+				placed:GetAttribute(TownPropRules.ASSET_ATTRIBUTE) == assetName
+				and placed:GetAttribute(TownPropRules.LAYOUT_ATTRIBUTE) == layout
+			then
 				continue
 			end
-			placed:Destroy() -- the wanted asset changed: swap it
+			placed:Destroy() -- the wanted asset or the layout changed: place it again
 		end
-		local spot = TownPropRules.spotFrame(prop.station, findSpot)
+		local spot = TownPropRules.spotFrame(prop.station, findSpot, layout)
 		if asset == nil or not asset:IsA("Model") or spot == nil then
 			if not warned[name] then
 				warned[name] = true
@@ -100,13 +107,18 @@ local function drawProps()
 		local model = (asset :: Model):Clone()
 		model.Name = name
 		model:SetAttribute(TownPropRules.ASSET_ATTRIBUTE, assetName)
+		model:SetAttribute(TownPropRules.LAYOUT_ATTRIBUTE, layout)
 		for _, item in model:GetDescendants() do
 			if item:IsA("BasePart") then
 				(item :: BasePart).Anchored = true
 			end
 		end
 		model:PivotTo(spot)
-		local block = prop.block
+		local block: TownPropRules.Block? = prop.block
+		local solid = if layout then TownPropRules.bodyOf(assetName) else nil
+		if block == nil and solid and solid.bump then
+			block = { size = solid.size, at = solid.at }
+		end
 		if block then
 			-- (issue 2376) one invisible box players bump into, so nobody stands inside the prop
 			local blocker = Instance.new("Part")
@@ -216,7 +228,7 @@ local function arrival(player: Player, spot: string): CFrame?
 			* CFrame.new(0, 0, -TownMapRules.FRONT_STEP)
 			* CFrame.Angles(0, math.pi, 0)
 	end
-	local frame = TownPropRules.spotFrame(spot, findSpot)
+	local frame = TownPropRules.spotFrame(spot, findSpot, LiveFlags.isOn(TownPropRules.LAYOUT_FLAG))
 	if frame == nil then
 		return nil
 	end
@@ -293,6 +305,8 @@ function TownMapService.Start()
 	Workspace:GetAttributeChangedSignal(SpaLayout.WINTER_ON_ATTRIBUTE):Connect(redraw)
 	ReplicatedStorage:GetAttributeChangedSignal(SpaLayout.PLACED_ATTRIBUTE):Connect(redraw)
 	ReplicatedStorage:GetAttributeChangedSignal(SpaLayout.RING_ATTRIBUTE):Connect(redraw)
+	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. TownPropRules.LAYOUT_FLAG)
+		:Connect(redraw)
 	for _, prop in TownPropRules.PROPS do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. prop.flag)
 			:Connect(redraw)

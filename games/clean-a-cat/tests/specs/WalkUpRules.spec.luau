@@ -130,5 +130,13 @@ return function()
 				{ name = "Feedback", distance = 1, radius = 5 },
 			})).to.equal("Feedback")
 		end)
+		it("opens after the load in, not 3 minutes later, and fits a centred ring inside a reach (issue 2567)", function()
+			expect(WalkUpRules.SETTLE_SECONDS <= 15).to.equal(true)
+			expect(WalkUpRules.fitAround(8, nil)).to.equal(8)
+			expect(WalkUpRules.fitAround(8, 20)).to.equal(8)
+			local room = 10 - WalkUpRules.EDGE_SLACK - WalkUpRules.LEAVE_EXTRA
+			expect(WalkUpRules.fitAround(8, 10)).to.equal(room)
+			expect(WalkUpRules.fitAround(8, 1)).to.equal(WalkUpRules.MIN_RADIUS)
+		end)
 	end)
 end

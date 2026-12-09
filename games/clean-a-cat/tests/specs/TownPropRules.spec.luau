@@ -163,5 +163,70 @@ return function()
 				expect(TownPropRules.winterLook("Kit", true)).to.equal("Kit")
 			end
 		)
+		it("spreads the mailbox and advent board, rings round each body, a name each (stationLayout, issue 2567)", function()
+			expect(LiveFlags.OFF_BY_DEFAULT[TownPropRules.LAYOUT_FLAG]).to.equal(true)
+			-- a town like the model's: Stall due west, Board due east, the fountain at the middle, every spot facing it
+			local centre = Vector3.new(10, 2, -20)
+			local function at(x: number, z: number): CFrame
+				local p = centre + Vector3.new(x, 0, z)
+				return CFrame.lookAt(p, Vector3.new(centre.X, p.Y, centre.Z))
+			end
+			local spots: { [string]: CFrame } = {
+				Spot_Stall = at(-52, 0),
+				Spot_Board = at(52, 0),
+				Spot_EventBooth = at(-26, -45.03),
+				Spot_Codes = at(26, -45.03),
+				Spot_Feedback = at(-45.4, -12.16),
+				Spot_Advent = at(-35.97, -34.73),
+			}
+			local function find(name: string): CFrame?
+				return spots[name]
+			end
+			expect(TownPropRules.spotFrame("Feedback", find)).to.equal(spots.Spot_Feedback)
+			local feedback = TownPropRules.spotFrame("Feedback", find, true) :: CFrame
+			local advent = TownPropRules.spotFrame("Advent", find, true) :: CFrame
+			expect(TownPropRules.spotFrame("Stall", find, true)).to.equal(spots.Spot_Stall)
+			local function flat(a: Vector3, b: Vector3): number
+				return Vector3.new(a.X - b.X, 0, a.Z - b.Z).Magnitude
+			end
+			-- 36 studs out, on spa 3's and spa 4's bearings (the map's -120 and 180 degrees), facing the fountain
+			expect(math.abs(flat(feedback.Position, centre) - 36) < 1e-3).to.equal(true)
+			local fx, fz = TownMapRules.ringPoint(TownMapRules.spaAngle(3), 36)
+			expect(flat(feedback.Position, centre + Vector3.new(fx, 0, fz)) < 1e-3).to.equal(true)
+			local ax, az = TownMapRules.ringPoint(TownMapRules.spaAngle(4), 36)
+			expect(flat(advent.Position, centre + Vector3.new(ax, 0, az)) < 1e-3).to.equal(true)
+			expect(feedback.LookVector:Dot((centre - feedback.Position).Unit) > 0.99).to.equal(true)
+			expect(math.abs(feedback.Position.Y - centre.Y) < 1e-6).to.equal(true)
+			-- every station, moved or not, at least 25 studs from every other
+			local placed: { Vector3 } = {}
+			for _, prop in TownPropRules.PROPS do
+				if spots[TownPropRules.SPOT_PREFIX .. prop.station] then
+					table.insert(placed, (TownPropRules.spotFrame(prop.station, find, true) :: CFrame).Position)
+				end
+			end
+			for i = 1, #placed do
+				for j = i + 1, #placed do
+					expect(flat(placed[i], placed[j]) >= 25).to.equal(true)
+				end
+			end
+			-- every prop has a body, a ring round it and a name
+			for _, prop in TownPropRules.PROPS do
+				local body = TownPropRules.bodyOf(prop.asset)
+				expect(body).to.be.ok()
+				local radius = TownPropRules.ringRadius(prop.asset) :: number
+				local b = body :: TownPropRules.Body
+				expect(radius > b.size.Z / 2 + 2).to.equal(true)
+				expect(radius > b.size.X / 2).to.equal(true)
+				expect(type(TownPropRules.TITLES[prop.station])).to.equal("string")
+				expect(#TownPropRules.TITLES[prop.station] <= 16).to.equal(true)
+			end
+			expect(TownPropRules.ringRadius("CleanACat_Prop_Unknown")).to.equal(nil)
+			expect((TownPropRules.bodyOf("CleanACat_Prop_GroupStand") :: TownPropRules.Body).bump).to.equal(false)
+			-- the map's mailbox pin follows it onto spa 3's bearing
+			local index = table.find(TownMapRules.STATIONS, "Feedback") :: number
+			local px, pz = TownMapRules.pinPoint(index, true)
+			local ex, ez = TownMapRules.ringPoint(TownMapRules.spaAngle(3), TownMapRules.SPREAD_PIN_RADIUS)
+			expect(math.abs(px - ex) < 1e-6 and math.abs(pz - ez) < 1e-6).to.equal(true)
+		end)
 	end)
 end

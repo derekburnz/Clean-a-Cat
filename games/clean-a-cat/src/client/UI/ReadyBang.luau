@@ -14,6 +14,7 @@ local TweenService = game:GetService("TweenService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local ReadyBangViewRules = require(Shared:WaitForChild("ReadyBangViewRules"))
+local TownPropRules = require(Shared:WaitForChild("TownPropRules"))
 local WalkUpRules = require(Shared:WaitForChild("WalkUpRules"))
 
 local Comfort = require(script.Parent:WaitForChild("Comfort"))
@@ -107,7 +108,12 @@ function ReadyBang.set(model: Model?, want: boolean)
 		end
 		return
 	end
-	local look = ReadyBangViewRules.look(LiveFlags.isOn(WalkUpRules.FLAG), Comfort.reducedMotion())
+	-- (stationLayout, issue 2567) over the stand's floating name when it wears one
+	local look = ReadyBangViewRules.look(
+		LiveFlags.isOn(WalkUpRules.FLAG),
+		Comfort.reducedMotion(),
+		LiveFlags.isOn(TownPropRules.LAYOUT_FLAG) and model:GetAttribute(TownPropRules.ASSET_ATTRIBUTE) ~= nil
+	)
 	local key = `{look.over}:{look.bob}`
 	if old and old:GetAttribute(LOOK_ATTRIBUTE) == key then
 		return
