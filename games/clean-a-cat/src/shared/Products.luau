@@ -82,7 +82,7 @@ Products.IDS_BY_GAME = table.freeze({
 		GachaOne = 0, -- (issue 2194) not made yet
 		GachaFive = 0,
 		GachaTen = 0,
-		ThankYou = 0, -- (issue 2359) made by store-setup.yml
+		ThankYou = 3741838728, -- made by store-setup.yml on 2026-12-09 (issue 2359)
 	}),
 	[Products.LIVE_GAME_ID] = table.freeze({
 		-- made by store-setup.yml on 2026-12-08 (issue 2381); the snow globe rolls wait until dev has them
