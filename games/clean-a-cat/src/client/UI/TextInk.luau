@@ -32,6 +32,7 @@ type Words = TextLabel | TextButton | TextBox
 -- Every stroke followed, weakly: a destroyed window's strokes go with it.
 local strokes: { [UIStroke]: boolean } = setmetatable({}, { __mode = "k" }) :: any
 local labels: { [Instance]: boolean } = setmetatable({}, { __mode = "k" }) :: any
+local looked: { [Instance]: boolean } = setmetatable({}, { __mode = "k" }) :: any -- pieces already looked inside
 
 local function isWords(piece: Instance?): boolean
 	return piece ~= nil
@@ -166,17 +167,39 @@ local function followWords(words: Instance)
 	local function again()
 		applyWords(words)
 	end
+	-- plain properties only: a computed one (TextBounds, AbsolutePosition) is listened to only where it matters
 	for _, property in
-		{ "TextSize", "TextScaled", "TextBounds", "TextColor3", "BackgroundTransparency" }
+		{
+			"TextSize",
+			"TextScaled",
+			"TextColor3",
+			"BackgroundTransparency",
+			"Position",
+			"AnchorPoint",
+			"Size",
+		}
 	do
 		words:GetPropertyChangedSignal(property):Connect(again)
 	end
+	local bounds: RBXScriptConnection? = nil
+	local function measure()
+		-- TextScaled words: their drawn size is read from TextBounds, so it is followed while they scale
+		local scaled = (words :: any).TextScaled == true
+		if scaled and bounds == nil then
+			bounds = words:GetPropertyChangedSignal("TextBounds"):Connect(again)
+		elseif not scaled and bounds ~= nil then
+			(bounds :: RBXScriptConnection):Disconnect()
+			bounds = nil
+		end
+	end
+	measure()
+	words:GetPropertyChangedSignal("TextScaled"):Connect(measure)
 	local box = words.Parent
 	if box and box:IsA("GuiObject") then
 		box:GetPropertyChangedSignal("BackgroundTransparency"):Connect(again)
-		-- on a solid box, whether the words hang off it can change as the layout moves them
 		if solid(box) then
-			(words :: GuiObject):GetPropertyChangedSignal("AbsolutePosition"):Connect(again)
+			-- whether the words hang off their box is read from the layout: once more after it settles
+			task.defer(again)
 		end
 	end
 end
@@ -246,12 +269,15 @@ function TextInk.watch(root: Instance)
 	root.DescendantAdded:Connect(function(piece: Instance)
 		if piece:IsA("UIStroke") then
 			follow(piece :: UIStroke)
-		elseif piece:IsA("GuiBase2d") and #piece:GetChildren() > 0 then
-			-- a window built whole and then parented: Roblox names each piece in it, but look inside as well, so no
-			-- outline is missed wherever the signal stops (the cloud UI gate names only the top piece)
+		elseif piece:IsA("GuiBase2d") and not looked[piece] and #piece:GetChildren() > 0 then
+			-- a window built whole and then parented: Roblox names each piece in it, but look inside once as well, so
+			-- no outline is missed wherever the signal stops (the cloud UI gate names only the top piece). Each piece
+			-- looked through is marked, so the signals for the pieces inside it do not look again.
 			for _, inside in piece:GetDescendants() do
 				if inside:IsA("UIStroke") then
 					follow(inside :: UIStroke)
+				elseif inside:IsA("GuiBase2d") then
+					looked[inside] = true
 				end
 			end
 		end
