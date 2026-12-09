@@ -1,11 +1,10 @@
 --!strict
 return function()
-	local Shared = game:GetService("ReplicatedStorage").Shared
-	local ThankYouRules = require(Shared.ThankYouRules)
-	local LiveFlags = require(Shared.LiveFlags)
-	local Products = require(Shared.Products)
-	local Remotes = require(Shared.Remotes)
-	local SaleRules = require(Shared.SaleRules)
+	local ThankYouRules = require(game:GetService("ReplicatedStorage").Shared.ThankYouRules)
+	local LiveFlags = require(game:GetService("ReplicatedStorage").Shared.LiveFlags)
+	local Products = require(game:GetService("ReplicatedStorage").Shared.Products)
+	local Remotes = require(game:GetService("ReplicatedStorage").Shared.Remotes)
+	local SaleRules = require(game:GetService("ReplicatedStorage").Shared.SaleRules)
 
 	local DAY = ThankYouRules.DAY_SECONDS
 	local NOON = 20000 * DAY + DAY / 2 -- noon UTC on day 20000

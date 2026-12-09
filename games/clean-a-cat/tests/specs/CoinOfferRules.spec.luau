@@ -83,8 +83,7 @@ return function()
 				local offer =
 					CoinOfferRules.offer(PRICES, owning(), SALE, true) :: CoinOfferRules.Offer
 				expect(offer.was).to.equal(nil) -- 2x Coins at 10 is its regular price: nothing struck
-				local third =
-					CoinOfferRules.offer(PRICES, owning("DoubleCoins"), SALE, true) :: CoinOfferRules.Offer
+				local third = CoinOfferRules.offer(PRICES, owning("DoubleCoins"), SALE, true) :: CoinOfferRules.Offer
 				expect(third.was).to.equal(SaleRules.REGULAR_PASSES.TripleCoins)
 				expect(CoinOfferRules.says(third)).to.equal("3x Coins: 19 Robux instead of 39")
 				local full = prices({ DoubleCoins = 10, TripleCoins = 39 })

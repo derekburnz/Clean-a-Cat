@@ -27,17 +27,14 @@ return function()
 			end
 		end)
 
-		it(
-			"halves a price, at least 1 Robux; 2x Coins stays 10 and 3x Coins lands on 19",
-			function()
-				local regular = SaleRules.REGULAR_PASSES
-				expect(regular.DoubleCoins).to.equal(10)
-				expect(SaleRules.salePriceOf("DoubleCoins", regular.DoubleCoins)).to.equal(10)
-				expect(SaleRules.salePriceOf("TripleCoins", regular.TripleCoins)).to.equal(19)
-				expect(SaleRules.salePrice(249)).to.equal(124)
-				expect(SaleRules.salePrice(1)).to.equal(1)
-			end
-		)
+		it("halves a price, at least 1 Robux; 2x Coins stays 10 and 3x Coins lands on 19", function()
+			local regular = SaleRules.REGULAR_PASSES
+			expect(regular.DoubleCoins).to.equal(10)
+			expect(SaleRules.salePriceOf("DoubleCoins", regular.DoubleCoins)).to.equal(10)
+			expect(SaleRules.salePriceOf("TripleCoins", regular.TripleCoins)).to.equal(19)
+			expect(SaleRules.salePrice(249)).to.equal(124)
+			expect(SaleRules.salePrice(1)).to.equal(1)
+		end)
 
 		it(
 			"strikes the regular price only with the sale on and the live price really lower",

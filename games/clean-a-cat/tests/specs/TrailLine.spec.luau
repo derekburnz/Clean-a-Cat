@@ -56,13 +56,11 @@ return function()
 		it("leaves a straight path alone", function()
 			local out = TrailLine.smooth({ Vector3.zero, Vector3.new(0, 0, 10) })
 			expect(#out).to.equal(2)
-			local three =
-				TrailLine.smooth({ Vector3.zero, Vector3.new(0, 0, 5), Vector3.new(0, 0, 10) })
+			local three = TrailLine.smooth({ Vector3.zero, Vector3.new(0, 0, 5), Vector3.new(0, 0, 10) })
 			expect(#three).to.equal(3)
 		end)
 		it("rounds a 90 degree corner: no sharp turn, ends kept", function()
-			local out =
-				TrailLine.smooth({ Vector3.zero, Vector3.new(0, 0, 10), Vector3.new(10, 0, 10) })
+			local out = TrailLine.smooth({ Vector3.zero, Vector3.new(0, 0, 10), Vector3.new(10, 0, 10) })
 			expect(#out > 3).to.equal(true)
 			expect(out[1]).to.equal(Vector3.zero)
 			expect(out[#out]).to.equal(Vector3.new(10, 0, 10))
@@ -73,19 +71,14 @@ return function()
 			end
 		end)
 		it("rounds a U turn and keeps pieces short enough on short legs", function()
-			local out =
-				TrailLine.smooth({ Vector3.zero, Vector3.new(0, 0, 4), Vector3.new(2, 0, 0) })
+			local out = TrailLine.smooth({ Vector3.zero, Vector3.new(0, 0, 4), Vector3.new(2, 0, 0) })
 			expect(#out > 3).to.equal(true)
 			for _, p in out do
 				expect(p.Z <= 4 + 1e-4 and p.Z >= -1e-4).to.equal(true)
 			end
 		end)
 		it("blends heights across a corner", function()
-			local out = TrailLine.smooth({
-				Vector3.new(0, 4, 0),
-				Vector3.new(0, 4, 10),
-				Vector3.new(10, 0, 10),
-			})
+			local out = TrailLine.smooth({ Vector3.new(0, 4, 0), Vector3.new(0, 4, 10), Vector3.new(10, 0, 10) })
 			for _, p in out do
 				expect(p.Y >= -1e-4 and p.Y <= 4 + 1e-4).to.equal(true)
 			end
