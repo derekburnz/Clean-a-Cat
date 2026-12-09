@@ -456,10 +456,9 @@ return function()
 	-- and a build goal must be startable the moment it comes (BuildRules.canStart with coins to spare and the builder
 	-- free), from what the goals before it finished. A goal for something not offered must be skipped.
 	describe("every goal can be done when it comes (issue 2305)", function()
-		local Shared = game:GetService("ReplicatedStorage").Shared
-		local BuildRules = require(Shared.BuildRules)
-		local LiveFlags = require(Shared.LiveFlags)
-		local TelemetryRules = require(Shared.TelemetryRules)
+		local BuildRules = require(game:GetService("ReplicatedStorage").Shared.BuildRules)
+		local LiveFlags = require(game:GetService("ReplicatedStorage").Shared.LiveFlags)
+		local TelemetryRules = require(game:GetService("ReplicatedStorage").Shared.TelemetryRules)
 
 		local function offeredFor(isOn: (string) -> boolean, roomy: boolean): GuideRules.Offered
 			local set: { [string]: boolean } = {}
