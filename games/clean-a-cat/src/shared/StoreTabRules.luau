@@ -217,12 +217,7 @@ local function featured(input: Input): { Entry }
 	end
 	-- with the best ones owned, the next passes not owned fill the two places
 	for _, card in input.passes do
-		if
-			not card.owned
-			and not card.locked
-			and not taken[card.key]
-			and best < most
-		then
+		if not card.owned and not card.locked and not taken[card.key] and best < most then
 			table.insert(out, passEntry(card))
 			taken[card.key] = true
 			best += 1
@@ -244,7 +239,9 @@ function StoreTabRules.entries(id: string, input: Input): { Entry }
 			end
 		end
 		local sorted = ownedLast(out)
-		local thanks = if not boosts and input.buyersFirst == true then StoreTabRules.thankYouEntry(input) else nil
+		local thanks = if not boosts and input.buyersFirst == true
+			then StoreTabRules.thankYouEntry(input)
+			else nil
 		if thanks then
 			table.insert(sorted, thanks)
 		end
@@ -398,7 +395,10 @@ function StoreTabRules.featuredLook(input: Input): { Entry }
 	if thanks and not full() then
 		table.insert(out, thanks)
 	end
-	for _, key in if buyers then StoreTabRules.BUY_ORDER else ShopViewRules.FEATURE_ORDER do
+	local order: { string } = if buyers
+		then StoreTabRules.BUY_ORDER
+		else ShopViewRules.FEATURE_ORDER
+	for _, key in order do
 		for _, card in input.passes do
 			if card.key == key and not StoreTabRules.BOOSTS[key] then
 				offer(card)
