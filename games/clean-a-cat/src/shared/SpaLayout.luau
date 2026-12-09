@@ -233,6 +233,9 @@ SpaLayout.VIP_LOCKED_ASSET = "CleanACat_Area_VipLocked"
 SpaLayout.VIP_BUILDING_ASSET = "CleanACat_Area_VipBuilding"
 -- noVipRoom (issue 1063): Model-Agent's wall piece that fills the VIP door's opening, inside and out
 SpaLayout.VIP_FILL_ASSET = "CleanACat_Area_VipDoorFill"
+-- (hotelWing, issue 2547) the same piece with the wing's lining on its back: the wing's hall lines the spa wall but
+-- leaves the old doorway bare, so the plain piece showed there as a doorway-shaped hole
+SpaLayout.VIP_FILL_WING_ASSET = "CleanACat_Area_VipDoorFillWing"
 -- The builder kitten (#20) stands beside the builder board at SpotBuilder, the toolbox beside it.
 SpaLayout.BUILDER_SPOT = "SpotBuilder"
 SpaLayout.KITTEN_OFFSET = Vector3.new(4, 0, 0) -- in the spot's frame

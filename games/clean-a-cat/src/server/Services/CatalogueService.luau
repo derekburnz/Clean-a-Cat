@@ -105,12 +105,14 @@ local function refresh(player: Player)
 	end
 	local tidy = LiveFlags.isOn(SpaLayout.TIDY_FLAG)
 	local park = LiveFlags.isOn(BuildLineRules.PARK_FLAG)
+	local plain = LiveFlags.isOn(CatalogueRules.PLAIN_FLAG)
 	local want = CatalogueRules.placements(save.stations, function(id: string): boolean
 		return BuildRules.shown(id, LiveFlags.isOn)
 	end, function(station: string): boolean
 		return not SpaLayout.tidyHides(station, tidy) -- (issue 1933) no tub drawn there, so nothing of a tub's
 	end, function(id: string): boolean
 		return BuildLineRules.hidden(id, park) -- (buildPark, issue 1939) a parked build has no model
+			or CatalogueRules.plainHides(id, plain) -- (plainWalls, issue 2573) the walls stay plain
 	end, SpaLayout.counterWall()) -- (counterWall, issue 2579) the wall counter's own tiers
 	-- (switch waitWindow, issue 2535) a seat for every cat washed at once: the player's and each hired helper's
 	if
@@ -172,9 +174,10 @@ local function refresh(player: Player)
 			end
 			continue
 		end
-		local asset = AssetStashService.find(entry.model)
+		local model = CatalogueRules.modelFor(entry.model, SpaLayout.inside()) -- (issue 2538) the walk-in room's own
+		local asset = AssetStashService.find(model)
 		if asset == nil or not asset:IsA("Model") then
-			missing(entry.model)
+			missing(model)
 			continue
 		end
 		place(asset :: Model, at, entry.key).Parent = inFolder
