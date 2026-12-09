@@ -1,0 +1,1 @@
+- Outlined text, one outline for all (textInk, issue 2313): `shared/TextInkViewRules.luau` (thickness for a text size), `client/UI/TextInk.luau` (follows every text outline under the PlayerGui, started in `client/UI/init.luau` UI.init), gate check `textink` in `tools/cloudcheck/uigate-checks.mjs` (dev switch state).

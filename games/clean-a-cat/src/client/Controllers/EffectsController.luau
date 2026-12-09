@@ -430,6 +430,14 @@ function EffectsController.Start()
 			return LiveFlags.isOn(BuilderRounds.FLAG)
 		end)
 	end
+	-- (switch builderAway, issue 2493) a puff of dust when the builder comes for a build and when he leaves
+	do
+		local BuilderPuff =
+			require(script.Parent.Parent:WaitForChild("Effects"):WaitForChild("BuilderPuff")) :: any
+		BuilderPuff.start(function(): boolean
+			return LiveFlags.isOn(BuilderPuff.FLAG)
+		end)
+	end
 	-- (switch badgeHammer, issue 1757) a little hammer taps the Build button's badge now and then while a build runs
 	do
 		local BadgeHammer =

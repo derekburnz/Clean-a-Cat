@@ -77,6 +77,7 @@ Icons.IMAGES = {
 	Shop = "rbxassetid://75206569453389", -- a shopfront with a striped awning; soft below 48 px, so keep it 48+
 	Pets = "rbxassetid://112809586144557", -- a lilac cat's head in a collar with a bell
 	Crate = "rbxassetid://79856687835511", -- the pet crate with cat ears and a paw latch
+	Drop = "", -- the Drop pill (issue 2494): a butter arrow down onto a sky-blue pad; "" until its group upload
 	-- a picture for each crate type (switch cratePics, issue 1937; group upload 2026-12-07, gate PR 1943)
 	CrateBubble = "rbxassetid://131291371266207",
 	CrateGarden = "rbxassetid://120353575891550",
@@ -115,6 +116,7 @@ Icons.IMAGES = {
 	ShopCoins2x = "rbxassetid://71955337810834",
 	ShopCoins3x = "rbxassetid://118344697143431",
 	ShopCoins4x = "rbxassetid://127052290549461", -- 4x Coins (issue 2368): a mint wagon heaped with coins and "4x"
+	ShopEveryPass = "rbxassetid://107961307994183", -- Every Pass (issue 2475): a gold crown on a lilac cushion
 	ShopBuilder2 = "rbxassetid://105410384504894", -- no blush (issue 1140); was 79901743380915
 	ShopGoldenSponge = "rbxassetid://89559848537020",
 	ShopPetSlot2 = "rbxassetid://114149856510592",
@@ -335,6 +337,7 @@ local STAND_INS: { [string]: StandIn } = {
 	Shop = { glyph = "🏪", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	Pets = { glyph = "🐱", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	Crate = { glyph = "📦", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
+	Drop = { glyph = "⬇️", fill = Color3.fromHex("FFFFFF"), round = true, bare = true }, -- (issue 2494) until uploaded
 	CrateBubble = { glyph = "📦", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	CrateGarden = { glyph = "📦", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	CrateGift = { glyph = "🎁", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
@@ -363,6 +366,7 @@ local STAND_INS: { [string]: StandIn } = {
 	ShopCoins2x = { glyph = "🪙", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	ShopCoins3x = { glyph = "💰", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	ShopCoins4x = { glyph = "💰", fill = Color3.fromHex("FFE08A"), round = true, bare = true },
+	ShopEveryPass = { glyph = "👑", fill = Color3.fromHex("FFE08A"), round = true, bare = true },
 	ShopBuilder2 = { glyph = "🔨", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	ShopGoldenSponge = {
 		glyph = "🧽",

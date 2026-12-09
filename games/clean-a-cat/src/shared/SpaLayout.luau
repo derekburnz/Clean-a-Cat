@@ -114,6 +114,9 @@ SpaLayout.DOOR_SPOT = "SpotDoorWay"
 -- The small spa's props the big one does without: its counter mats are part of the plot, so no mats in the street
 SpaLayout.BIG_SKIPS_PROPS =
 	table.freeze({ QueueMat1 = true, QueueMat2 = true, QueueMat3 = true }) :: { [string]: boolean }
+-- (issue 2534, Derek 2026-12-09: "if we have the sign out front we don't need the sign on the spa") On the town ring
+-- each spa's name stands on its gate sign out front, so the window sign on the wall is left out there.
+SpaLayout.RING_SKIPS_PROPS = table.freeze({ WindowSign = true }) :: { [string]: boolean }
 
 export type Spot = { position: Vector3, yaw: number }
 

@@ -21,6 +21,7 @@ local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local AllPassesRules = require(Shared:WaitForChild("AllPassesRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local Passes = require(Shared:WaitForChild("Passes"))
 local PlainWordsRules = require(Shared:WaitForChild("PlainWordsRules"))
@@ -167,8 +168,16 @@ local storeExtras: {
 	catPass: boolean,
 	catPassPrice: number?,
 	thankYouPrice: number?,
+	everyPass: AllPassesRules.Card?,
 } =
-	{ crates = {}, starter = nil, catPass = false, catPassPrice = nil, thankYouPrice = nil }
+	{
+		crates = {},
+		starter = nil,
+		catPass = false,
+		catPassPrice = nil,
+		thankYouPrice = nil,
+		everyPass = nil,
+	}
 local nudgeTab: string? = nil -- (codesWalkUp) a tab to glow on the next draw: Codes, after the stand opened the Shop
 local otherListeners: { (kind: string, key: string) -> () } = {}
 local useListeners: { (use: string) -> () } = {} -- (shopFunnel, issue 2153) "tab" and "info": what a player did in the window
@@ -906,6 +915,10 @@ local function entryButton(
 	local card = asCard(entry)
 	if entry.kind == "pass" then
 		return priceButton(card, parent, height, textSize, room)
+	elseif entry.kind == "everypass" then
+		-- (allPasses) buys like a pass; the struck number is the real one by one total, only on the button
+		card.was = entry.each
+		return priceButton(card, parent, height, textSize, room)
 	end
 	local function open()
 		tellOther(entry.kind, entry.key)
@@ -983,8 +996,17 @@ local function storeCard(
 		if entry.kind == "pass" and not entry.wide then
 			infoDot(asCard(entry), pic)
 		end
+		if entry.save and not entry.owned then
+			-- (allPasses) the saving in Robux and percent, under the name
+			local save = words("Save", right, st.name - 2)
+			save.LayoutOrder = 2
+			save.Size = UDim2.new(1, 0, 0, st.name + 4)
+			save.TextXAlignment = Enum.TextXAlignment.Left
+			save.Text = entry.save
+			Kit.shrinkToFit(save, st.name - 2)
+		end
 		local holder = frame("Button", right)
-		holder.LayoutOrder = 2
+		holder.LayoutOrder = 3
 		holder.Size = UDim2.fromOffset(room, buyH)
 		storeButton(entry, holder, st, room)
 		return
@@ -1145,6 +1167,8 @@ local function drawLook(p: Parts, short: boolean, inner: number)
 		catPass = storeExtras.catPass,
 		catPassPrice = storeExtras.catPassPrice,
 		thankYouPrice = storeExtras.thankYouPrice,
+		buyersFirst = LiveFlags.isOn(StoreTabRules.BUYS_FLAG),
+		everyPass = storeExtras.everyPass,
 	}
 	local entries = if storeTab == StoreTabRules.FIRST
 		then StoreTabRules.featuredLook(input)
@@ -1234,6 +1258,8 @@ local function drawStore(p: Parts, short: boolean, inner: number)
 		starter = storeExtras.starter,
 		catPass = storeExtras.catPass,
 		thankYouPrice = storeExtras.thankYouPrice,
+		buyersFirst = LiveFlags.isOn(StoreTabRules.BUYS_FLAG),
+		everyPass = storeExtras.everyPass,
 	}
 	if storeTab == "Codes" then
 		drawCodes(scroll, st, cardsW)
@@ -1343,7 +1369,8 @@ function ShopWindow.setStore(
 	starter: { price: number?, name: string }?,
 	catPass: boolean,
 	catPassPrice: number?,
-	thankYouPrice: number?
+	thankYouPrice: number?,
+	everyPass: AllPassesRules.Card?
 )
 	storeExtras = {
 		crates = crates,
@@ -1351,6 +1378,7 @@ function ShopWindow.setStore(
 		catPass = catPass,
 		catPassPrice = catPassPrice,
 		thankYouPrice = thankYouPrice,
+		everyPass = everyPass,
 	}
 	local p = parts
 	if p and p.window.layer.Visible and LiveFlags.isOn(StoreTabRules.FLAG) then
