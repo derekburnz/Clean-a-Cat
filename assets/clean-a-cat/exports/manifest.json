@@ -1020,9 +1020,9 @@
    "CleanACat_Area_SpaPlotInside_CounterMat6",
    "CleanACat_Area_SpaPlotInside_PickupMat"
   ],
-  "triangles": 7196,
+  "triangles": 7028,
   "budget": 27000,
-  "parts": 518,
+  "parts": 504,
   "size_studs": {
    "x": 56.0,
    "y": 70.0,
@@ -1042,13 +1042,13 @@
     "centered"
    ],
    "qa_accepted": {
-    "back to back": 16
+    "back to back": 15
    },
    "checks": {
-    "budget": "7196/27000 tris",
+    "budget": "7028/27000 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "3906 faces on swatch centers",
+    "uv": "3822 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=0.00 (want 0)",
     "centered": "footprint center x=0.00 y=11.00",
@@ -2850,12 +2850,12 @@
   "budget": 3000,
   "parts": 40,
   "size_studs": {
-   "x": 10.92,
+   "x": 8.72,
    "y": 0.44,
    "z": 1.42
   },
   "size_roblox": [
-   10.92,
+   8.72,
    1.42,
    0.44
   ],
@@ -2897,12 +2897,12 @@
   "budget": 3000,
   "parts": 39,
   "size_studs": {
-   "x": 10.92,
+   "x": 8.72,
    "y": 0.37,
    "z": 1.32
   },
   "size_roblox": [
-   10.92,
+   8.72,
    1.32,
    0.37
   ],
@@ -2946,12 +2946,12 @@
   "budget": 3000,
   "parts": 36,
   "size_studs": {
-   "x": 10.92,
+   "x": 8.72,
    "y": 0.37,
    "z": 1.32
   },
   "size_roblox": [
-   10.92,
+   8.72,
    1.32,
    0.37
   ],
@@ -2996,12 +2996,12 @@
   "budget": 3000,
   "parts": 83,
   "size_studs": {
-   "x": 10.92,
+   "x": 8.72,
    "y": 0.47,
    "z": 1.32
   },
   "size_roblox": [
-   10.92,
+   8.72,
    1.32,
    0.47
   ],
@@ -133893,9 +133893,9 @@
    "CleanACat_Area_TownWinter_Street_Glow",
    "CleanACat_Area_TownWinter_Windows_Glow"
   ],
-  "triangles": 32332,
+  "triangles": 32188,
   "budget": 33000,
-  "parts": 2020,
+  "parts": 2008,
   "size_studs": {
    "x": 1282.0,
    "y": 1282.0,
@@ -133920,10 +133920,10 @@
     "pivot off the floor": 1
    },
    "checks": {
-    "budget": "32332/33000 tris",
+    "budget": "32188/33000 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "17672 faces on swatch centers",
+    "uv": "17600 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=-140.29 (want 0)",
     "centered": "footprint center x=0.00 y=0.00",
