@@ -1,0 +1,1 @@
+- Crates window (crateShelf, issue 2622): `shared/CrateShelfRules.luau` (the cards), `client/UI/CrateShelf.luau`, `client/Controllers/CrateShelfController.luau`; opened from the Pets window's crates row through `CrateController.openShelf`; the roll's title in `client/UI/PetRoll.luau`; spec `docs/design/clean-a-cat/features/crate-shelf.md`.
