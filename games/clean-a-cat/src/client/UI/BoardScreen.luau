@@ -94,7 +94,14 @@ local function shrink(l: TextLabel, size: number)
 	l.TextTruncate = Enum.TextTruncate.AtEnd
 end
 
-local function picture(name: string, parent: Instance, icon: string, size: number, x: number, y: number): Frame
+local function picture(
+	name: string,
+	parent: Instance,
+	icon: string,
+	size: number,
+	x: number,
+	y: number
+): Frame
 	local holder = frame(name, parent)
 	holder.Size = UDim2.fromOffset(size, size)
 	holder.Position = UDim2.fromOffset(x, y)
@@ -208,7 +215,13 @@ local function rows(paper: Frame, screen: LeaderboardRules.Screen, opts: Options
 			place.Size = UDim2.fromOffset(30, ROW - 1)
 			place.Text = tostring(row.place)
 		end
-		face(line, if faceOf then faceOf(row.name) else nil, FACE, 38, math.floor((ROW - 1 - FACE) / 2))
+		face(
+			line,
+			if faceOf then faceOf(row.name) else nil,
+			FACE,
+			38,
+			math.floor((ROW - 1 - FACE) / 2)
+		)
 		local name = label("Name", line, ROW_TEXT)
 		name.Position = UDim2.fromOffset(38 + FACE + 6, 0)
 		name.Size = UDim2.new(1, -(38 + FACE + 6 + 104), 1, 0)

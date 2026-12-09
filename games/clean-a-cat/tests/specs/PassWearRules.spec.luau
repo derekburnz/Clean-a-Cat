@@ -267,16 +267,22 @@ return function()
 			expect(#paid).to.equal(1)
 			expect(paid[1]).to.equal("SantaHat")
 			expect(#PassWearRules.paidOf(nil, nil)).to.equal(0)
-			local view = PassWearRules.withOwned(passWith({ "outfit:BowTie" }), { "SantaHat", "ElfHat" })
+			local view =
+				PassWearRules.withOwned(passWith({ "outfit:BowTie" }), { "SantaHat", "ElfHat" })
 			local state = PassWearRules.state(view, { "SantaHat", "BowTie", "Reindeer" })
 			expect(#(state.paid or {})).to.equal(1) -- only owned Winter Bells items
 			expect(PassWearRules.isPaid(state, "SantaHat")).to.equal(true)
 			expect(PassWearRules.isPaid(state, "ElfHat")).to.equal(false)
 			local clean = PassWearRules.cleanState(state)
 			expect(PassWearRules.isPaid(clean, "SantaHat")).to.equal(true)
-			local forged = PassWearRules.cleanState({ owned = { outfit = { "BowTie" } }, paid = { "BowTie", 4 } })
+			local forged = PassWearRules.cleanState({
+				owned = { outfit = { "BowTie" } },
+				paid = { "BowTie", 4 },
+			})
 			expect(#(forged.paid or {})).to.equal(0)
-			expect(PassWearRules.isPaid(PassWearRules.cleanState({ owned = {} }), "SantaHat")).to.equal(false)
+			expect(PassWearRules.isPaid(PassWearRules.cleanState({ owned = {} }), "SantaHat")).to.equal(
+				false
+			)
 			expect(PassWearRules.isPaid(nil, "SantaHat")).to.equal(false)
 		end)
 

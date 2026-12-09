@@ -643,7 +643,13 @@ local function drawSlot(
 	-- should be different") a helper's row shows that helper's own face, as the Helpers window does
 	-- (helperLooks, issue 2329) in the look and smock the server sent back, as in Helpers (UI/HelperFace)
 	local own = if row.helper then `Staff{row.helper}` else nil
-	if own and row.helper and not row.locked and Icons.IMAGES[own] and LiveFlags.isOn(FACES_FLAG) then
+	if
+		own
+		and row.helper
+		and not row.locked
+		and Icons.IMAGES[own]
+		and LiveFlags.isOn(FACES_FLAG)
+	then
 		whoIcon.Size = UDim2.fromScale(0.86, 0.86)
 		local shown = HelperFace.shown(row.helper)
 		local face, disc = HelperFace.draw(shown.look, shown.smock, whoIcon)

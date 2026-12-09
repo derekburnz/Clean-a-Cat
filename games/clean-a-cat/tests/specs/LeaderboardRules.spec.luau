@@ -137,7 +137,8 @@ return function()
 					week = {},
 				},
 			})
-			local places = LeaderboardRules.decodePlaces({ Washers = { all = { place = 48, score = 3 } } })
+			local places =
+				LeaderboardRules.decodePlaces({ Washers = { all = { place = 48, score = 3 } } })
 			for _, board in LeaderboardRules.BOARDS do
 				local words = LeaderboardRules.WORDS[board.key]
 				expect(words).to.be.ok()
@@ -163,7 +164,9 @@ return function()
 			expect(week.footScore).to.equal("")
 			expect(week.tabs[2].on).to.equal(true)
 			-- an unknown tab is all time
-			expect(LeaderboardRules.screen(washers, "nope", tops, places).line).to.equal("Most cats washed")
+			expect(LeaderboardRules.screen(washers, "nope", tops, places).line).to.equal(
+				"Most cats washed"
+			)
 		end)
 
 		it("draws empty boards from a bad attribute and keeps only names and scores", function()

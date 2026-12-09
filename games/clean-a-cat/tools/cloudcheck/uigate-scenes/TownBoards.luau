@@ -16,14 +16,16 @@ local function board(key: string, period: string, full: boolean)
 	if view.Y < BoardScreen.SIZE.Y + 80 then
 		return
 	end
-	local names = { "Ada", "Bo", "CaptainBubblesTwenty", "Di", "Ezra", "Fen", "Gus", "Hana", "Ivo", "Juno" }
+	local names =
+		{ "Ada", "Bo", "CaptainBubblesTwenty", "Di", "Ezra", "Fen", "Gus", "Hana", "Ivo", "Juno" }
 	local rows = {}
 	for i = 1, if full then 10 else 0 do
 		table.insert(rows, { name = names[i], score = 1250000 // (i * i) })
 	end
 	local raw = { [key] = { [period] = rows } }
 	local tops = LeaderboardRules.decodeTops(raw)
-	local places = LeaderboardRules.decodePlaces({ [key] = { [period] = { place = 48, score = 1240 } } })
+	local places =
+		LeaderboardRules.decodePlaces({ [key] = { [period] = { place = 48, score = 1240 } } })
 	local screen
 	for _, entry in LeaderboardRules.BOARDS do
 		if entry.key == key then

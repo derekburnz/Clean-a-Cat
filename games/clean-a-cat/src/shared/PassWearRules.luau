@@ -261,13 +261,14 @@ function PassWearRules.state(pass: CatPassRules.Pass, paid: { string }?): State
 	local owned: { [string]: { string } } = {}
 	local wear: { [string]: string } = {}
 	local robux: { string } = {}
+	local given: { string } = paid or {}
 	for _, kind in PassWearRules.KINDS do
 		owned[kind] = PassWearRules.owned(pass, kind)
 		local on = PassWearRules.worn(pass, kind)
 		if on then
 			wear[kind] = on
 		end
-		for _, id in paid or {} do
+		for _, id in given do
 			if
 				PassWearRules.isChristmas(kind, id)
 				and table.find(owned[kind], id)

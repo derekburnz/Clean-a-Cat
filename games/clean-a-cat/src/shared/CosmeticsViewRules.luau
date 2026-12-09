@@ -109,7 +109,9 @@ function CosmeticsViewRules.tiles(
 			from = from,
 			fromText = fromText,
 			-- (issue 2258) one won from Robux is looks only: owned and wearable, with no luck chip
-			luck = if collection and counts(kind, id) and not PassWearRules.isPaid(wear, id)
+			luck = if collection
+					and counts(kind, id)
+					and not PassWearRules.isPaid(wear, id)
 				then CollectionRules.percent(CollectionRules.PER_ITEM)
 				else nil,
 		})

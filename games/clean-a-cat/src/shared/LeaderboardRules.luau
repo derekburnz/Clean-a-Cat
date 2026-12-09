@@ -329,8 +329,10 @@ LeaderboardRules.WORDS = table.freeze({
 
 -- The two tabs: a picture and a word each.
 export type Tab = { period: string, icon: string, word: string, on: boolean }
-LeaderboardRules.TAB_ICONS = table.freeze({ all = "Star", week = "Calendar" }) :: { [string]: string }
-LeaderboardRules.TAB_WORDS = table.freeze({ all = "All time", week = "This week" }) :: { [string]: string }
+LeaderboardRules.TAB_ICONS =
+	table.freeze({ all = "Star", week = "Calendar" }) :: { [string]: string }
+LeaderboardRules.TAB_WORDS =
+	table.freeze({ all = "All time", week = "This week" }) :: { [string]: string }
 LeaderboardRules.CROWNED = 3 -- the top places that wear a crown
 
 export type ScreenRow = { place: number, name: string, score: string, crown: boolean }
@@ -364,7 +366,8 @@ function LeaderboardRules.screen(board: Board, period: string, tops: Tops, place
 	end
 	local rows: { ScreenRow } = {}
 	local byPeriod = tops[board.key]
-	for i, row in (if byPeriod then byPeriod[shown] else nil) or {} do
+	local listed: { Row } = (if byPeriod then byPeriod[shown] else nil) or {}
+	for i, row in listed do
 		if i > LeaderboardRules.SHOWN then
 			break
 		end

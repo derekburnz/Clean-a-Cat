@@ -97,10 +97,12 @@ end
 --   "none"      no picture and no model: the plain helper picture
 export type Face = "portrait" | "model" | "none"
 function HelperLookRules.face(smock: string, hasPicture: boolean, hasModel: boolean): Face
-	if hasModel and (smock ~= HelperLookRules.DEFAULT_SMOCK or not hasPicture) then
-		return "model"
-	end
-	return if hasPicture then "portrait" else "none"
+	local face: Face = if hasModel
+			and (smock ~= HelperLookRules.DEFAULT_SMOCK or not hasPicture)
+		then "model"
+		elseif hasPicture then "portrait"
+		else "none"
+	return face
 end
 
 -- The colour the round behind a portrait takes: the smock's when it is not the default and no model shows it, else

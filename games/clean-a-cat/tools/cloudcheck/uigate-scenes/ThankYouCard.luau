@@ -7,7 +7,13 @@ local function store(pack: boolean, look: boolean)
 	h.storeTabsState(pack)
 	h.flag("shopLook", look)
 	h.flag("thankYouItem", true)
-	h.UI.setStore({}, if pack then { price = 199, name = "Spa Starter Pack" } else nil, true, 299, 25)
+	h.UI.setStore(
+		{},
+		if pack then { price = 199, name = "Spa Starter Pack" } else nil,
+		true,
+		299,
+		25
+	)
 end
 
 return {
