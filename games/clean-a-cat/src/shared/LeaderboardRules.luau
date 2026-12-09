@@ -12,6 +12,8 @@
 -- every device as JSON in the ReplicatedStorage attribute ATTRIBUTE (names and scores only); a player's own places go
 -- in their Player attribute PLACES_ATTRIBUTE. LeaderboardController draws them. No remote: devices only read.
 -- Pure, so tests/specs/LeaderboardRules.spec.luau covers it.
+local Wallet = require(script.Parent:WaitForChild("Wallet"))
+
 local LeaderboardRules = {}
 
 LeaderboardRules.FLAG = "townBoards"
@@ -296,6 +298,97 @@ function LeaderboardRules.decodePlaces(raw: unknown): Places
 		end
 	end
 	return out
+end
+
+-- (issue 2322, Derek 2026-12-08: "the leaderboards are not clear at all as to what they're for") What each screen
+-- says, the Catch a Cat Cafe way: a big title in words, the board's own picture (the one its crest shows: the
+-- sponge, the Index book, the spa front), and one short line a child can read for the tab shown. Rows are rank, face,
+-- name and number with the board's small unit picture; the top 3 wear crowns; the player's own place is pinned at
+-- the foot. Drawn by UI/BoardScreen; LeaderboardController puts it on each board's Screen.
+export type Words = { title: string, all: string, week: string, unit: string }
+LeaderboardRules.WORDS = table.freeze({
+	Washers = table.freeze({
+		title = "Top Washers",
+		all = "Most cats washed",
+		week = "Most cats washed this week",
+		unit = "Sponge",
+	}),
+	Collectors = table.freeze({
+		title = "Top Collectors",
+		all = "Most cats found",
+		week = "Most new cats this week",
+		unit = "Index",
+	}),
+	BestSpa = table.freeze({
+		title = "Busiest Spa",
+		all = "Most coins a minute",
+		week = "Most coins a minute this week",
+		unit = "Coins",
+	}),
+}) :: { [string]: Words }
+
+-- The two tabs: a picture and a word each.
+export type Tab = { period: string, icon: string, word: string, on: boolean }
+LeaderboardRules.TAB_ICONS = table.freeze({ all = "Star", week = "Calendar" }) :: { [string]: string }
+LeaderboardRules.TAB_WORDS = table.freeze({ all = "All time", week = "This week" }) :: { [string]: string }
+LeaderboardRules.CROWNED = 3 -- the top places that wear a crown
+
+export type ScreenRow = { place: number, name: string, score: string, crown: boolean }
+export type Screen = {
+	key: string,
+	title: string,
+	line: string,
+	picture: string,
+	unit: string,
+	tabs: { Tab },
+	rows: { ScreenRow },
+	foot: string, -- "You: 48th"
+	footScore: string, -- "1,240", or "" with no score yet
+	empty: boolean, -- no names yet: the list says so
+}
+LeaderboardRules.EMPTY_WORDS = "Be the first!"
+
+-- What board `board` shows on tab `period` (anything but "week" is all time), from the decoded tops and places.
+function LeaderboardRules.screen(board: Board, period: string, tops: Tops, places: Places): Screen
+	local shown = if period == "week" then "week" else "all"
+	local words: Words = LeaderboardRules.WORDS[board.key]
+		or { title = board.key, all = "", week = "", unit = board.picture }
+	local tabs: { Tab } = {}
+	for _, p in LeaderboardRules.PERIODS do
+		table.insert(tabs, {
+			period = p,
+			icon = LeaderboardRules.TAB_ICONS[p],
+			word = LeaderboardRules.TAB_WORDS[p],
+			on = p == shown,
+		})
+	end
+	local rows: { ScreenRow } = {}
+	local byPeriod = tops[board.key]
+	for i, row in (if byPeriod then byPeriod[shown] else nil) or {} do
+		if i > LeaderboardRules.SHOWN then
+			break
+		end
+		table.insert(rows, {
+			place = i,
+			name = row.name,
+			score = Wallet.format(row.score),
+			crown = i <= LeaderboardRules.CROWNED,
+		})
+	end
+	local mineBy = places[board.key]
+	local mine: Place? = if mineBy then mineBy[shown] else nil
+	return {
+		key = board.key,
+		title = words.title,
+		line = if shown == "week" then words.week else words.all,
+		picture = board.picture,
+		unit = words.unit,
+		tabs = tabs,
+		rows = rows,
+		foot = LeaderboardRules.footText(mine),
+		footScore = if mine and mine.score > 0 then Wallet.format(mine.score) else "",
+		empty = #rows == 0,
+	}
 end
 
 return table.freeze(LeaderboardRules)

@@ -1,0 +1,1 @@
+- Town leaderboard screens (townBoards, issue 2322): `shared/LeaderboardRules.luau` (`WORDS`, `screen`: title, line, tabs, rows, foot), `client/UI/BoardScreen.luau` (draws one board's face), `client/Controllers/LeaderboardController.luau` (puts it on each board's Screen, faces of players in the server), gate scenes `tools/cloudcheck/uigate-scenes/TownBoards.luau`.
