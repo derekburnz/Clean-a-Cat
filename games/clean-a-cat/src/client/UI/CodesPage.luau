@@ -21,12 +21,14 @@ CodesPage.BAD = "Not a code"
 -- (codeWhy, issue 2772) Derek, 2026-12-10: "put like code invalid or code expired or code already used and show used
 -- codes in the menu so they can remember". Why a code paid nothing, as the server said: short words a child reads and a
 -- picture that says it alone (a closed lock, the calendar, the tick on the used tiles).
-CodesPage.WHY = table.freeze({
+type Why = { words: string, icon: string }
+local WHY: { [string]: Why } = {
 	bad = { words = "Wrong code", icon = "Lock" },
 	ended = { words = "Code expired", icon = "Calendar" },
 	used = { words = "Already used", icon = "Check" },
 	wait = { words = "Try again soon", icon = "Lock" },
-})
+}
+CodesPage.WHY = table.freeze(WHY)
 CodesPage.MINE = "My codes"
 
 local GREEN_TOP, GREEN_BOTTOM = Color3.fromHex("7BE85A"), Color3.fromHex("3DBF3F")
@@ -83,7 +85,7 @@ end
 
 -- The words for a false answer: its reason's words when the server named a known one, else the old "Not a code".
 function CodesPage.badWords(why: string?): string
-	local known = if why then CodesPage.WHY[why] else nil
+	local known: Why? = if why then WHY[why] else nil
 	return if known then known.words else CodesPage.BAD
 end
 
@@ -152,7 +154,7 @@ local function note(parent: Instance, o: Opts, width: number)
 			say.TextColor3 = GOOD
 		else
 			local why = answer.why
-			local known = if why then CodesPage.WHY[why] else nil
+			local known: Why? = if why then WHY[why] else nil
 			Icons.draw(if known then known.icon else "Lock", icon, true)
 			say.Text = CodesPage.badWords(why)
 			say.TextColor3 = BAD
