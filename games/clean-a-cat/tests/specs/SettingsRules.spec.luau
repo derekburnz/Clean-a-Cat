@@ -124,6 +124,7 @@ return function()
 				lessSparkle = "yes",
 				hudSize = "large",
 				rareShouts = false,
+				hints = false,
 				gems = 99,
 			}) :: any
 			expect(s.music).to.equal(0.25)
@@ -132,6 +133,7 @@ return function()
 			expect(s.lessSparkle).to.equal(false)
 			expect(s.hudSize).to.equal("large")
 			expect(s.rareShouts).to.equal(false)
+			expect(s.hints).to.equal(false)
 			expect(s.gems).to.equal(nil)
 		end)
 		it("gives a key an old save lacks its default", function()
@@ -140,6 +142,7 @@ return function()
 			expect(s.sounds).to.equal(0.5)
 			expect(s.hudSize).to.equal("normal")
 			expect(s.rareShouts).to.equal(true)
+			expect(s.hints).to.equal(true) -- (hintsToggle) an old save keeps its hints
 			expect(SettingsRules.clean({ music = 0 / 0 }).music).to.equal(1)
 			expect(SettingsRules.clean({ hudSize = "huge" }).hudSize).to.equal("normal")
 		end)
@@ -154,6 +157,7 @@ return function()
 				lessSparkle = false,
 				hudSize = "small",
 				rareShouts = false,
+				hints = false,
 			}
 		end
 		it("takes a full, good table", function()
@@ -189,6 +193,7 @@ return function()
 				{ "lessShake", 1 },
 				{ "lessSparkle", "true" },
 				{ "rareShouts", {} },
+				{ "hints", "off" },
 				{ "hudSize", "huge" },
 				{ "hudSize", 2 },
 			}
@@ -207,7 +212,7 @@ return function()
 			expect(SettingsRules.same(a, b)).to.equal(true)
 			b.hudSize = "large"
 			expect(SettingsRules.same(a, b)).to.equal(false)
-			expect(#SettingsRules.KEYS).to.equal(6)
+			expect(#SettingsRules.KEYS).to.equal(7)
 		end)
 	end)
 end

@@ -1,0 +1,1 @@
+- `hintsToggle` (issue 2777): the Hints row in Settings that turns the yellow guides, outlines and hands off. Needs a dev check of a full wash with Hints off and on, and that the choice is kept after a rejoin. May go live after Derek has seen it on dev.

@@ -19,6 +19,7 @@ local SettingsRules = require(Shared:WaitForChild("SettingsRules"))
 local Client = script.Parent.Parent
 local Audio = require(Client:WaitForChild("Audio"))
 local Comfort = require(Client:WaitForChild("UI"):WaitForChild("Comfort"))
+local Hints = require(Client:WaitForChild("UI"):WaitForChild("Hints"))
 local HudSize = require(Client:WaitForChild("UI"):WaitForChild("HudSize"))
 local UI = require(Client:WaitForChild("UI"))
 
@@ -42,6 +43,7 @@ local function apply(settings: SettingsRules.Settings)
 	})
 	Comfort.setChoices(settings.lessShake, settings.lessSparkle)
 	HudSize.set(settings.hudSize) -- (hudSize, issue 2216) reads as Normal while its switch is off
+	Hints.set(settings.hints) -- (hintsToggle, issue 2777) changes nothing while its switch is off
 end
 
 -- (saveSettings) Sends `settings` to be saved once the player has stopped changing them for SAVE_QUIET seconds.
