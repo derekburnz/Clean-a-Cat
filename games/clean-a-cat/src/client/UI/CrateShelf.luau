@@ -459,24 +459,24 @@ function CrateShelf.refresh()
 	scroll.ScrollBarImageColor3 = Kit.INK
 	scroll.ScrollBarImageTransparency = 0.35
 	scroll.ScrollingDirection = Enum.ScrollingDirection.X
-	scroll.AutomaticCanvasSize = Enum.AutomaticSize.X
-	scroll.CanvasSize = UDim2.new()
+	-- (issue 2861) the canvas and the row's place are set here, not left to AutomaticCanvasSize and a centred list: in
+	-- Studio the Royal Crate, last in a row that fit, still sat 0 to 5 px from the window's right edge with 27 px on its
+	-- left. A row that fits is centred by its own left room; one that does not starts at the side room and its canvas
+	-- holds the side room after the last card too (edgeRoom), so the last card keeps its room scrolled to the end.
+	local inside = s.width - 2 * s.pad
+	local cardsW = want - 2 * s.pad - 2 * side -- the cards and the gaps between them
+	local fitsRow = want <= s.width
+	local lead = if fitsRow then math.floor((inside - cardsW) / 2) else side
+	scroll.AutomaticCanvasSize = Enum.AutomaticSize.None
+	scroll.CanvasSize = UDim2.fromOffset(if fitsRow then inside else cardsW + 2 * side, 0)
 	scroll.Size = UDim2.new(1, 0, 0, height + 2 * EDGE + s.bar + 2)
-	if side > EDGE and want > s.width then
-		-- (edgeRoom) a canvas as wide as the cards and both side rooms, so the last card keeps its room when the row
-		-- is scrolled to its end too
-		scroll.AutomaticCanvasSize = Enum.AutomaticSize.None
-		scroll.CanvasSize = UDim2.fromOffset(want - 2 * s.pad, 0)
-	end
 	scroll.Parent = holder
 	local row = list(scroll, true, s.cardGap)
-	row.HorizontalAlignment = if want <= s.width
-		then Enum.HorizontalAlignment.Center
-		else Enum.HorizontalAlignment.Left
+	row.HorizontalAlignment = Enum.HorizontalAlignment.Left
 	row.VerticalAlignment = Enum.VerticalAlignment.Top
 	local inset = Instance.new("UIPadding")
 	inset.PaddingTop, inset.PaddingBottom = UDim.new(0, EDGE), UDim.new(0, EDGE)
-	inset.PaddingLeft, inset.PaddingRight = UDim.new(0, side), UDim.new(0, side)
+	inset.PaddingLeft, inset.PaddingRight = UDim.new(0, lead), UDim.new(0, side)
 	inset.Parent = scroll
 	for index, card in cards do
 		drawCard(card, s, scroll, index, height)

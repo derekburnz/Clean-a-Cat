@@ -32,6 +32,9 @@ local TAB_ON_TOP, TAB_ON_BOTTOM = Color3.fromHex("FFE98F"), Color3.fromHex("FFC9
 local TAB_OFF_TOP, TAB_OFF_BOTTOM = Color3.fromHex("D9C7F5"), Color3.fromHex("B49BE6")
 local RING = Color3.fromHex("FFC94D")
 
+local TABS_RIGHT = 10 -- design px between the tabs and the head's right edge
+local X_GAP = 4 -- (issue 2861) design px the tabs keep clear of a tucked X
+
 local SIZES = {
 	full = {
 		width = 860,
@@ -224,8 +227,19 @@ local function draw(p: Parts)
 	p.ring.Size = UDim2.fromOffset(s.face, s.face)
 	p.ring.Position = UDim2.new(0, 10, 0.5, 0)
 	drawTabs(p, s)
+	-- (issue 2861) an X tucked into the card's corner (a short phone: the Galaxy A06) reaches down past the band; the
+	-- tabs step left of it when it would reach them (it covered "This week" by 4 px)
+	local close = p.window.close
+	local tucked = close.Position.X.Scale == 1 and close.Position.X.Offset < 0
+	local tabsTop = s.band + s.pad + (headH - p.tabRow.Size.Y.Offset) / 2
+	local clear = 0
+	if tucked and close.Size.Y.Offset + X_GAP > tabsTop then
+		clear =
+			math.max(0, close.Size.X.Offset - close.Position.X.Offset + X_GAP - s.pad - TABS_RIGHT)
+	end
+	p.tabRow.Position = UDim2.new(1, -(TABS_RIGHT + clear), 0.5, 0)
 	p.name.Position = UDim2.new(0, s.face + 24, 0.5, 0)
-	p.name.Size = UDim2.new(1, -(s.face + 24 + 2 * s.tabW + s.gap + 20), 0, s.name + 8)
+	p.name.Size = UDim2.new(1, -(s.face + 24 + 2 * s.tabW + s.gap + 20 + clear), 0, s.name + 8)
 	local shown = view
 	p.name.Text = if shown then shown.name else Players.LocalPlayer.DisplayName
 	Kit.shrinkToFit(p.name, s.name)
@@ -280,6 +294,13 @@ function ProfileCard.build(root: GuiObject): Frame
 	window.close.Activated:Connect(function()
 		window.layer.Visible = false
 	end)
+	-- (issue 2861) the tabs follow the X as it tucks into the corner or stands out again
+	window.close:GetPropertyChangedSignal("Position"):Connect(function()
+		local p = parts
+		if p then
+			draw(p)
+		end
+	end)
 	local pad = Instance.new("UIPadding")
 	pad.Name = "Pad"
 	pad.Parent = window.body
@@ -320,7 +341,7 @@ function ProfileCard.build(root: GuiObject): Frame
 
 	local tabRow = frame("Tabs", head)
 	tabRow.AnchorPoint = Vector2.new(1, 0.5)
-	tabRow.Position = UDim2.new(1, -10, 0.5, 0)
+	tabRow.Position = UDim2.new(1, -TABS_RIGHT, 0.5, 0)
 	local row = Instance.new("UIListLayout")
 	row.FillDirection = Enum.FillDirection.Horizontal
 	row.SortOrder = Enum.SortOrder.LayoutOrder
