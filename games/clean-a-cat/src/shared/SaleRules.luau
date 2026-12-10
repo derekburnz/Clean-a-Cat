@@ -30,11 +30,14 @@ SaleRules.REGULAR_PASSES = table.freeze({
 
 -- Sale prices Derek picked by hand (issue 2689: "can make it on sale like 5,20,50 for now", "and 25 for sponge"); any
 -- other key on the sale is half its regular price (salePrice). store-setup.py's SALE_PRICE is the same list.
+-- Second Builder and Extra Worker 99 (issue 2849, Derek 2026-12-10: "lower the 149 passes to 99").
 SaleRules.SALE_PASSES = table.freeze({
 	DoubleCoins = 5,
 	TripleCoins = 20,
 	QuadCoins = 50,
 	GoldenSponge = 25,
+	SecondBuilder = 99,
+	Lou = 99,
 }) :: { [string]: number }
 
 -- Robux, by Products key.
