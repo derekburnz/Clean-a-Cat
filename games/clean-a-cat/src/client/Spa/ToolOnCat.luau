@@ -30,6 +30,8 @@ local Workspace = game:GetService("Workspace")
 
 local FaintCursor = require(script.Parent:WaitForChild("FaintCursor"))
 local LiveFlags = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LiveFlags"))
+local WashScreenRules =
+	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("WashScreenRules"))
 local WashToolRules =
 	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("WashToolRules"))
 
@@ -154,6 +156,8 @@ local function copyOf(name: string): Copy?
 		end
 	end
 	model:PivotTo(CFrame.identity)
+	-- (washToolSeen, issue 2814) the wash screen's own: never hidden as a loose part or a figure's
+	model:SetAttribute(WashScreenRules.OWN_ATTRIBUTE, true)
 	local box, size = model:GetBoundingBox()
 	-- over the touch point: the working part (Handle: the sponge, the brush's head), else the middle of the box
 	local handle = model:FindFirstChild("Handle", true)

@@ -143,7 +143,18 @@ HelperWash.SPRAY_FLAG = "helperSpray"
 -- actually show the water flowing very well out the gun") the spray line is about twice as thick, and the rinse's
 -- water is the tub's blue and nearly solid instead of a pale, see-through thread.
 HelperWash.BLUE_FLAG = "blueWater"
-HelperWash.BLUE_WIDTH = { 0.18, 0.3 } -- studs at the nozzle and at the fur, with the switch on (off: 0.08, 0.15)
+HelperWash.BLUE_WIDTH = { 0.25, 0.45 } -- least studs at the nozzle and at the fur, with the switch on (off: 0.08, 0.15)
+-- (issue 2814; the video reshoot, 2026-12-10: the line still read as a thread unless the camera was close) a width in
+-- studs shrinks with distance, so with the switch the line is at least this many studs wide per stud between the
+-- camera and the line's middle: about 0.6 and 1 degree across, a clear stream from the normal camera too.
+HelperWash.BLUE_ANGLE = { 0.011, 0.019 }
+
+-- (blueWater) The spray line's widths at the nozzle and at the fur, seen from `distance` studs away.
+function HelperWash.blueWidths(distance: number): (number, number)
+	local d = math.max(distance, 0)
+	return math.max(HelperWash.BLUE_WIDTH[1], d * HelperWash.BLUE_ANGLE[1]),
+		math.max(HelperWash.BLUE_WIDTH[2], d * HelperWash.BLUE_ANGLE[2])
+end
 HelperWash.BLUE_RINSE = Color3.fromRGB(90, 175, 245) -- near the tub water's blue
 HelperWash.BLUE_SEE = 0.1 -- the rinse line's transparency with the switch on (off: 0.35)
 HelperWash.SPRAY_TOOL = "CleanACat_Tool_Sprayer"
@@ -1075,9 +1086,17 @@ local function showBeam(state: State, from: Attachment, to: Vector3, now: number
 	endAt.WorldPosition = to
 	line.Attachment1 = endAt
 	local k = 1 + 0.15 * math.sin(now * math.pi * 2 * 9)
-	local blue = LiveFlags.isOn(HelperWash.BLUE_FLAG)
-	line.Width0 = (if blue then HelperWash.BLUE_WIDTH[1] else 0.08) * k
-	line.Width1 = (if blue then HelperWash.BLUE_WIDTH[2] else 0.15) * k
+	if LiveFlags.isOn(HelperWash.BLUE_FLAG) then
+		local camera = Workspace.CurrentCamera
+		local middle = (from.WorldPosition + to) / 2
+		local w0, w1 =
+			HelperWash.blueWidths(if camera then (camera.CFrame.Position - middle).Magnitude else 0)
+		line.Width0 = w0 * k
+		line.Width1 = w1 * k
+	else
+		line.Width0 = 0.08 * k
+		line.Width1 = 0.15 * k
+	end
 	if not line.Enabled then
 		line.Enabled = true
 	end
