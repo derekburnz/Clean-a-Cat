@@ -150,7 +150,12 @@ return {
 			function()
 				h.hud(true)
 				h.flag("shopOnly", true)
-				still({ { open = "Build" }, { open = "Supplies" }, { open = "Build" }, { open = "Supplies" } })
+				still({
+					{ open = "Build" },
+					{ open = "Supplies" },
+					{ open = "Build" },
+					{ open = "Supplies" },
+				})
 			end,
 		},
 		{

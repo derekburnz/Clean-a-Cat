@@ -134,8 +134,16 @@ local SPEND: { [string]: boolean } = {
 -- its scale, its card's top edge (screen px) and until when a tab's window may take it (os.clock)
 Window.groupOf = nil :: ((name: string) -> string?)?
 local groupPlace: {
-	[string]: { scale: number, top: number, keep: number, name: string?, anchor: number?, fromTab: boolean? },
-} = {}
+	[string]: {
+		scale: number,
+		top: number,
+		keep: number,
+		name: string?,
+		anchor: number?,
+		fromTab: boolean?,
+	},
+} =
+	{}
 local GROUP_KEEP = 1 -- seconds after a group's window closes that the next one of the group keeps its place
 -- (tabRowStill) the group's windows by name (from Window.fit), the tabs a group shows now (UI sets it from
 -- WindowTabs) and each window's last card height in design px
@@ -411,7 +419,12 @@ end
 -- (tabRowStill) The design height of the tallest card among `group`'s tabs (`name`'s own is `own`: the last height
 -- each other tab was placed at, or, for one not placed yet, its card as drawn now) and the tallest one's name. `held`:
 -- the group is open or was just now.
-local function groupTallest(group: string, name: string, own: number, held: boolean): (number, string)
+local function groupTallest(
+	group: string,
+	name: string,
+	own: number,
+	held: boolean
+): (number, string)
 	-- while the group is held (a tab tap, a later pass) a window keeps the tallest it was: its list is drawn short
 	-- again on each redraw before it grows back
 	local before: number? = cardHeight[name]
@@ -535,7 +548,8 @@ local function keepOnScreen(w: Window)
 				end
 				local ownH = designH - overhangNow
 				local cardH = ownH * scale
-				local tallest, tallName = groupTallest(group, w.layer.Name, ownH, held ~= nil and fresh == true)
+				local tallest, tallName =
+					groupTallest(group, w.layer.Name, ownH, held ~= nil and fresh == true)
 				local tallH = tallest * scale
 				local floor = top + (if tucked then 0 else overhangNow * scale)
 				-- the top edge to hang from: the tab just before's (a tab tap), the one this window took when it opened
@@ -551,7 +565,10 @@ local function keepOnScreen(w: Window)
 				else
 					tallTop = placedTop[tallName]
 					if tallName == w.layer.Name or tallTop == nil then
-						tallTop = math.max(math.min(layerTop + layerH / 2 - tallH / 2, bottom - tallH), floor)
+						tallTop = math.max(
+							math.min(layerTop + layerH / 2 - tallH / 2, bottom - tallH),
+							floor
+						)
 					end
 				end
 				anchor, anchorFromTab = tallTop, fromTab
