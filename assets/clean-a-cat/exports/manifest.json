@@ -883,7 +883,7 @@
     "centered"
    ],
    "qa_accepted": {
-    "back to back": 14
+    "back to back": 15
    },
    "checks": {
     "budget": "828/2600 tris",
@@ -927,20 +927,19 @@
    "CleanACat_Area_SpaPlot_Show_Tier2_Outside_Trim_Decor",
    "CleanACat_Area_SpaPlot_Show_Tier3_Walls_WallArt",
    "CleanACat_Area_SpaPlot_Show_Tier3_Walls_Decor",
-   "CleanACat_Area_SpaPlot_Show_Tier3_Outside_Decor",
-   "CleanACat_Area_SpaPlot_Show_Tier3_Outside_Glow"
+   "CleanACat_Area_SpaPlot_Show_Tier3_Outside_Decor"
   ],
-  "triangles": 5416,
+  "triangles": 5020,
   "budget": 25000,
-  "parts": 374,
+  "parts": 341,
   "size_studs": {
    "x": 44.0,
    "y": 48.0,
-   "z": 17.93
+   "z": 17.08
   },
   "size_roblox": [
    44.0,
-   17.93,
+   17.08,
    48.0
   ],
   "pivot": "base center (floor contact)",
@@ -950,13 +949,13 @@
    "failed": [],
    "warnings": [],
    "qa_accepted": {
-    "back to back": 7
+    "back to back": 9
    },
    "checks": {
-    "budget": "5416/25000 tris",
+    "budget": "5020/25000 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "2978 faces on swatch centers",
+    "uv": "2780 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=0.00 (want 0)",
     "centered": "footprint center x=0.00 y=0.00",
@@ -994,7 +993,6 @@
    "CleanACat_Area_SpaPlotBig_Show_Tier3_Walls_WallArt",
    "CleanACat_Area_SpaPlotBig_Show_Tier3_Walls_Decor",
    "CleanACat_Area_SpaPlotBig_Show_Tier3_Outside_Decor",
-   "CleanACat_Area_SpaPlotBig_Show_Tier3_Outside_Glow",
    "CleanACat_Area_SpaPlotBig_Counter",
    "CleanACat_Area_SpaPlotBig_Counter_Decor",
    "CleanACat_Area_SpaPlotBig_Counter_Barrier",
@@ -1005,17 +1003,17 @@
    "CleanACat_Area_SpaPlotBig_CounterMat5",
    "CleanACat_Area_SpaPlotBig_CounterMat6"
   ],
-  "triangles": 6412,
+  "triangles": 5968,
   "budget": 25000,
-  "parts": 456,
+  "parts": 419,
   "size_studs": {
    "x": 56.0,
    "y": 54.0,
-   "z": 18.95
+   "z": 17.98
   },
   "size_roblox": [
    56.0,
-   18.95,
+   17.98,
    54.0
   ],
   "pivot": "base center (floor contact)",
@@ -1027,13 +1025,13 @@
     "centered"
    ],
    "qa_accepted": {
-    "back to back": 7
+    "back to back": 8
    },
    "checks": {
-    "budget": "6412/25000 tris",
+    "budget": "5968/25000 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "3500 faces on swatch centers",
+    "uv": "3278 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=0.00 (want 0)",
     "centered": "footprint center x=0.00 y=3.00",
@@ -1071,7 +1069,6 @@
    "CleanACat_Area_SpaPlotInside_Show_Tier3_Walls_WallArt",
    "CleanACat_Area_SpaPlotInside_Show_Tier3_Walls_Decor",
    "CleanACat_Area_SpaPlotInside_Show_Tier3_Outside_Decor",
-   "CleanACat_Area_SpaPlotInside_Show_Tier3_Outside_Glow",
    "CleanACat_Area_SpaPlotInside_Counter",
    "CleanACat_Area_SpaPlotInside_Counter_Decor",
    "CleanACat_Area_SpaPlotInside_Counter_Barrier",
@@ -1095,17 +1092,17 @@
    "CleanACat_Area_SpaPlotInside_CounterMat6",
    "CleanACat_Area_SpaPlotInside_PickupMat"
   ],
-  "triangles": 7856,
+  "triangles": 7412,
   "budget": 27000,
-  "parts": 575,
+  "parts": 538,
   "size_studs": {
    "x": 56.0,
    "y": 70.0,
-   "z": 21.67
+   "z": 20.38
   },
   "size_roblox": [
    56.0,
-   21.67,
+   20.38,
    70.0
   ],
   "pivot": "base center (floor contact)",
@@ -1117,13 +1114,13 @@
     "centered"
    ],
    "qa_accepted": {
-    "back to back": 14
+    "back to back": 15
    },
    "checks": {
-    "budget": "7856/27000 tris",
+    "budget": "7412/27000 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "4242 faces on swatch centers",
+    "uv": "4020 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=0.00 (want 0)",
     "centered": "footprint center x=0.00 y=11.00",
@@ -135923,18 +135920,18 @@
   "objects": [
    "CleanACat_Theme_SnowyRoof"
   ],
-  "triangles": 700,
+  "triangles": 180,
   "budget": 2600,
-  "parts": 80,
+  "parts": 70,
   "size_studs": {
-   "x": 51.2,
-   "y": 51.2,
-   "z": 9.29
+   "x": 50.9,
+   "y": 51.0,
+   "z": 9.21
   },
   "size_roblox": [
-   51.2,
-   9.29,
-   51.2
+   50.9,
+   9.21,
+   51.0
   ],
   "pivot": "base center (floor contact)",
   "front": "-Z in Roblox, the LookVector (Blender -Y)",
@@ -135946,17 +135943,16 @@
     "centered"
    ],
    "qa_accepted": {
-    "enclosed parts": 1,
     "pivot off the floor": 1
    },
    "checks": {
-    "budget": "700/2600 tris",
+    "budget": "180/2600 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "456 faces on swatch centers",
+    "uv": "134 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
-    "pivot": "floor at z=12.33 (want 0)",
-    "centered": "footprint center x=0.00 y=8.00",
+    "pivot": "floor at z=11.47 (want 0)",
+    "centered": "footprint center x=0.00 y=7.97",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
    }
@@ -135969,18 +135965,18 @@
   "objects": [
    "CleanACat_Theme_SnowyRoof_Big"
   ],
-  "triangles": 700,
+  "triangles": 180,
   "budget": 2600,
-  "parts": 80,
+  "parts": 70,
   "size_studs": {
-   "x": 51.2,
-   "y": 35.2,
-   "z": 6.57
+   "x": 50.9,
+   "y": 35.0,
+   "z": 6.81
   },
   "size_roblox": [
-   51.2,
-   6.57,
-   35.2
+   50.9,
+   6.81,
+   35.0
   ],
   "pivot": "base center (floor contact)",
   "front": "-Z in Roblox, the LookVector (Blender -Y)",
@@ -135991,17 +135987,16 @@
     "pivot"
    ],
    "qa_accepted": {
-    "enclosed parts": 1,
     "pivot off the floor": 1
    },
    "checks": {
-    "budget": "700/2600 tris",
+    "budget": "180/2600 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "456 faces on swatch centers",
+    "uv": "134 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
-    "pivot": "floor at z=12.33 (want 0)",
-    "centered": "footprint center x=0.00 y=0.00",
+    "pivot": "floor at z=11.47 (want 0)",
+    "centered": "footprint center x=0.00 y=-0.03",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
    }
@@ -136020,13 +136015,13 @@
   "parts": 103,
   "size_studs": {
    "x": 50.72,
-   "y": 0.53,
-   "z": 0.75
+   "y": 0.65,
+   "z": 0.65
   },
   "size_roblox": [
    50.72,
-   0.75,
-   0.53
+   0.65,
+   0.65
   ],
   "pivot": "base center (floor contact)",
   "front": "-Z in Roblox, the LookVector (Blender -Y)",
@@ -136046,8 +136041,8 @@
     "material": "one material (CleanACat_Palette)",
     "uv": "618 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
-    "pivot": "floor at z=12.20 (want 0)",
-    "centered": "footprint center x=0.00 y=-17.65",
+    "pivot": "floor at z=11.58 (want 0)",
+    "centered": "footprint center x=0.00 y=-17.22",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
    }
@@ -136111,9 +136106,9 @@
    "CleanACat_NPC_Townsfolk_BeaWinter_LegL",
    "CleanACat_NPC_Townsfolk_BeaWinter_LegR"
   ],
-  "triangles": 1288,
+  "triangles": 1276,
   "budget": 2200,
-  "parts": 57,
+  "parts": 56,
   "size_studs": {
    "x": 2.21,
    "y": 1.56,
@@ -136134,10 +136129,10 @@
     "back to back": 2
    },
    "checks": {
-    "budget": "1288/2200 tris",
+    "budget": "1276/2200 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "734 faces on swatch centers",
+    "uv": "728 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=0.00 (want 0)",
     "centered": "footprint center x=0.00 y=0.00",
@@ -136159,9 +136154,9 @@
    "CleanACat_NPC_Townsfolk_MoWinter_LegL",
    "CleanACat_NPC_Townsfolk_MoWinter_LegR"
   ],
-  "triangles": 1530,
+  "triangles": 1518,
   "budget": 2200,
-  "parts": 63,
+  "parts": 62,
   "size_studs": {
    "x": 2.28,
    "y": 1.68,
@@ -136182,10 +136177,10 @@
     "back to back": 2
    },
    "checks": {
-    "budget": "1530/2200 tris",
+    "budget": "1518/2200 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "875 faces on swatch centers",
+    "uv": "869 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=0.00 (want 0)",
     "centered": "footprint center x=0.00 y=0.00",
@@ -136207,9 +136202,9 @@
    "CleanACat_NPC_Townsfolk_PipWinter_LegL",
    "CleanACat_NPC_Townsfolk_PipWinter_LegR"
   ],
-  "triangles": 1472,
+  "triangles": 1460,
   "budget": 2200,
-  "parts": 61,
+  "parts": 60,
   "size_studs": {
    "x": 2.22,
    "y": 1.56,
@@ -136230,10 +136225,10 @@
     "back to back": 5
    },
    "checks": {
-    "budget": "1472/2200 tris",
+    "budget": "1460/2200 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "836 faces on swatch centers",
+    "uv": "830 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=0.00 (want 0)",
     "centered": "footprint center x=0.00 y=0.00",
@@ -136255,9 +136250,9 @@
    "CleanACat_NPC_Townsfolk_TheoWinter_LegL",
    "CleanACat_NPC_Townsfolk_TheoWinter_LegR"
   ],
-  "triangles": 1566,
+  "triangles": 1554,
   "budget": 2200,
-  "parts": 66,
+  "parts": 65,
   "size_studs": {
    "x": 2.28,
    "y": 1.68,
@@ -136279,10 +136274,10 @@
     "back to back": 2
    },
    "checks": {
-    "budget": "1566/2200 tris",
+    "budget": "1554/2200 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "893 faces on swatch centers",
+    "uv": "887 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=0.00 (want 0)",
     "centered": "footprint center x=0.00 y=0.00",

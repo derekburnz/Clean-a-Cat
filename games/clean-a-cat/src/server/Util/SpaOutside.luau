@@ -14,6 +14,8 @@ local SpaOutside = {}
 
 type Recolour = { part: BasePart, color: Color3 }
 
+local KEY = "PassThemeOutsideKey" -- on the theme model: the pieces it was dressed for (issue 2824)
+
 local recoloured: { [Model]: { Recolour } } = {} -- per theme model: the plot parts it recoloured, with their colours
 
 local function endsWith(name: string, tail: string): boolean
@@ -64,12 +66,29 @@ end
 
 -- Dresses `plot`'s outside in the colours of the worn look `item`, adding the skins to `theme` (already standing in
 -- the plot). Nothing for a look with no palette or a plot with no shell walls.
-function SpaOutside.dress(plot: Model, theme: Model, item: string?)
-	SpaOutside.undress(theme)
+-- (issue 2824) Called again when the plot is drawn again: it is dressed anew only when the pieces it paints changed
+-- (a tier's show pieces came back into the plot), so a pick or a build costs nothing here.
+-- `wallsToo` (insideLooks on, so the inner faces are skinned as well) paints the shell walls themselves too.
+function SpaOutside.dress(plot: Model, theme: Model, item: string?, wallsToo: boolean)
 	local palette = ThemeOutsideRules.palette(item)
 	if palette == nil then
+		SpaOutside.undress(theme)
+		theme:SetAttribute(KEY, nil)
 		return
 	end
+	local key = `{item}|{wallsToo}|{#partsOf(plot, "_Trim")}`
+	for _, tail in ThemeOutsideRules.PAINTED do
+		key ..= `|{#partsOf(plot, tail)}`
+	end
+	if theme:GetAttribute(KEY) == key and recoloured[theme] ~= nil then
+		return -- the same pieces are already dressed
+	end
+	SpaOutside.undress(theme)
+	local old = theme:FindFirstChild(ThemeOutsideRules.SKINS)
+	if old then
+		old:Destroy()
+	end
+	theme:SetAttribute(KEY, key)
 	local pivot = plot:GetPivot()
 	local walls = partsOf(plot, "_Wall")
 	local boxes: { ThemeOutsideRules.Box } = {}
@@ -97,7 +116,8 @@ function SpaOutside.dress(plot: Model, theme: Model, item: string?)
 			piece.Material = Enum.Material.SmoothPlastic
 			piece.TopSurface = Enum.SurfaceType.Smooth
 			piece.BottomSurface = Enum.SurfaceType.Smooth
-			piece.Color = if skin.front then palette.front else palette.sides
+			-- (issue 2824) every wall the look's colour: the soft side tint read as walls left white
+			piece.Color = palette.front
 			piece.Size = skin.max - skin.min
 			piece.CFrame = pivot * CFrame.new((skin.min + skin.max) / 2)
 			piece.Transparency = part.Transparency
@@ -106,14 +126,36 @@ function SpaOutside.dress(plot: Model, theme: Model, item: string?)
 	end
 	skins.Parent = theme
 	local list: { Recolour } = {}
-	for _, tail in { "_Trim", "_Bands" } do
+	-- (issue 2824) the shell walls themselves too, under their skins: a door or window opening shows a wall's edge,
+	-- which kept the old colour (the front's pink beside the door). Only with the inside skinned as well, or the room
+	-- would take the outside colour.
+	for index, part in walls do
+		if
+			wallsToo
+			and part.Transparency < 1
+			and ThemeOutsideRules.skin(boxes[index], shell) ~= nil
+		then
+			table.insert(list, { part = part, color = part.Color })
+			part.Color = palette.front
+		end
+	end
+	for _, part in partsOf(plot, "_Trim") do
+		if
+			part.Transparency < 1
+			and ThemeOutsideRules.outside(pivot:PointToObjectSpace(part.Position), shell)
+		then
+			table.insert(list, { part = part, color = part.Color })
+			part.Color = palette.accent
+		end
+	end
+	-- (issue 2824) the bands, corner posts and parapet: panels the wall's colour, strips the accent; hidden ones too,
+	-- so a piece that shows later (a tier's) is already painted
+	for _, tail in ThemeOutsideRules.PAINTED do
 		for _, part in partsOf(plot, tail) do
-			if
-				part.Transparency < 1
-				and ThemeOutsideRules.outside(pivot:PointToObjectSpace(part.Position), shell)
-			then
+			local colour = ThemeOutsideRules.paint(boxOf(pivot, part), shell, palette)
+			if colour then
 				table.insert(list, { part = part, color = part.Color })
-				part.Color = palette.accent
+				part.Color = colour
 			end
 		end
 	end

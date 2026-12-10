@@ -128,6 +128,8 @@ WINTER_LOOKS = {
     "TheoWinter": {**LOOKS["Theo"], "style": "short", "scarf": "fur_emerald", "santahat": "shirt_red"},
     "BeaWinter": {**LOOKS["Bea"], "scarf": "shirt_red", "style": "beanie", "beanie": "fur_emerald"},
 }
+for _wl in WINTER_LOOKS.values():
+    _wl["scarf_end"] = False
 _X90 = Matrix.Rotation(math.radians(90), 3, "X")       # stands a flat star up to face the front
 
 for _n in ALL_LOOKS:                                    # a walker arrives whole, its arms and legs with it
@@ -348,7 +350,8 @@ def _torso(b, f, look):
             b.box((sx * 0.3, fy - 0.04, z0 + 0.82), (0.08, 0.02, 0.08), "brass", bevel=False)
     if look.get("scarf"):
         b.box_base((0, 0, z1 - 0.1), (0.95, dep - 0.05, 0.28), look["scarf"])
-        b.box((0.3, fy - 0.04, z1 - 0.45), (0.28, 0.06, 0.6), look["scarf"], bevel=False, rot=_ry(-8))
+        if look.get("scarf_end", True):     # the winter looks have none: it read as a card on the shirt (Derek, 2026-12-10)
+            b.box((0.3, fy - 0.04, z1 - 0.45), (0.28, 0.06, 0.6), look["scarf"], bevel=False, rot=_ry(-8))
     if look.get("backpack"):
         # its front 0.06 into the back (a bevel's width), so it sits on the back with no gap
         b.box((0, dep / 2 + 0.16, (z0 + z1) / 2 + 0.05), (w - 0.2, 0.44, z1 - z0 - 0.15), look["backpack"])
