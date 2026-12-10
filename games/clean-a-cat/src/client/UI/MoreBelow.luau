@@ -7,9 +7,9 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Kit = require(script.Parent:WaitForChild("Kit"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local MoreBelowRules = require(Shared:WaitForChild("MoreBelowRules"))
-local Kit = require(script.Parent:WaitForChild("Kit"))
 
 local MoreBelow = {}
 
@@ -52,7 +52,12 @@ end
 -- of the holder's foot: while it shows, the list gives up that strip, so the mark never covers a line of centred
 -- words (the caller gives the holder the panel's look). Returns the holder and a function that checks the mark again.
 -- With the switch off the mark never shows and the list fills the holder, so the look is unchanged.
-function MoreBelow.wrap(scroll: ScrollingFrame, name: string, parent: Instance, right: number?): (Frame, () -> ())
+function MoreBelow.wrap(
+	scroll: ScrollingFrame,
+	name: string,
+	parent: Instance,
+	right: number?
+): (Frame, () -> ())
 	local holder = frame(name, parent)
 	holder.LayoutOrder = scroll.LayoutOrder
 	scroll.Size = UDim2.fromScale(1, 1)

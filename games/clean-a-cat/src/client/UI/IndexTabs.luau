@@ -34,8 +34,8 @@ local IndexRules = require(Shared:WaitForChild("IndexRules"))
 local IndexScrollRules = require(Shared:WaitForChild("IndexScrollRules"))
 local IndexTabRules = require(Shared:WaitForChild("IndexTabRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
-local MoreBelowRules = require(Shared:WaitForChild("MoreBelowRules"))
 local LooksPackRules = require(Shared:WaitForChild("LooksPackRules"))
+local MoreBelowRules = require(Shared:WaitForChild("MoreBelowRules"))
 local PassWearRules = require(Shared:WaitForChild("PassWearRules"))
 
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
@@ -770,7 +770,9 @@ local function drawPanel(item: IndexTabRules.Item?, s: Sizes, portrait: number?)
 				return
 			end
 			local layout = q.panel:FindFirstChildOfClass("UIListLayout")
-			local k = if q.panelTile.AbsoluteSize.Y > 0 then q.panelTile.AbsoluteSize.Y / side else 0
+			local k = if q.panelTile.AbsoluteSize.Y > 0
+				then q.panelTile.AbsoluteSize.Y / side
+				else 0
 			if layout == nil or k <= 0 then
 				return
 			end
