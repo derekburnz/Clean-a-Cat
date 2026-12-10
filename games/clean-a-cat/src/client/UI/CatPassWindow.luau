@@ -505,7 +505,7 @@ local function growTaps()
 	local taps: { GuiObject } = { p.wearTab }
 	for _, item in p.track:GetDescendants() do
 		if item.Name == "Chances" and item:IsA("GuiObject") then
-			table.insert(taps, item)
+			table.insert(taps, item :: GuiObject)
 		end
 	end
 	for _, tap in taps do
@@ -640,12 +640,13 @@ local function redraw()
 		then CatPassViewRules.WEAR_BOTTOM
 		elseif laidOut() then CatPassLayout.PAID_WORD
 		else CatPassViewRules.PAID_LABEL
-	local levelW = math.ceil(s.headText * 5.2)
+	local levelW: number = math.ceil(s.headText * 5.2)
 	-- (catPassInfo) "Ends in 12 days" needs more room than "12 days"
-	local daysW = math.ceil(s.headText * (if described() and not short then 7.4 else 4.6))
+	local daysW: number = math.ceil(s.headText * (if described() and not short then 7.4 else 4.6))
 	if short and fits() then
 		-- (shortMenuFit) "Level 30" and "23 days" in boxes their words fill, so the head row keeps the X's corner
-		levelW, daysW = math.ceil(s.headText * 4.4), math.ceil(s.headText * 4)
+		levelW = math.ceil(s.headText * 4.4)
+		daysW = math.ceil(s.headText * 4)
 	end
 	p.level.Size = UDim2.fromOffset(levelW, s.head)
 	p.days.Size = UDim2.fromOffset(daysW, s.head)
