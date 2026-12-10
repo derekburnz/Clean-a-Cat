@@ -17,6 +17,9 @@ local SpaInside = {}
 
 local KEY = "PassThemeInsideKey" -- on the theme model: what the pieces were built for
 
+type Recolour = { part: BasePart, color: Color3 }
+local painted: { [Model]: { Recolour } } = {} -- per theme model: the plot parts it painted, with their colours
+
 -- Plot models that are the room itself, not things on its walls: never in the way of a piece.
 local ROOM_PARTS =
 	table.freeze({ "_Wall", "_Roof", "_Ceiling_Decor", "_Glass", "_Tiles", "_Barrier" })
@@ -148,13 +151,39 @@ local function sourceOf(theme: Model): { BasePart }
 	return parts
 end
 
--- Takes the inside pieces out of `theme`. Safe to call for a theme that has none.
+-- (issue 2824) The plot's parts that ThemeInsideRules.PAINTED names, hidden ones too (a tier's pieces).
+local function paintedOf(plot: Model): { BasePart }
+	local parts: { BasePart } = {}
+	for _, child in plot:GetChildren() do
+		if child:IsA("Model") then
+			for _, tail in ThemeInsideRules.PAINTED do
+				if endsWith(child.Name, tail) then
+					addParts(parts, child, false)
+					break
+				end
+			end
+		end
+	end
+	return parts
+end
+
+-- Takes the inside pieces out of `theme` and gives the plot's painted parts their own colours back. Safe to call
+-- for a theme that has none.
 function SpaInside.undress(theme: Model)
 	local old = theme:FindFirstChild(ThemeInsideRules.MODEL)
 	if old then
 		old:Destroy()
 	end
 	theme:SetAttribute(KEY, nil)
+	local list = painted[theme]
+	painted[theme] = nil
+	if list then
+		for _, entry in list do
+			if entry.part.Parent ~= nil then
+				entry.part.Color = entry.color
+			end
+		end
+	end
 end
 
 -- Dresses `plot`'s inside for the worn look `item`, in a model inside `theme` (already standing in the plot).
@@ -173,9 +202,10 @@ function SpaInside.dress(plot: Model, theme: Model, item: string?)
 	for _, box in blockers do
 		sum += box.min.X + 2 * box.min.Y + 3 * box.min.Z + box.max.X + box.max.Y + box.max.Z
 	end
-	local key = `{item}|{#blockers}|{math.floor(sum * 100 + 0.5)}`
+	local toPaint = if colour ~= nil then paintedOf(plot) else {}
+	local key = `{item}|{#blockers}|{math.floor(sum * 100 + 0.5)}|{#toPaint}`
 	if theme:GetAttribute(KEY) == key and theme:FindFirstChild(ThemeInsideRules.MODEL) then
-		return -- nothing near the walls moved
+		return -- nothing near the walls moved, nothing new to paint
 	end
 	SpaInside.undress(theme)
 	local walls: { BasePart } = {}
@@ -206,6 +236,17 @@ function SpaInside.dress(plot: Model, theme: Model, item: string?)
 	local model = Instance.new("Model")
 	model.Name = ThemeInsideRules.MODEL
 	if colour then
+		-- (issue 2824) the wainscot, pilasters and corner posts take the colour too, the rails and crown the trim
+		local list: { Recolour } = {}
+		for _, part in toPaint do
+			local paint =
+				ThemeInsideRules.paint(boxOf(pivot, part), room :: ThemeInsideRules.Box, item)
+			if paint then
+				table.insert(list, { part = part, color = part.Color })
+				part.Color = paint
+			end
+		end
+		painted[theme] = list
 		for _, skin in ThemeInsideRules.skins(inners, room :: ThemeInsideRules.Box) do
 			local piece = newPart("CleanACat_Theme_Inside_Wall", colour)
 			piece.Size = skin.max - skin.min

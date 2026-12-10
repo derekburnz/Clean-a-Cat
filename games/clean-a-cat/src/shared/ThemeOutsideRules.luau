@@ -2,9 +2,11 @@
 -- ThemeOutsideRules (switch outsideLooks, issue 2798; Derek 2026-12-10: "make sure cosmetics in game for spa like
 -- wallpaper change the look outside too not just inside"). A wall look worn in the theme slot (PassWearRules: Mint,
 -- Peach, Lilac, the Bubble wallpaper build, the Disco and Royal packs) also dresses the spa's outside:
---   * the front wall takes the look's colour (`front`), the side and back walls a soft tint of it (`sides`), as thin
+--   * every outer wall takes the look's colour (`front`; issue 2824: the side and back walls had a soft tint of it,
+--     `sides`, which read as walls left white; `sides` is now the inside colour of the dark looks only), as thin
 --     skins on the shell's outer faces, so the inside walls stay as they are;
---   * the window trim and the outside bands take its accent (`accent`).
+--   * the window trim and the strips (rails, cornice) take its accent (`accent`); the panels on the walls (the
+--     wainscot band, corner posts, parapet) the walls' colour (issue 2824, `paint`).
 -- Looks that are things, not a finish (the Winter Bells decorations, the lit tree, the advent star), have no palette:
 -- the outside stays as it is. Pure: boxes are in the plot's pivot frame, the front of the plot is -Z. Server
 -- (server/Util/SpaOutside.luau, called by PassWearService).
@@ -16,6 +18,14 @@ ThemeOutsideRules.SKIN = 0.04 -- a skin's thickness: thinner than any facade pie
 ThemeOutsideRules.NEAR = 0.6 -- a wall part's outer face this close to the shell's outer box is a shell wall
 ThemeOutsideRules.SNAP = 1 -- a skin's end this close to a corner reaches round to the corner
 ThemeOutsideRules.OUTSIDE = 0.25 -- a trim or band piece whose middle is past the shell face minus this is outside
+
+ThemeOutsideRules.STRIP = 1 -- a band piece lower than this is a strip (rail, cornice, plinth edge): the accent
+ThemeOutsideRules.NARROW = 0.3 -- and one narrower than this along its wall (a post between wainscot panels)
+-- (issue 2824, Derek 2026-12-10: "the bottoms and some other places seem to not change with the rest of wall color")
+-- Plot models flat on the outer walls that take the look: a panel (the wainscot, a corner post, the parapet) the wall's
+-- own colour, a strip the accent. The window `_Trim` keeps the accent as before.
+ThemeOutsideRules.PAINTED =
+	table.freeze({ "_Bands", "_Facade_Decor", "_Show_Tier3_Outside_Decor" }) :: { string }
 
 export type Palette = { front: Color3, sides: Color3, accent: Color3 }
 export type Box = { min: Vector3, max: Vector3 }
@@ -160,6 +170,32 @@ function ThemeOutsideRules.outside(middle: Vector3, shell: Box): boolean
 		or middle.X < shell.min.X + edge
 		or middle.Z > shell.max.Z - edge
 		or middle.Z < shell.min.Z + edge
+end
+
+-- (issue 2824) Whether a piece `high` tall and `along` wide along its wall is a strip (a rail, cornice or the thin
+-- post between two wainscot panels), which takes the trim colour, rather than a panel, which takes the wall's.
+function ThemeOutsideRules.isStrip(high: number, along: number): boolean
+	return high < ThemeOutsideRules.STRIP or along < ThemeOutsideRules.NARROW
+end
+
+-- (issue 2824) The colour of the worn `palette` that the outside piece `box` (in the plot's frame) takes, or nil when
+-- it is not on the outside of `shell`: a strip (isStrip) the accent, a panel the walls' colour.
+function ThemeOutsideRules.paint(box: Box, shell: Box, palette: Palette): Color3?
+	local middle = (box.min + box.max) / 2
+	if not ThemeOutsideRules.outside(middle, shell) then
+		return nil
+	end
+	-- the wall it is on, for its width along that wall
+	local toFront = middle.Z - shell.min.Z
+	local toBack = shell.max.Z - middle.Z
+	local toSide = math.min(shell.max.X - middle.X, middle.X - shell.min.X)
+	local along = if toSide < math.min(toFront, toBack)
+		then box.max.Z - box.min.Z
+		else box.max.X - box.min.X
+	if ThemeOutsideRules.isStrip(box.max.Y - box.min.Y, along) then
+		return palette.accent
+	end
+	return palette.front -- every wall one colour, as the skins
 end
 
 return ThemeOutsideRules

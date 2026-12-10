@@ -79,6 +79,7 @@ local function clearTheme(player: Player)
 	themes[player] = nil
 	if standing then
 		SpaOutside.undress(standing) -- (outsideLooks) the plot's trim and bands get their own colours back
+		SpaInside.undress(standing) -- (insideLooks, issue 2824) and the inside bands, pilasters and posts
 		standing:Destroy()
 	end
 end
@@ -105,7 +106,11 @@ local function drawTheme(player: Player, item: string?)
 		and standing:GetAttribute("PassThemeOutside") == outside
 		and standing:GetAttribute("PassThemeInside") == inside
 	then
-		-- the same theme already stands in this plot; (insideLooks) step round a new build or shelf if one came
+		-- the same theme already stands in this plot; (insideLooks) step round a new build or shelf if one came,
+		-- (issue 2824) and paint a tier's pieces that came back into the plot
+		if outside then
+			SpaOutside.dress(plot, standing, item, inside)
+		end
 		if inside then
 			SpaInside.dress(plot, standing, item)
 		end
@@ -166,7 +171,7 @@ local function drawTheme(player: Player, item: string?)
 	themes[player] = clone
 	-- (switch outsideLooks, issue 2798) a wall look dresses the spa's outside too: skins in the theme, trim recoloured
 	if outside then
-		SpaOutside.dress(plot, clone, item)
+		SpaOutside.dress(plot, clone, item, inside)
 	end
 	-- (switch insideLooks, issue 2816) and reads inside too: inside wall colour, wreaths, lights or snow
 	if inside then
@@ -317,6 +322,13 @@ function PassWearService.Start()
 	-- the plot drawn again (a build, the switches, the street): the theme stands where the plot is now
 	StationService.onDrawn(function(player: Player, _folder: Folder)
 		refresh(player)
+		-- (issue 2824) once more after the other listeners: SpaShowService may put a tier's pieces back into the plot,
+		-- and those take the look too
+		task.defer(function()
+			if player.Parent ~= nil then
+				refresh(player)
+			end
+		end)
 	end)
 	Players.PlayerRemoving:Connect(clearTheme)
 	for _, flag in
