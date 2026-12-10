@@ -706,11 +706,11 @@ local function redraw()
 	-- (issue 2838) on a short screen's outfits page an empty room holds the head row's two hidden buttons' place, so
 	-- the page button stays at the row's end
 	local held = 0
-	for _, hidden in { { trackBuy and not buy, p.buy }, { trackAll and not all, p.claimAll } } do
-		local button = hidden[2] :: TextButton
-		if inHead and hidden[1] then
-			held += button.Size.X.Offset + (if held > 0 then s.gap else 0)
-		end
+	if inHead and trackBuy and not buy then
+		held += p.buy.Size.X.Offset
+	end
+	if inHead and trackAll and not all then
+		held += p.claimAll.Size.X.Offset + (if held > 0 then s.gap else 0)
 	end
 	p.pageRoom.Visible = held > 0
 	p.pageRoom.Size = UDim2.fromOffset(held, 1)
