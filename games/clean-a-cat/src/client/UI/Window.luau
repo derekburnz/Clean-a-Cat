@@ -98,6 +98,7 @@ Window.TAP_OUT_FLAG = "tapOutClose"
 -- rows show before any scrolling.
 Window.BIG_FLAG = "windowBig"
 local BIG_PC = 1.2 -- (windowBig) a PC window's width, times its own
+local BIG_SIDE = 64 -- (windowBig) design px a touch screen's window leaves free beside it, the X's overhang in it
 local BIG_EDGE = 8 -- (windowBig) real px kept clear above the X and below a grown card
 local ROOM_MIN = 72 -- design px: a list keeps at least about one row
 local FIT_OVERHANG = 28 -- design px the X stands above the card with windowFit
@@ -329,7 +330,8 @@ local function stretch(w: Window, room: number): boolean
 			if list.Visible and list.Size.Y.Scale == 0 and list.AbsoluteSize.Y > 0 then
 				-- what the rows need, in design px: the layout's content (and the list's padding) when it has one, as a
 				-- list's canvas can be larger than its rows
-				local layout = list:FindFirstChildWhichIsA("UIGridStyleLayout") :: UIGridStyleLayout?
+				local layout =
+					list:FindFirstChildWhichIsA("UIGridStyleLayout") :: UIGridStyleLayout?
 				local need = if layout
 					then layout.AbsoluteContentSize.Y / scale
 					else list.AbsoluteCanvasSize.Y / scale
@@ -696,14 +698,19 @@ function Window.coinsChanged()
 	end
 end
 
--- (windowBig) The width a window asks for: `width` design px as it was made, or with the switch on the whole room on
--- a touch screen (the caller still keeps it under the screen's width less its margin) and BIG_PC times it on a PC.
-function Window.wide(width: number): number
+-- (windowBig) The width `w` asks for: `width` design px as it was made, or with the switch on the room's whole width
+-- less BIG_SIDE on a touch screen and BIG_PC times it on a PC (the caller still keeps it under the screen's width less
+-- its margin). The room is the window's layer, which leaves out a sideways notch phone's notch strips (issue 2275).
+function Window.wide(width: number, w: Window): number
 	if not LiveFlags.isOn(Window.BIG_FLAG) then
 		return width
 	end
 	if UserInputService.PreferredInput == Enum.PreferredInput.Touch then
-		return math.huge
+		local room = w.layer.AbsoluteSize.X
+		if room <= 0 then
+			return width
+		end
+		return math.floor(room / Kit.screenScale() - BIG_SIDE)
 	end
 	return math.floor(width * BIG_PC)
 end
