@@ -7,14 +7,17 @@ return function()
 	local LiveFlags = require(Shared:WaitForChild("LiveFlags")) :: any
 
 	describe("LoadingScreenRules", function()
-		it("shows only on a join after the first, with the switch on, soon after the start", function()
-			expect(Rules.shows(true, 2, 0.5)).to.equal(true)
-			expect(Rules.shows(true, 1, 0.5)).to.equal(false) -- the first join: the tutorial
-			expect(Rules.shows(true, nil, 0.5)).to.equal(false) -- save not known
-			expect(Rules.shows(true, "2", 0.5)).to.equal(false)
-			expect(Rules.shows(false, 5, 0.5)).to.equal(false)
-			expect(Rules.shows(true, 5, Rules.SHOW_BY + 0.1)).to.equal(false) -- already walking about
-		end)
+		it(
+			"shows only on a join after the first, with the switch on, soon after the start",
+			function()
+				expect(Rules.shows(true, 2, 0.5)).to.equal(true)
+				expect(Rules.shows(true, 1, 0.5)).to.equal(false) -- the first join: the tutorial
+				expect(Rules.shows(true, nil, 0.5)).to.equal(false) -- save not known
+				expect(Rules.shows(true, "2", 0.5)).to.equal(false)
+				expect(Rules.shows(false, 5, 0.5)).to.equal(false)
+				expect(Rules.shows(true, 5, Rules.SHOW_BY + 0.1)).to.equal(false) -- already walking about
+			end
+		)
 
 		it("climbs with time and the fetched share, capped until the game is loaded", function()
 			expect(Rules.percent(0, 10, 10, false)).to.equal(0)

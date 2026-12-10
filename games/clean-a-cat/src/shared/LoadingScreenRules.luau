@@ -27,7 +27,12 @@ end
 
 -- The percent (0 to 100, whole) after `elapsed` seconds on screen, with `peak` the largest content queue seen, `queue`
 -- the queue now, and `loaded` game:IsLoaded().
-function LoadingScreenRules.percent(elapsed: number, peak: number, queue: number, loaded: boolean): number
+function LoadingScreenRules.percent(
+	elapsed: number,
+	peak: number,
+	queue: number,
+	loaded: boolean
+): number
 	if elapsed ~= elapsed then
 		elapsed = 0
 	end

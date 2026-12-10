@@ -39,6 +39,7 @@ local SKY_BOTTOM = Color3.fromHex("FFF6F9")
 local HILL_BACK = Color3.fromHex("FBDCE7")
 local HILL_MID = Color3.fromHex("FFEEF4")
 local HILL_FRONT = Color3.fromHex("FFFFFF")
+local PINE = Color3.fromHex("8FCFB2") -- a soft mint pine, gentle beside the pinks
 local PINK_TOP = Color3.fromHex("FF8FB4")
 local PINK_BOTTOM = Color3.fromHex("EC5F8D")
 
@@ -48,7 +49,7 @@ local BUBBLES = 6
 local COLUMN = Vector2.new(560, 330) -- design px of the front column
 local TAP_HEIGHT = 64 -- design px: 48 real px at the smallest scale (0.75), over the 44 px floor
 
-type Mover = { gui: GuiObject, x: number, speed: number, sway: number, phase: number, y: number }
+type Mover = { gui: Frame, x: number, speed: number, sway: number, phase: number, y: number }
 
 type Parts = {
 	back: ScreenGui,
@@ -88,7 +89,13 @@ local function inkStroke(parent: Instance, thickness: number, colour: Color3?): 
 	return s
 end
 
-local function words(name: string, parent: Instance, text: string, size: number, order: number): TextLabel
+local function words(
+	name: string,
+	parent: Instance,
+	text: string,
+	size: number,
+	order: number
+): TextLabel
 	local label = Instance.new("TextLabel")
 	label.Name = name
 	label.BackgroundTransparency = 1
@@ -104,13 +111,60 @@ local function words(name: string, parent: Instance, text: string, size: number,
 	return label
 end
 
-local function hill(parent: Instance, name: string, colour: Color3, centre: Vector2, size: Vector2, z: number)
+-- A hill: a big circle whose top shows above the bottom of the screen (`top` is its top edge, `width` its
+-- diameter, both shares of the screen).
+local function hill(
+	parent: Instance,
+	name: string,
+	colour: Color3,
+	x: number,
+	top: number,
+	width: number,
+	z: number
+)
 	local h = frame(name, parent, colour)
 	h.AnchorPoint = Vector2.new(0.5, 0)
-	h.Position = UDim2.fromScale(centre.X, centre.Y)
-	h.Size = UDim2.fromScale(size.X, size.Y)
+	h.Position = UDim2.fromScale(x, top)
+	h.Size = UDim2.fromScale(width, width)
 	h.ZIndex = z
+	local ratio = Instance.new("UIAspectRatioConstraint")
+	ratio.DominantAxis = Enum.DominantAxis.Width
+	ratio.Parent = h
 	round(h)
+end
+
+-- A snowy pine: three turned squares stacked into a pine's zigzag outline, with a white cap on the tip; its
+-- foot stands behind a nearer hill. `height` is a share of the screen's height.
+local function pine(parent: Instance, x: number, foot: number, height: number, z: number)
+	local holder = Instance.new("Frame")
+	holder.Name = "Pine"
+	holder.BackgroundTransparency = 1
+	holder.AnchorPoint = Vector2.new(0.5, 1)
+	holder.Position = UDim2.fromScale(x, foot)
+	holder.Size = UDim2.fromScale(0, height)
+	holder.ZIndex = z
+	local ratio = Instance.new("UIAspectRatioConstraint")
+	ratio.AspectRatio = 0.6
+	ratio.DominantAxis = Enum.DominantAxis.Height
+	ratio.Parent = holder
+	holder.Parent = parent
+	for i, tier in { { 0.5, 0.24 }, { 0.7, 0.537 }, { 0.9, 0.918 } } do
+		local leaf = frame("Tier", holder, PINE)
+		leaf.AnchorPoint = Vector2.new(0.5, 0.5)
+		leaf.Position = UDim2.fromScale(0.5, tier[2])
+		leaf.Size = UDim2.fromScale(tier[1], tier[1] * 0.6)
+		leaf.Rotation = 45
+		leaf.ZIndex = z + 4 - i -- the top tier over the one below it
+		Kit.corner(leaf, UDim.new(0.12, 0))
+	end
+	-- a snow cap on the tip: a small turned square whose top corner is the top tier's
+	local cap = frame("Cap", holder, Kit.WHITE)
+	cap.AnchorPoint = Vector2.new(0.5, 0.5)
+	cap.Position = UDim2.fromScale(0.5, 0.112)
+	cap.Size = UDim2.fromScale(0.2, 0.12)
+	cap.Rotation = 45
+	cap.ZIndex = z + 4
+	Kit.corner(cap, UDim.new(0.2, 0))
 end
 
 -- The sky, hills, snow, bubbles and Suds: the whole screen, under the notch and the top bar too.
@@ -149,11 +203,15 @@ local function buildBack(playerGui: Instance): (ScreenGui, CanvasGroup, { Mover 
 	sun.Size = UDim2.fromScale(0.56, 0.56)
 	sun.ZIndex = 2
 	round(sun)
-	-- the hills, back to front
-	hill(group, "HillBack", HILL_BACK, Vector2.new(0.22, 0.6), Vector2.new(0.9, 0.9), 3)
-	hill(group, "HillBackRight", HILL_BACK, Vector2.new(0.86, 0.56), Vector2.new(0.8, 0.9), 3)
-	hill(group, "HillMid", HILL_MID, Vector2.new(0.62, 0.7), Vector2.new(1.3, 0.9), 4)
-	hill(group, "HillFront", HILL_FRONT, Vector2.new(0.3, 0.8), Vector2.new(1.4, 0.9), 5)
+	-- the hills, back to front, with pines between the far hills and the near ones
+	hill(group, "HillBack", HILL_BACK, 0.2, 0.5, 1.0, 3)
+	hill(group, "HillBackRight", HILL_BACK, 0.85, 0.46, 0.9, 3)
+	pine(group, 0.3, 0.8, 0.3, 4)
+	pine(group, 0.08, 0.76, 0.22, 4)
+	pine(group, 0.74, 0.76, 0.3, 4)
+	pine(group, 0.9, 0.72, 0.24, 4)
+	hill(group, "HillMid", HILL_MID, 0.7, 0.64, 1.3, 8)
+	hill(group, "HillFront", HILL_FRONT, 0.25, 0.74, 1.4, 9)
 	-- Suds on the front hill, waving the player back in
 	local suds = Instance.new("Frame")
 	suds.Name = "Suds"
@@ -161,7 +219,7 @@ local function buildBack(playerGui: Instance): (ScreenGui, CanvasGroup, { Mover 
 	suds.AnchorPoint = Vector2.new(0.5, 1)
 	suds.Position = UDim2.fromScale(0.15, 0.93)
 	suds.Size = UDim2.fromScale(0.3, 0.3)
-	suds.ZIndex = 6
+	suds.ZIndex = 10
 	local sudsRatio = Instance.new("UIAspectRatioConstraint")
 	sudsRatio.DominantAxis = Enum.DominantAxis.Height
 	sudsRatio.Parent = suds
@@ -178,7 +236,7 @@ local function buildBack(playerGui: Instance): (ScreenGui, CanvasGroup, { Mover 
 		flake.AnchorPoint = Vector2.new(0.5, 0.5)
 		flake.Size = UDim2.fromOffset(px, px)
 		flake.BackgroundTransparency = rng:NextNumber(0, 0.25)
-		flake.ZIndex = 7
+		flake.ZIndex = 11
 		round(flake)
 		local fallStroke = inkStroke(flake, 1, HILL_BACK) -- a faint rim so a flake shows against the white hills
 		fallStroke.Transparency = 0.3
@@ -197,7 +255,7 @@ local function buildBack(playerGui: Instance): (ScreenGui, CanvasGroup, { Mover 
 		bubble.AnchorPoint = Vector2.new(0.5, 0.5)
 		bubble.Size = UDim2.fromOffset(px, px)
 		bubble.BackgroundTransparency = 0.8
-		bubble.ZIndex = 7
+		bubble.ZIndex = 11
 		round(bubble)
 		local rim = inkStroke(bubble, 2, Kit.WHITE)
 		rim.Transparency = 0.1
@@ -220,7 +278,7 @@ local function buildBack(playerGui: Instance): (ScreenGui, CanvasGroup, { Mover 
 	sink.AutoButtonColor = false
 	sink.BackgroundTransparency = 1
 	sink.Size = UDim2.fromScale(1, 1)
-	sink.ZIndex = 8
+	sink.ZIndex = 12
 	sink.Selectable = false
 	sink.Parent = group
 	gui.Parent = playerGui
@@ -247,7 +305,10 @@ local function chevron(parent: Instance)
 end
 
 -- The name, percent, bar and Skip: inside the safe area.
-local function buildFront(playerGui: Instance, onSkip: () -> ()): (ScreenGui, CanvasGroup, TextLabel, Frame, UIScale)
+local function buildFront(
+	playerGui: Instance,
+	onSkip: () -> ()
+): (ScreenGui, CanvasGroup, TextLabel, Frame, UIScale)
 	local gui = Instance.new("ScreenGui")
 	gui.Name = "LoadingScreenFront"
 	gui.ResetOnSpawn = false
@@ -403,7 +464,11 @@ local function drift(parts: Parts, dt: number, clock: number)
 end
 
 local function fadeAndGo(parts: Parts)
-	local info = TweenInfo.new(LoadingScreenRules.FADE_SECONDS, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+	local info = TweenInfo.new(
+		LoadingScreenRules.FADE_SECONDS,
+		Enum.EasingStyle.Quad,
+		Enum.EasingDirection.Out
+	)
 	TweenService:Create(parts.backGroup, info, { GroupTransparency = 1 }):Play()
 	local last = TweenService:Create(parts.frontGroup, info, { GroupTransparency = 1 })
 	last.Completed:Connect(function()
@@ -439,7 +504,10 @@ local function run(parts: Parts)
 		end
 		local queue = ContentProvider.RequestQueueSize
 		peak = math.max(peak, queue)
-		shown = LoadingScreenRules.climb(shown, LoadingScreenRules.percent(now - started, peak, queue, game:IsLoaded()))
+		shown = LoadingScreenRules.climb(
+			shown,
+			LoadingScreenRules.percent(now - started, peak, queue, game:IsLoaded())
+		)
 		setPercent(parts, shown)
 		if shown >= 100 then
 			doneAt = now
