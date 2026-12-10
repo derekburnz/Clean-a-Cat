@@ -575,6 +575,8 @@ function ThemeInsideRules.snowflakes(room: Box, blockers: { Box }): { Piece }
 	return pieces
 end
 
+type Candidate = { at: Vector3, away: number }
+
 -- Where the wreaths hang: on the back and side walls `inners` of `room`, centred WREATH_UP over the foot, where a
 -- wall stands behind the whole wreath (not a door) and `blockers` leave room; the spot nearest each wall's middle
 -- first, then up to WREATH_PER_WALL at least WREATH_GAP apart. `at` is the wreath's back middle, on the wall.
@@ -586,7 +588,7 @@ function ThemeInsideRules.wreathSpots(inners: { Inner }, room: Box, blockers: { 
 		local r = run(room, side)
 		local length = (r.to - r.from).Magnitude
 		local middle = (r.from + r.to) / 2
-		local candidates: { { at: Vector3, away: number } } = {}
+		local candidates: { Candidate } = {}
 		local t = half.X
 		while t <= length - half.X do
 			local at = r.from + r.along * t + Vector3.new(0, y, 0)
@@ -621,7 +623,7 @@ function ThemeInsideRules.wreathSpots(inners: { Inner }, room: Box, blockers: { 
 			end
 			t += ThemeInsideRules.WREATH_STEP
 		end
-		table.sort(candidates, function(a, b)
+		table.sort(candidates, function(a: Candidate, b: Candidate): boolean
 			return a.away < b.away
 		end)
 		local chosen: { Vector3 } = {}

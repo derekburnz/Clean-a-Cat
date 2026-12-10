@@ -117,7 +117,7 @@ local function hangWreaths(
 		local frame = pivot * CFrame.new(spot.at) * turn
 		for _, part in source do
 			local at = pivot:ToObjectSpace(part.CFrame)
-			local copy = part:Clone()
+			local copy = part:Clone() :: BasePart
 			for _, child in copy:GetChildren() do
 				if not child:IsA("DataModelMesh") then
 					child:Destroy()
@@ -140,7 +140,7 @@ local function sourceOf(theme: Model): { BasePart }
 	for _, child in theme:GetChildren() do
 		if child.Name ~= ThemeInsideRules.MODEL and child.Name ~= ThemeOutsideRules.SKINS then
 			if child:IsA("BasePart") then
-				table.insert(parts, child)
+				table.insert(parts, child :: BasePart)
 			end
 			addParts(parts, child, false)
 		end
