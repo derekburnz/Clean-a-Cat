@@ -23,6 +23,24 @@
 --   TextInkViewRules.hidesHoles(words, box)       whether a box's colour (luminance) is so near the words' that their
 --                                                 holes vanish into it (white words on a cream pill: a 9 reads as a
 --                                                 blob, Derek 2026-12-09): such words get the rule like words over the world
+--   TextInkViewRules.PLUG_FLAG                    the switch inkPlugs (issue 2715)
+--   TextInkViewRules.plugs(thickness, size)       whether an outline of `thickness` on words `size` tall folds inside
+--                                                 their holes, and if so the outline `edge` and nudge `reach` of the
+--                                                 three plugs that fill them (UI/TextInkPlugs.luau)
+--   TextInkViewRules.plugText(text, hex)          rich text with every font colour set to the outline's, for a plug
+--
+-- Why plugs (issue 2715, Derek 2026-12-10: "the inside of letters don't show the proper thickness of lettering
+-- bordering ... across my entire game"): Roblox draws a word's outline (UIStroke) by tracing each letter's edge both
+-- ways. Inside a hole thinner than twice the outline, the inner trace folds over itself and Roblox leaves the middle of
+-- the hole bare: a light dot in a thin ring, and a thicker outline makes the dot bigger, not smaller. Checked offline
+-- with the same outline maths (FreeType's stroker) on Fredoka One: the holes of e and A fold from 0.041 of the text
+-- size, 8 from 0.055, 9 and 6 from 0.065, o from 0.097, O from 0.185, so TextInk's 0.2 folds every hole and the windows'
+-- own 2 to 5 px outlines fold the small ones. A plug is a copy of the words in the outline colour with a thin outline
+-- `edge` of its own (at most half the outline), nudged `reach` = thickness - edge, three of them a third of a turn
+-- apart, under a copy of the words: together they cover every point within the outline's thickness of a letter,
+-- which is what the outline should have drawn, so each hole is ink all the way through, or a clean ring where the hole
+-- is wider than the outline. Measured at text sizes 10 to 80 and outlines 1 px to 0.25 of the size on every letter,
+-- digit and & % @ #: no bare pixel left in any hole, and the outline outside the letters unchanged (a pixel's shading).
 local TextInkViewRules = {}
 
 TextInkViewRules.FLAG = "textInk"
@@ -33,6 +51,26 @@ TextInkViewRules.SOLID = 0.5
 -- green or blue buttons 2 and more (those keep their window's calm outline, decision 1859)
 TextInkViewRules.PALE = 1.5
 TextInkViewRules.LEAST = 2 -- design px: the thinnest outline, so small words keep an edge on a busy picture
+
+TextInkViewRules.PLUG_FLAG = "inkPlugs"
+-- an outline thicker than this share of the text size folds inside the thinnest holes (e and A, 0.041)
+TextInkViewRules.FOLD = 0.04
+TextInkViewRules.PLUG_EDGE = 0.05 -- of the text size: a plug's own outline, at most half the word's outline
+
+function TextInkViewRules.plugs(thickness: number, size: number): (boolean, number, number)
+	if thickness < 2 or size <= 0 or thickness <= size * TextInkViewRules.FOLD then
+		return false, 0, 0
+	end
+	local edge = math.max(1, math.min(math.floor(size * TextInkViewRules.PLUG_EDGE + 0.5), math.floor(thickness / 2)))
+	return true, edge, thickness - edge
+end
+
+-- A plug draws every letter in the outline colour, so a coloured run in rich text (a struck old price) is the outline's
+-- colour there too: a plug nudged out from under the words would otherwise show that colour at the outline's edge.
+function TextInkViewRules.plugText(text: string, hex: string): string
+	local out = string.gsub(text, "(<[Ff][Oo][Nn][Tt][^>]-[Cc][Oo][Ll][Oo][Rr]%s*=%s*)([\"'])[^\"']*%2", "%1%2#" .. hex .. "%2")
+	return out
+end
 
 function TextInkViewRules.thickness(size: number): number
 	return math.max(TextInkViewRules.LEAST, math.ceil(size * TextInkViewRules.SHARE - 1e-6))

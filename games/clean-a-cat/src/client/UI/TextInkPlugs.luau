@@ -1,0 +1,282 @@
+--!strict
+-- TextInkPlugs: fills the letter holes Roblox's outline leaves bare, behind the switch inkPlugs (issue 2715, Derek
+-- 2026-12-10: "the inside of letters don't show the proper thickness of lettering bordering ... across my entire
+-- game"). Roblox's text outline folds over itself inside a hole thinner than twice the outline and leaves a light dot
+-- in the middle (why and the numbers: shared/TextInkViewRules.luau, "Why plugs"). TextInk calls this for every text
+-- outline it follows; while the switch is on and the outline folds, the words get four child labels:
+--   * three plugs: the same words in the outline's colour with a thin outline of their own, each nudged by the rest of
+--     the outline's thickness, a third of a turn apart (a UIPadding, so their box stays the words' own box);
+--   * a face: the same words in their own colour on top, so the plugs show only where the outline is, and in the holes.
+-- The words' own letters and outline stay as they are under them, so nothing moves or changes size, and turning the
+-- switch off takes the four away. While the words or their outline fade (any transparency), the four hide, so a fade
+-- never draws the letters twice. A gradient tinting the words is copied onto the face and followed. Words with a layout
+-- inside them and TextBoxes are left alone.
+--
+--   TextInkPlugs.update(stroke, words, size)   puts in, updates or takes away the plugs of one text outline (TextInk)
+--   TextInkPlugs.owns(piece)                   whether a label is a plug or face (TextInk leaves their outlines alone)
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+local TextInkViewRules = require(Shared:WaitForChild("TextInkViewRules"))
+
+local TextInkPlugs = {}
+
+TextInkPlugs.FLAG = TextInkViewRules.PLUG_FLAG
+TextInkPlugs.PLUG = "TextInkPlug" -- the plugs' name (the UI gate counts them)
+TextInkPlugs.COUNT = 3
+TextInkPlugs.FACE = "TextInkFace"
+
+type Words = TextLabel | TextButton
+
+-- The properties the plugs and the face copy from their words, so they draw the same letters in the same place.
+local MIRROR = {
+	"FontFace",
+	"TextSize",
+	"TextScaled",
+	"TextWrapped",
+	"TextXAlignment",
+	"TextYAlignment",
+	"RichText",
+	"LineHeight",
+	"TextTruncate",
+	"MaxVisibleGraphemes",
+	"ZIndex",
+}
+-- three nudges a third of a turn apart: measured to fill every hole as four or eight do, with fewer labels
+local SIDES = {
+	Vector2.new(math.cos(math.rad(45)), math.sin(math.rad(45))),
+	Vector2.new(math.cos(math.rad(165)), math.sin(math.rad(165))),
+	Vector2.new(math.cos(math.rad(285)), math.sin(math.rad(285))),
+}
+
+type Set = { plugs: { TextLabel }, face: TextLabel, links: { RBXScriptConnection }, size: number }
+local sets: { [Instance]: Set } = setmetatable({}, { __mode = "k" }) :: any
+
+-- Whether a label is one of the plugs' own (its outline is theirs, never followed or plugged again).
+function TextInkPlugs.owns(piece: Instance): boolean
+	return piece.Name == TextInkPlugs.PLUG or piece.Name == TextInkPlugs.FACE
+end
+
+local function remove(words: Instance)
+	local set = sets[words]
+	if set == nil then
+		return
+	end
+	sets[words] = nil
+	for _, link in set.links do
+		link:Disconnect()
+	end
+	for _, plug in set.plugs do
+		plug:Destroy()
+	end
+	set.face:Destroy()
+end
+
+-- Whether the words can carry plugs: a label or button (a TextBox draws its own cursor) with no layout inside that
+-- would line the plugs up as items.
+local function fits(words: Instance): boolean
+	if not (words:IsA("TextLabel") or words:IsA("TextButton")) then
+		return false
+	end
+	return words:FindFirstChildWhichIsA("UIGridStyleLayout") == nil
+end
+
+-- The face wears the words' gradient (a ribbon's tint on its white letters), so the letters on top look as before.
+local TINT = { "Color", "Transparency", "Rotation", "Offset", "Enabled" }
+local function tint(words: Instance, face: TextLabel)
+	local theirs = words:FindFirstChildOfClass("UIGradient")
+	local mine = face:FindFirstChildOfClass("UIGradient")
+	if theirs == nil then
+		if mine then
+			mine:Destroy()
+		end
+		return
+	end
+	if mine == nil then
+		mine = Instance.new("UIGradient")
+		mine.Parent = face
+	end
+	for _, property in TINT do
+		local value = (theirs :: any)[property]
+		if (mine :: any)[property] ~= value then
+			(mine :: any)[property] = value
+		end
+	end
+end
+
+local function hexOf(colour: Color3): string
+	return colour:ToHex()
+end
+
+local function mirror(words: Words, label: TextLabel)
+	for _, property in MIRROR do
+		local value = (words :: any)[property]
+		if (label :: any)[property] ~= value then
+			(label :: any)[property] = value
+		end
+	end
+	local floor = words:FindFirstChildOfClass("UITextSizeConstraint") :: UITextSizeConstraint?
+	local mine = label:FindFirstChildOfClass("UITextSizeConstraint") :: UITextSizeConstraint?
+	if floor and mine then
+		mine.MinTextSize, mine.MaxTextSize = floor.MinTextSize, floor.MaxTextSize
+	elseif floor then
+		floor:Clone().Parent = label
+	elseif mine then
+		mine:Destroy()
+	end
+end
+
+local function newLabel(name: string, words: Words): TextLabel
+	local label = Instance.new("TextLabel")
+	label.Name = name
+	label.BackgroundTransparency = 1
+	label.BorderSizePixel = 0
+	label.Size = UDim2.fromScale(1, 1)
+	label.Position = UDim2.fromScale(0, 0)
+	label.AnchorPoint = Vector2.zero
+	label.TextStrokeTransparency = 1
+	label.Active = false
+	label.Selectable = false
+	label.AutoLocalize = words.AutoLocalize
+	return label
+end
+
+-- Draws the set as the words and their outline are now.
+local function draw(set: Set, stroke: UIStroke, words: Words, edge: number, reach: number)
+	local shown = words.TextTransparency < 0.01 and stroke.Transparency < 0.01 and words.Text ~= ""
+	local ink = stroke.Color
+	local text = if words.RichText then TextInkViewRules.plugText(words.Text, hexOf(ink)) else words.Text
+	for index, plug in set.plugs do
+		mirror(words, plug)
+		plug.Text = text
+		plug.TextColor3 = ink
+		plug.TextTransparency = 0
+		plug.Visible = shown
+		local line = plug:FindFirstChildOfClass("UIStroke") :: UIStroke?
+		if line then
+			line.Color = ink
+			line.Thickness = edge
+		end
+		local pad = plug:FindFirstChildOfClass("UIPadding") :: UIPadding?
+		if pad then
+			local side = SIDES[index]
+			local x, y = side.X * reach, side.Y * reach
+			pad.PaddingLeft, pad.PaddingRight = UDim.new(0, x), UDim.new(0, -x)
+			pad.PaddingTop, pad.PaddingBottom = UDim.new(0, y), UDim.new(0, -y)
+		end
+	end
+	local face = set.face
+	mirror(words, face)
+	face.Text = words.Text
+	face.TextColor3 = words.TextColor3
+	face.TextTransparency = 0
+	face.Visible = shown
+	tint(words, face)
+end
+
+local function build(stroke: UIStroke, words: Words): Set
+	local set: Set = { plugs = {}, face = newLabel(TextInkPlugs.FACE, words), links = {}, size = 0 }
+	for _ = 1, #SIDES do
+		local plug = newLabel(TextInkPlugs.PLUG, words)
+		local line = Instance.new("UIStroke")
+		line.ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual
+		line.LineJoinMode = Enum.LineJoinMode.Round
+		line.Parent = plug
+		Instance.new("UIPadding").Parent = plug
+		plug.Parent = words
+		table.insert(set.plugs, plug)
+	end
+	-- after the plugs, so it draws over them (siblings at one ZIndex draw in tree order)
+	set.face.Parent = words
+	return set
+end
+
+local function needs(stroke: UIStroke, words: Instance, size: number): (boolean, number, number)
+	if not LiveFlags.isOn(TextInkPlugs.FLAG) or not stroke.Enabled or not fits(words) then
+		return false, 0, 0
+	end
+	if stroke.ApplyStrokeMode ~= Enum.ApplyStrokeMode.Contextual then
+		return false, 0, 0
+	end
+	return TextInkViewRules.plugs(stroke.Thickness, size)
+end
+
+function TextInkPlugs.update(stroke: UIStroke, words: Instance, size: number)
+	local ok, edge, reach = needs(stroke, words, size)
+	local set = sets[words]
+	if not ok then
+		remove(words)
+		return
+	end
+	local label = words :: Words
+	if set == nil then
+		set = build(stroke, label)
+		sets[words] = set
+		local function again()
+			local now = sets[words]
+			if now == nil then
+				return
+			end
+			local still, e, r = needs(stroke, words, now.size)
+			if still then
+				draw(now, stroke, label, e, r)
+			else
+				remove(words)
+			end
+		end
+		-- what TextInk does not listen to: the words' letters and fades, and the outline's colour and fade
+		for _, property in { "Text", "TextTransparency", "RichText", "FontFace", "TextXAlignment", "TextYAlignment" } do
+			table.insert(set.links, words:GetPropertyChangedSignal(property):Connect(again))
+		end
+		for _, property in { "TextWrapped", "LineHeight", "TextTruncate", "MaxVisibleGraphemes", "ZIndex" } do
+			table.insert(set.links, words:GetPropertyChangedSignal(property):Connect(again))
+		end
+		for _, property in { "Transparency", "Enabled" } do
+			table.insert(set.links, stroke:GetPropertyChangedSignal(property):Connect(again))
+		end
+		table.insert(
+			set.links,
+			stroke:GetPropertyChangedSignal("Parent"):Connect(function()
+				if stroke.Parent ~= words then
+					remove(words)
+				end
+			end)
+		)
+		table.insert(
+			set.links,
+			words.ChildAdded:Connect(function(child)
+				if child:IsA("UIGridStyleLayout") then
+					remove(words)
+				elseif child:IsA("UIGradient") then
+					again()
+				end
+			end)
+		)
+		table.insert(
+			set.links,
+			words.ChildRemoved:Connect(function(child)
+				if child:IsA("UIGradient") then
+					again()
+				end
+			end)
+		)
+		-- a gradient that moves (a shine sweeping the words) moves on the face too
+		local theirs = words:FindFirstChildOfClass("UIGradient")
+		if theirs then
+			table.insert(
+				set.links,
+				theirs.Changed:Connect(function()
+					local now = sets[words]
+					if now then
+						tint(words, now.face)
+					end
+				end)
+			)
+		end
+	end
+	set.size = size
+	draw(set, stroke, label, edge, reach)
+end
+
+return TextInkPlugs

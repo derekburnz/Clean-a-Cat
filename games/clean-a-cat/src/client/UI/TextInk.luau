@@ -6,6 +6,8 @@
 -- and round joins. So the holes of o, p, d, 8, 6, 9, 0, A, B and U are ink at every size and scale: no digit half
 -- filled, no world showing through a letter, the same look in every window. It replaces what the switch inkHoles
 -- did for the menu buttons' captions only (a second copy of each caption behind it).
+-- Roblox's outline itself leaves a light dot in a hole it is thicker than (issue 2715): with the switch inkPlugs on,
+-- TextInkPlugs fills those holes for every text outline followed here, inked or the window's own.
 -- Words on a solid coloured box (a chip, a green button) and dark words with a pale halo are left as their window
 -- drew them: their holes show the box's own colour, not the world (decision 1859, calmWords). Words on a box as pale
 -- as they are (white on the cream coin pill) get the rule: there a hole shows nothing and a 9 reads as a blob.
@@ -20,6 +22,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local TextInkViewRules = require(Shared:WaitForChild("TextInkViewRules"))
+
+local TextInkPlugs = require(script.Parent:WaitForChild("TextInkPlugs"))
 
 local TextInk = {}
 
@@ -38,6 +42,7 @@ local looked: { [Instance]: boolean } = setmetatable({}, { __mode = "k" }) :: an
 local function isWords(piece: Instance?): boolean
 	return piece ~= nil
 		and (piece:IsA("TextLabel") or piece:IsA("TextButton") or piece:IsA("TextBox"))
+		and not TextInkPlugs.owns(piece)
 end
 
 -- The screen scale of a piece: every UIScale on its way up (a window's fit, a press squash).
@@ -149,6 +154,14 @@ local function restore(stroke: UIStroke)
 	end
 end
 
+-- (inkPlugs, issue 2715) every text outline, inked or the window's own: its holes are filled where it folds in them
+local function plug(stroke: UIStroke)
+	local parent = stroke.Parent
+	if parent and isWords(parent) then
+		TextInkPlugs.update(stroke, parent, sizeOf(parent :: any))
+	end
+end
+
 local function apply(stroke: UIStroke)
 	local parent = stroke.Parent
 	local outlinesWords = isWords(parent)
@@ -156,6 +169,7 @@ local function apply(stroke: UIStroke)
 		and inked(stroke, parent :: any)
 	if not (outlinesWords and LiveFlags.isOn(TextInk.FLAG)) then
 		restore(stroke)
+		plug(stroke)
 		return
 	end
 	if typeof(stroke:GetAttribute(TextInk.OWN)) ~= "number" then
@@ -164,6 +178,7 @@ local function apply(stroke: UIStroke)
 	end
 	write(stroke, TextInkViewRules.thickness(sizeOf(parent :: any)))
 	stroke.LineJoinMode = Enum.LineJoinMode.Round
+	plug(stroke)
 end
 
 local function applyWords(words: Instance)
@@ -297,13 +312,17 @@ local function start(root: Instance)
 	end)
 end
 
--- Nothing is walked or listened to until the switch is first on: off (live), the PlayerGui costs nothing and nothing
--- here can fail. Once started it keeps following, so turning the switch off puts every outline back.
+-- Nothing is walked or listened to until a switch is first on (textInk, or inkPlugs for the holes): both off, the
+-- PlayerGui costs nothing and nothing here can fail. Once started it keeps following, so turning a switch off puts
+-- every outline back.
 local roots: { Instance } = {}
 local started = false
 local heard = false
+local function anyOn(): boolean
+	return LiveFlags.isOn(TextInk.FLAG) or LiveFlags.isOn(TextInkPlugs.FLAG)
+end
 local function startAll()
-	if started or not LiveFlags.isOn(TextInk.FLAG) then
+	if started or not anyOn() then
 		return
 	end
 	started = true
@@ -316,14 +335,16 @@ function TextInk.watch(root: Instance)
 	table.insert(roots, root)
 	if not heard then
 		heard = true
-		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. TextInk.FLAG)
-			:Connect(function()
-				if started then
-					applyAll()
-				else
-					startAll()
-				end
-			end)
+		local function flipped()
+			if started then
+				applyAll()
+			else
+				startAll()
+			end
+		end
+		for _, flag in { TextInk.FLAG, TextInkPlugs.FLAG } do
+			ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag):Connect(flipped)
+		end
 	end
 	if started then
 		start(root)
