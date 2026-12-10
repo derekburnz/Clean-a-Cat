@@ -2442,6 +2442,12 @@ function UIShim.snapshot()
 				if rawProp(child, "Visible") == false then
 					continue
 				end
+				-- (inkPlugs, issue 2715) TextInkPlugs' copies of a word draw only its outline's colour into its holes:
+				-- counted on the word ("plugs"), not checked as words of their own
+				local name = state[child].Name
+				if name == "TextInkPlug" or name == "TextInkFace" then
+					continue
+				end
 				local className = classOf(child)
 				local alpha = groupAlpha
 				if className == "CanvasGroup" then
@@ -2546,6 +2552,15 @@ function UIShim.snapshot()
 						table.insert(fields, '"tw":' .. num(tw))
 						table.insert(fields, '"th":' .. num(th))
 						table.insert(fields, '"tx":' .. jsonString(enumName(rawProp(child, "TextXAlignment"))))
+						local plugs = 0
+						for _, kid in childrenOf(child) do
+							if state[kid].Name == "TextInkPlug" and rawProp(kid, "Visible") ~= false then
+								plugs += 1
+							end
+						end
+						if plugs > 0 then
+							table.insert(fields, '"plugs":' .. tostring(plugs))
+						end
 						if pl + pr + pt + pb > 0 then
 							-- where the words can go inside a padded label, for the crowd check
 							table.insert(

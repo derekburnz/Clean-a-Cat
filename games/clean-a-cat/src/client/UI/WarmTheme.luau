@@ -187,11 +187,17 @@ local function start(root: Instance)
 	-- looked at too, so a whole window built before it is parented is covered either way.
 	root.DescendantAdded:Connect(function(added: Instance)
 		local on = LiveFlags.isOn(WarmTheme.FLAG)
-		for _, piece in { added, table.unpack(added:GetDescendants()) } do
+		-- one at a time, not unpacked into one table: a whole HUD arrives with thousands of pieces, past Luau's
+		-- limit on how many values one call can return (issue 2715: the text plugs took the HUD past it)
+		local function look(piece: Instance)
 			follow(piece)
 			for property, role in rolesOf(piece) do
 				set(piece, property, role, on)
 			end
+		end
+		look(added)
+		for _, piece in added:GetDescendants() do
+			look(piece)
 		end
 	end)
 	applyAll(root, true)
