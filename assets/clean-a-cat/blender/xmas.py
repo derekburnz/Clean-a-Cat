@@ -22,10 +22,10 @@ fits). Every `_Glow` child Model has Twinkle = true.
 
   CleanACat_Theme_Wreath              a holly wreath with a red bow on the front wall right of the entrance, over
                                       the pot (fits the big and walk-in plots: their fronts are the same)
-  CleanACat_Theme_StringLights        a line of bulbs along the roof's front edge, in front of every tier's front,
-                                      over the awning and the sign (big and walk-in)
-  CleanACat_Theme_SnowyRoof           snow on the flat roof and the parapet, drifts in the corners and icicles along
-                                      the front edge (walk-in); `CleanACat_Theme_SnowyRoof_Big` for the big plot
+  CleanACat_Theme_StringLights        a line of bulbs under the roof's front eave, hooked into the front wall's top,
+                                      over the awnings and the sign (big and walk-in)
+  CleanACat_Theme_SnowyRoof           snow on both roof boards and icicles along the front eave (walk-in);
+                                      `CleanACat_Theme_SnowyRoof_Big` for the big plot
   CleanACat_Theme_LitTree             a small lit tree in a pink pot with two presents, in the lobby left of the
                                       counter's pickup end (walk-in)
   CleanACat_Theme_GingerbreadCounter  gingerbread fronts with white icing and candy buttons over the counter's lobby
@@ -365,12 +365,13 @@ def build_wreath(mat):
     return [_tris(b.finalize(PREFIX + "Wreath", mat, bevel=0)), _tris(g.finalize(PREFIX + "Wreath_Glow", mat, bevel=0))]
 
 
-LIGHTS_Y, LIGHTS_Z = -0.8, 0.42    # in front of the front wall's face, and over the roof slab's underside
+LIGHTS_Y, LIGHTS_Z = -0.42, -0.33  # in front of the front wall's face under the eave, and under the walls' top
 
 
 def build_string_lights(mat):
-    y, roof = _front()
-    yl, z = y + LIGHTS_Y, roof + LIGHTS_Z
+    y, _ = _front()
+    top = plot.roof_numbers()[4]
+    yl, z = y + LIGHTS_Y, top + LIGHTS_Z
     x0 = plot.ROOM_X[0] - plot.WALL_T - 0.3
     x1 = plot.ROOM_X[1] + plot.WALL_T + 0.3
     b, g = Builder(), Builder()
@@ -379,62 +380,35 @@ def build_string_lights(mat):
     for i in range(hooks - 1):
         a = x0 + (x1 - x0) * i / (hooks - 1)
         c = x0 + (x1 - x0) * (i + 1) / (hooks - 1)
-        n = _swag(b, g, (a, yl), (c, yl), z, 0.4, 8, n, t=0.08, size=0.24)
-    for i in range(hooks):                             # hooks from the cord back into the roof's edge
+        n = _swag(b, g, (a, yl), (c, yl), z, 0.3, 8, n, t=0.08, size=0.24)
+    for i in range(hooks):                             # hooks from the cord back into the front wall
         x = x0 + (x1 - x0) * i / (hooks - 1)
-        b.box((x, (yl + y - 0.45) / 2, z), (0.12, abs(y - 0.45 - yl) + 0.12, 0.12), "fur_charcoal", bevel=False)
+        b.box((x, (yl + y + 0.05) / 2, z), (0.12, abs(y + 0.05 - yl) + 0.12, 0.12), "fur_charcoal", bevel=False)
     return [_tris(b.finalize(PREFIX + "StringLights", mat, bevel=0)),
             _tris(g.finalize(PREFIX + "StringLights_Glow", mat, bevel=0))]
 
 
-def _roof_numbers():
-    x0, x1 = plot.ROOM_X
-    y0, y1 = plot.ROOM_Y
-    w, d = x1 - x0 + 2 * plot.WALL_T + 1.0, y1 - y0 + 2 * plot.WALL_T + 1.0
-    z = plot.FLOOR + plot.WALL_H - 0.03
-    return (x0 + x1) / 2, (y0 + y1) / 2, w, d, z
-
-
-def _gable_snow(b):
-    """Snow on the gable roof's two slopes (`plot.gable`, #2797): a wedge on each, its slope 0.12 square off the
-    roof's, 0.1 wider each end, its foot buried in the flat roof's snow (top at the foot + 0.49) and its back just past
-    the ridge, under the ridge's white cap."""
-    cx, cy, W, D, base, rise = plot.gable()
-    slope = rise / (D / 2)
-    lift = 0.12 * math.sqrt(1 + slope * slope)         # 0.12 square off the slope, measured upright
-    for k, s in enumerate((-1, 1)):                    # the front slope (-Y), then the back one
-        foot = base + 0.13 + 0.02 * k
-        front = cy + s * (D / 2 - (foot - base - lift) / slope)     # where the snow's slope comes down to its foot
-        back = cy - s * (0.12 + 0.03 * k)
-        deep = abs(back - front)
-        h = slope * deep
-        b.wedge((cx, (front + back) / 2, foot + h / 2), (W + 0.2 - 0.06 * k, deep, h), SNOW, bevel=False,
-                rot=None if s < 0 else (math.pi, "Z"))
-
-
 def build_snowy_roof(mat, name):
-    cx, cy, w, d, z = _roof_numbers()
+    """Snow on the pitched roof (`plot.roof_slopes`, #2826): a slab on each roof board, sunk 0.03 into it, short of
+    its edges, and icicles under the front eave with their tops 0.04 into the board."""
     b = Builder()
-    top = z + 0.8                                                       # the roof slab's top
-    b.box_base((cx, cy, top - 0.05), (w - 1.3, d - 1.3, 0.45), SNOW, bevel=False)
-    pz = z + 0.78 + 1.0                                                  # the parapet's top
-    for y in (cy - d / 2 + 0.3, cy + d / 2 - 0.3):
-        b.box_base((cx, y, pz - 0.05), (w + 0.16, 0.8, 0.3), SNOW, bevel=False)
-    for x in (cx - w / 2 + 0.3, cx + w / 2 - 0.3):
-        b.box_base((x, cy, pz - 0.08), (0.8, d - 0.9, 0.3), SNOW, bevel=False)
-    for sx in (1, -1):                                                   # drifts against the parapet
-        for sy in (1, -1):
-            b.sphere((cx + sx * (w / 2 - 3.2), cy + sy * (d / 2 - 3.2), top + 0.3), 3.0, SNOW, segments=10, rings=5,
-                     scale=(1.0, 1.0, 0.22))
-        b.sphere((cx + sx * (w / 2 - 2.5), cy, top + 0.28), 2.4, SNOW, segments=10, rings=5, scale=(0.8, 1.6, 0.2))
-    _gable_snow(b)
-    # a snow lip just behind the roof's front edge (a Tier 3 sign band covers it), icicles hanging from it
-    b.box_base((cx, cy - d / 2 + 0.36, z - 0.14), (w - 0.4, 0.68, top + 0.2 - (z - 0.14)), SNOW, bevel=False)
-    n = 22
-    for i in range(n):
-        x = cx - w / 2 + 0.8 + (w - 1.6) * i / (n - 1)
-        h = 0.45 + 0.25 * ((i * 7) % 3)
-        b.pyramid((x, cy - d / 2 + 0.22, z - 0.12), 0.32, h, SNOW, rot=Matrix.Rotation(math.pi, 3, "X"))
+    for k, (s, rot, c, length, width, eave, n) in enumerate(plot.roof_slopes()):
+        t = 0.24 + 0.02 * k
+        at = c + n * (plot.ROOF_T / 2 - 0.03 + t / 2)
+        b.box(tuple(at), (width - 0.3 - 0.04 * k, length - 0.3 - 0.03 * k, t), SNOW, bevel=False, rot=rot)
+        if s < 0:
+            cx, _cy, w, _d, _top = plot.roof_numbers()
+            # a snow lip over the board's front edge, into the slab, that the icicles hang from
+            b.box_base((cx, eave[0] + 0.22, eave[1] - 0.15), (width + 0.1, 0.54, 0.6), SNOW, bevel=False)
+            yi = eave[0] + 0.25                        # a little in from the board's front edge
+            zb = eave[1] + 0.25 * plot.ROOF_PITCH - 0.03 * math.sqrt(1 + plot.ROOF_PITCH ** 2)   # its underside there
+            m = round(w / 2.3)
+            for i in range(m):
+                x = cx - w / 2 + 2.2 + (w - 4.4) * i / (m - 1)      # clear of tier 3's corner pilasters
+                h = 0.45 + 0.25 * ((i * 7) % 3)
+                b.pyramid((x, yi, zb + 0.04 - h), 0.32, h, SNOW, rot=Matrix.Rotation(math.pi, 3, "X"))
+    cx, cy, w, _d, _top = plot.roof_numbers()
+    b.box((cx, cy, plot.ridge_z() + 0.5), (w + 2 * plot.EAVE[2] - 0.2, 1.4, 0.4), SNOW, bevel=False)   # along the ridge
     return [_tris(b.finalize(name, mat, bevel=0))]
 
 
