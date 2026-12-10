@@ -3,7 +3,8 @@
 -- whether the player may reset (the dev game, Studio, or the group's owner) and shows it as the Player attribute
 -- CanResetSave for Settings. RequestResetSave (no arguments, once in 5 seconds) checks the switch, the save and that
 -- again, then hands DataService a new save to store as it lets go of this one and kicks the player with the rejoin
--- line; the rejoin starts at the opening. Nothing here takes a value from the client.
+-- line; the rejoin starts at the opening. Nothing here takes a value from the client. (starterAfterReset, issue 2780)
+-- The fresh save is marked StarterRules.RESET_ASK, so StarterService knows it came from a reset.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -14,6 +15,7 @@ local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local PlainWordsRules = require(Shared:WaitForChild("PlainWordsRules"))
 local Products = require(Shared:WaitForChild("Products"))
 local ResetRules = require(Shared:WaitForChild("ResetRules"))
+local StarterRules = require(Shared:WaitForChild("StarterRules"))
 
 local DataService = require(script.Parent:WaitForChild("DataService"))
 local NetService = require(script.Parent:WaitForChild("NetService"))
@@ -48,7 +50,12 @@ local function onReset(player: Player)
 	if save == nil then
 		return
 	end
-	if not DataService.replaceOnRelease(player, ResetRules.fresh(save, os.time())) then
+	local fresh = ResetRules.fresh(save, os.time())
+	if LiveFlags.isOn(StarterRules.RESET_FLAG) then
+		-- (starterAfterReset, issue 2780) the fresh save's offer clock is 0, so the rejoin stamps a new 72 hours
+		fresh.asks[StarterRules.RESET_ASK] = true
+	end
+	if not DataService.replaceOnRelease(player, fresh) then
 		NetService.notice(player, "Can't reset right now. Try again in a minute.", "warning")
 		return
 	end

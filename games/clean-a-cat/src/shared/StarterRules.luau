@@ -150,6 +150,33 @@ function StarterRules.offered(
 	return true
 end
 
+-- (switch starterAfterReset, issue 2780, Derek 2026-12-10: "show starter cat pack again and restart timer after resetting
+-- save") "Reset my game" starts a new save, so the offer's clock (starterEndsAt) is 0 again and the next join stamps a
+-- fresh 72 hours. The passes are kept through a reset (ResetRules.KEPT), so a player who owns the pack, or any part
+-- of it, keeps all of it (and Midas comes back, catchUp) and is never sold it twice: the buy is refused whenever a part
+-- is owned. The fresh save carries RESET_ASK in save.asks. Only on the dev game or in Studio (`preview`), a reset save
+-- that owns the pack still shows the button and window with its new timer so the offer can be checked after a reset;
+-- Get pack there answers OWNED_TEXT and opens no prompt.
+StarterRules.RESET_FLAG = "starterAfterReset"
+StarterRules.RESET_ASK = "starterReset" -- save.asks key: this save came from "Reset my game"
+StarterRules.OWNED_TEXT = "You have this pack already."
+
+-- Whether ownership is set aside for showing the offer: the switch on, a reset save, and the dev game or Studio. Never
+-- on live, and never for the buy (StarterService checks ownership again before any prompt).
+function StarterRules.preview(flagOn: boolean, resetSave: boolean, devOrStudio: boolean): boolean
+	return flagOn and resetSave and devOrStudio
+end
+
+-- Whether any of `contents` is owned: the pack can't be bought then.
+function StarterRules.ownsAny(owns: (key: string) -> boolean, contents: { string }): boolean
+	for _, key in contents do
+		if owns(key) then
+			return true
+		end
+	end
+	return false
+end
+
 -- Hours from the offer's start (its end less 72 hours) to `now`, for pack_bought.
 function StarterRules.hoursIn(endsAt: number, now: number, length: number): number
 	return math.max(0, math.floor((now - (endsAt - length)) / 3600))
