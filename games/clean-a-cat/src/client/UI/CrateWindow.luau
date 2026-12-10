@@ -219,7 +219,8 @@ local function crowded(row: CrateViewRules.Row, s: Sizes, cellW: number): boolea
 	if nameW + 8 + Kit.chipWidth(row.rarity) + FIT_SLACK <= whoW then
 		return false -- the pill sits beside the name
 	end
-	return Kit.chipWidth(row.rarity, 0) + PILL_GAP + measure(shortBoost(row), s.boost) + FIT_SLACK > whoW
+	return Kit.chipWidth(row.rarity, 0) + PILL_GAP + measure(shortBoost(row), s.boost) + FIT_SLACK
+		> whoW
 end
 
 -- (crateRowFit) The rarity as a round gem in its colour, for the lists whose pills do not fit: the picture's frame
@@ -360,7 +361,8 @@ local function drawRow(
 		)
 	-- (bonusPics, issue 1587) the coin picture in front of the boost's words takes room on the line too
 	local picRoom = BonusPic.room(full, s.boost)
-	local fits = besideName or chipW + PILL_GAP + picRoom + measure(full, s.boost) + FIT_SLACK <= whoW
+	local fits = besideName
+		or chipW + PILL_GAP + picRoom + measure(full, s.boost) + FIT_SLACK <= whoW
 	-- (petOddsRead) the fallback still says what the boost gives: "+5% tips", never a bare "+5%"
 	local short = shortBoost(row)
 	local chipRoom = if besideName

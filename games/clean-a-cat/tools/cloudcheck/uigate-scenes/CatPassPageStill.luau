@@ -46,7 +46,8 @@ return {
 				}, 199, true)
 				h.UI.open("CatPass")
 				h.UIShim.advance(1)
-				local window = h.UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.CatPassWindow")
+				local window =
+					h.UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.CatPassWindow")
 				local seen = {}
 				for _, page in { false, true, false } do
 					window.showWear(page)
@@ -75,7 +76,9 @@ return {
 								)
 							)
 						end
-						error("CatPassPageStill: the page button moved: " .. table.concat(parts, ", "))
+						error(
+							"CatPassPageStill: the page button moved: " .. table.concat(parts, ", ")
+						)
 					end
 				end
 				window.showWear(false)

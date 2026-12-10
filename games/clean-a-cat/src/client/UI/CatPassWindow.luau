@@ -584,7 +584,9 @@ local function redraw()
 	if not short and camera and LiveFlags.isOn(Window.BIG_FLAG) then
 		-- (windowBig, issue 2838) the rows take a tall screen's spare height: bigger tiles, pictures and room (less
 		-- the winter scene's height while it shows)
-		local scene = if festive and camera.ViewportSize.Y >= SCENE_MIN_H then s.scene + s.gap else 0
+		local scene = if festive and camera.ViewportSize.Y >= SCENE_MIN_H
+			then s.scene + s.gap
+			else 0
 		local spare = camera.ViewportSize.Y / scale - FILL_FROM - FILL_KEEP - scene
 		local grow = math.clamp(math.floor(spare / 3), 0, FILL_MOST)
 		s.tileH += grow
