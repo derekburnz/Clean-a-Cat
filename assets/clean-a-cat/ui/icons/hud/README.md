@@ -140,3 +140,13 @@ in `Icons.IMAGES.GachaGlobe` in `HUD/Icons.luau`.
 `CleanACat_Icon_Hud_CatPassTicket.png`: the CatPass's own top bar button (switch `passButton`), in place of the paw (Derek, 2026-12-09: "I don't like the paw icon. Make it more high quality one"). A fat mint pass ticket with two cat ears on its top edge, a big gold star, and a bubblegum stub past cream perforation dots, a round bite out of each end. Wide and low, no hand, no money sign, no words. Checked at 48 and 28 px and on the 44 px dark top bar circle. Made by `hud_icons.py --only CatPassTicket`. Not uploaded yet: Review-QA's image gate first, then the group upload and its id in `HUD/Icons.luau`.
 
 `CleanACat_Icon_Hud_Finish.png` (issue 2464): Finish now, for the CatPass credit tiles and a build's Finish now pill, in place of the hammer and the fast-forward glyph. A little cream house with a pink roof under a sky-blue scaffold (a build site), and a round mint badge with two fat gold fast-forward arrows at its lower right, plus the set's twinkle. No hands, no clock, no words; the silhouette is a box and a disc. Checked at 96, 48 and 28 px and as a black silhouette. Made by `hud_icons.py --only Finish`. Not uploaded yet: Review-QA's image gate first, then the group upload and its id in `HUD/Icons.luau` (`Finish`).
+
+## Upgrade and Friends (issue 2718, 2026-12-10)
+
+`CleanACat_Icon_Hud_TabUpgrades.png` is redrawn (Derek, 2026-12-09: "make upgrade icon look much better"): two up
+arrows in two greens, a fat gold star at the foot and a twinkle, in place of the single flat mint arrow. New:
+`CleanACat_Icon_Hud_Friends.png` for the friend bonus circle, two cats' heads (ginger and white) under a red heart,
+where an emoji of two people drew. Cats and not people, since a head on shoulders is a shape the image gate fails.
+Both by `hud_icons.py`, 512 px, see-through. Checked at 84, 48, 30 and 24 px, the last two in a dark circle; the
+sheet with the old arrow beside the new is `docs/concepts/clean-a-cat/2026-12-10-upgrade-friends-icons.png`. Gate PR
+2769, group upload run 48540394144: TabUpgrades 134380641621071, Friends 96216444735318 (in `Icons.luau`).

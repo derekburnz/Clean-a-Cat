@@ -6,7 +6,9 @@
 -- as { [CODE] = { coins = n } | { crate = kind, count = n } | { supply = item, uses = n }, with ends = "YYYY-MM-DD" }.
 -- CodeService reads it each READ_SECONDS. A code pays once a player (the save's codesUsed, at most USED_MAX kept), never
 -- after its end day, and never anything Robux buys only. A wrong code and a used code get the same answer, NOT_A_CODE,
--- so codes cannot be found by trying. Tries are limited: one each TRY_GAP seconds and TRIES_PER_MINUTE a minute.
+-- so codes cannot be found by trying, unless the switch codeWhy is on (issue 2772, Derek 2026-12-10: "put like code
+-- invalid or code expired or code already used"): then the answer names why (WHY), since the codes are posted in the
+-- game description anyway and the try limits below still stop guessing. Tries are limited: one each TRY_GAP seconds and TRIES_PER_MINUTE a minute.
 -- Typed text is only compared on the server: it is never shown to anyone else or kept. Pure, so
 -- tests/specs/CodeRules.spec.luau covers it.
 
@@ -27,6 +29,10 @@ CodeRules.MAX_COINS = 100000
 CodeRules.MAX_COUNT = 10
 CodeRules.NOT_A_CODE = "Not a code"
 CodeRules.HINT = "Type a code"
+CodeRules.WHY_FLAG = "codeWhy"
+-- why a code paid nothing (switch codeWhy): a wrong code, an ended code, one this save used, or try again soon (too
+-- fast, or nothing could be paid this time)
+CodeRules.WHY = table.freeze({ "bad", "ended", "used", "wait" })
 
 export type Reward = { coins: number?, crate: string?, supply: string?, count: number }
 export type Code = { reward: Reward, ends: number } -- ends: the first second after its end day, Unix seconds
@@ -149,6 +155,27 @@ function CodeRules.check(
 		return nil
 	end
 	return found.reward
+end
+
+-- Why `code` pays nothing at `now`: "used" when this save has used it, "ended" when it is a code past its end day,
+-- else "bad". Only for an answer that paid nothing; the server alone decides it.
+function CodeRules.why(
+	list: { [string]: Code },
+	used: { string },
+	code: string?,
+	now: number
+): string
+	if code == nil then
+		return "bad"
+	end
+	if table.find(used, code) ~= nil then
+		return "used"
+	end
+	local found: Code? = list[code]
+	if found ~= nil and now >= found.ends then
+		return "ended"
+	end
+	return "bad"
 end
 
 -- `used` without the codes that can no longer pay (ended, or gone from `list`), so USED_MAX only ever counts live

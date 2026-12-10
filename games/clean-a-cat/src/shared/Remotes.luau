@@ -207,7 +207,7 @@ Remotes.ClientToServer = {
 	-- Codes in the store (CodeService, behind codes, issue 1769).
 	"RedeemCode", -- (text: string)  one each 2 seconds and 10 a minute; switch on, save loaded; CodeRules.normalize,
 	-- then the code list from the DataStore: a known, unended code this save has not used pays once; a wrong and a used
-	-- code get the same answer
+	-- code get the same answer (switch codeWhy: CodeResult names why)
 	-- Reset my game (ResetService, behind resetSave, issue 1037).
 	"RequestResetSave", -- ()  once in 5 seconds; switch on, save loaded, the dev game, Studio or the group's owner:
 	-- the save goes back to a new one (receipts and passes kept) and the player is kicked to rejoin at the opening
@@ -292,9 +292,9 @@ Remotes.ServerToClient = {
 	"CrateOpened", -- (kind: string, pet: { id, kind, star })  the crate the player tapped and the pet in it (switch pets)
 	"HelperPaid", -- (id: one of WorkerRules.IDS, coins: number)  that helper just finished a cat and paid this many coins
 	-- into the save: a popup over their stand, only for the owner (switch helperPopups, issue 743)
-	"CodeResult", -- (ok: boolean?, icon: string?, used: { { code, icon } })  the answer to RedeemCode: true and the
-	-- reward's picture, or false (wrong, ended, used and too fast all look the same); nil with the used list alone when
-	-- the save loads. Sent to that player only (switch codes)
+	"CodeResult", -- (ok: boolean?, icon: string?, used: { { code, icon } }, why: string?)  the answer to RedeemCode: true
+	-- and the reward's picture, or false (wrong, ended, used and too fast look the same unless switch codeWhy, which
+	-- adds why: one of CodeRules.WHY); nil with the used list alone when the save loads. To that player only (codes)
 	"PetFused", -- (pet: { id, kind, star })  three pets fused into this one, a star higher (switch pets)
 	"Pets", -- (pets: { { id, kind, star, slot? } })  every pet the player owns, after each change (switch pets)
 	"CatStage", -- (catId: number, seq: number, stage: SpaRules.Stage, strokes: number, photoWaiting: boolean)  the server's view
