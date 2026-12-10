@@ -35,6 +35,7 @@
 -- Shuffle turns it back on.
 --
 -- "Tips on screen" from the draft waits until the game has tips to turn off: a switch that does nothing would mislead.
+local GuiService = game:GetService("GuiService")
 local TextService = game:GetService("TextService")
 local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
@@ -124,6 +125,16 @@ local GRID_WIDTH = 880 -- design px: the full card's width with the grid
 local GRID_ROW_GAP = 8 -- design px between two row cards
 local GRID_SLIDER_LABEL = 100 -- design px for "Music" or "Sounds" beside its slider
 local GRID_MIN_COLUMN = 330 -- design px: a narrower column goes back to one column
+-- switch shortMenuFit (issue 2744, QA issue 2714: on the shortest phones, 705 x 338, the grid's rows pushed Send
+-- feedback and Reset my game 11 to 22 px past the bottom): on a short screen the grid's rows sit in a list that
+-- scrolls, sized to all its rows, so the window (switch windowRoom) shortens that list and not the buttons, which
+-- stay on screen under it with the X.
+local FIT_FLAG = "shortMenuFit"
+local FIT_BAR = 8 -- design px: the list's scroll bar, in the card's right padding
+local FIT_EDGE = 3 -- design px of room around the row cards, so the list never cuts their outline
+local FIT_OVERHANG = 28 -- design px the X may stand above the card (Window's FIT_OVERHANG)
+local FIT_TINY_BAND = 46 -- design px: the band on a very short screen (Window's TINY_BAND)
+local FIT_BUTTON = 60 -- design px: Send feedback and Reset my game on a short screen
 
 local GREEN_TOP, GREEN_BOTTOM = Color3.fromHex("7BE85A"), Color3.fromHex("3DBF3F")
 local OFF_TOP, OFF_BOTTOM = Color3.fromHex("E4DBD2"), Color3.fromHex("CFC2B4")
@@ -214,6 +225,7 @@ type Parts = {
 	columnLists: { UIListLayout },
 	bodyList: UIListLayout,
 	grid: Frame, -- (settingsGrid) holds the two columns, above the footer
+	gridScroll: ScrollingFrame, -- (shortMenuFit) holds the grid on a short screen, so its rows scroll
 	footer: Frame, -- (settingsGrid) Send feedback and Reset my game side by side
 	rows: { Row },
 	reset: TextButton,
@@ -779,8 +791,11 @@ redraw = function()
 	padding.PaddingLeft, padding.PaddingRight = UDim.new(0, s.padX), UDim.new(0, s.padX)
 	padding.PaddingTop, padding.PaddingBottom = UDim.new(0, s.padY), UDim.new(0, s.padY + 6)
 	local inner = width - 2 * s.padX
-	local two = short or (grid and (inner - s.gap) / 2 >= GRID_MIN_COLUMN)
-	local columnWidth = if two then (inner - s.gap) / 2 else inner
+	-- (shortMenuFit) the grid scrolls on a short screen: its columns leave room for the bar and the cards' edges
+	local scrolls = grid and short and LiveFlags.isOn(FIT_FLAG)
+	local gridInner = if scrolls then inner - FIT_EDGE else inner
+	local two = short or (grid and (gridInner - s.gap) / 2 >= GRID_MIN_COLUMN)
+	local columnWidth = if two then (gridInner - s.gap) / 2 else gridInner
 	p.columns[2].Visible = two
 	for index, column in p.columns do
 		column.Size = UDim2.fromOffset(columnWidth, 0)
@@ -793,7 +808,9 @@ redraw = function()
 		else Enum.FillDirection.Horizontal
 	p.bodyList.Padding = UDim.new(0, if grid then GRID_ROW_GAP + 4 else s.gap)
 	p.grid.Visible = grid
-	p.grid.Size = UDim2.fromOffset(inner, 0)
+	p.grid.Size = UDim2.fromOffset(gridInner, 0)
+	p.grid.Parent = if scrolls then p.gridScroll else p.window.body
+	p.gridScroll.Visible = scrolls
 	p.footer.Size = UDim2.fromOffset(inner, 0)
 	local rowCount = 0
 	for _, row in p.rows do
@@ -808,6 +825,24 @@ redraw = function()
 	local rowHeight = if short and tallest > SHORT_FIRST_COLUMN
 		then math.max(TIGHT_ROW, math.floor(s.row * SHORT_FIRST_COLUMN / tallest))
 		else s.row
+	if scrolls then
+		-- (shortMenuFit) all the rows' height: the window takes off what does not fit, and the list scrolls
+		local rowsHeight = tallest * rowHeight + math.max(tallest - 1, 0) * GRID_ROW_GAP
+		-- and never taller than the room under the top bar leaves after the band, the padding and the buttons, so
+		-- the card fits even where the window does not shorten its list itself (windowRoom off)
+		local camera = Workspace.CurrentCamera
+		local listH = rowsHeight + 2 * FIT_EDGE
+		if camera then
+			local _, _, tiny = Kit.screenScale()
+			local room = (camera.ViewportSize.Y - GuiService:GetGuiInset().Y - 8) / scale
+			local band = if tiny then math.min(s.band, FIT_TINY_BAND) else s.band
+			local buttons = if canReset or feedbackOn then FIT_BUTTON + GRID_ROW_GAP + 4 else 0
+			local taken = band + 2 * s.padY + 6 + buttons + FIT_OVERHANG
+			listH = math.min(listH, math.max(rowHeight + 2 * FIT_EDGE, math.floor(room - taken)))
+		end
+		-- the scroll bar sits in the card's right padding, so the columns stay as wide as without the list
+		p.gridScroll.Size = UDim2.fromOffset(inner + s.padX - FIT_EDGE, listH)
+	end
 
 	local inColumn = { 0, 0 }
 	local shown = 0
@@ -1121,6 +1156,24 @@ function SettingsCard.build(root: Instance, onChange: (Settings) -> ()): Frame
 	gridList.SortOrder = Enum.SortOrder.LayoutOrder
 	gridList.Padding = UDim.new(0, SIZES.full.gap)
 	gridList.Parent = grid
+	-- (shortMenuFit) the list the grid sits in on a short screen; its height is set in redraw
+	local gridScroll = Instance.new("ScrollingFrame")
+	gridScroll.Name = "GridScroll"
+	gridScroll.BackgroundTransparency = 1
+	gridScroll.BorderSizePixel = 0
+	gridScroll.LayoutOrder = 1
+	gridScroll.Visible = false
+	gridScroll.ScrollBarThickness = FIT_BAR
+	gridScroll.ScrollBarImageColor3 = Kit.INK
+	gridScroll.ScrollingDirection = Enum.ScrollingDirection.Y
+	gridScroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
+	gridScroll.CanvasSize = UDim2.new()
+	gridScroll.Parent = window.body
+	local gridScrollPad = Instance.new("UIPadding")
+	gridScrollPad.PaddingTop, gridScrollPad.PaddingBottom =
+		UDim.new(0, FIT_EDGE), UDim.new(0, FIT_EDGE)
+	gridScrollPad.PaddingLeft = UDim.new(0, FIT_EDGE)
+	gridScrollPad.Parent = gridScroll
 	local footer = frame("Footer", window.body)
 	footer.AutomaticSize = Enum.AutomaticSize.Y
 	footer.LayoutOrder = 3
@@ -1148,10 +1201,15 @@ function SettingsCard.build(root: Instance, onChange: (Settings) -> ()): Frame
 	for index, spec in ROWS do
 		rows[index] = buildRow(spec, columns[1], index)
 	end
-	-- (settingsDropdowns) HUD size and Songs get a dropdown each; its list draws over the whole card
+	-- (settingsDropdowns) HUD size and Songs get a dropdown each; its list draws over the whole card. (shortMenuFit) It
+	-- sits in a layer as big as the card, so a list opened low never makes the card itself taller (the card sizes to
+	-- its children, and a taller card shortened the scrolling rows under the open list).
+	local dropLayer = frame("DropLayer", window.card)
+	dropLayer.Size = UDim2.fromScale(1, 1)
+	dropLayer.ZIndex = 30
 	for _, row in rows do
 		if row.spec.kind == "choice" then
-			local drop = Dropdown.new("HudSizeDrop", row.frame, window.card, function(id: string)
+			local drop = Dropdown.new("HudSizeDrop", row.frame, dropLayer, function(id: string)
 				setValue("hudSize", id)
 				redraw()
 			end)
@@ -1168,7 +1226,7 @@ function SettingsCard.build(root: Instance, onChange: (Settings) -> ()): Frame
 			drop.button.Visible = false
 			row.drop = drop
 		elseif row.spec.kind == "player" then
-			local drop = Dropdown.new("SongsDrop", row.frame, window.card, function(id: string)
+			local drop = Dropdown.new("SongsDrop", row.frame, dropLayer, function(id: string)
 				if id == "shuffle" then
 					fireMusic("shuffle", true)
 				else
@@ -1234,6 +1292,7 @@ function SettingsCard.build(root: Instance, onChange: (Settings) -> ()): Frame
 		columnLists = columnLists,
 		bodyList = columnsList,
 		grid = grid,
+		gridScroll = gridScroll,
 		footer = footer,
 		rows = rows,
 		reset = reset,
@@ -1258,6 +1317,32 @@ function SettingsCard.build(root: Instance, onChange: (Settings) -> ()): Frame
 		:Connect(redraw)
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. DROP_FLAG)
 		:Connect(redraw)
+	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. FIT_FLAG)
+		:Connect(redraw)
+	-- (shortMenuFit) the window shortens its rows' list and settles its scale after a list opened: the open list and
+	-- its sink are placed again, so they keep to the card
+	local function placeDrops()
+		if not LiveFlags.isOn(FIT_FLAG) then
+			return
+		end
+		for _, row in rows do
+			local drop = row.drop
+			if drop and drop.isOpen() then
+				drop.place()
+			end
+		end
+	end
+	window.scale:GetPropertyChangedSignal("Scale"):Connect(placeDrops)
+	window.card:GetPropertyChangedSignal("AbsoluteSize"):Connect(placeDrops)
+	-- (shortMenuFit) an open dropdown's list stays where it opened, so scrolling the rows closes it
+	gridScroll:GetPropertyChangedSignal("CanvasPosition"):Connect(function()
+		for _, row in rows do
+			local drop = row.drop
+			if drop and drop.isOpen() then
+				drop.close()
+			end
+		end
+	end)
 	redraw()
 	return window.layer
 end
