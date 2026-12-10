@@ -3,7 +3,9 @@
 -- loads every file here in name order after uigate-scenes.luau. `h` holds that file's helpers: h.UI (inside a scene),
 -- h.flag(name, on), h.hud(on), h.UIShim, h.indexEntries(), h.recap(full), h.allButtons(priced) and the rest listed
 -- in Scenes.helpers. Give each scene a name no other scene has. Add `close` only to put back state that
--- Scenes.close in uigate-scenes.luau does not (a new setter of yours, a player attribute).
+-- Scenes.close in uigate-scenes.luau does not (a new setter of yours, a player attribute). Switches need no close:
+-- uigate.mjs puts every switch back as it was after a file's last scene (issue 2855); the scenes inside one file
+-- share them, in order.
 local h = ...
 
 return {

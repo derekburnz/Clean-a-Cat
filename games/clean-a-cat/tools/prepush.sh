@@ -170,6 +170,7 @@ fi
 bash "$GAME/tools/check-parts-test.sh"
 bash "$GAME/tools/check-sizes-test.sh"
 bash "$GAME/tools/automerge-test.sh"
+node uigate-switch-test.mjs
 echo "== strict types"
 node analyze.mjs --tests
 echo "== unit tests"
