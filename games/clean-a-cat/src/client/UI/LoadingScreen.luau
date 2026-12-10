@@ -391,7 +391,9 @@ local function buildFront(
 	skipWord.Size = UDim2.fromOffset(0, 44)
 	skipWord.AutomaticSize = Enum.AutomaticSize.X
 	chevron(row)
-	skip.Activated:Connect(onSkip)
+	skip.Activated:Connect(function()
+		onSkip()
+	end)
 	gui.Parent = playerGui
 	return gui, group, percent, fill, scale
 end
