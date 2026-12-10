@@ -54,7 +54,7 @@ return function()
 	end)
 
 	describe("DropdownRules.picked", function()
-		local options = {
+		local options: { DropdownRules.Option } = {
 			{ id = "small", text = "Small" },
 			{ id = "normal", text = "Normal" },
 		}
