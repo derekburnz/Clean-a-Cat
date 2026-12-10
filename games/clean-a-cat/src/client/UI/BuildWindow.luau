@@ -59,6 +59,7 @@ local TAB_WORD_SLACK = 1.2
 local EDGE_ROOM = 4 -- design px inside the scrolling list for the rows' outlines
 local TAB_ON = Color3.fromHex("45226B") -- the chosen tab, as in the Cat Index
 local DOT = Color3.fromHex("3DBF3F") -- a tab with a Buy the player can afford now
+local EDGE_ROOM_FLAG = "edgeRoom" -- (issue 2764) MoreBelowRules.FLAG: the tab dot sits clear of its word
 
 local SIZES = {
 	full = {
@@ -1020,7 +1021,9 @@ local function drawTabs(
 			dot.AnchorPoint = Vector2.new(0.5, 0.5)
 			dot.Position = if pictureOnly
 				then UDim2.new(1, -10, 0.5, 0) -- the pill's right end, beside the picture
-				else UDim2.new(1, 10, 0.5, 0) -- just after the word, inside the pill's right padding
+				-- just after the word, inside the pill's right padding; (edgeRoom) further from it: on Studio's iPhone 14
+				-- the dot touched the end of "Buildings", as a phone draws words a little wider than TextService says
+				else UDim2.new(1, if LiveFlags.isOn(EDGE_ROOM_FLAG) then 15 else 10, 0.5, 0)
 			dot.Size = UDim2.fromOffset(14, 14)
 			dot.BackgroundTransparency = 0
 			dot.BackgroundColor3 = DOT

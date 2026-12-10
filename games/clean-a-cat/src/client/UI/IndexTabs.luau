@@ -34,11 +34,13 @@ local IndexRules = require(Shared:WaitForChild("IndexRules"))
 local IndexScrollRules = require(Shared:WaitForChild("IndexScrollRules"))
 local IndexTabRules = require(Shared:WaitForChild("IndexTabRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+local MoreBelowRules = require(Shared:WaitForChild("MoreBelowRules"))
 local LooksPackRules = require(Shared:WaitForChild("LooksPackRules"))
 local PassWearRules = require(Shared:WaitForChild("PassWearRules"))
 
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
+local MoreBelow = require(script.Parent:WaitForChild("MoreBelow"))
 local Portraits = require(script.Parent:WaitForChild("Portraits"))
 local Window = require(script.Parent:WaitForChild("Window"))
 
@@ -63,6 +65,7 @@ local BAR = 8 -- a chip's bar
 local SCROLL_BAR = 6
 local NEW_H = 24 -- design px: the New! chip
 local NEW_ROOM = NEW_H // 2 + 2 -- design px over the top row for its New! chips
+local PANEL_PIC_MIN = 44 -- design px: (edgeRoom) the side panel's picture shrinks no further to fit its words
 local CAPTION_FLOOR = 16 -- design px: a card caption's smallest words in the one list (as CatIndex, issue 2663)
 local HEAD_EXTRA = 16 -- design px: a rarity header in the one list is this much taller than a section band
 
@@ -118,6 +121,8 @@ type Parts = {
 	main: Frame,
 	scroll: ScrollingFrame,
 	panel: ScrollingFrame,
+	panelHolder: Frame,
+	panelMore: () -> (),
 	panelTile: Frame,
 	panelTitle: TextLabel,
 	panelStatus: TextLabel,
@@ -700,12 +705,15 @@ local function drawHeader(
 	Kit.corner(bar, UDim.new(0.5, 0))
 end
 
-local function drawPanel(item: IndexTabRules.Item?, s: Sizes)
+local function drawPanel(item: IndexTabRules.Item?, s: Sizes, portrait: number?)
 	local p = parts
 	if p == nil then
 		return
 	end
-	p.panelTile.Size = UDim2.fromOffset(s.portrait, s.portrait)
+	local side = portrait or s.portrait
+	-- (edgeRoom) a portrait of 0 leaves the picture out: the picked card beside the panel shows it already
+	p.panelTile.Visible = side > 0
+	p.panelTile.Size = UDim2.fromOffset(side, side)
 	clear(p.panelTile)
 	if item == nil then
 		p.panelTitle.Text = ""
@@ -727,7 +735,7 @@ local function drawPanel(item: IndexTabRules.Item?, s: Sizes)
 		Kit.corner(face, UDim.new(0.14, 0))
 		local edge = Kit.stroke(face, 4)
 		edge.Color = edgeOf(item.rarity)
-		local mark = words("Mark", face, UNKNOWN_MARK, math.floor(s.portrait * 0.6))
+		local mark = words("Mark", face, UNKNOWN_MARK, math.floor(side * 0.6))
 		mark.Size = UDim2.fromScale(1, 1)
 		mark.Text = "?"
 	end
@@ -747,6 +755,33 @@ local function drawPanel(item: IndexTabRules.Item?, s: Sizes)
 		table.insert(stamps, "Resident")
 	end
 	p.panelStamps.Text = table.concat(stamps, " and ")
+	-- (edgeRoom) an empty stamps line takes no room
+	p.panelStamps.Visible = #stamps > 0 or not LiveFlags.isOn(MoreBelowRules.FLAG)
+	if portrait == nil and LiveFlags.isOn(MoreBelowRules.FLAG) then
+		-- (edgeRoom, issue 2764) on a short screen the words ran past the panel's foot ("Not random: you choose it" on
+		-- an iPhone 14): the picture shrinks by what is over, down to PANEL_PIC_MIN, once the lines are laid out; where
+		-- that is not enough the picture goes (the picked card shows it), and past that the panel scrolls under its mark.
+		-- The words never go under the text floor.
+		local shown: IndexTabRules.Item = item
+		local id = shown.id
+		task.defer(function()
+			local q = parts
+			if q == nil or picked ~= id then
+				return
+			end
+			local layout = q.panel:FindFirstChildOfClass("UIListLayout")
+			local k = if q.panelTile.AbsoluteSize.Y > 0 then q.panelTile.AbsoluteSize.Y / side else 0
+			if layout == nil or k <= 0 then
+				return
+			end
+			local over = (layout.AbsoluteContentSize.Y + 20 * k - q.panel.AbsoluteWindowSize.Y) / k
+			if over > 1 then
+				local newSide = side - math.ceil(over)
+				drawPanel(shown, s, if newSide >= PANEL_PIC_MIN then newSide else 0)
+			end
+			q.panelMore()
+		end)
+	end
 end
 
 -- The milestone goals beside the tabs, for goalChip (the chip shown, or in the one list the picked card's rarity).
@@ -895,7 +930,7 @@ redraw = function()
 	)
 	p.main.Size = UDim2.new(1, 0, 0, mainH)
 	p.scroll.Size = UDim2.new(1, -s.panel - GAP, 1, 0)
-	p.panel.Size = UDim2.new(0, s.panel, 1, 0)
+	p.panelHolder.Size = UDim2.new(0, s.panel, 1, 0)
 	local where = if listMode then `{tab}.list` else `{tab}.{shown.chip}`
 	local keep = p.scroll.CanvasPosition
 	clear(p.scroll)
@@ -1079,12 +1114,15 @@ function IndexTabs.build(root: Instance): Frame
 	panel.CanvasSize = UDim2.new()
 	panel.AutomaticCanvasSize = Enum.AutomaticSize.Y
 	panel.ScrollingDirection = Enum.ScrollingDirection.Y
-	panel.Parent = main
 	panel.LayoutOrder = 2
-	panel.BackgroundTransparency = 0
-	panel.BackgroundColor3 = Kit.WHITE
-	Kit.corner(panel, UDim.new(0, 16))
-	local panelEdge = Kit.stroke(panel, 3)
+	-- the panel in a holder, which wears the panel's white card, with the "more below" mark in a strip at its foot
+	-- (switch edgeRoom; off: the mark never shows and the lines fill the card as before)
+	panel.BackgroundTransparency = 1
+	local panelHolder, panelMore = MoreBelow.wrap(panel, "PanelHolder", main, nil)
+	panelHolder.BackgroundTransparency = 0
+	panelHolder.BackgroundColor3 = Kit.WHITE
+	Kit.corner(panelHolder, UDim.new(0, 16))
+	local panelEdge = Kit.stroke(panelHolder, 3)
 	panelEdge.Color = Kit.line()
 	local panelPad = Instance.new("UIPadding")
 	panelPad.PaddingTop, panelPad.PaddingBottom = UDim.new(0, 10), UDim.new(0, 10)
@@ -1113,6 +1151,8 @@ function IndexTabs.build(root: Instance): Frame
 		main = main,
 		scroll = scroll,
 		panel = panel,
+		panelHolder = panelHolder,
+		panelMore = panelMore,
 		panelTile = panelTile,
 		panelTitle = panelTitle,
 		panelStatus = panelStatus,
