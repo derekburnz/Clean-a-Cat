@@ -805,7 +805,7 @@ local function redrawTabs(p: Parts, s: Sizes, scale: number, short: boolean)
 	-- tab row stays under the finger from tab to tab
 	local tallest = contentH
 	for _, key in shownTabs do
-		tallest = math.max(tallest, contentOf(key))
+		tallest = math.max(tallest, contentOf(key :: Tab))
 	end
 	local rowH = if tab == "week" and short then s.rowH - 12 else s.rowH
 	cards.Size = UDim2.new(1, 0, 0, math.max(rowH + 6, math.min(tallest, room)))
