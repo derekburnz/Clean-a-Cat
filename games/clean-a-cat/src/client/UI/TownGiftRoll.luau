@@ -35,7 +35,11 @@ local TownGiftRoll = {}
 -- design px
 local CARD_W, CARD_H = 560, 410
 local TOP_ROOM = 62 -- px over the card for Roblox's top bar
+local EDGE = 4 -- px kept clear under the card
+local SHORT_SCALE = 0.64 -- the smallest scale the card takes on a short screen (issue 2744)
 local BUTTON = 60 -- design px: round buttons stay 44 real px at the smallest scale
+-- (issue 2744) BUTTON, or larger under a card scaled below the smallest screen scale, so a tap stays 44 real px
+local buttonSide = BUTTON
 local BAND_H = 66
 local WINDOW_W, WINDOW_H = 520, 176
 local TILE_W, TILE_H = 124, 152
@@ -173,7 +177,7 @@ local function oddsCard(card: Frame): Frame
 	if outline then
 		outline.Color = BERRY
 	end
-	local close = roundButton("Close", band, BUTTON, Color3.fromHex("F23D4F"))
+	local close = roundButton("Close", band, buttonSide, Color3.fromHex("F23D4F"))
 	close.AnchorPoint = Vector2.new(1, 0.5)
 	close.Position = UDim2.new(1, -14, 0.5, 0)
 	local x = Kit.outlined("X", close)
@@ -295,11 +299,18 @@ local function play(reward: TownGiftRules.Reward, left: number, finished: () -> 
 	rim.Color = BERRY
 	local scale = Instance.new("UIScale")
 	local fitScale = Kit.screenScale()
-	scale.Scale = if pose then fitScale else fitScale * Pop.FROM
-	scale.Parent = card
 	-- the card's middle: the screen's middle, lowered on a short screen so its top clears Roblox's top bar
 	local camera = Workspace.CurrentCamera
 	local tall = if camera then camera.ViewportSize.Y else 720
+	-- (issue 2744) on the shortest phones (705 x 338) the card ran 21 px past the bottom at the smallest screen scale:
+	-- it shrinks to the room under the top bar, never under SHORT_SCALE
+	fitScale = math.max(
+		math.min(fitScale, (tall - TOP_ROOM - EDGE) / CARD_H),
+		math.min(fitScale, SHORT_SCALE)
+	)
+	buttonSide = math.max(BUTTON, math.ceil(44 / fitScale))
+	scale.Scale = if pose then fitScale else fitScale * Pop.FROM
+	scale.Parent = card
 	card.Position = UDim2.new(0.5, 0, 0, math.max(tall / 2, TOP_ROOM + CARD_H * fitScale / 2))
 
 	-- the band: a gift picture and "Gift!", the odds button at the right
@@ -320,7 +331,7 @@ local function play(reward: TownGiftRules.Reward, left: number, finished: () -> 
 	if titleRim then
 		titleRim.Color = BERRY
 	end
-	local info = roundButton("Info", band, BUTTON, Kit.WHITE)
+	local info = roundButton("Info", band, buttonSide, Kit.WHITE)
 	info.AnchorPoint = Vector2.new(1, 0.5)
 	info.Position = UDim2.new(1, -14, 0.5, 0)
 	local infoPic = frame("Pic", info, UDim2.fromScale(0.72, 0.72), UDim2.fromScale(0.14, 0.14))
@@ -457,7 +468,7 @@ local function play(reward: TownGiftRules.Reward, left: number, finished: () -> 
 	local ok = Instance.new("TextButton")
 	ok.Name = "Ok"
 	ok.Text = ""
-	ok.Size = UDim2.fromOffset(150, BUTTON)
+	ok.Size = UDim2.fromOffset(150, buttonSide)
 	ok.AnchorPoint = Vector2.new(1, 1)
 	ok.Position = UDim2.new(1, -20, 1, -10)
 	ok.BackgroundColor3 = GREEN

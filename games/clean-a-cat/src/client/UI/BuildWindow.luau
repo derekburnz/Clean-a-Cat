@@ -221,6 +221,11 @@ end
 -- supplies buying"): a Build or Buy button carries the coin and the price under its word, and the row's small line
 -- drops the price so it is said once.
 local PRICE_FLAG = "buildPrice"
+-- Switch buildPhoneFit (issue 2734, from QA issue 2714 on Derek's "you can't see enough on mobile"): on a short screen
+-- the spa tier bar is the list's first entry and scrolls with it, and with the tabs the list is as tall as the room on
+-- every tab, so the window keeps one height and its tab row never moves under the finger.
+local PHONE_FIT_FLAG = "buildPhoneFit"
+local PHONE_FIT_ROOM = 22 -- (buildPhoneFit) design px kept on a short screen: the X stands on the band (windowFit)
 local PRICE_COIN = 26
 local PRICE_HIGH = 64 -- design px: room for the word and the coin line
 
@@ -1042,7 +1047,7 @@ function redraw()
 	local scale, short = Kit.screenScale()
 	local s: Sizes = if short then SIZES.short else SIZES.full
 	local screen = screenSize(scale)
-	local width = math.min(s.width, screen.X - SCREEN_MARGIN)
+	local width = math.min(Window.wide(s.width, p.window), screen.X - SCREEN_MARGIN)
 	MenuIcons.dress(p.window, BuildViewRules.WINDOW, BuildViewRules.TITLE, "Build") -- (menuIcons, issue 2601) its word and picture
 	Window.fit(p.window, width, s.band, s.title, s.badge, if short then SHORT_SHIFT else nil)
 	local pad = UDim.new(0, s.pad)
@@ -1092,7 +1097,10 @@ function redraw()
 	local barHigh = 0
 	-- a short screen that already pins running builds has no height left for a second strip: there the bar is the
 	-- list's first entry and scrolls with it (the gate's BuildPinnedFinish on a small phone)
-	local barInList = tierRow ~= nil and short and pinHigh > 0
+	-- (buildPhoneFit, issue 2734) on every short screen: one build row showed on a 667 x 375 phone under the tabs, the
+	-- tier bar and the second tab row
+	local phoneFit = LiveFlags.isOn(PHONE_FIT_FLAG)
+	local barInList = tierRow ~= nil and short and (pinHigh > 0 or phoneFit)
 	local function addBar()
 		local row = tierRow
 		if row == nil or not barInList then
@@ -1255,13 +1263,18 @@ function redraw()
 	-- PIN_SHORT_ROOM more clear there
 	local room = screen.Y
 		- TOPBAR / scale
-		- s.room
+		- (if phoneFit and short then PHONE_FIT_ROOM else s.room)
 		- s.band
 		- s.pad * 2
 		- tabsHigh
 		- pinHigh
 		- (if short and pinHigh > 0 and tabbed then PIN_SHORT_ROOM else 0)
 	local shown = math.max(s.rowH, math.min(total, room))
+	if phoneFit and tabbed then
+		-- (buildPhoneFit) every tab as tall as the room: the window kept changing height between its tabs and moved
+		-- its tab row under the finger, so a second tap landed outside it
+		shown = math.max(s.rowH, room)
+	end
 	p.scroller.Position = UDim2.fromOffset(0, tabsHigh + pinHigh)
 	p.scroller.Size = UDim2.new(1, 0, 0, shown + EDGE_ROOM * 2)
 	p.scroller.CanvasSize = UDim2.fromOffset(0, total + EDGE_ROOM * 2)

@@ -33,7 +33,7 @@ local function redraw()
 	local s = if short then SIZES.short else SIZES.full
 	local camera = Workspace.CurrentCamera
 	local screen = (if camera then camera.ViewportSize.X else 1280) / scale
-	local width = math.min(s.width, screen - SCREEN_MARGIN)
+	local width = math.min(Window.wide(s.width, w), screen - SCREEN_MARGIN)
 	Window.fit(w, width, s.band, s.title, s.badge)
 	list.Size = UDim2.new(1, 0, 0, s.height)
 	local content = list:FindFirstChild("Content") :: Frame

@@ -7,7 +7,8 @@
 -- Pure, so tests/specs/CatPassLayout.spec.luau covers it.
 --
 --   CatPassLayout.rowSpacer(pad) -> number            design px of spacer between the rows, for a list padding `pad`
---   CatPassLayout.card(tileH, pic, words) -> Card     where the picture and the words sit in a card `tileH` tall
+--   CatPassLayout.card(tileH, pic, words, share?) -> Card   where the picture and the words sit in a card `tileH` tall;
+--                                                     `share` is the picture's top share (PIC_SHARE by default)
 --   CatPassLayout.picture(icon, wearKind, crate, has) -> string   the card's picture: its own, else its kind's
 local CatPassLayout = {}
 
@@ -18,6 +19,10 @@ CatPassLayout.PIC_SHARE = 0.6 -- the top share of a card the picture is centred 
 CatPassLayout.PIC_MARGIN = 6 -- design px the picture keeps clear of its zone's edges, in all
 CatPassLayout.WORD_LINES = 2.05 -- lines of words the bottom share must hold, with their spacing
 CatPassLayout.MIN_WORDS = 14 -- design px: the smallest the words may get
+-- (switch shortMenuFit, issue 2744) on a short screen the picture takes the top half, so two lines of words such as
+-- "Flower crown" or "2x Finish 1 h" fit the bottom half of an 86 px card
+CatPassLayout.FIT_FLAG = "shortMenuFit"
+CatPassLayout.SHORT_PIC_SHARE = 0.5
 -- The picture of each kind of reward, for a reward whose own picture is not in the game yet.
 CatPassLayout.KIND_PICTURES = table.freeze({
 	outfit = "Bow",
@@ -38,8 +43,8 @@ function CatPassLayout.rowSpacer(pad: number): number
 	return math.max(CatPassLayout.ROW_GAP - 2 * pad, 0)
 end
 
-function CatPassLayout.card(tileH: number, pic: number, words: number): Card
-	local zone = tileH * CatPassLayout.PIC_SHARE
+function CatPassLayout.card(tileH: number, pic: number, words: number, share: number?): Card
+	local zone = tileH * (share or CatPassLayout.PIC_SHARE)
 	local room = math.floor(tileH - zone)
 	return {
 		picSize = math.max(math.min(pic, math.floor(zone - CatPassLayout.PIC_MARGIN)), 0),

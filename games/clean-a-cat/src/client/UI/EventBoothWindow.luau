@@ -513,7 +513,7 @@ function EventBoothWindow.refresh()
 	s.tile = Vector2.new(s.tile.X, 28 + s.pic + s.icon + tap)
 	local camera = Workspace.CurrentCamera
 	local screen = (if camera then camera.ViewportSize.X else 1280) / scale
-	local width = math.min(s.width, screen - SCREEN_MARGIN)
+	local width = math.min(Window.wide(s.width, w), screen - SCREEN_MARGIN)
 	Window.fit(w, width, s.band, s.title, s.badge)
 	for _, child in holder:GetChildren() do
 		if child:IsA("GuiObject") then

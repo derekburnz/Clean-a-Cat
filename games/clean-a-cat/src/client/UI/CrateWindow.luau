@@ -706,7 +706,7 @@ local function redraw()
 	end
 	local scale, short, tiny = Kit.screenScale()
 	local s: Sizes = if short then SIZES.short else SIZES.full
-	local width = math.min(s.width, screenWidth(scale) - SCREEN_MARGIN)
+	local width = math.min(Window.wide(s.width, p.window), screenWidth(scale) - SCREEN_MARGIN)
 	Window.fit(p.window, width, s.band, s.title, s.badge, if short then SHORT_SHIFT else nil)
 	p.window.title.Text = CrateViewRules.title(shownKind)
 	local pad = UDim.new(0, s.pad)
@@ -726,7 +726,9 @@ local function redraw()
 	-- issue 658: with Open crate and both rows it was 360 px tall on a 332 px phone screen)
 	-- on a very short screen with no Robux rows, the chances note moves under Open crate in the crate picture's place,
 	-- so the window keeps its whole bottom edge and the note shows whole beside the odds (issue 988)
-	local sumInBox = tiny and #shopRows == 0
+	-- (windowBig, issue 2744) a wide window has the room for the long chances line under the list, where it is wide; in
+	-- the narrow box it wrapped into a column taller than the shortest phones
+	local sumInBox = tiny and #shopRows == 0 and not LiveFlags.isOn(Window.BIG_FLAG)
 	p.gift.Visible = not ((short and #shopRows > 0) or sumInBox)
 	p.have.TextSize = s.have
 	p.have.Size = UDim2.new(1, 0, 0, s.have + 6) -- AutomaticSize grows it when larger text wraps

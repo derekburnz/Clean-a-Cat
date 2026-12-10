@@ -353,7 +353,9 @@ end
 -- every tile says them in fewer words ("+40% tips", "+30% helper"). All tiles change together, so the grid reads as
 -- one list. BodyTextRules has the body font's own widths: the window's `measure` asks about the heading font.
 local function shortLines(groups: { CrateViewRules.Group }, s: Sizes, cellW: number): boolean
-	if not (breakdown() and LiveFlags.isOn(CrateViewRules.READ_FLAG)) then
+	-- (issue 2711) the short words whenever the long ones would be cut with "...", petsRead or not: the small phone
+	-- gate cut "+16% helper coins" in scenes without petsRead (PetsRoomy, CratesTidyPetsNoRow)
+	if not breakdown() then
 		return false
 	end
 	local size = math.max(s.effect, TEXT_FLOOR)
@@ -875,7 +877,7 @@ function PetsWindow.redraw()
 	end
 	local scale, short = Kit.screenScale()
 	local s: Sizes = if short then SIZES.short else SIZES.full
-	local width = math.min(s.width, screenWidth(scale) - SCREEN_MARGIN)
+	local width = math.min(Window.wide(s.width, p.window), screenWidth(scale) - SCREEN_MARGIN)
 	Window.fit(p.window, width, s.band, s.title, s.badge, if short then SHORT_SHIFT else nil)
 	local pad = UDim.new(0, s.pad)
 	p.pad.PaddingLeft, p.pad.PaddingRight, p.pad.PaddingTop, p.pad.PaddingBottom =

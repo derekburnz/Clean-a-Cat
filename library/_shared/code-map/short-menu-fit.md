@@ -1,0 +1,1 @@
+- Settings and CatPass on short phones (shortMenuFit, issue 2744): `client/UI/Settings.luau` (`GridScroll` holds the grid on a short screen, `DropLayer` holds the dropdown lists), `client/UI/CatPassWindow.luau` (`growTaps`, the head row's X room), `client/UI/CatPassLayout.luau` (`SHORT_PIC_SHARE`), gate scenes `tools/cloudcheck/uigate-scenes/ShortMenuFit.luau`.
