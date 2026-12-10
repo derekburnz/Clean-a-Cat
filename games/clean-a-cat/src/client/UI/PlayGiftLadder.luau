@@ -16,6 +16,9 @@
 -- countdown. Claim takes the next waiting gift (the server checks); the card stays open so the tick is seen. Pictures
 -- carry the meaning, so it works without reading. Nothing here opens by itself, and the UI never fires a remote.
 --
+-- (giftBoard, issue 2710) The card's body as a strip over a grid of gift cards (UI/PlayGiftBoard), ahead of the
+-- giftLook band and the tiles: drawn once, then only its properties change each second.
+--
 -- The card is one of UI's windows (registered in UI/init as "PlayGifts"): the button asks the controller to open it,
 -- UI.open closes the others, and its X closes it.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -25,11 +28,13 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CheckinViewRules = require(Shared:WaitForChild("CheckinViewRules"))
 local ClaimAllRules = require(Shared:WaitForChild("ClaimAllRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+local PlayGiftBoardRules = require(Shared:WaitForChild("PlayGiftBoardRules"))
 local PlayGiftRules = require(Shared:WaitForChild("PlayGiftRules"))
 local PlayGiftViewRules = require(Shared:WaitForChild("PlayGiftViewRules"))
 
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
+local PlayGiftBoard = require(script.Parent:WaitForChild("PlayGiftBoard"))
 local PlayGiftCard = require(script.Parent:WaitForChild("PlayGiftCard"))
 local SideButtons = require(script.Parent:WaitForChild("HUD"):WaitForChild("SideButtons"))
 local Window = require(script.Parent:WaitForChild("Window"))
@@ -103,6 +108,7 @@ type Parts = {
 	note: TextLabel,
 	claim: TextButton,
 	look: PlayGiftCard.Card, -- (giftLook, issue 2317) the gift card look's band and track
+	board: PlayGiftBoard.Board, -- (giftBoard, issue 2710) the strip and the grid of gift cards
 }
 
 local parts: Parts? = nil
@@ -298,10 +304,18 @@ local function drawCard(p: Parts)
 	p.pad.PaddingLeft, p.pad.PaddingRight, p.pad.PaddingTop, p.pad.PaddingBottom =
 		pad, pad, pad, pad
 
+	-- (giftBoard, issue 2710) the strip and the grid of gift cards, ahead of the other looks
+	local board = LiveFlags.isOn(PlayGiftBoardRules.FLAG)
 	-- (giftLook, issue 2317) the Cat Cafe gift card look in place of the tiles and the foot
-	local look = LiveFlags.isOn(PlayGiftViewRules.FLAG)
-	p.tiles.Visible = not look
-	p.foot.Visible = not look
+	local look = not board and LiveFlags.isOn(PlayGiftViewRules.FLAG)
+	p.tiles.Visible = not look and not board
+	p.foot.Visible = not look and not board
+	if board then
+		PlayGiftCard.hide(p.look)
+		PlayGiftBoard.draw(p.board, seconds, got, short, width - 2 * s.pad)
+		return
+	end
+	PlayGiftBoard.hide(p.board)
 	if look then
 		PlayGiftCard.draw(p.look, seconds, got, short, width - 2 * s.pad)
 		return
@@ -507,6 +521,11 @@ function PlayGiftLadder.build(root: GuiObject): Frame
 	end, function()
 		fire(claimAllListeners)
 	end)
+	local board = PlayGiftBoard.build(window.body, function()
+		fire(claimListeners)
+	end, function()
+		fire(claimAllListeners)
+	end)
 
 	local p: Parts = {
 		root = root,
@@ -522,6 +541,7 @@ function PlayGiftLadder.build(root: GuiObject): Frame
 		note = note,
 		claim = claim,
 		look = look,
+		board = board,
 	}
 	parts = p
 	button.Activated:Connect(function()
