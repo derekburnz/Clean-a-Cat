@@ -1,0 +1,47 @@
+--!strict
+-- WindowBackRules (switch windowBack, issue 2733): which window a child window goes back to when its X (or a
+-- gamepad's B) closes it. Without it every UI.open closes all others, so a window opened from inside another dropped
+-- the player out of the menu they were using. A child keeps the first of its parents that is open as it opens; a tap
+-- on the dim outside still closes everything. Read by UI/init (UI.open). Pure, so the spec can check it.
+local WindowBackRules = {}
+
+WindowBackRules.FLAG = "windowBack"
+
+-- seconds after a press of a window's X in which its close counts as that X (UI/Window marks the press)
+WindowBackRules.X_WINDOW = 0.5
+
+-- child window -> the windows it is opened from by their own buttons, in order of preference. Crate odds from Quests,
+-- Daily and the CatPass already come back through their controllers, so the Crate lists only the Crates window.
+WindowBackRules.PARENTS = {
+	CrateShelf = { "Pets" }, -- Pets > Crates
+	Crate = { "CrateShelf" }, -- Crates > a crate's odds
+	Feedback = { "Settings" }, -- Settings > Send feedback
+	HelperLook = { "Helpers" }, -- Helpers > a helper's look
+	Rename = { "Helpers" }, -- Helpers > Rename
+	Pets = { "Helpers" }, -- Helpers > a helper's pet
+	Shop = { "Helpers" }, -- Helpers > Lou's pass
+	Advent = { "EventBooth" }, -- Event Booth > Advent
+	SnowGlobe = { "EventBooth" }, -- Event Booth > Snow Globe
+} :: { [string]: { string } }
+
+-- The window `child` goes back to when opened now, or nil: the first of its parents for which isOpen(parent) is true
+-- (checked before UI.open hides the others). Never itself.
+function WindowBackRules.parentFor(child: string, isOpen: (window: string) -> boolean): string?
+	local parents = WindowBackRules.PARENTS[child]
+	if parents == nil then
+		return nil
+	end
+	for _, parent in parents do
+		if parent ~= child and isOpen(parent) then
+			return parent
+		end
+	end
+	return nil
+end
+
+-- True when a close of a window whose X was last pressed at `pressedAt` (os.clock, nil for never) at `now` was that X.
+function WindowBackRules.byX(pressedAt: number?, now: number): boolean
+	return pressedAt ~= nil and now - pressedAt >= 0 and now - pressedAt <= WindowBackRules.X_WINDOW
+end
+
+return WindowBackRules
