@@ -156,14 +156,12 @@ end
 local function rigOf(copy: Model): Rig?
 	local base = copy:GetPivot()
 	local sorted: { [string]: { BasePart } } = {}
-	local all: { BasePart } = {}
 	for _, d in copy:GetDescendants() do
 		if d:IsA("BasePart") then
 			local key = jointOf(d, copy) or "Body"
 			local list = sorted[key] or {}
 			sorted[key] = list
 			table.insert(list, d :: BasePart)
-			table.insert(all, d :: BasePart)
 		end
 	end
 	local hips: { [string]: Vector3 } = {}
