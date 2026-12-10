@@ -124935,18 +124935,18 @@
    "CleanACat_NPC_Customer_Bea_LegL",
    "CleanACat_NPC_Customer_Bea_LegR"
   ],
-  "triangles": 1100,
-  "budget": 1600,
-  "parts": 45,
+  "triangles": 1480,
+  "budget": 2200,
+  "parts": 62,
   "size_studs": {
    "x": 2.21,
-   "y": 1.77,
+   "y": 1.79,
    "z": 5.09
   },
   "size_roblox": [
    2.21,
    5.09,
-   1.77
+   1.79
   ],
   "pivot": "base center (floor contact)",
   "front": "-Z in Roblox, the LookVector (Blender -Y)",
@@ -124957,16 +124957,16 @@
     "centered"
    ],
    "qa_accepted": {
-    "back to back": 4
+    "back to back": 2
    },
    "checks": {
-    "budget": "1100/1600 tris",
+    "budget": "1480/2200 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "630 faces on swatch centers",
+    "uv": "844 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=0.00 (want 0)",
-    "centered": "footprint center x=0.00 y=0.14",
+    "centered": "footprint center x=0.00 y=0.13",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
    }
@@ -124985,18 +124985,18 @@
    "CleanACat_NPC_Customer_Juno_LegL",
    "CleanACat_NPC_Customer_Juno_LegR"
   ],
-  "triangles": 1224,
-  "budget": 1600,
-  "parts": 38,
+  "triangles": 1768,
+  "budget": 2200,
+  "parts": 62,
   "size_studs": {
-   "x": 2.22,
-   "y": 1.53,
+   "x": 2.26,
+   "y": 1.58,
    "z": 5.5
   },
   "size_roblox": [
-   2.22,
+   2.26,
    5.5,
-   1.53
+   1.58
   ],
   "pivot": "base center (floor contact)",
   "front": "-Z in Roblox, the LookVector (Blender -Y)",
@@ -125006,16 +125006,16 @@
    "warnings": [],
    "qa_accepted": {
     "shared corners": 1,
-    "back to back": 5
+    "back to back": 4
    },
    "checks": {
-    "budget": "1224/1600 tris",
+    "budget": "1768/2200 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "712 faces on swatch centers",
+    "uv": "1016 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=0.00 (want 0)",
-    "centered": "footprint center x=0.00 y=-0.02",
+    "centered": "footprint center x=0.00 y=-0.04",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
    }
@@ -125034,16 +125034,16 @@
    "CleanACat_NPC_Customer_Kit_LegL",
    "CleanACat_NPC_Customer_Kit_LegR"
   ],
-  "triangles": 924,
-  "budget": 1600,
-  "parts": 47,
+  "triangles": 1252,
+  "budget": 2200,
+  "parts": 65,
   "size_studs": {
-   "x": 2.22,
+   "x": 2.26,
    "y": 1.6,
    "z": 5.52
   },
   "size_roblox": [
-   2.22,
+   2.26,
    5.52,
    1.6
   ],
@@ -125054,13 +125054,13 @@
    "failed": [],
    "warnings": [],
    "qa_accepted": {
-    "back to back": 3
+    "back to back": 2
    },
    "checks": {
-    "budget": "924/1600 tris",
+    "budget": "1252/2200 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "530 faces on swatch centers",
+    "uv": "714 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=0.00 (want 0)",
     "centered": "footprint center x=0.00 y=0.02",
@@ -125082,18 +125082,18 @@
    "CleanACat_NPC_Customer_Mo_LegL",
    "CleanACat_NPC_Customer_Mo_LegR"
   ],
-  "triangles": 912,
-  "budget": 1600,
-  "parts": 36,
+  "triangles": 1416,
+  "budget": 2200,
+  "parts": 58,
   "size_studs": {
-   "x": 2.27,
-   "y": 1.45,
-   "z": 5.24
+   "x": 2.28,
+   "y": 1.47,
+   "z": 5.33
   },
   "size_roblox": [
-   2.27,
-   5.24,
-   1.45
+   2.28,
+   5.33,
+   1.47
   ],
   "pivot": "base center (floor contact)",
   "front": "-Z in Roblox, the LookVector (Blender -Y)",
@@ -125102,16 +125102,16 @@
    "failed": [],
    "warnings": [],
    "qa_accepted": {
-    "back to back": 3
+    "back to back": 2
    },
    "checks": {
-    "budget": "912/1600 tris",
+    "budget": "1416/2200 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "520 faces on swatch centers",
+    "uv": "804 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=0.00 (want 0)",
-    "centered": "footprint center x=0.00 y=0.00",
+    "centered": "footprint center x=0.00 y=-0.00",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
    }
@@ -125130,9 +125130,9 @@
    "CleanACat_NPC_Customer_Pearl_LegL",
    "CleanACat_NPC_Customer_Pearl_LegR"
   ],
-  "triangles": 1300,
-  "budget": 1600,
-  "parts": 53,
+  "triangles": 1776,
+  "budget": 2200,
+  "parts": 74,
   "size_studs": {
    "x": 2.3,
    "y": 2.2,
@@ -125150,13 +125150,13 @@
    "failed": [],
    "warnings": [],
    "qa_accepted": {
-    "back to back": 4
+    "back to back": 2
    },
    "checks": {
-    "budget": "1300/1600 tris",
+    "budget": "1776/2200 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "758 faces on swatch centers",
+    "uv": "1028 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=0.00 (want 0)",
     "centered": "footprint center x=0.00 y=0.00",
@@ -125178,18 +125178,18 @@
    "CleanACat_NPC_Customer_Pip_LegL",
    "CleanACat_NPC_Customer_Pip_LegR"
   ],
-  "triangles": 1112,
-  "budget": 1600,
-  "parts": 42,
+  "triangles": 1748,
+  "budget": 2200,
+  "parts": 67,
   "size_studs": {
-   "x": 2.18,
-   "y": 1.63,
-   "z": 4.86
+   "x": 2.22,
+   "y": 1.68,
+   "z": 4.95
   },
   "size_roblox": [
-   2.18,
-   4.86,
-   1.63
+   2.22,
+   4.95,
+   1.68
   ],
   "pivot": "base center (floor contact)",
   "front": "-Z in Roblox, the LookVector (Blender -Y)",
@@ -125198,16 +125198,16 @@
    "failed": [],
    "warnings": [],
    "qa_accepted": {
-    "back to back": 6
+    "back to back": 5
    },
    "checks": {
-    "budget": "1112/1600 tris",
+    "budget": "1748/2200 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "644 faces on swatch centers",
+    "uv": "998 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=0.00 (want 0)",
-    "centered": "footprint center x=0.00 y=0.02",
+    "centered": "footprint center x=0.00 y=0.00",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
    }
@@ -125226,18 +125226,18 @@
    "CleanACat_NPC_Customer_Rae_LegL",
    "CleanACat_NPC_Customer_Rae_LegR"
   ],
-  "triangles": 1000,
-  "budget": 1600,
-  "parts": 42,
+  "triangles": 1652,
+  "budget": 2200,
+  "parts": 67,
   "size_studs": {
-   "x": 2.22,
-   "y": 1.8,
-   "z": 5.02
+   "x": 2.26,
+   "y": 1.85,
+   "z": 5.11
   },
   "size_roblox": [
-   2.22,
-   5.02,
-   1.8
+   2.26,
+   5.11,
+   1.85
   ],
   "pivot": "base center (floor contact)",
   "front": "-Z in Roblox, the LookVector (Blender -Y)",
@@ -125248,16 +125248,16 @@
     "centered"
    ],
    "qa_accepted": {
-    "back to back": 3
+    "back to back": 2
    },
    "checks": {
-    "budget": "1000/1600 tris",
+    "budget": "1652/2200 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "568 faces on swatch centers",
+    "uv": "938 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=0.00 (want 0)",
-    "centered": "footprint center x=0.00 y=0.11",
+    "centered": "footprint center x=0.00 y=0.09",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
    }
@@ -125276,18 +125276,18 @@
    "CleanACat_NPC_Customer_Rex_LegL",
    "CleanACat_NPC_Customer_Rex_LegR"
   ],
-  "triangles": 1194,
-  "budget": 1600,
-  "parts": 72,
+  "triangles": 1654,
+  "budget": 2200,
+  "parts": 93,
   "size_studs": {
-   "x": 2.24,
-   "y": 1.45,
+   "x": 2.28,
+   "y": 1.47,
    "z": 5.96
   },
   "size_roblox": [
-   2.24,
+   2.28,
    5.96,
-   1.45
+   1.47
   ],
   "pivot": "base center (floor contact)",
   "front": "-Z in Roblox, the LookVector (Blender -Y)",
@@ -125297,16 +125297,16 @@
    "warnings": [],
    "qa_accepted": {
     "shared corners": 1,
-    "back to back": 4
+    "back to back": 3
    },
    "checks": {
-    "budget": "1194/1600 tris",
+    "budget": "1654/2200 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "693 faces on swatch centers",
+    "uv": "951 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=0.00 (want 0)",
-    "centered": "footprint center x=0.00 y=0.00",
+    "centered": "footprint center x=0.00 y=-0.00",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
    }
@@ -125325,9 +125325,9 @@
    "CleanACat_NPC_Customer_Sunny_LegL",
    "CleanACat_NPC_Customer_Sunny_LegR"
   ],
-  "triangles": 1052,
-  "budget": 1600,
-  "parts": 39,
+  "triangles": 1528,
+  "budget": 2200,
+  "parts": 60,
   "size_studs": {
    "x": 2.3,
    "y": 2.2,
@@ -125345,13 +125345,13 @@
    "failed": [],
    "warnings": [],
    "qa_accepted": {
-    "back to back": 4
+    "back to back": 2
    },
    "checks": {
-    "budget": "1052/1600 tris",
+    "budget": "1528/2200 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "604 faces on swatch centers",
+    "uv": "874 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=0.00 (want 0)",
     "centered": "footprint center x=0.00 y=0.00",
@@ -125373,18 +125373,18 @@
    "CleanACat_NPC_Customer_Theo_LegL",
    "CleanACat_NPC_Customer_Theo_LegR"
   ],
-  "triangles": 1240,
-  "budget": 1600,
-  "parts": 43,
+  "triangles": 1860,
+  "budget": 2200,
+  "parts": 68,
   "size_studs": {
-   "x": 2.24,
-   "y": 1.5,
+   "x": 2.28,
+   "y": 1.55,
    "z": 5.7
   },
   "size_roblox": [
-   2.24,
+   2.28,
    5.7,
-   1.5
+   1.55
   ],
   "pivot": "base center (floor contact)",
   "front": "-Z in Roblox, the LookVector (Blender -Y)",
@@ -125394,16 +125394,16 @@
    "warnings": [],
    "qa_accepted": {
     "shared corners": 1,
-    "back to back": 3
+    "back to back": 2
    },
    "checks": {
-    "budget": "1240/1600 tris",
+    "budget": "1860/2200 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "724 faces on swatch centers",
+    "uv": "1074 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=0.00 (want 0)",
-    "centered": "footprint center x=0.00 y=-0.02",
+    "centered": "footprint center x=0.00 y=-0.04",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
    }
@@ -125422,18 +125422,18 @@
    "CleanACat_NPC_Customer_Vivi_LegL",
    "CleanACat_NPC_Customer_Vivi_LegR"
   ],
-  "triangles": 1308,
-  "budget": 1600,
-  "parts": 58,
+  "triangles": 1864,
+  "budget": 2200,
+  "parts": 79,
   "size_studs": {
-   "x": 2.22,
-   "y": 1.91,
+   "x": 2.26,
+   "y": 1.94,
    "z": 5.6
   },
   "size_roblox": [
-   2.22,
+   2.26,
    5.6,
-   1.91
+   1.94
   ],
   "pivot": "base center (floor contact)",
   "front": "-Z in Roblox, the LookVector (Blender -Y)",
@@ -125442,13 +125442,13 @@
    "failed": [],
    "warnings": [],
    "qa_accepted": {
-    "back to back": 3
+    "back to back": 2
    },
    "checks": {
-    "budget": "1308/1600 tris",
+    "budget": "1864/2200 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "780 faces on swatch centers",
+    "uv": "1090 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=0.00 (want 0)",
     "centered": "footprint center x=0.00 y=0.03",
@@ -126001,18 +126001,18 @@
    "CleanACat_NPC_Townsfolk_Bea_LegL",
    "CleanACat_NPC_Townsfolk_Bea_LegR"
   ],
-  "triangles": 1100,
-  "budget": 1600,
-  "parts": 45,
+  "triangles": 1480,
+  "budget": 2200,
+  "parts": 62,
   "size_studs": {
    "x": 2.21,
-   "y": 1.77,
+   "y": 1.79,
    "z": 5.09
   },
   "size_roblox": [
    2.21,
    5.09,
-   1.77
+   1.79
   ],
   "pivot": "base center (floor contact)",
   "front": "-Z in Roblox, the LookVector (Blender -Y)",
@@ -126023,16 +126023,16 @@
     "centered"
    ],
    "qa_accepted": {
-    "back to back": 4
+    "back to back": 2
    },
    "checks": {
-    "budget": "1100/1600 tris",
+    "budget": "1480/2200 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "630 faces on swatch centers",
+    "uv": "844 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=0.00 (want 0)",
-    "centered": "footprint center x=0.00 y=0.14",
+    "centered": "footprint center x=0.00 y=0.13",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
    }
@@ -126051,18 +126051,18 @@
    "CleanACat_NPC_Townsfolk_Juno_LegL",
    "CleanACat_NPC_Townsfolk_Juno_LegR"
   ],
-  "triangles": 1224,
-  "budget": 1600,
-  "parts": 38,
+  "triangles": 1768,
+  "budget": 2200,
+  "parts": 62,
   "size_studs": {
-   "x": 2.22,
-   "y": 1.53,
+   "x": 2.26,
+   "y": 1.58,
    "z": 5.5
   },
   "size_roblox": [
-   2.22,
+   2.26,
    5.5,
-   1.53
+   1.58
   ],
   "pivot": "base center (floor contact)",
   "front": "-Z in Roblox, the LookVector (Blender -Y)",
@@ -126072,16 +126072,16 @@
    "warnings": [],
    "qa_accepted": {
     "shared corners": 1,
-    "back to back": 5
+    "back to back": 4
    },
    "checks": {
-    "budget": "1224/1600 tris",
+    "budget": "1768/2200 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "712 faces on swatch centers",
+    "uv": "1016 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=0.00 (want 0)",
-    "centered": "footprint center x=0.00 y=-0.02",
+    "centered": "footprint center x=0.00 y=-0.04",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
    }
@@ -126100,16 +126100,16 @@
    "CleanACat_NPC_Townsfolk_Kit_LegL",
    "CleanACat_NPC_Townsfolk_Kit_LegR"
   ],
-  "triangles": 924,
-  "budget": 1600,
-  "parts": 47,
+  "triangles": 1252,
+  "budget": 2200,
+  "parts": 65,
   "size_studs": {
-   "x": 2.22,
+   "x": 2.26,
    "y": 1.6,
    "z": 5.52
   },
   "size_roblox": [
-   2.22,
+   2.26,
    5.52,
    1.6
   ],
@@ -126120,13 +126120,13 @@
    "failed": [],
    "warnings": [],
    "qa_accepted": {
-    "back to back": 3
+    "back to back": 2
    },
    "checks": {
-    "budget": "924/1600 tris",
+    "budget": "1252/2200 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "530 faces on swatch centers",
+    "uv": "714 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=0.00 (want 0)",
     "centered": "footprint center x=0.00 y=0.02",
@@ -126148,18 +126148,18 @@
    "CleanACat_NPC_Townsfolk_Mo_LegL",
    "CleanACat_NPC_Townsfolk_Mo_LegR"
   ],
-  "triangles": 912,
-  "budget": 1600,
-  "parts": 36,
+  "triangles": 1416,
+  "budget": 2200,
+  "parts": 58,
   "size_studs": {
-   "x": 2.27,
-   "y": 1.45,
-   "z": 5.24
+   "x": 2.28,
+   "y": 1.47,
+   "z": 5.33
   },
   "size_roblox": [
-   2.27,
-   5.24,
-   1.45
+   2.28,
+   5.33,
+   1.47
   ],
   "pivot": "base center (floor contact)",
   "front": "-Z in Roblox, the LookVector (Blender -Y)",
@@ -126168,16 +126168,16 @@
    "failed": [],
    "warnings": [],
    "qa_accepted": {
-    "back to back": 3
+    "back to back": 2
    },
    "checks": {
-    "budget": "912/1600 tris",
+    "budget": "1416/2200 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "520 faces on swatch centers",
+    "uv": "804 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=0.00 (want 0)",
-    "centered": "footprint center x=0.00 y=0.00",
+    "centered": "footprint center x=0.00 y=-0.00",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
    }
@@ -126196,9 +126196,9 @@
    "CleanACat_NPC_Townsfolk_Pearl_LegL",
    "CleanACat_NPC_Townsfolk_Pearl_LegR"
   ],
-  "triangles": 1300,
-  "budget": 1600,
-  "parts": 53,
+  "triangles": 1776,
+  "budget": 2200,
+  "parts": 74,
   "size_studs": {
    "x": 2.3,
    "y": 2.2,
@@ -126216,13 +126216,13 @@
    "failed": [],
    "warnings": [],
    "qa_accepted": {
-    "back to back": 4
+    "back to back": 2
    },
    "checks": {
-    "budget": "1300/1600 tris",
+    "budget": "1776/2200 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "758 faces on swatch centers",
+    "uv": "1028 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=0.00 (want 0)",
     "centered": "footprint center x=0.00 y=0.00",
@@ -126244,18 +126244,18 @@
    "CleanACat_NPC_Townsfolk_Pip_LegL",
    "CleanACat_NPC_Townsfolk_Pip_LegR"
   ],
-  "triangles": 1112,
-  "budget": 1600,
-  "parts": 42,
+  "triangles": 1748,
+  "budget": 2200,
+  "parts": 67,
   "size_studs": {
-   "x": 2.18,
-   "y": 1.63,
-   "z": 4.86
+   "x": 2.22,
+   "y": 1.68,
+   "z": 4.95
   },
   "size_roblox": [
-   2.18,
-   4.86,
-   1.63
+   2.22,
+   4.95,
+   1.68
   ],
   "pivot": "base center (floor contact)",
   "front": "-Z in Roblox, the LookVector (Blender -Y)",
@@ -126264,16 +126264,16 @@
    "failed": [],
    "warnings": [],
    "qa_accepted": {
-    "back to back": 6
+    "back to back": 5
    },
    "checks": {
-    "budget": "1112/1600 tris",
+    "budget": "1748/2200 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "644 faces on swatch centers",
+    "uv": "998 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=0.00 (want 0)",
-    "centered": "footprint center x=0.00 y=0.02",
+    "centered": "footprint center x=0.00 y=0.00",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
    }
@@ -126292,18 +126292,18 @@
    "CleanACat_NPC_Townsfolk_Rae_LegL",
    "CleanACat_NPC_Townsfolk_Rae_LegR"
   ],
-  "triangles": 1000,
-  "budget": 1600,
-  "parts": 42,
+  "triangles": 1652,
+  "budget": 2200,
+  "parts": 67,
   "size_studs": {
-   "x": 2.22,
-   "y": 1.8,
-   "z": 5.02
+   "x": 2.26,
+   "y": 1.85,
+   "z": 5.11
   },
   "size_roblox": [
-   2.22,
-   5.02,
-   1.8
+   2.26,
+   5.11,
+   1.85
   ],
   "pivot": "base center (floor contact)",
   "front": "-Z in Roblox, the LookVector (Blender -Y)",
@@ -126314,16 +126314,16 @@
     "centered"
    ],
    "qa_accepted": {
-    "back to back": 3
+    "back to back": 2
    },
    "checks": {
-    "budget": "1000/1600 tris",
+    "budget": "1652/2200 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "568 faces on swatch centers",
+    "uv": "938 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=0.00 (want 0)",
-    "centered": "footprint center x=0.00 y=0.11",
+    "centered": "footprint center x=0.00 y=0.09",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
    }
@@ -126342,18 +126342,18 @@
    "CleanACat_NPC_Townsfolk_Rex_LegL",
    "CleanACat_NPC_Townsfolk_Rex_LegR"
   ],
-  "triangles": 1194,
-  "budget": 1600,
-  "parts": 72,
+  "triangles": 1654,
+  "budget": 2200,
+  "parts": 93,
   "size_studs": {
-   "x": 2.24,
-   "y": 1.45,
+   "x": 2.28,
+   "y": 1.47,
    "z": 5.96
   },
   "size_roblox": [
-   2.24,
+   2.28,
    5.96,
-   1.45
+   1.47
   ],
   "pivot": "base center (floor contact)",
   "front": "-Z in Roblox, the LookVector (Blender -Y)",
@@ -126363,16 +126363,16 @@
    "warnings": [],
    "qa_accepted": {
     "shared corners": 1,
-    "back to back": 4
+    "back to back": 3
    },
    "checks": {
-    "budget": "1194/1600 tris",
+    "budget": "1654/2200 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "693 faces on swatch centers",
+    "uv": "951 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=0.00 (want 0)",
-    "centered": "footprint center x=0.00 y=0.00",
+    "centered": "footprint center x=0.00 y=-0.00",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
    }
@@ -126391,9 +126391,9 @@
    "CleanACat_NPC_Townsfolk_Sunny_LegL",
    "CleanACat_NPC_Townsfolk_Sunny_LegR"
   ],
-  "triangles": 1052,
-  "budget": 1600,
-  "parts": 39,
+  "triangles": 1528,
+  "budget": 2200,
+  "parts": 60,
   "size_studs": {
    "x": 2.3,
    "y": 2.2,
@@ -126411,13 +126411,13 @@
    "failed": [],
    "warnings": [],
    "qa_accepted": {
-    "back to back": 4
+    "back to back": 2
    },
    "checks": {
-    "budget": "1052/1600 tris",
+    "budget": "1528/2200 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "604 faces on swatch centers",
+    "uv": "874 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=0.00 (want 0)",
     "centered": "footprint center x=0.00 y=0.00",
@@ -126439,18 +126439,18 @@
    "CleanACat_NPC_Townsfolk_Theo_LegL",
    "CleanACat_NPC_Townsfolk_Theo_LegR"
   ],
-  "triangles": 1240,
-  "budget": 1600,
-  "parts": 43,
+  "triangles": 1860,
+  "budget": 2200,
+  "parts": 68,
   "size_studs": {
-   "x": 2.24,
-   "y": 1.5,
+   "x": 2.28,
+   "y": 1.55,
    "z": 5.7
   },
   "size_roblox": [
-   2.24,
+   2.28,
    5.7,
-   1.5
+   1.55
   ],
   "pivot": "base center (floor contact)",
   "front": "-Z in Roblox, the LookVector (Blender -Y)",
@@ -126460,16 +126460,16 @@
    "warnings": [],
    "qa_accepted": {
     "shared corners": 1,
-    "back to back": 3
+    "back to back": 2
    },
    "checks": {
-    "budget": "1240/1600 tris",
+    "budget": "1860/2200 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "724 faces on swatch centers",
+    "uv": "1074 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=0.00 (want 0)",
-    "centered": "footprint center x=0.00 y=-0.02",
+    "centered": "footprint center x=0.00 y=-0.04",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
    }
@@ -126488,18 +126488,18 @@
    "CleanACat_NPC_Townsfolk_Vivi_LegL",
    "CleanACat_NPC_Townsfolk_Vivi_LegR"
   ],
-  "triangles": 1308,
-  "budget": 1600,
-  "parts": 58,
+  "triangles": 1864,
+  "budget": 2200,
+  "parts": 79,
   "size_studs": {
-   "x": 2.22,
-   "y": 1.91,
+   "x": 2.26,
+   "y": 1.94,
    "z": 5.6
   },
   "size_roblox": [
-   2.22,
+   2.26,
    5.6,
-   1.91
+   1.94
   ],
   "pivot": "base center (floor contact)",
   "front": "-Z in Roblox, the LookVector (Blender -Y)",
@@ -126508,13 +126508,13 @@
    "failed": [],
    "warnings": [],
    "qa_accepted": {
-    "back to back": 3
+    "back to back": 2
    },
    "checks": {
-    "budget": "1308/1600 tris",
+    "budget": "1864/2200 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "780 faces on swatch centers",
+    "uv": "1090 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=0.00 (want 0)",
     "centered": "footprint center x=0.00 y=0.03",
@@ -136112,9 +136112,9 @@
    "CleanACat_NPC_Townsfolk_BeaWinter_LegL",
    "CleanACat_NPC_Townsfolk_BeaWinter_LegR"
   ],
-  "triangles": 1108,
-  "budget": 1600,
-  "parts": 46,
+  "triangles": 1288,
+  "budget": 2200,
+  "parts": 57,
   "size_studs": {
    "x": 2.21,
    "y": 1.56,
@@ -136132,20 +136132,21 @@
    "failed": [],
    "warnings": [],
    "qa_accepted": {
-    "back to back": 4
+    "back to back": 2
    },
    "checks": {
-    "budget": "1108/1600 tris",
+    "budget": "1288/2200 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "632 faces on swatch centers",
+    "uv": "734 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=0.00 (want 0)",
     "centered": "footprint center x=0.00 y=0.00",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
    }
-  }
+  },
+  "preview": "docs/concepts/clean-a-cat/previews/CleanACat_NPC_Townsfolk_BeaWinter.png"
  },
  {
   "name": "CleanACat_NPC_Townsfolk_MoWinter",
@@ -136159,16 +136160,16 @@
    "CleanACat_NPC_Townsfolk_MoWinter_LegL",
    "CleanACat_NPC_Townsfolk_MoWinter_LegR"
   ],
-  "triangles": 1070,
-  "budget": 1600,
-  "parts": 42,
+  "triangles": 1530,
+  "budget": 2200,
+  "parts": 63,
   "size_studs": {
-   "x": 2.27,
+   "x": 2.28,
    "y": 1.68,
    "z": 6.26
   },
   "size_roblox": [
-   2.27,
+   2.28,
    6.26,
    1.68
   ],
@@ -136179,20 +136180,21 @@
    "failed": [],
    "warnings": [],
    "qa_accepted": {
-    "back to back": 3
+    "back to back": 2
    },
    "checks": {
-    "budget": "1070/1600 tris",
+    "budget": "1530/2200 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "617 faces on swatch centers",
+    "uv": "875 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=0.00 (want 0)",
     "centered": "footprint center x=0.00 y=0.00",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
    }
-  }
+  },
+  "preview": "docs/concepts/clean-a-cat/previews/CleanACat_NPC_Townsfolk_MoWinter.png"
  },
  {
   "name": "CleanACat_NPC_Townsfolk_PipWinter",
@@ -136206,16 +136208,16 @@
    "CleanACat_NPC_Townsfolk_PipWinter_LegL",
    "CleanACat_NPC_Townsfolk_PipWinter_LegR"
   ],
-  "triangles": 1108,
-  "budget": 1600,
-  "parts": 40,
+  "triangles": 1472,
+  "budget": 2200,
+  "parts": 61,
   "size_studs": {
-   "x": 2.18,
+   "x": 2.22,
    "y": 1.56,
    "z": 5.34
   },
   "size_roblox": [
-   2.18,
+   2.22,
    5.34,
    1.56
   ],
@@ -136226,20 +136228,21 @@
    "failed": [],
    "warnings": [],
    "qa_accepted": {
-    "back to back": 6
+    "back to back": 5
    },
    "checks": {
-    "budget": "1108/1600 tris",
+    "budget": "1472/2200 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "634 faces on swatch centers",
+    "uv": "836 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=0.00 (want 0)",
     "centered": "footprint center x=0.00 y=0.00",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
    }
-  }
+  },
+  "preview": "docs/concepts/clean-a-cat/previews/CleanACat_NPC_Townsfolk_PipWinter.png"
  },
  {
   "name": "CleanACat_NPC_Townsfolk_TheoWinter",
@@ -136253,16 +136256,16 @@
    "CleanACat_NPC_Townsfolk_TheoWinter_LegL",
    "CleanACat_NPC_Townsfolk_TheoWinter_LegR"
   ],
-  "triangles": 1106,
-  "budget": 1600,
-  "parts": 45,
+  "triangles": 1566,
+  "budget": 2200,
+  "parts": 66,
   "size_studs": {
-   "x": 2.24,
+   "x": 2.28,
    "y": 1.68,
    "z": 6.26
   },
   "size_roblox": [
-   2.24,
+   2.28,
    6.26,
    1.68
   ],
@@ -136274,20 +136277,21 @@
    "warnings": [],
    "qa_accepted": {
     "shared corners": 1,
-    "back to back": 3
+    "back to back": 2
    },
    "checks": {
-    "budget": "1106/1600 tris",
+    "budget": "1566/2200 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "635 faces on swatch centers",
+    "uv": "893 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=0.00 (want 0)",
     "centered": "footprint center x=0.00 y=0.00",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
    }
-  }
+  },
+  "preview": "docs/concepts/clean-a-cat/previews/CleanACat_NPC_Townsfolk_TheoWinter.png"
  },
  {
   "name": "CleanACat_Prop_AdventBoard",

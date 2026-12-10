@@ -116,6 +116,8 @@ SPECIAL_LOOKS = {
                   feather="spa_bubblegum", top="pastel_lilac", skirt="velvet_lilac", pearls="pearl", gloves="pearl",
                   patch="star", patch_sw="gold_mid", legs="pearl", shoes="gold_mid"),
 }
+for _lk in (*LOOKS.values(), *SPECIAL_LOOKS.values()):
+    _lk["fine"] = True                                  # the detail pass (#2799): customers only, not the staff
 ALL_LOOKS = {**LOOKS, **SPECIAL_LOOKS}
 
 # Winter Bells (#2052): four townsfolk in winter things for the Christmas event, flat only. The game swaps
@@ -238,6 +240,8 @@ def _legs(legs, f, look):
         p.box_base((x, 0.0, 0.25), (0.56, 0.6, f.leg_joint - 0.25), sw)
         if look.get("shorts"):
             p.box_base((x, 0.0, 0.3 + d["leg"] * 0.55), (0.6, 0.64, d["leg"] * 0.45 - 0.15), look["shorts"])
+        if look.get("fine"):
+            continue                                                                  # _fine builds the shoe
         p.box_base((x, -0.12, 0.0), (0.62, 0.9, 0.3), shoes)
         p.box((x, -0.58, 0.18), (0.5, 0.04, 0.12), toe, bevel=False)                  # a toe cap
 
@@ -419,7 +423,8 @@ def _arm(p, f, look, sx):
     if look.get("stripes"):
         for k in range(2):
             p.box((x, 0, f.arm0 + 0.3 + 0.38 * k), (0.45, 0.49, 0.12), look["stripes"], bevel=False)
-    p.box_base((x, 0, f.arm0 - 0.32), (0.4, 0.42, 0.34), look.get("gloves") or look["skin"])   # the hand
+    if not look.get("fine"):
+        p.box_base((x, 0, f.arm0 - 0.32), (0.4, 0.42, 0.34), look.get("gloves") or look["skin"])   # the hand
     if look.get("cardigan"):
         p.box_base((x, 0, f.arm0 - 0.02), (0.45, 0.49, 0.1), sleeve)                         # a cuff
     if sx == 1 and look.get("tote"):                     # the left hand carries a tote bag by its handles
@@ -439,8 +444,13 @@ def _face(h, f, look):
     ez = f.head0 + d["hh"] * 0.47
     for sx in (1, -1):
         # every mark is 0.03 thick and set 0.01 into the face, so it touches the head and stands 0.02 proud
-        h.box((sx * 0.32, y - 0.005, ez), (0.17, 0.03, 0.28), FACE_INK, bevel=False)             # eyes
-        h.box((sx * 0.32 - 0.03, y - 0.025, ez + 0.06), (0.06, 0.01, 0.07), "milk", bevel=False)
+        if look.get("fine"):        # #2799: a bigger eye with a big and a small shine, both to the wearer's right
+            h.box((sx * 0.32, y - 0.005, ez), (0.2, 0.03, 0.32), FACE_INK, bevel=False)
+            h.box((sx * 0.32 - 0.035, y - 0.025, ez + 0.07), (0.07, 0.01, 0.08), "milk", bevel=False)
+            h.box((sx * 0.32 + 0.045, y - 0.025, ez - 0.085), (0.035, 0.01, 0.04), "milk", bevel=False)
+        else:
+            h.box((sx * 0.32, y - 0.005, ez), (0.17, 0.03, 0.28), FACE_INK, bevel=False)             # eyes
+            h.box((sx * 0.32 - 0.03, y - 0.025, ez + 0.06), (0.06, 0.01, 0.07), "milk", bevel=False)
         # no cheek blush on people (#1140, the owner 2026-11-27: "remove the cheek blush from helpers/customer
         # models it looks weird"); the cats keep their round cheeks
         if look.get("brows"):
@@ -580,6 +590,74 @@ def _hair(h, f, look):
             h.box((sx * (hw / 2 + 0.17), 0, h0 + 0.6), (0.24, 0.5, 0.5), look["phones"])                  # the cups
 
 
+HATS = ("sunhat", "beret", "crown", "santahat", "hardhat", "headband", "phones")
+
+
+def _fine(body, head, arms, legs, f, look):
+    """The customers' detail pass (#2799, Derek 2026-12-10: "use a better customer model"): ears, a nose, fringe
+    locks and a rounded crown on the head; a collar, a belt with a buckle and cuffs on the clothes; a hand with a thumb;
+    a shoe with a sole, a toe cap and laces, and a turned up hem over it. Sizes, joints and the Grip do not move.
+    Every added face stands at its own depth (nothing shares a plane with what it sits on) and every piece reaches
+    into the piece that holds it."""
+    d = f.d
+    hw, hd, top, h0, fy = d["hw"], d["hd"], f.head1, f.head0, f.face
+    ez = h0 + d["hh"] * 0.47
+    style = look["style"]
+    hatted = any(look.get(k) for k in HATS) or style == "beanie"
+    # ears, where the hair leaves them out (a bob, long hair, a beanie or headphones cover them)
+    if style in ("short", "bun", "curls", "puffs", "ponytail") and not look.get("phones"):
+        for sx in (1, -1):
+            head.box((sx * (hw / 2 + 0.05), 0.05, ez - 0.08), (0.14, 0.3, 0.36), look["skin"])
+            head.box((sx * (hw / 2 + 0.125), 0.06, ez - 0.09), (0.03, 0.16, 0.2), "nose_brick", bevel=False)
+    # soft arched brows on the looks that had none (two steps each, the outer one lower), under the locks
+    if not look.get("brows") and not look.get("shades"):
+        for sx in (1, -1):
+            head.box((sx * 0.29, fy - 0.005, ez + 0.255), (0.14, 0.03, 0.05), look["hair"], bevel=False)
+            head.box((sx * 0.42, fy - 0.005, ez + 0.225), (0.12, 0.03, 0.05), look["hair"], bevel=False)
+    # a small nose, the skin colour standing out of the face
+    head.box((0, fy - 0.035, ez - 0.17), (0.16, 0.09, 0.12), look["skin"])
+    # side swept locks under the fringe, each its own depth and length, the longest on the wearer's left
+    if style in ("bob", "curls", "puffs", "long", "ponytail"):
+        for x, wd, yc, dep, lo, hi in ((0.42, 0.5, -0.08, 0.1, -0.46, -0.26), (-0.02, 0.44, -0.1, 0.12, -0.42, -0.27),
+                                       (-0.44, 0.44, -0.075, 0.08, -0.39, -0.28)):
+            head.box((x, fy + yc, top + (lo + hi) / 2), (wd, dep, hi - lo), look["hair"])
+    # a rounded crown: a smaller layer on top of bare hair
+    if not hatted and style in ("bob", "short", "long", "ponytail", "bun"):
+        crown_top = top + (0.06 if style == "short" else 0.12)
+        head.box_base((0.04, 0.02, crown_top - 0.03), (hw - 0.3, hd - 0.28, 0.12), look["hair"])
+    # the clothes
+    main = look.get("cardigan") or look["top"]
+    w, dep, z0, z1 = d["tw"], d["td"], f.waist - 0.05, f.top
+    collar = look["top"] if look.get("cardigan") else ("offwhite" if main != "offwhite" else "fur_silver")
+    if not (look.get("scarf") or look.get("hood") or look.get("cape")):
+        body.box_base((0, 0.02, z1 - 0.03), (0.68, 0.6, 0.1), collar, bevel=False)
+    trousers = look.get("pants") or look.get("overalls")
+    if trousers and not look.get("skirt"):
+        body.box_base((0, 0, z0 - 0.08), (w - 0.04, dep + 0.03, 0.12), "fur_ink" if trousers != "fur_ink" else "choco",
+                      bevel=False)
+        if not look.get("overalls"):
+            body.box((0, -dep / 2 - 0.035, z0 - 0.02), (0.2, 0.05, 0.09), "brass", bevel=False)
+    for sx, arm in zip((1, -1), arms):
+        x = sx * f.arm_x
+        if not look.get("cardigan"):
+            arm.box_base((x, 0, f.arm0 - 0.03), (0.46, 0.5, 0.11), main)                       # a cuff
+        skin = look.get("gloves") or look["skin"]
+        arm.box_base((x, 0.01, f.arm0 - 0.3), (0.34, 0.36, 0.31), skin)                         # the hand
+        arm.box((x - sx * 0.11, -0.175, f.hand + 0.03), (0.1, 0.12, 0.16), skin)                 # its thumb
+    # the shoe: a sole, the upper, a toe cap and two laces; trousers turned up over it
+    shoes = look["shoes"]
+    sole = "offwhite" if shoes != "offwhite" else "fur_silver"
+    for sx, leg in zip((1, -1), legs):
+        x = sx * 0.32
+        leg.box_base((x, -0.13, 0.0), (0.66, 0.94, 0.1), sole, bevel=False)
+        leg.box_base((x, -0.11, 0.08), (0.6, 0.84, 0.25), shoes)
+        leg.box_base((x, -0.55, 0.09), (0.52, 0.12, 0.15), sole, bevel=False)
+        for yl in (-0.45, -0.35):
+            leg.box((x, yl, 0.335), (0.3, 0.06, 0.04), sole, bevel=False)
+        if trousers:
+            leg.box_base((x, 0.0, 0.29), (0.64, 0.66, 0.12), trousers, bevel=False)
+
+
 def top_of(look):
     """The highest point of a look: the hair, or its hat."""
     f = Frame(look["body"])
@@ -600,6 +678,9 @@ def top_of(look):
         extra = 0.52
     elif look.get("phones"):
         extra = 0.24
+    elif look.get("fine") and look["style"] in ("bob", "short", "long", "ponytail", "bun") and not look.get("hardhat") \
+            and not look.get("headband"):
+        extra = 0.15 if look["style"] == "short" else 0.21     # the rounded crown (#2799)
     return f.head1 + extra
 
 
@@ -634,6 +715,8 @@ def build_figure(asset, look, mat, carry=False):
     _arm(arm_r, f, look, -1)
     legs = [Piece((0.32, 0, f.leg_joint)), Piece((-0.32, 0, f.leg_joint))]
     _legs(legs, f, look)
+    if look.get("fine"):
+        _fine(body, head, (arm_l, arm_r), legs, f, look)
     pieces = (("_Body", body), ("_Head", head), ("_ArmL", arm_l), ("_ArmR", arm_r), ("_LegL", legs[0]),
               ("_LegR", legs[1]))
     return [p.finalize(asset + sfx, mat) for sfx, p in pieces]
@@ -654,14 +737,15 @@ def customer_rbx_extras(name):
                               if name in WINTER_LOOKS else {})}}
 
 
-ASSETS = {PREFIX + n: ((lambda mat, n=n: build_customer(n, mat)), 1600) for n in ALL_LOOKS}
+BUDGET = 2200     # Blender triangles with the bevels; the detail pass (#2799) adds about 25 small blocks a customer
+ASSETS = {PREFIX + n: ((lambda mat, n=n: build_customer(n, mat)), BUDGET) for n in ALL_LOOKS}
 EXTRAS = {PREFIX + n: (lambda n=n: customer_rbx_extras(n)) for n in ALL_LOOKS}
 
 # The same customers as one flat Model each (FLAT_PREFIX, see the top of this file). The jointed ones above stay
 # until the code that draws the flat ones is proven on dev.
-ASSETS.update({FLAT_PREFIX + n: ((lambda mat, n=n: build_figure(FLAT_PREFIX + n, ALL_LOOKS[n], mat)), 1600)
+ASSETS.update({FLAT_PREFIX + n: ((lambda mat, n=n: build_figure(FLAT_PREFIX + n, ALL_LOOKS[n], mat)), BUDGET)
                for n in ALL_LOOKS})
 EXTRAS.update({FLAT_PREFIX + n: (lambda n=n: {**customer_rbx_extras(n), "flat": True}) for n in ALL_LOOKS})
-ASSETS.update({FLAT_PREFIX + n: ((lambda mat, n=n: build_figure(FLAT_PREFIX + n, WINTER_LOOKS[n], mat)), 1600)
+ASSETS.update({FLAT_PREFIX + n: ((lambda mat, n=n: build_figure(FLAT_PREFIX + n, WINTER_LOOKS[n], mat)), BUDGET)
                for n in WINTER_LOOKS})
 EXTRAS.update({FLAT_PREFIX + n: (lambda n=n: {**customer_rbx_extras(n), "flat": True}) for n in WINTER_LOOKS})

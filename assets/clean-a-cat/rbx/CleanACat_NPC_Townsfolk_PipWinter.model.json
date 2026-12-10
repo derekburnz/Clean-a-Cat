@@ -64,7 +64,7 @@
   },
   "Flat": true,
   "PartCount": {
-   "Float64": 40.0
+   "Float64": 61.0
   }
  },
  "children": [
@@ -650,6 +650,110 @@
    }
   },
   {
+   "name": "CleanACat_NPC_Townsfolk_PipWinter_Body",
+   "className": "Part",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0,
+       1.71,
+       0.0075
+      ],
+      "orientation": [
+       [
+        1.0,
+        0.0,
+        0.0
+       ],
+       [
+        0.0,
+        1.0,
+        0.0
+       ],
+       [
+        0.0,
+        0.0,
+        1.0
+       ]
+      ]
+     }
+    },
+    "Size": [
+     1.32,
+     0.12,
+     0.845
+    ],
+    "Color": [
+     0.2118,
+     0.2353,
+     0.298
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": true,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   },
+   "attributes": {
+    "Piece": "Body"
+   }
+  },
+  {
+   "name": "CleanACat_NPC_Townsfolk_PipWinter_Body",
+   "className": "Part",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0,
+       1.71,
+       -0.435
+      ],
+      "orientation": [
+       [
+        1.0,
+        0.0,
+        0.0
+       ],
+       [
+        0.0,
+        1.0,
+        0.0
+       ],
+       [
+        0.0,
+        0.0,
+        1.0
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.2,
+     0.09,
+     0.05
+    ],
+    "Color": [
+     0.7216,
+     0.5686,
+     0.2275
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   },
+   "attributes": {
+    "Piece": "Body"
+   }
+  },
+  {
    "name": "CleanACat_NPC_Townsfolk_PipWinter_Head",
    "className": "Part",
    "properties": {
@@ -732,8 +836,8 @@
      }
     },
     "Size": [
-     0.17,
-     0.28,
+     0.2,
+     0.32,
      0.03
     ],
     "Color": [
@@ -760,8 +864,8 @@
     "CFrame": {
      "CFrame": {
       "position": [
-       -0.29,
-       4.0262,
+       -0.285,
+       4.0362,
        -0.715
       ],
       "orientation": [
@@ -784,9 +888,61 @@
      }
     },
     "Size": [
-     0.06,
      0.07,
+     0.08,
      0.03
+    ],
+    "Color": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   },
+   "attributes": {
+    "Piece": "Head"
+   }
+  },
+  {
+   "name": "CleanACat_NPC_Townsfolk_PipWinter_Head",
+   "className": "Part",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -0.365,
+       3.8812,
+       -0.705
+      ],
+      "orientation": [
+       [
+        1.0,
+        0.0,
+        0.0
+       ],
+       [
+        0.0,
+        1.0,
+        0.0
+       ],
+       [
+        0.0,
+        0.0,
+        1.0
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.035,
+     0.04,
+     0.01
     ],
     "Color": [
      1.0,
@@ -836,8 +992,8 @@
      }
     },
     "Size": [
-     0.17,
-     0.28,
+     0.2,
+     0.32,
      0.03
     ],
     "Color": [
@@ -864,8 +1020,8 @@
     "CFrame": {
      "CFrame": {
       "position": [
-       0.35,
-       4.0262,
+       0.355,
+       4.0362,
        -0.715
       ],
       "orientation": [
@@ -888,9 +1044,61 @@
      }
     },
     "Size": [
-     0.06,
      0.07,
+     0.08,
      0.03
+    ],
+    "Color": [
+     1.0,
+     1.0,
+     1.0
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   },
+   "attributes": {
+    "Piece": "Head"
+   }
+  },
+  {
+   "name": "CleanACat_NPC_Townsfolk_PipWinter_Head",
+   "className": "Part",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.275,
+       3.8812,
+       -0.705
+      ],
+      "orientation": [
+       [
+        1.0,
+        0.0,
+        0.0
+       ],
+       [
+        0.0,
+        1.0,
+        0.0
+       ],
+       [
+        0.0,
+        0.0,
+        1.0
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.035,
+     0.04,
+     0.01
     ],
     "Color": [
      1.0,
@@ -1275,6 +1483,266 @@
    }
   },
   {
+   "name": "CleanACat_NPC_Townsfolk_PipWinter_Head",
+   "className": "Part",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -0.29,
+       4.2212,
+       -0.685
+      ],
+      "orientation": [
+       [
+        1.0,
+        0.0,
+        0.0
+       ],
+       [
+        0.0,
+        1.0,
+        0.0
+       ],
+       [
+        0.0,
+        0.0,
+        1.0
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.14,
+     0.05,
+     0.03
+    ],
+    "Color": [
+     0.2902,
+     0.1804,
+     0.1216
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   },
+   "attributes": {
+    "Piece": "Head"
+   }
+  },
+  {
+   "name": "CleanACat_NPC_Townsfolk_PipWinter_Head",
+   "className": "Part",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -0.42,
+       4.1912,
+       -0.685
+      ],
+      "orientation": [
+       [
+        1.0,
+        0.0,
+        0.0
+       ],
+       [
+        0.0,
+        1.0,
+        0.0
+       ],
+       [
+        0.0,
+        0.0,
+        1.0
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.12,
+     0.05,
+     0.03
+    ],
+    "Color": [
+     0.2902,
+     0.1804,
+     0.1216
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   },
+   "attributes": {
+    "Piece": "Head"
+   }
+  },
+  {
+   "name": "CleanACat_NPC_Townsfolk_PipWinter_Head",
+   "className": "Part",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.29,
+       4.2212,
+       -0.685
+      ],
+      "orientation": [
+       [
+        1.0,
+        0.0,
+        0.0
+       ],
+       [
+        0.0,
+        1.0,
+        0.0
+       ],
+       [
+        0.0,
+        0.0,
+        1.0
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.14,
+     0.05,
+     0.03
+    ],
+    "Color": [
+     0.2902,
+     0.1804,
+     0.1216
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   },
+   "attributes": {
+    "Piece": "Head"
+   }
+  },
+  {
+   "name": "CleanACat_NPC_Townsfolk_PipWinter_Head",
+   "className": "Part",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.42,
+       4.1912,
+       -0.685
+      ],
+      "orientation": [
+       [
+        1.0,
+        0.0,
+        0.0
+       ],
+       [
+        0.0,
+        1.0,
+        0.0
+       ],
+       [
+        0.0,
+        0.0,
+        1.0
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.12,
+     0.05,
+     0.03
+    ],
+    "Color": [
+     0.2902,
+     0.1804,
+     0.1216
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   },
+   "attributes": {
+    "Piece": "Head"
+   }
+  },
+  {
+   "name": "CleanACat_NPC_Townsfolk_PipWinter_Head",
+   "className": "Part",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0,
+       3.7962,
+       -0.715
+      ],
+      "orientation": [
+       [
+        1.0,
+        0.0,
+        0.0
+       ],
+       [
+        0.0,
+        1.0,
+        0.0
+       ],
+       [
+        0.0,
+        0.0,
+        1.0
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.16,
+     0.12,
+     0.09
+    ],
+    "Color": [
+     0.7882,
+     0.5569,
+     0.4157
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   },
+   "attributes": {
+    "Piece": "Head"
+   }
+  },
+  {
    "name": "CleanACat_NPC_Townsfolk_PipWinter_ArmL",
    "className": "Part",
    "properties": {
@@ -1319,58 +1787,6 @@
     "CanCollide": false,
     "CanTouch": false,
     "CastShadow": true,
-    "TopSurface": "Smooth",
-    "BottomSurface": "Smooth"
-   },
-   "attributes": {
-    "Piece": "ArmL"
-   }
-  },
-  {
-   "name": "CleanACat_NPC_Townsfolk_PipWinter_ArmL",
-   "className": "Part",
-   "properties": {
-    "CFrame": {
-     "CFrame": {
-      "position": [
-       -0.87,
-       1.88,
-       0.0
-      ],
-      "orientation": [
-       [
-        1.0,
-        0.0,
-        0.0
-       ],
-       [
-        0.0,
-        1.0,
-        0.0
-       ],
-       [
-        0.0,
-        0.0,
-        1.0
-       ]
-      ]
-     }
-    },
-    "Size": [
-     0.38,
-     0.34,
-     0.42
-    ],
-    "Color": [
-     0.7882,
-     0.5569,
-     0.4157
-    ],
-    "Material": "SmoothPlastic",
-    "Anchored": true,
-    "CanCollide": false,
-    "CanTouch": false,
-    "CastShadow": false,
     "TopSurface": "Smooth",
     "BottomSurface": "Smooth"
    },
@@ -1795,6 +2211,162 @@
    }
   },
   {
+   "name": "CleanACat_NPC_Townsfolk_PipWinter_ArmL",
+   "className": "Part",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -0.88,
+       2.055,
+       0.0
+      ],
+      "orientation": [
+       [
+        1.0,
+        0.0,
+        0.0
+       ],
+       [
+        0.0,
+        1.0,
+        0.0
+       ],
+       [
+        0.0,
+        0.0,
+        1.0
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.46,
+     0.11,
+     0.5
+    ],
+    "Color": [
+     0.5608,
+     0.8275,
+     0.9961
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": true,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   },
+   "attributes": {
+    "Piece": "ArmL"
+   }
+  },
+  {
+   "name": "CleanACat_NPC_Townsfolk_PipWinter_ArmL",
+   "className": "Part",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -0.88,
+       1.885,
+       0.01
+      ],
+      "orientation": [
+       [
+        1.0,
+        0.0,
+        0.0
+       ],
+       [
+        0.0,
+        1.0,
+        0.0
+       ],
+       [
+        0.0,
+        0.0,
+        1.0
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.34,
+     0.31,
+     0.36
+    ],
+    "Color": [
+     0.7882,
+     0.5569,
+     0.4157
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   },
+   "attributes": {
+    "Piece": "ArmL"
+   }
+  },
+  {
+   "name": "CleanACat_NPC_Townsfolk_PipWinter_ArmL",
+   "className": "Part",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -0.77,
+       1.91,
+       -0.175
+      ],
+      "orientation": [
+       [
+        1.0,
+        0.0,
+        0.0
+       ],
+       [
+        0.0,
+        1.0,
+        0.0
+       ],
+       [
+        0.0,
+        0.0,
+        1.0
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.1,
+     0.16,
+     0.12
+    ],
+    "Color": [
+     0.7882,
+     0.5569,
+     0.4157
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   },
+   "attributes": {
+    "Piece": "ArmL"
+   }
+  },
+  {
    "name": "CleanACat_NPC_Townsfolk_PipWinter_ArmR",
    "className": "Part",
    "properties": {
@@ -1887,8 +2459,8 @@
     "CFrame": {
      "CFrame": {
       "position": [
-       0.87,
-       1.88,
+       0.88,
+       2.055,
        0.0
       ],
       "orientation": [
@@ -1911,9 +2483,113 @@
      }
     },
     "Size": [
-     0.38,
+     0.46,
+     0.11,
+     0.5
+    ],
+    "Color": [
+     0.5608,
+     0.8275,
+     0.9961
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": true,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   },
+   "attributes": {
+    "Piece": "ArmR"
+   }
+  },
+  {
+   "name": "CleanACat_NPC_Townsfolk_PipWinter_ArmR",
+   "className": "Part",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.88,
+       1.885,
+       0.01
+      ],
+      "orientation": [
+       [
+        1.0,
+        0.0,
+        0.0
+       ],
+       [
+        0.0,
+        1.0,
+        0.0
+       ],
+       [
+        0.0,
+        0.0,
+        1.0
+       ]
+      ]
+     }
+    },
+    "Size": [
      0.34,
-     0.42
+     0.31,
+     0.36
+    ],
+    "Color": [
+     0.7882,
+     0.5569,
+     0.4157
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   },
+   "attributes": {
+    "Piece": "ArmR"
+   }
+  },
+  {
+   "name": "CleanACat_NPC_Townsfolk_PipWinter_ArmR",
+   "className": "Part",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.77,
+       1.91,
+       -0.175
+      ],
+      "orientation": [
+       [
+        1.0,
+        0.0,
+        0.0
+       ],
+       [
+        0.0,
+        1.0,
+        0.0
+       ],
+       [
+        0.0,
+        0.0,
+        1.0
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.1,
+     0.16,
+     0.12
     ],
     "Color": [
      0.7882,
@@ -1992,8 +2668,8 @@
      "CFrame": {
       "position": [
        -0.32,
-       0.15,
-       -0.12
+       0.05,
+       -0.13
       ],
       "orientation": [
        [
@@ -2015,9 +2691,61 @@
      }
     },
     "Size": [
-     0.62,
-     0.3,
-     0.9
+     0.66,
+     0.1,
+     0.94
+    ],
+    "Color": [
+     0.8039,
+     0.8235,
+     0.8549
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": true,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   },
+   "attributes": {
+    "Piece": "LegL"
+   }
+  },
+  {
+   "name": "CleanACat_NPC_Townsfolk_PipWinter_LegL",
+   "className": "Part",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -0.32,
+       0.205,
+       -0.085
+      ],
+      "orientation": [
+       [
+        1.0,
+        0.0,
+        0.0
+       ],
+       [
+        0.0,
+        1.0,
+        0.0
+       ],
+       [
+        0.0,
+        0.0,
+        1.0
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.6,
+     0.25,
+     0.89
     ],
     "Color": [
      1.0,
@@ -2044,8 +2772,8 @@
      "CFrame": {
       "position": [
        -0.32,
-       0.18,
-       -0.58
+       0.165,
+       -0.55
       ],
       "orientation": [
        [
@@ -2067,14 +2795,170 @@
      }
     },
     "Size": [
-     0.5,
-     0.12,
-     0.04
+     0.52,
+     0.15,
+     0.12
     ],
     "Color": [
      0.8039,
      0.8235,
      0.8549
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": true,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   },
+   "attributes": {
+    "Piece": "LegL"
+   }
+  },
+  {
+   "name": "CleanACat_NPC_Townsfolk_PipWinter_LegL",
+   "className": "Part",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -0.32,
+       0.335,
+       -0.45
+      ],
+      "orientation": [
+       [
+        1.0,
+        0.0,
+        0.0
+       ],
+       [
+        0.0,
+        1.0,
+        0.0
+       ],
+       [
+        0.0,
+        0.0,
+        1.0
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.3,
+     0.04,
+     0.06
+    ],
+    "Color": [
+     0.8039,
+     0.8235,
+     0.8549
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   },
+   "attributes": {
+    "Piece": "LegL"
+   }
+  },
+  {
+   "name": "CleanACat_NPC_Townsfolk_PipWinter_LegL",
+   "className": "Part",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -0.32,
+       0.335,
+       -0.35
+      ],
+      "orientation": [
+       [
+        1.0,
+        0.0,
+        0.0
+       ],
+       [
+        0.0,
+        1.0,
+        0.0
+       ],
+       [
+        0.0,
+        0.0,
+        1.0
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.3,
+     0.04,
+     0.06
+    ],
+    "Color": [
+     0.8039,
+     0.8235,
+     0.8549
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   },
+   "attributes": {
+    "Piece": "LegL"
+   }
+  },
+  {
+   "name": "CleanACat_NPC_Townsfolk_PipWinter_LegL",
+   "className": "Part",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -0.32,
+       0.35,
+       0.0
+      ],
+      "orientation": [
+       [
+        1.0,
+        0.0,
+        0.0
+       ],
+       [
+        0.0,
+        1.0,
+        0.0
+       ],
+       [
+        0.0,
+        0.0,
+        1.0
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.64,
+     0.12,
+     0.66
+    ],
+    "Color": [
+     0.4784,
+     0.5882,
+     0.7059
     ],
     "Material": "SmoothPlastic",
     "Anchored": true,
@@ -2148,8 +3032,8 @@
      "CFrame": {
       "position": [
        0.32,
-       0.15,
-       -0.12
+       0.05,
+       -0.13
       ],
       "orientation": [
        [
@@ -2171,9 +3055,61 @@
      }
     },
     "Size": [
-     0.62,
-     0.3,
-     0.9
+     0.66,
+     0.1,
+     0.94
+    ],
+    "Color": [
+     0.8039,
+     0.8235,
+     0.8549
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": true,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   },
+   "attributes": {
+    "Piece": "LegR"
+   }
+  },
+  {
+   "name": "CleanACat_NPC_Townsfolk_PipWinter_LegR",
+   "className": "Part",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.32,
+       0.205,
+       -0.085
+      ],
+      "orientation": [
+       [
+        1.0,
+        0.0,
+        0.0
+       ],
+       [
+        0.0,
+        1.0,
+        0.0
+       ],
+       [
+        0.0,
+        0.0,
+        1.0
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.6,
+     0.25,
+     0.89
     ],
     "Color": [
      1.0,
@@ -2200,8 +3136,8 @@
      "CFrame": {
       "position": [
        0.32,
-       0.18,
-       -0.58
+       0.165,
+       -0.55
       ],
       "orientation": [
        [
@@ -2223,14 +3159,170 @@
      }
     },
     "Size": [
-     0.5,
-     0.12,
-     0.04
+     0.52,
+     0.15,
+     0.12
     ],
     "Color": [
      0.8039,
      0.8235,
      0.8549
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": true,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   },
+   "attributes": {
+    "Piece": "LegR"
+   }
+  },
+  {
+   "name": "CleanACat_NPC_Townsfolk_PipWinter_LegR",
+   "className": "Part",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.32,
+       0.335,
+       -0.45
+      ],
+      "orientation": [
+       [
+        1.0,
+        0.0,
+        0.0
+       ],
+       [
+        0.0,
+        1.0,
+        0.0
+       ],
+       [
+        0.0,
+        0.0,
+        1.0
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.3,
+     0.04,
+     0.06
+    ],
+    "Color": [
+     0.8039,
+     0.8235,
+     0.8549
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   },
+   "attributes": {
+    "Piece": "LegR"
+   }
+  },
+  {
+   "name": "CleanACat_NPC_Townsfolk_PipWinter_LegR",
+   "className": "Part",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.32,
+       0.335,
+       -0.35
+      ],
+      "orientation": [
+       [
+        1.0,
+        0.0,
+        0.0
+       ],
+       [
+        0.0,
+        1.0,
+        0.0
+       ],
+       [
+        0.0,
+        0.0,
+        1.0
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.3,
+     0.04,
+     0.06
+    ],
+    "Color": [
+     0.8039,
+     0.8235,
+     0.8549
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   },
+   "attributes": {
+    "Piece": "LegR"
+   }
+  },
+  {
+   "name": "CleanACat_NPC_Townsfolk_PipWinter_LegR",
+   "className": "Part",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.32,
+       0.35,
+       0.0
+      ],
+      "orientation": [
+       [
+        1.0,
+        0.0,
+        0.0
+       ],
+       [
+        0.0,
+        1.0,
+        0.0
+       ],
+       [
+        0.0,
+        0.0,
+        1.0
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.64,
+     0.12,
+     0.66
+    ],
+    "Color": [
+     0.4784,
+     0.5882,
+     0.7059
     ],
     "Material": "SmoothPlastic",
     "Anchored": true,
