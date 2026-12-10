@@ -435,7 +435,7 @@ local function redraw()
 	p.friendText.Visible = not dark
 	local facePx = if dark then HUD.DECLUTTER.pic else FRIEND_TEXT + 6
 	p.friendFace.Size = UDim2.fromOffset(facePx, facePx)
-	local chipPad = p.friendChip:FindFirstChildOfClass("UIPadding")
+	local chipPad = p.friendChip:FindFirstChildOfClass("UIPadding") :: UIPadding?
 	if chipPad then
 		local side = UDim.new(0, if dark then (HUD.DECLUTTER.size - HUD.DECLUTTER.pic) / 2 else 12)
 		chipPad.PaddingLeft, chipPad.PaddingRight = side, side

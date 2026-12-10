@@ -714,11 +714,12 @@ function DayBanner.build(root: Frame, hidden: () -> boolean, held: (() -> boolea
 	local function iconRow(): GuiObject?
 		local gui = root:FindFirstAncestorOfClass("PlayerGui")
 		local pills = gui and gui:FindFirstChild("TopPills")
-		local row = pills and pills:FindFirstChild("Pills")
-		if row and row:IsA("GuiObject") and row.Visible and row.AbsoluteSize.X > 0 then
-			return row
+		local found = pills and pills:FindFirstChild("Pills")
+		if found == nil or not found:IsA("GuiObject") then
+			return nil
 		end
-		return nil
+		local row = found :: GuiObject
+		return if row.Visible and row.AbsoluteSize.X > 0 then row else nil
 	end
 	local function place()
 		local busy = false
