@@ -61,5 +61,22 @@ return function()
 				expect(type(name)).to.equal("string")
 			end
 		end)
+
+		it(
+			"(hudDeclutter, issue 2713) loads and keeps warm the HUD's own pictures first",
+			function()
+				expect(LiveFlags.OFF_BY_DEFAULT[Preload.HUD_FLAG]).to.equal(true)
+				local hudIcons = { Quests = "q", CatPassTicket = "", Star = "s", Aaa = "a" }
+				local list = Preload.order(hudIcons, portraits, {}, false, true)
+				expect(table.concat(list, ",")).to.equal("suds,midas,q,a,s")
+				local warm = Preload.warmList(hudIcons, portraits, false, true)
+				expect(table.find(warm, "q") ~= nil).to.equal(true)
+				expect(table.find(Preload.warmList(hudIcons, portraits), "q")).to.equal(nil)
+				-- off: the order is as before
+				expect(table.concat(Preload.order(hudIcons, portraits, {}), ",")).to.equal(
+					"suds,midas,a,q,s"
+				)
+			end
+		)
 	end)
 end

@@ -288,13 +288,12 @@ local function drawTile(
 		does.LayoutOrder = 4
 		does.FontFace = Kit.BODY_FACE
 		does.TextColor3 = Kit.INK_SOFT
-		does.TextWrapped = true
+		-- issue 2736: one short line at every size, shrunk to fit, never wrapped or cut with "..."
+		does.TextWrapped = false
 		does.TextYAlignment = Enum.TextYAlignment.Top
-		does.Size = UDim2.new(1, 0, 0, math.ceil(s.note * 2.5))
-		does.Text = tile.does
-		if LiveFlags.isOn(Window.ROOM_FLAG) and select(2, Kit.screenScale()) then
-			does.Text = tile.doesShort -- (windowRoom) one short line on a small phone's tile
-		end
+		does.Size = UDim2.new(1, 0, 0, s.note + 6)
+		does.Text = tile.doesShort
+		Kit.shrinkToFit(does, s.note)
 	end
 
 	local kind = tile.crate
