@@ -260,7 +260,9 @@ function StarterService.Start()
 	PassService.changed:Connect(function(player: Player)
 		show(player)
 	end)
-	for _, flag in { StarterRules.FLAG, Passes.FLAG, StarterRules.BUILDER_FLAG, StarterRules.RESET_FLAG } do
+	for _, flag in
+		{ StarterRules.FLAG, Passes.FLAG, StarterRules.BUILDER_FLAG, StarterRules.RESET_FLAG }
+	do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
 			:Connect(function()
 				for _, player in Players:GetPlayers() do

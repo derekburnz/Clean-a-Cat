@@ -217,12 +217,15 @@ return function()
 				expect(LiveFlags.OFF_BY_DEFAULT[StarterRules.RESET_FLAG]).to.equal(true)
 			end)
 
-			it("sets ownership aside only for a reset save on dev or in Studio with the switch on", function()
-				expect(StarterRules.preview(true, true, true)).to.equal(true)
-				expect(StarterRules.preview(false, true, true)).to.equal(false) -- switch off
-				expect(StarterRules.preview(true, false, true)).to.equal(false) -- not a reset save
-				expect(StarterRules.preview(true, true, false)).to.equal(false) -- live
-			end)
+			it(
+				"sets ownership aside only for a reset save on dev or in Studio with the switch on",
+				function()
+					expect(StarterRules.preview(true, true, true)).to.equal(true)
+					expect(StarterRules.preview(false, true, true)).to.equal(false) -- switch off
+					expect(StarterRules.preview(true, false, true)).to.equal(false) -- not a reset save
+					expect(StarterRules.preview(true, true, false)).to.equal(false) -- live
+				end
+			)
 
 			it("refuses the buy when any part is owned", function()
 				local contents = StarterRules.contents(nil)
@@ -245,7 +248,9 @@ return function()
 				expect(fresh.asks.starterShown).to.equal(nil)
 				local ends = SaveSchema.stampStarter(fresh, 900010)
 				expect(ends).to.equal(900010 + SaveSchema.STARTER_SECONDS)
-				expect(StarterRules.offered(ends, 900010 + 60, StarterRules.SHOW_FROM, none)).to.equal(true)
+				expect(StarterRules.offered(ends, 900010 + 60, StarterRules.SHOW_FROM, none)).to.equal(
+					true
+				)
 			end)
 		end)
 	end)
