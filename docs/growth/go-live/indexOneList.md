@@ -1,0 +1,1 @@
+- `indexOneList` (issue 2709): the tabbed Index (needs `indexTabs` on) drops its rarity chip row; each tab is one scrolling list with a rarity header in its colour over that rarity's cards. Client only, nothing saved. Derek's message (2026-12-09) is his OK to turn it on in live once he has seen it on dev.
