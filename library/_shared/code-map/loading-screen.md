@@ -1,0 +1,1 @@
+- Quick loading screen on later joins (loadingScreen, issue 2719): `shared/LoadingScreenRules.luau` (when it shows, the percent), `client/UI/LoadingScreen.luau` (the screen, started from `client/UI/init.luau`), gate scene `tools/cloudcheck/uigate-scenes/LoadingScreen.luau`.
