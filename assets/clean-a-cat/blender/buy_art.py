@@ -408,10 +408,14 @@ def xmas_look(name):
     return make
 
 
+# an outfit whose look is all on its front, turned to face the camera (front right) instead of the usual -20
+FACE_TURN = {"Tiara": 40}
+
+
 def outfit(name):
     """A CatPass outfit (#1883, #1983): the outfit by itself, turned a little, as the crates are."""
     def make(mat, makers):
-        return _move(_model(makers, mat, "CleanACat_Outfit_" + name), turn=-20)
+        return _move(_model(makers, mat, "CleanACat_Outfit_" + name), turn=FACE_TURN.get(name, -20))
     return make
 
 
@@ -430,7 +434,10 @@ def pack(name):
         themes.CENTRES[theme](b, g, trim, light, x=0.0, cz=2.9, hang=False)
         b.cyl((0, 0, 1.0), 0.12, 1.5, trim, segments=8, bevel=False)                          # a post up to it
         objs = [b.finalize("CleanACat_PackStage", mat), g.finalize("CleanACat_PackStage_Glow", mat)]
-        objs += _move(_model(makers, mat, "CleanACat_Outfit_" + head), at=(-1.45, -1.2, 0.75), turn=-20, scale=3.6)
+        big = head in FACE_TURN                     # the tiara, turned to the camera, a touch bigger and nearer
+        objs += _move(_model(makers, mat, "CleanACat_Outfit_" + head),
+                      at=(-1.4, -1.3, 0.75) if big else (-1.45, -1.2, 0.75),
+                      turn=FACE_TURN.get(head, -20), scale=4.2 if big else 3.6)
         objs += _move(_model(makers, mat, "CleanACat_Outfit_" + neck), at=(1.5, -1.2, 2.25), turn=-20, scale=3.2)
         return objs
     return make

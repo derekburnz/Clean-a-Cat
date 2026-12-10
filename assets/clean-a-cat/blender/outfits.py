@@ -228,16 +228,28 @@ def gold_chain(b):
 
 
 def tiara(b):
-    """Royal Pack: a silver tiara: a thin band, five points rising highest in the front middle, a pearl on each and a
-    berry gem in the front."""
+    """Royal Pack: a silver tiara: a thin band and, on its front half, a crest of five flat pointed arches standing
+    up like a crown's front (tallest in the middle, a berry gem set in it), small pearls along the band between them.
+    Flat plates, not cones with balls on top, so it reads as a tiara and not as chess pawns (Review-QA, 2026-12-10)."""
     r = 0.3
     b.ring((0, 0, 0.05), r, 0.05, 0.1, "fur_silver", segments=12, bevel=False)
-    for k, h in enumerate((0.12, 0.18, 0.28, 0.18, 0.12)):                                # the front half only
-        a = math.radians(-90 + 32 * (k - 2))
-        at = Vector((r * math.cos(a), r * math.sin(a), 0.08))
-        b.pyramid(tuple(at), 0.1, h, "fur_silver", rot=_rz(math.degrees(a) + 45))
-        b.sphere(tuple(at + Vector((0, 0, h - 0.01))), 0.042, "pearl", segments=6, rings=4)
-    b.sphere((0, -r - 0.035, 0.11), 0.07, "royal_berry", segments=8, rings=5)              # the gem
+    up = Matrix.Rotation(math.pi / 2, 3, "X")                                             # local y up, z outward
+    step = 26
+    half = r * math.sin(math.radians(step / 2)) + 0.004                                   # neighbours meet at the base
+    for k, h in enumerate((0.17, 0.25, 0.38, 0.25, 0.17)):
+        a = math.radians(-90 + step * (k - 2))
+        rr = r - 0.025 + 0.002 * (k % 2)                                                  # in the band, no shared plane
+        at = (rr * math.cos(a), rr * math.sin(a), 0.07)
+        w = half * (1.15 if k == 2 else 1.0)
+        lo = -0.03 - 0.006 * k                                                            # no shared base plane
+        pts = [(-w, lo), (w, lo), (w * 0.78, h * 0.45), (w * 0.3, h * 0.82), (0.0, h),
+               (-w * 0.3, h * 0.82), (-w * 0.78, h * 0.45)]
+        b.prism(at, pts, 0.035, "fur_silver", rot=_rz(math.degrees(a) + 90) @ up)
+    for k in range(4):                                                                    # pearls between the arches
+        a = math.radians(-90 + step * (k - 1.5))
+        b.sphere(((r + 0.01) * math.cos(a), (r + 0.01) * math.sin(a), 0.05), 0.035, "pearl", segments=6, rings=4)
+    gr = r + 0.005                                                                        # the gem in the middle arch
+    b.sphere((0, -gr, 0.21), 0.055, "royal_berry", segments=8, rings=5, scale=(1, 0.6, 1.2))
 
 
 def pearl_collar(b):

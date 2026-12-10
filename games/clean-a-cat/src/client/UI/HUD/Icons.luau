@@ -214,6 +214,12 @@ Icons.IMAGES = {
 	OutfitSailorHat = "rbxassetid://77770101682238",
 	OutfitScarf = "rbxassetid://105603857302896",
 	OutfitTopHat = "rbxassetid://110183630410985",
+	-- (looksPacks, issue 2361) the looks packs' pictures, group uploads of 2026-12-10 (Review-QA); ThemeDisco,
+	-- ThemeRoyal, OutfitTiara and ShopPackRoyal are being redrawn and draw their stand-ins until then
+	ShopPackStylish = "rbxassetid://95850096904560",
+	OutfitCoolCap = "rbxassetid://131256181439633",
+	OutfitGoldChain = "rbxassetid://131660449949339",
+	OutfitPearlCollar = "rbxassetid://135095688036331",
 	-- (christmasEvent, issue 2051) Winter Bells: the HUD bell and the Christmas shop's pictures (Model-Agent's PR for
 	-- issue 2073, group uploads 2026-12-08, shared folder upload-ids-2026-12-08b.txt). Moon has no render yet.
 	WinterBell = "rbxassetid://138983469521330",
