@@ -1,0 +1,1 @@
+- `tabWidth` (issue 2836, UI QA round 3): the Upgrade window's four tabs (Buildings, Tub, Decor, Tools) keep a measured width, so the chosen one no longer stretches across the row and pushes the others off the card. Needs nothing else. Live after Derek has opened Upgrade on a phone on dev and tapped each tab; goes with `inkPlugs` and `edgeRoom` (the stretch showed with those on).

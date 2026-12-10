@@ -63,6 +63,10 @@ local BAR_ROOM = 10 -- design px more on the list's right, beside the scroll bar
 local TAB_ON = Color3.fromHex("45226B") -- the chosen tab, as in the Cat Index
 local DOT = Color3.fromHex("3DBF3F") -- a tab with a Buy the player can afford now
 local EDGE_ROOM_FLAG = "edgeRoom" -- (issue 2764) MoreBelowRules.FLAG: the tab dot sits clear of its word
+-- (issue 2836) each tab gets the width its picture and word were measured at, not AutomaticSize: on dev in Studio the
+-- chosen tab grew around its full-size ink words (ButtonInk's InkWords, with inkPlugs' copies inside) until it filled
+-- the row and pushed Tub, Decor and Tools off the card at every size
+local TAB_WIDTH_FLAG = "tabWidth"
 
 local SIZES = {
 	full = {
@@ -985,17 +989,34 @@ local function drawTabs(
 		end
 		bare = across > room
 	end
+	-- (tabWidth) the words get a phone font's room on top of TextService's width when the row still fits with it
+	local fixed = LiveFlags.isOn(TAB_WIDTH_FLAG)
+	local slack = 1
+	if fixed then
+		local across = EDGE_ROOM
+		for _, tab in tabs do
+			across += if bare and tab.name ~= chosen then height + 24 + 12 else wide(tab, TAB_WORD_SLACK)
+		end
+		if across <= room then
+			slack = TAB_WORD_SLACK
+		end
+	end
 	local used = EDGE_ROOM -- design px across the tabs take, for the busy pill's room (busyOffer)
 	for index, tab in tabs do
 		local on = tab.name == chosen
 		local pictureOnly = bare and not on
-		used += if pictureOnly then height + 24 + 12 else wide(tab, 1)
+		local across = if pictureOnly then height + 24 + 12 else wide(tab, slack)
+		used += across
 		local button = Instance.new("TextButton")
 		button.Name = `Tab{tab.name}`
 		button.LayoutOrder = index
 		button.AutoButtonColor = true
-		button.AutomaticSize = Enum.AutomaticSize.X
-		button.Size = UDim2.fromOffset(0, height)
+		if fixed then
+			button.Size = UDim2.fromOffset(across - 12, height) -- the row's gap is the 12 left over
+		else
+			button.AutomaticSize = Enum.AutomaticSize.X
+			button.Size = UDim2.fromOffset(0, height)
+		end
 		button.Font = Kit.FONT
 		button.TextSize = s.tabText
 		button.Text = if pictureOnly then "" else tabWord(tab.name, pics)
