@@ -42,6 +42,7 @@ Do NOT load: server services beyond the controller the screen reads, other areas
 - **The dev-state gate** builds with every dev switch on, which normal CI does not; a new HUD button can overflow only there.
 - **The cloud gate draws text a little smaller than a real phone** (Studio at 667 x 375, issue 2483: tab words about 15% wider, rows a few px taller), so a window that fits by 2 px in the gate ran off the bottom in Studio. Leave real room, and measure words with about 1.2 on top before deciding they fit. The gate's `cardfit` check fails a card past the bottom; switch `windowRoom` trims the list of one that still is.
 - **The cloud gate cannot load asset images,** so a real picture renders blank; do not "fix" a blank that is a real id.
+- **An outlined card at the edge of a scroll list** has its stroke cut by the scroll (`strokeclip`), but only in the full gate run where an earlier scene changed the state; a `--scene` run alone passed (PR 2679, fixed in issue 2685 follow-up). Put the card in a holder with a few px of room on every side.
 - **"Code is too complex to typecheck"** in a big module after adding requires: move a block into a top-level helper.
 - **Cast `FindFirstChildOfClass` results** (`:: UIGradient?`) before setting properties.
 - **StyLua only from `games/clean-a-cat` with `--respect-ignores`** and only on your files; on all of `tools/cloudcheck` it rewrites shims.
