@@ -98,7 +98,7 @@ local function quietGui(item: Instance)
 	-- its owner may switch it on meanwhile: off again, and it gets that back at the end
 	table.insert(
 		watch,
-		item:GetPropertyChangedSignal("Enabled"):Connect(function()
+		(item :: any):GetPropertyChangedSignal("Enabled"):Connect(function()
 			if on and it.Enabled == true then
 				wanted[item] = true
 				it.Enabled = false
@@ -184,11 +184,12 @@ local function placeWindow(layer: Frame)
 	if box == nil then
 		return
 	end
-	if on and layer.Visible and moved[layer] == nil and layer.Parent ~= nil then
-		moved[layer] = layer.Parent :: Instance
+	local home: Instance? = moved[layer]
+	local parent: Instance? = layer.Parent
+	if on and layer.Visible and home == nil and parent ~= nil then
+		moved[layer] = parent
 		layer.Parent = box:FindFirstChild("Root")
-	elseif (not on or not layer.Visible) and moved[layer] ~= nil then
-		local home = moved[layer]
+	elseif (not on or not layer.Visible) and home ~= nil then
 		moved[layer] = nil
 		layer.Parent = home
 	end
@@ -409,11 +410,12 @@ function CameraMode.start(gui: PlayerGui, windows: { [string]: Frame }, openSett
 		end)
 	end
 	-- the switch going off ends camera mode at once
-	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. CameraMode.FLAG):Connect(function()
-		if not LiveFlags.isOn(CameraMode.FLAG) then
-			apply(false)
-		end
-	end)
+	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. CameraMode.FLAG)
+		:Connect(function()
+			if not LiveFlags.isOn(CameraMode.FLAG) then
+				apply(false)
+			end
+		end)
 end
 
 function CameraMode.set(want: boolean)
