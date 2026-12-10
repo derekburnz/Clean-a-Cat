@@ -125,6 +125,7 @@ function Dropdown.new(
 ): Dropdown
 	local options: { Option } = {}
 	local pickedId: string? = nil
+	local shownRows = DropdownRules.MAX_ROWS -- whole options the open list shows (set by place)
 	local width, height, textSize = 200, DropdownRules.ROW, 22
 
 	local button = Instance.new("TextButton")
@@ -176,7 +177,8 @@ function Dropdown.new(
 	layout.Padding = UDim.new(0, DropdownRules.GAP)
 	layout.Parent = list
 
-	local items: { [string]: { button: TextButton, gradient: UIGradient } } = {}
+	local items: { [string]: { slot: Frame, button: TextButton, gradient: UIGradient } } = {}
+	local order: { string } = {} -- option ids, top to bottom
 	local d: Dropdown
 
 	local function drawButton()
@@ -216,18 +218,22 @@ function Dropdown.new(
 
 	local function buildItems()
 		for _, item in items do
-			item.button:Destroy()
+			item.slot:Destroy()
 		end
 		table.clear(items)
+		table.clear(order)
 		local row = DropdownRules.ROW
 		for index, option in options do
+			-- each option sits in a see-through slot that keeps its place in the list while the option hides out of view
+			local slot = frame(option.id, list, LIST_Z + 1)
+			slot.LayoutOrder = index
+			slot.Size = UDim2.new(1, 0, 0, row)
 			local item = Instance.new("TextButton")
-			item.Name = option.id
+			item.Name = "Option"
 			item.Text = ""
 			item.AutoButtonColor = true
-			item.LayoutOrder = index
 			item.BackgroundColor3 = Kit.WHITE
-			item.Size = UDim2.new(1, 0, 0, row)
+			item.Size = UDim2.fromScale(1, 1)
 			item.ZIndex = LIST_Z + 1
 			item:SetAttribute("Says", option.text)
 			Kit.corner(item, UDim.new(0, 12))
@@ -246,19 +252,33 @@ function Dropdown.new(
 			text.Text = option.text
 			text.AnchorPoint = Vector2.new(0, 0.5)
 			text.Position = UDim2.new(0, left, 0.5, 0)
-			text.Size = UDim2.new(1, -left - 8, 0, textSize + 4)
+			text.Size = UDim2.new(1, -left - 8, 1, -8)
+			text.TextWrapped = true -- a long name takes two lines before it is cut short
 			text.TextSize = textSize
 			local id = option.id
 			item.Activated:Connect(function()
 				d.close()
 				onPick(id)
 			end)
-			item.Parent = list
-			items[id] = { button = item, gradient = g }
+			item.Parent = slot
+			items[id] = { slot = slot, button = item, gradient = g }
+			table.insert(order, id)
 		end
 		local shown = #options * row + math.max(0, #options - 1) * DropdownRules.GAP
 		list.CanvasSize = UDim2.fromOffset(0, shown + 2 * DropdownRules.PAD)
 		drawItems()
+	end
+
+	-- An option scrolled wholly out of the list's view hides, so nothing out of sight can take a tap or lie over the
+	-- window (the scroll clips it on a device; hiding also keeps the UI gate's picture checks true).
+	local function showInView()
+		local from = list.CanvasPosition.Y
+		local to = from + list.Size.Y.Offset
+		local step = DropdownRules.ROW + DropdownRules.GAP
+		for index, id in order do
+			local top = DropdownRules.PAD + (index - 1) * step
+			items[id].button.Visible = top < to and top + DropdownRules.ROW > from
+		end
 	end
 
 	local function place()
@@ -288,7 +308,11 @@ function Dropdown.new(
 		-- with the button's right edge and grows to the left, inside the window
 		local listW = math.min(math.max(width, DropdownRules.LIST_WIDTH), roomX - 16)
 		local x = math.clamp(right - listW, 8, math.max(8, roomX - 8 - listW))
-		local listH = math.min(DropdownRules.listHeight(#options), room)
+		-- as many whole options as the roomier side of the button holds, so the list never covers its own button
+		local space =
+			math.max(room - (top + height + DropdownRules.OFFSET), top - DropdownRules.OFFSET)
+		shownRows = DropdownRules.rowsShown(#options, space)
+		local listH = math.min(DropdownRules.listHeight(#options, space), room)
 		local y = DropdownRules.place(top, height, listH, room)
 		list.Position = UDim2.fromOffset(x, y)
 		list.Size = UDim2.fromOffset(listW, listH)
@@ -300,26 +324,24 @@ function Dropdown.new(
 		down.Rotation = if list.Visible then 180 else 0
 		if list.Visible then
 			place()
-			-- the picked option in view: in the middle of a list that scrolls, else the top
+			-- the picked option in view, a whole option at a time
 			local index = 0
 			for at, option in options do
 				if option.id == pickedId then
 					index = at
 				end
 			end
-			local step = DropdownRules.ROW + DropdownRules.GAP
-			local shown = list.Size.Y.Offset
-			local most = math.max(0, list.CanvasSize.Y.Offset - shown)
-			local y = if index > 0 then (index - 1) * step - (shown - DropdownRules.ROW) / 2 else 0
-			-- canvas numbers are on-screen pixels under a UIScale (ui CONTEXT, Known traps)
-			local scale = if height > 0 then button.AbsoluteSize.Y / height else 1
-			list.CanvasPosition = Vector2.new(0, math.clamp(y, 0, most) * scale)
+			local y = DropdownRules.scrollTo(#options, index, shownRows)
+			-- CanvasPosition is in the list's own unscaled px, like CanvasSize (BuildWindow does the same)
+			list.CanvasPosition = Vector2.new(0, y)
+			showInView()
 		end
 	end
 
 	button.Activated:Connect(function()
 		setOpen(not list.Visible)
 	end)
+	list:GetPropertyChangedSignal("CanvasPosition"):Connect(showInView)
 	sink.Activated:Connect(function()
 		setOpen(false)
 	end)
