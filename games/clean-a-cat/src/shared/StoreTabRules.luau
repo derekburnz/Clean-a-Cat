@@ -327,17 +327,20 @@ function StoreTabRules.packEntries(input: Input): { Entry }
 	local rows: { { key: string, price: number?, owned: boolean } } = input.packs or {}
 	for _, row in rows do
 		local pack = LooksPackRules.packOf(row.key)
-		if pack and (row.owned or (row.price ~= nil and row.price > 0)) then
-			table.insert(out, {
+		local owned: boolean = row.owned == true
+		local price: number? = if owned then nil else row.price
+		if pack and (owned or (price ~= nil and price > 0)) then
+			local entry: Entry = {
 				kind = "pack",
 				key = pack.key,
 				name = pack.name,
 				icon = pack.icon,
-				price = if row.owned then nil else row.price,
+				price = price,
 				was = nil,
-				owned = row.owned,
+				owned = owned,
 				wide = false,
-			})
+			}
+			table.insert(out, entry)
 		end
 	end
 	return ownedLast(out)
