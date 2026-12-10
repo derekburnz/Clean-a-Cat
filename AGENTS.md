@@ -18,7 +18,8 @@ The library was its own repo, `derekburnz/Clean-a-Cat-Library`, until 2026-12-08
 ## Read in this order, and nothing else
 1. This file.
 2. `library/_shared/rules.md`: rules every thread follows (owner, GitHub, prepush, switches, publish).
-3. Your area's `CONTEXT.md` from the table below. It names the skills and extra files for each kind of work in that area; read only the ones your issue needs.
+3. Your area's `CONTEXT.md` from the table below. It names the skills, tools and extra files for each kind of work in that area.
+4. Exactly what the issue's `Read first` and `Look skills` fields name, and nothing more. If a field is empty or names a skill that does not exist, look it up in `library/_shared/skills.md` (every skill, what it is for, which areas use it, how it loads) and fix the issue body.
 
 Every path is from this repo's root: library files start with `library/`, game files with `games/`, `docs/`, `assets/` or `.github/`. Skills are `.claude/skills/<name>/SKILL.md`. About 22 skills are listed to every thread; the rest are set to `name-only` in `.claude/settings.json` (`skillOverrides`): only their name is listed, and they load when a CONTEXT file or a person names them (`/name`). Some skills also load by themselves for the files you touch (`paths:` in their frontmatter). Videos and big pictures of the library are on a release, not in git: `library/MEDIA.md`. The cloud shared folder (pictures, videos, decisions page, references) is laid out in `library/coordinator/shared-folder-CLAUDE.md`.
 
@@ -49,12 +50,12 @@ An issue that spans areas goes to its first pipeline step (design, then build, t
 
 | Folder | What it holds |
 |---|---|
-| `library/_shared/` | rules every thread reads, Derek's ways, ids and secret names |
+| `library/_shared/` | rules every thread reads (`rules.md`), the skill lookup (`skills.md`), the code map, Derek's ways, ids and secret names |
 | `library/_templates/` | the task brief, the issue body, the lasting thread status file |
 | `library/areas/<area>/` | `CONTEXT.md` (the contract) plus that area's tools, references and past deliverables |
 | `library/coordinator/` | the coordinator guide, new project setup, game references |
 | `library/memory/` | word for word copy of project memory and instructions (Sync-Agent keeps it) |
-| `library/_tools/` | `python3 -I library/_tools/links.py . --skip docs games assets` checks every library link resolves; `media.sh` gets a folder's videos back |
+| `library/_tools/` | `python3 -I library/_tools/links.py . --skip docs games assets` checks every library link resolves; `python3 -I library/_tools/skills.py` checks every skill is routed in `skills.md` and every skill a guide names exists; `media.sh` gets a folder's videos back |
 | `library/MOVED.md` | old library paths (role folders, the old library repo) and where they went |
 | `library/MEDIA.md` | the library videos and big pictures kept on the release `library-media` |
 

@@ -1,6 +1,10 @@
 ---
 name: monetization-policy
 description: "Use when designing, building or reviewing anything that costs Robux or looks random or like gambling: odds shown, PolicyService, passes vs products, no dark patterns. Not for prices in design docs alone (gdd-onepager)."
+paths:
+  - "games/clean-a-cat/src/server/Services/PurchaseService.luau"
+  - "games/clean-a-cat/src/server/Services/CrateShopService.luau"
+  - "docs/design/clean-a-cat/products.md"
 ---
 
 # Monetization policy

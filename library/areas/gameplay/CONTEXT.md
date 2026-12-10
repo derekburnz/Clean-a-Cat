@@ -12,6 +12,9 @@ One job: build or fix one `gameplay` issue in Luau, server authoritative, behind
   - a client screen too: `library/areas/ui/CONTEXT.md` (and claim the UI part)
   - an engine API you have not used: `roblox-dev-skill`; DevForum MCP `check_api_health` and `search_bugs` (trial to 2026-12-15)
   - a release or rollback: `roblox-release-operations`
+  - controls, touch buttons, gamepad or cameras: `roblox-input`
+  - lag, frame drops, memory or network cost: `roblox-performance`
+  - analytics events in code: `roblox-analytics-liveops`
 
 Do NOT load: other areas' folders, `docs/growth/`, studio reports.
 

@@ -48,4 +48,23 @@ The shared folder `/mnt/project-files/` was reorganized by purpose. See `library
 | `Motion-FX-Agent/page-video-*` | `work/1798-page-video/` (`final/`, `drafts-*`, `takes-*`) |
 | `Motion-FX-Agent/video-tools/`, `Growth-Agent/story-kit/`, `*/tools/`, `Sync-Agent/studio-tools/` | `tools/video/`, `tools/story-kit/`, `tools/<area>/`, `tools/studio/` |
 | `Growth-Agent/playbooks/`, `Design-Agent/specs-2026-12-08/` | `notes/growth-playbooks/`, `notes/specs-2026-12-08/` |
-| `review-qa/upload-ids-*.txt`, `Review-QA-Agent/upload-ids-*` | `archive/review-qa/upload-ids-*.txt` |
+| `review-qa/upload-ids-*.txt`, `Review-QA-Agent/upload-ids-*`, `archive/review-qa/upload-ids-*.txt`, upload lists in `archive/model/` and `archive/gameplay/` | `notes/upload-ids/` (issue 2835) |
+
+## Shared folder tidy (2026-12-10, issue 2835)
+
+Loose files and area folders that crept back to the top level went to `work/<issue>-<name>/`:
+
+| Old path | New path |
+|---|---|
+| top-level `round2-*`, `all-shots-*`, `customers-numbered.png` | `work/1798-page-video/current/` (newest round 2 under plain names) |
+| top-level `cinematic-draft-*.mp4` | `work/1798-page-video/drafts-2026-12-10-round1/` |
+| top-level `page-video-brief-2026-12-10.md` | `work/1798-page-video/brief-2026-12-10.md` |
+| `review-qa/ui-nav-qa-2026-12-10/` | `work/2714-ui-nav-qa/` |
+| `ui/<name>-<issue>/`, `model/<issue>/`, `store-art/<issue>/`, `gameplay/<issue>-*` | `work/<issue>-<name>/` |
+| top-level HUD icon PNGs, `sheet.png`, `upload-list-2795.txt` | `work/2795-camera-sky-icons/` |
+
+Superseded page video drafts (draft A to C, compare clips, recut 1, the first numbered reel, the older round 2 copies) were deleted.
+
+## Library trim (2026-12-10, issue 2835)
+
+Removed, git history keeps them: memory history files under `library/memory/` that the memory index no longer links (only current memory is copied now), and Studio reports from before 2026-12-08 under `library/areas/sync/studio-reports/`. `library/memory/motion-hooks.md` is now `library/areas/motion-fx/motion-hooks.md`; `library/memory/derek-playtest-notes.md` is now `library/areas/design/derek-playtest-notes.md`. The skill lookup is `library/_shared/skills.md`.

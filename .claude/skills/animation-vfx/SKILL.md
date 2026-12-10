@@ -1,6 +1,11 @@
 ---
 name: animation-vfx
 description: "Use for any animation, tween, particle, glow, beam or highlight in the game: motion choice, rigs, playback, ownership and phone budgets. Not for sounds (audio-pipeline) or models (asset-pipeline). Deeper engine detail: the name-only skill roblox-characters-animation."
+paths:
+  - "games/clean-a-cat/src/client/Effects/**"
+  - "assets/clean-a-cat/anim/**"
+  - "assets/clean-a-cat/vfx/**"
+  - "docs/vfx/**"
 ---
 
 # Animation and VFX

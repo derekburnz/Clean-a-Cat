@@ -165,7 +165,7 @@ Icons.IMAGES = {
 	ShopBuildFishTank = "rbxassetid://102206964286819",
 	ShopBuildChandelier = "rbxassetid://88996364713452",
 	ShopBuildRugSet = "rbxassetid://71416731886622",
-	-- the catalogue's later rows (switches doorSign, rinser, towelRack, groomingRoom, cafeCorner, sunDeck; Model-Agent's
+	-- the catalogue's later rows (switches doorSign, rinser, towelRack, groomingRoom, cafeCorner; Model-Agent's
 	-- group uploads, run 46450933124)
 	-- the seats outside (switch waitSeats; upload run 47709891389)
 	ShopBuildWaitSeats1 = "rbxassetid://83928355723194",
@@ -190,7 +190,6 @@ Icons.IMAGES = {
 	ShopBuildTowelRack = "rbxassetid://105197892347977",
 	ShopBuildCafeCorner = "rbxassetid://114146956431280",
 	ShopBuildGroomingRoom = "rbxassetid://122784039223041",
-	ShopBuildSunDeck = "rbxassetid://121230234218412",
 	ShopToolBubbleSoap = "rbxassetid://130017740181643",
 	ShopToolProBrush = "rbxassetid://73568133107511",
 	ShopBowSilk = "rbxassetid://121705774267123", -- stood up, tails hanging (issue 2720); was 95988167326795
@@ -599,12 +598,6 @@ local STAND_INS: { [string]: StandIn } = {
 		bare = true,
 	},
 	ShopBuildCafeCorner = {
-		glyph = "🔨",
-		fill = Color3.fromHex("FFFFFF"),
-		round = true,
-		bare = true,
-	},
-	ShopBuildSunDeck = {
 		glyph = "🔨",
 		fill = Color3.fromHex("FFFFFF"),
 		round = true,

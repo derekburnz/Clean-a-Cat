@@ -1,6 +1,6 @@
 # Clean a Cat  (2026-11-25, Planning-Agent, status: agreed, built from the owner's plan answers)
 
-Built from Derek's 65 plan page answers, his chat decisions of 2026-11-22 to 2026-11-25 and nine playtests. His own words are kept in `library/memory/derek-playtest-notes.md`. Everything goes to the dev place first and nothing reaches the live game until he confirms it. Numbers go in `docs/design/clean-a-cat/tuning.md` (Design-Agent).
+Built from Derek's 65 plan page answers, his chat decisions of 2026-11-22 to 2026-11-25 and nine playtests. His own words are kept in `library/areas/design/derek-playtest-notes.md`. Everything goes to the dev place first and nothing reaches the live game until he confirms it. Numbers go in `docs/design/clean-a-cat/tuning.md` (Design-Agent).
 
 **Hook (one sentence):** dirty cats line up at your spa, you pick who is next, scrub each one clean by hand and find out which coat was hiding under the mud.
 

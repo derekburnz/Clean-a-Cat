@@ -7,8 +7,7 @@
 --           CatRules.shifted), speed (the Rinser, switch rinser: how much faster the hand rinse goes), wetTips (the
 --           Warm Towel Rack, switch towelRack: tips on a cat that needed drying, inside the tips cap) and rarePay (the
 --           Grooming Room, switch groomingRoom: a Rare or rarer cat's coins), refill (the Cat Cafe Corner, switch
---           cafeCorner: seconds sooner the next customer walks in, with its patience). The Rooftop Sun Deck (switch
---           sunDeck) filled the tip jar faster; with the jar gone (issue 2311) it is decor. Tiers of one group (the
+--           cafeCorner: seconds sooner the next customer walks in, with its patience). Tiers of one group (the
 --           Counter) count only the best one built. Totals are capped (TIPS_CAP,
 --           PATIENCE_CAP, Growth: stacked tips about 20%), so a build is always a nice extra, never needed.
 --   places: Model-Agent's CleanACat_Build_ models (PRs 1302 and 1325) and the plot spot attachments each one is
@@ -102,7 +101,6 @@ CatalogueRules.PERKS = table.freeze({
 		refill = 1,
 		say = "Customers come sooner and wait 10% longer",
 	}) :: Perk,
-	SunDeck = table.freeze({ say = "Looks nice" }) :: Perk, -- switch sunDeck; decor since the tip jar went (issue 2311)
 	-- the seats outside (switch waitSeats; Design-Agent on issue 1864): 2, 3 and 4 seats for waiting owners, tips
 	-- from the second on. With bigSteps every one gives 10% or more (BIG_PERKS) on top of BIG_TIPS_CAP (onTop).
 	WaitSeats1 = table.freeze({
@@ -238,7 +236,6 @@ CatalogueRules.PLACES = table.freeze({
 		spots = { "SpotGrooming" },
 	}) :: Place,
 	CafeCorner = table.freeze({ model = "CleanACat_Build_CafeCorner", spots = { "SpotCafe" } }) :: Place,
-	SunDeck = table.freeze({ model = "CleanACat_Build_SunDeck", spots = { "SpotSunDeck" } }) :: Place,
 	-- pivoted at the base's middle, front along the spot's look; each has Seat1.. attachments (WaitAreaRules)
 	WaitSeats1 = table.freeze({ model = "CleanACat_Build_WaitSeats1", spots = { "SpotWaitSeats" } }) :: Place,
 	WaitSeats2 = table.freeze({ model = "CleanACat_Build_WaitSeats2", spots = { "SpotWaitSeats" } }) :: Place,

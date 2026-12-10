@@ -24,7 +24,6 @@ return function()
 		"towelRack",
 		"groomingRoom",
 		"cafeCorner",
-		"sunDeck",
 		"catHotel",
 		"expansionDoor",
 	}
