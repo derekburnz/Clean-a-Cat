@@ -215,8 +215,11 @@ Icons.IMAGES = {
 	OutfitScarf = "rbxassetid://105603857302896",
 	OutfitTopHat = "rbxassetid://110183630410985",
 	-- (looksPacks, issue 2361) the looks packs' pictures, group uploads of 2026-12-10 (Review-QA); ThemeDisco,
-	-- ThemeRoyal, OutfitTiara and ShopPackRoyal are being redrawn and draw their stand-ins until then
+	-- ThemeRoyal and ShopPackRoyal redrawn in PR 2701; OutfitTiara draws its stand-in until its redraw is uploaded
 	ShopPackStylish = "rbxassetid://95850096904560",
+	ShopPackRoyal = "rbxassetid://90527580665050",
+	ThemeDisco = "rbxassetid://104909671314119",
+	ThemeRoyal = "rbxassetid://122871625810798",
 	OutfitCoolCap = "rbxassetid://131256181439633",
 	OutfitGoldChain = "rbxassetid://131660449949339",
 	OutfitPearlCollar = "rbxassetid://135095688036331",
