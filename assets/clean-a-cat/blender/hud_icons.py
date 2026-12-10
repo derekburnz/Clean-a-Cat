@@ -1280,7 +1280,141 @@ def supply_bomb(mat):
     return _fin(b, "SupplyBomb", mat)
 
 
+# --- camera mode (#2795): the Time of day choices and the Zoom row in Settings, which drew emoji (PR 2794) ---
+# A child picks the sky by picture alone, so each time is its own colour and shape: Sun a whole gold sun, Dusk an
+# orange sun half sunk behind a flat lilac horizon, Moon a butter crescent on its own, Auto the day and night badge with two
+# arrows turning round it, Zoom a magnifier with a plus.
+
+def _strip(b, outer, inner, y, depth, swatch):
+    """A curved band as quads between two lines of (x, z) points, each quad its own small prism, for a shape no
+    one centre can see all of (a crescent, an arc)."""
+    for i in range(len(outer) - 1):
+        quad = [outer[i], outer[i + 1], inner[i + 1], inner[i]]
+        cx = sum(p[0] for p in quad) / 4
+        cz = sum(p[1] for p in quad) / 4
+        pts = [(x - cx, z - cz) for x, z in quad]
+        if (pts[1][0] - pts[0][0]) * (pts[2][1] - pts[0][1]) - (pts[1][1] - pts[0][1]) * (pts[2][0] - pts[0][0]) < 0:
+            pts.reverse()                          # counter-clockwise for the prism
+        b.prism((cx, y, cz), pts, depth, swatch, rot=X)
+
+
+def _arc(cx, cz, r, a0, a1, n):
+    return [(cx + r * math.cos(math.radians(a0 + (a1 - a0) * i / n)),
+             cz + r * math.sin(math.radians(a0 + (a1 - a0) * i / n))) for i in range(n + 1)]
+
+
+def _sun(b, x, y, z, r, rays=8, face="coat_star", ray="eye_amber", depth=0.4, ray_len=0.5, glint=True):
+    """A round sun: a fat disc, a paler face set into it and `rays` short fat rays around it."""
+    b.cyl((x, y, z), r, depth, face, segments=32, rot=X)
+    b.cyl((x, y - depth / 2 - 0.02, z), r * 0.74, 0.05, "coat_star_light", segments=28, bevel=False, rot=X)
+    for i in range(rays):
+        a = math.radians(90 + 360 * i / rays)
+        d = r + 0.14 + ray_len / 2
+        rp = Matrix.Rotation(math.radians(90), 3, "X") @ Matrix.Rotation(a - math.radians(90), 3, "Z")
+        b.prism((x + d * math.cos(a), y + 0.06, z + d * math.sin(a)),
+                [(-0.2 * r, -ray_len / 2), (0.2 * r, -ray_len / 2), (0.07 * r, ray_len / 2), (-0.07 * r, ray_len / 2)],
+                depth * 0.7, ray, bevel=True, rot=rp)
+    if glint:
+        b.cyl((x - 0.4 * r, y - depth / 2 - 0.05, z + 0.4 * r), 0.14 * r, 0.03, "foam", segments=12, bevel=False,
+              rot=X, scale=(1.5, 1, 1))
+
+
+def _moon(b, x, y, z, r, depth, swatch="pastel_butter", n=20):
+    """A fat crescent, horns to the right: the space between the full circle and a circle set off to the right. The
+    horns stop a little short of where the circles cross, so no quad is a sliver (slivers rendered dark)."""
+    off, ri = 0.5 * r, 0.86 * r
+    horn = math.degrees(math.acos((r * r - ri * ri + off * off) / (2 * off * r))) + 7   # past where the circles cross
+    outer, inner = [], []
+    for i in range(n + 1):                         # from the top horn round the left to the bottom horn
+        a = math.radians(horn + (360 - 2 * horn) * i / n)
+        ox, oz = r * math.cos(a), r * math.sin(a)
+        outer.append((x + ox, z + oz))
+        # the inner edge: the offset circle's left side at the same height, never past the outer circle's right
+        right = math.sqrt(max(r * r - oz * oz, 0.0))
+        ix = off - math.sqrt(ri * ri - oz * oz) if abs(oz) < ri else right
+        inner.append((x + min(ix, right), z + oz))
+    _strip(b, outer, inner, y, depth, swatch)
+
+
+def sky_sun(mat):
+    """Day: a fat gold sun with eight rays and a glint. No face, so it is a sun and not a flower."""
+    b = Builder()
+    _sun(b, 0, 0, 0, 1.0, rays=8, ray_len=0.55)
+    return _fin(b, "Sun", mat)
+
+
+def sky_dusk(mat):
+    """Dusk: an orange sun half sunk behind a flat lilac horizon, its upper rays still out, and its glow in two
+    pale streaks on the horizon. Flat, not hills: round hills under a sun read as clouds (cloudy, not evening)."""
+    b = Builder()
+    r = 0.95
+    b.cyl((0, 0.1, 0.0), r, 0.36, "fur_marmalade", segments=32, rot=X)                   # the low sun
+    b.cyl((0, -0.1, 0.0), r * 0.72, 0.05, "lamp_warm", segments=28, bevel=False, rot=X)
+    for deg in (25, 60, 90, 120, 155):                                                   # its upper rays
+        a = math.radians(deg)
+        rp = Matrix.Rotation(math.radians(90), 3, "X") @ Matrix.Rotation(a - math.radians(90), 3, "Z")
+        d = r + 0.42
+        b.prism((d * math.cos(a), 0.14, d * math.sin(a)), [(-0.17, -0.24), (0.17, -0.24), (0.06, 0.24), (-0.06, 0.24)],
+                0.26, "eye_copper", bevel=True, rot=rp)
+    b.box((0, -0.3, -0.5), (3.3, 0.5, 1.0), "velvet_lilac")                             # the horizon, flat across
+    b.box((0, -0.58, -0.12), (3.0, 0.06, 0.16), "coat_lilac", bevel=False)               # its light top edge
+    b.box((-0.5, -0.58, -0.5), (1.4, 0.06, 0.12), "coat_lilac", bevel=False)             # and the sun's glow on it
+    b.box((0.4, -0.58, -0.76), (0.9, 0.06, 0.1), "coat_lilac", bevel=False)
+    return _fin(b, "Dusk", mat)
+
+
+def sky_moon(mat):
+    """Night: a butter crescent and two little gold stars by its horns."""
+    b = Builder()
+    _moon(b, 0, 0, 0, 1.2, 0.42)
+    b.star((0.85, -0.05, 0.62), 0.34, 0.15, 0.22, "coat_star", rot=X)
+    b.star((1.1, -0.05, -0.32), 0.22, 0.1, 0.18, "coat_star", rot=X)
+    return _fin(b, "Moon", mat)
+
+
+def sky_auto(mat):
+    """Auto: day and night take turns. A round badge, its upper left a day sky with a small sun and its lower right a
+    night sky with a small moon, and two fat mint arrows chasing each other round its rim."""
+    b = Builder()
+    r = 1.0
+    day = [(0, 0)] + _arc(0, 0, r, 45, 225, 16)
+    b.prism((0, 0, 0), [(x, z) for x, z in day[1:]], 0.3, "spa_sky", rot=X)              # the day half
+    night = _arc(0, 0, r, 225, 405, 16)
+    b.prism((0, 0.0, 0), night, 0.3, "galaxy_blue", rot=X)                                # the night half
+    _sun(b, -0.38, -0.2, 0.36, 0.26, rays=8, depth=0.14, ray_len=0.16, glint=False)
+    _moon(b, 0.42, -0.2, -0.36, 0.34, 0.14, n=10)
+    for start in (100, 280):                                                              # the two arrows
+        _strip(b, _arc(0, 0, 1.42, start - 125, start, 14), _arc(0, 0, 1.12, start - 125, start, 14), -0.05, 0.3,
+               "bow_mint")
+        a = math.radians(start)
+        tip = math.radians(start + 30)
+        head = [(1.62 * math.cos(a), 1.62 * math.sin(a)), (1.27 * math.cos(tip), 1.27 * math.sin(tip)),
+                (0.92 * math.cos(a), 0.92 * math.sin(a))]
+        cx, cz = sum(p[0] for p in head) / 3, sum(p[1] for p in head) / 3
+        b.prism((cx, -0.05, cz), [(px - cx, pz - cz) for px, pz in head], 0.3, "bow_mint", rot=X)
+    return _fin(b, "SkyAuto", mat)
+
+
+def zoom(mat):
+    """Zoom: a magnifier, a fat sky blue rim round pale glass with a cream plus, and a wooden handle down to the right."""
+    b, k = Builder(), Builder()
+    b.ring((-0.25, 0, 0.25), 1.0, 0.3, 0.4, "bow_sky", segments=32, rot=X)                # the rim
+    b.cyl((-0.25, 0.04, 0.25), 0.74, 0.16, "pastel_sky", segments=32, bevel=False, rot=X)  # the glass
+    b.box((-0.25, -0.1, 0.25), (0.8, 0.08, 0.22), "spa_cream", bevel=False)               # the plus, its bars at
+    b.box((-0.25, -0.13, 0.25), (0.22, 0.08, 0.8), "spa_cream", bevel=False)              # two depths (no shared face)
+    b.cyl((-0.62, -0.1, 0.62), 0.11, 0.03, "foam", segments=12, bevel=False, rot=X, scale=(1.5, 1, 1))
+    lean = Matrix.Rotation(math.radians(-45), 3, "Y")
+    b.box((0.72, 0, -0.72), (0.34, 0.34, 0.4), "spa_cream", rot=lean)                    # the collar
+    b.box((1.12, 0, -1.12), (0.42, 0.42, 0.86), "caramel_wood", rot=lean)                # the handle
+    return _fin(b, "Zoom", mat)
+
+
 BUILDERS = {                                       # name -> (builder, (yaw, pitch)[, outline px])
+    "Sun": (sky_sun, (-10.0, 6.0)),                  # camera mode's Time of day and Zoom rows (#2795)
+    "Dusk": (sky_dusk, (-10.0, 6.0)),
+    "Moon": (sky_moon, (-10.0, 6.0)),
+    "SkyAuto": (sky_auto, (-10.0, 6.0)),
+    "Zoom": (zoom, (-14.0, 8.0)),
     "Index": (index, (22.0, 12.0)),
     "Settings": (settings, (-16.0, 8.0)),
     "Tools": (tools, (-24.0, 20.0)),
