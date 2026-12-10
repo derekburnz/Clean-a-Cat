@@ -979,7 +979,6 @@ local state = setmetatable({}, { __mode = "k" })
 local Instance = {}
 local InstanceMT = { __type = "Instance" }
 local methods = {}
-local registry = {} -- every instance ever made, in creation order (for tags)
 local tagged = {} -- tag -> { [instance]: true }
 
 local function newInstance(className)
@@ -1005,7 +1004,6 @@ local function newInstance(className)
 	elseif className == "Attachment" or className == "Bone" then
 		s.props.CFrame = CFrame.identity
 	end
-	table.insert(registry, self)
 	return self
 end
 

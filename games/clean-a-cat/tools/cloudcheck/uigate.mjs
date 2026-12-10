@@ -75,6 +75,9 @@ const sceneFiles = fs.existsSync(sceneFolder)
 // scene was 45% of the gate's time (2026-12-06: 82 of 180 s for the phone alone). It now runs only once the heap has
 // grown GC_ROOM_MB past what the last collection left, about one scene in forty; the heap peaks under 800 MB (the
 // run with no collection at all died past 24 minutes of scenes) and the scenes come out byte for byte the same. UIGATE_GC_ROOM_MB=0 collects after every scene again.
+// (issue 2745) That peak was a leak: destroyed windows kept their connections, so nothing closed was ever freed and
+// a dev-state size climbed about 5 MB a scene (3.9 GB by its 594th scene, a06dev died at the ceiling). Since
+// Destroy drops them (ui-shim.luau), the heap stays near 410 MB for the whole run.
 const GC_ROOM_MB = Number(process.env.UIGATE_GC_ROOM_MB ?? 256);
 let heapAfterCollect = 0;
 function collect(lua, name) {
@@ -415,7 +418,7 @@ function parseArgs(argv) {
     else if (arg === '--jobs') out.jobs = argv[++i]; // how many sizes run at once
     else if (arg === '--merge') out.merge = argv[++i]; // check the scenes every --save shard wrote to this folder
     else if (arg === '--help' || arg === '-h') {
-      console.log('usage: node uigate.mjs [--out dir] [--devices] [--tablets] [--devstate] [--profile desktop|laptop|phone|phonecomfort|tablet|smallphone|console|a06|ipadmini|ipad43|ipadpro|tab1610|fire7|phonedev|smallphonedev] [--scene Name] [--flag menuFamily] [--update-baseline] [--verbose]');
+      console.log('usage: node uigate.mjs [--out dir] [--devices] [--tablets] [--devstate] [--profile desktop|laptop|phone|phonecomfort|tablet|smallphone|console|a06|ipadmini|ipad43|ipadpro|tab1610|fire7|phonedev|smallphonedev|a06dev|ipadminidev] [--scene Name] [--flag menuFamily] [--update-baseline] [--verbose]');
       process.exit(0);
     } else throw new Error(`unknown argument ${arg}`);
   }

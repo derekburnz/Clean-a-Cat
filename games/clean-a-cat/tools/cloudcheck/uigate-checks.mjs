@@ -42,6 +42,10 @@ export const DEVSTATE_PROFILES = [
   { name: 'phonedev', width: 844, height: 390, touch: true, inset: 58, devState: true },
   { name: 'smallphonedev', width: 667, height: 375, touch: true, inset: 58, devState: true },
   { name: 'smallphone', width: 667, height: 375, touch: true, inset: 58 },
+  // (issue 2745) the shortest phone (a Galaxy A06's game view, as a06 above) and the smallest iPad (as ipadmini below)
+  // in dev's switch state: the #2714 QA pass found windows running off both that no other size saw
+  { name: 'a06dev', width: 705, height: 338, touch: true, inset: 58, devState: true },
+  { name: 'ipadminidev', width: 1133, height: 744, touch: true, inset: 58, devState: true },
 ];
 
 // Tablets (players on tablets can leave sooner than on phones), run on their own with --tablets. The

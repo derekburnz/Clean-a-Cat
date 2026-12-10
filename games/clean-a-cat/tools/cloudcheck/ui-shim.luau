@@ -1833,6 +1833,13 @@ function methods.Destroy(self)
 		fire(events.Destroying)
 	end
 	subDirty[self] = nil
+	-- (issue 2745) Roblox disconnects an instance's connections when it is destroyed. Here they hung on in the weak
+	-- tables: Luau's weak keys are not ephemerons, so a handler that names its own instance kept every closed window
+	-- alive, and the gate's heap grew about 5 MB a scene until the dev sizes hit the wasm's 4 GB ceiling.
+	eventSignals[self] = nil
+	propSignals[self] = nil
+	attrSignals[self] = nil
+	computedWatch[self] = nil
 end
 function methods.WaitForChild(self, name, timeout)
 	local child = I.findChild(self, name)

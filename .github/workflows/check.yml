@@ -344,7 +344,8 @@ jobs:
   # The UI gate, one or two screen sizes per machine. A size builds every scene in a process of its own and is
   # checked against its own baseline keys, so the machines together check exactly what one run of every size checks
   # (uigate.mjs, --sizes). The two sizes in dev's switch state (issue 1465: every switch dev has on at once) take
-  # about twice as long as the others, so each has a machine to itself.
+  # about twice as long as the others, so each has a machine to itself (issue 2745 added the shortest phone and the
+  # iPad mini in that state, about 20 minutes each, side by side with the rest: the nightly run takes no longer).
   ui:
     name: UI gate, ${{ matrix.machine.name }}
     needs: plan
@@ -363,6 +364,8 @@ jobs:
           - { id: small, name: 'Fire tablet and small phone', sizes: 'fire7,smallphone' }
           - { id: phonedev, name: "phone in dev's switch state", sizes: 'phonedev' }
           - { id: smallphonedev, name: "small phone in dev's switch state", sizes: 'smallphonedev' }
+          - { id: a06dev, name: "shortest phone in dev's switch state", sizes: 'a06dev' }
+          - { id: ipadminidev, name: "iPad mini in dev's switch state", sizes: 'ipadminidev' }
           - { id: notchphone, name: 'phone with a notch', sizes: 'notchphone' }
           - { id: console, name: 'console on a TV', sizes: 'console' }
           # sizes-end
