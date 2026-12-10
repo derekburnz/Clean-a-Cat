@@ -133101,16 +133101,16 @@
    "CleanACat_Theme_Disco_Decor",
    "CleanACat_Theme_Disco_Glow"
   ],
-  "triangles": 2176,
+  "triangles": 1960,
   "budget": 2600,
-  "parts": 122,
+  "parts": 132,
   "size_studs": {
-   "x": 36.06,
+   "x": 36.0,
    "y": 11.28,
    "z": 6.97
   },
   "size_roblox": [
-   36.06,
+   36.0,
    6.97,
    11.28
   ],
@@ -133128,17 +133128,18 @@
     "pivot off the floor": 1
    },
    "checks": {
-    "budget": "2176/2600 tris",
+    "budget": "1960/2600 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "1396 faces on swatch centers",
+    "uv": "1244 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=5.68 (want 0)",
     "centered": "footprint center x=0.00 y=0.00",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
    }
-  }
+  },
+  "preview": "docs/concepts/clean-a-cat/previews/CleanACat_Theme_Disco.png"
  },
  {
   "name": "CleanACat_Theme_Lilac",
@@ -133293,16 +133294,16 @@
    "CleanACat_Theme_Royal_Decor",
    "CleanACat_Theme_Royal_Glow"
   ],
-  "triangles": 2594,
+  "triangles": 2378,
   "budget": 2600,
-  "parts": 144,
+  "parts": 154,
   "size_studs": {
-   "x": 36.06,
+   "x": 36.0,
    "y": 11.28,
    "z": 6.97
   },
   "size_roblox": [
-   36.06,
+   36.0,
    6.97,
    11.28
   ],
@@ -133320,17 +133321,18 @@
     "pivot off the floor": 1
    },
    "checks": {
-    "budget": "2594/2600 tris",
+    "budget": "2378/2600 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "1687 faces on swatch centers",
+    "uv": "1535 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=5.68 (want 0)",
     "centered": "footprint center x=0.00 y=0.00",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
    }
-  }
+  },
+  "preview": "docs/concepts/clean-a-cat/previews/CleanACat_Theme_Royal.png"
  },
  {
   "name": "CleanACat_Tool_Brush",
@@ -135626,40 +135628,39 @@
   "objects": [
    "CleanACat_Outfit_Tiara"
   ],
-  "triangles": 370,
+  "triangles": 444,
   "budget": 1500,
-  "parts": 33,
+  "parts": 87,
   "size_studs": {
-   "x": 0.67,
-   "y": 0.7,
-   "z": 0.39
+   "x": 0.6,
+   "y": 0.64,
+   "z": 0.45
   },
   "size_roblox": [
-   0.67,
-   0.39,
-   0.7
+   0.6,
+   0.45,
+   0.64
   ],
   "pivot": "base center (floor contact)",
   "front": "-Z in Roblox, the LookVector (Blender -Y)",
   "gates": {
    "pass": true,
    "failed": [],
-   "warnings": [
-    "centered"
-   ],
+   "warnings": [],
    "qa_accepted": {},
    "checks": {
-    "budget": "370/1500 tris",
+    "budget": "444/1500 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "233 faces on swatch centers",
+    "uv": "289 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=0.00 (want 0)",
-    "centered": "footprint center x=0.00 y=-0.05",
+    "centered": "footprint center x=0.00 y=-0.02",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
    }
-  }
+  },
+  "preview": "docs/concepts/clean-a-cat/previews/CleanACat_Outfit_Tiara.png"
  },
  {
   "name": "CleanACat_Pet_Jingle",

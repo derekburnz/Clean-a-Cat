@@ -16,7 +16,7 @@ Each holds, in its three colours:
   - a rail under the ceiling down the room's middle (the one part that collides, as the Chandelier's plate does)
   - two bunting lines across the room over the middle, corner to corner, with a triangular flag at each knot
   - five round paper lanterns hung from the rail, lit inside
-  - a cloth banner high on each side wall, with a scalloped bottom edge and a paw in the middle
+  - a cloth banner high on each side wall, with a scalloped bottom edge and a paw in the middle (a pack theme: a star)
 
 No words anywhere: a theme is told by its colours and its shapes, so a young player reads it from a picture.
 
@@ -88,7 +88,25 @@ def _lantern(b, g, at, cloth, trim, light):
     g.sphere((x, y, z), r * 0.52, light, segments=8, rings=4)
 
 
-def _banner(b, g, side, cloth, trim, light):
+STAR_UP = Matrix.Rotation(math.pi / 2, 3, "Z") @ Matrix.Rotation(math.pi / 2, 3, "X")   # a star on a wall facing +-X
+
+
+def _emblem(b, x, paw_z, trim, name):
+    """The banner's emblem: a paw, or (#2361) for a pack theme a big star, since a paw seen from the side read as a
+    footprint in the shop picture."""
+    if name in PACKS:
+        b.star((x, 0.0, paw_z + 0.22), 0.78, 0.36, 0.18, trim, rot=STAR_UP)
+        return
+    flat = (math.radians(90), "Y")
+    b.cyl((x, 0.0, paw_z), 0.46, 0.18, trim, segments=10, bevel=False, rot=flat, scale=(1.0, 0.86, 1.0))
+    for i in range(4):                             # four toes over the pad
+        a = math.radians(-54 + 36 * i)
+        # neighbouring toes touch, so each is a hair thicker than the last: no two faces end up in one plane
+        b.cyl((x, -0.72 * math.sin(a), paw_z + 0.56 + 0.1 * math.cos(a)), 0.2, 0.18 + 0.02 * i, trim,
+              segments=8, bevel=False, rot=flat)
+
+
+def _banner(b, g, side, cloth, trim, light, name=""):
     """A cloth banner high on one side wall: a post down from the rail, a rail, the cloth, scallops and a paw."""
     wall = X1 if side > 0 else X0
     face = wall - side * 0.09                      # 0.09 off the wall, so the wallpaper stays behind it
@@ -103,13 +121,7 @@ def _banner(b, g, side, cloth, trim, light):
         u = -BANNER_W / 2 + BANNER_W * (i + 0.5) / 4
         b.cyl((face, u, BANNER_TOP - 0.1 - BANNER_H), BANNER_W / 8, 0.16, cloth, segments=8, bevel=False,
               rot=flat)
-    paw_z = BANNER_TOP - 0.1 - BANNER_H / 2 - 0.1
-    b.cyl((face, 0.0, paw_z), 0.46, 0.18, trim, segments=10, bevel=False, rot=flat, scale=(1.0, 0.86, 1.0))
-    for i in range(4):                             # four toes over the pad
-        a = math.radians(-54 + 36 * i)
-        # neighbouring toes touch, so each is a hair thicker than the last: no two faces end up in one plane
-        b.cyl((face, -0.72 * math.sin(a), paw_z + 0.56 + 0.1 * math.cos(a)), 0.2, 0.18 + 0.02 * i, trim,
-              segments=8, bevel=False, rot=flat)
+    _emblem(b, face, BANNER_TOP - 0.1 - BANNER_H / 2 - 0.1, trim, name)
     # the rail glows along its length, so the banner is lit without anything covering the paw
     g.cyl((face - side * 0.05, 0.0, BANNER_TOP), 0.1, BANNER_W + 0.9, light, segments=8, bevel=False,
           rot=(math.radians(90), "X"))
@@ -183,7 +195,7 @@ def build_theme(name, mat):
             continue
         _lantern(d, g, ((i - 2) * 6.4, 0.0, LANTERN_Z), cloth, trim, light)
     for side in (1, -1):
-        _banner(d, g, side, cloth, trim, light)
+        _banner(d, g, side, cloth, trim, light, name)
     return [_tris(b.finalize(PREFIX + name, mat)), _tris(d.finalize(PREFIX + name + "_Decor", mat)),
             _tris(g.finalize(PREFIX + name + "_Glow", mat))]
 
@@ -216,13 +228,7 @@ def build_card(name, mat):
         u = -BANNER_W / 2 + BANNER_W * (i + 0.5) / 4
         b.cyl((bx, u, top - 0.1 - BANNER_H), BANNER_W / 8, 0.16, cloth, segments=8, bevel=False,
               rot=(math.radians(90), "Y"))
-    paw_z = top - 0.1 - BANNER_H / 2 - 0.1
-    b.cyl((bx, 0.0, paw_z), 0.46, 0.18, trim, segments=10, bevel=False, rot=(math.radians(90), "Y"),
-          scale=(1.0, 0.86, 1.0))
-    for i in range(4):
-        a = math.radians(-54 + 36 * i)
-        b.cyl((bx, -0.72 * math.sin(a), paw_z + 0.56 + 0.1 * math.cos(a)), 0.2, 0.18 + 0.02 * i, trim,
-              segments=8, bevel=False, rot=(math.radians(90), "Y"))
+    _emblem(b, bx, top - 0.1 - BANNER_H / 2 - 0.1, trim, name)
     return [b.finalize(PREFIX + name + "_Card", mat), g.finalize(PREFIX + name + "_Card_Glow", mat)]
 
 

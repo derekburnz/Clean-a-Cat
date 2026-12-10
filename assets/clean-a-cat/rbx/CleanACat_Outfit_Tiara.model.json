@@ -17,8 +17,8 @@
      "CFrame": {
       "position": [
        0.0,
-       0.11,
-       -0.335
+       0.21,
+       -0.305
       ],
       "orientation": [
        [
@@ -40,9 +40,9 @@
      }
     },
     "Size": [
-     0.14,
-     0.14,
-     0.14
+     0.11,
+     0.132,
+     0.066
     ],
     "Color": [
      0.5569,
@@ -56,13 +56,12 @@
     "CastShadow": false,
     "TopSurface": "Smooth",
     "BottomSurface": "Smooth",
-    "Shape": "Ball",
     "PivotOffset": {
      "CFrame": {
       "position": [
        0.0,
-       -0.11,
-       0.335
+       -0.21,
+       0.305
       ],
       "orientation": [
        [
@@ -89,6 +88,13 @@
    },
    "children": [
     {
+     "name": "Mesh",
+     "className": "SpecialMesh",
+     "properties": {
+      "MeshType": "Sphere"
+     }
+    },
+    {
      "name": "OutfitSlot",
      "className": "Attachment",
      "properties": {
@@ -96,8 +102,8 @@
        "CFrame": {
         "position": [
          0.0,
-         -0.11,
-         0.335
+         -0.21,
+         0.305
         ],
         "orientation": [
          [
@@ -712,20 +718,20 @@
   },
   {
    "name": "CleanACat_Outfit_Tiara",
-   "className": "Part",
+   "className": "WedgePart",
    "properties": {
     "CFrame": {
      "CFrame": {
       "position": [
-       0.2696,
-       0.1,
-       -0.1315
+       0.2387,
+       0.055,
+       -0.1411
       ],
       "orientation": [
        [
-        -0.3256,
+        -0.788,
         0.0,
-        -0.9455
+        -0.6157
        ],
        [
         0.0,
@@ -733,17 +739,3398 @@
         0.0
        ],
        [
-        0.9455,
+        0.6157,
         0.0,
-        -0.3256
+        -0.788
        ]
       ]
      }
     },
     "Size": [
-     0.0833,
-     0.04,
-     0.0833
+     0.035,
+     0.03,
+     0.0715
+    ],
+    "Color": [
+     0.8039,
+     0.8235,
+     0.8549
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_Tiara",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.1947,
+       0.055,
+       -0.1975
+      ],
+      "orientation": [
+       [
+        0.788,
+        0.0,
+        0.6157
+       ],
+       [
+        0.0,
+        1.0,
+        0.0
+       ],
+       [
+        -0.6157,
+        0.0,
+        0.788
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.035,
+     0.03,
+     0.0715
+    ],
+    "Color": [
+     0.8039,
+     0.8235,
+     0.8549
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_Tiara",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.1947,
+       0.055,
+       -0.1975
+      ],
+      "orientation": [
+       [
+        -0.788,
+        0.6091,
+        0.0899
+       ],
+       [
+        0.0,
+        -0.1461,
+        0.9893
+       ],
+       [
+        0.6157,
+        0.7796,
+        0.1151
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.035,
+     0.0663,
+     0.0401
+    ],
+    "Color": [
+     0.8039,
+     0.8235,
+     0.8549
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_Tiara",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.1995,
+       0.1082,
+       -0.1913
+      ],
+      "orientation": [
+       [
+        0.788,
+        0.6091,
+        -0.0899
+       ],
+       [
+        0.0,
+        -0.1461,
+        -0.9893
+       ],
+       [
+        -0.6157,
+        0.7796,
+        -0.1151
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.035,
+     0.0663,
+     0.0675
+    ],
+    "Color": [
+     0.8039,
+     0.8235,
+     0.8549
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_Tiara",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.1995,
+       0.1082,
+       -0.1913
+      ],
+      "orientation": [
+       [
+        0.788,
+        -0.6085,
+        -0.0936
+       ],
+       [
+        0.0,
+        -0.1521,
+        0.9884
+       ],
+       [
+        -0.6157,
+        -0.7788,
+        -0.1198
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.035,
+     0.0435,
+     0.0841
+    ],
+    "Color": [
+     0.8039,
+     0.8235,
+     0.8549
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_Tiara",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.1929,
+       0.1779,
+       -0.1997
+      ],
+      "orientation": [
+       [
+        -0.788,
+        -0.6085,
+        0.0936
+       ],
+       [
+        0.0,
+        -0.1521,
+        -0.9884
+       ],
+       [
+        0.6157,
+        -0.7788,
+        0.1198
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.035,
+     0.0435,
+     0.057
+    ],
+    "Color": [
+     0.8039,
+     0.8235,
+     0.8549
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_Tiara",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.2101,
+       0.1397,
+       -0.1778
+      ],
+      "orientation": [
+       [
+        0.788,
+        -0.6157,
+        0.0
+       ],
+       [
+        0.0,
+        0.0,
+        1.0
+       ],
+       [
+        -0.6157,
+        -0.788,
+        0.0
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.035,
+     0.0214,
+     0.1394
+    ],
+    "Color": [
+     0.8039,
+     0.8235,
+     0.8549
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_Tiara",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.2101,
+       0.2247,
+       -0.1778
+      ],
+      "orientation": [
+       [
+        -0.788,
+        -0.6157,
+        0.0
+       ],
+       [
+        0.0,
+        0.0,
+        -1.0
+       ],
+       [
+        0.6157,
+        -0.788,
+        0.0
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.035,
+     0.0214,
+     0.0306
+    ],
+    "Color": [
+     0.8039,
+     0.8235,
+     0.8549
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_Tiara",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.2233,
+       0.2247,
+       -0.1609
+      ],
+      "orientation": [
+       [
+        0.788,
+        0.6157,
+        0.0
+       ],
+       [
+        0.0,
+        0.0,
+        -1.0
+       ],
+       [
+        -0.6157,
+        0.788,
+        0.0
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.035,
+     0.0214,
+     0.0306
+    ],
+    "Color": [
+     0.8039,
+     0.8235,
+     0.8549
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_Tiara",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.2233,
+       0.1397,
+       -0.1609
+      ],
+      "orientation": [
+       [
+        -0.788,
+        0.6157,
+        0.0
+       ],
+       [
+        0.0,
+        0.0,
+        1.0
+       ],
+       [
+        0.6157,
+        0.788,
+        0.0
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.035,
+     0.0214,
+     0.1394
+    ],
+    "Color": [
+     0.8039,
+     0.8235,
+     0.8549
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_Tiara",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.2405,
+       0.1779,
+       -0.1389
+      ],
+      "orientation": [
+       [
+        0.788,
+        0.6085,
+        -0.0936
+       ],
+       [
+        0.0,
+        -0.1521,
+        -0.9884
+       ],
+       [
+        -0.6157,
+        0.7788,
+        -0.1198
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.035,
+     0.0435,
+     0.057
+    ],
+    "Color": [
+     0.8039,
+     0.8235,
+     0.8549
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_Tiara",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.2339,
+       0.1082,
+       -0.1473
+      ],
+      "orientation": [
+       [
+        -0.788,
+        0.6085,
+        0.0936
+       ],
+       [
+        0.0,
+        -0.1521,
+        0.9884
+       ],
+       [
+        0.6157,
+        0.7788,
+        0.1198
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.035,
+     0.0435,
+     0.0841
+    ],
+    "Color": [
+     0.8039,
+     0.8235,
+     0.8549
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_Tiara",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.2339,
+       0.1082,
+       -0.1473
+      ],
+      "orientation": [
+       [
+        -0.788,
+        -0.6091,
+        0.0899
+       ],
+       [
+        0.0,
+        -0.1461,
+        -0.9893
+       ],
+       [
+        0.6157,
+        -0.7796,
+        0.1151
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.035,
+     0.0663,
+     0.0675
+    ],
+    "Color": [
+     0.8039,
+     0.8235,
+     0.8549
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_Tiara",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.2387,
+       0.055,
+       -0.1411
+      ],
+      "orientation": [
+       [
+        0.788,
+        -0.6091,
+        -0.0899
+       ],
+       [
+        0.0,
+        -0.1461,
+        0.9893
+       ],
+       [
+        -0.6157,
+        -0.7796,
+        -0.1151
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.035,
+     0.0663,
+     0.0401
+    ],
+    "Color": [
+     0.8039,
+     0.8235,
+     0.8549
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_Tiara",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.1536,
+       0.052,
+       -0.2333
+      ],
+      "orientation": [
+       [
+        -0.4384,
+        0.0,
+        -0.8988
+       ],
+       [
+        0.0,
+        1.0,
+        0.0
+       ],
+       [
+        0.8988,
+        0.0,
+        -0.4384
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.035,
+     0.036,
+     0.0715
+    ],
+    "Color": [
+     0.8039,
+     0.8235,
+     0.8549
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_Tiara",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0893,
+       0.052,
+       -0.2646
+      ],
+      "orientation": [
+       [
+        0.4384,
+        0.0,
+        0.8988
+       ],
+       [
+        0.0,
+        1.0,
+        0.0
+       ],
+       [
+        -0.8988,
+        0.0,
+        0.4384
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.035,
+     0.036,
+     0.0715
+    ],
+    "Color": [
+     0.8039,
+     0.8235,
+     0.8549
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_Tiara",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0893,
+       0.052,
+       -0.2646
+      ],
+      "orientation": [
+       [
+        -0.4384,
+        0.8938,
+        0.0947
+       ],
+       [
+        0.0,
+        -0.1053,
+        0.9944
+       ],
+       [
+        0.8988,
+        0.4359,
+        0.0462
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.035,
+     0.0673,
+     0.0433
+    ],
+    "Color": [
+     0.8039,
+     0.8235,
+     0.8549
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_Tiara",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0964,
+       0.1262,
+       -0.2612
+      ],
+      "orientation": [
+       [
+        0.4384,
+        0.8938,
+        -0.0947
+       ],
+       [
+        0.0,
+        -0.1053,
+        -0.9944
+       ],
+       [
+        -0.8988,
+        0.4359,
+        -0.0462
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.035,
+     0.0673,
+     0.106
+    ],
+    "Color": [
+     0.8039,
+     0.8235,
+     0.8549
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_Tiara",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0964,
+       0.1262,
+       -0.2612
+      ],
+      "orientation": [
+       [
+        0.4384,
+        -0.8939,
+        -0.0935
+       ],
+       [
+        0.0,
+        -0.104,
+        0.9946
+       ],
+       [
+        -0.8988,
+        -0.436,
+        -0.0456
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.035,
+     0.0438,
+     0.1177
+    ],
+    "Color": [
+     0.8039,
+     0.8235,
+     0.8549
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_Tiara",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0867,
+       0.2288,
+       -0.2659
+      ],
+      "orientation": [
+       [
+        -0.4384,
+        -0.8939,
+        0.0935
+       ],
+       [
+        0.0,
+        -0.104,
+        -0.9946
+       ],
+       [
+        0.8988,
+        -0.436,
+        0.0456
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.035,
+     0.0438,
+     0.0884
+    ],
+    "Color": [
+     0.8039,
+     0.8235,
+     0.8549
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_Tiara",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.1118,
+       0.1725,
+       -0.2537
+      ],
+      "orientation": [
+       [
+        0.4384,
+        -0.8988,
+        0.0
+       ],
+       [
+        0.0,
+        0.0,
+        1.0
+       ],
+       [
+        -0.8988,
+        -0.4384,
+        0.0
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.035,
+     0.0214,
+     0.205
+    ],
+    "Color": [
+     0.8039,
+     0.8235,
+     0.8549
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_Tiara",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.1118,
+       0.2975,
+       -0.2537
+      ],
+      "orientation": [
+       [
+        -0.4384,
+        -0.8988,
+        0.0
+       ],
+       [
+        0.0,
+        0.0,
+        -1.0
+       ],
+       [
+        0.8988,
+        -0.4384,
+        0.0
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.035,
+     0.0214,
+     0.045
+    ],
+    "Color": [
+     0.8039,
+     0.8235,
+     0.8549
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_Tiara",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.1311,
+       0.2975,
+       -0.2443
+      ],
+      "orientation": [
+       [
+        0.4384,
+        0.8988,
+        0.0
+       ],
+       [
+        0.0,
+        0.0,
+        -1.0
+       ],
+       [
+        -0.8988,
+        0.4384,
+        0.0
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.035,
+     0.0214,
+     0.045
+    ],
+    "Color": [
+     0.8039,
+     0.8235,
+     0.8549
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_Tiara",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.1311,
+       0.1725,
+       -0.2443
+      ],
+      "orientation": [
+       [
+        -0.4384,
+        0.8988,
+        0.0
+       ],
+       [
+        0.0,
+        0.0,
+        1.0
+       ],
+       [
+        0.8988,
+        0.4384,
+        0.0
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.035,
+     0.0214,
+     0.205
+    ],
+    "Color": [
+     0.8039,
+     0.8235,
+     0.8549
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_Tiara",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.1561,
+       0.2288,
+       -0.232
+      ],
+      "orientation": [
+       [
+        0.4384,
+        0.8939,
+        -0.0935
+       ],
+       [
+        0.0,
+        -0.104,
+        -0.9946
+       ],
+       [
+        -0.8988,
+        0.436,
+        -0.0456
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.035,
+     0.0438,
+     0.0884
+    ],
+    "Color": [
+     0.8039,
+     0.8235,
+     0.8549
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_Tiara",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.1465,
+       0.1262,
+       -0.2367
+      ],
+      "orientation": [
+       [
+        -0.4384,
+        0.8939,
+        0.0935
+       ],
+       [
+        0.0,
+        -0.104,
+        0.9946
+       ],
+       [
+        0.8988,
+        0.436,
+        0.0456
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.035,
+     0.0438,
+     0.1177
+    ],
+    "Color": [
+     0.8039,
+     0.8235,
+     0.8549
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_Tiara",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.1465,
+       0.1262,
+       -0.2367
+      ],
+      "orientation": [
+       [
+        -0.4384,
+        -0.8938,
+        0.0947
+       ],
+       [
+        0.0,
+        -0.1053,
+        -0.9944
+       ],
+       [
+        0.8988,
+        -0.4359,
+        0.0462
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.035,
+     0.0673,
+     0.106
+    ],
+    "Color": [
+     0.8039,
+     0.8235,
+     0.8549
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_Tiara",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.1536,
+       0.052,
+       -0.2333
+      ],
+      "orientation": [
+       [
+        0.4384,
+        -0.8938,
+        -0.0947
+       ],
+       [
+        0.0,
+        -0.1053,
+        0.9944
+       ],
+       [
+        -0.8988,
+        -0.4359,
+        -0.0462
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.035,
+     0.0673,
+     0.0433
+    ],
+    "Color": [
+     0.8039,
+     0.8235,
+     0.8549
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_Tiara",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0411,
+       0.049,
+       -0.275
+      ],
+      "orientation": [
+       [
+        0.0,
+        0.0,
+        -1.0
+       ],
+       [
+        0.0,
+        1.0,
+        0.0
+       ],
+       [
+        1.0,
+        0.0,
+        0.0
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.035,
+     0.042,
+     0.0822
+    ],
+    "Color": [
+     0.8039,
+     0.8235,
+     0.8549
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_Tiara",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -0.0411,
+       0.049,
+       -0.275
+      ],
+      "orientation": [
+       [
+        0.0,
+        0.0,
+        1.0
+       ],
+       [
+        0.0,
+        1.0,
+        0.0
+       ],
+       [
+        -1.0,
+        0.0,
+        0.0
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.035,
+     0.042,
+     0.0822
+    ],
+    "Color": [
+     0.8039,
+     0.8235,
+     0.8549
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_Tiara",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -0.0411,
+       0.049,
+       -0.275
+      ],
+      "orientation": [
+       [
+        0.0,
+        0.9964,
+        0.0846
+       ],
+       [
+        0.0,
+        -0.0846,
+        0.9964
+       ],
+       [
+        1.0,
+        0.0,
+        0.0
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.035,
+     0.0784,
+     0.0488
+    ],
+    "Color": [
+     0.8039,
+     0.8235,
+     0.8549
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_Tiara",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -0.0321,
+       0.1555,
+       -0.275
+      ],
+      "orientation": [
+       [
+        0.0,
+        0.9964,
+        -0.0846
+       ],
+       [
+        0.0,
+        -0.0846,
+        -0.9964
+       ],
+       [
+        -1.0,
+        0.0,
+        0.0
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.035,
+     0.0784,
+     0.165
+    ],
+    "Color": [
+     0.8039,
+     0.8235,
+     0.8549
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_Tiara",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -0.0321,
+       0.1555,
+       -0.275
+      ],
+      "orientation": [
+       [
+        0.0,
+        -0.9969,
+        -0.0789
+       ],
+       [
+        0.0,
+        -0.0789,
+        0.9969
+       ],
+       [
+        -1.0,
+        0.0,
+        0.0
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.035,
+     0.0504,
+     0.1755
+    ],
+    "Color": [
+     0.8039,
+     0.8235,
+     0.8549
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_Tiara",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -0.0444,
+       0.3113,
+       -0.275
+      ],
+      "orientation": [
+       [
+        0.0,
+        -0.9969,
+        0.0789
+       ],
+       [
+        0.0,
+        -0.0789,
+        -0.9969
+       ],
+       [
+        1.0,
+        0.0,
+        0.0
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.035,
+     0.0504,
+     0.137
+    ],
+    "Color": [
+     0.8039,
+     0.8235,
+     0.8549
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_Tiara",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -0.0123,
+       0.2258,
+       -0.275
+      ],
+      "orientation": [
+       [
+        0.0,
+        -1.0,
+        0.0
+       ],
+       [
+        0.0,
+        0.0,
+        1.0
+       ],
+       [
+        -1.0,
+        0.0,
+        0.0
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.035,
+     0.0247,
+     0.3116
+    ],
+    "Color": [
+     0.8039,
+     0.8235,
+     0.8549
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_Tiara",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -0.0123,
+       0.4158,
+       -0.275
+      ],
+      "orientation": [
+       [
+        0.0,
+        -1.0,
+        0.0
+       ],
+       [
+        0.0,
+        0.0,
+        -1.0
+       ],
+       [
+        1.0,
+        0.0,
+        0.0
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.035,
+     0.0247,
+     0.0684
+    ],
+    "Color": [
+     0.8039,
+     0.8235,
+     0.8549
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_Tiara",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0123,
+       0.4158,
+       -0.275
+      ],
+      "orientation": [
+       [
+        0.0,
+        1.0,
+        0.0
+       ],
+       [
+        0.0,
+        0.0,
+        -1.0
+       ],
+       [
+        -1.0,
+        0.0,
+        0.0
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.035,
+     0.0247,
+     0.0684
+    ],
+    "Color": [
+     0.8039,
+     0.8235,
+     0.8549
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_Tiara",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0123,
+       0.2258,
+       -0.275
+      ],
+      "orientation": [
+       [
+        0.0,
+        1.0,
+        0.0
+       ],
+       [
+        0.0,
+        0.0,
+        1.0
+       ],
+       [
+        1.0,
+        0.0,
+        0.0
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.035,
+     0.0247,
+     0.3116
+    ],
+    "Color": [
+     0.8039,
+     0.8235,
+     0.8549
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_Tiara",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0444,
+       0.3113,
+       -0.275
+      ],
+      "orientation": [
+       [
+        0.0,
+        0.9969,
+        -0.0789
+       ],
+       [
+        0.0,
+        -0.0789,
+        -0.9969
+       ],
+       [
+        -1.0,
+        0.0,
+        0.0
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.035,
+     0.0504,
+     0.137
+    ],
+    "Color": [
+     0.8039,
+     0.8235,
+     0.8549
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_Tiara",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0321,
+       0.1555,
+       -0.275
+      ],
+      "orientation": [
+       [
+        0.0,
+        0.9969,
+        0.0789
+       ],
+       [
+        0.0,
+        -0.0789,
+        0.9969
+       ],
+       [
+        1.0,
+        0.0,
+        0.0
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.035,
+     0.0504,
+     0.1755
+    ],
+    "Color": [
+     0.8039,
+     0.8235,
+     0.8549
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_Tiara",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0321,
+       0.1555,
+       -0.275
+      ],
+      "orientation": [
+       [
+        0.0,
+        -0.9964,
+        0.0846
+       ],
+       [
+        0.0,
+        -0.0846,
+        -0.9964
+       ],
+       [
+        1.0,
+        0.0,
+        0.0
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.035,
+     0.0784,
+     0.165
+    ],
+    "Color": [
+     0.8039,
+     0.8235,
+     0.8549
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_Tiara",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0411,
+       0.049,
+       -0.275
+      ],
+      "orientation": [
+       [
+        0.0,
+        -0.9964,
+        -0.0846
+       ],
+       [
+        0.0,
+        -0.0846,
+        0.9964
+       ],
+       [
+        -1.0,
+        0.0,
+        0.0
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.035,
+     0.0784,
+     0.0488
+    ],
+    "Color": [
+     0.8039,
+     0.8235,
+     0.8549
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_Tiara",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -0.0893,
+       0.046,
+       -0.2646
+      ],
+      "orientation": [
+       [
+        0.4384,
+        0.0,
+        -0.8988
+       ],
+       [
+        0.0,
+        1.0,
+        0.0
+       ],
+       [
+        0.8988,
+        0.0,
+        0.4384
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.035,
+     0.048,
+     0.0715
+    ],
+    "Color": [
+     0.8039,
+     0.8235,
+     0.8549
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_Tiara",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -0.1536,
+       0.046,
+       -0.2333
+      ],
+      "orientation": [
+       [
+        -0.4384,
+        0.0,
+        0.8988
+       ],
+       [
+        0.0,
+        1.0,
+        0.0
+       ],
+       [
+        -0.8988,
+        0.0,
+        -0.4384
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.035,
+     0.048,
+     0.0715
+    ],
+    "Color": [
+     0.8039,
+     0.8235,
+     0.8549
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_Tiara",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -0.1536,
+       0.046,
+       -0.2333
+      ],
+      "orientation": [
+       [
+        0.4384,
+        0.8945,
+        0.0876
+       ],
+       [
+        0.0,
+        -0.0975,
+        0.9952
+       ],
+       [
+        0.8988,
+        -0.4363,
+        -0.0427
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.035,
+     0.0665,
+     0.0547
+    ],
+    "Color": [
+     0.8039,
+     0.8235,
+     0.8549
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_Tiara",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -0.1465,
+       0.1262,
+       -0.2367
+      ],
+      "orientation": [
+       [
+        -0.4384,
+        0.8945,
+        -0.0876
+       ],
+       [
+        0.0,
+        -0.0975,
+        -0.9952
+       ],
+       [
+        -0.8988,
+        -0.4363,
+        0.0427
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.035,
+     0.0665,
+     0.1065
+    ],
+    "Color": [
+     0.8039,
+     0.8235,
+     0.8549
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_Tiara",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -0.1465,
+       0.1262,
+       -0.2367
+      ],
+      "orientation": [
+       [
+        -0.4384,
+        -0.8939,
+        -0.0935
+       ],
+       [
+        0.0,
+        -0.104,
+        0.9946
+       ],
+       [
+        -0.8988,
+        0.436,
+        0.0456
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.035,
+     0.0438,
+     0.1177
+    ],
+    "Color": [
+     0.8039,
+     0.8235,
+     0.8549
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_Tiara",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -0.1561,
+       0.2288,
+       -0.232
+      ],
+      "orientation": [
+       [
+        0.4384,
+        -0.8939,
+        0.0935
+       ],
+       [
+        0.0,
+        -0.104,
+        -0.9946
+       ],
+       [
+        0.8988,
+        0.436,
+        -0.0456
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.035,
+     0.0438,
+     0.0884
+    ],
+    "Color": [
+     0.8039,
+     0.8235,
+     0.8549
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_Tiara",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -0.1311,
+       0.1725,
+       -0.2443
+      ],
+      "orientation": [
+       [
+        -0.4384,
+        -0.8988,
+        0.0
+       ],
+       [
+        0.0,
+        0.0,
+        1.0
+       ],
+       [
+        -0.8988,
+        0.4384,
+        0.0
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.035,
+     0.0214,
+     0.205
+    ],
+    "Color": [
+     0.8039,
+     0.8235,
+     0.8549
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_Tiara",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -0.1311,
+       0.2975,
+       -0.2443
+      ],
+      "orientation": [
+       [
+        0.4384,
+        -0.8988,
+        0.0
+       ],
+       [
+        0.0,
+        0.0,
+        -1.0
+       ],
+       [
+        0.8988,
+        0.4384,
+        0.0
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.035,
+     0.0214,
+     0.045
+    ],
+    "Color": [
+     0.8039,
+     0.8235,
+     0.8549
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_Tiara",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -0.1118,
+       0.2975,
+       -0.2537
+      ],
+      "orientation": [
+       [
+        -0.4384,
+        0.8988,
+        0.0
+       ],
+       [
+        0.0,
+        0.0,
+        -1.0
+       ],
+       [
+        -0.8988,
+        -0.4384,
+        0.0
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.035,
+     0.0214,
+     0.045
+    ],
+    "Color": [
+     0.8039,
+     0.8235,
+     0.8549
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_Tiara",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -0.1118,
+       0.1725,
+       -0.2537
+      ],
+      "orientation": [
+       [
+        0.4384,
+        0.8988,
+        0.0
+       ],
+       [
+        0.0,
+        0.0,
+        1.0
+       ],
+       [
+        0.8988,
+        -0.4384,
+        0.0
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.035,
+     0.0214,
+     0.205
+    ],
+    "Color": [
+     0.8039,
+     0.8235,
+     0.8549
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_Tiara",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -0.0867,
+       0.2288,
+       -0.2659
+      ],
+      "orientation": [
+       [
+        -0.4384,
+        0.8939,
+        -0.0935
+       ],
+       [
+        0.0,
+        -0.104,
+        -0.9946
+       ],
+       [
+        -0.8988,
+        -0.436,
+        0.0456
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.035,
+     0.0438,
+     0.0884
+    ],
+    "Color": [
+     0.8039,
+     0.8235,
+     0.8549
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_Tiara",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -0.0964,
+       0.1262,
+       -0.2612
+      ],
+      "orientation": [
+       [
+        0.4384,
+        0.8939,
+        0.0935
+       ],
+       [
+        0.0,
+        -0.104,
+        0.9946
+       ],
+       [
+        0.8988,
+        -0.436,
+        -0.0456
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.035,
+     0.0438,
+     0.1177
+    ],
+    "Color": [
+     0.8039,
+     0.8235,
+     0.8549
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_Tiara",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -0.0964,
+       0.1262,
+       -0.2612
+      ],
+      "orientation": [
+       [
+        0.4384,
+        -0.8945,
+        0.0876
+       ],
+       [
+        0.0,
+        -0.0975,
+        -0.9952
+       ],
+       [
+        0.8988,
+        0.4363,
+        -0.0427
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.035,
+     0.0665,
+     0.1065
+    ],
+    "Color": [
+     0.8039,
+     0.8235,
+     0.8549
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_Tiara",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -0.0893,
+       0.046,
+       -0.2646
+      ],
+      "orientation": [
+       [
+        -0.4384,
+        -0.8945,
+        -0.0876
+       ],
+       [
+        0.0,
+        -0.0975,
+        0.9952
+       ],
+       [
+        -0.8988,
+        0.4363,
+        0.0427
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.035,
+     0.0665,
+     0.0547
+    ],
+    "Color": [
+     0.8039,
+     0.8235,
+     0.8549
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_Tiara",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -0.1947,
+       0.043,
+       -0.1975
+      ],
+      "orientation": [
+       [
+        0.788,
+        0.0,
+        -0.6157
+       ],
+       [
+        0.0,
+        1.0,
+        0.0
+       ],
+       [
+        0.6157,
+        0.0,
+        0.788
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.035,
+     0.054,
+     0.0715
+    ],
+    "Color": [
+     0.8039,
+     0.8235,
+     0.8549
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_Tiara",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -0.2387,
+       0.043,
+       -0.1411
+      ],
+      "orientation": [
+       [
+        -0.788,
+        0.0,
+        0.6157
+       ],
+       [
+        0.0,
+        1.0,
+        0.0
+       ],
+       [
+        -0.6157,
+        0.0,
+        -0.788
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.035,
+     0.054,
+     0.0715
+    ],
+    "Color": [
+     0.8039,
+     0.8235,
+     0.8549
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_Tiara",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -0.2387,
+       0.043,
+       -0.1411
+      ],
+      "orientation": [
+       [
+        0.788,
+        0.6112,
+        0.0737
+       ],
+       [
+        0.0,
+        -0.1196,
+        0.9928
+       ],
+       [
+        0.6157,
+        -0.7823,
+        -0.0943
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.035,
+     0.0645,
+     0.0622
+    ],
+    "Color": [
+     0.8039,
+     0.8235,
+     0.8549
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_Tiara",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -0.2339,
+       0.1082,
+       -0.1473
+      ],
+      "orientation": [
+       [
+        -0.788,
+        0.6112,
+        -0.0737
+       ],
+       [
+        0.0,
+        -0.1196,
+        -0.9928
+       ],
+       [
+        -0.6157,
+        -0.7823,
+        0.0943
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.035,
+     0.0645,
+     0.0693
+    ],
+    "Color": [
+     0.8039,
+     0.8235,
+     0.8549
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_Tiara",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -0.2339,
+       0.1082,
+       -0.1473
+      ],
+      "orientation": [
+       [
+        -0.788,
+        -0.6085,
+        -0.0936
+       ],
+       [
+        0.0,
+        -0.1521,
+        0.9884
+       ],
+       [
+        -0.6157,
+        0.7788,
+        0.1198
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.035,
+     0.0435,
+     0.0841
+    ],
+    "Color": [
+     0.8039,
+     0.8235,
+     0.8549
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_Tiara",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -0.2405,
+       0.1779,
+       -0.1389
+      ],
+      "orientation": [
+       [
+        0.788,
+        -0.6085,
+        0.0936
+       ],
+       [
+        0.0,
+        -0.1521,
+        -0.9884
+       ],
+       [
+        0.6157,
+        0.7788,
+        -0.1198
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.035,
+     0.0435,
+     0.057
+    ],
+    "Color": [
+     0.8039,
+     0.8235,
+     0.8549
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_Tiara",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -0.2233,
+       0.1397,
+       -0.1609
+      ],
+      "orientation": [
+       [
+        -0.788,
+        -0.6157,
+        0.0
+       ],
+       [
+        0.0,
+        0.0,
+        1.0
+       ],
+       [
+        -0.6157,
+        0.788,
+        0.0
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.035,
+     0.0214,
+     0.1394
+    ],
+    "Color": [
+     0.8039,
+     0.8235,
+     0.8549
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_Tiara",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -0.2233,
+       0.2247,
+       -0.1609
+      ],
+      "orientation": [
+       [
+        0.788,
+        -0.6157,
+        0.0
+       ],
+       [
+        0.0,
+        0.0,
+        -1.0
+       ],
+       [
+        0.6157,
+        0.788,
+        0.0
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.035,
+     0.0214,
+     0.0306
+    ],
+    "Color": [
+     0.8039,
+     0.8235,
+     0.8549
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_Tiara",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -0.2101,
+       0.2247,
+       -0.1778
+      ],
+      "orientation": [
+       [
+        -0.788,
+        0.6157,
+        0.0
+       ],
+       [
+        0.0,
+        0.0,
+        -1.0
+       ],
+       [
+        -0.6157,
+        -0.788,
+        0.0
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.035,
+     0.0214,
+     0.0306
+    ],
+    "Color": [
+     0.8039,
+     0.8235,
+     0.8549
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_Tiara",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -0.2101,
+       0.1397,
+       -0.1778
+      ],
+      "orientation": [
+       [
+        0.788,
+        0.6157,
+        0.0
+       ],
+       [
+        0.0,
+        0.0,
+        1.0
+       ],
+       [
+        0.6157,
+        -0.788,
+        0.0
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.035,
+     0.0214,
+     0.1394
+    ],
+    "Color": [
+     0.8039,
+     0.8235,
+     0.8549
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_Tiara",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -0.1929,
+       0.1779,
+       -0.1997
+      ],
+      "orientation": [
+       [
+        -0.788,
+        0.6085,
+        -0.0936
+       ],
+       [
+        0.0,
+        -0.1521,
+        -0.9884
+       ],
+       [
+        -0.6157,
+        -0.7788,
+        0.1198
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.035,
+     0.0435,
+     0.057
+    ],
+    "Color": [
+     0.8039,
+     0.8235,
+     0.8549
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_Tiara",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -0.1995,
+       0.1082,
+       -0.1913
+      ],
+      "orientation": [
+       [
+        0.788,
+        0.6085,
+        0.0936
+       ],
+       [
+        0.0,
+        -0.1521,
+        0.9884
+       ],
+       [
+        0.6157,
+        -0.7788,
+        -0.1198
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.035,
+     0.0435,
+     0.0841
+    ],
+    "Color": [
+     0.8039,
+     0.8235,
+     0.8549
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_Tiara",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -0.1995,
+       0.1082,
+       -0.1913
+      ],
+      "orientation": [
+       [
+        0.788,
+        -0.6112,
+        0.0737
+       ],
+       [
+        0.0,
+        -0.1196,
+        -0.9928
+       ],
+       [
+        0.6157,
+        0.7824,
+        -0.0943
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.035,
+     0.0645,
+     0.0693
+    ],
+    "Color": [
+     0.8039,
+     0.8235,
+     0.8549
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": false,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Outfit_Tiara",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -0.1947,
+       0.043,
+       -0.1975
+      ],
+      "orientation": [
+       [
+        -0.788,
+        -0.6112,
+        -0.0737
+       ],
+       [
+        0.0,
+        -0.1196,
+        0.9928
+       ],
+       [
+        -0.6157,
+        0.7824,
+        0.0943
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.035,
+     0.0645,
+     0.0622
     ],
     "Color": [
      0.8039,
@@ -766,107 +4153,9 @@
     "CFrame": {
      "CFrame": {
       "position": [
-       0.2696,
-       0.14,
-       -0.1315
-      ],
-      "orientation": [
-       [
-        -0.3256,
-        0.0,
-        -0.9455
-       ],
-       [
-        0.0,
-        1.0,
-        0.0
-       ],
-       [
-        0.9455,
-        0.0,
-        -0.3256
-       ]
-      ]
-     }
-    },
-    "Size": [
-     0.05,
-     0.04,
-     0.05
-    ],
-    "Color": [
-     0.8039,
-     0.8235,
-     0.8549
-    ],
-    "Material": "SmoothPlastic",
-    "Anchored": true,
-    "CanCollide": false,
-    "CanTouch": false,
-    "CastShadow": false,
-    "TopSurface": "Smooth",
-    "BottomSurface": "Smooth"
-   }
-  },
-  {
-   "name": "CleanACat_Outfit_Tiara",
-   "className": "Part",
-   "properties": {
-    "CFrame": {
-     "CFrame": {
-      "position": [
-       0.2696,
-       0.18,
-       -0.1315
-      ],
-      "orientation": [
-       [
-        -0.3256,
-        0.0,
-        -0.9455
-       ],
-       [
-        0.0,
-        1.0,
-        0.0
-       ],
-       [
-        0.9455,
-        0.0,
-        -0.3256
-       ]
-      ]
-     }
-    },
-    "Size": [
-     0.0167,
-     0.04,
-     0.0167
-    ],
-    "Color": [
-     0.8039,
-     0.8235,
-     0.8549
-    ],
-    "Material": "SmoothPlastic",
-    "Anchored": true,
-    "CanCollide": false,
-    "CanTouch": false,
-    "CastShadow": false,
-    "TopSurface": "Smooth",
-    "BottomSurface": "Smooth"
-   }
-  },
-  {
-   "name": "CleanACat_Outfit_Tiara",
-   "className": "Part",
-   "properties": {
-    "CFrame": {
-     "CFrame": {
-      "position": [
-       0.2696,
-       0.19,
-       -0.1315
+       0.1951,
+       0.05,
+       -0.2409
       ],
       "orientation": [
        [
@@ -888,9 +4177,9 @@
      }
     },
     "Size": [
-     0.084,
-     0.084,
-     0.084
+     0.07,
+     0.07,
+     0.07
     ],
     "Color": [
      0.9569,
@@ -914,156 +4203,9 @@
     "CFrame": {
      "CFrame": {
       "position": [
-       0.159,
-       0.11,
-       -0.2544
-      ],
-      "orientation": [
-       [
-        0.225,
-        0.0,
-        -0.9744
-       ],
-       [
-        0.0,
-        1.0,
-        0.0
-       ],
-       [
-        0.9744,
-        0.0,
-        0.225
-       ]
-      ]
-     }
-    },
-    "Size": [
-     0.0833,
-     0.06,
-     0.0833
-    ],
-    "Color": [
-     0.8039,
-     0.8235,
-     0.8549
-    ],
-    "Material": "SmoothPlastic",
-    "Anchored": true,
-    "CanCollide": false,
-    "CanTouch": false,
-    "CastShadow": false,
-    "TopSurface": "Smooth",
-    "BottomSurface": "Smooth"
-   }
-  },
-  {
-   "name": "CleanACat_Outfit_Tiara",
-   "className": "Part",
-   "properties": {
-    "CFrame": {
-     "CFrame": {
-      "position": [
-       0.159,
-       0.17,
-       -0.2544
-      ],
-      "orientation": [
-       [
-        0.225,
-        0.0,
-        -0.9744
-       ],
-       [
-        0.0,
-        1.0,
-        0.0
-       ],
-       [
-        0.9744,
-        0.0,
-        0.225
-       ]
-      ]
-     }
-    },
-    "Size": [
-     0.05,
-     0.06,
-     0.05
-    ],
-    "Color": [
-     0.8039,
-     0.8235,
-     0.8549
-    ],
-    "Material": "SmoothPlastic",
-    "Anchored": true,
-    "CanCollide": false,
-    "CanTouch": false,
-    "CastShadow": false,
-    "TopSurface": "Smooth",
-    "BottomSurface": "Smooth"
-   }
-  },
-  {
-   "name": "CleanACat_Outfit_Tiara",
-   "className": "Part",
-   "properties": {
-    "CFrame": {
-     "CFrame": {
-      "position": [
-       0.159,
-       0.23,
-       -0.2544
-      ],
-      "orientation": [
-       [
-        0.225,
-        0.0,
-        -0.9744
-       ],
-       [
-        0.0,
-        1.0,
-        0.0
-       ],
-       [
-        0.9744,
-        0.0,
-        0.225
-       ]
-      ]
-     }
-    },
-    "Size": [
-     0.0167,
-     0.06,
-     0.0167
-    ],
-    "Color": [
-     0.8039,
-     0.8235,
-     0.8549
-    ],
-    "Material": "SmoothPlastic",
-    "Anchored": true,
-    "CanCollide": false,
-    "CanTouch": false,
-    "CastShadow": false,
-    "TopSurface": "Smooth",
-    "BottomSurface": "Smooth"
-   }
-  },
-  {
-   "name": "CleanACat_Outfit_Tiara",
-   "className": "Part",
-   "properties": {
-    "CFrame": {
-     "CFrame": {
-      "position": [
-       0.159,
-       0.25,
-       -0.2544
+       0.0697,
+       0.05,
+       -0.3021
       ],
       "orientation": [
        [
@@ -1085,9 +4227,9 @@
      }
     },
     "Size": [
-     0.084,
-     0.084,
-     0.084
+     0.07,
+     0.07,
+     0.07
     ],
     "Color": [
      0.9569,
@@ -1111,156 +4253,9 @@
     "CFrame": {
      "CFrame": {
       "position": [
-       0.0,
-       0.1267,
-       -0.3
-      ],
-      "orientation": [
-       [
-        0.7071,
-        0.0,
-        -0.7071
-       ],
-       [
-        0.0,
-        1.0,
-        0.0
-       ],
-       [
-        0.7071,
-        0.0,
-        0.7071
-       ]
-      ]
-     }
-    },
-    "Size": [
-     0.0833,
-     0.0933,
-     0.0833
-    ],
-    "Color": [
-     0.8039,
-     0.8235,
-     0.8549
-    ],
-    "Material": "SmoothPlastic",
-    "Anchored": true,
-    "CanCollide": false,
-    "CanTouch": false,
-    "CastShadow": false,
-    "TopSurface": "Smooth",
-    "BottomSurface": "Smooth"
-   }
-  },
-  {
-   "name": "CleanACat_Outfit_Tiara",
-   "className": "Part",
-   "properties": {
-    "CFrame": {
-     "CFrame": {
-      "position": [
-       0.0,
-       0.22,
-       -0.3
-      ],
-      "orientation": [
-       [
-        0.7071,
-        0.0,
-        -0.7071
-       ],
-       [
-        0.0,
-        1.0,
-        0.0
-       ],
-       [
-        0.7071,
-        0.0,
-        0.7071
-       ]
-      ]
-     }
-    },
-    "Size": [
-     0.05,
-     0.0933,
-     0.05
-    ],
-    "Color": [
-     0.8039,
-     0.8235,
-     0.8549
-    ],
-    "Material": "SmoothPlastic",
-    "Anchored": true,
-    "CanCollide": false,
-    "CanTouch": false,
-    "CastShadow": false,
-    "TopSurface": "Smooth",
-    "BottomSurface": "Smooth"
-   }
-  },
-  {
-   "name": "CleanACat_Outfit_Tiara",
-   "className": "Part",
-   "properties": {
-    "CFrame": {
-     "CFrame": {
-      "position": [
-       0.0,
-       0.3133,
-       -0.3
-      ],
-      "orientation": [
-       [
-        0.7071,
-        0.0,
-        -0.7071
-       ],
-       [
-        0.0,
-        1.0,
-        0.0
-       ],
-       [
-        0.7071,
-        0.0,
-        0.7071
-       ]
-      ]
-     }
-    },
-    "Size": [
-     0.0167,
-     0.0933,
-     0.0167
-    ],
-    "Color": [
-     0.8039,
-     0.8235,
-     0.8549
-    ],
-    "Material": "SmoothPlastic",
-    "Anchored": true,
-    "CanCollide": false,
-    "CanTouch": false,
-    "CastShadow": false,
-    "TopSurface": "Smooth",
-    "BottomSurface": "Smooth"
-   }
-  },
-  {
-   "name": "CleanACat_Outfit_Tiara",
-   "className": "Part",
-   "properties": {
-    "CFrame": {
-     "CFrame": {
-      "position": [
-       0.0,
-       0.35,
-       -0.3
+       -0.0697,
+       0.05,
+       -0.3021
       ],
       "orientation": [
        [
@@ -1282,9 +4277,9 @@
      }
     },
     "Size": [
-     0.084,
-     0.084,
-     0.084
+     0.07,
+     0.07,
+     0.07
     ],
     "Color": [
      0.9569,
@@ -1308,156 +4303,9 @@
     "CFrame": {
      "CFrame": {
       "position": [
-       -0.159,
-       0.11,
-       -0.2544
-      ],
-      "orientation": [
-       [
-        0.9744,
-        0.0,
-        -0.225
-       ],
-       [
-        0.0,
-        1.0,
-        0.0
-       ],
-       [
-        0.225,
-        0.0,
-        0.9744
-       ]
-      ]
-     }
-    },
-    "Size": [
-     0.0833,
-     0.06,
-     0.0833
-    ],
-    "Color": [
-     0.8039,
-     0.8235,
-     0.8549
-    ],
-    "Material": "SmoothPlastic",
-    "Anchored": true,
-    "CanCollide": false,
-    "CanTouch": false,
-    "CastShadow": false,
-    "TopSurface": "Smooth",
-    "BottomSurface": "Smooth"
-   }
-  },
-  {
-   "name": "CleanACat_Outfit_Tiara",
-   "className": "Part",
-   "properties": {
-    "CFrame": {
-     "CFrame": {
-      "position": [
-       -0.159,
-       0.17,
-       -0.2544
-      ],
-      "orientation": [
-       [
-        0.9744,
-        0.0,
-        -0.225
-       ],
-       [
-        0.0,
-        1.0,
-        0.0
-       ],
-       [
-        0.225,
-        0.0,
-        0.9744
-       ]
-      ]
-     }
-    },
-    "Size": [
-     0.05,
-     0.06,
-     0.05
-    ],
-    "Color": [
-     0.8039,
-     0.8235,
-     0.8549
-    ],
-    "Material": "SmoothPlastic",
-    "Anchored": true,
-    "CanCollide": false,
-    "CanTouch": false,
-    "CastShadow": false,
-    "TopSurface": "Smooth",
-    "BottomSurface": "Smooth"
-   }
-  },
-  {
-   "name": "CleanACat_Outfit_Tiara",
-   "className": "Part",
-   "properties": {
-    "CFrame": {
-     "CFrame": {
-      "position": [
-       -0.159,
-       0.23,
-       -0.2544
-      ],
-      "orientation": [
-       [
-        0.9744,
-        0.0,
-        -0.225
-       ],
-       [
-        0.0,
-        1.0,
-        0.0
-       ],
-       [
-        0.225,
-        0.0,
-        0.9744
-       ]
-      ]
-     }
-    },
-    "Size": [
-     0.0167,
-     0.06,
-     0.0167
-    ],
-    "Color": [
-     0.8039,
-     0.8235,
-     0.8549
-    ],
-    "Material": "SmoothPlastic",
-    "Anchored": true,
-    "CanCollide": false,
-    "CanTouch": false,
-    "CastShadow": false,
-    "TopSurface": "Smooth",
-    "BottomSurface": "Smooth"
-   }
-  },
-  {
-   "name": "CleanACat_Outfit_Tiara",
-   "className": "Part",
-   "properties": {
-    "CFrame": {
-     "CFrame": {
-      "position": [
-       -0.159,
-       0.25,
-       -0.2544
+       -0.1951,
+       0.05,
+       -0.2409
       ],
       "orientation": [
        [
@@ -1479,206 +4327,9 @@
      }
     },
     "Size": [
-     0.084,
-     0.084,
-     0.084
-    ],
-    "Color": [
-     0.9569,
-     0.9333,
-     0.9647
-    ],
-    "Material": "SmoothPlastic",
-    "Anchored": true,
-    "CanCollide": false,
-    "CanTouch": false,
-    "CastShadow": false,
-    "TopSurface": "Smooth",
-    "BottomSurface": "Smooth",
-    "Shape": "Ball"
-   }
-  },
-  {
-   "name": "CleanACat_Outfit_Tiara",
-   "className": "Part",
-   "properties": {
-    "CFrame": {
-     "CFrame": {
-      "position": [
-       -0.2696,
-       0.1,
-       -0.1315
-      ],
-      "orientation": [
-       [
-        0.9455,
-        0.0,
-        0.3256
-       ],
-       [
-        0.0,
-        1.0,
-        0.0
-       ],
-       [
-        -0.3256,
-        0.0,
-        0.9455
-       ]
-      ]
-     }
-    },
-    "Size": [
-     0.0833,
-     0.04,
-     0.0833
-    ],
-    "Color": [
-     0.8039,
-     0.8235,
-     0.8549
-    ],
-    "Material": "SmoothPlastic",
-    "Anchored": true,
-    "CanCollide": false,
-    "CanTouch": false,
-    "CastShadow": false,
-    "TopSurface": "Smooth",
-    "BottomSurface": "Smooth"
-   }
-  },
-  {
-   "name": "CleanACat_Outfit_Tiara",
-   "className": "Part",
-   "properties": {
-    "CFrame": {
-     "CFrame": {
-      "position": [
-       -0.2696,
-       0.14,
-       -0.1315
-      ],
-      "orientation": [
-       [
-        0.9455,
-        0.0,
-        0.3256
-       ],
-       [
-        0.0,
-        1.0,
-        0.0
-       ],
-       [
-        -0.3256,
-        0.0,
-        0.9455
-       ]
-      ]
-     }
-    },
-    "Size": [
-     0.05,
-     0.04,
-     0.05
-    ],
-    "Color": [
-     0.8039,
-     0.8235,
-     0.8549
-    ],
-    "Material": "SmoothPlastic",
-    "Anchored": true,
-    "CanCollide": false,
-    "CanTouch": false,
-    "CastShadow": false,
-    "TopSurface": "Smooth",
-    "BottomSurface": "Smooth"
-   }
-  },
-  {
-   "name": "CleanACat_Outfit_Tiara",
-   "className": "Part",
-   "properties": {
-    "CFrame": {
-     "CFrame": {
-      "position": [
-       -0.2696,
-       0.18,
-       -0.1315
-      ],
-      "orientation": [
-       [
-        0.9455,
-        0.0,
-        0.3256
-       ],
-       [
-        0.0,
-        1.0,
-        0.0
-       ],
-       [
-        -0.3256,
-        0.0,
-        0.9455
-       ]
-      ]
-     }
-    },
-    "Size": [
-     0.0167,
-     0.04,
-     0.0167
-    ],
-    "Color": [
-     0.8039,
-     0.8235,
-     0.8549
-    ],
-    "Material": "SmoothPlastic",
-    "Anchored": true,
-    "CanCollide": false,
-    "CanTouch": false,
-    "CastShadow": false,
-    "TopSurface": "Smooth",
-    "BottomSurface": "Smooth"
-   }
-  },
-  {
-   "name": "CleanACat_Outfit_Tiara",
-   "className": "Part",
-   "properties": {
-    "CFrame": {
-     "CFrame": {
-      "position": [
-       -0.2696,
-       0.19,
-       -0.1315
-      ],
-      "orientation": [
-       [
-        1.0,
-        0.0,
-        0.0
-       ],
-       [
-        0.0,
-        1.0,
-        0.0
-       ],
-       [
-        0.0,
-        0.0,
-        1.0
-       ]
-      ]
-     }
-    },
-    "Size": [
-     0.084,
-     0.084,
-     0.084
+     0.07,
+     0.07,
+     0.07
     ],
     "Color": [
      0.9569,
