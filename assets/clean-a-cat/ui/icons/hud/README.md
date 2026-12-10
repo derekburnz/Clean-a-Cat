@@ -150,3 +150,16 @@ where an emoji of two people drew. Cats and not people, since a head on shoulder
 Both by `hud_icons.py`, 512 px, see-through. Checked at 84, 48, 30 and 24 px, the last two in a dark circle; the
 sheet with the old arrow beside the new is `docs/concepts/clean-a-cat/2026-12-10-upgrade-friends-icons.png`. Gate PR
 2769, group upload run 48540394144: TabUpgrades 134380641621071, Friends 96216444735318 (in `Icons.luau`).
+
+## Camera mode sky and zoom (issue 2795, 2026-12-10)
+
+Five pictures for Settings > Camera mode (switch `cameraLook`, PR 2794), where emoji drew: `CleanACat_Icon_Hud_`
+Sun (Day: a fat gold sun with eight rays, no face), Dusk (an orange sun half sunk behind a flat lilac horizon with
+two pale glow streaks; round hills under it read as clouds, so the horizon is flat), Moon (Night: a butter crescent
+and two gold stars; `Icons.IMAGES.Moon` was empty), SkyAuto (Auto: a round badge, day sky with a sun on one half and
+night sky with a moon on the other, two mint arrows turning round it) and Zoom (a sky blue magnifier with a cream
+plus on pale glass and a wooden handle). Each time of day has its own colour, so a child picks by picture alone.
+Made by `hud_icons.py --only Sun,Dusk,Moon,SkyAuto,Zoom`, 512 px, see-through. Checked at 48 px on white, 28 px on
+the dark menu and as black silhouettes: `docs/concepts/clean-a-cat/2026-12-10-camera-sky-icons.png`. Not uploaded
+yet: Review-QA's image gate first, then the group upload and the ids in `HUD/Icons.luau` (Sun, Dusk, Moon, SkyAuto,
+Zoom).
