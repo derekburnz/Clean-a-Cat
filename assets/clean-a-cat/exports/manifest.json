@@ -3394,19 +3394,20 @@
   "module": "builds",
   "objects": [
    "CleanACat_Build_SunDeck",
-   "CleanACat_Build_SunDeck_Decor"
+   "CleanACat_Build_SunDeck_Decor",
+   "CleanACat_Build_SunDeck_Legs"
   ],
-  "triangles": 2592,
+  "triangles": 2736,
   "budget": 4000,
-  "parts": 198,
+  "parts": 210,
   "size_studs": {
    "x": 18.24,
    "y": 10.24,
-   "z": 4.4
+   "z": 7.5
   },
   "size_roblox": [
    18.24,
-   4.4,
+   7.5,
    10.24
   ],
   "pivot": "base center (floor contact)",
@@ -3423,12 +3424,12 @@
     "pivot off the floor": 1
    },
    "checks": {
-    "budget": "2592/4000 tris",
+    "budget": "2736/4000 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "1532 faces on swatch centers",
+    "uv": "1604 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
-    "pivot": "floor at z=-0.02 (want 0)",
+    "pivot": "floor at z=-0.13 (want 0)",
     "centered": "footprint center x=0.00 y=0.00",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
@@ -135920,18 +135921,18 @@
   "objects": [
    "CleanACat_Theme_SnowyRoof"
   ],
-  "triangles": 180,
+  "triangles": 540,
   "budget": 2600,
-  "parts": 70,
+  "parts": 100,
   "size_studs": {
    "x": 50.9,
-   "y": 51.0,
+   "y": 51.03,
    "z": 9.21
   },
   "size_roblox": [
    50.9,
    9.21,
-   51.0
+   51.03
   ],
   "pivot": "base center (floor contact)",
   "front": "-Z in Roblox, the LookVector (Blender -Y)",
@@ -135943,16 +135944,16 @@
     "centered"
    ],
    "qa_accepted": {
-    "pivot off the floor": 1
+    "back to back": 15
    },
    "checks": {
-    "budget": "180/2600 tris",
+    "budget": "540/2600 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "134 faces on swatch centers",
+    "uv": "314 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=11.47 (want 0)",
-    "centered": "footprint center x=0.00 y=7.97",
+    "centered": "footprint center x=0.00 y=7.98",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
    }
@@ -135965,18 +135966,18 @@
   "objects": [
    "CleanACat_Theme_SnowyRoof_Big"
   ],
-  "triangles": 180,
+  "triangles": 540,
   "budget": 2600,
-  "parts": 70,
+  "parts": 100,
   "size_studs": {
    "x": 50.9,
-   "y": 35.0,
+   "y": 35.03,
    "z": 6.81
   },
   "size_roblox": [
    50.9,
    6.81,
-   35.0
+   35.03
   ],
   "pivot": "base center (floor contact)",
   "front": "-Z in Roblox, the LookVector (Blender -Y)",
@@ -135987,16 +135988,16 @@
     "pivot"
    ],
    "qa_accepted": {
-    "pivot off the floor": 1
+    "back to back": 8
    },
    "checks": {
-    "budget": "180/2600 tris",
+    "budget": "540/2600 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "134 faces on swatch centers",
+    "uv": "314 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=11.47 (want 0)",
-    "centered": "footprint center x=0.00 y=-0.03",
+    "centered": "footprint center x=0.00 y=-0.02",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
    }
