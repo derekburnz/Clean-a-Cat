@@ -3,7 +3,7 @@
 One job: make one `vfx`, `animation` or `sound` issue (or a store video cut) client-side and cosmetic, inside the phone budgets, behind a switch, merged and seen on dev. Works with R6 and R15.
 
 ## Inputs
-- Working: the issue, `docs/vfx/clean-a-cat/effects-list.md` (every effect, moment, budget and switch) or `docs/audio/clean-a-cat/sound-list.md`, `docs/art/style-guide.md`. Moment names and model parts: project memory `motion-hooks` (copy `library/memory/motion-hooks.md`).
+- Working: the issue, `docs/vfx/clean-a-cat/effects-list.md` (every effect, moment, budget and switch) or `docs/audio/clean-a-cat/sound-list.md`, `docs/art/style-guide.md`. Moment names and model parts: `motion-hooks.md` here.
 - Look skills, REQUIRED on every vfx or animation issue (`rules.md` section 8): `animation-vfx`, `roblox-mobile-playtest`; for rigs or meshes also `blender-core`, `blender-asset-qa` (github.com/EL4CTEO/blender-skills). The issue's Look skills field names them.
 - Reference, by kind of work:
   - particles, beams, glows: `vfx.md` here, skill `animation-vfx`, `roblox-mobile-playtest`
@@ -11,6 +11,7 @@ One job: make one `vfx`, `animation` or `sound` issue (or a store video cut) cli
   - sound or music: `sound.md` here, skills `audio-pipeline`, `roblox-audio`, `find-resources`
   - store or social video: `video-tools/README.md`, `library/areas/growth/playbooks/short-video-format.md`
   - any Luau: `luau-conventions`
+  - over budget or stutters on a phone: `roblox-performance`
 
 Do NOT load: server code, other areas' folders.
 
@@ -19,7 +20,7 @@ Do NOT load: server code, other areas' folders.
 
 ## Process
 1. Need a hook (a moment, a rig step, a UI anchor)? File a gameplay issue; effects only listen.
-2. Effect groups batch into one PR, each behind an off switch (KEYS line plus OFF_BY_DEFAULT) with its go-live line. Keep the effects or sound list current in the PR.
+2. Effect groups batch into one PR, each behind an off switch (a new file `src/shared/LiveFlagSwitches/<key>.luau`, never a line in `LiveFlags.luau`) with its go-live file `docs/growth/go-live/<key>.md`. Keep the effects or sound list current in the PR.
 3. Gate, budgets on a phone profile, Review-QA, merge, seen on dev.
 4. Uploads (animations, textures, sounds) go through `upload-asset.yml` under the group, dispatched by a gameplay or tools thread.
 5. Video: growth plans the shots, Sync-Agent records real gameplay on a local build, this area cuts with `video-tools/` (ffmpeg). Derek watches before any upload or post.

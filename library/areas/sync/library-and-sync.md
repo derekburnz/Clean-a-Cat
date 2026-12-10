@@ -3,7 +3,7 @@
 The library is the `library/` folder of the game repo `derekburnz/Clean-a-Cat` (public), with the entry guide `AGENTS.md` at the repo root. It holds the area contracts, past deliverables and a word for word copy of project memory. Until 2026-12-08 it was its own repo, `derekburnz/Clean-a-Cat-Library` (issue 2084), now deleted. Why it exists: a Claude project's shared folder and memory can be lost and every thread starts fresh, so the library is what lets a new thread, or a whole new project, start where the last one stopped.
 
 ## Layout
-`AGENTS.md` routes. `library/_shared/` holds the rules, `library/_templates/` the briefs, `library/areas/<area>/` each area's contract and files, `library/coordinator/` the coordinator guide, `library/memory/` the memory copy. The shared project folder mirrors it: `/mnt/project-files/<area>/` holds deliverables for `library/areas/<area>/`.
+`AGENTS.md` routes. `library/_shared/` holds the rules, `library/_templates/` the briefs, `library/areas/<area>/` each area's contract and files, `library/coordinator/` the coordinator guide, `library/memory/` the memory copy. The shared project folder holds deliverables by issue (`work/<issue>-<name>/`), laid out in `library/coordinator/shared-folder-CLAUDE.md`.
 
 ## Writing (any thread, in its own area)
 1. Branch from the newest `origin/main` (the branch your session gives you).

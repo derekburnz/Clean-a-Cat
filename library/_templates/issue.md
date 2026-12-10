@@ -50,7 +50,7 @@ Look rule (Derek, 2026-12-09: "when modeling or working on things that require u
 
 Model and store-art issues (Derek, 2026-12-08: "I just really need the models in this game to be top quality"): the Read first list must start with "REQUIRED, Blender skill package" naming blender-core, blender-asset-qa (the mandatory gate), blender-game-optimization, blender-retopology-uv, blender-export-pipelines, blender-to-roblox and asset-pipeline, and may name a higher model (Opus 5.5 high or above). Derek's own Catch a Cat Cafe repo (public, github.com/derekburnz/Cat-Cafe, `git clone --depth 1 --filter=blob:none --sparse` then `git sparse-checkout set assets/cat-cafe/blender`) is the quality reference and may be copied freely: it is his own game and models.
 
-The triager (Sync-Agent) fills every field, so the task thread never decides what to read: it looks up the exact files in the repo, picks the area CONTEXT, skills and extra files for the kind of work, sets type (the form), size (Simple) and related issues.
+The triager (Sync-Agent or the coordinator) fills every field, so the task thread never decides what to read: it looks up the exact files in the repo (`library/_shared/code-map.md`), picks the area CONTEXT, the skills for the kind of work from `library/_shared/skills.md` (exact names, every one must exist under `.claude/skills/`) and extra files, sets type (the form), size (Simple) and related issues.
 
 Title: a verb and the thing in Derek's words ("Fix bubble button on small phones"). Extra labels: `launch-blocker` when it blocks launch, an issue that waits on Derek says so under Where it stands (no owner label).
 
