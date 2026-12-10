@@ -119,7 +119,12 @@ end
 
 -- Whether a pressed Claim (pressed at `pressedAt`, os.clock) still waits for the server at `now`: until the count
 -- of gifts taken moves past `gotAtPress`, or PENDING_SECONDS have gone by.
-function PlayGiftBoardRules.pending(pressedAt: number?, gotAtPress: number?, got: number, now: number): boolean
+function PlayGiftBoardRules.pending(
+	pressedAt: number?,
+	gotAtPress: number?,
+	got: number,
+	now: number
+): boolean
 	if pressedAt == nil or gotAtPress == nil then
 		return false
 	end

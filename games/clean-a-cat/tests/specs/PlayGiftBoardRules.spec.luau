@@ -19,15 +19,18 @@ return function()
 			expect(cards[1].minutes).to.equal(steps[1].at // 60)
 		end)
 
-		it("gives one Claim, on the next gift in order, and Ready on the later ones whose time came", function()
-			local cards = PlayGiftBoardRules.cards(steps[3].at, 0)
-			expect(cards[1].state).to.equal("claim")
-			expect(cards[2].state).to.equal("ready")
-			expect(cards[3].state).to.equal("ready")
-			expect(cards[4].state).to.equal("next")
-			expect(cards[5].state).to.equal("later")
-			expect(cards[1].left).to.equal(0)
-		end)
+		it(
+			"gives one Claim, on the next gift in order, and Ready on the later ones whose time came",
+			function()
+				local cards = PlayGiftBoardRules.cards(steps[3].at, 0)
+				expect(cards[1].state).to.equal("claim")
+				expect(cards[2].state).to.equal("ready")
+				expect(cards[3].state).to.equal("ready")
+				expect(cards[4].state).to.equal("next")
+				expect(cards[5].state).to.equal("later")
+				expect(cards[1].left).to.equal(0)
+			end
+		)
 
 		it("marks taken gifts and moves the Claim on", function()
 			local cards = PlayGiftBoardRules.cards(steps[3].at, 2)
@@ -90,7 +93,9 @@ return function()
 			expect(PlayGiftBoardRules.pending(nil, nil, 0, 10)).to.equal(false)
 			expect(PlayGiftBoardRules.pending(10, 2, 2, 10.5)).to.equal(true)
 			expect(PlayGiftBoardRules.pending(10, 2, 3, 10.5)).to.equal(false)
-			expect(PlayGiftBoardRules.pending(10, 2, 2, 10 + PlayGiftBoardRules.PENDING_SECONDS)).to.equal(false)
+			expect(PlayGiftBoardRules.pending(10, 2, 2, 10 + PlayGiftBoardRules.PENDING_SECONDS)).to.equal(
+				false
+			)
 		end)
 	end)
 end

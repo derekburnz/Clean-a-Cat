@@ -276,7 +276,14 @@ local function ensureCards(board: Board)
 	end
 end
 
-local function drawStrip(board: Board, s: Sizes, width: number, seconds: number, got: number, pending: boolean)
+local function drawStrip(
+	board: Board,
+	s: Sizes,
+	width: number,
+	seconds: number,
+	got: number,
+	pending: boolean
+): number
 	local strip = PlayGiftBoardRules.strip(seconds, got)
 	local allH = tapSize(s.pill + 10)
 	local stripH = math.max(s.strip, allH + 6)
@@ -344,7 +351,14 @@ local function drawStrip(board: Board, s: Sizes, width: number, seconds: number,
 	return stripH
 end
 
-local function drawCards(board: Board, s: Sizes, width: number, seconds: number, got: number, pending: boolean)
+local function drawCards(
+	board: Board,
+	s: Sizes,
+	width: number,
+	seconds: number,
+	got: number,
+	pending: boolean
+): number
 	local columns = PlayGiftBoardRules.COLUMNS
 	local cardW = math.floor((width - (columns - 1) * s.gap) / columns)
 	local layout = board.grid:FindFirstChildOfClass("UIGridLayout") :: UIGridLayout?
@@ -393,7 +407,10 @@ local function drawCards(board: Board, s: Sizes, width: number, seconds: number,
 			card.state = state
 		end
 
-		card.button.BackgroundColor3 = if taken then TAKEN_FILL elseif gold then GOLD_FILL else Kit.WHITE
+		card.button.BackgroundColor3 = if taken
+			then TAKEN_FILL
+			elseif gold then GOLD_FILL
+			else Kit.WHITE
 		card.button.AutoButtonColor = claim and not pending and not resting
 		card.stroke.Thickness = if claim then 4 elseif gold or state == "next" then 3 else 2
 		card.stroke.Color = if claim
@@ -440,10 +457,11 @@ redraw = function(board: Board)
 	end
 	local s: Sizes = if last.tiny then SIZES.tiny elseif last.short then SIZES.short else SIZES.full
 	ensureCards(board)
-	local pending = PlayGiftBoardRules.pending(board.press.at, board.press.got, last.got, os.clock())
-	local stripH = drawStrip(board, s, last.width, last.seconds, last.got, pending)
+	local pending =
+		PlayGiftBoardRules.pending(board.press.at, board.press.got, last.got, os.clock())
+	local stripH: number = drawStrip(board, s, last.width, last.seconds, last.got, pending)
 	board.grid.Position = UDim2.fromOffset(0, stripH + s.gap)
-	local gridH = drawCards(board, s, last.width, last.seconds, last.got, pending)
+	local gridH: number = drawCards(board, s, last.width, last.seconds, last.got, pending)
 	board.root.Size = UDim2.fromOffset(last.width, stripH + s.gap + gridH)
 end
 
@@ -543,7 +561,13 @@ function PlayGiftBoard.build(body: Instance, onClaim: () -> (), onClaimAll: () -
 	return board
 end
 
-function PlayGiftBoard.draw(board: Board, seconds: number, got: number, short: boolean, width: number)
+function PlayGiftBoard.draw(
+	board: Board,
+	seconds: number,
+	got: number,
+	short: boolean,
+	width: number
+)
 	local _, _, tiny = Kit.screenScale()
 	board.last = { seconds = seconds, got = got, short = short, tiny = tiny, width = width }
 	board.root.Visible = true
