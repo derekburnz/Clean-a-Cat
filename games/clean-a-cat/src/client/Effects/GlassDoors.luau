@@ -141,7 +141,7 @@ local function place(door: Door, frame: CFrame)
 end
 
 local function build(source: Model, name: string, frame: CFrame, parent: Instance): Door
-	local model = source:Clone()
+	local model = source:Clone() :: Model
 	model.Name = name
 	local pivot = model:GetPivot()
 	local leaves: { Leaf } = {}
