@@ -64,16 +64,23 @@ end
 -- The word's plugs, in their side order, and its face.
 local function find(words: Instance): ({ TextLabel }, TextLabel?)
 	local plugs: { TextLabel } = {}
+	local sides: { [TextLabel]: number } = {}
 	local face: TextLabel? = nil
 	for _, child in words:GetChildren() do
-		if child.Name == TextInkPlugs.PLUG and child:IsA("TextLabel") then
-			table.insert(plugs, child)
-		elseif child.Name == TextInkPlugs.FACE and child:IsA("TextLabel") then
-			face = child
+		if not child:IsA("TextLabel") then
+			continue
+		end
+		local label = child :: TextLabel
+		if label.Name == TextInkPlugs.PLUG then
+			table.insert(plugs, label)
+			local side = label:GetAttribute("Side")
+			sides[label] = if typeof(side) == "number" then side else 0
+		elseif label.Name == TextInkPlugs.FACE then
+			face = label
 		end
 	end
-	table.sort(plugs, function(x, y)
-		return (tonumber(x:GetAttribute("Side")) or 0) < (tonumber(y:GetAttribute("Side")) or 0)
+	table.sort(plugs, function(x: TextLabel, y: TextLabel): boolean
+		return sides[x] < sides[y]
 	end)
 	return plugs, face
 end
