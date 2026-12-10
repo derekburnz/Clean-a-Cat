@@ -724,7 +724,11 @@ function UI.init()
 				end
 				shown:SetAttribute(Window.CLOSED_BY_X, nil)
 				back.reopening = true
+				local tab = if parent == "Shop" then ShopWindow.lastTab() else nil
 				UI.open(parent)
+				if tab then
+					ShopWindow.showTab(tab) -- (issue 2771) back on the tab the player left
+				end
 				back.reopening = false
 			end)
 		end)
