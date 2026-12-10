@@ -300,6 +300,11 @@ jobs:
         working-directory: ${{ github.workspace }}
         run: bash "$GAME_DIR/tools/automerge-test.sh"
 
+      # Issue 2855: a UI gate scene file's switches are put back before the next file (probe scene files, one size,
+      # about 15 seconds).
+      - name: UI gate scene files cannot leak switches
+        run: node uigate-switch-test.mjs
+
       # Issue 1579: the customers each device builds from the server's records, in the fake game. Two runs, side by
       # side (linechecks.mjs --quick), each printed whole under its own heading and each stopped by name after 6
       # minutes; the third run is the job `motion`.
