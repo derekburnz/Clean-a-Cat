@@ -78,19 +78,21 @@ FoamCoat.TIDY_SPACING = 0.9
 -- sitting on top of the fur with bald gaps between. With the switch on each clump is a soft dome instead: its middle
 -- sunk SOFT_SINK of its radius into the fur so only a low cap shows, bigger (SOFT_ROUND) so neighbours melt into one
 -- lumpy coat, a little further apart (SOFT_SPACING) so the part count stays about the same, fewer gaps (SOFT_KEEP),
--- the Snow material's fine grain so it reads as many tiny bubbles, and three off-white tones (SOFT_TONES) with a
--- cool shade so it keeps some depth. The lump on top of a clump stays round and sits higher, for a fluffy edge.
+-- and three white tones (SOFT_TONES) with a faint cool shade so it keeps some depth. The lump on top of a clump
+-- stays round and sits higher, for a fluffy edge. First capture on dev (2026-12-10, Legendary Glacier): the Snow
+-- material read grey under the tub light, so the clumps are SmoothPlastic and brighter again; and the cheek clumps,
+-- sunk into the head's flat sides, showed as flat dots on it, so cheeks sit out on the head as round puffs.
 FoamCoat.SOFT_FLAG = "foamSoft"
 FoamCoat.SOFT_SINK = 0.35
 FoamCoat.SOFT_ROUND = table.freeze({ 1.45, 2.05 })
 FoamCoat.SOFT_SPACING = 1.15
 FoamCoat.SOFT_KEEP = 0.94
 FoamCoat.SOFT_LUMP = table.freeze({ low = 0.15, high = 0.6 })
-FoamCoat.SOFT_MATERIAL = Enum.Material.Snow
+FoamCoat.SOFT_MATERIAL = Enum.Material.SmoothPlastic
 FoamCoat.SOFT_TONES = table.freeze({
-	Color3.fromRGB(250, 251, 253),
-	Color3.fromRGB(241, 245, 251),
-	Color3.fromRGB(230, 237, 248),
+	Color3.fromRGB(255, 255, 255),
+	Color3.fromRGB(249, 251, 255),
+	Color3.fromRGB(240, 245, 252),
 })
 FoamCoat.SOFT_SHARE = table.freeze({ 0.5, 0.35, 0.15 }) -- how often each tone is picked
 FoamCoat.BUBBLE_EVERY = 0.4
@@ -412,7 +414,8 @@ local function cheeks(
 				local r = r0 * rng:NextNumber(0.85, 1.15)
 				local y = y1 + (i - 0.5) / ny * (y2 - y1)
 				local z = z1 + (j - 0.5) / nz * (z2 - z1)
-				local inHead = Vector3.new(sideSign * (half.X + FoamCoat.lift(r, soft)), y, z)
+				-- (foamSoft) never sunk here: a dome sunk into the head's flat side reads as a flat dot on it
+				local inHead = Vector3.new(sideSign * (half.X + FoamCoat.lift(r, false)), y, z)
 				local world = pivot:PointToWorldSpace(frame:PointToWorldSpace(inHead))
 				local here = slab.CFrame:PointToObjectSpace(world)
 				table.insert(spots, {

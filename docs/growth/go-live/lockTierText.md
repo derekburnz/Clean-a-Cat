@@ -1,0 +1,1 @@
+- `lockTierText` (issue 2786): needs `lockDark` on and a look on dev at Build, Helpers and Looks on a phone (white words readable on every locked row). May go live with or after `lockDark`, on Derek's word.

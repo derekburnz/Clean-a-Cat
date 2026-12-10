@@ -35,6 +35,8 @@ local HelperTubTab = require(script.Parent:WaitForChild("HelperTubTab"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
 local LockLook = require(script.Parent:WaitForChild("LockLook"))
+local LockWordsRules =
+	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LockWordsRules"))
 local MenuIcons = require(script.Parent:WaitForChild("MenuIcons"))
 local Window = require(script.Parent:WaitForChild("Window"))
 
@@ -59,6 +61,7 @@ local TAB_WORD_SLACK = 1.2
 local EDGE_ROOM = 4 -- design px inside the scrolling list for the rows' outlines
 local TAB_ON = Color3.fromHex("45226B") -- the chosen tab, as in the Cat Index
 local DOT = Color3.fromHex("3DBF3F") -- a tab with a Buy the player can afford now
+local EDGE_ROOM_FLAG = "edgeRoom" -- (issue 2764) MoreBelowRules.FLAG: the tab dot sits clear of its word
 
 local SIZES = {
 	full = {
@@ -633,6 +636,23 @@ local function drawRow(
 				end
 			end
 		end
+		if LockLook.wordsOn() and not row.pieces then
+			-- (lockTierText, issue 2786) one white line over the dark card, right of the big lock: "Locked until
+			-- Tier 3" in place of the tier's disc, or the row's own reason beside the pictures of what opens it
+			local tierOnly = lockTier ~= nil
+			if tierOnly then
+				local disc = card:FindFirstChild("OpensTier")
+				if disc and disc:IsA("GuiObject") then
+					(disc :: GuiObject).Visible = false
+				end
+			end
+			local left = s.icon + 8
+			local right = if tierOnly then 0 else used
+			local line = LockLook.words(card, LockWordsRules.line(lockTier, row.say), s.name + 4)
+			line.AnchorPoint = Vector2.new(0, 0.5)
+			line.Position = UDim2.new(0, left, 0.5, 0)
+			line.Size = UDim2.new(1, -(left + right), 1, -12)
+		end
 	end
 	return height
 end
@@ -1020,7 +1040,9 @@ local function drawTabs(
 			dot.AnchorPoint = Vector2.new(0.5, 0.5)
 			dot.Position = if pictureOnly
 				then UDim2.new(1, -10, 0.5, 0) -- the pill's right end, beside the picture
-				else UDim2.new(1, 10, 0.5, 0) -- just after the word, inside the pill's right padding
+				-- just after the word, inside the pill's right padding; (edgeRoom) further from it: on Studio's iPhone 14
+				-- the dot touched the end of "Buildings", as a phone draws words a little wider than TextService says
+				else UDim2.new(1, if LiveFlags.isOn(EDGE_ROOM_FLAG) then 15 else 10, 0.5, 0)
 			dot.Size = UDim2.fromOffset(14, 14)
 			dot.BackgroundTransparency = 0
 			dot.BackgroundColor3 = DOT

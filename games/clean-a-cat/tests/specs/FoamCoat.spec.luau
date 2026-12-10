@@ -38,7 +38,10 @@ return function()
 			expect(FoamCoat.SOFT_KEEP > FoamCoat.KEEP and FoamCoat.SOFT_KEEP < 1).to.equal(true)
 			expect(FoamCoat.SOFT_LUMP.low < FoamCoat.SOFT_LUMP.high).to.equal(true)
 		end)
-		it("picks every tone by its share, all off-white", function()
+		it("stays bright white under the tub light, not the grey Snow material", function()
+			expect(FoamCoat.SOFT_MATERIAL).to.equal(Enum.Material.SmoothPlastic)
+		end)
+		it("picks every tone by its share, all near white", function()
 			local total = 0
 			for _, share in FoamCoat.SOFT_SHARE do
 				total += share
@@ -49,7 +52,7 @@ return function()
 			expect(FoamCoat.tone(0.6)).to.equal(FoamCoat.SOFT_TONES[2])
 			expect(FoamCoat.tone(0.99)).to.equal(FoamCoat.SOFT_TONES[3])
 			for _, c in FoamCoat.SOFT_TONES do
-				expect(math.min(c.R, c.G, c.B) > 0.85).to.equal(true)
+				expect(math.min(c.R, c.G, c.B) > 0.92).to.equal(true)
 			end
 		end)
 	end)

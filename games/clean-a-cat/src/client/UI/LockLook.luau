@@ -9,9 +9,15 @@
 --   LockLook.shade(card, radius)           the dark shade over `card` (under the lifted pieces)
 --   LockLook.lift(gui)                     puts a piece above the shade
 --   LockLook.bigLock(parent, side, center) the lock on a white round, `side` design px, centred at `center`
+--   LockLook.see()                         the shade's transparency: darker with lockTierText on
+--   LockLook.wordsOn()                     the switch lockTierText (needs lockDark on)
+--   LockLook.words(parent, text, size)     (lockTierText) one white line with an ink outline above the shade
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local LiveFlags = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LiveFlags"))
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+local LockWordsRules = require(Shared:WaitForChild("LockWordsRules"))
+local PlainWordsRules = require(Shared:WaitForChild("PlainWordsRules"))
 
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
@@ -29,13 +35,23 @@ function LockLook.on(): boolean
 	return LiveFlags.isOn(LockLook.FLAG)
 end
 
+-- (lockTierText, issue 2786) the words over the shade
+function LockLook.wordsOn(): boolean
+	return LockLook.on() and LiveFlags.isOn(LockWordsRules.FLAG)
+end
+
+-- How see-through the shade is: dark enough for white words with lockTierText on, lockDark's own otherwise.
+function LockLook.see(): number
+	return if LockLook.wordsOn() then LockWordsRules.SHADE_SEE else LockLook.SHADE_SEE
+end
+
 function LockLook.shade(card: GuiObject, radius: number): Frame
 	local shade = Instance.new("Frame")
 	shade.Name = "LockShade"
 	shade.BorderSizePixel = 0
 	shade.Size = UDim2.fromScale(1, 1)
 	shade.BackgroundColor3 = LockLook.SHADE
-	shade.BackgroundTransparency = LockLook.SHADE_SEE
+	shade.BackgroundTransparency = LockLook.see()
 	shade.ZIndex = SHADE_Z
 	shade.Active = false
 	Kit.corner(shade, UDim.new(0, radius))
@@ -68,6 +84,35 @@ function LockLook.bigLock(parent: GuiObject, side: number, center: UDim2): Frame
 	Icons.draw("Lock", art)
 	round.Parent = parent
 	return round
+end
+
+-- (lockTierText, issue 2786) One short line over a locked row or card: white Fredoka with an ink outline, centred,
+-- up to two lines, at most `size` design px and shrinking to fit its box (never under the screens' floor). The
+-- caller sizes and places it. "Tier" reads "Level" with plainWords, as everywhere else.
+local MIN_WORDS = 14 -- design px: the floor while shrinking to fit a small card
+function LockLook.words(parent: GuiObject, text: string, size: number): TextLabel
+	local label = Instance.new("TextLabel")
+	label.Name = "LockWords"
+	label.BackgroundTransparency = 1
+	label.Font = Kit.FONT
+	label.Text = PlainWordsRules.wordsNow(text)
+	label.TextColor3 = Kit.WHITE
+	label.TextWrapped = true
+	label.TextScaled = true
+	label.TextXAlignment = Enum.TextXAlignment.Center
+	label.TextYAlignment = Enum.TextYAlignment.Center
+	label.ZIndex = LIFT_Z
+	label.Active = false
+	local outline = Kit.stroke(label, 3)
+	outline.Color = Kit.INK
+	-- TextScaled works in screen px: the limits take the screen scale, as Kit.shrinkToFit does
+	local scale = Kit.screenScale()
+	local limit = Instance.new("UITextSizeConstraint")
+	limit.MinTextSize = math.min(MIN_WORDS, size) * scale
+	limit.MaxTextSize = size * scale
+	limit.Parent = label
+	label.Parent = parent
+	return label
 end
 
 return LockLook

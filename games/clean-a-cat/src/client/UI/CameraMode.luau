@@ -24,6 +24,16 @@
 --                                         does (opens Settings)
 --   CameraMode.set(on) / CameraMode.isOn()
 --   CameraMode.onChanged(fn)              fn(on) after each change (the Settings row redraws)
+--
+-- Time of day and Zoom (issue 2793, switch cameraLook; the store page video found the sky changes between sessions and
+-- between the spa's day and the town's night, so cuts did not match): while camera mode is on and the switch is on,
+-- the picked time locks the sky (Effects/Sky.setLock: day, dusk or night; "auto" is the game's own sky) and the zoom
+-- sets the camera's field of view (CameraLookRules.fov, close to wide). Camera mode off lifts the lock and puts the
+-- view back as it was. The picks stay for this visit, so the next take starts the same; nothing is saved.
+--   CameraMode.LOOK_FLAG                  the switch key
+--   CameraMode.lookShown()                whether the Time of day and Zoom rows show (camera mode on, switch on)
+--   CameraMode.setTime(time) / CameraMode.time()        "auto", "day", "dusk" or "night"
+--   CameraMode.setZoom(level) / CameraMode.zoom()       the slider's level 0..1
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -31,7 +41,11 @@ local StarterGui = game:GetService("StarterGui")
 local TextChatService = game:GetService("TextChatService")
 local Workspace = game:GetService("Workspace")
 
+local CameraLookRules =
+	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("CameraLookRules"))
 local LiveFlags = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LiveFlags"))
+
+local Sky = require(script.Parent.Parent:WaitForChild("Effects"):WaitForChild("Sky"))
 
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
@@ -39,6 +53,7 @@ local Kit = require(script.Parent:WaitForChild("Kit"))
 local CameraMode = {}
 
 CameraMode.FLAG = "cameraMode"
+CameraMode.LOOK_FLAG = CameraLookRules.FLAG
 
 local HOLDER_NAME = "CleanACat_CameraMode" -- the open windows' layer while camera mode is on
 local GEAR_NAME = "CleanACat_CameraGear"
@@ -87,6 +102,38 @@ local moved: { [Frame]: Instance } = {} -- each window moved into the holder, wi
 local core: { [Enum.CoreGuiType]: boolean } = {}
 local bubbles: boolean? = nil
 local watch: { RBXScriptConnection } = {}
+
+-- (cameraLook) the picks, kept for the visit, and the view to put back
+local pickedTime = "auto"
+local zoomLevel = CameraLookRules.level(CameraLookRules.FOV_DEFAULT)
+local fovCamera: Camera? = nil -- the camera whose field of view this module set
+local fovBefore: number? = nil -- that camera's own field of view before
+
+local function lookActive(): boolean
+	return on and LiveFlags.isOn(CameraMode.LOOK_FLAG)
+end
+
+-- Puts the picked time and zoom on while camera mode and the switch are on; else lifts the lock and puts the view back.
+local function applyLook()
+	local active = lookActive()
+	Sky.setLock(if active then CameraLookRules.lock(pickedTime) else nil)
+	local camera = Workspace.CurrentCamera
+	local was, before = fovCamera, fovBefore
+	if active and camera ~= nil then
+		if was ~= camera then
+			if was ~= nil and before ~= nil and was.Parent ~= nil then
+				was.FieldOfView = before
+			end
+			fovCamera, fovBefore = camera, camera.FieldOfView
+		end
+		camera.FieldOfView = CameraLookRules.fov(zoomLevel)
+	else
+		if was ~= nil and before ~= nil and was.Parent ~= nil then
+			was.FieldOfView = before
+		end
+		fovCamera, fovBefore = nil, nil
+	end
+end
 
 local function quietGui(item: Instance)
 	if wanted[item] ~= nil then
@@ -388,6 +435,7 @@ local function apply(want: boolean)
 	if top then
 		top.Enabled = on
 	end
+	applyLook()
 	for _, fn in listeners do
 		task.spawn(fn, on)
 	end
@@ -414,6 +462,15 @@ function CameraMode.start(gui: Instance, windows: { [string]: Frame }, openSetti
 				apply(false)
 			end
 		end)
+	-- (cameraLook) the switch going off lifts the lock and puts the view back at once; a new camera gets the zoom
+	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. CameraMode.LOOK_FLAG)
+		:Connect(function()
+			applyLook()
+			for _, fn in listeners do
+				task.spawn(fn, on)
+			end
+		end)
+	Workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(applyLook)
 end
 
 function CameraMode.set(want: boolean)
@@ -422,6 +479,28 @@ end
 
 function CameraMode.isOn(): boolean
 	return on
+end
+
+function CameraMode.lookShown(): boolean
+	return lookActive()
+end
+
+function CameraMode.setTime(time: string)
+	pickedTime = CameraLookRules.time(time)
+	applyLook()
+end
+
+function CameraMode.time(): string
+	return pickedTime
+end
+
+function CameraMode.setZoom(level: number)
+	zoomLevel = CameraLookRules.level(CameraLookRules.fov(level))
+	applyLook()
+end
+
+function CameraMode.zoom(): number
+	return zoomLevel
 end
 
 function CameraMode.onChanged(fn: (boolean) -> ())

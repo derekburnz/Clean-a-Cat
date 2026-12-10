@@ -11,10 +11,13 @@ WindowBackRules.FLAG = "windowBack"
 WindowBackRules.X_WINDOW = 0.5
 
 -- child window -> the windows it is opened from by their own buttons, in order of preference. Crate odds from Quests,
--- Daily and the CatPass already come back through their controllers, so the Crate lists only the Crates window.
+-- Daily and the CatPass already come back through their controllers, so the Crate lists only the Crates window and
+-- the Shop (issue 2771: the Shop's crate cards and their "i"; the Shop is hidden by then when the CatPass opens one).
 WindowBackRules.PARENTS = {
 	CrateShelf = { "Pets" }, -- Pets > Crates
-	Crate = { "CrateShelf" }, -- Crates > a crate's odds
+	Crate = { "CrateShelf", "Shop" }, -- Crates > a crate's odds; Shop > a crate's card or "i" (issue 2771)
+	CatPass = { "Shop" }, -- Shop > the CatPass card (issue 2771)
+	Starter = { "Shop" }, -- Shop > the Starter Pack card (issue 2771)
 	Feedback = { "Settings" }, -- Settings > Send feedback
 	HelperLook = { "Helpers" }, -- Helpers > a helper's look
 	Rename = { "Helpers" }, -- Helpers > Rename

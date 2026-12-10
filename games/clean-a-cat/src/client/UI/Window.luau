@@ -105,6 +105,10 @@ Window.CLOSED_BY_X = "ClosedByX" -- (windowBack) the layer's attribute: os.clock
 -- more on a PC, and a window whose list scrolls grows that list into the room left above and below the card, so more
 -- rows show before any scrolling.
 Window.BIG_FLAG = "windowBig"
+-- Switch menuEdgeFit (issues 2765, 2766, QA issue 2714: on the shortest phone, 705 x 338, the tabs' 44 px taps stood
+-- out above a window that reached the top bar's edge, under Roblox's menu buttons): the card keeps the room its band's
+-- tabs stand out above it clear under the top bar, as it does for its X.
+Window.EDGE_FLAG = "menuEdgeFit"
 local BIG_PC = 1.2 -- (windowBig) a PC window's width, times its own
 local BIG_SIDE = 64 -- (windowBig) design px a touch screen's window leaves free beside it, the X's overhang in it
 local BIG_EDGE = 8 -- (windowBig) real px kept clear above the X and below a grown card
@@ -379,6 +383,28 @@ local function stretch(w: Window, room: number): boolean
 		return false
 	end
 	list.Size = UDim2.new(size.X.Scale, size.X.Offset, 0, size.Y.Offset + grow)
+	if LiveFlags.isOn(Window.EDGE_FLAG) then
+		-- (menuEdgeFit, issue 2766) a frame of set height around the list (the Shop's row of rail and cards) grows with
+		-- it, so the card grows too and the list never runs out past the card's bottom (the iPad mini's Passes page)
+		local bottom = list.AbsolutePosition.Y / scale + size.Y.Offset + grow
+		local body: Instance = w.body
+		local parent: Instance? = list.Parent
+		while parent and parent ~= body and parent:IsA("GuiObject") do
+			local box = parent :: GuiObject
+			local boxSize = box.Size
+			local auto = box.AutomaticSize
+			local need = math.ceil(bottom - box.AbsolutePosition.Y / scale)
+			if
+				boxSize.Y.Scale == 0
+				and auto ~= Enum.AutomaticSize.Y
+				and auto ~= Enum.AutomaticSize.XY
+				and boxSize.Y.Offset < need
+			then
+				box.Size = UDim2.new(boxSize.X.Scale, boxSize.X.Offset, 0, need)
+			end
+			parent = box.Parent
+		end
+	end
 	return true
 end
 
@@ -405,6 +431,23 @@ local function groupTallest(group: string, name: string, own: number, held: bool
 	return tallest, tallName
 end
 
+-- (menuEdgeFit) Design px the band's tabs (their see-through 44 px taps) stand out above the top of `w`'s card.
+local function tabsAbove(w: Window): number
+	local tabs = w.band:FindFirstChild("Tabs")
+	local scale = w.scale.Scale
+	if tabs == nil or not tabs:IsA("GuiObject") or scale <= 0 then
+		return 0
+	end
+	local cardTop = w.card.AbsolutePosition.Y
+	local above = 0
+	for _, item in tabs:GetDescendants() do
+		if item:IsA("GuiButton") and item.Visible then
+			above = math.max(above, cardTop - item.AbsolutePosition.Y)
+		end
+	end
+	return math.ceil(above / scale)
+end
+
 -- Shrinks and lifts `w` when its card is taller than the room under the top bar; otherwise as Window.fit asked.
 local function keepOnScreen(w: Window)
 	local want = asked[w.card]
@@ -417,6 +460,11 @@ local function keepOnScreen(w: Window)
 	local layerTop = w.layer.AbsolutePosition.Y + inset
 	local layerH = w.layer.AbsoluteSize.Y
 	local top = math.max(inset, layerTop) + EDGE
+	if LiveFlags.isOn(Window.EDGE_FLAG) then
+		-- (menuEdgeFit) the tabs' taps above the card stay under the top bar too (at the asked scale: a smaller one
+		-- only leaves more room)
+		top += tabsAbove(w) * want.scale
+	end
 	local bottom = math.min(camera.ViewportSize.Y, layerTop + layerH) - EDGE
 	local fitOn = LiveFlags.isOn(Window.FIT_FLAG)
 	overhangNow = if fitOn then FIT_OVERHANG else OVERHANG
