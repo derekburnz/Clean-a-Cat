@@ -90,7 +90,7 @@ return function()
 			"shows 4x Coins only after 3x, in its place, with its sale price struck (issue 2368)",
 			function()
 				local prices: { [string]: number } =
-					{ DoubleCoins = 10, TripleCoins = 19, QuadCoins = 39 }
+					{ DoubleCoins = 5, TripleCoins = 20, QuadCoins = 50 }
 				local function price(key: string): unknown
 					return prices[key]
 				end
@@ -117,7 +117,7 @@ return function()
 				expect(three[1].name).to.equal("4x Coins")
 				expect(three[1].icon).to.equal("ShopCoins4x")
 				expect(three[1].owned).to.equal(false)
-				expect(three[1].was).to.equal(79)
+				expect(three[1].was).to.equal(100)
 				expect(ShopViewRules.lineOf(three[1])).to.equal("4x coins")
 				local four = ShopViewRules.cards(
 					price,
@@ -145,7 +145,7 @@ return function()
 			"shows 3x Coins only after 2x, and the struck regular price only on a real sale",
 			function()
 				local prices: { [string]: number } =
-					{ DoubleCoins = 10, TripleCoins = 19, Lou = 249 }
+					{ DoubleCoins = 25, TripleCoins = 20, Lou = 299 }
 				local function price(key: string): unknown
 					return prices[key]
 				end
@@ -157,7 +157,7 @@ return function()
 				end
 				local cards = ShopViewRules.cards(price, none, isOn)
 				expect(#cards).to.equal(2) -- 2x Coins and Lou; no 3x before 2x is owned
-				expect(cards[1].was).to.equal(nil) -- 2x Coins is never on sale (SaleRules.NO_SALE)
+				expect(cards[1].was).to.equal(nil) -- 2x Coins at its regular price: nothing struck
 				expect(cards[2].was).to.equal(nil) -- Lou at his regular price: nothing struck
 				local owner = ShopViewRules.cards(price, function(key: string): boolean
 					return key == "DoubleCoins"

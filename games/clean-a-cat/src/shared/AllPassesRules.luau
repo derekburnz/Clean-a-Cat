@@ -22,7 +22,7 @@ AllPassesRules.KEY = "AllPasses" -- in save.passes, the Player attribute Pass_Al
 AllPassesRules.FLAG = "allPasses"
 AllPassesRules.NAME = "Every Pass"
 AllPassesRules.TEXT = "Every pass in the game, and every new one we add"
-AllPassesRules.PRICE = 599 -- the design's price; Derek sets it on Roblox and the server reads it back
+AllPassesRules.PRICE = 399 -- Robux; 599 until issue 2689 (more than every pass on the sale). Set on Roblox by store-setup; the server reads it back
 
 -- The pass id per experience; 0 until Derek makes the pass in Creator Hub (then the card can show).
 AllPassesRules.IDS_BY_GAME = table.freeze({

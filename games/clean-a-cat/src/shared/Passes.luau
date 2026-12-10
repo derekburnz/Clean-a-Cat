@@ -67,8 +67,8 @@ Passes.NONE = table.freeze({
 	QuadCoins = 0, -- 4x Coins, offered once 3x is owned (quadCoins)
 	SecondBuilder = 0, -- Second Builder (299)
 	GoldenSponge = 0, -- Golden Sponge (99)
-	Lou = 0, -- Extra Worker, Lou the third helper (249)
-	SecondPetSlot = 0, -- Second pet slot (249)
+	Lou = 0, -- Extra Worker, Lou the third helper (299)
+	SecondPetSlot = 0, -- Second pet slot (199)
 }) :: { [string]: number }
 
 -- key -> pass id in the experience this runs in.
