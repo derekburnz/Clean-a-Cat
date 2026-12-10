@@ -70,4 +70,59 @@ return function()
 			expect(TextInkViewRules.hidesHoles(L(1, 0.97, 0.9), white)).to.equal(true)
 		end)
 	end)
+	describe("TextInkViewRules.plugs (issue 2715)", function()
+		it("leaves an outline thinner than every hole alone", function()
+			expect((TextInkViewRules.plugs(1, 30))).to.equal(false)
+			expect((TextInkViewRules.plugs(2, 60))).to.equal(false)
+			expect((TextInkViewRules.plugs(4, 0))).to.equal(false)
+		end)
+
+		it("plugs an outline that folds in the thinnest holes", function()
+			local ok, edge, reach = TextInkViewRules.plugs(6, 30)
+			expect(ok).to.equal(true)
+			expect(edge).to.equal(2)
+			expect(reach).to.equal(4)
+			ok, edge, reach = TextInkViewRules.plugs(2, 20)
+			expect(ok).to.equal(true)
+			expect(edge).to.equal(1)
+			expect(reach).to.equal(1)
+		end)
+
+		it("keeps every plug inside the outline, its own edge at most half of it", function()
+			for size = 6, 120 do
+				for thickness = 2, 30 do
+					local ok, edge, reach = TextInkViewRules.plugs(thickness, size)
+					if ok then
+						expect(edge >= 1).to.equal(true)
+						expect(edge <= thickness / 2).to.equal(true)
+						expect(edge + reach).to.equal(thickness)
+						expect(reach >= thickness / 2).to.equal(true)
+					end
+				end
+			end
+		end)
+
+		it("plugs the rule's own outline at every size", function()
+			for size = 10, 120 do
+				expect((TextInkViewRules.plugs(TextInkViewRules.thickness(size), size))).to.equal(
+					true
+				)
+			end
+		end)
+	end)
+
+	describe("TextInkViewRules.plugText", function()
+		it("turns every rich text colour into the outline's", function()
+			expect(TextInkViewRules.plugText('<font color="#ff0000"><s>99</s></font> 49', "5a2a30")).to.equal(
+				'<font color="#5a2a30"><s>99</s></font> 49'
+			)
+			expect(
+				TextInkViewRules.plugText("<font size='20' color='rgb(1,2,3)'>x</font>", "000000")
+			).to.equal("<font size='20' color='#000000'>x</font>")
+		end)
+
+		it("leaves plain words alone", function()
+			expect(TextInkViewRules.plugText("Paid 199 Robux", "000000")).to.equal("Paid 199 Robux")
+		end)
+	end)
 end

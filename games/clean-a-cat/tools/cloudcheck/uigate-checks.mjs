@@ -70,6 +70,7 @@ export const LIMITS = {
   catcher: 0.2, // a pressable this share of the screen or more is a catcher or a cover (a dim, a reel), not a button
   textInk: 0.2, // a word's outline over its text size with the switch textInk (shared/TextInkViewRules.luau SHARE)
   textInkPale: 1.5, // a solid box under this contrast with its words hides their holes (TextInkViewRules PALE)
+  inkFold: 0.04, // an outline thicker than this share of its words' size folds in their holes (TextInkViewRules FOLD)
   coverPic: 0.15, // share of a window's picture a word or button on top of it may hide (issue 2317)
   centre: 2, // px a window's middle may sit from the screen's middle, across (issue 2317)
   cardfit: 2, // px a window's card may run past the screen's bottom or up under the top bar (issue 2483)
@@ -94,7 +95,7 @@ const STARTER_PIECES = /^HUD\/(Root\/(Menu|Toast)|Example)(\/|$)/; // the templa
 // player on dev sees. At the default switches a pill is still the older one until its switch goes on, so there it
 // stays a warning. cardfit (issue 2483) too: with switch windowRoom off a few windows still run 2 to 13 px past the
 // bottom at the default switches (Settings, Crate, CatPass, Looks, Cat Index, Hotel; full run 2026-12-09).
-const GATED_AS_DEV = new Set(['pillfit', 'coverpct', 'textink', 'cardfit']);
+const GATED_AS_DEV = new Set(['pillfit', 'coverpct', 'textink', 'cardfit', 'inkplugs']);
 const DEV_STATE = /dev$/;
 const GATED_TILES = /^HUD\/Root\/[^/]+$/; // HUD tiles that must keep their outline apart
 const SKIPPED_TILES = /^HUD\/Root\/Pop\//; // pop ups that sit over the HUD on purpose
@@ -352,6 +353,14 @@ export function checkScene(profile, scene) {
     if (dev && !onBox && lightWords && node.text !== undefined && node.ts && node.ts2[2] > 0.3 && /[\p{L}\p{N}]/u.test(node.text)) {
       if (node.ts2[1] + 1 < LIMITS.textInk * node.ts) {
         add('textink', node, `its ${px(node.ts2[1])} px outline on ${px(node.ts)} px words is under ${LIMITS.textInk} of the size: letter holes stay open${label(node)}`);
+      }
+    }
+    // inkplugs (issue 2715): in dev's switch state every word whose outline is thick enough to fold in its holes (a
+    // light dot inside a, e, o, 9) has TextInkPlugs' two plugs filling them (a TextBox is left alone on purpose, and words
+    // fading in or out hide theirs)
+    if (dev && node.text !== undefined && node.class !== 'TextBox' && node.ts && node.ts2 && node.ts2[2] > 0.3 && (node.ta ?? 1) > 0.95 && /[\p{L}\p{N}]/u.test(node.text)) {
+      if (node.ts2[1] >= 2 && node.ts2[1] > LIMITS.inkFold * node.ts * 1.05 && (node.plugs ?? 0) < 2) {
+        add('inkplugs', node, `its ${px(node.ts2[1])} px outline folds in the holes of its ${px(node.ts)} px words and has ${node.plugs ?? 0} of 2 plugs${label(node)}`);
       }
     }
     const matters = node.press || node.text !== undefined || node.scroller;

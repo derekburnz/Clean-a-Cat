@@ -28,7 +28,14 @@
 -- shows the kind of song playing. setMusic(state) draws it; onMusic(fn(action, value)) runs on "shuffle" (on), "skip" and "pick" (id),
 -- and SettingsController hands them to Audio. Hidden while the switch is off or no song can play.
 --
+-- Dropdowns (issue 2716, switch settingsDropdowns; Derek 2026-12-09: "dropdown menus with options in text are better
+-- for these"): while on, HUD size and Songs are each one UI/Dropdown in place of their row of picture boxes. HUD size
+-- lists Small, Normal and Big, each with the Shop picture at that size; Songs lists Shuffle and then every song, each
+-- with its picture, and keeps Skip as one button beside it. Picking a song turns shuffle off (Audio.pickTrack); picking
+-- Shuffle turns it back on.
+--
 -- "Tips on screen" from the draft waits until the game has tips to turn off: a switch that does nothing would mislead.
+local TextService = game:GetService("TextService")
 local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
@@ -38,6 +45,7 @@ local SettingsRules =
 
 local LiveFlags = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LiveFlags"))
 
+local Dropdown = require(script.Parent:WaitForChild("Dropdown"))
 local HudSize = require(script.Parent:WaitForChild("HudSize"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
@@ -98,6 +106,11 @@ local ROWS: { RowSpec } = {
 	},
 }
 local MUSIC_FLAG = "musicPlayer" -- the Songs row (issue 2514)
+local DROP_FLAG = "settingsDropdowns" -- HUD size and Songs as dropdowns (issue 2716)
+local DROP_WIDTH = 210 -- design px: the most a dropdown takes in its row
+local DROP_WIDTH_SONGS = 290 -- design px: the most the Songs dropdown takes (a song's name is long)
+local DROP_MIN = 150 -- design px: the least, so "Normal" or a song's first word still reads
+local HUD_SIZE_WORDS: { [string]: string } = { small = "Small", normal = "Normal", large = "Big" }
 local RARE_FLAG = "rareShout" -- RareShoutRules.FLAG: the Rare finds row (issue 2057)
 local ROW_CARDS_FLAG = "menuContrast3" -- each row on a white card (issue 1096, UI/ButtonInk)
 local SHORT_FIRST_COLUMN = 3 -- rows in the left column on a short screen
@@ -190,6 +203,8 @@ type Row = {
 	-- player rows (musicPlayer): Shuffle, Songs, Skip, left to right, with their gradients
 	player: { TextButton }?,
 	playerGradients: { UIGradient }?,
+	-- (settingsDropdowns) the row's dropdown, in place of its picture boxes
+	drop: Dropdown.Dropdown?,
 }
 
 type Parts = {
@@ -684,6 +699,60 @@ drawSongs = function(p: Parts, s: Sizes)
 		UDim2.fromOffset(0, math.ceil(#view.tracks / 2) * (SONG_ROW + GRID_ROW_GAP))
 end
 
+-- (settingsDropdowns) The options of the Songs dropdown: Shuffle, then every song that can play.
+local function songOptions(view: MusicView): { Dropdown.Option }
+	local options: { Dropdown.Option } = { { id = "shuffle", text = "Shuffle", icon = "Shuffle" } }
+	for _, track in view.tracks do
+		table.insert(options, { id = track.id, text = track.name, icon = songPicture(track.kind) })
+	end
+	return options
+end
+
+local drawnDropSongs = ""
+
+-- (settingsDropdowns) A row's dropdown: shown in place of its picture boxes while the switch is on, as wide as the row
+-- leaves beside the row's name (and beside Skip on the Songs row), with the pick it shows kept up to date.
+local function drawDrop(row: Row, s: Sizes, columnWidth: number, on: boolean)
+	local drop = row.drop
+	if drop == nil then
+		return
+	end
+	drop.button.Visible = on
+	-- the Songs row drops its word: the note picture and the song's name in the dropdown say it, and a song's name
+	-- needs the room (issue 2514 had the same squeeze)
+	local songs = row.player ~= nil
+	row.words.Visible = not (on and songs)
+	if not on then
+		return
+	end
+	local beside = if songs then CHOICE + CHOICE_GAP else 0
+	local say = if songs
+		then 0
+		else TextService:GetTextSize(row.spec.say, s.label, Kit.FONT, Vector2.new(1000, 100)).X
+	local room = columnWidth - (s.icon + 14) - say - 20 - beside
+	local most = if songs then DROP_WIDTH_SONGS else DROP_WIDTH
+	drop.setSize(math.floor(math.clamp(room, DROP_MIN, most)), CHOICE, s.label - 2)
+	drop.button.AnchorPoint = Vector2.new(1, 0.5)
+	drop.button.Position = UDim2.new(1, -4 - beside, 0.5, 0)
+	if row.spec.kind == "choice" then
+		drop.setPicked(current.hudSize)
+	else
+		local view = music
+		if view then
+			local key = ""
+			for _, track in view.tracks do
+				key ..= track.id .. "|" .. track.name .. "|" .. track.kind .. ","
+			end
+			if key ~= drawnDropSongs then
+				drawnDropSongs = key
+				drop.setOptions(songOptions(view))
+			end
+			drop.setPicked(if view.shuffle then "shuffle" else view.track)
+		end
+	end
+	drop.place()
+end
+
 local function screenWidth(scale: number): number
 	local camera = Workspace.CurrentCamera
 	local width = if camera then camera.ViewportSize.X else 1280
@@ -796,10 +865,13 @@ redraw = function()
 				then UDim2.new(1, -s.knob - 3, 0.5, 0)
 				else UDim2.new(0, 3, 0.5, 0)
 		end
+		local dropOn = LiveFlags.isOn(DROP_FLAG)
+		drawDrop(row, s, columnWidth, dropOn)
 		local choices, choiceGradients = row.choices, row.choiceGradients
 		if choices and choiceGradients then
 			local count = #choices
 			for index, choice in choices do
+				choice.Visible = not dropOn
 				local picked = SettingsRules.HUD_SIZES[index] == current.hudSize
 				choice.Position = UDim2.new(1, -4 - (count - index) * (CHOICE + CHOICE_GAP), 0.5, 0)
 				choiceGradients[index].Color = if picked
@@ -817,6 +889,7 @@ redraw = function()
 			local count = #player
 			for index, button in player do
 				button.Position = UDim2.new(1, -4 - (count - index) * (CHOICE + CHOICE_GAP), 0.5, 0)
+				button.Visible = not dropOn or index == count -- Skip stays beside the dropdown
 				local lit = (index == 1 and view ~= nil and view.shuffle)
 					or (index == 2 and p.songList.Visible)
 				playerGradients[index].Color = if lit
@@ -919,9 +992,33 @@ end
 -- Opens or closes the song list (the Songs button does this; the UI gate's MusicPlayer scene calls it too).
 function SettingsCard.showSongList(open: boolean)
 	local p = parts
+	if p and LiveFlags.isOn(DROP_FLAG) then
+		SettingsCard.showDropList("song", open) -- (settingsDropdowns) the Songs dropdown's list instead
+		return
+	end
 	if p then
 		p.songList.Visible = open
 		redraw()
+	end
+end
+
+-- (settingsDropdowns) Opens or closes a row's dropdown list ("hudSize" or "song"); a tap on the dropdown does this, the
+-- UI gate's Dropdowns scenes call it too.
+function SettingsCard.showDropList(key: string, open: boolean)
+	local p = parts
+	if p == nil then
+		return
+	end
+	for _, row in p.rows do
+		local drop = row.drop
+		if drop and row.spec.key == key then
+			if open then
+				redraw()
+				drop.open()
+			else
+				drop.close()
+			end
+		end
 	end
 end
 
@@ -993,6 +1090,17 @@ function SettingsCard.build(root: Instance, onChange: (Settings) -> ()): Frame
 		window.layer.Visible = false
 		songList.Visible = false
 	end)
+	window.layer:GetPropertyChangedSignal("Visible"):Connect(function()
+		local p = parts
+		if p and not window.layer.Visible then
+			for _, row in p.rows do
+				local drop = row.drop
+				if drop then
+					drop.close()
+				end
+			end
+		end
+	end)
 
 	local pad = Instance.new("UIPadding")
 	pad.Name = "Pad"
@@ -1039,6 +1147,37 @@ function SettingsCard.build(root: Instance, onChange: (Settings) -> ()): Frame
 	local rows: { Row } = {}
 	for index, spec in ROWS do
 		rows[index] = buildRow(spec, columns[1], index)
+	end
+	-- (settingsDropdowns) HUD size and Songs get a dropdown each; its list draws over the whole card
+	for _, row in rows do
+		if row.spec.kind == "choice" then
+			local drop = Dropdown.new("HudSizeDrop", row.frame, window.card, function(id: string)
+				setValue("hudSize", id)
+				redraw()
+			end)
+			local options: { Dropdown.Option } = {}
+			for _, size in SettingsRules.HUD_SIZES do
+				table.insert(options, {
+					id = size,
+					text = HUD_SIZE_WORDS[size] or size,
+					icon = row.spec.icon,
+					iconScale = CHOICE_PICTURE[size] / CHOICE_PICTURE.large,
+				})
+			end
+			drop.setOptions(options)
+			drop.button.Visible = false
+			row.drop = drop
+		elseif row.spec.kind == "player" then
+			local drop = Dropdown.new("SongsDrop", row.frame, window.card, function(id: string)
+				if id == "shuffle" then
+					fireMusic("shuffle", true)
+				else
+					fireMusic("pick", id)
+				end
+			end)
+			drop.button.Visible = false
+			row.drop = drop
+		end
 	end
 
 	local reset = Window.button("Reset", RESET_TEXT, columns[1], RESET_TOP, RESET_BOTTOM)
@@ -1116,6 +1255,8 @@ function SettingsCard.build(root: Instance, onChange: (Settings) -> ()): Frame
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. RARE_FLAG)
 		:Connect(redraw)
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. MUSIC_FLAG)
+		:Connect(redraw)
+	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. DROP_FLAG)
 		:Connect(redraw)
 	redraw()
 	return window.layer
