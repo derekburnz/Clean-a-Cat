@@ -48,6 +48,9 @@ end
 HelperFetchRules.COUNTER_GAP = 2.6 -- (big spa) studs from the cats the helper stops behind the counter: its edge is 1.3
 -- from them and a helper is 2 wide (Sync on 49f4f89: 2 studs clipped it by 0.3)
 
+HelperFetchRules.ROW_FRONT = 5 -- (helperRow) studs in front of the tub row the cross aisle runs (SpaLayout.ROW_FRONT)
+HelperFetchRules.ROW_SAME = 1 -- a stand this close to the tub's Z stands in its row
+
 export type Aisle = {
 	front: number, -- the Z of the cross aisle in front of the helpers' stands
 	lane: number, -- the X of the lane down the room, between the player's tub and the far stations
@@ -55,9 +58,9 @@ export type Aisle = {
 	cats: number, -- the Z of the cats on the counter
 }
 
--- The aisles of a big spa from its spots: a helper's stand, the player's tub, the far station (the Bubble Bath's,
--- against the side wall on the tub's side) and the first counter cat, all world positions on one plot (the plots are
--- never turned, so X and Z are the room's own). The lane runs on the open side of the tub: the Tools board stands on
+-- The aisles of a big spa from its spots: a helper's stand (behind the tub, or in its row with helperRow), the
+-- player's tub, the far station (the Bubble Bath's, against the side wall on the tub's side) and the first counter
+-- cat, all world positions on one plot (the plots are never turned, so X and Z are the room's own). The lane runs on the open side of the tub: the Tools board stands on
 -- the other, between the tub and the second station (Sync on 49f4f89).
 function HelperFetchRules.aisle(
 	stand: Vector3,
@@ -66,8 +69,11 @@ function HelperFetchRules.aisle(
 	counterCat: Vector3
 ): Aisle
 	local toward = if stand.Z >= counterCat.Z then 1 else -1
+	-- (helperRow, issue 2839) a stand in the tub's own row: the cross aisle runs ROW_FRONT in front of the row, not
+	-- along it through the tubs
+	local inRow = math.abs(stand.Z - tub.Z) <= HelperFetchRules.ROW_SAME
 	return {
-		front = (stand.Z + tub.Z) / 2,
+		front = if inRow then tub.Z - toward * HelperFetchRules.ROW_FRONT else (stand.Z + tub.Z) / 2,
 		lane = (tub.X + farStation.X) / 2,
 		counter = counterCat.Z + toward * HelperFetchRules.COUNTER_GAP,
 		cats = counterCat.Z,

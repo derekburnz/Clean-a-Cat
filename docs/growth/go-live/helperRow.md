@@ -1,0 +1,1 @@
+- `helperRow` (issue 2839): helpers' wash stands in one row with the player's tub. Needs spaTidy, menuOnly and buildWindow on. May go live once Derek has looked at the row on dev (walk around it, watch a helper fetch a cat).

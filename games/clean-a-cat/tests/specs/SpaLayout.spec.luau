@@ -260,6 +260,70 @@ return function()
 			end
 		)
 
+		it("lines the stands up with the wash tub only with helperRow, spaTidy and the Build window on", function()
+			local LiveFlags = require(game:GetService("ReplicatedStorage").Shared.LiveFlags)
+			local MenuRules = require(game:GetService("ReplicatedStorage").Shared.MenuRules)
+			expect(table.find(LiveFlags.KEYS, SpaLayout.ROW_FLAG)).to.be.ok()
+			expect(LiveFlags.OFF_BY_DEFAULT[SpaLayout.ROW_FLAG]).to.equal(true)
+			expect(SpaLayout.ROW_MENU_FLAGS[1]).to.equal(MenuRules.FLAG)
+			expect(SpaLayout.ROW_MENU_FLAGS[2]).to.equal(MenuRules.BUILD_FLAG)
+			local all = { SpaLayout.ROW_FLAG, SpaLayout.TIDY_FLAG, MenuRules.FLAG, MenuRules.BUILD_FLAG }
+			expect(SpaLayout.rowOn(function(flag: string): boolean
+				return table.find(all, flag) ~= nil
+			end)).to.equal(true)
+			for _, missing in all do
+				expect(SpaLayout.rowOn(function(flag: string): boolean
+					return flag ~= missing and table.find(all, flag) ~= nil
+				end)).to.equal(false)
+			end
+			for _, plot in PLOTS do
+				local tub = SpaLayout.plotSpotFor("SpotTub", plot.big, plot.inside) :: SpaLayout.Spot
+				for _, name in NAMES do
+					expect(SpaLayout.rowSpotFor(name, false, plot.big, plot.inside)).to.equal(nil)
+					local spot = SpaLayout.rowSpotFor(name, true, plot.big, plot.inside) :: SpaLayout.Spot
+					-- in line: the tub's own Z and floor, facing the street as it does
+					expect(spot.position.Z).to.equal(tub.position.Z)
+					expect(spot.position.Y).to.equal(tub.position.Y)
+					expect(spot.yaw).to.equal(tub.yaw)
+				end
+				expect(SpaLayout.rowSpotFor("SpotTub", true, plot.big, plot.inside)).to.equal(nil)
+			end
+		end)
+
+		it(
+			"keeps every stand in the tub row inside the walls, off every door path, the builder, the tub and each other",
+			function()
+				for _, plot in PLOTS do
+					local key, big, inside = plot.key, plot.big, plot.inside
+					local room = ROOMS[key]
+					local figures = builder(big, inside)
+					local tub =
+						footprint(SpaLayout.plotSpotFor("SpotTub", big, inside) :: SpaLayout.Spot, TUB)
+					local boxes: { Box } = {}
+					for _, name in NAMES do
+						local spot = SpaLayout.rowSpotFor(name, true, big, inside) :: SpaLayout.Spot
+						local box = footprint(spot, STAND)
+						expect(wallGap(box, room) >= WALL_GAP).to.equal(true)
+						-- the old VIP door too: the row stands clear of it whether it is walled in or not
+						for _, oneDoor in { true, false } do
+							for _, path in doorPaths(big, inside, room, oneDoor) do
+								expect(overlaps(box, path)).to.equal(false)
+							end
+						end
+						for _, figure in figures do
+							expect(apart(box, figure) >= 0.5).to.equal(true)
+						end
+						expect(apart(box, tub) >= PASS_GAP).to.equal(true)
+						for _, other in boxes do
+							expect(apart(box, other) >= STAND_GAP).to.equal(true)
+						end
+						table.insert(boxes, box)
+						print(`{key} row {name} at ({spot.position.X}, {spot.position.Z}): wall {wallGap(box, room)}`)
+					end
+				end
+			end
+		)
+
 		it(
 			"stands them where the plot models' SpotWorker markers are (issue 2325 moved the markers there)",
 			function()

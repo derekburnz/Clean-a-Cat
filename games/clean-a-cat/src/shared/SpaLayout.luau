@@ -713,6 +713,58 @@ function SpaLayout.standSpotFor(
 	return SpaLayout.STAND_SPOTS[key][name]
 end
 
+-- Switch helperRow (issue 2839, Derek on dev 2026-12-10: "for the 3 possible helper tub locations ... don't want
+-- them just sitting [in] the back ideally make it in line with the rest of tubs"), off by default. With it and spaTidy
+-- on, the three helpers' wash stands leave the back wall and stand in one row with the player's wash tub: the same Z
+-- as SpotTub on each plot, facing the street like it, at ROW_X. Jo and Lou stand left of the tub on the spots the Tools
+-- board and the old second tub used, Sam right of it, 8 studs from centre to centre, so the row reads Jo, Lou, your
+-- tub, Sam. tests/specs/SpaLayout.spec.luau checks every plot's row against the walls, the door paths, the builder
+-- and the tub. The row needs the Tools board gone (spaTidy with the Build window: ToolsBoardController) and the extra
+-- tubs undrawn (spaTidy: StationService), since both stand in it; otherwise the stands keep their back wall places. Nothing about a stand's place is saved (a save holds only who is hired), so an
+-- old save's helpers stand in the row on their next load, and the switch off puts them back.
+SpaLayout.ROW_FLAG = "helperRow"
+SpaLayout.ROW_X = table.freeze({
+	SpotWorkerJo = -11,
+	SpotWorkerLou = -3,
+	SpotWorkerSam = 13,
+}) :: { [string]: number }
+-- How far in front of the row the helpers walk across the room (HelperFetchRules.ROW_FRONT, JoArrive): clear of a
+-- stand's front edge (3.4 in front of its spot) and the tub's (2.35).
+SpaLayout.ROW_FRONT = 5
+-- The Build window's switches (MenuRules.FLAG, MenuRules.BUILD_FLAG; MenuRules requires BuildRules, which requires
+-- this module): with spaTidy, all on means no Tools board in the row.
+SpaLayout.ROW_MENU_FLAGS = table.freeze({ "menuOnly", "buildWindow" }) :: { string }
+
+-- Whether the tub row is clear for the helpers' stands with the switch reader `isOn`: helperRow and spaTidy on and no
+-- Tools board (the Build window's switches on).
+function SpaLayout.rowOn(isOn: (string) -> boolean): boolean
+	if not (isOn(SpaLayout.ROW_FLAG) and isOn(SpaLayout.TIDY_FLAG)) then
+		return false
+	end
+	for _, flag in SpaLayout.ROW_MENU_FLAGS do
+		if not isOn(flag) then
+			return false
+		end
+	end
+	return true
+end
+
+-- Where helper stand `name` stands in the tub row with the row on (`row`, rowOn), on the plot `big` and `inside`
+-- say; nil when the row is off or for any other name. Pure, for the specs.
+function SpaLayout.rowSpotFor(name: string, row: boolean, big: boolean, inside: boolean?): Spot?
+	local x: number? = SpaLayout.ROW_X[name]
+	if not row or x == nil then
+		return nil
+	end
+	local tub = SpaLayout.plotSpotFor("SpotTub", big, inside) :: Spot
+	return at(x, tub.position.Y, tub.position.Z, 0)
+end
+
+-- Whether the player's helpers stand in the tub row now (the plot placed and rowOn).
+function SpaLayout.inRow(player: Player?): boolean
+	return SpaLayout.onPlot(player) and SpaLayout.rowOn(LiveFlags.isOn)
+end
+
 -- How far plot spot `name` moves with spaTidy `on`, in the plot's frame (the plots stand unrotated).
 function SpaLayout.tidyShift(name: string, on: boolean): Vector3
 	local shift = if on then SpaLayout.TIDY_SHIFT[name] else nil
@@ -727,9 +779,12 @@ end
 local function spotIn(name: string, slot: number?): CFrame
 	local onPlot = slot ~= nil and placed()
 	local tidy = onPlot and LiveFlags.isOn(SpaLayout.TIDY_FLAG)
-	-- (issue 2330) the helpers' stands clear of the walls and the hotel door
-	local stand = if tidy
-		then SpaLayout.standSpotFor(
+	-- (issue 2839) the helpers' stands in the tub row, else (issue 2330) clear of the walls and the hotel door
+	local row = if tidy
+		then SpaLayout.rowSpotFor(name, SpaLayout.rowOn(LiveFlags.isOn), SpaLayout.big(), SpaLayout.inside())
+		else nil
+	local stand = if row then row
+		elseif tidy then SpaLayout.standSpotFor(
 			name,
 			true,
 			LiveFlags.isOn(SpaLayout.ONE_DOOR_FLAG),
@@ -878,11 +933,18 @@ function SpaLayout.counterSpot(prefix: string, index: number, slot: number): CFr
 	return nil
 end
 
--- fn() when the street is placed or taken away, the local player gets their slot, or spaTidy moves the helpers.
+-- fn() when the street is placed or taken away, the local player gets their slot, or spaTidy or helperRow moves the
+-- helpers.
 function SpaLayout.changed(fn: () -> ())
 	ReplicatedStorage:GetAttributeChangedSignal(SpaLayout.PLACED_ATTRIBUTE):Connect(fn)
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. SpaLayout.TIDY_FLAG)
 		:Connect(fn)
+	-- (helperRow) the helpers' stands move into the tub row or back
+	local rowFlags = table.clone(SpaLayout.ROW_MENU_FLAGS)
+	table.insert(rowFlags, SpaLayout.ROW_FLAG)
+	for _, flag in rowFlags do
+		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag):Connect(fn)
+	end
 	local player = Players.LocalPlayer
 	if player then
 		player:GetAttributeChangedSignal(SpaLayout.SLOT_ATTRIBUTE):Connect(fn)
