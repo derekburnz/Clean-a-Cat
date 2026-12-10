@@ -117,7 +117,7 @@ end
 -- Which joint a part moves with: the nearest model above it named for one (Head, Tail, LegF1...), or nil (the body).
 local function jointOf(part: Instance, copy: Model): string?
 	local at = part.Parent
-	while at and at ~= copy do
+	while at and at ~= (copy :: Instance) do
 		if at:IsA("Model") then
 			for _, key in { "Head", "Tail", "LegF1", "LegF2", "LegB1", "LegB2" } do
 				if at.Name == key or string.sub(at.Name, -(#key + 1)) == "_" .. key then
@@ -364,6 +364,7 @@ function HotelStroll.play(
 	seconds: number,
 	fromKind: string?
 ): boolean
+	local guest: Model = cat -- kept unrefined for the stroll's record
 	local old = strolls[cat]
 	if old then
 		finish(old)
@@ -410,7 +411,7 @@ function HotelStroll.play(
 	)
 	local stroll: Stroll
 	stroll = {
-		cat = cat,
+		cat = guest,
 		copy = copy,
 		rig = rig,
 		plan = plan,
@@ -424,7 +425,7 @@ function HotelStroll.play(
 			finish(stroll)
 		end),
 	}
-	strolls[cat] = stroll
+	strolls[guest] = stroll
 	count += 1
 	write(rig, from * align, HotelStrollRules.at(plan, 0).pose, scale)
 	copy.Parent = folder()
