@@ -1042,7 +1042,7 @@ function redraw()
 	local scale, short = Kit.screenScale()
 	local s: Sizes = if short then SIZES.short else SIZES.full
 	local screen = screenSize(scale)
-	local width = math.min(s.width, screen.X - SCREEN_MARGIN)
+	local width = math.min(Window.wide(s.width, p.window), screen.X - SCREEN_MARGIN)
 	MenuIcons.dress(p.window, BuildViewRules.WINDOW, BuildViewRules.TITLE, "Build") -- (menuIcons, issue 2601) its word and picture
 	Window.fit(p.window, width, s.band, s.title, s.badge, if short then SHORT_SHIFT else nil)
 	local pad = UDim.new(0, s.pad)

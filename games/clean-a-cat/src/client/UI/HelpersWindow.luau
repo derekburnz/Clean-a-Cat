@@ -607,7 +607,7 @@ function redraw()
 	end
 	local scale, short = Kit.screenScale()
 	local s: Sizes = if short then SIZES.short else SIZES.full
-	local width = math.min(s.width, screenWidth(scale) - SCREEN_MARGIN)
+	local width = math.min(Window.wide(s.width, p.window), screenWidth(scale) - SCREEN_MARGIN)
 	local view = tubView
 	-- (tubInBuild, issue 2349) with Your tub in the Build window, no tabs here
 	local tabbed = view ~= nil and HelperTabRules.inHelpers(LiveFlags.isOn)

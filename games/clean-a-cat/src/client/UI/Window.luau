@@ -19,6 +19,7 @@
 local GuiService = game:GetService("GuiService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TextService = game:GetService("TextService")
+local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local LiveFlags = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LiveFlags"))
@@ -90,6 +91,15 @@ Window.CENTRE_FLAG = "windowCentre"
 -- window closes it, as its X does. A window whose X is hidden (a roll in progress) stays. Taps on the card itself
 -- never reach the dim (a blank sink button under the card's contents).
 Window.TAP_OUT_FLAG = "tapOutClose"
+-- Switch windowBig (issue 2711, Derek 2026-12-09: "the menu's feel like you can't see enough on mobile without
+-- scrolling ... make them take more up of the screen", then "expand these menus as much as possible, especially on
+-- mobile ... PC also though"): a window takes the whole width of the room on a touch screen (Window.wide) and a fifth
+-- more on a PC, and a window whose list scrolls grows that list into the room left above and below the card, so more
+-- rows show before any scrolling.
+Window.BIG_FLAG = "windowBig"
+local BIG_PC = 1.2 -- (windowBig) a PC window's width, times its own
+local BIG_SIDE = 64 -- (windowBig) design px a touch screen's window leaves free beside it, the X's overhang in it
+local BIG_EDGE = 8 -- (windowBig) real px kept clear above the X and below a grown card
 local ROOM_MIN = 72 -- design px: a list keeps at least about one row
 local FIT_OVERHANG = 28 -- design px the X stands above the card with windowFit
 local overhangNow = OVERHANG -- OVERHANG, or FIT_OVERHANG while windowFit is on (keepOnScreen sets it)
@@ -307,6 +317,49 @@ local function squeeze(w: Window, need: number): boolean
 	return true
 end
 
+-- (windowBig) Grows the list in `w`'s body with the most rows out of sight (a ScrollingFrame with a set height) by
+-- up to `room` design px, never past its last row. False when no list has rows out of sight. The window's own redraw
+-- sets the list's height again, and this runs again after it.
+local function stretch(w: Window, room: number): boolean
+	local scale = w.scale.Scale
+	local best: ScrollingFrame? = nil
+	local bestHidden = 1
+	for _, item in w.body:GetDescendants() do
+		if item:IsA("ScrollingFrame") then
+			local list = item :: ScrollingFrame
+			if list.Visible and list.Size.Y.Scale == 0 and list.AbsoluteSize.Y > 0 then
+				-- what the rows need, in design px: the layout's content (and the list's padding) when it has one, as a
+				-- list's canvas can be larger than its rows
+				local layout =
+					list:FindFirstChildWhichIsA("UIGridStyleLayout") :: UIGridStyleLayout?
+				local need = if layout
+					then layout.AbsoluteContentSize.Y / scale
+					else list.AbsoluteCanvasSize.Y / scale
+				local pad = list:FindFirstChildOfClass("UIPadding") :: UIPadding?
+				if layout and pad then
+					need += pad.PaddingTop.Offset + pad.PaddingBottom.Offset
+				end
+				local hidden = need - list.AbsoluteWindowSize.Y / scale
+				if hidden > bestHidden then
+					best = list
+					bestHidden = hidden
+				end
+			end
+		end
+	end
+	local list = best
+	if list == nil then
+		return false
+	end
+	local size = list.Size
+	local grow = math.floor(math.min(room, bestHidden))
+	if grow < 2 then
+		return false
+	end
+	list.Size = UDim2.new(size.X.Scale, size.X.Offset, 0, size.Y.Offset + grow)
+	return true
+end
+
 -- Shrinks and lifts `w` when its card is taller than the room under the top bar; otherwise as Window.fit asked.
 local function keepOnScreen(w: Window)
 	local want = asked[w.card]
@@ -407,6 +460,20 @@ local function keepOnScreen(w: Window)
 		local over = layerTop + layerH / 2 + shift * scale + cardH / 2 - bottom
 		if over > 0.5 and squeeze(w, math.ceil(over / scale)) then
 			return -- the card's new size runs this again
+		end
+	end
+	if LiveFlags.isOn(Window.BIG_FLAG) and w.layer.Visible then
+		-- (windowBig) room left above the X and below the card: the list with rows out of sight takes it (the card
+		-- grows from its middle, so twice the smaller side)
+		local cardH = (designH - overhangNow) * scale
+		local cardTop = layerTop + layerH / 2 + shift * scale - cardH / 2
+		local above = cardTop - (if tucked then 0 else overhangNow * scale) - top - BIG_EDGE
+		local below = bottom - (cardTop + cardH) - BIG_EDGE
+		local room = math.floor(2 * math.min(above, below) / scale)
+		if room >= 2 then
+			-- no return here: a list in the shorter of two columns can grow without the card growing, and then no
+			-- new size runs this again, so the X, the scale and the coin pill are placed in this pass as well
+			stretch(w, room)
 		end
 	end
 	local closeAt = if tucked then UDim2.new(1, -6, 0, 0) else UDim2.new(1, 20, 0, -overhangNow)
@@ -631,6 +698,25 @@ function Window.coinsChanged()
 		local spends = not LiveFlags.isOn(Window.FIT_FLAG) or SPEND[w.layer.Name] == true
 		showChip(w, spends, coveringTucked, want.width)
 	end
+end
+
+-- (windowBig) The width `w` asks for: `width` design px as it was made, or with the switch on the room's whole width
+-- (never less than `width`)
+-- less BIG_SIDE on a touch screen and BIG_PC times it on a PC (the caller still keeps it under the screen's width less
+-- its margin). The room is the window's layer, which leaves out a sideways notch phone's notch strips (issue 2275).
+function Window.wide(width: number, w: Window): number
+	if not LiveFlags.isOn(Window.BIG_FLAG) then
+		return width
+	end
+	if UserInputService.PreferredInput == Enum.PreferredInput.Touch then
+		local room = w.layer.AbsoluteSize.X
+		if room <= 0 then
+			return width
+		end
+		-- never narrower than it was made: the layer can be a little narrower than the screen (the TV inset)
+		return math.max(width, math.floor(room / Kit.screenScale() - BIG_SIDE))
+	end
+	return math.floor(width * BIG_PC)
 end
 
 -- Sizes in design pixels for the current screen. `shift` moves the card below the middle (TOPBAR_SHIFT by default);

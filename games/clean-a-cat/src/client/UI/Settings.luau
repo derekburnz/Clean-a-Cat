@@ -768,7 +768,7 @@ redraw = function()
 	local s: Sizes = if short then SIZES.short else SIZES.full
 	local grid = LiveFlags.isOn(GRID_FLAG)
 	local width = math.min(
-		if grid and not short then GRID_WIDTH else s.width,
+		Window.wide(if grid and not short then GRID_WIDTH else s.width, p.window),
 		screenWidth(scale) - SCREEN_MARGIN
 	)
 	-- with the reset button on a short screen the card is taller: it sits a little higher, as the Helpers window does
