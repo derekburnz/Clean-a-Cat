@@ -781,9 +781,15 @@ local function spotIn(name: string, slot: number?): CFrame
 	local tidy = onPlot and LiveFlags.isOn(SpaLayout.TIDY_FLAG)
 	-- (issue 2839) the helpers' stands in the tub row, else (issue 2330) clear of the walls and the hotel door
 	local row = if tidy
-		then SpaLayout.rowSpotFor(name, SpaLayout.rowOn(LiveFlags.isOn), SpaLayout.big(), SpaLayout.inside())
+		then SpaLayout.rowSpotFor(
+			name,
+			SpaLayout.rowOn(LiveFlags.isOn),
+			SpaLayout.big(),
+			SpaLayout.inside()
+		)
 		else nil
-	local stand = if row then row
+	local stand = if row
+		then row
 		elseif tidy then SpaLayout.standSpotFor(
 			name,
 			true,

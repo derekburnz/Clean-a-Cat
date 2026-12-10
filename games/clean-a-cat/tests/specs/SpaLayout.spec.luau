@@ -260,35 +260,49 @@ return function()
 			end
 		)
 
-		it("lines the stands up with the wash tub only with helperRow, spaTidy and the Build window on", function()
-			local LiveFlags = require(game:GetService("ReplicatedStorage").Shared.LiveFlags)
-			local MenuRules = require(game:GetService("ReplicatedStorage").Shared.MenuRules)
-			expect(table.find(LiveFlags.KEYS, SpaLayout.ROW_FLAG)).to.be.ok()
-			expect(LiveFlags.OFF_BY_DEFAULT[SpaLayout.ROW_FLAG]).to.equal(true)
-			expect(SpaLayout.ROW_MENU_FLAGS[1]).to.equal(MenuRules.FLAG)
-			expect(SpaLayout.ROW_MENU_FLAGS[2]).to.equal(MenuRules.BUILD_FLAG)
-			local all = { SpaLayout.ROW_FLAG, SpaLayout.TIDY_FLAG, MenuRules.FLAG, MenuRules.BUILD_FLAG }
-			expect(SpaLayout.rowOn(function(flag: string): boolean
-				return table.find(all, flag) ~= nil
-			end)).to.equal(true)
-			for _, missing in all do
+		it(
+			"lines the stands up with the wash tub only with helperRow, spaTidy and the Build window on",
+			function()
+				local LiveFlags = require(game:GetService("ReplicatedStorage").Shared.LiveFlags)
+				local MenuRules = require(game:GetService("ReplicatedStorage").Shared.MenuRules)
+				expect(table.find(LiveFlags.KEYS, SpaLayout.ROW_FLAG)).to.be.ok()
+				expect(LiveFlags.OFF_BY_DEFAULT[SpaLayout.ROW_FLAG]).to.equal(true)
+				expect(SpaLayout.ROW_MENU_FLAGS[1]).to.equal(MenuRules.FLAG)
+				expect(SpaLayout.ROW_MENU_FLAGS[2]).to.equal(MenuRules.BUILD_FLAG)
+				local all = {
+					SpaLayout.ROW_FLAG,
+					SpaLayout.TIDY_FLAG,
+					MenuRules.FLAG,
+					MenuRules.BUILD_FLAG,
+				}
 				expect(SpaLayout.rowOn(function(flag: string): boolean
-					return flag ~= missing and table.find(all, flag) ~= nil
-				end)).to.equal(false)
-			end
-			for _, plot in PLOTS do
-				local tub = SpaLayout.plotSpotFor("SpotTub", plot.big, plot.inside) :: SpaLayout.Spot
-				for _, name in NAMES do
-					expect(SpaLayout.rowSpotFor(name, false, plot.big, plot.inside)).to.equal(nil)
-					local spot = SpaLayout.rowSpotFor(name, true, plot.big, plot.inside) :: SpaLayout.Spot
-					-- in line: the tub's own Z and floor, facing the street as it does
-					expect(spot.position.Z).to.equal(tub.position.Z)
-					expect(spot.position.Y).to.equal(tub.position.Y)
-					expect(spot.yaw).to.equal(tub.yaw)
+					return table.find(all, flag) ~= nil
+				end)).to.equal(true)
+				for _, missing in all do
+					expect(SpaLayout.rowOn(function(flag: string): boolean
+						return flag ~= missing and table.find(all, flag) ~= nil
+					end)).to.equal(false)
 				end
-				expect(SpaLayout.rowSpotFor("SpotTub", true, plot.big, plot.inside)).to.equal(nil)
+				for _, plot in PLOTS do
+					local tub =
+						SpaLayout.plotSpotFor("SpotTub", plot.big, plot.inside) :: SpaLayout.Spot
+					for _, name in NAMES do
+						expect(SpaLayout.rowSpotFor(name, false, plot.big, plot.inside)).to.equal(
+							nil
+						)
+						local spot =
+							SpaLayout.rowSpotFor(name, true, plot.big, plot.inside) :: SpaLayout.Spot
+						-- in line: the tub's own Z and floor, facing the street as it does
+						expect(spot.position.Z).to.equal(tub.position.Z)
+						expect(spot.position.Y).to.equal(tub.position.Y)
+						expect(spot.yaw).to.equal(tub.yaw)
+					end
+					expect(SpaLayout.rowSpotFor("SpotTub", true, plot.big, plot.inside)).to.equal(
+						nil
+					)
+				end
 			end
-		end)
+		)
 
 		it(
 			"keeps every stand in the tub row inside the walls, off every door path, the builder, the tub and each other",
@@ -297,8 +311,10 @@ return function()
 					local key, big, inside = plot.key, plot.big, plot.inside
 					local room = ROOMS[key]
 					local figures = builder(big, inside)
-					local tub =
-						footprint(SpaLayout.plotSpotFor("SpotTub", big, inside) :: SpaLayout.Spot, TUB)
+					local tub = footprint(
+						SpaLayout.plotSpotFor("SpotTub", big, inside) :: SpaLayout.Spot,
+						TUB
+					)
 					local boxes: { Box } = {}
 					for _, name in NAMES do
 						local spot = SpaLayout.rowSpotFor(name, true, big, inside) :: SpaLayout.Spot
@@ -318,7 +334,12 @@ return function()
 							expect(apart(box, other) >= STAND_GAP).to.equal(true)
 						end
 						table.insert(boxes, box)
-						print(`{key} row {name} at ({spot.position.X}, {spot.position.Z}): wall {wallGap(box, room)}`)
+						print(
+							`{key} row {name} at ({spot.position.X}, {spot.position.Z}): wall {wallGap(
+								box,
+								room
+							)}`
+						)
 					end
 				end
 			end
@@ -630,32 +651,41 @@ return function()
 			expect(LiveFlags.OFF_BY_DEFAULT[SpaLayout.INSIDE_FLAG]).to.equal(true)
 		end)
 
-		it("has the wall counter behind its own switch, with its places from the side wall", function()
-			local LiveFlags = require(game:GetService("ReplicatedStorage").Shared.LiveFlags)
-			expect(table.find(LiveFlags.KEYS, SpaLayout.COUNTER_WALL_FLAG)).to.be.ok()
-			expect(LiveFlags.OFF_BY_DEFAULT[SpaLayout.COUNTER_WALL_FLAG]).to.equal(true)
-			local wall = SpaLayout.WALL_SPOTS
-			-- the check-in place is the one at the wall (x 24), each place 4.2 further into the room
-			expect(near(wall.SpotPickup.position.X, 21.9)).to.equal(true)
-			expect(near(wall.SpotCounter1.position.X, 17.7)).to.equal(true)
-			expect(near(wall.SpotCounter6.position.X, -3.3)).to.equal(true)
-			for place = 1, 6 do
-				local stand = wall[`SpotCounter{place}`]
-				local cat = wall[`SpotCounterCat{place}`]
-				local crate = wall[`SpotCounterCrate{place}`]
-				expect(cat.position.X).to.equal(stand.position.X)
-				expect(crate.position.X).to.equal(stand.position.X)
-				-- same depth and height as the room's own counter, so the lobby and the wash floor are as they were
-				expect(stand.position.Z).to.equal(SpaLayout.INSIDE_SPOTS.SpotCounter1.position.Z)
-				expect(cat.position.Y).to.equal(SpaLayout.INSIDE_SPOTS.SpotCounterCat1.position.Y)
-				expect(cat.position.Z).to.equal(SpaLayout.INSIDE_SPOTS.SpotCounterCat1.position.Z)
+		it(
+			"has the wall counter behind its own switch, with its places from the side wall",
+			function()
+				local LiveFlags = require(game:GetService("ReplicatedStorage").Shared.LiveFlags)
+				expect(table.find(LiveFlags.KEYS, SpaLayout.COUNTER_WALL_FLAG)).to.be.ok()
+				expect(LiveFlags.OFF_BY_DEFAULT[SpaLayout.COUNTER_WALL_FLAG]).to.equal(true)
+				local wall = SpaLayout.WALL_SPOTS
+				-- the check-in place is the one at the wall (x 24), each place 4.2 further into the room
+				expect(near(wall.SpotPickup.position.X, 21.9)).to.equal(true)
+				expect(near(wall.SpotCounter1.position.X, 17.7)).to.equal(true)
+				expect(near(wall.SpotCounter6.position.X, -3.3)).to.equal(true)
+				for place = 1, 6 do
+					local stand = wall[`SpotCounter{place}`]
+					local cat = wall[`SpotCounterCat{place}`]
+					local crate = wall[`SpotCounterCrate{place}`]
+					expect(cat.position.X).to.equal(stand.position.X)
+					expect(crate.position.X).to.equal(stand.position.X)
+					-- same depth and height as the room's own counter, so the lobby and the wash floor are as they were
+					expect(stand.position.Z).to.equal(
+						SpaLayout.INSIDE_SPOTS.SpotCounter1.position.Z
+					)
+					expect(cat.position.Y).to.equal(
+						SpaLayout.INSIDE_SPOTS.SpotCounterCat1.position.Y
+					)
+					expect(cat.position.Z).to.equal(
+						SpaLayout.INSIDE_SPOTS.SpotCounterCat1.position.Z
+					)
+				end
+				-- a tier stands at the middle of the counter it covers: the check-in place and 4, 5, 6 and 6 places
+				expect(near(wall.SpotCounterWall1.position.X, 13.5)).to.equal(true)
+				expect(near(wall.SpotCounterWall2.position.X, 11.4)).to.equal(true)
+				expect(near(wall.SpotCounterWall3.position.X, 9.3)).to.equal(true)
+				expect(near(wall.SpotCounterWall4.position.X, 9.3)).to.equal(true)
 			end
-			-- a tier stands at the middle of the counter it covers: the check-in place and 4, 5, 6 and 6 places
-			expect(near(wall.SpotCounterWall1.position.X, 13.5)).to.equal(true)
-			expect(near(wall.SpotCounterWall2.position.X, 11.4)).to.equal(true)
-			expect(near(wall.SpotCounterWall3.position.X, 9.3)).to.equal(true)
-			expect(near(wall.SpotCounterWall4.position.X, 9.3)).to.equal(true)
-		end)
+		)
 
 		it("takes the room's own spots, then the big plot's, then the small plot's", function()
 			expect(inside("SpotCounter1")).to.equal(SpaLayout.INSIDE_SPOTS.SpotCounter1)

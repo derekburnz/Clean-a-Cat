@@ -73,7 +73,9 @@ function HelperFetchRules.aisle(
 	-- along it through the tubs
 	local inRow = math.abs(stand.Z - tub.Z) <= HelperFetchRules.ROW_SAME
 	return {
-		front = if inRow then tub.Z - toward * HelperFetchRules.ROW_FRONT else (stand.Z + tub.Z) / 2,
+		front = if inRow
+			then tub.Z - toward * HelperFetchRules.ROW_FRONT
+			else (stand.Z + tub.Z) / 2,
 		lane = (tub.X + farStation.X) / 2,
 		counter = counterCat.Z + toward * HelperFetchRules.COUNTER_GAP,
 		cats = counterCat.Z,
