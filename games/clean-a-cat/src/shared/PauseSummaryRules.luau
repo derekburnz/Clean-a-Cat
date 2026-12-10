@@ -102,7 +102,8 @@ PauseSummaryRules.MIN_CHIP_PX = 150
 function PauseSummaryRules.phoneRows(all: { Row }, width: number, margin: number): { Row }
 	local out = table.clone(all)
 	while
-		#out > 1 and PauseSummaryRules.chipWidth(width, #out, margin) < PauseSummaryRules.MIN_CHIP_PX
+		#out > 1
+		and PauseSummaryRules.chipWidth(width, #out, margin) < PauseSummaryRules.MIN_CHIP_PX
 	do
 		local drop = #out
 		for i, r in out do

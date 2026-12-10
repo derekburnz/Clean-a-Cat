@@ -118,7 +118,9 @@ return function()
 				windowCats = 4,
 				checkin = true,
 				days = 2,
-				quests = { { id = "wash5", text = "Wash 5 cats", goal = 5, progress = 2, done = false } },
+				quests = {
+					{ id = "wash5", text = "Wash 5 cats", goal = 5, progress = 2, done = false },
+				},
 			})
 			expect(#rows).to.equal(4)
 			expect(#PauseSummaryRules.phoneRows(rows, 1180, 48)).to.equal(4)
@@ -135,10 +137,14 @@ return function()
 				windowCats = 4,
 				checkin = true,
 				days = 2,
-				quests = { { id = "wash5", text = "Wash 5 cats", goal = 5, progress = 2, done = false } },
+				quests = {
+					{ id = "wash5", text = "Wash 5 cats", goal = 5, progress = 2, done = false },
+				},
 			})
 			for _, r in rows do
-				expect(PauseSummaryRules.chipText(r)).to.equal(if r.key == "quest" then "2 / 5" else r.big)
+				expect(PauseSummaryRules.chipText(r)).to.equal(
+					if r.key == "quest" then "2 / 5" else r.big
+				)
 			end
 		end)
 	end)
