@@ -484,6 +484,13 @@ function UI.init()
 		end
 		WindowTabs.add("CatIndex", "Pets", "Pets", catsTab("Pets"))
 		WindowTabs.add("CatIndex", "Cosmetics", "Bow", catsTab("Cosmetics"))
+		-- (hudDeclutter, issue 2713; Derek 2026-12-10: "the bow could be merged with another menu") Looks has no
+		-- round icon of its own: it is a tab of Pets, the one way in
+		local looksShown = has("Cosmetics")
+		WindowTabs.add("Pets", "Pets", "Pets", always)
+		WindowTabs.add("Pets", "Cosmetics", "Bow", function()
+			return ownIcons() and LiveFlags.isOn("hudDeclutter") and looksShown()
+		end)
 		-- (shopOnly, issue 2314) the Shop is the paid store alone: Supplies is a tab of Build instead (bought with
 		-- coins, used in a wash); with the switch off it stays a tab of the Shop
 		local function shopOnly(on: boolean, shown: () -> boolean): () -> boolean

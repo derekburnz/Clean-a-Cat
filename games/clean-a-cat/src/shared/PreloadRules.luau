@@ -50,6 +50,26 @@ PreloadRules.SHOP_ICONS = {
 	"Lock",
 	"Check",
 }
+-- (switch hudDeclutter, issue 2713; Derek 2026-12-10: "the ui button icon ... takes too long to load sometimes") the
+-- HUD's own pictures: the round icon row, the quick menu and the coins. With `hud` they load right after the opening's
+-- portraits and stay warm with the opening's icons, so no HUD button pops in late.
+PreloadRules.HUD_FLAG = "hudDeclutter"
+PreloadRules.HUD_ICONS = {
+	"Settings",
+	"Quests",
+	"CatPassTicket",
+	"Calendar",
+	"Pets",
+	"Bow",
+	"Index",
+	"Shop",
+	"Build",
+	"TabUpgrades",
+	"Helpers",
+	"Gift",
+	"Coins",
+	"Friends",
+}
 -- How many cats' clean portraits load ahead when the caller names the cats to prefer. The group upload of 2026-12-07
 -- took the table from about 50 clean portraits to over 130 (512 px each): fetching them all at join is a lot of data
 -- and picture memory for a phone, so the commonest cats load ahead and the rest load when first drawn.
@@ -60,7 +80,8 @@ PreloadRules.CATS = 48
 function PreloadRules.warmList(
 	icons: { [string]: string },
 	portraits: { [string]: string },
-	shop: boolean?
+	shop: boolean?,
+	hud: boolean?
 ): { string }
 	local list: { string } = {}
 	local seen: { [string]: boolean } = {}
@@ -72,6 +93,11 @@ function PreloadRules.warmList(
 	end
 	for _, name in PreloadRules.FIRST do
 		add(portraits[name])
+	end
+	if hud then
+		for _, name in PreloadRules.HUD_ICONS do
+			add(icons[name])
+		end
 	end
 	for _, name in PreloadRules.WARM_ICONS do
 		add(icons[name])
@@ -87,12 +113,13 @@ end
 -- The images in the order they load: the opening's portraits, every icon by name, then each cat's clean portrait.
 -- Empty ids (no upload yet) and repeats are left out. With `prefer` (cat names, the likeliest to be seen first) only
 -- those cats' portraits follow the icons, in that order, CATS of them at most. With `shop` the SHOP_ICONS come right
--- after the opening's portraits, before the other icons.
+-- after the opening's portraits, before the other icons; with `hud` the HUD_ICONS come before those.
 function PreloadRules.order(
 	icons: { [string]: string },
 	portraits: { [string]: string },
 	prefer: { string }?,
-	shop: boolean?
+	shop: boolean?,
+	hud: boolean?
 ): { string }
 	local list: { string } = {}
 	local seen: { [string]: boolean } = {}
@@ -104,6 +131,11 @@ function PreloadRules.order(
 	end
 	for _, name in PreloadRules.FIRST do
 		add(portraits[name])
+	end
+	if hud then
+		for _, name in PreloadRules.HUD_ICONS do
+			add(icons[name])
+		end
 	end
 	if shop then
 		for _, name in PreloadRules.SHOP_ICONS do

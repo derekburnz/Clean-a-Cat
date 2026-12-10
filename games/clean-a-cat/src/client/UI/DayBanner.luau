@@ -84,6 +84,11 @@ local T_RIGHT = 14 -- the words' room from the pill's right end
 local T_BAR_MIN = 44 -- real px: a top bar shorter than this (or none) puts the line under it, as before
 local T_EDGE = 8 -- real px kept clear of Roblox's own buttons at the bar's left
 local T_BELOW = 6 -- real px from the bar's bottom to the card and the note
+-- Switch hudDeclutter (issue 2713, Derek on dev 2026-12-10: "some ui bubbles going over eachother and event day etc"):
+-- in Roblox's bar the line keeps ROW_CLEAR from the round icon row (HUD/SideButtons' TopPills); on a screen too narrow
+-- for both it sits just under the bar in the middle instead.
+local DECLUTTER_FLAG = "hudDeclutter"
+local ROW_CLEAR = 10 -- real px between the line's tap area and the first round icon
 local T_CARD_W = 300
 local T_BAND = 60 -- the card's gold head
 local T_CARD_BADGE = 46
@@ -705,6 +710,16 @@ function DayBanner.build(root: Frame, hidden: () -> boolean, held: (() -> boolea
 		end
 		return nil
 	end
+	-- (hudDeclutter) the round icon row in Roblox's bar while it shows (HUD/SideButtons: PlayerGui.TopPills.Pills)
+	local function iconRow(): GuiObject?
+		local gui = root:FindFirstAncestorOfClass("PlayerGui")
+		local pills = gui and gui:FindFirstChild("TopPills")
+		local row = pills and pills:FindFirstChild("Pills")
+		if row and row:IsA("GuiObject") and row.Visible and row.AbsoluteSize.X > 0 then
+			return row
+		end
+		return nil
+	end
 	local function place()
 		local busy = false
 		for _, top in TOP_NAMES do
@@ -726,6 +741,23 @@ function DayBanner.build(root: Frame, hidden: () -> boolean, held: (() -> boolea
 			local leftmost = GuiService.TopbarInset.Min.X + T_EDGE - inset.X
 			shift = math.max(0, leftmost - (middle - halfWide))
 			middle += shift
+			-- (hudDeclutter, issue 2713) clear of the round icon row at the bar's right too: moved left as far as
+			-- Roblox's buttons allow, else just under the bar in the middle, where nothing else sits
+			local row = if LiveFlags.isOn(DECLUTTER_FLAG) then iconRow() else nil
+			if row then
+				local rowLeft = row.AbsolutePosition.X - inset.X - ROW_CLEAR
+				local over = middle + halfWide - rowLeft
+				if over > 0 then
+					if middle - over - halfWide >= leftmost then
+						shift -= over
+						middle -= over
+					else
+						high = nil
+						middle -= shift
+						shift = 0
+					end
+				end
+			end
 		end
 		local lineY = if high then -high else GAP
 		local top = root.AbsolutePosition.Y + lineY
@@ -772,6 +804,17 @@ function DayBanner.build(root: Frame, hidden: () -> boolean, held: (() -> boolea
 			noteShown = false
 		end
 		local noteOn = theme and noteShown and show and not open and not overOpen
+		if noteOn and LiveFlags.isOn(DECLUTTER_FLAG) then
+			-- (hudDeclutter) the few seconds' note never lies over the Starter ad on a small phone
+			local ad = topPiece("StarterAd")
+			if ad and ad.Visible and note.AbsoluteSize.X > 0 then
+				local a, as = ad.AbsolutePosition, ad.AbsoluteSize
+				local n, ns = note.AbsolutePosition, note.AbsoluteSize
+				if a.X < n.X + ns.X and a.X + as.X > n.X and a.Y < n.Y + ns.Y and a.Y + as.Y > n.Y then
+					noteOn = false
+				end
+			end
+		end
 		if note.Visible ~= noteOn then
 			note.Visible = noteOn
 		end

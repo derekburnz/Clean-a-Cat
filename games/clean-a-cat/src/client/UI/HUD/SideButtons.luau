@@ -85,6 +85,16 @@ local ROW = table.freeze({
 	icon = 30, -- real px: the picture in the 44 px circle; its "!" and dot are hudPolish's, inside the circle
 })
 
+-- Switch hudDeclutter (issue 2713, Derek on dev 2026-12-10: "ui is very cluttered still and stuff overlapping in top
+-- right"): with hudQuick on, a spec marked `declutter` has no button of its own, so each screen has one way in. Looks
+-- is a tab of Pets (UI/init) and the Plus "+" goes. Off: nothing here changes.
+local DECLUTTER_FLAG = "hudDeclutter"
+local DECLUTTER = table.freeze({
+	wider = 1.45, -- the quick menu's words against TextService's width (CAPTION_WIDER is 1.2)
+	clear = 16, -- design px between two of its words side by side (QUICK_CAPTION_CLEAR is 8)
+	gearLast = 100, -- the gear's place in the round row: last, at the top right corner
+})
+
 type Spec = {
 	window: string,
 	flag: string,
@@ -109,6 +119,7 @@ type Spec = {
 	offered: boolean?, -- also waits for SideButtons.setOffered(window, true) (Claim: the play gifts' clock has come)
 	row: number?, -- (topIconRow) its place in the top bar's round icon row; with that switch on it goes there
 	rowFlag: string?, -- (petsIcon) a further switch the row place needs
+	declutter: boolean?, -- (hudDeclutter) no button of its own with that switch on: a tab of another window, or gone
 }
 
 -- In order, left to right. Tools and Build join when their windows exist.
@@ -210,6 +221,7 @@ SideButtons.BUTTONS = {
 		-- own in the HUD layout of issue 2193 replaces the tray place.
 		window = "Cosmetics",
 		row = 4,
+		declutter = true, -- (hudDeclutter) a tab of Pets instead (UI/init)
 		tidy = "more",
 		tidyOrder = 8,
 		flag = "cosmeticsMenu",
@@ -336,6 +348,7 @@ SideButtons.BUTTONS = {
 		-- top bar; never opens anything by itself
 		window = "Plus",
 		quickOnly = true,
+		declutter = true, -- (hudDeclutter) Derek 2026-12-10: "the plus honestly is not needed so remove that"
 		quick = "top",
 		quickOrder = 9,
 		row = 9,
@@ -532,6 +545,9 @@ end
 -- Where a button goes now: "row" (the old single row), "main", "more" or "ad".
 local function place(spec: Spec): string
 	if quickOn() then
+		if spec.declutter and LiveFlags.isOn(DECLUTTER_FLAG) then
+			return "none" -- (hudDeclutter) reached from another window's tab, or gone
+		end
 		local rowFlag = spec.rowFlag
 		if
 			spec.row ~= nil
@@ -598,6 +614,7 @@ function SideButtons.onChanged(fn: () -> ())
 		POLISH.flag,
 		ROW.flag,
 		MenuIcons.FLAG,
+		DECLUTTER_FLAG,
 	}
 	for _, spec in SideButtons.BUTTONS do
 		table.insert(names, spec.flag)
@@ -830,6 +847,9 @@ end
 
 local function quickOrder(entry: Button): number
 	if entry.spec.row ~= nil and LiveFlags.isOn(ROW.flag) then
+		if entry.spec.window == "Settings" and LiveFlags.isOn(DECLUTTER_FLAG) then
+			return DECLUTTER.gearLast -- (hudDeclutter) Derek 2026-12-10: the gear at the top right, "as most games do"
+		end
 		return entry.spec.row :: number -- (topIconRow) the round icon row's order
 	end
 	return entry.spec.quickOrder or 50
@@ -908,6 +928,11 @@ local function redrawQuick(r: Frame, scale: UIScale, screenScale: number, short:
 	-- words, with the room a phone's font takes over TextService's width
 	local base = math.floor(QUICK_GAP * hudFactor + 0.5)
 	local spread = LiveFlags.isOn(POLISH.flag) -- (hudPolish) goes live with the polish
+	-- (hudDeclutter, issue 2713: Derek's phone on dev, 2026-12-10, still read "ShopUpgradeCats" and "HelpersClaim" as
+	-- one word each) more room: the phone draws the bold words wider still than CAPTION_WIDER allowed for
+	local declutter = LiveFlags.isOn(DECLUTTER_FLAG)
+	local wider = if declutter then DECLUTTER.wider else CAPTION_WIDER
+	local clear = if declutter then DECLUTTER.clear else QUICK_CAPTION_CLEAR
 	for index, line in lines do
 		line.Visible = count > (index - 1) * across
 		local row: { { width: number, size: number, order: number } } = {}
@@ -920,7 +945,7 @@ local function redrawQuick(r: Frame, scale: UIScale, screenScale: number, short:
 						caption.TextSize,
 						Kit.FONT,
 						Vector2.new(1000, 100)
-					).X * CAPTION_WIDER
+					).X * wider
 					else 0
 				table.insert(row, {
 					width = wide,
@@ -936,7 +961,7 @@ local function redrawQuick(r: Frame, scale: UIScale, screenScale: number, short:
 		for i = 2, #row do
 			local left, right = row[i - 1], row[i]
 			local need = (left.width + right.width) / 2
-				+ QUICK_CAPTION_CLEAR
+				+ clear
 				- (left.size + right.size) / 2
 			gap = math.max(gap, math.ceil(need))
 		end
