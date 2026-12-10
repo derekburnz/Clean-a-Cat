@@ -399,7 +399,12 @@ local STAND_INS: { [string]: StandIn } = {
 	OutfitCoolCap = { glyph = "🧢", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	OutfitGoldChain = { glyph = "⭐", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	OutfitTiara = { glyph = "👑", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
-	OutfitPearlCollar = { glyph = "📿", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
+	OutfitPearlCollar = {
+		glyph = "📿",
+		fill = Color3.fromHex("FFFFFF"),
+		round = true,
+		bare = true,
+	},
 	ThemeDisco = { glyph = "🪩", fill = Color3.fromHex("C9D3F2"), round = true },
 	ThemeRoyal = { glyph = "🏰", fill = Color3.fromHex("F2C1D0"), round = true },
 	Tools = { glyph = "🧴", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },

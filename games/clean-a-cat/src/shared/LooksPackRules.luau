@@ -31,7 +31,14 @@ export type Pack = {
 	themes: { string }, -- PassWearRules theme ids
 }
 
-local function pack(key: string, name: string, line: string, icon: string, outfits: { string }, themes: { string }): Pack
+local function pack(
+	key: string,
+	name: string,
+	line: string,
+	icon: string,
+	outfits: { string },
+	themes: { string }
+): Pack
 	return table.freeze({
 		key = key,
 		name = name,
@@ -134,7 +141,13 @@ end
 
 -- Whether the server may open a prompt for `key`: the switch on, a known pack the save does not hold, and no prompt
 -- for this player in the last PROMPT_SECONDS (`last` is the os.clock of their last prompt, `clock` now).
-function LooksPackRules.mayPrompt(on: boolean, key: unknown, raw: unknown, last: number?, clock: number): boolean
+function LooksPackRules.mayPrompt(
+	on: boolean,
+	key: unknown,
+	raw: unknown,
+	last: number?,
+	clock: number
+): boolean
 	if not on or type(key) ~= "string" or LooksPackRules.packOf(key) == nil then
 		return false
 	end

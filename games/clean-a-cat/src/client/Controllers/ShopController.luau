@@ -206,7 +206,9 @@ function ShopController.Start()
 		{ StarterRules.PRODUCT, "CrateOne", "CrateFive", ThankYouRules.PRODUCT }
 	for _, key in LooksPackRules.KEYS do -- (looksPacks) each pack's price and whether it is owned
 		table.insert(priceKeys, key)
-		player:GetAttributeChangedSignal(LooksPackRules.ATTRIBUTE_PREFIX .. key):Connect(refreshStore)
+		player
+			:GetAttributeChangedSignal(LooksPackRules.ATTRIBUTE_PREFIX .. key)
+			:Connect(refreshStore)
 	end
 	for _, season in CatPassRules.SEASONS do
 		table.insert(priceKeys, season.product)

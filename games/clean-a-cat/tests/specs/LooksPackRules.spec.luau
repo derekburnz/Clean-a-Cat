@@ -32,22 +32,29 @@ return function()
 			end
 		end)
 
-		it("gives two outfits and one spa look per pack, each a look the wear rules know", function()
-			for _, pack in LooksPackRules.PACKS do
-				expect(#pack.outfits).to.equal(2)
-				expect(#pack.themes).to.equal(1)
-				for _, id in pack.outfits do
-					expect(PassWearRules.isPack(PassWearRules.OUTFIT, id)).to.equal(true)
-					expect(PassWearRules.asset(PassWearRules.OUTFIT, id)).to.equal(`CleanACat_Outfit_{id}`)
-					expect(PassWearRules.NAMES[id]).to.be.ok()
-				end
-				for _, id in pack.themes do
-					expect(PassWearRules.isPack(PassWearRules.THEME, id)).to.equal(true)
-					expect(PassWearRules.asset(PassWearRules.THEME, id)).to.equal(`CleanACat_Theme_{id}`)
-					expect(PassWearRules.NAMES[id]).to.be.ok()
+		it(
+			"gives two outfits and one spa look per pack, each a look the wear rules know",
+			function()
+				for _, pack in LooksPackRules.PACKS do
+					expect(#pack.outfits).to.equal(2)
+					expect(#pack.themes).to.equal(1)
+					for _, id in pack.outfits do
+						expect(PassWearRules.isPack(PassWearRules.OUTFIT, id)).to.equal(true)
+						expect(PassWearRules.asset(PassWearRules.OUTFIT, id)).to.equal(
+							`CleanACat_Outfit_{id}`
+						)
+						expect(PassWearRules.NAMES[id]).to.be.ok()
+					end
+					for _, id in pack.themes do
+						expect(PassWearRules.isPack(PassWearRules.THEME, id)).to.equal(true)
+						expect(PassWearRules.asset(PassWearRules.THEME, id)).to.equal(
+							`CleanACat_Theme_{id}`
+						)
+						expect(PassWearRules.NAMES[id]).to.be.ok()
+					end
 				end
 			end
-		end)
+		)
 
 		it("reads a missing or broken save field as no packs, and adds each pack once", function()
 			for _, raw in { nil, 5, "x", { "Nope", 3 } } :: { any } do
@@ -61,19 +68,28 @@ return function()
 			expect(#again).to.equal(1)
 			local _, unknown = LooksPackRules.add(owned, "Nope")
 			expect(unknown).to.equal(false)
-			expect(LooksPackRules.owns({ "StylishPack", "StylishPack" }, "StylishPack")).to.equal(true)
+			expect(LooksPackRules.owns({ "StylishPack", "StylishPack" }, "StylishPack")).to.equal(
+				true
+			)
 			expect(#LooksPackRules.clean({ "StylishPack", "StylishPack" })).to.equal(1)
 		end)
 
-		it("prompts only with the switch on, for a pack not owned, and not twice in a few seconds", function()
-			expect(LooksPackRules.mayPrompt(false, "StylishPack", nil, nil, 100)).to.equal(false)
-			expect(LooksPackRules.mayPrompt(true, "Nope", nil, nil, 100)).to.equal(false)
-			expect(LooksPackRules.mayPrompt(true, 7, nil, nil, 100)).to.equal(false)
-			expect(LooksPackRules.mayPrompt(true, "StylishPack", { "StylishPack" }, nil, 100)).to.equal(false)
-			expect(LooksPackRules.mayPrompt(true, "StylishPack", nil, nil, 100)).to.equal(true)
-			expect(LooksPackRules.mayPrompt(true, "StylishPack", nil, 99, 100)).to.equal(false)
-			expect(LooksPackRules.mayPrompt(true, "StylishPack", nil, 90, 100)).to.equal(true)
-		end)
+		it(
+			"prompts only with the switch on, for a pack not owned, and not twice in a few seconds",
+			function()
+				expect(LooksPackRules.mayPrompt(false, "StylishPack", nil, nil, 100)).to.equal(
+					false
+				)
+				expect(LooksPackRules.mayPrompt(true, "Nope", nil, nil, 100)).to.equal(false)
+				expect(LooksPackRules.mayPrompt(true, 7, nil, nil, 100)).to.equal(false)
+				expect(LooksPackRules.mayPrompt(true, "StylishPack", { "StylishPack" }, nil, 100)).to.equal(
+					false
+				)
+				expect(LooksPackRules.mayPrompt(true, "StylishPack", nil, nil, 100)).to.equal(true)
+				expect(LooksPackRules.mayPrompt(true, "StylishPack", nil, 99, 100)).to.equal(false)
+				expect(LooksPackRules.mayPrompt(true, "StylishPack", nil, 90, 100)).to.equal(true)
+			end
+		)
 
 		it("lets a bought pack's looks be worn, and adds no luck", function()
 			local pass = CatPassRules.clean(nil)
@@ -98,52 +114,60 @@ return function()
 				return nil
 			end
 			local none = PassWearRules.state(CatPassRules.clean(nil))
-			expect(has(CosmeticsViewRules.tiles(PassWearRules.OUTFIT, none, true), "Tiara")).to.equal(nil)
+			expect(has(CosmeticsViewRules.tiles(PassWearRules.OUTFIT, none, true), "Tiara")).to.equal(
+				nil
+			)
 			local view = PassWearRules.withPacks(CatPassRules.clean(nil), { "RoyalPack" })
-			local tile = has(CosmeticsViewRules.tiles(PassWearRules.OUTFIT, PassWearRules.state(view), true), "Tiara")
+			local tile = has(
+				CosmeticsViewRules.tiles(PassWearRules.OUTFIT, PassWearRules.state(view), true),
+				"Tiara"
+			)
 			expect(tile).to.be.ok()
 			expect(tile.luck).to.equal(nil)
 			expect(tile.icon).to.equal("OutfitTiara")
 		end)
 
-		it("puts a Packs tab in the Shop only with the switch on, owned packs last and without a price", function()
-			local function isOn(on: boolean): (string) -> boolean
-				return function(flag: string): boolean
-					return on and flag == LooksPackRules.FLAG
-				end
-			end
-			local function tabbed(tabs: { any }): boolean
-				for _, tab in tabs do
-					if tab.id == LooksPackRules.TAB then
-						return true
+		it(
+			"puts a Packs tab in the Shop only with the switch on, owned packs last and without a price",
+			function()
+				local function isOn(on: boolean): (string) -> boolean
+					return function(flag: string): boolean
+						return on and flag == LooksPackRules.FLAG
 					end
 				end
-				return false
+				local function tabbed(tabs: { any }): boolean
+					for _, tab in tabs do
+						if tab.id == LooksPackRules.TAB then
+							return true
+						end
+					end
+					return false
+				end
+				expect(tabbed(StoreTabRules.tabs(isOn(false)))).to.equal(false)
+				expect(tabbed(StoreTabRules.tabs(isOn(true)))).to.equal(true)
+				local input: any = {
+					passes = {},
+					crates = {},
+					catPass = false,
+					packs = {
+						{ key = "StylishPack", price = 399, owned = true },
+						{ key = "RoyalPack", price = 599, owned = false },
+						{ key = "Nope", price = 5, owned = false },
+					},
+				}
+				local entries = StoreTabRules.entries(LooksPackRules.TAB, input)
+				expect(#entries).to.equal(2)
+				expect(entries[1].key).to.equal("RoyalPack")
+				expect(entries[1].kind).to.equal("pack")
+				expect(entries[1].price).to.equal(599)
+				expect(entries[2].owned).to.equal(true)
+				expect(entries[2].price).to.equal(nil)
+				input.packs = { { key = "RoyalPack", price = nil, owned = false } }
+				expect(#StoreTabRules.entries(LooksPackRules.TAB, input)).to.equal(0) -- no price known: no card
+				for _, entry in StoreTabRules.featuredLook(input) do
+					expect(entry.kind ~= "pack").to.equal(true) -- never on Featured
+				end
 			end
-			expect(tabbed(StoreTabRules.tabs(isOn(false)))).to.equal(false)
-			expect(tabbed(StoreTabRules.tabs(isOn(true)))).to.equal(true)
-			local input: any = {
-				passes = {},
-				crates = {},
-				catPass = false,
-				packs = {
-					{ key = "StylishPack", price = 399, owned = true },
-					{ key = "RoyalPack", price = 599, owned = false },
-					{ key = "Nope", price = 5, owned = false },
-				},
-			}
-			local entries = StoreTabRules.entries(LooksPackRules.TAB, input)
-			expect(#entries).to.equal(2)
-			expect(entries[1].key).to.equal("RoyalPack")
-			expect(entries[1].kind).to.equal("pack")
-			expect(entries[1].price).to.equal(599)
-			expect(entries[2].owned).to.equal(true)
-			expect(entries[2].price).to.equal(nil)
-			input.packs = { { key = "RoyalPack", price = nil, owned = false } }
-			expect(#StoreTabRules.entries(LooksPackRules.TAB, input)).to.equal(0) -- no price known: no card
-			for _, entry in StoreTabRules.featuredLook(input) do
-				expect(entry.kind ~= "pack").to.equal(true) -- never on Featured
-			end
-		end)
+		)
 	end)
 end
