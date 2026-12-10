@@ -649,6 +649,14 @@ export function checkScene(profile, scene) {
     }
   }
 
+  // autoscale (issue 2836): a box grown by AutomaticSize whose child is sized by Scale on that axis. The shim sizes the
+  // child from the box before it grows, so it never sees Roblox feed the child back into the box; on dev the Upgrade
+  // window's chosen tab (its InkWords and their ink plugs at full size) stretched across the row and pushed the other
+  // tabs off every screen while this gate drew them in place. Give the box a measured size, or the child an offset one.
+  for (const node of scene.nodes) {
+    if (node.autoScale) add('autoscale', node, `grows by AutomaticSize ${node.autoScale.split(' ')[0]} around a child sized by Scale (${node.autoScale.split(' ').slice(1).join(' ')})${label(node)}`);
+  }
+
   // a settled screen that keeps changing between the same few values shakes (rows that shake)
   const boxes = new Map(scene.nodes.map((n) => [n.path, n]));
   for (const j of scene.jitter || []) {

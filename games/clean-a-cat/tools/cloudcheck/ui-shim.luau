@@ -2514,6 +2514,27 @@ function UIShim.snapshot()
 				if box.scroll then
 					table.insert(fields, '"scroll":true')
 				end
+				-- (autoscale, issue 2836) a box grown by AutomaticSize with a shown child sized by Scale on that same
+				-- axis: the shim sizes the child from the box before it grows, but Roblox can feed the child's size
+				-- back into the box (the Upgrade window's chosen tab, its InkWords and their ink plugs, stretched across
+				-- the whole row on every device in Studio). The first such child, by name.
+				local autoX, autoY = autoAxes(child)
+				if autoX or autoY then
+					for _, kid in guiChildren(child) do
+						local size = rawProp(kid, "Size")
+						local own = state[kid].Name == "TextInkPlug" or state[kid].Name == "TextInkFace" -- the word's own box
+						if rawProp(kid, "Visible") ~= false and size ~= nil and not own then
+							local axis = if autoX and size.X.Scale ~= 0
+								then "X"
+								elseif autoY and size.Y.Scale ~= 0 then "Y"
+								else nil
+							if axis then
+								table.insert(fields, '"autoScale":' .. jsonString(axis .. " " .. state[kid].Name))
+								break
+							end
+						end
+					end
+				end
 				if className == "ScrollingFrame" then
 					table.insert(fields, '"scroller":true')
 					-- whether its rows run past the window, so a row cut at that edge is scrolled, not clipped
