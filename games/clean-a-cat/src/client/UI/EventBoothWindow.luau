@@ -554,6 +554,11 @@ function EventBoothWindow.refresh()
 	end
 	local snow = state.snow
 	if snow then
+		-- (issue 2703) the Snow Crate card can be the list's first row: its 3 px outline needs room inside the
+		-- scrolling list's top and left edges, which clip it
+		local edge = Instance.new("UIPadding")
+		edge.PaddingTop, edge.PaddingLeft = UDim.new(0, 4), UDim.new(0, 4)
+		edge.Parent = inside
 		snowRow(snow, s, inside, 3)
 	end
 	if gachaOn then
