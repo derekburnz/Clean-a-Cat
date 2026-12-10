@@ -50,6 +50,7 @@ Budgets met on a phone profile, Reduced Motion respected, no more than three fla
 - **A scripted string replace after StyLua** can silently match nothing: assert the old text is there.
 - **CI judges the merge with main:** a red gate can be main's own.
 - **Choppy recordings** are usually the capture tool (`video-tools/recording-tips.md`).
+- **Set local switches before Play and snapshot the room before recording:** spaInside is read at server start, and one take was redone.
 - **Shell:** never leave a bare `cat` reading stdin; wrap gate steps in `timeout`.
 - **Hints on world points are gate-checked** (issue 2385): the gate's camera projects only in a scene that calls `UIShim.setProjecting(true)`; `uigate-scenes/WashHints.luau` frames the cat like WashView and fails a hint that leaves the cat or the safe area. Size a motion from the cat's box on the screen, never in design pixels alone: a phone shows the cat about 110 x 150 px.
 
