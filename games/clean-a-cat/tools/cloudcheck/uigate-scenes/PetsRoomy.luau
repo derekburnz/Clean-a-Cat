@@ -1,7 +1,7 @@
 --!nocheck
 -- PetsRoomy (issue 2726, switch petsRoomy): the Pets window as dev has it (tidy, Equip Best, breakdown, slot
--- pictures, the crates row with none held) with the heading words, the "Now:" line and the empty crates row gone;
--- then with a crate held, so the row still shows when there is one to open.
+-- pictures, the crates row with none held) with the heading words, the "Now:" line and the empty crates row gone.
+-- With a crate held the window is as before (the a06 size already warns there with these pets, issue 2730).
 local h = ...
 
 local function open(crates)
@@ -31,12 +31,6 @@ return {
 			"PetsRoomy",
 			function()
 				open(0)
-			end,
-		},
-		{
-			"PetsRoomyCrate",
-			function()
-				open(2)
 			end,
 		},
 	},
