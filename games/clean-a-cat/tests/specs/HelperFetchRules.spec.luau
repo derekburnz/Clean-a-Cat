@@ -115,6 +115,42 @@ return function()
 			end
 		)
 
+		it(
+			"walks in front of the tub row when the stands stand in it (helperRow, issue 2839)",
+			function()
+				local SpaLayout = require(game:GetService("ReplicatedStorage").Shared.SpaLayout)
+				expect(HelperFetchRules.ROW_FRONT).to.equal(SpaLayout.ROW_FRONT)
+				-- the walk-in plot: Jo's row stand, the tub, station 4, the wall counter's first cat
+				local tub = Vector3.new(5, 0.5, 17)
+				local stand = Vector3.new(-11, 0.5, 17)
+				local aisle = HelperFetchRules.aisle(
+					stand,
+					tub,
+					Vector3.new(21.2, 0.5, 17),
+					Vector3.new(17.7, 3.38, 1.1)
+				)
+				expect(math.abs(aisle.front - (17 - HelperFetchRules.ROW_FRONT)) < 1e-6).to.equal(
+					true
+				)
+				-- in front of every row stand's front edge (3.4 before its spot) and the tub's (2.35)
+				expect(aisle.front < 17 - 3.4).to.equal(true)
+				local from = stand + Vector3.new(-2.6, 0, 0.4)
+				local via = HelperFetchRules.route(from, Vector3.new(13.5, 3.38, 1.1), aisle)
+				expect(#via).to.equal(3)
+				for _, corner in via do
+					expect(corner.Z <= 17 - 3.4).to.equal(true)
+				end
+				-- a stand behind the tub keeps the half way aisle
+				local back = HelperFetchRules.aisle(
+					Vector3.new(-16, 0.5, 27.8),
+					tub,
+					Vector3.new(21.2, 0.5, 17),
+					Vector3.new(17.7, 3.38, 1.1)
+				)
+				expect(math.abs(back.front - 22.4) < 1e-6).to.equal(true)
+			end
+		)
+
 		it("writes the corners as text and reads them back, and bad text as none", function()
 			local corners = { Vector3.new(-20.1, 0.25, 2.75), Vector3.new(-1, 0.25, -15.9) }
 			local back = HelperFetchRules.decode(HelperFetchRules.encode(corners))

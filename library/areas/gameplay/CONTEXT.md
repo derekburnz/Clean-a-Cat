@@ -57,6 +57,7 @@ Do NOT load: other areas' folders, `docs/growth/`, studio reports.
 
 ## Files here
 - `tools/`: `board-updates.sh` (the Thank You board's update files, above), `nextpr.sh`, `openpr.sh`, `lsp.sh` (CI's luau-lsp on a worktree), `addflag.py <repo root> <key> '<what it does>' '<go-live line>'`, `shot.js` (UI gate SVG to PNG), `chain.sh`, `waitpub.sh` (wait for a publish run). Set `THREAD_BRANCH` and `S` first; they assume the game repo at `/home/claude/Clean-a-Cat`, so pass your path.
+- `tools/topdown/`: top-down layout pictures of the spa plots from the model files (stands, tub, door paths, helper walks), for before and after pictures of a placement change (issue 2839).
 - `tool-trials-1803.md`: tool trials, keep or remove asked on 2026-12-15.
 - `build-catalogue-2026-11-30.md`: the reasons behind the builds catalogue numbers (final numbers are in `tuning.md`).
 - `portraits-2026-11-30-sha256.txt`, `uploads-2026-11-28/`: records of group uploads, so nobody uploads the same pictures twice.

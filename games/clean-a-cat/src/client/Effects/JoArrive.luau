@@ -112,6 +112,10 @@ local function spots(): ({ Vector3 }?, CFrame?)
 		local pad = SpaLayout.spot(JoArrive.TO_SPOT, player) :: CFrame
 		local standAt = pad * CFrame.new(JoArrive.BESIDE)
 		local gap = a:Lerp(b, 0.5)
+		-- (helperRow, issue 2839) his stand is in the tub row, where the gap was: walk up from in front of it
+		if SpaLayout.inRow(player) == true then
+			gap = Vector3.new(standAt.Position.X, from.Y, pad.Position.Z - SpaLayout.ROW_FRONT)
+		end
 		local points = {
 			from,
 			Vector3.new(gap.X, from.Y, gap.Z),

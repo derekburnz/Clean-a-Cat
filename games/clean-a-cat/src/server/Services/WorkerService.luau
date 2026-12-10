@@ -780,6 +780,9 @@ function WorkerService.Start()
 	ReplicatedStorage
 		:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. SpaLayout.ONE_DOOR_FLAG)
 		:Connect(refreshAll)
+	-- (helperRow, issue 2839) the stands in the tub row
+	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. SpaLayout.ROW_FLAG)
+		:Connect(refreshAll)
 	-- (helperLooks) the saved looks show, or every helper goes back to their own
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. HelperLookRules.FLAG)
 		:Connect(function()
