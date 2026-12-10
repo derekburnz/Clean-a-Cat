@@ -165,6 +165,7 @@ local infoKey: string? = nil -- shopInfo: the pass whose info card is open
 -- storeTabs (issue 1769): the tab shown (Featured each time the window opens), what the other tabs hold and who hears
 -- a tap on a card that opens another window (a crate, the Starter Pack, the CatPass)
 local storeTab = StoreTabRules.FIRST
+local lastTab = StoreTabRules.FIRST -- (windowBack, issue 2771) the tab shown as the window last closed
 local storeExtras: {
 	crates: { any },
 	starter: { price: number?, name: string }?,
@@ -1512,6 +1513,12 @@ function ShopWindow.showTab(id: string)
 	end
 end
 
+-- (windowBack, issue 2771) the tab the Shop showed as it last closed, so a window opened from it (a crate's odds, the
+-- CatPass, the Starter Pack) goes back to the same tab
+function ShopWindow.lastTab(): string
+	return lastTab
+end
+
 function ShopWindow.build(root: Instance): Frame
 	local window = Window.new(ShopViewRules.WINDOW, "Shop", "Shop", root)
 	window.close.Activated:Connect(function()
@@ -1522,6 +1529,7 @@ function ShopWindow.build(root: Instance): Frame
 		if window.layer.Visible then
 			redraw()
 		else
+			lastTab = storeTab
 			storeTab = StoreTabRules.FIRST -- (storeTabs) it opens on Featured every time
 			infoKey = nil -- (tapOutClose) a tap on the dim closes it too, so the X is not the only way out
 			codeAnswer = nil

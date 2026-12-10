@@ -16,6 +16,7 @@ local TextService = game:GetService("TextService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local BuildViewRules = require(Shared:WaitForChild("BuildViewRules"))
 local HelperTabRules = require(Shared:WaitForChild("HelperTabRules"))
+local LockWordsRules = require(Shared:WaitForChild("LockWordsRules"))
 
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
@@ -231,7 +232,7 @@ local function drawCard(
 		if locked and LockLook.on() then
 			-- (lockDark, issue 2601) the same dark as every locked row
 			shade.BackgroundColor3 = LockLook.SHADE
-			shade.BackgroundTransparency = LockLook.SHADE_SEE
+			shade.BackgroundTransparency = LockLook.see()
 		end
 		shade.ZIndex = 2
 		Kit.corner(shade, UDim.new(0, 16))
@@ -241,6 +242,29 @@ local function drawCard(
 	bottom.Position = UDim2.new(0, 0, 1, -4)
 	bottom.ZIndex = 3
 	stateLine(card, bottom, s)
+	if locked and LockLook.wordsOn() then
+		-- (lockTierText, issue 2786) white words over the dark card: "Locked until" over "Tier 3" in place of the
+		-- bonus, the lock and the tier disc, or "Locked" above the lock and the picture of the build that opens it
+		local tierLock = card.state == "lockedTier" and card.lockTier ~= nil
+		bottom.Visible = not tierLock
+		-- the two lines take the bonus's place too: the dark picture keeps its room, no words over words
+		-- (its pieces only: the strip keeps its room, so the picture above it does not move)
+		if tierLock then
+			for _, piece in bonus:GetChildren() do
+				if piece:IsA("GuiObject") then
+					(piece :: GuiObject).Visible = false
+				end
+			end
+		end
+		-- at the card's foot, under its picture: the picture still says what it is
+		local line = LockLook.words(box, LockWordsRules.line(card.lockTier, nil, true), s.line + 2)
+		line.AnchorPoint = Vector2.new(0.5, 1)
+		local high = s.line * 2 + 8
+		line.Position = if tierLock
+			then UDim2.new(0.5, 0, 1, -4)
+			else UDim2.new(0.5, 0, 1, -(s.icon + 10))
+		line.Size = UDim2.new(1, -10, 0, if tierLock then high else s.line + 6)
+	end
 end
 
 -- The look line: "Wood tubs:" then the coin picture and "+10% for every cat you wash"; "Tin tubs" alone.

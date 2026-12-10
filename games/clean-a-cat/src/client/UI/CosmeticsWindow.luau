@@ -350,7 +350,7 @@ local function tile(t: CosmeticsViewRules.Tile, s: Sizes, parent: Instance, orde
 		if LockLook.on() then
 			-- (lockDark, issue 2601) the same dark and the same lock on a white round as every locked row
 			shade.BackgroundColor3 = LockLook.SHADE
-			shade.BackgroundTransparency = LockLook.SHADE_SEE
+			shade.BackgroundTransparency = LockLook.see()
 			lock:Destroy()
 			LockLook.bigLock(pic, math.floor(s.pic * 0.6), UDim2.fromScale(0.5, 0.5))
 		end
