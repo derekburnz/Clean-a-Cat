@@ -26,7 +26,7 @@
 --   TextInkViewRules.PLUG_FLAG                    the switch inkPlugs (issue 2715)
 --   TextInkViewRules.plugs(thickness, size)       whether an outline of `thickness` on words `size` tall folds inside
 --                                                 their holes, and if so the outline `edge` and nudge `reach` of the
---                                                 three plugs that fill them (UI/TextInkPlugs.luau)
+--                                                 two plugs that fill them (UI/TextInkPlugs.luau)
 --   TextInkViewRules.plugText(text, hex)          rich text with every font colour set to the outline's, for a plug
 --
 -- Why plugs (issue 2715, Derek 2026-12-10: "the inside of letters don't show the proper thickness of lettering
@@ -36,8 +36,8 @@
 -- with the same outline maths (FreeType's stroker) on Fredoka One: the holes of e and A fold from 0.041 of the text
 -- size, 8 from 0.055, 9 and 6 from 0.065, o from 0.097, O from 0.185, so TextInk's 0.2 folds every hole and the windows'
 -- own 2 to 5 px outlines fold the small ones. A plug is a copy of the words in the outline colour with a thin outline
--- `edge` of its own (at most half the outline), nudged `reach` = thickness - edge, three of them a third of a turn
--- apart, under a copy of the words: together they cover every point within the outline's thickness of a letter,
+-- `edge` of its own (at most half the outline), nudged `reach` = thickness - edge, one left and one right, under a
+-- copy of the words: together they cover every point within the outline's thickness of a letter,
 -- which is what the outline should have drawn, so each hole is ink all the way through, or a clean ring where the hole
 -- is wider than the outline. Measured at text sizes 10 to 80 and outlines 1 px to 0.25 of the size on every letter,
 -- digit and & % @ #: no bare pixel left in any hole, and the outline outside the letters unchanged (a pixel's shading).
