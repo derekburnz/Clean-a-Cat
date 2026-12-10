@@ -92,6 +92,10 @@ Window.CENTRE_FLAG = "windowCentre"
 -- each placement), so a tab tap never moves the tab row in the band. A shorter tab hangs from that edge; a scrolling
 -- list in it may grow (windowBig) down to the tallest tab's bottom edge, never past it.
 Window.STILL_FLAG = "tabRowStill"
+-- Switch tabRowWide (issue 2837, QA round 3: the tab row still slid 30 to 150 px sideways from Settings to Profile and
+-- Play gifts to Free cat): the tabs of one group share one width too, the widest any of them asked Window.fit for, so
+-- every card of the group has the same left edge and the band's tab row never moves across.
+Window.WIDE_FLAG = "tabRowWide"
 Window.TALLEST_ATTR = "TallestTab" -- (tabRowStill) a ScrollingFrame's attribute: its tallest tab's rows, design px
 -- Switch tapOutClose (issue 2533, Derek: "make it close if someone clicks somewhere outside of the menu not just the X
 -- as good qol improvements"; it replaces the old rule that only the X closes a window): a tap on the dim around a
@@ -150,6 +154,7 @@ local GROUP_KEEP = 1 -- seconds after a group's window closes that the next one 
 Window.membersOf = nil :: ((group: string) -> { string })?
 local byName: { [string]: Window } = {}
 local cardHeight: { [string]: number } = {}
+local wantedWidth: { [string]: number } = {} -- (tabRowWide) each window's own width, design px, as last asked
 local placedTop: { [string]: number } = {} -- (tabRowStill) each window's card top edge, screen px, as last placed
 local EDGE = 2 -- real px kept clear above and below a window that had to shrink
 local MIN_FIT = 0.8 -- a tall window shrinks to at most this share of its size
@@ -893,6 +898,38 @@ function Window.wide(width: number, w: Window): number
 	return math.floor(width * BIG_PC)
 end
 
+-- (tabRowWide) The width `name`'s card takes: its own, or the widest its tab group's windows asked for. A window
+-- not fit yet in this session is read from its card as drawn (every window is built at setup).
+local function groupWidth(name: string, width: number): number
+	wantedWidth[name] = width
+	local groupFn, members = Window.groupOf, Window.membersOf
+	if
+		not (LiveFlags.isOn(Window.WIDE_FLAG) and LiveFlags.isOn(Window.STILL_FLAG))
+		or groupFn == nil
+		or members == nil
+	then
+		return width
+	end
+	local group = groupFn(name)
+	if group == nil then
+		return width
+	end
+	local widest = width
+	for _, other in members(group) do
+		local own: number? = wantedWidth[other]
+		if own == nil then
+			local sibling = byName[other]
+			if sibling and sibling.card.Size.X.Offset > 0 then
+				own = sibling.card.Size.X.Offset
+			end
+		end
+		if own and own > widest then
+			widest = own
+		end
+	end
+	return widest
+end
+
 -- Sizes in design pixels for the current screen. `shift` moves the card below the middle (TOPBAR_SHIFT by default);
 -- a window that is tall for a short screen passes less, so its bottom stays on screen.
 function Window.fit(
@@ -910,6 +947,7 @@ function Window.fit(
 			math.min(band, TINY_BAND), math.min(title, TINY_TITLE), math.min(badge, TINY_BADGE)
 	end
 	w.scale.Scale = scale
+	width = groupWidth(w.layer.Name, width)
 	w.card.Size = UDim2.fromOffset(width, 0)
 	w.card.Position = UDim2.new(0.5, 0, 0.5, shift or TOPBAR_SHIFT)
 	asked[w.card] = { scale = scale, shift = shift or TOPBAR_SHIFT, width = width }
