@@ -2,9 +2,9 @@
 -- CrateShelf: the Crates window (switch crateShelf, issue 2622; CrateShelfRules, spec features/crate-shelf.md). One
 -- card per crate, side by side in a row that scrolls sideways, each in its own colour (Catch a Cat Cafe's Market
 -- crates tab):
---   the band      the crate's name on its colour
---   the top       the crate's picture with how many are held ("x3"), what its pets do as a picture and a few words,
---                 the chance of an Epic or better and the luck counter
+--   the band      the crate's name on its colour, and how many are held ("x3") in a pill at its right end
+--   the top       the crate's picture, then what its pets do as a picture and a few words, the chance of an Epic or
+--                 better and the luck counter; as tall as those lines, so none runs under the pets (issue 2712)
 --   the pets      every pet the crate can give, rarest last, framed in its rarity's colour; one not owned yet is a
 --                 dark shape, so a child sees at a glance which pets each crate holds and which are still to find
 --   the buttons   Open (that very crate) while one is held; else where it comes from, or Get more on the Bubble
@@ -65,9 +65,11 @@ local SIZES = {
 		tileGap = 6,
 		button = 54,
 		gap = 8,
+		bar = 10,
+		minCard = 280, -- the narrowest a card gets to fit them all (its pets, picture and perk words still fit)
 	},
 	short = {
-		width = 860,
+		width = 1000, -- (issue 2712) four cards side by side on a phone held sideways (844 x 390), not three and a cut one
 		band = 56,
 		title = 28,
 		badge = 80,
@@ -84,9 +86,31 @@ local SIZES = {
 		tileGap = 4,
 		button = 46,
 		gap = 4,
+		bar = 8,
+		minCard = 214,
 	},
 }
 type Sizes = typeof(SIZES.full)
+
+-- How many lines a card's top holds: what its pets do, the Epic chance and the luck counter when it has one.
+local function lineCount(card: CrateShelfRules.Card): number
+	return if card.luck then 3 else 2
+end
+
+-- The top's height: the picture, or the lines beside it when they need more (issue 2712: on a phone held sideways
+-- three lines ran 18 px past the picture, under the pets).
+local function topHeight(s: Sizes, lines: number): number
+	return math.max(s.pic, lines * s.does + (lines - 1) * 2)
+end
+
+
+-- The count pill's size in design px for the band (wide enough for the words and their outline with room each side,
+-- the UI gate's pillfit; with textInk the words on this pale pill get a thicker outline and the pill grows by it).
+local function pillSize(says: string, s: Sizes): (number, number, number)
+	local size = math.min(s.text, s.cardBand - 10)
+	local extra = math.max(0, TextInk.edge(size, 3) - 3)
+	return math.ceil(#says * size * 0.62) + 18 + 2 * extra, size + 6 + 2 * extra, size
+end
 
 local window: Window.Window? = nil
 local content: Frame? = nil
@@ -214,16 +238,37 @@ local function drawCard(
 	band.BackgroundColor3 = Kit.WHITE
 	Kit.corner(band, UDim.new(0, CORNER)) -- the card's own rounding, so the band's colour never pokes past its corners
 	gradient(band, card.top, card.bottom)
+	-- how many are held: a pill at the band's right end, off the picture and the words (issue 2712)
+	local says = `x{card.count}`
+	local pillW, pillH, pillText = pillSize(says, s)
+	local pill = box("Count", band)
+	pill.AnchorPoint = Vector2.new(1, 0.5)
+	pill.Position = UDim2.new(1, -6, 0.5, 0)
+	pill.Size = UDim2.fromOffset(pillW, math.min(pillH, s.cardBand - 2))
+	pill.BackgroundTransparency = 0
+	pill.BackgroundColor3 = if held then Kit.GOLD else Kit.LINE
+	pill.ZIndex = 3
+	Kit.corner(pill, UDim.new(0.5, 0))
+	Kit.stroke(pill, 2).Color = Kit.INK
+	local count = outlined("Words", pill)
+	count.Size = UDim2.fromScale(1, 1)
+	count.TextSize = pillText
+	count.Text = says
+	count.ZIndex = 4
+	band:SetAttribute("Says", says)
+	-- the name in the rest of the band, centred in the room left of the pill
 	local name = outlined("Name", band)
-	name.Size = UDim2.fromScale(1, 1)
+	name.Position = UDim2.fromOffset(6, 0)
+	name.Size = UDim2.new(1, -(pillW + 18), 1, 0)
 	name.TextSize = s.name
 	name.Text = card.name
 	name.TextXAlignment = Enum.TextXAlignment.Center
 	Kit.shrinkToFit(name, s.name)
 
-	-- the top: the picture with the count, then what the pets do, the Epic chance and the luck counter
+	-- the top: the picture, then what the pets do, the Epic chance and the luck counter
+	local tall = topHeight(s, lineCount(card))
 	local top = box("Top", f, 2)
-	top.Size = UDim2.new(1, -2 * s.pad, 0, s.pic)
+	top.Size = UDim2.new(1, -2 * s.pad, 0, tall)
 	list(top, true, s.gap).HorizontalAlignment = Enum.HorizontalAlignment.Left
 	local pic = box("Pic", top, 1)
 	pic.Size = UDim2.fromOffset(s.pic, s.pic)
@@ -237,30 +282,11 @@ local function drawCard(
 		star.ZIndex = 3
 		Icons.draw("Star", star)
 	end
-	-- how many are held: a small pill on the picture's top right corner, so it hides little of the crate
-	local pill = box("Count", pic)
-	pill.AnchorPoint = Vector2.new(0.75, 0.25)
-	pill.Position = UDim2.fromScale(1, 0)
-	local says = `x{card.count}`
-	-- wide enough for the words and their outline with room each side (the UI gate's pillfit); with textInk the
-	-- words on this pale pill get a thicker outline (their holes inked), and the pill grows by it
-	local extra = math.max(0, TextInk.edge(s.text, 3) - 3)
-	pill.Size =
-		UDim2.fromOffset(math.ceil(#says * s.text * 0.62) + 18 + 2 * extra, s.text + 8 + 2 * extra)
-	pill.BackgroundTransparency = 0
-	pill.BackgroundColor3 = if held then Kit.GOLD else Kit.LINE
-	pill.ZIndex = 3
-	Kit.corner(pill, UDim.new(0.5, 0))
-	Kit.stroke(pill, 2).Color = Kit.INK
-	local count = outlined("Words", pill)
-	count.Size = UDim2.fromScale(1, 1)
-	count.TextSize = s.text
-	count.Text = says
-	count.ZIndex = 4
-	pic:SetAttribute("Says", says)
 	local side = box("Side", top, 2)
 	side.Size = UDim2.new(1, -(s.pic + s.gap), 1, 0)
-	list(side, false, 2).HorizontalAlignment = Enum.HorizontalAlignment.Left
+	local sideList = list(side, false, 2)
+	sideList.HorizontalAlignment = Enum.HorizontalAlignment.Left
+	sideList.VerticalAlignment = Enum.VerticalAlignment.Center
 	local function line(rowName: string, iconName: string?, text: string, order: number): TextLabel
 		local row = box(rowName, side, order)
 		row.Size = UDim2.new(1, 0, 0, s.does)
@@ -324,6 +350,13 @@ local function drawCard(
 		local label = words(card.fromText, s.small, from, 2)
 		label.Size = UDim2.new(1, -(s.does + 4), 1, 0)
 		label.TextColor3 = Kit.INK_SOFT
+		-- (issue 2712) the perk lines' size, two lines at most in its slot beside the odds button: the text floor here
+		-- was in screen px, so under the window's scale these words drew a third bigger than the perk lines
+		local floor = label:FindFirstChildOfClass("UITextSizeConstraint")
+		if floor then
+			floor:Destroy()
+		end
+		label.TextSize = s.small
 		label.TextWrapped = true
 		from:SetAttribute("Says", card.fromText)
 	end
@@ -346,8 +379,13 @@ function CrateShelf.refresh()
 	if w == nil or holder == nil or not w.layer.Visible then
 		return
 	end
-	local scale, short = Kit.screenScale()
+	local scale, short, tiny = Kit.screenScale()
 	local s: Sizes = table.clone(if short then SIZES.short else SIZES.full)
+	if tiny then
+		-- (issue 2712) a very short screen (a Galaxy A06 held sideways): slimmer lines, pets and gaps, so the three
+		-- perk lines fit and the window keeps its bottom on screen
+		s.cardBand, s.does, s.tile, s.gap, s.bar = 28, 19, 29, 3, 6
+	end
 	s.button = math.max(s.button, math.ceil(MIN_TAP / scale))
 	local camera = Workspace.CurrentCamera
 	-- the layer's width, not the camera's: a notch phone held sideways keeps its sides out of the safe area
@@ -360,6 +398,15 @@ function CrateShelf.refresh()
 	local want = #cards * s.cardW + math.max(#cards - 1, 0) * s.cardGap + 2 * s.pad + 2 * EDGE
 	s.width =
 		math.min(math.max(want, s.cardW + 2 * s.pad + 2 * EDGE), s.width, screen - SCREEN_MARGIN)
+	-- (issue 2712) the cards narrow a little so every one fits the window where it can: a card cut at the window's
+	-- edge looked broken on a phone held sideways. Where they cannot all fit they keep their size and the row scrolls
+	-- under a clear bar.
+	local n = math.max(#cards, 1)
+	local fitW = math.floor((s.width - 2 * s.pad - 2 * EDGE - (n - 1) * s.cardGap) / n)
+	if fitW < s.cardW and fitW >= s.minCard then
+		s.cardW = fitW
+	end
+	want = #cards * s.cardW + math.max(#cards - 1, 0) * s.cardGap + 2 * s.pad + 2 * EDGE
 	Window.fit(w, s.width, s.band, s.title, s.badge)
 	for _, child in holder:GetChildren() do
 		if child:IsA("GuiObject") then
@@ -371,12 +418,13 @@ function CrateShelf.refresh()
 		pad.PaddingTop, pad.PaddingBottom = UDim.new(0, s.pad), UDim.new(0, s.pad)
 		pad.PaddingLeft, pad.PaddingRight = UDim.new(0, s.pad), UDim.new(0, s.pad)
 	end
-	local most = 1
+	local most, lines = 1, 2
 	for _, card in cards do
 		most = math.max(most, math.ceil(#card.pets / PER_ROW))
+		lines = math.max(lines, lineCount(card))
 	end
 	local height = s.cardBand
-		+ s.pic
+		+ topHeight(s, lines)
 		+ most * s.tile
 		+ (most - 1) * s.tileGap
 		+ s.button
@@ -386,11 +434,14 @@ function CrateShelf.refresh()
 	scroll.Name = "Shelf"
 	scroll.BackgroundTransparency = 1
 	scroll.BorderSizePixel = 0
-	scroll.ScrollBarThickness = 6
+	-- a clear bar under the cards when they scroll, so a child sees there is more to the right
+	scroll.ScrollBarThickness = s.bar
+	scroll.ScrollBarImageColor3 = Kit.INK
+	scroll.ScrollBarImageTransparency = 0.35
 	scroll.ScrollingDirection = Enum.ScrollingDirection.X
 	scroll.AutomaticCanvasSize = Enum.AutomaticSize.X
 	scroll.CanvasSize = UDim2.new()
-	scroll.Size = UDim2.new(1, 0, 0, height + 2 * EDGE + 8)
+	scroll.Size = UDim2.new(1, 0, 0, height + 2 * EDGE + s.bar + 2)
 	scroll.Parent = holder
 	local row = list(scroll, true, s.cardGap)
 	row.HorizontalAlignment = if want <= s.width

@@ -165,6 +165,7 @@ local function openNow(): boolean
 end
 local CRATE_TOP, CRATE_BOTTOM = Color3.fromHex("7BE85A"), Color3.fromHex("3DBF3F") -- the shared green button
 local CRATES_H = 56 -- design px: the crates row
+local CRATE_ROW_HELD_FLAG = "crateRowHeld" -- (issue 2712) the crates row only while a crate is held
 local CRATE_BANG_FLAG = "crateBang" -- (issue 2607) the crates row's red "!" and the Cats button's
 local FACES_FLAG = "petFaces"
 local ASLEEP = Color3.fromHex("DDEBFF") -- the hotel window's asleep blue
@@ -915,12 +916,15 @@ function PetsWindow.redraw()
 		p.best.Parent = p.rightHead
 		p.best.LayoutOrder = 4
 		p.best.Size = UDim2.fromOffset(bestW, bestH)
-		local used = measure(p.rightTitle.Text, s.headText) + bestW + 20
-		if p.rightNote.Visible and used + 10 + measure(p.rightNote.Text, s.note) > rightW - 8 then
+		-- (issue 2712) words measured with 1.2 on top: a phone draws them wider than measure says, and the button
+		-- ran past the window's right edge
+		local used = math.ceil(measure(p.rightTitle.Text, s.headText) * 1.2) + bestW + 20
+		local noteW = math.ceil(measure(p.rightNote.Text, s.note) * 1.2)
+		if p.rightNote.Visible and used + 10 + noteW > rightW - 8 then
 			p.rightNote.Visible = false -- too narrow for all three: the button wins over the hint
 		end
 		if p.rightNote.Visible then
-			used += 10 + measure(p.rightNote.Text, s.note)
+			used += 10 + noteW
 		end
 		p.bestPush.Visible = true
 		p.bestPush.Size = UDim2.fromOffset(math.max(0, rightW - 8 - used), 1)
@@ -989,11 +993,12 @@ function PetsWindow.redraw()
 	p.totals.Size = UDim2.new(1, 0, 0, totalsLines * (s.say + 4) + 4)
 	-- (crateMenu) the crates row over the pets, while any crate waits; the list gives up its height
 	-- (crateBuyRow, issue 1801) also with none held, when the controller names a kind: the way to the buy rows
+	-- (crateRowHeld, issue 2712) none held: no row at all, so the pets list gets its room back
 	local cratesOn = crateKind ~= nil
 		and (
 			if crateCount > 0
 				then LiveFlags.isOn(CrateViewRules.MENU_FLAG)
-				else LiveFlags.isOn(CrateViewRules.BUY_FLAG)
+				else LiveFlags.isOn(CrateViewRules.BUY_FLAG) and not LiveFlags.isOn(CRATE_ROW_HELD_FLAG)
 		)
 	p.crates.Visible = cratesOn
 	-- (crateBang, issue 2607) a red "!" on the crate while one waits; gone once every crate is opened
@@ -1318,6 +1323,8 @@ function PetsWindow.build(root: Instance): Frame
 	slots.ScrollBarThickness = 8
 	slots.ScrollBarImageColor3 = Kit.INK_SOFT
 	slots.ScrollingDirection = Enum.ScrollingDirection.Y
+	-- (issue 2712) the rows narrow while the bar shows, so it never sits over their right edge (cut on a phone)
+	slots.VerticalScrollBarInset = Enum.ScrollBarInset.ScrollBar
 	slots.Size = UDim2.fromScale(1, 0)
 	slots.Parent = right
 	local slotsPad = Instance.new("UIPadding") -- room for the rows' outlines inside the list's edge
