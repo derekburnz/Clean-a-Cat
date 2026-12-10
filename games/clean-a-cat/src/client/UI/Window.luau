@@ -366,8 +366,9 @@ local function stretch(w: Window, room: number): boolean
 		-- (menuEdgeFit, issue 2766) a frame of set height around the list (the Shop's row of rail and cards) grows with
 		-- it, so the card grows too and the list never runs out past the card's bottom (the iPad mini's Passes page)
 		local bottom = list.AbsolutePosition.Y / scale + size.Y.Offset + grow
-		local parent = list.Parent
-		while parent and parent ~= w.body and parent:IsA("GuiObject") do
+		local body: Instance = w.body
+		local parent: Instance? = list.Parent
+		while parent and parent ~= body and parent:IsA("GuiObject") do
 			local box = parent :: GuiObject
 			local boxSize = box.Size
 			local auto = box.AutomaticSize
