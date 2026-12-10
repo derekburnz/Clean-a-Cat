@@ -1,0 +1,1 @@
+- `insideLooks` (issue 2816): a worn spa look reads inside the room too (wall colour, wreaths, lights, snow). Needs passWear and catPass on. May go live once Derek has seen Mint, Wreath, String lights and Snowy roof from the counter on dev.
