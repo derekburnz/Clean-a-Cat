@@ -3947,14 +3947,14 @@
     },
     {
      "name": "CleanACat_Theme_Disco_Decor",
-     "className": "Part",
+     "className": "WedgePart",
      "properties": {
       "CFrame": {
        "CFrame": {
         "position": [
          -17.91,
-         7.5,
-         0.0
+         8.11,
+         0.1688
         ],
         "orientation": [
          [
@@ -3964,21 +3964,21 @@
          ],
          [
           0.0,
-          -1.0,
+          1.0,
           0.0
          ],
          [
           0.0,
           0.0,
-          1.0
+          -1.0
          ]
         ]
        }
       },
       "Size": [
        0.18,
-       0.8556,
-       0.8556
+       0.78,
+       0.3377
       ],
       "Color": [
        0.8039,
@@ -3991,30 +3991,29 @@
       "CanTouch": false,
       "CastShadow": true,
       "TopSurface": "Smooth",
-      "BottomSurface": "Smooth",
-      "Shape": "Cylinder"
+      "BottomSurface": "Smooth"
      }
     },
     {
      "name": "CleanACat_Theme_Disco_Decor",
-     "className": "Part",
+     "className": "WedgePart",
      "properties": {
       "CFrame": {
        "CFrame": {
         "position": [
          -17.91,
-         8.1188,
-         0.5825
+         8.11,
+         -0.1688
         ],
         "orientation": [
          [
-          -1.0,
+          1.0,
           0.0,
           0.0
          ],
          [
           0.0,
-          -1.0,
+          1.0,
           0.0
          ],
          [
@@ -4026,9 +4025,9 @@
        }
       },
       "Size": [
-       0.18,
-       0.4,
-       0.4
+       0.1773,
+       0.78,
+       0.3377
       ],
       "Color": [
        0.8039,
@@ -4039,22 +4038,21 @@
       "Anchored": true,
       "CanCollide": false,
       "CanTouch": false,
-      "CastShadow": false,
+      "CastShadow": true,
       "TopSurface": "Smooth",
-      "BottomSurface": "Smooth",
-      "Shape": "Cylinder"
+      "BottomSurface": "Smooth"
      }
     },
     {
      "name": "CleanACat_Theme_Disco_Decor",
-     "className": "Part",
+     "className": "WedgePart",
      "properties": {
       "CFrame": {
        "CFrame": {
         "position": [
          -17.91,
-         8.1551,
-         0.2225
+         8.0011,
+         -0.3187
         ],
         "orientation": [
          [
@@ -4064,21 +4062,21 @@
          ],
          [
           0.0,
-          -1.0,
-          0.0
+          0.309,
+          -0.9511
          ],
          [
           0.0,
-          0.0,
-          1.0
+          -0.9511,
+          -0.309
          ]
         ]
        }
       },
       "Size": [
-       0.2,
-       0.4,
-       0.4
+       0.1746,
+       0.78,
+       0.3377
       ],
       "Color": [
        0.8039,
@@ -4089,22 +4087,70 @@
       "Anchored": true,
       "CanCollide": false,
       "CanTouch": false,
-      "CastShadow": false,
+      "CastShadow": true,
       "TopSurface": "Smooth",
-      "BottomSurface": "Smooth",
-      "Shape": "Cylinder"
+      "BottomSurface": "Smooth"
      }
     },
     {
      "name": "CleanACat_Theme_Disco_Decor",
-     "className": "Part",
+     "className": "WedgePart",
      "properties": {
       "CFrame": {
        "CFrame": {
         "position": [
          -17.91,
-         8.1551,
-         -0.2225
+         7.6799,
+         -0.4231
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.309,
+          0.9511
+         ],
+         [
+          0.0,
+          -0.9511,
+          0.309
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.1719,
+       0.78,
+       0.3377
+      ],
+      "Color": [
+       0.8039,
+       0.8235,
+       0.8549
+      ],
+      "Material": "SmoothPlastic",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": true,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     }
+    },
+    {
+     "name": "CleanACat_Theme_Disco_Decor",
+     "className": "WedgePart",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         -17.91,
+         7.5037,
+         -0.3658
         ],
         "orientation": [
          [
@@ -4114,21 +4160,21 @@
          ],
          [
           0.0,
-          -1.0,
-          0.0
+          -0.809,
+          -0.5878
          ],
          [
           0.0,
-          0.0,
-          1.0
+          -0.5878,
+          0.809
          ]
         ]
        }
       },
       "Size": [
-       0.22,
-       0.4,
-       0.4
+       0.1692,
+       0.78,
+       0.3377
       ],
       "Color": [
        0.8039,
@@ -4139,22 +4185,70 @@
       "Anchored": true,
       "CanCollide": false,
       "CanTouch": false,
-      "CastShadow": false,
+      "CastShadow": true,
       "TopSurface": "Smooth",
-      "BottomSurface": "Smooth",
-      "Shape": "Cylinder"
+      "BottomSurface": "Smooth"
      }
     },
     {
      "name": "CleanACat_Theme_Disco_Decor",
-     "className": "Part",
+     "className": "WedgePart",
      "properties": {
       "CFrame": {
        "CFrame": {
         "position": [
          -17.91,
-         8.1188,
-         -0.5825
+         7.3052,
+         -0.0926
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          -0.809,
+          0.5878
+         ],
+         [
+          0.0,
+          -0.5878,
+          -0.809
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.1665,
+       0.78,
+       0.3377
+      ],
+      "Color": [
+       0.8039,
+       0.8235,
+       0.8549
+      ],
+      "Material": "SmoothPlastic",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": true,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     }
+    },
+    {
+     "name": "CleanACat_Theme_Disco_Decor",
+     "className": "WedgePart",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         -17.91,
+         7.3052,
+         0.0926
         ],
         "orientation": [
          [
@@ -4164,21 +4258,21 @@
          ],
          [
           0.0,
-          -1.0,
-          0.0
+          -0.809,
+          0.5878
          ],
          [
           0.0,
-          0.0,
-          1.0
+          0.5878,
+          0.809
          ]
         ]
        }
       },
       "Size": [
-       0.24,
-       0.4,
-       0.4
+       0.1638,
+       0.78,
+       0.3377
       ],
       "Color": [
        0.8039,
@@ -4189,10 +4283,156 @@
       "Anchored": true,
       "CanCollide": false,
       "CanTouch": false,
-      "CastShadow": false,
+      "CastShadow": true,
       "TopSurface": "Smooth",
-      "BottomSurface": "Smooth",
-      "Shape": "Cylinder"
+      "BottomSurface": "Smooth"
+     }
+    },
+    {
+     "name": "CleanACat_Theme_Disco_Decor",
+     "className": "WedgePart",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         -17.91,
+         7.5037,
+         0.3658
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          -0.809,
+          -0.5878
+         ],
+         [
+          0.0,
+          0.5878,
+          -0.809
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.1611,
+       0.78,
+       0.3377
+      ],
+      "Color": [
+       0.8039,
+       0.8235,
+       0.8549
+      ],
+      "Material": "SmoothPlastic",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": true,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     }
+    },
+    {
+     "name": "CleanACat_Theme_Disco_Decor",
+     "className": "WedgePart",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         -17.91,
+         7.6799,
+         0.4231
+        ],
+        "orientation": [
+         [
+          -1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.309,
+          0.9511
+         ],
+         [
+          0.0,
+          0.9511,
+          -0.309
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.1584,
+       0.78,
+       0.3377
+      ],
+      "Color": [
+       0.8039,
+       0.8235,
+       0.8549
+      ],
+      "Material": "SmoothPlastic",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": true,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     }
+    },
+    {
+     "name": "CleanACat_Theme_Disco_Decor",
+     "className": "WedgePart",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         -17.91,
+         8.0011,
+         0.3187
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.309,
+          -0.9511
+         ],
+         [
+          0.0,
+          0.9511,
+          0.309
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.1557,
+       0.78,
+       0.3377
+      ],
+      "Color": [
+       0.8039,
+       0.8235,
+       0.8549
+      ],
+      "Material": "SmoothPlastic",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": true,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
      }
     },
     {
@@ -4594,14 +4834,14 @@
     },
     {
      "name": "CleanACat_Theme_Disco_Decor",
-     "className": "Part",
+     "className": "WedgePart",
      "properties": {
       "CFrame": {
        "CFrame": {
         "position": [
          17.91,
-         7.5,
-         0.0
+         8.11,
+         0.1688
         ],
         "orientation": [
          [
@@ -4611,21 +4851,21 @@
          ],
          [
           0.0,
-          -1.0,
+          1.0,
           0.0
          ],
          [
           0.0,
           0.0,
-          1.0
+          -1.0
          ]
         ]
        }
       },
       "Size": [
        0.18,
-       0.8556,
-       0.8556
+       0.78,
+       0.3377
       ],
       "Color": [
        0.8039,
@@ -4638,30 +4878,29 @@
       "CanTouch": false,
       "CastShadow": true,
       "TopSurface": "Smooth",
-      "BottomSurface": "Smooth",
-      "Shape": "Cylinder"
+      "BottomSurface": "Smooth"
      }
     },
     {
      "name": "CleanACat_Theme_Disco_Decor",
-     "className": "Part",
+     "className": "WedgePart",
      "properties": {
       "CFrame": {
        "CFrame": {
         "position": [
          17.91,
-         8.1188,
-         0.5825
+         8.11,
+         -0.1688
         ],
         "orientation": [
          [
-          -1.0,
+          1.0,
           0.0,
           0.0
          ],
          [
           0.0,
-          -1.0,
+          1.0,
           0.0
          ],
          [
@@ -4673,9 +4912,9 @@
        }
       },
       "Size": [
-       0.18,
-       0.4,
-       0.4
+       0.1773,
+       0.78,
+       0.3377
       ],
       "Color": [
        0.8039,
@@ -4686,22 +4925,21 @@
       "Anchored": true,
       "CanCollide": false,
       "CanTouch": false,
-      "CastShadow": false,
+      "CastShadow": true,
       "TopSurface": "Smooth",
-      "BottomSurface": "Smooth",
-      "Shape": "Cylinder"
+      "BottomSurface": "Smooth"
      }
     },
     {
      "name": "CleanACat_Theme_Disco_Decor",
-     "className": "Part",
+     "className": "WedgePart",
      "properties": {
       "CFrame": {
        "CFrame": {
         "position": [
          17.91,
-         8.1551,
-         0.2225
+         8.0011,
+         -0.3187
         ],
         "orientation": [
          [
@@ -4711,21 +4949,21 @@
          ],
          [
           0.0,
-          -1.0,
-          0.0
+          0.309,
+          -0.9511
          ],
          [
           0.0,
-          0.0,
-          1.0
+          -0.9511,
+          -0.309
          ]
         ]
        }
       },
       "Size": [
-       0.2,
-       0.4,
-       0.4
+       0.1746,
+       0.78,
+       0.3377
       ],
       "Color": [
        0.8039,
@@ -4736,22 +4974,70 @@
       "Anchored": true,
       "CanCollide": false,
       "CanTouch": false,
-      "CastShadow": false,
+      "CastShadow": true,
       "TopSurface": "Smooth",
-      "BottomSurface": "Smooth",
-      "Shape": "Cylinder"
+      "BottomSurface": "Smooth"
      }
     },
     {
      "name": "CleanACat_Theme_Disco_Decor",
-     "className": "Part",
+     "className": "WedgePart",
      "properties": {
       "CFrame": {
        "CFrame": {
         "position": [
          17.91,
-         8.1551,
-         -0.2225
+         7.6799,
+         -0.4231
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.309,
+          0.9511
+         ],
+         [
+          0.0,
+          -0.9511,
+          0.309
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.1719,
+       0.78,
+       0.3377
+      ],
+      "Color": [
+       0.8039,
+       0.8235,
+       0.8549
+      ],
+      "Material": "SmoothPlastic",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": true,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     }
+    },
+    {
+     "name": "CleanACat_Theme_Disco_Decor",
+     "className": "WedgePart",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         17.91,
+         7.5037,
+         -0.3658
         ],
         "orientation": [
          [
@@ -4761,21 +5047,21 @@
          ],
          [
           0.0,
-          -1.0,
-          0.0
+          -0.809,
+          -0.5878
          ],
          [
           0.0,
-          0.0,
-          1.0
+          -0.5878,
+          0.809
          ]
         ]
        }
       },
       "Size": [
-       0.22,
-       0.4,
-       0.4
+       0.1692,
+       0.78,
+       0.3377
       ],
       "Color": [
        0.8039,
@@ -4786,22 +5072,70 @@
       "Anchored": true,
       "CanCollide": false,
       "CanTouch": false,
-      "CastShadow": false,
+      "CastShadow": true,
       "TopSurface": "Smooth",
-      "BottomSurface": "Smooth",
-      "Shape": "Cylinder"
+      "BottomSurface": "Smooth"
      }
     },
     {
      "name": "CleanACat_Theme_Disco_Decor",
-     "className": "Part",
+     "className": "WedgePart",
      "properties": {
       "CFrame": {
        "CFrame": {
         "position": [
          17.91,
-         8.1188,
-         -0.5825
+         7.3052,
+         -0.0926
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          -0.809,
+          0.5878
+         ],
+         [
+          0.0,
+          -0.5878,
+          -0.809
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.1665,
+       0.78,
+       0.3377
+      ],
+      "Color": [
+       0.8039,
+       0.8235,
+       0.8549
+      ],
+      "Material": "SmoothPlastic",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": true,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     }
+    },
+    {
+     "name": "CleanACat_Theme_Disco_Decor",
+     "className": "WedgePart",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         17.91,
+         7.3052,
+         0.0926
         ],
         "orientation": [
          [
@@ -4811,21 +5145,21 @@
          ],
          [
           0.0,
-          -1.0,
-          0.0
+          -0.809,
+          0.5878
          ],
          [
           0.0,
-          0.0,
-          1.0
+          0.5878,
+          0.809
          ]
         ]
        }
       },
       "Size": [
-       0.24,
-       0.4,
-       0.4
+       0.1638,
+       0.78,
+       0.3377
       ],
       "Color": [
        0.8039,
@@ -4836,10 +5170,156 @@
       "Anchored": true,
       "CanCollide": false,
       "CanTouch": false,
-      "CastShadow": false,
+      "CastShadow": true,
       "TopSurface": "Smooth",
-      "BottomSurface": "Smooth",
-      "Shape": "Cylinder"
+      "BottomSurface": "Smooth"
+     }
+    },
+    {
+     "name": "CleanACat_Theme_Disco_Decor",
+     "className": "WedgePart",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         17.91,
+         7.5037,
+         0.3658
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          -0.809,
+          -0.5878
+         ],
+         [
+          0.0,
+          0.5878,
+          -0.809
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.1611,
+       0.78,
+       0.3377
+      ],
+      "Color": [
+       0.8039,
+       0.8235,
+       0.8549
+      ],
+      "Material": "SmoothPlastic",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": true,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     }
+    },
+    {
+     "name": "CleanACat_Theme_Disco_Decor",
+     "className": "WedgePart",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         17.91,
+         7.6799,
+         0.4231
+        ],
+        "orientation": [
+         [
+          -1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.309,
+          0.9511
+         ],
+         [
+          0.0,
+          0.9511,
+          -0.309
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.1584,
+       0.78,
+       0.3377
+      ],
+      "Color": [
+       0.8039,
+       0.8235,
+       0.8549
+      ],
+      "Material": "SmoothPlastic",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": true,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     }
+    },
+    {
+     "name": "CleanACat_Theme_Disco_Decor",
+     "className": "WedgePart",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         17.91,
+         8.0011,
+         0.3187
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.309,
+          -0.9511
+         ],
+         [
+          0.0,
+          0.9511,
+          0.309
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.1557,
+       0.78,
+       0.3377
+      ],
+      "Color": [
+       0.8039,
+       0.8235,
+       0.8549
+      ],
+      "Material": "SmoothPlastic",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": true,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
      }
     }
    ],
