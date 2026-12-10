@@ -27,16 +27,36 @@ end
 
 -- Colours from each look's own model (the most used colour for `front`), on the style guide's soft pastels.
 ThemeOutsideRules.PALETTES = table.freeze({
-	Mint = table.freeze({ front = rgb(168, 230, 207), sides = rgb(222, 245, 236), accent = rgb(255, 246, 236) }),
-	Peach = table.freeze({ front = rgb(246, 196, 156), sides = rgb(252, 228, 208), accent = rgb(255, 246, 236) }),
-	Lilac = table.freeze({ front = rgb(201, 184, 232), sides = rgb(232, 224, 246), accent = rgb(148, 121, 190) }),
+	Mint = table.freeze({
+		front = rgb(168, 230, 207),
+		sides = rgb(222, 245, 236),
+		accent = rgb(255, 246, 236),
+	}),
+	Peach = table.freeze({
+		front = rgb(246, 196, 156),
+		sides = rgb(252, 228, 208),
+		accent = rgb(255, 246, 236),
+	}),
+	Lilac = table.freeze({
+		front = rgb(201, 184, 232),
+		sides = rgb(232, 224, 246),
+		accent = rgb(148, 121, 190),
+	}),
 	BubbleWallpaper = table.freeze({
 		front = rgb(194, 227, 244),
 		sides = rgb(226, 242, 250),
 		accent = rgb(255, 179, 199),
 	}),
-	Disco = table.freeze({ front = rgb(31, 42, 68), sides = rgb(62, 74, 104), accent = rgb(255, 107, 129) }),
-	Royal = table.freeze({ front = rgb(142, 42, 74), sides = rgb(222, 178, 192), accent = rgb(242, 193, 78) }),
+	Disco = table.freeze({
+		front = rgb(31, 42, 68),
+		sides = rgb(62, 74, 104),
+		accent = rgb(255, 107, 129),
+	}),
+	Royal = table.freeze({
+		front = rgb(142, 42, 74),
+		sides = rgb(222, 178, 192),
+		accent = rgb(242, 193, 78),
+	}),
 }) :: { [string]: Palette }
 
 -- The outside colours of the worn theme `item`, or nil when it has none (or nothing is worn).
@@ -79,8 +99,12 @@ function ThemeOutsideRules.skin(box: Box, shell: Box): Skin?
 	if alongX then
 		local toHigh = shell.max.X - high.X
 		local toLow = low.X - shell.min.X
-		local zLow = if low.Z - shell.min.Z <= ThemeOutsideRules.SNAP then shell.min.Z - (skin - 0.01) else low.Z
-		local zHigh = if shell.max.Z - high.Z <= ThemeOutsideRules.SNAP then shell.max.Z + (skin - 0.01) else high.Z
+		local zLow = if low.Z - shell.min.Z <= ThemeOutsideRules.SNAP
+			then shell.min.Z - (skin - 0.01)
+			else low.Z
+		local zHigh = if shell.max.Z - high.Z <= ThemeOutsideRules.SNAP
+			then shell.max.Z + (skin - 0.01)
+			else high.Z
 		if toHigh <= toLow and toHigh <= ThemeOutsideRules.NEAR then
 			return {
 				min = Vector3.new(high.X, low.Y, zLow),
@@ -98,8 +122,12 @@ function ThemeOutsideRules.skin(box: Box, shell: Box): Skin?
 	end
 	local toHigh = shell.max.Z - high.Z
 	local toLow = low.Z - shell.min.Z
-	local xLow = if low.X - shell.min.X <= ThemeOutsideRules.SNAP then shell.min.X - (skin + 0.01) else low.X
-	local xHigh = if shell.max.X - high.X <= ThemeOutsideRules.SNAP then shell.max.X + (skin + 0.01) else high.X
+	local xLow = if low.X - shell.min.X <= ThemeOutsideRules.SNAP
+		then shell.min.X - (skin + 0.01)
+		else low.X
+	local xHigh = if shell.max.X - high.X <= ThemeOutsideRules.SNAP
+		then shell.max.X + (skin + 0.01)
+		else high.X
 	if toLow <= toHigh and toLow <= ThemeOutsideRules.NEAR then
 		return {
 			min = Vector3.new(xLow, low.Y, low.Z - skin),

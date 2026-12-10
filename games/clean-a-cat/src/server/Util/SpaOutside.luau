@@ -7,7 +7,8 @@
 -- Server only: what the plot shows is the server's, and the pick it shows came through RequestPassWear.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local ThemeOutsideRules = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ThemeOutsideRules"))
+local ThemeOutsideRules =
+	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ThemeOutsideRules"))
 
 local SpaOutside = {}
 
@@ -82,7 +83,9 @@ function SpaOutside.dress(plot: Model, theme: Model, item: string?)
 	local skins = Instance.new("Model")
 	skins.Name = ThemeOutsideRules.SKINS
 	for index, part in walls do
-		local skin = if part.Transparency < 1 then ThemeOutsideRules.skin(boxes[index], shell) else nil
+		local skin = if part.Transparency < 1
+			then ThemeOutsideRules.skin(boxes[index], shell)
+			else nil
 		if skin then
 			local piece = Instance.new("Part")
 			piece.Name = "CleanACat_Theme_Outside"
@@ -105,7 +108,10 @@ function SpaOutside.dress(plot: Model, theme: Model, item: string?)
 	local list: { Recolour } = {}
 	for _, tail in { "_Trim", "_Bands" } do
 		for _, part in partsOf(plot, tail) do
-			if part.Transparency < 1 and ThemeOutsideRules.outside(pivot:PointToObjectSpace(part.Position), shell) then
+			if
+				part.Transparency < 1
+				and ThemeOutsideRules.outside(pivot:PointToObjectSpace(part.Position), shell)
+			then
 				table.insert(list, { part = part, color = part.Color })
 				part.Color = palette.accent
 			end

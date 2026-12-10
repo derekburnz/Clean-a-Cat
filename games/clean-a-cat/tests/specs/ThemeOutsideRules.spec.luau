@@ -4,7 +4,14 @@ return function()
 	local PassWearRules = require(Shared:WaitForChild("PassWearRules"))
 	local ThemeOutsideRules = require(Shared:WaitForChild("ThemeOutsideRules"))
 
-	local function box(cx: number, cy: number, cz: number, sx: number, sy: number, sz: number): ThemeOutsideRules.Box
+	local function box(
+		cx: number,
+		cy: number,
+		cz: number,
+		sx: number,
+		sy: number,
+		sz: number
+	): ThemeOutsideRules.Box
 		local middle = Vector3.new(cx, cy, cz)
 		local half = Vector3.new(sx, sy, sz) / 2
 		return { min = middle - half, max = middle + half }
@@ -16,7 +23,8 @@ return function()
 	local FRONT_CORNER = box(23.05, 6.47, -16.5, 2.9, 12.05, 1)
 	local FRONT_MIDDLE = box(-0.12, 6.47, -16.5, 1.83, 12.05, 1)
 	local BACK = box(3, 6.47, 32.5, 12, 12.05, 1)
-	local SHELL = ThemeOutsideRules.shell({ RIGHT, LEFT, FRONT_CORNER, FRONT_MIDDLE, BACK }) :: ThemeOutsideRules.Box
+	local SHELL =
+		ThemeOutsideRules.shell({ RIGHT, LEFT, FRONT_CORNER, FRONT_MIDDLE, BACK }) :: ThemeOutsideRules.Box
 
 	describe("ThemeOutsideRules", function()
 		it("has a palette only for wall looks the game knows", function()
@@ -73,7 +81,9 @@ return function()
 			expect(ThemeOutsideRules.outside(Vector3.new(25.08, 1.98, 8), SHELL)).to.equal(true) -- side band
 			expect(ThemeOutsideRules.outside(Vector3.new(3, 1.98, 33.08), SHELL)).to.equal(true) -- back band
 			expect(ThemeOutsideRules.outside(Vector3.new(23.92, 1.74, 8), SHELL)).to.equal(false) -- wainscot
-			expect(ThemeOutsideRules.outside(Vector3.new(11.4, 1.75, -15.92), SHELL)).to.equal(false)
+			expect(ThemeOutsideRules.outside(Vector3.new(11.4, 1.75, -15.92), SHELL)).to.equal(
+				false
+			)
 		end)
 	end)
 end
