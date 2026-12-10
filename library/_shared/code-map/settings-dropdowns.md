@@ -1,0 +1,1 @@
+- Shared dropdown and Settings dropdowns (settingsDropdowns, issue 2716): `client/UI/Dropdown.luau` (the pick-one menu any screen reuses), `shared/DropdownRules.luau` (list height, opens up or down, picked option; spec `tests/specs/DropdownRules.spec.luau`), the HUD size and Songs rows in `client/UI/Settings.luau`, gate scenes `tools/cloudcheck/uigate-scenes/Dropdowns.luau`.
