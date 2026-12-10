@@ -173,7 +173,7 @@ local function redraw()
 	end
 	local scale, short = Kit.screenScale()
 	local s: Sizes = if short then SIZES.short else SIZES.full
-	local width = math.min(s.width, screenWidth(scale) - SCREEN_MARGIN)
+	local width = math.min(Window.wide(s.width), screenWidth(scale) - SCREEN_MARGIN)
 	Window.fit(p.window, width, s.band, s.title, s.badge, if short then SHORT_SHIFT else nil)
 	local pad = UDim.new(0, s.pad)
 	p.pad.PaddingLeft, p.pad.PaddingRight, p.pad.PaddingTop, p.pad.PaddingBottom =

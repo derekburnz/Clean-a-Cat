@@ -706,7 +706,7 @@ local function redraw()
 	end
 	local scale, short, tiny = Kit.screenScale()
 	local s: Sizes = if short then SIZES.short else SIZES.full
-	local width = math.min(s.width, screenWidth(scale) - SCREEN_MARGIN)
+	local width = math.min(Window.wide(s.width), screenWidth(scale) - SCREEN_MARGIN)
 	Window.fit(p.window, width, s.band, s.title, s.badge, if short then SHORT_SHIFT else nil)
 	p.window.title.Text = CrateViewRules.title(shownKind)
 	local pad = UDim.new(0, s.pad)
