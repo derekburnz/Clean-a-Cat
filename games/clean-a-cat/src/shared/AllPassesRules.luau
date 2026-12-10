@@ -18,7 +18,7 @@
 -- While the launch sale is on (issue 2858, Derek 2026-12-10: "we can leave it at 399 we will have more passes later
 -- and off sale it would save more so show the offsale total savings for the every pass"), each counted pass is
 -- valued at its regular price (SaleRules.REGULAR_PASSES, the price it goes back to when the sale ends), and the tag
--- says so: "Save 672 (62%) vs regular prices". Roblox's own price must still be known, so an unpriced pass still
+-- says so: "Save 672 (60%) vs regular prices". Roblox's own price must still be known, so an unpriced pass still
 -- hides the card. Off the sale, Roblox's price is the regular price and the words stay "Save X (Y%)".
 local Products = require(script.Parent:WaitForChild("Products"))
 local SaleRules = require(script.Parent:WaitForChild("SaleRules"))
@@ -86,7 +86,7 @@ export type Value = {
 	each: number, -- their Robux bought one by one
 	price: number, -- Every Pass's Robux
 	saves: number, -- each - price
-	percent: number, -- saves as a whole percent of each, rounded down
+	percent: number, -- saves as a percent of each, rounded down to a multiple of 5 (0 under 5)
 	regular: boolean, -- true when each is summed at regular prices (launch sale on), so the words say so
 }
 
@@ -133,7 +133,7 @@ function AllPassesRules.value(
 		each = each,
 		price = price,
 		saves = saves,
-		percent = math.floor(saves * 100 / each),
+		percent = SaleRules.shownPercent(saves * 100 / each), -- down to a multiple of 5 (issue 2863)
 		regular = regular,
 	}
 end
@@ -176,13 +176,13 @@ function AllPassesRules.card(
 end
 
 -- The card's two lines, in plain words: what it costs one by one, and what is saved; at regular prices while the
--- launch sale is on, and the words say so.
+-- launch sale is on, and the words say so. A percent under 5 is left out.
 function AllPassesRules.words(value: Value): (string, string)
+	local percent = if value.percent > 0 then ` ({value.percent}%)` else ""
 	if value.regular then
-		return `{value.each} at regular prices`,
-			`Save {value.saves} ({value.percent}%) vs regular prices`
+		return `{value.each} at regular prices`, `Save {value.saves}{percent} vs regular prices`
 	end
-	return `{value.each} one by one`, `Save {value.saves} ({value.percent}%)`
+	return `{value.each} one by one`, `Save {value.saves}{percent}`
 end
 
 return table.freeze(AllPassesRules)
