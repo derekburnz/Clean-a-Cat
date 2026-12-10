@@ -89,6 +89,22 @@ return function()
 			expect(#CodeRules.prune({ "LIVE", "OLD" }, {}, DEC8)).to.equal(2)
 		end)
 
+		it("names why a code pays nothing (issue 2772, switch codeWhy)", function()
+			expect(LiveFlags.OFF_BY_DEFAULT[CodeRules.WHY_FLAG]).to.equal(true)
+			local list = CodeRules.cleanList({
+				LIVE = { coins = 100, ends = "2026-12-31" },
+				OLD = { coins = 100, ends = "2026-12-01" },
+			})
+			expect(CodeRules.why(list, {}, "NOPE", DEC8)).to.equal("bad")
+			expect(CodeRules.why(list, {}, nil, DEC8)).to.equal("bad")
+			expect(CodeRules.why(list, {}, "OLD", DEC8)).to.equal("ended")
+			expect(CodeRules.why(list, { "LIVE" }, "LIVE", DEC8)).to.equal("used")
+			expect(CodeRules.why({}, {}, "LIVE", DEC8)).to.equal("bad")
+			for _, why in { "bad", "ended", "used", "wait" } do
+				expect(table.find(CodeRules.WHY, why) ~= nil).to.equal(true)
+			end
+		end)
+
 		it("limits tries to one each TRY_GAP seconds and TRIES_PER_MINUTE a minute", function()
 			local ok, tries = CodeRules.canTry({}, 100)
 			expect(ok).to.equal(true)

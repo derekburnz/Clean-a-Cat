@@ -8,13 +8,25 @@ local CodesPage = {}
 local Comfort = require(script.Parent:WaitForChild("Comfort"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
+local LiveFlags = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("LiveFlags"))
 local Window = require(script.Parent:WaitForChild("Window"))
 
 CodesPage.FLAG = "codesTidy"
+CodesPage.WHY_FLAG = "codeWhy"
 -- Derek, 2026-12-09 (issue 2722): point to the game description for codes; no "free gifts" talk in game.
 CodesPage.HINT = "Codes in description"
 CodesPage.EMPTY = "Used codes show here"
 CodesPage.BAD = "Not a code"
+-- (codeWhy, issue 2772) Derek, 2026-12-10: "put like code invalid or code expired or code already used and show used
+-- codes in the menu so they can remember". Why a code paid nothing, as the server said: short words a child reads and a
+-- picture that says it alone (a closed lock, the calendar, the tick on the used tiles).
+CodesPage.WHY = table.freeze({
+	bad = { words = "Wrong code", icon = "Lock" },
+	ended = { words = "Code expired", icon = "Calendar" },
+	used = { words = "Already used", icon = "Check" },
+	wait = { words = "Try again soon", icon = "Lock" },
+})
+CodesPage.MINE = "My codes"
 
 local GREEN_TOP, GREEN_BOTTOM = Color3.fromHex("7BE85A"), Color3.fromHex("3DBF3F")
 -- a reward tile: a solid pink that stands apart from the window's cream (about 1.4 to 1) with ink on it above 8 to 1
@@ -22,7 +34,7 @@ local TILE_FILL = Color3.fromHex("FFC4DC")
 local GOOD = Color3.fromHex("1E7A45")
 local BAD = Color3.fromHex("C8323C")
 
-export type Answer = { ok: boolean, icon: string? }
+export type Answer = { ok: boolean, icon: string?, why: string? }
 export type Used = { code: string, icon: string }
 export type Opts = {
 	width: number, -- the page's inner width (design px)
@@ -66,6 +78,12 @@ local function row(parent: Instance, gap: number): UIListLayout
 	layout.Padding = UDim.new(0, gap)
 	layout.Parent = parent
 	return layout
+end
+
+-- The words for a false answer: its reason's words when the server named a known one, else the old "Not a code".
+function CodesPage.badWords(why: string?): string
+	local known = if why then CodesPage.WHY[why] else nil
+	return if known then known.words else CodesPage.BAD
 end
 
 -- How many tiles a row holds and how wide each is, so a row fills the width with no blank strip at the right.
@@ -132,8 +150,10 @@ local function note(parent: Instance, o: Opts, width: number)
 			say.Text = "Yours!"
 			say.TextColor3 = GOOD
 		else
-			Icons.draw("Lock", icon, true)
-			say.Text = CodesPage.BAD
+			local why = answer.why
+			local known = if why then CodesPage.WHY[why] else nil
+			Icons.draw(if known then known.icon else "Lock", icon, true)
+			say.Text = CodesPage.badWords(why)
 			say.TextColor3 = BAD
 		end
 	else
@@ -243,8 +263,24 @@ function CodesPage.draw(page: ScrollingFrame, o: Opts)
 		none(holder, o, width)
 		return
 	end
+	if LiveFlags.isOn(CodesPage.WHY_FLAG) then
+		-- (codeWhy) a heading over the used tiles, so a child knows these are the codes they already used
+		local head = frame("Mine", holder)
+		head.LayoutOrder = 3
+		local pic = o.name + 8
+		head.Size = UDim2.fromOffset(width, pic)
+		row(head, 8)
+		local tick = frame("Pic", head)
+		tick.LayoutOrder = 1
+		tick.Size = UDim2.fromOffset(pic, pic)
+		Icons.draw("Check", tick)
+		local say = words("Says", head, o.name)
+		say.LayoutOrder = 2
+		say.Size = UDim2.fromOffset(width - pic - 8, pic)
+		say.Text = CodesPage.MINE
+	end
 	local shelf = frame("Used", holder)
-	shelf.LayoutOrder = 3
+	shelf.LayoutOrder = 4
 	shelf.Size = UDim2.fromOffset(width, 0)
 	shelf.AutomaticSize = Enum.AutomaticSize.Y
 	local perRow, w = CodesPage.tiles(width, o.short, gap)

@@ -4,7 +4,7 @@
 -- code comes in and each READ_SECONDS after. RedeemCode(text): the text is normalized and compared here only, never
 -- kept or shown to anyone. A known code that has not ended and that this save has not used pays its reward once
 -- (coins, crates or spa supplies, all free things) and goes in the save's codesUsed; every other answer, too fast
--- included, is the same CodeResult(false). The player's own used codes go with each answer, and once when the save
+-- included, is the same CodeResult(false); with the switch codeWhy on the answer also names why (CodeRules.why). The player's own used codes go with each answer, and once when the save
 -- loads, to that player only, for the tab's list.
 local DataStoreService = game:GetService("DataStoreService")
 local Players = game:GetService("Players")
@@ -60,10 +60,12 @@ local function usedList(used: { string }): { CodeRules.Used }
 	return pictures
 end
 
--- The answer to one player: ok (nil for the list alone), the reward's picture and their used codes.
-local function answer(player: Player, ok: boolean?, icon: string?, save: any?)
+-- The answer to one player: ok (nil for the list alone), the reward's picture, their used codes and (switch codeWhy,
+-- a false answer only) why it paid nothing.
+local function answer(player: Player, ok: boolean?, icon: string?, save: any?, why: string?)
 	local used = if save then CodeRules.cleanUsed(save.codesUsed) else {}
-	NetService.fire(player, CodeRules.RESULT, ok, icon, usedList(used))
+	local reason = if ok == false and LiveFlags.isOn(CodeRules.WHY_FLAG) then why or "bad" else nil
+	NetService.fire(player, CodeRules.RESULT, ok, icon, usedList(used), reason)
 end
 
 -- Pays `reward` into `save`. False when nothing could be paid (a crate kind or supply this server does not know).
@@ -100,7 +102,7 @@ local function onRedeem(player: Player, rawText: unknown)
 	tries[player] = kept
 	local save = DataService.get(player)
 	if not allowed or save == nil then
-		answer(player, false, nil, save)
+		answer(player, false, nil, save, "wait")
 		return
 	end
 	local code = CodeRules.normalize(rawText)
@@ -108,7 +110,7 @@ local function onRedeem(player: Player, rawText: unknown)
 	local used = CodeRules.cleanUsed((save :: any).codesUsed)
 	local reward = CodeRules.check(codes, used, code, os.time())
 	if player.Parent ~= Players or reward == nil or code == nil then
-		answer(player, false, nil, save)
+		answer(player, false, nil, save, CodeRules.why(codes, used, code, os.time()))
 		return
 	end
 	-- kept as used before paying, so a second try in the same moment can never pay twice
@@ -117,7 +119,7 @@ local function onRedeem(player: Player, rawText: unknown)
 	if not pay(player, save, reward) then
 		-- nothing was paid (a crate kind or supply this server does not know), so the code stays usable
 		(save :: any).codesUsed = used
-		answer(player, false, nil, save)
+		answer(player, false, nil, save, "wait")
 		return
 	end
 	Telemetry.event(player, "code_redeemed", 1, { CodeRules.picture(reward) })

@@ -179,7 +179,7 @@ function ShopController.Start()
 	end)
 	task.spawn(function()
 		Remotes.event("CodeResult").OnClientEvent
-			:Connect(function(ok: unknown, icon: unknown, raw: unknown)
+			:Connect(function(ok: unknown, icon: unknown, raw: unknown, why: unknown)
 				local used: { { code: string, icon: string } } = {}
 				if type(raw) == "table" then
 					for _, entry in raw :: { any } do
@@ -195,7 +195,9 @@ function ShopController.Start()
 				UI.setCodes(
 					if type(ok) == "boolean" then ok else nil,
 					if type(icon) == "string" then icon else nil,
-					used
+					used,
+					-- (codeWhy) why a code paid nothing, as the server said; the page shows only the known ones
+					if type(why) == "string" and #why <= 8 then why else nil
 				)
 			end)
 	end)
