@@ -382,7 +382,7 @@ local function redraw()
 	p.claim.Visible = GiftViewRules.hasClaim(state) -- the playtime stage's row has its own Claim
 	-- (menuEdgeFit, issue 2765) on the shortest phones (705 x 338) the four rows and the button under them ran past the
 	-- bottom: the button sits under the picture instead, its words on two lines when they need them
-	local underPet = tiny and LiveFlags.isOn(Window.EDGE_FLAG)
+	local underPet = tiny and not howToShowing and LiveFlags.isOn(Window.EDGE_FLAG)
 	p.claim.Parent = if underPet then p.pet else p.right
 	p.claim.LayoutOrder = if underPet then 7 else 2
 	p.claim.TextWrapped = underPet
