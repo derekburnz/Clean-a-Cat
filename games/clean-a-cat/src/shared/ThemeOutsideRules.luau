@@ -1,0 +1,128 @@
+--!strict
+-- ThemeOutsideRules (switch outsideLooks, issue 2798; Derek 2026-12-10: "make sure cosmetics in game for spa like
+-- wallpaper change the look outside too not just inside"). A wall look worn in the theme slot (PassWearRules: Mint,
+-- Peach, Lilac, the Bubble wallpaper build, the Disco and Royal packs) also dresses the spa's outside:
+--   * the front wall takes the look's colour (`front`), the side and back walls a soft tint of it (`sides`), as thin
+--     skins on the shell's outer faces, so the inside walls stay as they are;
+--   * the window trim and the outside bands take its accent (`accent`).
+-- Looks that are things, not a finish (the Winter Bells decorations, the lit tree, the advent star), have no palette:
+-- the outside stays as it is. Pure: boxes are in the plot's pivot frame, the front of the plot is -Z. Server
+-- (server/Util/SpaOutside.luau, called by PassWearService).
+local ThemeOutsideRules = {}
+
+ThemeOutsideRules.FLAG = "outsideLooks"
+ThemeOutsideRules.SKINS = "PassThemeOutside" -- the skins' model, inside the theme model so they come and go with it
+ThemeOutsideRules.SKIN = 0.04 -- a skin's thickness: thinner than any facade piece that sits on the wall
+ThemeOutsideRules.NEAR = 0.6 -- a wall part's outer face this close to the shell's outer box is a shell wall
+ThemeOutsideRules.SNAP = 1 -- a skin's end this close to a corner reaches round to the corner
+ThemeOutsideRules.OUTSIDE = 0.25 -- a trim or band piece whose middle is past the shell face minus this is outside
+
+export type Palette = { front: Color3, sides: Color3, accent: Color3 }
+export type Box = { min: Vector3, max: Vector3 }
+export type Skin = { min: Vector3, max: Vector3, front: boolean }
+
+local function rgb(r: number, g: number, b: number): Color3
+	return Color3.fromRGB(r, g, b)
+end
+
+-- Colours from each look's own model (the most used colour for `front`), on the style guide's soft pastels.
+ThemeOutsideRules.PALETTES = table.freeze({
+	Mint = table.freeze({ front = rgb(168, 230, 207), sides = rgb(222, 245, 236), accent = rgb(255, 246, 236) }),
+	Peach = table.freeze({ front = rgb(246, 196, 156), sides = rgb(252, 228, 208), accent = rgb(255, 246, 236) }),
+	Lilac = table.freeze({ front = rgb(201, 184, 232), sides = rgb(232, 224, 246), accent = rgb(148, 121, 190) }),
+	BubbleWallpaper = table.freeze({
+		front = rgb(194, 227, 244),
+		sides = rgb(226, 242, 250),
+		accent = rgb(255, 179, 199),
+	}),
+	Disco = table.freeze({ front = rgb(31, 42, 68), sides = rgb(62, 74, 104), accent = rgb(255, 107, 129) }),
+	Royal = table.freeze({ front = rgb(142, 42, 74), sides = rgb(222, 178, 192), accent = rgb(242, 193, 78) }),
+}) :: { [string]: Palette }
+
+-- The outside colours of the worn theme `item`, or nil when it has none (or nothing is worn).
+function ThemeOutsideRules.palette(item: string?): Palette?
+	if type(item) ~= "string" then
+		return nil
+	end
+	local found: Palette? = ThemeOutsideRules.PALETTES[item]
+	return found
+end
+
+-- The box round every box in `boxes` (the shell walls' outer box), or nil for none.
+function ThemeOutsideRules.shell(boxes: { Box }): Box?
+	local low: Vector3? = nil
+	local high: Vector3? = nil
+	for _, box in boxes do
+		low = if low then low:Min(box.min) else box.min
+		high = if high then high:Max(box.max) else box.max
+	end
+	if low == nil or high == nil then
+		return nil
+	end
+	return { min = low, max = high }
+end
+
+-- The skin for the wall part `box` inside `shell`, or nil when it is not a shell wall (an inside wall, or one thick
+-- along both ground axes). The skin lies SKIN thick on its outer face. Front and back skins whose ends come near a
+-- corner reach round it a little past the side skins, which stop just inside them, so the corner shows one colour
+-- and no two faces share a plane.
+function ThemeOutsideRules.skin(box: Box, shell: Box): Skin?
+	local size = box.max - box.min
+	local skin = ThemeOutsideRules.SKIN
+	local alongX = size.X <= size.Z -- the wall is thin along X: a side wall, facing +X or -X
+	local thin = if alongX then size.X else size.Z
+	if thin > 2 then
+		return nil
+	end
+	local low = box.min
+	local high = box.max
+	if alongX then
+		local toHigh = shell.max.X - high.X
+		local toLow = low.X - shell.min.X
+		local zLow = if low.Z - shell.min.Z <= ThemeOutsideRules.SNAP then shell.min.Z - (skin - 0.01) else low.Z
+		local zHigh = if shell.max.Z - high.Z <= ThemeOutsideRules.SNAP then shell.max.Z + (skin - 0.01) else high.Z
+		if toHigh <= toLow and toHigh <= ThemeOutsideRules.NEAR then
+			return {
+				min = Vector3.new(high.X, low.Y, zLow),
+				max = Vector3.new(high.X + skin, high.Y, zHigh),
+				front = false,
+			}
+		elseif toLow < toHigh and toLow <= ThemeOutsideRules.NEAR then
+			return {
+				min = Vector3.new(low.X - skin, low.Y, zLow),
+				max = Vector3.new(low.X, high.Y, zHigh),
+				front = false,
+			}
+		end
+		return nil
+	end
+	local toHigh = shell.max.Z - high.Z
+	local toLow = low.Z - shell.min.Z
+	local xLow = if low.X - shell.min.X <= ThemeOutsideRules.SNAP then shell.min.X - (skin + 0.01) else low.X
+	local xHigh = if shell.max.X - high.X <= ThemeOutsideRules.SNAP then shell.max.X + (skin + 0.01) else high.X
+	if toLow <= toHigh and toLow <= ThemeOutsideRules.NEAR then
+		return {
+			min = Vector3.new(xLow, low.Y, low.Z - skin),
+			max = Vector3.new(xHigh, high.Y, low.Z),
+			front = true, -- the plot's front is -Z
+		}
+	elseif toHigh < toLow and toHigh <= ThemeOutsideRules.NEAR then
+		return {
+			min = Vector3.new(xLow, low.Y, high.Z),
+			max = Vector3.new(xHigh, high.Y, high.Z + skin),
+			front = false,
+		}
+	end
+	return nil
+end
+
+-- Is the trim or band piece with middle `middle` on the outside of `shell` (not the wainscot inside)?
+function ThemeOutsideRules.outside(middle: Vector3, shell: Box): boolean
+	local edge = ThemeOutsideRules.OUTSIDE
+	return middle.X > shell.max.X - edge
+		or middle.X < shell.min.X + edge
+		or middle.Z > shell.max.Z - edge
+		or middle.Z < shell.min.Z + edge
+end
+
+return ThemeOutsideRules
