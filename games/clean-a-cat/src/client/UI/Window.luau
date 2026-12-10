@@ -470,8 +470,10 @@ local function keepOnScreen(w: Window)
 		local above = cardTop - (if tucked then 0 else overhangNow * scale) - top - BIG_EDGE
 		local below = bottom - (cardTop + cardH) - BIG_EDGE
 		local room = math.floor(2 * math.min(above, below) / scale)
-		if room >= 2 and stretch(w, room) then
-			return -- the card's new size runs this again
+		if room >= 2 then
+			-- no return here: a list in the shorter of two columns can grow without the card growing, and then no
+			-- new size runs this again, so the X, the scale and the coin pill are placed in this pass as well
+			stretch(w, room)
 		end
 	end
 	local closeAt = if tucked then UDim2.new(1, -6, 0, 0) else UDim2.new(1, 20, 0, -overhangNow)
@@ -699,6 +701,7 @@ function Window.coinsChanged()
 end
 
 -- (windowBig) The width `w` asks for: `width` design px as it was made, or with the switch on the room's whole width
+-- (never less than `width`)
 -- less BIG_SIDE on a touch screen and BIG_PC times it on a PC (the caller still keeps it under the screen's width less
 -- its margin). The room is the window's layer, which leaves out a sideways notch phone's notch strips (issue 2275).
 function Window.wide(width: number, w: Window): number
@@ -710,7 +713,8 @@ function Window.wide(width: number, w: Window): number
 		if room <= 0 then
 			return width
 		end
-		return math.floor(room / Kit.screenScale() - BIG_SIDE)
+		-- never narrower than it was made: the layer can be a little narrower than the screen (the TV inset)
+		return math.max(width, math.floor(room / Kit.screenScale() - BIG_SIDE))
 	end
 	return math.floor(width * BIG_PC)
 end

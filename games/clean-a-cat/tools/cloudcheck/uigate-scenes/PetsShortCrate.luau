@@ -10,6 +10,8 @@ local function open(big)
 	h.hud(true)
 	for _, name in
 		{
+			"hudQuick",
+			"hudPolish",
 			"pets",
 			"petsWindow",
 			"petsTidy",
