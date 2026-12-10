@@ -1,7 +1,7 @@
 --!nocheck
 -- PauseSummary (issue 2539): the full screen summary behind Roblox's Escape menu with every row filled (window cats'
--- tips while away, tomorrow's gift, gift days, the next quest) and this visit's coins. At phone sizes the cards are
--- left out and only the backdrop draws. `close` hides it and empties it again.
+-- tips while away, tomorrow's gift, gift days, the next quest) and this visit's coins. At phone sizes the cards make
+-- way for the top coin pill and the bottom chips (issue 2721). `close` hides it and empties it again.
 local h = ...
 
 return {
