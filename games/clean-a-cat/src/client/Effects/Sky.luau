@@ -27,6 +27,10 @@
 --   Sky.setNight(on)              asks for the night look (on) or not; TownSky calls it as the player steps out of or
 --                                 into a spa, and the day look (if skyDraft is on) comes back by itself
 --   Sky.watch(flagAttribute)      applies or reverts as ReplicatedStorage's attribute turns true or not
+--   Sky.DUSK                      the dusk look (issue 2793, switch cameraLook): a low warm sun, peach and rose haze,
+--                                 long soft shadows; only camera mode's Time of day lock uses it
+--   Sky.setLock(name)             camera mode's Time of day lock (issue 2793): "day", "dusk" or "night" wins over the
+--                                 spa's day and the town's night until setLock(nil), so video cuts match
 local Lighting = game:GetService("Lighting")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
@@ -170,6 +174,51 @@ Sky.SOFT = table.freeze({
 	sunRays = table.freeze({ Intensity = 0, Spread = 0.6 } :: { [string]: any }),
 })
 
+-- The dusk look (issue 2793, switch cameraLook: camera mode's Time of day, for video footage): a low warm sun, a peach
+-- and rose haze on the horizon, longer softer shadows and a little more bloom. Between the day and night looks, and
+-- kept as bright as the night look's floor so the street reads on a phone.
+Sky.DUSK = table.freeze({
+	lighting = table.freeze({
+		ClockTime = 17.6,
+		GeographicLatitude = 35,
+		Brightness = 1.6,
+		Ambient = Color3.fromRGB(118, 100, 118),
+		OutdoorAmbient = Color3.fromRGB(140, 116, 130),
+		ColorShift_Top = Color3.fromRGB(255, 196, 150),
+		EnvironmentDiffuseScale = 0.5,
+		EnvironmentSpecularScale = 0.3,
+		ShadowSoftness = 0.55,
+		ExposureCompensation = -0.15,
+	} :: { [string]: any }),
+	atmosphere = table.freeze({
+		Density = 0.26,
+		Offset = 0.55,
+		Color = Color3.fromRGB(255, 190, 170), -- peach haze
+		Decay = Color3.fromRGB(200, 140, 170), -- fading to rose
+		Glare = 0.2,
+		Haze = 1,
+	} :: { [string]: any }),
+	sky = table.freeze({
+		SunAngularSize = 20,
+		MoonAngularSize = 9,
+		StarCount = 300,
+		CelestialBodiesShown = true,
+	} :: { [string]: any }),
+	clouds = table.freeze({
+		Cover = 0.55,
+		Density = 0.5,
+		Color = Color3.fromRGB(255, 214, 200),
+	} :: { [string]: any }),
+	colorCorrection = table.freeze({
+		Saturation = 0.12,
+		Contrast = 0.1,
+		Brightness = 0,
+		TintColor = Color3.fromRGB(255, 238, 226),
+	} :: { [string]: any }),
+	bloom = table.freeze({ Intensity = 0.22, Size = 24, Threshold = 2.1 } :: { [string]: any }),
+	sunRays = table.freeze({ Intensity = 0.04, Spread = 0.6 } :: { [string]: any }),
+})
+
 type Saved = { target: Instance, values: { [string]: any } }
 
 local saved: { Saved } = {} -- properties apply changed on instances it did not make, to put back
@@ -180,6 +229,7 @@ local dayWanted = false -- the skyDraft switch
 local nightWanted = false -- TownSky says the player is outside a spa with townSky on
 local softWanted = false -- the softLight switch
 local fadeWanted = false -- the skyFade switch
+local lockWanted: string? = nil -- camera mode's Time of day lock (issue 2793): "day", "dusk" or "night"
 local targets: { [string]: Instance } = {} -- the instance each group of a look was set on, while applied
 local tweens: { Tween } = {} -- the fade running, if any
 
@@ -268,8 +318,16 @@ local function fadeTo(look: any)
 end
 
 function Sky.apply(lookName: string?)
-	local name = if lookName == "night" then "night" elseif lookName == "soft" then "soft" else "day"
-	local look = if name == "night" then Sky.NIGHT elseif name == "soft" then Sky.SOFT else Sky.LOOK
+	local name: string = if lookName == "night"
+			or lookName == "soft"
+			or lookName == "dusk"
+		then lookName :: string
+		else "day"
+	local look = if name == "night"
+		then Sky.NIGHT
+		elseif name == "soft" then Sky.SOFT
+		elseif name == "dusk" then Sky.DUSK
+		else Sky.LOOK
 	if applied then
 		if appliedLook == name then
 			return
@@ -314,11 +372,15 @@ function Sky.revert()
 	table.clear(made)
 end
 
--- Night wins while asked for; else the day look while skyDraft is on; else nothing.
+-- Camera mode's lock wins; then night while asked for; else the day look while skyDraft is on; else nothing.
 local function reconcile()
-	if nightWanted then
+	local lock = lockWanted
+	local night = if lock ~= nil then lock == "night" else nightWanted
+	if lock == "dusk" then
+		Sky.apply("dusk")
+	elseif night then
 		Sky.apply("night")
-	elseif dayWanted then
+	elseif dayWanted or lock == "day" then
 		Sky.apply(if softWanted then "soft" else "day")
 	else
 		Sky.revert()
@@ -338,6 +400,15 @@ function Sky.setSoft(on: boolean)
 		return
 	end
 	softWanted = on
+	reconcile()
+end
+
+function Sky.setLock(name: string?)
+	local want = if name == "day" or name == "dusk" or name == "night" then name else nil
+	if lockWanted == want then
+		return
+	end
+	lockWanted = want
 	reconcile()
 end
 
