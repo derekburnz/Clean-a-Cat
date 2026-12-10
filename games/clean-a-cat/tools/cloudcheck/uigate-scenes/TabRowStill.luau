@@ -27,12 +27,22 @@ local function band(name)
 	return nil
 end
 
-local function still(steps)
-	h.flag("windowFit", true)
-	h.flag("windowCentre", true)
-	h.flag("windowBig", true)
-	h.flag("tabRowStill", true)
-	h.flag("tabRowWide", true)
+-- each switch as it was before these scenes turned it on, put back in close (later scene files, WindowFit,
+-- WindowTabRow and ZWindowBig among them, see the window widths they would without this file)
+local before = {}
+local function turnOn(name)
+	if before[name] == nil then
+		before[name] = game:GetService("ReplicatedStorage"):GetAttribute("LiveFlag_" .. name)
+			== true
+	end
+	h.flag(name, true)
+end
+
+-- acrossOnly: only the row's left edge counts (the narrower window first: issue 2852 has the first-open height)
+local function still(steps, acrossOnly)
+	for _, name in { "windowFit", "windowCentre", "windowBig", "tabRowStill", "tabRowWide" } do
+		turnOn(name)
+	end
 	local seen = {}
 	for _, step in steps do
 		if step.tab then
@@ -48,8 +58,11 @@ local function still(steps)
 		table.insert(seen, { what = step.open or step.tab, y = y, height = height, x = x })
 	end
 	for _, s in seen do
-		local moved = math.abs(s.y - seen[1].y) > 0.5 or math.abs(s.x - seen[1].x) > 0.5
-		local grew = steps[1].tab ~= nil and math.abs(s.height - seen[1].height) > 0.5
+		local moved = (not acrossOnly and math.abs(s.y - seen[1].y) > 0.5)
+			or math.abs(s.x - seen[1].x) > 0.5
+		local grew = not acrossOnly
+			and steps[1].tab ~= nil
+			and math.abs(s.height - seen[1].height) > 0.5
 		if moved or grew then
 			local parts = {}
 			for _, t in seen do
@@ -189,7 +202,7 @@ return {
 			"TabRowStillProfileFirst",
 			function()
 				h.hud(true)
-				still({ { open = "Profile" }, { open = "Settings" }, { open = "Profile" } })
+				still({ { open = "Profile" }, { open = "Settings" }, { open = "Profile" } }, true)
 			end,
 		},
 		{
@@ -199,7 +212,7 @@ return {
 				local player = game:GetService("Players").LocalPlayer
 				player:SetAttribute("GiftLit", true)
 				player:SetAttribute("GiftClaimed", false)
-				still({ { open = "Gift" }, { open = "PlayGifts" }, { open = "Gift" } })
+				still({ { open = "Gift" }, { open = "PlayGifts" }, { open = "Gift" } }, true)
 			end,
 		},
 		{
@@ -219,5 +232,9 @@ return {
 		h.UI.setAwards(nil)
 		h.flag("questPassAwards", false)
 		h.flag("passButton", false)
+		for name, was in before do
+			h.flag(name, was)
+		end
+		table.clear(before)
 	end,
 }
