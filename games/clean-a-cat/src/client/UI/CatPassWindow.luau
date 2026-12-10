@@ -716,6 +716,7 @@ local function redraw()
 		-- the sentence only on a tall screen: on a Fire 7 (600 px) its room would shrink the window under the tap size
 		lineText = if sceneFits then s.infoLine else 0,
 		gap = s.gap,
+		width = width - 2 * s.pad,
 	})
 
 	-- the track
