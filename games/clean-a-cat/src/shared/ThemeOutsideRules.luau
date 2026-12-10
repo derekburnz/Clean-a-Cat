@@ -77,8 +77,16 @@ function ThemeOutsideRules.shell(boxes: { Box }): Box?
 	local low: Vector3 = first.min
 	local high: Vector3 = first.max
 	for _, box in boxes do
-		low = low:Min(box.min)
-		high = high:Max(box.max)
+		low = Vector3.new(
+			math.min(low.X, box.min.X),
+			math.min(low.Y, box.min.Y),
+			math.min(low.Z, box.min.Z)
+		)
+		high = Vector3.new(
+			math.max(high.X, box.max.X),
+			math.max(high.Y, box.max.Y),
+			math.max(high.Z, box.max.Z)
+		)
 	end
 	return { min = low, max = high }
 end
