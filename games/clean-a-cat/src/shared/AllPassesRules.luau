@@ -179,7 +179,8 @@ end
 -- launch sale is on, and the words say so.
 function AllPassesRules.words(value: Value): (string, string)
 	if value.regular then
-		return `{value.each} at regular prices`, `Save {value.saves} ({value.percent}%) vs regular prices`
+		return `{value.each} at regular prices`,
+			`Save {value.saves} ({value.percent}%) vs regular prices`
 	end
 	return `{value.each} one by one`, `Save {value.saves} ({value.percent}%)`
 end

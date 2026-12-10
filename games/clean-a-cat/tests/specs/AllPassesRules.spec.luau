@@ -171,7 +171,14 @@ return function()
 				return if key == "Lou" then nil else SALE[key]
 			end
 			expect(
-				AllPassesRules.value(KEYS, allMade, owning({}), flags({ "launchSale" }), missing, 399)
+				AllPassesRules.value(
+					KEYS,
+					allMade,
+					owning({}),
+					flags({ "launchSale" }),
+					missing,
+					399
+				)
 			).to.equal(nil)
 		end)
 
