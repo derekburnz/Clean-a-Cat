@@ -12,9 +12,10 @@ LockWordsRules.WORDS = "Locked"
 
 -- The line over a locked thing: "Locked until Tier 3" when a spa tier opens it, else the row's own short reason
 -- ("Build the Foam Bar first") when it has one, else "Locked". "Tier" reads "Level" with plainWords, as everywhere.
-function LockWordsRules.line(lockTier: number?, say: string?): string
+-- `stacked` breaks the tier line in two for a narrow card ("Locked until" over "Tier 3").
+function LockWordsRules.line(lockTier: number?, say: string?, stacked: boolean?): string
 	if lockTier then
-		return `Locked until Tier {lockTier}`
+		return if stacked then `Locked until\nTier {lockTier}` else `Locked until Tier {lockTier}`
 	end
 	if say and say ~= "" then
 		return say

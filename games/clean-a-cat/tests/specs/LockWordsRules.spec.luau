@@ -12,6 +12,7 @@ return function()
 		it("says the tier when a spa tier opens it", function()
 			expect(Rules.line(3, "")).to.equal("Locked until Tier 3")
 			expect(Rules.line(2, "Build the Foam Bar first")).to.equal("Locked until Tier 2")
+			expect(Rules.line(3, nil, true)).to.equal("Locked until\nTier 3")
 		end)
 
 		it("says the row's own reason, else Locked", function()
