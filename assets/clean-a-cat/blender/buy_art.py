@@ -26,7 +26,7 @@ its own, different in shape and colour at card size and never only by a small ta
                       of each and its number), three potted plants, a papered corner with a roll, the fish tank
                       with its front water taken off, the chandelier, the rug with a tub on it, each Spa Sign
                       over a stretch of shop front, each Rinser on its tub, the Towel Rack, the Cafe Corner,
-                      the Grooming Room, the Sun Deck and the three Waiting Seats builds
+                      the Grooming Room and the three Waiting Seats builds
 
 No hands, no money signs (Review-QA's image gate). ui_compose.py trims each to 512 px and adds the ink outline.
 """
@@ -707,7 +707,6 @@ SHOTS = {
     "shop_Build_TowelRack": station("CleanACat_Build_TowelRack"),
     "shop_Build_CafeCorner": station("CleanACat_Build_CafeCorner"),
     "shop_Build_GroomingRoom": station("CleanACat_Build_GroomingRoom"),
-    "shop_Build_SunDeck": station("CleanACat_Build_SunDeck"),
     # the waiting seats' three builds (#1867, the Seats line of #1864): two chairs, a bench for three, a covered
     # bench for four
     **{f"shop_Build_WaitSeats{t}": station(f"CleanACat_Build_WaitSeats{t}") for t in (1, 2, 3)},
@@ -729,7 +728,6 @@ VIEWS = {
     **{f"shop_Build_SpaSign{t}": (12, 8) for t in (1, 2, 3)},
     **{f"shop_Build_Rinser{t}": (24, 22) for t in (1, 2, 3, 4)},
     "shop_Build_TowelRack": (24, 16), "shop_Build_CafeCorner": (24, 26), "shop_Build_GroomingRoom": (24, 24),
-    "shop_Build_SunDeck": (28, 42),
     **{f"shop_Build_WaitSeats{t}": (24, 22) for t in (1, 2, 3)},
     **{f"shop_Build_TubLook{t}": (18, 26) for t in (0, 1, 2, 3, 4)},
     **{f"shop_Build_SpaTier{t}": (12, 7) for t in (2, 3)},
