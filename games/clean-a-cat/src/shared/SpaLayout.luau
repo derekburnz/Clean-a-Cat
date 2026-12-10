@@ -713,19 +713,20 @@ function SpaLayout.standSpotFor(
 end
 
 -- Switch helperRow (issue 2839, Derek on dev 2026-12-10: "for the 3 possible helper tub locations ... don't want
--- them just sitting [in] the back ideally make it in line with the rest of tubs"), off by default. With it and spaTidy
--- on, the three helpers' wash stands leave the back wall and stand in one row with the player's wash tub: the same Z
--- as SpotTub on each plot, facing the street like it, at ROW_X. Jo and Lou stand left of the tub on the spots the Tools
--- board and the old second tub used, Sam right of it, 8 studs from centre to centre, so the row reads Jo, Lou, your
--- tub, Sam. tests/specs/SpaLayout.spec.luau checks every plot's row against the walls, the door paths, the builder
--- and the tub. The row needs the Tools board gone (spaTidy with the Build window: ToolsBoardController) and the extra
--- tubs undrawn (spaTidy: StationService), since both stand in it; otherwise the stands keep their back wall places. Nothing about a stand's place is saved (a save holds only who is hired), so an
+-- them just sitting [in] the back ideally make it in line with the rest of tubs"), off by default. With it and
+-- spaTidy on, the three helpers' wash stands leave the back wall and stand in one row with the player's wash tub:
+-- the same Z as SpotTub on each plot, facing the street like it, at ROW_X. Jo and Lou stand left of the tub on the
+-- spots the Tools board and the old second tub used, Sam right of it, about 8 studs from centre to centre, so the
+-- row reads Jo, Lou, your tub, Sam. tests/specs/SpaLayout.spec.luau checks every plot's row against the walls, the
+-- door paths, the builder and the tub. The row needs the Tools board gone (spaTidy with the Build window:
+-- ToolsBoardController) and the extra tubs undrawn (spaTidy: StationService), since both stand in it; otherwise the
+-- stands keep their back wall places. Nothing about a stand's place is saved (a save holds only who is hired), so an
 -- old save's helpers stand in the row on their next load, and the switch off puts them back.
 SpaLayout.ROW_FLAG = "helperRow"
 SpaLayout.ROW_X = table.freeze({
 	SpotWorkerJo = -11,
 	SpotWorkerLou = -3,
-	SpotWorkerSam = 13,
+	SpotWorkerSam = 13.2, -- the stand's helper side is 3.1 wide: 2 clear of the tub to walk between
 }) :: { [string]: number }
 -- How far in front of the row the helpers walk across the room (HelperFetchRules.ROW_FRONT, JoArrive): clear of a
 -- stand's front edge (3.4 in front of its spot) and the tub's (2.35).
