@@ -214,6 +214,15 @@ Icons.IMAGES = {
 	OutfitSailorHat = "rbxassetid://77770101682238",
 	OutfitScarf = "rbxassetid://105603857302896",
 	OutfitTopHat = "rbxassetid://110183630410985",
+	-- (looksPacks, issue 2361) the looks packs' pictures, group uploads of 2026-12-10 (Review-QA); ThemeDisco,
+	-- ThemeRoyal and ShopPackRoyal redrawn in PR 2701; OutfitTiara draws its stand-in until its redraw is uploaded
+	ShopPackStylish = "rbxassetid://95850096904560",
+	ShopPackRoyal = "rbxassetid://90527580665050",
+	ThemeDisco = "rbxassetid://104909671314119",
+	ThemeRoyal = "rbxassetid://122871625810798",
+	OutfitCoolCap = "rbxassetid://131256181439633",
+	OutfitGoldChain = "rbxassetid://131660449949339",
+	OutfitPearlCollar = "rbxassetid://135095688036331",
 	-- (christmasEvent, issue 2051) Winter Bells: the HUD bell and the Christmas shop's pictures (Model-Agent's PR for
 	-- issue 2073, group uploads 2026-12-08, shared folder upload-ids-2026-12-08b.txt). Moon has no render yet.
 	WinterBell = "rbxassetid://138983469521330",
@@ -395,6 +404,20 @@ local STAND_INS: { [string]: StandIn } = {
 	},
 	ShopPetSlot2 = { glyph = "🐾", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	ShopStarterPet = { glyph = "🐱", fill = Color3.fromHex("FFE98F"), round = true, bare = true },
+	-- (looksPacks, issue 2361) until the pictures are uploaded: the packs and their six looks
+	ShopPackStylish = { glyph = "🕶️", fill = Color3.fromHex("FFB3C7"), round = true },
+	ShopPackRoyal = { glyph = "👑", fill = Color3.fromHex("F2C1D0"), round = true },
+	OutfitCoolCap = { glyph = "🧢", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
+	OutfitGoldChain = { glyph = "⭐", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
+	OutfitTiara = { glyph = "👑", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
+	OutfitPearlCollar = {
+		glyph = "📿",
+		fill = Color3.fromHex("FFFFFF"),
+		round = true,
+		bare = true,
+	},
+	ThemeDisco = { glyph = "🪩", fill = Color3.fromHex("C9D3F2"), round = true },
+	ThemeRoyal = { glyph = "🏰", fill = Color3.fromHex("F2C1D0"), round = true },
 	Tools = { glyph = "🧴", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	ShopBuildBrushTable = {
 		glyph = "🔨",

@@ -77,6 +77,9 @@ PRODUCTS = [
     ("GachaTen", "10 Snow Globe Rolls", 449, "Ten rolls for Christmas cosmetics, look only. Every chance is shown in the game before you buy."),
     # the Thank You item (issue 2359, monetization-deep-dive pick 3): can be bought again; 12 on the launch sale
     ("ThankYou", "Thank You", 25, "Say thank you to the spa team. You get a gold heart on your spa sign and in chat. It gives no coins or items and nothing in it is random."),
+    # the looks packs (issue 2361, LooksPackRules): bought once, looks only, never on the launch sale (NO_SALE)
+    ("StylishPack", "Stylish Pack", 399, "Three looks to keep: a cool cap and a gold chain for your pets, and a disco look for your spa. Looks only: no coins or luck. Nothing in it is random."),
+    ("RoyalPack", "Royal Pack", 599, "Three looks to keep: a tiara and a pearl collar for your pets, and a royal look for your spa. Looks only: no coins or luck. Nothing in it is random."),
 ]
 # The picture Roblox shows in the buy prompt for each pass and product (issue 1122, Model-Agent's PR 1126): 512 px PNGs
 # in ICON_DIR, set by the icons action after main's upload approval list has them (approved()).
@@ -101,6 +104,8 @@ ICONS = {
     # issue 2527: both sat on Roblox's default grey cube on 2026-12-09 (CatPass on live and dev, Thank You on dev)
     "CatPass1": "CleanACat_UI_Shop_CatPass1.png",
     "ThankYou": "CleanACat_UI_Shop_ThankYou.png",
+    "StylishPack": "CleanACat_UI_Shop_PackStylish.png",  # issue 2361
+    "RoyalPack": "CleanACat_UI_Shop_PackRoyal.png",
 }
 # The image gate's run rule (Review-QA on #1128): at most ICONS_PER_RUN pictures per run, named in ONLY, and the
 # run stops at the first answer that is not 2xx. 20 since Derek's "up to 20 per run" for picture batches (2026-12-08).
@@ -338,7 +343,7 @@ def held_off_sale(our_key):
     return our_key in OFF_SALE_UNTIL_SWITCH and os.environ.get("TARGET", "") != "dev"
 
 # Keys the launch sale never cuts (SaleRules.NO_SALE; change both together).
-NO_SALE = {"AllPasses"}
+NO_SALE = {"AllPasses", "StylishPack", "RoyalPack"}
 # Sale prices Derek picked by hand (SaleRules.SALE_PASSES; change both together; issue 2689).
 SALE_PRICE = {"DoubleCoins": 5, "TripleCoins": 20, "QuadCoins": 50, "GoldenSponge": 25}
 

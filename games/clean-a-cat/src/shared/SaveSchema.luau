@@ -213,6 +213,7 @@ export type Save = {
 	-- themselves on the Top Supporters board. Not in a new save; nil until the first purchase or hide with the switch
 	-- on. Read with SupporterRules.clean.
 	thanks: { count: number, day: number, today: number }?, -- (switch thankYouItem, issue 2359) Thank You items
+	packs: { string }?, -- (switch looksPacks, issue 2361) the looks packs bought (LooksPackRules keys), kept for good
 	-- bought: all time, and how many on UTC day `day` (the daily cap on prompts). Only a granted receipt adds to it.
 	-- Not in a new save; nil until the first buy. Read with ThankYouRules.clean.
 }

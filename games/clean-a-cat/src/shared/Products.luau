@@ -83,6 +83,8 @@ Products.IDS_BY_GAME = table.freeze({
 		GachaFive = 0,
 		GachaTen = 0,
 		ThankYou = 3741838728, -- made by store-setup.yml on 2026-12-09 (issue 2359)
+		StylishPack = 3742212147, -- (issue 2361) looks packs, made by store-setup.yml on 2026-12-10
+		RoyalPack = 3742212155,
 	}),
 	[Products.LIVE_GAME_ID] = table.freeze({
 		-- made by store-setup.yml on 2026-12-08 (issue 2381); the snow globe rolls wait until dev has them
@@ -99,6 +101,8 @@ Products.IDS_BY_GAME = table.freeze({
 		GachaFive = 0,
 		GachaTen = 0,
 		ThankYou = 3742104542, -- made by store-setup.yml on 2026-12-09 on Derek's word (issue 2359)
+		StylishPack = 3742212650, -- (issue 2361) made by store-setup.yml on 2026-12-10 on Derek's word
+		RoyalPack = 3742212659,
 	}),
 }) :: { [number]: { [string]: number } }
 
@@ -117,6 +121,8 @@ Products.NONE = table.freeze({
 	GachaFive = 0, -- five rolls (229)
 	GachaTen = 0, -- ten rolls (449)
 	ThankYou = 0, -- the Thank You item (ThankYouRules, issue 2359; 25, 12 on the launch sale): can be bought again
+	StylishPack = 0, -- the Stylish looks pack (LooksPackRules, issue 2361; 399, never on sale): looks only, once
+	RoyalPack = 0, -- the Royal looks pack (599, never on sale)
 }) :: { [string]: number }
 
 -- key -> product id in the experience this runs in.

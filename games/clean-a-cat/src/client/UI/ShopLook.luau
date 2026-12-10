@@ -16,6 +16,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TextService = game:GetService("TextService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local LooksPackRules = require(Shared:WaitForChild("LooksPackRules"))
 local SaleRules = require(Shared:WaitForChild("SaleRules"))
 local ShopViewRules = require(Shared:WaitForChild("ShopViewRules"))
 local StoreTabRules = require(Shared:WaitForChild("StoreTabRules"))
@@ -193,6 +194,10 @@ local function lineOf(entry: StoreTabRules.Entry, isOn: (flag: string) -> boolea
 		}, isOn)
 		-- "2x coins" under "2x Coins" says nothing new; the gold tag says the number
 		return if string.lower(line) == string.lower(entry.name) then "" else line
+	end
+	if entry.kind == "pack" then
+		local pack = LooksPackRules.packOf(entry.key) -- (looksPacks) what is in it
+		return if pack then pack.line else ""
 	end
 	return OTHER_LINES[entry.kind] or ""
 end

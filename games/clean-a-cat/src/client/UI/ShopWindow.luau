@@ -172,6 +172,7 @@ local storeExtras: {
 	catPassPrice: number?,
 	thankYouPrice: number?,
 	everyPass: AllPassesRules.Card?,
+	packs: { { key: string, price: number?, owned: boolean } }?,
 } =
 	{
 		crates = {},
@@ -930,6 +931,11 @@ local function entryButton(
 			button:SetAttribute("Says", `{entry.name}, owned`)
 		end
 		return button
+	elseif entry.kind == "pack" then
+		-- (looksPacks) the price buys (the server opens Roblox's prompt); a bought pack says "Yours"
+		return priceButton(card, parent, height, textSize, room, function()
+			tellOther(entry.kind, entry.key)
+		end)
 	end
 	local function open()
 		tellOther(entry.kind, entry.key)
@@ -1221,6 +1227,7 @@ local function drawLook(p: Parts, short: boolean, inner: number)
 		buyersFirst = LiveFlags.isOn(StoreTabRules.BUYS_FLAG),
 		everyPass = storeExtras.everyPass,
 		fillOwned = LiveFlags.isOn(StoreTabRules.FULL_FLAG),
+		packs = storeExtras.packs,
 	}
 	local entries = if storeTab == StoreTabRules.FIRST
 		then StoreTabRules.featuredLook(input)
@@ -1320,6 +1327,7 @@ local function drawStore(p: Parts, short: boolean, inner: number)
 		buyersFirst = LiveFlags.isOn(StoreTabRules.BUYS_FLAG),
 		everyPass = storeExtras.everyPass,
 		fillOwned = LiveFlags.isOn(StoreTabRules.FULL_FLAG),
+		packs = storeExtras.packs,
 	}
 	if storeTab == "Codes" then
 		drawCodes(scroll, st, cardsW)
@@ -1430,7 +1438,8 @@ function ShopWindow.setStore(
 	catPass: boolean,
 	catPassPrice: number?,
 	thankYouPrice: number?,
-	everyPass: AllPassesRules.Card?
+	everyPass: AllPassesRules.Card?,
+	packs: { { key: string, price: number?, owned: boolean } }?
 )
 	storeExtras = {
 		crates = crates,
@@ -1439,6 +1448,7 @@ function ShopWindow.setStore(
 		catPassPrice = catPassPrice,
 		thankYouPrice = thankYouPrice,
 		everyPass = everyPass,
+		packs = packs,
 	}
 	local p = parts
 	if p and p.window.layer.Visible and LiveFlags.isOn(StoreTabRules.FLAG) then
