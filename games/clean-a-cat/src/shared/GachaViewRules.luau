@@ -6,6 +6,7 @@
 -- Pure, so tests/specs/GachaViewRules.spec.luau covers it.
 local BellViewRules = require(script.Parent:WaitForChild("BellViewRules"))
 local EventGachaRules = require(script.Parent:WaitForChild("EventGachaRules"))
+local SaleRules = require(script.Parent:WaitForChild("SaleRules"))
 
 local GachaViewRules = {}
 
@@ -90,7 +91,7 @@ function GachaViewRules.rolls(
 	for _, size in EventGachaRules.SIZES do
 		local cost = EventGachaRules.BELLS[size]
 		local full = EventGachaRules.BELLS[1] * size
-		local off = math.floor((full - cost) / full * 100 + 0.5)
+		local off = SaleRules.shownPercent((full - cost) / full * 100) -- down to a multiple of 5 (issue 2863)
 		local freeHere = if size == 1 and tokens > 0 then tokens else nil
 		table.insert(out, {
 			size = size,

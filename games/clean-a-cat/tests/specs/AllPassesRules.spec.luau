@@ -71,11 +71,11 @@ return function()
 			assert(value, "a new player saves")
 			expect(value.each).to.equal(945)
 			expect(value.saves).to.equal(346)
-			expect(value.percent).to.equal(36) -- 36.6, rounded down
+			expect(value.percent).to.equal(35) -- 36.6, down to a multiple of 5 (issue 2863)
 			expect(#value.keys).to.equal(6)
 			local a, b = AllPassesRules.words(value)
 			expect(a).to.equal("945 one by one")
-			expect(b).to.equal("Save 346 (36%)")
+			expect(b).to.equal("Save 346 (35%)")
 		end)
 
 		it("counts only the passes this player does not own", function()
@@ -161,11 +161,11 @@ return function()
 			assert(value, "saves at regular prices")
 			expect(value.each).to.equal(25 + 50 + 100 + 299 + 99 + 299 + 199)
 			expect(value.saves).to.equal(672)
-			expect(value.percent).to.equal(62)
+			expect(value.percent).to.equal(60)
 			expect(value.regular).to.equal(true)
 			local a, b = AllPassesRules.words(value)
 			expect(a).to.equal("1071 at regular prices")
-			expect(b).to.equal("Save 672 (62%) vs regular prices")
+			expect(b).to.equal("Save 672 (60%) vs regular prices")
 			-- an unpriced pass still hides it
 			local function missing(key: string): number?
 				return if key == "Lou" then nil else SALE[key]
