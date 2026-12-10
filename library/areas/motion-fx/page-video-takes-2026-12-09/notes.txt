@@ -1,0 +1,48 @@
+Clean a Cat store page video takes, 2026-12-09 (issue 1798)
+
+Build: main at b7ef3035 (Merge pull request #2670), built locally with Rojo and played in Studio (local file, never saved or
+published; dev and live places never opened).
+Switches: the dev set, every switch on except the dev hold list: boardNext, exampleFeature, streetLoadTest, strays, spaVisitors,
+benchGrow, recapSide, bubbleBath, pawdicure, proBrush, liveEvents, toolCursor, starterNoClock, splitStarterClock, openingReplay,
+splitTests, holdout, splitStarterLook, splitShowHow, coinOffer, christmasEvent, eventGachaRobux.
+On for these takes, checked: grimeCoat, scrubGrit, softLight, skyFade, spaInside, toolAuto (walk-in spa room in every take).
+Save: a fresh test save from the save template (not Derek's), seeded with 60,000 coins, 40 stars, Suds stage 2, two extra tubs and
+the counter. The five star take used the same save with stars set to 0. Sign name "Tester Mia". Player list and chat hidden,
+coin count, friends button and Starter Pack card hidden in the HUD, no mouse cursor drawn.
+Format: 1920x1080 MP4, 30 fps, H.264, no audio. Captured from the Studio play window with Windows window capture (1443x812 crop
+of the 1502x812 viewport, scaled up), so it is a little soft. The crop shows the edge of the Roblox menu buttons top left.
+Tools reach the hand by themselves (toolAuto); there is no tool row in any take.
+
+Files
+- fivestar_wash_photo.mp4 (156 s): Cocoa (Common), brand new spa, walk-in room. 0 to 4 s carry into the tub, 5 to 37 s muddy cat
+  with the game's hint hand (idle), 38 to 56 s scrub with the mud coming off (the hook; start the cut here), 57 to 100 s foam and
+  rinse (65 to 90 s mostly idle hint), 100 to 118 s brush with sparkle, 120 to 140 s bow drag onto the outline, 141 to 147 s tap the
+  camera and photo bubble wipe, 148 to 156 s recap card 5 of 5 stars, "5/5 star wash", "Happy owner tip, doubled", +26.
+  The recap is a second shot of the same card joined at 147.7 s inside the bubble wipe (the first recording lost its last seconds).
+- montage1_wash.mp4 (276 s): Bathtile (Special), 7 steps. 0 to 60 s scrub, 60 to 90 s foam and rinse, 90 to 120 s claw close-up,
+  120 to 230 s brush (slow), 230 to 255 s bow, perfume, photo, crate "You got a crate!", 260 to 276 s recap 2 of 5.
+  Two recordings joined at 240 s: a small jump there.
+- montage2_wash.mp4 (286 s): LilacCloud (Epic), 7 steps. 0 to 60 s scrub, 60 to 90 s foam and rinse, 90 to 110 s claws,
+  110 to 200 s brush, 210 to 250 s bow and perfume, about 250 s photo, 270 to 286 s recap 2 of 5.
+- montage3_wash.mp4 (217 s): Caramel (Uncommon), 6 steps. 0 to 20 s scrub, 30 to 60 s foam, 60 to 90 s claws, 90 to 170 s brush,
+  170 to 190 s bow and photo, 200 to 217 s recap 1 of 5.
+- montage4_wash.mp4 (161 s): Seafoam (Epic), 5 steps, no claws. 0 to 40 s scrub, 40 to 90 s foam and rinse, 90 to 110 s brush,
+  110 to 135 s bow, about 140 s photo, 150 to 161 s recap 2 of 5.
+- montage5_wash.mp4 (152 s): Ripple (Uncommon), 5 steps. 0 to 40 s scrub, 40 to 90 s foam and rinse, 90 to 110 s brush,
+  110 to 140 s bow, 140 to 152 s photo. No recap card (lost at the end of the recording); it scored 1 of 5.
+- raw1_walkin.mp4 (90 s): a customer (BeaWinter) walks in through the spa door 4 to 10 s and passes close to the camera about 10 s.
+  The rest is the empty door. Use 3 to 11 s.
+- counter_cats_waiting.mp4 (16 s): slow camera move along the counter with customers and their cats waiting. Good 0 to 10 s;
+  a cat swaps about 12 s.
+- spa_orbit.mp4 (12 s): slow scripted orbit of the spa interior with Caramel in the tub, HUD hidden. Good 1 to 11.5 s.
+Montage takes start at the tub (cat already in); the carry is in the five star take and raw1_walkin.
+
+Things that looked wrong or are missing
+- No Rare customer came to the counter during the run, so there is no Rare montage. Rarities: Special, Epic, Uncommon, Epic,
+  Uncommon (plus the Common five star take).
+- The new mud (grimeCoat) is subtle on a brown cat like Cocoa; a lighter cat would show the mud coming off better.
+- Montage scores are 1 or 2 of 5: only the five star take shows 5 stars.
+- Walking shots show the Lucky Day and Speedy Day pills at the top and a "10 Robux" offer tile on the left HUD. Wash takes do not.
+- The game camera stays fixed after the recap card until the next cat; not a problem in these takes.
+- Brushing is slow (up to 100 s in montage 1); cut it short.
+- A first five star take was recorded in the old room by mistake (spaInside starts with the server) and was thrown away.
