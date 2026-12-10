@@ -1,0 +1,1 @@
+- Cat Hotel guest walks (hotelStroll, issue 2796): `shared/HotelStrollRules.luau` (steps, timing, poses: sit, stretch, walk, hop), `client/Effects/HotelStroll.luau` (the standing copy, its rig and joint writes), asked from `client/Controllers/HotelController.luau` (`startWalk`).

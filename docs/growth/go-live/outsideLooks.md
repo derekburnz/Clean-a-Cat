@@ -1,0 +1,1 @@
+- `outsideLooks` (issue 2798): a worn wall look colours the spa outside too. Needs passWear and catPass on. May go live once Derek has seen Mint and Royal from the street on dev.

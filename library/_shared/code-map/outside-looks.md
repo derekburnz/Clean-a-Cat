@@ -1,0 +1,1 @@
+- Spa looks on the outside (outsideLooks, issue 2798): palettes and skin geometry `shared/ThemeOutsideRules.luau`, drawn by `server/Util/SpaOutside.luau` (skins in the theme model, trim and outside bands recoloured and given back), called from `server/Services/PassWearService.luau` (`drawTheme`, `clearTheme`); test `tests/specs/ThemeOutsideRules.spec.luau`.
