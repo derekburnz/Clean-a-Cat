@@ -1,0 +1,1 @@
+- `petsRoomy` (issue 2726): the Pets window drops the "Who has a pet" heading words, the "Now:" line and the empty crates row, and keeps the slot rows clear of the scroll bar. Client only, nothing saved. Goes live with Derek's word after he sees it on dev.

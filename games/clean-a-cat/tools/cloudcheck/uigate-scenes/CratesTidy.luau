@@ -1,8 +1,8 @@
 --!nocheck
 -- CratesTidy (issue 2712, Derek 2026-12-09: "crates menu ui is a bit cluttered/has stuff overlapping"): the Crates
 -- window during the Snow event with every card's luck counter (three perk lines each, which ran under the pets on a
--- phone held sideways) and four cards that fit side by side; then the Pets window with no crate held and
--- crateRowHeld on, so no crates row, and the player's slot holding two pets.
+-- phone held sideways) and four cards that fit side by side; then the Pets window with no crate held (petsRoomy:
+-- no crates row) and the player's slot holding two pets, its rows' right edge clear of the list's scroll bar.
 local h = ...
 
 local SHELF = {
@@ -58,7 +58,7 @@ return {
 					h.flag(name, true)
 				end
 				h.flag("crateBuyRow", true)
-				h.flag("crateRowHeld", true)
+				h.flag("petsRoomy", true)
 				h.UI.setPets({
 					{ id = 1, kind = "Solstice", star = 2, slot = "player" },
 					{ id = 2, kind = "Ooze", star = 1, slot = "player2" },
@@ -77,6 +77,6 @@ return {
 			h.flag(name, false)
 		end
 		h.flag("crateBuyRow", false)
-		h.flag("crateRowHeld", false)
+		h.flag("petsRoomy", false)
 	end,
 }

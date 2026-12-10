@@ -156,7 +156,9 @@ function PlayGiftCard.build(body: Instance, onClaim: () -> (), onClaimAll: () ->
 	-- (claimAll) the red count of waiting gifts on Claim all's corner
 	local count = frame("Count", claim)
 	count.AnchorPoint = Vector2.new(0.5, 0.5)
-	count.Position = UDim2.new(1, -6, 0, 6)
+	-- on the button's top left corner, over the band's dark face: clear of the words and of the band's edge (Derek
+	-- 2026-12-09: "claim all buttons for gifts have overlap")
+	count.Position = UDim2.fromOffset(4, 4)
 	count.Size = UDim2.fromOffset(30, 30)
 	count.BackgroundTransparency = 0
 	count.BackgroundColor3 = ClaimAllRules.DOT
@@ -242,6 +244,13 @@ local function drawHero(c: Card, s: Sizes, width: number, seconds: number, got: 
 	c.mode.all = all
 	c.claim.Text = if all then ClaimAllRules.LABEL else "Claim"
 	c.count.Visible = all
+	-- (Derek 2026-12-09: "claim all buttons for gifts have overlap") Claim all shows its count at its right end in
+	-- place of the gift picture at its left, so the words have the whole button and nothing sits on them
+	if ready then
+		local icon = math.floor(claimH * 0.62)
+		c.claimIcon.Visible = not all
+		c.claimPad.PaddingLeft = UDim.new(0, if all then 8 else icon + 12)
+	end
 	c.countText.Text = tostring(waiting)
 
 	c.words.Text = if hero.state == "done" then "All done!" else hero.words
@@ -297,7 +306,8 @@ local function drawStep(
 		local glow = frame("Glow", holder)
 		glow.AnchorPoint = Vector2.new(0.5, 0.5)
 		glow.Position = UDim2.new(0.5, 0, 0, side / 2)
-		glow.Size = UDim2.fromOffset(side + 14, side + 14)
+		local glowSide = math.min(side + 14, colW - 2)
+		glow.Size = UDim2.fromOffset(glowSide, glowSide)
 		glow.BackgroundTransparency = 0.15
 		glow.BackgroundColor3 = GLOW
 		Kit.corner(glow, UDim.new(0.5, 0))

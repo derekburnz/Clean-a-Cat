@@ -49,7 +49,7 @@ StoreTabRules.TABS = table.freeze({
 	tab("Passes", "Crown", "Passes"),
 	tab("Boosts", "Coins", "Boosts"),
 	tab("Crates", "Crate", "Crates"),
-	tab("CatPass", "Paw", "CatPass"),
+	tab("CatPass", "ShopCatPass", "CatPass"), -- issue 2720: was the plain paw
 	tab("Codes", "Gift", "Codes"),
 }) :: { Tab }
 
@@ -396,7 +396,7 @@ function StoreTabRules.entries(id: string, input: Input): { Entry }
 				kind = "catpass",
 				key = "CatPass",
 				name = "CatPass",
-				icon = "Paw",
+				icon = "ShopCatPass",
 				price = nil,
 				was = nil,
 				owned = false,
@@ -513,7 +513,7 @@ function StoreTabRules.featuredLook(input: Input): { Entry }
 			kind = "catpass",
 			key = "CatPass",
 			name = "CatPass",
-			icon = "Paw",
+			icon = "ShopCatPass",
 			price = input.catPassPrice,
 			was = nil,
 			owned = false,

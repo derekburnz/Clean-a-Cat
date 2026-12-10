@@ -10,11 +10,12 @@ its own, different in shape and colour at card size and never only by a small ta
   shop_Build_<Id>     the build itself: the station's model, two, three or four tubs with the number, the Garden,
                       the Cat Hotel, and a hotel room in its own colour with its own sleeping cat and number
   shop_Tool_<Id>      the tool's own model
-  shop_Bow_<Tier>     that tier's bow (Silk the double bow, Satin the royal bow, Golden the golden bow)
+  shop_Bow_<Tier>     that tier's bow stood up with its tails hanging (Silk the double bow, Satin the royal bow,
+                      Golden the golden bow; #2720: the worn view read as glasses)
   shop_Coins2x        two stacks of coins and "2x"; shop_Coins3x a chest brimming with coins and "3x"
   shop_Coins4x        a mint wagon on big wheels heaped high with coins and "4x" (#2368)
   shop_EveryPass      a big gold crown on a lilac cushion with five coloured gems: every pass (#2475)
-  shop_CatPass1       a mint pass ticket with a gold stub and the CatPass button's pink paw on it (#2527)
+  shop_CatPass1       a white cat-eared pass ticket with a pink rim, a big pink paw and a gold star stub (#2720)
   shop_ThankYou       a fat gold heart on a low mint cushion with sparkles, the Shop card's gold heart (#2527)
   shop_PackStylish    the Stylish Pack (#2361): the mirror ball on a night blue stage with the cool cap and gold chain
   shop_PackRoyal      the Royal Pack (#2361): the tiara on a berry cushion, the pearl collar and the royal crown
@@ -150,11 +151,42 @@ def hotel_room(n):
     return make
 
 
+class _Smooth(common.Builder):
+    """A Builder whose balls are rounder: a picture is never exported, so it can afford them (#2720)."""
+
+    def sphere(self, center, radius, swatch, segments=10, rings=6, scale=(1, 1, 1), rot=None):
+        return super().sphere(center, radius, swatch, segments=20, rings=12, scale=scale, rot=rot)
+
+
+BOW_LOOK = {"Double": "bow_pink", "Royal": "bow_pink", "Golden": "bow_pink"}
+BOW_TILT = {"Double": -6, "Royal": 5, "Golden": -4}       # each leans its own way, so the three differ at a glance
+
+
 def bow(look, twinkle=0):
+    """That tier's bow as it stands on its button (props._tier_bow face=True): loops up, knot and tails hanging
+    down, so it reads as a bow and never as a pair of glasses (#2720, Derek: "the glasses"). The worn model lays its
+    tails back over the head, and from the front its two loops and knot looked like spectacles. Drawn big with
+    rounder loops, tipped a little, and sparkles."""
     def make(mat, makers):
-        objs = _model(makers, mat, "CleanACat_Bow_Pink" + look)
+        import props
+        sw, k = BOW_LOOK[look], 6.0
+        b, g, f = _Smooth(), _Smooth(), _Smooth()
+        if look == "Golden":
+            props._golden_bow(b, g, sw, k=k, face=True, f=f)
+        else:
+            props._tier_bow(b, g, sw, look, k=k, face=True)
+        objs = [b.finalize("CleanACat_BowPicture_" + look, mat, bevel=0)]
+        if look in props.GEM_TIERS:
+            objs.append(g.finalize("CleanACat_BowPicture_" + look + "_Gem", mat, bevel=0))
+        if look == "Golden":
+            objs.append(f.finalize("CleanACat_BowPicture_" + look + "_Fan", mat, bevel=0))
+        tilt = Matrix.Rotation(math.radians(BOW_TILT[look]), 4, "Y")
+        for ob in objs:
+            ob.matrix_world = tilt @ ob.matrix_world
+        bpy.context.view_layer.update()
+        objs = _move(objs, turn=shop_art.VIEW[0])
         if twinkle:
-            objs.append(_twinkles(objs, mat, ((-0.05, 0.95, 0.2), (1.02, 0.8, 0.15), (0.92, 0.1, 0.12))[:twinkle]))
+            objs.append(_twinkles(objs, mat, ((-0.04, 0.95, 0.14), (1.02, 0.85, 0.11), (0.98, 0.12, 0.1))[:twinkle]))
         return objs
     return make
 
@@ -304,34 +336,52 @@ UP = (math.pi / 2, "X")                                   # stands a flat shape 
 
 
 def cat_pass(mat, makers):
-    """CatPass Season 1 (#2527): a wide mint pass ticket leaning back a little, a gold stub on its left with a
-    star, a row of cream dots where it tears, and the CatPass button's pink paw (SideButtons icon Paw) big on its
-    face. Wide and low for the image gate's silhouette rule; no words."""
-    b = common.Builder()
-    W, H, D = 3.6, 2.2, 0.26
-    lean = Matrix.Rotation(math.radians(-10), 3, "X")
+    """CatPass Season 1 (#2527, redrawn for #2720, Derek: "the terrible cat pass icon"): a thick white pass ticket
+    cut in the shape of a cat's head, two ears with pink insides on its top, a pink rim all round, a big pink paw on
+    its face and a gold stub on its right with a gold star, cream dots where it tears. It leans back and tips a
+    little, with sparkles. White and pink, the Shop's theme; pink only as trim and the paw, never a large pink field
+    (the image gate); no words. The same picture is the Shop's CatPass card and tab."""
+    b = _Smooth()
+    W, H, D = 3.9, 2.4, 0.34
+    STUB = 1.0
+    pose = Matrix.Rotation(math.radians(-14), 3, "X") @ Matrix.Rotation(math.radians(-7), 3, "Y")
+    up = pose @ Matrix.Rotation(math.pi / 2, 3, "X")          # a flat disc or star stood up, facing -Y
+
     def at(x, y, z):
-        return tuple(lean @ Vector((x, y, z)))
-    b.box(at(0.45, 0, H / 2), (W - 0.9, D, H), "bow_mint", rot=lean)                     # the ticket
-    b.box(at(-W / 2 + 0.45, 0, H / 2), (0.9, D, H), "gold_mid", rot=lean)                # its gold stub
-    b.box(at(0.47, -D / 2 - 0.01, H / 2), (W - 1.3, 0.04, H - 0.4), "spa_mint", bevel=False, rot=lean)
-    for k in range(6):                                                                   # where it tears
-        b.cyl(at(-W / 2 + 0.92, -D / 2 - 0.02, 0.25 + k * (H - 0.5) / 5), 0.06, 0.05, "spa_cream", segments=10,
-              bevel=False, rot=lean @ Matrix.Rotation(math.pi / 2, 3, "X"))
-    b.star(at(-W / 2 + 0.45, -D / 2 - 0.04, H / 2), 0.34, 0.15, 0.08, "gold_light", points=5,
-           rot=lean @ Matrix.Rotation(math.pi / 2, 3, "X"))
-    up = lean @ Matrix.Rotation(math.pi / 2, 3, "X")
-    cx, cz = 0.47, H / 2 - 0.1
-    b.cyl(at(cx, -D / 2 - 0.05, cz - 0.24), 0.46, 0.08, "nose_bubblegum", segments=24, bevel=False, rot=up,
-          scale=(1.3, 0.82, 1))                                                          # the paw's pad
-    for dx, dz in ((-0.66, 0.1), (-0.24, 0.5), (0.24, 0.5), (0.66, 0.1)):               # its four toes
-        b.cyl(at(cx + dx, -D / 2 - 0.05, cz + dz), 0.2, 0.08, "nose_bubblegum", segments=18, bevel=False, rot=up,
+        return tuple(pose @ Vector((x, y, z)))
+
+    body = W - STUB                                             # the white part, the stub on its right
+    bx = -W / 2 + body / 2
+    sx = W / 2 - STUB / 2
+    b.box(at(bx, 0, H / 2), (body + 0.16, D + 0.02, H + 0.16), "bow_pink", rot=pose)          # the pink rim
+    b.box(at(bx, -0.03, H / 2), (body - 0.1, D, H - 0.1), "milk", rot=pose)                  # the white face
+    b.box(at(sx, 0.0, H / 2), (STUB, D - 0.04, H - 0.1), "gold_mid", rot=pose)               # the gold stub
+    b.box(at(sx + 0.04, 0.0, H / 2), (STUB + 0.06, D - 0.1, H + 0.06), "gold_dark", rot=pose)  # its rim
+    for k in range(7):                                                                     # where it tears
+        b.cyl(at(W / 2 - STUB - 0.02, -D / 2 - 0.04, 0.22 + k * (H - 0.44) / 6), 0.065, 0.06, "spa_cream",
+              segments=12, bevel=False, rot=up)
+    b.star(at(sx, -D / 2 - 0.06, H / 2), 0.4, 0.18, 0.12, "gold_light", points=5, rot=up)
+    for side in (-1, 1):                                                                   # the cat's ears
+        ex = bx + side * (body / 2 - 0.62)
+        b.prism(at(ex, 0.0, H + 0.02), [(-0.5, -0.05), (0.5, -0.05), (0.08 * side, 0.78)], D, "bow_pink",
+                bevel=True, rot=up)
+        b.prism(at(ex, -0.04, H + 0.03), [(-0.38, 0.0), (0.38, 0.0), (0.06 * side, 0.6)], D, "milk",
+                bevel=True, rot=up)
+        b.prism(at(ex + 0.02 * side, -0.09, H + 0.1), [(-0.2, 0.0), (0.2, 0.0), (0.04 * side, 0.36)], D,
+                "nose_bubblegum", bevel=False, rot=up)
+    cx, cz = bx, H / 2 - 0.12                                                              # the paw on its face
+    b.cyl(at(cx, -D / 2 - 0.06, cz - 0.18), 0.5, 0.1, "bow_pink", segments=32, bevel=False, rot=up,
+          scale=(1.25, 0.86, 1))
+    for dx, dz, r in ((-0.68, 0.2, 0.2), (-0.25, 0.58, 0.22), (0.25, 0.58, 0.22), (0.68, 0.2, 0.2)):
+        b.cyl(at(cx + dx, -D / 2 - 0.06, cz + dz), r, 0.1, "bow_pink", segments=24, bevel=False, rot=up,
               scale=(0.9, 1.15, 1))
+    b.cyl(at(cx - 0.24, -D / 2 - 0.1, cz - 0.02), 0.11, 0.04, "milk", segments=16, bevel=False, rot=up,
+          scale=(1.4, 0.8, 1))                                                             # a glint on the pad
     objs = [b.finalize("CleanACat_CatPassTicket", mat, bevel=0)]
     s = common.Builder()
-    sparkle(s, (-1.75, -0.6, H + 0.35), 0.32, turn=0)
-    sparkle(s, (1.95, -0.6, H + 0.15), 0.24, WHITE, turn=0)
-    sparkle(s, (2.15, -0.6, 0.45), 0.2, turn=0)
+    sparkle(s, (-2.25, -0.7, H + 0.75), 0.36, turn=0)
+    sparkle(s, (2.2, -0.7, H + 0.3), 0.28, WHITE, turn=0)
+    sparkle(s, (2.45, -0.7, 0.2), 0.22, turn=0)
     objs.append(s.finalize("CleanACat_Sparkles", mat, bevel=0))
     return _move(objs, turn=20)
 
@@ -625,8 +675,8 @@ SHOTS = {
     "shop_Build_HotelRoom4": hotel_room(4),
     "shop_Tool_BubbleSoap": tool("CleanACat_Tool_SpongeBubble"),
     "shop_Tool_ProBrush": tool("CleanACat_Tool_BrushFluffy"),
-    "shop_Bow_Silk": bow("Double"),
-    "shop_Bow_Satin": bow("Royal", 1),
+    "shop_Bow_Silk": bow("Double", 2),
+    "shop_Bow_Satin": bow("Royal", 2),
     "shop_Bow_Golden": bow("Golden", 3),
     "shop_Coins2x": coins2,
     "shop_Coins3x": coins3,

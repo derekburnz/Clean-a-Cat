@@ -63,6 +63,9 @@ local ROOM = 40 -- design px kept clear above and below the window, so both list
 local SLOTS_EDGE = 16 -- design px of the helpers' list taken by its padding (4 each side) and scroll bar (8)
 local TEXT_FLOOR = 19 -- Kit's MIN_TEXT: no text is drawn smaller
 local TIDY_FLAG = "petsTidy"
+-- (petsRoomy, issue 2726, Derek 2026-12-09: "make it easier to see more on mobile") no "Who has a pet" heading words,
+-- no "Now:" line over the slots, no crates row while none is held, and the slot rows clear of the list's scroll bar
+local ROOMY_FLAG = "petsRoomy"
 local LEFT_NOTE = "Three the same fuse into a star up" -- beside "Your pets"; PlainWordsRules has its easier words
 
 -- Sizes in design pixels: full, then compact for a short screen (a phone held sideways).
@@ -165,7 +168,6 @@ local function openNow(): boolean
 end
 local CRATE_TOP, CRATE_BOTTOM = Color3.fromHex("7BE85A"), Color3.fromHex("3DBF3F") -- the shared green button
 local CRATES_H = 56 -- design px: the crates row
-local CRATE_ROW_HELD_FLAG = "crateRowHeld" -- (issue 2712) the crates row only while a crate is held
 local CRATE_BANG_FLAG = "crateBang" -- (issue 2607) the crates row's red "!" and the Cats button's
 local FACES_FLAG = "petFaces"
 local ASLEEP = Color3.fromHex("DDEBFF") -- the hotel window's asleep blue
@@ -908,23 +910,29 @@ function PetsWindow.redraw()
 		note.Size = UDim2.fromOffset(0, s.head)
 	end
 	-- on a short screen the notes give way; the titles say enough
+	local roomy = LiveFlags.isOn(ROOMY_FLAG)
 	p.leftNote.Visible = not short and not LiveFlags.isOn(FUSE_SHOW_FLAG)
 	p.leftNote.Text = PlainWordsRules.now(LEFT_NOTE)
-	p.rightNote.Visible = not short
+	p.rightNote.Visible = not short and not roomy
+	p.rightTitle.Visible = not roomy -- (petsRoomy) the slots' own faces say who has a pet
+	p.rightHead.Visible = not roomy or bestTop
+	p.slots.VerticalScrollBarInset = if roomy
+		then Enum.ScrollBarInset.ScrollBar -- the rows end before the bar, so their right edge is never cut
+		else Enum.ScrollBarInset.None
 	local bestW = math.ceil(measure("Equip Best", s.say) * 1.15) + (bestH - 12) + 8 + 28
 	if bestTop then
 		p.best.Parent = p.rightHead
 		p.best.LayoutOrder = 4
 		p.best.Size = UDim2.fromOffset(bestW, bestH)
-		-- (issue 2712) words measured with 1.2 on top: a phone draws them wider than measure says, and the button
-		-- ran past the window's right edge
-		local used = math.ceil(measure(p.rightTitle.Text, s.headText) * 1.2) + bestW + 20
-		local noteW = math.ceil(measure(p.rightNote.Text, s.note) * 1.2)
-		if p.rightNote.Visible and used + 10 + noteW > rightW - 8 then
+		-- (petsRoomy) Equip Best alone, with a phone's wider letters allowed for (issue 2483: about 15% wider)
+		local used = if roomy
+			then bestW + 28
+			else measure(p.rightTitle.Text, s.headText) + bestW + 20
+		if p.rightNote.Visible and used + 10 + measure(p.rightNote.Text, s.note) > rightW - 8 then
 			p.rightNote.Visible = false -- too narrow for all three: the button wins over the hint
 		end
 		if p.rightNote.Visible then
-			used += 10 + noteW
+			used += 10 + measure(p.rightNote.Text, s.note)
 		end
 		p.bestPush.Visible = true
 		p.bestPush.Size = UDim2.fromOffset(math.max(0, rightW - 8 - used), 1)
@@ -980,7 +988,7 @@ function PetsWindow.redraw()
 		screenHeight(scale) - TOPBAR / scale - ROOM * 2 - s.band - s.pad * 2 - s.head - 8
 	)
 	-- (petBreakdown) the line of what the pets give now, over the slots
-	local totalsOn = breakdown()
+	local totalsOn = breakdown() and not roomy
 	p.totals.Visible = totalsOn
 	p.totals.TextSize = s.say
 	-- (petsRead) in ink: the green was picked on white and is 2.8 to 1 on the lilac panel menuContrast2 gave the window
@@ -993,14 +1001,12 @@ function PetsWindow.redraw()
 	p.totals.Size = UDim2.new(1, 0, 0, totalsLines * (s.say + 4) + 4)
 	-- (crateMenu) the crates row over the pets, while any crate waits; the list gives up its height
 	-- (crateBuyRow, issue 1801) also with none held, when the controller names a kind: the way to the buy rows
-	-- (crateRowHeld, issue 2712) none held: no row at all, so the pets list gets its room back
 	local cratesOn = crateKind ~= nil
+		and (crateCount > 0 or not roomy) -- (petsRoomy) no "No crates yet" row: the Crates window sells them
 		and (
 			if crateCount > 0
 				then LiveFlags.isOn(CrateViewRules.MENU_FLAG)
-				else LiveFlags.isOn(CrateViewRules.BUY_FLAG) and not LiveFlags.isOn(
-					CRATE_ROW_HELD_FLAG
-				)
+				else LiveFlags.isOn(CrateViewRules.BUY_FLAG)
 		)
 	p.crates.Visible = cratesOn
 	-- (crateBang, issue 2607) a red "!" on the crate while one waits; gone once every crate is opened
@@ -1063,6 +1069,9 @@ function PetsWindow.redraw()
 	local slotsH = #rows * s.slotH + math.max(#rows - 1, 0) * s.slotGap + 8
 	local slotsRoom = if totalsOn then room - (p.totals.Size.Y.Offset + 8) else room
 	slotsRoom -= headH - s.head -- (petsTidy) the taller heading row with Equip Best in it
+	if not p.rightHead.Visible then
+		slotsRoom += s.head + 8 -- (petsRoomy) no heading row at all: the slots take its room
+	end
 	-- (equipBest) the button under the slots, a 44 real px tap; the slots give up its height (with petsTidy it sits
 	-- in the heading row instead, sized above)
 	p.best.Visible = bestOn
@@ -1325,8 +1334,6 @@ function PetsWindow.build(root: Instance): Frame
 	slots.ScrollBarThickness = 8
 	slots.ScrollBarImageColor3 = Kit.INK_SOFT
 	slots.ScrollingDirection = Enum.ScrollingDirection.Y
-	-- (issue 2712) the rows narrow while the bar shows, so it never sits over their right edge (cut on a phone)
-	slots.VerticalScrollBarInset = Enum.ScrollBarInset.ScrollBar
 	slots.Size = UDim2.fromScale(1, 0)
 	slots.Parent = right
 	local slotsPad = Instance.new("UIPadding") -- room for the rows' outlines inside the list's edge
