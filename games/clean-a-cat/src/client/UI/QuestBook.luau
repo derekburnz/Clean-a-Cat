@@ -813,6 +813,8 @@ local function redrawTabs(p: Parts, s: Sizes, scale: number, short: boolean)
 	local rowH = if tab == "week" and short then s.rowH - 12 else s.rowH
 	cards.Size = UDim2.new(1, 0, 0, math.max(rowH + 6, math.min(tallest, room)))
 	cards.CanvasSize = UDim2.fromOffset(0, contentH)
+	-- (tabRowStill, issue 2763) windowBig grows the list for the tallest tab on every tab, so the height stays
+	cards:SetAttribute(Window.TALLEST_ATTR, tallest)
 	cards.ScrollingEnabled = contentH > room
 	local holder: Frame = cards :: any
 	if other then

@@ -1,0 +1,89 @@
+--!strict
+return function()
+	local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
+	local PassWearRules = require(Shared:WaitForChild("PassWearRules"))
+	local ThemeOutsideRules = require(Shared:WaitForChild("ThemeOutsideRules"))
+
+	local function box(
+		cx: number,
+		cy: number,
+		cz: number,
+		sx: number,
+		sy: number,
+		sz: number
+	): ThemeOutsideRules.Box
+		local middle = Vector3.new(cx, cy, cz)
+		local half = Vector3.new(sx, sy, sz) / 2
+		return { min = middle - half, max = middle + half }
+	end
+
+	-- the walk-in plot's shell as measured on CleanACat_Area_SpaPlotInside (2026-12-10)
+	local RIGHT = box(24.5, 6.47, 8, 1, 12.1, 49.98)
+	local LEFT = box(-24.5, 6.47, 8, 1, 12.1, 49.98)
+	local FRONT_CORNER = box(23.05, 6.47, -16.5, 2.9, 12.05, 1)
+	local FRONT_MIDDLE = box(-0.12, 6.47, -16.5, 1.83, 12.05, 1)
+	local BACK = box(3, 6.47, 32.5, 12, 12.05, 1)
+	local SHELL =
+		ThemeOutsideRules.shell({ RIGHT, LEFT, FRONT_CORNER, FRONT_MIDDLE, BACK }) :: ThemeOutsideRules.Box
+
+	describe("ThemeOutsideRules", function()
+		it("has a palette only for wall looks the game knows", function()
+			for item in ThemeOutsideRules.PALETTES do
+				expect(PassWearRules.known(PassWearRules.THEME, item)).to.equal(true)
+			end
+			expect(ThemeOutsideRules.palette("Mint") ~= nil).to.equal(true)
+			expect(ThemeOutsideRules.palette("BubbleWallpaper") ~= nil).to.equal(true)
+			expect(ThemeOutsideRules.palette("SnowyRoof")).to.equal(nil)
+			expect(ThemeOutsideRules.palette(nil)).to.equal(nil)
+		end)
+
+		it("finds the shell's outer box", function()
+			expect(SHELL.min.X).to.be.near(-25, 0.001)
+			expect(SHELL.max.X).to.be.near(25, 0.001)
+			expect(SHELL.min.Z).to.be.near(-17, 0.001)
+			expect(SHELL.max.Z).to.be.near(33, 0.001)
+			expect(ThemeOutsideRules.shell({})).to.equal(nil)
+		end)
+
+		it("lays the front skin on the street side and round the corner", function()
+			local skin = ThemeOutsideRules.skin(FRONT_CORNER, SHELL)
+			expect(skin ~= nil).to.equal(true)
+			local s = skin :: ThemeOutsideRules.Skin
+			expect(s.front).to.equal(true)
+			expect(s.max.Z).to.be.near(-17, 0.001)
+			expect(s.min.Z).to.be.near(-17 - ThemeOutsideRules.SKIN, 0.001)
+			expect(s.max.X > SHELL.max.X + ThemeOutsideRules.SKIN).to.equal(true) -- past the side skin's face
+			local middle = ThemeOutsideRules.skin(FRONT_MIDDLE, SHELL) :: ThemeOutsideRules.Skin
+			expect(middle.min.X).to.be.near(-1.035, 0.001) -- not near a corner: its own width
+		end)
+
+		it("lays side and back skins outward, the sides stopping inside the front skin", function()
+			local right = ThemeOutsideRules.skin(RIGHT, SHELL) :: ThemeOutsideRules.Skin
+			expect(right.front).to.equal(false)
+			expect(right.min.X).to.be.near(25, 0.001)
+			expect(right.min.Z > SHELL.min.Z - ThemeOutsideRules.SKIN).to.equal(true)
+			expect(right.min.Z < SHELL.min.Z).to.equal(true)
+			local left = ThemeOutsideRules.skin(LEFT, SHELL) :: ThemeOutsideRules.Skin
+			expect(left.max.X).to.be.near(-25, 0.001)
+			local back = ThemeOutsideRules.skin(BACK, SHELL) :: ThemeOutsideRules.Skin
+			expect(back.front).to.equal(false)
+			expect(back.min.Z).to.be.near(33, 0.001)
+		end)
+
+		it("skips inside walls and thick blocks", function()
+			expect(ThemeOutsideRules.skin(box(10, 6, 8, 1, 12, 40), SHELL)).to.equal(nil)
+			expect(ThemeOutsideRules.skin(box(0, 6, 10, 40, 12, 1), SHELL)).to.equal(nil)
+			expect(ThemeOutsideRules.skin(box(20, 6, 20, 8, 12, 8), SHELL)).to.equal(nil)
+		end)
+
+		it("tells the outside trim and bands from the wainscot inside", function()
+			expect(ThemeOutsideRules.outside(Vector3.new(11.2, 3.12, -17.1), SHELL)).to.equal(true) -- window trim
+			expect(ThemeOutsideRules.outside(Vector3.new(25.08, 1.98, 8), SHELL)).to.equal(true) -- side band
+			expect(ThemeOutsideRules.outside(Vector3.new(3, 1.98, 33.08), SHELL)).to.equal(true) -- back band
+			expect(ThemeOutsideRules.outside(Vector3.new(23.92, 1.74, 8), SHELL)).to.equal(false) -- wainscot
+			expect(ThemeOutsideRules.outside(Vector3.new(11.4, 1.75, -15.92), SHELL)).to.equal(
+				false
+			)
+		end)
+	end)
+end
