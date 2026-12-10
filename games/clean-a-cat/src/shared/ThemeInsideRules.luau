@@ -3,8 +3,10 @@
 -- almost nothing from the counter, and a wall look changed only the front wall's decor inside). What a worn spa look
 -- adds inside the room, so it reads from the counter as clearly as outsideLooks makes it read from the street:
 --   * a wall look (Mint, Peach, Lilac, Disco, Royal) colours every inside wall: thin skins on the shell walls' inner
---     faces (INSIDE), under the wainscot, crown band and wall art, which all stand proud of them. The Bubble
---     wallpaper has its own inside paper (CatalogueRules.modelFor), so it gets none;
+--     faces (INSIDE), under the wainscot, crown band and wall art, which all stand proud of them;
+--   * the Bubble wallpaper (issue 2833, Derek 2026-12-10: "make the wall paper cosmetics actually work"; its build's
+--     own paper covered only part of the side and back walls) papers every inside wall in its blue, front wall too,
+--     with its bubbles spread evenly over all four (`bubbles`); the build's own paper is hidden while it shows;
 --   * Wreath: the look's own wreath, bigger, on the back and side walls where nothing hangs (`wreathSpots`);
 --   * String lights: strings of the look's bulbs round the back and side walls under the crown band (`lights`);
 --   * Snowy roof: icicles under the crown band (`icicles`) and snowflakes hanging from the ceiling (`snowflakes`).
@@ -29,6 +31,7 @@ export type Piece = {
 	up: Vector3,
 	color: Color3,
 	neon: boolean,
+	round: boolean?, -- a disk: a Cylinder whose axis is `right`
 }
 -- One shell wall piece seen from the room: its side, the unit normal into the room, and its inner skin box.
 export type Inner = { side: string, normal: Vector3, skin: Box }
@@ -47,6 +50,7 @@ ThemeInsideRules.INSIDE = table.freeze({
 	Lilac = P.Lilac.front,
 	Disco = P.Disco.sides,
 	Royal = P.Royal.sides,
+	BubbleWallpaper = P.BubbleWallpaper.front, -- (issue 2833) the paper's own blue
 }) :: { [string]: Color3 }
 
 -- (issue 2824, Derek 2026-12-10: "the bottoms and some other places seem to not change with the rest of wall
@@ -62,6 +66,7 @@ ThemeInsideRules.TRIM = table.freeze({
 	Lilac = P.Lilac.accent,
 	Disco = P.Disco.accent,
 	Royal = P.Royal.accent,
+	BubbleWallpaper = rgb(255, 249, 242),
 }) :: { [string]: Color3 }
 
 -- What each Christmas look adds inside.
@@ -69,6 +74,7 @@ ThemeInsideRules.DECOR = table.freeze({
 	Wreath = "wreath",
 	StringLights = "lights",
 	SnowyRoof = "snow",
+	BubbleWallpaper = "bubbles", -- (issue 2833)
 }) :: { [string]: string }
 
 ThemeInsideRules.RUN_SIDES = table.freeze({ "back", "left", "right" }) -- the walls seen from the counter
@@ -107,6 +113,33 @@ ThemeInsideRules.FLAKE_ACROSS = table.freeze({ 0.5, 0.2, 0.8, 0.35, 0.65 }) :: {
 ThemeInsideRules.FLAKE_BACK = table.freeze({ 0.9, 0.8, 0.7, 0.6, 0.5, 0.45 }) :: { number }
 ThemeInsideRules.FLAKE_GAP = 9
 ThemeInsideRules.FLAKE_MAX = 7
+
+-- (issue 2833) Bubble wallpaper: the build's bubbles (CleanACat_Build_BubbleWallpaper), a little bigger to read
+-- across the room, on an even staggered grid over every inside wall: BUBBLE_STEP apart along a wall, rows
+-- BUBBLE_ROW apart from BUBBLE_FOOT over the walls' foot to BUBBLE_TOP under their top, every other row half a step
+-- along. A bubble is kept only where it sits whole on a wall (not over a door or window) and clear of the wainscot,
+-- shelves and wall art, and clear of the bubbles kept before it. Sizes, colours and a small nudge go round their lists in turn, so no two walls look cut
+-- from one stamp and every plot shows the same pattern.
+ThemeInsideRules.BUBBLE_STEP = 2.6
+ThemeInsideRules.BUBBLE_ROW = 2.1
+ThemeInsideRules.BUBBLE_FOOT = 1.6
+ThemeInsideRules.BUBBLE_TOP = 1.4
+ThemeInsideRules.BUBBLE_EDGE = 1.2 -- no bubble closer than this to a corner
+ThemeInsideRules.BUBBLE_SIZES = table.freeze({ 1.8, 1.3, 0.9, 1.55, 1.1 }) :: { number }
+ThemeInsideRules.BUBBLE_COLOURS = table.freeze({
+	rgb(255, 179, 199),
+	rgb(168, 216, 240),
+	rgb(255, 249, 242),
+	rgb(201, 184, 232),
+	rgb(168, 230, 207),
+	rgb(148, 196, 232),
+}) :: { Color3 }
+ThemeInsideRules.BUBBLE_NUDGE =
+	table.freeze({ 0, 0.45, -0.35, 0.25, -0.5, 0.15, 0.4 }) :: { number }
+ThemeInsideRules.BUBBLE_GAP = 0.15 -- at least this much paper between two bubbles
+ThemeInsideRules.BUBBLE_THICK = 0.03 -- a bubble's depth, sunk 0.005 into the paper so it never floats
+ThemeInsideRules.SHINE = rgb(255, 255, 255)
+ThemeInsideRules.SHINE_FROM = 1.2 -- bubbles this big or bigger get a white shine, a quarter their size, up and left
 
 -- Wreath: the look's own wreath, scaled up, its middle WREATH_UP over the walls' foot.
 ThemeInsideRules.WREATH_SCALE = 2
@@ -266,6 +299,14 @@ function ThemeInsideRules.paint(box: Box, room: Box, item: string?): Color3?
 	if wall == nil then
 		return nil
 	end
+	local trim: Color3? = ThemeInsideRules.TRIM[item :: string]
+	return ThemeInsideRules.paintWith(box, room, wall, trim)
+end
+
+-- (issue 2833) `paint` with the colours given: `wall` for a panel flat on an inner wall of `room`, `trim` for a strip
+-- (nil leaves a strip as it is), nil for a piece that is not flat on an inner wall. The solid walls (SolidWallRules)
+-- paint with their own two colours.
+function ThemeInsideRules.paintWith(box: Box, room: Box, wall: Color3, trim: Color3?): Color3?
 	local flat = ThemeInsideRules.FLAT
 	local function on(inside: number, face: number, outward: number): boolean
 		-- `inside` is the piece's room-side extent, `face` the inner face, `outward` its wall-side extent
@@ -284,7 +325,6 @@ function ThemeInsideRules.paint(box: Box, room: Box, item: string?): Color3?
 	end
 	local along = if onSide then box.max.Z - box.min.Z else box.max.X - box.min.X
 	if ThemeOutsideRules.isStrip(box.max.Y - box.min.Y, along) then
-		local trim: Color3? = ThemeInsideRules.TRIM[item :: string]
 		return trim
 	end
 	return wall
@@ -692,6 +732,140 @@ function ThemeInsideRules.wreathSpots(inners: { Inner }, room: Box, blockers: { 
 		end
 	end
 	return spots
+end
+
+-- (issue 2833) The Bubble wallpaper's bubbles on every inner wall of `room` (see BUBBLE_STEP). `inners` are the
+-- shell walls seen from the room: a bubble sits only where one of them is behind all of it, so a door or window
+-- stays clear. Each bubble is a disk (`round`) on the paper skin's face; a big one has a white shine on it.
+function ThemeInsideRules.bubbles(inners: { Inner }, room: Box, blockers: { Box }): { Piece }
+	local pieces: { Piece } = {}
+	local skin = ThemeInsideRules.SKIN
+	local thick = ThemeInsideRules.BUBBLE_THICK
+	local sizes = ThemeInsideRules.BUBBLE_SIZES
+	local colours = ThemeInsideRules.BUBBLE_COLOURS
+	local nudge = ThemeInsideRules.BUBBLE_NUDGE
+	local step = ThemeInsideRules.BUBBLE_STEP
+	local edge = ThemeInsideRules.BUBBLE_EDGE
+	local count = 0
+	for _, side in { "front", "back", "left", "right" } do
+		local acrossX = side == "front" or side == "back"
+		local normal = if side == "front"
+			then Vector3.new(0, 0, 1)
+			elseif side == "back" then Vector3.new(0, 0, -1)
+			elseif side == "left" then Vector3.new(1, 0, 0)
+			else Vector3.new(-1, 0, 0)
+		local face = if side == "front"
+			then room.min.Z
+			elseif side == "back" then room.max.Z
+			elseif side == "left" then room.min.X
+			else room.max.X
+		local low = if acrossX then room.min.X else room.min.Z
+		local high = if acrossX then room.max.X else room.max.Z
+		local walls: { Box } = {}
+		for _, inner in inners do
+			if inner.side == side then
+				table.insert(walls, inner.skin)
+			end
+		end
+		local placed: { Vector3 } = {} -- this wall's bubbles so far: along, up and radius
+		local row = 0
+		local y = room.min.Y + ThemeInsideRules.BUBBLE_FOOT
+		while y <= room.max.Y - ThemeInsideRules.BUBBLE_TOP do
+			local u = low + edge + (if row % 2 == 1 then step / 2 else 0)
+			while u <= high - edge do
+				count += 1
+				local size = sizes[count % #sizes + 1]
+				local r = size / 2
+				local du = nudge[count % #nudge + 1]
+				local dy = nudge[(count * 3) % #nudge + 1]
+				local along = math.clamp(u + du, low + edge, high - edge)
+				local up = y + dy
+				local flat = if acrossX
+					then Vector3.new(along, up, face)
+					else Vector3.new(face, up, along)
+				local at = flat + normal * (skin - 0.005 + thick / 2)
+				local reach = if acrossX then Vector3.new(r, r, 0) else Vector3.new(0, r, r)
+				-- whole on the wall: its middle and sixteen points round its rim each on one of the side's wall pieces
+				-- (a wall is cut into pieces round its doors and windows, and a bubble may sit across two)
+				local onWall = true
+				for k = 0, 16 do
+					local angle = k * math.pi / 8
+					local reachK = if k == 16 then 0 else r
+					local d = reachK * math.cos(angle)
+					local point = flat
+						+ Vector3.new(0, reachK * math.sin(angle), 0)
+						+ (if acrossX then Vector3.new(d, 0, 0) else Vector3.new(0, 0, d))
+					local held = false
+					for _, wall in walls do
+						local w = if acrossX then point.X else point.Z
+						local wLow = if acrossX then wall.min.X else wall.min.Z
+						local wHigh = if acrossX then wall.max.X else wall.max.Z
+						if
+							w >= wLow
+							and w <= wHigh
+							and point.Y >= wall.min.Y
+							and point.Y <= wall.max.Y
+						then
+							held = true
+							break
+						end
+					end
+					if not held then
+						onWall = false
+						break
+					end
+				end
+				local room1 = flat - reach - Vector3.new(0.05, 0.05, 0.05)
+				local room2 = flat
+					+ reach
+					+ normal * (skin + thick + 0.1)
+					+ Vector3.new(0.05, 0.05, 0.05)
+				-- never on another bubble: two disks on one face would flicker where they meet
+				local apart = true
+				for _, other in placed do
+					local gap = Vector3.new(other.X - along, other.Y - up, 0).Magnitude
+					if gap < other.Z + r + ThemeInsideRules.BUBBLE_GAP then
+						apart = false
+						break
+					end
+				end
+				if onWall and apart and not blocked(span(room1, room2), blockers) then
+					table.insert(placed, Vector3.new(along, up, r))
+					local disk = piece(
+						"CleanACat_Theme_Inside_Bubble",
+						at,
+						Vector3.new(thick, size, size),
+						normal,
+						Vector3.new(0, 1, 0),
+						colours[count % #colours + 1]
+					)
+					disk.round = true
+					table.insert(pieces, disk)
+					if size >= ThemeInsideRules.SHINE_FROM then
+						-- up and to the viewer's left: the viewer looks along -normal, so left is normal x up
+						local left = Vector3.new(-normal.Z, 0, normal.X)
+						local shine = piece(
+							"CleanACat_Theme_Inside_Shine",
+							at
+								+ normal * (thick - 0.005)
+								+ Vector3.new(0, r * 0.4, 0)
+								+ left * (r * 0.4),
+							Vector3.new(thick, size / 4, size / 4),
+							normal,
+							Vector3.new(0, 1, 0),
+							ThemeInsideRules.SHINE
+						)
+						shine.round = true
+						table.insert(pieces, shine)
+					end
+				end
+				u += step
+			end
+			row += 1
+			y += ThemeInsideRules.BUBBLE_ROW
+		end
+	end
+	return pieces
 end
 
 return ThemeInsideRules

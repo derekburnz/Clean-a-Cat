@@ -1,0 +1,1 @@
+- `solidWalls` (issue 2833): the spa walls are one solid colour inside and out with no look on. May go live once Derek has seen a plot on dev with and without a wall look.

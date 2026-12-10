@@ -36,6 +36,7 @@ local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local LooksPackRules = require(Shared:WaitForChild("LooksPackRules"))
 local PassWearRules = require(Shared:WaitForChild("PassWearRules"))
 local SaveSchema = require(Shared:WaitForChild("SaveSchema"))
+local SolidWallRules = require(Shared:WaitForChild("SolidWallRules"))
 local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
 local ThemeInsideRules = require(Shared:WaitForChild("ThemeInsideRules"))
 local ThemeOutsideRules = require(Shared:WaitForChild("ThemeOutsideRules"))
@@ -49,6 +50,7 @@ local Telemetry = require(script.Parent:WaitForChild("Telemetry"))
 
 local SpaInside = require(script.Parent.Parent.Util.SpaInside)
 local SpaOutside = require(script.Parent.Parent.Util.SpaOutside)
+local SpaPlain = require(script.Parent.Parent.Util.SpaPlain)
 
 local PassWearService = {}
 
@@ -84,10 +86,53 @@ local function clearTheme(player: Player)
 	end
 end
 
+-- (switch solidWalls, issue 2833) Paints the player's plot's walls one colour, or gives the plot its own colours
+-- back. A worn look comes off first when that changes, so it never keeps (and later gives back) the wrong colours;
+-- drawTheme then stands it again over the new walls.
+local function solidPlot(player: Player, plot: Model)
+	local solid = LiveFlags.isOn(SolidWallRules.FLAG)
+	if SpaPlain.isOn(plot) ~= solid then
+		clearTheme(player)
+		if solid then
+			SpaPlain.paint(plot)
+		else
+			SpaPlain.clear(plot)
+		end
+	elseif solid then
+		SpaPlain.paint(plot) -- a tier's pieces back in the plot
+	end
+end
+
+-- (solidWalls) The same for every plot no player has: their looks never stand, so they only need the walls.
+local function solidFree()
+	local owned: { [Model]: boolean } = {}
+	for _, player in Players:GetPlayers() do
+		local slot = SpaLayout.slotOf(player)
+		local plot = if slot then SpaLayout.plotModel(slot) else nil
+		if plot then
+			owned[plot] = true
+		end
+	end
+	local solid = LiveFlags.isOn(SolidWallRules.FLAG)
+	for slot = 1, SpaLayout.PLOT_COUNT do
+		local plot = SpaLayout.plotModel(slot)
+		if plot and not owned[plot] then
+			if solid then
+				SpaPlain.paint(plot)
+			else
+				SpaPlain.clear(plot)
+			end
+		end
+	end
+end
+
 -- Stands `item`'s theme in the player's plot, or takes the theme out for nil.
 local function drawTheme(player: Player, item: string?)
 	local slot = SpaLayout.slotOf(player)
 	local plot = if slot then SpaLayout.plotModel(slot) else nil
+	if plot then
+		solidPlot(player, plot)
+	end
 	local name: string? = if item then PassWearRules.asset(PassWearRules.THEME, item) else nil
 	if slot == nil or plot == nil or name == nil then
 		clearTheme(player)
@@ -331,6 +376,15 @@ function PassWearService.Start()
 		end)
 	end)
 	Players.PlayerRemoving:Connect(clearTheme)
+	-- (solidWalls) plots with no owner, and plots placed anew when the street changes
+	SpaLayout.changed(function()
+		task.defer(solidFree)
+	end)
+	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. SolidWallRules.FLAG)
+		:Connect(function()
+			refreshAll()
+			solidFree()
+		end)
 	for _, flag in
 		{
 			PassWearRules.FLAG,
@@ -347,6 +401,7 @@ function PassWearService.Start()
 			:Connect(refreshAll)
 	end
 	refreshAll()
+	solidFree()
 end
 
 return PassWearService
