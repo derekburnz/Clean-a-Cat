@@ -67,9 +67,8 @@ return function()
 		end)
 
 		it("says when the next gift comes, never a warning", function()
-			expect(CheckinViewRules.note(1, 0)).to.equal(
-				"Your next gift waits for the next day you play."
-			)
+			-- issue 2736: nothing about the next gift while today's waits for its Claim
+			expect(CheckinViewRules.note(1, 0)).to.equal("")
 			expect(CheckinViewRules.note(nil, 2)).to.equal("Day 3 waits for the next day you play.")
 			expect(CheckinViewRules.note(nil, 7)).to.equal(
 				"All seven taken! A new card starts the next day you play."
@@ -80,7 +79,15 @@ return function()
 				expect(string.find(line, "streak", 1, true)).to.equal(nil)
 			end
 		end)
-		it("shows Design's rewards at the week count with checkinPlus on (issue 1286)", function()
+		it("gives every tile a short line that fits one line of a phone's tile (issue 2736)", function()
+			for _, best in { false, true } do
+				for _, tile in CheckinViewRules.tiles(1, 0, true, 2, best) do
+					expect(#tile.doesShort <= 14).to.equal(true)
+					expect(#tile.doesShort > 0).to.equal(true)
+				end
+			end
+		end)
+				it("shows Design's rewards at the week count with checkinPlus on (issue 1286)", function()
 			local tiles = CheckinViewRules.tiles(1, 0, true, 1.5)
 			expect(#tiles).to.equal(CheckinRules.DAYS)
 			expect(tiles[1].what).to.equal("225") -- 150 coins times 1.5

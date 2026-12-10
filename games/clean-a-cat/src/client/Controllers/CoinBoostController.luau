@@ -51,6 +51,7 @@ function CoinBoostController.Start()
 		local key = shownKey
 		if key and LiveFlags.isOn(CoinBoostViewRules.FLAG) then
 			UI.open(ShopViewRules.WINDOW)
+			UI.showShopTab("Boosts") -- issue 2738: on the coin passes' tab, not Featured
 			UI.showShopInfo(key)
 		end
 	end)

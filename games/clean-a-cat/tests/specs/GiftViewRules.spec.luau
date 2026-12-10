@@ -253,7 +253,21 @@ return function()
 			expect(GiftViewRules.ready(owned)).to.equal(true)
 			expect(GiftViewRules.waitLine(owned)).to.equal("Join the group, then tap Verify")
 		end)
-		it("is not the board with the switch off or at the playtime stage", function()
+		it("asks only for Claim once the join row is ticked (issue 2737)", function()
+			local joined = board("", true, false, false)
+			expect(GiftViewRules.steps(joined)[1].done).to.equal(true)
+			expect(GiftViewRules.claimText(joined)).to.equal("Claim")
+			expect(GiftViewRules.ready(joined)).to.equal(true)
+			expect(GiftViewRules.waitLine(joined)).to.equal(nil)
+			-- the server's own answer still wins: "not yet" asks again, a wait says so
+			local notYet = board("notYet", true, false, false)
+			expect(GiftViewRules.claimText(notYet)).to.equal("Verify")
+			expect(GiftViewRules.waitLine(notYet)).to.equal("Join the group, then tap Verify")
+			expect(GiftViewRules.waitLine(board("wait", true, false, false))).to.equal(
+				"One moment, then tap Verify again"
+			)
+		end)
+				it("is not the board with the switch off or at the playtime stage", function()
 			local off = board("", false, false, false)
 			off.verify = nil
 			expect(GiftViewRules.isBoard(off)).to.equal(false)

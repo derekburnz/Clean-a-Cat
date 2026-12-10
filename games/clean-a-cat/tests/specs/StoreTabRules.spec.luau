@@ -105,6 +105,9 @@ return function()
 			expect(#StoreTabRules.entries("CatPass", input)).to.equal(0)
 			input.catPass = true
 			expect(StoreTabRules.entries("CatPass", input)[1].kind).to.equal("catpass")
+			expect(StoreTabRules.entries("CatPass", input)[1].price).to.equal(nil)
+			input.catPassPrice = 399 -- issue 2738: the CatPass tab's button shows Roblox's price
+			expect(StoreTabRules.entries("CatPass", input)[1].price).to.equal(399)
 		end)
 
 		it("lays a wide card alone on its row", function()
