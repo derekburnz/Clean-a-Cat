@@ -3,10 +3,11 @@
 -- title band) at one height on the screen, and Quests keeps its height from tab to tab with more daily quests than fit
 -- (windowBig grew the first tab's list and not the next one's: 22 px shorter on the iPad mini). Each scene opens the
 -- tabs in turn and fails (a script error) when a band moves more than half a pixel; a group whose windows this size or
--- switch state does not have is left out.
+-- switch state does not have is left out. (tabRowWide, issue 2837) The tab row's left edge is compared too: Settings to
+-- Profile slid 39 to 150 px across and Play gifts to Free cat 30 to 42 px, as each window had its own width.
 local h = ...
 
--- the screen y of the open window `name`'s title band and its card's height, or nil
+-- the screen y of the open window `name`'s title band, its card's height and its tab row's left edge, or nil
 local function band(name)
 	local gui = game:GetService("Players").LocalPlayer:FindFirstChildOfClass("PlayerGui")
 	for _, piece in gui:GetDescendants() do
@@ -16,18 +17,32 @@ local function band(name)
 				layer = layer.Parent
 			end
 			if layer and layer.Visible then
-				return piece.AbsolutePosition.Y, piece.Parent.Parent.AbsoluteSize.Y
+				local tabs = piece:FindFirstChild("Tabs")
+				return piece.AbsolutePosition.Y,
+					piece.Parent.Parent.AbsoluteSize.Y,
+					if tabs then tabs.AbsolutePosition.X else -1
 			end
 		end
 	end
 	return nil
 end
 
-local function still(steps)
-	h.flag("windowFit", true)
-	h.flag("windowCentre", true)
-	h.flag("windowBig", true)
-	h.flag("tabRowStill", true)
+-- each switch as it was before these scenes turned it on, put back in close (later scene files, WindowFit,
+-- WindowTabRow and ZWindowBig among them, see the window widths they would without this file)
+local before = {}
+local function turnOn(name)
+	if before[name] == nil then
+		before[name] = game:GetService("ReplicatedStorage"):GetAttribute("LiveFlag_" .. name)
+			== true
+	end
+	h.flag(name, true)
+end
+
+-- acrossOnly: only the row's left edge counts (the narrower window first: issue 2852 has the first-open height)
+local function still(steps, acrossOnly)
+	for _, name in { "windowFit", "windowCentre", "windowBig", "tabRowStill", "tabRowWide" } do
+		turnOn(name)
+	end
 	local seen = {}
 	for _, step in steps do
 		if step.tab then
@@ -36,19 +51,25 @@ local function still(steps)
 			h.UI.open(step.open)
 		end
 		h.UIShim.advance(1)
-		local y, height = band(step.open or "Quests")
+		local y, height, x = band(step.open or "Quests")
 		if y == nil then
 			return -- this size or state has no such window
 		end
-		table.insert(seen, { what = step.open or step.tab, y = y, height = height })
+		table.insert(seen, { what = step.open or step.tab, y = y, height = height, x = x })
 	end
 	for _, s in seen do
-		local moved = math.abs(s.y - seen[1].y) > 0.5
-		local grew = steps[1].tab ~= nil and math.abs(s.height - seen[1].height) > 0.5
+		local moved = (not acrossOnly and math.abs(s.y - seen[1].y) > 0.5)
+			or math.abs(s.x - seen[1].x) > 0.5
+		local grew = not acrossOnly
+			and steps[1].tab ~= nil
+			and math.abs(s.height - seen[1].height) > 0.5
 		if moved or grew then
 			local parts = {}
 			for _, t in seen do
-				table.insert(parts, string.format("%s y %.1f h %.1f", t.what, t.y, t.height))
+				table.insert(
+					parts,
+					string.format("%s x %.1f y %.1f h %.1f", t.what, t.x, t.y, t.height)
+				)
 			end
 			error("tabRowStill: the tab row moved: " .. table.concat(parts, ", "))
 		end
@@ -177,6 +198,24 @@ return {
 			end,
 		},
 		{
+			-- (tabRowWide) the narrower window first: its card takes the group's width before the wider one opens
+			"TabRowStillProfileFirst",
+			function()
+				h.hud(true)
+				still({ { open = "Profile" }, { open = "Settings" }, { open = "Profile" } }, true)
+			end,
+		},
+		{
+			"TabRowStillGiftFirst",
+			function()
+				h.hud(true)
+				local player = game:GetService("Players").LocalPlayer
+				player:SetAttribute("GiftLit", true)
+				player:SetAttribute("GiftClaimed", false)
+				still({ { open = "Gift" }, { open = "PlayGifts" }, { open = "Gift" } }, true)
+			end,
+		},
+		{
 			"TabRowStillQuests",
 			function()
 				h.hud(true)
@@ -193,5 +232,9 @@ return {
 		h.UI.setAwards(nil)
 		h.flag("questPassAwards", false)
 		h.flag("passButton", false)
+		for name, was in before do
+			h.flag(name, was)
+		end
+		table.clear(before)
 	end,
 }
