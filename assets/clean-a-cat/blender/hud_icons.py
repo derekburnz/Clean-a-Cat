@@ -33,6 +33,10 @@ Drop (#2494) is the Drop pill's picture: a butter arrow pointing down onto a sky
 Three for the build menu's tabs (#1716): TabBuildings (a little house with a pointed pink roof), TabDecor (a potted
 pink flower) and TabUpgrades (a fat green up arrow with a gold star). Each was checked at 32 px.
 
+TabUpgrades was redrawn for the Upgrade button (#2718: "make upgrade icon look much better"): two arrows in two
+greens with a fat gold star. Friends (#2718) is the friend bonus circle: two cats' heads and a red heart. Checked at
+30 and 24 px in a dark circle.
+
 Six for the quest rows (#1718), each showing what the quest asks: QuestWash (a cat in a bath), QuestBow (a cat with
 a bow), QuestMuddy (a cat with grey blue smudges and a sponge), QuestStars (three stars), QuestEarly (a cat and a clock with time left) and
 QuestSpecial (a cat in a crown). Each was checked at 24 px.
@@ -1028,14 +1032,54 @@ def tab_decor(mat):
     return _fin(b, "TabDecor", mat)
 
 
+def _up_arrow(b, x, y, z, s, depth, swatch, bevel=True):
+    """One fat up arrow as a single piece, its foot at `z`: 3.0 * s tall and 2.7 * s wide, `depth` thick."""
+    cz = 1.75 * s                                  # prism fans from its centre, which must see every corner
+    pts = [(-0.52, 0.0), (0.52, 0.0), (0.52, 1.5), (1.35, 1.5), (0.0, 3.0), (-1.35, 1.5), (-0.52, 1.5)]
+    b.prism((x, y, z + cz), [(px * s, py * s - cz) for px, py in pts], depth, swatch, bevel=bevel, rot=X)
+
+
+def _gold_star(b, x, y, z, r, depth):
+    """A fat gold star with a paler star set into its face, so it is not one flat gold field."""
+    b.star((x, y, z), r, r * 0.5, depth, "gold_mid", rot=X)
+    b.star((x, y - depth / 2 - 0.03, z), r * 0.6, r * 0.3, 0.06, "gold_light", rot=X)
+
+
 def tab_upgrades(mat):
-    """The build menu's Upgrades tab (#1716): one fat green arrow pointing up with a small gold star on it. Up is
-    better, with no word."""
+    """The Upgrade button (#1716, redrawn for #2718; Derek 2026-12-09: "make upgrade icon look much better"): a
+    chunky up arrow in two greens, a deep green body with a bright face set into it, a smaller arrow rising
+    behind its shoulder, a fat gold star at its foot and a twinkle. Up is better, with no word. The first one was a
+    single flat mint arrow, which went pale and thin on a button. Checked at 84, 48, 30 and 24 px."""
     b = Builder()
-    b.box((0, 0, 0.8), (1.0, 0.7, 1.6), "rarity_uncommon")                               # the shaft
-    b.prism((0, 0, 1.5), [(-1.3, 0.0), (1.3, 0.0), (0.0, 1.45)], 0.7, "rarity_uncommon", rot=X)   # the head
-    b.star((0, -0.4, 1.75), 0.42, 0.2, 0.1, "gold_mid", points=5, rot=X)
-    return _fin(b, "TabUpgrades", mat, tilt=0)
+    _up_arrow(b, 0.7, 0.55, 0.9, 0.6, 0.5, "leaf_green")                                 # the arrow behind
+    _up_arrow(b, -0.2, 0, 0, 1.0, 0.8, "leaf_green")                                     # the big arrow's body
+    _up_arrow(b, -0.2, -0.42, 0.28, 0.76, 0.08, "rarity_uncommon", bevel=False)          # and its bright face
+    _gold_star(b, 1.0, -0.62, 0.62, 0.7, 0.3)
+    _twinkle(b, -1.3, -0.5, 2.55, 0.3)
+    return _fin(b, "TabUpgrades", mat, tilt=-6)
+
+
+def friends(mat):
+    """The friend bonus circle (#2718), where an emoji of two people drew: two cats' heads cheek to cheek, a ginger
+    one in front and a white one behind its shoulder, with a red heart over them. Cats, not people: a head on
+    shoulders is the shape the image gate fails, and the staff pictures already are people. Two heads and a heart
+    are not the Pets picture (one lilac head in a collar). Checked at 48, 30 and 24 px in a dark circle."""
+    back, back_ink = Builder(), Builder()
+    _quest_cat(back, back_ink, coat="coat_cotton", z=0.3, s=0.8)
+    front, front_ink = Builder(), Builder()
+    _quest_cat(front, front_ink, coat="fur_orange", z=0.0, s=0.92)
+    heart = Builder()                              # hard edged: bevelled this small, its notch folds over itself
+    heart.prism((0.0, -0.25, 2.2), [(0.42 * x, 0.42 * y) for x, y in _heart_pts()], 0.3, "shirt_red", bevel=False,
+                rot=X)                             # set back so it rests on the ginger cat's ear
+    objs_back = _fin(back, "Friends_Back", mat, ink=back_ink)
+    objs_front = _fin(front, "Friends", mat, ink=front_ink)
+    objs_heart = _fin(heart, "Friends_Heart", mat)
+    for ob in objs_back:                                                                 # each leans to the other
+        ob.location, ob.rotation_euler = (1.0, 0.9, 0), (0, math.radians(8), 0)
+    for ob in objs_front:
+        ob.location, ob.rotation_euler = (-0.75, 0, 0), (0, math.radians(-6), 0)
+    bpy.context.view_layer.update()
+    return objs_front + objs_back + objs_heart
 
 
 def _quest_cat(b, k, coat="fur_orange", z=0.0, s=1.0):
@@ -1291,7 +1335,8 @@ BUILDERS = {                                       # name -> (builder, (yaw, pit
     "Home": (home, (-22.0, 14.0)),                    # the town map's Home button (#2126)
     "GachaGlobe": (gacha_globe, (-10.0, 8.0)),       # the Winter Bells snow globe (#2242)
     "TabDecor": (tab_decor, (-14.0, 8.0)),
-    "TabUpgrades": (tab_upgrades, (-14.0, 8.0)),
+    "TabUpgrades": (tab_upgrades, (-14.0, 8.0)),    # redrawn for #2718
+    "Friends": (friends, (-12.0, 8.0)),              # the friend bonus circle (#2718)
     "QuestWash": (quest_wash, (-14.0, 10.0)),        # the quest rows' pictures (#1718)
     "QuestBow": (quest_bow, (-14.0, 8.0)),
     "QuestMuddy": (quest_muddy, (-14.0, 8.0)),
