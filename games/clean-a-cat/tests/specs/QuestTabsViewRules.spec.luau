@@ -291,4 +291,31 @@ return function()
 			expect(QuestTabsViewRules.dotText(12)).to.equal("9+")
 		end)
 	end)
+	describe("readyFirst (issue 2735)", function()
+		it("puts tracks with a star to claim first and keeps each group's order", function()
+			local function track(id: string, ready: boolean): any
+				return {
+					id = id,
+					name = id,
+					icon = "Star",
+					stars = 1,
+					tiers = 3,
+					ready = ready,
+					done = false,
+				}
+			end
+			local out = QuestTabsViewRules.readyFirst({
+				track("a", false),
+				track("b", true),
+				track("c", false),
+				track("d", true),
+			})
+			local ids = {}
+			for _, t in out do
+				table.insert(ids, t.id)
+			end
+			expect(table.concat(ids, ",")).to.equal("b,d,a,c")
+			expect(#QuestTabsViewRules.readyFirst({})).to.equal(0)
+		end)
+	end)
 end

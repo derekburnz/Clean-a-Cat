@@ -177,6 +177,10 @@ async function runProfile(profile) {
       )
       .call();
   }
+  // (issue 2715) the inkplugs check holds only where the switch is on: dev's state unless dev-switch-hold.txt keeps
+  // it off, or --flag
+  profile.inkPlugs =
+    flags.split(',').includes('inkPlugs') || (Boolean(profile.devState) && devSwitches().includes('inkPlugs'));
   run(scenes.rawGet('setup'), 3);
   run(scenes.rawGet('close'), 0.6); // a window the login opens by itself (a Daily Treat that is due)
   const hudJitter = watch();

@@ -289,6 +289,23 @@ function QuestTabsViewRules.waiting(awards: Awards): number
 	return n
 end
 
+-- The tracks in the order the Awards tab draws them (issue 2735): those with a star waiting for its Claim first, so
+-- the red count leads straight to a row on screen on a small phone, then the rest; each group keeps the server's order.
+function QuestTabsViewRules.readyFirst(tracks: { Track }): { Track }
+	local out: { Track } = {}
+	for _, track in tracks do
+		if track.ready then
+			table.insert(out, track)
+		end
+	end
+	for _, track in tracks do
+		if not track.ready then
+			table.insert(out, track)
+		end
+	end
+	return out
+end
+
 export type PassCard = {
 	level: string, -- "Level 3"
 	points: string, -- "40 / 100"

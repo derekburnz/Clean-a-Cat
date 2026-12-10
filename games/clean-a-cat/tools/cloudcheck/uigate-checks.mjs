@@ -359,12 +359,12 @@ export function checkScene(profile, scene) {
         add('textink', node, `its ${px(node.ts2[1])} px outline on ${px(node.ts)} px words is under ${LIMITS.textInk} of the size: letter holes stay open${label(node)}`);
       }
     }
-    // inkplugs (issue 2715): in dev's switch state every word whose outline is thick enough to fold in its holes (a
-    // light dot inside a, e, o, 9) has TextInkPlugs' three plugs filling them (a TextBox is left alone on purpose, and words
+    // inkplugs (issue 2715): wherever the switch inkPlugs is on (dev's state, or --flag), every word whose outline is thick enough to fold in its holes (a
+    // light dot inside a, e, o, 9) has TextInkPlugs' two plugs filling them (a TextBox is left alone on purpose, and words
     // fading in or out hide theirs)
-    if (dev && node.text !== undefined && node.class !== 'TextBox' && node.ts && node.ts2 && node.ts2[2] > 0.3 && (node.ta ?? 1) > 0.95 && /[\p{L}\p{N}]/u.test(node.text)) {
-      if (node.ts2[1] >= 2 && node.ts2[1] > LIMITS.inkFold * node.ts * 1.05 && (node.plugs ?? 0) < 3) {
-        add('inkplugs', node, `its ${px(node.ts2[1])} px outline folds in the holes of its ${px(node.ts)} px words and has ${node.plugs ?? 0} of 3 plugs${label(node)}`);
+    if (profile.inkPlugs && node.text !== undefined && node.class !== 'TextBox' && node.ts && node.ts2 && node.ts2[2] > 0.3 && (node.ta ?? 1) > 0.95 && /[\p{L}\p{N}]/u.test(node.text)) {
+      if (node.ts2[1] >= 2 && node.ts2[1] > LIMITS.inkFold * node.ts * 1.05 && (node.plugs ?? 0) < 2) {
+        add('inkplugs', node, `its ${px(node.ts2[1])} px outline folds in the holes of its ${px(node.ts)} px words and has ${node.plugs ?? 0} of 2 plugs${label(node)}`);
       }
     }
     const matters = node.press || node.text !== undefined || node.scroller;
