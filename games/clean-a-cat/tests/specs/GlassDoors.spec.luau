@@ -5,20 +5,36 @@ return function()
 	local GlassDoors = require(Client:WaitForChild("Effects"):WaitForChild("GlassDoors")) :: any
 
 	describe("GlassDoors (glassDoors, issue 2776)", function()
-		it("opens for a walker in front of or behind the doors, not for one beside the front", function()
-			expect(GlassDoors.near(Vector3.new(0, 0, -GlassDoors.OPEN_DEPTH), false)).to.equal(true)
-			expect(GlassDoors.near(Vector3.new(0, 0, GlassDoors.OPEN_DEPTH), false)).to.equal(true)
-			expect(GlassDoors.near(Vector3.new(0, 0, GlassDoors.OPEN_DEPTH + 0.1), false)).to.equal(false)
-			expect(GlassDoors.near(Vector3.new(GlassDoors.OPEN_SIDE + 0.1, 0, 0), false)).to.equal(false)
-			expect(GlassDoors.near(Vector3.new(0, GlassDoors.HEIGHT + 1, 0), false)).to.equal(false)
-		end)
-		it("keeps open doors open over a wider zone, so a walker on the edge never flutters them", function()
-			local edge = Vector3.new(GlassDoors.OPEN_SIDE + 0.5, 0, GlassDoors.OPEN_DEPTH + 1)
-			expect(GlassDoors.near(edge, false)).to.equal(false)
-			expect(GlassDoors.near(edge, true)).to.equal(true)
-			expect(GlassDoors.STAY_SIDE > GlassDoors.OPEN_SIDE).to.equal(true)
-			expect(GlassDoors.STAY_DEPTH > GlassDoors.OPEN_DEPTH).to.equal(true)
-		end)
+		it(
+			"opens for a walker in front of or behind the doors, not for one beside the front",
+			function()
+				expect(GlassDoors.near(Vector3.new(0, 0, -GlassDoors.OPEN_DEPTH), false)).to.equal(
+					true
+				)
+				expect(GlassDoors.near(Vector3.new(0, 0, GlassDoors.OPEN_DEPTH), false)).to.equal(
+					true
+				)
+				expect(GlassDoors.near(Vector3.new(0, 0, GlassDoors.OPEN_DEPTH + 0.1), false)).to.equal(
+					false
+				)
+				expect(GlassDoors.near(Vector3.new(GlassDoors.OPEN_SIDE + 0.1, 0, 0), false)).to.equal(
+					false
+				)
+				expect(GlassDoors.near(Vector3.new(0, GlassDoors.HEIGHT + 1, 0), false)).to.equal(
+					false
+				)
+			end
+		)
+		it(
+			"keeps open doors open over a wider zone, so a walker on the edge never flutters them",
+			function()
+				local edge = Vector3.new(GlassDoors.OPEN_SIDE + 0.5, 0, GlassDoors.OPEN_DEPTH + 1)
+				expect(GlassDoors.near(edge, false)).to.equal(false)
+				expect(GlassDoors.near(edge, true)).to.equal(true)
+				expect(GlassDoors.STAY_SIDE > GlassDoors.OPEN_SIDE).to.equal(true)
+				expect(GlassDoors.STAY_DEPTH > GlassDoors.OPEN_DEPTH).to.equal(true)
+			end
+		)
 		it("waits a moment after the last walker before shutting", function()
 			expect(GlassDoors.want(true, 0)).to.equal(true)
 			expect(GlassDoors.want(false, GlassDoors.HOLD / 2)).to.equal(true)

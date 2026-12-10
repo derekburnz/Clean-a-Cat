@@ -47,7 +47,9 @@ GlassDoors.WALKER_FOLDERS = table.freeze({ "CleanACat_Fx_Leaving", "CleanACat_Pe
 function GlassDoors.near(offset: Vector3, open: boolean): boolean
 	local side = if open then GlassDoors.STAY_SIDE else GlassDoors.OPEN_SIDE
 	local depth = if open then GlassDoors.STAY_DEPTH else GlassDoors.OPEN_DEPTH
-	return math.abs(offset.X) <= side and math.abs(offset.Z) <= depth and math.abs(offset.Y) <= GlassDoors.HEIGHT
+	return math.abs(offset.X) <= side
+		and math.abs(offset.Z) <= depth
+		and math.abs(offset.Y) <= GlassDoors.HEIGHT
 end
 
 function GlassDoors.want(anyNear: boolean, sinceNear: number): boolean
@@ -146,7 +148,14 @@ local function build(source: Model, name: string, frame: CFrame, parent: Instanc
 	for _, child in model:GetChildren() do
 		local slide = child:GetAttribute(GlassDoors.SLIDE_ATTRIBUTE)
 		if child:IsA("Model") and type(slide) == "number" then
-			table.insert(leaves, { model = child :: Model, home = pivot:ToObjectSpace((child :: Model):GetPivot()), slide = slide })
+			table.insert(
+				leaves,
+				{
+					model = child :: Model,
+					home = pivot:ToObjectSpace((child :: Model):GetPivot()),
+					slide = slide,
+				}
+			)
 		end
 	end
 	for _, item in model:GetDescendants() do
@@ -158,7 +167,15 @@ local function build(source: Model, name: string, frame: CFrame, parent: Instanc
 			part.CanTouch = false
 		end
 	end
-	local door: Door = { model = model, frame = frame, leaves = leaves, t = 0, shown = -1, open = false, sinceNear = math.huge }
+	local door: Door = {
+		model = model,
+		frame = frame,
+		leaves = leaves,
+		t = 0,
+		shown = -1,
+		open = false,
+		sinceNear = math.huge,
+	}
 	place(door, frame)
 	model.Parent = parent
 	return door
@@ -195,7 +212,10 @@ function GlassDoors.start(isOn: () -> boolean)
 
 	-- A copy for every plot a player has, none for any other.
 	local function refresh()
-		local source = if isOn() and ReplicatedStorage:GetAttribute(SpaLayout.PLACED_ATTRIBUTE) == true then asset() else nil
+		local source = if isOn()
+				and ReplicatedStorage:GetAttribute(SpaLayout.PLACED_ATTRIBUTE) == true
+			then asset()
+			else nil
 		if source == nil then
 			clear()
 			return
