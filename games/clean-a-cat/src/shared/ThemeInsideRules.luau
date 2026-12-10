@@ -614,13 +614,10 @@ function ThemeInsideRules.wreathSpots(inners: { Inner }, room: Box, blockers: { 
 				end
 			end
 			if backed and not blocked(need, blockers) then
-				table.insert(
-					candidates,
-					{
-						at = at,
-						away = (Vector3.new(at.X, 0, at.Z) - Vector3.new(middle.X, 0, middle.Z)).Magnitude,
-					}
-				)
+				table.insert(candidates, {
+					at = at,
+					away = (Vector3.new(at.X, 0, at.Z) - Vector3.new(middle.X, 0, middle.Z)).Magnitude,
+				})
 			end
 			t += ThemeInsideRules.WREATH_STEP
 		end
