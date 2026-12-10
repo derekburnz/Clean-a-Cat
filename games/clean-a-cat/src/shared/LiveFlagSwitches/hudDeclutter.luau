@@ -1,0 +1,14 @@
+--!strict
+-- hudDeclutter (issue 2713, Derek on dev 2026-12-10: "ui is very cluttered still and stuff overlapping in top right
+-- fix it ... clean small dark clean looking ui symbols"): the top right tidied, with hudQuick and topIconRow on.
+--   HUD/SideButtons: one way into each screen. The round row keeps the gear, Quests, CatPass, Daily and Pets; the
+--     Plus "+" goes ("the plus honestly is not needed") and Looks becomes a tab of Pets ("the bow could be merged
+--     with another menu"), so the row has five circles in place of seven.
+--   UI/init: the Pets window's tab group (Pets, Looks).
+--   HUD/init: the friend bonus is a small dark round picture with no words ("the friend bonus is big also and
+--     don't need text"); its "+20%" stays in the tap's spoken hint.
+--   UI/DayBanner: the day event line keeps clear of the round row ("some ui bubbles going over eachother and event
+--     day"); with no room in Roblox's bar beside the row it sits just under the bar.
+--   PreloadRules: the HUD's own pictures load first and stay drawn, so none pops in late.
+-- Off: nothing changes. Derek's message is the OK to turn it on for live after his dev check.
+return { default = "off" }

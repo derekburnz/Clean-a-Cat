@@ -85,7 +85,7 @@ Icons.IMAGES = {
 	Crate = "rbxassetid://79856687835511", -- the pet crate with cat ears and a paw latch
 	-- (passButton, issue 2565) the CatPass top bar button: a mint ticket with cat ears, a gold star and a pink stub;
 	-- "" until its group upload, so its stand-in (a ticket) draws
-	CatPassTicket = "",
+	CatPassTicket = "rbxassetid://123377600699263", -- (passButton) gate PR 2582; group upload run 48457279447 (issue 2713)
 	-- (issue 2464) Finish now on the CatPass credits and a build's pill: a little house under a scaffold with a gold
 	-- fast-forward badge; "" until its group upload, so its stand-in draws
 	Finish = "",

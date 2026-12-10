@@ -9,11 +9,19 @@
 --   BellPill.set(state)           a BellViewRules.Pill
 --   BellPill.fit(icon, scale)     the coin icon's design size and the HUD's screen scale, on every HUD redraw
 --   BellPill.onPress(fn)          fn() when the player taps it
+--
+-- Switch hudDeclutter (issue 2713, Derek on dev 2026-12-10: "the bells don't need to show in money maybe a small popup
+-- on side every couple times when gaining separate from money that disappears fast and is gentle and then can see it
+-- in event shop menu also"): the bells leave the coin pill. Every second gain a small dark chip with the bell and
+-- "+N" (the bells since the last chip) shows at the right side, below the goal card's place, and fades out in about
+-- two seconds. It is never pressable and never covers a window's middle; the total is in the Event Booth window.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TextService = game:GetService("TextService")
+local TweenService = game:GetService("TweenService")
 
 local BellViewRules =
 	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("BellViewRules"))
+local LiveFlags = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LiveFlags"))
 
 local Icons = require(script.Parent:WaitForChild("Icons"))
 local Kit = require(script.Parent.Parent:WaitForChild("Kit"))
@@ -33,6 +41,19 @@ local MIN_TAP = 44 -- real px
 local BAR_FILL = Color3.fromHex("E8463A") -- a Christmas red on the cream
 local BAR_FULL = Color3.fromHex("FFC94D") -- gold once full
 local DOT_RED = Color3.fromHex("FF4D4D")
+local POP = table.freeze({
+	flag = "hudDeclutter",
+	every = 2, -- gains per chip
+	height = 34, -- design px
+	pic = 26, -- design px
+	text = 20, -- design px
+	edge = 22, -- design px from the screen's right edge, as the coins
+	at = 0.62, -- of the screen's height: the chip's middle, under the goal card and the Starter ad
+	hold = 1.2, -- seconds fully shown
+	fade = 0.6, -- seconds to fade out
+	fill = Color3.fromRGB(18, 18, 21), -- the round icon row's dark
+	see = 0.3,
+})
 
 type Parts = {
 	frame: Frame,
@@ -51,14 +72,98 @@ local state: BellViewRules.Pill =
 local iconSize = 48
 local scale = 1
 local listeners: { () -> () } = {}
+local popGains, popBells = 0, 0 -- (hudDeclutter) gains and bells since the last chip
+local popRoot: Instance? = nil -- the coin pill's ScreenGui, where the chip goes
+local popNow: Frame? = nil
+
+-- "1,240" -> 1240; nil for anything else
+local function count(text: string): number?
+	return tonumber((string.gsub(text, ",", "")))
+end
+
+-- (hudDeclutter) the gentle "+N" chip at the right side, gone in about two seconds
+local function pop(bells: number)
+	local gui = popRoot
+	if gui == nil then
+		return
+	end
+	local old = popNow
+	if old then
+		old:Destroy()
+	end
+	local chip = Instance.new("Frame")
+	chip.Name = "BellPop"
+	chip.AnchorPoint = Vector2.new(1, 0.5)
+	chip.Position = UDim2.new(1, -POP.edge * scale, POP.at, 0)
+	chip.AutomaticSize = Enum.AutomaticSize.X
+	chip.Size = UDim2.fromOffset(0, POP.height)
+	chip.BackgroundColor3 = POP.fill
+	chip.BackgroundTransparency = POP.see
+	chip.Active = false
+	Kit.corner(chip, UDim.new(0.5, 0))
+	local chipScale = Instance.new("UIScale")
+	chipScale.Scale = scale
+	chipScale.Parent = chip
+	local pad = Instance.new("UIPadding")
+	pad.PaddingLeft, pad.PaddingRight = UDim.new(0, 6), UDim.new(0, 12)
+	pad.Parent = chip
+	local list = Instance.new("UIListLayout")
+	list.FillDirection = Enum.FillDirection.Horizontal
+	list.VerticalAlignment = Enum.VerticalAlignment.Center
+	list.SortOrder = Enum.SortOrder.LayoutOrder
+	list.Padding = UDim.new(0, 4)
+	list.Parent = chip
+	local bell = Instance.new("Frame")
+	bell.Name = "Bell"
+	bell.BackgroundTransparency = 1
+	bell.Size = UDim2.fromOffset(POP.pic, POP.pic)
+	bell.LayoutOrder = 1
+	bell.Parent = chip
+	Icons.draw(BellViewRules.BELL_ICON, bell)
+	local words = Instance.new("TextLabel")
+	words.Name = "Gain"
+	words.BackgroundTransparency = 1
+	words.AutomaticSize = Enum.AutomaticSize.X
+	words.Size = UDim2.fromOffset(0, POP.height)
+	words.Font = Kit.FONT
+	words.TextSize = POP.text
+	words.TextColor3 = Kit.WHITE
+	words.Text = `+{bells}`
+	words.LayoutOrder = 2
+	words.Parent = chip
+	chip.Parent = gui
+	popNow = chip
+	task.delay(POP.hold, function()
+		if popNow ~= chip then
+			return
+		end
+		local info = TweenInfo.new(POP.fade, Enum.EasingStyle.Sine, Enum.EasingDirection.Out)
+		TweenService:Create(chip, info, { BackgroundTransparency = 1 }):Play()
+		TweenService:Create(words, info, { TextTransparency = 1 }):Play()
+		for _, piece in bell:GetDescendants() do
+			if piece:IsA("ImageLabel") then
+				TweenService:Create(piece, info, { ImageTransparency = 1 }):Play()
+			elseif piece:IsA("TextLabel") then
+				TweenService:Create(piece, info, { TextTransparency = 1 }):Play()
+			end
+		end
+		task.delay(POP.fade, function()
+			if popNow == chip then
+				popNow = nil
+			end
+			chip:Destroy()
+		end)
+	end)
+end
 
 local function redraw()
 	local p = parts
 	if p == nil then
 		return
 	end
-	p.frame.Visible = state.shown
-	if not state.shown then
+	local away = LiveFlags.isOn(POP.flag) -- (hudDeclutter) the bells leave the coin pill
+	p.frame.Visible = state.shown and not away
+	if not state.shown or away then
 		return
 	end
 	local height = iconSize
@@ -92,6 +197,16 @@ local function redraw()
 end
 
 function BellPill.set(new: BellViewRules.Pill)
+	-- (hudDeclutter) every POP.every gains, the chip with the bells since the last one
+	local was, now = count(state.text), count(new.text)
+	if state.shown and new.shown and was and now and now > was and LiveFlags.isOn(POP.flag) then
+		popGains += 1
+		popBells += now - was
+		if popGains >= POP.every then
+			pop(popBells)
+			popGains, popBells = 0, 0
+		end
+	end
 	state = new
 	redraw()
 end
@@ -108,6 +223,7 @@ end
 function BellPill.build(pill: Frame, order: number)
 	local frame = Instance.new("Frame")
 	frame.Name = "Bells"
+	popRoot = pill:FindFirstAncestorOfClass("ScreenGui")
 	frame.BackgroundTransparency = 1
 	frame.LayoutOrder = order
 	frame.Visible = false

@@ -68,6 +68,16 @@ HUD.CLEAR_FLAG = "topRightClear"
 local BAR_CLEAR = 6 -- real px between the top bar row's bottom and the coin pill
 local CHIP_TUCK = 10 -- design px the friend chip runs under the coin pill's left end (inside its 12 px pad)
 HUD.POLISH_COIN = table.freeze({ icon = 36, text = 30 }) -- design px on a short screen (was 48 and 40)
+-- Switch hudDeclutter (issue 2713, Derek on dev 2026-12-10: "the friend bonus is big also and don't need text"): with
+-- hudPolish and hudQuick on, the friend bonus is the friends picture alone in a small dark circle, the look of the top
+-- bar's round icons, left of the coin pill; no "+20%" words (the invite tap keeps them as its spoken hint).
+HUD.DECLUTTER = table.freeze({
+	flag = "hudDeclutter",
+	size = 40, -- design px: the circle
+	pic = 30, -- design px: the friends picture in it
+	fill = Color3.fromRGB(18, 18, 21), -- as Roblox's own top bar buttons and the round icon row
+	see = 0.3,
+})
 -- (switch noStepCount, issue 2595, Derek 2026-12-09: "just use the chart on the left side checklist and nothing else
 -- and remove all the step bubbles/step # of # out of the game") The wash's top line goes while the left checklist
 -- shows. Where it has no checklist (a short screen, the bow step) the top line keeps only the step's words: no
@@ -396,8 +406,13 @@ local function redraw()
 	-- call flickers between the two (the UI gate's jitter at phonecomfort on main, 2026-12-08).
 	-- (topRightClear, issue 2533: Derek, "the invite +10% floats loose") a white chip with its ink edge, as the coin
 	-- pill, tucked under the pill's left end so the two read as one piece
-	local tucked = polish and awayLine == nil and LiveFlags.isOn(HUD.CLEAR_FLAG)
-	local bareChip = polish and awayLine == nil and not tucked
+	-- (hudDeclutter) the friends picture alone in a small dark circle
+	local dark = polish
+		and awayLine == nil
+		and LiveFlags.isOn(HUD.DECLUTTER.flag)
+		and LiveFlags.isOn("hudQuick")
+	local tucked = polish and awayLine == nil and LiveFlags.isOn(HUD.CLEAR_FLAG) and not dark
+	local bareChip = polish and awayLine == nil and not tucked and not dark
 	p.friendText.TextColor3 = if awayLine
 		then Kit.GAIN_STRONG
 		elseif bareChip then Kit.WHITE
@@ -410,8 +425,21 @@ local function redraw()
 	-- a real 44 px tall tap area however small the chip is drawn
 	p.friendTap.Size = UDim2.new(1, 48, 0, math.max(FRIEND_TEXT + 14, math.ceil(44 / scale)))
 	p.friendTap:SetAttribute("Says", friendText or "")
-	p.friendChip.BackgroundTransparency = if bareChip then 1 else fade
-	p.friendEdge.Transparency = if bareChip then 1 else fade
+	p.friendChip.BackgroundTransparency = if bareChip
+		then 1
+		elseif dark then HUD.DECLUTTER.see
+		else fade
+	p.friendChip.BackgroundColor3 = if dark then HUD.DECLUTTER.fill else Kit.WHITE
+	p.friendChip.Size = UDim2.fromOffset(0, if dark then HUD.DECLUTTER.size else FRIEND_TEXT + 14)
+	p.friendEdge.Transparency = if bareChip or dark then 1 else fade
+	p.friendText.Visible = not dark
+	local facePx = if dark then HUD.DECLUTTER.pic else FRIEND_TEXT + 6
+	p.friendFace.Size = UDim2.fromOffset(facePx, facePx)
+	local chipPad = p.friendChip:FindFirstChildOfClass("UIPadding") :: UIPadding?
+	if chipPad then
+		local side = UDim.new(0, if dark then (HUD.DECLUTTER.size - HUD.DECLUTTER.pic) / 2 else 12)
+		chipPad.PaddingLeft, chipPad.PaddingRight = side, side
+	end
 	local wordEdge = p.friendText:FindFirstChild("PolishEdge") :: UIStroke?
 	if wordEdge == nil and bareChip then
 		local made = Kit.stroke(p.friendText, 2)
@@ -422,9 +450,9 @@ local function redraw()
 		wordEdge.Enabled = bareChip
 	end
 	p.friends.ZIndex = if tucked then 0 else 1 -- (topRightClear) under the coin pill's end
-	if bareChip or tucked then
+	if bareChip or tucked or dark then
 		-- (hudPolish) on the coin pill's row, just left of it: the card under the coins keeps its column to itself
-		local chipHigh = (FRIEND_TEXT + 14) * scale
+		local chipHigh = (if dark then HUD.DECLUTTER.size else FRIEND_TEXT + 14) * scale
 		p.friends.Position = UDim2.new(
 			1,
 			-EDGE - p.coins.AbsoluteSize.X + (if tucked then CHIP_TUCK else -8) * scale,
@@ -807,6 +835,8 @@ function HUD.build(rootFrame: Frame)
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. HUD.POLISH_FLAG)
 		:Connect(redraw)
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. TextInk.FLAG)
+		:Connect(redraw)
+	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. HUD.DECLUTTER.flag)
 		:Connect(redraw)
 	-- (hudPolish) the friend chip sits left of the coin pill, so it follows the pill's width
 	local coinWide = coinsFrame.AbsoluteSize.X

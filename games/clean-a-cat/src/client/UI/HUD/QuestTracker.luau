@@ -112,6 +112,12 @@ local GO_SHARE = 0.4 -- of the card's width
 -- on the whole card is one tap on every goal, the card sinks every click so none reaches the world,
 -- and the small Go button shows on every goal too.
 QuestTracker.TAP_ALL_FLAG = "goalTapAll"
+-- Switch hudDeclutter (issue 2713): Go is a small pill when the whole card is the tap (goalTapAll). Fields, not locals.
+QuestTracker.DECLUTTER = table.freeze({
+	flag = "hudDeclutter",
+	go = 28, -- design px tall
+	share = 0.3, -- of the card's width
+})
 local function tapAll(): boolean
 	return LiveFlags.isOn(QuestTracker.TAP_ALL_FLAG)
 end
@@ -351,10 +357,24 @@ local function redraw()
 	local actRow = p.act.Parent :: Frame
 	actRow.Visible = kind ~= nil
 	-- a full touch target on every screen: the card is drawn smaller on a phone, so the button grows in design px
-	actRow.Size =
-		UDim2.new(1, 0, 0, math.max(ACT_LEAST, math.ceil(ACT / math.max(p.scale.Scale, 0.01))))
 	local goSmall = kind == "go" and LiveFlags.isOn(GO_SMALL_FLAG)
-	p.act.Size = UDim2.fromScale(if goSmall then GO_SHARE else 1, 1)
+	-- (hudDeclutter, issue 2713: Derek's phone on dev, 2026-12-10, the Go button "oversized") with goalTapAll on
+	-- the whole card is the tap, so Go needs no 44 px of its own: a small pill as tall as a line of the card
+	local slimGo = goSmall and tapAll() and LiveFlags.isOn(QuestTracker.DECLUTTER.flag)
+	actRow.Size = if slimGo
+		then UDim2.new(1, 0, 0, QuestTracker.DECLUTTER.go)
+		else UDim2.new(
+			1,
+			0,
+			0,
+			math.max(ACT_LEAST, math.ceil(ACT / math.max(p.scale.Scale, 0.01)))
+		)
+	p.act.Size = UDim2.fromScale(
+		if slimGo then QuestTracker.DECLUTTER.share elseif goSmall then GO_SHARE else 1,
+		1
+	)
+	-- (hudDeclutter) the card's own tap under it takes the press, the same "go"
+	p.act.Interactable = not slimGo
 	if kind == "claim" then
 		p.act.Text = GuideViewRules.CLAIM
 		p.act.BackgroundColor3 = Kit.tick()
@@ -729,6 +749,7 @@ function QuestTracker.build(root: Instance)
 			GuideViewRules.GO_FLAG,
 			GO_SMALL_FLAG,
 			QuestTracker.TAP_ALL_FLAG,
+			QuestTracker.DECLUTTER.flag,
 			GuideViewRules.PICS_FLAG,
 			QuestTracker.ROOM_FLAG,
 			GettingStartedViewRules.FLAG,
