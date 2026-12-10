@@ -19,6 +19,9 @@ local KEY = "PassThemeInsideKey" -- on the theme model: what the pieces were bui
 
 type Recolour = { part: BasePart, color: Color3 }
 local painted: { [Model]: { Recolour } } = {} -- per theme model: the plot parts it painted, with their colours
+-- (issue 2833) per theme model: its own parts hidden under the papered walls (the Bubble wallpaper build's own paper
+-- and bubbles), with their transparency
+local hidden: { [Model]: { [BasePart]: number } } = {}
 
 -- Plot models that are the room itself, not things on its walls: never in the way of a piece.
 local ROOM_PARTS =
@@ -175,6 +178,13 @@ function SpaInside.undress(theme: Model)
 		old:Destroy()
 	end
 	theme:SetAttribute(KEY, nil)
+	local gone = hidden[theme]
+	hidden[theme] = nil
+	if gone then
+		for part, transparency in gone do
+			part.Transparency = transparency
+		end
+	end
 	local list = painted[theme]
 	painted[theme] = nil
 	if list then
@@ -265,7 +275,22 @@ function SpaInside.dress(plot: Model, theme: Model, item: string?)
 		else
 			local pieces: { ThemeInsideRules.Piece } = if decor == "lights"
 				then ThemeInsideRules.lights(room :: ThemeInsideRules.Box, blockers)
+				elseif decor == "bubbles" then ThemeInsideRules.bubbles(
+					inners,
+					room :: ThemeInsideRules.Box,
+					blockers
+				)
 				else ThemeInsideRules.icicles(room :: ThemeInsideRules.Box, blockers)
+			if decor == "bubbles" then
+				-- (issue 2833) the build's own paper covered part of three walls; the paper skins and these bubbles
+				-- cover all four evenly, so its own parts hide while they show
+				local gone: { [BasePart]: number } = {}
+				for _, part in sourceOf(theme) do
+					gone[part] = part.Transparency
+					part.Transparency = 1
+				end
+				hidden[theme] = gone
+			end
 			if decor == "snow" then
 				for _, flake in ThemeInsideRules.snowflakes(room :: ThemeInsideRules.Box, blockers) do
 					table.insert(pieces, flake)
@@ -275,6 +300,9 @@ function SpaInside.dress(plot: Model, theme: Model, item: string?)
 				local part = newPart(p.name, p.color)
 				if p.neon then
 					part.Material = Enum.Material.Neon
+				end
+				if p.round then
+					part.Shape = Enum.PartType.Cylinder
 				end
 				part.Size = p.size
 				part.CFrame = pivot * CFrame.fromMatrix(p.at, p.right, p.up)

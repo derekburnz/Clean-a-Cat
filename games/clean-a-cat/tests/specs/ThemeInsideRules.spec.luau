@@ -56,7 +56,7 @@ return function()
 
 	describe("ThemeInsideRules", function()
 		it(
-			"knows only looks the game has, and leaves the Bubble wallpaper to its own paper",
+			"knows only looks the game has, and papers every wall for the Bubble wallpaper (issue 2833)",
 			function()
 				for item in ThemeInsideRules.INSIDE do
 					expect(PassWearRules.known(PassWearRules.THEME, item)).to.equal(true)
@@ -65,7 +65,8 @@ return function()
 					expect(PassWearRules.known(PassWearRules.THEME, item)).to.equal(true)
 				end
 				expect(ThemeInsideRules.wallColor("Mint") ~= nil).to.equal(true)
-				expect(ThemeInsideRules.wallColor("BubbleWallpaper")).to.equal(nil)
+				expect(ThemeInsideRules.wallColor("BubbleWallpaper") ~= nil).to.equal(true)
+				expect(ThemeInsideRules.decor("BubbleWallpaper")).to.equal("bubbles")
 				expect(ThemeInsideRules.wallColor(nil)).to.equal(nil)
 				expect(ThemeInsideRules.decor("Wreath")).to.equal("wreath")
 				expect(ThemeInsideRules.decor("StringLights")).to.equal("lights")
@@ -194,6 +195,53 @@ return function()
 				expect(ThemeInsideRules.paint(box(25.08, 1.98, 8, 0.2, 3, 50), ROOM, "Mint")).to.equal(
 					nil
 				)
+			end
+		)
+		it(
+			"spreads bubbles evenly over all four walls, clear of doors and the wainscot (issue 2833)",
+			function()
+				-- the right wall's wainscot, up to 3 over the foot
+				local wainscot = box(23.7, 1.7, 8, 0.6, 2.6, 48)
+				local pieces = ThemeInsideRules.bubbles(inners(), ROOM, { wainscot })
+				local perSide: { [string]: number } = { front = 0, back = 0, left = 0, right = 0 }
+				for _, p in pieces do
+					expect(p.round).to.equal(true)
+					expect(inside(p)).to.equal(true)
+					local n = p.right
+					local side = if n.Z > 0.5
+						then "front"
+						elseif n.Z < -0.5 then "back"
+						elseif n.X > 0.5 then "left"
+						else "right"
+					if p.name == "CleanACat_Theme_Inside_Bubble" then
+						perSide[side] += 1
+						local r = p.size.Y / 2
+						-- on the paper: its back sunk into the skin, never floating or behind it
+						local back = if side == "front"
+							then p.at.Z - p.size.X / 2 - ROOM.min.Z
+							elseif side == "back" then ROOM.max.Z - (p.at.Z + p.size.X / 2)
+							elseif side == "left" then p.at.X - p.size.X / 2 - ROOM.min.X
+							else ROOM.max.X - (p.at.X + p.size.X / 2)
+						expect(back > 0 and back < ThemeInsideRules.SKIN).to.equal(true)
+						-- not over the front door's gap (x 0.78 to 21.62, up from 3.3)
+						if side == "front" then
+							local overDoor = p.at.X + r > 0.78
+								and p.at.X - r < 21.62
+								and p.at.Y - r < 9.5
+							expect(overDoor and p.at.Y + r > 3.3).to.equal(false)
+						end
+						-- not behind the wainscot
+						if side == "right" then
+							expect(p.at.Y - r >= 3).to.equal(true)
+						end
+					end
+				end
+				-- the measured front is mostly door and windows
+				for side, count in perSide do
+					expect(count >= (if side == "front" then 4 else 12)).to.equal(true)
+				end
+				-- the side walls (48 long) carry about as many as each other
+				expect(math.abs(perSide.left - perSide.right) <= perSide.left * 0.5).to.equal(true)
 			end
 		)
 	end)
