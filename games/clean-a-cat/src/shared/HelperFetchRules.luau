@@ -60,7 +60,7 @@ export type Aisle = {
 
 -- The aisles of a big spa from its spots: a helper's stand (behind the tub, or in its row with helperRow), the
 -- player's tub, the far station (the Bubble Bath's, against the side wall on the tub's side) and the first counter
--- cat, all world positions on one plot (the plots are never turned, so X and Z are the room's own). The lane runs on the open side of the tub: the Tools board stands on
+-- cat, all positions in the plot's own frame (toPlot: on the town ring the plots are turned, issue 2844). The lane runs on the open side of the tub: the Tools board stands on
 -- the other, between the tub and the second station (Sync on 49f4f89).
 function HelperFetchRules.aisle(
 	stand: Vector3,
@@ -106,6 +106,52 @@ function HelperFetchRules.route(from: Vector3, cat: Vector3, aisle: Aisle?): ({ 
 		end
 	end
 	return corners, stop
+end
+
+-- (issue 2844) A plot's frame on the street or the town ring: its pivot and how far it is turned about Y
+-- (SpaLayout.slotPose). The aisles are in this frame, so a turned plot gets the same walk as an unturned one.
+export type Frame = { pivot: Vector3, yaw: number }
+
+-- `v` turned `yaw` radians about Y, as CFrame.Angles(0, yaw, 0) turns it (SpaLayout.turn). Pure.
+local function turn(v: Vector3, yaw: number): Vector3
+	if yaw == 0 then
+		return v
+	end
+	local c, s = math.cos(yaw), math.sin(yaw)
+	return Vector3.new(v.X * c + v.Z * s, v.Y, -v.X * s + v.Z * c)
+end
+
+-- World position `world` in plot frame `frame`.
+function HelperFetchRules.toPlot(frame: Frame, world: Vector3): Vector3
+	return turn(world - frame.pivot, -frame.yaw)
+end
+
+-- Plot frame position `v` in the world.
+function HelperFetchRules.toWorld(frame: Frame, v: Vector3): Vector3
+	return frame.pivot + turn(v, frame.yaw)
+end
+
+-- route for world positions `from` and `cat` on the plot `frame`, with `aisle` in that plot's frame: worked out in the
+-- plot's frame and turned back, so the corners and the stop are world positions. No frame: route as it is.
+function HelperFetchRules.routeOn(
+	frame: Frame?,
+	from: Vector3,
+	cat: Vector3,
+	aisle: Aisle?
+): ({ Vector3 }, Vector3)
+	if frame == nil then
+		return HelperFetchRules.route(from, cat, aisle)
+	end
+	local via, stop = HelperFetchRules.route(
+		HelperFetchRules.toPlot(frame, from),
+		HelperFetchRules.toPlot(frame, cat),
+		aisle
+	)
+	local corners: { Vector3 } = {}
+	for _, corner in via do
+		table.insert(corners, HelperFetchRules.toWorld(frame, corner))
+	end
+	return corners, HelperFetchRules.toWorld(frame, stop)
 end
 
 -- The corners as the FetchPath text, and back. Bad text reads as no corners.

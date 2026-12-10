@@ -270,6 +270,12 @@ local function staffSpot(station: Model, spot: CFrame): CFrame
 	return spot * STAFF_OFFSET
 end
 
+-- (issue 2844) Plot `slot`'s frame where it stands now: its pivot, turned on the town ring.
+local function frameFor(slot: number): HelperFetchRules.Frame
+	local pivot, yaw = SpaLayout.slotPose(slot, SpaLayout.ring())
+	return { pivot = pivot, yaw = yaw }
+end
+
 -- (switch helperFetch, issue 884) The aisles of `player`'s big spa for a helper's walk, or nil on the small one (the
 -- walk is then a straight line to the door line).
 local function aisleFor(player: Player): HelperFetchRules.Aisle?
@@ -281,11 +287,16 @@ local function aisleFor(player: Player): HelperFetchRules.Aisle?
 	if counterCat == nil then
 		return nil
 	end
+	-- (issue 2844) in the plot's own frame: on the town ring the plots are turned
+	local frame = frameFor(slot)
 	return HelperFetchRules.aisle(
-		SpaLayout.slotSpot(WorkerRules.WORKERS.Jo.spot, slot).Position,
-		SpaLayout.slotSpot("SpotTub", slot).Position,
-		SpaLayout.slotSpot("SpotStation4", slot).Position,
-		counterCat.Position
+		HelperFetchRules.toPlot(
+			frame,
+			SpaLayout.slotSpot(WorkerRules.WORKERS.Jo.spot, slot).Position
+		),
+		HelperFetchRules.toPlot(frame, SpaLayout.slotSpot("SpotTub", slot).Position),
+		HelperFetchRules.toPlot(frame, SpaLayout.slotSpot("SpotStation4", slot).Position),
+		HelperFetchRules.toPlot(frame, counterCat.Position)
 	)
 end
 
@@ -311,7 +322,9 @@ local function walkHelper(
 		return 0
 	end
 	local from = (staff :: Model):GetPivot().Position
-	local via, stop = HelperFetchRules.route(from, to, aisleFor(player))
+	local slot = SpaLayout.slotOf(player)
+	local via, stop =
+		HelperFetchRules.routeOn(if slot then frameFor(slot) else nil, from, to, aisleFor(player))
 	staff:SetAttribute(HelperFetchRules.FROM_ATTRIBUTE, from)
 	staff:SetAttribute(HelperFetchRules.TO_ATTRIBUTE, stop)
 	staff:SetAttribute(HelperFetchRules.PATH_ATTRIBUTE, HelperFetchRules.encode(via))

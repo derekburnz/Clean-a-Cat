@@ -53,6 +53,7 @@ Do NOT load: other areas' folders, `docs/growth/`, studio reports.
 - **A posed cat is not a cat at rest:** copy, measure or attach to a cat with `CatMotion.atRest` (hovering eyes 1516, floating bow 1605).
 - **The wash steps live in ScrubController,** not the wash screen: a step's order is `LaterStepRules` (later steps, `split`, `BRUSH_LAST`), its tool is `PickToolRules` and `Spa/ToolOnCat`, its words and picture `WashDraft` and `UI/HUD` (`HUD.STEPS`), its bar `WashMeter`, and the grade's step count `DirtRules.timedSteps` on the server. `WashScreenRules` and `WashScreenController` are only the room around the shot (issue 2074).
 - **The wash screen keeps by name:** any Workspace or Terrain child named `CleanACat_Fx*` counted as the wash's own effect, so a helper's water line stayed on in the wash (issue 2619). A new effect that is not the wash's is named `CleanACat_Fx_Helper*` or goes in `WashScreenRules.FOREIGN_FX`; a new figure model is named `CleanACat_NPC_*` or `CleanACat_Cat_*`, or goes in `WashScreenRules.FIGURE_FOLDERS`.
+- **Town ring plots are turned** (slots 2 to 6 face the fountain): anything laid out along a plot's X or Z (walks, aisles, offsets) works in the plot's frame (`SpaLayout.slotPose`, `HelperFetchRules.toPlot`/`routeOn`) and turns back, never in world X and Z (issue 2844).
 - **Christmas items:** `ChristmasRules.buffs` had no caller after PR 2077; buffs go through `PerkRules` inside the existing caps (Review-QA's condition, `library/areas/review-qa/status.md`).
 
 ## Files here
