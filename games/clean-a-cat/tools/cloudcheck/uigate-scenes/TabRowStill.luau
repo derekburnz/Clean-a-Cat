@@ -164,6 +164,10 @@ return {
 			"TabRowStillGifts",
 			function()
 				h.hud(true)
+				-- the free cat's tab shows while the gift stand is lit and its pet not yet taken
+				local player = game:GetService("Players").LocalPlayer
+				player:SetAttribute("GiftLit", true)
+				player:SetAttribute("GiftClaimed", false)
 				still({ { open = "PlayGifts" }, { open = "Gift" }, { open = "PlayGifts" } })
 			end,
 		},
@@ -178,6 +182,9 @@ return {
 		},
 	},
 	close = function()
+		local player = game:GetService("Players").LocalPlayer
+		player:SetAttribute("GiftLit", nil)
+		player:SetAttribute("GiftClaimed", nil)
 		h.UI.setAwards(nil)
 		h.flag("questPassAwards", false)
 		h.flag("passButton", false)

@@ -383,10 +383,14 @@ local function stretch(w: Window, room: number): boolean
 end
 
 -- (tabRowStill) The design height of the tallest card among `group`'s tabs (`name`'s own is `own`: the last height
--- each other tab was placed at, or, for one not placed yet, its card as drawn now) and the tallest one's name.
-local function groupTallest(group: string, name: string, own: number): (number, string)
-	cardHeight[name] = own
-	local tallest, tallName = own, name
+-- each other tab was placed at, or, for one not placed yet, its card as drawn now) and the tallest one's name. `held`:
+-- the group is open or was just now.
+local function groupTallest(group: string, name: string, own: number, held: boolean): (number, string)
+	-- while the group is held (a tab tap, a later pass) a window keeps the tallest it was: its list is drawn short
+	-- again on each redraw before it grows back
+	local before: number? = cardHeight[name]
+	cardHeight[name] = if held and before then math.max(before, own) else own
+	local tallest, tallName = cardHeight[name], name
 	local members = Window.membersOf
 	for _, other in if members then members(group) else {} do
 		local h: number? = cardHeight[other]
@@ -481,7 +485,7 @@ local function keepOnScreen(w: Window)
 				end
 				local ownH = designH - overhangNow
 				local cardH = ownH * scale
-				local tallest, tallName = groupTallest(group, w.layer.Name, ownH)
+				local tallest, tallName = groupTallest(group, w.layer.Name, ownH, held ~= nil and fresh == true)
 				local tallH = tallest * scale
 				local floor = top + (if tucked then 0 else overhangNow * scale)
 				-- the top edge to hang from: the tab just before's (a tab tap), the one this window took when it opened
@@ -509,10 +513,9 @@ local function keepOnScreen(w: Window)
 				cardTop = math.max(cardTop, top)
 				placedTop[w.layer.Name] = cardTop
 				shift = (cardTop + cardH / 2 - (layerTop + layerH / 2)) / scale
-				if cardH < tallH - 0.5 then
+				if cardH < tallH - 0.5 or fromTab then
+					-- a shorter tab, or one hung from a tab's edge, grows down, to the tallest tab's height at most
 					pinnedBottom = cardTop + tallH
-				elseif fromTab then
-					pinnedBottom = bottom -- hung from a tab's edge: it grows down, never up past the tab row
 				end
 			elseif held and fresh and LiveFlags.isOn(Window.CENTRE_FLAG) then
 				-- (windowCentre) the same scale as the tab before, never larger than fits, in the middle as placed
