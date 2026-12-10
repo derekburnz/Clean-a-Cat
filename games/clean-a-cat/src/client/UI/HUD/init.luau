@@ -425,7 +425,10 @@ local function redraw()
 	-- a real 44 px tall tap area however small the chip is drawn
 	p.friendTap.Size = UDim2.new(1, 48, 0, math.max(FRIEND_TEXT + 14, math.ceil(44 / scale)))
 	p.friendTap:SetAttribute("Says", friendText or "")
-	p.friendChip.BackgroundTransparency = if bareChip then 1 elseif dark then HUD.DECLUTTER.see else fade
+	p.friendChip.BackgroundTransparency = if bareChip
+		then 1
+		elseif dark then HUD.DECLUTTER.see
+		else fade
 	p.friendChip.BackgroundColor3 = if dark then HUD.DECLUTTER.fill else Kit.WHITE
 	p.friendChip.Size = UDim2.fromOffset(0, if dark then HUD.DECLUTTER.size else FRIEND_TEXT + 14)
 	p.friendEdge.Transparency = if bareChip or dark then 1 else fade

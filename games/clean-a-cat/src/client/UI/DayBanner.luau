@@ -810,7 +810,12 @@ function DayBanner.build(root: Frame, hidden: () -> boolean, held: (() -> boolea
 			if ad and ad.Visible and note.AbsoluteSize.X > 0 then
 				local a, as = ad.AbsolutePosition, ad.AbsoluteSize
 				local n, ns = note.AbsolutePosition, note.AbsoluteSize
-				if a.X < n.X + ns.X and a.X + as.X > n.X and a.Y < n.Y + ns.Y and a.Y + as.Y > n.Y then
+				if
+					a.X < n.X + ns.X
+					and a.X + as.X > n.X
+					and a.Y < n.Y + ns.Y
+					and a.Y + as.Y > n.Y
+				then
 					noteOn = false
 				end
 			end

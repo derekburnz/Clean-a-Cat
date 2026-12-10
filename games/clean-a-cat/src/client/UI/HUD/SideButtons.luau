@@ -960,9 +960,7 @@ local function redrawQuick(r: Frame, scale: UIScale, screenScale: number, short:
 		local gap = base
 		for i = 2, #row do
 			local left, right = row[i - 1], row[i]
-			local need = (left.width + right.width) / 2
-				+ clear
-				- (left.size + right.size) / 2
+			local need = (left.width + right.width) / 2 + clear - (left.size + right.size) / 2
 			gap = math.max(gap, math.ceil(need))
 		end
 		local list = line:FindFirstChildOfClass("UIListLayout") :: UIListLayout?
