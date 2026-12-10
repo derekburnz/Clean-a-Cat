@@ -151,6 +151,54 @@ return function()
 			end
 		)
 
+		it("gives a turned town ring spa the same walk, turned with it (issue 2844)", function()
+			local SpaLayout = require(game:GetService("ReplicatedStorage").Shared.SpaLayout)
+			-- the walk-in plot's own spots: Jo's row stand, the tub, station 4, the wall counter's first cat
+			local standLocal = Vector3.new(-11, 0.5, 17)
+			local tubLocal = Vector3.new(5, 0.5, 17)
+			local farLocal = Vector3.new(21.2, 0.5, 17)
+			local catLocal = Vector3.new(17.7, 3.38, 1.1)
+			local fromLocal = standLocal + Vector3.new(-2.6, 0, 0.4)
+			local plainVia, plainStop = HelperFetchRules.route(
+				fromLocal,
+				catLocal,
+				HelperFetchRules.aisle(standLocal, tubLocal, farLocal, catLocal)
+			)
+			expect(#plainVia).to.equal(3)
+			for slot = 1, SpaLayout.PLOT_COUNT do
+				local pivot, yaw = SpaLayout.slotPose(slot, true)
+				local frame: HelperFetchRules.Frame = { pivot = pivot, yaw = yaw }
+				local function world(v: Vector3): Vector3
+					return pivot + SpaLayout.turn(v, yaw)
+				end
+				-- world spots back into the plot's frame
+				expect(
+					(HelperFetchRules.toPlot(frame, world(tubLocal)) - tubLocal).Magnitude < 1e-6
+				).to.equal(true)
+				local aisle = HelperFetchRules.aisle(
+					HelperFetchRules.toPlot(frame, world(standLocal)),
+					HelperFetchRules.toPlot(frame, world(tubLocal)),
+					HelperFetchRules.toPlot(frame, world(farLocal)),
+					HelperFetchRules.toPlot(frame, world(catLocal))
+				)
+				local via, stop =
+					HelperFetchRules.routeOn(frame, world(fromLocal), world(catLocal), aisle)
+				expect(#via).to.equal(#plainVia)
+				for i, corner in via do
+					expect((corner - world(plainVia[i])).Magnitude < 1e-4).to.equal(true)
+				end
+				expect((stop - world(plainStop)).Magnitude < 1e-4).to.equal(true)
+			end
+			-- no frame: the route as it is
+			local via = HelperFetchRules.routeOn(
+				nil,
+				fromLocal,
+				catLocal,
+				HelperFetchRules.aisle(standLocal, tubLocal, farLocal, catLocal)
+			)
+			expect(#via).to.equal(3)
+		end)
+
 		it("writes the corners as text and reads them back, and bad text as none", function()
 			local corners = { Vector3.new(-20.1, 0.25, 2.75), Vector3.new(-1, 0.25, -15.9) }
 			local back = HelperFetchRules.decode(HelperFetchRules.encode(corners))
