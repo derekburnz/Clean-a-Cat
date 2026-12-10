@@ -84,6 +84,9 @@ def _gift_bow(b, x, y, z):
 #   CleanACat_Prop_CrateStar     the Star Crate (the best one): gold frame, night blue slats with little stars, gold
 #                                feet and caps, a big gold star standing on the lid and two lit stars on the front
 #                                (`_Glow`, on the body)
+#   CleanACat_Prop_CrateSnow     the Snow Crate (#2672, snow-crate.md): snow white slats in an ice blue frame, snow
+#                                drifts on the lid round a big white snowflake standing between two ice blue ears,
+#                                a snowflake on each side. No purple (that is the Royal Crate's)
 CRATE = "CleanACat_Prop_Crate%s"
 LOOKS = {
     "Bubble": {"frame": "spa_sky", "slat": "spa_cream", "panel": "offwhite", "coin": "pearl", "paw": "spa_sky"},
@@ -93,6 +96,7 @@ LOOKS = {
               "paw": "gold_dark", "trim": True},
     "Star": {"frame": "gold_mid", "slat": "galaxy_blue", "panel": "pastel_butter", "coin": "gold_light",
              "paw": "gold_dark", "trim": True, "dark": "night_sky"},
+    "Snow": {"frame": "spa_sky", "slat": "offwhite", "panel": "tile_sky", "coin": "offwhite", "paw": "bow_sky"},
 }
 for _k in LOOKS:
     rbx_export.MODEL_PROPS["_Crate" + _k] = {"ModelStreamingMode": "Atomic"}
@@ -105,6 +109,24 @@ def _flower(b, x, y, z, petal, r=0.17):
         b.sphere((x + r * math.cos(a), y + r * math.sin(a), z + 0.05), r * 0.62, petal, segments=6, rings=4,
                  scale=(1, 1, 0.5))
     b.sphere((x, y, z + 0.08), r * 0.5, "pastel_butter", segments=6, rings=4, scale=(1, 1, 0.7))
+
+
+def _snowflake(b, c, r, sw, up=None, t=0.08):
+    """A six armed snowflake at c, lying flat (`up` stands it up): three bars through the middle and a V near each
+    arm's end, each bar a hair thicker than the last so no two share a face."""
+    R = up if up is not None else Matrix.Identity(3)
+    c, w = Vector(c), r * 0.2
+    for k in range(3):
+        b.box(tuple(c), (2 * r, w, t + 0.01 * k), sw, bevel=False,
+              rot=R @ Matrix.Rotation(math.radians(60 * k), 3, "Z"))
+    for k in range(6):
+        a = math.radians(60 * k)
+        at = c + R @ Vector((r * 0.62 * math.cos(a), r * 0.62 * math.sin(a), 0.0))
+        for s in (-1, 1):
+            a2 = a + s * math.radians(50)
+            b.box(tuple(at + R @ Vector((r * 0.14 * math.cos(a2), r * 0.14 * math.sin(a2), 0.0))),
+                  (r * 0.42, w * 0.8, t + 0.035 + 0.005 * (s > 0)), sw, bevel=False,
+                  rot=R @ Matrix.Rotation(a2, 3, "Z"))
 
 
 def _topper(b, kind):
@@ -136,6 +158,14 @@ def _topper(b, kind):
             a = math.radians(-90 + 60 * (i - 1))
             b.ico((r * 1.06 * math.cos(a), mid + r * 1.06 * math.sin(a), top + 0.11), 0.075, sw)
         b.sphere((0, mid, top + 0.1), r - 0.06, "royal_berry", segments=10, rings=5, scale=(1, 1, 0.5))    # the cap
+    elif kind == "Snow":
+        for x, y, rx, ry, h in ((-0.6, mid - 0.45, 0.34, 0.26, 0.16), (0.58, mid + 0.4, 0.3, 0.24, 0.13),
+                                (0.62, mid - 0.5, 0.2, 0.17, 0.1), (-0.5, mid + 0.48, 0.22, 0.18, 0.11)):
+            b.sphere((x, y, top - 0.02), 1.0, "offwhite", segments=8, rings=5, scale=(rx, ry, h))       # snow drifts
+        b.cyl_base((0, mid, top - 0.01), 0.24, 0.1, "tile_sky", segments=12, bevel=False)              # its foot
+        _snowflake(b, (0, mid, top + 0.56), 0.5, "offwhite",
+                   up=Matrix.Rotation(math.radians(90), 3, "X") @ Matrix.Rotation(math.radians(90), 3, "Z"))   # an arm down into its foot
+        b.ico((0, mid - 0.04, top + 0.56), 0.11, "spa_sky")                                             # its heart
     elif kind == "Star":
         for x, y in ((-0.62, mid - 0.5), (0.66, mid - 0.42), (0.5, mid + 0.52), (-0.56, mid + 0.44)):
             b.star((x, y, top + 0.03), 0.15, 0.07, 0.06, "gold_light")
@@ -221,6 +251,9 @@ def build_pet_crate(mat, gift=False, kind=None):
                 b.sphere((fx + sx * 0.04, 0.2 * math.cos(a), zc + 0.2 * math.sin(a)), 0.125, "spa_bubblegum",
                          segments=6, rings=4, scale=(0.5, 1, 1))
             b.sphere((fx + sx * 0.07, 0, zc), 0.1, "pastel_butter", segments=6, rings=4, scale=(0.7, 1, 1))
+        elif kind == "Snow":                            # a snowflake on each side
+            up = Matrix.Rotation(math.radians(90), 3, "Z") @ Matrix.Rotation(math.radians(90), 3, "X")
+            _snowflake(b, (sx * (W / 2 + 0.012), 0, zc), 0.24, "bow_sky", up=up, t=0.05)
         elif kind == "Star":                            # three little stars down each side
             up = Matrix.Rotation(math.radians(90), 3, "Z") @ Matrix.Rotation(math.radians(90), 3, "X")
             for dy, dz, r in ((-0.4, 0.3, 0.13), (0.1, -0.05, 0.17), (0.45, 0.32, 0.1)):
