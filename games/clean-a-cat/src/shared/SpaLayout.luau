@@ -395,7 +395,6 @@ SpaLayout.INSIDE_SPOTS = table.freeze({
 	SpotDoorSign = at(-5, 10.12, -17, 0),
 	SpotSign = at(-17.7, 8.7, -17, 0),
 	SpotFrontGarden = at(-17.7, 0.5, -17, 0),
-	SpotSunDeck = at(-5, 13.27, -11, 0),
 	SpotMascot = at(-10.25, 0.5, -14.3, math.rad(230)),
 	SpotWindow1 = at(-21.7, 3.03, -14.2, 0),
 	SpotWindow2 = at(-19.1, 3.03, -14.2, 0),
