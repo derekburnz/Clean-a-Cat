@@ -1,0 +1,1 @@
+- Locked words over the dark shade (lockTierText; issue 2786): `shared/LockWordsRules.luau` (the line, shade value, contrast), drawn by `client/UI/LockLook.luau` (`words`, `see`, `wordsOn`) in `BuildWindow.luau` (locked rows) and `HelperTubTab.luau` (locked tub cards); `CosmeticsWindow.luau` takes the darker shade; tests `tests/specs/LockWordsRules.spec.luau`.

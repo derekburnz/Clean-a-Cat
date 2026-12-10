@@ -35,6 +35,8 @@ local HelperTubTab = require(script.Parent:WaitForChild("HelperTubTab"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
 local LockLook = require(script.Parent:WaitForChild("LockLook"))
+local LockWordsRules =
+	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LockWordsRules"))
 local MenuIcons = require(script.Parent:WaitForChild("MenuIcons"))
 local Window = require(script.Parent:WaitForChild("Window"))
 
@@ -632,6 +634,23 @@ local function drawRow(
 					gui.BackgroundColor3 = LockLook.TIER_FILL
 				end
 			end
+		end
+		if LockLook.wordsOn() and not row.pieces then
+			-- (lockTierText, issue 2786) one white line over the dark card, right of the big lock: "Locked until
+			-- Tier 3" in place of the tier's disc, or the row's own reason beside the pictures of what opens it
+			local tierOnly = lockTier ~= nil
+			if tierOnly then
+				local disc = card:FindFirstChild("OpensTier")
+				if disc and disc:IsA("GuiObject") then
+					(disc :: GuiObject).Visible = false
+				end
+			end
+			local left = s.icon + 8
+			local right = if tierOnly then 0 else used
+			local line = LockLook.words(card, LockWordsRules.line(lockTier, row.say), s.name + 4)
+			line.AnchorPoint = Vector2.new(0, 0.5)
+			line.Position = UDim2.new(0, left, 0.5, 0)
+			line.Size = UDim2.new(1, -(left + right), 1, -12)
 		end
 	end
 	return height
