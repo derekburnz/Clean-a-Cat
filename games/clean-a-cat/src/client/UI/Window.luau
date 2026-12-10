@@ -418,7 +418,8 @@ local function groupTallest(group: string, name: string, own: number, held: bool
 	cardHeight[name] = if held and before then math.max(before, own) else own
 	local tallest, tallName = cardHeight[name], name
 	local members = Window.membersOf
-	for _, other in if members then members(group) else {} do
+	local others: { string } = if members then members(group) else {}
+	for _, other in others do
 		local h: number? = cardHeight[other]
 		local sibling = byName[other]
 		if h == nil and sibling and sibling.scale.Scale > 0 and sibling.card.AbsoluteSize.Y > 0 then
