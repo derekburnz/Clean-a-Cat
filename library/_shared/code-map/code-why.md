@@ -1,0 +1,1 @@
+- Code fail reasons and My codes heading (codeWhy, issue 2772): `shared/CodeRules.luau` (`why`, `WHY`), `server/Services/CodeService.luau` (adds why to CodeResult), `client/Controllers/ShopController.luau`, `client/UI/ShopWindow.luau` (`setCodes`), `client/UI/CodesPage.luau` (`WHY` words and pictures, `MINE` heading); gate scenes `tools/cloudcheck/uigate-scenes/CodeWhy.luau`.

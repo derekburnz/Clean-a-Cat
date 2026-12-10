@@ -193,7 +193,7 @@ local function used(use: string)
 end
 -- (codes) the Codes tab: what is typed, the last answer and the player's used codes (each with its reward's picture)
 local codeText = ""
-local codeAnswer: { ok: boolean, icon: string? }? = nil
+local codeAnswer: { ok: boolean, icon: string?, why: string? }? = nil
 local codesUsed: { { code: string, icon: string } } = {}
 local redeemListeners: { (text: string) -> () } = {}
 local CODE_GOOD = Color3.fromHex("2F9A63")
@@ -1175,7 +1175,7 @@ local function drawCodes(scroll: ScrollingFrame, st: Store, width: number)
 			Icons.draw(icon, pic)
 		end
 		local say = words("Says", line, st.name + 2)
-		say.Text = if answer.ok then StoreTabRules.OWNED_WORD else "Not a code"
+		say.Text = if answer.ok then StoreTabRules.OWNED_WORD else CodesPage.badWords(answer.why)
 		say.LayoutOrder = 2
 		say.AutomaticSize = Enum.AutomaticSize.X
 		say.Size = UDim2.fromOffset(0, st.name + 12)
@@ -1462,10 +1462,16 @@ function ShopWindow.onRedeem(fn: (text: string) -> ())
 end
 
 -- (codes) the server's answer (ok nil: the used list alone) and the player's used codes.
-function ShopWindow.setCodes(ok: boolean?, icon: string?, used: { { code: string, icon: string } })
+-- (codeWhy) why: why a false answer paid nothing (CodeRules.WHY), nil when the server did not say.
+function ShopWindow.setCodes(
+	ok: boolean?,
+	icon: string?,
+	used: { { code: string, icon: string } },
+	why: string?
+)
 	codesUsed = used
 	if ok ~= nil then
-		codeAnswer = { ok = ok, icon = icon }
+		codeAnswer = { ok = ok, icon = icon, why = why }
 		if ok then
 			codeText = ""
 		end
