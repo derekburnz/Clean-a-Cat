@@ -11,8 +11,9 @@ local Kit = require(script.Parent:WaitForChild("Kit"))
 local Window = require(script.Parent:WaitForChild("Window"))
 
 CodesPage.FLAG = "codesTidy"
-CodesPage.HINT = "New codes in our group"
-CodesPage.EMPTY = "Codes give free gifts!"
+-- Derek, 2026-12-09 (issue 2722): point to the game description for codes; no "free gifts" talk in game.
+CodesPage.HINT = "Codes in description"
+CodesPage.EMPTY = "Used codes show here"
 CodesPage.BAD = "Not a code"
 
 local GREEN_TOP, GREEN_BOTTOM = Color3.fromHex("7BE85A"), Color3.fromHex("3DBF3F")
@@ -136,7 +137,7 @@ local function note(parent: Instance, o: Opts, width: number)
 			say.TextColor3 = BAD
 		end
 	else
-		Icons.draw("Friends", icon)
+		Icons.draw("TownPinCodes", icon)
 		say.Text = CodesPage.HINT
 		say.FontFace = Kit.BODY_FACE
 		say.TextColor3 = Kit.INK_SOFT
