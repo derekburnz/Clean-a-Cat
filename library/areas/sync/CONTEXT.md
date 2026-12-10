@@ -49,4 +49,4 @@ Each Studio item reported as pass or fail with numbers and its capture; Studio c
 - No rsync in the cloud box; use `cp -r`.
 
 ## Files here
-`status.md`, `studio-pc.md`, `library-and-sync.md`, `studio-queue.md` (placement and publishing jobs waiting), `studio-tools/` (`qaWalk.luau`), `studio-reports/` (past runs by commit), `token-tools-review-2026-12-07.md`.
+`status.md`, `studio-pc.md`, `library-and-sync.md`, `studio-queue.md` (placement and publishing jobs waiting), `retro.md` (weekly retro over past sessions), `studio-tools/` (`qaWalk.luau`), `studio-reports/` (past runs by commit), `token-tools-review-2026-12-07.md`.
