@@ -9,7 +9,8 @@
 --   * a face: the same words in their own colour on top, so the plugs show only where the outline is, and in the holes.
 -- The words' own letters and outline stay as they are under them, so nothing moves or changes size, and turning the
 -- switch off takes the three away. While the words or their outline fade (any transparency), the three hide, so a fade
--- never draws the letters twice. A gradient tinting the words is copied onto the face and followed. Words with a layout
+-- never draws the letters twice. The plugs and face are TextLabels: code that looks for a TextLabel child of a
+-- TextButton by class can find one (Review-QA on PR 2739); find words by name. A gradient tinting the words is copied onto the face and followed. Words with a layout
 -- inside them and TextBoxes are left alone.
 --
 --   TextInkPlugs.update(stroke, words, size)   puts in, updates or takes away the plugs of one text outline (TextInk)
@@ -157,6 +158,8 @@ local function draw(set: Set, stroke: UIStroke, words: Words, edge: number, reac
 		mirror(words, plug)
 		put(plug, "Text", text)
 		put(plug, "TextColor3", ink)
+		-- a window fading every TextLabel under it (RewardPop, CounterCard) reaches the plugs too: shown, they are solid
+		put(plug, "TextTransparency", 0)
 		local line = plug:FindFirstChildOfClass("UIStroke") :: UIStroke?
 		if line then
 			put(line, "Color", ink)
@@ -175,6 +178,7 @@ local function draw(set: Set, stroke: UIStroke, words: Words, edge: number, reac
 		mirror(words, face)
 		put(face, "Text", words.Text)
 		put(face, "TextColor3", words.TextColor3)
+		put(face, "TextTransparency", 0)
 		tint(words, face)
 	end
 end
