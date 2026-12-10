@@ -11,6 +11,7 @@ How to get smooth, clean gameplay recordings. Sync-Agent records; Motion-FX-Agen
 - Raising luck or giving the test account items for a good shot is fine in Studio, as long as anything shown as odds on screen is the real number.
 
 ## Capture
+- **Recipe that works on the owner's PC:** ffmpeg window capture by window handle (gfxcapture, no cursor) at 1920x1080 with a fixed `-t`. Let it finish and never kill it early (two recap cards were lost that way). Not `video_capture` (30 s, low resolution) and not gdigrab.
 - **Choppy motion usually comes from the capture tool, not the game.** A screen grabber that repeats frames makes smooth play look bad. Use a desktop duplication style capture (the kind good screen recorders use) and check a take for repeated frames before filming the rest.
 - Record a little before and after the action and trim later. The first frame of the cut is already mid action.
 - For portrait clips, set Studio's device emulator to a 1080 x 1920 custom device and capture the viewport. For the page video, 1920 x 1080.
