@@ -183,7 +183,8 @@ local function build(words: Words): Set
 		line.ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual
 		line.LineJoinMode = Enum.LineJoinMode.Round
 		line.Parent = plug
-		Instance.new("UIPadding").Parent = plug
+		local pad = Instance.new("UIPadding")
+		pad.Parent = plug
 		plug.Parent = words
 		table.insert(set.plugs, plug)
 	end
@@ -209,7 +210,7 @@ function TextInkPlugs.update(stroke: UIStroke, words: Instance, size: number)
 		remove(words)
 		return
 	end
-	local label = words :: Words
+	local label = (words :: any) :: Words
 	if set == nil then
 		set = build(label)
 		sets[words] = set
