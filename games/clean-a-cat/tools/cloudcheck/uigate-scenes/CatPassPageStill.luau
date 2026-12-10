@@ -59,9 +59,13 @@ return {
 				local window =
 					h.UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.CatPassWindow")
 				local seen = {}
-				for _, page in { false, true, false } do
-					window.showWear(page)
-					h.UIShim.advance(1)
+				-- (issue 2861) the first look is the window as it opened, before any tap: on a wide screen it was drawn
+				-- before its layer had a size, and the first tap widened it (iPad 57 px, iPhone 14 20 px)
+				for step, page in { false, true, false } do
+					if step > 1 then
+						window.showWear(page)
+						h.UIShim.advance(1)
+					end
 					local at, size = pageButton()
 					if at == nil or size == nil then
 						return -- this size or state has no page button

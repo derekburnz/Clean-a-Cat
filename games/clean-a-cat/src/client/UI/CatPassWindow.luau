@@ -32,6 +32,7 @@
 -- (catPassInfo, issue 2315; Derek 2026-12-08: the pass needs "the description as to what it actually is") A row of
 -- pictures under the head says what the pass is (UI/CatPassInfo), the days left read "Ends in 12 days", and the
 -- season pet's tile shows the pet's own face. Off: as before.
+local GuiService = game:GetService("GuiService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
@@ -83,12 +84,16 @@ local FIT_BAR_MIN = 90 -- design px: the least the points bar gets (as before th
 local FIT_BUY_MIN = 196 -- design px: "Paid 199 Robux" still fits
 local FIT_CLAIM_MIN = 140 -- design px: "Claim all" still fits
 local FIT_CLOSE_ROOM = 70 -- design px: the 64 px X tucked 6 px in from the corner, less the right padding, and a gap
--- (windowBig, issue 2838: "on iPad the main CatPass view is half empty") the full sizes fit a 720 design px tall screen;
--- a taller one (an iPad held sideways is 840 to 960) gives its spare height to the two rows of rewards, so the track
--- fills the card. Each tile grows by a third of the spare past FILL_KEEP, up to FILL_MOST.
-local FILL_FROM = 720 -- design px of screen height the full sizes were made for
-local FILL_KEEP = 40 -- design px of that spare left for the top bar and the X
-local FILL_MOST = 64 -- design px a tile grows at most
+-- (windowBig, issues 2838 and 2861: "on iPad the main CatPass view is half empty"; then the button jumped on the first
+-- tap) the two rows of rewards take the screen's spare height, so the card fills the room under the top bar. A card
+-- shorter than the room hung from the room's top with an empty band under it (tabRowWide: a group's tab not drawn
+-- yet may be taller) and moved to the middle once the Quests tab was known, so the first tap missed the button
+-- (iPad 57 px, iPhone 14 20 px). Measured from the drawn card: each tile grows by half the room left, up to
+-- FILL_MOST.
+local FILL_SPARE = 40 -- design px of the room left free: the X above the card and the tab row's taps
+local FILL_EDGE = 8 -- real px kept clear under the card
+local FILL_MOST = 90 -- design px a tile grows at most
+local FILL_TRIES = 3 -- passes per open, so a card that cannot settle never keeps redrawing
 
 -- Sizes in design pixels: full, then compact for a short screen (a phone held sideways).
 local SIZES = {
@@ -193,6 +198,11 @@ local canSeeChances = false
 local wearState: PassWearRules.State? = nil -- (passWear) nil with the switch off
 local wardrobe = false -- (passWear) the outfits and themes page is showing in place of the track
 local focused = false -- the track already scrolled to its level since the window opened
+local fillGrow = 0 -- (windowBig, issue 2861) design px each tile grows to fill the room, measured after a draw
+local drawnGrow = 0 -- the grow the window was last drawn with
+local fillTries = 0 -- fill passes since the window opened
+local fillQueued = false
+local fillCheck: (() -> ())? = nil -- set once redraw exists: measures the drawn card and draws again to fill
 local claimListeners: { (track: string, level: number) -> () } = {}
 local claimAllListeners: { () -> () } = {}
 local buyListeners: { () -> () } = {}
@@ -525,6 +535,20 @@ local function growTaps()
 	end
 end
 
+local function queueFill()
+	if fillQueued then
+		return
+	end
+	fillQueued = true
+	task.defer(function()
+		fillQueued = false
+		local check = fillCheck
+		if check then
+			check()
+		end
+	end)
+end
+
 local function redraw()
 	local p = parts
 	if p == nil then
@@ -581,18 +605,14 @@ local function redraw()
 	end
 
 	local camera = Workspace.CurrentCamera
-	if not short and camera and LiveFlags.isOn(Window.BIG_FLAG) then
-		-- (windowBig, issue 2838) the rows take a tall screen's spare height: bigger tiles, pictures and room (less
-		-- the winter scene's height while it shows)
-		local scene = if festive and camera.ViewportSize.Y >= SCENE_MIN_H
-			then s.scene + s.gap
-			else 0
-		local spare = camera.ViewportSize.Y / scale - FILL_FROM - FILL_KEEP - scene
-		local grow = math.clamp(math.floor(spare / 3), 0, FILL_MOST)
+	local grow = if LiveFlags.isOn(Window.BIG_FLAG) and not tiny then fillGrow else 0
+	if grow > 0 then
+		-- (windowBig, issues 2838 and 2861) the rows take the room's spare height: bigger tiles, pictures and room
 		s.tileH += grow
 		s.tileW += math.floor(grow / 2)
-		s.pic += math.floor(grow * 0.6)
+		s.pic += math.floor(grow * (if short then 0.4 else 0.6))
 	end
+	drawnGrow = grow
 
 	-- the foot's two buttons: the paid track's, and Claim all. On a short screen they sit in the head row instead,
 	-- so the window is one row shorter and stays on a small phone's screen.
@@ -795,6 +815,7 @@ local function redraw()
 		end
 		focused = false -- back on the track, it scrolls to its level again
 		growTaps()
+		queueFill()
 		return
 	end
 	local canvas = #columns * step + s.gap
@@ -810,6 +831,43 @@ local function redraw()
 		p.track.CanvasPosition = Vector2.new(math.clamp(at, 0, math.max(0, canvas - view)), 0)
 	end
 	growTaps()
+	queueFill()
+end
+
+-- (windowBig, issue 2861) The room under the top bar left by the drawn card goes to its two rows: each tile grows by
+-- half of it (less FILL_SPARE), up to FILL_MOST. The card's height less the grow it was drawn with does not depend
+-- on the grow, so one more draw settles it.
+fillCheck = function()
+	local p = parts
+	local camera = Workspace.CurrentCamera
+	if
+		p == nil
+		or camera == nil
+		or not p.window.layer.Visible
+		or not LiveFlags.isOn(Window.BIG_FLAG)
+	then
+		return
+	end
+	local scale = p.window.scale.Scale
+	-- the room at the scale the window asks for, not the one it was drawn at: a card that had to shrink measures more
+	-- room at its smaller scale, which would only grow it more
+	local asked, _, tiny = Kit.screenScale()
+	if scale <= 0 or tiny or fillTries >= FILL_TRIES then
+		return
+	end
+	local inset = GuiService:GetGuiInset().Y
+	local room = (camera.ViewportSize.Y - inset - FILL_EDGE) / asked - FILL_SPARE
+	-- the card less its track, both as last laid out (they may lag the last draw together), plus the track as drawn
+	-- without the grow
+	local base = (p.window.card.AbsoluteSize.Y - p.middle.AbsoluteSize.Y) / scale
+		+ p.middle.Size.Y.Offset
+		- 2 * drawnGrow
+	local want = math.clamp(math.floor((room - base) / 2), 0, FILL_MOST)
+	if math.abs(want - drawnGrow) >= 2 then
+		fillTries += 1
+		fillGrow = want
+		redraw()
+	end
 end
 
 function CatPassWindow.set(newState: CatPassRules.State?, price: number?, chances: boolean)
@@ -866,6 +924,7 @@ function CatPassWindow.build(root: Instance): Frame
 		if window.layer.Visible then
 			focused = false
 			wardrobe = false
+			fillTries = 0
 			redraw()
 		end
 	end)
@@ -1037,6 +1096,19 @@ function CatPassWindow.build(root: Instance): Frame
 		camera:GetPropertyChangedSignal("ViewportSize"):Connect(redraw)
 	end
 	window.scale:GetPropertyChangedSignal("Scale"):Connect(growTaps)
+	window.card:GetPropertyChangedSignal("AbsoluteSize"):Connect(queueFill) -- (issue 2861) measured once laid out
+	-- (issue 2861) a window drawn before its layer had a size (its first open) is drawn again once it has one, so the
+	-- first tap never finds it wider
+	local laidWidth = window.layer.AbsoluteSize.X
+	window.layer:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
+		local now = window.layer.AbsoluteSize.X
+		if math.abs(now - laidWidth) > 0.01 then
+			laidWidth = now
+			if window.layer.Visible then
+				redraw()
+			end
+		end
+	end)
 	redraw()
 	return window.layer
 end
