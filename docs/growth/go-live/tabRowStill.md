@@ -1,0 +1,1 @@
+- `tabRowStill` (issue 2763): needs windowFit and windowCentre on live, and a look on dev on a phone and an iPad: open Upgrade, tap Supplies and back; Settings and Profile; Play gifts and Free cat; Quests' Today, This week and Awards. The tab row stays put and Quests keeps one height. Client only, takes effect on the next server.

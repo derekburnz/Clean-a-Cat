@@ -645,6 +645,16 @@ function UI.init()
 	WindowKit.coinText = HUD.coinAmount
 	-- (windowFit, issue 2310) a tab keeps its group's place
 	WindowKit.groupOf = require(script:WaitForChild("WindowTabs")).lead
+	-- (tabRowStill, issue 2763) the tabs a group shows now: they share one top edge
+	WindowKit.membersOf = function(lead: string): { string }
+		local shown = {}
+		for _, tab in require(script:WaitForChild("WindowTabs")).tabsOf(lead) do
+			if tab.shown() then
+				table.insert(shown, tab.window)
+			end
+		end
+		return shown
+	end
 	local coinAmount = HUD.coinAmount()
 	if coinAmount then
 		coinAmount:GetPropertyChangedSignal("Text"):Connect(WindowKit.coinsChanged)

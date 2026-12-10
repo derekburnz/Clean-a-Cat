@@ -86,6 +86,13 @@ Window.ROOM_FLAG = "windowRoom"
 -- under the top bar. The tabs of one group still keep each other's scale, but no longer the top edge of the one
 -- before, which could hold a shorter window low.
 Window.CENTRE_FLAG = "windowCentre"
+-- Switch tabRowStill (issue 2763, QA round 2: the tab row jumped 30 px on phones and 93 px on an iPad from Upgrade to
+-- Supplies, Settings to Profile and Play gifts to Free cat): with windowCentre on, the tabs of one group share one top
+-- edge, the one that centres the group's tallest tab (heights read from the group's other windows and remembered from
+-- each placement), so a tab tap never moves the tab row in the band. A shorter tab hangs from that edge; a scrolling
+-- list in it may grow (windowBig) down to the tallest tab's bottom edge, never past it.
+Window.STILL_FLAG = "tabRowStill"
+Window.TALLEST_ATTR = "TallestTab" -- (tabRowStill) a ScrollingFrame's attribute: its tallest tab's rows, design px
 -- Switch tapOutClose (issue 2533, Derek: "make it close if someone clicks somewhere outside of the menu not just the X
 -- as good qol improvements"; it replaces the old rule that only the X closes a window): a tap on the dim around a
 -- window closes it, as its X does. A window whose X is hidden (a roll in progress) stays. Taps on the card itself
@@ -122,8 +129,14 @@ local SPEND: { [string]: boolean } = {
 -- (windowFit) the tab group a window belongs to (UI sets it from WindowTabs), and the last placement in each group:
 -- its scale, its card's top edge (screen px) and until when a tab's window may take it (os.clock)
 Window.groupOf = nil :: ((name: string) -> string?)?
-local groupPlace: { [string]: { scale: number, top: number, keep: number } } = {}
+local groupPlace: { [string]: { scale: number, top: number, keep: number, name: string? } } = {}
 local GROUP_KEEP = 1 -- seconds after a group's window closes that the next one of the group keeps its place
+-- (tabRowStill) the group's windows by name (from Window.fit), the tabs a group shows now (UI sets it from
+-- WindowTabs) and each window's last card height in design px
+Window.membersOf = nil :: ((group: string) -> { string })?
+local byName: { [string]: Window } = {}
+local cardHeight: { [string]: number } = {}
+local placedTop: { [string]: number } = {} -- (tabRowStill) each window's card top edge, screen px, as last placed
 local EDGE = 2 -- real px kept clear above and below a window that had to shrink
 local MIN_FIT = 0.8 -- a tall window shrinks to at most this share of its size
 local TINY_BAND, TINY_TITLE, TINY_BADGE = 46, 28, 68 -- design px: the band on a very short screen (Kit.screenScale)
@@ -340,6 +353,12 @@ local function stretch(w: Window, room: number): boolean
 				if layout and pad then
 					need += pad.PaddingTop.Offset + pad.PaddingBottom.Offset
 				end
+				-- (tabRowStill) a list whose window has tabs may say the design height its tallest tab needs, so every
+				-- tab grows it alike and the window keeps one height
+				local tallest = list:GetAttribute(Window.TALLEST_ATTR)
+				if type(tallest) == "number" and LiveFlags.isOn(Window.STILL_FLAG) then
+					need = math.max(need, tallest)
+				end
 				local hidden = need - list.AbsoluteWindowSize.Y / scale
 				if hidden > bestHidden then
 					best = list
@@ -359,6 +378,25 @@ local function stretch(w: Window, room: number): boolean
 	end
 	list.Size = UDim2.new(size.X.Scale, size.X.Offset, 0, size.Y.Offset + grow)
 	return true
+end
+
+-- (tabRowStill) The design height of the tallest card among `group`'s tabs (`name`'s own is `own`: the last height
+-- each other tab was placed at, or, for one not placed yet, its card as drawn now) and the tallest one's name.
+local function groupTallest(group: string, name: string, own: number): (number, string)
+	cardHeight[name] = own
+	local tallest, tallName = own, name
+	local members = Window.membersOf
+	for _, other in if members then members(group) else {} do
+		local h: number? = cardHeight[other]
+		local sibling = byName[other]
+		if h == nil and sibling and sibling.scale.Scale > 0 and sibling.card.AbsoluteSize.Y > 0 then
+			h = sibling.card.AbsoluteSize.Y / sibling.scale.Scale
+		end
+		if h and h > tallest + 0.5 then
+			tallest, tallName = h, other
+		end
+	end
+	return tallest, tallName
 end
 
 -- Shrinks and lifts `w` when its card is taller than the room under the top bar; otherwise as Window.fit asked.
@@ -423,20 +461,46 @@ local function keepOnScreen(w: Window)
 	if not tucked and (want.width / 2 + 20) * scale + EDGE > w.layer.AbsoluteSize.X / 2 then
 		tucked = true
 	end
+	local pinnedBottom: number? = nil -- (tabRowStill) screen px a group tab's list may grow down to
 	if fitOn then
 		cover = w.layer.Visible and Window.cover ~= nil
 		local groupFn = Window.groupOf
 		local group = if groupFn then groupFn(w.layer.Name) else nil
 		local held = if group then groupPlace[group] else nil
 		if group and w.layer.Visible then
-			if
-				held
-				and (held.keep < 0 or os.clock() < held.keep)
-				and LiveFlags.isOn(Window.CENTRE_FLAG)
-			then
+			local fresh = held and (held.keep < 0 or os.clock() < held.keep)
+			if LiveFlags.isOn(Window.CENTRE_FLAG) and LiveFlags.isOn(Window.STILL_FLAG) then
+				-- (tabRowStill) the same scale as the tab before, never larger than fits; the card's top edge where it
+				-- centres the group's tallest tab, raised only as far as this card must to stay on the screen
+				-- (a window's own later passes, a list growing, are free to fit again)
+				if held and fresh and held.name ~= w.layer.Name then
+					scale = math.min(scale, held.scale)
+				end
+				local ownH = designH - overhangNow
+				local cardH = ownH * scale
+				local tallest, tallName = groupTallest(group, w.layer.Name, ownH)
+				local tallH = tallest * scale
+				-- where the tallest tab sits (in the middle, else raised to fit, as it was last placed), then this card
+				-- at its top edge; the X tucks into the card's corner where it has no room above it
+				local floor = top + (if tucked then 0 else overhangNow * scale)
+				local tallTop = placedTop[tallName]
+				if tallName == w.layer.Name or tallTop == nil then
+					tallTop = math.max(math.min(layerTop + layerH / 2 - tallH / 2, bottom - tallH), floor)
+				end
+				local cardTop = math.min(tallTop :: number, bottom - cardH)
+				if cardTop < floor - 0.5 then
+					tucked = true
+				end
+				cardTop = math.max(cardTop, top)
+				placedTop[w.layer.Name] = cardTop
+				shift = (cardTop + cardH / 2 - (layerTop + layerH / 2)) / scale
+				if cardH < tallH - 0.5 then
+					pinnedBottom = cardTop + tallH
+				end
+			elseif held and fresh and LiveFlags.isOn(Window.CENTRE_FLAG) then
 				-- (windowCentre) the same scale as the tab before, never larger than fits, in the middle as placed
 				scale = math.min(scale, held.scale)
-			elseif held and (held.keep < 0 or os.clock() < held.keep) then
+			elseif held and fresh then
 				-- the tab just before had this place: the same scale (never larger than fits), the same top edge
 				-- while the card still fits under it, else raised only as far as it must
 				scale = math.min(scale, held.scale)
@@ -450,6 +514,7 @@ local function keepOnScreen(w: Window)
 				scale = scale,
 				top = layerTop + layerH / 2 + shift * scale - cardH / 2,
 				keep = -1, -- open: held until it closes
+				name = w.layer.Name,
 			}
 		elseif group and held and held.keep < 0 then
 			held.keep = os.clock() + GROUP_KEEP
@@ -471,6 +536,10 @@ local function keepOnScreen(w: Window)
 		local above = cardTop - (if tucked then 0 else overhangNow * scale) - top - BIG_EDGE
 		local below = bottom - (cardTop + cardH) - BIG_EDGE
 		local room = math.floor(2 * math.min(above, below) / scale)
+		if pinnedBottom then
+			-- (tabRowStill) the top edge stays: the card grows down, to the group's tallest tab's bottom at most
+			room = math.floor(math.min(below, pinnedBottom - (cardTop + cardH)) / scale)
+		end
 		if room >= 2 then
 			-- no return here: a list in the shorter of two columns can grow without the card growing, and then no
 			-- new size runs this again, so the X, the scale and the coin pill are placed in this pass as well
@@ -745,6 +814,7 @@ function Window.fit(
 	w.card.Size = UDim2.fromOffset(width, 0)
 	w.card.Position = UDim2.new(0.5, 0, 0.5, shift or TOPBAR_SHIFT)
 	asked[w.card] = { scale = scale, shift = shift or TOPBAR_SHIFT, width = width }
+	byName[w.layer.Name] = w
 	w.band.Size = UDim2.new(1, 0, 0, band)
 	w.title.TextSize = title
 	if LiveFlags.isOn(Window.CLEAR_FLAG) then
