@@ -395,38 +395,113 @@ def _glass(b):
                    (c - a - 0.02, 0.3, WINDOW_TOP - WINDOW_SEAT + 0.04), "glass", bevel=False)
 
 
-def _roof(b):
+def roof_numbers():
+    """(middle x, middle y, width, depth, the slab's underside z) of the flat roof in the current plot layout."""
     x0, x1 = ROOM_X
     y0, y1 = ROOM_Y
     w, d = x1 - x0 + 2 * WALL_T + 1.0, y1 - y0 + 2 * WALL_T + 1.0
-    z = FLOOR + WALL_H - 0.03
-    b.box_base(((x0 + x1) / 2, (y0 + y1) / 2, z), (w, d, 0.8), "spa_mint", bevel=False)
+    return (x0 + x1) / 2, (y0 + y1) / 2, w, d, FLOOR + WALL_H - 0.03
+
+
+GABLE_IN = (7.0, 1.2)             # how far inside the flat roof's side edges the gable ends stand (clear of the
+#                                   Snowy Roof look's drifts, xmas.build_snowy_roof), and its feet inside the front
+#                                   and back edges (0.6 behind the parapet)
+GABLE_PITCH = 0.34                # its rise over half its depth: steep enough that the upper half of the front slope
+#                                   shows over a tier 1 or 2 parapet from the street, a tier 3 fascia hides it
+GABLE_SINK = 0.09                 # its foot this far into the flat roof's top (the Snowy Roof slab starts 0.05 in)
+
+
+def gable():
+    """The gable roof on top of the flat roof (Derek, 2026-12-10, #2797: "no top"): (middle x, ridge y, width, depth,
+    foot z, rise). The ridge runs along the street, so from the front a mint slope rises behind the parapet."""
+    cx, cy, w, d, z = roof_numbers()
+    W, D = w - 2 * GABLE_IN[0], d - 2 * GABLE_IN[1]
+    return cx, cy, W, D, z + 0.8 - GABLE_SINK, GABLE_PITCH * D / 2
+
+
+def _gable(b):
+    """Two mint wedges back to back (the back one 0.04 narrower each end and 0.02 lower, so no two faces share a
+    plane), each 0.15 past the ridge, an offwhite cap along the ridge and an offwhite eave rail along each foot."""
+    cx, cy, W, D, base, rise = gable()
+    half = D / 2 + 0.15
+    for k, s in enumerate((-1, 1)):                    # the front slope (-Y), then the back one
+        foot = base - 0.02 * k
+        h = rise * half / (D / 2) + 0.02 * k
+        b.wedge((cx, cy + s * (D / 2 - half / 2), foot + h / 2), (W - 0.08 * k, half, h), "spa_mint", bevel=False,
+                rot=None if s < 0 else (math.pi, "Z"))
+        b.box((cx, cy + s * (D / 2 - 0.14), base + 0.1 + 0.02 * k), (W + 0.24 + 0.06 * k, 0.5, 0.34), "offwhite",
+              bevel=False)
+    b.box((cx, cy, base + rise + 0.02), (W + 0.3, 1.0, 0.42), "offwhite", bevel=False)
+
+
+def _roof(b):
+    cx, cy, w, d, z = roof_numbers()
+    b.box_base((cx, cy, z), (w, d, 0.8), "spa_mint", bevel=False)
     # a cream parapet round the edge, standing on the roof: front and back full width, the sides between them
-    cy = (y0 + y1) / 2
     for y in (cy - d / 2 + 0.3, cy + d / 2 - 0.3):
-        b.box_base(((x0 + x1) / 2, y, z + 0.78), (w + 0.04, 0.6, 1.0), "spa_cream", bevel=False)
-    for x in (-w / 2 + 0.3, w / 2 - 0.3):
+        b.box_base((cx, y, z + 0.78), (w + 0.04, 0.6, 1.0), "spa_cream", bevel=False)
+    for x in (cx - w / 2 + 0.3, cx + w / 2 - 0.3):
         b.box_base((x, cy, z + 0.77), (0.6, d - 1.18, 0.98), "spa_cream", bevel=False)
+    _gable(b)
+
+
+AWNING_OUT, AWNING_TILT = 2.4, 28.0      # how far an awning reaches out from the wall, and its slope in degrees
+AWNING_OVER = 1.5                 # its top on the wall, over the window's opening
+AWNING_DROP = 0.6                 # its hanging front flap
+AWNING_T = (0.2, 0.26)            # the stripes' thickness, mint and white taking turns
+SIGN_GAP = 5.85                   # no awning within this of the entrance's middle: the Spa Sign hangs there
+
+
+def awnings():
+    """One striped awning over each glazed window (Derek, 2026-12-10, #2797: the long flat runs "look a little
+    off"): (from x, to x, top z over the floor) in the current layout. 0.4 past the window each side, never in front
+    of the Spa Sign over the entrance (#1988) and under the front cornice."""
+    cx = (ENTRANCE[0] + ENTRANCE[1]) / 2
+    out = []
+    wins = [(WINDOW[0], WINDOW[1], WINDOW_TOP)] + ([(DISPLAY[0], DISPLAY[1], DISPLAY_TOP)] if DISPLAY else [])
+    for a, c, top in wins:
+        a, c = a - 0.4, c + 0.4
+        if c > cx - SIGN_GAP and a < cx:
+            c = cx - SIGN_GAP
+        if a < cx + SIGN_GAP and c > cx:
+            a = cx + SIGN_GAP
+        out.append((a, c, min(top + AWNING_OVER, CORNICE[0][0] - 0.3)))
+    return out
+
+
+def awning_frame(top):
+    """(the wall's outer face y, the slope's rotation, its middle (y, z), its length, its outer edge (y, z)) for an
+    awning whose top meets the wall at `top` over the floor."""
+    yw = ROOM_Y[0] - WALL_T
+    t = math.radians(AWNING_TILT)
+    run = AWNING_OUT / math.cos(t)
+    drop = AWNING_OUT * math.tan(t)
+    z = FLOOR + top
+    return (yw, Matrix.Rotation(t, 3, "X"), (yw - AWNING_OUT / 2, z - drop / 2), run, (yw - AWNING_OUT, z - drop))
 
 
 def _canopy(b):
-    """A striped awning over the shop front, out over the apron, in two runs with a gap over the entrance: the Spa
-    Sign hangs on the wall there (SpotDoorSign), under where the awning's lip was, and the play camera looks down
-    from above, so the lip hid the game's name (Derek, 2026-12-07, #1988)."""
-    x0, x1 = ROOM_X
-    y = ROOM_Y[0] - WALL_T
-    cx = (ENTRANCE[0] + ENTRANCE[1]) / 2
-    gap = 5.8                                          # the sign is 10.6 wide with a 0.16 frame: 0.34 clear each side
+    """A striped fabric awning over each window: the sloped cloth in stripes about 1.6 wide, a straight flap of the
+    same stripes hanging from its front edge, a mint cheek closing each end (a wedge whose slope is the cloth's middle
+    line) and a white rail where it meets the wall."""
     k = 0
-    for a, c in ((x0 - WALL_T, cx - gap), (cx + gap, x1 + WALL_T)):
-        n = max(1, round((c - a) / 3.17))              # stripes about 3.2 wide
+    for a, c, top in awnings():
+        yw, rot, (ym, zm), run, (yo, zo) = awning_frame(top)
+        n = max(2, round((c - a) / 1.6))
         w = (c - a) / n
         for i in range(n):
             x = a + w * (i + 0.5)
-            rot = Matrix.Rotation(math.radians(18), 3, "X")      # the outer edge lower
-            b.box((x, y - 1.6, FLOOR + 10.6), (w + 0.01 * (k % 2), 3.4, 0.25 + 0.08 * (k % 2)),
-                  "spa_mint" if k % 2 else "offwhite", bevel=False, rot=rot)
+            sw = "spa_mint" if k % 2 else "offwhite"
+            grow = 0.06 * (k % 2)                      # a mint stripe reaches 0.03 under each white one
+            b.box((x, ym, zm), (w + grow, run, AWNING_T[k % 2]), sw, bevel=False, rot=rot)
+            b.box((x, yo - 0.03 - 0.02 * (k % 2), zo - AWNING_DROP / 2 + 0.06),
+                  (w + grow - 0.04, 0.12 + 0.04 * (k % 2), AWNING_DROP + 0.04 * (k % 2)), sw, bevel=False)
             k += 1
+        for x in (a + 0.1, c - 0.1):                   # the cheeks, 0.03 inside the cloth's ends
+            deep = AWNING_OUT + 0.05                   # its back 0.05 into the wall
+            h = deep * math.tan(math.radians(AWNING_TILT))
+            b.wedge((x, yw + 0.05 - deep / 2, zo + h / 2), (0.14, deep, h), "spa_mint", bevel=False)
+        b.box((((a + c) / 2), yw - 0.12, FLOOR + top + 0.06), (c - a + 0.24, 0.3, 0.3), "offwhite", bevel=False)
 
 
 def _yard(b):
@@ -831,6 +906,14 @@ def _facade(b):
     for k, (za, zb, o) in enumerate(CORNICE):
         w = x1 - x0 + 2 * t + 0.2 + 0.16 * k
         b.box_base(((x0 + x1) / 2, yw - (o - 0.05) / 2, F + za), (w, o + 0.05, zb - za), "offwhite", bevel=False)
+    # and down both sides to the back corner (#2797: the roof's edge was finished on the front only): out a little
+    # less than in front, 0.02 lower and higher, starting 0.04 behind the front steps' faces, whose ends they hide
+    yb = ROOM_Y[1] + t - 0.03                         # 0.03 short of the back wall's face
+    for k, (za, zb, o) in enumerate(CORNICE):
+        for s, xw in ((-1, x0 - t), (1, x1 + t)):
+            ya, yk, sink = yw - o + 0.04, yb - 0.03 * k, 0.05 + 0.03 * k     # each step its own back and end
+            b.box_base((xw + s * (o - 0.04 - sink) / 2, (ya + yk) / 2, F + za - 0.02), (o - 0.04 + sink, yk - ya,
+                       zb - za + 0.04), "offwhite", bevel=False)
     for x in (x0 - 0.35, x1 + 0.35):
         b.box_base((x, yw - (0.22 - 0.05) / 2, F - 0.04), (0.8, 0.27, 11.54), "offwhite", bevel=False)
     # a white sill under each glazed window, under its mint frame's bottom rail and further out than it
@@ -981,12 +1064,14 @@ def _show_outside_glow(b):
         b.box((x, PLOT_Y[0] + 1.6, FLOOR + 7.6), (0.6, 0.6, 0.75), "lamp_warm", bevel=False)
 
 
-# Tier 3's marble front (#1989): a pearl fascia standing on the roof's front edge, taller over the entrance, with
-# gold caps, a pilaster at each front corner and a row of warm bulbs. It stands 0.14 out past the roof's own edge
-# and starts 1.3 over the Spa Sign's top, so it never covers the game's name from the play camera (#1988).
+# Tier 3's marble front (#1989): a pearl fascia on the roof's front edge with a gold cap, carried round both sides to
+# the roof's back edge (Derek, 2026-12-10, #2797: the raised middle over the entrance stuck up over the roofline with
+# its bulbs, and the band was on one side only), a pilaster at each front corner and one row of warm bulbs across
+# the front. It stands 0.14 out past the roof's own edge and starts 1.3 over the Spa Sign's top, so it never covers
+# the game's name from the play camera (#1988).
 FASCIA_Z = (11.9, 15.3)             # the fascia's bottom and top above the floor; the parapet's top is 13.75
-FASCIA_MID = (13.0, 17.2)           # the middle section over the entrance: its width and its top
 BULB_PITCH = 2.6
+BULB_Z = 12.75
 
 
 def _fascia_y():
@@ -997,16 +1082,21 @@ def _show_front3(b):
     F = FLOOR
     x0, x1 = ROOM_X[0] - WALL_T - 0.5, ROOM_X[1] + WALL_T + 0.5     # the roof's side edges
     ye = _fascia_y()
-    cx = (ENTRANCE[0] + ENTRANCE[1]) / 2
+    yb = ROOM_Y[1] + WALL_T + 0.5                      # the roof's back edge
     z0, z1 = FASCIA_Z
     w = x1 - x0 + 0.3
     # the fascia covers the roof's front face and the front parapet whole: 0.14 out in front, 0.2 behind it
     b.box_base(((x0 + x1) / 2, ye + 0.33, F + z0), (w, 0.94, z1 - z0), "pearl", bevel=False)
     b.box_base(((x0 + x1) / 2, ye + 0.33, F + z1 - 0.01), (w + 0.3, 1.2, 0.26), "gold_mid", bevel=False)
-    mw, mz = FASCIA_MID
-    b.box_base((cx, ye + 0.31, F + z0 + 0.3), (mw, 1.1, mz - z0 - 0.3), "pearl", bevel=False)
-    b.box_base((cx, ye + 0.31, F + mz - 0.01), (mw + 0.3, 1.36, 0.26), "gold_mid", bevel=False)
-    b.box_base((cx, ye - 0.27, F + z1 + 0.25), (mw - 2.4, 0.1, mz - z1 - 0.55), "spa_cream", bevel=False)   # a panel
+    # its returns down each side to the back edge: 0.25 out past the roof's side, 0.1 proud of the front band at the
+    # corner (whose ends stop inside them), and 0.02 lower, so no face lies in another's plane
+    for s, x in ((-1, x0), (1, x1)):
+        y0 = ye - 0.24
+        b.box_base((x + s * (0.25 - 0.89 / 2), (y0 + yb + 0.06) / 2, F + z0 - 0.02), (0.89, yb + 0.06 - y0, z1 - z0),
+                   "pearl", bevel=False)
+        y0 = ye - 0.4
+        b.box_base((x + s * (0.4 - 1.25 / 2), (y0 + yb + 0.1) / 2, F + z1 - 0.03), (1.25, yb + 0.1 - y0, 0.32),
+                   "gold_mid", bevel=False)
     # the pilasters: on the wall's face at each corner, from the apron up into the fascia, a foot and a head each
     yw = ROOM_Y[0] - WALL_T
     for x in (x0 + 1.25, x1 - 1.25):
@@ -1016,15 +1106,12 @@ def _show_front3(b):
 
 
 def _show_front3_glow(b):
-    """The marble front's bulbs (Neon), blocks sunk 0.12 into the fascia's face, none behind the middle section."""
+    """The marble front's bulbs (Neon): one row across the front, blocks sunk 0.04 into the fascia's face."""
     x0, x1 = ROOM_X[0] - WALL_T, ROOM_X[1] + WALL_T
-    cx = (ENTRANCE[0] + ENTRANCE[1]) / 2
     n = round((x1 - x0) / BULB_PITCH)
     for i in range(n):
         x = x0 + (x1 - x0) * (i + 0.5) / n
-        mid = abs(x - cx) < FASCIA_MID[0] / 2 + 0.4
-        b.box((x, _fascia_y() - 0.14 - (0.08 if mid else 0.0), FLOOR + (FASCIA_Z[1] + 0.6 if mid else 12.75)),
-              (0.5, 0.36, 0.5), "lamp_warm", bevel=False)
+        b.box((x, _fascia_y() - 0.14, FLOOR + BULB_Z), (0.5, 0.36, 0.5), "lamp_warm", bevel=False)
 
 
 LAMPS = ((-5.0, -2.0), (10.0, -1.0), (-10.0, 4.0))   # pendant lamps over the tub, the stations and the stray side

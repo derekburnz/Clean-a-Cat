@@ -395,6 +395,23 @@ def _roof_numbers():
     return (x0 + x1) / 2, (y0 + y1) / 2, w, d, z
 
 
+def _gable_snow(b):
+    """Snow on the gable roof's two slopes (`plot.gable`, #2797): a wedge on each, its slope 0.12 square off the
+    roof's, 0.1 wider each end, its foot buried in the flat roof's snow (top at the foot + 0.49) and its back just past
+    the ridge, under the ridge's white cap."""
+    cx, cy, W, D, base, rise = plot.gable()
+    slope = rise / (D / 2)
+    lift = 0.12 * math.sqrt(1 + slope * slope)         # 0.12 square off the slope, measured upright
+    for k, s in enumerate((-1, 1)):                    # the front slope (-Y), then the back one
+        foot = base + 0.13 + 0.02 * k
+        front = cy + s * (D / 2 - (foot - base - lift) / slope)     # where the snow's slope comes down to its foot
+        back = cy - s * (0.12 + 0.03 * k)
+        deep = abs(back - front)
+        h = slope * deep
+        b.wedge((cx, (front + back) / 2, foot + h / 2), (W + 0.2 - 0.06 * k, deep, h), SNOW, bevel=False,
+                rot=None if s < 0 else (math.pi, "Z"))
+
+
 def build_snowy_roof(mat, name):
     cx, cy, w, d, z = _roof_numbers()
     b = Builder()
@@ -410,6 +427,7 @@ def build_snowy_roof(mat, name):
             b.sphere((cx + sx * (w / 2 - 3.2), cy + sy * (d / 2 - 3.2), top + 0.3), 3.0, SNOW, segments=10, rings=5,
                      scale=(1.0, 1.0, 0.22))
         b.sphere((cx + sx * (w / 2 - 2.5), cy, top + 0.28), 2.4, SNOW, segments=10, rings=5, scale=(0.8, 1.6, 0.2))
+    _gable_snow(b)
     # a snow lip just behind the roof's front edge (a Tier 3 sign band covers it), icicles hanging from it
     b.box_base((cx, cy - d / 2 + 0.36, z - 0.14), (w - 0.4, 0.68, top + 0.2 - (z - 0.14)), SNOW, bevel=False)
     n = 22
