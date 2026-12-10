@@ -25,6 +25,8 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CrateShelfRules = require(Shared:WaitForChild("CrateShelfRules"))
 local CrateViewRules = require(Shared:WaitForChild("CrateViewRules"))
+local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+local MoreBelowRules = require(Shared:WaitForChild("MoreBelowRules"))
 
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
@@ -38,6 +40,9 @@ local SCREEN_MARGIN = 64 -- design px kept clear beside the window
 local MIN_TAP = 44 -- real px
 local CORNER = 14 -- design px: the card's rounding and its band's, no more than half the short band's height
 local EDGE = 7 -- design px kept clear round the cards inside the row, so their outlines are never cut
+-- (edgeRoom, issue 2764) design px more at each side of the row: on Studio's iPhone 14 the last card (the Royal Crate)
+-- sat on the window's edge
+local SIDE_ROOM = 8
 local PER_ROW = 5 -- pets on a line of the card
 local GREEN_TOP, GREEN_BOTTOM = Color3.fromHex("7BE85A"), Color3.fromHex("3DBF3F")
 local BLUE_TOP, BLUE_BOTTOM = Color3.fromHex("8FD8FF"), Color3.fromHex("4FB3F0")
@@ -386,6 +391,7 @@ function CrateShelf.refresh()
 		s.cardBand, s.does, s.tile, s.gap, s.bar = 28, 19, 29, 3, 6
 	end
 	s.button = math.max(s.button, math.ceil(MIN_TAP / scale))
+	local side = EDGE + (if LiveFlags.isOn(MoreBelowRules.FLAG) then SIDE_ROOM else 0) -- design px at each side
 	local camera = Workspace.CurrentCamera
 	-- the layer's width, not the camera's: a notch phone held sideways keeps its sides out of the safe area
 	local wide = w.layer.AbsoluteSize.X
@@ -394,18 +400,18 @@ function CrateShelf.refresh()
 	end
 	local screen = wide / scale
 	-- as wide as the cards need, never wider than the screen; the row scrolls sideways past that
-	local want = #cards * s.cardW + math.max(#cards - 1, 0) * s.cardGap + 2 * s.pad + 2 * EDGE
+	local want = #cards * s.cardW + math.max(#cards - 1, 0) * s.cardGap + 2 * s.pad + 2 * side
 	s.width =
-		math.min(math.max(want, s.cardW + 2 * s.pad + 2 * EDGE), s.width, screen - SCREEN_MARGIN)
+		math.min(math.max(want, s.cardW + 2 * s.pad + 2 * side), s.width, screen - SCREEN_MARGIN)
 	-- (issue 2712) the cards narrow a little so every one fits the window where it can: a card cut at the window's
 	-- edge looked broken on a phone held sideways. Where they cannot all fit they keep their size and the row scrolls
 	-- under a clear bar.
 	local n = math.max(#cards, 1)
-	local fitW = math.floor((s.width - 2 * s.pad - 2 * EDGE - (n - 1) * s.cardGap) / n)
+	local fitW = math.floor((s.width - 2 * s.pad - 2 * side - (n - 1) * s.cardGap) / n)
 	if fitW < s.cardW and fitW >= s.minCard then
 		s.cardW = fitW
 	end
-	want = #cards * s.cardW + math.max(#cards - 1, 0) * s.cardGap + 2 * s.pad + 2 * EDGE
+	want = #cards * s.cardW + math.max(#cards - 1, 0) * s.cardGap + 2 * s.pad + 2 * side
 	Window.fit(w, s.width, s.band, s.title, s.badge)
 	for _, child in holder:GetChildren() do
 		if child:IsA("GuiObject") then
@@ -441,6 +447,12 @@ function CrateShelf.refresh()
 	scroll.AutomaticCanvasSize = Enum.AutomaticSize.X
 	scroll.CanvasSize = UDim2.new()
 	scroll.Size = UDim2.new(1, 0, 0, height + 2 * EDGE + s.bar + 2)
+	if side > EDGE and want > s.width then
+		-- (edgeRoom) a canvas as wide as the cards and both side rooms, so the last card keeps its room when the row
+		-- is scrolled to its end too
+		scroll.AutomaticCanvasSize = Enum.AutomaticSize.None
+		scroll.CanvasSize = UDim2.fromOffset(want - 2 * s.pad, 0)
+	end
 	scroll.Parent = holder
 	local row = list(scroll, true, s.cardGap)
 	row.HorizontalAlignment = if want <= s.width
@@ -449,7 +461,7 @@ function CrateShelf.refresh()
 	row.VerticalAlignment = Enum.VerticalAlignment.Top
 	local inset = Instance.new("UIPadding")
 	inset.PaddingTop, inset.PaddingBottom = UDim.new(0, EDGE), UDim.new(0, EDGE)
-	inset.PaddingLeft, inset.PaddingRight = UDim.new(0, EDGE), UDim.new(0, EDGE)
+	inset.PaddingLeft, inset.PaddingRight = UDim.new(0, side), UDim.new(0, side)
 	inset.Parent = scroll
 	for index, card in cards do
 		drawCard(card, s, scroll, index, height)

@@ -31,6 +31,7 @@ local BuyGuard = require(script.Parent:WaitForChild("BuyGuard"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
 local LockLook = require(script.Parent:WaitForChild("LockLook"))
+local MoreBelow = require(script.Parent:WaitForChild("MoreBelow"))
 local Window = require(script.Parent:WaitForChild("Window"))
 
 local CosmeticsWindow = {}
@@ -480,8 +481,10 @@ function CosmeticsWindow.refresh()
 	scroll.ScrollingDirection = Enum.ScrollingDirection.Y
 	scroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
 	scroll.CanvasSize = UDim2.new()
-	scroll.Size = UDim2.new(1, 0, 0, gridHeight(s, short, width, #(state.tiles[tab] or {})))
-	scroll.Parent = holder
+	-- the grid in a holder with the "more below" mark over its foot (switch edgeRoom, issue 2764: on an iPhone 14 the
+	-- Pet outfits list showed one row and no sign of more; off: the mark never shows)
+	local gridHolder = MoreBelow.wrap(scroll, "GridHolder", holder, 12)
+	gridHolder.Size = UDim2.new(1, 0, 0, gridHeight(s, short, width, #(state.tiles[tab] or {})))
 	local grid = box("Inside", scroll)
 	grid.AutomaticSize = Enum.AutomaticSize.Y
 	-- on a short screen at most SHORT_COLUMNS across, centred, so no tile reaches the thumbstick's corner
