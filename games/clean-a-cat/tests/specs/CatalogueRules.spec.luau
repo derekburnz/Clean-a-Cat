@@ -114,26 +114,29 @@ return function()
 			expect(later[1].model).to.equal("CleanACat_Build_Counter2")
 		end)
 
-		it("takes the wall counter's own tiers and spots with counterWall, and nothing else moves", function()
-			local stations = { PottedPlants = true, Counter1 = true, Counter3 = true }
-			local placed = CatalogueRules.placements(stations, all, nil, nil, true)
-			local counters = 0
-			for _, entry in placed do
-				if entry.model == "CleanACat_Build_CounterWall3" then
-					counters += 1
-					expect(entry.spot).to.equal("SpotCounterWall3")
-					expect(entry.key).to.equal("Counter3_SpotCounterWall3")
-				else
-					expect(entry.model).to.equal("CleanACat_Build_PottedPlant")
+		it(
+			"takes the wall counter's own tiers and spots with counterWall, and nothing else moves",
+			function()
+				local stations = { PottedPlants = true, Counter1 = true, Counter3 = true }
+				local placed = CatalogueRules.placements(stations, all, nil, nil, true)
+				local counters = 0
+				for _, entry in placed do
+					if entry.model == "CleanACat_Build_CounterWall3" then
+						counters += 1
+						expect(entry.spot).to.equal("SpotCounterWall3")
+						expect(entry.key).to.equal("Counter3_SpotCounterWall3")
+					else
+						expect(entry.model).to.equal("CleanACat_Build_PottedPlant")
+					end
+				end
+				expect(counters).to.equal(1)
+				expect(#placed).to.equal(4)
+				for id, place in CatalogueRules.WALL_PLACES do
+					expect(CatalogueRules.PLACES[id]).to.be.ok()
+					expect(place.model).never.to.equal(CatalogueRules.PLACES[id].model)
 				end
 			end
-			expect(counters).to.equal(1)
-			expect(#placed).to.equal(4)
-			for id, place in CatalogueRules.WALL_PLACES do
-				expect(CatalogueRules.PLACES[id]).to.be.ok()
-				expect(place.model).never.to.equal(CatalogueRules.PLACES[id].model)
-			end
-		end)
+		)
 
 		it("shows the Counter as one tier slot with its perk", function()
 			local rows = BuildViewRules.builds({}, {}, 0, ON)
@@ -382,9 +385,14 @@ return function()
 			expect(math.abs(most - CatalogueRules.PATIENCE_CAP) < 1e-9).to.equal(true) -- 15 + 10 + 10, capped at 30
 		end)
 
-		it("keeps the Garden, decor since the tip jar went, under the Cat Cafe Corner's price (issue 2400)", function()
-			expect(BuildRules.ITEMS.Garden.price < BuildRules.ITEMS.CafeCorner.price).to.equal(true)
-		end)
+		it(
+			"keeps the Garden, decor since the tip jar went, under the Cat Cafe Corner's price (issue 2400)",
+			function()
+				expect(BuildRules.ITEMS.Garden.price < BuildRules.ITEMS.CafeCorner.price).to.equal(
+					true
+				)
+			end
+		)
 
 		-- (issue 2834, Derek 2026-12-10: "can remove sun deck from game not needed") the Rooftop Sun Deck is gone. A
 		-- save that built it, is building it or has it waiting for a tap still loads: the id is ignored, the other
@@ -407,17 +415,24 @@ return function()
 			})
 			local stations = { [gone] = true, CafeCorner = true, Counter2 = true }
 			local without = { CafeCorner = true, Counter2 = true }
-			expect(BuildRules.refillSeconds(stations, all)).to.equal(BuildRules.refillSeconds(without, all))
+			expect(BuildRules.refillSeconds(stations, all)).to.equal(
+				BuildRules.refillSeconds(without, all)
+			)
 			local tips, patience = BuildRules.cataloguePerks(stations, all)
 			local tipsWithout, patienceWithout = BuildRules.cataloguePerks(without, all)
 			expect(tips).to.equal(tipsWithout)
 			expect(patience).to.equal(patienceWithout)
-			expect(table.find(CatalogueRules.counted(stations, function(): boolean
-				return true
-			end), gone)).to.equal(nil)
+			expect(table.find(
+				CatalogueRules.counted(stations, function(): boolean
+					return true
+				end),
+				gone
+			)).to.equal(nil)
 			local coins = BuildRules.oldRefund(stations, {}, all)
 			expect(coins).to.equal(BuildRules.oldRefund(without, {}, all))
-			expect(BuildViewRules.oldBuilds(stations, all)).to.equal(BuildViewRules.oldBuilds(without, all))
+			expect(BuildViewRules.oldBuilds(stations, all)).to.equal(
+				BuildViewRules.oldBuilds(without, all)
+			)
 			for _, row in BuildViewRules.builds({}, stations, 0, all) do
 				expect(row.id ~= gone).to.equal(true)
 			end
@@ -425,7 +440,11 @@ return function()
 			local running = { item = gone, endsAt = 100 }
 			expect(BuildRules.cleanBuilds({ room = running }).room).to.equal(nil)
 			expect(BuildRules.isStranger("room", running)).to.equal(true)
-			local ok = BuildRules.canStart({ coins = 1e6, stations = stations, builds = {} }, "Counter3", all)
+			local ok = BuildRules.canStart(
+				{ coins = 1e6, stations = stations, builds = {} },
+				"Counter3",
+				all
+			)
 			expect(ok).to.equal(true)
 			-- a finished one waiting for a tap
 			expect(BuildReadyRules.clean({ [gone] = 50, Counter1 = 40 })[gone]).to.equal(nil)

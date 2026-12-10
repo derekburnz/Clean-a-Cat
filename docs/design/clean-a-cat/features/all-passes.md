@@ -20,7 +20,7 @@ Recommend **599 Robux**.
 Why 599: it sits under the two big passes together (Second Builder plus Extra Worker is 548, plus the sponge is 647), so a player who wants two or three big passes finds it the better buy, and it is still over half the full total, so single passes keep selling. It clears the Starter Pack (299) by a wide step, so the pack stays the first buy. Each future pass makes it a better deal for existing owners and new buyers. Derek sets the real price in Creator Hub; the card reads it back from Roblox, so any price he picks shows correctly.
 
 ## The saving shown is honest
-- "One by one" is the sum of Roblox's own current prices of the passes this player does not own yet and could buy one by one today (a coin rung counts only while its ladder switch sells it). Never the design's numbers, never a made up "was" price.
+- "One by one" is the sum of Roblox's own current prices of the passes this player does not own yet and could buy one by one today (a coin rung counts only while its ladder switch sells it). Never the design's numbers, never a made up "was" price. While the launch sale is on, each pass counts at its regular price (SaleRules.REGULAR_PASSES, the price it goes back to after the sale) and the tag says "vs regular prices" (issue 2858, Derek 2026-12-10: "show the offsale total savings for the every pass").
 - The saving is that sum minus Every Pass's price, in Robux and percent, percent rounded down.
 - When it saves nothing for this player (they own most passes already) the card is not drawn and the server refuses the prompt. Ownership changes the number, so a player who owns 2x Coins and Second Builder sees 636 one by one and saves 37.
 - A price Roblox has not given yet hides the card: no guessed number.

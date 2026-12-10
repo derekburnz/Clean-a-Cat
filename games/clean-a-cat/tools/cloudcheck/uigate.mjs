@@ -57,7 +57,8 @@ const tree = buildTree(path.join(gameRoot, 'default.project.json'));
 const worldSource = fs.readFileSync(path.join(here, 'world-shim.luau'), 'utf8');
 const uiSource = fs.readFileSync(path.join(here, 'ui-shim.luau'), 'utf8');
 const scenesSource = fs.readFileSync(path.join(here, 'uigate-scenes.luau'), 'utf8');
-const sceneFolder = path.join(here, 'uigate-scenes');
+// UIGATE_SCENE_DIR swaps in another folder of scene files (uigate-switch-test.mjs uses it for its probe files)
+const sceneFolder = process.env.UIGATE_SCENE_DIR ? path.resolve(process.env.UIGATE_SCENE_DIR) : path.join(here, 'uigate-scenes');
 const sceneFiles = fs.existsSync(sceneFolder)
   ? fs
       .readdirSync(sceneFolder)
@@ -131,10 +132,17 @@ async function runProfile(profile) {
   const scenes = lua.load(scenesSource, { name: 'uigate-scenes', environment: env }).call(ui)[0];
   // (issue 2246) one file per scene in uigate-scenes/, in name order, added after the whole list above
   const helpers = scenes.rawGet('helpers').call()[0];
+  const fileOf = new Map(); // scene name -> the scene file that added it (none for the scenes in uigate-scenes.luau)
   for (const [file, source] of sceneFiles) {
     const entry = lua.load(source, { name: file, environment: env }).call(helpers)[0];
+    const before = scenes.rawGet('names').toArray().length;
     scenes.rawGet('add').call(file, entry);
+    for (const name of scenes.rawGet('names').toArray().slice(before)) fileOf.set(String(name), file);
   }
+  // (issue 2855) Every switch as it stands before a scene file's first scene, put back after its last one, so a
+  // file that turns a switch on and leaves it on can no longer change the scene files after it. Scenes in one file
+  // still share their switches, in order, as the file wrote them.
+  const saveSwitches = lua.load(SAVE_SWITCHES, { name: 'uigate-save-switches', environment: env }).call()[0];
   const fn = (name) => ui.rawGet(name);
   const run = (f, settle) => fn('run').call(f, settle);
   const takeErrors = () => {
@@ -194,8 +202,21 @@ async function runProfile(profile) {
     const size = Math.ceil(names.length / shard.n);
     names = names.slice((shard.k - 1) * size, shard.k * size);
   }
+  let fileOpen = null;
+  let restore = null;
+  const leaveFile = () => {
+    if (restore) run(restore, 0);
+    restore = null;
+    fileOpen = null;
+  };
   for (const name of names) {
     if (args.scene && !args.scene.split(',').includes(name)) continue; // one scene, or several in list order: A,B,C
+    const file = fileOf.get(name) ?? null;
+    if (file !== fileOpen) {
+      leaveFile();
+      if (file) restore = saveSwitches.call()[0];
+      fileOpen = file;
+    }
     // a Lua closure, not a host function: a pcall under a JS callback fails in luau-rs ("invalid async callback
     // continuation"), and UI code may guard its first draw with one
     const open = lua.load('local open, name = ... return function() return open(name) end').call(scenes.rawGet('open'), name)[0];
@@ -207,8 +228,38 @@ async function runProfile(profile) {
     takeErrors();
     collect(lua, name);
   }
+  leaveFile();
   return results;
 }
+
+// Luau: returns a function that reads every switch (ReplicatedStorage's LiveFlag_ attributes, and the UIGatePin_ pins
+// of --devstate) and returns another that sets them back exactly, clearing any the file added.
+const SAVE_SWITCHES = `
+local storage = game:GetService("ReplicatedStorage")
+local function isSwitch(key)
+	return string.sub(key, 1, 9) == "LiveFlag_" or string.sub(key, 1, 10) == "UIGatePin_"
+end
+return function()
+	local saved = {}
+	for key, value in storage:GetAttributes() do
+		if isSwitch(key) then
+			saved[key] = value
+		end
+	end
+	return function()
+		for key in storage:GetAttributes() do
+			if isSwitch(key) and saved[key] == nil then
+				storage:SetAttribute(key, nil)
+			end
+		end
+		for key, value in saved do
+			if storage:GetAttribute(key) ~= value then
+				storage:SetAttribute(key, value)
+			end
+		end
+	end
+end
+`;
 
 const started = Date.now();
 const all = [];
