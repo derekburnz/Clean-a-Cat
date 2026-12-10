@@ -96,6 +96,9 @@ Window.STILL_FLAG = "tabRowStill"
 -- Play gifts to Free cat): the tabs of one group share one width too, the widest any of them asked Window.fit for, so
 -- every card of the group has the same left edge and the band's tab row never moves across.
 Window.WIDE_FLAG = "tabRowWide"
+-- Switch tabRowCalm (issue 2860, QA round 4): a heading resize while the window is being placed does not place it
+-- again inside itself (WindowTabs keeps a red "!" from widening its pill, the other half of the switch).
+Window.CALM_FLAG = "tabRowCalm"
 Window.TALLEST_ATTR = "TallestTab" -- (tabRowStill) a ScrollingFrame's attribute: its tallest tab's rows, design px
 -- Switch tapOutClose (issue 2533, Derek: "make it close if someone clicks somewhere outside of the menu not just the X
 -- as good qol improvements"; it replaces the old rule that only the X closes a window): a tap on the dim around a
@@ -878,10 +881,23 @@ function Window.new(name: string, title: string, badgeIcon: string, root: Instan
 		sink.Visible = LiveFlags.isOn(Window.TAP_OUT_FLAG)
 		keepOnScreen(w)
 	end)
+	local fromHeading = false -- (tabRowCalm) a heading resize placing the window now
 	heading:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
-		if covering == w then
-			keepOnScreen(w)
+		if covering ~= w then
+			return
 		end
+		if LiveFlags.isOn(Window.CALM_FLAG) then
+			-- (tabRowCalm, issue 2860) placing the window can resize the heading again, which fired this again in a
+			-- loop ("Maximum event re-entrancy depth exceeded"): a resize while placing waits for the next frame
+			if fromHeading then
+				return
+			end
+			fromHeading = true
+			keepOnScreen(w)
+			fromHeading = false
+			return
+		end
+		keepOnScreen(w)
 	end)
 	-- (windowRefit) The screen changed size while this window is open (a phone turned, a desktop window resized): the
 	-- scale it was fitted with belongs to the old screen, so the card could sit mostly off the new one until it was
