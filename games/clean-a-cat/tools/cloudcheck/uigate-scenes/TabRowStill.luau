@@ -1,0 +1,197 @@
+--!nocheck
+-- TabRowStill (issue 2763, switch tabRowStill): the windows of one tab group, opened in turn, keep their tab row (the
+-- title band) at one height on the screen, and Quests keeps its height from tab to tab with more daily quests than fit
+-- (windowBig grew the first tab's list and not the next one's: 22 px shorter on the iPad mini). Each scene opens the
+-- tabs in turn and fails (a script error) when a band moves more than half a pixel; a group whose windows this size or
+-- switch state does not have is left out.
+local h = ...
+
+-- the screen y of the open window `name`'s title band and its card's height, or nil
+local function band(name)
+	local gui = game:GetService("Players").LocalPlayer:FindFirstChildOfClass("PlayerGui")
+	for _, piece in gui:GetDescendants() do
+		if piece.Name == "Band" then
+			local layer = piece.Parent
+			while layer and layer.Name ~= name do
+				layer = layer.Parent
+			end
+			if layer and layer.Visible then
+				return piece.AbsolutePosition.Y, piece.Parent.Parent.AbsoluteSize.Y
+			end
+		end
+	end
+	return nil
+end
+
+local function still(steps)
+	h.flag("windowFit", true)
+	h.flag("windowCentre", true)
+	h.flag("windowBig", true)
+	h.flag("tabRowStill", true)
+	local seen = {}
+	for _, step in steps do
+		if step.tab then
+			h.UI.questTab(step.tab)
+		else
+			h.UI.open(step.open)
+		end
+		h.UIShim.advance(1)
+		local y, height = band(step.open or "Quests")
+		if y == nil then
+			return -- this size or state has no such window
+		end
+		table.insert(seen, { what = step.open or step.tab, y = y, height = height })
+	end
+	for _, s in seen do
+		local moved = math.abs(s.y - seen[1].y) > 0.5
+		local grew = steps[1].tab ~= nil and math.abs(s.height - seen[1].height) > 0.5
+		if moved or grew then
+			local parts = {}
+			for _, t in seen do
+				table.insert(parts, string.format("%s y %.1f h %.1f", t.what, t.y, t.height))
+			end
+			error("tabRowStill: the tab row moved: " .. table.concat(parts, ", "))
+		end
+	end
+end
+
+local function track(id, name, icon, count, target, stars, ready)
+	return {
+		id = id,
+		name = name,
+		icon = icon,
+		count = count,
+		target = target,
+		stars = stars,
+		tiers = 4,
+		reward = "100 coins",
+		ready = ready,
+	}
+end
+
+local AWARDS = {
+	tracks = {
+		track("wash", "Cat Washer", "Paw", 12, 50, 1, false),
+		track("bows", "Bow Master", "Bow", 3, 10, 0, false),
+		track("pets", "Pet Finder", "Gift", 20, 40, 1, false),
+		track("stars", "Perfectionist", "Star", 4, 10, 0, false),
+		track("coins", "Big Earner", "Coins", 1000, 1000, 0, true),
+	},
+	titles = {
+		{
+			id = "rookie",
+			name = "Rookie Washer",
+			icon = "Paw",
+			owned = true,
+			worn = true,
+			bonus = "Faster scrub",
+		},
+		{ id = "pro", name = "Pro Washer", icon = "Paw", owned = false, from = "Cat Washer" },
+	},
+}
+
+local function openQuests()
+	h.flag("quests", true)
+	h.flag("crateWindow", true)
+	h.flag("questTabs", true)
+	h.flag("dailyThree", true)
+	h.flag("crateRow", true)
+	h.flag("questPassAwards", true)
+	h.flag("passButton", true)
+	local QuestViewRules = h.UIShim.require("ReplicatedStorage.Shared.QuestViewRules")
+	h.UI.setQuests(
+		QuestViewRules.clean({
+			{
+				id = "wash5",
+				text = "Wash 5 customer cats",
+				goal = 5,
+				progress = 5,
+				coins = 50,
+				done = true,
+			},
+			{
+				id = "dirty2",
+				text = "Wash 2 cats at dirt level 3 or 4",
+				goal = 2,
+				progress = 1,
+				coins = 60,
+			},
+			{ id = "more1", text = "Wash 3 cats with bubbles", goal = 3, progress = 0, coins = 50 },
+			{ id = "more2", text = "Brush 4 cats", goal = 4, progress = 1, coins = 50 },
+			{ id = "stars3x4", text = "Get 3 stars 4 times", goal = 4, progress = 0, coins = 50 },
+			{
+				id = "wSpecial2",
+				text = "Wash 2 special visitors' cats",
+				goal = 2,
+				progress = 1,
+				coins = 300,
+				weekly = true,
+			},
+			{
+				id = "wDirt4x10",
+				text = "Wash 10 cats at dirt level 4",
+				goal = 10,
+				progress = 4,
+				coins = 300,
+				weekly = true,
+			},
+		}),
+		false,
+		true
+	)
+	h.UI.setAwards(AWARDS)
+	h.UI.open("Quests")
+end
+
+return {
+	scenes = {
+		{
+			"TabRowStillUpgrade",
+			function()
+				h.hud(true)
+				h.flag("shopOnly", true)
+				still({
+					{ open = "Build" },
+					{ open = "Supplies" },
+					{ open = "Build" },
+					{ open = "Supplies" },
+				})
+			end,
+		},
+		{
+			"TabRowStillSettings",
+			function()
+				h.hud(true)
+				still({ { open = "Settings" }, { open = "Profile" }, { open = "Settings" } })
+			end,
+		},
+		{
+			"TabRowStillGifts",
+			function()
+				h.hud(true)
+				-- the free cat's tab shows while the gift stand is lit and its pet not yet taken
+				local player = game:GetService("Players").LocalPlayer
+				player:SetAttribute("GiftLit", true)
+				player:SetAttribute("GiftClaimed", false)
+				still({ { open = "PlayGifts" }, { open = "Gift" }, { open = "PlayGifts" } })
+			end,
+		},
+		{
+			"TabRowStillQuests",
+			function()
+				h.hud(true)
+				openQuests()
+				h.UIShim.advance(1)
+				still({ { tab = "today" }, { tab = "week" }, { tab = "awards" }, { tab = "today" } })
+			end,
+		},
+	},
+	close = function()
+		local player = game:GetService("Players").LocalPlayer
+		player:SetAttribute("GiftLit", nil)
+		player:SetAttribute("GiftClaimed", nil)
+		h.UI.setAwards(nil)
+		h.flag("questPassAwards", false)
+		h.flag("passButton", false)
+	end,
+}

@@ -346,12 +346,15 @@ jobs:
   # (uigate.mjs, --sizes). The two sizes in dev's switch state (issue 1465: every switch dev has on at once) take
   # about twice as long as the others, so each has a machine to itself (issue 2745 added the shortest phone and the
   # iPad mini in that state, about 20 minutes each, side by side with the rest: the nightly run takes no longer).
+  # Time limit: 35 minutes, and 60 for the four dev-state machines (issue 2802). By 2026-12-10 those four took 32 to
+  # 35 minutes on their own (638 scenes; ipadminidev 2,047 s of gate alone), so two were cancelled at 35 and checked
+  # nothing. They cannot be split by scene (--shard above), so they get room to grow instead.
   ui:
     name: UI gate, ${{ matrix.machine.name }}
     needs: plan
     if: needs.plan.outputs.skip != 'true' && needs.plan.outputs.full == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: ${{ matrix.machine.minutes || 35 }}
     strategy:
       fail-fast: false # a finding on phones should not hide one on tablets
       matrix:
@@ -362,10 +365,10 @@ jobs:
           - { id: ipads, name: 'iPad mini and iPad', sizes: 'ipadmini,ipad43' }
           - { id: bigtablets, name: 'iPad Pro and Android tablet', sizes: 'ipadpro,tab1610' }
           - { id: small, name: 'Fire tablet and small phone', sizes: 'fire7,smallphone' }
-          - { id: phonedev, name: "phone in dev's switch state", sizes: 'phonedev' }
-          - { id: smallphonedev, name: "small phone in dev's switch state", sizes: 'smallphonedev' }
-          - { id: a06dev, name: "shortest phone in dev's switch state", sizes: 'a06dev' }
-          - { id: ipadminidev, name: "iPad mini in dev's switch state", sizes: 'ipadminidev' }
+          - { id: phonedev, name: "phone in dev's switch state", sizes: 'phonedev', minutes: 60 }
+          - { id: smallphonedev, name: "small phone in dev's switch state", sizes: 'smallphonedev', minutes: 60 }
+          - { id: a06dev, name: "shortest phone in dev's switch state", sizes: 'a06dev', minutes: 60 }
+          - { id: ipadminidev, name: "iPad mini in dev's switch state", sizes: 'ipadminidev', minutes: 60 }
           - { id: notchphone, name: 'phone with a notch', sizes: 'notchphone' }
           - { id: console, name: 'console on a TV', sizes: 'console' }
           # sizes-end

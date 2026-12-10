@@ -36,6 +36,7 @@ local LooksPackRules = require(Shared:WaitForChild("LooksPackRules"))
 local PassWearRules = require(Shared:WaitForChild("PassWearRules"))
 local SaveSchema = require(Shared:WaitForChild("SaveSchema"))
 local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
+local ThemeOutsideRules = require(Shared:WaitForChild("ThemeOutsideRules"))
 
 local AssetStashService = require(script.Parent:WaitForChild("AssetStashService"))
 local CounterGrowService = require(script.Parent:WaitForChild("CounterGrowService"))
@@ -43,6 +44,8 @@ local DataService = require(script.Parent:WaitForChild("DataService"))
 local NetService = require(script.Parent:WaitForChild("NetService"))
 local StationService = require(script.Parent:WaitForChild("StationService"))
 local Telemetry = require(script.Parent:WaitForChild("Telemetry"))
+
+local SpaOutside = require(script.Parent.Parent.Util.SpaOutside)
 
 local PassWearService = {}
 
@@ -72,6 +75,7 @@ local function clearTheme(player: Player)
 	local standing = themes[player]
 	themes[player] = nil
 	if standing then
+		SpaOutside.undress(standing) -- (outsideLooks) the plot's trim and bands get their own colours back
 		standing:Destroy()
 	end
 end
@@ -88,11 +92,13 @@ local function drawTheme(player: Player, item: string?)
 	-- (wallLooks) a built look's model is the build's: the walk-in room has its own
 	local model = CatalogueRules.modelFor(name :: string, SpaLayout.inside())
 	local standing = themes[player]
+	local outside = LiveFlags.isOn(ThemeOutsideRules.FLAG)
 	if
 		standing
 		and standing.Parent == plot
 		and standing:GetAttribute("PassThemeId") == item
 		and standing:GetAttribute("PassThemeModel") == model
+		and standing:GetAttribute("PassThemeOutside") == outside
 	then
 		return -- the same theme already stands in this plot
 	end
@@ -135,6 +141,7 @@ local function drawTheme(player: Player, item: string?)
 	clone.Name = PassWearRules.THEME_MODEL
 	clone:SetAttribute("PassThemeId", item)
 	clone:SetAttribute("PassThemeModel", model)
+	clone:SetAttribute("PassThemeOutside", outside)
 	for _, part in clone:GetDescendants() do
 		if part:IsA("BasePart") then
 			local base = part :: BasePart
@@ -147,6 +154,10 @@ local function drawTheme(player: Player, item: string?)
 	clone:PivotTo(at)
 	clone.Parent = plot
 	themes[player] = clone
+	-- (switch outsideLooks, issue 2798) a wall look dresses the spa's outside too: skins in the theme, trim recoloured
+	if outside then
+		SpaOutside.dress(plot, clone, item)
+	end
 	if wallTwin then
 		CounterGrowService.refresh(player) -- its fronts of places not bought yet go away with those places
 	end
@@ -302,6 +313,7 @@ function PassWearService.Start()
 			CollectionRules.FLAG,
 			PassWearRules.KEPT_FLAG,
 			PassWearRules.BUILT_FLAG,
+			ThemeOutsideRules.FLAG,
 		}
 	do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)

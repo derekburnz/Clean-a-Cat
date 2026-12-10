@@ -59,6 +59,7 @@ local MEASURE_SLACK = 1.08
 -- 667 x 375, issue 2483: "Upgrades" 75 px against 65), so the tabs' fit is judged with this on top
 local TAB_WORD_SLACK = 1.2
 local EDGE_ROOM = 4 -- design px inside the scrolling list for the rows' outlines
+local BAR_ROOM = 10 -- design px more on the list's right, beside the scroll bar
 local TAB_ON = Color3.fromHex("45226B") -- the chosen tab, as in the Cat Index
 local DOT = Color3.fromHex("3DBF3F") -- a tab with a Buy the player can afford now
 local EDGE_ROOM_FLAG = "edgeRoom" -- (issue 2764) MoreBelowRules.FLAG: the tab dot sits clear of its word
@@ -1206,11 +1207,13 @@ function redraw()
 			room.PaddingTop = UDim.new(0, TUB_TOP)
 			room.PaddingLeft, room.PaddingRight = UDim.new(0, TUB_TOP), UDim.new(0, TUB_TOP)
 			room.Parent = tub
+			-- the list's inside, less the tub's own room: the cards were drawn BAR_ROOM too wide, overflowed their
+			-- centred strip and lost the first card's left outline to the list's edge (issue 2801)
 			HelperTubTab.draw(
 				view,
 				tub,
 				short,
-				width - s.pad * 2 - EDGE_ROOM * 2 - TUB_TOP * 2,
+				width - s.pad * 2 - EDGE_ROOM * 2 - BAR_ROOM - TUB_TOP * 2,
 				function(id: string)
 					for _, fn in tubListeners do
 						task.spawn(fn, id)
@@ -1466,7 +1469,8 @@ function BuildWindow.build(root: Instance): Frame
 	stack.Parent = scroller
 	-- room inside the list's edge for the rows' outlines (the list clips what crosses it)
 	local inset = Instance.new("UIPadding")
-	inset.PaddingLeft, inset.PaddingRight = UDim.new(0, EDGE_ROOM), UDim.new(0, EDGE_ROOM + 10)
+	inset.PaddingLeft, inset.PaddingRight =
+		UDim.new(0, EDGE_ROOM), UDim.new(0, EDGE_ROOM + BAR_ROOM)
 	inset.PaddingTop, inset.PaddingBottom = UDim.new(0, EDGE_ROOM), UDim.new(0, EDGE_ROOM)
 	inset.Parent = scroller
 

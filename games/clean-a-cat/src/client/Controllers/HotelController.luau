@@ -14,6 +14,8 @@
 -- with a little hop that grows for a climb onto a cat tree or a shelf, facing the way it goes and turning to face
 -- out at the end. Looks only: where the cat stands is the server's. The bubble and the check-out prompt ride on an
 -- Attachment inside the cat, so they follow it, and a finished stay waits on the check-out rug by the desk.
+-- (switch hotelStroll, issue 2796) With it on, Effects/HotelStroll takes each walk instead: the cat gets up from its
+-- sit, stretches, walks on its legs or hops up, and sits down on the new spot.
 --
 -- (switch hotelPets, issue 2001) With the switch on the rooms take the player's own spare pets instead of guest
 -- cats. The desk then shows one spare pet (the one that pays best first); a tap on its face shows the next. The pet
@@ -36,6 +38,8 @@ local Remotes = require(Shared:WaitForChild("Remotes"))
 local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
 
 local HotelBubble = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("HotelBubble"))
+local HotelStroll =
+	require(script.Parent.Parent:WaitForChild("Effects"):WaitForChild("HotelStroll"))
 local UI = require(script.Parent.Parent:WaitForChild("UI"))
 
 local HotelController = {}
@@ -206,6 +210,7 @@ end
 type Walk = { from: CFrame, to: CFrame, start: number, time: number }
 local walks: { [Model]: Walk } = {}
 local watched: { [Instance]: RBXScriptConnection } = {}
+local spotKinds: { [Instance]: string } = {} -- (hotelStroll) the kind of spot each guest was last on
 
 local function startWalk(cat: Model)
 	local from = cat:GetAttribute(HotelPlayRules.FROM_ATTRIBUTE)
@@ -217,6 +222,18 @@ local function startWalk(cat: Model)
 		or type(time) ~= "number"
 		or time <= 0
 	then
+		return
+	end
+	-- (switch hotelStroll, issue 2796) the cat gets up, stretches, walks or hops and sits down again
+	local was = spotKinds[cat]
+	local kind = cat:GetAttribute(HotelPlayRules.KIND_ATTRIBUTE)
+	if type(kind) == "string" then
+		spotKinds[cat] = kind :: string
+	else
+		spotKinds[cat] = nil
+	end
+	walks[cat] = nil
+	if HotelStroll.play(cat, from :: CFrame, to :: CFrame, math.min(time :: number, 10), was) then
 		return
 	end
 	walks[cat] = {
@@ -232,6 +249,12 @@ local function watch(item: Instance)
 		return
 	end
 	local cat = item :: Model
+	local kind = cat:GetAttribute(HotelPlayRules.KIND_ATTRIBUTE)
+	if type(kind) == "string" then
+		spotKinds[item] = kind :: string
+	else
+		spotKinds[item] = nil
+	end
 	watched[item] = cat:GetAttributeChangedSignal(HotelPlayRules.MOVE_ATTRIBUTE):Connect(function()
 		startWalk(cat)
 	end)
@@ -243,6 +266,7 @@ local function unwatch(item: Instance)
 		connection:Disconnect()
 		watched[item] = nil
 	end
+	spotKinds[item] = nil
 	if item:IsA("Model") then
 		walks[item :: Model] = nil
 	end
@@ -328,6 +352,12 @@ function HotelController.Start()
 	end)
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. HotelRules.FLAG)
 		:Connect(refresh)
+	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. HotelStroll.FLAG)
+		:Connect(function()
+			if not LiveFlags.isOn(HotelStroll.FLAG) then
+				HotelStroll.stopAll()
+			end
+		end)
 	for _, flag in { HotelRules.PETS_FLAG, HotelRules.BIG_FLAG } do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
 			:Connect(function()
