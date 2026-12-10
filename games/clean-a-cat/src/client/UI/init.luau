@@ -8,6 +8,8 @@
 --   UI.onOpened(fn)           fn(name) each time UI.open shows a window (the funnel's window_opened, FunnelController)
 --   UI.toast(text, kind)      a short line at the top of the screen for a few seconds
 --   UI.setCoins(n)            the HUD coin counter (UI/HUD, switch gameHud, #210)
+--   UI.showLoading(pct)       the loading screen frozen at pct, nil hides it (UI/LoadingScreen, switch loadingScreen,
+--                             issue 2719; the UI gate scene)
 --   UI.setAwayLine(text, seen) "+1,240 while away" under the coin pill on join (switch awayCoins, issue 1568)
 --   UI.setCoinBump(k, n)      the coin pill's bump and the number it counts up through (Effects/CoinBump, #826)
 --   UI.setBells(pill, booth)  Winter Bells: the bell pill in the coin pill and the Event Booth window it opens
@@ -278,6 +280,14 @@ local function syncControls()
 	GuiService.TouchControlsEnabled = not hide
 end
 
+-- (switch loadingScreen, issue 2719) draws the loading screen frozen at `pct` for the UI gate; nil takes it away.
+function UI.showLoading(pct: number?)
+	local playerGui = Players.LocalPlayer:FindFirstChildOfClass("PlayerGui")
+	if playerGui then
+		require(script:WaitForChild("LoadingScreen")).show(playerGui, pct)
+	end
+end
+
 function UI.init()
 	Preload.start() -- switch firstPreload: the first session's pictures, before a card shows one (issue 1183)
 	local player = Players.LocalPlayer
@@ -286,6 +296,8 @@ function UI.init()
 	require(script:WaitForChild("TextInk")).watch(playerGui)
 	-- switch warmTheme (issue 2543): every purple under the PlayerGui turns white and soft pink
 	require(script:WaitForChild("WarmTheme")).watch(playerGui)
+	-- switch loadingScreen (issue 2719): the quick loading screen with Skip on a join after the first
+	require(script:WaitForChild("LoadingScreen")).start(playerGui)
 	-- (rewardBurst, issue 2568) when the player last tapped a Claim button, so its reward shows as the lively pop
 	require(script:WaitForChild("ClaimTap")).start(playerGui)
 	local hud = Instance.new("ScreenGui")

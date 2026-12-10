@@ -1,0 +1,1 @@
+- `inkPlugs` (issue 2715): needs Derek's look on dev at a phone and a PC: the store's "Paid 199 Robux" button, the coin count with 9s, 6s, 8s and 0s, and window titles with a, e and o show no light dot inside any letter, and the outline looks as thick inside the letters as outside. May go live once he says the words read well on dev.
