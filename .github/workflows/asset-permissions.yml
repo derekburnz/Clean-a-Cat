@@ -9,6 +9,13 @@
 name: asset-permissions
 
 on:
+  # (issue 2717) A merge that adds ids grants them on dev by itself: pictures uploaded after the last hand grant
+  # (2026-12-04) drew their emoji stand-in on dev until a grant ran. Live is still granted by hand.
+  push:
+    branches: [main]
+    paths:
+      - "games/clean-a-cat/src/**"
+      - "assets/clean-a-cat/rbx/**"
   workflow_dispatch:
     inputs:
       target:
@@ -47,8 +54,8 @@ jobs:
       ROBLOX_PUBLISH_KEY: ${{ secrets.ROBLOX_GROUP_KEY || secrets.ROBLOX_PUBLISH_KEY || secrets.OWNER_KEY }}
       # each experience needs its own Use permission (issue 1034: images blank on dev, which was never granted)
       ROBLOX_UNIVERSE_ID: ${{ inputs.target == 'live' && (vars.ROBLOX_UNIVERSE_ID || '10778773655') || (vars.ROBLOX_DEV_UNIVERSE_ID || '10778775478') }}
-      ACTION: ${{ inputs.action }}
-      SUBJECT_TYPE: ${{ inputs.subject_type }}
+      ACTION: ${{ inputs.action || 'grant' }}
+      SUBJECT_TYPE: ${{ inputs.subject_type || 'Universe' }}
       SUBJECT_ID: ${{ inputs.subject_id }}
     steps:
       - uses: actions/checkout@v5
@@ -56,7 +63,7 @@ jobs:
           ref: main
 
       - name: Check the key is set
-        if: inputs.action != 'list'
+        if: inputs.action != 'list' || github.event_name == 'push'
         run: |
           if [ -z "$ROBLOX_PUBLISH_KEY" ]; then
             echo "::error::Neither ROBLOX_GROUP_KEY nor ROBLOX_PUBLISH_KEY is set. Steps: docs/setup-guide.md step 8."
