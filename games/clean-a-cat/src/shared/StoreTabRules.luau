@@ -324,7 +324,8 @@ end
 -- (looksPacks) The Packs tab's cards: each pack with a known price, or owned, in LooksPackRules order; owned last.
 function StoreTabRules.packEntries(input: Input): { Entry }
 	local out: { Entry } = {}
-	for _, row in input.packs or {} do
+	local rows: { { key: string, price: number?, owned: boolean } } = input.packs or {}
+	for _, row in rows do
 		local pack = LooksPackRules.packOf(row.key)
 		if pack and (row.owned or (row.price ~= nil and row.price > 0)) then
 			table.insert(out, {
