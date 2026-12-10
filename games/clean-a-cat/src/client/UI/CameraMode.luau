@@ -71,7 +71,7 @@ local GEAR_GAP = 12 -- px from the right edge of Roblox's top bar row
 
 local on = false
 local started = false
-local playerGui: PlayerGui? = nil
+local playerGui: Instance? = nil
 local windowLayers: { [string]: Frame } = {}
 local open: (() -> ())? = nil
 local listeners: { (boolean) -> () } = {}
@@ -96,15 +96,13 @@ local function quietGui(item: Instance)
 	wanted[item] = it.Enabled == true
 	it.Enabled = false
 	-- its owner may switch it on meanwhile: off again, and it gets that back at the end
-	table.insert(
-		watch,
-		(item :: any):GetPropertyChangedSignal("Enabled"):Connect(function()
-			if on and it.Enabled == true then
-				wanted[item] = true
-				it.Enabled = false
-			end
-		end)
-	)
+	local conn: RBXScriptConnection = it:GetPropertyChangedSignal("Enabled"):Connect(function()
+		if on and it.Enabled == true then
+			wanted[item] = true
+			it.Enabled = false
+		end
+	end)
+	table.insert(watch, conn)
 end
 
 local function quietTag(humanoid: Humanoid)
@@ -213,7 +211,7 @@ local function placeGear()
 	button.Position = UDim2.fromOffset(right, middle)
 end
 
-local function build(gui: PlayerGui)
+local function build(gui: Instance)
 	local box = Instance.new("ScreenGui")
 	box.Name = HOLDER_NAME
 	box.ResetOnSpawn = false
@@ -267,7 +265,7 @@ local function build(gui: PlayerGui)
 	end
 end
 
-local function turnOn(gui: PlayerGui)
+local function turnOn(gui: Instance)
 	for _, child in gui:GetChildren() do
 		if screenGoes(child) then
 			quietGui(child)
@@ -322,7 +320,7 @@ local function turnOn(gui: PlayerGui)
 			StarterGui:SetCoreGuiEnabled(kind, false)
 		end)
 	end
-	local config = TextChatService:FindFirstChildOfClass("BubbleChatConfiguration")
+	local config: any = TextChatService:FindFirstChildOfClass("BubbleChatConfiguration")
 	if config then
 		bubbles = config.Enabled
 		config.Enabled = false
@@ -364,7 +362,7 @@ local function turnOff()
 		end)
 	end
 	table.clear(core)
-	local config = TextChatService:FindFirstChildOfClass("BubbleChatConfiguration")
+	local config: any = TextChatService:FindFirstChildOfClass("BubbleChatConfiguration")
 	if config and bubbles ~= nil then
 		config.Enabled = bubbles
 	end
@@ -395,7 +393,7 @@ local function apply(want: boolean)
 	end
 end
 
-function CameraMode.start(gui: PlayerGui, windows: { [string]: Frame }, openSettings: () -> ())
+function CameraMode.start(gui: Instance, windows: { [string]: Frame }, openSettings: () -> ())
 	if started then
 		return
 	end
