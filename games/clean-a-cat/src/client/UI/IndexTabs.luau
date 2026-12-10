@@ -28,10 +28,10 @@ local CatRules = require(Shared:WaitForChild("CatRules"))
 local ChristmasRules = require(Shared:WaitForChild("ChristmasRules"))
 local CrateRules = require(Shared:WaitForChild("CrateRules"))
 local EventGachaRules = require(Shared:WaitForChild("EventGachaRules"))
+local IndexListRules = require(Shared:WaitForChild("IndexListRules"))
 local IndexMilestones = require(Shared:WaitForChild("IndexMilestones"))
 local IndexRules = require(Shared:WaitForChild("IndexRules"))
 local IndexScrollRules = require(Shared:WaitForChild("IndexScrollRules"))
-local IndexListRules = require(Shared:WaitForChild("IndexListRules"))
 local IndexTabRules = require(Shared:WaitForChild("IndexTabRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local LooksPackRules = require(Shared:WaitForChild("LooksPackRules"))
@@ -590,7 +590,12 @@ local function drawCard(
 	end)
 end
 
-local function drawBand(section: IndexTabRules.Section, order: number, s: Sizes, scroll: ScrollingFrame)
+local function drawBand(
+	section: IndexTabRules.Section,
+	order: number,
+	s: Sizes,
+	scroll: ScrollingFrame
+)
 	local head = frame(`Section{order}`, scroll)
 	head.LayoutOrder = order
 	head.Size = UDim2.new(1, -SCROLL_BAR - 4, 0, s.section)
@@ -643,7 +648,12 @@ end
 -- (indexOneList) a rarity's header in the one list: a band in the rarity's colour, its name on the left and its
 -- count on the right in outlined white, and a bar of how many are found along the bottom, so it reads like the chip
 -- it replaces and divides the list by colour alone.
-local function drawHeader(block: IndexListRules.Block, order: number, s: Sizes, scroll: ScrollingFrame)
+local function drawHeader(
+	block: IndexListRules.Block,
+	order: number,
+	s: Sizes,
+	scroll: ScrollingFrame
+)
 	local fill = if block.event
 		then EVENT
 		else Kit.RARITY[block.key] or LOOK_FILL[block.key] or Kit.RARITY.Common
@@ -684,7 +694,9 @@ local function drawHeader(block: IndexListRules.Block, order: number, s: Sizes, 
 	local bar = frame("Fill", track)
 	bar.BackgroundTransparency = 0
 	bar.BackgroundColor3 = Kit.WHITE
-	bar.Size = if share > 0 then UDim2.fromScale(math.max(share, 0.04), 1) else UDim2.fromScale(0, 1)
+	bar.Size = if share > 0
+		then UDim2.fromScale(math.max(share, 0.04), 1)
+		else UDim2.fromScale(0, 1)
 	Kit.corner(bar, UDim.new(0.5, 0))
 end
 
@@ -804,7 +816,9 @@ local function scrollToBlock(key: string)
 		end
 		local designH = sizesNow.section + HEAD_EXTRA
 		local k = if head.AbsoluteSize.Y > 0 then head.AbsoluteSize.Y / designH else 1
-		local y = (head.AbsolutePosition.Y - p.scroll.AbsolutePosition.Y) / k + p.scroll.CanvasPosition.Y - 4
+		local y = (head.AbsolutePosition.Y - p.scroll.AbsolutePosition.Y) / k
+			+ p.scroll.CanvasPosition.Y
+			- 4
 		p.scroll.CanvasPosition = Vector2.new(0, math.max(0, y))
 	end)
 end
