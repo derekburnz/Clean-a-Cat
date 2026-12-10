@@ -26,6 +26,9 @@
 -- the rinse stay ScrubController's.
 --
 --   FoamCoat.on() -> boolean
+--   FoamCoat.soft() -> boolean                   (foamSoft) the clumps are soft sunk domes, not balls
+--   FoamCoat.lift(r, soft) -> number             pure: how far a clump's middle sits out from its slab's face
+--   FoamCoat.tone(u) -> Color3                   pure: (foamSoft) the clump's off-white for a roll in [0, 1)
 --   FoamCoat.fits(cat) -> boolean                 the cat has lather areas (the old foam stays off for it)
 --   FoamCoat.start(cat)                           the Foam up step started (BathStart): watch for its puffs
 --   FoamCoat.full(cat)                            he is covered (BathFoamy): every clump left pops in
@@ -70,6 +73,26 @@ FoamCoat.BUBBLES = 6
 FoamCoat.TIDY_FLAG = "foamTidy"
 FoamCoat.TIDY_SIZE = 0.8
 FoamCoat.TIDY_SPACING = 0.9
+-- (switch foamSoft, issue 2774) Derek, 2026-12-10: "honestly the foam part of the wash still looks pretty bad". The
+-- coat read as white plastic balls stuck on the cat: bright smooth spheres, flat white under the tub light, mostly
+-- sitting on top of the fur with bald gaps between. With the switch on each clump is a soft dome instead: its middle
+-- sunk SOFT_SINK of its radius into the fur so only a low cap shows, bigger (SOFT_ROUND) so neighbours melt into one
+-- lumpy coat, a little further apart (SOFT_SPACING) so the part count stays about the same, fewer gaps (SOFT_KEEP),
+-- the Snow material's fine grain so it reads as many tiny bubbles, and three off-white tones (SOFT_TONES) with a
+-- cool shade so it keeps some depth. The lump on top of a clump stays round and sits higher, for a fluffy edge.
+FoamCoat.SOFT_FLAG = "foamSoft"
+FoamCoat.SOFT_SINK = 0.35
+FoamCoat.SOFT_ROUND = table.freeze({ 1.45, 2.05 })
+FoamCoat.SOFT_SPACING = 1.15
+FoamCoat.SOFT_KEEP = 0.94
+FoamCoat.SOFT_LUMP = table.freeze({ low = 0.15, high = 0.6 })
+FoamCoat.SOFT_MATERIAL = Enum.Material.Snow
+FoamCoat.SOFT_TONES = table.freeze({
+	Color3.fromRGB(250, 251, 253),
+	Color3.fromRGB(241, 245, 251),
+	Color3.fromRGB(230, 237, 248),
+})
+FoamCoat.SOFT_SHARE = table.freeze({ 0.5, 0.35, 0.15 }) -- how often each tone is picked
 FoamCoat.BUBBLE_EVERY = 0.4
 FoamCoat.BUBBLE_SECONDS = 1.2
 local FOLDER = "CleanACat_Fx_FoamCoat"
@@ -82,6 +105,28 @@ local WASH_SECONDS = 0.3
 
 function FoamCoat.on(): boolean
 	return LiveFlags.isOn(FoamCoat.FLAG)
+end
+
+function FoamCoat.soft(): boolean
+	return LiveFlags.isOn(FoamCoat.SOFT_FLAG)
+end
+
+-- How far a clump of radius `r` sits out from its slab's face: a little out (the old ball on the fur) or, soft,
+-- sunk into it so only a low dome shows.
+function FoamCoat.lift(r: number, soft: boolean): number
+	return if soft then -FoamCoat.SOFT_SINK * r else 0.15 * r
+end
+
+-- The tone for a roll `u` in [0, 1): the shares in SOFT_SHARE pick from SOFT_TONES.
+function FoamCoat.tone(u: number): Color3
+	local sum = 0
+	for i, share in FoamCoat.SOFT_SHARE do
+		sum += share
+		if u < sum then
+			return FoamCoat.SOFT_TONES[i]
+		end
+	end
+	return FoamCoat.SOFT_TONES[#FoamCoat.SOFT_TONES]
 end
 
 function FoamCoat.cells(length: number, spacing: number): number
@@ -341,8 +386,11 @@ local function cheeks(
 	local frame = pivot:ToObjectSpace(head.CFrame)
 	local half = head.Size / 2
 	local step = spacing * FoamCoat.CAP_SIZE
+	local soft = FoamCoat.soft()
+	local round = if soft then FoamCoat.SOFT_ROUND else FoamCoat.ROUND
+	local keep = if soft then FoamCoat.SOFT_KEEP else FoamCoat.KEEP
 	local r0 = step
-		* (FoamCoat.ROUND[1] + FoamCoat.ROUND[2])
+		* (round[1] + round[2])
 		/ 4
 		* (
 			if LiveFlags.isOn(FoamCoat.TIDY_FLAG)
@@ -358,13 +406,13 @@ local function cheeks(
 	for _, sideSign in { -1, 1 } do
 		for i = 1, ny do
 			for j = 1, nz do
-				if rng:NextNumber() > FoamCoat.KEEP then
+				if rng:NextNumber() > keep then
 					continue
 				end
 				local r = r0 * rng:NextNumber(0.85, 1.15)
 				local y = y1 + (i - 0.5) / ny * (y2 - y1)
 				local z = z1 + (j - 0.5) / nz * (z2 - z1)
-				local inHead = Vector3.new(sideSign * (half.X + r * 0.15), y, z)
+				local inHead = Vector3.new(sideSign * (half.X + FoamCoat.lift(r, soft)), y, z)
 				local world = pivot:PointToWorldSpace(frame:PointToWorldSpace(inHead))
 				local here = slab.CFrame:PointToObjectSpace(world)
 				table.insert(spots, {
@@ -414,7 +462,11 @@ end
 local function layout(cat: Model): { Spot }
 	local tier = effects().tier()
 	local high = tier ~= "low"
-	local lump = if high then FoamCoat.LUMP.high else FoamCoat.LUMP.low
+	local soft = FoamCoat.soft()
+	local lumps = if soft then FoamCoat.SOFT_LUMP else FoamCoat.LUMP
+	local lump = if high then lumps.high else lumps.low
+	local round = if soft then FoamCoat.SOFT_ROUND else FoamCoat.ROUND
+	local keep = if soft then FoamCoat.SOFT_KEEP else FoamCoat.KEEP
 	local rng = Random.new()
 	local slabs = slabsOf(cat)
 	local middle = Vector3.zero
@@ -431,6 +483,7 @@ local function layout(cat: Model): { Spot }
 	local spacing = width
 		* (if high then FoamCoat.SPACING.high else FoamCoat.SPACING.low)
 		* (if tidy then FoamCoat.TIDY_SPACING else 1)
+		* (if soft then FoamCoat.SOFT_SPACING else 1)
 	local others: { [BasePart]: Box } = {}
 	for _, slab in slabs do
 		others[slab] = boxOf(slab, -0.04) -- a little inside, so clumps on a shared edge stay
@@ -466,11 +519,11 @@ local function layout(cat: Model): { Spot }
 			local nv = FoamCoat.cells(reachV * 2, step)
 			for i = 1, nu do
 				for j = 1, nv do
-					if rng:NextNumber() > FoamCoat.KEEP then
+					if rng:NextNumber() > keep then
 						continue -- a gap: fur shows here
 					end
 					local r = step
-						* rng:NextNumber(FoamCoat.ROUND[1], FoamCoat.ROUND[2])
+						* rng:NextNumber(round[1], round[2])
 						/ 2
 						* (if tidy then FoamCoat.TIDY_SIZE / FoamCoat.TIDY_SPACING else 1)
 					-- (the cap) inset, so no clump hangs over the brow or an ear's edge
@@ -482,7 +535,7 @@ local function layout(cat: Model): { Spot }
 						+ rng:NextNumber(-0.3, 0.3) * step
 					a = math.clamp(a, -(reachU - insetU), reachU - insetU)
 					b = math.clamp(b, -(reachV - insetV), reachV - insetV)
-					local here = u * a + v * b + axis * (depth + r * 0.15)
+					local here = u * a + v * b + axis * (depth + FoamCoat.lift(r, soft))
 					local world = slab.CFrame:PointToWorldSpace(here)
 					local clear = true
 					for other, box in others do
@@ -502,7 +555,7 @@ local function layout(cat: Model): { Spot }
 						local side = (u * rng:NextNumber(-1, 1) + v * rng:NextNumber(-1, 1))
 						side = if side.Magnitude > 1e-3 then side.Unit else u
 						local small = r * rng:NextNumber(0.55, 0.8)
-						local at = here + side * r * 0.7 + axis * r * 0.25
+						local at = here + side * r * 0.7 + axis * r * (if soft then 0.45 else 0.25)
 						table.insert(balls, { at = CFrame.new(at), size = small * 2 })
 					end
 					local spot: Spot =
@@ -549,12 +602,16 @@ local function show(spot: Spot, delay: number)
 			return
 		end
 		local holder = folder()
+		local soft = FoamCoat.soft()
 		for _, ball in spot.balls do
 			local part = Instance.new("Part")
 			part.Name = CLUMP_NAME
 			part.Shape = Enum.PartType.Ball
-			part.Material = Enum.Material.SmoothPlastic
-			part.Color = if math.random() < 0.75 then WHITE else SHADE
+			part.Material = if soft then FoamCoat.SOFT_MATERIAL else Enum.Material.SmoothPlastic
+			part.Color = if soft
+				then FoamCoat.tone(math.random())
+				elseif math.random() < 0.75 then WHITE
+				else SHADE
 			part.CastShadow = false
 			part.CanCollide = false
 			part.CanQuery = false
