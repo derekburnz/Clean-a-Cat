@@ -61,6 +61,24 @@ if [ "$MERGE" = 1 ]; then
 	fi
 fi
 
+# Python: pick the interpreter by running it, not by `command -v` (issue 2693). On Windows `python3` is often the
+# Microsoft Store alias, which is on PATH but prints a hint and exits non-zero; the launcher `py -3` or `python` works.
+# Sets PY to the command words that ran, or leaves it empty when none runs.
+PY=""
+for cand in "python3" "py -3" "python"; do
+	# shellcheck disable=SC2086
+	if $cand -c 1 >/dev/null 2>&1; then
+		PY="$cand"
+		break
+	fi
+done
+need_python() {
+	if [ -z "$PY" ]; then
+		echo "No working Python found (tried python3, py -3, python). On Windows install Python 3 from python.org or turn off the Store alias for python3 (Settings, Apps, Advanced app settings, App execution aliases). $1 needs it." >&2
+		exit 1
+	fi
+}
+
 # Documents only (issue 2084, 2026-12-08): when every file that differs from main is a document (docs/, library/,
 # .claude/, root *.md; the list is .github/scripts/docs-paths.sh), no check reads the change, and CI skips its game
 # checks the same way (check-inputs.sh). Only the library link check runs, as a warning.
@@ -68,8 +86,10 @@ fi
 source "$ROOT/.github/scripts/docs-paths.sh"
 if git rev-parse -q --verify origin/main >/dev/null && git diff --name-only origin/main HEAD | docs_only; then
 	echo "== documents only: $(git diff --name-only origin/main HEAD | wc -l | tr -d ' ') files differ from main, none the game checks read"
-	if command -v python3 >/dev/null 2>&1 && [ -f "$ROOT/library/_tools/links.py" ]; then
-		python3 -I "$ROOT/library/_tools/links.py" "$ROOT" --skip docs games assets ||
+	if [ -f "$ROOT/library/_tools/links.py" ]; then
+		need_python "The library link check"
+		# shellcheck disable=SC2086
+		$PY -I "$ROOT/library/_tools/links.py" "$ROOT" --skip docs games assets ||
 			echo "WARNING: broken library links above. Fix them before pushing if they are yours."
 	fi
 	echo "Pre-push check passed (documents only). Push now, before main moves again."
@@ -155,7 +175,9 @@ node analyze.mjs --tests
 echo "== unit tests"
 node run-tests.mjs
 # the flat models first: a model that is not flat would be drawn short of a part (Model-Agent's gate, no Blender in it)
-python3 "$ROOT/assets/clean-a-cat/blender/flat_gate.py"
+need_python "The flat model gate"
+# shellcheck disable=SC2086
+$PY "$ROOT/assets/clean-a-cat/blender/flat_gate.py"
 if [ "$FULL" = 0 ]; then
 	echo "Pre-push check passed (quick set, as GitHub runs on a pull request; the UI gate and line checks run nightly, or here with --full). Push now, before main moves again."
 	exit 0
