@@ -36,6 +36,10 @@ local function isOn(name)
 	return game:GetService("ReplicatedStorage"):GetAttribute("LiveFlag_" .. name) == true
 end
 
+-- each switch as it was before this file's scenes turned it on, put back in close (later scene files see the state
+-- they would without this file)
+local before = {}
+
 -- the Build window's card around a piece, or nil for a piece of another window
 local function card(piece)
 	local at = piece
@@ -53,6 +57,9 @@ end
 
 local function tabsInside(tab)
 	for _, name in FLAGS do
+		if before[name] == nil then
+			before[name] = isOn(name)
+		end
 		h.flag(name, true)
 	end
 	local BuildViewRules = h.UIShim.require("ReplicatedStorage.Shared.BuildViewRules")
@@ -139,6 +146,10 @@ return {
 		},
 	},
 	close = function()
+		for name, was in before do
+			h.flag(name, was)
+		end
+		table.clear(before)
 		h.UI.setHelperTub(nil)
 	end,
 }
