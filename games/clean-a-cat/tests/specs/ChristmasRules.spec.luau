@@ -59,14 +59,19 @@ return function()
 			expect(total).to.equal(9100)
 		end)
 
-		it("has 25 UTC days from Dec 10, so the 21 day present still fits (issues 2227, 2685)", function()
-			local first = ChristmasRules.dayOf(ChristmasRules.START)
-			local last = ChristmasRules.dayOf(ChristmasRules.FINISH - 1)
-			expect(last - first + 1).to.equal(25)
-			expect(ChristmasRules.dayOf(ChristmasRules.START + 3600)).to.equal(first)
-			expect(ChristmasRules.dayOf(first * 86400 - 1)).to.equal(first - 1)
-			expect(ChristmasRules.PRESENT_DAYS[#ChristmasRules.PRESENT_DAYS] <= 25).to.equal(true)
-		end)
+		it(
+			"has 25 UTC days from Dec 10, so the 21 day present still fits (issues 2227, 2685)",
+			function()
+				local first = ChristmasRules.dayOf(ChristmasRules.START)
+				local last = ChristmasRules.dayOf(ChristmasRules.FINISH - 1)
+				expect(last - first + 1).to.equal(25)
+				expect(ChristmasRules.dayOf(ChristmasRules.START + 3600)).to.equal(first)
+				expect(ChristmasRules.dayOf(first * 86400 - 1)).to.equal(first - 1)
+				expect(ChristmasRules.PRESENT_DAYS[#ChristmasRules.PRESENT_DAYS] <= 25).to.equal(
+					true
+				)
+			end
+		)
 
 		it("caps the bells a day at 350 and counts a new day as played", function()
 			local now = ChristmasRules.START + 3600
@@ -88,7 +93,8 @@ return function()
 		end)
 
 		it("gives a present on days 7, 14 and 21 of play, once each", function()
-			local day: ChristmasRules.Day = { day = 1, earned = 0, gift = false, played = 6, presents = 0 }
+			local day: ChristmasRules.Day =
+				{ day = 1, earned = 0, gift = false, played = 6, presents = 0 }
 			expect(ChristmasRules.presentsWaiting(day)).to.equal(0)
 			day.played = 7
 			expect(ChristmasRules.presentsWaiting(day)).to.equal(1)

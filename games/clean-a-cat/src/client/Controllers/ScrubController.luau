@@ -868,7 +868,9 @@ local function seeThroughWater(on: boolean)
 		return
 	end
 	local see = ClawSnipRules.waterSeeThrough(
-		if LiveFlags.isOn(ClawSnipRules.CLIP_WATER_FLAG) then ClawSnipRules.CLIP_WATER else WATER_SEE_THROUGH,
+		if LiveFlags.isOn(ClawSnipRules.CLIP_WATER_FLAG)
+			then ClawSnipRules.CLIP_WATER
+			else WATER_SEE_THROUGH,
 		LiveFlags.isOn(ClawSnipRules.BLUE_WATER_FLAG)
 	)
 	for _, part in tubWater do
@@ -908,8 +910,10 @@ function ScrubController.lowWater()
 	if want then
 		for _, part in tubWater do
 			if part.Parent ~= nil then
-				part.LocalTransparencyModifier =
-					ClawSnipRules.waterSeeThrough(WATER_SEE_THROUGH, LiveFlags.isOn(ClawSnipRules.BLUE_WATER_FLAG))
+				part.LocalTransparencyModifier = ClawSnipRules.waterSeeThrough(
+					WATER_SEE_THROUGH,
+					LiveFlags.isOn(ClawSnipRules.BLUE_WATER_FLAG)
+				)
 			end
 		end
 	else
