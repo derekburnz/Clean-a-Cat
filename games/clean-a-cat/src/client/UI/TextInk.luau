@@ -154,12 +154,26 @@ local function restore(stroke: UIStroke)
 	end
 end
 
--- (inkPlugs, issue 2715) every text outline, inked or the window's own: its holes are filled where it folds in them
+-- (inkPlugs, issue 2715) every text outline, inked or the window's own: its holes are filled where it folds in them.
+-- The plugs copy the words' letters and hide while they fade, so those are followed too, from the first time a word is
+-- seen with the switch on (nothing more is listened to while it is off).
+local applyWords: (words: Instance) -> ()
+local lettered: { [Instance]: boolean } = setmetatable({}, { __mode = "k" }) :: any
 local function plug(stroke: UIStroke)
 	local parent = stroke.Parent
-	if parent and isWords(parent) then
-		TextInkPlugs.update(stroke, parent, sizeOf(parent :: any))
+	if not (parent and isWords(parent)) then
+		return
 	end
+	if LiveFlags.isOn(TextInkPlugs.FLAG) and not lettered[parent] then
+		lettered[parent] = true
+		local function again()
+			applyWords(parent)
+		end
+		for _, property in { "Text", "TextTransparency", "FontFace", "RichText" } do
+			parent:GetPropertyChangedSignal(property):Connect(again)
+		end
+	end
+	TextInkPlugs.update(stroke, parent, sizeOf(parent :: any))
 end
 
 local function apply(stroke: UIStroke)
@@ -181,7 +195,7 @@ local function apply(stroke: UIStroke)
 	plug(stroke)
 end
 
-local function applyWords(words: Instance)
+applyWords = function(words: Instance)
 	for _, child in words:GetChildren() do
 		if child:IsA("UIStroke") then
 			apply(child :: UIStroke)
@@ -213,6 +227,7 @@ local function followWords(words: Instance)
 	do
 		words:GetPropertyChangedSignal(property):Connect(again)
 	end
+
 	local label = words :: TextLabel
 	local bounds: { RBXScriptConnection } = {}
 	local function measure()
@@ -254,7 +269,7 @@ local function follow(stroke: UIStroke)
 		apply(stroke)
 	end)
 	-- Kit.stroke parents the stroke, then the caller makes it a border: that one is put back as it was
-	for _, property in { "ApplyStrokeMode", "Color" } do
+	for _, property in { "ApplyStrokeMode", "Color", "Transparency", "Enabled" } do
 		stroke:GetPropertyChangedSignal(property):Connect(function()
 			apply(stroke)
 		end)

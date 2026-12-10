@@ -49,12 +49,10 @@ local MIRROR = {
 local SIDES = { Vector2.new(1, 0), Vector2.new(-1, 0) }
 
 -- Nothing about a word is kept in a table that holds it: its plugs and face are its own children, found by name, and
--- every link lives on the word's own signals or its outline's, so a window dropped and rebuilt leaves nothing behind
--- (issue 2715: a table of sets leaked every rebuilt window and ran the UI gate out of memory). The tables here only
--- mark, weakly, which words and gradients are already linked, and each word's last size.
-local linked: { [Instance]: boolean } = setmetatable({}, { __mode = "k" }) :: any
+-- this module listens to nothing of its own but a moving gradient: TextInk, which already follows every outlined word,
+-- calls update when the words' letters, size, colour or fade or the outline change. Issue 2715: a
+-- table of sets with a dozen links per word leaked every rebuilt window and ran the UI gate out of memory.
 local tinted: { [Instance]: boolean } = setmetatable({}, { __mode = "k" }) :: any
-local sizes: { [Instance]: number } = setmetatable({}, { __mode = "k" }) :: any
 
 -- Whether a label is one of the plugs' own (its outline is theirs, never followed or plugged again).
 function TextInkPlugs.owns(piece: Instance): boolean
@@ -258,10 +256,7 @@ local function followTint(words: Instance)
 	end)
 end
 
-local link: (stroke: UIStroke, words: Instance) -> ()
-
 function TextInkPlugs.update(stroke: UIStroke, words: Instance, size: number)
-	sizes[words] = size
 	local ok, edge, reach = needs(stroke, words, size)
 	local plugs, face = find(words)
 	if not ok then
@@ -275,64 +270,8 @@ function TextInkPlugs.update(stroke: UIStroke, words: Instance, size: number)
 		remove(words)
 		plugs, face = build(label)
 	end
-	link(stroke, words)
 	followTint(words)
 	draw(plugs, face :: TextLabel, stroke, label, edge, reach)
-end
-
--- What TextInk does not listen to: the words' letters and fades, and the outline's colour and fade. Linked once per
--- word, on its own signals and its outline's, so the links go when the word goes.
-link = function(stroke: UIStroke, words: Instance)
-	if linked[words] then
-		return
-	end
-	linked[words] = true
-	local function again()
-		if stroke.Parent ~= words then
-			return
-		end
-		local plugs, face = find(words)
-		if face == nil and #plugs == 0 and not LiveFlags.isOn(TextInkPlugs.FLAG) then
-			return
-		end
-		TextInkPlugs.update(stroke, words, sizes[words] or 0)
-	end
-	for _, property in
-		{
-			"Text",
-			"TextTransparency",
-			"RichText",
-			"FontFace",
-			"TextXAlignment",
-			"TextYAlignment",
-			"TextWrapped",
-			"LineHeight",
-			"TextTruncate",
-			"MaxVisibleGraphemes",
-			"ZIndex",
-		}
-	do
-		words:GetPropertyChangedSignal(property):Connect(again)
-	end
-	for _, property in { "Transparency", "Enabled" } do
-		stroke:GetPropertyChangedSignal(property):Connect(again)
-	end
-	-- the outline moved to other words: these lose their plugs (TextInk plugs the new ones)
-	stroke:GetPropertyChangedSignal("Parent"):Connect(function()
-		if stroke.Parent ~= words and words.Parent ~= nil then
-			remove(words)
-		end
-	end)
-	words.ChildAdded:Connect(function(child)
-		if child:IsA("UIGridStyleLayout") or child:IsA("UIGradient") then
-			again()
-		end
-	end)
-	words.ChildRemoved:Connect(function(child)
-		if child:IsA("UIGradient") then
-			again()
-		end
-	end)
 end
 
 return TextInkPlugs
