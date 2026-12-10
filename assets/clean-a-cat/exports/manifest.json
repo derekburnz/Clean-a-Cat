@@ -131042,6 +131042,54 @@
   "preview": "docs/concepts/clean-a-cat/previews/CleanACat_Prop_GiftStand.png"
  },
  {
+  "name": "CleanACat_Prop_GlassDoors",
+  "category": "Prop",
+  "module": "glass_doors",
+  "objects": [
+   "CleanACat_Prop_GlassDoors",
+   "CleanACat_Prop_GlassDoors_LeafL",
+   "CleanACat_Prop_GlassDoors_LeafR"
+  ],
+  "triangles": 420,
+  "budget": 900,
+  "parts": 35,
+  "size_studs": {
+   "x": 8.06,
+   "y": 0.96,
+   "z": 9.06
+  },
+  "size_roblox": [
+   8.06,
+   9.06,
+   0.96
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [
+    "pivot",
+    "centered"
+   ],
+   "qa_accepted": {
+    "pivot off the floor": 1
+   },
+   "checks": {
+    "budget": "420/900 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "210 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=0.47 (want 0)",
+    "centered": "footprint center x=5.00 y=-16.50",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  },
+  "preview": "docs/concepts/clean-a-cat/previews/CleanACat_Prop_GlassDoors.png"
+ },
+ {
   "name": "CleanACat_Prop_GroupStand",
   "category": "Prop",
   "module": "group_stand",
