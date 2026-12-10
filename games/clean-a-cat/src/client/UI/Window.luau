@@ -129,7 +129,9 @@ local SPEND: { [string]: boolean } = {
 -- (windowFit) the tab group a window belongs to (UI sets it from WindowTabs), and the last placement in each group:
 -- its scale, its card's top edge (screen px) and until when a tab's window may take it (os.clock)
 Window.groupOf = nil :: ((name: string) -> string?)?
-local groupPlace: { [string]: { scale: number, top: number, keep: number, name: string? } } = {}
+local groupPlace: {
+	[string]: { scale: number, top: number, keep: number, name: string?, anchor: number?, fromTab: boolean? },
+} = {}
 local GROUP_KEEP = 1 -- seconds after a group's window closes that the next one of the group keeps its place
 -- (tabRowStill) the group's windows by name (from Window.fit), the tabs a group shows now (UI sets it from
 -- WindowTabs) and each window's last card height in design px
@@ -462,6 +464,7 @@ local function keepOnScreen(w: Window)
 		tucked = true
 	end
 	local pinnedBottom: number? = nil -- (tabRowStill) screen px a group tab's list may grow down to
+	local anchor: number?, anchorFromTab = nil, false -- (tabRowStill) the top edge this window hangs from, and why
 	if fitOn then
 		cover = w.layer.Visible and Window.cover ~= nil
 		local groupFn = Window.groupOf
@@ -480,13 +483,25 @@ local function keepOnScreen(w: Window)
 				local cardH = ownH * scale
 				local tallest, tallName = groupTallest(group, w.layer.Name, ownH)
 				local tallH = tallest * scale
-				-- where the tallest tab sits (in the middle, else raised to fit, as it was last placed), then this card
-				-- at its top edge; the X tucks into the card's corner where it has no room above it
 				local floor = top + (if tucked then 0 else overhangNow * scale)
-				local tallTop = placedTop[tallName]
-				if tallName == w.layer.Name or tallTop == nil then
-					tallTop = math.max(math.min(layerTop + layerH / 2 - tallH / 2, bottom - tallH), floor)
+				-- the top edge to hang from: the tab just before's (a tab tap), the one this window took when it opened
+				-- from a tab (its own later passes), else where the group's tallest tab sits (in the middle, else raised
+				-- to fit, as it was last placed)
+				local fromTab = held ~= nil and fresh == true and held.name ~= w.layer.Name
+				local tallTop: number? = nil
+				if fromTab and held then
+					tallTop = held.top
+				elseif held and fresh and held.fromTab and held.anchor then
+					tallTop = held.anchor
+					fromTab = true
+				else
+					tallTop = placedTop[tallName]
+					if tallName == w.layer.Name or tallTop == nil then
+						tallTop = math.max(math.min(layerTop + layerH / 2 - tallH / 2, bottom - tallH), floor)
+					end
 				end
+				anchor, anchorFromTab = tallTop, fromTab
+				-- then this card at that top edge; the X tucks into the card's corner where it has no room above it
 				local cardTop = math.min(tallTop :: number, bottom - cardH)
 				if cardTop < floor - 0.5 then
 					tucked = true
@@ -496,6 +511,8 @@ local function keepOnScreen(w: Window)
 				shift = (cardTop + cardH / 2 - (layerTop + layerH / 2)) / scale
 				if cardH < tallH - 0.5 then
 					pinnedBottom = cardTop + tallH
+				elseif fromTab then
+					pinnedBottom = bottom -- hung from a tab's edge: it grows down, never up past the tab row
 				end
 			elseif held and fresh and LiveFlags.isOn(Window.CENTRE_FLAG) then
 				-- (windowCentre) the same scale as the tab before, never larger than fits, in the middle as placed
@@ -515,6 +532,8 @@ local function keepOnScreen(w: Window)
 				top = layerTop + layerH / 2 + shift * scale - cardH / 2,
 				keep = -1, -- open: held until it closes
 				name = w.layer.Name,
+				anchor = anchor,
+				fromTab = anchorFromTab,
 			}
 		elseif group and held and held.keep < 0 then
 			held.keep = os.clock() + GROUP_KEEP
