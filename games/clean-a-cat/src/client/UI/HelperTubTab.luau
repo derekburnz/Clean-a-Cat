@@ -16,6 +16,7 @@ local TextService = game:GetService("TextService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local BuildViewRules = require(Shared:WaitForChild("BuildViewRules"))
 local HelperTabRules = require(Shared:WaitForChild("HelperTabRules"))
+local LockWordsRules = require(Shared:WaitForChild("LockWordsRules"))
 
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
@@ -231,7 +232,7 @@ local function drawCard(
 		if locked and LockLook.on() then
 			-- (lockDark, issue 2601) the same dark as every locked row
 			shade.BackgroundColor3 = LockLook.SHADE
-			shade.BackgroundTransparency = LockLook.SHADE_SEE
+			shade.BackgroundTransparency = LockLook.see()
 		end
 		shade.ZIndex = 2
 		Kit.corner(shade, UDim.new(0, 16))
@@ -241,6 +242,16 @@ local function drawCard(
 	bottom.Position = UDim2.new(0, 0, 1, -4)
 	bottom.ZIndex = 3
 	stateLine(card, bottom, s)
+	if locked and LockLook.wordsOn() then
+		-- (lockTierText, issue 2786) one white line over the dark card: "Locked until Tier 3" in place of the lock
+		-- and tier disc, or "Locked" above the lock and the picture of the build that opens it
+		local tierLock = card.state == "lockedTier" and card.lockTier ~= nil
+		bottom.Visible = not tierLock
+		local line = LockLook.words(box, LockWordsRules.line(card.lockTier, nil), s.line + 4)
+		line.AnchorPoint = Vector2.new(0.5, 0)
+		line.Position = UDim2.new(0.5, 0, 0, 6)
+		line.Size = if tierLock then UDim2.new(1, -12, 1, -12) else UDim2.new(1, -12, 1, -(s.icon + 18))
+	end
 end
 
 -- The look line: "Wood tubs:" then the coin picture and "+10% for every cat you wash"; "Tin tubs" alone.
