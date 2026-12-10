@@ -1637,6 +1637,7 @@ local function ringPaw(v: Visit, paw: Paw?)
 		made.OutlineColor = RING_COLOR
 		made.DepthMode = Enum.HighlightDepthMode.Occluded
 		made.Parent = v.folder
+		require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("Hints")).mark(made) -- (hintsToggle) off with Hints off
 		v.ring = made
 		ring = made
 	end

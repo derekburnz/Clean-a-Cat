@@ -696,6 +696,7 @@ function ShowHow.build(playerGui: Instance, anyWindowOpen: (() -> boolean)?)
 	windowOpen = anyWindowOpen
 	local layer = Instance.new("ScreenGui")
 	layer.Name = "ShowHow"
+	require(script.Parent.Parent:WaitForChild("Hints")).mark(layer) -- (hintsToggle) off with Hints off
 	layer.ResetOnSpawn = false
 	layer.IgnoreGuiInset = false
 	layer.DisplayOrder = 20

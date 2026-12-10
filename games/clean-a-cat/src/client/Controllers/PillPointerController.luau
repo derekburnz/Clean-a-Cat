@@ -84,6 +84,7 @@ local function make(pill: BillboardGui, parent: Instance)
 	local arrow = PillPointerController.ARROW
 	local gui = Instance.new("BillboardGui")
 	gui.Name = "CleanACat_Fx_PillPointer"
+	require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("Hints")).mark(gui) -- (hintsToggle) off with Hints off
 	gui.AlwaysOnTop = true
 	gui.Active = false -- never takes a tap; the pill under it does
 	gui.ResetOnSpawn = false

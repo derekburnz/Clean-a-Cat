@@ -121,6 +121,7 @@ function PressHint.build(playerGui: Instance, anyWindowOpen: (() -> boolean)?)
 	windowOpen = anyWindowOpen
 	local layer = Instance.new("ScreenGui")
 	layer.Name = "PressHint"
+	require(script.Parent.Parent:WaitForChild("Hints")).mark(layer) -- (hintsToggle) off with Hints off
 	layer.ResetOnSpawn = false
 	layer.IgnoreGuiInset = false -- GUI space, as InputObject.Position
 	layer.DisplayOrder = 20 -- with the show-how finger: over the HUD, under windows (it hides while one is open)

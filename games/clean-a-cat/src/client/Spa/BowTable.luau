@@ -214,6 +214,7 @@ local function makeRing(button: BasePart): BillboardGui
 	stroke.Parent = ring
 	ring.Parent = gui
 	gui.Parent = button
+	require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("Hints")).mark(gui) -- (hintsToggle) off with Hints off
 	return gui
 end
 
@@ -231,6 +232,7 @@ local function makeOutline(look: Model): Highlight
 	light.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
 	light.Adornee = look
 	light.Parent = look
+	require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("Hints")).mark(light) -- (hintsToggle) off with Hints off
 	return light
 end
 

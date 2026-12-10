@@ -140,6 +140,7 @@ function StuckPointer.build(playerGui: Instance, onGo: () -> ())
 	end
 	local layer = Instance.new("ScreenGui")
 	layer.Name = "StuckPointer"
+	require(script.Parent:WaitForChild("Hints")).mark(layer) -- (hintsToggle) off with Hints off
 	layer.ResetOnSpawn = false
 	layer.IgnoreGuiInset = false -- the HUD's own space, so a button's AbsolutePosition places the hand as it is
 	layer.DisplayOrder = 2 -- over the HUD; it hides whenever a window or the recap is up (StuckRules)
