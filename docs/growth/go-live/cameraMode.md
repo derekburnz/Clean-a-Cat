@@ -1,0 +1,1 @@
+- `cameraMode` (issue 2777): the Camera mode row in Settings for recording videos. Needs a dev check that the gear brings Settings back and that turning it off restores every button, label and name tag. May go live after Derek has used it on dev.
