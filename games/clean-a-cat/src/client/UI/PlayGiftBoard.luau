@@ -268,7 +268,7 @@ local function ensureCards(board: Board)
 	table.clear(board.cards)
 	board.ladder = steps
 	board.nextIcon = nil
-	for index, step in steps do
+	for index in steps do
 		local card = makeCard(board, index)
 		card.minutes.Text = PlayGiftRules.minutesText(index)
 		card.what.Text = PlayGiftBoardRules.what(index)
@@ -323,7 +323,7 @@ local function drawStrip(
 	board.nextText.TextSize = s.barText
 	board.barBack.Position = UDim2.new(0, 0, 0.5, s.barIcon / 2 - 2)
 	board.barBack.Size = UDim2.new(1, 0, 0, s.bar)
-	board.barFill.Size = UDim2.new(math.clamp(strip.fill, 0, 1), 0, 1, 0)
+	board.barFill.Size = UDim2.fromScale(math.clamp(strip.fill, 0, 1), 1)
 	board.barFill.Visible = strip.fill > 0
 
 	local nextIcon: string
