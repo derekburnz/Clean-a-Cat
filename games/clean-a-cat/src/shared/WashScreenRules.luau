@@ -85,6 +85,19 @@ WashScreenRules.FIGURE_FOLDERS = table.freeze({
 	GroupStandHop = true, -- GroupStandController's hopping copy
 }) :: { [string]: boolean }
 
+-- Switch washToolSeen (issue 2814; the store page video reshoot, 2026-12-10: the player's tool never showed on the
+-- cat in the wash view). Spa/ToolOnCat's copy of the tool is a model straight under Workspace with CanQuery off, so
+-- washSeal listed it as a loose part, hid it the first frame it stood more than KEEP studs from the spot (floating
+-- beside the cat, the perfume held back) and then kept it hidden for the rest of the wash. ToolOnCat marks its copy
+-- with OWN_ATTRIBUTE; with the switch the wash screen counts a marked model as its own and never hides it.
+WashScreenRules.TOOL_FLAG = "washToolSeen"
+WashScreenRules.OWN_ATTRIBUTE = "WashOwn"
+
+-- (washToolSeen) Is a Workspace child whose OWN_ATTRIBUTE reads `mark` the wash's own, with the switch `on`?
+function WashScreenRules.ownMark(mark: unknown, on: boolean): boolean
+	return on and mark == true
+end
+
 -- Is a Workspace or Terrain child named `name` one of the wash's own effects? With `stage` (switch washStage) a
 -- helper's or another figure's effects are not.
 function WashScreenRules.washFx(name: string, stage: boolean): boolean

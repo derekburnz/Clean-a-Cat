@@ -110,6 +110,15 @@ local function isWashFx(name: string): boolean
 	return WashScreenRules.washFx(name, stageOn())
 end
 
+-- (washToolSeen, issue 2814) Is Workspace child `top` a model of the wash's own that sits loose in Workspace (Spa/
+-- ToolOnCat's tool on the cat)? Never hidden, whatever its distance from the tub.
+local function ownTool(top: Instance): boolean
+	return WashScreenRules.ownMark(
+		top:GetAttribute(WashScreenRules.OWN_ATTRIBUTE),
+		on() and LiveFlags.isOn(WashScreenRules.TOOL_FLAG)
+	)
+end
+
 -- (washStage) Is `item` a figure's, or a helper's effect, wherever it stands? `top` is the Workspace or Terrain child
 -- it sits under. The player's own avatar and carried cat (WashView and CarryController look after those), the room,
 -- the wash's folder and the wash's own effects never are.
@@ -121,6 +130,7 @@ local function stageForeign(item: Instance, top: Instance): boolean
 		or name == WASH_FOLDER
 		or name == "CleanACat_CarriedCat"
 		or WashScreenRules.washFx(name, true)
+		or ownTool(top)
 	then
 		return false
 	end
@@ -271,6 +281,7 @@ local function looseChild(child: Instance)
 		or child == room
 		or child == player.Character
 		or child.Name == "CleanACat_CarriedCat" -- the player's own cat hopping into the tub (CarryController)
+		or ownTool(child)
 		or child:IsA("Terrain")
 		or child:IsA("Camera")
 	then
@@ -573,7 +584,7 @@ local function washOwns(item: Instance): boolean
 		end
 		local parent = at.Parent
 		if parent == (Workspace :: Instance) then
-			return at.Name == WASH_FOLDER or isWashFx(at.Name)
+			return at.Name == WASH_FOLDER or isWashFx(at.Name) or ownTool(at)
 		end
 		-- the effects' pooled emitters sit on Terrain attachments (Effects.stream's foam, spray, shower): theirs too, so
 		-- the scrub foam shows on the wash screen and is not turned back on when it closes (Sync's trace on a77e3e6)
