@@ -30,10 +30,10 @@ local Workspace = game:GetService("Workspace")
 
 local FaintCursor = require(script.Parent:WaitForChild("FaintCursor"))
 local LiveFlags = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LiveFlags"))
-local WashToolRules =
-	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("WashToolRules"))
 local WashScreenRules =
 	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("WashScreenRules"))
+local WashToolRules =
+	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("WashToolRules"))
 
 local ToolOnCat = {}
 

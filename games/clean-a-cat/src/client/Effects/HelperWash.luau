@@ -1089,7 +1089,8 @@ local function showBeam(state: State, from: Attachment, to: Vector3, now: number
 	if LiveFlags.isOn(HelperWash.BLUE_FLAG) then
 		local camera = Workspace.CurrentCamera
 		local middle = (from.WorldPosition + to) / 2
-		local w0, w1 = HelperWash.blueWidths(if camera then (camera.CFrame.Position - middle).Magnitude else 0)
+		local w0, w1 =
+			HelperWash.blueWidths(if camera then (camera.CFrame.Position - middle).Magnitude else 0)
 		line.Width0 = w0 * k
 		line.Width1 = w1 * k
 	else
