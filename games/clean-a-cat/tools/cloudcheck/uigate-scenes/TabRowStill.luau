@@ -46,19 +46,27 @@ local function still(steps)
 	for _, step in steps do
 		if step.tab then
 			h.UI.questTab(step.tab)
+		elseif step.build then
+			h.UIShim
+				.require("StarterPlayer.StarterPlayerScripts.Client.UI.BuildWindow")
+				.choose(step.build)
 		else
 			h.UI.open(step.open)
 		end
 		h.UIShim.advance(1)
-		local y, height, x = band(step.open or "Quests")
-		if y == nil or (x < 0 and step.tab == nil) then
+		local y, height, x = band(step.open or (if step.build then "Build" else "Quests"))
+		if y == nil or (x < 0 and step.tab == nil and step.build == nil) then
 			return -- this size or state has no such window, or no tab row in its band (hudQuick off)
 		end
-		table.insert(seen, { what = step.open or step.tab, y = y, height = height, x = x })
+		table.insert(
+			seen,
+			{ what = step.open or step.tab or step.build, y = y, height = height, x = x }
+		)
 	end
 	for _, s in seen do
 		local moved = math.abs(s.y - seen[1].y) > 0.5 or math.abs(s.x - seen[1].x) > 0.5
-		local grew = steps[#steps].tab ~= nil and math.abs(s.height - seen[1].height) > 0.5
+		local grew = (steps[#steps].tab ~= nil or steps[#steps].build ~= nil)
+			and math.abs(s.height - seen[1].height) > 0.5
 		if moved or grew then
 			local parts = {}
 			for _, t in seen do
@@ -166,12 +174,62 @@ return {
 			"TabRowStillUpgrade",
 			function()
 				h.hud(true)
-				h.flag("shopOnly", true)
+				turnOn("shopOnly")
 				still({
 					{ open = "Build" },
 					{ open = "Supplies" },
 					{ open = "Build" },
 					{ open = "Supplies" },
+				})
+			end,
+		},
+		{
+			-- (issue 2860) the Upgrade window's own tabs, from the first tap after it opens (iPad: 30 px on the first)
+			"TabRowStillBuildTabs",
+			function()
+				h.hud(true)
+				for _, name in
+					{
+						"buildWindow",
+						"buildTabs",
+						"buildTabPics",
+						"builds",
+						"tubBuilds",
+						"dirtLevels",
+						"toolsBoard",
+						"bowTiers",
+					}
+				do
+					turnOn(name)
+				end
+				local BuildViewRules = h.UIShim.require("ReplicatedStorage.Shared.BuildViewRules")
+				local function isOn(name)
+					return game:GetService("ReplicatedStorage"):GetAttribute("LiveFlag_" .. name)
+						== true
+				end
+				local rows = BuildViewRules.markShort(
+					BuildViewRules.builds({}, { SecondTub = true }, 1000, isOn, 2, {}),
+					50000
+				)
+				rows[#rows].group = "decor"
+				h.UIShim
+					.require("StarterPlayer.StarterPlayerScripts.Client.UI.BuildWindow")
+					.choose("Build")
+				h.UI.setBuild(
+					rows,
+					BuildViewRules.markShort(
+						BuildViewRules.upgrades(isOn, function(id)
+							return id == "BubbleSoap"
+						end, "Ribbon"),
+						50000
+					)
+				)
+				still({
+					{ open = "Build" },
+					{ build = "Decor" },
+					{ build = "Upgrades" },
+					{ build = "Build" },
+					{ build = "Decor" },
 				})
 			end,
 		},

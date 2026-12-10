@@ -13,7 +13,7 @@
 --   WindowTabs.add(lead, window, icon, shown)  adds a tab to `lead`'s group (a later feature's own window, e.g. the
 --                                         advent calendar in Daily or Profile in Settings); shown() says if it may show
 --   WindowTabs.show(window, frame)        a window opened (UI.onOpened): the column shows while `frame` stays visible
---   WindowTabs.waitingFrom(fn)            fn(window) -> boolean: a tab's red "!" (SideButtons.waiting)
+--   WindowTabs.waitingFrom(fn)            fn(window) -> boolean: a tab's red "!" (SideButtons.waiting); returns the old fn
 --
 -- Switch windowTabRow (issue 2551, Derek 2026-12-09: "make the tabs a little more obvious as to what they actually
 -- are ... they're kind of colliding with each other and going out almost out of the menu"): the tabs stand in the
@@ -58,6 +58,7 @@ local watching: { RBXScriptConnection } = {} -- the open window's Visible, X and
 -- was laid again: laying the pills out moved the X, whose watcher laid them out again, in a
 -- loop ("Maximum event re-entrancy depth exceeded" at the watcher)
 local WIDE_FLAG = "tabRowWide"
+local CALM_FLAG = "tabRowCalm" -- (issue 2860) a red "!" takes no width in the row
 local AGAIN_MAX = 3
 local laidFor: { number } = {}
 local laidAgain = 0
@@ -117,8 +118,10 @@ function WindowTabs.lead(window: string): string?
 	return leadNow(if window == "IndexTabs" then "CatIndex" else window)
 end
 
-function WindowTabs.waitingFrom(fn: (window: string) -> boolean)
+function WindowTabs.waitingFrom(fn: (window: string) -> boolean): ((window: string) -> boolean)?
+	local before = waitingFn
 	waitingFn = fn
+	return before -- the one it replaces (the UI gate puts it back)
 end
 
 -- (windowTabRow) the word under each tab's picture: short, the window's name as a player says it
@@ -330,7 +333,25 @@ local function rowPill(
 		label.Parent = face
 	end
 	local check = waitingFn
-	if check and not lit and check(tab.window) then
+	if check and not lit and check(tab.window) and LiveFlags.isOn(CALM_FLAG) then
+		-- (tabRowCalm, issue 2860) the red "!" as a small dot on the picture's top right corner: it takes no width, so
+		-- the pills after it never slide when it comes or goes (Looks moved 21 to 43 px when Pets got its "!")
+		local side = math.max(18, math.floor((high - 8) * 0.55))
+		local alert = Instance.new("TextLabel")
+		alert.Name = "Alert"
+		alert.AnchorPoint = Vector2.new(0.5, 0.5)
+		alert.Position = UDim2.new(1, -2, 0, 2)
+		alert.Size = UDim2.fromOffset(side, side)
+		alert.BackgroundColor3 = ALERT_RED
+		alert.Font = Kit.FONT
+		alert.Text = "!"
+		alert.TextColor3 = Kit.WHITE
+		alert.TextSize = math.max(14, side - 4) -- 9 real px at least on the smallest window scale
+		alert.ZIndex = 24
+		Kit.corner(alert, UDim.new(0.5, 0))
+		Kit.stroke(alert, 2).ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+		alert.Parent = pic
+	elseif check and not lit and check(tab.window) then
 		-- the red "!" after the word, inside the pill, so it never pokes past the pill's round ends or the band
 		local alert = Instance.new("TextLabel")
 		alert.Name = "Alert"
@@ -400,8 +421,13 @@ local function rowShow(
 		local textW = TextService:GetTextSize(say, ROW_TEXT, Kit.FONT, Vector2.new(1000, 100)).X
 		wide += ROW_ICON_PAD + (face - 8) + 6 + math.ceil(textW) + 6 + ROW_WORD_PAD + GAP
 		local check = waitingFn
-		if check and tab.window ~= window and check(tab.window) then
-			wide += 28 -- its red "!"
+		if
+			check
+			and tab.window ~= window
+			and check(tab.window)
+			and not LiveFlags.isOn(CALM_FLAG)
+		then
+			wide += 28 -- its red "!" (tabRowCalm: a corner dot on the picture, no width)
 		end
 	end
 	local withWords = wide - GAP <= room
