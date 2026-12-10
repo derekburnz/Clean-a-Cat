@@ -1,0 +1,63 @@
+# Skills: which one for which work
+
+The one lookup for skills. The triager fills an issue's `Read first` and `Look skills` from this table and the area's `CONTEXT.md`; a task thread reads only what its issue names. Every skill is `.claude/skills/<name>/SKILL.md`.
+
+How a skill reaches a thread:
+- **Listed:** its description is in every thread's context, so it loads when the work fits.
+- **Name-only:** only its name is listed (`skillOverrides` in `.claude/settings.json`); it loads when the issue, a `CONTEXT.md` or a person names it. Name these in `Read first`.
+- **Path:** it also loads by itself when the thread touches a file under its `paths:` frontmatter.
+
+## Our own skills
+
+| Skill | Use for | Areas | Loads |
+|---|---|---|---|
+| `luau-conventions` | Writing or reviewing any Luau: strict mode, layout, Remotes module, UI-in-code | gameplay, ui, motion-fx, review-qa | listed; path `games/clean-a-cat/src/**`, `tests/**` |
+| `remote-security-checklist` | Any remote, purchase, save or world interaction on the server | gameplay, review-qa | listed; path `src/server/**`, `Remotes.luau`, `SaveSchema.luau` |
+| `merge-and-publish` | Handing a PR to auto-merge, dev and live publish, switch jobs, uploads | gameplay, tools, review-qa | listed; path `publish.yml`, `flags.yml`, `automerge.sh`, `LiveFlags.luau` |
+| `monetization-policy` | Anything that costs Robux or looks random: odds, passes, products | gameplay, ui, design, growth, review-qa | listed; path `PurchaseService.luau`, `CrateShopService.luau`, `products.md` |
+| `ui-review` | Every screen, HUD piece, card or toast; UI sign-off | ui, design, review-qa | listed; path `src/client/UI/**`, `assets/clean-a-cat/ui/**` |
+| `asset-pipeline` | Models from Blender to Rojo files: scale, budgets, naming, pivots | model, motion-fx | listed; path `assets/clean-a-cat/{blender,rbx,exports}/**` |
+| `audio-pipeline` | Sounds and music: sourcing, licenses, uploads, SoundGroups | motion-fx | listed; path `assets/clean-a-cat/audio/**`, `src/client/Audio/**` |
+| `animation-vfx` | Animation, tweens, particles, glows, beams, highlights | motion-fx | listed; path `src/client/Effects/**`, `assets/clean-a-cat/{anim,vfx}/**`, `docs/vfx/**` |
+| `gdd-onepager` | A design spec or GDD change | design | listed; path `docs/design/**` |
+| `code-review-checklist` | Reviewing a PR: severity, verdict format | review-qa | listed; path `docs/reviews/**` |
+| `playtest-report` | Playtest write-ups and tickets | review-qa, sync | listed; path `docs/playtests/**` |
+| `studio-test-movement` | A Studio check or capture where the character walks somewhere | sync | listed |
+| `concept-visuals` | Rough looks before a build: mockups, grayboxes, vote pages | design, model | name-only |
+| `devlog` | A devlog entry at a milestone, when Derek asks | coordinator | name-only |
+
+## Outside skills (copied, `THIRD_PARTY.md`)
+
+| Skill | Use for | Areas | Loads |
+|---|---|---|---|
+| `roblox-dev-skill` | Current engine and Luau facts, Studio MCP tools, an API you have not used | gameplay, tools, sync | listed |
+| `roblox-gui` | Layout and fit on phones, tablets, desktop, console | ui | listed |
+| `roblox-ui` | How one UI API works (StyleSheets, UIListLayout, CanvasGroup) | ui | name-only |
+| `roblox-ui-genre-studs` | The chunky simulator look | ui (look issues) | name-only |
+| `roblox-input` | Controls, keybinds, touch buttons, gamepad, cameras | gameplay, ui | listed |
+| `roblox-performance` | Lag, frame drops, memory, network cost, phone crashes | gameplay, motion-fx | listed |
+| `roblox-testing` | Unit tests and test design | gameplay | listed |
+| `roblox-characters-animation` | Humanoid, Animator, tracks, tweens in depth | motion-fx | name-only |
+| `roblox-audio` | Audio API and Sound details | motion-fx | name-only |
+| `roblox-mobile-playtest` | Phone checks: safe areas, thumb zones, text size | ui, motion-fx, review-qa | name-only |
+| `roblox-code-review` | Is this API deprecated, and what replaces it | review-qa | name-only |
+| `roblox-release-operations` | A release, smoke test or rollback plan | gameplay, tools, review-qa | name-only |
+| `roblox-doctor` | A tool missing or broken on Derek's PC | tools, sync | name-only |
+| `roblox-policy-compliance` | Policy risk: odds, ads, age labels, IP | design, growth, review-qa | listed |
+| `roblox-creator-store-security-audit` | Any Creator Store or third-party asset before use | model, motion-fx, review-qa | listed |
+| `find-resources` | Free models, textures, sounds, music, icons and their licenses | model, motion-fx | listed |
+| `blender-core` | Any Blender work; routes to the other Blender skills | model, ui (icons), motion-fx (rigs) | name-only |
+| `blender-asset-qa` | The required gate for every Blender mesh | model, ui (icons) | name-only |
+| `blender-game-optimization` | A model too heavy for phones | model | name-only |
+| `blender-retopology-uv` | Retopology and UVs | model | name-only |
+| `blender-export-pipelines` | Exporting from Blender | model | name-only |
+| `blender-to-roblox` | Checks and export settings for Roblox, uploads | model | listed |
+| `roblox-publishing-discovery` | Icon, thumbnails, store copy, first impression | growth, model (store art) | name-only |
+| `roblox-analytics-instrumentation` | Planning events and funnels | growth | name-only |
+| `roblox-analytics-liveops` | AnalyticsService API, live configs, events | growth, gameplay | listed |
+| `roblox-community-ops` | Player feedback, reports, update notes | growth | name-only |
+
+## Look issues
+Model and store-art: the Blender package (`blender-core`, `blender-asset-qa`, `blender-game-optimization`, `blender-retopology-uv`, `blender-export-pipelines`, `blender-to-roblox`) plus `asset-pipeline`. UI: `ui-review`, `roblox-gui`, `roblox-ui-genre-studs`, plus `blender-core`, `blender-asset-qa` for icons and portraits. Vfx and animation: `animation-vfx`, `roblox-mobile-playtest`, plus `blender-core` for rigs. Design of a look: `concept-visuals`, `ui-review`. The rule: `rules.md` section 8.
+
+A new skill gets a row here in the PR that adds it, or it is never routed.

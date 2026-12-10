@@ -6,7 +6,7 @@ One job: build or fix one `ui` issue in `games/clean-a-cat/src/client/UI/`, work
 - Working: the issue, its spec or mockup (`assets/clean-a-cat/ui/screens/`, `docs/design/clean-a-cat/`).
 - Reference, always: skills `ui-review` (house checklist), `roblox-gui`, `luau-conventions` (section 8).
 - Look skills, REQUIRED on every look issue (`rules.md` section 8): `ui-review`, `roblox-gui`, `roblox-ui-genre-studs`; for icons, portraits and picture assets also the Blender package (`blender-core`, `blender-asset-qa`, `asset-pipeline`; github.com/EL4CTEO/blender-skills). The issue's Look skills field names them.
-- Reference, by kind of work: chunky simulator look `roblox-ui-genre-studs`; one UI API `roblox-ui`; phone checks `roblox-mobile-playtest`; anything sold `monetization-policy`; first session `library/areas/design/tutorial.md`.
+- Reference, by kind of work: chunky simulator look `roblox-ui-genre-studs`; one UI API `roblox-ui`; phone checks `roblox-mobile-playtest`; gamepad, touch or keys `roblox-input`; anything sold `monetization-policy`; first session `library/areas/design/tutorial.md`.
 
 Do NOT load: server services beyond the controller the screen reads, other areas' folders.
 

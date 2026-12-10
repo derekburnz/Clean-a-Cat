@@ -1,8 +1,0 @@
-# file start len crop(w:h:x:y)
-montage2_wash 27 5 1280:720:500:230
-montage3_wash 33 4 1280:720:500:230
-fivestar_wash_photo 106 3 1420:799:500:60
-fivestar_wash_photo 131 3 1420:799:500:140
-fivestar_wash_photo 144.5 3.5 1420:799:500:140
-fivestar_wash_photo 148.6 3 1800:1012:120:68
-spa_orbit 2 3.5 1800:1012:120:68

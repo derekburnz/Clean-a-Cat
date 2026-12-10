@@ -12,12 +12,13 @@ One job: answer one growth ask (are players finding the game, are they staying, 
   - research on other games or creators: `research.md`, the `transcripts-*` notes
   - short video or post: `social-video.md`, `playbooks/reels-study.md` first, `playbooks/short-video-format.md`, `playbooks/buffer-posting.md`, `story-kit/README.md`
   - ads: `playbooks/ads-basics.md` (Derek runs them)
+  - player feedback, bug reports from players, update notes: skill `roblox-community-ops` (each item becomes an issue through the coordinator)
   - the go-live checklist: section "Go-live list" below
 
 Do NOT load: code, other areas' folders, playbooks the ask does not need.
 
 ## Owns
-`docs/growth/` in the game repo. The go-live checklist's key list is kept complete by each switch PR, which appends one line at the end of section 3 under "Switch lines" (`library/_shared/rules.md` section 5); a growth thread fixes what the sweep finds.
+`docs/growth/` in the game repo. Each switch PR adds its go-live line as a new file `docs/growth/go-live/<key>.md` (`library/_shared/rules.md` section 5), never an edit of the checklist; a growth thread fixes what the sweep finds.
 
 ## Process
 1. Write thresholds before any test or read, never after.
