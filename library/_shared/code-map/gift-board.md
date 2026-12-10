@@ -1,0 +1,1 @@
+- Play gifts board (switch `giftBoard`, issue 2710): `shared/PlayGiftBoardRules.luau` (card states, strip, pending Claim), `client/UI/PlayGiftBoard.luau` (strip and grid of gift cards, built once, refreshed by property), hooked from `client/UI/PlayGiftLadder.luau` `drawCard`; gate scenes `tools/cloudcheck/uigate-scenes/GiftBoard.luau`.
