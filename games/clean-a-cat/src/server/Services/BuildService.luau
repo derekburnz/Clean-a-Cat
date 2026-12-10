@@ -507,7 +507,11 @@ function BuildService.Start()
 		-- Read before anything finishes: was a long build running when the player left?
 		Telemetry.returnedDay2(
 			player,
-			BuildRules.longRunningAt(stateOf(save), save.lastSeen, LiveFlags.isOn)
+			BuildRules.longRunningAt(
+				stateOf(save),
+				DataService.lastSeenAtLoad(player) or save.lastSeen,
+				LiveFlags.isOn
+			)
 		)
 		if LiveFlags.isOn(FLAG) then
 			send(player)

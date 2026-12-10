@@ -8,6 +8,10 @@
 -- Other services:
 --   DataService.get(player)               the loaded save, or nil before it loads or after it is released
 --   DataService.onLoaded:Connect(fn)      fn(player, save) once the save is ready
+--   DataService.lastSeenAtLoad(player)    the save's lastSeen as it loaded (the last leave), or nil before it loads.
+--                                         Read this, not save.lastSeen, for time away: the load stamps lastSeen
+--                                         with the join time so a server that stops without releasing the save
+--                                         cannot pay time away twice (issue 2785)
 --   DataService.beforeRelease(fn)         fn(player, save) runs, in order, just before the save is written for the
 --                                         last time; use it to fold session numbers into the save
 --   DataService.saveAndConfirm(player, check, timeout)
@@ -36,6 +40,7 @@ type Session = {
 	save: Save,
 	profile: any, -- ProfileStore's profile; its Data is the save
 	joinedAt: number,
+	lastSeenAtLoad: number, -- the save's lastSeen before this load stamped it
 	replacement: Save?, -- stored in place of the save on release (replaceOnRelease)
 }
 
@@ -53,6 +58,11 @@ local store: any = nil
 function DataService.get(player: Player): Save?
 	local session = sessions[player]
 	return if session ~= nil then session.save else nil
+end
+
+function DataService.lastSeenAtLoad(player: Player): number?
+	local session = sessions[player]
+	return if session ~= nil then session.lastSeenAtLoad else nil
 end
 
 function DataService.beforeRelease(fn: (player: Player, save: Save) -> ())
@@ -133,7 +143,13 @@ local function load(player: Player)
 		profile:EndSession()
 		return
 	end
-	local session: Session = { save = save, profile = profile, joinedAt = os.time() }
+	local now = os.time()
+	local lastSeen = if type(save.lastSeen) == "number" and save.lastSeen == save.lastSeen
+		then math.min(save.lastSeen, now)
+		else now
+	save.lastSeen = now
+	local session: Session =
+		{ save = save, profile = profile, joinedAt = now, lastSeenAtLoad = lastSeen }
 	sessions[player] = session
 	profile.OnSessionEnd:Connect(function()
 		sessions[player] = nil

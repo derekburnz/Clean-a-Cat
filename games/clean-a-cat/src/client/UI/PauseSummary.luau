@@ -212,7 +212,7 @@ local function drawRow(r: RowParts, data: PauseSummaryRules.Row?)
 		r.pic:SetAttribute("Drawn", data.icon)
 	end
 	r.big.Text = data.big
-	r.big.TextColor3 = if data.key == "away" then Kit.TICK_STRONG else Kit.INK
+	r.big.TextColor3 = if data.key == "away" or data.key == "helpers" then Kit.TICK_STRONG else Kit.INK
 	r.small.Text = data.small
 	local dots = data.dots
 	r.dots.Visible = dots ~= nil
@@ -284,7 +284,7 @@ local function drawPhone(p: Parts, size: Vector2)
 				c.pic:SetAttribute("Drawn", data.icon)
 			end
 			c.words.Text = PauseSummaryRules.chipText(data)
-			c.words.TextColor3 = if data.key == "away" then Kit.TICK_STRONG else Kit.INK
+			c.words.TextColor3 = if data.key == "away" or data.key == "helpers" then Kit.TICK_STRONG else Kit.INK
 		end
 	end
 end

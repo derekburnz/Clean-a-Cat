@@ -162,6 +162,7 @@ type Pieces = {
 	friends: Frame,
 	friendText: TextLabel,
 	friendCoin: Frame,
+	friendHelpers: Frame,
 	friendFace: Frame, -- (inviteChip) the friends picture in front of the words
 	friendTap: TextButton, -- (inviteChip) the chip's tap area
 	friendChip: Frame,
@@ -200,6 +201,7 @@ local invite = { on = false, fn = nil :: (() -> ())? }
 -- green, until HudController takes it away; `awaySeen` is its fade, 0 shown to 1 gone
 local awayLine: string? = nil
 local awaySeen = 0
+local awayHelpers = false -- (helperAway, issue 2785) the helpers' picture leads the line: they earned part of it
 local stage: string? = nil
 local plan: { string } = {} -- the later steps this wash takes
 local listWas = false
@@ -419,6 +421,7 @@ local function redraw()
 		else Kit.INK
 	p.friendText.TextTransparency = fade
 	p.friendCoin.Visible = awayLine ~= nil and fade < 0.5 -- it goes halfway through the words' fade
+	p.friendHelpers.Visible = awayLine ~= nil and awayHelpers and fade < 0.5
 	-- (hudPolish) the friends picture always leads the short "+20%", so the chip reads from the picture
 	p.friendFace.Visible = inviting or (polish and awayLine == nil)
 	p.friendTap.Visible = inviting
@@ -660,6 +663,15 @@ function HUD.build(rootFrame: Frame)
 	friendCoin.Visible = false
 	friendCoin.Parent = friendWords
 	Icons.draw("Coins", friendCoin)
+	-- (helperAway, issue 2785) the helpers in front of the coin when they washed while the player was away
+	local friendHelpers = Instance.new("Frame")
+	friendHelpers.Name = "Helpers"
+	friendHelpers.BackgroundTransparency = 1
+	friendHelpers.Size = UDim2.fromOffset(FRIEND_TEXT + 10, FRIEND_TEXT + 10)
+	friendHelpers.LayoutOrder = 0
+	friendHelpers.Visible = false
+	friendHelpers.Parent = friendWords
+	Icons.draw("Helpers", friendHelpers)
 	-- (inviteChip) the friends picture, and one see-through button over the chip: a tap opens Roblox's invite window
 	local friendFace = Instance.new("Frame")
 	friendFace.Name = "Face"
@@ -805,6 +817,7 @@ function HUD.build(rootFrame: Frame)
 		friends = friendsFrame,
 		friendText = friendText,
 		friendCoin = friendCoin,
+		friendHelpers = friendHelpers,
 		friendFace = friendFace,
 		friendTap = friendTap,
 		friendChip = friendChip,
@@ -892,9 +905,11 @@ function HUD.onInvite(fn: () -> ())
 end
 
 -- (switch awayCoins, issue 1568) The line the tag under the coin pill shows instead of the friends: "+1,240 while
--- away" (AwayRules.text), or nil to give the tag back. `seen` fades it, 0 shown to 1 gone.
-function HUD.setAwayLine(text: string?, seen: number?)
+-- away" (AwayRules.text), or nil to give the tag back. `seen` fades it, 0 shown to 1 gone. `helpers` (switch
+-- helperAway, issue 2785) puts the helpers' picture in front of the coin: they earned part of it.
+function HUD.setAwayLine(text: string?, seen: number?, helpers: boolean?)
 	awayLine = text
+	awayHelpers = text ~= nil and helpers == true
 	awaySeen = if text and seen then math.clamp(seen, 0, 1) else 0
 	redraw()
 end
