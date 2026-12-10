@@ -64,7 +64,7 @@
   },
   "Flat": true,
   "PartCount": {
-   "Float64": 61.0
+   "Float64": 60.0
   }
  },
  "children": [
@@ -527,58 +527,6 @@
      0.95,
      0.28,
      0.75
-    ],
-    "Color": [
-     0.1804,
-     0.6196,
-     0.4196
-    ],
-    "Material": "SmoothPlastic",
-    "Anchored": true,
-    "CanCollide": false,
-    "CanTouch": false,
-    "CastShadow": true,
-    "TopSurface": "Smooth",
-    "BottomSurface": "Smooth"
-   },
-   "attributes": {
-    "Piece": "Body"
-   }
-  },
-  {
-   "name": "CleanACat_NPC_Townsfolk_PipWinter_Body",
-   "className": "Part",
-   "properties": {
-    "CFrame": {
-     "CFrame": {
-      "position": [
-       -0.3,
-       2.73,
-       -0.44
-      ],
-      "orientation": [
-       [
-        0.9903,
-        0.1392,
-        0.0
-       ],
-       [
-        -0.1392,
-        0.9903,
-        0.0
-       ],
-       [
-        0.0,
-        0.0,
-        1.0
-       ]
-      ]
-     }
-    },
-    "Size": [
-     0.28,
-     0.6,
-     0.06
     ],
     "Color": [
      0.1804,

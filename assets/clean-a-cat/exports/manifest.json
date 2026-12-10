@@ -136111,9 +136111,9 @@
    "CleanACat_NPC_Townsfolk_BeaWinter_LegL",
    "CleanACat_NPC_Townsfolk_BeaWinter_LegR"
   ],
-  "triangles": 1288,
+  "triangles": 1276,
   "budget": 2200,
-  "parts": 57,
+  "parts": 56,
   "size_studs": {
    "x": 2.21,
    "y": 1.56,
@@ -136134,10 +136134,10 @@
     "back to back": 2
    },
    "checks": {
-    "budget": "1288/2200 tris",
+    "budget": "1276/2200 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "734 faces on swatch centers",
+    "uv": "728 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=0.00 (want 0)",
     "centered": "footprint center x=0.00 y=0.00",
@@ -136159,9 +136159,9 @@
    "CleanACat_NPC_Townsfolk_MoWinter_LegL",
    "CleanACat_NPC_Townsfolk_MoWinter_LegR"
   ],
-  "triangles": 1530,
+  "triangles": 1518,
   "budget": 2200,
-  "parts": 63,
+  "parts": 62,
   "size_studs": {
    "x": 2.28,
    "y": 1.68,
@@ -136182,10 +136182,10 @@
     "back to back": 2
    },
    "checks": {
-    "budget": "1530/2200 tris",
+    "budget": "1518/2200 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "875 faces on swatch centers",
+    "uv": "869 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=0.00 (want 0)",
     "centered": "footprint center x=0.00 y=0.00",
@@ -136207,9 +136207,9 @@
    "CleanACat_NPC_Townsfolk_PipWinter_LegL",
    "CleanACat_NPC_Townsfolk_PipWinter_LegR"
   ],
-  "triangles": 1472,
+  "triangles": 1460,
   "budget": 2200,
-  "parts": 61,
+  "parts": 60,
   "size_studs": {
    "x": 2.22,
    "y": 1.56,
@@ -136230,10 +136230,10 @@
     "back to back": 5
    },
    "checks": {
-    "budget": "1472/2200 tris",
+    "budget": "1460/2200 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "836 faces on swatch centers",
+    "uv": "830 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=0.00 (want 0)",
     "centered": "footprint center x=0.00 y=0.00",
@@ -136255,9 +136255,9 @@
    "CleanACat_NPC_Townsfolk_TheoWinter_LegL",
    "CleanACat_NPC_Townsfolk_TheoWinter_LegR"
   ],
-  "triangles": 1566,
+  "triangles": 1554,
   "budget": 2200,
-  "parts": 66,
+  "parts": 65,
   "size_studs": {
    "x": 2.28,
    "y": 1.68,
@@ -136279,10 +136279,10 @@
     "back to back": 2
    },
    "checks": {
-    "budget": "1566/2200 tris",
+    "budget": "1554/2200 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "893 faces on swatch centers",
+    "uv": "887 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=0.00 (want 0)",
     "centered": "footprint center x=0.00 y=0.00",
