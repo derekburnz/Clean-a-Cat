@@ -226,7 +226,11 @@ local function startWalk(cat: Model)
 	-- (switch hotelStroll, issue 2796) the cat gets up, stretches, walks or hops and sits down again
 	local was = spotKinds[cat]
 	local kind = cat:GetAttribute(HotelPlayRules.KIND_ATTRIBUTE)
-	spotKinds[cat] = if type(kind) == "string" then kind else nil
+	if type(kind) == "string" then
+		spotKinds[cat] = kind :: string
+	else
+		spotKinds[cat] = nil
+	end
 	walks[cat] = nil
 	if HotelStroll.play(cat, from :: CFrame, to :: CFrame, math.min(time :: number, 10), was) then
 		return
@@ -245,7 +249,11 @@ local function watch(item: Instance)
 	end
 	local cat = item :: Model
 	local kind = cat:GetAttribute(HotelPlayRules.KIND_ATTRIBUTE)
-	spotKinds[item] = if type(kind) == "string" then kind else nil
+	if type(kind) == "string" then
+		spotKinds[item] = kind :: string
+	else
+		spotKinds[item] = nil
+	end
 	watched[item] = cat:GetAttributeChangedSignal(HotelPlayRules.MOVE_ATTRIBUTE):Connect(function()
 		startWalk(cat)
 	end)
