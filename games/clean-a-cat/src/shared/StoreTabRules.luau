@@ -71,6 +71,7 @@ export type Entry = {
 	locked: boolean?, -- coinSideBySide: greyed, needs 2x first (ShopViewRules.NEEDS)
 	each: number?, -- (allPasses) Every Pass: its passes one by one, struck on its button (never a sale tag)
 	save: string?, -- (allPasses) Every Pass: "Save 346 (36%)", its tag
+	filler: boolean?, -- (featuredFull) an owned card that keeps Featured full; its button says FILLER_WORD
 }
 
 export type Input = {
@@ -82,6 +83,7 @@ export type Input = {
 	thankYouPrice: number?, -- (thankYouItem) the Thank You item's Robux price; nil hides its card
 	buyersFirst: boolean?, -- (featuredBuys) Featured holds only what players buy; Thank You moves to Passes
 	everyPass: AllPassesRules.Card?, -- (allPasses) Every Pass's card; nil hides it
+	fillOwned: boolean?, -- (featuredFull) owned passes fill Featured once nothing else is left to offer
 	packs: { { key: string, price: number?, owned: boolean } }?, -- (looksPacks) each pack's price and whether owned
 }
 
@@ -202,6 +204,52 @@ local function ownedLast(entries: { Entry }): { Entry }
 	return out
 end
 
+-- Switch featuredFull (issue 2680, Derek 2026-12-09: "make the featured part of store start with the same featured
+-- items but don't ever let it get empty if something sells fill it another pass in featured until it runs out of items
+-- to put then just put owned under the items"). Featured starts with the same picks; a bought pass leaves and the next
+-- pass not owned takes its place (the fill loops below already do that); once nothing is left to offer, owned passes
+-- fill the free places, in Featured's own order (Every Pass, the coin boosts, BUY_ORDER, then shop order), each a
+-- filler whose button says FILLER_WORD. A filler never sells: an owned card has no buy button. Never empty while the
+-- passes are known.
+StoreTabRules.FULL_FLAG = "featuredFull"
+StoreTabRules.FILLER_WORD = "Owned"
+
+local function fillOwned(input: Input, out: { Entry }, most: number)
+	local taken: { [string]: boolean } = {}
+	for _, entry in out do
+		taken[entry.key] = true
+	end
+	local function add(entry: Entry)
+		if #out < most and entry.owned and not taken[entry.key] then
+			entry.filler = true
+			table.insert(out, entry)
+			taken[entry.key] = true
+		end
+	end
+	local every = StoreTabRules.everyPassEntry(input)
+	if every then
+		every.wide = false
+		add(every)
+	end
+	local order: { string } = {}
+	for _, card in input.passes do
+		if StoreTabRules.BOOSTS[card.key] then
+			table.insert(order, card.key)
+		end
+	end
+	table.move(StoreTabRules.BUY_ORDER, 1, #StoreTabRules.BUY_ORDER, #order + 1, order)
+	for _, card in input.passes do
+		table.insert(order, card.key)
+	end
+	for _, key in order do
+		for _, card in input.passes do
+			if card.key == key and not card.locked then
+				add(passEntry(card))
+			end
+		end
+	end
+end
+
 local function featured(input: Input): { Entry }
 	local out: { Entry } = {}
 	local taken: { [string]: boolean } = {}
@@ -266,6 +314,9 @@ local function featured(input: Input): { Entry }
 			taken[card.key] = true
 			best += 1
 		end
+	end
+	if input.fillOwned == true then
+		fillOwned(input, out, StoreTabRules.FEATURED_MOST)
 	end
 	return out
 end
@@ -483,6 +534,9 @@ function StoreTabRules.featuredLook(input: Input): { Entry }
 		if not StoreTabRules.BOOSTS[card.key] then
 			offer(card)
 		end
+	end
+	if input.fillOwned == true then
+		fillOwned(input, out, StoreTabRules.FEATURED_MOST)
 	end
 	return out
 end

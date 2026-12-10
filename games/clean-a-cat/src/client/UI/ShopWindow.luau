@@ -917,18 +917,24 @@ local function entryButton(
 	room: number
 ): GuiObject
 	local card = asCard(entry)
-	if entry.kind == "pass" then
-		return priceButton(card, parent, height, textSize, room)
+	if entry.kind == "pass" or entry.kind == "everypass" then
+		if entry.kind == "everypass" then
+			-- (allPasses) buys like a pass; the struck number is the real one by one total, only on the button
+			card.was = entry.each
+		end
+		local button = priceButton(card, parent, height, textSize, room)
+		local label = button:FindFirstChild("Label") :: TextLabel?
+		if entry.filler and label then
+			-- (featuredFull) an owned card keeping Featured full: a tick and "Owned" under the item, never a buy
+			label.Text = StoreTabRules.FILLER_WORD
+			button:SetAttribute("Says", `{entry.name}, owned`)
+		end
+		return button
 	elseif entry.kind == "pack" then
 		-- (looksPacks) the price buys (the server opens Roblox's prompt); a bought pack says "Yours"
-		local button = priceButton(card, parent, height, textSize, room, function()
+		return priceButton(card, parent, height, textSize, room, function()
 			tellOther(entry.kind, entry.key)
 		end)
-		return button
-	elseif entry.kind == "everypass" then
-		-- (allPasses) buys like a pass; the struck number is the real one by one total, only on the button
-		card.was = entry.each
-		return priceButton(card, parent, height, textSize, room)
 	end
 	local function open()
 		tellOther(entry.kind, entry.key)
@@ -1219,6 +1225,7 @@ local function drawLook(p: Parts, short: boolean, inner: number)
 		thankYouPrice = storeExtras.thankYouPrice,
 		buyersFirst = LiveFlags.isOn(StoreTabRules.BUYS_FLAG),
 		everyPass = storeExtras.everyPass,
+		fillOwned = LiveFlags.isOn(StoreTabRules.FULL_FLAG),
 		packs = storeExtras.packs,
 	}
 	local entries = if storeTab == StoreTabRules.FIRST
@@ -1318,6 +1325,7 @@ local function drawStore(p: Parts, short: boolean, inner: number)
 		thankYouPrice = storeExtras.thankYouPrice,
 		buyersFirst = LiveFlags.isOn(StoreTabRules.BUYS_FLAG),
 		everyPass = storeExtras.everyPass,
+		fillOwned = LiveFlags.isOn(StoreTabRules.FULL_FLAG),
 		packs = storeExtras.packs,
 	}
 	if storeTab == "Codes" then

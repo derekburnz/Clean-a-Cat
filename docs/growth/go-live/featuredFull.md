@@ -1,0 +1,1 @@
+- `featuredFull` (issue 2680): Shop Featured stays full; owned passes fill it with "Owned" once nothing is left to buy. Needs `storeTabs` (best with `shopLook` and `featuredBuys`). Derek's message on 2026-12-09 is the OK to turn it on in live after a dev check of the Shop with a player who owns some passes.

@@ -127516,6 +127516,66 @@
   }
  },
  {
+  "name": "CleanACat_Pet_Icicle",
+  "category": "Pet",
+  "module": "pets",
+  "objects": [
+   "CleanACat_Pet_Icicle_Body",
+   "CleanACat_Pet_Icicle_Head",
+   "CleanACat_Pet_Icicle_Eye1",
+   "CleanACat_Pet_Icicle_Eye2",
+   "CleanACat_Pet_Icicle_EarL",
+   "CleanACat_Pet_Icicle_EarR",
+   "CleanACat_Pet_Icicle_Tail",
+   "CleanACat_Pet_Icicle_LegF1",
+   "CleanACat_Pet_Icicle_LegF2",
+   "CleanACat_Pet_Icicle_LegB1",
+   "CleanACat_Pet_Icicle_LegB2",
+   "CleanACat_Pet_Icicle_Prop",
+   "CleanACat_Pet_Icicle_Glow",
+   "CleanACat_Pet_Icicle_Prop2",
+   "CleanACat_Pet_Icicle_Wings_Glow",
+   "CleanACat_Pet_Icicle_Tail_Flake_Glow",
+   "CleanACat_Pet_Icicle_Star2",
+   "CleanACat_Pet_Icicle_Star3",
+   "CleanACat_Pet_Icicle_Star3_Glow"
+  ],
+  "triangles": 1974,
+  "budget": 2400,
+  "parts": 194,
+  "size_studs": {
+   "x": 1.63,
+   "y": 2.17,
+   "z": 2.32
+  },
+  "size_roblox": [
+   1.63,
+   2.32,
+   2.17
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [],
+   "qa_accepted": {
+    "back to back": 1
+   },
+   "checks": {
+    "budget": "1974/2400 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "1286 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=-0.00 (want 0)",
+    "centered": "footprint center x=-0.00 y=0.01",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  }
+ },
+ {
   "name": "CleanACat_Pet_Jester",
   "category": "Pet",
   "module": "pets",
@@ -127752,6 +127812,124 @@
   }
  },
  {
+  "name": "CleanACat_Pet_Flurry",
+  "category": "Pet",
+  "module": "pets",
+  "objects": [
+   "CleanACat_Pet_Flurry_Body",
+   "CleanACat_Pet_Flurry_Head",
+   "CleanACat_Pet_Flurry_Eye1",
+   "CleanACat_Pet_Flurry_Eye2",
+   "CleanACat_Pet_Flurry_EarL",
+   "CleanACat_Pet_Flurry_EarR",
+   "CleanACat_Pet_Flurry_Tail",
+   "CleanACat_Pet_Flurry_LegF1",
+   "CleanACat_Pet_Flurry_LegF2",
+   "CleanACat_Pet_Flurry_LegB1",
+   "CleanACat_Pet_Flurry_LegB2",
+   "CleanACat_Pet_Flurry_Prop",
+   "CleanACat_Pet_Flurry_Glow",
+   "CleanACat_Pet_Flurry_Prop2",
+   "CleanACat_Pet_Flurry_Star2",
+   "CleanACat_Pet_Flurry_Star3",
+   "CleanACat_Pet_Flurry_Star3_Glow"
+  ],
+  "triangles": 1444,
+  "budget": 2400,
+  "parts": 111,
+  "size_studs": {
+   "x": 1.02,
+   "y": 1.85,
+   "z": 1.8
+  },
+  "size_roblox": [
+   1.02,
+   1.8,
+   1.85
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [],
+   "qa_accepted": {
+    "back to back": 1
+   },
+   "checks": {
+    "budget": "1444/2400 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "852 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=0.00 (want 0)",
+    "centered": "footprint center x=0.00 y=-0.00",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  }
+ },
+ {
+  "name": "CleanACat_Pet_Frost",
+  "category": "Pet",
+  "module": "pets",
+  "objects": [
+   "CleanACat_Pet_Frost_Body",
+   "CleanACat_Pet_Frost_Head",
+   "CleanACat_Pet_Frost_Eye1",
+   "CleanACat_Pet_Frost_Eye2",
+   "CleanACat_Pet_Frost_EarL",
+   "CleanACat_Pet_Frost_EarR",
+   "CleanACat_Pet_Frost_Tail",
+   "CleanACat_Pet_Frost_LegF1",
+   "CleanACat_Pet_Frost_LegF2",
+   "CleanACat_Pet_Frost_LegB1",
+   "CleanACat_Pet_Frost_LegB2",
+   "CleanACat_Pet_Frost_Prop",
+   "CleanACat_Pet_Frost_Glow",
+   "CleanACat_Pet_Frost_Prop2",
+   "CleanACat_Pet_Frost_Ruff_Glow",
+   "CleanACat_Pet_Frost_Tail_Ice_Glow",
+   "CleanACat_Pet_Frost_Star2",
+   "CleanACat_Pet_Frost_Star3",
+   "CleanACat_Pet_Frost_Star3_Glow"
+  ],
+  "triangles": 1650,
+  "budget": 2400,
+  "parts": 128,
+  "size_studs": {
+   "x": 1.18,
+   "y": 2.15,
+   "z": 2.24
+  },
+  "size_roblox": [
+   1.18,
+   2.24,
+   2.15
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [
+    "centered"
+   ],
+   "qa_accepted": {},
+   "checks": {
+    "budget": "1650/2400 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "1194 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=-0.00 (want 0)",
+    "centered": "footprint center x=0.00 y=0.07",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  }
+ },
+ {
   "name": "CleanACat_Pet_Lotus",
   "category": "Pet",
   "module": "pets",
@@ -127868,6 +128046,61 @@
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=-0.00 (want 0)",
     "centered": "footprint center x=0.00 y=0.01",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  }
+ },
+ {
+  "name": "CleanACat_Pet_Mitten",
+  "category": "Pet",
+  "module": "pets",
+  "objects": [
+   "CleanACat_Pet_Mitten_Body",
+   "CleanACat_Pet_Mitten_Head",
+   "CleanACat_Pet_Mitten_Eye1",
+   "CleanACat_Pet_Mitten_Eye2",
+   "CleanACat_Pet_Mitten_EarL",
+   "CleanACat_Pet_Mitten_EarR",
+   "CleanACat_Pet_Mitten_Tail",
+   "CleanACat_Pet_Mitten_LegF1",
+   "CleanACat_Pet_Mitten_LegF2",
+   "CleanACat_Pet_Mitten_LegB1",
+   "CleanACat_Pet_Mitten_LegB2",
+   "CleanACat_Pet_Mitten_Prop",
+   "CleanACat_Pet_Mitten_Glow",
+   "CleanACat_Pet_Mitten_Star2",
+   "CleanACat_Pet_Mitten_Star3",
+   "CleanACat_Pet_Mitten_Star3_Glow"
+  ],
+  "triangles": 1104,
+  "budget": 2400,
+  "parts": 76,
+  "size_studs": {
+   "x": 0.94,
+   "y": 1.85,
+   "z": 1.81
+  },
+  "size_roblox": [
+   0.94,
+   1.81,
+   1.85
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [],
+   "qa_accepted": {},
+   "checks": {
+    "budget": "1104/2400 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "682 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=0.00 (want 0)",
+    "centered": "footprint center x=0.00 y=-0.00",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
    }
@@ -128162,6 +128395,63 @@
   }
  },
  {
+  "name": "CleanACat_Pet_Pom",
+  "category": "Pet",
+  "module": "pets",
+  "objects": [
+   "CleanACat_Pet_Pom_Body",
+   "CleanACat_Pet_Pom_Head",
+   "CleanACat_Pet_Pom_Eye1",
+   "CleanACat_Pet_Pom_Eye2",
+   "CleanACat_Pet_Pom_EarL",
+   "CleanACat_Pet_Pom_EarR",
+   "CleanACat_Pet_Pom_Tail",
+   "CleanACat_Pet_Pom_LegF1",
+   "CleanACat_Pet_Pom_LegF2",
+   "CleanACat_Pet_Pom_LegB1",
+   "CleanACat_Pet_Pom_LegB2",
+   "CleanACat_Pet_Pom_Prop",
+   "CleanACat_Pet_Pom_Glow",
+   "CleanACat_Pet_Pom_Prop2",
+   "CleanACat_Pet_Pom_Ties_Glow",
+   "CleanACat_Pet_Pom_Star2",
+   "CleanACat_Pet_Pom_Star3",
+   "CleanACat_Pet_Pom_Star3_Glow"
+  ],
+  "triangles": 1516,
+  "budget": 2400,
+  "parts": 107,
+  "size_studs": {
+   "x": 1.19,
+   "y": 1.97,
+   "z": 1.94
+  },
+  "size_roblox": [
+   1.19,
+   1.94,
+   1.97
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [],
+   "qa_accepted": {},
+   "checks": {
+    "budget": "1516/2400 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "1038 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=-0.00 (want 0)",
+    "centered": "footprint center x=-0.00 y=-0.00",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  }
+ },
+ {
   "name": "CleanACat_Pet_Pompom",
   "category": "Pet",
   "module": "pets",
@@ -128404,6 +128694,128 @@
   }
  },
  {
+  "name": "CleanACat_Pet_Sleet",
+  "category": "Pet",
+  "module": "pets",
+  "objects": [
+   "CleanACat_Pet_Sleet_Body",
+   "CleanACat_Pet_Sleet_Head",
+   "CleanACat_Pet_Sleet_Eye1",
+   "CleanACat_Pet_Sleet_Eye2",
+   "CleanACat_Pet_Sleet_EarL",
+   "CleanACat_Pet_Sleet_EarR",
+   "CleanACat_Pet_Sleet_Tail",
+   "CleanACat_Pet_Sleet_LegF1",
+   "CleanACat_Pet_Sleet_LegF2",
+   "CleanACat_Pet_Sleet_LegB1",
+   "CleanACat_Pet_Sleet_LegB2",
+   "CleanACat_Pet_Sleet_Prop",
+   "CleanACat_Pet_Sleet_Glow",
+   "CleanACat_Pet_Sleet_Prop2",
+   "CleanACat_Pet_Sleet_Wings_Glow",
+   "CleanACat_Pet_Sleet_Tail_Fan_Glow",
+   "CleanACat_Pet_Sleet_Star2",
+   "CleanACat_Pet_Sleet_Star3",
+   "CleanACat_Pet_Sleet_Star3_Glow"
+  ],
+  "triangles": 1916,
+  "budget": 2400,
+  "parts": 151,
+  "size_studs": {
+   "x": 1.02,
+   "y": 1.97,
+   "z": 1.89
+  },
+  "size_roblox": [
+   1.02,
+   1.89,
+   1.97
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [
+    "centered"
+   ],
+   "qa_accepted": {},
+   "checks": {
+    "budget": "1916/2400 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "1128 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=0.00 (want 0)",
+    "centered": "footprint center x=0.00 y=0.06",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  }
+ },
+ {
+  "name": "CleanACat_Pet_Snowball",
+  "category": "Pet",
+  "module": "pets",
+  "objects": [
+   "CleanACat_Pet_Snowball_Body",
+   "CleanACat_Pet_Snowball_Head",
+   "CleanACat_Pet_Snowball_Eye1",
+   "CleanACat_Pet_Snowball_Eye2",
+   "CleanACat_Pet_Snowball_EarL",
+   "CleanACat_Pet_Snowball_EarR",
+   "CleanACat_Pet_Snowball_Tail",
+   "CleanACat_Pet_Snowball_LegF1",
+   "CleanACat_Pet_Snowball_LegF2",
+   "CleanACat_Pet_Snowball_LegB1",
+   "CleanACat_Pet_Snowball_LegB2",
+   "CleanACat_Pet_Snowball_Prop",
+   "CleanACat_Pet_Snowball_Glow",
+   "CleanACat_Pet_Snowball_Prop2",
+   "CleanACat_Pet_Snowball_Arms_Glow",
+   "CleanACat_Pet_Snowball_Tail_Twig_Glow",
+   "CleanACat_Pet_Snowball_Star2",
+   "CleanACat_Pet_Snowball_Star3",
+   "CleanACat_Pet_Snowball_Star3_Glow"
+  ],
+  "triangles": 2356,
+  "budget": 2400,
+  "parts": 148,
+  "size_studs": {
+   "x": 1.66,
+   "y": 2.44,
+   "z": 2.11
+  },
+  "size_roblox": [
+   1.66,
+   2.11,
+   2.44
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [
+    "centered"
+   ],
+   "qa_accepted": {
+    "back to back": 3
+   },
+   "checks": {
+    "budget": "2356/2400 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "1418 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=-0.00 (want 0)",
+    "centered": "footprint center x=0.00 y=-0.06",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  }
+ },
+ {
   "name": "CleanACat_Pet_Solstice",
   "category": "Pet",
   "module": "pets",
@@ -128571,6 +128983,67 @@
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=-0.00 (want 0)",
     "centered": "footprint center x=0.00 y=-0.00",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  }
+ },
+ {
+  "name": "CleanACat_Pet_Tassel",
+  "category": "Pet",
+  "module": "pets",
+  "objects": [
+   "CleanACat_Pet_Tassel_Body",
+   "CleanACat_Pet_Tassel_Head",
+   "CleanACat_Pet_Tassel_Eye1",
+   "CleanACat_Pet_Tassel_Eye2",
+   "CleanACat_Pet_Tassel_EarL",
+   "CleanACat_Pet_Tassel_EarR",
+   "CleanACat_Pet_Tassel_Tail",
+   "CleanACat_Pet_Tassel_LegF1",
+   "CleanACat_Pet_Tassel_LegF2",
+   "CleanACat_Pet_Tassel_LegB1",
+   "CleanACat_Pet_Tassel_LegB2",
+   "CleanACat_Pet_Tassel_Prop",
+   "CleanACat_Pet_Tassel_Glow",
+   "CleanACat_Pet_Tassel_Prop2",
+   "CleanACat_Pet_Tassel_Scarf_Glow",
+   "CleanACat_Pet_Tassel_Star2",
+   "CleanACat_Pet_Tassel_Star3",
+   "CleanACat_Pet_Tassel_Star3_Glow"
+  ],
+  "triangles": 1520,
+  "budget": 2400,
+  "parts": 116,
+  "size_studs": {
+   "x": 1.2,
+   "y": 1.97,
+   "z": 1.94
+  },
+  "size_roblox": [
+   1.2,
+   1.94,
+   1.97
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [
+    "centered"
+   ],
+   "qa_accepted": {
+    "back to back": 2
+   },
+   "checks": {
+    "budget": "1520/2400 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "910 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=-0.00 (want 0)",
+    "centered": "footprint center x=0.06 y=-0.00",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
    }
@@ -129947,6 +130420,50 @@
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
     "uv": "1054 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=0.00 (want 0)",
+    "centered": "footprint center x=0.00 y=-0.03",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  }
+ },
+ {
+  "name": "CleanACat_Prop_CrateSnow",
+  "category": "Prop",
+  "module": "crates",
+  "objects": [
+   "CleanACat_Prop_CrateSnow",
+   "CleanACat_Prop_CrateSnow_Lid_Swing",
+   "CleanACat_Prop_CrateSnow_Screen"
+  ],
+  "triangles": 1676,
+  "budget": 2400,
+  "parts": 105,
+  "size_studs": {
+   "x": 2.52,
+   "y": 2.27,
+   "z": 2.88
+  },
+  "size_roblox": [
+   2.52,
+   2.88,
+   2.27
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [],
+   "qa_accepted": {
+    "back to back": 2
+   },
+   "checks": {
+    "budget": "1676/2400 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "952 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=0.00 (want 0)",
     "centered": "footprint center x=0.00 y=-0.03",

@@ -19,6 +19,12 @@
 --                                    with a glowing rim while today's door waits; onAdvent(fn) gets fn() on a tap
 --   EventBoothWindow.setGacha(on)    (eventGacha, issue 2194) the Snow Globe button takes the shop's place
 --   EventBoothWindow.onGlobe(fn)     fn() on the Snow Globe button
+--   (snowCrate, issue 2674) the Snow Crate row above the shop: the crate, "Epic+ 12%", the crates bought this event
+--   as crate pictures (bought ones ticked), the round odds button and the price. The price takes two taps like an
+--   item's; the odds button opens the crate window on the Snow Crate with every pet's chance. Shown with the
+--   switch on and the snow globes too (the shop or the globe button follows it).
+--   EventBoothWindow.onSnowBuy(fn)   fn() on a confirmed Snow Crate buy
+--   EventBoothWindow.onSnowOdds(fn)  fn() on its odds button
 -- UI never fires remotes: BellController does.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
@@ -41,7 +47,12 @@ export type State = {
 	gift: boolean, -- today's gift waits
 	rows: { BellViewRules.Row },
 	presents: { BellViewRules.Row },
+	snow: BellViewRules.SnowRow?, -- (snowCrate) nil hides the row
 }
+
+local SNOW_ID = "SnowCrate" -- the row's armed id, apart from every item id
+local CREAM_TOP, CREAM_BOTTOM = Color3.fromHex("FFFDF6"), Color3.fromHex("FFF0C9")
+local SNOW_FILL = Color3.fromHex("EEF8FF")
 
 local SCREEN_MARGIN = 64
 local MIN_TAP = 48 -- real px: the 44 px floor and a little for a window that has to shrink
@@ -102,6 +113,8 @@ local adventListeners: { () -> () } = {}
 local advent = { shown = false, ready = false }
 local gachaOn = false
 local globeListeners: { () -> () } = {}
+local snowBuyListeners: { () -> () } = {}
+local snowOddsListeners: { () -> () } = {}
 
 local function fire(list: { any }, ...: any)
 	for _, fn in list do
@@ -360,6 +373,112 @@ local function dayRow(s: Sizes, parent: Instance)
 	end
 end
 
+-- (snowCrate) The Snow Crate row: picture and its Epic chance, the crates bought this event, the odds and the price.
+local function snowRow(r: BellViewRules.SnowRow, s: Sizes, parent: Instance, order: number)
+	local mark = math.max(s.icon - 4, 24)
+	local f = card("SnowCrate", parent, SNOW_FILL, order)
+	f.Size = UDim2.new(1, -4, 0, s.pic + 16)
+	f:SetAttribute("Says", r.say)
+	local pad = Instance.new("UIPadding")
+	pad.PaddingLeft, pad.PaddingRight = UDim.new(0, 10), UDim.new(0, 10)
+	pad.Parent = f
+	row(f, true, s.gap, true)
+	icon(r.icon, s.pic, f, 1)
+	-- the Epic chance and the crates bought, one under the other
+	local mid = box("Mid", f)
+	mid.LayoutOrder = 2
+	mid.AutomaticSize = Enum.AutomaticSize.X
+	mid.Size = UDim2.fromOffset(0, s.pic)
+	row(mid, false, 4, true)
+	local rare = box("Rare", mid)
+	rare.LayoutOrder = 1
+	rare.AutomaticSize = Enum.AutomaticSize.X
+	rare.Size = UDim2.fromOffset(0, s.icon)
+	row(rare, true, 4, true)
+	icon("Sparkle", s.icon, rare, 1)
+	local chance = words(r.rare, s.small, rare, 2)
+	local room = Instance.new("UIPadding") -- the words' outline stays inside the row
+	room.PaddingLeft, room.PaddingRight = UDim.new(0, 3), UDim.new(0, 6)
+	room.Parent = chance
+	local marks = box("Bought", mid)
+	marks.LayoutOrder = 2
+	marks.AutomaticSize = Enum.AutomaticSize.X
+	marks.Size = UDim2.fromOffset(0, mark)
+	row(marks, true, 4, true)
+	marks:SetAttribute("Says", `{r.bought} of {r.max}`)
+	for index = 1, r.max do
+		local m = box(`Mark{index}`, marks)
+		m.LayoutOrder = index
+		m.Size = UDim2.fromOffset(mark, mark)
+		local bought = index <= r.bought
+		Icons.draw(r.icon, m, not bought)
+		if bought then
+			local tick = box("Tick", m)
+			tick.AnchorPoint = Vector2.new(1, 1)
+			tick.Position = UDim2.fromScale(1.1, 1.1)
+			tick.Size = UDim2.fromScale(0.55, 0.55)
+			tick.ZIndex = 3
+			Icons.draw(BellViewRules.OWNED_ICON, tick)
+		end
+	end
+	-- the round odds button: every pet's chance before any buy
+	local odds = Window.button("Odds", "", f, CREAM_TOP, CREAM_BOTTOM)
+	odds.LayoutOrder = 3
+	odds.Size = UDim2.fromOffset(s.button, s.button)
+	Kit.corner(odds, UDim.new(0.5, 0))
+	odds:SetAttribute("Says", "Snow Crate chances")
+	local oddsPic = box("Pic", odds)
+	oddsPic.AnchorPoint = Vector2.new(0.5, 0.5)
+	oddsPic.Position = UDim2.fromScale(0.5, 0.5)
+	oddsPic.Size = UDim2.fromScale(0.7, 0.7)
+	Icons.draw(Icons.oddsIcon(), oddsPic)
+	odds.Activated:Connect(function()
+		fire(snowOddsListeners)
+	end)
+	if r.full then
+		icon(BellViewRules.OWNED_ICON, s.button - 8, f, 4)
+		return
+	end
+	local sure = armed == SNOW_ID and os.clock() - armedAt < ARM_SECONDS
+	local b: TextButton
+	if sure then
+		b = picButton("Sure", BellViewRules.OWNED_ICON, "", s, f, GREEN_TOP, GREEN_BOTTOM)
+		b:SetAttribute("Says", `Buy a Snow Crate for {r.priceText} bells`)
+	else
+		b = picButton(
+			"Price",
+			BellViewRules.BELL_ICON,
+			r.priceText,
+			s,
+			f,
+			if r.afford then GOLD_TOP else GREY_TOP,
+			if r.afford then GOLD_BOTTOM else GREY_BOTTOM
+		)
+		b:SetAttribute("Says", `{r.priceText} bells`)
+	end
+	b.LayoutOrder = 4
+	b.Activated:Connect(function()
+		if not r.afford then
+			return
+		end
+		if armed == SNOW_ID and os.clock() - armedAt < ARM_SECONDS then
+			armed = nil
+			if BuyGuard.take("snowCrate") then
+				fire(snowBuyListeners)
+			end
+		else
+			armed, armedAt = SNOW_ID, os.clock()
+			task.delay(ARM_SECONDS, function()
+				if armed == SNOW_ID then
+					armed = nil
+					EventBoothWindow.refresh()
+				end
+			end)
+		end
+		EventBoothWindow.refresh()
+	end)
+end
+
 local function grid(name: string, s: Sizes, parent: Instance, order: number): Frame
 	local g = box(name, parent)
 	g.LayoutOrder = order
@@ -433,10 +552,14 @@ function EventBoothWindow.refresh()
 			tile(r, s, presents, index, true)
 		end
 	end
+	local snow = state.snow
+	if snow then
+		snowRow(snow, s, inside, 3)
+	end
 	if gachaOn then
 		-- (eventGacha, issue 2194) the items come from the snow globe rolls: one big button opens them
 		local globe = picButton("SnowGlobe", "GachaGlobe", "", s, inside, GOLD_TOP, GOLD_BOTTOM)
-		globe.LayoutOrder = 3
+		globe.LayoutOrder = 4
 		globe.Size = UDim2.fromOffset(s.pic + 24, s.pic + 24)
 		globe:SetAttribute("Says", "Snow globe rolls")
 		globe.Activated:Connect(function()
@@ -444,7 +567,7 @@ function EventBoothWindow.refresh()
 		end)
 		return
 	end
-	local shop = grid("Items", s, inside, 3)
+	local shop = grid("Items", s, inside, 4)
 	for index, r in state.rows do
 		tile(r, s, shop, index, false)
 	end
@@ -455,6 +578,14 @@ function EventBoothWindow.setGacha(on: boolean)
 		gachaOn = on
 		EventBoothWindow.refresh()
 	end
+end
+
+function EventBoothWindow.onSnowBuy(fn: () -> ())
+	table.insert(snowBuyListeners, fn)
+end
+
+function EventBoothWindow.onSnowOdds(fn: () -> ())
+	table.insert(snowOddsListeners, fn)
 end
 
 function EventBoothWindow.onGlobe(fn: () -> ())
