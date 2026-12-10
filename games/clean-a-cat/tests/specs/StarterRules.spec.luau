@@ -4,6 +4,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local Passes = require(Shared:WaitForChild("Passes"))
+local ResetRules = require(Shared:WaitForChild("ResetRules"))
+local SaveSchema = require(Shared:WaitForChild("SaveSchema"))
 local SpaRules = require(Shared:WaitForChild("SpaRules"))
 local StarterRules = require(Shared:WaitForChild("StarterRules"))
 
@@ -208,6 +210,47 @@ return function()
 				expect(
 					StarterRules.listText(StarterRules.TRIPLE_BUILDER_CONTENTS, StarterRules.PET)
 				).to.equal("Midas, a second pet slot, 3x Coins and a second builder")
+			end)
+		end)
+		describe("after a save reset (starterAfterReset, issue 2780)", function()
+			it("is off by default", function()
+				expect(LiveFlags.OFF_BY_DEFAULT[StarterRules.RESET_FLAG]).to.equal(true)
+			end)
+
+			it(
+				"sets ownership aside only for a reset save on dev or in Studio with the switch on",
+				function()
+					expect(StarterRules.preview(true, true, true)).to.equal(true)
+					expect(StarterRules.preview(false, true, true)).to.equal(false) -- switch off
+					expect(StarterRules.preview(true, false, true)).to.equal(false) -- not a reset save
+					expect(StarterRules.preview(true, true, false)).to.equal(false) -- live
+				end
+			)
+
+			it("refuses the buy when any part is owned", function()
+				local contents = StarterRules.contents(nil)
+				expect(StarterRules.ownsAny(none, contents)).to.equal(false)
+				for _, key in contents do
+					expect(StarterRules.ownsAny(function(k: string): boolean
+						return k == key
+					end, contents)).to.equal(true)
+				end
+			end)
+
+			it("starts a fresh 72 hours on the reset save's next join", function()
+				local save = SaveSchema.template(100)
+				SaveSchema.stampStarter(save, 100)
+				save.starterOpened = true
+				save.asks.starterShown = true
+				local fresh = ResetRules.fresh(save, 900000)
+				expect(fresh.starterEndsAt).to.equal(0)
+				expect(fresh.starterOpened).to.equal(false)
+				expect(fresh.asks.starterShown).to.equal(nil)
+				local ends = SaveSchema.stampStarter(fresh, 900010)
+				expect(ends).to.equal(900010 + SaveSchema.STARTER_SECONDS)
+				expect(StarterRules.offered(ends, 900010 + 60, StarterRules.SHOW_FROM, none)).to.equal(
+					true
+				)
 			end)
 		end)
 	end)

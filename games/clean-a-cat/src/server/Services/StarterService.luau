@@ -6,9 +6,12 @@
 -- or once it is bought. The button's tap asks RequestStarter and Roblox's purchase prompt opens; nothing opens by
 -- itself. PurchaseService grants the product: the three passes go into the save (save.passes) before Roblox hears it
 -- went through, and a purchase confirmed just before zero is still honoured after it.
+-- (switch starterAfterReset, issue 2780) After "Reset my game" the offer's clock starts again; an owner is never sold
+-- the pack twice, and only on dev or in Studio does a reset owner still see the offer (StarterRules.preview).
 -- Behind the LiveFlags switch starterPack, with passes on too.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CalmRules = require(Shared:WaitForChild("CalmRules"))
@@ -61,6 +64,20 @@ local function on(): boolean
 	return LiveFlags.isOn(StarterRules.FLAG) and LiveFlags.isOn(Passes.FLAG)
 end
 
+-- Whether the player owns this pass now (Roblox's word this session, or the save).
+local function ownsPass(player: Player, save: SaveSchema.Save, key: string): boolean
+	return PassService.owns(player, key) or save.passes[key] == true
+end
+
+-- (starterAfterReset) Ownership set aside for showing the offer to a reset save on dev or in Studio only.
+local function preview(save: SaveSchema.Save): boolean
+	return StarterRules.preview(
+		LiveFlags.isOn(StarterRules.RESET_FLAG),
+		save.asks[StarterRules.RESET_ASK] == true,
+		RunService:IsStudio() or game.GameId == Products.DEV_GAME_ID
+	)
+end
+
 local function offered(player: Player, save: SaveSchema.Save): boolean
 	-- (switch calmStart, issue 1604) no offer until the first session has settled: the tutorial's time is up and the
 	-- first cat is washed. starterAlways (dev) no longer skips it, so a new save on dev waits as one on live does.
@@ -78,7 +95,7 @@ local function offered(player: Player, save: SaveSchema.Save): boolean
 		os.time(),
 		if always() then math.huge else Telemetry.played(player) or save.playSeconds,
 		function(key: string): boolean
-			return PassService.owns(player, key) or save.passes[key] == true
+			return not preview(save) and ownsPass(player, save, key)
 		end,
 		StarterRules.contents(LiveFlags.isOn)
 	)
@@ -133,6 +150,14 @@ local function onRequest(player: Player)
 	end
 	local save = DataService.get(player)
 	if save == nil or not offered(player, save) then
+		return
+	end
+	-- never a second sale: a part owned (a reset keeps the passes) opens no prompt, whatever the offer shows
+	local function owns(key: string): boolean
+		return ownsPass(player, save, key)
+	end
+	if StarterRules.ownsAny(owns, StarterRules.contents(LiveFlags.isOn)) then
+		NetService.notice(player, StarterRules.OWNED_TEXT)
 		return
 	end
 	PurchaseService.prompt(player, StarterRules.PRODUCT)
@@ -234,7 +259,9 @@ function StarterService.Start()
 	PassService.changed:Connect(function(player: Player)
 		show(player)
 	end)
-	for _, flag in { StarterRules.FLAG, Passes.FLAG, StarterRules.BUILDER_FLAG } do
+	for _, flag in
+		{ StarterRules.FLAG, Passes.FLAG, StarterRules.BUILDER_FLAG, StarterRules.RESET_FLAG }
+	do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
 			:Connect(function()
 				for _, player in Players:GetPlayers() do
