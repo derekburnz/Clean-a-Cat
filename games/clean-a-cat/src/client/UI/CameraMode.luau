@@ -194,7 +194,7 @@ end
 -- Anything in the world, or in the PlayerGui, that goes off: a board over a thing, or a name tag.
 local function inGuide(item: Instance): boolean
 	local parent = item.Parent
-	while parent ~= nil and parent ~= Workspace do
+	while parent ~= nil and parent ~= (Workspace :: Instance) do
 		if GUIDE_FOLDERS[parent.Name] then
 			return true
 		end
