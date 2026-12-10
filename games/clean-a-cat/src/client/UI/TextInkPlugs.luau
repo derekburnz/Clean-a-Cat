@@ -48,27 +48,44 @@ local MIRROR = {
 -- (issue 2715: four per word made the small phone UI gate run past its time)
 local SIDES = { Vector2.new(1, 0), Vector2.new(-1, 0) }
 
-type Set = { plugs: { TextLabel }, face: TextLabel, links: { RBXScriptConnection }, size: number }
-local sets: { [Instance]: Set } = setmetatable({}, { __mode = "k" }) :: any
+-- Nothing about a word is kept in a table that holds it: its plugs and face are its own children, found by name, and
+-- every link lives on the word's own signals or its outline's, so a window dropped and rebuilt leaves nothing behind
+-- (issue 2715: a table of sets leaked every rebuilt window and ran the UI gate out of memory). The tables here only
+-- mark, weakly, which words and gradients are already linked, and each word's last size.
+local linked: { [Instance]: boolean } = setmetatable({}, { __mode = "k" }) :: any
+local tinted: { [Instance]: boolean } = setmetatable({}, { __mode = "k" }) :: any
+local sizes: { [Instance]: number } = setmetatable({}, { __mode = "k" }) :: any
 
 -- Whether a label is one of the plugs' own (its outline is theirs, never followed or plugged again).
 function TextInkPlugs.owns(piece: Instance): boolean
 	return piece.Name == TextInkPlugs.PLUG or piece.Name == TextInkPlugs.FACE
 end
 
+-- The word's plugs, in their side order, and its face.
+local function find(words: Instance): ({ TextLabel }, TextLabel?)
+	local plugs: { TextLabel } = {}
+	local face: TextLabel? = nil
+	for _, child in words:GetChildren() do
+		if child.Name == TextInkPlugs.PLUG and child:IsA("TextLabel") then
+			table.insert(plugs, child)
+		elseif child.Name == TextInkPlugs.FACE and child:IsA("TextLabel") then
+			face = child
+		end
+	end
+	table.sort(plugs, function(x, y)
+		return (tonumber(x:GetAttribute("Side")) or 0) < (tonumber(y:GetAttribute("Side")) or 0)
+	end)
+	return plugs, face
+end
+
 local function remove(words: Instance)
-	local set = sets[words]
-	if set == nil then
-		return
-	end
-	sets[words] = nil
-	for _, link in set.links do
-		link:Disconnect()
-	end
-	for _, plug in set.plugs do
+	local plugs, face = find(words)
+	for _, plug in plugs do
 		plug:Destroy()
 	end
-	set.face:Destroy()
+	if face then
+		face:Destroy()
+	end
 end
 
 -- Whether the words can carry plugs: a label or button (a TextBox draws its own cursor) with no layout inside that
@@ -143,14 +160,21 @@ local function newLabel(name: string, words: Words): TextLabel
 	return label
 end
 
--- Draws the set as the words and their outline are now.
-local function draw(set: Set, stroke: UIStroke, words: Words, edge: number, reach: number)
+-- Draws the plugs and face as the words and their outline are now.
+local function draw(
+	plugs: { TextLabel },
+	face: TextLabel,
+	stroke: UIStroke,
+	words: Words,
+	edge: number,
+	reach: number
+)
 	local shown = words.TextTransparency < 0.01 and stroke.Transparency < 0.01 and words.Text ~= ""
 	local ink = stroke.Color
 	local text = if words.RichText
 		then TextInkViewRules.plugText(words.Text, hexOf(ink))
 		else words.Text
-	for index, plug in set.plugs do
+	for index, plug in plugs do
 		put(plug, "Visible", shown)
 		if not shown then
 			continue -- hidden plugs are brought up to date when they show again
@@ -172,7 +196,6 @@ local function draw(set: Set, stroke: UIStroke, words: Words, edge: number, reac
 			put(pad, "PaddingRight", UDim.new(0, -x))
 		end
 	end
-	local face = set.face
 	put(face, "Visible", shown)
 	if shown then
 		mirror(words, face)
@@ -183,10 +206,11 @@ local function draw(set: Set, stroke: UIStroke, words: Words, edge: number, reac
 	end
 end
 
-local function build(words: Words): Set
-	local set: Set = { plugs = {}, face = newLabel(TextInkPlugs.FACE, words), links = {}, size = 0 }
-	for _ = 1, #SIDES do
+local function build(words: Words): ({ TextLabel }, TextLabel)
+	local plugs: { TextLabel } = {}
+	for side = 1, #SIDES do
 		local plug = newLabel(TextInkPlugs.PLUG, words)
+		plug:SetAttribute("Side", side)
 		local line = Instance.new("UIStroke")
 		line.ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual
 		line.LineJoinMode = Enum.LineJoinMode.Round
@@ -194,109 +218,114 @@ local function build(words: Words): Set
 		local pad = Instance.new("UIPadding")
 		pad.Parent = plug
 		plug.Parent = words
-		table.insert(set.plugs, plug)
+		table.insert(plugs, plug)
 	end
 	-- after the plugs, so it draws over them (siblings at one ZIndex draw in tree order)
-	set.face.Parent = words
-	return set
+	local face = newLabel(TextInkPlugs.FACE, words)
+	face.Parent = words
+	return plugs, face
 end
 
 local function needs(stroke: UIStroke, words: Instance, size: number): (boolean, number, number)
 	if not LiveFlags.isOn(TextInkPlugs.FLAG) or not stroke.Enabled or not fits(words) then
 		return false, 0, 0
 	end
-	if stroke.ApplyStrokeMode ~= Enum.ApplyStrokeMode.Contextual then
+	if stroke.ApplyStrokeMode ~= Enum.ApplyStrokeMode.Contextual or stroke.Parent ~= words then
 		return false, 0, 0
 	end
 	return TextInkViewRules.plugs(stroke.Thickness, size)
 end
 
+-- A gradient on the words that moves (a shine sweeping them) moves on the face too.
+local function followTint(words: Instance)
+	local theirs = words:FindFirstChildOfClass("UIGradient")
+	if theirs == nil or tinted[theirs] then
+		return
+	end
+	tinted[theirs] = true
+	theirs.Changed:Connect(function()
+		local _, face = find(words)
+		if face then
+			tint(words, face)
+		end
+	end)
+end
+
+local link: (stroke: UIStroke, words: Instance) -> ()
+
 function TextInkPlugs.update(stroke: UIStroke, words: Instance, size: number)
+	sizes[words] = size
 	local ok, edge, reach = needs(stroke, words, size)
-	local set = sets[words]
+	local plugs, face = find(words)
 	if not ok then
-		remove(words)
+		if face or #plugs > 0 then
+			remove(words)
+		end
 		return
 	end
 	local label = (words :: any) :: Words
-	if set == nil then
-		set = build(label)
-		sets[words] = set
-		local function again()
-			local now = sets[words]
-			if now == nil then
-				return
-			end
-			local still, e, r = needs(stroke, words, now.size)
-			if still then
-				draw(now, stroke, label, e, r)
-			else
-				remove(words)
-			end
-		end
-		-- what TextInk does not listen to: the words' letters and fades, and the outline's colour and fade
-		for _, property in
-			{
-				"Text",
-				"TextTransparency",
-				"RichText",
-				"FontFace",
-				"TextXAlignment",
-				"TextYAlignment",
-			}
-		do
-			table.insert(set.links, words:GetPropertyChangedSignal(property):Connect(again))
-		end
-		for _, property in
-			{ "TextWrapped", "LineHeight", "TextTruncate", "MaxVisibleGraphemes", "ZIndex" }
-		do
-			table.insert(set.links, words:GetPropertyChangedSignal(property):Connect(again))
-		end
-		for _, property in { "Transparency", "Enabled" } do
-			table.insert(set.links, stroke:GetPropertyChangedSignal(property):Connect(again))
-		end
-		table.insert(
-			set.links,
-			stroke:GetPropertyChangedSignal("Parent"):Connect(function()
-				if stroke.Parent ~= words then
-					remove(words)
-				end
-			end)
-		)
-		table.insert(
-			set.links,
-			words.ChildAdded:Connect(function(child)
-				if child:IsA("UIGridStyleLayout") then
-					remove(words)
-				elseif child:IsA("UIGradient") then
-					again()
-				end
-			end)
-		)
-		table.insert(
-			set.links,
-			words.ChildRemoved:Connect(function(child)
-				if child:IsA("UIGradient") then
-					again()
-				end
-			end)
-		)
-		-- a gradient that moves (a shine sweeping the words) moves on the face too
-		local theirs = words:FindFirstChildOfClass("UIGradient")
-		if theirs then
-			table.insert(
-				set.links,
-				theirs.Changed:Connect(function()
-					local now = sets[words]
-					if now then
-						tint(words, now.face)
-					end
-				end)
-			)
-		end
+	if face == nil or #plugs ~= #SIDES then
+		remove(words)
+		plugs, face = build(label)
 	end
-	set.size = size
-	draw(set, stroke, label, edge, reach)
+	link(stroke, words)
+	followTint(words)
+	draw(plugs, face :: TextLabel, stroke, label, edge, reach)
+end
+
+-- What TextInk does not listen to: the words' letters and fades, and the outline's colour and fade. Linked once per
+-- word, on its own signals and its outline's, so the links go when the word goes.
+link = function(stroke: UIStroke, words: Instance)
+	if linked[words] then
+		return
+	end
+	linked[words] = true
+	local function again()
+		if stroke.Parent ~= words then
+			return
+		end
+		local plugs, face = find(words)
+		if face == nil and #plugs == 0 and not LiveFlags.isOn(TextInkPlugs.FLAG) then
+			return
+		end
+		TextInkPlugs.update(stroke, words, sizes[words] or 0)
+	end
+	for _, property in
+		{
+			"Text",
+			"TextTransparency",
+			"RichText",
+			"FontFace",
+			"TextXAlignment",
+			"TextYAlignment",
+			"TextWrapped",
+			"LineHeight",
+			"TextTruncate",
+			"MaxVisibleGraphemes",
+			"ZIndex",
+		}
+	do
+		words:GetPropertyChangedSignal(property):Connect(again)
+	end
+	for _, property in { "Transparency", "Enabled" } do
+		stroke:GetPropertyChangedSignal(property):Connect(again)
+	end
+	-- the outline moved to other words: these lose their plugs (TextInk plugs the new ones)
+	stroke:GetPropertyChangedSignal("Parent"):Connect(function()
+		if stroke.Parent ~= words and words.Parent ~= nil then
+			remove(words)
+		end
+	end)
+	words.ChildAdded:Connect(function(child)
+		if child:IsA("UIGridStyleLayout") or child:IsA("UIGradient") then
+			again()
+		end
+	end)
+	words.ChildRemoved:Connect(function(child)
+		if child:IsA("UIGradient") then
+			again()
+		end
+	end)
 end
 
 return TextInkPlugs
