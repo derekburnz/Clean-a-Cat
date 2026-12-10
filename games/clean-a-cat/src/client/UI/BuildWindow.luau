@@ -1469,7 +1469,8 @@ function BuildWindow.build(root: Instance): Frame
 	stack.Parent = scroller
 	-- room inside the list's edge for the rows' outlines (the list clips what crosses it)
 	local inset = Instance.new("UIPadding")
-	inset.PaddingLeft, inset.PaddingRight = UDim.new(0, EDGE_ROOM), UDim.new(0, EDGE_ROOM + BAR_ROOM)
+	inset.PaddingLeft, inset.PaddingRight =
+		UDim.new(0, EDGE_ROOM), UDim.new(0, EDGE_ROOM + BAR_ROOM)
 	inset.PaddingTop, inset.PaddingBottom = UDim.new(0, EDGE_ROOM), UDim.new(0, EDGE_ROOM)
 	inset.Parent = scroller
 
