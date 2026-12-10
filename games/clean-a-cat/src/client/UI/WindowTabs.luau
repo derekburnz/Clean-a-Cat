@@ -336,7 +336,7 @@ local function rowPill(
 	if check and not lit and check(tab.window) and LiveFlags.isOn(CALM_FLAG) then
 		-- (tabRowCalm, issue 2860) the red "!" as a small dot on the picture's top right corner: it takes no width, so
 		-- the pills after it never slide when it comes or goes (Looks moved 21 to 43 px when Pets got its "!")
-		local side = math.max(14, math.floor((high - 8) * 0.5))
+		local side = math.max(18, math.floor((high - 8) * 0.55))
 		local alert = Instance.new("TextLabel")
 		alert.Name = "Alert"
 		alert.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -346,7 +346,7 @@ local function rowPill(
 		alert.Font = Kit.FONT
 		alert.Text = "!"
 		alert.TextColor3 = Kit.WHITE
-		alert.TextSize = math.max(10, side - 4)
+		alert.TextSize = math.max(14, side - 4) -- 9 real px at least on the smallest window scale
 		alert.ZIndex = 24
 		Kit.corner(alert, UDim.new(0.5, 0))
 		Kit.stroke(alert, 2).ApplyStrokeMode = Enum.ApplyStrokeMode.Border
