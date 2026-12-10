@@ -20,10 +20,13 @@ return function()
 			expect(Rules.line(nil, nil)).to.equal("Locked")
 		end)
 
-		it("is dark enough for white words on white and pink cards, where the old shade was not", function()
-			expect(Rules.contrast(INK, Rules.SHADE_SEE, WHITE) >= 7).to.equal(true)
-			expect(Rules.contrast(INK, Rules.SHADE_SEE, PINK) >= 7).to.equal(true)
-			expect(Rules.contrast(INK, 0.42, WHITE) < 4.5).to.equal(true)
-		end)
+		it(
+			"is dark enough for white words on white and pink cards, where the old shade was not",
+			function()
+				expect(Rules.contrast(INK, Rules.SHADE_SEE, WHITE) >= 7).to.equal(true)
+				expect(Rules.contrast(INK, Rules.SHADE_SEE, PINK) >= 7).to.equal(true)
+				expect(Rules.contrast(INK, 0.42, WHITE) < 4.5).to.equal(true)
+			end
+		)
 	end)
 end

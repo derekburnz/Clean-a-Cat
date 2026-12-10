@@ -33,7 +33,7 @@ end
 -- The contrast of white words on `under` with the shade `shade` at transparency `see` laid over it.
 function LockWordsRules.contrast(shade: Color3, see: number, under: Color3): number
 	local mixed = shade:Lerp(under, see)
-	return (1.05) / (light(mixed) + 0.05)
+	return 1.05 / (light(mixed) + 0.05)
 end
 
 return LockWordsRules

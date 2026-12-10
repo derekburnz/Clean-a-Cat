@@ -35,7 +35,8 @@ local HelperTubTab = require(script.Parent:WaitForChild("HelperTubTab"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
 local LockLook = require(script.Parent:WaitForChild("LockLook"))
-local LockWordsRules = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LockWordsRules"))
+local LockWordsRules =
+	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LockWordsRules"))
 local MenuIcons = require(script.Parent:WaitForChild("MenuIcons"))
 local Window = require(script.Parent:WaitForChild("Window"))
 

@@ -250,7 +250,9 @@ local function drawCard(
 		local line = LockLook.words(box, LockWordsRules.line(card.lockTier, nil), s.line + 4)
 		line.AnchorPoint = Vector2.new(0.5, 0)
 		line.Position = UDim2.new(0.5, 0, 0, 6)
-		line.Size = if tierLock then UDim2.new(1, -12, 1, -12) else UDim2.new(1, -12, 1, -(s.icon + 18))
+		line.Size = if tierLock
+			then UDim2.new(1, -12, 1, -12)
+			else UDim2.new(1, -12, 1, -(s.icon + 18))
 	end
 end
 
