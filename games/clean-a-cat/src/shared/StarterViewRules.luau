@@ -6,6 +6,7 @@
 -- days, hours and minutes on the HUD (never seconds), seconds only inside the window, and nothing changes near the
 -- end; with starterNoClock no time shows at all. No words say "hurry", "limited" or "72 hours". Pure, so tests/specs/StarterViewRules.spec.luau covers it.
 local Passes = require(script.Parent:WaitForChild("Passes"))
+local SaleRules = require(script.Parent:WaitForChild("SaleRules"))
 local StarterRules = require(script.Parent:WaitForChild("StarterRules"))
 
 local StarterViewRules = {}
@@ -124,7 +125,8 @@ function StarterViewRules.packPrice(raw: unknown): number?
 	return whole(raw)
 end
 
--- The struck total and the saving in whole percent, or nil, nil when any price is missing or the pack does not save.
+-- The struck total and the saving in percent rounded down to a multiple of 5 (issue 2863), or nil, nil when any price
+-- is missing or the pack does not save; nil percent when it shows under 5.
 function StarterViewRules.saving(items: { Item }, pack: number?): (number?, number?)
 	if pack == nil or #items == 0 then
 		return nil, nil
@@ -140,7 +142,8 @@ function StarterViewRules.saving(items: { Item }, pack: number?): (number?, numb
 	if total <= pack then
 		return nil, nil
 	end
-	return total, math.floor((1 - pack / total) * 100)
+	local percent = SaleRules.shownPercent((1 - pack / total) * 100)
+	return total, if percent > 0 then percent else nil
 end
 
 -- (starterTriple, issue 2360; Review-QA on PR 2355) A struck price must be a real price the item goes back to
