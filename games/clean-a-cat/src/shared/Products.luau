@@ -83,8 +83,8 @@ Products.IDS_BY_GAME = table.freeze({
 		GachaFive = 0,
 		GachaTen = 0,
 		ThankYou = 3741838728, -- made by store-setup.yml on 2026-12-09 (issue 2359)
-		StylishPack = 0, -- (issue 2361) looks packs, made by store-setup.yml
-		RoyalPack = 0,
+		StylishPack = 3742212147, -- (issue 2361) looks packs, made by store-setup.yml on 2026-12-10
+		RoyalPack = 3742212155,
 	}),
 	[Products.LIVE_GAME_ID] = table.freeze({
 		-- made by store-setup.yml on 2026-12-08 (issue 2381); the snow globe rolls wait until dev has them
@@ -101,8 +101,8 @@ Products.IDS_BY_GAME = table.freeze({
 		GachaFive = 0,
 		GachaTen = 0,
 		ThankYou = 3742104542, -- made by store-setup.yml on 2026-12-09 on Derek's word (issue 2359)
-		StylishPack = 0, -- (issue 2361) looks packs, made by store-setup.yml on Derek's word
-		RoyalPack = 0,
+		StylishPack = 3742212650, -- (issue 2361) made by store-setup.yml on 2026-12-10 on Derek's word
+		RoyalPack = 3742212659,
 	}),
 }) :: { [number]: { [string]: number } }
 
