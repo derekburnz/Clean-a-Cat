@@ -1,0 +1,43 @@
+--!strict
+-- LoadingScreenRules (switch loadingScreen, issue 2719): the quick loading screen shows only on a later join, and its
+-- percent climbs to 100 within a second or so, never stuck and never going back.
+return function()
+	local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
+	local Rules = require(Shared:WaitForChild("LoadingScreenRules")) :: any
+	local LiveFlags = require(Shared:WaitForChild("LiveFlags")) :: any
+
+	describe("LoadingScreenRules", function()
+		it(
+			"shows only on a join after the first, with the switch on, soon after the start",
+			function()
+				expect(Rules.shows(true, 2, 0.5)).to.equal(true)
+				expect(Rules.shows(true, 1, 0.5)).to.equal(false) -- the first join: the tutorial
+				expect(Rules.shows(true, nil, 0.5)).to.equal(false) -- save not known
+				expect(Rules.shows(true, "2", 0.5)).to.equal(false)
+				expect(Rules.shows(false, 5, 0.5)).to.equal(false)
+				expect(Rules.shows(true, 5, Rules.SHOW_BY + 0.1)).to.equal(false) -- already walking about
+			end
+		)
+
+		it("climbs with time and the fetched share, capped until the game is loaded", function()
+			expect(Rules.percent(0, 10, 10, false)).to.equal(0)
+			expect(Rules.percent(0.5, 0, 0, true)).to.equal(50) -- nothing to fetch: time leads
+			expect(Rules.percent(2, 10, 5, true)).to.equal(50) -- half fetched
+			expect(Rules.percent(2, 10, 0, false)).to.equal(90) -- all fetched, not loaded yet
+			expect(Rules.percent(Rules.MIN_SECONDS, 10, 0, true)).to.equal(100)
+			expect(Rules.percent(Rules.MAX_SECONDS, 10, 10, false)).to.equal(100) -- never stuck
+			expect(Rules.percent(0 / 0, 10, 0, true)).to.equal(0)
+			expect(Rules.percent(2, 10, -3, true)).to.equal(100)
+		end)
+
+		it("never goes back", function()
+			expect(Rules.climb(60, 40)).to.equal(60)
+			expect(Rules.climb(60, 70)).to.equal(70)
+			expect(Rules.climb(0, 140)).to.equal(100)
+		end)
+
+		it("ships off by default", function()
+			expect(LiveFlags.OFF_BY_DEFAULT[Rules.FLAG]).to.equal(true)
+		end)
+	end)
+end

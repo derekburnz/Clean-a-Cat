@@ -1,0 +1,1 @@
+- `loadingScreen` (quick loading screen with Skip on later joins, issue 2719): client only, needs nothing. May go live once Derek has seen it on dev on a phone (no bars top or bottom, Skip hides it, first join shows none).

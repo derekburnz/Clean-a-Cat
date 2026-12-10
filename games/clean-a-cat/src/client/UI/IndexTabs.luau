@@ -16,6 +16,10 @@
 -- card with no name; tapping it still shows its rarity, its chance (odds always shown) and where to get it. Only one
 -- chip's cards are drawn at a time, so a chip of 24 variants scrolls smoothly on a phone. Only the X closes the
 -- window, and UI never fires remotes: a Claim tap goes to the controller, which asks the server.
+--
+-- (indexOneList, issue 2709) With that switch on there is no chip row: a tab is one scrolling list, every rarity one
+-- under another, each under a header in its colour with its count and bar (IndexListRules). A card tap there only
+-- moves the outline and fills the side panel, so the list keeps its place.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
@@ -24,6 +28,7 @@ local CatRules = require(Shared:WaitForChild("CatRules"))
 local ChristmasRules = require(Shared:WaitForChild("ChristmasRules"))
 local CrateRules = require(Shared:WaitForChild("CrateRules"))
 local EventGachaRules = require(Shared:WaitForChild("EventGachaRules"))
+local IndexListRules = require(Shared:WaitForChild("IndexListRules"))
 local IndexMilestones = require(Shared:WaitForChild("IndexMilestones"))
 local IndexRules = require(Shared:WaitForChild("IndexRules"))
 local IndexScrollRules = require(Shared:WaitForChild("IndexScrollRules"))
@@ -58,6 +63,8 @@ local BAR = 8 -- a chip's bar
 local SCROLL_BAR = 6
 local NEW_H = 24 -- design px: the New! chip
 local NEW_ROOM = NEW_H // 2 + 2 -- design px over the top row for its New! chips
+local CAPTION_FLOOR = 16 -- design px: a card caption's smallest words in the one list (as CatIndex, issue 2663)
+local HEAD_EXTRA = 16 -- design px: a rarity header in the one list is this much taller than a section band
 
 local SIZES = {
 	full = {
@@ -132,6 +139,12 @@ local tab = IndexTabRules.CATS
 local chipPicked: string? = nil
 local picked: string? = nil
 local scrolledTo = "" -- the tab and chip the list last showed: a new one starts at its top
+-- (indexOneList) each card's outline, so a tap moves the picked outline without drawing the list again
+local cardEdges: { [string]: { edge: UIStroke, colour: Color3 } } = {}
+local sizesNow: Sizes = SIZES.full
+local goalsRoom = 0
+local goalChip = "" -- the chip whose milestone goal the top row shows
+local drawGoals: () -> ()
 
 local redraw: () -> ()
 local rowH = 60 -- design px: the tabs' and goals' row, tall enough for a 44 px tap at the screen's scale (redraw)
@@ -157,6 +170,18 @@ local function words(name: string, parent: Instance, colour: Color3, size: numbe
 	Kit.minText(label)
 	label.Parent = parent
 	return label
+end
+
+-- A word's size in design px for a box `room` design px wide: `size` when it fits with a tenth to spare, else the size
+-- that does, never under `floor`. The words then shrink with the window's own UIScale, which a TextScaled floor in
+-- screen px does not (issue 2663).
+local function fitSize(text: string, size: number, room: number, floor: number): number
+	local wide = game:GetService("TextService")
+		:GetTextSize(text, size, Kit.FONT, Vector2.new(10000, 1000)).X * 1.1
+	if wide <= room then
+		return size
+	end
+	return math.max(floor, math.floor(size * room / wide))
 end
 
 local function list(parent: Instance, horizontal: boolean, gap: number): UIListLayout
@@ -442,10 +467,19 @@ local function drawGoal(
 	head.TextXAlignment = Enum.TextXAlignment.Left
 	head.Position = UDim2.fromOffset(12, 6)
 	head.Size = UDim2.new(1, -24 - claimW, 0, 22)
-	Kit.shrinkToFit(head, 20)
-	head.Text = if banner.complete
+	local headText = if banner.complete
 		then `{say} {banner.have}/{banner.need} all done`
 		else `{say} {banner.have}/{banner.need}`
+	if LiveFlags.isOn(IndexListRules.FLAG) then
+		-- (issue 2709) sized in design px: beside a Claim on an iPad mini "Common 12/12" ran past its box at the floor
+		head.TextScaled = false
+		head.TextWrapped = false
+		head.TextTruncate = Enum.TextTruncate.None
+		head.TextSize = fitSize(headText, 20, room - 24 - claimW, 14)
+	else
+		Kit.shrinkToFit(head, 20)
+	end
+	head.Text = headText
 	local reward = words("Reward", pill, Kit.INK_SOFT, 19)
 	reward.FontFace = Kit.BODY_FACE
 	reward.AutomaticSize = Enum.AutomaticSize.None
@@ -470,6 +504,14 @@ local function drawGoal(
 	end
 end
 
+-- (indexOneList) a caption's size in design px: the card's own size when the word fits with a tenth to spare (a phone
+-- draws a little wider than the gate), else the size that does, never under CAPTION_FLOOR (as CatIndex, issue 2663).
+local function captionSize(text: string, s: Sizes): number
+	return fitSize(text, s.cardText, s.cardW - 8 - 2, CAPTION_FLOOR)
+end
+
+local pickInList: (item: IndexTabRules.Item) -> ()
+
 local function drawCard(
 	item: IndexTabRules.Item,
 	event: boolean,
@@ -487,7 +529,9 @@ local function drawCard(
 	local edge = Kit.stroke(button, if on then 5 else 3)
 	edge.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 	-- the picked card wears the ink outline, thicker, so it reads on the cream window
-	edge.Color = if on then Kit.INK elseif event then EVENT else edgeOf(item.rarity)
+	local rim = if event then EVENT else edgeOf(item.rarity)
+	edge.Color = if on then Kit.INK else rim
+	cardEdges[item.id] = { edge = edge, colour = rim }
 	button.Parent = grid
 	local tile = frame("Tile", button)
 	tile.AnchorPoint = Vector2.new(0.5, 0)
@@ -508,7 +552,15 @@ local function drawCard(
 	caption.AnchorPoint = Vector2.new(0.5, 1)
 	caption.Position = UDim2.new(0.5, 0, 1, -4)
 	caption.Size = UDim2.new(1, -8, 0, s.cardText + 4)
-	Kit.shrinkToFit(caption, s.cardText)
+	if LiveFlags.isOn(IndexListRules.FLAG) then
+		-- (issue 2663) sized in design px, never TextScaled, so the window's own scale shrinks the words with the card
+		caption.TextScaled = false
+		caption.TextWrapped = false
+		caption.TextTruncate = Enum.TextTruncate.None
+		caption.TextSize = captionSize(item.name, s)
+	else
+		Kit.shrinkToFit(caption, s.cardText)
+	end
 	caption.Text = item.name
 	if item.isNew then
 		-- (issue 2398) the chip sits across the card's top edge, above the picture, so "New!" never hides the cat
@@ -529,19 +581,23 @@ local function drawCard(
 		text.Text = "New!"
 	end
 	button.Activated:Connect(function()
+		if LiveFlags.isOn(IndexListRules.FLAG) then
+			pickInList(item)
+			return
+		end
 		picked = item.id
 		redraw()
 	end)
 end
 
-local function drawSection(
+local function drawBand(
 	section: IndexTabRules.Section,
 	order: number,
 	s: Sizes,
 	scroll: ScrollingFrame
 )
 	local head = frame(`Section{order}`, scroll)
-	head.LayoutOrder = order * 2
+	head.LayoutOrder = order
 	head.Size = UDim2.new(1, -SCROLL_BAR - 4, 0, s.section)
 	head.BackgroundTransparency = 0
 	head.BackgroundColor3 = if section.event then EVENT else Kit.INK
@@ -551,8 +607,17 @@ local function drawSection(
 	title.Position = UDim2.new(0, 12, 0.5, 0)
 	title.TextSize = 20
 	title.Text = if section.event then `{section.title} • Event` else section.title
+end
+
+local function drawGrid(
+	items: { IndexTabRules.Item },
+	event: boolean,
+	order: number,
+	s: Sizes,
+	scroll: ScrollingFrame
+)
 	local grid = frame(`Grid{order}`, scroll)
-	grid.LayoutOrder = order * 2 + 1
+	grid.LayoutOrder = order
 	grid.Size = UDim2.new(1, -SCROLL_BAR - 4, 0, 0)
 	grid.AutomaticSize = Enum.AutomaticSize.Y
 	local pad = Instance.new("UIPadding")
@@ -565,9 +630,74 @@ local function drawSection(
 	layout.CellSize = UDim2.fromOffset(s.cardW, s.cardH)
 	layout.CellPadding = UDim2.fromOffset(GAP, GAP)
 	layout.Parent = grid
-	for index, item in section.items do
-		drawCard(item, section.event, index, s, grid)
+	for index, item in items do
+		drawCard(item, event, index, s, grid)
 	end
+end
+
+local function drawSection(
+	section: IndexTabRules.Section,
+	order: number,
+	s: Sizes,
+	scroll: ScrollingFrame
+)
+	drawBand(section, order * 2, s, scroll)
+	drawGrid(section.items, section.event, order * 2 + 1, s, scroll)
+end
+
+-- (indexOneList) a rarity's header in the one list: a band in the rarity's colour, its name on the left and its
+-- count on the right in outlined white, and a bar of how many are found along the bottom, so it reads like the chip
+-- it replaces and divides the list by colour alone.
+local function drawHeader(
+	block: IndexListRules.Block,
+	order: number,
+	s: Sizes,
+	scroll: ScrollingFrame
+)
+	local fill = if block.event
+		then EVENT
+		else Kit.RARITY[block.key] or LOOK_FILL[block.key] or Kit.RARITY.Common
+	local head = frame(`Head{block.key}`, scroll)
+	head.LayoutOrder = order
+	head.Size = UDim2.new(1, -SCROLL_BAR - 4, 0, s.section + HEAD_EXTRA)
+	head.BackgroundTransparency = 0
+	head.BackgroundColor3 = fill
+	Kit.corner(head, UDim.new(0, 12))
+	local edge = Kit.stroke(head, 3)
+	edge.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	edge.Color = if block.event then Kit.INK else edgeOf(block.key)
+	local countW = 90
+	local name = Kit.outlined("Name", head)
+	name.AutomaticSize = Enum.AutomaticSize.None
+	name.TextXAlignment = Enum.TextXAlignment.Left
+	name.Position = UDim2.fromOffset(14, 4)
+	name.Size = UDim2.new(1, -28 - countW, 0, 24)
+	Kit.shrinkToFit(name, 22)
+	name.Text = block.title
+	local count = Kit.outlined("Count", head)
+	count.AutomaticSize = Enum.AutomaticSize.None
+	count.TextXAlignment = Enum.TextXAlignment.Right
+	count.AnchorPoint = Vector2.new(1, 0)
+	count.Position = UDim2.new(1, -14, 0, 4)
+	count.Size = UDim2.fromOffset(countW, 24)
+	count.TextSize = 21
+	count.Text = IndexTabRules.countText(block.have, block.total)
+	local track = frame("Track", head)
+	track.AnchorPoint = Vector2.new(0.5, 1)
+	track.Position = UDim2.new(0.5, 0, 1, -6)
+	track.Size = UDim2.new(1, -28, 0, BAR)
+	track.BackgroundTransparency = 0
+	track.BackgroundColor3 = TRACK
+	Kit.corner(track, UDim.new(0.5, 0))
+	Kit.stroke(track, 2)
+	local share = IndexTabRules.share(block.have, block.total)
+	local bar = frame("Fill", track)
+	bar.BackgroundTransparency = 0
+	bar.BackgroundColor3 = Kit.WHITE
+	bar.Size = if share > 0
+		then UDim2.fromScale(math.max(share, 0.04), 1)
+		else UDim2.fromScale(0, 1)
+	Kit.corner(bar, UDim.new(0.5, 0))
 end
 
 local function drawPanel(item: IndexTabRules.Item?, s: Sizes)
@@ -619,6 +749,80 @@ local function drawPanel(item: IndexTabRules.Item?, s: Sizes)
 	p.panelStamps.Text = table.concat(stamps, " and ")
 end
 
+-- The milestone goals beside the tabs, for goalChip (the chip shown, or in the one list the picked card's rarity).
+drawGoals = function()
+	local p = parts
+	if p == nil then
+		return
+	end
+	clear(p.goals)
+	local s = sizesNow
+	local goalsW = goalsRoom
+	local chip = goalChip
+	if LiveFlags.isOn(IndexMilestones.FLAG) and tab == IndexTabRules.CATS then
+		local chipGoal = chip ~= CatRules.SPECIAL or IndexMilestones.specialOn()
+		local pillW = math.floor((goalsW - GAP) / 2)
+		if pillW >= GOAL_MIN then
+			if chipGoal then
+				drawGoal(chip, chip, milestoneRows, 1, s, pillW)
+			end
+			drawGoal(IndexMilestones.WHOLE, "Index", milestoneRows, 2, s, pillW)
+		else
+			-- a narrow screen has room for one goal: the chip's while it has a step to claim, else the whole Index's
+			local banner = if chipGoal then IndexMilestones.banner(milestoneRows, chip) else nil
+			if banner and banner.ready then
+				drawGoal(chip, chip, milestoneRows, 1, s, goalsW)
+			else
+				drawGoal(IndexMilestones.WHOLE, "Index", milestoneRows, 2, s, goalsW)
+			end
+		end
+	end
+end
+
+-- (indexOneList) a card tapped in the one list: its outline turns ink, the last one's goes back, the side panel and
+-- the rarity's goal follow, and nothing else is drawn again, so the list stays where the player scrolled it.
+pickInList = function(item: IndexTabRules.Item)
+	if picked == item.id then
+		return
+	end
+	local old = if picked then cardEdges[picked] else nil
+	if old then
+		old.edge.Color = old.colour
+		old.edge.Thickness = 3
+	end
+	local now = cardEdges[item.id]
+	if now then
+		now.edge.Color = Kit.INK
+		now.edge.Thickness = 5
+	end
+	picked = item.id
+	if tab == IndexTabRules.CATS and goalChip ~= item.rarity then
+		goalChip = item.rarity
+		drawGoals()
+	end
+	drawPanel(item, sizesNow)
+end
+
+-- (indexOneList) the one list scrolled so the block `key`'s header is at its top, once the list is laid out.
+local function scrollToBlock(key: string)
+	task.defer(function()
+		local p = parts
+		if p == nil then
+			return
+		end
+		local head = p.scroll:FindFirstChild(`Head{key}`)
+		if head == nil or not head:IsA("GuiObject") then
+			return
+		end
+		local designH = sizesNow.section + HEAD_EXTRA
+		local k = if head.AbsoluteSize.Y > 0 then head.AbsoluteSize.Y / designH else 1
+		local y = (head.AbsolutePosition.Y - p.scroll.AbsolutePosition.Y) / k
+			+ p.scroll.CanvasPosition.Y
+			- 4
+		p.scroll.CanvasPosition = Vector2.new(0, math.max(0, y))
+	end)
+end
+
 redraw = function()
 	local p = parts
 	if p == nil or not p.window.layer.Visible then
@@ -636,8 +840,24 @@ redraw = function()
 	p.pad.PaddingTop, p.pad.PaddingBottom = UDim.new(0, s.pad), UDim.new(0, s.pad)
 	local inner = width - s.pad * 2
 
+	local listMode = LiveFlags.isOn(IndexListRules.FLAG)
 	local shown = page()
 	chipPicked = shown.chip
+	sizesNow = s
+	local blocks: { IndexListRules.Block } = {}
+	local item: IndexTabRules.Item? = nil
+	if listMode then
+		blocks = IndexListRules.blocks(shown.chips, function(key: string): { IndexTabRules.Section }
+			return if key == shown.chip then shown.sections else pageOf(tab, key).sections
+		end)
+		local found, key = IndexListRules.itemOf(blocks, picked)
+		item = found
+		goalChip = key or shown.chip
+	else
+		item = itemOf(shown, picked)
+		goalChip = shown.chip
+	end
+	picked = if item then item.id else nil
 
 	-- Tabs, and the milestone goals beside them
 	p.topRow.Size = UDim2.new(1, 0, 0, rowH)
@@ -648,57 +868,62 @@ redraw = function()
 	end
 	local tabsW = #IndexTabRules.TABS * (s.tabW + GAP)
 	p.tabsRow.Size = UDim2.fromOffset(tabsW, rowH)
-	clear(p.goals)
-	local goalsW = inner - tabsW - GAP
-	p.goals.Size = UDim2.fromOffset(goalsW, rowH)
-	if LiveFlags.isOn(IndexMilestones.FLAG) and tab == IndexTabRules.CATS then
-		local chipGoal = shown.chip ~= CatRules.SPECIAL or IndexMilestones.specialOn()
-		local pillW = math.floor((goalsW - GAP) / 2)
-		if pillW >= GOAL_MIN then
-			if chipGoal then
-				drawGoal(shown.chip, shown.chip, milestoneRows, 1, s, pillW)
-			end
-			drawGoal(IndexMilestones.WHOLE, "Index", milestoneRows, 2, s, pillW)
-		else
-			-- a narrow screen has room for one goal: the chip's while it has a step to claim, else the whole Index's
-			local banner = if chipGoal
-				then IndexMilestones.banner(milestoneRows, shown.chip)
-				else nil
-			if banner and banner.ready then
-				drawGoal(shown.chip, shown.chip, milestoneRows, 1, s, goalsW)
-			else
-				drawGoal(IndexMilestones.WHOLE, "Index", milestoneRows, 2, s, goalsW)
-			end
-		end
-	end
+	goalsRoom = inner - tabsW - GAP
+	p.goals.Size = UDim2.fromOffset(goalsRoom, rowH)
+	drawGoals()
 
-	-- Chips
+	-- Chips (none in the one list: its headers do their job)
+	p.chipsRow.Visible = not listMode
 	p.chipsRow.Size = UDim2.new(1, 0, 0, chipH)
 	clear(p.chipsRow)
-	local count = math.max(#shown.chips, 1)
-	local chipW = math.floor((inner - GAP * (count - 1)) / count)
-	for order, chip in shown.chips do
-		drawChip(chip, chip.key == shown.chip, order, chipW, s, p.chipsRow)
+	if not listMode then
+		local count = math.max(#shown.chips, 1)
+		local chipW = math.floor((inner - GAP * (count - 1)) / count)
+		for order, chip in shown.chips do
+			drawChip(chip, chip.key == shown.chip, order, chipW, s, p.chipsRow)
+		end
 	end
 
 	-- The cards and the side panel, as tall as the screen has room for
 	-- under the top bar, the coin pill and the X's overhang (the old Index's own room rule)
-	local chrome = s.band + s.pad * 2 + rowH + chipH + GAP * 2
-	local mainH =
-		math.clamp(math.floor(IndexScrollRules.room(room.Y, scale, chrome)), s.minMain, s.maxMain)
+	local chipsTaken = if listMode then 0 else chipH + GAP
+	local chrome = s.band + s.pad * 2 + rowH + chipsTaken + GAP
+	local mainH = math.clamp(
+		math.floor(IndexScrollRules.room(room.Y, scale, chrome)),
+		s.minMain,
+		s.maxMain + chipH + GAP - chipsTaken -- the one list takes the chip row's room too
+	)
 	p.main.Size = UDim2.new(1, 0, 0, mainH)
 	p.scroll.Size = UDim2.new(1, -s.panel - GAP, 1, 0)
 	p.panel.Size = UDim2.new(0, s.panel, 1, 0)
-	local item = itemOf(shown, picked)
-	picked = if item then item.id else nil
+	local where = if listMode then `{tab}.list` else `{tab}.{shown.chip}`
+	local keep = p.scroll.CanvasPosition
 	clear(p.scroll)
-	for order, section in shown.sections do
-		drawSection(section, order, s, p.scroll)
+	table.clear(cardEdges)
+	if listMode then
+		local order = 0
+		for _, block in blocks do
+			order += 1
+			drawHeader(block, order, s, p.scroll)
+			for _, section in block.sections do
+				if block.bands then
+					order += 1
+					drawBand(section, order, s, p.scroll)
+				end
+				order += 1
+				drawGrid(section.items, section.event, order, s, p.scroll)
+			end
+		end
+	else
+		for order, section in shown.sections do
+			drawSection(section, order, s, p.scroll)
+		end
 	end
-	local where = `{tab}.{shown.chip}`
 	if where ~= scrolledTo then
 		p.scroll.CanvasPosition = Vector2.zero -- a new chip starts at its top
 		scrolledTo = where
+	elseif listMode then
+		p.scroll.CanvasPosition = keep -- a redraw (a new stamp, a claim) keeps the player's place in the one list
 	end
 	drawPanel(item, s)
 end
@@ -766,6 +991,9 @@ function IndexTabs.show(name: string, chip: string?, id: string?)
 	chipPicked = chip
 	picked = id
 	redraw()
+	if chip and LiveFlags.isOn(IndexListRules.FLAG) then
+		scrollToBlock(chip) -- the one list has no chips: it shows that rarity's header at the top
+	end
 end
 
 -- The side panel's lines: words in the panel's column, left aligned and wrapped.
