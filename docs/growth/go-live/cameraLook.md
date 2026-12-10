@@ -1,0 +1,1 @@
+- `cameraLook` (issue 2793): Time of day lock (Auto, Day, Dusk, Night) and Zoom slider in Settings while camera mode is on, for video footage. Needs `cameraMode` on, and a dev check that Night stays night inside the spa, Day stays day in town, and camera mode off puts the sky and view back. May go live with or after `cameraMode`.

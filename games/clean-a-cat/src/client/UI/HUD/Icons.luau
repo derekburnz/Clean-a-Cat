@@ -298,6 +298,11 @@ local STAND_INS: { [string]: StandIn } = {
 	GachaShard = { glyph = "💎", fill = Color3.fromHex("FFFFFF"), round = true, bare = true }, -- (eventGacha) until its render lands
 	Clock = { glyph = "⏱️", fill = Color3.fromHex("FFFFFF"), round = true, bare = true }, -- the steady pace star (fiveStars, issue 1751); no render yet
 	Bolt = { glyph = "⚡", fill = Color3.fromHex("FFFFFF"), round = true, bare = true }, -- the quick pace star (fiveStars)
+	-- camera mode's Time of day and Zoom rows in Settings (cameraLook, issue 2793); no render yet
+	SkyAuto = { glyph = "🔄", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
+	Sun = { glyph = "☀️", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
+	Dusk = { glyph = "🌇", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
+	Zoom = { glyph = "🔍", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	-- the music player's buttons in Settings (musicPlayer, issue 2514); no render yet
 	Skip = { glyph = "⏭️", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	Shuffle = { glyph = "🔀", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },

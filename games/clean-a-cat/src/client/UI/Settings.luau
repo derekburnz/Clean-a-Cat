@@ -39,6 +39,11 @@
 -- is never saved: a press turns camera mode on or off at once, and the row follows CameraMode.onChanged. Hidden while
 -- the switch is off.
 --
+-- "Time of day" and "Zoom" (issue 2793, switch cameraLook): two rows under Camera mode, shown only while camera mode is
+-- on. Time of day is one UI/Dropdown (Auto, Day, Dusk, Night, each with its picture) that locks the sky for the
+-- shot; Zoom is a slider like Music's, wide at the left and close at the right. Their values are UI/CameraMode's and
+-- never saved.
+--
 -- "Hints" (issue 2777, switch hintsToggle; Derek 2026-12-10: "remove highlights/tutorial highlights can also make this
 -- a toggle setting will be good for experienced players and videos"): a saved switch row, on by default; off, the
 -- yellow guides, outlines, hands and pointers go (UI/Hints). Hidden while the switch is off.
@@ -53,6 +58,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local SettingsRules =
 	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("SettingsRules"))
 
+local CameraLookRules =
+	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("CameraLookRules"))
 local LiveFlags = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LiveFlags"))
 
 local CameraMode = require(script.Parent:WaitForChild("CameraMode"))
@@ -65,7 +72,7 @@ local Window = require(script.Parent:WaitForChild("Window"))
 local SettingsCard = {}
 
 type Settings = SettingsRules.Settings
-type RowKind = "slider" | "toggle" | "info" | "choice" | "player"
+type RowKind = "slider" | "toggle" | "info" | "choice" | "player" | "pick"
 type RowSpec = { key: string, kind: RowKind, icon: string, say: string, detail: string? }
 
 local ROWS: { RowSpec } = {
@@ -108,6 +115,9 @@ local ROWS: { RowSpec } = {
 		say = "Camera mode",
 		detail = "Hide all buttons for videos",
 	},
+	-- (cameraLook, issue 2793) shown only while camera mode is on; never saved
+	{ key = "cameraTime", kind = "pick", icon = "Sun", say = "Time of day" },
+	{ key = "cameraZoom", kind = "slider", icon = "Zoom", say = "Zoom" },
 	{
 		key = "hints", -- (hintsToggle, issue 2777) hidden while the switch is off
 		kind = "toggle",
@@ -326,6 +336,9 @@ local function rowShown(key: string): boolean
 	if key == "hints" then
 		return LiveFlags.isOn(HINTS_FLAG)
 	end
+	if key == "cameraTime" or key == "cameraZoom" then
+		return CameraMode.lookShown()
+	end
 	if key == "song" then
 		local view = music
 		return LiveFlags.isOn(MUSIC_FLAG) and view ~= nil and #view.tracks > 0
@@ -388,6 +401,9 @@ local function gradient(parent: Instance, top: Color3, bottom: Color3): UIGradie
 end
 
 local function level(key: string): number
+	if key == "cameraZoom" then
+		return CameraMode.zoom()
+	end
 	return if key == "music" then current.music else current.sounds
 end
 
@@ -399,6 +415,15 @@ local function setValue(key: string, value: any)
 	if fn then
 		fn(table.clone(current) :: any)
 	end
+end
+
+-- A slider's new level: Zoom is camera mode's (never saved), the others the saved settings.
+local function setLevel(key: string, value: number)
+	if key == "cameraZoom" then
+		CameraMode.setZoom(value)
+		return
+	end
+	setValue(key, value)
 end
 
 local function usingGamepad(): boolean
@@ -421,7 +446,7 @@ local function wireSlider(row: Row, slider: TextButton, thumb: Frame)
 			slider.AbsoluteSize.X,
 			thumb.AbsoluteSize.X
 		)
-		setValue(row.spec.key, value)
+		setLevel(row.spec.key, value)
 		redraw()
 	end
 	slider.InputBegan:Connect(function(input: InputObject)
@@ -453,7 +478,7 @@ local function wireSlider(row: Row, slider: TextButton, thumb: Frame)
 		if usingGamepad() then
 			local nextLevel, nextDirection = SettingsRules.step(level(row.spec.key), direction)
 			direction = nextDirection
-			setValue(row.spec.key, nextLevel)
+			setLevel(row.spec.key, nextLevel)
 			redraw()
 		end
 	end)
@@ -673,7 +698,7 @@ local function buildRow(spec: RowSpec, parent: Instance, order: number): Row
 			fireMusic("skip", nil)
 		end)
 		row.player, row.playerGradients = buttons, gradients
-	else
+	elseif spec.kind == "info" then
 		local check = frame("Check", holder)
 		check.AnchorPoint = Vector2.new(1, 0.5)
 		Icons.draw("Check", check)
@@ -790,6 +815,8 @@ local function drawDrop(row: Row, s: Sizes, columnWidth: number, on: boolean)
 	drop.button.Position = UDim2.new(1, -4 - beside, 0.5, 0)
 	if row.spec.kind == "choice" then
 		drop.setPicked(current.hudSize)
+	elseif row.spec.kind == "pick" then
+		drop.setPicked(CameraMode.time())
 	else
 		local view = music
 		if view then
@@ -892,6 +919,10 @@ redraw = function()
 		local visible = rowShown(row.spec.key)
 		row.frame.Visible = visible
 		if not visible then
+			local drop = row.drop
+			if drop and drop.isOpen() then
+				drop.close() -- (cameraLook) camera mode ended with the Time of day list open
+			end
 			continue
 		end
 		shown += 1
@@ -943,7 +974,7 @@ redraw = function()
 				else UDim2.new(0, 3, 0.5, 0)
 		end
 		local dropOn = LiveFlags.isOn(DROP_FLAG)
-		drawDrop(row, s, columnWidth, dropOn)
+		drawDrop(row, s, columnWidth, dropOn or row.spec.kind == "pick") -- (cameraLook) always a dropdown
 		local choices, choiceGradients = row.choices, row.choiceGradients
 		if choices and choiceGradients then
 			local count = #choices
@@ -1267,6 +1298,23 @@ function SettingsCard.build(root: Instance, onChange: (Settings) -> ()): Frame
 			drop.setOptions(options)
 			drop.button.Visible = false
 			row.drop = drop
+		elseif row.spec.kind == "pick" then
+			-- (cameraLook) Time of day: the game's own sky, or a lock for the shot
+			local drop = Dropdown.new("CameraTimeDrop", row.frame, dropLayer, function(id: string)
+				CameraMode.setTime(id)
+				redraw()
+			end)
+			local options: { Dropdown.Option } = {}
+			for _, time in CameraLookRules.TIMES do
+				table.insert(options, {
+					id = time,
+					text = CameraLookRules.WORDS[time],
+					icon = CameraLookRules.ICONS[time],
+				})
+			end
+			drop.setOptions(options)
+			drop.button.Visible = false
+			row.drop = drop
 		elseif row.spec.kind == "player" then
 			local drop = Dropdown.new("SongsDrop", row.frame, dropLayer, function(id: string)
 				if id == "shuffle" then
@@ -1364,6 +1412,8 @@ function SettingsCard.build(root: Instance, onChange: (Settings) -> ()): Frame
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. CameraMode.FLAG)
 		:Connect(redraw)
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. HINTS_FLAG)
+		:Connect(redraw)
+	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. CameraMode.LOOK_FLAG)
 		:Connect(redraw)
 	CameraMode.onChanged(function()
 		redraw()
