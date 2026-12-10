@@ -44,7 +44,8 @@ HotelStrollRules.LAND = 0.22
 HotelStrollRules.ARC = 0.35 -- cat units the arc lifts over the straight line, plus ARC_PER_UNIT for each unit of rise
 HotelStrollRules.ARC_PER_UNIT = 0.25
 HotelStrollRules.MIN_DWELL = 4.5 -- under HotelPlayRules' shortest dwell (5 s), so a stroll ends before the next move
-HotelStrollRules.STRETCH_FROM = table.freeze({ bed = true, perch = true, condo = true }) :: { [string]: boolean }
+HotelStrollRules.STRETCH_FROM =
+	table.freeze({ bed = true, perch = true, condo = true }) :: { [string]: boolean }
 HotelStrollRules.STRETCH_SHARE = 0.5 -- of the moves from other spots that stretch first
 
 local rad = math.rad
@@ -410,7 +411,9 @@ function HotelStrollRules.at(plan: Plan, t: number): Frame
 		end
 	end
 	if not plan.hop then
-		up = if plan.flat > 1e-6 then math.clamp(along, 0, 1) else smooth(t / math.max(plan.total, 1e-3))
+		up = if plan.flat > 1e-6
+			then math.clamp(along, 0, 1)
+			else smooth(t / math.max(plan.total, 1e-3))
 	end
 	return {
 		along = math.clamp(along, 0, 1),

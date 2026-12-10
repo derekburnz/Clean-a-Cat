@@ -38,7 +38,8 @@ local Remotes = require(Shared:WaitForChild("Remotes"))
 local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
 
 local HotelBubble = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("HotelBubble"))
-local HotelStroll = require(script.Parent.Parent:WaitForChild("Effects"):WaitForChild("HotelStroll"))
+local HotelStroll =
+	require(script.Parent.Parent:WaitForChild("Effects"):WaitForChild("HotelStroll"))
 local UI = require(script.Parent.Parent:WaitForChild("UI"))
 
 local HotelController = {}

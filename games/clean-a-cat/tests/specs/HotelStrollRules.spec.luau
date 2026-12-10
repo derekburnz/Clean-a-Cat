@@ -84,7 +84,9 @@ return function()
 			local tight = HotelStrollRules.plan(10, 0, true, true, 4.5)
 			expect(tight.turn0 - tight.stretch0).to.equal(0)
 			expect(tight.speed > HotelStrollRules.WALK_SPEED).to.equal(true)
-			expect(tight.speed <= HotelStrollRules.WALK_SPEED * HotelStrollRules.FAST_WALK).to.equal(true)
+			expect(tight.speed <= HotelStrollRules.WALK_SPEED * HotelStrollRules.FAST_WALK).to.equal(
+				true
+			)
 			expect(tight.total <= 4.5 + 1e-3).to.equal(true)
 		end)
 

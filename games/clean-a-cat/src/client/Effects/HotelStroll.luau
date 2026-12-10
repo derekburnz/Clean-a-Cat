@@ -396,7 +396,8 @@ function HotelStroll.play(
 		return false
 	end
 	local scale = math.max(cat:GetScale(), 0.05)
-	local flatMove = Vector3.new(to.Position.X - from.Position.X, 0, to.Position.Z - from.Position.Z)
+	local flatMove =
+		Vector3.new(to.Position.X - from.Position.X, 0, to.Position.Z - from.Position.Z)
 	local travel = if flatMove.Magnitude > HotelStroll.TURN_FLAT
 		then CFrame.lookAt(Vector3.zero, flatMove.Unit)
 		else from.Rotation
