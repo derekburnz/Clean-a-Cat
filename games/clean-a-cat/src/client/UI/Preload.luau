@@ -67,7 +67,8 @@ function Preload.start()
 			return
 		end
 		local shop = LiveFlags.isOn(PreloadRules.SHOP_FLAG) -- (shopOnly, issue 2314) the Shop's pictures first
-		warm(PreloadRules.warmList(Icons.IMAGES, Portraits.IMAGES, shop))
+		local hud = LiveFlags.isOn(PreloadRules.HUD_FLAG) -- (hudDeclutter, issue 2713) the HUD's own pictures first
+		warm(PreloadRules.warmList(Icons.IMAGES, Portraits.IMAGES, shop, hud))
 		local labels: { Instance } = {}
 		-- the cats in play, the commonest first: PreloadRules.CATS of them load ahead, the rest when first drawn
 		local prefer: { string } = {}
@@ -78,7 +79,7 @@ function Preload.start()
 				table.insert(prefer, cat)
 			end
 		end
-		for _, id in PreloadRules.order(Icons.IMAGES, Portraits.IMAGES, prefer, shop) do
+		for _, id in PreloadRules.order(Icons.IMAGES, Portraits.IMAGES, prefer, shop, hud) do
 			local label = Instance.new("ImageLabel")
 			label.Image = id
 			table.insert(labels, label)
