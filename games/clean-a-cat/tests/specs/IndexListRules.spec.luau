@@ -3,8 +3,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CatRules = require(Shared:WaitForChild("CatRules"))
-local IndexListRules = require(Shared:WaitForChild("IndexListRules"))
-local IndexTabRules = require(Shared:WaitForChild("IndexTabRules"))
+local IndexListRules = require(Shared:WaitForChild("IndexListRules")) :: any
+local IndexTabRules = require(Shared:WaitForChild("IndexTabRules")) :: any
 
 return function()
 	local roster = CatRules.ROSTER
