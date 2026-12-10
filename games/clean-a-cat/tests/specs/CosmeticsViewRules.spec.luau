@@ -18,7 +18,8 @@ return function()
 
 		it("shows every item of a tab: the one on first, then owned, then locked", function()
 			local tiles = CosmeticsViewRules.tiles("outfit", wear, false)
-			expect(#tiles).to.equal(#PassWearRules.ITEMS.outfit)
+			-- (looksPacks) a pack's outfits show only once owned
+			expect(#tiles).to.equal(#PassWearRules.ITEMS.outfit - #PassWearRules.PACK.outfit)
 			expect(tiles[1].id).to.equal("SantaHat")
 			expect(tiles[1].state).to.equal("on")
 			expect(tiles[2].state).to.equal("owned")

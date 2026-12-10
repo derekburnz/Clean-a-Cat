@@ -17,6 +17,8 @@
 -- (wallLooks, issue 2578) A built wall look (PassWearRules.BUILT: the Bubble Wallpaper once built) can be worn as a
 -- theme while wallLooks is on: the rules see it through PassWearRules.withBuilt. It is not put on by itself (plain
 -- walls by default), and its model is the build's own, the walk-in room's where it has one (CatalogueRules.modelFor).
+-- (looksPacks, issue 2361) The looks of a bought pack (save.packs) can be worn too, whatever the switch (it only opens
+-- the sale): the rules see them through PassWearRules.withPacks. LooksPackService calls `gotten` after a pack's grant.
 -- (collectionBonus, issue 2191) It also keeps the Player attribute CollectionRules.COUNT_ATTRIBUTE: how many cosmetics
 -- count toward the collection bonus (PetService.perks adds the luck), sent again on join, a claim and a bells item.
 local Players = game:GetService("Players")
@@ -30,6 +32,7 @@ local ChristmasRules = require(Shared:WaitForChild("ChristmasRules"))
 local CollectionRules = require(Shared:WaitForChild("CollectionRules"))
 local Guard = require(Shared:WaitForChild("Guard"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+local LooksPackRules = require(Shared:WaitForChild("LooksPackRules"))
 local PassWearRules = require(Shared:WaitForChild("PassWearRules"))
 local SaveSchema = require(Shared:WaitForChild("SaveSchema"))
 local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
@@ -198,6 +201,11 @@ local function viewOf(save: SaveSchema.Save?, pass: CatPassRules.Pass): CatPassR
 	end
 	if LiveFlags.isOn(PassWearRules.BUILT_FLAG) then
 		view = PassWearRules.withBuilt(view, PassWearRules.built(save.stations))
+	end
+	-- (looksPacks) a bought pack's looks, kept for good
+	local packs = LooksPackRules.clean((save :: any).packs)
+	if #packs > 0 then
+		view = PassWearRules.withPacks(view, packs)
 	end
 	return view
 end

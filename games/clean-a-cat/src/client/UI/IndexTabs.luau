@@ -29,6 +29,7 @@ local IndexRules = require(Shared:WaitForChild("IndexRules"))
 local IndexScrollRules = require(Shared:WaitForChild("IndexScrollRules"))
 local IndexTabRules = require(Shared:WaitForChild("IndexTabRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+local LooksPackRules = require(Shared:WaitForChild("LooksPackRules"))
 local PassWearRules = require(Shared:WaitForChild("PassWearRules"))
 
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
@@ -239,6 +240,10 @@ local function looks(): { IndexTabRules.Cosmetic }
 			end
 			local shop = ChristmasRules.itemOf(id)
 			local christmas = PassWearRules.isChristmas(kind, id)
+			local pack = if PassWearRules.isPack(kind, id)
+				then LooksPackRules.packOf(LooksPackRules.packFor(id))
+				else nil
+			local packName: string? = if pack then pack.name else nil
 			table.insert(out, {
 				id = id,
 				kind = kind,
@@ -249,6 +254,7 @@ local function looks(): { IndexTabRules.Cosmetic }
 					else `Outfit{id}`,
 				where = if christmas and shop
 					then `The Winter Bells shop, {shop.price} bells`
+					elseif packName then `The Shop: the {packName}` -- (looksPacks, issue 2361)
 					else "The CatPass: reach its level",
 				event = christmas,
 			})

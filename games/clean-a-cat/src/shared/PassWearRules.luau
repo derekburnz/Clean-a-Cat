@@ -17,10 +17,14 @@
 -- is owned for good once door 24 is in the save's adventOpened. The server shows it to these rules through
 -- `withKept` while adventStar is on, and fills the theme slot with Model-Agent's CleanACat_Theme_AdventStar like any
 -- theme. The window lists it only once it is owned, so no one sees a star they can no longer get.
+-- (looksPacks, issue 2361) A pack look (PACK: LooksPackRules' outfits and spa looks) is owned for good once its pack
+-- is in the save's packs. The server shows them to these rules through `withPacks`, whatever the switch (it only
+-- opens the sale). Looks only: CollectionRules never counts them.
 
 local AdventRules = require(script.Parent:WaitForChild("AdventRules"))
 local CatPassRules = require(script.Parent:WaitForChild("CatPassRules"))
 local ChristmasRules = require(script.Parent:WaitForChild("ChristmasRules"))
+local LooksPackRules = require(script.Parent:WaitForChild("LooksPackRules"))
 
 local PassWearRules = {}
 
@@ -64,8 +68,22 @@ PassWearRules.BUILT = table.freeze({
 PassWearRules.BUILT_ASSETS = table.freeze({
 	BubbleWallpaper = "CleanACat_Build_BubbleWallpaper",
 }) :: { [string]: string }
+-- (looksPacks, issue 2361) The pack looks by kind, in the Shop's pack order. Listed last, and only once owned.
+local packs: { [string]: { string } } = { outfit = {}, theme = {} }
+for _, entry in LooksPackRules.PACKS do
+	for _, id in entry.outfits do
+		table.insert(packs.outfit, id)
+	end
+	for _, id in entry.themes do
+		table.insert(packs.theme, id)
+	end
+end
+PassWearRules.PACK = table.freeze({
+	outfit = table.freeze(packs.outfit),
+	theme = table.freeze(packs.theme),
+}) :: { [string]: { string } }
 -- Every outfit and theme the game has, in the order the window shows them: the free track's first, Christmas and
--- the kept looks last, then the built looks (wallLooks).
+-- the kept looks last, then the built looks (wallLooks), then the pack looks (looksPacks).
 local items: { [string]: { string } } = {
 	outfit = { "BowTie", "SailorHat", "Crown", "FlowerCrown", "Scarf", "TopHat" },
 	theme = { "Mint", "Peach", "Lilac" },
@@ -81,6 +99,11 @@ for kind, list in PassWearRules.KEPT do
 	end
 end
 for kind, list in PassWearRules.BUILT do
+	for _, id in list do
+		table.insert(items[kind], id)
+	end
+end
+for kind, list in PassWearRules.PACK do
 	for _, id in list do
 		table.insert(items[kind], id)
 	end
@@ -111,6 +134,12 @@ PassWearRules.NAMES = table.freeze({
 	Lilac = "Lilac walls",
 	BubbleWallpaper = "Bubble wallpaper",
 	AdventStar = "Advent star",
+	CoolCap = "Cool cap",
+	GoldChain = "Gold chain",
+	Disco = "Disco spa",
+	Tiara = "Tiara",
+	PearlCollar = "Pearl collar",
+	Royal = "Royal spa",
 }) :: { [string]: string }
 local ASSET_PREFIX = table.freeze({ outfit = "CleanACat_Outfit_", theme = "CleanACat_Theme_" }) :: {
 	[string]: string,
@@ -228,6 +257,31 @@ function PassWearRules.withBuilt(pass: CatPassRules.Pass, ids: { string }): CatP
 	for _, id in ids do
 		for _, kind in PassWearRules.KINDS do
 			if PassWearRules.isBuilt(kind, id) then
+				items[key(kind, id)] = true
+			end
+		end
+	end
+	local view = table.clone(pass) :: any
+	view.items = items
+	view.wear = pass.wear
+	return view :: CatPassRules.Pass
+end
+
+-- (looksPacks) Whether `item` is a pack look (PACK): owned only through a bought pack.
+function PassWearRules.isPack(kind: string, item: string): boolean
+	local items = PassWearRules.PACK[kind]
+	return items ~= nil and table.find(items, item) ~= nil
+end
+
+-- (looksPacks) `pass` as these rules should see it with the looks of the packs `owned` (a cleaned LooksPackRules
+-- list) owned too, as `withKept` does: a copy of its items plus those, and the same wear table, so a `set` on the view
+-- changes `pass`. Pass.items never gets one.
+function PassWearRules.withPacks(pass: CatPassRules.Pass, owned: { string }): CatPassRules.Pass
+	local items = table.clone(pass.items)
+	local given = LooksPackRules.items(owned)
+	for _, kind in PassWearRules.KINDS do
+		for _, id in (given :: any)[kind] :: { string } do
+			if PassWearRules.isPack(kind, id) then
 				items[key(kind, id)] = true
 			end
 		end

@@ -393,6 +393,15 @@ local STAND_INS: { [string]: StandIn } = {
 	},
 	ShopPetSlot2 = { glyph = "🐾", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	ShopStarterPet = { glyph = "🐱", fill = Color3.fromHex("FFE98F"), round = true, bare = true },
+	-- (looksPacks, issue 2361) until the pictures are uploaded: the packs and their six looks
+	ShopPackStylish = { glyph = "🕶️", fill = Color3.fromHex("FFB3C7"), round = true },
+	ShopPackRoyal = { glyph = "👑", fill = Color3.fromHex("F2C1D0"), round = true },
+	OutfitCoolCap = { glyph = "🧢", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
+	OutfitGoldChain = { glyph = "⭐", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
+	OutfitTiara = { glyph = "👑", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
+	OutfitPearlCollar = { glyph = "📿", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
+	ThemeDisco = { glyph = "🪩", fill = Color3.fromHex("C9D3F2"), round = true },
+	ThemeRoyal = { glyph = "🏰", fill = Color3.fromHex("F2C1D0"), round = true },
 	Tools = { glyph = "🧴", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	ShopBuildBrushTable = {
 		glyph = "🔨",

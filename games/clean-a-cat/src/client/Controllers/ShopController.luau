@@ -14,6 +14,7 @@ local CatPassRules = require(Shared:WaitForChild("CatPassRules"))
 local CrateRules = require(Shared:WaitForChild("CrateRules"))
 local CrateViewRules = require(Shared:WaitForChild("CrateViewRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+local LooksPackRules = require(Shared:WaitForChild("LooksPackRules"))
 local Passes = require(Shared:WaitForChild("Passes"))
 local Products = require(Shared:WaitForChild("Products"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
@@ -97,6 +98,24 @@ local function everyPass(): AllPassesRules.Card?
 	)
 end
 
+-- (looksPacks, issue 2361) each pack's price (when Roblox's is known) and whether this player owns it; none with the
+-- switch off
+local function packs(): { { key: string, price: number?, owned: boolean } }
+	local out: { { key: string, price: number?, owned: boolean } } = {}
+	if not LiveFlags.isOn(LooksPackRules.FLAG) then
+		return out
+	end
+	for _, key in LooksPackRules.KEYS do
+		local raw = productPrice(key)
+		table.insert(out, {
+			key = key,
+			price = if type(raw) == "number" and raw > 0 then math.floor(raw) else nil,
+			owned = player:GetAttribute(LooksPackRules.ATTRIBUTE_PREFIX .. key) == true,
+		})
+	end
+	return out
+end
+
 local function refreshStore()
 	UI.setStore(
 		crateRows(),
@@ -104,7 +123,8 @@ local function refreshStore()
 		LiveFlags.isOn(StoreTabRules.CATPASS_FLAG),
 		catPassPrice(),
 		thankYouPrice(),
-		everyPass()
+		everyPass(),
+		packs()
 	)
 end
 
@@ -128,7 +148,7 @@ function ShopController.Start()
 	end)
 	-- (storeTabs) a crate card opens the crate window (its chances, then its buy row); the pack and the CatPass open
 	-- their own windows
-	UI.onStoreOther(function(kind: string, _key: string)
+	UI.onStoreOther(function(kind: string, key: string)
 		if not LiveFlags.isOn(StoreTabRules.FLAG) then
 			return
 		end
@@ -141,6 +161,14 @@ function ShopController.Start()
 			UI.open("CatPass")
 		elseif kind == "thankyou" and thankYou and thankYouPrice() ~= nil then
 			thankYou.buy() -- the server opens Roblox's prompt, which is the player's real confirm
+		elseif
+			kind == "pack"
+			and LiveFlags.isOn(LooksPackRules.FLAG)
+			and LooksPackRules.packOf(key) ~= nil
+			and player:GetAttribute(LooksPackRules.ATTRIBUTE_PREFIX .. key) ~= true
+		then
+			-- (looksPacks) the server checks again and opens Roblox's prompt, the player's real confirm
+			Remotes.event(LooksPackRules.REMOTE):FireServer(key)
 		end
 	end)
 	-- (codes) Redeem sends the typed text; the server alone checks it and answers with CodeResult
@@ -176,6 +204,10 @@ function ShopController.Start()
 	end
 	local priceKeys: { string } =
 		{ StarterRules.PRODUCT, "CrateOne", "CrateFive", ThankYouRules.PRODUCT }
+	for _, key in LooksPackRules.KEYS do -- (looksPacks) each pack's price and whether it is owned
+		table.insert(priceKeys, key)
+		player:GetAttributeChangedSignal(LooksPackRules.ATTRIBUTE_PREFIX .. key):Connect(refreshStore)
+	end
 	for _, season in CatPassRules.SEASONS do
 		table.insert(priceKeys, season.product)
 	end
@@ -191,6 +223,7 @@ function ShopController.Start()
 			StarterRules.FLAG,
 			CrateRules.SHOP_FLAG,
 			ThankYouRules.FLAG, -- the Thank You card shows only with it on
+			LooksPackRules.FLAG, -- (looksPacks) the Packs tab
 		}
 	do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)

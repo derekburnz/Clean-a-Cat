@@ -171,6 +171,7 @@ local storeExtras: {
 	catPassPrice: number?,
 	thankYouPrice: number?,
 	everyPass: AllPassesRules.Card?,
+	packs: { { key: string, price: number?, owned: boolean } }?,
 } =
 	{
 		crates = {},
@@ -918,6 +919,12 @@ local function entryButton(
 	local card = asCard(entry)
 	if entry.kind == "pass" then
 		return priceButton(card, parent, height, textSize, room)
+	elseif entry.kind == "pack" then
+		-- (looksPacks) the price buys (the server opens Roblox's prompt); a bought pack says "Yours"
+		local button = priceButton(card, parent, height, textSize, room, function()
+			tellOther(entry.kind, entry.key)
+		end)
+		return button
 	elseif entry.kind == "everypass" then
 		-- (allPasses) buys like a pass; the struck number is the real one by one total, only on the button
 		card.was = entry.each
@@ -1212,6 +1219,7 @@ local function drawLook(p: Parts, short: boolean, inner: number)
 		thankYouPrice = storeExtras.thankYouPrice,
 		buyersFirst = LiveFlags.isOn(StoreTabRules.BUYS_FLAG),
 		everyPass = storeExtras.everyPass,
+		packs = storeExtras.packs,
 	}
 	local entries = if storeTab == StoreTabRules.FIRST
 		then StoreTabRules.featuredLook(input)
@@ -1310,6 +1318,7 @@ local function drawStore(p: Parts, short: boolean, inner: number)
 		thankYouPrice = storeExtras.thankYouPrice,
 		buyersFirst = LiveFlags.isOn(StoreTabRules.BUYS_FLAG),
 		everyPass = storeExtras.everyPass,
+		packs = storeExtras.packs,
 	}
 	if storeTab == "Codes" then
 		drawCodes(scroll, st, cardsW)
@@ -1420,7 +1429,8 @@ function ShopWindow.setStore(
 	catPass: boolean,
 	catPassPrice: number?,
 	thankYouPrice: number?,
-	everyPass: AllPassesRules.Card?
+	everyPass: AllPassesRules.Card?,
+	packs: { { key: string, price: number?, owned: boolean } }?
 )
 	storeExtras = {
 		crates = crates,
@@ -1429,6 +1439,7 @@ function ShopWindow.setStore(
 		catPassPrice = catPassPrice,
 		thankYouPrice = thankYouPrice,
 		everyPass = everyPass,
+		packs = packs,
 	}
 	local p = parts
 	if p and p.window.layer.Visible and LiveFlags.isOn(StoreTabRules.FLAG) then

@@ -89,9 +89,13 @@ function CosmeticsViewRules.tiles(
 	for _, id in items do
 		-- (adventStar) a kept look shows only once owned: no locked tile for a star that can no longer be gotten
 		-- (wallLooks, issue 2578) a built look the same: it shows once its build is built
+		-- (looksPacks, issue 2361) a pack look the same: the Shop's Packs tab shows what a pack holds, not this window
 		if
-			(PassWearRules.isKept(kind, id) or PassWearRules.isBuilt(kind, id))
-			and not table.find(owned, id)
+			(
+				PassWearRules.isKept(kind, id)
+				or PassWearRules.isBuilt(kind, id)
+				or PassWearRules.isPack(kind, id)
+			) and not table.find(owned, id)
 		then
 			continue
 		end

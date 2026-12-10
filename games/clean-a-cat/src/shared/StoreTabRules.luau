@@ -17,8 +17,13 @@
 -- a tap opens Roblox's prompt through ThankYouController) after the CatPass, only while Roblox's price is known. It
 -- never says "buy again", counts buys or runs a clock, and looks the same after a buy.
 --   Codes     the code box; only with the switch codes on (its own build)
+-- (looksPacks, issue 2361) Packs, right after Featured and only with that switch on: one card per looks pack
+-- (LooksPackRules), its picture showing every item, its name, a line naming what is in it, a gold tag "3 looks" and
+-- its price button; a tap asks the server for Roblox's prompt (LooksPackService). Bought: "Yours", at the end. Never on
+-- Featured, never on sale, no clock.
 -- Pure, so tests/specs/StoreTabRules.spec.luau covers it.
 local AllPassesRules = require(script.Parent:WaitForChild("AllPassesRules"))
+local LooksPackRules = require(script.Parent:WaitForChild("LooksPackRules"))
 local Passes = require(script.Parent:WaitForChild("Passes"))
 local ShopViewRules = require(script.Parent:WaitForChild("ShopViewRules"))
 
@@ -40,6 +45,7 @@ end
 -- Every tab in order, with its picture (an Icons name) and the short word under it on a wide screen.
 StoreTabRules.TABS = table.freeze({
 	tab("Featured", "Star", "Featured"),
+	tab("Packs", "ShopPackStylish", "Packs"), -- (looksPacks)
 	tab("Passes", "Crown", "Passes"),
 	tab("Boosts", "Coins", "Boosts"),
 	tab("Crates", "Crate", "Crates"),
@@ -76,6 +82,7 @@ export type Input = {
 	thankYouPrice: number?, -- (thankYouItem) the Thank You item's Robux price; nil hides its card
 	buyersFirst: boolean?, -- (featuredBuys) Featured holds only what players buy; Thank You moves to Passes
 	everyPass: AllPassesRules.Card?, -- (allPasses) Every Pass's card; nil hides it
+	packs: { { key: string, price: number?, owned: boolean } }?, -- (looksPacks) each pack's price and whether owned
 }
 
 -- (allPasses, issue 2475) Every Pass: one wide card at the top of the Passes tab, and on Featured right after the
@@ -149,6 +156,7 @@ function StoreTabRules.tabs(isOn: IsOn): { Tab }
 		local shown = if entry.id == "CatPass"
 			then isOn(StoreTabRules.CATPASS_FLAG)
 			elseif entry.id == "Codes" then isOn(StoreTabRules.CODES_FLAG)
+			elseif entry.id == LooksPackRules.TAB then isOn(LooksPackRules.FLAG)
 			else true
 		if shown then
 			table.insert(out, entry)
@@ -262,10 +270,33 @@ local function featured(input: Input): { Entry }
 	return out
 end
 
+-- (looksPacks) The Packs tab's cards: each pack with a known price, or owned, in LooksPackRules order; owned last.
+function StoreTabRules.packEntries(input: Input): { Entry }
+	local out: { Entry } = {}
+	for _, row in input.packs or {} do
+		local pack = LooksPackRules.packOf(row.key)
+		if pack and (row.owned or (row.price ~= nil and row.price > 0)) then
+			table.insert(out, {
+				kind = "pack",
+				key = pack.key,
+				name = pack.name,
+				icon = pack.icon,
+				price = if row.owned then nil else row.price,
+				was = nil,
+				owned = row.owned,
+				wide = false,
+			})
+		end
+	end
+	return ownedLast(out)
+end
+
 -- The cards of tab `id`.
 function StoreTabRules.entries(id: string, input: Input): { Entry }
 	if id == "Featured" then
 		return featured(input)
+	elseif id == LooksPackRules.TAB then
+		return StoreTabRules.packEntries(input)
 	elseif id == "Passes" or id == "Boosts" then
 		local boosts = id == "Boosts"
 		local out: { Entry } = {}
@@ -371,6 +402,8 @@ local TAGS: { [string]: string } = {
 	SecondPetSlot = "+1 pet",
 	StarterPack = "3 items",
 	CatPass = "30 levels",
+	StylishPack = "3 looks", -- (looksPacks)
+	RoyalPack = "3 looks",
 }
 StoreTabRules.TAGS = table.freeze(TAGS)
 

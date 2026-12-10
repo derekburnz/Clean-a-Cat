@@ -243,6 +243,9 @@ Remotes.ClientToServer = {
 	-- Roblox Plus perks card (PlusService, behind plusPerks, issue 2531).
 	"RequestPlusPrompt", -- ()  1 each 2 seconds; switch on, the player not a Plus member (Player.HasRobloxSubscription)
 	-- and PlusRules.PROMPT_SECONDS since their last prompt: opens Roblox's own Plus prompt
+	-- Looks packs (LooksPackService, behind looksPacks, issue 2361).
+	"RequestLooksPack", -- (key: one of LooksPackRules.KEYS)  1 each 2 seconds; switch on, save loaded, the pack not
+	-- owned, the product made and priced, LooksPackRules.PROMPT_SECONDS since the last prompt: opens Roblox's prompt
 }
 
 -- Server -> client.

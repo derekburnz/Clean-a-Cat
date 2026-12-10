@@ -1,0 +1,147 @@
+--!strict
+-- LooksPackRules: the looks packs (issue 2361, docs/design/clean-a-cat/features/looks-packs.md; monetization deep dive
+-- pick 7, Derek 2026-12-09: "start it now and release it"). Behind the switch looksPacks, off by default.
+--
+-- A pack is a developer product bought once for Robux. It holds two pet outfits and one spa look, worn in the same two
+-- slots as the CatPass and Winter Bells looks (PassWearRules.PACK). Looks only: nothing in a pack pays coins, adds
+-- luck, speeds anything up or counts toward the collection bonus (paid cosmetics give no luck, Derek 2026-12-08).
+-- Nothing is random, so there are no odds; every item shows on the card before the buy.
+--
+-- A developer product and not a game pass on purpose: Every Pass promises "every game pass ... and every new pass", and
+-- a pack is not part of that promise. The save keeps what was bought (save.packs, a list of pack keys), written with
+-- the receipt in PurchaseService, so a pack is kept for good and is never sold twice to one player.
+--
+-- The switch opens the sale only: a pack already bought stays wearable with the switch off (it was paid for).
+-- Pure, so tests/specs/LooksPackRules.spec.luau covers it; LooksPackService runs it.
+local LooksPackRules = {}
+
+LooksPackRules.FLAG = "looksPacks"
+LooksPackRules.REMOTE = "RequestLooksPack" -- client to server: a pack key; the server opens Roblox's prompt
+LooksPackRules.REQUEST_PER_SECOND = 0.5
+LooksPackRules.PROMPT_SECONDS = 5 -- the least gap between two prompts for one player
+LooksPackRules.ATTRIBUTE_PREFIX = "LooksPack_" -- Player attribute: true for each pack the player owns
+LooksPackRules.TAB = "Packs" -- the Shop tab (StoreTabRules)
+
+export type Pack = {
+	key: string, -- the Products key, the save's word and the Shop card's key
+	name: string,
+	line: string, -- the card's one short line: what is in it
+	icon: string, -- the card's picture (Icons): CleanACat_UI_Shop_Pack<...>
+	outfits: { string }, -- PassWearRules outfit ids
+	themes: { string }, -- PassWearRules theme ids
+}
+
+local function pack(key: string, name: string, line: string, icon: string, outfits: { string }, themes: { string }): Pack
+	return table.freeze({
+		key = key,
+		name = name,
+		line = line,
+		icon = icon,
+		outfits = table.freeze(outfits),
+		themes = table.freeze(themes),
+	}) :: Pack
+end
+
+-- The packs, in the Shop's order. Prices are Roblox's (SaleRules.REGULAR_PRODUCTS): 399 and 599.
+LooksPackRules.PACKS = table.freeze({
+	pack("StylishPack", "Stylish Pack", "Cool cap, gold chain, disco spa", "ShopPackStylish", {
+		"CoolCap",
+		"GoldChain",
+	}, { "Disco" }),
+	pack("RoyalPack", "Royal Pack", "Tiara, pearl collar, royal spa", "ShopPackRoyal", {
+		"Tiara",
+		"PearlCollar",
+	}, { "Royal" }),
+}) :: { Pack }
+
+LooksPackRules.KEYS = table.freeze((function()
+	local out: { string } = {}
+	for _, entry in LooksPackRules.PACKS do
+		table.insert(out, entry.key)
+	end
+	return out
+end)()) :: { string }
+
+-- The pack with key `key`, or nil.
+function LooksPackRules.packOf(key: unknown): Pack?
+	if type(key) ~= "string" then
+		return nil
+	end
+	for _, entry in LooksPackRules.PACKS do
+		if entry.key == key then
+			return entry
+		end
+	end
+	return nil
+end
+
+-- The save's `packs` field, read safely: known pack keys only, each once, in the Shop's order.
+function LooksPackRules.clean(raw: unknown): { string }
+	local out: { string } = {}
+	if type(raw) ~= "table" then
+		return out
+	end
+	local list = raw :: { [any]: unknown }
+	for _, key in LooksPackRules.KEYS do
+		if table.find(list :: any, key) then
+			table.insert(out, key)
+		end
+	end
+	return out
+end
+
+-- Whether the save's `packs` holds `key`.
+function LooksPackRules.owns(raw: unknown, key: string): boolean
+	return table.find(LooksPackRules.clean(raw), key) ~= nil
+end
+
+-- The save's `packs` with `key` added (a new list), and whether it was new.
+function LooksPackRules.add(raw: unknown, key: string): ({ string }, boolean)
+	local owned = LooksPackRules.clean(raw)
+	if LooksPackRules.packOf(key) == nil or table.find(owned, key) then
+		return owned, false
+	end
+	table.insert(owned, key)
+	return LooksPackRules.clean(owned), true
+end
+
+-- The outfit and theme ids the packs in `owned` (a cleaned list) give, by kind.
+function LooksPackRules.items(owned: { string }): { outfit: { string }, theme: { string } }
+	local out = { outfit = {} :: { string }, theme = {} :: { string } }
+	for _, key in owned do
+		local entry = LooksPackRules.packOf(key)
+		if entry then
+			for _, id in entry.outfits do
+				table.insert(out.outfit, id)
+			end
+			for _, id in entry.themes do
+				table.insert(out.theme, id)
+			end
+		end
+	end
+	return out
+end
+
+-- The pack an outfit or theme id comes in, or nil.
+function LooksPackRules.packFor(id: string): string?
+	for _, entry in LooksPackRules.PACKS do
+		if table.find(entry.outfits, id) or table.find(entry.themes, id) then
+			return entry.key
+		end
+	end
+	return nil
+end
+
+-- Whether the server may open a prompt for `key`: the switch on, a known pack the save does not hold, and no prompt
+-- for this player in the last PROMPT_SECONDS (`last` is the os.clock of their last prompt, `clock` now).
+function LooksPackRules.mayPrompt(on: boolean, key: unknown, raw: unknown, last: number?, clock: number): boolean
+	if not on or type(key) ~= "string" or LooksPackRules.packOf(key) == nil then
+		return false
+	end
+	if LooksPackRules.owns(raw, key :: string) then
+		return false
+	end
+	return last == nil or clock - last >= LooksPackRules.PROMPT_SECONDS
+end
+
+return table.freeze(LooksPackRules)
