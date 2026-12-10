@@ -126569,6 +126569,51 @@
   }
  },
  {
+  "name": "CleanACat_Outfit_CoolCap",
+  "category": "Outfit",
+  "module": "outfits",
+  "objects": [
+   "CleanACat_Outfit_CoolCap"
+  ],
+  "triangles": 332,
+  "budget": 1500,
+  "parts": 24,
+  "size_studs": {
+   "x": 0.71,
+   "y": 1.01,
+   "z": 0.54
+  },
+  "size_roblox": [
+   0.71,
+   0.54,
+   1.01
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [
+    "pivot",
+    "centered"
+   ],
+   "qa_accepted": {
+    "pivot off the floor": 1
+   },
+   "checks": {
+    "budget": "332/1500 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "206 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=-0.21 (want 0)",
+    "centered": "footprint center x=0.00 y=0.15",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  }
+ },
+ {
   "name": "CleanACat_Outfit_Crown",
   "category": "Outfit",
   "module": "outfits",
@@ -126645,6 +126690,51 @@
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=-0.00 (want 0)",
     "centered": "footprint center x=-0.01 y=-0.03",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  }
+ },
+ {
+  "name": "CleanACat_Outfit_GoldChain",
+  "category": "Outfit",
+  "module": "outfits",
+  "objects": [
+   "CleanACat_Outfit_GoldChain"
+  ],
+  "triangles": 644,
+  "budget": 1500,
+  "parts": 36,
+  "size_studs": {
+   "x": 0.76,
+   "y": 0.24,
+   "z": 1.08
+  },
+  "size_roblox": [
+   0.76,
+   1.08,
+   0.24
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [
+    "pivot",
+    "centered"
+   ],
+   "qa_accepted": {
+    "pivot off the floor": 1
+   },
+   "checks": {
+    "budget": "644/1500 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "412 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=-0.69 (want 0)",
+    "centered": "footprint center x=0.00 y=-0.06",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
    }
@@ -133003,6 +133093,54 @@
   }
  },
  {
+  "name": "CleanACat_Theme_Disco",
+  "category": "Theme",
+  "module": "themes",
+  "objects": [
+   "CleanACat_Theme_Disco",
+   "CleanACat_Theme_Disco_Decor",
+   "CleanACat_Theme_Disco_Glow"
+  ],
+  "triangles": 2176,
+  "budget": 2600,
+  "parts": 122,
+  "size_studs": {
+   "x": 36.06,
+   "y": 11.28,
+   "z": 6.97
+  },
+  "size_roblox": [
+   36.06,
+   6.97,
+   11.28
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [
+    "pivot"
+   ],
+   "qa_accepted": {
+    "shared corners": 1,
+    "enclosed parts": 1,
+    "pivot off the floor": 1
+   },
+   "checks": {
+    "budget": "2176/2600 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "1396 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=5.68 (want 0)",
+    "centered": "footprint center x=0.00 y=0.00",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  }
+ },
+ {
   "name": "CleanACat_Theme_Lilac",
   "category": "Theme",
   "module": "themes",
@@ -133138,6 +133276,54 @@
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
     "uv": "1276 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=5.68 (want 0)",
+    "centered": "footprint center x=0.00 y=0.00",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  }
+ },
+ {
+  "name": "CleanACat_Theme_Royal",
+  "category": "Theme",
+  "module": "themes",
+  "objects": [
+   "CleanACat_Theme_Royal",
+   "CleanACat_Theme_Royal_Decor",
+   "CleanACat_Theme_Royal_Glow"
+  ],
+  "triangles": 2594,
+  "budget": 2600,
+  "parts": 144,
+  "size_studs": {
+   "x": 36.06,
+   "y": 11.28,
+   "z": 6.97
+  },
+  "size_roblox": [
+   36.06,
+   6.97,
+   11.28
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [
+    "pivot"
+   ],
+   "qa_accepted": {
+    "shared corners": 1,
+    "enclosed parts": 1,
+    "pivot off the floor": 1
+   },
+   "checks": {
+    "budget": "2594/2600 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "1687 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=5.68 (want 0)",
     "centered": "footprint center x=0.00 y=0.00",
@@ -135260,6 +135446,50 @@
   }
  },
  {
+  "name": "CleanACat_Outfit_PearlCollar",
+  "category": "Outfit",
+  "module": "outfits",
+  "objects": [
+   "CleanACat_Outfit_PearlCollar"
+  ],
+  "triangles": 810,
+  "budget": 1500,
+  "parts": 33,
+  "size_studs": {
+   "x": 0.79,
+   "y": 0.25,
+   "z": 0.97
+  },
+  "size_roblox": [
+   0.79,
+   0.97,
+   0.25
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [
+    "pivot"
+   ],
+   "qa_accepted": {
+    "pivot off the floor": 1
+   },
+   "checks": {
+    "budget": "810/1500 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "515 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=-0.57 (want 0)",
+    "centered": "footprint center x=-0.00 y=-0.05",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  }
+ },
+ {
   "name": "CleanACat_Outfit_ReindeerAntlers",
   "category": "Outfit",
   "module": "outfits",
@@ -135384,6 +135614,48 @@
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=-0.34 (want 0)",
     "centered": "footprint center x=0.00 y=-0.18",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  }
+ },
+ {
+  "name": "CleanACat_Outfit_Tiara",
+  "category": "Outfit",
+  "module": "outfits",
+  "objects": [
+   "CleanACat_Outfit_Tiara"
+  ],
+  "triangles": 370,
+  "budget": 1500,
+  "parts": 33,
+  "size_studs": {
+   "x": 0.67,
+   "y": 0.7,
+   "z": 0.39
+  },
+  "size_roblox": [
+   0.67,
+   0.39,
+   0.7
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [
+    "centered"
+   ],
+   "qa_accepted": {},
+   "checks": {
+    "budget": "370/1500 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "233 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=0.00 (want 0)",
+    "centered": "footprint center x=0.00 y=-0.05",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
    }

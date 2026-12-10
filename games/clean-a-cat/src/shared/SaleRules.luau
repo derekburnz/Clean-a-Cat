@@ -52,11 +52,18 @@ SaleRules.REGULAR_PRODUCTS = table.freeze({
 	GachaFive = 229,
 	GachaTen = 449,
 	ThankYou = 25, -- the Thank You item (issue 2359, monetization-deep-dive pick 3): 12 on the sale (half, rounded down)
+	StylishPack = 399, -- (issue 2361) the looks packs, never on the sale (NO_SALE)
+	RoyalPack = 599,
 }) :: { [string]: number }
 
 -- Keys the launch sale never cuts: Every Pass (AllPasses, issue 2481), whose saving is the deal (AllPassesRules).
 -- store-setup.py's NO_SALE is the same list. (2x Coins was here at 10 until issue 2689 made it 25, 5 on the sale.)
-SaleRules.NO_SALE = table.freeze({ AllPasses = true }) :: { [string]: boolean }
+-- The looks packs (issue 2361) are never on the sale: a top shelf item at one honest price, no struck number.
+SaleRules.NO_SALE = table.freeze({
+	AllPasses = true,
+	StylishPack = true,
+	RoyalPack = true,
+}) :: { [string]: boolean }
 
 -- The sale price of a regular price: half, rounded down, at least 1 Robux.
 function SaleRules.salePrice(regular: number): number

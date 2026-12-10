@@ -16,6 +16,8 @@ its own, different in shape and colour at card size and never only by a small ta
   shop_EveryPass      a big gold crown on a lilac cushion with five coloured gems: every pass (#2475)
   shop_CatPass1       a mint pass ticket with a gold stub and the CatPass button's pink paw on it (#2527)
   shop_ThankYou       a fat gold heart on a low mint cushion with sparkles, the Shop card's gold heart (#2527)
+  shop_PackStylish    the Stylish Pack (#2361): the mirror ball on a night blue stage with the cool cap and gold chain
+  shop_PackRoyal      the Royal Pack (#2361): the tiara on a berry cushion, the pearl collar and the royal crown
   shop_Crate1         one pet crate; shop_Crate5 a stack of five and "x5"
   shop_Crate<Kind>    one crate of each kind (#1937): Bubble, Garden, Royal, Star and Gift
   shop_Finish<n>      a stopwatch in its tier's colour, the hand further round each tier, with the tier's time
@@ -413,6 +415,27 @@ def outfit(name):
     return make
 
 
+def pack(name):
+    """A looks pack (#2361): what is in it together, the spa look's centrepiece behind and the two outfits in front on
+    a low stage in the pack's colours, so the card shows every item. No words."""
+    stage_sw, rim_sw = {"Stylish": ("night_sky", "neon_pink"), "Royal": ("royal_berry", "gold_mid")}[name]
+    theme = {"Stylish": "Disco", "Royal": "Royal"}[name]
+    head, neck = {"Stylish": ("CoolCap", "GoldChain"), "Royal": ("Tiara", "PearlCollar")}[name]
+
+    def make(mat, makers):
+        b, g = common.Builder(), common.Builder()
+        b.cyl((0, 0, 0.15), 2.8, 0.3, stage_sw, segments=24)                                  # the stage
+        b.ring((0, 0, 0.22), 2.8, 0.12, 0.16, rim_sw, segments=24, bevel=False)               # its rim
+        cloth, trim, light, _paid = themes.THEMES[theme]
+        themes.CENTRES[theme](b, g, trim, light, x=0.0, cz=2.9, hang=False)
+        b.cyl((0, 0, 1.0), 0.12, 1.5, trim, segments=8, bevel=False)                          # a post up to it
+        objs = [b.finalize("CleanACat_PackStage", mat), g.finalize("CleanACat_PackStage_Glow", mat)]
+        objs += _move(_model(makers, mat, "CleanACat_Outfit_" + head), at=(-1.45, -1.2, 0.75), turn=-20, scale=3.6)
+        objs += _move(_model(makers, mat, "CleanACat_Outfit_" + neck), at=(1.5, -1.2, 2.25), turn=-20, scale=3.2)
+        return objs
+    return make
+
+
 # tier: the stopwatch's colour, how far round the hand is, and the time left the tier covers
 FINISH = {1: ("spa_mint", 60, "5m"), 2: ("pastel_sky", 130, "30m"), 3: ("pastel_lilac", 200, "2h"),
           4: ("spa_bubblegum", 270, "8h"), 5: ("gold_mid", 340, "8h+")}
@@ -610,6 +633,8 @@ SHOTS = {
     **{"shop_Theme" + k: spa_theme(k) for k in themes.THEMES},
     **{"shop_Theme" + k: xmas_look(k) for k in xmas.CARDS},
     **{"shop_Outfit" + k: outfit(k) for k in outfits.OUTFITS},
+    "shop_PackStylish": pack("Stylish"),
+    "shop_PackRoyal": pack("Royal"),
     **{f"shop_Finish{t}": finish(t) for t in FINISH},
     # the Build catalogue's rows (builds.py, switch buildCatalogue)
     "shop_Build_FrontGarden": station("CleanACat_Build_FrontGarden"),

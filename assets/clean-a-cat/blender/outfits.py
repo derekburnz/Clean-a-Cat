@@ -200,6 +200,62 @@ def snowflake_collar(b):
     b.cyl(tuple(c), 0.05, 0.075, GOLD_LIGHT, segments=8, rot=face, bevel=False)           # its middle
 
 
+# -- Looks packs (#2361, docs/design/clean-a-cat/features/looks-packs.md): sold for Robux in a pack, looks only -----
+INK, PINK = "fur_ink", "neon_pink"
+
+
+def cool_cap(b):
+    """Stylish Pack: an ink cap worn backwards, a pink band, a pink brim out over the back and a gold star on top."""
+    b.sphere((0, 0, 0.04), 0.35, INK, segments=12, rings=6, scale=(1.0, 1.0, 0.72))      # the crown of the cap
+    b.ring((0, 0, 0.06), 0.355, 0.05, 0.1, PINK, segments=12, bevel=False)               # the band
+    b.cyl((0, 0.42, 0.07), 0.24, 0.05, PINK, segments=10, scale=(1.15, 1.0, 1.0))        # the brim, at the back
+    b.star((0, 0, 0.3), 0.11, 0.05, 0.05, GOLD)                                           # a gold star on the top
+
+
+def gold_chain(b):
+    """Stylish Pack: a chunky gold chain round the neck, beads on a band, and a big gold star under the chin with a
+    pink gem in its middle."""
+    _collar(b, GOLD, r=NECK_R, t=0.05, h=0.09)
+    for k in range(12):                                                  # the links, one over each joint of the band
+        a = math.radians(30 * k)
+        b.sphere(((NECK_R - 0.012) * math.cos(a), 0.0, (NECK_R - 0.012) * math.sin(a)), 0.06 + 0.002 * (k % 2), GOLD_LIGHT,
+                 segments=6, rings=4)
+    c = Vector((0, -0.08, -NECK_R - 0.2))
+    face = (math.radians(90), "X")
+    b.box(tuple(c + Vector((0, 0, 0.13))), (0.04, 0.04, 0.12), GOLD, bevel=False)           # the loop
+    b.star(tuple(c), 0.19, 0.09, 0.06, GOLD, rot=face)                                     # the star, facing out
+    b.sphere(tuple(c + Vector((0, -0.045, 0))), 0.055, PINK, segments=8, rings=5)          # its gem
+
+
+def tiara(b):
+    """Royal Pack: a silver tiara: a thin band, five points rising highest in the front middle, a pearl on each and a
+    berry gem in the front."""
+    r = 0.3
+    b.ring((0, 0, 0.05), r, 0.05, 0.1, "fur_silver", segments=12, bevel=False)
+    for k, h in enumerate((0.12, 0.18, 0.28, 0.18, 0.12)):                                # the front half only
+        a = math.radians(-90 + 32 * (k - 2))
+        at = Vector((r * math.cos(a), r * math.sin(a), 0.08))
+        b.pyramid(tuple(at), 0.1, h, "fur_silver", rot=_rz(math.degrees(a) + 45))
+        b.sphere(tuple(at + Vector((0, 0, h - 0.01))), 0.042, "pearl", segments=6, rings=4)
+    b.sphere((0, -r - 0.035, 0.11), 0.07, "royal_berry", segments=8, rings=5)              # the gem
+
+
+def pearl_collar(b):
+    """Royal Pack: a berry velvet band with a ring of pearls on it and a gold heart drop with a berry gem under the
+    chin."""
+    _collar(b, "royal_berry", r=NECK_R, t=0.06, h=0.15)
+    for k in range(14):
+        a = math.radians(360 / 14 * k + 6)
+        rr = NECK_R + 0.012
+        b.sphere((rr * math.cos(a), -0.02, rr * math.sin(a)), 0.05 + 0.002 * (k % 2), "pearl", segments=6, rings=4)
+    c = Vector((0, -0.06, -NECK_R - 0.17))
+    b.box(tuple(c + Vector((0, 0, 0.11))), (0.035, 0.035, 0.1), GOLD, bevel=False)
+    for sx in (1, -1):                                                                     # a heart: two lobes
+        b.sphere(tuple(c + Vector((sx * 0.055, 0, 0.02))), 0.075 + 0.003 * (sx > 0), GOLD, segments=8, rings=5)
+    b.pyramid(tuple(c), 0.15, 0.14, GOLD, rot=Matrix.Rotation(math.pi, 3, "X") @ _rz(45))       # its point
+    b.sphere(tuple(c + Vector((0, -0.07, 0.01))), 0.045, "royal_berry", segments=8, rings=5)
+
+
 # name: (how it is drawn, Head or Neck, paid track, spare)
 OUTFITS = {
     "BowTie": (bow_tie, "Neck", False, None),
@@ -213,7 +269,13 @@ OUTFITS = {
     "ReindeerAntlers": (reindeer_antlers, "Head", False, "Christmas"),
     "ElfHat": (elf_hat, "Head", False, "Christmas"),
     "SnowflakeCollar": (snowflake_collar, "Neck", False, "Christmas"),
+    "CoolCap": (cool_cap, "Head", False, None),
+    "GoldChain": (gold_chain, "Neck", False, None),
+    "Tiara": (tiara, "Head", False, None),
+    "PearlCollar": (pearl_collar, "Neck", False, None),
 }
+# the looks packs (#2361): outfit -> the pack (a game pass key) it comes in, an attribute `Pack` on the model
+PACKS = {"CoolCap": "StylishPack", "GoldChain": "StylishPack", "Tiara": "RoyalPack", "PearlCollar": "RoyalPack"}
 
 
 def build_outfit(name, mat):
@@ -231,6 +293,8 @@ def outfit_rbx_extras(name):
             attributes["Paid"] = True
         if event:                                      # bought with an event's currency (Winter Bells, #2052)
             attributes["Event"] = event
+        if name in PACKS:                              # sold in a looks pack (#2361)
+            attributes["Pack"] = PACKS[name]
         return {"attachments": [(PREFIX + name, "OutfitSlot", Matrix.Identity(4))], "attributes": attributes}
     return make
 

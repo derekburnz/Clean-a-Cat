@@ -9,6 +9,8 @@ swapping a theme is one model out and one model in, with no other change to the 
   CleanACat_Theme_Mint          free track: mint cloth, cream trim, sky lanterns
   CleanACat_Theme_Peach         paid track: peach cloth, cream trim, butter lanterns
   CleanACat_Theme_Lilac         paid track: lilac cloth, pearl trim, velvet lanterns
+  CleanACat_Theme_Disco         Stylish Pack (#2361): night cloth, silver trim, pink lights, a mirror ball in the middle
+  CleanACat_Theme_Royal         Royal Pack (#2361): berry cloth, gold trim, gold lights, a big gold crown in the middle
 
 Each holds, in its three colours:
   - a rail under the ceiling down the room's middle (the one part that collides, as the Chandelier's plate does)
@@ -50,7 +52,12 @@ THEMES = {
     "Mint": ("spa_mint", "spa_cream", "pastel_sky", False),
     "Peach": ("fur_apricot", "spa_cream", "pastel_butter", True),
     "Lilac": ("pastel_lilac", "pearl", "velvet_lilac", True),
+    # the looks packs (#2361): the middle lantern gives way to the pack's centrepiece (CENTRE)
+    "Disco": ("night_sky", "fur_silver", "neon_pink", False),
+    "Royal": ("royal_berry", "gold_mid", "gold_light", False),
 }
+PACKS = {"Disco": "StylishPack", "Royal": "RoyalPack"}
+CENTRE_Z = CEIL - 2.6                        # a centrepiece's middle: over a standing player, under the bunting
 
 
 def _cord(b, a, c, z, sw, t=0.08):
@@ -108,6 +115,57 @@ def _banner(b, g, side, cloth, trim, light):
           rot=(math.radians(90), "X"))
 
 
+def _hang(d, top, sw):
+    """A cord from the rail's underside down to `top`, the top of a centrepiece."""
+    d.box((0.0, 0.0, (top + CEIL - RAIL_H) / 2 + 0.05), (0.1, 0.1, CEIL - RAIL_H - top + 0.3), sw, bevel=False)
+
+
+def disco_ball(d, g, trim, light, x=0.0, cz=CENTRE_Z, hang=True):
+    """Stylish Pack: a big faceted silver mirror ball over the room's middle, a ring of pink lights round its waist
+    and a pink cap where its cord meets it. `x`, `cz` and `hang` place it elsewhere for the shop picture."""
+    r = 1.15
+    d.sphere((x, 0.0, cz), r, trim, segments=14, rings=8)
+    if hang:
+        _hang(d, cz + r - 0.05, trim)
+    d.cyl((x, 0.0, cz + r - 0.02), 0.28, 0.2, light, segments=8, bevel=False)
+    for k in range(10):                            # little lit squares on the facets, just off the ball
+        a = math.radians(36 * k)
+        for z, rr in ((0.0, r), (0.55, r * 0.86), (-0.55, r * 0.86)):
+            if z != 0.0 and k % 2:
+                continue
+            at = (x + math.cos(a) * (rr + 0.03), math.sin(a) * (rr + 0.03), cz + z)
+            g.box(at, (0.16, 0.16, 0.16), light, rot=Matrix.Rotation(a, 3, "Z"), bevel=False)
+
+
+def royal_crown(d, g, trim, light, x=0.0, cz=CENTRE_Z, hang=True):
+    """Royal Pack: a big gold crown hung over the room's middle: a band, five points with a ball on each, berry gems
+    round the band and a lit gold floor inside the band. `x`, `cz` and `hang` place it elsewhere for the picture."""
+    r, z0 = 1.05, cz - 0.4
+    d.ring((x, 0.0, z0 + 0.25), r, 0.14, 0.5, trim, segments=14, bevel=False)
+    for k in range(5):
+        a = math.radians(72 * k - 90)
+        at = (x + r * math.cos(a), r * math.sin(a), z0 + 0.45)
+        d.pyramid(at, 0.42, 0.7, trim, rot=Matrix.Rotation(a + math.radians(45), 3, "Z"))
+        d.sphere((at[0], at[1], at[2] + 0.72), 0.13, light, segments=8, rings=5)
+        b_at = (x + math.cos(a + math.radians(36)) * (r + 0.04), math.sin(a + math.radians(36)) * (r + 0.04), z0 + 0.25)
+        d.sphere(b_at, 0.12, "royal_berry", segments=8, rings=5)
+    for k in range(4 if hang else 0):              # four cords from the points up to one cord, as a crown hangs
+        a = math.radians(90 * k + 45)
+        lo = ((r - 0.07) * math.cos(a), (r - 0.07) * math.sin(a), z0 + 0.42)   # its foot in the band
+        top = cz + 1.3
+        mid = ((lo[0]) / 2, (lo[1]) / 2, (lo[2] + top) / 2)
+        length = math.sqrt(lo[0] ** 2 + lo[1] ** 2 + (top - lo[2]) ** 2)
+        tilt = math.atan2(math.sqrt(lo[0] ** 2 + lo[1] ** 2), top - lo[2])
+        rot = Matrix.Rotation(a, 3, "Z") @ Matrix.Rotation(-tilt, 3, "Y")
+        d.box(mid, (0.06 + 0.004 * k, 0.06 + 0.004 * k, length), trim, rot=rot, bevel=False)
+    if hang:
+        _hang(d, cz + 1.3, trim)
+    g.cyl((x, 0.0, z0 + 0.08), r - 0.07, 0.12, light, segments=14, bevel=False)    # a lit floor in the band
+
+
+CENTRES = {"Disco": disco_ball, "Royal": royal_crown}
+
+
 def build_theme(name, mat):
     cloth, trim, light, _paid = THEMES[name]
     cols = (cloth, trim, light)
@@ -118,7 +176,11 @@ def build_theme(name, mat):
         z = BUNTING_Z[i]
         knots = _cord(d, (X0 + 0.5, sy * 5.6), (X1 - 0.5, -sy * 5.6), z, cloth if i else trim)
         _flags(d, knots, z, cols[i:] + cols[:i])
+    centre = CENTRES.get(name)
     for i in range(5):                             # a line of lanterns hung from the rail
+        if centre and i == 2:
+            centre(d, g, trim, light)              # (#2361) a pack's centrepiece in the middle one's place
+            continue
         _lantern(d, g, ((i - 2) * 6.4, 0.0, LANTERN_Z), cloth, trim, light)
     for side in (1, -1):
         _banner(d, g, side, cloth, trim, light)
@@ -137,11 +199,15 @@ def build_card(name, mat):
     _flags(b, knots[1:-1:2], 3.26, cols)
     x, z = 1.7, 1.6
     r = LANTERN_R
-    b.sphere((x, 0.0, z), r, cloth, segments=10, rings=6, scale=(1.0, 1.0, 0.82))
-    b.cyl((x, 0.0, z + 0.82 * r - 0.08), r * 0.34, 0.2, trim, segments=8, bevel=False)
-    b.cyl((x, 0.0, z - 0.82 * r + 0.06), r * 0.3, 0.16, trim, segments=8, bevel=False)
-    b.box((x, 0.0, (z + 0.82 * r + 3.15) / 2), (0.09, 0.09, 3.15 - z - 0.82 * r), trim, bevel=False)
-    g.sphere((x, 0.0, z), r * 0.52, light, segments=8, rings=4)
+    if name in CENTRES:                                                        # (#2361) the pack's centrepiece
+        CENTRES[name](b, g, trim, light, x=x, cz=z + 0.2, hang=False)
+        b.box((x, 0.0, (z + 1.6 + 3.15) / 2), (0.09, 0.09, 3.15 - z - 1.5), trim, bevel=False)
+    else:
+        b.sphere((x, 0.0, z), r, cloth, segments=10, rings=6, scale=(1.0, 1.0, 0.82))
+        b.cyl((x, 0.0, z + 0.82 * r - 0.08), r * 0.34, 0.2, trim, segments=8, bevel=False)
+        b.cyl((x, 0.0, z - 0.82 * r + 0.06), r * 0.3, 0.16, trim, segments=8, bevel=False)
+        b.box((x, 0.0, (z + 0.82 * r + 3.15) / 2), (0.09, 0.09, 3.15 - z - 0.82 * r), trim, bevel=False)
+        g.sphere((x, 0.0, z), r * 0.52, light, segments=8, rings=4)
     bx, top = -1.5, 3.0                                                        # the banner, hung from the rail
     b.cyl((bx, 0.0, top), 0.14, BANNER_W + 0.6, trim, segments=8, bevel=False, rot=(math.radians(90), "X"))
     b.box((bx, 0.0, top - 0.1 - BANNER_H / 2), (0.1, BANNER_W, BANNER_H), cloth, bevel=False)
@@ -166,6 +232,8 @@ def theme_rbx_extras(name):
         attributes = {"Theme": True, "ThemeId": name}
         if paid:
             attributes["Paid"] = True
+        if name in PACKS:                          # sold in a looks pack (#2361)
+            attributes["Pack"] = PACKS[name]
         return {"attributes": attributes}
     return make
 
