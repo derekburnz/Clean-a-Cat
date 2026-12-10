@@ -318,7 +318,9 @@ local function fadeTo(look: any)
 end
 
 function Sky.apply(lookName: string?)
-	local name: string = if lookName == "night" or lookName == "soft" or lookName == "dusk"
+	local name: string = if lookName == "night"
+			or lookName == "soft"
+			or lookName == "dusk"
 		then lookName :: string
 		else "day"
 	local look = if name == "night"

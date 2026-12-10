@@ -20,7 +20,8 @@ local CameraLookRules = {}
 CameraLookRules.FLAG = "cameraLook"
 
 CameraLookRules.TIMES = table.freeze({ "auto", "day", "dusk", "night" })
-CameraLookRules.LOCKS = table.freeze({ day = true, dusk = true, night = true } :: { [string]: boolean })
+CameraLookRules.LOCKS =
+	table.freeze({ day = true, dusk = true, night = true } :: { [string]: boolean })
 CameraLookRules.WORDS = table.freeze({
 	auto = "Auto",
 	day = "Day",
@@ -54,7 +55,8 @@ function CameraLookRules.fov(level: any): number
 		return CameraLookRules.FOV_DEFAULT
 	end
 	local t = math.clamp(level, 0, 1)
-	local degrees = CameraLookRules.FOV_MAX - (CameraLookRules.FOV_MAX - CameraLookRules.FOV_MIN) * t
+	local degrees = CameraLookRules.FOV_MAX
+		- (CameraLookRules.FOV_MAX - CameraLookRules.FOV_MIN) * t
 	return math.floor(degrees + 0.5)
 end
 

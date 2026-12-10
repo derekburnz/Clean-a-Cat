@@ -27,14 +27,17 @@ return function()
 			expect(CameraLookRules.lock("dusk")).to.equal("dusk")
 		end)
 
-		it("maps the slider from wide (left) to close (right), clamped, with bad input at the default", function()
-			expect(CameraLookRules.fov(0)).to.equal(CameraLookRules.FOV_MAX)
-			expect(CameraLookRules.fov(1)).to.equal(CameraLookRules.FOV_MIN)
-			expect(CameraLookRules.fov(-2)).to.equal(CameraLookRules.FOV_MAX)
-			expect(CameraLookRules.fov(5)).to.equal(CameraLookRules.FOV_MIN)
-			expect(CameraLookRules.fov(0 / 0)).to.equal(CameraLookRules.FOV_DEFAULT)
-			expect(CameraLookRules.fov("wide")).to.equal(CameraLookRules.FOV_DEFAULT)
-		end)
+		it(
+			"maps the slider from wide (left) to close (right), clamped, with bad input at the default",
+			function()
+				expect(CameraLookRules.fov(0)).to.equal(CameraLookRules.FOV_MAX)
+				expect(CameraLookRules.fov(1)).to.equal(CameraLookRules.FOV_MIN)
+				expect(CameraLookRules.fov(-2)).to.equal(CameraLookRules.FOV_MAX)
+				expect(CameraLookRules.fov(5)).to.equal(CameraLookRules.FOV_MIN)
+				expect(CameraLookRules.fov(0 / 0)).to.equal(CameraLookRules.FOV_DEFAULT)
+				expect(CameraLookRules.fov("wide")).to.equal(CameraLookRules.FOV_DEFAULT)
+			end
+		)
 
 		it("starts the slider where the default view is", function()
 			local start = CameraLookRules.level(CameraLookRules.FOV_DEFAULT)

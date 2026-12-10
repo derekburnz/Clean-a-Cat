@@ -58,9 +58,9 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local SettingsRules =
 	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("SettingsRules"))
 
-local LiveFlags = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LiveFlags"))
 local CameraLookRules =
 	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("CameraLookRules"))
+local LiveFlags = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LiveFlags"))
 
 local CameraMode = require(script.Parent:WaitForChild("CameraMode"))
 local Dropdown = require(script.Parent:WaitForChild("Dropdown"))
