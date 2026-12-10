@@ -137,6 +137,7 @@ function Dropdown.new(
 	Kit.stroke(button, 3)
 	gradient(button, FIELD_TOP, FIELD_BOTTOM)
 	local say = label("Say", button, 1)
+	say.TextWrapped = true
 	local down = arrow(button, 1)
 
 	-- the sink: a blank button over the whole window under the list, so a tap anywhere else closes the list and never
@@ -165,8 +166,10 @@ function Dropdown.new(
 	Kit.corner(list, UDim.new(0, 16))
 	Kit.stroke(list, 4).Color = Kit.INK
 	local pad = Instance.new("UIPadding")
-	pad.PaddingLeft, pad.PaddingRight = UDim.new(0, DropdownRules.PAD), UDim.new(0, DropdownRules.PAD + 4)
-	pad.PaddingTop, pad.PaddingBottom = UDim.new(0, DropdownRules.PAD), UDim.new(0, DropdownRules.PAD)
+	pad.PaddingLeft, pad.PaddingRight =
+		UDim.new(0, DropdownRules.PAD), UDim.new(0, DropdownRules.PAD + 4)
+	pad.PaddingTop, pad.PaddingBottom =
+		UDim.new(0, DropdownRules.PAD), UDim.new(0, DropdownRules.PAD)
 	pad.Parent = list
 	local layout = Instance.new("UIListLayout")
 	layout.SortOrder = Enum.SortOrder.LayoutOrder
@@ -192,7 +195,8 @@ function Dropdown.new(
 		say.TextSize = textSize
 		say.AnchorPoint = Vector2.new(0, 0.5)
 		say.Position = UDim2.new(0, left, 0.5, 0)
-		say.Size = UDim2.new(1, -left - ARROW - 14, 0, textSize + 4)
+		-- a long name takes two lines before it is cut short
+		say.Size = UDim2.new(1, -left - ARROW - 14, 1, -8)
 		down.Position = UDim2.new(1, -10, 0.5, 0)
 		local wording = if option then option.text else name
 		button:SetAttribute("Says", `{wording}: tap to choose`)
@@ -266,9 +270,20 @@ function Dropdown.new(
 		if scale <= 0 then
 			scale = 1
 		end
-		local right = (button.AbsolutePosition.X + button.AbsoluteSize.X - overlay.AbsolutePosition.X) / scale
+		local right = (
+			button.AbsolutePosition.X
+			+ button.AbsoluteSize.X
+			- overlay.AbsolutePosition.X
+		) / scale
 		local top = (button.AbsolutePosition.Y - overlay.AbsolutePosition.Y) / scale
 		local roomX, room = overlay.AbsoluteSize.X / scale, overlay.AbsoluteSize.Y / scale
+		-- a window that runs past the screen's bottom keeps the list and its sink on the screen
+		local screen = overlay:FindFirstAncestorWhichIsA("LayerCollector")
+		if screen and screen:IsA("GuiBase2d") then
+			local bottom = screen.AbsolutePosition.Y + screen.AbsoluteSize.Y
+			room = math.min(room, (bottom - overlay.AbsolutePosition.Y) / scale - 4)
+		end
+		sink.Size = UDim2.fromOffset(roomX, room)
 		-- at least LIST_WIDTH wide, so a long name reads in the list even when the button cuts it short; it lines up
 		-- with the button's right edge and grows to the left, inside the window
 		local listW = math.min(math.max(width, DropdownRules.LIST_WIDTH), roomX - 16)
@@ -284,8 +299,21 @@ function Dropdown.new(
 		sink.Visible = list.Visible
 		down.Rotation = if list.Visible then 180 else 0
 		if list.Visible then
-			list.CanvasPosition = Vector2.zero
 			place()
+			-- the picked option in view: in the middle of a list that scrolls, else the top
+			local index = 0
+			for at, option in options do
+				if option.id == pickedId then
+					index = at
+				end
+			end
+			local step = DropdownRules.ROW + DropdownRules.GAP
+			local shown = list.Size.Y.Offset
+			local most = math.max(0, list.CanvasSize.Y.Offset - shown)
+			local y = if index > 0 then (index - 1) * step - (shown - DropdownRules.ROW) / 2 else 0
+			-- canvas numbers are on-screen pixels under a UIScale (ui CONTEXT, Known traps)
+			local scale = if height > 0 then button.AbsoluteSize.Y / height else 1
+			list.CanvasPosition = Vector2.new(0, math.clamp(y, 0, most) * scale)
 		end
 	end
 

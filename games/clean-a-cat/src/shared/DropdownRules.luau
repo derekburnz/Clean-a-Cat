@@ -33,7 +33,12 @@ function DropdownRules.listHeight(count: number): number
 		+ peek
 end
 
-function DropdownRules.place(top: number, height: number, listH: number, room: number): (number, boolean)
+function DropdownRules.place(
+	top: number,
+	height: number,
+	listH: number,
+	room: number
+): (number, boolean)
 	local below = room - (top + height + DropdownRules.OFFSET)
 	local above = top - DropdownRules.OFFSET
 	local up = listH > below and (listH <= above or above > below)

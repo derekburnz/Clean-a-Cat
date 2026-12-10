@@ -108,6 +108,7 @@ local ROWS: { RowSpec } = {
 local MUSIC_FLAG = "musicPlayer" -- the Songs row (issue 2514)
 local DROP_FLAG = "settingsDropdowns" -- HUD size and Songs as dropdowns (issue 2716)
 local DROP_WIDTH = 210 -- design px: the most a dropdown takes in its row
+local DROP_WIDTH_SONGS = 290 -- design px: the most the Songs dropdown takes (a song's name is long)
 local DROP_MIN = 150 -- design px: the least, so "Normal" or a song's first word still reads
 local HUD_SIZE_WORDS: { [string]: string } = { small = "Small", normal = "Normal", large = "Big" }
 local RARE_FLAG = "rareShout" -- RareShoutRules.FLAG: the Rare finds row (issue 2057)
@@ -717,13 +718,20 @@ local function drawDrop(row: Row, s: Sizes, columnWidth: number, on: boolean)
 		return
 	end
 	drop.button.Visible = on
+	-- the Songs row drops its word: the note picture and the song's name in the dropdown say it, and a song's name
+	-- needs the room (issue 2514 had the same squeeze)
+	local songs = row.player ~= nil
+	row.words.Visible = not (on and songs)
 	if not on then
 		return
 	end
-	local beside = if row.player then CHOICE + CHOICE_GAP else 0
-	local say = TextService:GetTextSize(row.spec.say, s.label, Kit.FONT, Vector2.new(1000, 100)).X
+	local beside = if songs then CHOICE + CHOICE_GAP else 0
+	local say = if songs
+		then 0
+		else TextService:GetTextSize(row.spec.say, s.label, Kit.FONT, Vector2.new(1000, 100)).X
 	local room = columnWidth - (s.icon + 14) - say - 20 - beside
-	drop.setSize(math.floor(math.clamp(room, DROP_MIN, DROP_WIDTH)), CHOICE, s.label - 2)
+	local most = if songs then DROP_WIDTH_SONGS else DROP_WIDTH
+	drop.setSize(math.floor(math.clamp(room, DROP_MIN, most)), CHOICE, s.label - 2)
 	drop.button.AnchorPoint = Vector2.new(1, 0.5)
 	drop.button.Position = UDim2.new(1, -4 - beside, 0.5, 0)
 	if row.spec.kind == "choice" then
