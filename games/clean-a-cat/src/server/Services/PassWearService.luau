@@ -19,6 +19,7 @@
 -- walls by default), and its model is the build's own, the walk-in room's where it has one (CatalogueRules.modelFor).
 -- (looksPacks, issue 2361) The looks of a bought pack (save.packs) can be worn too, whatever the switch (it only opens
 -- the sale): the rules see them through PassWearRules.withPacks. LooksPackService calls `gotten` after a pack's grant.
+-- (insideLooks, issue 2816) The worn look also reads inside the room (Util/SpaInside, ThemeInsideRules).
 -- (collectionBonus, issue 2191) It also keeps the Player attribute CollectionRules.COUNT_ATTRIBUTE: how many cosmetics
 -- count toward the collection bonus (PetService.perks adds the luck), sent again on join, a claim and a bells item.
 local Players = game:GetService("Players")
@@ -36,6 +37,7 @@ local LooksPackRules = require(Shared:WaitForChild("LooksPackRules"))
 local PassWearRules = require(Shared:WaitForChild("PassWearRules"))
 local SaveSchema = require(Shared:WaitForChild("SaveSchema"))
 local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
+local ThemeInsideRules = require(Shared:WaitForChild("ThemeInsideRules"))
 local ThemeOutsideRules = require(Shared:WaitForChild("ThemeOutsideRules"))
 
 local AssetStashService = require(script.Parent:WaitForChild("AssetStashService"))
@@ -45,6 +47,7 @@ local NetService = require(script.Parent:WaitForChild("NetService"))
 local StationService = require(script.Parent:WaitForChild("StationService"))
 local Telemetry = require(script.Parent:WaitForChild("Telemetry"))
 
+local SpaInside = require(script.Parent.Parent.Util.SpaInside)
 local SpaOutside = require(script.Parent.Parent.Util.SpaOutside)
 
 local PassWearService = {}
@@ -93,14 +96,20 @@ local function drawTheme(player: Player, item: string?)
 	local model = CatalogueRules.modelFor(name :: string, SpaLayout.inside())
 	local standing = themes[player]
 	local outside = LiveFlags.isOn(ThemeOutsideRules.FLAG)
+	local inside = LiveFlags.isOn(ThemeInsideRules.FLAG)
 	if
 		standing
 		and standing.Parent == plot
 		and standing:GetAttribute("PassThemeId") == item
 		and standing:GetAttribute("PassThemeModel") == model
 		and standing:GetAttribute("PassThemeOutside") == outside
+		and standing:GetAttribute("PassThemeInside") == inside
 	then
-		return -- the same theme already stands in this plot
+		-- the same theme already stands in this plot; (insideLooks) step round a new build or shelf if one came
+		if inside then
+			SpaInside.dress(plot, standing, item)
+		end
+		return
 	end
 	clearTheme(player)
 	-- in Assets, or (catStash) a Build piece still kept in ServerStorage
@@ -142,6 +151,7 @@ local function drawTheme(player: Player, item: string?)
 	clone:SetAttribute("PassThemeId", item)
 	clone:SetAttribute("PassThemeModel", model)
 	clone:SetAttribute("PassThemeOutside", outside)
+	clone:SetAttribute("PassThemeInside", inside)
 	for _, part in clone:GetDescendants() do
 		if part:IsA("BasePart") then
 			local base = part :: BasePart
@@ -157,6 +167,10 @@ local function drawTheme(player: Player, item: string?)
 	-- (switch outsideLooks, issue 2798) a wall look dresses the spa's outside too: skins in the theme, trim recoloured
 	if outside then
 		SpaOutside.dress(plot, clone, item)
+	end
+	-- (switch insideLooks, issue 2816) and reads inside too: inside wall colour, wreaths, lights or snow
+	if inside then
+		SpaInside.dress(plot, clone, item)
 	end
 	if wallTwin then
 		CounterGrowService.refresh(player) -- its fronts of places not bought yet go away with those places
@@ -314,6 +328,7 @@ function PassWearService.Start()
 			PassWearRules.KEPT_FLAG,
 			PassWearRules.BUILT_FLAG,
 			ThemeOutsideRules.FLAG,
+			ThemeInsideRules.FLAG,
 		}
 	do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
