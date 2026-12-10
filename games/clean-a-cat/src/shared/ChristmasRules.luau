@@ -17,7 +17,10 @@ local ChristmasRules = {}
 ChristmasRules.FLAG = "christmasEvent"
 ChristmasRules.BOOTH_FLAG = "eventBooth"
 -- The one config row for the dates (spec: if launch moves, the start moves with it here).
-ChristmasRules.START = 1797087600 -- Sat 2026-12-12 15:00 UTC (10 AM ET; Derek 2026-12-08, issue 2261)
+-- Thu 2026-12-10 00:00 UTC (issue 2685; Derek 2026-12-09 7:03 PM ET: "can add them now ... the event is more an
+-- unofficial start for the christmas stuff already in the game, I want to make sure everything works now"). Was Sat
+-- 2026-12-12 15:00 UTC (issue 2261); the Roblox event listing stays on Saturday.
+ChristmasRules.START = 1796860800
 ChristmasRules.FINISH = 1799020800 -- Mon 2027-01-04 00:00 UTC
 ChristmasRules.FINISH_TEXT = "Ends Jan 4"
 -- Dev test clock (issue 2226): the Workspace attribute holds seconds added to the clock. Honoured only in Studio or
