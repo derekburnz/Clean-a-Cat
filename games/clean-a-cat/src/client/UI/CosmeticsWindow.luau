@@ -412,6 +412,25 @@ local function tile(t: CosmeticsViewRules.Tile, s: Sizes, parent: Instance, orde
 	end
 end
 
+-- Issue 2736: the grid's height in whole rows, never a name cut in half. Where a further row waits, the next row's
+-- top (its picture, not its name) peeks in under the last whole one, and the scroll bar shows; a short screen with
+-- room for less than one whole row still shows that one row whole.
+local PEEK = 0.4 -- the share of a tile that peeks in: its picture's top
+local function gridHeight(s: Sizes, short: boolean, width: number, count: number): number
+	local inner = width - 2 * s.pad - 10
+	local cols = if short
+		then SHORT_COLUMNS
+		else math.max(1, math.floor((inner + s.gap) / (s.tile.X + s.gap)))
+	local rows = math.max(1, math.ceil(count / cols))
+	local step = s.tile.Y + s.gap
+	local fit = math.clamp(math.floor((s.grid - 12 + s.gap) / step), 1, rows)
+	local whole = 12 + fit * s.tile.Y + (fit - 1) * s.gap
+	if fit < rows and whole + s.gap + math.floor(s.tile.Y * PEEK) <= s.grid then
+		return whole + s.gap + math.floor(s.tile.Y * PEEK)
+	end
+	return whole
+end
+
 function CosmeticsWindow.refresh()
 	local w, holder = window, content
 	if w == nil or holder == nil or not w.layer.Visible then
@@ -430,7 +449,7 @@ function CosmeticsWindow.refresh()
 	end
 	local camera = Workspace.CurrentCamera
 	local screen = (if camera then camera.ViewportSize.X else 1280) / scale
-	local width = math.min(s.width, screen - SCREEN_MARGIN)
+	local width = math.min(Window.wide(s.width, w), screen - SCREEN_MARGIN)
 	Window.fit(w, width, s.band, s.title, s.badge)
 	for _, child in holder:GetChildren() do
 		if child:IsA("GuiObject") then
@@ -456,11 +475,12 @@ function CosmeticsWindow.refresh()
 	scroll.LayoutOrder = 3
 	scroll.BackgroundTransparency = 1
 	scroll.BorderSizePixel = 0
-	scroll.ScrollBarThickness = 6
+	scroll.ScrollBarThickness = 8
+	scroll.ScrollBarImageColor3 = Kit.INK_SOFT -- a bar a child can see says the list goes on
 	scroll.ScrollingDirection = Enum.ScrollingDirection.Y
 	scroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
 	scroll.CanvasSize = UDim2.new()
-	scroll.Size = UDim2.new(1, 0, 0, s.grid)
+	scroll.Size = UDim2.new(1, 0, 0, gridHeight(s, short, width, #(state.tiles[tab] or {})))
 	scroll.Parent = holder
 	local grid = box("Inside", scroll)
 	grid.AutomaticSize = Enum.AutomaticSize.Y

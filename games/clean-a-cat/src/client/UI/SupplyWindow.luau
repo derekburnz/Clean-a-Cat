@@ -137,7 +137,28 @@ local function paint(button: TextButton, top: Color3, bottom: Color3)
 	end
 end
 
-local function fillOdds(row: Row, height: number)
+-- The chances line's width across (design px): each rarity pill and its share with `gap` between them; `tight` pills
+-- keep only a thin side pad (Kit.chipWidth's room). Issue 2736: an inline line that is too wide ran under the price.
+local ODDS_SHARE = 19 -- design px: each share's words
+local ODDS_SPARE = 1.2 -- the ui CONTEXT's measure: words need about a fifth more on a device than measured here
+local function oddsWidth(gap: number, tight: boolean): number
+	local total = 0
+	for _, odd in shownOdds do
+		local chip = Kit.chipWidth(odd.rarity, if tight then 1 else nil)
+		local share = math.ceil(
+			TextService:GetTextSize(
+				SupplyViewRules.percent(odd.percent),
+				ODDS_SHARE,
+				Kit.FONT,
+				Vector2.new(1000, 100)
+			).X
+		)
+		total += chip + share + 2 * gap
+	end
+	return total
+end
+
+local function fillOdds(row: Row, height: number, tight: boolean?)
 	local box = row.odds
 	if box == nil then
 		return
@@ -157,8 +178,8 @@ local function fillOdds(row: Row, height: number)
 		return
 	end
 	for index, odd in shownOdds do
-		Kit.rarityChip(box, odd.rarity, height - 4, index * 2 - 1)
-		local share = words(`Share{index}`, box, 19)
+		Kit.rarityChip(box, odd.rarity, height - 4, index * 2 - 1, if tight then 1 else nil)
+		local share = words(`Share{index}`, box, ODDS_SHARE)
 		share.LayoutOrder = index * 2
 		share.AutomaticSize = Enum.AutomaticSize.X
 		share.Size = UDim2.fromOffset(0, height)
@@ -173,7 +194,7 @@ local function redraw()
 	end
 	local scale, short = Kit.screenScale()
 	local s: Sizes = if short then SIZES.short else SIZES.full
-	local width = math.min(s.width, screenWidth(scale) - SCREEN_MARGIN)
+	local width = math.min(Window.wide(s.width, p.window), screenWidth(scale) - SCREEN_MARGIN)
 	Window.fit(p.window, width, s.band, s.title, s.badge, if short then SHORT_SHIFT else nil)
 	local pad = UDim.new(0, s.pad)
 	p.pad.PaddingLeft, p.pad.PaddingRight, p.pad.PaddingTop, p.pad.PaddingBottom =
@@ -188,8 +209,24 @@ local function redraw()
 		local info = SupplyRules.info(row.item, shop) :: SupplyRules.Info
 		local held = shownHeld[row.item] or 0
 		local isReady = table.find(shownReady, row.item) ~= nil and held > 0
-		-- on a short screen the bomb's chances take the place of its words, so the window fits a phone held sideways
+		local sideUse = LiveFlags.isOn(ROW_FLAG)
+		local useW = if not sideUse then USE_W elseif short then USE_W_SHORT else USE_W_LEFT
+		local buyW = if sideUse then BUY_W_WIDE else BUY_W
+		-- the same columns on every row, Buy or not
+		local buttons = if sideUse then buyW else USE_W + BUY_W + 8
+		local picX = if sideUse then 10 + useW + (if short then 6 else 12) else 10
+		local textX = picX + s.pic + (if sideUse and short then 8 else 12)
+		-- on a short screen the bomb's chances take the place of its words, so the window fits a phone held sideways;
+		-- issue 2736: only when they fit beside the price (with tight pills and gaps if need be), else a line below
+		local oddsRoom = inner - textX - buttons - 14
+		local oddsGap = if sideUse then 3 else 6
+		local oddsTight = false
+		-- (words are measured with ODDS_SPARE on top: a phone draws them wider than TextService says, issue 2483)
 		local oddsInline = short and row.odds ~= nil
+		if oddsInline and oddsWidth(oddsGap, false) * ODDS_SPARE > oddsRoom then
+			oddsGap, oddsTight = 3, true
+			oddsInline = oddsWidth(oddsGap, true) * ODDS_SPARE <= oddsRoom
+		end
 		local tall = rowH + (if row.odds and not oddsInline then ODDS + 4 else 0)
 		row.frame.Size = UDim2.fromOffset(inner, tall)
 		row.edge.Color = if isReady then Kit.TICK_STRONG else Kit.INK
@@ -198,14 +235,7 @@ local function redraw()
 		row.pic.Size = UDim2.fromOffset(s.pic, s.pic)
 		row.count.Text = SupplyViewRules.count(held)
 		row.count.Size = UDim2.fromOffset(0, COUNT)
-		local sideUse = LiveFlags.isOn(ROW_FLAG)
-		local useW = if not sideUse then USE_W elseif short then USE_W_SHORT else USE_W_LEFT
-		local buyW = if sideUse then BUY_W_WIDE else BUY_W
-		-- the same columns on every row, Buy or not
-		local buttons = if sideUse then buyW else USE_W + BUY_W + 8
-		local picX = if sideUse then 10 + useW + (if short then 6 else 12) else 10
 		row.pic.Position = UDim2.fromOffset(picX, (rowH - s.pic) / 2)
-		local textX = picX + s.pic + (if sideUse and short then 8 else 12)
 		local textW = inner - textX - buttons - 20
 		-- (issue 2398) the "x7" stands right after the name, not on the picture: a word over a picture hides it
 		local countW = math.ceil(
@@ -232,17 +262,17 @@ local function redraw()
 		if odds then
 			local oddsList = odds:FindFirstChildOfClass("UIListLayout") :: UIListLayout?
 			if oddsList then
-				oddsList.Padding = UDim.new(0, if sideUse and oddsInline then 3 else 6)
+				oddsList.Padding = UDim.new(0, if oddsInline then oddsGap else 6)
 			end
 			if oddsInline then
 				odds.Position = UDim2.fromOffset(textX, 6 + s.name + 6)
-				odds.Size = UDim2.fromOffset(inner - textX - buttons - 14, ODDS)
+				odds.Size = UDim2.fromOffset(oddsRoom, ODDS)
 			else
 				odds.Position = UDim2.fromOffset(10, rowH)
 				odds.Size = UDim2.fromOffset(inner - 20, ODDS)
 			end
 			row.does.Visible = not oddsInline
-			fillOdds(row, ODDS)
+			fillOdds(row, ODDS, oddsInline and oddsTight)
 		end
 		local buttonH = math.min(rowH - math.min(edge, 6), math.max(tap, 52))
 		local buttonY = (rowH - buttonH) / 2

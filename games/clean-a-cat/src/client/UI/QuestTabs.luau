@@ -560,7 +560,7 @@ local function drawAwards(holder: Instance, s: Sizes)
 		all:SetAttribute("Says", `Claim all {waiting} stars`)
 		dot(all, waiting, 26)
 	end
-	for _, track in awards.tracks do
+	for _, track in QuestTabsViewRules.readyFirst(awards.tracks) do -- issue 2735: a Claim is on screen at once
 		order += 1
 		drawTrack(track, holder, order, s)
 	end

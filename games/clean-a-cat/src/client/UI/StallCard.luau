@@ -236,7 +236,7 @@ function StallCard.refresh()
 	s.button = math.max(s.button, math.ceil(MIN_TAP / scale))
 	local camera = Workspace.CurrentCamera
 	local screen = (if camera then camera.ViewportSize.X else 1280) / scale
-	local width = math.min(s.width, screen - SCREEN_MARGIN)
+	local width = math.min(Window.wide(s.width, w), screen - SCREEN_MARGIN)
 	-- three tiles always fit across: narrower tiles on a narrow screen
 	s.tileWidth = math.min(s.tileWidth, math.floor((width - 2 * s.pad - 2 * s.gap) / 3))
 	s.pic = math.min(s.pic, s.tileWidth - 16)

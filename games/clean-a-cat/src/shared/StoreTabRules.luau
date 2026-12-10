@@ -397,7 +397,7 @@ function StoreTabRules.entries(id: string, input: Input): { Entry }
 				key = "CatPass",
 				name = "CatPass",
 				icon = "ShopCatPass",
-				price = nil,
+				price = input.catPassPrice, -- issue 2738: the buy button says what it costs, as on Featured
 				was = nil,
 				owned = false,
 				wide = false,

@@ -658,7 +658,7 @@ end
 -- (questTabs) The window as two tabs in one column: the tab row, the tab's reset line, then its cards.
 local function redrawTabs(p: Parts, s: Sizes, scale: number, short: boolean)
 	local width = math.min(
-		if short then TABS_WIDTH.short else TABS_WIDTH.full,
+		Window.wide(if short then TABS_WIDTH.short else TABS_WIDTH.full, p.window),
 		screenWidth(scale) - SCREEN_MARGIN
 	)
 	Window.fit(p.window, width, s.band, s.title, s.badge, if short then SHORT_SHIFT else nil)
@@ -737,7 +737,8 @@ local function redrawTabs(p: Parts, s: Sizes, scale: number, short: boolean)
 		elseif tab == "awards" then QuestTabs.AWARDS_ACCENT:Lerp(Kit.INK, 0.5)
 		elseif tab == "pass" then QuestTabs.PASS_ACCENT:Lerp(Kit.INK, 0.5)
 		else WEEK_ACCENT:Lerp(Kit.INK, 0.5)
-	note.Visible = note.Text ~= ""
+	-- issue 2735: the line keeps its place on every tab (the Pass tab's is empty), so the window never changes height
+	note.Visible = true
 
 	-- the cards scroll inside the window when they outgrow a short screen (the tab row and reset line stay put)
 	local camera = Workspace.CurrentCamera
@@ -787,16 +788,30 @@ local function redrawTabs(p: Parts, s: Sizes, scale: number, short: boolean)
 	cardsPad.PaddingTop, cardsPad.PaddingBottom = UDim.new(0, 3), UDim.new(0, 3)
 	cardsPad.Parent = cards
 	list(cards, false, s.rowGap)
-	local shown = if tab == "today" then #daily else #weekly
+	local function contentOf(key: Tab): number
+		if key == "awards" or key == "pass" then
+			return QuestTabs.height(key, s)
+		end
+		local shown = if key == "today" then #daily else #weekly
+		local rowH = if key == "week" and short then s.rowH - 12 else s.rowH
+		return shown * rowH
+			+ (if key == "week"
+					and not crateTop
+					and not banner
+				then (if short then s.crateH - 6 else s.crateH) + s.rowGap
+				else 0)
+			+ math.max(shown - 1, 0) * s.rowGap
+			+ 6
+	end
+	local contentH = contentOf(tab)
+	-- issue 2735: the list is as tall as the tallest tab's (up to the room), so the window keeps one height and the
+	-- tab row stays under the finger from tab to tab
+	local tallest = contentH
+	for _, key in shownTabs do
+		tallest = math.max(tallest, contentOf(key :: Tab))
+	end
 	local rowH = if tab == "week" and short then s.rowH - 12 else s.rowH
-	local contentH = if other
-		then QuestTabs.height(tab, s)
-		else shown * rowH + (if tab == "week"
-				and not crateTop
-				and not banner
-			then (if short then s.crateH - 6 else s.crateH) + s.rowGap
-			else 0) + math.max(shown - 1, 0) * s.rowGap + 6
-	cards.Size = UDim2.new(1, 0, 0, math.max(rowH + 6, math.min(contentH, room)))
+	cards.Size = UDim2.new(1, 0, 0, math.max(rowH + 6, math.min(tallest, room)))
 	cards.CanvasSize = UDim2.fromOffset(0, contentH)
 	cards.ScrollingEnabled = contentH > room
 	local holder: Frame = cards :: any
@@ -835,7 +850,7 @@ local function redraw()
 		return
 	end
 	p.week.Visible = true
-	local width = math.min(s.width, screenWidth(scale) - SCREEN_MARGIN)
+	local width = math.min(Window.wide(s.width, p.window), screenWidth(scale) - SCREEN_MARGIN)
 	Window.fit(p.window, width, s.band, s.title, s.badge, if short then SHORT_SHIFT else nil)
 	local pad = UDim.new(0, s.pad)
 	p.pad.PaddingLeft, p.pad.PaddingRight, p.pad.PaddingTop, p.pad.PaddingBottom =

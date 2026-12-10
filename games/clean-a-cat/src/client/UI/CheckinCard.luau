@@ -288,13 +288,12 @@ local function drawTile(
 		does.LayoutOrder = 4
 		does.FontFace = Kit.BODY_FACE
 		does.TextColor3 = Kit.INK_SOFT
-		does.TextWrapped = true
+		-- issue 2736: one short line at every size, shrunk to fit, never wrapped or cut with "..."
+		does.TextWrapped = false
 		does.TextYAlignment = Enum.TextYAlignment.Top
-		does.Size = UDim2.new(1, 0, 0, math.ceil(s.note * 2.5))
-		does.Text = tile.does
-		if LiveFlags.isOn(Window.ROOM_FLAG) and select(2, Kit.screenScale()) then
-			does.Text = tile.doesShort -- (windowRoom) one short line on a small phone's tile
-		end
+		does.Size = UDim2.new(1, 0, 0, s.note + 6)
+		does.Text = tile.doesShort
+		Kit.shrinkToFit(does, s.note)
 	end
 
 	local kind = tile.crate
@@ -384,7 +383,7 @@ local function redraw()
 	end
 	local scale, short = Kit.screenScale()
 	local s: Sizes = if short then SIZES.short else SIZES.full
-	local width = math.min(s.width, screenWidth(scale) - SCREEN_MARGIN)
+	local width = math.min(Window.wide(s.width, p.window), screenWidth(scale) - SCREEN_MARGIN)
 	MenuIcons.dress(p.window, "Checkin", "Check in", "Gift") -- (menuIcons, issue 2601) its word and picture
 	Window.fit(p.window, width, s.band, s.title, s.badge, if short then SHORT_SHIFT else nil)
 	local pad = UDim.new(0, s.pad)
