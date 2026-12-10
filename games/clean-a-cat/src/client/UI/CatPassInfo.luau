@@ -7,6 +7,7 @@
 --   CatPassInfo.build(body)          makes the row once in the window's body and returns its parts
 --   CatPassInfo.apply(parts, look)   shows or hides it at the window's sizes (CatPassWindow's redraw)
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TextService = game:GetService("TextService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CatPassInfoViewRules = require(Shared:WaitForChild("CatPassInfoViewRules"))
@@ -18,6 +19,8 @@ local CatPassInfo = {}
 
 local STRIP_FILL = Color3.fromHex("FFF9EF")
 local PAID_FILL, PAID_EDGE = Color3.fromHex("FFF3C4"), Color3.fromHex("F2B01E")
+local SIDE_PAD = 8 -- design px of the strip's padding at each side
+local MEASURE_SLACK = 1.2 -- real phones draw words about 15% wider than measured (ui CONTEXT, issue 2483)
 
 export type Parts = {
 	frame: Frame,
@@ -34,6 +37,10 @@ export type Look = {
 	text: number, -- the numbers' text size
 	lineText: number, -- the sentence's text size; 0 hides the sentence (a short screen)
 	gap: number,
+	-- design px across the strip; with it the sentence gets a height set in design px. Grown by AutomaticSize its
+	-- wrap followed the real px at the window's scale, so one more line at one scale made the window shrink, the
+	-- sentence lost that line, the window grew again, and so on (issue 2815: the CatPass flickered on an iPad mini)
+	width: number?,
 }
 
 local function frame(name: string, parent: Instance): Frame
@@ -114,7 +121,7 @@ function CatPassInfo.build(body: Instance): Parts
 	edge.Color = Kit.line()
 	local pad = Instance.new("UIPadding")
 	pad.PaddingTop, pad.PaddingBottom = UDim.new(0, 4), UDim.new(0, 4)
-	pad.PaddingLeft, pad.PaddingRight = UDim.new(0, 8), UDim.new(0, 8)
+	pad.PaddingLeft, pad.PaddingRight = UDim.new(0, SIDE_PAD), UDim.new(0, SIDE_PAD)
 	pad.Parent = holder
 	local stack = Instance.new("UIListLayout")
 	stack.SortOrder = Enum.SortOrder.LayoutOrder
@@ -165,9 +172,23 @@ function CatPassInfo.apply(parts: Parts, look: Look)
 			arrow(parts.row, order, look.height)
 		end
 	end
-	parts.line.Visible = look.lineText > 0
-	parts.line.TextSize = math.max(look.lineText, 14)
-	parts.line.Text = CatPassInfoViewRules.line(look.levels, look.paidOn)
+	local line = parts.line
+	line.Visible = look.lineText > 0
+	local size = math.max(look.lineText, 14)
+	local text = CatPassInfoViewRules.line(look.levels, look.paidOn)
+	line.TextSize = size
+	line.Text = text
+	local width = look.width
+	if width and width > 2 * SIDE_PAD then
+		local room = (width - 2 * SIDE_PAD) / MEASURE_SLACK
+		local high =
+			TextService:GetTextSize(text, size, Enum.Font.Nunito, Vector2.new(room, 10000)).Y
+		line.AutomaticSize = Enum.AutomaticSize.None
+		line.Size = UDim2.new(1, 0, 0, math.ceil(high) + 2)
+	else
+		line.AutomaticSize = Enum.AutomaticSize.Y
+		line.Size = UDim2.fromScale(1, 0)
+	end
 end
 
 return CatPassInfo

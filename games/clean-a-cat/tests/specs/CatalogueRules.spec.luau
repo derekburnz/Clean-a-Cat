@@ -2,6 +2,7 @@
 return function()
 	local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 	local BuildRules = require(Shared:WaitForChild("BuildRules"))
+	local BuildReadyRules = require(Shared:WaitForChild("BuildReadyRules"))
 	local BuildViewRules = require(Shared:WaitForChild("BuildViewRules"))
 	local CatalogueRules = require(Shared:WaitForChild("CatalogueRules"))
 	local CatRules = require(Shared:WaitForChild("CatRules"))
@@ -23,7 +24,6 @@ return function()
 		"towelRack",
 		"groomingRoom",
 		"cafeCorner",
-		"sunDeck",
 	})
 	local function all(_id: string): boolean
 		return true
@@ -382,18 +382,54 @@ return function()
 			expect(math.abs(most - CatalogueRules.PATIENCE_CAP) < 1e-9).to.equal(true) -- 15 + 10 + 10, capped at 30
 		end)
 
-		it("keeps the Sun Deck as decor now the tip jar is gone (issue 2311)", function()
-			expect(CatalogueRules.PERKS.SunDeck.say).to.equal("Looks nice")
-			expect(BuildRules.refillSeconds({ SunDeck = true }, PERKS)).to.equal(
-				BuildRules.REFILL_START
-			)
-			-- (issue 2400) decor costs less than the effect builds in its band (Cat Cafe Corner 9,000 coins, 6 h)
-			expect(BuildRules.ITEMS.SunDeck.price).to.equal(8000)
-			expect(BuildRules.ITEMS.SunDeck.seconds).to.equal(5 * 3600)
-			expect(BuildRules.ITEMS.SunDeck.price < BuildRules.ITEMS.CafeCorner.price).to.equal(
-				true
-			)
+		it("keeps the Garden, decor since the tip jar went, under the Cat Cafe Corner's price (issue 2400)", function()
 			expect(BuildRules.ITEMS.Garden.price < BuildRules.ITEMS.CafeCorner.price).to.equal(true)
+		end)
+
+		-- (issue 2834, Derek 2026-12-10: "can remove sun deck from game not needed") the Rooftop Sun Deck is gone. A
+		-- save that built it, is building it or has it waiting for a tap still loads: the id is ignored, the other
+		-- builds and their perks stay, and a running one is a stranger that frees the builder.
+		it("loads a save that built the removed Rooftop Sun Deck", function()
+			local gone = "SunDeck"
+			expect(BuildRules.ITEMS[gone]).to.equal(nil)
+			expect(table.find(BuildRules.IDS, gone)).to.equal(nil)
+			expect(CatalogueRules.PERKS[gone]).to.equal(nil)
+			expect(CatalogueRules.PLACES[gone]).to.equal(nil)
+			local all = flags({
+				"builds",
+				"buildCatalogue",
+				"tierSlots",
+				"towelRack",
+				"groomingRoom",
+				"cafeCorner",
+				"buildPark",
+				"bigSteps",
+			})
+			local stations = { [gone] = true, CafeCorner = true, Counter2 = true }
+			local without = { CafeCorner = true, Counter2 = true }
+			expect(BuildRules.refillSeconds(stations, all)).to.equal(BuildRules.refillSeconds(without, all))
+			local tips, patience = BuildRules.cataloguePerks(stations, all)
+			local tipsWithout, patienceWithout = BuildRules.cataloguePerks(without, all)
+			expect(tips).to.equal(tipsWithout)
+			expect(patience).to.equal(patienceWithout)
+			expect(table.find(CatalogueRules.counted(stations, function(): boolean
+				return true
+			end), gone)).to.equal(nil)
+			local coins = BuildRules.oldRefund(stations, {}, all)
+			expect(coins).to.equal(BuildRules.oldRefund(without, {}, all))
+			expect(BuildViewRules.oldBuilds(stations, all)).to.equal(BuildViewRules.oldBuilds(without, all))
+			for _, row in BuildViewRules.builds({}, stations, 0, all) do
+				expect(row.id ~= gone).to.equal(true)
+			end
+			-- a Sun Deck still building: dropped from the builds, kept aside as a stranger, the room slot free
+			local running = { item = gone, endsAt = 100 }
+			expect(BuildRules.cleanBuilds({ room = running }).room).to.equal(nil)
+			expect(BuildRules.isStranger("room", running)).to.equal(true)
+			local ok = BuildRules.canStart({ coins = 1e6, stations = stations, builds = {} }, "Counter3", all)
+			expect(ok).to.equal(true)
+			-- a finished one waiting for a tap
+			expect(BuildReadyRules.clean({ [gone] = 50, Counter1 = 40 })[gone]).to.equal(nil)
+			expect(BuildReadyRules.clean({ [gone] = 50, Counter1 = 40 }).Counter1).to.equal(40)
 		end)
 
 		it("says what a decor build adds", function()

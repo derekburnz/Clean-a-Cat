@@ -6,7 +6,7 @@ One job: build or fix one `ui` issue in `games/clean-a-cat/src/client/UI/`, work
 - Working: the issue, its spec or mockup (`assets/clean-a-cat/ui/screens/`, `docs/design/clean-a-cat/`).
 - Reference, always: skills `ui-review` (house checklist), `roblox-gui`, `luau-conventions` (section 8).
 - Look skills, REQUIRED on every look issue (`rules.md` section 8): `ui-review`, `roblox-gui`, `roblox-ui-genre-studs`; for icons, portraits and picture assets also the Blender package (`blender-core`, `blender-asset-qa`, `asset-pipeline`; github.com/EL4CTEO/blender-skills). The issue's Look skills field names them.
-- Reference, by kind of work: chunky simulator look `roblox-ui-genre-studs`; one UI API `roblox-ui`; phone checks `roblox-mobile-playtest`; anything sold `monetization-policy`; first session `library/areas/design/tutorial.md`.
+- Reference, by kind of work: chunky simulator look `roblox-ui-genre-studs`; one UI API `roblox-ui`; phone checks `roblox-mobile-playtest`; gamepad, touch or keys `roblox-input`; anything sold `monetization-policy`; first session `library/areas/design/tutorial.md`.
 
 Do NOT load: server services beyond the controller the screen reads, other areas' folders.
 
@@ -45,6 +45,7 @@ Do NOT load: server services beyond the controller the screen reads, other areas
 - **The cloud gate cannot load asset images,** so a real picture renders blank; do not "fix" a blank that is a real id.
 - **An outlined card at the edge of a scroll list** has its stroke cut by the scroll (`strokeclip`), but only in the full gate run where an earlier scene changed the state; a `--scene` run alone passed (PR 2679, fixed in issue 2685 follow-up). Put the card in a holder with a few px of room on every side. And size a centred row of fixed-width cards from the list's real inside (both its UIPadding sides): the Build window's tub cards were drawn for a list 10 px wider than its inside, overflowed and lost the left outline (issue 2801).
 - **A text outline thicker than half a letter's hole leaves a light dot in it** (Roblox folds the stroke there; a thicker one makes the dot bigger). Never thicken an outline to fill holes: the switch `inkPlugs` (UI/TextInkPlugs, issue 2715) fills them for every text outline. Its copies are TextLabel children of the words, so find a button's words by name, not by class.
+- **A wrapped label grown by AutomaticSize in a window that scales to fit** can flip the window between two scales (gate `jitter`): at one scale the words take one more line, the window shrinks, the line goes, it grows back. Give such text a height in design px from `TextService:GetTextSize` with about 1.2 slack (CatPassInfo, issue 2815).
 - **"Code is too complex to typecheck"** in a big module after adding requires: move a block into a top-level helper.
 - **Cast `FindFirstChildOfClass` results** (`:: UIGradient?`) before setting properties.
 - **StyLua only from `games/clean-a-cat` with `--respect-ignores`** and only on your files; on all of `tools/cloudcheck` it rewrites shims.

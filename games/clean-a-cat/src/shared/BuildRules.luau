@@ -18,7 +18,9 @@
 -- (StationService). A save that built it keeps it in `stations`, so the switch going off gives it back.
 --
 -- A finished build is saved as save.stations[id] = true. These ids are the only station keys in the save; the
--- tub and the hand brush are there from the start (CatRules.STARTING_STATIONS) and never saved.
+-- tub and the hand brush are there from the start (CatRules.STARTING_STATIONS) and never saved. A key of a build taken
+-- out of the game for good (the Rooftop Sun Deck, issue 2834) may stay in an old save: every read goes through
+-- ITEMS, IDS or CatalogueRules.PERKS, so it is ignored, and a running build of one is a stranger (isStranger).
 
 local ArrivalRules = require(script.Parent:WaitForChild("ArrivalRules"))
 local BuildLineRules = require(script.Parent:WaitForChild("BuildLineRules"))
@@ -220,11 +222,8 @@ BuildRules.ITEMS = table.freeze({
 	-- cat's coins
 	TowelRack = catalogue("Warm Towel Rack", "station", 1800, 45 * 60, nil, "towelRack"),
 	GroomingRoom = catalogue("Grooming Room", "room", 12000, 8 * 3600, nil, "groomingRoom"),
-	-- the Cat Cafe Corner (switch cafeCorner): customers come sooner and wait longer; the Rooftop Sun Deck (switch
-	-- sunDeck): decor since the tip jar went (issue 2311), so 8,000 coins and 5 h (issue 2400; was 45,000 and 20 h),
-	-- under the Cat Cafe Corner, which has an effect
+	-- the Cat Cafe Corner (switch cafeCorner): customers come sooner and wait longer
 	CafeCorner = catalogue("Cat Cafe Corner", "room", 9000, 6 * 3600, nil, "cafeCorner"),
-	SunDeck = catalogue("Rooftop Sun Deck", "room", 8000, 5 * 3600, nil, "sunDeck"),
 	-- the seats outside, left of the entrance (switch waitSeats, issues 1867 and 1864; Design-Agent's numbers on 1864):
 	-- owners sit there while their cat is washed (WaitAreaRules), and the second and third add tips
 	WaitSeats1 = catalogue("Waiting Chairs", "station", 200, 45, nil, "waitSeats"),
@@ -335,7 +334,6 @@ BuildRules.IDS = table.freeze({
 	"TowelRack",
 	"GroomingRoom",
 	"CafeCorner",
-	"SunDeck",
 })
 BuildRules.TUBS = table.freeze({ "SecondTub", "ThirdTub", "FourthTub" })
 -- Rows the builder board can give their own key (BoardProp.rowKeys, issue 574), the bell's included: the offered

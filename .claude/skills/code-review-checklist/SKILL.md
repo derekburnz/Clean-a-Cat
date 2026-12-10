@@ -1,6 +1,8 @@
 ---
 name: code-review-checklist
 description: "Use when reviewing a game pull request or re-checking a new head before arming auto-merge: severity scale, Luau, switches, saves, purchases, models, UI, verdict format. Not for writing code. Deprecated APIs: the name-only skill roblox-code-review."
+paths:
+  - "docs/reviews/**"
 ---
 
 # Code review checklist

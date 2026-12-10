@@ -86,13 +86,6 @@ Original designs in the spa's pastel family; no rules here (prices, times and bo
                                 SpotCafeCat on the table, facing them. Root attributes SeatHeight (1.45) and
                                 TableHeight. The deck, table and pedestal collide; chairs, parasol and tea are
                                 `_Decor`.
-  CleanACat_Build_SunDeck       row 18, the Rooftop Sun Deck, on the big plot's flat roof over the entrance at
-                                SpotSunDeck (the roof's top, front -Y to the street): an 18 by 10 light wood deck with
-                                board lines and a caramel edge, three loungers under a mint and a bubblegum parasol,
-                                two cat beds and a water bowl, a cat tree with a bed on top, pastel bunting on three
-                                posts along the front and two potted bushes. The parasols, bunting and cat tree show
-                                over the parapet from the street. Looks only (no one walks up there): pets nap at
-                                Attachments PetBed1 to 3 (the two beds and the tree's top), facing the street.
   CleanACat_Build_GroomingRoom  row 16, the Grooming Room: a styling nook on the left wall past station 4, on the
                                 same 5 by 5 pad and quarter turn as stations 4 and 5, at SpotGrooming (front into the
                                 room, the wall's face 2.8 behind the pivot): a bubblegum salon chair on a gold
@@ -806,119 +799,6 @@ def cafe_rbx_extras():
     return {"attributes": {"SeatHeight": {"Float64": CAFE_SEAT}, "TableHeight": {"Float64": CAFE_TOP}}}
 
 
-# ------------------------------------------------------------------------------------------------ rooftop sun deck --
-# Row 18, the Rooftop Sun Deck: a wooden deck on the big plot's flat mint roof, inside its cream parapet, toward the
-# front so the parasol and loungers show over the parapet from the street. At SpotSunDeck (on the roof's top, front
-# -Y to the street). Looks only: no one walks up there. Pets nap on its two cat beds while the player is away
-# (Attachments PetBed1 and PetBed2 on the cushions, facing the street).
-SUN_DECK = "CleanACat_Build_SunDeck"
-DECK_W, DECK_D = 18.0, 10.0
-DECK_H = 0.22
-BEDS = ((2.8, -1.6, "spa_bubblegum"), (5.4, -0.9, "spa_sky"))
-TOWER, TOWER_TOP = (7.4, 2.6), 3.6                # the cat tree and the height of its top shelf
-
-
-def _lounger(d, x, y):
-    """A white deck lounger, its back up at the +Y end: a frame on four legs, a mint seat cushion and a tilted back
-    with a mint cushion."""
-    z = DECK_H
-    for dx in (-0.55, 0.55):
-        for dy in (-1.3, 0.9):
-            d.box_base((x + dx, y + dy, z - 0.01), (0.1, 0.1, 0.42), "offwhite", bevel=False)
-    d.box_base((x, y - 0.25, z + 0.4), (1.3, 2.4, 0.12), "offwhite", bevel=False)                       # frame
-    d.box_base((x, y - 0.25, z + 0.51), (1.16, 2.26, 0.14), "spa_mint", bevel=False)                    # cushion
-    tilt = Matrix.Rotation(math.radians(-55), 3, "X")
-    d.box((x, y + 1.25, z + 0.95), (1.3, 1.3, 0.12), "offwhite", bevel=False, rot=tilt)                 # back
-    d.box((x, y + 1.18, z + 1.0), (1.16, 1.18, 0.14), "spa_mint", bevel=False,
-          rot=tilt)
-    d.box((x, y - 0.9, z + 0.67), (1.18, 0.5, 0.05), "spa_bubblegum", bevel=False)                     # a towel
-
-
-def _cat_bed(d, x, y, sw, z=DECK_H):
-    """A round cat bed: a cushion ring of ten soft blocks round a cream cushion, on a low base, standing on z."""
-    d.cyl_base((x, y, z - 0.01), 0.95, 0.16, sw, segments=12, bevel=False)
-    d.cyl_base((x, y, z + 0.14), 0.68, 0.14, "offwhite", segments=12, bevel=False)
-    n = 10
-    for i in range(n):
-        a = 2 * math.pi * i / n
-        k = i % 2                                       # neighbours differ a hair, so no two share a plane
-        d.box((x + 0.8 * math.cos(a), y + 0.8 * math.sin(a), z + 0.3 + 0.008 * k), (0.3, 0.58, 0.3 + 0.03 * k), sw,
-              bevel=False, rot=Matrix.Rotation(a, 3, "Z"))
-
-
-def _cat_tower(d, x, y):
-    """A cat tree, tall enough to show over the parapet from the street: a cream base, a rope post, a sky and a
-    bubblegum shelf, a mint bed on top and a toy ball on a string."""
-    z = DECK_H
-    d.box_base((x, y, z - 0.01), (1.6, 1.6, 0.22), "spa_cream", bevel=False)
-    d.cyl_base((x, y, z + 0.2), 0.2, TOWER_TOP - 0.1, "cardboard", segments=8, bevel=False)
-    for h, r, sw in ((1.4, 0.75, "spa_sky"), (2.6, 0.85, "spa_bubblegum")):
-        d.cyl_base((x + (0.25 if h < 2 else -0.25), y, z + h), r, 0.14, sw, segments=12, bevel=False)
-    d.box((x - 0.85, y, z + 2.35), (0.03, 0.03, 0.42), "offwhite", bevel=False)                       # the string
-    d.sphere((x - 0.85, y, z + 2.07), 0.14, "pastel_butter", segments=8, rings=5)                      # the ball
-    _cat_bed(d, x, y, "spa_mint", z + TOWER_TOP)
-
-
-def _bunting(d, x0, x1, y, top):
-    """Pastel pennants on a sagging string between two posts' tops."""
-    n = 8
-    sag = 0.35
-    pts = [(x0 + (x1 - x0) * k / n, top - sag * 4 * (k / n) * (1 - k / n)) for k in range(n + 1)]
-    for k in range(n):
-        (xa, za), (xb, zb) = pts[k], pts[k + 1]
-        ln = math.hypot(xb - xa, zb - za)
-        t = math.atan2(zb - za, xb - xa)
-        d.box(((xa + xb) / 2, y, (za + zb) / 2), (ln + 0.02, 0.03, 0.03), "offwhite", bevel=False,
-              rot=Matrix.Rotation(-t, 3, "Y"))
-        cx, cz = (xa + xb) / 2, (za + zb) / 2
-        d.cyl((cx, y, cz - 0.19), 0.2, 0.4, BUBBLES[k % 5] if k % 5 != 3 else "pastel_butter", segments=3,
-              bevel=False, radius2=0.0, rot=Matrix.Rotation(math.pi, 3, "X"))
-
-
-def build_sun_deck(mat):
-    """The deck (light wood with darker board lines and a caramel edge), three loungers under a mint and a bubblegum
-    parasol, two cat beds with a water bowl, a cat tree with a bed on top, pastel bunting along the front, and two
-    potted bushes at the back corners."""
-    b, d = Builder(), Builder()
-    b.box_base((0, 0, -0.02), (DECK_W, DECK_D, DECK_H + 0.02), "wood_light", bevel=False)
-    for k in range(1, 12):                                                                 # board lines
-        y = -DECK_D / 2 + DECK_D * k / 12
-        d.box_base((0, y, DECK_H - 0.005), (DECK_W - 0.3, 0.06, 0.017), "caramel_wood", bevel=False)
-    for sy in (-1, 1):                                                                     # the edge
-        d.box_base((0, sy * (DECK_D / 2 + 0.06), -0.02), (DECK_W + 0.24, 0.12, DECK_H + 0.1), "caramel_wood",
-                   bevel=False)
-    for sx in (-1, 1):
-        d.box_base((sx * (DECK_W / 2 + 0.06), 0, -0.021), (0.12, DECK_D, DECK_H + 0.098), "caramel_wood",
-                   bevel=False)
-    for x in (-6.5, -3.4, -0.3):
-        _lounger(d, x, 0.4)
-    for x, sw in ((-4.95, "spa_mint"), (-1.85, "spa_bubblegum")):
-        _parasol(d, x, 3.0, DECK_H - 0.01, 3.4, 4.2, sw, r=1.5)
-    for x, y, sw in BEDS:
-        _cat_bed(d, x, y, sw)
-    d.cyl_base((4.4, -3.4, DECK_H - 0.01), 0.3, 0.14, "spa_sky", segments=10, bevel=False, radius2=0.36)   # bowl
-    d.cyl_base((4.4, -3.4, DECK_H + 0.09), 0.27, 0.03, "water", segments=10, bevel=False)
-    _cat_tower(d, *TOWER)
-    for x in (-DECK_W / 2 + 0.9, DECK_W / 2 - 0.9):                                        # bushes at the back
-        d.cyl_base((x, DECK_D / 2 - 0.9, DECK_H - 0.01), 0.5, 0.9, "terracotta", segments=10, bevel=False,
-                   radius2=0.62)
-        d.sphere((x, DECK_D / 2 - 0.9, DECK_H + 1.45), 0.8, "leaf_green", segments=8, rings=6)
-    by, bt = -DECK_D / 2 + 0.35, DECK_H + 2.9                                              # the bunting's posts
-    xs = (-DECK_W / 2 + 0.35, 0.0, DECK_W / 2 - 0.35)
-    for x in xs:
-        d.box_base((x, by, DECK_H - 0.01), (0.14, 0.14, bt - DECK_H + 0.12), "offwhite", bevel=False)
-        d.sphere((x, by, bt + 0.14), 0.1, "gold_mid", segments=6, rings=4)
-    _bunting(d, xs[0] + 0.08, xs[1] - 0.08, by, bt)
-    _bunting(d, xs[1] + 0.08, xs[2] - 0.08, by, bt)
-    return [_tris(b.finalize(SUN_DECK, mat)), _tris(d.finalize(SUN_DECK + "_Decor", mat))]
-
-
-def sun_deck_rbx_extras():
-    beds = [(x, y, DECK_H) for x, y, _ in BEDS] + [(TOWER[0], TOWER[1], DECK_H + TOWER_TOP)]
-    return {"attachments": [(SUN_DECK, "PetBed%d" % (i + 1), Matrix.Translation((x, y, z + 0.28)))
-                            for i, (x, y, z) in enumerate(beds)]}
-
-
 # ---------------------------------------------------------------------------------------------- grooming room --
 # Row 16, the Grooming Room: a styling nook against the big plot's left wall, a third station on that wall past
 # SpotStation4 (the same 5 by 5 pad and quarter turn), at SpotGrooming. Front -Y into the room, the wall's face 2.8
@@ -1004,8 +884,6 @@ for _t in (1, 2, 3, 4):
 ASSETS[TOWEL_RACK] = (build_towel_rack, 1500)
 ASSETS[CAFE] = (build_cafe_corner, 2500)
 EXTRAS[CAFE] = cafe_rbx_extras
-ASSETS[SUN_DECK] = (build_sun_deck, 4000)
-EXTRAS[SUN_DECK] = sun_deck_rbx_extras
 ASSETS[GROOMING] = (build_grooming_room, 3000)
 EXTRAS[GROOMING] = grooming_rbx_extras
 EXTRAS[TOWEL_RACK] = towel_rack_rbx_extras

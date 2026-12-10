@@ -104,7 +104,6 @@ BuildLineRules.PARKED = table.freeze({
 	TowelRack = true,
 	GroomingRoom = true,
 	CafeCorner = true,
-	SunDeck = true,
 }) :: { [string]: boolean }
 
 -- The longest a step builds, by its place on its line: a minute, 5 minutes, 1 hour, 6 hours, 12 hours.
