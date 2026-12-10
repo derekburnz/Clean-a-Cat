@@ -43,6 +43,9 @@ local SCREEN_MARGIN = 64 -- design px kept clear beside the window
 local SHORT_SHIFT = 8
 local FREE_TRIM = 4 -- design px off each free rewards row on a short screen
 local MIN_TAP = 44 -- real px
+local ACTION_ROOM = 12 -- design px a row with a button is taller than the button, so both outlines show
+local TIGHT_ACTION_ROOM = 10 -- the same on a short phone where the buttons grew the rows (issue 2757)
+local GROWN_BAND, GROWN_BADGE = 46, 68 -- design px: the slimmer title band Window.fit gives a very short screen
 
 -- Sizes in design pixels: full, then compact for a short screen (a phone held sideways).
 local SIZES = {
@@ -175,19 +178,25 @@ local function screenWidth(scale: number): number
 	return width / scale
 end
 
+local function actionHeight(s: Sizes, scale: number): number
+	return math.max(s.rowH - 16, math.ceil(MIN_TAP / scale))
+end
+
 local function drawStep(
 	step: GiftViewRules.Step,
 	order: number,
 	s: Sizes,
 	scale: number,
-	parent: Frame
+	parent: Frame,
+	actionRoom: number
 )
 	-- the button keeps the real 44 px tap size; on a small phone that is taller than the row, so the row grows to
 	-- hold it with room for both outlines (issue 2737: Claim stuck out past its row on a 667 x 375 phone)
-	local actionH = math.max(s.rowH - 16, math.ceil(MIN_TAP / scale))
+	local actionH = actionHeight(s, scale)
 	local row = frame(step.key, parent)
 	row.LayoutOrder = order
-	row.Size = UDim2.new(1, 0, 0, if step.action then math.max(s.rowH, actionH + 12) else s.rowH)
+	row.Size =
+		UDim2.new(1, 0, 0, if step.action then math.max(s.rowH, actionH + actionRoom) else s.rowH)
 	row.BackgroundTransparency = 0
 	row.BackgroundColor3 = Kit.WHITE
 	Kit.corner(row, UDim.new(0, 16))
@@ -291,13 +300,27 @@ local function redraw()
 		s.rowH -= FREE_TRIM
 		s.rowGap -= 2
 	end
+	-- (issue 2757) on a phone the 44 px buttons make each button row taller than a short row, and with every step
+	-- ready the card ran off a 667 x 375 phone: the gaps and edges close up instead, the rows keep their text sizes
+	local grown = short and actionHeight(s, scale) + ACTION_ROOM > s.rowH
+	local actionRoom = if grown then TIGHT_ACTION_ROOM else ACTION_ROOM
+	if grown then
+		s = table.clone(s)
+		s.rowGap = math.min(s.rowGap, 2)
+		if not LiveFlags.isOn(Window.FIT_FLAG) then
+			-- without windowFit the card sits lower, under the X: a slimmer band too (with it, the card is centred and
+			-- the tabs above the band would reach Roblox's menu buttons)
+			s.band, s.badge = math.min(s.band, GROWN_BAND), math.min(s.badge, GROWN_BADGE)
+		end
+	end
+	local edgeY = if tiny or grown then 4 else nil
 	local width = math.min(s.width, screenWidth(scale) - SCREEN_MARGIN)
 	Window.fit(p.window, width, s.band, s.title, s.badge, if short then SHORT_SHIFT else nil)
 	p.window.title.Text = GiftViewRules.title(state)
 	local pad = UDim.new(0, s.pad)
 	p.pad.PaddingLeft, p.pad.PaddingRight, p.pad.PaddingTop, p.pad.PaddingBottom =
-		pad, pad, UDim.new(0, if tiny then 4 else s.pad + 2), if tiny then UDim.new(0, 4) else pad
-	p.rightList.Padding = UDim.new(0, if tiny then 4 else 10)
+		pad, pad, UDim.new(0, edgeY or s.pad + 2), if edgeY then UDim.new(0, edgeY) else pad
+	p.rightList.Padding = UDim.new(0, edgeY or 10)
 	p.columns.Padding = UDim.new(0, s.gap)
 
 	-- the pet
@@ -353,7 +376,7 @@ local function redraw()
 	end
 	p.rowList.Padding = UDim.new(0, s.rowGap)
 	for index, step in GiftViewRules.steps(state, crate) do
-		drawStep(step, index, s, scale, p.rows)
+		drawStep(step, index, s, scale, p.rows, actionRoom)
 	end
 	local ready = GiftViewRules.ready(state)
 	p.claim.Visible = GiftViewRules.hasClaim(state) -- the playtime stage's row has its own Claim
