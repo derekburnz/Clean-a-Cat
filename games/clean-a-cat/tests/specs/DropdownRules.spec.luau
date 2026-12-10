@@ -47,9 +47,10 @@ return function()
 			expect(y + 300 <= 330).to.equal(true)
 		end)
 
-		it("never places the list above the room's top", function()
-			local y = DropdownRules.place(20, 59, 500, 520)
-			expect(y).to.equal(0)
+		it("pulls a list that runs past the room's bottom back inside it", function()
+			local y, up = DropdownRules.place(20, 59, 500, 520)
+			expect(up).to.equal(false)
+			expect(y).to.equal(20)
 		end)
 	end)
 
