@@ -202,7 +202,7 @@ function SpaInside.dress(plot: Model, theme: Model, item: string?)
 	for _, box in blockers do
 		sum += box.min.X + 2 * box.min.Y + 3 * box.min.Z + box.max.X + box.max.Y + box.max.Z
 	end
-	local toPaint = if colour ~= nil then paintedOf(plot) else {}
+	local toPaint: { BasePart } = if colour ~= nil then paintedOf(plot) else {}
 	local key = `{item}|{#blockers}|{math.floor(sum * 100 + 0.5)}|{#toPaint}`
 	if theme:GetAttribute(KEY) == key and theme:FindFirstChild(ThemeInsideRules.MODEL) then
 		return -- nothing near the walls moved, nothing new to paint
