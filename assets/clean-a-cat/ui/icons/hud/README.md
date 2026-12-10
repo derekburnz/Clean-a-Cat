@@ -148,5 +148,5 @@ arrows in two greens, a fat gold star at the foot and a twinkle, in place of the
 `CleanACat_Icon_Hud_Friends.png` for the friend bonus circle, two cats' heads (ginger and white) under a red heart,
 where an emoji of two people drew. Cats and not people, since a head on shoulders is a shape the image gate fails.
 Both by `hud_icons.py`, 512 px, see-through. Checked at 84, 48, 30 and 24 px, the last two in a dark circle; the
-sheet with the old arrow beside the new is `docs/concepts/clean-a-cat/2026-12-10-upgrade-friends-icons.png`. The ids
-in `Icons.luau` change after Review-QA's image gate and the group upload; until then the old arrow's id stays.
+sheet with the old arrow beside the new is `docs/concepts/clean-a-cat/2026-12-10-upgrade-friends-icons.png`. Gate PR
+2769, group upload run 48540394144: TabUpgrades 134380641621071, Friends 96216444735318 (in `Icons.luau`).

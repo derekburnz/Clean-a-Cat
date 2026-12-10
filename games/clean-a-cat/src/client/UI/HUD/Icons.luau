@@ -57,7 +57,11 @@ Icons.IMAGES = {
 	Build = "rbxassetid://84861881998122",
 	-- the Build window's tab pictures (issue 1716, style guide; gate passed), group uploads 2026-12-09 (upload-asset run
 	-- 48363154424, issue 2601). TabUpgrades is the renamed Upgrades menu's own picture with menuIcons on.
-	TabUpgrades = "rbxassetid://73710313969187",
+	-- TabUpgrades was redrawn for issue 2718 (two green arrows and a gold star; gate PR 2769, group upload run
+	-- 48540394144; the first arrow was 73710313969187).
+	TabUpgrades = "rbxassetid://134380641621071",
+	-- the friend bonus circle and the invite chip (issue 2718): two cats' heads under a red heart; same gate and run
+	Friends = "rbxassetid://96216444735318",
 	TabBuildings = "rbxassetid://113609679301322",
 	TabDecor = "rbxassetid://140369410518367",
 	-- the HUD buttons' own pictures (Model-Agent, PR 706, group uploads 2026-11-26)
@@ -299,7 +303,7 @@ local STAND_INS: { [string]: StandIn } = {
 	Shuffle = { glyph = "🔀", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	Finish = { glyph = "⏩", fill = Color3.fromHex("FFFFFF"), round = true, bare = true }, -- Finish now on a build's pill (finishPill, issue 1755) and the CatPass credits; the stand-in until its upload (issue 2464)
 	Perfume = { glyph = "🌸", fill = Color3.fromHex("FFFFFF"), round = true, bare = true }, -- the perfume step (rareSteps, issue 1721): the flower if the picture fails to load
-	Friends = { glyph = "👥", fill = Color3.fromHex("FFFFFF"), round = true, bare = true }, -- the invite chip (inviteChip, issue 1776); no render yet
+	Friends = { glyph = "👥", fill = Color3.fromHex("FFFFFF"), round = true, bare = true }, -- the invite chip (inviteChip, issue 1776)
 	Bell = { glyph = "🔔", fill = Color3.fromHex("FFFFFF"), round = true, bare = true }, -- the long build bell on a build's pill (pillBell, issue 1837); no render yet
 	SupplyShampoo = { glyph = "🧴", fill = Color3.fromHex("FFC4D8"), round = false },
 	SupplySoap = { glyph = "🧼", fill = Color3.fromHex("A9DDFF"), round = false },
