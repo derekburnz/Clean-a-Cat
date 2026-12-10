@@ -38,6 +38,8 @@ Each Studio item reported as pass or fail with numbers and its capture; Studio c
 
 ## Known traps
 - **"Failed to fetch place info":** log out of Studio, close every window, sign in again.
+- **Never sleep to wait** (Bash sleep or Start-Sleep over a few seconds is blocked; 18 refusals in a week): use run_in_background or an until-loop on a check.
+- **Set local switches before Play** and check the room in a snapshot before recording: switches like spaInside are read at server start (a five star take was redone in the old room).
 - **Studio cannot fake touch or a real gamepad,** and a local place may not save. Say so instead of reporting a pass.
 - **Clicks use screenshot coordinates,** which differ from viewport points by the display scale. The device simulator can be driven from Lua, so phone captures need no screen control.
 - **Captures hang or come back black** when the window is out of view or the PC is busy. Retry.
