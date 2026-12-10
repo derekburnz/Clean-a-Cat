@@ -536,8 +536,9 @@ def description(keys, universe, place, path, confirm, summary):
         return False
     with open(path, encoding="utf-8") as fh:
         text = fh.read().strip()
-    if len(text) > 1000 or not text.isascii():
-        summary.append(f"The description must be plain text under 1000 characters (it is {len(text)}, ascii {text.isascii()})")
+    # emoji are fine (the page text has used them since issue 2254); the read back below catches a short save
+    if len(text) > 1000 or "\r" in text:
+        summary.append(f"The description must be under 1000 characters with plain line ends (it is {len(text)})")
         return False
     url = f"{API}/cloud/v2/universes/{universe}/places/{place}"
     label, key, status, now = pick_key(keys, lambda k: request("GET", url, k))
