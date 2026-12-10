@@ -14,7 +14,14 @@
 -- ladder switch sells it). The saving is that total minus Every Pass's price, never rounded up. When it saves nothing
 -- (a player who owns most passes) there is no card and the server refuses the prompt. A price Roblox has not given
 -- yet hides the card: no saving is ever guessed. Pure, so tests/specs/AllPassesRules.spec.luau covers it.
+--
+-- While the launch sale is on (issue 2858, Derek 2026-12-10: "we can leave it at 399 we will have more passes later
+-- and off sale it would save more so show the offsale total savings for the every pass"), each counted pass is
+-- valued at its regular price (SaleRules.REGULAR_PASSES, the price it goes back to when the sale ends), and the tag
+-- says so: "Save 672 (62%) vs regular prices". Roblox's own price must still be known, so an unpriced pass still
+-- hides the card. Off the sale, Roblox's price is the regular price and the words stay "Save X (Y%)".
 local Products = require(script.Parent:WaitForChild("Products"))
+local SaleRules = require(script.Parent:WaitForChild("SaleRules"))
 
 local AllPassesRules = {}
 
@@ -80,6 +87,7 @@ export type Value = {
 	price: number, -- Every Pass's Robux
 	saves: number, -- each - price
 	percent: number, -- saves as a whole percent of each, rounded down
+	regular: boolean, -- true when each is summed at regular prices (launch sale on), so the words say so
 }
 
 -- What Every Pass is worth to one player, or nil when the card must not show: no price for it yet, a price missing
@@ -98,6 +106,7 @@ function AllPassesRules.value(
 	end
 	local adds: { string } = {}
 	local each = 0
+	local regular = isOn(SaleRules.FLAG)
 	for _, key in keys do
 		if
 			key == AllPassesRules.KEY
@@ -112,7 +121,8 @@ function AllPassesRules.value(
 			return nil -- never a guessed total
 		end
 		table.insert(adds, key)
-		each += robux
+		local full: number? = if regular then SaleRules.REGULAR_PASSES[key] else nil
+		each += if full ~= nil and full > robux then full else robux
 	end
 	local saves = each - price
 	if saves <= 0 then
@@ -124,6 +134,7 @@ function AllPassesRules.value(
 		price = price,
 		saves = saves,
 		percent = math.floor(saves * 100 / each),
+		regular = regular,
 	}
 end
 
@@ -164,8 +175,12 @@ function AllPassesRules.card(
 	return { price = price, each = value.each, save = save, owned = false }
 end
 
--- The card's two lines, in plain words: what it costs one by one, and what is saved.
+-- The card's two lines, in plain words: what it costs one by one, and what is saved; at regular prices while the
+-- launch sale is on, and the words say so.
 function AllPassesRules.words(value: Value): (string, string)
+	if value.regular then
+		return `{value.each} at regular prices`, `Save {value.saves} ({value.percent}%) vs regular prices`
+	end
 	return `{value.each} one by one`, `Save {value.saves} ({value.percent}%)`
 end
 

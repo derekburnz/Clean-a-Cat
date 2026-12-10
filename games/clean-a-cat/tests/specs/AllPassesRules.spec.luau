@@ -126,6 +126,55 @@ return function()
 				nil
 			)
 		end)
+		it("counts regular prices while the launch sale is on, and says so (issue 2858)", function()
+			local SALE: { [string]: number } = {
+				DoubleCoins = 5,
+				TripleCoins = 20,
+				QuadCoins = 50,
+				SecondBuilder = 99,
+				GoldenSponge = 25,
+				Lou = 99,
+				SecondPetSlot = 99,
+			}
+			local function saleOf(key: string): number?
+				return SALE[key]
+			end
+			-- on sale prices alone the passes add up to 397, under 399: no card
+			expect(
+				AllPassesRules.value(
+					KEYS,
+					allMade,
+					owning({}),
+					flags({ "coinLadder", "quadCoins" }),
+					saleOf,
+					399
+				)
+			).to.equal(nil)
+			local value = AllPassesRules.value(
+				KEYS,
+				allMade,
+				owning({}),
+				flags({ "coinLadder", "quadCoins", "launchSale" }),
+				saleOf,
+				399
+			)
+			assert(value, "saves at regular prices")
+			expect(value.each).to.equal(25 + 50 + 100 + 299 + 99 + 299 + 199)
+			expect(value.saves).to.equal(672)
+			expect(value.percent).to.equal(62)
+			expect(value.regular).to.equal(true)
+			local a, b = AllPassesRules.words(value)
+			expect(a).to.equal("1071 at regular prices")
+			expect(b).to.equal("Save 672 (62%) vs regular prices")
+			-- an unpriced pass still hides it
+			local function missing(key: string): number?
+				return if key == "Lou" then nil else SALE[key]
+			end
+			expect(
+				AllPassesRules.value(KEYS, allMade, owning({}), flags({ "launchSale" }), missing, 399)
+			).to.equal(nil)
+		end)
+
 		it("has no Shop card while the pass is not made or the switch is off", function()
 			local on = flags({ "allPasses", "coinLadder" })
 			local function withPrice(key: string): number?
