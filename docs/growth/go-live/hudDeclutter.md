@@ -1,0 +1,1 @@
+- `hudDeclutter` (issue 2713): the top right tidied: five round icons (no Plus, Looks inside Pets), the friend bonus as a small dark picture with no words, the day event clear of the row, HUD pictures preloaded. Needs hudQuick and topIconRow. May go live once Derek has seen it on dev on a phone and a desktop (his message of 2026-12-10 is the OK).
