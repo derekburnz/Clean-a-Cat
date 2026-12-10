@@ -10,6 +10,9 @@
 --   * every BillboardGui in the world is off (name and heart bars, labels, prompt pills, bubbles), except the sleepy Zzz
 --     over cats and pets (KEEP_BOARDS); SurfaceGuis stay, they are the signs and boards of the world;
 --   * every name tag over a Humanoid (players, customers, helpers) is off;
+--   * the guides in the world are hidden (issue 2820, Derek 2026-12-10: "I also see some of the arrow tips in the
+--     background of video shots"): the floor trail's arrows and ring (Spa/FloorTrail), the guide line and its
+--     arrowhead (Effects/TrailLine), and every piece tagged as a hint (UI/Hints: the bow ghost, outlines, paw ring);
 --   * Roblox's own UI (chat window, player list, backpack, emotes) and the chat bubbles are off;
 --   * other players' avatars are hidden, so a busy server does not crowd the shot;
 --   * one small dark gear stays at the top right, where Settings' gear sits: a tap opens Settings, where the switch
@@ -34,6 +37,7 @@
 --   CameraMode.lookShown()                whether the Time of day and Zoom rows show (camera mode on, switch on)
 --   CameraMode.setTime(time) / CameraMode.time()        "auto", "day", "dusk" or "night"
 --   CameraMode.setZoom(level) / CameraMode.zoom()       the slider's level 0..1
+local CollectionService = game:GetService("CollectionService")
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -47,6 +51,7 @@ local LiveFlags = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild(
 
 local Sky = require(script.Parent.Parent:WaitForChild("Effects"):WaitForChild("Sky"))
 
+local Hints = require(script.Parent:WaitForChild("Hints"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
 
@@ -73,6 +78,12 @@ local KEEP_SCREENS: { [string]: boolean } = {
 local KEEP_BOARDS: { [string]: boolean } = {
 	CleanACat_Fx_Zzz = true, -- Effects/CatMotion: a sleepy cat
 	CleanACat_PetZzz = true, -- Effects/LaunchFx: a sleepy pet
+}
+-- (issue 2820) the folders the world's guides are drawn in: every part and decal in them is hidden
+local GUIDE_FOLDERS: { [string]: boolean } = {
+	PH_TutorialTrail = true, -- Spa/FloorTrail: the green floor arrows and the ring at the spot
+	PH_TutorialLine = true, -- Spa/FloorTrail: the guide line's holder
+	CleanACat_TrailLine = true, -- Effects/TrailLine: the guide line and its arrowhead
 }
 local CORE_TYPES = {
 	Enum.CoreGuiType.Chat,
@@ -181,7 +192,34 @@ local function screenGoes(item: Instance): boolean
 end
 
 -- Anything in the world, or in the PlayerGui, that goes off: a board over a thing, or a name tag.
+local function inGuide(item: Instance): boolean
+	local parent = item.Parent
+	while parent ~= nil and parent ~= Workspace do
+		if GUIDE_FOLDERS[parent.Name] then
+			return true
+		end
+		parent = parent.Parent
+	end
+	return false
+end
+
+-- (issue 2820) a piece tagged as a hint: a highlight or gui goes off, a part, decal or model is hidden
+local function quietHint(item: Instance)
+	if item:IsA("Highlight") or item:IsA("LayerCollector") then
+		quietGui(item)
+		return
+	end
+	hidePiece(item)
+	for _, piece in item:GetDescendants() do
+		hidePiece(piece)
+	end
+end
+
 local function worldOne(item: Instance)
+	if (item:IsA("BasePart") or item:IsA("Decal")) and inGuide(item) then
+		hidePiece(item)
+		return
+	end
 	if item:IsA("BillboardGui") then
 		if not KEEP_BOARDS[item.Name] then
 			quietGui(item)
@@ -326,6 +364,18 @@ local function turnOn(gui: Instance)
 			worldOne(item)
 		end
 	end
+	-- (issue 2820) the hint pieces, wherever they are, now and as they are tagged
+	for _, item in CollectionService:GetTagged(Hints.TAG) do
+		quietHint(item)
+	end
+	table.insert(
+		watch,
+		CollectionService:GetInstanceAddedSignal(Hints.TAG):Connect(function(item: Instance)
+			if on then
+				quietHint(item)
+			end
+		end)
+	)
 	table.insert(
 		watch,
 		gui.ChildAdded:Connect(function(child: Instance)
