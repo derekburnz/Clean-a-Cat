@@ -178,6 +178,11 @@ end
 -- design px spare on a pet's line: measured text is right to about 10%, and the boost is drawn in the body face,
 -- wider than Kit.FONT measures, so a line that only just fits ran into the chance on a small phone (issue 836)
 local FIT_SLACK = 14
+-- (issue 2838) design px between a rarity pill and the boost beside it. Studio draws a pill's word about 15% wider than
+-- it is measured (issue 2483), so with 6 px "Uncommon" reached over "+15% tips" on an iPhone 14.
+local PILL_GAP = 10
+-- (issue 2838) design px the pill's word keeps clear of its rim each side: past that it shrinks, never spills
+local PILL_INSET = 5
 
 local function measure(text: string, size: number): number
 	local drawn = math.max(size, TEXT_FLOOR)
@@ -214,7 +219,7 @@ local function crowded(row: CrateViewRules.Row, s: Sizes, cellW: number): boolea
 	if nameW + 8 + Kit.chipWidth(row.rarity) + FIT_SLACK <= whoW then
 		return false -- the pill sits beside the name
 	end
-	return Kit.chipWidth(row.rarity, 0) + 6 + measure(shortBoost(row), s.boost) + FIT_SLACK > whoW
+	return Kit.chipWidth(row.rarity, 0) + PILL_GAP + measure(shortBoost(row), s.boost) + FIT_SLACK > whoW
 end
 
 -- (crateRowFit) The rarity as a round gem in its colour, for the lists whose pills do not fit: the picture's frame
@@ -336,7 +341,7 @@ local function drawRow(
 		second = frame("Bottom", who)
 		second.LayoutOrder = 2
 		second.Size = UDim2.new(1, 0, 0, math.max(s.boost + 4, s.chip))
-		list(second, true, 6).VerticalAlignment = Enum.VerticalAlignment.Center
+		list(second, true, PILL_GAP).VerticalAlignment = Enum.VerticalAlignment.Center
 		top.Size = UDim2.new(1, 0, 0, s.name + 4)
 	end
 	-- under the pill on a narrow phone the full "+5% boost" ran into the chance (issue 836): it drops the word (the
@@ -355,12 +360,12 @@ local function drawRow(
 		)
 	-- (bonusPics, issue 1587) the coin picture in front of the boost's words takes room on the line too
 	local picRoom = BonusPic.room(full, s.boost)
-	local fits = besideName or chipW + 6 + picRoom + measure(full, s.boost) + FIT_SLACK <= whoW
+	local fits = besideName or chipW + PILL_GAP + picRoom + measure(full, s.boost) + FIT_SLACK <= whoW
 	-- (petOddsRead) the fallback still says what the boost gives: "+5% tips", never a bare "+5%"
 	local short = shortBoost(row)
 	local chipRoom = if besideName
 		then nil
-		else whoW - 6 - picRoom - measure(short, s.boost) - FIT_SLACK
+		else whoW - PILL_GAP - picRoom - measure(short, s.boost) - FIT_SLACK
 	local rarityChip = if gems
 		then rarityGem(second, row.rarity, s.chip, 1)
 		else Kit.rarityChip(
@@ -370,6 +375,22 @@ local function drawRow(
 			if besideName then 2 else 1,
 			if fits then nil else chipRoom
 		)
+	if not gems then
+		-- (issue 2838) the pill's word stays inside its pill, shrinking a little where Studio draws it wider than
+		-- measured, and the pill's line is as tall as the pill (chipFit makes it taller than s.chip), so neither runs
+		-- over the boost's words
+		local label = rarityChip:FindFirstChild("Text")
+		if label and label:IsA("TextLabel") then
+			label.Size = UDim2.new(1, -2 * PILL_INSET, 1, 0)
+			Kit.shrinkToFit(label, label.TextSize)
+			label.TextTruncate = Enum.TextTruncate.None
+		end
+		local line = if besideName then top else second
+		local tall = rarityChip.Size.Y.Offset
+		if line.Size.Y.Offset < tall then
+			line.Size = UDim2.new(1, 0, 0, tall)
+		end
+	end
 	local boost = words("Boost", second, s.boost)
 	boost.LayoutOrder = 2
 	boost.FontFace = Kit.BODY_FACE
@@ -417,8 +438,8 @@ local function drawRow(
 			-- (crateRowFit) the room beside the pill as it was drawn (it packs tighter on a narrow phone)
 			local room = if besideName
 				then whoW
-				elseif rowFit then whoW - 6 - rarityChip.Size.X.Offset
-				else whoW - 6 - Kit.chipWidth(row.rarity)
+				elseif rowFit then whoW - PILL_GAP - rarityChip.Size.X.Offset
+				else whoW - PILL_GAP - Kit.chipWidth(row.rarity)
 			local more = CrateViewRules.moreText(row.share, count)
 			-- (crateRowFit) On a small phone "+10% tips, 1 more" under the name ran over the chance and past the
 			-- card: there the line keeps the boost alone, and the tap on the row still shows every perk.
