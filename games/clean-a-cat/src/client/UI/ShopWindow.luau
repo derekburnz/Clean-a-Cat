@@ -916,12 +916,19 @@ local function entryButton(
 	room: number
 ): GuiObject
 	local card = asCard(entry)
-	if entry.kind == "pass" then
-		return priceButton(card, parent, height, textSize, room)
-	elseif entry.kind == "everypass" then
-		-- (allPasses) buys like a pass; the struck number is the real one by one total, only on the button
-		card.was = entry.each
-		return priceButton(card, parent, height, textSize, room)
+	if entry.kind == "pass" or entry.kind == "everypass" then
+		if entry.kind == "everypass" then
+			-- (allPasses) buys like a pass; the struck number is the real one by one total, only on the button
+			card.was = entry.each
+		end
+		local button = priceButton(card, parent, height, textSize, room)
+		local label = button:FindFirstChild("Label")
+		if entry.filler and label and label:IsA("TextLabel") then
+			-- (featuredFull) an owned card keeping Featured full: a tick and "Owned" under the item, never a buy
+			label.Text = StoreTabRules.FILLER_WORD
+			button:SetAttribute("Says", `{entry.name}, owned`)
+		end
+		return button
 	end
 	local function open()
 		tellOther(entry.kind, entry.key)
@@ -1212,6 +1219,7 @@ local function drawLook(p: Parts, short: boolean, inner: number)
 		thankYouPrice = storeExtras.thankYouPrice,
 		buyersFirst = LiveFlags.isOn(StoreTabRules.BUYS_FLAG),
 		everyPass = storeExtras.everyPass,
+		fillOwned = LiveFlags.isOn(StoreTabRules.FULL_FLAG),
 	}
 	local entries = if storeTab == StoreTabRules.FIRST
 		then StoreTabRules.featuredLook(input)
@@ -1310,6 +1318,7 @@ local function drawStore(p: Parts, short: boolean, inner: number)
 		thankYouPrice = storeExtras.thankYouPrice,
 		buyersFirst = LiveFlags.isOn(StoreTabRules.BUYS_FLAG),
 		everyPass = storeExtras.everyPass,
+		fillOwned = LiveFlags.isOn(StoreTabRules.FULL_FLAG),
 	}
 	if storeTab == "Codes" then
 		drawCodes(scroll, st, cardsW)

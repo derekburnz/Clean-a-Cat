@@ -302,4 +302,86 @@ return function()
 			end
 		end)
 	end)
+	describe("StoreTabRules featuredFull (issue 2680)", function()
+		local all = { "DoubleCoins", "SecondBuilder", "Lou", "SecondPetSlot", "GoldenSponge" }
+		local function shop(owned: { [string]: boolean }): { ShopViewRules.Card }
+			local out: { ShopViewRules.Card } = {}
+			for _, key in all do
+				table.insert(out, card(key, owned[key] == true))
+			end
+			return out
+		end
+		local function input(owned: { [string]: boolean }, full: boolean): StoreTabRules.Input
+			return {
+				passes = shop(owned),
+				crates = {},
+				starter = nil,
+				catPass = false,
+				buyersFirst = true,
+				fillOwned = full,
+			}
+		end
+
+		it("is off by default", function()
+			expect(LiveFlags.OFF_BY_DEFAULT[StoreTabRules.FULL_FLAG]).to.equal(true)
+		end)
+
+		it("starts with the same picks", function()
+			expect(table.concat(keys(StoreTabRules.featuredLook(input({}, true))), ",")).to.equal(
+				table.concat(keys(StoreTabRules.featuredLook(input({}, false))), ",")
+			)
+		end)
+
+		it("puts the next pass not owned in a bought pass's place", function()
+			local list = StoreTabRules.featuredLook(input({ SecondBuilder = true }, true))
+			expect(#list).to.equal(StoreTabRules.FEATURED_MOST)
+			expect(table.find(keys(list), "SecondBuilder")).to.equal(nil)
+			for _, entry in list do
+				expect(entry.owned).to.equal(false)
+			end
+		end)
+
+		it("fills with owned passes marked Owned once nothing is left, never empty", function()
+			local owned: { [string]: boolean } = {}
+			for _, key in all do
+				owned[key] = true
+			end
+			expect(#StoreTabRules.featuredLook(input(owned, false))).to.equal(0)
+			local list = StoreTabRules.featuredLook(input(owned, true))
+			expect(#list).to.equal(StoreTabRules.FEATURED_MOST)
+			expect(list[1].key).to.equal("DoubleCoins")
+			for _, entry in list do
+				expect(entry.owned).to.equal(true)
+				expect(entry.filler).to.equal(true)
+			end
+			local old = StoreTabRules.entries("Featured", input(owned, true))
+			expect(#old).to.equal(StoreTabRules.FEATURED_MOST)
+		end)
+
+		it("puts what is for sale before owned fillers", function()
+			local list = StoreTabRules.featuredLook(
+				input({ DoubleCoins = true, SecondBuilder = true, Lou = true, SecondPetSlot = true }, true)
+			)
+			expect(#list).to.equal(StoreTabRules.FEATURED_MOST)
+			expect(list[1].key).to.equal("GoldenSponge")
+			expect(list[1].filler).to.equal(nil)
+			expect(list[2].filler).to.equal(true)
+		end)
+
+		it("keeps Every Pass on Featured while it saves, and an owned one fills first", function()
+			local sale = input({}, true)
+			sale.everyPass = { price = 599, each = 945, save = "Save 346 (36%)", owned = false }
+			expect(StoreTabRules.featuredLook(sale)[1].key).to.equal("AllPasses")
+			local owned: { [string]: boolean } = {}
+			for _, key in all do
+				owned[key] = true
+			end
+			local done = input(owned, true)
+			done.everyPass = { price = 599, each = nil, save = nil, owned = true }
+			local list = StoreTabRules.featuredLook(done)
+			expect(list[1].key).to.equal("AllPasses")
+			expect(list[1].filler).to.equal(true)
+			expect(#list).to.equal(StoreTabRules.FEATURED_MOST)
+		end)
+	end)
 end
