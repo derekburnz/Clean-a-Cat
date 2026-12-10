@@ -83,6 +83,12 @@ local FIT_BAR_MIN = 90 -- design px: the least the points bar gets (as before th
 local FIT_BUY_MIN = 196 -- design px: "Paid 199 Robux" still fits
 local FIT_CLAIM_MIN = 140 -- design px: "Claim all" still fits
 local FIT_CLOSE_ROOM = 70 -- design px: the 64 px X tucked 6 px in from the corner, less the right padding, and a gap
+-- (windowBig, issue 2838: "on iPad the main CatPass view is half empty") the full sizes fit a 720 design px tall screen;
+-- a taller one (an iPad held sideways is 840 to 960) gives its spare height to the two rows of rewards, so the track
+-- fills the card. Each tile grows by a third of the spare past FILL_KEEP, up to FILL_MOST.
+local FILL_FROM = 720 -- design px of screen height the full sizes were made for
+local FILL_KEEP = 40 -- design px of that spare left for the top bar and the X
+local FILL_MOST = 64 -- design px a tile grows at most
 
 -- Sizes in design pixels: full, then compact for a short screen (a phone held sideways).
 local SIZES = {
@@ -174,6 +180,7 @@ type Parts = {
 	none: TextLabel,
 	wearTab: TextButton,
 	wearPic: Frame,
+	pageRoom: Frame,
 	xmas: CatPassXmas.Parts,
 	info: CatPassInfo.Parts,
 }
@@ -524,7 +531,7 @@ local function redraw()
 		return
 	end
 	local scale, short, tiny = Kit.screenScale()
-	local s: Sizes = if short then SIZES.short else SIZES.full
+	local s: Sizes = table.clone(if short then SIZES.short else SIZES.full)
 	local width = math.min(Window.wide(s.width, p.window), screenWidth(scale) - SCREEN_MARGIN)
 	Window.fit(p.window, width, s.band, s.title, s.badge, if short then SHORT_SHIFT else nil)
 	local pad = UDim.new(0, s.pad)
@@ -573,18 +580,36 @@ local function redraw()
 		return
 	end
 
+	local camera = Workspace.CurrentCamera
+	if not short and camera and LiveFlags.isOn(Window.BIG_FLAG) then
+		-- (windowBig, issue 2838) the rows take a tall screen's spare height: bigger tiles, pictures and room (less
+		-- the winter scene's height while it shows)
+		local scene = if festive and camera.ViewportSize.Y >= SCENE_MIN_H
+			then s.scene + s.gap
+			else 0
+		local spare = camera.ViewportSize.Y / scale - FILL_FROM - FILL_KEEP - scene
+		local grow = math.clamp(math.floor(spare / 3), 0, FILL_MOST)
+		s.tileH += grow
+		s.tileW += math.floor(grow / 2)
+		s.pic += math.floor(grow * 0.6)
+	end
+
 	-- the foot's two buttons: the paid track's, and Claim all. On a short screen they sit in the head row instead,
 	-- so the window is one row shorter and stays on a small phone's screen.
 	local footH = tapSize(s.foot)
 	-- (passWear) the outfits and themes page has neither: it is only for putting things on
 	local page = wardrobe and wearState ~= nil
-	local buy = CatPassViewRules.canBuy(now) and paidPrice ~= nil and not page
-	local all = CatPassViewRules.claimAll(columns) and not page
-	local inHead = short and (buy or all)
+	-- (issue 2838) the rewards page's buttons: the outfits page keeps their room, so the window keeps one size and its
+	-- page button stays under the finger (on an iPad the window shrank 148 px and a second tap missed the button)
+	local trackBuy = CatPassViewRules.canBuy(now) and paidPrice ~= nil
+	local trackAll = CatPassViewRules.claimAll(columns)
+	local buy = trackBuy and not page
+	local all = trackAll and not page
+	local inHead = short and (trackBuy or trackAll)
 	local home: Instance = if short then p.head else p.foot
 	p.buy.Parent, p.claimAll.Parent = home, home
 	p.buy.LayoutOrder, p.claimAll.LayoutOrder = 6, 7
-	p.foot.Visible = (buy or all) and not short
+	p.foot.Visible = (trackBuy or trackAll) and not short
 	p.foot.Size = UDim2.new(1, 0, 0, footH)
 	p.buy.Visible = buy
 	p.buy.Size = UDim2.fromOffset(s.buyW, footH)
@@ -608,7 +633,6 @@ local function redraw()
 	p.level.TextSize = s.headText
 	p.level.Text = CatPassViewRules.levelText(now)
 	-- (christmasEvent) with the winter scene showing, the level is in its badge and the days in its pill
-	local camera = Workspace.CurrentCamera
 	local sceneFits = camera == nil or camera.ViewportSize.Y >= SCENE_MIN_H
 	local inScene = festive and s.scene > 0 and sceneFits
 	p.level.Visible = not inScene
@@ -657,28 +681,41 @@ local function redraw()
 	if paging then
 		taken += tab + s.gap
 	end
-	if inHead and buy then
+	-- (issue 2838) the rewards page's buttons, on the outfits page too: the bar keeps its width and the page button
+	-- its place at the row's end
+	if inHead and trackBuy then
 		taken += s.buyW + s.gap
 	end
-	if inHead and all then
+	if inHead and trackAll then
 		taken += s.claimW + s.gap
 	end
 	if short and fits() then
 		taken += FIT_CLOSE_ROOM -- (shortMenuFit) the X's corner stays clear
 		-- the bar keeps its least width: the two head buttons give up what is missing, down to their words' room
 		local over = FIT_BAR_MIN - (inner - taken)
-		if over > 0 and inHead and buy then
+		if over > 0 and inHead and trackBuy then
 			local cut = math.min(over, s.buyW - FIT_BUY_MIN)
 			p.buy.Size = UDim2.fromOffset(s.buyW - cut, footH)
 			taken -= cut
 			over -= cut
 		end
-		if over > 0 and inHead and all then
+		if over > 0 and inHead and trackAll then
 			local cut = math.min(over, s.claimW - FIT_CLAIM_MIN)
 			p.claimAll.Size = UDim2.fromOffset(s.claimW - cut, footH)
 			taken -= cut
 		end
 	end
+	-- (issue 2838) on a short screen's outfits page an empty room holds the head row's two hidden buttons' place, so
+	-- the page button stays at the row's end
+	local held = 0
+	if inHead and trackBuy and not buy then
+		held += p.buy.Size.X.Offset
+	end
+	if inHead and trackAll and not all then
+		held += p.claimAll.Size.X.Offset + (if held > 0 then s.gap else 0)
+	end
+	p.pageRoom.Visible = held > 0
+	p.pageRoom.Size = UDim2.fromOffset(held, 1)
 	p.bar.Size = UDim2.fromOffset(math.max(inner - taken, FIT_BAR_MIN), s.head - 12)
 	p.fill.Size = UDim2.fromScale(CatPassViewRules.fill(now), 1)
 	p.fill.Visible = CatPassViewRules.fill(now) > 0
@@ -705,10 +742,11 @@ local function redraw()
 		waiting = CatPassViewRules.waiting(columns),
 	})
 
-	-- (catPassInfo) the row that says what the pass is, on the track's page only
+	-- (catPassInfo) the row that says what the pass is; (issue 2838) on the outfits page too, so the window keeps
+	-- one size
 	CatPassInfo.apply(p.info, {
 		-- (shortMenuFit) not on the shortest screens (705 x 338): there its row pushed the Paid row off the bottom
-		shown = described() and not page and not (tiny and fits()),
+		shown = described() and not (tiny and fits()),
 		paidOn = now.paidOn,
 		levels = #columns,
 		height = s.info,
@@ -728,7 +766,13 @@ local function redraw()
 		)
 		else s.gap - 4
 	local top = if festive and not wardrobe then 2 + (s.gap - 4) else s.num + (s.gap - 4) -- above the free row
-	local rows = top + 2 * s.tileH + rowGap
+	-- (issue 2838) the track keeps the rewards page's height on the outfits page, so the window keeps one size
+	local trackGap = if festive
+		then s.num + 2 * (s.gap - 4)
+		elseif laidOut() then 2 * (s.gap - 4) + CatPassLayout.rowSpacer(s.gap - 4)
+		else s.gap - 4
+	local trackTop = if festive then 2 + (s.gap - 4) else s.num + (s.gap - 4)
+	local rows = math.max(top + 2 * s.tileH + rowGap, trackTop + 2 * s.tileH + trackGap)
 	local trackH = rows + 14 -- the scroll bar's room
 	p.middle.Size = UDim2.new(1, 0, 0, trackH)
 	p.labels.Size = UDim2.fromOffset(s.label, trackH)
@@ -861,6 +905,11 @@ function CatPassWindow.build(root: Instance): Frame
 	days.LayoutOrder = 5
 	days.TextXAlignment = Enum.TextXAlignment.Left
 
+	-- (issue 2838) the hidden buttons' place on the outfits page, before the page button
+	local pageRoom = frame("PageRoom", head)
+	pageRoom.LayoutOrder = 7
+	pageRoom.Visible = false
+
 	-- (passWear) the page button, last in the head row; hidden with the switch off
 	local wearTab = Instance.new("TextButton")
 	wearTab.Name = "WearTab"
@@ -963,6 +1012,7 @@ function CatPassWindow.build(root: Instance): Frame
 		none = none,
 		wearTab = wearTab,
 		wearPic = wearPic,
+		pageRoom = pageRoom,
 		xmas = CatPassXmas.build(window, { free = freeLabel, paid = paidLabel }, claimAll),
 		info = info,
 	}
