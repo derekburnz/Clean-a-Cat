@@ -6,6 +6,7 @@
 -- never guilt or a hurry (a young audience). Pure, so tests/specs/PauseSummaryRules.spec.luau covers it;
 -- UI/PauseSummary draws it and LeaveLinesController feeds it.
 local CheckinRules = require(script.Parent:WaitForChild("CheckinRules"))
+local HelperAwayRules = require(script.Parent:WaitForChild("HelperAwayRules"))
 local QuestViewRules = require(script.Parent:WaitForChild("QuestViewRules"))
 local Wallet = require(script.Parent:WaitForChild("Wallet"))
 local WindowRules = require(script.Parent:WaitForChild("WindowRules"))
@@ -57,10 +58,11 @@ export type Input = {
 	best: boolean?,
 	week: number?,
 	quests: { Quest }?, -- the open quests in the book's order (QuestController), nil when the book is off
+	helperLevels: { number }?, -- (helperAway, issue 2785) the hired helpers' levels (WorkerLevel_<id>), nil or empty for none
 }
 
 export type Row = {
-	key: string, -- "away", "gift", "days" or "quest"
+	key: string, -- "away", "helpers", "gift", "days" or "quest"
 	icon: string, -- an Icons name
 	big: string, -- the big words or number
 	small: string, -- one short line under it
@@ -127,6 +129,20 @@ function PauseSummaryRules.rows(input: Input, isOn: ((flag: string) -> boolean)?
 			icon = "Paw",
 			big = `+{Wallet.format(away)}`,
 			small = "window cats, while you're away",
+		})
+	end
+	-- (helperAway, issue 2785) the most the hired helpers earn while away: a full day at their levels, as the server pays
+	local helpers = if isOn ~= nil
+			and isOn(HelperAwayRules.FLAG)
+			and isOn("workers")
+		then HelperAwayRules.most(input.helperLevels or {})
+		else 0
+	if helpers > 0 then
+		table.insert(out, {
+			key = "helpers",
+			icon = "Helpers",
+			big = `+{Wallet.format(helpers)}`,
+			small = "helpers keep washing, up to a day",
 		})
 	end
 	if input.checkin then

@@ -81,16 +81,16 @@ local function pay(player: Player, coins: number)
 end
 
 -- Tips saved in the jar while the player was away, paid once as the save loads.
-local function onLoaded(player: Player, save: any)
+local function onLoaded(player: Player, _save: any)
 	if not LiveFlags.isOn(FLAG) then
 		return
 	end
 	WindowService.send(player)
 	local count = #WindowService.residents(player)
-	local away = os.time() - (if type(save.lastSeen) == "number" then save.lastSeen else os.time())
+	-- DataService stamps lastSeen as the save loads (so a server that stops without releasing it cannot pay this jar
+	-- twice); the leave time is what it loaded with (issue 2785: reading save.lastSeen raced that stamp)
+	local away = os.time() - (DataService.lastSeenAtLoad(player) or os.time())
 	local coins = WindowRules.tips(count, away, true)
-	-- Stamp the time now, so a server that stops without releasing the save cannot pay this jar twice.
-	save.lastSeen = os.time()
 	if coins > 0 then
 		pay(player, coins)
 		-- (switch awayCoins, issue 1568) the line by the coin pill says it, with the helpers' part; no bubble as well

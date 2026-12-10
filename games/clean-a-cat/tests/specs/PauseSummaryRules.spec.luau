@@ -3,7 +3,9 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CheckinRules = require(Shared:WaitForChild("CheckinRules"))
+local HelperAwayRules = require(Shared:WaitForChild("HelperAwayRules"))
 local PauseSummaryRules = require(Shared:WaitForChild("PauseSummaryRules"))
+local Wallet = require(Shared:WaitForChild("Wallet"))
 local WindowRules = require(Shared:WaitForChild("WindowRules"))
 
 local function input(over: { [string]: any }): PauseSummaryRules.Input
@@ -38,6 +40,23 @@ return function()
 			expect(rows[1].key).to.equal("away")
 			expect(rows[1].big).to.equal(`+{expected}`)
 			expect(PauseSummaryRules.rows(input({ windowCats = 4 }))[1].big).to.equal("+1,440")
+		end)
+
+		it("shows the helpers' most for a day away only with helperAway on (issue 2785)", function()
+			local function on(flag: string): boolean
+				return flag == "helperAway" or flag == "workers"
+			end
+			local function off(_flag: string): boolean
+				return false
+			end
+			local most = HelperAwayRules.most({ 1 })
+			expect(most > 0).to.equal(true)
+			local rows = PauseSummaryRules.rows(input({ windowCats = 2, helperLevels = { 1 } }), on)
+			expect(keys(rows)).to.equal("away,helpers")
+			expect(rows[2].icon).to.equal("Helpers")
+			expect(rows[2].big).to.equal(`+{Wallet.format(most)}`)
+			expect(keys(PauseSummaryRules.rows(input({ helperLevels = { 1 } }), off))).to.equal("")
+			expect(keys(PauseSummaryRules.rows(input({ helperLevels = {} }), on))).to.equal("")
 		end)
 
 		it("names tomorrow's gift, or the one waiting now, and the days so far", function()

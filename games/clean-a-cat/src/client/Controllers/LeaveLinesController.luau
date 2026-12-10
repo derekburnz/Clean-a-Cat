@@ -13,10 +13,12 @@ local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CheckinRules = require(Shared:WaitForChild("CheckinRules"))
+local HelperViewRules = require(Shared:WaitForChild("HelperViewRules"))
 local LeaveLineRules = require(Shared:WaitForChild("LeaveLineRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local PauseSummaryRules = require(Shared:WaitForChild("PauseSummaryRules"))
 local Wallet = require(Shared:WaitForChild("Wallet"))
+local WorkerRules = require(Shared:WaitForChild("WorkerRules"))
 
 local UI = require(script.Parent.Parent:WaitForChild("UI"))
 
@@ -58,6 +60,14 @@ local function summaryInput(state: LeaveLineRules.State): PauseSummaryRules.Inpu
 		end
 		list = out
 	end
+	-- (helperAway, issue 2785) the hired helpers' levels, from the server's WorkerLevel_<id> attributes
+	local levels: { number } = {}
+	for _, id in WorkerRules.IDS do
+		local level = number(player:GetAttribute(HelperViewRules.LEVEL_PREFIX .. id))
+		if level ~= nil then
+			table.insert(levels, level)
+		end
+	end
 	return {
 		windowCats = if windows then number(windows.count()) or 0 else 0,
 		checkin = state.checkin,
@@ -67,6 +77,7 @@ local function summaryInput(state: LeaveLineRules.State): PauseSummaryRules.Inpu
 		best = state.best,
 		week = state.week,
 		quests = list,
+		helperLevels = levels,
 	}
 end
 

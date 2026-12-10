@@ -10,7 +10,8 @@
 --   UI.setCoins(n)            the HUD coin counter (UI/HUD, switch gameHud, #210)
 --   UI.showLoading(pct)       the loading screen frozen at pct, nil hides it (UI/LoadingScreen, switch loadingScreen,
 --                             issue 2719; the UI gate scene)
---   UI.setAwayLine(text, seen) "+1,240 while away" under the coin pill on join (switch awayCoins, issue 1568)
+--   UI.setAwayLine(text, seen, helpers) "+1,240 while away" under the coin pill on join (switch awayCoins, issue
+--                              1568); `helpers` puts the helpers' picture in front (helperAway, issue 2785)
 --   UI.setCoinBump(k, n)      the coin pill's bump and the number it counts up through (Effects/CoinBump, #826)
 --   UI.setBells(pill, booth)  Winter Bells: the bell pill in the coin pill and the Event Booth window it opens
 --                             (HUD/BellPill, EventBoothWindow, switch christmasEvent, issue 2051)
@@ -952,8 +953,9 @@ function UI.onShelfOdds(fn: (kind: string) -> ())
 end
 
 -- (switch awayCoins, issue 1568) "+1,240 while away" under the coin pill, or nil; `seen` fades it out (0 to 1).
-function UI.setAwayLine(text: string?, seen: number?)
-	HUD.setAwayLine(text, seen)
+-- `helpers` (helperAway, issue 2785): the helpers' picture leads it.
+function UI.setAwayLine(text: string?, seen: number?, helpers: boolean?)
+	HUD.setAwayLine(text, seen, helpers)
 end
 
 -- (inviteChip, issue 1776) `on`: the friend chip is the invite button now. fn() when it is tapped.

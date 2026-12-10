@@ -1,0 +1,1 @@
+- `helperAway` (issue 2785): pays hired helpers for up to 24h away on join, helpers picture on the coin pill's while away tag, helpers row on the leave screen. Needs workers; awayCoins and pauseSummary for the pictures. May go live after Derek sees a rejoin on dev pay the helpers and the leave screen row; Design may retune OFFLINE_SHARE (0.5) in HelperAwayRules.

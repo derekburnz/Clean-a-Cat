@@ -11,6 +11,8 @@ local UserInputService = game:GetService("UserInputService")
 
 local AwayRules = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("AwayRules"))
 local Comfort = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("Comfort"))
+local HelperAwayRules =
+	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("HelperAwayRules"))
 local LiveFlags = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LiveFlags"))
 local UI = require(script.Parent.Parent:WaitForChild("UI"))
 local Wallet = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Wallet"))
@@ -36,6 +38,11 @@ function HudController.Start()
 	-- (switch awayCoins, issue 1568) once a visit: the line shows as the server's total arrives, follows it while it
 	-- still grows (the jar's part and the window's come one after the other), and goes after its time or a tap
 	local awayState = "waiting" -- "waiting", "showing", "done"
+	-- (helperAway, issue 2785) the helpers earned part of it: their picture leads the line
+	local function helpersPart(): boolean
+		return LiveFlags.isOn(HelperAwayRules.FLAG)
+			and player:GetAttribute(HelperAwayRules.ATTRIBUTE) == true
+	end
 	local function showAway()
 		if awayState == "done" or not LiveFlags.isOn(AwayRules.FLAG) then
 			return
@@ -44,7 +51,7 @@ function HudController.Start()
 		if text == nil then
 			return
 		end
-		UI.setAwayLine(text)
+		UI.setAwayLine(text, nil, helpersPart())
 		if awayState == "showing" then
 			return
 		end
@@ -77,7 +84,11 @@ function HudController.Start()
 				local fadeFrom = os.clock()
 				while os.clock() - fadeFrom < AwayRules.FADE_SECONDS do
 					local now = AwayRules.text(player:GetAttribute(AwayRules.ATTRIBUTE))
-					UI.setAwayLine(now, (os.clock() - fadeFrom) / AwayRules.FADE_SECONDS)
+					UI.setAwayLine(
+						now,
+						(os.clock() - fadeFrom) / AwayRules.FADE_SECONDS,
+						helpersPart()
+					)
 					RunService.RenderStepped:Wait()
 				end
 			end
@@ -85,6 +96,7 @@ function HudController.Start()
 		end)
 	end
 	player:GetAttributeChangedSignal(AwayRules.ATTRIBUTE):Connect(showAway)
+	player:GetAttributeChangedSignal(HelperAwayRules.ATTRIBUTE):Connect(showAway)
 	showAway()
 
 	if scrub then
