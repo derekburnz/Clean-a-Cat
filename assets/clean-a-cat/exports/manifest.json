@@ -2496,17 +2496,17 @@
    "CleanACat_Build_Counter3",
    "CleanACat_Build_Counter3_Decor"
   ],
-  "triangles": 204,
+  "triangles": 132,
   "budget": 1500,
-  "parts": 17,
+  "parts": 11,
   "size_studs": {
    "x": 20.78,
    "y": 4.28,
-   "z": 2.86
+   "z": 2.85
   },
   "size_roblox": [
    20.78,
-   2.86,
+   2.85,
    4.28
   ],
   "pivot": "base center (floor contact)",
@@ -2523,10 +2523,10 @@
     "pivot off the floor": 1
    },
    "checks": {
-    "budget": "204/1500 tris",
+    "budget": "132/1500 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "102 faces on swatch centers",
+    "uv": "66 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=-0.03 (want 0)",
     "centered": "footprint center x=0.00 y=0.35",
@@ -2544,17 +2544,17 @@
    "CleanACat_Build_Counter4",
    "CleanACat_Build_Counter4_Decor"
   ],
-  "triangles": 168,
+  "triangles": 96,
   "budget": 1500,
-  "parts": 14,
+  "parts": 8,
   "size_studs": {
    "x": 20.78,
    "y": 4.28,
-   "z": 2.86
+   "z": 2.85
   },
   "size_roblox": [
    20.78,
-   2.86,
+   2.85,
    4.28
   ],
   "pivot": "base center (floor contact)",
@@ -2571,10 +2571,10 @@
     "pivot off the floor": 1
    },
    "checks": {
-    "budget": "168/1500 tris",
+    "budget": "96/1500 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "84 faces on swatch centers",
+    "uv": "48 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=-0.03 (want 0)",
     "centered": "footprint center x=0.00 y=0.35",
@@ -2686,17 +2686,17 @@
    "CleanACat_Build_CounterWall3",
    "CleanACat_Build_CounterWall3_Decor"
   ],
-  "triangles": 408,
+  "triangles": 312,
   "budget": 1500,
-  "parts": 34,
+  "parts": 26,
   "size_studs": {
    "x": 29.56,
    "y": 4.28,
-   "z": 2.86
+   "z": 2.85
   },
   "size_roblox": [
    29.56,
-   2.86,
+   2.85,
    4.28
   ],
   "pivot": "base center (floor contact)",
@@ -2713,10 +2713,10 @@
     "pivot off the floor": 1
    },
    "checks": {
-    "budget": "408/1500 tris",
+    "budget": "312/1500 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "204 faces on swatch centers",
+    "uv": "156 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=-0.03 (want 0)",
     "centered": "footprint center x=0.07 y=0.35",
@@ -2733,17 +2733,17 @@
    "CleanACat_Build_CounterWall4",
    "CleanACat_Build_CounterWall4_Decor"
   ],
-  "triangles": 396,
+  "triangles": 300,
   "budget": 1500,
-  "parts": 33,
+  "parts": 25,
   "size_studs": {
    "x": 29.56,
    "y": 4.28,
-   "z": 2.86
+   "z": 2.85
   },
   "size_roblox": [
    29.56,
-   2.86,
+   2.85,
    4.28
   ],
   "pivot": "base center (floor contact)",
@@ -2760,10 +2760,10 @@
     "pivot off the floor": 1
    },
    "checks": {
-    "budget": "396/1500 tris",
+    "budget": "300/1500 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "198 faces on swatch centers",
+    "uv": "150 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=-0.03 (want 0)",
     "centered": "footprint center x=0.07 y=0.35",
@@ -135366,9 +135366,9 @@
    "CleanACat_Area_TownWinter_Street_Glow",
    "CleanACat_Area_TownWinter_Windows_Glow"
   ],
-  "triangles": 31324,
+  "triangles": 30700,
   "budget": 33000,
-  "parts": 1936,
+  "parts": 1884,
   "size_studs": {
    "x": 1282.0,
    "y": 1282.0,
@@ -135393,10 +135393,10 @@
     "pivot off the floor": 1
    },
    "checks": {
-    "budget": "31324/33000 tris",
+    "budget": "30700/33000 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "17168 faces on swatch centers",
+    "uv": "16856 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=-140.29 (want 0)",
     "centered": "footprint center x=0.00 y=0.00",

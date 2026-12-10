@@ -216,18 +216,16 @@ def build_tier(tier, mat):
             for sy, yf in ((1, FACE_W), (-1, FACE_L)):
                 _box(d, pa, pc, yf + sy * 0.025 - 0.025, yf + sy * 0.025 + 0.025, 0.55, z0 - 0.4, L["panel"])
         _box(d, xc + 0.05, xc + 0.10, FACE_L + 0.5, FACE_W - 0.5, 0.55, z0 - 0.41, L["panel"])
-    if L["vein"]:                                                                          # marble
-        cy = (y0 + y1) / 2
+    if L["vein"] and tier == 3:                                                            # marble, fronts only
+        # no veins on the top: there they read as loose sticks clipping through it (issue 2800, Derek on the store
+        # page video, 2026-12-10)
         marks = ((2.6, 28), (3.2, -22), (2.2, 35), (3.0, -30), (2.4, 24), (1.8, -36))
         j, x = 0, xa + 1.8
         while x < xc - 1.2:
             vl, turn = marks[j % len(marks)]
-            d.box((x, cy + 0.2 * (j % 2), z1 + 0.004), (vl, 0.06, 0.008), L["vein"], bevel=False,
-                  rot=Matrix.Rotation(math.radians(turn), 3, "Z"))
-            if tier == 3:
-                for sy, yf in ((1, FACE_W), (-1, FACE_L)):
-                    d.box((x + 0.4, yf + sy * 0.004, 1.3 + 0.3 * (j % 3)), (vl * 0.8, 0.008, 0.06), L["vein"],
-                          bevel=False, rot=Matrix.Rotation(math.radians(turn * 0.6), 3, "Y"))
+            for sy, yf in ((1, FACE_W), (-1, FACE_L)):
+                d.box((x + 0.4, yf + sy * 0.004, 1.3 + 0.3 * (j % 3)), (vl * 0.8, 0.008, 0.06), L["vein"],
+                      bevel=False, rot=Matrix.Rotation(math.radians(turn * 0.6), 3, "Y"))
             j, x = j + 1, x + 3.7
     return [_tris(b.finalize(TIER % tier, mat)), _tris(d.finalize(TIER % tier + "_Decor", mat))]
 
