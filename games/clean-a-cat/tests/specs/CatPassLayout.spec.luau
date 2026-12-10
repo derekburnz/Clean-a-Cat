@@ -30,12 +30,15 @@ return function()
 			expect(fit.picSize <= 86 * 0.6 - CatPassLayout.PIC_MARGIN).to.equal(true)
 			expect(fit.wordsSize >= CatPassLayout.MIN_WORDS).to.equal(true)
 		end)
-		it("(shortMenuFit) leaves room for two lines of words with the picture in the top half", function()
-			local fit = CatPassLayout.card(86, 40, 17, CatPassLayout.SHORT_PIC_SHARE)
-			expect(fit.picMiddle).to.equal(86 * 0.5 / 2)
-			expect(fit.wordsRoom - 3 >= 2 * fit.wordsSize * 1.1).to.equal(true) -- two lines with their spacing
-			expect(fit.picSize <= 86 * 0.5 - CatPassLayout.PIC_MARGIN).to.equal(true)
-		end)
+		it(
+			"(shortMenuFit) leaves room for two lines of words with the picture in the top half",
+			function()
+				local fit = CatPassLayout.card(86, 40, 17, CatPassLayout.SHORT_PIC_SHARE)
+				expect(fit.picMiddle).to.equal(86 * 0.5 / 2)
+				expect(fit.wordsRoom - 3 >= 2 * fit.wordsSize * 1.1).to.equal(true) -- two lines with their spacing
+				expect(fit.picSize <= 86 * 0.5 - CatPassLayout.PIC_MARGIN).to.equal(true)
+			end
+		)
 	end)
 
 	describe("CatPassLayout.picture", function()

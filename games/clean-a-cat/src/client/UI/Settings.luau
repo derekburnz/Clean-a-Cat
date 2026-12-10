@@ -1170,7 +1170,8 @@ function SettingsCard.build(root: Instance, onChange: (Settings) -> ()): Frame
 	gridScroll.CanvasSize = UDim2.new()
 	gridScroll.Parent = window.body
 	local gridScrollPad = Instance.new("UIPadding")
-	gridScrollPad.PaddingTop, gridScrollPad.PaddingBottom = UDim.new(0, FIT_EDGE), UDim.new(0, FIT_EDGE)
+	gridScrollPad.PaddingTop, gridScrollPad.PaddingBottom =
+		UDim.new(0, FIT_EDGE), UDim.new(0, FIT_EDGE)
 	gridScrollPad.PaddingLeft = UDim.new(0, FIT_EDGE)
 	gridScrollPad.Parent = gridScroll
 	local footer = frame("Footer", window.body)

@@ -510,7 +510,10 @@ local function growTaps()
 	end
 	for _, tap in taps do
 		if tap.Size.X.Offset < need or tap.Size.Y.Offset < need then
-			tap.Size = UDim2.fromOffset(math.max(tap.Size.X.Offset, need), math.max(tap.Size.Y.Offset, need))
+			tap.Size = UDim2.fromOffset(
+				math.max(tap.Size.X.Offset, need),
+				math.max(tap.Size.Y.Offset, need)
+			)
 		end
 	end
 end
