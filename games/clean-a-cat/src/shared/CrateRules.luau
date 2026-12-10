@@ -395,6 +395,7 @@ local PICS = table.freeze({
 	goldBubble = "CrateBubble",
 	goldGarden = "CrateGarden",
 	goldRoyal = "CrateRoyal",
+	snow = "CrateSnow", -- (snowCrate) Model-Agent's snowy crate (issue 2672)
 }) :: { [string]: string }
 
 function CrateRules.icon(kind: string?, isOn: ((flag: string) -> boolean)?): string
