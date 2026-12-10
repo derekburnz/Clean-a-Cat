@@ -373,13 +373,12 @@ end
 -- Camera mode's lock wins; then night while asked for; else the day look while skyDraft is on; else nothing.
 local function reconcile()
 	local lock = lockWanted
-	if lock == "day" then
-		Sky.apply(if softWanted then "soft" else "day")
-	elseif lock ~= nil then
-		Sky.apply(lock)
-	elseif nightWanted then
+	local night = if lock ~= nil then lock == "night" else nightWanted
+	if lock == "dusk" then
+		Sky.apply("dusk")
+	elseif night then
 		Sky.apply("night")
-	elseif dayWanted then
+	elseif dayWanted or lock == "day" then
 		Sky.apply(if softWanted then "soft" else "day")
 	else
 		Sky.revert()
