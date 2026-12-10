@@ -70,14 +70,15 @@ end
 
 -- The box round every box in `boxes` (the shell walls' outer box), or nil for none.
 function ThemeOutsideRules.shell(boxes: { Box }): Box?
-	local low: Vector3? = nil
-	local high: Vector3? = nil
-	for _, box in boxes do
-		low = if low then low:Min(box.min) else box.min
-		high = if high then high:Max(box.max) else box.max
-	end
-	if low == nil or high == nil then
+	local first = boxes[1]
+	if first == nil then
 		return nil
+	end
+	local low: Vector3 = first.min
+	local high: Vector3 = first.max
+	for _, box in boxes do
+		low = low:Min(box.min)
+		high = high:Max(box.max)
 	end
 	return { min = low, max = high }
 end
