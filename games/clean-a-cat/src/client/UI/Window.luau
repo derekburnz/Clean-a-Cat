@@ -90,6 +90,7 @@ Window.CENTRE_FLAG = "windowCentre"
 -- window closes it, as its X does. A window whose X is hidden (a roll in progress) stays. Taps on the card itself
 -- never reach the dim (a blank sink button under the card's contents).
 Window.TAP_OUT_FLAG = "tapOutClose"
+Window.CLOSED_BY_X = "ClosedByX" -- (windowBack) the layer's attribute: os.clock() of the last press of its X
 local ROOM_MIN = 72 -- design px: a list keeps at least about one row
 local FIT_OVERHANG = 28 -- design px the X stands above the card with windowFit
 local overhangNow = OVERHANG -- OVERHANG, or FIT_OVERHANG while windowFit is on (keepOnScreen sets it)
@@ -586,6 +587,11 @@ function Window.new(name: string, title: string, badgeIcon: string, root: Instan
 		if layer.Visible or covering == w then
 			keepOnScreen(w)
 		end
+	end)
+	-- (windowBack, issue 2733) marks when the X was pressed, so UI can tell an X close (back to the parent window)
+	-- from a tap outside (closes all)
+	close.Activated:Connect(function()
+		layer:SetAttribute(Window.CLOSED_BY_X, os.clock())
 	end)
 	dimTap.Activated:Connect(function()
 		if LiveFlags.isOn(Window.TAP_OUT_FLAG) and layer.Visible and close.Visible then

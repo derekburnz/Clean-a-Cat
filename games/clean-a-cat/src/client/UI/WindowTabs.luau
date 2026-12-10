@@ -33,6 +33,8 @@ local MenuIcons = require(script.Parent:WaitForChild("MenuIcons"))
 local WindowTabs = {}
 
 WindowTabs.FLAG = "hudQuick"
+WindowTabs.BACK_FLAG = "windowBack" -- (issue 2733) no one-way tab rows
+WindowTabs.ONE_WAY = { CatPass = true } :: { [string]: boolean }
 
 local GAP = 8 -- the window's design px between tabs
 local AFTER_TITLE = 14 -- the window's design px from the title to the first tab
@@ -455,6 +457,16 @@ function WindowTabs.show(window: string, frame: GuiObject)
 	local group = if lead then groups[lead] else nil
 	if group == nil then
 		return
+	end
+	-- (windowBack, issue 2733) a window whose own tab is hidden in its lead's group shows no row there: its tabs would
+	-- be a one-way door (the CatPass with passButton on showed a Quests tab, and Quests has no CatPass tab back). Only
+	-- the windows in ONE_WAY; Pets and Looks with their own icons are issue 2713's.
+	if LiveFlags.isOn(WindowTabs.BACK_FLAG) and WindowTabs.ONE_WAY[window] and lead ~= window then
+		for _, tab in group do
+			if tab.window == window and not tab.shown() then
+				return
+			end
+		end
 	end
 	local tabs: { Tab } = {}
 	for _, tab in group do

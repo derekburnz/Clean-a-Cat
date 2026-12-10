@@ -137,6 +137,14 @@ local toastToken = 0
 local washFocus = false -- UI.setWashFocus (issue 856)
 local refitScreen: (() -> ())? = nil -- Init's fitScreen, run again when washFocus changes
 local windowOpen = false -- any window shown (syncControls), for windowClear (issue 1038)
+-- (windowBack, issue 2733) one table to spare top level locals: the rules, each open child window's parent, the window
+-- a gamepad's B just closed, and true while UI.open reopens a parent (which keeps that parent's own parent)
+local back = {
+	rules = require(Shared:WaitForChild("WindowBackRules")),
+	parentOf = {} :: { [string]: string },
+	byB = nil :: string?,
+	reopening = false,
+}
 local firstCalm = false -- UI.setFirstCalm (switch firstCalm, issue 2005): true until the first cat is washed
 local controlsHidden = false -- true while this module has Roblox's touch controls hidden
 
@@ -670,8 +678,47 @@ function UI.init()
 	end
 	-- (gamepadNav, issue 2380) windows with a gamepad alone: first button selected, B closes, the gold ring
 	require(script:WaitForChild("GamepadNav")).start(windows, function(name: string)
+		back.byB = name -- (windowBack) B goes back one step, as the X does
 		UI.close(name)
 	end)
+	-- (windowBack, issue 2733) a child window closed by its X or B opens its parent again; a tap outside, another
+	-- window opening or a close from code (Open crate's reveal) does not
+	local Window = require(script:WaitForChild("Window"))
+	for child in back.rules.PARENTS do
+		local frame: Frame? = windows[child]
+		if frame == nil then
+			continue
+		end
+		local shown: Frame = frame
+		shown:GetPropertyChangedSignal("Visible"):Connect(function()
+			if shown.Visible then
+				return
+			end
+			task.defer(function()
+				local byB = back.byB == child
+				if byB then
+					back.byB = nil
+				end
+				local pressed = shown:GetAttribute(Window.CLOSED_BY_X)
+				local byX = back.rules.byX(if type(pressed) == "number" then pressed else nil, os.clock())
+				local parent = back.parentOf[child]
+				if
+					not (byB or byX)
+					or parent == nil
+					or shown.Visible
+					or windows[parent] == nil
+					or UI.anyWindowOpen()
+					or not LiveFlags.isOn(back.rules.FLAG)
+				then
+					return
+				end
+				shown:SetAttribute(Window.CLOSED_BY_X, nil)
+				back.reopening = true
+				UI.open(parent)
+				back.reopening = false
+			end)
+		end)
+	end
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. CONTROLS_FLAG)
 		:Connect(syncControls)
 	Recap.onShownChanged(syncControls)
@@ -1826,8 +1873,18 @@ function UI.open(name: string)
 		connection:Disconnect()
 		revealRecap = nil
 	end
+	-- (windowBack) the window this one is opened from, read before the others close; a parent opened again keeps its
+	-- own
+	local backTo = if back.reopening
+		then back.parentOf[name]
+		else back.rules.parentFor(name, UI.isOpen)
 	for _, other in windows do
 		other.Visible = false
+	end
+	if backTo then
+		back.parentOf[name] = backTo
+	else
+		back.parentOf[name] = nil
 	end
 	-- (indexTabs, issue 2189) the Index button opens the tabbed Index while its switch is on
 	local tabbed: Frame? = windows.IndexTabs
