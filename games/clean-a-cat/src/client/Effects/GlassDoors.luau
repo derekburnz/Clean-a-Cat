@@ -148,14 +148,11 @@ local function build(source: Model, name: string, frame: CFrame, parent: Instanc
 	for _, child in model:GetChildren() do
 		local slide = child:GetAttribute(GlassDoors.SLIDE_ATTRIBUTE)
 		if child:IsA("Model") and type(slide) == "number" then
-			table.insert(
-				leaves,
-				{
-					model = child :: Model,
-					home = pivot:ToObjectSpace((child :: Model):GetPivot()),
-					slide = slide,
-				}
-			)
+			table.insert(leaves, {
+				model = child :: Model,
+				home = pivot:ToObjectSpace((child :: Model):GetPivot()),
+				slide = slide,
+			})
 		end
 	end
 	for _, item in model:GetDescendants() do
