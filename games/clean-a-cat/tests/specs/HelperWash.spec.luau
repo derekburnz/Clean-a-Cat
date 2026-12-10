@@ -23,6 +23,29 @@ return function()
 		end)
 	end)
 
+	describe("HelperWash.blueWidths (blueWater, issue 2814)", function()
+		it("keeps the least widths up close", function()
+			local w0, w1 = HelperWash.blueWidths(5)
+			expect(w0).to.equal(HelperWash.BLUE_WIDTH[1])
+			expect(w1).to.equal(HelperWash.BLUE_WIDTH[2])
+		end)
+		it("grows with the camera's distance, so the line stays a clear stream", function()
+			local n0, n1 = HelperWash.blueWidths(20)
+			local f0, f1 = HelperWash.blueWidths(60)
+			expect(f0 > n0).to.equal(true)
+			expect(f1 > n1).to.equal(true)
+			expect(f1 >= 60 * HelperWash.BLUE_ANGLE[2] - 1e-9).to.equal(true)
+			expect(f1 > f0).to.equal(true) -- wider at the fur than at the nozzle
+		end)
+		it("is wider than the old line at every distance", function()
+			for d = 0, 100, 5 do
+				local w0, w1 = HelperWash.blueWidths(d)
+				expect(w0 > 0.18).to.equal(true)
+				expect(w1 > 0.3).to.equal(true)
+			end
+		end)
+	end)
+
 	describe("HelperWash.target", function()
 		it("works spots on the helper's half of the coat in every step", function()
 			for _, phase in { "soap", "scrub", "rinse", "dry" } do

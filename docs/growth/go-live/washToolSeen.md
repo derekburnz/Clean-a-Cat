@@ -1,0 +1,1 @@
+- `washToolSeen` (issue 2814): needs nothing (client only: the wash tool stays shown in the wash view). May go live once Derek has seen the tool on the cat in a dev wash.
