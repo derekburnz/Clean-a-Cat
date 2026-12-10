@@ -43,7 +43,9 @@ local function card(piece)
 		at = at.Parent
 	end
 	local window = at
-	while window and not (window.Name == "Build" and window.Parent and window.Parent.Name == "Root") do
+	while
+		window and not (window.Name == "Build" and window.Parent and window.Parent.Name == "Root")
+	do
 		window = window.Parent
 	end
 	return if window then at else nil
@@ -56,7 +58,8 @@ local function tabsInside(tab)
 	local BuildViewRules = h.UIShim.require("ReplicatedStorage.Shared.BuildViewRules")
 	local HelperTabRules = h.UIShim.require("ReplicatedStorage.Shared.HelperTabRules")
 	local built = { SecondTub = true, TubLook1 = true }
-	local rows = BuildViewRules.markShort(BuildViewRules.builds({}, built, 1000, isOn, 2, {}), 50000)
+	local rows =
+		BuildViewRules.markShort(BuildViewRules.builds({}, built, 1000, isOn, 2, {}), 50000)
 	h.UI.setHelperTub(HelperTabRules.view(rows, built, {}, {}, 1000, isOn))
 	-- a Decor tab at every switch state: the last build row is decor when no switch gave one (as the BuildTabs scene)
 	local BuildTabRules = h.UIShim.require("ReplicatedStorage.Shared.BuildTabRules")
@@ -82,16 +85,23 @@ local function tabsInside(tab)
 	local gui = game:GetService("Players").LocalPlayer:FindFirstChildOfClass("PlayerGui")
 	local seen = 0
 	for _, piece in gui:GetDescendants() do
-		if piece:IsA("TextButton") and string.sub(piece.Name, 1, 3) == "Tab" and piece.Parent.Name == "Tabs" then
+		if
+			piece:IsA("TextButton")
+			and string.sub(piece.Name, 1, 3) == "Tab"
+			and piece.Parent.Name == "Tabs"
+		then
 			local around = card(piece)
 			if around == nil or not piece.Visible then
 				continue
 			end
 			seen += 1
 			if piece.AutomaticSize ~= Enum.AutomaticSize.None then
-				error(`tabWidth: {piece.Name} still grows by AutomaticSize {piece.AutomaticSize.Name}`)
+				error(
+					`tabWidth: {piece.Name} still grows by AutomaticSize {piece.AutomaticSize.Name}`
+				)
 			end
-			local left, right = piece.AbsolutePosition.X, piece.AbsolutePosition.X + piece.AbsoluteSize.X
+			local left, right =
+				piece.AbsolutePosition.X, piece.AbsolutePosition.X + piece.AbsoluteSize.X
 			local cardLeft = around.AbsolutePosition.X
 			local cardRight = cardLeft + around.AbsoluteSize.X
 			if left < cardLeft - 0.5 or right > cardRight + 0.5 then

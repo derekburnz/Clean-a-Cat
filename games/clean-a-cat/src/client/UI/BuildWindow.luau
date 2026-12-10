@@ -995,7 +995,9 @@ local function drawTabs(
 	if fixed then
 		local across = EDGE_ROOM
 		for _, tab in tabs do
-			across += if bare and tab.name ~= chosen then height + 24 + 12 else wide(tab, TAB_WORD_SLACK)
+			across += if bare and tab.name ~= chosen
+				then height + 24 + 12
+				else wide(tab, TAB_WORD_SLACK)
 		end
 		if across <= room then
 			slack = TAB_WORD_SLACK
