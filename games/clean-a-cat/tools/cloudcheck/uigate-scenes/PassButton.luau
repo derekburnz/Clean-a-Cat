@@ -78,8 +78,7 @@ return {
 		me:SetAttribute("CatPassSeason", nil)
 		me:SetAttribute("QuestsOpen", nil)
 		h.UI.setCatPass(nil, nil, false)
-		local side =
-			h.UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.HUD.SideButtons")
+		local side = h.UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.HUD.SideButtons")
 		side.setAlert("CatPass", false)
 	end,
 }

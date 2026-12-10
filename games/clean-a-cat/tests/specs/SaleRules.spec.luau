@@ -50,24 +50,21 @@ return function()
 			end
 		)
 
-		it(
-			"every sale price is below its regular price and every pass price is a clean amount",
-			function()
-				for key, sale in SaleRules.SALE_PASSES do
-					local regular = SaleRules.REGULAR_PASSES[key]
-					expect(regular).to.be.ok()
-					expect(sale < regular).to.equal(true)
-				end
-				for key, regular in SaleRules.REGULAR_PASSES do
-					local sale = SaleRules.salePriceOf(key, regular)
-					for _, price in { regular, sale } do
-						-- clean: ends in 0, 5 or 9 (5, 20, 25, 99, 149, 199, 299)
-						local last = price % 10
-						expect(last == 0 or last == 5 or last == 9).to.equal(true)
-					end
+		it("every sale price is below its regular price and every pass price is a clean amount", function()
+			for key, sale in SaleRules.SALE_PASSES do
+				local regular = SaleRules.REGULAR_PASSES[key]
+				expect(regular).to.be.ok()
+				expect(sale < regular).to.equal(true)
+			end
+			for key, regular in SaleRules.REGULAR_PASSES do
+				local sale = SaleRules.salePriceOf(key, regular)
+				for _, price in { regular, sale } do
+					-- clean: ends in 0, 5 or 9 (5, 20, 25, 99, 149, 199, 299)
+					local last = price % 10
+					expect(last == 0 or last == 5 or last == 9).to.equal(true)
 				end
 			end
-		)
+		end)
 
 		it("says the real percent off, rounded down, never a fixed 50%", function()
 			expect(SaleRules.offWords(25, 5)).to.equal("80% off")
