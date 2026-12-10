@@ -44,6 +44,7 @@ local EDGE = 7 -- design px kept clear round the cards inside the row, so their 
 -- sat on the window's edge
 local SIDE_ROOM = 8
 local PER_ROW = 5 -- pets on a line of the card
+local GAP_MIN = 6 -- (issue 2838) design px: the least gap between two cards, their outlines still apart
 local GREEN_TOP, GREEN_BOTTOM = Color3.fromHex("7BE85A"), Color3.fromHex("3DBF3F")
 local BLUE_TOP, BLUE_BOTTOM = Color3.fromHex("8FD8FF"), Color3.fromHex("4FB3F0")
 local CREAM_TOP, CREAM_BOTTOM = Color3.fromHex("FFFDF6"), Color3.fromHex("FFF0C9")
@@ -71,7 +72,10 @@ local SIZES = {
 		button = 54,
 		gap = 8,
 		bar = 10,
-		minCard = 280, -- the narrowest a card gets to fit them all (its pets, picture and perk words still fit)
+		-- the narrowest a card gets to fit them all: its five pets a line and its padding (5 x 44 + 4 x 6 + 2 x 14).
+		-- (issue 2838) 280 left four cards 4 px too wide for an iPad mini's window, so the row scrolled by 4 px and the
+		-- last card's outline sat cut on the window's edge
+		minCard = 272,
 	},
 	short = {
 		width = 1000, -- (issue 2712) four cards side by side on a phone held sideways (844 x 390), not three and a cut one
@@ -407,7 +411,18 @@ function CrateShelf.refresh()
 	-- edge looked broken on a phone held sideways. Where they cannot all fit they keep their size and the row scrolls
 	-- under a clear bar.
 	local n = math.max(#cards, 1)
-	local fitW = math.floor((s.width - 2 * s.pad - 2 * side - (n - 1) * s.cardGap) / n)
+	local inside = s.width - 2 * s.pad - 2 * side
+	local fitW = math.floor((inside - (n - 1) * s.cardGap) / n)
+	if fitW < s.minCard and n > 1 then
+		-- (issue 2838) a row only a little too wide closes its gaps before it scrolls: a row that scrolls by a few px
+		-- leaves the last card (the Royal Crate on an iPhone 14) flush on the window's edge, its outline cut, and an
+		-- uneven margin each side
+		local gap = math.floor((inside - n * s.minCard) / (n - 1))
+		if gap >= GAP_MIN and gap < s.cardGap then
+			s.cardGap = gap
+			fitW = math.floor((inside - (n - 1) * gap) / n)
+		end
+	end
 	if fitW < s.cardW and fitW >= s.minCard then
 		s.cardW = fitW
 	end
