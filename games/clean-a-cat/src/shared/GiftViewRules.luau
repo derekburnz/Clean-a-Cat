@@ -279,6 +279,12 @@ function GiftViewRules.steps(state: State, crate: boolean?): { Step }
 	}
 end
 
+-- (groupVerify) Whether the join row shows its tick and the server has not just said "not yet": the card asks only
+-- for Claim then, never "Join the group" (issue 2737).
+function GiftViewRules.joinedNow(state: State): boolean
+	return state.group and state.verify ~= "notYet"
+end
+
 -- Whether everything the board gives was given: the gift, and the coins.
 local function boardDone(state: State): boolean
 	return state.claimed and state.coinsPaid == true
@@ -364,7 +370,8 @@ function GiftViewRules.claimText(state: State, crate: boolean?): string
 		if boardDone(state) then
 			return if crate then "Your gifts are in!" else `{GiftViewRules.PET} is yours!`
 		end
-		return "Verify"
+		-- issue 2737: once the join row is ticked, the one button is Claim (the server still checks the group)
+		return if GiftViewRules.joinedNow(state) then "Claim" else "Verify"
 	end
 	if state.stage == 1 and not state.claimed then
 		return "Claim all" -- (giftFlow) the welcome gifts in one tap
@@ -385,6 +392,8 @@ function GiftViewRules.waitLine(state: State): string?
 			return if boardDone(state) then nil else GiftViewRules.VERIFY_THANKS
 		elseif state.verify == "wait" then
 			return GiftViewRules.VERIFY_WAIT
+		elseif GiftViewRules.joinedNow(state) then
+			return nil -- issue 2737: no "Join the group" line under a ticked join row
 		end
 		return GiftRules.NOT_YET_TEXT -- the group only, before a tap and after a "not yet"
 	end

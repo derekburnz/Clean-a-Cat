@@ -45,6 +45,7 @@ function CoinOfferController.Start()
 		end
 	end, function(key: string)
 		UI.open(ShopViewRules.WINDOW)
+		UI.showShopTab("Boosts") -- issue 2738: on the coin passes' tab, not Featured
 		UI.showShopInfo(key)
 	end)
 	for _, flag in

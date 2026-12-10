@@ -185,6 +185,9 @@ end
 
 -- (windowRoom, issue 2483: on a small phone the tile has room for one short line and cut "Skips a 1 h build" to
 -- "Skips a 1 h") `does` in the fewest words, for that one line: "Skips 1 h", "2x coins"; the rest as `does`.
+-- Issue 2736: every tile now draws this one line (the longer `does` was cut with "..." on phones and iPad), so each kind
+-- has its short form: "5 Shampoo, 5 Soap" is "5 + 5" under its "10 supplies" name and pictures, a crate with coins is
+-- "A pet +1000", a bow is "New bow".
 function CheckinViewRules.doesShort(reward: CheckinRules.Reward, week: number?): string
 	if reward.lucky then
 		return "2x coins"
@@ -193,7 +196,26 @@ function CheckinViewRules.doesShort(reward: CheckinRules.Reward, week: number?):
 		local covers = CheckinRules.creditText(reward.credit)
 		return if covers then `Skips {covers}` else "Skips a build"
 	end
-	return CheckinViewRules.does(reward, week)
+	if reward.bow or reward.nextBow then
+		return "New bow"
+	end
+	if reward.supplies then
+		if #reward.supplies == 1 then
+			return supplyWords(reward.supplies)
+		end
+		local counts: { string } = {}
+		for _, supply in reward.supplies do
+			table.insert(counts, tostring(supply.uses))
+		end
+		return table.concat(counts, " + ")
+	end
+	if reward.crate then
+		local count = reward.crates or 1
+		local pets = if count > 1 then `{count} pets` else "A pet"
+		local coins = CheckinRules.coinsFor(reward, week or 1)
+		return if coins > 0 then `{pets} +{coins}` else `{pets} inside`
+	end
+	return "Coins" -- under the tile's number and coin picture
 end
 
 -- The seven tiles. A day 1 waiting after day 7 starts a fresh card, so nothing shows ticked then. With `plus`
@@ -261,9 +283,11 @@ end
 -- The line beside the button: when the next gift comes. Never a countdown and never a warning.
 function CheckinViewRules.note(ready: number?, days: number): string
 	if ready then
+		-- issue 2736: while today's gift waits for its Claim the line says nothing about the next one ("Next gift
+		-- tomorrow" beside "Claim the royal crate" read as two messages); it comes once today's is taken
 		return if ready == CheckinRules.DAYS
 			then "Day 7 is the last on this card. A new card starts after it."
-			else "Your next gift waits for the next day you play."
+			else ""
 	end
 	if days >= CheckinRules.DAYS then
 		return "All seven taken! A new card starts the next day you play."

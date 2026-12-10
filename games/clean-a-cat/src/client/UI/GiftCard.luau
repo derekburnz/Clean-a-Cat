@@ -182,9 +182,12 @@ local function drawStep(
 	scale: number,
 	parent: Frame
 )
+	-- the button keeps the real 44 px tap size; on a small phone that is taller than the row, so the row grows to
+	-- hold it with room for both outlines (issue 2737: Claim stuck out past its row on a 667 x 375 phone)
+	local actionH = math.max(s.rowH - 16, math.ceil(MIN_TAP / scale))
 	local row = frame(step.key, parent)
 	row.LayoutOrder = order
-	row.Size = UDim2.new(1, 0, 0, s.rowH)
+	row.Size = UDim2.new(1, 0, 0, if step.action then math.max(s.rowH, actionH + 12) else s.rowH)
 	row.BackgroundTransparency = 0
 	row.BackgroundColor3 = Kit.WHITE
 	Kit.corner(row, UDim.new(0, 16))
@@ -236,8 +239,8 @@ local function drawStep(
 			button.TextStrokeTransparency = 1
 		end
 		button.AnchorPoint = Vector2.new(1, 0.5)
-		button.Position = UDim2.fromScale(1, 0.5)
-		button.Size = UDim2.fromOffset(s.actionW, math.max(s.rowH - 16, math.ceil(MIN_TAP / scale)))
+		button.Position = UDim2.new(1, -2, 0.5, 0) -- its 4 px outline stays inside the row's own edge
+		button.Size = UDim2.fromOffset(s.actionW, actionH)
 		button.TextSize = s.actionText
 		button.Activated:Connect(function()
 			if style == "wait" then
