@@ -23,6 +23,37 @@ return function()
 		end)
 	end)
 
+	describe("FoamCoat soft lather (foamSoft, issue 2774)", function()
+		it("ships behind its own switch that starts off", function()
+			expect(table.find(LiveFlags.KEYS, FoamCoat.SOFT_FLAG)).to.be.ok()
+			expect(LiveFlags.OFF_BY_DEFAULT[FoamCoat.SOFT_FLAG]).to.equal(true)
+		end)
+		it("sinks a soft clump into the fur and keeps the old ball a little out", function()
+			expect(FoamCoat.lift(1, true) < 0).to.equal(true)
+			expect(FoamCoat.lift(1, true) > -0.5).to.equal(true)
+			expect(FoamCoat.lift(1, false) > 0).to.equal(true)
+		end)
+		it("overlaps more and leaves fewer gaps than the old coat, a few still", function()
+			expect(FoamCoat.SOFT_ROUND[1] > FoamCoat.ROUND[1]).to.equal(true)
+			expect(FoamCoat.SOFT_KEEP > FoamCoat.KEEP and FoamCoat.SOFT_KEEP < 1).to.equal(true)
+			expect(FoamCoat.SOFT_LUMP.low < FoamCoat.SOFT_LUMP.high).to.equal(true)
+		end)
+		it("picks every tone by its share, all off-white", function()
+			local total = 0
+			for _, share in FoamCoat.SOFT_SHARE do
+				total += share
+			end
+			expect(math.abs(total - 1) < 1e-6).to.equal(true)
+			expect(#FoamCoat.SOFT_SHARE).to.equal(#FoamCoat.SOFT_TONES)
+			expect(FoamCoat.tone(0)).to.equal(FoamCoat.SOFT_TONES[1])
+			expect(FoamCoat.tone(0.6)).to.equal(FoamCoat.SOFT_TONES[2])
+			expect(FoamCoat.tone(0.99)).to.equal(FoamCoat.SOFT_TONES[3])
+			for _, c in FoamCoat.SOFT_TONES do
+				expect(math.min(c.R, c.G, c.B) > 0.85).to.equal(true)
+			end
+		end)
+	end)
+
 	describe("FoamCoat.cells", function()
 		it("puts at least one clump on a small face and more on a big one", function()
 			expect(FoamCoat.cells(0.05, 0.2)).to.equal(1)
