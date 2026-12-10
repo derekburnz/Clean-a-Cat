@@ -172,6 +172,50 @@ function BellViewRules.rows(owned: { string }, bells: unknown, collection: boole
 	return out
 end
 
+-- (switch snowCrate, issue 2674; spec features/snow-crate.md) The Snow Crate's row in the booth: its picture, the
+-- chance of an Epic or better, how many of SNOW_MAX were bought this event as crate pictures ("2 of 4", never a
+-- hurry), and its price in bells, or a tick once all are bought. The odds button sits beside it, so the full chance
+-- list is one tap away before any buy. Bells only: no Robux path reaches it.
+export type SnowRow = {
+	icon: string, -- the crate's picture (CrateRules.icon)
+	bought: number, -- this event, 0 to max
+	max: number,
+	full: boolean, -- all bought: a tick, no price
+	priceText: string, -- "500"
+	afford: boolean,
+	rare: string, -- "Epic+ 12%"
+	say: string, -- what a screen reader says
+}
+
+-- The row, or nil while it is not offered: `on` is the switch snowCrate, `shown` the pill's (the event running and
+-- the bells sent), `bought` the Player attribute BellsSnow, `bells` the Player attribute Bells. `icon` and `rare`
+-- come from the crate's own rules (CrateRules.icon, CrateShelfRules.rareChance), so the row and the card agree.
+function BellViewRules.snow(
+	on: boolean,
+	shown: boolean,
+	bought: unknown,
+	bells: unknown,
+	icon: string,
+	rare: string
+): SnowRow?
+	if not (on and shown and type(bought) == "number") then
+		return nil
+	end
+	local count = ChristmasRules.snowBought(bought)
+	local have = if type(bells) == "number" then bells else 0
+	local full = count >= ChristmasRules.SNOW_MAX
+	return {
+		icon = icon,
+		bought = count,
+		max = ChristmasRules.SNOW_MAX,
+		full = full,
+		priceText = BellViewRules.format(ChristmasRules.SNOW_PRICE),
+		afford = not full and have >= ChristmasRules.SNOW_PRICE,
+		rare = `Epic+ {rare}`,
+		say = `Snow Crate, {count} of {ChristmasRules.SNOW_MAX} bought`,
+	}
+end
+
 -- The present's choices while one waits (Player attribute BellPresentReady), else none: the cheapest items not
 -- owned, as the server picks them (ChristmasRules.presentChoices). Free, so `afford` is true.
 function BellViewRules.presents(waiting: unknown, owned: { string }, collection: boolean?): { Row }
