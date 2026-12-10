@@ -1463,7 +1463,12 @@ end
 
 -- (codes) the server's answer (ok nil: the used list alone) and the player's used codes.
 -- (codeWhy) why: why a false answer paid nothing (CodeRules.WHY), nil when the server did not say.
-function ShopWindow.setCodes(ok: boolean?, icon: string?, used: { { code: string, icon: string } }, why: string?)
+function ShopWindow.setCodes(
+	ok: boolean?,
+	icon: string?,
+	used: { { code: string, icon: string } },
+	why: string?
+)
 	codesUsed = used
 	if ok ~= nil then
 		codeAnswer = { ok = ok, icon = icon, why = why }

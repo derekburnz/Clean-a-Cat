@@ -1707,7 +1707,12 @@ function UI.onRedeemCode(fn: (text: string) -> ())
 end
 
 -- (codes) the server's answer to a code (nil: the used list alone) and the player's used codes.
-function UI.setCodes(ok: boolean?, icon: string?, used: { { code: string, icon: string } }, why: string?)
+function UI.setCodes(
+	ok: boolean?,
+	icon: string?,
+	used: { { code: string, icon: string } },
+	why: string?
+)
 	ShopWindow.setCodes(ok, icon, used, why)
 end
 

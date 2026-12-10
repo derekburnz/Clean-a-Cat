@@ -159,7 +159,12 @@ end
 
 -- Why `code` pays nothing at `now`: "used" when this save has used it, "ended" when it is a code past its end day,
 -- else "bad". Only for an answer that paid nothing; the server alone decides it.
-function CodeRules.why(list: { [string]: Code }, used: { string }, code: string?, now: number): string
+function CodeRules.why(
+	list: { [string]: Code },
+	used: { string },
+	code: string?,
+	now: number
+): string
 	if code == nil then
 		return "bad"
 	end

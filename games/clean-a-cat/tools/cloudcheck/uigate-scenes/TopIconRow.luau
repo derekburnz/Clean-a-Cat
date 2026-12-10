@@ -57,7 +57,8 @@ return {
 		me:SetAttribute("PlusMember", nil)
 		me:SetAttribute("AchievementsOpen", nil)
 		me:SetAttribute("QuestsOpen", nil)
-		local side = h.UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.HUD.SideButtons")
+		local side =
+			h.UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.HUD.SideButtons")
 		side.setAlert("Achievements", false)
 		side.setNote("Checkin", nil)
 	end,
