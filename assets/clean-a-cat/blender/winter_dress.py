@@ -234,26 +234,16 @@ def _spa_front(b, g):
 
 
 def _awning_snow(b):
-    """Snow on the striped awning's two runs: a slab on the upper part of each, the stripes' lower ends left bare, and
-    a tongue of snow down every mint stripe. The awning comes with tier 2 (`plot._canopy`), so this is a show piece
-    with the same word in its name: it stands from tier 2 on, never over a tier 1 front that has no awning."""
-    x0, x1 = plot.ROOM_X
-    y = plot.ROOM_Y[0] - plot.WALL_T
-    cx = (plot.ENTRANCE[0] + plot.ENTRANCE[1]) / 2
-    gap = 5.8
-    rot = Matrix.Rotation(math.radians(18), 3, "X")
-    mid = Vector((0.0, y - 1.6, plot.FLOOR + 10.6))
-    k = 0
-    for a, c in ((x0 - plot.WALL_T, cx - gap), (cx + gap, x1 + plot.WALL_T)):
-        n = max(1, round((c - a) / 3.17))
-        w = (c - a) / n
-        at = mid + rot @ Vector((0.0, 0.33, 0.135 + 0.15))      # 0.03 into the thicker stripes' tops
-        b.box(((a + c) / 2, at.y, at.z), (c - a - 0.1, 2.45, 0.3), SNOW, bevel=False, rot=rot)
-        for i in range(n):
-            if k % 2:                                           # a mint stripe: 0.33 thick, its top at 0.165
-                at = mid + rot @ Vector((0.0, -1.15 - 0.05 * (i % 2), 0.14 + 0.11))
-                b.box((a + w * (i + 0.5), at.y, at.z), (w * 0.62, 0.72, 0.22), SNOW, bevel=False, rot=rot)
-            k += 1
+    """Snow on each striped awning over a window (`plot.awnings`): a slab on the cloth's upper two thirds, sunk 0.02
+    into the mint stripes and 0.01 clear of the white ones, and a cap on the white rail at the wall. The awnings come
+    with tier 2 (`plot._canopy`), so this is a show piece with the same word in its name: it stands from tier 2 on,
+    never over a tier 1 front that has no awning."""
+    for a, c, top in plot.awnings():
+        yw, rot, (ym, zm), run, _ = plot.awning_frame(top)
+        up = plot.AWNING_T[1] / 2 - 0.02 + 0.15        # the slab's middle over the cloth's middle line
+        at = Vector((0.0, ym, zm)) + rot @ Vector((0.0, run * 0.15, up))
+        b.box(((a + c) / 2, at.y, at.z), (c - a - 0.12, run * 0.66, 0.3), SNOW, bevel=False, rot=rot)
+        b.box_base(((a + c) / 2, yw - 0.13, plot.FLOOR + top + 0.18), (c - a + 0.1, 0.24, 0.16), SNOW, bevel=False)
 
 
 def build_spa_front(mat):

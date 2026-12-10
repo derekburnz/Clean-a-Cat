@@ -3303,9 +3303,9 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         12.9,
-         11.473,
-         -18.3742
+         11.425,
+         10.7829,
+         -17.9621
         ],
         "orientation": [
          [
@@ -3315,21 +3315,21 @@
          ],
          [
           0.0,
-          0.9511,
-          0.309
+          0.8829,
+          0.4695
          ],
          [
           0.0,
-          -0.309,
-          0.9511
+          -0.4695,
+          0.8829
          ]
         ]
        }
       },
       "Size": [
-       24.1,
+       21.03,
        0.3,
-       2.45
+       1.794
       ],
       "Color": [
        0.9333,
@@ -3346,9 +3346,9 @@
       "PivotOffset": {
        "CFrame": {
         "position": [
-         -12.9,
-         -16.5894,
-         13.9296
+         -11.425,
+         -17.9534,
+         10.7973
         ],
         "orientation": [
          [
@@ -3358,13 +3358,13 @@
          ],
          [
           0.0,
-          0.9511,
-          -0.309
+          0.8829,
+          -0.4695
          ],
          [
           0.0,
-          0.309,
-          0.9511
+          0.4695,
+          0.8829
          ]
         ]
        }
@@ -3381,9 +3381,9 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         20.4625,
-         10.9669,
-         -19.8185
+         11.425,
+         11.26,
+         -17.13
         ],
         "orientation": [
          [
@@ -3393,21 +3393,21 @@
          ],
          [
           0.0,
-          0.9511,
-          0.309
+          1.0,
+          0.0
          ],
          [
           0.0,
-          -0.309,
-          0.9511
+          0.0,
+          1.0
          ]
         ]
        }
       },
       "Size": [
-       1.8755,
-       0.22,
-       0.72
+       21.25,
+       0.16,
+       0.24
       ],
       "Color": [
        0.9333,
@@ -3430,9 +3430,9 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         14.4125,
-         10.9669,
-         -19.8185
+         -17.7,
+         8.3829,
+         -17.9621
         ],
         "orientation": [
          [
@@ -3442,168 +3442,21 @@
          ],
          [
           0.0,
-          0.9511,
-          0.309
+          0.8829,
+          0.4695
          ],
          [
           0.0,
-          -0.309,
-          0.9511
+          -0.4695,
+          0.8829
          ]
         ]
        }
       },
       "Size": [
-       1.8755,
-       0.22,
-       0.72
-      ],
-      "Color": [
-       0.9333,
-       0.9569,
-       0.9647
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_SpaFrontWinter_Show_Tier2_Snow_Decor",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         8.3625,
-         10.9669,
-         -19.8185
-        ],
-        "orientation": [
-         [
-          1.0,
-          0.0,
-          0.0
-         ],
-         [
-          0.0,
-          0.9511,
-          0.309
-         ],
-         [
-          0.0,
-          -0.309,
-          0.9511
-         ]
-        ]
-       }
-      },
-      "Size": [
-       1.8755,
-       0.22,
-       0.72
-      ],
-      "Color": [
-       0.9333,
-       0.9569,
-       0.9647
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_SpaFrontWinter_Show_Tier2_Snow_Decor",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         2.3125,
-         10.9669,
-         -19.8185
-        ],
-        "orientation": [
-         [
-          1.0,
-          0.0,
-          0.0
-         ],
-         [
-          0.0,
-          0.9511,
-          0.309
-         ],
-         [
-          0.0,
-          -0.309,
-          0.9511
-         ]
-        ]
-       }
-      },
-      "Size": [
-       1.8755,
-       0.22,
-       0.72
-      ],
-      "Color": [
-       0.9333,
-       0.9569,
-       0.9647
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_SpaFrontWinter_Show_Tier2_Snow_Decor",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         -17.9,
-         11.473,
-         -18.3742
-        ],
-        "orientation": [
-         [
-          1.0,
-          0.0,
-          0.0
-         ],
-         [
-          0.0,
-          0.9511,
-          0.309
-         ],
-         [
-          0.0,
-          -0.309,
-          0.9511
-         ]
-        ]
-       }
-      },
-      "Size": [
-       14.1,
+       11.28,
        0.3,
-       2.45
+       1.794
       ],
       "Color": [
        0.9333,
@@ -3626,9 +3479,9 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         -16.125,
-         10.9669,
-         -19.8185
+         -17.7,
+         8.86,
+         -17.13
         ],
         "orientation": [
          [
@@ -3638,70 +3491,21 @@
          ],
          [
           0.0,
-          0.9511,
-          0.309
-         ],
-         [
-          0.0,
-          -0.309,
-          0.9511
-         ]
-        ]
-       }
-      },
-      "Size": [
-       2.201,
-       0.22,
-       0.72
-      ],
-      "Color": [
-       0.9333,
-       0.9569,
-       0.9647
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_SpaFrontWinter_Show_Tier2_Snow_Decor",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         -23.225,
-         10.9669,
-         -19.8185
-        ],
-        "orientation": [
-         [
           1.0,
-          0.0,
           0.0
          ],
          [
           0.0,
-          0.9511,
-          0.309
-         ],
-         [
           0.0,
-          -0.309,
-          0.9511
+          1.0
          ]
         ]
        }
       },
       "Size": [
-       2.201,
-       0.22,
-       0.72
+       11.5,
+       0.16,
+       0.24
       ],
       "Color": [
        0.9333,
