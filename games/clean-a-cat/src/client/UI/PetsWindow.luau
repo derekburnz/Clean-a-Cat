@@ -168,6 +168,9 @@ local function openNow(): boolean
 end
 local CRATE_TOP, CRATE_BOTTOM = Color3.fromHex("7BE85A"), Color3.fromHex("3DBF3F") -- the shared green button
 local CRATES_H = 56 -- design px: the crates row
+-- (issue 2861) design px the crates card keeps clear at each side of its column, centred: flush on the column's left
+-- its outline sat 2 px inside the window's on a Galaxy A06
+local CRATES_INSET = 6
 local CRATE_BANG_FLAG = "crateBang" -- (issue 2607) the crates row's red "!" and the Cats button's
 local FACES_FLAG = "petFaces"
 local ASLEEP = Color3.fromHex("DDEBFF") -- the hotel window's asleep blue
@@ -1023,7 +1026,7 @@ function PetsWindow.redraw()
 		Icons.draw(crateIcon, p.cratePic)
 	end
 	local cratesH = math.max(CRATES_H, math.ceil(44 / scale) + 10) -- Look inside stays a 44 real px tap
-	p.crates.Size = UDim2.new(1, -8, 0, cratesH)
+	p.crates.Size = UDim2.new(1, -2 * CRATES_INSET, 0, cratesH)
 	p.cratesLine.TextSize = s.say
 	p.cratesLine.Text = CrateViewRules.cratesLine(crateCount)
 	p.cratesButton.TextSize = s.say
@@ -1224,7 +1227,8 @@ function PetsWindow.build(root: Instance): Frame
 	local left = frame("Own", row)
 	left.LayoutOrder = 1
 	left.AutomaticSize = Enum.AutomaticSize.Y
-	list(left, false, 8)
+	-- (issue 2861) centred, so the crates card's inset is even each side; every other row is the column's width
+	list(left, false, 8).HorizontalAlignment = Enum.HorizontalAlignment.Center
 	local leftHead, leftTitle, leftNote = heading(left, "Your pets", LEFT_NOTE)
 	-- (crateMenu, issue 1518) the crates row: crate picture, "2 crates to open" and Look inside
 	local crates = frame("Crates", left)
