@@ -34,4 +34,3 @@ splitShowHow     # the split test of washShowHow
 coinOffer        # the launch coin offer waits for its 10 Robux price to be set on dev (Design spec on issue 1807; Derek sets store prices)
 christmasEvent   # Winter Bells waits until Review-QA passes its HUD and booth (issue 2051) and Jingle is a pet kind givePet takes
 eventGachaRobux  # Robux snow globe rolls (issue 2194) stay off until Review-QA passes the PolicyService gate and Derek says yes; the products are not made yet
-inkPlugs         # letter hole plugs (issue 2715) stay off on dev until the full UI gate in dev state passes with them on (it ran out of memory / time, PR 2746)
