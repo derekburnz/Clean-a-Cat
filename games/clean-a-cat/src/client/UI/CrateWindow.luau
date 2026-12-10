@@ -381,8 +381,9 @@ local function drawRow(
 		-- (issue 2838) the pill's word stays inside its pill, shrinking a little where Studio draws it wider than
 		-- measured, and the pill's line is as tall as the pill (chipFit makes it taller than s.chip), so neither runs
 		-- over the boost's words
-		local label = rarityChip:FindFirstChild("Text")
-		if label and label:IsA("TextLabel") then
+		local found = rarityChip:FindFirstChild("Text")
+		if found and found:IsA("TextLabel") then
+			local label = found :: TextLabel
 			label.Size = UDim2.new(1, -2 * PILL_INSET, 1, 0)
 			Kit.shrinkToFit(label, label.TextSize)
 			label.TextTruncate = Enum.TextTruncate.None
