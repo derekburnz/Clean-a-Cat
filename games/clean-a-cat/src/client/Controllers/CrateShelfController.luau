@@ -7,10 +7,14 @@
 -- an empty Bubble Crate) opens the crate window on that kind (CrateWindowController.show), with every pet's chance and,
 -- where PolicyService allows paid random items, the buy rows beside them. Client only; behind crateShelf, pets and
 -- crateWindow.
+-- (snowCrate, issue 2674) The Snow Crate's card shows while its switch is on and the Workspace's ChristmasOn says a
+-- winter event runs (faded with its bells price when none is held), and after the event only while one is held.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local ChristmasRules = require(Shared:WaitForChild("ChristmasRules"))
 local CrateRules = require(Shared:WaitForChild("CrateRules"))
 local CrateShelfRules = require(Shared:WaitForChild("CrateShelfRules"))
 local CrateViewRules = require(Shared:WaitForChild("CrateViewRules"))
@@ -64,7 +68,15 @@ local function cards(): { CrateShelfRules.Card }
 			luck[kind] = left
 		end
 	end
-	return CrateShelfRules.cards({ counts = counts, owned = owned, luck = luck, canBuy = canBuy() })
+	local snowEvent = LiveFlags.isOn(CrateRules.SNOW_FLAG)
+		and Workspace:GetAttribute(ChristmasRules.ON_ATTRIBUTE) == true
+	return CrateShelfRules.cards({
+		counts = counts,
+		owned = owned,
+		luck = luck,
+		canBuy = canBuy(),
+		snowEvent = snowEvent,
+	})
 end
 
 local function refresh()
@@ -139,11 +151,13 @@ function CrateShelfController.Start()
 			CrateRules.KINDS_FLAG,
 			CrateRules.PICS_FLAG,
 			CrateRules.SHOP_FLAG,
+			CrateRules.SNOW_FLAG,
 		}
 	do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
 			:Connect(refresh)
 	end
+	Workspace:GetAttributeChangedSignal(ChristmasRules.ON_ATTRIBUTE):Connect(refresh)
 	for _, key in CrateRules.SHOP_KEYS do
 		ReplicatedStorage:GetAttributeChangedSignal(Products.PRICE_PREFIX .. key):Connect(refresh)
 	end

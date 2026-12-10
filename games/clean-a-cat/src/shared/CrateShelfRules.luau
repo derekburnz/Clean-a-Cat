@@ -7,6 +7,7 @@
 -- Open and its odds one tap away. A kind the player holds none of still shows (faded, with where it comes from) so
 -- the crates on offer are seen; the Gift and Star crates only while held. The cards keep one order, so a child learns
 -- where each crate sits. Pure, so tests/specs/CrateShelfRules.spec.luau covers it; client only, nothing saved.
+local ChristmasRules = require(script.Parent:WaitForChild("ChristmasRules"))
 local CrateRules = require(script.Parent:WaitForChild("CrateRules"))
 
 local CrateShelfRules = {}
@@ -18,10 +19,12 @@ CrateShelfRules.BADGE = "Crate"
 
 -- Every card's place, left to right: the crates anyone gets first, then the rarer gifts.
 -- (goldCrates, issue 2628) the gold crates sit after the plain ones, while held.
+-- (snowCrate, issue 2674) the Snow Crate after Royal: while a winter event runs, and after it while held.
 CrateShelfRules.ORDER = table.freeze({
 	"normal",
 	"garden",
 	"good",
+	"snow",
 	"goldBubble",
 	"goldGarden",
 	"goldRoyal",
@@ -41,6 +44,8 @@ CrateShelfRules.COLOURS = table.freeze({
 	goldBubble = table.freeze({ top = Color3.fromHex("FFE066"), bottom = Color3.fromHex("D99A00") }),
 	goldGarden = table.freeze({ top = Color3.fromHex("FFE066"), bottom = Color3.fromHex("D99A00") }),
 	goldRoyal = table.freeze({ top = Color3.fromHex("FFE066"), bottom = Color3.fromHex("D99A00") }),
+	-- (snowCrate) snow white with an ice blue edge, apart from the Bubble Crate's sky blue
+	snow = table.freeze({ top = Color3.fromHex("C9ECFF"), bottom = Color3.fromHex("7CC6EE") }),
 }) :: { [string]: { top: Color3, bottom: Color3 } }
 
 -- What a crate's pets do, as a picture (UI/HUD/Icons, the same ones BonusPicRules uses) and the fewest words.
@@ -48,6 +53,7 @@ CrateShelfRules.DOES = table.freeze({
 	tips = table.freeze({ icon = "Coins", text = "More tips" }),
 	speed = table.freeze({ icon = "ShopGoldenSponge", text = "Quick wash" }),
 	luck = table.freeze({ icon = "Sparkle", text = "Rarer cats" }),
+	bells = table.freeze({ icon = "WinterBell", text = "More bells" }), -- (snowCrate) the Snow pets
 }) :: { [string]: { icon: string, text: string } }
 
 -- Where a crate comes from, for a card with none held: a picture and a few words.
@@ -60,6 +66,8 @@ CrateShelfRules.FROM = table.freeze({
 	goldBubble = table.freeze({ icon = "Crown", text = "Trophies tier 10" }),
 	goldGarden = table.freeze({ icon = "Crown", text = "Trophies tier 15" }),
 	goldRoyal = table.freeze({ icon = "Crown", text = "Trophies tier 20" }),
+	-- (snowCrate) its price at the Event Booth: a bell and the number, no words needed
+	snow = table.freeze({ icon = "WinterBell", text = tostring(ChristmasRules.SNOW_PRICE) }),
 }) :: { [string]: { icon: string, text: string } }
 
 export type Pet = { pet: string, rarity: string, owned: boolean }
@@ -70,7 +78,7 @@ export type Card = {
 	count: number, -- held
 	top: Color3,
 	bottom: Color3,
-	does: string, -- a DOES key: "tips", "speed" or "luck"
+	does: string, -- a DOES key: "tips", "speed", "luck" or "bells"
 	doesIcon: string,
 	doesText: string,
 	fromIcon: string,
@@ -90,12 +98,17 @@ export type Inputs = {
 	canBuy: boolean?, -- the Robux rows would show on the crate window (CrateRules.SHOP_KIND)
 	types: boolean?, -- crateTypes (tests; LiveFlags when nil)
 	kinds: boolean?, -- crateKinds (tests; LiveFlags when nil)
+	snowEvent: boolean?, -- (snowCrate) the switch on and a winter event running: the Snow Crate shows with none held
 	isOn: ((flag: string) -> boolean)?, -- for the picture (cratePics); LiveFlags when nil
 }
 
--- What crate `kind`'s pets do: "speed" or "luck" when its pets have that power (CrateRules.POWERS), else "tips".
+-- What crate `kind`'s pets do: "speed" or "luck" when its pets have that power (CrateRules.POWERS), "bells" for the
+-- Snow pets (snowCrate), else "tips".
 function CrateShelfRules.does(kind: string, types: boolean?, kinds: boolean?): string
 	for _, entry in CrateRules.odds(kind, types, kinds) do
+		if CrateRules.isBellsPet(entry.pet) then
+			return "bells"
+		end
 		local power = CrateRules.POWERS[entry.pet]
 		if power ~= nil and CrateShelfRules.DOES[power] ~= nil then
 			return power
@@ -124,16 +137,26 @@ function CrateShelfRules.rareChance(kind: string, types: boolean?, kinds: boolea
 	return sum
 end
 
+-- The same chance as words, "12%", for a row elsewhere (the booth's Snow Crate row, snowCrate).
+function CrateShelfRules.rareText(kind: string, types: boolean?, kinds: boolean?): string
+	return percentText(CrateShelfRules.rareChance(kind, types, kinds))
+end
+
 -- Whether crate `kind` gets a card: the Bubble Crate always; the Garden and Royal Crates while they are crate kinds
 -- (crateKinds) or held; any other kind only while held.
+-- (snowCrate) The Snow Crate while `snowEvent` (its switch on and a winter event running), faded with its price.
 function CrateShelfRules.shows(
 	kind: string,
 	count: number,
 	types: boolean?,
-	kinds: boolean?
+	kinds: boolean?,
+	snowEvent: boolean?
 ): boolean
 	if count > 0 or kind == CrateRules.SHOP_KIND then
 		return true
+	end
+	if kind == CrateRules.SNOW_KIND then
+		return snowEvent == true
 	end
 	if kind == CrateRules.GARDEN_KIND or kind == CrateRules.ROYAL_KIND then
 		return CrateRules.kindsOn(kinds, types)
@@ -156,7 +179,7 @@ function CrateShelfRules.cards(inputs: Inputs): { Card }
 	local out: { Card } = {}
 	for _, kind in CrateShelfRules.ORDER do
 		local count = math.max(0, math.floor(inputs.counts[kind] or 0))
-		if not CrateShelfRules.shows(kind, count, types, kinds) then
+		if not CrateShelfRules.shows(kind, count, types, kinds, inputs.snowEvent) then
 			continue
 		end
 		local pets: { Pet } = {}

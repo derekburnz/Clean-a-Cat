@@ -828,6 +828,15 @@ function UI.onBellPresent(fn: (id: string) -> ())
 	require(script:WaitForChild("EventBoothWindow")).onPresent(fn)
 end
 
+-- (snowCrate, issue 2674) fn() on a confirmed Snow Crate buy at the booth, fn() on its odds button.
+function UI.onSnowBuy(fn: () -> ())
+	require(script:WaitForChild("EventBoothWindow")).onSnowBuy(fn)
+end
+
+function UI.onSnowOdds(fn: () -> ())
+	require(script:WaitForChild("EventBoothWindow")).onSnowOdds(fn)
+end
+
 -- (eventGacha, issue 2194) The snow globe rolls: whether they are open (the switch, the event running and the server's
 -- state) and the window's state (a GachaWindow.State). The window closes by itself when they stop.
 function UI.setGacha(open: boolean, globe: any)
