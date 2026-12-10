@@ -38,8 +38,7 @@ local function turnOn(name)
 	h.flag(name, true)
 end
 
--- acrossOnly: only the row's left edge counts (the narrower window first: issue 2852 has the first-open height)
-local function still(steps, acrossOnly)
+local function still(steps)
 	for _, name in { "windowFit", "windowCentre", "windowBig", "tabRowStill", "tabRowWide" } do
 		turnOn(name)
 	end
@@ -58,11 +57,8 @@ local function still(steps, acrossOnly)
 		table.insert(seen, { what = step.open or step.tab, y = y, height = height, x = x })
 	end
 	for _, s in seen do
-		local moved = (not acrossOnly and math.abs(s.y - seen[1].y) > 0.5)
-			or math.abs(s.x - seen[1].x) > 0.5
-		local grew = not acrossOnly
-			and steps[1].tab ~= nil
-			and math.abs(s.height - seen[1].height) > 0.5
+		local moved = math.abs(s.y - seen[1].y) > 0.5 or math.abs(s.x - seen[1].x) > 0.5
+		local grew = steps[#steps].tab ~= nil and math.abs(s.height - seen[1].height) > 0.5
 		if moved or grew then
 			local parts = {}
 			for _, t in seen do
@@ -198,11 +194,12 @@ return {
 			end,
 		},
 		{
-			-- (tabRowWide) the narrower window first: its card takes the group's width before the wider one opens
+			-- (tabRowWide) the narrower and shorter window first: its card takes the group's width before the wider one
+			-- opens, and (issue 2852) hangs where the taller one fits
 			"TabRowStillProfileFirst",
 			function()
 				h.hud(true)
-				still({ { open = "Profile" }, { open = "Settings" }, { open = "Profile" } }, true)
+				still({ { open = "Profile" }, { open = "Settings" }, { open = "Profile" } })
 			end,
 		},
 		{
@@ -212,7 +209,37 @@ return {
 				local player = game:GetService("Players").LocalPlayer
 				player:SetAttribute("GiftLit", true)
 				player:SetAttribute("GiftClaimed", false)
-				still({ { open = "Gift" }, { open = "PlayGifts" }, { open = "Gift" } }, true)
+				still({ { open = "Gift" }, { open = "PlayGifts" }, { open = "Gift" } })
+			end,
+		},
+		{
+			-- (hudDeclutter) Looks is a tab of Pets; Pets first, then back and forth (issue 2852)
+			"TabRowStillPets",
+			function()
+				h.hud(true)
+				turnOn("petsIcon")
+				turnOn("topIconRow")
+				turnOn("hudDeclutter")
+				still({
+					{ open = "Pets" },
+					{ open = "Cosmetics" },
+					{ open = "Pets" },
+					{ open = "Cosmetics" },
+				})
+			end,
+		},
+		{
+			-- (issue 2852) the first tab tap after Quests opens, with no tap before it
+			"TabRowStillQuestsFirstTap",
+			function()
+				h.hud(true)
+				openQuests()
+				still({
+					{ open = "Quests" },
+					{ tab = "week" },
+					{ tab = "awards" },
+					{ tab = "today" },
+				})
 			end,
 		},
 		{
