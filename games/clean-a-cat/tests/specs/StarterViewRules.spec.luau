@@ -39,7 +39,7 @@ return function()
 				expect(table.find(names, "SecondBuilder")).never.to.equal(nil)
 				local total, percent = StarterViewRules.saving(items, 199)
 				expect(total).to.equal(598)
-				expect(percent).to.equal(66)
+				expect(percent).to.equal(65) -- 66.7, down to a multiple of 5 (issue 2863)
 			end
 		)
 
@@ -74,10 +74,10 @@ return function()
 			expect(StarterViewRules.buyText(299)).to.equal("299 Robux · Get pack")
 		end)
 
-		it("rounds the saving down at Derek's 199 price (63.6 shows as 63)", function()
+		it("rounds the saving down at Derek's 199 price (63.6 shows as 60, issue 2863)", function()
 			local total, percent = StarterViewRules.saving(StarterViewRules.items(price), 199)
 			expect(total).to.equal(547)
-			expect(percent).to.equal(63)
+			expect(percent).to.equal(60)
 		end)
 
 		it("hides the saving when a price is missing or nothing is saved", function()

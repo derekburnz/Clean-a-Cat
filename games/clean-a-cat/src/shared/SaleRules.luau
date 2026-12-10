@@ -82,13 +82,20 @@ function SaleRules.salePriceOf(key: string, regular: number): number
 	return if picked ~= nil then picked else SaleRules.salePrice(regular)
 end
 
--- The sale tag's words for a card struck at `was` that Roblox sells at `live`: the real saving in whole percent,
--- rounded down so it is never more than the truth ("80% off"), or nil when nothing is saved.
+-- A saving percent as the shop shows it: rounded down to a multiple of 5, so it reads simply and is never more
+-- than the truth (issue 2863, Derek 2026-12-10: "round savings like 62% to the nearest 5 like save 60%"). 0 for
+-- under 5, and a caller shows no tag for 0.
+function SaleRules.shownPercent(percent: number): number
+	return math.max(0, math.floor(percent) // 5 * 5)
+end
+
+-- The sale tag's words for a card struck at `was` that Roblox sells at `live`: the real saving in percent, rounded
+-- down to a multiple of 5 so it is never more than the truth ("80% off"), or nil when it shows under 5.
 function SaleRules.offWords(was: number?, live: number?): string?
 	if was == nil or live == nil or was <= 0 or live <= 0 or live >= was then
 		return nil
 	end
-	local percent = math.floor((was - live) * 100 / was)
+	local percent = SaleRules.shownPercent((was - live) * 100 / was)
 	return if percent > 0 then `{percent}% off` else nil
 end
 
