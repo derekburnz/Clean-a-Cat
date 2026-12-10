@@ -153,11 +153,10 @@ local function onRequest(player: Player)
 		return
 	end
 	-- never a second sale: a part owned (a reset keeps the passes) opens no prompt, whatever the offer shows
-	if
-		StarterRules.ownsAny(function(key: string): boolean
-			return ownsPass(player, save, key)
-		end, StarterRules.contents(LiveFlags.isOn))
-	then
+	local function owns(key: string): boolean
+		return ownsPass(player, save, key)
+	end
+	if StarterRules.ownsAny(owns, StarterRules.contents(LiveFlags.isOn)) then
 		NetService.notice(player, StarterRules.OWNED_TEXT)
 		return
 	end

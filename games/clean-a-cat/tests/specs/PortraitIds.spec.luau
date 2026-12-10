@@ -9,8 +9,7 @@ return function()
 	local CrateRules = require(Shared:WaitForChild("CrateRules")) :: any
 	local Client =
 		game:GetService("StarterPlayer"):WaitForChild("StarterPlayerScripts"):WaitForChild("Client")
-	local IMAGES =
-		require(Client:WaitForChild("UI"):WaitForChild("PortraitIds")) :: { [string]: string }
+	local IMAGES = require(Client:WaitForChild("UI"):WaitForChild("PortraitIds")) :: { [string]: string }
 
 	local function hasId(key: string): boolean
 		local id = IMAGES[key]
@@ -19,9 +18,7 @@ return function()
 
 	local function cats(): { string }
 		local list: { string } = {}
-		for _, roster in
-			{ CatRules.ROSTER, CatRules.MORE_ROSTER, CatRules.NEW_ROSTER, CatRules.VARIANT_ROSTER }
-		do
+		for _, roster in { CatRules.ROSTER, CatRules.MORE_ROSTER, CatRules.NEW_ROSTER, CatRules.VARIANT_ROSTER } do
 			for _, names in roster do
 				for _, name in names do
 					table.insert(list, name)
@@ -73,20 +70,17 @@ return function()
 			end
 			expect(table.concat(missing, ", ")).to.equal("")
 		end)
-		it(
-			"has a dirt level 1 to 4 portrait id for every cat (the counter bubble shows the cat as dirty as it is)",
-			function()
-				local missing: { string } = {}
-				for _, name in cats() do
-					for level = 1, 4 do
-						if not hasId(`{name}_Dirty{level}`) then
-							table.insert(missing, `{name}_Dirty{level}`)
-						end
+		it("has a dirt level 1 to 4 portrait id for every cat (the counter bubble shows the cat as dirty as it is)", function()
+			local missing: { string } = {}
+			for _, name in cats() do
+				for level = 1, 4 do
+					if not hasId(`{name}_Dirty{level}`) then
+						table.insert(missing, `{name}_Dirty{level}`)
 					end
 				end
-				expect(table.concat(missing, ", ")).to.equal("")
 			end
-		)
+			expect(table.concat(missing, ", ")).to.equal("")
+		end)
 		it("has a portrait id for every pet", function()
 			local list = pets()
 			expect(#list > 30).to.equal(true)
