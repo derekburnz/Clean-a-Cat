@@ -922,8 +922,8 @@ local function entryButton(
 			card.was = entry.each
 		end
 		local button = priceButton(card, parent, height, textSize, room)
-		local label = button:FindFirstChild("Label")
-		if entry.filler and label and label:IsA("TextLabel") then
+		local label = button:FindFirstChild("Label") :: TextLabel?
+		if entry.filler and label then
 			-- (featuredFull) an owned card keeping Featured full: a tick and "Owned" under the item, never a buy
 			label.Text = StoreTabRules.FILLER_WORD
 			button:SetAttribute("Says", `{entry.name}, owned`)
