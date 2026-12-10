@@ -1,0 +1,1 @@
+- `settingsDropdowns` (issue 2716): needs `settingsCard` (and `hudQuick` with `hudSize` for the HUD size row, `musicPlayer` for the Songs row). HUD size and Songs in Settings as dropdowns with text options. Client only, no remote or save field. Derek OKed live (2026-12-09) once it is checked on dev on a phone and a PC.
