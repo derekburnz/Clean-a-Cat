@@ -51,8 +51,8 @@ local function still(steps)
 		end
 		h.UIShim.advance(1)
 		local y, height, x = band(step.open or "Quests")
-		if y == nil then
-			return -- this size or state has no such window
+		if y == nil or (x < 0 and step.tab == nil) then
+			return -- this size or state has no such window, or no tab row in its band (hudQuick off)
 		end
 		table.insert(seen, { what = step.open or step.tab, y = y, height = height, x = x })
 	end
