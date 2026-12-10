@@ -427,6 +427,14 @@ function EffectsController.Start()
 			return LiveFlags.isOn(HotelRoll.FLAG)
 		end)
 	end
+	-- (switch glassDoors, issue 2776) the spa front's glass doors slide open for whoever comes near
+	do
+		local GlassDoors =
+			require(script.Parent.Parent:WaitForChild("Effects"):WaitForChild("GlassDoors")) :: any
+		GlassDoors.start(function(): boolean
+			return LiveFlags.isOn(GlassDoors.FLAG)
+		end)
+	end
 	-- (switches tubLookFx and hotelPetZ, issues 1864 and 2001) a puff on a tub upgrade, Z's over hotel pets
 	do
 		local LaunchFx =

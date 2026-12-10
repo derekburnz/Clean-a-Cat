@@ -75,6 +75,7 @@ import palette  # noqa: E402
 import plot  # noqa: E402
 import props  # noqa: E402
 import spa_counter  # noqa: E402
+import glass_doors  # noqa: E402
 import spa_props  # noqa: E402
 import spa_staff  # noqa: E402
 import npc_builder  # noqa: E402
@@ -99,7 +100,7 @@ def all_assets():
                    burrs, busy_spa, opening, loaf, backdrop, boards, foam_puffs, crates, townsfolk, spa_staff,
                    worker_stations, pets, gift, town_gift, garden, npc_builder, wash_room, backdoor, hotel, builds, outfits, themes, town, town_props, xmas,
                    advent, codes_stand, group_stand, leaderboards, feedback_stand, ideas_board, sign_decor, spa_counter,
-                   winter_dress):                # last: a dress reads the Part model of the stall it lies on
+                   glass_doors, winter_dress):                # last: a dress reads the Part model of the stall it lies on
         for name, (fn, budget) in module.ASSETS.items():
             out[name] = (fn, budget, module.__name__)
     return out
@@ -200,7 +201,8 @@ def main():
         for maker in (tools, plot, spa_props, customers, build_props, street, busy_spa, opening, backdrop,
                       boards, crates, townsfolk, vip, spa_staff, worker_stations, pets, gift, town_gift,
                       garden, npc_builder, backdoor, hotel, builds, outfits, themes, town, town_props, xmas, advent,
-                      codes_stand, group_stand, leaderboards, feedback_stand, ideas_board, sign_decor, spa_counter, winter_dress):
+                      codes_stand, group_stand, leaderboards, feedback_stand, ideas_board, sign_decor, spa_counter, glass_doors,
+                      winter_dress):
             if name in maker.EXTRAS:
                 extra = maker.EXTRAS[name]()
         if dnest or dattrs:                           # a dirty cat: blobs and tangles ride their piece (dirt.py)
