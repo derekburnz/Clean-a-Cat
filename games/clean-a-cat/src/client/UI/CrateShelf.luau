@@ -103,7 +103,6 @@ local function topHeight(s: Sizes, lines: number): number
 	return math.max(s.pic, lines * s.does + (lines - 1) * 2)
 end
 
-
 -- The count pill's size in design px for the band (wide enough for the words and their outline with room each side,
 -- the UI gate's pillfit; with textInk the words on this pale pill get a thicker outline and the pill grows by it).
 local function pillSize(says: string, s: Sizes): (number, number, number)

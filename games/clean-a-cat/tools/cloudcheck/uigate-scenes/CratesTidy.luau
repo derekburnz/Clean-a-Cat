@@ -46,7 +46,14 @@ return {
 			"CratesTidyPetsNoRow",
 			function()
 				for _, name in
-					{ "petsWindow", "petLines", "petSingles", "petBreakdown", "petPerks", "crateMenu" }
+					{
+						"petsWindow",
+						"petLines",
+						"petSingles",
+						"petBreakdown",
+						"petPerks",
+						"crateMenu",
+					}
 				do
 					h.flag(name, true)
 				end

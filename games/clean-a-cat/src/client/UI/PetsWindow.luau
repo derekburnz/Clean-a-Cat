@@ -998,7 +998,9 @@ function PetsWindow.redraw()
 		and (
 			if crateCount > 0
 				then LiveFlags.isOn(CrateViewRules.MENU_FLAG)
-				else LiveFlags.isOn(CrateViewRules.BUY_FLAG) and not LiveFlags.isOn(CRATE_ROW_HELD_FLAG)
+				else LiveFlags.isOn(CrateViewRules.BUY_FLAG) and not LiveFlags.isOn(
+					CRATE_ROW_HELD_FLAG
+				)
 		)
 	p.crates.Visible = cratesOn
 	-- (crateBang, issue 2607) a red "!" on the crate while one waits; gone once every crate is opened
