@@ -54,6 +54,13 @@ local row: Frame? = nil -- the tabs now, in the open window's band
 local openFn: ((window: string) -> ())? = nil
 local waitingFn: ((window: string) -> boolean)? = nil
 local watching: { RBXScriptConnection } = {} -- the open window's Visible, X and title, while the row shows
+-- (tabRowWide, issue 2837) where across the screen the X stood for each row of this open, and how many times the row
+-- was laid again: laying the pills out moved the X, whose watcher laid them out again, in a
+-- loop ("Maximum event re-entrancy depth exceeded" at the watcher)
+local WIDE_FLAG = "tabRowWide"
+local AGAIN_MAX = 3
+local laidFor: { number } = {}
+local laidAgain = 0
 
 function WindowTabs.add(lead: string, window: string, icon: string, shown: () -> boolean)
 	local group = groups[lead]
@@ -351,6 +358,8 @@ end
 -- (windowTabRow) the tabs in the band in the title's place: the lit pill names the window, so the title hides while
 -- they show, and the window grows no taller. Pills with words when they fit before the coins and the X, else the
 -- pictures alone with a gap between them.
+local showAgain: (window: string, frame: GuiObject) -> ()
+
 local function rowShow(
 	window: string,
 	tabs: { Tab },
@@ -434,7 +443,33 @@ local function rowShow(
 		end)
 	)
 	-- a window can fit its width after it opened (issue 2636): the X moved, so the pills are laid out again
-	if close and close:IsA("GuiObject") then
+	if close and close:IsA("GuiObject") and LiveFlags.isOn(WIDE_FLAG) then
+		-- (tabRowWide) only when the X stands somewhere across the screen no row of this open was laid out for (a
+		-- window's scale also sizes the pills, so a scale change counts), and at most AGAIN_MAX times per open
+		local closeBox = close :: GuiObject
+		table.insert(laidFor, closeBox.AbsolutePosition.X)
+		local pending = false
+		table.insert(
+			watching,
+			closeBox:GetPropertyChangedSignal("AbsolutePosition"):Connect(function()
+				if pending or not frame.Visible or laidAgain >= AGAIN_MAX then
+					return
+				end
+				local now = closeBox.AbsolutePosition.X
+				local last = laidFor[#laidFor]
+				if last and math.abs(now - last) <= 1 then
+					return
+				end
+				pending = true
+				laidAgain += 1
+				task.defer(function()
+					if frame.Visible then
+						showAgain(window, frame)
+					end
+				end)
+			end)
+		)
+	elseif close and close:IsA("GuiObject") then
 		local closeBox = close :: GuiObject
 		local at = closeBox.AbsolutePosition.X
 		table.insert(
@@ -449,6 +484,13 @@ local function rowShow(
 end
 
 function WindowTabs.show(window: string, frame: GuiObject)
+	-- a window opened: a fresh count of rows laid again (tabRowWide)
+	table.clear(laidFor)
+	laidAgain = 0
+	showAgain(window, frame)
+end
+
+function showAgain(window: string, frame: GuiObject)
 	hide()
 	if not LiveFlags.isOn(WindowTabs.FLAG) then
 		return
