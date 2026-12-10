@@ -360,10 +360,7 @@ return function()
 
 		it("puts what is for sale before owned fillers", function()
 			local list = StoreTabRules.featuredLook(
-				input(
-					{ DoubleCoins = true, SecondBuilder = true, Lou = true, SecondPetSlot = true },
-					true
-				)
+				input({ DoubleCoins = true, SecondBuilder = true, Lou = true, SecondPetSlot = true }, true)
 			)
 			expect(#list).to.equal(StoreTabRules.FEATURED_MOST)
 			expect(list[1].key).to.equal("GoldenSponge")
