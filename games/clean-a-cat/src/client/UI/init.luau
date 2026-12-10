@@ -740,6 +740,10 @@ function UI.init()
 	end
 
 	hud.Parent = playerGui
+	-- (cameraMode, issue 2777) the Settings switch that hides every piece of UI for recording; its gear opens Settings
+	require(script:WaitForChild("CameraMode")).start(playerGui, windows, function()
+		UI.open("Settings")
+	end)
 end
 
 -- Shows or hides the Walk button (ScrubController.walkChanged); UI.onWalk(fn) runs fn when it is pressed.

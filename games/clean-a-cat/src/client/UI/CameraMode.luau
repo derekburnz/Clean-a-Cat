@@ -1,0 +1,431 @@
+--!strict
+-- CameraMode: the Settings switch "Camera mode" for recording videos (switch cameraMode, issue 2777). Derek,
+-- 2026-12-10: "Make sure no bloated ui on screen maybe add a camera mode to settings that when toggled on hides all ui
+-- other then settings etc good for videos."
+--
+-- While it is on, on this device only:
+--   * every ScreenGui under the PlayerGui is off (the HUD, the top row, pills, toasts, pointers, the wash bars), except
+--     the screen effects that belong in a shot (KEEP_SCREENS: the photo flash, the bubble wipe, the pet reveal, the
+--     town travel fade, the loading screen), Roblox's own Freecam and the phone's thumbstick;
+--   * every BillboardGui in the world is off (name and heart bars, labels, prompt pills, bubbles), except the sleepy Zzz
+--     over cats and pets (KEEP_BOARDS); SurfaceGuis stay, they are the signs and boards of the world;
+--   * every name tag over a Humanoid (players, customers, helpers) is off;
+--   * Roblox's own UI (chat window, player list, backpack, emotes) and the chat bubbles are off;
+--   * other players' avatars are hidden, so a busy server does not crowd the shot;
+--   * one small dark gear stays at the top right, where Settings' gear sits: a tap opens Settings, where the switch
+--     turns camera mode off. Any window that opens (Settings, or a board's window from its prompt) still shows: it is
+--     moved into this module's own layer while it is open and back when it closes or camera mode ends.
+-- Everything gets back what it had, or what its owner set on it meanwhile: an Enabled set to true while camera mode is
+-- on is remembered and put back. Nothing is saved: every join starts with camera mode off. Client only and cosmetic:
+-- nothing is sent, and nothing is destroyed.
+--
+--   CameraMode.FLAG                       the switch key
+--   CameraMode.start(playerGui, windows, openSettings)   once from UI.init: the window layers by name, and what the gear
+--                                         does (opens Settings)
+--   CameraMode.set(on) / CameraMode.isOn()
+--   CameraMode.onChanged(fn)              fn(on) after each change (the Settings row redraws)
+local GuiService = game:GetService("GuiService")
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local StarterGui = game:GetService("StarterGui")
+local TextChatService = game:GetService("TextChatService")
+local Workspace = game:GetService("Workspace")
+
+local LiveFlags = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LiveFlags"))
+
+local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
+local Kit = require(script.Parent:WaitForChild("Kit"))
+
+local CameraMode = {}
+
+CameraMode.FLAG = "cameraMode"
+
+local HOLDER_NAME = "CleanACat_CameraMode" -- the open windows' layer while camera mode is on
+local GEAR_NAME = "CleanACat_CameraGear"
+local KEEP_SCREENS: { [string]: boolean } = {
+	[HOLDER_NAME] = true,
+	[GEAR_NAME] = true,
+	CleanACat_Fx_PhotoFlash = true, -- Effects/PhotoFx: the photo's flash
+	CleanACat_Fx_BubbleWipe = true, -- Effects/BubbleWipe: into and out of the wash screen
+	CleanACat_Fx_Reveal = true, -- Effects/RevealFx: the pet reveal's blur and confetti
+	TownTravelFade = true, -- TownMapController: the fade of a town trip
+	LoadingScreenBack = true,
+	LoadingScreenFront = true,
+	PreloadWarm = true, -- UI/Preload: never on screen
+	Freecam = true, -- Roblox's own free camera, for the owner's smooth shots
+	TouchGui = true, -- Roblox's thumbstick and jump button: a phone could not move without them
+}
+local KEEP_BOARDS: { [string]: boolean } = {
+	CleanACat_Fx_Zzz = true, -- Effects/CatMotion: a sleepy cat
+	CleanACat_PetZzz = true, -- Effects/LaunchFx: a sleepy pet
+}
+local CORE_TYPES = {
+	Enum.CoreGuiType.Chat,
+	Enum.CoreGuiType.PlayerList,
+	Enum.CoreGuiType.Backpack,
+	Enum.CoreGuiType.EmotesMenu,
+	Enum.CoreGuiType.Health,
+}
+local GEAR = 44 -- px: the gear's side, the tap size
+local GEAR_GAP = 12 -- px from the right edge of Roblox's top bar row
+
+local on = false
+local started = false
+local playerGui: PlayerGui? = nil
+local windowLayers: { [string]: Frame } = {}
+local open: (() -> ())? = nil
+local listeners: { (boolean) -> () } = {}
+
+local holder: ScreenGui? = nil
+local gearGui: ScreenGui? = nil
+local gear: ImageButton? = nil
+
+local wanted: { [Instance]: boolean } = {} -- each gui switched off here, with the Enabled it should get back
+local tags: { [Humanoid]: Enum.HumanoidDisplayDistanceType } = {} -- each name tag switched off, with its setting
+local hidden: { [Instance]: number } = {} -- each other player's part or decal hidden, with its modifier
+local moved: { [Frame]: Instance } = {} -- each window moved into the holder, with its own parent
+local core: { [Enum.CoreGuiType]: boolean } = {}
+local bubbles: boolean? = nil
+local watch: { RBXScriptConnection } = {}
+
+local function quietGui(item: Instance)
+	if wanted[item] ~= nil then
+		return
+	end
+	local it: any = item
+	wanted[item] = it.Enabled == true
+	it.Enabled = false
+	-- its owner may switch it on meanwhile: off again, and it gets that back at the end
+	table.insert(
+		watch,
+		item:GetPropertyChangedSignal("Enabled"):Connect(function()
+			if on and it.Enabled == true then
+				wanted[item] = true
+				it.Enabled = false
+			end
+		end)
+	)
+end
+
+local function quietTag(humanoid: Humanoid)
+	if tags[humanoid] ~= nil then
+		return
+	end
+	tags[humanoid] = humanoid.DisplayDistanceType
+	humanoid.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
+end
+
+local function hidePiece(piece: Instance)
+	if hidden[piece] ~= nil then
+		return
+	end
+	if piece:IsA("BasePart") then
+		local part = piece :: BasePart
+		hidden[piece] = part.LocalTransparencyModifier
+		part.LocalTransparencyModifier = 1
+	elseif piece:IsA("Decal") then
+		local decal = piece :: any
+		hidden[piece] = decal.LocalTransparencyModifier
+		decal.LocalTransparencyModifier = 1
+	end
+end
+
+-- Whether a ScreenGui under the PlayerGui goes off.
+local function screenGoes(item: Instance): boolean
+	return item:IsA("ScreenGui") and not KEEP_SCREENS[item.Name]
+end
+
+-- Anything in the world, or in the PlayerGui, that goes off: a board over a thing, or a name tag.
+local function worldOne(item: Instance)
+	if item:IsA("BillboardGui") then
+		if not KEEP_BOARDS[item.Name] then
+			quietGui(item)
+		end
+	elseif item:IsA("Humanoid") then
+		quietTag(item :: Humanoid)
+	end
+end
+
+local function hideCharacter(character: Model?)
+	if character == nil then
+		return
+	end
+	for _, piece in character:GetDescendants() do
+		hidePiece(piece)
+	end
+	table.insert(
+		watch,
+		character.DescendantAdded:Connect(function(piece: Instance)
+			if on then
+				hidePiece(piece)
+			end
+		end)
+	)
+end
+
+local function hideOther(player: Player)
+	if player == Players.LocalPlayer then
+		return
+	end
+	hideCharacter(player.Character)
+	table.insert(
+		watch,
+		player.CharacterAdded:Connect(function(character: Model)
+			if on then
+				hideCharacter(character)
+			end
+		end)
+	)
+end
+
+-- A window that shows goes into the holder, so it is seen while its own layer is off; back when it hides.
+local function placeWindow(layer: Frame)
+	local box = holder
+	if box == nil then
+		return
+	end
+	if on and layer.Visible and moved[layer] == nil and layer.Parent ~= nil then
+		moved[layer] = layer.Parent :: Instance
+		layer.Parent = box:FindFirstChild("Root")
+	elseif (not on or not layer.Visible) and moved[layer] ~= nil then
+		local home = moved[layer]
+		moved[layer] = nil
+		layer.Parent = home
+	end
+end
+
+local function placeGear()
+	local button = gear
+	if button == nil then
+		return
+	end
+	local camera = Workspace.CurrentCamera
+	local right = (if camera then camera.ViewportSize.X else 1280) - GEAR_GAP
+	local middle = 29 -- half of Roblox's 58 px top bar
+	local ok, inset = pcall(function()
+		return GuiService.TopbarInset
+	end)
+	if ok and typeof(inset) == "Rect" and inset.Height > 0 then
+		right = inset.Max.X - GEAR_GAP
+		middle = inset.Min.Y + inset.Height / 2
+	end
+	button.Position = UDim2.fromOffset(right, middle)
+end
+
+local function build(gui: PlayerGui)
+	local box = Instance.new("ScreenGui")
+	box.Name = HOLDER_NAME
+	box.ResetOnSpawn = false
+	box.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+	box.Enabled = false
+	local root = Instance.new("Frame")
+	root.Name = "Root"
+	root.BackgroundTransparency = 1
+	root.Size = UDim2.fromScale(1, 1)
+	root.Parent = box
+	box.Parent = gui
+	holder = box
+
+	local top = Instance.new("ScreenGui")
+	top.Name = GEAR_NAME
+	top.ResetOnSpawn = false
+	top.IgnoreGuiInset = true -- placed in Roblox's top bar row, as the HUD's own gear is
+	top.DisplayOrder = 5
+	top.Enabled = false
+	local button = Instance.new("ImageButton")
+	button.Name = "Gear"
+	button.AnchorPoint = Vector2.new(1, 0.5)
+	button.Size = UDim2.fromOffset(GEAR, GEAR)
+	button.BackgroundColor3 = Color3.new(0, 0, 0)
+	button.BackgroundTransparency = 0.5 -- Roblox's own top bar circles
+	button.AutoButtonColor = true
+	button.Image = ""
+	button:SetAttribute("Says", "Settings: camera mode is on")
+	Kit.corner(button, UDim.new(0.5, 0))
+	local picture = Instance.new("Frame")
+	picture.Name = "Picture"
+	picture.BackgroundTransparency = 1
+	picture.AnchorPoint = Vector2.new(0.5, 0.5)
+	picture.Position = UDim2.fromScale(0.5, 0.5)
+	picture.Size = UDim2.fromScale(0.7, 0.7)
+	picture.Parent = button
+	Icons.draw("Gear", picture)
+	button.Activated:Connect(function()
+		local fn = open
+		if fn then
+			fn()
+		end
+	end)
+	button.Parent = top
+	top.Parent = gui
+	gearGui, gear = top, button
+	placeGear()
+	local camera = Workspace.CurrentCamera
+	if camera then
+		camera:GetPropertyChangedSignal("ViewportSize"):Connect(placeGear)
+	end
+end
+
+local function turnOn(gui: PlayerGui)
+	for _, child in gui:GetChildren() do
+		if screenGoes(child) then
+			quietGui(child)
+		end
+	end
+	for _, item in Workspace:GetDescendants() do
+		worldOne(item)
+	end
+	for _, item in gui:GetDescendants() do
+		if item:IsA("BillboardGui") then
+			worldOne(item)
+		end
+	end
+	table.insert(
+		watch,
+		gui.ChildAdded:Connect(function(child: Instance)
+			if on and screenGoes(child) then
+				quietGui(child)
+			end
+		end)
+	)
+	table.insert(
+		watch,
+		gui.DescendantAdded:Connect(function(item: Instance)
+			if on and item:IsA("BillboardGui") then
+				worldOne(item)
+			end
+		end)
+	)
+	table.insert(
+		watch,
+		Workspace.DescendantAdded:Connect(function(item: Instance)
+			if on then
+				worldOne(item)
+			end
+		end)
+	)
+	for _, player in Players:GetPlayers() do
+		hideOther(player)
+	end
+	table.insert(
+		watch,
+		Players.PlayerAdded:Connect(function(player: Player)
+			if on then
+				hideOther(player)
+			end
+		end)
+	)
+	for _, kind in CORE_TYPES do
+		core[kind] = StarterGui:GetCoreGuiEnabled(kind)
+		pcall(function()
+			StarterGui:SetCoreGuiEnabled(kind, false)
+		end)
+	end
+	local config = TextChatService:FindFirstChildOfClass("BubbleChatConfiguration")
+	if config then
+		bubbles = config.Enabled
+		config.Enabled = false
+	end
+	for _, layer in windowLayers do
+		placeWindow(layer)
+	end
+end
+
+local function turnOff()
+	for _, conn in watch do
+		conn:Disconnect()
+	end
+	table.clear(watch)
+	for layer in moved do
+		placeWindow(layer)
+	end
+	for item, was in wanted do
+		if item.Parent ~= nil then
+			(item :: any).Enabled = was
+		end
+	end
+	table.clear(wanted)
+	for humanoid, kind in tags do
+		if humanoid.Parent ~= nil then
+			humanoid.DisplayDistanceType = kind
+		end
+	end
+	table.clear(tags)
+	for piece, modifier in hidden do
+		if piece.Parent ~= nil then
+			(piece :: any).LocalTransparencyModifier = modifier
+		end
+	end
+	table.clear(hidden)
+	for kind, was in core do
+		pcall(function()
+			StarterGui:SetCoreGuiEnabled(kind, was)
+		end)
+	end
+	table.clear(core)
+	local config = TextChatService:FindFirstChildOfClass("BubbleChatConfiguration")
+	if config and bubbles ~= nil then
+		config.Enabled = bubbles
+	end
+	bubbles = nil
+end
+
+local function apply(want: boolean)
+	local gui = playerGui
+	local now = want and gui ~= nil and LiveFlags.isOn(CameraMode.FLAG)
+	if now == on or gui == nil then
+		return
+	end
+	on = now
+	if on then
+		turnOn(gui)
+	else
+		turnOff()
+	end
+	local box, top = holder, gearGui
+	if box then
+		box.Enabled = on
+	end
+	if top then
+		top.Enabled = on
+	end
+	for _, fn in listeners do
+		task.spawn(fn, on)
+	end
+end
+
+function CameraMode.start(gui: PlayerGui, windows: { [string]: Frame }, openSettings: () -> ())
+	if started then
+		return
+	end
+	started = true
+	playerGui = gui
+	windowLayers = windows
+	open = openSettings
+	build(gui)
+	for _, layer in windows do
+		layer:GetPropertyChangedSignal("Visible"):Connect(function()
+			placeWindow(layer)
+		end)
+	end
+	-- the switch going off ends camera mode at once
+	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. CameraMode.FLAG):Connect(function()
+		if not LiveFlags.isOn(CameraMode.FLAG) then
+			apply(false)
+		end
+	end)
+end
+
+function CameraMode.set(want: boolean)
+	apply(want)
+end
+
+function CameraMode.isOn(): boolean
+	return on
+end
+
+function CameraMode.onChanged(fn: (boolean) -> ())
+	table.insert(listeners, fn)
+end
+
+return CameraMode

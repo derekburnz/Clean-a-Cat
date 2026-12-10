@@ -1,0 +1,1 @@
+- Camera mode for videos (cameraMode, issue 2777): `client/UI/CameraMode.luau` (what hides and comes back, the gear), its row in `client/UI/Settings.luau`, started from `client/UI/init.luau`.

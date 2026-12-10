@@ -34,6 +34,11 @@
 -- with its picture, and keeps Skip as one button beside it. Picking a song turns shuffle off (Audio.pickTrack); picking
 -- Shuffle turns it back on.
 --
+-- "Camera mode" (issue 2777, switch cameraMode; Derek 2026-12-10: "a camera mode to settings that when toggled on hides
+-- all ui other then settings etc good for videos"): a switch row like the others, but its value is UI/CameraMode's and
+-- is never saved: a press turns camera mode on or off at once, and the row follows CameraMode.onChanged. Hidden while
+-- the switch is off.
+--
 -- "Tips on screen" from the draft waits until the game has tips to turn off: a switch that does nothing would mislead.
 local GuiService = game:GetService("GuiService")
 local TextService = game:GetService("TextService")
@@ -46,6 +51,7 @@ local SettingsRules =
 
 local LiveFlags = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LiveFlags"))
 
+local CameraMode = require(script.Parent:WaitForChild("CameraMode"))
 local Dropdown = require(script.Parent:WaitForChild("Dropdown"))
 local HudSize = require(script.Parent:WaitForChild("HudSize"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
@@ -90,6 +96,13 @@ local ROWS: { RowSpec } = {
 		icon = "Crown",
 		say = "Rare finds",
 		detail = "Others' Legendary finds",
+	},
+	{
+		key = "cameraMode", -- (cameraMode, issue 2777) hidden while the switch is off; never saved
+		kind = "toggle",
+		icon = "Camera",
+		say = "Camera mode",
+		detail = "Hide all buttons for videos",
 	},
 	{
 		key = "visitors",
@@ -274,6 +287,9 @@ local function toggleOn(key: string): boolean
 	if key == "rareShouts" then
 		return current.rareShouts
 	end
+	if key == "cameraMode" then
+		return CameraMode.isOn()
+	end
 	return if key == "lessShake" then current.lessShake else current.lessSparkle
 end
 
@@ -288,6 +304,9 @@ local function rowShown(key: string): boolean
 	end
 	if key == "rareShouts" then
 		return LiveFlags.isOn(RARE_FLAG)
+	end
+	if key == "cameraMode" then
+		return LiveFlags.isOn(CameraMode.FLAG)
 	end
 	if key == "song" then
 		local view = music
@@ -551,6 +570,11 @@ local function buildRow(spec: RowSpec, parent: Instance, order: number): Row
 				for _, listener in visitorListeners do
 					task.spawn(listener, not now)
 				end
+				return
+			end
+			if key == "cameraMode" then
+				CameraMode.set(not CameraMode.isOn())
+				redraw()
 				return
 			end
 			setValue(key, not toggleOn(key))
@@ -1319,6 +1343,11 @@ function SettingsCard.build(root: Instance, onChange: (Settings) -> ()): Frame
 		:Connect(redraw)
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. FIT_FLAG)
 		:Connect(redraw)
+	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. CameraMode.FLAG)
+		:Connect(redraw)
+	CameraMode.onChanged(function()
+		redraw()
+	end)
 	-- (shortMenuFit) the window shortens its rows' list and settles its scale after a list opened: the open list and
 	-- its sink are placed again, so they keep to the card
 	local function placeDrops()
