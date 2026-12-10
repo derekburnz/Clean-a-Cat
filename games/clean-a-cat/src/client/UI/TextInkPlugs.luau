@@ -3,12 +3,12 @@
 -- 2026-12-10: "the inside of letters don't show the proper thickness of lettering bordering ... across my entire
 -- game"). Roblox's text outline folds over itself inside a hole thinner than twice the outline and leaves a light dot
 -- in the middle (why and the numbers: shared/TextInkViewRules.luau, "Why plugs"). TextInk calls this for every text
--- outline it follows; while the switch is on and the outline folds, the words get four child labels:
---   * three plugs: the same words in the outline's colour with a thin outline of their own, each nudged by the rest of
---     the outline's thickness, a third of a turn apart (a UIPadding, so their box stays the words' own box);
+-- outline it follows; while the switch is on and the outline folds, the words get three child labels:
+--   * two plugs: the same words in the outline's colour with a thin outline of their own, nudged by the rest of the
+--     outline's thickness left and right (a UIPadding, so their box stays the words' own box);
 --   * a face: the same words in their own colour on top, so the plugs show only where the outline is, and in the holes.
 -- The words' own letters and outline stay as they are under them, so nothing moves or changes size, and turning the
--- switch off takes the four away. While the words or their outline fade (any transparency), the four hide, so a fade
+-- switch off takes the three away. While the words or their outline fade (any transparency), the three hide, so a fade
 -- never draws the letters twice. A gradient tinting the words is copied onto the face and followed. Words with a layout
 -- inside them and TextBoxes are left alone.
 --
@@ -24,7 +24,7 @@ local TextInkPlugs = {}
 
 TextInkPlugs.FLAG = TextInkViewRules.PLUG_FLAG
 TextInkPlugs.PLUG = "TextInkPlug" -- the plugs' name (the UI gate counts them)
-TextInkPlugs.COUNT = 3
+TextInkPlugs.COUNT = 2
 TextInkPlugs.FACE = "TextInkFace"
 
 type Words = TextLabel | TextButton
@@ -43,12 +43,9 @@ local MIRROR = {
 	"MaxVisibleGraphemes",
 	"ZIndex",
 }
--- three nudges a third of a turn apart: measured to fill every hole as four or eight do, with fewer labels
-local SIDES = {
-	Vector2.new(math.cos(math.rad(45)), math.sin(math.rad(45))),
-	Vector2.new(math.cos(math.rad(165)), math.sin(math.rad(165))),
-	Vector2.new(math.cos(math.rad(285)), math.sin(math.rad(285))),
-}
+-- two nudges, one each way across: measured to fill every hole as three, four or eight do, with the fewest labels
+-- (issue 2715: four per word made the small phone UI gate run past its time)
+local SIDES = { Vector2.new(1, 0), Vector2.new(-1, 0) }
 
 type Set = { plugs: { TextLabel }, face: TextLabel, links: { RBXScriptConnection }, size: number }
 local sets: { [Instance]: Set } = setmetatable({}, { __mode = "k" }) :: any
@@ -107,17 +104,22 @@ local function hexOf(colour: Color3): string
 	return colour:ToHex()
 end
 
+-- Writes a property only when it differs: a write that changes nothing still costs a relayout on a phone.
+local function put(piece: Instance, property: string, value: any)
+	if (piece :: any)[property] ~= value then
+		(piece :: any)[property] = value
+	end
+end
+
 local function mirror(words: Words, label: TextLabel)
 	for _, property in MIRROR do
-		local value = (words :: any)[property]
-		if (label :: any)[property] ~= value then
-			(label :: any)[property] = value
-		end
+		put(label, property, (words :: any)[property])
 	end
 	local floor = words:FindFirstChildOfClass("UITextSizeConstraint") :: UITextSizeConstraint?
 	local mine = label:FindFirstChildOfClass("UITextSizeConstraint") :: UITextSizeConstraint?
 	if floor and mine then
-		mine.MinTextSize, mine.MaxTextSize = floor.MinTextSize, floor.MaxTextSize
+		put(mine, "MinTextSize", floor.MinTextSize)
+		put(mine, "MaxTextSize", floor.MaxTextSize)
 	elseif floor then
 		floor:Clone().Parent = label
 	elseif mine then
@@ -148,31 +150,33 @@ local function draw(set: Set, stroke: UIStroke, words: Words, edge: number, reac
 		then TextInkViewRules.plugText(words.Text, hexOf(ink))
 		else words.Text
 	for index, plug in set.plugs do
+		put(plug, "Visible", shown)
+		if not shown then
+			continue -- hidden plugs are brought up to date when they show again
+		end
 		mirror(words, plug)
-		plug.Text = text
-		plug.TextColor3 = ink
-		plug.TextTransparency = 0
-		plug.Visible = shown
+		put(plug, "Text", text)
+		put(plug, "TextColor3", ink)
 		local line = plug:FindFirstChildOfClass("UIStroke") :: UIStroke?
 		if line then
-			line.Color = ink
-			line.Thickness = edge
+			put(line, "Color", ink)
+			put(line, "Thickness", edge)
 		end
 		local pad = plug:FindFirstChildOfClass("UIPadding") :: UIPadding?
 		if pad then
-			local side = SIDES[index]
-			local x, y = side.X * reach, side.Y * reach
-			pad.PaddingLeft, pad.PaddingRight = UDim.new(0, x), UDim.new(0, -x)
-			pad.PaddingTop, pad.PaddingBottom = UDim.new(0, y), UDim.new(0, -y)
+			local x = SIDES[index].X * reach
+			put(pad, "PaddingLeft", UDim.new(0, x))
+			put(pad, "PaddingRight", UDim.new(0, -x))
 		end
 	end
 	local face = set.face
-	mirror(words, face)
-	face.Text = words.Text
-	face.TextColor3 = words.TextColor3
-	face.TextTransparency = 0
-	face.Visible = shown
-	tint(words, face)
+	put(face, "Visible", shown)
+	if shown then
+		mirror(words, face)
+		put(face, "Text", words.Text)
+		put(face, "TextColor3", words.TextColor3)
+		tint(words, face)
+	end
 end
 
 local function build(words: Words): Set
