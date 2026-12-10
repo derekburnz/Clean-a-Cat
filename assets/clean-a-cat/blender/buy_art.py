@@ -389,7 +389,7 @@ def crate_kind(model):
 
 CRATE_KINDS = {"Bubble": "CleanACat_Prop_CrateBubble", "Garden": "CleanACat_Prop_CrateGarden",
                "Royal": "CleanACat_Prop_CrateRoyal", "Star": "CleanACat_Prop_CrateStar",
-               "Gift": "CleanACat_Prop_GiftCrate"}
+               "Gift": "CleanACat_Prop_GiftCrate", "Snow": "CleanACat_Prop_CrateSnow"}
 
 
 def spa_theme(name):

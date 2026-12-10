@@ -171,6 +171,43 @@ PETS = {
                     muzzle=None,
                     nose="nose_bubblegum", fluffy=True, tail_thick=0.3, socks="pearl", tip="pearl",
                     scale=1.12, eye_k=1.1, lids=True),
+    # The Snow Crate's pets (#2672, snow-crate.md; Design's names): winter things. Ice blue, snow white and knit
+    # wool, never purple (the Royal Crate's colour). Frost, Sleet and Snowball are cats like every pet (the game
+    # moves a pet by its cat pieces), drawn as a fox, an owl and a snowman.
+    # a white kitten in a sky knit coat with a white snowflake on its back and a little lit snowflake clip
+    "Flurry":  dict(rarity="Common", fur="coat_cotton", second="fur_white", eyes="eye_sky", pattern="solid",
+                    muzzle=None, nose="nose_bubblegum", tip="pastel_sky", inner_ear="apron_pink", scale=0.94,
+                    eye_k=1.14),
+    # a grey kitten with red knit mittens on its front paws and a red knit cap to match
+    "Mitten":  dict(rarity="Common", fur="fur_grey", second="fur_silver", eyes="eye_gold", pattern="solid",
+                    muzzle="offwhite", nose="nose_pink", tip="fur_silver", toes=("shirt_red", "shirt_red", None, None),
+                    scale=0.94, eye_k=1.14),
+    # a cream cat (pale cream: a beige coat reads as a skin tone field at the image gate) in fluffy pink earmuffs and a pink knit capelet with two pompom ties
+    "Pom":     dict(rarity="Uncommon", fur="spa_cream", second="offwhite", eyes="eye_mint", pattern="solid",
+                    muzzle="offwhite", nose="nose_bubblegum", tip="spa_cream", eye_k=1.12),
+    # a ginger tabby in a long mint and cream striped scarf with tasselled ends, a knit band to match
+    "Tassel":  dict(rarity="Uncommon", fur="fur_ginger", second="fur_orange_dark", eyes="eye_green", pattern="stripes",
+                    muzzle="spa_cream", nose="nose_dark", tip="spa_cream", eye_k=1.12),
+    # an ice fox: ice blue fading to snow, big frost tipped ears, a snow white ruff, a big brush tail with frost
+    # crystals on its tip
+    "Frost":   dict(rarity="Rare", fur="pastel_sky", second="tile_sky", third="offwhite", eyes="eye_gold",
+                    pattern="gradient", muzzle="offwhite", nose="nose_dark", fluffy=True, ruff="offwhite",
+                    ear_k=1.4, inner_ear="offwhite", socks="offwhite", tip="offwhite", tail_thick=0.34, eye_k=1.1),
+    # a small grey owl: round, short legs, a cream face, big gold eyes and tufted ears, a tiny sky bobble hat,
+    # folded wings and a fan of tail feathers
+    "Sleet":   dict(rarity="Rare", fur="fur_blue", second="fur_slate", eyes="eye_gold", pattern="solid",
+                    muzzle="spa_cream", nose="fur_orange", ear_tufts=True, short_legs=True, tip="fur_slate",
+                    scale=0.94, eye_k=1.35),
+    # pale ice blue with sparkles, a crown of icicles round a lit gem, a sky coat with snowflakes and an icicle
+    # fringe, crystal wings and a lit snowflake on its tail
+    "Icicle":  dict(rarity="Epic", fur="tile_sky", second="pastel_sky", third="offwhite", eyes="eye_sky",
+                    pattern="gradient", sparkle=True, muzzle=None, nose="nose_bubblegum", socks="offwhite",
+                    tip="offwhite", tail_thick=0.3, scale=1.08, eye_k=1.1),
+    # the snowman cat: a round snow white cat with coal eyes and a carrot nose, a coal top hat, a big snowball on
+    # its back with twig arms, a red scarf with lit bells and a twig tail. It hops (motion-fx)
+    "Snowball": dict(rarity="Legendary", fur="coat_cotton", second="offwhite", third="tile_sky", eyes="night_sky",
+                     pattern="gradient", sparkle=True, speck_out=(0.045, 0.03), muzzle=None, nose="fur_marmalade",
+                     fluffy=True, short_legs=True, tail_thick=0.3, tip="fur_acorn", scale=1.12, eye_k=1.12),
 }
 
 # The gift stand's pet (gift.py, #502): no crate holds it. Gameplay-Engineer named it after the roster's Starcoat, so
@@ -1286,19 +1323,344 @@ def jingle_jumper(ctx):
     B.sphere((0, y - L / 2 - 0.06, -0.08), 0.09, GOLD, scale=(1.0, 1.0, 0.9), segments=8, rings=5)
 
 
-HEAD = {"Pompom": pompom_top, "Jingle": jingle_hat, "Page": page_cap, "Duchess": duchess_tiara, "Knight": knight_helm, "Jester": jester_hat,
+# The Snow Crate's pieces (#2672). Knit is drawn as stripes and dots of a second colour, snow and ice as white and
+# sky blocks; every lit part is a small gem in a deep colour (NEON_SKY, a red berry or gold).
+KNIT_RED, SNOW, ICE = "shirt_red", "offwhite", "pastel_sky"
+
+
+def _flake(P, c, r, sw, rot=None, t=0.03, w=None):
+    """A six armed snowflake lying in its own XY plane at c (`rot` stands it up): three bars through the middle and
+    a small V near each arm's end. Each bar a hair thicker than the last, so no two share a face."""
+    R = rot or Matrix.Identity(3)
+    c, w = Vector(c), w or r * 0.22
+    for k in range(3):
+        P.box(tuple(c), (2 * r, w, t + 0.004 * k), sw, rot=R @ _rz(60 * k))
+    for k in range(6):
+        a = math.radians(60 * k)
+        at = c + R @ Vector((r * 0.62 * math.cos(a), r * 0.62 * math.sin(a), 0.0))
+        for s in (-1, 1):
+            b = a + s * math.radians(50)
+            P.box(tuple(at + R @ Vector((r * 0.14 * math.cos(b), r * 0.14 * math.sin(b), 0.0))),
+                  (r * 0.34, w * 0.8, t + 0.012 + 0.003 * (s > 0)), sw, rot=R @ _rz(math.degrees(b)))
+
+
+def flurry_clip(ctx):
+    """Flurry (Common): a little sky snowflake clip on its head's top corner at its left, tipped like the cats' bows,
+    a lit sky gem at its heart (the object `_Glow`)."""
+    P, w = ctx.pen("head"), ctx.hw
+    c = Vector((w * 0.5, -0.02, 0.1))
+    tip = _ry(-28) @ _rx(70)
+    G = ctx.piece("Glow", "head", tuple(c))
+    P.ico((w * 0.5, 0.02, 0.02), 0.09, ICE, scale=(1.2, 1.0, 0.6))                      # its clip in the fur
+    _flake(P, c, 0.2, ICE, rot=tip, t=0.05)
+    G.ico(tuple(c + tip @ Vector((0, 0, 0.04))), 0.065, NEON_SKY)
+
+
+def flurry_coat(ctx):
+    """Flurry's knit coat: a sky coat over the back with a white knit trim and collar, white knit dots, and a big
+    white snowflake on its back."""
+    P, y, L = _mantle(ctx, ICE, trim=SNOW, spots=SNOW)
+    _flake(P, (0, y + 0.02, 0.13), 0.24, SNOW, t=0.03)
+
+
+def mitten_cap(ctx):
+    """Mitten (Common): a red knit cap to match its mittens, worn tipped, with a white knit cuff, two white stripes
+    across its back and a lit red berry button on the cuff (the object `_Glow`). No thumb: the image gate fails any
+    thumb or finger shape."""
+    P, w, d = ctx.pen("head"), ctx.hw, ctx.hd
+    G = ctx.piece("Glow", "head", (0, -d * 0.5, 0.1))
+    tilt = _ry(-8)
+    P.sphere((0.04, 0.06, 0.07), w * 0.78, KNIT_RED, scale=(1.0, 0.95, 0.5), rot=tilt, segments=10, rings=6)
+    for k, dy in enumerate((-0.04, 0.16)):
+        P.box((0.04, 0.06 + dy, 0.24 + 0.01 * k), (w * 1.1, 0.06, 0.04), SNOW, rot=tilt)  # knit stripes
+    P.box((0, -d * 0.55, 0.05), (2 * w * 0.86, 0.16, 0.16), SNOW)                         # the cuff
+    G.ico((-w * 0.3, -d * 0.55 - 0.09, 0.08), 0.055, "bowl_red")
+
+
+def pom_muffs(ctx):
+    """Pom (Uncommon): fluffy pink earmuffs: a rose band over the crown and a round pink muff hugging the root of
+    each ear, a lit heart on the band's middle (the object `_Glow`)."""
+    P, w, ex = ctx.pen("head"), ctx.hw, ctx.ear_x
+    G = ctx.piece("Glow", "head", (0, 0.0, 0.12))
+    _arc(P, (0, 0.04, -0.1), ex + 0.02, 12, 168, 7, (0.06, 0.12, 0.1), "fur_rose")       # the band
+    for sx in (-1, 1):
+        P.ico((sx * (ex + 0.04), 0.0, 0.06), 0.2, "apron_pink", scale=(1.0, 0.95, 0.9))
+        for k in range(5):                                                               # its fluff
+            a = math.radians(72 * k + 20)
+            P.ico((sx * (ex + 0.04) + 0.16 * math.cos(a), 0.16 * math.sin(a) * 0.9, 0.06 + 0.04 * (k % 2)), 0.09,
+                  ("spa_bubblegum", "apron_pink")[k % 2])
+    G.ico((0, 0.04, ex + 0.02 - 0.1 + 0.07), 0.06, "neon_pink")
+
+
+def pom_capelet(ctx):
+    """Pom's back piece: a pink knit capelet with a cream trim and dots, and two pompom ties at the collar, their
+    middles lit (`_Ties_Glow`)."""
+    P, y, L = _mantle(ctx, "apron_pink", trim="spa_cream", spots="spa_bubblegum")
+    G = ctx.piece("Ties_Glow", "back", (0, y - L / 2, 0.1))
+    for sx in (-1, 1):
+        c = Vector((sx * 0.14, y - L / 2 - 0.08, 0.12))
+        P.box(tuple(c + Vector((-sx * 0.06, 0.03, 0.03))), (0.05, 0.12, 0.05), "spa_cream")
+        P.ico(tuple(c), 0.1, "spa_cream")
+        G.ico(tuple(c + Vector((0, -0.08, 0.0))), 0.04, "neon_pink")
+
+
+def _stripes_bar(P, a, b, w, t, sws, n, up=(0, 0, 1)):
+    """A knit bar from a to b in n bands of alternating colours, each band a hair thicker than the last."""
+    a, b = Vector(a), Vector(b)
+    for k in range(n):
+        P.bar(tuple(a + (b - a) * (k / n)), tuple(a + (b - a) * ((k + 1) / n)), w + 0.012 * (k % 2), t + 0.006 * (k % 2),
+              sws[k % len(sws)], up=up)
+
+
+def tassel_band(ctx):
+    """Tassel (Uncommon): a mint knit band across its crown with cream stripes, a tassel at its left side and a lit
+    bead where the tassel ties on (the object `_Glow`)."""
+    P, w, d = ctx.pen("head"), ctx.hw, ctx.hd
+    G = ctx.piece("Glow", "head", (w * 0.7, 0, 0.1))
+    _stripes_bar(P, (-w - 0.04, 0.0, 0.04), (w + 0.04, 0.0, 0.04), 0.2, 0.1, ("spa_mint", "spa_cream"), 7,
+                 up=(0, 1, 0))
+    P.ico((w * 0.72, -0.02, 0.12), 0.08, "spa_mint")
+    for k in range(5):                                                                   # the tassel
+        P.box((w * 0.72 + 0.04 * (k - 2), -0.02 - 0.01 * (k % 2), 0.2 + 0.03 * (k % 2)), (0.035, 0.035, 0.18),
+              ("spa_cream", "spa_mint")[k % 2], rot=_ry(-20 + 10 * k))
+    G.ico((w * 0.72, -0.1, 0.12), 0.05, NEON_MINT)
+
+
+def tassel_scarf(ctx):
+    """Tassel's back piece: a long mint and cream striped scarf wound round the neck, its two ends hanging down the
+    left flank to the paws, a fringe of tassels on each end with a lit bead (`_Scarf_Glow`)."""
+    P = ctx.pen("back")
+    hw = ctx.back_w / 2
+    yf = BACK_END - ctx.back_len * 0.62
+    G = ctx.piece("Scarf_Glow", "back", (hw, yf, -0.3))
+    sws = ("spa_mint", "spa_cream")
+    # the loop round the neck: over the shoulders and round each flank
+    _stripes_bar(P, (-hw - 0.08, yf, 0.06), (hw + 0.08, yf, 0.06), 0.24, 0.14, sws, 5)
+    for sx in (-1, 1):
+        P.box((sx * (hw + 0.075), yf, -0.12), (0.1, 0.2, 0.3), sws[0])
+    # the two ends hanging down the left flank, one longer than the other
+    for k, (dy, drop) in enumerate(((0.06, 0.62), (0.26, 0.48))):
+        top, bot = (hw + 0.13 + 0.03 * k, yf + dy, 0.02), (hw + 0.16 + 0.03 * k, yf + dy + 0.12, -drop)
+        _stripes_bar(P, top, bot, 0.2, 0.06, sws[::(1 - 2 * k)], 5, up=(1, 0, 0))
+        for f in range(4):                                                             # the fringe
+            P.box((bot[0], bot[1] - 0.075 + 0.05 * f, bot[2] - 0.05), (0.04 + 0.006 * (f % 2), 0.035, 0.14),
+                  sws[f % 2])
+        G.ico((bot[0] + 0.045, bot[1], bot[2] + 0.01), 0.04, NEON_MINT)
+
+
+def _crystal(P, c, r, h, sw, rot=None):
+    """An ice crystal: a six sided point standing up from c (`rot` leans it)."""
+    R = rot or Matrix.Identity(3)
+    P.cyl(tuple(Vector(c) + R @ Vector((0, 0, h / 2))), r, h, sw, rot=R, r2=0.0, segments=6)
+
+
+def frost_tips(ctx):
+    """Frost (Rare): frost on its big ears: a cluster of three ice crystals at each ear's tip, and a lit sky gem on
+    its brow in a ring of frost (the object `_Glow`)."""
+    P, w, d, ex = ctx.pen("head"), ctx.hw, ctx.hd, ctx.ear_x
+    G = ctx.piece("Glow", "head", (0, -d, 0.0))
+    tz = (ctx.h["ear"][1] - 0.03) / (ctx.h["s"][0] / 0.92)                              # the ears' tips
+    for sx in (-1, 1):
+        base = Vector((sx * (ex + 0.07), 0.0, tz))
+        for k, (lean, h, sw) in enumerate(((-sx * 18, 0.22, SNOW), (sx * 6, 0.3, ICE), (sx * 28, 0.18, "tile_sky"))):
+            _crystal(P, tuple(base + Vector((0.035 * (k - 1), 0.02 * (k % 2), -0.06))), 0.05, h, sw,
+                     rot=_ry(lean) @ _rx(-8 + 8 * k))
+    for k in range(6):                                                                   # the frost ring on the brow
+        a = math.radians(60 * k)
+        P.ico((0.07 * math.cos(a), -d - 0.01, -0.12 + 0.07 * math.sin(a)), 0.035, SNOW)
+    G.ico((0, -d - 0.04, -0.12), 0.05, NEON_SKY)
+
+
+def frost_ruff(ctx):
+    """Frost's back piece: a snow white ruff of frost points over the shoulders with a lit sky gem at the throat
+    (`_Ruff_Glow`), and frost crystals on the tip of its brush tail with a lit gem (`_Tail_Ice_Glow`, the Tail)."""
+    P = ctx.pen("back")
+    hw = ctx.back_w / 2
+    yf = BACK_END - ctx.back_len * 0.62
+    G = ctx.piece("Ruff_Glow", "back", (0, yf - 0.1, 0.0))
+    for k in range(9):
+        a = math.radians(-20 + 220 * k / 8 + 0.0)
+        x, z = math.cos(a) * (hw + 0.06), math.sin(a) * 0.16
+        P.ico((x, yf + 0.04 * (k % 2), 0.02 + z), 0.11, (SNOW, "tile_sky")[k % 2], scale=(0.8, 1.4, 0.8),
+              rot=_rx(-25))
+    G.ico((0, yf - 0.16, -0.12), 0.05, NEON_SKY)
+    tip, dv, th, a_, b_ = _tail_axes(ctx)
+    T = ctx.piece("Tail_Ice_Glow", "tail", tuple(tip))
+    for k in range(5):
+        a = math.radians(72 * k)
+        side = (a_ * math.cos(a) + b_ * math.sin(a))
+        d = (dv * 0.6 + side * 0.8).normalized()
+        z = Vector((0, 0, 1))
+        R = z.rotation_difference(d).to_matrix()
+        _crystal(T, tuple(tip - dv * 0.02 + side * th * 0.4), 0.045, 0.16 + 0.03 * (k % 2),
+                 (SNOW, ICE)[k % 2], rot=R)
+    T.ico(tuple(tip + dv * 0.06), 0.05, NEON_SKY)
+
+
+def sleet_hat(ctx):
+    """Sleet (Rare): a tiny sky knit bobble hat tipped to its left between its tufted ears, a white cuff and a white
+    bobble, a lit sky snowflake on the cuff (the object `_Glow`)."""
+    P, w, d = ctx.pen("head"), ctx.hw, ctx.hd
+    tilt = _ry(-14)
+    G = ctx.piece("Glow", "head", (0.04, -0.2, 0.08))
+    P.cyl((0.05, 0.0, 0.05), 0.26, 0.1, SNOW, rot=tilt, segments=10)                    # the cuff
+    P.sphere((0.07, 0.0, 0.1), 0.24, "spa_sky", scale=(1.0, 1.0, 0.95), rot=tilt, segments=10, rings=6)
+    for k in range(3):                                                                    # knit rows
+        P.ring((0.07 - 0.012 * k, 0.0, 0.16 + 0.07 * k), 0.23 - 0.05 * k, 0.03, 0.03, "bow_sky", rot=tilt, segments=10)
+    P.sphere((0.15, 0.0, 0.4), 0.1, SNOW, segments=8, rings=5)                           # the bobble
+    _flake(G, (0.04, -0.26, 0.05), 0.07, NEON_SKY, rot=tilt @ _rx(90), t=0.025)
+
+
+def _feather(P, a, b, w, sw, up=(0, 0, 1), t=0.05):
+    P.bar(a, b, w, t, sw, up=up)
+
+
+def sleet_wings(ctx):
+    """Sleet's back piece: two owl wings folded along its flanks, rows of slate, grey and cream feathers with lit
+    sky tips (`_Wings_Glow`), and a fan of tail feathers on its tail with a lit gem (`_Tail_Fan_Glow`)."""
+    P = ctx.pen("back")
+    hw = ctx.back_w / 2
+    L = ctx.back_len
+    G = ctx.piece("Wings_Glow", "back", (0, 0, 0))
+    y0 = BACK_END - L * 0.7
+    for sx in (-1, 1):
+        x = sx * (hw + 0.04)
+        P.box((sx * (hw - 0.02), y0 + L * 0.3, 0.02), (0.16, L * 0.6, 0.12), "fur_slate")   # the shoulder
+        for k, (sw, dz, ln) in enumerate((("fur_slate", -0.02, 0.62), ("fur_blue", -0.12, 0.56), ("spa_cream", -0.22, 0.46))):
+            for f in range(3):
+                fy = y0 + 0.06 + 0.13 * f + 0.04 * k
+                ox = sx * (0.02 * k + 0.006 * f)
+                _feather(P, (x + ox, fy, dz + 0.04), (x + ox + sx * 0.03, fy + ln * 0.55, dz - 0.14),
+                         0.13, sw, up=(sx, 0, 0), t=0.05 + 0.004 * k)
+        G.ico((x + sx * 0.06, y0 + 0.06 + 0.26 + 0.08 + 0.46 * 0.55, -0.38), 0.04, NEON_SKY)
+    tip, dv, th, a_, b_ = _tail_axes(ctx)
+    T = ctx.piece("Tail_Fan_Glow", "tail", tuple(tip))
+    for k in range(5):
+        ang = math.radians(-40 + 20 * k)
+        d = (dv * math.cos(ang) + a_ * math.sin(ang)).normalized()
+        off = b_ * (0.008 * (k - 2))
+        T.bar(tuple(tip - dv * 0.04 + off), tuple(tip + d * 0.26 + off), 0.09, 0.04 + 0.006 * (k % 2),
+              ("fur_slate", "spa_cream")[k % 2], up=tuple(b_))
+    T.ico(tuple(tip + dv * 0.02), 0.05, NEON_SKY)
+
+
+def icicle_crown(ctx):
+    """Icicle (Epic): a crown of icicles: a pearl band round the crown and a ring of ice points standing up from it,
+    tallest at the front, with a lit sky gem at the front's foot (the object `_Glow`)."""
+    P, w, d = ctx.pen("head"), ctx.hw, ctx.hd
+    G = ctx.piece("Glow", "head", (0, -d * 0.7, 0.1))
+    r = min(w, d) * 0.82
+    P.cyl((0, 0.0, 0.05), r, 0.12, "pearl", segments=12)
+    for k in range(9):
+        a = math.radians(-90 + 40 * k)
+        front = (1 + math.cos(math.radians(40 * k))) / 2                                   # 1 at the front
+        h = 0.2 + 0.24 * front
+        _crystal(P, (r * 0.9 * math.cos(a), r * 0.9 * math.sin(a), 0.08), 0.06 + 0.015 * front, h,
+                 (SNOW, ICE, "tile_sky")[k % 3], rot=_rx(-10 * math.sin(a)) @ _ry(10 * math.cos(a)))
+    G.ico((0, -r * 0.95 - 0.04, 0.08), 0.07, NEON_SKY)
+
+
+def icicle_coat(ctx):
+    """Icicle's back piece: a sky coat with a snow trim and sparkle dots, a big white snowflake on its back, a fringe
+    of icicles under each hem, two wings of ice crystals rising off its shoulders with lit tips (`_Wings_Glow`) and a
+    lit snowflake on its tail (`_Tail_Flake_Glow`)."""
+    P, y, L = _mantle(ctx, "spa_sky", trim=SNOW, spots="sparkle")
+    hw = ctx.back_w / 2
+    _flake(P, (0, y + 0.02, 0.13), 0.24, SNOW, t=0.03)
+    for sx in (-1, 1):                                                                   # the icicle fringe
+        for k in range(4):
+            yy = y - L / 2 + 0.08 + k * (L - 0.16) / 3
+            P.cyl((sx * (hw + 0.085), yy, -0.39 - 0.025 * (k % 2)), 0.035, 0.14 + 0.05 * (k % 2), ICE,
+                  rot=_rx(180), r2=0.0, segments=6)
+    G = ctx.piece("Wings_Glow", "back", (0, y, 0.2))
+    for sx in (-1, 1):
+        root = Vector((sx * (hw - 0.04), y + 0.06, 0.12))
+        for k, (spread, ln) in enumerate(((22, 0.62), (44, 0.52), (66, 0.4))):
+            R = _ry(sx * spread) @ _rx(-14)
+            P.cyl(tuple(root + R @ Vector((0, 0, ln / 2))), 0.07 - 0.01 * k, ln, (ICE, SNOW, "tile_sky")[k], rot=R,
+                  r2=0.015, segments=6)
+            G.ico(tuple(root + R @ Vector((0, 0, ln + 0.02))), 0.035, NEON_SKY)
+    tip, dv, th, a_, b_ = _tail_axes(ctx)
+    T = ctx.piece("Tail_Flake_Glow", "tail", tuple(tip))
+    R = Matrix((a_, b_, dv)).transposed()
+    _flake(T, tuple(tip + dv * 0.1), 0.12, NEON_SKY, rot=R @ _rx(90), t=0.03)
+
+
+def snowball_hat(ctx):
+    """Snowball (Legendary, the snowman cat): a carrot nose sticking out over its mouth and a little coal top hat
+    tipped to its left with a red band and a lit holly berry pair (the object `_Glow`)."""
+    P, w, d = ctx.pen("head"), ctx.hw, ctx.hd
+    F = ctx.pen("face")
+    G = ctx.piece("Glow", "head", (0, -0.2, 0.12))
+    F.cyl((0, -0.1, ctx.mouth_z + 0.1), 0.07, 0.2, "fur_marmalade", rot=_rx(90), r2=0.02, segments=6)   # the carrot
+    tilt = _ry(-12)
+    P.cyl((0.06, 0.0, 0.03), 0.3, 0.05, "night_sky", rot=tilt, segments=10)               # the brim
+    P.cyl((0.08, 0.0, 0.2), 0.19, 0.3, "night_sky", rot=tilt, segments=10)               # the crown
+    P.cyl((0.065, 0.0, 0.1), 0.2, 0.07, KNIT_RED, rot=tilt, segments=10)                 # the band
+    for sx in (1, -1):
+        P.sphere((0.05 + sx * 0.06, -0.215, 0.11), 0.06, "leaf_dark", scale=(1.3, 0.45, 0.6), rot=_rz(sx * 20),
+                 segments=6, rings=4)
+    for dx in (-0.02, 0.04):
+        G.ico((0.05 + dx, -0.245, 0.12), 0.035, "bowl_red")
+
+
+def snowball_back(ctx):
+    """Snowball's back piece: the third snowball sitting on its back, three coal buttons down its front, a twig arm
+    out of each side with lit sky snowflake mittens (`_Arms_Glow`), a red knit scarf round the neck with its ends
+    down the left flank and gold bells on them, and twigs on its tail with a lit berry (`_Tail_Twig_Glow`)."""
+    P = ctx.pen("back")
+    hw = ctx.back_w / 2
+    yf = BACK_END - ctx.back_len * 0.62
+    G = ctx.piece("Arms_Glow", "back", (0, 0, 0.3))
+    c = Vector((0, BACK_END - 0.24, 0.28))
+    P.sphere(tuple(c), 0.34, SNOW, segments=10, rings=7)                                 # the snowball
+    for k in range(3):                                                                    # coal buttons
+        P.sphere(tuple(c + Vector((0, -0.31 + 0.02 * abs(k - 1), -0.1 + 0.11 * k))), 0.045, "night_sky", segments=6,
+                 rings=4)
+    for sx in (-1, 1):                                                                    # the twig arms
+        a = c + Vector((sx * 0.28, 0, 0.04))
+        b = c + Vector((sx * 0.62, -0.04, 0.3))
+        P.bar(tuple(a), tuple(b), 0.06, 0.06, "fur_acorn")
+        P.bar(tuple(a + (b - a) * 0.6), tuple(a + (b - a) * 0.6 + Vector((sx * 0.14, 0, -0.06))), 0.045, 0.045,
+              "fur_acorn")
+        _flake(G, tuple(b + Vector((sx * 0.04, -0.035, 0.04))), 0.08, NEON_SKY, rot=_rx(90), t=0.025)
+    _stripes_bar(P, (-hw - 0.145, yf, 0.06), (hw + 0.145, yf, 0.06), 0.22, 0.14, (KNIT_RED, SNOW), 5)   # the scarf
+    for sx in (-1, 1):
+        P.box((sx * (hw + 0.08), yf, -0.12), (0.1, 0.18, 0.3), KNIT_RED)
+    for k, (dy, drop) in enumerate(((0.06, 0.5), (0.24, 0.38))):
+        top, bot = (hw + 0.155 + 0.03 * k, yf + dy, 0.02), (hw + 0.16 + 0.03 * k, yf + dy + 0.1, -drop)
+        _stripes_bar(P, top, bot, 0.18, 0.06, (KNIT_RED, SNOW), 4, up=(1, 0, 0))
+        P.sphere((bot[0], bot[1], bot[2] - 0.06), 0.07, GOLD, segments=6, rings=4)
+    tip, dv, th, a_, b_ = _tail_axes(ctx)
+    T = ctx.piece("Tail_Twig_Glow", "tail", tuple(tip))
+    for k, s in enumerate((-1, 1)):
+        root = tip - dv * (0.1 + 0.08 * k)
+        T.bar(tuple(root), tuple(root + (dv * 0.5 + a_ * s * 0.8).normalized() * 0.2), 0.04, 0.04 + 0.005 * k,
+              "fur_acorn", up=tuple(b_))
+    T.ico(tuple(tip + dv * 0.04), 0.045, "bowl_red")
+
+
+HEAD = {"Flurry": flurry_clip, "Mitten": mitten_cap, "Pom": pom_muffs, "Tassel": tassel_band, "Frost": frost_tips,
+        "Sleet": sleet_hat, "Icicle": icicle_crown, "Snowball": snowball_hat, "Pompom": pompom_top, "Jingle": jingle_hat, "Page": page_cap, "Duchess": duchess_tiara, "Knight": knight_helm, "Jester": jester_hat,
         "Prince": prince_crown, "Princess": princess_tiara, "King": king_crown, "Queen": queen_crown,
         "Fern": fern_crown, "Finn": lily_pad, "Thorn": thorn_crown, "Lotus": lotus_crown, "Bloom": bloom_wheel,
         "Solstice": sun_moon, "Sprout": sprout_leaves, "Twig": twig_antlers, "Petal": blossom_band, "Bumble": bee_feelers,
         "Midas": gold_crown, "Starcoat": present_bow, "Clover": clover_crown, "Ghost": ghost_flames, "Ooze": slime_cap, "Glitch": pixel_crown,
         "Angler": angler_lure, "Nebula": orbit_ring, "Dragon": petal_horns, "Blaze": flame_fan,
         "Pearl": shell_crown, "Halo": halo_ring}
-BACK = {"Pompom": pompom_bow, "Jingle": jingle_jumper, "Page": scroll_pack, "Duchess": satin_bow, "Knight": knight_shield, "Jester": jester_ruff,
+BACK = {"Flurry": flurry_coat, "Pom": pom_capelet, "Tassel": tassel_scarf, "Frost": frost_ruff, "Sleet": sleet_wings,
+        "Icicle": icicle_coat, "Snowball": snowball_back, "Pompom": pompom_bow, "Jingle": jingle_jumper, "Page": scroll_pack, "Duchess": satin_bow, "Knight": knight_shield, "Jester": jester_ruff,
         "Prince": prince_cape, "Princess": gown_bow, "King": king_mantle, "Queen": queen_mantle,
         "Fern": fern_sprays, "Finn": koi_fin, "Thorn": bramble_wings, "Lotus": lotus_wings,
         "Bloom": butterfly_wings, "Solstice": light_wings, "Petal": petal_cape, "Bumble": bee_wings, "Midas": gold_wings, "Starcoat": present_pack, "Ooze": slime_jar, "Glitch": error_sprite, "Angler": fin_sail, "Nebula": star_trail,
         "Dragon": blossom_wings, "Blaze": sun_wings, "Pearl": shell_wings, "Halo": feather_wings}
-EXTRA = {"Pompom": {"Glow": "Prop", "Bow_Glow": "Prop2", "Tail_Pom_Glow": "Tail"},
+EXTRA = {"Flurry": {"Glow": "Prop"}, "Mitten": {"Glow": "Prop"}, "Pom": {"Glow": "Prop", "Ties_Glow": "Prop2"},
+         "Tassel": {"Glow": "Prop", "Scarf_Glow": "Prop2"},
+         "Frost": {"Glow": "Prop", "Ruff_Glow": "Prop2", "Tail_Ice_Glow": "Tail"},
+         "Sleet": {"Glow": "Prop", "Wings_Glow": "Prop2", "Tail_Fan_Glow": "Tail"},
+         "Icicle": {"Glow": "Prop", "Wings_Glow": "Prop2", "Tail_Flake_Glow": "Tail"},
+         "Snowball": {"Glow": "Prop", "Arms_Glow": "Prop2", "Tail_Twig_Glow": "Tail"},
+         "Pompom": {"Glow": "Prop", "Bow_Glow": "Prop2", "Tail_Pom_Glow": "Tail"},
          "Jingle": {"Glow": "Prop", "Bell": "Prop2"},
          "Page": {"Glow": "Prop"}, "Duchess": {"Glow": "Prop"},
          "Knight": {"Glow": "Prop", "Shield_Glow": "Prop2", "Tail_Flag_Glow": "Tail"},
