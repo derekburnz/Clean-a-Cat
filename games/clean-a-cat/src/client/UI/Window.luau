@@ -469,6 +469,7 @@ local function keepOnScreen(w: Window)
 	end
 	local pinnedBottom: number? = nil -- (tabRowStill) screen px a group tab's list may grow down to
 	local anchor: number?, anchorFromTab = nil, false -- (tabRowStill) the top edge this window hangs from, and why
+	local hung = false -- (tabRowStill) kept at a tab's top edge even past the bottom, for windowRoom to trim
 	if fitOn then
 		cover = w.layer.Visible and Window.cover ~= nil
 		local groupFn = Window.groupOf
@@ -505,18 +506,23 @@ local function keepOnScreen(w: Window)
 					end
 				end
 				anchor, anchorFromTab = tallTop, fromTab
-				-- then this card at that top edge; the X tucks into the card's corner where it has no room above it
-				local cardTop = math.min(tallTop :: number, bottom - cardH)
-				if cardTop < floor - 0.5 then
-					tucked = true
-				end
-				cardTop = math.max(cardTop, top)
-				placedTop[w.layer.Name] = cardTop
-				shift = (cardTop + cardH / 2 - (layerTop + layerH / 2)) / scale
-				if cardH < tallH - 0.5 or fromTab then
+				if fromTab or tallName ~= w.layer.Name then
+					-- this card at that top edge; the X tucks into the card's corner where it has no room above it
+					-- (one hung from a tab's edge and too tall gives its list's last rows up instead, windowRoom below)
+					local cardTop = tallTop :: number
+					hung = fromTab and LiveFlags.isOn(Window.ROOM_FLAG)
+					if not hung then
+						cardTop = math.min(cardTop, bottom - cardH)
+					end
+					if cardTop < floor - 0.5 then
+						tucked = true
+					end
+					cardTop = math.max(cardTop, top)
+					shift = (cardTop + cardH / 2 - (layerTop + layerH / 2)) / scale
 					-- a shorter tab, or one hung from a tab's edge, grows down, to the tallest tab's height at most
-					pinnedBottom = cardTop + tallH
+					pinnedBottom = cardTop + math.max(tallH, cardH)
 				end
+				-- else the tallest tab, opened first: in the middle as placed, as windowCentre has it
 			elseif held and fresh and LiveFlags.isOn(Window.CENTRE_FLAG) then
 				-- (windowCentre) the same scale as the tab before, never larger than fits, in the middle as placed
 				scale = math.min(scale, held.scale)
@@ -530,6 +536,7 @@ local function keepOnScreen(w: Window)
 				shift = (cardTop + cardH / 2 - (layerTop + layerH / 2)) / scale
 			end
 			local cardH = (designH - overhangNow) * scale
+			placedTop[w.layer.Name] = layerTop + layerH / 2 + shift * scale - cardH / 2
 			groupPlace[group] = {
 				scale = scale,
 				top = layerTop + layerH / 2 + shift * scale - cardH / 2,
@@ -549,6 +556,9 @@ local function keepOnScreen(w: Window)
 		if over > 0.5 and squeeze(w, math.ceil(over / scale)) then
 			return -- the card's new size runs this again
 		end
+		if over > 0.5 and hung then
+			shift -= over / scale -- (tabRowStill) no list to trim: raised as far as it must
+		end
 	end
 	if LiveFlags.isOn(Window.BIG_FLAG) and w.layer.Visible then
 		-- (windowBig) room left above the X and below the card: the list with rows out of sight takes it (the card
@@ -559,8 +569,9 @@ local function keepOnScreen(w: Window)
 		local below = bottom - (cardTop + cardH) - BIG_EDGE
 		local room = math.floor(2 * math.min(above, below) / scale)
 		if pinnedBottom then
-			-- (tabRowStill) the top edge stays: the card grows down, to the group's tallest tab's bottom at most
-			room = math.floor(math.min(below, pinnedBottom - (cardTop + cardH)) / scale)
+			-- (tabRowStill) the top edge stays: the card grows down, to the group's tallest tab's bottom at most, and
+			-- no more than it would from its middle (a window still sliding in has less room than it will have)
+			room = math.min(room, math.floor((pinnedBottom - (cardTop + cardH)) / scale))
 		end
 		if room >= 2 then
 			-- no return here: a list in the shorter of two columns can grow without the card growing, and then no
