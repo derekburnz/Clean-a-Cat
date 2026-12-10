@@ -344,8 +344,8 @@ def held_off_sale(our_key):
 
 # Keys the launch sale never cuts (SaleRules.NO_SALE; change both together).
 NO_SALE = {"AllPasses", "StylishPack", "RoyalPack"}
-# Sale prices Derek picked by hand (SaleRules.SALE_PASSES; change both together; issue 2689).
-SALE_PRICE = {"DoubleCoins": 5, "TripleCoins": 20, "QuadCoins": 50, "GoldenSponge": 25}
+# Sale prices Derek picked by hand (SaleRules.SALE_PASSES; change both together; issues 2689, 2849).
+SALE_PRICE = {"DoubleCoins": 5, "TripleCoins": 20, "QuadCoins": 50, "GoldenSponge": 25, "SecondBuilder": 99, "Lou": 99}
 
 
 def sale_price(regular, our_key=None):
