@@ -129,6 +129,7 @@ Icons.IMAGES = {
 	ShopCoins2x = "rbxassetid://71955337810834",
 	ShopCoins3x = "rbxassetid://118344697143431",
 	ShopCoins4x = "rbxassetid://127052290549461", -- 4x Coins (issue 2368): a mint wagon heaped with coins and "4x"
+	ShopCatPass = "rbxassetid://78439581687613", -- (issue 2720) the CatPass card and tab: a white cat-eared ticket, pink paw, gold stub
 	ShopEveryPass = "rbxassetid://107961307994183", -- Every Pass (issue 2475): a gold crown on a lilac cushion
 	ShopBuilder2 = "rbxassetid://105410384504894", -- no blush (issue 1140); was 79901743380915
 	ShopGoldenSponge = "rbxassetid://89559848537020",
@@ -188,9 +189,9 @@ Icons.IMAGES = {
 	ShopBuildSunDeck = "rbxassetid://121230234218412",
 	ShopToolBubbleSoap = "rbxassetid://130017740181643",
 	ShopToolProBrush = "rbxassetid://73568133107511",
-	ShopBowSilk = "rbxassetid://95988167326795",
-	ShopBowSatin = "rbxassetid://128022272665511",
-	ShopBowGolden = "rbxassetid://113725361249226",
+	ShopBowSilk = "rbxassetid://121705774267123", -- stood up, tails hanging (issue 2720); was 95988167326795
+	ShopBowSatin = "rbxassetid://130744690884967", -- stood up, tails hanging (issue 2720); was 128022272665511
+	ShopBowGolden = "rbxassetid://102213468786682", -- stood up, tails hanging (issue 2720); was 113725361249226
 	-- the four spa supplies (Model-Agent, issue 1654; group upload run 47395263966, 2026-12-04)
 	SupplyShampoo = "rbxassetid://71843308511052",
 	SupplySoap = "rbxassetid://93304195258997",
@@ -394,6 +395,7 @@ local STAND_INS: { [string]: StandIn } = {
 	ShopExtraWorker = { glyph = "🧑", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	ShopCoins2x = { glyph = "🪙", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	ShopCoins3x = { glyph = "💰", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
+	ShopCatPass = { glyph = "🎫", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	ShopCoins4x = { glyph = "💰", fill = Color3.fromHex("FFE08A"), round = true, bare = true },
 	ShopEveryPass = { glyph = "👑", fill = Color3.fromHex("FFE08A"), round = true, bare = true },
 	ShopBuilder2 = { glyph = "🔨", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },

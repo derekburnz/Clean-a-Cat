@@ -1,0 +1,1 @@
+- Index as one scrolling list (indexOneList, issue 2709): `shared/IndexListRules.luau` (the rarity blocks of a tab, the picked card's block), list mode in `client/UI/IndexTabs.luau` (rarity headers, card tap without a redraw, scroll to a block), spec `tests/specs/IndexListRules.spec.luau`, gate scenes `tools/cloudcheck/uigate-scenes/IndexOneList.luau`.

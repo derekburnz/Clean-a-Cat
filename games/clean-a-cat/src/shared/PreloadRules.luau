@@ -35,6 +35,7 @@ PreloadRules.SHOP_ICONS = {
 	"ShopCoins3x",
 	"ShopCoins4x",
 	"ShopEveryPass",
+	"ShopCatPass", -- the CatPass card and tab (issue 2720)
 	"ShopBuilder2",
 	"ShopGoldenSponge",
 	"ShopExtraWorker",
