@@ -701,12 +701,13 @@ function UI.init()
 				end
 				local pressed = shown:GetAttribute(Window.CLOSED_BY_X)
 				local byX = back.rules.byX(if type(pressed) == "number" then pressed else nil, os.clock())
-				local parent = back.parentOf[child]
+				local parent: string? = back.parentOf[child]
+				local parentFrame: Frame? = if parent then windows[parent] else nil
 				if
 					not (byB or byX)
 					or parent == nil
 					or shown.Visible
-					or windows[parent] == nil
+					or parentFrame == nil
 					or UI.anyWindowOpen()
 					or not LiveFlags.isOn(back.rules.FLAG)
 				then
