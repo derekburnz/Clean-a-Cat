@@ -20,3 +20,5 @@ Short notes in our own words on three videos Derek sent. Full transcripts stay o
 - Verify the 4 week window and 60 minute cap in Roblox's docs and update the growth playbook (growth, research).
 - Ad setup checklist line: audience age matches the game (growth).
 - Thumbnail round: 10+ variants, side by side review at Home size (store-art).
+## Added 2026-12-10 (Derek's Instagram reel)
+- biswash-claude-session-history-reel-notes.md: a creator mines saved Claude Code session history for repeat mistakes and new skills. Studio process idea, not a game idea. One tools task recommended.
