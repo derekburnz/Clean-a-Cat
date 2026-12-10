@@ -230,9 +230,14 @@ Icons.IMAGES = {
 	OutfitTiara = "rbxassetid://99999987178310",
 	OutfitPearlCollar = "rbxassetid://135095688036331",
 	-- (christmasEvent, issue 2051) Winter Bells: the HUD bell and the Christmas shop's pictures (Model-Agent's PR for
-	-- issue 2073, group uploads 2026-12-08, shared folder upload-ids-2026-12-08b.txt). Moon has no render yet.
+	-- issue 2073, group uploads 2026-12-08, shared folder upload-ids-2026-12-08b.txt).
 	WinterBell = "rbxassetid://138983469521330",
-	Moon = "",
+	-- (cameraLook, issue 2795) camera mode's Time of day and Zoom rows, group upload run 48571594286 (PR 2811)
+	Moon = "rbxassetid://73422364244463",
+	Sun = "rbxassetid://79254381013349",
+	Dusk = "rbxassetid://136321606721064",
+	SkyAuto = "rbxassetid://90115926579225",
+	Zoom = "rbxassetid://95120646611656",
 	GachaGlobe = "rbxassetid://90344274175496", -- (eventGacha, issues 2194, 2242) the snow globe
 	GachaShard = "", -- (eventGacha) a shard, no render yet
 	BellsSantaHat = "rbxassetid://133536134954789",

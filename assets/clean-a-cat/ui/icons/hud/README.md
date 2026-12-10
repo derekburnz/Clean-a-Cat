@@ -160,6 +160,6 @@ and two gold stars; `Icons.IMAGES.Moon` was empty), SkyAuto (Auto: a round badge
 night sky with a moon on the other, two mint arrows turning round it) and Zoom (a sky blue magnifier with a cream
 plus on pale glass and a wooden handle). Each time of day has its own colour, so a child picks by picture alone.
 Made by `hud_icons.py --only Sun,Dusk,Moon,SkyAuto,Zoom`, 512 px, see-through. Checked at 48 px on white, 28 px on
-the dark menu and as black silhouettes: `docs/concepts/clean-a-cat/2026-12-10-camera-sky-icons.png`. Not uploaded
-yet: Review-QA's image gate first, then the group upload and the ids in `HUD/Icons.luau` (Sun, Dusk, Moon, SkyAuto,
-Zoom).
+the dark menu and as black silhouettes: `docs/concepts/clean-a-cat/2026-12-10-camera-sky-icons.png`. Gate PR
+2811, group upload run 48571594286: Sun 79254381013349, Dusk 136321606721064, Moon 73422364244463, SkyAuto
+90115926579225, Zoom 95120646611656 (in `Icons.luau`).
