@@ -61,14 +61,21 @@ function TextInkViewRules.plugs(thickness: number, size: number): (boolean, numb
 	if thickness < 2 or size <= 0 or thickness <= size * TextInkViewRules.FOLD then
 		return false, 0, 0
 	end
-	local edge = math.max(1, math.min(math.floor(size * TextInkViewRules.PLUG_EDGE + 0.5), math.floor(thickness / 2)))
+	local edge = math.max(
+		1,
+		math.min(math.floor(size * TextInkViewRules.PLUG_EDGE + 0.5), math.floor(thickness / 2))
+	)
 	return true, edge, thickness - edge
 end
 
 -- A plug draws every letter in the outline colour, so a coloured run in rich text (a struck old price) is the outline's
 -- colour there too: a plug nudged out from under the words would otherwise show that colour at the outline's edge.
 function TextInkViewRules.plugText(text: string, hex: string): string
-	local out = string.gsub(text, "(<[Ff][Oo][Nn][Tt][^>]-[Cc][Oo][Ll][Oo][Rr]%s*=%s*)([\"'])[^\"']*%2", "%1%2#" .. hex .. "%2")
+	local out = string.gsub(
+		text,
+		"(<[Ff][Oo][Nn][Tt][^>]-[Cc][Oo][Ll][Oo][Rr]%s*=%s*)([\"'])[^\"']*%2",
+		"%1%2#" .. hex .. "%2"
+	)
 	return out
 end
 

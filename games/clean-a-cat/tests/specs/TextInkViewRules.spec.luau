@@ -104,7 +104,9 @@ return function()
 
 		it("plugs the rule's own outline at every size", function()
 			for size = 10, 120 do
-				expect((TextInkViewRules.plugs(TextInkViewRules.thickness(size), size))).to.equal(true)
+				expect((TextInkViewRules.plugs(TextInkViewRules.thickness(size), size))).to.equal(
+					true
+				)
 			end
 		end)
 	end)
@@ -114,9 +116,9 @@ return function()
 			expect(TextInkViewRules.plugText('<font color="#ff0000"><s>99</s></font> 49', "5a2a30")).to.equal(
 				'<font color="#5a2a30"><s>99</s></font> 49'
 			)
-			expect(TextInkViewRules.plugText("<font size='20' color='rgb(1,2,3)'>x</font>", "000000")).to.equal(
-				"<font size='20' color='#000000'>x</font>"
-			)
+			expect(
+				TextInkViewRules.plugText("<font size='20' color='rgb(1,2,3)'>x</font>", "000000")
+			).to.equal("<font size='20' color='#000000'>x</font>")
 		end)
 
 		it("leaves plain words alone", function()

@@ -343,7 +343,8 @@ function TextInk.watch(root: Instance)
 			end
 		end
 		for _, flag in { TextInk.FLAG, TextInkPlugs.FLAG } do
-			ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag):Connect(flipped)
+			ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
+				:Connect(flipped)
 		end
 	end
 	if started then

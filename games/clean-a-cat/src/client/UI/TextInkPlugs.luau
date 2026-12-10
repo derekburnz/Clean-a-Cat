@@ -85,18 +85,16 @@ end
 -- The face wears the words' gradient (a ribbon's tint on its white letters), so the letters on top look as before.
 local TINT = { "Color", "Transparency", "Rotation", "Offset", "Enabled" }
 local function tint(words: Instance, face: TextLabel)
-	local theirs = words:FindFirstChildOfClass("UIGradient")
-	local mine = face:FindFirstChildOfClass("UIGradient")
+	local theirs = words:FindFirstChildOfClass("UIGradient") :: UIGradient?
+	local had = face:FindFirstChildOfClass("UIGradient") :: UIGradient?
 	if theirs == nil then
-		if mine then
-			mine:Destroy()
+		if had then
+			had:Destroy()
 		end
 		return
 	end
-	if mine == nil then
-		mine = Instance.new("UIGradient")
-		mine.Parent = face
-	end
+	local mine: UIGradient = if had then had else Instance.new("UIGradient")
+	mine.Parent = face
 	for _, property in TINT do
 		local value = (theirs :: any)[property]
 		if (mine :: any)[property] ~= value then
@@ -146,7 +144,9 @@ end
 local function draw(set: Set, stroke: UIStroke, words: Words, edge: number, reach: number)
 	local shown = words.TextTransparency < 0.01 and stroke.Transparency < 0.01 and words.Text ~= ""
 	local ink = stroke.Color
-	local text = if words.RichText then TextInkViewRules.plugText(words.Text, hexOf(ink)) else words.Text
+	local text = if words.RichText
+		then TextInkViewRules.plugText(words.Text, hexOf(ink))
+		else words.Text
 	for index, plug in set.plugs do
 		mirror(words, plug)
 		plug.Text = text
@@ -175,7 +175,7 @@ local function draw(set: Set, stroke: UIStroke, words: Words, edge: number, reac
 	tint(words, face)
 end
 
-local function build(stroke: UIStroke, words: Words): Set
+local function build(words: Words): Set
 	local set: Set = { plugs = {}, face = newLabel(TextInkPlugs.FACE, words), links = {}, size = 0 }
 	for _ = 1, #SIDES do
 		local plug = newLabel(TextInkPlugs.PLUG, words)
@@ -211,7 +211,7 @@ function TextInkPlugs.update(stroke: UIStroke, words: Instance, size: number)
 	end
 	local label = words :: Words
 	if set == nil then
-		set = build(stroke, label)
+		set = build(label)
 		sets[words] = set
 		local function again()
 			local now = sets[words]
@@ -226,10 +226,21 @@ function TextInkPlugs.update(stroke: UIStroke, words: Instance, size: number)
 			end
 		end
 		-- what TextInk does not listen to: the words' letters and fades, and the outline's colour and fade
-		for _, property in { "Text", "TextTransparency", "RichText", "FontFace", "TextXAlignment", "TextYAlignment" } do
+		for _, property in
+			{
+				"Text",
+				"TextTransparency",
+				"RichText",
+				"FontFace",
+				"TextXAlignment",
+				"TextYAlignment",
+			}
+		do
 			table.insert(set.links, words:GetPropertyChangedSignal(property):Connect(again))
 		end
-		for _, property in { "TextWrapped", "LineHeight", "TextTruncate", "MaxVisibleGraphemes", "ZIndex" } do
+		for _, property in
+			{ "TextWrapped", "LineHeight", "TextTruncate", "MaxVisibleGraphemes", "ZIndex" }
+		do
 			table.insert(set.links, words:GetPropertyChangedSignal(property):Connect(again))
 		end
 		for _, property in { "Transparency", "Enabled" } do
