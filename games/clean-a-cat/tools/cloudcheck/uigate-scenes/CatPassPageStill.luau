@@ -6,6 +6,16 @@
 -- button or the card moves more than half a pixel.
 local h = ...
 
+-- each switch's state before the scene, put back in close so later scene files start as they would without this one
+local before = {}
+local function turnOn(name)
+	if before[name] == nil then
+		before[name] = game:GetService("ReplicatedStorage"):GetAttribute("LiveFlag_" .. name)
+			== true
+	end
+	h.flag(name, true)
+end
+
 local function pageButton()
 	local gui = game:GetService("Players").LocalPlayer:FindFirstChildOfClass("PlayerGui")
 	for _, piece in gui:GetDescendants() do
@@ -25,9 +35,9 @@ return {
 		{
 			"CatPassPageStill",
 			function()
-				h.flag("catPass", true)
-				h.flag("catPassPaid", true)
-				h.flag("passWear", true)
+				turnOn("catPass")
+				turnOn("catPassPaid")
+				turnOn("passWear")
 				h.UI.setPassWear({
 					owned = { outfit = { "BowTie", "FlowerCrown" }, theme = { "Mint" } },
 					wear = { outfit = "BowTie" },
@@ -85,4 +95,13 @@ return {
 			end,
 		},
 	},
+	-- the pass and wear state cleared and the switches back as they were
+	close = function()
+		h.UI.setPassWear(nil)
+		h.UI.setCatPass(nil, nil, false)
+		for name, was in before do
+			h.flag(name, was)
+		end
+		table.clear(before)
+	end,
 }
