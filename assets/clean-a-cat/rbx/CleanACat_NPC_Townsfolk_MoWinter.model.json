@@ -64,7 +64,7 @@
   },
   "Flat": true,
   "PartCount": {
-   "Float64": 63.0
+   "Float64": 62.0
   }
  },
  "children": [
@@ -423,58 +423,6 @@
      0.95,
      0.28,
      0.75
-    ],
-    "Color": [
-     0.851,
-     0.2824,
-     0.2314
-    ],
-    "Material": "SmoothPlastic",
-    "Anchored": true,
-    "CanCollide": false,
-    "CanTouch": false,
-    "CastShadow": true,
-    "TopSurface": "Smooth",
-    "BottomSurface": "Smooth"
-   },
-   "attributes": {
-    "Piece": "Body"
-   }
-  },
-  {
-   "name": "CleanACat_NPC_Townsfolk_MoWinter_Body",
-   "className": "Part",
-   "properties": {
-    "CFrame": {
-     "CFrame": {
-      "position": [
-       -0.3,
-       3.23,
-       -0.44
-      ],
-      "orientation": [
-       [
-        0.9903,
-        0.1392,
-        0.0
-       ],
-       [
-        -0.1392,
-        0.9903,
-        0.0
-       ],
-       [
-        0.0,
-        0.0,
-        1.0
-       ]
-      ]
-     }
-    },
-    "Size": [
-     0.28,
-     0.6,
-     0.06
     ],
     "Color": [
      0.851,
