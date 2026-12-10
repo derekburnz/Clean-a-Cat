@@ -37,4 +37,7 @@ return {
 			end,
 		},
 	},
+	close = function()
+		h.flag("codeWhy", false)
+	end,
 }
