@@ -17,6 +17,7 @@ local TextService = game:GetService("TextService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local LooksPackRules = require(Shared:WaitForChild("LooksPackRules"))
+local SaleRules = require(Shared:WaitForChild("SaleRules"))
 local ShopViewRules = require(Shared:WaitForChild("ShopViewRules"))
 local StoreTabRules = require(Shared:WaitForChild("StoreTabRules"))
 
@@ -201,9 +202,13 @@ local function lineOf(entry: StoreTabRules.Entry, isOn: (flag: string) -> boolea
 	return OTHER_LINES[entry.kind] or ""
 end
 
-local SALE_WORDS = "50% off" -- the launch sale's tag (issue 1032)
+-- The launch sale's tag (issue 1032): the real saving of this card, from its struck price and Roblox's price
+-- ("80% off", issue 2689), never a fixed number.
+local function saleWords(entry: StoreTabRules.Entry): string
+	return SaleRules.offWords(entry.was, entry.price) or SaleRules.LABEL
+end
 
--- The tag under a card's name: on the launch sale a red "50% off" that pulses (a small card's picture is too small to
+-- The tag under a card's name: on the launch sale a red "80% off" that pulses (a small card's picture is too small to
 -- carry it), else the gold tag with a real number ("+100% coins"), or nil.
 local function tag(
 	entry: StoreTabRules.Entry,
@@ -213,7 +218,7 @@ local function tag(
 ): Frame?
 	local onSale = sale == true and entry.was ~= nil and not entry.owned and not entry.locked
 	local found: string? = if onSale
-		then SALE_WORDS
+		then saleWords(entry)
 		else entry.save or StoreTabRules.tagOf(entry.key, nil)
 	if found == nil or entry.owned then
 		return nil
@@ -291,7 +296,7 @@ local function tile(
 		saleText.Position = UDim2.fromScale(0, 0.5)
 		saleText.TextSize = tagSize
 		saleText.ZIndex = 3
-		saleText.Text = SALE_WORDS
+		saleText.Text = saleWords(entry)
 		ShopMotion.pulse(sale)
 	end
 	return pic
@@ -483,7 +488,7 @@ local function small(
 	end
 	local tagWords = if entry.owned
 		then nil
-		elseif entry.was and not entry.locked then SALE_WORDS
+		elseif entry.was and not entry.locked then saleWords(entry)
 		else entry.save or StoreTabRules.tagOf(entry.key, nil)
 	local textNeed = math.max(
 		measure(entry.name, s.name),

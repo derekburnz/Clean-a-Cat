@@ -38,25 +38,26 @@ API = "https://apis.roblox.com"
 # Our keys (Passes.KEYS and Products.IDS_BY_GAME) with the name, price and words shown on Roblox, and for a pass whose
 # name changed, the old names it may still have there: that pass is renamed, never made again (a copy cannot be deleted).
 # The price is the REGULAR one, the same list as SaleRules.REGULAR_PASSES and REGULAR_PRODUCTS in the game (change both
-# together); sale-prices sets half of it (SaleRules.salePrice), regular-prices sets it back (issue 1032).
+# together); sale-prices sets the sale price (SALE_PRICE, else half: SaleRules.salePriceOf), regular-prices sets it back
+# (issue 1032). Clean amounts since issue 2689 (Derek 2026-12-10).
 PASSES = [
     # Derek 2026-11-27 (issue 1031): a cheap ladder, 2x then 3x, 25 and 50 Robux on the launch sale
     # the words of the three pay passes are Growth-Agent's for issue 1938 (spongeBig and coinsAll, PR 1953); pass-text
     # sets them on passes already made
-    # issue 2357 (Derek 2026-12-08): 2x Coins 10 and never on sale (NO_SALE), 3x Coins 39 (19 on the sale)
-    ("DoubleCoins", "2x Coins", 10, "Double coins on every cat washed in your spa, by you or your helpers. The tip jar is not changed."),
-    ("TripleCoins", "3x Coins", 39, "Triple coins on every cat washed in your spa, by you or your helpers. The tip jar is not changed."),
-    # issue 2368: 4x Coins 79 (39 on the sale), offered in the game only once 3x Coins is owned (switch quadCoins)
-    ("QuadCoins", "4x Coins", 79, "4 times the coins on every cat washed in your spa, by you or your helpers, in place of 3x. The tip jar is not changed."),
+    # issue 2689 (Derek 2026-12-10): 2x Coins 25 (5 on the sale), 3x Coins 50 (20 on the sale)
+    ("DoubleCoins", "2x Coins", 25, "Double coins on every cat washed in your spa, by you or your helpers. The tip jar is not changed."),
+    ("TripleCoins", "3x Coins", 50, "Triple coins on every cat washed in your spa, by you or your helpers. The tip jar is not changed."),
+    # issue 2368, 2689: 4x Coins 100 (50 on the sale), offered in the game only once 3x Coins is owned (switch quadCoins)
+    ("QuadCoins", "4x Coins", 100, "4 times the coins on every cat washed in your spa, by you or your helpers, in place of 3x. The tip jar is not changed."),
     ("SecondBuilder", "Second Builder", 299, "Build a tub or station and a room at the same time."),
     ("GoldenSponge", "Golden Sponge", 99, "Gold bubbles when you scrub, and +200% coins on every cat you wash by hand. With 2x Coins your hand washes pay 4x, with 3x Coins 5x."),
     # Derek 2026-11-27: the pass is "Extra Worker", not the helper's name; the dev pass made as "Lou" is renamed
-    ("Lou", "Extra Worker", 249, "A third helper, with his own wash stand.", ("Lou",)),
-    ("SecondPetSlot", "Second pet slot", 249, "A second pet for you and every helper."),
+    ("Lou", "Extra Worker", 299, "A third helper, with his own wash stand.", ("Lou",)),
+    ("SecondPetSlot", "Second pet slot", 199, "A second pet for you and every helper."),
     # Every Pass (issues 2475, 2481): every pass in the game and every new one; sold only with allPasses on and only
     # while it saves the player Robux (AllPassesRules). Never on the launch sale (NO_SALE). Its id goes in
-    # AllPassesRules.IDS_BY_GAME, not Passes.
-    ("AllPasses", "Every Pass", 599, "Every game pass in Clean a Cat, and every new pass we add later, in one purchase. Not the Starter Pack, CatPass, crates or other items bought with Robux."),
+    # AllPassesRules.IDS_BY_GAME, not Passes. 399 since issue 2689: at 599 it cost more than every pass on the sale.
+    ("AllPasses", "Every Pass", 399, "Every game pass in Clean a Cat, and every new pass we add later, in one purchase. Not the Starter Pack, CatPass, crates or other items bought with Robux."),
 ]
 PRODUCTS = [
     ("FinishTier1", "Finish now (5 minutes)", 5, "Finishes a build with 5 minutes or less left."),
@@ -342,13 +343,18 @@ def held_off_sale(our_key):
     return our_key in OFF_SALE_UNTIL_SWITCH and os.environ.get("TARGET", "") != "dev"
 
 # Keys the launch sale never cuts (SaleRules.NO_SALE; change both together).
-NO_SALE = {"DoubleCoins", "AllPasses", "StylishPack", "RoyalPack"}
+NO_SALE = {"AllPasses", "StylishPack", "RoyalPack"}
+# Sale prices Derek picked by hand (SaleRules.SALE_PASSES; change both together; issue 2689).
+SALE_PRICE = {"DoubleCoins": 5, "TripleCoins": 20, "QuadCoins": 50, "GoldenSponge": 25}
 
 
 def sale_price(regular, our_key=None):
-    """SaleRules.salePriceOf: half, rounded down, at least 1 Robux; a NO_SALE key keeps its regular price."""
+    """SaleRules.salePriceOf: a NO_SALE key keeps its regular price, a SALE_PRICE key gets Derek's price, any other
+    half, rounded down, at least 1 Robux."""
     if our_key in NO_SALE:
         return regular
+    if our_key in SALE_PRICE:
+        return SALE_PRICE[our_key]
     return max(1, regular // 2)
 
 

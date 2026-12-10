@@ -13,19 +13,28 @@
 local SaleRules = {}
 
 SaleRules.FLAG = "launchSale"
-SaleRules.LABEL = "Launch sale: 50% off"
+SaleRules.LABEL = "Launch sale"
 
--- Robux, by Passes key: 2x then 3x Coins is the cheap ladder (issue 2357, Derek 2026-12-08: 2x Coins "at least 10
--- robux"; 3x 39, 19 on the sale; 4x Coins 79, 39 on the sale, offered with its own switch quadCoins, issue 2368;
--- docs/design/clean-a-cat/features/coin-ladder.md).
+-- Robux, by Passes key. Clean amounts (issue 2689, Derek 2026-12-10: "make golden sponge like 99 robux and 2/3/4x like
+-- 25, 50, 100", "make the other passes better clean amounts like 99 or 199 or 499"). 2x then 3x then 4x Coins is the
+-- ladder (issues 2357, 2368; docs/design/clean-a-cat/features/coin-ladder.md).
 SaleRules.REGULAR_PASSES = table.freeze({
-	DoubleCoins = 10,
-	TripleCoins = 39,
-	QuadCoins = 79,
+	DoubleCoins = 25,
+	TripleCoins = 50,
+	QuadCoins = 100,
 	SecondBuilder = 299,
 	GoldenSponge = 99,
-	Lou = 249,
-	SecondPetSlot = 249,
+	Lou = 299,
+	SecondPetSlot = 199,
+}) :: { [string]: number }
+
+-- Sale prices Derek picked by hand (issue 2689: "can make it on sale like 5,20,50 for now", "and 25 for sponge"); any
+-- other key on the sale is half its regular price (salePrice). store-setup.py's SALE_PRICE is the same list.
+SaleRules.SALE_PASSES = table.freeze({
+	DoubleCoins = 5,
+	TripleCoins = 20,
+	QuadCoins = 50,
+	GoldenSponge = 25,
 }) :: { [string]: number }
 
 -- Robux, by Products key.
@@ -47,12 +56,10 @@ SaleRules.REGULAR_PRODUCTS = table.freeze({
 	RoyalPack = 599,
 }) :: { [string]: number }
 
--- Keys the launch sale never cuts: 2x Coins is already the cheap first buy and stays at 10 (issue 2357, Derek
--- 2026-12-08: no 5 Robux sale). store-setup.py's NO_SALE is the same list.
--- Every Pass (AllPasses, issue 2481) is never on the sale: its saving is the deal (AllPassesRules).
+-- Keys the launch sale never cuts: Every Pass (AllPasses, issue 2481), whose saving is the deal (AllPassesRules).
+-- store-setup.py's NO_SALE is the same list. (2x Coins was here at 10 until issue 2689 made it 25, 5 on the sale.)
 -- The looks packs (issue 2361) are never on the sale: a top shelf item at one honest price, no struck number.
 SaleRules.NO_SALE = table.freeze({
-	DoubleCoins = true,
 	AllPasses = true,
 	StylishPack = true,
 	RoyalPack = true,
@@ -63,9 +70,23 @@ function SaleRules.salePrice(regular: number): number
 	return math.max(1, regular // 2)
 end
 
--- The sale price of `key`: its regular price for a NO_SALE key, else salePrice.
+-- The sale price of `key`: its regular price for a NO_SALE key, Derek's price for a SALE_PASSES key, else salePrice.
 function SaleRules.salePriceOf(key: string, regular: number): number
-	return if SaleRules.NO_SALE[key] then regular else SaleRules.salePrice(regular)
+	if SaleRules.NO_SALE[key] then
+		return regular
+	end
+	local picked = SaleRules.SALE_PASSES[key]
+	return if picked ~= nil then picked else SaleRules.salePrice(regular)
+end
+
+-- The sale tag's words for a card struck at `was` that Roblox sells at `live`: the real saving in whole percent,
+-- rounded down so it is never more than the truth ("80% off"), or nil when nothing is saved.
+function SaleRules.offWords(was: number?, live: number?): string?
+	if was == nil or live == nil or was <= 0 or live <= 0 or live >= was then
+		return nil
+	end
+	local percent = math.floor((was - live) * 100 / was)
+	return if percent > 0 then `{percent}% off` else nil
 end
 
 -- The struck price to show beside `live` (the price Roblox charges), or nil: only with the sale on, a regular price

@@ -596,6 +596,15 @@ Portraits.IMAGES = {
 	Sprout = "rbxassetid://91355579339748",
 	Thorn = "rbxassetid://91485148400402",
 	Twig = "rbxassetid://136190113047414",
+	-- (snowCrate, issues 2672 and 2673) the Snow Crate's pets, group upload 2026-12-10 (PR 2684)
+	Flurry = "rbxassetid://136131752638393",
+	Mitten = "rbxassetid://122019641362514",
+	Pom = "rbxassetid://130278696088410",
+	Tassel = "rbxassetid://119151764781420",
+	Frost = "rbxassetid://102335556245311",
+	Sleet = "rbxassetid://92253757295831",
+	Icicle = "rbxassetid://98741625419555",
+	Snowball = "rbxassetid://129638215249088",
 } :: { [string]: string }
 
 -- The stand-in glyph for a cat with no image yet; the cat glyph when not listed. One code point each: a joined emoji
