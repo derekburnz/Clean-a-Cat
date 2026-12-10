@@ -87,7 +87,10 @@ TIERS = ((15.0, 9.4, 4.0, 9.2), (13.2, 8.0, 10.9, 8.8), (11.4, 6.6, 17.6, 8.4), 
          (7.6, 3.8, 30.1, 7.5), (5.6, 2.4, 35.8, 7.0), (3.7, 0.8, 41.0, 6.6))
 STEPS = ((0.0, 0.26, 0.0), (0.26, 0.60, 0.42), (0.60, 1.0, 1.0))    # a tier's steps: from, to (of its height), taper
 TIER_GREENS = ("leaf_dark", "fur_emerald")
-GARLAND_TIERS = (0, 1, 2, 3, 4)         # tiers with a gold garland round the middle step
+GARLAND_TIERS = (0, 1, 2)               # tiers with a gold garland round the middle step. Not 3 and 4 (issue 2800,
+#                                         Derek 2026-12-10): their middle steps reach past the boughs of the tier above,
+#                                         so from above their garland showed between those boughs as a ring that read as
+#                                         something clipping through the tree; the lower garlands are covered from above
 BOUGH_DROOP = math.radians(16.0)
 TREE_TOP = TIERS[-1][2] + TIERS[-1][3]
 SNOW_CATS = (0.0, 120.0, 240.0)         # bearings on the island, 18 out, between the benches

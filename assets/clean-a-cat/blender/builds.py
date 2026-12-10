@@ -30,9 +30,9 @@ Original designs in the spa's pastel family; no rules here (prices, times and bo
                                 one). Top and front collide like the plot's; trims and veins are `_Decor`.
                                   1 wood: a light wood top with a caramel edge, a caramel front of upright boards.
                                   2 painted: a cream top with a mint edge, a sky front with three cream panels.
-                                  3 marble: a pearl top with grey veins and a gold edge, a pearl front with veins and
+                                  3 marble: a pearl top (no veins there, issue 2800) and a gold edge, a pearl front with veins and
                                     a gold kick plate.
-                                  4 gold marble: a pearl top with gold veins and a gold edge, a gold front with three
+                                  4 gold marble: a pearl top and a gold edge, a gold front with three
                                     pearl panels and a pearl kick plate.
   The Decor tab (rows 23 to 27), each at its own spot on the big plot (front -Y, into the room):
   CleanACat_Build_PottedPlant   a tall leafy plant in a bubblegum pot with a cream rim, one model the game puts at
@@ -286,14 +286,13 @@ def build_counter(tier, mat):
         for i in range(3):
             x = -CW / 2 + 0.4 + pw / 2 + i * (pw + 0.4)
             d.box_base((x, FRONT_Y + 0.025, 0.55), (pw, 0.05, z0 - 0.95), L["panel"], bevel=False)
-    if L["vein"]:                                                                                          # marble
+    if L["vein"] and tier == 3:                                                                            # marble
+        # veins on the front only: on the top they read as loose sticks clipping through it (issue 2800, Derek on
+        # the store page video, 2026-12-10: "random paper/wood lines ... like models clipping through top of counter")
         for i, (x, ln, turn) in enumerate(((-8.6, 2.6, 28), (-4.9, 3.2, -22), (-1.2, 2.2, 35), (2.6, 3.0, -30),
                                             (6.1, 2.4, 24), (8.9, 1.8, -36))):
-            d.box((x, (y0 + y1) / 2 + 0.2 * (i % 2), z1 + 0.004), (ln, 0.06, 0.008), L["vein"], bevel=False,
-                  rot=Matrix.Rotation(math.radians(turn), 3, "Z"))
-            if tier == 3:
-                d.box((x + 0.4, FRONT_Y + 0.004, 1.3 + 0.3 * (i % 3)), (ln * 0.8, 0.008, 0.06), L["vein"],
-                      bevel=False, rot=Matrix.Rotation(math.radians(turn * 0.6), 3, "Y"))
+            d.box((x + 0.4, FRONT_Y + 0.004, 1.3 + 0.3 * (i % 3)), (ln * 0.8, 0.008, 0.06), L["vein"],
+                  bevel=False, rot=Matrix.Rotation(math.radians(turn * 0.6), 3, "Y"))
     return [_tris(b.finalize(COUNTER % tier, mat)), _tris(d.finalize(COUNTER % tier + "_Decor", mat))]
 
 
