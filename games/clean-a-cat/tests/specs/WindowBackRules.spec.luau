@@ -11,14 +11,24 @@ return function()
 	describe("WindowBackRules.parentFor", function()
 		it("goes back to the window each child is opened from", function()
 			expect(WindowBackRules.parentFor("CrateShelf", openSet({ "Pets" }))).to.equal("Pets")
-			expect(WindowBackRules.parentFor("Feedback", openSet({ "Settings" }))).to.equal("Settings")
-			expect(WindowBackRules.parentFor("HelperLook", openSet({ "Helpers" }))).to.equal("Helpers")
+			expect(WindowBackRules.parentFor("Feedback", openSet({ "Settings" }))).to.equal(
+				"Settings"
+			)
+			expect(WindowBackRules.parentFor("HelperLook", openSet({ "Helpers" }))).to.equal(
+				"Helpers"
+			)
 			expect(WindowBackRules.parentFor("Rename", openSet({ "Helpers" }))).to.equal("Helpers")
 			expect(WindowBackRules.parentFor("Pets", openSet({ "Helpers" }))).to.equal("Helpers")
 			expect(WindowBackRules.parentFor("Shop", openSet({ "Helpers" }))).to.equal("Helpers")
-			expect(WindowBackRules.parentFor("Advent", openSet({ "EventBooth" }))).to.equal("EventBooth")
-			expect(WindowBackRules.parentFor("SnowGlobe", openSet({ "EventBooth" }))).to.equal("EventBooth")
-			expect(WindowBackRules.parentFor("Crate", openSet({ "CrateShelf" }))).to.equal("CrateShelf")
+			expect(WindowBackRules.parentFor("Advent", openSet({ "EventBooth" }))).to.equal(
+				"EventBooth"
+			)
+			expect(WindowBackRules.parentFor("SnowGlobe", openSet({ "EventBooth" }))).to.equal(
+				"EventBooth"
+			)
+			expect(WindowBackRules.parentFor("Crate", openSet({ "CrateShelf" }))).to.equal(
+				"CrateShelf"
+			)
 		end)
 
 		it("has no parent when opened from the HUD or another window", function()

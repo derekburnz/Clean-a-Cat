@@ -700,7 +700,8 @@ function UI.init()
 					back.byB = nil
 				end
 				local pressed = shown:GetAttribute(Window.CLOSED_BY_X)
-				local byX = back.rules.byX(if type(pressed) == "number" then pressed else nil, os.clock())
+				local byX =
+					back.rules.byX(if type(pressed) == "number" then pressed else nil, os.clock())
 				local parent: string? = back.parentOf[child]
 				local parentFrame: Frame? = if parent then windows[parent] else nil
 				if
