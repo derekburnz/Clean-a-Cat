@@ -205,16 +205,13 @@ return function()
 				expect(WashScreenRules.washFx("PH_SpaPrototype", true)).to.equal(false)
 			end)
 
-			it(
-				"counts only a marked model as the wash's own, with washToolSeen on (issue 2814)",
-				function()
-					expect(WashScreenRules.TOOL_FLAG).to.equal("washToolSeen")
-					expect(WashScreenRules.ownMark(true, true)).to.equal(true)
-					expect(WashScreenRules.ownMark(true, false)).to.equal(false)
-					expect(WashScreenRules.ownMark(nil, true)).to.equal(false)
-					expect(WashScreenRules.ownMark("yes", true)).to.equal(false)
-				end
-			)
+			it("counts only a marked model as the wash's own, with washToolSeen on (issue 2814)", function()
+				expect(WashScreenRules.TOOL_FLAG).to.equal("washToolSeen")
+				expect(WashScreenRules.ownMark(true, true)).to.equal(true)
+				expect(WashScreenRules.ownMark(true, false)).to.equal(false)
+				expect(WashScreenRules.ownMark(nil, true)).to.equal(false)
+				expect(WashScreenRules.ownMark("yes", true)).to.equal(false)
+			end)
 
 			it("knows a figure by its name", function()
 				expect(WashScreenRules.figureName("CleanACat_NPC_Staff_1")).to.equal(true)
