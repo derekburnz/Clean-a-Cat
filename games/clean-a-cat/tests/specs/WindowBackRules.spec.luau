@@ -29,6 +29,10 @@ return function()
 			expect(WindowBackRules.parentFor("Crate", openSet({ "CrateShelf" }))).to.equal(
 				"CrateShelf"
 			)
+			-- issue 2771: windows the Shop opens go back to the Shop
+			expect(WindowBackRules.parentFor("Crate", openSet({ "Shop" }))).to.equal("Shop")
+			expect(WindowBackRules.parentFor("CatPass", openSet({ "Shop" }))).to.equal("Shop")
+			expect(WindowBackRules.parentFor("Starter", openSet({ "Shop" }))).to.equal("Shop")
 		end)
 
 		it("has no parent when opened from the HUD or another window", function()
@@ -36,6 +40,8 @@ return function()
 			expect(WindowBackRules.parentFor("Advent", openSet({ "Checkin" }))).to.equal(nil)
 			expect(WindowBackRules.parentFor("Crate", openSet({ "Quests" }))).to.equal(nil)
 			expect(WindowBackRules.parentFor("Settings", openSet({ "Pets" }))).to.equal(nil)
+			expect(WindowBackRules.parentFor("CatPass", openSet({ "Quests" }))).to.equal(nil)
+			expect(WindowBackRules.parentFor("Starter", openSet({}))).to.equal(nil)
 		end)
 
 		it("never points a window at itself and has no loops", function()
