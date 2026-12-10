@@ -1,0 +1,1 @@
+- Upgrade window on phones (buildPhoneFit, issue 2734): `client/UI/BuildWindow.luau` (`PHONE_FIT_FLAG`: the spa tier bar in the list on a short screen, the tabbed list as tall as the room on every tab, `PHONE_FIT_ROOM`).
