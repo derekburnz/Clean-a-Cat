@@ -74,7 +74,7 @@ local SIZES = {
 		title = 28,
 		badge = 80,
 		pad = 6,
-		cardW = 232,
+		cardW = 246, -- room for "Gold Bubble Crate" beside its count (issue 2712)
 		cardGap = 10,
 		cardBand = 30,
 		name = 20,
@@ -108,7 +108,7 @@ end
 local function pillSize(says: string, s: Sizes): (number, number, number)
 	local size = math.min(s.text, s.cardBand - 10)
 	local extra = math.max(0, TextInk.edge(size, 3) - 3)
-	return math.ceil(#says * size * 0.62) + 18 + 2 * extra, size + 6 + 2 * extra, size
+	return math.ceil(#says * size * 0.62) + 24 + 2 * extra, size + 6 + 2 * extra, size
 end
 
 local window: Window.Window? = nil
@@ -257,8 +257,8 @@ local function drawCard(
 	band:SetAttribute("Says", says)
 	-- the name in the rest of the band, centred in the room left of the pill
 	local name = outlined("Name", band)
-	name.Position = UDim2.fromOffset(6, 0)
-	name.Size = UDim2.new(1, -(pillW + 18), 1, 0)
+	name.Position = UDim2.fromOffset(CORNER, 0) -- clear of the band's round corner (the UI gate's pillfit)
+	name.Size = UDim2.new(1, -(pillW + 12 + CORNER), 1, 0)
 	name.TextSize = s.name
 	name.Text = card.name
 	name.TextXAlignment = Enum.TextXAlignment.Center
