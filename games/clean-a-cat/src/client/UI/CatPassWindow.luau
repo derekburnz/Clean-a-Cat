@@ -77,6 +77,12 @@ local SCENE_MIN_H = 700 -- (christmasEvent) real px of screen height the winter 
 local SCREEN_MARGIN = 64 -- design px kept clear beside the window
 local SHORT_SHIFT = 8 -- design px below the middle on a short screen
 local MIN_TAP = 44 -- real px
+-- (switch shortMenuFit, issue 2744, QA issue 2714) the X's room at the right of a short screen's head row, so Claim
+-- all or the page button never sits under the X tucked in the card's corner
+local FIT_BAR_MIN = 90 -- design px: the least the points bar gets (as before the switch)
+local FIT_BUY_MIN = 196 -- design px: "Paid 199 Robux" still fits
+local FIT_CLAIM_MIN = 140 -- design px: "Claim all" still fits
+local FIT_CLOSE_ROOM = 70 -- design px: the 64 px X tucked 6 px in from the corner, less the right padding, and a gap
 
 -- Sizes in design pixels: full, then compact for a short screen (a phone held sideways).
 local SIZES = {
@@ -234,6 +240,10 @@ local function laidOut(): boolean
 	return LiveFlags.isOn(CatPassLayout.FLAG)
 end
 
+local function fits(): boolean
+	return LiveFlags.isOn(CatPassLayout.FIT_FLAG)
+end
+
 local function described(): boolean
 	return LiveFlags.isOn(CatPassInfoViewRules.FLAG)
 end
@@ -315,7 +325,13 @@ local function drawCell(
 	local wordSize = s.words
 	if laidOut() then
 		-- (passLayout) the picture centred in the card's top 60%, the words or the pill in the bottom 40%
-		local fit = CatPassLayout.card(s.tileH, s.pic, s.words)
+		local _, short = Kit.screenScale()
+		local fit = CatPassLayout.card(
+			s.tileH,
+			s.pic,
+			s.words,
+			if short and fits() then CatPassLayout.SHORT_PIC_SHARE else nil
+		)
 		picSize, room, wordSize = fit.picSize, fit.wordsRoom - 3, fit.wordsSize
 		pic.AnchorPoint = Vector2.new(0.5, 0.5)
 		pic.Position = UDim2.new(0.5, 0, 0, fit.picMiddle)
@@ -474,12 +490,37 @@ local function clear(holder: Instance)
 	end
 end
 
+-- (shortMenuFit) a crate's "%" tap area and the page button keep 44 real px at the window's own scale, which can be
+-- under the screen's scale when a tall window had to shrink (iPad mini: 41.7 px)
+local function growTaps()
+	local p = parts
+	if p == nil or not fits() then
+		return
+	end
+	local scale = p.window.scale.Scale
+	if scale <= 0 then
+		return
+	end
+	local need = math.ceil(MIN_TAP / scale) + 1
+	local taps: { GuiObject } = { p.wearTab }
+	for _, item in p.track:GetDescendants() do
+		if item.Name == "Chances" and item:IsA("GuiObject") then
+			table.insert(taps, item)
+		end
+	end
+	for _, tap in taps do
+		if tap.Size.X.Offset < need or tap.Size.Y.Offset < need then
+			tap.Size = UDim2.fromOffset(math.max(tap.Size.X.Offset, need), math.max(tap.Size.Y.Offset, need))
+		end
+	end
+end
+
 local function redraw()
 	local p = parts
 	if p == nil then
 		return
 	end
-	local scale, short = Kit.screenScale()
+	local scale, short, tiny = Kit.screenScale()
 	local s: Sizes = if short then SIZES.short else SIZES.full
 	local width = math.min(Window.wide(s.width, p.window), screenWidth(scale) - SCREEN_MARGIN)
 	Window.fit(p.window, width, s.band, s.title, s.badge, if short then SHORT_SHIFT else nil)
@@ -599,6 +640,10 @@ local function redraw()
 	local levelW = math.ceil(s.headText * 5.2)
 	-- (catPassInfo) "Ends in 12 days" needs more room than "12 days"
 	local daysW = math.ceil(s.headText * (if described() and not short then 7.4 else 4.6))
+	if short and fits() then
+		-- (shortMenuFit) "Level 30" and "23 days" in boxes their words fill, so the head row keeps the X's corner
+		levelW, daysW = math.ceil(s.headText * 4.4), math.ceil(s.headText * 4)
+	end
 	p.level.Size = UDim2.fromOffset(levelW, s.head)
 	p.days.Size = UDim2.fromOffset(daysW, s.head)
 	local taken = if inScene then 0 else levelW + (s.head - 8) + daysW + 3 * s.gap
@@ -614,7 +659,23 @@ local function redraw()
 	if inHead and all then
 		taken += s.claimW + s.gap
 	end
-	p.bar.Size = UDim2.fromOffset(math.max(inner - taken, 90), s.head - 12)
+	if short and fits() then
+		taken += FIT_CLOSE_ROOM -- (shortMenuFit) the X's corner stays clear
+		-- the bar keeps its least width: the two head buttons give up what is missing, down to their words' room
+		local over = FIT_BAR_MIN - (inner - taken)
+		if over > 0 and inHead and buy then
+			local cut = math.min(over, s.buyW - FIT_BUY_MIN)
+			p.buy.Size = UDim2.fromOffset(s.buyW - cut, footH)
+			taken -= cut
+			over -= cut
+		end
+		if over > 0 and inHead and all then
+			local cut = math.min(over, s.claimW - FIT_CLAIM_MIN)
+			p.claimAll.Size = UDim2.fromOffset(s.claimW - cut, footH)
+			taken -= cut
+		end
+	end
+	p.bar.Size = UDim2.fromOffset(math.max(inner - taken, FIT_BAR_MIN), s.head - 12)
 	p.fill.Size = UDim2.fromScale(CatPassViewRules.fill(now), 1)
 	p.fill.Visible = CatPassViewRules.fill(now) > 0
 	p.points.TextSize = s.headText - 4
@@ -642,7 +703,8 @@ local function redraw()
 
 	-- (catPassInfo) the row that says what the pass is, on the track's page only
 	CatPassInfo.apply(p.info, {
-		shown = described() and not page,
+		-- (shortMenuFit) not on the shortest screens (705 x 338): there its row pushed the Paid row off the bottom
+		shown = described() and not page and not (tiny and fits()),
 		paidOn = now.paidOn,
 		levels = #columns,
 		height = s.info,
@@ -683,6 +745,7 @@ local function redraw()
 			drawWearColumn(column, index, p.track, s)
 		end
 		focused = false -- back on the track, it scrolls to its level again
+		growTaps()
 		return
 	end
 	local canvas = #columns * step + s.gap
@@ -697,6 +760,7 @@ local function redraw()
 		local at = (CatPassViewRules.focus(now, columns) - 1) * step - step
 		p.track.CanvasPosition = Vector2.new(math.clamp(at, 0, math.max(0, canvas - view)), 0)
 	end
+	growTaps()
 end
 
 function CatPassWindow.set(newState: CatPassRules.State?, price: number?, chances: boolean)
@@ -917,6 +981,7 @@ function CatPassWindow.build(root: Instance): Frame
 	if camera then
 		camera:GetPropertyChangedSignal("ViewportSize"):Connect(redraw)
 	end
+	window.scale:GetPropertyChangedSignal("Scale"):Connect(growTaps)
 	redraw()
 	return window.layer
 end
