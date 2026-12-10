@@ -6,7 +6,9 @@
 --   DropdownRules.ROW                          design px: one option, 44 real px at the smallest scale (0.75)
 --   DropdownRules.GAP                          design px between two options
 --   DropdownRules.LIST_WIDTH                   design px: the least width of the open list
---   DropdownRules.listHeight(count)            the open list's height in design px (scrolls past MAX_ROWS)
+--   DropdownRules.rowsShown(count, space?)     whole options the list shows (MAX_ROWS at most, fewer if space is short)
+--   DropdownRules.listHeight(count, space?)    the open list's height in design px (scrolls past what it shows)
+--   DropdownRules.scrollTo(count, index, shown?)   design px the list scrolls down so that option shows
 --   DropdownRules.place(top, height, listH, room)
 --                                              where the list opens: below the button when it fits, else above when
 --                                              that fits, else on the side with more room, clamped into the room.
@@ -23,14 +25,32 @@ DropdownRules.PAD = 6 -- design px inside the list's edge
 DropdownRules.OFFSET = 4 -- design px between the button and the list
 DropdownRules.LIST_WIDTH = 300 -- design px: the least the open list takes, so a long name reads
 
-function DropdownRules.listHeight(count: number): number
-	local shown = math.clamp(count, 1, DropdownRules.MAX_ROWS)
-	-- past MAX_ROWS half of the next option peeks out, so it reads as a list that scrolls
-	local peek = if count > DropdownRules.MAX_ROWS then DropdownRules.ROW / 2 else 0
-	return shown * DropdownRules.ROW
-		+ (shown - 1) * DropdownRules.GAP
-		+ 2 * DropdownRules.PAD
-		+ peek
+-- How many whole options the list shows: all of them up to MAX_ROWS, fewer when `space` (design px beside the button)
+-- holds fewer, never under one. The list never covers its own button.
+function DropdownRules.rowsShown(count: number, space: number?): number
+	local most = math.min(count, DropdownRules.MAX_ROWS)
+	if space then
+		local step = DropdownRules.ROW + DropdownRules.GAP
+		most =
+			math.min(most, math.floor((space - 2 * DropdownRules.PAD + DropdownRules.GAP) / step))
+	end
+	return math.max(1, most)
+end
+
+function DropdownRules.listHeight(count: number, space: number?): number
+	-- whole options only: the list scrolls a whole option at a time (DropdownRules.scrollTo), so no option is ever cut
+	-- in half at its edge, and its scroll bar says there is more
+	local shown = DropdownRules.rowsShown(count, space)
+	return shown * DropdownRules.ROW + (shown - 1) * DropdownRules.GAP + 2 * DropdownRules.PAD
+end
+
+-- How far down (design px) a list of `count` options showing `shown` at once scrolls so option `index` shows, a whole
+-- option at a time: 0 while it is among the first shown, else just enough to bring it to the bottom.
+function DropdownRules.scrollTo(count: number, index: number, shown: number?): number
+	local rowsShown = shown or DropdownRules.rowsShown(count)
+	local most = math.max(0, count - rowsShown)
+	local rows = math.clamp(index - rowsShown, 0, most)
+	return rows * (DropdownRules.ROW + DropdownRules.GAP)
 end
 
 function DropdownRules.place(

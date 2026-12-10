@@ -19,12 +19,46 @@ return function()
 			expect(DropdownRules.listHeight(1)).to.equal(ROW + 2 * PAD)
 		end)
 
-		it("stops at MAX_ROWS and lets half of the next option peek out", function()
+		it("stops at MAX_ROWS whole options", function()
 			local most = DropdownRules.MAX_ROWS
 			local full = most * ROW + (most - 1) * GAP + 2 * PAD
 			expect(DropdownRules.listHeight(most)).to.equal(full)
-			expect(DropdownRules.listHeight(most + 4)).to.equal(full + ROW / 2)
+			expect(DropdownRules.listHeight(most + 4)).to.equal(full)
 		end)
+	end)
+
+	describe("DropdownRules.rowsShown", function()
+		it(
+			"shows fewer whole options when the room beside the button is short, never none",
+			function()
+				expect(DropdownRules.rowsShown(7)).to.equal(DropdownRules.MAX_ROWS)
+				expect(DropdownRules.rowsShown(7, 2 * ROW + GAP + 2 * PAD)).to.equal(2)
+				expect(DropdownRules.rowsShown(7, 2 * ROW + GAP + 2 * PAD - 1)).to.equal(1)
+				expect(DropdownRules.rowsShown(7, 10)).to.equal(1)
+				expect(DropdownRules.rowsShown(3, 9999)).to.equal(3)
+			end
+		)
+	end)
+
+	describe("DropdownRules.scrollTo", function()
+		it("counts from the options shown when fewer fit", function()
+			expect(DropdownRules.scrollTo(7, 4, 2)).to.equal(2 * (ROW + GAP))
+		end)
+
+		it("does not scroll for an option among the first MAX_ROWS", function()
+			expect(DropdownRules.scrollTo(7, 1)).to.equal(0)
+			expect(DropdownRules.scrollTo(7, DropdownRules.MAX_ROWS)).to.equal(0)
+		end)
+
+		it(
+			"scrolls whole options to bring a later one to the bottom, never past the end",
+			function()
+				local step = ROW + GAP
+				expect(DropdownRules.scrollTo(7, DropdownRules.MAX_ROWS + 1)).to.equal(step)
+				expect(DropdownRules.scrollTo(7, 7)).to.equal(2 * step)
+				expect(DropdownRules.scrollTo(7, 99)).to.equal(2 * step)
+			end
+		)
 	end)
 
 	describe("DropdownRules.place", function()
