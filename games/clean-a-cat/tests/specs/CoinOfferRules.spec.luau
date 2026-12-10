@@ -37,7 +37,7 @@ end
 
 local ON = only("coinOffer", "passes", "coinLadder")
 local SALE = only("coinOffer", "passes", "coinLadder", "launchSale")
-local PRICES = prices({ DoubleCoins = 10, TripleCoins = 19, SecondBuilder = 149 })
+local PRICES = prices({ DoubleCoins = 5, TripleCoins = 20, SecondBuilder = 149 })
 
 return function()
 	describe("CoinOfferRules", function()
@@ -72,9 +72,9 @@ return function()
 			expect(offer.key).to.equal("DoubleCoins")
 			expect(offer.title).to.equal("2x Coins")
 			expect(offer.icon).to.equal("ShopCoins2x")
-			expect(offer.price).to.equal(10)
+			expect(offer.price).to.equal(5)
 			expect(offer.was).to.equal(nil) -- no sale on: no struck price, however low the price is
-			expect(CoinOfferRules.says(offer)).to.equal("2x Coins: 10 Robux")
+			expect(CoinOfferRules.says(offer)).to.equal("2x Coins: 5 Robux")
 		end)
 
 		it(
@@ -82,15 +82,15 @@ return function()
 			function()
 				local offer =
 					CoinOfferRules.offer(PRICES, owning(), SALE, true) :: CoinOfferRules.Offer
-				expect(offer.was).to.equal(nil) -- 2x Coins at 10 is its regular price: nothing struck
+				expect(offer.was).to.equal(25) -- 2x Coins at 5 on the sale (issue 2689), 25 struck
 				local third =
 					CoinOfferRules.offer(PRICES, owning("DoubleCoins"), SALE, true) :: CoinOfferRules.Offer
 				expect(third.was).to.equal(SaleRules.REGULAR_PASSES.TripleCoins)
-				expect(CoinOfferRules.says(third)).to.equal("3x Coins: 19 Robux instead of 39")
-				local full = prices({ DoubleCoins = 10, TripleCoins = 39 })
+				expect(CoinOfferRules.says(third)).to.equal("3x Coins: 20 Robux instead of 50")
+				local full = prices({ DoubleCoins = 25, TripleCoins = 50 })
 				local plain =
 					CoinOfferRules.offer(full, owning("DoubleCoins"), SALE, true) :: CoinOfferRules.Offer
-				expect(plain.price).to.equal(39)
+				expect(plain.price).to.equal(50)
 				expect(plain.was).to.equal(nil)
 			end
 		)
@@ -100,8 +100,8 @@ return function()
 				CoinOfferRules.offer(PRICES, owning("DoubleCoins"), SALE, true) :: CoinOfferRules.Offer
 			expect(next.key).to.equal("TripleCoins")
 			expect(next.title).to.equal("3x Coins")
-			expect(next.price).to.equal(19)
-			expect(next.was).to.equal(39)
+			expect(next.price).to.equal(20)
+			expect(next.was).to.equal(50)
 			expect(CoinOfferRules.offer(PRICES, owning("DoubleCoins", "TripleCoins"), SALE, true)).to.equal(
 				nil
 			)
@@ -117,7 +117,7 @@ return function()
 			"turns to 4x Coins once 3x is owned with quadCoins on, then to nothing (issue 2368)",
 			function()
 				local QUAD = only("coinOffer", "passes", "coinLadder", "launchSale", "quadCoins")
-				local all = prices({ DoubleCoins = 10, TripleCoins = 19, QuadCoins = 39 })
+				local all = prices({ DoubleCoins = 5, TripleCoins = 20, QuadCoins = 50 })
 				local fourth = CoinOfferRules.offer(
 					all,
 					owning("DoubleCoins", "TripleCoins"),
@@ -127,9 +127,9 @@ return function()
 				expect(fourth.key).to.equal("QuadCoins")
 				expect(fourth.title).to.equal("4x Coins")
 				expect(fourth.icon).to.equal("ShopCoins4x")
-				expect(fourth.price).to.equal(39)
-				expect(fourth.was).to.equal(79)
-				expect(CoinOfferRules.says(fourth)).to.equal("4x Coins: 39 Robux instead of 79")
+				expect(fourth.price).to.equal(50)
+				expect(fourth.was).to.equal(100)
+				expect(CoinOfferRules.says(fourth)).to.equal("4x Coins: 50 Robux instead of 100")
 				-- the rungs below still come first
 				local first =
 					CoinOfferRules.offer(all, owning(), QUAD, true) :: CoinOfferRules.Offer
