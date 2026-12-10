@@ -39,9 +39,9 @@ return function()
 				expect(SaleRules.salePriceOf("TripleCoins", regular.TripleCoins)).to.equal(20)
 				expect(SaleRules.salePriceOf("QuadCoins", regular.QuadCoins)).to.equal(50)
 				expect(SaleRules.salePriceOf("GoldenSponge", regular.GoldenSponge)).to.equal(25)
-				-- the others are half: 299 to 149, 199 to 99; Every Pass is never on the sale
-				expect(SaleRules.salePriceOf("SecondBuilder", regular.SecondBuilder)).to.equal(149)
-				expect(SaleRules.salePriceOf("Lou", regular.Lou)).to.equal(149)
+				-- Second Builder and Extra Worker 99 (issue 2849); the others are half: 199 to 99; Every Pass is never on the sale
+				expect(SaleRules.salePriceOf("SecondBuilder", regular.SecondBuilder)).to.equal(99)
+				expect(SaleRules.salePriceOf("Lou", regular.Lou)).to.equal(99)
 				expect(SaleRules.salePriceOf("SecondPetSlot", regular.SecondPetSlot)).to.equal(99)
 				expect(SaleRules.salePriceOf("AllPasses", 399)).to.equal(399)
 				expect(SaleRules.was(regular, "QuadCoins", 50, on)).to.equal(100)
