@@ -53,6 +53,7 @@ export type State = {
 local SNOW_ID = "SnowCrate" -- the row's armed id, apart from every item id
 local CREAM_TOP, CREAM_BOTTOM = Color3.fromHex("FFFDF6"), Color3.fromHex("FFF0C9")
 local SNOW_FILL = Color3.fromHex("EEF8FF")
+local SNOW_EDGE = 6 -- design px kept clear round the Snow Crate card inside the scroll
 
 local SCREEN_MARGIN = 64
 local MIN_TAP = 48 -- real px: the 44 px floor and a little for a window that has to shrink
@@ -376,8 +377,13 @@ end
 -- (snowCrate) The Snow Crate row: picture and its Epic chance, the crates bought this event, the odds and the price.
 local function snowRow(r: BellViewRules.SnowRow, s: Sizes, parent: Instance, order: number)
 	local mark = math.max(s.icon - 4, 24)
-	local f = card("SnowCrate", parent, SNOW_FILL, order)
-	f.Size = UDim2.new(1, -4, 0, s.pic + 16)
+	-- a holder with room round the card, so the scroll's edge never cuts the card's outline (the gate's strokeclip)
+	local holder = box("SnowCrateRow", parent)
+	holder.LayoutOrder = order
+	holder.Size = UDim2.new(1, 0, 0, s.pic + 16 + 2 * SNOW_EDGE)
+	local f = card("SnowCrate", holder, SNOW_FILL, 1)
+	f.Position = UDim2.fromOffset(SNOW_EDGE, SNOW_EDGE)
+	f.Size = UDim2.new(1, -2 * SNOW_EDGE, 0, s.pic + 16)
 	f:SetAttribute("Says", r.say)
 	local pad = Instance.new("UIPadding")
 	pad.PaddingLeft, pad.PaddingRight = UDim.new(0, 10), UDim.new(0, 10)
