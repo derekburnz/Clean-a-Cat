@@ -31,7 +31,8 @@ end
 function HelperAwayRules.perHour(level: unknown, big: boolean?, ten: boolean?): number
 	local at = WorkerRules.levelNow(level, big, ten)
 	local pay = WorkerRules.pay(HelperAwayRules.REF_KIND, HelperAwayRules.REF_DIRT, at, big, ten)
-	local cycle = WorkerRules.washSeconds(HelperAwayRules.REF_DIRT, at, big, ten) + HelperAwayRules.GAP_SECONDS
+	local cycle = WorkerRules.washSeconds(HelperAwayRules.REF_DIRT, at, big, ten)
+		+ HelperAwayRules.GAP_SECONDS
 	return pay * 3600 / cycle * HelperAwayRules.OFFLINE_SHARE
 end
 
@@ -45,7 +46,12 @@ function HelperAwayRules.span(seconds: unknown): number
 end
 
 -- Whole coins helpers at `levels` (one entry per hired helper) earn over `seconds` away.
-function HelperAwayRules.coins(levels: { number }, seconds: unknown, big: boolean?, ten: boolean?): number
+function HelperAwayRules.coins(
+	levels: { number },
+	seconds: unknown,
+	big: boolean?,
+	ten: boolean?
+): number
 	local span = HelperAwayRules.span(seconds)
 	if span <= 0 then
 		return 0

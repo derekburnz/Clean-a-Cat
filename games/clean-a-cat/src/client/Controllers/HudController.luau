@@ -10,8 +10,9 @@ local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 
 local AwayRules = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("AwayRules"))
-local HelperAwayRules = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("HelperAwayRules"))
 local Comfort = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("Comfort"))
+local HelperAwayRules =
+	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("HelperAwayRules"))
 local LiveFlags = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LiveFlags"))
 local UI = require(script.Parent.Parent:WaitForChild("UI"))
 local Wallet = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Wallet"))
@@ -39,7 +40,8 @@ function HudController.Start()
 	local awayState = "waiting" -- "waiting", "showing", "done"
 	-- (helperAway, issue 2785) the helpers earned part of it: their picture leads the line
 	local function helpersPart(): boolean
-		return LiveFlags.isOn(HelperAwayRules.FLAG) and player:GetAttribute(HelperAwayRules.ATTRIBUTE) == true
+		return LiveFlags.isOn(HelperAwayRules.FLAG)
+			and player:GetAttribute(HelperAwayRules.ATTRIBUTE) == true
 	end
 	local function showAway()
 		if awayState == "done" or not LiveFlags.isOn(AwayRules.FLAG) then
@@ -82,7 +84,11 @@ function HudController.Start()
 				local fadeFrom = os.clock()
 				while os.clock() - fadeFrom < AwayRules.FADE_SECONDS do
 					local now = AwayRules.text(player:GetAttribute(AwayRules.ATTRIBUTE))
-					UI.setAwayLine(now, (os.clock() - fadeFrom) / AwayRules.FADE_SECONDS, helpersPart())
+					UI.setAwayLine(
+						now,
+						(os.clock() - fadeFrom) / AwayRules.FADE_SECONDS,
+						helpersPart()
+					)
 					RunService.RenderStepped:Wait()
 				end
 			end

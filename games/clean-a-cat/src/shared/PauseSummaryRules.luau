@@ -132,7 +132,9 @@ function PauseSummaryRules.rows(input: Input, isOn: ((flag: string) -> boolean)?
 		})
 	end
 	-- (helperAway, issue 2785) the most the hired helpers earn while away: a full day at their levels, as the server pays
-	local helpers = if isOn ~= nil and isOn(HelperAwayRules.FLAG) and isOn("workers")
+	local helpers = if isOn ~= nil
+			and isOn(HelperAwayRules.FLAG)
+			and isOn("workers")
 		then HelperAwayRules.most(input.helperLevels or {})
 		else 0
 	if helpers > 0 then

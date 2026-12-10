@@ -8,7 +8,9 @@ return function()
 			expect(math.floor(HelperAwayRules.perHour(1, false, false))).to.equal(61)
 		end)
 		it("grows with the helper's level", function()
-			expect(HelperAwayRules.perHour(5, false, false) > HelperAwayRules.perHour(1, false, false)).to.equal(true)
+			expect(
+				HelperAwayRules.perHour(5, false, false) > HelperAwayRules.perHour(1, false, false)
+			).to.equal(true)
 		end)
 	end)
 
@@ -41,7 +43,8 @@ return function()
 
 	describe("HelperAwayRules.levels", function()
 		it("reads the hired helpers in order and skips the rest", function()
-			local levels = HelperAwayRules.levels({ Sam = { level = 3 }, Jo = { level = 1 }, Lou = "bad" })
+			local levels =
+				HelperAwayRules.levels({ Sam = { level = 3 }, Jo = { level = 1 }, Lou = "bad" })
 			expect(#levels).to.equal(2)
 			expect(levels[1]).to.equal(1)
 			expect(levels[2]).to.equal(3)

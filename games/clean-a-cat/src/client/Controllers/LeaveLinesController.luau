@@ -16,9 +16,9 @@ local CheckinRules = require(Shared:WaitForChild("CheckinRules"))
 local HelperViewRules = require(Shared:WaitForChild("HelperViewRules"))
 local LeaveLineRules = require(Shared:WaitForChild("LeaveLineRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
-local WorkerRules = require(Shared:WaitForChild("WorkerRules"))
 local PauseSummaryRules = require(Shared:WaitForChild("PauseSummaryRules"))
 local Wallet = require(Shared:WaitForChild("Wallet"))
+local WorkerRules = require(Shared:WaitForChild("WorkerRules"))
 
 local UI = require(script.Parent.Parent:WaitForChild("UI"))
 
