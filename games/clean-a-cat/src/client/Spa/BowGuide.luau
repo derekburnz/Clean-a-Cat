@@ -138,6 +138,10 @@ function BowGuide.show(cat: Model, bowId: string, scale: number)
 	light.Adornee = ghost
 	light.Parent = ghost
 	glow = light
+	-- (hintsToggle) the ghost and its outline go with Hints off
+	local Hints = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("Hints"))
+	Hints.mark(ghost)
+	Hints.mark(light)
 	local started = os.clock()
 	pulse = RunService.RenderStepped:Connect(function()
 		local g = glow

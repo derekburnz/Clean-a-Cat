@@ -193,6 +193,7 @@ local function firstTip(model: Model, base: BasePart, windowed: boolean)
 	glow.FillTransparency = 0.7
 	glow.DepthMode = Enum.HighlightDepthMode.Occluded
 	glow.Parent = model
+	require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("Hints")).mark(glow) -- (hintsToggle) off with Hints off
 	local gui = Instance.new("BillboardGui")
 	gui.Name = "FirstCrateTip"
 	gui.Size = UDim2.fromOffset(190, 120) -- narrow, so the HUD's quest tracker never covers its end on a phone (Sync, #1246)
@@ -239,6 +240,7 @@ local function firstTip(model: Model, base: BasePart, windowed: boolean)
 	arrow.Text = "▼"
 	arrow.Parent = gui
 	gui.Parent = base
+	require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("Hints")).mark(gui) -- (hintsToggle) off with Hints off
 	-- the arrow bobs, gently (none with Reduced Motion: the arrow just waits)
 	local started = os.clock()
 	local bob: RBXScriptConnection

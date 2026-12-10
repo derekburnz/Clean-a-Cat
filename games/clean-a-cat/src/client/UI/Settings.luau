@@ -39,6 +39,10 @@
 -- is never saved: a press turns camera mode on or off at once, and the row follows CameraMode.onChanged. Hidden while
 -- the switch is off.
 --
+-- "Hints" (issue 2777, switch hintsToggle; Derek 2026-12-10: "remove highlights/tutorial highlights can also make this
+-- a toggle setting will be good for experienced players and videos"): a saved switch row, on by default; off, the
+-- yellow guides, outlines, hands and pointers go (UI/Hints). Hidden while the switch is off.
+--
 -- "Tips on screen" from the draft waits until the game has tips to turn off: a switch that does nothing would mislead.
 local GuiService = game:GetService("GuiService")
 local TextService = game:GetService("TextService")
@@ -105,6 +109,13 @@ local ROWS: { RowSpec } = {
 		detail = "Hide all buttons for videos",
 	},
 	{
+		key = "hints", -- (hintsToggle, issue 2777) hidden while the switch is off
+		kind = "toggle",
+		icon = "Pointer",
+		say = "Hints",
+		detail = "Yellow guides and hands",
+	},
+	{
 		key = "visitors",
 		kind = "toggle",
 		icon = "Helper",
@@ -119,6 +130,7 @@ local ROWS: { RowSpec } = {
 		detail = "Always shown, for every cat",
 	},
 }
+local HINTS_FLAG = "hintsToggle" -- UI/Hints.FLAG: the Hints row (issue 2777)
 local MUSIC_FLAG = "musicPlayer" -- the Songs row (issue 2514)
 local DROP_FLAG = "settingsDropdowns" -- HUD size and Songs as dropdowns (issue 2716)
 local DROP_WIDTH = 210 -- design px: the most a dropdown takes in its row
@@ -290,6 +302,9 @@ local function toggleOn(key: string): boolean
 	if key == "cameraMode" then
 		return CameraMode.isOn()
 	end
+	if key == "hints" then
+		return current.hints
+	end
 	return if key == "lessShake" then current.lessShake else current.lessSparkle
 end
 
@@ -307,6 +322,9 @@ local function rowShown(key: string): boolean
 	end
 	if key == "cameraMode" then
 		return LiveFlags.isOn(CameraMode.FLAG)
+	end
+	if key == "hints" then
+		return LiveFlags.isOn(HINTS_FLAG)
 	end
 	if key == "song" then
 		local view = music
@@ -1344,6 +1362,8 @@ function SettingsCard.build(root: Instance, onChange: (Settings) -> ()): Frame
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. FIT_FLAG)
 		:Connect(redraw)
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. CameraMode.FLAG)
+		:Connect(redraw)
+	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. HINTS_FLAG)
 		:Connect(redraw)
 	CameraMode.onChanged(function()
 		redraw()

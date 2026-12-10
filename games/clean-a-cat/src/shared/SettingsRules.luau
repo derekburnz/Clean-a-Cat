@@ -13,6 +13,7 @@ export type Settings = {
 	lessSparkle: boolean, -- fewer flashes and particles (through UI/Comfort)
 	hudSize: HudSize, -- (switch hudSize, issue 2216) how big the HUD's quick menu pictures are (through UI/HudSize)
 	rareShouts: boolean, -- (rareShout, issue 2057) the banner when someone on any server gets a Legendary
+	hints: boolean, -- (hintsToggle, issue 2777) the guide highlights, arrows and hands (through UI/Hints)
 }
 
 export type HudSize = "small" | "normal" | "large"
@@ -24,6 +25,7 @@ SettingsRules.DEFAULTS = table.freeze({
 	lessSparkle = false,
 	hudSize = "normal" :: HudSize,
 	rareShouts = true,
+	hints = true,
 }) :: Settings
 
 -- (switch hudSize, issue 2216) the three HUD sizes, smallest first, and how much each scales the HUD's buttons.
@@ -47,10 +49,11 @@ SettingsRules.KEYS = table.freeze({
 	"lessSparkle",
 	"hudSize",
 	"rareShouts",
+	"hints",
 }) :: { string }
 SettingsRules.SAVE_QUIET = 1
 local LEVEL_KEYS = { music = true, sounds = true }
-local SWITCH_KEYS = { lessShake = true, lessSparkle = true, rareShouts = true }
+local SWITCH_KEYS = { lessShake = true, lessSparkle = true, rareShouts = true, hints = true }
 
 function SettingsRules.defaults(): Settings
 	return table.clone(SettingsRules.DEFAULTS) :: Settings
@@ -123,6 +126,10 @@ function SettingsRules.clean(raw: unknown): Settings
 	end
 	if type(rareShouts) == "boolean" then
 		out.rareShouts = rareShouts
+	end
+	local hints = data.hints
+	if type(hints) == "boolean" then
+		out.hints = hints
 	end
 	return out
 end
