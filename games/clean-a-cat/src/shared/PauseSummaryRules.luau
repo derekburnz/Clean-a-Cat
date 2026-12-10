@@ -16,8 +16,9 @@ PauseSummaryRules.FLAG = "pauseSummary"
 
 -- Roblox's Escape menu on a computer is a panel about 840 px wide in the middle of the screen (measured on Derek's
 -- 1914 px capture, 2026-12-09). The two cards go in the strips it leaves clear, each GAP_PX from the edge and from
--- the menu. When a strip is narrower than MIN_SIDE_PX (phones, where the menu fills the screen) the cards are left
--- out and only the backdrop shows.
+-- the menu. When a strip is narrower than MIN_SIDE_PX (phones, where the menu fills the screen) the cards make way
+-- for the phone layout (issue 2721: Derek saw only the blank backdrop on his phone): a "This visit" pill along the
+-- top and the Next time rows as picture chips along the bottom, the strips Roblox's centred leave prompt keeps clear.
 PauseSummaryRules.MENU_PX = 860
 PauseSummaryRules.GAP_PX = 16
 PauseSummaryRules.MIN_SIDE_PX = 170
@@ -75,6 +76,44 @@ end
 -- server pays exactly WindowRules.tips on the next join (WindowService, AwayRules).
 function PauseSummaryRules.awayCoins(windowCats: number): number
 	return WindowRules.tips(whole(windowCats), WindowRules.JAR_SECONDS, true)
+end
+
+-- (phones, issue 2721) The short words on a row's bottom chip: the big words, but a quest shows its count ("2 / 5")
+-- next to its picture, as its own words are too long for a chip.
+function PauseSummaryRules.chipText(r: Row): string
+	return if r.key == "quest" then r.small else r.big
+end
+
+-- (phones) The width in px of each of `count` bottom chips across `width` px, keeping `margin` px clear at each side
+-- (the notch) and GAP_PX between chips; never wider than MAX_CHIP_PX.
+PauseSummaryRules.MAX_CHIP_PX = 220
+function PauseSummaryRules.chipWidth(width: number, count: number, margin: number): number
+	if count < 1 or width ~= width then
+		return 0
+	end
+	local free = width - 2 * margin - (count - 1) * PauseSummaryRules.GAP_PX
+	return math.max(0, math.floor(math.min(free / count, PauseSummaryRules.MAX_CHIP_PX)))
+end
+
+-- (phones) The rows that get a bottom chip on a screen `width` px wide: all of them while each chip is at least
+-- MIN_CHIP_PX wide; on a narrower phone the gift days row goes first (the gift chip already says what comes next),
+-- then rows from the end.
+PauseSummaryRules.MIN_CHIP_PX = 150
+function PauseSummaryRules.phoneRows(all: { Row }, width: number, margin: number): { Row }
+	local out = table.clone(all)
+	while
+		#out > 1 and PauseSummaryRules.chipWidth(width, #out, margin) < PauseSummaryRules.MIN_CHIP_PX
+	do
+		local drop = #out
+		for i, r in out do
+			if r.key == "days" then
+				drop = i
+				break
+			end
+		end
+		table.remove(out, drop)
+	end
+	return out
 end
 
 -- The rows of the right hand card, top to bottom, at most MAX_ROWS.

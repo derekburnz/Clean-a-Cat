@@ -104,5 +104,42 @@ return function()
 			expect(PauseSummaryRules.sideWidth(844)).to.equal(nil)
 			expect(PauseSummaryRules.sideWidth(0 / 0)).to.equal(nil)
 		end)
+
+		it("fits the phone chips across the screen and caps them (issue 2721)", function()
+			local w = PauseSummaryRules.chipWidth(844, 4, 56)
+			expect(4 * w + 3 * PauseSummaryRules.GAP_PX <= 844 - 112).to.equal(true)
+			expect(PauseSummaryRules.chipWidth(2000, 1, 56)).to.equal(PauseSummaryRules.MAX_CHIP_PX)
+			expect(PauseSummaryRules.chipWidth(844, 0, 56)).to.equal(0)
+			expect(PauseSummaryRules.chipWidth(0 / 0, 2, 56)).to.equal(0)
+		end)
+
+		it("drops the gift days chip first on a narrow phone, keeps all on a wide one", function()
+			local rows = PauseSummaryRules.rows({
+				windowCats = 4,
+				checkin = true,
+				days = 2,
+				quests = { { id = "wash5", text = "Wash 5 cats", goal = 5, progress = 2, done = false } },
+			})
+			expect(#rows).to.equal(4)
+			expect(#PauseSummaryRules.phoneRows(rows, 1180, 48)).to.equal(4)
+			local small = PauseSummaryRules.phoneRows(rows, 667, 48)
+			expect(#small).to.equal(3)
+			for _, r in small do
+				expect(r.key).never.to.equal("days")
+			end
+			expect(#PauseSummaryRules.phoneRows(rows, 200, 48)).to.equal(1)
+		end)
+
+		it("shows a quest's count on its phone chip, other rows their big words", function()
+			local rows = PauseSummaryRules.rows({
+				windowCats = 4,
+				checkin = true,
+				days = 2,
+				quests = { { id = "wash5", text = "Wash 5 cats", goal = 5, progress = 2, done = false } },
+			})
+			for _, r in rows do
+				expect(PauseSummaryRules.chipText(r)).to.equal(if r.key == "quest" then "2 / 5" else r.big)
+			end
+		end)
 	end)
 end
