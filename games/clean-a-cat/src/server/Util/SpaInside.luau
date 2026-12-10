@@ -18,7 +18,8 @@ local SpaInside = {}
 local KEY = "PassThemeInsideKey" -- on the theme model: what the pieces were built for
 
 -- Plot models that are the room itself, not things on its walls: never in the way of a piece.
-local ROOM_PARTS = table.freeze({ "_Wall", "_Roof", "_Ceiling_Decor", "_Glass", "_Tiles", "_Barrier" })
+local ROOM_PARTS =
+	table.freeze({ "_Wall", "_Roof", "_Ceiling_Decor", "_Glass", "_Tiles", "_Barrier" })
 
 local function endsWith(name: string, tail: string): boolean
 	return string.sub(name, -#tail) == tail
@@ -61,7 +62,10 @@ local function blockersOf(plot: Model, pivot: CFrame): { ThemeInsideRules.Box }
 	for _, child in plot:GetChildren() do
 		if child:IsA("Model") and child.Name ~= "PassTheme" and not isRoom(child.Name) then
 			addParts(parts, child, false)
-		elseif child:IsA("Folder") and (child.Name == CatalogueRules.FOLDER or child.Name == SpaLayout.STATIONS_FOLDER) then
+		elseif
+			child:IsA("Folder")
+			and (child.Name == CatalogueRules.FOLDER or child.Name == SpaLayout.STATIONS_FOLDER)
+		then
 			addParts(parts, child, true)
 		end
 	end
@@ -164,7 +168,7 @@ function SpaInside.dress(plot: Model, theme: Model, item: string?)
 		return
 	end
 	local pivot = plot:GetPivot()
-	local blockers = if decor ~= nil then blockersOf(plot, pivot) else {}
+	local blockers: { ThemeInsideRules.Box } = if decor ~= nil then blockersOf(plot, pivot) else {}
 	local sum = 0
 	for _, box in blockers do
 		sum += box.min.X + 2 * box.min.Y + 3 * box.min.Z + box.max.X + box.max.Y + box.max.Z
@@ -211,9 +215,14 @@ function SpaInside.dress(plot: Model, theme: Model, item: string?)
 	end
 	if decor ~= nil then
 		if decor == "wreath" then
-			hangWreaths(model, pivot, sourceOf(theme), ThemeInsideRules.wreathSpots(inners, room :: ThemeInsideRules.Box, blockers))
+			hangWreaths(
+				model,
+				pivot,
+				sourceOf(theme),
+				ThemeInsideRules.wreathSpots(inners, room :: ThemeInsideRules.Box, blockers)
+			)
 		else
-			local pieces = if decor == "lights"
+			local pieces: { ThemeInsideRules.Piece } = if decor == "lights"
 				then ThemeInsideRules.lights(room :: ThemeInsideRules.Box, blockers)
 				else ThemeInsideRules.icicles(room :: ThemeInsideRules.Box, blockers)
 			if decor == "snow" then

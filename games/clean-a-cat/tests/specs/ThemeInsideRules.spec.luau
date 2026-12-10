@@ -55,21 +55,24 @@ return function()
 	end
 
 	describe("ThemeInsideRules", function()
-		it("knows only looks the game has, and leaves the Bubble wallpaper to its own paper", function()
-			for item in ThemeInsideRules.INSIDE do
-				expect(PassWearRules.known(PassWearRules.THEME, item)).to.equal(true)
+		it(
+			"knows only looks the game has, and leaves the Bubble wallpaper to its own paper",
+			function()
+				for item in ThemeInsideRules.INSIDE do
+					expect(PassWearRules.known(PassWearRules.THEME, item)).to.equal(true)
+				end
+				for item in ThemeInsideRules.DECOR do
+					expect(PassWearRules.known(PassWearRules.THEME, item)).to.equal(true)
+				end
+				expect(ThemeInsideRules.wallColor("Mint") ~= nil).to.equal(true)
+				expect(ThemeInsideRules.wallColor("BubbleWallpaper")).to.equal(nil)
+				expect(ThemeInsideRules.wallColor(nil)).to.equal(nil)
+				expect(ThemeInsideRules.decor("Wreath")).to.equal("wreath")
+				expect(ThemeInsideRules.decor("StringLights")).to.equal("lights")
+				expect(ThemeInsideRules.decor("SnowyRoof")).to.equal("snow")
+				expect(ThemeInsideRules.decor("Mint")).to.equal(nil)
 			end
-			for item in ThemeInsideRules.DECOR do
-				expect(PassWearRules.known(PassWearRules.THEME, item)).to.equal(true)
-			end
-			expect(ThemeInsideRules.wallColor("Mint") ~= nil).to.equal(true)
-			expect(ThemeInsideRules.wallColor("BubbleWallpaper")).to.equal(nil)
-			expect(ThemeInsideRules.wallColor(nil)).to.equal(nil)
-			expect(ThemeInsideRules.decor("Wreath")).to.equal("wreath")
-			expect(ThemeInsideRules.decor("StringLights")).to.equal("lights")
-			expect(ThemeInsideRules.decor("SnowyRoof")).to.equal("snow")
-			expect(ThemeInsideRules.decor("Mint")).to.equal(nil)
-		end)
+		)
 
 		it("lays every skin on a wall's room side", function()
 			local list = inners()
@@ -110,7 +113,11 @@ return function()
 			local some = ThemeInsideRules.lights(ROOM, { shelf })
 			expect(#some < #all).to.equal(true)
 			for _, p in some do
-				local clear = p.at.X < 22.5 or p.at.Y > 11.9 or p.at.Z < 8.5 or p.at.Z > 15.5 or p.at.X > 24.5
+				local clear = p.at.X < 22.5
+					or p.at.Y > 11.9
+					or p.at.Z < 8.5
+					or p.at.Z > 15.5
+					or p.at.X > 24.5
 				expect(clear or p.name == "CleanACat_Theme_Inside_Clip").to.equal(true)
 			end
 		end)

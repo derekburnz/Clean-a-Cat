@@ -138,13 +138,19 @@ function ThemeInsideRules.inner(box: Box, shell: Box): Inner?
 			return {
 				side = "right",
 				normal = Vector3.new(-1, 0, 0),
-				skin = { min = Vector3.new(low.X - skin, low.Y, low.Z), max = Vector3.new(low.X, high.Y, high.Z) },
+				skin = {
+					min = Vector3.new(low.X - skin, low.Y, low.Z),
+					max = Vector3.new(low.X, high.Y, high.Z),
+				},
 			}
 		elseif toLow < toHigh and toLow <= near then
 			return {
 				side = "left",
 				normal = Vector3.new(1, 0, 0),
-				skin = { min = Vector3.new(high.X, low.Y, low.Z), max = Vector3.new(high.X + skin, high.Y, high.Z) },
+				skin = {
+					min = Vector3.new(high.X, low.Y, low.Z),
+					max = Vector3.new(high.X + skin, high.Y, high.Z),
+				},
 			}
 		end
 		return nil
@@ -158,13 +164,19 @@ function ThemeInsideRules.inner(box: Box, shell: Box): Inner?
 		return {
 			side = "front",
 			normal = Vector3.new(0, 0, 1),
-			skin = { min = Vector3.new(low.X, low.Y, high.Z), max = Vector3.new(high.X, high.Y, high.Z + skin) },
+			skin = {
+				min = Vector3.new(low.X, low.Y, high.Z),
+				max = Vector3.new(high.X, high.Y, high.Z + skin),
+			},
 		}
 	elseif toHigh < toLow and toHigh <= near then
 		return {
 			side = "back",
 			normal = Vector3.new(0, 0, -1),
-			skin = { min = Vector3.new(low.X, low.Y, low.Z - skin), max = Vector3.new(high.X, high.Y, low.Z) },
+			skin = {
+				min = Vector3.new(low.X, low.Y, low.Z - skin),
+				max = Vector3.new(high.X, high.Y, low.Z),
+			},
 		}
 	end
 	return nil
@@ -218,7 +230,14 @@ function ThemeInsideRules.room(inners: { Inner }): Box?
 		high = math.max(high, s.max.Y)
 	end
 	local left, right, front, back = face.left, face.right, face.front, face.back
-	if left == nil or right == nil or front == nil or back == nil or left >= right or front >= back then
+	if
+		left == nil
+		or right == nil
+		or front == nil
+		or back == nil
+		or left >= right
+		or front >= back
+	then
 		return nil
 	end
 	return { min = Vector3.new(left, low, front), max = Vector3.new(right, high, back) }
@@ -280,7 +299,14 @@ local function run(room: Box, side: string): Run
 	}
 end
 
-local function piece(name: string, at: Vector3, size: Vector3, right: Vector3, up: Vector3, color: Color3): Piece
+local function piece(
+	name: string,
+	at: Vector3,
+	size: Vector3,
+	right: Vector3,
+	up: Vector3,
+	color: Color3
+): Piece
 	return { name = name, at = at, size = size, right = right, up = up, color = color, neon = false }
 end
 
@@ -306,13 +332,18 @@ function ThemeInsideRules.lights(room: Box, blockers: { Box }): { Piece }
 			local finish = start + r.along * loopLength
 			-- the room the loop takes, from just behind the wire (past pilasters, brackets and bunting) to the bulbs
 			local room1 = start + r.normal * (off - 0.1) + Vector3.new(0, peak + 0.1, 0)
-			local room2 = finish + r.normal * (off + 0.35) + Vector3.new(0, peak - sag - bulb.Y - 0.1, 0)
+			local room2 = finish
+				+ r.normal * (off + 0.35)
+				+ Vector3.new(0, peak - sag - bulb.Y - 0.1, 0)
 			if not blocked(span(room1, room2), blockers) then
 				local joints: { Vector3 } = {}
 				for step = 0, steps do
 					local u = step / steps
 					local y = peak - sag * 4 * u * (1 - u)
-					table.insert(joints, start + r.along * (u * loopLength) + r.normal * off + Vector3.new(0, y, 0))
+					table.insert(
+						joints,
+						start + r.along * (u * loopLength) + r.normal * off + Vector3.new(0, y, 0)
+					)
 				end
 				for step = 1, steps do
 					local a = joints[step]
@@ -351,10 +382,16 @@ function ThemeInsideRules.lights(room: Box, blockers: { Box }): { Piece }
 				for _, endIndex in { loop, loop + 1 } do
 					if not clipped[endIndex] then
 						clipped[endIndex] = true
-						local base = r.from + r.along * (endIndex * loopLength) + Vector3.new(0, peak, 0)
+						local base = r.from
+							+ r.along * (endIndex * loopLength)
+							+ Vector3.new(0, peak, 0)
 						local middle = base + r.normal * ((off - 0.05) / 2)
 						local clip = Vector3.new(0.12, 0.12, off + 0.05)
-						local reach = (r.along * 0.08 + Vector3.new(0, 0.08, 0) + r.normal * (off / 2 + 0.05))
+						local reach = (
+							r.along * 0.08
+							+ Vector3.new(0, 0.08, 0)
+							+ r.normal * (off / 2 + 0.05)
+						)
 						reach = Vector3.new(math.abs(reach.X), math.abs(reach.Y), math.abs(reach.Z))
 						for _, slide in ThemeInsideRules.CLIP_SLIDES do
 							local at = middle + r.along * slide
@@ -365,7 +402,14 @@ function ThemeInsideRules.lights(room: Box, blockers: { Box }): { Piece }
 						end
 						table.insert(
 							pieces,
-							piece("CleanACat_Theme_Inside_Clip", middle, clip, r.along, Vector3.new(0, 1, 0), ThemeInsideRules.WIRE)
+							piece(
+								"CleanACat_Theme_Inside_Clip",
+								middle,
+								clip,
+								r.along,
+								Vector3.new(0, 1, 0),
+								ThemeInsideRules.WIRE
+							)
 						)
 					end
 				end
@@ -392,8 +436,14 @@ function ThemeInsideRules.icicles(room: Box, blockers: { Box }): { Piece }
 			local foot = r.from + r.along * (i * step)
 			local wide = 0.5
 			-- the room the icicle takes, from just under the crown band's foot (which it tucks into)
-			local room1 = foot + r.normal * 0.02 + Vector3.new(0, top - 0.05, 0) - r.along * (wide / 2)
-			local room2 = foot + r.normal * (wide + 0.05) + Vector3.new(0, top - long, 0) + r.along * (wide / 2)
+			local room1 = foot
+				+ r.normal * 0.02
+				+ Vector3.new(0, top - 0.05, 0)
+				- r.along * (wide / 2)
+			local room2 = foot
+				+ r.normal * (wide + 0.05)
+				+ Vector3.new(0, top - long, 0)
+				+ r.along * (wide / 2)
 			if not blocked(span(room1, room2), blockers) then
 				-- two tiers, the wide one tucked 0.02 into the wall so it hangs from it
 				local upper = long * 0.55
@@ -440,13 +490,25 @@ function ThemeInsideRules.snowflakes(room: Box, blockers: { Box }): { Piece }
 		local function add(name: string, at: Vector3, s: Vector3, right: Vector3, up: Vector3)
 			table.insert(pieces, piece(name, at, s, right, up, colour))
 		end
-		add("CleanACat_Theme_Inside_Flake", middle, Vector3.new(0.5, 0.5, 0.5), Vector3.xAxis, Vector3.yAxis)
+		add(
+			"CleanACat_Theme_Inside_Flake",
+			middle,
+			Vector3.new(0.5, 0.5, 0.5),
+			Vector3.xAxis,
+			Vector3.yAxis
+		)
 		-- three arms facing the counter (-Z), each its own thickness so no two share a face
 		for k, degrees in { 90, 30, -30 } do
 			local a = math.rad(degrees)
 			local dir = Vector3.new(math.cos(a), math.sin(a), 0)
 			local across = Vector3.new(-math.sin(a), math.cos(a), 0)
-			add("CleanACat_Theme_Inside_Flake", middle, Vector3.new(0.22, arm, 0.12 + 0.01 * k), across, dir)
+			add(
+				"CleanACat_Theme_Inside_Flake",
+				middle,
+				Vector3.new(0.22, arm, 0.12 + 0.01 * k),
+				across,
+				dir
+			)
 			-- a diamond at each end
 			for _, sign in { 1, -1 } do
 				local d = math.rad(degrees + 45)
@@ -463,7 +525,13 @@ function ThemeInsideRules.snowflakes(room: Box, blockers: { Box }): { Piece }
 		for k, degrees in { 30, -30 } do
 			local a = math.rad(degrees)
 			local dir = Vector3.new(0, math.sin(a), math.cos(a))
-			add("CleanACat_Theme_Inside_Flake", middle, Vector3.new(0.12 + 0.01 * k, arm * 0.9, 0.2), Vector3.xAxis, dir)
+			add(
+				"CleanACat_Theme_Inside_Flake",
+				middle,
+				Vector3.new(0.12 + 0.01 * k, arm * 0.9, 0.2),
+				Vector3.xAxis,
+				dir
+			)
 		end
 		-- the thread, from the top of the hub into the ceiling (through a beam if one is there: it hangs from it)
 		local from = middle.Y + 0.25
@@ -479,8 +547,11 @@ function ThemeInsideRules.snowflakes(room: Box, blockers: { Box }): { Piece }
 	for _, back in ThemeInsideRules.FLAKE_BACK do
 		for _, across in ThemeInsideRules.FLAKE_ACROSS do
 			if #kept < ThemeInsideRules.FLAKE_MAX then
-				local y = room.max.Y - ThemeInsideRules.FLAKE_DROP - (if #kept % 2 == 1 then 0.6 else 0)
-				local middle = Vector3.new(room.min.X + size.X * across, y, room.min.Z + size.Z * back)
+				local y = room.max.Y
+					- ThemeInsideRules.FLAKE_DROP
+					- (if #kept % 2 == 1 then 0.6 else 0)
+				local middle =
+					Vector3.new(room.min.X + size.X * across, y, room.min.Z + size.Z * back)
 				local reach = Vector3.new(arm / 2 + 0.3, arm / 2 + 0.3, arm / 2 + 0.3)
 				local far = true
 				for _, other in kept do
@@ -489,9 +560,14 @@ function ThemeInsideRules.snowflakes(room: Box, blockers: { Box }): { Piece }
 						break
 					end
 				end
-				if far and not blocked({ min = middle - reach, max = middle + reach }, blockers) then
+				if
+					far and not blocked({ min = middle - reach, max = middle + reach }, blockers)
+				then
 					table.insert(kept, middle)
-					star(middle, if #kept % 2 == 0 then ThemeInsideRules.ICE else ThemeInsideRules.FROST)
+					star(
+						middle,
+						if #kept % 2 == 0 then ThemeInsideRules.ICE else ThemeInsideRules.FROST
+					)
 				end
 			end
 		end
@@ -538,7 +614,13 @@ function ThemeInsideRules.wreathSpots(inners: { Inner }, room: Box, blockers: { 
 				end
 			end
 			if backed and not blocked(need, blockers) then
-				table.insert(candidates, { at = at, away = (Vector3.new(at.X, 0, at.Z) - Vector3.new(middle.X, 0, middle.Z)).Magnitude })
+				table.insert(
+					candidates,
+					{
+						at = at,
+						away = (Vector3.new(at.X, 0, at.Z) - Vector3.new(middle.X, 0, middle.Z)).Magnitude,
+					}
+				)
 			end
 			t += ThemeInsideRules.WREATH_STEP
 		end
