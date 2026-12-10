@@ -154,6 +154,7 @@ local GROUP_KEEP = 1 -- seconds after a group's window closes that the next one 
 Window.membersOf = nil :: ((group: string) -> { string })?
 local byName: { [string]: Window } = {}
 local cardHeight: { [string]: number } = {}
+local UNKNOWN_ROOM = 0.75 -- (tabRowWide) a group's first card this share of the room or more hangs from its top
 local wantedWidth: { [string]: number } = {} -- (tabRowWide) each window's own width, design px, as last asked
 local placedTop: { [string]: number } = {} -- (tabRowStill) each window's card top edge, screen px, as last placed
 local EDGE = 2 -- real px kept clear above and below a window that had to shrink
@@ -429,16 +430,20 @@ local function groupTallest(
 	name: string,
 	own: number,
 	held: boolean
-): (number, string)
+): (number, string, boolean)
 	-- while the group is held (a tab tap, a later pass) a window keeps the tallest it was: its list is drawn short
 	-- again on each redraw before it grows back
 	local before: number? = cardHeight[name]
 	cardHeight[name] = if held and before then math.max(before, own) else own
 	local tallest, tallName = cardHeight[name], name
+	local unknown = false -- a tab of the group never drawn yet: its height is not known
 	local members = Window.membersOf
 	local others: { string } = if members then members(group) else {}
 	for _, other in others do
 		local h: number? = cardHeight[other]
+		if h == nil and other ~= name then
+			unknown = true -- never placed: a card read as drawn now may still be empty
+		end
 		local sibling = byName[other]
 		if h == nil and sibling and sibling.scale.Scale > 0 and sibling.card.AbsoluteSize.Y > 0 then
 			h = sibling.card.AbsoluteSize.Y / sibling.scale.Scale
@@ -447,7 +452,7 @@ local function groupTallest(
 			tallest, tallName = h, other
 		end
 	end
-	return tallest, tallName
+	return tallest, tallName, unknown
 end
 
 -- (menuEdgeFit) Design px the band's tabs (their see-through 44 px taps) stand out above the top of `w`'s card.
@@ -537,6 +542,7 @@ local function keepOnScreen(w: Window)
 	local pinnedBottom: number? = nil -- (tabRowStill) screen px a group tab's list may grow down to
 	local anchor: number?, anchorFromTab = nil, false -- (tabRowStill) the top edge this window hangs from, and why
 	local hung = false -- (tabRowStill) kept at a tab's top edge even past the bottom, for windowRoom to trim
+	local placedIn: string? = nil -- (tabRowStill) the group this pass placed the window in
 	if fitOn then
 		cover = w.layer.Visible and Window.cover ~= nil
 		local groupFn = Window.groupOf
@@ -553,7 +559,7 @@ local function keepOnScreen(w: Window)
 				end
 				local ownH = designH - overhangNow
 				local cardH = ownH * scale
-				local tallest, tallName =
+				local tallest, tallName, unknown =
 					groupTallest(group, w.layer.Name, ownH, held ~= nil and fresh == true)
 				local tallH = tallest * scale
 				local floor = top + (if tucked then 0 else overhangNow * scale)
@@ -562,6 +568,7 @@ local function keepOnScreen(w: Window)
 				-- to fit, as it was last placed)
 				local fromTab = held ~= nil and fresh == true and held.name ~= w.layer.Name
 				local tallTop: number? = nil
+				local hangSelf = false -- (tabRowWide) the group's first card hangs from the top of the room
 				if fromTab and held then
 					tallTop = held.top
 				elseif held and fresh and held.fromTab and held.anchor then
@@ -574,10 +581,22 @@ local function keepOnScreen(w: Window)
 							math.min(layerTop + layerH / 2 - tallH / 2, bottom - tallH),
 							floor
 						)
+						if
+							unknown
+							and LiveFlags.isOn(Window.WIDE_FLAG)
+							and tallH > UNKNOWN_ROOM * (bottom - floor)
+						then
+							-- (tabRowWide, issue 2852) a tab not drawn yet may be taller, and this card nearly fills the
+							-- room: it hangs from the top of the room, so that tab has the room below without being
+							-- raised (Pets then Looks moved the row 18 px on a 705 x 338 phone); its X tucks into the
+							-- card's corner as that tab's does
+							tallTop = top
+							hangSelf = true
+						end
 					end
 				end
 				anchor, anchorFromTab = tallTop, fromTab
-				if fromTab or tallName ~= w.layer.Name then
+				if fromTab or tallName ~= w.layer.Name or hangSelf then
 					-- this card at that top edge; the X tucks into the card's corner where it has no room above it
 					-- (one hung from a tab's edge and too tall gives its list's last rows up instead, windowRoom below)
 					local cardTop = tallTop :: number
@@ -608,6 +627,7 @@ local function keepOnScreen(w: Window)
 			end
 			local cardH = (designH - overhangNow) * scale
 			placedTop[w.layer.Name] = layerTop + layerH / 2 + shift * scale - cardH / 2
+			placedIn = group
 			groupPlace[group] = {
 				scale = scale,
 				top = layerTop + layerH / 2 + shift * scale - cardH / 2,
@@ -629,6 +649,20 @@ local function keepOnScreen(w: Window)
 		end
 		if over > 0.5 and hung then
 			shift -= over / scale -- (tabRowStill) no list to trim: raised as far as it must
+			local raised = if placedIn then groupPlace[placedIn] else nil
+			local raisedTop = layerTop + layerH / 2 + shift * scale - cardH / 2
+			if
+				raised
+				and LiveFlags.isOn(Window.WIDE_FLAG)
+				and raisedTop < (raised.anchor or raised.top) - 0.5
+			then
+				-- (tabRowWide, issue 2852) the raised edge becomes the group's: the tab tapped next hangs from it, so
+				-- going back (Looks to Pets on a 705 x 338 phone) no longer drops the row 18 px. Only ever higher: a pass
+				-- while the tabs still settle has a lower room top for a moment
+				raised.top = raisedTop
+				raised.anchor = raisedTop
+				placedTop[w.layer.Name] = raisedTop
+			end
 		end
 	end
 	if LiveFlags.isOn(Window.BIG_FLAG) and w.layer.Visible then
