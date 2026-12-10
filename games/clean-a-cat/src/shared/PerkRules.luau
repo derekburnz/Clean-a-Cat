@@ -39,6 +39,7 @@ PerkRules.SAY = table.freeze({
 	patience = "patience",
 	speed = "faster wash",
 	helperSpeed = "faster helpers",
+	bells = "bells", -- (snowCrate) a Snow pet during a winter event
 }) :: { [string]: string }
 
 -- Each pet's perks beyond its tips, at one star (issue 1503's roster).
@@ -224,6 +225,34 @@ function PerkRules.workerSpeed(pets: { CrateRules.Pet }, slots: { string }): num
 	return total
 end
 
+-- (switch snowCrate, issue 2673; spec features/snow-crate.md) The Snow pets' Bells bonus: while a winter event runs
+-- each adds CrateRules.BELLS[rarity] times its star to the bells of every task, from any slot that counts (`every`,
+-- like a Royal pet's luck), all together at most CrateRules.BELLS_CAP. `on` (tests; CrateRules.bellsOn when nil)
+-- says whether an event runs; 0 when not. The daily cap and the booth gift are ChristmasRules', untouched.
+function PerkRules.bells(pets: { CrateRules.Pet }, every: { string }, on: boolean?): number
+	if not CrateRules.bellsOn(on) then
+		return 0
+	end
+	local total = 0
+	for _, pet in pets do
+		local rarity = CrateRules.rarityOf(pet.kind)
+		if
+			pet.slot ~= nil
+			and table.find(every, pet.slot)
+			and rarity ~= nil
+			and CrateRules.isBellsPet(pet.kind)
+		then
+			local times = CrateRules.STAR_TIMES[math.clamp(
+				math.floor(pet.star),
+				1,
+				CrateRules.MAX_STAR
+			)] or 1
+			total += (CrateRules.BELLS[rarity] or 0) * times
+		end
+	end
+	return math.min(total, CrateRules.BELLS_CAP)
+end
+
 -- A share as its line writes it: whole percents plain ("5%"), anything else to one decimal place ("7.5%").
 local function percentText(share: number): string
 	local tenths = math.floor(share * 1000 + 0.5)
@@ -237,6 +266,16 @@ end
 function PerkRules.lines(kind: string, star: number, big: boolean?): { string }
 	local perks = PerkRules.ofPet(kind, star, big) :: any
 	local out: { string } = {}
+	local rarity = CrateRules.rarityOf(kind)
+	if rarity and CrateRules.isBellsPet(kind) and CrateRules.bellsOn() then
+		-- (snowCrate) during a winter event a Snow pet's line is its bells
+		local times = CrateRules.STAR_TIMES[math.clamp(math.floor(star), 1, CrateRules.MAX_STAR)]
+			or 1
+		table.insert(
+			out,
+			`+{percentText((CrateRules.BELLS[rarity] or 0) * times)} {PerkRules.SAY.bells}`
+		)
+	end
 	if perks.tips > 0 then
 		table.insert(out, `+{percentText(perks.tips)} {PerkRules.SAY.tips}`)
 	end

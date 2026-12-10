@@ -88,7 +88,7 @@ return function()
 		end)
 
 		it("gives a present on days 7, 14 and 21 of play, once each", function()
-			local day = { day = 1, earned = 0, gift = false, played = 6, presents = 0 }
+			local day: ChristmasRules.Day = { day = 1, earned = 0, gift = false, played = 6, presents = 0 }
 			expect(ChristmasRules.presentsWaiting(day)).to.equal(0)
 			day.played = 7
 			expect(ChristmasRules.presentsWaiting(day)).to.equal(1)

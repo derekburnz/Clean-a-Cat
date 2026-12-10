@@ -80,6 +80,23 @@ AdventRules.REWARDS = table.freeze({
 	table.freeze({ coins = 500, text = "The big star + 500 coins", short = "Star" } :: Reward),
 }) :: { Reward }
 
+-- (switch snowCrate, issue 2673; spec features/snow-crate.md) Doors 12 (the event's first day) and 22 each give one
+-- Snow Crate on top of their prize while the switch is on. Nothing is taken off any door; with it off they are as
+-- before. Earned only, never sold.
+AdventRules.SNOW_DOORS = table.freeze({ 12, 22 }) :: { number }
+
+-- How many Snow Crates door `door` adds with the switch `snowOn`: 1 or 0.
+function AdventRules.snowCrates(door: number, snowOn: boolean): number
+	return if snowOn and table.find(AdventRules.SNOW_DOORS, door) then 1 else 0
+end
+
+-- Door `door`'s reward in words, with its Snow Crate when it has one: "500 coins + Snow Crate".
+function AdventRules.rewardText(door: number, snowOn: boolean): string
+	local reward = AdventRules.REWARDS[door]
+	local text = if reward then reward.text else ""
+	return if AdventRules.snowCrates(door, snowOn) > 0 then `{text} + Snow Crate` else text
+end
+
 export type State = "open" | "today" | "missed" | "later"
 
 -- Whether the calendar runs at `now`: both switches on and inside the event's dates.

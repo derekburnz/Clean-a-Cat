@@ -4,7 +4,8 @@
 - Triage list sent to the coordinator: unowned PRs 2594, 2591, 2558, 2508 need Review-QA; 2637 waits to 12-12; 2487 may be covered by PR 2517.
 - Closed 2559 (townGifts merged) and 2459 (look check done).
 - Memory copy: added `later.md` (PR 2665).
-- 1798 re-record held until the spa look PRs merge (see `studio-queue.md`).
+- 1798 re-record running on the PC since 23:40 UTC on b7ef303 (spa look PRs merged).
+- 2146 badges closed on Derek's call; the rest is a note in `library/memory/later.md`.
 
 ## 2026-12-09 evening
 - Triage list sent to the coordinator; threads started for 2651, 2464+2465, 2561, 2603, 2653 (new tools issue: UI gate small phone dev job time limit).
