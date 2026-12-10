@@ -49,6 +49,21 @@ ThemeInsideRules.INSIDE = table.freeze({
 	Royal = P.Royal.sides,
 }) :: { [string]: Color3 }
 
+-- (issue 2824, Derek 2026-12-10: "the bottoms and some other places seem to not change with the rest of wall
+-- color") Plot models flat on the inner walls that take a wall look too: a panel (the wainscot, a pilaster, a corner
+-- post) the inside colour, a strip (skirting, chair rail, crown band, the posts between wainscot panels:
+-- ThemeOutsideRules.isStrip) the look's trim colour (its outside accent).
+ThemeInsideRules.PAINTED = table.freeze({ "_Bands", "_Shell_Decor", "_Facade_Decor" }) :: { string }
+ThemeInsideRules.FLAT = 0.75 -- a piece standing this far or less out from an inner wall is on it
+ThemeInsideRules.TRIM = table.freeze({
+	-- the plot's own cream where the look's accent is a cream, so a rail meeting a door casing stays one colour
+	Mint = rgb(255, 249, 242),
+	Peach = rgb(255, 249, 242),
+	Lilac = P.Lilac.accent,
+	Disco = P.Disco.accent,
+	Royal = P.Royal.accent,
+}) :: { [string]: Color3 }
+
 -- What each Christmas look adds inside.
 ThemeInsideRules.DECOR = table.freeze({
 	Wreath = "wreath",
@@ -241,6 +256,38 @@ function ThemeInsideRules.room(inners: { Inner }): Box?
 		return nil
 	end
 	return { min = Vector3.new(left, low, front), max = Vector3.new(right, high, back) }
+end
+
+-- (issue 2824) The colour the inside piece `box` takes under the wall look `item`, or nil: nil for a look with no
+-- inside colour or a piece that is not flat on an inner wall of `room` (one reaching from the wall face, or a little
+-- into the wall, no more than FLAT out into the room).
+function ThemeInsideRules.paint(box: Box, room: Box, item: string?): Color3?
+	local wall = ThemeInsideRules.wallColor(item)
+	if wall == nil then
+		return nil
+	end
+	local flat = ThemeInsideRules.FLAT
+	local function on(inside: number, face: number, outward: number): boolean
+		-- `inside` is the piece's room-side extent, `face` the inner face, `outward` its wall-side extent
+		return math.abs(outward - face) <= 0.15 and math.abs(face - inside) <= flat
+	end
+	local onSide = on(box.min.X, room.max.X, box.max.X) or on(box.max.X, room.min.X, box.min.X)
+	local onWall = onSide
+		or on(box.min.Z, room.max.Z, box.max.Z)
+		or on(box.max.Z, room.min.Z, box.min.Z)
+	local within = box.min.X >= room.min.X - 0.5
+		and box.max.X <= room.max.X + 0.5
+		and box.min.Z >= room.min.Z - 0.5
+		and box.max.Z <= room.max.Z + 0.5
+	if not onWall or not within then
+		return nil
+	end
+	local along = if onSide then box.max.Z - box.min.Z else box.max.X - box.min.X
+	if ThemeOutsideRules.isStrip(box.max.Y - box.min.Y, along) then
+		local trim: Color3? = ThemeInsideRules.TRIM[item :: string]
+		return trim
+	end
+	return wall
 end
 
 local function overlaps(a: Box, b: Box): boolean

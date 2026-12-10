@@ -85,5 +85,26 @@ return function()
 				false
 			)
 		end)
+		it("paints outside panels the walls' colour and strips the accent (issue 2824)", function()
+			local mint = ThemeOutsideRules.palette("Mint") :: ThemeOutsideRules.Palette
+			-- the side wainscot band, 3 high on the right wall's outer face
+			local band = box(25.08, 1.98, 8, 0.2, 3, 50)
+			expect(ThemeOutsideRules.paint(band, SHELL, mint)).to.equal(mint.front)
+			-- a corner post on the front
+			expect(ThemeOutsideRules.paint(box(24.25, 6.48, -17.12, 1.3, 12, 0.3), SHELL, mint)).to.equal(
+				mint.front
+			)
+			-- the cornice strip is trim
+			expect(ThemeOutsideRules.paint(box(0, 11.71, -17.07, 50, 0.22, 0.23), SHELL, mint)).to.equal(
+				mint.accent
+			)
+			-- a thin post between panels is trim
+			expect(ThemeOutsideRules.isStrip(2, 0.09)).to.equal(true)
+			expect(ThemeOutsideRules.isStrip(2, 3)).to.equal(false)
+			-- the inside wainscot is not outside
+			expect(ThemeOutsideRules.paint(box(23.92, 1.74, 8, 0.2, 2.5, 48), SHELL, mint)).to.equal(
+				nil
+			)
+		end)
 	end)
 end

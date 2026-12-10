@@ -162,5 +162,39 @@ return function()
 				end
 			end
 		end)
+		it(
+			"paints the inside wainscot, pilasters and rails with a wall look (issue 2824)",
+			function()
+				local wall = ThemeInsideRules.wallColor("Mint") :: Color3
+				local trim = ThemeInsideRules.TRIM.Mint
+				-- the wainscot panel on the right wall, a pilaster on the back wall
+				expect(ThemeInsideRules.paint(box(23.92, 1.74, 8, 0.2, 2.5, 48), ROOM, "Mint")).to.equal(
+					wall
+				)
+				expect(ThemeInsideRules.paint(box(7.5, 7.5, 31.98, 0.5, 8.78, 0.15), ROOM, "Mint")).to.equal(
+					wall
+				)
+				-- the skirting, the crown band and a post between panels are trim
+				expect(ThemeInsideRules.paint(box(23.89, 0.7, 8, 0.28, 0.44, 48), ROOM, "Mint")).to.equal(
+					trim
+				)
+				expect(ThemeInsideRules.paint(box(-23.89, 12.22, 8, 0.29, 0.54, 48), ROOM, "Mint")).to.equal(
+					trim
+				)
+				expect(ThemeInsideRules.paint(box(23.9, 1.93, -12, 0.22, 2.07, 0.09), ROOM, "Mint")).to.equal(
+					trim
+				)
+				-- not a wall look, not on a wall, or the outside band: nothing
+				expect(ThemeInsideRules.paint(box(23.92, 1.74, 8, 0.2, 2.5, 48), ROOM, "Wreath")).to.equal(
+					nil
+				)
+				expect(ThemeInsideRules.paint(box(20, 9, 12, 1.3, 0.2, 6), ROOM, "Mint")).to.equal(
+					nil
+				)
+				expect(ThemeInsideRules.paint(box(25.08, 1.98, 8, 0.2, 3, 50), ROOM, "Mint")).to.equal(
+					nil
+				)
+			end
+		)
 	end)
 end
