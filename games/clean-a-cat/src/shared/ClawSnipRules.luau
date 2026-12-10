@@ -69,6 +69,22 @@ end
 ClawSnipRules.CLIP_WATER_FLAG = "clipWater"
 ClawSnipRules.CLIP_WATER = 0.82
 
+-- (switch blueWater, issue 2800; Derek on the store page video, 2026-12-10: "The water looks transparent for some of
+-- the minigames but make sure its the good blue looking water for all minigames") however see-through a step asks
+-- the water to be (the claw close-up 0.82, the scrub's low mud 0.7), it stays at most BLUE_WATER, so it still reads as
+-- the blue tub water while what is under it shows through a little.
+ClawSnipRules.BLUE_WATER_FLAG = "blueWater"
+ClawSnipRules.BLUE_WATER = 0.4
+
+-- The LocalTransparencyModifier the tub's water gets when a step wants it `wanted` see-through: as asked with the
+-- blueWater switch off (`blue` false), at most BLUE_WATER with it on.
+function ClawSnipRules.waterSeeThrough(wanted: number, blue: boolean): number
+	if blue then
+		return math.min(wanted, ClawSnipRules.BLUE_WATER)
+	end
+	return wanted
+end
+
 -- (clawClear) Is this tub part hidden for the close-up? `parent` is the name of the Model the part is in, `name` its
 -- own: the tub's water, foam, bubbles and stream (Model-Agent's CleanACat_Station_Tub), and the effects Motion-FX adds
 -- to the tub (TubLife's ripple, named CleanACat_Fx_...). The tub itself and the cat never are.

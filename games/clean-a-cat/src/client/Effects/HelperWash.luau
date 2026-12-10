@@ -139,6 +139,13 @@ HelperWash.TOOLS = table.freeze({
 -- measured off the cat's body box every frame, and the cat breathes and poses: the back and forth). The aim sweeps
 -- slowly along the cat. Reduced Motion holds the aim still.
 HelperWash.SPRAY_FLAG = "helperSpray"
+-- (switch blueWater, issue 2800; Derek on the store page video, 2026-12-10: "The helper cleaning scene doesn't
+-- actually show the water flowing very well out the gun") the spray line is about twice as thick, and the rinse's
+-- water is the tub's blue and nearly solid instead of a pale, see-through thread.
+HelperWash.BLUE_FLAG = "blueWater"
+HelperWash.BLUE_WIDTH = { 0.18, 0.3 } -- studs at the nozzle and at the fur, with the switch on (off: 0.08, 0.15)
+HelperWash.BLUE_RINSE = Color3.fromRGB(90, 175, 245) -- near the tub water's blue
+HelperWash.BLUE_SEE = 0.1 -- the rinse line's transparency with the switch on (off: 0.35)
 HelperWash.SPRAY_TOOL = "CleanACat_Tool_Sprayer"
 HelperWash.SPRAY_BACK = 0.35 -- the least the helper steps back from the server's spot while spraying (studs)
 -- Sync on dev (#1307): with only SPRAY_BACK the sprayer's front sat about 0.5 studs inside the cat's chest or cheek on
@@ -1068,8 +1075,9 @@ local function showBeam(state: State, from: Attachment, to: Vector3, now: number
 	endAt.WorldPosition = to
 	line.Attachment1 = endAt
 	local k = 1 + 0.15 * math.sin(now * math.pi * 2 * 9)
-	line.Width0 = 0.08 * k
-	line.Width1 = 0.15 * k
+	local blue = LiveFlags.isOn(HelperWash.BLUE_FLAG)
+	line.Width0 = (if blue then HelperWash.BLUE_WIDTH[1] else 0.08) * k
+	line.Width1 = (if blue then HelperWash.BLUE_WIDTH[2] else 0.15) * k
 	if not line.Enabled then
 		line.Enabled = true
 	end
@@ -1171,8 +1179,11 @@ function HelperWash.sprayEffects(
 		local beam = state.beam
 		if beam and state.beamPhase ~= phase then
 			state.beamPhase = phase
-			beam.Color = ColorSequence.new(colours[phase])
-			beam.Transparency = NumberSequence.new(if phase == "rinse" then 0.35 else 0.2)
+			local blue = phase == "rinse" and LiveFlags.isOn(HelperWash.BLUE_FLAG)
+			beam.Color = ColorSequence.new(if blue then HelperWash.BLUE_RINSE else colours[phase])
+			beam.Transparency = NumberSequence.new(
+				if blue then HelperWash.BLUE_SEE elseif phase == "rinse" then 0.35 else 0.2
+			)
 		end
 	else
 		hideBeam(state)

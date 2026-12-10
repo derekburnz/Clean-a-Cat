@@ -201,4 +201,18 @@ return function()
 			end
 		)
 	end)
+
+	describe("ClawSnipRules.waterSeeThrough (blueWater, issue 2800)", function()
+		it("keeps the asked see-through with the switch off", function()
+			expect(ClawSnipRules.waterSeeThrough(0.82, false)).to.equal(0.82)
+			expect(ClawSnipRules.waterSeeThrough(0.7, false)).to.equal(0.7)
+		end)
+
+		it("caps it at BLUE_WATER with the switch on, so the water stays blue", function()
+			expect(ClawSnipRules.waterSeeThrough(0.82, true)).to.equal(ClawSnipRules.BLUE_WATER)
+			expect(ClawSnipRules.waterSeeThrough(0.7, true)).to.equal(ClawSnipRules.BLUE_WATER)
+			expect(ClawSnipRules.waterSeeThrough(0, true)).to.equal(0)
+			expect(ClawSnipRules.BLUE_WATER < 0.5).to.equal(true)
+		end)
+	end)
 end

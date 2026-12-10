@@ -857,16 +857,22 @@ local function seeThroughWater(on: boolean)
 				-- see-through tint, ClawSnipRules.CLIP_WATER; foam, bubbles and stream still go
 				part.LocalTransparencyModifier = if LiveFlags.isOn(ClawSnipRules.CLIP_WATER_FLAG)
 						and string.sub(holder.Name, -6) == "_Water"
-					then ClawSnipRules.CLIP_WATER
+					then ClawSnipRules.waterSeeThrough(
+						ClawSnipRules.CLIP_WATER,
+						LiveFlags.isOn(ClawSnipRules.BLUE_WATER_FLAG)
+					)
 					else 1
 				table.insert(clearView.hidden, part)
 			end
 		end
 		return
 	end
-	local see = if LiveFlags.isOn(ClawSnipRules.CLIP_WATER_FLAG)
-		then ClawSnipRules.CLIP_WATER
-		else WATER_SEE_THROUGH
+	local see = ClawSnipRules.waterSeeThrough(
+		if LiveFlags.isOn(ClawSnipRules.CLIP_WATER_FLAG)
+			then ClawSnipRules.CLIP_WATER
+			else WATER_SEE_THROUGH,
+		LiveFlags.isOn(ClawSnipRules.BLUE_WATER_FLAG)
+	)
 	for _, part in tubWater do
 		if part.Parent ~= nil then
 			part.LocalTransparencyModifier = if on then see else 0
@@ -904,7 +910,10 @@ function ScrubController.lowWater()
 	if want then
 		for _, part in tubWater do
 			if part.Parent ~= nil then
-				part.LocalTransparencyModifier = WATER_SEE_THROUGH
+				part.LocalTransparencyModifier = ClawSnipRules.waterSeeThrough(
+					WATER_SEE_THROUGH,
+					LiveFlags.isOn(ClawSnipRules.BLUE_WATER_FLAG)
+				)
 			end
 		end
 	else
