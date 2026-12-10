@@ -807,7 +807,7 @@ def cafe_rbx_extras():
 
 
 # ------------------------------------------------------------------------------------------------ rooftop sun deck --
-# Row 18, the Rooftop Sun Deck: a wooden deck on the big plot's flat mint roof, inside its cream parapet, toward the
+# Row 18, the Rooftop Sun Deck: a wooden deck on the big plot's roof (on posts over the front slope since #2829), toward the
 # front so the parasol and loungers show over the parapet from the street. At SpotSunDeck (on the roof's top, front
 # -Y to the street). Looks only: no one walks up there. Pets nap on its two cat beds while the player is away
 # (Attachments PetBed1 and PetBed2 on the cushions, facing the street).
@@ -910,12 +910,37 @@ def build_sun_deck(mat):
         d.sphere((x, by, bt + 0.14), 0.1, "gold_mid", segments=6, rings=4)
     _bunting(d, xs[0] + 0.08, xs[1] - 0.08, by, bt)
     _bunting(d, xs[1] + 0.08, xs[2] - 0.08, by, bt)
-    return [_tris(b.finalize(SUN_DECK, mat)), _tris(d.finalize(SUN_DECK + "_Decor", mat))]
+    up = Matrix.Translation((0.0, 0.0, DECK_LIFT))     # up over the pitched roof (#2829): the mesh and the Part log
+    for q in (b, d):
+        for v in q.bm.verts:
+            v.co.z += DECK_LIFT
+        q.prims = [(kind, up @ m, sw, extra) for kind, m, sw, extra in q.prims]
+    objs = [_tris(b.finalize(SUN_DECK, mat)), _tris(d.finalize(SUN_DECK + "_Decor", mat))]
+    legs = Builder()
+    for x in (-DECK_W / 2 + 0.5, -3.0, 3.0, DECK_W / 2 - 0.5):
+        for y in (-DECK_D / 2 + 0.5, 0.0, DECK_D / 2 - 0.5):
+            z0 = _roof_top(y) - 0.08                   # rooted in the roof board
+            legs.box_base((x, y, z0), (0.3, 0.3, DECK_LIFT + 0.01 - z0), "caramel_wood", bevel=False)
+    objs.append(_tris(legs.finalize(SUN_DECK + "_Legs", mat)))
+    return objs
+
+
+# Since the spa's roof is pitched (#2826) the deck stands on posts over its front slope (#2829): SpotSunDeck is
+# still the old flat roof's top, 5 behind the front wall's inner face, so the slope's top under the deck is
+# `_roof_top(y)` in the deck's frame and the deck is lifted clear of it at its back edge.
+def _roof_top(y):
+    p = plot.ROOF_PITCH
+    from_wall = y + 5.0 + plot.WALL_T                  # from the front wall's outer face, where the slope starts
+    spot = plot.WALL_H - 0.03 + 0.8                    # SpotSunDeck's height over the floor
+    return plot.WALL_H - 0.01 + p * from_wall + (plot.ROOF_T - 0.03) * math.sqrt(1 + p * p) - spot
+
+
+DECK_LIFT = _roof_top(DECK_D / 2 + 0.12) + 0.15
 
 
 def sun_deck_rbx_extras():
     beds = [(x, y, DECK_H) for x, y, _ in BEDS] + [(TOWER[0], TOWER[1], DECK_H + TOWER_TOP)]
-    return {"attachments": [(SUN_DECK, "PetBed%d" % (i + 1), Matrix.Translation((x, y, z + 0.28)))
+    return {"attachments": [(SUN_DECK, "PetBed%d" % (i + 1), Matrix.Translation((x, y, z + 0.28 + DECK_LIFT)))
                             for i, (x, y, z) in enumerate(beds)]}
 
 

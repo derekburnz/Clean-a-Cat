@@ -24,7 +24,8 @@ fits). Every `_Glow` child Model has Twinkle = true.
                                       the pot (fits the big and walk-in plots: their fronts are the same)
   CleanACat_Theme_StringLights        a line of bulbs under the roof's front eave, hooked into the front wall's top,
                                       over the awnings and the sign (big and walk-in)
-  CleanACat_Theme_SnowyRoof           snow on both roof boards and icicles along the front eave (walk-in);
+  CleanACat_Theme_SnowyRoof           snow along the roof's ridge, eaves and gable edges with patches between, and
+                                      icicles along the front eave (walk-in);
                                       `CleanACat_Theme_SnowyRoof_Big` for the big plot
   CleanACat_Theme_LitTree             a small lit tree in a pink pot with two presents, in the lobby left of the
                                       counter's pickup end (walk-in)
@@ -388,17 +389,36 @@ def build_string_lights(mat):
             _tris(g.finalize(PREFIX + "StringLights_Glow", mat, bevel=0))]
 
 
+# (x as a share of the roof's width from its middle, distance up from the eave as a share of the board, size across,
+# size up the slope) for the snow patches on each slope: the mint shows between them (Derek, 2026-12-10, #2830:
+# "don't make it just cover the whole roof white")
+SNOW_PATCHES = ((-0.28, 0.4, 9.0, 3.2), (0.1, 0.66, 7.0, 2.6), (0.32, 0.28, 10.0, 3.4), (-0.36, 0.8, 5.0, 2.0))
+
+
 def build_snowy_roof(mat, name):
-    """Snow on the pitched roof (`plot.roof_slopes`, #2826): a slab on each roof board, sunk 0.03 into it, short of
-    its edges, and icicles under the front eave with their tops 0.04 into the board."""
+    """Snow on the pitched roof (`plot.roof_slopes`, #2826, #2830): a strip along each eave and each gable edge, a few
+    patches on each slope and a ridge line, each sunk into the board by its own depth so no two share a plane, with
+    the mint showing between; a lip over the front eave and icicles hanging from it."""
     b = Builder()
     for k, (s, rot, c, length, width, eave, n) in enumerate(plot.roof_slopes()):
-        t = 0.24 + 0.02 * k
-        at = c + n * (plot.ROOF_T / 2 - 0.03 + t / 2)
-        b.box(tuple(at), (width - 0.3 - 0.04 * k, length - 0.3 - 0.03 * k, t), SNOW, bevel=False, rot=rot)
+        def lay(x, u, sx, su, t, sink):
+            y = -s * (u - length / 2)                  # u: up the slope from the eave
+            at = c + rot @ Vector((x, y, 0.0)) + n * (plot.ROOF_T / 2 - sink + t / 2)
+            b.box(tuple(at), (sx, su, t), SNOW, bevel=False, rot=rot)
+        lay(0.0, 0.85 + 0.02 * k, width - 0.5, 1.5, 0.22, 0.03)                      # along the eave
+        lay(0.0, length - 1.3 - 0.02 * k, width - 0.7, 2.2, 0.21, 0.035)             # up by the ridge
+        for sx in (-1, 1):                                                           # along each gable edge
+            lay(sx * (width / 2 - 0.75 - 0.02 * k), length / 2, 1.2, length - 0.5, 0.2, 0.04)
+        for j, (fx, fu, px, pu) in enumerate(SNOW_PATCHES):
+            fx = fx if s < 0 else -fx                  # the back slope's patches mirrored
+            x, u = fx * width, fu * length
+            # a drift: a long block with two smaller ones over its ends, so its outline is not a plain box
+            lay(x, u, px, pu, 0.18 + 0.01 * j, 0.05 + 0.003 * j)
+            lay(x - px * 0.42, u + pu * 0.18, px * 0.4, pu * 0.8, 0.15 + 0.01 * j, 0.06 + 0.003 * j)
+            lay(x + px * 0.4, u - pu * 0.2, px * 0.45, pu * 0.75, 0.13 + 0.01 * j, 0.07 + 0.003 * j)
         if s < 0:
             cx, _cy, w, _d, _top = plot.roof_numbers()
-            # a snow lip over the board's front edge, into the slab, that the icicles hang from
+            # a snow lip over the board's front edge, into the eave strip, that the icicles hang from
             b.box_base((cx, eave[0] + 0.22, eave[1] - 0.15), (width + 0.1, 0.54, 0.6), SNOW, bevel=False)
             yi = eave[0] + 0.25                        # a little in from the board's front edge
             zb = eave[1] + 0.25 * plot.ROOF_PITCH - 0.03 * math.sqrt(1 + plot.ROOF_PITCH ** 2)   # its underside there
@@ -532,6 +552,8 @@ CARDS = {"Wreath": card_wreath, "StringLights": card_lights, "SnowyRoof": card_r
          "GingerbreadCounter": card_gingerbread}
 
 ASSETS = {AREA: (build_town_winter, 33000)}   # 30,000 until the streets' dress (issue 2365), all of it blocks
+gates.SUPPORTS[PREFIX + "SnowyRoof"] = plot.build_plot_inside    # its patches rest on the roof boards (#2830)
+gates.SUPPORTS[PREFIX + "SnowyRoof_Big"] = plot.build_plot_big
 gates.SUPPORTS[AREA] = town.build_town_ring          # the snow caps rest on the town's hedges and trees
 ASSETS.update({PREFIX + n: (fn, 3400 if n == "GingerbreadCounter" else 2600) for n, (fn, _plots) in LOOKS.items()})
 EXTRAS = {AREA: town_winter_rbx_extras}

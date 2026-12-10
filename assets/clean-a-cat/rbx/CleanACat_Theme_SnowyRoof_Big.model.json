@@ -17,8 +17,8 @@
      "CFrame": {
       "position": [
        0.0,
-       15.3344,
-       8.7863
+       18.084,
+       0.0
       ],
       "orientation": [
        [
@@ -28,21 +28,21 @@
        ],
        [
         0.0,
-        0.9578,
-        -0.2873
+        1.0,
+        0.0
        ],
        [
         0.0,
-        0.2873,
-        0.9578
+        0.0,
+        1.0
        ]
       ]
      }
     },
     "Size": [
-     50.46,
-     0.26,
-     18.0449
+     50.6,
+     0.4,
+     1.4
     ],
     "Color": [
      0.9333,
@@ -60,8 +60,8 @@
      "CFrame": {
       "position": [
        0.0,
-       -17.2124,
-       -4.0095
+       -18.084,
+       0.0
       ],
       "orientation": [
        [
@@ -71,13 +71,13 @@
        ],
        [
         0.0,
-        0.9578,
-        0.2873
+        1.0,
+        0.0
        ],
        [
         0.0,
-        -0.2873,
-        0.9578
+        0.0,
+        1.0
        ]
       ]
      }
@@ -95,8 +95,8 @@
      "CFrame": {
       "position": [
        0.0,
-       15.3293,
-       -8.7684
+       12.9195,
+       -16.7664
       ],
       "orientation": [
        [
@@ -118,9 +118,744 @@
      }
     },
     "Size": [
-     50.5,
-     0.24,
-     18.1063
+     50.3,
+     0.22,
+     1.5
+    ],
+    "Color": [
+     0.9333,
+     0.9569,
+     0.9647
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": true,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Theme_SnowyRoof_Big",
+   "className": "Part",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0,
+       17.5811,
+       -1.1929
+      ],
+      "orientation": [
+       [
+        1.0,
+        0.0,
+        0.0
+       ],
+       [
+        0.0,
+        0.9578,
+        0.2873
+       ],
+       [
+        0.0,
+        -0.2873,
+        0.9578
+       ]
+      ]
+     }
+    },
+    "Size": [
+     50.1,
+     0.21,
+     2.2
+    ],
+    "Color": [
+     0.9333,
+     0.9569,
+     0.9647
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": true,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Theme_SnowyRoof_Big",
+   "className": "Part",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       24.65,
+       15.3006,
+       -8.7598
+      ],
+      "orientation": [
+       [
+        1.0,
+        0.0,
+        0.0
+       ],
+       [
+        0.0,
+        0.9578,
+        0.2873
+       ],
+       [
+        0.0,
+        -0.2873,
+        0.9578
+       ]
+      ]
+     }
+    },
+    "Size": [
+     1.2,
+     0.2,
+     17.9063
+    ],
+    "Color": [
+     0.9333,
+     0.9569,
+     0.9647
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": true,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Theme_SnowyRoof_Big",
+   "className": "Part",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -24.65,
+       15.3006,
+       -8.7598
+      ],
+      "orientation": [
+       [
+        1.0,
+        0.0,
+        0.0
+       ],
+       [
+        0.0,
+        0.9578,
+        0.2873
+       ],
+       [
+        0.0,
+        -0.2873,
+        0.9578
+       ]
+      ]
+     }
+    },
+    "Size": [
+     1.2,
+     0.2,
+     17.9063
+    ],
+    "Color": [
+     0.9333,
+     0.9569,
+     0.9647
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": true,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Theme_SnowyRoof_Big",
+   "className": "Part",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       14.224,
+       14.7525,
+       -10.5171
+      ],
+      "orientation": [
+       [
+        1.0,
+        0.0,
+        0.0
+       ],
+       [
+        0.0,
+        0.9578,
+        0.2873
+       ],
+       [
+        0.0,
+        -0.2873,
+        0.9578
+       ]
+      ]
+     }
+    },
+    "Size": [
+     9.0,
+     0.18,
+     3.2
+    ],
+    "Color": [
+     0.9333,
+     0.9569,
+     0.9647
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": true,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Theme_SnowyRoof_Big",
+   "className": "Part",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       18.004,
+       14.8941,
+       -9.9582
+      ],
+      "orientation": [
+       [
+        1.0,
+        0.0,
+        0.0
+       ],
+       [
+        0.0,
+        0.9578,
+        0.2873
+       ],
+       [
+        0.0,
+        -0.2873,
+        0.9578
+       ]
+      ]
+     }
+    },
+    "Size": [
+     3.6,
+     0.15,
+     2.56
+    ],
+    "Color": [
+     0.9333,
+     0.9569,
+     0.9647
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": true,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Theme_SnowyRoof_Big",
+   "className": "Part",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       10.624,
+       14.5255,
+       -11.1172
+      ],
+      "orientation": [
+       [
+        1.0,
+        0.0,
+        0.0
+       ],
+       [
+        0.0,
+        0.9578,
+        0.2873
+       ],
+       [
+        0.0,
+        -0.2873,
+        0.9578
+       ]
+      ]
+     }
+    },
+    "Size": [
+     4.05,
+     0.13,
+     2.4
+    ],
+    "Color": [
+     0.9333,
+     0.9569,
+     0.9647
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": true,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Theme_SnowyRoof_Big",
+   "className": "Part",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -5.08,
+       16.1296,
+       -5.9339
+      ],
+      "orientation": [
+       [
+        1.0,
+        0.0,
+        0.0
+       ],
+       [
+        0.0,
+        0.9578,
+        0.2873
+       ],
+       [
+        0.0,
+        -0.2873,
+        0.9578
+       ]
+      ]
+     }
+    },
+    "Size": [
+     7.0,
+     0.19,
+     2.6
+    ],
+    "Color": [
+     0.9333,
+     0.9569,
+     0.9647
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": true,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Theme_SnowyRoof_Big",
+   "className": "Part",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -2.14,
+       16.2401,
+       -5.4784
+      ],
+      "orientation": [
+       [
+        1.0,
+        0.0,
+        0.0
+       ],
+       [
+        0.0,
+        0.9578,
+        0.2873
+       ],
+       [
+        0.0,
+        -0.2873,
+        0.9578
+       ]
+      ]
+     }
+    },
+    "Size": [
+     2.8,
+     0.16,
+     2.08
+    ],
+    "Color": [
+     0.9333,
+     0.9569,
+     0.9647
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": true,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Theme_SnowyRoof_Big",
+   "className": "Part",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -7.88,
+       15.9371,
+       -6.419
+      ],
+      "orientation": [
+       [
+        1.0,
+        0.0,
+        0.0
+       ],
+       [
+        0.0,
+        0.9578,
+        0.2873
+       ],
+       [
+        0.0,
+        -0.2873,
+        0.9578
+       ]
+      ]
+     }
+    },
+    "Size": [
+     3.15,
+     0.14,
+     1.95
+    ],
+    "Color": [
+     0.9333,
+     0.9569,
+     0.9647
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": true,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Theme_SnowyRoof_Big",
+   "className": "Part",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -16.256,
+       14.1217,
+       -12.6338
+      ],
+      "orientation": [
+       [
+        1.0,
+        0.0,
+        0.0
+       ],
+       [
+        0.0,
+        0.9578,
+        0.2873
+       ],
+       [
+        0.0,
+        -0.2873,
+        0.9578
+       ]
+      ]
+     }
+    },
+    "Size": [
+     10.0,
+     0.2,
+     3.4
+    ],
+    "Color": [
+     0.9333,
+     0.9569,
+     0.9647
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": true,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Theme_SnowyRoof_Big",
+   "className": "Part",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -12.056,
+       14.2736,
+       -12.0405
+      ],
+      "orientation": [
+       [
+        1.0,
+        0.0,
+        0.0
+       ],
+       [
+        0.0,
+        0.9578,
+        0.2873
+       ],
+       [
+        0.0,
+        -0.2873,
+        0.9578
+       ]
+      ]
+     }
+    },
+    "Size": [
+     4.0,
+     0.17,
+     2.72
+    ],
+    "Color": [
+     0.9333,
+     0.9569,
+     0.9647
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": true,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Theme_SnowyRoof_Big",
+   "className": "Part",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -20.256,
+       13.8832,
+       -13.2722
+      ],
+      "orientation": [
+       [
+        1.0,
+        0.0,
+        0.0
+       ],
+       [
+        0.0,
+        0.9578,
+        0.2873
+       ],
+       [
+        0.0,
+        -0.2873,
+        0.9578
+       ]
+      ]
+     }
+    },
+    "Size": [
+     4.5,
+     0.15,
+     2.55
+    ],
+    "Color": [
+     0.9333,
+     0.9569,
+     0.9647
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": true,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Theme_SnowyRoof_Big",
+   "className": "Part",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       18.288,
+       16.8739,
+       -3.4668
+      ],
+      "orientation": [
+       [
+        1.0,
+        0.0,
+        0.0
+       ],
+       [
+        0.0,
+        0.9578,
+        0.2873
+       ],
+       [
+        0.0,
+        -0.2873,
+        0.9578
+       ]
+      ]
+     }
+    },
+    "Size": [
+     5.0,
+     0.21,
+     2.0
+    ],
+    "Color": [
+     0.9333,
+     0.9569,
+     0.9647
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": true,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Theme_SnowyRoof_Big",
+   "className": "Part",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       20.388,
+       16.9534,
+       -3.1148
+      ],
+      "orientation": [
+       [
+        1.0,
+        0.0,
+        0.0
+       ],
+       [
+        0.0,
+        0.9578,
+        0.2873
+       ],
+       [
+        0.0,
+        -0.2873,
+        0.9578
+       ]
+      ]
+     }
+    },
+    "Size": [
+     2.0,
+     0.18,
+     1.6
+    ],
+    "Color": [
+     0.9333,
+     0.9569,
+     0.9647
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": true,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Theme_SnowyRoof_Big",
+   "className": "Part",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       16.288,
+       16.7158,
+       -3.837
+      ],
+      "orientation": [
+       [
+        1.0,
+        0.0,
+        0.0
+       ],
+       [
+        0.0,
+        0.9578,
+        0.2873
+       ],
+       [
+        0.0,
+        -0.2873,
+        0.9578
+       ]
+      ]
+     }
+    },
+    "Size": [
+     2.25,
+     0.16,
+     1.5
     ],
     "Color": [
      0.9333,
@@ -3427,8 +4162,8 @@
      "CFrame": {
       "position": [
        0.0,
-       18.084,
-       0.0
+       12.9252,
+       16.7473
       ],
       "orientation": [
        [
@@ -3438,21 +4173,756 @@
        ],
        [
         0.0,
-        1.0,
-        0.0
+        0.9578,
+        -0.2873
        ],
        [
         0.0,
-        0.0,
-        1.0
+        0.2873,
+        0.9578
        ]
       ]
      }
     },
     "Size": [
-     50.6,
-     0.4,
-     1.4
+     50.3,
+     0.22,
+     1.5
+    ],
+    "Color": [
+     0.9333,
+     0.9569,
+     0.9647
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": true,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Theme_SnowyRoof_Big",
+   "className": "Part",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       0.0,
+       17.5664,
+       1.242
+      ],
+      "orientation": [
+       [
+        1.0,
+        0.0,
+        0.0
+       ],
+       [
+        0.0,
+        0.9578,
+        -0.2873
+       ],
+       [
+        0.0,
+        0.2873,
+        0.9578
+       ]
+      ]
+     }
+    },
+    "Size": [
+     50.1,
+     0.21,
+     2.2
+    ],
+    "Color": [
+     0.9333,
+     0.9569,
+     0.9647
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": true,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Theme_SnowyRoof_Big",
+   "className": "Part",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       24.63,
+       15.2961,
+       8.7748
+      ],
+      "orientation": [
+       [
+        1.0,
+        0.0,
+        0.0
+       ],
+       [
+        0.0,
+        0.9578,
+        -0.2873
+       ],
+       [
+        0.0,
+        0.2873,
+        0.9578
+       ]
+      ]
+     }
+    },
+    "Size": [
+     1.2,
+     0.2,
+     17.8749
+    ],
+    "Color": [
+     0.9333,
+     0.9569,
+     0.9647
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": true,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Theme_SnowyRoof_Big",
+   "className": "Part",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -24.63,
+       15.2961,
+       8.7748
+      ],
+      "orientation": [
+       [
+        1.0,
+        0.0,
+        0.0
+       ],
+       [
+        0.0,
+        0.9578,
+        -0.2873
+       ],
+       [
+        0.0,
+        0.2873,
+        0.9578
+       ]
+      ]
+     }
+    },
+    "Size": [
+     1.2,
+     0.2,
+     17.8749
+    ],
+    "Color": [
+     0.9333,
+     0.9569,
+     0.9647
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": true,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Theme_SnowyRoof_Big",
+   "className": "Part",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -14.224,
+       14.7489,
+       10.5291
+      ],
+      "orientation": [
+       [
+        1.0,
+        0.0,
+        0.0
+       ],
+       [
+        0.0,
+        0.9578,
+        -0.2873
+       ],
+       [
+        0.0,
+        0.2873,
+        0.9578
+       ]
+      ]
+     }
+    },
+    "Size": [
+     9.0,
+     0.18,
+     3.2
+    ],
+    "Color": [
+     0.9333,
+     0.9569,
+     0.9647
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": true,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Theme_SnowyRoof_Big",
+   "className": "Part",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -10.444,
+       14.8905,
+       9.9702
+      ],
+      "orientation": [
+       [
+        1.0,
+        0.0,
+        0.0
+       ],
+       [
+        0.0,
+        0.9578,
+        -0.2873
+       ],
+       [
+        0.0,
+        0.2873,
+        0.9578
+       ]
+      ]
+     }
+    },
+    "Size": [
+     3.6,
+     0.15,
+     2.56
+    ],
+    "Color": [
+     0.9333,
+     0.9569,
+     0.9647
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": true,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Theme_SnowyRoof_Big",
+   "className": "Part",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -17.824,
+       14.5219,
+       11.1292
+      ],
+      "orientation": [
+       [
+        1.0,
+        0.0,
+        0.0
+       ],
+       [
+        0.0,
+        0.9578,
+        -0.2873
+       ],
+       [
+        0.0,
+        0.2873,
+        0.9578
+       ]
+      ]
+     }
+    },
+    "Size": [
+     4.05,
+     0.13,
+     2.4
+    ],
+    "Color": [
+     0.9333,
+     0.9569,
+     0.9647
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": true,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Theme_SnowyRoof_Big",
+   "className": "Part",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       5.08,
+       16.1236,
+       5.9537
+      ],
+      "orientation": [
+       [
+        1.0,
+        0.0,
+        0.0
+       ],
+       [
+        0.0,
+        0.9578,
+        -0.2873
+       ],
+       [
+        0.0,
+        0.2873,
+        0.9578
+       ]
+      ]
+     }
+    },
+    "Size": [
+     7.0,
+     0.19,
+     2.6
+    ],
+    "Color": [
+     0.9333,
+     0.9569,
+     0.9647
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": true,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Theme_SnowyRoof_Big",
+   "className": "Part",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       8.02,
+       16.2342,
+       5.4982
+      ],
+      "orientation": [
+       [
+        1.0,
+        0.0,
+        0.0
+       ],
+       [
+        0.0,
+        0.9578,
+        -0.2873
+       ],
+       [
+        0.0,
+        0.2873,
+        0.9578
+       ]
+      ]
+     }
+    },
+    "Size": [
+     2.8,
+     0.16,
+     2.08
+    ],
+    "Color": [
+     0.9333,
+     0.9569,
+     0.9647
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": true,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Theme_SnowyRoof_Big",
+   "className": "Part",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       2.28,
+       15.9311,
+       6.4388
+      ],
+      "orientation": [
+       [
+        1.0,
+        0.0,
+        0.0
+       ],
+       [
+        0.0,
+        0.9578,
+        -0.2873
+       ],
+       [
+        0.0,
+        0.2873,
+        0.9578
+       ]
+      ]
+     }
+    },
+    "Size": [
+     3.15,
+     0.14,
+     1.95
+    ],
+    "Color": [
+     0.9333,
+     0.9569,
+     0.9647
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": true,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Theme_SnowyRoof_Big",
+   "className": "Part",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       16.256,
+       14.1192,
+       12.6422
+      ],
+      "orientation": [
+       [
+        1.0,
+        0.0,
+        0.0
+       ],
+       [
+        0.0,
+        0.9578,
+        -0.2873
+       ],
+       [
+        0.0,
+        0.2873,
+        0.9578
+       ]
+      ]
+     }
+    },
+    "Size": [
+     10.0,
+     0.2,
+     3.4
+    ],
+    "Color": [
+     0.9333,
+     0.9569,
+     0.9647
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": true,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Theme_SnowyRoof_Big",
+   "className": "Part",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       20.456,
+       14.2711,
+       12.0489
+      ],
+      "orientation": [
+       [
+        1.0,
+        0.0,
+        0.0
+       ],
+       [
+        0.0,
+        0.9578,
+        -0.2873
+       ],
+       [
+        0.0,
+        0.2873,
+        0.9578
+       ]
+      ]
+     }
+    },
+    "Size": [
+     4.0,
+     0.17,
+     2.72
+    ],
+    "Color": [
+     0.9333,
+     0.9569,
+     0.9647
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": true,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Theme_SnowyRoof_Big",
+   "className": "Part",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       12.256,
+       13.8807,
+       13.2806
+      ],
+      "orientation": [
+       [
+        1.0,
+        0.0,
+        0.0
+       ],
+       [
+        0.0,
+        0.9578,
+        -0.2873
+       ],
+       [
+        0.0,
+        0.2873,
+        0.9578
+       ]
+      ]
+     }
+    },
+    "Size": [
+     4.5,
+     0.15,
+     2.55
+    ],
+    "Color": [
+     0.9333,
+     0.9569,
+     0.9647
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": true,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Theme_SnowyRoof_Big",
+   "className": "Part",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -18.288,
+       16.8667,
+       3.4908
+      ],
+      "orientation": [
+       [
+        1.0,
+        0.0,
+        0.0
+       ],
+       [
+        0.0,
+        0.9578,
+        -0.2873
+       ],
+       [
+        0.0,
+        0.2873,
+        0.9578
+       ]
+      ]
+     }
+    },
+    "Size": [
+     5.0,
+     0.21,
+     2.0
+    ],
+    "Color": [
+     0.9333,
+     0.9569,
+     0.9647
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": true,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Theme_SnowyRoof_Big",
+   "className": "Part",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -16.188,
+       16.9462,
+       3.1388
+      ],
+      "orientation": [
+       [
+        1.0,
+        0.0,
+        0.0
+       ],
+       [
+        0.0,
+        0.9578,
+        -0.2873
+       ],
+       [
+        0.0,
+        0.2873,
+        0.9578
+       ]
+      ]
+     }
+    },
+    "Size": [
+     2.0,
+     0.18,
+     1.6
+    ],
+    "Color": [
+     0.9333,
+     0.9569,
+     0.9647
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": true,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Theme_SnowyRoof_Big",
+   "className": "Part",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -20.288,
+       16.7086,
+       3.861
+      ],
+      "orientation": [
+       [
+        1.0,
+        0.0,
+        0.0
+       ],
+       [
+        0.0,
+        0.9578,
+        -0.2873
+       ],
+       [
+        0.0,
+        0.2873,
+        0.9578
+       ]
+      ]
+     }
+    },
+    "Size": [
+     2.25,
+     0.16,
+     1.5
     ],
     "Color": [
      0.9333,
