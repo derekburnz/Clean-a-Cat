@@ -642,7 +642,7 @@ local function drawRow(
 			if tierOnly then
 				local disc = card:FindFirstChild("OpensTier")
 				if disc and disc:IsA("GuiObject") then
-					disc.Visible = false
+					(disc :: GuiObject).Visible = false
 				end
 			end
 			local left = s.icon + 8
