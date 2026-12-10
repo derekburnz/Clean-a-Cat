@@ -79,15 +79,18 @@ return function()
 				expect(string.find(line, "streak", 1, true)).to.equal(nil)
 			end
 		end)
-		it("gives every tile a short line that fits one line of a phone's tile (issue 2736)", function()
-			for _, best in { false, true } do
-				for _, tile in CheckinViewRules.tiles(1, 0, true, 2, best) do
-					expect(#tile.doesShort <= 14).to.equal(true)
-					expect(#tile.doesShort > 0).to.equal(true)
+		it(
+			"gives every tile a short line that fits one line of a phone's tile (issue 2736)",
+			function()
+				for _, best in { false, true } do
+					for _, tile in CheckinViewRules.tiles(1, 0, true, 2, best) do
+						expect(#tile.doesShort <= 14).to.equal(true)
+						expect(#tile.doesShort > 0).to.equal(true)
+					end
 				end
 			end
-		end)
-				it("shows Design's rewards at the week count with checkinPlus on (issue 1286)", function()
+		)
+		it("shows Design's rewards at the week count with checkinPlus on (issue 1286)", function()
 			local tiles = CheckinViewRules.tiles(1, 0, true, 1.5)
 			expect(#tiles).to.equal(CheckinRules.DAYS)
 			expect(tiles[1].what).to.equal("225") -- 150 coins times 1.5

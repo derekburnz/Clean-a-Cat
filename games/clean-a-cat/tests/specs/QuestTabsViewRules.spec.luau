@@ -294,7 +294,15 @@ return function()
 	describe("readyFirst (issue 2735)", function()
 		it("puts tracks with a star to claim first and keeps each group's order", function()
 			local function track(id: string, ready: boolean): any
-				return { id = id, name = id, icon = "Star", stars = 1, tiers = 3, ready = ready, done = false }
+				return {
+					id = id,
+					name = id,
+					icon = "Star",
+					stars = 1,
+					tiers = 3,
+					ready = ready,
+					done = false,
+				}
 			end
 			local out = QuestTabsViewRules.readyFirst({
 				track("a", false),

@@ -267,7 +267,7 @@ return function()
 				"One moment, then tap Verify again"
 			)
 		end)
-				it("is not the board with the switch off or at the playtime stage", function()
+		it("is not the board with the switch off or at the playtime stage", function()
 			local off = board("", false, false, false)
 			off.verify = nil
 			expect(GiftViewRules.isBoard(off)).to.equal(false)

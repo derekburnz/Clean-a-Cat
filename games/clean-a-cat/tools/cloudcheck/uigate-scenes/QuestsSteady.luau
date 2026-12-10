@@ -28,7 +28,14 @@ local AWARDS = {
 		track("coins", "Big Earner", "Coins", 1000, 1000, 0, true),
 	},
 	titles = {
-		{ id = "rookie", name = "Rookie Washer", icon = "Paw", owned = true, worn = true, bonus = "Faster scrub" },
+		{
+			id = "rookie",
+			name = "Rookie Washer",
+			icon = "Paw",
+			owned = true,
+			worn = true,
+			bonus = "Faster scrub",
+		},
 		{ id = "pro", name = "Pro Washer", icon = "Paw", owned = false, from = "Cat Washer" },
 	},
 }
@@ -44,11 +51,38 @@ local function open(which)
 	local QuestViewRules = h.UIShim.require("ReplicatedStorage.Shared.QuestViewRules")
 	h.UI.setQuests(
 		QuestViewRules.clean({
-			{ id = "wash5", text = "Wash 5 customer cats", goal = 5, progress = 5, coins = 50, done = true },
-			{ id = "dirty2", text = "Wash 2 cats at dirt level 3 or 4", goal = 2, progress = 1, coins = 60 },
+			{
+				id = "wash5",
+				text = "Wash 5 customer cats",
+				goal = 5,
+				progress = 5,
+				coins = 50,
+				done = true,
+			},
+			{
+				id = "dirty2",
+				text = "Wash 2 cats at dirt level 3 or 4",
+				goal = 2,
+				progress = 1,
+				coins = 60,
+			},
 			{ id = "stars3x4", text = "Get 3 stars 4 times", goal = 4, progress = 0, coins = 50 },
-			{ id = "wSpecial2", text = "Wash 2 special visitors' cats", goal = 2, progress = 1, coins = 300, weekly = true },
-			{ id = "wDirt4x10", text = "Wash 10 cats at dirt level 4", goal = 10, progress = 4, coins = 300, weekly = true },
+			{
+				id = "wSpecial2",
+				text = "Wash 2 special visitors' cats",
+				goal = 2,
+				progress = 1,
+				coins = 300,
+				weekly = true,
+			},
+			{
+				id = "wDirt4x10",
+				text = "Wash 10 cats at dirt level 4",
+				goal = 10,
+				progress = 4,
+				coins = 300,
+				weekly = true,
+			},
 		}),
 		false,
 		true

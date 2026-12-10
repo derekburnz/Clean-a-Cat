@@ -794,11 +794,14 @@ local function redrawTabs(p: Parts, s: Sizes, scale: number, short: boolean)
 		end
 		local shown = if key == "today" then #daily else #weekly
 		local rowH = if key == "week" and short then s.rowH - 12 else s.rowH
-		return shown * rowH + (if key == "week"
-				and not crateTop
-				and not banner
-			then (if short then s.crateH - 6 else s.crateH) + s.rowGap
-			else 0) + math.max(shown - 1, 0) * s.rowGap + 6
+		return shown * rowH
+			+ (if key == "week"
+					and not crateTop
+					and not banner
+				then (if short then s.crateH - 6 else s.crateH) + s.rowGap
+				else 0)
+			+ math.max(shown - 1, 0) * s.rowGap
+			+ 6
 	end
 	local contentH = contentOf(tab)
 	-- issue 2735: the list is as tall as the tallest tab's (up to the room), so the window keeps one height and the
