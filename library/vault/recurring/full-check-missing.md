@@ -2,6 +2,8 @@
 name: full-check-missing
 description: UI, effects or customer-motion PRs opened with only the quick prepush set
 tags: [vault, recurring, ui, motion-fx]
+areas: [ui, vfx, animation]
+match: ["--full", "full pass", "full check", "full set"]
 ---
 # UI, effects or customer-motion PRs opened with only the quick prepush set
 

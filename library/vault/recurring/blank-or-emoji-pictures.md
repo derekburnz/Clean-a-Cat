@@ -2,6 +2,8 @@
 name: blank-or-emoji-pictures
 description: Pictures show blank or as an emoji stand-in in game
 tags: [vault, recurring, model, tools]
+areas: [model, store-art, tools, ui]
+match: ["blank picture", "emoji", "use permission", "group owned", "group-owned", "personal upload", "draws blank", "shows blank"]
 ---
 # Pictures show blank or as an emoji stand-in in game
 

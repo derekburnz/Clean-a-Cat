@@ -2,6 +2,8 @@
 name: state-not-carried
 description: A new state field or function never reaches the screen
 tags: [vault, recurring, gameplay, ui]
+areas: [gameplay, ui]
+match: ["never reaches", "not carried", "snapshot", "no caller", "not passed", "payload"]
 ---
 # A new state field or function never reaches the screen
 

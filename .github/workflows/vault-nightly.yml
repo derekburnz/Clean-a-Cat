@@ -1,0 +1,85 @@
+# Nightly vault upkeep (issue 2918; Derek 2026-12-11: "keep obsidian vault up to date"). Every night it reads the
+# last day of GitHub (Review-QA CHANGES NEEDED verdicts, the quoted Owner's words of new issues) and the dated lines
+# of the memory copy in library/memory/, and matches each to a vault page by the page's `match` property
+# (library/_tools/vault.py nightly).
+#
+# It only reads and reports, like nightly.yml: a run started by GitHub's own token cannot start the required checks
+# on a pull request, so it never pushes. Where the result goes: this run's summary, and one issue titled
+# "Vault nightly update" (label qa), opened when something is new or given a comment when it is already open.
+# Review-QA folds it into the vault the next day: `python3 -I library/_tools/vault.py nightly --days <n> --write`
+# adds matched PR numbers to the pages' Seen lines and writes the rest to library/vault/inbox.md, then a docs PR
+# that says "Closes #<that issue>". The run stays green either way, so no red-run email.
+#
+# Template: yes. To run it now: Actions > vault-nightly > Run workflow.
+name: vault-nightly
+
+on:
+  schedule:
+    - cron: "41 9 * * *" # 09:41 UTC, after nightly.yml
+  workflow_dispatch:
+    inputs:
+      days:
+        description: "How many days back to read"
+        type: string
+        default: "1"
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: vault-nightly
+  cancel-in-progress: false
+
+env:
+  ISSUE_TITLE: Vault nightly update
+
+jobs:
+  vault:
+    name: Match new verdicts and calls to the vault
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          sparse-checkout: |
+            /library/vault/
+            /library/memory/
+            /library/_tools/vault.py
+          sparse-checkout-cone-mode: false
+
+      - name: Read and match
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DAYS: ${{ inputs.days || '1' }}
+        run: |
+          set -euo pipefail
+          case "$DAYS" in '' | *[!0-9]*) echo "::error::days must be a number"; exit 64 ;; esac
+          python3 -I library/_tools/vault.py nightly --days "$DAYS" > "$RUNNER_TEMP/report.md"
+          cat "$RUNNER_TEMP/report.md" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Open or update the issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          DAYS: ${{ inputs.days || '1' }}
+        run: |
+          set -euo pipefail
+          report="$RUNNER_TEMP/report.md"
+          if grep -qx 'Nothing new.' "$report"; then
+            echo "Nothing new for the vault."
+            exit 0
+          fi
+          {
+            cat "$report"
+            echo
+            echo "Review-QA: run \`python3 -I library/_tools/vault.py nightly --days <days since this issue opened> --write\`, sort library/vault/inbox.md into pages, and open a docs PR that says \"Closes #<this issue>\". Run: ${{ github.server_url }}/$REPO/actions/runs/${{ github.run_id }}"
+          } > "$RUNNER_TEMP/body.md"
+          number=$(gh api -X GET "repos/$REPO/issues" -f state=open -f labels=qa -f per_page=100 \
+            --jq "[.[] | select(.title == \"$ISSUE_TITLE\" and (.pull_request | not))][0].number // empty")
+          if [ -n "$number" ]; then
+            gh api "repos/$REPO/issues/$number/comments" -F body=@"$RUNNER_TEMP/body.md" --silent
+            echo "Commented on #$number."
+          else
+            gh api "repos/$REPO/issues" -f title="$ISSUE_TITLE" -F body=@"$RUNNER_TEMP/body.md" -f 'labels[]=qa' --jq '"Opened #\(.number)."'
+          fi

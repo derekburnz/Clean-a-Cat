@@ -2,6 +2,8 @@
 name: stray-or-cut-files
 description: Scratch files, duplicated blocks or files cut off mid write land in a PR
 tags: [vault, recurring, all]
+areas: [gameplay, ui, animation, vfx, sound, tools, design, growth, model, store-art, qa]
+match: ["tmp-", "scratch", "stray", "cut off mid", "pasted twice", "duplicate block", "vendored", "reformat"]
 ---
 # Scratch files, duplicated blocks or files cut off mid write land in a PR
 

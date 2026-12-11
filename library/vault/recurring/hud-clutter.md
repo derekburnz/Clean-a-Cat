@@ -2,6 +2,8 @@
 name: hud-clutter
 description: The HUD gains buttons and screens get a second way in
 tags: [vault, recurring, ui]
+areas: [ui]
+match: ["hud button", "new button on the hud", "second way in", "one way into", "hud chip", "top row"]
 ---
 # The HUD gains buttons and screens get a second way in
 
