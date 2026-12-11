@@ -14,19 +14,119 @@ export type Tool = {
 	spongeRadius: number?, -- studs; a wider scrub than ScrubRules.SPONGE_RADIUS
 	brushStrokes: number?, -- strokes that brush the tangles out, fewer than SpaRules.BRUSH_STROKES
 	flag: string?, -- a LiveFlags switch: while it is off the tool is not offered (offered)
+	-- (switch toolLevels, issue 2915) the level line it is a step of: the hand tool's kind (KINDS), its level (2 or
+	-- 3; level 1 is the tool every player starts with) and the id that must be owned first
+	kind: string?,
+	level: number?,
+	needs: string?,
+	icon: string?, -- the Icons name for the board and Build window (ShopTool<id> when nil)
+	rinseTimes: number?, -- how many times as quick the rinse soaks the foam (the Shower)
+	clawTimes: number?, -- how many times as quick a held press clips a paw (the Nail Clipper)
 }
 
+-- (switch toolLevels, issue 2915; spec docs/design/clean-a-cat/features/reel-progression-check.md, tuning.md
+-- section 6) Every hand tool gets a level 2 and a level 3, each about 15% quicker at its step (tool.levelSpeed):
+-- a wider sponge, fewer brush strokes, a quicker rinse, a shorter hold on a paw. Bubble Soap and the Pro Brush are
+-- the Sponge's and the Brush's level 2, so a save that owns them keeps them as level 2. Level 3 needs level 2.
+-- With the switch off nothing changes: the level 3 tools, the Shower and the Nail Clipper are not offered and do not
+-- count. The server sets the Player attribute ToolLevel_<kind> (1 to 3) for the tool model's look (issue 2916).
+ToolRules.LEVELS_FLAG = "toolLevels"
+ToolRules.LEVEL_SPEED = 0.15 -- step time taken off by each level
+ToolRules.LEVEL_ATTRIBUTE_PREFIX = "ToolLevel_"
+ToolRules.KINDS = table.freeze({ "Sponge", "Brush", "Shower", "Clipper" }) :: { string }
+ToolRules.MAX_LEVEL = 3
+-- one level's speed: the step takes (1 - LEVEL_SPEED) of the time, so it goes this many times as quick
+local LEVEL_TIMES = 1 / (1 - ToolRules.LEVEL_SPEED)
+
 ToolRules.TOOLS = table.freeze({
-	BubbleSoap = table.freeze({ name = "Bubble Soap", price = 30, spongeRadius = 1.4 }) :: Tool,
+	BubbleSoap = table.freeze({
+		name = "Bubble Soap",
+		price = 30,
+		spongeRadius = 1.4,
+		kind = "Sponge",
+		level = 2,
+	}) :: Tool,
 	ProBrush = table.freeze({ -- WashDraft (#267)
 		name = WashDraft.PRO_BRUSH.name,
 		price = WashDraft.PRO_BRUSH.price,
 		brushStrokes = WashDraft.PRO_BRUSH.brushStrokes,
 		flag = WashDraft.PRO_BRUSH.flag,
+		kind = "Brush",
+		level = 2,
+	}) :: Tool,
+	-- (toolLevels) a radius about 8% wider scrubs about 15% more fur a stroke
+	SpongeL3 = table.freeze({
+		name = "Super Sponge",
+		price = 250,
+		spongeRadius = 1.52,
+		flag = ToolRules.LEVELS_FLAG,
+		kind = "Sponge",
+		level = 3,
+		needs = "BubbleSoap",
+		icon = "ShopToolBubbleSoap",
+	}) :: Tool,
+	-- (toolLevels) strokes are of the old hand brush's 3, as the Pro Brush's 2 (WashPace.toolStrokes)
+	BrushL3 = table.freeze({
+		name = "Super Brush",
+		price = 600,
+		brushStrokes = 1.7,
+		flag = ToolRules.LEVELS_FLAG,
+		kind = "Brush",
+		level = 3,
+		needs = "ProBrush",
+		icon = "ShopToolProBrush",
+	}) :: Tool,
+	ShowerL2 = table.freeze({
+		name = "Pro Shower",
+		price = 250,
+		rinseTimes = LEVEL_TIMES,
+		flag = ToolRules.LEVELS_FLAG,
+		kind = "Shower",
+		level = 2,
+		icon = "Wet",
+	}) :: Tool,
+	ShowerL3 = table.freeze({
+		name = "Super Shower",
+		price = 1200,
+		rinseTimes = LEVEL_TIMES * LEVEL_TIMES,
+		flag = ToolRules.LEVELS_FLAG,
+		kind = "Shower",
+		level = 3,
+		needs = "ShowerL2",
+		icon = "Wet",
+	}) :: Tool,
+	ClipperL2 = table.freeze({
+		name = "Pro Clipper",
+		price = 400,
+		clawTimes = LEVEL_TIMES,
+		flag = ToolRules.LEVELS_FLAG,
+		kind = "Clipper",
+		level = 2,
+		icon = "Claws",
+	}) :: Tool,
+	ClipperL3 = table.freeze({
+		name = "Super Clipper",
+		price = 1500,
+		clawTimes = LEVEL_TIMES * LEVEL_TIMES,
+		flag = ToolRules.LEVELS_FLAG,
+		kind = "Clipper",
+		level = 3,
+		needs = "ClipperL2",
+		icon = "Claws",
 	}) :: Tool,
 }) :: { [string]: Tool }
 
-ToolRules.IDS = table.freeze({ "BubbleSoap", "ProBrush" }) -- board order; every id is a key of TOOLS
+-- board order; every id is a key of TOOLS. The first two keep their shelves on the Tools board model.
+ToolRules.IDS = table.freeze({
+	"BubbleSoap",
+	"ProBrush",
+	"SpongeL3",
+	"BrushL3",
+	"ShowerL2",
+	"ShowerL3",
+	"ClipperL2",
+	"ClipperL3",
+})
 ToolRules.ATTRIBUTE_PREFIX = "Tool_" -- the server sets Player attribute Tool_<id> = true for each owned tool
 ToolRules.PROMPT_REACH = 10 -- studs; the board's prompt shows within this distance
 -- A buy on the board is a short hold, never a tap (issue 908: in the big spa one E press at the counter took the cat
@@ -49,6 +149,10 @@ function ToolRules.canBuy(wallet: Wallet, id: string): (boolean, string?)
 	if wallet.tools[id] then
 		return false, "Already yours"
 	end
+	local needs = tool.needs
+	if needs ~= nil and not wallet.tools[needs] then
+		return false, `Needs {ToolRules.TOOLS[needs].name} first` -- (toolLevels) level 3 after level 2
+	end
 	if not (wallet.coins >= tool.price) then
 		return false, `Needs {tool.price} coins`
 	end
@@ -66,16 +170,126 @@ function ToolRules.buy(wallet: Wallet, id: string): number
 	return price
 end
 
+-- Whether tool `id` is in the game under the switches `isOn`: its own switch is on (or it has none), or it is a step
+-- of a level line and toolLevels is on (so the Pro Brush, held on dev, is the Brush's level 2 with the levels).
+function ToolRules.live(id: string, isOn: (flag: string) -> boolean): boolean
+	local tool = ToolRules.TOOLS[id]
+	if tool == nil then
+		return false
+	end
+	if tool.kind ~= nil and isOn(ToolRules.LEVELS_FLAG) then
+		return true
+	end
+	local flag = tool.flag
+	return flag == nil or isOn(flag)
+end
+
 -- The ids the board shows and the server takes: IDS less those whose switch `isOn` says is off.
 function ToolRules.offered(isOn: (flag: string) -> boolean): { string }
 	local out: { string } = {}
 	for _, id in ToolRules.IDS do
-		local flag = ToolRules.TOOLS[id].flag
-		if flag == nil or isOn(flag) then
+		if ToolRules.live(id, isOn) then
 			table.insert(out, id)
 		end
 	end
 	return out
+end
+
+-- (toolLevels) The level of the player's `kind` tool: 1, or the highest level of an owned tool of that kind that is
+-- in the game.
+function ToolRules.level(
+	kind: string,
+	owns: (id: string) -> boolean,
+	isOn: (flag: string) -> boolean
+): number
+	local best = 1
+	for id, tool in ToolRules.TOOLS do
+		local level = tool.level
+		if
+			tool.kind == kind
+			and level
+			and level > best
+			and owns(id)
+			and ToolRules.live(id, isOn)
+		then
+			best = level
+		end
+	end
+	return best
+end
+
+-- (toolLevels) The id of the `kind` tool at `level`, or nil.
+function ToolRules.idAt(kind: string, level: number): string?
+	for _, id in ToolRules.IDS do
+		local tool = ToolRules.TOOLS[id]
+		if tool.kind == kind and tool.level == level then
+			return id
+		end
+	end
+	return nil
+end
+
+-- The Tools board's shelves. With toolLevels off, the tools that are not only level steps (Bubble Soap and the Pro
+-- Brush, the shelves the board model has), as before; with it on, one shelf a kind (KINDS).
+function ToolRules.shelves(isOn: (flag: string) -> boolean): { string }
+	if isOn(ToolRules.LEVELS_FLAG) then
+		return table.clone(ToolRules.KINDS)
+	end
+	local out: { string } = {}
+	for _, id in ToolRules.IDS do
+		if ToolRules.TOOLS[id].flag ~= ToolRules.LEVELS_FLAG then
+			table.insert(out, id)
+		end
+	end
+	return out
+end
+
+-- The tool a shelf (from shelves) shows: with toolLevels off the shelf's own tool while it is in the game; with it
+-- on, the next level of the shelf's kind, or the top level once that is owned. Nil: nothing on that shelf.
+function ToolRules.onShelf(
+	shelf: string,
+	isOn: (flag: string) -> boolean,
+	owns: (id: string) -> boolean
+): string?
+	if not isOn(ToolRules.LEVELS_FLAG) then
+		return if ToolRules.live(shelf, isOn) then shelf else nil
+	end
+	local level = ToolRules.level(shelf, owns, isOn)
+	local id = ToolRules.idAt(shelf, math.min(level + 1, ToolRules.MAX_LEVEL))
+	return if id ~= nil and ToolRules.live(id, isOn) then id else nil
+end
+
+-- The rows the Build window shows, one id each. With toolLevels off, every offered tool (as before). With it on,
+-- one row a kind: the next level to buy, or the top level once it is owned.
+function ToolRules.rows(isOn: (flag: string) -> boolean, owns: (id: string) -> boolean): { string }
+	if not isOn(ToolRules.LEVELS_FLAG) then
+		return ToolRules.offered(isOn)
+	end
+	local out: { string } = {}
+	for _, kind in ToolRules.KINDS do
+		local id = ToolRules.onShelf(kind, isOn, owns)
+		if id ~= nil then
+			table.insert(out, id)
+		end
+	end
+	return out
+end
+
+-- (toolLevels) How many times as quick the rinse (`field` "rinseTimes") or the claw clip ("clawTimes") goes with
+-- the owned tools: the best owned tool in the game, 1 without one.
+function ToolRules.times(
+	field: "rinseTimes" | "clawTimes",
+	owns: (id: string) -> boolean,
+	isOn: (flag: string) -> boolean
+): number
+	local best = 1
+	for id, tool in ToolRules.TOOLS do
+		local times: number? = if field == "rinseTimes" then tool.rinseTimes else tool.clawTimes
+		if times and times > best and owns(id) and ToolRules.live(id, isOn) then
+			best = times
+		end
+	end
+	return best
 end
 
 -- The brush strokes for a player who owns the tools for which `owns(id)` is true: the fewest, `base` without one.
@@ -92,20 +306,24 @@ function ToolRules.brushStrokes(
 		local fewer = if tool.brushStrokes
 			then WashPace.toolStrokes(tool.brushStrokes, base)
 			else nil
-		local flag = tool.flag
-		if fewer and fewer < strokes and owns(id) and (flag == nil or isOn(flag)) then
+		if fewer and fewer < strokes and owns(id) and ToolRules.live(id, isOn) then
 			strokes = fewer
 		end
 	end
 	return strokes
 end
 
--- The sponge radius for a player who owns the tools for which `owns(id)` is true: the widest one.
-function ToolRules.spongeRadius(base: number, owns: (id: string) -> boolean): number
+-- The sponge radius for a player who owns the tools for which `owns(id)` is true: the widest one. A tool whose
+-- switch `isOn` says is off does not count (the Super Sponge without toolLevels); without `isOn` every tool counts.
+function ToolRules.spongeRadius(
+	base: number,
+	owns: (id: string) -> boolean,
+	isOn: ((flag: string) -> boolean)?
+): number
 	local radius = base
 	for id, tool in ToolRules.TOOLS do
 		local wider = tool.spongeRadius
-		if wider and wider > radius and owns(id) then
+		if wider and wider > radius and owns(id) and (isOn == nil or ToolRules.live(id, isOn)) then
 			radius = wider
 		end
 	end
