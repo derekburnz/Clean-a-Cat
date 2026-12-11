@@ -15,7 +15,7 @@ node mapcheck.mjs            # every spa plot with its street walkable from the 
 npm run uigate               # the UI gate at desktop, laptop and phone sizes, plus the phone at the largest text size
 npm run uigate:tablets       # the same on iPad mini, a 4:3 iPad, iPad Pro, a 16:10 Android tablet and a Fire 7
 npm run uigate:devices       # a 10th-gen iPad, the smallest iPhone, a small Android phone and a console
-npm run uigate:devstate      # the phone, the small phone, the shortest phone (a06dev) and the iPad mini with every switch dev has on (all but dev-switch-hold.txt), plus the small phone as is
+npm run uigate:devstate      # the phone, the small phone, the shortest phone (a06dev), the iPad mini, the Fire 7 (fire7dev) and the phone with a notch (notchdev) with every switch dev has on (all but dev-switch-hold.txt), plus the small phone as is
 npm run uigate:gated         # the three sets a pull request is gated on (uigate, tablets, devstate) as one run, one size per core
 npm run check                # everything CI runs
 node run-tests.mjs --filter Guard        # one spec
@@ -38,7 +38,7 @@ node uigate.mjs --profile phone --scene Example --out /tmp/look   # one scene at
 
 The gate writes a report, a picture of each scene (SVG) and an `index.html` to the `--out` folder (default: the
 system temp folder), never into the repo. In CI they are kept for a week as the artifacts `uigate-report-<machine>`
-(`desktop`, `phone`, `ipads`, `bigtablets`, `small`, `phonedev`, `smallphonedev`, `a06dev`, `ipadminidev`, `notchphone`, `console`): the `ui` job gives each machine one
+(`desktop`, `phone`, `ipads`, `bigtablets`, `small`, `phonedev`, `smallphonedev`, `a06dev`, `ipadminidev`, `fire7dev`, `notchdev`, `notchphone`, `console`): the `ui` job gives each machine one
 or two sizes with `--sizes`.
 
 ## Comfort settings run

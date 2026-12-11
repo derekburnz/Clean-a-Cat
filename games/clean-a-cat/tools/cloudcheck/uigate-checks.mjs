@@ -46,6 +46,10 @@ export const DEVSTATE_PROFILES = [
   // in dev's switch state: the #2714 QA pass found windows running off both that no other size saw
   { name: 'a06dev', width: 705, height: 338, touch: true, inset: 58, devState: true },
   { name: 'ipadminidev', width: 1133, height: 744, touch: true, inset: 58, devState: true },
+  // (issue 2873) the Fire 7 (as fire7 below) and the phone with a notch (as notchphone above) in dev's switch state:
+  // the #2714 QA pass checked both by hand only; the Fire 7 cut the Cat Index's claimed goal that no other size saw
+  { name: 'fire7dev', width: 1024, height: 600, touch: true, inset: 58, devState: true },
+  { name: 'notchdev', width: 844, height: 390, touch: true, inset: 58, sideInset: 47, devState: true },
 ];
 
 // Tablets (players on tablets can leave sooner than on phones), run on their own with --tablets. The

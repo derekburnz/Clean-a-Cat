@@ -374,6 +374,8 @@ jobs:
           - { id: smallphonedev, name: "small phone in dev's switch state", sizes: 'smallphonedev', minutes: 60 }
           - { id: a06dev, name: "shortest phone in dev's switch state", sizes: 'a06dev', minutes: 60 }
           - { id: ipadminidev, name: "iPad mini in dev's switch state", sizes: 'ipadminidev', minutes: 60 }
+          - { id: fire7dev, name: "Fire tablet in dev's switch state", sizes: 'fire7dev', minutes: 60 }
+          - { id: notchdev, name: "phone with a notch in dev's switch state", sizes: 'notchdev', minutes: 60 }
           - { id: notchphone, name: 'phone with a notch', sizes: 'notchphone' }
           - { id: console, name: 'console on a TV', sizes: 'console' }
           # sizes-end
