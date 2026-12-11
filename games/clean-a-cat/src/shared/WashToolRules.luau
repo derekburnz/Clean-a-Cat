@@ -36,11 +36,20 @@ WashToolRules.LEAN = 0.5 -- of the tilt that points away from the cat; the rest 
 -- (switch toolLevels, issue 2927) each hand tool's model by level, from the style guide's tool levels table (issue
 -- 2916). Level 1 is the step's usual model (nil: keep it); a level whose model is not in Assets yet falls back a level.
 WashToolRules.LEVEL_MODELS = table.freeze({
-	Sponge = table.freeze({ nil, "CleanACat_Tool_SpongeBubble", "CleanACat_Tool_SpongeSparkle" }),
-	Brush = table.freeze({ nil, "CleanACat_Tool_BrushFluffy", "CleanACat_Tool_BrushGolden" }),
-	Shower = table.freeze({ nil, "CleanACat_Tool_ShowerRain", "CleanACat_Tool_ShowerGolden" }),
-	Clipper = table.freeze({ nil, "CleanACat_Tool_ClipperLoop", "CleanACat_Tool_ClipperGolden" }),
-}) :: { [string]: { string? } }
+	Sponge = table.freeze({
+		[2] = "CleanACat_Tool_SpongeBubble",
+		[3] = "CleanACat_Tool_SpongeSparkle",
+	}),
+	Brush = table.freeze({ [2] = "CleanACat_Tool_BrushFluffy", [3] = "CleanACat_Tool_BrushGolden" }),
+	Shower = table.freeze({
+		[2] = "CleanACat_Tool_ShowerRain",
+		[3] = "CleanACat_Tool_ShowerGolden",
+	}),
+	Clipper = table.freeze({
+		[2] = "CleanACat_Tool_ClipperLoop",
+		[3] = "CleanACat_Tool_ClipperGolden",
+	}),
+}) :: { [string]: { [number]: string } }
 
 -- The `kind` tool's model at the player's level (owns, isOn), or `usual` at level 1, with the switch off, or when no
 -- level's model is in the game (`has`).
@@ -56,8 +65,8 @@ local function levelled(
 	end
 	local models = WashToolRules.LEVEL_MODELS[kind]
 	for level = ToolRules.level(kind, owns, isOn), 2, -1 do
-		local name = models[level]
-		if name and has(name) then
+		local name: string? = models[level]
+		if name ~= nil and has(name) then
 			return name
 		end
 	end
