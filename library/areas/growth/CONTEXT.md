@@ -26,11 +26,12 @@ Do NOT load: code, other areas' folders, playbooks the ask does not need.
 3. A change the numbers call for becomes a `design` issue with the number that motivates it.
 
 ## Go-live list
-After any merge that adds a switch, run from the game repo root; no output means every key is listed:
+After any merge that adds a switch, run from the game repo root; no output means every key has its go-live line (the old closed list in the checklist, or a file in `docs/growth/go-live/` for each switch file since issue 2246):
 ```
 f=games/clean-a-cat/src/shared/LiveFlags.luau && awk '/^LiveFlags.KEYS/,/^}/' $f | grep -o '^\s*"[A-Za-z0-9]*"' | tr -d '\t "' | while read k; do grep -q "\`$k\`" docs/growth/go-live-checklist.md || echo "MISSING $k"; done
+for p in games/clean-a-cat/src/shared/LiveFlagSwitches/*.luau; do k=$(basename $p .luau); [ -f docs/growth/go-live/$k.md ] || grep -q "\`$k\`" docs/growth/go-live-checklist.md || echo "MISSING $k"; done
 ```
-Take each key's needs from the comment above it in `LiveFlags.luau`, never from an author's message (counterSeat was wrong, 2026-12-03).
+Take each key's needs from the switch file's comment (or, for an older key, the comment above it in `LiveFlags.luau`), never from an author's message (counterSeat was wrong, 2026-12-03).
 
 ## Check
 Every percentage has its player count and says when too few to trust; official sources marked apart from creator opinion, with dates; no money numbers in a repo.

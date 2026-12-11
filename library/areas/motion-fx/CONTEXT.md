@@ -31,7 +31,7 @@ Budgets met on a phone profile, Reduced Motion respected, no more than three fla
 ## Rules of the lane
 - Effects only listen: never fire remotes, change gameplay state or move a part the server moves.
 - Every animation and texture published under the group; no id from another creator. Every sound file has a license row; licensed Creator Store music never goes in an off-platform video.
-- Look: soft and cosy. No stink wisps. Lilac means special customers; outline ink #45226B. Stars and sparkles use `Icons.IMAGES.Star` or `.Sparkle`. Neon only on small deep-coloured gems.
+- Look: soft and cosy. No stink wisps. Lilac means special customers. Ink is warm berry brown (#662E37, switch `warmTheme`), never a purple outline (Derek, 2026-12-09, `library/areas/ui/CONTEXT.md`). Stars and sparkles use `Icons.IMAGES.Star` or `.Sparkle`. Neon only on small deep-coloured gems.
 - Store video: real gameplay only, no on-screen text, no Robux price, sale badge or coin count, smooth takes.
 
 ## Known traps

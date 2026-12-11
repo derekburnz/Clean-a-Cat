@@ -22,13 +22,10 @@ The workflow's own run on a branch is green; Review-QA PASS; the next real run a
 
 ## Known traps
 - **The required check must always report.** Never add `paths` filters to the check workflow's PR trigger, never rename the gate job without changing the ruleset.
-- **Required checks stuck "expected":** the newest run was cancelled. Turn auto-merge off and on.
 - **A waiting publish can be cancelled by a newer waiting run** in the same concurrency group. Check the queue first.
-- **Slow runners:** main's check queues and the automatic publish never fires. Dispatch by hand, early.
 - **Actions logs on a public repo are public,** hand runs too. Never print a key, player name, user id or player note.
 - **Rokit's installer hits GitHub's API.** Authenticate it with the job's token.
 - **Tool version bumps** (StyLua above all) reformat everything. One bump per PR, nothing else in it.
 - **Roblox answers 5xx or "busy" now and then;** GitHub returns a single 503 now and then. Retry before concluding.
 - **Since PR 1667 `check.yml` keeps a pass marker** per job and merge sha, so a second run of the same merge skips its steps.
 - **Since PR 2013** an image gate PR from Review-QA's branch that only adds lines to `.github/upload-allow.txt` merges itself on green checks (off: repo variable `UPLOAD_GATE_AUTOMERGE=false`).
-- **Never start a live run to test a refusal or to read something.**

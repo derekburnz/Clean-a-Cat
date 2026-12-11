@@ -56,10 +56,10 @@ While any issue or PR is open, about every 20 minutes: list threads; start a tas
 Derek's rule (2026-12-08): every 3 days file one `tools` Task issue "Tidy pass <date>" and start one thread for it. Its checklist, all in one small PR:
 - [ ] Trim rules and notes that are out of date or said twice: `AGENTS.md`, `library/_shared/rules.md`, each area `CONTEXT.md` (Known traps above all), `CLAUDE.md` traps. Keep a lesson only if a thread would trip on it again.
 - [ ] `python3 -I library/_tools/links.py . --skip docs games assets`: 0 broken.
-- [ ] Run `/doctor` in a session and read its context section: skill descriptions and memory files that cost the most. Shorten or set a rarely used skill to `name-only` in `.claude/settings.json`.
+- [ ] Run `/doctor` in a session and read its context section: skill descriptions and memory files that cost the most. Shorten or set a rarely used skill to `name-only` in `.claude/settings.json`. A cloud thread has no `/doctor`: compare the listed skills' `description` lengths and check `skillOverrides` matches `library/_shared/skills.md`.
 - [ ] One test prompt per first-party skill (a line a thread might write, for example "fix the bath button on small phones" for `ui-review`): check the right skill's description matches it and no other one does. Sharpen the descriptions that miss.
 - [ ] Project memory: only Derek's decisions and ids; move anything else into the repo.
-- [ ] Outside skills: any upstream change since the commit in `.claude/skills/THIRD_PARTY.md` read in full before re-copying.
+- [ ] Outside skills: any upstream change since the commit in `.claude/skills/THIRD_PARTY.md` read in full before re-copying. A cloud thread's `gh api` cannot read outside repos; `git ls-remote https://github.com/<owner>/<repo> HEAD` gives the newest commit. A moved upstream becomes its own `tools` issue, not part of the tidy PR.
 
 ## 7. Check
 Before posting to Derek: answer first, very short bullets, simple words, no emojis, dashes or Oxford commas, plain options with a pick, Eastern time.
