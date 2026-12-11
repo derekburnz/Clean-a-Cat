@@ -491,9 +491,19 @@ local function drawGoal(
 	reward.TextXAlignment = Enum.TextXAlignment.Left
 	reward.Position = UDim2.fromOffset(12, 28)
 	reward.Size = UDim2.new(1, -24 - claimW, 0, 22)
-	Kit.shrinkToFit(reward, 19)
 	local row = banner.row
-	reward.Text = if row then row.text else ""
+	local rewardText = if row then row.text else ""
+	if LiveFlags.isOn(IndexListRules.FLAG) then
+		-- (issue 2872) as the head above: on a Fire 7 and an A06 "a Royal Crate and 4,000 coins" was cut with "..."
+		-- at shrinkToFit's floor; Fredoka's widths run wider than the body font's, so the size errs small
+		reward.TextScaled = false
+		reward.TextWrapped = false
+		reward.TextTruncate = Enum.TextTruncate.None
+		reward.TextSize = fitSize(rewardText, 19, room - 24 - claimW, 12)
+	else
+		Kit.shrinkToFit(reward, 19)
+	end
+	reward.Text = rewardText
 	if banner.ready and row then
 		local key = row.key
 		local claim = Window.button("Claim", "Claim", pill, CLAIM_TOP, CLAIM_BOTTOM)
