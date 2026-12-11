@@ -15,7 +15,7 @@ brings the butter frame and the open door leaf; this model has neither.
                              - four rooms in a row along the back wall, each an open alcove between low partitions
                                with a round cat bed and a pillow in the room's own colour (pink, sky, mint, butter)
                                and an arch over its front with a plate of one to four pips
-                             - a round rug, two potted plants, two wall lamps and a pendant lamp (`_Bulbs`)
+                             - a round rug, two potted plants (none in the playroom, issue 2895), two wall lamps and a pendant lamp (`_Bulbs`)
       ..._Room3Lock_Decor, ..._Room4Lock_Decor   rooms 3 and 4 before they are built: caution tape crossed between
                            two orange striped posts across the alcove and an "opening soon" plate with a little hammer
                            (no pink: Derek, 2026-11-30). Each is its
@@ -816,12 +816,6 @@ def _rug(d, x, y, r, cols, k):
                    segments=18, bevel=False)
 
 
-def _plant(d, x, y, k=1.0):
-    d.cyl_base((x, y, FLOOR_UP - 0.01), 0.55 * k, 0.9 * k, "terracotta", segments=8, radius2=0.7 * k)
-    d.sphere((x, y, FLOOR_UP + 1.7 * k), 0.85 * k, "leaf_green", segments=8, rings=5)
-    d.sphere((x + 0.3 * k, y - 0.2 * k, FLOOR_UP + 2.5 * k), 0.6 * k, "leaf_dark", segments=8, rings=5)
-
-
 def _checkout(b, d):
     """The check-out rug in front of the desk: a long butter runner with a paw cushion per waiting place."""
     xs = sorted(PLAY_OUT_X)
@@ -868,10 +862,8 @@ def _play_room(b, d):
     _spot("toy", 24.0, 13.6, FLOOR_UP + 0.02, 180.0)
     _wand(b, d, 14.5, 17.8)
     _mouse(d, -1.0, 20.0, "fur_cream", -60.0)
-    # plants in the lobby's corners
-    _plant(d, xa + 1.0, 1.6)
-    _plant(d, xb - 1.0, 1.6)
-    _plant(d, 31.0, PLAY_YI - 1.0, 0.85)
+    # no potted plants (issue 2895, Derek 2026-12-11: "the plant is in the wall just remove the plant in the cat hotel
+    # area"): the lobby's two stood in the front and side wainscot
 
 
 def _play_lamps(mat):
