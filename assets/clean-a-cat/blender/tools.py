@@ -3,6 +3,7 @@
   CleanACat_Tool_Sponge        the starting sponge: butter yellow with a mint scrub top
   CleanACat_Tool_SpongeBubble  Bubble Soap (30 coins): a bigger sponge with a foam cluster on top, a wider scrub
   CleanACat_Tool_SpongeGolden  the Golden Sponge game pass: gold with a pale gold top and gold bubbles
+  CleanACat_Tool_SpongeSparkle the Sponge's level 3 (#2916): the bubble sponge in lilac, a gold top, a lit star
   CleanACat_Tool_Brush         the grooming brush: a bubblegum back with cream bristles and a light wood handle
   CleanACat_Tool_BrushFluffy   its first upgrade (#142): a quarter bigger, a lilac back on a mint handle, four rows of
                                bristles in white and pink
@@ -25,6 +26,9 @@ Drafts for the other wash steps (#123): rinse, pick out burrs, towel dry, trim n
                            scary"): the clipper's shape at a little over half its size with nothing sharp or grey: two
                            short chunky sky handles with round cream ends, cream jaws round the hole, a pink button on
                            the rivet. Same contract as the clipper (`Tip`, `Grip`, `_JawTop`, `_JawBottom`)
+  CleanACat_Tool_ClipperLoop  its level 2 (#2916): the friendly trimmer with lilac handles that end in open finger
+                           loops instead of balls, a bubblegum trim band on each handle and a pink button
+  CleanACat_Tool_ClipperGolden its level 3 (#2916): the loop trimmer in gold with a lit sparkle star on the rivet
   CleanACat_Tool_Dryer     a hand dryer: a bubblegum barrel, a cream nozzle, a darker pink grip. Attachment `Air`
                            at the nozzle's mouth, its +Y (Roblox) along the air
   CleanACat_Tool_Shampoo   a pump bottle: lilac, a cream label with a pink paw, a white pump
@@ -54,7 +58,11 @@ SPONGES = {
     "CleanACat_Tool_Sponge": ("pastel_butter", "spa_mint", None, 1.0),
     "CleanACat_Tool_SpongeBubble": ("pastel_butter", "spa_mint", "foam", 1.2),
     "CleanACat_Tool_SpongeGolden": ("gold_mid", "gold_light", "gold_light", 1.2),
+    # #2916, the Sponge's level 3: the bubble sponge in lilac with a gold scrub top and a lit star in the foam. Not
+    # all gold, so it never passes for the Golden Sponge pass
+    "CleanACat_Tool_SpongeSparkle": ("pastel_lilac", "gold_light", "foam", 1.2),
 }
+SPONGE_SHINE = ("CleanACat_Tool_SpongeSparkle",)
 
 
 def _pillow(b, z, size, corner, sw, k):
@@ -85,7 +93,12 @@ def build_sponge(name, mat):
         for x, y, z, rr in ((-0.22, 0.0, 0.46, 0.17), (0.12, -0.08, 0.44, 0.14), (0.3, 0.12, 0.4, 0.1),
                             (-0.04, 0.12, 0.58, 0.12)):              # each sunk into the top or another bubble
             b.sphere((x * k, y * k, z * k), rr * k, bubbles, segments=8, rings=5)
-    return [b.finalize(name, mat)]
+    objs = [b.finalize(name, mat)]
+    if name in SPONGE_SHINE:       # a lit star lying on the scrub top's front, sunk 0.01 into it
+        g = Builder()
+        g.star((0.3 * k, -0.15 * k, 0.325 * k + 0.01), 0.12, 0.055, 0.04, "sparkle")
+        objs.append(g.finalize(name + "_Glow", mat))
+    return objs
 
 
 BRUSHES = {
@@ -93,7 +106,7 @@ BRUSHES = {
     # tufts False: the swatches are flat rows of bristles. True: round tufts in a 3 by 2 check of the two swatches.
     "CleanACat_Tool_Brush": ("wood_light", "spa_bubblegum", ("foam", "spa_cream", "foam"), 1.0, None, False),
     "CleanACat_Tool_BrushFluffy": ("spa_mint", "pastel_lilac", ("foam", "spa_bubblegum"), 1.25, None, True),
-    "CleanACat_Tool_BrushGolden": ("gold_mid", "gold_light", ("foam", "sparkle"), 1.25, "gold_dark", True),
+    "CleanACat_Tool_BrushGolden": ("gold_mid", "gold_light", ("foam", "sparkle"), 1.25, "sparkle", True),
 }
 TUFT = (0.15, 0.18, 0.22)                        # a tuft's half sizes: across, front to back, tall
 
@@ -127,9 +140,12 @@ def build_brush(mat, name="CleanACat_Tool_Brush"):
             y = y0 - 0.15 * ((n - 1) / 2 - i)
             for x in ((-0.14, 0.0, 0.14) if i == 1 else (-0.08, 0.08)):
                 b.cyl((x * k, y, -0.15 * k), 0.05 * k, 0.15 * k, sw, segments=6, radius2=0.036 * k, bevel=False)
-    if star:
-        b.star((0, y0, 0.1 * k), 0.17, 0.08, 0.03, star)                       # lying flat on the back
-    return [b.finalize(name, mat)]
+    objs = [b.finalize(name, mat)]
+    if star:                       # #2916: level 3's small shine, a lit star lying flat on the back, sunk in it
+        g = Builder()
+        g.star((0, y0, 0.1 * k - 0.005), 0.17, 0.08, 0.03, star)
+        objs.append(g.finalize(name + "_Glow", mat))
+    return objs
 
 
 # -- #123 drafts for the other wash steps ------------------------------------------------------------------------
@@ -157,6 +173,9 @@ SHOWERS = {
 }
 
 
+SHOWER_SHINE = ("CleanACat_Tool_ShowerGolden",)
+
+
 def build_shower(mat, name="CleanACat_Tool_Shower"):
     """The rinse step. Held by the grip, pivot at its middle; the head sprays forward and down. #142: two upgrades in
     the sponge's pattern, a wide rain head in lilac with seven holes (lilac, not mint: mint vanished on the mint
@@ -172,7 +191,14 @@ def build_shower(mat, name="CleanACat_Tool_Shower"):
     b.cyl(c + rot @ Vector((0, 0, 0.14)), r2 - rim, 0.04, plate, segments=10, rot=rot, bevel=False)   # face plate
     for x, y in holes:
         b.box(c + rot @ Vector((x, y, 0.165)), (0.09, 0.09, 0.03), "water", bevel=False, rot=rot)
-    return [b.finalize(name, mat)]
+    objs = [b.finalize(name, mat)]
+    if name in SHOWER_SHINE:       # #2916: level 3's small shine, a lit gem on the collar's front, sunk in it (a
+        # star would put the shower over its 400 triangles)
+        g = Builder()
+        g.box((0, -0.15, -0.2), (0.07, 0.05, 0.07), "sparkle", bevel=False,      # a gem turned up on its point
+              rot=Matrix.Rotation(math.radians(45), 3, "Y"))
+        objs.append(g.finalize(name + "_Glow", mat))
+    return objs
 
 
 def shower_rbx_extras(name="CleanACat_Tool_Shower"):
@@ -370,6 +396,82 @@ def clipper_soft_rbx_extras():
     return {"attachments": [("CleanACat_Tool_ClipperSoft", "Tip", tip), ("CleanACat_Tool_ClipperSoft", "Grip", grip)]}
 
 
+CLIPPER_TIERS = {
+    # #2916, the Nail Clipper's levels 2 and 3, drawn on the friendly trimmer (level 1) at its size and pivot:
+    # name: (jaw ring, grip, finger loop, trim band, rivet, button, lit star on the rivet)
+    "CleanACat_Tool_ClipperLoop": ("spa_cream", "pastel_lilac", "pastel_lilac", "spa_bubblegum", "spa_cream",
+                                   "bow_pink", False),
+    "CleanACat_Tool_ClipperGolden": ("gold_light", "gold_mid", "gold_light", "gold_dark", "gold_light",
+                                     None, True),
+}
+
+
+def build_clipper_tier(mat, name):
+    """A Nail Clipper level (#2916). Level 1 is the friendly trimmer; each level keeps its ring, hole, rivet and
+    halves (so `Tip`, `Grip`, `_JawTop`, `_JawBottom` and the snip are the same) and changes what reads at phone size:
+    the round ball ends become open finger loops like a groomer's scissors, the handles turn lilac with a bubblegum
+    trim band (level 2), and level 3 is that in gold with a lit sparkle star on the rivet in place of the button.
+    Built at the clipper's sizes and shrunk SOFT_K times, as the trimmer is."""
+    ring, grip, loop, trim, rivet, button, shine = CLIPPER_TIERS[name]
+    base = Builder()
+    halves = {1: Builder(), -1: Builder()}
+    hx, hy = CLIP_HOLE
+    px, py = CLIP_PIN
+    r = 0.085
+    for sx in (1, -1):
+        b = halves[sx]
+        z = 0.03 * sx
+        n = 5
+        for k in range(n):                             # the jaw ring, as the trimmer's
+            a0 = math.radians(-90 + 180 * k / n)
+            a1 = math.radians(-90 + 180 * (k + 1) / n)
+            am = (a0 + a1) / 2
+            rm = (r + 0.2) / 2
+            seg = 2 * 0.2 * math.sin((a1 - a0) / 2) + 0.02
+            c = (hx + sx * rm * math.cos(am), hy + rm * math.sin(am), z)
+            b.box(c, (0.2 - r - 0.004 * (k % 2), seg, 0.07 + 0.006 * (k % 2)), ring,
+                  rot=_rz(sx * math.degrees(am)), bevel=False)
+        b.box((sx * 0.1, (hy + 0.2 + py) / 2 - 0.01, z), (0.16, py - hy - 0.16, 0.064), ring, bevel=False)
+        b.box((0, py, z), (0.28, 0.2, 0.06), ring, bevel=False)
+        hs = -sx
+        R = _rz(-hs * 12)
+        neck = Vector((hs * 0.08, py + 0.14, z * 0.4))
+        along = R @ Vector((0, 1, 0))
+        b.box(neck + along * 0.18, (0.2, 0.5, 0.15), grip, rot=R)                    # the chunky grip
+        b.box(neck + along * 0.1, (0.23, 0.08, 0.175), trim, rot=R, bevel=False)      # the trim band round it
+        # the finger loop: an open ring of six blocks lying flat, its near side sunk into the grip's end
+        lc = neck + along * 0.51
+        lr, lw = 0.105, 0.06                           # the ring's middle radius and its width
+        for k in range(6):
+            a = math.radians(90 + 60 * k)              # k 0 at the far end, 3 at the grip
+            if k == 3:
+                continue                               # the grip's end stands where this block would
+            v = R @ Vector((math.cos(a), math.sin(a), 0))
+            seg = 2 * (lr + lw / 2) * math.sin(math.radians(30)) + 0.015
+            b.box(lc + v * lr, (lw - 0.004 * (k % 2), seg, 0.12 + 0.008 * (k % 2)), loop,
+                  rot=R @ _rz(90 + 60 * k), bevel=False)   # its width along v, its length round the ring
+    base.cyl((px, py, 0), 0.07, 0.13, rivet, segments=10, bevel=False)
+    if button:
+        base.sphere((px, py, 0.085), 0.075, button, segments=10, rings=6, scale=(1, 1, 0.6))
+    out = [base.finalize(name, mat),
+           _rebase(halves[1].finalize(name + "_JawTop", mat), (px, py, 0)),
+           _rebase(halves[-1].finalize(name + "_JawBottom", mat), (px, py, 0))]
+    out = [common.scale_object(ob, SOFT_K) for ob in out]
+    if shine:                  # a lit star lying on the rivet, sunk 0.01 into its top; drawn at the shrunk size (a star's
+        g = Builder()          # wedges cannot be scaled)
+        k = SOFT_K
+        g.star((px * k, py * k, 0.075 * k), 0.105 * k, 0.048 * k, 0.04 * k, "sparkle")
+        out.append(g.finalize(name + "_Glow", mat))
+    return out
+
+
+def clipper_tier_rbx_extras(name):
+    """`Tip` and `Grip` where the trimmer has them."""
+    tip = Matrix.Translation((CLIP_HOLE[0] * SOFT_K, CLIP_HOLE[1] * SOFT_K, 0))
+    grip = Matrix.Translation((0, (CLIP_PIN[1] + 0.45) * SOFT_K, 0))
+    return {"attachments": [(name, "Tip", tip), (name, "Grip", grip)]}
+
+
 def build_dryer(mat):
     """The blow dry step. Held by the grip, pivot at its middle; the barrel points forward."""
     b = Builder()
@@ -491,3 +593,6 @@ EXTRAS = {"CleanACat_Tool_Dryer": dryer_rbx_extras, "CleanACat_Tool_Perfume": pe
           "CleanACat_Tool_Clipper": clipper_rbx_extras, "CleanACat_Tool_ClipperSoft": clipper_soft_rbx_extras}
 for _n in SHOWERS:
     EXTRAS[_n] = (lambda n=_n: shower_rbx_extras(n))
+for _n in CLIPPER_TIERS:
+    ASSETS[_n] = (lambda mat, n=_n: build_clipper_tier(mat, n), 650)      # the trimmer's budget (level 1)
+    EXTRAS[_n] = (lambda n=_n: clipper_tier_rbx_extras(n))

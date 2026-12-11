@@ -133425,7 +133425,8 @@
   "category": "Tool",
   "module": "tools",
   "objects": [
-   "CleanACat_Tool_BrushGolden"
+   "CleanACat_Tool_BrushGolden",
+   "CleanACat_Tool_BrushGolden_Glow"
   ],
   "triangles": 704,
   "budget": 800,
@@ -133513,6 +133514,103 @@
    }
   },
   "preview": "docs/concepts/clean-a-cat/previews/CleanACat_Tool_Clipper.png"
+ },
+ {
+  "name": "CleanACat_Tool_ClipperGolden",
+  "category": "Tool",
+  "module": "tools",
+  "objects": [
+   "CleanACat_Tool_ClipperGolden",
+   "CleanACat_Tool_ClipperGolden_JawTop",
+   "CleanACat_Tool_ClipperGolden_JawBottom",
+   "CleanACat_Tool_ClipperGolden_Glow"
+  ],
+  "triangles": 476,
+  "budget": 650,
+  "parts": 39,
+  "size_studs": {
+   "x": 0.4,
+   "y": 0.77,
+   "z": 0.12
+  },
+  "size_roblox": [
+   0.4,
+   0.12,
+   0.77
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [
+    "pivot",
+    "centered"
+   ],
+   "qa_accepted": {
+    "back to back": 3,
+    "pivot off the floor": 1
+   },
+   "checks": {
+    "budget": "476/650 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "264 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=-0.06 (want 0)",
+    "centered": "footprint center x=0.00 y=0.05",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  }
+ },
+ {
+  "name": "CleanACat_Tool_ClipperLoop",
+  "category": "Tool",
+  "module": "tools",
+  "objects": [
+   "CleanACat_Tool_ClipperLoop",
+   "CleanACat_Tool_ClipperLoop_JawTop",
+   "CleanACat_Tool_ClipperLoop_JawBottom"
+  ],
+  "triangles": 536,
+  "budget": 650,
+  "parts": 30,
+  "size_studs": {
+   "x": 0.4,
+   "y": 0.77,
+   "z": 0.14
+  },
+  "size_roblox": [
+   0.4,
+   0.14,
+   0.77
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [
+    "pivot",
+    "centered"
+   ],
+   "qa_accepted": {
+    "back to back": 3,
+    "pivot off the floor": 1
+   },
+   "checks": {
+    "budget": "536/650 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "294 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=-0.06 (want 0)",
+    "centered": "footprint center x=0.00 y=0.05",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  }
  },
  {
   "name": "CleanACat_Tool_ClipperSoft",
@@ -133792,11 +133890,12 @@
   "category": "Tool",
   "module": "tools",
   "objects": [
-   "CleanACat_Tool_ShowerGolden"
+   "CleanACat_Tool_ShowerGolden",
+   "CleanACat_Tool_ShowerGolden_Glow"
   ],
-  "triangles": 388,
+  "triangles": 400,
   "budget": 400,
-  "parts": 15,
+  "parts": 16,
   "size_studs": {
    "x": 1.0,
    "y": 0.69,
@@ -133820,10 +133919,10 @@
     "pivot off the floor": 1
    },
    "checks": {
-    "budget": "388/400 tris",
+    "budget": "400/400 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "260 faces on swatch centers",
+    "uv": "266 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=-0.53 (want 0)",
     "centered": "footprint center x=0.00 y=-0.19",
@@ -134047,6 +134146,52 @@
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
     "uv": "592 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=-0.24 (want 0)",
+    "centered": "footprint center x=0.00 y=0.00",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  }
+ },
+ {
+  "name": "CleanACat_Tool_SpongeSparkle",
+  "category": "Tool",
+  "module": "tools",
+  "objects": [
+   "CleanACat_Tool_SpongeSparkle",
+   "CleanACat_Tool_SpongeSparkle_Glow"
+  ],
+  "triangles": 928,
+  "budget": 1100,
+  "parts": 32,
+  "size_studs": {
+   "x": 1.3,
+   "y": 0.84,
+   "z": 1.08
+  },
+  "size_roblox": [
+   1.3,
+   1.08,
+   0.84
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [
+    "pivot"
+   ],
+   "qa_accepted": {
+    "back to back": 1,
+    "pivot off the floor": 1
+   },
+   "checks": {
+    "budget": "928/1100 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "622 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=-0.24 (want 0)",
     "centered": "footprint center x=0.00 y=0.00",

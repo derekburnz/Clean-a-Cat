@@ -83,18 +83,21 @@ ROUND = 4
 # Names the game looks up. An object ending in _SignBoard or _Screen keeps its child Model but its part is named
 # SignBoard or Screen (found with a recursive FindFirstChild), so the UI can hang a SurfaceGui on it.
 RENAME_BIGGEST = {n: "Handle" for n in ("CleanACat_Tool_Sponge", "CleanACat_Tool_SpongeBubble",
-                                          "CleanACat_Tool_SoapBar", "CleanACat_Tool_SpongeGolden", "CleanACat_Tool_Brush",
+                                          "CleanACat_Tool_SoapBar", "CleanACat_Tool_SpongeGolden", "CleanACat_Tool_SpongeSparkle", "CleanACat_Tool_Brush",
                                           "CleanACat_Tool_BrushFluffy", "CleanACat_Tool_BrushGolden",
                                           "CleanACat_Tool_ShowerRain", "CleanACat_Tool_ShowerGolden",
                                           "CleanACat_Tool_Shower", "CleanACat_Tool_Comb", "CleanACat_Tool_Tweezers",
                                           "CleanACat_Tool_Towel", "CleanACat_Tool_Clipper", "CleanACat_Tool_ClipperSoft",
+                                          "CleanACat_Tool_ClipperLoop", "CleanACat_Tool_ClipperGolden",
                                           "CleanACat_Tool_Dryer",
                                           "CleanACat_Tool_Shampoo",
                                           "CleanACat_NPC_SunHat", "CleanACat_NPC_Scarf", "CleanACat_NPC_ToteBag")}   # a Roblox Tool's grip part
 # A tool whose working end is not its biggest piece (the pet clipper, 2026-11-30): Handle is the
 # part nearest this Blender point instead, so ToolOnCat puts the jaws, not a grip, on the touch point.
 HANDLE_NEAR = {"CleanACat_Tool_Clipper": (0.0, -0.34, 0.0),
-               "CleanACat_Tool_ClipperSoft": (0.0, -0.204, 0.0)}   # the friendly trimmer's hole (#1732, tools.SOFT_K)
+               "CleanACat_Tool_ClipperSoft": (0.0, -0.204, 0.0),   # the friendly trimmer's hole (#1732, tools.SOFT_K)
+               "CleanACat_Tool_ClipperLoop": (0.0, -0.204, 0.0),   # its levels 2 and 3 (#2916)
+               "CleanACat_Tool_ClipperGolden": (0.0, -0.204, 0.0)}
 PART_NAMES = {"_SignBoard": "SignBoard", "_Screen": "Screen", "_Fill": "Fill", "_Nozzle": "Nozzle", "_Spout": "Spout",
               "_Lamp": "Lamp", "_Jingle_Bell": "Bell"}   # Jingle's bell: Motion-FX swings the part named Bell
 # CollectionService tags, keyed by object name, or by name suffix when the key starts with "_".

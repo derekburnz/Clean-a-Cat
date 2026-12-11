@@ -159,7 +159,7 @@ Drafts, not wired into the game. Each follows the sponge's rules: one Model of P
 - `CleanACat_Tool_Perfume` (the perfume spritz for Epic, Legendary and special cats, #1721 part D, Gameplay's `rareSteps`): a squat lilac scent bottle with a pink heart on the front, a gold collar, a sky spray head with a cream nozzle to the front (-Z) and a mint squeeze bulb on a short gold tube at the back. The bottle is `Handle`; Attachment `Nozzle` at the mouth, +Z forward, is where the puff starts. About 0.69 x 0.9 x 0.8 studs, 476 triangles (budget 500), 10 parts. Its step picture is `CleanACat_Icon_Hud_Perfume.png` (`hud_icons.py`, name `Perfume`): the same bottle with a puff of three white clouds and a twinkle. Lilac and not pink, because a large pink field does not pass the image gate; the pink is the small heart only.
 - `CleanACat_Tool_Sprayer` (the helpers' wash, switch `helperSpray`; Derek 2026-11-30: "give them like foam gun/water rinser to rinse so that they don't need to touch them"): a pink pistol grip with a cream trigger, a mint body with a clear bubble tank and cream cap on top, a metal wand and a sky nozzle that flares at the mouth. Held like the shower, the wand points at the cat from a step away. Attachment `Nozzle` at the mouth, its +Y along the spray (the model's front, -Z), where `Effects/HelperWash` starts its foam, water or warm air beam. 460 triangles, 9 parts (budget 500). Wired: helpers use it instead of the sponge, brush and shower when `helperSpray` is on.
 
-### Draft upgrade tiers for the brush and the shower (#142)
+### Upgrade tiers for the tools (#142, levels since #2916)
 Upgrades follow the sponge's pattern: tier 2 is a step up in shape and colour that reads at phone size, tier 3 is tier 2 in gold. A tier keeps its tool's grip, `Handle` and attachments, so the game swaps the model without moving the hand. Drafts, not wired.
 
 | Tool | Tier 1 | Tier 2 | Tier 3 |
@@ -167,6 +167,17 @@ Upgrades follow the sponge's pattern: tier 2 is a step up in shape and colour th
 | Sponge | `CleanACat_Tool_Sponge` | `CleanACat_Tool_SpongeBubble` | `CleanACat_Tool_SpongeGolden` |
 | Brush | `CleanACat_Tool_Brush`: pink back, wood handle, three rows | `CleanACat_Tool_BrushFluffy`: a quarter bigger, lilac back, mint handle, six tall round tufts in white and pink that show past the edge of the back | `CleanACat_Tool_BrushGolden`: the fluffy brush in gold with a star on its back |
 | Shower | `CleanACat_Tool_Shower`: sky head, five holes | `CleanACat_Tool_ShowerRain`: a wide rain head with a broad lilac rim, seven holes | `CleanACat_Tool_ShowerGolden`: the rain head in gold with a pale gold plate |
+
+**Tool levels (#2916, gameplay switch `toolLevels`, #2915).** The tiers above are the levels the Tools board sells; the game reads Player attribute `ToolLevel_<Kind>` (1 to 3) and swaps the model by name. Every level 3 has a small shine: a lit `<Name>_Glow` piece (Neon, `sparkle`), a star or gem sunk 0.01 into what holds it.
+
+| Kind (ToolRules id) | Level 1 | Level 2 | Level 3 | Board picture (`CleanACat_UI_Shop_Tool_<id>`) |
+|---|---|---|---|---|
+| Sponge (BubbleSoap, SpongeL3) | `CleanACat_Tool_Sponge` | `CleanACat_Tool_SpongeBubble` | `CleanACat_Tool_SpongeSparkle`: the bubble sponge in lilac with a gold scrub top and a lit star; never all gold, so it does not pass for the Golden Sponge pass | BubbleSoap, SpongeL3 |
+| Brush (ProBrush, BrushL3) | `CleanACat_Tool_Brush` | `CleanACat_Tool_BrushFluffy` | `CleanACat_Tool_BrushGolden`, its star now lit | ProBrush, BrushL3 |
+| Shower (ShowerL2, ShowerL3) | `CleanACat_Tool_Shower` | `CleanACat_Tool_ShowerRain` | `CleanACat_Tool_ShowerGolden` with a lit gem on the collar (a star would pass its 400 triangles) | ShowerL2, ShowerL3 |
+| Nail Clipper (ClipperL2, ClipperL3) | `CleanACat_Tool_ClipperSoft` | `CleanACat_Tool_ClipperLoop`: lilac handles ending in open finger loops, a bubblegum trim band, pink button | `CleanACat_Tool_ClipperGolden`: the loop trimmer in gold, a lit star on the rivet in place of the button | ClipperL2, ClipperL3 |
+
+The clipper levels keep the trimmer's contract (`Tip`, `Grip`, child Models `<Name>_JawTop` and `<Name>_JawBottom` pivoted on the rivet, `Handle` nearest the hole) and its 650 triangle budget. Sheet: `docs/concepts/clean-a-cat/2026-12-11-tool-levels-2916.png` (`library/areas/model/tools/toollevels_sheet.py`).
 
 Every tier changes shape or size as well as colour (Review-QA, #142): a player who does not see the colour change must still see a different tool. No two tiers of one tool share a body colour, tier 2 is lilac and gold is kept for tier 3 of each tool and the reward props. The rain head was pale mint at first and nearly vanished on the mint HUD panel at 64 and 32 px, so look at a new tool's icon on mint before it ships.
 
