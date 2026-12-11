@@ -1,6 +1,8 @@
 #!/bin/bash
 # usage: pr_qa.sh <pr number>  — Review-QA's model check, run on every PR that adds or changes a model:
-#   1. independent Blender QA (roblox profile, UVs off) on every FBX the PR adds or changes (needs `pip install bpy`)
+#   1. independent Blender QA (roblox profile, UVs off) on every FBX the PR adds or changes (needs `pip install bpy`).
+#      A failing FBX is checked on the base too (issue 2905): KNOWN when main already had every error, each with as
+#      many or more (an old FBX the PR did not make worse), FAIL otherwise or for a new FBX.
 #   2. grounded.py (the fifth model check, issue 2462) on every assets/clean-a-cat/rbx/*.model.json it adds or
 #      changes (needs numpy). A model with loose parts FAILs unless main already had as many or more loose parts
 #      (KNOWN: an old model the PR did not make worse). A layer that stands on another model (winter dress, snow)
@@ -20,16 +22,36 @@ if [ -n "$fbx" ] && ! python3 -c "import bpy" 2>/dev/null; then
   fbx=""
   fail=1
 fi
+qa_json() {   # qa_json <fbx file>: the QA's JSON line
+  python3 "$HERE/run_qa.py" "$1" --profile roblox --no-uv 2>&1 | grep '@@JSON' | sed 's/@@JSON@@//'
+}
 for f in $fbx; do
   git show "pr$1:$f" > /tmp/qa_cur.fbx
-  r=$(python3 "$HERE/run_qa.py" /tmp/qa_cur.fbx --profile roblox --no-uv 2>&1 | grep '@@JSON' | sed 's/@@JSON@@//')
-  echo "$r" | python3 -c "
-import json,sys
-d=json.load(sys.stdin); o=d['objects']
-print('$(basename "$f" .fbx)', 'PASS' if d['pass'] else 'FAIL', 'tris', sum(v['tris'] for v in o.values()), 'objs', len(o))
+  r=$(qa_json /tmp/qa_cur.fbx)
+  was="{}"
+  if ! echo "$r" | python3 -c "import json,sys; sys.exit(0 if json.load(sys.stdin)['pass'] else 1)" 2>/dev/null \
+    && git show "$base:$f" > /tmp/qa_base.fbx 2>/dev/null; then
+    was=$(qa_json /tmp/qa_base.fbx)
+    [ -z "$was" ] && was="{}"
+  fi
+  QA_WAS="$was" python3 -c "
+import json,os,re,sys
+d=json.load(sys.stdin); o=d['objects']; b=json.loads(os.environ['QA_WAS'] or '{}')
+def counts(errs):
+    # an error's text with only its last number (the pair or face count) taken out, part names kept whole, and that
+    # number
+    out={}
+    for e in errs:
+        k=re.sub(r'[0-9]+(\\.[0-9]+)?(?=[^0-9]*\$)','#',e); n=float(([0]+re.findall(r'[0-9]+(?:\\.[0-9]+)?',e))[-1])
+        out[k]=max(out.get(k,0),n)
+    return out
+now,old=counts(d['errors']),counts(b.get('errors',[]))
+known=not d['pass'] and bool(b) and all(k in old and n<=old[k] for k,n in now.items())
+verdict='PASS' if d['pass'] else ('KNOWN (main had the same errors)' if known else 'FAIL')
+print('$(basename "$f" .fbx)', verdict, 'tris', sum(v['tris'] for v in o.values()), 'objs', len(o))
 for e in d['errors']: print('  ERR', e)
 for w in d['warnings']: print('  warn', w)
-sys.exit(0 if d['pass'] else 1)" || fail=1
+sys.exit(0 if d['pass'] or known else 1)" <<<"$r" || fail=1
 done
 
 models=$(git diff --name-only --diff-filter=AM "$base" "pr$1" -- 'assets/clean-a-cat/rbx/*.model.json')
