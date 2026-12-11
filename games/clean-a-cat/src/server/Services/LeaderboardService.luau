@@ -394,7 +394,8 @@ local function readAll()
 				local id = tonumber(entries[i].key)
 				local name = if id ~= nil then names[id] else nil
 				if name ~= nil and entries[i].value > 0 then
-					table.insert(rows, { name = name, score = entries[i].value })
+					-- the id draws the row's face on every device (issue 2883); it is never shown as text
+					table.insert(rows, { name = name, score = entries[i].value, id = id })
 				end
 			end
 			tops[board.key][period] = rows

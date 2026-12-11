@@ -169,6 +169,49 @@ return function()
 			)
 		end)
 
+		it("finds the player's own row and words the clean foot (issue 2883)", function()
+			local tops = LeaderboardRules.decodeTops({
+				Washers = {
+					all = {
+						{ name = "Ada", score = 1240, id = 11 },
+						{ name = "Bo", score = 900, id = 22 },
+						{ name = "Cy", score = 800, id = 1.5 },
+						{ name = "Di", score = 10, id = "33" },
+					},
+					week = {
+						{ name = "Ada", score = 40 },
+						{ name = "Bo", score = 30 },
+					},
+				},
+			})
+			local all = tops.Washers.all
+			expect(all[1].id).to.equal(11)
+			expect(all[3].id).to.equal(nil) -- not a whole number
+			expect(all[4].id).to.equal(nil) -- not a number
+			local places = LeaderboardRules.decodePlaces({
+				Washers = { all = { place = 2, score = 900 }, week = { place = 2, score = 30 } },
+			})
+			local washers = LeaderboardRules.BOARDS[1]
+			-- by user id when the rows carry ids
+			local screen = LeaderboardRules.screen(washers, "all", tops, places, 11)
+			expect(screen.rows[1].mine).to.equal(true)
+			expect(screen.rows[2].mine).to.equal(false)
+			expect(screen.rows[1].id).to.equal(11)
+			expect(screen.footShort).to.equal("You: #2")
+			-- by place when they do not
+			local week = LeaderboardRules.screen(washers, "week", tops, places, 11)
+			expect(week.rows[1].mine).to.equal(false)
+			expect(week.rows[2].mine).to.equal(true)
+			-- nobody else's row is marked for a player not on the board
+			local off = LeaderboardRules.screen(washers, "all", tops, {}, 99)
+			for _, row in off.rows do
+				expect(row.mine).to.equal(false)
+			end
+			expect(LeaderboardRules.footShort({ place = nil, score = 3 })).to.equal("You: #100+")
+			expect(LeaderboardRules.footShort({ place = 7, score = 0 })).to.equal("You")
+			expect(LeaderboardRules.footShort(nil)).to.equal("You")
+		end)
+
 		it("draws empty boards from a bad attribute and keeps only names and scores", function()
 			local empty = LeaderboardRules.decodeTops("nope")
 			for _, board in LeaderboardRules.BOARDS do

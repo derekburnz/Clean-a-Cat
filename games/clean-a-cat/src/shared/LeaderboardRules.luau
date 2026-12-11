@@ -9,8 +9,9 @@
 --
 -- Server (LeaderboardService) keeps them in OrderedDataStores keyed by user id (never shown): it writes a player's
 -- changes at most once each WRITE_SECONDS and reads each board's top READ_TOP every READ_SECONDS. What it read goes to
--- every device as JSON in the ReplicatedStorage attribute ATTRIBUTE (names and scores only); a player's own places go
--- in their Player attribute PLACES_ATTRIBUTE. LeaderboardController draws them. No remote: devices only read.
+-- every device as JSON in the ReplicatedStorage attribute ATTRIBUTE (names and scores, and since issue 2883 user ids
+-- for the faces, never shown as text); a player's own places go in their Player attribute PLACES_ATTRIBUTE.
+-- LeaderboardController draws them. No remote: devices only read.
 -- Pure, so tests/specs/LeaderboardRules.spec.luau covers it.
 local Wallet = require(script.Parent:WaitForChild("Wallet"))
 
@@ -109,7 +110,7 @@ LeaderboardRules.BOARDS = table.freeze({
 
 LeaderboardRules.PERIODS = table.freeze({ "all", "week" }) :: { string }
 
-export type Row = { name: string, score: number }
+export type Row = { name: string, score: number, id: number? } -- id: the user id, for the face (issue 2883)
 export type Tops = { [string]: { [string]: { Row } } } -- board key -> period -> rows, best first
 export type Place = { place: number?, score: number } -- place nil: not in the top READ_TOP
 export type Places = { [string]: { [string]: Place } }
@@ -223,6 +224,18 @@ function LeaderboardRules.footText(place: Place?): string
 	return `You: {LeaderboardRules.ordinal(place.place :: number)}`
 end
 
+-- (issue 2883, switch boardLook) The foot of the clean look, the Catch a Cat Cafe way: "You: #3", "You: #100+", or
+-- "You" with no score yet.
+function LeaderboardRules.footShort(place: Place?): string
+	if place == nil or place.score <= 0 then
+		return "You"
+	end
+	if place.place == nil then
+		return `You: #{LeaderboardRules.READ_TOP}+`
+	end
+	return `You: #{place.place}`
+end
+
 -- The user ids that lead an all time board, from the first entry of each board's all time page.
 function LeaderboardRules.leaders(firsts: { [string]: string? }): { [string]: boolean }
 	local out: { [string]: boolean } = {}
@@ -259,10 +272,16 @@ function LeaderboardRules.decodeTops(raw: unknown): Tops
 							break
 						end
 						local name: unknown = (row :: any).name
+						local id: unknown = (row :: any).id
 						if type(name) == "string" then
 							table.insert(out[board.key][period], {
 								name = name:sub(1, 40),
 								score = LeaderboardRules.clean((row :: any).score),
+								id = if type(id) == "number"
+										and id >= 1
+										and id == math.floor(id)
+									then id
+									else nil,
 							})
 						end
 					end
@@ -335,7 +354,15 @@ LeaderboardRules.TAB_WORDS =
 	table.freeze({ all = "All time", week = "This week" }) :: { [string]: string }
 LeaderboardRules.CROWNED = 3 -- the top places that wear a crown
 
-export type ScreenRow = { place: number, name: string, score: string, crown: boolean }
+-- mine (issue 2883): this row is the player's own: their user id when the server sent ids, else their own place.
+export type ScreenRow = {
+	place: number,
+	name: string,
+	score: string,
+	crown: boolean,
+	id: number?,
+	mine: boolean,
+}
 export type Screen = {
 	key: string,
 	title: string,
@@ -345,13 +372,21 @@ export type Screen = {
 	tabs: { Tab },
 	rows: { ScreenRow },
 	foot: string, -- "You: 48th"
+	footShort: string, -- "You: #48" (the clean look, switch boardLook)
 	footScore: string, -- "1,240", or "" with no score yet
 	empty: boolean, -- no names yet: the list says so
 }
 LeaderboardRules.EMPTY_WORDS = "Be the first!"
 
 -- What board `board` shows on tab `period` (anything but "week" is all time), from the decoded tops and places.
-function LeaderboardRules.screen(board: Board, period: string, tops: Tops, places: Places): Screen
+-- `me` is the player's user id, to find their own row (nil: by their place alone).
+function LeaderboardRules.screen(
+	board: Board,
+	period: string,
+	tops: Tops,
+	places: Places,
+	me: number?
+): Screen
 	local shown = if period == "week" then "week" else "all"
 	local words: Words = LeaderboardRules.WORDS[board.key]
 		or { title = board.key, all = "", week = "", unit = board.picture }
@@ -364,6 +399,9 @@ function LeaderboardRules.screen(board: Board, period: string, tops: Tops, place
 			on = p == shown,
 		})
 	end
+	local mineBy = places[board.key]
+	local mine: Place? = if mineBy then mineBy[shown] else nil
+	local myPlace: number? = if mine and mine.score > 0 then mine.place else nil
 	local rows: { ScreenRow } = {}
 	local byPeriod = tops[board.key]
 	local listed: { Row } = (if byPeriod then byPeriod[shown] else nil) or {}
@@ -371,15 +409,16 @@ function LeaderboardRules.screen(board: Board, period: string, tops: Tops, place
 		if i > LeaderboardRules.SHOWN then
 			break
 		end
+		local own = if row.id ~= nil and me ~= nil then row.id == me else myPlace == i
 		table.insert(rows, {
 			place = i,
 			name = row.name,
 			score = Wallet.format(row.score),
 			crown = i <= LeaderboardRules.CROWNED,
+			id = row.id,
+			mine = own,
 		})
 	end
-	local mineBy = places[board.key]
-	local mine: Place? = if mineBy then mineBy[shown] else nil
 	return {
 		key = board.key,
 		title = words.title,
@@ -389,6 +428,7 @@ function LeaderboardRules.screen(board: Board, period: string, tops: Tops, place
 		tabs = tabs,
 		rows = rows,
 		foot = LeaderboardRules.footText(mine),
+		footShort = LeaderboardRules.footShort(mine),
 		footScore = if mine and mine.score > 0 then Wallet.format(mine.score) else "",
 		empty = #rows == 0,
 	}

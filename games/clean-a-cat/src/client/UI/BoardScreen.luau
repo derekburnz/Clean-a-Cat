@@ -10,9 +10,17 @@
 -- LeaderboardController puts it in each board's SurfaceGui; the UI gate draws it in a plain frame. Display only:
 -- a tab tap only changes what this device shows.
 --
+-- (issue 2883, switch boardLook: opts.clean) The clean look, Catch a Cat Cafe's board (Derek, 2026-12-11: "make the
+-- leader board look clean like this", "highlight your name if on it"): a dark board, cream row pills, a round rank
+-- badge (gold, silver and bronze for 1 to 3, dark below) with a white outlined number, a round avatar face on every
+-- row (by the row's user id), the player's own row pale sky with a thick sky ring, and a sky "You: #48" bar at the
+-- foot with their own face. The medal badges carry the top 3, so the rows wear no crown in this look.
+--
 --   BoardScreen.SIZE                       the screen in px
 --   BoardScreen.draw(paper, screen, opts)  fills `paper` (any Frame of SIZE); opts.faceOf(name) gives an avatar
---                                          picture for a name (nil: a paw), opts.pickTab(period) hears a tab tap
+--                                          picture for a name (nil: a paw), opts.pickTab(period) hears a tab tap,
+--                                          opts.clean picks the clean look, opts.faceOfId(id) a face for a user id
+--                                          and opts.myFace the player's own face (clean look only)
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -50,7 +58,34 @@ local UNIT = 20
 export type Options = {
 	faceOf: ((name: string) -> string?)?,
 	pickTab: ((period: string) -> ())?,
+	clean: boolean?,
+	faceOfId: ((id: number) -> string)?,
+	myFace: string?,
 }
+
+-- The clean look's colours and sizes (issue 2883).
+local CLEAN = {
+	board = Color3.fromHex("2F4B45"), -- a deep green slate, like a chalk board
+	boardSoft = Color3.fromHex("3E625A"), -- the tab that is not shown
+	cream = Color3.fromHex("F6EFE2"), -- the row pills and the words on the board
+	ink = Color3.fromHex("4A2A2F"), -- words on a pill, the face and badge rims
+	edge = Color3.fromHex("1E322E"), -- the outline of white words on the board
+	plainBadge = Color3.fromHex("5A4740"),
+	medals = { Color3.fromHex("F5C542"), Color3.fromHex("C9D1DB"), Color3.fromHex("E2A66F") },
+	mineFill = Color3.fromHex("DDF1FF"),
+	sky = Color3.fromHex("2F9BEA"),
+	foot = Color3.fromHex("3D9BE0"),
+	tabOn = Color3.fromHex("FFC94D"),
+}
+local C_TAB_Y = 78
+local C_TAB_H = 44 -- the 44 px tap floor
+local C_LIST_Y = 128
+local C_ROW = 25
+local C_PILL = 23
+local C_TEXT = 18
+local C_BADGE = 21
+local C_FOOT = 42
+local C_FOOT_GAP = 8
 
 local function frame(name: string, parent: Instance): Frame
 	local f = Instance.new("Frame")
@@ -275,14 +310,222 @@ local function foot(paper: Frame, screen: LeaderboardRules.Screen)
 	end
 end
 
+-- White words with a dark outline, for the dark board and the sky bar (clean look).
+local function outlined(l: TextLabel, thickness: number)
+	l.TextColor3 = CLEAN.cream
+	local edge = Instance.new("UIStroke")
+	edge.Name = "Edge"
+	edge.ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual
+	edge.Color = CLEAN.edge
+	edge.Thickness = thickness
+	edge.Parent = l
+end
+
+local function rim(parent: Instance, color: Color3, thickness: number): UIStroke
+	local ring = Instance.new("UIStroke")
+	ring.Name = "Ring"
+	ring.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	ring.Color = color
+	ring.Thickness = thickness
+	ring.Parent = parent
+	return ring
+end
+
+-- A round face with an ink rim: the picture when there is one, else a paw.
+local function cleanFace(parent: Instance, image: string?, size: number, x: number, y: number)
+	face(parent, image, size, x, y)
+	local round = parent:FindFirstChild("Face")
+	if round then
+		rim(round, CLEAN.ink, 2)
+	end
+end
+
+local function cleanHeader(paper: Frame, screen: LeaderboardRules.Screen)
+	local width = BoardScreen.SIZE.X
+	local size = 56
+	picture("Picture", paper, screen.picture, size, PAD, 10)
+	local textX = PAD + size + 10
+	local title = label("Title", paper, 28)
+	title.Position = UDim2.fromOffset(textX, 8)
+	title.Size = UDim2.fromOffset(width - textX - PAD, 34)
+	title.Text = screen.title
+	shrink(title, 28)
+	outlined(title, 2)
+	local line = label("Line", paper, 17, true)
+	line.Position = UDim2.fromOffset(textX, 42)
+	line.Size = UDim2.fromOffset(width - textX - PAD, 24)
+	line.Text = screen.line
+	line.TextColor3 = CLEAN.cream
+	shrink(line, 17)
+end
+
+local function cleanTabs(paper: Frame, screen: LeaderboardRules.Screen, opts: Options)
+	local count = #screen.tabs
+	local gap = 10
+	local tabW = math.floor((BoardScreen.SIZE.X - 2 * PAD - (count - 1) * gap) / math.max(count, 1))
+	for i, tab in screen.tabs do
+		local button = Instance.new("TextButton")
+		button.Name = `Tab_{tab.period}`
+		button.Text = ""
+		button.AutoButtonColor = true
+		button.BackgroundColor3 = if tab.on then CLEAN.tabOn else CLEAN.boardSoft
+		button.Size = UDim2.fromOffset(tabW, C_TAB_H)
+		button.Position = UDim2.fromOffset(PAD + (i - 1) * (tabW + gap), C_TAB_Y)
+		button:SetAttribute("Says", tab.word)
+		button.Parent = paper
+		Kit.corner(button, UDim.new(0.5, 0))
+		rim(button, if tab.on then CLEAN.cream else CLEAN.edge, if tab.on then 3 else 2)
+		local icon = picture("Pic", button, tab.icon, C_TAB_H - 12, 10, 6)
+		icon.Active = false
+		local word = label("Word", button, 18)
+		word.Position = UDim2.fromOffset(C_TAB_H + 4, 0)
+		word.Size = UDim2.new(1, -(C_TAB_H + 10), 1, 0)
+		word.Text = tab.word
+		shrink(word, 18)
+		if tab.on then
+			word.TextColor3 = CLEAN.ink
+		else
+			outlined(word, 1.5)
+		end
+		local pick = opts.pickTab
+		local period = tab.period
+		button.Activated:Connect(function()
+			if pick then
+				pick(period)
+			end
+		end)
+	end
+end
+
+local function cleanRows(paper: Frame, screen: LeaderboardRules.Screen, opts: Options)
+	local width = BoardScreen.SIZE.X
+	local list = frame("List", paper)
+	list.Position = UDim2.fromOffset(0, C_LIST_Y)
+	list.Size = UDim2.fromOffset(width, BoardScreen.SIZE.Y - C_LIST_Y - C_FOOT - C_FOOT_GAP)
+	if screen.empty then
+		local empty = label("Empty", list, 22)
+		empty.TextXAlignment = Enum.TextXAlignment.Center
+		empty.Size = UDim2.fromScale(1, 1)
+		empty.Text = LeaderboardRules.EMPTY_WORDS
+		outlined(empty, 2)
+		return
+	end
+	local faceOf = opts.faceOf
+	local faceOfId = opts.faceOfId
+	local inset = PAD - 2
+	for i, row in screen.rows do
+		local pill = frame(`Row{i}`, list)
+		pill.BackgroundTransparency = 0
+		pill.BackgroundColor3 = if row.mine then CLEAN.mineFill else CLEAN.cream
+		pill.Size = UDim2.fromOffset(width - 2 * inset, C_PILL)
+		pill.Position = UDim2.fromOffset(inset, (i - 1) * C_ROW + 1)
+		pill:SetAttribute("Mine", row.mine)
+		Kit.corner(pill, UDim.new(0.5, 0))
+		if row.mine then
+			rim(pill, CLEAN.sky, 3)
+		end
+		local top = math.floor((C_PILL - C_BADGE) / 2)
+		local badge = frame("Badge", pill)
+		badge.BackgroundTransparency = 0
+		badge.BackgroundColor3 = CLEAN.medals[row.place] or CLEAN.plainBadge
+		badge.Size = UDim2.fromOffset(C_BADGE, C_BADGE)
+		badge.Position = UDim2.fromOffset(2, top)
+		Kit.corner(badge, UDim.new(0.5, 0))
+		rim(badge, CLEAN.ink, 1.5)
+		-- two digits ("10") take a smaller number and outline to stay inside the round
+		local twoDigits = row.place >= 10
+		local place = label("Place", badge, if twoDigits then 12 else 15)
+		place.TextXAlignment = Enum.TextXAlignment.Center
+		place.TextTruncate = Enum.TextTruncate.None
+		place.Size = UDim2.fromScale(1, 1)
+		place.Text = tostring(row.place)
+		outlined(place, if twoDigits then 1 else 1.5)
+		local image: string? = nil
+		if row.id ~= nil and faceOfId then
+			image = faceOfId(row.id)
+		elseif faceOf then
+			image = faceOf(row.name)
+		end
+		local faceX = 2 + C_BADGE + 4
+		cleanFace(pill, image, C_BADGE, faceX, top)
+		local nameX = faceX + C_BADGE + 6
+		local name = label("Name", pill, C_TEXT)
+		name.Position = UDim2.fromOffset(nameX, 0)
+		name.Size = UDim2.new(1, -(nameX + 100), 1, 0)
+		name.Text = row.name
+		name.TextColor3 = CLEAN.ink
+		shrink(name, C_TEXT)
+		local score = label("Score", pill, C_TEXT)
+		score.TextXAlignment = Enum.TextXAlignment.Right
+		score.AnchorPoint = Vector2.new(1, 0)
+		score.Position = UDim2.new(1, -(UNIT + 10), 0, 0)
+		score.Size = UDim2.fromOffset(80, C_PILL)
+		score.Text = row.score
+		score.TextColor3 = CLEAN.ink
+		local unitTop = math.floor((C_PILL - 18) / 2)
+		local unit = picture("Unit", pill, screen.unit, 18, 0, unitTop)
+		unit.AnchorPoint = Vector2.new(1, 0)
+		unit.Position = UDim2.new(1, -8, 0, unitTop)
+	end
+end
+
+local function cleanFoot(paper: Frame, screen: LeaderboardRules.Screen, opts: Options)
+	local bar = frame("Foot", paper)
+	bar.BackgroundTransparency = 0
+	bar.BackgroundColor3 = CLEAN.foot
+	bar.AnchorPoint = Vector2.new(0, 1)
+	bar.Position = UDim2.new(0, PAD - 2, 1, -C_FOOT_GAP)
+	bar.Size = UDim2.new(1, -2 * (PAD - 2), 0, C_FOOT)
+	Kit.corner(bar, UDim.new(0, 12))
+	rim(bar, CLEAN.edge, 2)
+	local size = C_FOOT - 10
+	if opts.myFace then
+		cleanFace(bar, opts.myFace, size, 6, 5)
+	else
+		local own = frame("Own", bar)
+		own.BackgroundTransparency = 0
+		own.BackgroundColor3 = FACE_FILL
+		own.Size = UDim2.fromOffset(size, size)
+		own.Position = UDim2.fromOffset(6, 5)
+		Kit.corner(own, UDim.new(0.5, 0))
+		rim(own, CLEAN.ink, 2)
+		Icons.draw("Profile", own)
+	end
+	local place = label("Place", bar, 22)
+	place.Position = UDim2.fromOffset(size + 14, 0)
+	place.Size = UDim2.new(0.6, -(size + 14), 1, 0)
+	place.Text = screen.footShort
+	outlined(place, 2)
+	local score = label("Score", bar, 20)
+	score.TextXAlignment = Enum.TextXAlignment.Right
+	score.AnchorPoint = Vector2.new(1, 0)
+	score.Position = UDim2.new(1, -(UNIT + 12), 0, 0)
+	score.Size = UDim2.new(0.4, -(UNIT + 12), 1, 0)
+	score.Text = screen.footScore
+	outlined(score, 2)
+	if screen.footScore ~= "" then
+		local unit = picture("Unit", bar, screen.unit, UNIT, 0, math.floor((C_FOOT - UNIT) / 2))
+		unit.AnchorPoint = Vector2.new(1, 0)
+		unit.Position = UDim2.new(1, -8, 0, math.floor((C_FOOT - UNIT) / 2))
+	end
+end
+
 function BoardScreen.draw(paper: Frame, screen: LeaderboardRules.Screen, opts: Options)
 	for _, child in paper:GetChildren() do
 		if child:IsA("GuiObject") then
 			child:Destroy()
 		end
 	end
-	paper.BackgroundColor3 = PAPER
 	paper.BackgroundTransparency = 0
+	if opts.clean then
+		paper.BackgroundColor3 = CLEAN.board
+		cleanHeader(paper, screen)
+		cleanTabs(paper, screen, opts)
+		cleanRows(paper, screen, opts)
+		cleanFoot(paper, screen, opts)
+		return
+	end
+	paper.BackgroundColor3 = PAPER
 	header(paper, screen)
 	tabs(paper, screen, opts)
 	rows(paper, screen, opts)
