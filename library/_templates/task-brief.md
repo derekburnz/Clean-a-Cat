@@ -15,6 +15,7 @@ Out of scope: <what not to touch; other open work in nearby files>.
 Depends on: <issue or PR, or "nothing">.
 
 Claim it with claim.sh first. Never wait for Derek: go with your recommendation. Open only the files named here.
+Shared folder files go in work/<N>-<name>/ only, never its top level.
 Screenshots only if this issue is about looks. No mid-task messages unless truly blocked (one line to the coordinator).
 Finish: prepush.sh passes, PR open ready for review with "Closes #<N>". Send the Review-QA thread one line with the
 PR number (not for a plain documents PR). Do not wait for checks, review or merge: Review-QA does that. Send the coordinator one batched end report (PR, result in a line, problems, decisions for

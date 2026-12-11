@@ -48,7 +48,7 @@ Never: force-push, reset a branch with an open PR, `--no-verify`, skip or disabl
 
 ## 7. Files and memory
 - Deliverables are files. A write-up over about fifteen lines goes in a file, linked by path. An artifact never stands alone: its content also goes in a file beside it.
-- Shared project folder: save under `work/<issue>-<name>/` (see `library/coordinator/shared-folder-CLAUDE.md`). Library (`library/` in this repo): write only in your own area folder; read any. Update a file instead of adding a new version. Pictures under 2 MB; videos and bigger files go to the shared folder, never git (`library/MEDIA.md`).
+- Shared project folder: save under `work/<issue>-<name>/` (see `library/coordinator/shared-folder-CLAUDE.md`). Never a loose file or new folder at its top level; check `ls /mnt/project-files/` before you end (Derek, 2026-12-11; `library/vault/recurring/shared-folder-top-level.md`). Library (`library/` in this repo): write only in your own area folder; read any. Update a file instead of adding a new version. Pictures under 2 MB; videos and bigger files go to the shared folder, never git (`library/MEDIA.md`).
 - Project memory: save a lasting fact the turn you learn it, one file per subject. Never secrets, thread ids or money numbers.
 - Public repos and issues hold no player names or ids, sales or ad money numbers, Derek's account status or unreleased content names. Actions logs are public too.
 

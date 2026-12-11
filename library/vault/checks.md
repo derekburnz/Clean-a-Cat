@@ -34,4 +34,5 @@ Run the lines for your kind of work. **fail** means Review-QA writes CHANGES NEE
 - [ ] **fail** New passes and products are made off sale until their id is on main, published and the switch is on; `store-setup` sale-prices always runs with `only`. [store-sale-mistakes](recurring/store-sale-mistakes.md)
 
 ## Threads (coordinator and every thread)
+- [ ] **fail** Wrote to the shared folder: `ls /mnt/project-files/` shows only `CLAUDE.md`, `work`, `decisions`, `references`, `inbox`, `tools`, `notes`, `archive`, `uploads`; your files are in `work/<issue>-<name>/`. [shared-folder-top-level](recurring/shared-folder-top-level.md)
 - [ ] Before ending a turn: no planned step left, PR opened ready for review, issue says where it stands. [threads-stop-early](recurring/threads-stop-early.md)

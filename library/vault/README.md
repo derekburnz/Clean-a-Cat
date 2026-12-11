@@ -37,6 +37,7 @@ It is plain linked markdown, so it lives in git and every thread reads it like a
 | [state-not-carried](recurring/state-not-carried.md) | gameplay, ui | 30 verdicts |
 | [public-repo-leaks](recurring/public-repo-leaks.md) | all | 12 verdicts |
 | [store-sale-mistakes](recurring/store-sale-mistakes.md) | tools, growth | 5+ cases |
+| [shared-folder-top-level](recurring/shared-folder-top-level.md) | all | 3 asks from Derek |
 | [off-switch-still-costs](recurring/off-switch-still-costs.md) | ui, motion-fx | 3+ PRs |
 | [stray-or-cut-files](recurring/stray-or-cut-files.md) | all | 6+ PRs |
 | [threads-stop-early](recurring/threads-stop-early.md) | coordinator, all | repeated asks |
