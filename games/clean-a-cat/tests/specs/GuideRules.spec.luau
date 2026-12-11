@@ -441,6 +441,33 @@ return function()
 			expect(GuideRules.STEPS[last.at].id).to.equal("fourthTub")
 		end)
 
+		it("swaps Wash 5 cats for Upgrade the Brush in place with toolLevels (issue 2915)", function()
+			local at = base + place("wash5")
+			expect((GuideRules.stepAt(at, false, false) :: GuideRules.Step).id).to.equal("wash5")
+			local swapped = GuideRules.stepAt(at, false, true) :: GuideRules.Step
+			expect(swapped.id).to.equal("brush2")
+			expect(swapped.text).to.equal("Upgrade the Brush")
+			expect(swapped.coins).to.equal(25)
+			-- STEPS is never swapped, and nothing after the swap moves
+			expect(GuideRules.stepAt(at + 1, false, true)).to.equal(GuideRules.PATH[place("wash5") + 1])
+			-- a save on it finishes once the Pro Brush (the Brush's level 2) is bought
+			local save = owned()
+			local guide = { at = at, count = 3 }
+			expect(#GuideRules.settle(guide, GuideRules.state(save), allOn)).to.equal(0)
+			save.tools.ProBrush = true
+			expect(ids(GuideRules.settle(guide, GuideRules.state(save), allOn))).to.equal("brush2")
+			expect(guide.at).to.equal(at + 1)
+			-- with the switch off it is Wash 5 cats again, and counts washes
+			local function noLevels(flag: string): boolean
+				return flag ~= GuideRules.LEVELS_FLAG
+			end
+			local counting = { at = at, count = 0 }
+			expect(GuideRules.count(counting, { wash = 1, any = 1 }, noLevels)).to.equal(true)
+			for _, swap in GuideRules.LEVEL_SWAPS do
+				expect(table.find(swap.flags, GuideRules.LEVELS_FLAG) ~= nil).to.equal(true)
+			end
+		end)
+
 		it("lets a Claim pay a goal the save had done before it came (guideClaim)", function()
 			local save = owned()
 			save.workers.Jo = { level = 1 }

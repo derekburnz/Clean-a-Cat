@@ -281,6 +281,15 @@ GuideRules.PATH = table.freeze({
 	GARDEN,
 }) :: { Step }
 
+-- (switch toolLevels, issue 2915; docs/design/clean-a-cat/features/reel-progression-check.md) PATH's "more of the
+-- same" goal after the Wood Counter opens a new tool level in its place: "Wash 5 cats" becomes "Upgrade the Brush"
+-- (the Brush's level 2, the Pro Brush in ToolRules). Swapped in place, so no saved `at` moves; a save already
+-- holding the Pro Brush gets the step done at the next settle, or Claim with guideClaim.
+GuideRules.LEVELS_FLAG = "toolLevels" -- ToolRules.LEVELS_FLAG
+GuideRules.LEVEL_SWAPS = table.freeze({
+	wash5 = step("brush2", "Upgrade the Brush", 1, 25, "ShopToolProBrush", nil, "toolsBoard", "toolLevels"),
+}) :: { [string]: Step }
+
 -- The longest list, for the loops that walk past skipped steps.
 local LONGEST = math.max(#GuideRules.STEPS, #GuideRules.PATH)
 
@@ -361,8 +370,9 @@ function GuideRules.moreGoal(k: number, small: boolean?): number
 end
 
 -- The step at `at`: one of STEPS, or past them the "Wash N cats" for that round. Nil for a number that is no step.
--- `small` is whether guideSmall is on: the same step with its smaller goal and pay.
-function GuideRules.stepAt(at: unknown, small: boolean?): Step?
+-- `small` is whether guideSmall is on: the same step with its smaller goal and pay. `levels` is whether toolLevels is
+-- on: PATH's LEVEL_SWAPS stand in for their steps.
+function GuideRules.stepAt(at: unknown, small: boolean?, levels: boolean?): Step?
 	if type(at) ~= "number" or at ~= at or at % 1 ~= 0 or at < 1 or at > MAX_AT then
 		return nil
 	end
@@ -374,7 +384,8 @@ function GuideRules.stepAt(at: unknown, small: boolean?): Step?
 	end
 	local fixed = list[place]
 	if fixed then
-		return fixed
+		local swap = if levels and list == GuideRules.PATH then GuideRules.LEVEL_SWAPS[fixed.id] else nil
+		return swap or fixed
 	end
 	local goal = GuideRules.moreGoal(place - #list, small)
 	return {
@@ -436,6 +447,7 @@ function GuideRules.state(owned: Owned): State
 	local out: State = {
 		hireJo = jo ~= nil,
 		sponge2 = owned.tools.BubbleSoap == true,
+		brush2 = owned.tools.ProBrush == true, -- (toolLevels) the Brush's level 2
 		crate1 = #owned.pets > 0,
 		petJo = helperPet,
 		joLevel2 = jo ~= nil and jo.level >= 2,
@@ -504,7 +516,8 @@ end
 
 -- Adds one wash's facts to the current step when it counts one of them. True when the count moved.
 function GuideRules.count(guide: Guide, facts: Facts, isOn: IsOn, offered: Offered?): boolean
-	local current = GuideRules.stepAt(guide.at, isOn(GuideRules.SMALL_FLAG))
+	local current =
+		GuideRules.stepAt(guide.at, isOn(GuideRules.SMALL_FLAG), isOn(GuideRules.LEVELS_FLAG))
 	if
 		current == nil
 		or current.counts == nil
@@ -537,8 +550,9 @@ function GuideRules.settle(
 	local done: { Step } = {}
 	local entering = fresh == true
 	local small = isOn(GuideRules.SMALL_FLAG)
+	local levels = isOn(GuideRules.LEVELS_FLAG)
 	for _ = 1, LONGEST + 8 do
-		local current = GuideRules.stepAt(guide.at, small)
+		local current = GuideRules.stepAt(guide.at, small, levels)
 		if current == nil then
 			guide.at, guide.count = 1, 0
 			break
@@ -576,8 +590,9 @@ GuideRules.READY_ATTRIBUTE = "GuideReady" -- Player attribute: true while the cu
 -- its Claim.
 function GuideRules.ready(guide: Guide, state: State, isOn: IsOn, offered: Offered?): boolean
 	local small = isOn(GuideRules.SMALL_FLAG)
+	local levels = isOn(GuideRules.LEVELS_FLAG)
 	for _ = 1, LONGEST + 8 do
-		local current = GuideRules.stepAt(guide.at, small)
+		local current = GuideRules.stepAt(guide.at, small, levels)
 		if current == nil then
 			guide.at, guide.count = 1, 0
 			return false
@@ -599,7 +614,7 @@ function GuideRules.claim(guide: Guide, state: State, isOn: IsOn, offered: Offer
 	if not GuideRules.ready(guide, state, isOn, offered) then
 		return nil
 	end
-	local done = GuideRules.stepAt(guide.at, isOn(GuideRules.SMALL_FLAG))
+	local done = GuideRules.stepAt(guide.at, isOn(GuideRules.SMALL_FLAG), isOn(GuideRules.LEVELS_FLAG))
 	guide.at += 1
 	guide.count = 0
 	return done

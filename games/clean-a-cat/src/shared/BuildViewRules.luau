@@ -291,7 +291,8 @@ function BuildViewRules.buildIcon(id: string): string
 end
 
 function BuildViewRules.toolIcon(id: string): string
-	return `ShopTool{id}`
+	local tool = ToolRules.TOOLS[id]
+	return (if tool then tool.icon else nil) or `ShopTool{id}` -- (toolLevels) a level's own picture
 end
 
 -- (buildTrack, issue 1957) What a row whose build is ready but not tapped yet says. The same words as the pill, so
@@ -682,14 +683,20 @@ function BuildViewRules.upgrades(
 		return out
 	end
 	local bitsOn = isOn(BuildViewRules.BITS_FLAG)
-	for _, id in ToolRules.offered(isOn) do
+	-- (switch toolLevels, issue 2915) with the levels, one row a hand tool: its next level, or its top level, Yours
+	local levels = isOn(ToolRules.LEVELS_FLAG)
+	for _, id in ToolRules.rows(isOn, owns) do
 		local tool = ToolRules.TOOLS[id]
 		local mine = owns(id)
+		local level = if levels then tool.level else nil
 		table.insert(out, {
 			kind = "tool",
 			id = id,
 			name = tool.name,
-			say = if mine then "Yours" else `{tool.price} coins`,
+			say = if mine and level then `Level {level} · Yours`
+				elseif mine then "Yours"
+				elseif level then `Level {level} · {tool.price} coins`
+				else `{tool.price} coins`,
 			state = if mine then "done" else "buy",
 			action = if mine then nil else "Buy",
 			icon = BuildViewRules.toolIcon(id),

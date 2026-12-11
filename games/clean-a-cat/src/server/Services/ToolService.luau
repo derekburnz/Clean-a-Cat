@@ -28,6 +28,27 @@ local function showOwned(player: Player, tools: { [string]: boolean })
 	for _, id in ToolRules.IDS do
 		player:SetAttribute(ToolRules.ATTRIBUTE_PREFIX .. id, if tools[id] then true else nil)
 	end
+	-- (switch toolLevels, issue 2915) each hand tool's level, 1 to 3, for the tool model's look (issue 2916); none
+	-- while the switch is off
+	local levels = LiveFlags.isOn(ToolRules.LEVELS_FLAG)
+	local function owns(id: string): boolean
+		return tools[id] == true
+	end
+	for _, kind in ToolRules.KINDS do
+		player:SetAttribute(
+			ToolRules.LEVEL_ATTRIBUTE_PREFIX .. kind,
+			if levels then ToolRules.level(kind, owns, LiveFlags.isOn) else nil
+		)
+	end
+end
+
+local function showAll()
+	for _, player in Players:GetPlayers() do
+		local save = DataService.get(player)
+		if save then
+			showOwned(player, save.tools)
+		end
+	end
 end
 
 local function nearBoard(player: Player): boolean
@@ -46,6 +67,7 @@ local function inReach(player: Player): boolean
 end
 
 local function onBuy(player: Player, rawId: unknown)
+	-- (toolLevels) canBuy below also checks the order: level 3 needs level 2
 	if not LiveFlags.isOn(FLAG) then
 		return
 	end
@@ -108,6 +130,8 @@ function ToolService.Start()
 		showOwned(player, save.tools)
 		showBow(player, save)
 	end)
+	-- (toolLevels) the levels come and go with the switch
+	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. ToolRules.LEVELS_FLAG):Connect(showAll)
 	-- Saves that loaded before this service started.
 	for _, player in Players:GetPlayers() do
 		local save = DataService.get(player)

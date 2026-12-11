@@ -68,9 +68,13 @@ return function()
 			return false
 		end
 
+		local function noLevels(flag: string): boolean
+			return flag ~= ToolRules.LEVELS_FLAG
+		end
+
 		it("is offered only with its switch on", function()
 			expect(table.concat(ToolRules.offered(off), ",")).to.equal("BubbleSoap")
-			expect(table.concat(ToolRules.offered(on), ",")).to.equal("BubbleSoap,ProBrush")
+			expect(table.concat(ToolRules.offered(noLevels), ",")).to.equal("BubbleSoap,ProBrush")
 		end)
 
 		it("cuts the strokes only when owned and switched on", function()
@@ -79,6 +83,110 @@ return function()
 			expect(ToolRules.brushStrokes(3, ownsAll, on)).to.equal(
 				ToolRules.TOOLS.ProBrush.brushStrokes
 			)
+		end)
+	end)
+
+	-- Issue 2915 (switch toolLevels): every hand tool gets a level 2 and 3, in order, each about 15% quicker.
+	describe("ToolRules levels (toolLevels, issue 2915)", function()
+		local LEVELS = ToolRules.LEVELS_FLAG
+		local function levelsOnly(flag: string): boolean
+			return flag == LEVELS
+		end
+		local function off(_flag: string): boolean
+			return false
+		end
+		local function owning(list: { string }): (id: string) -> boolean
+			return function(id: string): boolean
+				return table.find(list, id) ~= nil
+			end
+		end
+
+		it("prices the levels as tuning.md section 6", function()
+			local function price(kind: string, level: number): number
+				return ToolRules.TOOLS[ToolRules.idAt(kind, level) :: string].price
+			end
+			expect(price("Sponge", 2)).to.equal(30)
+			expect(price("Sponge", 3)).to.equal(250)
+			expect(price("Brush", 2)).to.equal(120)
+			expect(price("Brush", 3)).to.equal(600)
+			expect(price("Shower", 2)).to.equal(250)
+			expect(price("Shower", 3)).to.equal(1200)
+			expect(price("Clipper", 2)).to.equal(400)
+			expect(price("Clipper", 3)).to.equal(1500)
+			expect(ToolRules.idAt("Sponge", 2)).to.equal("BubbleSoap")
+			expect(ToolRules.idAt("Brush", 2)).to.equal("ProBrush")
+			for _, id in ToolRules.IDS do
+				local tool = ToolRules.TOOLS[id]
+				expect(table.find(ToolRules.KINDS, tool.kind :: string) ~= nil).to.equal(true)
+				if tool.level == 3 then
+					expect(tool.needs).to.equal(ToolRules.idAt(tool.kind :: string, 2))
+				end
+			end
+		end)
+
+		it("changes nothing with the switch off", function()
+			expect(table.concat(ToolRules.offered(off), ",")).to.equal("BubbleSoap")
+			expect(table.concat(ToolRules.shelves(off), ",")).to.equal("BubbleSoap,ProBrush")
+			local all = owning(ToolRules.IDS)
+			expect(ToolRules.level("Shower", all, off)).to.equal(1)
+			expect(ToolRules.times("rinseTimes", all, off)).to.equal(1)
+			expect(ToolRules.times("clawTimes", all, off)).to.equal(1)
+			expect(ToolRules.spongeRadius(0.9, all, off)).to.equal(ToolRules.TOOLS.BubbleSoap.spongeRadius)
+			expect(ToolRules.brushStrokes(3, all, off)).to.equal(3)
+		end)
+
+		it("sells level 3 only after level 2, and the Pro Brush with the levels", function()
+			local w: ToolRules.Wallet = { coins = 10000, tools = {} }
+			local ok, why = ToolRules.canBuy(w, "BrushL3")
+			expect(ok).to.equal(false)
+			expect(why).to.equal("Needs Pro Brush first")
+			expect(ToolRules.buy(w, "ShowerL3")).to.equal(0)
+			expect(ToolRules.buy(w, "ShowerL2")).to.equal(250)
+			expect(ToolRules.buy(w, "ShowerL3")).to.equal(1200)
+			expect(w.coins).to.equal(10000 - 1450)
+			expect(table.find(ToolRules.offered(levelsOnly), "ProBrush") ~= nil).to.equal(true)
+		end)
+
+		it("keeps an old save's Bubble Soap and Pro Brush as level 2", function()
+			local old = owning({ "BubbleSoap", "ProBrush" })
+			expect(ToolRules.level("Sponge", old, levelsOnly)).to.equal(2)
+			expect(ToolRules.level("Brush", old, levelsOnly)).to.equal(2)
+			expect(ToolRules.level("Shower", old, levelsOnly)).to.equal(1)
+			expect(table.concat(ToolRules.rows(levelsOnly, old), ",")).to.equal(
+				"SpongeL3,BrushL3,ShowerL2,ClipperL2"
+			)
+		end)
+
+		it("shows one shelf a kind: the next level, then the top one", function()
+			expect(table.concat(ToolRules.shelves(levelsOnly), ",")).to.equal(
+				table.concat(ToolRules.KINDS, ",")
+			)
+			local none = owning({})
+			expect(table.concat(ToolRules.rows(levelsOnly, none), ",")).to.equal(
+				"BubbleSoap,ProBrush,ShowerL2,ClipperL2"
+			)
+			local top = owning({ "ClipperL2", "ClipperL3" })
+			expect(ToolRules.onShelf("Clipper", levelsOnly, top)).to.equal("ClipperL3")
+			expect(ToolRules.onShelf("BubbleSoap", off, none)).to.equal("BubbleSoap")
+			expect(ToolRules.onShelf("ProBrush", off, none)).to.equal(nil)
+		end)
+
+		it("makes each level about 15% quicker at its step", function()
+			local quick = 1 / (1 - ToolRules.LEVEL_SPEED)
+			local two = owning({ "ShowerL2", "ClipperL2" })
+			local three = owning({ "ShowerL2", "ShowerL3", "ClipperL2", "ClipperL3" })
+			expect(math.abs(ToolRules.times("rinseTimes", two, levelsOnly) - quick) < 1e-9).to.equal(true)
+			expect(math.abs(ToolRules.times("clawTimes", three, levelsOnly) - quick * quick) < 1e-9).to.equal(
+				true
+			)
+			-- the Super Brush takes fewer strokes than the Pro Brush at the washPace brushing (8)
+			local pro = ToolRules.brushStrokes(8, owning({ "ProBrush" }), levelsOnly)
+			local super = ToolRules.brushStrokes(8, owning({ "ProBrush", "BrushL3" }), levelsOnly)
+			expect(super < pro).to.equal(true)
+			-- the Super Sponge scrubs wider than Bubble Soap
+			local soap = ToolRules.spongeRadius(0.9, owning({ "BubbleSoap" }), levelsOnly)
+			local sponge = ToolRules.spongeRadius(0.9, owning({ "BubbleSoap", "SpongeL3" }), levelsOnly)
+			expect(sponge > soap).to.equal(true)
 		end)
 	end)
 end
