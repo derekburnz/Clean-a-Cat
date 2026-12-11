@@ -38,10 +38,11 @@ for f in $fbx; do
 import json,os,re,sys
 d=json.load(sys.stdin); o=d['objects']; b=json.loads(os.environ['QA_WAS'] or '{}')
 def counts(errs):
-    # an error's text without its numbers, and its last number (the pair or face count)
+    # an error's text with only its last number (the pair or face count) taken out, part names kept whole, and that
+    # number
     out={}
     for e in errs:
-        k=re.sub(r'[0-9]+(\\.[0-9]+)?','#',e); n=float(([0]+re.findall(r'[0-9]+(?:\\.[0-9]+)?',e))[-1])
+        k=re.sub(r'[0-9]+(\\.[0-9]+)?(?=[^0-9]*\$)','#',e); n=float(([0]+re.findall(r'[0-9]+(?:\\.[0-9]+)?',e))[-1])
         out[k]=max(out.get(k,0),n)
     return out
 now,old=counts(d['errors']),counts(b.get('errors',[]))
