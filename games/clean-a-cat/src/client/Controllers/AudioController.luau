@@ -273,6 +273,12 @@ function AudioController.Start()
 	MusicZone.start(Audio, function(): boolean
 		return LiveFlags.isOn(MusicZone.FLAG)
 	end)
+	-- issue 2891: two soft carols join the spa songs in the holiday season (switch xmasSpaMusic)
+	local SpaXmas =
+		require(script.Parent.Parent:WaitForChild("Audio"):WaitForChild("SpaXmas")) :: any
+	SpaXmas.start(Audio, function(): boolean
+		return LiveFlags.isOn(SpaXmas.FLAG)
+	end)
 	-- required here, not at the top, to stay clear of the 200 local limit and of UI load order
 	local UiSounds =
 		require(script.Parent.Parent:WaitForChild("Audio"):WaitForChild("UiSounds")) :: any
