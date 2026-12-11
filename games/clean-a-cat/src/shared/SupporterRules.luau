@@ -174,6 +174,38 @@ function SupporterRules.footText(place: number?, supported: boolean, hidden: boo
 	return "You"
 end
 
+-- (issue 2885, switch boardLook) The clean look's foot, as footText with "You: #3" for a place.
+function SupporterRules.footShort(place: number?, supported: boolean, hidden: boolean): string
+	if not hidden and place ~= nil then
+		return `You: #{place}`
+	end
+	return SupporterRules.footText(place, supported, hidden)
+end
+
+-- (issue 2885) Which row is the player's own: the row at their place whose name is theirs, else the only row at
+-- their place (names can change between reads). Nil while hidden or off the board. No user id reaches devices for
+-- this board, so place and name are all there is.
+function SupporterRules.mineIndex(
+	rows: { Row },
+	place: number?,
+	name: string,
+	hidden: boolean
+): number?
+	if hidden or place == nil then
+		return nil
+	end
+	local atPlace: { number } = {}
+	for i, row in rows do
+		if row.place == place then
+			if row.name == name then
+				return i
+			end
+			table.insert(atPlace, i)
+		end
+	end
+	return if #atPlace == 1 then atPlace[1] else nil
+end
+
 -- 1 -> "1st", 2 -> "2nd", 11 -> "11th", 23 -> "23rd".
 function SupporterRules.ordinal(n: number): string
 	local tens = n % 100

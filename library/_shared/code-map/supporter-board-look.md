@@ -1,0 +1,1 @@
+- Top Supporters clean look (boardLook, issue 2885): `client/Controllers/SupporterBoardController.luau` draws rows with `client/UI/BoardScreen.luau` cleanRow; own row and foot from `shared/SupporterRules.luau` (mineIndex, footShort); gate scene `tools/cloudcheck/uigate-scenes/SupporterRowsClean.luau`.
