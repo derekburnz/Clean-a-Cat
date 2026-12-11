@@ -1,22 +1,26 @@
 # Clean a Cat
 
-A Roblox game built by a small team with Claude agents. This repo is the source of truth for the game's code, assets and docs.
+A Roblox game built by a small team with Claude agents. This repo is the source of truth for the game's code, assets, docs and the team's working library.
 
-- **Rules for every agent:** `CLAUDE.md`.
+Every merge to `main` publishes to the dev copy of the game. Live gets a build only on the owner's word; live is version 93 (2026-12-11).
+
+## Start here
+- **Every agent:** `CLAUDE.md` (studio rules), then `AGENTS.md`, which routes each issue by its label to one area folder in `library/`.
+- **Before a PR or a review:** `library/vault/checks.md` (the recurring-issue checks) and the owner's preferences in `library/vault/preferences/`.
 - **Setting up a PC, GitHub and the Roblox key:** `docs/setup-guide.md`.
-- **The design:** `docs/design/clean-a-cat/gdd.md`.
-- **Decisions and why:** `docs/decisions.md`.
+- **The design:** `docs/design/clean-a-cat/gdd.md`. **Decisions and why:** `docs/decisions.md`.
 
 ## Layout
 | Path | Holds |
 |---|---|
-| `games/clean-a-cat/` | The Rojo project: `src/server`, `src/client`, `src/shared`, the check gate (`check.sh`, `check.ps1`) and the Open Cloud scripts |
-| `.claude/agents/` | Nine role definitions (designer, engineer, reviewer, QA, UI, art, VFX, sound, growth) |
-| `.claude/skills/` | The know-how each role reads before a task. Third-party skills keep their licences: see `.claude/skills/THIRD_PARTY.md` |
-| `.github/workflows/` | `check` (the gate on every pull request), `publish`, `restart-servers`, `flags` (live switches) |
-| `.github/ISSUE_TEMPLATE/` | The Task and Claim work forms. Labels are listed in `.github/labels.json` |
-| `docs/` | Design, decisions, setup guide |
-| `assets/clean-a-cat/` | Blender sources, exports, audio and UI mockups, added as the game grows |
+| `games/clean-a-cat/` | The Rojo project: `src/server`, `src/client`, `src/shared`, the check gate (`check.sh`, `check.ps1`), `tools/` (prepush, claim, Open Cloud scripts) |
+| `assets/clean-a-cat/` | Blender sources, exports, Rojo model files, animation, effects, audio and UI mockups |
+| `docs/` | Design, decisions, reviews, playtests, growth, setup guide, devlog |
+| `library/` | Area guides (`areas/`), shared rules (`_shared/rules.md`), templates, the vault (`vault/`) and a copy of the Claude project's memory (`memory/`) |
+| `.claude/skills/` | Know-how each task reads; about 22 are listed to every thread, the rest load by name. Third-party skills keep their licences: `.claude/skills/THIRD_PARTY.md` |
+| `.claude/agents/` | Helper roles a thread may start |
+| `.github/workflows/` | `check` (quick set on every PR and main push, full set nightly or by hand), `nightly` (dev server check), `publish`, `flags` (live switches), `restart-servers`, store, badge and upload jobs |
+| `.github/ISSUE_TEMPLATE/` | Task, Bug, Research and Claim work forms. Labels in `.github/labels.json` |
 
-## Library
-The team's working library (area guides, rules, templates, playbooks and the memory copy) is in `library/`, with the entry guide `AGENTS.md` in the repo root. It was the repo derekburnz/Clean-a-Cat-Library until 2026-12-08. A change only there (or in `docs/`) is documents only: CI skips the game checks and no dev publish runs.
+## Checks
+`bash games/clean-a-cat/tools/prepush.sh` runs what a PR runs (the quick set: Rojo, luau-lsp, Selene, StyLua, unit tests, rule checks). `--full` adds the map check, line checks and UI gate, which run every night on main. A live publish needs a full pass on the exact commit (artifact `full-check-passed-<sha>`). A change only in `docs/`, `library/`, `.claude/` or root `*.md` is documents only: CI skips the game checks and no dev publish runs.
