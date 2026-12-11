@@ -57,6 +57,20 @@ How a skill reaches a thread:
 | `roblox-analytics-liveops` | AnalyticsService API, live configs, events | growth, gameplay | listed |
 | `roblox-community-ops` | Player feedback, reports, update notes | growth | name-only |
 
+## Account plugins (installed on Derek's account, not in this repo)
+
+Their skills show to every thread as `plugin:skill`. Three share a name with ours (`roblox-performance`, `roblox-testing`, `roblox-ui`): when a guide or issue names a bare skill, it means ours in `.claude/skills/`. What was worth taking from them is already in our skills (issue 2920); use the plugin skill only where this table says so.
+
+| Plugin skill | Use or skip |
+|---|---|
+| `roblox-dev:roblox-datastores` | Use as extra reading for a separate DataStore (feedback, events, watch lists), not the profile, which is ProfileStore in `DataService.luau` |
+| `roblox-dev:luau-strict-typing` | Use when CI's luau-lsp gives a strict type error you cannot read (narrowing `Instance?`, forward declared functions, typed tables) |
+| `roblox-dev:roblox-security`, `roblox-dev:roblox-performance`, `roblox-dev:roblox-testing`, `roblox-dev:roblox-ui`, `roblox-dev:review`, agent `roblox-dev:roblox-reviewer` | Skip: ours cover them (`remote-security-checklist`, `code-review-checklist`, our `roblox-performance`, `roblox-testing`, `ui-review`, `roblox-gui`). Review-QA uses `code-review-checklist`, never the plugin review |
+| `roblox-dev:new-system`, `roblox-dev:roblox-architecture`, `roblox-dev:setup` | Never: they lay code out in `Systems/` and `Types.luau`, add Wally and make their own remotes, which clashes with `NetService`, `Remotes.luau` and `luau-conventions` |
+| `obsidian:obsidian-markdown` | Use when writing or changing `library/vault/` pages: properties (front matter), tags, callouts. Keep plain markdown links to `.md` paths, not wikilinks in double square brackets, so GitHub shows them and `links.py` checks them |
+| `obsidian:obsidian-bases` | Only if Derek asks for a table view of the vault in Obsidian (a `.base` file reading page properties) |
+| `obsidian:json-canvas`, `obsidian:obsidian-cli`, `obsidian:obsidian-headless`, `obsidian:defuddle`, `obsidian:knap` | Skip: they need the Obsidian app, Obsidian Sync or extra CLIs; the vault is read from git |
+
 ## Look issues
 Model and store-art: the Blender package (`blender-core`, `blender-asset-qa`, `blender-game-optimization`, `blender-retopology-uv`, `blender-export-pipelines`, `blender-to-roblox`) plus `asset-pipeline`. UI: `ui-review`, `roblox-gui`, `roblox-ui-genre-studs`, plus `blender-core`, `blender-asset-qa` for icons and portraits. Vfx and animation: `animation-vfx`, `roblox-mobile-playtest`, plus `blender-core` for rigs. Design of a look: `concept-visuals`, `ui-review`. The rule: `rules.md` section 8.
 
