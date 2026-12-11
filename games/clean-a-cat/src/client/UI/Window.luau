@@ -425,7 +425,12 @@ local function stretch(w: Window, room: number, exact: boolean?): boolean
 		end
 		list:SetAttribute(GROWN_BY, grownBy(list) + grow)
 		list:SetAttribute(GROWN_TO, size.Y.Offset + grow)
-	elseif LiveFlags.isOn(Window.FIRST_FLAG) and list.AbsoluteSize.Y > 0 and size.Y.Offset > 0 then
+	elseif
+		LiveFlags.isOn(Window.FIRST_FLAG)
+		and list.AbsoluteSize.Y > 0
+		and size.Y.Offset > 0
+		and list:FindFirstChildWhichIsA("UIGridStyleLayout") ~= nil -- rows laid out in it, not one frame around all
+	then
 		-- (tabRowFirst) an edge that lands on a row's bottom cuts off just its outline, drawn outside its box (the Pets
 		-- cards once that window grew to its Looks tab's height): it goes past the row's outline when the room allows,
 		-- else stops short so the row is plainly cut and scrolls
@@ -682,8 +687,9 @@ local function keepOnScreen(w: Window)
 				then
 					-- (tabRowFirst, issue 2868) the window's own later pass once it has settled (a tab of its own
 					-- tapped: Upgrade's Decor, a Quests page): it keeps the top edge it settled at and hangs from it, and
-					-- its list grows to the tallest it was this open, so the first tap no longer drops the row
-					tallTop = held.anchor
+					-- its list grows to the tallest it was this open, so the first tap no longer drops the row. Where it
+					-- was placed, not the edge it aimed for: a card raised to fit (the CatPass on an A06) stays raised
+					tallTop = held.top
 					fromTab = true
 				else
 					tallTop = placedTop[tallName]
