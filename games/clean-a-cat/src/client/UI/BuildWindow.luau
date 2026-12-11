@@ -233,6 +233,7 @@ local PRICE_FLAG = "buildPrice"
 -- the spa tier bar is the list's first entry and scrolls with it, and with the tabs the list is as tall as the room on
 -- every tab, so the window keeps one height and its tab row never moves under the finger.
 local PHONE_FIT_FLAG = "buildPhoneFit"
+local FIRST_FLAG = "tabRowFirst" -- (issue 2868) every tab of the window grows alike (windowBig)
 local PHONE_FIT_ROOM = 22 -- (buildPhoneFit) design px kept on a short screen: the X stands on the band (windowFit)
 local PRICE_COIN = 26
 local PRICE_HIGH = 64 -- design px: room for the word and the coin line
@@ -1326,6 +1327,13 @@ function redraw()
 	p.scroller.Position = UDim2.fromOffset(0, tabsHigh + pinHigh)
 	p.scroller.Size = UDim2.new(1, 0, 0, shown + EDGE_ROOM * 2)
 	p.scroller.CanvasSize = UDim2.fromOffset(0, total + EDGE_ROOM * 2)
+	-- (tabRowFirst, issue 2868) windowBig grew the list only on a tab with rows out of sight, so on a tablet the window
+	-- was 72 px taller on Buildings than on Decor and moved on the first tap: every tab says the room is its tallest
+	-- tab's, so each grows alike to the room left
+	p.scroller:SetAttribute(
+		Window.TALLEST_ATTR,
+		if phoneFit and tabbed and LiveFlags.isOn(FIRST_FLAG) then screen.Y else nil
+	)
 	p.scroller.ScrollingEnabled = total > shown
 	local at = litAt
 	if at ~= nil then

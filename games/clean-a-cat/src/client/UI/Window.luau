@@ -99,6 +99,12 @@ Window.WIDE_FLAG = "tabRowWide"
 -- Switch tabRowCalm (issue 2860, QA round 4): a heading resize while the window is being placed does not place it
 -- again inside itself (WindowTabs keeps a red "!" from widening its pill, the other half of the switch).
 Window.CALM_FLAG = "tabRowCalm"
+-- Switch tabRowFirst (issue 2868, QA round 5): a window's own pass after it settled keeps its top edge (see SETTLE).
+Window.FIRST_FLAG = "tabRowFirst"
+local SETTLE = 0.6 -- (tabRowFirst) seconds after a window takes its group's place that its own passes still settle
+local GROWN_BY = "GrownBy" -- (tabRowFirst) a list's attributes: design px windowBig grew it by, and to what height
+local GROWN_TO = "GrownTo"
+local OUTLINE_ROOM = 4 -- (tabRowFirst) design px a grown list's edge keeps from a row's bottom (the row's outline)
 Window.TALLEST_ATTR = "TallestTab" -- (tabRowStill) a ScrollingFrame's attribute: its tallest tab's rows, design px
 -- Switch tapOutClose (issue 2533, Derek: "make it close if someone clicks somewhere outside of the menu not just the X
 -- as good qol improvements"; it replaces the old rule that only the X closes a window): a tap on the dim around a
@@ -148,6 +154,7 @@ local groupPlace: {
 		name: string?,
 		anchor: number?,
 		fromTab: boolean?,
+		since: number?,
 	},
 } =
 	{}
@@ -298,6 +305,11 @@ end
 -- for it and its band shows the coins. One window at most is open, so one at most holds this.
 local covering: Window? = nil
 local coveringTucked = false
+-- (tabRowFirst, issue 2868) each window's card height when windowRoom last trimmed a list in it: a trim that left the
+-- card as tall (the CatPass reward track, which its window draws again at once) is not tried again, and the window is
+-- placed instead. Before, every pass trimmed and returned, the window was never placed, its X stood over the coin pill
+-- and the pill never stepped away (an A06 and a notch phone opening the CatPass just after Quests)
+local squeezedAt: { [Window]: number } = {}
 
 -- Shows or hides `w`'s own coin chip: the HUD's number, in the title band left of the X. With no room beside the
 -- title it stays hidden (the pill still steps away).
@@ -354,10 +366,19 @@ local function squeeze(w: Window, need: number): boolean
 	return true
 end
 
+-- (tabRowFirst) design px windowBig grew `list` by since its window last drew it (its redraw sets another height)
+local function grownBy(list: ScrollingFrame): number
+	local by = list:GetAttribute(GROWN_BY)
+	if type(by) == "number" and list:GetAttribute(GROWN_TO) == list.Size.Y.Offset then
+		return by
+	end
+	return 0
+end
+
 -- (windowBig) Grows the list in `w`'s body with the most rows out of sight (a ScrollingFrame with a set height) by
 -- up to `room` design px, never past its last row. False when no list has rows out of sight. The window's own redraw
 -- sets the list's height again, and this runs again after it.
-local function stretch(w: Window, room: number): boolean
+local function stretch(w: Window, room: number, exact: boolean?): boolean
 	local scale = w.scale.Scale
 	local best: ScrollingFrame? = nil
 	local bestHidden = 1
@@ -396,7 +417,41 @@ local function stretch(w: Window, room: number): boolean
 	end
 	local size = list.Size
 	local grow = math.floor(math.min(room, bestHidden))
-	if grow < 2 then
+	if exact and type(list:GetAttribute(Window.TALLEST_ATTR)) == "number" then
+		-- (tabRowFirst) to the room exactly: whole px and a 2 px least step left each way in reach a different height
+		grow = math.min(room, bestHidden)
+		if grow < 0.05 then
+			return false
+		end
+		list:SetAttribute(GROWN_BY, grownBy(list) + grow)
+		list:SetAttribute(GROWN_TO, size.Y.Offset + grow)
+	elseif
+		LiveFlags.isOn(Window.FIRST_FLAG)
+		and list.AbsoluteSize.Y > 0
+		and size.Y.Offset > 0
+		and list:FindFirstChildWhichIsA("UIGridStyleLayout") ~= nil -- rows laid out in it, not one frame around all
+	then
+		-- (tabRowFirst) an edge that lands on a row's bottom cuts off just its outline, drawn outside its box (the Pets
+		-- cards once that window grew to its Looks tab's height): it goes past the row's outline when the room allows,
+		-- else stops short so the row is plainly cut and scrolls
+		local per = size.Y.Offset / list.AbsoluteSize.Y -- design px per screen px in the list
+		local origin = list.AbsolutePosition.Y
+		for _, child in list:GetChildren() do
+			if child:IsA("GuiObject") and child.Visible then
+				local rowBottom = (child.AbsolutePosition.Y + child.AbsoluteSize.Y - origin) * per
+				local edge = size.Y.Offset + grow
+				if rowBottom > edge - OUTLINE_ROOM and rowBottom < edge + OUTLINE_ROOM then
+					local past = math.ceil(rowBottom + OUTLINE_ROOM - size.Y.Offset)
+					grow = if past <= room
+						then past
+						else math.floor(rowBottom - 2 * OUTLINE_ROOM - size.Y.Offset)
+				end
+			end
+		end
+		if grow < 2 then
+			return false
+		end
+	elseif grow < 2 then
 		return false
 	end
 	list.Size = UDim2.new(size.X.Scale, size.X.Offset, 0, size.Y.Offset + grow)
@@ -422,6 +477,47 @@ local function stretch(w: Window, room: number): boolean
 			parent = box.Parent
 		end
 	end
+	return true
+end
+
+-- (tabRowFirst) The shown list in `w`'s body that says its tallest tab's height (Window.TALLEST_ATTR), or nil.
+local function tallestList(w: Window): ScrollingFrame?
+	for _, item in w.body:GetDescendants() do
+		if item:IsA("ScrollingFrame") then
+			local list = item :: ScrollingFrame
+			if
+				list.Visible
+				and list.Size.Y.Scale == 0
+				and type(list:GetAttribute(Window.TALLEST_ATTR)) == "number"
+			then
+				return list
+			end
+		end
+	end
+	return nil
+end
+
+-- (tabRowFirst, issue 2868) Takes design px off that list: up to `need`, no more than windowBig grew it by, and at
+-- least `must` (what its card runs past the room now, at the scale it has), never under ROOM_MIN. False when there is
+-- none or nothing to take. A list grown while the window still slid in (a smaller scale for a moment) ran past the room
+-- once it settled, and the window shrank instead: its tab row moved 9 px (Build on a Fire 7); and a window that drew
+-- its list to the room itself (Build) reached the bottom on the first open but not after a tab tap.
+local function trimTallest(w: Window, need: number, must: number): boolean
+	local list = tallestList(w)
+	if list == nil then
+		return false
+	end
+	local by = grownBy(list)
+	local trim = math.min(math.max(math.min(need, by), must), list.Size.Y.Offset - ROOM_MIN)
+	if trim < 0.05 then
+		return false
+	end
+	by = math.max(0, by - trim)
+	local size = list.Size
+	local high = size.Y.Offset - trim
+	list:SetAttribute(GROWN_BY, by)
+	list:SetAttribute(GROWN_TO, high)
+	list.Size = UDim2.new(size.X.Scale, size.X.Offset, 0, high)
 	return true
 end
 
@@ -479,6 +575,9 @@ end
 local function keepOnScreen(w: Window)
 	local want = asked[w.card]
 	local camera = Workspace.CurrentCamera
+	if not w.layer.Visible then
+		squeezedAt[w] = nil -- (tabRowFirst) a window that opens again may trim again
+	end
 	if want == nil or camera == nil or w.scale.Scale <= 0 then
 		return
 	end
@@ -546,6 +645,7 @@ local function keepOnScreen(w: Window)
 	local anchor: number?, anchorFromTab = nil, false -- (tabRowStill) the top edge this window hangs from, and why
 	local hung = false -- (tabRowStill) kept at a tab's top edge even past the bottom, for windowRoom to trim
 	local placedIn: string? = nil -- (tabRowStill) the group this pass placed the window in
+	local heldScale: number? = nil -- (tabRowFirst) the group's scale this window hangs at, from a tab or its own place
 	if fitOn then
 		cover = w.layer.Visible and Window.cover ~= nil
 		local groupFn = Window.groupOf
@@ -577,6 +677,20 @@ local function keepOnScreen(w: Window)
 				elseif held and fresh and held.fromTab and held.anchor then
 					tallTop = held.anchor
 					fromTab = true
+				elseif
+					held
+					and fresh
+					and held.anchor
+					and held.since
+					and os.clock() - held.since >= SETTLE
+					and LiveFlags.isOn(Window.FIRST_FLAG)
+				then
+					-- (tabRowFirst, issue 2868) the window's own later pass once it has settled (a tab of its own
+					-- tapped: Upgrade's Decor, a Quests page): it keeps the top edge it settled at and hangs from it, and
+					-- its list grows to the tallest it was this open, so the first tap no longer drops the row. Where it
+					-- was placed, not the edge it aimed for: a card raised to fit (the CatPass on an A06) stays raised
+					tallTop = held.top
+					fromTab = true
 				else
 					tallTop = placedTop[tallName]
 					if tallName == w.layer.Name or tallTop == nil then
@@ -599,6 +713,20 @@ local function keepOnScreen(w: Window)
 					end
 				end
 				anchor, anchorFromTab = tallTop, fromTab
+				if (fromTab or hangSelf) and LiveFlags.isOn(Window.FIRST_FLAG) then
+					-- (tabRowFirst, issue 2868) a card hung from a top edge has its X tucked in where it has no room above:
+					-- it keeps the group's scale while the card alone fits the room, as the X's overhang above it no longer
+					-- counts (a window still sliding in had less room for a moment and shrank for good: 2 % narrower, its
+					-- row 9 px across on a Fire 7)
+					local fits = math.min(want.scale, (bottom - top) / ownH)
+					local keep = if held and fresh then held.scale else want.scale
+					scale = math.min(math.max(scale, fits), keep)
+					cardH = ownH * scale
+					tallH = tallest * scale
+					heldScale = keep
+				elseif fromTab and held then
+					heldScale = held.scale
+				end
 				if fromTab or tallName ~= w.layer.Name or hangSelf then
 					-- this card at that top edge; the X tucks into the card's corner where it has no room above it
 					-- (one hung from a tab's edge and too tall gives its list's last rows up instead, windowRoom below)
@@ -638,6 +766,13 @@ local function keepOnScreen(w: Window)
 				name = w.layer.Name,
 				anchor = anchor,
 				fromTab = anchorFromTab,
+				-- (tabRowFirst) when this window took the group's place, kept through its own later passes
+				since = if held
+						and fresh
+						and held.name == w.layer.Name
+						and held.since
+					then held.since
+					else os.clock(),
 			}
 		elseif group and held and held.keep < 0 then
 			held.keep = os.clock() + GROUP_KEEP
@@ -647,7 +782,16 @@ local function keepOnScreen(w: Window)
 		-- (windowRoom) still past the bottom at the smallest scale: the window's list gives up the rows that do not fit
 		local cardH = (designH - overhangNow) * scale
 		local over = layerTop + layerH / 2 + shift * scale + cardH / 2 - bottom
-		if over > 0.5 and squeeze(w, math.ceil(over / scale)) then
+		local firstOn = LiveFlags.isOn(Window.FIRST_FLAG)
+		local before = squeezedAt[w]
+		local futile = firstOn and before ~= nil and math.abs(before - w.card.AbsoluteSize.Y) < 0.5
+		if over <= 0.5 then
+			squeezedAt[w] = nil
+		end
+		if over > 0.5 and not futile and squeeze(w, math.ceil(over / scale)) then
+			if firstOn then
+				squeezedAt[w] = w.card.AbsoluteSize.Y
+			end
 			return -- the card's new size runs this again
 		end
 		if over > 0.5 and hung then
@@ -680,11 +824,29 @@ local function keepOnScreen(w: Window)
 			-- (tabRowStill) the top edge stays: the card grows down, to the group's tallest tab's bottom at most, and
 			-- no more than it would from its middle (a window still sliding in has less room than it will have)
 			room = math.min(room, math.floor((pinnedBottom - (cardTop + cardH)) / scale))
+			if LiveFlags.isOn(Window.FIRST_FLAG) then
+				-- (tabRowFirst, issue 2868) its top edge stays, so it grows down only: the room below, not twice the
+				-- smaller side (a card hung near the top had none above and could not grow back to the tallest tab)
+				room = math.min(below, pinnedBottom - (cardTop + cardH)) / scale
+			end
 		end
-		if room >= 2 then
+		local exact = LiveFlags.isOn(Window.FIRST_FLAG) and tallestList(w) ~= nil
+		if exact then
+			-- (tabRowFirst, issue 2868) a list that grows to the room on every tab ends BIG_EDGE above the bottom at
+			-- the group's scale, whichever way it got there: trimmed when it ran past (grown at a smaller scale while
+			-- the window slid in, or from its middle on the first open), grown to the room as that scale sees it
+			-- (at the scale the window asks for when it hangs from no tab: one grown while it slid in made it shrink)
+			local s = heldScale or want.scale
+			local past = cardTop + (designH - overhangNow) * s - (bottom - BIG_EDGE)
+			if past > 0.05 and trimTallest(w, past / s, -below / scale) then
+				return -- the card's new size runs this again
+			end
+			room = math.min(room, -past / s)
+		end
+		if room >= 2 or (exact and room > 0.05) then
 			-- no return here: a list in the shorter of two columns can grow without the card growing, and then no
 			-- new size runs this again, so the X, the scale and the coin pill are placed in this pass as well
-			stretch(w, room)
+			stretch(w, room, exact)
 		end
 	end
 	local closeAt = if tucked then UDim2.new(1, -6, 0, 0) else UDim2.new(1, 20, 0, -overhangNow)
