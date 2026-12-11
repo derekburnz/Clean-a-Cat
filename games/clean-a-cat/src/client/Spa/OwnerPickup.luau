@@ -28,11 +28,20 @@
 -- floor in front of them. Their clean cat walks straight to it (they stay seated), curls up in it, and they pick it
 -- up and walk out; a walk that has not arrived after WaitCarrierRules.STUCK_SECONDS puts the cat in it anyway.
 --
+-- (switch helperWait, issue 2893; Derek 2026-12-11: "make sure helpers go to waiting area and sit properly after
+-- their cats are taken by helpers and not just players") A customer whose cat one of the player's helpers takes is
+-- copied and waits the same way (the server says so first, HelperOwner "take"), only where the waiting area is. Such an
+-- owner is kept for that helper: the player's own wash never meets them. When the helper's wash is done and the cat is
+-- carried back (HelperOwner "back"), it curls up in their floor carrier or goes in the one on their arm, and they
+-- walk out happy.
+--
 -- API
 --   OwnerPickup.FLAG
 --   OwnerPickup.expect(place)            the customer at line place `place` is about to hand over their cat
 --   OwnerPickup.meet(cat, kind?) -> bool walks `cat` (the tub cat) to its waiting owner; false when none waits
 --   OwnerPickup.back()                   (switch catBack) the cat taken last was put back: its owner is in the line again
+--   OwnerPickup.helperTake(id, place)    (helperWait) helper `id` takes the customer at line place `place`
+--   OwnerPickup.helperBack(id, seconds, kind?)  (helperWait) helper `id` brings the clean cat back in `seconds`
 --   OwnerPickup.waitingCount() -> number
 --   OwnerPickup.asideAt(start, index) -> CFrame   pure: where the `index`th waiting owner stands, from their spot
 local CollectionService = game:GetService("CollectionService")
@@ -61,6 +70,7 @@ local FlatFigures = require(script.Parent:WaitForChild("FlatFigures"))
 local OwnerPickup = {}
 
 OwnerPickup.FLAG = "ownerPickup"
+OwnerPickup.HELPER_FLAG = "helperWait"
 OwnerPickup.FOLDER_NAME = "CleanACat_OwnerWaits"
 OwnerPickup.STEP_ASIDE = 4 -- studs off the line, the way CustomerLeave walks out (its SIDE)
 OwnerPickup.SPACING = 2.5 -- studs between two waiting owners
@@ -73,6 +83,7 @@ local TAKE_SECONDS = 6 -- the figure must leave this long after the ask, or the 
 local CUSTOMERS_FOLDER = "Customers"
 local PLACE_ATTRIBUTE = "LinePlace"
 local FILL_ATTRIBUTE = "HeartFill"
+local LEAVING_ATTRIBUTE = "LineLeaving" -- FigureService: the customer is leaving the line (helperWait)
 local EMPTY_HAND_ATTRIBUTE = "CarrierHidden" -- CounterCrate.EMPTY_HAND_ATTRIBUTE: no carrier on the arm
 
 type Owner = {
@@ -85,6 +96,7 @@ type Owner = {
 	arriveAt: number?, -- (waitLeft) os.clock() their walk to the pickup end reaches it
 	carrier: Model?, -- (waitCarrier) their carrier on the floor in front of their seat
 	handWas: unknown, -- (waitCarrier) their EMPTY_HAND_ATTRIBUTE before the carrier was set down
+	helper: string?, -- (helperWait) the helper who took their cat: only that helper's wash meets them
 }
 
 local waiting: { Owner } = {}
@@ -334,11 +346,16 @@ end
 -- (switch catBack, issue 1930) The cat taken last went back on the counter: its owner, the one who came to wait last,
 -- is in the line again as the server's own figure, so the copy goes at once (no happy walk: nothing was washed).
 function OwnerPickup.back()
-	local owner = waiting[#waiting]
+	local owner: Owner? = nil
+	for index = #waiting, 1, -1 do
+		if waiting[index].helper == nil then -- (helperWait) a helper's customer is not the one put back
+			owner = table.remove(waiting, index)
+			break
+		end
+	end
 	if owner == nil then
 		return
 	end
-	table.remove(waiting)
 	local stop = owner.stop
 	if stop then
 		stop()
@@ -486,10 +503,7 @@ end
 
 -- Called as the player asks for the cat at line place `place`: copies that customer now, while they still hold it,
 -- and shows the copy the moment the server takes their figure away.
-function OwnerPickup.expect(place: number)
-	if not isOn() then
-		return
-	end
+local function copyOwner(place: number, helper: string?)
 	local figure = figureAt(place)
 	if figure == nil then
 		return
@@ -518,7 +532,8 @@ function OwnerPickup.expect(place: number)
 	end
 	local copy = cloned :: Model
 	strip(copy)
-	local owner: Owner = { copy = copy, kind = kindOf(real), since = os.clock(), index = 0 }
+	local owner: Owner =
+		{ copy = copy, kind = kindOf(real), since = os.clock(), index = 0, helper = helper }
 	local last = FlatFigures.groundOf(real) or real:GetPivot()
 	local done = false
 	local hook: { connection: RBXScriptConnection? } = {}
@@ -552,10 +567,11 @@ function OwnerPickup.expect(place: number)
 			end
 			-- the cat in the player's arms is the take landing: with lineReuse the figure can stay, redrawn for someone
 			-- else (a customer ahead leaving only moves this one up, so the place alone says nothing: Review-QA on #1312)
-			if
-				player:GetAttribute(CarryRules.ATTRIBUTE) == CarryRules.ARMS
-				and real:IsDescendantOf(Workspace)
-			then
+			-- (helperWait) a helper's take lands when the figure is marked leaving: no cat comes to the player's arms
+			local landed = if helper == nil
+				then player:GetAttribute(CarryRules.ATTRIBUTE) == CarryRules.ARMS
+				else real:GetAttribute(LEAVING_ATTRIBUTE) == true
+			if landed and real:IsDescendantOf(Workspace) then
 				done = true
 				unhook()
 				arrive(owner, last, copy)
@@ -571,6 +587,23 @@ function OwnerPickup.expect(place: number)
 			copy:Destroy() -- the take was refused: they still stand in the line
 		end
 	end)
+end
+
+function OwnerPickup.expect(place: number)
+	if not isOn() then
+		return
+	end
+	copyOwner(place)
+end
+
+-- (switch helperWait) Helper `id` takes the customer at line place `place`: told before the server takes the figure
+-- away, so the copy is made while they still stand there. Only where the waiting area is: elsewhere they leave as
+-- before.
+function OwnerPickup.helperTake(id: string, place: number)
+	if not isOn() or not LiveFlags.isOn(OwnerPickup.HELPER_FLAG) or not waitArea() then
+		return
+	end
+	copyOwner(place, id)
 end
 
 -- The clean cat sits in `carrier`: its sitting model, or none when that is missing. True when it was seated.
@@ -657,14 +690,19 @@ function OwnerPickup.meet(cat: Model, kind: string?): boolean
 	end
 	local found: Owner? = nil
 	for _, owner in waiting do
-		if owner.copy.Parent ~= nil and kind ~= nil and owner.kind == kind then
+		if
+			owner.copy.Parent ~= nil
+			and owner.helper == nil
+			and kind ~= nil
+			and owner.kind == kind
+		then
 			found = owner
 			break
 		end
 	end
 	if found == nil then
 		for _, owner in waiting do
-			if owner.copy.Parent ~= nil then
+			if owner.copy.Parent ~= nil and owner.helper == nil then
 				found = owner
 				break
 			end
@@ -737,6 +775,72 @@ function OwnerPickup.meet(cat: Model, kind: string?): boolean
 		end
 	end)
 	return true
+end
+
+-- (switch helperWait) Helper `id`'s wash is done and they carry the cat back over `seconds`: then the customer waiting
+-- for it (that helper's, the same cat's name first, else the one waiting longest) takes it home. With their carrier on
+-- the floor (waitCarrier) the cat curls up in it, they pick it up and walk out; otherwise it goes in the carrier on
+-- their arm and they walk out. They stay where they wait: the helper's own walk is the cat's way back.
+function OwnerPickup.helperBack(id: string, seconds: number, kind: string?)
+	local found: Owner? = nil
+	for _, owner in waiting do
+		if owner.helper == id and owner.copy.Parent ~= nil then
+			if found == nil or (kind ~= nil and owner.kind == kind and found.kind ~= kind) then
+				found = owner
+			end
+		end
+	end
+	if found == nil then
+		return
+	end
+	local owner = found :: Owner
+	local at = table.find(waiting, owner)
+	if at then
+		table.remove(waiting, at) -- no other cat comes to them
+	end
+	local wait = if seconds == seconds then math.clamp(seconds, 0, 30) else 0
+	task.delay(wait, function()
+		local copy = owner.copy
+		if not copy:IsDescendantOf(Workspace) then
+			return
+		end
+		local stop = owner.stop
+		if stop then
+			stop() -- a walk to their seat still going ends where it is
+			owner.stop = nil
+		end
+		local carrier = owner.carrier
+		if
+			carrier ~= nil
+			and WaitCarrierRules.metAtCarrier(
+				LiveFlags.isOn(WaitCarrierRules.FLAG),
+				carrier.Parent ~= nil
+			)
+		then
+			Effects.burst("bowHearts", carrier:GetPivot().Position + Vector3.new(0, 2.5, 0))
+			seatIn(carrier, owner.kind or kind)
+			task.delay(WaitCarrierRules.CURL_SECONDS, function()
+				if not copy:IsDescendantOf(Workspace) then
+					return
+				end
+				pickUp(owner)
+				seatCat(copy, owner.kind or kind)
+				copy:SetAttribute(WaitAreaRules.SEAT_ATTRIBUTE, nil) -- (ownerSit) they stand up to go
+				walkOff(copy)
+			end)
+			return
+		end
+		local stand = FlatFigures.groundOf(copy) or copy:GetPivot()
+		Effects.burst("bowHearts", stand.Position + Vector3.new(0, 3, 0))
+		pickUp(owner)
+		seatCat(copy, owner.kind or kind)
+		task.delay(OwnerPickup.HAND_PAUSE, function()
+			if copy:IsDescendantOf(Workspace) then
+				copy:SetAttribute(WaitAreaRules.SEAT_ATTRIBUTE, nil)
+				walkOff(copy)
+			end
+		end)
+	end)
 end
 
 return OwnerPickup

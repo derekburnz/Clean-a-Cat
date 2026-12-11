@@ -1,0 +1,1 @@
+- `helperWait` (issue 2893): customers whose cats helpers take wait in the waiting area and sit. Needs ownerPickup, waitLeft. May go live once Derek has seen it on dev.

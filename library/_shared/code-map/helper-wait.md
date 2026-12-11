@@ -1,0 +1,1 @@
+- Helpers' customers wait too (helperWait, issue 2893): `server/Services/SpaService.luau` (`takeForWorker` fires HelperOwner "take"), `server/Services/WorkerService.luau` (`finish` fires "back"), `client/Controllers/HelperOwnerController.luau` (the remote), `client/Spa/OwnerPickup.luau` (`helperTake`, `helperBack`).
