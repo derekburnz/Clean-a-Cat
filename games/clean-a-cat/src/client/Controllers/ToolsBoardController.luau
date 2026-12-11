@@ -43,56 +43,67 @@ local function enable()
 	if board then
 		return
 	end
-	local offered = ToolRules.offered(LiveFlags.isOn)
-	-- every tool keeps its own shelf (its place in IDS, where the model's display stands), so with one switched off
-	-- the next tool's prompt is never on the empty shelf (Review-QA on #432)
+	-- (switch toolLevels, issue 2915) the shelves: Bubble Soap and the Pro Brush as before, or with the levels one
+	-- shelf a kind whose prompt sells that tool's next level
+	local shelves = ToolRules.shelves(LiveFlags.isOn)
+	-- every tool keeps its own shelf (its place in shelves, where the model's display stands), so with one switched
+	-- off the next tool's prompt is never on the empty shelf (Review-QA on #432)
 	local sellsBows = LiveFlags.isOn(BowRules.FLAG)
 	local inMenu = MenuRules.build(LiveFlags.isOn)
 	local made =
-		BoardProp.make(SPEC, SpaLayout.spot("Tools"), #ToolRules.IDS + (if sellsBows then 1 else 0))
-	-- a tool on sale shows on its shelf until it is owned; one switched off never shows
-	local function showDisplay(id: string)
-		BoardProp.showDisplay(made, id, table.find(offered, id) ~= nil and not owns(id))
-	end
-	for _, id in ToolRules.IDS do
-		showDisplay(id)
-	end
-	for _, id in offered do
-		local tool = ToolRules.TOOLS[id]
-		local row = table.find(ToolRules.IDS, id) :: number
+		BoardProp.make(SPEC, SpaLayout.spot("Tools"), #shelves + (if sellsBows then 1 else 0))
+	for row, shelf in shelves do
 		local spot = made.rows[row]
 		local prompt = Instance.new("ProximityPrompt")
 		BoardProp.rowKeys(prompt, row)
-		prompt.ActionText = `Buy {tool.name}`
-		prompt.ObjectText = `{tool.price} coins`
 		prompt.HoldDuration = ToolRules.BUY_HOLD
 		prompt.MaxActivationDistance = ToolRules.PROMPT_REACH
 		prompt.RequiresLineOfSight = false
-		prompt.Enabled = not owns(id) and not inMenu
 		prompt.Parent = spot
+		local onSale: string? = nil
+		-- a tool on sale shows on its shelf until it is owned; one switched off never shows. A level shelf's display
+		-- is its level 2 tool's, where the model has one.
+		local function show()
+			local id = ToolRules.onShelf(shelf, LiveFlags.isOn, owns)
+			onSale = if id and not owns(id) then id else nil
+			local tool = if onSale then ToolRules.TOOLS[onSale] else nil
+			prompt.Enabled = tool ~= nil and not inMenu
+			if tool then
+				prompt.ActionText = `Buy {tool.name}`
+				prompt.ObjectText = if tool.level and LiveFlags.isOn(ToolRules.LEVELS_FLAG)
+					then `Level {tool.level}, {tool.price} coins`
+					else `{tool.price} coins`
+			end
+			local display = if ToolRules.TOOLS[shelf] then shelf else ToolRules.idAt(shelf, 2)
+			if display then
+				BoardProp.showDisplay(made, display, onSale ~= nil)
+			end
+		end
+		show()
 		table.insert(
 			connections,
 			prompt.Triggered:Connect(function()
-				Remotes.event("RequestBuyTool"):FireServer(id)
+				if onSale then
+					Remotes.event("RequestBuyTool"):FireServer(onSale)
+				end
 			end)
 		)
-		table.insert(
-			connections,
-			Players.LocalPlayer
-				:GetAttributeChangedSignal(ToolRules.ATTRIBUTE_PREFIX .. id)
-				:Connect(function()
-					prompt.Enabled = not owns(id) and not inMenu
-					showDisplay(id)
-				end)
-		)
+		for _, id in ToolRules.IDS do
+			table.insert(
+				connections,
+				Players.LocalPlayer
+					:GetAttributeChangedSignal(ToolRules.ATTRIBUTE_PREFIX .. id)
+					:Connect(show)
+			)
+		end
 	end
 	if sellsBows then
 		local prompt = Instance.new("ProximityPrompt")
-		BoardProp.rowKeys(prompt, #ToolRules.IDS + 1)
+		BoardProp.rowKeys(prompt, #shelves + 1)
 		prompt.HoldDuration = ToolRules.BUY_HOLD
 		prompt.MaxActivationDistance = ToolRules.PROMPT_REACH
 		prompt.RequiresLineOfSight = false
-		prompt.Parent = made.rows[#ToolRules.IDS + 1]
+		prompt.Parent = made.rows[#shelves + 1]
 		local onSale: string? = nil
 		-- the next tier from the one in use, which the server shows as BowTier
 		local function showNext()
@@ -175,10 +186,12 @@ function ToolsBoardController.Start()
 				refresh()
 			end)
 	end
-	-- A tool's own switch (the Pro Brush's) changed: the board is drawn again with or without it.
+	-- A tool's own switch (the Pro Brush's, toolLevels) changed: the board is drawn again with or without it.
+	local watched: { [string]: boolean } = {}
 	for _, id in ToolRules.IDS do
 		local toolFlag = ToolRules.TOOLS[id].flag
-		if toolFlag then
+		if toolFlag and not watched[toolFlag] then
+			watched[toolFlag] = true
 			ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. toolFlag)
 				:Connect(function()
 					disable()

@@ -1823,7 +1823,11 @@ local function goalWantsVisitor(save: SaveSchema.Save): boolean
 	if not LiveFlags.isOn(GuideRules.FLAG) or type(guide) ~= "table" then
 		return false
 	end
-	local step = GuideRules.stepAt(guide.at, LiveFlags.isOn(GuideRules.SMALL_FLAG))
+	local step = GuideRules.stepAt(
+		guide.at,
+		LiveFlags.isOn(GuideRules.SMALL_FLAG),
+		LiveFlags.isOn(GuideRules.LEVELS_FLAG)
+	)
 	return step ~= nil
 		and step.id == SpecialRules.GOAL_STEP
 		and GuideRules.available(step, LiveFlags.isOn)

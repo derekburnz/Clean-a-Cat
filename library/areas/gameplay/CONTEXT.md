@@ -14,6 +14,7 @@ One job: build or fix one `gameplay` issue in Luau, server authoritative, behind
   - a release or rollback: `roblox-release-operations`
   - controls, touch buttons, gamepad or cameras: `roblox-input`
   - lag, frame drops, memory or network cost: `roblox-performance`
+  - a separate DataStore (not the profile): plugin skill `roblox-dev:roblox-datastores`; a strict type error you cannot read: `roblox-dev:luau-strict-typing` (both are account plugins, see `library/_shared/skills.md`)
   - analytics events in code: `roblox-analytics-liveops`
 
 Do NOT load: other areas' folders, `docs/growth/`, studio reports.
