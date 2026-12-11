@@ -2,6 +2,8 @@
 name: menu-opens-by-itself
 description: A card, window or pop-up opens by itself or covers play
 tags: [vault, recurring, ui, gameplay]
+areas: [ui, gameplay]
+match: ["opens by itself", "auto-open", "auto open", "opens on its own", "covers play", "pops up by itself", "opens itself"]
 ---
 # A card, window or pop-up opens by itself or covers play
 

@@ -2,6 +2,7 @@
 name: game-and-store
 description: Derek's calls on game feel, money, prices, odds and live. Read before gameplay, store or growth work.
 tags: [vault, preferences, gameplay, store]
+areas: [gameplay, design, growth, tools, sound, qa]
 ---
 # Game and store
 

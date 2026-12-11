@@ -2,6 +2,8 @@
 name: letter-holes-and-contrast
 description: Outlined words show letter holes or low contrast
 tags: [vault, recurring, ui]
+areas: [ui]
+match: ["letter hole", "contrast", "uistroke"]
 ---
 # Outlined words show letter holes or low contrast
 

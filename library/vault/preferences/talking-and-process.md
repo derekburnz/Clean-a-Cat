@@ -2,6 +2,7 @@
 name: talking-and-process
 description: How Derek wants threads to run and talk to him. Read before any thread work or message.
 tags: [vault, preferences, process]
+areas: [all]
 ---
 # Talking and process
 

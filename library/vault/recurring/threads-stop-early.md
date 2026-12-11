@@ -2,6 +2,8 @@
 name: threads-stop-early
 description: Threads stop with work left, or the queue goes idle
 tags: [vault, recurring, coordinator, all]
+areas: [gameplay, ui, animation, vfx, sound, tools, design, growth, model, store-art, qa]
+match: ["stopped early", "work left", "idle", "waiting on checks"]
 ---
 # Threads stop with work left, or the queue goes idle
 
