@@ -198,22 +198,24 @@ def tool(name, turn=0.0):
 
 
 def shower(name):
-    """A hand shower for the board (#2934): the image gate read the round head on its short upright grip as a mushroom,
-    so it lies diagonal, head up and turned to the camera, with a curling hose from the stub, which only a shower has."""
+    """A hand shower for the board (#2934). The image gate read the round head on its short upright grip as a
+    mushroom, and a thin curling hose as a tadpole, so: the head face-on, the thick grip straight at 45 degrees (as
+    the brush lies), and a fan of water drops spraying out past the head's rim, each overlapping the one before so
+    the silhouette stays one piece."""
     def make(mat, makers):
+        import tools
         objs = _model(makers, mat, name)
-        b = common.Builder()
-        pts = [Vector(p) for p in ((0, 0, -0.5), (0, 0, -0.72), (0.06, -0.02, -0.95), (0.24, -0.04, -1.12),
-                                   (0.5, -0.04, -1.16), (0.72, -0.02, -1.06), (0.8, 0, -0.86), (0.72, 0.02, -0.68))]
-        for p0, p1 in zip(pts, pts[1:]):        # each piece a little longer than the gap, so the joints overlap
-            d = p1 - p0
-            rot = Vector((0, 0, 1)).rotation_difference(d).to_matrix()
-            b.cyl((p0 + p1) / 2, 0.07, d.length + 0.05, "metal", segments=8, rot=rot, bevel=False)
-        b.sphere(pts[-1], 0.085, "metal", segments=8, rings=5)       # the hose's round end
-        objs.append(b.finalize(name + "_Hose", mat))
-        tilt = Matrix.Rotation(math.radians(-40), 4, "Y") @ Matrix.Rotation(math.radians(-30), 4, "X")
+        tilt = Matrix.Rotation(math.radians(-45), 4, "Y") @ Matrix.Rotation(math.radians(-30), 4, "X")
         for ob in objs:
             ob.matrix_world = tilt @ ob.matrix_world
+        head = tilt.to_3x3() @ tools.SHOWER_HEAD
+        b = common.Builder()
+        for ang in (-28, 0, 28):                           # three streams, down and out to the picture's left
+            a = math.radians(225 + ang)
+            v = Vector((math.cos(a), -0.6, math.sin(a))).normalized()
+            for d, r in ((0.5, 0.1), (0.68, 0.085), (0.84, 0.07)):
+                b.sphere(head + v * d, r, "water", segments=8, rings=5)
+        objs.append(b.finalize(name + "_Drops", mat))
         bpy.context.view_layer.update()
         return objs
     return make
