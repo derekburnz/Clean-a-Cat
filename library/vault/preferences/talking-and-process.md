@@ -19,6 +19,7 @@ Lasting reasons are in [owner.md](../../_shared/owner.md); this page lists each 
 - Never let the queue go idle while issues are open; work issues in parallel; only two threads on the same feature files is a problem, a shared test file is not. (2026-12-09)
 - A finished thread resolves itself; close issues and PRs as soon as the work merges. (2026-12-08; Cat Cafe 2026-11-11)
 - Save "do later" information in files, never as idle threads or open reminder issues. (2026-12-09)
+- Shared project folder: nothing loose at the top. Only `CLAUDE.md` and the purpose folders sit there; every file for an issue goes in `work/<issue>-<name>/`. (2026-12-08, repeated 2026-12-10 and 2026-12-11: "stop letting this happen") See [shared-folder-top-level](../recurring/shared-folder-top-level.md).
 - Screenshots only for look issues; few messages between threads (tokens). (2026-12-08)
 - Studio: Derek playtests himself; Sync-Agent uses Studio only for placement and publishing, and only when he says. STOP since 2026-12-11: no thread opens Studio on his PC until he says so again.
 - Live: a change, switch flip or restart on live needs his own words; dev gets every merge. A standing OK lets dev go to live any time until ads start. (2026-12-08)
