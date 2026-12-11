@@ -1,0 +1,38 @@
+---
+name: checks
+description: The one checklist built from recurring issues. Authors run it before a PR; Review-QA runs it on every PR.
+tags: [vault, checks]
+---
+# Checks from recurring issues
+
+Run the lines for your kind of work. **fail** means Review-QA writes CHANGES NEEDED on a miss; **should** means it is a should-fix. Each line links its page (why, past cases).
+
+## Every PR
+- [ ] **fail** Merge newest main right before asking for review; GitHub shows no conflict. Touching a hot file (`Remotes.luau`, toast or HUD modules, `LiveFlags.luau`, `SaveSchema.luau`, `DataService.luau`, the GDD): check open PRs that touch it first. [merge-conflicts-hot-files](recurring/merge-conflicts-hot-files.md)
+- [ ] **fail** `git diff --stat` against the merge base: no scratch or `tmp-` files, no vendored files, no file cut off mid line (each changed file ends the way its kind should). [stray-or-cut-files](recurring/stray-or-cut-files.md)
+- [ ] **fail** No secret, player name, user id, player note, sales number or money figure in the diff, PR body, issue comment or an Actions log the change prints. [public-repo-leaks](recurring/public-repo-leaks.md)
+
+## Code (gameplay, ui, motion-fx)
+- [ ] **fail** New feature behind a new switch file in `src/shared/LiveFlagSwitches/`, off by default, with its go-live line `docs/growth/go-live/<key>.md` and a code-map line; any first-session or tutorial change too, even one line; closed lists (`LiveFlags.luau` KEYS) not edited. [switch-rules-missed](recurring/switch-rules-missed.md)
+- [ ] **should** With the switch off, the new code does no work (no walks over PlayerGui, no signal hooks, no loops). [off-switch-still-costs](recurring/off-switch-still-costs.md)
+- [ ] **fail** A new state field or function: grep every hop from server to screen (service, snapshot, remote, controller, UI) and every caller. [state-not-carried](recurring/state-not-carried.md)
+
+## UI, effects, customer motion
+- [ ] **fail** `bash games/clean-a-cat/tools/prepush.sh --full` passed on the pushed head, noted in the PR body. [full-check-missing](recurring/full-check-missing.md)
+- [ ] **fail** A new window, card or full screen has a UI gate scene (`tools/cloudcheck/uigate-scenes/<Name>.luau`) at phone, tablet and desktop. [new-screen-no-gate-scene](recurring/new-screen-no-gate-scene.md)
+- [ ] **fail** Every gate scene that turns a switch on turns it off in `close`. [gate-scene-leaves-switch-on](recurring/gate-scene-leaves-switch-on.md)
+- [ ] **fail** Nothing overlaps, clips or cuts off at the smallest phone (iPhone 7 size), with the chat open, in landscape; tap targets 44 px or more. [phone-overlap-and-clipping](recurring/phone-overlap-and-clipping.md)
+- [ ] **fail** No window, card or pop-up opens by itself; nothing new covers play or a full-screen menu (warnings and purchase confirmations only). [menu-opens-by-itself](recurring/menu-opens-by-itself.md)
+- [ ] **should** No new HUD button when an existing menu can hold it; exactly one way into each screen. [hud-clutter](recurring/hud-clutter.md)
+- [ ] **fail** Every action, reward and bonus has a picture; text is short and goes with the picture, never alone. [text-only-for-kids](recurring/text-only-for-kids.md)
+- [ ] **should** Outlined text has no letter holes (outline inside, `UIStroke` on the text, not the button border); white text on a light button gets an outline. [letter-holes-and-contrast](recurring/letter-holes-and-contrast.md)
+
+## Models, pictures, store art
+- [ ] **fail** `bash library/areas/review-qa/tools/pr_qa.sh <N>` ends `pr_qa: PASS`; nothing floats, sinks or z-fights; Blender skill package used and named on the issue. [floating-model-parts](recurring/floating-model-parts.md)
+- [ ] **fail** Every new picture is uploaded group owned, gated, and seen loading on dev (no emoji stand-in, no blank) after the upload and Use permission grant. [blank-or-emoji-pictures](recurring/blank-or-emoji-pictures.md)
+
+## Store, prices, live
+- [ ] **fail** New passes and products are made off sale until their id is on main, published and the switch is on; `store-setup` sale-prices always runs with `only`. [store-sale-mistakes](recurring/store-sale-mistakes.md)
+
+## Threads (coordinator and every thread)
+- [ ] Before ending a turn: no planned step left, PR opened ready for review, issue says where it stands. [threads-stop-early](recurring/threads-stop-early.md)

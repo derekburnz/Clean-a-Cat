@@ -1,6 +1,6 @@
 # Derek: how he works
 
-Derek owns the game (GitHub `derekburnz`, Eastern time). His dated standing calls are in project memory `derek-calls` (copy: `library/memory/derek-calls.md`). This page is the lasting part, each line with its reason.
+Derek owns the game (GitHub `derekburnz`, Eastern time). His dated standing calls are in project memory `derek-calls` (copy: `library/memory/derek-calls.md`). This page is the lasting part, each line with its reason. Every dated preference and the checks for the issues that kept coming back are in the vault: [library/vault/README.md](../vault/README.md).
 
 ## Talking to him
 1. **Answer first, in plain short words.** He reads on a phone between other things.
