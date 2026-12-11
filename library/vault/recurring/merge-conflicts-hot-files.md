@@ -1,0 +1,20 @@
+---
+name: merge-conflicts-hot-files
+description: PRs conflict with main on shared files
+tags: [vault, recurring, all]
+---
+# PRs conflict with main on shared files
+
+**Area:** all
+
+**Keeps happening:** Several threads edit the same hot files at once; the later PR goes red or sits dirty with no CI.
+
+**Seen:** PRs 1783, 2091, 2442, 2556; about 19 change requests.
+
+**Check:** Before review: `git fetch origin main && git merge origin/main`, then `git merge-tree --write-tree origin/main HEAD` is clean. Before touching a hot file, list open PRs that touch it (`gh api "repos/derekburnz/Clean-a-Cat/pulls?state=open&per_page=100"` then `pulls/<n>/files`). Append-only lists are one file per entry (issue 2246).
+
+**Who checks:** Author; Review-QA.
+
+**Why it matters:** A red check emails Derek.
+
+Back to [checks](../checks.md) · [vault home](../README.md)

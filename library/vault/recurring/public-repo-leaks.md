@@ -1,0 +1,20 @@
+---
+name: public-repo-leaks
+description: Private data reaches the public repo or Actions logs
+tags: [vault, recurring, all]
+---
+# Private data reaches the public repo or Actions logs
+
+**Area:** all
+
+**Keeps happening:** Player notes printed in a public Actions log, ad budget figures in a plan, player names or ids in a script.
+
+**Seen:** PRs 380, 432, 762, 769, 1810, 2039, 2067; memory `project-rules`.
+
+**Check:** `git diff` and the PR body have no secret, user id, player name, player text, sales number or money figure. A workflow that reads player data prints it only when the repo is private. Money and account details stay in the cloud shared folder.
+
+**Who checks:** Author; Review-QA (fail).
+
+**Why it matters:** CLAUDE.md rule 13; the repo is public.
+
+Back to [checks](../checks.md) · [vault home](../README.md)

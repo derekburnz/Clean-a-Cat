@@ -1,0 +1,20 @@
+---
+name: off-switch-still-costs
+description: New code runs work even while its switch is off
+tags: [vault, recurring, ui, motion-fx]
+---
+# New code runs work even while its switch is off
+
+**Area:** ui, motion-fx
+
+**Keeps happening:** A feature walks the whole PlayerGui and hooks signals on every label at start, then checks its switch. Off, it still costs every phone frame time, and errors in it are not behind the switch.
+
+**Seen:** PR 2524 (textInk, gate 28% slower); pattern since used in WarmTheme (PR 2574).
+
+**Check:** With the switch off, the new module starts no loops, hooks no signals and walks no trees; it starts the first time the switch turns on (listen to the switch attribute).
+
+**Who checks:** Author; Review-QA (should).
+
+**Why it matters:** Live phones pay for every off feature.
+
+Back to [checks](../checks.md) · [vault home](../README.md)

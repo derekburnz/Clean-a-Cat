@@ -1,0 +1,20 @@
+---
+name: stray-or-cut-files
+description: Scratch files, duplicated blocks or files cut off mid write land in a PR
+tags: [vault, recurring, all]
+---
+# Scratch files, duplicated blocks or files cut off mid write land in a PR
+
+**Area:** all
+
+**Keeps happening:** A tmp script left in tools, a function pasted twice, four files ending mid comment after a write stopped early, StyLua run from the root reformatting vendored files.
+
+**Seen:** PRs 1825 (tmp-showme.mjs), 1848 (CounterHop.move twice), 1858 (four cut-off files), 56, 920, 973, 2281 (formatter).
+
+**Check:** `git diff --stat` from the merge base: only files the issue names, no `tmp`/scratch names, no `src/server/Vendor/` change. Each changed Luau file still ends with its `return`. StyLua only from `games/clean-a-cat` with `--respect-ignores`.
+
+**Who checks:** Author; Review-QA (fail).
+
+**Why it matters:** Cut-off shared files break every script that requires them.
+
+Back to [checks](../checks.md) · [vault home](../README.md)

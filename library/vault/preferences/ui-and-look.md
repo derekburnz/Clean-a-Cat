@@ -1,0 +1,19 @@
+---
+name: ui-and-look
+description: Derek's calls on HUD, windows, pictures, colours and text. Read before any UI or look work.
+tags: [vault, preferences, ui]
+---
+# UI and look
+
+- **Pictures first, for little kids:** every UI, reward and action works from pictures alone, with short clear text beside them (not no text). (2026-12-03, clarified 2026-12-09) Check: [text-only-for-kids](../recurring/text-only-for-kids.md)
+- **No menu opens by itself;** no pop-ups over play; detail behind a tap. Only exception: the notification opt-in ask after the tutorial and 3+ minutes. (project instructions; 2026-12-08) Check: [menu-opens-by-itself](../recurring/menu-opens-by-itself.md)
+- **HUD:** fewer buttons, related menus grouped, exactly one way into each screen, small dark clean icons, top row icons, Settings is a gear at the top right and last, no Plus perks button. (2026-12-09) Check: [hud-clutter](../recurring/hud-clutter.md)
+- **Pick-one choices** (HUD size, songs) use dropdowns with text options, not rows of little picture boxes. (2026-12-09)
+- **Colours:** never the pure purple window design again; white and pink theme. (2026-12-09)
+- **Windows** close on a tap outside; menus use more of the phone screen; volume sliders default 50%. (2026-12-09)
+- **Bells** are not in the money display: a small gentle side pop-up, total in the event shop. (2026-12-09)
+- **Phones:** landscape lock, no cutscene black bars, nothing cut off at the smallest phone. (2026-12-08) Check: [phone-overlap-and-clipping](../recurring/phone-overlap-and-clipping.md)
+- **Text:** no letter holes in outlined words. (2026-12-06) Check: [letter-holes-and-contrast](../recurring/letter-holes-and-contrast.md)
+- **Look rule:** every UI or look issue names its look skills (`ui-review`, `roblox-gui`, `roblox-ui-genre-studs`, the Blender package for icons and portraits) and the thread uses them. (2026-12-09)
+- **Copy what worked in Catch a Cat Cafe** (his own game): designs, UI, text outline, leaderboards. (2026-12-08)
+- Full HUD calls: project memory `hud-layout`.
