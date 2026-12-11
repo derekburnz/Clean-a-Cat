@@ -192,6 +192,11 @@ Icons.IMAGES = {
 	ShopBuildGroomingRoom = "rbxassetid://122784039223041",
 	ShopToolBubbleSoap = "rbxassetid://130017740181643",
 	ShopToolProBrush = "rbxassetid://73568133107511",
+	-- (toolLevels, issue 2935) the tool level board pictures (issue 2916), group owned
+	ShopToolSpongeL3 = "rbxassetid://100365446926568",
+	ShopToolBrushL3 = "rbxassetid://119963452604796",
+	ShopToolClipperL2 = "rbxassetid://109612737890813",
+	ShopToolClipperL3 = "rbxassetid://80035627078187",
 	ShopBowSilk = "rbxassetid://121705774267123", -- stood up, tails hanging (issue 2720); was 95988167326795
 	ShopBowSatin = "rbxassetid://130744690884967", -- stood up, tails hanging (issue 2720); was 128022272665511
 	ShopBowGolden = "rbxassetid://102213468786682", -- stood up, tails hanging (issue 2720); was 113725361249226
@@ -679,6 +684,25 @@ local STAND_INS: { [string]: StandIn } = {
 	},
 	ShopToolProBrush = {
 		glyph = "🖌",
+		fill = Color3.fromHex("FFFFFF"),
+		round = true,
+		bare = true,
+	},
+	ShopToolSpongeL3 = {
+		glyph = "🧽",
+		fill = Color3.fromHex("FFFFFF"),
+		round = true,
+		bare = true,
+	},
+	ShopToolBrushL3 = { glyph = "🖌", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
+	ShopToolClipperL2 = {
+		glyph = "✂️",
+		fill = Color3.fromHex("FFFFFF"),
+		round = true,
+		bare = true,
+	},
+	ShopToolClipperL3 = {
+		glyph = "✂️",
 		fill = Color3.fromHex("FFFFFF"),
 		round = true,
 		bare = true,
