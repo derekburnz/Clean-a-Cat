@@ -15,9 +15,10 @@
 --
 -- Music (issue 2513, rules in Playlist.luau): with xmasMusic or musicPlayer on, songs shuffle (the default) within
 -- the zone's list: the spa songs inside a spa, the Christmas songs outside (xmasMusic). With both off it plays the
--- two spa songs in turn as before.
+-- two spa songs in turn as before. In the holiday season (xmasSpaMusic, issue 2891) two soft carols join the spa list.
 --   Audio.setZone(zone)                   "spa" or "outdoor" (AudioController reads where the player stands)
 --   Audio.allowOutdoor(on), Audio.allowPlayer(on)   the xmasMusic and musicPlayer switches
+--   Audio.allowSpaXmas(on)                the holiday spa list (xmasSpaMusic on and inside the season)
 --   Audio.skip(), Audio.pickTrack(cueId), Audio.setShuffle(on)   the music player's three buttons
 --   Audio.music()                         { track, shuffle, tracks } for the music player
 --   Audio.onMusicChanged(fn)              fn() when the song or shuffle changes; returns a function that stops it
@@ -61,6 +62,7 @@ local musicEnded: RBXScriptConnection? = nil
 local zone: Playlist.Zone = "spa"
 local outdoorAllowed = false -- the xmasMusic switch
 local playerAllowed = false -- the musicPlayer switch
+local spaXmas = false -- the holiday spa list (xmasSpaMusic, in the season)
 local shuffle = true -- the default; a pick turns it off
 local picked: string? = nil -- the song the player picked, repeated while shuffle is off
 -- music player listeners (a plain list: no Instance at load, so pure specs can require this module)
@@ -192,12 +194,12 @@ local function smart(): boolean
 end
 
 local function zoneList(): { string }
-	return Playlist.listFor(zone, outdoorAllowed, hasIds)
+	return Playlist.listFor(zone, outdoorAllowed, hasIds, spaXmas)
 end
 
 local function chooseNext(): string?
 	if not smart() then
-		return CueRules.nextTrack(Playlist.LISTS.spa, musicTrack, hasIds)
+		return CueRules.nextTrack(Playlist.spaList(spaXmas), musicTrack, hasIds)
 	end
 	local pick = picked
 	if not shuffle and pick ~= nil and hasIds(pick) then
@@ -319,6 +321,16 @@ function Audio.allowOutdoor(on: boolean)
 		return
 	end
 	outdoorAllowed = on
+	followZone()
+end
+
+-- The holiday spa list: the two soft carols join the spa songs (xmasSpaMusic on and inside the season). The song
+-- playing finishes; the next one comes from the new list (with shuffle on, a song off the list gives way now).
+function Audio.allowSpaXmas(on: boolean)
+	if spaXmas == on then
+		return
+	end
+	spaXmas = on
 	followZone()
 end
 

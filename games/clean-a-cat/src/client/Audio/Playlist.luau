@@ -6,10 +6,13 @@
 -- just played. A song the player picks (the music player, switch musicPlayer) turns shuffle off and keeps playing
 -- (it repeats) until the player skips or turns shuffle back on; a skip with shuffle off steps to the next song in
 -- the full list. A list whose songs have no upload ids yet falls back to the spa list, so nothing goes quiet.
+-- For the holidays (issue 2891, switch xmasSpaMusic, only inside the Winter Bells dates) the spa list is "spaXmas":
+-- the two spa songs with the two softest carols between them, so the spa feels a little Christmas.
 --
 --   Playlist.TRACKS                                    every song in list order: id (the cue), name, kind
 --   Playlist.LISTS                                     zone -> its cue ids
---   Playlist.listFor(zone, outdoorOn, hasIds)          the cue ids to shuffle in this zone
+--   Playlist.spaList(xmas)                              the spa's list: "spaXmas" in the season, else "spa"
+--   Playlist.listFor(zone, outdoorOn, hasIds, xmas?)    the cue ids to shuffle in this zone
 --   Playlist.shuffleNext(list, current, roll, hasIds)  a random playable song of `list`, never `current` if another fits
 --   Playlist.stepNext(current, hasIds)                 the next playable song of TRACKS after `current`, wrapping
 --   Playlist.settle(zone, reading, since, now, hold)   the zone once a new reading has held `hold` seconds
@@ -33,6 +36,8 @@ Playlist.TRACKS = table.freeze(TRACKS)
 local LISTS: { [string]: { string } } = {
 	spa = { "spaMusicA", "spaMusicB" },
 	outdoor = { "xmasBells", "xmasHalls", "xmasWish", "xmasNight" },
+	-- in turn when nothing shuffles: a spa song, a carol, the other spa song, the other carol
+	spaXmas = { "spaMusicA", "xmasNight", "spaMusicB", "xmasWish" },
 }
 Playlist.LISTS = table.freeze(LISTS)
 
@@ -48,12 +53,26 @@ local function playable(list: { string }, hasIds: (string) -> boolean): { string
 	return out
 end
 
--- The list to shuffle in `zone`: outdoor only with its switch on and at least one of its songs uploaded.
-function Playlist.listFor(zone: Zone, outdoorOn: boolean, hasIds: (string) -> boolean): { string }
+-- The spa's list: the one with the carols mixed in while the holiday season is on (xmasSpaMusic).
+function Playlist.spaList(xmas: boolean?): { string }
+	if xmas == true then
+		return Playlist.LISTS.spaXmas
+	end
+	return Playlist.LISTS.spa
+end
+
+-- The list to shuffle in `zone`: outdoor only with its switch on and at least one of its songs uploaded; else the
+-- spa's list (`xmas`: the holiday season, see spaList).
+function Playlist.listFor(
+	zone: Zone,
+	outdoorOn: boolean,
+	hasIds: (string) -> boolean,
+	xmas: boolean?
+): { string }
 	if zone == "outdoor" and outdoorOn and #playable(Playlist.LISTS.outdoor, hasIds) > 0 then
 		return Playlist.LISTS.outdoor
 	end
-	return Playlist.LISTS.spa
+	return Playlist.spaList(xmas)
 end
 
 -- A random playable song of `list` (`roll` from 0 to 1), never `current` while another one can play.
