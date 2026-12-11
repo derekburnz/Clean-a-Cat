@@ -44,8 +44,12 @@ return function()
 		end)
 
 		it("keeps the Pro Brush's share of the strokes", function()
-			expect(ToolRules.brushStrokes(3, ownsAll, all)).to.equal(2)
-			expect(ToolRules.brushStrokes(8, ownsAll, all)).to.equal(6)
+			-- the Pro Brush alone (with toolLevels the Super Brush takes fewer, ToolRules.spec)
+			local function ownsPro(id: string): boolean
+				return id == "ProBrush"
+			end
+			expect(ToolRules.brushStrokes(3, ownsPro, all)).to.equal(2)
+			expect(ToolRules.brushStrokes(8, ownsPro, all)).to.equal(6)
 			expect(ToolRules.brushStrokes(8, ownsNone, all)).to.equal(8)
 			expect(WashPace.toolStrokes(2, WashPace.ON.brushStrokes)).to.equal(6)
 		end)
@@ -120,7 +124,13 @@ return function()
 			expect(pace.swirlTravel).to.equal(WashPace.ON.swirlTravel)
 			expect(WashPace.turns(true, true)).to.equal(1)
 			-- the Pro Brush keeps its 6 strokes, as today
-			local pro = ToolRules.brushStrokes(WashPace.ON.brushStrokes, ownsAll, all)
+			local pro = ToolRules.brushStrokes(
+				WashPace.ON.brushStrokes,
+				function(id: string): boolean
+					return id == "ProBrush" -- the Pro Brush alone, not the Super Brush (toolLevels)
+				end,
+				all
+			)
 			expect(pro).to.equal(6)
 			expect(WashPace.slowStrokes(pro, true)).to.equal(6)
 			-- and running it again on a slow cat's 10 changes nothing

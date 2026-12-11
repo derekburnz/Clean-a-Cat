@@ -1,0 +1,1 @@
+- `toolLevels` (issue 2915): tool levels on the Tools board and the "Upgrade the Brush" goal. Needs: Derek has bought Brush level 2 on dev and seen fewer strokes, the goal swap after the Wood Counter, and the level looks (issue 2916) in or judged fine without. May go live: on Derek's word after that dev test.
