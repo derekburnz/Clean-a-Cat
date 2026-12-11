@@ -36,7 +36,7 @@ Every item is one short line, as top games do (Derek, 2026-12-08: "1 line per th
 🛁 Scrub muddy cats in your own cozy cat spa!
 🎀 Every cat hides a surprise coat under the mud!
 
-🎄 CHRISTMAS EVENT: Saturday, Dec 12!
+🎄 CHRISTMAS EVENT: Friday, Dec 18!
 🔔 Earn Winter Bells by washing cats
 🗓️ Open an advent door each day to Dec 24
 🎅 Shop for festive outfits and spa looks
@@ -60,7 +60,7 @@ Every item is one short line, as top games do (Derek, 2026-12-08: "1 line per th
 
 ## Promotional text (Derek asked 2026-12-08 to replace his placeholder)
 ```
-🎄 Christmas event Dec 12
+🎄 Christmas event Dec 18
 ```
 
 ## Experience Event listing (Derek creates it in Creator Hub: Experience, Engage, Events)
@@ -87,3 +87,7 @@ No group post until Derek says the game is announced.
 
 ## Codes block (issue 2722, 2026-12-10)
 Derek: "No need to say codes or free gifts, etc. Just say like codes in our description. And then update our description also." The Shop's Codes tab now says only "Codes in description", and the page text is `assets/clean-a-cat/store/description-2026-12-10.txt`: the 2026-12-08 text plus a short CODES block after the event block. The block lists only codes that work on live (`codes.yml` action show, target live) and says what each gives, nothing more. When a code is added, removed or ends, change the file in the same change and run `store-setup.yml` action description on dev and live (live with Derek's words). Proposed launch codes: CLEANCAT (250 coins) and BUBBLES (1 Bubble Crate), both through 2027-01-31. On 2026-12-10 neither dev nor live had any code yet.
+
+## Official start moved to Friday Dec 18 (issue 2899, 2026-12-11)
+Derek: "move the event back from this saturday to the 18th for now". The game's own event clock (`ChristmasRules.START`) has run since Thu 2026-12-10 00:00 UTC as the unofficial start and stays as it is, so bells, the booth, advent and the holiday spa music (`xmasSpaMusic`) keep going. What moves is the start players are told about: the page text above (`assets/clean-a-cat/store/description-2026-12-10.txt`), the promotional text `🎄 Christmas event Dec 18` and the Roblox event listing, now Fri Dec 18 10:00 AM ET (15:00 UTC) to Sun Jan 3 7:00 PM ET. The ON NOW headline swap moves to Dec 18 too.
+Set on live 2026-12-11 about 15:38 UTC from Derek's browser on his ask: the event listing start is Fri Dec 18 10:00 AM ET (Creator Hub shows "in 7 days"; the public event page may show the old date until its cache clears), the promotional text, and the description (read back from the public games API, 807 UTF-16 units, the file above exactly). Dev's page text was not changed; `store-setup.yml` action description on dev picks the file up any time.
