@@ -48,6 +48,7 @@ local CAT_SCALE = 1.5 -- as the player's tub (ScrubController)
 local STAFF_OFFSET = CFrame.new(-2.6, 0, 0.4) * CFrame.Angles(0, math.rad(-70), 0) -- beside the tub, facing it
 local LABEL_COLOR = Color3.fromRGB(90, 70, 110)
 local TICK_SECONDS = 1
+local HELPER_WAIT_FLAG = "helperWait" -- (issue 2893) told to the owner's device: SpaService.takeForWorker
 local REST_SECONDS = 3 -- between one cat and the next, so a worker does not snatch the line's new customer at once
 
 local WorkerService = {}
@@ -549,6 +550,10 @@ local function finish(player: Player, id: string, job: Job)
 	local back = if pickAt and LiveFlags.isOn(HelperFetchRules.FLAG)
 		then walkHelper(player, id, "return", carriedName(job.kind, true), pickAt, nil)
 		else 0
+	if LiveFlags.isOn(HELPER_WAIT_FLAG) and player.Parent == Players then
+		-- (switch helperWait, issue 2893) the customer waiting for this cat gets it once the helper has carried it back
+		NetService.fire(player, "HelperOwner", "back", id, back, job.kind)
+	end
 	local save = DataService.get(player)
 	if save == nil or player.Parent ~= Players then
 		return
@@ -634,7 +639,7 @@ local function tickPlayer(player: Player)
 			if place and entry then
 				local fetch = LiveFlags.isOn(HelperFetchRules.FLAG)
 				local kind, dirt, held, heldAt =
-					SpaService.takeForWorker(player, place, entry.kind, fetch)
+					SpaService.takeForWorker(player, place, entry.kind, fetch, id)
 				if kind and dirt then
 					local level = WorkerRules.cleanLevel(worker.level)
 					local fresh: Job = {
