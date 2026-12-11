@@ -7,7 +7,8 @@
 -- the top 10 as rank, face, name and number with crowns on the top 3, and "You: 48th" at the foot. A row's face is
 -- the avatar of a player in this server with that display name, else a paw (the server sends names only). It also
 -- puts a small gold crown over the head of every player the server marks as an all time leader. Display only:
--- nothing here is sent back.
+-- nothing here is sent back. (issue 2883) With the switch boardLook on, BoardScreen draws the clean Catch a Cat Cafe
+-- look: every row's face comes from the user id the server sends, and the player's own row is ringed.
 local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -29,6 +30,7 @@ local PIXELS_PER_STUD = 50 -- a 7 x 8.6 stud screen is 350 x 430 px (BoardScreen
 local PAPER = Color3.fromHex("FFFDF5")
 local CROWN_SIZE = 1.6 -- studs
 local CROWN_LIFT = 2.6 -- studs over the head's middle
+local LOOK_FLAG = "boardLook" -- LiveFlagSwitches/boardLook.luau (issue 2883)
 
 local player = Players.LocalPlayer
 local tabs: { [string]: string } = {} -- board key -> "all" or "week"
@@ -66,6 +68,11 @@ local function faceOf(name: string): string?
 		end
 	end
 	return nil
+end
+
+-- (issue 2883) The avatar of any user id, for the clean look's rows and foot.
+local function faceOfId(id: number): string
+	return `rbxthumb://type=AvatarHeadShot&id={id}&w=48&h=48`
 end
 
 -- A board's SurfaceGui, made once, with its paper; BoardScreen fills the paper on each draw.
@@ -110,6 +117,7 @@ draw = function()
 	local places = LeaderboardRules.decodePlaces(
 		decode(player:GetAttribute(LeaderboardRules.PLACES_ATTRIBUTE))
 	)
+	local clean = LiveFlags.isOn(LOOK_FLAG)
 	for _, board in LeaderboardRules.BOARDS do
 		local screen = screenOf(board)
 		if screen == nil then
@@ -126,9 +134,12 @@ draw = function()
 		local key = board.key
 		BoardScreen.draw(
 			gui:FindFirstChild("Paper") :: Frame,
-			LeaderboardRules.screen(board, period, tops, places),
+			LeaderboardRules.screen(board, period, tops, places, player.UserId),
 			{
 				faceOf = faceOf,
+				clean = clean,
+				faceOfId = faceOfId,
+				myFace = faceOfId(player.UserId),
 				pickTab = function(picked: string)
 					tabs[key] = picked
 					draw()
@@ -191,6 +202,7 @@ function LeaderboardController.Start()
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. LeaderboardRules.FLAG)
 		:Connect(draw)
 	ReplicatedStorage:GetAttributeChangedSignal(SpaLayout.RING_ATTRIBUTE):Connect(draw)
+	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. LOOK_FLAG):Connect(draw)
 	player:GetAttributeChangedSignal(LeaderboardRules.PLACES_ATTRIBUTE):Connect(draw)
 	-- (issue 2322) a row's face is a player in this server: redraw as players come and go
 	Players.PlayerAdded:Connect(function()

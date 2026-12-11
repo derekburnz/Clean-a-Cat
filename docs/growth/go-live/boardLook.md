@@ -1,0 +1,1 @@
+- `boardLook` (issue 2883): the clean Catch a Cat Cafe look for the town leaderboards with your own row ringed. Needs `townBoards` on and a look on dev at the boards on Bubble Square (own row ringed, faces on every row). May go live with or after `townBoards`.
