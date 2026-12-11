@@ -13,7 +13,7 @@ Two jobs that reach outside the cloud: drive Studio on Derek's PC through one Re
 Do NOT load: game code, other areas' folders beyond the job's own file.
 
 ## Studio jobs
-- Batch Studio jobs, and do Studio testing only when Derek asks for it (Derek, 2026-12-08: he does most testing himself, in batches). Placement and publishing jobs still run when a thread needs them. Out of work: go idle, never blocked.
+- Batch Studio jobs, and do Studio testing only when Derek asks for it (Derek, 2026-12-08: he does most testing himself, in batches). Placement and publishing jobs wait in `studio-queue.md` and go as one batch, or at once when a thread needs them. Out of work: go idle, never blocked.
 - One Remote Control session on DESKTOP-DFOGFG7, from the "Downloads" folder row in `list_devices` (never the laptop's default folder). Send new work to it as `start_remote_control` instructions; never start a second one. It parks when the PC sleeps or hits a usage limit and resumes on the next message.
 - PC clone: `C:\Users\Derek\Downloads\roblox\Clean-a-Cat`. Test in a local `rojo build` of the exact commit with LiveFlag attributes set, or in the dev place on Derek's save for look-only checks. Compare Studio's switch store with dev first.
 - Never save or publish a place, never open or join live, never reset Derek's save, buy nothing. Close Studio after every run (an open dev place blocks the dev publish with HTTP 409).
@@ -28,7 +28,6 @@ Follow `library-and-sync.md`. Memory copies are word for word, except lines the 
 
 ## Duties added 2026-12-08
 - **Triaging every issue (top priority, Derek 2026-12-08):** the coordinator cannot write to GitHub, so each note it sends is filed here as a complete issue, then reply with the number only. Complete means: type (Task, Bug or Research form), size (Simple yes runs on Sonnet 5.5, no on Opus 5.5 medium), one area label, exact files taken from `_shared/code-map.md` and confirmed with grep on the real code path (never guessed), Read first (the area `CONTEXT.md`, skills and extra files for that kind of work, taken from the area's Inputs), steps, a done checklist, how to check on dev, and related issues. Format: `_templates/issue.md`. The task thread follows it without deciding what to read.
-- **Studio work runs in batches.** Studio testing happens only when Derek says so; he does most testing himself. Placement and publishing jobs wait in `studio-queue.md` and go as one batch.
 
 ## May not
 Dispatch publish, restart or upload workflows; merge or arm any PR (Review-QA, or any thread that did not write it, arms a `library/`-only sync PR; no need to ask Derek); change files outside `library/`; type a password or code; touch a Studio or Roblox window Derek may be using; store thread ids.

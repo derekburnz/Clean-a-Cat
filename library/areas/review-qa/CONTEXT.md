@@ -37,7 +37,6 @@ Rules in `image-gate.md`. A sheet per picture at full size, 48 px, 24 px and a s
 
 ## Known traps
 - **A new state field** must be copied at every hop from server to screen; search each hop, green checks prove nothing. Same for a new function nobody calls (grep its callers).
-- **Tests that count switches** make two switch PRs merge to the wrong number with no conflict: arm one switch PR at a time; when two touch `LiveFlags.luau`, merge main into the second first.
 - **Retiring a switch:** search every table that names it. **A conflicting later ask:** check no open PR carries a newer decision from Derek on the same value.
 - **A bare name in a diff** may not be a local in that file; CI catches it, reading does not.
 - **Weak-keyed Instance tables** are unreliable: ask for a strong table plus an explicit clear.
