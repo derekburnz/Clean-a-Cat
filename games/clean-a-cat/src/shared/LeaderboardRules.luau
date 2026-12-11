@@ -277,7 +277,9 @@ function LeaderboardRules.decodeTops(raw: unknown): Tops
 							table.insert(out[board.key][period], {
 								name = name:sub(1, 40),
 								score = LeaderboardRules.clean((row :: any).score),
-								id = if type(id) == "number" and id >= 1 and id == math.floor(id)
+								id = if type(id) == "number"
+										and id >= 1
+										and id == math.floor(id)
 									then id
 									else nil,
 							})

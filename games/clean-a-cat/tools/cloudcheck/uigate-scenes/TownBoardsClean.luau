@@ -23,12 +23,20 @@ local function board(key: string, period: string, full: boolean, mine: number?)
 	end
 	local raw = { [key] = { [period] = rows } }
 	local tops = LeaderboardRules.decodeTops(raw)
-	local own = if mine then { place = mine, score = 1250000 // (mine * mine) } else { place = 48, score = 1240 }
+	local own = if mine
+		then { place = mine, score = 1250000 // (mine * mine) }
+		else { place = 48, score = 1240 }
 	local places = LeaderboardRules.decodePlaces({ [key] = { [period] = own } })
 	local screen
 	for _, entry in LeaderboardRules.BOARDS do
 		if entry.key == key then
-			screen = LeaderboardRules.screen(entry, period, tops, places, if mine then 1000 + mine else nil)
+			screen = LeaderboardRules.screen(
+				entry,
+				period,
+				tops,
+				places,
+				if mine then 1000 + mine else nil
+			)
 		end
 	end
 	local playerGui = game:GetService("Players").LocalPlayer:WaitForChild("PlayerGui")
