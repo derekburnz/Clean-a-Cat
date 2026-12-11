@@ -21,8 +21,8 @@ local function pickup(): any
 end
 
 function HelperOwnerController.Start()
-	Remotes.event("HelperOwner").OnClientEvent:Connect(
-		function(what: unknown, id: unknown, a: unknown, kind: unknown)
+	Remotes.event("HelperOwner").OnClientEvent
+		:Connect(function(what: unknown, id: unknown, a: unknown, kind: unknown)
 			if not LiveFlags.isOn(HELPER_FLAG) then
 				return
 			end
@@ -38,8 +38,7 @@ function HelperOwnerController.Start()
 			elseif what == "back" then
 				pickup().helperBack(id, a, name)
 			end
-		end
-	)
+		end)
 end
 
 return HelperOwnerController

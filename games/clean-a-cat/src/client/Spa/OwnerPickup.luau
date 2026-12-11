@@ -690,7 +690,12 @@ function OwnerPickup.meet(cat: Model, kind: string?): boolean
 	end
 	local found: Owner? = nil
 	for _, owner in waiting do
-		if owner.copy.Parent ~= nil and owner.helper == nil and kind ~= nil and owner.kind == kind then
+		if
+			owner.copy.Parent ~= nil
+			and owner.helper == nil
+			and kind ~= nil
+			and owner.kind == kind
+		then
 			found = owner
 			break
 		end
@@ -807,7 +812,10 @@ function OwnerPickup.helperBack(id: string, seconds: number, kind: string?)
 		local carrier = owner.carrier
 		if
 			carrier ~= nil
-			and WaitCarrierRules.metAtCarrier(LiveFlags.isOn(WaitCarrierRules.FLAG), carrier.Parent ~= nil)
+			and WaitCarrierRules.metAtCarrier(
+				LiveFlags.isOn(WaitCarrierRules.FLAG),
+				carrier.Parent ~= nil
+			)
 		then
 			Effects.burst("bowHearts", carrier:GetPivot().Position + Vector3.new(0, 2.5, 0))
 			seatIn(carrier, owner.kind or kind)
