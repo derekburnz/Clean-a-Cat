@@ -1,4 +1,31 @@
-MIT License
+Clean a Cat: license
+
+This repository holds two kinds of work under two different terms.
+
+1. Code: MIT License
+
+   Applies to source code and tooling: Luau scripts, shell, Python and
+   JavaScript scripts, workflows and configuration files.
+
+2. Game assets: all rights reserved
+
+   Applies to everything else that makes up the game Clean a Cat: 3D models
+   and their sources (.blend, .fbx, .rbxm, .rbxmx and similar), pictures,
+   textures, icons, UI art, store art, animations, effects, sounds and music,
+   and the game's name, characters, logo, world and written content.
+   Copyright (c) 2026 Derek Burns. No permission is given to copy, reuse,
+   publish or adapt them. Mainly these live under assets/, docs/art/,
+   docs/concepts/ and library/ media, but the rule follows the kind of file,
+   not the folder.
+
+Third-party files keep their own licenses: vendored code (for example
+games/clean-a-cat/src/server/Vendor/ and games/clean-a-cat/src/shared/Vendor/),
+skills under .claude/skills/ that carry their own LICENSE file, and any
+licensed sound, model or picture from an outside source.
+
+-------------------------------------------------------------------------------
+
+MIT License (code only, see section 1)
 
 Copyright (c) 2026 Derek Burns
 
