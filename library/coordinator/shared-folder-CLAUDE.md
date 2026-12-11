@@ -1,6 +1,6 @@
 # Clean a Cat shared folder
 
-Read this first. Keep it short. Laid out by purpose on 2026-12-08 (issue 2102), tidied on 2026-12-10 (issue 2835).
+Read this first. Keep it short. Laid out by purpose on 2026-12-08 (issue 2102), tidied on 2026-12-10 (issue 2835) and 2026-12-11 (issues 2908, 2910).
 
 ## Layout
 Only this file and the folders below sit at the top level. Never put a loose file or a new area folder (`ui/`, `model/`, `review-qa/`) here: it goes in `work/`.
@@ -24,6 +24,7 @@ Only this file and the folders below sit at the top level. Never put a loose fil
 
 ## Rules
 - Save a deliverable in `work/<issue>-<name>/` for your issue. Make the folder if it is missing. Re-read a file a few seconds after writing it (network mount).
+- Before ending a turn that wrote here, run `ls /mnt/project-files/` and move anything loose at the top into its `work/` folder. A path another thread gives you outside the folders above still goes under `work/`.
 - A new version of a file replaces the old one under the same name; delete a draft once a newer round supersedes it. Never leave timestamped copies beside the plain name.
 - Move files, never copy big ones. Never delete anything holding ids, Derek's answers or money numbers; move it to `notes/` or `archive/`.
 - No secrets, passwords or keys in any file.
