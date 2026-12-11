@@ -197,6 +197,28 @@ def tool(name, turn=0.0):
     return make
 
 
+def shower(name):
+    """A hand shower for the board (#2934): the image gate read the round head on its short upright grip as a mushroom,
+    so it lies diagonal, head up and turned to the camera, with a curling hose from the stub, which only a shower has."""
+    def make(mat, makers):
+        objs = _model(makers, mat, name)
+        b = common.Builder()
+        pts = [Vector(p) for p in ((0, 0, -0.5), (0, 0, -0.72), (0.06, -0.02, -0.95), (0.24, -0.04, -1.12),
+                                   (0.5, -0.04, -1.16), (0.72, -0.02, -1.06), (0.8, 0, -0.86), (0.72, 0.02, -0.68))]
+        for p0, p1 in zip(pts, pts[1:]):        # each piece a little longer than the gap, so the joints overlap
+            d = p1 - p0
+            rot = Vector((0, 0, 1)).rotation_difference(d).to_matrix()
+            b.cyl((p0 + p1) / 2, 0.07, d.length + 0.05, "metal", segments=8, rot=rot, bevel=False)
+        b.sphere(pts[-1], 0.085, "metal", segments=8, rings=5)       # the hose's round end
+        objs.append(b.finalize(name + "_Hose", mat))
+        tilt = Matrix.Rotation(math.radians(-40), 4, "Y") @ Matrix.Rotation(math.radians(-30), 4, "X")
+        for ob in objs:
+            ob.matrix_world = tilt @ ob.matrix_world
+        bpy.context.view_layer.update()
+        return objs
+    return make
+
+
 def coins2(mat, makers):
     """Two neat stacks of coins, one taller, and "2x"."""
     b = common.Builder()
@@ -678,8 +700,8 @@ SHOTS = {
     # the tool levels (#2916, switch toolLevels, ToolRules ids): Sponge and Brush level 2 are Bubble Soap and Pro Brush
     "shop_Tool_SpongeL3": tool("CleanACat_Tool_SpongeSparkle"),
     "shop_Tool_BrushL3": tool("CleanACat_Tool_BrushGolden"),
-    "shop_Tool_ShowerL2": tool("CleanACat_Tool_ShowerRain"),
-    "shop_Tool_ShowerL3": tool("CleanACat_Tool_ShowerGolden"),
+    "shop_Tool_ShowerL2": shower("CleanACat_Tool_ShowerRain"),
+    "shop_Tool_ShowerL3": shower("CleanACat_Tool_ShowerGolden"),
     "shop_Tool_ClipperL2": tool("CleanACat_Tool_ClipperLoop"),
     "shop_Tool_ClipperL3": tool("CleanACat_Tool_ClipperGolden"),
     "shop_Bow_Silk": bow("Double", 2),
