@@ -25,9 +25,9 @@ Deeper lists this one points to, read only when the PR touches that area: `remot
 ## 3. Luau checks
 - **Server authority:** every remote validates types, ranges, ids against the catalog and ownership, checks distance and state on the server, and is rate limited. No yield between a check and a spend.
 - **Saves:** session locking, `UpdateAsync` for read, modify and write, retries with backoff, `BindToClose` flush, player tables cleared on leave. Ask what a server still running older code does with the new save shape.
-- **Lifecycle:** players and characters already present at start are handled; per-character state rebuilt on respawn; no top-level yields or require loops; one owner per piece of state.
+- **Lifecycle:** players and characters already present at start are handled; per-character state rebuilt on respawn; a player who joins after the state changed gets the whole current state, not only later updates; no top-level yields or require loops; one owner per piece of state.
 - **Cleanup:** every `Connect` has a matching disconnect or dies with its instance; spawned parts, guis and attachments are destroyed; loops have an exit.
-- **Phones:** no new per-frame searches or table churn on the client; effects and tweens run on the client; effects stay inside the counts in `docs/vfx/clean-a-cat/effects-list.md`.
+- **Phones:** no new per-frame searches or table churn on the client; effects and tweens run on the client (a server tween on a world part sends every step over the network); effects stay inside the counts in `docs/vfx/clean-a-cat/effects-list.md`.
 - **Style:** `--!strict`, `GetService`, `task.*` not `wait` or `spawn`, no `_G`. Gate passes (sourcemap, luau-lsp, Selene, StyLua) and CI is green on the head.
 - **Tests:** pure logic has a spec. A spec that only restates a constant is fine for a switch default, not as the only test of new logic.
 

@@ -45,6 +45,7 @@ local GO: { [string]: Go } = {
 	joLevel2 = { window = "Helpers", spot = "jo" },
 	hireSam = { window = "Helpers", spot = "sam" },
 	sponge2 = { window = "Build", spot = "tools" },
+	brush2 = { window = "Build", spot = "tools" }, -- (toolLevels) Upgrade the Brush
 	secondTub = { window = "Build", spot = "builder" },
 	thirdTub = { window = "Build", spot = "builder" },
 	fourthTub = { window = "Build", spot = "builder" },
@@ -82,6 +83,7 @@ export type Target = {
 }
 local TARGETS: { [string]: Target } = {
 	sponge2 = { kind = "tool", row = "BubbleSoap" },
+	brush2 = { kind = "tool", row = "ProBrush" }, -- (toolLevels)
 	hireJo = { helper = "Jo", button = "Hire" },
 	joLevel2 = { helper = "Jo", button = "Level" },
 	hireSam = { helper = "Sam", button = "Hire" },
@@ -145,8 +147,15 @@ function GuideViewRules.pictureOf(line: Line, isOn: (flag: string) -> boolean): 
 end
 
 -- `small` is whether the switch guideSmall is on (GuideRules.SMALL_FLAG): the step's smaller goal and pay.
-function GuideViewRules.line(at: unknown, count: unknown, small: boolean?, ready: unknown?): Line?
-	local current = GuideRules.stepAt(at, small)
+-- `levels` is whether toolLevels is on (GuideRules.LEVELS_FLAG): PATH's swapped steps.
+function GuideViewRules.line(
+	at: unknown,
+	count: unknown,
+	small: boolean?,
+	ready: unknown?,
+	levels: boolean?
+): Line?
+	local current = GuideRules.stepAt(at, small, levels)
 	if current == nil then
 		return nil
 	end

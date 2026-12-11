@@ -210,11 +210,14 @@ function GuideService.Start()
 				task.defer(updateAll)
 			end)
 	end
-	-- guideSmall (issue 1746): a count already at the smaller goal ends its step as the switch goes on
-	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. GuideRules.SMALL_FLAG)
-		:Connect(function()
-			task.defer(updateAll)
-		end)
+	-- guideSmall (issue 1746): a count already at the smaller goal ends its step as the switch goes on; toolLevels
+	-- (issue 2915) swaps "Wash 5 cats" for "Upgrade the Brush" in place
+	for _, flag in { GuideRules.SMALL_FLAG, GuideRules.LEVELS_FLAG } do
+		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
+			:Connect(function()
+				task.defer(updateAll)
+			end)
+	end
 	task.spawn(function()
 		while true do
 			task.wait(CHECK_SECONDS)

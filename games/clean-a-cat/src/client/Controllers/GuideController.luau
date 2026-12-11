@@ -39,7 +39,8 @@ local function refresh()
 		player:GetAttribute(GuideRules.AT_ATTRIBUTE),
 		player:GetAttribute(GuideRules.COUNT_ATTRIBUTE),
 		LiveFlags.isOn(GuideRules.SMALL_FLAG), -- guideSmall: the step's smaller goal and pay (issue 1746)
-		player:GetAttribute(GuideRules.READY_ATTRIBUTE)
+		player:GetAttribute(GuideRules.READY_ATTRIBUTE),
+		LiveFlags.isOn(GuideRules.LEVELS_FLAG) -- toolLevels: "Upgrade the Brush" (issue 2915)
 	))
 end
 
@@ -242,8 +243,10 @@ function GuideController.Start()
 			checkGuide()
 		end
 	end)
-	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. GuideRules.SMALL_FLAG)
-		:Connect(refresh)
+	for _, flag in { GuideRules.SMALL_FLAG, GuideRules.LEVELS_FLAG } do
+		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
+			:Connect(refresh)
+	end
 	refresh()
 end
 

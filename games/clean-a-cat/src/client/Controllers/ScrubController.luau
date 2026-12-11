@@ -1393,6 +1393,16 @@ end
 -- this file is near Luau's 200 locals.
 -- (switch spaSupplies, issue 1615) A Speedy Soap on this wash multiplies it: the server sets the Player attribute
 -- SupplyRules.SPEED_ATTRIBUTE from the tub until the wash pays, and SupplyRules.hand trusts no more than its 30%.
+-- (switch toolLevels, issue 2915) How many times as quick the rinse ("rinseTimes") or the claw clip ("clawTimes")
+-- goes with the Shower or Nail Clipper the server says the player owns; 1 without one or with the Tools board off. A
+-- field, not a local: this file is near Luau's 200 locals.
+function ScrubController.toolTimes(field: "rinseTimes" | "clawTimes"): number
+	if not LiveFlags.isOn(TOOLS_FLAG) then
+		return 1
+	end
+	return ToolRules.times(field, ownsTool, LiveFlags.isOn)
+end
+
 function ScrubController.dayHand(): number
 	local DayRules = require(Shared:WaitForChild("DayRules"))
 	local SupplyRules = require(Shared:WaitForChild("SupplyRules"))
@@ -1405,12 +1415,12 @@ local function spongeRadius(): number
 	if Players.LocalPlayer:GetAttribute(Passes.ATTRIBUTE_PREFIX .. "GoldenSponge") == true then
 		return ToolRules.spongeRadius(ScrubRules.SPONGE_RADIUS, function()
 			return true
-		end)
+		end, LiveFlags.isOn)
 	end
 	if not LiveFlags.isOn(TOOLS_FLAG) then
 		return ScrubRules.SPONGE_RADIUS
 	end
-	return ToolRules.spongeRadius(ScrubRules.SPONGE_RADIUS, ownsTool)
+	return ToolRules.spongeRadius(ScrubRules.SPONGE_RADIUS, ownsTool, LiveFlags.isOn)
 end
 
 -- (mudSight, issue 1828) The mud patches of `cat` (by index) that a press from the camera cannot reach: a ray from the
@@ -2228,6 +2238,7 @@ local function rinseAt(v: Visit, cat: Cat, point: Vector3, normal: Vector3)
 	local boost = (1 + (if type(fast) == "number" then math.clamp(fast, 0, 0.3) else 0))
 		* PerkRules.hand(Players.LocalPlayer:GetAttribute(PerkRules.SPEED_ATTRIBUTE))
 		* ScrubController.dayHand()
+		* ScrubController.toolTimes("rinseTimes") -- (toolLevels) the Shower's level
 	local slow = LiveFlags.isOn(RINSE_FLAG)
 	-- (switch rinseLocal, issue 1879) only the foam the water is aimed at soaks, the nearest most, and a full bar
 	-- pops what is left one by one from the aim; required here as the file is at Luau's top-level locals limit
@@ -4220,7 +4231,12 @@ local function enable()
 			and paw
 			and active
 			and v.step == "claws"
-			and LaterStepRules.held(v.holdSince, os.clock(), WashPace.pace(LiveFlags.isOn).clawHold)
+			and LaterStepRules.held(
+				v.holdSince,
+				os.clock(),
+				-- (toolLevels) the Nail Clipper's level shortens the hold
+				WashPace.pace(LiveFlags.isOn).clawHold / ScrubController.toolTimes("clawTimes")
+			)
 		then
 			clipPaw(v, cat, paw)
 		end
