@@ -1,6 +1,6 @@
 --!strict
 -- FIXTURE, not game code: src/shared/SaveSchema.luau as the build on live has it.
--- Live build: aefda21e72ebf7bafd645d364b0172faf0bd9f56
+-- Live build: 98eb5ad2dddf941e014e234319e17d97e4b84cff
 -- Written by tools/live-save-fixture.sh; never edit by hand. tests/specs/SaveCompat.spec.luau reads it.
 -- SaveSchema: what one player's save holds, and how an old save is brought up to date. Pure (no Roblox services),
 -- so tests/specs/SaveSchema.spec.luau checks it.
@@ -106,6 +106,10 @@ export type Save = {
 	bellsDay: { [string]: any }?,
 	bellsItems: { string }?,
 	bellsEnded: boolean?,
+	-- (switch snowCrate, issue 2673; ChristmasRules.snowBought) Snow Crates bought at the Event Booth this event, 0 to
+	-- ChristmasRules.SNOW_MAX. Nil in a save that never bought one; an old server keeps it untouched. The part bell of
+	-- the Snow pets' bonus lives in bellsDay (key part), not here.
+	bellsSnow: number?,
 	-- (switch advent, issue 2178; AdventRules) the advent calendar doors opened, 1 to 24. Door 24 in it means the big
 	-- star is owned. nil in a save that never opened one; a missed door is never added.
 	adventOpened: { number }?,
@@ -116,6 +120,9 @@ export type Save = {
 	-- "present", "shards" or "robux". Nil in a save that never got one after this field; an item with no entry counts
 	-- as "bells". Only the server writes it. Robux items add no collection luck.
 	bellsSource: { [string]: string }?,
+	-- (switch townGifts, issue 2560; TownGiftRules) town gifts picked up today: { day (UTC day), count }. Nil in a save
+	-- that never picked one up; an old server keeps it untouched.
+	townGifts: { [string]: any }?,
 	readyBuilds: { [string]: number }?, -- builds whose time is up and that wait for the player's tap, item id = the
 	-- os.time() they were ready (BuildReadyRules, switch buildTrack, issue 1511). Not in a new save; nil when none wait.
 	oldRefunds: { [string]: boolean }, -- builds whose coins were paid back once a switch took them out (BuildRules.oldRefund)
@@ -159,10 +166,11 @@ export type Save = {
 	expansionUnlocked: boolean, -- the back door expansion is unlocked with coins (ExpansionRules, issue 1041)
 	hotel: { stays: { [string]: any }, kept: { { key: string, value: any } }? }, -- the Cat Hotel's stays by room "1"
 	-- to "4" (HotelRules.Stay; issue 1049). `kept`: stays this server does not know, parked (SaveKeep, issue 1469)
-	jarCoins: number, -- the tip jar's coins waiting (issue 517)
-	jarTips: { count: number, coins: number }?, -- the tips hand washes dropped in the jar since it was last collected
-	-- (JarRules, switch jarFill, issue 1870). Not in a new save; nil is an empty jar.
-	jarAt: number, -- os.time() the jar was last filled or emptied
+	jarCoins: number, -- the tip jar's coins waiting (issue 517). The jar is gone (issue 2311): JarService pays what is
+	-- left once on load and sets this to 0. Kept so old saves load; nothing else reads it.
+	jarTips: { count: number, coins: number }?, -- the tips hand washes dropped in the jar (issue 1870); paid and
+	-- cleared on load with jarCoins (issue 2311). Not in a new save; nil is an empty jar.
+	jarAt: number, -- os.time() the jar was last filled or emptied; no longer read (issue 2311)
 	bench: { BenchCat }, -- the cats waiting, front first, as last saved
 	reopens: number, -- Grand Reopenings done (none at launch; see reopen)
 	finishCredits: { [string]: number }, -- Finish now bought with nothing left to finish, by tier "1" to "5": the next
@@ -199,6 +207,18 @@ export type Save = {
 	-- the Profile card's counters, all time and this week (the leaderboards' UTC week): washes, coins earned, best
 	-- stars, Legendary cats, friend washes and the week's time, pets and builds. Not in a new save; nil until the
 	-- switch is first on for it. Read with ProfileRules.clean.
+	settings: { [string]: any }?, -- (switch saveSettings, issue 2316) the Settings card's values: music, sounds,
+	-- lessShake, lessSparkle, hudSize and rareShouts (SettingsRules.KEYS). Only SettingsService writes it, with values
+	-- SettingsRules.parse checked. Not in a new save; nil until the player first changes one. Read with
+	-- SettingsRules.clean.
+	supporter: { spent: number, hidden: boolean }?, -- (switch topSupporters, issue 2351) Robux this player spent in
+	-- the game (counted by the server from Roblox's receipts and in-game pass purchases only) and whether they hide
+	-- themselves on the Top Supporters board. Not in a new save; nil until the first purchase or hide with the switch
+	-- on. Read with SupporterRules.clean.
+	thanks: { count: number, day: number, today: number }?, -- (switch thankYouItem, issue 2359) Thank You items
+	packs: { string }?, -- (switch looksPacks, issue 2361) the looks packs bought (LooksPackRules keys), kept for good
+	-- bought: all time, and how many on UTC day `day` (the daily cap on prompts). Only a granted receipt adds to it.
+	-- Not in a new save; nil until the first buy. Read with ThankYouRules.clean.
 }
 
 local CrateRules = require(game:GetService("ReplicatedStorage").Shared.CrateRules)
