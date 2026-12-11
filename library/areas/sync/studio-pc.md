@@ -51,7 +51,7 @@ Rules and spot table: studio-tools/the game repo skill `.claude/skills/studio-te
 ## rbx-studio bridge
 The rbx-studio MCP (EL4CTEO's package, 1.3.0, port 44755) is a second Studio bridge, separate from Roblox's built-in StudioMCP.exe that the Roblox_Studio tools use. Written 2026-12-09.
 - Parts:
-  - The server is `C:\Users\Derek\Downloads\roblox\tools\rbx-studio-mcp\node_modules\@el4cteo\rbx-studio-mcp-win32-x64\bin\rbx-studio-mcp.exe`.
+  - The server is `C:\Users\Derek\Downloads\roblox\Clean-a-Cat\tools\rbx-studio-mcp\node_modules\@el4cteo\rbx-studio-mcp-win32-x64\bin\rbx-studio-mcp.exe`. It sits untracked inside the clone; `.gitignore` keeps it out of git.
   - The Studio plugin is `%LOCALAPPDATA%\Roblox\Plugins\StudioMCP.rbxmx`.
   - The server is set up as a stdio MCP in `~/.claude.json` for the project folder `C:/Users/Derek/Downloads/roblox/Clean-a-Cat` only.
 - How it runs: the server listens on 127.0.0.1:44755 only while a Claude Code chat opened in that folder is running it. With no such chat, the Studio panel loops through "connecting", "disconnected", "stream error -1" and "nothing is listening". That is normal, not a fault.

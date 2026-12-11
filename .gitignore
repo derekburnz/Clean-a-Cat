@@ -46,3 +46,6 @@ library/areas/model/store-art/set-2/store-art-set-2-pick-sheet.png
 
 # Obsidian app settings (library/vault is browsed in Obsidian; settings stay local)
 .obsidian/
+
+# Studio MCP bridge installed on the owner's PC inside the clone (issue 2912)
+/tools/rbx-studio-mcp/
