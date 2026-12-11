@@ -100,6 +100,9 @@ type Owner = {
 }
 
 local waiting: { Owner } = {}
+-- (helperWait, issue 2900) helpers' customers whose cat is on its way back: off `waiting`, but their seat stays theirs
+-- until they walk off, so no new waiter is put on it meanwhile
+local handing: { Owner } = {}
 local player = Players.LocalPlayer
 
 local function isOn(): boolean
@@ -453,8 +456,21 @@ local function arrive(owner: Owner, start: CFrame, copy: Model)
 		then OwnerPickup.MAX_WAITING
 		elseif #seats > 0 then WaitAreaRules.most(#seats)
 		else WaitAreaRules.SPOTS
+	-- (helperWait, issue 2900) when too many wait, a helper's customer goes first (the oldest), never the player's own
+	-- for one: a helper's customer who would push out a player's own walks off instead
 	while #waiting > most do
-		leave(waiting[1])
+		local out: Owner? = nil
+		for _, other in waiting do
+			if other.helper ~= nil then
+				out = other
+				break
+			end
+		end
+		local going = out or (if owner.helper ~= nil then owner else waiting[1])
+		leave(going)
+		if going == owner then
+			return
+		end
 	end
 	owner.index = #waiting
 	if area then
@@ -462,6 +478,11 @@ local function arrive(owner: Owner, start: CFrame, copy: Model)
 		for _, other in waiting do
 			if other ~= owner and other.spot then
 				taken[other.spot] = true
+			end
+		end
+		for _, other in handing do
+			if other.spot and other.copy:IsDescendantOf(Workspace) then
+				taken[other.spot] = true -- (helperWait) still in their seat until they walk off
 			end
 		end
 		local spot = WaitAreaRules.freeSpot(taken, most) or most
@@ -798,10 +819,18 @@ function OwnerPickup.helperBack(id: string, seconds: number, kind: string?)
 	if at then
 		table.remove(waiting, at) -- no other cat comes to them
 	end
+	table.insert(handing, owner) -- their seat stays held until they walk off (issue 2900)
+	local function release()
+		local held = table.find(handing, owner)
+		if held then
+			table.remove(handing, held)
+		end
+	end
 	local wait = if seconds == seconds then math.clamp(seconds, 0, 30) else 0
 	task.delay(wait, function()
 		local copy = owner.copy
 		if not copy:IsDescendantOf(Workspace) then
+			release()
 			return
 		end
 		local stop = owner.stop
@@ -820,6 +849,7 @@ function OwnerPickup.helperBack(id: string, seconds: number, kind: string?)
 			Effects.burst("bowHearts", carrier:GetPivot().Position + Vector3.new(0, 2.5, 0))
 			seatIn(carrier, owner.kind or kind)
 			task.delay(WaitCarrierRules.CURL_SECONDS, function()
+				release()
 				if not copy:IsDescendantOf(Workspace) then
 					return
 				end
@@ -835,6 +865,7 @@ function OwnerPickup.helperBack(id: string, seconds: number, kind: string?)
 		pickUp(owner)
 		seatCat(copy, owner.kind or kind)
 		task.delay(OwnerPickup.HAND_PAUSE, function()
+			release()
 			if copy:IsDescendantOf(Workspace) then
 				copy:SetAttribute(WaitAreaRules.SEAT_ATTRIBUTE, nil)
 				walkOff(copy)
