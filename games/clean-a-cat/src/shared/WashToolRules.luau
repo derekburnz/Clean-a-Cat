@@ -20,6 +20,7 @@
 --       half away from the cat, so its working face leans toward him and the player still sees its top
 local ClawSnipRules = require(script.Parent:WaitForChild("ClawSnipRules"))
 local LaterStepRules = require(script.Parent:WaitForChild("LaterStepRules"))
+local ToolRules = require(script.Parent:WaitForChild("ToolRules"))
 
 local WashToolRules = {}
 
@@ -32,6 +33,37 @@ WashToolRules.PERFUME = "CleanACat_Tool_Perfume"
 WashToolRules.SHOWER = "CleanACat_Tool_Shower"
 WashToolRules.LEAN = 0.5 -- of the tilt that points away from the cat; the rest faces the camera
 
+-- (switch toolLevels, issue 2927) each hand tool's model by level, from the style guide's tool levels table (issue
+-- 2916). Level 1 is the step's usual model (nil: keep it); a level whose model is not in Assets yet falls back a level.
+WashToolRules.LEVEL_MODELS = table.freeze({
+	Sponge = table.freeze({ nil, "CleanACat_Tool_SpongeBubble", "CleanACat_Tool_SpongeSparkle" }),
+	Brush = table.freeze({ nil, "CleanACat_Tool_BrushFluffy", "CleanACat_Tool_BrushGolden" }),
+	Shower = table.freeze({ nil, "CleanACat_Tool_ShowerRain", "CleanACat_Tool_ShowerGolden" }),
+	Clipper = table.freeze({ nil, "CleanACat_Tool_ClipperLoop", "CleanACat_Tool_ClipperGolden" }),
+}) :: { [string]: { string? } }
+
+-- The `kind` tool's model at the player's level (owns, isOn), or `usual` at level 1, with the switch off, or when no
+-- level's model is in the game (`has`).
+local function levelled(
+	kind: string,
+	usual: string,
+	owns: (string) -> boolean,
+	isOn: (string) -> boolean,
+	has: (string) -> boolean
+): string
+	if not isOn(ToolRules.LEVELS_FLAG) then
+		return usual
+	end
+	local models = WashToolRules.LEVEL_MODELS[kind]
+	for level = ToolRules.level(kind, owns, isOn), 2, -1 do
+		local name = models[level]
+		if name and has(name) then
+			return name
+		end
+	end
+	return usual
+end
+
 function WashToolRules.stepTool(
 	stage: string?,
 	step: string?,
@@ -41,9 +73,9 @@ function WashToolRules.stepTool(
 ): string?
 	if step == "claws" then
 		-- (switch clipperSoft, issue 1732) the small friendly trimmer, once it is in the game
-		return ClawSnipRules.clipper(isOn, has)
+		return levelled("Clipper", ClawSnipRules.clipper(isOn, has), owns, isOn, has)
 	elseif step == "rinse" then
-		return WashToolRules.SHOWER -- (washMeter) spray the foam off
+		return levelled("Shower", WashToolRules.SHOWER, owns, isOn, has) -- (washMeter) spray the foam off
 	elseif step == LaterStepRules.PERFUME then
 		-- (rareSteps, issue 1928) the perfume bottle; before the model is in the game the step shows no tool
 		return if has(WashToolRules.PERFUME) then WashToolRules.PERFUME else nil
@@ -54,9 +86,15 @@ function WashToolRules.stepTool(
 		end
 		return "CleanACat_Tool_SpongeBubble" -- the Bubble Bath ("Swirl the suds")
 	elseif stage == "dirty" then
-		return if owns("BubbleSoap") then "CleanACat_Tool_SpongeBubble" else "CleanACat_Tool_Sponge"
+		local usual = if owns("BubbleSoap")
+			then "CleanACat_Tool_SpongeBubble"
+			else "CleanACat_Tool_Sponge"
+		return levelled("Sponge", usual, owns, isOn, has)
 	elseif stage == "clean" then
-		return if owns("ProBrush") then "CleanACat_Tool_BrushFluffy" else "CleanACat_Tool_Brush"
+		local usual = if owns("ProBrush")
+			then "CleanACat_Tool_BrushFluffy"
+			else "CleanACat_Tool_Brush"
+		return levelled("Brush", usual, owns, isOn, has)
 	end
 	return nil
 end

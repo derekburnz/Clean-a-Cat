@@ -19,7 +19,10 @@ export type Tool = {
 	kind: string?,
 	level: number?,
 	needs: string?,
-	icon: string?, -- the Icons name for the board and Build window (ShopTool<id> when nil)
+	-- the Icons name for the board and Build window (ShopTool<id> when nil). TODO (issue 2927): the six level pictures
+	-- CleanACat_UI_Shop_Tool_<id> (PR 2925) go in Icons.IMAGES as ShopTool<id> once they pass the image gate and are
+	-- uploaded; then drop `icon` from SpongeL3, BrushL3 and the Shower and Clipper levels.
+	icon: string?,
 	rinseTimes: number?, -- how many times as quick the rinse soaks the foam (the Shower)
 	clawTimes: number?, -- how many times as quick a held press clips a paw (the Nail Clipper)
 }
