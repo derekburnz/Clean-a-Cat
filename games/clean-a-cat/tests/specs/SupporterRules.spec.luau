@@ -132,6 +132,24 @@ return function()
 			expect(SupporterRules.ordinal(22)).to.equal("22nd")
 		end)
 
+		it("words the clean foot and finds the own row (issue 2885)", function()
+			expect(SupporterRules.footShort(3, true, false)).to.equal("You: #3")
+			expect(SupporterRules.footShort(3, true, true)).to.equal("Hidden")
+			expect(SupporterRules.footShort(nil, true, false)).to.equal("Thank you!")
+			expect(SupporterRules.footShort(nil, false, false)).to.equal("You")
+			local rows = {
+				{ name = "Ada", place = 1 },
+				{ name = "Bo", place = 2 },
+				{ name = "Cy", place = 2 },
+				{ name = "Di", place = 4 },
+			}
+			expect(SupporterRules.mineIndex(rows, 2, "Cy", false)).to.equal(3)
+			expect(SupporterRules.mineIndex(rows, 4, "Renamed", false)).to.equal(4)
+			expect(SupporterRules.mineIndex(rows, 2, "Renamed", false)).to.equal(nil) -- a tie: unsure
+			expect(SupporterRules.mineIndex(rows, 1, "Ada", true)).to.equal(nil)
+			expect(SupporterRules.mineIndex(rows, nil, "Ada", false)).to.equal(nil)
+		end)
+
 		it("decodes only clean rows from the attribute", function()
 			expect(#SupporterRules.decode(nil)).to.equal(0)
 			expect(#SupporterRules.decode("x")).to.equal(0)

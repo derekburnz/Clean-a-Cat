@@ -77,6 +77,10 @@ local CLEAN = {
 	foot = Color3.fromHex("3D9BE0"),
 	tabOn = Color3.fromHex("FFC94D"),
 }
+BoardScreen.CLEAN = CLEAN -- shared with the Top Supporters board (issue 2885)
+BoardScreen.CLEAN_LIST_Y = 128 -- where the rows start under a header and tabs
+BoardScreen.CLEAN_FOOT = 42
+BoardScreen.CLEAN_FOOT_GAP = 8
 local C_TAB_Y = 78
 local C_TAB_H = 44 -- the 44 px tap floor
 local C_LIST_Y = 128
@@ -312,6 +316,10 @@ end
 
 -- White words with a dark outline, for the dark board and the sky bar (clean look).
 local function outlined(l: TextLabel, thickness: number)
+	BoardScreen.outlined(l, thickness)
+end
+
+function BoardScreen.outlined(l: TextLabel, thickness: number)
 	l.TextColor3 = CLEAN.cream
 	local edge = Instance.new("UIStroke")
 	edge.Name = "Edge"
@@ -412,49 +420,75 @@ local function cleanRows(paper: Frame, screen: LeaderboardRules.Screen, opts: Op
 	end
 	local faceOf = opts.faceOf
 	local faceOfId = opts.faceOfId
-	local inset = PAD - 2
 	for i, row in screen.rows do
-		local pill = frame(`Row{i}`, list)
-		pill.BackgroundTransparency = 0
-		pill.BackgroundColor3 = if row.mine then CLEAN.mineFill else CLEAN.cream
-		pill.Size = UDim2.fromOffset(width - 2 * inset, C_PILL)
-		pill.Position = UDim2.fromOffset(inset, (i - 1) * C_ROW + 1)
-		pill:SetAttribute("Mine", row.mine)
-		Kit.corner(pill, UDim.new(0.5, 0))
-		if row.mine then
-			rim(pill, CLEAN.sky, 3)
-		end
-		local top = math.floor((C_PILL - C_BADGE) / 2)
-		local badge = frame("Badge", pill)
-		badge.BackgroundTransparency = 0
-		badge.BackgroundColor3 = CLEAN.medals[row.place] or CLEAN.plainBadge
-		badge.Size = UDim2.fromOffset(C_BADGE, C_BADGE)
-		badge.Position = UDim2.fromOffset(2, top)
-		Kit.corner(badge, UDim.new(0.5, 0))
-		rim(badge, CLEAN.ink, 1.5)
-		-- two digits ("10") take a smaller number and outline to stay inside the round
-		local twoDigits = row.place >= 10
-		local place = label("Place", badge, if twoDigits then 12 else 15)
-		place.TextXAlignment = Enum.TextXAlignment.Center
-		place.TextTruncate = Enum.TextTruncate.None
-		place.Size = UDim2.fromScale(1, 1)
-		place.Text = tostring(row.place)
-		outlined(place, if twoDigits then 1 else 1.5)
 		local image: string? = nil
 		if row.id ~= nil and faceOfId then
 			image = faceOfId(row.id)
 		elseif faceOf then
 			image = faceOf(row.name)
 		end
-		local faceX = 2 + C_BADGE + 4
-		cleanFace(pill, image, C_BADGE, faceX, top)
-		local nameX = faceX + C_BADGE + 6
-		local name = label("Name", pill, C_TEXT)
-		name.Position = UDim2.fromOffset(nameX, 0)
-		name.Size = UDim2.new(1, -(nameX + 100), 1, 0)
-		name.Text = row.name
-		name.TextColor3 = CLEAN.ink
-		shrink(name, C_TEXT)
+		BoardScreen.cleanRow(list, i, {
+			place = row.place,
+			name = row.name,
+			mine = row.mine,
+			image = image,
+			score = row.score,
+			unit = screen.unit,
+		})
+	end
+end
+
+-- One clean row (issue 2883), shared with the Top Supporters board (issue 2885): a cream pill (pale sky with a sky
+-- ring when it is the player's own), the round rank badge, the round face and the name; the score and its unit
+-- picture on the right when given. Row `i` of `list`, C_ROW px apart.
+export type CleanRow = {
+	place: number,
+	name: string,
+	mine: boolean,
+	image: string?,
+	score: string?,
+	unit: string?,
+}
+function BoardScreen.cleanRow(list: Instance, i: number, row: CleanRow): Frame
+	local width = BoardScreen.SIZE.X
+	local inset = PAD - 2
+	local pill = frame(`Row{i}`, list)
+	pill.BackgroundTransparency = 0
+	pill.BackgroundColor3 = if row.mine then CLEAN.mineFill else CLEAN.cream
+	pill.Size = UDim2.fromOffset(width - 2 * inset, C_PILL)
+	pill.Position = UDim2.fromOffset(inset, (i - 1) * C_ROW + 1)
+	pill:SetAttribute("Mine", row.mine)
+	Kit.corner(pill, UDim.new(0.5, 0))
+	if row.mine then
+		rim(pill, CLEAN.sky, 3)
+	end
+	local top = math.floor((C_PILL - C_BADGE) / 2)
+	local badge = frame("Badge", pill)
+	badge.BackgroundTransparency = 0
+	badge.BackgroundColor3 = CLEAN.medals[row.place] or CLEAN.plainBadge
+	badge.Size = UDim2.fromOffset(C_BADGE, C_BADGE)
+	badge.Position = UDim2.fromOffset(2, top)
+	Kit.corner(badge, UDim.new(0.5, 0))
+	rim(badge, CLEAN.ink, 1.5)
+	-- two digits ("10") take a smaller number and outline to stay inside the round
+	local twoDigits = row.place >= 10
+	local place = label("Place", badge, if twoDigits then 12 else 15)
+	place.TextXAlignment = Enum.TextXAlignment.Center
+	place.TextTruncate = Enum.TextTruncate.None
+	place.Size = UDim2.fromScale(1, 1)
+	place.Text = tostring(row.place)
+	outlined(place, if twoDigits then 1 else 1.5)
+	local faceX = 2 + C_BADGE + 4
+	cleanFace(pill, row.image, C_BADGE, faceX, top)
+	local nameX = faceX + C_BADGE + 6
+	local right = if row.score then 100 else 10
+	local name = label("Name", pill, C_TEXT)
+	name.Position = UDim2.fromOffset(nameX, 0)
+	name.Size = UDim2.new(1, -(nameX + right), 1, 0)
+	name.Text = row.name
+	name.TextColor3 = CLEAN.ink
+	shrink(name, C_TEXT)
+	if row.score then
 		local score = label("Score", pill, C_TEXT)
 		score.TextXAlignment = Enum.TextXAlignment.Right
 		score.AnchorPoint = Vector2.new(1, 0)
@@ -462,11 +496,14 @@ local function cleanRows(paper: Frame, screen: LeaderboardRules.Screen, opts: Op
 		score.Size = UDim2.fromOffset(80, C_PILL)
 		score.Text = row.score
 		score.TextColor3 = CLEAN.ink
+	end
+	if row.unit then
 		local unitTop = math.floor((C_PILL - 18) / 2)
-		local unit = picture("Unit", pill, screen.unit, 18, 0, unitTop)
+		local unit = picture("Unit", pill, row.unit, 18, 0, unitTop)
 		unit.AnchorPoint = Vector2.new(1, 0)
 		unit.Position = UDim2.new(1, -8, 0, unitTop)
 	end
+	return pill
 end
 
 local function cleanFoot(paper: Frame, screen: LeaderboardRules.Screen, opts: Options)
