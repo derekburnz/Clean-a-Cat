@@ -24,7 +24,6 @@ local DataService = require(script.Parent:WaitForChild("DataService"))
 local NetService = require(script.Parent:WaitForChild("NetService"))
 local PetService = require(script.Parent:WaitForChild("PetService"))
 local PurchaseService = require(script.Parent:WaitForChild("PurchaseService"))
-local Telemetry = require(script.Parent:WaitForChild("Telemetry"))
 
 local POLICY_TRIES = 3
 local POLICY_WAIT = 5 -- seconds between tries at reading a player's policy
@@ -91,12 +90,11 @@ local function onBuy(player: Player, rawKey: unknown)
 end
 
 -- The grant for `count` crates: into the save, shown from the next frame. A receipt is honoured whatever the switch
--- or the policy says now: the player paid.
-local function grant(key: string, count: number): PurchaseService.Grant
+-- or the policy says now: the player paid. PurchaseService logs the purchase step once the grant returns (issue 2876).
+local function grant(count: number): PurchaseService.Grant
 	return function(player: Player, save: SaveSchema.Save, _receipt: { [string]: any }): boolean
 		local kind = CrateRules.SHOP_KIND
 		save.crates[kind] = (save.crates[kind] or 0) + count
-		Telemetry.event(player, "purchase_step", 1, { key, "granted" })
 		task.defer(function()
 			PetService.show(player)
 			-- Always sent, also with quietNotices on: a paid receipt can be granted on a later join, and then this
@@ -121,7 +119,7 @@ end
 
 function CrateShopService.Init(_services: { [string]: any })
 	for _, key in CrateRules.SHOP_KEYS do
-		PurchaseService.register(key, grant(key, CrateRules.SHOP[key]))
+		PurchaseService.register(key, grant(CrateRules.SHOP[key]))
 	end
 end
 

@@ -211,13 +211,13 @@ end
 
 -- The grant for `size` Robux rolls: rolled and given inside ProcessReceipt. A receipt is honoured whatever the
 -- switches or the policy say now: the player paid.
+-- PurchaseService logs the purchase step once the grant returns (issue 2876).
 local function grant(size: number): PurchaseService.Grant
 	return function(player: Player, save: SaveSchema.Save, _receipt: { [string]: any }): boolean
 		local results = rollFor(player, save, size, ChristmasRules.PAID)
 		if results == nil then
 			return false
 		end
-		Telemetry.event(player, "purchase_step", 1, { EventGachaRules.PRODUCTS[size], "granted" })
 		task.defer(function()
 			BellService.show(player)
 			NetService.fire(
