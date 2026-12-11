@@ -19,9 +19,8 @@ export type Tool = {
 	kind: string?,
 	level: number?,
 	needs: string?,
-	-- the Icons name for the board and Build window (ShopTool<id> when nil). TODO (issue 2927): the six level pictures
-	-- CleanACat_UI_Shop_Tool_<id> (PR 2925) go in Icons.IMAGES as ShopTool<id> once they pass the image gate and are
-	-- uploaded; then drop `icon` from SpongeL3, BrushL3 and the Shower and Clipper levels.
+	-- the Icons name for the board and Build window (ShopTool<id> when nil). TODO (issue 2935): the Shower levels'
+	-- pictures are being redrawn; once uploaded, add ShopToolShowerL2 and L3 to Icons.IMAGES and drop their `icon`.
 	icon: string?,
 	rinseTimes: number?, -- how many times as quick the rinse soaks the foam (the Shower)
 	clawTimes: number?, -- how many times as quick a held press clips a paw (the Nail Clipper)
@@ -66,7 +65,6 @@ ToolRules.TOOLS = table.freeze({
 		kind = "Sponge",
 		level = 3,
 		needs = "BubbleSoap",
-		icon = "ShopToolBubbleSoap",
 	}) :: Tool,
 	-- (toolLevels) strokes are of the old hand brush's 3, as the Pro Brush's 2 (WashPace.toolStrokes)
 	BrushL3 = table.freeze({
@@ -77,7 +75,6 @@ ToolRules.TOOLS = table.freeze({
 		kind = "Brush",
 		level = 3,
 		needs = "ProBrush",
-		icon = "ShopToolProBrush",
 	}) :: Tool,
 	ShowerL2 = table.freeze({
 		name = "Pro Shower",
@@ -105,7 +102,6 @@ ToolRules.TOOLS = table.freeze({
 		flag = ToolRules.LEVELS_FLAG,
 		kind = "Clipper",
 		level = 2,
-		icon = "Claws",
 	}) :: Tool,
 	ClipperL3 = table.freeze({
 		name = "Super Clipper",
@@ -115,7 +111,6 @@ ToolRules.TOOLS = table.freeze({
 		kind = "Clipper",
 		level = 3,
 		needs = "ClipperL2",
-		icon = "Claws",
 	}) :: Tool,
 }) :: { [string]: Tool }
 

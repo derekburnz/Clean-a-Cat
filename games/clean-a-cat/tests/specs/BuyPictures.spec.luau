@@ -51,10 +51,13 @@ return function()
 			for id in BuildRules.ITEMS do
 				claim(`build {id}`, BuildViewRules.buildIcon(id))
 			end
-			-- (toolLevels, issue 2915) a tool's levels are one item: the board shows one row a kind, and its levels keep
-			-- the kind's picture until each level has its own (issue 2916)
+			-- (toolLevels, issues 2915 and 2935) each tool level has its own picture; a level still on its kind's
+			-- shared picture (`icon`, the Shower's until they are redrawn) counts as one item with its kind
 			for id, tool in ToolRules.TOOLS do
-				claim(`tool {tool.kind or id}`, BuildViewRules.toolIcon(id))
+				claim(
+					`tool {if tool.icon then tool.kind or id else id}`,
+					BuildViewRules.toolIcon(id)
+				)
 			end
 			for _, tier in BowRules.TIERS do
 				if tier ~= BowRules.FIRST then -- the free first bow is not bought
