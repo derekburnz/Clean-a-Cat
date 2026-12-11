@@ -24,7 +24,6 @@ It is plain linked markdown, so it lives in git and every thread reads it like a
 | Page | Area | Seen |
 |---|---|---|
 | [full-check-missing](recurring/full-check-missing.md) | ui, motion-fx | 20+ PRs |
-| [gate-scene-leaves-switch-on](recurring/gate-scene-leaves-switch-on.md) | ui | 5+ PRs |
 | [new-screen-no-gate-scene](recurring/new-screen-no-gate-scene.md) | ui | 5+ PRs |
 | [switch-rules-missed](recurring/switch-rules-missed.md) | all code | 60+ verdicts |
 | [phone-overlap-and-clipping](recurring/phone-overlap-and-clipping.md) | ui | 45+ issues |
@@ -47,6 +46,6 @@ It is plain linked markdown, so it lives in git and every thread reads it like a
 ## Keeping it current
 - **Derek states a preference** (new or said again): the thread that hears it adds one dated line to the matching preferences page in its PR. If he had to say it twice, it also gets a check line in [checks.md](checks.md).
 - **Review-QA writes CHANGES NEEDED** for a reason that has a page here: add the PR number to that page's Seen line in its next status PR. A reason seen twice with no page gets a new page and a checks line.
-- **A page whose check has not failed for two weeks** may move to `library/vault/retired/` in the tidy pass.
+- **A page whose check has not failed for two weeks,** or that a tool now enforces, is removed in a small docs PR with a line here. Removed: gate-scene-leaves-switch-on (PR 2856 makes the UI gate put every switch back after each scene file, 2026-12-10).
 - One page per issue, under 4 KB. Use relative markdown links (Obsidian follows them, and the library link check sees them).
 - Project memory holds dated calls and ids; this vault holds the lasting preference and the check. Where they disagree, Derek's newest dated words win.
