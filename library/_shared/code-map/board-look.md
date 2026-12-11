@@ -1,0 +1,1 @@
+- Clean leaderboard look and own row (boardLook, issue 2883): `client/UI/BoardScreen.luau` (opts.clean), `client/Controllers/LeaderboardController.luau`, `shared/LeaderboardRules.luau` (ScreenRow.mine, footShort), row ids from `server/Services/LeaderboardService.luau`; gate scenes `tools/cloudcheck/uigate-scenes/TownBoardsClean.luau`.

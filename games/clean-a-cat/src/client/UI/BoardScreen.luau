@@ -78,8 +78,8 @@ local CLEAN = {
 	tabOn = Color3.fromHex("FFC94D"),
 }
 local C_TAB_Y = 78
-local C_TAB_H = 40
-local C_LIST_Y = 126
+local C_TAB_H = 44 -- the 44 px tap floor
+local C_LIST_Y = 128
 local C_ROW = 25
 local C_PILL = 23
 local C_TEXT = 18
@@ -432,12 +432,14 @@ local function cleanRows(paper: Frame, screen: LeaderboardRules.Screen, opts: Op
 		badge.Position = UDim2.fromOffset(2, top)
 		Kit.corner(badge, UDim.new(0.5, 0))
 		rim(badge, CLEAN.ink, 1.5)
-		local place = label("Place", badge, 15)
+		-- two digits ("10") take a smaller number and outline to stay inside the round
+		local twoDigits = row.place >= 10
+		local place = label("Place", badge, if twoDigits then 12 else 15)
 		place.TextXAlignment = Enum.TextXAlignment.Center
 		place.TextTruncate = Enum.TextTruncate.None
 		place.Size = UDim2.fromScale(1, 1)
 		place.Text = tostring(row.place)
-		outlined(place, 1.5)
+		outlined(place, if twoDigits then 1 else 1.5)
 		local image: string? = nil
 		if row.id ~= nil and faceOfId then
 			image = faceOfId(row.id)
