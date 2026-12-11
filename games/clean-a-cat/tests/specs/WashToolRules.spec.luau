@@ -99,4 +99,67 @@ return function()
 			expect(straight.Z).to.be.near(1, 1e-4)
 		end)
 	end)
+
+	describe("WashToolRules tool levels (toolLevels, issue 2927)", function()
+		local function owning(list: { string }): (string) -> boolean
+			return function(id: string): boolean
+				return table.find(list, id) ~= nil
+			end
+		end
+		local levels = flags({ "toolLevels" })
+		local all = owning({
+			"BubbleSoap",
+			"SpongeL3",
+			"ProBrush",
+			"BrushL3",
+			"ShowerL2",
+			"ShowerL3",
+			"ClipperL2",
+			"ClipperL3",
+		})
+
+		it("shows each level's model", function()
+			expect(WashToolRules.stepTool("dirty", nil, all, levels, everything)).to.equal(
+				"CleanACat_Tool_SpongeSparkle"
+			)
+			expect(WashToolRules.stepTool("clean", nil, all, levels, everything)).to.equal(
+				"CleanACat_Tool_BrushGolden"
+			)
+			expect(WashToolRules.stepTool("clean", "rinse", all, levels, everything)).to.equal(
+				"CleanACat_Tool_ShowerGolden"
+			)
+			expect(WashToolRules.stepTool("clean", "claws", all, levels, everything)).to.equal(
+				"CleanACat_Tool_ClipperGolden"
+			)
+			local two = owning({ "ShowerL2", "ClipperL2" })
+			expect(WashToolRules.stepTool("clean", "rinse", two, levels, everything)).to.equal(
+				"CleanACat_Tool_ShowerRain"
+			)
+			expect(WashToolRules.stepTool("clean", "claws", two, levels, everything)).to.equal(
+				"CleanACat_Tool_ClipperLoop"
+			)
+		end)
+
+		it("keeps today's models with the switch off", function()
+			expect(WashToolRules.stepTool("clean", "rinse", all, none, everything)).to.equal(
+				WashToolRules.SHOWER
+			)
+			expect(WashToolRules.stepTool("dirty", nil, all, none, everything)).to.equal(
+				"CleanACat_Tool_SpongeBubble"
+			)
+		end)
+
+		it("falls back a level while a model is not in the game", function()
+			local noGold = function(name: string): boolean
+				return name ~= "CleanACat_Tool_ShowerGolden"
+					and name ~= "CleanACat_Tool_SpongeSparkle"
+			end
+			expect(WashToolRules.stepTool("clean", "rinse", all, levels, noGold)).to.equal(
+				"CleanACat_Tool_ShowerRain"
+			)
+			expect(WashToolRules.stepTool("dirty", nil, all, levels, noGold)).to.equal(
+				"CleanACat_Tool_SpongeBubble"
+			)
+		end)
+	end)
 end
