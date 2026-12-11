@@ -25,6 +25,10 @@ Roblox runs one server per game instance and a client on every player's device. 
 11. **Filter user text** (names a player types) with `TextService:FilterStringAsync` on the server before storing or showing it to anyone else. Show player text in a plain TextLabel, never RichText.
 12. **Protect the save**: session locking, retries, no overwriting a profile that failed to load.
 13. **No yield between check and spend.** Check the balance and deduct it in one step, or two racing requests both pass the check.
+14. **Table arguments**: prefer plain ids and numbers. If a remote must take a table, read only the fields you expect, run each through `Guard`, cap how many entries you read, and never store the table itself (it arrives with no metatable and can have holes or odd keys).
+15. **Instance arguments**: an exploiter can send any instance their client can see, or one already removed. Check `typeof(v) == "Instance"`, `v:IsA(<class>)`, that it is still in the world (`v:IsDescendantOf(workspace)`) and that it belongs to this player (their own plot or cat). Better: send an id and look the instance up on the server.
+16. **RemoteFunction replies are public**: return only what that player may see, never internal state or other players' data. Never use `InvokeClient` (a client that never answers holds the server thread forever).
+17. **Test-only paths** (owner test mode, Studio shortcuts) are gated on the server in the handler (`OwnerTestService.isTester(player)`, `RunService:IsStudio()`), never by hiding a button, and they call the same service functions real play uses, so the test runs the real path.
 
 ## Threat table (fill in one row per remote the game adds)
 | Remote | What an exploiter tries | Server rule |
@@ -60,6 +64,10 @@ DataStoreService is Roblox's key and value store, with request budgets and occas
 - **A cap raised behind a switch** (a higher max level) must also be allowed by the save's load-time clamp, or a fresh server that has not read its switches yet cuts the player's level back down.
 - **Save on leave and on shutdown**: `Players.PlayerRemoving` releases the profile; `game:BindToClose` waits for all saves (a save library handles both).
 - **Autosave** every 30 to 60 s for long sessions.
+- **No DataStore write per gameplay event.** The profile autosaves; a separate DataStore (feedback, events, watch lists) writes one key at most about once every 6 seconds, so batch and write on a timer or on leave.
+- **Cap lists that grow** in the save (history, seen ids, logs): a fixed limit or rotation, so a long-time player's save never nears the size limit.
+- **Save plain data only:** numbers, strings, booleans and plain tables. No Instances, CFrames or Color3 (store numbers or a hex string), and no `nil` holes in arrays (the save cuts the array at the first hole).
+- **An `UpdateAsync` function never yields**; it builds the new value from the old one at once, and returns `nil` to cancel the write.
 - **Robux purchases** (`ProcessReceipt`) grant only after the profile is loaded and are idempotent on `PurchaseId`; return granted only after the save succeeds.
 - **Studio**: DataStores need "Enable Studio Access to API Services" on the dev place, and the dev place must use a different DataStore name than the live place.
 
