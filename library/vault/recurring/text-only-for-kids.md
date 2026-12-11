@@ -2,6 +2,8 @@
 name: text-only-for-kids
 description: An action, reward or bonus shown by text alone
 tags: [vault, recurring, ui]
+areas: [ui]
+match: ["text alone", "text only", "no picture", "needs a picture", "without a picture", "words only", "for kids"]
 ---
 # An action, reward or bonus shown by text alone
 

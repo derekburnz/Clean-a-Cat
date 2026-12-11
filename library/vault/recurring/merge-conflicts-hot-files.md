@@ -2,6 +2,8 @@
 name: merge-conflicts-hot-files
 description: PRs conflict with main on shared files
 tags: [vault, recurring, all]
+areas: [gameplay, ui, animation, vfx, sound, tools, design, growth, model, store-art, qa]
+match: ["conflict", "dirty with main", "out of date with main"]
 ---
 # PRs conflict with main on shared files
 

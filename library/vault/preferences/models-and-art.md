@@ -2,6 +2,7 @@
 name: models-and-art
 description: Derek's calls on cats, models, pictures and store art. Read before any model or picture work.
 tags: [vault, preferences, model]
+areas: [model, store-art]
 ---
 # Models and art
 

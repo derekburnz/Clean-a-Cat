@@ -2,6 +2,8 @@
 name: store-sale-mistakes
 description: Store items put on sale too early or at the wrong price
 tags: [vault, recurring, tools, growth]
+areas: [tools, growth]
+match: ["on sale", "off sale", "sale-prices", "sale price", "game pass", "developer product"]
 ---
 # Store items put on sale too early or at the wrong price
 

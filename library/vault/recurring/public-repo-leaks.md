@@ -2,6 +2,8 @@
 name: public-repo-leaks
 description: Private data reaches the public repo or Actions logs
 tags: [vault, recurring, all]
+areas: [gameplay, ui, animation, vfx, sound, tools, design, growth, model, store-art, qa]
+match: ["secret", "player name", "user id", "userid", "sales number", "money figure", "budget figure", "actions log", "public log"]
 ---
 # Private data reaches the public repo or Actions logs
 

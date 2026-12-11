@@ -2,6 +2,8 @@
 name: new-screen-no-gate-scene
 description: A new window, card or full screen ships with no UI gate scene
 tags: [vault, recurring, ui]
+areas: [ui]
+match: ["gate scene", "uigate-scenes", "no scene"]
 ---
 # A new window, card or full screen ships with no UI gate scene
 

@@ -2,6 +2,7 @@
 name: ui-and-look
 description: Derek's calls on HUD, windows, pictures, colours and text. Read before any UI or look work.
 tags: [vault, preferences, ui]
+areas: [ui, vfx, animation]
 ---
 # UI and look
 

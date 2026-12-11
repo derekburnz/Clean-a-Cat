@@ -2,6 +2,8 @@
 name: phone-overlap-and-clipping
 description: UI overlaps, clips or cuts off on phones
 tags: [vault, recurring, ui]
+areas: [ui]
+match: ["overlap", "clips", "clipped", "clipping", "cut off", "cuts off", "iphone 7", "smallest phone", "thumbstick", "tap target"]
 ---
 # UI overlaps, clips or cuts off on phones
 

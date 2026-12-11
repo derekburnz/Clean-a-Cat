@@ -2,6 +2,8 @@
 name: off-switch-still-costs
 description: New code runs work even while its switch is off
 tags: [vault, recurring, ui, motion-fx]
+areas: [ui, vfx, animation, sound, gameplay]
+match: ["switch is off", "while off", "with the switch off", "while the switch is off"]
 ---
 # New code runs work even while its switch is off
 

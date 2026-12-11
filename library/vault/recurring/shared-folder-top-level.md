@@ -2,6 +2,8 @@
 name: shared-folder-top-level
 description: Loose files and area folders keep landing at the top of the shared project folder. Read before saving any file there.
 tags: [vault, recurring, shared-folder]
+areas: [gameplay, ui, animation, vfx, sound, tools, design, growth, model, store-art, qa]
+match: ["shared folder", "project-files", "top level", "loose file"]
 ---
 # Loose files at the top of the shared folder
 

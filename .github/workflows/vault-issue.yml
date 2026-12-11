@@ -1,0 +1,42 @@
+# Vault check on new issues (issue 2918; Derek 2026-12-11: "use it for info checking in issues"). When an issue is
+# opened or edited, library/_tools/vault.py picks the vault checks and pages that fit it: the checks.md lines whose
+# page covers the issue's area (the form's "### Area" or its area label) and any page whose `match` words appear in
+# the issue. It posts them as one comment and edits that same comment on later edits, so the thread that takes the
+# issue sees the recurring traps and Derek's preferences for that kind of work before it starts.
+#
+# Pull requests and the report issues the workflows open are skipped. Only reads the repo and writes that comment.
+#
+# Template: yes.
+name: vault-issue
+
+on:
+  issues:
+    types: [opened, edited]
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: vault-issue-${{ github.event.issue.number }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: Vault checks for this issue
+    if: github.event.issue.user.type != 'Bot'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          sparse-checkout: |
+            /library/vault/
+            /library/_tools/vault.py
+          sparse-checkout-cone-mode: false
+
+      - name: Comment the checks that fit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NUMBER: ${{ github.event.issue.number }}
+        run: python3 -I library/_tools/vault.py issue "$NUMBER" --post

@@ -2,6 +2,8 @@
 name: switch-rules-missed
 description: Switch rules missed: no switch, no go-live line, a closed list edited, first-session change unswitched
 tags: [vault, recurring, all code]
+areas: [gameplay, ui, animation, vfx, sound]
+match: ["no switch", "without a switch", "behind a switch", "switch file", "go-live", "closed list", "first session", "first-session", "tutorial", "code-map", "code map line"]
 ---
 # Switch rules missed: no switch, no go-live line, a closed list edited, first-session change unswitched
 
