@@ -50,7 +50,8 @@ local function enable()
 	-- off the next tool's prompt is never on the empty shelf (Review-QA on #432)
 	local sellsBows = LiveFlags.isOn(BowRules.FLAG)
 	local inMenu = MenuRules.build(LiveFlags.isOn)
-	local made = BoardProp.make(SPEC, SpaLayout.spot("Tools"), #shelves + (if sellsBows then 1 else 0))
+	local made =
+		BoardProp.make(SPEC, SpaLayout.spot("Tools"), #shelves + (if sellsBows then 1 else 0))
 	for row, shelf in shelves do
 		local spot = made.rows[row]
 		local prompt = Instance.new("ProximityPrompt")

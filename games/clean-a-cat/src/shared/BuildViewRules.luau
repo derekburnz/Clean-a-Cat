@@ -693,7 +693,8 @@ function BuildViewRules.upgrades(
 			kind = "tool",
 			id = id,
 			name = tool.name,
-			say = if mine and level then `Level {level} · Yours`
+			say = if mine and level
+				then `Level {level} · Yours`
 				elseif mine then "Yours"
 				elseif level then `Level {level} · {tool.price} coins`
 				else `{tool.price} coins`,

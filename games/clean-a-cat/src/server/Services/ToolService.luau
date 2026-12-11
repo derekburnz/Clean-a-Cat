@@ -131,7 +131,8 @@ function ToolService.Start()
 		showBow(player, save)
 	end)
 	-- (toolLevels) the levels come and go with the switch
-	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. ToolRules.LEVELS_FLAG):Connect(showAll)
+	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. ToolRules.LEVELS_FLAG)
+		:Connect(showAll)
 	-- Saves that loaded before this service started.
 	for _, player in Players:GetPlayers() do
 		local save = DataService.get(player)

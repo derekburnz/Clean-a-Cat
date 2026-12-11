@@ -244,7 +244,8 @@ function GuideController.Start()
 		end
 	end)
 	for _, flag in { GuideRules.SMALL_FLAG, GuideRules.LEVELS_FLAG } do
-		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag):Connect(refresh)
+		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
+			:Connect(refresh)
 	end
 	refresh()
 end

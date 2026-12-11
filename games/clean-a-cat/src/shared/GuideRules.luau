@@ -287,7 +287,16 @@ GuideRules.PATH = table.freeze({
 -- holding the Pro Brush gets the step done at the next settle, or Claim with guideClaim.
 GuideRules.LEVELS_FLAG = "toolLevels" -- ToolRules.LEVELS_FLAG
 GuideRules.LEVEL_SWAPS = table.freeze({
-	wash5 = step("brush2", "Upgrade the Brush", 1, 25, "ShopToolProBrush", nil, "toolsBoard", "toolLevels"),
+	wash5 = step(
+		"brush2",
+		"Upgrade the Brush",
+		1,
+		25,
+		"ShopToolProBrush",
+		nil,
+		"toolsBoard",
+		"toolLevels"
+	),
 }) :: { [string]: Step }
 
 -- The longest list, for the loops that walk past skipped steps.
@@ -384,7 +393,9 @@ function GuideRules.stepAt(at: unknown, small: boolean?, levels: boolean?): Step
 	end
 	local fixed = list[place]
 	if fixed then
-		local swap = if levels and list == GuideRules.PATH then GuideRules.LEVEL_SWAPS[fixed.id] else nil
+		local swap = if levels and list == GuideRules.PATH
+			then GuideRules.LEVEL_SWAPS[fixed.id]
+			else nil
 		return swap or fixed
 	end
 	local goal = GuideRules.moreGoal(place - #list, small)
@@ -614,7 +625,8 @@ function GuideRules.claim(guide: Guide, state: State, isOn: IsOn, offered: Offer
 	if not GuideRules.ready(guide, state, isOn, offered) then
 		return nil
 	end
-	local done = GuideRules.stepAt(guide.at, isOn(GuideRules.SMALL_FLAG), isOn(GuideRules.LEVELS_FLAG))
+	local done =
+		GuideRules.stepAt(guide.at, isOn(GuideRules.SMALL_FLAG), isOn(GuideRules.LEVELS_FLAG))
 	guide.at += 1
 	guide.count = 0
 	return done

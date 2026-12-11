@@ -197,11 +197,21 @@ end
 
 -- (toolLevels) The level of the player's `kind` tool: 1, or the highest level of an owned tool of that kind that is
 -- in the game.
-function ToolRules.level(kind: string, owns: (id: string) -> boolean, isOn: (flag: string) -> boolean): number
+function ToolRules.level(
+	kind: string,
+	owns: (id: string) -> boolean,
+	isOn: (flag: string) -> boolean
+): number
 	local best = 1
 	for id, tool in ToolRules.TOOLS do
 		local level = tool.level
-		if tool.kind == kind and level and level > best and owns(id) and ToolRules.live(id, isOn) then
+		if
+			tool.kind == kind
+			and level
+			and level > best
+			and owns(id)
+			and ToolRules.live(id, isOn)
+		then
 			best = level
 		end
 	end

@@ -131,7 +131,9 @@ return function()
 			expect(ToolRules.level("Shower", all, off)).to.equal(1)
 			expect(ToolRules.times("rinseTimes", all, off)).to.equal(1)
 			expect(ToolRules.times("clawTimes", all, off)).to.equal(1)
-			expect(ToolRules.spongeRadius(0.9, all, off)).to.equal(ToolRules.TOOLS.BubbleSoap.spongeRadius)
+			expect(ToolRules.spongeRadius(0.9, all, off)).to.equal(
+				ToolRules.TOOLS.BubbleSoap.spongeRadius
+			)
 			expect(ToolRules.brushStrokes(3, all, off)).to.equal(3)
 		end)
 
@@ -175,7 +177,9 @@ return function()
 			local quick = 1 / (1 - ToolRules.LEVEL_SPEED)
 			local two = owning({ "ShowerL2", "ClipperL2" })
 			local three = owning({ "ShowerL2", "ShowerL3", "ClipperL2", "ClipperL3" })
-			expect(math.abs(ToolRules.times("rinseTimes", two, levelsOnly) - quick) < 1e-9).to.equal(true)
+			expect(math.abs(ToolRules.times("rinseTimes", two, levelsOnly) - quick) < 1e-9).to.equal(
+				true
+			)
 			expect(math.abs(ToolRules.times("clawTimes", three, levelsOnly) - quick * quick) < 1e-9).to.equal(
 				true
 			)
@@ -185,7 +189,8 @@ return function()
 			expect(super < pro).to.equal(true)
 			-- the Super Sponge scrubs wider than Bubble Soap
 			local soap = ToolRules.spongeRadius(0.9, owning({ "BubbleSoap" }), levelsOnly)
-			local sponge = ToolRules.spongeRadius(0.9, owning({ "BubbleSoap", "SpongeL3" }), levelsOnly)
+			local sponge =
+				ToolRules.spongeRadius(0.9, owning({ "BubbleSoap", "SpongeL3" }), levelsOnly)
 			expect(sponge > soap).to.equal(true)
 		end)
 	end)
