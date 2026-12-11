@@ -19,8 +19,7 @@ export type Tool = {
 	kind: string?,
 	level: number?,
 	needs: string?,
-	-- the Icons name for the board and Build window (ShopTool<id> when nil). TODO (issue 2935): the Shower levels'
-	-- pictures are being redrawn; once uploaded, add ShopToolShowerL2 and L3 to Icons.IMAGES and drop their `icon`.
+	-- the Icons name for the board and Build window (ShopTool<id> when nil); every level has its own since issue 2934
 	icon: string?,
 	rinseTimes: number?, -- how many times as quick the rinse soaks the foam (the Shower)
 	clawTimes: number?, -- how many times as quick a held press clips a paw (the Nail Clipper)
@@ -83,7 +82,6 @@ ToolRules.TOOLS = table.freeze({
 		flag = ToolRules.LEVELS_FLAG,
 		kind = "Shower",
 		level = 2,
-		icon = "Wet",
 	}) :: Tool,
 	ShowerL3 = table.freeze({
 		name = "Super Shower",
@@ -93,7 +91,6 @@ ToolRules.TOOLS = table.freeze({
 		kind = "Shower",
 		level = 3,
 		needs = "ShowerL2",
-		icon = "Wet",
 	}) :: Tool,
 	ClipperL2 = table.freeze({
 		name = "Pro Clipper",

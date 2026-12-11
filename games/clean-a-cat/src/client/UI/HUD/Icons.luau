@@ -197,6 +197,8 @@ Icons.IMAGES = {
 	ShopToolBrushL3 = "rbxassetid://119963452604796",
 	ShopToolClipperL2 = "rbxassetid://109612737890813",
 	ShopToolClipperL3 = "rbxassetid://80035627078187",
+	ShopToolShowerL2 = "rbxassetid://84532522864003", -- (issue 2934) redrawn, group owned
+	ShopToolShowerL3 = "rbxassetid://87716928199999",
 	ShopBowSilk = "rbxassetid://121705774267123", -- stood up, tails hanging (issue 2720); was 95988167326795
 	ShopBowSatin = "rbxassetid://130744690884967", -- stood up, tails hanging (issue 2720); was 128022272665511
 	ShopBowGolden = "rbxassetid://102213468786682", -- stood up, tails hanging (issue 2720); was 113725361249226
@@ -707,6 +709,8 @@ local STAND_INS: { [string]: StandIn } = {
 		round = true,
 		bare = true,
 	},
+	ShopToolShowerL2 = { glyph = "🚿", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
+	ShopToolShowerL3 = { glyph = "🚿", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	ShopBowSilk = { glyph = "🎀", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	ShopBowSatin = { glyph = "🎀", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	ShopBowGolden = { glyph = "🎀", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
