@@ -56,6 +56,7 @@ WALL_R = 350.0
 PLOTS = 6
 PLOT_HALF_W = 28.0                # plot.INSIDE's PLOT_X
 PLOT_Y = (-24.0, 46.0)            # plot.INSIDE's PLOT_Y about its pivot
+HEDGE_BACK = 15.0                 # the hedge behind each plot: its middle this far past PLOT_Y's end
 WALK_W, GARDEN_W = 20.0, 12.0
 PROM = (111.0, 121.0)             # the promenade's inner and outer radius
 FORE = 12.0                       # the forecourt's depth in front of a plot
@@ -508,8 +509,10 @@ def _greens(b, fl, g, d=None):
             x, y = at(COTTAGE_AT[0], gap + sx * COTTAGE_AT[1])
             kit.cottage(b, PLACED["roofs"], x, y, 0.0, facing(gap + sx * COTTAGE_AT[1]), 2 * k + (sx > 0))
             PLACED["cottages"].append((x, y, 0.0, facing(gap + sx * COTTAGE_AT[1]), 2 * k + (sx > 0)))
-        # behind the plot: a hedge, a round tree and a cypress at each end, taller than the spa's roof
-        hr = RING_R + PLOT_Y[1] + 8.0
+        # behind the plot: a hedge, a round tree and a cypress at each end, taller than the spa's roof. The hedge
+        # stands clear behind the Cat Hotel's playroom (issue 2895: at + 8 it stood inside the room, whose back wall's
+        # outside is about 12.6 past PLOT_Y's end; hotel.PLAY_NAME)
+        hr = RING_R + PLOT_Y[1] + HEDGE_BACK
         x, y = at(hr, brg)
         kit.hedge(b, PLACED["hedges"], x, y, 0.0, 2 * PLOT_HALF_W + 14.0, 3.0, 4.0, facing(brg))
         for j, dx in enumerate((-22.0, 0.0, 22.0)):

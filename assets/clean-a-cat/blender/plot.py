@@ -959,6 +959,10 @@ def _decor(b):
             b.box_base((x, y, F - 0.01), (0.3, 0.3, 2.4), "offwhite", bevel=False)
         for z in (0.9, 1.9):
             b.box((x, (fy0 + fy1) / 2, F + z), (0.12, fy1 - fy0, 0.22), "offwhite", bevel=False)
+    # the walk-in plot has no back run (issue 2895): the Cat Hotel's playroom stands over the yard's back edge, so it
+    # crossed the room; the town's hedge closes the yard behind the hotel
+    if LOBBY:
+        return
     posts = round(2 * fx / 5.4)                        # 8 gaps on the small plot
     for k in range(1, posts):
         x = -fx + 2 * fx * k / posts

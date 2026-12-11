@@ -1092,9 +1092,9 @@
    "CleanACat_Area_SpaPlotInside_CounterMat6",
    "CleanACat_Area_SpaPlotInside_PickupMat"
   ],
-  "triangles": 7412,
+  "triangles": 7280,
   "budget": 27000,
-  "parts": 538,
+  "parts": 527,
   "size_studs": {
    "x": 56.0,
    "y": 70.0,
@@ -1117,10 +1117,10 @@
     "back to back": 15
    },
    "checks": {
-    "budget": "7412/27000 tris",
+    "budget": "7280/27000 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "4020 faces on swatch centers",
+    "uv": "3954 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=0.00 (want 0)",
     "centered": "footprint center x=0.00 y=11.00",
