@@ -1,23 +1,27 @@
-# Choices in this template
+# Choices in this repo
 
-The choices made in this starter, one line each, so a reader knows what is on purpose.
+What is set up this way on purpose, one line each, so a reader does not "fix" it. The reasons and dates are in `docs/decisions.md`; the rules are in `CLAUDE.md`, `AGENTS.md` and `library/_shared/rules.md`. This repo began from the Game-Template starter; the template's own choices live in that repo.
 
-- The agent files ship in `starter-game-repo/dot-claude/`, and `tools/init-game.sh` moves them to `.claude/` in the game repo, so the template can be edited freely.
-- A stray `starter-game-repo/.claude/` is ignored by `.gitignore` as a safety net and never committed.
-- The game folder is `games/GAME_SLUG/` in the starter, and `tools/init-game.sh` renames it and fills the game's name into every file.
-- Setup has three files beyond the numbered four: `5-secrets-and-ids.md`, `owner-preferences.md` and `scheduled-tasks.md`.
-- The main secret is `ROBLOX_PUBLISH_KEY`, with an optional `ROBLOX_GROUP_KEY` for group-owned uploads. The repo variables are `ROBLOX_UNIVERSE_ID`, `ROBLOX_PLACE_ID`, `ROBLOX_GROUP_ID` or `ROBLOX_OWNER_USER_ID` (who owns uploads), `AUTO_PUBLISH` and `AUTO_RESTART`.
-- `AUTO_PUBLISH` stays unset until the first build is worth publishing, and `AUTO_RESTART` stays unset.
-- A helper agent is a mode of its parent thread with its own short starting file, not a separate thread.
-- The day-one threads are Gameplay-Engineer, Design-Agent and Review-QA-Agent. The others start when their work exists.
-- Planning-Agent runs only until the one-page design is agreed.
-- The person who owns the game is called "the owner" in every file.
-- The starter ships `Remotes` and `SaveSchema` in `src/shared/`; a `Config` module is named as a file the game creates later.
-- The reels study is kept game neutral in `library/areas/growth/playbooks/reels-study.md`, with the reasons behind the short video format.
-- The template problem form uses a `template` label, defined in `.github/labels.json`.
-- `library/areas/growth/playbooks/README.md` lists every playbook with one line each.
-- The game repo ships small starter modules, not a framework: `NetService` (remotes, rate limits), `Guard` (argument checks), `DataService` on a vendored ProfileStore (session-locked saves), `SaveSchema` (save shape and migrations), `Telemetry` with `TelemetryRules` (analytics, 3 custom fields at most) and `RestartNoticeService` (the in-game restart countdown). Game rules sit in pure modules so they get specs.
-- Tests and the UI gate run on Node with a WebAssembly Luau (`tools/cloudcheck`), so they need no Studio and run in CI as a second required check. The starter UI is a tiny example HUD so the gate has something to check; replace it.
-- The `automerge` label is a fallback: GitHub's own auto-merge comes first. The workflow merges only when both required checks passed on the newest commit.
-- An upload gate pull request (one that only adds lines to `.github/upload-allow.txt`, from a Claude session branch (`claude/`, repo variable `UPLOAD_GATE_PREFIX`) with a title starting `Upload gate:`, opened by the owner's account) merges by itself once the required checks pass, with no label. The owner accepts that a picture can then upload with no last look from them. The repo variable `UPLOAD_GATE_AUTOMERGE` set to `false` turns it off.
-- One `upload-asset` workflow takes pictures and sounds; who owns the upload comes from repo variables, never from the workflow file.
+## Repo and tools
+- One game, `games/clean-a-cat/`, synced by Rojo. Code lives in files; Studio holds the world only.
+- `rokit.toml` pins every tool, and CI and `prepush.sh` use those exact versions. StyLua is held at 2.1.0: a formatter bump reformats code, so it gets its own PR. Any tool bump is a PR with nothing else in it.
+- Every text file checks out with Unix line endings (`.gitattributes`), Windows included, because StyLua and the gate compare bytes.
+- The repo is public: no secrets, player names, user ids or sales numbers. Keys are GitHub secrets; ids are repo variables.
+- Big library videos and pictures live on the `library-media` release, not in git (`library/MEDIA.md`).
+- Obsidian settings (`.obsidian/`) stay local; the vault itself (`library/vault/`) is tracked.
+
+## Code
+- Small starter modules, not a framework: `NetService` (remotes, rate limits), `Guard` (argument checks), `DataService` on a vendored ProfileStore (session-locked saves), `SaveSchema` (save shape and migrations), `Telemetry` with `TelemetryRules`, and `RestartNoticeService`.
+- Game rules sit in pure `*Rules.luau` modules so they get specs. Tests and the UI gate run on Node with a WebAssembly Luau (`tools/cloudcheck`), with no Studio, as a second required check.
+- Each live switch is a file of its own in `src/shared/LiveFlagSwitches/`, and its go-live line a file in `docs/growth/go-live/`, so two PRs never touch one list (issue 2246).
+
+## Work and merging
+- Every request starts as a GitHub issue with an area label. Short task threads take one issue each; Review-QA and Sync-Agent are the lasting threads.
+- Helper roles in `.claude/agents/` are modes of the thread that spins them up, not threads of their own.
+- GitHub's own auto-merge (merge commit) comes first; the `automerge` label is the fallback. Plain documents PRs merge by themselves on green checks; `CLAUDE.md`, `AGENTS.md`, this file and `.claude/` settings, hooks and agents still go to Review-QA.
+- An upload gate PR (only lines added to `.github/upload-allow.txt`, from a `claude/` branch, title starting `Upload gate:`) merges itself on green checks. Off switch: repo variable `UPLOAD_GATE_AUTOMERGE=false`.
+
+## Publishing
+- Merges to main publish to the dev place when `AUTO_PUBLISH` is true. Live gets a build, a switch change or a restart only with the owner's own words.
+- Uploads are owned by the group, never a person, because a personal upload does not load in a group-owned game. One `upload-asset` workflow takes pictures and sounds.
+- A publish reaches new servers only. Servers restart only on the owner's word.

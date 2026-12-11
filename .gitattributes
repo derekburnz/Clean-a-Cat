@@ -14,6 +14,7 @@
 *.rbxm binary
 *.rbxl binary
 *.glb binary
+*.mp4 binary
 
 # Since issue 2246 a new switch is a file of its own (src/shared/LiveFlagSwitches/<key>.luau) and its go-live line too
 # (docs/growth/go-live/<key>.md), because GitHub's merge ignores "union" and armed pull requests kept re-breaking.
