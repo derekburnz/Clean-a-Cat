@@ -292,6 +292,9 @@ Remotes.ServerToClient = {
 	"CrateOpened", -- (kind: string, pet: { id, kind, star })  the crate the player tapped and the pet in it (switch pets)
 	"HelperPaid", -- (id: one of WorkerRules.IDS, coins: number)  that helper just finished a cat and paid this many coins
 	-- into the save: a popup over their stand, only for the owner (switch helperPopups, issue 743)
+	"HelperOwner", -- (what: "take" | "back", id: one of WorkerRules.IDS, a: number, kind: string)  "take": that helper
+	-- takes the customer at line place a (as shown) and they go to wait; "back": that helper's wash is done and the cat
+	-- is carried back in a seconds, so its waiting customer takes it home. Owner only (switch helperWait, issue 2893)
 	"CodeResult", -- (ok: boolean?, icon: string?, used: { { code, icon } }, why: string?)  the answer to RedeemCode: true
 	-- and the reward's picture, or false (wrong, ended, used and too fast look the same unless switch codeWhy, which
 	-- adds why: one of CodeRules.WHY); nil with the used list alone when the save loads. To that player only (codes)

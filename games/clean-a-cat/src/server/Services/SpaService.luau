@@ -79,6 +79,7 @@ local WindowService = require(script.Parent:WaitForChild("WindowService"))
 
 local FLAG = "scrubPrototype"
 local CUSTOMERS_FLAG = "customers"
+local HELPER_WAIT_FLAG = "helperWait" -- (issue 2893) a helper's customer waits in the waiting area too
 local STRAYS_FLAG = "strays"
 local PICK_FLAG = "queuePick"
 local RECAP_FLAG = "recapCard"
@@ -1910,11 +1911,14 @@ end
 -- is nobody at that place any more.
 -- A helper takes the cat at `place` of the line. With `handOver` (switch helperFetch, issue 884) its cat is left where
 -- it sat for the helper to fetch: also returned are that cat (when it sat on the counter) and where it was.
+-- `helper` (switch helperWait, issue 2893) is the taking helper's id: the owner's device is told first, so the
+-- customer walks to the waiting area as one whose cat the player took does (client Spa/OwnerPickup).
 function SpaService.takeForWorker(
 	player: Player,
 	place: number,
 	kind: string,
-	handOver: boolean?
+	handOver: boolean?,
+	helper: string?
 ): (string?, number?, Model?, CFrame?)
 	local line = queues[player]
 	if line == nil or line[place] ~= kind then
@@ -1923,6 +1927,10 @@ function SpaService.takeForWorker(
 	local order = ordersFor(player)[place]
 	local dirt = if order then order.dirt else 1
 	local shownPlace = place + (if carrying[player] == CarryRules.DOOR then 1 else 0)
+	if helper and LiveFlags.isOn(HELPER_WAIT_FLAG) then
+		-- sent before the figure leaves: events and replication reach the device in the order they were made
+		NetService.fire(player, "HelperOwner", "take", helper, shownPlace, kind)
+	end
 	local cat, at = nil, nil
 	if handOver then
 		cat, at = FigureService.handOver(player, shownPlace)
