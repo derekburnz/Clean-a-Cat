@@ -1,0 +1,20 @@
+---
+name: switch-rules-missed
+description: Switch rules missed: no switch, no go-live line, a closed list edited, first-session change unswitched
+tags: [vault, recurring, all code]
+---
+# Switch rules missed: no switch, no go-live line, a closed list edited, first-session change unswitched
+
+**Area:** all code
+
+**Keeps happening:** Rule 16: every new feature ships behind its own off switch file, with a go-live line and a code-map line; every first-session change too, even one line. Threads still miss one of the three, or edit the closed `LiveFlags.luau` lists, which also causes merge conflicts.
+
+**Seen:** PRs 2121 (first-wash light, no switch), 2312 (closed list edited), 1783 (conflict in `LiveFlags.luau` KEYS), 1670; about 60 of 181 change requests mention a switch or go-live line.
+
+**Check:** `git diff --name-only $(git merge-base origin/main HEAD)` shows a new `src/shared/LiveFlagSwitches/<key>.luau`, a new `docs/growth/go-live/<key>.md` and a new `library/_shared/code-map/<feature>.md`, and no change to the KEYS or OFF_BY_DEFAULT lists in `LiveFlags.luau`. Then run the go-live sweep in `library/areas/growth/CONTEXT.md`. Anything a player sees in the first session: switch, no exception.
+
+**Who checks:** Author; Review-QA (fail, "Fails outright" list).
+
+**Why it matters:** A switch flips back in a minute; a bad first minute loses players.
+
+Back to [checks](../checks.md) · [vault home](../README.md)

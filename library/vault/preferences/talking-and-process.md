@@ -1,0 +1,26 @@
+---
+name: talking-and-process
+description: How Derek wants threads to run and talk to him. Read before any thread work or message.
+tags: [vault, preferences, process]
+---
+# Talking and process
+
+Lasting reasons are in [owner.md](../../_shared/owner.md); this page lists each call with its date so threads stop asking again.
+
+## Talking
+- Only the coordinator talks to Derek, in the project chat, in very short bullets: answer first, plain options with a pick. Threads send the coordinator one batched end report. (2026-12-08)
+- No emojis, no dashes, no Oxford commas. (since 2026-11-11, Cat Cafe too)
+- Never call something "high priority" unless he said so. (Cat Cafe, 2026-11-13)
+- Explain a Roblox concept the first time it comes up. (CLAUDE.md rule 14)
+
+## Running work
+- Every piece of work starts as an issue, research included, filed before work starts. (2026-12-08)
+- Never stop with planned work left; never wait for Derek, go with your recommendation. (2026-12-05, 2026-12-08) See [threads-stop-early](../recurring/threads-stop-early.md).
+- Never let the queue go idle while issues are open; work issues in parallel; only two threads on the same feature files is a problem, a shared test file is not. (2026-12-09)
+- A finished thread resolves itself; close issues and PRs as soon as the work merges. (2026-12-08; Cat Cafe 2026-11-11)
+- Save "do later" information in files, never as idle threads or open reminder issues. (2026-12-09)
+- Screenshots only for look issues; few messages between threads (tokens). (2026-12-08)
+- Studio: Derek playtests himself; Sync-Agent uses Studio only for placement and publishing, and only when he says. STOP since 2026-12-11: no thread opens Studio on his PC until he says so again.
+- Live: a change, switch flip or restart on live needs his own words; dev gets every merge. A standing OK lets dev go to live any time until ads start. (2026-12-08)
+- Never type his passwords or codes; he does uploads of store media, store settings, keys and ad budgets himself.
+- Free tools are fine; paid tools need his OK. (Cat Cafe, 2026-11-18)

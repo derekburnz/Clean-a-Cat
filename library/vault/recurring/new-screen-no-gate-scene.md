@@ -1,0 +1,20 @@
+---
+name: new-screen-no-gate-scene
+description: A new window, card or full screen ships with no UI gate scene
+tags: [vault, recurring, ui]
+---
+# A new window, card or full screen ships with no UI gate scene
+
+**Area:** ui
+
+**Keeps happening:** The gate only checks what a scene draws. New screens without a scene go unchecked at phone sizes, and long text (a "Save 346 (36%)" line) clips there.
+
+**Seen:** PRs 2525 (Every Pass card), 2555 (PauseSummary), 2574 (warmTheme recolours every window), 2585 (TownGiftRoll), 2593 (rewardBurst). Earlier: PR 1683 rule that overlap fixes bring a scene.
+
+**Check:** A PR that adds a window, card, full screen or a theme that recolours windows adds a scene file drawing it with its switch on (filled with real-looking data, the longest text), at desktop, tablet and a phone size, and turns the switch off in close.
+
+**Who checks:** Author; Review-QA (fail).
+
+**Why it matters:** Phone overlap is the most common bug class (see [phone-overlap-and-clipping](phone-overlap-and-clipping.md)).
+
+Back to [checks](../checks.md) · [vault home](../README.md)
