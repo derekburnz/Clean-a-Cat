@@ -477,7 +477,13 @@ function BoardScreen.cleanRow(list: Instance, i: number, row: CleanRow): Frame
 	place.TextTruncate = Enum.TextTruncate.None
 	place.Size = UDim2.fromScale(1, 1)
 	place.Text = tostring(row.place)
-	outlined(place, if twoDigits then 1 else 1.5)
+	if CLEAN.medals[row.place] then
+		-- a dark number on a bright medal (issue 2944): cream words on gold or silver got TextInk's 0.2 outline for
+		-- words on a box as pale as they are, and 3 px of it ran past the 21 px round at the height of the digits
+		place.TextColor3 = CLEAN.ink
+	else
+		outlined(place, if twoDigits then 1 else 1.5)
+	end
 	local faceX = 2 + C_BADGE + 4
 	cleanFace(pill, row.image, C_BADGE, faceX, top)
 	local nameX = faceX + C_BADGE + 6
