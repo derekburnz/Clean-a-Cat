@@ -1,8 +1,7 @@
 --!strict
 return function()
-	local Shared = game:GetService("ReplicatedStorage").Shared
-	local SaveStampRules = require(Shared.SaveStampRules)
-	local SaveSchema = require(Shared.SaveSchema)
+	local SaveStampRules = require(game:GetService("ReplicatedStorage").Shared.SaveStampRules)
+	local SaveSchema = require(game:GetService("ReplicatedStorage").Shared.SaveSchema)
 
 	describe("SaveStampRules.createdAt (issue 2951)", function()
 		it("finds the template ProfileStore copies into a new save still at 0", function()
