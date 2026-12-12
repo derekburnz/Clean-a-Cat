@@ -32,7 +32,9 @@ local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local ProfileStore = require(script.Parent.Parent.Vendor.ProfileStore)
+local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local SaveSchema = require(Shared:WaitForChild("SaveSchema"))
+local SaveStampRules = require(Shared:WaitForChild("SaveStampRules"))
 local Signal = require(Shared:WaitForChild("Signal"))
 
 type Save = SaveSchema.Save
@@ -148,9 +150,23 @@ local function load(player: Player)
 		then math.min(save.lastSeen, now)
 		else now
 	save.lastSeen = now
+	if LiveFlags.isOn("createdStamp") and save.createdAt <= 0 then
+		-- (issue 2951) ProfileStore makes a new save from SaveSchema.template(0), so createdAt stayed 0 and every
+		-- "days since the first join" read (return gift, day funnels, holdout) took the first join for day 20,000.
+		-- ProfileStore keeps the real first session time in the profile's meta data; an old save gets it too.
+		save.createdAt = SaveStampRules.createdAt(save.createdAt, profile.FirstSessionTime, now)
+	end
 	local session: Session =
 		{ save = save, profile = profile, joinedAt = now, lastSeenAtLoad = lastSeen }
 	sessions[player] = session
+	profile.OnSave:Connect(function()
+		-- (issue 2952) every write this server makes while it holds the save carries a fresh leave time, so a save
+		-- taken by another server (a fast rejoin, a second device) or left by a crash does not count the whole last
+		-- session as time away. A normal leave goes through release, which clears sessions[player] first.
+		if sessions[player] == session and LiveFlags.isOn("saveSeenStamp") then
+			session.save.lastSeen = os.time()
+		end
+	end)
 	profile.OnSessionEnd:Connect(function()
 		sessions[player] = nil
 		if player.Parent == Players then
