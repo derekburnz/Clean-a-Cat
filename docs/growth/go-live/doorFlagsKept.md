@@ -1,0 +1,1 @@
+- `doorFlagsKept` (issue 2954): needs counterLine. Closes a take then Drop loop that gave a nearly empty customer the early bonus and heart star. Server only, no save field. Live with the next batch after a dev check.

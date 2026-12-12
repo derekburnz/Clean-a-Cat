@@ -89,6 +89,16 @@ return function()
 			expect(GuideViewRules.go("thirdTub").window).to.equal("Build")
 			expect(GuideViewRules.go("hireJo").window).to.equal("Helpers")
 			expect(GuideViewRules.go("wash3").window).to.equal(nil)
+			-- (issue 2960) the play gift step leads to the line until goPlayGift is on, then opens the gifts card
+			local LiveFlags = require(game:GetService("ReplicatedStorage").Shared.LiveFlags)
+			local RS = game:GetService("ReplicatedStorage")
+			local name = LiveFlags.ATTRIBUTE_PREFIX .. "goPlayGift"
+			local was = RS:GetAttribute(name)
+			RS:SetAttribute(name, false)
+			expect(GuideViewRules.go("playGift").window).to.equal(nil)
+			RS:SetAttribute(name, true)
+			expect(GuideViewRules.go("playGift").window).to.equal("PlayGifts")
+			RS:SetAttribute(name, was)
 			expect(GuideViewRules.go("wash3").spot).to.equal("line")
 			expect(GuideViewRules.go(nil).spot).to.equal("line")
 			for _, step in GuideRules.STEPS do

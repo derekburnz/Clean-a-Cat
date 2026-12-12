@@ -1,0 +1,1 @@
+- `gachaAllOwned` (issue 2958): needs eventGacha. Stops rolls that can only give useless shards. Server only. Live before eventGachaRobux, and with the next batch.

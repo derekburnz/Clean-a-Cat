@@ -128,13 +128,26 @@ local function rollFor(
 	return results
 end
 
+-- (switch gachaAllOwned, issue 2958) Whether the player already owns every item, so a roll would give only shards that
+-- buy nothing; says so in a notice.
+local function ownsAll(player: Player, save: any): boolean
+	if not LiveFlags.isOn("gachaAllOwned") then
+		return false
+	end
+	if not EventGachaRules.allOwned(ChristmasRules.cleanOwned(save.bellsItems)) then
+		return false
+	end
+	NetService.notice(player, "You have every snow globe prize!", "info", "GachaGlobe")
+	return true
+end
+
 local function onRoll(player: Player, rawSize: unknown)
 	local size = EventGachaRules.size(rawSize)
 	if size == nil or not on() or not BellService.atBooth(player) then
 		return
 	end
 	local save = DataService.get(player)
-	if save == nil then
+	if save == nil or ownsAll(player, save) then
 		return
 	end
 	if size == 1 then
@@ -203,7 +216,8 @@ end
 
 local function onRobux(player: Player, rawSize: unknown)
 	local size = EventGachaRules.size(rawSize)
-	if size == nil or not robuxFor(player) or DataService.get(player) == nil then
+	local save = DataService.get(player)
+	if size == nil or not robuxFor(player) or save == nil or ownsAll(player, save) then
 		return
 	end
 	PurchaseService.prompt(player, EventGachaRules.PRODUCTS[size])

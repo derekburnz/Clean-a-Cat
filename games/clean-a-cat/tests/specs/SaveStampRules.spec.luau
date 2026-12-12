@@ -16,13 +16,16 @@ return function()
 			expect(SaveStampRules.createdAt(0, 4000, 5000)).to.equal(4000)
 		end)
 
-		it("takes now when the first session time is missing, 0, broken or in the future", function()
-			expect(SaveStampRules.createdAt(0, nil, 5000)).to.equal(5000)
-			expect(SaveStampRules.createdAt(0, 0, 5000)).to.equal(5000)
-			expect(SaveStampRules.createdAt(0, 0 / 0, 5000)).to.equal(5000)
-			expect(SaveStampRules.createdAt(0, 9000, 5000)).to.equal(5000)
-			expect(SaveStampRules.createdAt(0, "4000", 5000)).to.equal(5000)
-		end)
+		it(
+			"takes now when the first session time is missing, 0, broken or in the future",
+			function()
+				expect(SaveStampRules.createdAt(0, nil, 5000)).to.equal(5000)
+				expect(SaveStampRules.createdAt(0, 0, 5000)).to.equal(5000)
+				expect(SaveStampRules.createdAt(0, 0 / 0, 5000)).to.equal(5000)
+				expect(SaveStampRules.createdAt(0, 9000, 5000)).to.equal(5000)
+				expect(SaveStampRules.createdAt(0, "4000", 5000)).to.equal(5000)
+			end
+		)
 
 		it("never moves a save that already has a time", function()
 			expect(SaveStampRules.createdAt(3000, 4000, 5000)).to.equal(3000)

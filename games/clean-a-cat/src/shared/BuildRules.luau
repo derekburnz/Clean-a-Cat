@@ -789,8 +789,12 @@ end
 BuildRules.COUNTER_STEPS_FLAG = "counterSteps"
 local COUNTER_LINE = "Counter"
 
+-- The Counter steps are catalogue items (switch buildCatalogue): without it none can be bought, so the counter falls
+-- back to benchSix or benchSize instead of staying at 3 places for good (issue 2956).
 function BuildRules.counterStepsOn(isOn: IsOn): boolean
-	return isOn(BuildRules.COUNTER_STEPS_FLAG) and isOn(BuildLineRules.FLAG)
+	return isOn(BuildRules.COUNTER_STEPS_FLAG)
+		and isOn(BuildLineRules.FLAG)
+		and isOn(CatalogueRules.FLAG)
 end
 
 -- (counterSteps) The cats that can wait on the counter once the tutorial is over: 3 plus one for each Counter step

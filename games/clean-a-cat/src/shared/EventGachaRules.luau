@@ -255,6 +255,17 @@ function EventGachaRules.spend(state: State, price: number): boolean
 end
 
 -- Whether a shard buy of `id` may go ahead: featured, not owned and shards enough.
+-- (switch gachaAllOwned, issue 2958) Whether `owned` holds every item in the pool: a roll then gives only shards, and
+-- shards buy only items already owned, so the server takes no bells, free roll or Robux for it.
+function EventGachaRules.allOwned(owned: { string }): boolean
+	for _, id in EventGachaRules.ORDER do
+		if table.find(owned, id) == nil then
+			return false
+		end
+	end
+	return true
+end
+
 function EventGachaRules.canBuyWithShards(id: unknown, owned: { string }, state: State): boolean
 	local price = EventGachaRules.featuredPrice(id)
 	return price ~= nil and not table.find(owned, id :: string) and state.shards >= price

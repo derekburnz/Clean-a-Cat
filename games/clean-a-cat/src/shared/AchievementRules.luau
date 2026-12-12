@@ -268,6 +268,8 @@ function AchievementRules.cleanRows(raw: unknown): { Row }
 					done = entry.done == true,
 					coins = num(entry.coins),
 					crate = entry.crate == true,
+					-- (issue 2961) the gold crate the server named at tiers 10, 15 and 20 reaches the card
+					crateKind = if type(entry.crateKind) == "string" then entry.crateKind else nil,
 				})
 			end
 		end
