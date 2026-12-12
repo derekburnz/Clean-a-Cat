@@ -105,6 +105,9 @@ function LikeAskService.moment(player: Player, kind: LikeAskRules.Moment)
 end
 
 function LikeAskService.bad(player: Player)
+	if player.Parent ~= Players then
+		return -- a prompt closing or a cat going home as they leave: no new visit for a gone player (issue 2947)
+	end
 	local visit = visitOf(player)
 	visit.lastBadAt = os.clock()
 	visit.pending = nil -- a purchase's ask is dropped, not put off

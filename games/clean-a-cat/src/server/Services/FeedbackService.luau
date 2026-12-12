@@ -1,6 +1,6 @@
 --!strict
 -- FeedbackService: "Send feedback" in Settings (FeedbackRules, issue 1081), behind the switch feedback.
--- SendFeedback(choice, note?): once in 30 seconds and FeedbackRules.PER_VISIT times a visit; the choice must be one
+-- SendFeedback(choice, note?): once in 30 seconds and FeedbackRules.PER_VISIT times a UTC day on this server; the choice must be one
 -- of FeedbackRules.CHOICES and the note, when given, text of at most NOTE_MAX characters (a bad note is dropped, the
 -- choice still counts). The note goes through Roblox's text filter before it is kept; when the filter can't be asked
 -- only the choice is kept. Then the analytics event "feedback" (fields: the choice, note or no_note) and one entry in
@@ -24,7 +24,19 @@ local FeedbackService = {}
 
 local TRIES = 3
 
-local sent: { [Player]: number } = {}
+-- sends today by UserId, kept past a leave so a rejoin to this server does not reset PER_VISIT (issue 2946); the
+-- whole table starts again when the UTC day changes
+local sent: { [number]: number } = {}
+local sentDay = ""
+
+local function sentToday(player: Player): number
+	local today = FeedbackRules.dayKey(os.time())
+	if today ~= sentDay then
+		sentDay = today
+		table.clear(sent)
+	end
+	return sent[player.UserId] or 0
+end
 
 -- Roblox's filter of `note` typed by `player`; nil when the filter could not be asked. Yields.
 local function filter(player: Player, note: string): string?
@@ -76,11 +88,12 @@ local function onSend(player: Player, rawChoice: unknown, rawNote: unknown)
 		return
 	end
 	local choice = Guard.oneOf(rawChoice, FeedbackRules.CHOICES)
-	if choice == nil or (sent[player] or 0) >= FeedbackRules.PER_VISIT then
+	if choice == nil or sentToday(player) >= FeedbackRules.PER_VISIT then
 		return
 	end
-	sent[player] = (sent[player] or 0) + 1
-	player:SetAttribute(FeedbackRules.SENT_ATTRIBUTE, sent[player])
+	local count = sentToday(player) + 1
+	sent[player.UserId] = count
+	player:SetAttribute(FeedbackRules.SENT_ATTRIBUTE, count)
 	local typed = FeedbackRules.cleanNote(rawNote)
 	local note = if typed then FeedbackRules.kept(filter(player, typed)) else nil
 	if player.Parent ~= Players then
@@ -95,8 +108,12 @@ function FeedbackService.Init(_services: { [string]: any }) end
 
 function FeedbackService.Start()
 	NetService.on(FeedbackRules.REMOTE, { perSecond = 1 / 30, burst = 1 }, onSend)
-	Players.PlayerRemoving:Connect(function(player: Player)
-		sent[player] = nil
+	-- a rejoin today shows the sends already made, so Settings does not offer a send the server will refuse
+	Players.PlayerAdded:Connect(function(player: Player)
+		local count = sentToday(player)
+		if count > 0 then
+			player:SetAttribute(FeedbackRules.SENT_ATTRIBUTE, count)
+		end
 	end)
 end
 
