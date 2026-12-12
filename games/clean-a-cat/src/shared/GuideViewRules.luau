@@ -114,8 +114,8 @@ function GuideViewRules.target(id: string?): Target?
 end
 
 -- Where Go takes the player for the step with this id.
-function GuideViewRules.go(id: string?): Go
-	if id == "playGift" and LiveFlags.isOn("goPlayGift") then
+function GuideViewRules.go(id: string?, isOn: ((string) -> boolean)?): Go
+	if id == "playGift" and (isOn or LiveFlags.isOn)("goPlayGift") then
 		return PLAY_GIFT
 	end
 	return (if id then GO[id] else nil) or LINE
