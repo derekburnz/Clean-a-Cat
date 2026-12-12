@@ -100,7 +100,7 @@ local function meet(player: Player)
 		end
 		local friend = ok and yes == true
 		local mine = friendsWith[player]
-		if mine then
+		if mine and other.Parent == Players then -- `other` may have left during the yield (issue 2947)
 			mine[other] = friend
 		end
 		local theirs = friendsWith[other]
