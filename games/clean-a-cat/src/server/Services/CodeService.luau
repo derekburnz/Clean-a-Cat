@@ -25,7 +25,9 @@ local CodeService = {}
 local list: { [string]: CodeRules.Code } = {}
 local readAt = -math.huge
 local reading = false
-local tries: { [Player]: { number } } = {}
+-- guess times by UserId, kept past a leave so a rejoin to this server does not reset the limit (issue 2946)
+local tries: { [number]: { number } } = {}
+local TRIES_KEPT = 60 -- seconds after a leave before a player's guesses are forgotten (CodeRules.canTry's minute)
 
 local function on(): boolean
 	return LiveFlags.isOn(CodeRules.FLAG)
@@ -98,8 +100,8 @@ local function onRedeem(player: Player, rawText: unknown)
 	if not on() then
 		return
 	end
-	local allowed, kept = CodeRules.canTry(tries[player] or {}, os.clock())
-	tries[player] = kept
+	local allowed, kept = CodeRules.canTry(tries[player.UserId] or {}, os.clock())
+	tries[player.UserId] = kept
 	local save = DataService.get(player)
 	if not allowed or save == nil then
 		answer(player, false, nil, save, "wait")
@@ -138,7 +140,12 @@ function CodeService.Start()
 		end
 	end)
 	Players.PlayerRemoving:Connect(function(player: Player)
-		tries[player] = nil
+		local id = player.UserId
+		task.delay(TRIES_KEPT, function()
+			if Players:GetPlayerByUserId(id) == nil then
+				tries[id] = nil
+			end
+		end)
 	end)
 end
 

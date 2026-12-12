@@ -391,8 +391,21 @@ local function onHide(player: Player, raw: unknown)
 	publish() -- off (or back on) this server's board at once
 end
 
-local function stop(player: Player)
+-- Waits for a write still running (flush skips while one is), then writes the newest state: a hide tapped just
+-- before a leave or a shutdown always lands (issue 2945).
+local SETTLE_SECONDS = 10
+local function settle(player: Player)
+	local deadline = os.clock() + SETTLE_SECONDS
+	local state = states[player]
+	while state ~= nil and state.writing and os.clock() < deadline do
+		task.wait(0.2)
+		state = states[player]
+	end
 	flush(player, true)
+end
+
+local function stop(player: Player)
+	settle(player)
 	states[player] = nil
 end
 
@@ -425,7 +438,7 @@ function SupporterService.Start()
 		for player in states do
 			left += 1
 			task.spawn(function()
-				flush(player, true)
+				settle(player)
 				left -= 1
 			end)
 		end

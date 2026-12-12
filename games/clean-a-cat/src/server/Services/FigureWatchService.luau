@@ -106,7 +106,14 @@ function FigureWatchService.Start()
 			flush()
 		end
 	end)
-	game:BindToClose(flush)
+	game:BindToClose(function()
+		-- a flush still writing returns at once from a second call: wait for it, then send what it put back (issue 2947)
+		local deadline = os.clock() + 10
+		while flushing and os.clock() < deadline do
+			task.wait(0.2)
+		end
+		flush()
+	end)
 end
 
 return FigureWatchService
