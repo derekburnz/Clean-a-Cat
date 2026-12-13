@@ -606,6 +606,14 @@ def hotel_wing_rbx_extras():
 #                       condo, toy), comma separated
 #   SpotHotelOut1..8    the check-out rug's cushions in front of the desk: where a cat whose stay is over waits
 # No SpotHotelRoom or SpotHotelSign: the game puts the guests' own bubble spots on the cats (HotelService).
+# The model's attribute PlayBlocks (issue 2990, switch hotelPath) lists the floor footprint of every piece a walking
+# cat must go round, in Roblox's frame about the pivot (X, Z): "r,x,z,ux,uz,hx,hz" a box (middle, its X axis, half
+# sizes) or "c,x,z,r" a round piece, joined by ";". PlayBounds is "x0,z0,x1,z1", the walls' inner faces. The game's
+# HotelPathRules walks the guests round them. Pieces up a wall over a cat's head (shelves, perches, lamps) and flat
+# ones (rugs, mats, the check-out cushions) are not blocks; the tunnel is its two sides, so a cat runs through it.
+# Derek, 2026-12-12: "cats walking through cat tunnel diagonally make sure they path around properly not through
+# stuff" and "make cat bed locations in cat hotel better placed also": the four beds stand in nooks by the walls
+# (under the shelf steps, by the back wall either side of the window perches, by the right wall), out of the lanes.
 PLAY_NAME = "CleanACat_Area_HotelPlay"
 PLAY_YI, PLAY_Y1 = 24.8, 25.6     # the back wall's inner and outer face: twice the wing's depth from the spa wall
 PLAY_LOBBY = 7.2                  # the lobby's back edge: the playroom's rugs and toys stay behind it
@@ -614,10 +622,33 @@ PLAY_OUT_X = (7.0, 11.0, 5.0, 13.0, 3.0, 15.0, 1.0, 17.0)       # its cushions, 
 PLAY_LAMPS = ((-6.0, 4.6), (6.0, 4.6), (18.0, 4.6), (30.0, 4.6), (-4.0, 15.5), (12.0, 15.5), (28.0, 15.5))
 SISAL, PLAYC = "cardboard", ("spa_bubblegum", "pastel_sky", "spa_mint", "pastel_butter", "pastel_lilac")
 PLAY_SPOTS = []                   # (kind, x, y, z, turn), filled as the pieces are built
+PLAY_BLOCKS = []                  # ("r", x, y, hx, hy, turn) or ("c", x, y, r): floor footprints, Blender frame
 
 
 def _spot(kind, x, y, z, turn=0.0):
     PLAY_SPOTS.append((kind, x, y, z, turn))
+
+
+def _block_box(x, y, hx, hy, turn=0.0):
+    PLAY_BLOCKS.append(("r", x, y, hx, hy, turn))
+
+
+def _block_round(x, y, r):
+    PLAY_BLOCKS.append(("c", x, y, r))
+
+
+def play_blocks_attribute():
+    """PLAY_BLOCKS in Roblox's frame (Blender (x, y, z) is Roblox (-x, z, y)): see the notes over PLAY_NAME."""
+    out = []
+    for blk in PLAY_BLOCKS:
+        if blk[0] == "c":
+            _, x, y, r = blk
+            out.append(f"c,{-x:.2f},{y:.2f},{r:.2f}")
+        else:
+            _, x, y, hx, hy, turn = blk
+            a = math.radians(turn)
+            out.append(f"r,{-x:.2f},{y:.2f},{-math.cos(a):.4f},{math.sin(a):.4f},{hx:.2f},{hy:.2f}")
+    return ";".join(out)
 
 
 def _play_shell(b, art):
@@ -640,6 +671,7 @@ def _cat_tree(b, d, x, y, levels, col, turn=0.0):
         return x + v.x, y + v.y
 
     b.box_base((x, y, FLOOR_UP - 0.01), (2.8, 2.8, 0.4), col, rot=R)
+    _block_box(x, y, 1.4, 1.4, turn)                              # the base; the pompoms hang over it
     b.box_base((x, y, FLOOR_UP + 0.38), (2.5, 2.5, 0.06), "offwhite", bevel=False, rot=R)
     z = FLOOR_UP + 0.44
     offs = ((0.55, 0.55), (-0.6, -0.5), (0.5, -0.55))
@@ -677,6 +709,7 @@ def _bed(b, d, x, y, col, k, turn=0.0):
     for a in range(-80, 81, 32):
         r = math.radians(90 + a + turn)
         d.sphere((x + 1.18 * math.cos(r), y + 1.18 * math.sin(r), FLOOR_UP + 0.62), 0.36, col, segments=6, rings=4)
+    _block_round(x, y, 1.54)                                      # the rim's balls stand out to 1.54
     _spot("bed", x, y, BED_TOP, turn)
 
 
@@ -697,6 +730,8 @@ def _tunnel(b, d, x, y, length=6.0, r=1.15, col="pastel_lilac"):
             rot = Matrix.Rotation(a, 3, "X")          # thin across the radius, its height along the arch
             d.box((rx, y + cy, FLOOR_UP + cz), (0.22, 0.06, 2 * (r + 0.09) * math.sin(math.pi / n / 2) * 1.08),
                   "spa_bubblegum" if j % 2 else "offwhite", bevel=False, rot=rot)
+    for sy in (-1, 1):                                             # its sides from the floor to a cat's back
+        _block_box(x, y + sy * 1.05, length / 2, 0.25)
     _spot("tunnel", x, y, FLOOR_UP + 0.02, 90.0)                  # inside, looking out of one end
     _spot("tunnel", x - length / 2 - 1.0, y, FLOOR_UP + 0.02, 90.0)
 
@@ -711,6 +746,7 @@ def _feeding(b, d, x0, y):
                    segments=12, radius2=0.8)
         d.cyl_base((bx, y + 0.2, FLOOR_UP + 0.4), 0.42, 0.08, food, segments=10, bevel=False)
         _spot("bowl", bx, y - 1.25, FLOOR_UP + 0.02, 180.0)
+    _block_box(x0 + 4.4, y + 0.2, 4.25, 0.8)                       # the bowls and the fountain in a row
     fx = x0 + 8.0                                                  # the water fountain
     b.cyl_base((fx, y + 0.2, FLOOR_UP + 0.07), 0.55, 0.5, "offwhite", segments=12)
     d.cyl_base((fx, y + 0.2, FLOOR_UP + 0.56), 0.42, 0.05, "water", segments=10, bevel=False)
@@ -752,6 +788,7 @@ def _condo(b, d, x, y, turn=0.0):
     """A cat condo: a boxy house with a round door, a cushion on its roof and a sisal corner."""
     R = _RZ(turn)
     b.box_base((x, y, FLOOR_UP - 0.01), (2.6, 2.6, 2.4), "pastel_butter", rot=R)
+    _block_box(x, y, 1.3, 1.3, turn)
     door = R @ Vector((0.0, -1.32, 0.0))
     d.cyl((x + door.x, y + door.y, FLOOR_UP + 1.0), 0.72, 0.06, "fur_charcoal", segments=14, bevel=False,
           rot=R @ _STAND)
@@ -764,6 +801,7 @@ def _condo(b, d, x, y, turn=0.0):
 def _scratcher(b, d, x, y, col):
     """A scratching post: a sisal post on a square base with a pompom on top."""
     b.box_base((x, y, FLOOR_UP - 0.01), (1.4, 1.4, 0.24), col)
+    _block_box(x, y, 0.7, 0.7)
     b.cyl_base((x, y, FLOOR_UP + 0.22), 0.3, 2.6, SISAL, segments=10, bevel=False)
     b.cyl_base((x, y, FLOOR_UP + 2.8), 0.5, 0.16, col, segments=10, bevel=False)
     d.sphere((x, y, FLOOR_UP + 3.16), 0.24, "offwhite", segments=8, rings=5)
@@ -772,6 +810,7 @@ def _scratcher(b, d, x, y, col):
 def _yarn(d, x, y, r, col):
     """A ball of yarn with a loose end."""
     d.sphere((x, y, FLOOR_UP + r), r, col, segments=10, rings=7)
+    _block_round(x, y, r + 0.05)
     d.ring((x, y, FLOOR_UP + r), r + 0.02, 0.05, 0.08, "offwhite", segments=10, bevel=False,
            rot=Matrix.Rotation(0.6, 3, "X"))
     d.box_base((x + r + 0.5, y + 0.2, FLOOR_UP + 0.005), (1.0, 0.06, 0.13), col, bevel=False, rot=_RZ(20))
@@ -781,6 +820,7 @@ def _mouse(d, x, y, col, turn=0.0):
     """A toy mouse: a body, two ears and a tail."""
     R = _RZ(turn)
     d.sphere((x, y, FLOOR_UP + 0.2), 0.22, col, segments=8, rings=5, scale=(1.5, 1, 1), rot=R)
+    _block_round(x, y, 0.4)
     for sy in (-0.12, 0.12):
         e = R @ Vector((0.22, sy, 0.0))
         d.cyl((x + e.x, y + e.y, FLOOR_UP + 0.38), 0.09, 0.03, "nose_bubblegum", segments=6, bevel=False,
@@ -792,6 +832,7 @@ def _mouse(d, x, y, col, turn=0.0):
 def _track(b, d, x, y):
     """A ball track: a round ring on the floor with two balls in it, a cat's batting toy."""
     b.ring((x, y, FLOOR_UP + 0.12), 1.0, 0.36, 0.26, "spa_bubblegum", segments=14, bevel=False)
+    _block_round(x, y, 1.2)
     d.cyl_base((x, y, FLOOR_UP - 0.005), 0.66, 0.24, "offwhite", segments=12, bevel=False)
     for a in (40.0, 220.0):
         r = math.radians(a)
@@ -802,6 +843,7 @@ def _track(b, d, x, y):
 def _wand(b, d, x, y):
     """A feather wand toy in a weighted stand, bent over with a feather tuft."""
     b.cyl_base((x, y, FLOOR_UP - 0.024), 0.45, 0.214, "pastel_lilac", segments=10, bevel=False)   # under the rug
+    _block_round(x, y, 0.5)
     d.box_base((x, y, FLOOR_UP + 0.18), (0.08, 0.08, 2.7), "wood_light", bevel=False)
     d.box((x + 0.55, y, FLOOR_UP + 2.6), (1.2, 0.05, 0.05), "metal", bevel=False, rot=Matrix.Rotation(0.5, 3, "Y"))
     for k, col in enumerate(("spa_bubblegum", "pastel_sky", "pastel_butter")):
@@ -828,20 +870,25 @@ def _checkout(b, d):
 
 def _play_room(b, d):
     PLAY_SPOTS.clear()
+    PLAY_BLOCKS.clear()
+    x, y = WING_DESK
+    _block_box(x, y + 0.05, 2.3, 0.95)                              # the front desk (built by _wing_desk)
     xa, xb = WING_X[0] + WING_SIDE_T, WING_X[1] - WING_SIDE_T     # -12 to 36
     # play rugs first: the beds and toys stand on top of them
     _rug(d, 11.0, 15.0, 4.6, ("pastel_lilac", "offwhite", "spa_bubblegum"), 1)
-    _rug(d, -5.0, 11.5, 3.0, ("spa_mint", "offwhite"), 2)
-    _rug(d, 27.0, 10.5, 3.0, ("pastel_sky", "offwhite"), 3)
+    _rug(d, -7.4, 12.2, 2.4, ("spa_mint", "offwhite"), 2)              # each in front of a side bed (issue 2990)
+    _rug(d, 31.4, 11.9, 2.0, ("pastel_sky", "offwhite"), 3)
     # cat trees: two tall ones in the back corners and a small one in the middle
     _cat_tree(b, d, xa + 3.6, PLAY_YI - 3.6, (2.0, 4.0, 6.0), "spa_bubblegum", 0.0)
     _cat_tree(b, d, xb - 3.6, PLAY_YI - 3.6, (2.2, 4.3, 6.4), "pastel_sky", 0.0)
     _cat_tree(b, d, 19.5, 12.2, (1.8, 3.6), "spa_mint", 0.0)
-    # beds round the room
-    _bed(b, d, -5.0, 11.5, "spa_mint", 1, 0.0)
-    _bed(b, d, 27.0, 10.5, "pastel_sky", 2, 0.0)
-    _bed(b, d, 4.0, 21.8, "spa_bubblegum", 3, 0.0)
-    _bed(b, d, 11.0, 20.0, "pastel_butter", 4, 0.0)
+    # beds in quiet nooks by the walls, out of the lanes (issue 2990), each turned with its rim to the wall: under
+    # the shelf steps, by the back wall between the corner tree and the first window, between the second window and
+    # the feeding station, and by the right wall between the scratching post and the condo
+    _bed(b, d, -9.6, 11.8, "spa_mint", 1, 90.0)
+    _bed(b, d, 34.0, 11.7, "pastel_sky", 2, -90.0)
+    _bed(b, d, -5.0, 23.0, "spa_bubblegum", 3, 0.0)
+    _bed(b, d, 13.0, 23.0, "pastel_butter", 4, 0.0)
     # the tunnel across the middle rug's left side, the feeding station on the back wall
     _tunnel(b, d, 3.0, 15.5)
     _feeding(b, d, 16.0, PLAY_YI - 1.3)
@@ -917,6 +964,9 @@ def hotel_play_rbx_extras():
     return {"attachments": atts,
             "attributes": {"FloorUp": {"Float64": FLOOR_UP}, "Rooms": 0, "Play": {"Bool": True},
                            "PlayKinds": ",".join(s[0] for s in PLAY_SPOTS),
+                           "PlayBlocks": play_blocks_attribute(),
+                           "PlayBounds": f"{-(WING_X[1] - WING_SIDE_T):.2f},{RY0 + 0.24:.2f},"
+                                         f"{-(WING_X[0] + WING_SIDE_T):.2f},{PLAY_YI:.2f}",
                            "GuestScale": {"Float64": GUEST_SCALE}}}
 
 
