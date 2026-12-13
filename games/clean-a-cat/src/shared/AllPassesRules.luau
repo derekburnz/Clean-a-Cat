@@ -106,7 +106,7 @@ function AllPassesRules.value(
 	end
 	local adds: { string } = {}
 	local each = 0
-	local regular = isOn(SaleRules.FLAG)
+	local regular = SaleRules.running(isOn) -- (saleEnds) never the regular prices after the end
 	for _, key in keys do
 		if
 			key == AllPassesRules.KEY

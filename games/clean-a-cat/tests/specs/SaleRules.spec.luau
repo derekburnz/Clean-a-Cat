@@ -99,5 +99,43 @@ return function()
 				expect(string.find(string.lower(SaleRules.LABEL), "hurry", 1, true)).to.equal(nil)
 			end
 		)
+
+		it("ends on 2027-01-04 00:00 UTC with saleEnds on: plain date before, no struck price after (issue 3062)", function()
+			local function both(flag: string): boolean
+				return flag == SaleRules.FLAG or flag == SaleRules.ENDS_FLAG
+			end
+			local function endsOnly(flag: string): boolean
+				return flag == SaleRules.ENDS_FLAG
+			end
+			local regular = SaleRules.REGULAR_PASSES
+			local before = SaleRules.ENDS_AT - 1
+			local after = SaleRules.ENDS_AT
+			expect(LiveFlags.OFF_BY_DEFAULT[SaleRules.ENDS_FLAG]).to.equal(true)
+			expect(os.date("!%Y-%m-%d %H:%M:%S", SaleRules.ENDS_AT)).to.equal("2027-01-04 00:00:00")
+			-- before the end: the struck price and the plain date
+			expect(SaleRules.running(both, before)).to.equal(true)
+			expect(SaleRules.was(regular, "TripleCoins", 20, both, before)).to.equal(50)
+			expect(SaleRules.endsWords(both, before)).to.equal("Sale ends Jan 4")
+			expect(SaleRules.labelOf(both)).to.equal("Launch sale, ends Jan 4")
+			-- from the end on: no struck price and no date, even if Roblox still sells at the sale price
+			expect(SaleRules.running(both, after)).to.equal(false)
+			expect(SaleRules.was(regular, "TripleCoins", 20, both, after)).to.equal(nil)
+			expect(SaleRules.was(regular, "TripleCoins", 20, both, after + 86400)).to.equal(nil)
+			expect(SaleRules.endsWords(both, after)).to.equal(nil)
+			-- saleEnds off: the sale runs as before, with no date shown
+			expect(SaleRules.was(regular, "TripleCoins", 20, on, after)).to.equal(50)
+			expect(SaleRules.endsWords(on, before)).to.equal(nil)
+			expect(SaleRules.labelOf(on)).to.equal(SaleRules.LABEL)
+			-- saleEnds without the sale shows nothing
+			expect(SaleRules.endsWords(endsOnly, before)).to.equal(nil)
+			expect(SaleRules.was(regular, "TripleCoins", 20, endsOnly, before)).to.equal(nil)
+			-- calm words: a plain date, never a countdown or a push
+			for _, says in { SaleRules.ENDS_WORDS, SaleRules.ENDS_SHORT, SaleRules.ENDS_LABEL } do
+				local low = string.lower(says)
+				for _, push in { "hurry", "left", "only", "last", "!" } do
+					expect(string.find(low, push, 1, true)).to.equal(nil)
+				end
+			end
+		end)
 	end)
 end
