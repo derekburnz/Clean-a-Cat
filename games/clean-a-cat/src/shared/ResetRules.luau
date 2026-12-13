@@ -25,7 +25,8 @@ ResetRules.OWNER_RANK = 255 -- a Roblox group's owner rank
 ResetRules.KICK_TEXT = "Your game was reset. Rejoin to start again from the beginning."
 ResetRules.KEPT = table.freeze({ "receipts", "passes", "packs", "supporter" }) :: { string }
 -- The CatPass fields kept: what the paid track bought. Points, the free track and today's counts start again.
-ResetRules.PASS_KEPT = table.freeze({ "season", "owned", "credit", "paid", "items", "wear" }) :: { string }
+ResetRules.PASS_KEPT =
+	table.freeze({ "season", "owned", "credit", "paid", "items", "wear" }) :: { string }
 
 -- Whether a player may reset: the dev game or Studio for anyone, elsewhere only the group's owner.
 function ResetRules.allowed(
