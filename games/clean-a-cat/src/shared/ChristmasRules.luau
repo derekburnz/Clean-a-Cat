@@ -53,18 +53,20 @@ ChristmasRules.COINS_PER_BELL = 10
 
 export type Item = {
 	id: string,
-	kind: "outfit" | "theme" | "pet",
+	kind: "outfit" | "theme" | "pet" | "face" | "back",
 	price: number,
 	buff: string?, -- the perk it adds while owned: a PerkRules key (tips, rarer, patience, helperSpeed) or washCoins
 	amount: number?, -- the buff, as a fraction (0.01 is +1%)
+	flag: string?, -- (petAccessories) a switch the item is sold (and given as a present) only with
 }
 
 local function item(
 	id: string,
-	kind: "outfit" | "theme" | "pet",
+	kind: "outfit" | "theme" | "pet" | "face" | "back",
 	price: number,
 	buff: string?,
-	amount: number?
+	amount: number?,
+	flag: string?
 ): Item
 	return table.freeze({
 		id = id,
@@ -72,8 +74,12 @@ local function item(
 		price = price,
 		buff = buff,
 		amount = amount,
+		flag = flag,
 	}) :: Item
 end
+
+-- (petAccessories, issue 2995) the pet accessories' switch (PassWearRules.ACCESSORY_FLAG)
+ChristmasRules.ACCESSORY_FLAG = "petAccessories"
 
 -- The shop, in its order. Ids name the models: CleanACat_Outfit_<id>, CleanACat_Theme_<id>, CleanACat_Pet_<id>.
 ChristmasRules.ITEMS = table.freeze({
@@ -88,7 +94,19 @@ ChristmasRules.ITEMS = table.freeze({
 	item("LitTree", "theme", 1000, "tips", 0.02),
 	item("GingerbreadCounter", "theme", 1000, "washCoins", 0.02),
 	item("Jingle", "pet", 2000, nil, nil),
+	-- (petAccessories) a face and a back accessory, looks only, sold only while that switch is on
+	item("SnowGoggles", "face", 700, nil, nil, ChristmasRules.ACCESSORY_FLAG),
+	item("CozyCape", "back", 900, nil, nil, ChristmasRules.ACCESSORY_FLAG),
 }) :: { Item }
+
+-- (petAccessories) Whether `entry` is in the shop now: an item with no flag always, one with a flag while `isOn` says
+-- that switch is on (no `isOn`: off). An item already owned stays owned and worn whatever this says.
+function ChristmasRules.offered(entry: Item, isOn: ((string) -> boolean)?): boolean
+	if entry.flag == nil then
+		return true
+	end
+	return isOn ~= nil and isOn(entry.flag :: string)
+end
 
 -- What one bells day holds in the save (bellsDay): the UTC day number, bells earned that day, whether its gift was
 -- taken, how many event days were played and how many presents were given. (snowCrate, issue 2673) `part`: the part
@@ -267,10 +285,11 @@ function ChristmasRules.presentsWaiting(day: Day): number
 end
 
 -- The items a present may be: the cheapest PRESENT_CHOICES the player does not own, in shop order for a tie.
-function ChristmasRules.presentChoices(owned: { string }): { Item }
+-- (petAccessories) `isOn` as in `offered`: an item not in the shop is never a present.
+function ChristmasRules.presentChoices(owned: { string }, isOn: ((string) -> boolean)?): { Item }
 	local left = {}
 	for _, entry in ChristmasRules.ITEMS do
-		if not table.find(owned, entry.id) then
+		if not table.find(owned, entry.id) and ChristmasRules.offered(entry, isOn) then
 			table.insert(left, entry)
 		end
 	end
@@ -292,7 +311,12 @@ end
 -- still waiting in the save's bells day `raw` (read as saved, no new day counted) are paid as bells at the end, then
 -- turned into coins with the rest: each one at the price of the item it would have been (the cheapest not owned, a
 -- new one each), or the cheapest item when every item is owned. Returns the bells and how many presents that was.
-function ChristmasRules.presentsBells(raw: unknown, owned: { string }): (number, number)
+-- (petAccessories) `isOn` as in `offered`: only items in the shop are counted.
+function ChristmasRules.presentsBells(
+	raw: unknown,
+	owned: { string },
+	isOn: ((string) -> boolean)?
+): (number, number)
 	local old: { [string]: any } = if type(raw) == "table" then raw :: any else {}
 	local day: Day = {
 		day = 0,
@@ -310,6 +334,9 @@ function ChristmasRules.presentsBells(raw: unknown, owned: { string }): (number,
 	local cheapest = math.huge
 	local left: { number } = {}
 	for _, entry in ChristmasRules.ITEMS do
+		if not ChristmasRules.offered(entry, isOn) then
+			continue
+		end
 		cheapest = math.min(cheapest, entry.price)
 		if not table.find(owned, entry.id) then
 			table.insert(left, entry.price)
@@ -425,10 +452,15 @@ function ChristmasRules.canBuy(
 	running: boolean,
 	id: unknown,
 	owned: { string },
-	bells: number
+	bells: number,
+	isOn: ((string) -> boolean)?
 ): boolean
 	local entry = ChristmasRules.itemOf(id)
-	return running and entry ~= nil and not table.find(owned, entry.id) and bells >= entry.price
+	return running
+		and entry ~= nil
+		and ChristmasRules.offered(entry, isOn)
+		and not table.find(owned, entry.id)
+		and bells >= entry.price
 end
 
 -- The buffs owned items add, by PerkRules key, as fractions.

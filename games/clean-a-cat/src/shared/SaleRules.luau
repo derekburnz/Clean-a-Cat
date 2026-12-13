@@ -57,6 +57,8 @@ SaleRules.REGULAR_PRODUCTS = table.freeze({
 	ThankYou = 25, -- the Thank You item (issue 2359, monetization-deep-dive pick 3): 12 on the sale (half, rounded down)
 	StylishPack = 399, -- (issue 2361) the looks packs, never on the sale (NO_SALE)
 	RoyalPack = 599,
+	AdventurePack = 399, -- (accessoryPacks, issue 2995) the accessory packs, never on the sale either
+	DreamyPack = 599,
 }) :: { [string]: number }
 
 -- Keys the launch sale never cuts: Every Pass (AllPasses, issue 2481), whose saving is the deal (AllPassesRules).
@@ -66,6 +68,8 @@ SaleRules.NO_SALE = table.freeze({
 	AllPasses = true,
 	StylishPack = true,
 	RoyalPack = true,
+	AdventurePack = true,
+	DreamyPack = true,
 }) :: { [string]: boolean }
 
 -- The sale price of a regular price: half, rounded down, at least 1 Robux.

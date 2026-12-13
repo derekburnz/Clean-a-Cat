@@ -9,6 +9,7 @@
 -- what it adds to the collection bonus (CollectionRules.PER_ITEM, the luck picture), the pet its star as before.
 local ChristmasRules = require(script.Parent:WaitForChild("ChristmasRules"))
 local CollectionRules = require(script.Parent:WaitForChild("CollectionRules"))
+local LiveFlags = require(script.Parent:WaitForChild("LiveFlags"))
 
 local BellViewRules = {}
 
@@ -53,6 +54,8 @@ BellViewRules.NAMES = table.freeze({
 	LitTree = "Lit tree",
 	GingerbreadCounter = "Gingerbread counter",
 	Jingle = "Jingle, an Epic pet",
+	SnowGoggles = "Snow goggles", -- (petAccessories)
+	CozyCape = "Cozy cape",
 }) :: { [string]: string }
 
 export type Pill = {
@@ -167,7 +170,10 @@ function BellViewRules.rows(owned: { string }, bells: unknown, collection: boole
 	local have = if type(bells) == "number" then bells else 0
 	local out = {}
 	for _, item in ChristmasRules.ITEMS do
-		table.insert(out, rowOf(item, owned, have, collection))
+		-- (petAccessories) an item with its own switch is listed only while that switch is on
+		if ChristmasRules.offered(item, LiveFlags.isOn) then
+			table.insert(out, rowOf(item, owned, have, collection))
+		end
 	end
 	return out
 end
@@ -223,7 +229,7 @@ function BellViewRules.presents(waiting: unknown, owned: { string }, collection:
 	if waiting ~= true then
 		return out
 	end
-	for _, item in ChristmasRules.presentChoices(owned) do
+	for _, item in ChristmasRules.presentChoices(owned, LiveFlags.isOn) do
 		local row = rowOf(item, owned, math.huge, collection)
 		row.afford = true
 		table.insert(out, row)

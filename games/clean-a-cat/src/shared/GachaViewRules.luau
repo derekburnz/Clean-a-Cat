@@ -153,7 +153,7 @@ end
 function GachaViewRules.featured(owned: { string }, shards: unknown): { Featured }
 	local have = if type(shards) == "number" then shards else 0
 	local out = {}
-	for _, entry in EventGachaRules.FEATURED do
+	for _, entry in EventGachaRules.featuredNow() do
 		local has = table.find(owned, entry.id) ~= nil
 		table.insert(out, {
 			id = entry.id,

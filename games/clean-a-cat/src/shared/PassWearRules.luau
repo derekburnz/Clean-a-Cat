@@ -20,6 +20,11 @@
 -- (looksPacks, issue 2361) A pack look (PACK: LooksPackRules' outfits and spa looks) is owned for good once its pack
 -- is in the save's packs. The server shows them to these rules through `withPacks`, whatever the switch (it only
 -- opens the sale). Looks only: CollectionRules never counts them.
+-- (petAccessories, issue 2995) Two more slots for pets, worn beside the outfit: FACE (glasses, goggles) and BACK (a
+-- pack, wings, a cape), each its own kind with its own Player attribute (ATTRIBUTES). Model-Agent's accessories are
+-- CleanACat_Outfit_<id> like the outfits, with Wear "Face", "Back" or "Chest" (a bandana or a bell collar, worn in
+-- the outfit slot low on the chest). They come from the Winter Bells shop and the accessory packs only; the switch
+-- shows them on pets (client) and lists them for sale. Looks only, as the other looks are.
 
 local AdventRules = require(script.Parent:WaitForChild("AdventRules"))
 local CatPassRules = require(script.Parent:WaitForChild("CatPassRules"))
@@ -29,31 +34,50 @@ local LooksPackRules = require(script.Parent:WaitForChild("LooksPackRules"))
 local PassWearRules = {}
 
 PassWearRules.FLAG = "passWear"
-PassWearRules.REMOTE = "RequestPassWear" -- client to server: kind ("outfit" or "theme"), item (NONE takes it off)
+PassWearRules.REMOTE = "RequestPassWear" -- client to server: kind (one of KINDS), item (NONE takes it off)
 PassWearRules.NONE = "none"
 PassWearRules.STATE_REMOTE = "PassWear" -- server to client: the State below, or nil with the switch off
 PassWearRules.OUTFIT_ATTRIBUTE = "PetOutfit" -- Player attribute: the outfit id the player's pets wear, nil for none
 PassWearRules.OUTFIT = "outfit"
 PassWearRules.THEME = "theme"
-PassWearRules.KINDS = table.freeze({ "outfit", "theme" }) :: { string }
+-- (petAccessories) the face and back slots
+PassWearRules.FACE = "face"
+PassWearRules.BACK = "back"
+PassWearRules.KINDS = table.freeze({ "outfit", "theme", "face", "back" }) :: { string }
+PassWearRules.ACCESSORY_FLAG = "petAccessories"
+PassWearRules.FACE_ATTRIBUTE = "PetFace" -- Player attribute: the face accessory the player's pets wear, nil for none
+PassWearRules.BACK_ATTRIBUTE = "PetBack" -- and the back one
+-- The pet kinds (worn by pets, not the spa) and the Player attribute each is shown in.
+PassWearRules.ATTRIBUTES = table.freeze({
+	outfit = PassWearRules.OUTFIT_ATTRIBUTE,
+	face = PassWearRules.FACE_ATTRIBUTE,
+	back = PassWearRules.BACK_ATTRIBUTE,
+}) :: { [string]: string }
+PassWearRules.PET_KINDS = table.freeze({ "outfit", "face", "back" }) :: { string }
+local function byKind(): { [string]: { string } }
+	return { outfit = {}, theme = {}, face = {}, back = {} }
+end
+local function frozen(lists: { [string]: { string } }): { [string]: { string } }
+	local out: { [string]: { string } } = {}
+	for kind, list in lists do
+		out[kind] = table.freeze(list)
+	end
+	return table.freeze(out)
+end
 -- (christmasEvent) The Winter Bells outfits and looks by kind, in the shop's order.
-local christmas: { [string]: { string } } = { outfit = {}, theme = {} }
+local christmas: { [string]: { string } } = byKind()
 for _, entry in ChristmasRules.ITEMS do
 	local list = christmas[entry.kind]
 	if list then
 		table.insert(list, entry.id)
 	end
 end
-PassWearRules.CHRISTMAS = table.freeze({
-	outfit = table.freeze(christmas.outfit),
-	theme = table.freeze(christmas.theme),
-}) :: { [string]: { string } }
+PassWearRules.CHRISTMAS = frozen(christmas)
 -- (adventStar) The kept looks by kind: owned for good from a calendar door, never sold. Listed after Christmas.
 PassWearRules.KEPT_FLAG = "adventStar"
-PassWearRules.KEPT = table.freeze({
-	outfit = table.freeze({}) :: { string },
-	theme = table.freeze({ AdventRules.STAR }) :: { string },
-}) :: { [string]: { string } }
+local kept = byKind()
+kept.theme = { AdventRules.STAR }
+PassWearRules.KEPT = frozen(kept)
 -- (wallLooks, issue 2578; Derek, 2026-12-09: "too much wallpaper missmatching make it clean and simple and make
 -- cosmetics to change it if needed") The built looks by kind: a wall look owned once its build is in the save's
 -- stations, worn in the theme slot like any spa look, so one finish covers every wall and plain cream is the default
@@ -61,33 +85,27 @@ PassWearRules.KEPT = table.freeze({
 -- build's own model is the look's model (BUILT_ASSETS). Listed after the kept looks, and only once owned. Looks only:
 -- no collection bonus (CollectionRules counts CatPass and Winter Bells items only).
 PassWearRules.BUILT_FLAG = "wallLooks"
-PassWearRules.BUILT = table.freeze({
-	outfit = table.freeze({}) :: { string },
-	theme = table.freeze({ "BubbleWallpaper" }) :: { string },
-}) :: { [string]: { string } }
+local built = byKind()
+built.theme = { "BubbleWallpaper" }
+PassWearRules.BUILT = frozen(built)
 PassWearRules.BUILT_ASSETS = table.freeze({
 	BubbleWallpaper = "CleanACat_Build_BubbleWallpaper",
 }) :: { [string]: string }
 -- (looksPacks, issue 2361) The pack looks by kind, in the Shop's pack order. Listed last, and only once owned.
-local packs: { [string]: { string } } = { outfit = {}, theme = {} }
+local packs: { [string]: { string } } = byKind()
 for _, entry in LooksPackRules.PACKS do
-	for _, id in entry.outfits do
-		table.insert(packs.outfit, id)
-	end
-	for _, id in entry.themes do
-		table.insert(packs.theme, id)
+	for kind, list in LooksPackRules.looksOf(entry) do
+		for _, id in list do
+			table.insert(packs[kind], id)
+		end
 	end
 end
-PassWearRules.PACK = table.freeze({
-	outfit = table.freeze(packs.outfit),
-	theme = table.freeze(packs.theme),
-}) :: { [string]: { string } }
+PassWearRules.PACK = frozen(packs)
 -- Every outfit and theme the game has, in the order the window shows them: the free track's first, Christmas and
 -- the kept looks last, then the built looks (wallLooks), then the pack looks (looksPacks).
-local items: { [string]: { string } } = {
-	outfit = { "BowTie", "SailorHat", "Crown", "FlowerCrown", "Scarf", "TopHat" },
-	theme = { "Mint", "Peach", "Lilac" },
-}
+local items: { [string]: { string } } = byKind()
+items.outfit = { "BowTie", "SailorHat", "Crown", "FlowerCrown", "Scarf", "TopHat" }
+items.theme = { "Mint", "Peach", "Lilac" }
 for kind, list in christmas do
 	for _, id in list do
 		table.insert(items[kind], id)
@@ -108,10 +126,7 @@ for kind, list in PassWearRules.PACK do
 		table.insert(items[kind], id)
 	end
 end
-PassWearRules.ITEMS = table.freeze({
-	outfit = table.freeze(items.outfit),
-	theme = table.freeze(items.theme),
-}) :: { [string]: { string } }
+PassWearRules.ITEMS = frozen(items)
 PassWearRules.NAMES = table.freeze({
 	SantaHat = "Santa hat",
 	KnitScarf = "Knit scarf",
@@ -140,8 +155,40 @@ PassWearRules.NAMES = table.freeze({
 	Tiara = "Tiara",
 	PearlCollar = "Pearl collar",
 	Royal = "Royal spa",
+	-- (petAccessories) the accessories
+	SnowGoggles = "Snow goggles",
+	CozyCape = "Cozy cape",
+	ExplorerPack = "Explorer pack",
+	Bandana = "Bandana",
+	RoundSpecs = "Round glasses",
+	FairyWings = "Fairy wings",
+	HeartShades = "Heart shades",
+	BellCollar = "Bell collar",
 }) :: { [string]: string }
-local ASSET_PREFIX = table.freeze({ outfit = "CleanACat_Outfit_", theme = "CleanACat_Theme_" }) :: {
+-- (petAccessories) The accessories, whatever their kind: listed (Index, Looks) only while that switch is on or once owned.
+PassWearRules.ACCESSORIES = table.freeze({
+	SnowGoggles = true,
+	CozyCape = true,
+	ExplorerPack = true,
+	Bandana = true,
+	RoundSpecs = true,
+	FairyWings = true,
+	HeartShades = true,
+	BellCollar = true,
+}) :: { [string]: boolean }
+
+-- (petAccessories) Whether look `id` is listed for someone who does not own it: anything but an accessory, or an
+-- accessory while `on` (the switch).
+function PassWearRules.listed(id: string, on: boolean): boolean
+	return on or PassWearRules.ACCESSORIES[id] ~= true
+end
+
+local ASSET_PREFIX = table.freeze({
+	outfit = "CleanACat_Outfit_",
+	theme = "CleanACat_Theme_",
+	face = "CleanACat_Outfit_",
+	back = "CleanACat_Outfit_",
+}) :: {
 	[string]: string,
 }
 PassWearRules.THEME_SPOT = "SpotWallpaper" -- the room's middle on the floor: where Model-Agent's themes stand
@@ -172,7 +219,12 @@ end
 
 -- The outfit id a Player attribute holds, or nil for anything that is not one (the client trusts no more).
 function PassWearRules.outfitOf(raw: unknown): string?
-	if type(raw) == "string" and PassWearRules.known(PassWearRules.OUTFIT, raw) then
+	return PassWearRules.wornOf(PassWearRules.OUTFIT, raw)
+end
+
+-- (petAccessories) The `kind` id a Player attribute holds, or nil for anything that is not one of that kind.
+function PassWearRules.wornOf(kind: string, raw: unknown): string?
+	if type(raw) == "string" and PassWearRules.known(kind, raw) then
 		return raw
 	end
 	return nil
@@ -280,7 +332,7 @@ function PassWearRules.withPacks(pass: CatPassRules.Pass, owned: { string }): Ca
 	local items = table.clone(pass.items)
 	local given = LooksPackRules.items(owned)
 	for _, kind in PassWearRules.KINDS do
-		for _, id in (given :: any)[kind] :: { string } do
+		for _, id in ((given :: any)[kind] or {}) :: { string } do
 			if PassWearRules.isPack(kind, id) then
 				items[key(kind, id)] = true
 			end
@@ -464,6 +516,37 @@ PassWearRules.HEAD_SINK = 0.04 -- of the head's height
 PassWearRules.NECK_FRONT = 0.07 -- studs in front of the chest, at cat size
 PassWearRules.HEAD_SLOT = "OutfitHead" -- a pet's own Attachment for a spot, where Model-Agent gives it one:
 PassWearRules.NECK_SLOT = "OutfitNeck" -- it wins over the measured place
+-- (petAccessories) Accessories have no measured place: they go only on a pet with its own slot (every pet model from
+-- issue 2994 has all three). Face and Back are made at cat size and sized to the pet by its attribute SCALE_ATTRIBUTE
+-- (its head's size to a cat's); a Chest piece is made at the chest's own size, as a Neck outfit is.
+PassWearRules.WEAR_FACE = "Face"
+PassWearRules.WEAR_BACK = "Back"
+PassWearRules.WEAR_CHEST = "Chest"
+PassWearRules.FACE_SLOT = "OutfitFace"
+PassWearRules.BACK_SLOT = "OutfitBack"
+PassWearRules.CHEST_SLOT = "OutfitChest"
+PassWearRules.SCALE_ATTRIBUTE = "OutfitScale"
+
+-- (petAccessories) The pet's slot an accessory with Wear `wear` goes on, and whether it is sized by SCALE_ATTRIBUTE;
+-- nil for a Wear that is not an accessory's.
+function PassWearRules.accessorySlot(wear: unknown): (string?, boolean)
+	if wear == PassWearRules.WEAR_FACE then
+		return PassWearRules.FACE_SLOT, true
+	elseif wear == PassWearRules.WEAR_BACK then
+		return PassWearRules.BACK_SLOT, true
+	elseif wear == PassWearRules.WEAR_CHEST then
+		return PassWearRules.CHEST_SLOT, false
+	end
+	return nil, false
+end
+
+-- (petAccessories) A pet's accessory scale from its attribute, 1 for anything that is not a sane number.
+function PassWearRules.scaleOf(raw: unknown): number
+	if type(raw) == "number" and raw == raw and raw > 0.05 and raw < 20 then
+		return raw
+	end
+	return 1
+end
 
 function PassWearRules.place(
 	wear: string,

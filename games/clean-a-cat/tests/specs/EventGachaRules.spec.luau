@@ -23,12 +23,42 @@ return function()
 		end)
 
 		it("pools exactly the 11 Winter Bells items, each once", function()
-			expect(#EventGachaRules.ORDER).to.equal(#ChristmasRules.ITEMS)
+			-- (petAccessories) the switched accessories are never rolled: shards buy them
+			local rolled = 0
 			for _, item in ChristmasRules.ITEMS do
+				if item.flag ~= nil then
+					expect(EventGachaRules.POOL[item.id]).to.equal(nil)
+					continue
+				end
+				rolled += 1
 				expect(EventGachaRules.POOL[item.id]).to.be.ok()
 				expect(table.find(EventGachaRules.ORDER, item.id)).to.be.ok()
 			end
+			expect(#EventGachaRules.ORDER).to.equal(rolled)
 		end)
+
+		it(
+			"(petAccessories, issue 2995) features the accessories for shards only with their switch on",
+			function()
+				local function on(_: string): boolean
+					return true
+				end
+				local function off(_: string): boolean
+					return false
+				end
+				expect(#EventGachaRules.featuredNow(off)).to.equal(3)
+				expect(#EventGachaRules.featuredNow(on)).to.equal(5)
+				expect(EventGachaRules.featuredPrice("SnowGoggles", off)).to.equal(nil)
+				expect(EventGachaRules.featuredPrice("SnowGoggles", on)).to.equal(100)
+				expect(EventGachaRules.featuredPrice("CozyCape", on)).to.equal(150)
+				local rich = EventGachaRules.clean({ shards = 500 })
+				expect(EventGachaRules.canBuyWithShards("CozyCape", {}, rich, off)).to.equal(false)
+				expect(EventGachaRules.canBuyWithShards("CozyCape", {}, rich, on)).to.equal(true)
+				expect(EventGachaRules.canBuyWithShards("CozyCape", { "CozyCape" }, rich, on)).to.equal(
+					false
+				)
+			end
+		)
 
 		it("shows every item with chances that add up to 100", function()
 			local total = 0

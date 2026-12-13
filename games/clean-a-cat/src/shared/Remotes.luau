@@ -59,7 +59,7 @@ Remotes.ClientToServer = {
 	-- paid track: gives that level's reward once
 	"RequestCatPassBuy", -- ()  1 a second; switches catPass and catPassPaid on, save loaded, a season running, its
 	-- product created and priced, the paid track not owned: opens Roblox's purchase prompt (PurchaseService grants it)
-	"RequestPassWear", -- (kind: "outfit" | "theme", item: an id of PassWearRules.ITEMS or "none")  2 a second (burst 4);
+	"RequestPassWear", -- (kind: one of PassWearRules.KINDS, item: an id of PassWearRules.ITEMS or "none")  2 a second (burst 4);
 	-- switches catPass and passWear on, save loaded, the save owns the item: puts it on, or takes the kind off for
 	-- "none" (PassWearService)
 	"RequestSignDecor", -- (id: one of SignDecorRules.IDS, on: boolean)  2 a second (burst 4); switches signDecor and

@@ -48,7 +48,14 @@ return function()
 
 		it("lists every shop item in order with a picture, a bell price and its buff", function()
 			local rows = BellViewRules.rows({}, 500)
-			expect(#rows).to.equal(#ChristmasRules.ITEMS)
+			-- (petAccessories) the two accessories are listed only with their switch on (off here)
+			local offered = 0
+			for _, item in ChristmasRules.ITEMS do
+				if item.flag == nil then
+					offered += 1
+				end
+			end
+			expect(#rows).to.equal(offered)
 			for index, row in rows do
 				local item = ChristmasRules.ITEMS[index]
 				expect(row.id).to.equal(item.id)
