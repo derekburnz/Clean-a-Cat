@@ -1,0 +1,1 @@
+- Show-how words clear of the touch controls (hintClearControls, issue 3005): `shared/ShowHowRules.luau` (`clearOf`, `touchZones`), `client/UI/HUD/ShowHow.luau` (`controlZones`, the move after `wordsAt`), spec `tests/specs/ShowHowRules.spec.luau`, gate scene `tools/cloudcheck/uigate-scenes/HintClearsControls.luau`.

@@ -209,6 +209,89 @@ function ShowHowRules.wordsAt(
 	return Vector2.new(x, y)
 end
 
+-- (switch hintClearControls, issue 3005: on an iPhone 14 "Put the cat in the tub" sat on top of the jump button in
+-- the first minute) the words never cover a phone's touch control: `zones` are the thumbstick's and the jump button's
+-- boxes in the same space as `at`, the words' middle. A pill that crosses one moves the least way that clears it with
+-- `gap` to spare (up, left or right) while it stays `margin` inside `viewport`; with no such way it stays.
+ShowHowRules.CLEAR_CONTROLS_FLAG = "hintClearControls"
+export type Zone = { min: Vector2, max: Vector2 }
+
+local function crosses(at: Vector2, size: Vector2, zone: Zone, gap: number): boolean
+	local half = size / 2
+	return at.X + half.X + gap > zone.min.X
+		and at.X - half.X - gap < zone.max.X
+		and at.Y + half.Y + gap > zone.min.Y
+		and at.Y - half.Y - gap < zone.max.Y
+end
+
+function ShowHowRules.clearOf(
+	at: Vector2,
+	size: Vector2,
+	zones: { Zone },
+	viewport: Vector2,
+	margin: number,
+	gap: number
+): Vector2
+	local half = size / 2
+	local function inside(p: Vector2): boolean
+		return p.X - half.X >= margin - 0.5
+			and p.X + half.X <= viewport.X - margin + 0.5
+			and p.Y - half.Y >= margin - 0.5
+			and p.Y + half.Y <= viewport.Y - margin + 0.5
+	end
+	local function clear(p: Vector2): boolean
+		for _, zone in zones do
+			if crosses(p, size, zone, gap) then
+				return false
+			end
+		end
+		return true
+	end
+	if clear(at) then
+		return at
+	end
+	local best: Vector2? = nil
+	for _, zone in zones do
+		if crosses(at, size, zone, gap) then
+			for _, try in
+				{
+					Vector2.new(at.X, zone.min.Y - gap - half.Y),
+					Vector2.new(zone.min.X - gap - half.X, at.Y),
+					Vector2.new(zone.max.X + gap + half.X, at.Y),
+				}
+			do
+				local current = best
+				if
+					inside(try)
+					and clear(try)
+					and (current == nil or (try - at).Magnitude < (current - at).Magnitude)
+				then
+					best = try
+				end
+			end
+		end
+	end
+	return best or at
+end
+
+-- (hintClearControls) Roblox's own touch controls in an area of `viewport` px (the screen under the top bar) when they
+-- cannot be read: the
+-- thumbstick at the bottom left and the jump button at the bottom right, 70 px on a small screen (short side 500 or
+-- less) else 120 px, as PlayerModule places them (the UI gate's thumbs check uses the same boxes).
+function ShowHowRules.touchZones(viewport: Vector2): { Zone }
+	local w, h = viewport.X, viewport.Y
+	if math.min(w, h) <= 500 then
+		return {
+			{ min = Vector2.new(0, h - 180), max = Vector2.new(200, h) },
+			{ min = Vector2.new(w - 95, h - 90), max = Vector2.new(w - 25, h - 20) },
+		}
+	end
+	return {
+		{ min = Vector2.new(0, h - 230), max = Vector2.new(200, h) },
+		{ min = Vector2.new(w - 170, h - 210), max = Vector2.new(w - 50, h - 90) },
+	}
+end
+
 local CIRCLE_SECONDS = 1.1 -- one loop of the scrub
 local CIRCLE_RADIUS = 0.35 -- in cat sizes
 local STROKE_SECONDS = 1.0 -- one brush stroke, then the lift back up

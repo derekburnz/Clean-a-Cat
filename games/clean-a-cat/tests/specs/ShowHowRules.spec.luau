@@ -313,4 +313,50 @@ return function()
 			)
 		end)
 	end)
+
+	describe("ShowHowRules.clearOf (hintClearControls, issue 3005)", function()
+		-- Studio's iPhone 14 under the top bar (749 x 330): the jump button 654..724 x 240..310
+		local AREA = Vector2.new(749, 330)
+		local JUMP = { min = Vector2.new(654, 240), max = Vector2.new(724, 310) }
+		local STICK = { min = Vector2.new(0, 150), max = Vector2.new(200, 330) }
+		local SIZE = Vector2.new(150, 30)
+
+		it("leaves words that cross no control where they are", function()
+			local at = Vector2.new(400, 200)
+			expect(ShowHowRules.clearOf(at, SIZE, { JUMP, STICK }, AREA, 10, 8)).to.equal(at)
+		end)
+
+		it("moves words off the jump button by the least way", function()
+			-- "Put the cat in the tub" at x 591..727, y 254..269 in Studio
+			local at = Vector2.new(659, 261)
+			local moved = ShowHowRules.clearOf(at, SIZE, { JUMP, STICK }, AREA, 10, 8)
+			expect(moved).never.to.equal(at)
+			local half = SIZE / 2
+			local crosses = moved.X + half.X + 8 > JUMP.min.X
+				and moved.X - half.X - 8 < JUMP.max.X
+				and moved.Y + half.Y + 8 > JUMP.min.Y
+				and moved.Y - half.Y - 8 < JUMP.max.Y
+			expect(crosses).to.equal(false)
+			expect(moved.Y - half.Y >= 10 - 0.5).to.equal(true)
+			expect(moved.X + half.X <= AREA.X - 10 + 0.5).to.equal(true)
+		end)
+
+		it("moves words off the thumbstick", function()
+			local at = Vector2.new(120, 200)
+			local moved = ShowHowRules.clearOf(at, SIZE, { JUMP, STICK }, AREA, 10, 8)
+			expect(
+				moved.Y + SIZE.Y / 2 + 8 <= STICK.min.Y + 0.5
+					or moved.X - SIZE.X / 2 - 8 >= STICK.max.X - 0.5
+			).to.equal(true)
+		end)
+
+		it("estimates the controls for a phone and a tablet", function()
+			local phone = ShowHowRules.touchZones(AREA)
+			expect(#phone).to.equal(2)
+			expect(phone[2].min).to.equal(Vector2.new(654, 240))
+			expect(phone[2].max).to.equal(Vector2.new(724, 310))
+			local tablet = ShowHowRules.touchZones(Vector2.new(1180, 762))
+			expect(tablet[2].max - tablet[2].min).to.equal(Vector2.new(120, 120))
+		end)
+	end)
 end
