@@ -107,6 +107,9 @@ def all_assets():
     return out
 
 
+CAT_CHEST = {}       # (#3077) asset name -> its chest's front (y) under the chin, read from the built body
+
+
 def cat_rbx_extras(name):
     """A cat's Part model carries Rarity and Scale attributes, a Carry Attachment in its Head part (where a carried
     thing or a name tag rests, above the ears) and a BowSlot Attachment there (where a bow goes, #14), so the game
@@ -146,6 +149,20 @@ def cat_rbx_extras(name):
         bow = Matrix.Translation(Vector(joints["Head"]) + look(Vector(at)) * k) @ turn
     extras = {"attachments": [("_Head", "Carry", Matrix.Translation(carry)), ("_Head", "BowSlot", bow)],
               "attributes": attributes}
+    if cat in cats.OUTFIT_CATS and name == f"CleanACat_Cat_{cat}":   # the clean walking model only
+        # (#3077) the page video's swap cats wear a pet accessory on top of their own head piece: the same
+        # OutfitFace, OutfitChest (head) and OutfitBack (body) spots and OutfitScale a pet has (pets.pet_rbx_extras),
+        # measured on this cat, so Spa/PetOutfit.put dresses it as it dresses a pet
+        neck = Vector(joints["Head"])
+        d = cats.dims(spec, body)
+        face = neck + Vector((0.0, d["head"]["fy"], d["head"]["fz"])) * k
+        (_bx, by0, bz0), (_bsx, _bsy, bsz) = d["body"]
+        back = Vector((0.0, by0, bz0 + bsz / 2)) * k
+        chest = Vector((0.0, CAT_CHEST.get(name, neck.y - 0.055 * k), neck.z))
+        attributes["OutfitScale"] = {"Float64": round(k, 4)}
+        extras["attachments"] += [("_Head", "OutfitFace", Matrix.Translation(face)),
+                                  ("_Head", "OutfitChest", Matrix.Translation(chest)),
+                                  ("_Body", "OutfitBack", Matrix.Translation(back))]
     if slot:                                          # built-in pieces (props.py): their slots, what each part follows
         rides = props.follows(slot)
         attributes["PropSlot"] = slot
@@ -193,6 +210,12 @@ def main():
         built = fn(mat)
         objs, dnest, dattrs = built if isinstance(built, tuple) else (built, {}, {})
         cats.SLEEP = name.endswith(cats.SLEEP_SUFFIX)  # a sleeping cat's head spots follow its own head tip
+        if name.startswith("CleanACat_Cat_"):          # (#3077) a swap cat's chest front, read as a pet's is
+            cat_, _gold, body_ = cats.parse(name)
+            if cat_ in cats.OUTFIT_CATS and name == f"CleanACat_Cat_{cat_}":
+                spec_ = cats.spec_of(cat_)
+                CAT_CHEST[name] = pets._chest_front(objs, name, Vector(cats.joints(spec_, "walk")["Head"]),
+                                                    cats.scale_of(spec_, "walk"))
         extra = cat_rbx_extras(name) if name.startswith("CleanACat_Cat_") else {}
         cats.SLEEP = False
         if name in stations.EXTRAS:

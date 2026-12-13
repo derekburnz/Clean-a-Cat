@@ -5667,8 +5667,8 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         20.1167,
-         11.2272,
+         17.4667,
+         10.9106,
          8.0
         ],
         "orientation": [
@@ -5696,59 +5696,9 @@
        0.48
       ],
       "Color": [
-       1.0,
-       0.702,
-       0.7804
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": false,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth",
-      "Shape": "Cylinder"
-     }
-    },
-    {
-     "name": "CleanACat_Theme_BubbleWallpaperOverhead_Decor",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         16.5833,
-         11.2272,
-         8.0
-        ],
-        "orientation": [
-         [
-          0.0,
-          -1.0,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          1.0
-         ],
-         [
-          -1.0,
-          0.0,
-          0.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       0.12,
-       0.48,
-       0.48
-      ],
-      "Color": [
-       0.5608,
-       0.8275,
-       0.9961
+       0.6588,
+       0.8471,
+       0.9412
       ],
       "Material": "SmoothPlastic",
       "Anchored": true,
@@ -5818,31 +5768,31 @@
         "position": [
          18.5876,
          10.2944,
-         7.4852
+         7.472
         ],
         "orientation": [
          [
-          0.0,
-          -1.0,
+          0.7071,
+          -0.7071,
+          0.0
+         ],
+         [
+          0.7071,
+          0.7071,
           0.0
          ],
          [
           0.0,
           0.0,
           1.0
-         ],
-         [
-          -1.0,
-          0.0,
-          0.0
          ]
         ]
        }
       },
       "Size": [
-       0.08,
-       0.2244,
-       0.2244
+       0.1716,
+       0.1716,
+       0.08
       ],
       "Color": [
        1.0,
@@ -5855,8 +5805,7 @@
       "CanTouch": false,
       "CastShadow": false,
       "TopSurface": "Smooth",
-      "BottomSurface": "Smooth",
-      "Shape": "Cylinder"
+      "BottomSurface": "Smooth"
      }
     },
     {
@@ -5866,8 +5815,8 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         12.8292,
-         11.2272,
+         11.3583,
+         10.9106,
          8.0
         ],
         "orientation": [
@@ -5895,59 +5844,9 @@
        0.48
       ],
       "Color": [
-       0.7882,
-       0.7216,
-       0.9098
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": false,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth",
-      "Shape": "Cylinder"
-     }
-    },
-    {
-     "name": "CleanACat_Theme_BubbleWallpaperOverhead_Decor",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         6.9458,
-         11.2272,
-         8.0
-        ],
-        "orientation": [
-         [
-          0.0,
-          -1.0,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          1.0
-         ],
-         [
-          -1.0,
-          0.0,
-          0.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       0.12,
-       0.48,
-       0.48
-      ],
-      "Color": [
-       1.0,
-       0.702,
-       0.7804
+       0.6588,
+       0.902,
+       0.8118
       ],
       "Material": "SmoothPlastic",
       "Anchored": true,
@@ -6065,9 +5964,9 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         10.0675,
-         9.95,
-         7.61
+         -0.4083,
+         10.9106,
+         8.0
         ],
         "orientation": [
          [
@@ -6089,114 +5988,14 @@
        }
       },
       "Size": [
-       0.08,
-       0.17,
-       0.17
+       0.12,
+       0.48,
+       0.48
       ],
       "Color": [
        1.0,
-       0.9765,
-       0.949
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": false,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth",
-      "Shape": "Cylinder"
-     }
-    },
-    {
-     "name": "CleanACat_Theme_BubbleWallpaperOverhead_Decor",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         4.0042,
-         11.2272,
-         8.0
-        ],
-        "orientation": [
-         [
-          0.0,
-          -1.0,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          1.0
-         ],
-         [
-          -1.0,
-          0.0,
-          0.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       0.12,
-       0.48,
-       0.48
-      ],
-      "Color": [
-       0.6588,
-       0.902,
-       0.8118
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": false,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth",
-      "Shape": "Cylinder"
-     }
-    },
-    {
-     "name": "CleanACat_Theme_BubbleWallpaperOverhead_Decor",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         -1.8792,
-         11.2272,
-         8.0
-        ],
-        "orientation": [
-         [
-          0.0,
-          -1.0,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          1.0
-         ],
-         [
-          -1.0,
-          0.0,
-          0.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       0.12,
-       0.48,
-       0.48
-      ],
-      "Color": [
-       0.7882,
-       0.7216,
-       0.9098
+       0.702,
+       0.7804
       ],
       "Material": "SmoothPlastic",
       "Anchored": true,
@@ -6316,31 +6115,31 @@
         "position": [
          1.3001,
          10.2944,
-         7.4852
+         7.472
         ],
         "orientation": [
          [
-          0.0,
-          -1.0,
+          0.7071,
+          -0.7071,
+          0.0
+         ],
+         [
+          0.7071,
+          0.7071,
           0.0
          ],
          [
           0.0,
           0.0,
           1.0
-         ],
-         [
-          -1.0,
-          0.0,
-          0.0
          ]
         ]
        }
       },
       "Size": [
-       0.08,
-       0.2244,
-       0.2244
+       0.1716,
+       0.1716,
+       0.08
       ],
       "Color": [
        1.0,
@@ -6353,8 +6152,7 @@
       "CanTouch": false,
       "CastShadow": false,
       "TopSurface": "Smooth",
-      "BottomSurface": "Smooth",
-      "Shape": "Cylinder"
+      "BottomSurface": "Smooth"
      }
     },
     {
@@ -6364,8 +6162,8 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         -4.8208,
-         11.2272,
+         -6.2917,
+         10.9106,
          8.0
         ],
         "orientation": [
@@ -6393,59 +6191,9 @@
        0.48
       ],
       "Color": [
-       0.6588,
-       0.8471,
-       0.9412
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": false,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth",
-      "Shape": "Cylinder"
-     }
-    },
-    {
-     "name": "CleanACat_Theme_BubbleWallpaperOverhead_Decor",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         -10.7042,
-         11.2272,
-         8.0
-        ],
-        "orientation": [
-         [
-          0.0,
-          -1.0,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          1.0
-         ],
-         [
-          -1.0,
-          0.0,
-          0.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       0.12,
-       0.48,
-       0.48
-      ],
-      "Color": [
-       0.6588,
-       0.902,
-       0.8118
+       0.5608,
+       0.8275,
+       0.9961
       ],
       "Material": "SmoothPlastic",
       "Anchored": true,
@@ -6563,108 +6311,8 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         -7.5825,
-         9.95,
-         7.61
-        ],
-        "orientation": [
-         [
-          0.0,
-          -1.0,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          1.0
-         ],
-         [
-          -1.0,
-          0.0,
-          0.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       0.08,
-       0.17,
-       0.17
-      ],
-      "Color": [
-       1.0,
-       0.9765,
-       0.949
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": false,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth",
-      "Shape": "Cylinder"
-     }
-    },
-    {
-     "name": "CleanACat_Theme_BubbleWallpaperOverhead_Decor",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         -13.6458,
-         11.2272,
-         8.0
-        ],
-        "orientation": [
-         [
-          0.0,
-          -1.0,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          1.0
-         ],
-         [
-          -1.0,
-          0.0,
-          0.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       0.12,
-       0.48,
-       0.48
-      ],
-      "Color": [
-       0.5608,
-       0.8275,
-       0.9961
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": false,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth",
-      "Shape": "Cylinder"
-     }
-    },
-    {
-     "name": "CleanACat_Theme_BubbleWallpaperOverhead_Decor",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         -19.5292,
-         11.2272,
+         -18.0583,
+         10.9106,
          8.0
         ],
         "orientation": [
@@ -6693,8 +6341,8 @@
       ],
       "Color": [
        0.6588,
-       0.8471,
-       0.9412
+       0.902,
+       0.8118
       ],
       "Material": "SmoothPlastic",
       "Anchored": true,
@@ -6814,31 +6462,31 @@
         "position": [
          -16.3499,
          10.2944,
-         7.4852
+         7.472
         ],
         "orientation": [
          [
-          0.0,
-          -1.0,
+          0.7071,
+          -0.7071,
+          0.0
+         ],
+         [
+          0.7071,
+          0.7071,
           0.0
          ],
          [
           0.0,
           0.0,
           1.0
-         ],
-         [
-          -1.0,
-          0.0,
-          0.0
          ]
         ]
        }
       },
       "Size": [
-       0.08,
-       0.2244,
-       0.2244
+       0.1716,
+       0.1716,
+       0.08
       ],
       "Color": [
        1.0,
@@ -6851,8 +6499,7 @@
       "CanTouch": false,
       "CastShadow": false,
       "TopSurface": "Smooth",
-      "BottomSurface": "Smooth",
-      "Shape": "Cylinder"
+      "BottomSurface": "Smooth"
      }
     },
     {
@@ -6862,8 +6509,8 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         19.725,
-         11.2272,
+         18.45,
+         10.9106,
          17.0
         ],
         "orientation": [
@@ -6891,59 +6538,9 @@
        0.48
       ],
       "Color": [
-       1.0,
-       0.702,
-       0.7804
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": false,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth",
-      "Shape": "Cylinder"
-     }
-    },
-    {
-     "name": "CleanACat_Theme_BubbleWallpaperOverhead_Decor",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         14.625,
-         11.2272,
-         17.0
-        ],
-        "orientation": [
-         [
-          0.0,
-          -1.0,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          1.0
-         ],
-         [
-          -1.0,
-          0.0,
-          0.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       0.12,
-       0.48,
-       0.48
-      ],
-      "Color": [
-       0.5608,
-       0.8275,
-       0.9961
+       0.7882,
+       0.7216,
+       0.9098
       ],
       "Material": "SmoothPlastic",
       "Anchored": true,
@@ -7061,58 +6658,8 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         17.355,
-         9.95,
-         16.61
-        ],
-        "orientation": [
-         [
-          0.0,
-          -1.0,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          1.0
-         ],
-         [
-          -1.0,
-          0.0,
-          0.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       0.08,
-       0.17,
-       0.17
-      ],
-      "Color": [
-       1.0,
-       0.9765,
-       0.949
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": false,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth",
-      "Shape": "Cylinder"
-     }
-    },
-    {
-     "name": "CleanACat_Theme_BubbleWallpaperOverhead_Decor",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         12.075,
-         11.2272,
+         8.25,
+         10.9106,
          17.0
         ],
         "orientation": [
@@ -7140,59 +6687,9 @@
        0.48
       ],
       "Color": [
-       0.7882,
-       0.7216,
-       0.9098
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": false,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth",
-      "Shape": "Cylinder"
-     }
-    },
-    {
-     "name": "CleanACat_Theme_BubbleWallpaperOverhead_Decor",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         6.975,
-         11.2272,
-         17.0
-        ],
-        "orientation": [
-         [
-          0.0,
-          -1.0,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          1.0
-         ],
-         [
-          -1.0,
-          0.0,
-          0.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       0.12,
-       0.48,
-       0.48
-      ],
-      "Color": [
-       1.0,
-       0.702,
-       0.7804
+       0.5608,
+       0.8275,
+       0.9961
       ],
       "Material": "SmoothPlastic",
       "Anchored": true,
@@ -7312,31 +6809,31 @@
         "position": [
          9.7626,
          10.2944,
-         16.4852
+         16.472
         ],
         "orientation": [
          [
-          0.0,
-          -1.0,
+          0.7071,
+          -0.7071,
+          0.0
+         ],
+         [
+          0.7071,
+          0.7071,
           0.0
          ],
          [
           0.0,
           0.0,
           1.0
-         ],
-         [
-          -1.0,
-          0.0,
-          0.0
          ]
         ]
        }
       },
       "Size": [
-       0.08,
-       0.2244,
-       0.2244
+       0.1716,
+       0.1716,
+       0.08
       ],
       "Color": [
        1.0,
@@ -7349,8 +6846,7 @@
       "CanTouch": false,
       "CastShadow": false,
       "TopSurface": "Smooth",
-      "BottomSurface": "Smooth",
-      "Shape": "Cylinder"
+      "BottomSurface": "Smooth"
      }
     },
     {
@@ -7360,8 +6856,8 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         3.1667,
-         11.2272,
+         2.0333,
+         10.9106,
          17.0
         ],
         "orientation": [
@@ -7390,58 +6886,8 @@
       ],
       "Color": [
        0.6588,
-       0.902,
-       0.8118
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": false,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth",
-      "Shape": "Cylinder"
-     }
-    },
-    {
-     "name": "CleanACat_Theme_BubbleWallpaperOverhead_Decor",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         -1.3667,
-         11.2272,
-         17.0
-        ],
-        "orientation": [
-         [
-          0.0,
-          -1.0,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          1.0
-         ],
-         [
-          -1.0,
-          0.0,
-          0.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       0.12,
-       0.48,
-       0.48
-      ],
-      "Color": [
-       0.7882,
-       0.7216,
-       0.9098
+       0.8471,
+       0.9412
       ],
       "Material": "SmoothPlastic",
       "Anchored": true,
@@ -7559,58 +7005,8 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         1.08,
-         9.95,
-         16.61
-        ],
-        "orientation": [
-         [
-          0.0,
-          -1.0,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          1.0
-         ],
-         [
-          -1.0,
-          0.0,
-          0.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       0.08,
-       0.17,
-       0.17
-      ],
-      "Color": [
-       1.0,
-       0.9765,
-       0.949
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": false,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth",
-      "Shape": "Cylinder"
-     }
-    },
-    {
-     "name": "CleanACat_Theme_BubbleWallpaperOverhead_Decor",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         -3.6333,
-         11.2272,
+         -7.0333,
+         10.9106,
          17.0
         ],
         "orientation": [
@@ -7638,59 +7034,9 @@
        0.48
       ],
       "Color": [
-       0.6588,
-       0.8471,
-       0.9412
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": false,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth",
-      "Shape": "Cylinder"
-     }
-    },
-    {
-     "name": "CleanACat_Theme_BubbleWallpaperOverhead_Decor",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         -8.1667,
-         11.2272,
-         17.0
-        ],
-        "orientation": [
-         [
-          0.0,
-          -1.0,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          1.0
-         ],
-         [
-          -1.0,
-          0.0,
-          0.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       0.12,
-       0.48,
-       0.48
-      ],
-      "Color": [
-       0.6588,
-       0.902,
-       0.8118
+       0.7882,
+       0.7216,
+       0.9098
       ],
       "Material": "SmoothPlastic",
       "Anchored": true,
@@ -7810,31 +7156,31 @@
         "position": [
          -5.6624,
          10.2944,
-         16.4852
+         16.472
         ],
         "orientation": [
          [
-          0.0,
-          -1.0,
+          0.7071,
+          -0.7071,
+          0.0
+         ],
+         [
+          0.7071,
+          0.7071,
           0.0
          ],
          [
           0.0,
           0.0,
           1.0
-         ],
-         [
-          -1.0,
-          0.0,
-          0.0
          ]
         ]
        }
       },
       "Size": [
-       0.08,
-       0.2244,
-       0.2244
+       0.1716,
+       0.1716,
+       0.08
       ],
       "Color": [
        1.0,
@@ -7847,8 +7193,7 @@
       "CanTouch": false,
       "CastShadow": false,
       "TopSurface": "Smooth",
-      "BottomSurface": "Smooth",
-      "Shape": "Cylinder"
+      "BottomSurface": "Smooth"
      }
     },
     {
@@ -7858,8 +7203,8 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         -12.4167,
-         11.2272,
+         -14.1333,
+         10.9106,
          17.0
         ],
         "orientation": [
@@ -7887,59 +7232,9 @@
        0.48
       ],
       "Color": [
-       0.5608,
-       0.8275,
-       0.9961
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": false,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth",
-      "Shape": "Cylinder"
-     }
-    },
-    {
-     "name": "CleanACat_Theme_BubbleWallpaperOverhead_Decor",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         -19.2833,
-         11.2272,
-         17.0
-        ],
-        "orientation": [
-         [
-          0.0,
-          -1.0,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          1.0
-         ],
-         [
-          -1.0,
-          0.0,
-          0.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       0.12,
-       0.48,
-       0.48
-      ],
-      "Color": [
-       0.6588,
-       0.8471,
-       0.9412
+       1.0,
+       0.702,
+       0.7804
       ],
       "Material": "SmoothPlastic",
       "Anchored": true,
@@ -8057,58 +7352,8 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         -15.67,
-         9.95,
-         16.61
-        ],
-        "orientation": [
-         [
-          0.0,
-          -1.0,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          1.0
-         ],
-         [
-          -1.0,
-          0.0,
-          0.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       0.08,
-       0.17,
-       0.17
-      ],
-      "Color": [
-       1.0,
-       0.9765,
-       0.949
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": false,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth",
-      "Shape": "Cylinder"
-     }
-    },
-    {
-     "name": "CleanACat_Theme_BubbleWallpaperOverhead_Decor",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         19.95,
-         11.2272,
+         16.8,
+         10.9106,
          25.0
         ],
         "orientation": [
@@ -8136,59 +7381,9 @@
        0.48
       ],
       "Color": [
-       1.0,
-       0.702,
-       0.7804
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": false,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth",
-      "Shape": "Cylinder"
-     }
-    },
-    {
-     "name": "CleanACat_Theme_BubbleWallpaperOverhead_Decor",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         15.75,
-         11.2272,
-         25.0
-        ],
-        "orientation": [
-         [
-          0.0,
-          -1.0,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          1.0
-         ],
-         [
-          -1.0,
-          0.0,
-          0.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       0.12,
-       0.48,
-       0.48
-      ],
-      "Color": [
-       0.5608,
-       0.8275,
-       0.9961
+       0.6588,
+       0.8471,
+       0.9412
       ],
       "Material": "SmoothPlastic",
       "Anchored": true,
@@ -8308,31 +7503,31 @@
         "position": [
          18.0876,
          10.2944,
-         24.4852
+         24.472
         ],
         "orientation": [
          [
-          0.0,
-          -1.0,
+          0.7071,
+          -0.7071,
+          0.0
+         ],
+         [
+          0.7071,
+          0.7071,
           0.0
          ],
          [
           0.0,
           0.0,
           1.0
-         ],
-         [
-          -1.0,
-          0.0,
-          0.0
          ]
         ]
        }
       },
       "Size": [
-       0.08,
-       0.2244,
-       0.2244
+       0.1716,
+       0.1716,
+       0.08
       ],
       "Color": [
        1.0,
@@ -8345,8 +7540,7 @@
       "CanTouch": false,
       "CastShadow": false,
       "TopSurface": "Smooth",
-      "BottomSurface": "Smooth",
-      "Shape": "Cylinder"
+      "BottomSurface": "Smooth"
      }
     },
     {
@@ -8356,8 +7550,8 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         11.7667,
-         11.2272,
+         10.2333,
+         10.9106,
          25.0
         ],
         "orientation": [
@@ -8385,59 +7579,9 @@
        0.48
       ],
       "Color": [
-       0.7882,
-       0.7216,
-       0.9098
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": false,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth",
-      "Shape": "Cylinder"
-     }
-    },
-    {
-     "name": "CleanACat_Theme_BubbleWallpaperOverhead_Decor",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         5.6333,
-         11.2272,
-         25.0
-        ],
-        "orientation": [
-         [
-          0.0,
-          -1.0,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          1.0
-         ],
-         [
-          -1.0,
-          0.0,
-          0.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       0.12,
-       0.48,
-       0.48
-      ],
-      "Color": [
-       1.0,
-       0.702,
-       0.7804
+       0.6588,
+       0.902,
+       0.8118
       ],
       "Material": "SmoothPlastic",
       "Anchored": true,
@@ -8555,9 +7699,9 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         8.88,
-         9.95,
-         24.61
+         -2.0333,
+         10.9106,
+         25.0
         ],
         "orientation": [
          [
@@ -8579,114 +7723,14 @@
        }
       },
       "Size": [
-       0.08,
-       0.17,
-       0.17
+       0.12,
+       0.48,
+       0.48
       ],
       "Color": [
        1.0,
-       0.9765,
-       0.949
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": false,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth",
-      "Shape": "Cylinder"
-     }
-    },
-    {
-     "name": "CleanACat_Theme_BubbleWallpaperOverhead_Decor",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         2.5667,
-         11.2272,
-         25.0
-        ],
-        "orientation": [
-         [
-          0.0,
-          -1.0,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          1.0
-         ],
-         [
-          -1.0,
-          0.0,
-          0.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       0.12,
-       0.48,
-       0.48
-      ],
-      "Color": [
-       0.6588,
-       0.902,
-       0.8118
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": false,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth",
-      "Shape": "Cylinder"
-     }
-    },
-    {
-     "name": "CleanACat_Theme_BubbleWallpaperOverhead_Decor",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         -3.5667,
-         11.2272,
-         25.0
-        ],
-        "orientation": [
-         [
-          0.0,
-          -1.0,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          1.0
-         ],
-         [
-          -1.0,
-          0.0,
-          0.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       0.12,
-       0.48,
-       0.48
-      ],
-      "Color": [
-       0.7882,
-       0.7216,
-       0.9098
+       0.702,
+       0.7804
       ],
       "Material": "SmoothPlastic",
       "Anchored": true,
@@ -8806,31 +7850,31 @@
         "position": [
          -0.2624,
          10.2944,
-         24.4852
+         24.472
         ],
         "orientation": [
          [
-          0.0,
-          -1.0,
+          0.7071,
+          -0.7071,
+          0.0
+         ],
+         [
+          0.7071,
+          0.7071,
           0.0
          ],
          [
           0.0,
           0.0,
           1.0
-         ],
-         [
-          -1.0,
-          0.0,
-          0.0
          ]
         ]
        }
       },
       "Size": [
-       0.08,
-       0.2244,
-       0.2244
+       0.1716,
+       0.1716,
+       0.08
       ],
       "Color": [
        1.0,
@@ -8843,8 +7887,7 @@
       "CanTouch": false,
       "CastShadow": false,
       "TopSurface": "Smooth",
-      "BottomSurface": "Smooth",
-      "Shape": "Cylinder"
+      "BottomSurface": "Smooth"
      }
     },
     {
@@ -8854,8 +7897,8 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         -6.6333,
-         11.2272,
+         -8.1667,
+         10.9106,
          25.0
         ],
         "orientation": [
@@ -8883,59 +7926,9 @@
        0.48
       ],
       "Color": [
-       0.6588,
-       0.8471,
-       0.9412
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": false,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth",
-      "Shape": "Cylinder"
-     }
-    },
-    {
-     "name": "CleanACat_Theme_BubbleWallpaperOverhead_Decor",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         -12.7667,
-         11.2272,
-         25.0
-        ],
-        "orientation": [
-         [
-          0.0,
-          -1.0,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          1.0
-         ],
-         [
-          -1.0,
-          0.0,
-          0.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       0.12,
-       0.48,
-       0.48
-      ],
-      "Color": [
-       0.6588,
-       0.902,
-       0.8118
+       0.5608,
+       0.8275,
+       0.9961
       ],
       "Material": "SmoothPlastic",
       "Anchored": true,
@@ -9053,108 +8046,8 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         -9.52,
-         9.95,
-         24.61
-        ],
-        "orientation": [
-         [
-          0.0,
-          -1.0,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          1.0
-         ],
-         [
-          -1.0,
-          0.0,
-          0.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       0.08,
-       0.17,
-       0.17
-      ],
-      "Color": [
-       1.0,
-       0.9765,
-       0.949
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": false,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth",
-      "Shape": "Cylinder"
-     }
-    },
-    {
-     "name": "CleanACat_Theme_BubbleWallpaperOverhead_Decor",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         -16.5833,
-         11.2272,
-         25.0
-        ],
-        "orientation": [
-         [
-          0.0,
-          -1.0,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          1.0
-         ],
-         [
-          -1.0,
-          0.0,
-          0.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       0.12,
-       0.48,
-       0.48
-      ],
-      "Color": [
-       0.5608,
-       0.8275,
-       0.9961
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": false,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth",
-      "Shape": "Cylinder"
-     }
-    },
-    {
-     "name": "CleanACat_Theme_BubbleWallpaperOverhead_Decor",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         -20.1167,
-         11.2272,
+         -19.2333,
+         10.9106,
          25.0
         ],
         "orientation": [
@@ -9183,8 +8076,8 @@
       ],
       "Color": [
        0.6588,
-       0.8471,
-       0.9412
+       0.902,
+       0.8118
       ],
       "Material": "SmoothPlastic",
       "Anchored": true,
@@ -9304,31 +8197,31 @@
         "position": [
          -18.1124,
          10.2944,
-         24.4852
+         24.472
         ],
         "orientation": [
          [
-          0.0,
-          -1.0,
+          0.7071,
+          -0.7071,
+          0.0
+         ],
+         [
+          0.7071,
+          0.7071,
           0.0
          ],
          [
           0.0,
           0.0,
           1.0
-         ],
-         [
-          -1.0,
-          0.0,
-          0.0
          ]
         ]
        }
       },
       "Size": [
-       0.08,
-       0.2244,
-       0.2244
+       0.1716,
+       0.1716,
+       0.08
       ],
       "Color": [
        1.0,
@@ -9341,8 +8234,7 @@
       "CanTouch": false,
       "CastShadow": false,
       "TopSurface": "Smooth",
-      "BottomSurface": "Smooth",
-      "Shape": "Cylinder"
+      "BottomSurface": "Smooth"
      }
     }
    ],
