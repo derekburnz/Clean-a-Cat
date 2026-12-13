@@ -63,10 +63,48 @@ return function()
 		it("sells everything for 9,100 bells, nothing for Robux and nothing random", function()
 			local total = 0
 			for _, item in ChristmasRules.ITEMS do
-				total += item.price
+				if item.flag == nil then
+					total += item.price
+				end
 			end
 			expect(total).to.equal(9100)
 		end)
+
+		it(
+			"(petAccessories, issue 2995) sells the two accessories only with their switch on",
+			function()
+				local goggles = ChristmasRules.itemOf("SnowGoggles") :: ChristmasRules.Item
+				local cape = ChristmasRules.itemOf("CozyCape") :: ChristmasRules.Item
+				expect(goggles.kind).to.equal("face")
+				expect(cape.kind).to.equal("back")
+				local function on(_: string): boolean
+					return true
+				end
+				local function off(_: string): boolean
+					return false
+				end
+				for _, entry in { goggles, cape } do
+					expect(entry.flag).to.equal(ChristmasRules.ACCESSORY_FLAG)
+					expect(entry.buff).to.equal(nil)
+					expect(ChristmasRules.offered(entry, on)).to.equal(true)
+					expect(ChristmasRules.offered(entry, off)).to.equal(false)
+					expect(ChristmasRules.offered(entry, nil)).to.equal(false)
+					expect(ChristmasRules.canBuy(true, entry.id, {}, 5000, off)).to.equal(false)
+					expect(ChristmasRules.canBuy(true, entry.id, {}, 5000, on)).to.equal(true)
+				end
+				-- a present is never an item that is not in the shop
+				local all: { string } = {}
+				for _, entry in ChristmasRules.ITEMS do
+					if entry.flag == nil then
+						table.insert(all, entry.id)
+					end
+				end
+				expect(#ChristmasRules.presentChoices(all, off)).to.equal(0)
+				local choices = ChristmasRules.presentChoices(all, on)
+				expect(#choices).to.equal(2)
+				expect(choices[1].id).to.equal("SnowGoggles")
+			end
+		)
 
 		it(
 			"has 25 UTC days from Dec 10, so the 21 day present still fits (issues 2227, 2685)",

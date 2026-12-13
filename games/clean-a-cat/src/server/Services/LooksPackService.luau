@@ -76,6 +76,13 @@ local function grant(key: string)
 			if theme then
 				PassWearService.gotten(player, PassWearRules.THEME, theme)
 			end
+			-- (accessoryPacks) and its face and back pieces, each in its own slot
+			local accessories: { [string]: { string } } = { face = entry.faces, back = entry.backs }
+			for kind, list in accessories do
+				if list[1] then
+					PassWearService.gotten(player, kind, list[1])
+				end
+			end
 		end)
 		Telemetry.event(player, "looks_pack", 1, { key })
 		if not OwnerTestRules.isTest(tostring(receipt.PurchaseId)) then
@@ -95,7 +102,11 @@ local function onRequest(player: Player, rawKey: unknown, ...: unknown)
 		return
 	end
 	local clock = os.clock()
-	if not LooksPackRules.mayPrompt(on(), key, (save :: any).packs, lastPrompt[player], clock) then
+	-- (accessoryPacks) a pack with its own switch is sold only while that one is on too
+	local selling = LooksPackRules.selling(key, LiveFlags.isOn)
+	if
+		not LooksPackRules.mayPrompt(selling, key, (save :: any).packs, lastPrompt[player], clock)
+	then
 		return
 	end
 	if PurchaseService.prompt(player, key) then

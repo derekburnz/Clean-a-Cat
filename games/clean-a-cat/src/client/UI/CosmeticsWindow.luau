@@ -55,7 +55,8 @@ local LOCKED_FILL = Color3.fromHex("3E3550")
 local OWNED_FILL = Color3.fromHex("FFFFFF")
 local ON_FILL = Color3.fromHex("FFF1C2")
 local CLEAR_FLAG = "looksClear"
-local TAB_WORDS: { [string]: string } = { outfit = "Pet outfits", theme = "Spa decor" } -- (looksClear) by kind
+local TAB_WORDS: { [string]: string } =
+	{ outfit = "Pet outfits", theme = "Spa decor", accessory = "Accessories" } -- (looksClear) by kind
 local BAR_TRACK = Color3.fromHex("F3E6FF")
 local BAR_FILL = Color3.fromHex("FFC94D")
 
@@ -256,7 +257,7 @@ local function clearTabs(s: Sizes, parent: Instance)
 	line.LayoutOrder = 2
 	line.Size = UDim2.new(1, 0, 0, s.tab)
 	row(line, true, s.gap)
-	for index, each in CosmeticsViewRules.TABS do
+	for index, each in CosmeticsViewRules.tabsNow(LiveFlags.isOn(CosmeticsViewRules.ACCESSORY_FLAG)) do
 		local open = each.kind == tab
 		local b = Window.button(
 			`Tab_{each.kind}`,
@@ -290,7 +291,7 @@ local function tabs(s: Sizes, parent: Instance)
 	line.LayoutOrder = 2
 	line.Size = UDim2.new(1, 0, 0, s.tab)
 	row(line, true, s.gap)
-	for index, each in CosmeticsViewRules.TABS do
+	for index, each in CosmeticsViewRules.tabsNow(LiveFlags.isOn(CosmeticsViewRules.ACCESSORY_FLAG)) do
 		local open = each.kind == tab
 		local b = Window.button(
 			`Tab_{each.kind}`,

@@ -254,6 +254,14 @@ local function apply(player: Player, pass: CatPassRules.Pass?)
 	if player:GetAttribute(PassWearRules.OUTFIT_ATTRIBUTE) ~= outfit then
 		player:SetAttribute(PassWearRules.OUTFIT_ATTRIBUTE, outfit)
 	end
+	-- (petAccessories, issue 2995) the face and back accessories, each in its own attribute
+	for _, kind in { PassWearRules.FACE, PassWearRules.BACK } do
+		local id: string? = if pass and on() then PassWearRules.worn(pass, kind) else nil
+		local attribute = PassWearRules.ATTRIBUTES[kind]
+		if player:GetAttribute(attribute) ~= id then
+			player:SetAttribute(attribute, id)
+		end
+	end
 	drawTheme(player, theme)
 	-- (patternLooks) the worn look's sign skin, for every client to draw on this spa's name signs
 	local sign: string? = nil

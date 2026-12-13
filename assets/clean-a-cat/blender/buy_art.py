@@ -19,6 +19,8 @@ its own, different in shape and colour at card size and never only by a small ta
   shop_ThankYou       a fat gold heart on a low mint cushion with sparkles, the Shop card's gold heart (#2527)
   shop_PackStylish    the Stylish Pack (#2361): the mirror ball on a night blue stage with the cool cap and gold chain
   shop_PackRoyal      the Royal Pack (#2361): the tiara on a berry cushion, the pearl collar and the royal crown
+  shop_PackAdventure  the Adventure Pack (#2995): the explorer pack, round glasses and bandana on a caramel stage
+  shop_PackDreamy     the Dreamy Pack (#2995): the fairy wings, heart shades and bell collar on a lilac stage
   shop_Crate1         one pet crate; shop_Crate5 a stack of five and "x5"
   shop_Crate<Kind>    one crate of each kind (#1937): Bubble, Garden, Royal, Star and Gift
   shop_Finish<n>      a stopwatch in its tier's colour, the hand further round each tier, with the tier's time
@@ -486,10 +488,84 @@ def xmas_look(name):
 FACE_TURN = {"Tiara": 40}
 
 
+# (#2995) a back accessory is seen from behind, where its look is, and a flat one (the cape) tipped up toward the
+# camera: (turn, tip in degrees about the across axis)
+BACK_POSE = {"ExplorerPack": (160, 0), "FairyWings": (180, -15), "CozyCape": (180, -25)}
+
+
+def _posed(makers, mat, name, at=(0, 0, 0), scale=1.0):
+    """An outfit model turned as its picture shows it: a back piece from behind and tipped, the rest as FACE_TURN."""
+    objs = _model(makers, mat, "CleanACat_Outfit_" + name)
+    turn, tip = BACK_POSE.get(name, (FACE_TURN.get(name, -20), 0))
+    if tip:
+        m = Matrix.Rotation(math.radians(tip), 4, "X")
+        for ob in objs:
+            ob.matrix_world = m @ ob.matrix_world
+    return _move(objs, at=at, turn=turn, scale=scale)
+
+
+# (#2996) a back piece drawn worn on a pet, seen from behind; none now: the cape worn read as a whole cat (Review-QA),
+# so it is drawn alone from behind like the wings and the pack.
+WORN: dict = {}
+
+
+def _worn(makers, mat, name, pet):
+    """`name` on `pet` at its OutfitBack spot and OutfitScale (pets.pet_rbx_extras), the pet's own back piece and
+    stars left off, turned to show the back."""
+    import cats
+    import pets
+    spec = pets.ALL[pet]
+    d = cats.dims(spec, "walk")
+    k = cats.scale_of(spec, "walk")
+    (_bx, by0, bz0), (_bsx, _bsy, bsz) = d["body"]
+    back = Vector((0.0, by0, bz0 + bsz / 2)) * k
+    body = []
+    for ob in _model(makers, mat, pets.PREFIX + pet):
+        if ob.name.endswith("_Prop2"):
+            bpy.data.objects.remove(ob, do_unlink=True)
+        else:
+            body.append(ob)
+    piece = _move(_model(makers, mat, "CleanACat_Outfit_" + name), at=tuple(back), scale=k)
+    return _move(body + piece, turn=-45)
+
+
+def cape_card(mat, _makers):
+    """(#2996) The Cozy cape's card: the cape hung up as capes are drawn, a red cape widening to its foot with two
+    darker folds, a white fur hem along the foot, the white fur ruff across its top and the two gold buttons. Worn it
+    lies over the pet's back (outfits.cozy_cape), which reads as a bench or a flag on a card; hung up it reads as a
+    cape. Same colours as the model."""
+    b = common.Builder()
+    up = (math.radians(90), "X")
+    foot = [(-0.72 + 1.44 * i / 8, -0.62 - 0.05 * math.sin(math.pi * i / 8)) for i in range(9)]   # a soft round foot
+    b.prism((0, 0, 0), foot + [(0.2, 0.62), (-0.2, 0.62)], 0.08, outfits.RED, rot=up)
+    for x in (-0.36, 0.0, 0.36):                                       # three folds fanning out from the neck
+        tx, bx = x * 0.25, x
+        length = math.hypot(bx - tx, 1.12)
+        b.box(((tx + bx) / 2, -0.05, -0.02), (0.045, 0.03, length), outfits.RED_DARK, bevel=False,
+              rot=(-math.atan2(bx - tx, 1.12), "Y"))
+    for i in range(8):                                                 # the white fur hem along the foot
+        x0, z0 = foot[i]
+        x1, z1 = foot[i + 1]
+        b.box(((x0 + x1) / 2, -0.01, (z0 + z1) / 2 - 0.02), (abs(x1 - x0) + 0.03, 0.14, 0.14), outfits.WHITE,
+              rot=(math.atan2(z1 - z0, x1 - x0), "Y"))
+    b.sphere((0, -0.01, 0.64), 0.17, outfits.WHITE, segments=10, rings=6, scale=(2.0, 1.0, 0.8))   # the fur ruff
+    for x in (-0.12, 0.12):
+        b.sphere((x, -0.16, 0.58), 0.05, outfits.GOLD, segments=8, rings=5)                # the buttons
+    return [b.finalize("CleanACat_CapeCard", mat)]
+
+
+CARDS = {"CozyCape": cape_card}    # (#2996) a picture drawn for the card where the model itself does not read
+
+
 def outfit(name):
     """A CatPass outfit (#1883, #1983): the outfit by itself, turned a little, as the crates are."""
+    if name in CARDS:
+        return CARDS[name]
+
     def make(mat, makers):
-        return _move(_model(makers, mat, "CleanACat_Outfit_" + name), turn=FACE_TURN.get(name, -20))
+        if name in WORN:
+            return _worn(makers, mat, name, WORN[name])
+        return _posed(makers, mat, name)
     return make
 
 
@@ -513,6 +589,31 @@ def pack(name):
                       at=(-1.4, -1.3, 0.75) if big else (-1.45, -1.2, 0.75),
                       turn=FACE_TURN.get(head, -20), scale=4.2 if big else 3.6)
         objs += _move(_model(makers, mat, "CleanACat_Outfit_" + neck), at=(1.5, -1.2, 2.25), turn=-20, scale=3.2)
+        return objs
+    return make
+
+
+# (#2995) the accessory packs: (back piece, face piece, chest piece), the stage and rim colours
+ACCESSORY_PACKS = {
+    "Adventure": (("ExplorerPack", "RoundSpecs", "Bandana"), ("caramel_wood", "spa_mint")),
+    "Dreamy": (("FairyWings", "HeartShades", "BellCollar"), ("pastel_lilac", "pearl")),
+}
+
+
+def accessory_pack(name):
+    """An accessory pack (#2995): its three pet accessories on a low stage in the pack's colours, the back piece big
+    behind (seen from behind, where its look is), the glasses and the chest piece in front, so the card shows every
+    item. No words."""
+    (back, face, chest), (stage_sw, rim_sw) = ACCESSORY_PACKS[name]
+
+    def make(mat, makers):
+        b = common.Builder()
+        b.cyl((0, 0, 0.15), 3.0, 0.3, stage_sw, segments=24)                                  # the stage
+        b.ring((0, 0, 0.22), 3.0, 0.12, 0.16, rim_sw, segments=24, bevel=False)               # its rim
+        objs = [b.finalize("CleanACat_PackStage", mat)]
+        objs += _posed(makers, mat, back, at=(0.0, 1.4, 2.0), scale=5.5)
+        objs += _posed(makers, mat, face, at=(-2.0, -1.2, 0.9), scale=5.0)
+        objs += _posed(makers, mat, chest, at=(2.0, -1.4, 2.2), scale=4.5)
         return objs
     return make
 
@@ -723,6 +824,7 @@ SHOTS = {
     **{"shop_Outfit" + k: outfit(k) for k in outfits.OUTFITS},
     "shop_PackStylish": pack("Stylish"),
     "shop_PackRoyal": pack("Royal"),
+    **{"shop_Pack" + k: accessory_pack(k) for k in ACCESSORY_PACKS},
     **{f"shop_Finish{t}": finish(t) for t in FINISH},
     # the Build catalogue's rows (builds.py, switch buildCatalogue)
     "shop_Build_FrontGarden": station("CleanACat_Build_FrontGarden"),
@@ -766,6 +868,7 @@ VIEWS = {
     **{f"shop_Build_SpaTier{t}": (12, 7) for t in (2, 3)},
     **{"shop_Theme" + k: (20, 14) for k in themes.THEMES},
     **{"shop_Outfit" + k: (22, 20) for k in outfits.OUTFITS},
+    "shop_OutfitCozyCape": (18, 10),          # (#2996) the hung cape from the front, nearly level
     **{"shop_Theme" + k: (20, 14) for k in xmas.CARDS},
     "shop_EveryPass": (20, 22),
     "shop_CatPass1": (20, 14), "shop_ThankYou": (20, 16),

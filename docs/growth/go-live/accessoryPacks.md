@@ -1,0 +1,1 @@
+- `accessoryPacks` (issue 2995): the Adventure Pack (399) and Dreamy Pack (599) in the Shop's Packs tab. Needs looksPacks and petAccessories on, both products made by store-setup.yml (dev first, live on Derek's word) and the two card pictures uploaded. Dev products made 2026-12-13; live products are made in the live push on Derek's word.

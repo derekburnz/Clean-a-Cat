@@ -235,6 +235,18 @@ Icons.IMAGES = {
 	OutfitGoldChain = "rbxassetid://131660449949339",
 	OutfitTiara = "rbxassetid://99999987178310",
 	OutfitPearlCollar = "rbxassetid://135095688036331",
+	-- (petAccessories, issue 2996) the accessory pictures, group uploads of 2026-12-13 (Review-QA run 49064649550);
+	-- Snow goggles' Winter Bells tile uses its own picture. The Cozy cape's waits for its redraw to pass the gate.
+	OutfitBandana = "rbxassetid://120469347870920",
+	OutfitBellCollar = "rbxassetid://98664805918765",
+	OutfitExplorerPack = "rbxassetid://133383577619822",
+	OutfitFairyWings = "rbxassetid://129223228902995",
+	OutfitHeartShades = "rbxassetid://117071586529988",
+	OutfitRoundSpecs = "rbxassetid://85012908396707",
+	OutfitSnowGoggles = "rbxassetid://125267341635660",
+	BellsSnowGoggles = "rbxassetid://125267341635660",
+	ShopPackAdventure = "rbxassetid://74061510652829",
+	ShopPackDreamy = "rbxassetid://116668347525283",
 	-- (christmasEvent, issue 2051) Winter Bells: the HUD bell and the Christmas shop's pictures (Model-Agent's PR for
 	-- issue 2073, group uploads 2026-12-08, shared folder upload-ids-2026-12-08b.txt).
 	WinterBell = "rbxassetid://138983469521330",
@@ -438,6 +450,54 @@ local STAND_INS: { [string]: StandIn } = {
 	OutfitCoolCap = { glyph = "🧢", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	OutfitGoldChain = { glyph = "⭐", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	OutfitTiara = { glyph = "👑", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
+	-- (petAccessories, issue 2995) stand-ins until the pictures from issue 2996 are uploaded
+	OutfitRoundSpecs = {
+		glyph = "👓",
+		fill = Color3.fromHex("FFFFFF"),
+		round = true,
+		bare = true,
+	},
+	OutfitHeartShades = {
+		glyph = "🕶",
+		fill = Color3.fromHex("FFFFFF"),
+		round = true,
+		bare = true,
+	},
+	OutfitSnowGoggles = {
+		glyph = "🥽",
+		fill = Color3.fromHex("FFFFFF"),
+		round = true,
+		bare = true,
+	},
+	BellsSnowGoggles = {
+		glyph = "🥽",
+		fill = Color3.fromHex("FFFFFF"),
+		round = true,
+		bare = true,
+	},
+	OutfitExplorerPack = {
+		glyph = "🎒",
+		fill = Color3.fromHex("FFFFFF"),
+		round = true,
+		bare = true,
+	},
+	OutfitFairyWings = {
+		glyph = "🦋",
+		fill = Color3.fromHex("FFFFFF"),
+		round = true,
+		bare = true,
+	},
+	OutfitCozyCape = { glyph = "⭐", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
+	BellsCozyCape = { glyph = "⭐", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
+	OutfitBandana = { glyph = "🧣", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
+	OutfitBellCollar = {
+		glyph = "🔔",
+		fill = Color3.fromHex("FFFFFF"),
+		round = true,
+		bare = true,
+	},
+	ShopPackAdventure = { glyph = "🎒", fill = Color3.fromHex("BFE8D4"), round = true },
+	ShopPackDreamy = { glyph = "🦋", fill = Color3.fromHex("E2D4F5"), round = true },
 	OutfitPearlCollar = {
 		glyph = "📿",
 		fill = Color3.fromHex("FFFFFF"),

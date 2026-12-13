@@ -1,0 +1,1 @@
+- `inkWorld` (issue 2991): needs `textInk` and `inkPlugs`. Signs, boards, rarity tags and bubbles in the world, and words that used Roblox's old thin outline, get the thick round outline with every letter hole filled. Live after Derek has walked the town and the spa on dev and says the words read well (no light hole in A, O, 8, 9, e; outlines not too heavy on the big signs).

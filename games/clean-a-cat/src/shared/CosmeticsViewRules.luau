@@ -35,11 +35,48 @@ CosmeticsViewRules.GACHA_FLAG = "eventGacha"
 CosmeticsViewRules.GLOBE_ICON = "GachaGlobe"
 CosmeticsViewRules.SHARD_ICON = "GachaShard"
 
-export type Tab = { kind: string, icon: string, say: string }
+-- (petAccessories, issue 2995) A tab may hold several kinds (`kinds`): the Accessories tab holds the face and back
+-- accessories, each tile keeping its own kind, so a tap wears it in its own slot. Shown only with that switch on.
+export type Tab = { kind: string, icon: string, say: string, kinds: { string }? }
+CosmeticsViewRules.ACCESSORY_TAB = "accessory"
+CosmeticsViewRules.ACCESSORY_FLAG = PassWearRules.ACCESSORY_FLAG
 CosmeticsViewRules.TABS = table.freeze({
 	table.freeze({ kind = PassWearRules.OUTFIT, icon = "Pets", say = "Pet outfits" }),
 	table.freeze({ kind = PassWearRules.THEME, icon = "ThemeMint", say = "Spa looks" }),
 }) :: { Tab }
+CosmeticsViewRules.TABS_ACCESSORIES = table.freeze({
+	CosmeticsViewRules.TABS[1],
+	table.freeze({
+		kind = CosmeticsViewRules.ACCESSORY_TAB,
+		icon = "OutfitRoundSpecs",
+		say = "Pet accessories",
+		kinds = table.freeze({ PassWearRules.FACE, PassWearRules.BACK }),
+	}),
+	CosmeticsViewRules.TABS[2],
+}) :: { Tab }
+
+-- The window's tabs now: `accessories` is the switch petAccessories.
+function CosmeticsViewRules.tabsNow(accessories: boolean): { Tab }
+	return if accessories then CosmeticsViewRules.TABS_ACCESSORIES else CosmeticsViewRules.TABS
+end
+
+-- The tiles of `tab`: its kind's, or each of its kinds' in turn.
+function CosmeticsViewRules.tabTiles(
+	tab: Tab,
+	wear: PassWearRules.State?,
+	collection: boolean,
+	shards: ((id: string) -> number?)?,
+	patterns: boolean? -- (patternLooks) the switch: the pattern looks are listed only with it on
+): { Tile }
+	local out: { Tile } = {}
+	local kinds: { string } = if tab.kinds then tab.kinds else { tab.kind }
+	for _, kind in kinds do
+		for _, tile in CosmeticsViewRules.tiles(kind, wear, collection, shards, patterns) do
+			table.insert(out, tile)
+		end
+	end
+	return out
+end
 
 export type Tile = {
 	kind: string,

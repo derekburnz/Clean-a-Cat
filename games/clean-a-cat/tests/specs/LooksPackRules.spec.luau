@@ -36,6 +36,9 @@ return function()
 			"gives two outfits and one spa look per pack, each a look the wear rules know",
 			function()
 				for _, pack in LooksPackRules.PACKS do
+					if pack.flag ~= nil then
+						continue -- (accessoryPacks) the accessory packs: their own case below
+					end
 					expect(#pack.outfits).to.equal(2)
 					expect(#pack.themes).to.equal(1)
 					for _, id in pack.outfits do
@@ -167,6 +170,52 @@ return function()
 				for _, entry in StoreTabRules.featuredLook(input) do
 					expect(entry.kind ~= "pack").to.equal(true) -- never on Featured
 				end
+			end
+		)
+
+		it(
+			"(accessoryPacks, issue 2995) sells the accessory packs only with both switches on",
+			function()
+				local function only(...: string): (string) -> boolean
+					local keys = { ... }
+					return function(flag: string): boolean
+						return table.find(keys, flag) ~= nil
+					end
+				end
+				for _, key in { "AdventurePack", "DreamyPack" } do
+					local pack = LooksPackRules.packOf(key) :: any
+					expect(pack.flag).to.equal(LooksPackRules.ACCESSORY_FLAG)
+					expect(#pack.outfits + #pack.faces + #pack.backs).to.equal(3)
+					expect(#pack.themes).to.equal(0)
+					expect(Products.NONE[key]).to.equal(0)
+					expect(SaleRules.NO_SALE[key]).to.equal(true)
+					expect(StoreTabRules.TAGS[key]).to.be.ok()
+					expect(LooksPackRules.selling(key, only(LooksPackRules.FLAG))).to.equal(false)
+					expect(LooksPackRules.selling(key, only(LooksPackRules.ACCESSORY_FLAG))).to.equal(
+						false
+					)
+					expect(
+						LooksPackRules.selling(
+							key,
+							only(LooksPackRules.FLAG, LooksPackRules.ACCESSORY_FLAG)
+						)
+					).to.equal(true)
+					for kind, list in LooksPackRules.looksOf(pack) do
+						for _, id in list do
+							expect(PassWearRules.isPack(kind, id)).to.equal(true)
+							expect(PassWearRules.ACCESSORIES[id]).to.equal(true)
+							expect(LooksPackRules.packFor(id)).to.equal(key)
+						end
+					end
+				end
+				-- the old packs need only looksPacks
+				expect(LooksPackRules.selling("StylishPack", only(LooksPackRules.FLAG))).to.equal(
+					true
+				)
+				local given = LooksPackRules.items({ "AdventurePack", "DreamyPack" })
+				expect(#given.face).to.equal(2)
+				expect(#given.back).to.equal(2)
+				expect(#given.outfit).to.equal(2)
 			end
 		)
 	end)

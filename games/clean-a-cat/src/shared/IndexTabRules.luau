@@ -23,10 +23,19 @@ IndexTabRules.EVENT = "Event" -- the chip of a running event's own items, first 
 IndexTabRules.TABS =
 	table.freeze({ IndexTabRules.CATS, IndexTabRules.PETS, IndexTabRules.COSMETICS }) :: { string }
 -- The Cosmetics tab's chips: one per kind of look (PassWearRules.KINDS), in this order.
-IndexTabRules.COSMETIC_CHIPS =
-	table.freeze({ outfit = "Outfits", theme = "Spa looks" }) :: { [string]: string }
-IndexTabRules.COSMETIC_SAY =
-	table.freeze({ outfit = "Pet outfit", theme = "Spa look" }) :: { [string]: string }
+-- (petAccessories, issue 2995) the face and back kinds share one chip, Accessories, after Outfits.
+IndexTabRules.COSMETIC_CHIPS = table.freeze({
+	outfit = "Outfits",
+	theme = "Spa looks",
+	face = "Accessories",
+	back = "Accessories",
+}) :: { [string]: string }
+IndexTabRules.COSMETIC_SAY = table.freeze({
+	outfit = "Pet outfit",
+	theme = "Spa look",
+	face = "Pet accessory",
+	back = "Pet accessory",
+}) :: { [string]: string }
 
 -- Where the pets that come from no crate are found (CrateRules.GIFT_PETS).
 IndexTabRules.PET_SOURCES = table.freeze({
@@ -53,7 +62,7 @@ export type Item = {
 -- One look the game has, for the Cosmetics tab (built from PassWearRules.ITEMS and ChristmasRules.ITEMS).
 export type Cosmetic = {
 	id: string,
-	kind: string, -- "outfit" or "theme"
+	kind: string, -- a PassWearRules kind: "outfit", "theme", "face" or "back"
 	name: string,
 	icon: string,
 	where: string,
@@ -358,7 +367,7 @@ function IndexTabRules.cosmeticPage(
 	if lists[IndexTabRules.EVENT] then
 		table.insert(keys, IndexTabRules.EVENT)
 	end
-	for _, kind in { "outfit", "theme" } do
+	for _, kind in { "outfit", "face", "theme" } do
 		local key = IndexTabRules.COSMETIC_CHIPS[kind]
 		if lists[key] then
 			table.insert(keys, key)

@@ -44,7 +44,7 @@ local PetController = {}
 type Shown = {
 	model: Model,
 	look: string,
-	outfit: string?, -- (passWear) the CatPass outfit this pet was made with
+	outfit: string?, -- (passWear) what this pet was made wearing: dressOf's key
 	owner: Player,
 	slot: string,
 	-- (petWalk) the rig, where it stands and faces without the gait's bob, how fast it goes, and its leg cycles
@@ -79,7 +79,33 @@ local function outfitOf(owner: Player): string?
 	return PassWearRules.outfitOf(owner:GetAttribute(PassWearRules.OUTFIT_ATTRIBUTE))
 end
 
-local function make(kind: string, star: number, outfit: string?): Model?
+-- (petAccessories, issue 2995) Everything `owner`'s pets wear, by pet kind (outfit, face, back), and one key for it
+-- (nil for nothing) that tells when a pet must be made again. Face and back only with that switch on.
+type Dress = { [string]: string }
+local function dressOf(owner: Player): (Dress, string?)
+	local dress: Dress = {}
+	local outfit = outfitOf(owner)
+	if outfit then
+		dress[PassWearRules.OUTFIT] = outfit
+	end
+	if LiveFlags.isOn(PassWearRules.FLAG) and LiveFlags.isOn(PassWearRules.ACCESSORY_FLAG) then
+		for _, kind in { PassWearRules.FACE, PassWearRules.BACK } do
+			local id =
+				PassWearRules.wornOf(kind, owner:GetAttribute(PassWearRules.ATTRIBUTES[kind]))
+			if id then
+				dress[kind] = id
+			end
+		end
+	end
+	local parts: { string } = {}
+	for _, kind in PassWearRules.PET_KINDS do
+		table.insert(parts, dress[kind] or "")
+	end
+	local key = table.concat(parts, "|")
+	return dress, if key == "||" then nil else key
+end
+
+local function make(kind: string, star: number, dress: Dress): Model?
 	local assets = ReplicatedStorage:FindFirstChild("Assets")
 	local asset = if assets then assets:FindFirstChild(`CleanACat_Pet_{kind}`) else nil
 	if not (asset and asset:IsA("Model")) then
@@ -99,8 +125,12 @@ local function make(kind: string, star: number, outfit: string?): Model?
 			part.CanTouch = false
 		end
 	end
-	if outfit then
-		PetOutfit.put(pet, outfit) -- before the scale, so the outfit is sized with the pet
+	-- before the scale, so the outfit and the accessories are sized with the pet
+	for _, wearKind in PassWearRules.PET_KINDS do
+		local id = dress[wearKind]
+		if id then
+			PetOutfit.put(pet, id, wearKind)
+		end
 	end
 	local scale = pet:GetAttribute("PetScale")
 	pet:ScaleTo((if type(scale) == "number" and scale > 0 then scale else 0.7) * PetFollow.SCALE)
@@ -148,7 +178,7 @@ end
 local function refresh(owner: Player)
 	local prefix = `{owner.UserId}:`
 	local wanted: { [string]: boolean } = {}
-	local outfit = outfitOf(owner)
+	local dress, outfit = dressOf(owner)
 	if LiveFlags.isOn(CrateRules.FLAG) and folder then
 		for name, value in owner:GetAttributes() do
 			if
@@ -170,7 +200,7 @@ local function refresh(owner: Player)
 				continue
 			end
 			drop(key)
-			local model = make(kind, star, outfit)
+			local model = make(kind, star, dress)
 			if model then
 				-- kept even with nowhere to stand yet (no character or plot on a join): `step` puts it out once there is
 				-- (issue 634: a pet already in the save never showed until its attribute changed)
@@ -263,6 +293,8 @@ local function watch(owner: Player)
 			string.sub(name, 1, #CrateRules.PET_ATTRIBUTE_PREFIX)
 				== CrateRules.PET_ATTRIBUTE_PREFIX
 			or name == PassWearRules.OUTFIT_ATTRIBUTE
+			or name == PassWearRules.FACE_ATTRIBUTE -- (petAccessories)
+			or name == PassWearRules.BACK_ATTRIBUTE
 		then
 			refresh(owner)
 		end
@@ -319,6 +351,10 @@ function PetController.Start()
 		:Connect(setOn)
 	-- (passWear) the outfits come and go with the switch
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. PassWearRules.FLAG)
+		:Connect(setOn)
+	-- (petAccessories) and the accessories with theirs
+	ReplicatedStorage
+		:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. PassWearRules.ACCESSORY_FLAG)
 		:Connect(setOn)
 	Players.PlayerAdded:Connect(watch)
 	Players.PlayerRemoving:Connect(function(owner: Player)

@@ -449,5 +449,61 @@ return function()
 				"Put on Mint walls"
 			)
 		end)
+
+		it(
+			"(petAccessories, issue 2995) wears a face and a back accessory beside the outfit",
+			function()
+				local pass = passWith({})
+				local view = PassWearRules.withPacks(pass, { "AdventurePack", "DreamyPack" })
+				expect(PassWearRules.owns(view, PassWearRules.FACE, "RoundSpecs")).to.equal(true)
+				expect(PassWearRules.owns(view, PassWearRules.BACK, "FairyWings")).to.equal(true)
+				expect(PassWearRules.owns(view, PassWearRules.OUTFIT, "Bandana")).to.equal(true)
+				expect(PassWearRules.set(view, PassWearRules.FACE, "RoundSpecs")).to.equal(true)
+				expect(PassWearRules.set(view, PassWearRules.BACK, "FairyWings")).to.equal(true)
+				expect(PassWearRules.set(view, PassWearRules.OUTFIT, "Bandana")).to.equal(true)
+				-- a face item is not a back item
+				expect(PassWearRules.set(view, PassWearRules.BACK, "HeartShades")).to.equal(false)
+				expect(pass.wear.face).to.equal("RoundSpecs")
+				expect(pass.wear.back).to.equal("FairyWings")
+				local state = PassWearRules.state(view, nil)
+				expect(state.wear.face).to.equal("RoundSpecs")
+				local clean = PassWearRules.cleanState(state)
+				expect(clean.wear.back).to.equal("FairyWings")
+				expect(#clean.owned.face).to.equal(2)
+				expect(PassWearRules.asset(PassWearRules.FACE, "RoundSpecs")).to.equal(
+					"CleanACat_Outfit_RoundSpecs"
+				)
+				expect(PassWearRules.wornOf(PassWearRules.FACE, "RoundSpecs")).to.equal(
+					"RoundSpecs"
+				)
+				expect(PassWearRules.wornOf(PassWearRules.FACE, "FairyWings")).to.equal(nil)
+				expect(PassWearRules.wornOf(PassWearRules.BACK, 7)).to.equal(nil)
+				-- the Winter Bells pair
+				expect(PassWearRules.isChristmas(PassWearRules.FACE, "SnowGoggles")).to.equal(true)
+				expect(PassWearRules.isChristmas(PassWearRules.BACK, "CozyCape")).to.equal(true)
+				for id in PassWearRules.ACCESSORIES do
+					expect(PassWearRules.NAMES[id]).to.be.ok()
+					expect(PassWearRules.listed(id, false)).to.equal(false)
+					expect(PassWearRules.listed(id, true)).to.equal(true)
+				end
+				expect(PassWearRules.listed("Crown", false)).to.equal(true)
+			end
+		)
+
+		it(
+			"(petAccessories) puts each accessory on its own pet slot, sized by the pet's scale",
+			function()
+				expect(PassWearRules.accessorySlot("Face")).to.equal(PassWearRules.FACE_SLOT)
+				expect(select(2, PassWearRules.accessorySlot("Face"))).to.equal(true)
+				expect(PassWearRules.accessorySlot("Back")).to.equal(PassWearRules.BACK_SLOT)
+				expect(PassWearRules.accessorySlot("Chest")).to.equal(PassWearRules.CHEST_SLOT)
+				expect(select(2, PassWearRules.accessorySlot("Chest"))).to.equal(false)
+				expect(PassWearRules.accessorySlot("Head")).to.equal(nil)
+				expect(PassWearRules.scaleOf(0.8)).to.equal(0.8)
+				expect(PassWearRules.scaleOf(0 / 0)).to.equal(1)
+				expect(PassWearRules.scaleOf("big")).to.equal(1)
+				expect(PassWearRules.scaleOf(-2)).to.equal(1)
+			end
+		)
 	end)
 end

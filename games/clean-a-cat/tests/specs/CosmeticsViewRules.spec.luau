@@ -152,5 +152,36 @@ return function()
 			expect(plain.now).to.equal("4")
 			expect(plain.next).to.equal(nil)
 		end)
+
+		it(
+			"(petAccessories, issue 2995) adds an Accessories tab of face and back tiles with the switch on",
+			function()
+				expect(#CosmeticsViewRules.tabsNow(false)).to.equal(2)
+				local tabs = CosmeticsViewRules.tabsNow(true)
+				expect(#tabs).to.equal(3)
+				expect(tabs[2].kind).to.equal(CosmeticsViewRules.ACCESSORY_TAB)
+				local dressed: PassWearRules.State = {
+					owned = {
+						outfit = {},
+						theme = {},
+						face = { "RoundSpecs", "SnowGoggles" },
+						back = { "CozyCape" },
+					},
+					wear = { back = "CozyCape" },
+				}
+				local tiles = CosmeticsViewRules.tabTiles(tabs[2], dressed, false, nil)
+				local kinds: { [string]: number } = {}
+				for _, tile in tiles do
+					kinds[tile.kind] = (kinds[tile.kind] or 0) + 1
+					if tile.id == "CozyCape" then
+						expect(tile.state).to.equal("on")
+						expect(CosmeticsViewRules.ask(tile)).to.equal(PassWearRules.NONE)
+					end
+				end
+				-- owned pack pieces and the Winter Bells goggles show; the cape is worn
+				expect(kinds.face).to.equal(2)
+				expect(kinds.back).to.equal(1)
+			end
+		)
 	end)
 end

@@ -271,6 +271,9 @@ local function looks(): { IndexTabRules.Cosmetic }
 			if PassWearRules.isPattern(kind, id) then
 				continue -- (patternLooks, issue 2997) a coin look: the Looks window sells it, not a collection
 			end
+			if not PassWearRules.listed(id, LiveFlags.isOn(PassWearRules.ACCESSORY_FLAG)) then
+				continue -- (petAccessories, issue 2995) the accessories show once their switch is on
+			end
 			local shop = ChristmasRules.itemOf(id)
 			local christmas = PassWearRules.isChristmas(kind, id)
 			local pack = if PassWearRules.isPack(kind, id)
@@ -594,7 +597,7 @@ local function drawCard(
 		local text = Kit.outlined("Text", chip)
 		text.AnchorPoint = Vector2.new(0.5, 0.5)
 		text.Position = UDim2.fromScale(0.5, 0.5)
-		text.TextSize = 19
+		text.TextSize = Kit.pillText(19, NEW_H, 3) -- (textSizeFit, issue 2982) inside the chip's round ends
 		text.ZIndex = 5
 		text.Text = "New!"
 	end
