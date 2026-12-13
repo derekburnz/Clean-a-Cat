@@ -10,7 +10,7 @@ plot's window) covered only the middle of it and only the wash side, so wood met
 Three families here, all in the walk-in plot's frame (CleanACat_Area_SpaPlotInside), none of them touching plot.py:
 
   CleanACat_Area_SpaCounterWall     the counter itself, which the game stands at the plot's pivot in place of the
-                                    plot's own counter. The check-in place (bell, butter mat) is against the left
+                                    plot's own counter. The check-in place (bell; no mat since issue 3072) is against the left
                                     wall (Blender x -24, Roblox x 24), into the wall so no gap shows, and places 1
                                     to 6 follow it into the room, 4.2 apart as before. Six places end at x 5.4: 18.6
                                     of floor stays open to the right wall. One finish all along: mint top, cream
@@ -18,7 +18,7 @@ Three families here, all in the walk-in plot's frame (CleanACat_Area_SpaPlotInsi
                                     (the butter panel of the old pickup end is gone). Pieces are named as the
                                     plot's were, so CounterRules.pieceOf and counterGrow work unchanged: the main
                                     object is the check-in place, which always stands, then `_CounterPlace<i>`,
-                                    `_CounterPlace<i>_Barrier`, `_CounterMat<i>`, `_PickupMat`, `_Barrier` and
+                                    `_CounterPlace<i>_Barrier`, `_CounterMat<i>`, `_Barrier` and
                                     `_Decor` (the bell). A place not bought is taken off the room end, so what is
                                     left always starts at the wall. Attachments: SpotCounter<i>, SpotCounterCat<i>,
                                     SpotCounterCrate<i>, SpotPickup, SpotPickupCat, SpotDropOffSign, SpotPickupSign
@@ -118,8 +118,7 @@ def _barrier(i):
 
 def _mat(i):
     def build(b):
-        b.box_base((place_x(i), plot.CAT_Y + D, FLOOR + SEAT - 0.01), plot.MAT, "pastel_butter" if i == 0 else "spa_cream",
-                   bevel=False)
+        b.box_base((place_x(i), plot.CAT_Y + D, FLOOR + SEAT - 0.01), plot.MAT, "spa_cream", bevel=False)
     return build
 
 
@@ -132,7 +131,8 @@ def _bell(b):
 
 
 def build_counter(mat):
-    parts = [("", _piece(0)), ("_Decor", _bell), ("_Barrier", _barrier(0)), ("_PickupMat", _mat(0))]
+    # no mat on the check-in place (issue 3072): no cat sits there, so Derek read the butter pad as an empty seat
+    parts = [("", _piece(0)), ("_Decor", _bell), ("_Barrier", _barrier(0))]
     for i in range(1, PLACES + 1):
         parts += [("_CounterPlace%d" % i, _piece(i)), ("_CounterPlace%d_Barrier" % i, _barrier(i)),
                   ("_CounterMat%d" % i, _mat(i))]
