@@ -21,7 +21,14 @@ local RIM = 16 -- px of pattern round the plate (the face is 330 by 114 px)
 local CREAM = Color3.fromHex("FFF9F2")
 local INK = Color3.fromHex("2F3E5C") -- the sign's own navy
 
-local function frame(parent: Instance, x: number, y: number, w: number, h: number, color: Color3): Frame
+local function frame(
+	parent: Instance,
+	x: number,
+	y: number,
+	w: number,
+	h: number,
+	color: Color3
+): Frame
 	local f = Instance.new("Frame")
 	f.BorderSizePixel = 0
 	f.BackgroundColor3 = color
@@ -39,7 +46,14 @@ local function round(f: Frame)
 end
 
 -- Whether the box x, y, w, h is all under the plate (so it would never show).
-local function underPlate(width: number, height: number, x: number, y: number, w: number, h: number): boolean
+local function underPlate(
+	width: number,
+	height: number,
+	x: number,
+	y: number,
+	w: number,
+	h: number
+): boolean
 	return x >= RIM and y >= RIM and x + w <= width - RIM and y + h <= height - RIM
 end
 
@@ -71,8 +85,14 @@ local function fill(holder: Frame, sign: PatternLookRules.Sign, width: number, h
 			local cx = RIM / 2 + (if row % 2 == 1 then 11 else 0)
 			local n = 0
 			while cx < width do
-				local inside = cx - reach >= 0 and cx + reach <= width and cy - reach >= 0 and cy + reach <= height
-				if inside and not underPlate(width, height, cx - reach, cy - reach, 2 * reach, 2 * reach) then
+				local inside = cx - reach >= 0
+					and cx + reach <= width
+					and cy - reach >= 0
+					and cy + reach <= height
+				if
+					inside
+					and not underPlate(width, height, cx - reach, cy - reach, 2 * reach, 2 * reach)
+				then
 					local d = frame(
 						holder,
 						cx - side / 2,
@@ -117,7 +137,14 @@ local function fill(holder: Frame, sign: PatternLookRules.Sign, width: number, h
 		local function bubble(cx: number, cy: number)
 			n += 1
 			local size = sizes[n % #sizes + 1]
-			local b = frame(holder, cx - size / 2, cy - size / 2, size, size, if n % 3 == 0 then sign.ink2 else sign.ink)
+			local b = frame(
+				holder,
+				cx - size / 2,
+				cy - size / 2,
+				size,
+				size,
+				if n % 3 == 0 then sign.ink2 else sign.ink
+			)
 			round(b)
 		end
 		local x = 10

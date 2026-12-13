@@ -98,7 +98,11 @@ function CosmeticsController.Start()
 	end)
 	UI.onCosmeticsWear(function(kind: string, item: string)
 		if kind == PatternLookRules.BUY_KIND then
-			if on() and LiveFlags.isOn(PatternLookRules.FLAG) and PatternLookRules.get(item) ~= nil then
+			if
+				on()
+				and LiveFlags.isOn(PatternLookRules.FLAG)
+				and PatternLookRules.get(item) ~= nil
+			then
 				Remotes.event(PatternLookRules.REMOTE):FireServer(item)
 			end
 			return

@@ -47,7 +47,11 @@ return function()
 
 	local function sideOf(p: ThemeInsideRules.Piece): string
 		local n = p.right
-		return if n.Z > 0.5 then "front" elseif n.Z < -0.5 then "back" elseif n.X > 0.5 then "left" else "right"
+		return if n.Z > 0.5
+			then "front"
+			elseif n.Z < -0.5 then "back"
+			elseif n.X > 0.5 then "left"
+			else "right"
 	end
 
 	-- the piece's back, measured from the wall's inner face into the room
@@ -77,53 +81,60 @@ return function()
 
 	describe("WallPatternRules (patternLooks, issue 2997)", function()
 		for _, look in PatternLookRules.LOOKS do
-			it(`lays {look.id} whole on the walls, sunk in the paper, clear of doors and the wainscot, never overlapping`, function()
-				local pieces = WallPatternRules.pieces(look.id, INNERS, ROOM, { WAINSCOT })
-				local perSide: { [string]: number } = { front = 0, back = 0, left = 0, right = 0 }
-				expect(#pieces > 20).to.equal(true)
-				-- near the Bubble wallpaper's count, so a worn pattern stays light on phones
-				expect(#pieces < 750).to.equal(true)
-				for _, p in pieces do
-					local side = sideOf(p)
-					perSide[side] += 1
-					local b = back(p)
-					expect(b > 0 and b < ThemeInsideRules.SKIN).to.equal(true)
-					local ra, ru = reach(p)
-					local a = alongOf(p)
-					-- not over the front door's gap (x 0.78 to 21.62, up from 3.3 to 9.5)
-					if side == "front" then
-						local over = a + ra > 0.79 and a - ra < 21.61 and p.at.Y + ru > 3.31 and p.at.Y - ru < 9.49
-						expect(over).to.equal(false)
+			it(
+				`lays {look.id} whole on the walls, sunk in the paper, clear of doors and the wainscot, never overlapping`,
+				function()
+					local pieces = WallPatternRules.pieces(look.id, INNERS, ROOM, { WAINSCOT })
+					local perSide: { [string]: number } =
+						{ front = 0, back = 0, left = 0, right = 0 }
+					expect(#pieces > 20).to.equal(true)
+					-- near the Bubble wallpaper's count, so a worn pattern stays light on phones
+					expect(#pieces < 750).to.equal(true)
+					for _, p in pieces do
+						local side = sideOf(p)
+						perSide[side] += 1
+						local b = back(p)
+						expect(b > 0 and b < ThemeInsideRules.SKIN).to.equal(true)
+						local ra, ru = reach(p)
+						local a = alongOf(p)
+						-- not over the front door's gap (x 0.78 to 21.62, up from 3.3 to 9.5)
+						if side == "front" then
+							local over = a + ra > 0.79
+								and a - ra < 21.61
+								and p.at.Y + ru > 3.31
+								and p.at.Y - ru < 9.49
+							expect(over).to.equal(false)
+						end
+						-- not behind the wainscot
+						if side == "right" then
+							expect(p.at.Y - ru >= 3 - 0.06).to.equal(true)
+						end
 					end
-					-- not behind the wainscot
-					if side == "right" then
-						expect(p.at.Y - ru >= 3 - 0.06).to.equal(true)
+					for _, side in { "front", "back", "left", "right" } do
+						expect(perSide[side] > 0).to.equal(true)
 					end
-				end
-				for _, side in { "front", "back", "left", "right" } do
-					expect(perSide[side] > 0).to.equal(true)
-				end
-				-- no two pieces with their face on one plane overlap (that would flicker)
-				for i = 1, #pieces do
-					local p = pieces[i]
-					for j = i + 1, #pieces do
-						local q = pieces[j]
-						if sideOf(p) == sideOf(q) and math.abs(p.size.X - q.size.X) < 1e-6 then
-							local pa, pu = reach(p)
-							local qa, qu = reach(q)
-							local da = math.abs(alongOf(p) - alongOf(q))
-							local du = math.abs(p.at.Y - q.at.Y)
-							local apart
-							if p.round and q.round then
-								apart = math.sqrt(da * da + du * du) >= pa + qa - 1e-3
-							else
-								apart = da >= pa + qa - 1e-3 or du >= pu + qu - 1e-3
+					-- no two pieces with their face on one plane overlap (that would flicker)
+					for i = 1, #pieces do
+						local p = pieces[i]
+						for j = i + 1, #pieces do
+							local q = pieces[j]
+							if sideOf(p) == sideOf(q) and math.abs(p.size.X - q.size.X) < 1e-6 then
+								local pa, pu = reach(p)
+								local qa, qu = reach(q)
+								local da = math.abs(alongOf(p) - alongOf(q))
+								local du = math.abs(p.at.Y - q.at.Y)
+								local apart
+								if p.round and q.round then
+									apart = math.sqrt(da * da + du * du) >= pa + qa - 1e-3
+								else
+									apart = da >= pa + qa - 1e-3 or du >= pu + qu - 1e-3
+								end
+								expect(apart).to.equal(true)
 							end
-							expect(apart).to.equal(true)
 						end
 					end
 				end
-			end)
+			)
 		end
 
 		it("has no pattern for other looks", function()

@@ -280,9 +280,11 @@ function SpaInside.dress(plot: Model, theme: Model, item: string?)
 					inners,
 					room :: ThemeInsideRules.Box,
 					blockers
-				)
-				-- (patternLooks, issue 2997) the pattern looks' stripes, plaid, diamonds or paws
-				elseif decor == "pattern" then WallPatternRules.pieces(
+				)			-- (patternLooks, issue 2997) the pattern looks' stripes, plaid, diamonds or paws
+
+				elseif
+					decor == "pattern"
+				then WallPatternRules.pieces(
 					item,
 					inners,
 					room :: ThemeInsideRules.Box,

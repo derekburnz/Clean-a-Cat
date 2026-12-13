@@ -236,10 +236,24 @@ local function runs(
 	end
 	while t + cell <= to + 1e-6 do
 		local ok = if upright
-			then whole(s, at - half, at + half, t, t + cell)
-				and clear(s, at - half, at + half, t, t + cell, depth, blockers)
-			else whole(s, t, t + cell, at - half, at + half)
-				and clear(s, t, t + cell, at - half, at + half, depth, blockers)
+			then whole(s, at - half, at + half, t, t + cell) and clear(
+				s,
+				at - half,
+				at + half,
+				t,
+				t + cell,
+				depth,
+				blockers
+			)
+			else whole(s, t, t + cell, at - half, at + half) and clear(
+				s,
+				t,
+				t + cell,
+				at - half,
+				at + half,
+				depth,
+				blockers
+			)
 		if ok then
 			if start == nil then
 				start = t
@@ -306,7 +320,10 @@ local function diamonds(sides: { Side }, room: Box, blockers: { Box }): { Piece 
 		local row = 0
 		local y = room.min.Y + reach + 0.3
 		while y + reach <= room.max.Y do
-			local u = s.low + WallPatternRules.EDGE + reach + (if row % 2 == 1 then spec.step / 2 else 0)
+			local u = s.low
+				+ WallPatternRules.EDGE
+				+ reach
+				+ (if row % 2 == 1 then spec.step / 2 else 0)
 			while u + reach <= s.high - WallPatternRules.EDGE do
 				local onWall = held(s, u, y)
 					and held(s, u - reach + WallPatternRules.INSET, y)
@@ -315,7 +332,15 @@ local function diamonds(sides: { Side }, room: Box, blockers: { Box }): { Piece 
 					and held(s, u, y + reach - WallPatternRules.INSET)
 				if
 					onWall
-					and clear(s, u - reach, u + reach, y - reach, y + reach, WallPatternRules.THICK, blockers)
+					and clear(
+						s,
+						u - reach,
+						u + reach,
+						y - reach,
+						y + reach,
+						WallPatternRules.THICK,
+						blockers
+					)
 				then
 					count += 1
 					table.insert(
@@ -353,11 +378,17 @@ local function paws(sides: { Side }, room: Box, blockers: { Box }): { Piece }
 		local row = 0
 		local y = room.min.Y + reach + 0.3
 		while y + top <= room.max.Y do
-			local u = s.low + WallPatternRules.EDGE + side + (if row % 2 == 1 then spec.step / 2 else 0)
+			local u = s.low
+				+ WallPatternRules.EDGE
+				+ side
+				+ (if row % 2 == 1 then spec.step / 2 else 0)
 			while u + side <= s.high - WallPatternRules.EDGE do
 				local a0, a1 = u - side, u + side
 				local y0, y1 = y - reach, y + top
-				if whole(s, a0, a1, y0, y1) and clear(s, a0, a1, y0, y1, WallPatternRules.THICK, blockers) then
+				if
+					whole(s, a0, a1, y0, y1)
+					and clear(s, a0, a1, y0, y1, WallPatternRules.THICK, blockers)
+				then
 					count += 1
 					local turn = if count % 2 == 0 then spec.turn else -spec.turn
 					local c, n = math.cos(turn), math.sin(turn)
@@ -368,7 +399,8 @@ local function paws(sides: { Side }, room: Box, blockers: { Box }): { Piece }
 						-- turned in the wall's plane round the pad's middle
 						local da = (toe.X * c + toe.Y * n) * k
 						local dy = (-toe.X * n + toe.Y * c) * k
-						local piece = onPaper(s, u + da, y + dy, spec.toe * k, spec.toe * k, 0, spec.color)
+						local piece =
+							onPaper(s, u + da, y + dy, spec.toe * k, spec.toe * k, 0, spec.color)
 						piece.round = true
 						table.insert(out, piece)
 					end
