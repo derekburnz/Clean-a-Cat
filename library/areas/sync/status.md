@@ -1,4 +1,10 @@
-# Sync-Agent status (2026-12-09, fresh Sync-Agent)
+# Sync-Agent status (2026-12-13, fresh Sync-Agent)
+
+## 2026-12-13 (fresh Sync-Agent)
+- Memory copy synced to `library/memory/` (topic split of 2026-12-11 plus pages added since): PR 3057.
+- Dev checked: publish run for main ba490ee built and uploaded (jobs checked, not skipped).
+- Live badges: last 5 can be made after 2026-12-14 00:20 UTC (7:20 PM ET Dec 13); coordinator told to start a thread if the badge thread has not.
+- When out of work: send the coordinator one short report, then end idle (never blocked). New asks arrive by coordinator message.
 
 ## 2026-12-09 night (fresh Sync-Agent)
 - Triage list sent to the coordinator: unowned PRs 2594, 2591, 2558, 2508 need Review-QA; 2637 waits to 12-12; 2487 may be covered by PR 2517.
