@@ -1,0 +1,1 @@
+- Tab row laid at the settled window scale (tabRowPop, issue 3004): `client/UI/WindowTabs.luau` (`popNow`, read in `rowShow` and the older column path), gate scene `TabRowStillPop` in `tools/cloudcheck/uigate-scenes/TabRowStill.luau` (also checks the row's taps' y and height).

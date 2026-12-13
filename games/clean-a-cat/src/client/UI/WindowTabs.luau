@@ -377,6 +377,28 @@ local function rowPill(
 	button.Parent = parent
 end
 
+-- (tabRowPop, issue 3004) How far the open's pop (Motion.popIn: a UIScale named MotionScale, 85 % to full size) has
+-- `gui` drawn below its settled size now, 1 when settled or with the switch off. The row is laid while the window still
+-- pops in, a frame or two after the open and not at the same moment each time, so the band read the window's scale
+-- smaller than it settles at: the 44 px taps came out 53 px tall in Settings and 48 in Profile on a Galaxy A06, and
+-- the row, centred in the band, moved 2 to 3 px from one tab to the other.
+local POP_FLAG = "tabRowPop"
+local function popNow(gui: Instance): number
+	if not LiveFlags.isOn(POP_FLAG) then
+		return 1
+	end
+	local pop = 1
+	local at: Instance? = gui
+	while at do
+		local found = at:FindFirstChild("MotionScale")
+		if found and found:IsA("UIScale") and (found :: UIScale).Scale > 0 then
+			pop *= (found :: UIScale).Scale
+		end
+		at = at.Parent
+	end
+	return pop
+end
+
 -- (windowTabRow) the tabs in the band in the title's place: the lit pill names the window, so the title hides while
 -- they show, and the window grows no taller. Pills with words when they fit before the coins and the X, else the
 -- pictures alone with a gap between them.
@@ -391,7 +413,7 @@ local function rowShow(
 )
 	local high = bandBox.Size.Y.Offset
 	local scale = if high > 0 and bandBox.AbsoluteSize.Y > 0
-		then bandBox.AbsoluteSize.Y / high
+		then bandBox.AbsoluteSize.Y / high / popNow(bandBox)
 		else Kit.screenScale()
 	-- 2 px to spare: a window shrunk to fit a short screen takes a few percent off (Fire tablet, issue 2551)
 	local reach = math.ceil((MIN_TAP + 2) / scale)
@@ -560,7 +582,7 @@ function showAgain(window: string, frame: GuiObject)
 	-- the window's own scale (UI/Window: its UIScale, shrunk further on a short screen), read from the band
 	local high = bandBox.Size.Y.Offset
 	local scale = if high > 0 and bandBox.AbsoluteSize.Y > 0
-		then bandBox.AbsoluteSize.Y / high
+		then bandBox.AbsoluteSize.Y / high / popNow(bandBox)
 		else Kit.screenScale()
 	local reach = math.ceil(MIN_TAP / scale)
 	local fit = LiveFlags.isOn(FIT_FLAG)

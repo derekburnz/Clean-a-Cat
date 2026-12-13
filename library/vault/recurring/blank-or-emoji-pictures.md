@@ -11,9 +11,9 @@ match: ["blank picture", "emoji", "use permission", "group owned", "group-owned"
 
 **Keeps happening:** A picture uploaded by a person, not the group, or without Use permission on the universe, or still waiting on its upload, draws blank or as the emoji stand-in. Placeholders hide it for days.
 
-**Seen:** Issues 251, 1183, 1698, 2484, 2487, 2717; CLAUDE.md rule 18.
+**Seen:** Issues 251, 1183, 1698, 2484, 2487, 2717, 3051; CLAUDE.md rule 18.
 
-**Check:** Each new picture: group-owned upload through `upload-asset.yml`, id in code, `asset-permissions.yml` grant on dev (main pushes do it since PR 2723), then seen on dev. Check from Chrome: thumbnails.roblox.com/v1/assets for state and economy.roblox.com/v2/assets/<id>/details for owner. On live after promotion the grant needs Derek's OK.
+**Check:** Each new picture: group-owned upload through `upload-asset.yml`, id in code, `asset-permissions.yml` grant on dev (main pushes do it since PR 2723), then seen on dev. Check from Chrome: thumbnails.roblox.com/v1/assets for state and economy.roblox.com/v2/assets/<id>/details for owner. On live every live publish grants the published commit's ids by itself since issue 3051 (job `live-asset-permissions` in `publish.yml`); a hand live grant (`asset-permissions.yml`, target live, `commit` the live sha) only for a build promoted before that.
 
 **Who checks:** Author or Review-QA after the upload; Sync-Agent on dev.
 
