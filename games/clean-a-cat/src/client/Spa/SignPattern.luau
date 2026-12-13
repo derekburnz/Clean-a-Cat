@@ -136,7 +136,8 @@ local function fill(holder: Frame, sign: PatternLookRules.Sign, width: number, h
 		local n = 0
 		local function dot(cx: number, cy: number)
 			n += 1
-			local d = frame(holder, cx - 4, cy - 4, 8, 8, if n % 3 == 0 then sign.ink2 else sign.ink)
+			local d =
+				frame(holder, cx - 4, cy - 4, 8, 8, if n % 3 == 0 then sign.ink2 else sign.ink)
 			round(d)
 		end
 		local x = 10

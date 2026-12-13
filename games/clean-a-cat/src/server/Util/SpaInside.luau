@@ -173,7 +173,11 @@ local function paintedOf(plot: Model): { BasePart }
 end
 
 -- (ceilingLooks, issue 3032) The ceiling slab's parts and the beams and brackets under it, in `room`.
-local function ceilingOf(plot: Model, pivot: CFrame, room: ThemeInsideRules.Box): ({ BasePart }, { BasePart })
+local function ceilingOf(
+	plot: Model,
+	pivot: CFrame,
+	room: ThemeInsideRules.Box
+): ({ BasePart }, { BasePart })
 	local slabs: { BasePart } = {}
 	local beams: { BasePart } = {}
 	for _, child in plot:GetChildren() do
@@ -241,8 +245,7 @@ function SpaInside.dress(plot: Model, theme: Model, item: string?)
 	local ceiling = if LiveFlags.isOn(ThemeInsideRules.CEILING_FLAG)
 		then ThemeInsideRules.ceiling(item)
 		else nil
-	local key =
-		`{item}|{#blockers}|{math.floor(sum * 100 + 0.5)}|{#toPaint}|{ceiling ~= nil}`
+	local key = `{item}|{#blockers}|{math.floor(sum * 100 + 0.5)}|{#toPaint}|{ceiling ~= nil}`
 	if theme:GetAttribute(KEY) == key and theme:FindFirstChild(ThemeInsideRules.MODEL) then
 		return -- nothing near the walls moved, nothing new to paint
 	end

@@ -27,27 +27,34 @@ return function()
 		ThemeOutsideRules.shell({ RIGHT, LEFT, FRONT_CORNER, FRONT_MIDDLE, BACK }) :: ThemeOutsideRules.Box
 
 	describe("ThemeOutsideRules", function()
-		it("paints the awning stripes and pots for every wall look, nothing else (frontLooks, issue 3033)", function()
-			for item in ThemeOutsideRules.PALETTES do
-				expect(ThemeOutsideRules.stripe(item) ~= nil).to.equal(true)
+		it(
+			"paints the awning stripes and pots for every wall look, nothing else (frontLooks, issue 3033)",
+			function()
+				for item in ThemeOutsideRules.PALETTES do
+					expect(ThemeOutsideRules.stripe(item) ~= nil).to.equal(true)
+				end
+				for item in ThemeOutsideRules.FRONT_STRIPES do
+					expect(ThemeOutsideRules.palette(item) ~= nil).to.equal(true)
+				end
+				expect(ThemeOutsideRules.stripe(nil)).to.equal(nil)
+				expect(ThemeOutsideRules.stripe("SnowyRoof")).to.equal(nil)
+				local mint = Color3.fromRGB(168, 230, 207)
+				local cream = Color3.fromRGB(255, 249, 242)
+				local pot = Color3.fromRGB(196, 122, 88)
+				local canopy = "CleanACat_Area_SpaPlotInside_Show_Tier2_Outside_Canopy"
+				local decor = "CleanACat_Area_SpaPlotInside_Show_Tier2_Outside_Decor"
+				expect(ThemeOutsideRules.isFrontPiece(canopy, mint)).to.equal(true)
+				expect(ThemeOutsideRules.isFrontPiece(canopy, cream)).to.equal(false)
+				expect(ThemeOutsideRules.isFrontPiece(decor, pot)).to.equal(true)
+				expect(ThemeOutsideRules.isFrontPiece(decor, Color3.fromRGB(95, 184, 90))).to.equal(
+					false
+				)
+				-- the mint roof is not an awning
+				expect(ThemeOutsideRules.isFrontPiece("CleanACat_Area_SpaPlotInside_Roof", mint)).to.equal(
+					false
+				)
 			end
-			for item in ThemeOutsideRules.FRONT_STRIPES do
-				expect(ThemeOutsideRules.palette(item) ~= nil).to.equal(true)
-			end
-			expect(ThemeOutsideRules.stripe(nil)).to.equal(nil)
-			expect(ThemeOutsideRules.stripe("SnowyRoof")).to.equal(nil)
-			local mint = Color3.fromRGB(168, 230, 207)
-			local cream = Color3.fromRGB(255, 249, 242)
-			local pot = Color3.fromRGB(196, 122, 88)
-			local canopy = "CleanACat_Area_SpaPlotInside_Show_Tier2_Outside_Canopy"
-			local decor = "CleanACat_Area_SpaPlotInside_Show_Tier2_Outside_Decor"
-			expect(ThemeOutsideRules.isFrontPiece(canopy, mint)).to.equal(true)
-			expect(ThemeOutsideRules.isFrontPiece(canopy, cream)).to.equal(false)
-			expect(ThemeOutsideRules.isFrontPiece(decor, pot)).to.equal(true)
-			expect(ThemeOutsideRules.isFrontPiece(decor, Color3.fromRGB(95, 184, 90))).to.equal(false)
-			-- the mint roof is not an awning
-			expect(ThemeOutsideRules.isFrontPiece("CleanACat_Area_SpaPlotInside_Roof", mint)).to.equal(false)
-		end)
+		)
 		it("has a palette only for wall looks the game knows", function()
 			for item in ThemeOutsideRules.PALETTES do
 				expect(PassWearRules.known(PassWearRules.THEME, item)).to.equal(true)

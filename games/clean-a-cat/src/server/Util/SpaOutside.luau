@@ -89,8 +89,7 @@ function SpaOutside.dress(
 	local stripe = if LiveFlags.isOn(ThemeOutsideRules.FRONT_FLAG)
 		then ThemeOutsideRules.stripe(item)
 		else nil
-	local key =
-		`{item}|{wallsToo}|{roofToo == true}|{stripe ~= nil}|{#partsOf(plot, "_Trim")}`
+	local key = `{item}|{wallsToo}|{roofToo == true}|{stripe ~= nil}|{#partsOf(plot, "_Trim")}`
 	for _, tail in ThemeOutsideRules.PAINTED do
 		key ..= `|{#partsOf(plot, tail)}`
 	end
