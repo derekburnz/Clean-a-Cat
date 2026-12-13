@@ -1409,6 +1409,172 @@ def zoom(mat):
     return _fin(b, "Zoom", mat)
 
 
+# -- the last twelve emoji (#3050) -------------------------------------------------------------------------------
+# Eight names still drew a system emoji on live. Each is one plain shape in the set's build, checked at 48 and 28 px
+# and as a black silhouette: no hands, no knob on top, no skin-tone field, no words.
+
+def _up(deg):
+    """Stands a flat shape up (faces -Y) and turns it `deg` degrees anticlockwise in the picture's plane."""
+    return Matrix.Rotation(math.radians(90), 3, "X") @ Matrix.Rotation(math.radians(deg), 3, "Z")
+
+
+def clock(mat):
+    """Wait times (#3050, was a stopwatch emoji): a round mint clock with a cream rim, a white face, a green wedge of
+    time left and two fat ink hands, on two short wide feet. A plain round clock, so nothing sticks up on top (a
+    stopwatch's crown is the knob the image gate fails)."""
+    b, k = Builder(), Builder()
+    r = 1.2
+    b.cyl((0, 0, 0), r + 0.16, 0.5, "spa_cream", segments=36, rot=X)                       # the rim
+    b.cyl((0, -0.08, 0), r, 0.5, "spa_mint", segments=36, rot=X)                           # the case
+    b.cyl((0, -0.34, 0), r - 0.22, 0.06, "foam", segments=36, bevel=False, rot=X)          # the face
+    wedge = [(0.0, 0.0)] + [((r - 0.3) * math.sin(math.radians(a)), (r - 0.3) * math.cos(math.radians(a)))
+                            for a in range(0, 125, 15)]
+    b.prism((0, -0.39, 0), wedge, 0.04, "rarity_uncommon", rot=X)                         # the time left
+    for sx in (-1, 1):                                                                    # the feet
+        b.box((sx * 0.72, 0.0, -r - 0.08), (0.56, 0.4, 0.3), "spa_cream")
+    for a in range(0, 360, 90):                                                           # four hour marks
+        k.box((0.82 * math.sin(math.radians(a)), -0.44, 0.82 * math.cos(math.radians(a))), (0.12, 0.04, 0.12),
+              "coat_inky", bevel=False)
+    k.box((0, -0.46, 0.3), (0.14, 0.04, 0.66), "coat_inky", bevel=False)                  # the long hand, up
+    k.box((0.24, -0.47, 0), (0.56, 0.04, 0.14), "coat_inky", bevel=False)                 # the short hand, right
+    k.cyl((0, -0.48, 0), 0.12, 0.04, "coat_inky", segments=14, bevel=False, rot=X)
+    b.cyl((-0.62, -0.42, 0.62), 0.13, 0.03, "foam", segments=12, bevel=False, rot=X, scale=(1.6, 1, 1))
+    return _fin(b, "Clock", mat, ink=k)
+
+
+def bolt(mat):
+    """Quick (#3050, was a lightning emoji): one fat gold lightning bolt with a paler bolt set into its face and the
+    set's twinkle. Two convex pieces, so its edge stays clean."""
+    b = Builder()
+    top = [(-0.15, 1.5), (-0.95, -0.05), (0.15, -0.05), (0.85, 1.5)]                       # the upper slab
+    low = [(-0.35, 0.25), (0.85, 0.25), (-0.4, -1.55)]                                      # the lower spike
+    b.prism((0, 0, 0), top, 0.5, "fur_golden", bevel=True, rot=X)
+    b.prism((0, 0.04, 0), low, 0.42, "fur_golden", bevel=True, rot=X)                      # a hair behind the slab
+    b.prism((0.0, -0.27, 0.2), [(x * 0.55, (zz - 0.45) * 0.55 + 0.25) for x, zz in top], 0.04, "coat_star_light",
+            rot=X)                                                                          # a paler slab on top only
+    _twinkle(b, 0.95, -0.35, 1.1, 0.28)
+    return _fin(b, "Bolt", mat)
+
+
+def hotel(mat):
+    """The Cat Hotel (#3050, was a bed emoji): a cat's overnight stay. A round lilac cat bed, its thick rim round a
+    cream cushion and a little pink pillow, under a butter crescent moon and two gold stars. Low and wide."""
+    b = Builder()
+    b.cyl((0, 0, 0.2), 1.6, 0.4, "velvet_lilac", segments=36, scale=(1, 0.8, 1))           # the bed's base
+    b.ring((0, 0, 0.55), 1.6, 0.5, 0.5, "coat_lilac", segments=36)                          # its soft rim
+    b.cyl((0, 0, 0.5), 1.15, 0.3, "spa_cream", segments=32, scale=(1, 0.8, 1))             # the cushion
+    b.box((-0.45, 0.3, 0.75), (0.9, 0.5, 0.3), "nose_bubblegum")                            # the pillow
+    _moon(b, 0.45, 0.2, 2.1, 0.62, 0.3, swatch="pastel_butter", n=16)
+    b.star((-0.75, 0.2, 2.25), 0.3, 0.14, 0.2, "coat_star", rot=X)
+    b.star((1.5, 0.2, 1.6), 0.2, 0.09, 0.16, "coat_star", rot=X)
+    return _fin(b, "Hotel", mat)
+
+
+def thank_you_heart(mat):
+    """The Thank You card in the Shop (#3050, was a yellow heart emoji): a fat gold heart with a paler heart set into
+    it, one glint and the set's twinkle, so it is a warm thank you and not the pink like Heart."""
+    b = Builder()
+    b.prism((0, 0, 0), _heart_pts(), 0.6, "fur_golden", bevel=True, rot=X)
+    b.prism((0.02, -0.32, -0.05), [(x * 0.72, z * 0.72) for x, z in _heart_pts()], 0.04, "coat_star_light", rot=X)
+    b.cyl((-0.52, -0.36, 0.42), 0.17, 0.03, "foam", segments=12, bevel=False, rot=X, scale=(1.5, 1, 1))
+    _twinkle(b, 1.05, -0.45, 0.95, 0.32)
+    return _fin(b, "ThankYouHeart", mat)
+
+
+def gacha_shard(mat):
+    """A snow globe shard (#3050, was a gem emoji): three ice crystals of six flat sides, each a straight body with a
+    sharp point, fanned out from a little snow mound (the middle one tall and pale blue, the side ones lilac and sky,
+    leaning well apart so each reads on its own), and a twinkle. Sharp tips, never a rounded stub."""
+    b = Builder()
+    b.sphere((0, 0, 0.1), 1.45, "foam", segments=24, rings=12, scale=(1, 0.7, 0.3))         # the snow mound
+    for x, lean, body, r, sw in ((-0.72, -34, 0.8, 0.36, "coat_lilac"), (0.0, 0, 1.25, 0.46, "pastel_sky"),
+                                 (0.72, 34, 0.8, 0.36, "bow_sky")):
+        rot = Matrix.Rotation(math.radians(lean), 3, "Y")
+        base = Vector((x, -0.05 if x == 0 else 0.1, 0.1))
+        c = base + rot @ Vector((0, 0, body / 2))
+        b.cyl(tuple(c), r, body, sw, segments=6, bevel=False, rot=rot)                     # its body
+        t = base + rot @ Vector((0, 0, body + r * 0.9))
+        b.cyl(tuple(t), r, r * 1.8, sw, segments=6, radius2=0.02, bevel=False, rot=rot)     # its point
+    b.box((-0.12, -0.48, 1.0), (0.1, 0.04, 0.8), "foam", bevel=False)                      # a glint on the middle one
+    _twinkle(b, 1.2, -0.6, 2.2, 0.26)
+    return _fin(b, "GachaShard", mat)
+
+
+def build_bell(mat):
+    """The tell me bell on a long build's pill (#3050, was a bell emoji): a fat gold bell tipped as if ringing, its
+    clapper peeping out, and two short sky blue ring marks each side. No bow or holly: that is the Winter Bells
+    currency, which this must not be mistaken for."""
+    b = Builder()
+    tip = Matrix.Rotation(math.radians(-14), 3, "Y")
+    def at(p):
+        return tuple(tip @ Vector(p))
+    b.sphere(at((0, 0, 1.62)), 0.66, "gold_light", segments=18, rings=10, scale=(1.0, 1.0, 0.9))
+    b.cyl(at((0, 0, 1.0)), 1.02, 1.3, "gold_light", segments=18, radius2=0.64, rot=tip)
+    b.cyl(at((0, 0, 0.36)), 1.18, 0.26, "gold_mid", segments=20, rot=tip)
+    b.sphere(at((0, -0.2, 0.18)), 0.3, "gold_mid", segments=12, rings=8)
+    b.sphere(at((-0.3, -0.6, 1.25)), 0.12, "foam", segments=10, rings=6, scale=(1.0, 0.5, 1.8))
+    for sx in (-1, 1):                                                                        # the ring marks
+        for dz, ln in ((0.35, 0.5), (-0.25, 0.42)):
+            b.box((sx * 1.75, -0.2, 1.0 + dz), (ln, 0.2, 0.16), "bow_sky", rot=_up(sx * (25 if dz > 0 else -25)))
+    return _fin(b, "BuildBell", mat)
+
+
+def pencil(mat):
+    """Rename (#3050, was a pencil emoji): a cream name tag with a mint band and a fat butter pencil laid across it
+    corner to corner, its wood tip and dark lead down at the right, a pink eraser up at the left. Lying on the tag,
+    never standing on its own."""
+    b = Builder()
+    b.box((0, 0.25, -0.2), (2.6, 0.24, 1.7), "spa_cream")                                   # the name tag
+    b.box((0, 0.1, 0.42), (2.6, 0.1, 0.36), "bow_mint", bevel=False)                       # its band
+    for x in (-0.7, 0.1):                                                                   # two lines to fill in
+        b.box((x + 0.3, 0.1, -0.35 - (0.35 if x > 0 else 0.0)), (1.1, 0.06, 0.1), "rarity_common", bevel=False)
+    lean = Matrix.Rotation(math.radians(40), 3, "Y")
+    def on(t):                                                                              # a point along the pencil
+        return tuple(lean @ Vector((t, 0, 0)) + Vector((0.05, -0.3, -0.05)))
+    b.cyl(on(0.0), 0.3, 2.2, "fur_golden", segments=6, rot=lean @ Matrix.Rotation(math.radians(90), 3, "Y"))
+    b.cyl(on(1.35), 0.3, 0.5, "treat_tan", segments=6, radius2=0.1,
+          rot=lean @ Matrix.Rotation(math.radians(90), 3, "Y"))                             # the wood tip
+    b.cyl(on(1.68), 0.1, 0.18, "coat_inky", segments=6, radius2=0.02,
+          rot=lean @ Matrix.Rotation(math.radians(90), 3, "Y"))                             # the lead
+    b.cyl(on(-1.2), 0.31, 0.2, "metal", segments=12, rot=lean @ Matrix.Rotation(math.radians(90), 3, "Y"))
+    b.cyl(on(-1.5), 0.3, 0.42, "nose_bubblegum", segments=12,
+          rot=lean @ Matrix.Rotation(math.radians(90), 3, "Y"))                             # the eraser
+    return _fin(b, "Pencil", mat)
+
+
+def _badge(b, swatch, r=1.3):
+    """A round badge with a cream rim, standing up and facing the camera."""
+    b.cyl((0, 0.06, 0), r + 0.16, 0.36, "spa_cream", segments=36, rot=X)
+    b.cyl((0, 0, 0), r, 0.36, swatch, segments=36, rot=X)
+
+
+def skip(mat):
+    """Skip (#3050, was a media glyph): a round lilac badge with two fat cream arrows and a bar, pointing right."""
+    b = Builder()
+    _badge(b, "velvet_lilac")
+    arrow = [(-0.34, -0.5), (0.34, 0.0), (-0.34, 0.5)]
+    for dx in (-0.52, 0.06):
+        b.prism((dx, -0.24, 0), arrow, 0.16, "spa_cream", bevel=True, rot=X)
+    b.box((0.58, -0.24, 0), (0.2, 0.16, 1.0), "spa_cream")
+    b.cyl((-0.72, -0.22, 0.72), 0.13, 0.03, "foam", segments=12, bevel=False, rot=X, scale=(1.6, 1, 1))
+    return _fin(b, "Skip", mat)
+
+
+def shuffle(mat):
+    """Shuffle (#3050, was a media glyph): a round blue badge with two fat white arrows crossing, both pointing right,
+    one in front of the other, each head set on the end of its shaft."""
+    b = Builder()
+    _badge(b, "rarity_rare")
+    for ang, y in ((36, -0.24), (-36, -0.44)):                                              # up-right, then down-right
+        c, sn = math.cos(math.radians(ang)), math.sin(math.radians(ang))
+        mid = -0.25
+        b.box((mid * c, y, mid * sn), (1.3, 0.16, 0.26), "foam", rot=Matrix.Rotation(math.radians(-ang), 3, "Y"))
+        h = 0.4 + 0.2
+        b.prism((h * c, y, h * sn), [(-0.2, -0.38), (0.36, 0.0), (-0.2, 0.38)], 0.16, "foam", bevel=True,
+                rot=_up(ang))
+    return _fin(b, "Shuffle", mat)
+
+
 BUILDERS = {                                       # name -> (builder, (yaw, pitch)[, outline px])
     "Sun": (sky_sun, (-10.0, 6.0)),                  # camera mode's Time of day and Zoom rows (#2795)
     "Dusk": (sky_dusk, (-10.0, 6.0)),
@@ -1477,6 +1643,15 @@ BUILDERS = {                                       # name -> (builder, (yaw, pit
     "QuestStars": (quest_stars, (-14.0, 8.0)),
     "QuestEarly": (quest_early, (-14.0, 8.0)),
     "QuestSpecial": (quest_special, (-14.0, 8.0)),
+    "Clock": (clock, (-12.0, 6.0)),                 # the last twelve emoji (#3050)
+    "Bolt": (bolt, (-12.0, 6.0)),
+    "Hotel": (hotel, (-14.0, 18.0)),
+    "ThankYouHeart": (thank_you_heart, (-14.0, 8.0)),
+    "GachaShard": (gacha_shard, (-14.0, 10.0)),
+    "BuildBell": (build_bell, (-18.0, 12.0)),
+    "Pencil": (pencil, (-12.0, 8.0)),
+    "Skip": (skip, (-10.0, 6.0)),
+    "Shuffle": (shuffle, (-10.0, 6.0)),
 }
 
 

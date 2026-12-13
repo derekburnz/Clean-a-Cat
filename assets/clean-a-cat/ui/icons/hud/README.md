@@ -163,3 +163,17 @@ Made by `hud_icons.py --only Sun,Dusk,Moon,SkyAuto,Zoom`, 512 px, see-through. C
 the dark menu and as black silhouettes: `docs/concepts/clean-a-cat/2026-12-10-camera-sky-icons.png`. Gate PR
 2811, group upload run 48571594286: Sun 79254381013349, Dusk 136321606721064, Moon 73422364244463, SkyAuto
 90115926579225, Zoom 95120646611656 (in `Icons.luau`).
+
+## The last twelve emoji (issue 3050, 2026-12-13)
+
+Twelve names still drew a system emoji on live (found in the QA pass, issue 3046). Three already had approved
+pictures that were never uploaded (Finish, Drop and the Feedback pin `CleanACat_UI_Town_Pin_Feedback.png`); they
+went up under the group with this issue. Nine are new, all by `hud_icons.py`, 512 px, see-through, the set's build
+and outline: `CleanACat_Icon_Hud_` Clock (a round mint clock with a green wedge of time left on two wide feet, no
+stopwatch crown), Bolt (a fat gold lightning bolt), Hotel (a round lilac cat bed under a crescent moon and two stars),
+ThankYouHeart (a gold heart, apart from the pink like Heart), GachaShard (three ice crystals on a snow mound),
+BuildBell (a plain gold bell ringing, no bow or holly so it is not the Winter Bells currency `Bell`), Pencil (a
+pencil laid across a name tag), Skip (two arrows and a bar on a lilac badge) and Shuffle (two crossing arrows on a
+blue badge). Checked at 200, 48 and 28 px and as a black silhouette on
+`docs/concepts/clean-a-cat/2026-12-13-last-emoji-icons.png`. `Bell` in `Icons.IMAGES` takes BuildBell's id; the
+stand-in emoji in `STAND_INS` stays as the fallback.

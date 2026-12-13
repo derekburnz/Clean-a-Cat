@@ -78,8 +78,8 @@ Icons.IMAGES = {
 	TownPinCodes = "rbxassetid://91224893098737",
 	TownPinBoard = "rbxassetid://122288092954762",
 	TownPinGift = "rbxassetid://125038818381841",
-	-- (feedbackMailbox) "" until its group upload (issue 2465: the pin with a square post box), so its stand-in draws
-	TownPinFeedback = "",
+	-- (feedbackMailbox) the pin with a square post box (issue 2465); group upload run 49146328867 (issue 3050)
+	TownPinFeedback = "rbxassetid://95340976520419",
 	Home = "rbxassetid://121229482717924", -- the Home button's butter house (group upload 2026-12-09, issue 2131)
 	-- (profile, issue 2192) the Profile button: the player's own avatar face (Icons.draw: Roblox's thumbnail
 	-- of them, no upload); the stand-in draws where it cannot load (the cloud UI gate)
@@ -91,9 +91,9 @@ Icons.IMAGES = {
 	-- "" until its group upload, so its stand-in (a ticket) draws
 	CatPassTicket = "rbxassetid://123377600699263", -- (passButton) gate PR 2582; group upload run 48457279447 (issue 2713)
 	-- (issue 2464) Finish now on the CatPass credits and a build's pill: a little house under a scaffold with a gold
-	-- fast-forward badge; "" until its group upload, so its stand-in draws
-	Finish = "",
-	Drop = "", -- the Drop pill (issue 2494): a butter arrow down onto a sky-blue pad; "" until its group upload
+	-- fast-forward badge; group upload run 49146328867 (issue 3050)
+	Finish = "rbxassetid://127656787384912",
+	Drop = "rbxassetid://98890822135012", -- the Drop pill (issue 2494): a butter arrow down onto a pad; run 49146328867
 	-- a picture for each crate type (switch cratePics, issue 1937; group upload 2026-12-07, gate PR 1943)
 	CrateBubble = "rbxassetid://131291371266207",
 	CrateGarden = "rbxassetid://120353575891550",
@@ -264,7 +264,10 @@ Icons.IMAGES = {
 	SkyAuto = "rbxassetid://90115926579225",
 	Zoom = "rbxassetid://95120646611656",
 	GachaGlobe = "rbxassetid://90344274175496", -- (eventGacha, issues 2194, 2242) the snow globe
-	GachaShard = "", -- (eventGacha) a shard, no render yet
+	GachaShard = "", -- (eventGacha) three ice crystals on a snow mound (issue 3050), "" until its gate and upload
+	-- (issue 3050) Clock, Bolt, Hotel, ThankYouHeart, Bell (CleanACat_Icon_Hud_BuildBell, not the Winter Bells
+	-- currency), Pencil, Skip and Shuffle are drawn (hud_icons.py) and get their ids here after Review-QA's image gate
+	-- and the group upload; until then no key, so their STAND_INS emoji still draws
 	BellsSantaHat = "rbxassetid://133536134954789",
 	BellsKnitScarf = "rbxassetid://96839142388489",
 	BellsReindeerAntlers = "rbxassetid://113148718530460",
