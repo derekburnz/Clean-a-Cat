@@ -192,12 +192,23 @@ function Kit.chipWidth(rarity: string, room: number?): number
 		+ CHIP_SLACK
 		+ (if fit then CHIP_FIT_SLACK else 0)
 	if room and full > room then
-		if LiveFlags.isOn(Comfort.TEXT_SIZE_FLAG) then
-			return room -- (textSizeFit) the words shrink to fit instead (Kit.rarityChip)
+		local tight = words + grow + 2 * (CHIP_PAD_TIGHT + CHIP_OUTLINE) + CHIP_SLACK
+		if tight > room and LiveFlags.isOn(Comfort.TEXT_SIZE_FLAG) then
+			return room -- (textSizeFit) held to its room: the words shrink to fit instead (Kit.rarityChip)
 		end
-		return math.max(room, words + 2 * (CHIP_PAD_TIGHT + CHIP_OUTLINE) + CHIP_SLACK)
+		return math.max(room, tight)
 	end
 	return full
+end
+
+-- Whether a rarity pill held to `room` must shrink its words (textSizeFit): even its tight width is wider than room.
+local function chipSqueezed(rarity: string, room: number?): boolean
+	if room == nil or not LiveFlags.isOn(Comfort.TEXT_SIZE_FLAG) then
+		return false
+	end
+	local words =
+		math.ceil(TextService:GetTextSize(rarity, CHIP_TEXT, Kit.FONT, Vector2.new(10000, 1000)).X)
+	return words + Kit.textGrow(CHIP_TEXT) + 2 * (CHIP_PAD_TIGHT + CHIP_OUTLINE) + CHIP_SLACK > room
 end
 
 -- A rarity pill ("Uncommon" on green), sized by Kit.chipWidth to fit `room` design px when given.
@@ -229,7 +240,7 @@ function Kit.rarityChip(
 	label.Size = UDim2.fromScale(1, 1)
 	label.TextSize = CHIP_TEXT
 	label.Text = rarity
-	if room and LiveFlags.isOn(Comfort.TEXT_SIZE_FLAG) and Kit.chipWidth(rarity) > room then
+	if chipSqueezed(rarity, room) then
 		-- (textSizeFit, issue 2982) a pill held to its room: the words shrink inside its ends instead of the pill
 		-- running past the room (a bigger Roblox text size grew "Uncommon" past a Queue card's edge)
 		local inside = 2 * (CHIP_PAD_TIGHT + CHIP_OUTLINE) + Kit.textGrow(CHIP_TEXT)
