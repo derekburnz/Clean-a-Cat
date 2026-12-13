@@ -1,0 +1,1 @@
+- `presentsAtEnd` (issue 2966) waiting day 7/14/21 presents paid as coins at the event end; needs christmasEvent. Must be on before Jan 4 00:00 UTC, or saves settled before it lose their presents.

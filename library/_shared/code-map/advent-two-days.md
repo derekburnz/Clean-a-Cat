@@ -1,0 +1,1 @@
+- Advent doors open two UTC days (adventTwoDays, issue 2965): `shared/AdventRules.luau` (`window`, `state`, `canOpen`, `today`, `doors` take `long`), read in `server/Services/AdventService.luau` (onOpen) and `client/Controllers/AdventController.luau`; spec `tests/specs/AdventRules.spec.luau`.

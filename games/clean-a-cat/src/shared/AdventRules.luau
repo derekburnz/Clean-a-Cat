@@ -22,6 +22,10 @@ AdventRules.WINDOW = "Advent"
 AdventRules.DOORS = 24
 AdventRules.STAR_DOOR = 24
 AdventRules.STAR = "AdventStar" -- the star door 24 gives, kept for good
+-- (switch adventTwoDays, issue 2965) Each door stays open through the next UTC day too, so in the US a door is
+-- still there on the evening of its own date (a UTC day ends at 7 PM ET): door 24, the kept star, no longer shuts
+-- at 7 PM ET on Christmas Eve. Still capped at the event's FINISH. With it off a door keeps its one UTC day.
+AdventRules.LONG_FLAG = "adventTwoDays"
 AdventRules.DECEMBER_1 = 1796083200 -- Tue 2026-12-01 00:00 UTC: door 1's day
 -- Player attribute: the doors this player opened, as "12,13,18" ("" for none); nil while the calendar is not running.
 AdventRules.OPENED_ATTRIBUTE = "AdventOpened"
@@ -104,11 +108,13 @@ function AdventRules.running(on: boolean, eventOn: boolean, now: number): boolea
 	return on and ChristmasRules.running(eventOn, now)
 end
 
--- The time door `door` can open from and the time it stops: its UTC day, inside the event's dates. `from >= to` for
--- a door whose whole day is outside the event.
-function AdventRules.window(door: number): (number, number)
+-- The time door `door` can open from and the time it stops: its UTC day (with `long`, switch adventTwoDays, its UTC
+-- day and the next), inside the event's dates. `from >= to` for a door whose whole time is outside the event.
+function AdventRules.window(door: number, long: boolean?): (number, number)
 	local dayStart = AdventRules.DECEMBER_1 + (door - 1) * DAY
-	return math.max(dayStart, ChristmasRules.START), math.min(dayStart + DAY, ChristmasRules.FINISH)
+	local days = if long then 2 else 1
+	return math.max(dayStart, ChristmasRules.START),
+		math.min(dayStart + days * DAY, ChristmasRules.FINISH)
 end
 
 -- A clean opened list: whole door numbers 1 to DOORS, once each, smallest first.
@@ -132,11 +138,18 @@ function AdventRules.clean(raw: unknown): { number }
 end
 
 -- Door `door`'s state at `now`: opened, open to tap now, missed for good, or still to come.
-function AdventRules.state(door: number, opened: { number }, now: number, running: boolean): State
+-- `long`: the switch adventTwoDays (each door open two UTC days), so two doors can be "today" at once.
+function AdventRules.state(
+	door: number,
+	opened: { number },
+	now: number,
+	running: boolean,
+	long: boolean?
+): State
 	if table.find(opened, door) then
 		return "open"
 	end
-	local from, to = AdventRules.window(door)
+	local from, to = AdventRules.window(door, long)
 	if from >= to or now >= to then
 		return "missed"
 	end
@@ -151,19 +164,25 @@ function AdventRules.canOpen(
 	raw: unknown,
 	opened: { number },
 	now: number,
-	running: boolean
+	running: boolean,
+	long: boolean?
 ): number?
 	if type(raw) ~= "number" or raw ~= math.floor(raw) or raw < 1 or raw > AdventRules.DOORS then
 		return nil
 	end
 	local door = raw :: number
-	return if AdventRules.state(door, opened, now, running) == "today" then door else nil
+	return if AdventRules.state(door, opened, now, running, long) == "today" then door else nil
 end
 
--- The door to tap now, or nil.
-function AdventRules.today(opened: { number }, now: number, running: boolean): number?
+-- The door to tap now, or nil. With `long` the older of two open doors comes first: it shuts sooner.
+function AdventRules.today(
+	opened: { number },
+	now: number,
+	running: boolean,
+	long: boolean?
+): number?
 	for door = 1, AdventRules.DOORS do
-		if AdventRules.state(door, opened, now, running) == "today" then
+		if AdventRules.state(door, opened, now, running, long) == "today" then
 			return door
 		end
 	end
@@ -232,11 +251,16 @@ function AdventRules.iconOf(reward: Reward, door: number): string
 end
 
 -- The card's doors, door 1 first.
-function AdventRules.doors(opened: { number }, now: number, running: boolean): { Door }
+function AdventRules.doors(
+	opened: { number },
+	now: number,
+	running: boolean,
+	long: boolean?
+): { Door }
 	local out: { Door } = {}
 	for door = 1, AdventRules.DOORS do
 		local reward = AdventRules.REWARDS[door]
-		local state: State = AdventRules.state(door, opened, now, running)
+		local state: State = AdventRules.state(door, opened, now, running, long)
 		local amount = if reward.coins and door ~= AdventRules.STAR_DOOR
 			then tostring(reward.coins)
 			else reward.short or ""

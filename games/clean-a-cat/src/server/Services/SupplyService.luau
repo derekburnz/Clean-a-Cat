@@ -11,6 +11,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Guard = require(Shared:WaitForChild("Guard"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+local SaveKeep = require(Shared:WaitForChild("SaveKeep"))
 local SupplyRules = require(Shared:WaitForChild("SupplyRules"))
 
 local DataService = require(script.Parent:WaitForChild("DataService"))
@@ -31,7 +32,7 @@ local function supplySave(player: Player): SupplyRules.Save?
 		return nil
 	end
 	if not cleaned[player] or type(save.supplies) ~= "table" then
-		save.supplies = SupplyRules.clean(save.supplies)
+		save.supplies = SupplyRules.clean(save.supplies, LiveFlags.isOn(SaveKeep.PAID_FLAG))
 		cleaned[player] = true
 	end
 	if type(save.supplyReady) ~= "string" then

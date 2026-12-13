@@ -158,5 +158,39 @@ return function()
 				expect(perks[perk] <= (PerkRules.CAPS :: any)[perk] + 1e-9).to.equal(true)
 			end
 		end)
+
+		it("pays waiting presents as bells at the end with presentsAtEnd (issue 2966)", function()
+			expect(table.find(LiveFlags.KEYS, "presentsAtEnd")).to.be.ok()
+			expect(LiveFlags.OFF_BY_DEFAULT.presentsAtEnd).to.equal(true)
+			local prices = {}
+			local cheapest = math.huge
+			for _, entry in ChristmasRules.ITEMS do
+				table.insert(prices, entry.price)
+				cheapest = math.min(cheapest, entry.price)
+			end
+			table.sort(prices)
+			-- nothing waits: nothing paid
+			expect(ChristmasRules.presentsBells(nil, {})).to.equal(0)
+			expect(ChristmasRules.presentsBells({ played = 6, presents = 0 }, {})).to.equal(0)
+			expect(ChristmasRules.presentsBells({ played = 14, presents = 2 }, {})).to.equal(0)
+			-- one waiting, nothing owned: the cheapest item's bells
+			local bells, count = ChristmasRules.presentsBells({ played = 7, presents = 0 }, {})
+			expect(count).to.equal(1)
+			expect(bells).to.equal(prices[1])
+			-- three waiting: the three cheapest, each a different item
+			bells, count = ChristmasRules.presentsBells({ played = 21, presents = 0, day = 1 }, {})
+			expect(count).to.equal(3)
+			expect(bells).to.equal(prices[1] + prices[2] + prices[3])
+			-- every item owned: each present still pays the cheapest item's bells
+			local all = {}
+			for _, entry in ChristmasRules.ITEMS do
+				table.insert(all, entry.id)
+			end
+			bells, count = ChristmasRules.presentsBells({ played = 22, presents = 1 }, all)
+			expect(count).to.equal(2)
+			expect(bells).to.equal(cheapest * 2)
+			-- junk in the save pays nothing
+			expect(ChristmasRules.presentsBells({ played = "x", presents = -3 }, {})).to.equal(0)
+		end)
 	end)
 end

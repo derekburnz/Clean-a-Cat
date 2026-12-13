@@ -23,6 +23,7 @@ local ChristmasRules = require(Shared:WaitForChild("ChristmasRules"))
 local CrateRules = require(Shared:WaitForChild("CrateRules"))
 local EventGachaRules = require(Shared:WaitForChild("EventGachaRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+local SaveKeep = require(Shared:WaitForChild("SaveKeep"))
 local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
 
 local DataService = require(script.Parent:WaitForChild("DataService"))
@@ -177,12 +178,17 @@ local function give(
 	if not had and entry.kind == "pet" and not PetService.givePet(player, entry.id, 1) then
 		return false
 	end
+	-- (keepPaidItems, issue 2963) items and sources a newer publish wrote stay in the save, so an older server's
+	-- grant never erases them
+	local keep = LiveFlags.isOn(SaveKeep.PAID_FLAG)
 	local sources = ChristmasRules.cleanSources(save.bellsSource)
 	sources[entry.id] = ChristmasRules.upgraded(sources, entry.id, had, source)
-	save.bellsSource = sources
+	save.bellsSource = if keep
+		then ChristmasRules.keepSources(sources, save.bellsSource)
+		else sources
 	if not had then
 		table.insert(owned, entry.id)
-		save.bellsItems = owned
+		save.bellsItems = if keep then ChristmasRules.keepOwned(owned, save.bellsItems) else owned
 		PassWearService.gotten(player, entry.kind, entry.id)
 	end
 	return true
@@ -274,7 +280,8 @@ local function onBuySnow(player: Player, ...: unknown)
 end
 
 -- After the event: left over bells become coins, once. (issue 2243) Free snow globe rolls left from the Christmas Pass
--- count as a roll's bells each (EventGachaRules.cashFree).
+-- count as a roll's bells each (EventGachaRules.cashFree). (switch presentsAtEnd, issue 2966) Presents still waiting
+-- count as the bells of the item each would have been (ChristmasRules.presentsBells), so none is lost.
 local function settleEnd(player: Player, save: any)
 	if not ChristmasRules.ended(ChristmasRules.now()) or save.bellsEnded == true then
 		return
@@ -284,7 +291,19 @@ local function settleEnd(player: Player, save: any)
 	if fromRolls > 0 then
 		save.bellsGacha = gacha
 	end
-	local bells = bellsOf(save) + fromRolls
+	local fromPresents, presents = 0, 0
+	if LiveFlags.isOn("presentsAtEnd") then
+		fromPresents, presents =
+			ChristmasRules.presentsBells(save.bellsDay, ChristmasRules.cleanOwned(save.bellsItems))
+		if presents > 0 and type(save.bellsDay) == "table" then
+			-- counted as given, so the booth never shows them again
+			local given = if type(save.bellsDay.presents) == "number"
+				then save.bellsDay.presents
+				else 0
+			save.bellsDay.presents = math.max(0, math.floor(given)) + presents
+		end
+	end
+	local bells = bellsOf(save) + fromRolls + fromPresents
 	save.bellsEnded = true
 	if bells <= 0 then
 		return
@@ -294,7 +313,10 @@ local function settleEnd(player: Player, save: any)
 	save.coins += coins
 	Telemetry.economy(player, "coins", "source", coins, save.coins, "Gameplay", "bells_to_coins")
 	WalletService.show(player)
-	local what = if fromRolls > 0 then "bells and free rolls" else "bells"
+	local what = if presents > 0
+		then "bells and presents"
+		elseif fromRolls > 0 then "bells and free rolls"
+		else "bells"
 	NetService.notice(player, `Your {what} turned into {coins} coins!`, "info", "Coins")
 end
 

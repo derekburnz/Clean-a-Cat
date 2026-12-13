@@ -1,0 +1,1 @@
+- `keepPaidItems` (issue 2963): nothing a player sees; save keeping only. May go live with the next live push once dev has run a day with no save errors. It protects only after every server runs it, so leave it on for good; the off switch is only a rollback.

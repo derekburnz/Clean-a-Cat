@@ -11,6 +11,7 @@ local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local Products = require(script.Parent:WaitForChild("Products"))
+local SaveKeep = require(script.Parent:WaitForChild("SaveKeep"))
 
 local ChristmasRules = {}
 
@@ -287,6 +288,41 @@ function ChristmasRules.presentChoices(owned: { string }): { Item }
 	return out
 end
 
+-- (switch presentsAtEnd, issue 2966) After FINISH a present can no longer be claimed at the booth, so the presents
+-- still waiting in the save's bells day `raw` (read as saved, no new day counted) are paid as bells at the end, then
+-- turned into coins with the rest: each one at the price of the item it would have been (the cheapest not owned, a
+-- new one each), or the cheapest item when every item is owned. Returns the bells and how many presents that was.
+function ChristmasRules.presentsBells(raw: unknown, owned: { string }): (number, number)
+	local old: { [string]: any } = if type(raw) == "table" then raw :: any else {}
+	local day: Day = {
+		day = 0,
+		earned = 0,
+		gift = false,
+		played = if type(old.played) == "number" then math.max(0, math.floor(old.played)) else 0,
+		presents = if type(old.presents) == "number"
+			then math.max(0, math.floor(old.presents))
+			else 0,
+	}
+	local waiting = ChristmasRules.presentsWaiting(day)
+	if waiting <= 0 then
+		return 0, 0
+	end
+	local cheapest = math.huge
+	local left: { number } = {}
+	for _, entry in ChristmasRules.ITEMS do
+		cheapest = math.min(cheapest, entry.price)
+		if not table.find(owned, entry.id) then
+			table.insert(left, entry.price)
+		end
+	end
+	table.sort(left)
+	local bells = 0
+	for i = 1, waiting do
+		bells += left[i] or cheapest
+	end
+	return bells, waiting
+end
+
 -- A clean owned list: known item ids, once each.
 function ChristmasRules.cleanOwned(raw: unknown): { string }
 	local out = {}
@@ -330,6 +366,27 @@ function ChristmasRules.cleanSources(raw: unknown): { [string]: Source }
 		end
 	end
 	return out
+end
+
+-- (switch keepPaidItems, issue 2963) What the save's bellsItems and bellsSource are written back as: `owned` or
+-- `sources` (what this server knows, cleaned) plus the entries of the stored `raw` this server does not know, an item
+-- from a newer publish, which a write of the clean list alone would erase. `keepOwned` returns a new list (`owned`
+-- itself, which the caller may send to the client, is not changed); `keepSources` adds to `sources` and returns it.
+local function known(id: string): boolean
+	return ChristmasRules.itemOf(id) ~= nil
+end
+
+function ChristmasRules.keepOwned(owned: { string }, raw: unknown): { string }
+	return SaveKeep.keepIds(owned, raw, known)
+end
+
+function ChristmasRules.keepSources(
+	sources: { [string]: Source },
+	raw: unknown
+): { [string]: Source }
+	return SaveKeep.putBack(sources, raw, function(id: string, source: unknown): boolean
+		return id ~= "" and type(source) == "string" and not known(id)
+	end)
 end
 
 -- Where owned item `id` came from, by `sources` (a clean map): "bells" when it has no entry.

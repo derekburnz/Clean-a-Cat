@@ -13,6 +13,8 @@
 --
 -- The switch opens the sale only: a pack already bought stays wearable with the switch off (it was paid for).
 -- Pure, so tests/specs/LooksPackRules.spec.luau covers it; LooksPackService runs it.
+local SaveKeep = require(script.Parent:WaitForChild("SaveKeep"))
+
 local LooksPackRules = {}
 
 LooksPackRules.FLAG = "looksPacks"
@@ -102,14 +104,22 @@ function LooksPackRules.owns(raw: unknown, key: string): boolean
 	return table.find(LooksPackRules.clean(raw), key) ~= nil
 end
 
--- The save's `packs` with `key` added (a new list), and whether it was new.
-function LooksPackRules.add(raw: unknown, key: string): ({ string }, boolean)
+-- The save's `packs` with `key` added (a new list), and whether it was new. With `keep` (switch keepPaidItems,
+-- issue 2963) the list written back also keeps the pack keys this server does not know, at the end: a pack sold by a
+-- newer publish stays in the save when an older server grants another pack. Without it they are dropped.
+function LooksPackRules.add(raw: unknown, key: string, keep: boolean?): ({ string }, boolean)
 	local owned = LooksPackRules.clean(raw)
-	if LooksPackRules.packOf(key) == nil or table.find(owned, key) then
-		return owned, false
+	local isNew = LooksPackRules.packOf(key) ~= nil and not table.find(owned, key)
+	if isNew then
+		table.insert(owned, key)
+		owned = LooksPackRules.clean(owned)
 	end
-	table.insert(owned, key)
-	return LooksPackRules.clean(owned), true
+	if keep then
+		owned = SaveKeep.keepIds(owned, raw, function(id: string): boolean
+			return LooksPackRules.packOf(id) ~= nil
+		end)
+	end
+	return owned, isNew
 end
 
 -- The outfit and theme ids the packs in `owned` (a cleaned list) give, by kind.
