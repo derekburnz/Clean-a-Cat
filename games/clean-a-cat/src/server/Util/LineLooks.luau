@@ -151,7 +151,12 @@ function LineLooks.left(line: Line?, index: number): Line?
 		gone = table.remove(looks, index)
 	end
 	-- a customer a helper took waits in the spa too (helperWait); one who walked off is soon gone, but kept the same
-	return { kinds = kinds, looks = looks, nextLook = line.nextLook, recent = pushed(line.recent, gone) }
+	return {
+		kinds = kinds,
+		looks = looks,
+		nextLook = line.nextLook,
+		recent = pushed(line.recent, gone),
+	}
 end
 
 -- Where each customer of `looks` stood in the line as last drawn (`shown`, look numbers front first): their old place,

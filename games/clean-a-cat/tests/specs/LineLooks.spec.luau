@@ -146,14 +146,26 @@ return function()
 				local kinds = { "Tux", "Smudge", "Marble", "Inky", "Cotton", "Muffin" }
 				local line = LineLooks.show(nil, kinds, 8)
 				line = LineLooks.served(line, "Tux") :: LineLooks.Line
-				line = LineLooks.show(line, { "Smudge", "Marble", "Inky", "Cotton", "Muffin", "Tux" }, 8)
+				line = LineLooks.show(
+					line,
+					{ "Smudge", "Marble", "Inky", "Cotton", "Muffin", "Tux" },
+					8
+				)
 				expect(folkOf(line)).to.equal("1,2,3,4,5,6")
 				-- two more served (1 and 2 wait aside with 0): the newcomers take 7, then the oldest waiting is let go
 				line = LineLooks.served(line, "Smudge") :: LineLooks.Line
-				line = LineLooks.show(line, { "Marble", "Inky", "Cotton", "Muffin", "Tux", "Smudge" }, 8)
+				line = LineLooks.show(
+					line,
+					{ "Marble", "Inky", "Cotton", "Muffin", "Tux", "Smudge" },
+					8
+				)
 				expect(folkOf(line)).to.equal("2,3,4,5,6,7")
 				line = LineLooks.served(line, "Marble") :: LineLooks.Line
-				line = LineLooks.show(line, { "Inky", "Cotton", "Muffin", "Tux", "Smudge", "Marble" }, 8)
+				line = LineLooks.show(
+					line,
+					{ "Inky", "Cotton", "Muffin", "Tux", "Smudge", "Marble" },
+					8
+				)
 				local last = line.looks[6] % 8
 				expect(last == 0 or last == 1).to.equal(true)
 				expect(#(line.recent :: { number }) <= LineLooks.RECENT).to.equal(true)
@@ -167,11 +179,14 @@ return function()
 				expect(looksOf(line)).to.equal("0,2,3")
 			end)
 
-			it("settles for a look nobody in the line wears when every townsfolk is in the spa", function()
-				expect(LineLooks.pick(8, 8, { 9, 10, 11, 12 }, { 8, 13, 14, 15 })).to.equal(8)
-				expect(LineLooks.pick(9, 8, { 9, 10, 11, 12 }, { 8, 13, 14, 15 })).to.equal(13)
-				expect(LineLooks.pick(5, 0, {}, nil)).to.equal(5)
-			end)
+			it(
+				"settles for a look nobody in the line wears when every townsfolk is in the spa",
+				function()
+					expect(LineLooks.pick(8, 8, { 9, 10, 11, 12 }, { 8, 13, 14, 15 })).to.equal(8)
+					expect(LineLooks.pick(9, 8, { 9, 10, 11, 12 }, { 8, 13, 14, 15 })).to.equal(13)
+					expect(LineLooks.pick(5, 0, {}, nil)).to.equal(5)
+				end
+			)
 		end)
 	end)
 end
