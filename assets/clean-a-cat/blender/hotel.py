@@ -876,8 +876,8 @@ def _play_room(b, d):
     xa, xb = WING_X[0] + WING_SIDE_T, WING_X[1] - WING_SIDE_T     # -12 to 36
     # play rugs first: the beds and toys stand on top of them
     _rug(d, 11.0, 15.0, 4.6, ("pastel_lilac", "offwhite", "spa_bubblegum"), 1)
-    _rug(d, -5.0, 11.5, 3.0, ("spa_mint", "offwhite"), 2)
-    _rug(d, 27.0, 10.5, 3.0, ("pastel_sky", "offwhite"), 3)
+    _rug(d, -7.4, 12.2, 2.4, ("spa_mint", "offwhite"), 2)              # each in front of a side bed (issue 2990)
+    _rug(d, 31.4, 11.9, 2.0, ("pastel_sky", "offwhite"), 3)
     # cat trees: two tall ones in the back corners and a small one in the middle
     _cat_tree(b, d, xa + 3.6, PLAY_YI - 3.6, (2.0, 4.0, 6.0), "spa_bubblegum", 0.0)
     _cat_tree(b, d, xb - 3.6, PLAY_YI - 3.6, (2.2, 4.3, 6.4), "pastel_sky", 0.0)
