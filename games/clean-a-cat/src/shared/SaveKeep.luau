@@ -164,15 +164,19 @@ function SaveKeep.keepIds(
 	raw: unknown,
 	isKnown: (id: string) -> boolean
 ): { string }
+	local function isStranger(value: unknown): boolean
+		if type(value) ~= "string" then
+			return false
+		end
+		local id = value :: string
+		return id ~= "" and not isKnown(id)
+	end
 	local out = table.clone(checked)
 	local kept = 0
-	for _, value in
-		SaveKeep.strangersIn(raw, function(value: unknown): boolean
-			return type(value) == "string" and value ~= "" and not isKnown(value :: string)
-		end)
-	do
-		if kept < SaveKeep.MAX_PARKED and not table.find(out, value :: string) then
-			table.insert(out, value :: string)
+	for _, value in SaveKeep.strangersIn(raw, isStranger) do
+		local id = value :: string
+		if kept < SaveKeep.MAX_PARKED and table.find(out, id) == nil then
+			table.insert(out, id)
 			kept += 1
 		end
 	end
