@@ -1,0 +1,1 @@
+- Suds bubble on a gamepad (bubblePad, issue 3015): `client/UI/SudsBubble.luau` (`bindPad`, `onPad`, the PadPress and PadClose letters, bound in `redraw`), gate scenes `tools/cloudcheck/uigate-scenes/BubblePad.luau`.

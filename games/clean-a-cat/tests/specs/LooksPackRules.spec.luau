@@ -182,6 +182,7 @@ return function()
 						return table.find(keys, flag) ~= nil
 					end
 				end
+				expect(LooksPackRules.ACCESSORY_SHOWN_FLAG).to.equal(PassWearRules.ACCESSORY_FLAG)
 				for _, key in { "AdventurePack", "DreamyPack" } do
 					local pack = LooksPackRules.packOf(key) :: any
 					expect(pack.flag).to.equal(LooksPackRules.ACCESSORY_FLAG)
@@ -194,10 +195,21 @@ return function()
 					expect(LooksPackRules.selling(key, only(LooksPackRules.ACCESSORY_FLAG))).to.equal(
 						false
 					)
+					-- (issue 3045) not while pets cannot show its face and back pieces
 					expect(
 						LooksPackRules.selling(
 							key,
 							only(LooksPackRules.FLAG, LooksPackRules.ACCESSORY_FLAG)
+						)
+					).to.equal(false)
+					expect(
+						LooksPackRules.selling(
+							key,
+							only(
+								LooksPackRules.FLAG,
+								LooksPackRules.ACCESSORY_FLAG,
+								LooksPackRules.ACCESSORY_SHOWN_FLAG
+							)
 						)
 					).to.equal(true)
 					for kind, list in LooksPackRules.looksOf(pack) do

@@ -1179,7 +1179,12 @@ function FigureService.showQueue(player: Player, kinds: { string })
 			table.insert(clean, kind)
 		end
 	end
-	local line = LineLooks.show(lines[player], clean)
+	-- (switch lineVariety, issue 3036) a new customer wears a townsfolk nobody else in the spa does
+	local line = LineLooks.show(
+		lines[player],
+		clean,
+		if LiveFlags.isOn(LineLooks.FLAG) then #TOWNSFOLK else nil
+	)
 	lines[player] = line
 	-- A resend of the same townsfolk leaves them be, so one walking in is not set back on their mat.
 	local before = shown[player]

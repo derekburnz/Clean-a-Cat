@@ -30,6 +30,7 @@ local FinishRules = require(Shared:WaitForChild("FinishRules"))
 local HelperTabRules = require(Shared:WaitForChild("HelperTabRules"))
 local HelperViewRules = require(Shared:WaitForChild("HelperViewRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+local NotifyRules = require(Shared:WaitForChild("NotifyRules"))
 local Passes = require(Shared:WaitForChild("Passes"))
 local Products = require(Shared:WaitForChild("Products"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
@@ -171,6 +172,15 @@ local function bellSlot(): string?
 	if not BellPillRules.active(LiveFlags.isOn) then
 		return nil
 	end
+	-- (bellReal, issue 3052) no bell where the server cannot send the message it promises; Roblox is not asked either
+	if
+		not NotifyRules.bellOffered(
+			LiveFlags.isOn(NotifyRules.READY_FLAG),
+			ReplicatedStorage:GetAttribute(NotifyRules.READY_ATTRIBUTE)
+		)
+	then
+		return nil
+	end
 	local now = os.time() + clockOffset
 	if BellPillRules.pick(builds, now) == nil then
 		return nil
@@ -304,6 +314,12 @@ function BuildWindowController.Start()
 	-- (pillBell, issue 1837) the long build bell on a pill. The Builds board reports the prompt closing while its own
 	-- bell is the one in use, so only one of the two ever reports
 	UI.useBuildBell(bellSlot, onBell)
+	-- (bellReal) the server's word or the switch arriving redraws the pill
+	ReplicatedStorage:GetAttributeChangedSignal(NotifyRules.READY_ATTRIBUTE)
+		:Connect(UI.refreshBuildFinish)
+	ReplicatedStorage
+		:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. NotifyRules.READY_FLAG)
+		:Connect(UI.refreshBuildFinish)
 	ExperienceNotificationService.OptInPromptClosed:Connect(function()
 		if BellPillRules.active(LiveFlags.isOn) then
 			Remotes.event("ReportOptIn"):FireServer("closed")

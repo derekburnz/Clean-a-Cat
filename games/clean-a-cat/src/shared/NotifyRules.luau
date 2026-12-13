@@ -66,6 +66,25 @@ NotifyRules.COMEBACK_MESSAGE_IDS = table.freeze({
 -- (1 to COMEBACK_DAYS), due at leftAt + day days.
 export type ComeBack = { leftAt: number, residents: number, day: number }
 
+-- (switch bellReal, issue 3052) The bell on a long build's pill promises the build finished message, so it shows only
+-- where this server can send one. NotifyService sets the ReplicatedStorage attribute READY_ATTRIBUTE once at start:
+-- true when it found a build_done message id for this experience and the Open Cloud key (its experience secret).
+-- Live had the bell for days with neither (QA pass, issue 3046): a player said yes to Roblox's prompt and no message
+-- ever came. With the switch off the bell shows as before.
+NotifyRules.READY_FLAG = "bellReal"
+NotifyRules.READY_ATTRIBUTE = "NotifyBuildReady"
+
+-- Whether the server can send a build finished message: a message id and the key both found.
+function NotifyRules.canSendBuild(messageId: unknown, hasKey: boolean): boolean
+	return hasKey and type(messageId) == "string" and messageId ~= ""
+end
+
+-- Whether the pill's bell may show: always with bellReal off (`needs` false), else only once the server said it can
+-- send (`ready`: the READY_ATTRIBUTE value, nil until it arrives).
+function NotifyRules.bellOffered(needs: boolean, ready: unknown): boolean
+	return not needs or ready == true
+end
+
 -- The string id for `kind` (nil: build_done) in experience `gameId`, or "" when it is not made yet.
 function NotifyRules.messageId(kind: string?, gameId: number): string
 	local ids = if kind == NotifyRules.HOTEL_KIND

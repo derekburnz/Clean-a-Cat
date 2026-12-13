@@ -20,6 +20,8 @@
 --                                     with the switch on it is the one thing the card shows, in place of the dailies,
 --                                     with its picture, its count and the coins it pays
 --   QuestTracker.startedShown()      (gettingStarted, issue 2210) true while the card is the Getting Started line
+--   QuestTracker.setBelow(y)         (awayLineClear, issue 3071) real px from the top of the root the card starts at
+--                                     or under while the "+N while away" line shows, or nil to go back to its place
 --   QuestTracker.goal()              the guide step the card shows now (GuideViewRules.Line), or nil: for the stuck
 --                                     pointer and the HUD layout to read, never to change
 --
@@ -170,6 +172,11 @@ QuestTracker.NO_DAYS_FLAG = "noDayDots"
 -- Switch goalCardPanel (issue 2533): with hudPolish the goal card keeps its cream card and ink words instead of white
 -- outlined words straight on the world.
 QuestTracker.PANEL_FLAG = "goalCardPanel"
+-- Switch awayLineClear (issue 3071): on join the "+N while away" line under the coin pill (awayCoins) sat under this
+-- card on a phone. While it shows the HUD gives the line's bottom (setBelow) and the card starts under it.
+QuestTracker.AWAY_FLAG = "awayLineClear"
+local below: number? = nil -- real px from the root's top: the bottom of the away line, nil while none shows
+local pushed = 0 -- design px the card sits lower than its place for the away line, so the Starter Pack ad moves too
 local covered = false
 local calm = false -- (switch firstCalm, issue 2005) true until the first cat is washed: the card waits
 
@@ -236,7 +243,7 @@ function QuestTracker.reserved(): number
 		return 0
 	end
 	local scale = math.max(p.scale.Scale, 0.01)
-	return p.card.AbsoluteSize.Y / scale + GAP
+	return p.card.AbsoluteSize.Y / scale + GAP + pushed
 end
 
 function QuestTracker.span(): number
@@ -314,9 +321,13 @@ local function redraw()
 	local scale, short = Kit.screenScale()
 	local compact = short and LiveFlags.isOn(QuestTracker.COMPACT_FLAG)
 	p.scale.Scale = scale * (if compact then COMPACT else 1)
-	p.holder.Position = if compact
-		then UDim2.new(1, -COMPACT_EDGE * scale, 0, COMPACT_TOP * scale)
-		else UDim2.new(1, -EDGE * scale, 0, TOP * scale)
+	local top = (if compact then COMPACT_TOP else TOP) * scale
+	local base = top
+	if below ~= nil and LiveFlags.isOn(QuestTracker.AWAY_FLAG) then
+		top = math.max(top, below) -- (awayLineClear) under the away line while it shows
+	end
+	pushed = (top - base) / math.max(scale, 0.01)
+	p.holder.Position = UDim2.new(1, -(if compact then COMPACT_EDGE else EDGE) * scale, 0, top)
 	local step = if guiding() then guide else nil
 	local isStarted = step ~= nil and started()
 	p.reward.Visible = step ~= nil
@@ -499,6 +510,14 @@ end
 function QuestTracker.setCalm(on: boolean)
 	if calm ~= on then
 		calm = on
+		redraw()
+	end
+end
+
+function QuestTracker.setBelow(y: number?)
+	local now = if y then math.ceil(y) else nil
+	if below ~= now then
+		below = now
 		redraw()
 	end
 end

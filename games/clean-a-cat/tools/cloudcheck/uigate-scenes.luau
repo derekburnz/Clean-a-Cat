@@ -7024,7 +7024,14 @@ function Scenes.close()
 		UI.setAdvent(false, false, { doors = {}, nextText = nil })
 		flag("advent", false)
 	end
-	do -- (christmasEvent) the bell pill and the booth show only in their own scenes
+	if game:GetService("ReplicatedStorage"):GetAttribute("UIGatePin_christmasEvent") then
+		-- (issue 3058) in dev's switch state the event runs, as on dev and live this month: every scene keeps the
+		-- bell pill (a long count, the day bar part full and the gift's red dot) and the event's look
+		local BellViewRules = UIShim.require("ReplicatedStorage.Shared.BellViewRules")
+		local pill = BellViewRules.pill(true, true, 12345, 350, true, false)
+		UI.setBells(pill, { bells = pill.text, gift = true, rows = BellViewRules.rows({}, 12345), presents = {} })
+		workspace:SetAttribute("ChristmasOn", true)
+	else -- (christmasEvent) the bell pill and the booth show only in their own scenes
 		UI.setBells(
 			{ shown = false, text = "0", fill = 0, full = false, ready = false },
 			{ bells = "0", gift = false, rows = {}, presents = {} }

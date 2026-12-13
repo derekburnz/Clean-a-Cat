@@ -1,0 +1,1 @@
+- `codesTabFirst` (issue 3061): needs `codesWalkUp` and `codes`. Walking onto the Codes stand's ring opens Shop > Codes (code box ready) instead of Featured with a nudge on the Codes tab. Client only, no remote or save field. It reverses Derek's 2026-12-08 call (issue 2335: "see the store first"), so it goes live only when Derek says yes after walking onto the ring on dev.

@@ -56,6 +56,34 @@ return function()
 
 	describe("ThemeInsideRules", function()
 		it(
+			"paints the ceiling and its beams for every wall look, nothing else (ceilingLooks, issue 3032)",
+			function()
+				for item in ThemeInsideRules.INSIDE do
+					expect(ThemeInsideRules.ceiling(item) ~= nil).to.equal(true)
+				end
+				for item in ThemeInsideRules.CEILINGS do
+					expect(ThemeInsideRules.wallColor(item) ~= nil).to.equal(true)
+				end
+				expect(ThemeInsideRules.ceiling(nil)).to.equal(nil)
+				expect(ThemeInsideRules.ceiling("Wreath")).to.equal(nil)
+				-- measured on CleanACat_Area_SpaPlotInside: a beam, a big plot bracket, a lamp rod, wall decor
+				expect(ThemeInsideRules.isBeam(box(0, 12.26, 8, 48.1, 0.51, 0.62), ROOM)).to.equal(
+					true
+				)
+				expect(ThemeInsideRules.isBeam(box(23.8, 11.9, 8, 0.54, 0.32, 0.44), ROOM)).to.equal(
+					true
+				)
+				expect(ThemeInsideRules.isBeam(box(5, 11.5, 17, 0.1, 2, 0.1), ROOM)).to.equal(false)
+				expect(ThemeInsideRules.isBeam(box(23.4, 11.2, -6, 1.18, 0.5, 0.9), ROOM)).to.equal(
+					false
+				)
+				-- outside the room (a front canopy rail)
+				expect(ThemeInsideRules.isBeam(box(11.4, 12.3, -17.1, 21.4, 0.3, 0.6), ROOM)).to.equal(
+					false
+				)
+			end
+		)
+		it(
 			"knows only looks the game has, and papers every wall for the Bubble wallpaper (issue 2833)",
 			function()
 				for item in ThemeInsideRules.INSIDE do
@@ -244,5 +272,42 @@ return function()
 				expect(math.abs(perSide.left - perSide.right) <= perSide.left * 0.5).to.equal(true)
 			end
 		)
+
+		it("gives every spa look something overhead (overheadLooks, issue 3073)", function()
+			-- looks whose own model or inside pieces already hang from the ceiling: bunting, lanterns and a
+			-- centrepiece (the CatPass and pack looks), lights, snowflakes, the advent star
+			local hangsOwn = {
+				Mint = true,
+				Peach = true,
+				Lilac = true,
+				Disco = true,
+				Royal = true,
+				StringLights = true,
+				SnowyRoof = true,
+				AdventStar = true,
+			}
+			for _, item in PassWearRules.ITEMS.theme do
+				local overhead = ThemeInsideRules.overhead(item)
+				expect(hangsOwn[item] == true or overhead ~= nil).to.equal(true)
+				expect(hangsOwn[item] == true and overhead ~= nil).to.equal(false)
+				if overhead then
+					expect(overhead).to.equal(`CleanACat_Theme_{item}Overhead`)
+				end
+			end
+			for item in ThemeInsideRules.OVERHEADS do
+				expect(table.find(PassWearRules.ITEMS.theme, item) ~= nil).to.equal(true)
+			end
+			expect(ThemeInsideRules.overhead(nil)).to.equal(nil)
+			expect(ThemeInsideRules.overhead("Mint")).to.equal(nil)
+			-- the models are in Assets where the place has them (a Model in Studio, a `<name>.model` ModuleScript
+			-- in cloudcheck)
+			local assets = game:GetService("ReplicatedStorage"):FindFirstChild("Assets")
+			if assets and #assets:GetChildren() > 0 then
+				for _, name in ThemeInsideRules.OVERHEADS do
+					local found = assets:FindFirstChild(name) or assets:FindFirstChild(name .. ".model")
+					expect(found ~= nil).to.equal(true)
+				end
+			end
+		end)
 	end)
 end

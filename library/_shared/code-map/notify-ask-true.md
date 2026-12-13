@@ -1,0 +1,1 @@
+- Suds's notification ask words (notifyAskTrue, issue 3060): `shared/NotifyAskRules.luau` (`BUBBLE3_TRUE`, `bubble`; old `BUBBLE3` kept for rollback), read by `client/Controllers/NotifyAskController.luau`; spec `tests/specs/NotifyAskRules.spec.luau`. String ids per experience in `shared/NotifyRules.luau`.

@@ -1,0 +1,1 @@
+- `overheadLooks` (issue 3073): needs insideLooks, passWear and catPass on, and Derek's look on dev inside the spa trying Wreath, Lit tree, Gingerbread counter, Bubble wallpaper and the four pattern looks. May go live with his OK after that; wanted for the page video reshoot (looks scene).

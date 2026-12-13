@@ -64,6 +64,9 @@ local function pack(
 end
 
 LooksPackRules.ACCESSORY_FLAG = "accessoryPacks"
+-- (issue 3045) The switch that shows face and back pieces on pets and lists them in Looks (PassWearRules.ACCESSORY_FLAG).
+-- An accessory pack is sold only while it is on too: with it off two of a pack's three pieces could not be seen or worn.
+LooksPackRules.ACCESSORY_SHOWN_FLAG = "petAccessories"
 
 -- The packs, in the Shop's order. Prices are Roblox's (SaleRules.REGULAR_PRODUCTS): 399 and 599.
 LooksPackRules.PACKS = table.freeze({
@@ -76,10 +79,12 @@ LooksPackRules.PACKS = table.freeze({
 		"PearlCollar",
 	}, { "Royal" }),
 	-- (accessoryPacks) 399 and 599 like the two above
+	-- (issue 3045) their lines are short on purpose: a longer one was cut off with "..." on every tablet, desktop
+	-- and console (UI gate scene ShopPacksFour); keep a new pack's line to about 28 letters
 	pack(
 		"AdventurePack",
 		"Adventure Pack",
-		"Explorer pack, bandana, round glasses",
+		"Backpack, bandana, glasses",
 		"ShopPackAdventure",
 		{ "Bandana" },
 		{},
@@ -90,7 +95,7 @@ LooksPackRules.PACKS = table.freeze({
 	pack(
 		"DreamyPack",
 		"Dreamy Pack",
-		"Fairy wings, heart shades, bell collar",
+		"Wings, shades, bell collar",
 		"ShopPackDreamy",
 		{ "BellCollar" },
 		{},
@@ -204,9 +209,14 @@ end
 
 -- (accessoryPacks) Whether pack `key` is on sale: the looksPacks switch on and, for a pack with its own flag, that one
 -- too. `isOn` reads a switch (LiveFlags.isOn).
+-- (issue 3045) A pack with face or back pieces also needs petAccessories on, so nobody pays for pieces the game does
+-- not show yet.
 function LooksPackRules.selling(key: string, isOn: (string) -> boolean): boolean
 	local entry = LooksPackRules.packOf(key)
 	if entry == nil or not isOn(LooksPackRules.FLAG) then
+		return false
+	end
+	if (#entry.faces > 0 or #entry.backs > 0) and not isOn(LooksPackRules.ACCESSORY_SHOWN_FLAG) then
 		return false
 	end
 	return entry.flag == nil or isOn(entry.flag :: string)

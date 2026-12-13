@@ -1,0 +1,1 @@
+- Build bell only where a message can be sent (bellReal, issue 3052): `shared/NotifyRules.luau` (`canSendBuild`, `bellOffered`, `READY_ATTRIBUTE`), set by `server/Services/NotifyService.luau` (publishReady), read in `client/Controllers/BuildWindowController.luau` (bellSlot); spec `tests/specs/NotifyRules.spec.luau`.

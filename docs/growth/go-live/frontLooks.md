@@ -1,0 +1,1 @@
+- `frontLooks` (issue 3033): needs outsideLooks, spaSign, passWear and catPass on, and Derek's look on dev from the street with Mint, Peach and Royal worn in turn (name sign rim, awnings, pots). May go live with his OK after that; wanted for the page video reshoot (outside looks scene).

@@ -9,6 +9,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CatalogueRules = require(Shared:WaitForChild("CatalogueRules"))
+local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
 local ThemeInsideRules = require(Shared:WaitForChild("ThemeInsideRules"))
 local ThemeOutsideRules = require(Shared:WaitForChild("ThemeOutsideRules"))
@@ -171,6 +172,54 @@ local function paintedOf(plot: Model): { BasePart }
 	return parts
 end
 
+-- (ceilingLooks, issue 3032) The ceiling slab's parts and the beams and brackets under it, in `room`.
+local function ceilingOf(
+	plot: Model,
+	pivot: CFrame,
+	room: ThemeInsideRules.Box
+): ({ BasePart }, { BasePart })
+	local slabs: { BasePart } = {}
+	local beams: { BasePart } = {}
+	for _, child in plot:GetChildren() do
+		if child:IsA("Model") then
+			if endsWith(child.Name, ThemeInsideRules.CEILING_SLAB) then
+				addParts(slabs, child, false)
+			elseif endsWith(child.Name, ThemeInsideRules.CEILING_PARTS) then
+				local parts: { BasePart } = {}
+				addParts(parts, child, false)
+				for _, part in parts do
+					if ThemeInsideRules.isBeam(boxOf(pivot, part), room) then
+						table.insert(beams, part)
+					end
+				end
+			end
+		end
+	end
+	return slabs, beams
+end
+
+-- (overheadLooks, issue 3073) A copy of the Assets model `name` (built in the walk-in plot's frame, its pivot the
+-- plot's) at the plot's pivot `pivot`, in `into`. Nothing collides, is touched or is hit by a camera or tap ray.
+local function hangOverhead(into: Model, pivot: CFrame, name: string)
+	local assets = ReplicatedStorage:FindFirstChild("Assets")
+	local asset = if assets then assets:FindFirstChild(name) else nil
+	if asset == nil or not asset:IsA("Model") then
+		return
+	end
+	local copy = (asset :: Model):Clone()
+	for _, part in copy:GetDescendants() do
+		if part:IsA("BasePart") then
+			local base = part :: BasePart
+			base.Anchored = true
+			base.CanCollide = false
+			base.CanTouch = false
+			base.CanQuery = false
+		end
+	end
+	copy:PivotTo(pivot)
+	copy.Parent = into
+end
+
 -- Takes the inside pieces out of `theme` and gives the plot's painted parts their own colours back. Safe to call
 -- for a theme that has none.
 function SpaInside.undress(theme: Model)
@@ -203,7 +252,12 @@ end
 function SpaInside.dress(plot: Model, theme: Model, item: string?)
 	local colour = ThemeInsideRules.wallColor(item)
 	local decor = ThemeInsideRules.decor(item)
-	if colour == nil and decor == nil then
+	-- (overheadLooks, issue 3073) the look's own overhead model, while the switch is on; built for the walk-in
+	-- room's beams, so on that plot only
+	local overhead = if LiveFlags.isOn(ThemeInsideRules.OVERHEAD_FLAG) and SpaLayout.inside()
+		then ThemeInsideRules.overhead(item)
+		else nil
+	if colour == nil and decor == nil and overhead == nil then
 		SpaInside.undress(theme)
 		return
 	end
@@ -214,7 +268,12 @@ function SpaInside.dress(plot: Model, theme: Model, item: string?)
 		sum += box.min.X + 2 * box.min.Y + 3 * box.min.Z + box.max.X + box.max.Y + box.max.Z
 	end
 	local toPaint: { BasePart } = if colour ~= nil then paintedOf(plot) else {}
-	local key = `{item}|{#blockers}|{math.floor(sum * 100 + 0.5)}|{#toPaint}`
+	-- (ceilingLooks, issue 3032) the ceiling and its beams too, while the switch is on
+	local ceiling = if LiveFlags.isOn(ThemeInsideRules.CEILING_FLAG)
+		then ThemeInsideRules.ceiling(item)
+		else nil
+	local key =
+		`{item}|{#blockers}|{math.floor(sum * 100 + 0.5)}|{#toPaint}|{ceiling ~= nil}|{overhead ~= nil}`
 	if theme:GetAttribute(KEY) == key and theme:FindFirstChild(ThemeInsideRules.MODEL) then
 		return -- nothing near the walls moved, nothing new to paint
 	end
@@ -255,6 +314,17 @@ function SpaInside.dress(plot: Model, theme: Model, item: string?)
 			if paint then
 				table.insert(list, { part = part, color = part.Color })
 				part.Color = paint
+			end
+		end
+		if ceiling then
+			local slabs, beams = ceilingOf(plot, pivot, room :: ThemeInsideRules.Box)
+			for _, part in slabs do
+				table.insert(list, { part = part, color = part.Color })
+				part.Color = ceiling.ceiling
+			end
+			for _, part in beams do
+				table.insert(list, { part = part, color = part.Color })
+				part.Color = ceiling.beam
 			end
 		end
 		painted[theme] = list
@@ -314,6 +384,9 @@ function SpaInside.dress(plot: Model, theme: Model, item: string?)
 				part.Parent = model
 			end
 		end
+	end
+	if overhead then
+		hangOverhead(model, pivot, overhead)
 	end
 	model.Parent = theme
 	theme:SetAttribute(KEY, key)

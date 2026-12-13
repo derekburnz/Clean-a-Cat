@@ -18,6 +18,9 @@ Status of every game page item before Derek says go live. Nothing here has a pri
 | Group art (Creampuff Games banner and icon) | Drafts by Model-Agent | `Model-Agent/group-brand-2026-11-30/` | Derek uploads; not part of the game page |
 | Uploads load in the live game | Not yet checked on live | Rule 18 | After promotion: check each image loads on dev, then live |
 
+## Wording rule (issue 3089)
+- [ ] No other game's name, character or look in the title, description, tags, thumbnails or ads (original IP; plain words only).
+
 ## Walk-in spa before launch (Derek's decisions page, 2026-12-06)
 The walk-in spa (issue 1890) ships before launch, so the four Home thumbnails, the detail images and the page video must show the new spa. Once 1890 is on dev, Model-Agent recaptures any picture that shows the old spa front, each passes the image gate again, and the page video (issue 1798) is cut from the new spa.
 

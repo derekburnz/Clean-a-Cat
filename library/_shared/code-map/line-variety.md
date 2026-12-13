@@ -1,0 +1,1 @@
+- Customer variety (lineVariety, issue 3036): `server/Util/LineLooks.luau` (`pick`, `recent`), read in `server/Services/FigureService.luau` (`showQueue`); spec `tests/specs/LineLooks.spec.luau`.

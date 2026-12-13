@@ -17,6 +17,7 @@
 -- Switch starterPet (issue 1090): a fourth card for Midas, the golden pet only this pack gives, tagged "Bonus" and
 -- with no price of his own. The struck total and the saving still come from the three passes only, so they stay true.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TextService = game:GetService("TextService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -47,6 +48,8 @@ local SHORT_SHIFT = 8
 local PET_WIDER = 120 -- design px added to the window's width for Midas's card (starterPet)
 local CLOSE_ROOM = 84 -- design px at the band's right for the X
 local MIN_TAP = 44 -- real px
+local BUY_PAD, BUY_PAD_TIGHT = 30, 14 -- design px each side inside Get pack; tight when the buy row is short of room
+local BUY_GAP = 16 -- design px between the buy row's pieces
 local TICK_SECONDS = 1 -- read each second, in step with the HUD chip (issue 636); the words change once a minute
 
 -- Sizes in design pixels: full, then compact for a short screen (a phone held sideways).
@@ -106,6 +109,7 @@ type Parts = {
 	buyRow: Frame,
 	was: TextLabel,
 	buy: TextButton,
+	buyPad: UIPadding,
 	save: Frame,
 	saveLabel: TextLabel,
 	fine: TextLabel,
@@ -161,6 +165,46 @@ local function screenWidth(scale: number): number
 	local camera = Workspace.CurrentCamera
 	local width = if camera then camera.ViewportSize.X else 1280
 	return width / scale
+end
+
+-- Words drawn at the player's text size, in design px across (textSizeFit; design size while it is off).
+local function drawnWide(text: string, size: number): number
+	return TextService:GetTextSize(text, Kit.drawnSize(size), Kit.FONT, Vector2.new(10000, 1000)).X
+end
+
+-- (textSizeFit, issue 3056) the buy row on one line inside the window: with Largest text on a small phone the struck
+-- total and Get pack ran 39 px past the screen. When the row is short of room, Get pack's padding goes tight first,
+-- then both sets of words give up the same share of their growth (never smaller than their design size).
+local function fitBuyRow(p: Parts, s: Sizes, inner: number, wasText: string, saveText: string)
+	if Kit.textGrow(s.buyText) <= 0 then
+		p.buyPad.PaddingLeft, p.buyPad.PaddingRight = UDim.new(0, BUY_PAD), UDim.new(0, BUY_PAD)
+		return -- the switch is off or the player's text is the normal size: the row as it always was
+	end
+	local wasW = if p.was.Visible then drawnWide(wasText, s.was) else 0
+	local buyW = drawnWide(p.buy.Text, s.buyText)
+	local fixed = 8 -- Get pack's edge, both sides
+	local pieces = 1
+	if p.was.Visible then
+		pieces += 1
+	end
+	if p.save.Visible then
+		pieces += 1
+		fixed += drawnWide(saveText, s.save) + 20 + 6
+	end
+	fixed += (pieces - 1) * BUY_GAP
+	local pad = BUY_PAD
+	if wasW + buyW + fixed + 2 * pad > inner then
+		pad = BUY_PAD_TIGHT
+	end
+	p.buyPad.PaddingLeft, p.buyPad.PaddingRight = UDim.new(0, pad), UDim.new(0, pad)
+	local share = (inner - fixed - 2 * pad) / math.max(wasW + buyW, 1)
+	if share >= 1 then
+		return
+	end
+	if p.was.Visible then
+		p.was.TextSize = Kit.fitWide(wasText, s.was, wasW * share)
+	end
+	p.buy.TextSize = Kit.fitWide(p.buy.Text, s.buyText, buyW * share)
 end
 
 local function clear(holder: Instance)
@@ -389,6 +433,17 @@ local function redraw()
 	p.save.Size = UDim2.fromOffset(0, s.save + 10)
 	p.buyRow.Size = UDim2.new(1, 0, 0, s.buyH + 8)
 
+	fitBuyRow(
+		p,
+		s,
+		inner,
+		if total == nil
+			then ""
+			elseif plain then StarterViewRules.worthText(total)
+			else `{total} Robux`,
+		p.saveLabel.Text
+	)
+
 	p.fine.Visible = s.fine > 0 and not LiveFlags.isOn(TIDY_FLAG)
 	p.fine.TextSize = math.max(s.fine, 14)
 	p.fine.Size = UDim2.new(1, 0, 0, s.fine + 6)
@@ -459,7 +514,7 @@ function StarterWindow.build(root: Instance): Frame
 	buy.AutomaticSize = Enum.AutomaticSize.X
 	buy:SetAttribute("RobuxBuy", true) -- (gamepadSafeBuy, issue 3006) never the gamepad's first pick
 	local buyPad = Instance.new("UIPadding")
-	buyPad.PaddingLeft, buyPad.PaddingRight = UDim.new(0, 30), UDim.new(0, 30)
+	buyPad.PaddingLeft, buyPad.PaddingRight = UDim.new(0, BUY_PAD), UDim.new(0, BUY_PAD)
 	buyPad.Parent = buy
 	buy.Activated:Connect(function()
 		if pack == nil then
@@ -501,6 +556,7 @@ function StarterWindow.build(root: Instance): Frame
 		buyRow = buyRow,
 		was = was,
 		buy = buy,
+		buyPad = buyPad,
 		save = save,
 		saveLabel = saveLabel,
 		fine = fine,

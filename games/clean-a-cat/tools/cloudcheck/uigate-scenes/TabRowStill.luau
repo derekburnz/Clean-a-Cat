@@ -20,7 +20,9 @@ local function band(name)
 				local tabs = piece:FindFirstChild("Tabs")
 				return piece.AbsolutePosition.Y,
 					piece.Parent.Parent.AbsoluteSize.Y,
-					if tabs then tabs.AbsolutePosition.X else -1
+					if tabs then tabs.AbsolutePosition.X else -1,
+					if tabs then tabs.AbsolutePosition.Y else -1,
+					if tabs then tabs.AbsoluteSize.Y else -1
 			end
 		end
 	end
@@ -38,8 +40,22 @@ local function turnOn(name)
 	h.flag(name, true)
 end
 
-local function still(steps)
+-- the open window `name`'s layer (the frame UI.onOpened hands WindowTabs), or nil
+local function layerOf(name)
+	local gui = game:GetService("Players").LocalPlayer:FindFirstChildOfClass("PlayerGui")
+	for _, piece in gui:GetDescendants() do
+		if piece.Name == name and piece:IsA("GuiObject") and piece.Visible and piece:FindFirstChild("Band", true) then
+			return piece
+		end
+	end
+	return nil
+end
+
+local function still(steps, extra)
 	for _, name in { "windowFit", "windowCentre", "windowBig", "tabRowStill", "tabRowWide" } do
+		turnOn(name)
+	end
+	for _, name in extra or {} do
 		turnOn(name)
 	end
 	local seen = {}
@@ -53,18 +69,41 @@ local function still(steps)
 		else
 			h.UI.open(step.open)
 		end
+		if step.popAt then
+			-- (tabRowPop, issue 3004) Studio lays the row a frame or two after the open, while the window still pops
+			-- in (Motion.popIn, 85 % to full size), and not at the same moment each time: lay it again that far in
+			h.UIShim.advance(step.popAt)
+			local layer = layerOf(step.open)
+			if layer then
+				h.UIShim
+					.require("StarterPlayer.StarterPlayerScripts.Client.UI.WindowTabs")
+					.show(step.open, layer)
+			end
+		end
 		h.UIShim.advance(1)
-		local y, height, x = band(step.open or (if step.build then "Build" else "Quests"))
+		local y, height, x, tabsY, tabsH = band(step.open or (if step.build then "Build" else "Quests"))
 		if y == nil or (x < 0 and step.tab == nil and step.build == nil) then
 			return -- this size or state has no such window, or no tab row in its band (hudQuick off)
 		end
 		table.insert(
 			seen,
-			{ what = step.open or step.tab or step.build, y = y, height = height, x = x }
+			{
+				what = step.open or step.tab or step.build,
+				y = y,
+				height = height,
+				x = x,
+				tabsY = tabsY,
+				tabsH = tabsH,
+			}
 		)
 	end
 	for _, s in seen do
-		local moved = math.abs(s.y - seen[1].y) > 0.5 or math.abs(s.x - seen[1].x) > 0.5
+		-- (tabRowPop, issue 3004) the row's 44 px taps too: sized from the band while the window still popped in, each
+		-- open's taps were a different height, and the row, centred in the band, moved 2 to 3 px on a Galaxy A06
+		local moved = math.abs(s.y - seen[1].y) > 0.5
+			or math.abs(s.x - seen[1].x) > 0.5
+			or math.abs(s.tabsY - seen[1].tabsY) > 0.5
+			or math.abs(s.tabsH - seen[1].tabsH) > 0.5
 		local grew = (steps[#steps].tab ~= nil or steps[#steps].build ~= nil)
 			and math.abs(s.height - seen[1].height) > 0.5
 		if moved or grew then
@@ -72,7 +111,15 @@ local function still(steps)
 			for _, t in seen do
 				table.insert(
 					parts,
-					string.format("%s x %.1f y %.1f h %.1f", t.what, t.x, t.y, t.height)
+					string.format(
+						"%s x %.1f y %.1f h %.1f tabs y %.1f h %.1f",
+						t.what,
+						t.x,
+						t.y,
+						t.height,
+						t.tabsY,
+						t.tabsH
+					)
 				)
 			end
 			error("tabRowStill: the tab row moved: " .. table.concat(parts, ", "))
@@ -238,6 +285,19 @@ return {
 			function()
 				h.hud(true)
 				still({ { open = "Settings" }, { open = "Profile" }, { open = "Settings" } })
+			end,
+		},
+		{
+			-- (tabRowPop, issue 3004) the row laid while the window pops in, at a different moment on each open: Studio's
+			-- Galaxy A06 drew the taps 53 then 48 px tall and the row moved 2 to 3 px from Settings to Profile
+			"TabRowStillPop",
+			function()
+				h.hud(true)
+				still({
+					{ open = "Settings", popAt = 0.02 },
+					{ open = "Profile", popAt = 0.08 },
+					{ open = "Settings", popAt = 0.05 },
+				}, { "springUi", "windowTabRow", "tabRowPop" })
 			end,
 		},
 		{

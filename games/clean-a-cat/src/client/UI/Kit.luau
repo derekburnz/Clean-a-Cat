@@ -174,6 +174,21 @@ function Kit.keepText(size: number): number
 	return size / Comfort.textScale()
 end
 
+-- The TextSize for one line of `text` at design size `size` that must keep within `room` design px across (a pill or
+-- a row that cannot grow, issue 3056): the words grow with the player's text size as far as the room holds, never
+-- smaller than `size` draws with the switch off. `size` while textSizeFit is off.
+function Kit.fitWide(text: string, size: number, room: number): number
+	local scale = Comfort.textScale()
+	if scale <= 1 then
+		return size
+	end
+	local wide = TextService:GetTextSize(text, size, Kit.FONT, Vector2.new(10000, 1000)).X
+	if wide <= 0 then
+		return size
+	end
+	return math.max(size, math.min(size * scale, size * room / wide)) / scale
+end
+
 function Kit.outlined(name: string, parent: Instance): TextLabel
 	local label = Instance.new("TextLabel")
 	label.Name = name
@@ -223,6 +238,15 @@ function Kit.chipWidth(rarity: string, room: number?): number
 		return math.max(room, tight)
 	end
 	return full
+end
+
+-- (issue 3028) The rarity pill's tightest width in design px, its words at full size: what Kit.chipWidth packs to
+-- when the room is short. Ask this, not chipWidth(rarity, 0), to know whether a pill fits at all: with textSizeFit
+-- chipWidth returns the room itself (the words shrink into it), so a room of 0 read as a pill that always fits.
+function Kit.chipTightWidth(rarity: string): number
+	local words =
+		math.ceil(TextService:GetTextSize(rarity, CHIP_TEXT, Kit.FONT, Vector2.new(10000, 1000)).X)
+	return words + Kit.textGrow(CHIP_TEXT) + 2 * (CHIP_PAD_TIGHT + CHIP_OUTLINE) + CHIP_SLACK
 end
 
 -- Whether a rarity pill held to `room` must shrink its words (textSizeFit): even its tight width is wider than room.

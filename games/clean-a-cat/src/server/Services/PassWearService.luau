@@ -265,7 +265,13 @@ local function apply(player: Player, pass: CatPassRules.Pass?)
 	drawTheme(player, theme)
 	-- (patternLooks) the worn look's sign skin, for every client to draw on this spa's name signs
 	local sign: string? = nil
-	if LiveFlags.isOn(PatternLookRules.FLAG) and PatternLookRules.sign(theme) ~= nil then
+	local patternSkin = LiveFlags.isOn(PatternLookRules.FLAG)
+		and PatternLookRules.sign(theme) ~= nil
+	-- (frontLooks, issue 3033) the solid wall looks' skins
+	local solidSkin = LiveFlags.isOn(PatternLookRules.FRONT_FLAG)
+		and PatternLookRules.sign(theme) == nil
+		and PatternLookRules.anySign(theme, true) ~= nil
+	if patternSkin or solidSkin then
 		sign = theme
 	end
 	if player:GetAttribute(PatternLookRules.SIGN_ATTRIBUTE) ~= sign then
@@ -453,6 +459,9 @@ function PassWearService.Start()
 			ThemeInsideRules.FLAG,
 			PatternLookRules.FLAG,
 			ThemeOutsideRules.ROOF_FLAG,
+			ThemeInsideRules.CEILING_FLAG, -- (ceilingLooks, issue 3032)
+			ThemeOutsideRules.FRONT_FLAG, -- (frontLooks, issue 3033)
+			ThemeInsideRules.OVERHEAD_FLAG, -- (overheadLooks, issue 3073)
 		}
 	do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)

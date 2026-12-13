@@ -1,0 +1,1 @@
+- Ceiling follows the wall look (ceilingLooks, issue 3032): `shared/ThemeInsideRules.luau` (`CEILINGS`, `ceiling`, `isBeam`), `server/Util/SpaInside.luau` (`ceilingOf`, painted in `dress` with the walls' panels), `server/Services/PassWearService.luau` (redraw on the switch).

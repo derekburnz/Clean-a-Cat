@@ -15,6 +15,16 @@ local SaleRules = {}
 SaleRules.FLAG = "launchSale"
 SaleRules.LABEL = "Launch sale"
 
+-- The sale's end (issue 3062, QA pick in PR 3059): it ends with the Winter Bells event, Mon 2027-01-04 00:00 UTC (Sun
+-- Jan 3, 7 PM Eastern), and is never extended (Derek: "Sale end date set on launch day, never extended"). Behind the
+-- switch saleEnds, off by default: with it on, the cards say the plain date (no countdown, no "hurry") and from
+-- ENDS_AT on no struck price shows, even if the store-setup regular-prices run is late.
+SaleRules.ENDS_FLAG = "saleEnds"
+SaleRules.ENDS_AT = 1799020800 -- os.time() of 2027-01-04 00:00:00 UTC
+SaleRules.ENDS_WORDS = "Sale ends Jan 4"
+SaleRules.ENDS_SHORT = "Ends Jan 4" -- the chip on the big Featured card's picture, under its sale tag
+SaleRules.ENDS_LABEL = "Launch sale, ends Jan 4"
+
 -- Robux, by Passes key. Clean amounts (issue 2689, Derek 2026-12-10: "make golden sponge like 99 robux and 2/3/4x like
 -- 25, 50, 100", "make the other passes better clean amounts like 99 or 199 or 499"). 2x then 3x then 4x Coins is the
 -- ladder (issues 2357, 2368; docs/design/clean-a-cat/features/coin-ladder.md).
@@ -103,16 +113,39 @@ function SaleRules.offWords(was: number?, live: number?): string?
 	return if percent > 0 then `{percent}% off` else nil
 end
 
--- The struck price to show beside `live` (the price Roblox charges), or nil: only with the sale on, a regular price
--- known for `key` and `live` really below it.
+-- True when the sale is on and has not ended: launchSale on and, with saleEnds on, `now` (os.time() when nil, which is
+-- UTC seconds) before ENDS_AT.
+function SaleRules.running(isOn: (flag: string) -> boolean, now: number?): boolean
+	if not isOn(SaleRules.FLAG) then
+		return false
+	end
+	return not isOn(SaleRules.ENDS_FLAG) or (now or os.time()) < SaleRules.ENDS_AT
+end
+
+-- The plain end date for a card on the sale ("Sale ends Jan 4"), or nil when saleEnds is off or the sale is not running.
+function SaleRules.endsWords(isOn: (flag: string) -> boolean, now: number?): string?
+	if isOn(SaleRules.ENDS_FLAG) and SaleRules.running(isOn, now) then
+		return SaleRules.ENDS_WORDS
+	end
+	return nil
+end
+
+-- The sale tag's fallback words: "Launch sale", with its end date when saleEnds is on.
+function SaleRules.labelOf(isOn: (flag: string) -> boolean): string
+	return if isOn(SaleRules.ENDS_FLAG) then SaleRules.ENDS_LABEL else SaleRules.LABEL
+end
+
+-- The struck price to show beside `live` (the price Roblox charges), or nil: only while the sale is running
+-- (SaleRules.running: never after ENDS_AT with saleEnds on), a regular price known for `key` and `live` really below it.
 function SaleRules.was(
 	regular: { [string]: number },
 	key: string,
 	live: number?,
-	isOn: (flag: string) -> boolean
+	isOn: (flag: string) -> boolean,
+	now: number?
 ): number?
 	local full = regular[key]
-	if not isOn(SaleRules.FLAG) or full == nil or live == nil or live >= full then
+	if not SaleRules.running(isOn, now) or full == nil or live == nil or live >= full then
 		return nil
 	end
 	return full

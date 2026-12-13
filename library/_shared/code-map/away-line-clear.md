@@ -1,0 +1,1 @@
+- Goal card clear of the while away line (awayLineClear, issue 3071): `client/UI/HUD/QuestTracker.luau` (`setBelow(y)`, `AWAY_FLAG`; the step down also counts in `reserved()` so the Starter Pack ad moves with it), `client/UI/HUD/init.luau` (redraw passes the away tag's bottom, `AWAY_GAP`), gate scene `tools/cloudcheck/uigate-scenes/AwayLineGoal.luau`.

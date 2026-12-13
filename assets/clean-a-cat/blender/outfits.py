@@ -45,6 +45,7 @@ shown in the window (about a third of a cat). Sizes are in cat studs before the 
 
 import math
 
+import bmesh
 from mathutils import Matrix, Vector
 
 from common import Builder
@@ -83,9 +84,12 @@ def _bow(b, sw, knot_sw, c, k=1.0, lean=0.0):
     b.box(tuple(c + R @ Vector((0, -0.01 * k, 0))), (0.14 * k, 0.15 * k, 0.15 * k), knot_sw, rot=R)
 
 
+BOWTIE_H, SNOWFLAKE_H, CHAIN_H, PEARL_H = 0.17, 0.17, 0.09, 0.15
+
+
 def bow_tie(b):
     """A bubblegum bow tie with a cream knot on a mint collar band, the bow under the chin (-Y)."""
-    _collar(b, "spa_mint")
+    _collar(b, "spa_mint", h=BOWTIE_H)
     _bow(b, "spa_bubblegum", "spa_cream", (0, 0.0, -NECK_R - 0.02), k=0.85)
 
 
@@ -131,18 +135,23 @@ def flower_crown(b):
                  scale=(1.2, 0.4, 0.35), rot=_rz(math.degrees(a)))
 
 
+SCARF_H, SCARF_STRIPE_Y, SCARF_STRIPE_H = 0.26, 0.07, 0.06
+
+
 def scarf(b, cloth="pastel_lilac", stripe="spa_cream", knot_sw="velvet_lilac", tail=("pastel_lilac", "spa_cream")):
     """A knitted lilac scarf: a thick band round the neck with cream stripes, a knot on one side and a tail hanging
     from it with a fringe at the end. The colours are arguments, so the Winter Bells knit scarf shares the shape."""
-    b.ring((0, 0, 0.0), NECK_R, 0.11, 0.26, cloth, segments=12, bevel=False, rot=STAND)
-    for y in (-0.07, 0.07):                                                             # the knitted stripes
-        b.ring((0, y, 0), NECK_R + 0.012, 0.085, 0.06, stripe, segments=12, bevel=False, rot=STAND)
+    b.ring((0, 0, 0.0), NECK_R, 0.11, SCARF_H, cloth, segments=12, bevel=False, rot=STAND)
+    for y in (-SCARF_STRIPE_Y, SCARF_STRIPE_Y):                                         # the knitted stripes
+        b.ring((0, y, 0), NECK_R + 0.0425, 0.085, SCARF_STRIPE_H, stripe, segments=12, bevel=False, rot=STAND)
     knot = Vector((NECK_R - 0.03, -0.03, -0.18))
-    b.box(tuple(knot), (0.22, 0.22, 0.2), knot_sw)                                      # the knot
-    for k, (dy, w) in enumerate(((-0.22, 0.2), (-0.42, 0.2))):                          # the tail, in two lengths
-        b.box(tuple(knot + Vector((0.01 * k, dy, 0.0))), (w, 0.22, 0.14), tail[k])
+    R = _rz(-12)                                    # the knot and tail turned in a little, off the fur's sides
+    b.box(tuple(knot), (0.22, 0.22, 0.2), knot_sw, rot=R)                               # the knot
+    for dy, w, t, sw in ((-0.22, 0.2, 0.14, tail[0]), (-0.42, 0.15, 0.1, tail[1])):  # the tail, narrowing to its end
+        b.box(tuple(knot + R @ Vector((0.0, dy, 0.0))), (w, 0.22, t), sw, rot=R)
     for k in range(4):                                                                  # the fringe, off the end
-        b.box(tuple(knot + Vector((-0.07 + 0.047 * k, -0.57, 0.0))), (0.035, 0.14, 0.12), stripe, bevel=False)
+        b.box(tuple(knot + R @ Vector((-0.07 + 0.047 * k, -0.57, 0.0))), (0.035, 0.14, 0.08), stripe, bevel=False,
+              rot=R)
 
 
 def top_hat(b):
@@ -202,8 +211,11 @@ def elf_hat(b):
 
 def snowflake_collar(b):
     """A sky collar with a big white snowflake charm under the chin: six arms, each with two little branches."""
-    _collar(b, "pastel_sky")
+    _collar(b, "pastel_sky", h=SNOWFLAKE_H)
     c = Vector((0, -NECK_R - 0.06, -0.14))
+    # a sky tab from the band's bottom out to the flake's lowest arm: the flake stands ahead of the band, and only the
+    # pet's chest held it (#3048: turned with NECK_TILT it hung from nothing on its own)
+    b.box((0, (c.y - 0.075) / 2, -NECK_R + 0.01), (0.05, -c.y - 0.075 + 0.01, 0.03), "pastel_sky", bevel=False)
     face = Matrix.Rotation(math.radians(90), 3, "X")
     for k in range(6):
         R = _rz(0) @ Matrix.Rotation(math.radians(60 * k), 3, "Y")
@@ -231,7 +243,7 @@ def cool_cap(b):
 def gold_chain(b):
     """Stylish Pack: a chunky gold chain round the neck, beads on a band, and a big gold star under the chin with a
     pink gem in its middle."""
-    _collar(b, GOLD, r=NECK_R, t=0.05, h=0.09)
+    _collar(b, GOLD, r=NECK_R, t=0.05, h=CHAIN_H)
     for k in range(12):                                                  # the links, one over each joint of the band
         a = math.radians(30 * k)
         b.sphere(((NECK_R - 0.012) * math.cos(a), 0.0, (NECK_R - 0.012) * math.sin(a)), 0.06 + 0.002 * (k % 2), GOLD_LIGHT,
@@ -271,7 +283,7 @@ def tiara(b):
 def pearl_collar(b):
     """Royal Pack: a berry velvet band with a ring of pearls on it and a gold heart drop with a berry gem under the
     chin."""
-    _collar(b, "royal_berry", r=NECK_R, t=0.06, h=0.15)
+    _collar(b, "royal_berry", r=NECK_R, t=0.06, h=PEARL_H)
     for k in range(14):
         a = math.radians(360 / 14 * k + 6)
         rr = NECK_R + 0.012
@@ -489,10 +501,24 @@ PACKS = {"CoolCap": "StylishPack", "GoldChain": "StylishPack", "Tiara": "RoyalPa
          "FairyWings": "DreamyPack", "HeartShades": "DreamyPack", "BellCollar": "DreamyPack"}
 
 
+NECK_TILT = -9                 # degrees: a Neck piece rides up at the front, square to a neck leaning forward (#3048)
+
+
+def _tilt(b, deg):
+    """Turn everything drawn so far about the pivot's X axis by `deg` (positive: front, -Y, down). A pet's chest and
+    body faces are square to its frame, so a collar band or scarf turned off it can never lie level with one of them:
+    square, the bands' fronts met the chest fur's front on 30 of 40 pets (#3048)."""
+    R = Matrix.Rotation(math.radians(deg), 4, "X")
+    bmesh.ops.transform(b.bm, matrix=R, verts=b.bm.verts)
+    b.prims = [(kind, R @ m, sw, extra) for kind, m, sw, extra in b.prims]
+
+
 def build_outfit(name, mat):
-    draw = OUTFITS[name][0]
+    draw, wear = OUTFITS[name][:2]
     b = Builder()
     draw(b)
+    if wear == "Neck":
+        _tilt(b, NECK_TILT)
     return [b.finalize(PREFIX + name, mat)]
 
 

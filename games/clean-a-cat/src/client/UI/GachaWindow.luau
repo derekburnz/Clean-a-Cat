@@ -308,6 +308,7 @@ local function rollCard(roll: GachaViewRules.Roll, s: Sizes, parent: Instance, o
 		local r = picButton("Robux", nil, `{robux} Robux`, s, c, ROBUX_TOP, ROBUX_BOTTOM)
 		r.LayoutOrder = 4
 		r:SetAttribute("Says", `Roll {roll.size} for {robux} Robux`)
+		r:SetAttribute("RobuxBuy", true) -- (gamepadSafeBuy, issue 3006) never the gamepad's first pick
 		r.Activated:Connect(function()
 			if BuyGuard.take(`gachaRobux:{roll.size}`) then
 				fire(robuxListeners, roll.size)

@@ -107,5 +107,86 @@ return function()
 			expect(LineLooks.back(nil, "Tux", 0, 1)).to.equal(nil)
 			expect(LineLooks.back(line, "Tux", 0, 0 / 0)).to.equal(nil)
 		end)
+
+		describe("lineVariety (issue 3036)", function()
+			-- the townsfolk each look number wears, with 8 townsfolk as FigureService has
+			local function folkOf(line: LineLooks.Line): string
+				local out = {}
+				for _, look in line.looks do
+					table.insert(out, tostring(look % 8))
+				end
+				return table.concat(out, ",")
+			end
+
+			it("gives a new line the first looks in turn, as before", function()
+				local line = LineLooks.show(nil, { "Tux", "Smudge", "Marble" }, 8)
+				expect(looksOf(line)).to.equal("0,1,2")
+				expect(line.nextLook).to.equal(3)
+			end)
+
+			it("never repeats a townsfolk in a full line over many serves", function()
+				local kinds = { "Tux", "Smudge", "Marble", "Inky", "Cotton", "Muffin" }
+				local line = LineLooks.show(nil, kinds, 8)
+				for round = 1, 40 do
+					local front = line.kinds[1]
+					line = LineLooks.served(line, front) :: LineLooks.Line
+					local waiting = table.clone(line.kinds)
+					table.insert(waiting, kinds[round % #kinds + 1])
+					line = LineLooks.show(line, waiting, 8)
+					local seen: { [number]: boolean } = {}
+					for _, look in line.looks do
+						expect(seen[look % 8]).to.equal(nil)
+						seen[look % 8] = true
+					end
+				end
+			end)
+
+			it("keeps a served customer's townsfolk off the newcomers while they wait", function()
+				-- six waiting wear 0 to 5; the front is served (0 waits aside), then a newcomer comes
+				local kinds = { "Tux", "Smudge", "Marble", "Inky", "Cotton", "Muffin" }
+				local line = LineLooks.show(nil, kinds, 8)
+				line = LineLooks.served(line, "Tux") :: LineLooks.Line
+				line = LineLooks.show(
+					line,
+					{ "Smudge", "Marble", "Inky", "Cotton", "Muffin", "Tux" },
+					8
+				)
+				expect(folkOf(line)).to.equal("1,2,3,4,5,6")
+				-- two more served (1 and 2 wait aside with 0): the newcomers take 7, then the oldest waiting is let go
+				line = LineLooks.served(line, "Smudge") :: LineLooks.Line
+				line = LineLooks.show(
+					line,
+					{ "Marble", "Inky", "Cotton", "Muffin", "Tux", "Smudge" },
+					8
+				)
+				expect(folkOf(line)).to.equal("2,3,4,5,6,7")
+				line = LineLooks.served(line, "Marble") :: LineLooks.Line
+				line = LineLooks.show(
+					line,
+					{ "Inky", "Cotton", "Muffin", "Tux", "Smudge", "Marble" },
+					8
+				)
+				local last = line.looks[6] % 8
+				expect(last == 0 or last == 1).to.equal(true)
+				expect(#(line.recent :: { number }) <= LineLooks.RECENT).to.equal(true)
+			end)
+
+			it("counts a customer taken from the line as waiting", function()
+				local line = LineLooks.show(nil, { "Tux", "Smudge", "Marble" }, 8)
+				line = LineLooks.left(line, 2) :: LineLooks.Line
+				expect(table.concat(line.recent :: { number }, ",")).to.equal("1")
+				line = LineLooks.show(line, { "Tux", "Marble", "Inky" }, 8)
+				expect(looksOf(line)).to.equal("0,2,3")
+			end)
+
+			it(
+				"settles for a look nobody in the line wears when every townsfolk is in the spa",
+				function()
+					expect(LineLooks.pick(8, 8, { 9, 10, 11, 12 }, { 8, 13, 14, 15 })).to.equal(8)
+					expect(LineLooks.pick(9, 8, { 9, 10, 11, 12 }, { 8, 13, 14, 15 })).to.equal(13)
+					expect(LineLooks.pick(5, 0, {}, nil)).to.equal(5)
+				end
+			)
+		end)
 	end)
 end

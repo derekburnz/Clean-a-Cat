@@ -104,6 +104,54 @@ function ThemeOutsideRules.roof(palette: Palette): Color3
 	return Color3.new(c.R * k, c.G * k, c.B * k)
 end
 
+-- (frontLooks, issue 3033; Derek 2026-12-13: "show the sign outside (style changing also) ... and the decorations for
+-- that changing also") The front's decorations follow the worn wall look too: the awnings' coloured stripes (their
+-- cream stripes stay) and the flower pots by the door take the look's stripe colour (`front`), a shade that stands
+-- out against its walls. The pieces are found by their model's name ending and their own colour (FRONT_PIECES), so
+-- a pot's soil or a bush's leaves never change. The sign's skin is PatternLookRules.FRONT_SIGNS.
+ThemeOutsideRules.FRONT_FLAG = "frontLooks"
+ThemeOutsideRules.FRONT_PIECES = table.freeze({
+	{ tail = "_Outside_Canopy", color = Color3.fromRGB(168, 230, 207) }, -- the awnings' mint stripes and ends
+	{ tail = "_Outside_Decor", color = Color3.fromRGB(196, 122, 88) }, -- the terracotta pots
+}) :: { { tail: string, color: Color3 } }
+ThemeOutsideRules.FRONT_STRIPES = table.freeze({
+	Mint = rgb(118, 196, 168),
+	Peach = rgb(232, 118, 152),
+	Lilac = rgb(148, 121, 190),
+	BubbleWallpaper = rgb(255, 179, 199),
+	CandyStripes = rgb(255, 150, 180),
+	PicnicPlaid = rgb(96, 186, 150),
+	Diamonds = rgb(186, 164, 228),
+	PawPrints = rgb(232, 118, 152),
+	Disco = rgb(255, 107, 129),
+	Royal = rgb(242, 193, 78),
+}) :: { [string]: Color3 }
+
+-- (frontLooks) The stripe colour of the worn look `item`, or nil.
+function ThemeOutsideRules.stripe(item: string?): Color3?
+	if type(item) ~= "string" then
+		return nil
+	end
+	local found: Color3? = ThemeOutsideRules.FRONT_STRIPES[item]
+	return found
+end
+
+-- (frontLooks) Whether a part of colour `color` in a plot model named `name` is a front piece that takes the stripe.
+function ThemeOutsideRules.isFrontPiece(name: string, color: Color3): boolean
+	for _, piece in ThemeOutsideRules.FRONT_PIECES do
+		local c = piece.color
+		if
+			string.sub(name, -#piece.tail) == piece.tail
+			and math.abs(color.R - c.R) < 0.01
+			and math.abs(color.G - c.G) < 0.01
+			and math.abs(color.B - c.B) < 0.01
+		then
+			return true
+		end
+	end
+	return false
+end
+
 -- The outside colours of the worn theme `item`, or nil when it has none (or nothing is worn).
 function ThemeOutsideRules.palette(item: string?): Palette?
 	if type(item) ~= "string" then

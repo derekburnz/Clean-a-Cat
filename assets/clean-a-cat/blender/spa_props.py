@@ -7,7 +7,8 @@
                               child Model, `..._Door_Swing`, pivoted at its hinge on the cat's left side (+X in
                               Blender): turn it about its pivot's up axis by up to 110 degrees to open it.
                               Attachment `CatSeat` on the tray: a walking cat's pivot goes there, facing out of the
-                              front, at ScaleTo(CatScale) (root attribute, 0.7) so its ears stay under the roof.
+                              front, at ScaleTo(CatScale) (root attribute, 0.55; 0.7 in the open Royal) so its
+                              ears stay under the roof.
                               Attachment `Grip` at the handle, 1.95 up, for welding it to a customer's hand (#446:
                               it was 2.66 up and the carrier 2.3 tall, too tall to hang from a hand). 1.36 wide,
                               2.0 long, 1.75 to the roof.
@@ -70,7 +71,11 @@ BOW_TABLE = "CleanACat_Prop_BowTable"
 CAR_W, CAR_L, CAR_H = 1.36, 2.0, 1.75
 TRAY_H = 0.3
 GRIP_H = CAR_H + 0.2    # the middle of the handle's grip, where a hand closes on it
-CAT_SCALE = 0.7    # a walking cat rides at ScaleTo(0.7) so its ears stay under the roof (root attribute CatScale)
+CAT_SCALE = 0.55   # a walking cat rides at ScaleTo(0.55) so its ears and head piece stay under the roof (root
+# attribute CatScale). It was 0.7, and the ears, tufts or head pieces of 55 of the 109 dirty cats went into the roof
+# (issue 3035, Derek 2026-12-13: "the cat crate model clipping a little"); at 0.55 no cat that rides in a roofed carrier
+# touches it (Bathtile and Moonstag would, but special cats ride in the open Royal carrier).
+ROYAL_CAT_SCALE = 0.7   # the Royal carrier has no roof (#486): its special cats keep the old size
 
 
 # The three carriers (#449): one build, a look each. Every look differs in shape as well as colour: the roof's
@@ -206,7 +211,8 @@ def build_carrier(mat):
 def carrier_rbx_extras(name="CleanACat_Prop_Carrier"):
     return {"attachments": [(name, "CatSeat", Matrix.Translation((0.0, 0.06, TRAY_H))),
                             (name, "Grip", Matrix.Translation((0.0, 0.06, GRIP_H)))],
-            "attributes": {"DoorOpenDegrees": {"Float64": 110.0}, "CatScale": {"Float64": CAT_SCALE}}}
+            "attributes": {"DoorOpenDegrees": {"Float64": 110.0},
+                           "CatScale": {"Float64": ROYAL_CAT_SCALE if name.endswith("Royal") else CAT_SCALE}}}
 
 
 BOX = 1.8          # the stray box's outer width and depth
