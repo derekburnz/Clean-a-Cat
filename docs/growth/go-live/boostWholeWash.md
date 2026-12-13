@@ -1,0 +1,1 @@
+- `boostWholeWash` - `boostWholeWash` (issue 2975): needs nothing. Late coin perks (tub looks, Grooming Room, Winter Bells wash coins) boost the whole wash line, so "+30% coins" is true on the recap. Raises late pay about +5 coins a Common cat; turn on in dev, read the dev coin rate a day later, then live on Derek's word.
