@@ -17,6 +17,22 @@ Winter Bells (#2052), bought with bells at the Event Booth, attribute `Event` "C
   CleanACat_Outfit_ElfHat           Head: a tall green hat bending back, a red and white band, a gold bell on the tip
   CleanACat_Outfit_SnowflakeCollar  Neck: a sky collar with a big white snowflake charm under the chin
 
+Pet accessories beyond hats (#2994, Derek 2026-12-13: "add more cat accessories/cosmetics that are not just hats").
+Two new spots on a pet, each with its own Attachment on every pet (pets.py `OutfitFace`, `OutfitBack`), worn on top
+of a head or neck outfit; the game scales a Face or Back piece by the pet's `OutfitScale`:
+  CleanACat_Outfit_RoundSpecs      Face: round gold glasses, no lenses, so the eyes still show
+  CleanACat_Outfit_HeartShades     Face: pink heart sunglasses with berry lenses and a white glint
+  CleanACat_Outfit_SnowGoggles     Face, Winter Bells: white goggles with sky lenses on a red strap
+  CleanACat_Outfit_ExplorerPack    Back: a mint backpack, butter flap and pocket, a rolled caramel mat on top
+  CleanACat_Outfit_FairyWings      Back: two pairs of lilac and sky wings on a pearl bud, pearl veins
+  CleanACat_Outfit_CozyCape        Back, Winter Bells: a red cape over the back and sides, white fur trim, gold star
+  CleanACat_Outfit_Bandana         Chest: a sky bandana knotted under the chin, cream dots on its point
+  CleanACat_Outfit_BellCollar      Chest: a bubblegum collar with a round gold bell under the chin
+Chest pieces fill the outfit slot like a Neck piece, on the pet's `OutfitChest` (the fur's front under the chin).
+A Face piece's pivot is the face's middle at eye height (the eyes' front is FACE_FRONT ahead of it); a Back piece's
+pivot is the middle of the back's top, front -Y, and it ends before the rump (pets.BACK_END) where the star-up
+stars stand. A Back piece takes the place of the pet's own back piece (`_Prop2`), as a Head outfit takes `_Prop`.
+
   Attachment `OutfitSlot`    the pivot: where the game puts the outfit. A Head outfit's pivot sits on the crown,
                              like a bow's `BowSlot`, with its front toward -Y (the model's front, -Z in Roblox).
                              A Neck outfit's pivot is the middle of the neck, the band closing round it.
@@ -268,7 +284,180 @@ def pearl_collar(b):
     b.sphere(tuple(c + Vector((0, -0.07, 0.01))), 0.045, "royal_berry", segments=8, rings=5)
 
 
-# name: (how it is drawn, Head or Neck, paid track, spare)
+# -- Pet accessories beyond hats (#2994): Face and Back spots, two more neck pieces ----------------------------------
+FACE_FRONT = 0.095              # the eyes' front, ahead of the face pivot (pets: eye front 0.09 before cats' fy)
+EYE_X = 0.253                   # each eye's middle across the face (cats eye_dx 0.22 times the head's k 1.15)
+LENS_R = 0.19                   # a lens ring's outer radius: round the eye's white (0.127 by 0.164 half sizes)
+FRAME_Y = -FACE_FRONT - 0.045   # a frame's middle, its back 0.02 clear of the eyes' front
+TEMPLE_X = 0.505                # the head's side (cats head half width 0.5); arms sink 0.015 into it
+FACE_UP = (math.radians(90), "X")
+
+
+def _temples(b, sw, front_x, z=0.03, back=0.24, t=0.04):
+    """The glasses' arms: a hinge from the frame's outer edge to the head's side, then an arm back along the side
+    into the hair over the ear. Their inner faces sink into the head, so they hold the frame on."""
+    for sx in (1, -1):
+        hx = (front_x + TEMPLE_X) / 2
+        b.box((sx * hx, FRAME_Y, z), (TEMPLE_X - front_x + 0.03, 0.05, t + 0.01), sw)
+        b.box((sx * TEMPLE_X, (FRAME_Y + back) / 2, z), (t, back - FRAME_Y, t), sw)
+
+
+def round_specs(b):
+    """Round gold glasses: two thin rings round the eyes, a bridge and two arms. No lenses, so the eyes still show
+    (Cat Cafe's ReadingGlasses, made for a pet's face)."""
+    for sx in (1, -1):
+        b.ring((sx * EYE_X, FRAME_Y, 0), LENS_R, 0.038, 0.045, GOLD, segments=14, bevel=False, rot=FACE_UP)
+    b.box((0, FRAME_Y, 0.06), (2 * (EYE_X - LENS_R) + 0.06, 0.04, 0.035), GOLD)            # the bridge
+    _temples(b, GOLD, EYE_X + LENS_R - 0.01)
+
+
+def _heart(n=12, w=0.2, h=0.19, dy=-0.02):
+    """A heart's outline round its middle, counter-clockwise, point down: the classic heart curve, scaled."""
+    pts = []
+    for k in range(n):
+        t = 2 * math.pi * k / n
+        x = 16 * math.sin(t) ** 3
+        y = 13 * math.cos(t) - 5 * math.cos(2 * t) - 2 * math.cos(3 * t) - math.cos(4 * t)
+        pts.append((x / 16 * w, y / 16 * h + dy))
+    return list(reversed(pts)) if _area(pts) < 0 else pts
+
+
+def _area(pts):
+    return sum(x0 * y1 - x1 * y0 for (x0, y0), (x1, y1) in zip(pts, pts[1:] + pts[:1])) / 2
+
+
+def heart_shades(b):
+    """Pink heart sunglasses: a bubblegum heart frame, a berry lens a step in front of it with a white glint in its
+    top corner, a bridge and two arms."""
+    for sx in (1, -1):
+        b.prism((sx * EYE_X, FRAME_Y, 0.0), _heart(w=0.215, h=0.205), 0.04, "spa_bubblegum", rot=FACE_UP)
+        b.prism((sx * EYE_X, FRAME_Y - 0.03, 0.0), _heart(n=10, w=0.15, h=0.14, dy=0.0), 0.03, "royal_berry",
+                rot=FACE_UP)
+        b.sphere((sx * EYE_X - 0.07, FRAME_Y - 0.05, 0.075), 0.03, "offwhite", segments=6, rings=4,
+                 scale=(1, 0.5, 1))
+    b.box((0, FRAME_Y, 0.06), (2 * (EYE_X - 0.2) + 0.08, 0.04, 0.04), "spa_bubblegum")
+    _temples(b, "spa_bubblegum", EYE_X + 0.2)
+
+
+def snow_goggles(b):
+    """Winter Bells: snow goggles: two white frames round sky lenses joined by a bridge, a white glint on each lens,
+    and a red strap back along the head's sides."""
+    for sx in (1, -1):
+        b.cyl((sx * EYE_X, FRAME_Y, 0), 0.205, 0.05, "offwhite", segments=14, rot=FACE_UP)
+        b.cyl((sx * EYE_X, FRAME_Y - 0.035, 0), 0.155, 0.03, "pastel_sky", segments=14, rot=FACE_UP, bevel=False)
+        b.sphere((sx * EYE_X - 0.06, FRAME_Y - 0.055, 0.06), 0.032, "offwhite", segments=6, rings=4,
+                 scale=(1, 0.45, 1))
+    b.box((0, FRAME_Y, 0.0), (2 * (EYE_X - 0.205) + 0.06, 0.05, 0.08), "offwhite")
+    _temples(b, RED, EYE_X + 0.19, z=0.0, t=0.07)
+
+
+# Chest pieces (#2994) hang on the chest's front under the chin (the pet's OutfitChest: the neck's height, the fur's
+# front, which a fluffy coat's ruff puts 0.1 further out). Their backs sink CHEST_SINK into the fur; the collar ring
+# goes round the neck CHEST_NECK behind, mostly hidden in the head and body, as every collar's is.
+CHEST_SINK, CHEST_NECK = 0.02, 0.13
+
+
+def _chest_band(b, sw, z=-0.15, w=0.44):
+    """The collar where it shows: a strip across the chest's top under the chin, its back in the fur, and the ring
+    round the neck behind it."""
+    b.ring((0, CHEST_NECK, 0), NECK_R, 0.06, 0.12, sw, segments=12, bevel=False, rot=STAND)
+    b.box((0, 0.025, z), (w, 0.1, 0.09), sw)
+
+
+def bandana(b):
+    """A sky bandana: its band across the chest under the chin, a knot in the middle and the point hanging down the
+    chest, three cream dots on it (each its own depth, so no two faces share a plane)."""
+    _chest_band(b, "pastel_sky", w=0.56)
+    front = -CHEST_SINK - 0.026                                 # the point's middle: its back 0.02 into the fur
+    tri = [(-0.3, 0.12), (0.0, -0.26), (0.3, 0.12)]             # round its middle, a third of the way down
+    b.prism((0, front, -0.3), tri, 0.05, "pastel_sky", rot=FACE_UP)
+    b.box((0, -0.06, -0.17), (0.11, 0.09, 0.1), "spa_sky")                               # the knot
+    for k, (x, z) in enumerate(((-0.12, -0.26), (0.12, -0.26), (0.0, -0.42))):
+        b.cyl((x, front - 0.03 - 0.002 * k, z), 0.04, 0.02, "spa_cream", segments=8, rot=FACE_UP, bevel=False)
+
+
+def bell_collar(b):
+    """A bubblegum collar with a round gold bell under the chin: a loop, a band round the bell's middle and a dark
+    slot at its bottom."""
+    _chest_band(b, "spa_bubblegum", w=0.4)
+    c = Vector((0, -0.13, -0.33))
+    b.box(tuple(c + Vector((0, 0.05, 0.15))), (0.05, 0.12, 0.1), GOLD, bevel=False)          # the loop to the band
+    b.sphere(tuple(c), 0.135, GOLD, segments=10, rings=6)
+    b.ring(tuple(c + Vector((0, 0, 0.015))), 0.137, 0.025, 0.035, GOLD_LIGHT, segments=12, bevel=False)
+    b.box(tuple(c + Vector((0, -0.11, -0.06))), (0.12, 0.035, 0.03), "nose_dark", bevel=False)  # the slot
+
+
+# Back pieces stand on the back's top (z 0) from just behind the head (y -0.22) to BACK_END (y 0.28); the body is
+# 0.78 wide (x +-0.39) and 0.58 deep under the pivot.
+BACK_X, BACK_FRONT, BACK_END = 0.39, -0.2, 0.26
+
+
+def explorer_pack(b):
+    """A mint backpack: its body sunk a little into the back, a butter flap over the top and down its back with a
+    gold buckle, a butter pocket, a rolled caramel mat strapped on top and two straps round the chest."""
+    b.box((0, 0.0, 0.14), (0.4, 0.34, 0.34), "spa_mint")
+    b.box((0, 0.005, 0.32), (0.47, 0.37, 0.05), "pastel_butter")                          # the flap's top
+    b.box((0, 0.18, 0.24), (0.47, 0.05, 0.17), "pastel_butter")                           # and down the back
+    b.box((0, 0.215, 0.2), (0.08, 0.03, 0.07), GOLD, bevel=False)                         # its buckle
+    for sx in (1, -1):                                                                     # side pockets
+        b.box((sx * 0.215, 0.02, 0.1), (0.05, 0.2, 0.16), "pastel_butter")
+    b.cyl((0, -0.02, 0.42), 0.075, 0.52, "caramel_wood", segments=10, rot=(math.radians(90), "Y"))
+    for sx in (1, -1):
+        b.box((sx * 0.12, -0.02, 0.42), (0.035, 0.17, 0.17), "fur_ink", bevel=False)       # its ties
+        b.box((sx * 0.12, BACK_FRONT + 0.02, 0.03), (0.075, 0.075, 0.12), "spa_sky")       # a strap's top
+        b.box((sx * (BACK_X + 0.025), BACK_FRONT + 0.02, -0.17), (0.05, 0.05, 0.4), "spa_sky", bevel=False)
+        b.box((sx * (BACK_X - 0.11), BACK_FRONT + 0.02, 0.06), (0.3, 0.062, 0.07), "spa_sky", bevel=False)
+
+
+def _wing(b, sx, at, w, h, rise, lean, sw, inner_sw):
+    """One flat wing rooted at `at` on side sx: a teardrop, narrow at the root and round at its tip, out along the
+    side and up by `rise` degrees, its face leaned back by `lean`; a paler inner plate a step behind it and a pearl
+    vein from the root along its middle."""
+    pts = []
+    for i in range(10):
+        t = 2 * math.pi * i / 10
+        x = 0.5 * w * math.cos(t)
+        y = 0.5 * h * math.sin(t) * (0.35 + 0.65 * (0.5 + 0.5 * math.cos(t)))     # narrow at the root (-x)
+        pts.append((sx * x, y))
+    if sx < 0:
+        pts.reverse()
+    R = Matrix.Rotation(math.radians(-lean), 3, "X") @ _ry(-sx * rise) @ Matrix.Rotation(math.pi / 2, 3, "X")
+    at = Vector(at)
+    mid = at + R @ Vector((sx * 0.5 * w, 0, 0))
+    b.prism(tuple(mid), pts, 0.03, sw, rot=R)
+    inner = [(x * 0.7, y * 0.6) for x, y in pts]
+    b.prism(tuple(mid + R @ Vector((sx * 0.04 * w, 0, -0.022))), inner, 0.02, inner_sw, rot=R)
+    b.box(tuple(at + R @ Vector((sx * 0.4 * w, 0, -0.035))), (0.7 * w, 0.025, 0.018), "pearl", bevel=False, rot=R)
+
+
+def fairy_wings(b):
+    """Two pairs of fairy wings on a pearl bud between the shoulders: big lilac wings up and out, small sky wings
+    out and a little lower, each with a paler inner plate and a pearl vein. Thin flat plates, so they read from the
+    side as wings and never as a backpack."""
+    b.sphere((0, -0.04, 0.03), 0.09, "pearl", segments=8, rings=5, scale=(1.3, 1.0, 0.8))
+    for sx in (1, -1):
+        _wing(b, sx, (sx * 0.06, -0.04, 0.07), 0.82, 0.46, 38, 12, "pastel_lilac", "pearl")
+        _wing(b, sx, (sx * 0.06, 0.0, 0.04), 0.56, 0.3, 10, 20, "pastel_sky", "spa_cream")
+
+
+def cozy_cape(b):
+    """Winter Bells: a red cape laid over the back and down both sides, white fur along its hem and a fur ruff over
+    the shoulders behind the head, two gold buttons on the ruff and a gold star in the middle of the back. It stands
+    clear of the widest coat (a fluffy ruff 0.485 out, sparkles 0.075 up), so on a smooth coat it hangs a little
+    away from the sides, as a cape does."""
+    top, drop, side = 0.06, 0.26, 0.515
+    b.box((0, 0.025, top), (2 * side + 0.02, BACK_END - BACK_FRONT + 0.01, 0.08), RED)       # over the back
+    for sx in (1, -1):
+        b.box((sx * side, 0.03, top - drop / 2), (0.05, BACK_END - BACK_FRONT, drop), RED)
+        b.box((sx * (side + 0.005), 0.03, top - drop - 0.01), (0.08, BACK_END - BACK_FRONT + 0.04, 0.07), WHITE)
+    b.box((0, BACK_END + 0.025, top), (2 * side + 0.06, 0.08, 0.1), WHITE)                  # the hem at the back
+    b.cyl((0, BACK_FRONT + 0.03, top + 0.03), 0.075, 2 * side + 0.09, WHITE, segments=10,
+          rot=(math.radians(90), "Y"))                                                     # the ruff
+    for sx in (1, -1):
+        b.sphere((sx * 0.3, BACK_FRONT - 0.035, top + 0.05), 0.045, GOLD, segments=8, rings=5)
+    b.star((0, 0.05, top + 0.035), 0.11, 0.05, 0.03, GOLD)
+
+# name: (how it is drawn, Head, Neck, Face or Back, paid track, the event it is bought in)
 OUTFITS = {
     "BowTie": (bow_tie, "Neck", False, None),
     "SailorHat": (sailor_hat, "Head", False, None),
@@ -285,9 +474,19 @@ OUTFITS = {
     "GoldChain": (gold_chain, "Neck", False, None),
     "Tiara": (tiara, "Head", False, None),
     "PearlCollar": (pearl_collar, "Neck", False, None),
+    "RoundSpecs": (round_specs, "Face", False, None),
+    "HeartShades": (heart_shades, "Face", False, None),
+    "SnowGoggles": (snow_goggles, "Face", False, "Christmas"),
+    "ExplorerPack": (explorer_pack, "Back", False, None),
+    "FairyWings": (fairy_wings, "Back", False, None),
+    "CozyCape": (cozy_cape, "Back", False, "Christmas"),
+    "Bandana": (bandana, "Chest", False, None),
+    "BellCollar": (bell_collar, "Chest", False, None),
 }
 # the looks packs (#2361): outfit -> the pack (a game pass key) it comes in, an attribute `Pack` on the model
-PACKS = {"CoolCap": "StylishPack", "GoldChain": "StylishPack", "Tiara": "RoyalPack", "PearlCollar": "RoyalPack"}
+PACKS = {"CoolCap": "StylishPack", "GoldChain": "StylishPack", "Tiara": "RoyalPack", "PearlCollar": "RoyalPack",
+         "ExplorerPack": "AdventurePack", "Bandana": "AdventurePack", "RoundSpecs": "AdventurePack",
+         "FairyWings": "DreamyPack", "HeartShades": "DreamyPack", "BellCollar": "DreamyPack"}
 
 
 def build_outfit(name, mat):
