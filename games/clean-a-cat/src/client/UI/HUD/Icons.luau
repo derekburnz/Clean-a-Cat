@@ -235,6 +235,11 @@ Icons.IMAGES = {
 	OutfitGoldChain = "rbxassetid://131660449949339",
 	OutfitTiara = "rbxassetid://99999987178310",
 	OutfitPearlCollar = "rbxassetid://135095688036331",
+	-- (patternLooks, issue 2997) the pattern wallpaper rolls, group uploads of 2026-12-13
+	ThemeCandyStripes = "rbxassetid://123833932128850",
+	ThemePicnicPlaid = "rbxassetid://104528492785580",
+	ThemeDiamonds = "rbxassetid://75586565597558",
+	ThemePawPrints = "rbxassetid://82207800602575",
 	-- (petAccessories, issue 2996) the accessory pictures, group uploads of 2026-12-13 (Review-QA run 49064649550);
 	-- Snow goggles' and the Cozy cape's Winter Bells tiles use their own pictures (the cape's third drawing, PR 3022).
 	OutfitBandana = "rbxassetid://120469347870920",
