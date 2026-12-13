@@ -1,0 +1,1 @@
+- Roof follows the wall look (roofLooks, issue 2998): `shared/ThemeOutsideRules.luau` (`roof`, `ROOF_SHADE`), `server/Util/SpaOutside.luau` (`dress` with `roofToo`: `_Roof` panels the roof colour, wedges the walls' colour), `server/Services/PassWearService.luau` (`PassThemeRoof`).

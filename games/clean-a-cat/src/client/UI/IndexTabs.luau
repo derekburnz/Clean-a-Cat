@@ -268,6 +268,9 @@ local function looks(): { IndexTabRules.Cosmetic }
 			if PassWearRules.isBuilt(kind, id) then
 				continue -- (wallLooks, issue 2578) a build's wall look: the Build window has it, not a collection
 			end
+			if PassWearRules.isPattern(kind, id) then
+				continue -- (patternLooks, issue 2997) a coin look: the Looks window sells it, not a collection
+			end
 			local shop = ChristmasRules.itemOf(id)
 			local christmas = PassWearRules.isChristmas(kind, id)
 			local pack = if PassWearRules.isPack(kind, id)

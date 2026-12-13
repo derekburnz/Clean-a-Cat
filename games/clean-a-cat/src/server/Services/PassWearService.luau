@@ -149,6 +149,7 @@ local function drawTheme(player: Player, item: string?)
 	local standing = themes[player]
 	local outside = LiveFlags.isOn(ThemeOutsideRules.FLAG)
 	local inside = LiveFlags.isOn(ThemeInsideRules.FLAG)
+	local roof = outside and LiveFlags.isOn(ThemeOutsideRules.ROOF_FLAG) -- (roofLooks, issue 2998)
 	if
 		standing
 		and standing.Parent == plot
@@ -156,11 +157,12 @@ local function drawTheme(player: Player, item: string?)
 		and standing:GetAttribute("PassThemeModel") == model
 		and standing:GetAttribute("PassThemeOutside") == outside
 		and standing:GetAttribute("PassThemeInside") == inside
+		and standing:GetAttribute("PassThemeRoof") == roof
 	then
 		-- the same theme already stands in this plot; (insideLooks) step round a new build or shelf if one came,
 		-- (issue 2824) and paint a tier's pieces that came back into the plot
 		if outside then
-			SpaOutside.dress(plot, standing, item, inside)
+			SpaOutside.dress(plot, standing, item, inside, roof)
 		end
 		if inside then
 			SpaInside.dress(plot, standing, item)
@@ -215,6 +217,7 @@ local function drawTheme(player: Player, item: string?)
 	clone:SetAttribute("PassThemeModel", model)
 	clone:SetAttribute("PassThemeOutside", outside)
 	clone:SetAttribute("PassThemeInside", inside)
+	clone:SetAttribute("PassThemeRoof", roof)
 	for _, part in clone:GetDescendants() do
 		if part:IsA("BasePart") then
 			local base = part :: BasePart
@@ -229,7 +232,7 @@ local function drawTheme(player: Player, item: string?)
 	themes[player] = clone
 	-- (switch outsideLooks, issue 2798) a wall look dresses the spa's outside too: skins in the theme, trim recoloured
 	if outside then
-		SpaOutside.dress(plot, clone, item, inside)
+		SpaOutside.dress(plot, clone, item, inside, roof)
 	end
 	-- (switch insideLooks, issue 2816) and reads inside too: inside wall colour, wreaths, lights or snow
 	if inside then
@@ -442,6 +445,7 @@ function PassWearService.Start()
 			ThemeOutsideRules.FLAG,
 			ThemeInsideRules.FLAG,
 			PatternLookRules.FLAG,
+			ThemeOutsideRules.ROOF_FLAG,
 		}
 	do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)

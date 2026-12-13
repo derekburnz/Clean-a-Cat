@@ -8,12 +8,16 @@
 --     skins on the shell's outer faces, so the inside walls stay as they are;
 --   * the window trim and the strips (rails, cornice) take its accent (`accent`); the panels on the walls (the
 --     wainscot band, corner posts, parapet) the walls' colour (issue 2824, `paint`).
+--   * (roofLooks, issue 2998; page video reshoot: "roof colour changes along with the walls") the roof's panels and
+--     ridge take a deeper shade of the walls' colour (`roof`), and its gable ends the walls' colour.
 -- Looks that are things, not a finish (the Winter Bells decorations, the lit tree, the advent star), have no palette:
 -- the outside stays as it is. Pure: boxes are in the plot's pivot frame, the front of the plot is -Z. Server
 -- (server/Util/SpaOutside.luau, called by PassWearService).
 local ThemeOutsideRules = {}
 
 ThemeOutsideRules.FLAG = "outsideLooks"
+ThemeOutsideRules.ROOF_FLAG = "roofLooks" -- (issue 2998)
+ThemeOutsideRules.ROOF_SHADE = 0.82 -- the roof is the walls' colour times this: the same look, a step deeper
 ThemeOutsideRules.SKINS = "PassThemeOutside" -- the skins' model, inside the theme model so they come and go with it
 ThemeOutsideRules.SKIN = 0.04 -- a skin's thickness: thinner than any facade piece that sits on the wall
 ThemeOutsideRules.NEAR = 0.6 -- a wall part's outer face this close to the shell's outer box is a shell wall
@@ -91,6 +95,14 @@ ThemeOutsideRules.PALETTES = table.freeze({
 		accent = rgb(242, 193, 78),
 	}),
 }) :: { [string]: Palette }
+
+-- (roofLooks, issue 2998) The roof panels' colour for `palette`: its walls' colour a step deeper, so the roof still
+-- reads as a roof over walls of the same look.
+function ThemeOutsideRules.roof(palette: Palette): Color3
+	local c = palette.front
+	local k = ThemeOutsideRules.ROOF_SHADE
+	return Color3.new(c.R * k, c.G * k, c.B * k)
+end
 
 -- The outside colours of the worn theme `item`, or nil when it has none (or nothing is worn).
 function ThemeOutsideRules.palette(item: string?): Palette?
