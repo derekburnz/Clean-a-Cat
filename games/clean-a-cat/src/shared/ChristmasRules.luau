@@ -324,7 +324,10 @@ function ChristmasRules.keepOwned(owned: { string }, raw: unknown): { string }
 	return SaveKeep.keepIds(owned, raw, known)
 end
 
-function ChristmasRules.keepSources(sources: { [string]: Source }, raw: unknown): { [string]: Source }
+function ChristmasRules.keepSources(
+	sources: { [string]: Source },
+	raw: unknown
+): { [string]: Source }
 	return SaveKeep.putBack(sources, raw, function(id: string, source: unknown): boolean
 		return id ~= "" and type(source) == "string" and not known(id)
 	end)

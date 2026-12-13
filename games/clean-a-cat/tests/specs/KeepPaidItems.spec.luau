@@ -22,17 +22,24 @@ return function()
 	end)
 
 	describe("SaveKeep.keepIds", function()
-		it("adds the unknown text ids once each, after the checked ones, and leaves the checked list alone", function()
-			local checked = { "A" }
-			local out = SaveKeep.keepIds(checked, { "A", "Future", 5, "", "Future", "Later" }, function(id)
-				return id == "A"
-			end)
-			expect(out).to.deepEqual({ "A", "Future", "Later" })
-			expect(#checked).to.equal(1)
-			expect(SaveKeep.keepIds(checked, "broken", function()
-				return false
-			end)).to.deepEqual({ "A" })
-		end)
+		it(
+			"adds the unknown text ids once each, after the checked ones, and leaves the checked list alone",
+			function()
+				local checked = { "A" }
+				local out = SaveKeep.keepIds(
+					checked,
+					{ "A", "Future", 5, "", "Future", "Later" },
+					function(id)
+						return id == "A"
+					end
+				)
+				expect(out).to.deepEqual({ "A", "Future", "Later" })
+				expect(#checked).to.equal(1)
+				expect(SaveKeep.keepIds(checked, "broken", function()
+					return false
+				end)).to.deepEqual({ "A" })
+			end
+		)
 
 		it("keeps at most MAX_PARKED strangers", function()
 			local raw = {}
@@ -54,7 +61,8 @@ return function()
 		end)
 
 		it("keeps it on a repeat grant too, and still says it was not new", function()
-			local packs, isNew = LooksPackRules.add({ "StylishPack", "FuturePack" }, "StylishPack", true)
+			local packs, isNew =
+				LooksPackRules.add({ "StylishPack", "FuturePack" }, "StylishPack", true)
 			expect(isNew).to.equal(false)
 			expect(packs).to.deepEqual({ "StylishPack", "FuturePack" })
 		end)
@@ -101,30 +109,40 @@ return function()
 		end)
 
 		it("reads only known items, so the stranger counts for nothing here", function()
-			local save: { [string]: any } = { bellsItems = { "FutureHat" }, bellsSource = { FutureHat = "bells" } }
+			local save: { [string]: any } =
+				{ bellsItems = { "FutureHat" }, bellsSource = { FutureHat = "bells" } }
 			give(save, known, "bells")
 			expect(ChristmasRules.cleanOwned(save.bellsItems)).to.deepEqual({ known })
 			expect(ChristmasRules.cleanSources(save.bellsSource).FutureHat).to.equal(nil)
 		end)
 
-		it("keeps a source with a word this server does not know only for an item it does not know", function()
-			local sources = ChristmasRules.keepSources({}, { FutureHat = "futureWord", [known] = "futureWord", X = 5 })
-			expect(sources.FutureHat).to.equal("futureWord")
-			expect(sources[known]).to.equal(nil)
-			expect(sources.X).to.equal(nil)
-		end)
+		it(
+			"keeps a source with a word this server does not know only for an item it does not know",
+			function()
+				local sources = ChristmasRules.keepSources(
+					{},
+					{ FutureHat = "futureWord", [known] = "futureWord", X = 5 }
+				)
+				expect(sources.FutureHat).to.equal("futureWord")
+				expect(sources[known]).to.equal(nil)
+				expect(sources.X).to.equal(nil)
+			end
+		)
 	end)
 
 	describe("supplies (SupplyService first read)", function()
 		local item = SupplyRules.ITEMS[1]
 
-		it("keeps a supply this server does not know, with its count, beside the known ones", function()
-			local clean = SupplyRules.clean({ [item] = 3, FutureSoap = 4, Junk = "x" }, true)
-			expect(clean[item]).to.equal(3)
-			expect(clean.FutureSoap).to.equal(4)
-			expect(clean.Junk).to.equal(nil)
-			expect(SupplyRules.text(clean)).to.equal(SupplyRules.text({ [item] = 3 }))
-		end)
+		it(
+			"keeps a supply this server does not know, with its count, beside the known ones",
+			function()
+				local clean = SupplyRules.clean({ [item] = 3, FutureSoap = 4, Junk = "x" }, true)
+				expect(clean[item]).to.equal(3)
+				expect(clean.FutureSoap).to.equal(4)
+				expect(clean.Junk).to.equal(nil)
+				expect(SupplyRules.text(clean)).to.equal(SupplyRules.text({ [item] = 3 }))
+			end
+		)
 
 		it("drops it with the switch off, as before", function()
 			expect(SupplyRules.clean({ FutureSoap = 4 }).FutureSoap).to.equal(nil)

@@ -159,12 +159,18 @@ end
 -- (issue 2963) `checked` (the ids this server knows, cleaned) with the text ids of the list `raw` that `isKnown` does
 -- not know put back at the end, in their order and once each: a new list, `checked` itself is not changed. Anything
 -- else in `raw` (not text, empty, a known id) is left to `checked`. At most MAX_PARKED strangers are kept.
-function SaveKeep.keepIds(checked: { string }, raw: unknown, isKnown: (id: string) -> boolean): { string }
+function SaveKeep.keepIds(
+	checked: { string },
+	raw: unknown,
+	isKnown: (id: string) -> boolean
+): { string }
 	local out = table.clone(checked)
 	local kept = 0
-	for _, value in SaveKeep.strangersIn(raw, function(value: unknown): boolean
-		return type(value) == "string" and value ~= "" and not isKnown(value :: string)
-	end) do
+	for _, value in
+		SaveKeep.strangersIn(raw, function(value: unknown): boolean
+			return type(value) == "string" and value ~= "" and not isKnown(value :: string)
+		end)
+	do
 		if kept < SaveKeep.MAX_PARKED and not table.find(out, value :: string) then
 			table.insert(out, value :: string)
 			kept += 1

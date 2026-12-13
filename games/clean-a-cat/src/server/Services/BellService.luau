@@ -183,7 +183,9 @@ local function give(
 	local keep = LiveFlags.isOn(SaveKeep.PAID_FLAG)
 	local sources = ChristmasRules.cleanSources(save.bellsSource)
 	sources[entry.id] = ChristmasRules.upgraded(sources, entry.id, had, source)
-	save.bellsSource = if keep then ChristmasRules.keepSources(sources, save.bellsSource) else sources
+	save.bellsSource = if keep
+		then ChristmasRules.keepSources(sources, save.bellsSource)
+		else sources
 	if not had then
 		table.insert(owned, entry.id)
 		save.bellsItems = if keep then ChristmasRules.keepOwned(owned, save.bellsItems) else owned
