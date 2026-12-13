@@ -256,11 +256,10 @@ local function apply(player: Player, pass: CatPassRules.Pass?)
 	end
 	drawTheme(player, theme)
 	-- (patternLooks) the worn look's sign skin, for every client to draw on this spa's name signs
-	local sign: string? = if theme ~= nil
-			and LiveFlags.isOn(PatternLookRules.FLAG)
-			and PatternLookRules.sign(theme) ~= nil
-		then theme
-		else nil
+	local sign: string? = nil
+	if LiveFlags.isOn(PatternLookRules.FLAG) and PatternLookRules.sign(theme) ~= nil then
+		sign = theme
+	end
 	if player:GetAttribute(PatternLookRules.SIGN_ATTRIBUTE) ~= sign then
 		player:SetAttribute(PatternLookRules.SIGN_ATTRIBUTE, sign)
 	end
