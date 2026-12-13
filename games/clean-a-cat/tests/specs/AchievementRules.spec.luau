@@ -154,6 +154,18 @@ return function()
 			expect(#AchievementRules.cleanRows(nil)).to.equal(0)
 		end)
 
+		it(
+			"keeps the crate kind the server named, so a gold crate shows before the claim (issue 2961)",
+			function()
+				local rows = AchievementRules.cleanRows({
+					{ key = "wash", tier = 10, crate = true, crateKind = "gold" },
+					{ key = "wash", tier = 9, crate = true, crateKind = 5 },
+				})
+				expect(rows[1].crateKind).to.equal("gold")
+				expect(rows[2].crateKind).to.equal(nil)
+			end
+		)
+
 		it("writes short numbers", function()
 			expect(AchievementRules.short(950)).to.equal("950")
 			expect(AchievementRules.short(1000)).to.equal("1k")

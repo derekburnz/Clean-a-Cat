@@ -1,0 +1,1 @@
+- `pickOneEarly` (issue 2948): needs pick. Stops repeated picks from giving every waiting customer the early bonus and heart star. Server only, no save field. Live with the next batch.

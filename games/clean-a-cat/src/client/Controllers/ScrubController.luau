@@ -1382,7 +1382,15 @@ end
 
 -- (starterSlow) Bubble Soap brings the scrub, the lather and the turns back to today's pace. A field, not a local:
 -- turnSide is written above ownsUpgrade, and this file is near Luau's 200 locals.
+-- (switch spongePassSoap, issue 2955) the Golden Sponge pass is the best sponge there is, so it lifts the slow
+-- scrub, lather and turns as Bubble Soap does.
 function ScrubController.ownsSoap(): boolean
+	if LiveFlags.isOn("spongePassSoap") then
+		local Passes = require(Shared:WaitForChild("Passes")) -- here, not at the top: this file is near 200 locals
+		if Players.LocalPlayer:GetAttribute(Passes.ATTRIBUTE_PREFIX .. "GoldenSponge") == true then
+			return true
+		end
+	end
 	return ownsUpgrade(WashPace.SOAP)
 end
 

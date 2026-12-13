@@ -1,0 +1,1 @@
+- `saveSeenStamp` (issue 2952): needs nothing. Stops away pay (helperAway, window tips) from paying the whole last session again after a save takeover or crash. Server only, no new field. Live with the next batch after a dev rejoin check.

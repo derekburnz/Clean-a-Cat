@@ -1,0 +1,1 @@
+- `goPlayGift` (issue 2960): needs goalPath and playGifts. First session change: live after Derek taps Go on Open a play gift on dev.

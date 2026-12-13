@@ -361,15 +361,22 @@ function BellService.Start()
 	-- the event opens and closes on the clock, so the attribute and the players' counts follow it
 	task.spawn(function()
 		local was: boolean? = nil
+		local wasDay: number? = nil
 		while true do
 			local now = running()
-			if now ~= was then
+			-- (switch bellsNewDay, issue 2959) a new UTC day also redraws everyone's gift mark and day bar, so a
+			-- player online across midnight UTC (7 PM ET) sees today's gift ready without waiting for an earn
+			local today = if LiveFlags.isOn("bellsNewDay")
+				then ChristmasRules.dayOf(ChristmasRules.now())
+				else nil
+			if now ~= was or (today ~= nil and wasDay ~= nil and today ~= wasDay) then
 				was = now
 				Workspace:SetAttribute(ChristmasRules.ON_ATTRIBUTE, now)
 				for _, player in Players:GetPlayers() do
 					show(player)
 				end
 			end
+			wasDay = today
 			task.wait(TICK_SECONDS)
 		end
 	end)

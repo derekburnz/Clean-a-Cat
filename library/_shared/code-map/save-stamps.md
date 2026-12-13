@@ -1,0 +1,1 @@
+- Save time stamps (createdStamp, saveSeenStamp; issues 2951, 2952): `shared/SaveStampRules.luau` (createdAt for a save at 0), stamped in `server/Services/DataService.luau` load (createdAt from ProfileStore's first session time, lastSeen on every save write while held).

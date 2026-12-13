@@ -23,7 +23,7 @@ ChristmasRules.BOOTH_FLAG = "eventBooth"
 -- 2026-12-12 15:00 UTC (issue 2261); the Roblox event listing stays on Saturday.
 ChristmasRules.START = 1796860800
 ChristmasRules.FINISH = 1799020800 -- Mon 2027-01-04 00:00 UTC
-ChristmasRules.FINISH_TEXT = "Ends Jan 4"
+ChristmasRules.FINISH_TEXT = "Ends Jan 3" -- (issue 2962) FINISH is Jan 4 00:00 UTC: Jan 3, 7 PM ET in the US
 -- Dev test clock (issue 2226): the Workspace attribute holds seconds added to the clock. Honoured only in Studio or
 -- on the dev experience, never on live. Set on the server (command bar in Studio, or the dev place file), never
 -- by a client, so no remote is involved.

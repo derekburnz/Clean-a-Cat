@@ -21,6 +21,7 @@
 -- Pure, so tests/specs/HotelRules.spec.luau covers it; HotelService and StationService use it.
 local CatRules = require(script.Parent:WaitForChild("CatRules"))
 local CrateRules = require(script.Parent:WaitForChild("CrateRules"))
+local LiveFlags = require(script.Parent:WaitForChild("LiveFlags"))
 local SpaLayout = require(script.Parent:WaitForChild("SpaLayout"))
 
 local HotelRules = {}
@@ -404,7 +405,7 @@ end
 
 -- (hotelBig) What a stay of `minutes` pays, whatever rules it was booked under: the new coins while the switch is on
 -- and the stay's own length is one of the new ones, else the old pay for the hours it holds.
-function HotelRules.payStay(stay: Stay, big: boolean?): number
+function HotelRules.payStay(stay: Stay, big: boolean?, keepBooked: boolean?): number
 	local minutes = HotelRules.minutesOf(stay)
 	-- (hotelPets) a pet's stay pays by its rarity and stars whatever the switches say now: it was booked that way
 	if stay.pet ~= nil then
@@ -415,6 +416,14 @@ function HotelRules.payStay(stay: Stay, big: boolean?): number
 		return HotelRules.leanPay(minutes)
 	end
 	if big and HotelRules.MINUTE_PAY[minutes] ~= nil then
+		return HotelRules.payMinutes(minutes, stay.rarity, true)
+	end
+	if keepBooked == nil then
+		keepBooked = LiveFlags.isOn("hotelPayBooked")
+	end
+	-- (switch hotelPayBooked, issue 2957) a stay booked under hotelBig (it keeps `minutes`) pays as it was booked
+	-- when collected where hotelBig is off (a rollback, a small spa), not the 0 the hour table has for 10 or 30 minutes
+	if keepBooked and stay.minutes ~= nil and HotelRules.MINUTE_PAY[minutes] ~= nil then
 		return HotelRules.payMinutes(minutes, stay.rarity, true)
 	end
 	return HotelRules.pay(stay.hours, stay.rarity)

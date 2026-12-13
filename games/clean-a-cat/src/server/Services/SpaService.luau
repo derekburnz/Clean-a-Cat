@@ -112,10 +112,22 @@ type Order = {
 	reservedUntil: number?, -- os.clock() until which the player's pick is kept from the workers (worker.reserve)
 	special: boolean?, -- a special visitor (SpecialRules, switch specialVisitors): only the player washes their cat
 	tutorial: boolean, -- one of a new spa's first customers (HeartRules.TUTORIAL_STARS_CUSTOMERS)
+	-- (switch doorFlagsKept, issue 2954) a door customer sent back to the line by a take keeps the early and heart
+	-- flags they had at the door; their fresh bar no longer earns them again
+	kept: boolean?,
 }
 local queueOrders: { [Player]: { Order } } = {}
 -- (switch benchGrow) os.clock() when the next customer may join a line that is short of its bench size
 local refillAt: { [Player]: number } = {}
+local KEPT_FLAG = "doorFlagsKept" -- (issue 2954)
+-- Whether `order`, picked or taken at server time `now`, earns the early bonus: its pick counts, and a door customer
+-- sent back to the line keeps what they had (issue 2954) instead of a fresh full bar earning it again.
+local function earlyOf(order: Order, now: number): boolean
+	if order.kept == true then
+		return order.early == true
+	end
+	return order.early == true or HeartRules.early(order.since, order.lasts, now)
+end
 local DROP_FLAG = "dropButton" -- (issue 1981) the HUD's Drop button puts a carried cat back from anywhere
 local arrivals: { [Player]: ArrivalRules.Clock } = {} -- (switch arrivalClock, issue 2000) each player's arrival clock
 -- The save's play time when it loaded and the os.clock() then, for the heart bars' first minutes.
@@ -419,6 +431,9 @@ local function checkOwner(player: Player)
 	if not LiveFlags.isOn(SudsRules.REPLAY_FLAG) then
 		return
 	end
+	if player.Parent ~= Players then
+		return
+	end
 	if RunService:IsStudio() then
 		isOwner[player] = true
 		return
@@ -431,6 +446,9 @@ local function checkOwner(player: Player)
 		end
 		return player.UserId == game.CreatorId
 	end)
+	if player.Parent ~= Players then
+		return -- (issue 2948) left during the lookup: the leave already cleared isOwner
+	end
 	isOwner[player] = ok and owner == true
 end
 
@@ -585,8 +603,7 @@ local function newCat(player: Player): SpaRules.Cat
 			cat.tutorial = order.tutorial
 			cat.special = order.special
 			-- picked or taken while the heart bar was still nearly full: the early bonus (switch heartBar)
-			cat.early = order.early == true
-				or HeartRules.early(order.since, order.lasts, Workspace:GetServerTimeNow())
+			cat.early = earlyOf(order, Workspace:GetServerTimeNow())
 			-- (fiveStars) how full the bar was at the pick-up, for the heart star
 			cat.heartLeft = order.heartLeft
 				or HeartRules.left(order.since, order.lasts, Workspace:GetServerTimeNow())
@@ -917,6 +934,10 @@ local function takeFromCounter(player: Player, cat: SpaRules.Cat, place: number)
 		-- the player put them back: workers leave them for a moment, as for a pick (tuning worker.reserve)
 		reservedUntil = os.clock() + WorkerRules.RESERVE_SECONDS,
 	}
+	if LiveFlags.isOn(KEPT_FLAG) then
+		-- (issue 2954) the fresh bar is only so they do not run out at once: the bonus flags stay as they were
+		back.kept, back.early, back.heartLeft = true, cat.early == true, cat.heartLeft
+	end
 	local taken, order = CounterRules.swapIn(line, orders, entry, { kind = kind, order = back })
 	if taken == nil or order == nil then
 		return false
@@ -926,7 +947,7 @@ local function takeFromCounter(player: Player, cat: SpaRules.Cat, place: number)
 	cat.dirt = order.dirt
 	cat.tutorial = order.tutorial
 	cat.special = order.special
-	cat.early = order.early == true or HeartRules.early(order.since, order.lasts, now)
+	cat.early = earlyOf(order, now)
 	cat.heartLeft = order.heartLeft or HeartRules.left(order.since, order.lasts, now) -- (fiveStars)
 	-- the figures follow: the one taken goes first (with their look), so served takes them and not the one put back
 	FigureService.picked(player, place)
@@ -1057,7 +1078,7 @@ local function onCatBack(player: Player)
 			cat.dirt = front.dirt
 			cat.tutorial = front.tutorial
 			cat.special = front.special
-			cat.early = front.early == true or HeartRules.early(front.since, front.lasts, now)
+			cat.early = earlyOf(front, now)
 			cat.heartLeft = front.heartLeft or HeartRules.left(front.since, front.lasts, now)
 		end
 	end
@@ -1111,7 +1132,11 @@ local function onPickCustomer(player: Player, rawIndex: unknown)
 	end
 	local line = queueFor(player)
 	local picked = ordersFor(player)[index]
-	if picked and HeartRules.early(picked.since, picked.lasts, Workspace:GetServerTimeNow()) then
+	if
+		picked
+		and picked.kept ~= true
+		and HeartRules.early(picked.since, picked.lasts, Workspace:GetServerTimeNow())
+	then
 		picked.early = true -- the pick is what counts, not when the wash before it ends
 	end
 	if picked and picked.heartLeft == nil then
@@ -1122,8 +1147,14 @@ local function onPickCustomer(player: Player, rawIndex: unknown)
 		-- the player's pick is theirs: workers leave it for WorkerRules.RESERVE_SECONDS (tuning worker.reserve)
 		picked.reservedUntil = os.clock() + WorkerRules.RESERVE_SECONDS
 	end
+	local front = ordersFor(player)[1]
 	if SpaRules.pickNext(line, index) then
 		SpaRules.pickNext(ordersFor(player), index) -- the cat's order moves with it
+		if front and front ~= picked and front.kept ~= true and LiveFlags.isOn("pickOneEarly") then
+			-- (issue 2948) the customer pushed back from the front loses what a pick stamped on them, so picking
+			-- back and forth cannot leave every waiting customer with the early bonus and a full heart star
+			front.early, front.heartLeft = nil, nil
+		end
 		FigureService.picked(player, index) -- the customer's look goes to the front with their cat (#206)
 		sendQueue(player)
 	end
@@ -2084,6 +2115,9 @@ function SpaService.Start()
 			end
 			if replaying(player) then
 				save.suds = SudsRules.NONE
+			end
+			if player.Parent ~= Players then
+				return -- (issue 2948) left during the wait: nothing is written back for a gone player
 			end
 		end
 		-- How far the opening's kitten got, for the client's opening and Suds (#285).
