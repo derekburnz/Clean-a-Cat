@@ -229,6 +229,10 @@ SPECIAL_CATS = {
                       face=((0.38, 0.11, 0.1, 0.05, "gold_mid"), (0.36, 0.01, 0.14, 0.05, "gold_mid"),
                             (-0.38, 0.11, 0.1, 0.05, "gold_mid"), (-0.36, 0.01, 0.14, 0.05, "gold_mid"))),
 }
+# (#3077) the page video's swap cats (Derek's picks, old swap numbers 1, 2, 3, 4, 8, 9, 14, 16): their walking models
+# carry a pet's accessory spots (OutfitFace, OutfitBack, OutfitChest, OutfitScale; build_all.cat_rbx_extras) so the
+# video take can put a face, back or chest accessory on top of the cat's own head piece
+OUTFIT_CATS = ("Phoenix", "Prism", "Djinn", "Moonstag", "Stardust", "WhiteTiger", "Rosette", "Bathtile")
 # Eight coats from Catch a Cat Cafe's Epic and above cats (#1770; the owner on 2026-12-04: "to get more ideas for cats
 # can look through some of the cooler cats in catch a cat cafe ... mainly look through epic + from each area"). Each is
 # the idea redrawn as a coat, with no hat or prop, so the bow and the mud work as on any roster cat. Names and

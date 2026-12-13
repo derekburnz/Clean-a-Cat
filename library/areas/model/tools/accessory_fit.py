@@ -18,7 +18,9 @@ By default every outfit (assets/clean-a-cat/rbx/CleanACat_Outfit_*.model.json), 
 against all of them (#3048: the older collars and scarves were never run and flickered on 30 pets).
 
     python3 library/areas/model/tools/accessory_fit.py [--only RoundSpecs,FairyWings] [--pets Clover,Blaze]
-                                                         [--out /tmp/fit]
+                                                         [--cats swap|Stardust,Prism] [--out /tmp/fit]
+
+--cats checks cats that carry the same spots (#3077: the page video's swap cats, cats.OUTFIT_CATS) instead of pets.
 
 Ends "every accessory fits every pet" and exits 0, or lists the problems and exits 1. Needs numpy.
 """
@@ -43,6 +45,8 @@ sys.path.insert(0, BLENDER)
 import grounded  # noqa: E402
 import rbx_zfight  # noqa: E402
 
+# (#3077) the page video's swap cats, as cats.OUTFIT_CATS lists them (no bpy here to import cats)
+SWAP_CATS = ("Phoenix", "Prism", "Djinn", "Moonstag", "Stardust", "WhiteTiger", "Rosette", "Bathtile")
 SINK = 0.09                    # studs at pet size: the deepest an accessory corner may sit inside a pet Block
 
 
@@ -168,6 +172,8 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--only", default="", help="outfit names, comma separated (default: every outfit)")
     ap.add_argument("--pets", default="")
+    ap.add_argument("--cats", default="", help="(#3077) cats with accessory spots instead of pets, comma separated "
+                    "(Stardust,Prism) or 'swap' for the page video's swap cats (cats.OUTFIT_CATS)")
     ap.add_argument("--out", default="/tmp/accessory_fit")
     args = ap.parse_args()
     os.makedirs(args.out, exist_ok=True)
@@ -175,6 +181,9 @@ def main():
     if args.pets:
         want = args.pets.split(",")
         pets = [p for p in pets if p.split("_")[-1] in want]
+    if args.cats:
+        want = SWAP_CATS if args.cats == "swap" else tuple(args.cats.split(","))
+        pets = ["CleanACat_Cat_" + c for c in want]
     problems = []
     for acc in (args.only.split(",") if args.only else outfits()):
         acc_name = "CleanACat_Outfit_" + acc
