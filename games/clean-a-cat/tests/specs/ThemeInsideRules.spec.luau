@@ -272,5 +272,42 @@ return function()
 				expect(math.abs(perSide.left - perSide.right) <= perSide.left * 0.5).to.equal(true)
 			end
 		)
+
+		it("gives every spa look something overhead (overheadLooks, issue 3073)", function()
+			-- looks whose own model or inside pieces already hang from the ceiling: bunting, lanterns and a
+			-- centrepiece (the CatPass and pack looks), lights, snowflakes, the advent star
+			local hangsOwn = {
+				Mint = true,
+				Peach = true,
+				Lilac = true,
+				Disco = true,
+				Royal = true,
+				StringLights = true,
+				SnowyRoof = true,
+				AdventStar = true,
+			}
+			for _, item in PassWearRules.ITEMS.theme do
+				local overhead = ThemeInsideRules.overhead(item)
+				expect(hangsOwn[item] == true or overhead ~= nil).to.equal(true)
+				expect(hangsOwn[item] == true and overhead ~= nil).to.equal(false)
+				if overhead then
+					expect(overhead).to.equal(`CleanACat_Theme_{item}Overhead`)
+				end
+			end
+			for item in ThemeInsideRules.OVERHEADS do
+				expect(table.find(PassWearRules.ITEMS.theme, item) ~= nil).to.equal(true)
+			end
+			expect(ThemeInsideRules.overhead(nil)).to.equal(nil)
+			expect(ThemeInsideRules.overhead("Mint")).to.equal(nil)
+			-- the models are in Assets where the place has them (a Model in Studio, a `<name>.model` ModuleScript
+			-- in cloudcheck)
+			local assets = game:GetService("ReplicatedStorage"):FindFirstChild("Assets")
+			if assets and #assets:GetChildren() > 0 then
+				for _, name in ThemeInsideRules.OVERHEADS do
+					local found = assets:FindFirstChild(name) or assets:FindFirstChild(name .. ".model")
+					expect(found ~= nil).to.equal(true)
+				end
+			end
+		end)
 	end)
 end

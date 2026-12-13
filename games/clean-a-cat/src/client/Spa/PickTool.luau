@@ -39,6 +39,7 @@ local PickToolRules = require(Shared:WaitForChild("PickToolRules"))
 local Signal = require(Shared:WaitForChild("Signal"))
 
 local BowTable = require(script.Parent:WaitForChild("BowTable"))
+local CameraMode = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("CameraMode"))
 local Comfort = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("Comfort"))
 local Icons =
 	require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("HUD"):WaitForChild("Icons"))
@@ -335,7 +336,21 @@ local function makeTool(state: State, step: string, spot: Attachment): Tool
 end
 
 -- The table and this wash's tools on it, laid out again whenever the wash, its steps or its tools change.
+-- (issue 3078) While camera mode is on (owner-facing, for videos, never saved) the table lays out no tools, so the next
+-- step's glowing tool never shows after a shake; its tool goes into the hand by itself at once, as with toolAuto, so
+-- nothing waits for a tap on a hidden tool. Camera mode off: unchanged.
+local camQuiet = false
+
+local function autoPick(): boolean
+	return LiveFlags.isOn(AUTO_FLAG) or camQuiet
+end
+
 local function layOut(state: State)
+	local quiet = CameraMode.isOn()
+	if quiet ~= camQuiet then
+		camQuiet = quiet
+		laid.steps = nil -- lay the table out again, with or without its tools
+	end
 	local model = tableModel
 	if model == nil or model.Parent ~= state.folder then
 		model = BowTable.stand(state.folder, state.tub)
@@ -354,7 +369,7 @@ local function layOut(state: State)
 		return -- the same wash as last frame (ScrubController hands a new list only when one changed)
 	end
 	local shown: { string } = {}
-	if state.hand then
+	if state.hand and not camQuiet then
 		shown = (PickToolRules.shown(state.steps, anchor))
 	end
 	local names: { string } = { if model then "table" else "none" }
@@ -630,7 +645,7 @@ local function step()
 		if (want ~= nil) ~= (was ~= nil) then
 			PickTool.waitingChanged:Fire(want ~= nil)
 		end
-		if want and LiveFlags.isOn(AUTO_FLAG) then
+		if want and autoPick() then
 			-- (toolAuto, issue 1999) the step's tool goes into the hand by itself, at once: the same pick a tap on
 			-- it makes (it pops off the table, the wash goes on), with nothing to tap and no row at the bottom
 			useRow = false
@@ -656,7 +671,7 @@ local function step()
 		end
 	end
 	-- (toolAuto) no row at the bottom: nothing is ever picked by hand
-	setRow(if LiveFlags.isOn(AUTO_FLAG) then nil else rowFor(state, now))
+	setRow(if autoPick() then nil else rowFor(state, now))
 
 	-- on show somewhere the player can take it: the row whenever the HUD draws it, a gamepad's trigger, or the table
 	-- while it is a fair target
