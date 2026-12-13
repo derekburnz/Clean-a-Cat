@@ -77,6 +77,7 @@ local SIZES = {
 		-- (issue 2838) 280 left four cards 4 px too wide for an iPad mini's window, so the row scrolled by 4 px and the
 		-- last card's outline sat cut on the window's edge
 		minCard = 272,
+		countGrows = true, -- the count pill's words grow with the player's Roblox text size (textSizeFit)
 	},
 	short = {
 		width = 1000, -- (issue 2712) four cards side by side on a phone held sideways (844 x 390), not three and a cut one
@@ -98,6 +99,9 @@ local SIZES = {
 		gap = 4,
 		bar = 8,
 		minCard = 214,
+		-- (issue 3045) on a phone the count keeps its size at every player text size: a bigger count took its room from
+		-- the name, and "Gold Bubble Crate" ended with "..." at Large and Largest text
+		countGrows = false,
 	},
 }
 type Sizes = typeof(SIZES.full)
@@ -120,9 +124,13 @@ local TEXT_SIZE_FLAG = "textSizeFit" -- Comfort.TEXT_SIZE_FLAG
 local function pillSize(says: string, s: Sizes): (number, number, number)
 	local size = math.min(s.text, s.cardBand - 10)
 	-- (textSizeFit, issue 2982) measured at the size the words draw: the text floor and the player's text size
-	local drawn = Kit.drawnSize(size)
-	local extra = math.max(0, TextInk.edge(drawn, 3) - 3)
-	return math.ceil(#says * drawn * 0.62) + 24 + 2 * extra, drawn + 6 + 2 * extra, size
+	local drawn = if s.countGrows then Kit.drawnSize(size) else size
+	-- TextInk.edge takes the player's text size itself: a count that keeps its size keeps its outline too
+	local extra =
+		math.max(0, TextInk.edge(if s.countGrows then drawn else Kit.keepText(size), 3) - 3)
+	return math.ceil(#says * drawn * 0.62) + 24 + 2 * extra,
+		drawn + 6 + 2 * extra,
+		if s.countGrows then size else Kit.keepText(size)
 end
 
 local window: Window.Window? = nil
