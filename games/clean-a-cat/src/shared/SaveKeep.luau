@@ -22,6 +22,12 @@ local SaveKeep = {}
 
 SaveKeep.FLAG = "saveKeep"
 
+-- (issue 2963) The same rule for what a player paid for or won: looks packs (save.packs), Winter Bells items and their
+-- sources (save.bellsItems, save.bellsSource) and supplies (save.supplies). Before it, a server wrote these back with
+-- only the ids it knew, so a pack or item from a newer publish was erased by the next grant on an older server, and
+-- the stored Robux receipt meant it never came back. Read by LooksPackService, BellService and SupplyService.
+SaveKeep.PAID_FLAG = "keepPaidItems"
+
 -- The most entries one parked list holds. Only this game's own servers write a save, so the list stays at a
 -- handful; the cap is a floor under a mistake, so that a parked list can never grow a save without end.
 SaveKeep.MAX_PARKED = 40
@@ -148,6 +154,33 @@ function SaveKeep.addBack<T>(
 		table.insert(into, value)
 	end
 	return checked
+end
+
+-- (issue 2963) `checked` (the ids this server knows, cleaned) with the text ids of the list `raw` that `isKnown` does
+-- not know put back at the end, in their order and once each: a new list, `checked` itself is not changed. Anything
+-- else in `raw` (not text, empty, a known id) is left to `checked`. At most MAX_PARKED strangers are kept.
+function SaveKeep.keepIds(
+	checked: { string },
+	raw: unknown,
+	isKnown: (id: string) -> boolean
+): { string }
+	local function isStranger(value: unknown): boolean
+		if type(value) ~= "string" then
+			return false
+		end
+		local id = value :: string
+		return id ~= "" and not isKnown(id)
+	end
+	local out = table.clone(checked)
+	local kept = 0
+	for _, value in SaveKeep.strangersIn(raw, isStranger) do
+		local id = value :: string
+		if kept < SaveKeep.MAX_PARKED and table.find(out, id) == nil then
+			table.insert(out, id)
+			kept += 1
+		end
+	end
+	return out
 end
 
 return table.freeze(SaveKeep)

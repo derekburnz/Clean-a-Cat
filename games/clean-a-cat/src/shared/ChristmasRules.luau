@@ -11,6 +11,7 @@ local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local Products = require(script.Parent:WaitForChild("Products"))
+local SaveKeep = require(script.Parent:WaitForChild("SaveKeep"))
 
 local ChristmasRules = {}
 
@@ -344,6 +345,27 @@ function ChristmasRules.cleanSources(raw: unknown): { [string]: Source }
 		end
 	end
 	return out
+end
+
+-- (switch keepPaidItems, issue 2963) What the save's bellsItems and bellsSource are written back as: `owned` or
+-- `sources` (what this server knows, cleaned) plus the entries of the stored `raw` this server does not know, an item
+-- from a newer publish, which a write of the clean list alone would erase. `keepOwned` returns a new list (`owned`
+-- itself, which the caller may send to the client, is not changed); `keepSources` adds to `sources` and returns it.
+local function known(id: string): boolean
+	return ChristmasRules.itemOf(id) ~= nil
+end
+
+function ChristmasRules.keepOwned(owned: { string }, raw: unknown): { string }
+	return SaveKeep.keepIds(owned, raw, known)
+end
+
+function ChristmasRules.keepSources(
+	sources: { [string]: Source },
+	raw: unknown
+): { [string]: Source }
+	return SaveKeep.putBack(sources, raw, function(id: string, source: unknown): boolean
+		return id ~= "" and type(source) == "string" and not known(id)
+	end)
 end
 
 -- Where owned item `id` came from, by `sources` (a clean map): "bells" when it has no entry.
