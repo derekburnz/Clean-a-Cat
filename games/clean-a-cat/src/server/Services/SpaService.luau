@@ -54,6 +54,7 @@ local ToolRules = require(Shared:WaitForChild("ToolRules"))
 local VisitRules = require(Shared:WaitForChild("VisitRules"))
 local WashDraft = require(Shared:WaitForChild("WashDraft"))
 local WashPace = require(Shared:WaitForChild("WashPace"))
+local WashTimingRules = require(Shared:WaitForChild("WashTimingRules"))
 local WindowRules = require(Shared:WaitForChild("WindowRules"))
 local WorkerRules = require(Shared:WaitForChild("WorkerRules"))
 local OPENING_BONUS_FLAG = "openingBonus" -- WorkerRules.OPENING_FLAG: the first customer tops up to Jo (issue 913)
@@ -1274,6 +1275,11 @@ local function payPhoto(player: Player, cat: SpaRules.Cat)
 		if picking and picking.cat == cat and LiveFlags.isOn(PickToolRules.FLAG) then
 			seconds = PickToolRules.seconds(seconds, picking.clock, handSteps + 1)
 		end
+		-- (washTimeFloor, issue 3009) a wash under the server's own floors is paid as a slow one; any other keeps
+		-- every star it earned, however fast
+		if LiveFlags.isOn(WashTimingRules.FLAG) then
+			seconds = WashTimingRules.graded(seconds, handSteps, cat.rushed == true)
+		end
 		-- (fiveStars, issue 1751) the score out of 5, from what the server measured itself: the hand work's
 		-- seconds on its own clock and the heart bar's share at the pick-up; the tutorial's washes get every star
 		local earned: { boolean }? = nil
@@ -1645,6 +1651,13 @@ local function onScrubbed(player: Player, rawId: unknown, rawSeq: unknown)
 	withCat(player, rawId, rawSeq, function(cat)
 		pickWorked(player, cat)
 		if SpaRules.scrubbed(cat) then
+			-- (washTimeFloor, issue 3009) a scrub sooner than a hand step after the tub was not done by hand
+			if
+				LiveFlags.isOn(WashTimingRules.FLAG)
+				and WashTimingRules.scrubRushed(cat.washFrom, os.clock())
+			then
+				cat.rushed = true
+			end
 			Telemetry.onboarding(player, "first_reveal")
 			Telemetry.hook(player, "scrubbed") -- (washFunnelV2, issue 2155)
 		end
@@ -1654,7 +1667,18 @@ end
 local function onBrushStroke(player: Player, rawId: unknown, rawSeq: unknown)
 	withCat(player, rawId, rawSeq, function(cat)
 		pickWorked(player, cat)
-		local _, fluffed = SpaRules.brushStroke(cat, os.clock())
+		local now = os.clock()
+		local counted, fluffed = SpaRules.brushStroke(cat, now)
+		-- (washTimeFloor, issue 3009) the strokes' span over the whole brushing, checked when it ends; no stroke is
+		-- refused, so bunched packets never leave the cat stuck
+		if counted and LiveFlags.isOn(WashTimingRules.FLAG) then
+			if cat.firstStrokeAt == nil then
+				cat.firstStrokeAt = now
+			end
+			if fluffed and WashTimingRules.brushRushed(cat.firstStrokeAt, now, cat.strokes) then
+				cat.rushed = true
+			end
+		end
 		if fluffed then
 			Telemetry.hook(player, "brushed") -- (washFunnelV2, issue 2155)
 		end
