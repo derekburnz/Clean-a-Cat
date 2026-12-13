@@ -39,6 +39,7 @@ local EventRules = require(Shared:WaitForChild("EventRules"))
 local FiveStarRules = require(Shared:WaitForChild("FiveStarRules"))
 local Guard = require(Shared:WaitForChild("Guard"))
 local HeartRules = require(Shared:WaitForChild("HeartRules"))
+local LatePayRules = require(Shared:WaitForChild("LatePayRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local Passes = require(Shared:WaitForChild("Passes"))
 local PickToolRules = require(Shared:WaitForChild("PickToolRules"))
@@ -1380,9 +1381,9 @@ local function payPhoto(player: Player, cat: SpaRules.Cat)
 	-- the Warm Towel Rack on a cat that needed drying (switch towelRack)
 	local facts = { wet = table.find(cat.needs or {}, "wet") ~= nil }
 	-- and the Cat Index's permanent tip bonus (switch indexMilestones)
-	local tipBoost = PetService.playerBoost(player)
-		+ PetService.perks(player).tips
-		+ (BuildRules.cataloguePerks(save.stations, LiveFlags.isOn, facts))
+	local otherTips = PetService.playerBoost(player) + PetService.perks(player).tips
+	local buildTips = (BuildRules.cataloguePerks(save.stations, LiveFlags.isOn, facts))
+	local tipBoost = otherTips + buildTips
 	-- (switch groomingRoom) the Grooming Room adds to a Rare or rarer cat's coins
 	-- (christmasEvent, issue 2051) and the Winter Bells items' wash coins buffs
 	local coinBoost = BuildRules.cataloguePay(
@@ -1391,9 +1392,18 @@ local function payPhoto(player: Player, cat: SpaRules.Cat)
 		CatRules.rarityOf(cat.kind or "")
 	) + PetService.washCoins(player)
 	if tipBoost > 0 or coinBoost > 0 then
+		-- (switches boostWholeWash and tipFloor, issue 2975) the coin boost on the whole wash line, and a floor of a
+		-- coin for each full 10% of the Build tip perks (LatePayRules); both off: today's rule
 		pay = {
-			coins = math.floor(pay.coins * (1 + coinBoost) + 0.5),
-			tip = math.floor(pay.tip * (1 + tipBoost) + 0.5),
+			coins = if LiveFlags.isOn(LatePayRules.WHOLE_FLAG)
+				then LatePayRules.wholeBase(pay.coins, extra, coinBoost)
+				else math.floor(pay.coins * (1 + coinBoost) + 0.5),
+			tip = LatePayRules.tip(
+				pay.tip,
+				otherTips,
+				buildTips,
+				LiveFlags.isOn(LatePayRules.TIP_FLAG)
+			),
 			stars = pay.stars,
 		}
 	end

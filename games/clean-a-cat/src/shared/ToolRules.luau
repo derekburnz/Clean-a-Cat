@@ -23,6 +23,10 @@ export type Tool = {
 	icon: string?,
 	rinseTimes: number?, -- how many times as quick the rinse soaks the foam (the Shower)
 	clawTimes: number?, -- how many times as quick a held press clips a paw (the Nail Clipper)
+	-- (issue 2975, spec features/late-upgrade-pay.md call 5) a switch that must also be on for the tool to be sold;
+	-- an owner keeps it and its level either way (the Super Brush needs washPace: without it its 1.7 strokes round
+	-- to the Pro Brush's 2)
+	saleFlag: string?,
 }
 
 -- (switch toolLevels, issue 2915; spec docs/design/clean-a-cat/features/reel-progression-check.md, tuning.md
@@ -74,6 +78,7 @@ ToolRules.TOOLS = table.freeze({
 		kind = "Brush",
 		level = 3,
 		needs = "ProBrush",
+		saleFlag = "washPace", -- WashPace.FLAG
 	}) :: Tool,
 	ShowerL2 = table.freeze({
 		name = "Pro Shower",
@@ -179,11 +184,20 @@ function ToolRules.live(id: string, isOn: (flag: string) -> boolean): boolean
 	return flag == nil or isOn(flag)
 end
 
--- The ids the board shows and the server takes: IDS less those whose switch `isOn` says is off.
+-- Whether tool `id` may be bought under `isOn`: in the game (live) and its saleFlag, if any, on.
+function ToolRules.forSale(id: string, isOn: (flag: string) -> boolean): boolean
+	if not ToolRules.live(id, isOn) then
+		return false
+	end
+	local sale = ToolRules.TOOLS[id].saleFlag
+	return sale == nil or isOn(sale)
+end
+
+-- The ids the board shows and the server takes: IDS less those whose switch `isOn` says is off (forSale).
 function ToolRules.offered(isOn: (flag: string) -> boolean): { string }
 	local out: { string } = {}
 	for _, id in ToolRules.IDS do
-		if ToolRules.live(id, isOn) then
+		if ToolRules.forSale(id, isOn) then
 			table.insert(out, id)
 		end
 	end
@@ -251,7 +265,11 @@ function ToolRules.onShelf(
 	end
 	local level = ToolRules.level(shelf, owns, isOn)
 	local id = ToolRules.idAt(shelf, math.min(level + 1, ToolRules.MAX_LEVEL))
-	return if id ~= nil and ToolRules.live(id, isOn) then id else nil
+	if id == nil or not ToolRules.live(id, isOn) then
+		return nil
+	end
+	-- a tool not for sale shows only once owned (the top level kept)
+	return if owns(id) or ToolRules.forSale(id, isOn) then id else nil
 end
 
 -- The rows the Build window shows, one id each. With toolLevels off, every offered tool (as before). With it on,

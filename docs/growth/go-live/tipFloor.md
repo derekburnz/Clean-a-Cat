@@ -1,0 +1,1 @@
+- `tipFloor` - `tipFloor` (issue 2975): needs nothing. Each full 10% of Build tip perks pays at least 1 coin a cat (Counter4 now pays 1 more than Counter3). Raises late pay about +5 coins a Common cat; turn on in dev, read the dev coin rate a day later, then live on Derek's word.
