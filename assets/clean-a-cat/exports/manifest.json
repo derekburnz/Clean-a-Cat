@@ -843,7 +843,6 @@
    "CleanACat_Area_SpaCounterWall",
    "CleanACat_Area_SpaCounterWall_Decor",
    "CleanACat_Area_SpaCounterWall_Barrier",
-   "CleanACat_Area_SpaCounterWall_PickupMat",
    "CleanACat_Area_SpaCounterWall_CounterPlace1",
    "CleanACat_Area_SpaCounterWall_CounterPlace1_Barrier",
    "CleanACat_Area_SpaCounterWall_CounterMat1",
@@ -863,9 +862,9 @@
    "CleanACat_Area_SpaCounterWall_CounterPlace6_Barrier",
    "CleanACat_Area_SpaCounterWall_CounterMat6"
   ],
-  "triangles": 1112,
+  "triangles": 1100,
   "budget": 2500,
-  "parts": 75,
+  "parts": 74,
   "size_studs": {
    "x": 29.43,
    "y": 4.1,
@@ -890,10 +889,10 @@
     "pivot off the floor": 1
    },
    "checks": {
-    "budget": "1112/2500 tris",
+    "budget": "1100/2500 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "602 faces on swatch centers",
+    "uv": "596 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=0.48 (want 0)",
     "centered": "footprint center x=-9.32 y=0.35",
@@ -1140,12 +1139,11 @@
    "CleanACat_Area_SpaPlotInside_CounterMat3",
    "CleanACat_Area_SpaPlotInside_CounterMat4",
    "CleanACat_Area_SpaPlotInside_CounterMat5",
-   "CleanACat_Area_SpaPlotInside_CounterMat6",
-   "CleanACat_Area_SpaPlotInside_PickupMat"
+   "CleanACat_Area_SpaPlotInside_CounterMat6"
   ],
-  "triangles": 7380,
+  "triangles": 7368,
   "budget": 27000,
-  "parts": 529,
+  "parts": 528,
   "size_studs": {
    "x": 56.0,
    "y": 70.0,
@@ -1168,10 +1166,10 @@
     "back to back": 16
    },
    "checks": {
-    "budget": "7380/27000 tris",
+    "budget": "7368/27000 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "4024 faces on swatch centers",
+    "uv": "4018 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=0.00 (want 0)",
     "centered": "footprint center x=0.00 y=11.00",
