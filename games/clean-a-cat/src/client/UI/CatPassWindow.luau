@@ -391,7 +391,9 @@ local function drawCell(
 		label.TextSize = wordSize + 2
 		label.Text = if how then CatPassViewRules.wearWords(cell, how) else CatPassViewRules.CLAIM
 	else
-		local what = words("What", card, wordSize)
+		-- (textSizeFit, issue 3075) a name that is one line today stays one line at the player's larger text size
+		-- ("Flower crown" wrapped taller than the 30 px box at Largest); a long one keeps its size and its two lines
+		local what = words("What", card, Kit.fitWide(cell.words, wordSize, s.tileW - 12))
 		what.AnchorPoint = Vector2.new(0.5, 1)
 		what.Position = UDim2.new(0.5, 0, 1, -3)
 		what.Size = UDim2.new(1, -6, 0, room)
