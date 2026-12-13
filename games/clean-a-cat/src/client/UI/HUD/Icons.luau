@@ -264,10 +264,17 @@ Icons.IMAGES = {
 	SkyAuto = "rbxassetid://90115926579225",
 	Zoom = "rbxassetid://95120646611656",
 	GachaGlobe = "rbxassetid://90344274175496", -- (eventGacha, issues 2194, 2242) the snow globe
-	GachaShard = "", -- (eventGacha) three ice crystals on a snow mound (issue 3050), "" until its gate and upload
-	-- (issue 3050) Clock, Bolt, Hotel, ThankYouHeart, Bell (CleanACat_Icon_Hud_BuildBell, not the Winter Bells
-	-- currency), Pencil, Skip and Shuffle are drawn (hud_icons.py) and get their ids here after Review-QA's image gate
-	-- and the group upload; until then no key, so their STAND_INS emoji still draws
+	-- (issue 3050) the last names that drew an emoji: hud_icons.py's pictures, gate PR 3068, group upload run
+	-- 49148670836; the stand-ins in STAND_INS stay as the fallback
+	GachaShard = "rbxassetid://129339291796901", -- (eventGacha) three ice crystals on a snow mound
+	Clock = "rbxassetid://102778658499194", -- a round mint clock, a green wedge of time left
+	Bolt = "rbxassetid://83435976110551", -- a fat gold lightning bolt
+	Hotel = "rbxassetid://111071712359990", -- a lilac cat bed under a crescent moon
+	ThankYouHeart = "rbxassetid://117464012671473", -- a gold heart
+	Bell = "rbxassetid://99044185543195", -- CleanACat_Icon_Hud_BuildBell, a plain bell ringing (not WinterBell)
+	Pencil = "rbxassetid://109878409789435", -- a pencil across a name tag
+	Skip = "rbxassetid://104574666313485", -- two arrows and a bar on a lilac badge
+	Shuffle = "rbxassetid://119918059745872", -- two crossing arrows on a blue badge
 	BellsSantaHat = "rbxassetid://133536134954789",
 	BellsKnitScarf = "rbxassetid://96839142388489",
 	BellsReindeerAntlers = "rbxassetid://113148718530460",

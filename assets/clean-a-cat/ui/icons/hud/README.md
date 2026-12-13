@@ -175,5 +175,5 @@ ThankYouHeart (a gold heart, apart from the pink like Heart), GachaShard (three 
 BuildBell (a plain gold bell ringing, no bow or holly so it is not the Winter Bells currency `Bell`), Pencil (a
 pencil laid across a name tag), Skip (two arrows and a bar on a lilac badge) and Shuffle (two crossing arrows on a
 blue badge). Checked at 200, 48 and 28 px and as a black silhouette on
-`docs/concepts/clean-a-cat/2026-12-13-last-emoji-icons.png`. `Bell` in `Icons.IMAGES` takes BuildBell's id; the
-stand-in emoji in `STAND_INS` stays as the fallback.
+`docs/concepts/clean-a-cat/2026-12-13-last-emoji-icons.png`. Gate PR 3068; group upload run 49148670836; ids in
+`Icons.IMAGES` (`Bell` takes BuildBell's id). The stand-in emoji in `STAND_INS` stays as the fallback.
