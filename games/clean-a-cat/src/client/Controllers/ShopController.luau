@@ -232,6 +232,7 @@ function ShopController.Start()
 			ThankYouRules.FLAG, -- the Thank You card shows only with it on
 			LooksPackRules.FLAG, -- (looksPacks) the Packs tab
 			LooksPackRules.ACCESSORY_FLAG, -- (accessoryPacks) the two accessory packs
+			LooksPackRules.ACCESSORY_SHOWN_FLAG, -- (issue 3045) which also wait for petAccessories
 		}
 	do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
