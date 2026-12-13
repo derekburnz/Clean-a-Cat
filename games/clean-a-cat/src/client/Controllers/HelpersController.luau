@@ -56,11 +56,11 @@ local function saidShort(id: string): boolean
 		return false
 	end
 	local row = rowOf(id)
-	local text = if row then HelperViewRules.shortText(row) else nil
+	local text: string? = if row then HelperViewRules.shortText(row) else nil
 	if text == nil then
 		return false
 	end
-	UI.toast(text, "warning", "Coins")
+	UI.toast(text :: string, "warning", "Coins")
 	return true
 end
 
