@@ -63,6 +63,9 @@ export type Recap = {
 	dayLine: string?, -- the line's words: that event's name, one of DayRules.EVENTS
 	supply: number?, -- what a spa supply added (switch spaSupplies: Bubble Shampoo's coins, Silk Ribbon's second bow)
 	supplyItem: string?, -- that item's id, one of SupplyRules.ITEMS: the line's words are its name
+	-- (switch recapBeforeAfter, issue 3093) the dirt level the cat came in at, 1 to DirtRules.LEVELS, for the before
+	-- picture. Set by the client (ScrubController) after clean; never read from the server's recap.
+	arrived: number?,
 }
 
 -- The pay formula's lines for make; each 0 when not given.
