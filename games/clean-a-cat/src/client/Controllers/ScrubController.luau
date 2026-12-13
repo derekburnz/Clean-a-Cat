@@ -3557,7 +3557,9 @@ local function onCatReady(
 	startCat(v, asset, seat, rawId, if kind and not mascot then DirtRules.clean(rawDirt) else nil)
 	v.slow = rawSlow == true -- (starterSlow) the server's call for this cat
 	-- (recapBeforeAfter) the level he came in at: a cat with no level (dirtLevels off, the kitten) is as dirty as any
-	v.arrived = if LiveFlags.isOn("recapBeforeAfter") then (DirtRules.clean(rawDirt) or DirtRules.LEVELS) else nil
+	v.arrived = if LiveFlags.isOn("recapBeforeAfter")
+		then (DirtRules.clean(rawDirt) or DirtRules.LEVELS)
+		else nil
 	-- the server's count; anything odd falls back to the hand brush's
 	v.brushStrokes = if type(rawStrokes) == "number"
 			and rawStrokes == math.floor(rawStrokes)

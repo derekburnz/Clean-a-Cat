@@ -95,7 +95,12 @@ end
 local function mark(parent: Frame, icon: string, side: number, anchor: Vector2)
 	local holder = frame(`{icon}Mark`, parent)
 	holder.AnchorPoint = anchor
-	holder.Position = UDim2.new(anchor.X, if anchor.X > 0.5 then 6 else -6, anchor.Y, if anchor.Y > 0.5 then 6 else -6)
+	holder.Position = UDim2.new(
+		anchor.X,
+		if anchor.X > 0.5 then 6 else -6,
+		anchor.Y,
+		if anchor.Y > 0.5 then 6 else -6
+	)
 	local size = math.floor(side * MARK_SHARE)
 	holder.Size = UDim2.fromOffset(size, size)
 	holder.ZIndex = 4
@@ -182,7 +187,14 @@ function RecapBeforeAfter.draw(box: Frame, recap: RecapRules.Recap, side: number
 	clip.Size = UDim2.fromOffset(EDGE, side + 2 * EDGE)
 	local tween = TweenService:Create(
 		clip,
-		TweenInfo.new(WIPE_TIME, Enum.EasingStyle.Quad, Enum.EasingDirection.InOut, 0, false, WIPE_DELAY),
+		TweenInfo.new(
+			WIPE_TIME,
+			Enum.EasingStyle.Quad,
+			Enum.EasingDirection.InOut,
+			0,
+			false,
+			WIPE_DELAY
+		),
 		{ Size = full }
 	)
 	tween.Completed:Connect(function()

@@ -44,12 +44,21 @@ local function holds(holderName)
 		local right = nextCat.AbsolutePosition.X + nextCat.AbsoluteSize.X
 		local edge = holder.AbsolutePosition.X + holder.AbsoluteSize.X
 		if right > edge + 0.5 then
-			error(string.format("recapBeforeAfter: Next cat ends at x %.1f past the %s's %.1f", right, holderName, edge))
+			error(
+				string.format(
+					"recapBeforeAfter: Next cat ends at x %.1f past the %s's %.1f",
+					right,
+					holderName,
+					edge
+				)
+			)
 		end
 		local camera = workspace.CurrentCamera
 		local bottom = nextCat.AbsolutePosition.Y + nextCat.AbsoluteSize.Y
 		if camera and bottom > camera.ViewportSize.Y + 0.5 then
-			error(string.format("recapBeforeAfter: Next cat ends at y %.1f under the screen", bottom))
+			error(
+				string.format("recapBeforeAfter: Next cat ends at y %.1f under the screen", bottom)
+			)
 		end
 	end
 end
