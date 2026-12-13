@@ -161,7 +161,8 @@ function FussyCatController.Init(controllers: { [string]: any })
 end
 
 function FussyCatController.Start()
-	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. FussyRules.FLAG):Connect(refresh)
+	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. FussyRules.FLAG)
+		:Connect(refresh)
 	refresh()
 end
 

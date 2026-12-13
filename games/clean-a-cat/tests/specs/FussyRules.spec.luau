@@ -28,7 +28,9 @@ return function()
 
 		it("is rare: about one wash in CHANCE_IN", function()
 			expect(FussyRules.fussy(true, 2, false, 0)).to.equal(true)
-			expect(FussyRules.fussy(true, 2, false, 1 / FussyRules.CHANCE_IN - 0.001)).to.equal(true)
+			expect(FussyRules.fussy(true, 2, false, 1 / FussyRules.CHANCE_IN - 0.001)).to.equal(
+				true
+			)
 			expect(FussyRules.fussy(true, 2, false, 1 / FussyRules.CHANCE_IN)).to.equal(false)
 			expect(FussyRules.fussy(true, 2, false, 0.99)).to.equal(false)
 			local hits = 0
