@@ -25,7 +25,7 @@ of a head or neck outfit; the game scales a Face or Back piece by the pet's `Out
   CleanACat_Outfit_SnowGoggles     Face, Winter Bells: white goggles with sky lenses on a red strap
   CleanACat_Outfit_ExplorerPack    Back: a mint backpack, butter flap and pocket, a rolled caramel mat on top
   CleanACat_Outfit_FairyWings      Back: two pairs of lilac and sky wings on a pearl bud, pearl veins
-  CleanACat_Outfit_CozyCape        Back, Winter Bells: a red cape over the back and sides, white fur trim, gold star
+  CleanACat_Outfit_CozyCape        Back, Winter Bells: a red cape over the back and sides, white fur trim, gold buttons
   CleanACat_Outfit_Bandana         Chest: a sky bandana knotted under the chin, cream dots on its point
   CleanACat_Outfit_BellCollar      Chest: a bubblegum collar with a round gold bell under the chin
 Chest pieces fill the outfit slot like a Neck piece, on the pet's `OutfitChest` (the fur's front under the chin).
@@ -442,7 +442,8 @@ def fairy_wings(b):
 
 def cozy_cape(b):
     """Winter Bells: a red cape laid over the back and down both sides, white fur along its hem and a fur ruff over
-    the shoulders behind the head, two gold buttons on the ruff and a gold star in the middle of the back. It stands
+    the shoulders behind the head and two gold buttons on the ruff; no star (#2996: on the card a star made it read as
+    a flag). It stands
     clear of the widest coat (a fluffy ruff 0.485 out, sparkles 0.075 up), so on a smooth coat it hangs a little
     away from the sides, as a cape does."""
     top, drop, side = 0.06, 0.26, 0.515
@@ -455,7 +456,6 @@ def cozy_cape(b):
           rot=(math.radians(90), "Y"))                                                     # the ruff
     for sx in (1, -1):
         b.sphere((sx * 0.3, BACK_FRONT - 0.035, top + 0.05), 0.045, GOLD, segments=8, rings=5)
-    b.star((0, 0.05, top + 0.035), 0.11, 0.05, 0.03, GOLD)
 
 # name: (how it is drawn, Head, Neck, Face or Back, paid track, the event it is bought in)
 OUTFITS = {

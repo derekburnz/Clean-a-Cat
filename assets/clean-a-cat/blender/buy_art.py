@@ -504,9 +504,36 @@ def _posed(makers, mat, name, at=(0, 0, 0), scale=1.0):
     return _move(objs, at=at, turn=turn, scale=scale)
 
 
+# (#2996) a back piece that reads as something else by itself is drawn worn: on this pet, seen from behind. The cape
+# alone, a red sheet with white trim, read as a flag at card size.
+WORN = {"CozyCape": "Sleet"}
+
+
+def _worn(makers, mat, name, pet):
+    """`name` on `pet` at its OutfitBack spot and OutfitScale (pets.pet_rbx_extras), the pet's own back piece and
+    stars left off, turned to show the back."""
+    import cats
+    import pets
+    spec = pets.ALL[pet]
+    d = cats.dims(spec, "walk")
+    k = cats.scale_of(spec, "walk")
+    (_bx, by0, bz0), (_bsx, _bsy, bsz) = d["body"]
+    back = Vector((0.0, by0, bz0 + bsz / 2)) * k
+    body = []
+    for ob in _model(makers, mat, pets.PREFIX + pet):
+        if ob.name.endswith("_Prop2"):
+            bpy.data.objects.remove(ob, do_unlink=True)
+        else:
+            body.append(ob)
+    piece = _move(_model(makers, mat, "CleanACat_Outfit_" + name), at=tuple(back), scale=k)
+    return _move(body + piece, turn=-45)
+
+
 def outfit(name):
     """A CatPass outfit (#1883, #1983): the outfit by itself, turned a little, as the crates are."""
     def make(mat, makers):
+        if name in WORN:
+            return _worn(makers, mat, name, WORN[name])
         return _posed(makers, mat, name)
     return make
 
@@ -810,6 +837,7 @@ VIEWS = {
     **{f"shop_Build_SpaTier{t}": (12, 7) for t in (2, 3)},
     **{"shop_Theme" + k: (20, 14) for k in themes.THEMES},
     **{"shop_Outfit" + k: (22, 20) for k in outfits.OUTFITS},
+    "shop_OutfitCozyCape": (22, 34),          # (#2996) worn, from higher up so the cape over the back shows
     **{"shop_Theme" + k: (20, 14) for k in xmas.CARDS},
     "shop_EveryPass": (20, 22),
     "shop_CatPass1": (20, 14), "shop_ThankYou": (20, 16),
