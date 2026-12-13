@@ -1,0 +1,1 @@
+- `starterSlow` (issue 1721 part B; needs fixed in issue 2969): needs `washPace`, `toolsBoard`, and `toolLevels` or `proBrush`, or a player can never buy the tool that lifts the slow sponge or brush. First session: Derek's own run on dev first. This line replaces the needs in the go-live checklist's wash steps paragraph.

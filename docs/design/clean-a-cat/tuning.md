@@ -45,7 +45,7 @@ Each row of chances adds up to 100.
 
 ## 3. Pay for one cat
 
-Pay = base × stars × early pick × dirt, rounded, then + bow + tip + tub bonus (`build.tub.effect`, hand washes only). Friends then add their bonus on the total.
+Pay = base × stars × early pick × dirt, rounded, then + bow + tip + tub bonus (`build.tub.effect`, hand washes only). Friends then add their bonus on the total. With switch `boostWholeWash` (issue 2969) the coin perks (tub looks, Grooming Room, Winter Bells wash coins) multiply that whole first part, not the base alone; with `tipFloor` a Build tip perk pays at least 1 coin per full 10% (`features/late-upgrade-pay.md`).
 
 | key | value | why | changed |
 |---|---|---|---|
@@ -95,12 +95,12 @@ One hand tool per kind of step, as in the Tools window mock (`tools.html`). Each
 
 | key | value | why | changed |
 |---|---|---|---|
-| `tool.Sponge` | L2 45, L3 250 | Sponge L2 is the first purchase, after about 3 cats (pace) | 2026-11-25 |
+| `tool.Sponge` | L2 30 (was 45 here; the code always sold it at 30, issue 2969), L3 250 | Sponge L2 is the first purchase, after about 2 cats (pace) | 2026-12-13 |
 | `tool.Brush` | L2 120, L3 600 | | 2026-11-25 |
 | `tool.Tweezers` | L2 120, L3 600 | | 2026-11-25 |
 | `tool.Shower` | L2 250, L3 1,200 | | 2026-11-25 |
 | `tool.Dryer` | L2 600, L3 2,000 | | 2026-11-25 |
-| `tool.NailClipper` | L2 400, L3 1,500, shown from 15 spa stars | Claws are the rarest step | 2026-11-25 |
+| `tool.NailClipper` | L2 400, L3 1,500 (no star gate, issue 2969) | Claws are in every wash now; the price places it | 2026-12-13 |
 | `tool.levelSpeed` | −15% step time per level | | 2026-11-25 |
 | `tool.GoldenSponge` | game pass 99 Robux, the Sponge at its best plus gold bubbles, +20% on cats washed by hand | Pass, never sold for coins | 2026-11-25 |
 
@@ -230,7 +230,7 @@ Derek 2026-12-03: "a rotating quest which should guide the player is the one sho
 |---|---|---|---|---|
 | 1 | Wash 3 cats (Sponge) | 3 cats washed by hand | 20 | Derek's first example; the tutorial's own three cats |
 | 2 | Hire Jo (Helper) | Jo hired | 25 | The opening gift makes him the first buy (`worker.Jo.openingGift`) |
-| 3 | Upgrade your Sponge (Sponge) | Sponge at level 2 | 20 | 45 coins, about 3 cats (pace table) |
+| 3 | Upgrade your Sponge (Sponge) | Sponge at level 2 | 20 | 30 coins, about 2 cats (pace table) |
 | 4 | Build the Second Tub (Build) | Second Tub built | 30 | 60 coins, about cat 5 |
 | 5 | Wash 10 cats (Sponge) | 10 more cats by hand | 40 | Plays the new tub in |
 | 6 | Put a bow on 3 cats (Bow) | 3 bows put on | 30 | Bows are coins the player can choose to earn |
@@ -343,7 +343,7 @@ Cats washed to afford the next purchase. Re-time on the iPhone 12 once dirt leve
 
 | Purchase | Target | Expected with these values |
 |---|---|---|
-| Sponge level 2 (45) | after 3 cats | The three tutorial cats pay about 16 each, so 48 after cat 3 |
+| Sponge level 2 (30) | after 2 cats | The tutorial cats pay about 16 each, so 32 after cat 2 |
 | Second Tub (60) | after about 5 cats, about 5:30 | Measured on 6fcbac1 (issue 660): early cats pay about 16 each, Bubble Soap (30) is often bought first |
 | Jo (150; 300 with `joPrice`) | after about 15 cats; right after the first customer with `openingBonus` | Modelled 2026-11-26 (issue 841) with the check in, quests and the like reward: at 150 he lands at cat 6 to 10 (4:45 to 7:25); at 300 at cat 10 to 15 (7:25 to 10:45). Re-time on the iPhone 12 |
 | Third Tub (1,000) | offered about minute 15, bought in the second session | |

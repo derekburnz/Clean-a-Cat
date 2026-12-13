@@ -1,0 +1,1 @@
+- `hotelPayBooked` (issue 2957): needs catHotel. Changes nothing while hotelBig is on; a safety net for a hotelBig rollback. Live any time.

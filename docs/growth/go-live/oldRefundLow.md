@@ -1,0 +1,1 @@
+- `oldRefundLow` - `oldRefundLow` (issue 2971): needs nothing. A build that a switch took out of the game pays back the lower of its old and its tuned price, once. A VIP Room really bought for 15,000 under `tubBuilds` then gets 100 back, so turn it on in live only if `noVipRoom` is already on there (those refunds are paid) or Derek accepts that; dev may have it on at once.

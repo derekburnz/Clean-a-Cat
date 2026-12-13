@@ -23,7 +23,7 @@ ChristmasRules.BOOTH_FLAG = "eventBooth"
 -- 2026-12-12 15:00 UTC (issue 2261); the Roblox event listing stays on Saturday.
 ChristmasRules.START = 1796860800
 ChristmasRules.FINISH = 1799020800 -- Mon 2027-01-04 00:00 UTC
-ChristmasRules.FINISH_TEXT = "Ends Jan 4"
+ChristmasRules.FINISH_TEXT = "Ends Jan 3" -- (issue 2962) FINISH is Jan 4 00:00 UTC: Jan 3, 7 PM ET in the US
 -- Dev test clock (issue 2226): the Workspace attribute holds seconds added to the clock. Honoured only in Studio or
 -- on the dev experience, never on live. Set on the server (command bar in Studio, or the dev place file), never
 -- by a client, so no remote is involved.
@@ -132,6 +132,27 @@ end
 function ChristmasRules.now(): number
 	return ChristmasRules.shifted(
 		os.time(),
+		Workspace:GetAttribute(ChristmasRules.SHIFT_ATTRIBUTE),
+		Products.currentGame(),
+		Products.DEV_GAME_ID,
+		RunService:IsStudio()
+	)
+end
+
+-- Whether the dev test shift `raw` moves the clock (the rules of `shifted`). Pure, for the specs. (issue 2967)
+function ChristmasRules.shiftSet(
+	raw: unknown,
+	gameId: number,
+	devGameId: number,
+	isStudio: boolean
+): boolean
+	return ChristmasRules.shifted(0, raw, gameId, devGameId, isStudio) ~= 0
+end
+
+-- Whether the event clock is shifted for a test now. Nothing that stays in a save for good (bells to coins at the end)
+-- runs while it is, so a tester's save is not settled on a borrowed date.
+function ChristmasRules.clockShifted(): boolean
+	return ChristmasRules.shiftSet(
 		Workspace:GetAttribute(ChristmasRules.SHIFT_ATTRIBUTE),
 		Products.currentGame(),
 		Products.DEV_GAME_ID,

@@ -216,6 +216,22 @@ return function()
 			expect(HotelRules.payStay(old, false)).to.equal(200)
 		end)
 
+		it(
+			"pays a 10 or 30 minute stay as booked where hotelBig is off now (issue 2957)",
+			function()
+				local stays: { [string]: HotelRules.Stay } = {}
+				local guest: HotelRules.Guest = { kind = "Muffin", rarity = "Common" }
+				local stay = HotelRules.book(stays, 1, 10, guest, 1000, true)
+				expect(HotelRules.payStay(stay, false, true)).to.equal(
+					HotelRules.payStay(stay, true, true)
+				)
+				expect(HotelRules.payStay(stay, false, false)).to.equal(0) -- the old way, with the switch off
+				-- a stay booked before hotelBig (no `minutes`) keeps its hour pay
+				local old = HotelRules.book(stays, 2, 60, guest, 1000, false)
+				expect(HotelRules.payStay(old, false, true)).to.equal(HotelRules.pay(1, "Common"))
+			end
+		)
+
 		it("keeps a stay of the new lengths through a save and back", function()
 			local clean = HotelRules.cleanStays({
 				["1"] = { kind = "Muffin", hours = 1 / 6, minutes = 10, endsAt = 50 },

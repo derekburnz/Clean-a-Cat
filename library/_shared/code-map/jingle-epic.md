@@ -1,0 +1,1 @@
+- Jingle Epic in the snow globe (issue 2970, switch jingleEpic): `shared/EventGachaRules.luau` (rarityOf, read by idsOf, odds and rollOne), `shared/GachaViewRules.luau` (roll results), spec `docs/design/clean-a-cat/features/event-gacha.md`, test `tests/specs/EventGachaRules.spec.luau`.

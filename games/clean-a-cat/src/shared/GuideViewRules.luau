@@ -10,6 +10,7 @@
 -- One step at a time with its picture, so a child who cannot read sees what to do next; the coins it pays show beside
 -- it with the coin picture.
 local GuideRules = require(script.Parent:WaitForChild("GuideRules"))
+local LiveFlags = require(script.Parent:WaitForChild("LiveFlags"))
 
 local GuideViewRules = {}
 
@@ -66,6 +67,9 @@ local GO: { [string]: Go } = {
 	seats2 = { window = "Build", spot = "builder" },
 }
 local LINE: Go = { spot = "line" } -- every wash, bow and visitor step: the next cat in line
+-- (switch goPlayGift, issue 2960) "Open a play gift" opens the play gifts card (PlayGiftLadder.WINDOW) instead of
+-- leading to the line, so Go and the stuck pointer show the gift
+local PLAY_GIFT: Go = { window = "PlayGifts", spot = "line" }
 
 -- (switch goArrow, issue 2640, Derek 2026-12-09: "clicking things like go on the give jo a pet shows and arrow towards
 -- the helper tub when it should do things like open the pet menu and highlight/point at where to equip pet for her")
@@ -110,7 +114,10 @@ function GuideViewRules.target(id: string?): Target?
 end
 
 -- Where Go takes the player for the step with this id.
-function GuideViewRules.go(id: string?): Go
+function GuideViewRules.go(id: string?, isOn: ((string) -> boolean)?): Go
+	if id == "playGift" and (isOn or LiveFlags.isOn)("goPlayGift") then
+		return PLAY_GIFT
+	end
 	return (if id then GO[id] else nil) or LINE
 end
 

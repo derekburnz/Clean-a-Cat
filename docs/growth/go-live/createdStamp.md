@@ -1,0 +1,1 @@
+- `createdStamp` (issue 2951): needs nothing. Fixes new saves keeping createdAt 0 (return gift paid on the first join, D1/D7 funnels blind). Server only, no new field. Live after a dev check that a new account gets no Bubble Crate notice on its first join.

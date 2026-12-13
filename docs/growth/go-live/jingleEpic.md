@@ -1,0 +1,1 @@
+- `jingleEpic` (issue 2970): needs eventGacha. The snow globe odds page and rolls show Jingle as Epic (Epic 5% each of four, Gingerbread counter alone at Legendary 5%). Turns on in dev with its publish; may go live with Derek's word once Review-QA has read the odds page on dev, best before many players have rolled.

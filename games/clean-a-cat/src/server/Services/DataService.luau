@@ -18,10 +18,12 @@
 --                                         writes the save now and yields until a write whose saved copy passes
 --                                         check(saved) lands, at most timeout seconds; true when one did. For a Robux
 --                                         grant, which must be stored before Roblox is told it went through
---   DataService.replaceOnRelease(player, fresh)
+--   DataService.replaceOnRelease(player, fresh, keep)
 --                                         stores `fresh` instead of the save when this server lets go of it (the
 --                                         beforeRelease steps still run on the old one first); the caller then kicks
---                                         the player. For "Reset my game" (ResetService, issue 1037). False when no
+--                                         the player. `keep(old, fresh)`, if given, runs on the last old save just
+--                                         before, so a Robux grant that lands after the request still carries over
+--                                         (issue 2964). For "Reset my game" (ResetService, issue 1037). False when no
 --                                         save is held
 --
 -- Studio uses its own store (name + "_dev"), so a playtest with API access on never touches live saves. Without
@@ -31,8 +33,10 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local ProfileStore = require(script.Parent.Parent.Vendor.ProfileStore)
 local SaveSchema = require(Shared:WaitForChild("SaveSchema"))
+local SaveStampRules = require(Shared:WaitForChild("SaveStampRules"))
 local Signal = require(Shared:WaitForChild("Signal"))
 
 type Save = SaveSchema.Save
@@ -42,6 +46,7 @@ type Session = {
 	joinedAt: number,
 	lastSeenAtLoad: number, -- the save's lastSeen before this load stamped it
 	replacement: Save?, -- stored in place of the save on release (replaceOnRelease)
+	keep: ((old: Save, fresh: Save) -> ())?, -- copies what must survive onto the replacement at release
 }
 
 local DataService = {}
@@ -93,12 +98,17 @@ function DataService.saveAndConfirm(
 	return done
 end
 
-function DataService.replaceOnRelease(player: Player, fresh: Save): boolean
+function DataService.replaceOnRelease(
+	player: Player,
+	fresh: Save,
+	keep: ((old: Save, fresh: Save) -> ())?
+): boolean
 	local session = sessions[player]
 	if session == nil or not session.profile:IsActive() then
 		return false
 	end
 	session.replacement = fresh
+	session.keep = keep
 	return true
 end
 
@@ -148,9 +158,23 @@ local function load(player: Player)
 		then math.min(save.lastSeen, now)
 		else now
 	save.lastSeen = now
+	if LiveFlags.isOn("createdStamp") and save.createdAt <= 0 then
+		-- (issue 2951) ProfileStore makes a new save from SaveSchema.template(0), so createdAt stayed 0 and every
+		-- "days since the first join" read (return gift, day funnels, holdout) took the first join for day 20,000.
+		-- ProfileStore keeps the real first session time in the profile's meta data; an old save gets it too.
+		save.createdAt = SaveStampRules.createdAt(save.createdAt, profile.FirstSessionTime, now)
+	end
 	local session: Session =
 		{ save = save, profile = profile, joinedAt = now, lastSeenAtLoad = lastSeen }
 	sessions[player] = session
+	profile.OnSave:Connect(function()
+		-- (issue 2952) every write this server makes while it holds the save carries a fresh leave time, so a save
+		-- taken by another server (a fast rejoin, a second device) or left by a crash does not count the whole last
+		-- session as time away. A normal leave goes through release, which clears sessions[player] first.
+		if sessions[player] == session and LiveFlags.isOn("saveSeenStamp") then
+			session.save.lastSeen = os.time()
+		end
+	end)
 	profile.OnSessionEnd:Connect(function()
 		sessions[player] = nil
 		if player.Parent == Players then
@@ -168,6 +192,16 @@ local function release(player: Player)
 	finalize(player, session)
 	local replacement = session.replacement
 	if replacement then
+		local keep = session.keep
+		if keep then
+			local ok, err = pcall(function()
+				keep(session.save, replacement)
+				return nil :: any
+			end)
+			if not ok then
+				warn("DataService: keeping records on the new save failed:", err)
+			end
+		end
 		replacement.lastSeen = os.time()
 		session.profile.Data = replacement
 	end

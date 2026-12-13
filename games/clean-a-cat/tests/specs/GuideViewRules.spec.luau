@@ -89,6 +89,13 @@ return function()
 			expect(GuideViewRules.go("thirdTub").window).to.equal("Build")
 			expect(GuideViewRules.go("hireJo").window).to.equal("Helpers")
 			expect(GuideViewRules.go("wash3").window).to.equal(nil)
+			-- (issue 2960) the play gift step leads to the line until goPlayGift is on, then opens the gifts card
+			expect(GuideViewRules.go("playGift", function()
+				return false
+			end).window).to.equal(nil)
+			expect(GuideViewRules.go("playGift", function(name: string)
+				return name == "goPlayGift"
+			end).window).to.equal("PlayGifts")
 			expect(GuideViewRules.go("wash3").spot).to.equal("line")
 			expect(GuideViewRules.go(nil).spot).to.equal("line")
 			for _, step in GuideRules.STEPS do

@@ -1,0 +1,1 @@
+- `spongePassSoap` (issue 2955): needs passes and starterSlow. A Golden Sponge owner washes at the normal pace without buying Bubble Soap. Client only. Live once on dev.

@@ -165,7 +165,7 @@ function GachaViewRules.results(raw: unknown): { Shown }
 		end
 		if type(r) == "table" then
 			local id = (r :: any).id
-			local rarity = if type(id) == "string" then EventGachaRules.POOL[id] else nil
+			local rarity = if type(id) == "string" then EventGachaRules.rarityOf(id) else nil
 			if rarity then
 				local shards = (r :: any).shards
 				table.insert(out, {

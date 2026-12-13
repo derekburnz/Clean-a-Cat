@@ -68,7 +68,7 @@ SpaLayout.WINTER_ASSET = "CleanACat_Area_TownWinter"
 SpaLayout.WINTER_NAME = "TownWinter" -- Workspace.SpaPlots.TownWinter
 SpaLayout.WINTER_ON_ATTRIBUTE = "TownWinterOn" -- on Workspace: true while the winter town stands
 -- The winter town's dates, the one config row (issue 2331). Winter Bells, its shop and the advent calendar keep
--- ChristmasRules.START (Sat 2026-12-12 15:00 UTC); the look ends with the event.
+-- ChristmasRules.START (Thu 2026-12-10 00:00 UTC); the look ends with the event.
 SpaLayout.WINTER_START = 1796688000 -- Tue 2026-12-08 00:00 UTC (Derek 2026-12-08: "Christmas themes now")
 SpaLayout.WINTER_FINISH = 1799020800 -- Mon 2027-01-04 00:00 UTC, the same moment as ChristmasRules.FINISH
 SpaLayout.FOUNTAIN_SPOT = "Fountain"

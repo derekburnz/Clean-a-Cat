@@ -335,6 +335,15 @@ return function()
 			expect(BuildRules.counterStepsOn(flags(alone))).to.equal(false)
 		end)
 
+		it(
+			"falls back when buildCatalogue is off, since no Counter step can be bought (issue 2956)",
+			function()
+				local noCatalogue = table.clone(withSteps)
+				table.remove(noCatalogue, table.find(noCatalogue, "buildCatalogue") :: number)
+				expect(BuildRules.counterStepsOn(flags(noCatalogue))).to.equal(false)
+			end
+		)
+
 		it("gives the counter 3 places and one more a Counter step, never more than 6", function()
 			local stations: { [string]: boolean } = {}
 			expect(BuildRules.counterPlaces(stations, STEPS)).to.equal(3)

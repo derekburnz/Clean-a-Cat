@@ -1,0 +1,1 @@
+- Old build refund at the lower price (oldRefundLow, issue 2971): `shared/BuildRules.luau` (`oldRefund`, `REFUND_LOW_FLAG`), paid on join by `server/Services/BuildService.luau`; spec `tests/specs/BuildRules.spec.luau` (BuildRules.oldRefund).
