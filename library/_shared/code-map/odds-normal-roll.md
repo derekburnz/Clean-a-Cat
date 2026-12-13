@@ -1,0 +1,1 @@
+- Snow globe odds page top line (issue 2999, switch oddsNormalRoll): `shared/GachaViewRules.luau` (oddsHead, ODDS_HEAD_FLAG), `client/UI/GachaWindow.luau` (oddsPage), test `tests/specs/GachaViewRules.spec.luau`.

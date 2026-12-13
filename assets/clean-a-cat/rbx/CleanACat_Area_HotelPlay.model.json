@@ -11,6 +11,8 @@
    "Bool": true
   },
   "PlayKinds": "tree,tree,tree,tree,tree,tree,tree,tree,bed,bed,bed,bed,tunnel,tunnel,bowl,bowl,bowl,shelf,shelf,perch,perch,condo,toy,toy,toy",
+  "PlayBlocks": "r,-9.00,2.05,-1.0000,0.0000,2.30,0.95;r,8.40,21.20,-1.0000,0.0000,1.40,1.40;r,-32.40,21.20,-1.0000,0.0000,1.40,1.40;r,-19.50,12.20,-1.0000,0.0000,1.40,1.40;c,9.60,11.80,1.54;c,-34.00,11.70,1.54;c,5.00,23.00,1.54;c,-13.00,23.00,1.54;r,-3.00,14.45,-1.0000,0.0000,3.00,0.25;r,-3.00,16.55,-1.0000,0.0000,3.00,0.25;r,-20.40,23.70,-1.0000,0.0000,4.25,0.80;r,-33.80,15.00,0.0000,-1.0000,1.30,1.30;r,9.00,9.00,-1.0000,0.0000,0.70,0.70;r,-33.50,9.20,-1.0000,0.0000,0.70,0.70;c,-12.40,13.00,0.45;c,-23.50,19.00,0.37;c,-9.50,16.80,0.40;c,-24.00,15.20,1.20;c,-14.50,17.80,0.50;c,1.00,20.00,0.40",
+  "PlayBounds": "-36.00,0.74,12.00,24.80",
   "GuestScale": {
    "Float64": 1.0
   }
@@ -741,25 +743,25 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         17.0,
+         21.6,
          -11.67,
-         -2.065
+         -1.765
         ],
         "orientation": [
-         [
-          1.0,
-          0.0,
-          0.0
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
          [
           0.0,
           0.0,
           1.0
+         ],
+         [
+          0.0,
+          1.0,
+          0.0
+         ],
+         [
+          -1.0,
+          0.0,
+          0.0
          ]
         ]
        }
@@ -773,15 +775,15 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         -15.0,
+         -22.0,
          -11.67,
-         -3.065
+         -1.865
         ],
         "orientation": [
          [
-          1.0,
           0.0,
-          0.0
+          0.0,
+          -1.0
          ],
          [
           0.0,
@@ -789,9 +791,9 @@
           0.0
          ],
          [
+          1.0,
           0.0,
-          0.0,
-          1.0
+          0.0
          ]
         ]
        }
@@ -805,9 +807,9 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         8.0,
+         17.0,
          -11.67,
-         8.235
+         9.435
         ],
         "orientation": [
          [
@@ -837,9 +839,9 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         1.0,
+         -1.0,
          -11.67,
-         6.435
+         9.435
         ],
         "orientation": [
          [
@@ -5852,9 +5854,9 @@
     "CFrame": {
      "CFrame": {
       "position": [
-       5.0,
+       9.6,
        0.289,
-       11.5
+       11.8
       ],
       "orientation": [
        [
@@ -5902,9 +5904,9 @@
     "CFrame": {
      "CFrame": {
       "position": [
-       5.0,
+       9.6,
        0.59,
-       11.5
+       11.8
       ],
       "orientation": [
        [
@@ -5952,9 +5954,9 @@
     "CFrame": {
      "CFrame": {
       "position": [
-       -27.0,
+       -34.0,
        0.289,
-       10.5
+       11.7
       ],
       "orientation": [
        [
@@ -6002,9 +6004,9 @@
     "CFrame": {
      "CFrame": {
       "position": [
-       -27.0,
+       -34.0,
        0.59,
-       10.5
+       11.7
       ],
       "orientation": [
        [
@@ -6052,9 +6054,9 @@
     "CFrame": {
      "CFrame": {
       "position": [
-       -4.0,
+       5.0,
        0.289,
-       21.8
+       23.0
       ],
       "orientation": [
        [
@@ -6102,9 +6104,9 @@
     "CFrame": {
      "CFrame": {
       "position": [
-       -4.0,
+       5.0,
        0.59,
-       21.8
+       23.0
       ],
       "orientation": [
        [
@@ -6152,9 +6154,9 @@
     "CFrame": {
      "CFrame": {
       "position": [
-       -11.0,
+       -13.0,
        0.289,
-       20.0
+       23.0
       ],
       "orientation": [
        [
@@ -6202,9 +6204,9 @@
     "CFrame": {
      "CFrame": {
       "position": [
-       -11.0,
+       -13.0,
        0.59,
-       20.0
+       23.0
       ],
       "orientation": [
        [
@@ -9700,9 +9702,9 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         5.0,
+         7.4,
          0.096,
-         11.5
+         12.2
         ],
         "orientation": [
          [
@@ -9725,8 +9727,8 @@
       },
       "Size": [
        0.052,
-       6.0,
-       6.0
+       4.8,
+       4.8
       ],
       "Color": [
        0.6588,
@@ -9750,9 +9752,9 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         5.0,
-         0.101,
-         11.5
+         7.4,
+         0.11,
+         12.2
         ],
         "orientation": [
          [
@@ -9774,9 +9776,9 @@
        }
       },
       "Size": [
-       0.066,
-       4.2,
-       4.2
+       0.084,
+       3.36,
+       3.36
       ],
       "Color": [
        1.0,
@@ -9800,9 +9802,9 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         -27.0,
+         -31.4,
          0.0965,
-         10.5
+         11.9
         ],
         "orientation": [
          [
@@ -9825,8 +9827,8 @@
       },
       "Size": [
        0.053,
-       6.0,
-       6.0
+       4.0,
+       4.0
       ],
       "Color": [
        0.6588,
@@ -9850,9 +9852,9 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         -27.0,
-         0.1015,
-         10.5
+         -31.4,
+         0.1105,
+         11.9
         ],
         "orientation": [
          [
@@ -9874,9 +9876,9 @@
        }
       },
       "Size": [
-       0.067,
-       4.2,
-       4.2
+       0.085,
+       2.8,
+       2.8
       ],
       "Color": [
        1.0,
@@ -13509,9 +13511,9 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         3.8379,
+         9.8049,
          0.7,
-         11.7049
+         12.9621
         ],
         "orientation": [
          [
@@ -13541,6 +13543,606 @@
        0.6588,
        0.902,
        0.8118
+      ],
+      "Material": "SmoothPlastic",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": true,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth",
+      "Shape": "Ball"
+     }
+    },
+    {
+     "name": "CleanACat_Area_HotelPlay_Decor",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         10.3896,
+         0.7,
+         12.6769
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          1.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.0,
+          1.0
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.72,
+       0.72,
+       0.72
+      ],
+      "Color": [
+       0.6588,
+       0.902,
+       0.8118
+      ],
+      "Material": "SmoothPlastic",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": true,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth",
+      "Shape": "Ball"
+     }
+    },
+    {
+     "name": "CleanACat_Area_HotelPlay_Decor",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         10.7343,
+         0.7,
+         12.1253
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          1.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.0,
+          1.0
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.72,
+       0.72,
+       0.72
+      ],
+      "Color": [
+       0.6588,
+       0.902,
+       0.8118
+      ],
+      "Material": "SmoothPlastic",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": true,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth",
+      "Shape": "Ball"
+     }
+    },
+    {
+     "name": "CleanACat_Area_HotelPlay_Decor",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         10.7343,
+         0.7,
+         11.4747
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          1.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.0,
+          1.0
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.72,
+       0.72,
+       0.72
+      ],
+      "Color": [
+       0.6588,
+       0.902,
+       0.8118
+      ],
+      "Material": "SmoothPlastic",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": true,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth",
+      "Shape": "Ball"
+     }
+    },
+    {
+     "name": "CleanACat_Area_HotelPlay_Decor",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         10.3896,
+         0.7,
+         10.9231
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          1.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.0,
+          1.0
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.72,
+       0.72,
+       0.72
+      ],
+      "Color": [
+       0.6588,
+       0.902,
+       0.8118
+      ],
+      "Material": "SmoothPlastic",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": true,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth",
+      "Shape": "Ball"
+     }
+    },
+    {
+     "name": "CleanACat_Area_HotelPlay_Decor",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         9.8049,
+         0.7,
+         10.6379
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          1.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.0,
+          1.0
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.72,
+       0.72,
+       0.72
+      ],
+      "Color": [
+       0.6588,
+       0.902,
+       0.8118
+      ],
+      "Material": "SmoothPlastic",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": true,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth",
+      "Shape": "Ball"
+     }
+    },
+    {
+     "name": "CleanACat_Area_HotelPlay_Decor",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         -34.2049,
+         0.7,
+         10.5379
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          1.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.0,
+          1.0
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.72,
+       0.72,
+       0.72
+      ],
+      "Color": [
+       0.6588,
+       0.8471,
+       0.9412
+      ],
+      "Material": "SmoothPlastic",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": true,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth",
+      "Shape": "Ball"
+     }
+    },
+    {
+     "name": "CleanACat_Area_HotelPlay_Decor",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         -34.7896,
+         0.7,
+         10.8231
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          1.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.0,
+          1.0
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.72,
+       0.72,
+       0.72
+      ],
+      "Color": [
+       0.6588,
+       0.8471,
+       0.9412
+      ],
+      "Material": "SmoothPlastic",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": true,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth",
+      "Shape": "Ball"
+     }
+    },
+    {
+     "name": "CleanACat_Area_HotelPlay_Decor",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         -35.1343,
+         0.7,
+         11.3747
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          1.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.0,
+          1.0
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.72,
+       0.72,
+       0.72
+      ],
+      "Color": [
+       0.6588,
+       0.8471,
+       0.9412
+      ],
+      "Material": "SmoothPlastic",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": true,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth",
+      "Shape": "Ball"
+     }
+    },
+    {
+     "name": "CleanACat_Area_HotelPlay_Decor",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         -35.1343,
+         0.7,
+         12.0253
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          1.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.0,
+          1.0
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.72,
+       0.72,
+       0.72
+      ],
+      "Color": [
+       0.6588,
+       0.8471,
+       0.9412
+      ],
+      "Material": "SmoothPlastic",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": true,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth",
+      "Shape": "Ball"
+     }
+    },
+    {
+     "name": "CleanACat_Area_HotelPlay_Decor",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         -34.7896,
+         0.7,
+         12.5769
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          1.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.0,
+          1.0
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.72,
+       0.72,
+       0.72
+      ],
+      "Color": [
+       0.6588,
+       0.8471,
+       0.9412
+      ],
+      "Material": "SmoothPlastic",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": true,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth",
+      "Shape": "Ball"
+     }
+    },
+    {
+     "name": "CleanACat_Area_HotelPlay_Decor",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         -34.2049,
+         0.7,
+         12.8621
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          1.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.0,
+          1.0
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.72,
+       0.72,
+       0.72
+      ],
+      "Color": [
+       0.6588,
+       0.8471,
+       0.9412
+      ],
+      "Material": "SmoothPlastic",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": true,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth",
+      "Shape": "Ball"
+     }
+    },
+    {
+     "name": "CleanACat_Area_HotelPlay_Decor",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         3.8379,
+         0.7,
+         23.2049
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          1.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.0,
+          1.0
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.72,
+       0.72,
+       0.72
+      ],
+      "Color": [
+       1.0,
+       0.702,
+       0.7804
       ],
       "Material": "SmoothPlastic",
       "Anchored": true,
@@ -13561,7 +14163,7 @@
         "position": [
          4.1231,
          0.7,
-         12.2896
+         23.7896
         ],
         "orientation": [
          [
@@ -13588,9 +14190,9 @@
        0.72
       ],
       "Color": [
-       0.6588,
-       0.902,
-       0.8118
+       1.0,
+       0.702,
+       0.7804
       ],
       "Material": "SmoothPlastic",
       "Anchored": true,
@@ -13611,7 +14213,7 @@
         "position": [
          4.6747,
          0.7,
-         12.6343
+         24.1343
         ],
         "orientation": [
          [
@@ -13638,9 +14240,9 @@
        0.72
       ],
       "Color": [
-       0.6588,
-       0.902,
-       0.8118
+       1.0,
+       0.702,
+       0.7804
       ],
       "Material": "SmoothPlastic",
       "Anchored": true,
@@ -13661,7 +14263,7 @@
         "position": [
          5.3253,
          0.7,
-         12.6343
+         24.1343
         ],
         "orientation": [
          [
@@ -13688,9 +14290,9 @@
        0.72
       ],
       "Color": [
-       0.6588,
-       0.902,
-       0.8118
+       1.0,
+       0.702,
+       0.7804
       ],
       "Material": "SmoothPlastic",
       "Anchored": true,
@@ -13711,7 +14313,7 @@
         "position": [
          5.8769,
          0.7,
-         12.2896
+         23.7896
         ],
         "orientation": [
          [
@@ -13738,9 +14340,9 @@
        0.72
       ],
       "Color": [
-       0.6588,
-       0.902,
-       0.8118
+       1.0,
+       0.702,
+       0.7804
       ],
       "Material": "SmoothPlastic",
       "Anchored": true,
@@ -13761,357 +14363,7 @@
         "position": [
          6.1621,
          0.7,
-         11.7049
-        ],
-        "orientation": [
-         [
-          1.0,
-          0.0,
-          0.0
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          1.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       0.72,
-       0.72,
-       0.72
-      ],
-      "Color": [
-       0.6588,
-       0.902,
-       0.8118
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth",
-      "Shape": "Ball"
-     }
-    },
-    {
-     "name": "CleanACat_Area_HotelPlay_Decor",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         -28.1621,
-         0.7,
-         10.7049
-        ],
-        "orientation": [
-         [
-          1.0,
-          0.0,
-          0.0
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          1.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       0.72,
-       0.72,
-       0.72
-      ],
-      "Color": [
-       0.6588,
-       0.8471,
-       0.9412
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth",
-      "Shape": "Ball"
-     }
-    },
-    {
-     "name": "CleanACat_Area_HotelPlay_Decor",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         -27.8769,
-         0.7,
-         11.2896
-        ],
-        "orientation": [
-         [
-          1.0,
-          0.0,
-          0.0
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          1.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       0.72,
-       0.72,
-       0.72
-      ],
-      "Color": [
-       0.6588,
-       0.8471,
-       0.9412
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth",
-      "Shape": "Ball"
-     }
-    },
-    {
-     "name": "CleanACat_Area_HotelPlay_Decor",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         -27.3253,
-         0.7,
-         11.6343
-        ],
-        "orientation": [
-         [
-          1.0,
-          0.0,
-          0.0
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          1.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       0.72,
-       0.72,
-       0.72
-      ],
-      "Color": [
-       0.6588,
-       0.8471,
-       0.9412
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth",
-      "Shape": "Ball"
-     }
-    },
-    {
-     "name": "CleanACat_Area_HotelPlay_Decor",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         -26.6747,
-         0.7,
-         11.6343
-        ],
-        "orientation": [
-         [
-          1.0,
-          0.0,
-          0.0
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          1.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       0.72,
-       0.72,
-       0.72
-      ],
-      "Color": [
-       0.6588,
-       0.8471,
-       0.9412
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth",
-      "Shape": "Ball"
-     }
-    },
-    {
-     "name": "CleanACat_Area_HotelPlay_Decor",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         -26.1231,
-         0.7,
-         11.2896
-        ],
-        "orientation": [
-         [
-          1.0,
-          0.0,
-          0.0
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          1.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       0.72,
-       0.72,
-       0.72
-      ],
-      "Color": [
-       0.6588,
-       0.8471,
-       0.9412
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth",
-      "Shape": "Ball"
-     }
-    },
-    {
-     "name": "CleanACat_Area_HotelPlay_Decor",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         -25.8379,
-         0.7,
-         10.7049
-        ],
-        "orientation": [
-         [
-          1.0,
-          0.0,
-          0.0
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          1.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       0.72,
-       0.72,
-       0.72
-      ],
-      "Color": [
-       0.6588,
-       0.8471,
-       0.9412
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth",
-      "Shape": "Ball"
-     }
-    },
-    {
-     "name": "CleanACat_Area_HotelPlay_Decor",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         -5.1621,
-         0.7,
-         22.0049
+         23.2049
         ],
         "orientation": [
          [
@@ -14159,259 +14411,9 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         -4.8769,
+         -14.1621,
          0.7,
-         22.5896
-        ],
-        "orientation": [
-         [
-          1.0,
-          0.0,
-          0.0
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          1.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       0.72,
-       0.72,
-       0.72
-      ],
-      "Color": [
-       1.0,
-       0.702,
-       0.7804
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth",
-      "Shape": "Ball"
-     }
-    },
-    {
-     "name": "CleanACat_Area_HotelPlay_Decor",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         -4.3253,
-         0.7,
-         22.9343
-        ],
-        "orientation": [
-         [
-          1.0,
-          0.0,
-          0.0
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          1.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       0.72,
-       0.72,
-       0.72
-      ],
-      "Color": [
-       1.0,
-       0.702,
-       0.7804
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth",
-      "Shape": "Ball"
-     }
-    },
-    {
-     "name": "CleanACat_Area_HotelPlay_Decor",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         -3.6747,
-         0.7,
-         22.9343
-        ],
-        "orientation": [
-         [
-          1.0,
-          0.0,
-          0.0
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          1.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       0.72,
-       0.72,
-       0.72
-      ],
-      "Color": [
-       1.0,
-       0.702,
-       0.7804
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth",
-      "Shape": "Ball"
-     }
-    },
-    {
-     "name": "CleanACat_Area_HotelPlay_Decor",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         -3.1231,
-         0.7,
-         22.5896
-        ],
-        "orientation": [
-         [
-          1.0,
-          0.0,
-          0.0
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          1.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       0.72,
-       0.72,
-       0.72
-      ],
-      "Color": [
-       1.0,
-       0.702,
-       0.7804
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth",
-      "Shape": "Ball"
-     }
-    },
-    {
-     "name": "CleanACat_Area_HotelPlay_Decor",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         -2.8379,
-         0.7,
-         22.0049
-        ],
-        "orientation": [
-         [
-          1.0,
-          0.0,
-          0.0
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          1.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       0.72,
-       0.72,
-       0.72
-      ],
-      "Color": [
-       1.0,
-       0.702,
-       0.7804
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth",
-      "Shape": "Ball"
-     }
-    },
-    {
-     "name": "CleanACat_Area_HotelPlay_Decor",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         -12.1621,
-         0.7,
-         20.2049
+         23.2049
         ],
         "orientation": [
          [
@@ -14459,9 +14461,9 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         -11.8769,
+         -13.8769,
          0.7,
-         20.7896
+         23.7896
         ],
         "orientation": [
          [
@@ -14509,9 +14511,9 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         -11.3253,
+         -13.3253,
          0.7,
-         21.1343
+         24.1343
         ],
         "orientation": [
          [
@@ -14559,9 +14561,9 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         -10.6747,
+         -12.6747,
          0.7,
-         21.1343
+         24.1343
         ],
         "orientation": [
          [
@@ -14609,9 +14611,9 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         -10.1231,
+         -12.1231,
          0.7,
-         20.7896
+         23.7896
         ],
         "orientation": [
          [
@@ -14659,9 +14661,9 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         -9.8379,
+         -11.8379,
          0.7,
-         20.2049
+         23.2049
         ],
         "orientation": [
          [
