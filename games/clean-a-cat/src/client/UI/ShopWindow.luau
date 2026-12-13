@@ -436,7 +436,8 @@ local function drawCard(
 			saleText.Position = UDim2.fromScale(0, 0.5)
 			saleText.TextSize = s.tag
 			saleText.ZIndex = 3
-			saleText.Text = SaleRules.offWords(card.was, card.price) or SaleRules.LABEL -- the real saving (issue 2689)
+			saleText.Text = SaleRules.offWords(card.was, card.price)
+				or SaleRules.labelOf(LiveFlags.isOn) -- the real saving (issue 2689)
 		end
 		local key = card.key
 		buy.Activated:Connect(function()
@@ -616,7 +617,8 @@ local function picture(
 		saleText.Position = UDim2.fromScale(0, 0.5)
 		saleText.TextSize = tagSize
 		saleText.ZIndex = 3
-		saleText.Text = SaleRules.offWords(card.was, card.price) or SaleRules.LABEL -- the real saving (issue 2689)
+		saleText.Text = SaleRules.offWords(card.was, card.price)
+			or SaleRules.labelOf(LiveFlags.isOn) -- the real saving (issue 2689)
 	end
 	return pic
 end
