@@ -1,0 +1,1 @@
+- Codes stand opens on the Codes tab (codesTabFirst, issue 3061): the Codes station's `open` in `client/Controllers/WalkUpController.luau` (`UI.showShopTab("Codes")` with the switch on, Featured plus `UI.nudgeShopTab("Codes")` off); switch file `shared/LiveFlagSwitches/codesTabFirst.luau`.

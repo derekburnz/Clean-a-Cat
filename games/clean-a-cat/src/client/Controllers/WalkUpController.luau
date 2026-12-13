@@ -139,8 +139,14 @@ local STATIONS: { Station } = {
 		window = "Shop",
 		open = function()
 			UI.open("Shop")
+			local codesTab = LiveFlags.isOn(StoreTabRules.CODES_FLAG)
+			-- (codesTabFirst, issue 3061) straight onto the Codes tab, no nudge; off keeps Featured first
+			if codesTab and LiveFlags.isOn("codesTabFirst") then
+				UI.showShopTab("Codes")
+				return
+			end
 			UI.showShopTab(StoreTabRules.FIRST)
-			if LiveFlags.isOn(StoreTabRules.CODES_FLAG) then
+			if codesTab then
 				UI.nudgeShopTab("Codes")
 			end
 		end,
