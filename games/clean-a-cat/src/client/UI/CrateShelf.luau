@@ -39,6 +39,7 @@ local CrateShelf = {}
 local SCREEN_MARGIN = 64 -- design px kept clear beside the window
 local MIN_TAP = 44 -- real px
 local CORNER = 14 -- design px: the card's rounding and its band's, no more than half the short band's height
+local NAME_IN = 2 -- design px more between the band's round end and a crate's name (issue 2979)
 local EDGE = 7 -- design px kept clear round the cards inside the row, so their outlines are never cut
 -- (edgeRoom, issue 2764) design px more at each side of the row: on Studio's iPhone 14 the last card (the Royal Crate)
 -- sat on the window's edge
@@ -266,8 +267,10 @@ local function drawCard(
 	band:SetAttribute("Says", says)
 	-- the name in the rest of the band, centred in the room left of the pill
 	local name = outlined("Name", band)
-	name.Position = UDim2.fromOffset(CORNER, 0) -- clear of the band's round corner (the UI gate's pillfit)
-	name.Size = UDim2.new(1, -(pillW + 12 + CORNER), 1, 0)
+	-- clear of the band's round corner (the UI gate's pillfit), and of the outline of a name that fills its box
+	-- (issue 2979: "Bubble Crate" at 749 x 388 was 0.7 px over the rim)
+	name.Position = UDim2.fromOffset(CORNER + NAME_IN, 0)
+	name.Size = UDim2.new(1, -(pillW + 12 + CORNER), 1, 0) -- as wide as before: a long name keeps its room
 	name.TextSize = s.name
 	name.Text = card.name
 	name.TextXAlignment = Enum.TextXAlignment.Center
