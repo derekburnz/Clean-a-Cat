@@ -14,8 +14,7 @@ return function()
 		end)
 
 		it("boosts base, speed, early and dirt, rounded once (boostWholeWash)", function()
-			local lines: { speed: number?, early: number?, dirt: number? } =
-				{ speed = 6, early = 4, dirt = 5 }
+			local lines: { speed: number?, early: number?, dirt: number? } = { speed = 6, early = 4, dirt = 5 }
 			-- Common 3 star early dirty wash at Gold Tubs (+30%): the whole line 25 becomes 33 (round 32.5)
 			local base = LatePayRules.wholeBase(10, lines, 0.3)
 			expect(base + 6 + 4 + 5).to.equal(33)
