@@ -332,9 +332,19 @@ def _counter_decor(b):
         b.box(((a + c) / 2, COUNTER_Y[1] + LOBBY - 0.3 + 0.0, FLOOR + 1.2), (c - a - 1.6, 0.09, 1.5), "spa_bubblegum",
               bevel=False)
     bx, by, bz = (c - 0.75) if LOBBY else (a + 0.75), -14.5 + LOBBY, FLOOR + WINDOW_SEAT
-    b.cyl_base((bx, by, bz - 0.01), 0.32, 0.07, "gold_dark", segments=12, bevel=False)
-    b.sphere((bx, by, bz + 0.06), 0.27, "gold_mid", segments=10, rings=6, scale=(1, 1, 0.8))
-    b.cyl_base((bx, by, bz + 0.24), 0.06, 0.1, "gold_light", segments=8, bevel=False)
+    desk_bell(b, bx, by, bz)
+
+
+def desk_bell(b, bx, by, bz):
+    """A metal service bell standing on a counter top at height `bz` (issue 3035, Derek 2026-12-13: "add one of this
+    metal smacking bells"): a dark wood block, a silver dome and a plunger with a round silver button. Decoration
+    only. The block's foot is 0.025 into the top, under a mat's foot (0.01), so no face shares a plane; the dome's
+    lower half is inside the block; the stem goes up into the button."""
+    b.cyl_base((bx, by, bz - 0.025), 0.5, 0.185, "dark_wood", segments=12, bevel=False)
+    b.cyl_base((bx, by, bz + 0.16), 0.46, 0.03, "metal", segments=12, bevel=False)
+    b.sphere((bx, by, bz + 0.17), 0.42, "fur_silver", segments=12, rings=6, scale=(1, 1, 0.82))
+    b.cyl_base((bx, by, bz + 0.48), 0.05, 0.15, "metal", segments=8, bevel=False)
+    b.cyl_base((bx, by, bz + 0.62), 0.13, 0.055, "fur_silver", segments=10, bevel=False)
 
 
 def _counter_mat(i):
@@ -1553,6 +1563,23 @@ class _NoLayout:
 
 def closed_rbx_extras(which=""):
     return {"attributes": {"ClosedDressing": {"Bool": True}}}
+
+
+# The desk bell's silver dome and button are Metal on the plots that carry it (desk_bell, issue 3035); no other piece of
+# these plots is fur_silver.
+BELL_PLOTS = ("CleanACat_Area_SpaPlot", BIG_NAME, INSIDE_NAME)
+
+
+def bell_metal(names):
+    try:
+        import rbx_export  # here, not at the top: rbx_export needs bpy, and plot's numbers are read without it
+    except ImportError:
+        return
+    for name in names:
+        rbx_export.SWATCH_MATERIALS.setdefault(name, {})["fur_silver"] = "Metal"
+
+
+bell_metal(BELL_PLOTS)
 
 
 ASSETS = {"CleanACat_Area_SpaPlot": (build_plot, 25000), BIG_NAME: (build_plot_big, 25000),

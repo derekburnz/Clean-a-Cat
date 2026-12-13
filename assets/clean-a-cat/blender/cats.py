@@ -428,10 +428,11 @@ NEW_COATS = {
 }
 # #1942: the pieces an Index cat wears (props.py draws them): 1 is one piece, 2 a head piece and a back piece. No Index
 # cat has a mark on its brow: a Rare cat is told by one small piece, an Epic cat by a lit head piece, a Legendary cat by
-# a lit head piece and a lit back piece. The budgets below and in dirt.py and loaf.py read this.
+# a lit head piece and a lit back piece. The budgets below and in dirt.py and loaf.py read this. Toffee wears nothing
+# since issue 3035 (Derek, 2026-12-13: its wrapped toffee "looks ugly").
 WEARS = {"Blueberry": 1, "Mintleaf": 1, "Rosebud": 1, "Frosty": 1, "Sapphire": 1, "Amber": 1, "Plum": 1,
          "Snowdrop": 1, "Lemondrop": 1, "Bubblegum": 1,
-         "Toffee": 1, "Marble": 1, "Mossy": 1, "Sprinkles": 1, "Bluebell": 1, "Copper": 1, "Coral": 1, "Seashell": 1,
+         "Marble": 1, "Mossy": 1, "Sprinkles": 1, "Bluebell": 1, "Copper": 1, "Coral": 1, "Seashell": 1,
          "Jellybean": 1, "Cherry": 1, "Peacock": 1, "Opal": 1, "Sorbet": 1,
          "Tigerlily": 1, "Splash": 1, "Maple": 1, "Galaxy": 1, "Candyfloss": 1, "Toadstool": 1, "Peppermint": 1,
          "Firefly": 1, "LilacCloud": 1, "Aurora": 1, "Mocha": 1, "Seafoam": 1,

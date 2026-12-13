@@ -1,0 +1,1 @@
+- `lineVariety` (issue 3036): no two customers in one spa wear the same townsfolk look. Needs nothing (no remote, nothing saved). May go live once seen on dev with a full counter and waiting owners.

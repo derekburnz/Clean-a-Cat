@@ -1277,7 +1277,7 @@
        "CFrame": {
         "position": [
          23.05,
-         3.36,
+         3.47,
          -0.95
         ],
         "orientation": [
@@ -1300,14 +1300,14 @@
        }
       },
       "Size": [
-       0.54,
-       0.432,
-       0.54
+       0.84,
+       0.6888,
+       0.84
       ],
       "Color": [
-       0.949,
-       0.7569,
-       0.3059
+       0.8039,
+       0.8235,
+       0.8549
       ],
       "Material": "Metal",
       "Anchored": true,
@@ -1320,7 +1320,7 @@
        "CFrame": {
         "position": [
          -23.05,
-         -3.36,
+         -3.47,
          0.95
         ],
         "orientation": [
@@ -1364,7 +1364,7 @@
        "CFrame": {
         "position": [
          23.05,
-         3.325,
+         3.3675,
          -0.95
         ],
         "orientation": [
@@ -1387,16 +1387,16 @@
        }
       },
       "Size": [
-       0.07,
-       0.64,
-       0.64
+       0.185,
+       1.0,
+       1.0
       ],
       "Color": [
-       0.7882,
-       0.5608,
-       0.1647
+       0.3686,
+       0.2745,
+       0.2039
       ],
-      "Material": "Metal",
+      "Material": "SmoothPlastic",
       "Anchored": true,
       "CanCollide": false,
       "CanTouch": false,
@@ -1414,7 +1414,7 @@
        "CFrame": {
         "position": [
          23.05,
-         3.59,
+         3.475,
          -0.95
         ],
         "orientation": [
@@ -1437,14 +1437,114 @@
        }
       },
       "Size": [
-       0.1,
-       0.12,
-       0.12
+       0.03,
+       0.92,
+       0.92
       ],
       "Color": [
-       0.9843,
-       0.8941,
-       0.6039
+       0.6627,
+       0.6863,
+       0.7216
+      ],
+      "Material": "SmoothPlastic",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": true,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth",
+      "Shape": "Cylinder"
+     }
+    },
+    {
+     "name": "CleanACat_Area_SpaCounterWall_Decor",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         23.05,
+         3.855,
+         -0.95
+        ],
+        "orientation": [
+         [
+          0.0,
+          -1.0,
+          0.0
+         ],
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.0,
+          1.0
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.15,
+       0.1,
+       0.1
+      ],
+      "Color": [
+       0.6627,
+       0.6863,
+       0.7216
+      ],
+      "Material": "SmoothPlastic",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth",
+      "Shape": "Cylinder"
+     }
+    },
+    {
+     "name": "CleanACat_Area_SpaCounterWall_Decor",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         23.05,
+         3.9475,
+         -0.95
+        ],
+        "orientation": [
+         [
+          0.0,
+          -1.0,
+          0.0
+         ],
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.0,
+          1.0
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.055,
+       0.26,
+       0.26
+      ],
+      "Color": [
+       0.8039,
+       0.8235,
+       0.8549
       ],
       "Material": "Metal",
       "Anchored": true,

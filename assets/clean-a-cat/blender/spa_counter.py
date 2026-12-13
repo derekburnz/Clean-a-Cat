@@ -127,10 +127,8 @@ BELL = (X0 + 0.95, TOP_Y[0] + 0.75)          # the desk bell: at the wall end, o
 
 
 def _bell(b):
-    bx, by, bz = BELL[0], BELL[1], FLOOR + SEAT
-    b.cyl_base((bx, by, bz - 0.01), 0.32, 0.07, "gold_dark", segments=12, bevel=False)
-    b.sphere((bx, by, bz + 0.06), 0.27, "gold_mid", segments=10, rings=6, scale=(1, 1, 0.8))
-    b.cyl_base((bx, by, bz + 0.24), 0.06, 0.1, "gold_light", segments=8, bevel=False)
+    # the metal service bell (issue 3035), the same as the plot's own counter's (plot.desk_bell)
+    plot.desk_bell(b, BELL[0], BELL[1], FLOOR + SEAT)
 
 
 def build_counter(mat):
@@ -268,6 +266,7 @@ def gingerbread_rbx_extras():
             "model_attributes": {"_CounterPlace%d" % i: {"Place": i} for i in range(1, PLACES + 1)}}
 
 
+plot.bell_metal((NAME,))  # the desk bell's silver dome and button are Metal (issue 3035)
 ASSETS = {NAME: (build_counter, 2500), GINGER: (build_gingerbread, 3400)}
 EXTRAS = {NAME: counter_rbx_extras, GINGER: gingerbread_rbx_extras}
 for _t in range(1, 5):
