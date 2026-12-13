@@ -767,10 +767,12 @@ def build_dirty(name, mat, body, base=None):
             nest["_" + part] = "_" + piece
     for leg in (() if light else ("LegF1", "LegF2")):  # #23: long claws, hidden until a customer's cat needs the
         paw = [o for o in clean if _piece(o, base) == leg][0]   # pawdicure; four on each front paw, riding the leg
-        for j, (p, tilt) in enumerate(_claw_spots(paw, k)):
+        spots = _claw_spots(paw, k)
+        claw = _claw_for(_swatch_at(paw, spots[0][0]))  # #3007: pale claws vanished on pale paws over the water
+        for j, (p, tilt) in enumerate(spots):
             part = f"Claw{len([o for o in objs if '_Claw' in o.name]) + 1:02d}"
             b = Builder()
-            b.box((0, -(CLAW_OUT + 0.02) / 2 * k, -0.01 * k), (0.04 * k, (CLAW_OUT + 0.02) * k, 0.038 * k), "pearl",
+            b.box((0, -(CLAW_OUT + 0.02) / 2 * k, -0.01 * k), (0.04 * k, (CLAW_OUT + 0.02) * k, 0.038 * k), claw,
                   bevel=False)
             ob = b.finalize(f"{base}_{part}", mat, location=tuple(p))
             ob.matrix_world = Matrix.Translation(ob.location) @ Matrix.Rotation(math.radians(tilt), 4, "X")
@@ -805,6 +807,23 @@ CLAWS_PER_PAW = 4
 # so long it should be just little clips". They reached 0.09 (0.12 long, which read as four fingers); now a short tip
 # that the snip (ScrubController: 35% of its length, faded out) takes back to the paw.
 CLAW_OUT = 0.045
+
+
+# #3007 (Studio device QA, Galaxy A06): the pearl claws on the Bathtile cat's pearl socks, over the tub's blue water,
+# could not be seen in the claw close-up. A claw takes whichever of these reads better against both its paw and the
+# water: pearl on dark or mid paws, the soft dark of the noses on pale ones.
+CLAW_SWATCHES = ("pearl", "nose_dark")
+CLAW_BACKDROP = "water"     # the tub water the close-up looks down on
+
+
+def _claw_for(paw_swatch):
+    """The claw swatch for a paw of `paw_swatch`: the one in CLAW_SWATCHES whose weaker contrast, with the paw or
+    with the water, is the stronger."""
+    hexes = dict(palette.SWATCHES)
+    if paw_swatch is None:
+        return CLAW_SWATCHES[0]
+    return max(CLAW_SWATCHES, key=lambda c: min(_contrast(hexes[c], hexes[paw_swatch]),
+                                                _contrast(hexes[c], hexes[CLAW_BACKDROP])))
 
 
 def _claw_spots(paw_ob, k):

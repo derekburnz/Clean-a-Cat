@@ -1,0 +1,1 @@
+- `oddsNormalRoll` (issue 2999): needs eventGacha. The snow globe odds page's top line reads "Item chances on a normal roll"; nothing else changes, the chances and the "Legendary is sure" note stay. Turns on in dev with its publish. Live with Derek's word, and before `eventGachaRobux` goes on live: with Robux rolls the shown chances must be exact.
