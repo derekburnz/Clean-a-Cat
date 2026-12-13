@@ -17,8 +17,7 @@ local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local Moments = require(Shared:WaitForChild("Moments"))
 local Trove = require(Shared:WaitForChild("Vendor"):WaitForChild("Trove"))
 
-local Effects = script.Parent.Parent:WaitForChild("Effects")
-local CatMotion = require(Effects:WaitForChild("CatMotion"))
+local CatMotion = require(script.Parent.Parent:WaitForChild("Effects"):WaitForChild("CatMotion"))
 local Comfort = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("Comfort"))
 local Icons =
 	require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("HUD"):WaitForChild("Icons"))
