@@ -80,7 +80,16 @@ function HotelPathRules.parse(raw: unknown): { Block }
 		if kind == "c" and #nums == 3 and nums[3] > 0 then
 			table.insert(
 				out,
-				{ kind = "c", x = nums[1], z = nums[2], ux = 1, uz = 0, hx = 0, hz = 0, r = nums[3] }
+				{
+					kind = "c",
+					x = nums[1],
+					z = nums[2],
+					ux = 1,
+					uz = 0,
+					hx = 0,
+					hz = 0,
+					r = nums[3],
+				}
 			)
 		elseif kind == "r" and #nums == 6 and nums[5] > 0 and nums[6] > 0 then
 			local len = math.sqrt(nums[3] * nums[3] + nums[4] * nums[4])
@@ -150,7 +159,10 @@ function HotelPathRules.shape(block: Block, margin: number): Shape
 		local radius = (block.r + margin) / OCT
 		for k = 0, 7 do
 			local a = (k + 0.5) * math.pi / 4
-			table.insert(points, { x = block.x + radius * math.cos(a), z = block.z + radius * math.sin(a) })
+			table.insert(
+				points,
+				{ x = block.x + radius * math.cos(a), z = block.z + radius * math.sin(a) }
+			)
 		end
 	else
 		local hx, hz = block.hx + margin, block.hz + margin
@@ -180,7 +192,13 @@ end
 
 -- Whether the line from a to b runs through `shape`'s inside (more than a hair in from its edges; running along an
 -- edge or touching a corner is not through).
-function HotelPathRules.crosses(shape: Shape, ax: number, az: number, bx: number, bz: number): boolean
+function HotelPathRules.crosses(
+	shape: Shape,
+	ax: number,
+	az: number,
+	bx: number,
+	bz: number
+): boolean
 	local enter, leave = 0, 1
 	local dx, dz = bx - ax, bz - az
 	for i, n in shape.normals do

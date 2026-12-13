@@ -67,7 +67,9 @@ return function()
 		end)
 
 		it("reads boxes and round pieces and leaves out anything malformed", function()
-			local blocks = HotelPathRules.parse("r,1,2,-1,0,3,0.5;c,4,5,1.5;r,1,2,0,0,1,1;c,1,2;x,1,2,3;c,1,2,nan")
+			local blocks = HotelPathRules.parse(
+				"r,1,2,-1,0,3,0.5;c,4,5,1.5;r,1,2,0,0,1,1;c,1,2;x,1,2,3;c,1,2,nan"
+			)
 			expect(#blocks).to.equal(2)
 			expect(blocks[1].kind).to.equal("r")
 			expect(blocks[1].ux).to.equal(-1)
@@ -108,29 +110,33 @@ return function()
 
 		it("steps straight off the piece it stands on and onto the one it goes to", function()
 			-- a bed at the start, a cat tree at the end, nothing between
-			local room = HotelPathRules.room(HotelPathRules.parse("c,0,0,1.5;r,8,0,1,0,1.4,1.4"), nil)
+			local room =
+				HotelPathRules.room(HotelPathRules.parse("c,0,0,1.5;r,8,0,1,0,1.4,1.4"), nil)
 			local way = HotelPathRules.route(room, 0, 0, 8, 0)
 			expect(#way).to.equal(2)
 		end)
 
-		it("goes through a tunnel along its length, in at an end, never through its sides", function()
-			-- a tunnel along X from -3 to 3, its sides 1.05 either side of the middle
-			local room = HotelPathRules.room(
-				HotelPathRules.parse("r,0,-1.05,1,0,3,0.25;r,0,1.05,1,0,3,0.25"),
-				nil
-			)
-			-- from beside the tunnel to its middle: round an end, not through a side
-			local way = HotelPathRules.route(room, 0, 4, 0, 0)
-			expect(#way > 2).to.equal(true)
-			expect(through(room, way)).to.equal(nil)
-			for k = 2, #way - 1 do
-				expect(math.abs(way[k].x) >= 3).to.equal(true)
+		it(
+			"goes through a tunnel along its length, in at an end, never through its sides",
+			function()
+				-- a tunnel along X from -3 to 3, its sides 1.05 either side of the middle
+				local room = HotelPathRules.room(
+					HotelPathRules.parse("r,0,-1.05,1,0,3,0.25;r,0,1.05,1,0,3,0.25"),
+					nil
+				)
+				-- from beside the tunnel to its middle: round an end, not through a side
+				local way = HotelPathRules.route(room, 0, 4, 0, 0)
+				expect(#way > 2).to.equal(true)
+				expect(through(room, way)).to.equal(nil)
+				for k = 2, #way - 1 do
+					expect(math.abs(way[k].x) >= 3).to.equal(true)
+				end
+				-- from one end into the middle: straight
+				expect(#HotelPathRules.route(room, -4, 0, 0, 0)).to.equal(2)
+				-- right through it from end to end: straight
+				expect(#HotelPathRules.route(room, -4, 0, 4, 0)).to.equal(2)
 			end
-			-- from one end into the middle: straight
-			expect(#HotelPathRules.route(room, -4, 0, 0, 0)).to.equal(2)
-			-- right through it from end to end: straight
-			expect(#HotelPathRules.route(room, -4, 0, 4, 0)).to.equal(2)
-		end)
+		)
 
 		it("stays inside the walls", function()
 			local bounds = HotelPathRules.parseBounds("-10,-10,10,1.6")
@@ -146,7 +152,9 @@ return function()
 		it("walks straight rather than stopping short when shut in", function()
 			-- a ring of boxes round the end point with no gap
 			local room = HotelPathRules.room(
-				HotelPathRules.parse("r,0,3,1,0,4,0.5;r,0,-3,1,0,4,0.5;r,3,0,1,0,0.5,4;r,-3,0,1,0,0.5,4"),
+				HotelPathRules.parse(
+					"r,0,3,1,0,4,0.5;r,0,-3,1,0,4,0.5;r,3,0,1,0,0.5,4;r,-3,0,1,0,0.5,4"
+				),
 				nil
 			)
 			local way = HotelPathRules.route(room, 10, 0, 0, 0)
@@ -154,7 +162,8 @@ return function()
 		end)
 
 		it("finds the point along the way and the way it faces", function()
-			local way: { HotelPathRules.Point } = { { x = 0, z = 0 }, { x = 4, z = 0 }, { x = 4, z = 3 } }
+			local way: { HotelPathRules.Point } =
+				{ { x = 0, z = 0 }, { x = 4, z = 0 }, { x = 4, z = 3 } }
 			expect(HotelPathRules.length(way)).to.be.near(7, 1e-6)
 			local p = HotelPathRules.pointAt(way, 5)
 			expect(p.x).to.be.near(4, 1e-6)
@@ -204,7 +213,10 @@ return function()
 			local spots = spotsOf(data)
 			local names: { string } = {}
 			for name in spots do
-				if string.sub(name, 1, 13) == "SpotHotelPlay" or string.sub(name, 1, 12) == "SpotHotelOut" then
+				if
+					string.sub(name, 1, 13) == "SpotHotelPlay"
+					or string.sub(name, 1, 12) == "SpotHotelOut"
+				then
 					table.insert(names, name)
 				end
 			end
