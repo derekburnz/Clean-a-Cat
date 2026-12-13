@@ -8,6 +8,19 @@ return function()
 	local ThemeOutsideRules = require(Shared:WaitForChild("ThemeOutsideRules"))
 
 	describe("PatternLookRules (patternLooks, issue 2997)", function()
+		it("gives every solid wall look a sign skin of its own, kept apart from the pattern skins (frontLooks, issue 3033)", function()
+			for item, sign in PatternLookRules.FRONT_SIGNS do
+				expect(PassWearRules.known(PassWearRules.THEME, item)).to.equal(true)
+				expect(ThemeOutsideRules.palette(item) ~= nil).to.equal(true)
+				expect(PatternLookRules.SIGNS[item]).to.equal(nil)
+				expect(sign.kind).to.equal("dots")
+				expect(PatternLookRules.anySign(item, true)).to.equal(sign)
+				expect(PatternLookRules.anySign(item, false)).to.equal(nil)
+			end
+			expect(PatternLookRules.anySign("CandyStripes", false)).to.equal(PatternLookRules.SIGNS.CandyStripes)
+			expect(PatternLookRules.anySign(nil, true)).to.equal(nil)
+			expect(PatternLookRules.anySign("Wreath", true)).to.equal(nil)
+		end)
 		it(
 			"lists each look once, with a letter of its own, a name, a paper, a palette and a sign skin",
 			function()

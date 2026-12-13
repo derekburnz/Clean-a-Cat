@@ -9,6 +9,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CatalogueRules = require(Shared:WaitForChild("CatalogueRules"))
+local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
 local ThemeInsideRules = require(Shared:WaitForChild("ThemeInsideRules"))
 local ThemeOutsideRules = require(Shared:WaitForChild("ThemeOutsideRules"))
@@ -171,6 +172,28 @@ local function paintedOf(plot: Model): { BasePart }
 	return parts
 end
 
+-- (ceilingLooks, issue 3032) The ceiling slab's parts and the beams and brackets under it, in `room`.
+local function ceilingOf(plot: Model, pivot: CFrame, room: ThemeInsideRules.Box): ({ BasePart }, { BasePart })
+	local slabs: { BasePart } = {}
+	local beams: { BasePart } = {}
+	for _, child in plot:GetChildren() do
+		if child:IsA("Model") then
+			if endsWith(child.Name, ThemeInsideRules.CEILING_SLAB) then
+				addParts(slabs, child, false)
+			elseif endsWith(child.Name, ThemeInsideRules.CEILING_PARTS) then
+				local parts: { BasePart } = {}
+				addParts(parts, child, false)
+				for _, part in parts do
+					if ThemeInsideRules.isBeam(boxOf(pivot, part), room) then
+						table.insert(beams, part)
+					end
+				end
+			end
+		end
+	end
+	return slabs, beams
+end
+
 -- Takes the inside pieces out of `theme` and gives the plot's painted parts their own colours back. Safe to call
 -- for a theme that has none.
 function SpaInside.undress(theme: Model)
@@ -214,7 +237,12 @@ function SpaInside.dress(plot: Model, theme: Model, item: string?)
 		sum += box.min.X + 2 * box.min.Y + 3 * box.min.Z + box.max.X + box.max.Y + box.max.Z
 	end
 	local toPaint: { BasePart } = if colour ~= nil then paintedOf(plot) else {}
-	local key = `{item}|{#blockers}|{math.floor(sum * 100 + 0.5)}|{#toPaint}`
+	-- (ceilingLooks, issue 3032) the ceiling and its beams too, while the switch is on
+	local ceiling = if LiveFlags.isOn(ThemeInsideRules.CEILING_FLAG)
+		then ThemeInsideRules.ceiling(item)
+		else nil
+	local key =
+		`{item}|{#blockers}|{math.floor(sum * 100 + 0.5)}|{#toPaint}|{ceiling ~= nil}`
 	if theme:GetAttribute(KEY) == key and theme:FindFirstChild(ThemeInsideRules.MODEL) then
 		return -- nothing near the walls moved, nothing new to paint
 	end
@@ -255,6 +283,17 @@ function SpaInside.dress(plot: Model, theme: Model, item: string?)
 			if paint then
 				table.insert(list, { part = part, color = part.Color })
 				part.Color = paint
+			end
+		end
+		if ceiling then
+			local slabs, beams = ceilingOf(plot, pivot, room :: ThemeInsideRules.Box)
+			for _, part in slabs do
+				table.insert(list, { part = part, color = part.Color })
+				part.Color = ceiling.ceiling
+			end
+			for _, part in beams do
+				table.insert(list, { part = part, color = part.Color })
+				part.Color = ceiling.beam
 			end
 		end
 		painted[theme] = list

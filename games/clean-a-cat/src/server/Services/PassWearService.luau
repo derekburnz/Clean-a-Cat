@@ -267,6 +267,12 @@ local function apply(player: Player, pass: CatPassRules.Pass?)
 	local sign: string? = nil
 	if LiveFlags.isOn(PatternLookRules.FLAG) and PatternLookRules.sign(theme) ~= nil then
 		sign = theme
+	elseif -- (frontLooks, issue 3033) the solid wall looks' skins
+		LiveFlags.isOn(PatternLookRules.FRONT_FLAG)
+		and PatternLookRules.anySign(theme, true) ~= nil
+		and PatternLookRules.sign(theme) == nil
+	then
+		sign = theme
 	end
 	if player:GetAttribute(PatternLookRules.SIGN_ATTRIBUTE) ~= sign then
 		player:SetAttribute(PatternLookRules.SIGN_ATTRIBUTE, sign)
@@ -453,6 +459,8 @@ function PassWearService.Start()
 			ThemeInsideRules.FLAG,
 			PatternLookRules.FLAG,
 			ThemeOutsideRules.ROOF_FLAG,
+			ThemeInsideRules.CEILING_FLAG, -- (ceilingLooks, issue 3032)
+			ThemeOutsideRules.FRONT_FLAG, -- (frontLooks, issue 3033)
 		}
 	do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)

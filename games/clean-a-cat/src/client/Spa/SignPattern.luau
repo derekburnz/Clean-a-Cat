@@ -131,6 +131,26 @@ local function fill(holder: Frame, sign: PatternLookRules.Sign, width: number, h
 			paw(width - 8, y)
 			y += 24
 		end
+	elseif kind == "dots" then
+		-- (frontLooks, issue 3033) marquee dots round the rim, every third one the second colour
+		local n = 0
+		local function dot(cx: number, cy: number)
+			n += 1
+			local d = frame(holder, cx - 4, cy - 4, 8, 8, if n % 3 == 0 then sign.ink2 else sign.ink)
+			round(d)
+		end
+		local x = 10
+		while x < width - 6 do
+			dot(x, RIM / 2)
+			dot(x, height - RIM / 2)
+			x += 16
+		end
+		local y = 26
+		while y < height - 20 do
+			dot(RIM / 2, y)
+			dot(width - RIM / 2, y)
+			y += 16
+		end
 	elseif kind == "bubbles" then
 		local sizes = { 12, 8, 10, 6, 11, 7 }
 		local n = 0
@@ -163,7 +183,7 @@ local function fill(holder: Frame, sign: PatternLookRules.Sign, width: number, h
 end
 
 function SignPattern.draw(gui: SurfaceGui, key: string?)
-	local sign = PatternLookRules.sign(key)
+	local sign = PatternLookRules.anySign(key, true) -- (frontLooks) the server sets a solid look's key only with it on
 	local want: string? = if sign then key else nil
 	if gui:GetAttribute(KEY) == want and (want == nil or gui:FindFirstChild(NAME) ~= nil) then
 		return -- drawn already

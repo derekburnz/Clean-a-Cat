@@ -55,6 +55,23 @@ return function()
 	end
 
 	describe("ThemeInsideRules", function()
+		it("paints the ceiling and its beams for every wall look, nothing else (ceilingLooks, issue 3032)", function()
+			for item in ThemeInsideRules.INSIDE do
+				expect(ThemeInsideRules.ceiling(item) ~= nil).to.equal(true)
+			end
+			for item in ThemeInsideRules.CEILINGS do
+				expect(ThemeInsideRules.wallColor(item) ~= nil).to.equal(true)
+			end
+			expect(ThemeInsideRules.ceiling(nil)).to.equal(nil)
+			expect(ThemeInsideRules.ceiling("Wreath")).to.equal(nil)
+			-- measured on CleanACat_Area_SpaPlotInside: a beam, a big plot bracket, a lamp rod, wall decor
+			expect(ThemeInsideRules.isBeam(box(0, 12.26, 8, 48.1, 0.51, 0.62), ROOM)).to.equal(true)
+			expect(ThemeInsideRules.isBeam(box(23.8, 11.9, 8, 0.54, 0.32, 0.44), ROOM)).to.equal(true)
+			expect(ThemeInsideRules.isBeam(box(5, 11.5, 17, 0.1, 2, 0.1), ROOM)).to.equal(false)
+			expect(ThemeInsideRules.isBeam(box(23.4, 11.2, -6, 1.18, 0.5, 0.9), ROOM)).to.equal(false)
+			-- outside the room (a front canopy rail)
+			expect(ThemeInsideRules.isBeam(box(11.4, 12.3, -17.1, 21.4, 0.3, 0.6), ROOM)).to.equal(false)
+		end)
 		it(
 			"knows only looks the game has, and papers every wall for the Bubble wallpaper (issue 2833)",
 			function()
