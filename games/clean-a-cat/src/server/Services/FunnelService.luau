@@ -56,6 +56,7 @@ local GuideRules = require(Shared:WaitForChild("GuideRules"))
 local LeaveRules = require(Shared:WaitForChild("LeaveRules"))
 
 local DataService = require(script.Parent:WaitForChild("DataService"))
+local EventFunnelService = require(script.Parent:WaitForChild("EventFunnelService"))
 local LeaveTrackService = require(script.Parent:WaitForChild("LeaveTrackService"))
 local NetService = require(script.Parent:WaitForChild("NetService"))
 local Telemetry = require(script.Parent:WaitForChild("Telemetry"))
@@ -911,6 +912,9 @@ local function onReportStep(player: Player, rawStep: unknown, rawDetail: unknown
 			shopStep(player, name)
 		end
 		return
+	end
+	if rawStep == "window_at" then
+		EventFunnelService.window(player, rawDetail) -- (eventFunnel, issue 2987) the event booth opened
 	end
 	if LeaveTrackService.report(player, rawStep, rawDetail) then
 		return -- (leaveTrack, issue 2634) the device's wash step or open window, kept for session_end
