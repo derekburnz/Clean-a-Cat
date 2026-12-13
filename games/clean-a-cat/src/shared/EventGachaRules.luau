@@ -6,6 +6,8 @@
 -- owned becomes SHARDS[rarity] shards, and shards buy the FEATURED items. Items are look only here: no buffs.
 -- Behind the switch eventGacha (with christmasEvent); Robux rolls behind eventGachaRobux too. Pure, so
 -- tests/specs/EventGachaRules.spec.luau covers it.
+local LiveFlags = require(script.Parent:WaitForChild("LiveFlags"))
+
 local EventGachaRules = {}
 
 EventGachaRules.FLAG = "eventGacha"
@@ -31,6 +33,23 @@ EventGachaRules.POOL = table.freeze({
 	GingerbreadCounter = "Legendary",
 	Jingle = "Legendary",
 }) :: { [string]: Rarity }
+
+-- (switch jingleEpic, issue 2970) Jingle is an Epic pet everywhere else (CrateRules.GIFT_PETS, its perk, the shop
+-- card), so with the switch on the snow globe rolls it as an Epic too: the Epic group's 20% is shared by four, the
+-- Legendary group's 5% is the Gingerbread counter alone, and a duplicate Jingle gives Epic shards. Its featured shard
+-- price stays. The pity still gives a Legendary. Read through rarityOf, so the odds shown and the roll always agree.
+EventGachaRules.JINGLE_FLAG = "jingleEpic"
+EventGachaRules.JINGLE_EPIC = "Jingle"
+
+-- The rarity of item `id` in the snow globe, or nil when it is not in the pool. `epic` (a test) answers for the
+-- switch jingleEpic; the switch is read otherwise.
+function EventGachaRules.rarityOf(id: string, epic: boolean?): Rarity?
+	local on = if epic ~= nil then epic else LiveFlags.isOn(EventGachaRules.JINGLE_FLAG)
+	if on and id == EventGachaRules.JINGLE_EPIC then
+		return "Epic"
+	end
+	return EventGachaRules.POOL[id]
+end
 
 -- The pool in a fixed order (the order of ChristmasRules.ITEMS is not used: rarity first, then this list).
 EventGachaRules.ORDER = table.freeze({
@@ -126,22 +145,23 @@ function EventGachaRules.size(raw: unknown): number?
 	return nil
 end
 
--- The ids of rarity `rarity`, in ORDER.
-function EventGachaRules.idsOf(rarity: string): { string }
+-- The ids of rarity `rarity`, in ORDER. `epic` as in rarityOf.
+function EventGachaRules.idsOf(rarity: string, epic: boolean?): { string }
 	local out = {}
 	for _, id in EventGachaRules.ORDER do
-		if EventGachaRules.POOL[id] == rarity then
+		if EventGachaRules.rarityOf(id, epic) == rarity then
 			table.insert(out, id)
 		end
 	end
 	return out
 end
 
--- Every item with its chance in percent, Rare first and Legendary last. The roll reads this same list.
-function EventGachaRules.odds(): { Odds }
+-- Every item with its chance in percent, Rare first and Legendary last. The roll reads this same list. `epic` as
+-- in rarityOf.
+function EventGachaRules.odds(epic: boolean?): { Odds }
 	local out = {}
 	for _, rarity in EventGachaRules.RARITIES do
-		local ids = EventGachaRules.idsOf(rarity)
+		local ids = EventGachaRules.idsOf(rarity, epic)
 		for _, id in ids do
 			table.insert(
 				out,
@@ -164,15 +184,16 @@ function EventGachaRules.sureIn(state: State): number
 end
 
 -- One roll. `random()` returns a number in [0, 1). Changes `state` (rolls, pity, shards) and `owned` (adds a new id),
--- and returns what came out.
-function EventGachaRules.rollOne(state: State, owned: { string }, random: () -> number): Result
+-- and returns what came out. `epic` as in rarityOf.
+function EventGachaRules.rollOne(state: State, owned: { string }, random: () -> number, epic: boolean?): Result
+	local on = if epic ~= nil then epic else LiveFlags.isOn(EventGachaRules.JINGLE_FLAG)
 	local sure = state.pity + 1 >= EventGachaRules.PITY
 	local id: string
 	if sure then
-		local ids = EventGachaRules.idsOf("Legendary")
+		local ids = EventGachaRules.idsOf("Legendary", on)
 		id = ids[math.clamp(math.floor(random() * #ids) + 1, 1, #ids)]
 	else
-		local list = EventGachaRules.odds()
+		local list = EventGachaRules.odds(on)
 		local pick = random() * 100
 		local total = 0
 		id = list[#list].id
@@ -184,7 +205,7 @@ function EventGachaRules.rollOne(state: State, owned: { string }, random: () -> 
 			end
 		end
 	end
-	local rarity = EventGachaRules.POOL[id]
+	local rarity = EventGachaRules.rarityOf(id, on) or "Rare"
 	state.rolls += 1
 	state.pity = if rarity == "Legendary" then 0 else state.pity + 1
 	local new = not table.find(owned, id)
