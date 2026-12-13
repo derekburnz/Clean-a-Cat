@@ -73,30 +73,35 @@ return function()
 			expect(string.find(words, "free", 1, true)).to.equal(nil)
 		end)
 
-		it("with notifyAskTrue promises only the build done ding, and the old line comes back when off", function()
-			expect(table.find(LiveFlags.KEYS, NotifyAskRules.TRUE_FLAG)).to.be.ok()
-			expect(LiveFlags.OFF_BY_DEFAULT[NotifyAskRules.TRUE_FLAG]).to.equal(true)
-			local function both(flag: string): boolean
-				return flag == NotifyAskRules.FLAG3 or flag == NotifyAskRules.TRUE_FLAG
+		it(
+			"with notifyAskTrue promises only the build done ding, and the old line comes back when off",
+			function()
+				expect(table.find(LiveFlags.KEYS, NotifyAskRules.TRUE_FLAG)).to.be.ok()
+				expect(LiveFlags.OFF_BY_DEFAULT[NotifyAskRules.TRUE_FLAG]).to.equal(true)
+				local function both(flag: string): boolean
+					return flag == NotifyAskRules.FLAG3 or flag == NotifyAskRules.TRUE_FLAG
+				end
+				local function only3(flag: string): boolean
+					return flag == NotifyAskRules.FLAG3
+				end
+				local function onlyTrue(flag: string): boolean
+					return flag == NotifyAskRules.TRUE_FLAG
+				end
+				local bubble = NotifyAskRules.bubble(both)
+				expect(bubble).to.equal(NotifyAskRules.BUBBLE3_TRUE)
+				expect(bubble.line).to.equal("A ding when your build is done.")
+				expect(bubble.id).to.equal(NotifyAskRules.ASK_ID)
+				expect(bubble.icon).to.equal("bell")
+				expect(NotifyAskRules.bubble(only3)).to.equal(NotifyAskRules.BUBBLE3)
+				expect(NotifyAskRules.BUBBLE3.line).to.equal(
+					"A ding for new events and your daily spa news."
+				)
+				expect(NotifyAskRules.bubble(onlyTrue)).to.equal(NotifyAskRules.BUBBLE)
+				local words = string.lower(bubble.title .. " " .. bubble.line)
+				for _, promise in { "event", "daily", "news", "coin", "free" } do
+					expect(string.find(words, promise, 1, true)).to.equal(nil)
+				end
 			end
-			local function only3(flag: string): boolean
-				return flag == NotifyAskRules.FLAG3
-			end
-			local function onlyTrue(flag: string): boolean
-				return flag == NotifyAskRules.TRUE_FLAG
-			end
-			local bubble = NotifyAskRules.bubble(both)
-			expect(bubble).to.equal(NotifyAskRules.BUBBLE3_TRUE)
-			expect(bubble.line).to.equal("A ding when your build is done.")
-			expect(bubble.id).to.equal(NotifyAskRules.ASK_ID)
-			expect(bubble.icon).to.equal("bell")
-			expect(NotifyAskRules.bubble(only3)).to.equal(NotifyAskRules.BUBBLE3)
-			expect(NotifyAskRules.BUBBLE3.line).to.equal("A ding for new events and your daily spa news.")
-			expect(NotifyAskRules.bubble(onlyTrue)).to.equal(NotifyAskRules.BUBBLE)
-			local words = string.lower(bubble.title .. " " .. bubble.line)
-			for _, promise in { "event", "daily", "news", "coin", "free" } do
-				expect(string.find(words, promise, 1, true)).to.equal(nil)
-			end
-		end)
+		)
 	end)
 end

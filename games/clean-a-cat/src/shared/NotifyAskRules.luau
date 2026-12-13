@@ -106,7 +106,9 @@ function NotifyAskRules.bubble(isOn: (flag: string) -> boolean): BubbleRules.Bub
 	if not isOn(NotifyAskRules.FLAG3) then
 		return NotifyAskRules.BUBBLE
 	end
-	return if isOn(NotifyAskRules.TRUE_FLAG) then NotifyAskRules.BUBBLE3_TRUE else NotifyAskRules.BUBBLE3
+	return if isOn(NotifyAskRules.TRUE_FLAG)
+		then NotifyAskRules.BUBBLE3_TRUE
+		else NotifyAskRules.BUBBLE3
 end
 
 return table.freeze(NotifyAskRules)
