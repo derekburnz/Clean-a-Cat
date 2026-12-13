@@ -92,6 +92,43 @@ PatternLookRules.SIGNS = table.freeze({
 	}),
 }) :: { [string]: Sign }
 
+-- (frontLooks, issue 3033; Derek 2026-12-13: "show the sign outside (style changing also)") The solid wall looks'
+-- sign skins: the look's wall colour round the name plate with a row of marquee dots in its trim colour ("dots"),
+-- so every wall look restyles the sign, not only the pattern looks. Set by the server only while frontLooks is on.
+PatternLookRules.FRONT_FLAG = "frontLooks"
+PatternLookRules.FRONT_SIGNS = table.freeze({
+	Mint = table.freeze({
+		kind = "dots",
+		paper = rgb(168, 230, 207),
+		ink = rgb(255, 249, 242),
+		ink2 = rgb(255, 179, 199),
+	}),
+	Peach = table.freeze({
+		kind = "dots",
+		paper = rgb(246, 196, 156),
+		ink = rgb(255, 249, 242),
+		ink2 = rgb(232, 118, 152),
+	}),
+	Lilac = table.freeze({
+		kind = "dots",
+		paper = rgb(201, 184, 232),
+		ink = rgb(255, 249, 242),
+		ink2 = rgb(148, 121, 190),
+	}),
+	Disco = table.freeze({
+		kind = "dots",
+		paper = rgb(31, 42, 68),
+		ink = rgb(255, 107, 129),
+		ink2 = rgb(255, 214, 140),
+	}),
+	Royal = table.freeze({
+		kind = "dots",
+		paper = rgb(142, 42, 74),
+		ink = rgb(242, 193, 78),
+		ink2 = rgb(255, 249, 242),
+	}),
+}) :: { [string]: Sign }
+
 -- The look `id`, or nil for anything that is not one.
 function PatternLookRules.get(id: unknown): Look?
 	if type(id) ~= "string" then
@@ -106,6 +143,19 @@ function PatternLookRules.sign(item: unknown): Sign?
 		return nil
 	end
 	return PatternLookRules.SIGNS[item]
+end
+
+-- (frontLooks, issue 3033) The sign skin of `item` from either list: the pattern skins, or with `front` the solid
+-- looks' too. The server picks which key it sets; a client draws whichever key it is given.
+function PatternLookRules.anySign(item: unknown, front: boolean): Sign?
+	if type(item) ~= "string" then
+		return nil
+	end
+	local found: Sign? = PatternLookRules.SIGNS[item]
+	if found == nil and front then
+		found = PatternLookRules.FRONT_SIGNS[item]
+	end
+	return found
 end
 
 -- The ids of the looks bought, from the save's wear table (anything that is not a table: none). Unknown letters

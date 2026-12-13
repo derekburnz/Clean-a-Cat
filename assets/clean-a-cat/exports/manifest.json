@@ -136420,18 +136420,18 @@
   "objects": [
    "CleanACat_Theme_SnowyRoof"
   ],
-  "triangles": 540,
+  "triangles": 2532,
   "budget": 2600,
-  "parts": 100,
+  "parts": 144,
   "size_studs": {
-   "x": 50.9,
-   "y": 51.03,
-   "z": 9.21
+   "x": 51.1,
+   "y": 51.78,
+   "z": 9.86
   },
   "size_roblox": [
-   50.9,
-   9.21,
-   51.03
+   51.1,
+   9.86,
+   51.78
   ],
   "pivot": "base center (floor contact)",
   "front": "-Z in Roblox, the LookVector (Blender -Y)",
@@ -136446,13 +136446,13 @@
     "back to back": 15
    },
    "checks": {
-    "budget": "540/2600 tris",
+    "budget": "2532/2600 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "314 faces on swatch centers",
+    "uv": "1846 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
-    "pivot": "floor at z=11.47 (want 0)",
-    "centered": "footprint center x=0.00 y=7.98",
+    "pivot": "floor at z=11.25 (want 0)",
+    "centered": "footprint center x=0.00 y=8.00",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
    }
@@ -136465,18 +136465,18 @@
   "objects": [
    "CleanACat_Theme_SnowyRoof_Big"
   ],
-  "triangles": 540,
+  "triangles": 2532,
   "budget": 2600,
-  "parts": 100,
+  "parts": 144,
   "size_studs": {
-   "x": 50.9,
-   "y": 35.03,
-   "z": 6.81
+   "x": 51.1,
+   "y": 35.78,
+   "z": 7.46
   },
   "size_roblox": [
-   50.9,
-   6.81,
-   35.03
+   51.1,
+   7.46,
+   35.78
   ],
   "pivot": "base center (floor contact)",
   "front": "-Z in Roblox, the LookVector (Blender -Y)",
@@ -136490,13 +136490,13 @@
     "back to back": 8
    },
    "checks": {
-    "budget": "540/2600 tris",
+    "budget": "2532/2600 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "314 faces on swatch centers",
+    "uv": "1846 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
-    "pivot": "floor at z=11.47 (want 0)",
-    "centered": "footprint center x=0.00 y=-0.02",
+    "pivot": "floor at z=11.25 (want 0)",
+    "centered": "footprint center x=0.00 y=0.00",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
    }
@@ -136510,18 +136510,18 @@
    "CleanACat_Theme_StringLights",
    "CleanACat_Theme_StringLights_Glow"
   ],
-  "triangles": 1236,
+  "triangles": 2100,
   "budget": 2600,
-  "parts": 103,
+  "parts": 175,
   "size_studs": {
-   "x": 50.72,
-   "y": 0.65,
-   "z": 0.65
+   "x": 50.82,
+   "y": 50.79,
+   "z": 8.29
   },
   "size_roblox": [
-   50.72,
-   0.65,
-   0.65
+   50.82,
+   8.29,
+   50.79
   ],
   "pivot": "base center (floor contact)",
   "front": "-Z in Roblox, the LookVector (Blender -Y)",
@@ -136536,13 +136536,13 @@
     "pivot off the floor": 1
    },
    "checks": {
-    "budget": "1236/2600 tris",
+    "budget": "2100/2600 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "618 faces on swatch centers",
+    "uv": "1050 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=11.58 (want 0)",
-    "centered": "footprint center x=0.00 y=-17.22",
+    "centered": "footprint center x=0.00 y=7.86",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
    }

@@ -23,9 +23,10 @@ fits). Every `_Glow` child Model has Twinkle = true.
   CleanACat_Theme_Wreath              a holly wreath with a red bow on the front wall right of the entrance, over
                                       the pot (fits the big and walk-in plots: their fronts are the same)
   CleanACat_Theme_StringLights        a line of bulbs under the roof's front eave, hooked into the front wall's top,
-                                      over the awnings and the sign (big and walk-in)
-  CleanACat_Theme_SnowyRoof           snow along the roof's ridge, eaves and gable edges with patches between, and
-                                      icicles along the front eave (walk-in);
+                                      over the awnings and the sign, and (issue 3034) bulbs up every gable edge of
+                                      the roof boards (big and walk-in)
+  CleanACat_Theme_SnowyRoof           (issue 3034) round snow drifts with the roof colour between them, a rolled
+                                      edge over each eave, a ridge cap and icicles along the front eave (walk-in);
                                       `CleanACat_Theme_SnowyRoof_Big` for the big plot
   CleanACat_Theme_LitTree             a small lit tree in a pink pot with two presents, in the lobby left of the
                                       counter's pickup end (walk-in)
@@ -385,50 +386,107 @@ def build_string_lights(mat):
     for i in range(hooks):                             # hooks from the cord back into the front wall
         x = x0 + (x1 - x0) * i / (hooks - 1)
         b.box((x, (yl + y + 0.05) / 2, z), (0.12, abs(y + 0.05 - yl) + 0.12, 0.12), "fur_charcoal", bevel=False)
+    _rake_lights(b, g, n)
     return [_tris(b.finalize(PREFIX + "StringLights", mat, bevel=0)),
             _tris(g.finalize(PREFIX + "StringLights_Glow", mat, bevel=0))]
 
 
-# (x as a share of the roof's width from its middle, distance up from the eave as a share of the board, size across,
-# size up the slope) for the snow patches on each slope: the mint shows between them (Derek, 2026-12-10, #2830:
-# "don't make it just cover the whole roof white")
-SNOW_PATCHES = ((-0.28, 0.4, 9.0, 3.2), (0.1, 0.66, 7.0, 2.6), (0.32, 0.28, 10.0, 3.4), (-0.36, 0.8, 5.0, 2.0))
+RAKE_STEP = 1.5                    # a bulb about this often up each gable edge
+
+
+def _rake_lights(b, g, k0=0):
+    """(issue 3034; Derek 2026-12-13: "have the christmas lights lining roof like they used to") Bulbs up both gable
+    edges of each roof board, so the lights line the roof's outline from the street: a cord under each board's side
+    edge, sunk 0.01 into the board, and a bulb hanging from the cord every RAKE_STEP."""
+    t, size = 0.08, 0.26
+    for s, rot, c, length, width, _eave, _n in plot.roof_slopes():
+        def at(x, u, z):
+            return c + rot @ Vector((x, -s * (u - length / 2), z))
+
+        for sx in (-1, 1):
+            x = sx * (width / 2 - 0.12)
+            zc = -plot.ROOF_T / 2 - t / 2 + 0.01              # the cord's top 0.01 into the board's underside
+            u0, u1 = 0.25, length - 0.35 - (0.15 if s < 0 else 0.12)
+            _bar(b, at(x, u0, zc), at(x, u1, zc), t, "fur_charcoal")
+            m = max(4, round((u1 - u0) / RAKE_STEP))
+            for i in range(m):
+                u = u0 + (u1 - u0) * (i + 0.5) / m
+                p = at(x, u, zc - t / 2 - size * 0.6 + 0.03 - 0.004 * (i % 2))
+                g.box(tuple(p), (size, size, size * 1.2), BULBS[(k0 + i) % len(BULBS)], bevel=False, rot=rot)
+            k0 += m
+    return k0
+
+
+# Snow on the roof, redrawn for issue 3034 (Derek, 2026-12-13: "the snow on roof with the color showing through also
+# (and make the snow on roof better designed"; the flat white boards of #2830 read as paper laid on the roof). Soft
+# round snow instead: each drift is a cluster of low round pads, each its own size, height and sink so no two share a
+# plane, with the roof colour showing between the drifts; a rolled snow edge hangs over each eave (overlapping logs,
+# each its own radius), a rounded cap runs along the ridge with mounds on it, a row of pads runs up each gable edge,
+# and icicles hang from the front eave. Every piece is a cylinder (90 triangles in Roblox, no balls).
+# (x as a share of the roof's width from its middle, distance up from the eave as a share of the board, radius) of
+# each drift's biggest pad, per slope (the back slope mirrored): about a third of the roof under snow.
+SNOW_DRIFTS = ((-0.3, 0.44, 2.7), (0.06, 0.68, 2.1), (0.31, 0.34, 2.8), (-0.04, 0.28, 1.7), (0.4, 0.76, 1.6))
+# around a drift's biggest pad: (offset across, offset up the slope, radius) as shares of that radius
+DRIFT_PADS = ((0.0, 0.0, 1.0), (0.8, 0.18, 0.64), (-0.76, -0.12, 0.7))
+SEGMENTS = 10                      # every snow piece is a Roblox Cylinder (90 triangles) whatever this is
 
 
 def build_snowy_roof(mat, name):
-    """Snow on the pitched roof (`plot.roof_slopes`, #2826, #2830): a strip along each eave and each gable edge, a few
-    patches on each slope and a ridge line, each sunk into the board by its own depth so no two share a plane, with
-    the mint showing between; a lip over the front eave and icicles hanging from it."""
+    """Snow on the pitched roof (`plot.roof_slopes`; #2826, #2830, issue 3034): round drifts of pads with the roof
+    colour between them, a rolled edge over each eave, a rounded ridge cap with mounds, pads up each gable edge and
+    icicles under the front eave. Each piece sits on the board sunk by its own depth, so no two share a plane."""
     b = Builder()
+    along_x = Matrix.Rotation(math.pi / 2, 3, "Y")      # a cylinder lying along the roof's width
     for k, (s, rot, c, length, width, eave, n) in enumerate(plot.roof_slopes()):
-        def lay(x, u, sx, su, t, sink):
+        def at(x, u, up):
             y = -s * (u - length / 2)                  # u: up the slope from the eave
-            at = c + rot @ Vector((x, y, 0.0)) + n * (plot.ROOF_T / 2 - sink + t / 2)
-            b.box(tuple(at), (sx, su, t), SNOW, bevel=False, rot=rot)
-        lay(0.0, 0.85 + 0.02 * k, width - 0.5, 1.5, 0.22, 0.03)                      # along the eave
-        lay(0.0, length - 1.3 - 0.02 * k, width - 0.7, 2.2, 0.21, 0.035)             # up by the ridge
-        for sx in (-1, 1):                                                           # along each gable edge
-            lay(sx * (width / 2 - 0.75 - 0.02 * k), length / 2, 1.2, length - 0.5, 0.2, 0.04)
-        for j, (fx, fu, px, pu) in enumerate(SNOW_PATCHES):
-            fx = fx if s < 0 else -fx                  # the back slope's patches mirrored
-            x, u = fx * width, fu * length
-            # a drift: a long block with two smaller ones over its ends, so its outline is not a plain box
-            lay(x, u, px, pu, 0.18 + 0.01 * j, 0.05 + 0.003 * j)
-            lay(x - px * 0.42, u + pu * 0.18, px * 0.4, pu * 0.8, 0.15 + 0.01 * j, 0.06 + 0.003 * j)
-            lay(x + px * 0.4, u - pu * 0.2, px * 0.45, pu * 0.75, 0.13 + 0.01 * j, 0.07 + 0.003 * j)
+            return c + rot @ Vector((x, y, 0.0)) + n * (plot.ROOF_T / 2 + up)
+
+        def pad(x, u, r, t, sink):
+            b.cyl(tuple(at(x, u, t / 2 - sink)), r, t, SNOW, segments=SEGMENTS, bevel=False, rot=rot)
+
+        # the drifts: a cluster of pads, the middle one tallest
+        for j, (fx, fu, r0) in enumerate(SNOW_DRIFTS):
+            fx = fx if s < 0 else -fx
+            x0, u0 = fx * width, fu * length
+            for m, (dx, du, kr) in enumerate(DRIFT_PADS):
+                r = r0 * kr
+                t = 0.34 - 0.05 * m + 0.007 * j + 0.003 * k
+                pad(x0 + dx * r0, u0 + du * r0, r, t, 0.04 + 0.006 * m + 0.002 * j)
+            # a smaller pad stacked on the biggest, a little up the slope, so the drift has a soft top
+            pad(x0 - 0.1 * r0, u0 + 0.12 * r0, r0 * 0.58, 0.52 + 0.007 * j, 0.05 + 0.002 * j)
+        # up each gable edge: three logs lying up the slope, in from the board's side edge, each its own radius
+        up_slope = Matrix.Rotation(math.pi / 2, 3, "X")
+        for sx in (-1, 1):
+            for i, (fu, fl, r) in enumerate(((0.2, 0.36, 0.38), (0.52, 0.3, 0.46), (0.8, 0.3, 0.34))):
+                r += 0.02 * (sx > 0)
+                centre = at(sx * (width / 2 - 0.3 - r), fu * length, r - 0.1 - 0.012 * i)
+                b.cyl(tuple(centre), r, fl * length, SNOW, segments=SEGMENTS, bevel=False, rot=rot @ up_slope)
+        # the rolled edge over the eave: logs along the board's low edge, each its own radius and length
+        logs = 5
+        for i in range(logs):
+            x = -width / 2 + 0.3 + (width - 0.6) * (i + 0.5) / logs
+            r = 0.48 + 0.08 * ((i * 7 + k) % 3)
+            span = (width - 0.6) / logs + 0.9
+            centre = at(x, 0.42 + 0.05 * (i % 2), r - 0.2 - 0.012 * (i % 3))
+            b.cyl(tuple(centre), r, span, SNOW, segments=SEGMENTS, bevel=False, rot=rot @ along_x)
         if s < 0:
+            # icicles under the front eave, hanging from the rolled edge
             cx, _cy, w, _d, _top = plot.roof_numbers()
-            # a snow lip over the board's front edge, into the eave strip, that the icicles hang from
-            b.box_base((cx, eave[0] + 0.22, eave[1] - 0.15), (width + 0.1, 0.54, 0.6), SNOW, bevel=False)
-            yi = eave[0] + 0.25                        # a little in from the board's front edge
-            zb = eave[1] + 0.25 * plot.ROOF_PITCH - 0.03 * math.sqrt(1 + plot.ROOF_PITCH ** 2)   # its underside there
-            m = round(w / 2.3)
+            low = at(0.0, 0.42, -plot.ROOF_T)                   # under the board, below the rolled edge
+            m = round(w / 1.9)
             for i in range(m):
                 x = cx - w / 2 + 2.2 + (w - 4.4) * i / (m - 1)      # clear of tier 3's corner pilasters
-                h = 0.45 + 0.25 * ((i * 7) % 3)
-                b.pyramid((x, yi, zb + 0.04 - h), 0.32, h, SNOW, rot=Matrix.Rotation(math.pi, 3, "X"))
+                h = 0.6 + 0.35 * ((i * 7) % 3)
+                b.pyramid((x, low.y, low.z + 0.12 - h), 0.42, h, SNOW, rot=Matrix.Rotation(math.pi, 3, "X"))
+    # the ridge cap: a long rounded log on the ridge and a few mounds along it
     cx, cy, w, _d, _top = plot.roof_numbers()
-    b.box((cx, cy, plot.ridge_z() + 0.5), (w + 2 * plot.EAVE[2] - 0.2, 1.4, 0.4), SNOW, bevel=False)   # along the ridge
+    span = w + 2 * plot.EAVE[2] - 0.3
+    rz = plot.ridge_z() + plot.ROOF_T * 0.5
+    b.cyl((cx, cy, rz + 0.12), 0.55, span, SNOW, segments=SEGMENTS, bevel=False, rot=along_x)
+    for i, (fx, r, ln) in enumerate(((-0.33, 0.78, 4.6), (0.05, 0.72, 3.8), (0.36, 0.8, 5.2))):
+        b.cyl((cx + fx * w, cy + 0.03 * (i - 1), rz + 0.18 + 0.02 * i), r, ln, SNOW, segments=SEGMENTS, bevel=False,
+              rot=along_x)
     return [_tris(b.finalize(name, mat, bevel=0))]
 
 

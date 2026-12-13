@@ -7,6 +7,7 @@
 -- Server only: what the plot shows is the server's, and the pick it shows came through RequestPassWear.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local LiveFlags = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LiveFlags"))
 local ThemeOutsideRules =
 	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ThemeOutsideRules"))
 
@@ -84,7 +85,11 @@ function SpaOutside.dress(
 		theme:SetAttribute(KEY, nil)
 		return
 	end
-	local key = `{item}|{wallsToo}|{roofToo == true}|{#partsOf(plot, "_Trim")}`
+	-- (frontLooks, issue 3033) the awning stripes and pots too, while the switch is on
+	local stripe = if LiveFlags.isOn(ThemeOutsideRules.FRONT_FLAG)
+		then ThemeOutsideRules.stripe(item)
+		else nil
+	local key = `{item}|{wallsToo}|{roofToo == true}|{stripe ~= nil}|{#partsOf(plot, "_Trim")}`
 	for _, tail in ThemeOutsideRules.PAINTED do
 		key ..= `|{#partsOf(plot, tail)}`
 	end
@@ -172,6 +177,22 @@ function SpaOutside.dress(
 		for _, part in partsOf(plot, "_Roof") do
 			table.insert(list, { part = part, color = part.Color })
 			part.Color = if part:IsA("WedgePart") then palette.front else roof
+		end
+	end
+	if stripe then
+		for _, child in plot:GetChildren() do
+			if child:IsA("Model") then
+				for _, part in child:GetDescendants() do
+					if
+						part:IsA("BasePart")
+						and ThemeOutsideRules.isFrontPiece(child.Name, (part :: BasePart).Color)
+					then
+						local base = part :: BasePart
+						table.insert(list, { part = base, color = base.Color })
+						base.Color = stripe
+					end
+				end
+			end
 		end
 	end
 	recoloured[theme] = list

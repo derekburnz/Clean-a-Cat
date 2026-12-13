@@ -165,6 +165,51 @@ ThemeInsideRules.WREATH_STEP = 0.5
 ThemeInsideRules.WREATH_GAP = 16 -- two wreaths on one wall at least this far apart
 ThemeInsideRules.WREATH_PER_WALL = 2
 
+-- (ceilingLooks, issue 3032; Derek 2026-12-13: "make the cosmetic wallpaper colors also change the white roof color
+-- from inside not just walls ... with the themed roof accessory colors changing also") A worn wall look paints the
+-- room's ceiling (the plot's `_Ceiling_Decor` slab) a soft shade of its walls and the ceiling beams with their wall
+-- brackets (CEILING_PARTS pieces whose tops reach the ceiling: `isBeam`) in its trim colour. Hand picked per look so
+-- the room stays light enough to see the cats; Disco keeps its night look with a navy ceiling and pink beams.
+ThemeInsideRules.CEILING_FLAG = "ceilingLooks"
+ThemeInsideRules.CEILING_SLAB = "_Ceiling_Decor" -- plot models that are the ceiling itself
+ThemeInsideRules.CEILING_PARTS = "_Decor" -- plot models whose pieces under the ceiling are beams and brackets
+ThemeInsideRules.BEAM_NEAR = 0.5 -- a piece whose top is this close under the room's top reaches the ceiling
+ThemeInsideRules.BEAM_MIN = 0.3 -- and at least this thick both ways across (not a lamp's hanging rod)
+export type Ceiling = { ceiling: Color3, beam: Color3 }
+ThemeInsideRules.CEILINGS = table.freeze({
+	Mint = table.freeze({ ceiling = rgb(222, 245, 236), beam = rgb(118, 196, 168) }),
+	Peach = table.freeze({ ceiling = rgb(252, 230, 210), beam = rgb(222, 150, 112) }),
+	Lilac = table.freeze({ ceiling = rgb(232, 224, 246), beam = rgb(148, 121, 190) }),
+	Disco = table.freeze({ ceiling = rgb(31, 42, 68), beam = rgb(255, 107, 129) }),
+	Royal = table.freeze({ ceiling = rgb(238, 212, 220), beam = rgb(242, 193, 78) }),
+	BubbleWallpaper = table.freeze({ ceiling = rgb(222, 240, 250), beam = rgb(255, 179, 199) }),
+	CandyStripes = table.freeze({ ceiling = rgb(255, 228, 236), beam = rgb(255, 150, 180) }),
+	PicnicPlaid = table.freeze({ ceiling = rgb(224, 243, 233), beam = rgb(96, 186, 150) }),
+	Diamonds = table.freeze({ ceiling = rgb(236, 230, 250), beam = rgb(255, 205, 120) }),
+	PawPrints = table.freeze({ ceiling = rgb(252, 236, 216), beam = rgb(232, 118, 152) }),
+}) :: { [string]: Ceiling }
+
+-- (ceilingLooks) The ceiling colours of the worn look `item`, or nil (no wall look, or nothing worn).
+function ThemeInsideRules.ceiling(item: string?): Ceiling?
+	if type(item) ~= "string" then
+		return nil
+	end
+	local found: Ceiling? = ThemeInsideRules.CEILINGS[item]
+	return found
+end
+
+-- (ceilingLooks) Is the piece `box` (plot frame) a ceiling beam or bracket of `room`: its top reaches the ceiling,
+-- it is no thin rod, and it is inside the room's walls?
+function ThemeInsideRules.isBeam(box: Box, room: Box): boolean
+	local size = box.max - box.min
+	return box.max.Y >= room.max.Y - ThemeInsideRules.BEAM_NEAR
+		and math.min(size.X, size.Z) >= ThemeInsideRules.BEAM_MIN
+		and box.min.X >= room.min.X - 0.6
+		and box.max.X <= room.max.X + 0.6
+		and box.min.Z >= room.min.Z - 0.6
+		and box.max.Z <= room.max.Z + 0.6
+end
+
 -- The inside colour of the worn look `item`, or nil.
 function ThemeInsideRules.wallColor(item: string?): Color3?
 	if type(item) ~= "string" then
