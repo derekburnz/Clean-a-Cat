@@ -966,8 +966,12 @@ redraw = function()
 				then ColorSequence.new(GREEN_TOP, GREEN_BOTTOM)
 				else ColorSequence.new(OFF_TOP, OFF_BOTTOM)
 			word.Text = if on then "On" else "Off"
-			word.TextSize = 19
-			word.Position = UDim2.fromScale(if on then 0.32 else 0.68, 0.5)
+			-- (textSizeFit, issue 2982) as big as the player's text size asks, while the switch's round end holds it
+			word.TextSize = Kit.pillText(19, s.switchH, 3)
+			-- (textSizeFit) a bigger word steps a little in from the round end
+			local nudge = math.min(Kit.textGrow(19), 3)
+			word.Position =
+				UDim2.new(if on then 0.32 else 0.68, if on then nudge else -nudge, 0.5, 0)
 			knob.Size = UDim2.fromOffset(s.knob, s.knob)
 			knob.Position = if on
 				then UDim2.new(1, -s.knob - 3, 0.5, 0)

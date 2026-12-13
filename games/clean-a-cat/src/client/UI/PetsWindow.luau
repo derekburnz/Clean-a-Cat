@@ -605,7 +605,8 @@ local function drawTile(
 	-- mostly off the picture (beside the slot tick when there is one), so it never hides the cat's face
 	local asleep = HotelViewRules.asleep(group.ids, away)
 	if asleep > 0 then
-		local zzz = words("Asleep", pic, 18)
+		-- (textSizeFit, issue 2982) the plate keeps its size at a bigger Roblox text size, so it never hides more of the cat
+		local zzz = words("Asleep", pic, Kit.keepText(18))
 		zzz.AnchorPoint = Vector2.new(0.5, 0.5)
 		zzz.Position = UDim2.fromOffset(if #group.slots > 0 then 30 else ZZZ_LEFT, ZZZ_DOWN)
 		zzz.AutomaticSize = Enum.AutomaticSize.X

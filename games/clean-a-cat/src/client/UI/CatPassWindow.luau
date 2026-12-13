@@ -434,7 +434,8 @@ local function drawColumn(column: CatPassViewRules.Column, parent: Instance, s: 
 	chip.BackgroundTransparency = 0
 	chip.BackgroundColor3 = if column.reached then NUM_REACHED else NUM_AHEAD
 	Kit.corner(chip, UDim.new(0.5, 0))
-	local n = words("N", chip, s.numText)
+	-- (textSizeFit, issue 2982) no bigger than the chip's round ends hold
+	local n = words("N", chip, Kit.pillText(s.numText, s.num, 0))
 	n.Size = UDim2.fromScale(1, 1)
 	n.Text = tostring(column.level)
 

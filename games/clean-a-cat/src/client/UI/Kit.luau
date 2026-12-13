@@ -150,6 +150,30 @@ function Kit.textGrow(size: number): number
 	return math.max(0, math.ceil(Kit.drawnSize(size) - size - 1e-6))
 end
 
+-- The TextSize for words of design size `size` in a round pill `height` design px tall with an `outline` in design px
+-- (nil: TextInk's 0.2 of the words' size, as words on a pale pill get it)
+-- (textSizeFit, issue 2982): they grow with the player's Roblox text size as far as the pill's round ends hold their
+-- capitals and outline with 2 px to spare (the UI gate's pillfit), never smaller than `size` draws today. `size`
+-- while the switch is off. For a pill whose height is set by its row (a window's band, a chip row).
+local CAP_HEIGHT = 0.72 -- a capital's height as a share of the text size (the UI gate's capHeight)
+local PILL_MARGIN = 2
+function Kit.pillText(size: number, height: number, outline: number?): number
+	local scale = Comfort.textScale()
+	if scale <= 1 then
+		return size
+	end
+	local most = if outline
+		then (height / 2 - PILL_MARGIN - outline) * 2 / CAP_HEIGHT
+		else (height / 2 - PILL_MARGIN) / (CAP_HEIGHT / 2 + 0.2)
+	return math.max(size, math.floor(math.min(size * scale, most))) / scale
+end
+
+-- The TextSize that draws words at `size` whatever the player's text size (textSizeFit): for a small plate over a
+-- picture that must not hide more of it (the UI gate's coverpic). `size` while the switch is off.
+function Kit.keepText(size: number): number
+	return size / Comfort.textScale()
+end
+
 function Kit.outlined(name: string, parent: Instance): TextLabel
 	local label = Instance.new("TextLabel")
 	label.Name = name
@@ -246,6 +270,9 @@ function Kit.rarityChip(
 		local inside = 2 * (CHIP_PAD_TIGHT + CHIP_OUTLINE) + Kit.textGrow(CHIP_TEXT)
 		label.Size = UDim2.new(1, -inside, 1, -2 * CHIP_OUTLINE)
 		Kit.shrinkToFit(label, CHIP_TEXT)
+		-- at the text floor a long name may still be a px or two wider than its box: it keeps its whole word inside
+		-- the pill's padding rather than ending in "..."
+		label.TextTruncate = Enum.TextTruncate.None
 	end
 	if fit then
 		local outline = label:FindFirstChildOfClass("UIStroke") :: UIStroke?
