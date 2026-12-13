@@ -183,9 +183,8 @@ function EventGachaRules.sureIn(state: State): number
 	return EventGachaRules.PITY - state.pity
 end
 
--- One roll. `random()` returns a number in [0, 1). Changes `state` (rolls, pity, shards) and `owned` (adds a new id),
--- and returns what came out. `epic` as in rarityOf.
-function EventGachaRules.rollOne(
+-- One roll with the switch jingleEpic given as `epic` (a test), or read when nil. Never anything about the payment.
+function EventGachaRules.rollOneWith(
 	state: State,
 	owned: { string },
 	random: () -> number,
@@ -222,6 +221,12 @@ function EventGachaRules.rollOne(
 		state.shards += shards
 	end
 	return { id = id, rarity = rarity, new = new, shards = shards, sure = sure }
+end
+
+-- One roll. `random()` returns a number in [0, 1). Changes `state` (rolls, pity, shards) and `owned` (adds a new id),
+-- and returns what came out.
+function EventGachaRules.rollOne(state: State, owned: { string }, random: () -> number): Result
+	return EventGachaRules.rollOneWith(state, owned, random, nil)
 end
 
 -- `size` rolls, one by one, so the pity counts inside a x10 too.

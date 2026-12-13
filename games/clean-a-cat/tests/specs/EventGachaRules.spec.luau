@@ -111,11 +111,11 @@ return function()
 				end
 				expect(math.abs(total - 100) < 1e-9).to.equal(true)
 				local state = EventGachaRules.clean({ pity = EventGachaRules.PITY - 1 })
-				local sure = EventGachaRules.rollOne(state, {}, seq({ 0.5 }), true)
+				local sure = EventGachaRules.rollOneWith(state, {}, seq({ 0.5 }), true)
 				expect(sure.id).to.equal("GingerbreadCounter")
 				local dupe = EventGachaRules.clean(nil)
 				-- Epic covers 75 to 95; Jingle is the fourth Epic, 90 to 95
-				local jingle = EventGachaRules.rollOne(dupe, { "Jingle" }, seq({ 0.92 }), true)
+				local jingle = EventGachaRules.rollOneWith(dupe, { "Jingle" }, seq({ 0.92 }), true)
 				expect(jingle.id).to.equal("Jingle")
 				expect(jingle.rarity).to.equal("Epic")
 				expect(jingle.shards).to.equal(EventGachaRules.SHARDS.Epic)
