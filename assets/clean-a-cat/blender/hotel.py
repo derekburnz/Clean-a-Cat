@@ -663,7 +663,10 @@ def _play_shell(b, art):
 
 
 def _cat_tree(b, d, x, y, levels, col, turn=0.0):
-    """A cat tree: a carpeted base, sisal posts and offset platforms going up, a cup bed on top, a dangling toy."""
+    """A cat tree: a carpeted base and platforms going up in a zigzag, each held by a thick sisal post that stands
+    on the piece under it, under both platforms' overlap (issue 3031: the old posts stood off the platforms' middles,
+    so the platforms looked hung in the air, and a pompom dangled under each); a cup bed on top. A sitting guest
+    (1.85 tall) fits under the next platform: levels 2.3 apart, the platforms 1.4 apart across."""
     R = _RZ(turn)
 
     def p(dx, dy):
@@ -671,80 +674,120 @@ def _cat_tree(b, d, x, y, levels, col, turn=0.0):
         return x + v.x, y + v.y
 
     b.box_base((x, y, FLOOR_UP - 0.01), (2.8, 2.8, 0.4), col, rot=R)
-    _block_box(x, y, 1.4, 1.4, turn)                              # the base; the pompoms hang over it
+    _block_box(x, y, 1.4, 1.4, turn)                              # the base
     b.box_base((x, y, FLOOR_UP + 0.38), (2.5, 2.5, 0.06), "offwhite", bevel=False, rot=R)
     z = FLOOR_UP + 0.44
-    offs = ((0.55, 0.55), (-0.6, -0.5), (0.5, -0.55))
+    offs = ((0.7, 0.7), (-0.7, -0.65), (0.65, -0.7))
+    prev = (0.0, 0.0)
     for k, h in enumerate(levels):
         ox, oy = offs[k % 3]
-        px, py = p(ox * 0.6, oy * 0.6)
+        mx, my = (ox if k == 0 else (prev[0] + ox) / 2), (oy if k == 0 else (prev[1] + oy) / 2)
+        px, py = p(mx, my)                                         # the post: under both platforms
         top = FLOOR_UP + h
-        b.cyl_base((px, py, z - 0.02), 0.32, top - z + 0.04, SISAL, segments=10, bevel=False)
-        for j in range(3):                                         # sisal wraps: a darker ring now and then
-            d.cyl((px, py, z + (top - z) * (0.3 + 0.25 * j)), 0.335, 0.1, "caramel_wood", segments=10, bevel=False)
+        b.cyl_base((px, py, z - 0.03), 0.4, top - z + 0.06, SISAL, segments=12, bevel=False)
+        nb = max(1, round((top - z) / 1.0))                        # sisal wraps: a darker band now and then
+        for j in range(nb):
+            d.cyl((px, py, z + (top - z) * (j + 0.5) / nb), 0.43, 0.12, "caramel_wood", segments=12, bevel=False)
         qx, qy = p(ox, oy)
         last = k == len(levels) - 1
-        size = 2.0 if not last else 2.2
-        b.box_base((qx, qy, top), (size, size, 0.26), col, rot=R @ _RZ(15 * k))
-        b.box_base((qx, qy, top + 0.26), (size - 0.2, size - 0.2, 0.05 + 0.003 * k), "offwhite", bevel=False,
-                   rot=R @ _RZ(15 * k))
+        size = 2.5
+        b.box_base((qx, qy, top), (size, size, 0.26), col, rot=R)
+        b.box_base((qx, qy, top + 0.26), (size - 0.2, size - 0.2, 0.05 + 0.003 * k), "offwhite", bevel=False, rot=R)
         st = top + 0.31 + 0.003 * k
         if last:                                                   # a cup bed on the top platform
-            d.ring((qx, qy, st + 0.18), 0.85, 0.22, 0.36, col, segments=12, bevel=False)
-            d.cyl_base((qx, qy, st - 0.005), 0.66, 0.1, "offwhite", segments=12, bevel=False)
+            d.ring((qx, qy, st + 0.18), 0.9, 0.24, 0.36, col, segments=12, bevel=False)
+            d.cyl_base((qx, qy, st - 0.005), 0.7, 0.1, "offwhite", segments=12, bevel=False)
             _spot("tree", qx, qy, st + 0.1, turn)
         else:
-            _spot("tree", qx, qy, st, turn)
-            # a pompom on a cord from the platform's edge
-            ex, ey = p(ox + 0.6, oy - 0.6)                            # well under the turned platform
-            d.box((ex, ey, top - 0.4), (0.04, 0.04, 1.0), "metal", bevel=False)    # 0.1 into the platform
-            d.sphere((ex, ey, top - 0.95), 0.18, PLAYC[(k + 2) % 5], segments=8, rings=5)
+            # the guest sits on the side away from the next post
+            nx, ny = offs[(k + 1) % 3]
+            ax, ay = ox - (ox + nx) / 2, oy - (oy + ny) / 2
+            n = math.hypot(ax, ay) or 1.0
+            sx, sy = p(ox + 0.5 * ax / n, oy + 0.5 * ay / n)
+            _spot("tree", sx, sy, st, turn)
+        prev = (ox, oy)
         z = top + 0.26
 
 
 def _bed(b, d, x, y, col, k, turn=0.0):
-    """A round bed with a rolled rim and a cream cushion (the wing's bed, no bedside mat)."""
-    b.cyl_base((x, y, FLOOR_UP - 0.022), 1.4, 0.462, col, segments=14)          # its foot under the rugs' feet
-    b.cyl_base((x, y, FLOOR_UP + 0.4), 1.18, BED_TOP - FLOOR_UP - 0.4, "offwhite", segments=14, bevel=False)
-    for a in range(-80, 81, 32):
-        r = math.radians(90 + a + turn)
-        d.sphere((x + 1.18 * math.cos(r), y + 1.18 * math.sin(r), FLOOR_UP + 0.62), 0.36, col, segments=6, rings=4)
-    _block_round(x, y, 1.54)                                      # the rim's balls stand out to 1.54
+    """A plush round bed (Catch a Cat Cafe's cat bed, issue 3031): a base, a cream cushion and a rim of twelve
+    padded pieces, high at the back (by the wall) and dipping at the front where a cat steps in, with piping on top.
+    No balls: the old rim of six balls cost 2,500 triangles a bed and read as lumps."""
+    R_, RIM, n = 1.45, 0.4, 12
+    b.cyl_base((x, y, FLOOR_UP - 0.022), R_, 0.142, col, segments=16, bevel=False)    # its foot under the rugs' feet
+    b.cyl_base((x, y, FLOOR_UP + 0.1), R_ - RIM + 0.03, BED_TOP - FLOOR_UP - 0.1, "offwhite", segments=14,
+               bevel=False)
+    front = math.radians(270.0 + turn)                             # the way the guest faces: out into the room
+    chord = 2 * R_ * math.sin(math.pi / n) * 1.04
+    for i in range(n):
+        a = 2 * math.pi * (i + 0.5) / n
+        f = max(0.0, math.cos(a - front))
+        h = 0.95 - 0.42 * f * f
+        rr = R_ - RIM / 2
+        cx, cy = x + rr * math.cos(a), y + rr * math.sin(a)
+        b.box_base((cx, cy, FLOOR_UP + 0.1), (RIM, chord, h), col, rot=_RZ(math.degrees(a)))
+        d.box_base((cx, cy, FLOOR_UP + 0.08 + h - 0.006 * (i % 2)), (RIM - 0.14, chord - 0.02, 0.07 + 0.008 * (i % 2)), "offwhite",
+                   bevel=False, rot=_RZ(math.degrees(a)))
+    _block_round(x, y, R_ + 0.05)
     _spot("bed", x, y, BED_TOP, turn)
 
 
-def _tunnel(b, d, x, y, length=6.0, r=1.15, col="pastel_lilac"):
-    """A crinkle tunnel along X lying on the floor: an arch of slats with darker rings, open at both ends."""
-    n = 9
-    for k in range(n):
-        a = math.pi * (k + 0.5) / n                               # 0 to 180 degrees over the top
+def _tunnel(b, d, x, y, length=7.0, r=1.5, wall=0.9, col="pastel_lilac"):
+    """A crinkle tunnel along X standing on the floor (issue 3031: the old one was a half round sunk to its middle,
+    1.15 high, and a guest's head came out of the top): straight sides from the floor to `wall`, a half round over
+    them, so the inside is 2.4 high and 3 wide; stripes round it and a soft mat inside. Open at both ends."""
+    t, n = 0.16, 9
+    z0 = FLOOR_UP + wall
+    for sy in (-1, 1):                                             # the sides
+        b.box_base((x, y + sy * r, FLOOR_UP - 0.01), (length, t, wall + 0.02), col, bevel=False)
+    for k in range(n):                                             # the round top: slats with their height along it
+        a = math.pi * (k + 0.5) / n
         cz, cy = math.sin(a) * r, math.cos(a) * r
-        rot = Matrix.Rotation(a, 3, "X")          # thin across the radius, its height along the arch
-        b.box((x, y + cy, FLOOR_UP + cz), (length, 0.16, 2 * r * math.sin(math.pi / n / 2) * 1.08), col, bevel=False,
-              rot=rot)
-    for j in range(5):                                             # stripes around it
-        rx = x - length / 2 + 0.6 + j * (length - 1.2) / 4
+        b.box((x, y + cy, z0 + cz), (length, t, 2 * r * math.sin(math.pi / n / 2) * 1.08), col, bevel=False,
+              rot=Matrix.Rotation(a, 3, "X"))
+    ro = r + t / 2 + 0.03                                          # stripes stand 0.03 proud of the skin
+    for j in range(6):
+        rx = x - length / 2 + 0.25 + j * (length - 0.5) / 5
+        cs = "spa_bubblegum" if j % 2 else "offwhite"
+        for sy in (-1, 1):
+            d.box_base((rx, y + sy * ro, FLOOR_UP - 0.005), (0.24, 0.06, wall + 0.03), cs, bevel=False)
         for k in range(n):
             a = math.pi * (k + 0.5) / n
-            cz, cy = math.sin(a) * (r + 0.09), math.cos(a) * (r + 0.09)
-            rot = Matrix.Rotation(a, 3, "X")          # thin across the radius, its height along the arch
-            d.box((rx, y + cy, FLOOR_UP + cz), (0.22, 0.06, 2 * (r + 0.09) * math.sin(math.pi / n / 2) * 1.08),
-                  "spa_bubblegum" if j % 2 else "offwhite", bevel=False, rot=rot)
+            cz, cy = math.sin(a) * ro, math.cos(a) * ro
+            d.box((rx, y + cy, z0 + cz), (0.24, 0.06, 2 * ro * math.sin(math.pi / n / 2) * 1.08), cs, bevel=False,
+                  rot=Matrix.Rotation(a, 3, "X"))
+    d.box_base((x, y, FLOOR_UP - 0.012), (length - 0.3, 2 * r - 0.3, 0.07), "offwhite", bevel=False)  # the mat
     for sy in (-1, 1):                                             # its sides from the floor to a cat's back
-        _block_box(x, y + sy * 1.05, length / 2, 0.25)
-    _spot("tunnel", x, y, FLOOR_UP + 0.02, 90.0)                  # inside, looking out of one end
+        _block_box(x, y + sy * (r - 0.05), length / 2, 0.25)
+    _spot("tunnel", x, y, FLOOR_UP + 0.06, 90.0)                  # inside, looking out of one end
     _spot("tunnel", x - length / 2 - 1.0, y, FLOOR_UP + 0.02, 90.0)
 
 
+def _bowl(b, d, x, y, band, food, k):
+    """A cat bowl (Catch a Cat Cafe's, issue 3031): a cream body flaring up, a coloured band and rim, two ears on the
+    back rim, a paw on the front and the food heaped over the rim."""
+    z = FLOOR_UP + 0.07
+    b.cyl_base((x, y, z), 0.5, 0.42, "cream", segments=16, radius2=0.66)
+    d.cyl_base((x, y, z + 0.11), 0.585, 0.14, band, segments=16, radius2=0.625, bevel=False)
+    d.cyl_base((x, y, z + 0.38), 0.71, 0.08 + 0.002 * k, band, segments=16, bevel=False)
+    rim = z + 0.46 + 0.002 * k
+    d.sphere((x, y, rim - 0.04), 0.6, food, segments=14, rings=7, scale=(1.0, 1.0, 0.42))
+    for sx in (-1, 1):                                             # ears on the back rim, sunk into it
+        d.fan((x + sx * 0.32, y + 0.45, rim - 0.04), (0.0, 0.0), [(-0.2, 0.0), (0.0, 0.36), (0.2, 0.0)], 0.1, band,
+              rot=_STAND)
+    py = y - 0.6                                                   # the paw on the band, facing the cats
+    d.cyl((x, py, z + 0.18), 0.1, 0.06, "offwhite", segments=10, bevel=False, rot=_STAND)
+    for dx, dz in ((-0.12, 0.1), (0.0, 0.15), (0.12, 0.1)):
+        d.cyl((x + dx, py - 0.02, z + 0.18 + dz), 0.04, 0.05, "offwhite", segments=6, bevel=False, rot=_STAND)
+
+
 def _feeding(b, d, x0, y):
-    """A feeding station against the back wall: a mint mat with a paw print, three bowls and a water fountain."""
+    """A feeding station against the back wall: a mint mat, three cat bowls and a water fountain."""
     d.box_base((x0 + 4.0, y, FLOOR_UP - 0.01), (9.0, 2.2, 0.07), "spa_mint", bevel=False)
     d.box_base((x0 + 4.0, y, FLOOR_UP - 0.012), (8.6, 1.8, 0.086), "offwhite", bevel=False)
-    for k, (dx, food) in enumerate(((1.0, "kibble"), (3.5, "fish_blue"), (6.0, "kibble"))):
+    for k, (dx, food) in enumerate(((1.0, "kibble"), (3.5, "fish_belly"), (6.0, "treat_tan"))):
         bx = x0 + dx
-        b.cyl_base((bx, y + 0.2, FLOOR_UP + 0.07), 0.6, 0.38, ("bowl_red", "pastel_sky", "spa_bubblegum")[k],
-                   segments=12, radius2=0.8)
-        d.cyl_base((bx, y + 0.2, FLOOR_UP + 0.4), 0.42, 0.08, food, segments=10, bevel=False)
+        _bowl(b, d, bx, y + 0.1, ("bowl_red", "pastel_sky", "spa_bubblegum")[k], food, k)
         _spot("bowl", bx, y - 1.25, FLOOR_UP + 0.02, 180.0)
     _block_box(x0 + 4.4, y + 0.2, 4.25, 0.8)                       # the bowls and the fountain in a row
     fx = x0 + 8.0                                                  # the water fountain
@@ -769,15 +812,15 @@ def _shelves(b, d, x_wall, ys, zs, col):
 
 def _perch(b, d, x, y_wall):
     """A window perch on the back wall: an arched window over a padded sill shelf."""
-    wz = FLOOR_UP + 4.2                                           # an arched window: a butter frame, sky glass
+    wz = FLOOR_UP + 4.45                                          # an arched window: a butter frame, sky glass
     d.box((x, y_wall - 0.04, wz), (2.8, 0.12, 2.6), RAIL, bevel=False)                # 0.02 into the wall
     d.cyl((x, y_wall - 0.04, wz + 1.3), 1.4, 0.14, RAIL, segments=12, bevel=False, rot=_STAND)
     d.box((x, y_wall - 0.1125, wz), (2.3, 0.065, 2.4), "pastel_sky", bevel=False)
     d.cyl((x, y_wall - 0.12, wz + 1.2), 1.15, 0.07, "pastel_sky", segments=12, bevel=False, rot=_STAND)
     d.box((x, y_wall - 0.16, wz + 0.4), (0.12, 0.04, 2.4), RAIL, bevel=False)      # the glazing bars
     d.box((x, y_wall - 0.165, wz + 0.5), (2.3, 0.04, 0.12), RAIL, bevel=False)
-    z = FLOOR_UP + 2.4
-    b.box_base((x, y_wall - 0.8, z), (2.8, 1.6, 0.22), RAIL)
+    z = 2.695                                                     # on the cap rail (its top 2.705), not in it (3031)
+    b.box_base((x, y_wall - 0.81, z), (2.8, 1.58, 0.22), RAIL)                    # its back 0.02 off the wall
     for sx in (-1.0, 1.0):
         b.box_base((x + sx, y_wall - 0.4, z - 0.6), (0.2, 0.7, 0.62), "caramel_wood", bevel=False)
     d.box_base((x, y_wall - 0.82, z + 0.22), (2.5, 1.36, 0.08), "spa_bubblegum", bevel=False)
@@ -879,9 +922,9 @@ def _play_room(b, d):
     _rug(d, -7.4, 12.2, 2.4, ("spa_mint", "offwhite"), 2)              # each in front of a side bed (issue 2990)
     _rug(d, 31.4, 11.9, 2.0, ("pastel_sky", "offwhite"), 3)
     # cat trees: two tall ones in the back corners and a small one in the middle
-    _cat_tree(b, d, xa + 3.6, PLAY_YI - 3.6, (2.0, 4.0, 6.0), "spa_bubblegum", 0.0)
-    _cat_tree(b, d, xb - 3.6, PLAY_YI - 3.6, (2.2, 4.3, 6.4), "pastel_sky", 0.0)
-    _cat_tree(b, d, 19.5, 12.2, (1.8, 3.6), "spa_mint", 0.0)
+    _cat_tree(b, d, xa + 3.6, PLAY_YI - 3.6, (2.2, 4.5, 6.8), "spa_bubblegum", 0.0)
+    _cat_tree(b, d, xb - 3.6, PLAY_YI - 3.6, (2.3, 4.6, 6.9), "pastel_sky", 0.0)
+    _cat_tree(b, d, 19.5, 12.2, (2.2, 4.5), "spa_mint", 0.0)
     # beds in quiet nooks by the walls, out of the lanes (issue 2990), each turned with its rim to the wall: under
     # the shelf steps, by the back wall between the corner tree and the first window, between the second window and
     # the feeding station, and by the right wall between the scratching post and the condo
@@ -890,7 +933,7 @@ def _play_room(b, d):
     _bed(b, d, -5.0, 23.0, "spa_bubblegum", 3, 0.0)
     _bed(b, d, 13.0, 23.0, "pastel_butter", 4, 0.0)
     # the tunnel across the middle rug's left side, the feeding station on the back wall
-    _tunnel(b, d, 3.0, 15.5)
+    _tunnel(b, d, 2.4, 15.5)
     _feeding(b, d, 16.0, PLAY_YI - 1.3)
     # shelves up the left wall, window perches on the back wall, a condo on the right
     _shelves(b, d, xa, (9.5, 12.5, 15.5, 18.5), (1.6, 3.2, 4.8, 6.4), "spa_bubblegum")
