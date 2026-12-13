@@ -24,6 +24,7 @@ local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local TextInkViewRules = require(Shared:WaitForChild("TextInkViewRules"))
 
 local TextInkPlugs = require(script.Parent:WaitForChild("TextInkPlugs"))
+local Comfort = require(script.Parent:WaitForChild("Comfort"))
 
 local TextInk = {}
 
@@ -116,6 +117,17 @@ end
 
 local function sizeOf(words: Words): number
 	local scaled = words.TextScaled
+	-- (textSizeFit, issues 2980, 2982) fixed-size words as Roblox draws them: grown by the player's text size and held
+	-- by their size constraint, so the outline is 0.2 of the words seen, not of TextSize
+	if not scaled and LiveFlags.isOn(Comfort.TEXT_SIZE_FLAG) then
+		local limit = words:FindFirstChildOfClass("UITextSizeConstraint") :: UITextSizeConstraint?
+		return TextInkViewRules.drawn(
+			words.TextSize,
+			Comfort.textScale(),
+			if limit then limit.MinTextSize else nil,
+			if limit then limit.MaxTextSize else nil
+		)
+	end
 	local bounds = if scaled then words.TextBounds.Y else nil
 	return TextInkViewRules.size(
 		words.TextSize,
@@ -299,7 +311,7 @@ end
 -- The outline light words of `size` design px get over the world: TextInk's while the switch is on, else `own`. For a
 -- window that leaves room for its words' outline (a pill sized to its number).
 function TextInk.edge(size: number, own: number): number
-	return if LiveFlags.isOn(TextInk.FLAG) then TextInkViewRules.thickness(size) else own
+	return if LiveFlags.isOn(TextInk.FLAG) then TextInkViewRules.thickness(size * Comfort.textScale()) else own
 end
 
 -- Follow every text outline under root, now and as windows are drawn.
@@ -361,6 +373,12 @@ function TextInk.watch(root: Instance)
 			ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
 				:Connect(flipped)
 		end
+		-- (textSizeFit) the player's text size or the switch changes how big the words draw
+		Comfort.onTextScaleChanged(function()
+			if started then
+				applyAll()
+			end
+		end)
 	end
 	if started then
 		start(root)
