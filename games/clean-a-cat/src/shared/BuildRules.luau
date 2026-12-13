@@ -552,6 +552,8 @@ function BuildRules.endTakenOut(state: State, isOn: IsOn): { string }
 	return ended
 end
 
+BuildRules.REFUND_LOW_FLAG = "oldRefundLow" -- (issue 2971) refund the lower of the untuned and the tuned price
+
 -- Coins owed back for builds a save paid for that switches have since taken out of the game (every hiddenWhen switch
 -- on: the Brush
 -- Table, Dryer, Bubble Bath and Pawdicure once tubBuilds and dirtLevels are both on; Review-QA on PR 581; the VIP Room
@@ -580,8 +582,11 @@ function BuildRules.oldRefund(
 			end
 		end
 		if out then
-			-- its price as the switches made it (a VIP Room bought under tubBuilds cost 15000)
-			coins += (BuildRules.item(id, isOn) :: Item).price
+			-- its price as the switches made it (a VIP Room bought under tubBuilds cost 15000). (switch oldRefundLow,
+			-- issue 2971) the lower of that and its untuned price: the save does not say which it paid, and a VIP Room
+			-- built for 100 before tubBuilds must not pay back 15000 under noVipRoom
+			local price = (BuildRules.item(id, isOn) :: Item).price
+			coins += if isOn(BuildRules.REFUND_LOW_FLAG) then math.min(item.price, price) else price
 			table.insert(ids, id)
 		end
 	end

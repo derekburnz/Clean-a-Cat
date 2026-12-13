@@ -321,7 +321,11 @@ local function settleEnd(player: Player, save: any)
 end
 
 local function onLoaded(player: Player, save: any)
-	settleEnd(player, save)
+	-- (issue 2967) never while the dev EventClockShift is set: bellsEnded is for good, so a tester's save would stay
+	-- settled after the shift is taken off
+	if not ChristmasRules.clockShifted() then
+		settleEnd(player, save)
+	end
 	show(player)
 	if save.bellsItems ~= nil then
 		NetService.fire(player, "BellItems", ChristmasRules.cleanOwned(save.bellsItems))

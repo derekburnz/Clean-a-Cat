@@ -7,9 +7,13 @@
 -- who may, so Settings shows the row only then; it checks again on the request.
 -- What: the save goes back to a new one (SaveSchema.template), so the next join starts at the opening. KEPT stays:
 -- the purchase receipts (so a Robux purchase Roblox sends again is never granted twice) and the game passes the save
--- knows about (Roblox owns those; Lou comes back from his pass on the next join).
+-- knows about (Roblox owns those; Lou comes back from his pass on the next join). (issue 2964) What Robux bought stays
+-- too: the looks packs and the Top Supporters total (KEPT), the CatPass's paid track (PASS_KEPT: bought, credit,
+-- claimed paid levels, things owned and worn) and the Winter Bells items whose source is Robux (ChristmasRules.PAID).
+-- `keep` runs again on the last save as the server lets go of it, so a receipt granted after the request still lands.
 -- How: the server stores the new save as it lets go of the old one and kicks with KICK_TEXT; the rejoin loads it.
 -- Pure, so tests/specs/ResetRules.spec.luau covers it.
+local ChristmasRules = require(script.Parent:WaitForChild("ChristmasRules"))
 local SaveSchema = require(script.Parent:WaitForChild("SaveSchema"))
 
 local ResetRules = {}
@@ -19,7 +23,10 @@ ResetRules.REMOTE = "RequestResetSave"
 ResetRules.ATTRIBUTE = "CanResetSave"
 ResetRules.OWNER_RANK = 255 -- a Roblox group's owner rank
 ResetRules.KICK_TEXT = "Your game was reset. Rejoin to start again from the beginning."
-ResetRules.KEPT = table.freeze({ "receipts", "passes" }) :: { string }
+ResetRules.KEPT = table.freeze({ "receipts", "passes", "packs", "supporter" }) :: { string }
+-- The CatPass fields kept: what the paid track bought. Points, the free track and today's counts start again.
+ResetRules.PASS_KEPT =
+	table.freeze({ "season", "owned", "credit", "paid", "items", "wear" }) :: { string }
 
 -- Whether a player may reset: the dev game or Studio for anyone, elsewhere only the group's owner.
 function ResetRules.allowed(
@@ -42,15 +49,42 @@ local function copy(value: any): any
 	return out
 end
 
--- A new save at `now` that keeps `save`'s KEPT fields (copied, so the old save can't change them).
-function ResetRules.fresh(save: SaveSchema.Save, now: number): SaveSchema.Save
-	local fresh = SaveSchema.template(now) :: any
+-- Copies `save`'s paid records (KEPT, PASS_KEPT and the Robux Winter Bells items) onto `fresh`, so the old save can't
+-- change them later. Fields `save` lacks stay as `fresh` has them.
+function ResetRules.keep(save: SaveSchema.Save, fresh: SaveSchema.Save)
 	local old = save :: any
+	local out = fresh :: any
 	for _, key in ResetRules.KEPT do
 		if old[key] ~= nil then
-			fresh[key] = copy(old[key])
+			out[key] = copy(old[key])
 		end
 	end
+	if type(old.catPass) == "table" then
+		local pass = {}
+		for _, key in ResetRules.PASS_KEPT do
+			pass[key] = copy(old.catPass[key])
+		end
+		out.catPass = pass
+	end
+	local sources = ChristmasRules.cleanSources(old.bellsSource)
+	local items: { string } = {}
+	local paid: { [string]: string } = {}
+	for _, id in ChristmasRules.cleanOwned(old.bellsItems) do
+		if sources[id] == ChristmasRules.PAID then
+			table.insert(items, id)
+			paid[id] = ChristmasRules.PAID
+		end
+	end
+	if #items > 0 then
+		out.bellsItems = items
+		out.bellsSource = paid
+	end
+end
+
+-- A new save at `now` that keeps `save`'s paid records (keep).
+function ResetRules.fresh(save: SaveSchema.Save, now: number): SaveSchema.Save
+	local fresh = SaveSchema.template(now)
+	ResetRules.keep(save, fresh)
 	return fresh
 end
 

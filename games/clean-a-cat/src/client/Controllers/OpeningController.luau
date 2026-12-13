@@ -28,6 +28,7 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CarryRules = require(Shared:WaitForChild("CarryRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+local OpeningTipRules = require(Shared:WaitForChild("OpeningTipRules"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
 local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
 local SudsRules = require(Shared:WaitForChild("SudsRules"))
@@ -59,34 +60,25 @@ local WALK_SECONDS = 4 -- the walk up gives up after this and the lift plays whe
 -- normal"). It was only ever on this player's screen.
 local POTHOLE_NAME = OpeningScene.BUMP_NAME
 local POTHOLE_FADE = TweenInfo.new(0.6, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
-local TIP_PICK = { step = 1, total = 3, say = "Pick him up" }
-local TIP_WASH = { step = 2, total = 3, say = "Wash him" }
--- (switch boxTip, issue 1230) Design-Agent: the tip line guides from the moment the box is on the ground, so the
--- first seconds are never only the box's "Open!" pill, and the count is honest: 1/3 open, 2/3 pick up, 3/3 wash.
-local TIP_FLAG = "boxTip"
-local TIP_OPEN = { step = 1, total = 3, say = "Open the box" }
-local TIP_PICK_THREE = { step = 2, total = 3, say = "Pick him up" }
-local TIP_WASH_THREE = { step = 3, total = 3, say = "Wash him" }
+-- the tip line's steps: OpeningTipRules (switches boxTip, issue 1230, and tubNoPill, issue 2595)
+local TIP_FLAG = OpeningTipRules.BOX_FLAG
+local TIP_OPEN = OpeningTipRules.OPEN
 -- seconds from the scene's start to the frame the box is still on the ground and the camera is the player's again
 -- (TruckDrop.BEATS.settle and .done; with no shot the box has landed by then too)
 local TIP_OPEN_AFTER = 5.1
 
 local function pickTip()
-	return if LiveFlags.isOn(TIP_FLAG) then TIP_PICK_THREE else TIP_PICK
+	return OpeningTipRules.pick(LiveFlags.isOn)
 end
 
 -- (switch tubNoPill, issue 2595, Derek 2026-12-09: "make it automattically do it for spudds tutorial cat also") he
 -- goes into the tub as the player walks up with him, with no "Wash him" pill; the tip says where to take him
-local TIP_TUB = { step = 3, total = 3, say = "Take him to the tub" }
 local AUTO_CHECK_SECONDS = 0.2
 local AUTO_SETTLE_SECONDS = 0.6 -- after the lift, as CarryController's walk-up drop
 local liftedAt = 0
 
 local function washTip()
-	if LiveFlags.isOn(CarryRules.NO_PILL_FLAG) then
-		return TIP_TUB
-	end
-	return if LiveFlags.isOn(TIP_FLAG) then TIP_WASH_THREE else TIP_WASH
+	return OpeningTipRules.wash(LiveFlags.isOn)
 end
 local HINT_FOLLOW_SECONDS = 10 -- TelemetryRules.HINT_FOLLOW_SECONDS: hint_followed_10s
 

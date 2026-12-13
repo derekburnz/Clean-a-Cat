@@ -84,7 +84,7 @@ AdventRules.REWARDS = table.freeze({
 	table.freeze({ coins = 500, text = "The big star + 500 coins", short = "Star" } :: Reward),
 }) :: { Reward }
 
--- (switch snowCrate, issue 2673; spec features/snow-crate.md) Doors 12 (the event's first day) and 22 each give one
+-- (switch snowCrate, issue 2673; spec features/snow-crate.md) Doors 12 and 22 each give one
 -- Snow Crate on top of their prize while the switch is on. Nothing is taken off any door; with it off they are as
 -- before. Earned only, never sold.
 AdventRules.SNOW_DOORS = table.freeze({ 12, 22 }) :: { number }

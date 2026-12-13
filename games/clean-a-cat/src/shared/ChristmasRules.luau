@@ -139,6 +139,27 @@ function ChristmasRules.now(): number
 	)
 end
 
+-- Whether the dev test shift `raw` moves the clock (the rules of `shifted`). Pure, for the specs. (issue 2967)
+function ChristmasRules.shiftSet(
+	raw: unknown,
+	gameId: number,
+	devGameId: number,
+	isStudio: boolean
+): boolean
+	return ChristmasRules.shifted(0, raw, gameId, devGameId, isStudio) ~= 0
+end
+
+-- Whether the event clock is shifted for a test now. Nothing that stays in a save for good (bells to coins at the end)
+-- runs while it is, so a tester's save is not settled on a borrowed date.
+function ChristmasRules.clockShifted(): boolean
+	return ChristmasRules.shiftSet(
+		Workspace:GetAttribute(ChristmasRules.SHIFT_ATTRIBUTE),
+		Products.currentGame(),
+		Products.DEV_GAME_ID,
+		RunService:IsStudio()
+	)
+end
+
 -- Whether the event runs at `now` with the switch `on`.
 function ChristmasRules.running(on: boolean, now: number): boolean
 	return on and now >= ChristmasRules.START and now < ChristmasRules.FINISH
