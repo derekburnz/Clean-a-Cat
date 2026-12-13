@@ -459,6 +459,8 @@ local TAGS: { [string]: string } = {
 	CatPass = "30 levels",
 	StylishPack = "3 looks", -- (looksPacks)
 	RoyalPack = "3 looks",
+	AdventurePack = "3 looks", -- (accessoryPacks)
+	DreamyPack = "3 looks",
 }
 StoreTabRules.TAGS = table.freeze(TAGS)
 

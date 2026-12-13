@@ -52,8 +52,9 @@ local function refresh()
 	local collection = LiveFlags.isOn(CollectionRules.FLAG)
 	local shards = shardPrices()
 	local tiles: { [string]: { CosmeticsViewRules.Tile } } = {}
-	for _, tab in CosmeticsViewRules.TABS do
-		tiles[tab.kind] = CosmeticsViewRules.tiles(tab.kind, wear, collection, shards)
+	-- (petAccessories) the Accessories tab while that switch is on
+	for _, tab in CosmeticsViewRules.tabsNow(LiveFlags.isOn(PassWearRules.ACCESSORY_FLAG)) do
+		tiles[tab.kind] = CosmeticsViewRules.tabTiles(tab, wear, collection, shards)
 	end
 	if LiveFlags.isOn(SignDecorRules.FLAG) then
 		local trims = SignDecorRules.tiles(
@@ -114,6 +115,7 @@ function CosmeticsController.Start()
 			PassWearRules.FLAG,
 			CosmeticsViewRules.GACHA_FLAG,
 			SignDecorRules.FLAG,
+			PassWearRules.ACCESSORY_FLAG, -- (petAccessories) the Accessories tab
 		}
 	do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)

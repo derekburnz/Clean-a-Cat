@@ -76,11 +76,31 @@ EventGachaRules.PITY = 20 -- a Legendary is sure on the roll that would make thi
 EventGachaRules.SHARDS =
 	table.freeze({ Rare = 10, Epic = 25, Legendary = 60 }) :: { [string]: number }
 -- Items shards buy at the booth, with their price in shards, in their order on the card.
+-- (petAccessories, issue 2995) The two Winter Bells pet accessories are featured too while that switch is on: never
+-- rolled (not in POOL, so the odds are unchanged), only bought with shards, which also gives shards a use once every
+-- rolled item is owned (gachaAllOwned).
+export type FeaturedItem = { id: string, shards: number, flag: string? }
+EventGachaRules.ACCESSORY_FLAG = "petAccessories"
 EventGachaRules.FEATURED = table.freeze({
 	{ id = "Jingle", shards = 300 },
 	{ id = "GingerbreadCounter", shards = 300 },
 	{ id = "LitTree", shards = 120 },
-}) :: { { id: string, shards: number } }
+	{ id = "SnowGoggles", shards = 100, flag = EventGachaRules.ACCESSORY_FLAG },
+	{ id = "CozyCape", shards = 150, flag = EventGachaRules.ACCESSORY_FLAG },
+}) :: { FeaturedItem }
+
+-- The featured items on the card now: those with no flag, and those whose switch is on. `isOn` (a test) reads the
+-- switches; LiveFlags otherwise.
+function EventGachaRules.featuredNow(isOn: ((string) -> boolean)?): { FeaturedItem }
+	local read = isOn or LiveFlags.isOn
+	local out: { FeaturedItem } = {}
+	for _, entry in EventGachaRules.FEATURED do
+		if entry.flag == nil or read(entry.flag :: string) then
+			table.insert(out, entry)
+		end
+	end
+	return out
+end
 
 -- What the save keeps (save.bellsGacha): rolls made, rolls since the last Legendary and shards held. (issue 2235)
 -- `paid` is the part of `shards` that came from Robux rolls: a shards buy spends the other shards first, and one that
@@ -255,8 +275,8 @@ function EventGachaRules.asShards(state: State, result: Result)
 end
 
 -- The shard price of featured item `id`, or nil when it is not featured.
-function EventGachaRules.featuredPrice(id: unknown): number?
-	for _, entry in EventGachaRules.FEATURED do
+function EventGachaRules.featuredPrice(id: unknown, isOn: ((string) -> boolean)?): number?
+	for _, entry in EventGachaRules.featuredNow(isOn) do
 		if entry.id == id then
 			return entry.shards
 		end
@@ -297,8 +317,13 @@ function EventGachaRules.allOwned(owned: { string }): boolean
 	return true
 end
 
-function EventGachaRules.canBuyWithShards(id: unknown, owned: { string }, state: State): boolean
-	local price = EventGachaRules.featuredPrice(id)
+function EventGachaRules.canBuyWithShards(
+	id: unknown,
+	owned: { string },
+	state: State,
+	isOn: ((string) -> boolean)?
+): boolean
+	local price = EventGachaRules.featuredPrice(id, isOn)
 	return price ~= nil and not table.find(owned, id :: string) and state.shards >= price
 end
 

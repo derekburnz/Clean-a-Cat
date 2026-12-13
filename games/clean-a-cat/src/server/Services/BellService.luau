@@ -206,7 +206,10 @@ local function onBuy(player: Player, rawId: unknown)
 	end
 	local owned = ChristmasRules.cleanOwned(save.bellsItems)
 	local bells = bellsOf(save)
-	if not ChristmasRules.canBuy(running(), rawId, owned, bells) or not atBooth(player) then
+	if
+		not ChristmasRules.canBuy(running(), rawId, owned, bells, LiveFlags.isOn)
+		or not atBooth(player)
+	then
 		return
 	end
 	local entry = ChristmasRules.itemOf(rawId) :: ChristmasRules.Item
@@ -236,7 +239,7 @@ local function onPresent(player: Player, rawId: unknown)
 	end
 	local owned = ChristmasRules.cleanOwned(save.bellsItems)
 	local choice: ChristmasRules.Item? = nil
-	for _, entry in ChristmasRules.presentChoices(owned) do
+	for _, entry in ChristmasRules.presentChoices(owned, LiveFlags.isOn) do
 		if entry.id == rawId then
 			choice = entry
 		end
@@ -293,8 +296,11 @@ local function settleEnd(player: Player, save: any)
 	end
 	local fromPresents, presents = 0, 0
 	if LiveFlags.isOn("presentsAtEnd") then
-		fromPresents, presents =
-			ChristmasRules.presentsBells(save.bellsDay, ChristmasRules.cleanOwned(save.bellsItems))
+		fromPresents, presents = ChristmasRules.presentsBells(
+			save.bellsDay,
+			ChristmasRules.cleanOwned(save.bellsItems),
+			LiveFlags.isOn
+		)
 		if presents > 0 and type(save.bellsDay) == "table" then
 			-- counted as given, so the booth never shows them again
 			local given = if type(save.bellsDay.presents) == "number"

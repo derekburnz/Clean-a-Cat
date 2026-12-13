@@ -13,6 +13,9 @@
 --
 -- The switch opens the sale only: a pack already bought stays wearable with the switch off (it was paid for).
 -- Pure, so tests/specs/LooksPackRules.spec.luau covers it; LooksPackService runs it.
+-- (accessoryPacks, issue 2995) Two more packs of pet accessories (PassWearRules face and back slots, and chest pieces in
+-- the outfit slot): the Adventure Pack and the Dreamy Pack, three accessories each and no spa look. A pack with its own
+-- `flag` is sold only while that switch is on too (`selling`), so it waits for its product and its card picture.
 local SaveKeep = require(script.Parent:WaitForChild("SaveKeep"))
 
 local LooksPackRules = {}
@@ -31,6 +34,9 @@ export type Pack = {
 	icon: string, -- the card's picture (Icons): CleanACat_UI_Shop_Pack<...>
 	outfits: { string }, -- PassWearRules outfit ids
 	themes: { string }, -- PassWearRules theme ids
+	faces: { string }, -- (accessoryPacks) PassWearRules face ids
+	backs: { string }, -- and back ids
+	flag: string?, -- (accessoryPacks) a switch the pack's sale also needs
 }
 
 local function pack(
@@ -39,7 +45,10 @@ local function pack(
 	line: string,
 	icon: string,
 	outfits: { string },
-	themes: { string }
+	themes: { string },
+	faces: { string }?,
+	backs: { string }?,
+	flag: string?
 ): Pack
 	return table.freeze({
 		key = key,
@@ -48,8 +57,13 @@ local function pack(
 		icon = icon,
 		outfits = table.freeze(outfits),
 		themes = table.freeze(themes),
+		faces = table.freeze(faces or {} :: { string }),
+		backs = table.freeze(backs or {} :: { string }),
+		flag = flag,
 	}) :: Pack
 end
+
+LooksPackRules.ACCESSORY_FLAG = "accessoryPacks"
 
 -- The packs, in the Shop's order. Prices are Roblox's (SaleRules.REGULAR_PRODUCTS): 399 and 599.
 LooksPackRules.PACKS = table.freeze({
@@ -61,6 +75,29 @@ LooksPackRules.PACKS = table.freeze({
 		"Tiara",
 		"PearlCollar",
 	}, { "Royal" }),
+	-- (accessoryPacks) 399 and 599 like the two above
+	pack(
+		"AdventurePack",
+		"Adventure Pack",
+		"Explorer pack, bandana, round glasses",
+		"ShopPackAdventure",
+		{ "Bandana" },
+		{},
+		{ "RoundSpecs" },
+		{ "ExplorerPack" },
+		LooksPackRules.ACCESSORY_FLAG
+	),
+	pack(
+		"DreamyPack",
+		"Dreamy Pack",
+		"Fairy wings, heart shades, bell collar",
+		"ShopPackDreamy",
+		{ "BellCollar" },
+		{},
+		{ "HeartShades" },
+		{ "FairyWings" },
+		LooksPackRules.ACCESSORY_FLAG
+	),
 }) :: { Pack }
 
 LooksPackRules.KEYS = table.freeze((function()
@@ -122,31 +159,57 @@ function LooksPackRules.add(raw: unknown, key: string, keep: boolean?): ({ strin
 	return owned, isNew
 end
 
--- The outfit and theme ids the packs in `owned` (a cleaned list) give, by kind.
-function LooksPackRules.items(owned: { string }): { outfit: { string }, theme: { string } }
-	local out = { outfit = {} :: { string }, theme = {} :: { string } }
+-- A pack's looks by PassWearRules kind (outfit, theme, face, back).
+function LooksPackRules.looksOf(entry: Pack): { [string]: { string } }
+	return { outfit = entry.outfits, theme = entry.themes, face = entry.faces, back = entry.backs }
+end
+
+-- The look ids the packs in `owned` (a cleaned list) give, by kind.
+function LooksPackRules.items(owned: { string }): {
+	outfit: { string },
+	theme: { string },
+	face: { string },
+	back: { string },
+}
+	local out = {
+		outfit = {} :: { string },
+		theme = {} :: { string },
+		face = {} :: { string },
+		back = {} :: { string },
+	}
 	for _, key in owned do
 		local entry = LooksPackRules.packOf(key)
 		if entry then
-			for _, id in entry.outfits do
-				table.insert(out.outfit, id)
-			end
-			for _, id in entry.themes do
-				table.insert(out.theme, id)
+			for kind, list in LooksPackRules.looksOf(entry) do
+				for _, id in list do
+					table.insert((out :: any)[kind], id)
+				end
 			end
 		end
 	end
 	return out
 end
 
--- The pack an outfit or theme id comes in, or nil.
+-- The pack a look id comes in, or nil.
 function LooksPackRules.packFor(id: string): string?
 	for _, entry in LooksPackRules.PACKS do
-		if table.find(entry.outfits, id) or table.find(entry.themes, id) then
-			return entry.key
+		for _, list in LooksPackRules.looksOf(entry) do
+			if table.find(list, id) then
+				return entry.key
+			end
 		end
 	end
 	return nil
+end
+
+-- (accessoryPacks) Whether pack `key` is on sale: the looksPacks switch on and, for a pack with its own flag, that one
+-- too. `isOn` reads a switch (LiveFlags.isOn).
+function LooksPackRules.selling(key: string, isOn: (string) -> boolean): boolean
+	local entry = LooksPackRules.packOf(key)
+	if entry == nil or not isOn(LooksPackRules.FLAG) then
+		return false
+	end
+	return entry.flag == nil or isOn(entry.flag :: string)
 end
 
 -- Whether the server may open a prompt for `key`: the switch on, a known pack the save does not hold, and no prompt

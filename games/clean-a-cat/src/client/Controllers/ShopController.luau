@@ -106,6 +106,9 @@ local function packs(): { { key: string, price: number?, owned: boolean } }
 		return out
 	end
 	for _, key in LooksPackRules.KEYS do
+		if not LooksPackRules.selling(key, LiveFlags.isOn) then
+			continue -- (accessoryPacks) a pack with its own switch shows only while that one is on
+		end
 		local raw = productPrice(key)
 		table.insert(out, {
 			key = key,
@@ -228,6 +231,7 @@ function ShopController.Start()
 			CrateRules.SHOP_FLAG,
 			ThankYouRules.FLAG, -- the Thank You card shows only with it on
 			LooksPackRules.FLAG, -- (looksPacks) the Packs tab
+			LooksPackRules.ACCESSORY_FLAG, -- (accessoryPacks) the two accessory packs
 		}
 	do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
