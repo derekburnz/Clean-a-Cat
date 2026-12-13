@@ -404,7 +404,9 @@ local function drawCards(
 		Kit.shrinkToFit(card.what, s.what)
 		card.pill.Position = UDim2.new(0.5, 0, 1, -5)
 		card.pill.Size = UDim2.fromOffset(pillW, s.pill)
-		card.pillText.TextSize = s.pillText
+		-- (textSizeFit, issue 3045) the word grows with the player's text size only as far as the pill's round ends hold
+		-- it: at Largest "Claim" was 5 px over the rim
+		card.pillText.TextSize = Kit.pillText(s.pillText, s.pill)
 		card.tick.Size = UDim2.fromOffset(math.floor(s.pic * 0.5), math.floor(s.pic * 0.5))
 
 		if card.state ~= state then

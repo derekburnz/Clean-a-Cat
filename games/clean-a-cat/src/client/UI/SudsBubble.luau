@@ -493,7 +493,9 @@ function SudsBubble.build(root: Frame)
 		l.Font = Kit.FONT
 		l.Text = letter
 		l.TextColor3 = Kit.WHITE
-		l.TextSize = 20
+		-- the letter keeps its size at every player text size (textSizeFit): at Largest a 30 px letter spilt its 30 px
+		-- disc (issue 3045)
+		l.TextSize = Kit.keepText(20)
 		l.ZIndex = 4
 		l.Visible = false
 		Kit.corner(l, UDim.new(0.5, 0))
