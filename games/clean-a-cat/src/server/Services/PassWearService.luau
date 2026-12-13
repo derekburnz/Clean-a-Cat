@@ -461,6 +461,7 @@ function PassWearService.Start()
 			ThemeOutsideRules.ROOF_FLAG,
 			ThemeInsideRules.CEILING_FLAG, -- (ceilingLooks, issue 3032)
 			ThemeOutsideRules.FRONT_FLAG, -- (frontLooks, issue 3033)
+			ThemeInsideRules.OVERHEAD_FLAG, -- (overheadLooks, issue 3073)
 		}
 	do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)

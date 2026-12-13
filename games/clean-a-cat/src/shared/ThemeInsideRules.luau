@@ -210,6 +210,34 @@ function ThemeInsideRules.isBeam(box: Box, room: Box): boolean
 		and box.max.Z <= room.max.Z + 0.6
 end
 
+-- (overheadLooks, issue 3073; Derek 2026-12-13: "make sure it's not just a wallpaper changing and also has some
+-- sort of like overhead decoration changing with those shots. Make them if they're not in the game and they need to
+-- be.") The looks that hung nothing from the ceiling each hang their own overhead model (Model's overheads.py):
+-- garlands, bunting or ribbons swagged along the wash floor's ceiling beams with baubles, stars, lanterns, fans,
+-- diamonds or paws hanging from them. Built in the walk-in plot's frame and placed at the plot's pivot. The CatPass
+-- and pack looks already hang bunting, lanterns and a centrepiece, String lights and Snowy roof their lights and
+-- snowflakes, the advent star its star, so they have none here.
+ThemeInsideRules.OVERHEAD_FLAG = "overheadLooks"
+ThemeInsideRules.OVERHEADS = table.freeze({
+	Wreath = "CleanACat_Theme_WreathOverhead",
+	LitTree = "CleanACat_Theme_LitTreeOverhead",
+	GingerbreadCounter = "CleanACat_Theme_GingerbreadCounterOverhead",
+	BubbleWallpaper = "CleanACat_Theme_BubbleWallpaperOverhead",
+	CandyStripes = "CleanACat_Theme_CandyStripesOverhead",
+	PicnicPlaid = "CleanACat_Theme_PicnicPlaidOverhead",
+	Diamonds = "CleanACat_Theme_DiamondsOverhead",
+	PawPrints = "CleanACat_Theme_PawPrintsOverhead",
+}) :: { [string]: string }
+
+-- (overheadLooks) The Assets model the worn look `item` hangs overhead, or nil.
+function ThemeInsideRules.overhead(item: string?): string?
+	if type(item) ~= "string" then
+		return nil
+	end
+	local found: string? = ThemeInsideRules.OVERHEADS[item]
+	return found
+end
+
 -- The inside colour of the worn look `item`, or nil.
 function ThemeInsideRules.wallColor(item: string?): Color3?
 	if type(item) ~= "string" then
