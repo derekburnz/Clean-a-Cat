@@ -9,6 +9,8 @@
 --   Catnip Bubble Bomb  the next customer brings a Rare cat or better, by the normal chances among those
 -- Bought with coins only, in packs, at fixed prices; nothing here is random or costs Robux. None of them touches
 -- helpers or crates. Pure, so the tests cover it; SupplyService holds the remotes and SpaService spends the uses.
+local SaveKeep = require(script.Parent:WaitForChild("SaveKeep"))
+
 local SupplyRules = {}
 
 SupplyRules.FLAG = "spaSupplies"
@@ -376,8 +378,10 @@ function SupplyRules.held(value: unknown): { [string]: number }
 	return out
 end
 
--- What a save's stored supplies are kept as: known items only, whole counts from 1 to MAX.
-function SupplyRules.clean(raw: unknown): { [string]: number }
+-- What a save's stored supplies are kept as: known items only, whole counts from 1 to MAX. With `keep` (switch
+-- keepPaidItems, issue 2963) an item this server does not know (a newer publish's supply) keeps its stored count
+-- beside them, untouched: every read here goes by a known item, so it is never shown or used, only not erased.
+function SupplyRules.clean(raw: unknown, keep: boolean?): { [string]: number }
 	local out: { [string]: number } = {}
 	if type(raw) ~= "table" then
 		return out
@@ -387,6 +391,11 @@ function SupplyRules.clean(raw: unknown): { [string]: number }
 		if held > 0 then
 			out[item] = held
 		end
+	end
+	if keep then
+		SaveKeep.putBack(out, raw, function(item: string, held: unknown): boolean
+			return item ~= "" and type(held) == "number" and not table.find(SupplyRules.ITEMS, item)
+		end)
 	end
 	return out
 end

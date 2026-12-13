@@ -23,6 +23,7 @@ local ChristmasRules = require(Shared:WaitForChild("ChristmasRules"))
 local CrateRules = require(Shared:WaitForChild("CrateRules"))
 local EventGachaRules = require(Shared:WaitForChild("EventGachaRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+local SaveKeep = require(Shared:WaitForChild("SaveKeep"))
 local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
 
 local DataService = require(script.Parent:WaitForChild("DataService"))
@@ -177,12 +178,17 @@ local function give(
 	if not had and entry.kind == "pet" and not PetService.givePet(player, entry.id, 1) then
 		return false
 	end
+	-- (keepPaidItems, issue 2963) items and sources a newer publish wrote stay in the save, so an older server's
+	-- grant never erases them
+	local keep = LiveFlags.isOn(SaveKeep.PAID_FLAG)
 	local sources = ChristmasRules.cleanSources(save.bellsSource)
 	sources[entry.id] = ChristmasRules.upgraded(sources, entry.id, had, source)
-	save.bellsSource = sources
+	save.bellsSource = if keep
+		then ChristmasRules.keepSources(sources, save.bellsSource)
+		else sources
 	if not had then
 		table.insert(owned, entry.id)
-		save.bellsItems = owned
+		save.bellsItems = if keep then ChristmasRules.keepOwned(owned, save.bellsItems) else owned
 		PassWearService.gotten(player, entry.kind, entry.id)
 	end
 	return true
