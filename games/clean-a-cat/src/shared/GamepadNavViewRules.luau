@@ -6,11 +6,16 @@
 --   GamepadNavViewRules.pick(candidates, window) -> number?
 --       candidates: the window's showing, selectable buttons, each { x, y, w, h } in screen pixels, with
 --       marked = true for a button the window names as its first (the GamepadFirst attribute) and close = true for
---       its X. window: the window's own box. Returns the index of the button to select first, nil for none:
---         1. a marked button, the first one in reading order if several;
+--       its X, and paid = true for a button that buys with Robux (switch gamepadSafeBuy, issue 3006). window: the
+--       window's own box. Returns the index of the button to select first, nil for none:
+--         1. a marked button, the first one in reading order if several (never a paid one);
 --         2. else the first in reading order (top row first, then left to right; a row is every button whose top is
---            within ROW px of the highest one), leaving out the X and any tap catcher as big as most of the window;
---         3. else the X, so B or A can still close it.
+--            within ROW px of the highest one), leaving out the X, any tap catcher as big as most of the window and
+--            any paid button;
+--         3. else the X, so B or A can still close it;
+--         4. else a paid button, only when the window has nothing else (Roblox still asks before any purchase).
+--   GamepadNavViewRules.paid(says, text) -> boolean   (gamepadSafeBuy) a button's spoken words (its Says attribute) or
+--       its own text name a Robux price to pay: "Buy ... Robux", "99 Robux, Get pack". A "See ..." button only shows.
 --   GamepadNavViewRules.before(a, b) -> boolean   reading order: a comes before b
 
 local GamepadNavViewRules = {}
@@ -26,6 +31,7 @@ export type Candidate = {
 	h: number,
 	marked: boolean?,
 	close: boolean?,
+	paid: boolean?,
 }
 
 function GamepadNavViewRules.before(a: Box, b: Box): boolean
@@ -58,20 +64,37 @@ end
 
 function GamepadNavViewRules.pick(candidates: { Candidate }, window: Box): number?
 	local marked = first(candidates, function(c)
-		return c.marked == true
+		return c.marked == true and c.paid ~= true
 	end)
 	if marked then
 		return marked
 	end
 	local plain = first(candidates, function(c)
-		return c.close ~= true and not catcher(c, window)
+		return c.close ~= true and c.paid ~= true and not catcher(c, window)
 	end)
 	if plain then
 		return plain
 	end
-	return first(candidates, function(c)
+	local close = first(candidates, function(c)
 		return c.close == true
 	end)
+	if close then
+		return close
+	end
+	return first(candidates, function(c)
+		return c.paid == true and not catcher(c, window)
+	end)
+end
+
+-- (gamepadSafeBuy, issue 3006) Whether a button with spoken words `says` and text `text` buys with Robux.
+function GamepadNavViewRules.paid(says: string?, text: string?): boolean
+	for _, words in { says or "", text or "" } do
+		local plain = string.lower(words)
+		if string.find(plain, "robux", 1, true) and string.sub(plain, 1, 4) ~= "see " then
+			return true
+		end
+	end
+	return false
 end
 
 return GamepadNavViewRules

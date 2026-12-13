@@ -15,15 +15,24 @@
 --   CatPassXmas.build(window, labels, claimAll) -> Parts
 --   CatPassXmas.apply(parts, on, look)
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TextService = game:GetService("TextService")
 
 local CatPassViewRules =
 	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("CatPassViewRules"))
+local LiveFlags = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LiveFlags"))
 
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
 local Window = require(script.Parent:WaitForChild("Window"))
 
 local CatPassXmas = {}
+
+-- (switch passShortWords, issue 3004: on an iPad in Studio "Next big reward" was cut to "rewar" at its box's edge) the
+-- box is as wide as its words drawn at the text floor, with a phone's wider font (issue 2483) and the outline's room
+local BIG_FLOOR = 19 -- design px: Kit's text floor, the least the words draw at
+local BIG_SLACK = 1.2
+local BIG_ROOM = 8 + 8 -- design px: the label's inset in the box and the ink outline's room past the letters
+local BIG_MAX_MORE = 48 -- design px the box may grow past its own width, so the scene keeps its picture
 
 local BAND_TOP, BAND_BOTTOM = Color3.fromHex("2B3C8F"), Color3.fromHex("5468C9")
 local PANEL = Color3.fromHex("B8323A")
@@ -409,7 +418,14 @@ function CatPassXmas.apply(parts: Parts, on: boolean, look: Look)
 	parts.days.Text = look.days
 	local big = look.big
 	parts.big.Visible = big ~= nil and not look.wardrobe
-	parts.big.Size = UDim2.fromOffset(look.bigW, look.scene - 16)
+	local bigW = look.bigW
+	if LiveFlags.isOn(CatPassViewRules.SHORT_WORDS_FLAG) then
+		local size = math.max(parts.bigWord.TextSize, BIG_FLOOR)
+		local words =
+			TextService:GetTextSize(CatPassViewRules.NEXT_BIG, size, Kit.FONT, Vector2.new(4000, 200)).X
+		bigW = math.clamp(math.ceil(words * BIG_SLACK) + BIG_ROOM, look.bigW, look.bigW + BIG_MAX_MORE)
+	end
+	parts.big.Size = UDim2.fromOffset(bigW, look.scene - 16)
 	if big then
 		local pic = math.max(look.scene - 16 - 20 - 22 - 6, 24)
 		parts.bigPic.Size = UDim2.fromOffset(pic, pic)

@@ -63,4 +63,44 @@ return function()
 			expect(GamepadNavViewRules.pick({}, WINDOW)).to.equal(nil)
 		end)
 	end)
+
+	describe("GamepadNavViewRules paid buttons (gamepadSafeBuy, issue 3006)", function()
+		it("passes over a Robux buy for the next button", function()
+			local list: { GamepadNavViewRules.Candidate } = {
+				{ x = 110, y = 60, w = 120, h = 50, paid = true },
+				{ x = 300, y = 250, w = 120, h = 50 },
+			}
+			expect(GamepadNavViewRules.pick(list, WINDOW)).to.equal(2)
+		end)
+
+		it("takes the X over a Robux buy", function()
+			local list: { GamepadNavViewRules.Candidate } = {
+				{ x = 300, y = 250, w = 160, h = 50, paid = true },
+				{ x = 640, y = 55, w = 50, h = 50, close = true },
+			}
+			expect(GamepadNavViewRules.pick(list, WINDOW)).to.equal(2)
+		end)
+
+		it("never takes a marked Robux buy first", function()
+			local list: { GamepadNavViewRules.Candidate } = {
+				{ x = 300, y = 250, w = 160, h = 50, paid = true, marked = true },
+				{ x = 640, y = 55, w = 50, h = 50, close = true },
+			}
+			expect(GamepadNavViewRules.pick(list, WINDOW)).to.equal(2)
+		end)
+
+		it("takes a Robux buy only when nothing else shows", function()
+			local list: { GamepadNavViewRules.Candidate } = {
+				{ x = 300, y = 250, w = 160, h = 50, paid = true },
+			}
+			expect(GamepadNavViewRules.pick(list, WINDOW)).to.equal(1)
+		end)
+
+		it("reads a Robux price from the spoken words or the text", function()
+			expect(GamepadNavViewRules.paid("Buy Lou for 199 Robux", nil)).to.equal(true)
+			expect(GamepadNavViewRules.paid(nil, "99 Robux · Get pack")).to.equal(true)
+			expect(GamepadNavViewRules.paid("See the chances of Snow Crate, 49 Robux", "")).to.equal(false)
+			expect(GamepadNavViewRules.paid("Hire Jo for 300 coins", "Hire")).to.equal(false)
+		end)
+	end)
 end

@@ -62,6 +62,9 @@ local function crateName(kind: string, isOn: IsOn?): string
 	return "Crate"
 end
 
+-- (switch passShortWords, issue 3004) a few Finish credits say "2x 1 h": the picture says Finish
+CatPassViewRules.SHORT_WORDS_FLAG = "passShortWords"
+
 -- A few words for a tile: "200", "5 Shampoo", "Crate", "Finish 1 h", "Bow tie".
 function CatPassViewRules.words(reward: CatPassRules.Reward, isOn: IsOn?): string
 	local kind = reward.kind
@@ -80,6 +83,11 @@ function CatPassViewRules.words(reward: CatPassRules.Reward, isOn: IsOn?): strin
 		return crateName(reward.crate or "", isOn)
 	elseif kind == "credit" then
 		local time = CREDIT_WORDS[reward.tier or 0] or ""
+		if count > 1 and isOn and isOn(CatPassViewRules.SHORT_WORDS_FLAG) then
+			-- (passShortWords, issue 3004) "2x Finish 1 h" ran to two lines on a phone's tile and lost its time; the
+			-- tile's finish picture already says what it is
+			return `{count}x {time}`
+		end
 		return if count > 1 then `{count}x Finish {time}` else `Finish {time}`
 	elseif kind == "pet" then
 		return if (reward.star or 1) > 1

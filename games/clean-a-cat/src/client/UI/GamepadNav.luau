@@ -32,6 +32,11 @@ GamepadNav.FIRST = "GamepadFirst" -- attribute: true on the button a window want
 -- attribute: true on a window tab (UI/WindowTabs). Never selected first: the tabs are rebuilt as a window opens, so a
 -- tab picked then was gone a moment later and nothing stayed selected (issue 2666, windowTabRow)
 GamepadNav.TAB = "WindowTab"
+-- (switch gamepadSafeBuy, issue 3006: a young player mashing A on the Starter pack landed on Roblox's purchase prompt)
+-- a window never selects a Robux buy first: a button with the attribute RobuxBuy = true, or whose Says or text names
+-- a Robux price (GamepadNavViewRules.paid), is passed over for the next button or the X
+GamepadNav.SAFE_FLAG = "gamepadSafeBuy"
+GamepadNav.PAID = "RobuxBuy"
 GamepadNav.ACTION = "CleanACat_GamepadBack"
 GamepadNav.RING = Color3.fromRGB(255, 196, 46) -- Kit.GOLD's warm yellow
 GamepadNav.RING_PX = 4
@@ -62,9 +67,20 @@ local function showing(object: GuiObject, top: Instance): boolean
 	return true
 end
 
+-- (gamepadSafeBuy) whether `button` buys with Robux
+function GamepadNav.paid(button: GuiButton): boolean
+	if button:GetAttribute(GamepadNav.PAID) == true then
+		return true
+	end
+	local says = button:GetAttribute("Says")
+	local text = if button:IsA("TextButton") then (button :: TextButton).Text else nil
+	return GamepadNavViewRules.paid(if type(says) == "string" then says else nil, text)
+end
+
 function GamepadNav.firstButton(window: GuiObject): GuiObject?
 	local found: { GuiObject } = {}
 	local boxes: { GamepadNavViewRules.Candidate } = {}
+	local safe = LiveFlags.isOn(GamepadNav.SAFE_FLAG)
 	for _, item in window:GetDescendants() do
 		if item:IsA("GuiButton") then
 			local button = item :: GuiButton
@@ -83,6 +99,7 @@ function GamepadNav.firstButton(window: GuiObject): GuiObject?
 					h = size.Y,
 					marked = button:GetAttribute(GamepadNav.FIRST) == true,
 					close = button.Name == "Close",
+					paid = safe and GamepadNav.paid(button),
 				})
 			end
 		end

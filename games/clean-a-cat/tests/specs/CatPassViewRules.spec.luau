@@ -80,6 +80,12 @@ return function()
 			expect(CatPassViewRules.words(free[5])).to.equal("Finish 1 h")
 			expect(CatPassViewRules.words(free[6])).to.equal("Bow tie")
 			expect(CatPassViewRules.words(paid[7])).to.equal("2x Finish 1 h")
+			-- (passShortWords, issue 3004) the short words on a phone's tile; one credit keeps "Finish"
+			local short = function(flag: string): boolean
+				return flag == CatPassViewRules.SHORT_WORDS_FLAG
+			end
+			expect(CatPassViewRules.words(paid[7], short)).to.equal("2x 1 h")
+			expect(CatPassViewRules.words(free[5], short)).to.equal("Finish 1 h")
 			expect(CatPassViewRules.words(free[30])).to.equal(SEASON.pet)
 			expect(CatPassViewRules.words(paid[30])).to.equal(`{SEASON.pet} 2 stars`)
 			expect(CatPassViewRules.says(paid[30])).to.equal(`{SEASON.pet}, 2 stars and Gold frame`)
