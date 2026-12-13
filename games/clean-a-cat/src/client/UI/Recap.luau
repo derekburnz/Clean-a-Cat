@@ -827,15 +827,20 @@ local function redraw()
 	if LiveFlags.isOn(Recap.NEXT_FIT_FLAG) and not (side and not short) then
 		-- (recapNextFit) beside the total: as wide as its words, never past the column's room left of the total
 		local function width(text: string, size: number): number
-			local measured =
-				TextService:GetTextSize(text, math.max(size, NEXT_FLOOR), Kit.FONT, Vector2.new(4000, 200))
+			local measured = TextService:GetTextSize(
+				text,
+				math.max(size, NEXT_FLOOR),
+				Kit.FONT,
+				Vector2.new(4000, 200)
+			)
 			return math.ceil(measured.X * NEXT_SLACK)
 		end
 		local column = if side then s.width - 2 * s.pad else s.width - 2 * s.pad - s.who - BODY_GAP
 		local totalW = if recap.mascot then 0 else s.totalIcon + 8 + width(total, s.total) + 28 + 12
 		local want = width(p.next.Text, s.buttonText) + 2 * NEXT_PAD
 		p.next.AutomaticSize = Enum.AutomaticSize.None
-		p.next.Size = UDim2.fromOffset(math.max(math.min(want, column - totalW - 6), 2 * NEXT_PAD), s.button)
+		p.next.Size =
+			UDim2.fromOffset(math.max(math.min(want, column - totalW - 6), 2 * NEXT_PAD), s.button)
 	end
 	placeClose(p.close)
 	lift(p)

@@ -99,7 +99,9 @@ return function()
 		it("reads a Robux price from the spoken words or the text", function()
 			expect(GamepadNavViewRules.paid("Buy Lou for 199 Robux", nil)).to.equal(true)
 			expect(GamepadNavViewRules.paid(nil, "99 Robux · Get pack")).to.equal(true)
-			expect(GamepadNavViewRules.paid("See the chances of Snow Crate, 49 Robux", "")).to.equal(false)
+			expect(GamepadNavViewRules.paid("See the chances of Snow Crate, 49 Robux", "")).to.equal(
+				false
+			)
 			expect(GamepadNavViewRules.paid("Hire Jo for 300 coins", "Hire")).to.equal(false)
 		end)
 	end)

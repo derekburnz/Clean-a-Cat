@@ -421,9 +421,14 @@ function CatPassXmas.apply(parts: Parts, on: boolean, look: Look)
 	local bigW = look.bigW
 	if LiveFlags.isOn(CatPassViewRules.SHORT_WORDS_FLAG) then
 		local size = math.max(parts.bigWord.TextSize, BIG_FLOOR)
-		local words =
-			TextService:GetTextSize(CatPassViewRules.NEXT_BIG, size, Kit.FONT, Vector2.new(4000, 200)).X
-		bigW = math.clamp(math.ceil(words * BIG_SLACK) + BIG_ROOM, look.bigW, look.bigW + BIG_MAX_MORE)
+		local words = TextService:GetTextSize(
+			CatPassViewRules.NEXT_BIG,
+			size,
+			Kit.FONT,
+			Vector2.new(4000, 200)
+		).X
+		bigW =
+			math.clamp(math.ceil(words * BIG_SLACK) + BIG_ROOM, look.bigW, look.bigW + BIG_MAX_MORE)
 	end
 	parts.big.Size = UDim2.fromOffset(bigW, look.scene - 16)
 	if big then

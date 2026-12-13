@@ -145,7 +145,8 @@ function HelpersController.Start()
 			:Connect(refresh)
 	end
 	ReplicatedStorage:GetAttributeChangedSignal(Passes.PRICE_PREFIX .. "Lou"):Connect(refresh)
-	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. HelperViewRules.SHORT_FLAG)
+	ReplicatedStorage
+		:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. HelperViewRules.SHORT_FLAG)
 		:Connect(refresh)
 	-- (helperShort) coins come and go all the time: redraw only when a row turns short or affordable
 	player:GetAttributeChangedSignal(Wallet.ATTRIBUTE):Connect(function()
