@@ -12,7 +12,8 @@ local WashTimingRules = {}
 
 WashTimingRules.FLAG = "washTimeFloor"
 WashTimingRules.STEP_FLOOR = 1.0 -- seconds a hand step on average, the whole wash; fastest honest step about 1 s
-WashTimingRules.SCRUB_FLOOR = 1.0 -- seconds from the tub to the scrub report: at least one hand step
+WashTimingRules.SCRUB_FLOOR = 0.5 -- seconds from the tub to the scrub report: half the fastest scrub measured (about 1 s,
+-- #2949), for the best sponge and soap; a burst client still reads about 0 s, and STEP_FLOOR covers the rest
 WashTimingRules.STROKE_GAP = 0.15 -- seconds a gap between brush strokes, over the whole brushing; the client sends
 -- no faster than SpaRules.MIN_STROKE_GAP (0.2), so lag that bunches two strokes is absorbed by the others
 

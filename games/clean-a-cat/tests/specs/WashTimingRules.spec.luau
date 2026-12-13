@@ -17,14 +17,15 @@ return function()
 
 		it("keeps its floors under the fastest honest play measured (issue 2949)", function()
 			expect(WashTimingRules.STEP_FLOOR <= 1).to.equal(true)
-			expect(WashTimingRules.SCRUB_FLOOR <= 1).to.equal(true)
+			expect(WashTimingRules.SCRUB_FLOOR <= 0.5).to.equal(true)
 			-- under the client's own gap, so a client never sends faster than the server allows
 			expect(WashTimingRules.STROKE_GAP < SpaRules.MIN_STROKE_GAP).to.equal(true)
 		end)
 
-		it("calls a scrub rushed only under a hand step after the tub", function()
+		it("calls a scrub rushed only well under the fastest hand scrub after the tub", function()
 			expect(WashTimingRules.scrubRushed(100, 100)).to.equal(true)
-			expect(WashTimingRules.scrubRushed(100, 100.9)).to.equal(true)
+			expect(WashTimingRules.scrubRushed(100, 100.4)).to.equal(true)
+			expect(WashTimingRules.scrubRushed(100, 100.5)).to.equal(false)
 			expect(WashTimingRules.scrubRushed(100, 101)).to.equal(false)
 			expect(WashTimingRules.scrubRushed(nil, 100)).to.equal(false)
 		end)
