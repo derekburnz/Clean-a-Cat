@@ -848,6 +848,7 @@ local function drawOffer(holder: Frame, s: Sizes): number
 	button.Size = UDim2.fromOffset(width, buttonH)
 	button.TextSize = s.buttonText
 	button:SetAttribute("Says", `{action}, {BuildViewRules.BUSY_SAY}`)
+	button:SetAttribute("RobuxBuy", true) -- (gamepadSafeBuy, issue 3006) never the gamepad's first pick
 	button.Activated:Connect(function()
 		for _, listener in offerListeners do
 			task.spawn(listener)
@@ -913,6 +914,7 @@ local function drawOfferPill(row: Frame, s: Sizes, height: number, room: number)
 	button.BackgroundColor3 = if ad then Kit.GOLD else OFFER_FILL
 	button.TextColor3 = Kit.INK
 	button:SetAttribute("Says", `{BuildViewRules.BUSY_NAME}. {BuildViewRules.BUSY_SAY}`)
+	button:SetAttribute("RobuxBuy", true) -- (gamepadSafeBuy, issue 3006) never the gamepad's first pick
 	Kit.minText(button)
 	Kit.corner(button, if ad then UDim.new(0, 12) else UDim.new(0.5, 0))
 	if ad then

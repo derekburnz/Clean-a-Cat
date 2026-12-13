@@ -408,6 +408,7 @@ local function drawCard(
 		buy.Size = UDim2.new(1, 0, 0, buyH)
 		buy.TextSize = s.buyText
 		buy:SetAttribute("Says", `Buy {card.name} for {card.price} Robux`)
+		buy:SetAttribute("RobuxBuy", true) -- (gamepadSafeBuy, issue 3006) never the gamepad's first pick
 		local was = card.was
 		if was then
 			-- launchSale (issue 1032, Derek: "the classic redline cut through old pricing with the new pricing there"):
@@ -484,6 +485,7 @@ local function priceButton(
 		return owned
 	end
 	local buy = Window.button("Buy", "", parent, buyTop, buyBottom)
+	buy:SetAttribute("RobuxBuy", true) -- (gamepadSafeBuy, issue 3006) never the gamepad's first pick
 	buy.Size = UDim2.new(1, 0, 0, height)
 	buy:SetAttribute("Says", `Buy {card.name} for {card.price} Robux`)
 	local was = card.was
