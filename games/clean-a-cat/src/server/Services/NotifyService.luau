@@ -404,7 +404,22 @@ end
 
 function NotifyService.Init(_services: { [string]: any }) end
 
+-- (bellReal, issue 3052) Tells every client once whether this server can send the build finished message: the
+-- message id send() would use and the experience secret both found. The pill's bell reads it (NotifyRules.bellOffered).
+local function publishReady()
+	local listed = NotifyRules.messageId(nil, game.GameId)
+	local messageId = if listed ~= "" then listed else ServerStorage:GetAttribute(MESSAGE_ATTRIBUTE)
+	local hasKey = pcall(function()
+		return HttpService:GetSecret(SECRET_NAME)
+	end)
+	ReplicatedStorage:SetAttribute(
+		NotifyRules.READY_ATTRIBUTE,
+		NotifyRules.canSendBuild(messageId, hasKey)
+	)
+end
+
 function NotifyService.Start()
+	publishReady()
 	NetService.on("ReportOptIn", { perSecond = 1, burst = 2 }, onReportOptIn)
 	DataService.beforeRelease(queueAtLeave)
 	DataService.onLoaded:Connect(function(player: Player)
