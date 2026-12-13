@@ -1022,6 +1022,7 @@ function CatPassWindow.build(root: Instance): Frame
 	local foot = frame("Foot", window.body)
 	foot.LayoutOrder = 4
 	local buy = Window.button("Buy", "", foot, GOLD_TOP, GOLD_BOTTOM)
+	buy:SetAttribute("RobuxBuy", true) -- (gamepadSafeBuy, issue 3006) never the gamepad's first pick
 	local buyText = Kit.outlined("Words", buy)
 	buyText.AnchorPoint = Vector2.new(0.5, 0.5)
 	buyText.Position = UDim2.fromScale(0.5, 0.5)

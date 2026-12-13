@@ -520,6 +520,7 @@ local function drawBuy(
 		local one = Window.button("Buy", "", line, BUY_TOP, BUY_BOTTOM)
 		one.Size = UDim2.fromScale(1, 1)
 		one:SetAttribute("Says", `{row.label}, {row.price} Robux`)
+		one:SetAttribute("RobuxBuy", true) -- (gamepadSafeBuy, issue 3006) never the gamepad's first pick
 		-- top line: the crate and how many, as one group in the middle; bottom line: the price
 		local many = `x{row.crates or 1}`
 		local manyW = math.ceil(measure(many, s.buyText)) + 2
@@ -595,6 +596,7 @@ local function drawBuy(
 	Kit.shrinkToFit(label, s.buyLabel)
 	label.Text = row.label
 	local button = Window.button("Buy", `{row.price} Robux`, line, BUY_TOP, BUY_BOTTOM)
+	button:SetAttribute("RobuxBuy", true) -- (gamepadSafeBuy, issue 3006) never the gamepad's first pick
 	button.AnchorPoint = Vector2.new(0, 1)
 	button.Position = UDim2.fromScale(0, 1)
 	button.Size = UDim2.new(1, 0, 0, height)

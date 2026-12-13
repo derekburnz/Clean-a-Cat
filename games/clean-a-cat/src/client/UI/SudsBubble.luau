@@ -17,6 +17,7 @@
 -- touch screen it stays right of the thumbstick (the dynamic stick's resting circle reaches x 160; the classic stick
 -- is 70 px at x 25 on a phone, 120 px at x 50 on a tablet) and left of the jump button (x W-95 on a phone, W-170 on a
 -- tablet), with the X's overhang counted. At most 560 design px wide.
+local ContextActionService = game:GetService("ContextActionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TextService = game:GetService("TextService")
 local Workspace = game:GetService("Workspace")
@@ -36,6 +37,19 @@ local Portraits = require(script.Parent:WaitForChild("Portraits"))
 local SudsBubble = {}
 
 SudsBubble.FLAG = BubbleRules.FLAG
+
+-- (switch bubblePad, issue 3015: with a controller the bubble showed with nothing selected and B did nothing) while a
+-- bubble shows and the player's last input was a gamepad, X presses its mint button and B closes it, each shown by a
+-- small round button letter on the card. Bound below GamepadNav's B, so an open window still closes first; mouse and
+-- touch are unchanged and nothing is bound for them.
+SudsBubble.PAD_FLAG = "bubblePad"
+SudsBubble.PAD_ACTION = "CleanACat_BubblePad"
+SudsBubble.PAD_PRESS = Enum.KeyCode.ButtonX
+SudsBubble.PAD_CLOSE = Enum.KeyCode.ButtonB
+-- ContextActionService.High is 2000: above movement and the default binds, below GamepadNav's High + 10
+local PAD_PRIORITY = Enum.ContextActionPriority.High.Value + 5
+local PAD_INK = Color3.fromHex("2E2A33") -- the button letters' dark disc, as a controller's own buttons
+local PAD_DOT = 30 -- design px
 
 -- A bubble's button picture: its `icon` to the Icons name drawn (issue 2299: the notify ask's bell, so it reads
 -- without words).
@@ -93,6 +107,8 @@ type Parts = {
 	pad: UIPadding,
 	picture: Frame,
 	close: TextButton,
+	padPress: TextLabel, -- (bubblePad) "X" on the mint button
+	padClose: TextLabel, -- (bubblePad) "B" by the X
 }
 
 local parts: Parts? = nil
@@ -142,6 +158,46 @@ local wrapTitle: string? = nil -- a title the measure said fits on one line but 
 local focus = false -- the wash screen (issue 856): a bubble that is up waits out of sight and comes back after
 local lift = 0 -- real px the card sits higher, over the compact recap strip (issue 626)
 
+-- (bubblePad) the gamepad's X and B while the card shows on a gamepad; set by redraw
+local padBound = false
+local padPressed: () -> () = function() end
+local padClosed: () -> () = function() end
+
+local function onPad(
+	_action: string,
+	state: Enum.UserInputState,
+	input: InputObject
+): Enum.ContextActionResult
+	if state ~= Enum.UserInputState.Begin then
+		return Enum.ContextActionResult.Pass
+	end
+	if input.KeyCode == SudsBubble.PAD_PRESS then
+		padPressed()
+	else
+		padClosed()
+	end
+	return Enum.ContextActionResult.Sink
+end
+
+local function bindPad(want: boolean)
+	if want == padBound then
+		return
+	end
+	padBound = want
+	if want then
+		ContextActionService:BindActionAtPriority(
+			SudsBubble.PAD_ACTION,
+			onPad,
+			false,
+			PAD_PRIORITY,
+			SudsBubble.PAD_PRESS,
+			SudsBubble.PAD_CLOSE
+		)
+	else
+		ContextActionService:UnbindAction(SudsBubble.PAD_ACTION)
+	end
+end
+
 local function redraw()
 	local p = parts
 	if p == nil then
@@ -150,6 +206,12 @@ local function redraw()
 	local current = shown
 	local on = current ~= nil and LiveFlags.isOn(SudsBubble.FLAG) and not focus
 	p.card.Visible = on
+	local pad = on
+		and LiveFlags.isOn(SudsBubble.PAD_FLAG)
+		and Comfort.input() == Enum.PreferredInput.Gamepad
+	p.padPress.Visible = pad
+	p.padClose.Visible = pad
+	bindPad(pad)
 	if not on or current == nil then
 		return
 	end
@@ -378,14 +440,16 @@ function SudsBubble.build(root: Frame)
 	picture.BackgroundTransparency = 1
 	picture.Visible = false
 	picture.Parent = card
-	button.Activated:Connect(function()
+	local function press()
 		local fn = pressed
 		pressed = nil
 		if fn then
 			fn() -- the press first (it points the way), then whatever waits for the card to go
 		end
 		SudsBubble.hide()
-	end)
+	end
+	button.Activated:Connect(press)
+	padPressed = press
 
 	-- The small X: a 40 px ink-edged circle centred on the card's top right corner, in a 60 px press area.
 	local close = Instance.new("TextButton")
@@ -410,11 +474,39 @@ function SudsBubble.build(root: Frame)
 	local ring = Kit.stroke(dot, 3)
 	ring.ApplyStrokeMode = Enum.ApplyStrokeMode.Border -- the ring round the dot, not round the X
 	dot.Parent = close
-	close.Activated:Connect(function()
+	local function closeIt()
 		if shown ~= nil then
 			takeAway(true)
 		end
-	end)
+	end
+	close.Activated:Connect(closeIt)
+	padClosed = closeIt
+
+	-- (bubblePad) the controller's button letters: a dark disc with a white letter, at the mint button's top left
+	-- corner and beside the X, shown only on a gamepad
+	local function padLetter(name: string, letter: string, parent: Instance): TextLabel
+		local l = Instance.new("TextLabel")
+		l.Name = name
+		l.AnchorPoint = Vector2.new(0.5, 0.5)
+		l.Size = UDim2.fromOffset(PAD_DOT, PAD_DOT)
+		l.BackgroundColor3 = PAD_INK
+		l.Font = Kit.FONT
+		l.Text = letter
+		l.TextColor3 = Kit.WHITE
+		l.TextSize = 20
+		l.ZIndex = 4
+		l.Visible = false
+		Kit.corner(l, UDim.new(0.5, 0))
+		local edge = Kit.stroke(l, 2)
+		edge.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+		edge.Color = Kit.WHITE
+		l.Parent = parent
+		return l
+	end
+	local padPress = padLetter("PadPress", "X", button)
+	padPress.Position = UDim2.fromOffset(4, 4)
+	local padClose = padLetter("PadClose", "B", close)
+	padClose.Position = UDim2.new(0, -2, 0.5, 0) -- left of the X's dot, on the card's top edge
 
 	parts = {
 		card = card,
@@ -427,6 +519,8 @@ function SudsBubble.build(root: Frame)
 		pad = pad,
 		picture = picture,
 		close = close,
+		padPress = padPress,
+		padClose = padClose,
 	}
 	card.Parent = root
 	ButtonInk.watch(card, ButtonInk.REACH_FLAG) -- "Show me" in the windows' thick ink outline (issue 1463)
@@ -439,6 +533,8 @@ function SudsBubble.build(root: Frame)
 		redraw()
 	end)
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. SudsBubble.FLAG)
+		:Connect(redraw)
+	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. SudsBubble.PAD_FLAG)
 		:Connect(redraw)
 end
 
