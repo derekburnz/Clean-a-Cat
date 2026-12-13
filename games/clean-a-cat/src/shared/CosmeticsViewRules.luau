@@ -64,7 +64,8 @@ function CosmeticsViewRules.tabTiles(
 	shards: ((id: string) -> number?)?
 ): { Tile }
 	local out: { Tile } = {}
-	for _, kind in tab.kinds or { tab.kind } do
+	local kinds: { string } = if tab.kinds then tab.kinds else { tab.kind }
+	for _, kind in kinds do
 		for _, tile in CosmeticsViewRules.tiles(kind, wear, collection, shards) do
 			table.insert(out, tile)
 		end
