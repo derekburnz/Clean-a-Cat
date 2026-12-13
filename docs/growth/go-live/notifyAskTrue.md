@@ -1,0 +1,1 @@
+- `notifyAskTrue` (issue 3060): Suds's notification ask reads "A ding when your build is done." instead of promising events and daily news that are not sent. Needs notifyAsk3 on. On live only once the live build_done notification string and the live notification key exist (Derek makes both), and on Derek's word.
