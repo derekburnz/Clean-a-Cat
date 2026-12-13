@@ -78,8 +78,8 @@ Icons.IMAGES = {
 	TownPinCodes = "rbxassetid://91224893098737",
 	TownPinBoard = "rbxassetid://122288092954762",
 	TownPinGift = "rbxassetid://125038818381841",
-	-- (feedbackMailbox) "" until its group upload (issue 2465: the pin with a square post box), so its stand-in draws
-	TownPinFeedback = "",
+	-- (feedbackMailbox) the pin with a square post box (issue 2465); group upload run 49146328867 (issue 3050)
+	TownPinFeedback = "rbxassetid://95340976520419",
 	Home = "rbxassetid://121229482717924", -- the Home button's butter house (group upload 2026-12-09, issue 2131)
 	-- (profile, issue 2192) the Profile button: the player's own avatar face (Icons.draw: Roblox's thumbnail
 	-- of them, no upload); the stand-in draws where it cannot load (the cloud UI gate)
@@ -91,9 +91,9 @@ Icons.IMAGES = {
 	-- "" until its group upload, so its stand-in (a ticket) draws
 	CatPassTicket = "rbxassetid://123377600699263", -- (passButton) gate PR 2582; group upload run 48457279447 (issue 2713)
 	-- (issue 2464) Finish now on the CatPass credits and a build's pill: a little house under a scaffold with a gold
-	-- fast-forward badge; "" until its group upload, so its stand-in draws
-	Finish = "",
-	Drop = "", -- the Drop pill (issue 2494): a butter arrow down onto a sky-blue pad; "" until its group upload
+	-- fast-forward badge; group upload run 49146328867 (issue 3050)
+	Finish = "rbxassetid://127656787384912",
+	Drop = "rbxassetid://98890822135012", -- the Drop pill (issue 2494): a butter arrow down onto a pad; run 49146328867
 	-- a picture for each crate type (switch cratePics, issue 1937; group upload 2026-12-07, gate PR 1943)
 	CrateBubble = "rbxassetid://131291371266207",
 	CrateGarden = "rbxassetid://120353575891550",
@@ -264,7 +264,17 @@ Icons.IMAGES = {
 	SkyAuto = "rbxassetid://90115926579225",
 	Zoom = "rbxassetid://95120646611656",
 	GachaGlobe = "rbxassetid://90344274175496", -- (eventGacha, issues 2194, 2242) the snow globe
-	GachaShard = "", -- (eventGacha) a shard, no render yet
+	-- (issue 3050) the last names that drew an emoji: hud_icons.py's pictures, gate PR 3068, group upload run
+	-- 49148670836; the stand-ins in STAND_INS stay as the fallback
+	GachaShard = "rbxassetid://129339291796901", -- (eventGacha) three ice crystals on a snow mound
+	Clock = "rbxassetid://102778658499194", -- a round mint clock, a green wedge of time left
+	Bolt = "rbxassetid://83435976110551", -- a fat gold lightning bolt
+	Hotel = "rbxassetid://111071712359990", -- a lilac cat bed under a crescent moon
+	ThankYouHeart = "rbxassetid://117464012671473", -- a gold heart
+	Bell = "rbxassetid://99044185543195", -- CleanACat_Icon_Hud_BuildBell, a plain bell ringing (not WinterBell)
+	Pencil = "rbxassetid://109878409789435", -- a pencil across a name tag
+	Skip = "rbxassetid://104574666313485", -- two arrows and a bar on a lilac badge
+	Shuffle = "rbxassetid://119918059745872", -- two crossing arrows on a blue badge
 	BellsSantaHat = "rbxassetid://133536134954789",
 	BellsKnitScarf = "rbxassetid://96839142388489",
 	BellsReindeerAntlers = "rbxassetid://113148718530460",
