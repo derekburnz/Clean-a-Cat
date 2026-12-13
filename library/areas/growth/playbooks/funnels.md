@@ -127,3 +127,16 @@ Derek, 2026-12-09: "when do players leave the most often and if its during a was
 | `session_end` | custom event, once as each player leaves | Value: the session minutes (to a tenth). Field 1 what they were doing: loading (left before the save loaded), opening (the box and kitten, field 2 the kitten's wash step), carrying, washing, window, idle, server_close (a publish or restart, not their choice). Field 2 the wash step (scrub, foam, rinse, clip, brush, bow, perfume, photo; unknown when the device never said) or the window (Shop, CatPass, Crate, Pets, Checkin, CatIndex, Queue, Settings, Starter, EventBooth, Advent, other), else none. Field 3 the session band: first_ or later_ then 0_1m, 1_3m, 3_5m, 5_10m, 10_20m, 20_40m, 40m_up. | Analytics > Custom events > `session_end`, breakdown by Custom field 1 for "what were they doing", then filter field 1 = washing and break down by field 2 for "which wash step". Breakdown by field 3 answers "when do they leave": the biggest first_ band is the first fix. Average value is the mean session length. View Events shows rows within minutes for a check. Leave server_close out of every read. |
 
 Read by platform first (Roblox's own filter), give counts with every share, and leave hours around a publish or restart out. The kitten's wash stays in `onboarding_v3`; a first session that quits in the opening shows there and as `quit_point` too.
+
+## The event funnel: event_v1 (switch eventFunnel, issue 2987)
+Answers "do players in the Winter Bells event find it and use it". Rules in `EventFunnelRules`, sent by `EventFunnelService`. One run per save, only while the event runs (the save loads, or the event opens while they play). A step fills in the ones before it. No fields: read by Roblox's platform filter. Seven funnels of Roblox's ten with it.
+
+| # | Step | When |
+|---|---|---|
+| 1 | event_seen | the save loaded while the event runs |
+| 2 | first_bells | the first bells earned |
+| 3 | booth_opened | the event booth window opened (the device reports it with `leaveTrack` on) |
+| 4 | first_bell_buy | the first thing bought with bells: a booth item, a Snow Crate or a snow globe roll |
+| 5 | third_bell_buy | the third |
+
+How to read it: event_seen to first_bells is players who never did a task during the event; first_bells to booth_opened is the booth not found (or not tapped); booth_opened to first_bell_buy is price or the items. Bells by source and sink are on the Economy page, advent doors in the custom event `advent_door`. A player who buys before the booth report arrives fills in booth_opened, so with `leaveTrack` off step 3 equals step 4.
