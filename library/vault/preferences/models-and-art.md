@@ -10,6 +10,7 @@ areas: [model, store-art]
 - **Nothing floats:** no floating blocky cats, no loose parts, grounded on the floor. (2026-12-08) Check: [floating-model-parts](../recurring/floating-model-parts.md)
 - **Cats:** round cheeks, no bars beside the eyes, nothing small sticking out past the outline, bows on the head's top corner. ([owner.md](../../_shared/owner.md))
 - **Dirt is the hook:** cats look clearly dirty, and mud takes real scrubbing, never clears at once. (2026-12-09)
+- **Cat hotel:** a roomy play space (toys, tunnels, cat trees, beds), never rows of stalls. (2026-12-09)
 - **Source first:** check Roblox-Asset-Library, Cat-Cafe and Cat-cafe-library before making a new model; copy his own Cat Cafe models freely. (2026-12-08)
 - **Everything sold gets a picture;** every Roblox event listing gets its own event picture. (2026-12-05, 2026-12-08)
 - **Uploads are group owned** (Creampuff Games); check each loads on dev. Check: [blank-or-emoji-pictures](../recurring/blank-or-emoji-pictures.md)
