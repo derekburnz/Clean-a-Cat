@@ -178,7 +178,10 @@ local function release(player: Player)
 	if replacement then
 		local keep = session.keep
 		if keep then
-			local ok, err = pcall(keep, session.save, replacement)
+			local ok, err = pcall(function()
+				keep(session.save, replacement)
+				return nil :: any
+			end)
 			if not ok then
 				warn("DataService: keeping records on the new save failed:", err)
 			end
