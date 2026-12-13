@@ -46,7 +46,8 @@ end
 local function heartOver(cat: Model): (BillboardGui, Frame)
 	local gui = Instance.new("BillboardGui")
 	gui.Name = HEART_NAME
-	gui.Adornee = cat.PrimaryPart or cat:FindFirstChildWhichIsA("BasePart", true)
+	local body: Instance = cat.PrimaryPart or cat
+	gui.Adornee = body
 	gui.Size = UDim2.fromScale(HEART_STUDS, HEART_STUDS)
 	gui.StudsOffsetWorldSpace = Vector3.new(0, FussyRules.HEART_UP, 0)
 	gui.AlwaysOnTop = true
