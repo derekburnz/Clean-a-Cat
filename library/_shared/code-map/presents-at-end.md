@@ -1,0 +1,1 @@
+- Waiting bells presents paid at the event end (presentsAtEnd, issue 2966): `shared/ChristmasRules.luau` (`presentsBells`), `server/Services/BellService.luau` (`settleEnd`); spec `tests/specs/ChristmasRules.spec.luau`.
