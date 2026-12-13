@@ -12,6 +12,7 @@ local CatalogueRules = require(Shared:WaitForChild("CatalogueRules"))
 local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
 local ThemeInsideRules = require(Shared:WaitForChild("ThemeInsideRules"))
 local ThemeOutsideRules = require(Shared:WaitForChild("ThemeOutsideRules"))
+local WallPatternRules = require(Shared:WaitForChild("WallPatternRules"))
 
 local SpaInside = {}
 
@@ -273,14 +274,18 @@ function SpaInside.dress(plot: Model, theme: Model, item: string?)
 				ThemeInsideRules.wreathSpots(inners, room :: ThemeInsideRules.Box, blockers)
 			)
 		else
-			local pieces: { ThemeInsideRules.Piece } = if decor == "lights"
-				then ThemeInsideRules.lights(room :: ThemeInsideRules.Box, blockers)
-				elseif decor == "bubbles" then ThemeInsideRules.bubbles(
-					inners,
-					room :: ThemeInsideRules.Box,
-					blockers
-				)
-				else ThemeInsideRules.icicles(room :: ThemeInsideRules.Box, blockers)
+			local pieces: { ThemeInsideRules.Piece }
+			if decor == "lights" then
+				pieces = ThemeInsideRules.lights(room :: ThemeInsideRules.Box, blockers)
+			elseif decor == "bubbles" then
+				pieces = ThemeInsideRules.bubbles(inners, room :: ThemeInsideRules.Box, blockers)
+			elseif decor == "pattern" then
+				-- (patternLooks, issue 2997) the pattern looks' stripes, plaid, diamonds or paws
+				pieces =
+					WallPatternRules.pieces(item, inners, room :: ThemeInsideRules.Box, blockers)
+			else
+				pieces = ThemeInsideRules.icicles(room :: ThemeInsideRules.Box, blockers)
+			end
 			if decor == "bubbles" then
 				-- (issue 2833) the build's own paper covered part of three walls; the paper skins and these bubbles
 				-- cover all four evenly, so its own parts hide while they show

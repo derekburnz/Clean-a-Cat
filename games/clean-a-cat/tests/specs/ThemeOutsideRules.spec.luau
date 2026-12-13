@@ -106,5 +106,25 @@ return function()
 				nil
 			)
 		end)
+
+		it(
+			"gives every wall look a roof a step deeper than its walls (roofLooks, issue 2998)",
+			function()
+				for item, palette in ThemeOutsideRules.PALETTES do
+					local roof = ThemeOutsideRules.roof(palette)
+					local k = ThemeOutsideRules.ROOF_SHADE
+					expect(roof.R).to.be.near(palette.front.R * k, 1e-6)
+					expect(roof.G).to.be.near(palette.front.G * k, 1e-6)
+					expect(roof.B).to.be.near(palette.front.B * k, 1e-6)
+					-- never the plot's own mint roof, so wearing a look always shows on the roof
+					local mint = Color3.fromRGB(168, 230, 207)
+					local same = math.abs(roof.R - mint.R)
+						+ math.abs(roof.G - mint.G)
+						+ math.abs(roof.B - mint.B)
+					expect(same > 0.02).to.equal(true)
+					expect(item ~= "").to.equal(true)
+				end
+			end
+		)
 	end)
 end

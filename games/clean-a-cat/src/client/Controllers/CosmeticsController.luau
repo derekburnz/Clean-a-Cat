@@ -6,6 +6,8 @@
 -- (signDecor, issue 2611) The spa name sign trims the player owns (the Player attributes SignDecorRules.OWNED_ATTRIBUTE
 -- and ATTRIBUTE, SignDecorService) join the Spa looks tab after the looks that can be tapped, before the locked ones,
 -- one tile each; a tap turns that trim on or off through SignDecorRules.REMOTE.
+-- (patternLooks, issue 2997) With that switch on the pattern looks are listed too; a tap on a locked one sends its id
+-- through PatternLookRules.REMOTE, and the server takes the coins and puts it on.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -14,6 +16,7 @@ local CollectionRules = require(Shared:WaitForChild("CollectionRules"))
 local CosmeticsViewRules = require(Shared:WaitForChild("CosmeticsViewRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local PassWearRules = require(Shared:WaitForChild("PassWearRules"))
+local PatternLookRules = require(Shared:WaitForChild("PatternLookRules"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
 local SignDecorRules = require(Shared:WaitForChild("SignDecorRules"))
 
@@ -51,10 +54,11 @@ end
 local function refresh()
 	local collection = LiveFlags.isOn(CollectionRules.FLAG)
 	local shards = shardPrices()
+	local patterns = LiveFlags.isOn(PatternLookRules.FLAG)
 	local tiles: { [string]: { CosmeticsViewRules.Tile } } = {}
 	-- (petAccessories) the Accessories tab while that switch is on
 	for _, tab in CosmeticsViewRules.tabsNow(LiveFlags.isOn(PassWearRules.ACCESSORY_FLAG)) do
-		tiles[tab.kind] = CosmeticsViewRules.tabTiles(tab, wear, collection, shards)
+		tiles[tab.kind] = CosmeticsViewRules.tabTiles(tab, wear, collection, shards, patterns)
 	end
 	if LiveFlags.isOn(SignDecorRules.FLAG) then
 		local trims = SignDecorRules.tiles(
@@ -94,6 +98,16 @@ function CosmeticsController.Start()
 		refresh()
 	end)
 	UI.onCosmeticsWear(function(kind: string, item: string)
+		if kind == PatternLookRules.BUY_KIND then
+			if
+				on()
+				and LiveFlags.isOn(PatternLookRules.FLAG)
+				and PatternLookRules.get(item) ~= nil
+			then
+				Remotes.event(PatternLookRules.REMOTE):FireServer(item)
+			end
+			return
+		end
 		local trim = SignDecorRules.trimOfKind(kind)
 		if trim ~= nil then
 			if on() and LiveFlags.isOn(SignDecorRules.FLAG) then
@@ -115,6 +129,7 @@ function CosmeticsController.Start()
 			PassWearRules.FLAG,
 			CosmeticsViewRules.GACHA_FLAG,
 			SignDecorRules.FLAG,
+			PatternLookRules.FLAG,
 			PassWearRules.ACCESSORY_FLAG, -- (petAccessories) the Accessories tab
 		}
 	do

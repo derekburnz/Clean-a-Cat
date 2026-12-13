@@ -1,18 +1,23 @@
 --!strict
 -- ThemeOutsideRules (switch outsideLooks, issue 2798; Derek 2026-12-10: "make sure cosmetics in game for spa like
 -- wallpaper change the look outside too not just inside"). A wall look worn in the theme slot (PassWearRules: Mint,
--- Peach, Lilac, the Bubble wallpaper build, the Disco and Royal packs) also dresses the spa's outside:
+-- Peach, Lilac, the Bubble wallpaper build, the Disco and Royal packs, the pattern looks) also dresses the spa's
+-- outside:
 --   * every outer wall takes the look's colour (`front`; issue 2824: the side and back walls had a soft tint of it,
 --     `sides`, which read as walls left white; `sides` is now the inside colour of the dark looks only), as thin
 --     skins on the shell's outer faces, so the inside walls stay as they are;
 --   * the window trim and the strips (rails, cornice) take its accent (`accent`); the panels on the walls (the
 --     wainscot band, corner posts, parapet) the walls' colour (issue 2824, `paint`).
+--   * (roofLooks, issue 2998; page video reshoot: "roof colour changes along with the walls") the roof's panels and
+--     ridge take a deeper shade of the walls' colour (`roof`), and its gable ends the walls' colour.
 -- Looks that are things, not a finish (the Winter Bells decorations, the lit tree, the advent star), have no palette:
 -- the outside stays as it is. Pure: boxes are in the plot's pivot frame, the front of the plot is -Z. Server
 -- (server/Util/SpaOutside.luau, called by PassWearService).
 local ThemeOutsideRules = {}
 
 ThemeOutsideRules.FLAG = "outsideLooks"
+ThemeOutsideRules.ROOF_FLAG = "roofLooks" -- (issue 2998)
+ThemeOutsideRules.ROOF_SHADE = 0.82 -- the roof is the walls' colour times this: the same look, a step deeper
 ThemeOutsideRules.SKINS = "PassThemeOutside" -- the skins' model, inside the theme model so they come and go with it
 ThemeOutsideRules.SKIN = 0.04 -- a skin's thickness: thinner than any facade piece that sits on the wall
 ThemeOutsideRules.NEAR = 0.6 -- a wall part's outer face this close to the shell's outer box is a shell wall
@@ -57,6 +62,28 @@ ThemeOutsideRules.PALETTES = table.freeze({
 		sides = rgb(226, 242, 250),
 		accent = rgb(255, 179, 199),
 	}),
+	-- (patternLooks, issue 2997) the pattern looks: the walls a deeper shade of the inside paper, so the spa reads
+	-- from the street, and an accent from the pattern
+	CandyStripes = table.freeze({
+		front = rgb(255, 196, 214),
+		sides = rgb(255, 228, 236),
+		accent = rgb(255, 249, 242),
+	}),
+	PicnicPlaid = table.freeze({
+		front = rgb(178, 222, 200),
+		sides = rgb(224, 243, 233),
+		accent = rgb(255, 249, 242),
+	}),
+	Diamonds = table.freeze({
+		front = rgb(214, 200, 240),
+		sides = rgb(236, 230, 250),
+		accent = rgb(255, 214, 140),
+	}),
+	PawPrints = table.freeze({
+		front = rgb(246, 214, 178),
+		sides = rgb(252, 236, 216),
+		accent = rgb(232, 118, 152),
+	}),
 	Disco = table.freeze({
 		front = rgb(31, 42, 68),
 		sides = rgb(62, 74, 104),
@@ -68,6 +95,14 @@ ThemeOutsideRules.PALETTES = table.freeze({
 		accent = rgb(242, 193, 78),
 	}),
 }) :: { [string]: Palette }
+
+-- (roofLooks, issue 2998) The roof panels' colour for `palette`: its walls' colour a step deeper, so the roof still
+-- reads as a roof over walls of the same look.
+function ThemeOutsideRules.roof(palette: Palette): Color3
+	local c = palette.front
+	local k = ThemeOutsideRules.ROOF_SHADE
+	return Color3.new(c.R * k, c.G * k, c.B * k)
+end
 
 -- The outside colours of the worn theme `item`, or nil when it has none (or nothing is worn).
 function ThemeOutsideRules.palette(item: string?): Palette?

@@ -65,6 +65,9 @@ Remotes.ClientToServer = {
 	"RequestSignDecor", -- (id: one of SignDecorRules.IDS, on: boolean)  2 a second (burst 4); switches signDecor and
 	-- catPass on, save loaded, the save owns that trim: shows it on the gate name sign or hides it (SignDecorService,
 	-- issue 2611)
+	"RequestPatternLook", -- (id: one of PatternLookRules.IDS)  1 a second (burst 2); switches patternLooks, passWear and
+	-- catPass on, save loaded, not owned yet, enough coins: takes the coins once, keeps the look and puts it on
+	-- (PatternLookService, issue 2997)
 	"RequestOpenCrate", -- (kind: one of CrateRules.KINDS)  1 a second; the save holds one: the pet is rolled and kept
 	"RequestPlacePet", -- (petId: int, slot: string?)  2 a second; one of CrateRules.slots, or nil for the pen
 	"RequestFusePets", -- (a: int, b: int, c: int)  1 a second; three different pets, same kind and star, below star 3

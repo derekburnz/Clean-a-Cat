@@ -51,6 +51,11 @@ ThemeInsideRules.INSIDE = table.freeze({
 	Disco = P.Disco.sides,
 	Royal = P.Royal.sides,
 	BubbleWallpaper = P.BubbleWallpaper.front, -- (issue 2833) the paper's own blue
+	-- (patternLooks, issue 2997) the pattern looks' pale papers, under their patterns (WallPatternRules)
+	CandyStripes = rgb(255, 238, 243),
+	PicnicPlaid = rgb(236, 248, 241),
+	Diamonds = rgb(240, 233, 252),
+	PawPrints = rgb(255, 243, 226),
 }) :: { [string]: Color3 }
 
 -- (issue 2824, Derek 2026-12-10: "the bottoms and some other places seem to not change with the rest of wall
@@ -67,14 +72,24 @@ ThemeInsideRules.TRIM = table.freeze({
 	Disco = P.Disco.accent,
 	Royal = P.Royal.accent,
 	BubbleWallpaper = rgb(255, 249, 242),
+	-- (patternLooks) the plot's cream, so the rails stay one colour with the door casings
+	CandyStripes = rgb(255, 249, 242),
+	PicnicPlaid = rgb(255, 249, 242),
+	Diamonds = rgb(255, 249, 242),
+	PawPrints = rgb(255, 249, 242),
 }) :: { [string]: Color3 }
 
--- What each Christmas look adds inside.
+-- What each Christmas look adds inside (and the Bubble wallpaper and the pattern looks).
 ThemeInsideRules.DECOR = table.freeze({
 	Wreath = "wreath",
 	StringLights = "lights",
 	SnowyRoof = "snow",
 	BubbleWallpaper = "bubbles", -- (issue 2833)
+	-- (patternLooks, issue 2997) WallPatternRules.pieces
+	CandyStripes = "pattern",
+	PicnicPlaid = "pattern",
+	Diamonds = "pattern",
+	PawPrints = "pattern",
 }) :: { [string]: string }
 
 ThemeInsideRules.RUN_SIDES = table.freeze({ "back", "left", "right" }) -- the walls seen from the counter

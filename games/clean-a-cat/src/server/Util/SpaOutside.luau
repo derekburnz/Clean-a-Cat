@@ -69,14 +69,22 @@ end
 -- (issue 2824) Called again when the plot is drawn again: it is dressed anew only when the pieces it paints changed
 -- (a tier's show pieces came back into the plot), so a pick or a build costs nothing here.
 -- `wallsToo` (insideLooks on, so the inner faces are skinned as well) paints the shell walls themselves too.
-function SpaOutside.dress(plot: Model, theme: Model, item: string?, wallsToo: boolean)
+-- `roofToo` (roofLooks, issue 2998) paints the roof: its panels, ridge and ceiling slab the look's roof colour
+-- (ThemeOutsideRules.roof), its gable ends (the wedges) the walls' colour.
+function SpaOutside.dress(
+	plot: Model,
+	theme: Model,
+	item: string?,
+	wallsToo: boolean,
+	roofToo: boolean?
+)
 	local palette = ThemeOutsideRules.palette(item)
 	if palette == nil then
 		SpaOutside.undress(theme)
 		theme:SetAttribute(KEY, nil)
 		return
 	end
-	local key = `{item}|{wallsToo}|{#partsOf(plot, "_Trim")}`
+	local key = `{item}|{wallsToo}|{roofToo == true}|{#partsOf(plot, "_Trim")}`
 	for _, tail in ThemeOutsideRules.PAINTED do
 		key ..= `|{#partsOf(plot, tail)}`
 	end
@@ -157,6 +165,13 @@ function SpaOutside.dress(plot: Model, theme: Model, item: string?, wallsToo: bo
 				table.insert(list, { part = part, color = part.Color })
 				part.Color = colour
 			end
+		end
+	end
+	if roofToo then
+		local roof = ThemeOutsideRules.roof(palette)
+		for _, part in partsOf(plot, "_Roof") do
+			table.insert(list, { part = part, color = part.Color })
+			part.Color = if part:IsA("WedgePart") then palette.front else roof
 		end
 	end
 	recoloured[theme] = list

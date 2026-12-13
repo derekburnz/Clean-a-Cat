@@ -20,6 +20,10 @@
 -- (looksPacks, issue 2361) A pack look (PACK: LooksPackRules' outfits and spa looks) is owned for good once its pack
 -- is in the save's packs. The server shows them to these rules through `withPacks`, whatever the switch (it only
 -- opens the sale). Looks only: CollectionRules never counts them.
+-- (patternLooks, issue 2997) A pattern look (PATTERN: PatternLookRules' patterned wallpapers) is owned once bought with
+-- coins (its letter in the save's catPass.wear, PatternLookRules.OWN_KEY). The server shows them to these rules through
+-- `withPatterns` while patternLooks is on. Unlike the other looks, a locked one is listed (with its coin price), since
+-- the Looks window is where it is bought. It has no model of its own: the pattern is built on the walls.
 -- (petAccessories, issue 2995) Two more slots for pets, worn beside the outfit: FACE (glasses, goggles) and BACK (a
 -- pack, wings, a cape), each its own kind with its own Player attribute (ATTRIBUTES). Model-Agent's accessories are
 -- CleanACat_Outfit_<id> like the outfits, with Wear "Face", "Back" or "Chest" (a bandana or a bell collar, worn in
@@ -30,6 +34,7 @@ local AdventRules = require(script.Parent:WaitForChild("AdventRules"))
 local CatPassRules = require(script.Parent:WaitForChild("CatPassRules"))
 local ChristmasRules = require(script.Parent:WaitForChild("ChristmasRules"))
 local LooksPackRules = require(script.Parent:WaitForChild("LooksPackRules"))
+local PatternLookRules = require(script.Parent:WaitForChild("PatternLookRules"))
 
 local PassWearRules = {}
 
@@ -101,8 +106,14 @@ for _, entry in LooksPackRules.PACKS do
 	end
 end
 PassWearRules.PACK = frozen(packs)
+-- (patternLooks, issue 2997) The pattern looks by kind, in PatternLookRules' order. Listed after the pack looks.
+PassWearRules.PATTERN_FLAG = PatternLookRules.FLAG
+local pattern = byKind()
+pattern.theme = table.clone(PatternLookRules.IDS)
+PassWearRules.PATTERN = frozen(pattern)
 -- Every outfit and theme the game has, in the order the window shows them: the free track's first, Christmas and
--- the kept looks last, then the built looks (wallLooks), then the pack looks (looksPacks).
+-- the kept looks last, then the built looks (wallLooks), then the pack looks (looksPacks), then the pattern looks
+-- (patternLooks).
 local items: { [string]: { string } } = byKind()
 items.outfit = { "BowTie", "SailorHat", "Crown", "FlowerCrown", "Scarf", "TopHat" }
 items.theme = { "Mint", "Peach", "Lilac" }
@@ -122,6 +133,11 @@ for kind, list in PassWearRules.BUILT do
 	end
 end
 for kind, list in PassWearRules.PACK do
+	for _, id in list do
+		table.insert(items[kind], id)
+	end
+end
+for kind, list in PassWearRules.PATTERN do
 	for _, id in list do
 		table.insert(items[kind], id)
 	end
@@ -155,6 +171,11 @@ PassWearRules.NAMES = table.freeze({
 	Tiara = "Tiara",
 	PearlCollar = "Pearl collar",
 	Royal = "Royal spa",
+	-- (patternLooks) PatternLookRules.LOOKS names
+	CandyStripes = "Candy stripes",
+	PicnicPlaid = "Picnic plaid",
+	Diamonds = "Diamond wallpaper",
+	PawPrints = "Paw print wallpaper",
 	-- (petAccessories) the accessories
 	SnowGoggles = "Snow goggles",
 	CozyCape = "Cozy cape",
@@ -336,6 +357,28 @@ function PassWearRules.withPacks(pass: CatPassRules.Pass, owned: { string }): Ca
 			if PassWearRules.isPack(kind, id) then
 				items[key(kind, id)] = true
 			end
+		end
+	end
+	local view = table.clone(pass) :: any
+	view.items = items
+	view.wear = pass.wear
+	return view :: CatPassRules.Pass
+end
+
+-- (patternLooks) Whether `item` is a pattern look (PATTERN): owned once bought with coins.
+function PassWearRules.isPattern(kind: string, item: string): boolean
+	local items = PassWearRules.PATTERN[kind]
+	return items ~= nil and table.find(items, item) ~= nil
+end
+
+-- (patternLooks) `pass` as these rules should see it with the pattern looks bought (PatternLookRules.owned of its own
+-- wear table) owned too, as `withKept` does: a copy of its items plus those, and the same wear table. Pass.items never
+-- gets one, so turning patternLooks off takes them off the walls (they stay bought).
+function PassWearRules.withPatterns(pass: CatPassRules.Pass): CatPassRules.Pass
+	local items = table.clone(pass.items)
+	for _, id in PatternLookRules.owned(pass.wear) do
+		if PassWearRules.isPattern(PassWearRules.THEME, id) then
+			items[key(PassWearRules.THEME, id)] = true
 		end
 	end
 	local view = table.clone(pass) :: any

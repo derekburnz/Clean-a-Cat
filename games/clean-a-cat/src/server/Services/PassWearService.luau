@@ -20,6 +20,11 @@
 -- (looksPacks, issue 2361) The looks of a bought pack (save.packs) can be worn too, whatever the switch (it only opens
 -- the sale): the rules see them through PassWearRules.withPacks. LooksPackService calls `gotten` after a pack's grant.
 -- (insideLooks, issue 2816) The worn look also reads inside the room (Util/SpaInside, ThemeInsideRules).
+-- (patternLooks, issue 2997) The pattern looks bought with coins (PatternLookRules, the save's catPass.wear) can be
+-- worn while patternLooks is on: the rules see them through PassWearRules.withPatterns. They have no model: an empty
+-- theme model stands, and the pattern is built on the walls (Util/SpaInside, WallPatternRules). PatternLookService
+-- calls `bought` after a buy, which puts the look on. The worn look's sign skin goes on the Player attribute
+-- PatternLookRules.SIGN_ATTRIBUTE, which every client draws on that spa's name signs.
 -- (collectionBonus, issue 2191) It also keeps the Player attribute CollectionRules.COUNT_ATTRIBUTE: how many cosmetics
 -- count toward the collection bonus (PetService.perks adds the luck), sent again on join, a claim and a bells item.
 local Players = game:GetService("Players")
@@ -35,6 +40,7 @@ local Guard = require(Shared:WaitForChild("Guard"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local LooksPackRules = require(Shared:WaitForChild("LooksPackRules"))
 local PassWearRules = require(Shared:WaitForChild("PassWearRules"))
+local PatternLookRules = require(Shared:WaitForChild("PatternLookRules"))
 local SaveSchema = require(Shared:WaitForChild("SaveSchema"))
 local SolidWallRules = require(Shared:WaitForChild("SolidWallRules"))
 local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
@@ -143,6 +149,7 @@ local function drawTheme(player: Player, item: string?)
 	local standing = themes[player]
 	local outside = LiveFlags.isOn(ThemeOutsideRules.FLAG)
 	local inside = LiveFlags.isOn(ThemeInsideRules.FLAG)
+	local roof = outside and LiveFlags.isOn(ThemeOutsideRules.ROOF_FLAG) -- (roofLooks, issue 2998)
 	if
 		standing
 		and standing.Parent == plot
@@ -150,11 +157,12 @@ local function drawTheme(player: Player, item: string?)
 		and standing:GetAttribute("PassThemeModel") == model
 		and standing:GetAttribute("PassThemeOutside") == outside
 		and standing:GetAttribute("PassThemeInside") == inside
+		and standing:GetAttribute("PassThemeRoof") == roof
 	then
 		-- the same theme already stands in this plot; (insideLooks) step round a new build or shelf if one came,
 		-- (issue 2824) and paint a tier's pieces that came back into the plot
 		if outside then
-			SpaOutside.dress(plot, standing, item, inside)
+			SpaOutside.dress(plot, standing, item, inside, roof)
 		end
 		if inside then
 			SpaInside.dress(plot, standing, item)
@@ -172,6 +180,13 @@ local function drawTheme(player: Player, item: string?)
 		else nil
 	if wallTwin and wallTwin:IsA("Model") then
 		asset = wallTwin
+	end
+	if
+		(asset == nil or not asset:IsA("Model"))
+		and PassWearRules.isPattern(PassWearRules.THEME, item :: string)
+	then
+		-- (patternLooks) a pattern look has no model of its own: an empty one holds its wall pieces
+		asset = Instance.new("Model")
 	end
 	if asset == nil or not asset:IsA("Model") then
 		return -- a build with no such model: nothing is drawn, and the pick stays saved
@@ -202,6 +217,7 @@ local function drawTheme(player: Player, item: string?)
 	clone:SetAttribute("PassThemeModel", model)
 	clone:SetAttribute("PassThemeOutside", outside)
 	clone:SetAttribute("PassThemeInside", inside)
+	clone:SetAttribute("PassThemeRoof", roof)
 	for _, part in clone:GetDescendants() do
 		if part:IsA("BasePart") then
 			local base = part :: BasePart
@@ -216,7 +232,7 @@ local function drawTheme(player: Player, item: string?)
 	themes[player] = clone
 	-- (switch outsideLooks, issue 2798) a wall look dresses the spa's outside too: skins in the theme, trim recoloured
 	if outside then
-		SpaOutside.dress(plot, clone, item, inside)
+		SpaOutside.dress(plot, clone, item, inside, roof)
 	end
 	-- (switch insideLooks, issue 2816) and reads inside too: inside wall colour, wreaths, lights or snow
 	if inside then
@@ -247,6 +263,14 @@ local function apply(player: Player, pass: CatPassRules.Pass?)
 		end
 	end
 	drawTheme(player, theme)
+	-- (patternLooks) the worn look's sign skin, for every client to draw on this spa's name signs
+	local sign: string? = nil
+	if LiveFlags.isOn(PatternLookRules.FLAG) and PatternLookRules.sign(theme) ~= nil then
+		sign = theme
+	end
+	if player:GetAttribute(PatternLookRules.SIGN_ATTRIBUTE) ~= sign then
+		player:SetAttribute(PatternLookRules.SIGN_ATTRIBUTE, sign)
+	end
 	-- (issue 2258) the Winter Bells items from Robux, so the Looks window shows no luck chip on them
 	local save = DataService.get(player)
 	local data: any = save or {}
@@ -284,6 +308,10 @@ local function viewOf(save: SaveSchema.Save?, pass: CatPassRules.Pass): CatPassR
 	end
 	if LiveFlags.isOn(PassWearRules.BUILT_FLAG) then
 		view = PassWearRules.withBuilt(view, PassWearRules.built(save.stations))
+	end
+	-- (patternLooks) the pattern looks bought with coins
+	if LiveFlags.isOn(PatternLookRules.FLAG) then
+		view = PassWearRules.withPatterns(view)
 	end
 	-- (looksPacks) a bought pack's looks, kept for good
 	local packs = LooksPackRules.clean((save :: any).packs)
@@ -337,6 +365,26 @@ function PassWearService.gotten(player: Player, kind: string, id: string)
 		local data = save :: any
 		data.catPass = pass
 		Telemetry.event(player, "pass_wear", 1, { kind, id, "bells" })
+	end
+	apply(player, view)
+end
+
+-- (patternLooks) PatternLookService recorded pattern look `id` as bought in the save's catPass.wear: it goes on (the
+-- player tapped it to have it), and the window's lists are sent again.
+function PassWearService.bought(player: Player, id: string)
+	if not on() then
+		return
+	end
+	local save = DataService.get(player)
+	if save == nil then
+		return
+	end
+	local pass = passOf(save)
+	local view = viewOf(save, pass)
+	if PassWearRules.set(view, PassWearRules.THEME, id) then
+		local data = save :: any
+		data.catPass = pass
+		Telemetry.event(player, "pass_wear", 1, { PassWearRules.THEME, id, "coins" })
 	end
 	apply(player, view)
 end
@@ -403,6 +451,8 @@ function PassWearService.Start()
 			PassWearRules.BUILT_FLAG,
 			ThemeOutsideRules.FLAG,
 			ThemeInsideRules.FLAG,
+			PatternLookRules.FLAG,
+			ThemeOutsideRules.ROOF_FLAG,
 		}
 	do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)

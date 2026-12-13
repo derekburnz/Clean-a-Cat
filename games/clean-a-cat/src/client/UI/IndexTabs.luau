@@ -268,6 +268,9 @@ local function looks(): { IndexTabRules.Cosmetic }
 			if PassWearRules.isBuilt(kind, id) then
 				continue -- (wallLooks, issue 2578) a build's wall look: the Build window has it, not a collection
 			end
+			if PassWearRules.isPattern(kind, id) then
+				continue -- (patternLooks, issue 2997) a coin look: the Looks window sells it, not a collection
+			end
 			if not PassWearRules.listed(id, LiveFlags.isOn(PassWearRules.ACCESSORY_FLAG)) then
 				continue -- (petAccessories, issue 2995) the accessories show once their switch is on
 			end

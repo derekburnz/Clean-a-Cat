@@ -219,6 +219,7 @@ local function shown(kind: string, wear: PassWearRules.State): { string }
 			or PassWearRules.isKept(kind, item)
 			or PassWearRules.isBuilt(kind, item) -- (wallLooks) a build's look, not a CatPass one
 			or PassWearRules.isPack(kind, item) -- (looksPacks) a pack's look, not a CatPass one
+			or PassWearRules.isPattern(kind, item) -- (patternLooks) a coin look, not a CatPass one
 		if not hidden or table.find(owned, item) then
 			table.insert(out, item)
 		end
