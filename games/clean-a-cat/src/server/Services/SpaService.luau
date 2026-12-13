@@ -1652,7 +1652,10 @@ local function onScrubbed(player: Player, rawId: unknown, rawSeq: unknown)
 		pickWorked(player, cat)
 		if SpaRules.scrubbed(cat) then
 			-- (washTimeFloor, issue 3009) a scrub sooner than a hand step after the tub was not done by hand
-			if LiveFlags.isOn(WashTimingRules.FLAG) and WashTimingRules.scrubRushed(cat.washFrom, os.clock()) then
+			if
+				LiveFlags.isOn(WashTimingRules.FLAG)
+				and WashTimingRules.scrubRushed(cat.washFrom, os.clock())
+			then
 				cat.rushed = true
 			end
 			Telemetry.onboarding(player, "first_reveal")
