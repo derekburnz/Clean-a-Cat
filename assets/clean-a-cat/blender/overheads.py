@@ -335,12 +335,12 @@ class BubbleWallpaper(Look):
     COLOURS = ("spa_sky", "spa_bubblegum", "pastel_lilac", "spa_mint", "pastel_sky")
 
     def bead(self, at, i):
-        if i % 2:
+        if i == (2 if self.k % 2 else 4):           # one little bubble a swag, left and right in turn
             sw = self.COLOURS[(self.k + i) % len(self.COLOURS)]
             _disc(self.d, Vector((at.x, at.y, at.z - 0.24)), 0.24, 0.12, sw, segments=10)
 
     def drop(self, top, i):
-        """A bubble on a cord, big and small in turn, a white shine on it."""
+        """A bubble on a cord, big and small in turn, a white shine on the big ones."""
         foot = self.hang_cord(top, 0.35 + 0.45 * (i % 2))
         z = foot.z + 0.03
         sizes = (0.5,) if i % 2 else (0.66,)
@@ -351,8 +351,10 @@ class BubbleWallpaper(Look):
             z -= r - 0.06
         big = sizes[-1]
         zb = z + big - 0.06
-        _disc(self.d, Vector((foot.x - big * 0.36, foot.y - big * 0.78, zb + big * 0.34)), big * 0.17, 0.08,
-              "offwhite", segments=8)
+        if i % 2:
+            return                                  # the shine on the big ones only
+        self.d.box((foot.x - big * 0.36, foot.y - big * 0.8, zb + big * 0.34), (big * 0.26, 0.08, big * 0.26),
+                   "offwhite", bevel=False, rot=Matrix.Rotation(math.pi / 4, 3, "Y"))
 
 
 class CandyStripes(Look):
