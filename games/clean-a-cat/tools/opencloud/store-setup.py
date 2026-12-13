@@ -109,6 +109,8 @@ ICONS = {
     "ThankYou": "CleanACat_UI_Shop_ThankYou.png",
     "StylishPack": "CleanACat_UI_Shop_PackStylish.png",  # issue 2361
     "RoyalPack": "CleanACat_UI_Shop_PackRoyal.png",
+    "AdventurePack": "CleanACat_UI_Shop_PackAdventure.png",  # issue 2995
+    "DreamyPack": "CleanACat_UI_Shop_PackDreamy.png",
 }
 # The image gate's run rule (Review-QA on #1128): at most ICONS_PER_RUN pictures per run, named in ONLY, and the
 # run stops at the first answer that is not 2xx. 20 since Derek's "up to 20 per run" for picture batches (2026-12-08).

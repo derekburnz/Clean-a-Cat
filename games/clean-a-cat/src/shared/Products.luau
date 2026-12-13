@@ -85,8 +85,8 @@ Products.IDS_BY_GAME = table.freeze({
 		ThankYou = 3741838728, -- made by store-setup.yml on 2026-12-09 (issue 2359)
 		StylishPack = 3742212147, -- (issue 2361) looks packs, made by store-setup.yml on 2026-12-10
 		RoyalPack = 3742212155,
-		AdventurePack = 0, -- (issue 2995) accessory packs, not made yet
-		DreamyPack = 0,
+		AdventurePack = 3744656740, -- (issue 2995) accessory packs, made by store-setup.yml on 2026-12-13
+		DreamyPack = 3744656754,
 	}),
 	[Products.LIVE_GAME_ID] = table.freeze({
 		-- made by store-setup.yml on 2026-12-08 (issue 2381); the snow globe rolls wait until dev has them
