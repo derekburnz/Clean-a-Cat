@@ -13,7 +13,8 @@
 -- TextButton by class can find one (Review-QA on PR 2739); find words by name. A gradient tinting the words is copied onto the face and followed. Words with a layout
 -- inside them and TextBoxes are left alone.
 --
---   TextInkPlugs.update(stroke, words, size)   puts in, updates or takes away the plugs of one text outline (TextInk)
+--   TextInkPlugs.update(stroke, words, size, off)  puts in, updates or takes away the plugs of one text outline
+--                                              (TextInk); `off` takes them away (a world sign while inkWorld is off)
 --   TextInkPlugs.owns(piece)                   whether a label is a plug or face (TextInk leaves their outlines alone)
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -256,8 +257,11 @@ local function followTint(words: Instance)
 	end)
 end
 
-function TextInkPlugs.update(stroke: UIStroke, words: Instance, size: number)
+function TextInkPlugs.update(stroke: UIStroke, words: Instance, size: number, off: boolean?)
 	local ok, edge, reach = needs(stroke, words, size)
+	if off then
+		ok = false
+	end
 	local plugs, face = find(words)
 	if not ok then
 		if face or #plugs > 0 then
