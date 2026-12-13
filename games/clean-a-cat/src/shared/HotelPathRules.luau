@@ -78,19 +78,16 @@ function HotelPathRules.parse(raw: unknown): { Block }
 			table.insert(nums, n :: number)
 		end
 		if kind == "c" and #nums == 3 and nums[3] > 0 then
-			table.insert(
-				out,
-				{
-					kind = "c",
-					x = nums[1],
-					z = nums[2],
-					ux = 1,
-					uz = 0,
-					hx = 0,
-					hz = 0,
-					r = nums[3],
-				}
-			)
+			table.insert(out, {
+				kind = "c",
+				x = nums[1],
+				z = nums[2],
+				ux = 1,
+				uz = 0,
+				hx = 0,
+				hz = 0,
+				r = nums[3],
+			})
 		elseif kind == "r" and #nums == 6 and nums[5] > 0 and nums[6] > 0 then
 			local len = math.sqrt(nums[3] * nums[3] + nums[4] * nums[4])
 			if len > EPS then
