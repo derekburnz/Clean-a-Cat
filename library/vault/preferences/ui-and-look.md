@@ -10,6 +10,7 @@ areas: [ui, vfx, animation]
 - **No menu opens by itself;** no pop-ups over play; detail behind a tap. Only exception: the notification opt-in ask after the tutorial and 3+ minutes. (project instructions; 2026-12-08) Check: [menu-opens-by-itself](../recurring/menu-opens-by-itself.md)
 - **HUD:** fewer buttons, related menus grouped, exactly one way into each screen, small dark clean icons, top row icons, Settings is a gear at the top right and last, no Plus perks button. (2026-12-09) Check: [hud-clutter](../recurring/hud-clutter.md)
 - **Pick-one choices** (HUD size, songs) use dropdowns with text options, not rows of little picture boxes. (2026-12-09)
+- **Menus** fill more of a phone screen so little scrolling is needed; no coin count in a menu's corner. (2026-12-09)
 - **Colours:** never the pure purple window design again; white and pink theme. (2026-12-09)
 - **Windows** close on a tap outside; menus use more of the phone screen; volume sliders default 50%. (2026-12-09)
 - **Bells** are not in the money display: a small gentle side pop-up, total in the event shop. (2026-12-09)
