@@ -490,7 +490,7 @@ FACE_TURN = {"Tiara": 40}
 
 # (#2995) a back accessory is seen from behind, where its look is, and a flat one (the cape) tipped up toward the
 # camera: (turn, tip in degrees about the across axis)
-BACK_POSE = {"ExplorerPack": (160, 0), "FairyWings": (180, -15), "CozyCape": (165, -55)}
+BACK_POSE = {"ExplorerPack": (160, 0), "FairyWings": (180, -15), "CozyCape": (180, -25)}
 
 
 def _posed(makers, mat, name, at=(0, 0, 0), scale=1.0):
@@ -504,9 +504,9 @@ def _posed(makers, mat, name, at=(0, 0, 0), scale=1.0):
     return _move(objs, at=at, turn=turn, scale=scale)
 
 
-# (#2996) a back piece that reads as something else by itself is drawn worn: on this pet, seen from behind. The cape
-# alone, a red sheet with white trim, read as a flag at card size.
-WORN = {"CozyCape": "Sleet"}
+# (#2996) a back piece drawn worn on a pet, seen from behind; none now: the cape worn read as a whole cat (Review-QA),
+# so it is drawn alone from behind like the wings and the pack.
+WORN: dict = {}
 
 
 def _worn(makers, mat, name, pet):
@@ -529,8 +529,39 @@ def _worn(makers, mat, name, pet):
     return _move(body + piece, turn=-45)
 
 
+def cape_card(mat, _makers):
+    """(#2996) The Cozy cape's card: the cape hung up as capes are drawn, a red cape widening to its foot with two
+    darker folds, a white fur hem along the foot, the white fur ruff across its top and the two gold buttons. Worn it
+    lies over the pet's back (outfits.cozy_cape), which reads as a bench or a flag on a card; hung up it reads as a
+    cape. Same colours as the model."""
+    b = common.Builder()
+    up = (math.radians(90), "X")
+    foot = [(-0.72 + 1.44 * i / 8, -0.62 - 0.05 * math.sin(math.pi * i / 8)) for i in range(9)]   # a soft round foot
+    b.prism((0, 0, 0), foot + [(0.2, 0.62), (-0.2, 0.62)], 0.08, outfits.RED, rot=up)
+    for x in (-0.36, 0.0, 0.36):                                       # three folds fanning out from the neck
+        tx, bx = x * 0.25, x
+        length = math.hypot(bx - tx, 1.12)
+        b.box(((tx + bx) / 2, -0.05, -0.02), (0.045, 0.03, length), outfits.RED_DARK, bevel=False,
+              rot=(-math.atan2(bx - tx, 1.12), "Y"))
+    for i in range(8):                                                 # the white fur hem along the foot
+        x0, z0 = foot[i]
+        x1, z1 = foot[i + 1]
+        b.box(((x0 + x1) / 2, -0.01, (z0 + z1) / 2 - 0.02), (abs(x1 - x0) + 0.03, 0.14, 0.14), outfits.WHITE,
+              rot=(math.atan2(z1 - z0, x1 - x0), "Y"))
+    b.sphere((0, -0.01, 0.64), 0.17, outfits.WHITE, segments=10, rings=6, scale=(2.0, 1.0, 0.8))   # the fur ruff
+    for x in (-0.12, 0.12):
+        b.sphere((x, -0.16, 0.58), 0.05, outfits.GOLD, segments=8, rings=5)                # the buttons
+    return [b.finalize("CleanACat_CapeCard", mat)]
+
+
+CARDS = {"CozyCape": cape_card}    # (#2996) a picture drawn for the card where the model itself does not read
+
+
 def outfit(name):
     """A CatPass outfit (#1883, #1983): the outfit by itself, turned a little, as the crates are."""
+    if name in CARDS:
+        return CARDS[name]
+
     def make(mat, makers):
         if name in WORN:
             return _worn(makers, mat, name, WORN[name])
@@ -837,7 +868,7 @@ VIEWS = {
     **{f"shop_Build_SpaTier{t}": (12, 7) for t in (2, 3)},
     **{"shop_Theme" + k: (20, 14) for k in themes.THEMES},
     **{"shop_Outfit" + k: (22, 20) for k in outfits.OUTFITS},
-    "shop_OutfitCozyCape": (22, 34),          # (#2996) worn, from higher up so the cape over the back shows
+    "shop_OutfitCozyCape": (18, 10),          # (#2996) the hung cape from the front, nearly level
     **{"shop_Theme" + k: (20, 14) for k in xmas.CARDS},
     "shop_EveryPass": (20, 22),
     "shop_CatPass1": (20, 14), "shop_ThankYou": (20, 16),
