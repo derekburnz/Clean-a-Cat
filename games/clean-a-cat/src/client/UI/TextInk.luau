@@ -23,8 +23,8 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local TextInkViewRules = require(Shared:WaitForChild("TextInkViewRules"))
 
-local TextInkPlugs = require(script.Parent:WaitForChild("TextInkPlugs"))
 local Comfort = require(script.Parent:WaitForChild("Comfort"))
+local TextInkPlugs = require(script.Parent:WaitForChild("TextInkPlugs"))
 
 local TextInk = {}
 
@@ -311,7 +311,9 @@ end
 -- The outline light words of `size` design px get over the world: TextInk's while the switch is on, else `own`. For a
 -- window that leaves room for its words' outline (a pill sized to its number).
 function TextInk.edge(size: number, own: number): number
-	return if LiveFlags.isOn(TextInk.FLAG) then TextInkViewRules.thickness(size * Comfort.textScale()) else own
+	return if LiveFlags.isOn(TextInk.FLAG)
+		then TextInkViewRules.thickness(size * Comfort.textScale())
+		else own
 end
 
 -- Follow every text outline under root, now and as windows are drawn.

@@ -182,7 +182,9 @@ function Comfort.onTextScaleChanged(fn: (number) -> ())
 	pcall(function()
 		GuiService:GetPropertyChangedSignal("PreferredTextSize"):Connect(changed)
 	end)
-	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. Comfort.TEXT_SIZE_FLAG):Connect(changed)
+	ReplicatedStorage
+		:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. Comfort.TEXT_SIZE_FLAG)
+		:Connect(changed)
 end
 
 function Comfort.input(): Enum.PreferredInput

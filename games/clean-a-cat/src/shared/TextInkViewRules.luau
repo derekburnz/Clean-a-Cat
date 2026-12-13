@@ -102,7 +102,12 @@ function TextInkViewRules.size(
 	return textSize
 end
 
-function TextInkViewRules.drawn(textSize: number, textScale: number?, min: number?, max: number?): number
+function TextInkViewRules.drawn(
+	textSize: number,
+	textScale: number?,
+	min: number?,
+	max: number?
+): number
 	local size = textSize * math.max(textScale or 1, 0.01)
 	if max ~= nil and max > 0 then
 		size = math.min(size, math.max(max, min or 0))
