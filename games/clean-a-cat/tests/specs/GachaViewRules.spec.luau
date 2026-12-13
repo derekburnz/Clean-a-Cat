@@ -11,6 +11,14 @@ return function()
 			expect(chips[3].text).to.equal("Legendary 5%")
 		end)
 
+		it("heads the odds page for a normal roll only with oddsNormalRoll (issue 2999)", function()
+			expect(GachaViewRules.oddsHead(false)).to.equal("Chance of each item on every roll")
+			expect(GachaViewRules.oddsHead(true)).to.equal("Item chances on a normal roll")
+			-- the new line is no longer than the old one, so it fits where the old one did
+			expect(#GachaViewRules.ODDS_HEAD_NORMAL <= #GachaViewRules.ODDS_HEAD).to.equal(true)
+			expect(GachaViewRules.oddsHead()).to.equal(GachaViewRules.ODDS_HEAD) -- off by default
+		end)
+
 		it("lists every item on the odds page with its own chance", function()
 			local rows = GachaViewRules.odds()
 			expect(#rows).to.equal(#EventGachaRules.ORDER)
