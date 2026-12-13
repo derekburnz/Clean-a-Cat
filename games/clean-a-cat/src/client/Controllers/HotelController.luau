@@ -16,6 +16,9 @@
 -- Attachment inside the cat, so they follow it, and a finished stay waits on the check-out rug by the desk.
 -- (switch hotelStroll, issue 2796) With it on, Effects/HotelStroll takes each walk instead: the cat gets up from its
 -- sit, stretches, walks on its legs or hops up, and sits down on the new spot.
+-- (switch hotelPath, issue 2990) The server finds a way round the room's pieces and puts its corners on the cat
+-- (HotelPathRules.PATH_ATTRIBUTE); both walks follow them, so a guest goes round a cat tree or a bed and into the
+-- tunnel by an end. No corners (the switch off, or nothing in the way) is the straight walk as before.
 --
 -- (switch hotelPets, issue 2001) With the switch on the rooms take the player's own spare pets instead of guest
 -- cats. The desk then shows one spare pet (the one that pays best first); a tap on its face shows the next. The pet
@@ -30,6 +33,7 @@ local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CrateRules = require(Shared:WaitForChild("CrateRules"))
+local HotelPathRules = require(Shared:WaitForChild("HotelPathRules"))
 local HotelPlayRules = require(Shared:WaitForChild("HotelPlayRules"))
 local HotelRules = require(Shared:WaitForChild("HotelRules"))
 local HotelViewRules = require(Shared:WaitForChild("HotelViewRules"))
@@ -207,7 +211,8 @@ local function refresh()
 end
 
 -- (hotelPlay) Playroom walks under way: the cat, where it left, where it goes, when it left and for how long.
-type Walk = { from: CFrame, to: CFrame, start: number, time: number }
+-- (hotelPath) `way` is the walk along the floor from `from` to `to` round the pieces, nil for a straight one.
+type Walk = { from: CFrame, to: CFrame, start: number, time: number, way: { HotelPathRules.Point }? }
 local walks: { [Model]: Walk } = {}
 local watched: { [Instance]: RBXScriptConnection } = {}
 local spotKinds: { [Instance]: string } = {} -- (hotelStroll) the kind of spot each guest was last on
@@ -233,7 +238,18 @@ local function startWalk(cat: Model)
 		spotKinds[cat] = nil
 	end
 	walks[cat] = nil
-	if HotelStroll.play(cat, from :: CFrame, to :: CFrame, math.min(time :: number, 10), was) then
+	-- (switch hotelPath, issue 2990) the way round the room's pieces, when the server sent one
+	local way: { HotelPathRules.Point }? = nil
+	local corners = HotelPathRules.decode(cat:GetAttribute(HotelPathRules.PATH_ATTRIBUTE))
+	if #corners > 0 then
+		local a, b = (from :: CFrame).Position, (to :: CFrame).Position
+		table.insert(corners, 1, { x = a.X, z = a.Z })
+		table.insert(corners, { x = b.X, z = b.Z })
+		way = corners
+	end
+	if
+		HotelStroll.play(cat, from :: CFrame, to :: CFrame, math.min(time :: number, 10), was, way)
+	then
 		return
 	end
 	walks[cat] = {
@@ -241,6 +257,7 @@ local function startWalk(cat: Model)
 		to = to :: CFrame,
 		start = os.clock(),
 		time = math.min(time :: number, 10),
+		way = way,
 	}
 end
 
@@ -280,6 +297,15 @@ local function walkFrame(walk: Walk, alpha: number): CFrame
 	local lift = HotelPlayRules.hop(b.Y - a.Y) * math.sin(math.pi * alpha)
 	local at = a:Lerp(b, eased) + Vector3.new(0, lift, 0)
 	local flat = Vector3.new(b.X - a.X, 0, b.Z - a.Z)
+	local way = walk.way
+	if way then
+		-- (hotelPath) along the way round the pieces, facing the way it goes there
+		local s = HotelPathRules.length(way) * eased
+		local p = HotelPathRules.pointAt(way, s)
+		at = Vector3.new(p.x, at.Y, p.z)
+		local face = HotelPathRules.facing(way, s)
+		flat = if face then Vector3.new(face.x, 0, face.z) else Vector3.zero
+	end
 	local going = if flat.Magnitude > 0.2
 		then CFrame.lookAt(at, at + flat)
 		else walk.from.Rotation + at

@@ -24,6 +24,7 @@ local CatRules = require(Shared:WaitForChild("CatRules"))
 local CrateRules = require(Shared:WaitForChild("CrateRules"))
 local ExpansionRules = require(Shared:WaitForChild("ExpansionRules"))
 local Guard = require(Shared:WaitForChild("Guard"))
+local HotelPathRules = require(Shared:WaitForChild("HotelPathRules"))
 local HotelPlayRules = require(Shared:WaitForChild("HotelPlayRules"))
 local HotelRules = require(Shared:WaitForChild("HotelRules"))
 local IdleRules = require(Shared:WaitForChild("IdleRules"))
@@ -58,6 +59,8 @@ local guests: { [Player]: HotelRules.Guest } = {}
 -- (hotelPlay, issue 2545) per player: which guest holds which play spot, and when each guest moves on (os.clock())
 type Play = { claims: HotelPlayRules.Claims, nextAt: { [string]: number } }
 local plays: { [Player]: Play } = {}
+-- (hotelPath, issue 2990) each room layout's footprints, ready for walks, by its PlayBlocks and PlayBounds text
+local pathRooms: { [string]: HotelPathRules.Room } = {}
 local readyShown: { [Player]: { [string]: boolean } } = {}
 
 local function on(): boolean
@@ -290,6 +293,39 @@ local function hotelModel(player: Player): Model?
 	return if hotel and hotel:IsA("Model") then hotel :: Model else nil
 end
 
+-- (hotelPath, issue 2990) The way from `from` to `to` round the playroom's pieces: its points in the room's frame
+-- (for its length) and its corners in world X and Z (for the cat's attribute), or nil for a straight walk (a room
+-- with no footprints, or nothing in the way).
+local function pathWay(
+	hotel: Model,
+	from: Vector3,
+	to: Vector3
+): { points: { HotelPathRules.Point }, corners: string }?
+	local blocks = hotel:GetAttribute(HotelPathRules.BLOCKS_ATTRIBUTE)
+	local bounds = hotel:GetAttribute(HotelPathRules.BOUNDS_ATTRIBUTE)
+	if type(blocks) ~= "string" or blocks == "" then
+		return nil
+	end
+	local key = blocks .. "|" .. tostring(bounds)
+	local room = pathRooms[key]
+	if room == nil then
+		room = HotelPathRules.room(HotelPathRules.parse(blocks), HotelPathRules.parseBounds(bounds))
+		pathRooms[key] = room
+	end
+	local pivot = hotel:GetPivot()
+	local a, b = pivot:PointToObjectSpace(from), pivot:PointToObjectSpace(to)
+	local points = HotelPathRules.route(room :: HotelPathRules.Room, a.X, a.Z, b.X, b.Z)
+	if #points <= 2 then
+		return nil
+	end
+	local world: { HotelPathRules.Point } = {}
+	for _, p in points do
+		local at = pivot:PointToWorldSpace(Vector3.new(p.x, a.Y, p.z))
+		table.insert(world, { x = at.X, z = at.Z })
+	end
+	return { points = points, corners = HotelPathRules.encode(world) }
+end
+
 -- (hotelPlay, issue 2545) Moves the playroom guests whose time on their spot is up to a free spot of their own. The
 -- server holds the spots and puts each cat on its new one at once; the cat carries where it came from, so every
 -- client walks it there (HotelController). A cat with no free spot to go to stays where it is a while longer.
@@ -328,7 +364,17 @@ local function wander(player: Player)
 		local from = cat:GetPivot()
 		local to = (spot :: Attachment).WorldCFrame
 		local walk = HotelPlayRules.moveTime((to.Position - from.Position).Magnitude)
+		-- (switch hotelPath, issue 2990) round the room's pieces, timed by the way's length
+		local corners: string? = nil
+		if LiveFlags.isOn(HotelPathRules.FLAG) then
+			local way = pathWay(hotel, from.Position, to.Position)
+			if way then
+				walk = HotelPathRules.moveTime(HotelPathRules.length(way.points))
+				corners = way.corners
+			end
+		end
 		cat:PivotTo(to)
+		cat:SetAttribute(HotelPathRules.PATH_ATTRIBUTE, corners)
 		cat:SetAttribute(HotelPlayRules.FROM_ATTRIBUTE, from)
 		cat:SetAttribute(HotelPlayRules.TO_ATTRIBUTE, to)
 		cat:SetAttribute(HotelPlayRules.TIME_ATTRIBUTE, walk)
