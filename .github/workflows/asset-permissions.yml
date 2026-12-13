@@ -1,7 +1,8 @@
 # Share the pictures and sounds the game uses with the experience, so they keep working when the assets and the game
 # have different owners (assets uploaded by a person while a group owns the game, or a game that moved to a group).
 # list prints every rbxassetid in the shipped code (main's src and Rojo model files); grant gives the experience
-# Use permission on each one. Start it from the Actions tab (asset-permissions > Run workflow) or from a thread. Run
+# Use permission on each one. Since issue 3051 every live publish (publish.yml) runs grant on live for the commit it
+# published, so a hand live grant is needed only for a build that went live before that. Start it from the Actions tab (asset-permissions > Run workflow) or from a thread. Run
 # grant again after new pictures or sounds land; ids that already have the permission are fine. owners reads who owns
 # each id and fails unless the Creampuff Games group owns them all (check.yml runs it on the ids each PR adds).
 # Needs: secret ROBLOX_PUBLISH_KEY (or ROBLOX_GROUP_KEY for group-owned assets) with asset-permissions:write,
@@ -37,6 +38,10 @@ on:
         description: "grant only: the user id when subject_type is User (leave empty for the experience)"
         type: string
         default: ""
+      commit:
+        description: "Which commit's ids: a full 40 character sha or a branch. Empty is main. Use the live build's full sha when live runs an older commit"
+        type: string
+        default: ""
 
 permissions:
   contents: read
@@ -58,9 +63,10 @@ jobs:
       SUBJECT_TYPE: ${{ inputs.subject_type || 'Universe' }}
       SUBJECT_ID: ${{ inputs.subject_id }}
     steps:
+      # (issue 3051) live can run a commit older than main, and ids main has since replaced still need the grant there
       - uses: actions/checkout@v5
         with:
-          ref: main
+          ref: ${{ inputs.commit || 'main' }}
 
       - name: Check the key is set
         if: inputs.action != 'list' || github.event_name == 'push'
