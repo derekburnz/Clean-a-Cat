@@ -16,33 +16,33 @@
     "CFrame": {
      "CFrame": {
       "position": [
-       25.3,
-       12.17,
-       -17.185
+       25.28,
+       16.0911,
+       -4.7675
       ],
       "orientation": [
-       [
-        1.0,
-        0.0,
-        0.0
-       ],
-       [
-        0.0,
-        1.0,
-        0.0
-       ],
        [
         0.0,
         0.0,
         1.0
+       ],
+       [
+        -0.2873,
+        0.9578,
+        0.0
+       ],
+       [
+        -0.9578,
+        -0.2873,
+        0.0
        ]
       ]
      }
     },
     "Size": [
-     0.12,
-     0.12,
-     0.59
+     26.0485,
+     0.08,
+     0.08
     ],
     "Color": [
      0.2902,
@@ -59,25 +59,25 @@
     "PivotOffset": {
      "CFrame": {
       "position": [
-       -25.3,
-       -12.17,
-       17.185
+       0.0573,
+       -16.7824,
+       -25.28
       ],
       "orientation": [
        [
-        1.0,
         0.0,
-        0.0
+        -0.2873,
+        -0.9578
        ],
        [
         0.0,
-        1.0,
-        0.0
+        0.9578,
+        -0.2873
        ],
        [
+        1.0,
         0.0,
-        0.0,
-        1.0
+        0.0
        ]
       ]
      }
@@ -2446,6 +2446,55 @@
     "CFrame": {
      "CFrame": {
       "position": [
+       25.3,
+       12.17,
+       -17.185
+      ],
+      "orientation": [
+       [
+        1.0,
+        0.0,
+        0.0
+       ],
+       [
+        0.0,
+        1.0,
+        0.0
+       ],
+       [
+        0.0,
+        0.0,
+        1.0
+       ]
+      ]
+     }
+    },
+    "Size": [
+     0.12,
+     0.12,
+     0.59
+    ],
+    "Color": [
+     0.2902,
+     0.3098,
+     0.3451
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": true,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Theme_StringLights",
+   "className": "Part",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
        16.8667,
        12.17,
        -17.185
@@ -2734,12 +2783,237 @@
    }
   },
   {
+   "name": "CleanACat_Theme_StringLights",
+   "className": "Part",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -25.28,
+       16.0911,
+       -4.7675
+      ],
+      "orientation": [
+       [
+        0.0,
+        0.0,
+        1.0
+       ],
+       [
+        -0.2873,
+        0.9578,
+        0.0
+       ],
+       [
+        -0.9578,
+        -0.2873,
+        0.0
+       ]
+      ]
+     }
+    },
+    "Size": [
+     26.0485,
+     0.08,
+     0.08
+    ],
+    "Color": [
+     0.2902,
+     0.3098,
+     0.3451
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": true,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Theme_StringLights",
+   "className": "Part",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       25.28,
+       16.0909,
+       20.7681
+      ],
+      "orientation": [
+       [
+        0.0,
+        0.0,
+        -1.0
+       ],
+       [
+        -0.2873,
+        0.9578,
+        0.0
+       ],
+       [
+        0.9578,
+        0.2873,
+        0.0
+       ]
+      ]
+     }
+    },
+    "Size": [
+     26.0472,
+     0.08,
+     0.08
+    ],
+    "Color": [
+     0.2902,
+     0.3098,
+     0.3451
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": true,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Theme_StringLights",
+   "className": "Part",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -25.28,
+       16.0909,
+       20.7681
+      ],
+      "orientation": [
+       [
+        0.0,
+        0.0,
+        -1.0
+       ],
+       [
+        -0.2873,
+        0.9578,
+        0.0
+       ],
+       [
+        0.9578,
+        0.2873,
+        0.0
+       ]
+      ]
+     }
+    },
+    "Size": [
+     26.0472,
+     0.08,
+     0.08
+    ],
+    "Color": [
+     0.2902,
+     0.3098,
+     0.3451
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": false,
+    "CanTouch": false,
+    "CastShadow": true,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
    "className": "Model",
    "attributes": {
     "Rojo_Target_PrimaryPart": "CleanACat_Theme_StringLights/1",
     "Twinkle": true
    },
    "children": [
+    {
+     "name": "CleanACat_Theme_StringLights_Glow",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         25.28,
+         12.4152,
+         -16.4429
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.9578,
+          0.2873
+         ],
+         [
+          0.0,
+          -0.2873,
+          0.9578
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.26,
+       0.312,
+       0.26
+      ],
+      "Color": [
+       0.3686,
+       0.7451,
+       1.0
+      ],
+      "Material": "Neon",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth",
+      "PivotOffset": {
+       "CFrame": {
+        "position": [
+         -25.28,
+         -16.6164,
+         12.182
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.9578,
+          -0.2873
+         ],
+         [
+          0.0,
+          0.2873,
+          0.9578
+         ]
+        ]
+       }
+      }
+     },
+     "attributes": {
+      "Rojo_Id": "CleanACat_Theme_StringLights/1"
+     }
+    },
     {
      "name": "CleanACat_Theme_StringLights_Glow",
      "className": "Part",
@@ -2786,36 +3060,7 @@
       "CanTouch": false,
       "CastShadow": false,
       "TopSurface": "Smooth",
-      "BottomSurface": "Smooth",
-      "PivotOffset": {
-       "CFrame": {
-        "position": [
-         -24.7729,
-         -11.9504,
-         17.42
-        ],
-        "orientation": [
-         [
-          1.0,
-          0.0,
-          0.0
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          1.0
-         ]
-        ]
-       }
-      }
-     },
-     "attributes": {
-      "Rojo_Id": "CleanACat_Theme_StringLights/1"
+      "BottomSurface": "Smooth"
      }
     },
     {
@@ -5111,6 +5356,3289 @@
        0.1804,
        0.6196,
        0.4196
+      ],
+      "Material": "Neon",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     }
+    },
+    {
+     "name": "CleanACat_Theme_StringLights_Glow",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         25.28,
+         12.851,
+         -14.9764
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.9578,
+          0.2873
+         ],
+         [
+          0.0,
+          -0.2873,
+          0.9578
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.26,
+       0.312,
+       0.26
+      ],
+      "Color": [
+       1.0,
+       0.4196,
+       0.5059
+      ],
+      "Material": "Neon",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     }
+    },
+    {
+     "name": "CleanACat_Theme_StringLights_Glow",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         25.28,
+         13.2944,
+         -13.5121
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.9578,
+          0.2873
+         ],
+         [
+          0.0,
+          -0.2873,
+          0.9578
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.26,
+       0.312,
+       0.26
+      ],
+      "Color": [
+       0.851,
+       0.2824,
+       0.2314
+      ],
+      "Material": "Neon",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     }
+    },
+    {
+     "name": "CleanACat_Theme_StringLights_Glow",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         25.28,
+         13.7302,
+         -12.0456
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.9578,
+          0.2873
+         ],
+         [
+          0.0,
+          -0.2873,
+          0.9578
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.26,
+       0.312,
+       0.26
+      ],
+      "Color": [
+       0.9843,
+       0.8941,
+       0.6039
+      ],
+      "Material": "Neon",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     }
+    },
+    {
+     "name": "CleanACat_Theme_StringLights_Glow",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         25.28,
+         14.1736,
+         -10.5813
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.9578,
+          0.2873
+         ],
+         [
+          0.0,
+          -0.2873,
+          0.9578
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.26,
+       0.312,
+       0.26
+      ],
+      "Color": [
+       0.1804,
+       0.6196,
+       0.4196
+      ],
+      "Material": "Neon",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     }
+    },
+    {
+     "name": "CleanACat_Theme_StringLights_Glow",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         25.28,
+         14.6094,
+         -9.1148
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.9578,
+          0.2873
+         ],
+         [
+          0.0,
+          -0.2873,
+          0.9578
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.26,
+       0.312,
+       0.26
+      ],
+      "Color": [
+       0.3686,
+       0.7451,
+       1.0
+      ],
+      "Material": "Neon",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     }
+    },
+    {
+     "name": "CleanACat_Theme_StringLights_Glow",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         25.28,
+         15.0529,
+         -7.6506
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.9578,
+          0.2873
+         ],
+         [
+          0.0,
+          -0.2873,
+          0.9578
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.26,
+       0.312,
+       0.26
+      ],
+      "Color": [
+       1.0,
+       0.4196,
+       0.5059
+      ],
+      "Material": "Neon",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     }
+    },
+    {
+     "name": "CleanACat_Theme_StringLights_Glow",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         25.28,
+         15.4887,
+         -6.184
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.9578,
+          0.2873
+         ],
+         [
+          0.0,
+          -0.2873,
+          0.9578
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.26,
+       0.312,
+       0.26
+      ],
+      "Color": [
+       0.851,
+       0.2824,
+       0.2314
+      ],
+      "Material": "Neon",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     }
+    },
+    {
+     "name": "CleanACat_Theme_StringLights_Glow",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         25.28,
+         15.9321,
+         -4.7198
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.9578,
+          0.2873
+         ],
+         [
+          0.0,
+          -0.2873,
+          0.9578
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.26,
+       0.312,
+       0.26
+      ],
+      "Color": [
+       0.9843,
+       0.8941,
+       0.6039
+      ],
+      "Material": "Neon",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     }
+    },
+    {
+     "name": "CleanACat_Theme_StringLights_Glow",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         25.28,
+         16.3679,
+         -3.2532
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.9578,
+          0.2873
+         ],
+         [
+          0.0,
+          -0.2873,
+          0.9578
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.26,
+       0.312,
+       0.26
+      ],
+      "Color": [
+       0.1804,
+       0.6196,
+       0.4196
+      ],
+      "Material": "Neon",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     }
+    },
+    {
+     "name": "CleanACat_Theme_StringLights_Glow",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         25.28,
+         16.8113,
+         -1.789
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.9578,
+          0.2873
+         ],
+         [
+          0.0,
+          -0.2873,
+          0.9578
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.26,
+       0.312,
+       0.26
+      ],
+      "Color": [
+       0.3686,
+       0.7451,
+       1.0
+      ],
+      "Material": "Neon",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     }
+    },
+    {
+     "name": "CleanACat_Theme_StringLights_Glow",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         25.28,
+         17.2471,
+         -0.3225
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.9578,
+          0.2873
+         ],
+         [
+          0.0,
+          -0.2873,
+          0.9578
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.26,
+       0.312,
+       0.26
+      ],
+      "Color": [
+       1.0,
+       0.4196,
+       0.5059
+      ],
+      "Material": "Neon",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     }
+    },
+    {
+     "name": "CleanACat_Theme_StringLights_Glow",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         25.28,
+         17.6906,
+         1.1418
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.9578,
+          0.2873
+         ],
+         [
+          0.0,
+          -0.2873,
+          0.9578
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.26,
+       0.312,
+       0.26
+      ],
+      "Color": [
+       0.851,
+       0.2824,
+       0.2314
+      ],
+      "Material": "Neon",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     }
+    },
+    {
+     "name": "CleanACat_Theme_StringLights_Glow",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         25.28,
+         18.1264,
+         2.6083
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.9578,
+          0.2873
+         ],
+         [
+          0.0,
+          -0.2873,
+          0.9578
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.26,
+       0.312,
+       0.26
+      ],
+      "Color": [
+       0.9843,
+       0.8941,
+       0.6039
+      ],
+      "Material": "Neon",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     }
+    },
+    {
+     "name": "CleanACat_Theme_StringLights_Glow",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         25.28,
+         18.5698,
+         4.0726
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.9578,
+          0.2873
+         ],
+         [
+          0.0,
+          -0.2873,
+          0.9578
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.26,
+       0.312,
+       0.26
+      ],
+      "Color": [
+       0.1804,
+       0.6196,
+       0.4196
+      ],
+      "Material": "Neon",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     }
+    },
+    {
+     "name": "CleanACat_Theme_StringLights_Glow",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         25.28,
+         19.0056,
+         5.5391
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.9578,
+          0.2873
+         ],
+         [
+          0.0,
+          -0.2873,
+          0.9578
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.26,
+       0.312,
+       0.26
+      ],
+      "Color": [
+       0.3686,
+       0.7451,
+       1.0
+      ],
+      "Material": "Neon",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     }
+    },
+    {
+     "name": "CleanACat_Theme_StringLights_Glow",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         25.28,
+         19.449,
+         7.0033
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.9578,
+          0.2873
+         ],
+         [
+          0.0,
+          -0.2873,
+          0.9578
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.26,
+       0.312,
+       0.26
+      ],
+      "Color": [
+       1.0,
+       0.4196,
+       0.5059
+      ],
+      "Material": "Neon",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     }
+    },
+    {
+     "name": "CleanACat_Theme_StringLights_Glow",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         -25.28,
+         12.4152,
+         -16.4429
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.9578,
+          0.2873
+         ],
+         [
+          0.0,
+          -0.2873,
+          0.9578
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.26,
+       0.312,
+       0.26
+      ],
+      "Color": [
+       0.851,
+       0.2824,
+       0.2314
+      ],
+      "Material": "Neon",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     }
+    },
+    {
+     "name": "CleanACat_Theme_StringLights_Glow",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         -25.28,
+         12.851,
+         -14.9764
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.9578,
+          0.2873
+         ],
+         [
+          0.0,
+          -0.2873,
+          0.9578
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.26,
+       0.312,
+       0.26
+      ],
+      "Color": [
+       0.9843,
+       0.8941,
+       0.6039
+      ],
+      "Material": "Neon",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     }
+    },
+    {
+     "name": "CleanACat_Theme_StringLights_Glow",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         -25.28,
+         13.2944,
+         -13.5121
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.9578,
+          0.2873
+         ],
+         [
+          0.0,
+          -0.2873,
+          0.9578
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.26,
+       0.312,
+       0.26
+      ],
+      "Color": [
+       0.1804,
+       0.6196,
+       0.4196
+      ],
+      "Material": "Neon",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     }
+    },
+    {
+     "name": "CleanACat_Theme_StringLights_Glow",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         -25.28,
+         13.7302,
+         -12.0456
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.9578,
+          0.2873
+         ],
+         [
+          0.0,
+          -0.2873,
+          0.9578
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.26,
+       0.312,
+       0.26
+      ],
+      "Color": [
+       0.3686,
+       0.7451,
+       1.0
+      ],
+      "Material": "Neon",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     }
+    },
+    {
+     "name": "CleanACat_Theme_StringLights_Glow",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         -25.28,
+         14.1736,
+         -10.5813
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.9578,
+          0.2873
+         ],
+         [
+          0.0,
+          -0.2873,
+          0.9578
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.26,
+       0.312,
+       0.26
+      ],
+      "Color": [
+       1.0,
+       0.4196,
+       0.5059
+      ],
+      "Material": "Neon",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     }
+    },
+    {
+     "name": "CleanACat_Theme_StringLights_Glow",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         -25.28,
+         14.6094,
+         -9.1148
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.9578,
+          0.2873
+         ],
+         [
+          0.0,
+          -0.2873,
+          0.9578
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.26,
+       0.312,
+       0.26
+      ],
+      "Color": [
+       0.851,
+       0.2824,
+       0.2314
+      ],
+      "Material": "Neon",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     }
+    },
+    {
+     "name": "CleanACat_Theme_StringLights_Glow",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         -25.28,
+         15.0529,
+         -7.6506
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.9578,
+          0.2873
+         ],
+         [
+          0.0,
+          -0.2873,
+          0.9578
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.26,
+       0.312,
+       0.26
+      ],
+      "Color": [
+       0.9843,
+       0.8941,
+       0.6039
+      ],
+      "Material": "Neon",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     }
+    },
+    {
+     "name": "CleanACat_Theme_StringLights_Glow",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         -25.28,
+         15.4887,
+         -6.184
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.9578,
+          0.2873
+         ],
+         [
+          0.0,
+          -0.2873,
+          0.9578
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.26,
+       0.312,
+       0.26
+      ],
+      "Color": [
+       0.1804,
+       0.6196,
+       0.4196
+      ],
+      "Material": "Neon",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     }
+    },
+    {
+     "name": "CleanACat_Theme_StringLights_Glow",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         -25.28,
+         15.9321,
+         -4.7198
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.9578,
+          0.2873
+         ],
+         [
+          0.0,
+          -0.2873,
+          0.9578
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.26,
+       0.312,
+       0.26
+      ],
+      "Color": [
+       0.3686,
+       0.7451,
+       1.0
+      ],
+      "Material": "Neon",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     }
+    },
+    {
+     "name": "CleanACat_Theme_StringLights_Glow",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         -25.28,
+         16.3679,
+         -3.2532
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.9578,
+          0.2873
+         ],
+         [
+          0.0,
+          -0.2873,
+          0.9578
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.26,
+       0.312,
+       0.26
+      ],
+      "Color": [
+       1.0,
+       0.4196,
+       0.5059
+      ],
+      "Material": "Neon",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     }
+    },
+    {
+     "name": "CleanACat_Theme_StringLights_Glow",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         -25.28,
+         16.8113,
+         -1.789
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.9578,
+          0.2873
+         ],
+         [
+          0.0,
+          -0.2873,
+          0.9578
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.26,
+       0.312,
+       0.26
+      ],
+      "Color": [
+       0.851,
+       0.2824,
+       0.2314
+      ],
+      "Material": "Neon",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     }
+    },
+    {
+     "name": "CleanACat_Theme_StringLights_Glow",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         -25.28,
+         17.2471,
+         -0.3225
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.9578,
+          0.2873
+         ],
+         [
+          0.0,
+          -0.2873,
+          0.9578
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.26,
+       0.312,
+       0.26
+      ],
+      "Color": [
+       0.9843,
+       0.8941,
+       0.6039
+      ],
+      "Material": "Neon",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     }
+    },
+    {
+     "name": "CleanACat_Theme_StringLights_Glow",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         -25.28,
+         17.6906,
+         1.1418
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.9578,
+          0.2873
+         ],
+         [
+          0.0,
+          -0.2873,
+          0.9578
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.26,
+       0.312,
+       0.26
+      ],
+      "Color": [
+       0.1804,
+       0.6196,
+       0.4196
+      ],
+      "Material": "Neon",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     }
+    },
+    {
+     "name": "CleanACat_Theme_StringLights_Glow",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         -25.28,
+         18.1264,
+         2.6083
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.9578,
+          0.2873
+         ],
+         [
+          0.0,
+          -0.2873,
+          0.9578
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.26,
+       0.312,
+       0.26
+      ],
+      "Color": [
+       0.3686,
+       0.7451,
+       1.0
+      ],
+      "Material": "Neon",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     }
+    },
+    {
+     "name": "CleanACat_Theme_StringLights_Glow",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         -25.28,
+         18.5698,
+         4.0726
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.9578,
+          0.2873
+         ],
+         [
+          0.0,
+          -0.2873,
+          0.9578
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.26,
+       0.312,
+       0.26
+      ],
+      "Color": [
+       1.0,
+       0.4196,
+       0.5059
+      ],
+      "Material": "Neon",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     }
+    },
+    {
+     "name": "CleanACat_Theme_StringLights_Glow",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         -25.28,
+         19.0056,
+         5.5391
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.9578,
+          0.2873
+         ],
+         [
+          0.0,
+          -0.2873,
+          0.9578
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.26,
+       0.312,
+       0.26
+      ],
+      "Color": [
+       0.851,
+       0.2824,
+       0.2314
+      ],
+      "Material": "Neon",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     }
+    },
+    {
+     "name": "CleanACat_Theme_StringLights_Glow",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         -25.28,
+         19.449,
+         7.0033
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.9578,
+          0.2873
+         ],
+         [
+          0.0,
+          -0.2873,
+          0.9578
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.26,
+       0.312,
+       0.26
+      ],
+      "Color": [
+       0.9843,
+       0.8941,
+       0.6039
+      ],
+      "Material": "Neon",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     }
+    },
+    {
+     "name": "CleanACat_Theme_StringLights_Glow",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         25.28,
+         12.4152,
+         32.4429
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.9578,
+          -0.2873
+         ],
+         [
+          0.0,
+          0.2873,
+          0.9578
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.26,
+       0.312,
+       0.26
+      ],
+      "Color": [
+       0.1804,
+       0.6196,
+       0.4196
+      ],
+      "Material": "Neon",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     }
+    },
+    {
+     "name": "CleanACat_Theme_StringLights_Glow",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         25.28,
+         12.8509,
+         30.9765
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.9578,
+          -0.2873
+         ],
+         [
+          0.0,
+          0.2873,
+          0.9578
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.26,
+       0.312,
+       0.26
+      ],
+      "Color": [
+       0.3686,
+       0.7451,
+       1.0
+      ],
+      "Material": "Neon",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     }
+    },
+    {
+     "name": "CleanACat_Theme_StringLights_Glow",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         25.28,
+         13.2944,
+         29.5123
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.9578,
+          -0.2873
+         ],
+         [
+          0.0,
+          0.2873,
+          0.9578
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.26,
+       0.312,
+       0.26
+      ],
+      "Color": [
+       1.0,
+       0.4196,
+       0.5059
+      ],
+      "Material": "Neon",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     }
+    },
+    {
+     "name": "CleanACat_Theme_StringLights_Glow",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         25.28,
+         13.7301,
+         28.0458
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.9578,
+          -0.2873
+         ],
+         [
+          0.0,
+          0.2873,
+          0.9578
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.26,
+       0.312,
+       0.26
+      ],
+      "Color": [
+       0.851,
+       0.2824,
+       0.2314
+      ],
+      "Material": "Neon",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     }
+    },
+    {
+     "name": "CleanACat_Theme_StringLights_Glow",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         25.28,
+         14.1735,
+         26.5817
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.9578,
+          -0.2873
+         ],
+         [
+          0.0,
+          0.2873,
+          0.9578
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.26,
+       0.312,
+       0.26
+      ],
+      "Color": [
+       0.9843,
+       0.8941,
+       0.6039
+      ],
+      "Material": "Neon",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     }
+    },
+    {
+     "name": "CleanACat_Theme_StringLights_Glow",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         25.28,
+         14.6093,
+         25.1152
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.9578,
+          -0.2873
+         ],
+         [
+          0.0,
+          0.2873,
+          0.9578
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.26,
+       0.312,
+       0.26
+      ],
+      "Color": [
+       0.1804,
+       0.6196,
+       0.4196
+      ],
+      "Material": "Neon",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     }
+    },
+    {
+     "name": "CleanACat_Theme_StringLights_Glow",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         25.28,
+         15.0527,
+         23.6511
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.9578,
+          -0.2873
+         ],
+         [
+          0.0,
+          0.2873,
+          0.9578
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.26,
+       0.312,
+       0.26
+      ],
+      "Color": [
+       0.3686,
+       0.7451,
+       1.0
+      ],
+      "Material": "Neon",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     }
+    },
+    {
+     "name": "CleanACat_Theme_StringLights_Glow",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         25.28,
+         15.4885,
+         22.1846
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.9578,
+          -0.2873
+         ],
+         [
+          0.0,
+          0.2873,
+          0.9578
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.26,
+       0.312,
+       0.26
+      ],
+      "Color": [
+       1.0,
+       0.4196,
+       0.5059
+      ],
+      "Material": "Neon",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     }
+    },
+    {
+     "name": "CleanACat_Theme_StringLights_Glow",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         25.28,
+         15.9319,
+         20.7204
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.9578,
+          -0.2873
+         ],
+         [
+          0.0,
+          0.2873,
+          0.9578
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.26,
+       0.312,
+       0.26
+      ],
+      "Color": [
+       0.851,
+       0.2824,
+       0.2314
+      ],
+      "Material": "Neon",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     }
+    },
+    {
+     "name": "CleanACat_Theme_StringLights_Glow",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         25.28,
+         16.3677,
+         19.254
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.9578,
+          -0.2873
+         ],
+         [
+          0.0,
+          0.2873,
+          0.9578
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.26,
+       0.312,
+       0.26
+      ],
+      "Color": [
+       0.9843,
+       0.8941,
+       0.6039
+      ],
+      "Material": "Neon",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     }
+    },
+    {
+     "name": "CleanACat_Theme_StringLights_Glow",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         25.28,
+         16.8111,
+         17.7898
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.9578,
+          -0.2873
+         ],
+         [
+          0.0,
+          0.2873,
+          0.9578
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.26,
+       0.312,
+       0.26
+      ],
+      "Color": [
+       0.1804,
+       0.6196,
+       0.4196
+      ],
+      "Material": "Neon",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     }
+    },
+    {
+     "name": "CleanACat_Theme_StringLights_Glow",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         25.28,
+         17.2469,
+         16.3233
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.9578,
+          -0.2873
+         ],
+         [
+          0.0,
+          0.2873,
+          0.9578
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.26,
+       0.312,
+       0.26
+      ],
+      "Color": [
+       0.3686,
+       0.7451,
+       1.0
+      ],
+      "Material": "Neon",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     }
+    },
+    {
+     "name": "CleanACat_Theme_StringLights_Glow",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         25.28,
+         17.6903,
+         14.8592
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.9578,
+          -0.2873
+         ],
+         [
+          0.0,
+          0.2873,
+          0.9578
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.26,
+       0.312,
+       0.26
+      ],
+      "Color": [
+       1.0,
+       0.4196,
+       0.5059
+      ],
+      "Material": "Neon",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     }
+    },
+    {
+     "name": "CleanACat_Theme_StringLights_Glow",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         25.28,
+         18.1261,
+         13.3927
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.9578,
+          -0.2873
+         ],
+         [
+          0.0,
+          0.2873,
+          0.9578
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.26,
+       0.312,
+       0.26
+      ],
+      "Color": [
+       0.851,
+       0.2824,
+       0.2314
+      ],
+      "Material": "Neon",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     }
+    },
+    {
+     "name": "CleanACat_Theme_StringLights_Glow",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         25.28,
+         18.5695,
+         11.9285
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.9578,
+          -0.2873
+         ],
+         [
+          0.0,
+          0.2873,
+          0.9578
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.26,
+       0.312,
+       0.26
+      ],
+      "Color": [
+       0.9843,
+       0.8941,
+       0.6039
+      ],
+      "Material": "Neon",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     }
+    },
+    {
+     "name": "CleanACat_Theme_StringLights_Glow",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         25.28,
+         19.0053,
+         10.4621
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.9578,
+          -0.2873
+         ],
+         [
+          0.0,
+          0.2873,
+          0.9578
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.26,
+       0.312,
+       0.26
+      ],
+      "Color": [
+       0.1804,
+       0.6196,
+       0.4196
+      ],
+      "Material": "Neon",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     }
+    },
+    {
+     "name": "CleanACat_Theme_StringLights_Glow",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         25.28,
+         19.4487,
+         8.9979
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.9578,
+          -0.2873
+         ],
+         [
+          0.0,
+          0.2873,
+          0.9578
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.26,
+       0.312,
+       0.26
+      ],
+      "Color": [
+       0.3686,
+       0.7451,
+       1.0
+      ],
+      "Material": "Neon",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     }
+    },
+    {
+     "name": "CleanACat_Theme_StringLights_Glow",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         -25.28,
+         12.4152,
+         32.4429
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.9578,
+          -0.2873
+         ],
+         [
+          0.0,
+          0.2873,
+          0.9578
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.26,
+       0.312,
+       0.26
+      ],
+      "Color": [
+       1.0,
+       0.4196,
+       0.5059
+      ],
+      "Material": "Neon",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     }
+    },
+    {
+     "name": "CleanACat_Theme_StringLights_Glow",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         -25.28,
+         12.8509,
+         30.9765
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.9578,
+          -0.2873
+         ],
+         [
+          0.0,
+          0.2873,
+          0.9578
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.26,
+       0.312,
+       0.26
+      ],
+      "Color": [
+       0.851,
+       0.2824,
+       0.2314
+      ],
+      "Material": "Neon",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     }
+    },
+    {
+     "name": "CleanACat_Theme_StringLights_Glow",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         -25.28,
+         13.2944,
+         29.5123
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.9578,
+          -0.2873
+         ],
+         [
+          0.0,
+          0.2873,
+          0.9578
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.26,
+       0.312,
+       0.26
+      ],
+      "Color": [
+       0.9843,
+       0.8941,
+       0.6039
+      ],
+      "Material": "Neon",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     }
+    },
+    {
+     "name": "CleanACat_Theme_StringLights_Glow",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         -25.28,
+         13.7301,
+         28.0458
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.9578,
+          -0.2873
+         ],
+         [
+          0.0,
+          0.2873,
+          0.9578
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.26,
+       0.312,
+       0.26
+      ],
+      "Color": [
+       0.1804,
+       0.6196,
+       0.4196
+      ],
+      "Material": "Neon",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     }
+    },
+    {
+     "name": "CleanACat_Theme_StringLights_Glow",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         -25.28,
+         14.1735,
+         26.5817
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.9578,
+          -0.2873
+         ],
+         [
+          0.0,
+          0.2873,
+          0.9578
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.26,
+       0.312,
+       0.26
+      ],
+      "Color": [
+       0.3686,
+       0.7451,
+       1.0
+      ],
+      "Material": "Neon",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     }
+    },
+    {
+     "name": "CleanACat_Theme_StringLights_Glow",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         -25.28,
+         14.6093,
+         25.1152
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.9578,
+          -0.2873
+         ],
+         [
+          0.0,
+          0.2873,
+          0.9578
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.26,
+       0.312,
+       0.26
+      ],
+      "Color": [
+       1.0,
+       0.4196,
+       0.5059
+      ],
+      "Material": "Neon",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     }
+    },
+    {
+     "name": "CleanACat_Theme_StringLights_Glow",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         -25.28,
+         15.0527,
+         23.6511
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.9578,
+          -0.2873
+         ],
+         [
+          0.0,
+          0.2873,
+          0.9578
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.26,
+       0.312,
+       0.26
+      ],
+      "Color": [
+       0.851,
+       0.2824,
+       0.2314
+      ],
+      "Material": "Neon",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     }
+    },
+    {
+     "name": "CleanACat_Theme_StringLights_Glow",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         -25.28,
+         15.4885,
+         22.1846
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.9578,
+          -0.2873
+         ],
+         [
+          0.0,
+          0.2873,
+          0.9578
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.26,
+       0.312,
+       0.26
+      ],
+      "Color": [
+       0.9843,
+       0.8941,
+       0.6039
+      ],
+      "Material": "Neon",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     }
+    },
+    {
+     "name": "CleanACat_Theme_StringLights_Glow",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         -25.28,
+         15.9319,
+         20.7204
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.9578,
+          -0.2873
+         ],
+         [
+          0.0,
+          0.2873,
+          0.9578
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.26,
+       0.312,
+       0.26
+      ],
+      "Color": [
+       0.1804,
+       0.6196,
+       0.4196
+      ],
+      "Material": "Neon",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     }
+    },
+    {
+     "name": "CleanACat_Theme_StringLights_Glow",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         -25.28,
+         16.3677,
+         19.254
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.9578,
+          -0.2873
+         ],
+         [
+          0.0,
+          0.2873,
+          0.9578
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.26,
+       0.312,
+       0.26
+      ],
+      "Color": [
+       0.3686,
+       0.7451,
+       1.0
+      ],
+      "Material": "Neon",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     }
+    },
+    {
+     "name": "CleanACat_Theme_StringLights_Glow",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         -25.28,
+         16.8111,
+         17.7898
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.9578,
+          -0.2873
+         ],
+         [
+          0.0,
+          0.2873,
+          0.9578
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.26,
+       0.312,
+       0.26
+      ],
+      "Color": [
+       1.0,
+       0.4196,
+       0.5059
+      ],
+      "Material": "Neon",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     }
+    },
+    {
+     "name": "CleanACat_Theme_StringLights_Glow",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         -25.28,
+         17.2469,
+         16.3233
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.9578,
+          -0.2873
+         ],
+         [
+          0.0,
+          0.2873,
+          0.9578
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.26,
+       0.312,
+       0.26
+      ],
+      "Color": [
+       0.851,
+       0.2824,
+       0.2314
+      ],
+      "Material": "Neon",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     }
+    },
+    {
+     "name": "CleanACat_Theme_StringLights_Glow",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         -25.28,
+         17.6903,
+         14.8592
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.9578,
+          -0.2873
+         ],
+         [
+          0.0,
+          0.2873,
+          0.9578
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.26,
+       0.312,
+       0.26
+      ],
+      "Color": [
+       0.9843,
+       0.8941,
+       0.6039
+      ],
+      "Material": "Neon",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     }
+    },
+    {
+     "name": "CleanACat_Theme_StringLights_Glow",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         -25.28,
+         18.1261,
+         13.3927
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.9578,
+          -0.2873
+         ],
+         [
+          0.0,
+          0.2873,
+          0.9578
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.26,
+       0.312,
+       0.26
+      ],
+      "Color": [
+       0.1804,
+       0.6196,
+       0.4196
+      ],
+      "Material": "Neon",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     }
+    },
+    {
+     "name": "CleanACat_Theme_StringLights_Glow",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         -25.28,
+         18.5695,
+         11.9285
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.9578,
+          -0.2873
+         ],
+         [
+          0.0,
+          0.2873,
+          0.9578
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.26,
+       0.312,
+       0.26
+      ],
+      "Color": [
+       0.3686,
+       0.7451,
+       1.0
+      ],
+      "Material": "Neon",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     }
+    },
+    {
+     "name": "CleanACat_Theme_StringLights_Glow",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         -25.28,
+         19.0053,
+         10.4621
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.9578,
+          -0.2873
+         ],
+         [
+          0.0,
+          0.2873,
+          0.9578
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.26,
+       0.312,
+       0.26
+      ],
+      "Color": [
+       1.0,
+       0.4196,
+       0.5059
+      ],
+      "Material": "Neon",
+      "Anchored": true,
+      "CanCollide": false,
+      "CanTouch": false,
+      "CastShadow": false,
+      "TopSurface": "Smooth",
+      "BottomSurface": "Smooth"
+     }
+    },
+    {
+     "name": "CleanACat_Theme_StringLights_Glow",
+     "className": "Part",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         -25.28,
+         19.4487,
+         8.9979
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.9578,
+          -0.2873
+         ],
+         [
+          0.0,
+          0.2873,
+          0.9578
+         ]
+        ]
+       }
+      },
+      "Size": [
+       0.26,
+       0.312,
+       0.26
+      ],
+      "Color": [
+       0.851,
+       0.2824,
+       0.2314
       ],
       "Material": "Neon",
       "Anchored": true,

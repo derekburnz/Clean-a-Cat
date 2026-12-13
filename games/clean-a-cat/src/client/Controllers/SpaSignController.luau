@@ -336,7 +336,11 @@ local function draw(screen: BasePart, text: string, owner: Player?)
 		)
 		drawFace(made :: SurfaceGui, if face then thumbnailOf(owner) else nil)
 		-- (patternLooks) the owner's sign skin, or none
-		local skin: unknown = if owner ~= nil and LiveFlags.isOn(PatternLookRules.FLAG)
+		local skin: unknown = if owner ~= nil
+				and (
+					LiveFlags.isOn(PatternLookRules.FLAG)
+					or LiveFlags.isOn(PatternLookRules.FRONT_FLAG) -- (frontLooks, issue 3033)
+				)
 			then owner:GetAttribute(PatternLookRules.SIGN_ATTRIBUTE)
 			else nil
 		SignPattern.draw(made :: SurfaceGui, if type(skin) == "string" then skin else nil)
@@ -404,6 +408,9 @@ function SpaSignController.Start()
 		:Connect(refresh)
 	ReplicatedStorage:GetAttributeChangedSignal(SpaLayout.PLACED_ATTRIBUTE):Connect(refresh)
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. PatternLookRules.FLAG)
+		:Connect(refresh)
+	ReplicatedStorage
+		:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. PatternLookRules.FRONT_FLAG)
 		:Connect(refresh)
 	-- The street can reach this client a moment after the attribute that says it is placed, and a plot rebuilt or
 	-- streamed in late brings its sign face after that: redraw once a sign's Screen shows up.
