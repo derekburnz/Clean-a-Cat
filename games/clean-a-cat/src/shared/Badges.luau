@@ -146,12 +146,13 @@ Badges.IDS_BY_GAME = table.freeze({
 		Washed100 = 1793523673740542,
 		SpaTier3 = 1794574689561056,
 	}),
+	-- Live badges made 2026-12-13 (issue 2984): the first five today; the rest on the next UTC day's free slots.
 	[Badges.LIVE_GAME_ID] = table.freeze({
-		FirstWash = 0,
-		TutorialDone = 0,
-		FirstHelper = 0,
-		FiveStarWash = 0,
-		FirstBuild = 0,
+		FirstWash = 1669225434591346,
+		TutorialDone = 1543568517846226,
+		FirstHelper = 3199805910229336,
+		FiveStarWash = 2432750316071689,
+		FirstBuild = 2065435603984543,
 		FirstPet = 0,
 		HotelOpen = 0,
 		SpaTier2 = 0,
