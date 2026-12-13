@@ -21,6 +21,7 @@ local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local LooksPackRules = require(Shared:WaitForChild("LooksPackRules"))
 local OwnerTestRules = require(Shared:WaitForChild("OwnerTestRules"))
 local PassWearRules = require(Shared:WaitForChild("PassWearRules"))
+local SaveKeep = require(Shared:WaitForChild("SaveKeep"))
 local SaveSchema = require(Shared:WaitForChild("SaveSchema"))
 
 local DataService = require(script.Parent:WaitForChild("DataService"))
@@ -56,7 +57,7 @@ local function grant(key: string)
 			return false
 		end
 		local data = save :: any
-		local packs, isNew = LooksPackRules.add(data.packs, key)
+		local packs, isNew = LooksPackRules.add(data.packs, key, LiveFlags.isOn(SaveKeep.PAID_FLAG))
 		data.packs = packs
 		show(player, save)
 		if not isNew then
