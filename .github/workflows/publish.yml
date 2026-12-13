@@ -341,6 +341,38 @@ jobs:
         working-directory: ${{ env.GAME_DIR }}
         run: bash tools/opencloud/restart-servers.sh
 
+  # Every live publish grants the live experience Use permission on every picture and sound id the published commit
+  # uses (issue 3051). Dev gets this on each main push (asset-permissions.yml, issue 2717), but live was granted by hand
+  # only, so on 2026-12-13 live build 3a40936 had 25 pictures drawing their emoji stand-in. A grant can only add Use
+  # permission for our own experience, ids that already have it are fine, and the job fails red if any id fails.
+  live-asset-permissions:
+    name: Give live Use permission on the published pictures and sounds
+    needs: publish
+    if: needs.publish.result == 'success' && github.event_name == 'workflow_dispatch' && inputs.target == 'live'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      # the same key order as asset-permissions.yml: the group key owns the uploads
+      ROBLOX_PUBLISH_KEY: ${{ secrets.ROBLOX_GROUP_KEY || secrets.ROBLOX_PUBLISH_KEY || secrets.OWNER_KEY }}
+      ROBLOX_UNIVERSE_ID: ${{ vars.ROBLOX_UNIVERSE_ID || '10778773655' }}
+      SUBJECT_TYPE: Universe
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ inputs.commit }}
+          sparse-checkout: |
+            /games/clean-a-cat/tools/opencloud/
+            /games/clean-a-cat/src/
+            /assets/clean-a-cat/rbx/
+          sparse-checkout-cone-mode: false
+      - name: Grant every id the published commit uses
+        run: |
+          if ! bash games/clean-a-cat/tools/opencloud/asset-permissions.sh grant; then
+            echo "::error::Live Use permission failed for some ids (see the log): those pictures or sounds may show blank or as an emoji on live. Rerun asset-permissions with target live, action grant, commit $(git rev-parse HEAD)."
+            exit 1
+          fi
+          echo "- Live Use permission: granted on every id at \`$(git rev-parse --short HEAD)\`" >> "$GITHUB_STEP_SUMMARY"
+
   # New switches go on in dev by themselves (issue 1436; Derek's rule is that a switch is on in dev the same hour its
   # publish lands). After an AUTOMATIC publish, which is always a dev publish, this turns on every off-by-default
   # switch that has never been set in the dev experience and is not named in tools/opencloud/dev-switch-hold.txt
