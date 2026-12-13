@@ -390,13 +390,15 @@ local function drawBonus(
 	pill.BackgroundTransparency = 0
 	pill.BackgroundColor3 = Kit.RARITY[rarity] or Kit.RARITY.Common
 	pill.AutomaticSize = Enum.AutomaticSize.X
-	pill.Size = UDim2.fromOffset(0, size)
+	-- (textSizeFit, issue 2982) taller, with a longer end, by what the player's text size adds to the words
+	local grow = Kit.textGrow(textSize)
+	pill.Size = UDim2.fromOffset(0, size + grow)
 	pill.LayoutOrder = MAX_STARS_SHOWN + 1
 	Kit.corner(pill, UDim.new(0.5, 0))
 	Kit.stroke(pill, 2)
 	Kit.rim(pill, rarity, Kit.INK)
 	local pad = Instance.new("UIPadding")
-	pad.PaddingLeft, pad.PaddingRight = UDim.new(0, 6), UDim.new(0, 10)
+	pad.PaddingLeft, pad.PaddingRight = UDim.new(0, 6), UDim.new(0, 10 + grow)
 	pad.Parent = pill
 	list(pill, true, 2)
 	local star = frame("Star", pill)

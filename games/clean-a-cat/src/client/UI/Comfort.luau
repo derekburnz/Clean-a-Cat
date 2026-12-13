@@ -16,13 +16,21 @@
 --                                 keep the HUD TV_INSET in from every edge, since TVs often crop it, and draw text and
 --                                 buttons bigger for a player 8 to 10 feet away (#209)
 --   Comfort.onTenFootChanged(fn)  calls fn(tenFoot) when that changes (the screen, or the switch)
+--   Comfort.textScale()           how much bigger Roblox draws fixed-size text for the player's own text size
+--                                 (GuiService.PreferredTextSize: 1, then 1.15, 1.3, 1.5 for Large, Larger, Largest),
+--                                 behind the switch textSizeFit (issue 2982); 1 while it is off. For a pill sized to
+--                                 its words and for TextInk's outline, which Roblox does not grow with the words
+--   Comfort.onTextScaleChanged(fn)  calls fn(scale) when that changes (the setting, or the switch)
 --
 -- backdrop, autoHeight and tenFoot follow the live switch comfortSettings (off by default, LiveFlags). While it is
 -- off they leave the design values as they were, and they re-apply within a minute when it is flipped either way.
 --
--- Text size needs no helper: Roblox draws fixed-size text bigger itself when the player picks Large, Larger or
+-- Text size mostly needs no helper: Roblox draws fixed-size text bigger itself when the player picks Large, Larger or
 -- Largest. A screen only has to leave room for it: AutomaticSize or TextWrapped on labels, no TextScaled on body text,
--- and no MaxTextSize below the words' normal size. The UI gate's phonecomfort run checks that at Largest.
+-- and no MaxTextSize below the words' normal size. The UI gate's phonecomfort run checks that at Largest. What Roblox
+-- does not grow is anything sized in code around the words (a pill as wide as its number) and the words' outline
+-- (UIStroke): those read Comfort.textScale() (issue 2982). Roblox does not publish the multipliers; TEXT_SCALE holds
+-- the UI gate's (ui-shim.luau) until a Studio measurement replaces both.
 local GuiService = game:GetService("GuiService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
@@ -147,6 +155,36 @@ function Comfort.onTenFootChanged(fn: (boolean) -> ())
 	end
 	GuiService:GetPropertyChangedSignal("ViewportDisplaySize"):Connect(changed)
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. FLAG):Connect(changed)
+end
+
+Comfort.TEXT_SIZE_FLAG = "textSizeFit"
+local TEXT_SCALE: { [string]: number } = { Medium = 1, Large = 1.15, Larger = 1.3, Largest = 1.5 }
+
+-- pure: the multiplier for a PreferredTextSize name (1 for an unknown one)
+function Comfort.textScaleOf(name: string?): number
+	return if name ~= nil then TEXT_SCALE[name] or 1 else 1
+end
+
+function Comfort.textScale(): number
+	if not LiveFlags.isOn(Comfort.TEXT_SIZE_FLAG) then
+		return 1
+	end
+	local ok, value = pcall(function()
+		return GuiService.PreferredTextSize
+	end)
+	return if ok and typeof(value) == "EnumItem" then Comfort.textScaleOf(value.Name) else 1
+end
+
+function Comfort.onTextScaleChanged(fn: (number) -> ())
+	local function changed()
+		fn(Comfort.textScale())
+	end
+	pcall(function()
+		GuiService:GetPropertyChangedSignal("PreferredTextSize"):Connect(changed)
+	end)
+	ReplicatedStorage
+		:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. Comfort.TEXT_SIZE_FLAG)
+		:Connect(changed)
 end
 
 function Comfort.input(): Enum.PreferredInput

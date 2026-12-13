@@ -1,0 +1,1 @@
+- `textSizeFit` (issues 2980, 2982): needs `textInk` (and `inkPlugs` for the holes). Pills and text outlines follow the player's own Roblox text size, and TV and laptop HUD captions get the 0.2 outline. Live after Derek has looked at dev with Roblox's text size at Largest (Roblox menu, Settings, Text size) and on a big screen: words inside their pills, letter holes ink.

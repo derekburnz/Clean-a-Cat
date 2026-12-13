@@ -17,6 +17,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TextService = game:GetService("TextService")
 local Workspace = game:GetService("Workspace")
 
+local Comfort = require(script.Parent:WaitForChild("Comfort"))
 local LiveFlags = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LiveFlags"))
 
 local Kit = {}
@@ -133,6 +134,22 @@ function Kit.shrinkToFit(label: TextLabel, size: number)
 	label.TextTruncate = Enum.TextTruncate.AtEnd
 end
 
+-- How tall Kit.outlined words of TextSize `size` draw, in design px: with the switch textSizeFit (issue 2982) grown by
+-- the player's Roblox text size and held at Kit.minText's floor, as Roblox draws them; `size` while it is off. For a
+-- pill or box sized around such words.
+function Kit.drawnSize(size: number): number
+	if not LiveFlags.isOn(Comfort.TEXT_SIZE_FLAG) then
+		return size
+	end
+	return math.max(size * Comfort.textScale(), MIN_TEXT)
+end
+
+-- The design px Kit.outlined words of TextSize `size` draw taller than `size` (0 while textSizeFit is off): the room a
+-- pill adds to its height and its round ends.
+function Kit.textGrow(size: number): number
+	return math.max(0, math.ceil(Kit.drawnSize(size) - size - 1e-6))
+end
+
 function Kit.outlined(name: string, parent: Instance): TextLabel
 	local label = Instance.new("TextLabel")
 	label.Name = name
@@ -167,14 +184,31 @@ function Kit.chipWidth(rarity: string, room: number?): number
 	local words =
 		math.ceil(TextService:GetTextSize(rarity, CHIP_TEXT, Kit.FONT, Vector2.new(10000, 1000)).X)
 	local fit = LiveFlags.isOn(Kit.CHIP_FIT_FLAG)
+	-- (textSizeFit, issue 2982) the round ends' room grows with the player's text size, as the words do
+	local grow = Kit.textGrow(CHIP_TEXT)
 	local full = words
+		+ grow
 		+ 2 * (CHIP_PAD + CHIP_OUTLINE)
 		+ CHIP_SLACK
 		+ (if fit then CHIP_FIT_SLACK else 0)
 	if room and full > room then
-		return math.max(room, words + 2 * (CHIP_PAD_TIGHT + CHIP_OUTLINE) + CHIP_SLACK)
+		local tight = words + grow + 2 * (CHIP_PAD_TIGHT + CHIP_OUTLINE) + CHIP_SLACK
+		if tight > room and LiveFlags.isOn(Comfort.TEXT_SIZE_FLAG) then
+			return room -- (textSizeFit) held to its room: the words shrink to fit instead (Kit.rarityChip)
+		end
+		return math.max(room, tight)
 	end
 	return full
+end
+
+-- Whether a rarity pill held to `room` must shrink its words (textSizeFit): even its tight width is wider than room.
+local function chipSqueezed(rarity: string, room: number?): boolean
+	if room == nil or not LiveFlags.isOn(Comfort.TEXT_SIZE_FLAG) then
+		return false
+	end
+	local words =
+		math.ceil(TextService:GetTextSize(rarity, CHIP_TEXT, Kit.FONT, Vector2.new(10000, 1000)).X)
+	return words + Kit.textGrow(CHIP_TEXT) + 2 * (CHIP_PAD_TIGHT + CHIP_OUTLINE) + CHIP_SLACK > room
 end
 
 -- A rarity pill ("Uncommon" on green), sized by Kit.chipWidth to fit `room` design px when given.
@@ -193,7 +227,8 @@ function Kit.rarityChip(
 	local fit = LiveFlags.isOn(Kit.CHIP_FIT_FLAG)
 	c.Size = UDim2.fromOffset(
 		Kit.chipWidth(rarity, room),
-		if fit then math.max(height, CHIP_TEXT + CHIP_FIT_TALL) else height
+		(if fit then math.max(height, CHIP_TEXT + CHIP_FIT_TALL) else height)
+			+ Kit.textGrow(CHIP_TEXT)
 	)
 	Kit.corner(c, UDim.new(0.5, 0))
 	Kit.stroke(c, 2)
@@ -205,6 +240,13 @@ function Kit.rarityChip(
 	label.Size = UDim2.fromScale(1, 1)
 	label.TextSize = CHIP_TEXT
 	label.Text = rarity
+	if chipSqueezed(rarity, room) then
+		-- (textSizeFit, issue 2982) a pill held to its room: the words shrink inside its ends instead of the pill
+		-- running past the room (a bigger Roblox text size grew "Uncommon" past a Queue card's edge)
+		local inside = 2 * (CHIP_PAD_TIGHT + CHIP_OUTLINE) + Kit.textGrow(CHIP_TEXT)
+		label.Size = UDim2.new(1, -inside, 1, -2 * CHIP_OUTLINE)
+		Kit.shrinkToFit(label, CHIP_TEXT)
+	end
 	if fit then
 		local outline = label:FindFirstChildOfClass("UIStroke") :: UIStroke?
 		if outline then

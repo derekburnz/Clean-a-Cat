@@ -115,10 +115,14 @@ end
 
 -- The count pill's size in design px for the band (wide enough for the words and their outline with room each side,
 -- the UI gate's pillfit; with textInk the words on this pale pill get a thicker outline and the pill grows by it).
+local TEXT_SIZE_FLAG = "textSizeFit" -- Comfort.TEXT_SIZE_FLAG
+
 local function pillSize(says: string, s: Sizes): (number, number, number)
 	local size = math.min(s.text, s.cardBand - 10)
-	local extra = math.max(0, TextInk.edge(size, 3) - 3)
-	return math.ceil(#says * size * 0.62) + 24 + 2 * extra, size + 6 + 2 * extra, size
+	-- (textSizeFit, issue 2982) measured at the size the words draw: the text floor and the player's text size
+	local drawn = Kit.drawnSize(size)
+	local extra = math.max(0, TextInk.edge(drawn, 3) - 3)
+	return math.ceil(#says * drawn * 0.62) + 24 + 2 * extra, drawn + 6 + 2 * extra, size
 end
 
 local window: Window.Window? = nil
@@ -253,7 +257,11 @@ local function drawCard(
 	local pill = box("Count", band)
 	pill.AnchorPoint = Vector2.new(1, 0.5)
 	pill.Position = UDim2.new(1, -6, 0.5, 0)
-	pill.Size = UDim2.fromOffset(pillW, math.min(pillH, s.cardBand - 2))
+	-- (textSizeFit) its edge stays inside the band, off the list's top edge, when bigger words want a taller pill
+	pill.Size = UDim2.fromOffset(
+		pillW,
+		math.min(pillH, s.cardBand - (if LiveFlags.isOn(TEXT_SIZE_FLAG) then 6 else 2))
+	)
 	pill.BackgroundTransparency = 0
 	pill.BackgroundColor3 = if held then Kit.GOLD else Kit.LINE
 	pill.ZIndex = 3
@@ -398,6 +406,12 @@ function CrateShelf.refresh()
 		s.cardBand, s.does, s.tile, s.gap, s.bar = 28, 19, 29, 3, 6
 	end
 	s.button = math.max(s.button, math.ceil(MIN_TAP / scale))
+	if LiveFlags.isOn(TEXT_SIZE_FLAG) then
+		-- (textSizeFit, issue 2982) the band grows with the player's Roblox text size: room for the count pill's bigger
+		-- words and their outline, its edge clear of the list's top
+		local _, pillH = pillSize("x00", s)
+		s.cardBand = math.max(s.cardBand, pillH + 6)
+	end
 	local side = EDGE + (if LiveFlags.isOn(MoreBelowRules.FLAG) then SIDE_ROOM else 0) -- design px at each side
 	local camera = Workspace.CurrentCamera
 	-- the layer's width, not the camera's: a notch phone held sideways keeps its sides out of the safe area

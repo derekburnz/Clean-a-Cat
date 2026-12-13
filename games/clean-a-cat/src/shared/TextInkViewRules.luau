@@ -18,6 +18,13 @@
 --   TextInkViewRules.size(textSize, scaled, boundsY, scale)
 --                                                 how tall words are drawn, in design px: TextSize, or for TextScaled
 --                                                 words their drawn height (TextBounds, in screen px) over the UIScale
+--   TextInkViewRules.drawn(textSize, textScale, min, max)
+--                                                 how tall fixed-size words are drawn, in design px, with the switch
+--                                                 textSizeFit (issues 2980, 2982): TextSize grown by the player's own
+--                                                 Roblox text size (Comfort.textScale), then held between a
+--                                                 UITextSizeConstraint's MinTextSize and MaxTextSize (Kit.minText's
+--                                                 floor of 19 draws a caption of TextSize 15 at 19: its outline was
+--                                                 0.2 of 15, letter holes open on TV and laptop captions)
 --   TextInkViewRules.closes(thickness, size)      whether an outline closes every hole at that size (the UI gate)
 --   TextInkViewRules.luminance(r, g, b)           a colour's light (0 to 1, sRGB channels 0 to 1), as the UI gate reads it
 --   TextInkViewRules.hidesHoles(words, box)       whether a box's colour (luminance) is so near the words' that their
@@ -93,6 +100,22 @@ function TextInkViewRules.size(
 		return boundsY / math.max(scale or 1, 0.01)
 	end
 	return textSize
+end
+
+function TextInkViewRules.drawn(
+	textSize: number,
+	textScale: number?,
+	min: number?,
+	max: number?
+): number
+	local size = textSize * math.max(textScale or 1, 0.01)
+	if max ~= nil and max > 0 then
+		size = math.min(size, math.max(max, min or 0))
+	end
+	if min ~= nil then
+		size = math.max(size, min)
+	end
+	return size
 end
 
 -- `slack` design px under the rule still counts (TextScaled words are measured, so a rounding apart is the same).
