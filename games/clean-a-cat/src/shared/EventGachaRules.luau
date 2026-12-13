@@ -185,7 +185,12 @@ end
 
 -- One roll. `random()` returns a number in [0, 1). Changes `state` (rolls, pity, shards) and `owned` (adds a new id),
 -- and returns what came out. `epic` as in rarityOf.
-function EventGachaRules.rollOne(state: State, owned: { string }, random: () -> number, epic: boolean?): Result
+function EventGachaRules.rollOne(
+	state: State,
+	owned: { string },
+	random: () -> number,
+	epic: boolean?
+): Result
 	local on = if epic ~= nil then epic else LiveFlags.isOn(EventGachaRules.JINGLE_FLAG)
 	local sure = state.pity + 1 >= EventGachaRules.PITY
 	local id: string

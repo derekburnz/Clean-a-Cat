@@ -90,35 +90,38 @@ return function()
 			expect(#owned).to.equal(1)
 		end)
 
-		it("rolls Jingle as an Epic with jingleEpic on, odds and roll agreeing (issue 2970)", function()
-			expect(table.find(LiveFlags.KEYS, EventGachaRules.JINGLE_FLAG)).to.be.ok()
-			expect(LiveFlags.OFF_BY_DEFAULT[EventGachaRules.JINGLE_FLAG]).to.equal(true)
-			expect(EventGachaRules.rarityOf("Jingle", false)).to.equal("Legendary")
-			expect(EventGachaRules.rarityOf("Jingle", true)).to.equal("Epic")
-			expect(EventGachaRules.rarityOf("LitTree", true)).to.equal("Epic")
-			local total = 0
-			for _, entry in EventGachaRules.odds(true) do
-				total += entry.percent
-				if entry.id == "Jingle" then
-					expect(entry.rarity).to.equal("Epic")
-					expect(entry.percent).to.equal(5)
-				elseif entry.id == "GingerbreadCounter" then
-					expect(entry.rarity).to.equal("Legendary")
-					expect(entry.percent).to.equal(5)
+		it(
+			"rolls Jingle as an Epic with jingleEpic on, odds and roll agreeing (issue 2970)",
+			function()
+				expect(table.find(LiveFlags.KEYS, EventGachaRules.JINGLE_FLAG)).to.be.ok()
+				expect(LiveFlags.OFF_BY_DEFAULT[EventGachaRules.JINGLE_FLAG]).to.equal(true)
+				expect(EventGachaRules.rarityOf("Jingle", false)).to.equal("Legendary")
+				expect(EventGachaRules.rarityOf("Jingle", true)).to.equal("Epic")
+				expect(EventGachaRules.rarityOf("LitTree", true)).to.equal("Epic")
+				local total = 0
+				for _, entry in EventGachaRules.odds(true) do
+					total += entry.percent
+					if entry.id == "Jingle" then
+						expect(entry.rarity).to.equal("Epic")
+						expect(entry.percent).to.equal(5)
+					elseif entry.id == "GingerbreadCounter" then
+						expect(entry.rarity).to.equal("Legendary")
+						expect(entry.percent).to.equal(5)
+					end
 				end
+				expect(math.abs(total - 100) < 1e-9).to.equal(true)
+				local state = EventGachaRules.clean({ pity = EventGachaRules.PITY - 1 })
+				local sure = EventGachaRules.rollOne(state, {}, seq({ 0.5 }), true)
+				expect(sure.id).to.equal("GingerbreadCounter")
+				local dupe = EventGachaRules.clean(nil)
+				-- Epic covers 75 to 95; Jingle is the fourth Epic, 90 to 95
+				local jingle = EventGachaRules.rollOne(dupe, { "Jingle" }, seq({ 0.92 }), true)
+				expect(jingle.id).to.equal("Jingle")
+				expect(jingle.rarity).to.equal("Epic")
+				expect(jingle.shards).to.equal(EventGachaRules.SHARDS.Epic)
+				expect(dupe.pity).to.equal(1)
 			end
-			expect(math.abs(total - 100) < 1e-9).to.equal(true)
-			local state = EventGachaRules.clean({ pity = EventGachaRules.PITY - 1 })
-			local sure = EventGachaRules.rollOne(state, {}, seq({ 0.5 }), true)
-			expect(sure.id).to.equal("GingerbreadCounter")
-			local dupe = EventGachaRules.clean(nil)
-			-- Epic covers 75 to 95; Jingle is the fourth Epic, 90 to 95
-			local jingle = EventGachaRules.rollOne(dupe, { "Jingle" }, seq({ 0.92 }), true)
-			expect(jingle.id).to.equal("Jingle")
-			expect(jingle.rarity).to.equal("Epic")
-			expect(jingle.shards).to.equal(EventGachaRules.SHARDS.Epic)
-			expect(dupe.pity).to.equal(1)
-		end)
+		)
 
 		it("turns a new item that could not be given into its shards", function()
 			local state = EventGachaRules.clean(nil)
