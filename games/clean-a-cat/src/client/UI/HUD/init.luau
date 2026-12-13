@@ -90,6 +90,7 @@ local FONT = Kit.FONT
 local WHITE = Kit.WHITE
 local GOLD_TEXT = Kit.GOLD_TEXT
 local EDGE = 22 -- design pixels from the root's edge (the screens' right margin)
+local AWAY_GAP = 6 -- design px between the away line and the goal card under it (awayLineClear, issue 3071)
 local FRIEND_TEXT = 19 -- design px: the friend chip under the coins (issue 520)
 -- With hudTidy (issue 738, Derek: the coins looked like they hover) the coins sit on a solid cream pill.
 local TIDY_FLAG = "hudTidy"
@@ -470,6 +471,13 @@ local function redraw()
 			8 - lift + (s.coinIcon + 8 + (if pill then PILL_PAD.Y * 2 + 4 else 0)) * scale
 		)
 	end
+	-- (awayLineClear, issue 3071) the goal card starts under the "+N while away" line while it shows
+	local awayBottom: number? = nil
+	if awayLine ~= nil and p.friends.Visible then
+		local chipHigh = math.max((FRIEND_TEXT + 14) * scale, p.friendChip.AbsoluteSize.Y)
+		awayBottom = p.friends.Position.Y.Offset + chipHigh + AWAY_GAP * scale
+	end
+	QuestTracker.setBelow(awayBottom)
 
 	local shown = shownSteps()
 	local current = if planWait then nil else stepIndex(stage, shown)

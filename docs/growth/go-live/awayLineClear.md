@@ -1,0 +1,1 @@
+- `awayLineClear` (issue 3071): needs `awayCoins` and the goal card (`questTracker` or `guideQuest`). Client only. On join the goal card steps down below the "+N while away" line for its ten seconds, then goes back. Live once the line reads whole under the coins on a phone on dev.
