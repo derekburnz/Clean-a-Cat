@@ -1710,121 +1710,6 @@
    },
    "children": [
     {
-     "name": "CleanACat_Area_SpaCounterWall_PickupMat",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         21.9,
-         3.335,
-         1.1
-        ],
-        "orientation": [
-         [
-          1.0,
-          0.0,
-          0.0
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          1.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       1.9,
-       0.09,
-       1.7
-      ],
-      "Color": [
-       0.9647,
-       0.8745,
-       0.6275
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth",
-      "PivotOffset": {
-       "CFrame": {
-        "position": [
-         -21.9,
-         -3.335,
-         -1.1
-        ],
-        "orientation": [
-         [
-          1.0,
-          0.0,
-          0.0
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          1.0
-         ]
-        ]
-       }
-      }
-     },
-     "attributes": {
-      "Rojo_Id": "CleanACat_Area_SpaCounterWall/3"
-     }
-    }
-   ],
-   "properties": {
-    "WorldPivotData": {
-     "OptionalCFrame": {
-      "position": [
-       0.0,
-       0.0,
-       0.0
-      ],
-      "orientation": [
-       [
-        1.0,
-        0.0,
-        0.0
-       ],
-       [
-        0.0,
-        1.0,
-        0.0
-       ],
-       [
-        0.0,
-        0.0,
-        1.0
-       ]
-      ]
-     }
-    }
-   },
-   "name": "CleanACat_Area_SpaCounterWall_PickupMat"
-  },
-  {
-   "className": "Model",
-   "attributes": {
-    "Rojo_Target_PrimaryPart": "CleanACat_Area_SpaCounterWall/4"
-   },
-   "children": [
-    {
      "name": "CleanACat_Area_SpaCounterWall_CounterPlace1",
      "className": "Part",
      "properties": {
@@ -1899,7 +1784,7 @@
       }
      },
      "attributes": {
-      "Rojo_Id": "CleanACat_Area_SpaCounterWall/4"
+      "Rojo_Id": "CleanACat_Area_SpaCounterWall/3"
      }
     },
     {
@@ -2279,7 +2164,7 @@
   {
    "className": "Model",
    "attributes": {
-    "Rojo_Target_PrimaryPart": "CleanACat_Area_SpaCounterWall/5"
+    "Rojo_Target_PrimaryPart": "CleanACat_Area_SpaCounterWall/4"
    },
    "children": [
     {
@@ -2358,7 +2243,7 @@
       }
      },
      "attributes": {
-      "Rojo_Id": "CleanACat_Area_SpaCounterWall/5"
+      "Rojo_Id": "CleanACat_Area_SpaCounterWall/4"
      }
     }
    ],
@@ -2395,7 +2280,7 @@
   {
    "className": "Model",
    "attributes": {
-    "Rojo_Target_PrimaryPart": "CleanACat_Area_SpaCounterWall/6"
+    "Rojo_Target_PrimaryPart": "CleanACat_Area_SpaCounterWall/5"
    },
    "children": [
     {
@@ -2473,7 +2358,7 @@
       }
      },
      "attributes": {
-      "Rojo_Id": "CleanACat_Area_SpaCounterWall/6"
+      "Rojo_Id": "CleanACat_Area_SpaCounterWall/5"
      }
     }
    ],
@@ -2510,7 +2395,7 @@
   {
    "className": "Model",
    "attributes": {
-    "Rojo_Target_PrimaryPart": "CleanACat_Area_SpaCounterWall/7"
+    "Rojo_Target_PrimaryPart": "CleanACat_Area_SpaCounterWall/6"
    },
    "children": [
     {
@@ -2588,7 +2473,7 @@
       }
      },
      "attributes": {
-      "Rojo_Id": "CleanACat_Area_SpaCounterWall/7"
+      "Rojo_Id": "CleanACat_Area_SpaCounterWall/6"
      }
     },
     {
@@ -2968,7 +2853,7 @@
   {
    "className": "Model",
    "attributes": {
-    "Rojo_Target_PrimaryPart": "CleanACat_Area_SpaCounterWall/8"
+    "Rojo_Target_PrimaryPart": "CleanACat_Area_SpaCounterWall/7"
    },
    "children": [
     {
@@ -3047,7 +2932,7 @@
       }
      },
      "attributes": {
-      "Rojo_Id": "CleanACat_Area_SpaCounterWall/8"
+      "Rojo_Id": "CleanACat_Area_SpaCounterWall/7"
      }
     }
    ],
@@ -3084,7 +2969,7 @@
   {
    "className": "Model",
    "attributes": {
-    "Rojo_Target_PrimaryPart": "CleanACat_Area_SpaCounterWall/9"
+    "Rojo_Target_PrimaryPart": "CleanACat_Area_SpaCounterWall/8"
    },
    "children": [
     {
@@ -3162,7 +3047,7 @@
       }
      },
      "attributes": {
-      "Rojo_Id": "CleanACat_Area_SpaCounterWall/9"
+      "Rojo_Id": "CleanACat_Area_SpaCounterWall/8"
      }
     }
    ],
@@ -3199,7 +3084,7 @@
   {
    "className": "Model",
    "attributes": {
-    "Rojo_Target_PrimaryPart": "CleanACat_Area_SpaCounterWall/10"
+    "Rojo_Target_PrimaryPart": "CleanACat_Area_SpaCounterWall/9"
    },
    "children": [
     {
@@ -3277,7 +3162,7 @@
       }
      },
      "attributes": {
-      "Rojo_Id": "CleanACat_Area_SpaCounterWall/10"
+      "Rojo_Id": "CleanACat_Area_SpaCounterWall/9"
      }
     },
     {
@@ -3657,7 +3542,7 @@
   {
    "className": "Model",
    "attributes": {
-    "Rojo_Target_PrimaryPart": "CleanACat_Area_SpaCounterWall/11"
+    "Rojo_Target_PrimaryPart": "CleanACat_Area_SpaCounterWall/10"
    },
    "children": [
     {
@@ -3736,7 +3621,7 @@
       }
      },
      "attributes": {
-      "Rojo_Id": "CleanACat_Area_SpaCounterWall/11"
+      "Rojo_Id": "CleanACat_Area_SpaCounterWall/10"
      }
     }
    ],
@@ -3773,7 +3658,7 @@
   {
    "className": "Model",
    "attributes": {
-    "Rojo_Target_PrimaryPart": "CleanACat_Area_SpaCounterWall/12"
+    "Rojo_Target_PrimaryPart": "CleanACat_Area_SpaCounterWall/11"
    },
    "children": [
     {
@@ -3851,7 +3736,7 @@
       }
      },
      "attributes": {
-      "Rojo_Id": "CleanACat_Area_SpaCounterWall/12"
+      "Rojo_Id": "CleanACat_Area_SpaCounterWall/11"
      }
     }
    ],
@@ -3888,7 +3773,7 @@
   {
    "className": "Model",
    "attributes": {
-    "Rojo_Target_PrimaryPart": "CleanACat_Area_SpaCounterWall/13"
+    "Rojo_Target_PrimaryPart": "CleanACat_Area_SpaCounterWall/12"
    },
    "children": [
     {
@@ -3966,7 +3851,7 @@
       }
      },
      "attributes": {
-      "Rojo_Id": "CleanACat_Area_SpaCounterWall/13"
+      "Rojo_Id": "CleanACat_Area_SpaCounterWall/12"
      }
     },
     {
@@ -4346,7 +4231,7 @@
   {
    "className": "Model",
    "attributes": {
-    "Rojo_Target_PrimaryPart": "CleanACat_Area_SpaCounterWall/14"
+    "Rojo_Target_PrimaryPart": "CleanACat_Area_SpaCounterWall/13"
    },
    "children": [
     {
@@ -4425,7 +4310,7 @@
       }
      },
      "attributes": {
-      "Rojo_Id": "CleanACat_Area_SpaCounterWall/14"
+      "Rojo_Id": "CleanACat_Area_SpaCounterWall/13"
      }
     }
    ],
@@ -4462,7 +4347,7 @@
   {
    "className": "Model",
    "attributes": {
-    "Rojo_Target_PrimaryPart": "CleanACat_Area_SpaCounterWall/15"
+    "Rojo_Target_PrimaryPart": "CleanACat_Area_SpaCounterWall/14"
    },
    "children": [
     {
@@ -4540,7 +4425,7 @@
       }
      },
      "attributes": {
-      "Rojo_Id": "CleanACat_Area_SpaCounterWall/15"
+      "Rojo_Id": "CleanACat_Area_SpaCounterWall/14"
      }
     }
    ],
@@ -4577,7 +4462,7 @@
   {
    "className": "Model",
    "attributes": {
-    "Rojo_Target_PrimaryPart": "CleanACat_Area_SpaCounterWall/16"
+    "Rojo_Target_PrimaryPart": "CleanACat_Area_SpaCounterWall/15"
    },
    "children": [
     {
@@ -4655,7 +4540,7 @@
       }
      },
      "attributes": {
-      "Rojo_Id": "CleanACat_Area_SpaCounterWall/16"
+      "Rojo_Id": "CleanACat_Area_SpaCounterWall/15"
      }
     },
     {
@@ -5035,7 +4920,7 @@
   {
    "className": "Model",
    "attributes": {
-    "Rojo_Target_PrimaryPart": "CleanACat_Area_SpaCounterWall/17"
+    "Rojo_Target_PrimaryPart": "CleanACat_Area_SpaCounterWall/16"
    },
    "children": [
     {
@@ -5114,7 +4999,7 @@
       }
      },
      "attributes": {
-      "Rojo_Id": "CleanACat_Area_SpaCounterWall/17"
+      "Rojo_Id": "CleanACat_Area_SpaCounterWall/16"
      }
     }
    ],
@@ -5151,7 +5036,7 @@
   {
    "className": "Model",
    "attributes": {
-    "Rojo_Target_PrimaryPart": "CleanACat_Area_SpaCounterWall/18"
+    "Rojo_Target_PrimaryPart": "CleanACat_Area_SpaCounterWall/17"
    },
    "children": [
     {
@@ -5229,7 +5114,7 @@
       }
      },
      "attributes": {
-      "Rojo_Id": "CleanACat_Area_SpaCounterWall/18"
+      "Rojo_Id": "CleanACat_Area_SpaCounterWall/17"
      }
     }
    ],
@@ -5266,7 +5151,7 @@
   {
    "className": "Model",
    "attributes": {
-    "Rojo_Target_PrimaryPart": "CleanACat_Area_SpaCounterWall/19"
+    "Rojo_Target_PrimaryPart": "CleanACat_Area_SpaCounterWall/18"
    },
    "children": [
     {
@@ -5344,7 +5229,7 @@
       }
      },
      "attributes": {
-      "Rojo_Id": "CleanACat_Area_SpaCounterWall/19"
+      "Rojo_Id": "CleanACat_Area_SpaCounterWall/18"
      }
     },
     {
@@ -5724,7 +5609,7 @@
   {
    "className": "Model",
    "attributes": {
-    "Rojo_Target_PrimaryPart": "CleanACat_Area_SpaCounterWall/20"
+    "Rojo_Target_PrimaryPart": "CleanACat_Area_SpaCounterWall/19"
    },
    "children": [
     {
@@ -5803,7 +5688,7 @@
       }
      },
      "attributes": {
-      "Rojo_Id": "CleanACat_Area_SpaCounterWall/20"
+      "Rojo_Id": "CleanACat_Area_SpaCounterWall/19"
      }
     }
    ],
@@ -5840,7 +5725,7 @@
   {
    "className": "Model",
    "attributes": {
-    "Rojo_Target_PrimaryPart": "CleanACat_Area_SpaCounterWall/21"
+    "Rojo_Target_PrimaryPart": "CleanACat_Area_SpaCounterWall/20"
    },
    "children": [
     {
@@ -5918,7 +5803,7 @@
       }
      },
      "attributes": {
-      "Rojo_Id": "CleanACat_Area_SpaCounterWall/21"
+      "Rojo_Id": "CleanACat_Area_SpaCounterWall/20"
      }
     }
    ],

@@ -694,6 +694,9 @@ local function redraw()
 		daysW = math.ceil(s.headText * 4)
 	end
 	p.level.Size = UDim2.fromOffset(levelW, s.head)
+	-- (textSizeFit, issue 3056) "Level 3" and "23 days" inside their boxes with bigger player text
+	p.level.TextSize = Kit.fitWide(p.level.Text, s.headText, levelW)
+	p.days.TextSize = Kit.fitWide(p.days.Text, s.headText - 2, daysW)
 	p.days.Size = UDim2.fromOffset(daysW, s.head)
 	local taken = if inScene then 0 else levelW + (s.head - 8) + daysW + 3 * s.gap
 	if not short then
@@ -737,13 +740,16 @@ local function redraw()
 	end
 	p.pageRoom.Visible = held > 0
 	p.pageRoom.Size = UDim2.fromOffset(held, 1)
-	p.bar.Size = UDim2.fromOffset(math.max(inner - taken, FIT_BAR_MIN), s.head - 12)
+	local barW = math.max(inner - taken, FIT_BAR_MIN)
+	p.bar.Size = UDim2.fromOffset(barW, s.head - 12)
 	p.fill.Size = UDim2.fromScale(CatPassViewRules.fill(now), 1)
 	p.fill.Visible = CatPassViewRules.fill(now) > 0
-	p.points.TextSize = s.headText - 4
 	p.points.Text = if inScene
 		then CatPassViewRules.toNext(now) -- (christmasEvent) the short bar keeps the plain digits
 		else CatPassViewRules.pointsText(now)
+	-- (textSizeFit, issue 3056) "40 / 100" grows with the player's text size only as far as the bar's round ends hold
+	-- it: Largest text on a small phone ran it past them
+	p.points.TextSize = Kit.fitWide(p.points.Text, s.headText - 4, barW - (s.head - 12) - 4)
 	local big = if festive then CatPassViewRules.nextBig(now, LiveFlags.isOn) else nil
 	CatPassXmas.apply(p.xmas, festive, {
 		scene = if inScene then s.scene else 0,

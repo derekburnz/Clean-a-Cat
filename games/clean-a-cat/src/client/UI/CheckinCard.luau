@@ -241,6 +241,12 @@ local function drawTile(
 		n.BackgroundTransparency = 0
 		n.BackgroundColor3 = if tile.today then NOW_EDGE else NEXT_FILL
 		n.Size = UDim2.new(0.86, 0, 0, s.n + 6)
+		if Kit.textGrow(s.n) > 0 then
+			-- (textSizeFit, issue 3056) bigger player text: the pill takes the tile's whole width and its words
+			-- grow only as far as its round ends hold them ("Today" ran past them at Largest on a small phone)
+			n.Size = UDim2.new(1, 0, 0, s.n + 6)
+			n.TextSize = Kit.fitWide("Today", s.n, width - 8 - (s.n + 6) - 4) -- one size for both tags
+		end
 		Kit.corner(n, UDim.new(0.5, 0))
 	elseif clear and tile.got then
 		n.TextTransparency = 0.45
@@ -418,7 +424,8 @@ local function redraw()
 	p.foot.Size = UDim2.new(1, 0, 0, claimH)
 	p.claim.Visible = claimText ~= nil
 	p.claim.Text = claimText or ""
-	p.claim.TextSize = s.claimText
+	-- (textSizeFit, issue 3056) the words stay inside the button with bigger player text
+	p.claim.TextSize = Kit.fitWide(p.claim.Text, s.claimText, s.claimW - 24)
 	p.claim.Size = UDim2.fromOffset(s.claimW, claimH)
 	p.note.TextSize = s.note
 	p.note.Size = UDim2.new(1, if claimText then -(s.claimW + 16) else 0, 1, 0)

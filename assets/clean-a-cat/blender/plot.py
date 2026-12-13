@@ -316,12 +316,6 @@ def sign_spots():
     return (place_x(2), y), (pickup_x(), y)
 
 
-def _pickup_mat(b):
-    """The pickup place's mat (#1890), its own part `_PickupMat` so the game can tint it: butter where the places'
-    mats are cream."""
-    b.box_base((pickup_x(), CAT_Y + LOBBY, FLOOR + WINDOW_SEAT - 0.01), MAT, "pastel_butter", bevel=False)
-
-
 def _counter_decor(b):
     """The counter's bubblegum front panel inside the room and a desk bell at its far end. Walk-through. On the
     walk-in plot the panels are in the counter's pieces and the bell stands at the door end, which always stands."""
@@ -1220,8 +1214,7 @@ def build_plot(mat):
         parts += [("_Counter", _counter), ("_Counter_Decor", _counter_decor), ("_Counter_Barrier", _counter_barrier)]
     if COUNTER:
         parts += [("_CounterMat%d" % i, _counter_mat(i)) for i in range(1, PLACES + 1)]
-    if LOBBY:
-        parts += [("_PickupMat", _pickup_mat)]
+    # no `_PickupMat` (issue 3072): no cat sits at the pickup place, so Derek read the butter pad as an empty seat
     objs = []
     for suffix, fn in parts:
         b = Builder()
