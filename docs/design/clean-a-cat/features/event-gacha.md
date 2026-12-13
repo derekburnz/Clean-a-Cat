@@ -14,7 +14,17 @@ Every item is one of the 11 Winter Bells items in `ChristmasRules.ITEMS`. None h
 | Epic | ElfHat, SnowflakeCollar, LitTree | 20% | 6.6667% |
 | Legendary | GingerbreadCounter, Jingle (pet) | 5% | 2.5% |
 
-Adds up to 100%. The odds are the same for a bells roll and a Robux roll: there is one roll function and the payment never reaches it.
+Adds up to 100%.
+
+With the switch `jingleEpic` on (issue 2970), Jingle rolls as an Epic, the rarity it has everywhere else (its pet card, its perk, `CrateRules.GIFT_PETS`), so the odds page never calls it Legendary and then hands over an Epic pet. Its perk stays an Epic pet's: making it a Legendary pet instead would give a stronger pet out of a roll Robux can buy.
+
+| Rarity (jingleEpic on) | Items | Rarity chance | Each item |
+|---|---|---|---|
+| Rare | SantaHat, KnitScarf, Wreath, StringLights, ReindeerAntlers, SnowyRoof | 75% | 12.5% |
+| Epic | ElfHat, SnowflakeCollar, LitTree, Jingle (pet) | 20% | 5% |
+| Legendary | GingerbreadCounter | 5% | 5% |
+
+The pity then always gives the Gingerbread counter (shards when owned), a duplicate Jingle gives Epic shards (25), and Jingle's featured price stays 300 shards. Jingle's own chance goes from 2.5% to 5%, so nobody is worse off. The odds are the same for a bells roll and a Robux roll: there is one roll function and the payment never reaches it.
 
 ## Prices
 
