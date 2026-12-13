@@ -23,15 +23,18 @@ return function()
 			expect(EventFunnelRules.due(logged, "nope")).to.deepEqual({})
 		end)
 
-		it("counts the first and third bells buys as steps, and stops counting after three", function()
-			local logged: { [string]: boolean } = {}
-			expect(EventFunnelRules.countBuy(logged)).to.equal("first_bell_buy")
-			expect(EventFunnelRules.countBuy(logged)).to.equal(nil)
-			expect(EventFunnelRules.countBuy(logged)).to.equal("third_bell_buy")
-			expect(EventFunnelRules.countBuy(logged)).to.equal(nil)
-			expect(logged[EventFunnelRules.buyKey(3)]).to.equal(true)
-			expect(logged[EventFunnelRules.buyKey(4)]).to.equal(nil)
-		end)
+		it(
+			"counts the first and third bells buys as steps, and stops counting after three",
+			function()
+				local logged: { [string]: boolean } = {}
+				expect(EventFunnelRules.countBuy(logged)).to.equal("first_bell_buy")
+				expect(EventFunnelRules.countBuy(logged)).to.equal(nil)
+				expect(EventFunnelRules.countBuy(logged)).to.equal("third_bell_buy")
+				expect(EventFunnelRules.countBuy(logged)).to.equal(nil)
+				expect(logged[EventFunnelRules.buyKey(3)]).to.equal(true)
+				expect(logged[EventFunnelRules.buyKey(4)]).to.equal(nil)
+			end
+		)
 
 		it("keys its marks apart from the steps", function()
 			expect(EventFunnelRules.key(1)).to.equal("event_v1:1")

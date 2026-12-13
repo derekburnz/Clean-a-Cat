@@ -20,7 +20,8 @@ local Telemetry = require(script.Parent:WaitForChild("Telemetry"))
 local EventFunnelService = {}
 
 local function running(): boolean
-	return LiveFlags.isOn(EventFunnelRules.FLAG) and Workspace:GetAttribute(ChristmasRules.ON_ATTRIBUTE) == true
+	return LiveFlags.isOn(EventFunnelRules.FLAG)
+		and Workspace:GetAttribute(ChristmasRules.ON_ATTRIBUTE) == true
 end
 
 -- `name` and every step before it the save has not logged yet, in order.
