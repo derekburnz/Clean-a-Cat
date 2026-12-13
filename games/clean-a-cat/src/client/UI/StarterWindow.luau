@@ -437,7 +437,10 @@ local function redraw()
 		p,
 		s,
 		inner,
-		if total == nil then "" elseif plain then StarterViewRules.worthText(total) else `{total} Robux`,
+		if total == nil
+			then ""
+			elseif plain then StarterViewRules.worthText(total)
+			else `{total} Robux`,
 		p.saveLabel.Text
 	)
 
