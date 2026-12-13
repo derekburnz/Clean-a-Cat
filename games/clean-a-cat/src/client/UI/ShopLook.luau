@@ -208,6 +208,30 @@ local function saleWords(entry: StoreTabRules.Entry): string
 	return SaleRules.offWords(entry.was, entry.price) or SaleRules.LABEL
 end
 
+-- (saleEnds, issue 3062) the sale's end as a plain date on a calm cream chip at the picture's foot: no countdown, no
+-- red, no pulse, so it informs and never hurries.
+local function endsChip(pic: Instance, says: string, size: number)
+	local chip = frame("Ends", pic)
+	chip.AnchorPoint = Vector2.new(0, 1)
+	chip.Position = UDim2.new(0, -8, 1, 8)
+	chip.AutomaticSize = Enum.AutomaticSize.X
+	chip.Size = UDim2.fromOffset(0, size + 8)
+	chip.BackgroundTransparency = 0
+	chip.BackgroundColor3 = CARD_FILL
+	chip.ZIndex = 3
+	Kit.corner(chip, UDim.new(0, 8))
+	local edge = Kit.stroke(chip, 2)
+	edge.Color = CARD_EDGE
+	edge.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	pad(chip, 6, 0)
+	local label = words("Text", chip, size)
+	label.AutomaticSize = Enum.AutomaticSize.X
+	label.Size = UDim2.fromScale(0, 1)
+	label.TextColor3 = TAG_INK
+	label.ZIndex = 3
+	label.Text = says
+end
+
 -- The tag under a card's name: on the launch sale a red "80% off" that pulses (a small card's picture is too small to
 -- carry it), else the gold tag with a real number ("+100% coins"), or nil.
 local function tag(
@@ -423,6 +447,9 @@ local function hero(entry: StoreTabRules.Entry, page: Instance, ctx: Ctx, s: Siz
 	local picSide = s.heroH - 2 * inset
 	local pic = tile(entry, c, picSide, s.tag, true)
 	pic.Position = UDim2.fromOffset(inset, inset)
+	if entry.was and not entry.owned and not entry.locked and SaleRules.endsWords(ctx.isOn) then
+		endsChip(pic, SaleRules.ENDS_SHORT, s.tag - 2)
+	end
 	if entry.kind == "pass" then
 		ctx.info(entry, pic)
 	end
@@ -583,6 +610,21 @@ local function cardGrid(page: ScrollingFrame, ctx: Ctx, s: Sizes, width: number)
 	if #ctx.entries == 0 then
 		empty(page, s)
 		return
+	end
+	-- (saleEnds, issue 3062) one plain line over a tab with sale cards: the date the struck prices end
+	local ends = SaleRules.endsWords(ctx.isOn)
+	if ends then
+		for _, entry in ctx.entries do
+			if entry.was and not entry.owned and not entry.locked then
+				local line = words("SaleEnds", page, s.tag)
+				line.LayoutOrder = 0
+				line.FontFace = Kit.BODY_FACE
+				line.TextColor3 = Kit.INK_SOFT
+				line.Size = UDim2.new(1, 0, 0, s.tag + 6)
+				line.Text = ends
+				break
+			end
+		end
 	end
 	local perRow = StoreTabRules.perRow(ctx.short)
 	local cellW = math.floor((width - 14 - (perRow - 1) * s.gap) / perRow)
