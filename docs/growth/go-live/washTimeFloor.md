@@ -1,0 +1,1 @@
+- `washTimeFloor` (issue 3009): needs fiveStars or heartBar (it changes only their grade). Live once Derek has washed a few cats fast on dev and still got the stars he earned.
