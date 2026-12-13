@@ -47,6 +47,7 @@ local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -102,6 +103,7 @@ local CAMERA_SPOT = CFrame.new(-4.5, 1.6, -1)
 local WORDS = 20 -- design px: the words' text
 local WORDS_DROP = 84 -- design px from a tapped spot to its words
 local WORDS_MARGIN = 10 -- design px kept to the screen's edges
+local CONTROLS_GAP = 8 -- (hintClearControls) design px the words keep from a touch control
 local EDGE = 4 -- design px (hintOnCat, issue 2385) the whole finger keeps from the safe area's edges
 -- (switch hintAim, issue 2597, Derek 2026-12-09: "the brush the fur tutorial is just at the very edge of the cats head
 -- and looks not right") with hintOnCat, the steps that work his whole coat (ShowHowRules.CENTRED: the brush, the
@@ -286,6 +288,43 @@ local function fingerReach(scale: number, motion: string): Reach
 		top = math.max(ring / 2, out, if handOn then 0 else side / 2) + edge,
 		bottom = math.max(below, ring / 2) + edge,
 	}
+end
+
+-- (hintClearControls, issue 3005) the phone's thumbstick and jump button in the layer's own px: read from Roblox's
+-- TouchGui where it shows, estimated (ShowHowRules.touchZones) on a touch screen where it cannot be read, none when the
+-- controls are hidden or the screen has no touch
+local function controlZones(p: Parts): { ShowHowRules.Zone }
+	local origin = p.layer.AbsolutePosition
+	local playerGui = p.layer.Parent
+	local touch = if playerGui then playerGui:FindFirstChild("TouchGui") else nil
+	if touch and touch:IsA("ScreenGui") then
+		if not touch.Enabled then
+			return {}
+		end
+		local zones: { ShowHowRules.Zone } = {}
+		local frame = touch:FindFirstChild("TouchControlFrame")
+		for _, name in { "JumpButton", "ThumbstickFrame", "DynamicThumbstickFrame" } do
+			local piece = if frame then frame:FindFirstChild(name) else nil
+			if piece and piece:IsA("GuiObject") and piece.Visible then
+				local at = piece.AbsolutePosition - origin
+				table.insert(zones, { min = at, max = at + piece.AbsoluteSize })
+			end
+		end
+		return zones
+	end
+	local camera = Workspace.CurrentCamera
+	if not UserInputService.TouchEnabled or camera == nil then
+		return {}
+	end
+	-- TouchGui sits under Roblox's top bar (Studio's iPhone 14 at 749 x 388: the jump button's top at 240 px, 90 px up
+	-- from the 330 px under the bar), so the estimate is made for that area, in the AbsolutePosition space
+	local area = camera.ViewportSize - Vector2.new(0, GuiService:GetGuiInset().Y)
+	local zones = ShowHowRules.touchZones(area)
+	for _, zone in zones do
+		zone.min -= origin
+		zone.max -= origin
+	end
+	return zones
 end
 
 local function hide(p: Parts)
@@ -603,6 +642,16 @@ local function step(dt: number)
 			p.layer.AbsoluteSize,
 			WORDS_MARGIN * scale
 		)
+	if LiveFlags.isOn(ShowHowRules.CLEAR_CONTROLS_FLAG) then
+		where = ShowHowRules.clearOf(
+			where,
+			p.words.AbsoluteSize,
+			controlZones(p),
+			p.layer.AbsoluteSize,
+			WORDS_MARGIN * scale,
+			CONTROLS_GAP * scale
+		)
+	end
 	p.words.Position = UDim2.fromOffset(where.X, where.Y)
 	p.words.BackgroundTransparency = 1 - 0.92 * fade
 	p.wordsText.TextTransparency = 1 - fade

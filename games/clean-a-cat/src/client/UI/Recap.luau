@@ -30,6 +30,7 @@
 -- while it shows, so its button is never under them. The strip is unchanged.
 -- UI never fires remotes: the caller's onClose does (RecapController asks for the next cat).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TextService = game:GetService("TextService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -76,6 +77,13 @@ end
 Recap.FLAG = "recapCard"
 Recap.SIDE_FLAG = "recapSide"
 Recap.WALK_FLAG = "recapAfterWalk" -- the card waits for the cat's walk-out (issue 1175)
+-- (switch recapNextFit, issue 3002: in Studio on an iPhone 14 a customer's Next cat grew 510 px wide and ran off the
+-- card and the screen) Next cat beside the total gets a width measured from its words, not AutomaticSize: Studio grew
+-- the button around its full-size ink words (ButtonInk) as it did the Build tabs (issue 2836)
+Recap.NEXT_FIT_FLAG = "recapNextFit"
+local NEXT_PAD = 28 -- design px each side of Next cat's words (its UIPadding)
+local NEXT_SLACK = 1.2 -- a phone draws the words about 15% wider than TextService measures (issue 2483)
+local NEXT_FLOOR = 19 -- design px: Kit's text floor, the least the words draw at
 Recap.WALK_WAIT = 3 -- seconds at most
 -- True once the close-up wash camera slides the cat clear of the side card on a phone (Design-Agent); the UI gate
 -- sets it to check the phone layout.
@@ -821,6 +829,24 @@ local function redraw()
 	p.totalText.Text = total
 	p.total.Visible = not recap.mascot
 	p.next.TextSize = s.buttonText
+	if LiveFlags.isOn(Recap.NEXT_FIT_FLAG) and not (side and not short) then
+		-- (recapNextFit) beside the total: as wide as its words, never past the column's room left of the total
+		local function width(text: string, size: number): number
+			local measured = TextService:GetTextSize(
+				text,
+				math.max(size, NEXT_FLOOR),
+				Kit.FONT,
+				Vector2.new(4000, 200)
+			)
+			return math.ceil(measured.X * NEXT_SLACK)
+		end
+		local column = if side then s.width - 2 * s.pad else s.width - 2 * s.pad - s.who - BODY_GAP
+		local totalW = if recap.mascot then 0 else s.totalIcon + 8 + width(total, s.total) + 28 + 12
+		local want = width(p.next.Text, s.buttonText) + 2 * NEXT_PAD
+		p.next.AutomaticSize = Enum.AutomaticSize.None
+		p.next.Size =
+			UDim2.fromOffset(math.max(math.min(want, column - totalW - 6), 2 * NEXT_PAD), s.button)
+	end
 	placeClose(p.close)
 	lift(p)
 	tellShown()

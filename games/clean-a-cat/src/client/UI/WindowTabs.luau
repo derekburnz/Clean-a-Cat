@@ -136,6 +136,7 @@ local WORDS: { [string]: string } = {
 	CatPass = "CatPass",
 	Achievements = "Trophies",
 	PlayGiftLadder = "Gifts",
+	PlayGifts = "Gifts", -- (issue 3004) the window is registered as PlayGiftLadder.WINDOW, "PlayGifts"
 	Gift = "Free cat",
 	Checkin = "Daily",
 	Advent = "Advent",

@@ -1,0 +1,1 @@
+- `gamepadSafeBuy` (issue 3006): needs `gamepadNav`. With a gamepad, a window never selects a Robux buy first (the Starter pack's Get pack was the first pick, so a mashed A opened Roblox's prompt); the next button or the X is picked instead. Client only. Live with `gamepadNav`, or at once where that is already live.

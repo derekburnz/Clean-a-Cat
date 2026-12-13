@@ -32,7 +32,12 @@ export type Row = {
 	price: number?, -- coins at their pad, for one not hired; nil for a pass helper
 	pass: boolean, -- comes with a game pass (Lou)
 	hire: boolean, -- menuOnly: not hired and hired for coins, so the row has a Hire button
+	short: number?, -- (helperShort) coins still missing for the row's Hire or Level up; nil when it can be paid
 }
+
+-- (switch helperShort, issue 3003) Hire and Level up show the Build window's grey "can't afford" look while the
+-- player has fewer coins than the price, and a tap says how many coins are missing instead of asking the server
+HelperViewRules.SHORT_FLAG = "helperShort"
 
 -- The rows in WorkerRules.IDS order. `attribute(name)` reads a Player attribute; `names[id]` is a shown name.
 function HelperViewRules.rows(
@@ -69,6 +74,24 @@ function HelperViewRules.rows(
 		})
 	end
 	return out
+end
+
+-- (helperShort) Marks each row whose Hire or Level up costs more than `coins` with the coins still missing (short).
+function HelperViewRules.markShort(rows: { Row }, coins: number): { Row }
+	for _, row in rows do
+		local price: number? = if row.hired then row.nextCost elseif row.hire then row.price else nil
+		row.short = if price ~= nil and coins < price then price - math.max(coins, 0) else nil
+	end
+	return rows
+end
+
+-- (helperShort) The words a tap on a short row's button says: the same as the server's refusal.
+function HelperViewRules.shortText(row: Row): string?
+	local short = row.short
+	if short == nil then
+		return nil
+	end
+	return if row.hired then `{short} more coins` else `{short} more coins to hire {row.name}`
 end
 
 -- True once any helper is hired: the HUD's Helpers button waits for it.

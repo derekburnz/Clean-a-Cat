@@ -457,6 +457,7 @@ function StarterWindow.build(root: Instance): Frame
 	local buy = Window.button("Buy", "", buyRow, GREEN_TOP, GREEN_BOTTOM)
 	buy.LayoutOrder = 2
 	buy.AutomaticSize = Enum.AutomaticSize.X
+	buy:SetAttribute("RobuxBuy", true) -- (gamepadSafeBuy, issue 3006) never the gamepad's first pick
 	local buyPad = Instance.new("UIPadding")
 	buyPad.PaddingLeft, buyPad.PaddingRight = UDim.new(0, 30), UDim.new(0, 30)
 	buyPad.Parent = buy

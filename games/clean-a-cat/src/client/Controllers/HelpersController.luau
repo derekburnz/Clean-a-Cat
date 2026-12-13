@@ -14,6 +14,7 @@ local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local Passes = require(Shared:WaitForChild("Passes"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
 local StaffNameRules = require(Shared:WaitForChild("StaffNameRules"))
+local Wallet = require(Shared:WaitForChild("Wallet"))
 local WorkerRules = require(Shared:WaitForChild("WorkerRules"))
 
 local UI = require(script.Parent.Parent:WaitForChild("UI"))
@@ -21,6 +22,47 @@ local UI = require(script.Parent.Parent:WaitForChild("UI"))
 local HelpersController = {}
 
 local player = Players.LocalPlayer
+
+local shown: { HelperViewRules.Row } = {} -- the rows drawn last
+local shortKey = "" -- (helperShort) which rows were short when drawn: a coin change redraws only when this moves
+
+-- (helperShort, issue 3003) the player's coins, as the server mirrors them
+local function coins(): number
+	local raw = player:GetAttribute(Wallet.ATTRIBUTE)
+	return if type(raw) == "number" then raw else 0
+end
+
+local function keyOf(rows: { HelperViewRules.Row }): string
+	local parts: { string } = {}
+	for _, row in rows do
+		table.insert(parts, if row.short then row.id else "")
+	end
+	return table.concat(parts, ",")
+end
+
+-- the drawn row for `id`, or nil
+local function rowOf(id: string): HelperViewRules.Row?
+	for _, row in shown do
+		if row.id == id then
+			return row
+		end
+	end
+	return nil
+end
+
+-- (helperShort) true when the tap on `id`'s button was short of coins: the missing coins are said here, nothing is sent
+local function saidShort(id: string): boolean
+	if not LiveFlags.isOn(HelperViewRules.SHORT_FLAG) then
+		return false
+	end
+	local row = rowOf(id)
+	local text: string? = if row then HelperViewRules.shortText(row) else nil
+	if text == nil then
+		return false
+	end
+	UI.toast(text :: string, "warning", "Coins")
+	return true
+end
 
 local function on(): boolean
 	return LiveFlags.isOn(HelperViewRules.FLAG) and LiveFlags.isOn(WorkerRules.FLAG)
@@ -49,7 +91,12 @@ local function refresh()
 	-- Lou's row points to the Shop only while his card shows there: the shop is on and his real price is known
 	local price = ReplicatedStorage:GetAttribute(Passes.PRICE_PREFIX .. "Lou")
 	local shop = LiveFlags.isOn(Passes.FLAG) and type(price) == "number" and price > 0
-	UI.setHelpers(HelperViewRules.rows(attribute, names, LiveFlags.isOn), renaming, shop)
+	local rows = HelperViewRules.rows(attribute, names, LiveFlags.isOn)
+	if LiveFlags.isOn(HelperViewRules.SHORT_FLAG) then
+		HelperViewRules.markShort(rows, coins())
+	end
+	shown, shortKey = rows, keyOf(rows)
+	UI.setHelpers(rows, renaming, shop)
 end
 
 function HelpersController.Init(_controllers: { [string]: any }) end
@@ -64,12 +111,12 @@ function HelpersController.Start()
 	end)
 	UI.onHelperHire(function(id: string)
 		-- the same remote as the hire pad; the server checks the coins and the switch (issue 1033)
-		if on() and not hired(id) then
+		if on() and not hired(id) and not saidShort(id) then
 			Remotes.event("RequestHireWorker"):FireServer(id)
 		end
 	end)
 	UI.onHelperLevel(function(id: string)
-		if on() and hired(id) then
+		if on() and hired(id) and not saidShort(id) then
 			Remotes.event("RequestWorkerLevel"):FireServer(id)
 		end
 	end)
@@ -98,6 +145,19 @@ function HelpersController.Start()
 			:Connect(refresh)
 	end
 	ReplicatedStorage:GetAttributeChangedSignal(Passes.PRICE_PREFIX .. "Lou"):Connect(refresh)
+	ReplicatedStorage
+		:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. HelperViewRules.SHORT_FLAG)
+		:Connect(refresh)
+	-- (helperShort) coins come and go all the time: redraw only when a row turns short or affordable
+	player:GetAttributeChangedSignal(Wallet.ATTRIBUTE):Connect(function()
+		if not LiveFlags.isOn(HelperViewRules.SHORT_FLAG) then
+			return
+		end
+		local rows = HelperViewRules.markShort(table.clone(shown), coins())
+		if keyOf(rows) ~= shortKey then
+			refresh()
+		end
+	end)
 	refresh()
 end
 

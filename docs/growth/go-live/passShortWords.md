@@ -1,0 +1,1 @@
+- `passShortWords` (issue 3004): needs `catPass`. CatPass tiles with several Finish credits say "2x 1 h" (the picture says Finish), so the time is no longer cut on a phone; with `christmasEvent` the Next big reward box widens to its words on an iPad. Client only. Live once Derek has seen the Christmas Pass page on dev on a phone and an iPad.

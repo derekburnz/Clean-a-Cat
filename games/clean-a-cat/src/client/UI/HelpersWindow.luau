@@ -55,6 +55,8 @@ local HelpersWindow = {}
 local GREEN_TOP, GREEN_BOTTOM = Color3.fromHex("7BE85A"), Color3.fromHex("3DBF3F")
 local SOFT_TOP, SOFT_BOTTOM = Color3.fromHex("FFF6EC"), Color3.fromHex("ECDCCA")
 local GOLD_TOP, GOLD_BOTTOM = Color3.fromHex("FFE9A8"), Color3.fromHex("FFC94D")
+-- (helperShort, issue 3003) a Hire or Level up the player cannot afford yet: the Build window's grey (#825)
+local GREY_TOP, GREY_BOTTOM = Color3.fromHex("C9C4CF"), Color3.fromHex("A39DAA")
 local WHO_FILL = Color3.fromHex("E8F7FF")
 local SCREEN_MARGIN = 64 -- design px kept clear beside the window
 local SHORT_SHIFT = 8 -- design px below the middle on a short screen (Window keeps the X clear of the coin pill)
@@ -421,8 +423,8 @@ local function drawRow(
 				"Level",
 				if twoLines then (string.gsub(levelText, " · ", "\n", 1)) else levelText,
 				right,
-				GREEN_TOP,
-				GREEN_BOTTOM
+				if row.short then GREY_TOP else GREEN_TOP,
+				if row.short then GREY_BOTTOM else GREEN_BOTTOM
 			)
 			level.LayoutOrder = 2
 			level.TextSize = s.buttonText
@@ -441,7 +443,13 @@ local function drawRow(
 	elseif HelperViewRules.hireText(row) ~= nil then
 		-- menuOnly (issue 1033, Derek: "it should just be hire new worker through menu"): hire right here
 		local hireText = HelperViewRules.hireText(row) :: string
-		local hire = Window.button("Hire", hireText, right, GREEN_TOP, GREEN_BOTTOM)
+		local hire = Window.button(
+			"Hire",
+			hireText,
+			right,
+			if row.short then GREY_TOP else GREEN_TOP,
+			if row.short then GREY_BOTTOM else GREEN_BOTTOM
+		)
 		hire.LayoutOrder = 1
 		hire.TextSize = s.buttonText
 		local hireW =
