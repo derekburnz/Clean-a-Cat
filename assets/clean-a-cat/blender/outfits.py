@@ -213,6 +213,9 @@ def snowflake_collar(b):
     """A sky collar with a big white snowflake charm under the chin: six arms, each with two little branches."""
     _collar(b, "pastel_sky", h=SNOWFLAKE_H)
     c = Vector((0, -NECK_R - 0.06, -0.14))
+    # a sky tab from the band's bottom out to the flake's lowest arm: the flake stands ahead of the band, and only the
+    # pet's chest held it (#3048: turned with NECK_TILT it hung from nothing on its own)
+    b.box((0, (c.y - 0.075) / 2, -NECK_R + 0.01), (0.05, -c.y - 0.075 + 0.01, 0.03), "pastel_sky", bevel=False)
     face = Matrix.Rotation(math.radians(90), 3, "X")
     for k in range(6):
         R = _rz(0) @ Matrix.Rotation(math.radians(60 * k), 3, "Y")
