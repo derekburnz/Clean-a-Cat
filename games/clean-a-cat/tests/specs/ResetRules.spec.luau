@@ -2,8 +2,8 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
-local ChristmasRules = require(Shared:WaitForChild("ChristmasRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+local ChristmasRules = require(Shared:WaitForChild("ChristmasRules"))
 local ResetRules = require(Shared:WaitForChild("ResetRules"))
 local SaveSchema = require(Shared:WaitForChild("SaveSchema"))
 

@@ -319,28 +319,20 @@ return function()
 		end
 		local both = switches({ builds = true, tubBuilds = true, dirtLevels = true })
 
-		it(
-			"pays back the lower of the untuned and the tuned price under oldRefundLow (issue 2971)",
-			function()
-				local vip = switches({
-					builds = true,
-					tubBuilds = true,
-					noVipRoom = true,
-					oldRefundLow = true,
-				})
-				local coins, ids = BuildRules.oldRefund({ VipRoom = true }, {}, vip)
-				expect(#ids).to.equal(1)
-				expect(coins).to.equal(
-					math.min(
-						BuildRules.ITEMS.VipRoom.price,
-						(BuildRules.item("VipRoom", vip) :: any).price
-					)
+		it("pays back the lower of the untuned and the tuned price under oldRefundLow (issue 2971)", function()
+			local vip = switches({ builds = true, tubBuilds = true, noVipRoom = true, oldRefundLow = true })
+			local coins, ids = BuildRules.oldRefund({ VipRoom = true }, {}, vip)
+			expect(#ids).to.equal(1)
+			expect(coins).to.equal(
+				math.min(
+					BuildRules.ITEMS.VipRoom.price,
+					(BuildRules.item("VipRoom", vip) :: any).price
 				)
-				expect(coins).to.equal(100) -- the 100 a pre-tubBuilds VIP Room cost
-				local LiveFlags = require(game:GetService("ReplicatedStorage").Shared.LiveFlags)
-				expect(LiveFlags.OFF_BY_DEFAULT[BuildRules.REFUND_LOW_FLAG]).to.equal(true)
-			end
-		)
+			)
+			expect(coins).to.equal(100) -- the 100 a pre-tubBuilds VIP Room cost
+			local LiveFlags = require(game:GetService("ReplicatedStorage").Shared.LiveFlags)
+			expect(LiveFlags.OFF_BY_DEFAULT[BuildRules.REFUND_LOW_FLAG]).to.equal(true)
+		end)
 
 		it(
 			"pays back each old station built, once, only while tubBuilds and dirtLevels are both on",
