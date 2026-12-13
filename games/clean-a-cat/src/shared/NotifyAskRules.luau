@@ -86,9 +86,27 @@ function NotifyAskRules.due3(
 		and session >= NotifyAskRules.SESSION_AT
 end
 
--- The bubble for the switches: notifyAsk3's words and bell when it is on, else notifyAsk's.
+-- With the switch notifyAskTrue (issue 3060, QA's pick in PR 3059): notifyAsk3's ask promises only what the game
+-- really sends. No event message exists and the daily come back message is not sent yet, so it names the build
+-- finished ding alone. Turning notifyAskTrue off puts back BUBBLE3's line (the rollback).
+NotifyAskRules.TRUE_FLAG = "notifyAskTrue"
+
+NotifyAskRules.BUBBLE3_TRUE = table.freeze({
+	id = "notify",
+	title = "Want a heads up?",
+	line = "A ding when your build is done.",
+	showMe = false,
+	button = "Sure!",
+	icon = "bell",
+}) :: BubbleRules.Bubble
+
+-- The bubble for the switches: notifyAsk3's words and bell when it is on (the honest line with notifyAskTrue), else
+-- notifyAsk's.
 function NotifyAskRules.bubble(isOn: (flag: string) -> boolean): BubbleRules.Bubble
-	return if isOn(NotifyAskRules.FLAG3) then NotifyAskRules.BUBBLE3 else NotifyAskRules.BUBBLE
+	if not isOn(NotifyAskRules.FLAG3) then
+		return NotifyAskRules.BUBBLE
+	end
+	return if isOn(NotifyAskRules.TRUE_FLAG) then NotifyAskRules.BUBBLE3_TRUE else NotifyAskRules.BUBBLE3
 end
 
 return table.freeze(NotifyAskRules)
