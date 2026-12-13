@@ -396,6 +396,11 @@ local STAND_INS: { [string]: StandIn } = {
 	ThemeMint = { glyph = "🏠", fill = Color3.fromHex("BFF0DA"), round = true },
 	ThemePeach = { glyph = "🏠", fill = Color3.fromHex("FFD9C2"), round = true },
 	ThemeLilac = { glyph = "🏠", fill = Color3.fromHex("E3D5FF"), round = true },
+	-- (patternLooks, issue 2997) until the swatch pictures are uploaded (switch held off on dev till then)
+	ThemeCandyStripes = { glyph = "🏠", fill = Color3.fromHex("FFC4D6"), round = true },
+	ThemePicnicPlaid = { glyph = "🏠", fill = Color3.fromHex("B2DEC8"), round = true },
+	ThemeDiamonds = { glyph = "🏠", fill = Color3.fromHex("D6C8F0"), round = true },
+	ThemePawPrints = { glyph = "🏠", fill = Color3.fromHex("F6D6B2"), round = true },
 	Helpers = { glyph = "🧑", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
 	Pointer = { glyph = "👈", fill = Color3.fromHex("FFFFFF"), round = true, bare = true }, -- the tutorial's arrow
 	Helper = { glyph = "🧑", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },

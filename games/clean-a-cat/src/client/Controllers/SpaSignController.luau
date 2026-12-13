@@ -17,15 +17,21 @@
 -- need no filter either.
 -- (thankYouItem, issue 2359) A Thank You buyer (Player attribute ThankYouRules.ATTRIBUTE, set by the server) gets a
 -- gold heart at the right end of the card, the same after one buy or many; the two lines move over to make room.
+-- (patternLooks, issue 2997) The sign skin: a spa wearing a pattern look or the Bubble wallpaper (the owner's Player
+-- attribute PatternLookRules.SIGN_ATTRIBUTE, set by the server) shows that pattern round a cream name plate
+-- (client Spa/SignPattern); the words stay where they are.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+local PatternLookRules = require(Shared:WaitForChild("PatternLookRules"))
 local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
 local ThankYouRules = require(Shared:WaitForChild("ThankYouRules"))
 local TitleRules = require(Shared:WaitForChild("TitleRules"))
+
+local SignPattern = require(script.Parent.Parent:WaitForChild("Spa"):WaitForChild("SignPattern"))
 
 local FLAG = "spaSign"
 local SIGN_NAME = "WindowSign" -- its entry name in SpaLayout.PROPS
@@ -60,6 +66,7 @@ local scaled: { [Model]: { scale: number, pivot: CFrame } } = {}
 local watched: { [Player]: RBXScriptConnection } = {}
 local titleWatched: { [Player]: RBXScriptConnection } = {}
 local heartWatched: { [Player]: RBXScriptConnection } = {}
+local patternWatched: { [Player]: RBXScriptConnection } = {} -- (patternLooks)
 -- still listed while they leave; a strong table (a weak one on Instances can drop a player who still exists), each
 -- entry cleared once the leaver has gone
 local leaving: { [Player]: boolean } = {}
@@ -328,6 +335,11 @@ local function draw(screen: BasePart, text: string, owner: Player?)
 				and owner:GetAttribute(ThankYouRules.ATTRIBUTE) == true
 		)
 		drawFace(made :: SurfaceGui, if face then thumbnailOf(owner) else nil)
+		-- (patternLooks) the owner's sign skin, or none
+		local skin: unknown = if owner ~= nil and LiveFlags.isOn(PatternLookRules.FLAG)
+			then owner:GetAttribute(PatternLookRules.SIGN_ATTRIBUTE)
+			else nil
+		SignPattern.draw(made :: SurfaceGui, if type(skin) == "string" then skin else nil)
 	end
 end
 
@@ -372,6 +384,8 @@ local function watch(player: Player)
 			player:GetAttributeChangedSignal(TitleRules.ATTRIBUTE):Connect(refresh)
 		heartWatched[player] =
 			player:GetAttributeChangedSignal(ThankYouRules.ATTRIBUTE):Connect(refresh)
+		patternWatched[player] =
+			player:GetAttributeChangedSignal(PatternLookRules.SIGN_ATTRIBUTE):Connect(refresh)
 	end
 	refresh()
 end
@@ -389,6 +403,8 @@ function SpaSignController.Start()
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. ThankYouRules.FLAG)
 		:Connect(refresh)
 	ReplicatedStorage:GetAttributeChangedSignal(SpaLayout.PLACED_ATTRIBUTE):Connect(refresh)
+	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. PatternLookRules.FLAG)
+		:Connect(refresh)
 	-- The street can reach this client a moment after the attribute that says it is placed, and a plot rebuilt or
 	-- streamed in late brings its sign face after that: redraw once a sign's Screen shows up.
 	local pending = false
@@ -441,6 +457,11 @@ function SpaSignController.Start()
 		heartWatched[player] = nil
 		if heartConnection then
 			heartConnection:Disconnect()
+		end
+		local patternConnection: RBXScriptConnection? = patternWatched[player]
+		patternWatched[player] = nil
+		if patternConnection then
+			patternConnection:Disconnect()
 		end
 		refresh() -- the leaver's sign goes back to the empty text
 		task.delay(LEAVING_KEEP, function()

@@ -1,7 +1,8 @@
 --!strict
 -- ThemeOutsideRules (switch outsideLooks, issue 2798; Derek 2026-12-10: "make sure cosmetics in game for spa like
 -- wallpaper change the look outside too not just inside"). A wall look worn in the theme slot (PassWearRules: Mint,
--- Peach, Lilac, the Bubble wallpaper build, the Disco and Royal packs) also dresses the spa's outside:
+-- Peach, Lilac, the Bubble wallpaper build, the Disco and Royal packs, the pattern looks) also dresses the spa's
+-- outside:
 --   * every outer wall takes the look's colour (`front`; issue 2824: the side and back walls had a soft tint of it,
 --     `sides`, which read as walls left white; `sides` is now the inside colour of the dark looks only), as thin
 --     skins on the shell's outer faces, so the inside walls stay as they are;
@@ -56,6 +57,28 @@ ThemeOutsideRules.PALETTES = table.freeze({
 		front = rgb(194, 227, 244),
 		sides = rgb(226, 242, 250),
 		accent = rgb(255, 179, 199),
+	}),
+	-- (patternLooks, issue 2997) the pattern looks: the walls a deeper shade of the inside paper, so the spa reads
+	-- from the street, and an accent from the pattern
+	CandyStripes = table.freeze({
+		front = rgb(255, 196, 214),
+		sides = rgb(255, 228, 236),
+		accent = rgb(255, 249, 242),
+	}),
+	PicnicPlaid = table.freeze({
+		front = rgb(178, 222, 200),
+		sides = rgb(224, 243, 233),
+		accent = rgb(255, 249, 242),
+	}),
+	Diamonds = table.freeze({
+		front = rgb(214, 200, 240),
+		sides = rgb(236, 230, 250),
+		accent = rgb(255, 214, 140),
+	}),
+	PawPrints = table.freeze({
+		front = rgb(246, 214, 178),
+		sides = rgb(252, 236, 216),
+		accent = rgb(196, 140, 104),
 	}),
 	Disco = table.freeze({
 		front = rgb(31, 42, 68),

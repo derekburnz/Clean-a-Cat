@@ -12,6 +12,7 @@ local CatalogueRules = require(Shared:WaitForChild("CatalogueRules"))
 local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
 local ThemeInsideRules = require(Shared:WaitForChild("ThemeInsideRules"))
 local ThemeOutsideRules = require(Shared:WaitForChild("ThemeOutsideRules"))
+local WallPatternRules = require(Shared:WaitForChild("WallPatternRules"))
 
 local SpaInside = {}
 
@@ -276,6 +277,13 @@ function SpaInside.dress(plot: Model, theme: Model, item: string?)
 			local pieces: { ThemeInsideRules.Piece } = if decor == "lights"
 				then ThemeInsideRules.lights(room :: ThemeInsideRules.Box, blockers)
 				elseif decor == "bubbles" then ThemeInsideRules.bubbles(
+					inners,
+					room :: ThemeInsideRules.Box,
+					blockers
+				)
+				-- (patternLooks, issue 2997) the pattern looks' stripes, plaid, diamonds or paws
+				elseif decor == "pattern" then WallPatternRules.pieces(
+					item,
 					inners,
 					room :: ThemeInsideRules.Box,
 					blockers

@@ -11,9 +11,13 @@
 -- Wearing goes through the one wear path there is (PassWearRules.REMOTE, PassWearService), which puts on only what
 -- the save owns; these rules only decide what a tap asks for. Pure, so tests/specs/CosmeticsViewRules.spec.luau
 -- covers it.
+-- (patternLooks, issue 2997) The pattern looks are the one thing this window sells: a locked one shows the coin and
+-- its coin price, and a tap on it asks to buy it (`buy`, PatternLookRules.REMOTE through CosmeticsController). With
+-- the switch off they are not listed at all.
 local ChristmasRules = require(script.Parent:WaitForChild("ChristmasRules"))
 local CollectionRules = require(script.Parent:WaitForChild("CollectionRules"))
 local PassWearRules = require(script.Parent:WaitForChild("PassWearRules"))
+local PatternLookRules = require(script.Parent:WaitForChild("PatternLookRules"))
 
 local CosmeticsViewRules = {}
 
@@ -43,8 +47,9 @@ export type Tile = {
 	icon: string, -- the item's picture (Icons)
 	say: string,
 	state: "on" | "owned" | "locked",
-	from: string, -- where a locked one comes from, as a picture: PASS_ICON, BELL_ICON, GLOBE_ICON or SHARD_ICON
-	fromText: string?, -- the bell or shard price, "400"; nil for the CatPass and the globe
+	from: string, -- where a locked one comes from, as a picture: PASS_ICON, BELL_ICON, GLOBE_ICON, SHARD_ICON or
+	-- (patternLooks) PatternLookRules.COIN_ICON
+	fromText: string?, -- the bell, shard or coin price, "400"; nil for the CatPass and the globe
 	luck: string?, -- what it adds to the collection bonus, "+0.4%", with collectionBonus on; nil when it adds none
 	-- (a paid track item, or a Winter Bells item won from Robux: issue 2258)
 }
@@ -76,11 +81,13 @@ end
 -- The tiles of tab `kind`, in the window's order: owned ones first (the one on leading), then the locked ones.
 -- `wear` is the PassWear state as the server last sent it (nil: everything locked). `collection` is the switch
 -- collectionBonus. `shards` is set while eventGacha is on: the shard price of a featured item, nil for the rest.
+-- `patterns` is the switch patternLooks: the pattern looks are listed only with it on.
 function CosmeticsViewRules.tiles(
 	kind: string,
 	wear: PassWearRules.State?,
 	collection: boolean,
-	shards: ((id: string) -> number?)?
+	shards: ((id: string) -> number?)?,
+	patterns: boolean?
 ): { Tile }
 	local items: { string } = PassWearRules.ITEMS[kind] or {}
 	local owned: { string } = if wear then wear.owned[kind] or {} else {}
@@ -99,6 +106,10 @@ function CosmeticsViewRules.tiles(
 		then
 			continue
 		end
+		local pattern = PassWearRules.isPattern(kind, id)
+		if pattern and not patterns then
+			continue
+		end
 		local state: "on" | "owned" | "locked" = if id == on
 			then "on"
 			elseif table.find(owned, id) then "owned"
@@ -111,6 +122,11 @@ function CosmeticsViewRules.tiles(
 			local price = shards(id)
 			from = if price then CosmeticsViewRules.SHARD_ICON else CosmeticsViewRules.GLOBE_ICON
 			fromText = if price then tostring(price) else nil
+		end
+		local look = if pattern then PatternLookRules.get(id) else nil
+		if look then
+			from = PatternLookRules.COIN_ICON
+			fromText = tostring(look.price)
 		end
 		table.insert(out, {
 			kind = kind,
@@ -153,12 +169,23 @@ function CosmeticsViewRules.ask(tile: Tile): string?
 	return nil
 end
 
+-- (patternLooks) The look a tap on `tile` asks to buy with coins: a locked pattern look's id, else nil.
+function CosmeticsViewRules.buy(tile: Tile): string?
+	if tile.state == "locked" and tile.from == PatternLookRules.COIN_ICON then
+		return tile.id
+	end
+	return nil
+end
+
 -- What a screen reader says for a tile.
 function CosmeticsViewRules.says(tile: Tile): string
 	if tile.state == "on" then
 		return `{tile.say}, on. Tap to take it off`
 	elseif tile.state == "owned" then
 		return `{tile.say}. Tap to put it on`
+	end
+	if tile.from == PatternLookRules.COIN_ICON then
+		return `{tile.say}, {tile.fromText} coins. Tap to buy`
 	end
 	local where = if tile.from == CosmeticsViewRules.GLOBE_ICON
 		then "the snow globe"

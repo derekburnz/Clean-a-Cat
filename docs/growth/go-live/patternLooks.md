@@ -1,0 +1,1 @@
+- `patternLooks` (issue 2997): needs passWear, catPass, cosmeticsMenu, insideLooks and outsideLooks on, the four ThemeCandyStripes, ThemePicnicPlaid, ThemeDiamonds and ThemePawPrints pictures uploaded group owned and loading, and Derek's look on dev at the counter, street and gate sign. May go live with his OK after that.

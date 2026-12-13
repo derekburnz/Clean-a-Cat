@@ -20,12 +20,15 @@
 -- top is also not that obvious"): the top line becomes one collection bar (the luck now, the looks owned toward the
 -- next milestone and what it adds), the tabs are pills with a picture and a word ("Pet outfits", "Spa decor"), and a
 -- tile shows its name under the picture with no luck chip. Looks stay looks only: the bar is the one place luck shows.
+-- (patternLooks, issue 2997) A locked pattern look shows the coin and its price under its picture, and a tap on it
+-- asks to buy it: onWear's fn gets (PatternLookRules.BUY_KIND, id). The server checks the coins.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CosmeticsViewRules = require(Shared:WaitForChild("CosmeticsViewRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+local PatternLookRules = require(Shared:WaitForChild("PatternLookRules"))
 
 local BuyGuard = require(script.Parent:WaitForChild("BuyGuard"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
@@ -400,6 +403,17 @@ local function tile(t: CosmeticsViewRules.Tile, s: Sizes, parent: Instance, orde
 		if price then
 			words(price, s.small, foot, 2).TextColor3 = Kit.WHITE
 		end
+	end
+	local buy = CosmeticsViewRules.buy(t)
+	if buy then
+		b.AutoButtonColor = true
+		b.Activated:Connect(function()
+			if BuyGuard.take(`buy:{t.kind}:{t.id}`) then
+				for _, fn in wearListeners do
+					task.spawn(fn, PatternLookRules.BUY_KIND, buy)
+				end
+			end
+		end)
 	end
 	if not locked then
 		b.Activated:Connect(function()
