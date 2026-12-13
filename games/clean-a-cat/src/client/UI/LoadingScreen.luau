@@ -365,7 +365,7 @@ local function buildFront(
 	skip.AutoButtonColor = true
 	skip.BorderSizePixel = 0
 	skip.BackgroundColor3 = Kit.WHITE
-	skip.Size = UDim2.fromOffset(200, TAP_HEIGHT)
+	skip.Size = UDim2.fromOffset(200 + 2 * Kit.textGrow(36), TAP_HEIGHT) -- (textSizeFit) room for a bigger word
 	skip.LayoutOrder = 5
 	skip.Parent = column
 	round(skip)
@@ -387,7 +387,8 @@ local function buildFront(
 	rowList.Padding = UDim.new(0, 10)
 	rowList.Parent = row
 	-- the word on its own label: a UIGradient on the button would tint text drawn by the button itself
-	local skipWord = words("Word", row, "Skip", 36, 1)
+	-- (textSizeFit, issue 2982) as big as the player's text size asks, inside the button's round ends
+	local skipWord = words("Word", row, "Skip", Kit.pillText(36, TAP_HEIGHT), 1)
 	skipWord.Size = UDim2.fromOffset(0, 44)
 	skipWord.AutomaticSize = Enum.AutomaticSize.X
 	chevron(row)

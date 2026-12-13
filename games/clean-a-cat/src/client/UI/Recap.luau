@@ -390,13 +390,15 @@ local function drawBonus(
 	pill.BackgroundTransparency = 0
 	pill.BackgroundColor3 = Kit.RARITY[rarity] or Kit.RARITY.Common
 	pill.AutomaticSize = Enum.AutomaticSize.X
-	pill.Size = UDim2.fromOffset(0, size)
+	-- (textSizeFit, issue 2982) taller, with a longer end, by what the player's text size adds to the words
+	local grow = Kit.textGrow(textSize)
+	pill.Size = UDim2.fromOffset(0, size + grow)
 	pill.LayoutOrder = MAX_STARS_SHOWN + 1
 	Kit.corner(pill, UDim.new(0.5, 0))
 	Kit.stroke(pill, 2)
 	Kit.rim(pill, rarity, Kit.INK)
 	local pad = Instance.new("UIPadding")
-	pad.PaddingLeft, pad.PaddingRight = UDim.new(0, 6), UDim.new(0, 10)
+	pad.PaddingLeft, pad.PaddingRight = UDim.new(0, 6), UDim.new(0, 10 + grow)
 	pad.Parent = pill
 	list(pill, true, 2)
 	local star = frame("Star", pill)
@@ -760,7 +762,10 @@ local function redraw()
 	local beside = arrange(p, side, short, s)
 	p.card.Size = UDim2.fromOffset(s.width, 0)
 	p.band.Size = UDim2.new(1, 0, 0, s.band)
-	p.title.TextSize = s.title
+	-- (textSizeFit, issue 2982) words in a fixed-height band or chip grow with the player's text size as far as its
+	-- round ends hold them
+	-- (the side card's band is too narrow for a bigger title: it keeps its size there)
+	p.title.TextSize = if side then Kit.keepText(s.title) else Kit.pillText(s.title, s.band)
 	-- The opening's kitten's naming card (#285, Design-Agent): Meet Suds!, his line, and Open the spa!
 	-- (fiveStars) the same kind words at any score
 	p.title.Text = if recap.mascot
@@ -792,13 +797,13 @@ local function redraw()
 	p.rarityChip.Size = UDim2.fromOffset(0, s.chip)
 	p.rarityChip.BackgroundColor3 = Kit.RARITY[recap.rarity] or Kit.RARITY.Common
 	Kit.rim(p.rarityChip, recap.rarity, Kit.INK)
-	p.rarityText.TextSize = s.chipText
+	p.rarityText.TextSize = Kit.pillText(s.chipText, s.chip, 3)
 	p.rarityText.Text = recap.rarity
 	p.newChip.Visible = recap.isNew
 	-- The opening's kitten (#285) has no rarity and pays nothing: his card is his name and his stars.
 	p.chipRow.Visible = not recap.mascot
 	p.newChip.Size = UDim2.fromOffset(0, s.chip)
-	p.newText.TextSize = s.chipText
+	p.newText.TextSize = Kit.pillText(s.chipText, s.chip, 3)
 	drawStars(
 		p.stars,
 		recap.stars,

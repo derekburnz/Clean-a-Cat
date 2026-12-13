@@ -125,4 +125,22 @@ return function()
 			expect(TextInkViewRules.plugText("Paid 199 Robux", "000000")).to.equal("Paid 199 Robux")
 		end)
 	end)
+	describe("TextInkViewRules.drawn (textSizeFit, issues 2980, 2982)", function()
+		it("grows the words by the player's text size", function()
+			expect(TextInkViewRules.drawn(20, 1)).to.equal(20)
+			expect(TextInkViewRules.drawn(20, 1.5)).to.equal(30)
+		end)
+
+		it("holds them at the size constraint's floor, as the TV captions draw", function()
+			-- a HUD caption of TextSize 15 under Kit.minText's 19 draws at 19: its outline must be 0.2 of 19
+			expect(TextInkViewRules.drawn(15, 1, 19, 100)).to.equal(19)
+			expect(TextInkViewRules.thickness(TextInkViewRules.drawn(15, 1, 19, 100))).to.equal(4)
+			expect(TextInkViewRules.drawn(20, 1.5, 19, 100)).to.equal(30)
+		end)
+
+		it("keeps them under a MaxTextSize, never under its MinTextSize", function()
+			expect(TextInkViewRules.drawn(40, 1.5, 10, 50)).to.equal(50)
+			expect(TextInkViewRules.drawn(10, 1, 30, 20)).to.equal(30)
+		end)
+	end)
 end

@@ -16,18 +16,27 @@
 -- card's edge, ApplyStrokeMode Border) is never touched.
 --
 --   TextInk.watch(root)       follows every text outline under root once the switch is first on (UI.init: PlayerGui)
+--   TextInk.watchWorld()      (switch inkWorld, issue 2991) the same for the words in the world: every BillboardGui and
+--                             SurfaceGui under Workspace (signs, boards, rarity tags, bubbles). And words drawn with
+--                             Roblox's old thin TextStroke, on screen or in the world, get a UIStroke of the same
+--                             colour instead, so the rule and the plugs reach them. Off: the world's outlines go back
+--                             to their own and the old strokes come back, within a minute.
 --   TextInk.edge(size, own)   the outline words of `size` get: the rule while on, else `own` (room for a pill)
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local TextInkViewRules = require(Shared:WaitForChild("TextInkViewRules"))
 
+local Comfort = require(script.Parent:WaitForChild("Comfort"))
 local TextInkPlugs = require(script.Parent:WaitForChild("TextInkPlugs"))
 
 local TextInk = {}
 
 TextInk.FLAG = TextInkViewRules.FLAG
+TextInk.WORLD_FLAG = "inkWorld"
+local MADE = "TextInk_FromOldStroke" -- attribute on a UIStroke made from old TextStroke: that stroke's transparency
 TextInk.OWN = "TextInk_Own" -- attribute on the UIStroke: the thickness its window gave it
 local JOIN = "TextInk_Join" -- its window's own line join, by name
 local SET = "TextInk_Set" -- our last thickness write, so its change signal is told from the window's own writes
@@ -116,6 +125,17 @@ end
 
 local function sizeOf(words: Words): number
 	local scaled = words.TextScaled
+	-- (textSizeFit, issues 2980, 2982) fixed-size words as Roblox draws them: grown by the player's text size and held
+	-- by their size constraint, so the outline is 0.2 of the words seen, not of TextSize
+	if not scaled and LiveFlags.isOn(Comfort.TEXT_SIZE_FLAG) then
+		local limit = words:FindFirstChildOfClass("UITextSizeConstraint") :: UITextSizeConstraint?
+		return TextInkViewRules.drawn(
+			words.TextSize,
+			Comfort.textScale(),
+			if limit then limit.MinTextSize else nil,
+			if limit then limit.MaxTextSize else nil
+		)
+	end
 	local bounds = if scaled then words.TextBounds.Y else nil
 	return TextInkViewRules.size(
 		words.TextSize,
@@ -176,8 +196,23 @@ local function plug(stroke: UIStroke)
 	TextInkPlugs.update(stroke, parent, sizeOf(parent :: any))
 end
 
+-- (inkWorld) an outline outside the PlayerGui: a sign or tag in the world
+local function inWorld(stroke: UIStroke): boolean
+	return stroke:FindFirstAncestorWhichIsA("PlayerGui") == nil
+end
+
 local function apply(stroke: UIStroke)
 	local parent = stroke.Parent
+	if
+		parent
+		and isWords(parent)
+		and inWorld(stroke)
+		and not LiveFlags.isOn(TextInk.WORLD_FLAG)
+	then
+		restore(stroke)
+		TextInkPlugs.update(stroke, parent, 0, true)
+		return
+	end
 	local outlinesWords = isWords(parent)
 		and stroke.ApplyStrokeMode == Enum.ApplyStrokeMode.Contextual
 		and inked(stroke, parent :: any)
@@ -299,7 +334,9 @@ end
 -- The outline light words of `size` design px get over the world: TextInk's while the switch is on, else `own`. For a
 -- window that leaves room for its words' outline (a pill sized to its number).
 function TextInk.edge(size: number, own: number): number
-	return if LiveFlags.isOn(TextInk.FLAG) then TextInkViewRules.thickness(size) else own
+	return if LiveFlags.isOn(TextInk.FLAG)
+		then TextInkViewRules.thickness(size * Comfort.textScale())
+		else own
 end
 
 -- Follow every text outline under root, now and as windows are drawn.
@@ -361,12 +398,127 @@ function TextInk.watch(root: Instance)
 			ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
 				:Connect(flipped)
 		end
+		-- (textSizeFit) the player's text size or the switch changes how big the words draw
+		Comfort.onTextScaleChanged(function()
+			if started then
+				applyAll()
+			end
+		end)
 	end
 	if started then
 		start(root)
 	else
 		startAll()
 	end
+end
+
+-- (inkWorld) Words drawn with Roblox's old TextStroke: a thin 1 px edge that leaves every hole open. While the switch is
+-- on they get a UIStroke of the same colour and see-through (TextInk then gives it the rule and the plugs) and the old
+-- edge is hidden; a later write to the old edge (a fade) moves to the new one. Off: the old edge comes back.
+local oldWords: { [Instance]: boolean } = setmetatable({}, { __mode = "k" }) :: any
+local function made(words: Instance): UIStroke?
+	for _, child in words:GetChildren() do
+		if child:IsA("UIStroke") and typeof(child:GetAttribute(MADE)) == "number" then
+			return child :: UIStroke
+		end
+	end
+	return nil
+end
+local function convert(words: Instance)
+	if not (words:IsA("TextLabel") or words:IsA("TextButton")) or TextInkPlugs.owns(words) then
+		return
+	end
+	local label = words :: TextLabel
+	local mine = made(words)
+	if not LiveFlags.isOn(TextInk.WORLD_FLAG) then
+		if mine then
+			label.TextStrokeTransparency = mine:GetAttribute(MADE) :: number
+			restore(mine)
+			TextInkPlugs.update(mine, words, 0, true)
+			mine:Destroy()
+		end
+		return
+	end
+	if mine then
+		if label.TextStrokeTransparency < 1 then
+			-- the window faded its old edge: the new one follows and the old stays hidden
+			mine:SetAttribute(MADE, label.TextStrokeTransparency)
+			mine.Transparency = label.TextStrokeTransparency
+			mine.Color = label.TextStrokeColor3
+			label.TextStrokeTransparency = 1
+		end
+		return
+	end
+	if label.TextStrokeTransparency >= 1 or label:FindFirstChildOfClass("UIStroke") ~= nil then
+		return
+	end
+	local stroke = Instance.new("UIStroke")
+	stroke.Name = "TextInkStroke"
+	stroke:SetAttribute(MADE, label.TextStrokeTransparency)
+	stroke.Color = label.TextStrokeColor3
+	stroke.Transparency = label.TextStrokeTransparency
+	stroke.Thickness = 1
+	stroke.LineJoinMode = Enum.LineJoinMode.Round
+	label.TextStrokeTransparency = 1
+	stroke.Parent = label
+end
+local function seeOld(words: Instance)
+	if oldWords[words] or not (words:IsA("TextLabel") or words:IsA("TextButton")) then
+		return
+	end
+	oldWords[words] = true
+	words:GetPropertyChangedSignal("TextStrokeTransparency"):Connect(function()
+		convert(words)
+	end)
+	convert(words)
+end
+
+local worldWatched = false
+local function startWorld()
+	if worldWatched or not LiveFlags.isOn(TextInk.WORLD_FLAG) or not anyOn() then
+		return
+	end
+	worldWatched = true
+	-- screen words with an old edge too
+	for _, root in roots do
+		for _, piece in root:GetDescendants() do
+			seeOld(piece)
+		end
+		root.DescendantAdded:Connect(seeOld)
+	end
+	-- the world: only what sits in a BillboardGui or SurfaceGui is looked at
+	local function worldPiece(piece: Instance)
+		if
+			(piece:IsA("TextLabel") or piece:IsA("TextButton"))
+			and piece:FindFirstAncestorWhichIsA("LayerCollector") ~= nil
+		then
+			seeOld(piece)
+		end
+	end
+	for _, piece in Workspace:GetDescendants() do
+		worldPiece(piece)
+	end
+	Workspace.DescendantAdded:Connect(worldPiece)
+	TextInk.watch(Workspace)
+end
+
+function TextInk.watchWorld()
+	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. TextInk.WORLD_FLAG)
+		:Connect(function()
+			if worldWatched then
+				applyAll()
+				for words in oldWords do
+					convert(words)
+				end
+			else
+				startWorld()
+			end
+		end)
+	for _, flag in { TextInk.FLAG, TextInkPlugs.FLAG } do
+		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
+			:Connect(startWorld)
+	end
+	startWorld()
 end
 
 return TextInk

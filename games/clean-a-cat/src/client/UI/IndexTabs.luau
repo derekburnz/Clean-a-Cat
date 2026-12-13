@@ -594,7 +594,7 @@ local function drawCard(
 		local text = Kit.outlined("Text", chip)
 		text.AnchorPoint = Vector2.new(0.5, 0.5)
 		text.Position = UDim2.fromScale(0.5, 0.5)
-		text.TextSize = 19
+		text.TextSize = Kit.pillText(19, NEW_H, 3) -- (textSizeFit, issue 2982) inside the chip's round ends
 		text.ZIndex = 5
 		text.Text = "New!"
 	end

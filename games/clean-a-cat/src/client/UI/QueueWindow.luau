@@ -199,11 +199,13 @@ local function chip(
 	c.BackgroundTransparency = 0
 	c.BackgroundColor3 = fill
 	c.AutomaticSize = Enum.AutomaticSize.X
-	c.Size = UDim2.fromOffset(0, height)
+	-- (textSizeFit, issue 2982) taller and with longer ends as the player's text size grows the words
+	local grow = Kit.textGrow(CHIP_TEXT)
+	c.Size = UDim2.fromOffset(0, height + grow)
 	Kit.corner(c, UDim.new(0.5, 0))
 	Kit.stroke(c, 2)
 	local pad = Instance.new("UIPadding")
-	pad.PaddingLeft, pad.PaddingRight = UDim.new(0, CHIP_PAD), UDim.new(0, CHIP_PAD)
+	pad.PaddingLeft, pad.PaddingRight = UDim.new(0, CHIP_PAD + grow), UDim.new(0, CHIP_PAD + grow)
 	pad.Parent = c
 	local label = Kit.outlined("Text", c)
 	label.AnchorPoint = Vector2.new(0, 0.5)

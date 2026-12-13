@@ -327,10 +327,18 @@ local function showChip(w: Window, show: boolean, tucked: boolean, width: number
 	end
 	local amount = chip:FindFirstChild("Amount") :: TextLabel
 	amount.Text = label.Text
+	-- (textSizeFit, issue 2982) the number grows with the player's text size only as far as the chip's ends hold it
+	local chipH = math.max(w.band.Size.Y.Offset - 2 * BADGE_INSET, 1)
+	local textSize = Kit.pillText(COIN_TEXT, chipH)
+	amount.TextSize = textSize
 	local words =
-		TextService:GetTextSize(label.Text, COIN_TEXT, Kit.FONT, Vector2.new(10000, 1000)).X
+		TextService:GetTextSize(label.Text, textSize, Kit.FONT, Vector2.new(10000, 1000)).X
 	-- the words, their outline and side bearings, the coin and the pads
 	local chipW = math.ceil(words) + COIN_SLACK + COIN_ICON + COIN_GAP + COIN_PAD * 2
+	if textSize ~= COIN_TEXT or Kit.textGrow(COIN_TEXT) > 0 then
+		-- (textSizeFit) the number's thicker outline at its bigger size, each side, and a little air at the round end
+		chipW += 2 * math.max(0, math.ceil(Kit.drawnSize(textSize) * 0.2) - 3) + 4
+	end
 	-- the X's left edge from the card's right edge: tucked in the corner, or standing 20 px out
 	local fromRight = (if tucked then 6 + CLOSE else CLOSE - 20) + COIN_GAP
 	local scale = w.scale.Scale

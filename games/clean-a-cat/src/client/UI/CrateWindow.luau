@@ -384,7 +384,10 @@ local function drawRow(
 		local found = rarityChip:FindFirstChild("Text")
 		if found and found:IsA("TextLabel") then
 			local label = found :: TextLabel
-			label.Size = UDim2.new(1, -2 * PILL_INSET, 1, 0)
+			-- (textSizeFit) a pill Kit already held to its room keeps the room Kit gave its words
+			if not label.TextScaled then
+				label.Size = UDim2.new(1, -2 * PILL_INSET, 1, 0)
+			end
 			Kit.shrinkToFit(label, label.TextSize)
 			label.TextTruncate = Enum.TextTruncate.None
 		end

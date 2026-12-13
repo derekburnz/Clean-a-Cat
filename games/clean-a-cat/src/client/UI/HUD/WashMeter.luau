@@ -67,6 +67,13 @@ local PERCENT_TEXT = 24
 -- their 4 px outline fit inside the 30 px bar, as the 24 px words with their 3 px outline did
 local PERCENT_INK_TEXT = 20
 local CHEER_TEXT = 26 -- on the 30 px bar, outlined
+local PERCENT_IN = 12 -- design px from the bar's right end to the percent's
+
+-- (textSizeFit, issue 2982) the bar grows taller by what the player's Roblox text size adds to the percent, and the
+-- percent sits as much further in from the round end, so the bigger words and their outline stay inside it
+local function trackHeight(): number
+	return TRACK_HEIGHT + Kit.textGrow(PERCENT_INK_TEXT)
+end
 local GAP = 8 -- between the step line (or tip pill) and the bar
 local CHEER_SECONDS = 1.3
 local FILL_SECONDS = 0.15 -- the fill eases to each new value, so a drag reads smooth
@@ -97,7 +104,7 @@ end
 local function fillWidth(value: number): UDim2
 	-- a sliver would draw as a dot with square ends, so a started bar is never thinner than it is tall
 	local inner = WIDTH - TRACK_LEFT - FILL_LEFT - INSET
-	local height = TRACK_HEIGHT - INSET * 2
+	local height = trackHeight() - INSET * 2
 	local width = if value > 0 then math.max(height, inner * value) else 0
 	return UDim2.fromOffset(width, height)
 end
@@ -126,7 +133,7 @@ local function popCheer(say: string)
 	-- (phoneSteps) the words fill the bar's box right of the badge and stay inside it
 	p.cheer.AutomaticSize = if steady then Enum.AutomaticSize.None else Enum.AutomaticSize.XY
 	p.cheer.Size = if steady
-		then UDim2.fromOffset(WIDTH - TRACK_LEFT - FILL_LEFT - 2 * STROKE, TRACK_HEIGHT - 2)
+		then UDim2.fromOffset(WIDTH - TRACK_LEFT - FILL_LEFT - 2 * STROKE, trackHeight() - 2)
 		else UDim2.fromOffset(0, 0)
 	p.cheer.Position = UDim2.new(0.5, if steady then FILL_LEFT / 2 else BADGE / 4, 0.5, 0)
 	p.cheer.TextSize = CHEER_TEXT
@@ -215,6 +222,11 @@ local function redraw()
 	end
 	p.percent.Text = `{math.floor(value * 100 + 0.5)}%`
 	p.percent.TextSize = if LiveFlags.isOn(TextInk.FLAG) then PERCENT_INK_TEXT else PERCENT_TEXT
+	local tall, grow = trackHeight(), Kit.textGrow(PERCENT_INK_TEXT)
+	local track = p.percent.Parent :: Frame
+	track.Size = UDim2.fromOffset(WIDTH - TRACK_LEFT, tall)
+	p.percent.Size = UDim2.fromOffset(70 + grow, tall)
+	p.percent.Position = UDim2.new(1, -(PERCENT_IN + grow), 0.5, 0)
 	local target = fillWidth(value)
 	if Comfort.reducedMotion() then
 		p.fill.Size = target
@@ -264,7 +276,7 @@ function WashMeter.build(root: Instance)
 	track.BackgroundColor3 = Kit.CREAM
 	track.AnchorPoint = Vector2.new(0, 0.5)
 	track.Position = UDim2.new(0, TRACK_LEFT, 0.5, 0)
-	track.Size = UDim2.fromOffset(WIDTH - TRACK_LEFT, TRACK_HEIGHT)
+	track.Size = UDim2.fromOffset(WIDTH - TRACK_LEFT, trackHeight())
 	Comfort.backdrop(track, 0)
 	Kit.corner(track, UDim.new(1, 0))
 	Kit.stroke(track, STROKE)
@@ -291,8 +303,8 @@ function WashMeter.build(root: Instance)
 	local percent = Kit.outlined("Percent", track)
 	percent.AutomaticSize = Enum.AutomaticSize.None
 	percent.AnchorPoint = Vector2.new(1, 0.5)
-	percent.Position = UDim2.new(1, -12, 0.5, 0)
-	percent.Size = UDim2.fromOffset(70, TRACK_HEIGHT)
+	percent.Position = UDim2.new(1, -PERCENT_IN, 0.5, 0)
+	percent.Size = UDim2.fromOffset(70, trackHeight())
 	percent.TextXAlignment = Enum.TextXAlignment.Right
 	percent.TextSize = PERCENT_TEXT
 	percent.ZIndex = 2
