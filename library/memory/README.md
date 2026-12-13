@@ -5,4 +5,4 @@ Word for word copy of the Claude project's memory and instructions, kept by Sync
 - `project-instructions.md`: the project instructions as saved in the Claude project.
 - `project-memory.md`: the memory index (`MEMORY.md`); every topic file it links sits beside it under the same name.
 
-Only current memory lives here. Older topic files were removed on 2026-12-10 (issue 2835); git history keeps them. Two that area docs still read moved to their area: `library/areas/motion-fx/motion-hooks.md` and `library/areas/design/derek-playtest-notes.md`.
+Only current memory lives here: every file `project-memory.md` links, plus the two pointer pages `derek-calls.md` and `how-we-work.md` (split into topic files on 2026-12-11, issue 2896). Older topic files were removed on 2026-12-10 (issue 2835); git history keeps them. Two that area docs still read moved to their area: `library/areas/motion-fx/motion-hooks.md` and `library/areas/design/derek-playtest-notes.md`.
