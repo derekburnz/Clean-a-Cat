@@ -6,6 +6,7 @@
 -- Pure, so tests/specs/GachaViewRules.spec.luau covers it.
 local BellViewRules = require(script.Parent:WaitForChild("BellViewRules"))
 local EventGachaRules = require(script.Parent:WaitForChild("EventGachaRules"))
+local LiveFlags = require(script.Parent:WaitForChild("LiveFlags"))
 local SaleRules = require(script.Parent:WaitForChild("SaleRules"))
 
 local GachaViewRules = {}
@@ -25,6 +26,19 @@ GachaViewRules.COLOUR = table.freeze({
 	Epic = "B36BFF",
 	Legendary = "FFB020",
 }) :: { [string]: string }
+
+-- (switch oddsNormalRoll, issue 2999) The odds page's top line. The list is each item's chance on a normal roll: the
+-- sure Legendary (every PITY rolls without one) is a roll of its own, so "on every roll" was a little off over many
+-- rolls. The first note under the list already says when a Legendary is sure.
+GachaViewRules.ODDS_HEAD_FLAG = "oddsNormalRoll"
+GachaViewRules.ODDS_HEAD = "Chance of each item on every roll"
+GachaViewRules.ODDS_HEAD_NORMAL = "Item chances on a normal roll"
+
+-- `normal` (a test) answers for the switch; the switch is read otherwise.
+function GachaViewRules.oddsHead(normal: boolean?): string
+	local on = if normal ~= nil then normal else LiveFlags.isOn(GachaViewRules.ODDS_HEAD_FLAG)
+	return if on then GachaViewRules.ODDS_HEAD_NORMAL else GachaViewRules.ODDS_HEAD
+end
 
 -- The notes under the odds page, in plain words.
 GachaViewRules.NOTES = table.freeze({

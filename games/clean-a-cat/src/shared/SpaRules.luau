@@ -38,6 +38,8 @@ export type Cat = {
 	heartLeft: number?, -- the share of its heart bar left when it was picked up, 0 to 1 (FiveStarRules, switch fiveStars)
 	washFrom: number?, -- os.clock() when the cat went into the tub, for the wash grade (HeartRules)
 	washSeconds: number?, -- the hand work: from the tub to the bow pick, which ends the last hand step
+	firstStrokeAt: number?, -- server only (switch washTimeFloor): os.clock() of the first counted brush stroke
+	rushed: boolean?, -- server only (switch washTimeFloor): a hop came faster than a hand can (WashTimingRules)
 	tutorial: boolean?, -- one of a new spa's first customers: always 3 stars (HeartRules.TUTORIAL_STARS_CUSTOMERS)
 	special: boolean?, -- a special visitor's cat (SpecialRules): its wash may leave a crate
 	supply: string?, -- the spa supply on this wash from the tub on (SupplyRules.SOAP), spent when the wash pays
@@ -81,6 +83,8 @@ function SpaRules.restart(cat: Cat)
 	cat.stage = "dirty"
 	cat.strokes = 0
 	cat.lastStrokeAt = -math.huge
+	cat.firstStrokeAt = nil
+	cat.rushed = nil
 	cat.bow = nil
 	cat.photoTaken = false
 end
