@@ -1,0 +1,10 @@
+---
+name: deep-qa-pass
+description: Deep QA of a merge range (issue 3045, 2026-12-13): method, results, traps
+---
+- Derek 2026-12-13: "qa run through of new stuff made", use spare usage on quality checks. Done as issue 3045 for PRs 3011 to 3043; report docs/playtests/2026-12-13-deep-qa-3011-3043.md. Rerun this method for a later range.
+- Method (all cloud, no Studio): quick set on main; dispatch check.yml (ref main) for the full set; switch sweep (go-live file, reader, dev hold); grounded.py, rbx_zfight.py, accessory_fit.py, carrier_fit.py on changed models; renders; code read of new remotes and saves; UI gate with local profiles consoledev, laptopdev, comfortlargedev, comfortdev, comfortsedev (add to DEVSTATE_PROFILES in a second git worktree, never push).
+- Found and fixed: accessory packs could sell with petAccessories off (PR 3047, LooksPackRules.ACCESSORY_SHOWN_FLAG); Shop Packs tab and Looks Accessories tab had no gate scene, new pack lines cut on tablets and desktop (PR 3049, scene file LooksAccessories.luau; keep a pack's line to about 28 letters); Large and Largest text: gamepad letters on the Suds bubble, Play gifts Claim pill, crate names on phones (count pill keeps its size on phones, my pick; PR 3055). Console and laptop dev profiles passed clean.
+- Filed: issue 3056 (ui): small phone 667 x 375 at Largest text: Starter pack buy row off screen, Check-in "Today" pill, CatPass "40 / 100" pill.
+- Filed: issue 3048 (model): older outfits (scarves, Gold chain, Bow tie, collars, Cool cap) give 444 fit check lines on pets; accessory_fit.py was only ever run on the eight new accessories.
+- Traps: one local devstate profile run (674 scenes) takes about 40 min alone, 75 min with four at once. Roof themes look loose in grounded.py unless run --with CleanACat_Area_SpaPlotInside. TextInk.edge already multiplies by the player's text size: pass the design size. A thread has one push branch: build the next fix in a worktree on a local branch and cherry-pick after the open PR merges.

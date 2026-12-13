@@ -79,10 +79,12 @@ LooksPackRules.PACKS = table.freeze({
 		"PearlCollar",
 	}, { "Royal" }),
 	-- (accessoryPacks) 399 and 599 like the two above
+	-- (issue 3045) their lines are short on purpose: a longer one was cut off with "..." on every tablet, desktop
+	-- and console (UI gate scene ShopPacksFour); keep a new pack's line to about 28 letters
 	pack(
 		"AdventurePack",
 		"Adventure Pack",
-		"Explorer pack, bandana, round glasses",
+		"Backpack, bandana, glasses",
 		"ShopPackAdventure",
 		{ "Bandana" },
 		{},
@@ -93,7 +95,7 @@ LooksPackRules.PACKS = table.freeze({
 	pack(
 		"DreamyPack",
 		"Dreamy Pack",
-		"Fairy wings, heart shades, bell collar",
+		"Wings, shades, bell collar",
 		"ShopPackDreamy",
 		{ "BellCollar" },
 		{},
