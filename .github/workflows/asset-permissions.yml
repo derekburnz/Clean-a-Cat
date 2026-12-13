@@ -39,7 +39,7 @@ on:
         type: string
         default: ""
       commit:
-        description: "Which commit's ids (a sha or branch). Empty is main. Use the live build's sha when live runs an older commit"
+        description: "Which commit's ids: a full 40 character sha or a branch. Empty is main. Use the live build's full sha when live runs an older commit"
         type: string
         default: ""
 
