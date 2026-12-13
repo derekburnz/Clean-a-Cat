@@ -143,7 +143,8 @@ def portrait(name, mat, out, dirty=False, level=None):
     """Head and shoulders: the whole head with its ears, and the chest down to a third of the head's height. With a
     dirt `level` (1 to dirt.LEVELS) the cat wears that level's mud and tangles (portrait_<Cat>_Dirty<level>.png)."""
     if dirty:
-        skip = ("_Fluff", "_Claw") if level else ("_Tangle", "_Fluff", "_Claw")
+        # never the soap coat (lather.py, hidden in its own build): shot() shows every object it is given
+        skip = ("_Fluff", "_Claw", "_Lather") if level else ("_Tangle", "_Fluff", "_Claw", "_Lather")
         objs = [o for o in dirt.build_dirty(name, mat, "sit")[0] if not any(s in o.name for s in skip)]
         if level:
             objs = dirt.at_level(objs, level, "sit")
