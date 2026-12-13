@@ -18,12 +18,17 @@
 --   comfort  Reduced Motion, a cat past FAR studs from the camera, more than MAX strolls at once, or no standing
 --            model: play returns false and HotelController keeps its plain walk
 --
---   HotelStroll.play(cat, from, to, seconds, fromKind?) -> boolean   takes the move, or false to leave it
+-- (switch hotelPath, issue 2990) With a way round the room's pieces (HotelPathRules, the corners from the server)
+-- the walk and the hop follow it: the stroll's distance is the way's length and the cat faces along it, turning at
+-- each corner. Without one it walks the straight line as before.
+--
+--   HotelStroll.play(cat, from, to, seconds, fromKind?, way?) -> boolean   takes the move, or false to leave it
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local HotelPathRules = require(Shared:WaitForChild("HotelPathRules"))
 local HotelRules = require(Shared:WaitForChild("HotelRules"))
 local HotelStrollRules = require(Shared:WaitForChild("HotelStrollRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
@@ -65,6 +70,8 @@ type Stroll = {
 	from: CFrame,
 	to: CFrame,
 	travel: CFrame, -- the facing on the way (a rotation)
+	way: { HotelPathRules.Point }?, -- (hotelPath) the walk round the pieces, world X and Z, from `from` to `to`
+	wayLength: number,
 	start: number,
 	gone: RBXScriptConnection,
 }
@@ -318,11 +325,24 @@ local function finish(stroll: Stroll)
 	forget()
 end
 
-local function heading(stroll: Stroll, h: number): CFrame
-	if h <= 1 then
-		return stroll.from.Rotation:Lerp(stroll.travel, math.clamp(h, 0, 1))
+-- The facing on the way `s` studs along it: the way's own there when it has one, else the straight line's.
+local function travelAt(stroll: Stroll, s: number): CFrame
+	local way = stroll.way
+	if way then
+		local face = HotelPathRules.facing(way, s)
+		if face then
+			return CFrame.lookAt(Vector3.zero, Vector3.new(face.x, 0, face.z))
+		end
 	end
-	return stroll.travel:Lerp(stroll.to.Rotation, math.clamp(h - 1, 0, 1))
+	return stroll.travel
+end
+
+local function heading(stroll: Stroll, h: number, s: number): CFrame
+	local travel = travelAt(stroll, s)
+	if h <= 1 then
+		return stroll.from.Rotation:Lerp(travel, math.clamp(h, 0, 1))
+	end
+	return travel:Lerp(stroll.to.Rotation, math.clamp(h - 1, 0, 1))
 end
 
 local function step()
@@ -339,7 +359,14 @@ local function step()
 		local at = a
 			+ flat * frame.along
 			+ Vector3.new(0, (b.Y - a.Y) * frame.up + frame.arc * stroll.scale, 0)
-		local guest = CFrame.new(at) * heading(stroll, frame.heading)
+		local s = stroll.wayLength * frame.along
+		local way = stroll.way
+		if way then
+			-- (hotelPath) along the way round the pieces
+			local p = HotelPathRules.pointAt(way, s)
+			at = Vector3.new(p.x, at.Y, p.z)
+		end
+		local guest = CFrame.new(at) * heading(stroll, frame.heading, s)
 		stroll.cat:PivotTo(guest)
 		write(stroll.rig, guest * stroll.align, frame.pose, stroll.scale)
 	end
@@ -362,7 +389,8 @@ function HotelStroll.play(
 	from: CFrame,
 	to: CFrame,
 	seconds: number,
-	fromKind: string?
+	fromKind: string?,
+	way: { HotelPathRules.Point }?
 ): boolean
 	local guest: Model = cat -- kept unrefined for the stroll's record
 	local old = strolls[cat]
@@ -402,8 +430,9 @@ function HotelStroll.play(
 	local travel = if flatMove.Magnitude > HotelStroll.TURN_FLAT
 		then CFrame.lookAt(Vector3.zero, flatMove.Unit)
 		else from.Rotation
+	local wayLength = if way then HotelPathRules.length(way) else flatMove.Magnitude
 	local plan = HotelStrollRules.plan(
-		flatMove.Magnitude / scale,
+		wayLength / scale,
 		(to.Position.Y - from.Position.Y) / scale,
 		sits,
 		HotelStrollRules.stretches(fromKind, math.random()),
@@ -420,6 +449,8 @@ function HotelStroll.play(
 		from = from,
 		to = to,
 		travel = travel,
+		way = way,
+		wayLength = wayLength,
 		start = os.clock(),
 		gone = cat.Destroying:Once(function()
 			finish(stroll)
