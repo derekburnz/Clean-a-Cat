@@ -219,7 +219,7 @@ local function crowded(row: CrateViewRules.Row, s: Sizes, cellW: number): boolea
 	if nameW + 8 + Kit.chipWidth(row.rarity) + FIT_SLACK <= whoW then
 		return false -- the pill sits beside the name
 	end
-	return Kit.chipWidth(row.rarity, 0) + PILL_GAP + measure(shortBoost(row), s.boost) + FIT_SLACK
+	return Kit.chipTightWidth(row.rarity) + PILL_GAP + measure(shortBoost(row), s.boost) + FIT_SLACK
 		> whoW
 end
 

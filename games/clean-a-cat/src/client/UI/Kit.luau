@@ -225,6 +225,15 @@ function Kit.chipWidth(rarity: string, room: number?): number
 	return full
 end
 
+-- (issue 3028) The rarity pill's tightest width in design px, its words at full size: what Kit.chipWidth packs to
+-- when the room is short. Ask this, not chipWidth(rarity, 0), to know whether a pill fits at all: with textSizeFit
+-- chipWidth returns the room itself (the words shrink into it), so a room of 0 read as a pill that always fits.
+function Kit.chipTightWidth(rarity: string): number
+	local words =
+		math.ceil(TextService:GetTextSize(rarity, CHIP_TEXT, Kit.FONT, Vector2.new(10000, 1000)).X)
+	return words + Kit.textGrow(CHIP_TEXT) + 2 * (CHIP_PAD_TIGHT + CHIP_OUTLINE) + CHIP_SLACK
+end
+
 -- Whether a rarity pill held to `room` must shrink its words (textSizeFit): even its tight width is wider than room.
 local function chipSqueezed(rarity: string, room: number?): boolean
 	if room == nil or not LiveFlags.isOn(Comfort.TEXT_SIZE_FLAG) then
