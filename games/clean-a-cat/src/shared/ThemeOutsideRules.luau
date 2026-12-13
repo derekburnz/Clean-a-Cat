@@ -82,7 +82,7 @@ ThemeOutsideRules.PALETTES = table.freeze({
 	PawPrints = table.freeze({
 		front = rgb(246, 214, 178),
 		sides = rgb(252, 236, 216),
-		accent = rgb(196, 140, 104),
+		accent = rgb(232, 118, 152),
 	}),
 	Disco = table.freeze({
 		front = rgb(31, 42, 68),

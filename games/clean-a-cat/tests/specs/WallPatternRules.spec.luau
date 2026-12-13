@@ -137,6 +137,18 @@ return function()
 			)
 		end
 
+		it("keeps no stray plaid band bits: every band across crosses an upright band", function()
+			local spec = WallPatternRules.PLAID
+			local across = 0
+			for _, p in WallPatternRules.pieces("PicnicPlaid", INNERS, ROOM, { WAINSCOT }) do
+				if p.color == spec.across then
+					across += 1
+					expect(p.size.Z >= spec.band - 1e-6).to.equal(true)
+				end
+			end
+			expect(across > 0).to.equal(true)
+		end)
+
 		it("has no pattern for other looks", function()
 			expect(#WallPatternRules.pieces("Mint", INNERS, ROOM, {})).to.equal(0)
 			expect(#WallPatternRules.pieces(nil, INNERS, ROOM, {})).to.equal(0)

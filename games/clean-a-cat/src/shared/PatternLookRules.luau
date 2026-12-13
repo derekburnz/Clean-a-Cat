@@ -81,8 +81,8 @@ PatternLookRules.SIGNS = table.freeze({
 	PawPrints = table.freeze({
 		kind = "paws",
 		paper = rgb(255, 243, 226),
-		ink = rgb(196, 140, 104),
-		ink2 = rgb(196, 140, 104),
+		ink = rgb(232, 118, 152),
+		ink2 = rgb(232, 118, 152),
 	}),
 	BubbleWallpaper = table.freeze({
 		kind = "bubbles",

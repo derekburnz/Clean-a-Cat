@@ -8,7 +8,7 @@
 --   CandyStripes  upright pink stripes on pale pink paper
 --   PicnicPlaid   soft sage bands across, deeper upright bands in front of them, on pale mint paper
 --   Diamonds      lilac and butter diamonds in staggered rows on pale lilac paper
---   PawPrints     brown paw prints (a pad and four toes), every other one turned a little, on warm cream paper
+--   PawPrints     pink paw prints (a pad and four toes), every other one turned a little, on warm cream paper
 -- Pure, Vector3 only, in the plot's pivot frame (front is -Z) like ThemeInsideRules; server Util/SpaInside builds the
 -- parts. tests/specs/WallPatternRules.spec.luau covers it.
 local ThemeInsideRules = require(script.Parent:WaitForChild("ThemeInsideRules"))
@@ -40,6 +40,7 @@ WallPatternRules.PLAID = table.freeze({
 	step = 2.4,
 	across = rgb(190, 232, 214), -- the bands across, first layer
 	upright = rgb(140, 214, 184), -- the upright bands, in front
+	band = 2.5, -- the shortest band across kept: one that crosses no upright band reads as a stray bit
 })
 WallPatternRules.DIAMOND = table.freeze({
 	side = 1.1, -- a square's side; turned 45 degrees it is 1.56 tall and wide
@@ -61,7 +62,7 @@ WallPatternRules.PAW = table.freeze({
 	step = 5,
 	row = 3.6,
 	turn = math.rad(18), -- every other paw turned this much, as prints walking up the wall
-	color = rgb(196, 140, 104),
+	color = rgb(232, 118, 152),
 })
 
 -- One inner side of the room seen as a flat wall: `along` runs from `low` to `high` across the side, `y` up.
@@ -213,17 +214,19 @@ local function runs(
 	layer: number,
 	color: Color3,
 	blockers: { Box },
-	out: { Piece }
+	out: { Piece },
+	least: number?
 )
 	local cell = WallPatternRules.CELL
+	local shortest = least or WallPatternRules.MIN_RUN
 	local half = width / 2
 	local depth = WallPatternRules.THICK + layer
 	local start: number? = nil
 	local finish = from
 	local t = from
 	local function close()
-		-- a run shorter than MIN_RUN would be a stub at a door's edge: left out
-		if start ~= nil and finish - start >= WallPatternRules.MIN_RUN - 1e-6 then
+		-- a run shorter than `shortest` would be a stub at a door's edge: left out
+		if start ~= nil and finish - start >= shortest - 1e-6 then
 			local mid = (start + finish) / 2
 			local length = finish - start
 			if upright then
@@ -288,7 +291,7 @@ local function plaid(sides: { Side }, room: Box, blockers: { Box }): { Piece }
 		local to = s.high - WallPatternRules.EDGE
 		local y = room.min.Y + spec.step / 2
 		while y + spec.width / 2 <= room.max.Y do
-			runs(s, false, y, spec.width, from, to, 0, spec.across, blockers, out)
+			runs(s, false, y, spec.width, from, to, 0, spec.across, blockers, out, spec.band)
 			y += spec.step
 		end
 		local u = from + spec.width / 2

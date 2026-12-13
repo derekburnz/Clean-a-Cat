@@ -37,7 +37,7 @@ LOOKS = {
     "CandyStripes": {"paper": (255, 238, 243), "ink": (255, 179, 199)},
     "PicnicPlaid": {"paper": (236, 248, 241), "ink": (190, 232, 214), "ink2": (140, 214, 184)},
     "Diamonds": {"paper": (240, 233, 252), "ink": (201, 184, 232), "ink2": (255, 214, 140)},
-    "PawPrints": {"paper": (255, 243, 226), "ink": (196, 140, 104)},
+    "PawPrints": {"paper": (255, 243, 226), "ink": (232, 118, 152)},
 }
 ROLL_END = (255, 249, 242)       # the plot's cream: the roll's ends and core
 

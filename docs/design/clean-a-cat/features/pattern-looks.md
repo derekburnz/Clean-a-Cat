@@ -15,7 +15,7 @@ Derek, 2026-12-12: "add more wallpapers/sign skins like the bubble one where its
 | Candy stripes | 1,000 coins | upright pink stripes on pale pink | pink stripes |
 | Picnic plaid | 1,500 coins | sage bands across, deeper upright bands, on pale mint | plaid |
 | Diamond wallpaper | 2,500 coins | lilac and butter diamonds in staggered rows, on pale lilac | diamonds |
-| Paw print wallpaper | 4,000 coins | brown paw prints, every other one turned a little, on warm cream | paws |
+| Paw print wallpaper | 4,000 coins | pink paw prints, every other one turned a little, on warm cream | paws |
 
 Ideas from Catch a Cat Cafe's wall styles (cream, picnic and market stripes, the harlequin and paw signs); every pattern here is our own.
 
