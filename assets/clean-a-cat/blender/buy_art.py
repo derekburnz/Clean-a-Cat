@@ -19,6 +19,8 @@ its own, different in shape and colour at card size and never only by a small ta
   shop_ThankYou       a fat gold heart on a low mint cushion with sparkles, the Shop card's gold heart (#2527)
   shop_PackStylish    the Stylish Pack (#2361): the mirror ball on a night blue stage with the cool cap and gold chain
   shop_PackRoyal      the Royal Pack (#2361): the tiara on a berry cushion, the pearl collar and the royal crown
+  shop_PackAdventure  the Adventure Pack (#2995): the explorer pack, round glasses and bandana on a caramel stage
+  shop_PackDreamy     the Dreamy Pack (#2995): the fairy wings, heart shades and bell collar on a lilac stage
   shop_Crate1         one pet crate; shop_Crate5 a stack of five and "x5"
   shop_Crate<Kind>    one crate of each kind (#1937): Bubble, Garden, Royal, Star and Gift
   shop_Finish<n>      a stopwatch in its tier's colour, the hand further round each tier, with the tier's time
@@ -486,10 +488,26 @@ def xmas_look(name):
 FACE_TURN = {"Tiara": 40}
 
 
+# (#2995) a back accessory is seen from behind, where its look is, and a flat one (the cape) tipped up toward the
+# camera: (turn, tip in degrees about the across axis)
+BACK_POSE = {"ExplorerPack": (160, 0), "FairyWings": (180, -15), "CozyCape": (165, -55)}
+
+
+def _posed(makers, mat, name, at=(0, 0, 0), scale=1.0):
+    """An outfit model turned as its picture shows it: a back piece from behind and tipped, the rest as FACE_TURN."""
+    objs = _model(makers, mat, "CleanACat_Outfit_" + name)
+    turn, tip = BACK_POSE.get(name, (FACE_TURN.get(name, -20), 0))
+    if tip:
+        m = Matrix.Rotation(math.radians(tip), 4, "X")
+        for ob in objs:
+            ob.matrix_world = m @ ob.matrix_world
+    return _move(objs, at=at, turn=turn, scale=scale)
+
+
 def outfit(name):
     """A CatPass outfit (#1883, #1983): the outfit by itself, turned a little, as the crates are."""
     def make(mat, makers):
-        return _move(_model(makers, mat, "CleanACat_Outfit_" + name), turn=FACE_TURN.get(name, -20))
+        return _posed(makers, mat, name)
     return make
 
 
@@ -513,6 +531,31 @@ def pack(name):
                       at=(-1.4, -1.3, 0.75) if big else (-1.45, -1.2, 0.75),
                       turn=FACE_TURN.get(head, -20), scale=4.2 if big else 3.6)
         objs += _move(_model(makers, mat, "CleanACat_Outfit_" + neck), at=(1.5, -1.2, 2.25), turn=-20, scale=3.2)
+        return objs
+    return make
+
+
+# (#2995) the accessory packs: (back piece, face piece, chest piece), the stage and rim colours
+ACCESSORY_PACKS = {
+    "Adventure": (("ExplorerPack", "RoundSpecs", "Bandana"), ("caramel_wood", "spa_mint")),
+    "Dreamy": (("FairyWings", "HeartShades", "BellCollar"), ("pastel_lilac", "pearl")),
+}
+
+
+def accessory_pack(name):
+    """An accessory pack (#2995): its three pet accessories on a low stage in the pack's colours, the back piece big
+    behind (seen from behind, where its look is), the glasses and the chest piece in front, so the card shows every
+    item. No words."""
+    (back, face, chest), (stage_sw, rim_sw) = ACCESSORY_PACKS[name]
+
+    def make(mat, makers):
+        b = common.Builder()
+        b.cyl((0, 0, 0.15), 3.0, 0.3, stage_sw, segments=24)                                  # the stage
+        b.ring((0, 0, 0.22), 3.0, 0.12, 0.16, rim_sw, segments=24, bevel=False)               # its rim
+        objs = [b.finalize("CleanACat_PackStage", mat)]
+        objs += _posed(makers, mat, back, at=(0.0, 1.4, 2.0), scale=5.5)
+        objs += _posed(makers, mat, face, at=(-2.0, -1.2, 0.9), scale=5.0)
+        objs += _posed(makers, mat, chest, at=(2.0, -1.4, 2.2), scale=4.5)
         return objs
     return make
 
@@ -723,6 +766,7 @@ SHOTS = {
     **{"shop_Outfit" + k: outfit(k) for k in outfits.OUTFITS},
     "shop_PackStylish": pack("Stylish"),
     "shop_PackRoyal": pack("Royal"),
+    **{"shop_Pack" + k: accessory_pack(k) for k in ACCESSORY_PACKS},
     **{f"shop_Finish{t}": finish(t) for t in FINISH},
     # the Build catalogue's rows (builds.py, switch buildCatalogue)
     "shop_Build_FrontGarden": station("CleanACat_Build_FrontGarden"),
