@@ -1,9 +1,10 @@
 """CatPass spa themes (issue #1883): three dress-up sets for the spa room, won on the CatPass track.
 
 A theme is one model the game parents to the plot at `SpotWallpaper` (the room's middle on the floor, the anchor
-the Bubble Wallpaper uses), so it is built in the plot's own frame and fits every plot, the walk-in one included:
-everything hangs from a rail under the ceiling or sits high on the two side walls, where every plot is the same
-width (`plot.ROOM_X`). Nothing comes near the floor, the tubs, the counter or anything on the walls lower down, so
+the Bubble Wallpaper uses), so it is built in the plot's own frame: everything hangs from a rail under the ceiling
+or sits high on the two side walls. The game stands every spa in the walk-in plot (`CleanACat_Area_SpaPlotInside`,
+48 wide), so the walls and the bay the banners hang in are read from that plot's numbers (issue 3084: the looks
+were built for the old 36 wide room and their banners hung 6 studs off the walls). Nothing comes near the floor, the tubs, the counter or anything on the walls lower down, so
 swapping a theme is one model out and one model in, with no other change to the room.
 
   CleanACat_Theme_Mint          free track: mint cloth, cream trim, sky lanterns
@@ -38,10 +39,17 @@ PREFIX = "CleanACat_Theme_"
 BUDGET = 2600
 
 CEIL = plot.FLOOR + plot.WALL_H              # the ceiling's underside
-X0, X1 = plot.ROOM_X                         # the side walls' inner faces, the same in every plot
+with plot.inside_layout():                   # (#3084) the walk-in plot, the room every spa is now
+    X0, X1 = plot.ROOM_X                     # the side walls' inner faces
+    _ROWS = sorted(plot.beam_rows())         # the ceiling's tie beams, each over a pilaster on both side walls
+# the banners hang in the bay between the counter's beam (the row nearest the spot) and the next one back: on both
+# side walls that bay is bare (the tier 2 swags hang in front of the counter's beam, the tier 3 shelves past the next)
+_NEAR = min(range(len(_ROWS)), key=lambda i: abs(_ROWS[i]))
+BANNER_Y = (_ROWS[_NEAR] + _ROWS[_NEAR + 1]) / 2
 RAIL_H = 0.6                                 # the rail is deep enough for both bunting lines to meet it
 RAIL_Z = CEIL - RAIL_H / 2
-BUNTING_Z = (CEIL - 0.25, CEIL - 0.5)        # the two lines hang at different heights, so no two flags line up
+BUNTING_Z = (CEIL - 0.25, CEIL - 0.4)        # the two lines hang at different heights, so no two flags line up (the low
+                                             # one clear of the crown band's and tie beam's undersides, #3084)
 LANTERN_Z = CEIL - 2.1                       # a lantern's middle: well over a standing player
 LANTERN_R = 0.78
 BANNER_TOP = plot.FLOOR + 8.8                # the banner's rail: over the framed cats and everything else on a wall
@@ -91,39 +99,41 @@ def _lantern(b, g, at, cloth, trim, light):
 STAR_UP = Matrix.Rotation(math.pi / 2, 3, "Z") @ Matrix.Rotation(math.pi / 2, 3, "X")   # a star on a wall facing +-X
 
 
-def _emblem(b, x, paw_z, trim, name):
+def _emblem(b, x, paw_z, trim, name, y=0.0):
     """The banner's emblem: a paw, or (#2361) for a pack theme a big star, since a paw seen from the side read as a
     footprint in the shop picture."""
     if name in PACKS:
-        b.star((x, 0.0, paw_z + 0.22), 0.78, 0.36, 0.18, trim, rot=STAR_UP)
+        b.star((x, y, paw_z + 0.22), 0.78, 0.36, 0.18, trim, rot=STAR_UP)
         return
     flat = (math.radians(90), "Y")
-    b.cyl((x, 0.0, paw_z), 0.46, 0.18, trim, segments=10, bevel=False, rot=flat, scale=(1.0, 0.86, 1.0))
+    b.cyl((x, y, paw_z), 0.46, 0.18, trim, segments=10, bevel=False, rot=flat, scale=(1.0, 0.86, 1.0))
     for i in range(4):                             # four toes over the pad
         a = math.radians(-54 + 36 * i)
         # neighbouring toes touch, so each is a hair thicker than the last: no two faces end up in one plane
-        b.cyl((x, -0.72 * math.sin(a), paw_z + 0.56 + 0.1 * math.cos(a)), 0.2, 0.18 + 0.02 * i, trim,
+        b.cyl((x, y - 0.72 * math.sin(a), paw_z + 0.56 + 0.1 * math.cos(a)), 0.2, 0.18 + 0.02 * i, trim,
               segments=8, bevel=False, rot=flat)
 
 
 def _banner(b, g, side, cloth, trim, light, name=""):
-    """A cloth banner high on one side wall: a post down from the rail, a rail, the cloth, scallops and a paw."""
+    """A cloth banner high on one side wall: a post down from the rail, a rail, the cloth, scallops and a paw.
+    It hangs flat on the wall in the bare bay at BANNER_Y, its post up through the crown band into the ceiling."""
     wall = X1 if side > 0 else X0
+    y = BANNER_Y
     face = wall - side * 0.09                      # 0.09 off the wall, so the wallpaper stays behind it
-    post_x = wall - side * 0.3
+    post_x = wall - side * 0.25                    # in the crown band's two rails, so it is held where it meets them
     flat = (math.radians(90), "Y")                 # a disc lying flat against the wall
-    b.box((post_x, 0.0, (BANNER_TOP + CEIL) / 2), (0.14, 0.14, CEIL - BANNER_TOP + 0.3), trim, bevel=False)
-    b.cyl((face - side * 0.05, 0.0, BANNER_TOP), 0.14, BANNER_W + 0.6, trim, segments=8, bevel=False,
+    b.box((post_x, y, (BANNER_TOP + CEIL) / 2), (0.14, 0.14, CEIL - BANNER_TOP + 0.3), trim, bevel=False)
+    b.cyl((face - side * 0.05, y, BANNER_TOP), 0.14, BANNER_W + 0.6, trim, segments=8, bevel=False,
           rot=(math.radians(90), "X"))
-    b.box((face, 0.0, BANNER_TOP - 0.1 - BANNER_H / 2), (0.1, BANNER_W, BANNER_H), cloth, bevel=False)
-    b.box((face - side * 0.03, 0.0, BANNER_TOP - 0.34), (0.08, BANNER_W - 0.12, 0.5), trim, bevel=False)
+    b.box((face, y, BANNER_TOP - 0.1 - BANNER_H / 2), (0.1, BANNER_W, BANNER_H), cloth, bevel=False)
+    b.box((face - side * 0.03, y, BANNER_TOP - 0.34), (0.08, BANNER_W - 0.12, 0.5), trim, bevel=False)
     for i in range(4):                             # the scalloped bottom edge, thicker than the cloth
         u = -BANNER_W / 2 + BANNER_W * (i + 0.5) / 4
-        b.cyl((face, u, BANNER_TOP - 0.1 - BANNER_H), BANNER_W / 8, 0.16, cloth, segments=8, bevel=False,
+        b.cyl((face, y + u, BANNER_TOP - 0.1 - BANNER_H), BANNER_W / 8, 0.16, cloth, segments=8, bevel=False,
               rot=flat)
-    _emblem(b, face, BANNER_TOP - 0.1 - BANNER_H / 2 - 0.1, trim, name)
+    _emblem(b, face, BANNER_TOP - 0.1 - BANNER_H / 2 - 0.1, trim, name, y)
     # the rail glows along its length, so the banner is lit without anything covering the paw
-    g.cyl((face - side * 0.05, 0.0, BANNER_TOP), 0.1, BANNER_W + 0.9, light, segments=8, bevel=False,
+    g.cyl((face - side * 0.05, y, BANNER_TOP), 0.1, BANNER_W + 0.9, light, segments=8, bevel=False,
           rot=(math.radians(90), "X"))
 
 
@@ -186,7 +196,7 @@ def build_theme(name, mat):
     b.box((0.0, 0.0, RAIL_Z), (X1 - X0 - 0.4, 0.34, RAIL_H), trim, bevel=False)
     for i, sy in enumerate((1, -1)):               # two bunting lines, corner to corner over the middle
         z = BUNTING_Z[i]
-        knots = _cord(d, (X0 + 0.5, sy * 5.6), (X1 - 0.5, -sy * 5.6), z, cloth if i else trim)
+        knots = _cord(d, (X0 + 0.2, sy * 5.6), (X1 - 0.2, -sy * 5.6), z, cloth if i else trim)   # ends in the crown band
         _flags(d, knots, z, cols[i:] + cols[:i])
     centre = CENTRES.get(name)
     for i in range(5):                             # a line of lanterns hung from the rail
