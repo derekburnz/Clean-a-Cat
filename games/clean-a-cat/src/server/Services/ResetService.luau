@@ -55,7 +55,7 @@ local function onReset(player: Player)
 		-- (starterAfterReset, issue 2780) the fresh save's offer clock is 0, so the rejoin stamps a new 72 hours
 		fresh.asks[StarterRules.RESET_ASK] = true
 	end
-	if not DataService.replaceOnRelease(player, fresh) then
+	if not DataService.replaceOnRelease(player, fresh, ResetRules.keep) then
 		NetService.notice(player, "Can't reset right now. Try again in a minute.", "warning")
 		return
 	end

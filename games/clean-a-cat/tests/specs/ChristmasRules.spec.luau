@@ -20,6 +20,15 @@ return function()
 			end
 		)
 
+		it("sees a test shift only where the clock moves (issue 2967)", function()
+			local live, dev = 111, 222
+			expect(ChristmasRules.shiftSet(500, dev, dev, false)).to.equal(true)
+			expect(ChristmasRules.shiftSet(-86400, live, dev, true)).to.equal(true)
+			expect(ChristmasRules.shiftSet(500, live, dev, false)).to.equal(false)
+			expect(ChristmasRules.shiftSet(nil, dev, dev, true)).to.equal(false)
+			expect(ChristmasRules.shiftSet(0, dev, dev, true)).to.equal(false)
+		end)
+
 		it("ships behind a switch that starts off", function()
 			expect(table.find(LiveFlags.KEYS, ChristmasRules.FLAG)).to.be.ok()
 			expect(LiveFlags.OFF_BY_DEFAULT[ChristmasRules.FLAG]).to.equal(true)

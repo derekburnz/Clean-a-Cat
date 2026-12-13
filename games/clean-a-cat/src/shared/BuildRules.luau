@@ -580,8 +580,9 @@ function BuildRules.oldRefund(
 			end
 		end
 		if out then
-			-- its price as the switches made it (a VIP Room bought under tubBuilds cost 15000)
-			coins += (BuildRules.item(id, isOn) :: Item).price
+			-- (issue 2971) the lower of its untuned price and its price under today's switches: the save does not say
+			-- which it paid, and a VIP Room built for 100 before tubBuilds must not pay back 15000 under noVipRoom
+			coins += math.min(item.price, (BuildRules.item(id, isOn) :: Item).price)
 			table.insert(ids, id)
 		end
 	end
