@@ -130,9 +130,9 @@ return function()
 				for round = 1, 40 do
 					local front = line.kinds[1]
 					line = LineLooks.served(line, front) :: LineLooks.Line
-					local next = table.clone(line.kinds)
-					table.insert(next, kinds[round % #kinds + 1])
-					line = LineLooks.show(line, next, 8)
+					local waiting = table.clone(line.kinds)
+					table.insert(waiting, kinds[round % #kinds + 1])
+					line = LineLooks.show(line, waiting, 8)
 					local seen: { [number]: boolean } = {}
 					for _, look in line.looks do
 						expect(seen[look % 8]).to.equal(nil)

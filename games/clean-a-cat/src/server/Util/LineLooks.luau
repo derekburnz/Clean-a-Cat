@@ -55,8 +55,10 @@ function LineLooks.pick(from: number, count: number, kept: { number }, recent: {
 		inLine[look % count] = true
 	end
 	local inSpa: { [number]: boolean } = table.clone(inLine)
-	for _, look in recent or {} do
-		inSpa[look % count] = true
+	if recent then
+		for _, look in recent do
+			inSpa[look % count] = true
+		end
 	end
 	return freeFrom(from, count, inSpa) or freeFrom(from, count, inLine) or from
 end
