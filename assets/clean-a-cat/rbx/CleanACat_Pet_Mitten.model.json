@@ -9,7 +9,10 @@
   "PetScale": {
    "Float64": 0.7
   },
-  "PropSlot": "Head"
+  "PropSlot": "Head",
+  "OutfitScale": {
+   "Float64": 0.94
+  }
  },
  "children": [
   {
@@ -100,6 +103,38 @@
          0.0,
          1.4114,
          -0.6016
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          1.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.0,
+          1.0
+         ]
+        ]
+       }
+      }
+     }
+    },
+    {
+     "name": "OutfitBack",
+     "className": "Attachment",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         0.0,
+         0.2726,
+         0.0
         ],
         "orientation": [
          [
@@ -299,6 +334,70 @@
            0.0,
            -0.3008,
            0.2068
+          ],
+          "orientation": [
+           [
+            1.0,
+            0.0,
+            0.0
+           ],
+           [
+            0.0,
+            1.0,
+            0.0
+           ],
+           [
+            0.0,
+            0.0,
+            1.0
+           ]
+          ]
+         }
+        }
+       }
+      },
+      {
+       "name": "OutfitFace",
+       "className": "Attachment",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           0.0,
+           -0.0564,
+           -0.376
+          ],
+          "orientation": [
+           [
+            1.0,
+            0.0,
+            0.0
+           ],
+           [
+            0.0,
+            1.0,
+            0.0
+           ],
+           [
+            0.0,
+            0.0,
+            1.0
+           ]
+          ]
+         }
+        }
+       }
+      },
+      {
+       "name": "OutfitChest",
+       "className": "Attachment",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           0.0,
+           -0.3008,
+           0.1175
           ],
           "orientation": [
            [
