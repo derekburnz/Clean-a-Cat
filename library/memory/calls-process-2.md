@@ -1,0 +1,16 @@
+---
+name: calls-process-2
+description: Derek's calls on CI, usage cuts, Sync filing, look rule, notifications
+---
+
+- NEXT after merge (Derek 2026-12-08 8:23 AM): slim CI before production. Pre-push: quick checks only (style, tests). GitHub: one standard check per PR (not the split gates), under 3 minutes ideally. Slow UI/screen checks nightly on dev. Full set back on before live. Review-QA reviews stay. Needs an issue first.
+- Setup research report (issue 2085): https://claude.ai/artifact/1KChmmZhVF8xDcaTnFDJMK. Feed into cleanup: skills 39 to about 20, issue forms Task/Bug/Research/Claim, path-triggered skills, pin and read outside skills.
+- 2026-12-08: Sync-Agent files issues for the coordinator (coordinator cannot write GitHub). Studio work in batches; Studio testing only when Derek says. Approved after merge: quick review path for docs/tiny fixes, list upload job, auto restart of missing dev publish (all sent to merge thread).
+- Usage cuts 2026-12-08: issues flagged simple start on claude-sonnet-5-5; threads don't wait on checks/review (open PR, report, close); screenshots only for look issues; coordinator batches and shortens posts; minimal thread messaging.
+- Fable is back (2026-12-05). Models per area now in library coordinator/CONTEXT.md.
+- Derek's notes: the coordinator files each as an issue and gives him the number (Design-Agent did this before 2026-12-08).
+- 2026-12-07 6:33 PM ET, Derek going to sleep: keep finishing and clearing all issues overnight; if Gameplay-Engineer runs out of Fable, switch it to Opus and continue.
+- 2026-12-08 3:44 PM: Derek kept Sync-Agent filing issues (threads never file their own; coordinator must route every ask to Sync first: Sync picks type, label, skills, files issue; then thread on that number). Quick things the coordinator answers in chat need no issue. Approved rules: quick pre-push only per task (full check nightly and before live), one finish report per thread, merge newest main right before review.
+- LOOK RULE (Derek 2026-12-09 6:44 AM): every model, UI design or look issue must be clean, and its issue and thread instructions must point to the Blender skill package (the elect4eo Blender skills) plus any other modeling/UI skills and tools needed. Coordinator adds this to every such thread's instructions; the issue template and area CONTEXT files carry it too.
+- Every Roblox event listing always gets its own event picture (Derek 2026-12-08).
+- Notifications (Derek 2026-12-08): daily come-back notification after 1+ day away ("you've earned X"), reuse Cat-Cafe code; in-game ask to opt in to notifications only after tutorial done and 3+ min in (his exception to no-auto-open).
