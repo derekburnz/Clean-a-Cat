@@ -5,17 +5,66 @@
 --
 -- The serve and the pick are told explicitly (SpaService calls FigureService.served and .picked), never guessed from
 -- the kinds: when every waiting cat is the same kind, a pick and a serve both look like "nothing changed".
+--
+-- (switch lineVariety, issue 3036; Derek 2026-12-13: "can see like 4 of the same customer in the shot fix that") With
+-- `count` (how many townsfolk there are) a new customer takes the next look number whose townsfolk (n % count) nobody
+-- in the line wears, nor the last RECENT customers who were served or taken (they still wait in the spa as owners).
+-- When every townsfolk is in use it settles for one nobody in the line wears, and only then for the next number.
 local LineLooks = {}
+
+LineLooks.FLAG = "lineVariety"
+LineLooks.RECENT = 4 -- the looks of the last customers served or taken, who may still be waiting as owners
 
 export type Line = {
 	kinds: { string }, -- the waiting cats, front first, as last seen
 	looks: { number }, -- each customer's look number, parallel to kinds
 	nextLook: number, -- the look number the next new customer gets
+	recent: { number }?, -- (lineVariety) the looks of the last customers served or taken, oldest first
 }
 
+-- `recent` with `look` added at the end, the oldest dropped past RECENT. A new table.
+local function pushed(recent: { number }?, look: number?): { number }
+	local out = if recent then table.clone(recent) else {}
+	if look ~= nil then
+		table.insert(out, look)
+	end
+	while #out > LineLooks.RECENT do
+		table.remove(out, 1)
+	end
+	return out
+end
+
+-- The first look number from `from` whose townsfolk (n % count) is not in `avoid`, or nil.
+local function freeFrom(from: number, count: number, avoid: { [number]: boolean }): number?
+	for step = 0, count - 1 do
+		if not avoid[(from + step) % count] then
+			return from + step
+		end
+	end
+	return nil
+end
+
+-- (lineVariety) The look for a new customer from look number `from`, with `count` townsfolk, the looks the line keeps
+-- (`kept`) and the recent ones. Pure.
+function LineLooks.pick(from: number, count: number, kept: { number }, recent: { number }?): number
+	if count < 1 then
+		return from
+	end
+	local inLine: { [number]: boolean } = {}
+	for _, look in kept do
+		inLine[look % count] = true
+	end
+	local inSpa: { [number]: boolean } = table.clone(inLine)
+	for _, look in recent or {} do
+		inSpa[look % count] = true
+	end
+	return freeFrom(from, count, inSpa) or freeFrom(from, count, inLine) or from
+end
+
 -- The line for the newly sent `kinds`: customers already known keep their looks, matched from the front. Everyone
--- past the first difference is new and takes the next look numbers. Always returns new tables.
-function LineLooks.show(line: Line?, kinds: { string }): Line
+-- past the first difference is new and takes the next look numbers; with `count` (lineVariety) the next ones nobody in
+-- the spa wears (LineLooks.pick). Always returns new tables.
+function LineLooks.show(line: Line?, kinds: { string }, count: number?): Line
 	local looks: { number } = {}
 	local nextLook = if line then line.nextLook else 0
 	if line then
