@@ -78,7 +78,9 @@ function AdventController.view(): View
 		),
 		running = on,
 		opened = opened,
-		today = if on then AdventRules.today(opened, at, on) else nil,
+		today = if on
+			then AdventRules.today(opened, at, on, LiveFlags.isOn(AdventRules.LONG_FLAG))
+			else nil,
 	}
 end
 
@@ -94,7 +96,14 @@ local function refresh()
 	local view = AdventController.view()
 	local nextAt = if view.running and view.today == nil then AdventRules.nextAt(at) else nil
 	UI.setAdvent(view.offered, view.today ~= nil, {
-		doors = if view.offered then AdventRules.doors(view.opened, at, view.running) else {},
+		doors = if view.offered
+			then AdventRules.doors(
+				view.opened,
+				at,
+				view.running,
+				LiveFlags.isOn(AdventRules.LONG_FLAG)
+			)
+			else {},
 		nextText = if nextAt then clock(nextAt) else nil,
 		startText = if view.offered and AdventViewRules.early(at)
 			then clock(ChristmasRules.START, true)
@@ -112,13 +121,15 @@ function AdventController.Start()
 		local at = now()
 		local on = running(at)
 		local opened = AdventRules.decode(player:GetAttribute(AdventRules.OPENED_ATTRIBUTE))
-		if AdventRules.canOpen(door, opened, at, on) ~= nil then
+		if
+			AdventRules.canOpen(door, opened, at, on, LiveFlags.isOn(AdventRules.LONG_FLAG)) ~= nil
+		then
 			Remotes.event(AdventRules.REMOTE):FireServer(door)
 		end
 	end)
 	player:GetAttributeChangedSignal(AdventRules.OPENED_ATTRIBUTE):Connect(refresh)
 	Workspace:GetAttributeChangedSignal(ChristmasRules.SHIFT_ATTRIBUTE):Connect(refresh)
-	for _, flag in { AdventRules.FLAG, AdventRules.EVENT_FLAG } do
+	for _, flag in { AdventRules.FLAG, AdventRules.EVENT_FLAG, AdventRules.LONG_FLAG } do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
 			:Connect(refresh)
 	end
