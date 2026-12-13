@@ -204,7 +204,9 @@ local function buildBadge(scene: Frame): (Frame, TextLabel, TextLabel)
 	edge.Color = Kit.WHITE
 	local word = Kit.outlined("Word", badge)
 	word.AnchorPoint = Vector2.new(0.5, 0)
-	word.Position = UDim2.fromScale(0.5, 0.12)
+	-- (issue 3028) 0.15 down, not 0.12: at 0.12 the round badge was 0.8 px too narrow for "Level" and its outline on an
+	-- iPad mini (UI gate pillfit); the number below sits from 0.41 down, so the two still keep apart
+	word.Position = UDim2.fromScale(0.5, 0.15)
 	word.ZIndex = 3
 	word.Text = "Level"
 	local number = Kit.outlined("Number", badge)

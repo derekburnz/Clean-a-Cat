@@ -107,6 +107,7 @@ type CardParts = {
 	pillGradient: UIGradient,
 	pillStroke: UIStroke,
 	pillText: TextLabel,
+	pillInk: UIStroke,
 	tick: Frame,
 	state: string?, -- the state last drawn, so the picture is drawn again only when it fades or comes back
 }
@@ -222,6 +223,15 @@ local function makeCard(board: Board, index: number): CardParts
 	local pillText = label("Text", pill)
 	pillText.Size = UDim2.fromScale(1, 1)
 	Kit.minText(pillText)
+	-- (issue 3028) Claim's green edge on its white word is its own UIStroke, shown only on Claim. As Roblox's old
+	-- TextStroke, switch inkWorld turned it into a UIStroke on the first Claim, and the countdown that came after (it
+	-- writes TextStrokeTransparency 1, already 1 there, so no change fired) kept the green edge round its dark time.
+	local pillInk = Instance.new("UIStroke")
+	pillInk.Color = GREEN_EDGE
+	pillInk.Thickness = 1
+	pillInk.LineJoinMode = Enum.LineJoinMode.Round
+	pillInk.Enabled = false
+	pillInk.Parent = pillText
 
 	local tick = frame("Tick", button)
 	tick.AnchorPoint = Vector2.new(1, 0)
@@ -251,6 +261,7 @@ local function makeCard(board: Board, index: number): CardParts
 		pillGradient = pillGradient,
 		pillStroke = pillStroke,
 		pillText = pillText,
+		pillInk = pillInk,
 		tick = tick,
 		state = nil,
 	}
@@ -424,14 +435,12 @@ local function drawCards(
 
 		-- the pill: green Claim, gold Ready, the countdown, or none once taken
 		card.pill.Visible = not taken
-		card.pillText.TextStrokeTransparency = 1
+		card.pillInk.Enabled = claim
 		if claim then
 			card.pillGradient.Enabled = true
 			card.pillGradient.Color = ColorSequence.new(GREEN_TOP, GREEN_BOTTOM)
 			card.pillStroke.Color = GREEN_EDGE
 			card.pillText.TextColor3 = Kit.WHITE
-			card.pillText.TextStrokeColor3 = GREEN_EDGE
-			card.pillText.TextStrokeTransparency = 0
 			card.pillText.Text = if pending then "..." else "Claim"
 		elseif state == "ready" then
 			card.pillGradient.Enabled = false
