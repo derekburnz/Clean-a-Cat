@@ -112,6 +112,37 @@ return function()
 			expect(AdventRules.nextAt(dec(24, 9))).to.equal(nil)
 		end)
 
+		it("keeps each door open through the next UTC day with adventTwoDays (issue 2965)", function()
+			expect(table.find(LiveFlags.KEYS, AdventRules.LONG_FLAG)).to.be.ok()
+			expect(LiveFlags.OFF_BY_DEFAULT[AdventRules.LONG_FLAG]).to.equal(true)
+			-- Dec 24, 8 PM ET is Dec 25 01:00 UTC: the star door still opens with the switch, not without it
+			local eve = dec(25, 1)
+			expect(AdventRules.canOpen(24, {}, eve, true, true)).to.equal(24)
+			expect(AdventRules.canOpen(24, {}, eve, true, false)).to.equal(nil)
+			expect(AdventRules.canOpen(24, {}, eve, true)).to.equal(nil)
+			expect(AdventRules.today({}, eve, true, true)).to.equal(24)
+			-- gone once the second UTC day is over
+			expect(AdventRules.state(24, {}, dec(26, 0), true, true)).to.equal("missed")
+			-- two doors open at once: the older one first, both claimable, the one after still later
+			local at = dec(16, 3)
+			expect(AdventRules.state(15, {}, at, true, true)).to.equal("today")
+			expect(AdventRules.state(16, {}, at, true, true)).to.equal("today")
+			expect(AdventRules.state(17, {}, at, true, true)).to.equal("later")
+			expect(AdventRules.state(14, {}, at, true, true)).to.equal("missed")
+			expect(AdventRules.today({}, at, true, true)).to.equal(15)
+			expect(AdventRules.today({ 15 }, at, true, true)).to.equal(16)
+			expect(AdventRules.canOpen(15, { 15 }, at, true, true)).to.equal(nil)
+			local doors = AdventRules.doors({}, at, true, true)
+			expect(doors[15].state).to.equal("today")
+			expect(doors[16].state).to.equal("today")
+			-- never past the event's end
+			local _, to = AdventRules.window(24, true)
+			expect(to <= ChristmasRules.FINISH).to.equal(true)
+			-- never before the event's start
+			local from = AdventRules.window(1, true)
+			expect(from >= START).to.equal(true)
+		end)
+
 		it("misses every door left once 24 December is over", function()
 			local at = dec(26, 5)
 			for door = 1, 24 do
