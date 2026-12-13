@@ -174,6 +174,21 @@ function Kit.keepText(size: number): number
 	return size / Comfort.textScale()
 end
 
+-- The TextSize for one line of `text` at design size `size` that must keep within `room` design px across (a pill or
+-- a row that cannot grow, issue 3056): the words grow with the player's text size as far as the room holds, never
+-- smaller than `size` draws with the switch off. `size` while textSizeFit is off.
+function Kit.fitWide(text: string, size: number, room: number): number
+	local scale = Comfort.textScale()
+	if scale <= 1 then
+		return size
+	end
+	local wide = TextService:GetTextSize(text, size, Kit.FONT, Vector2.new(10000, 1000)).X
+	if wide <= 0 then
+		return size
+	end
+	return math.max(size, math.min(size * scale, size * room / wide)) / scale
+end
+
 function Kit.outlined(name: string, parent: Instance): TextLabel
 	local label = Instance.new("TextLabel")
 	label.Name = name
