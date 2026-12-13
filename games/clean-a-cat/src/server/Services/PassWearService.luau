@@ -265,13 +265,12 @@ local function apply(player: Player, pass: CatPassRules.Pass?)
 	drawTheme(player, theme)
 	-- (patternLooks) the worn look's sign skin, for every client to draw on this spa's name signs
 	local sign: string? = nil
-	if LiveFlags.isOn(PatternLookRules.FLAG) and PatternLookRules.sign(theme) ~= nil then
-		sign = theme
-	elseif -- (frontLooks, issue 3033) the solid wall looks' skins
-		LiveFlags.isOn(PatternLookRules.FRONT_FLAG)
-		and PatternLookRules.anySign(theme, true) ~= nil
+	local patternSkin = LiveFlags.isOn(PatternLookRules.FLAG) and PatternLookRules.sign(theme) ~= nil
+	-- (frontLooks, issue 3033) the solid wall looks' skins
+	local solidSkin = LiveFlags.isOn(PatternLookRules.FRONT_FLAG)
 		and PatternLookRules.sign(theme) == nil
-	then
+		and PatternLookRules.anySign(theme, true) ~= nil
+	if patternSkin or solidSkin then
 		sign = theme
 	end
 	if player:GetAttribute(PatternLookRules.SIGN_ATTRIBUTE) ~= sign then
