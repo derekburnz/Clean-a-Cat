@@ -1713,10 +1713,25 @@ def _stars(spec):
     return {"Star2": (two, at), "Star3": (three, at), "Star3_Glow": (glow, at)}
 
 
+CHEST = {}                  # (#2994) pet name -> its chest's front (y) under the chin, read from the built body
+
+
+def _chest_front(objs, base, neck, k):
+    """How far forward the body comes under the chin: the least y of the Body's points in the band from 0.15 to 0.6
+    under the neck and within 0.4 of the middle (a fluffy coat's ruff stands 0.1 further out than a smooth one)."""
+    body = next((o for o in objs if o.name == base + "_Body"), None)
+    if body is None:
+        return neck.y - 0.055 * k
+    ys = [(body.matrix_world @ v.co).y for v in body.data.vertices
+          if neck.z - 0.6 * k <= (body.matrix_world @ v.co).z <= neck.z - 0.15 * k and abs((body.matrix_world @ v.co).x) < 0.4 * k]
+    return min(ys) if ys else neck.y - 0.055 * k
+
+
 def build_pet(name, mat):
     spec = ALL[name]
     base = PREFIX + name
     objs = cats.build_cat(key(name), mat, spec=spec, base=base, body="walk")
+    CHEST[name] = _chest_front(objs, base, Vector(cats.joints(spec, "walk")["Head"]), cats.scale_of(spec, "walk"))
     k = cats.scale_of(spec, "walk")
     for suffix, (b, at) in _stars(spec).items():
         ob = b.finalize(f"{base}_{suffix}", mat, location=tuple(v * k for v in at))
@@ -1758,9 +1773,23 @@ def pet_rbx_extras(name):
         # where a CatPass outfit goes (#1979), both in the head's Model so they nod with it: OutfitHead on the bare
         # crown (a Head outfit takes the pet's own head piece off), OutfitNeck at the neck joint
         crown = neck + Vector((0.0, d["head"]["c"][1], d["head"]["top"])) * k
+        # (#2994) where a Face piece (glasses) and a Back piece (capes, wings, packs) go: OutfitFace in the head's
+        # Model at the face's middle at eye height, OutfitBack in the body on the middle of the back's top. Every pet
+        # is the same cat at its own size, so a piece built for size 1 fits all once the game scales it by
+        # OutfitScale (Spa/PetOutfit.luau).
+        face = neck + Vector((0.0, d["head"]["fy"], d["head"]["fz"])) * k
+        (_bx, by0, bz0), (_bsx, _bsy, bsz) = d["body"]
+        back = Vector((0.0, by0, bz0 + bsz / 2)) * k
+        attributes["OutfitScale"] = {"Float64": round(k, 4)}
+        # OutfitChest: the chest's front at the neck's height, where a Chest piece (a bandana's point, a bell) hangs
+        # in front of the fur whatever the coat (a ruff stands further out)
+        chest = Vector((0.0, CHEST.get(name, neck.y - 0.055 * k), neck.z))
         return {"attachments": [("_Body", "Burst", Matrix.Translation(burst)),
                                 ("_Head", "OutfitHead", Matrix.Translation(crown)),
-                                ("_Head", "OutfitNeck", Matrix.Translation(neck))], "attributes": attributes,
+                                ("_Head", "OutfitNeck", Matrix.Translation(neck)),
+                                ("_Head", "OutfitFace", Matrix.Translation(face)),
+                                ("_Head", "OutfitChest", Matrix.Translation(chest)),
+                                ("_Body", "OutfitBack", Matrix.Translation(back))], "attributes": attributes,
                 "nest": nest, "part_attributes": part_attributes,
                 "model_attributes": {"_Star2": {"StarLevel": 2}, "_Star3": {"StarLevel": 3},
                                      "_Star3_Glow": {"StarLevel": 3}}}

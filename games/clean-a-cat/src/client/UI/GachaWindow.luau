@@ -398,7 +398,8 @@ local function oddsPage(s: Sizes, parent: Instance)
 	back.Activated:Connect(function()
 		GachaWindow.showOdds(false)
 	end)
-	words("Chance of each item on every roll", s.small, top, 2).TextColor3 = Kit.WHITE
+	-- (switch oddsNormalRoll, issue 2999) "on a normal roll": the sure Legendary is a roll of its own
+	words(GachaViewRules.oddsHead(), s.small, top, 2).TextColor3 = Kit.WHITE
 	local scroll = Instance.new("ScrollingFrame")
 	scroll.Name = "Odds"
 	scroll.LayoutOrder = 2

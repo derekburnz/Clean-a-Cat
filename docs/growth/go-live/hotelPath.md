@@ -1,0 +1,1 @@
+- `hotelPath` (issue 2990): hotel guests walk round the playroom's pieces instead of through them. Needs hotelPlay (and looks best with hotelStroll). May go live once Derek has watched the guests walk on dev.
