@@ -303,6 +303,8 @@ function UI.init()
 	local playerGui = player:WaitForChild("PlayerGui")
 	-- switch textInk (issue 2313): every outlined word under the PlayerGui gets the one outline for its size
 	require(script:WaitForChild("TextInk")).watch(playerGui)
+	-- switch inkWorld (issue 2991): the same for signs and tags in the world, and for words with the old thin edge
+	require(script:WaitForChild("TextInk")).watchWorld()
 	-- switch warmTheme (issue 2543): every purple under the PlayerGui turns white and soft pink
 	require(script:WaitForChild("WarmTheme")).watch(playerGui)
 	-- switch loadingScreen (issue 2719): the quick loading screen with Skip on a join after the first
