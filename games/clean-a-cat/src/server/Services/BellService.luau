@@ -287,10 +287,13 @@ local function settleEnd(player: Player, save: any)
 	end
 	local fromPresents, presents = 0, 0
 	if LiveFlags.isOn("presentsAtEnd") then
-		fromPresents, presents = ChristmasRules.presentsBells(save.bellsDay, ChristmasRules.cleanOwned(save.bellsItems))
+		fromPresents, presents =
+			ChristmasRules.presentsBells(save.bellsDay, ChristmasRules.cleanOwned(save.bellsItems))
 		if presents > 0 and type(save.bellsDay) == "table" then
 			-- counted as given, so the booth never shows them again
-			local given = if type(save.bellsDay.presents) == "number" then save.bellsDay.presents else 0
+			local given = if type(save.bellsDay.presents) == "number"
+				then save.bellsDay.presents
+				else 0
 			save.bellsDay.presents = math.max(0, math.floor(given)) + presents
 		end
 	end

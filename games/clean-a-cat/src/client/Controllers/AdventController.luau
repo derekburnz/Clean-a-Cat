@@ -78,7 +78,9 @@ function AdventController.view(): View
 		),
 		running = on,
 		opened = opened,
-		today = if on then AdventRules.today(opened, at, on, LiveFlags.isOn(AdventRules.LONG_FLAG)) else nil,
+		today = if on
+			then AdventRules.today(opened, at, on, LiveFlags.isOn(AdventRules.LONG_FLAG))
+			else nil,
 	}
 end
 
@@ -95,7 +97,12 @@ local function refresh()
 	local nextAt = if view.running and view.today == nil then AdventRules.nextAt(at) else nil
 	UI.setAdvent(view.offered, view.today ~= nil, {
 		doors = if view.offered
-			then AdventRules.doors(view.opened, at, view.running, LiveFlags.isOn(AdventRules.LONG_FLAG))
+			then AdventRules.doors(
+				view.opened,
+				at,
+				view.running,
+				LiveFlags.isOn(AdventRules.LONG_FLAG)
+			)
 			else {},
 		nextText = if nextAt then clock(nextAt) else nil,
 		startText = if view.offered and AdventViewRules.early(at)
@@ -114,7 +121,9 @@ function AdventController.Start()
 		local at = now()
 		local on = running(at)
 		local opened = AdventRules.decode(player:GetAttribute(AdventRules.OPENED_ATTRIBUTE))
-		if AdventRules.canOpen(door, opened, at, on, LiveFlags.isOn(AdventRules.LONG_FLAG)) ~= nil then
+		if
+			AdventRules.canOpen(door, opened, at, on, LiveFlags.isOn(AdventRules.LONG_FLAG)) ~= nil
+		then
 			Remotes.event(AdventRules.REMOTE):FireServer(door)
 		end
 	end)

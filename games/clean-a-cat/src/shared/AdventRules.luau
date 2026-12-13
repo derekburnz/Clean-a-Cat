@@ -113,7 +113,8 @@ end
 function AdventRules.window(door: number, long: boolean?): (number, number)
 	local dayStart = AdventRules.DECEMBER_1 + (door - 1) * DAY
 	local days = if long then 2 else 1
-	return math.max(dayStart, ChristmasRules.START), math.min(dayStart + days * DAY, ChristmasRules.FINISH)
+	return math.max(dayStart, ChristmasRules.START),
+		math.min(dayStart + days * DAY, ChristmasRules.FINISH)
 end
 
 -- A clean opened list: whole door numbers 1 to DOORS, once each, smallest first.
@@ -174,7 +175,12 @@ function AdventRules.canOpen(
 end
 
 -- The door to tap now, or nil. With `long` the older of two open doors comes first: it shuts sooner.
-function AdventRules.today(opened: { number }, now: number, running: boolean, long: boolean?): number?
+function AdventRules.today(
+	opened: { number },
+	now: number,
+	running: boolean,
+	long: boolean?
+): number?
 	for door = 1, AdventRules.DOORS do
 		if AdventRules.state(door, opened, now, running, long) == "today" then
 			return door
@@ -245,7 +251,12 @@ function AdventRules.iconOf(reward: Reward, door: number): string
 end
 
 -- The card's doors, door 1 first.
-function AdventRules.doors(opened: { number }, now: number, running: boolean, long: boolean?): { Door }
+function AdventRules.doors(
+	opened: { number },
+	now: number,
+	running: boolean,
+	long: boolean?
+): { Door }
 	local out: { Door } = {}
 	for door = 1, AdventRules.DOORS do
 		local reward = AdventRules.REWARDS[door]

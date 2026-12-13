@@ -277,7 +277,9 @@ function ChristmasRules.presentsBells(raw: unknown, owned: { string }): (number,
 		earned = 0,
 		gift = false,
 		played = if type(old.played) == "number" then math.max(0, math.floor(old.played)) else 0,
-		presents = if type(old.presents) == "number" then math.max(0, math.floor(old.presents)) else 0,
+		presents = if type(old.presents) == "number"
+			then math.max(0, math.floor(old.presents))
+			else 0,
 	}
 	local waiting = ChristmasRules.presentsWaiting(day)
 	if waiting <= 0 then
