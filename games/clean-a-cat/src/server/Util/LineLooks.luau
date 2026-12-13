@@ -27,11 +27,13 @@ function LineLooks.show(line: Line?, kinds: { string }): Line
 			looks[index] = look
 		end
 	end
+	local recent = if line then line.recent else nil
 	for index = #looks + 1, #kinds do
-		looks[index] = nextLook
-		nextLook += 1
+		local look = if count then LineLooks.pick(nextLook, count, looks, recent) else nextLook
+		looks[index] = look
+		nextLook = look + 1
 	end
-	return { kinds = table.clone(kinds), looks = looks, nextLook = nextLook }
+	return { kinds = table.clone(kinds), looks = looks, nextLook = nextLook, recent = recent }
 end
 
 -- The front customer handed over their cat of `kind`: they and their look leave. Nil when the line as last seen
@@ -44,6 +46,7 @@ function LineLooks.served(line: Line?, kind: string): Line?
 		kinds = table.move(line.kinds, 2, #line.kinds, 1, {}),
 		looks = table.move(line.looks, 2, #line.looks, 1, {}),
 		nextLook = line.nextLook,
+		recent = pushed(line.recent, line.looks[1]), -- they wait in the spa while their cat is washed
 	}
 end
 
@@ -60,7 +63,12 @@ function LineLooks.back(line: Line?, kind: string, look: number, index: number):
 	end
 	table.insert(kinds, at, kind)
 	table.insert(looks, at, look)
-	return { kinds = kinds, looks = looks, nextLook = line.nextLook }
+	local recent = pushed(line.recent, nil)
+	local was = table.find(recent, look)
+	if was then
+		table.remove(recent, was) -- back in the line, no longer waiting aside
+	end
+	return { kinds = kinds, looks = looks, nextLook = line.nextLook, recent = recent }
 end
 
 -- The customer at `index` was picked to go next: they move to the front with their look, the rest keep their order.
@@ -76,7 +84,7 @@ function LineLooks.picked(line: Line?, index: number): Line?
 	if look ~= nil then
 		table.insert(looks, 1, look)
 	end
-	return { kinds = kinds, looks = looks, nextLook = line.nextLook }
+	return { kinds = kinds, looks = looks, nextLook = line.nextLook, recent = line.recent }
 end
 
 -- The customer at `index` left the line without being served (their heart bar ran out, switch heartBar): they and
@@ -87,10 +95,12 @@ function LineLooks.left(line: Line?, index: number): Line?
 	end
 	local kinds, looks = table.clone(line.kinds), table.clone(line.looks)
 	table.remove(kinds, index)
+	local gone: number? = nil
 	if looks[index] ~= nil then
-		table.remove(looks, index)
+		gone = table.remove(looks, index)
 	end
-	return { kinds = kinds, looks = looks, nextLook = line.nextLook }
+	-- a customer a helper took waits in the spa too (helperWait); one who walked off is soon gone, but kept the same
+	return { kinds = kinds, looks = looks, nextLook = line.nextLook, recent = pushed(line.recent, gone) }
 end
 
 -- Where each customer of `looks` stood in the line as last drawn (`shown`, look numbers front first): their old place,

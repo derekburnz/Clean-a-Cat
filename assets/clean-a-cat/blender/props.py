@@ -1634,7 +1634,8 @@ _wear("Plum", beret, bow=(-0.1, 0.0, 0.0, 60.0))
 _wear("Snowdrop", snowdrop_flower, bow=(-0.15, 0.0, 0.0, 30.0))
 _wear("Lemondrop", lemon_slice, bow=(-0.15, 0.0, 0.0, 30.0))
 _wear("Bubblegum", party_hat, bow=(-0.15, 0.15, 0.0, 30.0))
-_wear("Toffee", toffee_sweet, bow=(-0.05, 0.0, 0.0, 30.0))
+# Toffee wears nothing since issue 3035 (Derek 2026-12-13, of its wrapped toffee: "it looks ugly basic cats don't
+# need anything"); toffee_sweet stays above, unused, should it come back.
 _wear("Marble", back=bandana)
 _wear("Mossy", moss_tuft, bow=(-0.05, 0.0, 0.0, 30.0))
 _wear("Sprinkles", cherry_top, bow=(-0.1, 0.0, 0.0, 45.0))
