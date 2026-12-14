@@ -26,10 +26,11 @@ local function nearestPart(model: Model, spot: Vector3): BasePart?
 	local best: BasePart? = nil
 	local bestDistance = math.huge
 	for _, item in model:GetDescendants() do
-		if item:IsA("BasePart") and item.Transparency < 1 then
-			local distance = (item.Position - spot).Magnitude
-			if distance < bestDistance then
-				best, bestDistance = item, distance
+		if item:IsA("BasePart") then
+			local part = item :: BasePart
+			local distance = (part.Position - spot).Magnitude
+			if part.Transparency < 1 and distance < bestDistance then
+				best, bestDistance = part, distance
 			end
 		end
 	end

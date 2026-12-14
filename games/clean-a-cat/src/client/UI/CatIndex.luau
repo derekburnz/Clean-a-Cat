@@ -928,12 +928,13 @@ redraw = function()
 	p.markChip.Visible = mark ~= nil
 	markRow.Visible = mark ~= nil
 	if mark ~= nil then
+		local markName: string = mark
 		local found = marksFound[cat] == true
 		stampChip(
 			p.markChip,
 			p.markText,
 			found,
-			if found then HiddenMarkRules.words(mark) else "Mark ?"
+			if found then HiddenMarkRules.words(markName) else "Mark ?"
 		)
 		p.markValue.Text = if found then "Found!" else HiddenMarkRules.chanceText()
 	end

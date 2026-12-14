@@ -57,7 +57,7 @@ return function()
 			local hits = 0
 			for _ = 1, 5000 do
 				if
-					HiddenMarkRules.roll("Smudge", function()
+					HiddenMarkRules.roll("Smudge", function(): number
 						return rng:NextNumber()
 					end, isSpecial)
 				then
