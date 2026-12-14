@@ -61,7 +61,7 @@ local function draw(mark: string)
 	local gui = Instance.new("BillboardGui")
 	gui.Name = GUI_NAME
 	gui.Adornee = part
-	gui.Size = UDim2.new(SIZE, 0, SIZE * 1.4, 0)
+	gui.Size = UDim2.fromScale(SIZE, SIZE * 1.4)
 	gui.StudsOffsetWorldSpace = spot - part.Position
 	gui.LightInfluence = 0
 	gui.MaxDistance = 60
