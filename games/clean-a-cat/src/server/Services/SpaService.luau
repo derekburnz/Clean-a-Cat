@@ -39,6 +39,7 @@ local EventRules = require(Shared:WaitForChild("EventRules"))
 local FiveStarRules = require(Shared:WaitForChild("FiveStarRules"))
 local Guard = require(Shared:WaitForChild("Guard"))
 local HeartRules = require(Shared:WaitForChild("HeartRules"))
+local HiddenMarkRules = require(Shared:WaitForChild("HiddenMarkRules"))
 local LatePayRules = require(Shared:WaitForChild("LatePayRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local Passes = require(Shared:WaitForChild("Passes"))
@@ -143,6 +144,8 @@ local waiting: { [Player]: boolean } = {}
 -- The save-loaded step below has finished for this player (the owner replay is applied), so a parked ask may run.
 local loadDone: { [Player]: boolean } = {}
 local random = Random.new()
+-- (hiddenMarks, issue 3094) the mark the cat in the tub hides this wash, rolled once when it sits in the tub (sendCat)
+local hiddenMark: { [SpaRules.Cat]: string } = setmetatable({}, { __mode = "k" }) :: any
 -- Where each player's customer cat is while it is carried in (switch customerCarry): "door" with the front customer,
 -- "arms" while carried; nil once it is in the tub, or for a cat that is never carried.
 local carrying: { [Player]: CarryRules.Where } = {}
@@ -540,6 +543,9 @@ local function newCat(player: Player): SpaRules.Cat
 		player:SetAttribute(SupplyRules.SPEED_ATTRIBUTE, nil)
 	end
 	takenFrom[player] = nil
+	if player:GetAttribute(HiddenMarkRules.ATTRIBUTE) ~= nil then
+		player:SetAttribute(HiddenMarkRules.ATTRIBUTE, nil) -- (hiddenMarks) the last cat's mark goes with it
+	end
 	local where = carrying[player]
 	if where then
 		-- a customer still holding a cat that is being replaced hands it over and leaves (Review-QA's nit on #408)
@@ -639,6 +645,16 @@ local function sendCat(player: Player, cat: SpaRules.Cat)
 		if not cat.mascot and not cat.stray and SupplyService.isReady(player, SupplyRules.SOAP) then
 			cat.supply = SupplyRules.SOAP
 			player:SetAttribute(SupplyRules.SPEED_ATTRIBUTE, SupplyRules.SPEED)
+		end
+		-- (hiddenMarks, issue 3094) once per cat: does this wash hide the cat's mark under its mud? Washing only, no
+		-- Robux, item or pass changes the chance. Never the kitten's or a tutorial customer's cat.
+		if LiveFlags.isOn(HiddenMarkRules.FLAG) and not cat.mascot and not cat.tutorial then
+			local mark = HiddenMarkRules.roll(kind, function(): number
+				return random:NextNumber()
+			end, CatRules.isSpecial)
+			if mark then
+				hiddenMark[cat] = mark
+			end
 		end
 	end
 	local save = DataService.get(player)
@@ -1229,6 +1245,11 @@ local function payPhoto(player: Player, cat: SpaRules.Cat)
 	local isNew = false
 	if kind ~= nil then
 		isNew = IndexService.stamp(player, kind, "washed")
+		-- (hiddenMarks, issue 3094) a mark found under this cat's mud is its own Index stamp, on a paid wash only
+		if hiddenMark[cat] then
+			hiddenMark[cat] = nil
+			IndexService.stampMark(player, kind)
+		end
 		if isNew and cat.special and save.stations[SpaLayout.VIP_ID] then
 			StationService.refresh(player) -- a new resident for the VIP Room (issue 515)
 		end
@@ -1651,6 +1672,11 @@ local function onScrubbed(player: Player, rawId: unknown, rawSeq: unknown)
 	withCat(player, rawId, rawSeq, function(cat)
 		pickWorked(player, cat)
 		if SpaRules.scrubbed(cat) then
+			-- (hiddenMarks) the mud is off: the client may draw the mark the server rolled for this cat
+			local mark = hiddenMark[cat]
+			if mark and LiveFlags.isOn(HiddenMarkRules.FLAG) then
+				player:SetAttribute(HiddenMarkRules.ATTRIBUTE, mark)
+			end
 			-- (washTimeFloor, issue 3009) a scrub sooner than a hand step after the tub was not done by hand
 			if
 				LiveFlags.isOn(WashTimingRules.FLAG)

@@ -17,6 +17,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CatRules = require(Shared:WaitForChild("CatRules"))
 local ClaimAllRules = require(Shared:WaitForChild("ClaimAllRules"))
 local CrateRules = require(Shared:WaitForChild("CrateRules"))
+local HiddenMarkRules = require(Shared:WaitForChild("HiddenMarkRules"))
 local IndexMilestones = require(Shared:WaitForChild("IndexMilestones"))
 local IndexRules = require(Shared:WaitForChild("IndexRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
@@ -66,8 +67,13 @@ local function claimsOf(save: any): { [string]: boolean }
 	return claims
 end
 
--- Sends the whole index: { [cat]: { washed, resident } } for the stamped cats, and with indexMilestones on the
--- claimed milestone keys.
+-- (hiddenMarks) A found mark for a cat this server does not know.
+local function isStrangerMark(name: string, found: unknown): boolean
+	return HiddenMarkRules.isStranger(name, found, isCat)
+end
+
+-- Sends the whole index: { [cat]: { washed, resident } } for the stamped cats, with indexMilestones on the
+-- claimed milestone keys, and with hiddenMarks on the cats whose hidden mark was found ({ [cat]: true }).
 function IndexService.send(player: Player)
 	local save = DataService.get(player)
 	if save == nil then
@@ -77,7 +83,46 @@ function IndexService.send(player: Player)
 	if milestonesOn() then
 		claims = IndexMilestones.clean(save.indexClaims)
 	end
-	NetService.fire(player, "CatIndex", IndexRules.clean(save.index, isCat), claims)
+	local marks: { [string]: boolean }? = nil
+	if LiveFlags.isOn(HiddenMarkRules.FLAG) then
+		marks = HiddenMarkRules.clean(save.indexMarks, isCat)
+	end
+	NetService.fire(player, "CatIndex", IndexRules.clean(save.index, isCat), claims, marks)
+end
+
+-- (hiddenMarks, issue 3094) Stamps `cat`'s hidden mark for the player, after a paid wash in which SpaService rolled
+-- it. Only the server calls this; no remote reaches it. A new stamp is saved, sent and told once. Returns true when
+-- the stamp is new.
+function IndexService.stampMark(player: Player, cat: string): boolean
+	if not LiveFlags.isOn(FLAG) or not LiveFlags.isOn(HiddenMarkRules.FLAG) or not isCat(cat) then
+		return false
+	end
+	local mark = HiddenMarkRules.markOf(cat, CatRules.isSpecial)
+	if mark == nil then
+		return false
+	end
+	local save = DataService.get(player)
+	if save == nil then
+		return false
+	end
+	local found = HiddenMarkRules.clean(save.indexMarks, isCat)
+	if LiveFlags.isOn(SaveKeep.FLAG) then
+		-- (saveKeep) a mark of a cat this server does not know stays in the save as it is
+		SaveKeep.putBack(found, save.indexMarks, isStrangerMark)
+	end
+	save.indexMarks = found
+	if not HiddenMarkRules.stamp(found, cat) then
+		return false
+	end
+	IndexService.send(player)
+	NetService.notice(
+		player,
+		`New Index stamp: {CatRules.displayName(cat)}'s hidden {string.lower(
+			HiddenMarkRules.words(mark)
+		)}`
+	)
+	Telemetry.event(player, "hidden_mark", 1, { mark })
+	return true
 end
 
 -- Stamps `cat` for the player. A new stamp is saved and sent; a full set of Washed stamps pays the bonus once.
@@ -264,7 +309,7 @@ function IndexService.Start()
 			IndexService.send(player)
 		end
 	end)
-	for _, flag in { FLAG, IndexMilestones.FLAG } do
+	for _, flag in { FLAG, IndexMilestones.FLAG, HiddenMarkRules.FLAG } do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
 			:Connect(function()
 				if LiveFlags.isOn(FLAG) then
