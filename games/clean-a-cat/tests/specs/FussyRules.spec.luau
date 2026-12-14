@@ -56,13 +56,25 @@ return function()
 			expect(FussyRules.underWay("bath")).to.equal(true)
 		end)
 
-		it("calms on one tap from touch, mouse or gamepad", function()
-			expect(FussyRules.calms("Touch", "Unknown")).to.equal(true)
-			expect(FussyRules.calms("MouseButton1", "Unknown")).to.equal(true)
-			expect(FussyRules.calms("Gamepad1", "ButtonA")).to.equal(true)
-			expect(FussyRules.calms("Gamepad1", "ButtonR2")).to.equal(true)
-			expect(FussyRules.calms("MouseMovement", "Unknown")).to.equal(false)
-			expect(FussyRules.calms("Keyboard", "W")).to.equal(false)
-		end)
+		it(
+			"calms on a tap, a click or the gamepad's A, never on a stroke or the trigger",
+			function()
+				expect(FussyRules.pointer("Touch")).to.equal(true)
+				expect(FussyRules.pointer("MouseButton1")).to.equal(true)
+				expect(FussyRules.pointer("MouseMovement")).to.equal(false)
+				expect(FussyRules.pointer("Keyboard")).to.equal(false)
+				expect(FussyRules.button("ButtonA")).to.equal(true)
+				expect(FussyRules.button("ButtonR2")).to.equal(false)
+				expect(FussyRules.button("W")).to.equal(false)
+				expect(FussyRules.isTap(0.1, 3)).to.equal(true)
+				expect(FussyRules.isTap(FussyRules.TAP_SECONDS, FussyRules.TAP_PIXELS)).to.equal(
+					true
+				)
+				expect(FussyRules.isTap(0.1, FussyRules.TAP_PIXELS + 1)).to.equal(false) -- a brush stroke moves
+				expect(FussyRules.isTap(FussyRules.TAP_SECONDS + 0.05, 0)).to.equal(false) -- a held press
+				expect(FussyRules.isTap(0 / 0, 0)).to.equal(false)
+				expect(FussyRules.isTap(0.1, 0 / 0)).to.equal(false)
+			end
+		)
 	end)
 end

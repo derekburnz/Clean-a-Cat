@@ -1,11 +1,11 @@
 --!strict
 -- FussyCatController: now and then a cat gets fussy mid-wash and one tap calms it (switch fussyCat, issue 3095; the
 -- rule is FussyRules). Right after the mud is gone (Moments.CatClean) the wash may roll a fussy cat: it squirms
--- (CatMotion's shake, again and again) and a heart bobs over it. The next tap, click or gamepad A or right trigger
--- calms it: a happy wiggle (CatMotion's wiggle) and the heart pops away. Only a look on this device: nothing goes to
--- the server, the wash never pauses and every step works while the cat squirms, so it can never fail and pay and
--- stars stay the same. The fussiness also ends by itself when the wash ends. With the switch off nothing is
--- connected but the switch's own attribute signal.
+-- (CatMotion's shake, again and again) and a heart bobs over it. A clear tap or click on the cat or its heart (not a
+-- brush stroke: FussyRules.isTap), or the gamepad's A, calms it: a happy wiggle (CatMotion's wiggle) and the heart
+-- pops away. Only a look on this device: nothing goes to the server, the wash never pauses and every step works
+-- while the cat squirms, so it can never fail and pay and stars stay the same. The fussiness also ends by itself
+-- when the wash ends. With the switch off nothing is connected but the switch's own attribute signal.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
@@ -64,6 +64,27 @@ local function heartOver(cat: Model): (BillboardGui, Frame)
 	return gui, holder
 end
 
+-- Whether the screen point `at` (GUI space, as InputObject.Position) is on the cat.
+local function onCat(cat: Model, at: Vector2): boolean
+	local camera = workspace.CurrentCamera
+	if camera == nil then
+		return false
+	end
+	local ray = camera:ScreenPointToRay(at.X, at.Y)
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Include
+	params.FilterDescendantsInstances = { cat }
+	return workspace:Raycast(ray.Origin, ray.Direction * 500, params) ~= nil
+end
+
+-- Whether `at` is on the heart, with a little slack round it for small fingers.
+local function onHeart(holder: Frame, at: Vector2): boolean
+	local slack = FussyRules.HEART_SLACK
+	local low = holder.AbsolutePosition - Vector2.new(slack, slack)
+	local high = holder.AbsolutePosition + holder.AbsoluteSize + Vector2.new(slack, slack)
+	return at.X >= low.X and at.Y >= low.Y and at.X <= high.X and at.Y <= high.Y
+end
+
 -- Ends the fussy moment; `calmed` when the player's tap did it (a wiggle and the heart pops), else it just goes.
 local function settle(cat: Model, calmed: boolean)
 	local f = fuss
@@ -107,8 +128,26 @@ local function beFussy(cat: Model)
 			bob:Cancel()
 		end)
 	end
+	local presses: { [InputObject]: { at: Vector2, since: number } } = {}
 	t:Connect(UserInputService.InputBegan, function(input: InputObject)
-		if FussyRules.calms(input.UserInputType.Name, input.KeyCode.Name) then
+		if FussyRules.button(input.KeyCode.Name) then
+			settle(cat, true)
+		elseif FussyRules.pointer(input.UserInputType.Name) then
+			presses[input] =
+				{ at = Vector2.new(input.Position.X, input.Position.Y), since = os.clock() }
+		end
+	end)
+	t:Connect(UserInputService.InputEnded, function(input: InputObject)
+		local press = presses[input]
+		if press == nil then
+			return
+		end
+		presses[input] = nil
+		local at = Vector2.new(input.Position.X, input.Position.Y)
+		if
+			FussyRules.isTap(os.clock() - press.since, (at - press.at).Magnitude)
+			and (onHeart(holder, press.at) or onCat(cat, press.at))
+		then
 			settle(cat, true)
 		end
 	end)
