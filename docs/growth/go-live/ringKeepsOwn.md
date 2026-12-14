@@ -1,0 +1,1 @@
+- `ringKeepsOwn` (issue 3113): needs walkUpStands. Walking off a town stand ring no longer closes a window the player opened again by hand. May go live with the next live push once seen on dev (step on the Codes ring, shut the Shop, open it from the HUD, step off: it stays).
