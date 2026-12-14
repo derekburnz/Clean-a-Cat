@@ -17,13 +17,16 @@ FussyRules.DELAY = 1.2 -- seconds after the mud is gone (the reveal's shake play
 FussyRules.SQUIRM_GAP = 0.9 -- seconds between two squirms (each is CatPose.SHAKE_SECONDS long)
 FussyRules.HEART_UP = 2.6 -- studs over the cat's middle where the heart bobs
 
--- The inputs that count as the calming tap: a finger, a mouse click, or a gamepad's A or right trigger.
-FussyRules.CALM_INPUTS = table.freeze({
-	Touch = true,
-	MouseButton1 = true,
-	ButtonA = true,
-	ButtonR2 = true,
-}) :: { [string]: boolean }
+-- The calming tap (Review-QA on PR 3096: a brush stroke must not calm him before anyone notices). A finger or the
+-- mouse must tap ON the cat or its heart: pressed and lifted within TAP_SECONDS, moved no more than TAP_PIXELS. A
+-- stroke that starts on the cat moves or is held, so it never counts. On a gamepad the A button calms him (the right
+-- trigger is the scrub and brush, so it does not).
+FussyRules.TAP_SECONDS = 0.35
+FussyRules.TAP_PIXELS = 14
+FussyRules.HEART_SLACK = 12 -- pixels round the heart that still count as a tap on it
+FussyRules.POINTER_INPUTS =
+	table.freeze({ Touch = true, MouseButton1 = true }) :: { [string]: boolean }
+FussyRules.BUTTONS = table.freeze({ ButtonA = true }) :: { [string]: boolean }
 
 -- The first session: Visits is 1, or not known yet (the save has not loaded).
 function FussyRules.firstSession(visits: unknown): boolean
@@ -44,9 +47,23 @@ function FussyRules.underWay(stage: string?): boolean
 	return stage ~= nil and stage ~= "waiting" and stage ~= "done"
 end
 
--- Whether an input (its UserInputType's or KeyCode's name) is the calming tap.
-function FussyRules.calms(inputType: string, keyCode: string): boolean
-	return FussyRules.CALM_INPUTS[inputType] == true or FussyRules.CALM_INPUTS[keyCode] == true
+-- Whether an input (its UserInputType's name) is a finger or the mouse, which must then make a tap on the cat.
+function FussyRules.pointer(inputType: string): boolean
+	return FussyRules.POINTER_INPUTS[inputType] == true
+end
+
+-- Whether a gamepad button (its KeyCode's name) calms the cat at once.
+function FussyRules.button(keyCode: string): boolean
+	return FussyRules.BUTTONS[keyCode] == true
+end
+
+-- Whether a press held `held` seconds that moved `moved` pixels is a tap, not a stroke.
+function FussyRules.isTap(held: number, moved: number): boolean
+	return held == held
+		and moved == moved
+		and held >= 0
+		and held <= FussyRules.TAP_SECONDS
+		and moved <= FussyRules.TAP_PIXELS
 end
 
 return table.freeze(FussyRules)
