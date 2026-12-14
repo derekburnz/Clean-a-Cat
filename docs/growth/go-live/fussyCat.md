@@ -1,0 +1,1 @@
+- `fussyCat` (issue 3095): needs a dev check that a fussy cat shows now and then after the first session, calms with one tap on touch, mouse and gamepad, and the wash and stars go on as before. Not a first-session change (blocked there by rule). May go live once Derek has seen it on dev.
