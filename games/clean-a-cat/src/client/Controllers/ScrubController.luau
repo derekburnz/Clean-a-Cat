@@ -310,6 +310,18 @@ end
 local visit: Visit? = nil
 local enabled = false
 
+-- (switch hiddenMarks, issue 3094) The cat in the tub and the spot of its biggest mud patch (the first, or its pivot
+-- with no mud), for HiddenMarkController to draw the mark the server revealed. A field, not a local: see below.
+function ScrubController.markSpot(): (Model?, Vector3?)
+	local v = visit
+	local cat = if v then v.cat else nil
+	if cat == nil then
+		return nil, nil
+	end
+	local first = cat.mud[1]
+	return cat.model, if first then first.position else cat.model:GetPivot().Position
+end
+
 -- (switch pickTool, issue 1752; Design-Agent's spec on the issue) At each hand step the player taps that step's tool
 -- on the side table to pick it up, and nothing on the cat answers until they have (Spa/PickTool shows the tools and
 -- takes the taps; PickToolRules). The modules and the lists are fields of this module, not locals: this file is near

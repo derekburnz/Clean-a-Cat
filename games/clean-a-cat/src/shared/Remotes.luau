@@ -264,7 +264,8 @@ Remotes.ServerToClient = {
 	"Residents", -- (list: { { cat: string, bow: string? } })  the display window's cats, in order (switch strays)
 	"WindowTips", -- (coins: number, total: number)  window cats tipped; total is the save's coins (switch strays)
 	"CatIndex", -- (index: { [cat]: { washed: boolean, resident: boolean } }, claims: { [key]: true }?)  the stamped cats
-	-- (switch catIndex), and with indexMilestones on the milestone keys this save has claimed
+	-- (switch catIndex), and with indexMilestones on the milestone keys this save has claimed; a third value, marks:
+	-- { [cat]: true }?, the hidden marks found (switch hiddenMarks, issue 3094)
 	"Builds", -- (builds: { [slot]: { item, endsAt } }, built: { string }, serverNow: number, credits: { [tier]: count }, ready: { string })  for the
 	-- board and countdowns; credits are the Finish now credits by tier "1" to "5" (empty while finishNow is off);
 	-- ready are the item ids whose time is up and that wait for the player's tap, first ready first (empty while

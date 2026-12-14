@@ -19,6 +19,7 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CatRules = require(Shared:WaitForChild("CatRules"))
 local ClaimAllRules = require(Shared:WaitForChild("ClaimAllRules"))
+local HiddenMarkRules = require(Shared:WaitForChild("HiddenMarkRules"))
 local IndexMilestones = require(Shared:WaitForChild("IndexMilestones"))
 local IndexRules = require(Shared:WaitForChild("IndexRules"))
 local IndexScrollRules = require(Shared:WaitForChild("IndexScrollRules"))
@@ -149,6 +150,9 @@ type Parts = {
 	washedText: TextLabel,
 	residentChip: Frame,
 	residentText: TextLabel,
+	markChip: Frame, -- (hiddenMarks, issue 3094) the cat's hidden mark stamp
+	markText: TextLabel,
+	markValue: TextLabel, -- and its chance row
 	chanceValue: TextLabel,
 	fromValue: TextLabel,
 	back: TextButton,
@@ -157,6 +161,7 @@ type Parts = {
 local parts: Parts? = nil
 local entries: { [string]: IndexRules.Entry } = {}
 local newCats: { [string]: boolean } = {}
+local marksFound: { [string]: boolean } = {} -- (hiddenMarks) cats whose hidden mark was found
 local tier = 1
 local rarerShare: number? = nil -- the Spa Sign's share (CatRules.shifted), so the chance line is the rolled one
 local filter = "All"
@@ -915,6 +920,18 @@ redraw = function()
 	p.detailNew.Visible = newCats[cat] == true
 	stampChip(p.washedChip, p.washedText, entry.washed, "Washed")
 	stampChip(p.residentChip, p.residentText, entry.resident, "Resident")
+	-- (hiddenMarks, issue 3094) the cat's hidden mark: a third stamp, and its chance (washing only, shown all the same)
+	local mark = if LiveFlags.isOn(HiddenMarkRules.FLAG)
+		then HiddenMarkRules.markOf(cat, CatRules.isSpecial)
+		else nil
+	local markRow = p.markValue.Parent :: GuiObject
+	p.markChip.Visible = mark ~= nil
+	markRow.Visible = mark ~= nil
+	if mark ~= nil then
+		local found = marksFound[cat] == true
+		stampChip(p.markChip, p.markText, found, if found then HiddenMarkRules.words(mark) else "Mark ?")
+		p.markValue.Text = if found then "Found!" else HiddenMarkRules.chanceText()
+	end
 	p.chanceValue.Text = IndexViewRules.chanceLine(rarity, tier, rarerShare)
 	p.fromValue.Text = `{rarity} customers at your door`
 	p.back.Size = UDim2.fromOffset(s.detailTile, s.button)
@@ -966,6 +983,12 @@ function CatIndex.set(
 	newCats = marks
 	tier = starTier
 	rarerShare = rarer
+	redraw()
+end
+
+-- (hiddenMarks, issue 3094) The cats whose hidden mark was found, as the server last sent them.
+function CatIndex.setMarks(found: { [string]: boolean })
+	marksFound = found
 	redraw()
 end
 
@@ -1217,8 +1240,13 @@ function CatIndex.build(root: Instance): Frame
 	hlist(stampRow, 10)
 	local washedChip, washedText = chip("Washed", stampRow, Kit.CREAM, 1)
 	local residentChip, residentText = chip("Resident", stampRow, Kit.CREAM, 2)
+	local markChip, markText = chip("Mark", stampRow, Kit.CREAM, 3)
+	markChip.Visible = false
 	local chanceValue = infoRow("Chance", right, 3, Icons.oddsIcon(), "Chance")
 	local fromValue = infoRow("ComesFrom", right, 4, "Paw", "Comes from")
+	local markValue = infoRow("HiddenMark", right, 5, "Sparkle", "Hidden mark")
+	local markRow = markValue.Parent :: GuiObject
+	markRow.Visible = false
 	local back = Window.button("Back", "Back", left, GHOST_TOP, GHOST_BOTTOM)
 	back.LayoutOrder = 2
 	back.TextColor3 = Kit.INK
@@ -1258,6 +1286,9 @@ function CatIndex.build(root: Instance): Frame
 		washedText = washedText,
 		residentChip = residentChip,
 		residentText = residentText,
+		markChip = markChip,
+		markText = markText,
+		markValue = markValue,
 		chanceValue = chanceValue,
 		fromValue = fromValue,
 		back = back,
@@ -1272,6 +1303,8 @@ function CatIndex.build(root: Instance): Frame
 		:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. IndexMilestones.NEXT_FLAG)
 		:Connect(redraw)
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. CALM_FLAG)
+		:Connect(redraw)
+	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. HiddenMarkRules.FLAG)
 		:Connect(redraw)
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. BONUS_FLAG)
 		:Connect(redraw)

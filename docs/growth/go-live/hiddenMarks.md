@@ -1,0 +1,1 @@
+- `hiddenMarks` (issue 3094) Hidden marks under the mud as extra Cat Index stamps. Needs catIndex on. Saves a new optional field (indexMarks): keep off on live until no old servers run. Placeholder icons until the model area makes the mark decals. May go live after Derek sees a mark found and stamped on dev.
