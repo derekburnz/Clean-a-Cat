@@ -2,10 +2,10 @@
 -- FussyCatController: now and then a cat gets fussy mid-wash and one tap calms it (switch fussyCat, issue 3095; the
 -- rule is FussyRules). Right after the mud is gone (Moments.CatClean) the wash may roll a fussy cat: it squirms
 -- (CatMotion's shake, again and again) and a heart bobs over it. A clear tap or click on the cat or its heart (not a
--- brush stroke: FussyRules.isTap), or the gamepad's A, calms it: a happy wiggle (CatMotion's wiggle) and the heart pops away. Only a look on this device: nothing goes to
--- the server, the wash never pauses and every step works while the cat squirms, so it can never fail and pay and
--- stars stay the same. The fussiness also ends by itself when the wash ends. With the switch off nothing is
--- connected but the switch's own attribute signal.
+-- brush stroke: FussyRules.isTap), or the gamepad's A, calms it: a happy wiggle (CatMotion's wiggle) and the heart
+-- pops away. Only a look on this device: nothing goes to the server, the wash never pauses and every step works
+-- while the cat squirms, so it can never fail and pay and stars stay the same. The fussiness also ends by itself
+-- when the wash ends. With the switch off nothing is connected but the switch's own attribute signal.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
