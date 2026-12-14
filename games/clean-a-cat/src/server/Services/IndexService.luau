@@ -117,7 +117,9 @@ function IndexService.stampMark(player: Player, cat: string): boolean
 	IndexService.send(player)
 	NetService.notice(
 		player,
-		`New Index stamp: {CatRules.displayName(cat)}'s hidden {string.lower(HiddenMarkRules.words(mark))}`
+		`New Index stamp: {CatRules.displayName(cat)}'s hidden {string.lower(
+			HiddenMarkRules.words(mark)
+		)}`
 	)
 	Telemetry.event(player, "hidden_mark", 1, { mark })
 	return true

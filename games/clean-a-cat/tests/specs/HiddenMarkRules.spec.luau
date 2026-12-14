@@ -35,7 +35,9 @@ return function()
 
 	describe("HiddenMarkRules.roll", function()
 		it("hides the mark only on a roll under 1 in CHANCE_IN", function()
-			expect(HiddenMarkRules.roll("Tux", always, isSpecial)).to.equal(HiddenMarkRules.markOf("Tux", isSpecial))
+			expect(HiddenMarkRules.roll("Tux", always, isSpecial)).to.equal(
+				HiddenMarkRules.markOf("Tux", isSpecial)
+			)
 			expect(HiddenMarkRules.roll("Tux", never, isSpecial)).to.equal(nil)
 			local edge = 1 / HiddenMarkRules.CHANCE_IN
 			expect(HiddenMarkRules.roll("Tux", function()
@@ -80,7 +82,10 @@ return function()
 		end)
 
 		it("keeps only true marks of known cats, and an old save with none loads empty", function()
-			local found = HiddenMarkRules.clean({ Smudge = true, Tux = "yes", Nobody = true, [3] = true }, isCat)
+			local found = HiddenMarkRules.clean(
+				{ Smudge = true, Tux = "yes", Nobody = true, [3] = true },
+				isCat
+			)
 			expect(found.Smudge).to.equal(true)
 			expect(found.Tux).to.equal(nil)
 			expect(found.Nobody).to.equal(nil)

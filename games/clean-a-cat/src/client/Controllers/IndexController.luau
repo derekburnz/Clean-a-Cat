@@ -30,12 +30,13 @@ end
 function IndexController.Init(_controllers: { [string]: any }) end
 
 function IndexController.Start()
-	Remotes.event("CatIndex").OnClientEvent:Connect(function(raw: unknown, rawClaims: unknown, rawMarks: unknown)
-		IndexController.entries = IndexRules.clean(raw, isCat)
-		IndexController.claims = IndexMilestones.clean(rawClaims)
-		IndexController.marks = HiddenMarkRules.clean(rawMarks, isCat)
-		IndexController.changed:Fire()
-	end)
+	Remotes.event("CatIndex").OnClientEvent
+		:Connect(function(raw: unknown, rawClaims: unknown, rawMarks: unknown)
+			IndexController.entries = IndexRules.clean(raw, isCat)
+			IndexController.claims = IndexMilestones.clean(rawClaims)
+			IndexController.marks = HiddenMarkRules.clean(rawMarks, isCat)
+			IndexController.changed:Fire()
+		end)
 end
 
 return IndexController

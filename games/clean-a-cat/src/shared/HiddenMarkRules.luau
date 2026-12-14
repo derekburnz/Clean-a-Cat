@@ -68,7 +68,10 @@ function HiddenMarkRules.chanceText(): string
 end
 
 -- The save's found marks with only well formed entries for cats this server knows (`isCat`): { [cat]: true }.
-function HiddenMarkRules.clean(raw: unknown, isCat: (name: string) -> boolean): { [string]: boolean }
+function HiddenMarkRules.clean(
+	raw: unknown,
+	isCat: (name: string) -> boolean
+): { [string]: boolean }
 	local out: { [string]: boolean } = {}
 	if type(raw) ~= "table" then
 		return out
@@ -83,7 +86,11 @@ end
 
 -- (saveKeep) A found mark for a cat this server does not know (a newer server's): clean leaves it out and the save
 -- keeps it as it is.
-function HiddenMarkRules.isStranger(name: string, found: unknown, isCat: (name: string) -> boolean): boolean
+function HiddenMarkRules.isStranger(
+	name: string,
+	found: unknown,
+	isCat: (name: string) -> boolean
+): boolean
 	return found == true and not isCat(name)
 end
 

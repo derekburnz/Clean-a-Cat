@@ -57,7 +57,8 @@ local function draw(mark: string)
 	if part == nil then
 		return
 	end
-	local Icons = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("HUD"):WaitForChild("Icons"))
+	local Icons =
+		require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("HUD"):WaitForChild("Icons"))
 	local gui = Instance.new("BillboardGui")
 	gui.Name = GUI_NAME
 	gui.Adornee = part

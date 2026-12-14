@@ -929,7 +929,12 @@ redraw = function()
 	markRow.Visible = mark ~= nil
 	if mark ~= nil then
 		local found = marksFound[cat] == true
-		stampChip(p.markChip, p.markText, found, if found then HiddenMarkRules.words(mark) else "Mark ?")
+		stampChip(
+			p.markChip,
+			p.markText,
+			found,
+			if found then HiddenMarkRules.words(mark) else "Mark ?"
+		)
 		p.markValue.Text = if found then "Found!" else HiddenMarkRules.chanceText()
 	end
 	p.chanceValue.Text = IndexViewRules.chanceLine(rarity, tier, rarerShare)
