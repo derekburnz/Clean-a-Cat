@@ -1,0 +1,52 @@
+--!strict
+-- FussyRules: now and then a cat gets fussy mid-wash (switch fussyCat, issue 3095, from the itch.io loop pass, issue
+-- 3090 idea 3). Right after the mud is gone the cat may squirm, with a heart bobbing over it, until the player taps
+-- once; then it gives a happy wiggle and the heart pops. A care moment little kids get from the picture alone.
+--
+-- It can never fail and costs nothing: the wash never pauses (every step works while the cat squirms), there is no
+-- timer, and nothing goes to the server, so pay and stars are exactly what they would be without it. Rare (about
+-- one wash in CHANCE_IN), never two washes in a row, and never in the first session (the Visits attribute is 1 or not
+-- known yet), so it never touches the tutorial. Client only: client/Controllers/FussyCatController. Pure, so
+-- tests/specs/FussyRules.spec.luau covers it.
+local FussyRules = {}
+
+FussyRules.FLAG = "fussyCat"
+FussyRules.VISITS_ATTRIBUTE = "Visits" -- StarterRules.VISITS_ATTRIBUTE: joins of this save, the first included
+FussyRules.CHANCE_IN = 8 -- about one wash in 8
+FussyRules.DELAY = 1.2 -- seconds after the mud is gone (the reveal's shake plays first)
+FussyRules.SQUIRM_GAP = 0.9 -- seconds between two squirms (each is CatPose.SHAKE_SECONDS long)
+FussyRules.HEART_UP = 2.6 -- studs over the cat's middle where the heart bobs
+
+-- The inputs that count as the calming tap: a finger, a mouse click, or a gamepad's A or right trigger.
+FussyRules.CALM_INPUTS = table.freeze({
+	Touch = true,
+	MouseButton1 = true,
+	ButtonA = true,
+	ButtonR2 = true,
+}) :: { [string]: boolean }
+
+-- The first session: Visits is 1, or not known yet (the save has not loaded).
+function FussyRules.firstSession(visits: unknown): boolean
+	return type(visits) ~= "number" or visits <= 1
+end
+
+-- Whether this wash's cat gets fussy: the switch is on, it is not the first session, the last wash's cat was not
+-- fussy, and `roll` (0 up to 1, math.random()) lands in the one chance in CHANCE_IN.
+function FussyRules.fussy(on: boolean, visits: unknown, lastFussy: boolean, roll: number): boolean
+	if not on or lastFussy or FussyRules.firstSession(visits) then
+		return false
+	end
+	return roll == roll and roll >= 0 and roll < 1 / FussyRules.CHANCE_IN
+end
+
+-- Whether the wash is still under way at `stage` (ScrubController.stage()): a cat in the tub, not yet done.
+function FussyRules.underWay(stage: string?): boolean
+	return stage ~= nil and stage ~= "waiting" and stage ~= "done"
+end
+
+-- Whether an input (its UserInputType's or KeyCode's name) is the calming tap.
+function FussyRules.calms(inputType: string, keyCode: string): boolean
+	return FussyRules.CALM_INPUTS[inputType] == true or FussyRules.CALM_INPUTS[keyCode] == true
+end
+
+return table.freeze(FussyRules)
