@@ -229,6 +229,9 @@ type Visit = {
 	steppedOut: boolean, -- the player pressed Walk: the cat waits in the tub, the close-up is let go (washView)
 	marker: BasePart?, -- while stepped out: the paw marker over the cat and the tub's "Wash" prompt
 	picked: string?, -- (pickTool) the hand step (PickToolRules.STEPS) whose tool the player has picked up
+	-- (recapBeforeAfter, issue 3093) how dirty the cat came in (1 to DirtRules.LEVELS), kept at the wash's start for the
+	-- recap's before picture; looks only, never sent or saved. nil with the switch off.
+	arrived: number?,
 }
 
 type Args = { n: number, [number]: any }
@@ -3565,6 +3568,10 @@ local function onCatReady(
 	-- the dirt level (switch dirtLevels) trims only a customer's cat or a stray, never the kitten
 	startCat(v, asset, seat, rawId, if kind and not mascot then DirtRules.clean(rawDirt) else nil)
 	v.slow = rawSlow == true -- (starterSlow) the server's call for this cat
+	-- (recapBeforeAfter) the level he came in at: a cat with no level (dirtLevels off, the kitten) is as dirty as any
+	v.arrived = if LiveFlags.isOn("recapBeforeAfter")
+		then (DirtRules.clean(rawDirt) or DirtRules.LEVELS)
+		else nil
 	-- the server's count; anything odd falls back to the hand brush's
 	v.brushStrokes = if type(rawStrokes) == "number"
 			and rawStrokes == math.floor(rawStrokes)
@@ -3721,6 +3728,9 @@ local function onPhotoPaid(rawId: unknown, _coins: unknown, _total: unknown, raw
 		return
 	end
 	local recap = RecapRules.clean(rawRecap)
+	if recap ~= nil and v.arrived ~= nil then
+		recap.arrived = v.arrived -- (recapBeforeAfter) the client's own note, never from the network
+	end
 	setStage(v, "done")
 	showCamera(v, false)
 	Moments.PhotoTaken:Fire(cat.model)
