@@ -127,6 +127,9 @@ export type Save = {
 	indexBonusPaid: boolean, -- the full set bonus, paid once
 	indexClaims: { [string]: boolean }, -- Cat Index milestones claimed, by key ("Common.half", "Index.all"); a claim
 	-- is kept for good, and its permanent bonus with it (IndexMilestones, switch indexMilestones, issue 1506)
+	-- (switch hiddenMarks, issue 3094; HiddenMarkRules) the hidden marks found under cats' mud, by coat name, each its
+	-- own Cat Index stamp. Nil in a save that never found one; an old server keeps it untouched.
+	indexMarks: { [string]: boolean }?,
 	tutorialStep: number, -- the highest first session step reached (0 before the first scrub)
 	suds: number, -- how far the opening's kitten got: SudsRules.NONE, BOX (box opened) or DONE (washed and named)
 	bubbles: { [string]: boolean }, -- Suds's help bubbles this save already showed, by BubbleRules id (switch sudsBubble)

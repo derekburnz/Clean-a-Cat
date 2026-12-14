@@ -35,6 +35,8 @@ local function show()
 	-- (switch doorSign) the built Spa Sign's share, set by the server's CatalogueService
 	local rarer = CatRules.cleanRarer(Players.LocalPlayer:GetAttribute(CatRules.RARER_ATTRIBUTE))
 	UI.setIndex(entries, newCats, tier(), rarer)
+	-- (hiddenMarks, issue 3094) the cats whose hidden mark was found, for the detail's Mark stamp
+	CatIndex.setMarks(if index then index.marks else {})
 	if LiveFlags.isOn(IndexMilestones.FLAG) then
 		local claims: { [string]: boolean } = if index then index.claims else {}
 		local crate = CrateRules.goodName(LiveFlags.isOn)

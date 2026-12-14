@@ -44,6 +44,7 @@ local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
 local Motion = require(script.Parent:WaitForChild("Motion"))
 local Portraits = require(script.Parent:WaitForChild("Portraits"))
+local RecapBeforeAfter = require(script.Parent:WaitForChild("RecapBeforeAfter"))
 
 local Recap = {}
 
@@ -217,6 +218,10 @@ local SIZES = {
 	},
 }
 type Sizes = typeof(SIZES.full)
+-- (switch recapBeforeAfter, issue 3093) a picture's side in the before and after pair, design px, per layout. The
+-- pair sits where the one portrait was: the middle card's portrait column grows to hold it, the side card grows wider
+-- by what it adds, so the rows, stars and Next cat keep their room. Each is 48 real px or more at the smallest scale.
+local PAIR_SIDE = { full = 100, short = 72, side = 84, sideShort = 64, strip = 64 }
 local SIDE_GAP = { side = 8, sideShort = 6 } -- design px between the side card's parts
 -- On a short screen a card with more than PAIR_ABOVE coin rows shows them two to a line on a wider card, so Next cat
 -- stays on screen (issue 991: eight rows put it under the bottom of an iPhone 13).
@@ -280,6 +285,7 @@ local hidden = false -- a window is open over it (Recap.setHidden)
 local waiting = false -- recapAfterWalk: open, but not drawn until the cat's walk-out has played (Recap.show)
 local wasShown: string? = nil -- what onShownChanged last told: nil, "card", "side" or "strip"
 local shownListeners: { () -> () } = {}
+local wipedFor: RecapRules.Recap? = nil -- (recapBeforeAfter) the recap whose wipe has played: once per show
 
 local function frame(name: string, parent: Instance): Frame
 	local f = Instance.new("Frame")
@@ -738,7 +744,16 @@ local function redraw()
 	if not recap.full then
 		-- On a phone held sideways the strip moves a little right, clear of the thumbstick at the bottom left.
 		p.strip.Position = UDim2.new(0.5, if short then STRIP_SHIFT else 0, 1, -STRIP_LIFT)
-		Portraits.draw(recap.cat, recap.rarity, p.stripTile)
+		if RecapBeforeAfter.isOn() then
+			local side = PAIR_SIDE.strip
+			p.stripTile.Size = UDim2.fromOffset(RecapBeforeAfter.width(side), side)
+			RecapBeforeAfter.draw(p.stripTile, recap, side, wipedFor ~= recap)
+			wipedFor = recap
+		else
+			RecapBeforeAfter.clear(p.stripTile)
+			p.stripTile.Size = UDim2.fromOffset(STRIP.tile, STRIP.tile)
+			Portraits.draw(recap.cat, recap.rarity, p.stripTile)
+		end
 		drawStars(p.stripStars, recap.stars, STRIP.star, STRIP.starText, false, recap)
 		p.stripGot.Text = total
 		tellShown()
@@ -749,8 +764,23 @@ local function redraw()
 		then (if short then SIZES.sideShort else SIZES.side)
 		else (if short then SIZES.short else SIZES.full)
 	local paired = not side and #RecapRules.rows(recap) > PAIR_ABOVE
-	if paired or tiny then
+	local beforeAfter = RecapBeforeAfter.isOn()
+	if paired or tiny or beforeAfter then
 		s = table.clone(s)
+	end
+	-- (recapBeforeAfter) the pair's picture side; s.tile becomes the pair's width
+	local pairSide = 0
+	if beforeAfter then
+		pairSide = if side
+			then (if short then PAIR_SIDE.sideShort else PAIR_SIDE.side)
+			else (if short then PAIR_SIDE.short else PAIR_SIDE.full)
+		local across = RecapBeforeAfter.width(pairSide)
+		if side then
+			s.width += math.max(0, across - s.tile)
+		else
+			s.who = math.max(s.who, across)
+		end
+		s.tile = across
 	end
 	if paired then
 		local camera = Workspace.CurrentCamera
@@ -788,8 +818,15 @@ local function redraw()
 	local bodyPad = p.bodyPad
 	bodyPad.PaddingLeft, bodyPad.PaddingRight = UDim.new(0, s.pad), UDim.new(0, s.pad)
 	bodyPad.PaddingTop, bodyPad.PaddingBottom = UDim.new(0, s.pad - 4), UDim.new(0, s.pad)
-	p.tileBox.Size = UDim2.fromOffset(s.tile, s.tile)
-	Portraits.draw(recap.cat, recap.rarity, p.tileBox)
+	if beforeAfter then
+		p.tileBox.Size = UDim2.fromOffset(s.tile, pairSide)
+		RecapBeforeAfter.draw(p.tileBox, recap, pairSide, wipedFor ~= recap)
+		wipedFor = recap
+	else
+		RecapBeforeAfter.clear(p.tileBox)
+		p.tileBox.Size = UDim2.fromOffset(s.tile, s.tile)
+		Portraits.draw(recap.cat, recap.rarity, p.tileBox)
+	end
 	Kit.shrinkToFit(p.name, s.name)
 	p.name.Text = recap.cat
 	-- The short card's column is narrower than "Legendary" plus "New!" side by side (Sync-Agent on an iPhone 14), so
