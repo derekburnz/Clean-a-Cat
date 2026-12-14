@@ -17,7 +17,8 @@
 -- from its neighbours (WalkUpRules.apart); with stationLayout on (issue 2567) a town stand's ring is centred on it and
 -- circles it (TownPropRules.ringRadius), its picture lying between the stand's front and the rim. Off, the Codes stand keeps its model's small ring and the advent board its
 -- gold ring, as they shipped.
--- The rule: walking onto a ring opens its window, walking off closes a window the ring opened. Once a visit, only while
+-- The rule: walking onto a ring opens its window, walking off closes a window the ring opened (with ringKeepsOwn, issue
+-- 3113, only while that same opening is still up: once shut by hand, a window opened again by hand stays open). Once a visit, only while
 -- calm (no window, recap or dim step up, no wash, no cat carried, the first session's tutorial over); a window closed
 -- by hand stays shut until the player walks away and back; a player who spawns inside a ring is not served until they
 -- step out and in; the stands behind walkUpStands open nothing in a session's first SETTLE_SECONDS; where two rings
@@ -56,6 +57,7 @@ local WalkUpController = {}
 local SLOW_EVERY = 10 -- looks between passes that find the stands, draw rings and "!" and switch prompts (1 s)
 local ANCHORS = { "PromptAnchor", "Prompt" } -- the stand's front attachments a drawn ring sits in front of
 local GOLD = Color3.fromHex("FFC94D")
+local OWN_FLAG = "ringKeepsOwn" -- issue 3113: walking off closes only a window the ring itself still holds open
 
 type Station = {
 	name: string,
@@ -410,6 +412,15 @@ local function look()
 			local best = near[spot.station.name]
 			if best == nil or distance - spot.radius < best.distance - best.radius then
 				near[spot.station.name] = { distance = distance, radius = spot.radius }
+			end
+		end
+	end
+	if LiveFlags.isOn(OWN_FLAG) then
+		-- (ringKeepsOwn, issue 3113) a ring's window the player shut by hand is theirs from then on: walking off later
+		-- must not close the same window they opened again by hand (the HUD's Shop after the Codes ring's Shop)
+		for _, station in STATIONS do
+			if opened[station.name] and not UI.isOpen(station.window) then
+				opened[station.name] = nil
 			end
 		end
 	end
