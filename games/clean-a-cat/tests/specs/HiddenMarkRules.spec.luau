@@ -54,13 +54,12 @@ return function()
 
 		it("hides one in about CHANCE_IN washes", function()
 			local rng = Random.new(3094)
+			local function draw(): number
+				return rng:NextNumber()
+			end
 			local hits = 0
 			for _ = 1, 5000 do
-				if
-					HiddenMarkRules.roll("Smudge", function(): number
-						return rng:NextNumber()
-					end, isSpecial)
-				then
+				if HiddenMarkRules.roll("Smudge", draw, isSpecial) ~= nil then
 					hits += 1
 				end
 			end

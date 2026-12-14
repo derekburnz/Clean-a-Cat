@@ -928,7 +928,7 @@ redraw = function()
 	p.markChip.Visible = mark ~= nil
 	markRow.Visible = mark ~= nil
 	if mark ~= nil then
-		local markName: string = mark
+		local markName = mark :: string
 		local found = marksFound[cat] == true
 		stampChip(
 			p.markChip,
