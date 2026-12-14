@@ -114,6 +114,10 @@ local function settle(cat: Model, calmed: boolean)
 end
 
 local function beFussy(cat: Model)
+	-- the switch may have gone off during FussyRules.DELAY (Review-QA on PR 3096, issue 3108)
+	if trove == nil or not LiveFlags.isOn(FussyRules.FLAG) then
+		return
+	end
 	if fuss ~= nil or not stillWashing(cat) then
 		return
 	end
