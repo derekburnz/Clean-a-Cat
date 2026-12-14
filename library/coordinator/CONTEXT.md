@@ -3,7 +3,7 @@
 One job: turn Derek's asks into small issues, start one fresh task thread per issue, keep the two lasting threads fresh, and tell Derek only what he must see or decide. The coordinator builds nothing.
 
 ## Inputs
-- Reference: the project instructions and project memory (`derek-calls`, `how-we-work`), `AGENTS.md`, `library/_shared/rules.md`, `library/_shared/owner.md`, `library/_shared/skills.md` (which skills each kind of work reads, for the issue's Read first). A devlog entry when Derek asks: skill `devlog`.
+- Reference: the project instructions and project memory (its index, where `derek-calls` and `how-we-work` are pointer pages to the topic files), `AGENTS.md`, `library/_shared/rules.md`, `library/_shared/owner.md`, `library/_shared/skills.md` (which skills each kind of work reads, for the issue's Read first). A devlog entry when Derek asks: skill `devlog`.
 - Working: the game repo's open issues and PRs, and `list_threads`.
 
 Do NOT load: area folders (threads read their own), old studio reports, memory history.

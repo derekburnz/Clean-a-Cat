@@ -31,7 +31,6 @@ Five checks after every build: build log has no FAIL, `gates.md` shows 0 FAIL, `
 
 ## Known traps
 - **The image gate is stricter than "no hands":** no upright rounded body with a knob on top, no large pink or skin-toned field (an upright pink pump bottle failed, a squat mint tub passed). Pick low, wide or boxy silhouettes; check the black silhouette.
-- **User-owned uploads do not load in a group-owned game,** and fallback art hides it. Upload under the group, check the id loads on dev.
 - **Uploaded pictures do not follow the models.** After a face or colour change, render and upload every picture that shows it again.
 - **A posed cat is not a cat at rest.** A "model looks wrong" report is often code that measured a posed cat (`CatMotion.atRest`). Measure the model files first.
 - **Walking figures are flat** (issue 1579): one Model of loose anchored parts with `Piece` attributes and `Joint<Piece>` Vector3 points on the root; no child Models, welds or motors (`rbx_export.flatten`).

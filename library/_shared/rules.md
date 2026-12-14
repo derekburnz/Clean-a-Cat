@@ -1,6 +1,6 @@
 # Rules for every thread
 
-The game repo's `CLAUDE.md` comes first (code rules, switches, publishing, prepush, review, code traps) and is not repeated here. These are the habits on top, each with its reason, so use judgment where a rule does not cover a case. Derek's standing calls with dates are in project memory (`derek-calls`, `how-we-work`; copies in `library/memory/`).
+The game repo's `CLAUDE.md` comes first (code rules, switches, publishing, prepush, review, code traps) and is not repeated here. These are the habits on top, each with its reason, so use judgment where a rule does not cover a case. Derek's standing calls with dates are in project memory (the pointer pages `derek-calls` and `how-we-work` list the topic files; copies in `library/memory/`).
 
 ## 1. Derek (the owner)
 - **Never wait for Derek.** Go with your recommendation and say which you picked. Truly blocked: one line to the coordinator, then keep going on your pick or end. Otherwise no mid-task messages: one batched end report (section 2). Reason: he is away for hours, and every message costs tokens.
@@ -27,7 +27,7 @@ Never: force-push, reset a branch with an open PR, `--no-verify`, skip or disabl
 - **Open a PR:** `gh api repos/derekburnz/Clean-a-Cat/pulls -f head=<branch> -f base=main -f title=... -F body=@file`, ready for review (not draft). Body starts with the attribution lines your session gives. Then assign `derekburnz`. Never assign or request review from login 2573351 (not a collaborator).
 - **PR tools:** `pulls/N/ccr/ready_for_review`, `pulls/N/ccr/auto_merge` (`-X PUT -f merge_method=MERGE`), `pulls/N/ccr/review_threads`. Watch with `subscribe_pr_activity`; never poll in a sleep loop.
 - **Review:** one line to the Review-QA thread (find it with `list_threads`, title starts "Review-QA") with the PR number, right after opening; nothing else wakes it. Then message it only to answer its CHANGES NEEDED. A plain documents PR needs no ping. Any non-author thread may review a PR that is only docs (`docs/**`, `README.md`, skill `.md`) or only turns switches off; everything else is Review-QA's.
-- **Merging:** Review-QA arms auto-merge after its PASS (merge commit). A plain documents PR (`.md` files under `docs/` or `library/`, a skill's `.md`, `README.md`; nothing about a store page, price, odds or the go-live list) needs no review: it merges by itself once its checks pass, in about a minute, and starts no dev publish (quick documents path, `AGENTS.md`). `CLAUDE.md`, `AGENTS.md`, `CHOICES.md` and `.claude/` settings, hooks and agents still go to Review-QA. Skip `on-hold` PRs.
+- **Merging:** Review-QA arms auto-merge after its PASS (merge commit). A plain documents PR needs no review and merges by itself once its checks pass (quick documents path: what counts and what still goes to Review-QA is in `AGENTS.md`, Status). Skip `on-hold` PRs.
 - **Dispatching workflows:** `gh api -X POST repos/derekburnz/Clean-a-Cat/actions/workflows/<file>/dispatches -f ref=main -f 'inputs[key]=value'`. Which area may dispatch what is in each area's `CONTEXT.md`; never a live target without Derek's own words.
 - Cloud threads cannot delete branches.
 
