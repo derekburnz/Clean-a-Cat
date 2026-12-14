@@ -48,6 +48,6 @@ Do NOT load: server services beyond the controller the screen reads, other areas
 - **A wrapped label grown by AutomaticSize in a window that scales to fit** can flip the window between two scales (gate `jitter`): at one scale the words take one more line, the window shrinks, the line goes, it grows back. Give such text a height in design px from `TextService:GetTextSize` with about 1.2 slack (CatPassInfo, issue 2815).
 - **"Code is too complex to typecheck"** in a big module after adding requires: move a block into a top-level helper.
 - **Cast `FindFirstChildOfClass` results** (`:: UIGradient?`) before setting properties.
-- **StyLua only from `games/clean-a-cat` with `--respect-ignores`** and only on your files; on all of `tools/cloudcheck` it rewrites shims.
+- **StyLua only on your own files** (run as `CLAUDE.md` says); on all of `tools/cloudcheck` it rewrites shims.
 - **The 200 local limit** hits the biggest UI file first.
 - **An arrow whose target moved** points at nothing; a UI change near the start re-runs the tutorial on a phone.

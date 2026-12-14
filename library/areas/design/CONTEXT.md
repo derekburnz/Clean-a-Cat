@@ -33,7 +33,7 @@ Review-QA or any non-author thread reads the docs PR; a builder can start from i
 - **A menu that opens by itself** reads as an ad and is closed unread.
 - **A target the tutorial points at can open something on touch.** Check what walking into it does.
 - **Many switches on in the same two days** cannot be told apart in stats. Give a change you must measure a clean day.
-- **Derek's decisions page is one page only** (link in project memory `how-we-work`). His Save writes answers into the page's `state` block: read the live page and copy that block to the shared folder `answers/<date>.json` before any republish.
+- **Derek's decisions page is one page only** (link in project memory `project-rules`). His Save writes answers into the page's `state` block: read the live page and copy that block to the shared folder `answers/<date>.json` before any republish.
 - **`docs/decisions.md` conflicts** on nearly every PR: merge main and keep both sides, main's first.
 
 ## Files here
