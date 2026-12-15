@@ -235,7 +235,8 @@ type Visit = {
 	-- (recapBeforeAfter, issue 3093) how dirty the cat came in (1 to DirtRules.LEVELS), kept at the wash's start for the
 	-- recap's before picture; looks only, never sent or saved. nil with the switch off.
 	arrived: number?,
-	-- (recapDryWord, issue 3148) this cat sat on the Blow Dryer's stool; looks only, never sent or saved
+	-- (recapDryWord, issue 3148) this cat sat on the Blow Dryer's stool, or (handDryer, issue 3177) the hand Blow
+	-- Dryer dried him in the tub; looks only, never sent or saved
 	dried: boolean?,
 }
 
@@ -3060,6 +3061,20 @@ local function dryThenBows(v: Visit, cat: Cat)
 			cat.model:ScaleTo(CAT_SCALE)
 		end
 		cat.model:PivotTo(seat :: CFrame)
+	else
+		-- (handDryer, issue 3177) no Blow Dryer station (the tubs' state has none): the hand Blow Dryer dries him
+		-- where he sits, for the same seconds
+		local rules = require(Shared:WaitForChild("DryStepRules"))
+		if rules.hand(false, LiveFlags.isOn(rules.FLAG), v.mascot) then
+			local waits = require(Shared:WaitForChild("WashWaitRules"))
+			local hand = require(script.Parent.Parent:WaitForChild("Spa"):WaitForChild("HandDryer"))
+			if hand.run(cat.model, waits.dry(LiveFlags.isOn(waits.FLAG), DRY_SECONDS)) then
+				v.dried = true -- (recapDryWord) the recap may say "dried"
+			end
+			if visit ~= v or v.cat ~= cat then
+				return
+			end
+		end
 	end
 	nextLater(v, cat)
 end
