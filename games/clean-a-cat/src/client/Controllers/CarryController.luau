@@ -145,7 +145,8 @@ local auto = { armed = false, liftedAt = 0, settle = AUTO_SETTLE_SECONDS }
 -- (switch nextCatCarry, issue 3127) Next cat on a recap fetches the next cat: `at` is os.clock() of that tap (it lapses
 -- after CarryRules.FETCH_SECONDS, or once used), `taking` is true from the fetch's take ask until the cat is in the
 -- arms, when the walk back to the tub starts (Spa/AutoWalk; any move of the player's own ends it)
-local fetch = { at = -math.huge, taking = false }
+-- (switch recapPick, issue 3195) `pick`: the waiting cat whose face was tapped on the recap, nil for Next cat (the front)
+local fetch = { at = -math.huge, taking = false, pick = nil :: { place: number, cat: string }? }
 -- (switch loopQuick, issue 3183) the fetch's dead time, cut: Shared.LoopQuickRules, required where it is used (this
 -- file's top level is near Luau's 200 locals)
 local function loopQuick(): any
@@ -860,14 +861,30 @@ local function fetchFront()
 		return
 	end
 	fetch.at = -math.huge -- used: one fetch a tap
+	local picked = fetch.pick
+	fetch.pick = nil
 	local mine = turn
 	task.spawn(function()
 		local cat: Model? = nil
 		if LiveFlags.isOn(CounterRules.FLAG) and SpaLayout.big() then
 			local giveUp = os.clock() + COUNTER_FIND_SECONDS
 			while cat == nil and os.clock() < giveUp and turn == mine do
+				-- (switch recapPick) the cat picked on the recap, where it sits now; gone: the front cat
+				local want = 1
+				if picked then
+					local seen: { { place: number, kind: string? } } = {}
+					for found, place in counterCats() do
+						local kind = found:GetAttribute(CounterRules.KIND_ATTRIBUTE)
+						table.insert(
+							seen,
+							{ place = place, kind = if type(kind) == "string" then kind else nil }
+						)
+					end
+					local RecapPickRules = require(Shared:WaitForChild("RecapPickRules")) :: any
+					want = RecapPickRules.resolve(picked, seen) or 1
+				end
 				for found, place in counterCats() do
-					if place == 1 then
+					if place == want then
 						cat = found
 					end
 				end
@@ -1347,15 +1364,33 @@ end
 -- (switch nextCatCarry, issue 3127) Next cat was tapped on a customer's recap (RecapController): the next cat to
 -- reach the door, within CarryRules.FETCH_SECONDS, is fetched and carried to the tub with no other tap. Nothing with
 -- the switch or customerCarry off.
-function CarryController.fetchNext()
+-- (switch recapPick, issue 3195) `pick` is the waiting cat whose face was tapped on the recap: the fetch goes to that
+-- cat's counter place instead of the front (RecapPickRules.resolve); the server's RequestTakeCat checks are the same.
+function CarryController.fetchNext(pick: { place: number, cat: string }?)
 	if not (LiveFlags.isOn(CarryRules.NEXT_FLAG) and LiveFlags.isOn(CarryRules.FLAG)) then
 		return
 	end
 	fetch.at = os.clock()
 	fetch.taking = false
+	fetch.pick = pick
 	if where() == CarryRules.DOOR then
 		fetchFront()
 	end
+end
+
+-- (switch recapPick, issue 3195) Whether a cat sits at counter place `place`, out of its crate: the recap shows a face
+-- only for such a cat, so a tap on it always has a cat to walk to.
+function CarryController.pickReady(place: number): boolean
+	if not (LiveFlags.isOn(CounterRules.FLAG) and SpaLayout.big()) then
+		return false
+	end
+	local now = Workspace:GetServerTimeNow()
+	for cat, at in counterCats() do
+		if at == place then
+			return CounterRules.settled(cat:GetAttribute(CounterRules.READY_ATTRIBUTE), now)
+		end
+	end
+	return false
 end
 
 -- (switch calmCards, issue 3164) True while a Next cat tap's fetch may still run: Suds's cards wait it out.
