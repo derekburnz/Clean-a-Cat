@@ -14,7 +14,7 @@
 -- the game is changed, and the marks live in one folder in the Workspace, never inside the cat, so a copy of the cat
 -- (the photo, the walk out) never carries them. No Highlight is used (they are capped at 31 a client and may not draw
 -- at the lowest graphics levels): each claw part gets two BoxHandleAdornments, which draw at every graphics level.
--- A cat with 8 claws of one part each is 16 adornments; only the next claw's are written to each frame.
+-- Sizes follow the claw's own thickness. A cat with 8 claws of one part each is 16 adornments; only the next claw's are written to each frame.
 --
 -- Comfort: with Reduced Motion (or Less screen shake, Less sparkle) the next claw does not pulse; it holds the bigger,
 -- paler look so it still stands out from the rest. The pulse is under one a second, far below three flashes a second.
@@ -39,9 +39,12 @@ ClawGlow.FLAG = "clawGlow"
 ClawGlow.CORE = Color3.fromHex("FFD84D") -- the claw step's own yellow (ScrubController's DOT_COLOR)
 ClawGlow.HOT = Color3.fromHex("FFF3C4") -- the pulse's peak: pale butter, never pure white (no flash)
 ClawGlow.RIM = Color3.fromHex("662E37") -- the UI's warm berry brown ink (warmTheme)
-ClawGlow.CORE_PAD = 0.03 -- studs the core is bigger than the claw part, on every axis
-ClawGlow.RIM_PAD = 0.075 -- studs the rim is bigger than the claw part
-ClawGlow.SWELL = 0.03 -- studs the next claw's core and rim grow at the pulse's peak
+-- Sizes are shares of the claw part's thinnest side, so the glow fits a small cat's claws and a big cat's alike.
+-- A cat's claws are about 0.057 studs thick in the tub and 0.085 apart: the cores stay apart (a gap of a quarter of a
+-- claw), the rims meet into one band behind them, and the next claw's swell stays inside its neighbours' rims.
+ClawGlow.CORE_PAD = 0.2 -- the core is this much of the claw's thickness bigger than the claw, on every axis
+ClawGlow.RIM_PAD = 0.6 -- the rim likewise: a dark line about a fifth of a claw wide all round the core
+ClawGlow.SWELL = 0.3 -- the next claw's core and rim grow this much more at the pulse's peak
 ClawGlow.PERIOD = 1.2 -- seconds from one pulse peak to the next
 ClawGlow.CORE_SEE = 0.05 -- the core's Transparency; a waiting claw's is WAIT_SEE
 ClawGlow.WAIT_SEE = 0.15
@@ -54,7 +57,8 @@ local FOLDER = "CleanACat_Fx_ClawGlow"
 export type Look = {
 	see: number, -- the core's Transparency
 	rimSee: number,
-	grow: number, -- studs added to the core and the rim on every axis
+	grow: number, -- added to the core and the rim on every axis, as a share of the claw's thickness
+	front: boolean, -- drawn over the other claws' glow (the next claw)
 	heat: number, -- 0 the core's own yellow, 1 the pale peak
 }
 
@@ -71,7 +75,13 @@ end
 -- half way look, so it is the biggest and palest of them without moving.
 function ClawGlow.look(isNext: boolean, wave: number, still: boolean): Look
 	if not isNext then
-		return { see = ClawGlow.WAIT_SEE, rimSee = ClawGlow.RIM_SEE, grow = 0, heat = 0 }
+		return {
+			see = ClawGlow.WAIT_SEE,
+			rimSee = ClawGlow.RIM_SEE,
+			grow = 0,
+			heat = 0,
+			front = false,
+		}
 	end
 	local w = if still then 0.5 else math.clamp(if wave == wave then wave else 0, 0, 1)
 	return {
@@ -79,6 +89,7 @@ function ClawGlow.look(isNext: boolean, wave: number, still: boolean): Look
 		rimSee = ClawGlow.RIM_SEE,
 		grow = ClawGlow.SWELL * w,
 		heat = w,
+		front = true,
 	}
 end
 
@@ -126,6 +137,12 @@ function ClawGlow.contrast(a: Color3, b: Color3): number
 	return (math.max(la, lb) + 0.05) / (math.min(la, lb) + 0.05)
 end
 
+-- How many studs a glow layer is bigger than a claw part of `size`, on every axis: `pad` (CORE_PAD or RIM_PAD) plus
+-- `grow`, as shares of the part's thinnest side.
+function ClawGlow.padded(size: Vector3, pad: number, grow: number): number
+	return math.min(size.X, size.Y, size.Z) * (pad + grow)
+end
+
 -- The better of the core's and the rim's contrast with `fur`: one of the two tones must stand out on any coat.
 function ClawGlow.reads(fur: Color3): number
 	return math.max(ClawGlow.contrast(ClawGlow.CORE, fur), ClawGlow.contrast(ClawGlow.RIM, fur))
@@ -169,12 +186,15 @@ local function folder(): Folder
 end
 
 local function draw(mark: Mark, look: Look)
-	local grow = Vector3.one * look.grow
-	mark.core.Size = mark.size + Vector3.one * ClawGlow.CORE_PAD + grow
+	local core = ClawGlow.padded(mark.size, ClawGlow.CORE_PAD, look.grow)
+	local rim = ClawGlow.padded(mark.size, ClawGlow.RIM_PAD, look.grow)
+	mark.core.Size = mark.size + Vector3.new(core, core, core)
 	mark.core.Color3 = ClawGlow.CORE:Lerp(ClawGlow.HOT, look.heat)
 	mark.core.Transparency = look.see
-	mark.rim.Size = mark.size + Vector3.one * ClawGlow.RIM_PAD + grow
+	mark.core.ZIndex = if look.front then 7 else 4
+	mark.rim.Size = mark.size + Vector3.new(rim, rim, rim)
 	mark.rim.Transparency = look.rimSee
+	mark.rim.ZIndex = if look.front then 6 else 3
 end
 
 local function drop(claw: Claw)
@@ -186,7 +206,7 @@ local function drop(claw: Claw)
 	claw.marks = {}
 end
 
--- Picks the next claw again and draws every waiting claw steady; the Heartbeat draws the next one.
+-- Picks the next claw again and draws every claw: the waiting ones steady, the next one as the pulse stands now.
 local function retarget(s: Shown)
 	for _, claw in s.claws do
 		s.paws[claw.paw][claw.index] = claw.long
@@ -200,6 +220,10 @@ local function retarget(s: Shown)
 		end
 		if claw.paw == pawIndex and claw.index == clawIndex then
 			s.next = claw
+			local look = ClawGlow.look(true, ClawGlow.wave(os.clock() - s.startedAt), still())
+			for _, mark in claw.marks do
+				draw(mark, look) -- at once, not a frame later
+			end
 		else
 			for _, mark in claw.marks do
 				draw(mark, rest)
@@ -326,7 +350,7 @@ function ClawGlow.show(cat: Model)
 				rim.Adornee = part
 				rim.Color3 = ClawGlow.RIM
 				rim.AlwaysOnTop = true
-				rim.ZIndex = 3 -- under the core, and both under the step's own mark (ZIndex 5)
+				rim.ZIndex = 3 -- under every core; draw() lifts the next claw's two over the rest
 				rim.Parent = held
 				local core = Instance.new("BoxHandleAdornment")
 				core.Name = "ClawGlowCore"
@@ -344,12 +368,6 @@ function ClawGlow.show(cat: Model)
 	end
 	shown = s
 	retarget(s)
-	if s.next then
-		local look = ClawGlow.look(true, 0, still())
-		for _, mark in s.next.marks do
-			draw(mark, look)
-		end
-	end
 	s.beat = RunService.Heartbeat:Connect(function()
 		if shown == s then
 			step(s)
