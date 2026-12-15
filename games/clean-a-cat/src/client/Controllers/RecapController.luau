@@ -12,6 +12,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local LiveFlags = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LiveFlags"))
 local Signal = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Signal"))
 local UI = require(script.Parent.Parent:WaitForChild("UI"))
+local WashUiFixesRules = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("WashUiFixesRules"))
 
 -- (issue 1227, Derek 2026-11-30: "after washing suds he should instantly go to his cat bed") With it on, closing
 -- Suds's naming card asks for the next cat at once, which sends Suds home to his bed (MascotService) and lets the first
@@ -43,11 +44,13 @@ function RecapController.Init(controllers: { [string]: any })
 end
 
 local function show(recap: any, nextCat: () -> ())
-	UI.showRecap(recap, function()
+	UI.showRecap(recap, function(how: string?)
 		RecapController.closed:Fire()
 		-- (switch nextCatCarry, issue 3127) Next cat on a customer's recap also fetches the next cat to the tub
-		-- (CarryController); CarryController checks the switch. Not on Suds's naming card.
-		if carry and not recap.mascot then
+		-- (CarryController); CarryController checks the switch. Not on Suds's naming card. (washUiFixes, issue 3166)
+		-- the X only closes: the tub stays empty and the player takes any counter cat themselves.
+		local fetches = WashUiFixesRules.fetches(how, LiveFlags.isOn(WashUiFixesRules.FLAG))
+		if carry and not recap.mascot and fetches then
 			carry.fetchNext()
 		end
 		local function onward()

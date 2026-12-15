@@ -1065,7 +1065,9 @@ end
 function UI.setWashStage(stage: string?)
 	HUD.setStage(stage)
 	ShowHow.setStage(stage, HUD.toolIcon())
-	require(script:WaitForChild("HUD"):WaitForChild("PressHint")).rest(nil) -- (pressHand) a new step starts clear
+	local press = require(script:WaitForChild("HUD"):WaitForChild("PressHint"))
+	press.rest(nil) -- (pressHand) a new step starts clear
+	press.newStep() -- (washUiFixes) and its bar has not moved yet
 end
 
 -- The bar that fills while the player works an area step: fraction 0 to 1 (nil hides it) and the step ("scrub",
@@ -1085,6 +1087,8 @@ function UI.setWashMeter(fraction: number?, step: string?)
 	ShowHow.meter(step) -- (stepHint) the lather and the rinse are two minigames
 	if fraction ~= nil and fraction > 0 then
 		ShowHow.progress()
+		-- (washUiFixes, issue 3166) the "hold to clean" hand waits while the bar moves
+		require(script:WaitForChild("HUD"):WaitForChild("PressHint")).moved()
 	end
 end
 
@@ -1893,7 +1897,7 @@ function UI.onceClosed(name: string, fn: () -> ())
 	end)
 end
 
-function UI.showRecap(recap: RecapRules.Recap, onClose: (() -> ())?)
+function UI.showRecap(recap: RecapRules.Recap, onClose: ((how: string?) -> ())?)
 	Recap.show(recap, onClose)
 end
 
