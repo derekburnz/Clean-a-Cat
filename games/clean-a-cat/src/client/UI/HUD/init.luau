@@ -28,6 +28,7 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local FriendViewRules = require(Shared:WaitForChild("FriendViewRules"))
+local KidWordsRules = require(Shared:WaitForChild("KidWordsRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local StepWords = require(Shared:WaitForChild("StepWords"))
 local SudsRules = require(Shared:WaitForChild("SudsRules"))
@@ -90,6 +91,11 @@ local FONT = Kit.FONT
 local WHITE = Kit.WHITE
 local GOLD_TEXT = Kit.GOLD_TEXT
 local EDGE = 22 -- design pixels from the root's edge (the screens' right margin)
+-- (kidWords, issue 3146) the step's tool picture at the left of the step line: its side as a share of the line's text
+-- size, and the gap to the word
+local LINE_ICON = 1.35
+local LINE_ICON_GAP = 8
+local lineDrawn: string? = nil -- the picture the line's icon shows now
 local AWAY_GAP = 6 -- design px between the away line and the goal card under it (awayLineClear, issue 3071)
 local FRIEND_TEXT = 19 -- design px: the friend chip under the coins (issue 520)
 -- With hudTidy (issue 738, Derek: the coins looked like they hover) the coins sit on a solid cream pill.
@@ -105,7 +111,11 @@ type Step = { stage: string, icon: string, say: string, later: boolean? }
 -- A step's words now: the Bubble Bath reads "Foam up the cat" with switch foamStep (WashDraft.bathSay, issue 888), and
 -- the bow step "Drag a bow onto the cat" with bowDrag (issue 889).
 local function sayOf(step: Step): string
-	if step.stage == "bath" then
+	-- (kidWords, issue 3146) one short word beside the step's picture, here and on the tick list
+	local kid = if LiveFlags.isOn(KidWordsRules.FLAG) then KidWordsRules.WORD[step.stage] else nil
+	if kid then
+		return kid
+	elseif step.stage == "bath" then
 		return WashDraft.bathSay(LiveFlags.isOn).bath
 	elseif step.stage == "fluffed" and LiveFlags.isOn("bowGuide") then
 		return "Drag the bow to the yellow outline" -- Spa/BowGuide.SAY (issue 1243)
@@ -172,6 +182,8 @@ type Pieces = {
 	coinText: TextLabel,
 	steps: Frame,
 	stepText: TextLabel,
+	lineIcon: Frame, -- (kidWords) the step's tool picture at the left of the line
+	linePad: UIPadding,
 	pipRow: Frame,
 	pips: { Frame },
 	ticks: { TextLabel },
@@ -547,8 +559,23 @@ local function redraw()
 	local step = HUD.STEPS[shown[current]]
 	p.stepText.TextSize = s.stepText
 	-- (stepWords, issue 1880) the bath's line reads the rinse's words while the bar is the rinse's
-	local say = StepWords.say(step.stage, meterStep, sayOf(step), LiveFlags.isOn)
-	p.stepText.Text = if quiet then say else `Step {current} of {#shown} · {say}`
+	local kid = LiveFlags.isOn(KidWordsRules.FLAG)
+	local say = if kid
+		then KidWordsRules.say(step.stage, meterStep) or sayOf(step)
+		else StepWords.say(step.stage, meterStep, sayOf(step), LiveFlags.isOn)
+	-- (kidWords) the word alone, its picture at its left: the pips and the tick list show the count
+	p.stepText.Text = if quiet or kid then say else `Step {current} of {#shown} · {say}`
+	local lineIcon = if kid then iconOf(step) else nil
+	local lineSide = math.floor(s.stepText * LINE_ICON + 0.5)
+	p.lineIcon.Visible = lineIcon ~= nil
+	p.lineIcon.Size = UDim2.fromOffset(lineSide, lineSide)
+	-- the padding moves children too: back out of it into the room it keeps
+	p.lineIcon.Position = UDim2.new(0, -(lineSide + LINE_ICON_GAP), 0.5, 0)
+	p.linePad.PaddingLeft = UDim.new(0, if lineIcon then lineSide + LINE_ICON_GAP else 0)
+	if lineIcon and lineIcon ~= lineDrawn then
+		lineDrawn = lineIcon
+		Icons.draw(lineIcon, p.lineIcon)
+	end
 	-- each step's place among the shown ones; a later step this wash skips is hidden
 	local placeOf: { [number]: number } = {}
 	for place, index in shown do
@@ -714,6 +741,16 @@ function HUD.build(rootFrame: Frame)
 	list(steps, false, 6)
 	local stepText = outlined("Step", steps)
 	stepText.LayoutOrder = 1
+	-- (kidWords, issue 3146) the step's tool picture at the line's left, in room the padding keeps for it
+	local linePad = Instance.new("UIPadding")
+	linePad.Name = "LinePad"
+	linePad.Parent = stepText
+	local lineIcon = Instance.new("Frame")
+	lineIcon.Name = "LineIcon"
+	lineIcon.BackgroundTransparency = 1
+	lineIcon.AnchorPoint = Vector2.new(0, 0.5)
+	lineIcon.Visible = false
+	lineIcon.Parent = stepText
 	local pipRow = Instance.new("Frame")
 	pipRow.Name = "Pips"
 	pipRow.BackgroundTransparency = 1
@@ -834,6 +871,8 @@ function HUD.build(rootFrame: Frame)
 		coinText = coinText,
 		steps = steps,
 		stepText = stepText,
+		lineIcon = lineIcon,
+		linePad = linePad,
 		pipRow = pipRow,
 		pips = pips,
 		ticks = ticks,
@@ -988,7 +1027,7 @@ end
 function HUD.setMeter(fraction: number?, step: string?)
 	local reword = StepWords.changed(meterStep, step)
 	meterFraction, meterStep = fraction, step
-	if reword and LiveFlags.isOn(StepWords.FLAG) then
+	if reword and (LiveFlags.isOn(StepWords.FLAG) or LiveFlags.isOn(KidWordsRules.FLAG)) then
 		redraw() -- (stepWords) the line's words follow the bar's step; it also sets the bar
 	elseif on() then
 		WashMeter.set(fraction, step)

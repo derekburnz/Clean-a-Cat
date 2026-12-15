@@ -35,7 +35,7 @@ Paths are under `games/clean-a-cat/src/` (client/, server/, shared/). Grepped fr
 - CatPass and the starter pack: `server/Services/CatPassService.luau`, `shared/CatPassRules.luau`, `server/Services/StarterService.luau`, `shared/StarterRules.luau`.
 
 ## People and places in the spa
-- Customers, line and counter: `client/Controllers/CustomerLineController.luau`, `client/Effects/CustomerFigure.luau`, `CustomerMotion.luau`, `shared/CounterRules.luau`, `server/Services/CounterGrowService.luau`, `server/Services/FigureService.luau`.
+- Customers, line and counter: `client/Controllers/CustomerLineController.luau`, `client/Effects/CustomerFigure.luau`, `CustomerMotion.luau`, `shared/CounterRules.luau`, `server/Services/CounterGrowService.luau`, `server/Services/FigureService.luau`. Empty place mats hidden (switch `emptyMatHide`, issue 3131): `server/Services/CounterMatService.luau`, `FigureService.seatedPlaces`, `CounterRules.matPlace`.
 - Helpers and workers: `server/Services/WorkerService.luau`, `shared/WorkerRules.luau`, `client/Controllers/HelpersController.luau`, `client/UI/HelpersWindow.luau`. Hotel: `server/Services/HotelService.luau`, `shared/HotelRules.luau`.
 - First session and tutorial: `client/Controllers/OpeningController.luau`, `client/Effects/OpeningScene.luau`, `server/Services/GuideService.luau`, `shared/GuideRules.luau`, `shared/FirstTaskRules.luau`, `server/Services/QuestService.luau`, `shared/QuestRules.luau`.
 

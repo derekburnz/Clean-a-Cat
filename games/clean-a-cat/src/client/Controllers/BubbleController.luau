@@ -24,6 +24,10 @@
 -- card closes it shows only if the line lets it now (else the next cat comes and it waits for a later turn), so it
 -- never comes within a minute of the check in card or another ask, and never holds one back for long.
 --
+-- With calmCards on (issue 3164, CalmCardRules) every card but the opening's own skips the row as a recap closes (the
+-- next cat comes at once), waits between washes until the player has stood free for a few seconds, and starts no
+-- trail by itself; SudsBubble shows it small at the top right.
+--
 -- It tells the server each bubble it shows (ReportBubbleSeen), so a rejoin never shows it again.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -32,6 +36,8 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local BubbleRules = require(Shared:WaitForChild("BubbleRules"))
 local BuildRules = require(Shared:WaitForChild("BuildRules"))
+local CalmCardRules = require(Shared:WaitForChild("CalmCardRules"))
+local CalmRules = require(Shared:WaitForChild("CalmRules"))
 local CarryRules = require(Shared:WaitForChild("CarryRules"))
 local CatRules = require(Shared:WaitForChild("CatRules"))
 local CounterRules = require(Shared:WaitForChild("CounterRules"))
@@ -84,6 +90,8 @@ local LEAD_FLAG = "doorLead" -- issue 1227: CarryController leads to the cat to 
 local happened = { firstCustomer = false, wetCat = false, stationReady = false, special = false } -- this session's sightings
 local scrub: any = nil
 local ask: any = nil -- AskController
+local carry: any = nil -- CarryController (calmCards: a Next cat fetch under way)
+local calmSince: number? = nil -- (calmCards) when the player last became free; nil while busy
 local told: { [string]: boolean } = {} -- shown here, before the server's list catches up
 local haveBuilds = false
 local builds: { [string]: BuildRules.Build } = {}
@@ -125,6 +133,10 @@ local function firstCustomerDue(): boolean
 	return happened.firstCustomer and player:GetAttribute(CarryRules.ATTRIBUTE) == CarryRules.DOOR
 end
 
+-- (issue 3148, the wash loop timing run: "Buy the Bubble Soap" opened by itself right after Next cat, against "no menu
+-- opens by itself") with it on the newSoap card is never due.
+local SOAP_CARD_FLAG = "soapNoCard"
+
 local function facts(): { [string]: boolean }
 	local soap = ToolRules.TOOLS[SOAP]
 	return {
@@ -132,9 +144,12 @@ local function facts(): { [string]: boolean }
 		firstCustomer = firstCustomerDue(),
 		stationReady = happened.stationReady,
 		wetCat = happened.wetCat,
-		newSoap = LiveFlags.isOn(TOOLS_FLAG) and player:GetAttribute(
-			ToolRules.ATTRIBUTE_PREFIX .. SOAP
-		) ~= true and coins() >= soap.price,
+		-- (soapNoCard, issue 3148) no Bubble Soap card by itself after Next cat; the Build window's tab dot and the
+		-- Next goal still point at it
+		newSoap = not LiveFlags.isOn(SOAP_CARD_FLAG)
+			and LiveFlags.isOn(TOOLS_FLAG)
+			and player:GetAttribute(ToolRules.ATTRIBUTE_PREFIX .. SOAP) ~= true
+			and coins() >= soap.price,
 		-- with the tubs on (tubBuilds), the first build is the Second Tub
 		build = canBuild(MenuRules.firstBuild(LiveFlags.isOn)),
 		longBuild = not BuildRules.shown("ThirdTub", LiveFlags.isOn) and canBuild("VipRoom"),
@@ -263,6 +278,20 @@ local function catInTub(): boolean
 	return stage ~= nil and stage ~= "waiting"
 end
 
+-- (switch calmCards, issue 3164) What keeps a guide card waiting: a window, the recap or a wash (or its calm after),
+-- a cat in the tub or just washed there, a cat in the arms, a Next cat fetch or a customer just at the door, walking.
+local function calmLook(): CalmCardRules.Look
+	local character = player.Character
+	local humanoid = if character then character:FindFirstChildOfClass("Humanoid") else nil
+	return {
+		busy = UI.busy() or (ask ~= nil and ask.held()),
+		tub = catInTub() or (scrub ~= nil and scrub.doneWaiting()),
+		arms = player:GetAttribute(CarryRules.ATTRIBUTE) == CarryRules.ARMS,
+		fetch = (carry ~= nil and carry.fetchPending()) or (scrub ~= nil and scrub.doorWaiting()),
+		walking = CalmRules.walking(if humanoid then humanoid.MoveDirection.Magnitude else nil),
+	}
+end
+
 -- (showMeArrow) Where the arrow points now, and whether the guided task is done.
 local function checkGuide()
 	local g = guided
@@ -373,7 +402,10 @@ local function show(bubble: BubbleRules.Bubble, onGone: ((closed: boolean) -> ()
 	local spot = if guides then target(bubble.id) else nil
 	-- contextAsks (issue 877): a guide card shows its trail with it, not only after "Show me"
 	if spot and (BubbleRules.contextOn(LiveFlags.isOn) or quick) then
-		pointTo(spot)
+		-- (calmCards) a card that waited for calm starts no trail by itself: the trail is on "Show me" only
+		if not CalmCardRules.holds(bubble.id, LiveFlags.isOn) then
+			pointTo(spot)
+		end
 		if bubble.id == "hireJo" then
 			-- Motion-FX's walk up (issue 913) on WorkerController's prompt anchor for Jo
 			local prompts = Workspace:FindFirstChild("CleanACat_WorkerPrompts")
@@ -429,6 +461,11 @@ function BubbleController.afterRecap(nextCat: () -> ())
 	step = function()
 		local bubble = if left > 0 and not finished then due() else nil
 		if bubble == nil then
+			finish()
+			return
+		end
+		-- (calmCards) a guide card never shows as the recap closes: the next cat comes now, the card waits for calm
+		if CalmCardRules.holds(bubble.id, LiveFlags.isOn) then
 			finish()
 			return
 		end
@@ -493,6 +530,11 @@ local function showAsked()
 		ask.skip(ASK)
 		return
 	end
+	-- (calmCards) the line's turn came but the player is no longer free: it waits for the next calm
+	if CalmCardRules.holds(bubble.id, LiveFlags.isOn) and not CalmCardRules.free(calmLook()) then
+		ask.skip(ASK)
+		return
+	end
 	show(bubble, function()
 		ask.done(ASK, "closed")
 	end)
@@ -510,6 +552,10 @@ local function check()
 		return
 	end
 	local now = os.clock()
+	-- (calmCards) how long the player has been free; nothing is read with the switch off
+	calmSince = if LiveFlags.isOn(CalmCardRules.FLAG)
+		then CalmCardRules.track(calmSince, calmLook(), now)
+		else nil
 	if chaining or UI.bubbleShown() then
 		freeSince = now -- a bubble just going is no free screen (Review-QA on #300)
 		return
@@ -524,6 +570,11 @@ local function check()
 	local bubble = due()
 	if bubble == nil then
 		return
+	end
+	if
+		CalmCardRules.holds(bubble.id, LiveFlags.isOn) and not CalmCardRules.ready(calmSince, now)
+	then
+		return -- (calmCards) the player has not stood free long enough yet
 	end
 	if ask ~= nil and ask.on() and not BubbleRules.OPENING[bubble.id] then
 		if ask.shown() ~= ASK then
@@ -571,6 +622,7 @@ end
 function BubbleController.Init(controllers: { [string]: any })
 	scrub = controllers.ScrubController
 	ask = controllers.AskController
+	carry = controllers.CarryController
 end
 
 function BubbleController.Start()

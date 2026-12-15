@@ -1,0 +1,1 @@
+- `stepsFinish` After a dev wash of a level 3 cat on an iPhone 14 size and a gamepad: every claw on screen and snipped by tap and R2, brush bar reaches full every time. Live with the wash loop polish round 3 switches on Derek's word.

@@ -74,6 +74,10 @@ Adapted from the anti-slop rules in [izzyfrm/roblox-ui-skill](https://github.com
 - every button the same size whatever its importance;
 - pills or badges on everything;
 - a permanent upsell button or a timer that nags;
+- more than one looping idle motion on screen (pulse, bounce, shimmer): keep one, on the thing the player should do now;
+- a red dot or NEW tag that does not clear once the player has seen what it points at;
+- lasting HUD pieces, banners or tips in the middle of the screen, which belongs to the game;
+- one window with its own close button, back behaviour or tab style when the others share one;
 - replacing a working screen with a new one when a fix would do, or dropping a working button or piece of information on the way.
 
 Then ask:

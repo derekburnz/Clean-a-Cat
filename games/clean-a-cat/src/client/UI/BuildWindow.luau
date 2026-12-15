@@ -146,6 +146,7 @@ local PIP, PIP_GAP = 10, 4 -- (buildLines) design px: a line's dot and the gap b
 local LOCK_FILL = Color3.fromHex("CFC6D6") -- (buildLines) a locked row's card
 local BIT_GAP = 14 -- (buildBits) design px between two bonuses on a row's line
 local TUB_TOP = 6 -- (tubInBuild) design px over and beside the tub cards for their outline
+local TUB_FIT_FLAG = "tubTabFit" -- (issue 3149) the tub tab fits a short screen whole
 
 local function frame(name: string, parent: Instance): Frame
 	local f = Instance.new("Frame")
@@ -1173,6 +1174,17 @@ function redraw()
 	p.tabsRow.Position = UDim2.fromOffset(0, pinHigh)
 	local tabsHigh = 0
 	local tabbed = LiveFlags.isOn(BuildTabRules.FLAG)
+	-- the list's room under the tabs: never past the room under Roblox's top bar
+	local function roomLeft(tabs: number): number
+		return screen.Y
+			- TOPBAR / scale
+			- (if phoneFit and short then PHONE_FIT_ROOM else s.room)
+			- s.band
+			- s.pad * 2
+			- tabs
+			- pinHigh
+			- (if short and pinHigh > 0 and tabbed then PIN_SHORT_ROOM else 0)
+	end
 	p.tabsRow.Visible = tabbed
 	-- (busyOffer, issue 1741) while the one builder is busy: with the tabs, a small "2 builders" pill at the tabs'
 	-- end, so no build row is pushed off a phone; with no tabs, a calm line first in the list
@@ -1220,14 +1232,22 @@ function redraw()
 			offer.Size = UDim2.new(1, 0, 0, high)
 			add(high)
 		end
-		addBar()
+		local onTub = shownTab ~= nil and shownTab.name == BuildTabRules.TUB and view ~= nil
+		-- (tubTabFit, issue 3149: on the iPhone 14 in Studio the tub tab's cards were cut at the window's bottom and
+		-- its green button was out of sight) on a short screen the tub tab leaves the spa tier bar to the Buildings
+		-- tab and its pictures shrink until the cards, the look line and the button fit the window
+		local tubFit = onTub and short and LiveFlags.isOn(TUB_FIT_FLAG)
+		if not tubFit then
+			addBar()
+		end
 		if shownTab and shownTab.name == BuildTabRules.TUB and view then
 			-- (tubInBuild) the tub cards, the look line and the one button, as the Helpers window drew them
 			order += 1
 			local tub = frame("YourTub", p.scroller)
 			tub.LayoutOrder = order
 			-- the cards' outline reaches above their box: room for it under the tabs, as the list's rows have
-			local high = HelperTubTab.height(view, short) + TUB_TOP
+			local most = if tubFit then roomLeft(tabsHigh) - TUB_TOP - EDGE_ROOM * 2 else nil
+			local high = HelperTubTab.height(view, short, most) + TUB_TOP
 			tub.Size = UDim2.new(1, 0, 0, high)
 			local room = Instance.new("UIPadding")
 			room.PaddingTop = UDim.new(0, TUB_TOP)
@@ -1244,7 +1264,8 @@ function redraw()
 					for _, fn in tubListeners do
 						task.spawn(fn, id)
 					end
-				end
+				end,
+				most
 			)
 			add(high)
 		elseif shownTab then
@@ -1312,14 +1333,7 @@ function redraw()
 	-- as tall as the rows, but never past the room under Roblox's top bar; past that it scrolls
 	-- on a short screen with the pinned strip and the tabs both showing, the X came up over the coin pill: keep
 	-- PIN_SHORT_ROOM more clear there
-	local room = screen.Y
-		- TOPBAR / scale
-		- (if phoneFit and short then PHONE_FIT_ROOM else s.room)
-		- s.band
-		- s.pad * 2
-		- tabsHigh
-		- pinHigh
-		- (if short and pinHigh > 0 and tabbed then PIN_SHORT_ROOM else 0)
+	local room = roomLeft(tabsHigh)
 	local shown = math.max(s.rowH, math.min(total, room))
 	if phoneFit and tabbed then
 		-- (buildPhoneFit) every tab as tall as the room: the window kept changing height between its tabs and moved

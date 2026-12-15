@@ -230,5 +230,42 @@ return function()
 				expect(HeartRules.holds(100, 99, 120, 0)).to.equal(false)
 			end
 		)
+		it(
+			"holds up to 240 s per cat while input keeps coming, and still lets go 20 s after the last (holdWhileWashing)",
+			function()
+				expect(HeartRules.holds(300, 295, 180, 0, true)).to.equal(true) -- past 120 s, still washing
+				expect(HeartRules.holds(300, 295, 180, 0, false)).to.equal(false) -- switch off: the old cap
+				expect(HeartRules.holds(300, 299, 239, 0, true)).to.equal(true)
+				expect(HeartRules.holds(300, 299, 240, 0, true)).to.equal(false) -- the long cap
+				expect(HeartRules.holds(300, 279, 60, 0, true)).to.equal(false) -- idle tub: the line moves
+				expect(HeartRules.holds(100, nil, 0, 70, true)).to.equal(false) -- no input since the hold began
+			end
+		)
+		it("lets a wash go 30 s idle in place of 20 with holdPauses, the caps unchanged", function()
+			local idle = HeartRules.PAUSE_IDLE
+			expect(HeartRules.holds(300, 275, 60, 0, true, idle)).to.equal(true) -- 25 s since a press
+			expect(HeartRules.holds(300, 275, 60, 0, true)).to.equal(false) -- switch off: 20 s
+			expect(HeartRules.holds(300, 269, 60, 0, true, idle)).to.equal(false) -- 31 s idle: the line moves
+			expect(HeartRules.holds(300, 299, 240, 0, true, idle)).to.equal(false) -- the long cap still holds
+		end)
+		it("names the phase of the spa between washes (holdPauses)", function()
+			expect(HeartRules.phase(false, nil, nil)).to.equal("none")
+			expect(HeartRules.phase(true, "door", "dirty")).to.equal("door")
+			expect(HeartRules.phase(true, "arms", "dirty")).to.equal("arms")
+			expect(HeartRules.phase(true, nil, "done")).to.equal("done")
+			expect(HeartRules.phase(true, nil, "dirty")).to.equal("wash")
+			expect(HeartRules.phase(true, nil, "clean")).to.equal("wash")
+		end)
+		it("holds each pause 45 s at most, join 60 s until the first take (holdPauses)", function()
+			expect(HeartRules.holdsPause("done", 44, true)).to.equal(true) -- the recap is up
+			expect(HeartRules.holdsPause("done", 45, true)).to.equal(false) -- an idle recap lets the line move
+			expect(HeartRules.holdsPause("door", 44, true)).to.equal(true)
+			expect(HeartRules.holdsPause("arms", 45, true)).to.equal(false)
+			expect(HeartRules.holdsPause("none", 59, false)).to.equal(true) -- join, before the first take
+			expect(HeartRules.holdsPause("door", 59, false)).to.equal(true)
+			expect(HeartRules.holdsPause("door", 60, false)).to.equal(false)
+			expect(HeartRules.holdsPause("none", 50, true)).to.equal(false) -- after a take: the usual cap
+			expect(HeartRules.holdsPause("wash", 0, true)).to.equal(false) -- the wash has its own rule
+		end)
 	end)
 end

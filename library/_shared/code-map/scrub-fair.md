@@ -1,0 +1,1 @@
+- A scrub fair at a child's pace (scrubFair, issue 3145): numbers in `shared/ScrubFairRules.luau` (reach, rubbing a patch needs, reveal share, rubbing kept through a turn); `client/Controllers/ScrubController.luau` (`spongeRadius`, `rubAt`, `ScrubController.revealShare`, `Visit.fairBank`); spec `tests/specs/ScrubFairRules.spec.luau` replays a steady and a child's wobbly rub.

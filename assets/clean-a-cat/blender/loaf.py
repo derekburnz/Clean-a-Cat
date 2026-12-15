@@ -101,6 +101,14 @@ def _turn(ob, pivot, turn):
     ob.data.update()
 
 
+def _host(nest, suffix):
+    """The cat piece an object rides: a mud piece's cake (#3128) rides the piece, which rides the head or the body."""
+    host = nest.get(suffix)
+    while host is not None and host.startswith("_Mud"):
+        host = nest.get(host)
+    return host
+
+
 def build_loaf(name, mat, dirty, suffix="_Loaf"):
     """(objects, nest map for rbx_export, root attributes) of one cat's loaf."""
     spec = cats.spec_of(name)
@@ -118,12 +126,13 @@ def build_loaf(name, mat, dirty, suffix="_Loaf"):
         if ob.get("rides"):
             nest.setdefault(ob.name[len(base):], "_" + ob["rides"])
     levels = {}                                        # a customer's cat keeps its dirt level in the arms (#1138)
+    gone = set(legs + ("_Tail", "_Collar"))            # A's tail stands up and its bell hangs where the head now lies
     for ob in objs:                                    # the legs go, and with them what rode them; no fluff, no claws
         suffix = ob.name[len(base):]
         if dirty and dirt.level_of(ob.name, "walk"):
             levels[ob.name] = dirt.level_of(ob.name, "walk")
-        gone = legs + ("_Tail", "_Collar")             # A's tail stands up and its bell hangs where the head now lies
         if suffix in gone or nest.get(suffix) in gone or suffix.startswith(("_Fluff", "_Claw")):
+            gone.add(suffix)                           # a mud piece's cake (#3128) goes with its piece
             levels.pop(ob.name, None)
             nest.pop(suffix, None)
             bpy.data.objects.remove(ob, do_unlink=True)
@@ -134,9 +143,9 @@ def build_loaf(name, mat, dirty, suffix="_Loaf"):
     jaw = min((head.matrix_world @ v.co).z for v in head.data.vertices)
     for ob in out:
         if "_Mud" in ob.name or "_Tangle" in ob.name:  # no drips under the belly, and none under the jaw
-            _cut_below(ob, jaw if nest.get(ob.name[len(base):]) == "_Head" else belly)
+            _cut_below(ob, jaw if _host(nest, ob.name[len(base):]) == "_Head" else belly)
         ob.location.z -= drop
-        if ob.name[len(base):] in HEAD_FAMILY or nest.get(ob.name[len(base):]) == "_Head":
+        if ob.name[len(base):] in HEAD_FAMILY or _host(nest, ob.name[len(base):]) == "_Head":
             ob.location.z -= cats.LOAF_HEAD_DROP * k   # the head lies low, chin on the paws (#340)
     d = cats.dims(spec, "loaf")
     (cx, cy, cz), (sx_, sy, sz) = d["body"]
@@ -184,8 +193,10 @@ def build_loaf(name, mat, dirty, suffix="_Loaf"):
         out.append(mud)
         nest["_Mud99"] = "_Tail"
         levels[mud.name] = 2                           # the tail tip is muddy from level 2 up
+    cakes = {ob.name[len(base):-len(dirt.CAKE)]: ob for ob in out if ob.name.endswith(dirt.CAKE)}
     for kind in ("_Mud", "_Tangle"):                   # number what is left 01, 02, ... with no gaps
-        left = sorted((ob for ob in out if ob.name[len(base):].startswith(kind)), key=lambda ob: ob.name)
+        left = sorted((ob for ob in out if ob.name[len(base):].startswith(kind) and not ob.name.endswith(dirt.CAKE)),
+                      key=lambda ob: ob.name)
         for i, ob in enumerate(left, start=1):
             old, new = ob.name[len(base):], f"{kind}{i:02d}"
             if base + old in levels:
@@ -194,11 +205,17 @@ def build_loaf(name, mat, dirty, suffix="_Loaf"):
                 ob.name = base + new
                 if old in nest:
                     nest[new] = nest.pop(old)
+            cake = cakes.get(old)                      # its cake (#3128) is named after it and rides it
+            if cake is not None:
+                levels[base + new + dirt.CAKE + "!"] = levels.pop(cake.name)
+                nest.pop(old + dirt.CAKE, None)
+                cake.name = base + new + dirt.CAKE
+                nest[new + dirt.CAKE] = new
     neck = Vector(cats.joints(spec, "loaf")["Head"])
     look = cats.loaf_look_matrix(4)
     for ob in out:                                     # the head is tipped nose down about the neck, with its riders
         suffix = ob.name[len(base):]
-        if suffix in HEAD_FAMILY or nest.get(suffix) == "_Head":
+        if suffix in HEAD_FAMILY or _host(nest, suffix) == "_Head":
             _turn(ob, neck, look)
     bpy.context.view_layer.update()
     low = min((ob.matrix_world @ v.co).z for ob in out for v in ob.data.vertices)
@@ -252,4 +269,4 @@ for _n in NAMES:
     ASSETS[f"CleanACat_Cat_{_n}_Loaf"] = (lambda mat, n=_n: build_loaf(n, mat, False),
                                           1500 + cats.wear_budget(_n))
     ASSETS[f"CleanACat_Cat_{_n}_Dirty_Loaf"] = (lambda mat, n=_n: build_loaf(n, mat, True),
-                                                2600 + cats.wear_budget(_n))
+                                                2600 + cats.wear_budget(_n) + dirt.CAKE_BUDGET)

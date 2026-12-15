@@ -11,6 +11,9 @@ A dirty model is the clean cat (same pieces, same pivots, same names after the a
                         middle. The scrub removes a piece by its name (find the child Model whose name ends in
                         _MudNN and Destroy it). Pieces on the head, the tail or a leg are nested in that piece's
                         Model, so they move with it; the rest sit on the Body.
+  _MudNN_Cake           (#3128) the filthy coat: a Model inside each _MudNN Model with DirtLevel 4, the piece's mud
+                        grown, thickened and darkened for a level 4 cat. The trim takes it off a cat under level 4;
+                        the scrub takes it with its piece. Not a piece of its own: no name ends in _MudNN.
   _Tangle01 .. _Tangle06  a spiky fur clump each, removed by the brush the same way.
   _Fluff01 .. _Fluff10  the fluffed look (#14): coat-coloured puffs on the cheeks, crown, chest, flanks, back and
                         tail, each its own child Model (riding Head or Tail like the mud). They ship see-through
@@ -309,7 +312,9 @@ MODEL_ATTRS = {}          # asset name -> {child Model suffix: {"DirtLevel": n}}
 
 
 def level_of(name, body):
-    """The dirt level of a mud piece or a tangle by its object name; None for any other object."""
+    """The dirt level of a mud piece, a cake or a tangle by its object name; None for any other object."""
+    if name.endswith("_Cake") and "_Mud" in name:
+        return CAKE_LEVEL                              # the filthy coat (#3128)
     tail = name.rsplit("_", 1)[-1]
     if tail.startswith("Mud") and tail[3:].isdigit():
         return MUD_LEVEL[body][int(tail[3:]) - 1]
@@ -374,18 +379,23 @@ DRIP_TUCK = 0.002                  # a drip hanging under a block: slimmer by th
 # into the block, so it shares no plane with the box it hangs from
 
 
-def _shell(ob, block, span, n, k, eyes, head):
+def _shell(ob, block, span, n, k, eyes, head, proud=None, pad=0.0, floor=None, step=None):
     """The mud box for a span of a block: (centre, axes, size, its outer sides) in asset space, or None when it would lie on the
-    face's drawing or too near an eye. Each side that reaches the block's surface comes out of it by MUD_PROUD over
-    the highest thing of the coat under it; an underside stops at the floor."""
+    face's drawing or too near an eye. Each side that reaches the block's surface comes out of it by MUD_PROUD (or
+    `proud`) over the highest thing of the coat under it; an underside stops at the floor. `pad` moves every side cut
+    inside the block that much further out, and `floor` puts an underside that stops at the floor that far up inside
+    the block (the filthy coat, #3128: its sides keep off the planes of the mud's own and of the hidden lather's). With
+    `floor` no underside comes out of the block: the cake stays off the belly's and the jaw's undersides, so the held
+    loaf still rests on its base. `step` replaces the stagger (STAGGER a box, counted round twelve)."""
+    proud = MUD_PROUD if proud is None else proud
     c, R, size = block
     inv = ob.matrix_world.inverted()
     dg = bpy.context.evaluated_depsgraph_get()
     lo = [-size[a] / 2 + size[a] * span[a][0] / n[a] for a in range(3)]
     hi = [-size[a] / 2 + size[a] * span[a][1] / n[a] for a in range(3)]
     under = span[2][0] < 0                             # a drip hanging under the block
-    out_lo = [lo[a] - CUT_SHIFT + (DRIP_TUCK if under and a != 2 else 0.0) for a in range(3)]
-    out_hi = [hi[a] - CUT_SHIFT - (DRIP_TUCK if under and a != 2 else 0.0) for a in range(3)]
+    out_lo = [lo[a] - CUT_SHIFT - pad + (DRIP_TUCK if under and a != 2 else 0.0) for a in range(3)]
+    out_hi = [hi[a] - CUT_SHIFT + pad - (DRIP_TUCK if under and a != 2 else 0.0) for a in range(3)]
     if under:
         out_hi[2] = hi[2] + DRIP_TUCK
     out = set()                                        # the sides that come out of the block: (axis, sign)
@@ -413,13 +423,13 @@ def _shell(ob, block, span, n, k, eyes, head):
                             return None
                         if z <= RELIEF_MAX * k:
                             relief = max(relief, z)
-            step = STAGGER * (BOXES[0] % 12)
-            grow = relief + MUD_PROUD * k + step
-            if down is not None and grow > down - 0.004:
+            step_ = STAGGER * (BOXES[0] % 12) if step is None else step
+            grow = relief + proud * k + step_
+            if down is not None and (grow > down - 0.004 or floor is not None):
                 # An underside never goes below the floor the cat stands on. It stops inside the block, where
                 # nothing sees it and it shares a plane with no other underside. Not an outer side: its edges
                 # stay square.
-                grow = -(FLOOR_INSET + step)
+                grow = -(FLOOR_INSET + step_ + pad) if floor is None else -floor
             else:
                 out.add((a, sign))
             if sign < 0:
@@ -583,6 +593,7 @@ def _coat(objs, base, body, k, eyes, mat, fringe_max=FRINGE_MAX):
     pieces = {_piece(o, base): o for o in objs}
     BOXES[0] = FIRST_BOX[0]
     taken = {}                                         # (piece, block): the mud pixels already used
+    owner = {}                                         # (piece, block, pixel): the mud piece that uses it (#3128)
     placed = []
     for i, (piece, boxes) in enumerate(COAT[body]):    # first every piece's own boxes, so a ragged edge never
         ob = pieces[piece]                             # takes the pixels a later piece is listed with
@@ -599,6 +610,7 @@ def _coat(objs, base, body, k, eyes, mat, fringe_max=FRINGE_MAX):
                     raise RuntimeError(f"{base}: mud piece {i + 1} does not fit (its first box)")
                 continue
             used |= cells
+            owner.update({(key, c): i for c in cells})
             got.append((key, block, span, n, shell))
         placed.append((ob, piece, got))
     out, ready = [], []
@@ -618,6 +630,7 @@ def _coat(objs, base, body, k, eyes, mat, fringe_max=FRINGE_MAX):
             if (hi - lo).length / 2 > SCRUB_REACH:
                 continue
             taken[key] |= cells
+            owner.update({(key, c): i for c in cells})
             fringe.append(shell)
         lo, hi = _reach(shells + fringe)
         if (hi - lo).length / 2 > SCRUB_REACH:
@@ -625,7 +638,10 @@ def _coat(objs, base, body, k, eyes, mat, fringe_max=FRINGE_MAX):
         if body == "sit" and hi.z < TUB_WATER + WATER_CLEAR * k:
             raise RuntimeError(f"{base}: mud piece {i + 1} would sit under the tub's water")
         ready.append((ob, piece, shells + fringe))
-    for i, ((ob, piece, _b), boxes) in enumerate(zip(ready, _settle(objs, [r[2] for r in ready]))):
+    settled = _settle(objs, [r[2] for r in ready])
+    LAST.clear()
+    LAST.update(placed=placed, owner=owner, settled=settled, furs=[])
+    for i, ((ob, piece, _b), boxes) in enumerate(zip(ready, settled)):
         lo, hi = _reach(boxes)
         at = (lo + hi) / 2
         probe = []
@@ -635,6 +651,7 @@ def _coat(objs, base, body, k, eyes, mat, fringe_max=FRINGE_MAX):
                 probe.append(_swatch_at(ob, c0 + R0.col[a] * sign * s0[a] / 2))
         furs = [f for f in probe if f]
         fur = max(dict.fromkeys(furs), key=furs.count) if furs else None    # on a tie the fur probed first wins
+        LAST["furs"].append(fur)
         tone = _mud_for(fur, wet=i % 3 == 2)           # every third piece the wet shade
         b = Builder()
         for c, R, s, sides in boxes:
@@ -645,6 +662,237 @@ def _coat(objs, base, body, k, eyes, mat, fringe_max=FRINGE_MAX):
                 e[b.bev] = 1 if len(on) == 2 and all(f in sides for f in on) else 0
         out.append((b.finalize(f"{base}_Mud{i + 1:02d}", mat, location=tuple(at)), piece))
     return out
+
+
+# The filthy coat (#3128; Derek 2026-12-15: "also make it look dirtier ... a more dirty cat model at the worse level").
+# A level 4 cat must read as filthy at a glance, far dirtier than a level 3 one: caked mud over most of the coat,
+# darker and thicker. Every mud piece gets a cake, its own child Model `_MudNN_Cake` inside the piece's Model with
+# DirtLevel 4: DirtRules.trim takes it off every cat under level 4, and the scrub, which fades and destroys a `_MudNN`
+# Model with everything in it, takes it with its piece. So the number of pieces, the scrub's work and levels 1 to 3
+# do not change. A cake is the piece's wrap grown along the fur by up to CAKE_GROW mud pixels a side, into pixels no
+# other piece uses, kept within the scrub's reach of the piece's middle (SCRUB_REACH, with the piece's own boxes) and
+# off the face's drawing and the eyes as the wrap is. It stands CAKE_PROUD off the fur, so it covers the wrap under
+# it, in a darker caked shade of the piece's mud (every third one in the lighter clump shade). It gets a drip off its
+# lower edge, the head's cakes a few splats on the bare fur of the face (CAKE_SPLATS), and every CLUMP_EVERY-th one on
+# the body or a leg a matted clump two mud pixels square on the middle of its widest side, CLUMP_PROUD off the fur. A
+# tangle under a cake pokes out of it as a matted tuft (the tangles are tipped off the fur, so no face of one lies in
+# a cake's plane; the scrub clears the cake before the brush comes).
+CAKE_LEVEL = LEVELS
+CAKE = "_Cake"
+CAKE_GROW = 2
+CAKE_PROUD = 0.05                  # studs before the cat's scale (the mud: 0.02 to 0.036, the hidden lather: 0.075)
+CAKE_STEP = 0.0021                 # cake i stands CAKE_STEP * (i % 10) further out (not the mud's stagger, which counts
+# tries): two cakes that meet in the pads never lie in one plane
+CAKE_PAD = 0.02                    # a cake's sides cut inside the block stand this far past the wrap's, off its planes
+# (and past rbx_zfight's 0.015, so the export never has to lift them)
+CAKE_FLOOR = 0.005                 # a cake's underside at the floor stops this far up inside the block, a step higher
+CAKE_FLOOR_STEP = 0.0019           # for each cake round six: under the mud's own (0.02 up) and the lather's (0.034)
+CAKE_THIN = ("Tail",)              # a thin piece's cake only thickens and darkens its wrap: grown, a tail reads as a club
+CAKE_THIN_PROUD = 0.04
+CLUMP_PROUD = 0.115                # past the hidden lather's last try (0.1065), so the two never share a plane
+CLUMP_ON = ("Body", "LegF1", "LegF2", "LegB1", "LegB2")   # on the head a lump read as a button on a cap
+CLUMP_PAD = 0.008
+CLUMP_EVERY = 2
+CAKE_DRIPS = 1                     # drips hanging off a cake's lower edge, in the ragged edge's lengths (DRIPS)
+# Splats on the face (Derek's issue: "a few splats on the face"), by mud piece (its number less one) on the head: a box
+# as in COAT, tried at level 4 and kept only where it fits (bare fur, clear of the eyes, within the scrub's reach)
+# On a head of ten by eight mud pixels the eyes keep the middle six rows clear, so the bare fur is the top two rows
+# beside the brow's own splats and the jaw's front corners.
+CAKE_SPLATS = {
+    0: [(0, 0.0, 0.1, 0.0, 0.125, 0.0, 0.125)],      # the right cheek's piece: the jaw's front right corner
+    1: [(0, 0.8, 1.0, 0.0, 0.125, 0.75, 1.0),        # the left temple's: the brow's left corner, over onto the side
+        (0, 0.9, 1.0, 0.0, 0.125, 0.0, 0.125)],      # and the jaw's front left corner
+    2: [(0, 0.2, 0.5, 0.0, 0.125, 0.875, 1.0)],      # the brow's: the forehead beside it, over the top edge
+}
+# the caked shades, by the piece's own mud (`_mud_for`): (the cake, the clump)
+CAKE_TONE = {
+    "mud": ("mud_cake", "mud_cake_lump"),
+    "mud_drab": ("mud_cake_drab", "mud_cake_drab_lump"),
+    DARK_FUR_MUD[0]: ("mud_cake_dust", "mud_cake_dust_lump"),
+}
+LAST = {}                          # what _coat leaves for _cakes: the pieces, who uses each mud pixel, the settled boxes
+
+
+CAKE_MID = ("mud_cake_mid", "mud_cake_mid_lump")   # fur of middling darkness, where the dark cake would vanish
+
+
+def _cake_for(fur, lump=False):
+    tone = CAKE_TONE[_mud_for(fur)]
+    if fur is not None and _contrast(dict(palette.SWATCHES)[tone[0]], dict(palette.SWATCHES)[fur]) < MID_OK:
+        tone = CAKE_MID
+    return tone[1 if lump else 0]
+
+
+def _grow_ways(span, n, outer):
+    """The sides a box can grow along the fur: cut inside the block, across from a side that comes out of it."""
+    out = []
+    for a in range(3):
+        if not any(b != a for b, _s in outer):
+            continue
+        if span[a][0] > 0:
+            out.append((a, -1))
+        if span[a][1] < n[a]:
+            out.append((a, 1))
+    return out
+
+
+def _cakes(objs, others, base, k, eyes, mat):
+    """The cakes of the coat _coat just built: [(object, the suffix of the mud piece it rides)]. `objs` are the cat's
+    own pieces and what it wears: a cake's sides are settled off their planes. `others` is everything on the model so
+    far (the cat, its mud, tangles, fluff, claws and what it wears): a cake that would still lie in the plane of one of
+    their faces swells a little, as a lather area does."""
+    owner = dict(LAST["owner"])
+    mine_all = LAST["settled"]
+    rows, clumps = [], []
+    for i, (ob, _piece, got) in enumerate(LAST["placed"]):
+        key, block, span0, n, _sh = got[0]
+        head = _piece == "Head"
+        mine = mine_all[i]
+
+        def fits(sp, proud, pad, more=(), blk=block, nn=n):
+            sh = _shell(ob, blk, sp, nn, k, eyes, head, proud=proud, pad=pad,
+                        floor=CAKE_FLOOR + CAKE_FLOOR_STEP * (i % 6), step=CAKE_STEP * (i % 10))
+            if sh is None or not sh[3]:
+                return None
+            lo, hi = _reach(mine + list(more) + [sh])
+            if (hi - lo).length / 2 > SCRUB_REACH:
+                return None
+            return sh
+
+        span = [list(x) for x in span0]
+        thin = _piece in CAKE_THIN
+        best = fits(span, CAKE_THIN_PROUD if thin else CAKE_PROUD, CAKE_PAD)
+        if best is None:
+            rows.append([])
+            clumps.append(None)
+            continue
+        for _round in range(0 if thin else CAKE_GROW):
+            for a, sg in _grow_ways(span, n, best[3]):
+                sp = [list(x) for x in span]
+                if sg < 0:
+                    sp[a][0] -= 1
+                    layer = (sp[a][0], sp[a][0] + 1)
+                else:
+                    sp[a][1] += 1
+                    layer = (sp[a][1] - 1, sp[a][1])
+                rng = [range(*layer) if q == a else range(*sp[q]) for q in range(3)]
+                cells = {(x, y, z) for x in rng[0] for y in rng[1] for z in rng[2]}
+                if any(owner.get((key, c), i) != i for c in cells):
+                    continue
+                sh = fits(sp, CAKE_PROUD, CAKE_PAD)
+                if sh is None:
+                    continue
+                span, best = sp, sh
+        owner.update({(key, (x, y, z)): i for x in range(*span[0]) for y in range(*span[1]) for z in range(*span[2])})
+        row = [best]
+        drips = 0
+        for dkey, dblk, dsp, dn in _fringe(i + 7, [(key, block, span, n, best)]):   # a drip off the cake's lower edge
+            if drips == CAKE_DRIPS:
+                break
+            if dsp[2][1] > span[2][0]:
+                continue                               # a drip, not a tooth on a top
+            cells = {(x, y, z) for x in range(*dsp[0]) for y in range(*dsp[1]) for z in range(*dsp[2])}
+            if any(owner.get((dkey, c), i) != i for c in cells):
+                continue
+            sh = fits(dsp, CAKE_PROUD, CAKE_PAD, row)
+            if sh is not None:
+                row.append(sh)
+                owner.update({(dkey, c): i for c in cells})
+                drips += 1
+        for which, *frac in CAKE_SPLATS.get(i, ()):   # a splat on the face, where the fur is bare
+            blk = _block(ob, which, k)
+            sp, nn = _cells(blk, frac, k)
+            cells = {(x, y, z) for x in range(*sp[0]) for y in range(*sp[1]) for z in range(*sp[2])}
+            skey = (_piece, which)
+            if any(owner.get((skey, c), i) != i for c in cells):
+                continue
+            sh = fits(sp, CAKE_PROUD, CAKE_PAD, row, blk, nn)
+            if sh is not None:
+                row.append(sh)
+                owner.update({(skey, c): i for c in cells})
+        clump = None
+        if i % CLUMP_EVERY == 0 and _piece in CLUMP_ON:
+            face = max(best[3], key=lambda side: math.prod(span[q][1] - span[q][0] for q in range(3) if q != side[0]))
+            sp = [list(x) for x in span]
+            ok = True
+            for q in range(3):
+                if q == face[0]:
+                    continue
+                ln = sp[q][1] - sp[q][0]
+                if ln < 3:
+                    ok = False
+                w = 2 if ln >= 4 else 1
+                m0 = sp[q][0] + (ln - w) // 2
+                sp[q] = [m0, m0 + w]
+            clump = fits(sp, CLUMP_PROUD, CLUMP_PAD, row) if ok else None
+            if clump is not None:
+                row.append(clump)
+        clumps.append(len(row) - 1 if clump is not None else None)
+        rows.append(row)
+    settled = _settle(objs, list(mine_all) + rows)[len(mine_all):]
+    theirs = [f for o in others for f in lather._faces(o)]
+    out = []
+    for i, boxes in enumerate(settled):
+        if not boxes:
+            continue
+        mud = f"_Mud{i + 1:02d}"
+        for t in range(CAKE_TRIES):                    # the settle sees square faces only: a bevel or a turned piece
+            grow = [CAKE_NUDGE * t + CAKE_OWN * t * (j % 3) for j in range(len(boxes))]
+            ob = _cake_object(f"{base}{mud}{CAKE}", [_swell(bx, g) for bx, g in zip(boxes, grow)], i, clumps[i], mat)
+            mine = lather._faces(ob)                   # can still lie in a plane of the model's, or two of its own
+            if not lather._clash(mine, theirs) and not _self_fight(ob):   # boxes in one: then a little bigger, each
+                break                                  # box by its own amount
+            bpy.data.objects.remove(ob)
+        else:
+            raise RuntimeError(f"{base}: the cake of mud piece {i + 1} lies in the plane of a face at every try")
+        theirs += mine
+        out.append((ob, mud))
+    return out
+
+
+CAKE_TRIES = 8
+CAKE_NUDGE = 0.0029                # studs: a cake that would lie in a plane of the model's swells this much a try
+CAKE_OWN = 0.0017                  # and its boxes by 0, 1 or 2 times this more a try, so two of them part
+
+
+def _self_fight(ob):
+    """True when two boxes of one cake lie in one plane, facing the same way, and overlap: the blender-asset-qa
+    gate's own z-fight test, run on the cake alone."""
+    import gates
+    q = gates.qa_check.run(objects=[ob.name], profile="roblox", uv=False)
+    return any("z-fighting" in e for e in q.get("errors", []))
+
+
+def _swell(box, d):
+    """A box grown by d on every side but an underside, which goes up by d instead (it stays off the floor)."""
+    c, R, s, sides = box
+    if d == 0:
+        return box
+    c, s = c.copy(), s.copy()
+    for a in range(3):
+        for sg in (1, -1):
+            way = -1 if (R.col[a] * sg).z < -0.9 else 1
+            s[a] += way * d
+            c += R.col[a] * sg * way * d / 2
+    return c, R, s, sides
+
+
+def _cake_object(name, boxes, i, clump, mat):
+    lo, hi = _reach(boxes)
+    at = (lo + hi) / 2
+    fur = LAST["furs"][i]
+    b = Builder()
+    mottle = i % 3 == 2                                # every third cake a shade lighter, as the mud's wet pieces are
+    for j, (c, R, s, sides) in enumerate(boxes):
+        lump = j == clump                              # the clump stands out of the cake in the other shade
+        verts = b.box(tuple(c - at), tuple(s), _cake_for(fur, lump=lump != mottle), bevel=False, rot=R)
+        for e in {e for v in verts for e in v.link_edges}:
+            p = R.transposed() @ ((e.verts[0].co + e.verts[1].co) / 2 - (c - at))
+            on = [(a, 1 if p[a] > 0 else -1) for a in range(3) if abs(p[a]) > s[a] / 4]
+            e[b.bev] = 1 if len(on) == 2 and all(f in sides for f in on) else 0
+    ob = b.finalize(name, mat, location=tuple(at))
+    bpy.context.view_layer.update()
+    return ob
 
 
 def _lab(name):
@@ -780,6 +1028,10 @@ def build_dirty(name, mat, body, base=None):
             ob.hide_render = True
             objs.append(ob)
             nest["_" + part] = "_" + leg
+    if name not in cats.EXTRA_CATS:                    # #3128: the filthy coat. Not on Suds, the first stray, who is
+        for ob, mud in _cakes(cat_objs + worn, objs + worn, base, k, eyes, mat):   # never trimmed
+            objs.append(ob)
+            nest[ob.name[len(base):]] = mud
     lathered = own and body == "sit"                   # #2075: the tub cat's lather coat, hidden until the wash
     if lathered:
         for ob, piece in lather.build(clean, objs, base, k, eyes, mat):
@@ -852,9 +1104,10 @@ def _apply_rotation(ob):
 
 
 LATHER_BUDGET = 900        # #2075: twelve lather areas with a sud each on the tub cat
+CAKE_BUDGET = 600          # #3128: the filthy coat's cakes and clumps (in Roblox each is a plain Block Part)
 ASSETS = {}
 for _n in (*cats.ROSTER, *cats.EXTRA_CATS, *cats.NEW_COATS, *cats.SPECIAL_CATS):
     for _body in cats.BUILT_BODIES:   # 3,200: the long claws (#23) put the fluffiest coat a little over 3,000
         ASSETS[f"CleanACat_Cat_{_n}_Dirty{cats.SUFFIX[_body]}"] = (
             lambda mat, n=_n, bd=_body: build_dirty(n, mat, bd),
-            3200 + cats.wear_budget(_n) + (LATHER_BUDGET if _body == "sit" else 0))
+            3200 + cats.wear_budget(_n) + CAKE_BUDGET + (LATHER_BUDGET if _body == "sit" else 0))

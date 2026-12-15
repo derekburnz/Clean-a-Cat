@@ -166,18 +166,21 @@ return function()
 			)
 		end)
 
-		it("sells the Super Brush only with washPace, and an owner keeps it (issue 2975)", function()
-			local paced = function(flag: string): boolean
-				return flag == LEVELS or flag == "washPace"
+		it(
+			"sells the Super Brush only with washPace, and an owner keeps it (issue 2975)",
+			function()
+				local paced = function(flag: string): boolean
+					return flag == LEVELS or flag == "washPace"
+				end
+				expect(table.find(ToolRules.offered(levelsOnly), "BrushL3")).to.equal(nil)
+				expect(table.find(ToolRules.offered(paced), "BrushL3") ~= nil).to.equal(true)
+				expect(ToolRules.forSale("BrushL3", levelsOnly)).to.equal(false)
+				local owner = owning({ "ProBrush", "BrushL3" })
+				expect(ToolRules.level("Brush", owner, levelsOnly)).to.equal(3)
+				expect(ToolRules.onShelf("Brush", levelsOnly, owner)).to.equal("BrushL3")
+				expect(ToolRules.onShelf("Brush", levelsOnly, owning({ "ProBrush" }))).to.equal(nil)
 			end
-			expect(table.find(ToolRules.offered(levelsOnly), "BrushL3")).to.equal(nil)
-			expect(table.find(ToolRules.offered(paced), "BrushL3") ~= nil).to.equal(true)
-			expect(ToolRules.forSale("BrushL3", levelsOnly)).to.equal(false)
-			local owner = owning({ "ProBrush", "BrushL3" })
-			expect(ToolRules.level("Brush", owner, levelsOnly)).to.equal(3)
-			expect(ToolRules.onShelf("Brush", levelsOnly, owner)).to.equal("BrushL3")
-			expect(ToolRules.onShelf("Brush", levelsOnly, owning({ "ProBrush" }))).to.equal(nil)
-		end)
+		)
 
 		it("shows one shelf a kind: the next level, then the top one", function()
 			expect(table.concat(ToolRules.shelves(levelsOnly), ",")).to.equal(

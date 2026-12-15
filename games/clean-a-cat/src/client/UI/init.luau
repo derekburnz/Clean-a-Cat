@@ -445,7 +445,10 @@ function UI.init()
 		local bubble: GuiObject? = if found:IsA("GuiObject") then found :: GuiObject else nil
 		local function hushAd()
 			local _, short = Kit.screenScale()
-			StarterAd.setHush(bubble ~= nil and bubble.Visible and short)
+			-- (calmCards) and on any screen while the card sits at the top right, where the ad is
+			StarterAd.setHush(
+				bubble ~= nil and bubble.Visible and (short or SudsBubble.atTopRight())
+			)
 		end
 		if bubble then
 			bubble:GetPropertyChangedSignal("Visible"):Connect(hushAd)
@@ -455,6 +458,24 @@ function UI.init()
 			camera:GetPropertyChangedSignal("ViewportSize"):Connect(hushAd)
 		end
 		hushAd()
+		-- (calmCards, issue 3164) a card that waited for calm sits under the coin pill, friend tag and the starter ad
+		-- where it stands at the top right (a floating ad steps aside instead: hushAd)
+		SudsBubble.setCalmTop(function(): number
+			local bottom = 0
+			local pieces = HUD.topRight()
+			for _, piece in StarterAd.boxes() do
+				table.insert(pieces, piece)
+			end
+			for _, piece in pieces do
+				if piece.Visible and piece.AbsoluteSize.Y > 0 then
+					local y = piece.AbsolutePosition.Y
+						- root.AbsolutePosition.Y
+						+ piece.AbsoluteSize.Y
+					bottom = math.max(bottom, y)
+				end
+			end
+			return bottom
+		end)
 	end
 	Recap.build(root) -- the recap card and strip (switch recapCard, off by default), above the HUD and toast
 	windows.CatIndex = CatIndex.build(root) -- the Cat Index window (switch catIndexWindow, #238)
@@ -1065,7 +1086,9 @@ end
 function UI.setWashStage(stage: string?)
 	HUD.setStage(stage)
 	ShowHow.setStage(stage, HUD.toolIcon())
-	require(script:WaitForChild("HUD"):WaitForChild("PressHint")).rest(nil) -- (pressHand) a new step starts clear
+	local press = require(script:WaitForChild("HUD"):WaitForChild("PressHint"))
+	press.rest(nil) -- (pressHand) a new step starts clear
+	press.newStep() -- (washUiFixes) and its bar has not moved yet
 end
 
 -- The bar that fills while the player works an area step: fraction 0 to 1 (nil hides it) and the step ("scrub",
@@ -1085,6 +1108,8 @@ function UI.setWashMeter(fraction: number?, step: string?)
 	ShowHow.meter(step) -- (stepHint) the lather and the rinse are two minigames
 	if fraction ~= nil and fraction > 0 then
 		ShowHow.progress()
+		-- (washUiFixes, issue 3166) the "hold to clean" hand waits while the bar moves
+		require(script:WaitForChild("HUD"):WaitForChild("PressHint")).moved()
 	end
 end
 
@@ -1893,7 +1918,7 @@ function UI.onceClosed(name: string, fn: () -> ())
 	end)
 end
 
-function UI.showRecap(recap: RecapRules.Recap, onClose: (() -> ())?)
+function UI.showRecap(recap: RecapRules.Recap, onClose: ((how: string?) -> ())?)
 	Recap.show(recap, onClose)
 end
 
