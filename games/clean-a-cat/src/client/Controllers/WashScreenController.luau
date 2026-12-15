@@ -35,8 +35,8 @@ local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
 local WashScreenRules = require(Shared:WaitForChild("WashScreenRules"))
 
 local BubbleWipe = require(script.Parent.Parent:WaitForChild("Effects"):WaitForChild("BubbleWipe"))
-local WashGlide = require(script.Parent.Parent:WaitForChild("Effects"):WaitForChild("WashGlide"))
 local UI = require(script.Parent.Parent:WaitForChild("UI"))
+local WashGlide = require(script.Parent.Parent:WaitForChild("Effects"):WaitForChild("WashGlide"))
 local WashQuiet = require(script.Parent.Parent:WaitForChild("Spa"):WaitForChild("WashQuiet"))
 local WashView = require(script.Parent.Parent:WaitForChild("Spa"):WaitForChild("WashView"))
 

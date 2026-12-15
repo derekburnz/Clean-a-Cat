@@ -206,7 +206,8 @@ local function release(onDone: (() -> ())?)
 		local cut = not WashCamera.glides()
 			or camera == nil
 			or look == nil
-			or WashGlide.turn((camera :: Camera).CFrame.LookVector, look :: Vector3) > WashGlide.MAX_TURN
+			or WashGlide.turn((camera :: Camera).CFrame.LookVector, look :: Vector3)
+				> WashGlide.MAX_TURN
 		cover(function()
 			hideCharacter(false)
 			changed()

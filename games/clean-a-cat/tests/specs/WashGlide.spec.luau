@@ -4,8 +4,9 @@ return function()
 		game:GetService("StarterPlayer"):WaitForChild("StarterPlayerScripts"):WaitForChild("Client")
 	local WashGlide = require(Client:WaitForChild("Effects"):WaitForChild("WashGlide")) :: any
 	local WashCamera = require(Client:WaitForChild("Effects"):WaitForChild("WashCamera")) :: any
-	local WashScreenRules =
-		require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("WashScreenRules")) :: any
+	local WashScreenRules = require(
+		game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("WashScreenRules")
+	) :: any
 
 	local spot = Vector3.new(100, 0, -40)
 	local ahead = Vector3.new(0, 0, 1)
@@ -50,19 +51,28 @@ return function()
 	describe("WashGlide room checks", function()
 		it("measures turns in degrees", function()
 			expect(WashGlide.turn(Vector3.new(1, 0, 0), Vector3.new(0, 0, 1))).to.be.near(90, 1e-6)
-			expect(WashGlide.turn(Vector3.new(1, 0, 0), Vector3.new(-1, 0, 0))).to.be.near(180, 1e-6)
+			expect(WashGlide.turn(Vector3.new(1, 0, 0), Vector3.new(-1, 0, 0))).to.be.near(
+				180,
+				1e-6
+			)
 			expect(WashGlide.turn(Vector3.new(0, 0, 0), Vector3.new(1, 0, 0))).to.equal(0)
 		end)
 
 		it("knows the inside of the room, clear of its walls", function()
 			local h = WashScreenRules.HALF
 			expect(WashGlide.inside(spot + Vector3.new(0, 4, 9), spot, ahead, 1.5)).to.equal(true)
-			expect(WashGlide.inside(spot + Vector3.new(0, 4, h - 1), spot, ahead, 1.5)).to.equal(false)
-			expect(WashGlide.inside(spot + Vector3.new(0, 4, h + 3), spot, ahead, 1.5)).to.equal(false)
-			expect(WashGlide.inside(spot + Vector3.new(0, 0.5, 0), spot, ahead, 1.5)).to.equal(false)
-			expect(WashGlide.inside(spot + Vector3.new(0, WashScreenRules.HEIGHT, 0), spot, ahead, 1.5)).to.equal(
+			expect(WashGlide.inside(spot + Vector3.new(0, 4, h - 1), spot, ahead, 1.5)).to.equal(
 				false
 			)
+			expect(WashGlide.inside(spot + Vector3.new(0, 4, h + 3), spot, ahead, 1.5)).to.equal(
+				false
+			)
+			expect(WashGlide.inside(spot + Vector3.new(0, 0.5, 0), spot, ahead, 1.5)).to.equal(
+				false
+			)
+			expect(
+				WashGlide.inside(spot + Vector3.new(0, WashScreenRules.HEIGHT, 0), spot, ahead, 1.5)
+			).to.equal(false)
 		end)
 
 		it("turns the room with the spot's facing", function()
@@ -83,14 +93,22 @@ return function()
 			expect(k ~= nil).to.equal(true)
 			local first = k :: number
 			expect(first > 0 and first < 1).to.equal(true)
-			expect(WashGlide.inside(from:Lerp(to, first), spot, ahead, WashGlide.MARGIN)).to.equal(true)
-			expect(WashGlide.inside(from:Lerp(to, first - 0.01), spot, ahead, WashGlide.MARGIN)).to.equal(false)
+			expect(WashGlide.inside(from:Lerp(to, first), spot, ahead, WashGlide.MARGIN)).to.equal(
+				true
+			)
+			expect(WashGlide.inside(from:Lerp(to, first - 0.01), spot, ahead, WashGlide.MARGIN)).to.equal(
+				false
+			)
 		end)
 
 		it("is inside at once from inside, and never when the shot is outside", function()
 			local inner = spot + Vector3.new(2, 5, 6)
-			expect(WashGlide.firstInside(inner, spot + Vector3.new(0, 4, 8), spot, ahead)).to.equal(0)
-			expect(WashGlide.firstInside(inner, spot + Vector3.new(0, 4, 40), spot, ahead)).to.equal(nil)
+			expect(WashGlide.firstInside(inner, spot + Vector3.new(0, 4, 8), spot, ahead)).to.equal(
+				0
+			)
+			expect(WashGlide.firstInside(inner, spot + Vector3.new(0, 4, 40), spot, ahead)).to.equal(
+				nil
+			)
 		end)
 	end)
 end

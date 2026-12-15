@@ -106,7 +106,11 @@ function WashGlide.swapAt(k: number?): number
 	if k == nil then
 		return math.max(WashGlide.SECONDS, WashGlide.VEIL_IN)
 	end
-	return math.clamp(WashGlide.timeFor(k), WashGlide.VEIL_IN, math.max(WashGlide.SECONDS, WashGlide.VEIL_IN))
+	return math.clamp(
+		WashGlide.timeFor(k),
+		WashGlide.VEIL_IN,
+		math.max(WashGlide.SECONDS, WashGlide.VEIL_IN)
+	)
 end
 
 function WashGlide.veilShade(t: number, at: number): number
