@@ -1,0 +1,1 @@
+- No gift card by itself (giftNoCard, issue 3158): `shared/GiftRules.luau` (`NO_CARD_FLAG`, `askDue`), `client/Controllers/GiftCardController.luau` (`askOnce` skips Suds's gift ask while the group stand's red "!" shows), spec `tests/specs/GiftRules.spec.luau`.

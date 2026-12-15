@@ -148,6 +148,23 @@ return function()
 			end)
 		end)
 	end)
+	describe("GiftRules.askDue (giftNoCard, issue 3158)", function()
+		local function only(key: string?): (string) -> boolean
+			return function(flag: string): boolean
+				return flag == key
+			end
+		end
+		it("keeps the ask with the switch off", function()
+			expect(GiftRules.askDue(only(nil), true)).to.equal(true)
+			expect(GiftRules.askDue(only(nil), false)).to.equal(true)
+		end)
+		it("drops the ask with the switch on while the stand's red ! shows", function()
+			expect(GiftRules.askDue(only(GiftRules.NO_CARD_FLAG), true)).to.equal(false)
+		end)
+		it("keeps the ask with the switch on when there is no stand to point at", function()
+			expect(GiftRules.askDue(only(GiftRules.NO_CARD_FLAG), false)).to.equal(true)
+		end)
+	end)
 	describe("GiftRules without the town stand (issue 2318)", function()
 		it("has no town stand, switch or red ! left", function()
 			local rules = GiftRules :: any

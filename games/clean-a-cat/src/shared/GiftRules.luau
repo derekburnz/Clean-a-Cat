@@ -20,6 +20,11 @@ GiftRules.STAND_SPOT = "SpotGift" -- Model-Agent's plot Attachment, SpaLayout.PL
 -- stand is placed in any spa; every gift is claimed from the Gift card in the menu (issue 2318), as before.
 GiftRules.GONE_FLAG = "noGiftStand"
 GiftRules.GONE_LINE = "A free pet is waiting. Take a look!" -- Suds's gift ask with no stand ("Your stand has ...")
+-- (switch giftNoCard, issue 3158, the wash loop timing run: Suds's "A gift for you!" card opened by itself at join,
+-- against "no menu opens by itself") with it on the gift ask is never put in the line while the group reward stand's
+-- red "!" shows in town (GroupStandRules.on with walkUpStands): that "!" and its walk-up ring are the hint the player
+-- taps. Without the stand the ask stays, so the gift always has a way in.
+GiftRules.NO_CARD_FLAG = "giftNoCard"
 GiftRules.LIGHT_AT = 420 -- seconds of play before the stand lights (7:00)
 -- The game's Roblox group, whose members get the pet. Group ids are public on Roblox.
 GiftRules.GROUP_ID = 107520049
@@ -123,6 +128,12 @@ function GiftRules.giveCrate(
 	save.giftClaimed = true
 	save.crates[kind] = (save.crates[kind] or 0) + 1
 	return true
+end
+
+-- Whether Suds's gift ask may go in the ask line: always with giftNoCard off; with it on only when the stand's red
+-- "!" is not there to point at the gift (standHint false).
+function GiftRules.askDue(isOn: (flag: string) -> boolean, standHint: boolean): boolean
+	return not (isOn(GiftRules.NO_CARD_FLAG) and standHint)
 end
 
 return table.freeze(GiftRules)
