@@ -1,0 +1,1 @@
+- `tubTabFit` (issue 3149): needs `tubInBuild` and `buildTabs`; client only, no remote or save field. On a phone the Build window's Your tub tab shows its cards, look line and green button whole. Live once Derek has opened the tub tab on a phone on dev.
