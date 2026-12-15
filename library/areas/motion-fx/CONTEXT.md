@@ -53,7 +53,8 @@ Budgets met on a phone profile, Reduced Motion respected, no more than three fla
 - **Choppy recordings** are usually the capture tool (`video-tools/recording-tips.md`).
 - **Set local switches before Play and snapshot the room before recording:** spaInside is read at server start, and one take was redone.
 - **Shell:** never leave a bare `cat` reading stdin; wrap gate steps in `timeout`.
+- **Claws are tiny and near white** (issue 3180): about 0.057 studs thick in the tub and 0.085 apart, 10 px on a phone in the close-up. Size a mark from the claw part's own thickness, never in fixed studs, or neighbours merge. No Studio at hand: `tools/claw_glow_sheet.py` draws the close-up from the model files with the marks painted on top, and a UI gate scene file can build a test cat and fire Moments to smoke test an effect's logic (delete it after).
 - **Hints on world points are gate-checked** (issue 2385): the gate's camera projects only in a scene that calls `UIShim.setProjecting(true)`; `uigate-scenes/WashHints.luau` frames the cat like WashView and fails a hint that leaves the cat or the safe area. Size a motion from the cat's box on the screen, never in design pixels alone: a phone shows the cat about 110 x 150 px.
 
 ## Files here
-`vfx.md`, `animation.md`, `sound.md` (per kind of work); `video-tools/` (cut scripts, shot lists, recording tips); `page-video-takes-*/` (store video takes, 1798); `parked/` (an old patch for issue 779).
+`vfx.md`, `animation.md`, `sound.md` (per kind of work); `video-tools/` (cut scripts, shot lists, recording tips); `tools/` (look sheets drawn from the model files); `page-video-takes-*/` (store video takes, 1798); `parked/` (an old patch for issue 779).
