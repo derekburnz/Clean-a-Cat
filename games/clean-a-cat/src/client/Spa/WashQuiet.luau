@@ -115,16 +115,31 @@ local function look(item: Instance)
 	end
 end
 
+-- (switch washGlide, issue 3147) Is `item` of a kind start() looks at? A caller that gathered Workspace's items ahead
+-- of time (WashScreenController's preparation, spread over frames) passes start() only these.
+function WashQuiet.wants(item: Instance): boolean
+	return isA(item, GUI_CLASSES) or isA(item, ROOM_CLASSES) or item:IsA("Humanoid")
+end
+
 -- Switches everything off but what `keep` says belongs to the wash; `inRoom` says which effects stand in the room, and
--- `always` (washStage) which go off wherever they stand.
-function WashQuiet.start(keep: Keep, inRoom: InRoom, always: Keep?)
+-- `always` (washStage) which go off wherever they stand. `found` (washGlide): Workspace's items that WashQuiet.wants,
+-- gathered ahead of time, looked at instead of a pass over all of Workspace in this frame.
+function WashQuiet.start(keep: Keep, inRoom: InRoom, always: Keep?, found: { Instance }?)
 	WashQuiet.stop()
 	active = true
 	keepFn = keep
 	roomFn = inRoom
 	alwaysFn = always
-	for _, item in Workspace:GetDescendants() do
-		look(item)
+	if found then
+		for _, item in found do
+			if item:IsDescendantOf(Workspace) then
+				look(item)
+			end
+		end
+	else
+		for _, item in Workspace:GetDescendants() do
+			look(item)
+		end
 	end
 	local gui = Players.LocalPlayer:FindFirstChildOfClass("PlayerGui")
 	if gui then
