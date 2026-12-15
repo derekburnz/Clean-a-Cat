@@ -49,16 +49,24 @@ HeartRules.PAUSE_FLAG = "washPause"
 -- never holds one cat's line more than HOLD_MAX seconds in all, so a cat left in the tub never freezes the line.
 HeartRules.HOLD_IDLE = 20
 HeartRules.HOLD_MAX = 120
+-- (switch holdWhileWashing, issue 3144; Sync's timing run, 2026-12-15: a child-speed scrub of about 2 minutes let all
+-- 3 waiting cats leave) A slow player who keeps touching the wash keeps the line for up to HOLD_MAX_LONG seconds a
+-- cat. The idle rule is unchanged: a cat left in the tub with no input still lets the line move after HOLD_IDLE.
+-- Needs washPause on (the hold itself).
+HeartRules.LONG_FLAG = "holdWhileWashing"
+HeartRules.HOLD_MAX_LONG = 240
 -- Whether the bars may stand still now: the last wash input (server time; nil: none yet, the cat's hold start counts)
--- within HOLD_IDLE and this cat's hold so far under HOLD_MAX.
+-- within HOLD_IDLE and this cat's hold so far under HOLD_MAX (HOLD_MAX_LONG with `long`, holdWhileWashing).
 function HeartRules.holds(
 	now: number,
 	lastInput: number?,
 	heldSeconds: number,
-	holdFrom: number
+	holdFrom: number,
+	long: boolean?
 ): boolean
 	local since = now - (lastInput or holdFrom)
-	return since <= HeartRules.HOLD_IDLE and heldSeconds < HeartRules.HOLD_MAX
+	local cap = if long then HeartRules.HOLD_MAX_LONG else HeartRules.HOLD_MAX
+	return since <= HeartRules.HOLD_IDLE and heldSeconds < cap
 end
 HeartRules.FIRST_SPECIAL_SECONDS = 600 -- heart.seconds.firstSpecial: the scripted first visitor, "so nobody rushes"
 HeartRules.FIRST_MINUTES_SECONDS = 240 -- every bar while the save has played less than FIRST_MINUTES

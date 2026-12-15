@@ -24,6 +24,7 @@ import json
 import math
 import os
 import sys
+import traceback
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -194,6 +195,72 @@ def parse_args():
     return p.parse_args(argv)
 
 
+def build_one(name, fn, budget, module, mat, args):
+    """Build one asset: its Part model, FBX, gates and preview. Returns its manifest entry."""
+    common.hide_all_meshes()
+    built = fn(mat)
+    objs, dnest, dattrs = built if isinstance(built, tuple) else (built, {}, {})
+    cats.SLEEP = name.endswith(cats.SLEEP_SUFFIX)  # a sleeping cat's head spots follow its own head tip
+    if name.startswith("CleanACat_Cat_"):          # (#3077) a swap cat's chest front, read as a pet's is
+        cat_, _gold, body_ = cats.parse(name)
+        if cat_ in cats.OUTFIT_CATS and name == f"CleanACat_Cat_{cat_}":
+            spec_ = cats.spec_of(cat_)
+            CAT_CHEST[name] = pets._chest_front(objs, name, Vector(cats.joints(spec_, "walk")["Head"]),
+                                                cats.scale_of(spec_, "walk"))
+    extra = cat_rbx_extras(name) if name.startswith("CleanACat_Cat_") else {}
+    cats.SLEEP = False
+    if name in stations.EXTRAS:
+        extra = stations.EXTRAS[name]()
+    if name in props.EXTRAS:
+        extra = props.EXTRAS[name]()
+    for maker in (tools, plot, spa_props, customers, build_props, street, busy_spa, opening, backdrop,
+                  boards, crates, townsfolk, vip, spa_staff, worker_stations, pets, gift, town_gift,
+                  garden, npc_builder, backdoor, hotel, builds, outfits, themes, town, town_props, xmas, overheads, advent,
+                  codes_stand, group_stand, leaderboards, feedback_stand, ideas_board, sign_decor, spa_counter, glass_doors,
+                  winter_dress):
+        if name in maker.EXTRAS:
+            extra = maker.EXTRAS[name]()
+    if dnest or dattrs:                           # a dirty cat: blobs and tangles ride their piece (dirt.py)
+        extra["nest"] = {**extra.get("nest", {}), **dnest}
+        extra["attributes"] = {**extra.get("attributes", {}), **dattrs}
+        if name in dirt.MODEL_ATTRS:              # each mud piece and tangle says its dirt level
+            extra["model_attributes"] = {**extra.get("model_attributes", {}), **dirt.MODEL_ATTRS[name]}
+    _rbx_path, parts = rbx_export.write_model(objs, name, args.rbx, **extra)
+    if not args.no_fbx:
+        common.export_asset(objs, name, args.out, glb=False)
+    tris = common.tri_count(objs)
+    lo, hi = common.bounds(objs)
+    size = [round(v, 2) for v in (hi - lo)]
+    entry = {
+        "name": name, "category": name.split("_")[1], "module": module,
+        "objects": [o.name for o in objs], "triangles": tris, "budget": budget, "parts": parts,
+        "size_studs": {"x": size[0], "y": size[1], "z": size[2]},
+        "size_roblox": [size[0], size[2], size[1]],
+        "pivot": "base center (floor contact)", "front": "-Z in Roblox, the LookVector (Blender -Y)",
+    }
+    if name.startswith("CleanACat_Cat_"):
+        cat, _g, body = cats.parse(name)
+        spec = cats.spec_of(cat)
+        entry.update(rarity=spec["rarity"], body=body, pattern=spec["pattern"], dirty="_Dirty" in name)
+        if dnest or dattrs:
+            entry["dirt"] = {"attributes": {k: (v["Float64"] if isinstance(v, dict) else v) for k, v in dattrs.items()},
+                             "rides": {k.lstrip("_"): v.lstrip("_") for k, v in dnest.items()}}
+        entry["coat"] = {f: {"swatch": sw, "hex": palette.SWATCHES[palette.idx(sw)][1]}
+                         for f, sw in cats.coat(spec).items()}
+        joints = cats.joints(spec, body)
+        entry["joints_roblox"] = {j: common.to_roblox(p) for j, p in joints.items() if j != "Body"}
+    g = gates.check(objs, name, budget, tris, lo, hi, mat=mat)
+    entry["gates"] = g
+    if args.render:
+        path = os.path.join(args.docs, "previews", name + ".png")
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        seen = [o for o in objs if not o.name.endswith(rbx_export.INVISIBLE_OBJECTS)]   # not a `_Barrier` box
+        common.render_preview(seen, path, res=(480, 480), samples=args.samples)
+        entry["preview"] = os.path.relpath(path, ROOT)
+    print(f"{name}: {tris} tris, {parts} parts, {'PASS' if g['pass'] else 'FAIL ' + ', '.join(g['failed'])}")
+    return entry
+
+
 def main():
     args = parse_args()
     common.reset_scene()
@@ -202,76 +269,25 @@ def main():
     palette.write_palette_png(png)
     mat = common.palette_material(png)
     wanted = [w.strip().lower() for w in args.only.split(",") if w.strip()]
-    manifest, failed = [], []
+    manifest, failed, crashed = [], [], []
     for name, (fn, budget, module) in all_assets().items():
         if wanted and not any(w in name.lower() for w in wanted):
             continue
-        common.hide_all_meshes()
-        built = fn(mat)
-        objs, dnest, dattrs = built if isinstance(built, tuple) else (built, {}, {})
-        cats.SLEEP = name.endswith(cats.SLEEP_SUFFIX)  # a sleeping cat's head spots follow its own head tip
-        if name.startswith("CleanACat_Cat_"):          # (#3077) a swap cat's chest front, read as a pet's is
-            cat_, _gold, body_ = cats.parse(name)
-            if cat_ in cats.OUTFIT_CATS and name == f"CleanACat_Cat_{cat_}":
-                spec_ = cats.spec_of(cat_)
-                CAT_CHEST[name] = pets._chest_front(objs, name, Vector(cats.joints(spec_, "walk")["Head"]),
-                                                    cats.scale_of(spec_, "walk"))
-        extra = cat_rbx_extras(name) if name.startswith("CleanACat_Cat_") else {}
-        cats.SLEEP = False
-        if name in stations.EXTRAS:
-            extra = stations.EXTRAS[name]()
-        if name in props.EXTRAS:
-            extra = props.EXTRAS[name]()
-        for maker in (tools, plot, spa_props, customers, build_props, street, busy_spa, opening, backdrop,
-                      boards, crates, townsfolk, vip, spa_staff, worker_stations, pets, gift, town_gift,
-                      garden, npc_builder, backdoor, hotel, builds, outfits, themes, town, town_props, xmas, overheads, advent,
-                      codes_stand, group_stand, leaderboards, feedback_stand, ideas_board, sign_decor, spa_counter, glass_doors,
-                      winter_dress):
-            if name in maker.EXTRAS:
-                extra = maker.EXTRAS[name]()
-        if dnest or dattrs:                           # a dirty cat: blobs and tangles ride their piece (dirt.py)
-            extra["nest"] = {**extra.get("nest", {}), **dnest}
-            extra["attributes"] = {**extra.get("attributes", {}), **dattrs}
-            if name in dirt.MODEL_ATTRS:              # each mud piece and tangle says its dirt level
-                extra["model_attributes"] = {**extra.get("model_attributes", {}), **dirt.MODEL_ATTRS[name]}
-        _rbx_path, parts = rbx_export.write_model(objs, name, args.rbx, **extra)
-        if not args.no_fbx:
-            common.export_asset(objs, name, args.out, glb=False)
-        tris = common.tri_count(objs)
-        lo, hi = common.bounds(objs)
-        size = [round(v, 2) for v in (hi - lo)]
-        entry = {
-            "name": name, "category": name.split("_")[1], "module": module,
-            "objects": [o.name for o in objs], "triangles": tris, "budget": budget, "parts": parts,
-            "size_studs": {"x": size[0], "y": size[1], "z": size[2]},
-            "size_roblox": [size[0], size[2], size[1]],
-            "pivot": "base center (floor contact)", "front": "-Z in Roblox, the LookVector (Blender -Y)",
-        }
-        if name.startswith("CleanACat_Cat_"):
-            cat, _g, body = cats.parse(name)
-            spec = cats.spec_of(cat)
-            entry.update(rarity=spec["rarity"], body=body, pattern=spec["pattern"], dirty="_Dirty" in name)
-            if dnest or dattrs:
-                entry["dirt"] = {"attributes": {k: (v["Float64"] if isinstance(v, dict) else v) for k, v in dattrs.items()},
-                                 "rides": {k.lstrip("_"): v.lstrip("_") for k, v in dnest.items()}}
-            entry["coat"] = {f: {"swatch": sw, "hex": palette.SWATCHES[palette.idx(sw)][1]}
-                             for f, sw in cats.coat(spec).items()}
-            joints = cats.joints(spec, body)
-            entry["joints_roblox"] = {j: common.to_roblox(p) for j, p in joints.items() if j != "Body"}
-        g = gates.check(objs, name, budget, tris, lo, hi, mat=mat)
-        entry["gates"] = g
-        if not g["pass"]:
+        try:
+            entry = build_one(name, fn, budget, module, mat, args)
+        except Exception:                             # (#3138) one asset that cannot build is named, the rest go on
+            cats.SLEEP = False
+            traceback.print_exc()
+            print(f"{name}: could not build, skipped (traceback above)")
             failed.append(name)
-        if args.render:
-            path = os.path.join(args.docs, "previews", name + ".png")
-            os.makedirs(os.path.dirname(path), exist_ok=True)
-            seen = [o for o in objs if not o.name.endswith(rbx_export.INVISIBLE_OBJECTS)]   # not a `_Barrier` box
-            common.render_preview(seen, path, res=(480, 480), samples=args.samples)
-            entry["preview"] = os.path.relpath(path, ROOT)
+            crashed.append(name)
+            continue
+        if not entry["gates"]["pass"]:
+            failed.append(name)
         manifest.append(entry)
-        print(f"{name}: {tris} tris, {parts} parts, {'PASS' if g['pass'] else 'FAIL ' + ', '.join(g['failed'])}")
     manifest.sort(key=lambda e: e["name"])
-    if not wanted:                                    # a partial build never rewrites the shared reports
+    if not wanted and not crashed:                    # a partial build (or one with a skipped asset) never rewrites
+                                                      # the shared reports
         with open(os.path.join(args.out, "manifest.json"), "w") as f:
             json.dump(manifest, f, indent=1)
             f.write("\n")

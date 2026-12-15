@@ -1,0 +1,1 @@
+- `scrubFair` needs a Studio or phone scrub on dev: a steady rub clears a level 1 cat in about 6 to 8 s and small slow circles in under 20 s, no patch from one swipe. May go live once Derek has scrubbed on dev; first session wash, so on his word.

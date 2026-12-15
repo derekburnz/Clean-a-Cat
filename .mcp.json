@@ -1,8 +1,0 @@
-{
-  "mcpServers": {
-    "roblox-devforum": {
-      "command": "npx",
-      "args": ["-y", "@el4cteo/roblox-devforum-mcp@1.4.1"]
-    }
-  }
-}

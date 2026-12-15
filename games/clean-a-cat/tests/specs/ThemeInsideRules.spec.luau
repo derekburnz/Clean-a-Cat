@@ -304,7 +304,8 @@ return function()
 			local assets = game:GetService("ReplicatedStorage"):FindFirstChild("Assets")
 			if assets and #assets:GetChildren() > 0 then
 				for _, name in ThemeInsideRules.OVERHEADS do
-					local found = assets:FindFirstChild(name) or assets:FindFirstChild(name .. ".model")
+					local found = assets:FindFirstChild(name)
+						or assets:FindFirstChild(name .. ".model")
 					expect(found ~= nil).to.equal(true)
 				end
 			end

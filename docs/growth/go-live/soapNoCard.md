@@ -1,0 +1,1 @@
+- `soapNoCard` (issue 3148): needs nothing (client only, no remote or save field). The "Buy the Bubble Soap" card no longer opens by itself after Next cat; the Build tab dot and the Next goal still point at it. Live once Derek has played the first ten minutes on dev with it on.

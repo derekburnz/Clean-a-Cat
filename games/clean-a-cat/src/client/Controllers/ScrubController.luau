@@ -217,6 +217,7 @@ type Visit = {
 		stall: ScrubRules.Stall,
 	},
 	shaking: string?, -- (washMeter) the step whose full bar the cat is shaking off; input waits until it ends
+	fairBank: number, -- (scrubFair, issue 3145) studs rubbed while the cat turned, counted on the next rub
 	held: string?, -- (washMeter) the full bar still shown after the shake until heldUntil (os.clock), or the next
 	heldUntil: number, -- step's first progress
 	away: boolean, -- the cat sits at a later step's station, not in the tub
@@ -232,6 +233,8 @@ type Visit = {
 	-- (recapBeforeAfter, issue 3093) how dirty the cat came in (1 to DirtRules.LEVELS), kept at the wash's start for the
 	-- recap's before picture; looks only, never sent or saved. nil with the switch off.
 	arrived: number?,
+	-- (recapDryWord, issue 3148) this cat sat on the Blow Dryer's stool; looks only, never sent or saved
+	dried: boolean?,
 }
 
 type Args = { n: number, [number]: any }
@@ -637,6 +640,14 @@ local function turnSide()
 	end
 end
 
+-- (switch shakeQuick, issue 3150) Seconds from a full bar's shake to the next step taking input: WashMeter's 0.7, or
+-- with the switch WashWaitRules.SHAKE_LOCK (the shake still plays out; the timing run, PR 3142, saw the next step's
+-- bar not answer for about 1.5 s, 2 to 3 times a wash). A field, not a local: this file is near Luau's 200 locals.
+function ScrubController.shakeLock(): number
+	local waits = require(Shared:WaitForChild("WashWaitRules"))
+	return waits.shakeLock(LiveFlags.isOn(waits.SHAKE_FLAG), WashMeter.SHAKE_SECONDS)
+end
+
 -- (washMeter) The bar of `step` is full: the cat shakes off what is left (Motion-FX's ShakeOff), the bar stays full
 -- for the shake, and `after` runs once it ends while this visit and cat still stand.
 local function shakeOff(v: Visit, cat: Cat, step: string, after: (() -> ())?)
@@ -656,7 +667,7 @@ local function shakeOff(v: Visit, cat: Cat, step: string, after: (() -> ())?)
 	end)
 	Moments.ShakeOff:Fire(cat.model, step)
 	local during = v.step
-	task.delay(WashMeter.SHAKE_SECONDS, function()
+	task.delay(ScrubController.shakeLock(), function()
 		if visit ~= v or v.cat ~= cat or v.shaking ~= step then
 			return
 		end
@@ -1375,7 +1386,7 @@ local function reveal(v: Visit, cat: Cat)
 		-- laterFirst is nextLater, which is written further down this file.
 		local go = (ScrubController :: any).laterFirst :: (Visit, Cat) -> ()
 		if LiveFlags.isOn(WashMeter.FLAG) then
-			task.delay(WashMeter.SHAKE_SECONDS, function()
+			task.delay(ScrubController.shakeLock(), function()
 				if visit == v and v.cat == cat and v.stage == "clean" and v.step == nil then
 					go(v, cat)
 				end
@@ -1435,15 +1446,16 @@ end
 
 local function spongeRadius(): number
 	local Passes = require(Shared:WaitForChild("Passes")) -- here, not at the top: this file is near Luau's 200 locals
-	if Players.LocalPlayer:GetAttribute(Passes.ATTRIBUTE_PREFIX .. "GoldenSponge") == true then
-		return ToolRules.spongeRadius(ScrubRules.SPONGE_RADIUS, function()
+	local radius = if Players.LocalPlayer:GetAttribute(Passes.ATTRIBUTE_PREFIX .. "GoldenSponge")
+			== true
+		then ToolRules.spongeRadius(ScrubRules.SPONGE_RADIUS, function()
 			return true
 		end, LiveFlags.isOn)
-	end
-	if not LiveFlags.isOn(TOOLS_FLAG) then
-		return ScrubRules.SPONGE_RADIUS
-	end
-	return ToolRules.spongeRadius(ScrubRules.SPONGE_RADIUS, ownsTool, LiveFlags.isOn)
+		elseif not LiveFlags.isOn(TOOLS_FLAG) then ScrubRules.SPONGE_RADIUS
+		else ToolRules.spongeRadius(ScrubRules.SPONGE_RADIUS, ownsTool, LiveFlags.isOn)
+	-- (scrubFair, issue 3145) the starter sponge reaches a little further, so a child's circles near the mud count
+	local Fair = require(Shared:WaitForChild("ScrubFairRules"))
+	return Fair.reach(radius, LiveFlags.isOn(Fair.FLAG))
 end
 
 -- (mudSight, issue 1828) The mud patches of `cat` (by index) that a press from the camera cannot reach: a ray from the
@@ -1553,20 +1565,32 @@ end
 -- Rubs every mud piece within the sponge's reach of `point`, and the piece the sponge is touching (`hit`), so a
 -- big or deep blob is never out of reach just because its middle is.
 local function rubAt(v: Visit, cat: Cat, point: Vector3, travel: number, hit: Instance?)
+	local Fair = require(Shared:WaitForChild("ScrubFairRules"))
+	local fair = LiveFlags.isOn(Fair.FLAG)
 	if turningCat == cat.model then
 		ScrubController.note("turning")
+		if fair then
+			-- (scrubFair, issue 3145) the rubbing while he turns is kept for the first rub after the turn
+			v.fairBank = Fair.bank(v.fairBank, travel)
+		end
 		return
+	end
+	if fair and v.fairBank > 0 then
+		travel += v.fairBank
+		v.fairBank = 0
 	end
 	local radius = spongeRadius()
 	local reached = false
 	local clearedAny = false -- (mudSight) for the backstop
 	-- (switch petPerks) a pet's quick hands: less rubbing clears a patch (the server sets HandSpeed, capped)
-	local toClear = ScrubRules.grit(
+	local toClear = Fair.toClear(
 		if LiveFlags.isOn(FEEL_FLAG)
 			-- 3.6, or 2 with the switch washPace (issue 865); (starterSlow) 2.6 until Bubble Soap is owned
 			then WashPace.hand(LiveFlags.isOn, v.slow, ScrubController.ownsSoap()).rubToClear
 			else ScrubRules.RUB_TO_CLEAR,
-		LiveFlags.isOn(ScrubRules.GRIT_FLAG) -- (scrubGrit, issue 2600) mud takes real scrubbing
+		LiveFlags.isOn(ScrubRules.GRIT_FLAG), -- (scrubGrit, issue 2600) mud takes real scrubbing
+		radius,
+		fair -- (scrubFair, issue 3145) every honest rub counts, never one swipe a patch
 	)
 		/ (
 			PerkRules.hand(Players.LocalPlayer:GetAttribute(PerkRules.SPEED_ATTRIBUTE))
@@ -2097,6 +2121,37 @@ local function popPuff(puff: Model)
 	shrink:Play()
 end
 
+-- The photo: the camera hides while it develops; the server pays once the visit is long enough, or hands the camera
+-- back (CatStage) when it could not pay. A tap on the camera, or (washNoWait) the camera by itself.
+function ScrubController.snap(v: Visit)
+	showCamera(v, false)
+	report("RequestPhoto", v)
+end
+
+-- (switch washNoWait, issue 3126) The camera has just come up for the photo: it snaps by itself
+-- WashWaitRules.SNAP_SECONDS later, with the same flash and print as a tap (PhotoFx.press marks it as one). A tap
+-- first still works, and the snap then finds the camera gone. Suds too: the opening does not teach the camera.
+function ScrubController.snapSoon(v: Visit)
+	local waits = require(Shared:WaitForChild("WashWaitRules"))
+	if not LiveFlags.isOn(waits.FLAG) then
+		return
+	end
+	task.delay(waits.SNAP_SECONDS, function()
+		local cat = v.cat
+		if
+			visit ~= v
+			or cat == nil
+			or v.stage ~= "styled"
+			or v.step ~= nil
+			or not v.camera.CanQuery
+		then
+			return
+		end
+		require(script.Parent.Parent:WaitForChild("Effects"):WaitForChild("PhotoFx")).press()
+		ScrubController.snap(v)
+	end)
+end
+
 -- Shows the bows once the later steps are done. The kitten skips them (his collar is his style moment), so the
 -- camera shows instead; the server already moved him on to styled with his last brush stroke.
 local function showBows(v: Visit, cat: Cat)
@@ -2104,6 +2159,7 @@ local function showBows(v: Visit, cat: Cat)
 		if v.mascot then
 			setStage(v, "styled")
 			showCamera(v, true)
+			ScrubController.snapSoon(v)
 			return
 		end
 		local tub = SpaLayout.tubSpot()
@@ -2775,6 +2831,11 @@ function ScrubController.hintSpot(): (Vector3?, CFrame?, Vector3?)
 		end
 		return v.camera.Position, nil, nil
 	end
+	if v.step == LaterStepRules.PERFUME and LiveFlags.isOn("kidWords") then
+		-- (switch kidWords, issue 3146) the perfume's press and hold: on the middle of his box, which it fits inside
+		local box, size = cat.model:GetBoundingBox()
+		return box.Position, box, size
+	end
 	local rules = require(Shared:WaitForChild("WashScreenRules"))
 	local step = ScrubController.handStep(v)
 	local area = rules.hintArea(step)
@@ -2866,7 +2927,9 @@ local function dryThenBows(v: Visit, cat: Cat)
 		end
 		cat.model:PivotTo((stool :: Attachment).WorldCFrame)
 		Moments.DryStart:Fire(cat.model, dryer)
-		task.wait(DRY_SECONDS)
+		v.dried = true -- (recapDryWord) the recap may say "dried"
+		local waits = require(Shared:WaitForChild("WashWaitRules")) -- (washNoWait, issue 3126) a 1 s sit
+		task.wait(waits.dry(LiveFlags.isOn(waits.FLAG), DRY_SECONDS))
 		-- Always stop the dry, even for a cat that is gone: the hum loops until DryStop.
 		Moments.DryStop:Fire(cat.model)
 		if visit ~= v or v.cat ~= cat then
@@ -2930,7 +2993,7 @@ local function brushAt(v: Visit, cat: Cat, travel: number, hit: Instance?)
 		endStroke()
 		Moments.CatFluffed:Fire(cat.model)
 		if meter then
-			task.delay(WashMeter.SHAKE_SECONDS, function()
+			task.delay(ScrubController.shakeLock(), function()
 				if visit == v and v.cat == cat and v.stage == "fluffed" and v.step == nil then
 					dryThenBows(v, cat)
 				end
@@ -3180,6 +3243,7 @@ local function chooseBow(v: Visit, cat: Cat, bowId: string)
 		dropPress() -- the tap or drag that chose the bow does not start the hold
 	else
 		showCamera(v, true)
+		ScrubController.snapSoon(v)
 	end
 	Moments.BowChosen:Fire(cat.model, bowId)
 	report("RequestPickBow", v, bowId)
@@ -3225,10 +3289,7 @@ local function tapButton(v: Visit, input: InputObject): boolean
 	elseif v.stage == "fluffed" and type(bowId) == "string" then
 		chooseBow(v, cat, bowId)
 	elseif v.stage == "styled" and v.step == nil and part == v.camera then
-		-- The camera hides while the photo develops; the server pays once the visit is long enough, or hands the
-		-- camera back (CatStage) when it could not pay.
-		showCamera(v, false)
-		report("RequestPhoto", v)
+		ScrubController.snap(v)
 	end
 	return true
 end
@@ -3330,6 +3391,7 @@ local function testFinishStep()
 		v.spritz = LaterStepRules.PERFUME_SECONDS
 		setStep(v, nil)
 		showCamera(v, true)
+		ScrubController.snapSoon(v)
 	elseif v.step == "claws" then
 		for _, paw in cat.paws do
 			if not paw.clipped then
@@ -3361,7 +3423,8 @@ end
 
 -- (scrubGrit, issue 2600) The share of mud cleared at which the rest pops off.
 function ScrubController.revealShare(): number?
-	return if LiveFlags.isOn(ScrubRules.GRIT_FLAG) then ScrubRules.GRIT_REVEAL else nil
+	local Fair = require(Shared:WaitForChild("ScrubFairRules")) -- (scrubFair, issue 3145) at the bar's own full mark
+	return Fair.reveal(LiveFlags.isOn(Fair.FLAG), LiveFlags.isOn(ScrubRules.GRIT_FLAG))
 end
 
 -- A new dirty cat in the tub (the server's cat `catId`): the last cat goes and a fresh copy sits down.
@@ -3393,6 +3456,7 @@ local function startCat(v: Visit, asset: Model, seat: CFrame, catId: number, dir
 	setStage(v, "dirty")
 	v.scrub = ScrubRules.newState(#cat.mud, ScrubController.revealShare())
 	v.strokes = 0
+	v.fairBank = 0
 	v.strokeTravel = 0
 	v.lastStrokeAt = -math.huge
 	v.needs, v.locked = {}, {}
@@ -3568,6 +3632,7 @@ local function onCatReady(
 	-- the dirt level (switch dirtLevels) trims only a customer's cat or a stray, never the kitten
 	startCat(v, asset, seat, rawId, if kind and not mascot then DirtRules.clean(rawDirt) else nil)
 	v.slow = rawSlow == true -- (starterSlow) the server's call for this cat
+	v.dried = nil -- (recapDryWord) set again only if this cat sits on the dryer
 	-- (recapBeforeAfter) the level he came in at: a cat with no level (dirtLevels off, the kitten) is as dirty as any
 	v.arrived = if LiveFlags.isOn("recapBeforeAfter")
 		then (DirtRules.clean(rawDirt) or DirtRules.LEVELS)
@@ -3731,6 +3796,9 @@ local function onPhotoPaid(rawId: unknown, _coins: unknown, _total: unknown, raw
 	if recap ~= nil and v.arrived ~= nil then
 		recap.arrived = v.arrived -- (recapBeforeAfter) the client's own note, never from the network
 	end
+	if recap ~= nil and LiveFlags.isOn(RecapRules.DRY_WORD_FLAG) then
+		recap.dried = v.dried == true -- (recapDryWord) the client's own note, never from the network
+	end
 	setStage(v, "done")
 	showCamera(v, false)
 	Moments.PhotoTaken:Fire(cat.model)
@@ -3738,7 +3806,17 @@ local function onPhotoPaid(rawId: unknown, _coins: unknown, _total: unknown, raw
 		wearCollar(cat)
 		Moments.SudsNamed:Fire(cat.model)
 	end
-	nextCatThread = task.delay(LEAVE_SECONDS, function()
+	-- (washNoWait, issue 3126) the cat leaves as the print ends and the card is asked for at once
+	local waits = require(Shared:WaitForChild("WashWaitRules"))
+	local noWait = LiveFlags.isOn(waits.FLAG)
+	local leave = waits.leave(
+		noWait,
+		LEAVE_SECONDS,
+		if noWait
+			then require(script.Parent.Parent:WaitForChild("Effects"):WaitForChild("PhotoFx")).left()
+			else 0
+	)
+	nextCatThread = task.delay(leave, function()
 		-- leaveOnTake: clearDoneCat already took the cat out and played its leave, so only the recap is left
 		local takenEarly = visit == v and v.cat ~= cat and leftEarly[cat.model] == true
 		if (visit ~= v or v.cat ~= cat) and not takenEarly then
@@ -3764,7 +3842,10 @@ local function onPhotoPaid(rawId: unknown, _coins: unknown, _total: unknown, raw
 		elseif cat.model:GetAttribute("Customer") == true then
 			Moments.CatReturned:Fire(cat.model)
 		end
-		task.wait(NEXT_CAT_SECONDS - LEAVE_SECONDS)
+		local gap = waits.toRecap(noWait, NEXT_CAT_SECONDS, LEAVE_SECONDS)
+		if gap > 0 then
+			task.wait(gap)
+		end
 		nextCatThread = nil
 		local asked = false
 		local function nextCat()
@@ -3962,6 +4043,7 @@ local function buildVisit(folder: Folder): Visit
 		steppedOut = false,
 		marker = nil,
 		picked = nil,
+		fairBank = 0,
 	}
 end
 
@@ -4283,6 +4365,7 @@ local function enable()
 				endStroke()
 				setStep(v, nil)
 				showCamera(v, true)
+				ScrubController.snapSoon(v)
 			else
 				syncMeter(v)
 			end

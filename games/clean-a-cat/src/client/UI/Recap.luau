@@ -916,7 +916,7 @@ local function redraw()
 		Portraits.draw(recap.cat, recap.rarity, p.tileBox)
 	end
 	Kit.shrinkToFit(p.name, s.name)
-	p.name.Text = recap.cat
+	p.name.Text = RecapRules.nameOf(recap, LiveFlags.isOn) -- (recapDryWord) "Lilac Cloud", not "LilacCloud"
 	-- The short card's column is narrower than "Legendary" plus "New!" side by side (Sync-Agent on an iPhone 14), so
 	-- there the New! chip goes under the rarity chip. The side card's words beside the portrait fit both in a row.
 	local stacked = short and recap.isNew and not side
@@ -1047,8 +1047,14 @@ function Recap.show(recap: RecapRules.Recap, onClose: (() -> ())?)
 	-- recapAfterWalk (issue 1175, Sync's C4 run): the customer's cat walked home behind the card. The card is open
 	-- from now (the tub stays empty, Next cat waits for it), but it draws only once the walk-out has played, at most
 	-- WALK_WAIT seconds later.
+	-- (washNoWait, issue 3126) at most WashWaitRules.RECAP_AFTER_PRINT seconds instead: the walk starts as the print ends
+	local WashWaitRules = require(Shared:WaitForChild("WashWaitRules")) :: any
 	local wait = if LiveFlags.isOn(Recap.WALK_FLAG)
-		then math.min(CatWalkOut.left(), Recap.WALK_WAIT)
+		then WashWaitRules.walkWait(
+			LiveFlags.isOn(WashWaitRules.FLAG),
+			CatWalkOut.left(),
+			Recap.WALK_WAIT
+		)
 		else 0
 	if wait > 0 then
 		waiting = true

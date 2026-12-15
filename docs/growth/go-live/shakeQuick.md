@@ -1,0 +1,1 @@
+- `shakeQuick` needs a dev wash: after the scrub, the claws and the rinse the next bar starts filling at once, no console errors. May go live on Derek's word with washNoWait.
