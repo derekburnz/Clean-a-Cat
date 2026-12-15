@@ -19,7 +19,7 @@ NotifyRules.DAY_SECONDS = 86400
 -- then sends nothing.
 NotifyRules.MESSAGE_IDS = table.freeze({
 	[10778775478] = "c0b0f489-64ff-6c46-817b-cff6ded5c9c5", -- Clean-a-Cat-Dev: build_done, made 2026-11-26
-	[10778773655] = "", -- Clean a Cat
+	[10778773655] = "54c5b8c0-d49c-584b-ad9f-98693c5861cf", -- Clean a Cat: build_done, made 2026-12-15 (Derek's word)
 }) :: { [number]: string }
 NotifyRules.MAX_WAIT_SECONDS = 30 * 86400 -- a queued message older than this is dropped (MemoryStore keeps 45 days)
 -- What the client reports about the opt-in prompt (notify_opt_in): the bell tapped and the prompt shown, the
@@ -40,7 +40,7 @@ NotifyRules.HOTEL_ITEM = "CatHotel" -- HotelRules.ID
 -- The hotel_ready string's id per experience (notify-key workflow, action string, string_name hotel_ready).
 NotifyRules.HOTEL_MESSAGE_IDS = table.freeze({
 	[10778775478] = "f4123f33-8045-fa43-8ee1-29226d8d5f88", -- Clean-a-Cat-Dev: hotel_ready, made 2026-11-27
-	[10778773655] = "", -- Clean a Cat
+	[10778773655] = "59291f45-1c76-3349-9dc8-5ad3bcfbecd9", -- Clean a Cat: hotel_ready, made 2026-12-15 (Derek's word)
 }) :: { [number]: string }
 
 -- (switch comeBackNotify, issue 2298) "Your spa earned {coins} coins while you were away!": Derek, 2026-12-08: "send it
