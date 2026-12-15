@@ -33,7 +33,12 @@ end
 
 -- Whether the player is in their first washes: `washed` washes finished this visit. `kidEarly` is kidWords' own
 -- answer (KidWordsRules.early, which also reads the save), kept with the switch off.
-function WashUiFixesRules.early(washed: number, earlyWashes: number, kidEarly: boolean, on: boolean): boolean
+function WashUiFixesRules.early(
+	washed: number,
+	earlyWashes: number,
+	kidEarly: boolean,
+	on: boolean
+): boolean
 	if not on then
 		return kidEarly
 	end
@@ -42,7 +47,12 @@ end
 
 -- Whether the hold hand may show: `restDue` is PressHintRules.due's answer, `movedAt` when the step's bar last moved
 -- (nil when it has not moved this step), `now` the clock.
-function WashUiFixesRules.handDue(restDue: boolean, movedAt: number?, now: number, on: boolean): boolean
+function WashUiFixesRules.handDue(
+	restDue: boolean,
+	movedAt: number?,
+	now: number,
+	on: boolean
+): boolean
 	if not restDue then
 		return false
 	end

@@ -24,21 +24,29 @@ return function()
 			expect(WashUiFixesRules.fetches(nil, false)).to.equal(true)
 		end)
 
-		it("counts a visit's first washes as early whatever the save holds, with the switch on", function()
-			local n = KidWordsRules.EARLY_WASHES
-			-- an old save: kidWords' own answer is false (the photo is in its step list)
-			local kid = KidWordsRules.early(0, true)
-			expect(kid).to.equal(false)
-			expect(WashUiFixesRules.early(0, n, kid, true)).to.equal(true)
-			expect(WashUiFixesRules.early(n - 1, n, kid, true)).to.equal(true)
-			expect(WashUiFixesRules.early(n, n, kid, true)).to.equal(false)
-			-- off: kidWords decides
-			expect(WashUiFixesRules.early(0, n, kid, false)).to.equal(false)
-			expect(WashUiFixesRules.early(0, n, true, false)).to.equal(true)
-		end)
+		it(
+			"counts a visit's first washes as early whatever the save holds, with the switch on",
+			function()
+				local n = KidWordsRules.EARLY_WASHES
+				-- an old save: kidWords' own answer is false (the photo is in its step list)
+				local kid = KidWordsRules.early(0, true)
+				expect(kid).to.equal(false)
+				expect(WashUiFixesRules.early(0, n, kid, true)).to.equal(true)
+				expect(WashUiFixesRules.early(n - 1, n, kid, true)).to.equal(true)
+				expect(WashUiFixesRules.early(n, n, kid, true)).to.equal(false)
+				-- off: kidWords decides
+				expect(WashUiFixesRules.early(0, n, kid, false)).to.equal(false)
+				expect(WashUiFixesRules.early(0, n, true, false)).to.equal(true)
+			end
+		)
 
 		it("gives the early wait of 1.5 s to a returning player's first washes", function()
-			local early = WashUiFixesRules.early(0, KidWordsRules.EARLY_WASHES, KidWordsRules.early(0, true), true)
+			local early = WashUiFixesRules.early(
+				0,
+				KidWordsRules.EARLY_WASHES,
+				KidWordsRules.early(0, true),
+				true
+			)
 			expect(KidWordsRules.wait(3, early)).to.equal(KidWordsRules.EARLY_WAIT)
 		end)
 

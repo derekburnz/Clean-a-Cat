@@ -12,7 +12,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local LiveFlags = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LiveFlags"))
 local Signal = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Signal"))
 local UI = require(script.Parent.Parent:WaitForChild("UI"))
-local WashUiFixesRules = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("WashUiFixesRules"))
+local WashUiFixesRules =
+	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("WashUiFixesRules"))
 
 -- (issue 1227, Derek 2026-11-30: "after washing suds he should instantly go to his cat bed") With it on, closing
 -- Suds's naming card asks for the next cat at once, which sends Suds home to his bed (MascotService) and lets the first
