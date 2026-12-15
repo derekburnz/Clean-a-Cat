@@ -1,0 +1,1 @@
+- `washNoWait` (issue 3126) Cuts the wash's dead waits: dryer 1 s, the photo snaps by itself, the recap card within 1 s of the print. Client only, no save change. Touches the first session (Suds's photo snaps too). May go live after Derek washes a few cats on dev, Suds included, and likes the pace.

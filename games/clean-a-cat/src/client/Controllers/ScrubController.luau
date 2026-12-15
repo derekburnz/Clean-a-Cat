@@ -2097,6 +2097,37 @@ local function popPuff(puff: Model)
 	shrink:Play()
 end
 
+-- The photo: the camera hides while it develops; the server pays once the visit is long enough, or hands the camera
+-- back (CatStage) when it could not pay. A tap on the camera, or (washNoWait) the camera by itself.
+function ScrubController.snap(v: Visit)
+	showCamera(v, false)
+	report("RequestPhoto", v)
+end
+
+-- (switch washNoWait, issue 3126) The camera has just come up for the photo: it snaps by itself
+-- WashWaitRules.SNAP_SECONDS later, with the same flash and print as a tap (PhotoFx.press marks it as one). A tap
+-- first still works, and the snap then finds the camera gone. Suds too: the opening does not teach the camera.
+function ScrubController.snapSoon(v: Visit)
+	local waits = require(Shared:WaitForChild("WashWaitRules"))
+	if not LiveFlags.isOn(waits.FLAG) then
+		return
+	end
+	task.delay(waits.SNAP_SECONDS, function()
+		local cat = v.cat
+		if
+			visit ~= v
+			or cat == nil
+			or v.stage ~= "styled"
+			or v.step ~= nil
+			or not v.camera.CanQuery
+		then
+			return
+		end
+		require(script.Parent.Parent:WaitForChild("Effects"):WaitForChild("PhotoFx")).press()
+		ScrubController.snap(v)
+	end)
+end
+
 -- Shows the bows once the later steps are done. The kitten skips them (his collar is his style moment), so the
 -- camera shows instead; the server already moved him on to styled with his last brush stroke.
 local function showBows(v: Visit, cat: Cat)
@@ -2104,6 +2135,7 @@ local function showBows(v: Visit, cat: Cat)
 		if v.mascot then
 			setStage(v, "styled")
 			showCamera(v, true)
+			ScrubController.snapSoon(v)
 			return
 		end
 		local tub = SpaLayout.tubSpot()
@@ -2866,7 +2898,8 @@ local function dryThenBows(v: Visit, cat: Cat)
 		end
 		cat.model:PivotTo((stool :: Attachment).WorldCFrame)
 		Moments.DryStart:Fire(cat.model, dryer)
-		task.wait(DRY_SECONDS)
+		local waits = require(Shared:WaitForChild("WashWaitRules")) -- (washNoWait, issue 3126) a 1 s sit
+		task.wait(waits.dry(LiveFlags.isOn(waits.FLAG), DRY_SECONDS))
 		-- Always stop the dry, even for a cat that is gone: the hum loops until DryStop.
 		Moments.DryStop:Fire(cat.model)
 		if visit ~= v or v.cat ~= cat then
@@ -3180,6 +3213,7 @@ local function chooseBow(v: Visit, cat: Cat, bowId: string)
 		dropPress() -- the tap or drag that chose the bow does not start the hold
 	else
 		showCamera(v, true)
+		ScrubController.snapSoon(v)
 	end
 	Moments.BowChosen:Fire(cat.model, bowId)
 	report("RequestPickBow", v, bowId)
@@ -3225,10 +3259,7 @@ local function tapButton(v: Visit, input: InputObject): boolean
 	elseif v.stage == "fluffed" and type(bowId) == "string" then
 		chooseBow(v, cat, bowId)
 	elseif v.stage == "styled" and v.step == nil and part == v.camera then
-		-- The camera hides while the photo develops; the server pays once the visit is long enough, or hands the
-		-- camera back (CatStage) when it could not pay.
-		showCamera(v, false)
-		report("RequestPhoto", v)
+		ScrubController.snap(v)
 	end
 	return true
 end
@@ -3330,6 +3361,7 @@ local function testFinishStep()
 		v.spritz = LaterStepRules.PERFUME_SECONDS
 		setStep(v, nil)
 		showCamera(v, true)
+		ScrubController.snapSoon(v)
 	elseif v.step == "claws" then
 		for _, paw in cat.paws do
 			if not paw.clipped then
@@ -3738,7 +3770,17 @@ local function onPhotoPaid(rawId: unknown, _coins: unknown, _total: unknown, raw
 		wearCollar(cat)
 		Moments.SudsNamed:Fire(cat.model)
 	end
-	nextCatThread = task.delay(LEAVE_SECONDS, function()
+	-- (washNoWait, issue 3126) the cat leaves as the print ends and the card is asked for at once
+	local waits = require(Shared:WaitForChild("WashWaitRules"))
+	local noWait = LiveFlags.isOn(waits.FLAG)
+	local leave = waits.leave(
+		noWait,
+		LEAVE_SECONDS,
+		if noWait
+			then require(script.Parent.Parent:WaitForChild("Effects"):WaitForChild("PhotoFx")).left()
+			else 0
+	)
+	nextCatThread = task.delay(leave, function()
 		-- leaveOnTake: clearDoneCat already took the cat out and played its leave, so only the recap is left
 		local takenEarly = visit == v and v.cat ~= cat and leftEarly[cat.model] == true
 		if (visit ~= v or v.cat ~= cat) and not takenEarly then
@@ -3764,7 +3806,10 @@ local function onPhotoPaid(rawId: unknown, _coins: unknown, _total: unknown, raw
 		elseif cat.model:GetAttribute("Customer") == true then
 			Moments.CatReturned:Fire(cat.model)
 		end
-		task.wait(NEXT_CAT_SECONDS - LEAVE_SECONDS)
+		local gap = waits.toRecap(noWait, NEXT_CAT_SECONDS, LEAVE_SECONDS)
+		if gap > 0 then
+			task.wait(gap)
+		end
 		nextCatThread = nil
 		local asked = false
 		local function nextCat()
@@ -4283,6 +4328,7 @@ local function enable()
 				endStroke()
 				setStep(v, nil)
 				showCamera(v, true)
+				ScrubController.snapSoon(v)
 			else
 				syncMeter(v)
 			end
