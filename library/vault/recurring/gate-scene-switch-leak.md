@@ -9,13 +9,13 @@ match: ["uigate-scenes", "scene file", "h.flag"]
 
 **Area:** ui, motion-fx
 
-**Keeps happening:** Scene files in `tools/cloudcheck/uigate-scenes/` run in name order after every scene in `uigate-scenes.luau`, and `Scenes.close` does not reset the switches a file turns on. A file that calls `h.flag(x, true)` with no `close` leaves `x` on for every later scene file, so those scenes stop gating what players see (a text size switch changes every later scene) and some pass or fail for the wrong reason.
+**Keeps happening:** Scene files in `tools/cloudcheck/uigate-scenes/` run in name order after every scene in `uigate-scenes.luau`. Before issue 2855, a file that called `h.flag(x, true)` with no `close` left `x` on for every later scene file. Since issue 2855, `uigate.mjs` saves every switch before a file's first scene and puts them back after its last scene, so a missing `close` can no longer reach other files. Scenes inside one file still share their switches in order.
 
-**Seen:** PRs 2847 (BuildTabWidth, 22 switches), 2853 (TabRowStill), 3122 (RecapStripFit, textSizeFit and four more left on).
+**Seen:** PRs 2847 (BuildTabWidth, 22 switches), 2853 (TabRowStill), 3122 (RecapStripFit; Review-QA's blocker there was wrong, since the harness already restored the switches).
 
-**Check:** Every scene file that turns a switch on records its value first and puts it back in its `close` (copy `TabRowStill.luau`: a `before` table, `turnOn`, a loop in `close`). Rerun the later scene files at a non-dev-state size (`--profile phone`) to see they match main.
+**Check:** A scene file that turns switches on puts them back in its `close` as a second guard (copy `TabRowStill.luau`: a `before` table, `turnOn`, a loop in `close`). This is a should, not a fail: the harness already restores switches between files (issue 2855). Before asking for it, check the restore in `uigate.mjs` is still there.
 
-**Who checks:** Author; Review-QA (fail).
+**Who checks:** Author; Review-QA (should).
 
 **Why it matters:** A leaked switch quietly changes what dozens of later gate scenes test.
 
