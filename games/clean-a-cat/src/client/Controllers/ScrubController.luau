@@ -2807,6 +2807,11 @@ function ScrubController.hintSpot(): (Vector3?, CFrame?, Vector3?)
 		end
 		return v.camera.Position, nil, nil
 	end
+	if v.step == LaterStepRules.PERFUME and LiveFlags.isOn("kidWords") then
+		-- (switch kidWords, issue 3146) the perfume's press and hold: on the middle of his box, which it fits inside
+		local box, size = cat.model:GetBoundingBox()
+		return box.Position, box, size
+	end
 	local rules = require(Shared:WaitForChild("WashScreenRules"))
 	local step = ScrubController.handStep(v)
 	local area = rules.hintArea(step)
