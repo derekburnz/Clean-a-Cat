@@ -131,7 +131,8 @@ return function()
 			local fromAim = from + fromLook * (from - cat).Magnitude
 			local toAim = to + toLook * (to - cat).Magnitude
 			local function look(k: number): Vector3
-				return WashCamera.orbitAim(fromAim, toAim, k) - WashCamera.orbitPoint(from, to, cat, k)
+				return WashCamera.orbitAim(fromAim, toAim, k)
+					- WashCamera.orbitPoint(from, to, cat, k)
 			end
 			local turn = WashGlide.turn(fromLook, toLook)
 			expect(turn > WashGlide.MAX_TURN).to.equal(true)
@@ -165,7 +166,9 @@ return function()
 		it("steers to a shot framed again on the same spot", function()
 			-- the cat's own shot: a stud or two off, a few degrees round
 			local toLook = Vector3.new(0.12, -0.25, -1).Unit
-			expect(CalmCamera.steers(at, look, at + Vector3.new(0.8, 0.4, 1.2), toLook)).to.equal(true)
+			expect(CalmCamera.steers(at, look, at + Vector3.new(0.8, 0.4, 1.2), toLook)).to.equal(
+				true
+			)
 			expect(CalmCamera.steers(at, look, at, look)).to.equal(true)
 		end)
 
@@ -177,7 +180,9 @@ return function()
 		end)
 
 		it("is a short ease", function()
-			expect(CalmCamera.STEER_SECONDS >= 0.2 and CalmCamera.STEER_SECONDS <= 0.5).to.equal(true)
+			expect(CalmCamera.STEER_SECONDS >= 0.2 and CalmCamera.STEER_SECONDS <= 0.5).to.equal(
+				true
+			)
 		end)
 	end)
 
@@ -198,7 +203,9 @@ return function()
 		it(
 			"puts every claw in the middle third of the screen, clear of the bar and the controls",
 			function()
-				for _, wide in { Vector3.new(0, 3, 8), Vector3.new(6, 3, -6), Vector3.new(0, 3, -8) } do
+				for _, wide in
+					{ Vector3.new(0, 3, 8), Vector3.new(6, 3, -6), Vector3.new(0, 3, -8) }
+				do
 					for _, size in { PHONE, DESKTOP, TALL } do
 						-- also when the paw it is told about sits a little higher or lower than the claws' middle
 						for _, off in { 0, 0.2, -0.2 } do
@@ -233,12 +240,15 @@ return function()
 			expect((stand - mid).Magnitude).to.be.near((eye - mid).Magnitude, 1e-3)
 			expect(stand.Z > mid.Z).to.equal(true) -- still in front of the paws, outside the cat
 			expect(stand.X).to.be.near(eye.X, 1e-3)
-			expect(CalmCamera.PITCH > StepsFinishRules.PITCH and CalmCamera.PITCH <= 50).to.equal(true)
+			expect(CalmCamera.PITCH > StepsFinishRules.PITCH and CalmCamera.PITCH <= 50).to.equal(
+				true
+			)
 		end)
 
 		it("leaves a shot it cannot read as it is", function()
 			-- looking level or up, a paw above the camera, a camera far away
-			local level = CalmCamera.closeUp(Vector3.new(0, 1, 3), Vector3.new(0, 0, -1), Vector3.yAxis, 0.15)
+			local level =
+				CalmCamera.closeUp(Vector3.new(0, 1, 3), Vector3.new(0, 0, -1), Vector3.yAxis, 0.15)
 			expect(level).to.equal(nil)
 			local down = Vector3.new(0, -0.6, -0.8)
 			local top = Vector3.new(0, 0.8, -0.6)

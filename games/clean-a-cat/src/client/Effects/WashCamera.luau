@@ -83,8 +83,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
-local Effects = require(script.Parent)
 local CalmCamera = require(script.Parent:WaitForChild("CalmCamera"))
+local Effects = require(script.Parent)
 
 local WashCamera = {}
 

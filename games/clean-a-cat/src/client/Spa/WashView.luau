@@ -276,7 +276,11 @@ local function release(onDone: (() -> ())?)
 		local around = if swing then focus() else nil
 		-- (calmCamera) the way out takes as long as its own turn asks
 		local home = homeFrame
-		local swingTime = if swing and camera and around and home and calmOn()
+		local swingTime = if swing
+				and camera
+				and around
+				and home
+				and calmOn()
 			then swingSeconds(camera.CFrame, home, around, turn)
 			else WashGlide.secondsFor(turn)
 		local backTime = calmSeconds(turn)
