@@ -12,6 +12,8 @@
 --                                                 switch is off (the caller counts the old way)
 --   BrushParts.fill(cat) -> number?               (barsNeverStick) how full the brush bar is, the stroke under way
 --                                                 counted in; nil when that switch or this one is off
+--   BrushParts.lift(cat) -> boolean               (washTrim, with barsNeverStick) a swipe on `cat` ended: true when
+--                                                 what it brushed now makes a stroke ready
 --   BrushParts.stroke(cat)                        that stroke was counted: its part shines when it is done
 --   BrushParts.stop()                             the brush step is over or gone: nothing glimmers
 --   BrushParts.partOf(cat, instance) -> string?   the part of `cat` that `instance` belongs to
@@ -27,6 +29,7 @@ local BarsNeverStickRules = require(Shared:WaitForChild("BarsNeverStickRules"))
 local BrushPartsRules = require(Shared:WaitForChild("BrushPartsRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local StepsFinishRules = require(Shared:WaitForChild("StepsFinishRules"))
+local WashTrimRules = require(Shared:WaitForChild("WashTrimRules"))
 
 local BrushShine = require(script.Parent.Parent:WaitForChild("Effects"):WaitForChild("BrushShine"))
 
@@ -258,6 +261,24 @@ function BrushParts.brush(
 		reach
 	)
 	return now.ready ~= nil
+end
+
+-- (switch washTrim, issue 3192) A swipe on `cat` ended (the finger lifted or slid off him): a swipe of
+-- WashTrimRules.LIFT_SHARE of a stroke or more counts as the stroke. True when a stroke is ready; the caller counts
+-- it as it counts any other (BrushParts.brush with no travel, then BrushParts.stroke).
+function BrushParts.lift(cat: Model): boolean
+	local now = active
+	if
+		now == nil
+		or now.cat ~= cat
+		or not LiveFlags.isOn(BarsNeverStickRules.FLAG)
+		or not LiveFlags.isOn(WashTrimRules.FLAG)
+		or BrushPartsRules.finished(now.state)
+	then
+		return false
+	end
+	now.state.pool = WashTrimRules.liftPool(true, now.state.pool)
+	return now.state.pool >= 1
 end
 
 function BrushParts.stroke(cat: Model)

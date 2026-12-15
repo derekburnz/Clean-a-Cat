@@ -26,6 +26,11 @@
 --   LoopQuickRules.printSeconds(on, old) -> number         seconds the print ticks out
 --   LoopQuickRules.leave(on, printLeft, old) -> number     seconds from the photo paying to the cat leaving
 --   LoopQuickRules.cardWait(on, printLeft, old) -> number  seconds an asked-for card waits before it draws
+-- (switch washTrim, issue 3192) With that switch on too the card draws WashTrimRules.CARD_BEFORE before the print's
+-- end. The switch is read here, not passed in: the caller (UI/Recap) was another thread's to change (issue 3193).
+local LiveFlags = require(script.Parent:WaitForChild("LiveFlags"))
+local WashTrimRules = require(script.Parent:WaitForChild("WashTrimRules"))
+
 local LoopQuickRules = {}
 
 LoopQuickRules.FLAG = "loopQuick"
@@ -79,10 +84,9 @@ function LoopQuickRules.cardWait(on: boolean, printLeft: number, old: number): n
 	if not on then
 		return old
 	end
-	return math.min(
-		seconds(seconds(printLeft) - LoopQuickRules.CARD_BEFORE),
-		LoopQuickRules.CARD_WAIT_MAX
-	)
+	local before =
+		WashTrimRules.cardBefore(LiveFlags.isOn(WashTrimRules.FLAG), LoopQuickRules.CARD_BEFORE)
+	return math.min(seconds(seconds(printLeft) - before), LoopQuickRules.CARD_WAIT_MAX)
 end
 
 return table.freeze(LoopQuickRules)
