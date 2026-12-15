@@ -1057,6 +1057,13 @@ function Recap.show(recap: RecapRules.Recap, onClose: ((how: string?) -> ())?)
 			Recap.WALK_WAIT
 		)
 		else 0
+	-- (switch loopQuick, issue 3183) with washNoWait the card no longer waits for the walk-out: it draws as the photo's
+	-- print ends, while the cat walks out beside it (LoopQuickRules.cardWait)
+	if LiveFlags.isOn("loopQuick") and LiveFlags.isOn(WashWaitRules.FLAG) then
+		local LoopQuickRules = require(Shared:WaitForChild("LoopQuickRules")) :: any
+		local PhotoFx = require(script.Parent.Parent:WaitForChild("Effects"):WaitForChild("PhotoFx")) :: any
+		wait = LoopQuickRules.cardWait(true, PhotoFx.left(), wait)
+	end
 	if wait > 0 then
 		waiting = true
 		redraw()

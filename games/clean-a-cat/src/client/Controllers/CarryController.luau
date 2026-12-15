@@ -137,13 +137,20 @@ local askedPlace = false
 -- (switch autoTubDrop, issue 2384) the walk-up drop: `armed` while the cat in the arms may still be put in by walking
 -- up (true at each new carry, false once it asked, true again after a step back out: CarryRules.autoPlace);
 -- `liftedAt` is os.clock() of the last lift, so the arms close round the cat before it hops out again
-local auto = { armed = false, liftedAt = 0 }
 local AUTO_CHECK_SECONDS = 0.2
 local AUTO_SETTLE_SECONDS = 0.6
+-- (switch loopQuick, issue 3183) `settle`: seconds after the lift before the cat may hop out again; shorter for a cat
+-- a Next cat tap fetched (LoopQuickRules.settle)
+local auto = { armed = false, liftedAt = 0, settle = AUTO_SETTLE_SECONDS }
 -- (switch nextCatCarry, issue 3127) Next cat on a recap fetches the next cat: `at` is os.clock() of that tap (it lapses
 -- after CarryRules.FETCH_SECONDS, or once used), `taking` is true from the fetch's take ask until the cat is in the
 -- arms, when the walk back to the tub starts (Spa/AutoWalk; any move of the player's own ends it)
 local fetch = { at = -math.huge, taking = false }
+-- (switch loopQuick, issue 3183) the fetch's dead time, cut: Shared.LoopQuickRules, required where it is used (this
+-- file's top level is near Luau's 200 locals)
+local function loopQuick(): any
+	return require(Shared:WaitForChild("LoopQuickRules"))
+end
 local turn = 0 -- bumped on every change of where the cat is, so a stale walk or resend stops
 local counterPrompts: { [Model]: ProximityPrompt } = {} -- (switch counterLine) a prompt on each cat on the counter
 -- (switch takeSteady, issue 3143) `shown`: the counter cat whose Take pill shows (TakeSteadyRules.pick); `aim`: the
@@ -876,14 +883,12 @@ local function fetchFront()
 		if cat and LiveFlags.isOn(TakeSteadyRules.FLAG) then
 			steady.aim = cat -- (takeSteady) the fetched cat's pill stays while the walk passes the others
 		end
-		walking = true
-		AutoWalk.go(spot, STAND, function(): boolean
-			return turn == mine and where() == CarryRules.DOOR
-		end, function()
-			walking = false
-			if turn ~= mine or where() ~= CarryRules.DOOR then
+		local asked = false
+		local function take()
+			if asked then
 				return
 			end
+			asked = true
 			local place: number? = nil
 			if cat then
 				local still = cat:GetAttribute(CounterRules.PLACE_ATTRIBUTE)
@@ -895,10 +900,40 @@ local function fetchFront()
 			askTake(cat, place, function()
 				fetch.taking = false
 			end)
+		end
+		-- (switch loopQuick, issue 3183) the take is asked on the way, LoopQuickRules.TAKE_REACH from the seat, and the
+		-- walk goes on until the cat is in the arms (update then turns the player back to the tub)
+		local quick = LiveFlags.isOn(loopQuick().FLAG)
+		walking = true
+		AutoWalk.go(spot, STAND, function(): boolean
+			local going = turn == mine and where() == CarryRules.DOOR
+			if going and quick and not asked then
+				local character = player.Character
+				local root = if character then character:FindFirstChild("HumanoidRootPart") else nil
+				if
+					root
+					and root:IsA("BasePart")
+					and loopQuick().takeNow(true, (root :: BasePart).Position, spot)
+				then
+					take()
+				end
+			end
+			return going
+		end, function()
+			walking = false
+			if turn ~= mine or where() ~= CarryRules.DOOR then
+				return
+			end
+			take()
 		end, function()
 			walking = false
 			if steady.aim == cat then
 				steady.aim = nil
+			end
+			-- (loopQuick) the player took the walk over after the take was asked: the cat still comes to the arms,
+			-- and the walk back to the tub is theirs too
+			if asked and turn == mine and where() == CarryRules.DOOR then
+				fetch.taking = false
 			end
 		end)
 	end)
@@ -972,8 +1007,9 @@ end
 local leadToTub: () -> ()
 
 -- Lifts the copy into the player's arms from `from` (the carrier, or the tub after a refused place); `reach` bends
--- down for it first.
-local function lift(kind: string, from: CFrame?, reach: boolean)
+-- down for it first. (switch loopQuick, issue 3183) `quick`: a Next cat tap's fetch, which is already walking back to
+-- the tub: no bend, the arms fold round the cat on the way, and it may hop into the tub once they have.
+local function lift(kind: string, from: CFrame?, reach: boolean, quick: boolean?)
 	askedPlace = false
 	local character = player.Character
 	if character == nil then
@@ -1009,9 +1045,10 @@ local function lift(kind: string, from: CFrame?, reach: boolean)
 	local heldAs: Carry.Held = if model:GetAttribute(HELD_ATTRIBUTE) == CarryRules.LOAF
 		then "loaf"
 		else "sit"
-	held = Carry.hold(character, model, heldAs, reach)
+	held = Carry.hold(character, model, heldAs, reach and quick ~= true)
 	placing = false
 	auto.liftedAt = os.clock()
+	auto.settle = if quick then loopQuick().settle(true, AUTO_SETTLE_SECONDS) else AUTO_SETTLE_SECONDS
 	leadToTub()
 end
 
@@ -1050,20 +1087,35 @@ end
 
 -- (switch nextCatCarry) The fetched cat is in the arms: once the arms close round it, walk the player back to their
 -- own tub. autoTubDrop puts it in on the way; with it off, the walk's end does the same as the tub's "Put in tub".
-local function walkToTub()
+-- (switch loopQuick, issue 3183) `quick`: the walk starts now, while the arms fold, not AUTO_SETTLE_SECONDS later.
+local function walkToTub(quick: boolean?)
 	local mine = turn
-	task.delay(AUTO_SETTLE_SECONDS, function()
+	local function go()
 		if turn ~= mine or where() ~= CarryRules.ARMS or held == nil or placing then
 			return
 		end
 		AutoWalk.go(SpaLayout.tubSpot().Position, CarryRules.TUB_STAND, function(): boolean
 			return turn == mine and where() == CarryRules.ARMS and not placing
 		end, function()
-			if turn == mine and where() == CarryRules.ARMS then
-				putIn()
+			local function drop()
+				if turn == mine and where() == CarryRules.ARMS then
+					putIn()
+				end
+			end
+			-- (loopQuick) a tub right by the counter: the arms still close round the cat before it hops out
+			local early = auto.settle - (os.clock() - auto.liftedAt)
+			if quick and early > 0 then
+				task.delay(early, drop)
+			else
+				drop()
 			end
 		end)
-	end)
+	end
+	if quick then
+		go()
+	else
+		task.delay(AUTO_SETTLE_SECONDS, go)
+	end
 end
 
 -- (switch catBack) Offers "Put back" where the cat in the arms came from. Only after a first customer was served (the
@@ -1246,10 +1298,13 @@ local function update()
 				local from = takenFrom or liftStart()
 				takenFrom = nil
 				auto.armed = true -- (autoTubDrop) a new carry
-				lift(kind, from, true)
-				if fetch.taking then
-					fetch.taking = false
-					walkToTub() -- (switch nextCatCarry) the fetched cat goes on to the tub
+				local fetched = fetch.taking
+				fetch.taking = false
+				-- (switch loopQuick, issue 3183) a fetched cat is lifted and walked back with no wait
+				local quick = fetched and LiveFlags.isOn(loopQuick().FLAG)
+				lift(kind, from, true, quick)
+				if fetched then
+					walkToTub(quick) -- (switch nextCatCarry) the fetched cat goes on to the tub
 				end
 			end
 		end
@@ -1418,7 +1473,16 @@ function CarryController.Start()
 	task.spawn(function()
 		local promptService = game:GetService("ProximityPromptService")
 		while true do
-			task.wait(AUTO_CHECK_SECONDS)
+			-- (switch loopQuick, issue 3183) while the game walks the player the look is LoopQuickRules.CHECK_SECONDS
+			task.wait(
+				if AutoWalk.walking()
+					then loopQuick().check(
+						LiveFlags.isOn(loopQuick().FLAG),
+						true,
+						AUTO_CHECK_SECONDS
+					)
+					else AUTO_CHECK_SECONDS
+			)
 			if
 				not LiveFlags.isOn(CarryRules.AUTO_PLACE_FLAG)
 				and not LiveFlags.isOn(CarryRules.NO_PILL_FLAG)
@@ -1432,7 +1496,7 @@ function CarryController.Start()
 				placing
 				or held == nil
 				or where() ~= CarryRules.ARMS
-				or os.clock() - auto.liftedAt < AUTO_SETTLE_SECONDS
+				or os.clock() - auto.liftedAt < auto.settle
 				or pill == nil
 				or not pill.Enabled
 				or not promptService.Enabled
