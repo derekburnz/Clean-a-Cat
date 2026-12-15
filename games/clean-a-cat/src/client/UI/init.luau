@@ -136,6 +136,7 @@ local revealRecap: RBXScriptConnection? = nil -- shows the recap again when the 
 local openedListeners: { (name: string) -> () } = {}
 local toastToken = 0
 local washFocus = false -- UI.setWashFocus (issue 856)
+local recapOpened: (() -> ())? = nil -- (recapCalm, issue 3182) set by the toasts below; UI.showRecap runs it
 local refitScreen: (() -> ())? = nil -- Init's fitScreen, run again when washFocus changes
 local windowOpen = false -- any window shown (syncControls), for windowClear (issue 1038)
 -- (windowBack, issue 2733) one table to spare top level locals: the rules, each open child window's parent, the window
@@ -823,6 +824,10 @@ end
 function UI.setToolPoint(at: Vector2?, centre: Vector2?, head: Vector2?)
 	HeldTool.set(if at then HUD.toolIcon() else nil, at, centre, head)
 	ShowHow.touch(at, centre)
+	if at ~= nil then
+		-- (recapCalm, issue 3182) the "hold to clean" hand waits while the player keeps stroking
+		require(script:WaitForChild("HUD"):WaitForChild("PressHint")).stroked()
+	end
 end
 
 -- (pressHand, issue 2597) Where the pointer rests on the cat with the step's tool and nothing pressed
@@ -1920,6 +1925,10 @@ end
 
 function UI.showRecap(recap: RecapRules.Recap, onClose: ((how: string?) -> ())?)
 	Recap.show(recap, onClose)
+	local opened = recapOpened
+	if opened then
+		opened() -- (recapCalm) a reward popup already up waits for this card to close
+	end
 end
 
 function UI.onOpened(fn: (name: string) -> ())
@@ -2019,6 +2028,7 @@ local toastQueue: { Toast } = {}
 local toastShownAt = -math.huge
 local toastBusy = false
 local closePop: (() -> ())? = nil -- the big reward popup on screen (switch rewardPop, issue 1024)
+local popToast: Toast? = nil -- (recapCalm) the notice of the popup on screen, nil for a pet card (it stays)
 local washOffAt = -math.huge -- (popupHold, issue 2064) when the wash screen last closed: a calm moment follows
 
 local function showNextToast()
@@ -2069,9 +2079,11 @@ local function showNextToast()
 				return
 			end
 			popShown = true
+			popToast = if card then nil else nextToast
 			syncControls()
 			closePop = RewardPop.show(root :: GuiObject, words, picture, function()
 				popShown = false
+				popToast = nil
 				syncControls()
 				if token == toastToken then
 					closePop = nil
@@ -2098,6 +2110,31 @@ local function showNextToast()
 					close() -- its onClosed shows the next
 				end
 			end)
+		end
+		-- (recapCalm, issue 3182) the popup waits for the recap card to close: "Jade left you a crate! Tap to close"
+		-- sat over a special visitor's recap and took the tap meant for Next cat
+		local RecapCalmRules = require(Shared:WaitForChild("RecapCalmRules"))
+		if RecapCalmRules.popWaits(Recap.isOpen(), 0, LiveFlags.isOn(RecapCalmRules.FLAG)) then
+			local held = nextToast
+			task.spawn(function()
+				local waited = 0
+				while
+					token == toastToken
+					and RecapCalmRules.popWaits(
+						Recap.isOpen(),
+						waited,
+						LiveFlags.isOn(RecapCalmRules.FLAG)
+					)
+				do
+					waited += task.wait(0.1)
+				end
+				if token == toastToken then
+					-- its turn again, through the holds below (an ask's bubble, a pet roll)
+					table.insert(toastQueue, 1, held)
+					showNextToast()
+				end
+			end)
+			return
 		end
 		-- (popupHold, issue 2064) one pop-up at a time: the popup waits while an ask's bubble from Suds is up
 		local bubbleUp = LiveFlags.isOn(PopupHoldRules.FLAG) and SudsBubble.isShown()
@@ -2147,6 +2184,22 @@ local function showNextToast()
 			showNextToast()
 		end
 	end)
+end
+
+-- (recapCalm, issue 3182) The recap card opened under a reward popup that was already up: the popup goes back to the
+-- front of the line and waits there until the card closes (showNextToast). A pet card stays: it needs its tap.
+recapOpened = function()
+	local toast, close = popToast, closePop
+	if
+		toast == nil
+		or close == nil
+		or not LiveFlags.isOn(require(Shared:WaitForChild("RecapCalmRules")).FLAG)
+	then
+		return
+	end
+	popToast = nil
+	table.insert(toastQueue, 1, toast)
+	close() -- its onClosed shows the next notice: this one again, which now waits
 end
 
 -- `icon`: the cat a notice is about, whose portrait the card shows (switch toastCards, ToastCard).
