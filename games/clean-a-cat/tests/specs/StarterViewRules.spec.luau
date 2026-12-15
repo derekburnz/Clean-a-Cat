@@ -269,13 +269,16 @@ return function()
 	end)
 
 	describe("StarterViewRules.tiled (starterTile, issue 3207)", function()
-		it("makes the offer a quick menu button only on a short screen with the quick menu", function()
-			expect(StarterViewRules.tiled(true, true, true, false)).to.equal(true)
-			expect(StarterViewRules.tiled(false, true, true, false)).to.equal(false) -- switch off: as before
-			expect(StarterViewRules.tiled(true, false, true, false)).to.equal(false) -- a tablet keeps the side ad
-			expect(StarterViewRules.tiled(true, true, false, false)).to.equal(false) -- no quick menu to stand in
-			expect(StarterViewRules.tiled(true, true, true, true)).to.equal(false) -- the coin offer has the spot
-		end)
+		it(
+			"makes the offer a quick menu button only on a short screen with the quick menu",
+			function()
+				expect(StarterViewRules.tiled(true, true, true, false)).to.equal(true)
+				expect(StarterViewRules.tiled(false, true, true, false)).to.equal(false) -- switch off: as before
+				expect(StarterViewRules.tiled(true, false, true, false)).to.equal(false) -- a tablet keeps the side ad
+				expect(StarterViewRules.tiled(true, true, false, false)).to.equal(false) -- no quick menu to stand in
+				expect(StarterViewRules.tiled(true, true, true, true)).to.equal(false) -- the coin offer has the spot
+			end
+		)
 		it("goes four across only when the Starter button makes a seventh", function()
 			expect(StarterViewRules.across(3, 6, true)).to.equal(3)
 			expect(StarterViewRules.across(3, 7, true)).to.equal(4)

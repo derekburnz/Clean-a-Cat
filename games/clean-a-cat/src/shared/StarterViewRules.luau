@@ -337,7 +337,12 @@ StarterViewRules.TILE_ACROSS = 4 -- buttons a line on a short screen once the qu
 StarterViewRules.TILE_FULL = 6 -- a short screen's 3 by 2
 
 -- Whether the offer is a quick menu button and not the floating ad.
-function StarterViewRules.tiled(tileOn: boolean, short: boolean, quick: boolean, coinOffer: boolean): boolean
+function StarterViewRules.tiled(
+	tileOn: boolean,
+	short: boolean,
+	quick: boolean,
+	coinOffer: boolean
+): boolean
 	return tileOn and short and quick and not coinOffer
 end
 
