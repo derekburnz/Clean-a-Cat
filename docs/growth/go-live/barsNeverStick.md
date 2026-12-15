@@ -1,0 +1,1 @@
+- `barsNeverStick` After a dev wash of five cats at iPhone 14 size with steady strokes across the middle of the cat: every stroke moves the brush bar and it is full in the stroke count, and one long foam drag finishes without an extra drag. Live with the wash loop polish round 4 switches on Derek's word.
