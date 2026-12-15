@@ -46,7 +46,7 @@ Each Studio item reported as pass or fail with numbers and its capture; Studio c
 - **The app adds a little metadata to media,** so a file a few KB different may be the same file.
 - **Secret scan hits** can be the scan instructions themselves. Read the hit before acting.
 - **Long builds** (Marble 1 h, Gold 6 h) cannot be waited out in a test.
-- **New MCP tools load only in a new PC Claude session.** The `rbx-studio` MCP trial (to 2026-12-15): read-only calls only, never its sync push, script_edit, universe, datastore or product tools, never a key.
+- **New MCP tools load only in a new PC Claude session.**
 - No rsync in the cloud box; use `cp -r`.
 
 ## Files here

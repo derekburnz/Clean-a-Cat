@@ -26,9 +26,7 @@ Derek is moving to one fresh thread per issue (2026-12-08). This thread is closi
 ## State
 - Shared folder move done 2026-12-08: old role folders renamed to area folders (`gameplay/`, `design/`, `model/`, `motion-fx/`, `growth/`, `review-qa/`, `sync/`, `coordinator/`), file lists checked, `CLAUDE.md` already matches `library/coordinator/shared-folder-CLAUDE.md`.
 - PC session: one Remote Control session on DESKTOP-DFOGFG7, using the "Downloads" folder row from list_devices. Studio is closed. Nothing is running.
-- Trials (keep or remove due 2026-12-15, tracked in `library/areas/gameplay/tool-trials-1803.md`):
-  - DevForum MCP (game `.mcp.json`, PR 2033).
-  - `rbx-studio` Studio MCP on the PC (issue 1781, closed; smoke check passed).
+- Trials ended 2026-12-15 (issue 3133): the DevForum MCP and the `rbx-studio` Studio MCP were removed; see `library/areas/gameplay/tool-trials-1803.md`. Leftover PC files to delete are listed in `studio-pc.md`.
 - Store page video (1798): takes recorded on build 77bec4d, in `library/areas/motion-fx/page-video-takes-2026-12-08/` and the shared folder. Motion-FX is cutting them. Derek watches before any upload.
 - Growth funnel notes: `library/areas/growth/transcripts-2026-12-08/`.
 - Findings filed as launch-blockers: 2063 (dark tub cats), 2064 (pop-ups cover play), 2065 (1 or 2 star washes), 2069 (room tub keeps its old look).
