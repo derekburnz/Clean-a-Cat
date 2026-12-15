@@ -18,10 +18,12 @@
 -- counted so far and `total` the strokes the step takes. The count here follows those two: when they differ from
 -- what it has (the server put the step back, the switch came on part way) the plan is made again from them.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local BrushPartsRules = require(Shared:WaitForChild("BrushPartsRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+local StepsFinishRules = require(Shared:WaitForChild("StepsFinishRules"))
 
 local BrushShine = require(script.Parent.Parent:WaitForChild("Effects"):WaitForChild("BrushShine"))
 
@@ -35,6 +37,8 @@ type Active = {
 	state: BrushPartsRules.State,
 	parts: { [string]: { BasePart } }, -- the coat parts of each part of the cat
 	ready: string?, -- the part whose stroke is ready
+	reach: { [string]: boolean }, -- (stepsFinish) the parts the camera can reach, at the last look
+	reachAt: number, -- os.clock() of that look
 }
 
 local active: Active? = nil
@@ -100,6 +104,8 @@ local function sync(cat: Model, coat: Coat, strokes: number, total: number): Act
 		state = BrushPartsRules.new(names, total, strokes),
 		parts = parts,
 		ready = nil,
+		reach = {},
+		reachAt = -math.huge,
 	}
 	active = made
 	-- a cat taken out of the tub mid-brush is let go of, so the last cat is never kept alive from here
@@ -121,6 +127,43 @@ local function sync(cat: Model, coat: Coat, strokes: number, total: number): Act
 	return made
 end
 
+-- (stepsFinish) The parts of `cat` the camera can reach now: one of their coat parts is on the screen and a ray from
+-- the camera to its middle meets that part of the cat first. Looked at again every StepsFinishRules.REACH_EVERY.
+local LOOKS = 6 -- coat parts tried for each part of the cat, at most
+local function reachable(now: Active, cat: Model): { [string]: boolean }
+	local clock = os.clock()
+	if clock - now.reachAt < StepsFinishRules.REACH_EVERY then
+		return now.reach
+	end
+	now.reachAt = clock
+	local seen: { [string]: boolean } = {}
+	now.reach = seen
+	local camera = Workspace.CurrentCamera
+	if camera == nil then
+		return seen
+	end
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Include
+	params.FilterDescendantsInstances = { cat }
+	local from = camera.CFrame.Position
+	for name, list in now.parts do
+		for index, part in list do
+			if index > LOOKS then
+				break
+			end
+			local _, onScreen = camera:WorldToViewportPoint(part.Position)
+			if onScreen then
+				local result = Workspace:Raycast(from, (part.Position - from) * 1.02, params)
+				if result and BrushParts.partOf(cat, result.Instance) == name then
+					seen[name] = true
+					break
+				end
+			end
+		end
+	end
+	return seen
+end
+
 function BrushParts.begin(cat: Model, coat: Coat, strokes: number, total: number)
 	sync(cat, coat, strokes, total)
 end
@@ -138,7 +181,29 @@ function BrushParts.brush(
 	if now == nil then
 		return nil
 	end
-	now.ready = BrushPartsRules.brush(now.state, BrushParts.partOf(cat, hit), travel, strokeTravel)
+	local help: number? = nil
+	local reach: { [string]: boolean }? = nil
+	if LiveFlags.isOn(StepsFinishRules.FLAG) then
+		-- (stepsFinish, issue 3163) brushing on a part already done helps the parts left, faster when the camera
+		-- cannot reach any of them (the paws under the tub's rim, the tail behind the cat)
+		local seen = reachable(now, cat)
+		local any = false
+		for _, name in BrushPartsRules.left(now.state) do
+			if seen[name] then
+				any = true
+			end
+		end
+		help = StepsFinishRules.help(any)
+		reach = seen
+	end
+	now.ready = BrushPartsRules.brush(
+		now.state,
+		BrushParts.partOf(cat, hit),
+		travel,
+		strokeTravel,
+		help,
+		reach
+	)
 	return now.ready ~= nil
 end
 

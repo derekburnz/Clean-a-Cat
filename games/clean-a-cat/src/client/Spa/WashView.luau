@@ -131,6 +131,8 @@ end
 
 -- (switch clawSnip, issue 1262) a close-up on one paw (WashView.closeUp), or nil for the shot as framed
 local close: Vector3? = nil
+-- (stepsFinish, issue 3163) the close-up's own shot, framed by the caller on every paw still to do, or nil
+local closeShot: CFrame? = nil
 
 -- The shot now: as framed, or moved in on the paw the claw step works on.
 local function shotNow(): CFrame
@@ -138,6 +140,10 @@ local function shotNow(): CFrame
 	local target = close
 	if target == nil then
 		return shot
+	end
+	local own = closeShot
+	if own then
+		return own
 	end
 	local aim = ClawSnipRules.closeAim(target)
 	return CFrame.lookAt(ClawSnipRules.closeEye(aim, shot.Position), aim)
@@ -197,6 +203,7 @@ local function release(onDone: (() -> ())?)
 	local view = wash
 	wash = nil
 	close = nil
+	closeShot = nil
 	local cover = transition
 	if view and cover and glideOn() then
 		-- (washGlide) the spa comes back under the veil, then the camera glides back to the player as it falls; the
@@ -374,11 +381,14 @@ end
 -- The move eases (moveTo's glide) even when the wash screen's cover made the view's other moves cuts: Sync on #1319
 -- saw the close-up and the move to the next paw jump in one frame. Asking again for the shot it already holds does
 -- nothing, so a step that clears a close-up that is not there never restarts the camera's ease.
-function WashView.closeUp(target: Vector3?)
-	if target == close then
+-- (stepsFinish, issue 3163) With `shot`, the close-up stands there instead (Shared.StepsFinishRules.clawShot).
+function WashView.closeUp(target: Vector3?, shot: CFrame?)
+	local own = if target then shot else nil
+	if target == close and own == closeShot then
 		return
 	end
 	close = target
+	closeShot = own
 	local view = wash
 	if view then
 		view.moveTo(shotNow(), ClawSnipRules.GLIDE)
