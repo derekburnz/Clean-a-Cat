@@ -139,7 +139,9 @@ function WashGlide.veil(at: number, ready: () -> boolean, onCovered: () -> ())
 			return
 		end
 		called = true
-		local ok, problem = pcall(onCovered)
+		local ok, problem = pcall(function()
+			onCovered()
+		end)
 		if not ok then
 			warn("[WashGlide] onCovered failed: " .. tostring(problem))
 		end
