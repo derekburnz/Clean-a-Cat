@@ -93,11 +93,18 @@ export type Beat = {
 
 -- Seconds the card takes to come out, and how long it then hangs before dropping.
 local quicker = false -- (quickerPrint) read at each tap
+-- (switch loopQuick, issue 3183) read at each tap too: the same ticks over LoopQuickRules.PRINT_SECONDS (0.6 s), so
+-- the recap card can follow the photo in about 1.2 s with the print still seen
+local loopQuick = false
 function PhotoFx.tickSeconds(quick: boolean?): number
 	if not quick then
 		return PhotoFx.TICK_SECONDS
 	end
-	return PhotoFx.TICK_SECONDS * (if quicker then PhotoFx.QUICKER_SHARE else PhotoFx.QUICK_SHARE)
+	local share = if quicker then PhotoFx.QUICKER_SHARE else PhotoFx.QUICK_SHARE
+	local LoopQuickRules = require(
+		game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("LoopQuickRules")
+	) :: any
+	return LoopQuickRules.printSeconds(loopQuick, PhotoFx.TICK_SECONDS * share)
 end
 
 local function printTimes(slow: boolean?, tick: boolean?, quick: boolean?): (number, number)
@@ -194,6 +201,7 @@ local function play(source: Model, still: boolean, sameBack: () -> boolean)
 	local tick = LiveFlags.isOn(PhotoFx.TICK_FLAG) == true
 	local quick = LiveFlags.isOn(PhotoFx.QUICK_FLAG) == true
 	quicker = LiveFlags.isOn(PhotoFx.QUICKER_FLAG) == true
+	loopQuick = LiveFlags.isOn("loopQuick") == true
 	local done = PhotoFx.done(slow, tick, quick)
 	local tickOut = PhotoFx.tickSeconds(quick)
 	local cardSize = if tick then PhotoFx.TICK_CARD else PhotoFx.CARD

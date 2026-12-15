@@ -12,6 +12,8 @@
 --   PressHint.showing()                      whether the hand is on the screen now: the show-how finger waits then
 --   PressHint.moved()                        (washUiFixes) the step's bar moved: the hand waits for it to stand still
 --   PressHint.newStep()                      (washUiFixes) a new step: the bar has not moved yet
+--   PressHint.stroked()                      (recapCalm) a finger or the button is down on the wash: the hand waits
+--                                            until the strokes stop, whatever the bar does
 --
 -- On a mouse `at` follows the hover; on a phone it is where the finger lifted off the cat, and stays until the next
 -- touch. It only shows: it is not pressable and never takes a touch.
@@ -22,6 +24,7 @@ local RunService = game:GetService("RunService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local PressHintRules = require(Shared:WaitForChild("PressHintRules"))
+local RecapCalmRules = require(Shared:WaitForChild("RecapCalmRules"))
 local WashUiFixesRules = require(Shared:WaitForChild("WashUiFixesRules"))
 
 local Comfort = require(script.Parent.Parent:WaitForChild("Comfort"))
@@ -43,6 +46,7 @@ local windowOpen: (() -> boolean)? = nil
 local restAt: Vector2? = nil
 local restSince: number? = nil
 local movedAt: number? = nil -- (washUiFixes, issue 3166) when the step's bar last moved; nil before it moves
+local strokedAt: number? = nil -- (recapCalm, issue 3182) when the player last stroked the cat; nil before a stroke
 local shownFor = 0
 local shown = false
 
@@ -73,11 +77,16 @@ local function step(dt: number)
 	if
 		at == nil
 		or not LiveFlags.isOn(PressHint.FLAG)
-		or not WashUiFixesRules.handDue(
-			PressHintRules.due(restSince, now, false, covered),
-			movedAt,
+		or not RecapCalmRules.handDue(
+			WashUiFixesRules.handDue(
+				PressHintRules.due(restSince, now, false, covered),
+				movedAt,
+				now,
+				LiveFlags.isOn(WashUiFixesRules.FLAG)
+			),
+			strokedAt,
 			now,
-			LiveFlags.isOn(WashUiFixesRules.FLAG)
+			LiveFlags.isOn(RecapCalmRules.FLAG)
 		)
 	then
 		hide(p)
@@ -128,6 +137,13 @@ end
 
 function PressHint.newStep()
 	movedAt = nil
+	strokedAt = nil
+end
+
+-- (recapCalm, issue 3182) A finger or the mouse button is down on the wash. Through a Brush stall the bar stands
+-- still, so the hand flashed between strokes; it now waits RecapCalmRules.STROKING after the last stroke.
+function PressHint.stroked()
+	strokedAt = os.clock()
 end
 
 function PressHint.showing(): boolean
