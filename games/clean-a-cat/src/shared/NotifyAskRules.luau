@@ -121,7 +121,11 @@ end
 -- seen, so it comes once the server can send. Turning notifyReal off puts the ask back as before (the rollback).
 NotifyAskRules.REAL_FLAG = NotifyRules.REAL_FLAG
 
-function NotifyAskRules.offered(due: boolean, isOn: (flag: string) -> boolean, ready: unknown): boolean
+function NotifyAskRules.offered(
+	due: boolean,
+	isOn: (flag: string) -> boolean,
+	ready: unknown
+): boolean
 	if not due or not isOn(NotifyAskRules.REAL_FLAG) then
 		return due
 	end

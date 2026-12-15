@@ -141,12 +141,15 @@ return function()
 				end
 			end)
 
-			it("the event and daily news bubble is never offered: nothing sends those yet", function()
-				local isOn = flags({ REAL, NotifyAskRules.FLAG3 })
-				expect(NotifyAskRules.bubble(isOn)).to.equal(NotifyAskRules.BUBBLE3)
-				expect(NotifyAskRules.offered(true, isOn, true)).to.equal(false)
-				expect(NotifyAskRules.offered(true, isOn, nil)).to.equal(false)
-			end)
+			it(
+				"the event and daily news bubble is never offered: nothing sends those yet",
+				function()
+					local isOn = flags({ REAL, NotifyAskRules.FLAG3 })
+					expect(NotifyAskRules.bubble(isOn)).to.equal(NotifyAskRules.BUBBLE3)
+					expect(NotifyAskRules.offered(true, isOn, true)).to.equal(false)
+					expect(NotifyAskRules.offered(true, isOn, nil)).to.equal(false)
+				end
+			)
 		end)
 	end)
 end
