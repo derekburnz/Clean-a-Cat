@@ -276,7 +276,8 @@ local function fingerReach(scale: number, motion: string): Reach
 		elseif handOn then (if pictureOn then PICTURE_HAND else HAND) * scale * small
 		else DOT * scale
 	local ring = if fingerOn then RING * scale * 1.5 else side
-	local tool = if icon == nil or (motion ~= HOLD and (motion == "tap" or motion == "drag" or fingerOn))
+	local tool = if icon == nil
+			or (motion ~= HOLD and (motion == "tap" or motion == "drag" or fingerOn))
 		then 0
 		else (if pictureOn then PICTURE_TOOL else TOOL) * scale * small
 	local carry = handOn and tool > 0 and motion ~= HOLD and LiveFlags.isOn(CARRY_FLAG)
@@ -540,8 +541,8 @@ local function step(dt: number)
 		if motion ~= "drag" then
 			local areaMin, areaMax = ShowHowRules.area(catMin, catMax, safeMin, safeMax)
 			-- (kidWords) a hold reaches as far as a tap: it comes down from the same corner
-			local reach = if motion == HOLD then "tap" else motion
-			spot, size = ShowHowRules.fit(reach, spot :: Vector2, size, areaMin, areaMax)
+			local shape = if motion == HOLD then "tap" else motion
+			spot, size = ShowHowRules.fit(shape, spot :: Vector2, size, areaMin, areaMax)
 		end
 	end
 	local anchor = spot :: Vector2

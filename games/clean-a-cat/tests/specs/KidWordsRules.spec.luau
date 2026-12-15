@@ -3,8 +3,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local KidWordsRules = require(Shared:WaitForChild("KidWordsRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
-local WashMeter = require(Shared:WaitForChild("WashMeter"))
 local StepWords = require(Shared:WaitForChild("StepWords"))
+local WashMeter = require(Shared:WaitForChild("WashMeter"))
 
 local function words(text: string): number
 	local count = 0

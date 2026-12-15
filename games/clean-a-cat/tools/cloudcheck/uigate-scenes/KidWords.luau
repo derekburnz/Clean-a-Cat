@@ -30,7 +30,8 @@ local function seat(size)
 	local middle = SEAT + Vector3.new(0, size.Y / 2, 0)
 	local distance = WashScreenRules.frontDistance(size.Y, FOV)
 	local look = middle + Vector3.new(0, WashScreenRules.frontLookUp(distance, FOV), 0)
-	local from = WashScreenRules.frontFrom(look, Vector3.new(0, 0, -1), distance, middle.Y + size.Y * 0.3)
+	local from =
+		WashScreenRules.frontFrom(look, Vector3.new(0, 0, -1), distance, middle.Y + size.Y * 0.3)
 	camera().FieldOfView = FOV
 	camera().CFrame = CFrame.lookAt(from, look)
 	return { box = CFrame.new(middle), size = size }
@@ -146,13 +147,27 @@ return {
 					if shown == 0 then
 						table.insert(misses, entry[1] .. " cat: never shown")
 					elseif off > 0 then
-						table.insert(misses, string.format("%s cat: off the cat %d of %d frames", entry[1], off, shown))
+						table.insert(
+							misses,
+							string.format(
+								"%s cat: off the cat %d of %d frames",
+								entry[1],
+								off,
+								shown
+							)
+						)
 					elseif not bottle then
 						table.insert(misses, entry[1] .. " cat: no perfume bottle by the finger")
 					end
 				end
 				if #misses > 0 then
-					error("KidWordsPerfumeHint (" .. #misses .. " misses): " .. table.concat(misses, "; "), 0)
+					error(
+						"KidWordsPerfumeHint ("
+							.. #misses
+							.. " misses): "
+							.. table.concat(misses, "; "),
+						0
+					)
 				end
 			end,
 		},
