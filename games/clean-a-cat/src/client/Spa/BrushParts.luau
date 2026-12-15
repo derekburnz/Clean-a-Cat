@@ -6,10 +6,12 @@
 -- reports each one to the server as before.
 --
 --   BrushParts.begin(cat, coat, strokes, total)   the brush step is on: the parts still to do glimmer
---   BrushParts.brush(cat, coat, hit, travel, strokes, total, strokeTravel) -> boolean?
---                                                 the brush moved `travel` studs over `hit`: true when a stroke is
---                                                 ready, false when not yet, nil when the switch is off (the caller
---                                                 counts the old way)
+--   BrushParts.brush(cat, coat, hit, travel, strokes, total, strokeTravel, at) -> boolean?
+--                                                 the brush moved `travel` studs over `hit` (to the point `at`):
+--                                                 true when a stroke is ready, false when not yet, nil when the
+--                                                 switch is off (the caller counts the old way)
+--   BrushParts.fill(cat) -> number?               (barsNeverStick) how full the brush bar is, the stroke under way
+--                                                 counted in; nil when that switch or this one is off
 --   BrushParts.stroke(cat)                        that stroke was counted: its part shines when it is done
 --   BrushParts.stop()                             the brush step is over or gone: nothing glimmers
 --   BrushParts.partOf(cat, instance) -> string?   the part of `cat` that `instance` belongs to
@@ -21,6 +23,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local BarsNeverStickRules = require(Shared:WaitForChild("BarsNeverStickRules"))
 local BrushPartsRules = require(Shared:WaitForChild("BrushPartsRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local StepsFinishRules = require(Shared:WaitForChild("StepsFinishRules"))
@@ -164,6 +167,40 @@ local function reachable(now: Active, cat: Model): { [string]: boolean }
 	return seen
 end
 
+-- (barsNeverStick, issue 3179) This cat's parts, the one nearest `at` first: by the nearest coat part of each.
+local function nearest(now: Active, at: Vector3?): { string }?
+	if at == nil then
+		return nil
+	end
+	local dist: { [string]: number } = {}
+	local names: { string } = {}
+	for name, list in now.parts do
+		local best = math.huge
+		for _, part in list do
+			best = math.min(best, (part.Position - at).Magnitude)
+		end
+		dist[name] = best
+		table.insert(names, name)
+	end
+	table.sort(names, function(a: string, b: string): boolean
+		if dist[a] ~= dist[b] then
+			return dist[a] < dist[b]
+		end
+		return a < b
+	end)
+	return names
+end
+
+-- (barsNeverStick) How full the brush bar of `cat` is with the stroke under way counted in, or nil when the switch
+-- is off or no plan stands for this cat (the caller shows the counted strokes).
+function BrushParts.fill(cat: Model): number?
+	local now = active
+	if now == nil or now.cat ~= cat or not LiveFlags.isOn(BarsNeverStickRules.FLAG) then
+		return nil
+	end
+	return BarsNeverStickRules.brushFill(now.state)
+end
+
 function BrushParts.begin(cat: Model, coat: Coat, strokes: number, total: number)
 	sync(cat, coat, strokes, total)
 end
@@ -175,11 +212,27 @@ function BrushParts.brush(
 	travel: number,
 	strokes: number,
 	total: number,
-	strokeTravel: number
+	strokeTravel: number,
+	at: Vector3?
 ): boolean?
 	local now = sync(cat, coat, strokes, total)
 	if now == nil then
 		return nil
+	end
+	if LiveFlags.isOn(BarsNeverStickRules.FLAG) then
+		-- (barsNeverStick, issue 3179) every stroke's worth of brushing on the cat counts: for the part under the
+		-- brush, else the nearest part still to do
+		if not BarsNeverStickRules.brush(now.state, travel, strokeTravel) then
+			now.ready = nil
+			return false
+		end
+		local under = BrushParts.partOf(cat, hit)
+		local onLeft = under ~= nil
+			and now.state.strokes[under] ~= nil
+			and not BrushPartsRules.isDone(now.state, under)
+		now.ready =
+			BarsNeverStickRules.pick(now.state, under, if onLeft then nil else nearest(now, at))
+		return now.ready ~= nil
 	end
 	local help: number? = nil
 	local reach: { [string]: boolean }? = nil
@@ -215,7 +268,10 @@ function BrushParts.stroke(cat: Model)
 	end
 	now.ready = nil
 	local list: { BasePart }? = now.parts[name]
-	if BrushPartsRules.stroke(now.state, name) and list ~= nil then
+	local done = if LiveFlags.isOn(BarsNeverStickRules.FLAG)
+		then BarsNeverStickRules.stroke(now.state, name)
+		else BrushPartsRules.stroke(now.state, name)
+	if done and list ~= nil then
 		BrushShine.partDone(cat, list)
 	end
 	if BrushPartsRules.finished(now.state) then
