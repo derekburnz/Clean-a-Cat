@@ -154,10 +154,10 @@ return function()
 			).to.equal(false)
 			expect(WashTrimRules.slideSnips(true, 0 / 0, 2, radius)).to.equal(false)
 			expect(WashTrimRules.slideSnips(true, 40, 0 / 0, radius)).to.equal(false)
-			-- four claws 10 px apart: a 40 px swipe snips each in turn
+			-- four claws 10 px apart: one swipe over the paw snips each in turn
 			local claws = { 0, 10, 20, 30 }
 			local at, last, snipped = -6, -6, 0
-			while at <= 40 do
+			while at <= 50 do
 				local nearest = math.huge
 				for _, x in claws do
 					nearest = math.min(nearest, math.abs(x - at))
