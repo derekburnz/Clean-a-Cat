@@ -18,3 +18,4 @@ a file to take (`.github/workflows/upload-asset.yml`).
 - All four dirt levels were rendered again on 2026-11-26 after the tangle and fluff rework (#791); level 1 replaces the first upload and needs new ids.
 - Rendered again on 2026-11-26 with the round cheeks (#771, #784). The first upload (2026-11-24) had the cheek bars.
 - Render, don't edit by hand. Upload under the Creampuff Games group and check the picture loads in the dev game.
+- All 108 `_Dirty4` portraits were rendered again on 2026-12-15 with the caked level 4 coat (#3128, #3136): `ui_renders.py --only portrait_<cat>_dirty4,...` then `ui_compose.py`, the `_ink` finals. Dirty1 to Dirty3 unchanged. They need new ids.
