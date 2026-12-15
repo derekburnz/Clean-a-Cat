@@ -44,6 +44,7 @@ export type State = {
 	strokes: { [string]: number }, -- strokes counted on each part
 	travel: { [string]: number }, -- studs brushed on each part since its last stroke
 	wasted: number, -- studs brushed where nothing is left to do, since the last stroke
+	pool: number, -- (barsNeverStick, issue 3179) strokes' worth brushed anywhere on the cat and not yet counted
 }
 
 -- The part a direct child of the cat model named `name` belongs to: "CleanACat_Cat_Suds_Dirty_Sit_LegF2" is Paws.
@@ -74,6 +75,7 @@ function BrushPartsRules.new(parts: { string }, total: number, done: number?): S
 		strokes = {},
 		travel = {},
 		wasted = 0,
+		pool = 0,
 	}
 	for _, name in state.parts do
 		local share = math.min(per, given - state.count)
