@@ -233,6 +233,8 @@ type Visit = {
 	-- (recapBeforeAfter, issue 3093) how dirty the cat came in (1 to DirtRules.LEVELS), kept at the wash's start for the
 	-- recap's before picture; looks only, never sent or saved. nil with the switch off.
 	arrived: number?,
+	-- (recapDryWord, issue 3148) this cat sat on the Blow Dryer's stool; looks only, never sent or saved
+	dried: boolean?,
 }
 
 type Args = { n: number, [number]: any }
@@ -2920,6 +2922,7 @@ local function dryThenBows(v: Visit, cat: Cat)
 		end
 		cat.model:PivotTo((stool :: Attachment).WorldCFrame)
 		Moments.DryStart:Fire(cat.model, dryer)
+		v.dried = true -- (recapDryWord) the recap may say "dried"
 		local waits = require(Shared:WaitForChild("WashWaitRules")) -- (washNoWait, issue 3126) a 1 s sit
 		task.wait(waits.dry(LiveFlags.isOn(waits.FLAG), DRY_SECONDS))
 		-- Always stop the dry, even for a cat that is gone: the hum loops until DryStop.
@@ -3624,6 +3627,7 @@ local function onCatReady(
 	-- the dirt level (switch dirtLevels) trims only a customer's cat or a stray, never the kitten
 	startCat(v, asset, seat, rawId, if kind and not mascot then DirtRules.clean(rawDirt) else nil)
 	v.slow = rawSlow == true -- (starterSlow) the server's call for this cat
+	v.dried = nil -- (recapDryWord) set again only if this cat sits on the dryer
 	-- (recapBeforeAfter) the level he came in at: a cat with no level (dirtLevels off, the kitten) is as dirty as any
 	v.arrived = if LiveFlags.isOn("recapBeforeAfter")
 		then (DirtRules.clean(rawDirt) or DirtRules.LEVELS)
@@ -3786,6 +3790,9 @@ local function onPhotoPaid(rawId: unknown, _coins: unknown, _total: unknown, raw
 	local recap = RecapRules.clean(rawRecap)
 	if recap ~= nil and v.arrived ~= nil then
 		recap.arrived = v.arrived -- (recapBeforeAfter) the client's own note, never from the network
+	end
+	if recap ~= nil and LiveFlags.isOn(RecapRules.DRY_WORD_FLAG) then
+		recap.dried = v.dried == true -- (recapDryWord) the client's own note, never from the network
 	end
 	setStage(v, "done")
 	showCamera(v, false)
