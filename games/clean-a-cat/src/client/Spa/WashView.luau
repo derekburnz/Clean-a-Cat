@@ -22,6 +22,7 @@ local WashScreenRules =
 	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("WashScreenRules"))
 
 local Client = script.Parent.Parent
+local CalmCamera = require(Client:WaitForChild("Effects"):WaitForChild("CalmCamera"))
 local ControlHold = require(script.Parent:WaitForChild("ControlHold"))
 local WashCamera = require(Client:WaitForChild("Effects"):WaitForChild("WashCamera"))
 local WashGlide = require(Client:WaitForChild("Effects"):WaitForChild("WashGlide"))
@@ -57,6 +58,7 @@ local transition: Cover? = nil
 local entering = false -- a way in is waiting for its cover
 local gliding: WashCamera.Handle? = nil -- (washGlide) the way in's camera, easing before the room's swap
 local homeLook: Vector3? = nil -- (washGlide) where the player's camera looked when the view came up
+local homeFrame: CFrame? = nil -- (calmCamera) the player's camera when the view came up: where the way out ends
 
 local function glideOn(): boolean
 	return LiveFlags.isOn(WashGlide.FLAG)
@@ -66,6 +68,34 @@ end
 -- first wash of a session glides as the later ones do. Reduced Motion still cuts.
 local function swingOn(): boolean
 	return glideOn() and LiveFlags.isOn(WashGlide.ALL_FLAG) and WashCamera.glides()
+end
+
+-- (switch calmCamera, issue 3181) glides take as long as their turn asks, a shot framed again on the same spot is
+-- steered to instead of cut to, and the claw close-up stands a little higher with the claws in the middle of the
+-- screen (Effects/CalmCamera).
+local function calmOn(): boolean
+	return LiveFlags.isOn(CalmCamera.FLAG)
+end
+
+-- (calmCamera) Seconds for a glide that turns the view `turn` degrees; nil with the switch off (the glide's own).
+local function calmSeconds(turn: number): number?
+	return if calmOn() then CalmCamera.secondsFor(turn) else nil
+end
+
+-- (calmCamera) Seconds for a swing round `around` from `from` to `to`, whose ends' views are `turn` degrees apart:
+-- timed on how far the view turns along the swing itself. With the switch off, the swing's own (washGlideAll).
+local function swingSeconds(from: CFrame, to: CFrame, around: Vector3, turn: number): number
+	if not calmOn() then
+		return WashGlide.secondsFor(turn)
+	end
+	-- the swing's own aims (Effects/WashCamera's orbit): each end looks as far ahead as it stands from the cat
+	local fromAim = from.Position + from.LookVector * (from.Position - around).Magnitude
+	local toAim = to.Position + to.LookVector * (to.Position - around).Magnitude
+	local travel = CalmCamera.travel(function(k: number): Vector3
+		return WashCamera.orbitAim(fromAim, toAim, k)
+			- WashCamera.orbitPoint(from.Position, to.Position, around, k)
+	end)
+	return CalmCamera.secondsFor(math.max(travel, turn))
 end
 
 -- The height of `cat`'s eyes: the middle of the parts in his Eye1 and Eye2 Models (Model-Agent's names), or nil.
@@ -149,6 +179,14 @@ local function shotNow(): CFrame
 	end
 	local own = closeShot
 	if own then
+		if calmOn() then
+			-- (calmCamera) from a little higher, the claws in the middle of the screen
+			local eye, look =
+				CalmCamera.closeUp(own.Position, own.LookVector, own.UpVector, target.Y)
+			if eye and look then
+				return CFrame.lookAt(eye, look)
+			end
+		end
 		return own
 	end
 	local aim = ClawSnipRules.closeAim(target)
@@ -236,6 +274,16 @@ local function release(onDone: (() -> ())?)
 		-- (washGlideAll) a big turn swings back round the cat instead
 		local swing = cut and camera ~= nil and look ~= nil and swingOn()
 		local around = if swing then focus() else nil
+		-- (calmCamera) the way out takes as long as its own turn asks
+		local home = homeFrame
+		local swingTime = if swing
+				and camera
+				and around
+				and home
+				and calmOn()
+			then swingSeconds(camera.CFrame, home, around, turn)
+			else WashGlide.secondsFor(turn)
+		local backTime = calmSeconds(turn)
 		cover(function()
 			hideCharacter(false)
 			changed()
@@ -248,12 +296,12 @@ local function release(onDone: (() -> ())?)
 				end
 			end
 			if swing then
-				view.exit(back, around, WashGlide.secondsFor(turn))
+				view.exit(back, around, swingTime)
 			elseif cut then
 				view.destroy()
 				task.defer(back)
 			else
-				view.exit(back)
+				view.exit(back, nil, backTime)
 			end
 		end, WashGlide.VEIL_IN)
 		return
@@ -296,6 +344,7 @@ local function glideIn(): number
 	local from = camera.CFrame
 	local shot = shotNow()
 	homeLook = from.LookVector
+	homeFrame = from
 	local old = gliding
 	gliding = nil
 	if old then
@@ -307,7 +356,7 @@ local function glideIn(): number
 		-- (washGlideAll) swings round the cat at the glide's turning speed; the veil is full once the swing is
 		-- inside the room's walls for good
 		local around = focus()
-		local seconds = WashGlide.secondsFor(turn)
+		local seconds = swingSeconds(from, shot, around, turn)
 		gliding = WashCamera.enter(shot, nil, true, seconds, around)
 		return WashGlide.swapAt(
 			WashGlide.firstInsideAlong(function(k: number): Vector3
@@ -319,9 +368,12 @@ local function glideIn(): number
 	if not WashCamera.glides() or turn > WashGlide.MAX_TURN then
 		return WashGlide.VEIL_IN
 	end
-	gliding = WashCamera.enter(shot, nil, true, WashGlide.SECONDS)
+	-- (calmCamera) a bigger turn takes longer; the veil is timed on the same length
+	local seconds = calmSeconds(turn) or WashGlide.SECONDS
+	gliding = WashCamera.enter(shot, nil, true, seconds)
 	return WashGlide.swapAt(
-		WashGlide.firstInside(from.Position, shot.Position, room.Position, room.LookVector)
+		WashGlide.firstInside(from.Position, shot.Position, room.Position, room.LookVector),
+		seconds
 	)
 end
 
@@ -399,10 +451,24 @@ end
 -- f01718c: with the view dropped, the Pawdicure's paws were 10 px behind the avatar). An open view eases over.
 -- `cat` is the cat on that spot: with the wash scene (switch washScene) the shot fits his own size, so a station's
 -- seat height never pushes him up under the step dots (Motion-FX, #416).
+-- (switch calmCamera, issue 3181) Framed again on the spot it is on (the cat has sat down in the tub the glide was
+-- already heading for), the camera is steered to the new shot, the glide on its way in too, instead of cut there.
 function WashView.frame(where: CFrame?, cat: Model?)
+	local was = spot or SpaLayout.tubSpot()
+	local now = where or SpaLayout.tubSpot()
 	spot = where
 	framed = cat
 	local view = wash
+	local calm = calmOn() and (was.Position - now.Position).Magnitude < 0.5
+	if calm then
+		local moving = view or gliding
+		if moving and moving.steer(shotNow(), CalmCamera.STEER_SECONDS) then
+			if view then
+				changed()
+			end
+			return
+		end
+	end
 	if view then
 		view.moveTo(shotNow())
 		changed()

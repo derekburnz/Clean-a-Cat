@@ -1,0 +1,1 @@
+- Calm wash camera (calmCamera, issue 3181): numbers and maths in `client/Effects/CalmCamera.luau` (`secondsFor`, `travel`, `steers`, `closeUp`); `client/Spa/WashView.luau` (`glideIn`, `release`, `swingSeconds`, `frame`, `shotNow`), `client/Effects/WashCamera.luau` (`handle.steer`); spec `tests/specs/CalmCamera.spec.luau`.
