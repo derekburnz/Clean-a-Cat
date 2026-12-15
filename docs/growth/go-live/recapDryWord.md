@@ -1,0 +1,1 @@
+- `recapDryWord` (issue 3148): needs nothing (client only, no remote or save field). The recap says "Washed" with no Blow Dryer sit and "Washed and dried" after one, and shows names with spaces ("Lilac Cloud"). Live once Derek has seen a recap on dev with and without the dryer.
