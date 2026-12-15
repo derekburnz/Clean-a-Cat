@@ -793,6 +793,18 @@ function ShowHow.taskDone(id: string)
 end
 
 function ShowHow.touch(at: Vector2?, centre: Vector2?)
+	if touching and at == nil then
+		-- (popsWait, issue 3193) a finger lifts: the hint's wait starts again. A finger held still for the wait and
+		-- then lifted showed the hint 0.12 s after the stroke.
+		local PopsWaitRules = require(Shared:WaitForChild("PopsWaitRules"))
+		since = PopsWaitRules.hintSince(
+			since,
+			true,
+			false,
+			os.clock(),
+			LiveFlags.isOn(PopsWaitRules.FLAG)
+		)
+	end
 	touching = at ~= nil
 	if centre then
 		catCentre = centre

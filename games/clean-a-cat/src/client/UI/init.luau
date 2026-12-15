@@ -2036,11 +2036,87 @@ local TOAST_SHORT = 2.5
 local TOAST_QUEUE = 4
 type Toast = { text: string, kind: ("info" | "warning")?, icon: string? }
 local toastQueue: { Toast } = {}
+-- (popsWait, issue 3193) The reward popups that wait for the player to stand free (PopsWaitRules): `held` in the order
+-- they came, `since` when the free time began, `washOff` when the wash screen last closed, `look` the carry's part of
+-- the look (UI.setPopLook: tub, arms, fetch, walk), `watching` while the loop below runs. All unused with the switch
+-- off.
+local pops = {
+	held = {} :: { Toast },
+	since = nil :: number?,
+	washOff = nil :: number?,
+	look = nil :: (() -> (boolean, boolean, boolean, boolean))?,
+	watching = false,
+}
 local toastShownAt = -math.huge
 local toastBusy = false
 local closePop: (() -> ())? = nil -- the big reward popup on screen (switch rewardPop, issue 1024)
 local popToast: Toast? = nil -- (recapCalm) the notice of the popup on screen, nil for a pet card (it stays)
 local washOffAt = -math.huge -- (popupHold, issue 2064) when the wash screen last closed: a calm moment follows
+
+-- (popsWait) Whether a reward popup waits now: the wash loop is under way and no window is open.
+local function popHolds(): boolean
+	local PopsWaitRules = require(Shared:WaitForChild("PopsWaitRules"))
+	if not LiveFlags.isOn(PopsWaitRules.FLAG) then
+		return false
+	end
+	local window = false
+	for _, frame in windows do
+		if frame.Visible then
+			window = true
+			break
+		end
+	end
+	local tub, arms, fetch, walk = false, false, false, false
+	local look = pops.look
+	if look then
+		tub, arms, fetch, walk = look()
+	end
+	return PopsWaitRules.holds({
+		window = window,
+		recap = Recap.isOpen(),
+		wash = washFocus or PopsWaitRules.afterWash(pops.washOff, os.clock()),
+		tub = tub,
+		arms = arms,
+		fetch = fetch,
+		walk = walk,
+	}, true)
+end
+
+-- (popsWait) Puts a reward popup's notice aside until the player stands free, when `show` (showNextToast) takes the
+-- line up again. The loop runs only while one waits.
+local function holdPop(toast: Toast, show: () -> ())
+	local PopsWaitRules = require(Shared:WaitForChild("PopsWaitRules"))
+	table.insert(pops.held, toast)
+	while #pops.held > PopsWaitRules.MOST do
+		table.remove(pops.held, 1)
+	end
+	if pops.watching then
+		return
+	end
+	pops.watching = true
+	pops.since = nil
+	task.spawn(function()
+		while #pops.held > 0 do
+			task.wait(0.1)
+			local now = os.clock()
+			-- the switch turned off lets them go at once
+			local on = LiveFlags.isOn(PopsWaitRules.FLAG)
+			pops.since = PopsWaitRules.track(pops.since, on and popHolds(), now)
+			if not on or PopsWaitRules.ready(pops.since, now) then
+				-- their turn: to the front of the line in the order they came
+				for i = #pops.held, 1, -1 do
+					table.insert(toastQueue, 1, pops.held[i])
+				end
+				table.clear(pops.held)
+				if not toastBusy and not washFocus then
+					show()
+				end
+			end
+		end
+		pops.watching = false
+		pops.since = nil
+	end)
+end
 
 local function showNextToast()
 	local label = toastLabel
@@ -2085,6 +2161,13 @@ local function showNextToast()
 		local card = if LiveFlags.isOn(RevealRules.FLAG)
 			then RevealRules.cardOf(nextToast.text, CrateRules.rarityOf)
 			else nil
+		-- (popsWait, issue 3193) the popup waits out the recap, the Next cat walk and the wash: it flashed during
+		-- the walk and the wash's start closed it. The notices behind it go on. The pet card keeps its own rules.
+		if card == nil and popHolds() then
+			holdPop(nextToast, showNextToast)
+			showNextToast()
+			return
+		end
 		local function popUp()
 			if token ~= toastToken then
 				return
@@ -2104,6 +2187,11 @@ local function showNextToast()
 			toastShownAt = os.clock()
 			if card then
 				return -- the card stays until "Nice!" or a tap; notices behind it wait
+			end
+			-- (popsWait, issue 3193) it says "Tap to close", so it stays until it is tapped
+			local PopsWaitRules = require(Shared:WaitForChild("PopsWaitRules"))
+			if PopsWaitRules.stays(LiveFlags.isOn(PopsWaitRules.FLAG)) then
+				return
 			end
 			-- (rewardBurst) the lively pop is quick: it holds a short while, shorter when more wait
 			local hold = if burst then BurstRules.HOLD else RewardPop.SECONDS
@@ -2204,7 +2292,11 @@ recapOpened = function()
 	if
 		toast == nil
 		or close == nil
-		or not LiveFlags.isOn(require(Shared:WaitForChild("RecapCalmRules")).FLAG)
+		or not (
+			LiveFlags.isOn(require(Shared:WaitForChild("RecapCalmRules")).FLAG)
+			-- (popsWait, issue 3193) the same: it goes back and waits for the player to stand free
+			or LiveFlags.isOn(require(Shared:WaitForChild("PopsWaitRules")).FLAG)
+		)
 	then
 		return
 	end
@@ -2235,6 +2327,17 @@ function UI.popShown(): boolean
 	return popShown
 end
 
+-- (popsWait, issue 3193) The carry's part of what keeps a reward popup waiting (AskController): a cat in the tub, a
+-- cat in the arms, a Next cat fetch under way, the Next cat walk moving the player.
+function UI.setPopLook(look: () -> (boolean, boolean, boolean, boolean))
+	pops.look = look
+end
+
+-- (popsWait) How many reward popups wait for the player to stand free.
+function UI.popsHeld(): number
+	return #pops.held
+end
+
 -- Closes the big reward popup or the pet card (switch petCard, issue 1748) if one shows; the next notice follows.
 function UI.closePop()
 	local close = closePop
@@ -2251,6 +2354,9 @@ function UI.setWashFocus(on: boolean)
 		return
 	end
 	washFocus = on
+	if not on then
+		pops.washOff = os.clock() -- (popsWait) the photo and the recap follow: still the wash for a moment
+	end
 	HUD.setFocus(on)
 	Waiting.setFocus(on)
 	-- (popupHold, issue 2064) after a wash, Suds's bubble and the notices wait a calm moment before they come back
@@ -2271,8 +2377,14 @@ function UI.setWashFocus(on: boolean)
 		end
 		local close = closePop
 		closePop = nil
+		-- (popsWait, issue 3193) a reward popup the wash takes down comes back once the player stands free
+		local lost = popToast
+		popToast = nil
 		if close then
 			close() -- the reward popup goes too; its onClosed sees the new token and shows nothing
+			if lost and LiveFlags.isOn(require(Shared:WaitForChild("PopsWaitRules")).FLAG) then
+				holdPop(lost, showNextToast)
+			end
 		end
 	elseif calm then
 		washOffAt = os.clock()

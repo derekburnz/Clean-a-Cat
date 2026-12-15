@@ -125,7 +125,7 @@ return {
 					error("recapCalm: the crate popup is up over the recap card")
 				end
 				h.UI.closeAll() -- the card closes: now the popup shows
-				h.UIShim.advance(0.5)
+				h.UIShim.advance(2) -- (popsWait, on in dev's state) once the player has stood free a moment
 				if not h.UI.popShown() then
 					error("recapCalm: the crate popup never showed after the recap closed")
 				end
