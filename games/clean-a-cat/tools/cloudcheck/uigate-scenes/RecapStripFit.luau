@@ -5,6 +5,16 @@
 -- scene fails (a script error, which the gate counts) when any piece of the strip leaves the screen.
 local h = ...
 
+-- each switch as it was before these scenes set it, put back in close (uigate.mjs also does this since issue 2855;
+-- kept here too so the file stands on its own, as TabRowStill does)
+local before = {}
+local function set(name, on)
+	if before[name] == nil then
+		before[name] = game:GetService("ReplicatedStorage"):GetAttribute("LiveFlag_" .. name) == true
+	end
+	h.flag(name, on)
+end
+
 local function strip()
 	local gui = game:GetService("Players").LocalPlayer:FindFirstChildOfClass("PlayerGui")
 	for _, piece in gui:GetDescendants() do
@@ -26,30 +36,20 @@ local function fits()
 	local left = holder.AbsolutePosition.X
 	local right = left + holder.AbsoluteSize.X
 	if left < -0.5 or right > width + 0.5 then
-		error(
-			string.format(
-				"recapStripFit: the strip spans x %.1f to %.1f on a %.0f px screen",
-				left,
-				right,
-				width
-			)
-		)
+		error(string.format("recapStripFit: the strip spans x %.1f to %.1f on a %.0f px screen", left, right, width))
 	end
 	local nextCat = holder:FindFirstChild("NextCat")
 	if nextCat.AbsoluteSize.Y < 44 - 0.5 then
 		error(
-			string.format(
-				"recapStripFit: Next cat is %.1f px tall, under the 44 px tap size",
-				nextCat.AbsoluteSize.Y
-			)
+			string.format("recapStripFit: Next cat is %.1f px tall, under the 44 px tap size", nextCat.AbsoluteSize.Y)
 		)
 	end
 end
 
 local function show(coins)
-	h.flag("starSplit", true)
-	h.flag("recapCard", true)
-	h.flag("recapSide", false)
+	set("starSplit", true)
+	set("recapCard", true)
+	set("recapSide", false)
 	h.hud(true)
 	h.UI.setCoins(999999)
 	h.UI.showRecap({
@@ -77,11 +77,17 @@ return {
 		{
 			"RecapStripFitWide",
 			function()
-				h.flag("recapBeforeAfter", true)
-				h.flag("textSizeFit", true)
+				set("recapBeforeAfter", true)
+				set("textSizeFit", true)
 				show(48000)
 				fits()
 			end,
 		},
 	},
+	close = function()
+		for name, was in before do
+			h.flag(name, was)
+		end
+		table.clear(before)
+	end,
 }
