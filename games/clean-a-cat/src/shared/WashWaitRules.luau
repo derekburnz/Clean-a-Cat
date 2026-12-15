@@ -11,6 +11,8 @@
 --   WashWaitRules.leave(on, old, printLeft) -> number      seconds from the photo paying to the cat leaving
 --   WashWaitRules.toRecap(on, nextCat, leave) -> number    seconds from the cat leaving to the recap card
 --   WashWaitRules.walkWait(on, walkLeft, old) -> number    seconds the card waits for the walk-out
+--   WashWaitRules.snap() -> number                         seconds from the camera showing to its own snap; (switch
+--                                                           washTrim, issue 3192) shorter with that switch, read here
 --   WashWaitRules.shakeLock(on, old) -> number             (switch shakeQuick, issue 3150) seconds a full bar's shake
 --                                                           holds input before the next step starts; the shake plays on
 -- (switch loopQuick, issue 3183) With that switch on too, the cat starts leaving before the print's end
@@ -18,6 +20,7 @@
 -- another thread's to change when it was added (issue 3179).
 local LiveFlags = require(script.Parent:WaitForChild("LiveFlags"))
 local LoopQuickRules = require(script.Parent:WaitForChild("LoopQuickRules"))
+local WashTrimRules = require(script.Parent:WaitForChild("WashTrimRules"))
 
 local WashWaitRules = {}
 
@@ -43,6 +46,10 @@ function WashWaitRules.leave(on: boolean, old: number, printLeft: number): numbe
 	end
 	local leave = math.min(seconds(printLeft), old)
 	return LoopQuickRules.leave(LiveFlags.isOn(LoopQuickRules.FLAG), printLeft, leave)
+end
+
+function WashWaitRules.snap(): number
+	return WashTrimRules.snap(LiveFlags.isOn(WashTrimRules.FLAG), WashWaitRules.SNAP_SECONDS)
 end
 
 function WashWaitRules.toRecap(on: boolean, nextCat: number, leave: number): number
