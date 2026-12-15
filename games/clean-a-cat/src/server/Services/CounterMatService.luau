@@ -142,7 +142,8 @@ end
 function CounterMatService.Init(_services: { [string]: any }) end
 
 function CounterMatService.Start()
-	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. CounterRules.EMPTY_MAT_FLAG)
+	ReplicatedStorage
+		:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. CounterRules.EMPTY_MAT_FLAG)
 		:Connect(function()
 			if on() then
 				loop()
