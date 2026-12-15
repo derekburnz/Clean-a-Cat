@@ -216,4 +216,33 @@ function CounterRules.pieceShown(place: number, places: number?): boolean
 	return place <= places
 end
 
+-- (switch emptyMatHide, issue 3131) Derek, 2026-12-13, on the page video: "there's a beige, looks like a spot for cat
+-- that's not in use. I think we can just remove that." A place's cream mat ("_CounterMat<i>") shows only while a cat
+-- sits at that place: CounterMatService sets the mat part's Transparency to 1 while its place is empty and back to
+-- the part's own (kept in MAT_OWN_ATTRIBUTE) when a customer sets their cat down. The counterCards tint (colour) and
+-- the counterGrow removal (parent) are left alone.
+CounterRules.EMPTY_MAT_FLAG = "emptyMatHide"
+CounterRules.MAT_OWN_ATTRIBUTE = "EmptyMatOwnTransparency"
+
+-- The place a mat part called `name` lies at, or nil for any piece that is not a place's mat.
+function CounterRules.matPlace(name: string): number?
+	if string.match(name, "_CounterMat%d+$") == nil then
+		return nil
+	end
+	return CounterRules.pieceOf(name)
+end
+
+-- The place a counter cat with PLACE_ATTRIBUTE `place` and SET_ATTRIBUTE `setAt` sits at by `now`, or nil while it has
+-- no place (packed, taken) or its customer has not set it down yet. A cat with no set-down time (counterCrate off,
+-- or drawn at its place) sits from the start.
+function CounterRules.seatedPlace(place: unknown, setAt: unknown, now: number): number?
+	if type(place) ~= "number" or place < 1 or place % 1 ~= 0 then
+		return nil
+	end
+	if type(setAt) == "number" and now < setAt then
+		return nil
+	end
+	return place
+end
+
 return table.freeze(CounterRules)

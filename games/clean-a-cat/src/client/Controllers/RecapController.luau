@@ -4,6 +4,8 @@
 -- taps Next cat (or the X) and only then does the next customer's cat come. It fires no remotes itself; closing
 -- the card runs ScrubController's nextCat, which asks the server. Suds's help bubbles that are due show first, with
 -- the tub still empty (BubbleController.afterRecap, switch sudsBubble), and the next cat comes once they go. Closing
+-- With nextCatCarry on (issue 3127) closing a customer's card also walks the player to the next cat, takes it and
+-- walks them back to their tub (CarryController.fetchNext); a move of their own hands control back. Closing
 -- Suds's naming card also takes the opening's close-up wash view back to the player (OpeningController.leaveWash).
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -31,16 +33,23 @@ RecapController.closed = Signal.new() :: Signal.Signal<>
 local scrub: any = nil
 local bubbles: any = nil
 local opening: any = nil
+local carry: any = nil
 
 function RecapController.Init(controllers: { [string]: any })
 	scrub = controllers.ScrubController
 	bubbles = controllers.BubbleController
 	opening = controllers.OpeningController
+	carry = controllers.CarryController
 end
 
 local function show(recap: any, nextCat: () -> ())
 	UI.showRecap(recap, function()
 		RecapController.closed:Fire()
+		-- (switch nextCatCarry, issue 3127) Next cat on a customer's recap also fetches the next cat to the tub
+		-- (CarryController); CarryController checks the switch. Not on Suds's naming card.
+		if carry and not recap.mascot then
+			carry.fetchNext()
+		end
 		local function onward()
 			if bubbles then
 				bubbles.afterRecap(nextCat)
