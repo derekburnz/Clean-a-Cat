@@ -694,7 +694,8 @@ end
 
 -- (switch nextCatCarry) Whether a Next cat tap still asks for the next cat to be fetched.
 local function fetching(): boolean
-	return LiveFlags.isOn(CarryRules.NEXT_FLAG) and os.clock() - fetch.at <= CarryRules.FETCH_SECONDS
+	return LiveFlags.isOn(CarryRules.NEXT_FLAG)
+		and os.clock() - fetch.at <= CarryRules.FETCH_SECONDS
 end
 
 -- (switch nextCatCarry) The cat waits at the door after a Next cat tap: walk the player up to the front waiting cat
