@@ -22,9 +22,14 @@
 -- API
 --   GrimeCoat.start()                                   watches Workspace (with the switch on)
 --   GrimeCoat.levelFrom(attribute, mudLeft, mudAt) -> number   pure: the dirt level to show (0 to 4)
---   GrimeCoat.amount(level, height, jitter) -> number  pure: how far a part goes toward the mud colour
---   GrimeCoat.target(dry) -> (Color3, number)           pure: the mud colour for fur `dry`, and its strength
---   GrimeCoat.mix(dry, amount) -> Color3                pure: `dry` with `amount` (0 to 1) of its grime
+--   GrimeCoat.filthy(level, on) -> boolean              pure: whether `level` wears the heavy film (switch `on`)
+--   GrimeCoat.amount(level, height, jitter, filthy?) -> number  pure: how far a part goes toward the mud colour
+--   GrimeCoat.target(dry, filthy?) -> (Color3, number)  pure: the mud colour for fur `dry`, and its strength
+--   GrimeCoat.mix(dry, amount, filthy?) -> Color3       pure: `dry` with `amount` (0 to 1) of its grime
+--
+-- (switch filthyFilm, issue 3129; Derek 2026-12-15: "also make it look dirtier") a filthy cat (dirt level 4) wears a
+-- much heavier film than level 3: it goes FILTHY of the way at the paws (cap FILTHY_MOST) toward darker, wetter mud
+-- swatches, and dark coats take a stronger dust. Levels 1 to 3 are unchanged, and the film still fades with the mud.
 --   GrimeCoat.helperShare(progress) -> number           pure: the share of the film left at a helper's progress
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
@@ -39,6 +44,7 @@ local BrushShine = require(script.Parent:WaitForChild("BrushShine"))
 local GrimeCoat = {}
 
 GrimeCoat.FLAG = "grimeCoat"
+GrimeCoat.FILTHY_FLAG = "filthyFilm"
 GrimeCoat.DIRTY_ATTRIBUTE = "Dirty" -- on the root of every dirty cat model
 GrimeCoat.PROGRESS_ATTRIBUTE = "WorkerProgress" -- 0 to 1 on a helper's cat (WorkerRules.PROGRESS_ATTRIBUTE)
 
@@ -57,6 +63,12 @@ GrimeCoat.DUST = Color3.fromHex("A39683")
 GrimeCoat.PALE = 0.72 -- fur lighter than this takes the drab
 GrimeCoat.DARK = 0.28 -- fur darker than this takes the dust
 GrimeCoat.DARK_STRENGTH = 0.6
+-- (filthyFilm) the heavy film on a level 4 cat: further, darker and with a stronger dust on dark coats
+GrimeCoat.FILTHY = 0.75
+GrimeCoat.FILTHY_MOST = 0.85
+GrimeCoat.FILTHY_MUD = Color3.fromHex("3F2E20")
+GrimeCoat.FILTHY_DRAB = Color3.fromHex("54493A")
+GrimeCoat.FILTHY_DARK_STRENGTH = 0.85
 GrimeCoat.SKIP_DARK = 0.12 -- parts darker than this (pupils, noses) keep their colour
 
 GrimeCoat.FADE_SECONDS = 0.35 -- the tub cat's film eases to each new share over this
@@ -92,33 +104,47 @@ function GrimeCoat.levelFrom(attribute: unknown, mudLeft: number, mudAt: { numbe
 	return if mudAt[1] == nil then 2 else DirtRules.LEVELS
 end
 
-function GrimeCoat.amount(level: number, height: number, jitter: number): number
+function GrimeCoat.filthy(level: number, on: boolean): boolean
+	return on and level >= DirtRules.LEVELS
+end
+
+function GrimeCoat.amount(level: number, height: number, jitter: number, filthy: boolean?): number
 	local base = GrimeCoat.LEVEL[math.clamp(math.floor(level), 1, DirtRules.LEVELS)]
 	if level < 1 then
 		return 0
 	end
+	local most = GrimeCoat.MOST
+	if filthy then
+		base = GrimeCoat.FILTHY
+		most = GrimeCoat.FILTHY_MOST
+	end
 	local h = math.clamp(height, 0, 1)
 	local along = 1 - (1 - GrimeCoat.TOP) * h * h -- the lower half stays near full, the head eases off
 	local j = 1 + GrimeCoat.JITTER * (2 * math.clamp(jitter, 0, 1) - 1)
-	return math.clamp(base * along * j, 0, GrimeCoat.MOST)
+	return math.clamp(base * along * j, 0, most)
 end
 
-function GrimeCoat.target(dry: Color3): (Color3, number)
+function GrimeCoat.target(dry: Color3, filthy: boolean?): (Color3, number)
 	local lum = luminance(dry)
 	if lum < GrimeCoat.DARK then
-		return GrimeCoat.DUST, GrimeCoat.DARK_STRENGTH
+		return GrimeCoat.DUST,
+			if filthy then GrimeCoat.FILTHY_DARK_STRENGTH else GrimeCoat.DARK_STRENGTH
 	elseif lum > GrimeCoat.PALE then
-		return GrimeCoat.DRAB, 1
+		return if filthy then GrimeCoat.FILTHY_DRAB else GrimeCoat.DRAB, 1
 	end
-	return GrimeCoat.MUD, 1
+	return if filthy then GrimeCoat.FILTHY_MUD else GrimeCoat.MUD, 1
 end
 
-function GrimeCoat.mix(dry: Color3, amount: number): Color3
+function GrimeCoat.mix(dry: Color3, amount: number, filthy: boolean?): Color3
 	if amount <= 0 then
 		return dry
 	end
-	local mud, strength = GrimeCoat.target(dry)
+	local mud, strength = GrimeCoat.target(dry, filthy)
 	return dry:Lerp(mud, math.clamp(amount * strength, 0, 1))
+end
+
+local function filthyAt(level: number): boolean
+	return GrimeCoat.filthy(level, LiveFlags.isOn(GrimeCoat.FILTHY_FLAG))
 end
 
 function GrimeCoat.helperShare(progress: unknown): number
@@ -200,6 +226,7 @@ local function measure(
 	local tall = math.max(size.Y, 0.01)
 	local out: { [BasePart]: number } = {}
 	local index = 0
+	local filthy = filthyAt(level)
 	for _, item in model:GetDescendants() do
 		if not item:IsA("BasePart") then
 			continue
@@ -216,15 +243,16 @@ local function measure(
 			continue
 		end
 		local h = (box:PointToObjectSpace(part.Position).Y + tall / 2) / tall
-		out[part] = GrimeCoat.amount(level, h, jitterOf(index))
+		out[part] = GrimeCoat.amount(level, h, jitterOf(index), filthy)
 	end
 	return out
 end
 
 local function write(coat: Coat, share: number)
+	local filthy = filthyAt(coat.level)
 	for part, dry in coat.dry do
 		if part.Parent then
-			part.Color = GrimeCoat.mix(dry, (coat.share[part] or 0) * share)
+			part.Color = GrimeCoat.mix(dry, (coat.share[part] or 0) * share, filthy)
 		end
 	end
 end
@@ -242,10 +270,12 @@ end
 
 -- (the tub) BrushShine owns this coat: hand it the film; the scrub's moments fade it.
 local function giveTub(model: Model, coat: { [BasePart]: Color3 })
-	local amounts = measure(model, levelOf(model), coat)
+	local level = levelOf(model)
+	local filthy = filthyAt(level)
+	local amounts = measure(model, level, coat)
 	local targets: { [BasePart]: Color3 } = {}
 	for part, amount in amounts do
-		local mud, strength = GrimeCoat.target(coat[part])
+		local mud, strength = GrimeCoat.target(coat[part], filthy)
 		targets[part] = mud
 		amounts[part] = amount * strength
 	end
