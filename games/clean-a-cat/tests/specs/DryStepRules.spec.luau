@@ -30,22 +30,25 @@ return function()
 				expect(wave <= 1 + DryStepRules.SWAY + 1e-9).to.equal(true)
 			end
 		end)
-		it("holds the nozzle beside and over the cat, on the camera's side, clear of his fur", function()
-			local middle = Vector3.new(10, 3, -4)
-			local right = Vector3.new(1, 0, 0)
-			local toCamera = Vector3.new(0, 0, -1)
-			for step = 0, 20 do
-				local at = DryStepRules.mouth(middle, 2, right, toCamera, step * 0.05, false)
-				local off = at - middle
-				expect(off.X).to.be.near(2 * DryStepRules.SIDE, 1e-9)
-				expect(off.Z).to.be.near(-2 * DryStepRules.FRONT, 1e-9)
-				expect(off.Y > 0).to.equal(true)
-				-- outside the ball his longest side fits in, so it never sinks into him
-				expect(off.Magnitude > 2).to.equal(true)
-				-- and close enough to stay in the wash room's kept ring with him (WashScreenRules.KEEP is 4.5)
-				expect(off.Magnitude < 4.5).to.equal(true)
+		it(
+			"holds the nozzle beside and over the cat, on the camera's side, clear of his fur",
+			function()
+				local middle = Vector3.new(10, 3, -4)
+				local right = Vector3.new(1, 0, 0)
+				local toCamera = Vector3.new(0, 0, -1)
+				for step = 0, 20 do
+					local at = DryStepRules.mouth(middle, 2, right, toCamera, step * 0.05, false)
+					local off = at - middle
+					expect(off.X).to.be.near(2 * DryStepRules.SIDE, 1e-9)
+					expect(off.Z).to.be.near(-2 * DryStepRules.FRONT, 1e-9)
+					expect(off.Y > 0).to.equal(true)
+					-- outside the ball his longest side fits in, so it never sinks into him
+					expect(off.Magnitude > 2).to.equal(true)
+					-- and close enough to stay in the wash room's kept ring with him (WashScreenRules.KEEP is 4.5)
+					expect(off.Magnitude < 4.5).to.equal(true)
+				end
 			end
-		end)
+		)
 		it("a cat measured too small or not a number is held at the least half size", function()
 			local right = Vector3.new(1, 0, 0)
 			local toCamera = Vector3.new(0, 0, -1)

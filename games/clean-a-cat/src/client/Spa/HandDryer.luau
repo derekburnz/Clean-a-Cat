@@ -14,10 +14,10 @@ local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local Comfort = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("Comfort"))
 local DryStepRules = require(Shared:WaitForChild("DryStepRules"))
 local Moments = require(Shared:WaitForChild("Moments"))
 local WashScreenRules = require(Shared:WaitForChild("WashScreenRules"))
-local Comfort = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("Comfort"))
 
 local HandDryer = {}
 
