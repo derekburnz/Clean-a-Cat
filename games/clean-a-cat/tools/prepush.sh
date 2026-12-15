@@ -184,7 +184,7 @@ if [ "$FULL" = 0 ]; then
 	echo "Pre-push check passed (quick set, as GitHub runs on a pull request; the UI gate and line checks run nightly, or here with --full). Push now, before main moves again."
 	exit 0
 fi
-# (issue 1803 item 16, trial) every spa walkable from its spawn, and the self test that proves it catches a block
+# (issue 1803 item 16, kept 2026-12-15 in issue 3133) every spa walkable from its spawn, and the self test that proves it catches a block
 node mapcheck.mjs
 node mapcheck.mjs --selftest
 # GitHub runs the line checks and each set of UI gate sizes on machines of their own (check.yml). Here there is one

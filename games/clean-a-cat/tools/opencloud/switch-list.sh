@@ -2,7 +2,7 @@
 # switch-list.sh: every live switch as "<key> off" or "<key> on", one per line, in LiveFlags.KEYS order (issue 2246).
 # That is the closed lists in src/shared/LiveFlags.luau first (KEYS, with "off" for a key in OFF_BY_DEFAULT), then
 # one switch per file in src/shared/LiveFlagSwitches/ in name order, with the default its file returns. The same
-# rule LiveFlags.luau follows at run time, so flags.sh, deadcode.sh and the publish run all read one list.
+# rule LiveFlags.luau follows at run time, so flags.sh and the publish run all read one list.
 #   bash switch-list.sh [path/to/LiveFlags.luau]     (default: the one in this repo)
 # Exit 1 when the file is missing, no switch is read, or a switch file does not return { default = "off" | "on" }.
 set -euo pipefail
