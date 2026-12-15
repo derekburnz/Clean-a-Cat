@@ -1510,8 +1510,9 @@ end
 function SideButtons.useAd(ad: any)
 	starterAd = ad
 	-- (starterTile) the Starter button comes and goes with the offer: a pass bought, the clock, the coin offer
-	if ad.onTile then
-		ad.onTile(function()
+	local onTile: ((fn: () -> ()) -> ())? = ad.onTile
+	if onTile then
+		onTile(function()
 			for _, fn in changedListeners do
 				fn()
 			end
