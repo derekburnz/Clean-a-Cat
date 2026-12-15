@@ -45,14 +45,15 @@ function RecapController.Init(controllers: { [string]: any })
 end
 
 local function show(recap: any, nextCat: () -> ())
-	UI.showRecap(recap, function(how: string?)
+	UI.showRecap(recap, function(how: string?, pick: { place: number, cat: string }?)
 		RecapController.closed:Fire()
 		-- (switch nextCatCarry, issue 3127) Next cat on a customer's recap also fetches the next cat to the tub
 		-- (CarryController); CarryController checks the switch. Not on Suds's naming card. (washUiFixes, issue 3166)
 		-- the X only closes: the tub stays empty and the player takes any counter cat themselves.
 		local fetches = WashUiFixesRules.fetches(how, LiveFlags.isOn(WashUiFixesRules.FLAG))
+		-- (switch recapPick, issue 3195) a tap on a waiting cat's face: the same fetch, to that cat's place
 		if carry and not recap.mascot and fetches then
-			carry.fetchNext()
+			carry.fetchNext(pick)
 		end
 		local function onward()
 			if bubbles then
@@ -85,6 +86,9 @@ local function show(recap: any, nextCat: () -> ())
 end
 
 function RecapController.Start()
+	if carry then
+		UI.setRecapPickReady(carry.pickReady) -- (recapPick) only a cat out of its crate gets a face
+	end
 	if scrub then
 		scrub.setRecapHandler(function(recap, nextCat: () -> ())
 			local wait = if LiveFlags.isOn(PRINT_FLAG) and PhotoFx.slowPlaying()

@@ -4,8 +4,12 @@
 --
 --   Recap.build(root)            makes the card and the strip once, inside the starter HUD's root
 --   Recap.show(recap, onClose)   shows a RecapRules.Recap: the full card or the slim strip, as recap.full says
---   Recap.close(how?)            hides it and calls that show's onClose once, with how it closed (washUiFixes:
---                                WashUiFixesRules.NEXT for Next cat, CLOSE for the X; nil otherwise)
+--   Recap.close(how?, pick?)     hides it and calls that show's onClose once, with how it closed (washUiFixes:
+--                                WashUiFixesRules.NEXT for Next cat, CLOSE for the X; nil otherwise) and, for a
+--                                tap on a waiting cat's face (recapPick, RecapPickRules.PICK), that cat
+--   Recap.setPick(cards, pickable)   the waiting cats and the places the server would take (switch recapPick,
+--                                issue 3195): up to three faces in a pill beside Next cat on a customer's card
+--   Recap.pickReady              set by the caller: whether the cat at a counter place is out of its crate
 --   Recap.isOpen()
 --   Recap.setHidden(on)          hides the card or strip while a window is open over it, without closing it: opening
 --                                the Cat Index or Settings is not "Next cat" (Review-QA); UI shows it again once
@@ -38,6 +42,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local FiveStarRules = require(Shared:WaitForChild("FiveStarRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local RecapCalmRules = require(Shared:WaitForChild("RecapCalmRules"))
+local RecapPickRules = require(Shared:WaitForChild("RecapPickRules"))
 local RecapRules = require(Shared:WaitForChild("RecapRules"))
 
 local ButtonInk = require(script.Parent:WaitForChild("ButtonInk"))
@@ -46,6 +51,7 @@ local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
 local Motion = require(script.Parent:WaitForChild("Motion"))
 local Portraits = require(script.Parent:WaitForChild("Portraits"))
+local RarityTag = require(script.Parent:WaitForChild("RarityTag"))
 local RecapBeforeAfter = require(script.Parent:WaitForChild("RecapBeforeAfter"))
 
 local Recap = {}
@@ -119,6 +125,7 @@ local TITLE = "Great job!"
 local TITLE_SCORED = "Nice wash!" -- (fiveStars, issue 1751) at any score out of 5
 local FIVE_STAR_MIN = 14 -- design px: the least a star place shrinks to
 local NEXT_CAT = "Next cat"
+local PICK_LOOK_SECONDS = 0.5 -- (recapPick) how often an open card's pill looks at the counter again
 local WELCOME = "He's your spa cat now!" -- the naming card only (#285)
 local OPEN_SPA = "Open the spa!" -- the naming card's button: the first customer comes next
 local TOPBAR_SHIFT = 33 -- real px: the card sits a little below the middle, clear of Roblox's top bar
@@ -289,16 +296,27 @@ type Parts = {
 	stripGotIcon: Frame,
 	stripGot: TextLabel,
 	stripNext: TextButton,
+	pickScale: UIScale,
+	pick: Frame,
+	pickSay: TextLabel,
+	pickPill: Frame,
 }
 
 local parts: Parts? = nil
 local shown: RecapRules.Recap? = nil
-local onClosed: ((how: string?) -> ())? = nil
+local onClosed: ((how: string?, pick: RecapPickRules.Pick?) -> ())? = nil
 local hidden = false -- a window is open over it (Recap.setHidden)
 local waiting = false -- recapAfterWalk: open, but not drawn until the cat's walk-out has played (Recap.show)
 local wasShown: string? = nil -- what onShownChanged last told: nil, "card", "side" or "strip"
 local shownListeners: { () -> () } = {}
 local wipedFor: RecapRules.Recap? = nil -- (recapBeforeAfter) the recap whose wipe has played: once per show
+-- (switch recapPick, issue 3195) the waiting cats as UI.setQueue last gave them, and the pill as it is drawn now
+local pickCards: { RecapPickRules.Card } = {}
+local pickable: { [number]: boolean } = {}
+local pickKey = ""
+-- Whether the cat at counter place `place` sits there, out of its crate (RecapController sets it from
+-- CarryController); while it is nil no face shows.
+Recap.pickReady = nil :: ((place: number) -> boolean)?
 
 local function frame(name: string, parent: Instance): Frame
 	local f = Instance.new("Frame")
@@ -799,6 +817,175 @@ local function lift(p: Parts)
 	placeClose(p.close) -- the X's room beside the coin pill, from where the card now sits
 end
 
+-- (switch recapPick, issue 3195) One waiting cat's face in the pill: RarityTag's own face and gem made pressable. The
+-- button is the whole face (66 design px: 49 real px or more), pictures only.
+local function pickFace(
+	pill: Frame,
+	index: number,
+	face: RecapPickRules.Face,
+	upright: boolean
+): TextButton
+	local at = RecapPickRules.faceAt(index, upright)
+	local button = Instance.new("TextButton")
+	button.Name = `PickFace{index}`
+	button.Text = ""
+	button.AutoButtonColor = false
+	button.BackgroundColor3 = Kit.INK -- the ink edge round the ring
+	button.BorderSizePixel = 0
+	button.Position = UDim2.fromOffset(at.X, at.Y)
+	button.Size = UDim2.fromOffset(RecapPickRules.FACE, RecapPickRules.FACE)
+	button.Selectable = true
+	button:SetAttribute("Says", `Wash {face.cat} next`)
+	Kit.corner(button, UDim.new(0.5, 0))
+	local inside = RecapPickRules.FACE - 2 * (RecapPickRules.INK + RecapPickRules.RING)
+	local picture =
+		RarityTag.drawFace(button, face.cat, face.rarity, face.dirt, inside, RecapPickRules.RING)
+	picture.AnchorPoint = Vector2.new(0.5, 0.5)
+	picture.Position = UDim2.fromScale(0.5, 0.5)
+	local gem = RarityTag.drawGem(button, face.rarity, RecapPickRules.GEM, RecapPickRules.GEM_EDGE)
+	gem.Position = UDim2.new(1, RecapPickRules.GEM_OUT.X, 1, RecapPickRules.GEM_OUT.Y)
+	if face.isNew then
+		-- not in the Cat Index yet: the small star on the upper left
+		local new = frame("New", button)
+		new.Position = UDim2.fromOffset(-RecapPickRules.NEW_OUT, -RecapPickRules.NEW_OUT)
+		new.Size = UDim2.fromOffset(RecapPickRules.NEW, RecapPickRules.NEW)
+		new.ZIndex = 5
+		Icons.draw("Sparkle", new)
+	end
+	button.Parent = pill
+	Motion.press(button) -- a press scales the face; none with Reduced Motion (Motion)
+	local pick: RecapPickRules.Pick = { place = face.place, cat = face.cat }
+	button.Activated:Connect(function()
+		Recap.close(RecapPickRules.PICK, pick)
+	end)
+	return button
+end
+
+-- (switch recapPick, issue 3195) The waiting cats' pill: outside the card at its right, its bottom level with Next
+-- cat, so the card and the button keep their size and spot. Shown only on a customer's full card, with a cat to pick
+-- (RecapPickRules.faces) and room beside the card (RecapPickRules.layout); built again only when its faces change.
+local function syncPick(p: Parts)
+	local function none()
+		if p.pick.Visible then
+			p.pick.Visible = false
+		end
+		p.next.NextSelectionRight = nil :: any
+	end
+	local recap = shown
+	local as = shownAs()
+	local scale = p.cardScale.Scale
+	if
+		recap == nil
+		or not recap.full
+		or recap.mascot
+		or (as ~= "card" and as ~= "side")
+		or not RecapPickRules.on(LiveFlags.isOn)
+		or scale <= 0
+		or p.card.AbsoluteSize.Y <= 0
+	then
+		none()
+		return
+	end
+	local faces = RecapPickRules.faces(pickCards, pickable, Recap.pickReady)
+	if #faces == 0 then
+		none()
+		return
+	end
+	-- mid pop-in the card is drawn small about its middle: measure where its parts settle (as `steady` does)
+	local pop = p.card:FindFirstChildOfClass("UIScale")
+	local popScale = if pop then (pop :: UIScale).Scale else 1
+	if popScale <= 0.2 then
+		return
+	end
+	local layerAt, layerSize = p.layer.AbsolutePosition, p.layer.AbsoluteSize
+	local centre = p.card.AbsolutePosition + p.card.AbsoluteSize / 2
+	local cardRight = centre.X + p.card.AbsoluteSize.X / popScale / 2
+	local footEnd = p.foot.AbsolutePosition.Y + p.foot.AbsoluteSize.Y - 3 * scale * popScale
+	local bottom = centre.Y + (footEnd - centre.Y) / popScale -- Next cat's bottom (the foot's 3 px of outline room off)
+	local clear = RecapPickRules.CLEAR * scale
+	-- How the pill fits with its left edge at `left`: from there to the screen's side, and from Next cat's bottom up to
+	-- the first thing over it (the layer's top, the card's X, which pokes past the card's corner, or a HUD piece the
+	-- recap keeps clear of: the coins).
+	local function fit(left: number): RecapPickRules.Layout
+		local roomRight = (layerAt.X + layerSize.X - clear - left) / scale
+		return RecapPickRules.layout(#faces, roomRight, function(width: number): number
+			local right = left + width * scale
+			local top = layerAt.Y + clear
+			local over: { GuiObject } = { p.close }
+			local avoid = Recap.avoid
+			if avoid then
+				for _, piece in avoid() do
+					table.insert(over, piece)
+				end
+			end
+			for _, piece in over do
+				local x0 = piece.AbsolutePosition.X
+				local y1 = piece.AbsolutePosition.Y + piece.AbsoluteSize.Y
+				if
+					piece.Visible
+					and x0 < right
+					and x0 + piece.AbsoluteSize.X > left
+					and y1 < bottom
+				then
+					top = math.max(top, y1 + clear)
+				end
+			end
+			return (bottom - top) / scale
+		end)
+	end
+	-- Close beside the card, or (when more faces fit that way: a column rising past the X) clear of the X's side
+	local left = cardRight + RecapPickRules.OFF * scale
+	local layout = fit(left)
+	if layout.count < math.min(#faces, RecapPickRules.MAX) then
+		local past = cardRight + CLOSE_OUT.X.Offset * scale + clear
+		local further = fit(past)
+		if further.count > layout.count then
+			left, layout = past, further
+		end
+	end
+	if layout.count == 0 then
+		none()
+		return
+	end
+	local size = RecapPickRules.pill(layout.count, layout.upright)
+	local key = RecapPickRules.key(faces, layout)
+	if key ~= pickKey then
+		pickKey = key
+		for _, child in p.pickPill:GetChildren() do
+			if child:IsA("GuiButton") then
+				child:Destroy()
+			end
+		end
+		p.pickPill.Size = UDim2.fromOffset(size.X, size.Y)
+		p.pickSay.Size = UDim2.fromOffset(size.X, RecapPickRules.SAY_ROOM - 8)
+		p.pick.Size = UDim2.fromOffset(size.X, size.Y + RecapPickRules.SAY_ROOM)
+		-- a gamepad: Next cat keeps the first focus, the faces follow to its right (down a column)
+		local before: GuiButton = p.next
+		for index = 1, layout.count do
+			local button = pickFace(p.pickPill, index, faces[index], layout.upright)
+			button.NextSelectionLeft = if layout.upright or index == 1 then p.next else before
+			if index > 1 then
+				if layout.upright then
+					button.NextSelectionUp = before
+					before.NextSelectionDown = button
+				else
+					before.NextSelectionRight = button
+				end
+			end
+			before = button
+		end
+	end
+	p.next.NextSelectionRight = p.pickPill:FindFirstChild("PickFace1") :: any
+	p.pickScale.Scale = scale
+	local position = UDim2.fromOffset((left - layerAt.X) / scale, (bottom - layerAt.Y) / scale)
+	if p.pick.Position ~= position then
+		p.pick.Position = position
+	end
+	if not p.pick.Visible then
+		p.pick.Visible = true
+	end
+end
+
 -- (issue 3120) Keeps the whole strip on screen: when it would pass the screen's side (wide stars, big text), the strip
 -- squeezes first (the gaps between its pieces and its stars close, Next cat's side padding halves and the short
 -- screen's shift right shrinks; the button keeps its tap height and words), and only past that does the whole strip
@@ -883,6 +1070,7 @@ local function redraw()
 	local as = shownAs()
 	p.layer.Visible = as ~= nil
 	if recap == nil or as == nil then
+		syncPick(p)
 		tellShown()
 		return
 	end
@@ -913,6 +1101,7 @@ local function redraw()
 		p.stripGot.Text = total
 		stripBase = scale
 		fitStrip(p)
+		syncPick(p) -- (recapPick) no pill beside the strip
 		tellShown()
 		return
 	end
@@ -1043,6 +1232,7 @@ local function redraw()
 	end
 	placeClose(p.close)
 	lift(p)
+	syncPick(p)
 	tellShown()
 end
 
@@ -1085,7 +1275,7 @@ function Recap.onShownChanged(fn: () -> ())
 	table.insert(shownListeners, fn)
 end
 
-function Recap.close(how: string?)
+function Recap.close(how: string?, pick: RecapPickRules.Pick?)
 	if shown == nil then
 		return
 	end
@@ -1095,7 +1285,18 @@ function Recap.close(how: string?)
 	local closed = onClosed
 	onClosed = nil
 	if closed then
-		closed(how)
+		closed(how, pick)
+	end
+end
+
+-- (switch recapPick, issue 3195) The waiting cats (QueueViewRules.cards, as UI.setQueue gets them) and the places the
+-- server would take a pick from. An open card's pill follows the line.
+function Recap.setPick(cards: { RecapPickRules.Card }, places: { [number]: boolean })
+	pickCards = cards
+	pickable = places
+	local p = parts
+	if p then
+		syncPick(p)
 	end
 end
 
@@ -1107,12 +1308,28 @@ local function reveal(recap: RecapRules.Recap)
 	end
 end
 
-function Recap.show(recap: RecapRules.Recap, onClose: ((how: string?) -> ())?)
+function Recap.show(
+	recap: RecapRules.Recap,
+	onClose: ((how: string?, pick: RecapPickRules.Pick?) -> ())?
+)
 	if shown ~= nil then
 		Recap.close()
 	end
 	shown = recap
 	onClosed = onClose
+	-- (switch recapPick, issue 3195) a waiting cat comes out of its crate with no word from the line: while this card
+	-- is open its pill looks again twice a second
+	if recap.full and not recap.mascot and RecapPickRules.on(LiveFlags.isOn) then
+		task.spawn(function()
+			while shown == recap do
+				task.wait(PICK_LOOK_SECONDS)
+				local p = parts
+				if p and shown == recap then
+					syncPick(p)
+				end
+			end
+		end)
+	end
 	-- recapAfterWalk (issue 1175, Sync's C4 run): the customer's cat walked home behind the card. The card is open
 	-- from now (the tub stays empty, Next cat waits for it), but it draws only once the walk-out has played, at most
 	-- WALK_WAIT seconds later.
@@ -1352,6 +1569,25 @@ function Recap.build(root: Frame)
 		UDim.new(0, STRIP_NEXT_PAD), UDim.new(0, STRIP_NEXT_PAD)
 	stripNextPad.Parent = stripNext
 
+	-- (switch recapPick, issue 3195) The waiting cats' pill, outside the card: a holder at the layer's top left with
+	-- the screen scale, so the pill is placed in design px from where Next cat is on screen (syncPick).
+	local pickHolder, pickScale = scaledHolder("PickHolder", Vector2.new(0, 0))
+	local pick = frame("Pick", pickHolder)
+	pick.AnchorPoint = Vector2.new(0, 1)
+	pick.Visible = false
+	local pickSay = Kit.outlined("Say", pick)
+	pickSay.AutomaticSize = Enum.AutomaticSize.None
+	pickSay.Text = RecapPickRules.SAY
+	pickSay.TextSize = RecapPickRules.SAY_SIZE
+	local pickPill = frame("Pill", pick)
+	pickPill.AnchorPoint = Vector2.new(0, 1)
+	pickPill.Position = UDim2.fromScale(0, 1)
+	pickPill.BackgroundTransparency = 0
+	pickPill.BackgroundColor3 = Kit.CREAM
+	pickPill.Active = true -- a tap between two faces does not reach the world
+	Kit.corner(pickPill, UDim.new(0, 44))
+	Kit.stroke(pickPill, RecapPickRules.EDGE)
+
 	-- "Next cat" in the windows' thick ink outline, on the card and on the strip (issue 1463, switch inkReach)
 	ButtonInk.watch(card, ButtonInk.REACH_FLAG)
 	ButtonInk.watch(strip, ButtonInk.REACH_FLAG)
@@ -1400,11 +1636,16 @@ function Recap.build(root: Frame)
 		stripGotIcon = stripGotIcon,
 		stripGot = stripGot,
 		stripNext = stripNext,
+		pickScale = pickScale,
+		pick = pick,
+		pickSay = pickSay,
+		pickPill = pickPill,
 	}
 	card:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
 		local p = parts
 		if p then
 			lift(p)
+			syncPick(p)
 		end
 	end)
 	strip:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
@@ -1419,6 +1660,9 @@ function Recap.build(root: Frame)
 		local p = parts
 		if p and LiveFlags.isOn(RecapCalmRules.FLAG) then
 			lift(p)
+		end
+		if p then
+			syncPick(p) -- (recapPick) the pill stays level with Next cat
 		end
 	end)
 
@@ -1442,6 +1686,11 @@ function Recap.build(root: Frame)
 	-- The side switch moves an open card.
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. Recap.SIDE_FLAG)
 		:Connect(redraw)
+	-- (recapPick) its switch, or one it stands on, flipped while a card is open: the pill comes or goes
+	for _, name in { RecapPickRules.FLAG, table.unpack(RecapPickRules.NEEDS) } do
+		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. name)
+			:Connect(redraw)
+	end
 	local camera = Workspace.CurrentCamera
 	if camera then
 		camera:GetPropertyChangedSignal("ViewportSize"):Connect(redraw)

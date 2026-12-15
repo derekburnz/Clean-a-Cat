@@ -40,6 +40,7 @@
 --                             with its chance, then Open crate; UI.onCrateOpen(fn) gets fn(kind) on Open crate
 --   UI.setPets(pets, hired)  the pets window (UI/PetsWindow, switch petsWindow, issue 526), opened by the HUD's Pets
 --                             button; UI.onPetPlace(fn) gets fn(id, slot?) and UI.onPetFuse(fn) gets fn(ids)
+--   UI.setRecapPickReady(fn)  (recapPick) fn(place): the cat at that counter place is out of its crate
 --   UI.showRecap(recap, fn)   the recap card after a customer's cat (UI/Recap, switch recapCard, #224); fn runs once
 --                             when the player closes it
 --
@@ -1184,6 +1185,13 @@ function UI.setQueue(
 )
 	QueueWindow.set(cards, headline, pickable)
 	Waiting.set(cards)
+	Recap.setPick(cards :: { any }, pickable) -- (switch recapPick, issue 3195) the waiting cats beside Next cat
+end
+
+-- (switch recapPick) fn(place): whether the cat at that counter place sits there, out of its crate (RecapController,
+-- from CarryController); the recap shows a face only for such a cat.
+function UI.setRecapPickReady(fn: ((place: number) -> boolean)?)
+	Recap.pickReady = fn
 end
 
 -- fn(place) when the player presses Wash next on "Who's next?".
@@ -1923,7 +1931,10 @@ function UI.onceClosed(name: string, fn: () -> ())
 	end)
 end
 
-function UI.showRecap(recap: RecapRules.Recap, onClose: ((how: string?) -> ())?)
+function UI.showRecap(
+	recap: RecapRules.Recap,
+	onClose: ((how: string?, pick: { place: number, cat: string }?) -> ())?
+)
 	Recap.show(recap, onClose)
 	local opened = recapOpened
 	if opened then
