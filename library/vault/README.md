@@ -25,6 +25,7 @@ It is plain linked markdown, so it lives in git and every thread reads it like a
 |---|---|---|
 | [full-check-missing](recurring/full-check-missing.md) | ui, motion-fx | 20+ PRs |
 | [new-screen-no-gate-scene](recurring/new-screen-no-gate-scene.md) | ui | 5+ PRs |
+| [gate-scene-switch-leak](recurring/gate-scene-switch-leak.md) | ui, motion-fx | 3 PRs |
 | [switch-rules-missed](recurring/switch-rules-missed.md) | all code | 60+ verdicts |
 | [phone-overlap-and-clipping](recurring/phone-overlap-and-clipping.md) | ui | 45+ issues |
 | [menu-opens-by-itself](recurring/menu-opens-by-itself.md) | ui, gameplay | 25+ issues |

@@ -20,6 +20,7 @@ Run the lines for your kind of work. **fail** means Review-QA writes CHANGES NEE
 ## UI, effects, customer motion
 - [ ] **fail** `bash games/clean-a-cat/tools/prepush.sh --full` passed on the pushed head, noted in the PR body. [full-check-missing](recurring/full-check-missing.md)
 - [ ] **fail** A new window, card or full screen has a UI gate scene (`tools/cloudcheck/uigate-scenes/<Name>.luau`) at phone, tablet and desktop. [new-screen-no-gate-scene](recurring/new-screen-no-gate-scene.md)
+- [ ] **fail** A gate scene file that turns switches on puts each back in its `close`. [gate-scene-switch-leak](recurring/gate-scene-switch-leak.md)
 - [ ] **fail** Nothing overlaps, clips or cuts off at the smallest phone (iPhone 7 size), with the chat open, in landscape; tap targets 44 px or more. [phone-overlap-and-clipping](recurring/phone-overlap-and-clipping.md)
 - [ ] **fail** No window, card or pop-up opens by itself; nothing new covers play or a full-screen menu (warnings and purchase confirmations only). [menu-opens-by-itself](recurring/menu-opens-by-itself.md)
 - [ ] **should** No new HUD button when an existing menu can hold it; exactly one way into each screen. [hud-clutter](recurring/hud-clutter.md)
