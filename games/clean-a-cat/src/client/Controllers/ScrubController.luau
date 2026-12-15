@@ -225,6 +225,8 @@ type Visit = {
 	holdSince: number,
 	ring: Highlight?, -- the outline on the paw to press next
 	clawIdleAt: number?, -- (clawSnip) os.clock() at the claw step's start or its last snip
+	foamRubAt: number?, -- (washTrim, issue 3192) os.clock() of the last rubbing that lathered
+	foamWatch: boolean?, -- (washTrim) the foam bar is near full and is watched for the rubbing to stop
 	clawShot: Vector3?, -- (stepsFinish, issue 3163) the claw close-up's camera now, and os.clock() it was last looked at
 	clawLookAt: number?,
 	mascot: boolean, -- the opening's kitten (SudsRules, #285): no bows, and his collar pops on at the naming
@@ -460,6 +462,23 @@ function ScrubController.neverStick()
 	local Never = require(Shared:WaitForChild("BarsNeverStickRules"))
 	return if LiveFlags.isOn(Never.FLAG) then Never else nil
 end
+
+-- (switch washTrim, issue 3192) Shared.WashTrimRules and whether the switch is on. A field with its require inside:
+-- this file is near Luau's 200 locals.
+function ScrubController.trim()
+	local Trim = require(Shared:WaitForChild("WashTrimRules"))
+	return Trim, LiveFlags.isOn(Trim.FLAG)
+end
+
+-- (washTrim) Studs of brushing that make a stroke, and the seconds between two strokes that count.
+function ScrubController.strokePace(): (number, number)
+	local Trim, on = ScrubController.trim()
+	return Trim.strokeTravel(on, STROKE_TRAVEL),
+		Trim.strokeGap(on, WashPace.pace(LiveFlags.isOn).strokeGap)
+end
+
+-- (washTrim) The claw step's held finger: a slide snips each long claw it passes (ScrubController.slide).
+ScrubController.slideState = { input = nil :: InputObject?, at = Vector2.zero }
 
 -- Studs of rubbing the foam (or the Bubble Bath's lather) takes for this visit's cat.
 function ScrubController.foamTravel(v: Visit): number
@@ -2211,7 +2230,7 @@ function ScrubController.snapSoon(v: Visit)
 	if not LiveFlags.isOn(waits.FLAG) then
 		return
 	end
-	task.delay(waits.SNAP_SECONDS, function()
+	task.delay(waits.snap(), function() -- (washTrim, issue 3192) sooner with that switch
 		local cat = v.cat
 		if
 			visit ~= v
@@ -2507,6 +2526,36 @@ local function rinseAt(v: Visit, cat: Cat, point: Vector3, normal: Vector3)
 	end)
 end
 
+-- (switch washTrim, issue 3192) Called after rubbing that lathered and left the foam short of full (`full` studs).
+-- Sync's round 5 run: a slow wobbly drag sat at 96% for over 10 s. Once the bar is WashTrimRules.FOAM_NEAR full it
+-- is watched, and `finish` runs FOAM_IDLE seconds after the last rubbing, with the finger held or lifted.
+function ScrubController.foamNear(v: Visit, cat: Cat, full: number, finish: () -> ())
+	local Trim, on = ScrubController.trim()
+	if not on then
+		return
+	end
+	v.foamRubAt = os.clock()
+	local Never = require(Shared:WaitForChild("BarsNeverStickRules"))
+	if v.foamWatch or Never.foamFill(v.swirl, full) < Trim.FOAM_NEAR then
+		return
+	end
+	v.foamWatch = true
+	task.spawn(function()
+		local function lathering(): boolean
+			return visit == v and v.cat == cat and v.step == "smell" and v.lather and not v.rinsing
+		end
+		while lathering() do
+			task.wait(0.1)
+			local idle = os.clock() - (v.foamRubAt or 0)
+			if lathering() and Trim.foamDone(true, Never.foamFill(v.swirl, full), idle) then
+				finish()
+				break
+			end
+		end
+		v.foamWatch = nil
+	end)
+end
+
 -- (latherFoam) Rubbing in the Bubble Bath: foam pops in on the fur at `point` (facing out along `normal`) as the
 -- travel adds up, until he wears LATHER.count puffs.
 local function latherAt(v: Visit, cat: Cat, point: Vector3, normal: Vector3, travel: number)
@@ -2551,6 +2600,10 @@ local function latherAt(v: Visit, cat: Cat, point: Vector3, normal: Vector3, tra
 		rinseOff(v, cat)
 	else
 		syncMeter(v)
+		-- (washTrim, issue 3192) near full, the foam finishes by itself once the rubbing stops
+		ScrubController.foamNear(v, cat, full, function()
+			latherAt(v, cat, point, normal, full)
+		end)
 	end
 end
 
@@ -2904,6 +2957,80 @@ local function snipTap(v: Visit, cat: Cat, input: InputObject)
 	end
 end
 
+-- (switch washTrim, issue 3192) A press in the claw step that snipTap has answered: with the switch on it is kept
+-- as the held finger, so a slide on from it snips more claws (ScrubController.slide).
+function ScrubController.slideFrom(input: InputObject)
+	local kind = input.UserInputType
+	local _, on = ScrubController.trim()
+	if on and (kind == Enum.UserInputType.Touch or kind == Enum.UserInputType.MouseButton1) then
+		ScrubController.slideState.input = input
+		ScrubController.slideState.at = Vector2.new(input.Position.X, input.Position.Y)
+	end
+end
+
+-- (washTrim) The pointer moved. While the claw step's finger is held, the long claw nearest it is snipped when
+-- WashTrimRules.slideSnips says so: one swipe over a paw trims its claws one after another, each with its own snip.
+-- True when a claw was snipped. Never a miss: a slide that passes no claw does nothing.
+function ScrubController.slide(input: InputObject): boolean
+	local state = ScrubController.slideState
+	local held = state.input
+	if held == nil then
+		return false
+	end
+	local v = visit
+	local cat = if v then v.cat else nil
+	local camera = Workspace.CurrentCamera
+	local Trim, on = ScrubController.trim()
+	if v == nil or cat == nil or camera == nil or not on or v.step ~= "claws" or not snipOn() then
+		state.input = nil
+		return false
+	end
+	if held.UserInputType == Enum.UserInputType.Touch then
+		if input ~= held then
+			return false
+		end
+	elseif input.UserInputType ~= Enum.UserInputType.MouseMovement then
+		return false
+	end
+	if v.shaking ~= nil then
+		return false
+	end
+	local at = Vector2.new(input.Position.X, input.Position.Y)
+	local best: Paw? = nil
+	local bestIndex = 0
+	local bestDistance = math.huge
+	for _, paw in cat.paws do
+		if paw.clipped then
+			continue
+		end
+		for index, claw in paw.claws do
+			if not paw.snipped[index] then
+				local screen = camera:WorldToScreenPoint(clawTip(claw))
+				local distance = (Vector2.new(screen.X, screen.Y) - at).Magnitude
+				if screen.Z > 0 and distance < bestDistance then
+					best, bestIndex, bestDistance = paw, index, distance
+				end
+			end
+		end
+	end
+	local StepsFinishRules =
+		require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("StepsFinishRules"))
+	if
+		best == nil
+		or not Trim.slideSnips(
+			true,
+			(at - state.at).Magnitude,
+			bestDistance,
+			StepsFinishRules.tapRadius(camera.ViewportSize)
+		)
+	then
+		return false
+	end
+	state.at = at
+	snipClaw(v, cat, best, bestIndex)
+	return true
+end
+
 -- (clawSnip) For Design-Agent's show-how hand (washShowHow): the next claw to snip in the world and the seconds the
 -- claw step has waited since it began or since the last snip; nil when no claw step with clawSnip is under way.
 -- The hand is due when ClawSnipRules.hintDue(idle).
@@ -3116,6 +3243,8 @@ end
 -- shines and is done. The strokes the step takes, and the report to the server for each, stay as they are.
 local function brushAt(v: Visit, cat: Cat, travel: number, hit: Instance?)
 	local BrushParts = require(script.Parent.Parent:WaitForChild("Spa"):WaitForChild("BrushParts"))
+	-- (washTrim, issue 3192) a stroke takes less brushing and two may count sooner after each other
+	local strokeTravel, strokeGap = ScrubController.strokePace()
 	local ready: boolean? = nil
 	if hit ~= nil then
 		ready = BrushParts.brush(
@@ -3125,16 +3254,16 @@ local function brushAt(v: Visit, cat: Cat, travel: number, hit: Instance?)
 			travel,
 			v.strokes,
 			v.brushStrokes,
-			STROKE_TRAVEL,
+			strokeTravel,
 			lastHit
 		)
 	end
 	if ready == nil then
 		v.strokeTravel += travel
-		ready = v.strokeTravel >= STROKE_TRAVEL
+		ready = v.strokeTravel >= strokeTravel
 	end
 	local now = os.clock()
-	if not ready or now - v.lastStrokeAt < WashPace.pace(LiveFlags.isOn).strokeGap then
+	if not ready or now - v.lastStrokeAt < strokeGap then
 		if ScrubController.neverStick() ~= nil then
 			syncMeter(v) -- (barsNeverStick) the bar creeps up with the stroke under way
 		end
@@ -3174,6 +3303,47 @@ local function brushAt(v: Visit, cat: Cat, travel: number, hit: Instance?)
 	else
 		syncMeter(v)
 	end
+end
+
+-- (switch washTrim, issue 3192) A brush swipe ended: the finger lifted or slid off the cat. A swipe of
+-- WashTrimRules.LIFT_SHARE of a stroke or more is counted as the stroke (Spa/BrushParts.lift), now or, when the last
+-- stroke was under the gap ago, as soon as the gap is over, so the last swipe never needs one more touch. Called
+-- before the stroke's end is noted (endStroke), while lastHit still says where the brush was.
+function ScrubController.strokeEnded(v: Visit?)
+	local cat = if v then v.cat else nil
+	if
+		v == nil
+		or cat == nil
+		or not stroking
+		or v.shaking ~= nil
+		or not LaterStepRules.canBrush(v.stage, v.step, #v.later, v.brushLast)
+	then
+		return
+	end
+	local _, on = ScrubController.trim()
+	if not on then
+		return
+	end
+	local BrushParts = require(script.Parent.Parent:WaitForChild("Spa"):WaitForChild("BrushParts"))
+	if not BrushParts.lift(cat.model) then
+		return
+	end
+	local _, strokeGap = ScrubController.strokePace()
+	local wait = strokeGap - (os.clock() - v.lastStrokeAt)
+	if wait <= 0 then
+		brushAt(v, cat, 0, cat.model)
+		return
+	end
+	task.delay(wait + 0.01, function()
+		if
+			visit == v
+			and v.cat == cat
+			and v.shaking == nil
+			and LaterStepRules.canBrush(v.stage, v.step, #v.later, v.brushLast)
+		then
+			brushAt(v, cat, 0, cat.model)
+		end
+	end)
 end
 
 -- Where a world point is on the screen, in GUI space (the top bar left out, as InputObject.Position), or nil.
@@ -3294,6 +3464,7 @@ local function onPointer(input: InputObject)
 		-- The pointer slid off the cat: the stroke ends, and a new one starts if it slides back on. The camera
 		-- stays held until the finger lifts, so it does not jump mid-drag.
 		if stroking then
+			ScrubController.strokeEnded(v) -- (washTrim) a brush swipe that ran off the cat counts
 			endStroke()
 		end
 		local kind = input.UserInputType
@@ -4365,6 +4536,7 @@ local function enable()
 		if v.step == "claws" and snipOn() and v.cat then
 			-- (clawSnip) a tap snips at once: no hold, and anywhere on the screen counts (the nearest claw)
 			snipTap(v, v.cat :: Cat, input)
+			ScrubController.slideFrom(input) -- (washTrim) a slide on from this press snips the claws it passes
 			return
 		end
 		-- (scrubReach, issue 1606) in the close-up the camera is fixed, so a press beside the cat is no camera drag:
@@ -4387,6 +4559,9 @@ local function enable()
 	trove:Connect(UserInputService.InputChanged, function(input: InputObject, processed: boolean)
 		local active = activeInput
 		if active == nil then
+			if ScrubController.slide(input) then
+				busy(visit) -- (washTrim, issue 3192) the claw step's held finger slid over a claw
+			end
 			if input.UserInputType == Enum.UserInputType.MouseMovement then
 				hover(input, processed)
 			end
@@ -4412,7 +4587,11 @@ local function enable()
 		end
 	end)
 	trove:Connect(UserInputService.InputEnded, function(input: InputObject)
+		if input == ScrubController.slideState.input then
+			ScrubController.slideState.input = nil -- (washTrim) the claw step's finger lifted
+		end
 		if input == activeInput then
+			ScrubController.strokeEnded(visit) -- (washTrim, issue 3192) a brush swipe that ends counts
 			local dropped = visit
 			local droppedCat = if dropped then dropped.cat else nil
 			if BowDrag.active() then
