@@ -2071,10 +2071,9 @@ local function popHolds(): boolean
 	}, true)
 end
 
-local showNextToast: () -> ()
-
--- (popsWait) Puts a reward popup's notice aside until the player stands free. The loop runs only while one waits.
-local function holdPop(toast: Toast)
+-- (popsWait) Puts a reward popup's notice aside until the player stands free, when `show` (showNextToast) takes the
+-- line up again. The loop runs only while one waits.
+local function holdPop(toast: Toast, show: () -> ())
 	local PopsWaitRules = require(Shared:WaitForChild("PopsWaitRules"))
 	table.insert(pops.held, toast)
 	while #pops.held > PopsWaitRules.MOST do
@@ -2099,7 +2098,7 @@ local function holdPop(toast: Toast)
 				end
 				table.clear(pops.held)
 				if not toastBusy and not washFocus then
-					showNextToast()
+					show()
 				end
 			end
 		end
@@ -2108,7 +2107,7 @@ local function holdPop(toast: Toast)
 	end)
 end
 
-function showNextToast()
+local function showNextToast()
 	local label = toastLabel
 	local nextToast = table.remove(toastQueue, 1)
 	if label == nil or nextToast == nil then
@@ -2154,7 +2153,7 @@ function showNextToast()
 		-- (popsWait, issue 3193) the popup waits out the recap, the Next cat walk and the wash: it flashed during
 		-- the walk and the wash's start closed it. The notices behind it go on. The pet card keeps its own rules.
 		if card == nil and popHolds() then
-			holdPop(nextToast)
+			holdPop(nextToast, showNextToast)
 			showNextToast()
 			return
 		end
@@ -2373,7 +2372,7 @@ function UI.setWashFocus(on: boolean)
 		if close then
 			close() -- the reward popup goes too; its onClosed sees the new token and shows nothing
 			if lost and LiveFlags.isOn(require(Shared:WaitForChild("PopsWaitRules")).FLAG) then
-				holdPop(lost)
+				holdPop(lost, showNextToast)
 			end
 		end
 	elseif calm then
