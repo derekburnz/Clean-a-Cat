@@ -232,6 +232,15 @@ local LIFT_EDGE = 4 -- real px kept clear under a card that had to rise
 
 local STRIP =
 	{ tile = 64, star = 30, starText = 22, got = 28, gotIcon = 48, button = 60, buttonText = 24 }
+-- (issue 3120) the strip's gap between its four pieces, and the least it closes to (with the two below) when the strip would pass the
+-- screen's side (a star split wash at Largest text on a 667 x 375 phone ran Next cat 8.8 px off); only past that
+-- does the whole strip scale down. STRIP_EDGE is the real px kept clear at each side.
+local STRIP_GAP, STRIP_GAP_MIN = 12, 4
+local STRIP_NEXT_PAD, STRIP_NEXT_PAD_MIN = 20, 10 -- Next cat's words to its sides
+local STRIP_STAR_GAP, STRIP_STAR_GAP_MIN = 4, 2
+local STRIP_SHIFT_MIN = 14 -- design px: a wide strip's left end is already far left, so it gives up some of its shift
+local STRIP_EDGE = 6
+local STRIP_TAP_MIN = 44.5 -- real px: Next cat's least height (44 and a little for rounding)
 
 type Parts = {
 	layer: Frame,
@@ -272,6 +281,8 @@ type Parts = {
 	stripScale: UIScale,
 	strip: Frame,
 	stripTile: Frame,
+	stripList: UIListLayout,
+	stripNextPad: UIPadding,
 	stripStars: Frame,
 	stripGotIcon: Frame,
 	stripGot: TextLabel,
@@ -719,6 +730,78 @@ local function lift(p: Parts)
 	placeClose(p.close) -- the X's room beside the coin pill, from where the card now sits
 end
 
+-- (issue 3120) Keeps the whole strip on screen: when it would pass the screen's side (wide stars, big text), the strip
+-- squeezes first (the gaps between its pieces and its stars close, Next cat's side padding halves and the short
+-- screen's shift right shrinks; the button keeps its tap height and words), and only past that does the whole strip
+-- scale down (only down, until the next redraw, so it cannot flip between two scales). Worked out from the strip's width
+-- unsqueezed and the screen's scale, so a second call after the layout settles gives the same answer (no flicker).
+local stripBase, stripShift = 1, 0
+local function fitStrip(p: Parts)
+	if shownAs() == nil or not p.strip.Visible or stripBase <= 0 then
+		return
+	end
+	local scale = p.stripScale.Scale
+	local layerW = p.layer.AbsoluteSize.X
+	local starList = p.stripStars:FindFirstChildOfClass("UIListLayout") :: UIListLayout?
+	if scale <= 0 or layerW <= 0 or starList == nil then
+		return
+	end
+	local function between(holder: Instance): number
+		local count = 0
+		for _, child in holder:GetChildren() do
+			if child:IsA("GuiObject") and child.Visible then
+				count += 1
+			end
+		end
+		return math.max(count - 1, 0)
+	end
+	local gaps, starGaps = between(p.strip), between(p.stripStars)
+	local shiftGive = math.max(stripShift - STRIP_SHIFT_MIN, 0)
+	local shiftNow = p.strip.Position.X.Offset
+	-- design px the strip narrows by at full squeeze, and how squeezed it is now
+	local most = (STRIP_GAP - STRIP_GAP_MIN) * gaps
+		+ 2 * (STRIP_NEXT_PAD - STRIP_NEXT_PAD_MIN)
+		+ (STRIP_STAR_GAP - STRIP_STAR_GAP_MIN) * starGaps
+		+ 2 * shiftGive
+	local now = (STRIP_GAP - p.stripList.Padding.Offset) * gaps
+		+ 2 * (STRIP_NEXT_PAD - p.stripNextPad.PaddingLeft.Offset)
+		+ (STRIP_STAR_GAP - starList.Padding.Offset) * starGaps
+		+ 2 * (stripShift - shiftNow)
+	-- the width at no squeeze counts the shift twice: the strip must fit a screen whose middle is that far left
+	local natural = p.strip.AbsoluteSize.X / scale + 2 * shiftNow + now
+	local room = 2 * (layerW / 2 - STRIP_EDGE) / stripBase
+	local squeeze = if most > 0 then math.clamp((natural - room) / most, 0, 1) else 0
+	local width = natural - most * squeeze
+	local fit = scale
+	if width > room then
+		-- still too wide at full squeeze: scale so that it fits the screen less its edges, but never so far that Next
+		-- cat drops under the 44 px tap size (Theme.sizes.touchMin)
+		local floor = math.min(scale, STRIP_TAP_MIN / STRIP.button)
+		fit = math.clamp((layerW - 2 * STRIP_EDGE) / width, floor, scale)
+	end
+	local function lerp(full: number, least: number): UDim
+		return UDim.new(0, math.floor(full - (full - least) * squeeze + 0.5))
+	end
+	local gap, pad, starGap =
+		lerp(STRIP_GAP, STRIP_GAP_MIN), lerp(STRIP_NEXT_PAD, STRIP_NEXT_PAD_MIN), lerp(STRIP_STAR_GAP, STRIP_STAR_GAP_MIN)
+	if p.stripList.Padding ~= gap then
+		p.stripList.Padding = gap
+	end
+	if p.stripNextPad.PaddingLeft ~= pad then
+		p.stripNextPad.PaddingLeft, p.stripNextPad.PaddingRight = pad, pad
+	end
+	if starList.Padding ~= starGap then
+		starList.Padding = starGap
+	end
+	local shift = UDim2.new(0.5, stripShift - math.floor(shiftGive * squeeze + 0.5), 1, -STRIP_LIFT)
+	if p.strip.Position ~= shift then
+		p.strip.Position = shift
+	end
+	if math.abs(scale - fit) > 1e-3 then
+		p.stripScale.Scale = fit
+	end
+end
+
 -- Sizes, scale and contents for the recap on show.
 local function redraw()
 	local p = parts
@@ -743,7 +826,8 @@ local function redraw()
 	local total = `+{RecapRules.total(recap)}`
 	if not recap.full then
 		-- On a phone held sideways the strip moves a little right, clear of the thumbstick at the bottom left.
-		p.strip.Position = UDim2.new(0.5, if short then STRIP_SHIFT else 0, 1, -STRIP_LIFT)
+		stripShift = if short then STRIP_SHIFT else 0
+		p.strip.Position = UDim2.new(0.5, stripShift, 1, -STRIP_LIFT)
 		if RecapBeforeAfter.isOn() then
 			local side = PAIR_SIDE.strip
 			p.stripTile.Size = UDim2.fromOffset(RecapBeforeAfter.width(side), side)
@@ -756,6 +840,8 @@ local function redraw()
 		end
 		drawStars(p.stripStars, recap.stars, STRIP.star, STRIP.starText, false, recap)
 		p.stripGot.Text = total
+		stripBase = scale
+		fitStrip(p)
 		tellShown()
 		return
 	end
@@ -1152,14 +1238,14 @@ function Recap.build(root: Frame)
 	stripPad.PaddingLeft, stripPad.PaddingRight = UDim.new(0, 10), UDim.new(0, 12)
 	stripPad.PaddingTop, stripPad.PaddingBottom = UDim.new(0, 10), UDim.new(0, 10)
 	stripPad.Parent = strip
-	list(strip, true, 12) -- kept narrow: clear of the thumbstick on a small phone
+	local stripList = list(strip, true, STRIP_GAP) -- kept narrow: clear of the thumbstick on a small phone
 	local stripTile = frame("TileBox", strip)
 	stripTile.LayoutOrder = 1
 	stripTile.Size = UDim2.fromOffset(STRIP.tile, STRIP.tile)
 	local stripStars = frame("Stars", strip)
 	stripStars.LayoutOrder = 2
 	stripStars.AutomaticSize = Enum.AutomaticSize.XY
-	list(stripStars, true, 4)
+	list(stripStars, true, STRIP_STAR_GAP)
 	local got = frame("Got", strip)
 	got.LayoutOrder = 3
 	got.AutomaticSize = Enum.AutomaticSize.XY
@@ -1177,7 +1263,7 @@ function Recap.build(root: Frame)
 	stripNext.Size = UDim2.fromOffset(0, STRIP.button)
 	stripNext.TextSize = STRIP.buttonText
 	local stripNextPad = Instance.new("UIPadding")
-	stripNextPad.PaddingLeft, stripNextPad.PaddingRight = UDim.new(0, 20), UDim.new(0, 20)
+	stripNextPad.PaddingLeft, stripNextPad.PaddingRight = UDim.new(0, STRIP_NEXT_PAD), UDim.new(0, STRIP_NEXT_PAD)
 	stripNextPad.Parent = stripNext
 
 	-- "Next cat" in the windows' thick ink outline, on the card and on the strip (issue 1463, switch inkReach)
@@ -1222,6 +1308,8 @@ function Recap.build(root: Frame)
 		stripScale = stripScale,
 		strip = strip,
 		stripTile = stripTile,
+		stripList = stripList,
+		stripNextPad = stripNextPad,
 		stripStars = stripStars,
 		stripGotIcon = stripGotIcon,
 		stripGot = stripGot,
@@ -1231,6 +1319,12 @@ function Recap.build(root: Frame)
 		local p = parts
 		if p then
 			lift(p)
+		end
+	end)
+	strip:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
+		local p = parts
+		if p then
+			fitStrip(p)
 		end
 	end)
 
