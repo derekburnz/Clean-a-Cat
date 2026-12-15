@@ -1,0 +1,1 @@
+- No input lock after a full bar's shake (shakeQuick, issue 3150): `shared/WashWaitRules.luau` (`SHAKE_LOCK`, `shakeLock`); `client/Controllers/ScrubController.luau` (`ScrubController.shakeLock`, used by `shakeOff`, the scrub's reveal and the brush's end). The photo hint stays hidden with washNoWait on: `client/UI/HUD/ShowHow.luau`.

@@ -41,5 +41,12 @@ return function()
 				expect(WashWaitRules.RECAP_AFTER_PRINT <= 1.2).to.equal(true)
 			end
 		)
+		it("shakeQuick: the shake holds input 0.2 s on, the old 0.7 off", function()
+			expect(WashWaitRules.shakeLock(false, 0.7)).to.equal(0.7)
+			expect(WashWaitRules.shakeLock(true, 0.7)).to.equal(WashWaitRules.SHAKE_LOCK)
+			expect(WashWaitRules.shakeLock(true, 0.1)).to.equal(0.1)
+			expect(WashWaitRules.shakeLock(true, 0 / 0)).to.equal(0)
+			expect(WashWaitRules.SHAKE_LOCK <= 0.3).to.equal(true)
+		end)
 	end)
 end
