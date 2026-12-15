@@ -177,4 +177,52 @@ return function()
 			expect(#same).to.equal(2)
 		end)
 	end)
+
+	describe("CarryRules.walkStops (nextCatCarry)", function()
+		it("keeps walking with no move, no jump and prompts on", function()
+			expect(CarryRules.walkStops(Vector3.zero, false, true)).to.equal(false)
+			expect(CarryRules.walkStops(Vector3.new(0.05, 0, 0), false, true)).to.equal(false)
+		end)
+
+		it("stops on a move, a jump or a window", function()
+			expect(CarryRules.walkStops(Vector3.new(0, 0, -1), false, true)).to.equal(true)
+			expect(CarryRules.walkStops(Vector3.zero, true, true)).to.equal(true)
+			expect(CarryRules.walkStops(Vector3.zero, false, false)).to.equal(true)
+		end)
+	end)
+
+	describe("CarryRules.walkEnd (nextCatCarry)", function()
+		it("stops short of the spot along the last leg, at the feet's height", function()
+			local stop = CarryRules.walkEnd({ Vector3.new(0, 3, 0), Vector3.new(20, 0, 0) }, 4)
+			expect(math.abs(stop.X - 16) < 1e-6).to.equal(true)
+			expect(stop.Y).to.equal(3)
+			expect(stop.Z).to.equal(0)
+		end)
+
+		it("measures the last leg from the corner before the spot", function()
+			local stop = CarryRules.walkEnd(
+				{ Vector3.new(0, 3, 0), Vector3.new(10, 3, 0), Vector3.new(10, 0, 10) },
+				4
+			)
+			expect(stop.X).to.equal(10)
+			expect(math.abs(stop.Z - 6) < 1e-6).to.equal(true)
+		end)
+
+		it("ends where the last leg starts when it is already that short", function()
+			local stop = CarryRules.walkEnd({ Vector3.new(1, 3, 1), Vector3.new(2, 0, 2) }, 4)
+			expect(stop.X).to.equal(1)
+			expect(stop.Z).to.equal(1)
+		end)
+
+		it("stops inside the auto drop's reach of the tub", function()
+			expect(CarryRules.TUB_STAND < CarryRules.AUTO_PLACE_REACH).to.equal(true)
+		end)
+	end)
+
+	describe("CarryRules.walkSeconds (nextCatCarry)", function()
+		it("gives the walk its time plus a grace", function()
+			expect(CarryRules.walkSeconds(32, 16)).to.equal(2 + CarryRules.WALK_GRACE)
+			expect(CarryRules.walkSeconds(10, 0)).to.equal(10 + CarryRules.WALK_GRACE)
+		end)
+	end)
 end
