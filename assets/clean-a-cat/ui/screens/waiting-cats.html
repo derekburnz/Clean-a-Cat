@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="states" content="recap,counter,row">
+<title>Waiting cats in the tidy HUD (issue 3194)</title>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@700;800;900&display=block" rel="stylesheet">
+<link rel="stylesheet" href="kit.css">
+<style>
+/* Issue 3194: the tidy HUD (hudTidy, Derek 2026-11-26: "the three cat bubbles are not needed") took the waiting faces
+   off the HUD, and they were the only way into Who's next?. Three ways to show who waits, each kept inside Derek's HUD
+   calls of 2026-12-10 (one way into each screen, small dark top row, gear last, fewer buttons).
+   Write-up and the pick: docs/design/clean-a-cat/features/waiting-cats.md.
+     recap    THE PICK. The waiting cats stand beside Next cat on the recap card: Next cat takes the front cat as
+              today, a tap on a face takes that cat. Nothing is added to the HUD.
+     counter  The face tags over the cats on the counter become pressable and open Who's next?.
+     row      A slim row of small dark faces under the coins, only while two or more wait; a tap opens Who's next?.
+   Warm theme ink (ui-review: no pure purple). */
+:root { --ink: #662E37; --ink-soft: #8a5560; }
+.backdrop { background: rgba(60, 24, 30, 0.42); }
+
+/* ---------- the HUD every state shares: the dark round row (gear last) and the coins ---------- */
+.tb { position: absolute; top: 0; right: calc(12px / var(--s)); height: calc(58px / var(--s)); display: flex; align-items: center; gap: calc(8px / var(--s)); z-index: 95; }
+.p { position: relative; width: calc(44px / var(--s)); height: calc(44px / var(--s)); border-radius: 50%; background: rgba(18, 18, 21, 0.62); border: 0; padding: 0; display: grid; place-items: center; }
+.p img { width: 76%; height: 76%; object-fit: contain; }
+.p svg { width: 70%; height: 70%; }
+.money { position: absolute; right: 22px; top: calc(58px / var(--s) + 6px); display: flex; align-items: center; gap: 8px; }
+.money img { width: 44px; height: 44px; }
+.money .num { font-family: var(--font-head); font-size: 40px; line-height: 1.1; }
+
+/* ---------- a waiting cat's face: its dirty picture in a ring of its rarity's colour, a gem with the rarity's shape,
+   and a pink star when it is not in the Cat Index yet (the look of UI/RarityTag, made pressable) ---------- */
+.face { position: relative; width: var(--fw, 66px); height: var(--fw, 66px); border-radius: 50%; border: 0; padding: 0; background: none; flex: none; }
+.face .pic { position: absolute; inset: 0; border-radius: 50%; background: #FFF4E6; border: 5px solid var(--rc); box-shadow: 0 0 0 3px var(--ink); overflow: hidden; }
+.face .pic img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.face .gem { position: absolute; right: -7px; bottom: -6px; width: 28px; height: 28px; border-radius: 50%; background: var(--rc); border: 3px solid var(--ink); display: grid; place-items: center; }
+.face .gem svg { width: 16px; height: 16px; }
+.face .new { position: absolute; left: -9px; top: -9px; width: 30px; height: 30px; }
+.face.common { --rc: #8e97b2; } .face.uncommon { --rc: #5fc98b; } .face.rare { --rc: #5fa8ff; } .face.epic { --rc: #c07cff; } .face.legend { --rc: #ffc94d; }
+.face.dark .pic { background: rgba(18, 18, 21, 0.62); box-shadow: none; border-width: 4px; }
+.face.dark .gem { border-color: #121215; }
+
+/* ---------- recap: the side recap card (as in recap.html, state side) with the pick strip beside Next cat ---------- */
+body:not([data-state="recap"]) .recap-only, body:not([data-state="counter"]) .counter-only, body:not([data-state="row"]) .row-only { display: none; }
+.sidelane { position: absolute; left: 22px; top: calc(58px / var(--s) + 12px); bottom: 18px; display: flex; align-items: flex-end; gap: 14px; }
+.sidecard { position: relative; width: 430px; background: var(--cream); border: var(--stroke) solid var(--ink); border-radius: var(--radius-win); box-shadow: 0 var(--lip) 0 var(--ink); }
+.sidecard > .band { height: 62px; border-radius: 20px 20px 0 0; background: linear-gradient(90deg, #ffd3df, #ffb3c7); border-bottom: var(--stroke) solid var(--ink); display: flex; align-items: center; padding-left: 20px; }
+.sidecard > .band .title { font-family: var(--font-head); font-size: 32px; }
+.sidecard .xbtn { top: -22px; right: -22px; }
+.sidecard .in { padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 8px; }
+.who2 { display: flex; align-items: center; gap: 14px; }
+.who2 .tile { width: 112px; height: 112px; flex: none; }
+.who2 .name { font-family: var(--font-head); font-size: 30px; line-height: 1.05; }
+.who2 .st { display: flex; gap: 4px; font-size: 36px; margin-top: 4px; }
+.who2 .st svg, .line svg, .total svg { width: 1em; height: 1em; }
+.rows { display: flex; flex-direction: column; gap: 6px; }
+.line { display: flex; align-items: center; gap: 10px; height: 36px; padding: 0 14px; border-radius: 12px; background: #fff; border: 2px solid var(--line); font-weight: 800; font-size: 18px; }
+.line svg { font-size: 26px; }
+.line .v { margin-left: auto; font-family: var(--font-head); font-size: 22px; color: var(--gold-ink); }
+.sfoot { display: flex; flex-direction: column; gap: 8px; }
+.total { display: flex; align-items: center; gap: 12px; padding: 8px 14px; border-radius: 14px; background: #fff1c7; border: 3px solid #f0cf6b; }
+.total .big { font-family: var(--font-head); font-size: 30px; color: var(--gold-ink); display: flex; align-items: center; gap: 8px; }
+.sfoot .btn { width: 100%; }
+/* the pick strip: one cream pill that grows out of the card's foot, level with Next cat, so the two read as one row:
+   "Next cat, or one of these". It sits outside the card, so the card and the Next cat button keep their size and spot. */
+.pick { display: flex; flex-direction: column; align-items: flex-start; gap: 14px; margin-bottom: 10px; }
+.pick .say { font-family: var(--font-head); font-size: 22px; padding-left: 30px; }
+.pick .faces { display: flex; align-items: center; gap: 16px; padding: 10px 18px 12px 14px; background: var(--cream); border: var(--stroke) solid var(--ink); border-radius: 44px; box-shadow: 0 var(--lip) 0 var(--ink); }
+body.short .sidecard { width: 330px; }
+body.short .sidelane { left: 14px; bottom: 12px; gap: 10px; }
+body.short .sidecard > .band { height: 50px; } body.short .sidecard > .band .title { font-size: 27px; }
+body.short .sidecard .in { padding: 10px 14px 12px; gap: 6px; }
+body.short .who2 { gap: 10px; } body.short .who2 .tile { width: 84px; height: 84px; } body.short .who2 .name { font-size: 25px; } body.short .who2 .st { font-size: 28px; margin-top: 2px; }
+body.short .rows { gap: 4px; } body.short .line { height: 30px; font-size: 16px; padding: 0 10px; gap: 8px; }
+body.short .sfoot { flex-direction: row; align-items: stretch; }
+body.short .sfoot .total { flex: 1; min-width: 0; padding: 3px 8px; } body.short .sfoot .total .big { font-size: 24px; gap: 4px; }
+body.short .sfoot .btn { width: auto; padding: 0 12px 4px; font-size: 22px; }
+body.short .pick { margin-bottom: 4px; }
+body.short .pick .faces { gap: 14px; padding: 8px 16px 10px 12px; }
+body.short[data-state="recap"] .world { left: 20%; right: -20%; }
+
+/* ---------- counter: a flat stand-in for the front counter with four cats on their mats, each under its tag ---------- */
+.counter { position: absolute; left: 50%; bottom: 20%; transform: translateX(-50%); display: flex; align-items: flex-end; gap: 34px; padding: 0 30px; }
+.counter::before { content: ""; position: absolute; left: 0; right: 0; bottom: -46px; height: 92px; border-radius: 16px; background: linear-gradient(#fff 0 26%, #a8e6cf 26%); border: var(--stroke) solid var(--ink); }
+.spot { position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; z-index: 1; }
+.spot .cat { width: 104px; height: 104px; object-fit: contain; }
+.spot .heart { width: 84px; height: 14px; border-radius: 7px; border: 3px solid var(--ink); background: #fff; overflow: hidden; }
+.spot .heart i { display: block; height: 100%; background: #ff86b0; }
+.spot .hand { position: absolute; right: -30px; top: 34px; width: 46px; height: 46px; transform: rotate(-24deg); pointer-events: none; }
+body.short .counter { bottom: 17%; gap: 26px; }
+body.short .spot .cat { width: 84px; height: 84px; }
+
+/* ---------- row: small dark faces under the coins, only while two or more wait ---------- */
+.waitrow { position: absolute; right: 22px; top: calc(58px / var(--s) + 62px); display: flex; gap: 12px; }
+</style>
+</head>
+<body>
+<div id="screen"><div id="stage">
+  <div class="world" style="background-image:url(img/world-spa.jpg)" data-only="counter row"></div>
+  <div class="world" style="background-image:url(img/world-tub.jpg)" data-only="recap"></div>
+
+  <!-- the tidy HUD's top right: Quests, CatPass, Daily, Pets, and the gear last -->
+  <div class="tb">
+    <button class="p" data-tap aria-label="Quests"><img src="../icons/hud/CleanACat_Icon_Hud_Quests.png" alt=""></button>
+    <button class="p" data-tap aria-label="CatPass"><img src="../icons/hud/CleanACat_Icon_Hud_CatPassTicket.png" alt=""></button>
+    <button class="p" data-tap aria-label="Daily"><img src="../icons/hud/CleanACat_Icon_Hud_Calendar.png" alt=""></button>
+    <button class="p" data-tap aria-label="Pets"><img src="../icons/hud/CleanACat_Icon_Hud_Paw.png" alt=""></button>
+    <button class="p" data-tap aria-label="Settings"><i data-ic="gear"></i></button>
+  </div>
+  <div class="money"><img src="../icons/hud/CleanACat_Icon_Hud_Coins.png" alt=""><span class="num outlined">1,240</span></div>
+
+  <!-- ===== recap (the pick): the waiting cats beside Next cat ===== -->
+  <div class="sidelane" data-only="recap">
+    <div class="sidecard" role="dialog" aria-label="Muffin is clean">
+      <div class="band"><span class="title outlined">Great job!</span></div>
+      <button class="xbtn" data-tap aria-label="Close"><i data-ic="x"></i></button>
+      <div class="in">
+        <div class="who2">
+          <div class="tile"><img src="img/portrait_Muffin_ink.png" alt=""></div>
+          <div><span class="name">Muffin</span>
+            <div class="st"><i data-ic="star"></i><i data-ic="star"></i><i data-ic="starEmpty"></i></div></div>
+        </div>
+        <div class="rows">
+          <div class="line"><i data-ic="coin"></i>Base pay<span class="v">40</span></div>
+          <div class="line"><i data-ic="star"></i>Speed<span class="v">×1.2</span></div>
+          <div class="line"><i data-ic="mud"></i>Dirt<span class="v">×1.25</span></div>
+        </div>
+        <div class="sfoot">
+          <div class="total"><span class="big"><i data-ic="coin"></i>+60</span></div>
+          <button class="btn green" data-tap><span class="lbl">Next cat</span></button>
+        </div>
+      </div>
+    </div>
+    <div class="pick">
+      <span class="say outlined">Or pick!</span>
+      <div class="faces">
+        <button class="face legend" data-tap aria-label="Wash Tux next, Legendary, very dirty"><span class="pic"><img src="img/portrait_Tux_Dirty4_ink.png" alt=""></span><span class="gem"><svg viewBox="0 0 16 16"><path d="M8 1l2.1 4.4 4.9.6-3.6 3.3.9 4.8L8 11.8 3.7 14.1l.9-4.8L1 6l4.9-.6z" fill="#fff"/></svg></span><i data-ic="sparkle" class="new"></i></button>
+        <button class="face rare" data-tap aria-label="Wash Patches next, Rare, dirty"><span class="pic"><img src="img/portrait_Patches_Dirty3_ink.png" alt=""></span><span class="gem"><svg viewBox="0 0 16 16"><path d="M8 1l6 7-6 7-6-7z" fill="#fff"/></svg></span></button>
+        <button class="face common" data-tap aria-label="Wash Cotton next, Common, a little dirty"><span class="pic"><img src="img/portrait_Cotton_Dirty2_ink.png" alt=""></span><span class="gem"><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="5" fill="#fff"/></svg></span></button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== counter: the tags over the counter cats become pressable and open Who's next? ===== -->
+  <div class="counter" data-only="counter">
+    <div class="spot">
+      <button class="face common" data-tap aria-label="Who's next: Smudge"><span class="pic"><img src="img/portrait_Smudge_Dirty2_ink.png" alt=""></span><span class="gem"><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="5" fill="#fff"/></svg></span></button>
+      <span class="heart"><i style="width:80%"></i></span>
+      <img class="cat" src="img/portrait_Smudge_Dirty2_ink.png" alt="">
+    </div>
+    <div class="spot">
+      <button class="face legend" data-tap aria-label="Who's next: Tux"><span class="pic"><img src="img/portrait_Tux_Dirty4_ink.png" alt=""></span><span class="gem"><svg viewBox="0 0 16 16"><path d="M8 1l2.1 4.4 4.9.6-3.6 3.3.9 4.8L8 11.8 3.7 14.1l.9-4.8L1 6l4.9-.6z" fill="#fff"/></svg></span></button>
+      <span class="heart"><i style="width:95%"></i></span>
+      <img class="cat" src="img/portrait_Tux_Dirty4_ink.png" alt="">
+      <i data-ic="hand" class="hand"></i>
+    </div>
+    <div class="spot">
+      <button class="face rare" data-tap aria-label="Who's next: Patches"><span class="pic"><img src="img/portrait_Patches_Dirty3_ink.png" alt=""></span><span class="gem"><svg viewBox="0 0 16 16"><path d="M8 1l6 7-6 7-6-7z" fill="#fff"/></svg></span></button>
+      <span class="heart"><i style="width:60%"></i></span>
+      <img class="cat" src="img/portrait_Patches_Dirty3_ink.png" alt="">
+    </div>
+    <div class="spot">
+      <button class="face common" data-tap aria-label="Who's next: Cotton"><span class="pic"><img src="img/portrait_Cotton_Dirty2_ink.png" alt=""></span><span class="gem"><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="5" fill="#fff"/></svg></span></button>
+      <span class="heart"><i style="width:40%"></i></span>
+      <img class="cat" src="img/portrait_Cotton_Dirty2_ink.png" alt="">
+    </div>
+  </div>
+
+  <!-- ===== row: a slim row of small dark faces under the coins; a tap opens Who's next? ===== -->
+  <div class="waitrow" data-only="row">
+    <button class="face dark legend" style="--fw:calc(44px / var(--s))" data-tap aria-label="Who's next: Tux"><span class="pic"><img src="img/portrait_Tux_Dirty4_ink.png" alt=""></span><span class="gem"><svg viewBox="0 0 16 16"><path d="M8 1l2.1 4.4 4.9.6-3.6 3.3.9 4.8L8 11.8 3.7 14.1l.9-4.8L1 6l4.9-.6z" fill="#fff"/></svg></span></button>
+    <button class="face dark rare" style="--fw:calc(44px / var(--s))" data-tap aria-label="Who's next: Patches"><span class="pic"><img src="img/portrait_Patches_Dirty3_ink.png" alt=""></span><span class="gem"><svg viewBox="0 0 16 16"><path d="M8 1l6 7-6 7-6-7z" fill="#fff"/></svg></span></button>
+    <button class="face dark common" style="--fw:calc(44px / var(--s))" data-tap aria-label="Who's next: Cotton"><span class="pic"><img src="img/portrait_Cotton_Dirty2_ink.png" alt=""></span><span class="gem"><svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="5" fill="#fff"/></svg></span></button>
+  </div>
+</div></div>
+<script src="kit.js"></script>
+<script>if (document.body.dataset.state === 'recap') document.body.classList.add('no-move');</script>
+</body>
+</html>
