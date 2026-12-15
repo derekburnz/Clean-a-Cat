@@ -16,3 +16,4 @@ areas: [model, store-art]
 - **Uploads are group owned** (Creampuff Games); check each loads on dev. Check: [blank-or-emoji-pictures](../recurring/blank-or-emoji-pictures.md)
 - **Pictures and ads** show a Legendary or Mythic cat. (Cat Cafe, 2026-11-11)
 - **Page media for kids:** no Robux price, sale badge, usernames, chat, Studio UI or added text; never uploaded before Derek watched it. (1798)
+- **Pet cosmetics go past hats:** face, back and chest accessories too, each fit-checked on every pet. (2026-12-13)
