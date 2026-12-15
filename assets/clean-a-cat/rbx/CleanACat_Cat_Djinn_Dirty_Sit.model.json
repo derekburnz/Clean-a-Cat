@@ -3014,6 +3014,171 @@
         "TopSurface": "Smooth",
         "BottomSurface": "Smooth"
        }
+      },
+      {
+       "className": "Model",
+       "attributes": {
+        "Rojo_Target_PrimaryPart": "CleanACat_Cat_Djinn_Dirty_Sit/53",
+        "DirtLevel": 4
+       },
+       "children": [
+        {
+         "name": "CleanACat_Cat_Djinn_Dirty_Sit_Mud01_Cake",
+         "className": "Part",
+         "properties": {
+          "CFrame": {
+           "CFrame": {
+            "position": [
+             0.3417,
+             1.0661,
+             -0.1676
+            ],
+            "orientation": [
+             [
+              1.0,
+              0.0,
+              0.0
+             ],
+             [
+              0.0,
+              1.0,
+              0.0
+             ],
+             [
+              0.0,
+              0.0,
+              1.0
+             ]
+            ]
+           }
+          },
+          "Size": [
+           0.3705,
+           0.3743,
+           0.6914
+          ],
+          "Color": [
+           0.2706,
+           0.1922,
+           0.1216
+          ],
+          "Material": "SmoothPlastic",
+          "Anchored": true,
+          "CanCollide": false,
+          "CanTouch": false,
+          "CastShadow": true,
+          "TopSurface": "Smooth",
+          "BottomSurface": "Smooth",
+          "PivotOffset": {
+           "CFrame": {
+            "position": [
+             -0.0141,
+             -0.0008,
+             -0.0568
+            ],
+            "orientation": [
+             [
+              1.0,
+              0.0,
+              0.0
+             ],
+             [
+              0.0,
+              1.0,
+              0.0
+             ],
+             [
+              0.0,
+              0.0,
+              1.0
+             ]
+            ]
+           }
+          }
+         },
+         "attributes": {
+          "Rojo_Id": "CleanACat_Cat_Djinn_Dirty_Sit/53"
+         }
+        },
+        {
+         "name": "CleanACat_Cat_Djinn_Dirty_Sit_Mud01_Cake",
+         "className": "Part",
+         "properties": {
+          "CFrame": {
+           "CFrame": {
+            "position": [
+             0.419,
+             0.9433,
+             -0.5502
+            ],
+            "orientation": [
+             [
+              1.0,
+              0.0,
+              0.0
+             ],
+             [
+              0.0,
+              1.0,
+              0.0
+             ],
+             [
+              0.0,
+              0.0,
+              1.0
+             ]
+            ]
+           }
+          },
+          "Size": [
+           0.1755,
+           0.0785,
+           0.1537
+          ],
+          "Color": [
+           0.2706,
+           0.1922,
+           0.1216
+          ],
+          "Material": "SmoothPlastic",
+          "Anchored": true,
+          "CanCollide": false,
+          "CanTouch": false,
+          "CastShadow": false,
+          "TopSurface": "Smooth",
+          "BottomSurface": "Smooth"
+         }
+        }
+       ],
+       "properties": {
+        "WorldPivotData": {
+         "OptionalCFrame": {
+          "position": [
+           0.3276,
+           1.0654,
+           -0.2245
+          ],
+          "orientation": [
+           [
+            1.0,
+            0.0,
+            0.0
+           ],
+           [
+            0.0,
+            1.0,
+            0.0
+           ],
+           [
+            0.0,
+            0.0,
+            1.0
+           ]
+          ]
+         }
+        }
+       },
+       "name": "CleanACat_Cat_Djinn_Dirty_Sit_Mud01_Cake"
       }
      ],
      "properties": {
@@ -3326,6 +3491,269 @@
         "TopSurface": "Smooth",
         "BottomSurface": "Smooth"
        }
+      },
+      {
+       "className": "Model",
+       "attributes": {
+        "Rojo_Target_PrimaryPart": "CleanACat_Cat_Djinn_Dirty_Sit/54",
+        "DirtLevel": 4
+       },
+       "children": [
+        {
+         "name": "CleanACat_Cat_Djinn_Dirty_Sit_Mud02_Cake",
+         "className": "Part",
+         "properties": {
+          "CFrame": {
+           "CFrame": {
+            "position": [
+             -0.435,
+             1.3915,
+             -0.1666
+            ],
+            "orientation": [
+             [
+              1.0,
+              0.0,
+              0.0
+             ],
+             [
+              0.0,
+              1.0,
+              0.0
+             ],
+             [
+              0.0,
+              0.0,
+              1.0
+             ]
+            ]
+           }
+          },
+          "Size": [
+           0.214,
+           0.5368,
+           0.6935
+          ],
+          "Color": [
+           0.2706,
+           0.1922,
+           0.1216
+          ],
+          "Material": "SmoothPlastic",
+          "Anchored": true,
+          "CanCollide": false,
+          "CanTouch": false,
+          "CastShadow": true,
+          "TopSurface": "Smooth",
+          "BottomSurface": "Smooth",
+          "PivotOffset": {
+           "CFrame": {
+            "position": [
+             0.0643,
+             -0.1211,
+             -0.0579
+            ],
+            "orientation": [
+             [
+              1.0,
+              0.0,
+              0.0
+             ],
+             [
+              0.0,
+              1.0,
+              0.0
+             ],
+             [
+              0.0,
+              0.0,
+              1.0
+             ]
+            ]
+           }
+          }
+         },
+         "attributes": {
+          "Rojo_Id": "CleanACat_Cat_Djinn_Dirty_Sit/54"
+         }
+        },
+        {
+         "name": "CleanACat_Cat_Djinn_Dirty_Sit_Mud02_Cake",
+         "className": "Part",
+         "properties": {
+          "CFrame": {
+           "CFrame": {
+            "position": [
+             -0.4198,
+             1.022,
+             -0.2736
+            ],
+            "orientation": [
+             [
+              1.0,
+              0.0,
+              0.0
+             ],
+             [
+              0.0,
+              1.0,
+              0.0
+             ],
+             [
+              0.0,
+              0.0,
+              1.0
+             ]
+            ]
+           }
+          },
+          "Size": [
+           0.187,
+           0.2822,
+           0.1279
+          ],
+          "Color": [
+           0.2706,
+           0.1922,
+           0.1216
+          ],
+          "Material": "SmoothPlastic",
+          "Anchored": true,
+          "CanCollide": false,
+          "CanTouch": false,
+          "CastShadow": false,
+          "TopSurface": "Smooth",
+          "BottomSurface": "Smooth"
+         }
+        },
+        {
+         "name": "CleanACat_Cat_Djinn_Dirty_Sit_Mud02_Cake",
+         "className": "Part",
+         "properties": {
+          "CFrame": {
+           "CFrame": {
+            "position": [
+             -0.3636,
+             1.5358,
+             -0.5874
+            ],
+            "orientation": [
+             [
+              1.0,
+              0.0,
+              0.0
+             ],
+             [
+              0.0,
+              1.0,
+              0.0
+             ],
+             [
+              0.0,
+              0.0,
+              1.0
+             ]
+            ]
+           }
+          },
+          "Size": [
+           0.2461,
+           0.284,
+           0.2282
+          ],
+          "Color": [
+           0.2706,
+           0.1922,
+           0.1216
+          ],
+          "Material": "SmoothPlastic",
+          "Anchored": true,
+          "CanCollide": false,
+          "CanTouch": false,
+          "CastShadow": false,
+          "TopSurface": "Smooth",
+          "BottomSurface": "Smooth"
+         }
+        },
+        {
+         "name": "CleanACat_Cat_Djinn_Dirty_Sit_Mud02_Cake",
+         "className": "Part",
+         "properties": {
+          "CFrame": {
+           "CFrame": {
+            "position": [
+             -0.4073,
+             0.9433,
+             -0.5512
+            ],
+            "orientation": [
+             [
+              1.0,
+              0.0,
+              0.0
+             ],
+             [
+              0.0,
+              1.0,
+              0.0
+             ],
+             [
+              0.0,
+              0.0,
+              1.0
+             ]
+            ]
+           }
+          },
+          "Size": [
+           0.1587,
+           0.0785,
+           0.1558
+          ],
+          "Color": [
+           0.2706,
+           0.1922,
+           0.1216
+          ],
+          "Material": "SmoothPlastic",
+          "Anchored": true,
+          "CanCollide": false,
+          "CanTouch": false,
+          "CastShadow": false,
+          "TopSurface": "Smooth",
+          "BottomSurface": "Smooth"
+         }
+        }
+       ],
+       "properties": {
+        "WorldPivotData": {
+         "OptionalCFrame": {
+          "position": [
+           -0.3707,
+           1.2704,
+           -0.2245
+          ],
+          "orientation": [
+           [
+            1.0,
+            0.0,
+            0.0
+           ],
+           [
+            0.0,
+            1.0,
+            0.0
+           ],
+           [
+            0.0,
+            0.0,
+            1.0
+           ]
+          ]
+         }
+        }
+       },
+       "name": "CleanACat_Cat_Djinn_Dirty_Sit_Mud02_Cake"
       }
      ],
      "properties": {
@@ -3540,6 +3968,220 @@
         "TopSurface": "Smooth",
         "BottomSurface": "Smooth"
        }
+      },
+      {
+       "className": "Model",
+       "attributes": {
+        "Rojo_Target_PrimaryPart": "CleanACat_Cat_Djinn_Dirty_Sit/55",
+        "DirtLevel": 4
+       },
+       "children": [
+        {
+         "name": "CleanACat_Cat_Djinn_Dirty_Sit_Mud03_Cake",
+         "className": "Part",
+         "properties": {
+          "CFrame": {
+           "CFrame": {
+            "position": [
+             -0.042,
+             1.5659,
+             -0.4413
+            ],
+            "orientation": [
+             [
+              1.0,
+              0.0,
+              0.0
+             ],
+             [
+              0.0,
+              1.0,
+              0.0
+             ],
+             [
+              0.0,
+              0.0,
+              1.0
+             ]
+            ]
+           }
+          },
+          "Size": [
+           0.477,
+           0.1637,
+           0.4633
+          ],
+          "Color": [
+           0.6392,
+           0.5843,
+           0.502
+          ],
+          "Material": "SmoothPlastic",
+          "Anchored": true,
+          "CanCollide": false,
+          "CanTouch": false,
+          "CastShadow": false,
+          "TopSurface": "Smooth",
+          "BottomSurface": "Smooth",
+          "PivotOffset": {
+           "CFrame": {
+            "position": [
+             0.0437,
+             -0.0429,
+             -0.0016
+            ],
+            "orientation": [
+             [
+              1.0,
+              0.0,
+              0.0
+             ],
+             [
+              0.0,
+              1.0,
+              0.0
+             ],
+             [
+              0.0,
+              0.0,
+              1.0
+             ]
+            ]
+           }
+          }
+         },
+         "attributes": {
+          "Rojo_Id": "CleanACat_Cat_Djinn_Dirty_Sit/55"
+         }
+        },
+        {
+         "name": "CleanACat_Cat_Djinn_Dirty_Sit_Mud03_Cake",
+         "className": "Part",
+         "properties": {
+          "CFrame": {
+           "CFrame": {
+            "position": [
+             -0.042,
+             1.4683,
+             -0.574
+            ],
+            "orientation": [
+             [
+              1.0,
+              0.0,
+              0.0
+             ],
+             [
+              0.0,
+              1.0,
+              0.0
+             ],
+             [
+              0.0,
+              0.0,
+              1.0
+             ]
+            ]
+           }
+          },
+          "Size": [
+           0.1274,
+           0.1115,
+           0.2013
+          ],
+          "Color": [
+           0.6392,
+           0.5843,
+           0.502
+          ],
+          "Material": "SmoothPlastic",
+          "Anchored": true,
+          "CanCollide": false,
+          "CanTouch": false,
+          "CastShadow": false,
+          "TopSurface": "Smooth",
+          "BottomSurface": "Smooth"
+         }
+        },
+        {
+         "name": "CleanACat_Cat_Djinn_Dirty_Sit_Mud03_Cake",
+         "className": "Part",
+         "properties": {
+          "CFrame": {
+           "CFrame": {
+            "position": [
+             0.1328,
+             1.5673,
+             -0.574
+            ],
+            "orientation": [
+             [
+              1.0,
+              0.0,
+              0.0
+             ],
+             [
+              0.0,
+              1.0,
+              0.0
+             ],
+             [
+              0.0,
+              0.0,
+              1.0
+             ]
+            ]
+           }
+          },
+          "Size": [
+           0.3022,
+           0.1698,
+           0.2045
+          ],
+          "Color": [
+           0.6392,
+           0.5843,
+           0.502
+          ],
+          "Material": "SmoothPlastic",
+          "Anchored": true,
+          "CanCollide": false,
+          "CanTouch": false,
+          "CastShadow": false,
+          "TopSurface": "Smooth",
+          "BottomSurface": "Smooth"
+         }
+        }
+       ],
+       "properties": {
+        "WorldPivotData": {
+         "OptionalCFrame": {
+          "position": [
+           0.0017,
+           1.523,
+           -0.4429
+          ],
+          "orientation": [
+           [
+            1.0,
+            0.0,
+            0.0
+           ],
+           [
+            0.0,
+            1.0,
+            0.0
+           ],
+           [
+            0.0,
+            0.0,
+            1.0
+           ]
+          ]
+         }
+        }
+       },
+       "name": "CleanACat_Cat_Djinn_Dirty_Sit_Mud03_Cake"
       }
      ],
      "properties": {
@@ -3803,6 +4445,171 @@
         "TopSurface": "Smooth",
         "BottomSurface": "Smooth"
        }
+      },
+      {
+       "className": "Model",
+       "attributes": {
+        "Rojo_Target_PrimaryPart": "CleanACat_Cat_Djinn_Dirty_Sit/56",
+        "DirtLevel": 4
+       },
+       "children": [
+        {
+         "name": "CleanACat_Cat_Djinn_Dirty_Sit_Mud04_Cake",
+         "className": "Part",
+         "properties": {
+          "CFrame": {
+           "CFrame": {
+            "position": [
+             0.0009,
+             1.4838,
+             -0.0327
+            ],
+            "orientation": [
+             [
+              1.0,
+              0.0,
+              0.0
+             ],
+             [
+              0.0,
+              1.0,
+              0.0
+             ],
+             [
+              0.0,
+              0.0,
+              1.0
+             ]
+            ]
+           }
+          },
+          "Size": [
+           0.566,
+           0.3605,
+           0.434
+          ],
+          "Color": [
+           0.5451,
+           0.4902,
+           0.4039
+          ],
+          "Material": "SmoothPlastic",
+          "Anchored": true,
+          "CanCollide": false,
+          "CanTouch": false,
+          "CastShadow": true,
+          "TopSurface": "Smooth",
+          "BottomSurface": "Smooth",
+          "PivotOffset": {
+           "CFrame": {
+            "position": [
+             0.0,
+             -0.1354,
+             0.0008
+            ],
+            "orientation": [
+             [
+              1.0,
+              0.0,
+              0.0
+             ],
+             [
+              0.0,
+              1.0,
+              0.0
+             ],
+             [
+              0.0,
+              0.0,
+              1.0
+             ]
+            ]
+           }
+          }
+         },
+         "attributes": {
+          "Rojo_Id": "CleanACat_Cat_Djinn_Dirty_Sit/56"
+         }
+        },
+        {
+         "name": "CleanACat_Cat_Djinn_Dirty_Sit_Mud04_Cake",
+         "className": "Part",
+         "properties": {
+          "CFrame": {
+           "CFrame": {
+            "position": [
+             -0.042,
+             1.1882,
+             0.0999
+            ],
+            "orientation": [
+             [
+              1.0,
+              0.0,
+              0.0
+             ],
+             [
+              0.0,
+              1.0,
+              0.0
+             ],
+             [
+              0.0,
+              0.0,
+              1.0
+             ]
+            ]
+           }
+          },
+          "Size": [
+           0.1274,
+           0.3108,
+           0.172
+          ],
+          "Color": [
+           0.5451,
+           0.4902,
+           0.4039
+          ],
+          "Material": "SmoothPlastic",
+          "Anchored": true,
+          "CanCollide": false,
+          "CanTouch": false,
+          "CastShadow": false,
+          "TopSurface": "Smooth",
+          "BottomSurface": "Smooth"
+         }
+        }
+       ],
+       "properties": {
+        "WorldPivotData": {
+         "OptionalCFrame": {
+          "position": [
+           0.0009,
+           1.3484,
+           -0.0319
+          ],
+          "orientation": [
+           [
+            1.0,
+            0.0,
+            0.0
+           ],
+           [
+            0.0,
+            1.0,
+            0.0
+           ],
+           [
+            0.0,
+            0.0,
+            1.0
+           ]
+          ]
+         }
+        }
+       },
+       "name": "CleanACat_Cat_Djinn_Dirty_Sit_Mud04_Cake"
       }
      ],
      "properties": {
@@ -3968,6 +4775,122 @@
         "TopSurface": "Smooth",
         "BottomSurface": "Smooth"
        }
+      },
+      {
+       "className": "Model",
+       "attributes": {
+        "Rojo_Target_PrimaryPart": "CleanACat_Cat_Djinn_Dirty_Sit/57",
+        "DirtLevel": 4
+       },
+       "children": [
+        {
+         "name": "CleanACat_Cat_Djinn_Dirty_Sit_Mud05_Cake",
+         "className": "Part",
+         "properties": {
+          "CFrame": {
+           "CFrame": {
+            "position": [
+             -0.3133,
+             1.0248,
+             0.057
+            ],
+            "orientation": [
+             [
+              1.0,
+              0.0,
+              0.0
+             ],
+             [
+              0.0,
+              1.0,
+              0.0
+             ],
+             [
+              0.0,
+              0.0,
+              1.0
+             ]
+            ]
+           }
+          },
+          "Size": [
+           0.4954,
+           0.2764,
+           0.262
+          ],
+          "Color": [
+           0.2706,
+           0.1922,
+           0.1216
+          ],
+          "Material": "SmoothPlastic",
+          "Anchored": true,
+          "CanCollide": false,
+          "CanTouch": false,
+          "CastShadow": false,
+          "TopSurface": "Smooth",
+          "BottomSurface": "Smooth",
+          "PivotOffset": {
+           "CFrame": {
+            "position": [
+             0.0269,
+             0.0,
+             0.0
+            ],
+            "orientation": [
+             [
+              1.0,
+              0.0,
+              0.0
+             ],
+             [
+              0.0,
+              1.0,
+              0.0
+             ],
+             [
+              0.0,
+              0.0,
+              1.0
+             ]
+            ]
+           }
+          }
+         },
+         "attributes": {
+          "Rojo_Id": "CleanACat_Cat_Djinn_Dirty_Sit/57"
+         }
+        }
+       ],
+       "properties": {
+        "WorldPivotData": {
+         "OptionalCFrame": {
+          "position": [
+           -0.2864,
+           1.0248,
+           0.057
+          ],
+          "orientation": [
+           [
+            1.0,
+            0.0,
+            0.0
+           ],
+           [
+            0.0,
+            1.0,
+            0.0
+           ],
+           [
+            0.0,
+            0.0,
+            1.0
+           ]
+          ]
+         }
+        }
+       },
+       "name": "CleanACat_Cat_Djinn_Dirty_Sit_Mud05_Cake"
       }
      ],
      "properties": {
@@ -4182,6 +5105,171 @@
         "TopSurface": "Smooth",
         "BottomSurface": "Smooth"
        }
+      },
+      {
+       "className": "Model",
+       "attributes": {
+        "Rojo_Target_PrimaryPart": "CleanACat_Cat_Djinn_Dirty_Sit/58",
+        "DirtLevel": 4
+       },
+       "children": [
+        {
+         "name": "CleanACat_Cat_Djinn_Dirty_Sit_Mud06_Cake",
+         "className": "Part",
+         "properties": {
+          "CFrame": {
+           "CFrame": {
+            "position": [
+             0.3995,
+             1.5239,
+             -0.4236
+            ],
+            "orientation": [
+             [
+              1.0,
+              0.0,
+              0.0
+             ],
+             [
+              0.0,
+              1.0,
+              0.0
+             ],
+             [
+              0.0,
+              0.0,
+              1.0
+             ]
+            ]
+           }
+          },
+          "Size": [
+           0.3111,
+           0.2602,
+           0.4278
+          ],
+          "Color": [
+           0.6392,
+           0.5843,
+           0.502
+          ],
+          "Material": "SmoothPlastic",
+          "Anchored": true,
+          "CanCollide": false,
+          "CanTouch": false,
+          "CastShadow": false,
+          "TopSurface": "Smooth",
+          "BottomSurface": "Smooth",
+          "PivotOffset": {
+           "CFrame": {
+            "position": [
+             -0.0292,
+             -0.0903,
+             0.0
+            ],
+            "orientation": [
+             [
+              1.0,
+              0.0,
+              0.0
+             ],
+             [
+              0.0,
+              1.0,
+              0.0
+             ],
+             [
+              0.0,
+              0.0,
+              1.0
+             ]
+            ]
+           }
+          }
+         },
+         "attributes": {
+          "Rojo_Id": "CleanACat_Cat_Djinn_Dirty_Sit/58"
+         }
+        },
+        {
+         "name": "CleanACat_Cat_Djinn_Dirty_Sit_Mud06_Cake",
+         "className": "Part",
+         "properties": {
+          "CFrame": {
+           "CFrame": {
+            "position": [
+             0.4442,
+             1.3235,
+             -0.4502
+            ],
+            "orientation": [
+             [
+              1.0,
+              0.0,
+              0.0
+             ],
+             [
+              0.0,
+              1.0,
+              0.0
+             ],
+             [
+              0.0,
+              0.0,
+              1.0
+             ]
+            ]
+           }
+          },
+          "Size": [
+           0.2256,
+           0.2205,
+           0.1295
+          ],
+          "Color": [
+           0.6392,
+           0.5843,
+           0.502
+          ],
+          "Material": "SmoothPlastic",
+          "Anchored": true,
+          "CanCollide": false,
+          "CanTouch": false,
+          "CastShadow": false,
+          "TopSurface": "Smooth",
+          "BottomSurface": "Smooth"
+         }
+        }
+       ],
+       "properties": {
+        "WorldPivotData": {
+         "OptionalCFrame": {
+          "position": [
+           0.3703,
+           1.4337,
+           -0.4236
+          ],
+          "orientation": [
+           [
+            1.0,
+            0.0,
+            0.0
+           ],
+           [
+            0.0,
+            1.0,
+            0.0
+           ],
+           [
+            0.0,
+            0.0,
+            1.0
+           ]
+          ]
+         }
+        }
+       },
+       "name": "CleanACat_Cat_Djinn_Dirty_Sit_Mud06_Cake"
       }
      ],
      "properties": {
@@ -5564,7 +6652,7 @@
     {
      "className": "Model",
      "attributes": {
-      "Rojo_Target_PrimaryPart": "CleanACat_Cat_Djinn_Dirty_Sit/63",
+      "Rojo_Target_PrimaryPart": "CleanACat_Cat_Djinn_Dirty_Sit/83",
       "LatherArea": "Cap",
       "LatherOrder": 11
      },
@@ -5646,7 +6734,7 @@
         }
        },
        "attributes": {
-        "Rojo_Id": "CleanACat_Cat_Djinn_Dirty_Sit/63"
+        "Rojo_Id": "CleanACat_Cat_Djinn_Dirty_Sit/83"
        }
       },
       {
@@ -5735,7 +6823,7 @@
     {
      "className": "Model",
      "attributes": {
-      "Rojo_Target_PrimaryPart": "CleanACat_Cat_Djinn_Dirty_Sit/65"
+      "Rojo_Target_PrimaryPart": "CleanACat_Cat_Djinn_Dirty_Sit/85"
      },
      "children": [
       {
@@ -5814,7 +6902,7 @@
         }
        },
        "attributes": {
-        "Rojo_Id": "CleanACat_Cat_Djinn_Dirty_Sit/65",
+        "Rojo_Id": "CleanACat_Cat_Djinn_Dirty_Sit/85",
         "Follows": "Head"
        }
       },
@@ -6347,7 +7435,7 @@
       {
        "className": "Model",
        "attributes": {
-        "Rojo_Target_PrimaryPart": "CleanACat_Cat_Djinn_Dirty_Sit/66"
+        "Rojo_Target_PrimaryPart": "CleanACat_Cat_Djinn_Dirty_Sit/86"
        },
        "children": [
         {
@@ -6425,7 +7513,7 @@
           }
          },
          "attributes": {
-          "Rojo_Id": "CleanACat_Cat_Djinn_Dirty_Sit/66",
+          "Rojo_Id": "CleanACat_Cat_Djinn_Dirty_Sit/86",
           "Follows": "Head"
          }
         }
@@ -6854,7 +7942,7 @@
     {
      "className": "Model",
      "attributes": {
-      "Rojo_Target_PrimaryPart": "CleanACat_Cat_Djinn_Dirty_Sit/64",
+      "Rojo_Target_PrimaryPart": "CleanACat_Cat_Djinn_Dirty_Sit/84",
       "LatherArea": "Tuft",
       "LatherOrder": 12
      },
@@ -6936,7 +8024,7 @@
         }
        },
        "attributes": {
-        "Rojo_Id": "CleanACat_Cat_Djinn_Dirty_Sit/64"
+        "Rojo_Id": "CleanACat_Cat_Djinn_Dirty_Sit/84"
        }
       },
       {
@@ -7417,6 +8505,171 @@
         "TopSurface": "Smooth",
         "BottomSurface": "Smooth"
        }
+      },
+      {
+       "className": "Model",
+       "attributes": {
+        "Rojo_Target_PrimaryPart": "CleanACat_Cat_Djinn_Dirty_Sit/69",
+        "DirtLevel": 4
+       },
+       "children": [
+        {
+         "name": "CleanACat_Cat_Djinn_Dirty_Sit_Mud17_Cake",
+         "className": "Part",
+         "properties": {
+          "CFrame": {
+           "CFrame": {
+            "position": [
+             -0.1615,
+             0.1234,
+             -0.3401
+            ],
+            "orientation": [
+             [
+              1.0,
+              0.0,
+              0.0
+             ],
+             [
+              0.0,
+              1.0,
+              0.0
+             ],
+             [
+              0.0,
+              0.0,
+              1.0
+             ]
+            ]
+           }
+          },
+          "Size": [
+           0.3482,
+           0.2217,
+           0.4352
+          ],
+          "Color": [
+           0.3294,
+           0.2902,
+           0.2353
+          ],
+          "Material": "SmoothPlastic",
+          "Anchored": true,
+          "CanCollide": false,
+          "CanTouch": false,
+          "CastShadow": false,
+          "TopSurface": "Smooth",
+          "BottomSurface": "Smooth",
+          "PivotOffset": {
+           "CFrame": {
+            "position": [
+             0.0,
+             -0.0008,
+             0.0161
+            ],
+            "orientation": [
+             [
+              1.0,
+              0.0,
+              0.0
+             ],
+             [
+              0.0,
+              1.0,
+              0.0
+             ],
+             [
+              0.0,
+              0.0,
+              1.0
+             ]
+            ]
+           }
+          }
+         },
+         "attributes": {
+          "Rojo_Id": "CleanACat_Cat_Djinn_Dirty_Sit/69"
+         }
+        },
+        {
+         "name": "CleanACat_Cat_Djinn_Dirty_Sit_Mud17_Cake",
+         "className": "Part",
+         "properties": {
+          "CFrame": {
+           "CFrame": {
+            "position": [
+             -0.1598,
+             0.1187,
+             -0.3342
+            ],
+            "orientation": [
+             [
+              1.0,
+              0.0,
+              0.0
+             ],
+             [
+              0.0,
+              1.0,
+              0.0
+             ],
+             [
+              0.0,
+              0.0,
+              1.0
+             ]
+            ]
+           }
+          },
+          "Size": [
+           0.092,
+           0.2153,
+           0.1047
+          ],
+          "Color": [
+           0.4667,
+           0.4196,
+           0.3451
+          ],
+          "Material": "SmoothPlastic",
+          "Anchored": true,
+          "CanCollide": false,
+          "CanTouch": false,
+          "CastShadow": false,
+          "TopSurface": "Smooth",
+          "BottomSurface": "Smooth"
+         }
+        }
+       ],
+       "properties": {
+        "WorldPivotData": {
+         "OptionalCFrame": {
+          "position": [
+           -0.1615,
+           0.1226,
+           -0.324
+          ],
+          "orientation": [
+           [
+            1.0,
+            0.0,
+            0.0
+           ],
+           [
+            0.0,
+            1.0,
+            0.0
+           ],
+           [
+            0.0,
+            0.0,
+            1.0
+           ]
+          ]
+         }
+        }
+       },
+       "name": "CleanACat_Cat_Djinn_Dirty_Sit_Mud17_Cake"
       }
      ],
      "properties": {
@@ -7533,6 +8786,171 @@
        "attributes": {
         "Rojo_Id": "CleanACat_Cat_Djinn_Dirty_Sit/27"
        }
+      },
+      {
+       "className": "Model",
+       "attributes": {
+        "Rojo_Target_PrimaryPart": "CleanACat_Cat_Djinn_Dirty_Sit/71",
+        "DirtLevel": 4
+       },
+       "children": [
+        {
+         "name": "CleanACat_Cat_Djinn_Dirty_Sit_Mud19_Cake",
+         "className": "Part",
+         "properties": {
+          "CFrame": {
+           "CFrame": {
+            "position": [
+             -0.1615,
+             0.52,
+             -0.2979
+            ],
+            "orientation": [
+             [
+              1.0,
+              0.0,
+              0.0
+             ],
+             [
+              0.0,
+              1.0,
+              0.0
+             ],
+             [
+              0.0,
+              0.0,
+              1.0
+             ]
+            ]
+           }
+          },
+          "Size": [
+           0.3186,
+           0.2665,
+           0.3444
+          ],
+          "Color": [
+           0.5451,
+           0.4902,
+           0.4039
+          ],
+          "Material": "SmoothPlastic",
+          "Anchored": true,
+          "CanCollide": false,
+          "CanTouch": false,
+          "CastShadow": false,
+          "TopSurface": "Smooth",
+          "BottomSurface": "Smooth",
+          "PivotOffset": {
+           "CFrame": {
+            "position": [
+             0.0008,
+             -0.0451,
+             0.0121
+            ],
+            "orientation": [
+             [
+              1.0,
+              0.0,
+              0.0
+             ],
+             [
+              0.0,
+              1.0,
+              0.0
+             ],
+             [
+              0.0,
+              0.0,
+              1.0
+             ]
+            ]
+           }
+          }
+         },
+         "attributes": {
+          "Rojo_Id": "CleanACat_Cat_Djinn_Dirty_Sit/71"
+         }
+        },
+        {
+         "name": "CleanACat_Cat_Djinn_Dirty_Sit_Mud19_Cake",
+         "className": "Part",
+         "properties": {
+          "CFrame": {
+           "CFrame": {
+            "position": [
+             -0.0902,
+             0.3617,
+             -0.3563
+            ],
+            "orientation": [
+             [
+              1.0,
+              0.0,
+              0.0
+             ],
+             [
+              0.0,
+              1.0,
+              0.0
+             ],
+             [
+              0.0,
+              0.0,
+              1.0
+             ]
+            ]
+           }
+          },
+          "Size": [
+           0.1792,
+           0.1302,
+           0.1792
+          ],
+          "Color": [
+           0.5451,
+           0.4902,
+           0.4039
+          ],
+          "Material": "SmoothPlastic",
+          "Anchored": true,
+          "CanCollide": false,
+          "CanTouch": false,
+          "CastShadow": false,
+          "TopSurface": "Smooth",
+          "BottomSurface": "Smooth"
+         }
+        }
+       ],
+       "properties": {
+        "WorldPivotData": {
+         "OptionalCFrame": {
+          "position": [
+           -0.1607,
+           0.4749,
+           -0.2858
+          ],
+          "orientation": [
+           [
+            1.0,
+            0.0,
+            0.0
+           ],
+           [
+            0.0,
+            1.0,
+            0.0
+           ],
+           [
+            0.0,
+            0.0,
+            1.0
+           ]
+          ]
+         }
+        }
+       },
+       "name": "CleanACat_Cat_Djinn_Dirty_Sit_Mud19_Cake"
       }
      ],
      "properties": {
@@ -8036,7 +9454,7 @@
     {
      "className": "Model",
      "attributes": {
-      "Rojo_Target_PrimaryPart": "CleanACat_Cat_Djinn_Dirty_Sit/61",
+      "Rojo_Target_PrimaryPart": "CleanACat_Cat_Djinn_Dirty_Sit/81",
       "LatherArea": "LegL",
       "LatherOrder": 9
      },
@@ -8118,7 +9536,7 @@
         }
        },
        "attributes": {
-        "Rojo_Id": "CleanACat_Cat_Djinn_Dirty_Sit/61"
+        "Rojo_Id": "CleanACat_Cat_Djinn_Dirty_Sit/81"
        }
       },
       {
@@ -8599,6 +10017,122 @@
         "TopSurface": "Smooth",
         "BottomSurface": "Smooth"
        }
+      },
+      {
+       "className": "Model",
+       "attributes": {
+        "Rojo_Target_PrimaryPart": "CleanACat_Cat_Djinn_Dirty_Sit/70",
+        "DirtLevel": 4
+       },
+       "children": [
+        {
+         "name": "CleanACat_Cat_Djinn_Dirty_Sit_Mud18_Cake",
+         "className": "Part",
+         "properties": {
+          "CFrame": {
+           "CFrame": {
+            "position": [
+             0.1615,
+             0.1254,
+             -0.324
+            ],
+            "orientation": [
+             [
+              1.0,
+              0.0,
+              0.0
+             ],
+             [
+              0.0,
+              1.0,
+              0.0
+             ],
+             [
+              0.0,
+              0.0,
+              1.0
+             ]
+            ]
+           }
+          },
+          "Size": [
+           0.3524,
+           0.2219,
+           0.4073
+          ],
+          "Color": [
+           0.4667,
+           0.4196,
+           0.3451
+          ],
+          "Material": "SmoothPlastic",
+          "Anchored": true,
+          "CanCollide": false,
+          "CanTouch": false,
+          "CastShadow": false,
+          "TopSurface": "Smooth",
+          "BottomSurface": "Smooth",
+          "PivotOffset": {
+           "CFrame": {
+            "position": [
+             0.0,
+             0.0,
+             0.0
+            ],
+            "orientation": [
+             [
+              1.0,
+              0.0,
+              0.0
+             ],
+             [
+              0.0,
+              1.0,
+              0.0
+             ],
+             [
+              0.0,
+              0.0,
+              1.0
+             ]
+            ]
+           }
+          }
+         },
+         "attributes": {
+          "Rojo_Id": "CleanACat_Cat_Djinn_Dirty_Sit/70"
+         }
+        }
+       ],
+       "properties": {
+        "WorldPivotData": {
+         "OptionalCFrame": {
+          "position": [
+           0.1615,
+           0.1254,
+           -0.324
+          ],
+          "orientation": [
+           [
+            1.0,
+            0.0,
+            0.0
+           ],
+           [
+            0.0,
+            1.0,
+            0.0
+           ],
+           [
+            0.0,
+            0.0,
+            1.0
+           ]
+          ]
+         }
+        }
+       },
+       "name": "CleanACat_Cat_Djinn_Dirty_Sit_Mud18_Cake"
       }
      ],
      "properties": {
@@ -8715,6 +10249,171 @@
        "attributes": {
         "Rojo_Id": "CleanACat_Cat_Djinn_Dirty_Sit/28"
        }
+      },
+      {
+       "className": "Model",
+       "attributes": {
+        "Rojo_Target_PrimaryPart": "CleanACat_Cat_Djinn_Dirty_Sit/72",
+        "DirtLevel": 4
+       },
+       "children": [
+        {
+         "name": "CleanACat_Cat_Djinn_Dirty_Sit_Mud20_Cake",
+         "className": "Part",
+         "properties": {
+          "CFrame": {
+           "CFrame": {
+            "position": [
+             0.1615,
+             0.476,
+             -0.285
+            ],
+            "orientation": [
+             [
+              1.0,
+              0.0,
+              0.0
+             ],
+             [
+              0.0,
+              1.0,
+              0.0
+             ],
+             [
+              0.0,
+              0.0,
+              1.0
+             ]
+            ]
+           }
+          },
+          "Size": [
+           0.3228,
+           0.3588,
+           0.3228
+          ],
+          "Color": [
+           0.5451,
+           0.4902,
+           0.4039
+          ],
+          "Material": "SmoothPlastic",
+          "Anchored": true,
+          "CanCollide": false,
+          "CanTouch": false,
+          "CastShadow": false,
+          "TopSurface": "Smooth",
+          "BottomSurface": "Smooth",
+          "PivotOffset": {
+           "CFrame": {
+            "position": [
+             -0.0008,
+             -0.0451,
+             -0.0008
+            ],
+            "orientation": [
+             [
+              1.0,
+              0.0,
+              0.0
+             ],
+             [
+              0.0,
+              1.0,
+              0.0
+             ],
+             [
+              0.0,
+              0.0,
+              1.0
+             ]
+            ]
+           }
+          }
+         },
+         "attributes": {
+          "Rojo_Id": "CleanACat_Cat_Djinn_Dirty_Sit/72"
+         }
+        },
+        {
+         "name": "CleanACat_Cat_Djinn_Dirty_Sit_Mud20_Cake",
+         "className": "Part",
+         "properties": {
+          "CFrame": {
+           "CFrame": {
+            "position": [
+             0.0908,
+             0.2714,
+             -0.3566
+            ],
+            "orientation": [
+             [
+              1.0,
+              0.0,
+              0.0
+             ],
+             [
+              0.0,
+              1.0,
+              0.0
+             ],
+             [
+              0.0,
+              0.0,
+              1.0
+             ]
+            ]
+           }
+          },
+          "Size": [
+           0.1847,
+           0.1302,
+           0.1829
+          ],
+          "Color": [
+           0.5451,
+           0.4902,
+           0.4039
+          ],
+          "Material": "SmoothPlastic",
+          "Anchored": true,
+          "CanCollide": false,
+          "CanTouch": false,
+          "CastShadow": false,
+          "TopSurface": "Smooth",
+          "BottomSurface": "Smooth"
+         }
+        }
+       ],
+       "properties": {
+        "WorldPivotData": {
+         "OptionalCFrame": {
+          "position": [
+           0.1607,
+           0.4308,
+           -0.2858
+          ],
+          "orientation": [
+           [
+            1.0,
+            0.0,
+            0.0
+           ],
+           [
+            0.0,
+            1.0,
+            0.0
+           ],
+           [
+            0.0,
+            0.0,
+            1.0
+           ]
+          ]
+         }
+        }
+       },
+       "name": "CleanACat_Cat_Djinn_Dirty_Sit_Mud20_Cake"
       }
      ],
      "properties": {
@@ -9218,7 +10917,7 @@
     {
      "className": "Model",
      "attributes": {
-      "Rojo_Target_PrimaryPart": "CleanACat_Cat_Djinn_Dirty_Sit/62",
+      "Rojo_Target_PrimaryPart": "CleanACat_Cat_Djinn_Dirty_Sit/82",
       "LatherArea": "LegR",
       "LatherOrder": 10
      },
@@ -9300,7 +10999,7 @@
         }
        },
        "attributes": {
-        "Rojo_Id": "CleanACat_Cat_Djinn_Dirty_Sit/62"
+        "Rojo_Id": "CleanACat_Cat_Djinn_Dirty_Sit/82"
        }
       },
       {
@@ -9648,6 +11347,220 @@
       "TopSurface": "Smooth",
       "BottomSurface": "Smooth"
      }
+    },
+    {
+     "className": "Model",
+     "attributes": {
+      "Rojo_Target_PrimaryPart": "CleanACat_Cat_Djinn_Dirty_Sit/59",
+      "DirtLevel": 4
+     },
+     "children": [
+      {
+       "name": "CleanACat_Cat_Djinn_Dirty_Sit_Mud07_Cake",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           0.0017,
+           0.7013,
+           -0.2956
+          ],
+          "orientation": [
+           [
+            1.0,
+            0.0,
+            0.0
+           ],
+           [
+            0.0,
+            1.0,
+            0.0
+           ],
+           [
+            0.0,
+            0.0,
+            1.0
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.5387,
+         0.553,
+         0.1655
+        ],
+        "Color": [
+         0.5451,
+         0.4902,
+         0.4039
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": true,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "PivotOffset": {
+         "CFrame": {
+          "position": [
+           0.0008,
+           -0.0294,
+           -0.0301
+          ],
+          "orientation": [
+           [
+            1.0,
+            0.0,
+            0.0
+           ],
+           [
+            0.0,
+            1.0,
+            0.0
+           ],
+           [
+            0.0,
+            0.0,
+            1.0
+           ]
+          ]
+         }
+        }
+       },
+       "attributes": {
+        "Rojo_Id": "CleanACat_Cat_Djinn_Dirty_Sit/59"
+       }
+      },
+      {
+       "name": "CleanACat_Cat_Djinn_Dirty_Sit_Mud07_Cake",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           0.2103,
+           0.4154,
+           -0.2964
+          ],
+          "orientation": [
+           [
+            1.0,
+            0.0,
+            0.0
+           ],
+           [
+            0.0,
+            1.0,
+            0.0
+           ],
+           [
+            0.0,
+            0.0,
+            1.0
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.1247,
+         0.0988,
+         0.1703
+        ],
+        "Color": [
+         0.5451,
+         0.4902,
+         0.4039
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth"
+       }
+      },
+      {
+       "name": "CleanACat_Cat_Djinn_Dirty_Sit_Mud07_Cake",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           0.0017,
+           0.7013,
+           -0.3625
+          ],
+          "orientation": [
+           [
+            1.0,
+            0.0,
+            0.0
+           ],
+           [
+            0.0,
+            1.0,
+            0.0
+           ],
+           [
+            0.0,
+            0.0,
+            1.0
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.1822,
+         0.187,
+         0.2752
+        ],
+        "Color": [
+         0.6392,
+         0.5843,
+         0.502
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth"
+       }
+      }
+     ],
+     "properties": {
+      "WorldPivotData": {
+       "OptionalCFrame": {
+        "position": [
+         0.0025,
+         0.6719,
+         -0.3257
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          1.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.0,
+          1.0
+         ]
+        ]
+       }
+      }
+     },
+     "name": "CleanACat_Cat_Djinn_Dirty_Sit_Mud07_Cake"
     }
    ],
    "properties": {
@@ -9862,6 +11775,122 @@
       "TopSurface": "Smooth",
       "BottomSurface": "Smooth"
      }
+    },
+    {
+     "className": "Model",
+     "attributes": {
+      "Rojo_Target_PrimaryPart": "CleanACat_Cat_Djinn_Dirty_Sit/60",
+      "DirtLevel": 4
+     },
+     "children": [
+      {
+       "name": "CleanACat_Cat_Djinn_Dirty_Sit_Mud08_Cake",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           -0.3793,
+           0.7376,
+           -0.1225
+          ],
+          "orientation": [
+           [
+            1.0,
+            0.0,
+            0.0
+           ],
+           [
+            0.0,
+            1.0,
+            0.0
+           ],
+           [
+            0.0,
+            0.0,
+            1.0
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.3034,
+         0.7393,
+         0.5159
+        ],
+        "Color": [
+         0.5451,
+         0.4902,
+         0.4039
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": true,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "PivotOffset": {
+         "CFrame": {
+          "position": [
+           0.035,
+           0.0,
+           0.0
+          ],
+          "orientation": [
+           [
+            1.0,
+            0.0,
+            0.0
+           ],
+           [
+            0.0,
+            1.0,
+            0.0
+           ],
+           [
+            0.0,
+            0.0,
+            1.0
+           ]
+          ]
+         }
+        }
+       },
+       "attributes": {
+        "Rojo_Id": "CleanACat_Cat_Djinn_Dirty_Sit/60"
+       }
+      }
+     ],
+     "properties": {
+      "WorldPivotData": {
+       "OptionalCFrame": {
+        "position": [
+         -0.3444,
+         0.7376,
+         -0.1225
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          1.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.0,
+          1.0
+         ]
+        ]
+       }
+      }
+     },
+     "name": "CleanACat_Cat_Djinn_Dirty_Sit_Mud08_Cake"
     }
    ],
    "properties": {
@@ -10125,6 +12154,220 @@
       "TopSurface": "Smooth",
       "BottomSurface": "Smooth"
      }
+    },
+    {
+     "className": "Model",
+     "attributes": {
+      "Rojo_Target_PrimaryPart": "CleanACat_Cat_Djinn_Dirty_Sit/61",
+      "DirtLevel": 4
+     },
+     "children": [
+      {
+       "name": "CleanACat_Cat_Djinn_Dirty_Sit_Mud09_Cake",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           -0.079,
+           0.7671,
+           0.182
+          ],
+          "orientation": [
+           [
+            1.0,
+            0.0,
+            0.0
+           ],
+           [
+            0.0,
+            1.0,
+            0.0
+           ],
+           [
+            0.0,
+            0.0,
+            1.0
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.7,
+         0.6845,
+         0.1731
+        ],
+        "Color": [
+         0.6392,
+         0.5843,
+         0.502
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": true,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "PivotOffset": {
+         "CFrame": {
+          "position": [
+           -0.0361,
+           -0.0275,
+           0.0301
+          ],
+          "orientation": [
+           [
+            1.0,
+            0.0,
+            0.0
+           ],
+           [
+            0.0,
+            1.0,
+            0.0
+           ],
+           [
+            0.0,
+            0.0,
+            1.0
+           ]
+          ]
+         }
+        }
+       },
+       "attributes": {
+        "Rojo_Id": "CleanACat_Cat_Djinn_Dirty_Sit/61"
+       }
+      },
+      {
+       "name": "CleanACat_Cat_Djinn_Dirty_Sit_Mud09_Cake",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           -0.3936,
+           0.4173,
+           0.182
+          ],
+          "orientation": [
+           [
+            1.0,
+            0.0,
+            0.0
+           ],
+           [
+            0.0,
+            1.0,
+            0.0
+           ],
+           [
+            0.0,
+            0.0,
+            1.0
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.3348,
+         0.095,
+         0.1763
+        ],
+        "Color": [
+         0.6392,
+         0.5843,
+         0.502
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth"
+       }
+      },
+      {
+       "name": "CleanACat_Cat_Djinn_Dirty_Sit_Mud09_Cake",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           0.0017,
+           0.7013,
+           0.2189
+          ],
+          "orientation": [
+           [
+            1.0,
+            0.0,
+            0.0
+           ],
+           [
+            0.0,
+            1.0,
+            0.0
+           ],
+           [
+            0.0,
+            0.0,
+            1.0
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.1822,
+         0.187,
+         0.2228
+        ],
+        "Color": [
+         0.5451,
+         0.4902,
+         0.4039
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth"
+       }
+      }
+     ],
+     "properties": {
+      "WorldPivotData": {
+       "OptionalCFrame": {
+        "position": [
+         -0.1151,
+         0.7395,
+         0.2121
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          1.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.0,
+          1.0
+         ]
+        ]
+       }
+      }
+     },
+     "name": "CleanACat_Cat_Djinn_Dirty_Sit_Mud09_Cake"
     }
    ],
    "properties": {
@@ -10339,6 +12582,122 @@
       "TopSurface": "Smooth",
       "BottomSurface": "Smooth"
      }
+    },
+    {
+     "className": "Model",
+     "attributes": {
+      "Rojo_Target_PrimaryPart": "CleanACat_Cat_Djinn_Dirty_Sit/62",
+      "DirtLevel": 4
+     },
+     "children": [
+      {
+       "name": "CleanACat_Cat_Djinn_Dirty_Sit_Mud10_Cake",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           0.3672,
+           0.5893,
+           -0.1246
+          ],
+          "orientation": [
+           [
+            1.0,
+            0.0,
+            0.0
+           ],
+           [
+            0.0,
+            1.0,
+            0.0
+           ],
+           [
+            0.0,
+            0.0,
+            1.0
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.2723,
+         0.4351,
+         0.5201
+        ],
+        "Color": [
+         0.5451,
+         0.4902,
+         0.4039
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": true,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "PivotOffset": {
+         "CFrame": {
+          "position": [
+           0.0,
+           0.0,
+           0.0
+          ],
+          "orientation": [
+           [
+            1.0,
+            0.0,
+            0.0
+           ],
+           [
+            0.0,
+            1.0,
+            0.0
+           ],
+           [
+            0.0,
+            0.0,
+            1.0
+           ]
+          ]
+         }
+        }
+       },
+       "attributes": {
+        "Rojo_Id": "CleanACat_Cat_Djinn_Dirty_Sit/62"
+       }
+      }
+     ],
+     "properties": {
+      "WorldPivotData": {
+       "OptionalCFrame": {
+        "position": [
+         0.3672,
+         0.5893,
+         -0.1246
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          1.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.0,
+          1.0
+         ]
+        ]
+       }
+      }
+     },
+     "name": "CleanACat_Cat_Djinn_Dirty_Sit_Mud10_Cake"
     }
    ],
    "properties": {
@@ -10504,6 +12863,171 @@
       "TopSurface": "Smooth",
       "BottomSurface": "Smooth"
      }
+    },
+    {
+     "className": "Model",
+     "attributes": {
+      "Rojo_Target_PrimaryPart": "CleanACat_Cat_Djinn_Dirty_Sit/63",
+      "DirtLevel": 4
+     },
+     "children": [
+      {
+       "name": "CleanACat_Cat_Djinn_Dirty_Sit_Mud11_Cake",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           0.338,
+           0.9296,
+           -0.0006
+          ],
+          "orientation": [
+           [
+            1.0,
+            0.0,
+            0.0
+           ],
+           [
+            0.0,
+            1.0,
+            0.0
+           ],
+           [
+            0.0,
+            0.0,
+            1.0
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.217,
+         0.3257,
+         0.5046
+        ],
+        "Color": [
+         0.5451,
+         0.4902,
+         0.4039
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": true,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "PivotOffset": {
+         "CFrame": {
+          "position": [
+           0.0,
+           0.0,
+           0.0
+          ],
+          "orientation": [
+           [
+            1.0,
+            0.0,
+            0.0
+           ],
+           [
+            0.0,
+            1.0,
+            0.0
+           ],
+           [
+            0.0,
+            0.0,
+            1.0
+           ]
+          ]
+         }
+        }
+       },
+       "attributes": {
+        "Rojo_Id": "CleanACat_Cat_Djinn_Dirty_Sit/63"
+       }
+      },
+      {
+       "name": "CleanACat_Cat_Djinn_Dirty_Sit_Mud11_Cake",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           0.3424,
+           0.9151,
+           -0.0587
+          ],
+          "orientation": [
+           [
+            1.0,
+            0.0,
+            0.0
+           ],
+           [
+            0.0,
+            1.0,
+            0.0
+           ],
+           [
+            0.0,
+            0.0,
+            1.0
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.1987,
+         0.1015,
+         0.1902
+        ],
+        "Color": [
+         0.6392,
+         0.5843,
+         0.502
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth"
+       }
+      }
+     ],
+     "properties": {
+      "WorldPivotData": {
+       "OptionalCFrame": {
+        "position": [
+         0.338,
+         0.9296,
+         -0.0006
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          1.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.0,
+          1.0
+         ]
+        ]
+       }
+      }
+     },
+     "name": "CleanACat_Cat_Djinn_Dirty_Sit_Mud11_Cake"
     }
    ],
    "properties": {
@@ -10718,6 +13242,122 @@
       "TopSurface": "Smooth",
       "BottomSurface": "Smooth"
      }
+    },
+    {
+     "className": "Model",
+     "attributes": {
+      "Rojo_Target_PrimaryPart": "CleanACat_Cat_Djinn_Dirty_Sit/64",
+      "DirtLevel": 4
+     },
+     "children": [
+      {
+       "name": "CleanACat_Cat_Djinn_Dirty_Sit_Mud12_Cake",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           -0.2942,
+           0.2838,
+           0.2273
+          ],
+          "orientation": [
+           [
+            1.0,
+            0.0,
+            0.0
+           ],
+           [
+            0.0,
+            1.0,
+            0.0
+           ],
+           [
+            0.0,
+            0.0,
+            1.0
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.3848,
+         0.5386,
+         0.5117
+        ],
+        "Color": [
+         0.4667,
+         0.4196,
+         0.3451
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": true,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "PivotOffset": {
+         "CFrame": {
+          "position": [
+           0.0,
+           0.0,
+           0.0
+          ],
+          "orientation": [
+           [
+            1.0,
+            0.0,
+            0.0
+           ],
+           [
+            0.0,
+            1.0,
+            0.0
+           ],
+           [
+            0.0,
+            0.0,
+            1.0
+           ]
+          ]
+         }
+        }
+       },
+       "attributes": {
+        "Rojo_Id": "CleanACat_Cat_Djinn_Dirty_Sit/64"
+       }
+      }
+     ],
+     "properties": {
+      "WorldPivotData": {
+       "OptionalCFrame": {
+        "position": [
+         -0.2942,
+         0.2838,
+         0.2273
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          1.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.0,
+          1.0
+         ]
+        ]
+       }
+      }
+     },
+     "name": "CleanACat_Cat_Djinn_Dirty_Sit_Mud12_Cake"
     }
    ],
    "properties": {
@@ -10932,6 +13572,220 @@
       "TopSurface": "Smooth",
       "BottomSurface": "Smooth"
      }
+    },
+    {
+     "className": "Model",
+     "attributes": {
+      "Rojo_Target_PrimaryPart": "CleanACat_Cat_Djinn_Dirty_Sit/65",
+      "DirtLevel": 4
+     },
+     "children": [
+      {
+       "name": "CleanACat_Cat_Djinn_Dirty_Sit_Mud13_Cake",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           0.084,
+           0.3681,
+           0.2858
+          ],
+          "orientation": [
+           [
+            1.0,
+            0.0,
+            0.0
+           ],
+           [
+            0.0,
+            1.0,
+            0.0
+           ],
+           [
+            0.0,
+            0.0,
+            1.0
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.4517,
+         0.4299,
+         0.4548
+        ],
+        "Color": [
+         0.3294,
+         0.2902,
+         0.2353
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "PivotOffset": {
+         "CFrame": {
+          "position": [
+           0.0,
+           -0.0808,
+           -0.0132
+          ],
+          "orientation": [
+           [
+            1.0,
+            0.0,
+            0.0
+           ],
+           [
+            0.0,
+            1.0,
+            0.0
+           ],
+           [
+            0.0,
+            0.0,
+            1.0
+           ]
+          ]
+         }
+        }
+       },
+       "attributes": {
+        "Rojo_Id": "CleanACat_Cat_Djinn_Dirty_Sit/65"
+       }
+      },
+      {
+       "name": "CleanACat_Cat_Djinn_Dirty_Sit_Mud13_Cake",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           0.0017,
+           0.0991,
+           0.4029
+          ],
+          "orientation": [
+           [
+            1.0,
+            0.0,
+            0.0
+           ],
+           [
+            0.0,
+            1.0,
+            0.0
+           ],
+           [
+            0.0,
+            0.0,
+            1.0
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.1223,
+         0.1881,
+         0.1679
+        ],
+        "Color": [
+         0.3294,
+         0.2902,
+         0.2353
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth"
+       }
+      },
+      {
+       "name": "CleanACat_Cat_Djinn_Dirty_Sit_Mud13_Cake",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           0.1252,
+           0.3673,
+           0.2521
+          ],
+          "orientation": [
+           [
+            1.0,
+            0.0,
+            0.0
+           ],
+           [
+            0.0,
+            1.0,
+            0.0
+           ],
+           [
+            0.0,
+            0.0,
+            1.0
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.1807,
+         0.4044,
+         0.1897
+        ],
+        "Color": [
+         0.4667,
+         0.4196,
+         0.3451
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth"
+       }
+      }
+     ],
+     "properties": {
+      "WorldPivotData": {
+       "OptionalCFrame": {
+        "position": [
+         0.084,
+         0.2872,
+         0.2726
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          1.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.0,
+          1.0
+         ]
+        ]
+       }
+      }
+     },
+     "name": "CleanACat_Cat_Djinn_Dirty_Sit_Mud13_Cake"
     }
    ],
    "properties": {
@@ -11146,6 +14000,122 @@
       "TopSurface": "Smooth",
       "BottomSurface": "Smooth"
      }
+    },
+    {
+     "className": "Model",
+     "attributes": {
+      "Rojo_Target_PrimaryPart": "CleanACat_Cat_Djinn_Dirty_Sit/66",
+      "DirtLevel": 4
+     },
+     "children": [
+      {
+       "name": "CleanACat_Cat_Djinn_Dirty_Sit_Mud14_Cake",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           0.3803,
+           0.256,
+           0.2139
+          ],
+          "orientation": [
+           [
+            1.0,
+            0.0,
+            0.0
+           ],
+           [
+            0.0,
+            1.0,
+            0.0
+           ],
+           [
+            0.0,
+            0.0,
+            1.0
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.2209,
+         0.5077,
+         0.6586
+        ],
+        "Color": [
+         0.5451,
+         0.4902,
+         0.4039
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": true,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "PivotOffset": {
+         "CFrame": {
+          "position": [
+           0.0,
+           0.0,
+           -0.0279
+          ],
+          "orientation": [
+           [
+            1.0,
+            0.0,
+            0.0
+           ],
+           [
+            0.0,
+            1.0,
+            0.0
+           ],
+           [
+            0.0,
+            0.0,
+            1.0
+           ]
+          ]
+         }
+        }
+       },
+       "attributes": {
+        "Rojo_Id": "CleanACat_Cat_Djinn_Dirty_Sit/66"
+       }
+      }
+     ],
+     "properties": {
+      "WorldPivotData": {
+       "OptionalCFrame": {
+        "position": [
+         0.3803,
+         0.256,
+         0.186
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          1.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.0,
+          1.0
+         ]
+        ]
+       }
+      }
+     },
+     "name": "CleanACat_Cat_Djinn_Dirty_Sit_Mud14_Cake"
     }
    ],
    "properties": {
@@ -11311,6 +14281,171 @@
       "TopSurface": "Smooth",
       "BottomSurface": "Smooth"
      }
+    },
+    {
+     "className": "Model",
+     "attributes": {
+      "Rojo_Target_PrimaryPart": "CleanACat_Cat_Djinn_Dirty_Sit/67",
+      "DirtLevel": 4
+     },
+     "children": [
+      {
+       "name": "CleanACat_Cat_Djinn_Dirty_Sit_Mud15_Cake",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           -0.3206,
+           0.1274,
+           -0.095
+          ],
+          "orientation": [
+           [
+            1.0,
+            0.0,
+            0.0
+           ],
+           [
+            0.0,
+            1.0,
+            0.0
+           ],
+           [
+            0.0,
+            0.0,
+            1.0
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.3921,
+         0.2181,
+         0.4918
+        ],
+        "Color": [
+         0.6392,
+         0.5843,
+         0.502
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "PivotOffset": {
+         "CFrame": {
+          "position": [
+           0.0119,
+           -0.0008,
+           0.0
+          ],
+          "orientation": [
+           [
+            1.0,
+            0.0,
+            0.0
+           ],
+           [
+            0.0,
+            1.0,
+            0.0
+           ],
+           [
+            0.0,
+            0.0,
+            1.0
+           ]
+          ]
+         }
+        }
+       },
+       "attributes": {
+        "Rojo_Id": "CleanACat_Cat_Djinn_Dirty_Sit/67"
+       }
+      },
+      {
+       "name": "CleanACat_Cat_Djinn_Dirty_Sit_Mud15_Cake",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           -0.2928,
+           0.1242,
+           -0.0967
+          ],
+          "orientation": [
+           [
+            1.0,
+            0.0,
+            0.0
+           ],
+           [
+            0.0,
+            1.0,
+            0.0
+           ],
+           [
+            0.0,
+            0.0,
+            1.0
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.092,
+         0.2149,
+         0.206
+        ],
+        "Color": [
+         0.5451,
+         0.4902,
+         0.4039
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth"
+       }
+      }
+     ],
+     "properties": {
+      "WorldPivotData": {
+       "OptionalCFrame": {
+        "position": [
+         -0.3087,
+         0.1266,
+         -0.095
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          1.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.0,
+          1.0
+         ]
+        ]
+       }
+      }
+     },
+     "name": "CleanACat_Cat_Djinn_Dirty_Sit_Mud15_Cake"
     }
    ],
    "properties": {
@@ -11476,6 +14611,122 @@
       "TopSurface": "Smooth",
       "BottomSurface": "Smooth"
      }
+    },
+    {
+     "className": "Model",
+     "attributes": {
+      "Rojo_Target_PrimaryPart": "CleanACat_Cat_Djinn_Dirty_Sit/68",
+      "DirtLevel": 4
+     },
+     "children": [
+      {
+       "name": "CleanACat_Cat_Djinn_Dirty_Sit_Mud16_Cake",
+       "className": "Part",
+       "properties": {
+        "CFrame": {
+         "CFrame": {
+          "position": [
+           0.3157,
+           0.0969,
+           -0.095
+          ],
+          "orientation": [
+           [
+            1.0,
+            0.0,
+            0.0
+           ],
+           [
+            0.0,
+            1.0,
+            0.0
+           ],
+           [
+            0.0,
+            0.0,
+            1.0
+           ]
+          ]
+         }
+        },
+        "Size": [
+         0.3864,
+         0.1534,
+         0.496
+        ],
+        "Color": [
+         0.2706,
+         0.1922,
+         0.1216
+        ],
+        "Material": "SmoothPlastic",
+        "Anchored": true,
+        "CanCollide": false,
+        "CanTouch": false,
+        "CastShadow": false,
+        "TopSurface": "Smooth",
+        "BottomSurface": "Smooth",
+        "PivotOffset": {
+         "CFrame": {
+          "position": [
+           -0.0212,
+           0.0,
+           0.0
+          ],
+          "orientation": [
+           [
+            1.0,
+            0.0,
+            0.0
+           ],
+           [
+            0.0,
+            1.0,
+            0.0
+           ],
+           [
+            0.0,
+            0.0,
+            1.0
+           ]
+          ]
+         }
+        }
+       },
+       "attributes": {
+        "Rojo_Id": "CleanACat_Cat_Djinn_Dirty_Sit/68"
+       }
+      }
+     ],
+     "properties": {
+      "WorldPivotData": {
+       "OptionalCFrame": {
+        "position": [
+         0.2945,
+         0.0969,
+         -0.095
+        ],
+        "orientation": [
+         [
+          1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          1.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.0,
+          1.0
+         ]
+        ]
+       }
+      }
+     },
+     "name": "CleanACat_Cat_Djinn_Dirty_Sit_Mud16_Cake"
     }
    ],
    "properties": {
@@ -13602,7 +16853,7 @@
   {
    "className": "Model",
    "attributes": {
-    "Rojo_Target_PrimaryPart": "CleanACat_Cat_Djinn_Dirty_Sit/53",
+    "Rojo_Target_PrimaryPart": "CleanACat_Cat_Djinn_Dirty_Sit/73",
     "LatherArea": "BackL",
     "LatherOrder": 1
    },
@@ -13614,9 +16865,9 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         -0.2563,
+         -0.257,
          0.703,
-         0.1233
+         0.124
         ],
         "orientation": [
          [
@@ -13638,9 +16889,9 @@
        }
       },
       "Size": [
-       0.5039,
-       0.8265,
-       0.352
+       0.5111,
+       0.835,
+       0.3591
       ],
       "Color": [
        0.9922,
@@ -13684,7 +16935,7 @@
       }
      },
      "attributes": {
-      "Rojo_Id": "CleanACat_Cat_Djinn_Dirty_Sit/53"
+      "Rojo_Id": "CleanACat_Cat_Djinn_Dirty_Sit/73"
      }
     },
     {
@@ -13694,9 +16945,9 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         -0.1857,
-         1.082,
-         0.067
+         -0.1854,
+         1.0863,
+         0.0665
         ],
         "orientation": [
          [
@@ -13744,9 +16995,9 @@
     "WorldPivotData": {
      "OptionalCFrame": {
       "position": [
-       -0.2563,
+       -0.257,
        0.703,
-       0.1233
+       0.124
       ],
       "orientation": [
        [
@@ -13773,7 +17024,7 @@
   {
    "className": "Model",
    "attributes": {
-    "Rojo_Target_PrimaryPart": "CleanACat_Cat_Djinn_Dirty_Sit/54",
+    "Rojo_Target_PrimaryPart": "CleanACat_Cat_Djinn_Dirty_Sit/74",
     "LatherArea": "BackR",
     "LatherOrder": 2
    },
@@ -13855,7 +17106,7 @@
       }
      },
      "attributes": {
-      "Rojo_Id": "CleanACat_Cat_Djinn_Dirty_Sit/54"
+      "Rojo_Id": "CleanACat_Cat_Djinn_Dirty_Sit/74"
      }
     },
     {
@@ -13944,7 +17195,7 @@
   {
    "className": "Model",
    "attributes": {
-    "Rojo_Target_PrimaryPart": "CleanACat_Cat_Djinn_Dirty_Sit/55",
+    "Rojo_Target_PrimaryPart": "CleanACat_Cat_Djinn_Dirty_Sit/75",
     "LatherArea": "RumpL",
     "LatherOrder": 3
    },
@@ -14026,7 +17277,7 @@
       }
      },
      "attributes": {
-      "Rojo_Id": "CleanACat_Cat_Djinn_Dirty_Sit/55"
+      "Rojo_Id": "CleanACat_Cat_Djinn_Dirty_Sit/75"
      }
     },
     {
@@ -14115,7 +17366,7 @@
   {
    "className": "Model",
    "attributes": {
-    "Rojo_Target_PrimaryPart": "CleanACat_Cat_Djinn_Dirty_Sit/56",
+    "Rojo_Target_PrimaryPart": "CleanACat_Cat_Djinn_Dirty_Sit/76",
     "LatherArea": "RumpR",
     "LatherOrder": 4
    },
@@ -14127,9 +17378,9 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         0.2745,
-         0.2845,
-         0.34
+         0.2781,
+         0.2889,
+         0.3407
         ],
         "orientation": [
          [
@@ -14151,9 +17402,9 @@
        }
       },
       "Size": [
-       0.4753,
-       0.4932,
-       0.3375
+       0.4767,
+       0.493,
+       0.3447
       ],
       "Color": [
        0.9922,
@@ -14197,7 +17448,7 @@
       }
      },
      "attributes": {
-      "Rojo_Id": "CleanACat_Cat_Djinn_Dirty_Sit/56"
+      "Rojo_Id": "CleanACat_Cat_Djinn_Dirty_Sit/76"
      }
     },
     {
@@ -14207,9 +17458,9 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         0.189,
-         0.4969,
-         0.286
+         0.1923,
+         0.5012,
+         0.2855
         ],
         "orientation": [
          [
@@ -14257,9 +17508,9 @@
     "WorldPivotData": {
      "OptionalCFrame": {
       "position": [
-       0.2745,
-       0.2845,
-       0.34
+       0.2781,
+       0.2889,
+       0.3407
       ],
       "orientation": [
        [
@@ -14286,7 +17537,7 @@
   {
    "className": "Model",
    "attributes": {
-    "Rojo_Target_PrimaryPart": "CleanACat_Cat_Djinn_Dirty_Sit/57",
+    "Rojo_Target_PrimaryPart": "CleanACat_Cat_Djinn_Dirty_Sit/77",
     "LatherArea": "HaunchL",
     "LatherOrder": 5
    },
@@ -14368,7 +17619,7 @@
       }
      },
      "attributes": {
-      "Rojo_Id": "CleanACat_Cat_Djinn_Dirty_Sit/57"
+      "Rojo_Id": "CleanACat_Cat_Djinn_Dirty_Sit/77"
      }
     },
     {
@@ -14457,7 +17708,7 @@
   {
    "className": "Model",
    "attributes": {
-    "Rojo_Target_PrimaryPart": "CleanACat_Cat_Djinn_Dirty_Sit/58",
+    "Rojo_Target_PrimaryPart": "CleanACat_Cat_Djinn_Dirty_Sit/78",
     "LatherArea": "HaunchR",
     "LatherOrder": 6
    },
@@ -14539,7 +17790,7 @@
       }
      },
      "attributes": {
-      "Rojo_Id": "CleanACat_Cat_Djinn_Dirty_Sit/58"
+      "Rojo_Id": "CleanACat_Cat_Djinn_Dirty_Sit/78"
      }
     },
     {
@@ -14628,7 +17879,7 @@
   {
    "className": "Model",
    "attributes": {
-    "Rojo_Target_PrimaryPart": "CleanACat_Cat_Djinn_Dirty_Sit/59",
+    "Rojo_Target_PrimaryPart": "CleanACat_Cat_Djinn_Dirty_Sit/79",
     "LatherArea": "ChestL",
     "LatherOrder": 7
    },
@@ -14710,7 +17961,7 @@
       }
      },
      "attributes": {
-      "Rojo_Id": "CleanACat_Cat_Djinn_Dirty_Sit/59"
+      "Rojo_Id": "CleanACat_Cat_Djinn_Dirty_Sit/79"
      }
     },
     {
@@ -14799,7 +18050,7 @@
   {
    "className": "Model",
    "attributes": {
-    "Rojo_Target_PrimaryPart": "CleanACat_Cat_Djinn_Dirty_Sit/60",
+    "Rojo_Target_PrimaryPart": "CleanACat_Cat_Djinn_Dirty_Sit/80",
     "LatherArea": "ChestR",
     "LatherOrder": 8
    },
@@ -14881,7 +18132,7 @@
       }
      },
      "attributes": {
-      "Rojo_Id": "CleanACat_Cat_Djinn_Dirty_Sit/60"
+      "Rojo_Id": "CleanACat_Cat_Djinn_Dirty_Sit/80"
      }
     },
     {
@@ -14970,7 +18221,7 @@
   {
    "className": "Model",
    "attributes": {
-    "Rojo_Target_PrimaryPart": "CleanACat_Cat_Djinn_Dirty_Sit/67"
+    "Rojo_Target_PrimaryPart": "CleanACat_Cat_Djinn_Dirty_Sit/87"
    },
    "children": [
     {
@@ -15048,7 +18299,7 @@
       }
      },
      "attributes": {
-      "Rojo_Id": "CleanACat_Cat_Djinn_Dirty_Sit/67",
+      "Rojo_Id": "CleanACat_Cat_Djinn_Dirty_Sit/87",
       "Follows": "Body"
      },
      "children": [

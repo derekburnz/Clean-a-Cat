@@ -43,7 +43,11 @@ def _tier(path):
     """The spa tier a part first shows at (#1989): a child Model named `..._Show_Tier<n>_...` is out of the plot
     until the spa has tier n, so its parts cover nothing at the tiers under it."""
     m = re.search(r"_Show_Tier(\d+)_", path)
-    return int(m.group(1)) if m else 0
+    if m:
+        return int(m.group(1))
+    # #3128: a dirty cat's filthy coat (`_MudNN_Cake`) is there on a level 4 cat only, so it covers nothing on the
+    # cat under it: a fight it hides on a level 4 cat still shows at levels 1 to 3 and is settled as before
+    return 9 if re.search(r"_Mud\d+_Cake(/|$)", path) else 0
 
 
 def _walk(node, out, path=""):
@@ -301,12 +305,12 @@ def _key(face):
     return (id(face[0]), face[1], face[2])
 
 
-def _target(small, big, planes):
-    """Where the small face goes: LIFT in front of the big one (behind it when it was set in), or further out in the
-    same direction when that would land within NEAR of another face it overlaps (`planes`), so a face between two
-    others does not hop from one to the other pass after pass."""
+def _target(small, big, planes, out=False):
+    """Where the small face goes: LIFT in front of the big one (behind it when it was set in, unless `out`), or further
+    out in the same direction when that would land within NEAR of another face it overlaps (`planes`), so a face
+    between two others does not hop from one to the other pass after pass."""
     gap = small[3] - big[3]             # how far the small face is in front of the big one
-    way = 1 if gap > -0.002 else -1
+    way = 1 if gap > -0.002 or out else -1
     tries = [big[3] + way * m * LIFT for m in (1.0, 1.5, 2.0, 2.5, 3.0)]
     for d in tries:
         if all(abs(d - p) >= NEAR + 0.003 for p in planes):
@@ -314,13 +318,36 @@ def _target(small, big, planes):
     return tries[0] - small[3]
 
 
+# Parts whose faces move first when they fight a face of another part (#3128): the filthy coat's cakes lie over a
+# dirty cat's own pieces and mud, so a fight between them moves the cake and leaves the cat and its levels 1 to 3 as
+# they were.
+MOVE_FIRST = ("_Cake",)
+
+
+def _first(face):
+    return face[0]["name"].endswith(MOVE_FIRST)
+
+
 def unfight(tree, passes=6):
-    """Settle every fighting pair in a model tree in place. Returns the number of faces moved."""
+    """Settle every fighting pair in a model tree in place. Returns the number of faces moved. The model is settled
+    first without its MOVE_FIRST layers, as it was before they came (#3128), then with them."""
+    moved = _unfight(tree, passes, lambda p: not _first((p,)))
+    if any(_first((p,)) for p in _parts(tree)):
+        moved += _unfight(tree, passes, lambda p: True)
+    return moved
+
+
+def _parts(tree):
+    parts = []
+    _walk(tree, parts)
+    return parts
+
+
+def _unfight(tree, passes, keep):
     global NEAR
     moved = 0
     for _ in range(passes):
-        parts = []
-        _walk(tree, parts)
+        parts = [p for p in _parts(tree) if keep(p)]
         pairs = find(parts)
         if not pairs:
             break
@@ -336,12 +363,17 @@ def unfight(tree, passes=6):
         done = set()
         for _, f1, f2, _, _ in pairs:      # a face moves at most once a pass and its partner stays put that pass
             small, big = (f1, f2) if f1[4] < f2[4] else (f2, f1)
+            if _first(big) and not _first(small):    # a layer laid over the model moves, not the model under it
+                small, big = big, small
             if _key(small) in done:
+                if _first(small) and not _first(big):
+                    continue                     # the layer's face moves again next pass; the model's stays put
                 small, big = big, small
                 if _key(small) in done:
                     continue
             rec, s, j, _, _ = small
-            t = _target(small, big, planes.get(_key(small), [big[3]]))
+            out = _first(small) and s * _axis(rec["rot"], j)[1] > -0.5   # a layer's face goes out, never in: in, it
+            t = _target(small, big, planes.get(_key(small), [big[3]]), out)   # meets the piece it lies on (#3128)
             if _move_face(rec, s, j, t) or _move_face(rec, s, j, LIFT - (small[3] - big[3])):
                 done.add(_key(small))
                 done.add(_key(big))
