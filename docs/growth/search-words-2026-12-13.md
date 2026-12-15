@@ -57,4 +57,4 @@ The suggestions are other games' titles. They are listed here for research only 
 Every other line stays. Promise check: washing, scrubbing, the tub, rinse and bows are all in the spa loop today (SpaService). Store text is Derek's to paste in Creator Hub (Experience, Configure, Basic settings); re-read the saved page after.
 
 ## Follow-up
-Issue 3097 applies the picked lines to `assets/clean-a-cat/store/description-2026-12-08.txt` once Derek picks a title.
+Issue 3097 applied the lines on 2026-12-15 to `assets/clean-a-cat/store/description-2026-12-10.txt` (the file `store-setup.yml` reads) with the title `Clean a Cat: Wash and Bathe Cats`. Ready to paste text: `store-copy-2026-12-08/description.md`, last section.
