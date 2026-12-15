@@ -43,6 +43,70 @@ RecapPickRules.SAY_ROOM = 34 -- the line over the pill and the gap under it
 RecapPickRules.OFF = 10 -- between the card's right edge and the pill
 RecapPickRules.CLEAR = 6 -- kept clear between the pill and the screen's side or a HUD piece above it
 
+-- (issue 3202) The numbers one pill is drawn with. FULL is the design's; TIGHT is for the small phones, where the room
+-- beside the middle card is under the 97 design px a full face needs (667 x 375 has 93, so it showed no face at all,
+-- and 705 x 338 showed one): smaller faces closer together, still a real tap size (60 design px is 45 real px at the
+-- card's least scale, 0.75). UI/Recap draws FULL wherever every waiting face fits that way and TIGHT only where it
+-- shows more faces.
+export type Look = {
+	face: number,
+	ring: number,
+	ink: number,
+	gem: number,
+	gemEdge: number,
+	gemOut: Vector2,
+	new: number,
+	newOut: number,
+	gap: number,
+	pad: Vector2,
+	off: number,
+	saySize: number,
+	sayRoom: number,
+}
+
+RecapPickRules.FULL = table.freeze({
+	face = RecapPickRules.FACE,
+	ring = RecapPickRules.RING,
+	ink = RecapPickRules.INK,
+	gem = RecapPickRules.GEM,
+	gemEdge = RecapPickRules.GEM_EDGE,
+	gemOut = RecapPickRules.GEM_OUT,
+	new = RecapPickRules.NEW,
+	newOut = RecapPickRules.NEW_OUT,
+	gap = RecapPickRules.GAP,
+	pad = RecapPickRules.PAD,
+	off = RecapPickRules.OFF,
+	saySize = RecapPickRules.SAY_SIZE,
+	sayRoom = RecapPickRules.SAY_ROOM,
+}) :: Look
+
+RecapPickRules.TIGHT = table.freeze({
+	face = 60,
+	ring = 4,
+	ink = 3,
+	gem = 24,
+	gemEdge = 3,
+	gemOut = Vector2.new(5, 3),
+	new = 26,
+	newOut = 5,
+	gap = 12, -- the gem under one face and the star over the next stay clear of each other
+	pad = Vector2.new(7, 8),
+	off = 5,
+	saySize = 19,
+	sayRoom = 30,
+}) :: Look
+
+RecapPickRules.TAP = 44 -- real px: no face is ever drawn smaller
+
+function RecapPickRules.look(tight: boolean?): Look
+	return if tight then RecapPickRules.TIGHT else RecapPickRules.FULL
+end
+
+-- Whether the tight look may be drawn at the card's `scale`: only while its faces stay a real tap size.
+function RecapPickRules.tightFits(scale: number): boolean
+	return RecapPickRules.TIGHT.face * scale >= RecapPickRules.TAP
+end
+
 export type Card = {
 	place: number,
 	cat: string,
@@ -55,7 +119,7 @@ export type Face = Card
 
 export type Pick = { place: number, cat: string }
 
-export type Layout = { count: number, upright: boolean }
+export type Layout = { count: number, upright: boolean, tight: boolean? }
 
 -- A cat on the counter now: its place and kind (nil when the model carries none).
 export type Seen = { place: number, kind: string? }
@@ -108,45 +172,47 @@ function RecapPickRules.faces(
 	return out
 end
 
--- The pill's size in design px for `count` faces, in a row or (`upright`) a column; the line over it not included.
-function RecapPickRules.pill(count: number, upright: boolean): Vector2
-	local along = count * RecapPickRules.FACE + math.max(0, count - 1) * RecapPickRules.GAP
-	local pad = RecapPickRules.PAD
+-- The pill's size in design px for `count` faces, in a row or (`upright`) a column, in the full look or the `tight`
+-- one; the line over it not included.
+function RecapPickRules.pill(count: number, upright: boolean, tight: boolean?): Vector2
+	local look = RecapPickRules.look(tight)
+	local along = count * look.face + math.max(0, count - 1) * look.gap
+	local pad = look.pad
 	if upright then
-		return Vector2.new(RecapPickRules.FACE + 2 * pad.X, along + 2 * pad.Y)
+		return Vector2.new(look.face + 2 * pad.X, along + 2 * pad.Y)
 	end
-	return Vector2.new(along + 2 * pad.X, RecapPickRules.FACE + 2 * pad.Y)
+	return Vector2.new(along + 2 * pad.X, look.face + 2 * pad.Y)
 end
 
 -- Where face `index` (1 is the front most) sits inside the pill: its top left corner, design px.
-function RecapPickRules.faceAt(index: number, upright: boolean): Vector2
-	local step = (index - 1) * (RecapPickRules.FACE + RecapPickRules.GAP)
-	local pad = RecapPickRules.PAD
+function RecapPickRules.faceAt(index: number, upright: boolean, tight: boolean?): Vector2
+	local look = RecapPickRules.look(tight)
+	local step = (index - 1) * (look.face + look.gap)
+	local pad = look.pad
 	return if upright then Vector2.new(pad.X, pad.Y + step) else Vector2.new(pad.X + step, pad.Y)
 end
 
 -- How the pill is drawn in the room beside the card, design px: `roomRight` from the pill's left edge to the
 -- screen's side, `roomUp(width)` from Next cat's bottom up to the first thing above a pill that wide (the screen's top,
 -- the card's X, the coins). Every waiting face in a row when that fits, else in a column; else one face fewer, tried
--- the same way. A count of 0 means no room: no pill.
+-- the same way. A count of 0 means no room: no pill. `tight` asks the same of the tight look (issue 3202).
 function RecapPickRules.layout(
 	count: number,
 	roomRight: number,
-	roomUp: (width: number) -> number
+	roomUp: (width: number) -> number,
+	tight: boolean?
 ): Layout
+	local look = RecapPickRules.look(tight)
 	for n = math.min(count, RecapPickRules.MAX), 1, -1 do
 		for _, upright in { false, true } do
-			local size = RecapPickRules.pill(n, upright)
-			local wide = size.X + RecapPickRules.GEM_OUT.X
-			if
-				wide <= roomRight
-				and size.Y + RecapPickRules.SAY_ROOM <= roomUp(math.max(wide, size.X))
-			then
-				return { count = n, upright = upright }
+			local size = RecapPickRules.pill(n, upright, tight)
+			local wide = size.X + look.gemOut.X
+			if wide <= roomRight and size.Y + look.sayRoom <= roomUp(math.max(wide, size.X)) then
+				return { count = n, upright = upright, tight = tight == true }
 			end
 		end
 	end
-	return { count = 0, upright = false }
+	return { count = 0, upright = false, tight = tight == true }
 end
 
 -- The counter place the walk goes to for `pick`, from the cats on the counter now (`cats`: each one's place and
@@ -171,7 +237,8 @@ end
 
 -- One string per drawn pill: it is built again only when this changes.
 function RecapPickRules.key(faces: { Face }, layout: Layout): string
-	local parts = { `{layout.count}{if layout.upright then "u" else "r"}` }
+	local parts =
+		{ `{layout.count}{if layout.upright then "u" else "r"}{if layout.tight then "t" else ""}` }
 	for index = 1, math.min(#faces, layout.count) do
 		local face = faces[index]
 		table.insert(

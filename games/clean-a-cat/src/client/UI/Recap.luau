@@ -818,14 +818,17 @@ local function lift(p: Parts)
 end
 
 -- (switch recapPick, issue 3195) One waiting cat's face in the pill: RarityTag's own face and gem made pressable. The
--- button is the whole face (66 design px: 49 real px or more), pictures only.
+-- button is the whole face (66 design px: 49 real px or more; 60 and 45 in the tight look of the small phones, issue
+-- 3202), pictures only.
 local function pickFace(
 	pill: Frame,
 	index: number,
 	face: RecapPickRules.Face,
-	upright: boolean
+	upright: boolean,
+	tight: boolean
 ): TextButton
-	local at = RecapPickRules.faceAt(index, upright)
+	local look = RecapPickRules.look(tight)
+	local at = RecapPickRules.faceAt(index, upright, tight)
 	local button = Instance.new("TextButton")
 	button.Name = `PickFace{index}`
 	button.Text = ""
@@ -833,22 +836,21 @@ local function pickFace(
 	button.BackgroundColor3 = Kit.INK -- the ink edge round the ring
 	button.BorderSizePixel = 0
 	button.Position = UDim2.fromOffset(at.X, at.Y)
-	button.Size = UDim2.fromOffset(RecapPickRules.FACE, RecapPickRules.FACE)
+	button.Size = UDim2.fromOffset(look.face, look.face)
 	button.Selectable = true
 	button:SetAttribute("Says", `Wash {face.cat} next`)
 	Kit.corner(button, UDim.new(0.5, 0))
-	local inside = RecapPickRules.FACE - 2 * (RecapPickRules.INK + RecapPickRules.RING)
-	local picture =
-		RarityTag.drawFace(button, face.cat, face.rarity, face.dirt, inside, RecapPickRules.RING)
+	local inside = look.face - 2 * (look.ink + look.ring)
+	local picture = RarityTag.drawFace(button, face.cat, face.rarity, face.dirt, inside, look.ring)
 	picture.AnchorPoint = Vector2.new(0.5, 0.5)
 	picture.Position = UDim2.fromScale(0.5, 0.5)
-	local gem = RarityTag.drawGem(button, face.rarity, RecapPickRules.GEM, RecapPickRules.GEM_EDGE)
-	gem.Position = UDim2.new(1, RecapPickRules.GEM_OUT.X, 1, RecapPickRules.GEM_OUT.Y)
+	local gem = RarityTag.drawGem(button, face.rarity, look.gem, look.gemEdge)
+	gem.Position = UDim2.new(1, look.gemOut.X, 1, look.gemOut.Y)
 	if face.isNew then
 		-- not in the Cat Index yet: the small star on the upper left
 		local new = frame("New", button)
-		new.Position = UDim2.fromOffset(-RecapPickRules.NEW_OUT, -RecapPickRules.NEW_OUT)
-		new.Size = UDim2.fromOffset(RecapPickRules.NEW, RecapPickRules.NEW)
+		new.Position = UDim2.fromOffset(-look.newOut, -look.newOut)
+		new.Size = UDim2.fromOffset(look.new, look.new)
 		new.ZIndex = 5
 		Icons.draw("Sparkle", new)
 	end
@@ -906,7 +908,7 @@ local function syncPick(p: Parts)
 	-- How the pill fits with its left edge at `left`: from there to the screen's side, and from Next cat's bottom up to
 	-- the first thing over it (the layer's top, the card's X, which pokes past the card's corner, or a HUD piece the
 	-- recap keeps clear of: the coins).
-	local function fit(left: number): RecapPickRules.Layout
+	local function fit(left: number, tight: boolean): RecapPickRules.Layout
 		local roomRight = (layerAt.X + layerSize.X - clear - left) / scale
 		return RecapPickRules.layout(#faces, roomRight, function(width: number): number
 			local right = left + width * scale
@@ -931,23 +933,38 @@ local function syncPick(p: Parts)
 				end
 			end
 			return (bottom - top) / scale
-		end)
+		end, tight)
 	end
-	-- Close beside the card, or (when more faces fit that way: a column rising past the X) clear of the X's side
-	local left = cardRight + RecapPickRules.OFF * scale
-	local layout = fit(left)
-	if layout.count < math.min(#faces, RecapPickRules.MAX) then
-		local past = cardRight + CLOSE_OUT.X.Offset * scale + clear
-		local further = fit(past)
-		if further.count > layout.count then
-			left, layout = past, further
+	-- Close beside the card, or (when more faces fit that way: a column rising past the X) clear of the X's side.
+	-- (issue 3202) Where that leaves a waiting face out (the small phones: 93 design px beside the card at 667 x 375),
+	-- the same two spots are tried with the tight look, which is kept only when it shows more faces.
+	local wanted = math.min(#faces, RecapPickRules.MAX)
+	local left = 0
+	local layout: RecapPickRules.Layout = { count = 0, upright = false, tight = false }
+	for _, tight in { false, true } do
+		if tight and (layout.count >= wanted or not RecapPickRules.tightFits(scale)) then
+			break
+		end
+		local at = cardRight + RecapPickRules.look(tight).off * scale
+		local found = fit(at, tight)
+		if found.count < wanted then
+			local past = cardRight + CLOSE_OUT.X.Offset * scale + clear
+			local further = fit(past, tight)
+			if further.count > found.count then
+				at, found = past, further
+			end
+		end
+		if found.count > layout.count then
+			left, layout = at, found
 		end
 	end
 	if layout.count == 0 then
 		none()
 		return
 	end
-	local size = RecapPickRules.pill(layout.count, layout.upright)
+	local tight = layout.tight == true
+	local look = RecapPickRules.look(tight)
+	local size = RecapPickRules.pill(layout.count, layout.upright, tight)
 	local key = RecapPickRules.key(faces, layout)
 	if key ~= pickKey then
 		pickKey = key
@@ -957,12 +974,14 @@ local function syncPick(p: Parts)
 			end
 		end
 		p.pickPill.Size = UDim2.fromOffset(size.X, size.Y)
-		p.pickSay.Size = UDim2.fromOffset(size.X, RecapPickRules.SAY_ROOM - 8)
-		p.pick.Size = UDim2.fromOffset(size.X, size.Y + RecapPickRules.SAY_ROOM)
+		p.pickSay.Size = UDim2.fromOffset(size.X, look.sayRoom - 8)
+		-- the words keep to the pill's width at the bigger text sizes too (Kit.fitWide, switch textSizeFit)
+		p.pickSay.TextSize = Kit.fitWide(RecapPickRules.SAY, look.saySize, size.X)
+		p.pick.Size = UDim2.fromOffset(size.X, size.Y + look.sayRoom)
 		-- a gamepad: Next cat keeps the first focus, the faces follow to its right (down a column)
 		local before: GuiButton = p.next
 		for index = 1, layout.count do
-			local button = pickFace(p.pickPill, index, faces[index], layout.upright)
+			local button = pickFace(p.pickPill, index, faces[index], layout.upright, tight)
 			button.NextSelectionLeft = if layout.upright or index == 1 then p.next else before
 			if index > 1 then
 				if layout.upright then

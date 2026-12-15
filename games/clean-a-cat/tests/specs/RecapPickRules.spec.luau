@@ -112,6 +112,38 @@ return function()
 			end
 		)
 
+		it("has a tight look for the small phones that is still a tap size (issue 3202)", function()
+			local tight = RecapPickRules.TIGHT
+			expect(tight.face * 0.75 >= RecapPickRules.TAP).to.equal(true)
+			expect(RecapPickRules.tightFits(0.75)).to.equal(true)
+			expect(RecapPickRules.tightFits(0.7)).to.equal(false)
+			expect(RecapPickRules.look(true)).to.equal(tight)
+			expect(RecapPickRules.look(nil)).to.equal(RecapPickRules.FULL)
+			expect(RecapPickRules.FULL.face).to.equal(RecapPickRules.FACE)
+			-- the gem under one face and the star over the next never meet, in a row or a column
+			expect(tight.gemOut.Y + tight.gemEdge + tight.newOut < tight.gap).to.equal(true)
+			-- 667 x 375: 82 design px beside the card and 211 under its X held no full face; two tight ones fit
+			local function under(_width: number): number
+				return 211
+			end
+			expect(RecapPickRules.layout(3, 82, under).count).to.equal(0)
+			local small = RecapPickRules.layout(3, 82, under, true)
+			expect(small.count).to.equal(2)
+			expect(small.upright).to.equal(true)
+			expect(small.tight).to.equal(true)
+			local column = RecapPickRules.pill(2, true, true)
+			expect(column.X + tight.gemOut.X <= 82).to.equal(true)
+			expect(column.Y + tight.sayRoom <= 211).to.equal(true)
+			expect(RecapPickRules.faceAt(2, true, true).Y).to.equal(tight.pad.Y + tight.face + tight.gap)
+			local faces: { RecapPickRules.Face } = {
+				{ place = 2, cat = "Toffee", rarity = "Common", dirt = 2, isNew = false },
+			}
+			expect(
+				RecapPickRules.key(faces, { count = 1, upright = true, tight = true })
+					~= RecapPickRules.key(faces, { count = 1, upright = true })
+			).to.equal(true)
+		end)
+
 		it("places the faces inside the pill with the gap between them", function()
 			local step = RecapPickRules.FACE + RecapPickRules.GAP
 			expect(RecapPickRules.faceAt(1, false).X).to.equal(RecapPickRules.PAD.X)
