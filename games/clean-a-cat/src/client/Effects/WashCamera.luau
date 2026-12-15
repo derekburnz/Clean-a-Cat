@@ -29,6 +29,11 @@
 --                          ease as the way in; the exit still goes back to the player's own camera. Nothing while
 --                          leaving: the exit always wins. With glide it eases even on a cut handle (Reduced Motion
 --                          still cuts)
+--   handle.steer(shot, seconds) -> boolean   (switch calmCamera, issue 3181) eases the end of the move under way over
+--                          to `shot` in `seconds` while the camera keeps going, or eases there from rest once it has
+--                          arrived, also on a cut handle: for a shot framed again on the same spot, in place of the
+--                          cut moveTo makes there. False (and nothing done) while leaving, under Reduced Motion, or
+--                          when `shot` is not near the move's end (CalmCamera.steers): the caller uses moveTo
 --   WashCamera.retarget(move, from, shot, now) -> Move?   the move moveTo starts, or nil while leaving; pure, for
 --                          the specs
 --   handle.destroy()       gives the camera back at once
@@ -79,6 +84,7 @@ local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
 local Effects = require(script.Parent)
+local CalmCamera = require(script.Parent:WaitForChild("CalmCamera"))
 
 local WashCamera = {}
 
@@ -216,6 +222,7 @@ export type Handle = {
 	exit: (onDone: (() -> ())?, around: Vector3?, seconds: number?) -> (),
 	destroy: () -> (),
 	moveTo: (shot: CFrame, glide: boolean?) -> (),
+	steer: (shot: CFrame, seconds: number) -> boolean,
 }
 
 -- One ease: from, to, when it started, and whether it hands the camera back at its end.
@@ -339,6 +346,9 @@ function WashCamera.enter(
 			end,
 			destroy = function() end,
 			moveTo = function(_shot: CFrame, _glide: boolean?) end,
+			steer = function(_shot: CFrame, _seconds: number): boolean
+				return false
+			end,
 		}
 	end
 	local cam = camera :: Camera
@@ -361,6 +371,22 @@ function WashCamera.enter(
 		moveSeconds = glideSeconds
 	end
 	local bound = true
+	-- (calmCamera) a steer: the move's end eases from `steerWas` to move.to over steerSeconds
+	local steerWas: CFrame? = nil
+	local steerStart, steerSeconds = 0, 0
+	-- where the move ends this frame: move.to, or on its way there from steerWas
+	local function ending(): CFrame
+		local was = steerWas
+		if was == nil then
+			return move.to
+		end
+		local share = WashCamera.ease((os.clock() - steerStart) / math.max(steerSeconds, 1e-3))
+		if share >= 1 then
+			steerWas = nil
+			return move.to
+		end
+		return was:Lerp(move.to, share)
+	end
 
 	-- the wash scene's field of view and blur, eased with each move (nothing when the switch is off)
 	local scene = sceneOn()
@@ -444,9 +470,8 @@ function WashCamera.enter(
 	RunService:BindToRenderStep(name, Enum.RenderPriority.Camera.Value + 1, function()
 		local k = WashCamera.progress(os.clock() - move.start, moveCut, moveSeconds)
 		local swing = move.around
-		cam.CFrame = if swing
-			then orbitFrame(move.from, move.to, swing, k)
-			else move.from:Lerp(move.to, k)
+		local to = ending()
+		cam.CFrame = if swing then orbitFrame(move.from, to, swing, k) else move.from:Lerp(to, k)
 		local at, light = fillHolder, fill
 		if at and light then
 			at.WorldPosition = cam.CFrame.Position
@@ -478,6 +503,7 @@ function WashCamera.enter(
 			end
 			answer() -- still easing in: the enter's onDone hears back now
 			pending = exitDone
+			steerWas = nil
 			move = {
 				from = cam.CFrame,
 				to = home,
@@ -504,12 +530,34 @@ function WashCamera.enter(
 			end
 			local onward = WashCamera.retarget(move, cam.CFrame, newShot, os.clock())
 			if onward then
+				steerWas = nil
 				move = onward
 				moveCut = if glide == true then Effects.reducedMotion() else reduced
 				moveSeconds = WashCamera.SECONDS
 				aim(fovTo, blurTo)
 				fillFrom, fillTo = fillShare(), 1
 			end
+		end,
+		steer = function(newShot: CFrame, seconds: number): boolean
+			if done or move.leaving or Effects.reducedMotion() then
+				return false
+			end
+			local was = ending()
+			if
+				not CalmCamera.steers(
+					was.Position,
+					was.LookVector,
+					newShot.Position,
+					newShot.LookVector
+				)
+			then
+				return false
+			end
+			steerWas = was
+			steerStart = os.clock()
+			steerSeconds = seconds
+			move.to = newShot
+			return true
 		end,
 	}
 end
