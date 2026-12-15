@@ -245,4 +245,34 @@ return function()
 			expect(RecapRules.make("Muffin", pay, 0, 50, false).full).to.equal(false)
 		end)
 	end)
+	describe("RecapRules recapDryWord (issue 3148)", function()
+		local function washRow(recap: RecapRules.Recap): string?
+			for _, row in RecapRules.rows(recap) do
+				if row.key == "wash" then
+					return row.say
+				end
+			end
+			return nil
+		end
+
+		it("says dried only when the client noted the dryer ran", function()
+			local cat = CatRules.ROSTER.Common[1]
+			local recap = RecapRules.make(cat, CatRules.pay(cat), 0, 100, false)
+			expect(washRow(recap)).to.equal(RecapRules.WASHED_DRIED) -- switch off: no note, the old words
+			recap.dried = false
+			expect(washRow(recap)).to.equal(RecapRules.WASHED)
+			recap.dried = true
+			expect(washRow(recap)).to.equal(RecapRules.WASHED_DRIED)
+		end)
+
+		it("shows the name with its spaces only with the switch on", function()
+			local recap = RecapRules.make("LilacCloud", CatRules.pay("LilacCloud"), 0, 100, false)
+			expect(RecapRules.nameOf(recap, function()
+				return true
+			end)).to.equal("Lilac Cloud")
+			expect(RecapRules.nameOf(recap, function()
+				return false
+			end)).to.equal("LilacCloud")
+		end)
+	end)
 end
