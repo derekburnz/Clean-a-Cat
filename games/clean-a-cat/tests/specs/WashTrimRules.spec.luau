@@ -54,27 +54,33 @@ return function()
 			expect(WashTrimRules.slideSnips(false, 100, 0, 60)).to.equal(false)
 		end)
 
-		it("round 5's 1.4 stud swipes took 10 or 11 for 6 strokes, and take 6 with the switch", function()
-			local slow = WashPace.quickStrokes(WashPace.SLOW.brushStrokes, function(): boolean
-				return true
-			end)
-			local normal = WashPace.quickStrokes(WashPace.ON.brushStrokes, function(): boolean
-				return true
-			end)
-			expect(slow).to.equal(6)
-			expect(normal).to.equal(5)
-			local before = swipes(slow, 1.4, false)
-			expect(before >= 10 and before <= 11).to.equal(true)
-			expect(swipes(slow, 1.4, true)).to.equal(6)
-			expect(swipes(normal, 1.4, true)).to.equal(5)
-		end)
+		it(
+			"round 5's 1.4 stud swipes took 10 or 11 for 6 strokes, and take 6 with the switch",
+			function()
+				local slow = WashPace.quickStrokes(WashPace.SLOW.brushStrokes, function(): boolean
+					return true
+				end)
+				local normal = WashPace.quickStrokes(WashPace.ON.brushStrokes, function(): boolean
+					return true
+				end)
+				expect(slow).to.equal(6)
+				expect(normal).to.equal(5)
+				local before = swipes(slow, 1.4, false)
+				expect(before >= 10 and before <= 11).to.equal(true)
+				expect(swipes(slow, 1.4, true)).to.equal(6)
+				expect(swipes(normal, 1.4, true)).to.equal(5)
+			end
+		)
 
-		it("a swipe is a stroke whatever its length: a child's short rub and a long drag", function()
-			expect(swipes(5, 0.6, true)).to.equal(5)
-			expect(swipes(6, 0.6, true)).to.equal(6)
-			expect(swipes(5, 4, true)).to.equal(5) -- one stroke a swipe: the gap between strokes
-			expect(swipes(5, 0.6, false) > 15).to.equal(true)
-		end)
+		it(
+			"a swipe is a stroke whatever its length: a child's short rub and a long drag",
+			function()
+				expect(swipes(5, 0.6, true)).to.equal(5)
+				expect(swipes(6, 0.6, true)).to.equal(6)
+				expect(swipes(5, 4, true)).to.equal(5) -- one stroke a swipe: the gap between strokes
+				expect(swipes(5, 0.6, false) > 15).to.equal(true)
+			end
+		)
 
 		it("a tap brushes nothing and a full pot is left alone", function()
 			expect(WashTrimRules.liftPool(true, 0)).to.equal(0)
@@ -103,7 +109,9 @@ return function()
 			-- round 5: the bar sat at 96%; round 4: at 93%
 			expect(WashTrimRules.foamDone(true, 0.96, WashTrimRules.FOAM_IDLE)).to.equal(true)
 			expect(WashTrimRules.foamDone(true, 0.93, 2)).to.equal(true)
-			expect(WashTrimRules.foamDone(true, 0.96, WashTrimRules.FOAM_IDLE - 0.05)).to.equal(false)
+			expect(WashTrimRules.foamDone(true, 0.96, WashTrimRules.FOAM_IDLE - 0.05)).to.equal(
+				false
+			)
 			expect(WashTrimRules.foamDone(true, WashTrimRules.FOAM_NEAR - 0.01, 30)).to.equal(false)
 			expect(WashTrimRules.foamDone(true, 0 / 0, 30)).to.equal(false)
 			expect(WashTrimRules.foamDone(true, 1, 0 / 0)).to.equal(false)
@@ -138,7 +146,9 @@ return function()
 		it("a slide snips the claws it passes, a wobbling tap only one", function()
 			local radius = StepsFinishRules.tapRadius(Vector2.new(749, 388))
 			expect(WashTrimRules.slideSnips(true, 3, 2, radius)).to.equal(false)
-			expect(WashTrimRules.slideSnips(true, WashTrimRules.SLIDE_STEP, 2, radius)).to.equal(true)
+			expect(WashTrimRules.slideSnips(true, WashTrimRules.SLIDE_STEP, 2, radius)).to.equal(
+				true
+			)
 			expect(
 				WashTrimRules.slideSnips(true, 40, radius * WashTrimRules.SLIDE_SHARE + 1, radius)
 			).to.equal(false)

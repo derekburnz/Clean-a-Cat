@@ -91,7 +91,12 @@ end
 
 -- The held finger has moved `moved` pixels since its press or its last snip and is `toClaw` pixels from the nearest
 -- long claw; a tap lands within `radius` pixels (StepsFinishRules.tapRadius).
-function WashTrimRules.slideSnips(on: boolean, moved: number, toClaw: number, radius: number): boolean
+function WashTrimRules.slideSnips(
+	on: boolean,
+	moved: number,
+	toClaw: number,
+	radius: number
+): boolean
 	if not on or not finite(moved) or not finite(toClaw) or not finite(radius) then
 		return false
 	end
