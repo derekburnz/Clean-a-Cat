@@ -1827,7 +1827,14 @@ local function tickHearts()
 			if lastInput ~= nil and lastInput < record.from then
 				lastInput = nil -- an input for an earlier cat
 			end
-			hold = HeartRules.holds(now, lastInput, record.held, record.from)
+			-- (holdWhileWashing) a slow player who keeps touching the wash keeps the line longer
+			hold = HeartRules.holds(
+				now,
+				lastInput,
+				record.held,
+				record.from,
+				LiveFlags.isOn(HeartRules.LONG_FLAG)
+			)
 		end
 		local heldAt = washHeld[player]
 		if hold then
