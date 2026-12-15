@@ -71,7 +71,11 @@ local function boxFrame(cat: Model): CFrame
 	if not LiveFlags.isOn(TakeSteadyRules.FLAG) then
 		return bounds
 	end
-	return TakeSteadyRules.anchor(cat:GetAttribute(CounterRules.SPOT_AT_ATTRIBUTE), cat:GetPivot(), bounds)
+	return TakeSteadyRules.anchor(
+		cat:GetAttribute(CounterRules.SPOT_AT_ATTRIBUTE),
+		cat:GetPivot(),
+		bounds
+	)
 end
 
 -- (switch takePill, issue 1574, Derek 2026-12-03: "make the take cat ui smaller and better maybe a more obvious color
@@ -144,7 +148,8 @@ local turn = 0 -- bumped on every change of where the cat is, so a stale walk or
 local counterPrompts: { [Model]: ProximityPrompt } = {} -- (switch counterLine) a prompt on each cat on the counter
 -- (switch takeSteady, issue 3143) `shown`: the counter cat whose Take pill shows (TakeSteadyRules.pick); `aim`: the
 -- cat being walked up to, which keeps it; `asking`: bumped by each take ask, so an older one stops
-local steady: { shown: Model?, aim: Model?, asking: number } = { shown = nil, aim = nil, asking = 0 }
+local steady: { shown: Model?, aim: Model?, asking: number } =
+	{ shown = nil, aim = nil, asking = 0 }
 local takenFrom: CFrame? = nil -- (switch counterLine) where the cat asked for sat, for the lift
 -- (switch catBack, issue 1930) "Put back": while the cat is in the player's arms, a second pill where it was taken
 -- from puts it back on the counter (RequestCatBack). It has its own key, so it shows beside the tub's pill.

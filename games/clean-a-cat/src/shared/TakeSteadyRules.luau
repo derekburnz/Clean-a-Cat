@@ -39,7 +39,12 @@ end
 
 -- Whether a counter cat at `place` is offered a Take: place 1, or any place once a customer was `served` (the
 -- server's rule), and sitting (`settled`) or already offered (`had`): a cat that steps up keeps its pill.
-function TakeSteadyRules.offered(had: boolean, place: number?, served: boolean, settled: boolean): boolean
+function TakeSteadyRules.offered(
+	had: boolean,
+	place: number?,
+	served: boolean,
+	settled: boolean
+): boolean
 	if place == nil or (place > 1 and not served) then
 		return false
 	end
