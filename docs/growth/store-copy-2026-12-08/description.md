@@ -110,7 +110,7 @@ From Friday Dec 18, when the event headline changes to ON NOW:
 
 Promise check: washing, the tub, rinse and bows are in the spa loop today (SpaService); "scrub" is no longer in the text and "muddy" still is. Nothing says free, no numbers claimed.
 
-Ready to paste (Creator Hub: Experience, Configure, Basic settings; re-read the saved page, long emoji text can save short). Not on the page until Derek pastes it or runs `store-setup.yml` action description.
+Ready to paste (Creator Hub: Experience, Configure, Basic settings; re-read the saved page, long emoji text can save short). Set on live 2026-12-15 about 23:56 UTC from Derek's browser on his ask ("you can prob do pasting in my claude in chrome"): name `[NEW] Clean a Cat: Wash and Bathe Cats` and the description below, read back in full from the public games API (805 characters, nothing cut). Dev's page text was not changed.
 ```
 🛁 Wash and clean muddy cats in your cat spa!
 🎀 Every cat hides a surprise coat under the mud!
