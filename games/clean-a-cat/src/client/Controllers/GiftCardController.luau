@@ -8,7 +8,8 @@
 --   * Get Starcoat asks for the pet (GiftController.claim); the server answers with a notice, and once the pet is
 --     saved the card shows "Starcoat is yours!" and closes a moment later;
 --   * once the stand lights (GiftLit) and the pet is not claimed, Suds's "A gift for you!" waits its turn in the ask
---     line (AskController's "gift", switch askQueue); "Show me" opens the card. A "no" there is final for the visit;
+--     line (AskController's "gift", switch askQueue); "Show me" opens the card. A "no" there is final for the visit.
+--     (giftNoCard, issue 3158) with it on, no ask while the group stand's red "!" in town points at the gift;
 --   * with the switch freeRewards (issue 730) the card also has the free rewards rows (GiftViewRules, FreeRewardRules):
 --     Like asks the server to stamp the ask (RequestLikeAsk) and counts down to its Claim; Claim on the like or the
 --     play row sends RequestFreeReward(key). The rows read the server's Player attributes only, and the gift never
@@ -27,8 +28,10 @@ local CrateRules = require(Shared:WaitForChild("CrateRules"))
 local FreeRewardRules = require(Shared:WaitForChild("FreeRewardRules"))
 local GiftRules = require(Shared:WaitForChild("GiftRules"))
 local GiftViewRules = require(Shared:WaitForChild("GiftViewRules"))
+local GroupStandRules = require(Shared:WaitForChild("GroupStandRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
+local WalkUpRules = require(Shared:WaitForChild("WalkUpRules"))
 
 local UI = require(script.Parent.Parent:WaitForChild("UI"))
 
@@ -141,6 +144,11 @@ end
 local function askOnce()
 	local now = state()
 	if asked or asks == nil or not now.lit or now.claimed then
+		return
+	end
+	-- (giftNoCard, issue 3158) no gift card by itself at join while the group stand's red "!" shows the way
+	local standHint = LiveFlags.isOn(WalkUpRules.FLAG) and GroupStandRules.on(LiveFlags.isOn)
+	if not GiftRules.askDue(LiveFlags.isOn, standHint) then
 		return
 	end
 	local found = BubbleRules.get(ASK_ID)
