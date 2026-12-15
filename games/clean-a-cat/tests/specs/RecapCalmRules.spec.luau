@@ -79,11 +79,17 @@ return function()
 		end)
 
 		it("knows a running build from an ended or broken one", function()
-			expect(RecapCalmRules.building({ tub = { item = "tub2", endsAt = 200 } }, 100)).to.equal(true)
-			expect(RecapCalmRules.building({ tub = { item = "tub2", endsAt = 100 } }, 100)).to.equal(false)
+			expect(RecapCalmRules.building({ tub = { item = "tub2", endsAt = 200 } }, 100)).to.equal(
+				true
+			)
+			expect(RecapCalmRules.building({ tub = { item = "tub2", endsAt = 100 } }, 100)).to.equal(
+				false
+			)
 			expect(RecapCalmRules.building({}, 100)).to.equal(false)
 			expect(RecapCalmRules.building(nil, 100)).to.equal(false)
-			expect(RecapCalmRules.building({ tub = "x", bed = { endsAt = "soon" } }, 100)).to.equal(false)
+			expect(RecapCalmRules.building({ tub = "x", bed = { endsAt = "soon" } }, 100)).to.equal(
+				false
+			)
 			expect(RecapCalmRules.building({ tub = { endsAt = 0 / 0 } }, 100)).to.equal(false)
 		end)
 

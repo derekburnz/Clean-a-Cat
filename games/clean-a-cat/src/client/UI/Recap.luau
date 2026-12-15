@@ -745,7 +745,9 @@ local function steady(p: Parts, scale: number, popScale: number)
 	local cardMin = centre - size / 2
 	-- the foot's corner, not the button's own: a press shrinks the button, and the card must not follow that. Next
 	-- cat ends the foot (arrange), with 3 design px of outline room under it.
-	local footEnd = p.foot.AbsolutePosition + p.foot.AbsoluteSize - Vector2.new(0, 3 * scale * popScale)
+	local footEnd = p.foot.AbsolutePosition
+		+ p.foot.AbsoluteSize
+		- Vector2.new(0, 3 * scale * popScale)
 	local corner = centre + (footEnd - centre) / popScale
 	local shift = RecapCalmRules.cardShift(
 		corner,
@@ -757,12 +759,8 @@ local function steady(p: Parts, scale: number, popScale: number)
 	)
 	if math.abs(shift.X) >= 1 or math.abs(shift.Y) >= 1 then -- a whole pixel: rounding never moves it back and forth
 		local at = p.card.Position
-		p.card.Position = UDim2.new(
-			0.5,
-			at.X.Offset + shift.X / scale,
-			0.5,
-			at.Y.Offset + shift.Y / scale
-		)
+		p.card.Position =
+			UDim2.new(0.5, at.X.Offset + shift.X / scale, 0.5, at.Y.Offset + shift.Y / scale)
 	end
 	placeClose(p.close)
 end
