@@ -66,6 +66,9 @@ export type Recap = {
 	-- (switch recapBeforeAfter, issue 3093) the dirt level the cat came in at, 1 to DirtRules.LEVELS, for the before
 	-- picture. Set by the client (ScrubController) after clean; never read from the server's recap.
 	arrived: number?,
+	-- (switch recapDryWord, issue 3148) whether this wash ran the Blow Dryer's sit: false makes the first row say
+	-- "Washed" alone. Set by the client (ScrubController) after clean; nil (switch off) keeps "Washed and dried".
+	dried: boolean?,
 }
 
 -- The pay formula's lines for make; each 0 when not given.
@@ -227,6 +230,18 @@ function RecapRules.total(recap: Recap): number
 		+ recap.bonus
 end
 
+-- (switch recapDryWord, issue 3148: the dev state hides the Blow Dryer, yet every recap said "dried") the first row's
+-- words, and the switch that makes the client note whether the dryer ran (Recap.dried). The same switch shows the
+-- cat's name with its spaces (CatRules.displayName) on the card.
+RecapRules.DRY_WORD_FLAG = "recapDryWord"
+RecapRules.WASHED = "Washed"
+RecapRules.WASHED_DRIED = "Washed and dried"
+
+-- The cat's name as the card shows it: "Lilac Cloud" with recapDryWord on, the roster id ("LilacCloud") with it off.
+function RecapRules.nameOf(recap: Recap, isOn: (flag: string) -> boolean): string
+	return if isOn(RecapRules.DRY_WORD_FLAG) then CatRules.displayName(recap.cat) else recap.cat
+end
+
 -- The card's coin rows, in order; a row worth 0 is left out.
 function RecapRules.rows(recap: Recap): { Row }
 	local rows: { Row } = {}
@@ -235,7 +250,7 @@ function RecapRules.rows(recap: Recap): { Row }
 			table.insert(rows, { key = key, say = say, value = value })
 		end
 	end
-	add("wash", "Washed and dried", recap.coins)
+	add("wash", if recap.dried == false then RecapRules.WASHED else RecapRules.WASHED_DRIED, recap.coins)
 	local grade = recap.grade or 0
 	local score = recap.score or 0
 	add(

@@ -916,7 +916,7 @@ local function redraw()
 		Portraits.draw(recap.cat, recap.rarity, p.tileBox)
 	end
 	Kit.shrinkToFit(p.name, s.name)
-	p.name.Text = recap.cat
+	p.name.Text = RecapRules.nameOf(recap, LiveFlags.isOn) -- (recapDryWord) "Lilac Cloud", not "LilacCloud"
 	-- The short card's column is narrower than "Legendary" plus "New!" side by side (Sync-Agent on an iPhone 14), so
 	-- there the New! chip goes under the rarity chip. The side card's words beside the portrait fit both in a row.
 	local stacked = short and recap.isNew and not side

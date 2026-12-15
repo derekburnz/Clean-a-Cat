@@ -125,6 +125,10 @@ local function firstCustomerDue(): boolean
 	return happened.firstCustomer and player:GetAttribute(CarryRules.ATTRIBUTE) == CarryRules.DOOR
 end
 
+-- (issue 3148, the wash loop timing run: "Buy the Bubble Soap" opened by itself right after Next cat, against "no menu
+-- opens by itself") with it on the newSoap card is never due.
+local SOAP_CARD_FLAG = "soapNoCard"
+
 local function facts(): { [string]: boolean }
 	local soap = ToolRules.TOOLS[SOAP]
 	return {
@@ -132,7 +136,9 @@ local function facts(): { [string]: boolean }
 		firstCustomer = firstCustomerDue(),
 		stationReady = happened.stationReady,
 		wetCat = happened.wetCat,
-		newSoap = LiveFlags.isOn(TOOLS_FLAG) and player:GetAttribute(
+		-- (soapNoCard, issue 3148) no Bubble Soap card by itself after Next cat; the Build window's tab dot and the
+		-- Next goal still point at it
+		newSoap = not LiveFlags.isOn(SOAP_CARD_FLAG) and LiveFlags.isOn(TOOLS_FLAG) and player:GetAttribute(
 			ToolRules.ATTRIBUTE_PREFIX .. SOAP
 		) ~= true and coins() >= soap.price,
 		-- with the tubs on (tubBuilds), the first build is the Second Tub
