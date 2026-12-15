@@ -156,7 +156,8 @@ local washHeld: { [Player]: number } = {} -- (switch washPause) server time of t
 -- (washPause's cap) per player: the cat whose wash holds the bars, when its hold first began, how long it has held them
 -- in all, and the server time of the player's last wash input. (holdPauses) Also each phase between washes, by its
 -- cat (nil: none out yet) and phase (HeartRules.phase).
-local washHold: { [Player]: { cat: SpaRules.Cat?, phase: HeartRules.Phase, from: number, held: number } } = {}
+type HoldRecord = { cat: SpaRules.Cat?, phase: HeartRules.Phase, from: number, held: number }
+local washHold: { [Player]: HoldRecord } = {}
 local washInputAt: { [Player]: number } = {}
 local tookCat: { [Player]: boolean } = {} -- (holdPauses) the player has had a cat in arms or tub this session
 -- (switch pickTool, issue 1752) per player: the cat in their tub and the seconds its tools waited to be picked up,
@@ -1818,7 +1819,7 @@ local function tickHearts()
 		-- last tick. The cards hear once as it starts and once as it ends (sendQueue), and show the share held.
 		local pauses = LiveFlags.isOn(HeartRules.PAUSES_FLAG)
 		local cat = cats[player]
-		local phase = HeartRules.phase(cat ~= nil, carrying[player], if cat then cat.stage else nil)
+		local phase: HeartRules.Phase = HeartRules.phase(cat ~= nil, carrying[player], if cat then cat.stage else nil)
 		if phase == "wash" or phase == "arms" then
 			tookCat[player] = true -- (holdPauses) the session's first take ends the join's longer hold
 		end
@@ -1829,7 +1830,7 @@ local function tickHearts()
 			-- (holdPauses) a phase between washes: PAUSE_MAX from the action that began it (JOIN_MAX at join)
 			local record = washHold[player]
 			if record == nil or record.cat ~= cat or record.phase ~= phase then
-				record = { cat = cat, phase = phase, from = now, held = 0 }
+				record = { cat = cat, phase = phase, from = now, held = 0 } :: HoldRecord
 				washHold[player] = record
 			end
 			hold = HeartRules.holdsPause(phase, record.held, tookCat[player] == true)
@@ -1837,7 +1838,7 @@ local function tickHearts()
 			-- the cap: HOLD_IDLE after the last wash input, HOLD_MAX per cat (Design on #1247)
 			local record = washHold[player]
 			if record == nil or record.cat ~= cat or record.phase ~= phase then
-				record = { cat = cat, phase = phase, from = now, held = 0 }
+				record = { cat = cat, phase = phase, from = now, held = 0 } :: HoldRecord
 				washHold[player] = record
 			end
 			local lastInput: number? = washInputAt[player]
