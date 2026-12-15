@@ -39,6 +39,7 @@
 --   PhotoFx.left() -> number      seconds until the running beat's card is all the way out (0 when none plays)
 --   PhotoFx.slowPlaying() -> boolean   the running beat is a slow print (BubbleWipe then waits longer)
 --   PhotoFx.start(isOn)           binds once; isOn() is read at each tap
+--   PhotoFx.press()               (washNoWait) a camera about to snap by itself counts as a tap
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
@@ -382,13 +383,20 @@ end
 
 local started = false
 
+local pressedAt = -math.huge -- the last tap, click or gamepad press (PhotoFx.start) or PhotoFx.press
+
+-- (washNoWait, issue 3126) The camera is about to snap by itself (ScrubController.snapSoon): counts as a press, so
+-- the flash and print play as for a tap.
+function PhotoFx.press()
+	pressedAt = os.clock()
+end
+
 function PhotoFx.start(isOn: () -> boolean)
 	if started then
 		return
 	end
 	started = true
 	local Comfort = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("Comfort")) :: any
-	local pressedAt = -math.huge
 	UserInputService.InputBegan:Connect(function(input: InputObject)
 		local kind = input.UserInputType
 		if
