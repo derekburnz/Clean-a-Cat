@@ -1,8 +1,7 @@
 --!strict
 return function()
-	local Shared = game:GetService("ReplicatedStorage").Shared
-	local CalmCardRules = require(Shared.CalmCardRules)
-	local LiveFlags = require(Shared.LiveFlags)
+	local CalmCardRules = require(game:GetService("ReplicatedStorage").Shared.CalmCardRules)
+	local LiveFlags = require(game:GetService("ReplicatedStorage").Shared.LiveFlags)
 
 	local function look(over: { [string]: boolean }?): CalmCardRules.Look
 		local l: CalmCardRules.Look =
