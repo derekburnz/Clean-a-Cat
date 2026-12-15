@@ -230,5 +230,16 @@ return function()
 				expect(HeartRules.holds(100, 99, 120, 0)).to.equal(false)
 			end
 		)
+		it(
+			"holds up to 240 s per cat while input keeps coming, and still lets go 20 s after the last (holdWhileWashing)",
+			function()
+				expect(HeartRules.holds(300, 295, 180, 0, true)).to.equal(true) -- past 120 s, still washing
+				expect(HeartRules.holds(300, 295, 180, 0, false)).to.equal(false) -- switch off: the old cap
+				expect(HeartRules.holds(300, 299, 239, 0, true)).to.equal(true)
+				expect(HeartRules.holds(300, 299, 240, 0, true)).to.equal(false) -- the long cap
+				expect(HeartRules.holds(300, 279, 60, 0, true)).to.equal(false) -- idle tub: the line moves
+				expect(HeartRules.holds(100, nil, 0, 70, true)).to.equal(false) -- no input since the hold began
+			end
+		)
 	end)
 end
