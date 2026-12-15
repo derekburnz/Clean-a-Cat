@@ -225,6 +225,8 @@ type Visit = {
 	holdSince: number,
 	ring: Highlight?, -- the outline on the paw to press next
 	clawIdleAt: number?, -- (clawSnip) os.clock() at the claw step's start or its last snip
+	clawShot: Vector3?, -- (stepsFinish, issue 3163) the claw close-up's camera now, and os.clock() it was last looked at
+	clawLookAt: number?,
 	mascot: boolean, -- the opening's kitten (SudsRules, #285): no bows, and his collar pops on at the naming
 	offAt: Vector2?, -- (scrubReach) where the held pointer last was while off the cat, on the screen
 	steppedOut: boolean, -- the player pressed Walk: the cat waits in the tub, the close-up is let go (washView)
@@ -948,8 +950,8 @@ function ScrubController.lowWater()
 end
 
 -- The close-up on a paw (WashView.closeUp), or back to the whole cat with nil, with the water to match.
-local function closeUp(target: Vector3?)
-	WashView.closeUp(target)
+local function closeUp(target: Vector3?, shot: CFrame?)
+	WashView.closeUp(target, shot)
 	clearView.low = false
 	seeThroughWater(target ~= nil)
 	ScrubController.lowWater()
@@ -1786,6 +1788,49 @@ local function pawCentre(paw: Paw): Vector3
 	return if #paw.claws > 0 then sum / #paw.claws else paw.leg:GetPivot().Position
 end
 
+-- (stepsFinish, issue 3163) The claw close-up: with the switch on, one shot on the claws of every paw still to do,
+-- from outside the cat and clear of the touch controls (Shared.StepsFinishRules.clawShot); off, the close-up on `paw`
+-- as before. Nil `paw` goes back to the whole cat. With `follow` the camera moves only when the claws have moved
+-- (the cat ended a turn or a shake), so the step's start never frames a cat still on the move.
+function ScrubController.clawFrame(v: Visit, cat: Cat, paw: Paw?, follow: boolean?)
+	local StepsFinishRules =
+		require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("StepsFinishRules"))
+	if paw == nil then
+		v.clawShot = nil
+		closeUp(nil)
+		return
+	end
+	local camera = Workspace.CurrentCamera
+	if not LiveFlags.isOn(StepsFinishRules.FLAG) or camera == nil then
+		v.clawShot = nil
+		closeUp(pawCentre(paw))
+		return
+	end
+	local tips: { Vector3 } = {}
+	for _, each in cat.paws do
+		if not each.clipped then
+			for index, claw in each.claws do
+				if not each.snipped[index] then
+					table.insert(tips, clawTip(claw))
+				end
+			end
+		end
+	end
+	local body = cat.model:GetBoundingBox().Position
+	local wide = WashView.shot()
+	local eye, look = StepsFinishRules.clawShot(
+		tips,
+		body,
+		if wide then wide.Position else camera.CFrame.Position,
+		camera.ViewportSize
+	)
+	if follow and not StepsFinishRules.reframe(v.clawShot, eye) then
+		return
+	end
+	v.clawShot = eye
+	closeUp(pawCentre(paw), if eye and look then CFrame.lookAt(eye, look) else nil)
+end
+
 -- One dot on each paw still to do, over its claw tips and drawn over everything so the tub's rim never hides it. Sync
 -- on #1319: a dot per claw sat 7 to 8 px apart on a phone and read as two blobs, so each tap on a paw's dot snips that
 -- paw's next long claw (PAW_DOT is the dot's key in paw.dots).
@@ -2238,7 +2283,7 @@ local function nextLater(v: Visit, cat: Cat)
 			v.clawIdleAt = os.clock()
 			local first = nextPaw(cat)
 			if first then
-				closeUp(pawCentre(first))
+				ScrubController.clawFrame(v, cat, first)
 			end
 		else
 			ringPaw(v, nextPaw(cat))
@@ -2519,8 +2564,7 @@ local function clipPaw(v: Visit, cat: Cat, paw: Paw)
 	end
 	if snipOn() then
 		-- (clawSnip) the camera eases to the next paw, or back to the whole cat after the last
-		local after = nextPaw(cat)
-		closeUp(if after then pawCentre(after) else nil)
+		ScrubController.clawFrame(v, cat, nextPaw(cat))
 		if clearOn() then
 			makeDots(v, cat) -- (clawClear) the ring goes to the paw the camera moves to
 		end
@@ -2629,6 +2673,80 @@ local function snipClaw(v: Visit, cat: Cat, paw: Paw, index: number)
 	clipPaw(v, cat, paw)
 end
 
+-- Is the switch stepsFinish on?
+function ScrubController.finishOn(): boolean
+	local StepsFinishRules =
+		require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("StepsFinishRules"))
+	return LiveFlags.isOn(StepsFinishRules.FLAG)
+end
+
+-- (stepsFinish) Looked at from the Heartbeat: the close-up follows the claws if the cat moved under it.
+function ScrubController.clawFollow(v: Visit?)
+	local cat = if v then v.cat else nil
+	if v == nil or cat == nil or v.step ~= "claws" or v.clawShot == nil or not snipOn() then
+		return
+	end
+	local now = os.clock()
+	if now - (v.clawLookAt or 0) < 0.25 then
+		return
+	end
+	v.clawLookAt = now
+	ScrubController.clawFrame(v, cat, nextPaw(cat), true)
+end
+
+-- (stepsFinish) A press in the claw step with the switch on: the trigger (R2) snips the glowing claw (the next one,
+-- wherever it is on the screen), and a tap or click within StepsFinishRules.tapRadius of any long claw snips that
+-- claw. True when it snipped; false hands the press to the old rules (a miss wobbles the ring).
+function ScrubController.snipFinish(
+	v: Visit,
+	cat: Cat,
+	camera: Camera,
+	onScreenPress: boolean,
+	input: InputObject
+): boolean
+	local StepsFinishRules =
+		require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("StepsFinishRules"))
+	if not LiveFlags.isOn(StepsFinishRules.FLAG) then
+		return false
+	end
+	if not onScreenPress then
+		local paw = nextPaw(cat)
+		if paw == nil then
+			return false
+		end
+		for index in paw.claws do
+			if not paw.snipped[index] then
+				snipClaw(v, cat, paw, index)
+				return true
+			end
+		end
+		return false
+	end
+	local at = Vector2.new(input.Position.X, input.Position.Y)
+	local best: Paw? = nil
+	local bestIndex = 0
+	local bestDistance = StepsFinishRules.tapRadius(camera.ViewportSize)
+	for _, paw in cat.paws do
+		if paw.clipped then
+			continue
+		end
+		for index, claw in paw.claws do
+			if not paw.snipped[index] then
+				local screen = camera:WorldToScreenPoint(clawTip(claw))
+				local distance = (Vector2.new(screen.X, screen.Y) - at).Magnitude
+				if screen.Z > 0 and distance <= bestDistance then
+					best, bestIndex, bestDistance = paw, index, distance
+				end
+			end
+		end
+	end
+	if best == nil then
+		return false
+	end
+	snipClaw(v, cat, best, bestIndex)
+	return true
+end
+
 -- (clawSnip) A tap, click or trigger press in the claw step: the claw still long nearest it on screen within
 -- ClawSnipRules.TAP_RADIUS is snipped; a miss wobbles the nearest claw's dot, so every tap gets an answer. A mouse or
 -- finger counts where it pressed, the trigger the middle of the screen.
@@ -2640,6 +2758,9 @@ local function snipTap(v: Visit, cat: Cat, input: InputObject)
 	local kind = input.UserInputType
 	local onScreenPress = kind == Enum.UserInputType.Touch
 		or kind == Enum.UserInputType.MouseButton1
+	if ScrubController.snipFinish(v, cat, camera, onScreenPress, input) then
+		return
+	end
 	local at = if onScreenPress
 		then Vector2.new(input.Position.X, input.Position.Y)
 		else camera.ViewportSize / 2
@@ -4154,6 +4275,20 @@ local function enable()
 			ScrubController.pickTool.press(input, pointerRay(input))
 			return
 		end
+		if
+			processed
+			and v
+			and v.cat
+			and v.step == "claws"
+			and input.KeyCode == GAMEPAD_BUTTON
+			and snipOn()
+			and ScrubController.finishOn()
+		then
+			-- (stepsFinish, issue 3163) R2 snips in the claw step even when a tool in the hand also took the press
+			busy(v)
+			snipTap(v, v.cat :: Cat, input)
+			return
+		end
 		if processed or activeInput ~= nil or not isPress(input) or not v then
 			if processed and v and activeInput == nil and isPress(input) then
 				ScrubController.note("ui")
@@ -4315,6 +4450,7 @@ local function enable()
 		end
 	)
 	trove:Connect(RunService.Heartbeat, function(dt: number)
+		ScrubController.clawFollow(visit) -- (stepsFinish) the claw close-up follows a cat that moved
 		-- (rinseSlow, issue 1313) a finger held still on him keeps the shower spraying there
 		local hold = rinseHold
 		if hold then
@@ -4609,7 +4745,7 @@ function ScrubController.Start()
 				ringPaw(v, nil)
 				makeDots(v, cat)
 				v.clawIdleAt = os.clock()
-				closeUp(if paw then pawCentre(paw) else nil)
+				ScrubController.clawFrame(v, cat, paw)
 			else
 				clearDots(cat)
 				v.clawIdleAt = nil
