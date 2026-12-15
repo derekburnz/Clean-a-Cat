@@ -37,6 +37,7 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local FiveStarRules = require(Shared:WaitForChild("FiveStarRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+local RecapCalmRules = require(Shared:WaitForChild("RecapCalmRules"))
 local RecapRules = require(Shared:WaitForChild("RecapRules"))
 
 local ButtonInk = require(script.Parent:WaitForChild("ButtonInk"))
@@ -678,8 +679,19 @@ local function arrange(p: Parts, side: boolean, short: boolean, s: Sizes): numbe
 		then Enum.FillDirection.Vertical
 		else Enum.FillDirection.Horizontal
 	p.footList.Padding = UDim.new(0, if side then gap else 12)
+	-- (recapCalm, issue 3182) on the middle card Next cat ends the foot, at the column's right end, so the total's
+	-- digits before it never move it
+	-- digits before it never move it. A card made wider (rows two to a line) ends its foot short by half of what it
+	-- grew, so the button keeps its place from the card's middle and the card need not leave the middle for it.
+	local calm = not side and LiveFlags.isOn(RecapCalmRules.FLAG)
+	p.footList.HorizontalAlignment = if calm
+		then Enum.HorizontalAlignment.Right
+		else Enum.HorizontalAlignment.Left
 	local footHeight = if stackedFoot then 2 * s.button + gap + 6 else s.button + 6 -- room for the outline
-	p.foot.Size = UDim2.new(1, 0, 0, footHeight)
+	local wider = if calm
+		then math.max(0, s.width - (if short then SIZES.short else SIZES.full).width)
+		else 0
+	p.foot.Size = UDim2.new(1, -wider / 2, 0, footHeight)
 	if stackedFoot then
 		p.next.AutomaticSize = Enum.AutomaticSize.None
 		p.next.Size = UDim2.new(1, 0, 0, s.button)
@@ -688,6 +700,69 @@ local function arrange(p: Parts, side: boolean, short: boolean, s: Sizes): numbe
 		p.next.Size = UDim2.fromOffset(0, s.button)
 	end
 	return beside
+end
+
+-- The highest the middle card's top may go, in screen px: under the HUD root's top with room for the X, which stands
+-- CLOSE_OUT's 20 design px above the card, and under the coin pill when the pill is over the card's right end (the X
+-- then tucks in, placeClose). `cardRight` is the card's right edge.
+local function topLine(p: Parts, scale: number, cardRight: number): number
+	local top = p.layer.AbsolutePosition.Y + LIFT_EDGE + 20 * scale
+	local avoid = Recap.avoid
+	if avoid then
+		local right = cardRight + 20 * scale
+		local left = right - 64 * scale
+		for _, piece in avoid() do
+			local x0 = piece.AbsolutePosition.X
+			if piece.Visible and x0 < right and x0 + piece.AbsoluteSize.X > left then
+				top = math.max(top, piece.AbsolutePosition.Y + piece.AbsoluteSize.Y + LIFT_EDGE)
+			end
+		end
+	end
+	return top
+end
+
+-- (switch recapCalm, issue 3182; Studio round 4: "the Next cat button moves between the common and special visitor
+-- recap cards, so the same tap spot missed once") The middle card is placed by its button, not its middle: Next cat's
+-- bottom right corner goes where the usual card has it (RecapCalmRules.nextSpot), so a card with more or fewer rows
+-- grows up from the button, and a wider one (rows two to a line) grows left of it. The card still stays on the
+-- screen first: a card too tall for that keeps its top under the top line and its button comes down.
+local function steady(p: Parts, scale: number, popScale: number)
+	local _, short = Kit.screenScale()
+	local base = if short then SIZES.short else SIZES.full
+	local layerAt, layerSize = p.layer.AbsolutePosition, p.layer.AbsoluteSize
+	local bottom = layerAt.Y + layerSize.Y - LIFT_EDGE
+	local spot = RecapCalmRules.nextSpot(
+		Vector2.new(layerAt.X + layerSize.X / 2, layerAt.Y + layerSize.Y / 2 + TOPBAR_SHIFT * scale),
+		base.width,
+		base.pad,
+		RecapCalmRules.refHeight(base.band, base.pad, base.star, base.row, base.button),
+		scale,
+		bottom
+	)
+	-- mid pop-in the card is drawn small about its middle: place it by where its parts settle
+	local size = p.card.AbsoluteSize / popScale
+	local centre = p.card.AbsolutePosition + p.card.AbsoluteSize / 2
+	local cardMin = centre - size / 2
+	-- the foot's corner, not the button's own: a press shrinks the button, and the card must not follow that. Next
+	-- cat ends the foot (arrange), with 3 design px of outline room under it.
+	local footEnd = p.foot.AbsolutePosition
+		+ p.foot.AbsoluteSize
+		- Vector2.new(0, 3 * scale * popScale)
+	local corner = centre + (footEnd - centre) / popScale
+	local shift = RecapCalmRules.cardShift(
+		corner,
+		spot,
+		cardMin,
+		cardMin + size,
+		Vector2.new(layerAt.X + LIFT_EDGE, topLine(p, scale, cardMin.X + size.X)),
+		Vector2.new(layerAt.X + layerSize.X - LIFT_EDGE, bottom)
+	)
+	if math.abs(shift.X) >= 1 or math.abs(shift.Y) >= 1 then -- a whole pixel: rounding never moves it back and forth
+		local at = p.card.Position
+		p.card.Position =
+			UDim2.new(0.5, at.X.Offset + shift.X / scale, 0.5, at.Y.Offset + shift.Y / scale)
+	end
+	placeClose(p.close)
 end
 
 -- The middle card rises when its bottom would pass the screen's (issue 991: a tall card on a short screen or with
@@ -699,6 +774,12 @@ local function lift(p: Parts)
 	local scale = p.cardScale.Scale
 	local pop = p.card:FindFirstChildOfClass("UIScale")
 	local popScale = if pop then (pop :: UIScale).Scale else 1
+	if LiveFlags.isOn(RecapCalmRules.FLAG) then
+		if scale > 0 and popScale > 0.2 and p.card.AbsoluteSize.Y > 0 then
+			steady(p, scale, popScale)
+		end
+		return
+	end
 	if scale <= 0 or popScale < 0.99 then
 		return -- mid pop-in: the settled size calls again
 	end
@@ -707,20 +788,7 @@ local function lift(p: Parts)
 	local middle = layerTop + layerH / 2 + TOPBAR_SHIFT * scale
 	local over = middle + cardH / 2 - (layerTop + layerH - LIFT_EDGE)
 	if over > 0 then
-		-- the X stands CLOSE_OUT's 20 design px above the card: it keeps that much room under the top, and the card's
-		-- top stays under the coin pill when the pill is over the card's right end (the X then tucks in, placeClose)
-		local top = layerTop + LIFT_EDGE + 20 * scale
-		local avoid = Recap.avoid
-		if avoid then
-			local right = p.card.AbsolutePosition.X + p.card.AbsoluteSize.X + 20 * scale
-			local left = right - 64 * scale
-			for _, piece in avoid() do
-				local x0 = piece.AbsolutePosition.X
-				if piece.Visible and x0 < right and x0 + piece.AbsoluteSize.X > left then
-					top = math.max(top, piece.AbsolutePosition.Y + piece.AbsoluteSize.Y + LIFT_EDGE)
-				end
-			end
-		end
+		local top = topLine(p, scale, p.card.AbsolutePosition.X + p.card.AbsoluteSize.X)
 		middle = math.max(middle - over, top + cardH / 2)
 	end
 	local shift = (middle - (layerTop + layerH / 2)) / scale
@@ -1057,6 +1125,14 @@ function Recap.show(recap: RecapRules.Recap, onClose: ((how: string?) -> ())?)
 			Recap.WALK_WAIT
 		)
 		else 0
+	-- (switch loopQuick, issue 3183) with washNoWait the card no longer waits for the walk-out: it draws as the photo's
+	-- print ends, while the cat walks out beside it (LoopQuickRules.cardWait)
+	if LiveFlags.isOn("loopQuick") and LiveFlags.isOn(WashWaitRules.FLAG) then
+		local LoopQuickRules = require(Shared:WaitForChild("LoopQuickRules")) :: any
+		local PhotoFx =
+			require(script.Parent.Parent:WaitForChild("Effects"):WaitForChild("PhotoFx")) :: any
+		wait = LoopQuickRules.cardWait(true, PhotoFx.left(), wait)
+	end
 	if wait > 0 then
 		waiting = true
 		redraw()
@@ -1335,6 +1411,14 @@ function Recap.build(root: Frame)
 		local p = parts
 		if p then
 			fitStrip(p)
+		end
+	end)
+	-- (recapCalm, issue 3182) the foot moved, also inside a card that kept its size (its column grew): place again.
+	-- With the switch off this does nothing.
+	foot:GetPropertyChangedSignal("AbsolutePosition"):Connect(function()
+		local p = parts
+		if p and LiveFlags.isOn(RecapCalmRules.FLAG) then
+			lift(p)
 		end
 	end)
 

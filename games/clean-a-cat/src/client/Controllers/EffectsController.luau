@@ -406,6 +406,14 @@ function EffectsController.Start()
 			return LiveFlags.isOn(StepCues.FLAG)
 		end)
 	end
+	-- (switch clawGlow, issue 3180) every claw still to clip glows in the claw step, the next one pulses
+	do
+		local ClawGlow =
+			require(script.Parent.Parent:WaitForChild("Effects"):WaitForChild("ClawGlow")) :: any
+		ClawGlow.start(function(): boolean
+			return LiveFlags.isOn(ClawGlow.FLAG)
+		end)
+	end
 	-- (switch ownerSit, issue 1890) a waiting owner sits on their seat and stands up to leave
 	do
 		local OwnerSit =

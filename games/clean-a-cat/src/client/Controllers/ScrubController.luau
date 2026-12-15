@@ -454,6 +454,21 @@ local function updateWashView(v: {
 	end
 end
 
+-- (switch barsNeverStick, issue 3179) Shared.BarsNeverStickRules while the switch is on, else nil. A field with its
+-- require inside: this file is near Luau's 200 locals.
+function ScrubController.neverStick()
+	local Never = require(Shared:WaitForChild("BarsNeverStickRules"))
+	return if LiveFlags.isOn(Never.FLAG) then Never else nil
+end
+
+-- Studs of rubbing the foam (or the Bubble Bath's lather) takes for this visit's cat.
+function ScrubController.foamTravel(v: Visit): number
+	-- (foamSplit) Foam up is short and the same for everyone: about 3 s of rubbing (WashDraft.FOAM_TRAVEL)
+	return if v.split
+		then WashDraft.FOAM_TRAVEL
+		else WashPace.hand(LiveFlags.isOn, v.slow, ScrubController.ownsSoap()).swirlTravel
+end
+
 -- (washMeter) The area step under way and how much of it is done, 0 to 1, or nil.
 local function workOf(v: Visit): (string?, number)
 	local cat = v.cat :: Cat
@@ -462,6 +477,11 @@ local function workOf(v: Visit): (string?, number)
 			return nil, 0
 		elseif v.rinsing then
 			return "rinse", WashMeter.fill(v.rinsed, #v.suds)
+		end
+		local never = ScrubController.neverStick()
+		if never ~= nil then
+			-- (barsNeverStick) the bar follows the rubbing itself, full at 90% of it
+			return "lather", never.foamFill(v.swirl, ScrubController.foamTravel(v))
 		end
 		return "lather", WashMeter.fill(#v.suds, LATHER.count, 1)
 	elseif v.step == "claws" then
@@ -490,6 +510,15 @@ local function workOf(v: Visit): (string?, number)
 	elseif v.step == LaterStepRules.PERFUME then
 		return LaterStepRules.PERFUME, LaterStepRules.spritzFill(v.spritz or 0)
 	elseif LaterStepRules.canBrush(v.stage, v.step, #v.later, v.brushLast) then
+		if ScrubController.neverStick() ~= nil then
+			-- (barsNeverStick) the stroke under way shows too, so the bar moves with every drag
+			local BrushParts =
+				require(script.Parent.Parent:WaitForChild("Spa"):WaitForChild("BrushParts"))
+			local fill = BrushParts.fill(cat.model)
+			if fill ~= nil then
+				return "brush", fill
+			end
+		end
 		return "brush", WashMeter.fill(v.strokes, v.brushStrokes, 1)
 	end
 	return nil, 0
@@ -2485,11 +2514,12 @@ local function latherAt(v: Visit, cat: Cat, point: Vector3, normal: Vector3, tra
 		return
 	end
 	v.swirl += travel
-	-- (foamSplit) Foam up is short and the same for everyone: about 3 s of rubbing (WashDraft.FOAM_TRAVEL)
-	local full = if v.split
-		then WashDraft.FOAM_TRAVEL
-		else WashPace.hand(LiveFlags.isOn, v.slow, ScrubController.ownsSoap()).swirlTravel
-	local want = math.clamp(math.floor(v.swirl / full * LATHER.count), 0, LATHER.count)
+	local full = ScrubController.foamTravel(v)
+	-- (barsNeverStick, issue 3179) the foam is all on at 90% of the rubbing, so a drag that ends a puff short finishes
+	local never = ScrubController.neverStick()
+	local want = if never ~= nil
+		then never.foamWant(v.swirl, full, LATHER.count)
+		else math.clamp(math.floor(v.swirl / full * LATHER.count), 0, LATHER.count)
 	if #v.suds < want then
 		local size = cat.model:GetExtentsSize()
 		local reach = math.max(size.X, size.Z) * LATHER.size
@@ -3095,7 +3125,8 @@ local function brushAt(v: Visit, cat: Cat, travel: number, hit: Instance?)
 			travel,
 			v.strokes,
 			v.brushStrokes,
-			STROKE_TRAVEL
+			STROKE_TRAVEL,
+			lastHit
 		)
 	end
 	if ready == nil then
@@ -3104,6 +3135,9 @@ local function brushAt(v: Visit, cat: Cat, travel: number, hit: Instance?)
 	end
 	local now = os.clock()
 	if not ready or now - v.lastStrokeAt < WashPace.pace(LiveFlags.isOn).strokeGap then
+		if ScrubController.neverStick() ~= nil then
+			syncMeter(v) -- (barsNeverStick) the bar creeps up with the stroke under way
+		end
 		return
 	end
 	v.strokeTravel = 0

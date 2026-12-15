@@ -4,6 +4,7 @@
 -- gives it a turn and Roblox would prompt, then reports RequestNotifyAskSeen, which saves it as shown for good.
 -- Nothing here opens a prompt: only the player's tap on the bubble does, on their device. With notifyAsk3 (issue 2299)
 -- it is due only once the tutorial is done and the session has lasted 3 minutes, and needs no build or build bell.
+-- With recapCalm (issue 3182) it is due only while a build is running (RecapCalmRules.reminderDue).
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -12,6 +13,7 @@ local AskRules = require(Shared:WaitForChild("AskRules"))
 local BubbleRules = require(Shared:WaitForChild("BubbleRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local NotifyAskRules = require(Shared:WaitForChild("NotifyAskRules"))
+local RecapCalmRules = require(Shared:WaitForChild("RecapCalmRules"))
 
 local DataService = require(script.Parent:WaitForChild("DataService"))
 local NetService = require(script.Parent:WaitForChild("NetService"))
@@ -51,7 +53,14 @@ local function check(player: Player)
 	if save == nil then
 		return
 	end
-	local due = on() and dueFor(player, save)
+	-- (recapCalm, issue 3182) "A ding when your build is done" only while a build is running: in Studio's round 4
+	-- it came with nothing being built. It stays due for later, so the next build brings it.
+	local due = on()
+		and RecapCalmRules.reminderDue(
+			dueFor(player, save),
+			RecapCalmRules.building(save.builds, os.time()),
+			LiveFlags.isOn(RecapCalmRules.FLAG)
+		)
 	if player:GetAttribute(NotifyAskRules.ATTRIBUTE) ~= (if due then true else nil) then
 		player:SetAttribute(NotifyAskRules.ATTRIBUTE, if due then true else nil)
 	end

@@ -1,0 +1,1 @@
+- `clawGlow` (issue 3180, claws glow on every cat in the claw step): needs nothing else (looks only; works with or without clawClear and clawOne). May go live after Derek has clipped Inky, Cotton and an orange cat on dev and likes the glow.

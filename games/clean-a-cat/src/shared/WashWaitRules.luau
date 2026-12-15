@@ -13,6 +13,12 @@
 --   WashWaitRules.walkWait(on, walkLeft, old) -> number    seconds the card waits for the walk-out
 --   WashWaitRules.shakeLock(on, old) -> number             (switch shakeQuick, issue 3150) seconds a full bar's shake
 --                                                           holds input before the next step starts; the shake plays on
+-- (switch loopQuick, issue 3183) With that switch on too, the cat starts leaving before the print's end
+-- (LoopQuickRules.leave). The switch is read here, not passed in, because the caller (ScrubController.onPhotoPaid) was
+-- another thread's to change when it was added (issue 3179).
+local LiveFlags = require(script.Parent:WaitForChild("LiveFlags"))
+local LoopQuickRules = require(script.Parent:WaitForChild("LoopQuickRules"))
+
 local WashWaitRules = {}
 
 WashWaitRules.FLAG = "washNoWait"
@@ -35,7 +41,8 @@ function WashWaitRules.leave(on: boolean, old: number, printLeft: number): numbe
 	if not on then
 		return old
 	end
-	return math.min(seconds(printLeft), old)
+	local leave = math.min(seconds(printLeft), old)
+	return LoopQuickRules.leave(LiveFlags.isOn(LoopQuickRules.FLAG), printLeft, leave)
 end
 
 function WashWaitRules.toRecap(on: boolean, nextCat: number, leave: number): number
