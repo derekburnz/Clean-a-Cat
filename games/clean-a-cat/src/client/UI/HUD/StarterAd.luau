@@ -287,9 +287,34 @@ local function ghost(): boolean
 	return covering and stays()
 end
 
+-- starterTile (issue 3207): on a short screen with the quick menu the offer is a button there (HUD/SideButtons) and
+-- this ad hides.
+local tileListeners: { () -> () } = {}
+local tileWas = false
+local function tileMode(): boolean
+	local _, short = Kit.screenScale()
+	return StarterViewRules.tiled(
+		LiveFlags.isOn(StarterViewRules.TILE_FLAG),
+		short,
+		LiveFlags.isOn("hudQuick"),
+		coin.on
+	)
+end
+
+-- starterTile: true while the offer stands in the quick menu: the mode is on and the pack is offered to this player.
+function StarterAd.tiled(): boolean
+	return tileMode() and allOn()
+end
+
+-- starterTile: fn runs when StarterAd.tiled() may have changed (a pass bought, the clock ended, the coin offer).
+function StarterAd.onTile(fn: () -> ())
+	table.insert(tileListeners, fn)
+end
+
 -- Whether the ad is drawn at all.
 local function showing(): boolean
 	return allOn()
+		and not tileMode()
 		and not aside
 		and not (hush and StarterAd.floating())
 		and not tooSmall
@@ -533,6 +558,13 @@ local function redraw()
 		return
 	end
 	unghost() -- starterStay: the true see-through amounts first; the end of this redraw draws the ghost again
+	local tileNow = StarterAd.tiled()
+	if tileNow ~= tileWas then
+		tileWas = tileNow
+		for _, fn in tileListeners do
+			task.spawn(fn)
+		end
+	end
 	local scale, short = Kit.screenScale()
 	local s: Sizes = if short then SIZES.short else SIZES.full
 	p.holder.Visible = showing()
@@ -803,6 +835,7 @@ local function checkClear()
 		yields
 		and camera
 		and allOn()
+		and not tileMode()
 		and not aside
 		and not tooSmall
 		and not (hush and StarterAd.floating())
@@ -1279,6 +1312,8 @@ function StarterAd.build(root: Instance, open: () -> ())
 			StarterViewRules.JUMP_FLAG, -- adJumpClear: a flip refits the card at once
 			StarterAd.STAY_FLAG, -- starterStay: a flip shows or hides it at once
 			COMPACT_FLAG, -- hudCompact: a flip refits the card at once
+			StarterViewRules.TILE_FLAG, -- starterTile: a flip hides the ad or brings it back at once
+			"hudQuick", -- starterTile needs the quick menu
 		}
 	do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. name)

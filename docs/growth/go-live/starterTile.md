@@ -1,0 +1,1 @@
+- `starterTile` (issue 3207): needs nothing (client look only; with `hudQuick`). On a phone the Starter Pack offer is a quick menu button on the left, not a floating ad near the top middle. May go live once Derek has seen it on a phone on dev.
