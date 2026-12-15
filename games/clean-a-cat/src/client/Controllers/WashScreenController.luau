@@ -35,6 +35,7 @@ local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
 local WashScreenRules = require(Shared:WaitForChild("WashScreenRules"))
 
 local BubbleWipe = require(script.Parent.Parent:WaitForChild("Effects"):WaitForChild("BubbleWipe"))
+local WashGlide = require(script.Parent.Parent:WaitForChild("Effects"):WaitForChild("WashGlide"))
 local UI = require(script.Parent.Parent:WaitForChild("UI"))
 local WashQuiet = require(script.Parent.Parent:WaitForChild("Spa"):WaitForChild("WashQuiet"))
 local WashView = require(script.Parent.Parent:WaitForChild("Spa"):WaitForChild("WashView"))
@@ -94,6 +95,18 @@ local soloWatch: { RBXScriptConnection } = {}
 type Hushed = { group: SoundGroup?, watch: { RBXScriptConnection } }
 local hushed: { [Sound]: Hushed } = {}
 local sounds: { [Sound]: RBXScriptConnection } = {}
+
+-- (switch washGlide, issue 3147) The room's preparation: the passes over Workspace that enter() made in the one frame
+-- the screen swapped (the plots' figures, every figure and sound for washSolo, every world gui and effect for
+-- WashQuiet), the main part of the 145 to 155 ms hitch Sync timed on every way in. With washGlide they run while the
+-- camera glides in, SLICE seconds a frame, and the veil waits for them; enter() then only places the room.
+local prep = {
+	turn = 0, -- bumped to stop a running pass
+	active = false, -- prepared (or preparing) for the next enter()
+	done = false, -- the pass has finished
+	quiet = {} :: { Instance }, -- WashQuiet's candidates, found by the pass and added since
+	watch = nil :: RBXScriptConnection?,
+}
 
 -- (switch washStage, issue 2619) the wash room as a stage of its own: see WashScreenRules.STAGE_FLAG. It needs the
 -- figure hiding of washSolo, so it runs that too.
@@ -352,8 +365,8 @@ local function reseal()
 	end
 end
 
--- Lists the plots' parts with CanQuery off now, and each one added while the wash screen is up.
-local function trackPlots()
+-- Lists the plots' parts with CanQuery off now.
+local function scanPlots()
 	local plots = Workspace:FindFirstChild(SpaLayout.PLOTS_FOLDER)
 	if not plots then
 		return
@@ -361,15 +374,33 @@ local function trackPlots()
 	for _, item in plots:GetDescendants() do
 		track(item)
 	end
+end
+
+-- Lists each part added to the plots while the wash screen is up (or being prepared, washGlide).
+local function watchPlots()
+	local plots = Workspace:FindFirstChild(SpaLayout.PLOTS_FOLDER)
+	if not plots then
+		return
+	end
+	local old = plotsWatch
+	if old then
+		old:Disconnect()
+	end
 	plotsWatch = plots.DescendantAdded:Connect(function(item: Instance)
 		-- a figure's parts are set up after they are parented: look once that is done
 		task.defer(function()
-			if up and item.Parent then
+			if (up or prep.active) and item.Parent then
 				track(item)
 				hideIfInRoom(item)
 			end
 		end)
 	end)
+end
+
+-- Lists the plots' parts with CanQuery off now, and each one added while the wash screen is up.
+local function trackPlots()
+	scanPlots()
+	watchPlots()
 end
 
 -- (washClear) Lists the parts of every marked prop straight under Workspace (Spa/BoardProp's boards: CanQuery off
@@ -765,17 +796,24 @@ local function watchSound(sound: Sound)
 	judgeSound(sound)
 end
 
-local function soloStart()
-	if not soloOn() then
-		return
+-- (washSolo) Looks at one Workspace item: a sound is watched, a figure's part listed.
+local function soloLook(item: Instance)
+	if item:IsA("Sound") then
+		watchSound(item :: Sound)
+	else
+		soloTrack(item)
 	end
+end
+
+local function soloScan()
 	for _, item in Workspace:GetDescendants() do
-		if item:IsA("Sound") then
-			watchSound(item :: Sound)
-		else
-			soloTrack(item)
-		end
+		soloLook(item)
 	end
+end
+
+-- (washSolo) Watches for figures and sounds added while the screen is up (or being prepared, washGlide), and hides
+-- the figures every frame.
+local function soloListen()
 	table.insert(
 		soloWatch,
 		Workspace.DescendantAdded:Connect(function(item: Instance)
@@ -785,13 +823,21 @@ local function soloStart()
 			end
 			-- a figure's parts are set up after they are parented: look once that is done
 			task.defer(function()
-				if up and item.Parent then
+				if (up or prep.active) and item.Parent then
 					soloTrack(item)
 				end
 			end)
 		end)
 	)
 	table.insert(soloWatch, RunService.RenderStepped:Connect(soloHide))
+end
+
+local function soloStart()
+	if not soloOn() then
+		return
+	end
+	soloScan()
+	soloListen()
 	soloHide()
 end
 
@@ -809,6 +855,79 @@ local function soloStop()
 	for sound in hushed do
 		unhush(sound)
 	end
+end
+
+-- (washGlide) Stops a preparation that no screen came up for: its watchers and lists go.
+local function dropPrep()
+	prep.turn += 1
+	prep.active = false
+	prep.done = false
+	table.clear(prep.quiet)
+	local watch = prep.watch
+	prep.watch = nil
+	if watch then
+		watch:Disconnect()
+	end
+	if not up then
+		untrackPlots()
+		soloStop()
+	end
+end
+
+-- (washGlide) Prepares the next enter() while the camera glides in: the watchers start now, so nothing added during
+-- the pass is missed, and one pass over Workspace lists the plots' hidden figures, washSolo's figures and sounds, and
+-- WashQuiet's guis and effects, WashGlide.SLICE seconds a frame.
+local function prepare()
+	dropPrep()
+	prep.active = true
+	local my = prep.turn
+	local solo = soloOn()
+	watchPlots()
+	if solo then
+		soloListen()
+	end
+	prep.watch = Workspace.DescendantAdded:Connect(function(item: Instance)
+		task.defer(function()
+			if prep.turn == my and prep.active and item.Parent and WashQuiet.wants(item) then
+				table.insert(prep.quiet, item)
+			end
+		end)
+	end)
+	task.spawn(function()
+		local began = os.clock()
+		local function going(): boolean
+			if os.clock() - began >= WashGlide.SLICE then
+				RunService.Heartbeat:Wait()
+				began = os.clock()
+			end
+			return prep.turn == my
+		end
+		for _, top in Workspace:GetChildren() do
+			if prep.turn ~= my then
+				return
+			end
+			local plot = top.Name == SpaLayout.PLOTS_FOLDER
+			local items = top:GetDescendants()
+			table.insert(items, top)
+			for _, item in items do
+				if plot then
+					track(item)
+				end
+				if solo then
+					soloLook(item)
+				end
+				if WashQuiet.wants(item) then
+					table.insert(prep.quiet, item)
+				end
+				if not going() then
+					return
+				end
+			end
+		end
+		if prep.turn == my then
+			prep.done = true
+		end
+	end)
 end
 
 local function inRoom(point: Vector3): boolean
@@ -863,12 +982,42 @@ local function enter(my: number)
 	end
 	setFocus(true)
 	local spot = WashView.framing()
-	untrackPlots()
-	trackPlots()
+	-- (washGlide) prepared while the camera glided in: its watchers already run and, when its pass finished, its lists
+	-- are full, so this frame only places the room. A pass the veil stopped waiting for is finished here.
+	local early = prep.active
+	local scanned = early and prep.done
+	local found: { Instance }? = if scanned then table.clone(prep.quiet) else nil
+	prep.turn += 1
+	prep.active = false
+	table.clear(prep.quiet)
+	local prepWatch = prep.watch
+	prep.watch = nil
+	if prepWatch then
+		prepWatch:Disconnect()
+	end
+	if not early then
+		untrackPlots()
+		trackPlots()
+	elseif not scanned then
+		scanPlots()
+	end
 	trackMarked()
 	placeRoom(spot)
-	WashQuiet.start(washOwns, inRoom, if stageOn() then stageEffect else nil)
-	soloStart()
+	WashQuiet.start(washOwns, inRoom, if stageOn() then stageEffect else nil, found)
+	if not early then
+		soloStart()
+	elseif soloOn() then
+		if not scanned then
+			soloScan()
+		end
+		if #soloWatch == 0 then
+			soloListen() -- the switch came on during the glide
+		end
+		for sound in sounds do
+			judgeSound(sound) -- hushed now that the screen is up
+		end
+		soloHide()
+	end
 	-- (washSeal) what the room hid stays hidden every frame, whatever else wrote its modifier
 	local sealed = LiveFlags.isOn(WashScreenRules.SEAL_FLAG)
 	if sealed then
@@ -902,8 +1051,37 @@ end
 
 -- WashView calls this as the view comes up or goes down: everything swaps under the wipe's cover, where WashView
 -- also cuts the camera, so the reveal is the finished shot (Motion-FX on #860).
-local function cover(swap: () -> ())
-	wipe(swap)
+-- (washGlide) With `glideAt` the cover is WashGlide's veil, full `glideAt` seconds from now (after a photo card's
+-- print, as the wipe): on the way in the room is prepared meanwhile and the veil waits for it.
+local function cover(swap: () -> (), glideAt: number?)
+	if glideAt == nil then
+		wipe(swap)
+		return
+	end
+	local entering = not up
+	if entering then
+		prepare()
+	end
+	local at = BubbleWipe.holdFor() + glideAt
+	local called = false
+	local function once()
+		if called then
+			return
+		end
+		called = true
+		swap()
+		if entering and not up and prep.active then
+			dropPrep() -- the view did not come up after all
+		end
+	end
+	-- if the veil never calls back, the screen still changes (as the wipe, Review-QA on #860)
+	task.delay(at + WashGlide.MAX_WAIT + COVER_TIMEOUT, once)
+	local ok = pcall(WashGlide.veil, at, function(): boolean
+		return not entering or prep.done or not prep.active
+	end, once)
+	if not ok then
+		once()
+	end
 end
 
 -- Runs on every change of the view (already under the cover when the view came up or went down).
