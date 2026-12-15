@@ -16,7 +16,8 @@
 -- Placement: centred at the bottom when it fits, else moved sideways, and never over Roblox's touch controls: on a
 -- touch screen it stays right of the thumbstick (the dynamic stick's resting circle reaches x 160; the classic stick
 -- is 70 px at x 25 on a phone, 120 px at x 50 on a tablet) and left of the jump button (x W-95 on a phone, W-170 on a
--- tablet), with the X's overhang counted. At most 560 design px wide.
+-- tablet), with the X's overhang counted. At most 560 design px wide. With calmCards on (issue 3164) a card that
+-- waited for calm (CalmCardRules.holds) sits at the top right under the coin pill instead, at most 460 wide.
 local ContextActionService = game:GetService("ContextActionService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TextService = game:GetService("TextService")
@@ -24,6 +25,7 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local BubbleRules = require(Shared:WaitForChild("BubbleRules"))
+local CalmCardRules = require(Shared:WaitForChild("CalmCardRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local SudsRules = require(Shared:WaitForChild("SudsRules"))
 
@@ -157,6 +159,11 @@ local wrapTitle: string? = nil -- a title the measure said fits on one line but 
 
 local focus = false -- the wash screen (issue 856): a bubble that is up waits out of sight and comes back after
 local lift = 0 -- real px the card sits higher, over the compact recap strip (issue 626)
+-- (switch calmCards, issue 3164) the bottom of the top right pieces (coin pill, friend tag) in the card's
+-- layer, in real px; set by UI. A card that waited for calm sits under them at the top right.
+local calmTop: (() -> number)? = nil
+local CALM_GAP = 10 -- real px between those pieces and the card's X
+local CALM_LOW = 0.72 -- of the screen's height: the lowest the top right card may reach
 
 -- (bubblePad) the gamepad's X and B while the card shows on a gamepad; set by redraw
 local padBound = false
@@ -219,9 +226,16 @@ local function redraw()
 	local s = if short then SIZES.short else SIZES.full
 	local screen = viewport()
 	local centre, width = span(screen, scale)
+	-- (calmCards) a guide card that waited for calm is a small card at the top right
+	local topRight = calmTop ~= nil and CalmCardRules.holds(current.id, LiveFlags.isOn)
+	if topRight then
+		width = math.min(width, CalmCardRules.WIDTH * scale)
+	end
+	-- (calmCards) the small card leaves Suds's face out: the thing's picture says what it is about
+	local wordsLeft = PAD + if topRight then 0 else s.face + GAP
+	p.face.Visible = not topRight
 	local designWidth = width / scale
 	p.scale.Scale = scale
-	local wordsLeft = PAD + s.face + GAP
 	-- (sudsQuickTip) a picture of the thing between the words and a narrower OK button
 	local pictureName = current.picture
 	local buttonWidth = if pictureName and not current.showMe then OK_WIDTH else s.buttonWidth
@@ -247,7 +261,20 @@ local function redraw()
 		else s.title
 	local height = math.max(s.height, math.ceil(PAD * 2 + titleH + 4 + lineH))
 	p.card.Size = UDim2.fromOffset(designWidth, height)
-	p.card.Position = UDim2.new(0, centre, 1, -BOTTOM_GAP - lift)
+	local holder = p.card.Parent
+	local layer = if holder and holder:IsA("GuiObject") then (holder :: GuiObject).AbsoluteSize else screen
+	local calmY = if topRight and calmTop ~= nil
+		then math.ceil(calmTop() + CALM_GAP + CLOSE / 2 * scale)
+		else nil
+	-- the top right only while the card ends above CALM_LOW of the screen (clear of the jump button); a tall piece
+	-- above it (the starter ad on a short phone) sends it back to the bottom
+	if calmY ~= nil and calmY + height * scale <= layer.Y * CALM_LOW then
+		p.card.AnchorPoint = Vector2.new(1, 0)
+		p.card.Position = UDim2.fromOffset(math.floor(layer.X - EDGE - CLOSE / 2 * scale), calmY)
+	else
+		p.card.AnchorPoint = Vector2.new(0.5, 1)
+		p.card.Position = UDim2.new(0, centre, 1, -BOTTOM_GAP - lift)
+	end
 
 	p.face.Size = UDim2.fromOffset(s.face, s.face)
 	p.face.BackgroundColor3 = if LiveFlags.isOn(BubbleRules.QUICK_FLAG)
@@ -538,6 +565,18 @@ function SudsBubble.build(root: Frame)
 		:Connect(redraw)
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. SudsBubble.PAD_FLAG)
 		:Connect(redraw)
+end
+
+-- (switch calmCards, issue 3164) `fn` gives the bottom of the top right pieces in real px: a card that waited for calm
+-- sits under them.
+function SudsBubble.atTopRight(): boolean
+	local p = parts
+	return p ~= nil and p.card.Visible and p.card.AnchorPoint.Y == 0
+end
+
+function SudsBubble.setCalmTop(fn: (() -> number)?)
+	calmTop = fn
+	redraw()
 end
 
 -- Lifts the card `px` real px higher, so it sits above the compact recap strip and never over it (issue 626).

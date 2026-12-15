@@ -445,7 +445,8 @@ function UI.init()
 		local bubble: GuiObject? = if found:IsA("GuiObject") then found :: GuiObject else nil
 		local function hushAd()
 			local _, short = Kit.screenScale()
-			StarterAd.setHush(bubble ~= nil and bubble.Visible and short)
+			-- (calmCards) and on any screen while the card sits at the top right, where the ad is
+			StarterAd.setHush(bubble ~= nil and bubble.Visible and (short or SudsBubble.atTopRight()))
 		end
 		if bubble then
 			bubble:GetPropertyChangedSignal("Visible"):Connect(hushAd)
@@ -455,6 +456,22 @@ function UI.init()
 			camera:GetPropertyChangedSignal("ViewportSize"):Connect(hushAd)
 		end
 		hushAd()
+		-- (calmCards, issue 3164) a card that waited for calm sits under the coin pill, friend tag and the starter ad
+		-- where it stands at the top right (a floating ad steps aside instead: hushAd)
+		SudsBubble.setCalmTop(function(): number
+			local bottom = 0
+			local pieces = HUD.topRight()
+			for _, piece in StarterAd.boxes() do
+				table.insert(pieces, piece)
+			end
+			for _, piece in pieces do
+				if piece.Visible and piece.AbsoluteSize.Y > 0 then
+					local y = piece.AbsolutePosition.Y - root.AbsolutePosition.Y + piece.AbsoluteSize.Y
+					bottom = math.max(bottom, y)
+				end
+			end
+			return bottom
+		end)
 	end
 	Recap.build(root) -- the recap card and strip (switch recapCard, off by default), above the HUD and toast
 	windows.CatIndex = CatIndex.build(root) -- the Cat Index window (switch catIndexWindow, #238)
