@@ -57,16 +57,58 @@ HeartRules.LONG_FLAG = "holdWhileWashing"
 HeartRules.HOLD_MAX_LONG = 240
 -- Whether the bars may stand still now: the last wash input (server time; nil: none yet, the cat's hold start counts)
 -- within HOLD_IDLE and this cat's hold so far under HOLD_MAX (HOLD_MAX_LONG with `long`, holdWhileWashing).
+-- With `idle` (holdPauses) the idle rule is that many seconds in place of HOLD_IDLE.
 function HeartRules.holds(
 	now: number,
 	lastInput: number?,
 	heldSeconds: number,
 	holdFrom: number,
-	long: boolean?
+	long: boolean?,
+	idle: number?
 ): boolean
 	local since = now - (lastInput or holdFrom)
 	local cap = if long then HeartRules.HOLD_MAX_LONG else HeartRules.HOLD_MAX
-	return since <= HeartRules.HOLD_IDLE and heldSeconds < cap
+	return since <= (idle or HeartRules.HOLD_IDLE) and heldSeconds < cap
+end
+-- (switch holdPauses, issue 3165; Sync's timing run round 3, 2026-12-15: with holdWhileWashing on, cats still left in
+-- long washes, while the recap was up, and at join before any wash) The game's own pauses hold the bars too. Each
+-- phase between washes starts on a player action (the photo, Next cat, a take) or on join, and holds the bars at most
+-- PAUSE_MAX seconds (JOIN_MAX before the session's first take), so an idle player still sees the line move:
+--   "done": the washed cat waits in the tub while the recap (and any card after it) is up
+--   "door": Next cat pressed, the front customer holds the next cat until the take
+--   "arms": the cat in the player's arms on the way to the tub
+--   "none": no cat out yet (join)
+-- During the wash itself the idle rule is PAUSE_IDLE in place of HOLD_IDLE, as a press on a wash button, a stuck
+-- step or a camera move can leave more than 20 s between counted touches. Needs washPause on (the hold itself).
+HeartRules.PAUSES_FLAG = "holdPauses"
+HeartRules.PAUSE_IDLE = 30
+HeartRules.PAUSE_MAX = 45
+HeartRules.JOIN_MAX = 60
+export type Phase = "wash" | "done" | "door" | "arms" | "none"
+-- The phase of a player's spa: their cat (nil: none out), whether it is still being carried (at the door or in the
+-- arms) and its stage.
+function HeartRules.phase(hasCat: boolean, carried: string?, stage: string?): Phase
+	if not hasCat then
+		return "none"
+	elseif carried == "door" then
+		return "door"
+	elseif carried ~= nil then
+		return "arms"
+	elseif stage == "done" then
+		return "done"
+	end
+	return "wash"
+end
+-- Whether a phase between washes may still hold the bars after `heldSeconds` of holding; `taken`: the player has
+-- taken a cat this session (before that, join gets JOIN_MAX).
+function HeartRules.holdsPause(phase: Phase, heldSeconds: number, taken: boolean): boolean
+	if phase == "wash" then
+		return false
+	end
+	local cap = if not taken and (phase == "none" or phase == "door")
+		then HeartRules.JOIN_MAX
+		else HeartRules.PAUSE_MAX
+	return heldSeconds < cap
 end
 HeartRules.FIRST_SPECIAL_SECONDS = 600 -- heart.seconds.firstSpecial: the scripted first visitor, "so nobody rushes"
 HeartRules.FIRST_MINUTES_SECONDS = 240 -- every bar while the save has played less than FIRST_MINUTES

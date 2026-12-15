@@ -4157,6 +4157,10 @@ local function enable()
 		if processed or activeInput ~= nil or not isPress(input) or not v then
 			if processed and v and activeInput == nil and isPress(input) then
 				ScrubController.note("ui")
+				-- (switch holdPauses, issue 3165) a press on a wash button (a tool, Clip, Spray) is working too
+				if LiveFlags.isOn("holdPauses") then
+					busy(v)
+				end
 			end
 			return
 		end
