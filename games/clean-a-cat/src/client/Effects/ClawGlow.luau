@@ -148,8 +148,10 @@ local comfort: any = nil
 
 local function still(): boolean
 	if comfort == nil then
-		local ui = script.Parent.Parent:FindFirstChild("UI")
-		local module = if ui then ui:FindFirstChild("Comfort") else nil
+		local effects: Instance? = script.Parent
+		local client: Instance? = if effects then effects.Parent else nil
+		local ui: Instance? = if client then client:FindFirstChild("UI") else nil
+		local module: Instance? = if ui then ui:FindFirstChild("Comfort") else nil
 		comfort = if module and module:IsA("ModuleScript") then require(module) :: any else false
 	end
 	return comfort ~= false and comfort.reducedMotion() == true
@@ -297,14 +299,15 @@ function ClawGlow.show(cat: Model)
 		end
 		local paw: number = pawOf[leg] or 0
 		if paw == 0 then
-			table.insert(s.paws, {})
+			local fresh: { boolean } = {}
+			table.insert(s.paws, fresh)
 			paw = #s.paws
 			pawOf[leg] = paw
 		end
 		local parts: { BasePart } = {}
 		for _, descendant in entry.model:GetDescendants() do
 			if descendant:IsA("BasePart") then
-				table.insert(parts, descendant)
+				table.insert(parts, descendant :: BasePart)
 			end
 		end
 		local first: BasePart? = parts[1]
