@@ -1048,7 +1048,9 @@ local function lift(kind: string, from: CFrame?, reach: boolean, quick: boolean?
 	held = Carry.hold(character, model, heldAs, reach and quick ~= true)
 	placing = false
 	auto.liftedAt = os.clock()
-	auto.settle = if quick then loopQuick().settle(true, AUTO_SETTLE_SECONDS) else AUTO_SETTLE_SECONDS
+	auto.settle = if quick
+		then loopQuick().settle(true, AUTO_SETTLE_SECONDS)
+		else AUTO_SETTLE_SECONDS
 	leadToTub()
 end
 

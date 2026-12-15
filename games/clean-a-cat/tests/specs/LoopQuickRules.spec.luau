@@ -49,13 +49,16 @@ return function()
 			expect(LoopQuickRules.printSeconds(true, 0.45)).to.equal(0.45)
 		end)
 
-		it("the cat leaves before the print's end, never later than before, never below 0", function()
-			expect(LoopQuickRules.leave(true, 1.22, 1.2)).to.be.near(0.77, 1e-9)
-			expect(LoopQuickRules.leave(true, 0.2, 1.2)).to.equal(0)
-			expect(LoopQuickRules.leave(true, 9, 1.2)).to.equal(1.2)
-			expect(LoopQuickRules.leave(true, 0 / 0, 1.2)).to.equal(0)
-			expect(LoopQuickRules.leave(true, -3, 1.2)).to.equal(0)
-		end)
+		it(
+			"the cat leaves before the print's end, never later than before, never below 0",
+			function()
+				expect(LoopQuickRules.leave(true, 1.22, 1.2)).to.be.near(0.77, 1e-9)
+				expect(LoopQuickRules.leave(true, 0.2, 1.2)).to.equal(0)
+				expect(LoopQuickRules.leave(true, 9, 1.2)).to.equal(1.2)
+				expect(LoopQuickRules.leave(true, 0 / 0, 1.2)).to.equal(0)
+				expect(LoopQuickRules.leave(true, -3, 1.2)).to.equal(0)
+			end
+		)
 
 		it("the card draws just before the print's end, at once with no print, capped", function()
 			expect(LoopQuickRules.cardWait(true, 0.45, 0.7)).to.be.near(0.35, 1e-9)
@@ -64,14 +67,17 @@ return function()
 			expect(LoopQuickRules.cardWait(true, 60, 0.7)).to.equal(LoopQuickRules.CARD_WAIT_MAX)
 		end)
 
-		it("photo to card is about 1.2 s: the print's lead, its ticks, less the card's lead", function()
-			-- Effects/PhotoFx.PRINT_AT is 0.62 s (the blinks and the flash); the server's answer comes on top
-			local printLeft = 0.62 + LoopQuickRules.PRINT_SECONDS
-			local leave = LoopQuickRules.leave(true, printLeft, 1.2)
-			local card = leave + LoopQuickRules.cardWait(true, printLeft - leave, 1)
-			expect(card).to.be.near(1.12, 1e-9)
-			expect(leave < card).to.equal(true)
-		end)
+		it(
+			"photo to card is about 1.2 s: the print's lead, its ticks, less the card's lead",
+			function()
+				-- Effects/PhotoFx.PRINT_AT is 0.62 s (the blinks and the flash); the server's answer comes on top
+				local printLeft = 0.62 + LoopQuickRules.PRINT_SECONDS
+				local leave = LoopQuickRules.leave(true, printLeft, 1.2)
+				local card = leave + LoopQuickRules.cardWait(true, printLeft - leave, 1)
+				expect(card).to.be.near(1.12, 1e-9)
+				expect(leave < card).to.equal(true)
+			end
+		)
 
 		it("with the switch off (as in tests) washNoWait's leave is as it was", function()
 			expect(WashWaitRules.leave(true, 1.2, 0.8)).to.equal(0.8)

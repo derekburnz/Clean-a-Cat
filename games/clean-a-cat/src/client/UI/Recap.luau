@@ -1061,7 +1061,8 @@ function Recap.show(recap: RecapRules.Recap, onClose: ((how: string?) -> ())?)
 	-- print ends, while the cat walks out beside it (LoopQuickRules.cardWait)
 	if LiveFlags.isOn("loopQuick") and LiveFlags.isOn(WashWaitRules.FLAG) then
 		local LoopQuickRules = require(Shared:WaitForChild("LoopQuickRules")) :: any
-		local PhotoFx = require(script.Parent.Parent:WaitForChild("Effects"):WaitForChild("PhotoFx")) :: any
+		local PhotoFx =
+			require(script.Parent.Parent:WaitForChild("Effects"):WaitForChild("PhotoFx")) :: any
 		wait = LoopQuickRules.cardWait(true, PhotoFx.left(), wait)
 	end
 	if wait > 0 then
