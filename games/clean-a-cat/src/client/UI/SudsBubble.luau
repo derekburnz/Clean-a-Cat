@@ -262,7 +262,9 @@ local function redraw()
 	local height = math.max(s.height, math.ceil(PAD * 2 + titleH + 4 + lineH))
 	p.card.Size = UDim2.fromOffset(designWidth, height)
 	local holder = p.card.Parent
-	local layer = if holder and holder:IsA("GuiObject") then (holder :: GuiObject).AbsoluteSize else screen
+	local layer = if holder and holder:IsA("GuiObject")
+		then (holder :: GuiObject).AbsoluteSize
+		else screen
 	local calmY = if topRight and calmTop ~= nil
 		then math.ceil(calmTop() + CALM_GAP + CLOSE / 2 * scale)
 		else nil

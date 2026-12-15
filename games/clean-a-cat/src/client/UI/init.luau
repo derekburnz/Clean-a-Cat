@@ -446,7 +446,9 @@ function UI.init()
 		local function hushAd()
 			local _, short = Kit.screenScale()
 			-- (calmCards) and on any screen while the card sits at the top right, where the ad is
-			StarterAd.setHush(bubble ~= nil and bubble.Visible and (short or SudsBubble.atTopRight()))
+			StarterAd.setHush(
+				bubble ~= nil and bubble.Visible and (short or SudsBubble.atTopRight())
+			)
 		end
 		if bubble then
 			bubble:GetPropertyChangedSignal("Visible"):Connect(hushAd)
@@ -466,7 +468,9 @@ function UI.init()
 			end
 			for _, piece in pieces do
 				if piece.Visible and piece.AbsoluteSize.Y > 0 then
-					local y = piece.AbsolutePosition.Y - root.AbsolutePosition.Y + piece.AbsoluteSize.Y
+					local y = piece.AbsolutePosition.Y
+						- root.AbsolutePosition.Y
+						+ piece.AbsoluteSize.Y
 					bottom = math.max(bottom, y)
 				end
 			end

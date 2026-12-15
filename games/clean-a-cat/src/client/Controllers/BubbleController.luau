@@ -571,7 +571,9 @@ local function check()
 	if bubble == nil then
 		return
 	end
-	if CalmCardRules.holds(bubble.id, LiveFlags.isOn) and not CalmCardRules.ready(calmSince, now) then
+	if
+		CalmCardRules.holds(bubble.id, LiveFlags.isOn) and not CalmCardRules.ready(calmSince, now)
+	then
 		return -- (calmCards) the player has not stood free long enough yet
 	end
 	if ask ~= nil and ask.on() and not BubbleRules.OPENING[bubble.id] then

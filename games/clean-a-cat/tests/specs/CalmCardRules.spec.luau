@@ -47,7 +47,9 @@ return function()
 		it("waits STILL_SECONDS of calm in a row", function()
 			local since = CalmCardRules.track(nil, look(), 10)
 			expect(since).to.equal(10)
-			expect(CalmCardRules.ready(since, 10 + CalmCardRules.STILL_SECONDS - 0.1)).to.equal(false)
+			expect(CalmCardRules.ready(since, 10 + CalmCardRules.STILL_SECONDS - 0.1)).to.equal(
+				false
+			)
 			since = CalmCardRules.track(since, look(), 11)
 			expect(since).to.equal(10)
 			expect(CalmCardRules.ready(since, 10 + CalmCardRules.STILL_SECONDS)).to.equal(true)
