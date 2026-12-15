@@ -1,6 +1,6 @@
-# Waiting cats beside Next cat  (2026-12-15, design thread, status: picked, not built)
+# Waiting cats beside Next cat  (2026-12-15, design thread, status: built, PR 3199, switch recapPick)
 
-Issue 3194 (research). Proposed switch **`recapPick`**, off by default. Needs `recapSide`, `customerCarry`, `nextCatCarry`, `queuePick` and `counterLine`. Mockup: `assets/clean-a-cat/ui/screens/waiting-cats.html` (states `recap`, `counter`, `row`; `node check.mjs --screen waiting-cats` passes at all seven sizes).
+Issue 3194 (research), built by issue 3195 (PR 3199). Switch **`recapPick`**, off by default. Needs `customerCarry`, `nextCatCarry`, `queuePick`, `counterLine` and `recapControls` (the list the code reads is `RecapPickRules.NEEDS`). Not `recapSide`, which this note first named: dev holds that switch off and shows the middle card on every screen, so the pill stands beside whichever full card shows, and `recapControls` hides the phone's jump button where the pill sits. Mockup: `assets/clean-a-cat/ui/screens/waiting-cats.html` (states `recap`, `counter`, `row`; `node check.mjs --screen waiting-cats` passes at all seven sizes).
 
 **Hook (one sentence):** after every wash the child sees who is waiting and picks the next cat with one tap.
 
