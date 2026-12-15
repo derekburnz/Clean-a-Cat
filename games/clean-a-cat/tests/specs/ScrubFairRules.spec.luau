@@ -28,8 +28,7 @@ return function()
 
 	local function replay(patches: { Vector3 }, hand: Hand, fair: boolean): number
 		local reach = ScrubFairRules.reach(ScrubRules.SPONGE_RADIUS, fair)
-		local need =
-			ScrubFairRules.toClear(WashPace.SLOW.rubToClear, true, reach, fair)
+		local need = ScrubFairRules.toClear(WashPace.SLOW.rubToClear, true, reach, fair)
 		local state = ScrubRules.newState(#patches, ScrubFairRules.reveal(fair, true))
 		local t, turns, bank = 0, 0, 0
 		local turnUntil = -1
@@ -50,7 +49,8 @@ return function()
 					if not still then
 						spin += hand.speed * DT / hand.circle
 					end
-					local point = centre + Vector3.new(math.cos(spin), math.sin(spin), 0) * hand.circle
+					local point = centre
+						+ Vector3.new(math.cos(spin), math.sin(spin), 0) * hand.circle
 					local wasOn = onFur
 					onFur = (spin % (2 * math.pi)) >= hand.off * 2 * math.pi
 					if not onFur then
@@ -99,13 +99,17 @@ return function()
 		it("on: the starter sponge reaches further, a better sponge keeps its own", function()
 			expect(ScrubFairRules.reach(0.9, true)).to.be.near(1.035, 1e-9)
 			expect(ScrubFairRules.reach(1.52, true)).to.equal(1.52)
-			expect(ScrubFairRules.reach(0 / 0, true) ~= ScrubFairRules.reach(0 / 0, true)).to.equal(true)
+			expect(ScrubFairRules.reach(0 / 0, true) ~= ScrubFairRules.reach(0 / 0, true)).to.equal(
+				true
+			)
 		end)
 		it("on: no sponge clears a patch with one swipe across it", function()
 			for _, radius in { 0.9, 1.4, 1.52 } do
 				for _, pace in { WashPace.ON.rubToClear, WashPace.SLOW.rubToClear } do
 					local reach = ScrubFairRules.reach(radius, true)
-					expect(ScrubFairRules.toClear(pace, true, reach, true) > 2 * reach).to.equal(true)
+					expect(ScrubFairRules.toClear(pace, true, reach, true) > 2 * reach).to.equal(
+						true
+					)
 				end
 			end
 		end)
@@ -113,8 +117,10 @@ return function()
 			for _, radius in { 0.9, 1.4, 1.52 } do
 				for _, pace in { WashPace.ON.rubToClear, WashPace.SLOW.rubToClear } do
 					local reach = ScrubFairRules.reach(radius, true)
-					expect(ScrubFairRules.toClear(pace, true, reach, true) <= ScrubRules.grit(pace, true))
-						.to.equal(true)
+					expect(
+						ScrubFairRules.toClear(pace, true, reach, true)
+							<= ScrubRules.grit(pace, true)
+					).to.equal(true)
 				end
 			end
 		end)

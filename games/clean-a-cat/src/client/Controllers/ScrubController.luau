@@ -1444,7 +1444,8 @@ end
 
 local function spongeRadius(): number
 	local Passes = require(Shared:WaitForChild("Passes")) -- here, not at the top: this file is near Luau's 200 locals
-	local radius = if Players.LocalPlayer:GetAttribute(Passes.ATTRIBUTE_PREFIX .. "GoldenSponge") == true
+	local radius = if Players.LocalPlayer:GetAttribute(Passes.ATTRIBUTE_PREFIX .. "GoldenSponge")
+			== true
 		then ToolRules.spongeRadius(ScrubRules.SPONGE_RADIUS, function()
 			return true
 		end, LiveFlags.isOn)

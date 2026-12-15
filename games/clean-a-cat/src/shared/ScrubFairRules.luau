@@ -48,7 +48,10 @@ function ScrubFairRules.toClear(pace: number, grit: boolean, reach: number, on: 
 	local need = if grit then pace * ScrubFairRules.GRIT else pace
 	if good(reach) then
 		-- never more than the rubbing it took before the switch, so a better sponge is never slower with it
-		need = math.max(need, math.min(ScrubFairRules.ONE_SWIPE * 2 * reach, ScrubRules.grit(pace, grit)))
+		need = math.max(
+			need,
+			math.min(ScrubFairRules.ONE_SWIPE * 2 * reach, ScrubRules.grit(pace, grit))
+		)
 	end
 	return need
 end
