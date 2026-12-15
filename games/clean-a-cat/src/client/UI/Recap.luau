@@ -783,7 +783,9 @@ local function fitStrip(p: Parts)
 		return UDim.new(0, math.floor(full - (full - least) * squeeze + 0.5))
 	end
 	local gap, pad, starGap =
-		lerp(STRIP_GAP, STRIP_GAP_MIN), lerp(STRIP_NEXT_PAD, STRIP_NEXT_PAD_MIN), lerp(STRIP_STAR_GAP, STRIP_STAR_GAP_MIN)
+		lerp(STRIP_GAP, STRIP_GAP_MIN),
+		lerp(STRIP_NEXT_PAD, STRIP_NEXT_PAD_MIN),
+		lerp(STRIP_STAR_GAP, STRIP_STAR_GAP_MIN)
 	if p.stripList.Padding ~= gap then
 		p.stripList.Padding = gap
 	end
@@ -1263,7 +1265,8 @@ function Recap.build(root: Frame)
 	stripNext.Size = UDim2.fromOffset(0, STRIP.button)
 	stripNext.TextSize = STRIP.buttonText
 	local stripNextPad = Instance.new("UIPadding")
-	stripNextPad.PaddingLeft, stripNextPad.PaddingRight = UDim.new(0, STRIP_NEXT_PAD), UDim.new(0, STRIP_NEXT_PAD)
+	stripNextPad.PaddingLeft, stripNextPad.PaddingRight =
+		UDim.new(0, STRIP_NEXT_PAD), UDim.new(0, STRIP_NEXT_PAD)
 	stripNextPad.Parent = stripNext
 
 	-- "Next cat" in the windows' thick ink outline, on the card and on the strip (issue 1463, switch inkReach)

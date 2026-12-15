@@ -26,11 +26,23 @@ local function fits()
 	local left = holder.AbsolutePosition.X
 	local right = left + holder.AbsoluteSize.X
 	if left < -0.5 or right > width + 0.5 then
-		error(string.format("recapStripFit: the strip spans x %.1f to %.1f on a %.0f px screen", left, right, width))
+		error(
+			string.format(
+				"recapStripFit: the strip spans x %.1f to %.1f on a %.0f px screen",
+				left,
+				right,
+				width
+			)
+		)
 	end
 	local nextCat = holder:FindFirstChild("NextCat")
 	if nextCat.AbsoluteSize.Y < 44 - 0.5 then
-		error(string.format("recapStripFit: Next cat is %.1f px tall, under the 44 px tap size", nextCat.AbsoluteSize.Y))
+		error(
+			string.format(
+				"recapStripFit: Next cat is %.1f px tall, under the 44 px tap size",
+				nextCat.AbsoluteSize.Y
+			)
+		)
 	end
 end
 
