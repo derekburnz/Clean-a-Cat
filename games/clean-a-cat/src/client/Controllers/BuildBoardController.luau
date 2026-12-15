@@ -107,7 +107,12 @@ local function refreshBell(now: number)
 	local long = if LiveFlags.isOn(BELL_FLAG) and not BellPillRules.active(LiveFlags.isOn)
 		then longRunning(now)
 		else nil
-	prompt.Enabled = long ~= nil and canOptIn == true and not askedFor[long.endsAt]
+	-- (notifyReal, issue 3052) no bell where the server cannot send the message it promises
+	local offered = NotifyRules.bellOffered(
+		LiveFlags.isOn(NotifyRules.REAL_FLAG),
+		ReplicatedStorage:GetAttribute(NotifyRules.READY_ATTRIBUTE)
+	)
+	prompt.Enabled = long ~= nil and canOptIn == true and not askedFor[long.endsAt] and offered
 	-- (boardFade) off while the board is see-through: a BillboardGui cannot fade, so it would sit solid over the view
 	local made = board
 	local faded = made ~= nil and made.root:GetAttribute(BoardFadeRules.FADED_ATTRIBUTE) == true

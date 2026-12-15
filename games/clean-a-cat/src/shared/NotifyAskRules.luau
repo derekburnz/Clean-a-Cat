@@ -7,6 +7,7 @@
 -- notification is the build finished one (issue 816).
 -- Pure, so tests/specs/NotifyAskRules.spec.luau covers it; NotifyAskService and NotifyAskController use it.
 local BubbleRules = require(script.Parent:WaitForChild("BubbleRules"))
+local NotifyRules = require(script.Parent:WaitForChild("NotifyRules"))
 local SpaRules = require(script.Parent:WaitForChild("SpaRules"))
 
 local NotifyAskRules = {}
@@ -109,6 +110,25 @@ function NotifyAskRules.bubble(isOn: (flag: string) -> boolean): BubbleRules.Bub
 	return if isOn(NotifyAskRules.TRUE_FLAG)
 		then NotifyAskRules.BUBBLE3_TRUE
 		else NotifyAskRules.BUBBLE3
+end
+
+-- With the switch notifyReal (issue 3052): the ask comes only where the game can send what its bubble promises. Live
+-- had the ask with no build_done string and no notification key, so a player said yes and no message ever came.
+-- `due` is the ask as the rules above have it; `ready` is the server's word that it can send the build finished
+-- message (the ReplicatedStorage attribute NotifyRules.READY_ATTRIBUTE, set by NotifyService at start). BUBBLE3
+-- (notifyAsk3 without notifyAskTrue) promises event and daily messages, which no server sends yet, so it is never
+-- offered; the other two bubbles promise the build finished ding and need `ready`. A held back ask is not saved as
+-- seen, so it comes once the server can send. Turning notifyReal off puts the ask back as before (the rollback).
+NotifyAskRules.REAL_FLAG = NotifyRules.REAL_FLAG
+
+function NotifyAskRules.offered(due: boolean, isOn: (flag: string) -> boolean, ready: unknown): boolean
+	if not due or not isOn(NotifyAskRules.REAL_FLAG) then
+		return due
+	end
+	if isOn(NotifyAskRules.FLAG3) and not isOn(NotifyAskRules.TRUE_FLAG) then
+		return false
+	end
+	return ready == true
 end
 
 return table.freeze(NotifyAskRules)

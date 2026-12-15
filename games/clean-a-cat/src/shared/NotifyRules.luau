@@ -85,6 +85,11 @@ function NotifyRules.bellOffered(needs: boolean, ready: unknown): boolean
 	return not needs or ready == true
 end
 
+-- (switch notifyReal, issue 3052) The same rule for every other offer of a message: Suds's notification ask
+-- (NotifyAskRules.offered, decided on the server in NotifyAskService) and the old Builds board's bell
+-- (BuildBoardController, bellOffered with this switch as `needs`). bellReal covered only the pill's bell.
+NotifyRules.REAL_FLAG = "notifyReal"
+
 -- The string id for `kind` (nil: build_done) in experience `gameId`, or "" when it is not made yet.
 function NotifyRules.messageId(kind: string?, gameId: number): string
 	local ids = if kind == NotifyRules.HOTEL_KIND
