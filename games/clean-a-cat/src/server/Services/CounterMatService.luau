@@ -55,7 +55,8 @@ end
 local function scan(slot: number): { Mat }
 	local list: { Mat } = {}
 	local known: { [BasePart]: boolean } = {}
-	for _, mat in mats[slot] or {} do
+	local before: { Mat } = mats[slot] or {}
+	for _, mat in before do
 		if mat.part.Parent ~= nil then
 			table.insert(list, mat)
 			known[mat.part] = true
@@ -82,7 +83,8 @@ end
 
 -- Every mat of plot `slot` back to its own Transparency.
 local function restore(slot: number)
-	for _, mat in mats[slot] or {} do
+	local list: { Mat } = mats[slot] or {}
+	for _, mat in list do
 		show(mat.part)
 	end
 	mats[slot] = nil
