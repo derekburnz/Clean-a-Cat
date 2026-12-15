@@ -250,7 +250,11 @@ function RecapRules.rows(recap: Recap): { Row }
 			table.insert(rows, { key = key, say = say, value = value })
 		end
 	end
-	add("wash", if recap.dried == false then RecapRules.WASHED else RecapRules.WASHED_DRIED, recap.coins)
+	add(
+		"wash",
+		if recap.dried == false then RecapRules.WASHED else RecapRules.WASHED_DRIED,
+		recap.coins
+	)
 	local grade = recap.grade or 0
 	local score = recap.score or 0
 	add(

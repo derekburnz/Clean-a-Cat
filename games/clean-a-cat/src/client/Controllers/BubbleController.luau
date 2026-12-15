@@ -138,9 +138,10 @@ local function facts(): { [string]: boolean }
 		wetCat = happened.wetCat,
 		-- (soapNoCard, issue 3148) no Bubble Soap card by itself after Next cat; the Build window's tab dot and the
 		-- Next goal still point at it
-		newSoap = not LiveFlags.isOn(SOAP_CARD_FLAG) and LiveFlags.isOn(TOOLS_FLAG) and player:GetAttribute(
-			ToolRules.ATTRIBUTE_PREFIX .. SOAP
-		) ~= true and coins() >= soap.price,
+		newSoap = not LiveFlags.isOn(SOAP_CARD_FLAG)
+			and LiveFlags.isOn(TOOLS_FLAG)
+			and player:GetAttribute(ToolRules.ATTRIBUTE_PREFIX .. SOAP) ~= true
+			and coins() >= soap.price,
 		-- with the tubs on (tubBuilds), the first build is the Second Tub
 		build = canBuild(MenuRules.firstBuild(LiveFlags.isOn)),
 		longBuild = not BuildRules.shown("ThirdTub", LiveFlags.isOn) and canBuild("VipRoom"),
