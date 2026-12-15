@@ -634,8 +634,9 @@ local function syncCounter()
 	-- (switch takeSteady) a cat already offered keeps its pill when a step up times its set-down again.
 	for cat, place in wanted do
 		local settled = CounterRules.settled(cat:GetAttribute(CounterRules.READY_ATTRIBUTE), now)
+		local had: ProximityPrompt? = counterPrompts[cat]
 		local offered = if keepMoving
-			then TakeSteadyRules.offered(counterPrompts[cat] ~= nil, place, served, settled)
+			then TakeSteadyRules.offered(had ~= nil, place, served, settled)
 			else settled
 		if not offered then
 			wanted[cat] = nil
