@@ -368,6 +368,12 @@ local function step(dt: number)
 		hide(p)
 		return
 	end
+	-- (washNoWait, issue 3150) the camera snaps by itself 0.4 s after it comes up: no "Tap the camera" to flash
+	if stage == "styled" and LiveFlags.isOn("washNoWait") then
+		since = now
+		hide(p)
+		return
+	end
 	-- (clawSnip) the claw step: a tap on the next claw once the step has waited ClawSnipRules.HINT_AFTER
 	local claw, idle = nil, 0
 	if clawSource then

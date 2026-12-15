@@ -11,12 +11,16 @@
 --   WashWaitRules.leave(on, old, printLeft) -> number      seconds from the photo paying to the cat leaving
 --   WashWaitRules.toRecap(on, nextCat, leave) -> number    seconds from the cat leaving to the recap card
 --   WashWaitRules.walkWait(on, walkLeft, old) -> number    seconds the card waits for the walk-out
+--   WashWaitRules.shakeLock(on, old) -> number             (switch shakeQuick, issue 3150) seconds a full bar's shake
+--                                                           holds input before the next step starts; the shake plays on
 local WashWaitRules = {}
 
 WashWaitRules.FLAG = "washNoWait"
 WashWaitRules.DRY_SECONDS = 1.0
 WashWaitRules.SNAP_SECONDS = 0.4
 WashWaitRules.RECAP_AFTER_PRINT = 1.0
+WashWaitRules.SHAKE_FLAG = "shakeQuick"
+WashWaitRules.SHAKE_LOCK = 0.2
 
 local function seconds(n: number): number
 	return if n == n then math.max(n, 0) else 0 -- NaN counts as none
@@ -40,6 +44,10 @@ end
 
 function WashWaitRules.walkWait(on: boolean, walkLeft: number, old: number): number
 	return math.min(seconds(walkLeft), if on then WashWaitRules.RECAP_AFTER_PRINT else old)
+end
+
+function WashWaitRules.shakeLock(on: boolean, old: number): number
+	return if on then math.min(WashWaitRules.SHAKE_LOCK, seconds(old)) else old
 end
 
 return WashWaitRules
