@@ -1,6 +1,8 @@
 # Sync-Agent status (2026-12-13, fresh Sync-Agent)
 
 ## 2026-12-13 (fresh Sync-Agent)
+- 2026-12-13/14: page video takes r9 to r13 shot on the PC (files stay in `Downloads\roblox\video\2026-12-13-r8\` and `2026-12-14\`; the chat upload from the PC never reached the shared folder, and this thread's folder tools were refused, so the video thread reads them from the PC). One take is waiting in `studio-queue.md`.
+- Filed: 3060 to 3062, 3072, 3073, 3075, 3077, 3078, 3084, 3087 (closed, notes in work/3087-video-notes/), 3088 to 3090, 3093 to 3095. Last 5 live badges made 2026-12-14 00:26 UTC (PR 3099).
 - Memory copy synced to `library/memory/` (topic split of 2026-12-11 plus pages added since): PR 3057.
 - Dev checked: publish run for main ba490ee built and uploaded (jobs checked, not skipped).
 - Live badges: last 5 can be made after 2026-12-14 00:20 UTC (7:20 PM ET Dec 13); coordinator told to start a thread if the badge thread has not.
