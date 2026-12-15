@@ -1819,7 +1819,8 @@ local function tickHearts()
 		-- last tick. The cards hear once as it starts and once as it ends (sendQueue), and show the share held.
 		local pauses = LiveFlags.isOn(HeartRules.PAUSES_FLAG)
 		local cat = cats[player]
-		local phase: HeartRules.Phase = HeartRules.phase(cat ~= nil, carrying[player], if cat then cat.stage else nil)
+		local phase: HeartRules.Phase =
+			HeartRules.phase(cat ~= nil, carrying[player], if cat then cat.stage else nil)
 		if phase == "wash" or phase == "arms" then
 			tookCat[player] = true -- (holdPauses) the session's first take ends the join's longer hold
 		end

@@ -105,7 +105,9 @@ function HeartRules.holdsPause(phase: Phase, heldSeconds: number, taken: boolean
 	if phase == "wash" then
 		return false
 	end
-	local cap = if not taken and (phase == "none" or phase == "door") then HeartRules.JOIN_MAX else HeartRules.PAUSE_MAX
+	local cap = if not taken and (phase == "none" or phase == "door")
+		then HeartRules.JOIN_MAX
+		else HeartRules.PAUSE_MAX
 	return heldSeconds < cap
 end
 HeartRules.FIRST_SPECIAL_SECONDS = 600 -- heart.seconds.firstSpecial: the scripted first visitor, "so nobody rushes"
