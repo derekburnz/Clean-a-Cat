@@ -1,0 +1,1 @@
+- `takeSteady` needs counterLine and customerCarry; a dev check that Take after a line shift (a cat leaves, or one is picked) and Next cat (nextCatCarry) show one steady pill and the cat is in the arms within half a second of the walk up. May go live with the next wash loop polish batch once Derek has tried it on dev.

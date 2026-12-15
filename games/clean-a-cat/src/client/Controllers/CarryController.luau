@@ -28,6 +28,7 @@ local CounterRules = require(Shared:WaitForChild("CounterRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
 local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
+local TakeSteadyRules = require(Shared:WaitForChild("TakeSteadyRules"))
 
 local Client = script.Parent.Parent
 local AutoWalk = require(Client:WaitForChild("Spa"):WaitForChild("AutoWalk"))
@@ -63,6 +64,20 @@ local function restPill(prompt: ProximityPrompt, cat: Model, box: BasePart)
 		prompt:SetAttribute(PILL_OVER, over)
 	end
 end
+-- (switch takeSteady, issue 3143) Where `cat`'s tap box sits: on the seat the server gave its place, so the pill moves
+-- once on a step up instead of sliding with the walk (TakeSteadyRules.anchor). Off: the cat's bounds, as before.
+local function boxFrame(cat: Model): CFrame
+	local bounds = cat:GetBoundingBox()
+	if not LiveFlags.isOn(TakeSteadyRules.FLAG) then
+		return bounds
+	end
+	return TakeSteadyRules.anchor(
+		cat:GetAttribute(CounterRules.SPOT_AT_ATTRIBUTE),
+		cat:GetPivot(),
+		bounds
+	)
+end
+
 -- (switch takePill, issue 1574, Derek 2026-12-03: "make the take cat ui smaller and better maybe a more obvious color
 -- and just take") the take prompts read "Take" and PromptController draws their pill green
 local TAKE_FLAG = "takePill"
@@ -131,6 +146,10 @@ local AUTO_SETTLE_SECONDS = 0.6
 local fetch = { at = -math.huge, taking = false }
 local turn = 0 -- bumped on every change of where the cat is, so a stale walk or resend stops
 local counterPrompts: { [Model]: ProximityPrompt } = {} -- (switch counterLine) a prompt on each cat on the counter
+-- (switch takeSteady, issue 3143) `shown`: the counter cat whose Take pill shows (TakeSteadyRules.pick); `aim`: the
+-- cat being walked up to, which keeps it; `asking`: bumped by each take ask, so an older one stops
+local steady: { shown: Model?, aim: Model?, asking: number } =
+	{ shown = nil, aim = nil, asking = 0 }
 local takenFrom: CFrame? = nil -- (switch counterLine) where the cat asked for sat, for the lift
 -- (switch catBack, issue 1930) "Put back": while the cat is in the player's arms, a second pill where it was taken
 -- from puts it back on the counter (RequestCatBack). It has its own key, so it shows beside the tub's pill.
@@ -294,6 +313,69 @@ local function ask(name: string, from: string, onGiveUp: (() -> ())?, place: num
 	end)
 end
 
+-- (switch takeSteady, issue 3143) The take of counter cat `cat` (nil: the door's front customer, at `place`): waits for
+-- the cat to sit (TakeSteadyRules.settleWait), then asks with its place as it is at each send, every RESEND_SECONDS,
+-- while the cat is still at the door in this turn and no newer take was asked. A cat with no place any more (it left)
+-- ends it: the pills stay for another tap. `onGiveUp` when the server never took it. Off: `ask`, as before.
+local function askTake(cat: Model?, place: number?, onGiveUp: (() -> ())?)
+	if not LiveFlags.isOn(TakeSteadyRules.FLAG) then
+		ask("RequestTakeCat", CarryRules.DOOR, onGiveUp, place)
+		return
+	end
+	local mine = turn
+	steady.asking += 1
+	local asking = steady.asking
+	local function current(): boolean
+		return turn == mine and steady.asking == asking and where() == CarryRules.DOOR
+	end
+	local function giveUp()
+		steady.aim = nil
+		local after = onGiveUp
+		if after then
+			after()
+		end
+	end
+	task.spawn(function()
+		if cat then
+			local left = TakeSteadyRules.settleWait(
+				cat:GetAttribute(CounterRules.READY_ATTRIBUTE),
+				Workspace:GetServerTimeNow()
+			)
+			if left > 0 then
+				task.wait(left)
+			end
+		end
+		for _ = 0, TakeSteadyRules.RESENDS do
+			if not current() then
+				return
+			end
+			local at = place
+			if cat then
+				at = TakeSteadyRules.placeNow(cat:GetAttribute(CounterRules.PLACE_ATTRIBUTE))
+				if at == nil then
+					giveUp()
+					return
+				end
+			end
+			Remotes.event("RequestTakeCat"):FireServer(at)
+			task.wait(TakeSteadyRules.RESEND_SECONDS)
+		end
+		if current() then
+			giveUp()
+		end
+	end)
+end
+
+-- (switch takeSteady) Where the player walks to take `cat`: the seat the server gave its place (where the server
+-- measures the take from), not where a step up's walk has got to. Off: where the cat is.
+local function takeAt(cat: Model): Vector3
+	local seat = cat:GetAttribute(CounterRules.SPOT_AT_ATTRIBUTE)
+	if LiveFlags.isOn(TakeSteadyRules.FLAG) and typeof(seat) == "CFrame" then
+		return (seat :: CFrame).Position
+	end
+	return cat:GetPivot().Position
+end
+
 -- The player walks up to `target`, stopping STAND short of it, and turns to face it; then `onArrive`. Their own
 -- walking is held on the way. Gives up after WALK_SECONDS.
 local function walkUpTo(target: Vector3, onArrive: () -> ())
@@ -414,13 +496,21 @@ local function takeFromCounter(cat: Model)
 		return
 	end
 	local mine = turn
-	local at = cat:GetPivot()
-	walkUpTo(at.Position, function()
+	if LiveFlags.isOn(TakeSteadyRules.FLAG) then
+		steady.aim = cat -- (takeSteady) its pill stays while the player walks up
+	end
+	walkUpTo(takeAt(cat), function()
 		local still = cat:GetAttribute(CounterRules.PLACE_ATTRIBUTE)
 		if turn == mine and where() == CarryRules.DOOR and type(still) == "number" then
 			takenFrom = cat:GetPivot()
 			OwnerPickup.expect(still)
-			ask("RequestTakeCat", CarryRules.DOOR, nil, still)
+			if LiveFlags.isOn(TakeSteadyRules.FLAG) then
+				askTake(cat, still)
+			else
+				ask("RequestTakeCat", CarryRules.DOOR, nil, still)
+			end
+		elseif steady.aim == cat then
+			steady.aim = nil
 		end
 	end)
 end
@@ -429,7 +519,8 @@ end
 -- pill stands centred over that cat, and a tap or click on the cat itself takes it (a ClickDetector; the figures
 -- themselves catch no rays). Kept in its own folder, so nothing that measures the cat counts it.
 local function hitboxFor(cat: Model): BasePart
-	local frame, size = cat:GetBoundingBox()
+	local _, size = cat:GetBoundingBox()
+	local frame = boxFrame(cat)
 	local box = Instance.new("Part")
 	box.Name = "CleanACat_CounterHit"
 	box.Anchored = true
@@ -456,6 +547,52 @@ local function hitboxFor(cat: Model): BasePart
 	return box
 end
 
+-- (switch takeSteady, issue 3143) Roblox shows one prompt a key, the nearest, so with a Take prompt on every counter
+-- cat the one pill hopped from cat to cat as the player or the line moved. With the switch on only one is enabled:
+-- the cat being walked up to, else the one that has it until another is clearly nearer (TakeSteadyRules.pick). A tap
+-- on any cat itself (counterPills) still takes it. Off: every prompt enabled, as before.
+local function steadyPick()
+	if not LiveFlags.isOn(TakeSteadyRules.FLAG) then
+		steady.shown, steady.aim = nil, nil
+		for _, counterPrompt in counterPrompts do
+			if not counterPrompt.Enabled then
+				counterPrompt.Enabled = true
+			end
+		end
+		return
+	end
+	local character = player.Character
+	local root = if character then character:FindFirstChild("HumanoidRootPart") else nil
+	if root == nil or not root:IsA("BasePart") then
+		return
+	end
+	local from = (root :: BasePart).Position
+	local away: { [Model]: number } = {}
+	local order: { Model } = {}
+	for cat, counterPrompt in counterPrompts do
+		local anchor = counterPrompt.Parent
+		if anchor and anchor:IsA("BasePart") then
+			away[cat] = ((anchor :: BasePart).Position - from).Magnitude
+			table.insert(order, cat)
+		end
+	end
+	table.sort(order, function(a: Model, b: Model): boolean
+		local pa: unknown = a:GetAttribute(CounterRules.PLACE_ATTRIBUTE)
+		local pb: unknown = b:GetAttribute(CounterRules.PLACE_ATTRIBUTE)
+		local na = if type(pa) == "number" then pa else math.huge
+		local nb = if type(pb) == "number" then pb else math.huge
+		return na < nb
+	end)
+	local pick = TakeSteadyRules.pick(away, order, steady.shown, steady.aim, TakeSteadyRules.MARGIN)
+	steady.shown = pick
+	for cat, counterPrompt in counterPrompts do
+		local on = cat == pick
+		if counterPrompt.Enabled ~= on then
+			counterPrompt.Enabled = on
+		end
+	end
+end
+
 -- (switch counterPills) Each frame every hit box sits on its cat: counter cats are seated on the device after the box
 -- is made (CustomerWalkController.seatCounterCat at the mat, the crate's settle), so a box set once stays at the
 -- server's spot (Review-QA on #1297). At most one box per counter cat; the follow stops when none is left.
@@ -471,7 +608,7 @@ local function followBoxes()
 			if box and box:IsA("BasePart") and box.Name == "CleanACat_CounterHit" then
 				any = true
 				if cat.Parent ~= nil then
-					local frame = cat:GetBoundingBox()
+					local frame = boxFrame(cat)
 					if (box :: BasePart).CFrame ~= frame then
 						(box :: BasePart).CFrame = frame
 						restPill(counterPrompt, cat, box :: BasePart) -- (issue 1922) the pill stays on the bar's top
@@ -479,7 +616,9 @@ local function followBoxes()
 				end
 			end
 		end
-		if not any then
+		if any then
+			steadyPick()
+		else
 			local connection = boxFollow
 			boxFollow = nil
 			if connection then
@@ -496,9 +635,16 @@ local function syncCounter()
 	local served = player:GetAttribute(SERVED_ATTRIBUTE) == true
 	local wanted = counterCats()
 	local now = Workspace:GetServerTimeNow()
-	-- (switch counterCrate) a cat still coming out of its crate is not offered yet; the scan offers it once it sits
-	for cat in wanted do
-		if not CounterRules.settled(cat:GetAttribute(CounterRules.READY_ATTRIBUTE), now) then
+	local keepMoving = LiveFlags.isOn(TakeSteadyRules.FLAG)
+	-- (switch counterCrate) a cat still coming out of its crate is not offered yet; the scan offers it once it sits.
+	-- (switch takeSteady) a cat already offered keeps its pill when a step up times its set-down again.
+	for cat, place in wanted do
+		local settled = CounterRules.settled(cat:GetAttribute(CounterRules.READY_ATTRIBUTE), now)
+		local had: ProximityPrompt? = counterPrompts[cat]
+		local offered = if keepMoving
+			then TakeSteadyRules.offered(had ~= nil, place, served, settled)
+			else settled
+		if not offered then
 			wanted[cat] = nil
 		end
 	end
@@ -510,7 +656,7 @@ local function syncCounter()
 		else
 			local box = counterPrompt.Parent
 			if box and box:IsA("BasePart") and box.Name == "CleanACat_CounterHit" then
-				(box :: BasePart).CFrame = cat:GetBoundingBox() -- (counterPills) the line moved: the box follows
+				(box :: BasePart).CFrame = boxFrame(cat) -- (counterPills) the line moved: the box follows
 				restPill(counterPrompt, cat, box :: BasePart)
 			end
 		end
@@ -584,6 +730,7 @@ local function syncCounter()
 		end
 		counterPrompts[cat] = p
 	end
+	steadyPick()
 end
 
 -- (switch counterLine) Offers every cat on the counter while the next cat is at the door. False when there is none to
@@ -725,7 +872,10 @@ local function fetchFront()
 		if turn ~= mine or walking or where() ~= CarryRules.DOOR then
 			return
 		end
-		local spot = if cat then cat:GetPivot().Position else frontSpot().Position
+		local spot = if cat then takeAt(cat) else frontSpot().Position
+		if cat and LiveFlags.isOn(TakeSteadyRules.FLAG) then
+			steady.aim = cat -- (takeSteady) the fetched cat's pill stays while the walk passes the others
+		end
 		walking = true
 		AutoWalk.go(spot, STAND, function(): boolean
 			return turn == mine and where() == CarryRules.DOOR
@@ -742,11 +892,14 @@ local function fetchFront()
 			end
 			OwnerPickup.expect(place or 1)
 			fetch.taking = true
-			ask("RequestTakeCat", CarryRules.DOOR, function()
+			askTake(cat, place, function()
 				fetch.taking = false
-			end, place)
+			end)
 		end, function()
 			walking = false
+			if steady.aim == cat then
+				steady.aim = nil
+			end
 		end)
 	end)
 end
@@ -1061,6 +1214,7 @@ end
 
 local function update()
 	turn += 1
+	steady.aim = nil -- (takeSteady) a new turn: no walk up holds a pill
 	local now = where()
 	local before = was
 	was = now
