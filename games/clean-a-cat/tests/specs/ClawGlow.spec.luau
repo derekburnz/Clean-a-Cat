@@ -20,14 +20,19 @@ return function()
 			expect(ClawGlow.reads(Color3.fromHex("D9662E")) >= 2.5).to.equal(true)
 		end)
 
-		it("keeps one tone clear of every mid coat, and the two tones clear of each other", function()
-			-- the hardest coats for a yellow and brown pair: the mid oranges, browns and greys
-			for _, hex in { "B8732B", "A27A55", "B9762E", "B86A33", "6E7E98", "2E9E6B", "8A8F99" } do
-				expect(ClawGlow.reads(Color3.fromHex(hex)) >= 2.5).to.equal(true)
+		it(
+			"keeps one tone clear of every mid coat, and the two tones clear of each other",
+			function()
+				-- the hardest coats for a yellow and brown pair: the mid oranges, browns and greys
+				for _, hex in
+					{ "B8732B", "A27A55", "B9762E", "B86A33", "6E7E98", "2E9E6B", "8A8F99" }
+				do
+					expect(ClawGlow.reads(Color3.fromHex(hex)) >= 2.5).to.equal(true)
+				end
+				expect(ClawGlow.contrast(ClawGlow.CORE, ClawGlow.RIM) >= 7).to.equal(true)
+				expect(ClawGlow.contrast(ClawGlow.CORE, ClawGlow.CORE)).to.equal(1)
 			end
-			expect(ClawGlow.contrast(ClawGlow.CORE, ClawGlow.RIM) >= 7).to.equal(true)
-			expect(ClawGlow.contrast(ClawGlow.CORE, ClawGlow.CORE)).to.equal(1)
-		end)
+		)
 
 		it("pulses slowly and smoothly, far under three flashes a second", function()
 			expect(ClawGlow.PERIOD >= 1).to.equal(true)
@@ -62,7 +67,9 @@ return function()
 			expect(ClawGlow.nearest(points, Vector3.new(1.1, 0, 0))).to.equal(2)
 			expect(ClawGlow.nearest(points, Vector3.new(1.1, 0, 0), { [2] = true })).to.equal(3)
 			expect(ClawGlow.nearest({}, Vector3.new(0, 0, 0))).to.equal(nil)
-			expect(ClawGlow.nearest(points, Vector3.new(0, 0, 0), { true, true, true })).to.equal(nil)
+			expect(ClawGlow.nearest(points, Vector3.new(0, 0, 0), { true, true, true })).to.equal(
+				nil
+			)
 		end)
 
 		it("keeps waiting claws steady and the next claw the clearest", function()

@@ -235,7 +235,10 @@ local function step(s: Shown)
 		local changed = false
 		local left = 0
 		for _, claw in s.claws do
-			if claw.long and (claw.first.Parent == nil or claw.first.Transparency >= ClawGlow.HIDDEN) then
+			if
+				claw.long
+				and (claw.first.Parent == nil or claw.first.Transparency >= ClawGlow.HIDDEN)
+			then
 				drop(claw) -- hidden by the game (a roll back, a clip this module was not told of)
 				changed = true
 			end
