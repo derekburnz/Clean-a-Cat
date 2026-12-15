@@ -1301,6 +1301,11 @@ function CarryController.fetchNext()
 	end
 end
 
+-- (switch calmCards, issue 3164) True while a Next cat tap's fetch may still run: Suds's cards wait it out.
+function CarryController.fetchPending(): boolean
+	return fetching()
+end
+
 function CarryController.Init(controllers: { [string]: any })
 	scrub = controllers.ScrubController
 	bubbles = controllers.BubbleController

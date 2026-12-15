@@ -62,6 +62,12 @@ local function glideOn(): boolean
 	return LiveFlags.isOn(WashGlide.FLAG)
 end
 
+-- (switch washGlideAll, issue 3167) a turn over WashGlide.MAX_TURN swings round the cat instead of cutting, so the
+-- first wash of a session glides as the later ones do. Reduced Motion still cuts.
+local function swingOn(): boolean
+	return glideOn() and LiveFlags.isOn(WashGlide.ALL_FLAG) and WashCamera.glides()
+end
+
 -- The height of `cat`'s eyes: the middle of the parts in his Eye1 and Eye2 Models (Model-Agent's names), or nil.
 local function eyeHeight(cat: Model): number?
 	local sum, count = 0, 0
@@ -131,6 +137,8 @@ end
 
 -- (switch clawSnip, issue 1262) a close-up on one paw (WashView.closeUp), or nil for the shot as framed
 local close: Vector3? = nil
+-- (stepsFinish, issue 3163) the close-up's own shot, framed by the caller on every paw still to do, or nil
+local closeShot: CFrame? = nil
 
 -- The shot now: as framed, or moved in on the paw the claw step works on.
 local function shotNow(): CFrame
@@ -139,8 +147,22 @@ local function shotNow(): CFrame
 	if target == nil then
 		return shot
 	end
+	local own = closeShot
+	if own then
+		return own
+	end
 	local aim = ClawSnipRules.closeAim(target)
 	return CFrame.lookAt(ClawSnipRules.closeEye(aim, shot.Position), aim)
+end
+
+-- (washGlideAll) The point a big turn swings round: the framed cat's middle, else the spot's look point.
+local function focus(): Vector3
+	local cat = framed
+	if cat and cat.Parent then
+		local box = cat:GetBoundingBox()
+		return box.Position
+	end
+	return (spot or SpaLayout.tubSpot()).Position + Vector3.yAxis * WashCamera.SCENE.lookUp
 end
 
 local function changed()
@@ -197,17 +219,23 @@ local function release(onDone: (() -> ())?)
 	local view = wash
 	wash = nil
 	close = nil
+	closeShot = nil
 	local cover = transition
 	if view and cover and glideOn() then
 		-- (washGlide) the spa comes back under the veil, then the camera glides back to the player as it falls; the
 		-- controls come back once the camera is there. A big turn or Reduced Motion cuts under the veil instead.
 		local camera = Workspace.CurrentCamera
 		local look = homeLook
+		local turn = if camera and look
+			then WashGlide.turn((camera :: Camera).CFrame.LookVector, look :: Vector3)
+			else 0
 		local cut = not WashCamera.glides()
 			or camera == nil
 			or look == nil
-			or WashGlide.turn((camera :: Camera).CFrame.LookVector, look :: Vector3)
-				> WashGlide.MAX_TURN
+			or turn > WashGlide.MAX_TURN
+		-- (washGlideAll) a big turn swings back round the cat instead
+		local swing = cut and camera ~= nil and look ~= nil and swingOn()
+		local around = if swing then focus() else nil
 		cover(function()
 			hideCharacter(false)
 			changed()
@@ -219,7 +247,9 @@ local function release(onDone: (() -> ())?)
 					onDone()
 				end
 			end
-			if cut then
+			if swing then
+				view.exit(back, around, WashGlide.secondsFor(turn))
+			elseif cut then
 				view.destroy()
 				task.defer(back)
 			else
@@ -271,14 +301,25 @@ local function glideIn(): number
 	if old then
 		old.destroy()
 	end
-	if
-		not WashCamera.glides()
-		or WashGlide.turn(from.LookVector, shot.LookVector) > WashGlide.MAX_TURN
-	then
+	local turn = WashGlide.turn(from.LookVector, shot.LookVector)
+	local room = spot or SpaLayout.tubSpot()
+	if WashCamera.glides() and turn > WashGlide.MAX_TURN and swingOn() then
+		-- (washGlideAll) swings round the cat at the glide's turning speed; the veil is full once the swing is
+		-- inside the room's walls for good
+		local around = focus()
+		local seconds = WashGlide.secondsFor(turn)
+		gliding = WashCamera.enter(shot, nil, true, seconds, around)
+		return WashGlide.swapAt(
+			WashGlide.firstInsideAlong(function(k: number): Vector3
+				return WashCamera.orbitPoint(from.Position, shot.Position, around, k)
+			end, room.Position, room.LookVector),
+			seconds
+		)
+	end
+	if not WashCamera.glides() or turn > WashGlide.MAX_TURN then
 		return WashGlide.VEIL_IN
 	end
 	gliding = WashCamera.enter(shot, nil, true, WashGlide.SECONDS)
-	local room = spot or SpaLayout.tubSpot()
 	return WashGlide.swapAt(
 		WashGlide.firstInside(from.Position, shot.Position, room.Position, room.LookVector)
 	)
@@ -374,11 +415,14 @@ end
 -- The move eases (moveTo's glide) even when the wash screen's cover made the view's other moves cuts: Sync on #1319
 -- saw the close-up and the move to the next paw jump in one frame. Asking again for the shot it already holds does
 -- nothing, so a step that clears a close-up that is not there never restarts the camera's ease.
-function WashView.closeUp(target: Vector3?)
-	if target == close then
+-- (stepsFinish, issue 3163) With `shot`, the close-up stands there instead (Shared.StepsFinishRules.clawShot).
+function WashView.closeUp(target: Vector3?, shot: CFrame?)
+	local own = if target then shot else nil
+	if target == close and own == closeShot then
 		return
 	end
 	close = target
+	closeShot = own
 	local view = wash
 	if view then
 		view.moveTo(shotNow(), ClawSnipRules.GLIDE)

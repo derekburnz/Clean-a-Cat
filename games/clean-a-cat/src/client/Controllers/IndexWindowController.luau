@@ -30,7 +30,18 @@ local function tier(): number
 	return CatRules.cleanTier(Players.LocalPlayer:GetAttribute(CatRules.TIER_ATTRIBUTE))
 end
 
+-- (switch washGlideAll, issue 3167) Sync's round 3 timing run saw a 230 to 254 ms hitch at the photo in 4 of 5 washes;
+-- the one without was the only cat already in the Index. A new stamp sends the whole Index (CatIndex), and drawing it
+-- rebuilds every card of the Cat Index and the tabbed Index several times over (set, marks, milestones), with the
+-- window shut, in the photo's frame. With the switch on, a change while neither window shows only marks the Index
+-- stale; it is drawn when one of them opens. The side button's mark (MoreArrowController) still updates at once.
+local GLIDE_ALL = "washGlideAll"
+local INDEX_WINDOWS = { "CatIndex", "IndexTabs" }
+local stale = false
+local watching = false
+
 local function show()
+	stale = false
 	local entries: { [string]: IndexRules.Entry } = if index then index.entries else {}
 	-- (switch doorSign) the built Spa Sign's share, set by the server's CatalogueService
 	local rarer = CatRules.cleanRarer(Players.LocalPlayer:GetAttribute(CatRules.RARER_ATTRIBUTE))
@@ -49,6 +60,41 @@ local function show()
 	end
 end
 
+-- Draws now, or (washGlideAll) marks the Index stale while neither of its windows shows.
+local function showWhenSeen()
+	if not LiveFlags.isOn(GLIDE_ALL) then
+		show()
+		return
+	end
+	local frames: { Frame } = {}
+	for _, name in INDEX_WINDOWS do
+		local frame = UI.windowFrame(name)
+		if frame then
+			if frame.Visible then
+				show()
+				return
+			end
+			table.insert(frames, frame)
+		end
+	end
+	if #frames == 0 then
+		show() -- the windows are not built yet: nothing to wait for
+		return
+	end
+	stale = true
+	if watching then
+		return
+	end
+	watching = true
+	for _, frame in frames do
+		frame:GetPropertyChangedSignal("Visible"):Connect(function()
+			if frame.Visible and stale then
+				show()
+			end
+		end)
+	end
+end
+
 function IndexWindowController.Init(controllers: { [string]: any })
 	index = controllers.IndexController
 end
@@ -64,7 +110,7 @@ function IndexWindowController.Start()
 				end
 			end
 			last = table.clone(now)
-			show()
+			showWhenSeen()
 		end)
 	end
 	UI.onIndexClosed(function()
