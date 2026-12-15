@@ -88,7 +88,7 @@ end
 
 -- The pill with `faces` faces: on the screen, every face a tap size, level with Next cat, over nothing else.
 local function checkPill(faces)
-	local pick = find("Pick")
+	local pick = find("RecapPick")
 	local pill = pick and pick:FindFirstChild("Pill")
 	local camera = workspace.CurrentCamera
 	local view = camera.ViewportSize
@@ -183,10 +183,17 @@ end
 
 -- Next cat's corners with the pill off, then on: they must not move by a pixel.
 local function steadyWith(line, faces)
-	switches(false)
+	-- in dev's switch state (--devstate) the gate pins every dev switch on, recapPick too: there the pill cannot be
+	-- turned off to compare, so only the pill itself is checked
+	local pinned = game:GetService("ReplicatedStorage"):GetAttribute("UIGatePin_recapPick")
+	switches(pinned == true)
 	waiting(line)
 	recap()
-	if find("Pick") then
+	if pinned then
+		checkPill(faces)
+		return
+	end
+	if find("RecapPick") then
 		error("recapPick: the pill shows with the switch off")
 	end
 	local off0, off1 = nextCorner()
@@ -229,7 +236,7 @@ return {
 				switches(true)
 				waiting({ "Muffin" })
 				recap()
-				if find("Pick") then
+				if find("RecapPick") then
 					error("recapPick: a pill shows with one cat waiting")
 				end
 				-- a cat still in its crate gets no face
@@ -241,7 +248,7 @@ return {
 				end)
 				h.UI.setQueue(cards, "", { [2] = true })
 				recap()
-				if find("Pick") then
+				if find("RecapPick") then
 					error("recapPick: a pill shows for a cat still in its crate")
 				end
 			end,

@@ -1572,7 +1572,7 @@ function Recap.build(root: Frame)
 	-- (switch recapPick, issue 3195) The waiting cats' pill, outside the card: a holder at the layer's top left with
 	-- the screen scale, so the pill is placed in design px from where Next cat is on screen (syncPick).
 	local pickHolder, pickScale = scaledHolder("PickHolder", Vector2.new(0, 0))
-	local pick = frame("Pick", pickHolder)
+	local pick = frame("RecapPick", pickHolder)
 	pick.AnchorPoint = Vector2.new(0, 1)
 	pick.Visible = false
 	local pickSay = Kit.outlined("Say", pick)
