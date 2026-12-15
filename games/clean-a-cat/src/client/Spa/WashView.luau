@@ -222,7 +222,10 @@ local function release(onDone: (() -> ())?)
 		local turn = if camera and look
 			then WashGlide.turn((camera :: Camera).CFrame.LookVector, look :: Vector3)
 			else 0
-		local cut = not WashCamera.glides() or camera == nil or look == nil or turn > WashGlide.MAX_TURN
+		local cut = not WashCamera.glides()
+			or camera == nil
+			or look == nil
+			or turn > WashGlide.MAX_TURN
 		-- (washGlideAll) a big turn swings back round the cat instead
 		local swing = cut and camera ~= nil and look ~= nil and swingOn()
 		local around = if swing then focus() else nil

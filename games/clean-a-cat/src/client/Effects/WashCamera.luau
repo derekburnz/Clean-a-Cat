@@ -349,7 +349,8 @@ function WashCamera.enter(
 	cam.CameraType = Enum.CameraType.Scriptable
 
 	-- the current move: from, to, when it started, and what to do at its end
-	local move: Move = { from = home, to = shot, start = os.clock(), leaving = false, around = around }
+	local move: Move =
+		{ from = home, to = shot, start = os.clock(), leaving = false, around = around }
 	-- does the current move cut: `reduced` for every move, except one asked with glide (moveTo), which cuts only
 	-- under Reduced Motion (the claw step's paw close-up, switch clawSnip, Sync on #1319)
 	local moveCut = reduced
@@ -443,7 +444,9 @@ function WashCamera.enter(
 	RunService:BindToRenderStep(name, Enum.RenderPriority.Camera.Value + 1, function()
 		local k = WashCamera.progress(os.clock() - move.start, moveCut, moveSeconds)
 		local swing = move.around
-		cam.CFrame = if swing then orbitFrame(move.from, move.to, swing, k) else move.from:Lerp(move.to, k)
+		cam.CFrame = if swing
+			then orbitFrame(move.from, move.to, swing, k)
+			else move.from:Lerp(move.to, k)
 		local at, light = fillHolder, fill
 		if at and light then
 			at.WorldPosition = cam.CFrame.Position
@@ -475,7 +478,13 @@ function WashCamera.enter(
 			end
 			answer() -- still easing in: the enter's onDone hears back now
 			pending = exitDone
-			move = { from = cam.CFrame, to = home, start = os.clock(), leaving = true, around = exitAround }
+			move = {
+				from = cam.CFrame,
+				to = home,
+				start = os.clock(),
+				leaving = true,
+				around = exitAround,
+			}
 			moveCut = if glideSeconds or exitSeconds then Effects.reducedMotion() else reduced
 			moveSeconds = exitSeconds or glideSeconds or WashCamera.SECONDS
 			aim(homeFov, 0)

@@ -123,7 +123,11 @@ end
 -- (washGlideAll) The first share (0 to 1) of `path` from which the camera stays inside the room, or nil when its end
 -- is not inside. A curved path can graze a wall and leave again, so this is where it enters for good: scanned back
 -- from the end, then halved down to a fine point.
-function WashGlide.firstInsideAlong(path: (number) -> Vector3, spot: Vector3, ahead: Vector3): number?
+function WashGlide.firstInsideAlong(
+	path: (number) -> Vector3,
+	spot: Vector3,
+	ahead: Vector3
+): number?
 	local margin = WashGlide.MARGIN
 	local function within(k: number): boolean
 		return WashGlide.inside(path(k), spot, ahead, margin)
