@@ -154,9 +154,11 @@ local carrying: { [Player]: CarryRules.Where } = {}
 local takenFrom: { [Player]: { entry: number, order: any, front: any } } = {}
 local washHeld: { [Player]: number } = {} -- (switch washPause) server time of the last tick that held the bars
 -- (washPause's cap) per player: the cat whose wash holds the bars, when its hold first began, how long it has held them
--- in all, and the server time of the player's last wash input
-local washHold: { [Player]: { cat: SpaRules.Cat, from: number, held: number } } = {}
+-- in all, and the server time of the player's last wash input. (holdPauses) Also each phase between washes, by its
+-- cat (nil: none out yet) and phase (HeartRules.phase).
+local washHold: { [Player]: { cat: SpaRules.Cat?, phase: HeartRules.Phase, from: number, held: number } } = {}
 local washInputAt: { [Player]: number } = {}
+local tookCat: { [Player]: boolean } = {} -- (holdPauses) the player has had a cat in arms or tub this session
 -- (switch pickTool, issue 1752) per player: the cat in their tub and the seconds its tools waited to be picked up,
 -- which come off that wash's hand work (PickToolRules.Clock)
 local pickClocks: { [Player]: { cat: SpaRules.Cat, clock: PickToolRules.Clock } } = {}
@@ -1814,13 +1816,28 @@ local function tickHearts()
 		end
 		-- (washPause) while the player washes, every bar stands still: each start moves on by the time since the
 		-- last tick. The cards hear once as it starts and once as it ends (sendQueue), and show the share held.
-		local hold = not paused and LiveFlags.isOn(HeartRules.PAUSE_FLAG) and washing(player)
-		if hold then
-			-- the cap: HOLD_IDLE after the last wash input, HOLD_MAX per cat (Design on #1247)
-			local cat = cats[player] :: SpaRules.Cat
+		local pauses = LiveFlags.isOn(HeartRules.PAUSES_FLAG)
+		local cat = cats[player]
+		local phase = HeartRules.phase(cat ~= nil, carrying[player], if cat then cat.stage else nil)
+		if phase == "wash" or phase == "arms" then
+			tookCat[player] = true -- (holdPauses) the session's first take ends the join's longer hold
+		end
+		local hold = not paused
+			and LiveFlags.isOn(HeartRules.PAUSE_FLAG)
+			and (washing(player) or (pauses and phase ~= "wash"))
+		if hold and phase ~= "wash" then
+			-- (holdPauses) a phase between washes: PAUSE_MAX from the action that began it (JOIN_MAX at join)
 			local record = washHold[player]
-			if record == nil or record.cat ~= cat then
-				record = { cat = cat, from = now, held = 0 }
+			if record == nil or record.cat ~= cat or record.phase ~= phase then
+				record = { cat = cat, phase = phase, from = now, held = 0 }
+				washHold[player] = record
+			end
+			hold = HeartRules.holdsPause(phase, record.held, tookCat[player] == true)
+		elseif hold then
+			-- the cap: HOLD_IDLE after the last wash input, HOLD_MAX per cat (Design on #1247)
+			local record = washHold[player]
+			if record == nil or record.cat ~= cat or record.phase ~= phase then
+				record = { cat = cat, phase = phase, from = now, held = 0 }
 				washHold[player] = record
 			end
 			local lastInput: number? = washInputAt[player]
@@ -1833,7 +1850,8 @@ local function tickHearts()
 				lastInput,
 				record.held,
 				record.from,
-				LiveFlags.isOn(HeartRules.LONG_FLAG)
+				LiveFlags.isOn(HeartRules.LONG_FLAG),
+				if pauses then HeartRules.PAUSE_IDLE else nil
 			)
 		end
 		local heldAt = washHeld[player]
@@ -2316,6 +2334,7 @@ function SpaService.Start()
 		washHeld[player] = nil
 		washHold[player] = nil
 		washInputAt[player] = nil
+		tookCat[player] = nil
 		pickClocks[player] = nil
 		nextId[player] = nil
 		lastSeq[player] = nil
