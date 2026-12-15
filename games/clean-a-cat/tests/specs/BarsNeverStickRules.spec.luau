@@ -46,7 +46,11 @@ return function()
 					local ready: string? = nil
 					if never then
 						if BarsNeverStickRules.brush(state, STEP, STROKE) then
-							ready = BarsNeverStickRules.pick(state, part, { "Body", "Paws", "Tail", "Head" })
+							ready = BarsNeverStickRules.pick(
+								state,
+								part,
+								{ "Body", "Paws", "Tail", "Head" }
+							)
 						end
 					else
 						ready = BrushPartsRules.brush(
@@ -60,10 +64,11 @@ return function()
 					end
 					if ready ~= nil and not counted then
 						counted = true
+						local took: string = ready :: string
 						if never then
-							BarsNeverStickRules.stroke(state, ready)
+							BarsNeverStickRules.stroke(state, took)
 						else
-							BrushPartsRules.stroke(state, ready)
+							BrushPartsRules.stroke(state, took)
 						end
 					end
 				end
@@ -109,13 +114,16 @@ return function()
 				expect(counts[6] < 6).to.equal(true) -- not full in the step's own stroke count
 			end)
 
-			it("every steady stroke across the middle moves the bar, full in the stroke count", function()
-				for _, total in { 4, 5, 6, 8, 10 } do
-					local counts = replay(total, times(ACROSS, total), true)
-					expect(longestStall(counts, total)).to.equal(0)
-					expect(counts[total]).to.equal(total)
+			it(
+				"every steady stroke across the middle moves the bar, full in the stroke count",
+				function()
+					for _, total in { 4, 5, 6, 8, 10 } do
+						local counts = replay(total, times(ACROSS, total), true)
+						expect(longestStall(counts, total)).to.equal(0)
+						expect(counts[total]).to.equal(total)
+					end
 				end
-			end)
+			)
 
 			it("wash 3's five down strokes then strokes across never stall", function()
 				local drags = times(DOWN, 5)
@@ -127,11 +135,14 @@ return function()
 				expect(counts[6]).to.equal(6)
 			end)
 
-			it("short rubs add up over lifts: two under a stroke's worth make one stroke", function()
-				local counts = replay(6, times(SHORT, 12), true)
-				expect(longestStall(counts, 6) <= 1).to.equal(true)
-				expect(counts[12]).to.equal(6)
-			end)
+			it(
+				"short rubs add up over lifts: two under a stroke's worth make one stroke",
+				function()
+					local counts = replay(6, times(SHORT, 12), true)
+					expect(longestStall(counts, 6) <= 1).to.equal(true)
+					expect(counts[12]).to.equal(6)
+				end
+			)
 
 			it("brushing on a prop that is no part of the coat still counts", function()
 				local prop: Drag = { { part = "", studs = 3 } }
@@ -163,7 +174,10 @@ return function()
 					travel += STEP
 					if BarsNeverStickRules.brush(state, STEP, STROKE) then
 						expect(travel >= STROKE * (state.count + 1) - 1e-6).to.equal(true)
-						BarsNeverStickRules.stroke(state, BarsNeverStickRules.pick(state, nil, nil) :: string)
+						BarsNeverStickRules.stroke(
+							state,
+							BarsNeverStickRules.pick(state, nil, nil) :: string
+						)
 					end
 				end
 			end)
@@ -194,7 +208,9 @@ return function()
 			it("is the nearest part still to do once the one under the brush is done", function()
 				local state = BrushPartsRules.new(ALL, 6, 2) -- the Head has its two strokes
 				expect(BrushPartsRules.isDone(state, "Head")).to.equal(true)
-				expect(BarsNeverStickRules.pick(state, "Head", { "Head", "Paws", "Body", "Tail" })).to.equal("Paws")
+				expect(BarsNeverStickRules.pick(state, "Head", { "Head", "Paws", "Body", "Tail" })).to.equal(
+					"Paws"
+				)
 				expect(BarsNeverStickRules.pick(state, "Head", nil)).to.equal("Body")
 				expect(BarsNeverStickRules.pick(state, nil, nil)).to.equal("Body")
 				expect(BarsNeverStickRules.pick(state, "Wing", { "Tail" })).to.equal("Tail")
@@ -206,21 +222,24 @@ return function()
 				expect(BarsNeverStickRules.stroke(state, "Tail")).to.equal(false)
 			end)
 
-			it("always finds a part while strokes are left, so the last stroke can count", function()
-				for _, total in { 1, 2, 3, 5, 6, 8, 10 } do
-					for parts = 1, 4 do
-						local names = table.move(ALL, 1, parts, 1, {})
-						local state = BrushPartsRules.new(names, total)
-						for _ = 1, total do
-							BarsNeverStickRules.brush(state, STROKE, STROKE)
-							local part = BarsNeverStickRules.pick(state, names[1], nil)
-							expect(part).to.be.ok()
-							BarsNeverStickRules.stroke(state, part :: string)
+			it(
+				"always finds a part while strokes are left, so the last stroke can count",
+				function()
+					for _, total in { 1, 2, 3, 5, 6, 8, 10 } do
+						for parts = 1, 4 do
+							local names = table.move(ALL, 1, parts, 1, {})
+							local state = BrushPartsRules.new(names, total)
+							for _ = 1, total do
+								BarsNeverStickRules.brush(state, STROKE, STROKE)
+								local part = BarsNeverStickRules.pick(state, names[1], nil)
+								expect(part).to.be.ok()
+								BarsNeverStickRules.stroke(state, part :: string)
+							end
+							expect(BrushPartsRules.finished(state)).to.equal(true)
 						end
-						expect(BrushPartsRules.finished(state)).to.equal(true)
 					end
 				end
-			end)
+			)
 		end)
 
 		describe("the brush bar", function()
@@ -241,7 +260,10 @@ return function()
 					expect(BarsNeverStickRules.brushFill(state) < 1).to.equal(true)
 					BarsNeverStickRules.brush(state, STROKE * 3, STROKE)
 					expect(BarsNeverStickRules.brushFill(state) < 1).to.equal(true)
-					BarsNeverStickRules.stroke(state, BarsNeverStickRules.pick(state, nil, nil) :: string)
+					BarsNeverStickRules.stroke(
+						state,
+						BarsNeverStickRules.pick(state, nil, nil) :: string
+					)
 				end
 				expect(BarsNeverStickRules.brushFill(state)).to.equal(1)
 			end)
