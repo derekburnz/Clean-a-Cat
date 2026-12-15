@@ -259,6 +259,13 @@ local function corners(from: Vector3, to: Vector3): ({ Vector3 }, boolean)
 	return if door then { from, door, to } else { from, to }, false
 end
 
+-- (switch nextCatCarry, issue 3127) The corners of the way the trail would draw from `from` to `to` (the feet first,
+-- the spot last), for a walk the game takes the player on (Spa/AutoWalk). Draws nothing.
+function FloorTrail.way(from: Vector3, to: Vector3): { Vector3 }
+	local points = corners(from, to)
+	return points
+end
+
 -- The ring on the floor round the spot and the arrow bobbing over it.
 local function drawSpot(target: Vector3, floorY: number, still: boolean)
 	local r = ring
