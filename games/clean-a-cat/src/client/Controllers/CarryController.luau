@@ -328,6 +328,13 @@ local function askTake(cat: Model?, place: number?, onGiveUp: (() -> ())?)
 	local function current(): boolean
 		return turn == mine and steady.asking == asking and where() == CarryRules.DOOR
 	end
+	local function giveUp()
+		steady.aim = nil
+		local after = onGiveUp
+		if after then
+			after()
+		end
+	end
 	task.spawn(function()
 		if cat then
 			local left = TakeSteadyRules.settleWait(
@@ -346,10 +353,7 @@ local function askTake(cat: Model?, place: number?, onGiveUp: (() -> ())?)
 			if cat then
 				at = TakeSteadyRules.placeNow(cat:GetAttribute(CounterRules.PLACE_ATTRIBUTE))
 				if at == nil then
-					steady.aim = nil
-					if onGiveUp then
-						onGiveUp()
-					end
+					giveUp()
 					return
 				end
 			end
@@ -357,10 +361,7 @@ local function askTake(cat: Model?, place: number?, onGiveUp: (() -> ())?)
 			task.wait(TakeSteadyRules.RESEND_SECONDS)
 		end
 		if current() then
-			steady.aim = nil
-			if onGiveUp then
-				onGiveUp()
-			end
+			giveUp()
 		end
 	end)
 end
