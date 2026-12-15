@@ -4,7 +4,8 @@
 --
 --   Recap.build(root)            makes the card and the strip once, inside the starter HUD's root
 --   Recap.show(recap, onClose)   shows a RecapRules.Recap: the full card or the slim strip, as recap.full says
---   Recap.close()                hides it and calls that show's onClose once
+--   Recap.close(how?)            hides it and calls that show's onClose once, with how it closed (washUiFixes:
+--                                WashUiFixesRules.NEXT for Next cat, CLOSE for the X; nil otherwise)
 --   Recap.isOpen()
 --   Recap.setHidden(on)          hides the card or strip while a window is open over it, without closing it: opening
 --                                the Cat Index or Settings is not "Next cat" (Review-QA); UI shows it again once
@@ -291,7 +292,7 @@ type Parts = {
 
 local parts: Parts? = nil
 local shown: RecapRules.Recap? = nil
-local onClosed: (() -> ())? = nil
+local onClosed: ((how: string?) -> ())? = nil
 local hidden = false -- a window is open over it (Recap.setHidden)
 local waiting = false -- recapAfterWalk: open, but not drawn until the cat's walk-out has played (Recap.show)
 local wasShown: string? = nil -- what onShownChanged last told: nil, "card", "side" or "strip"
@@ -1016,7 +1017,7 @@ function Recap.onShownChanged(fn: () -> ())
 	table.insert(shownListeners, fn)
 end
 
-function Recap.close()
+function Recap.close(how: string?)
 	if shown == nil then
 		return
 	end
@@ -1026,7 +1027,7 @@ function Recap.close()
 	local closed = onClosed
 	onClosed = nil
 	if closed then
-		closed()
+		closed(how)
 	end
 end
 
@@ -1038,7 +1039,7 @@ local function reveal(recap: RecapRules.Recap)
 	end
 end
 
-function Recap.show(recap: RecapRules.Recap, onClose: (() -> ())?)
+function Recap.show(recap: RecapRules.Recap, onClose: ((how: string?) -> ())?)
 	if shown ~= nil then
 		Recap.close()
 	end
@@ -1337,9 +1338,16 @@ function Recap.build(root: Frame)
 		end
 	end)
 
-	nextButton.Activated:Connect(Recap.close)
-	close.Activated:Connect(Recap.close)
-	stripNext.Activated:Connect(Recap.close)
+	-- (washUiFixes, issue 3166) each button says how it closed: the X only closes, Next cat also fetches
+	nextButton.Activated:Connect(function()
+		Recap.close("next")
+	end)
+	close.Activated:Connect(function()
+		Recap.close("close")
+	end)
+	stripNext.Activated:Connect(function()
+		Recap.close("next")
+	end)
 	-- Switched off while open: close it, so the next cat still comes.
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. Recap.FLAG)
 		:Connect(function()

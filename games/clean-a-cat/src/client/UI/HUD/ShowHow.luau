@@ -57,6 +57,7 @@ local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
 local ShowHowRules = require(Shared:WaitForChild("ShowHowRules"))
 local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
+local WashUiFixesRules = require(Shared:WaitForChild("WashUiFixesRules"))
 
 local Comfort = require(script.Parent.Parent:WaitForChild("Comfort"))
 local Icons = require(script.Parent:WaitForChild("Icons"))
@@ -357,7 +358,14 @@ local function early(): boolean
 			photoAtJoin = list[ShowHowRules.STEP_ID.styled] == true
 		end
 	end
-	return KidWordsRules.early(washed, photoAtJoin)
+	-- (washUiFixes, issue 3166) the visit's first washes whatever the save holds: joinQuiet marks the photo met for
+	-- every save past its first session, so the save's photo had turned the quick hint off for returning players
+	return WashUiFixesRules.early(
+		washed,
+		KidWordsRules.EARLY_WASHES,
+		KidWordsRules.early(washed, photoAtJoin),
+		LiveFlags.isOn(WashUiFixesRules.FLAG)
+	)
 end
 
 local function markMet()
