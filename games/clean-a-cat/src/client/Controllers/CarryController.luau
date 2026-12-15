@@ -30,6 +30,7 @@ local Remotes = require(Shared:WaitForChild("Remotes"))
 local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
 
 local Client = script.Parent.Parent
+local AutoWalk = require(Client:WaitForChild("Spa"):WaitForChild("AutoWalk"))
 local Carry = require(Client:WaitForChild("Effects"):WaitForChild("Carry"))
 local ControlHold = require(Client:WaitForChild("Spa"):WaitForChild("ControlHold"))
 local FloorTrail = require(Client:WaitForChild("Spa"):WaitForChild("FloorTrail"))
@@ -91,6 +92,7 @@ local WASH_FLAG = "washView"
 local BODY_WAIT_SECONDS = 5 -- a new character's root and humanoid, after a reset while carrying
 local BODY_TRIES = 6 -- waits of BODY_WAIT_SECONDS for that root: a slow phone can take longer than one (Review-QA, #414)
 local BODY_SETTLE_SECONDS = 0.3
+local COUNTER_FIND_SECONDS = 3 -- (nextCatCarry) how long a fetch looks for the counter's front cat
 local COUNTER_SCAN_SECONDS = 0.5 -- how often the counter's prompts follow the line while a cat is at the door
 local SERVED_ATTRIBUTE = "ChanceBoardLit" -- SpaService: true once a customer has been served (takes past the front open)
 local CUSTOMERS_FOLDER = "Customers" -- FigureService's figures in the plot
@@ -123,6 +125,10 @@ local askedPlace = false
 local auto = { armed = false, liftedAt = 0 }
 local AUTO_CHECK_SECONDS = 0.2
 local AUTO_SETTLE_SECONDS = 0.6
+-- (switch nextCatCarry, issue 3127) Next cat on a recap fetches the next cat: `at` is os.clock() of that tap (it lapses
+-- after CarryRules.FETCH_SECONDS, or once used), `taking` is true from the fetch's take ask until the cat is in the
+-- arms, when the walk back to the tub starts (Spa/AutoWalk; any move of the player's own ends it)
+local fetch = { at = -math.huge, taking = false }
 local turn = 0 -- bumped on every change of where the cat is, so a stale walk or resend stops
 local counterPrompts: { [Model]: ProximityPrompt } = {} -- (switch counterLine) a prompt on each cat on the counter
 local takenFrom: CFrame? = nil -- (switch counterLine) where the cat asked for sat, for the lift
@@ -686,6 +692,65 @@ local function offerTake()
 	leadToTake()
 end
 
+-- (switch nextCatCarry) Whether a Next cat tap still asks for the next cat to be fetched.
+local function fetching(): boolean
+	return LiveFlags.isOn(CarryRules.NEXT_FLAG)
+		and os.clock() - fetch.at <= CarryRules.FETCH_SECONDS
+end
+
+-- (switch nextCatCarry) The cat waits at the door after a Next cat tap: walk the player up to the front waiting cat
+-- (the counter's place 1, else the door's front customer) and take it, as a tap on its Take would. The counter's cat
+-- can reach this device a moment after the door does (offerTake's scan), so it is looked for a little while.
+local function fetchFront()
+	if not fetching() or walking or where() ~= CarryRules.DOOR then
+		return
+	end
+	fetch.at = -math.huge -- used: one fetch a tap
+	local mine = turn
+	task.spawn(function()
+		local cat: Model? = nil
+		if LiveFlags.isOn(CounterRules.FLAG) and SpaLayout.big() then
+			local giveUp = os.clock() + COUNTER_FIND_SECONDS
+			while cat == nil and os.clock() < giveUp and turn == mine do
+				for found, place in counterCats() do
+					if place == 1 then
+						cat = found
+					end
+				end
+				if cat == nil then
+					task.wait(COUNTER_SCAN_SECONDS / 2)
+				end
+			end
+		end
+		if turn ~= mine or walking or where() ~= CarryRules.DOOR then
+			return
+		end
+		local spot = if cat then cat:GetPivot().Position else frontSpot().Position
+		walking = true
+		AutoWalk.go(spot, STAND, function(): boolean
+			return turn == mine and where() == CarryRules.DOOR
+		end, function()
+			walking = false
+			if turn ~= mine or where() ~= CarryRules.DOOR then
+				return
+			end
+			local place: number? = nil
+			if cat then
+				local still = cat:GetAttribute(CounterRules.PLACE_ATTRIBUTE)
+				place = if type(still) == "number" then still else 1
+				takenFrom = cat:GetPivot()
+			end
+			OwnerPickup.expect(place or 1)
+			fetch.taking = true
+			ask("RequestTakeCat", CarryRules.DOOR, function()
+				fetch.taking = false
+			end, place)
+		end, function()
+			walking = false
+		end)
+	end)
+end
+
 -- A client-only copy of the cat of `kind`, posed to sit, that never collides, catches a ray or touches anything.
 local function copyOf(kind: string): Model?
 	local assets = ReplicatedStorage:WaitForChild("Assets", ASSET_WAIT_SECONDS)
@@ -828,6 +893,24 @@ local function putIn()
 			end
 		end)
 	end, if scrub then scrub.seatScale() else nil)
+end
+
+-- (switch nextCatCarry) The fetched cat is in the arms: once the arms close round it, walk the player back to their
+-- own tub. autoTubDrop puts it in on the way; with it off, the walk's end does the same as the tub's "Put in tub".
+local function walkToTub()
+	local mine = turn
+	task.delay(AUTO_SETTLE_SECONDS, function()
+		if turn ~= mine or where() ~= CarryRules.ARMS or held == nil or placing then
+			return
+		end
+		AutoWalk.go(SpaLayout.tubSpot().Position, CarryRules.TUB_STAND, function(): boolean
+			return turn == mine and where() == CarryRules.ARMS and not placing
+		end, function()
+			if turn == mine and where() == CarryRules.ARMS then
+				putIn()
+			end
+		end)
+	end)
 end
 
 -- (switch catBack) Offers "Put back" where the cat in the arms came from. Only after a first customer was served (the
@@ -990,6 +1073,9 @@ local function update()
 		end
 		backAt = nil
 		offerTake()
+		if fetching() and before ~= CarryRules.ARMS then
+			fetchFront() -- (switch nextCatCarry) the Next cat tap's fetch
+		end
 		-- (tipTake) a cat tapped while the next cat waited on a tip; still walking up, the walk's end takes it
 		if pendingPlace ~= nil and not walking then
 			takePending()
@@ -1007,6 +1093,10 @@ local function update()
 				takenFrom = nil
 				auto.armed = true -- (autoTubDrop) a new carry
 				lift(kind, from, true)
+				if fetch.taking then
+					fetch.taking = false
+					walkToTub() -- (switch nextCatCarry) the fetched cat goes on to the tub
+				end
 			end
 		end
 	else
@@ -1041,6 +1131,20 @@ end
 -- attribute also clears when a cat is replaced or the carry switch goes off; only with this was it the player's doing.
 function CarryController.placeAsked(): boolean
 	return askedPlace
+end
+
+-- (switch nextCatCarry, issue 3127) Next cat was tapped on a customer's recap (RecapController): the next cat to
+-- reach the door, within CarryRules.FETCH_SECONDS, is fetched and carried to the tub with no other tap. Nothing with
+-- the switch or customerCarry off.
+function CarryController.fetchNext()
+	if not (LiveFlags.isOn(CarryRules.NEXT_FLAG) and LiveFlags.isOn(CarryRules.FLAG)) then
+		return
+	end
+	fetch.at = os.clock()
+	fetch.taking = false
+	if where() == CarryRules.DOOR then
+		fetchFront()
+	end
 end
 
 function CarryController.Init(controllers: { [string]: any })
