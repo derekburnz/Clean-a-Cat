@@ -101,9 +101,36 @@ NotifyAskRules.BUBBLE3_TRUE = table.freeze({
 	icon = "bell",
 }) :: BubbleRules.Bubble
 
+-- With the switch eventAsk (Derek 2026-12-16: "ask players to turn on notifications for next event ... sometime
+-- throughout min 1-3, if they don't have notifications on already"): the ask is due from EVENT_AT seconds into this
+-- session, tutorial or not; the ask queue (AskController) keeps it out of washes, recaps and any open window, so it
+-- comes at the first calm moment after that. Once a save (save.asks), only where Roblox would prompt
+-- (CanPromptOptInAsync is false for anyone already opted in), and only a tap on its button opens Roblox's prompt. It
+-- promises only the next event's message, so it is offered only where the server can send one
+-- (NotifyRules.EVENT_READY_ATTRIBUTE). Turning eventAsk off puts back the other asks (the rollback).
+NotifyAskRules.EVENT_FLAG = "eventAsk"
+NotifyAskRules.EVENT_AT = 60 -- seconds of this session (1:00)
+
+NotifyAskRules.BUBBLE_EVENT = table.freeze({
+	id = "notify",
+	title = "Want a heads up?",
+	line = "A ding when the next event starts.",
+	showMe = false,
+	button = "Sure!",
+	icon = "bell",
+}) :: BubbleRules.Bubble
+
+-- eventAsk: whether the ask is due `session` seconds into this session for a save that has `asked` before.
+function NotifyAskRules.dueEvent(session: number, asked: boolean): boolean
+	return not asked and session == session and session >= NotifyAskRules.EVENT_AT
+end
+
 -- The bubble for the switches: notifyAsk3's words and bell when it is on (the honest line with notifyAskTrue), else
 -- notifyAsk's.
 function NotifyAskRules.bubble(isOn: (flag: string) -> boolean): BubbleRules.Bubble
+	if isOn(NotifyAskRules.EVENT_FLAG) then
+		return NotifyAskRules.BUBBLE_EVENT
+	end
 	if not isOn(NotifyAskRules.FLAG3) then
 		return NotifyAskRules.BUBBLE
 	end
@@ -124,8 +151,13 @@ NotifyAskRules.REAL_FLAG = NotifyRules.REAL_FLAG
 function NotifyAskRules.offered(
 	due: boolean,
 	isOn: (flag: string) -> boolean,
-	ready: unknown
+	ready: unknown,
+	eventReady: unknown?
 ): boolean
+	-- eventAsk promises the event message, so it needs the event message ready, not the build one
+	if due and isOn(NotifyAskRules.EVENT_FLAG) then
+		return eventReady == true
+	end
 	if not due or not isOn(NotifyAskRules.REAL_FLAG) then
 		return due
 	end
