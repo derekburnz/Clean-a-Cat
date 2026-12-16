@@ -61,7 +61,7 @@ ExpeditionRules.LIST = table.freeze({
 		need = 4,
 		requires = nil,
 		coins = 150,
-		odds = { none = 70, supply = 30  },
+		odds = { none = 70, supply = 30 },
 	}),
 	define({
 		key = "medium",
@@ -71,7 +71,7 @@ ExpeditionRules.LIST = table.freeze({
 		need = 10,
 		requires = nil,
 		coins = 450,
-		odds = { none = 40, supply = 30, crate = 25, bow = 5  },
+		odds = { none = 40, supply = 30, crate = 25, bow = 5 },
 	}),
 	define({
 		key = "hard",
@@ -81,7 +81,7 @@ ExpeditionRules.LIST = table.freeze({
 		need = 20,
 		requires = "Rare",
 		coins = 1500,
-		odds = { supply = 25, crate = 40, bow = 15, goodCrate = 20  },
+		odds = { supply = 25, crate = 40, bow = 15, goodCrate = 20 },
 	}),
 	define({
 		key = "extreme",
@@ -91,7 +91,7 @@ ExpeditionRules.LIST = table.freeze({
 		need = 36,
 		requires = "Epic",
 		coins = 5000,
-		odds = { supply = 10, crate = 20, bow = 20, goodCrate = 50  },
+		odds = { supply = 10, crate = 20, bow = 20, goodCrate = 50 },
 	}),
 }) :: { Expedition }
 
@@ -417,7 +417,9 @@ function ExpeditionRules.pay(expedition: Expedition, success: boolean): number
 end
 
 -- The shown odds rows for `expedition`: { reward, words, percent } in roll order, zero rows left out.
-function ExpeditionRules.oddsRows(expedition: Expedition): { { reward: string, words: string, percent: number } }
+function ExpeditionRules.oddsRows(
+	expedition: Expedition
+): { { reward: string, words: string, percent: number } }
 	local rows = {}
 	for _, reward in ExpeditionRules.REWARD_ORDER do
 		local percent = expedition.odds[reward]

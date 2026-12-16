@@ -61,8 +61,7 @@ local function near(player: Player): boolean
 		return false
 	end
 	local spot = SpaLayout.spot(ExpansionRules.SPOT, player)
-	return ((root :: BasePart).Position - spot.Position).Magnitude
-		<= ExpeditionRules.SERVER_REACH
+	return ((root :: BasePart).Position - spot.Position).Magnitude <= ExpeditionRules.SERVER_REACH
 end
 
 local function send(player: Player)
@@ -191,11 +190,8 @@ local function onCollect(player: Player, rawSlot: unknown)
 	local reward, words = "none", if success then "no extra this time" else "Not this time"
 	if success then
 		state.wins[expedition.key] = (state.wins[expedition.key] or 0) + 1
-		reward, words = give(
-			player,
-			save,
-			ExpeditionRules.rollReward(expedition, random:NextNumber())
-		)
+		reward, words =
+			give(player, save, ExpeditionRules.rollReward(expedition, random:NextNumber()))
 	end
 	save.coins += coins
 	WalletService.show(player)

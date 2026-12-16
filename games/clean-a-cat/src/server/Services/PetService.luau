@@ -15,8 +15,8 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local ChristmasRules = require(Shared:WaitForChild("ChristmasRules"))
 local CollectionRules = require(Shared:WaitForChild("CollectionRules"))
 local CrateRules = require(Shared:WaitForChild("CrateRules"))
-local Guard = require(Shared:WaitForChild("Guard"))
 local ExpeditionRules = require(Shared:WaitForChild("ExpeditionRules"))
+local Guard = require(Shared:WaitForChild("Guard"))
 local HotelRules = require(Shared:WaitForChild("HotelRules"))
 local IndexMilestones = require(Shared:WaitForChild("IndexMilestones"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
@@ -289,9 +289,8 @@ end
 -- (switch hotelPets) The ids of the save's pets asleep in the Cat Hotel: away until checkout, so not placed or fused.
 local function petsAway(save: any): { [number]: boolean }
 	local hotel = save.hotel
-	local out = HotelRules.away(
-		HotelRules.cleanStays(if type(hotel) == "table" then hotel.stays else nil)
-	)
+	local out =
+		HotelRules.away(HotelRules.cleanStays(if type(hotel) == "table" then hotel.stays else nil))
 	-- (hotelExpeditions) a pet on an expedition is away too, until its crew checks in
 	for id in ExpeditionRules.away(ExpeditionRules.clean(save.expeditions)) do
 		out[id] = true

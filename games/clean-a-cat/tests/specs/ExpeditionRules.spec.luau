@@ -45,9 +45,9 @@ return function()
 			end
 			expect(ExpeditionRules.on(flags("hotelExpeditions"))).to.equal(false)
 			expect(ExpeditionRules.on(flags("hotelExpeditions", "catHotel"))).to.equal(false)
-			expect(
-				ExpeditionRules.on(flags("hotelExpeditions", "catHotel", "expansionDoor"))
-			).to.equal(true)
+			expect(ExpeditionRules.on(flags("hotelExpeditions", "catHotel", "expansionDoor"))).to.equal(
+				true
+			)
 		end)
 
 		it("keeps every odds list at 100 percent and the times and needs rising", function()
@@ -64,15 +64,21 @@ return function()
 			end
 		end)
 
-		it("makes four Legendary pets enough for Extreme and nothing needs more than 4 pets", function()
-			local extreme = ExpeditionRules.get("extreme") :: ExpeditionRules.Expedition
-			expect(4 * ExpeditionRules.POINTS.Legendary >= extreme.need).to.equal(true)
-		end)
+		it(
+			"makes four Legendary pets enough for Extreme and nothing needs more than 4 pets",
+			function()
+				local extreme = ExpeditionRules.get("extreme") :: ExpeditionRules.Expedition
+				expect(4 * ExpeditionRules.POINTS.Legendary >= extreme.need).to.equal(true)
+			end
+		)
 
 		it("works out chance from rarity points, capped at 100", function()
 			expect(ExpeditionRules.chance(easy, { pet(1, "Common") })).to.equal(25)
 			expect(
-				ExpeditionRules.chance(easy, { pet(1, "Common"), pet(2, "Uncommon"), pet(3, "Common") })
+				ExpeditionRules.chance(
+					easy,
+					{ pet(1, "Common"), pet(2, "Uncommon"), pet(3, "Common") }
+				)
 			).to.equal(100)
 			expect(ExpeditionRules.chance(easy, { pet(1, "Legendary") })).to.equal(100)
 		end)
@@ -110,8 +116,14 @@ return function()
 		end)
 
 		it("refuses a start with an equipped pet, a repeat, too many or no pets", function()
-			local pets =
-				{ pet(1, "Common"), pet(2, "Common", "player"), pet(3, "Common"), pet(4, "Common"), pet(5, "Common"), pet(6, "Common") }
+			local pets = {
+				pet(1, "Common"),
+				pet(2, "Common", "player"),
+				pet(3, "Common"),
+				pet(4, "Common"),
+				pet(5, "Common"),
+				pet(6, "Common"),
+			}
 			local ok = ExpeditionRules.canStart(empty, easy, { 1, 3 }, pets)
 			expect(ok).to.equal(true)
 			expect((ExpeditionRules.canStart(empty, easy, { 2 }, pets))).to.equal(false)
@@ -129,7 +141,9 @@ return function()
 					["2"] = { key = "easy", pets = { 8 }, startAt = 0, endsAt = 10 },
 				},
 			})
-			expect((ExpeditionRules.canStart(state, easy, { 1 }, { pet(1, "Common") }))).to.equal(false)
+			expect((ExpeditionRules.canStart(state, easy, { 1 }, { pet(1, "Common") }))).to.equal(
+				false
+			)
 			expect(ExpeditionRules.freeSlot(state)).to.equal(nil)
 			expect(ExpeditionRules.freeSlot(empty)).to.equal("1")
 		end)
@@ -138,7 +152,12 @@ return function()
 			local state = ExpeditionRules.clean({
 				wins = { easy = 2, bogus = 5, hard = -1 },
 				crews = {
-					["1"] = { key = "easy", pets = { 1, 1, 2, "x", 3, 4, 5 }, startAt = 1, endsAt = 2 },
+					["1"] = {
+						key = "easy",
+						pets = { 1, 1, 2, "x", 3, 4, 5 },
+						startAt = 1,
+						endsAt = 2,
+					},
 					["2"] = { key = "bogus", pets = { 9 }, startAt = 1, endsAt = 2 },
 					["3"] = { key = "easy", pets = { 10 }, startAt = 1, endsAt = 2 },
 				},
@@ -170,15 +189,18 @@ return function()
 			expect(ExpeditionRules.meetsRequirement(hard, hardCrew)).to.equal(true)
 		end)
 
-		it("fills the strongest crew when 100 percent is out of reach, and nothing without pets", function()
-			local spare = { pet(1, "Common"), pet(2, "Common"), pet(3, "Rare") }
-			local crew = ExpeditionRules.autoFill(spare, hard)
-			expect(#crew).to.equal(3)
-			expect(ExpeditionRules.chance(hard, crew)).to.equal(30)
-			expect(#ExpeditionRules.autoFill({}, easy)).to.equal(0)
-			-- Hard with no Rare in the spare pets: nothing can go
-			expect(#ExpeditionRules.autoFill({ pet(1, "Common") }, hard)).to.equal(0)
-		end)
+		it(
+			"fills the strongest crew when 100 percent is out of reach, and nothing without pets",
+			function()
+				local spare = { pet(1, "Common"), pet(2, "Common"), pet(3, "Rare") }
+				local crew = ExpeditionRules.autoFill(spare, hard)
+				expect(#crew).to.equal(3)
+				expect(ExpeditionRules.chance(hard, crew)).to.equal(30)
+				expect(#ExpeditionRules.autoFill({}, easy)).to.equal(0)
+				-- Hard with no Rare in the spare pets: nothing can go
+				expect(#ExpeditionRules.autoFill({ pet(1, "Common") }, hard)).to.equal(0)
+			end
+		)
 
 		it("rolls the reward from the shown odds and success from the chance", function()
 			expect(ExpeditionRules.rollReward(easy, 0)).to.equal("none")

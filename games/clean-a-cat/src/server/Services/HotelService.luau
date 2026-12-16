@@ -433,7 +433,8 @@ local function settle(player: Player): boolean
 	if
 		guests[player] == nil
 		and not ExpeditionRules.on(LiveFlags.isOn)
-		and HotelRules.freeRoom(stays, HotelRules.rooms(save.stations)) then
+		and HotelRules.freeRoom(stays, HotelRules.rooms(save.stations))
+	then
 		guests[player] = HotelRules.rollGuest(function()
 			return random:NextNumber()
 		end, player:GetAttribute(CatRules.TIER_ATTRIBUTE) :: number?)
