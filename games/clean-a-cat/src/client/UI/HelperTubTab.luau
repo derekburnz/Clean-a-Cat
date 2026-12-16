@@ -18,6 +18,7 @@ local BuildViewRules = require(Shared:WaitForChild("BuildViewRules"))
 local HelperTabRules = require(Shared:WaitForChild("HelperTabRules"))
 local LockWordsRules = require(Shared:WaitForChild("LockWordsRules"))
 
+local DeviceWords = require(script.Parent:WaitForChild("DeviceWords"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
 local LockLook = require(script.Parent:WaitForChild("LockLook"))
@@ -318,7 +319,7 @@ local function drawBar(
 		over,
 		s.text,
 		if button.state == "ready"
-			then BuildViewRules.READY_SAY
+			then DeviceWords.say(BuildViewRules.READY_SAY) -- (deviceWords)
 			else BuildViewRules.time(button.left or 0)
 	)
 	left.LayoutOrder = 2
