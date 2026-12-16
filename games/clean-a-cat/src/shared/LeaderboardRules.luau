@@ -153,7 +153,7 @@ function LeaderboardRules.boardIn(row: Instance?, ranks: string): Model?
 	end
 	for _, entry in row:GetChildren() do
 		if entry:IsA("Model") and entry:GetAttribute(LeaderboardRules.RANKS_ATTRIBUTE) == ranks then
-			return entry
+			return entry :: Model
 		end
 	end
 	return nil
