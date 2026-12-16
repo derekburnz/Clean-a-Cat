@@ -229,5 +229,64 @@ return function()
 			end
 			expect(RarityMarkRules.mode(RarityMarkRules.room(six), "full")).to.equal("none")
 		end)
+
+		describe("shown all over the spa and sized by distance (tagAlways, issue 3286)", function()
+			it("is its own switch", function()
+				expect(RarityMarkRules.always(function(flag: string)
+					return flag == RarityMarkRules.ALWAYS_FLAG
+				end)).to.equal(true)
+				expect(RarityMarkRules.always(function()
+					return false
+				end)).to.equal(false)
+				expect(RarityMarkRules.SPA_FAR > 32).to.equal(true)
+			end)
+
+			it("is a bit smaller up close and smaller still further off, never under the floor", function()
+				local near = RarityMarkRules.NEAR_SCALE
+				expect(near < 1).to.equal(true)
+				expect(RarityMarkRules.scaleAt(0)).to.equal(near)
+				expect(RarityMarkRules.scaleAt(RarityMarkRules.NEAR_STUDS)).to.equal(near)
+				expect(RarityMarkRules.scaleAt(nil)).to.equal(near)
+				expect(RarityMarkRules.scaleAt(0 / 0)).to.equal(near)
+				local last = near
+				for distance = 1, 200 do
+					local scale = RarityMarkRules.scaleAt(distance)
+					expect(scale <= last).to.equal(true)
+					expect(scale >= RarityMarkRules.MIN_SCALE - 1e-9).to.equal(true)
+					last = scale
+				end
+				expect(RarityMarkRules.scaleAt(2 * RarityMarkRules.NEAR_STUDS)).to.be.near(near / 2, 0.03)
+				expect(RarityMarkRules.scaleAt(RarityMarkRules.SPA_FAR)).to.be.near(
+					RarityMarkRules.MIN_SCALE,
+					1e-9
+				)
+			end)
+
+			it("never drops to nothing, and judges the room for the smaller tag", function()
+				expect(RarityMarkRules.mode(0, "full", true, true, 0.5)).to.equal("gem")
+				expect(RarityMarkRules.mode(0, "none", false, true, 1)).to.equal("gem")
+				local full = RarityMarkRules.RING_ROOM_FULL
+				expect(RarityMarkRules.mode(full * 0.5, "full", true, true, 0.5)).to.equal("full")
+				expect(RarityMarkRules.mode(full * 0.5, "full", true, false, 0.5)).to.equal("gem")
+				expect(RarityMarkRules.mode(full * 0.5 - 1, "full", true, true, 0.5)).to.equal("gem")
+				expect(RarityMarkRules.mode(nil, "gem", true, true, 0.5)).to.equal("full")
+			end)
+
+			it("rests a smaller tag in the same place over the heart bar", function()
+				for _, slim in { true, false } do
+					for _, ring in { true, false } do
+						local studs, lift = RarityMarkRules.offset(2, slim, ring)
+						local studsHalf, liftHalf = RarityMarkRules.offset(2, slim, ring, 0.5)
+						local height = RarityMarkRules.size(ring).Y
+						expect(studsHalf).to.equal(studs)
+						-- the bottom edge is (lift - 0.5) heights over the anchor: the same px at either size
+						expect((liftHalf - 0.5) * height * 0.5).to.be.near((lift - 0.5) * height, 1e-6)
+						local over = RarityMarkRules.over(2, slim, "full", ring)
+						local overHalf = RarityMarkRules.over(2, slim, "full", ring, 0.5)
+						expect(over.Y - overHalf.Y).to.be.near(height * 0.5, 1e-6)
+					end
+				end
+			end)
+		end)
 	end)
 end
