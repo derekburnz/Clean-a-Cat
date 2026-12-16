@@ -1,0 +1,1 @@
+- Take a cat as it sits (takeOnSit, issue 3217): `shared/CounterRules.luau` (`takeable`, `takeAt`, `TAKE_EARLY`), `server/Services/FigureService.luau` (`counterSettled`'s `early`), `server/Services/SpaService.luau` (`onTakeCat`), `client/Controllers/CarryController.luau` (`askTake`, `syncCounter`, `pickReady`), spec `tests/specs/TakeOnSit.spec.luau`.

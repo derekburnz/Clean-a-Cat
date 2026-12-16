@@ -1497,7 +1497,7 @@ end
 -- (switch counterCrate) Whether the cat at shown counter place `place` of `player`'s line sits on the counter yet, so
 -- it can be taken. True with no such cat drawn (counterCrate off, or the figures not drawn): SpaService's own checks
 -- decide then.
-function FigureService.counterSettled(player: Player, place: number): boolean
+function FigureService.counterSettled(player: Player, place: number, early: boolean?): boolean
 	local _, folder = folderOf(player)
 	if folder == nil then
 		return true
@@ -1507,9 +1507,11 @@ function FigureService.counterSettled(player: Player, place: number): boolean
 			item.Name == CounterRules.CAT_NAME
 			and item:GetAttribute(CounterRules.PLACE_ATTRIBUTE) == place
 		then
-			return CounterRules.settled(
+			-- `early` (switch takeOnSit, issue 3217): the player's own take, once the cat sits
+			return CounterRules.takeable(
 				item:GetAttribute(CounterRules.READY_ATTRIBUTE),
-				Workspace:GetServerTimeNow()
+				Workspace:GetServerTimeNow(),
+				early
 			)
 		end
 	end
