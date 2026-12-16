@@ -70,7 +70,7 @@ export type ComeBack = { leftAt: number, residents: number, day: number }
 -- string_name event_next). "" until it is made, so Suds's event ask (NotifyAskRules.EVENT_FLAG) is never offered:
 -- it must not promise a message nothing can send. NotifyService sets EVENT_READY_ATTRIBUTE once at start.
 NotifyRules.EVENT_MESSAGE_IDS = table.freeze({
-	[10778775478] = "", -- Clean-a-Cat-Dev
+	[10778775478] = "a9b975ce-176c-cd44-aabb-eb7688c68c8d", -- Clean-a-Cat-Dev: event_next, made 2026-12-16
 	[10778773655] = "", -- Clean a Cat
 }) :: { [number]: string }
 NotifyRules.EVENT_READY_ATTRIBUTE = "NotifyEventReady"
