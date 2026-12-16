@@ -17,7 +17,7 @@ local Kit = require(script.Parent:WaitForChild("Kit"))
 
 local PadKey = {}
 
-PadKey.INK = Color3.fromRGB(40, 30, 50) -- the dark disc of Suds's bubble letters (bubblePad)
+PadKey.INK = Color3.fromHex("2E2A33") -- the dark disc of Suds's bubble letters (bubblePad), as a controller's own buttons
 PadKey.WIDE = 1.5 -- a two letter pill's width, in heights
 
 local function family(): PadKeyRules.Family
@@ -49,7 +49,8 @@ function PadKey.new(key: Enum.KeyCode, size: number, name: string?): Frame
 	disc.Text = letter
 	disc.TextColor3 = Kit.WHITE
 	-- the letter keeps its size at every player text size, as the bubble's letters do (issue 3045)
-	disc.TextSize = Kit.keepText(math.max(9, math.floor(size * (if wide then 0.42 else 0.6))))
+	-- never under 13 design px: a window on a small phone draws at 0.75, and the gate wants 9 real px
+	disc.TextSize = Kit.keepText(math.max(13, math.floor(size * (if wide then 0.5 else 0.6))))
 	disc.Active = false
 	Kit.corner(disc, UDim.new(0.5, 0))
 	local edge = Kit.stroke(disc, 2)

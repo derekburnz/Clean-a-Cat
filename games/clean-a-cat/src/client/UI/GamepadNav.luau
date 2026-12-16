@@ -24,6 +24,7 @@ local GamepadNavViewRules = require(Shared:WaitForChild("GamepadNavViewRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 
 local Comfort = require(script.Parent:WaitForChild("Comfort"))
+local WindowTabs = require(script.Parent:WaitForChild("WindowTabs"))
 
 local GamepadNav = {}
 
@@ -38,6 +39,10 @@ GamepadNav.TAB = "WindowTab"
 GamepadNav.SAFE_FLAG = "gamepadSafeBuy"
 GamepadNav.PAID = "RobuxBuy"
 GamepadNav.ACTION = "CleanACat_GamepadBack"
+-- (switch padWindow, issue 3263) while a window is open the two bumpers step through its tabs (WindowTabs.step);
+-- a window with no tabs passes the press on
+GamepadNav.TABS_FLAG = "padWindow"
+GamepadNav.TABS_ACTION = "CleanACat_GamepadTabs"
 GamepadNav.RING = Color3.fromRGB(255, 196, 46) -- Kit.GOLD's warm yellow
 GamepadNav.RING_PX = 4
 -- ContextActionService.High is 2000: B closes the window ahead of anything bound at the default priority
@@ -160,7 +165,41 @@ function GamepadNav.start(windows: { [string]: Frame }, close: (name: string) ->
 		return Enum.ContextActionResult.Sink
 	end
 
+	local function tabs(
+		_action: string,
+		state: Enum.UserInputState,
+		input: InputObject
+	): Enum.ContextActionResult
+		if state ~= Enum.UserInputState.Begin or openName == nil or not on() then
+			return Enum.ContextActionResult.Pass
+		end
+		local stepped = WindowTabs.step(if input.KeyCode == Enum.KeyCode.ButtonL1 then -1 else 1)
+		return if stepped then Enum.ContextActionResult.Sink else Enum.ContextActionResult.Pass
+	end
+
+	local tabsBound = false
+	local function bindTabs(want: boolean)
+		want = want and LiveFlags.isOn(GamepadNav.TABS_FLAG)
+		if want == tabsBound then
+			return
+		end
+		tabsBound = want
+		if want then
+			ContextActionService:BindActionAtPriority(
+				GamepadNav.TABS_ACTION,
+				tabs,
+				false,
+				GamepadNav.PRIORITY,
+				Enum.KeyCode.ButtonL1,
+				Enum.KeyCode.ButtonR1
+			)
+		else
+			ContextActionService:UnbindAction(GamepadNav.TABS_ACTION)
+		end
+	end
+
 	local function bind(want: boolean)
+		bindTabs(want)
 		if want == bound then
 			return
 		end
@@ -252,6 +291,8 @@ function GamepadNav.start(windows: { [string]: Frame }, close: (name: string) ->
 		end
 	end
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. GamepadNav.FLAG)
+		:Connect(refresh)
+	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. GamepadNav.TABS_FLAG)
 		:Connect(refresh)
 	Comfort.onInputChanged(function()
 		local name = openName

@@ -1,0 +1,1 @@
+- Controller buttons on windows (padWindow, issue 3263): the B picture on the X `client/UI/Window.luau` (`padBack`), the bumpers' pictures and `WindowTabs.step` in `client/UI/WindowTabs.luau`, the bumpers' binding in `client/UI/GamepadNav.luau` (`TABS_ACTION`); pictures `client/UI/PadKey.luau`; gate scene `tools/cloudcheck/uigate-scenes/PadWindow.luau`.

@@ -267,7 +267,7 @@ function PadCursor.tick(dt: number, want: boolean, home: Vector2?)
 		for _, name in ROWS do
 			local found = p.layer.Parent and p.layer.Parent:FindFirstChild(name, true)
 			if found and found:IsA("GuiObject") then
-				table.insert(rows, found)
+				table.insert(rows, found :: GuiObject)
 			end
 		end
 	else
