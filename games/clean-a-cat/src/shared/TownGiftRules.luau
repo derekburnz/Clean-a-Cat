@@ -279,9 +279,12 @@ function TownGiftRules.firstTenths(): { [string]: number }
 		used += whole
 		table.insert(order, { id = entry.id, rest = exact - whole })
 	end
-	table.sort(order, function(a, b)
-		return a.rest > b.rest
-	end)
+	table.sort(
+		order,
+		function(a: { id: string, rest: number }, b: { id: string, rest: number }): boolean
+			return a.rest > b.rest
+		end
+	)
 	for index = 1, math.min(1000 - used, #order) do
 		tenths[order[index].id] += 1
 	end
