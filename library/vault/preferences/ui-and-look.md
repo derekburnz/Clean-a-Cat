@@ -20,4 +20,5 @@ areas: [ui, vfx, animation]
 - **Text:** no letter holes in outlined words. (2026-12-06) Check: [letter-holes-and-contrast](../recurring/letter-holes-and-contrast.md)
 - **Look rule:** every UI or look issue names its look skills (`ui-review`, `roblox-gui`, `roblox-ui-genre-studs`, the Blender package for icons and portraits) and the thread uses them. (2026-12-09)
 - **Copy what worked in Catch a Cat Cafe** (his own game): designs, UI, text outline, leaderboards. (2026-12-08)
+- **Give up button:** a small Give up button in the bottom left of the screen while washing, for a player who wants to stop or is stuck; it sends the cat back to its owner in the waiting area. (2026-12-16, issue 3363, switch giveUp)
 - Full HUD calls: project memory `hud-layout`.
