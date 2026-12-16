@@ -1482,6 +1482,10 @@ def plot_inside_rbx_extras():
 # ginger cat asleep on it. All of it walk-through; nothing stands where the waiting sign, the pots or the flower box do.
 CLOSED_NAMES = {"": "CleanACat_Prop_ClosedSpa", "big": "CleanACat_Prop_ClosedSpaBig",
                 "inside": "CleanACat_Prop_ClosedSpaInside"}
+# The entrance's pieces (the half shutter, the mat and the cat) are the child Model `Step` since issue 3317: with the
+# switch emptyDoors the game leaves it out and stands shut glass doors with an Empty sign there (glass_doors.py), so
+# every empty spa no longer shows the same cat on the same mat. The curtains and the counter's shutter stay.
+CLOSED_STEP = "_Step"
 SHUTTER_DOWN = 3.5                  # how far the entrance's shutter hangs below the door's top
 
 
@@ -1512,10 +1516,11 @@ def _shutter(b, a, c, z0, z1, y, box=True):
     b.box_base(((a + c) / 2, y, FLOOR + z1 - 0.12), (c - a + 0.06, 0.2, 0.14), "caramel_wood", bevel=False)    # its bar
 
 
-def _closed(b):
+def _closed(b, step):
+    """`b` takes the windows' pieces and `step` the entrance's: the half shutter, the mat and the cat (issue 3317)."""
     e0, e1 = ENTRANCE
     yw = ROOM_Y[0] - WALL_T / 2                         # inside the wall's thickness, between the door's jambs
-    _shutter(b, e0 + 0.01, e1 - 0.01, DOOR_H + 0.3, DOOR_H - SHUTTER_DOWN, yw)
+    _shutter(step, e0 + 0.01, e1 - 0.01, DOOR_H + 0.3, DOOR_H - SHUTTER_DOWN, yw)
     if COUNTER and not LOBBY:                           # the big plot: the counter window shut over its top
         a, c = WINDOW
         _shutter(b, a + 0.01, c - 0.01, WINDOW_TOP + 0.3, BIG_SEAT + COUNTER_T + 0.02, yw)
@@ -1525,25 +1530,26 @@ def _closed(b):
         _curtains(b, DISPLAY[0], DISPLAY[1], DISPLAY_SEAT, DISPLAY_TOP)
     # the mat at the door on the apron, and the cat asleep on it, curled, head on its paws, facing the street
     cx, my = (e0 + e1) / 2, ROOM_Y[0] - WALL_T - 1.4
-    b.box_base((cx, my, FLOOR - 0.02), (4.6, 2.2, 0.08), "spa_bubblegum", bevel=False)
-    b.box_base((cx, my, FLOOR + 0.05), (4.0, 1.7, 0.02), "spa_cream", bevel=False)
+    step.box_base((cx, my, FLOOR - 0.02), (4.6, 2.2, 0.08), "spa_bubblegum", bevel=False)
+    step.box_base((cx, my, FLOOR + 0.05), (4.0, 1.7, 0.02), "spa_cream", bevel=False)
     kx, ky, kz = cx - 1.0, my + 0.1, FLOOR + 0.07
     fur = "fur_marmalade"
-    b.box_base((kx, ky, kz), (1.4, 0.95, 0.62), fur, bevel=False)                       # the body, a loaf
-    b.box_base((kx - 0.55, ky - 0.3, kz + 0.01), (0.62, 0.6, 0.58), fur, bevel=False)          # the head, low
+    step.box_base((kx, ky, kz), (1.4, 0.95, 0.62), fur, bevel=False)                       # the body, a loaf
+    step.box_base((kx - 0.55, ky - 0.3, kz + 0.01), (0.62, 0.6, 0.58), fur, bevel=False)          # the head, low
     for sx in (-0.18, 0.18):
-        b.pyramid((kx - 0.55 + sx, ky - 0.3, kz + 0.58), 0.24, 0.24, fur)
-        b.box((kx - 0.55 + sx, ky - 0.615, kz + 0.33), (0.16, 0.04, 0.04), "fur_ink", bevel=False)   # shut eyes
-    b.box_base((kx - 0.2, ky - 0.6, kz + 0.005), (0.62, 0.3, 0.22), "spa_cream", bevel=False)  # front paws under the chin
-    b.box_base((kx + 0.15, ky + 0.62, kz + 0.015), (1.5, 0.32, 0.24), fur, bevel=False)          # the tail round the back
-    b.box_base((kx - 0.75, ky + 0.55, kz + 0.02), (0.42, 0.42, 0.26), "spa_cream", bevel=False)  # its white tip
+        step.pyramid((kx - 0.55 + sx, ky - 0.3, kz + 0.58), 0.24, 0.24, fur)
+        step.box((kx - 0.55 + sx, ky - 0.615, kz + 0.33), (0.16, 0.04, 0.04), "fur_ink", bevel=False)   # shut eyes
+    step.box_base((kx - 0.2, ky - 0.6, kz + 0.005), (0.62, 0.3, 0.22), "spa_cream", bevel=False)  # front paws under the chin
+    step.box_base((kx + 0.15, ky + 0.62, kz + 0.015), (1.5, 0.32, 0.24), fur, bevel=False)          # the tail round the back
+    step.box_base((kx - 0.75, ky + 0.55, kz + 0.02), (0.42, 0.42, 0.26), "spa_cream", bevel=False)  # its white tip
 
 
 def build_closed(mat, which=""):
     with {"": _NoLayout, "big": big_layout, "inside": inside_layout}[which]():
-        b = Builder()
-        _closed(b)
-        return [_tris(b.finalize(CLOSED_NAMES[which], mat, bevel=0))]
+        b, step = Builder(), Builder()
+        _closed(b, step)
+        return [_tris(b.finalize(CLOSED_NAMES[which], mat, bevel=0)),
+                _tris(step.finalize(CLOSED_NAMES[which] + CLOSED_STEP, mat, bevel=0))]
 
 
 class _NoLayout:
