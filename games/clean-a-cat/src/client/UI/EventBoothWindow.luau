@@ -36,6 +36,8 @@ local ChristmasRules = require(Shared:WaitForChild("ChristmasRules"))
 local BuyGuard = require(script.Parent:WaitForChild("BuyGuard"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
+local ShortLook = require(script.Parent:WaitForChild("ShortLook"))
+local SureButton = require(script.Parent:WaitForChild("SureButton"))
 local Window = require(script.Parent:WaitForChild("Window"))
 
 local EventBoothWindow = {}
@@ -192,6 +194,37 @@ local function picButton(
 	return b
 end
 
+-- (shortRed, issue 3372) The face of a price the player cannot afford yet: this window's grey, or the clear red.
+local function shortTop(): Color3
+	return (ShortLook.face(GREY_TOP, GREY_BOTTOM))
+end
+local function shortBottom(): Color3
+	return (select(2, ShortLook.face(GREY_TOP, GREY_BOTTOM)))
+end
+
+-- The button a price turns into after its first tap. Switch sureClean (issue 3283): a white tick badge and one
+-- short word in place of the green tick picture on the green button (UI/SureButton).
+local function sureButton(
+	kind: "buy" | "roll",
+	s: Sizes,
+	parent: Instance,
+	room: number?
+): TextButton
+	local b = picButton(
+		"Sure",
+		BellViewRules.OWNED_ICON,
+		SureButton.word(kind),
+		s,
+		parent,
+		GREEN_TOP,
+		GREEN_BOTTOM
+	)
+	if SureButton.isOn() then
+		SureButton.dress(b, room)
+	end
+	return b
+end
+
 local function card(name: string, parent: Instance, fill: Color3, order: number): Frame
 	local f = box(name, parent)
 	f.LayoutOrder = order
@@ -265,7 +298,7 @@ local function tile(
 	local sure = armed == r.id and os.clock() - armedAt < ARM_SECONDS
 	local b: TextButton
 	if sure then
-		b = picButton("Sure", BellViewRules.OWNED_ICON, "", s, t, GREEN_TOP, GREEN_BOTTOM)
+		b = sureButton("buy", s, t, s.tile.X)
 		b:SetAttribute("Says", `Buy {r.say} for {r.priceText} bells`)
 	else
 		b = picButton(
@@ -274,8 +307,8 @@ local function tile(
 			r.priceText,
 			s,
 			t,
-			if r.afford then GOLD_TOP else GREY_TOP,
-			if r.afford then GOLD_BOTTOM else GREY_BOTTOM
+			if r.afford then GOLD_TOP else shortTop(),
+			if r.afford then GOLD_BOTTOM else shortBottom()
 		)
 		b:SetAttribute("Says", `{r.priceText} bells`)
 	end
@@ -448,7 +481,7 @@ local function snowRow(r: BellViewRules.SnowRow, s: Sizes, parent: Instance, ord
 	local sure = armed == SNOW_ID and os.clock() - armedAt < ARM_SECONDS
 	local b: TextButton
 	if sure then
-		b = picButton("Sure", BellViewRules.OWNED_ICON, "", s, f, GREEN_TOP, GREEN_BOTTOM)
+		b = sureButton("buy", s, f)
 		b:SetAttribute("Says", `Buy a Snow Crate for {r.priceText} bells`)
 	else
 		b = picButton(
@@ -457,8 +490,8 @@ local function snowRow(r: BellViewRules.SnowRow, s: Sizes, parent: Instance, ord
 			r.priceText,
 			s,
 			f,
-			if r.afford then GOLD_TOP else GREY_TOP,
-			if r.afford then GOLD_BOTTOM else GREY_BOTTOM
+			if r.afford then GOLD_TOP else shortTop(),
+			if r.afford then GOLD_BOTTOM else shortBottom()
 		)
 		b:SetAttribute("Says", `{r.priceText} bells`)
 	end
@@ -564,6 +597,9 @@ function EventBoothWindow.refresh()
 		-- scrolling list's top and left edges, which clip it
 		local edge = Instance.new("UIPadding")
 		edge.PaddingTop, edge.PaddingLeft = UDim.new(0, 4), UDim.new(0, 4)
+		-- (issue 3253) and at the bottom: once the list has grown to hold every row (windowBig), its last row, the
+		-- Snow Globe button or the last tiles, ends at the list's bottom edge
+		edge.PaddingBottom = UDim.new(0, SNOW_EDGE)
 		edge.Parent = inside
 		snowRow(snow, s, inside, 3)
 	end
@@ -571,7 +607,10 @@ function EventBoothWindow.refresh()
 		-- (eventGacha, issue 2194) the items come from the snow globe rolls: one big button opens them
 		local globe = picButton("SnowGlobe", "GachaGlobe", "", s, inside, GOLD_TOP, GOLD_BOTTOM)
 		globe.LayoutOrder = 4
-		globe.Size = UDim2.fromOffset(s.pic + 24, s.pic + 24)
+		-- (issue 3253) a little smaller on a short screen, so the crate row, the button and their outlines all fit
+		-- the list with nothing left to scroll (667 x 375 was 3 design px short)
+		local globeSize = s.pic + (if short then 16 else 24)
+		globe.Size = UDim2.fromOffset(globeSize, globeSize)
 		globe:SetAttribute("Says", "Snow globe rolls")
 		globe.Activated:Connect(function()
 			fire(globeListeners)

@@ -1,0 +1,1 @@
+- `padMenu` (issue 3264): on a gamepad a guide under the quick menu shows the select button's picture and "Menu"; the button puts the gold ring on Shop (never a Robux offer), a second press lets go. Mouse and touch unchanged. Client only. Best with `gamepadNav`. Live once Derek has opened the Shop with a controller alone on dev (Studio's Controller Emulator counts).

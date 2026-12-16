@@ -5,4 +5,6 @@ return {
 	name = "Faster next cat",
 	date = "2026-12-15",
 	flag = "loopQuick",
+	line = "The next cat now reaches the tub sooner.",
+	small = true,
 }

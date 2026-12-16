@@ -1,0 +1,1 @@
+- `tagAlways` (issue 3286): needs `rarityMark` (with `counterCards`, `counterLine`, `heartBar`). The face bubble over each waiting cat shows all over the spa, smaller with distance and a bit smaller up close. May go live once Derek has seen it on dev: from the counter and from the far end of the spa on a phone, with four or more cats waiting.

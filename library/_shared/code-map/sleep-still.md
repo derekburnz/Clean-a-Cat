@@ -1,0 +1,1 @@
+- Sleep Z's only on a still, seen cat (sleepStill, issue 3279): rules in `client/Effects/SleepZ.luau` (`moving`, `hidden`, `calm`); `client/Effects/CatMotion.luau` (`zStill`, `wantZzz`, the Z loop in `step`); spec `tests/specs/SleepZ.spec.luau`.

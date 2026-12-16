@@ -1,0 +1,1 @@
+- Goal list pace (issue 3368 goalPace, 3369 dirtyGoal, 3370 goalLevelWord): `shared/GuideRules.luau` (PACE_SWAPS, moreGoal, stepAt, stepNow), `shared/GuideViewRules.luau`, `server/Services/SpaService.luau` (goalWantsMud in newOrder), `client/Controllers/GuideController.luau`.

@@ -61,6 +61,14 @@ if [ "$MERGE" = 1 ]; then
 	fi
 fi
 
+# The vault checks a script can catch (issue 3257): scratch files, vendored changes, files cut off mid line, a switch
+# with no go-live line, a key added to the closed lists, a new UI file with no gate scene. Cheap (it reads only the
+# changed files), so it runs first and on documents too. Each miss names its fix.
+if git rev-parse -q --verify origin/main >/dev/null; then
+	echo "== vault checks"
+	bash "$GAME/tools/vault-checks.sh"
+fi
+
 # Python: pick the interpreter by running it, not by `command -v` (issue 2693). On Windows `python3` is often the
 # Microsoft Store alias, which is on PATH but prints a hint and exits non-zero; the launcher `py -3` or `python` works.
 # Sets PY to the command words that ran, or leaves it empty when none runs.
@@ -185,6 +193,7 @@ bash "$GAME/tools/check-parts-test.sh"
 bash "$GAME/tools/check-sizes-test.sh"
 bash "$GAME/tools/event-names-check.sh"
 bash "$GAME/tools/automerge-test.sh"
+bash "$GAME/tools/vault-checks.sh" --selftest
 node uigate-switch-test.mjs
 echo "== strict types"
 node analyze.mjs --tests

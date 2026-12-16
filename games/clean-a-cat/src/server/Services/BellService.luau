@@ -19,6 +19,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local BellIntroRules = require(Shared:WaitForChild("BellIntroRules"))
 local ChristmasRules = require(Shared:WaitForChild("ChristmasRules"))
 local CrateRules = require(Shared:WaitForChild("CrateRules"))
 local EventGachaRules = require(Shared:WaitForChild("EventGachaRules"))
@@ -88,6 +89,7 @@ local function show(player: Player)
 		player:SetAttribute(ChristmasRules.GIFT_ATTRIBUTE, nil)
 		player:SetAttribute(ChristmasRules.PRESENT_ATTRIBUTE, nil)
 		player:SetAttribute(ChristmasRules.SNOW_ATTRIBUTE, nil)
+		player:SetAttribute(BellIntroRules.ATTRIBUTE, nil)
 		return
 	end
 	local day = dayOf(save)
@@ -102,6 +104,32 @@ local function show(player: Player)
 	player:SetAttribute(ChristmasRules.EARNED_ATTRIBUTE, day.earned)
 	player:SetAttribute(ChristmasRules.GIFT_ATTRIBUTE, not day.gift)
 	player:SetAttribute(ChristmasRules.PRESENT_ATTRIBUTE, ChristmasRules.presentsWaiting(day) > 0)
+	-- (bellIntro, issue 3393) the Event Booth intro is owed until the client says it began
+	player:SetAttribute(
+		BellIntroRules.ATTRIBUTE,
+		if BellIntroRules.owed(
+				LiveFlags.isOn(BellIntroRules.FLAG),
+				true,
+				save.suds,
+				bellsOf(save),
+				save.bellsIntro
+			)
+			then true
+			else nil
+	)
+end
+
+-- (bellIntro) the client began the intro: the save keeps that, once. Only while the server owes it.
+local function onIntroSeen(player: Player, ...: unknown)
+	if select("#", ...) > 0 or not running() then
+		return
+	end
+	local save = DataService.get(player)
+	if save == nil or player:GetAttribute(BellIntroRules.ATTRIBUTE) ~= true then
+		return
+	end
+	save.bellsIntro = true
+	show(player)
 end
 
 local function add(player: Player, save: any, amount: number, sku: string)
@@ -362,6 +390,7 @@ function BellService.Start()
 	NetService.on("ClaimBellGift", { perSecond = 1, burst = 2 }, onGift)
 	NetService.on("BuyBellItem", { perSecond = 1, burst = 3 }, onBuy)
 	NetService.on("ClaimBellPresent", { perSecond = 1, burst = 2 }, onPresent)
+	NetService.on(BellIntroRules.REMOTE, { perSecond = 1, burst = 2 }, onIntroSeen)
 	NetService.on(ChristmasRules.SNOW_REMOTE, { perSecond = 1, burst = 2 }, onBuySnow)
 	DataService.onLoaded:Connect(onLoaded)
 	-- SpaService.washed fires only for a cat washed by hand, so helpers' washes pay no bells

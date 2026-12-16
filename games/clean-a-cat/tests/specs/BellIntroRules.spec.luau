@@ -1,0 +1,33 @@
+--!strict
+return function()
+	local Rules = require(game:GetService("ReplicatedStorage").Shared.BellIntroRules)
+
+	describe("BellIntroRules", function()
+		it("owes the intro once the opening is done and bells are held", function()
+			expect(Rules.owed(true, true, 2, 5, nil)).to.equal(true)
+			expect(Rules.owed(false, true, 2, 5, nil)).to.equal(false)
+			expect(Rules.owed(true, false, 2, 5, nil)).to.equal(false)
+			expect(Rules.owed(true, true, 1, 5, nil)).to.equal(false)
+			expect(Rules.owed(true, true, 2, 0, nil)).to.equal(false)
+			expect(Rules.owed(true, true, 2, 5, true)).to.equal(false)
+			expect(Rules.owed(true, true, "x", 5, nil)).to.equal(false)
+		end)
+
+		it("starts only when calm", function()
+			expect(Rules.calm(true, false, false, false, false)).to.equal(true)
+			expect(Rules.calm(true, true, false, false, false)).to.equal(false)
+			expect(Rules.calm(true, false, true, false, false)).to.equal(false)
+			expect(Rules.calm(true, false, false, true, false)).to.equal(false)
+			expect(Rules.calm(true, false, false, false, true)).to.equal(false)
+			expect(Rules.calm(nil, false, false, false, false)).to.equal(false)
+		end)
+
+		it("fills the Skip bar over the scene", function()
+			expect(Rules.fill(-1)).to.equal(0)
+			expect(Rules.fill(Rules.SECONDS / 2)).to.equal(0.5)
+			expect(Rules.fill(99)).to.equal(1)
+			expect(Rules.over(Rules.SECONDS)).to.equal(true)
+			expect(Rules.over(1)).to.equal(false)
+		end)
+	end)
+end

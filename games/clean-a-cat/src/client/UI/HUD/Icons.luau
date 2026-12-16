@@ -964,14 +964,83 @@ local function drawPlus(parent: GuiObject, fade: number): GuiObject
 	return label
 end
 
+local function passTicketOn(): boolean
+	local LiveFlags = require(
+		game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("LiveFlags")
+	)
+	return LiveFlags.isOn("passBanner")
+end
+
+-- (inviteTop, issue 3290; Derek 2026-12-16: "a simple 2 person outline like most roblox games use") the invite
+-- button's picture: two people side by side as plain white outlines, a round head over round shoulders each, the
+-- second one smaller. Drawn in code (no upload, so no image gate) from round frames with a UIStroke and nothing
+-- clipped, so Roblox draws it as the gate does. All in shares of the square box, so it draws at any size; the
+-- line's width follows the box (2 px at 30).
+local PEOPLE_MARK = "Invite"
+local PEOPLE = table.freeze({
+	line = 1 / 15, -- the outline's width, of the box's side
+	-- each person: the head's centre and width, then the shoulders' left, top, width and height
+	first = { 0.31, 0.29, 0.26, 0.08, 0.57, 0.46, 0.28 },
+	second = { 0.79, 0.40, 0.19, 0.65, 0.63, 0.28, 0.22 },
+})
+local function drawPeople(parent: GuiObject, fade: number): GuiObject
+	local box = Instance.new("Frame")
+	box.Name = "Icon"
+	box.BackgroundTransparency = 1
+	box.Size = UDim2.fromScale(1, 1)
+	local edges: { UIStroke } = {}
+	local function outline(name: string, position: UDim2, size: UDim2)
+		local shape = Instance.new("Frame")
+		shape.Name = name
+		shape.BackgroundTransparency = 1
+		shape.Position = position
+		shape.Size = size
+		local corner = Instance.new("UICorner")
+		corner.CornerRadius = UDim.new(0.5, 0)
+		corner.Parent = shape
+		local edge = Instance.new("UIStroke")
+		edge.Color = Color3.new(1, 1, 1)
+		edge.Thickness = 2
+		edge.Transparency = fade
+		edge.Parent = shape
+		table.insert(edges, edge)
+		shape.Parent = box
+	end
+	for index, at: { number } in { PEOPLE.first, PEOPLE.second } do
+		outline(
+			`Head{index}`,
+			UDim2.fromScale(at[1] - at[3] / 2, at[2] - at[3] / 2),
+			UDim2.fromScale(at[3], at[3])
+		)
+		outline(`Shoulders{index}`, UDim2.fromScale(at[4], at[5]), UDim2.fromScale(at[6], at[7]))
+	end
+	local function fit()
+		local side = box.AbsoluteSize.X
+		local line = if side > 0 then math.max(1.5, side * PEOPLE.line) else 2
+		for _, edge in edges do
+			edge.Thickness = line
+		end
+	end
+	box:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
+	box.Parent = parent
+	fit()
+	return box
+end
+
 function Icons.draw(name: string, parent: GuiObject, faded: boolean?): GuiObject
 	local old = parent:FindFirstChild("Icon")
 	if old then
 		old:Destroy()
 	end
 	local fade = if faded then 0.55 else 0
+	if name == "CatPassTicket" and passTicketOn() then
+		name = "ShopCatPass" -- (passBanner, issue 3376) Derek: the white cat-eared ticket for the CatPass everywhere
+	end
 	if name == PLUS_MARK then
 		return drawPlus(parent, fade)
+	end
+	if name == PEOPLE_MARK then
+		return drawPeople(parent, fade)
 	end
 	local image = Icons.IMAGES[name] or ""
 	if name == "Profile" then

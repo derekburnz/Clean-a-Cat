@@ -26,7 +26,7 @@ These are the owner's default tastes from a first game. Setup confirms them, and
 - **Brief by default.** A screen shows the one thing the player needs; details sit behind a tap. Hide rows and pictures that say nothing new.
 - **Pictures over writing** where a picture says it.
 - **HUD status is outlined text with no box.** Only pressable things look like buttons. A number with a plate behind it reads as a button.
-- **A red "!" or count means something to claim or new to buy.** Never light it for news the player cannot act on. Anything the player cannot afford or use is grey.
+- **A red "!" or count means something to claim or new to buy.** Never light it for news the player cannot act on. A buy button the player cannot afford yet is the one clear red of `UI/ShortLook` (Derek, 2026-12-16, issue 3372; before that grey, which the warm theme drew pink); anything locked, owned or not usable is grey.
 - **Fewer pop-ups.** No banner for every small event, and none while a full-screen menu is open except warnings and purchase confirmations. Many rewards at once get one Claim all and one summary.
 - **One window at a time.** A new window replaces the old. Only the window's X or its key closes it.
 - **No menu opens by itself.** The player opens every window. A window that pops open unasked reads as an ad and gets closed unread.
@@ -57,7 +57,7 @@ Check every changed screen on a phone (about 844 x 390), a small phone (about 66
 - Nothing important depends on hover (touch has none). On a controller every button is `Selectable`, the window picks its first button when it opens, focus is easy to see, D-pad moves in a sensible order and B closes.
 
 ## 4. Look
-- One font pair. Buttons use one component, and colour keeps its meaning: green buy or claim, red close, gold rare or featured, grey owned or disabled.
+- One font pair. Buttons use one component, and colour keeps its meaning: green buy or claim, red close or can't afford yet, gold rare or featured, grey owned or disabled. A grey must be neutral (no lilac in it), or the warm theme draws it pink. A green picture never sits on a green button (issue 3283): give it a white badge.
 - Motion: windows pop in and close fast (under 0.2 s). Press feedback is a scale, not a size change. Nothing with text pulses forever. Check `GuiService.ReducedMotionEnabled` before shakes, bobs and long tweens.
 - Other small transitions take about 0.12 to 0.3 s; window open and close stay under 0.2 s. Save Back, Elastic and Bounce easing for reward moments. Cancel the old tween before starting a new one on the same thing.
 - Show the press was taken: pressed, disabled, waiting ("...") and failed states where they apply. Show real progress when there is any, never fake progress.

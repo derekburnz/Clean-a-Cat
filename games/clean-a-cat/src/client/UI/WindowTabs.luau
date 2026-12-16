@@ -26,9 +26,11 @@ local TextService = game:GetService("TextService")
 
 local LiveFlags = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LiveFlags"))
 
+local Comfort = require(script.Parent:WaitForChild("Comfort"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
 local MenuIcons = require(script.Parent:WaitForChild("MenuIcons"))
+local PadKey = require(script.Parent:WaitForChild("PadKey"))
 
 local WindowTabs = {}
 
@@ -151,6 +153,19 @@ local ROW_WORD_PAD = 16 -- design px after the word
 
 local hiddenTitle: GuiObject? = nil -- (windowTabRow) the title the tabs stand in for
 
+-- (switch padWindow, issue 3263) On a gamepad the two bumpers step through the open window's tabs (WindowTabs.step,
+-- bound by UI/GamepadNav), and the row of pills (windowTabRow) shows their pictures at its two ends, as the player's
+-- own controller draws them (UI/PadKey). Mouse and touch never see them.
+WindowTabs.PAD_FLAG = "padWindow"
+local PAD_KEY = 26 -- design px tall; a bumper's two letters make it PadKey.WIDE times as wide
+local stepWindow: string? = nil -- the open window whose tabs show
+local stepFrame: GuiObject? = nil
+local stepTabs: { Tab } = {}
+
+local function padKeys(): boolean
+	return LiveFlags.isOn(WindowTabs.PAD_FLAG) and Comfort.input() == Enum.PreferredInput.Gamepad
+end
+
 local function hide()
 	local t = hiddenTitle
 	if t then
@@ -162,6 +177,9 @@ local function hide()
 		r:Destroy()
 		row = nil
 	end
+	stepWindow = nil
+	stepFrame = nil
+	table.clear(stepTabs)
 	for _, connection in watching do
 		connection:Disconnect()
 	end
@@ -173,6 +191,15 @@ end
 -- its "!" sits inside the circle.
 local FIT_FLAG = "windowFit"
 
+-- (switch settingsEdges, issue 3278, Derek 2026-12-16: "profile in settings has the picture of profile sticking
+-- out") The Profile tab's picture is the player's own avatar photo, a square: its corners stood past the pill's
+-- round end. With the switch it is cut round, like the face in a circle it is everywhere else.
+local EDGE_FLAG = "settingsEdges"
+local function roundPhoto(drawn: GuiObject, icon: string)
+	if icon == "Profile" and drawn:IsA("ImageLabel") and LiveFlags.isOn(EDGE_FLAG) then
+		Kit.corner(drawn, UDim.new(0.5, 0))
+	end
+end
 local function tabButton(
 	tab: Tab,
 	lit: boolean,
@@ -221,7 +248,8 @@ local function tabButton(
 	pic.Size = UDim2.fromScale(0.74, 0.74)
 	pic.ZIndex = 22
 	pic.Parent = face
-	Icons.draw(MenuIcons.icon(tab.window, tab.icon), pic) -- (menuIcons) a merged menu's own picture
+	local icon = MenuIcons.icon(tab.window, tab.icon) -- (menuIcons) a merged menu's own picture
+	roundPhoto(Icons.draw(icon, pic), icon)
 	local check = waitingFn
 	if check and not lit and check(tab.window) then
 		local alert = Instance.new("TextLabel")
@@ -317,7 +345,8 @@ local function rowPill(
 	pic.Size = UDim2.fromOffset(high - 8, high - 8)
 	pic.ZIndex = 22
 	pic.Parent = face
-	Icons.draw(MenuIcons.icon(tab.window, tab.icon), pic) -- (menuIcons) a merged menu's own picture
+	local icon = MenuIcons.icon(tab.window, tab.icon) -- (menuIcons) a merged menu's own picture
+	roundPhoto(Icons.draw(icon, pic), icon)
 	if word then
 		local label = Instance.new("TextLabel")
 		label.Name = "Word"
@@ -453,6 +482,12 @@ local function rowShow(
 			wide += 28 -- its red "!" (tabRowCalm: a corner dot on the picture, no width)
 		end
 	end
+	-- (padWindow) the bumpers' pictures at the row's two ends take room too
+	local keys = padKeys()
+	local keyHigh = math.min(PAD_KEY, face)
+	if keys then
+		wide += 2 * (math.round(keyHigh * PadKey.WIDE) + GAP)
+	end
 	local withWords = wide - GAP <= room
 	local holder = Instance.new("Frame")
 	holder.Name = "Tabs"
@@ -478,6 +513,16 @@ local function rowShow(
 			if withWords then WindowTabs.wordOf(tab.window) else nil,
 			holder
 		)
+	end
+	if keys then
+		local back = PadKey.new(Enum.KeyCode.ButtonL1, keyHigh, "PadTabBack")
+		back.LayoutOrder = 0
+		back.ZIndex = 21
+		back.Parent = holder
+		local on = PadKey.new(Enum.KeyCode.ButtonR1, keyHigh, "PadTabOn")
+		on.LayoutOrder = #tabs + 1
+		on.ZIndex = 21
+		on.Parent = holder
 	end
 	holder.Parent = bandBox
 	row = holder
@@ -568,6 +613,9 @@ function showAgain(window: string, frame: GuiObject)
 	if #tabs < 2 then
 		return
 	end
+	stepWindow = window
+	stepFrame = frame
+	stepTabs = tabs
 	local band = frame:FindFirstChild("Band", true)
 	local title = if band then band:FindFirstChild("Title") else nil
 	if band == nil or not band:IsA("GuiObject") or title == nil or not title:IsA("GuiObject") then
@@ -642,8 +690,40 @@ function showAgain(window: string, frame: GuiObject)
 	end
 end
 
+-- (padWindow) Opens the tab `direction` places on from the open one (-1 the one before, 1 the next; the ends wrap).
+-- True when a tab was opened; false with the switch off, no row showing or one tab alone.
+function WindowTabs.step(direction: number): boolean
+	local window = stepWindow
+	local fn = openFn
+	if window == nil or fn == nil or #stepTabs < 2 or not LiveFlags.isOn(WindowTabs.PAD_FLAG) then
+		return false
+	end
+	local at = 0
+	for index, tab in stepTabs do
+		if tab.window == window then
+			at = index
+		end
+	end
+	if at == 0 then
+		return false
+	end
+	local next = (at - 1 + direction) % #stepTabs + 1
+	fn(stepTabs[next].window)
+	return true
+end
+
 function WindowTabs.build(open: (window: string) -> ())
 	openFn = open
+	-- (padWindow) the bumpers' pictures come and go with the gamepad and the switch
+	local function relay()
+		local window, frame = stepWindow, stepFrame
+		if window and frame and frame.Visible then
+			showAgain(window, frame)
+		end
+	end
+	Comfort.onInputChanged(relay)
+	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. WindowTabs.PAD_FLAG)
+		:Connect(relay)
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. WindowTabs.FLAG)
 		:Connect(function()
 			if not LiveFlags.isOn(WindowTabs.FLAG) then

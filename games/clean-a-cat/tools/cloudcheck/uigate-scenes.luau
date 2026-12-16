@@ -7000,6 +7000,10 @@ function Scenes.close()
 	flag("stuckPointer", false)
 	flag("indexTabs", false) -- (indexTabs) the Index button opens the old Cat Index in every other scene
 	UI.setDrop(false) -- (dropButton) the Drop button shows only in its own scene
+	do -- (issue 3440) the Snow Globe scenes turn the booth's globe button on; later booth scenes drew only that button
+		UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.EventBoothWindow").setGacha(false)
+		UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.GachaWindow").showOdds(false)
+	end
 	UI.setTownHome(false) -- (townMap) the Home button, the red dot and the carried look only in their own scenes
 	UI.setTownNew("Stall", false)
 	UI.setTownCarrying(false)

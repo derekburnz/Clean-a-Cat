@@ -1,0 +1,1 @@
+- `washLabelsLate` (issue 3438): needs nothing. Needs a dev look at one wash with cats at the counter whose face bubbles appear or change mid wash: no bubble or name tag shows over the wash screen at any step, and they are back after the recap. May go live any time.

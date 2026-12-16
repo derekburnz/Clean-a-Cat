@@ -50,6 +50,7 @@
 --
 -- "Tips on screen" from the draft waits until the game has tips to turn off: a switch that does nothing would mislead.
 local GuiService = game:GetService("GuiService")
+local Players = game:GetService("Players")
 local TextService = game:GetService("TextService")
 local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
@@ -61,8 +62,11 @@ local SettingsRules =
 local CameraLookRules =
 	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("CameraLookRules"))
 local LiveFlags = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LiveFlags"))
+local OwnerModeRules =
+	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("OwnerModeRules"))
 
 local CameraMode = require(script.Parent:WaitForChild("CameraMode"))
+local DeviceWords = require(script.Parent:WaitForChild("DeviceWords"))
 local Dropdown = require(script.Parent:WaitForChild("Dropdown"))
 local HudSize = require(script.Parent:WaitForChild("HudSize"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
@@ -117,6 +121,9 @@ local ROWS: { RowSpec } = {
 	},
 	-- (cameraLook, issue 2793) shown only while camera mode is on; never saved
 	{ key = "cameraTime", kind = "pick", icon = "Sun", say = "Time of day" },
+	-- (ownerMode and ownerSpectate, issues 3385 and 3386) the game owner's rows, shown to nobody else
+	{ key = "ownerMode", kind = "pick", icon = "Crown", say = "Owner mode" },
+	{ key = "ownerSpectate", kind = "pick", icon = "Camera", say = "Spectate" },
 	{ key = "cameraZoom", kind = "slider", icon = "Zoom", say = "Zoom" },
 	{
 		key = "hints", -- (hintsToggle, issue 2777) hidden while the switch is off
@@ -170,6 +177,20 @@ local FIT_EDGE = 3 -- design px of room around the row cards, so the list never 
 local FIT_OVERHANG = 28 -- design px the X may stand above the card (Window's FIT_OVERHANG)
 local FIT_TINY_BAND = 46 -- design px: the band on a very short screen (Window's TINY_BAND)
 local FIT_BUTTON = 60 -- design px: Send feedback and Reset my game on a short screen
+-- switch settingsEdges (issue 3278, Derek's phone picture of 2026-12-16: "some of the ui is cut off on the sides and
+-- the buttons for thing like shuffle are out of their bounds"): a row's white card stands CARD_OVER px wider than its
+-- row on each side, plus its outline, and the scrolling list gave it FIT_EDGE px, so the list cut the left column's
+-- outline and the right column's cards ran under the scroll bar. With the switch the list keeps the cards' whole
+-- overhang clear on the left and the overhang, a gap and the bar clear on the right; a row is tall enough for its
+-- card to hold a dropdown or Skip (CHOICE tall in a row TIGHT_ROW tall stood past the card top and bottom; the list
+-- scrolls, so its rows need not tighten); and a row whose second line the switch shortText drops (Odds on boards)
+-- centres its name, with its tick under the middle of the switches.
+local EDGE_FLAG = "settingsEdges"
+local CARD_OVER = 8 -- design px a row's card stands past its row at each side
+local CARD_STROKE = 3 -- design px: the card's outline
+local EDGE_LEFT = CARD_OVER + CARD_STROKE + 1 -- design px the list keeps clear left of its columns
+local EDGE_BAR_GAP = 3 -- design px between the right column's outline and the scroll bar
+local EDGE_RIGHT = CARD_OVER + CARD_STROKE + EDGE_BAR_GAP + FIT_BAR -- design px the list keeps clear on the right
 
 local GREEN_TOP, GREEN_BOTTOM = Color3.fromHex("7BE85A"), Color3.fromHex("3DBF3F")
 local OFF_TOP, OFF_BOTTOM = Color3.fromHex("E4DBD2"), Color3.fromHex("CFC2B4")
@@ -182,6 +203,8 @@ local SCREEN_MARGIN = 64 -- design px kept clear beside the window
 local QUICK_FLAG = "hudQuick" -- (hudSize) the size scales the quick menu, so the row shows only with it
 local CHOICE = 59 -- design px: one HUD size button, 44 real px at the smallest scale, as tall as TIGHT_ROW
 local CHOICE_GAP = 8 -- design px between the size buttons
+-- (settingsEdges) design px: a row whose card (6 px less tall) holds a dropdown or Skip and its outline with 2 px spare
+local EDGE_ROW = CHOICE + 6 + 2 * (3 + 2)
 local CHOICE_PICTURE: { [string]: number } = { small = 0.5, normal = 0.68, large = 0.86 } -- of a size button's side
 
 -- Sizes in design pixels: full, then compact for a short screen.
@@ -261,6 +284,7 @@ type Parts = {
 	bodyList: UIListLayout,
 	grid: Frame, -- (settingsGrid) holds the two columns, above the footer
 	gridScroll: ScrollingFrame, -- (shortMenuFit) holds the grid on a short screen, so its rows scroll
+	gridPad: UIPadding, -- (settingsEdges) the list's own padding: the room its row cards' outlines need
 	footer: Frame, -- (settingsGrid) Send feedback and Reset my game side by side
 	rows: { Row },
 	reset: TextButton,
@@ -339,11 +363,25 @@ local function rowShown(key: string): boolean
 	if key == "cameraTime" or key == "cameraZoom" then
 		return CameraMode.lookShown()
 	end
+	if key == "ownerMode" or key == "ownerSpectate" then
+		local flag = if key == "ownerMode"
+			then OwnerModeRules.MODE_FLAG
+			else OwnerModeRules.SPECTATE_FLAG
+		return Players.LocalPlayer:GetAttribute(OwnerModeRules.OWNER_ATTRIBUTE) == true
+			and LiveFlags.isOn(flag)
+	end
 	if key == "song" then
 		local view = music
 		return LiveFlags.isOn(MUSIC_FLAG) and view ~= nil and #view.tracks > 0
 	end
 	return true
+end
+
+local ownerListeners: { (action: string, value: string) -> () } = {}
+
+-- fn("mode", "on" | "off") or fn("spectate", a user id as text | "off") when the owner picks in his rows.
+function SettingsCard.onOwner(fn: (action: string, value: string) -> ())
+	table.insert(ownerListeners, fn)
 end
 
 local function fireMusic(action: string, value: any)
@@ -789,6 +827,20 @@ end
 
 local drawnDropSongs = ""
 
+-- (ownerSpectate) Off, then every other player here by their display name.
+local function spectateOptions(): { Dropdown.Option }
+	local options: { Dropdown.Option } = { { id = OwnerModeRules.OFF_ID, text = "Off" } }
+	for _, other in Players:GetPlayers() do
+		if other ~= Players.LocalPlayer then
+			table.insert(
+				options,
+				{ id = tostring(other.UserId), text = string.sub(other.DisplayName, 1, 18) }
+			)
+		end
+	end
+	return options
+end
+
 -- (settingsDropdowns) A row's dropdown: shown in place of its picture boxes while the switch is on, as wide as the row
 -- leaves beside the row's name (and beside Skip on the Songs row), with the pick it shows kept up to date.
 local function drawDrop(row: Row, s: Sizes, columnWidth: number, on: boolean)
@@ -809,12 +861,26 @@ local function drawDrop(row: Row, s: Sizes, columnWidth: number, on: boolean)
 		then 0
 		else TextService:GetTextSize(row.spec.say, s.label, Kit.FONT, Vector2.new(1000, 100)).X
 	local room = columnWidth - (s.icon + 14) - say - 20 - beside
-	local most = if songs then DROP_WIDTH_SONGS else DROP_WIDTH
+	-- (settingsEdges, Derek 2026-12-16 on a PC: "some blanks space on left") the Songs row has no name, so on a wide
+	-- row its dropdown stopped at DROP_WIDTH_SONGS and left a blank stretch after the note: it takes the whole room
+	local most = if songs and LiveFlags.isOn(EDGE_FLAG)
+		then math.max(room, DROP_MIN)
+		elseif songs then DROP_WIDTH_SONGS
+		else DROP_WIDTH
 	drop.setSize(math.floor(math.clamp(room, DROP_MIN, most)), CHOICE, s.label - 2)
 	drop.button.AnchorPoint = Vector2.new(1, 0.5)
 	drop.button.Position = UDim2.new(1, -4 - beside, 0.5, 0)
 	if row.spec.kind == "choice" then
 		drop.setPicked(current.hudSize)
+	elseif row.spec.key == "ownerMode" then
+		drop.setPicked(
+			if Players.LocalPlayer:GetAttribute(OwnerModeRules.MODE_ATTRIBUTE) == false
+				then "off"
+				else "on"
+		)
+	elseif row.spec.key == "ownerSpectate" then
+		drop.setOptions(spectateOptions())
+		drop.setPicked(OwnerModeRules.OFF_ID)
 	elseif row.spec.kind == "pick" then
 		drop.setPicked(CameraMode.time())
 	else
@@ -862,7 +928,14 @@ redraw = function()
 	local inner = width - 2 * s.padX
 	-- (shortMenuFit) the grid scrolls on a short screen: its columns leave room for the bar and the cards' edges
 	local scrolls = grid and short and LiveFlags.isOn(FIT_FLAG)
-	local gridInner = if scrolls then inner - FIT_EDGE else inner
+	-- (settingsEdges) and for the cards' whole overhang at both sides
+	local edges = scrolls and LiveFlags.isOn(EDGE_FLAG)
+	local scrollWidth = inner + s.padX - FIT_EDGE
+	local gridInner = if edges
+		then scrollWidth - EDGE_LEFT - EDGE_RIGHT
+		elseif scrolls then inner - FIT_EDGE
+		else inner
+	p.gridPad.PaddingLeft = UDim.new(0, if edges then EDGE_LEFT else FIT_EDGE)
 	local two = short or (grid and (gridInner - s.gap) / 2 >= GRID_MIN_COLUMN)
 	local columnWidth = if two then (gridInner - s.gap) / 2 else gridInner
 	p.columns[2].Visible = two
@@ -894,6 +967,9 @@ redraw = function()
 	local rowHeight = if short and tallest > SHORT_FIRST_COLUMN
 		then math.max(TIGHT_ROW, math.floor(s.row * SHORT_FIRST_COLUMN / tallest))
 		else s.row
+	if edges then
+		rowHeight = math.max(rowHeight, EDGE_ROW) -- (settingsEdges) the list scrolls: a row holds its controls
+	end
 	if scrolls then
 		-- (shortMenuFit) all the rows' height: the window takes off what does not fit, and the list scrolls
 		local rowsHeight = tallest * rowHeight + math.max(tallest - 1, 0) * GRID_ROW_GAP
@@ -910,7 +986,7 @@ redraw = function()
 			listH = math.min(listH, math.max(rowHeight + 2 * FIT_EDGE, math.floor(room - taken)))
 		end
 		-- the scroll bar sits in the card's right padding, so the columns stay as wide as without the list
-		p.gridScroll.Size = UDim2.fromOffset(inner + s.padX - FIT_EDGE, listH)
+		p.gridScroll.Size = UDim2.fromOffset(scrollWidth, listH)
 	end
 
 	local inColumn = { 0, 0 }
@@ -940,10 +1016,15 @@ redraw = function()
 		row.say.Size = UDim2.fromOffset(0, s.label + 2)
 		local detail = row.detail
 		local blockHeight = s.label + 2
+		-- (settingsEdges) a second line with no words (shortText drops it) takes no room: the name sits centred
+		local blank = detail ~= nil and detail.Text == "" and LiveFlags.isOn(EDGE_FLAG)
 		if detail then
+			detail.Visible = not blank
 			detail.TextSize = s.detail
 			detail.Size = UDim2.fromOffset(0, s.detail + 2)
-			blockHeight += 4 + s.detail + 2
+			if not blank then
+				blockHeight += 4 + s.detail + 2
+			end
 		end
 		row.words.Size = UDim2.fromOffset(0, blockHeight)
 		local slider, fill, thumb = row.slider, row.fill, row.thumb
@@ -1021,7 +1102,10 @@ redraw = function()
 		local check = row.check
 		if check then
 			check.Size = UDim2.fromOffset(s.icon, s.icon)
-			check.Position = UDim2.new(1, -14, 0.5, 0)
+			-- (settingsEdges) under the middle of the switches above it, not a little left of their right end
+			check.Position = if LiveFlags.isOn(EDGE_FLAG)
+				then UDim2.new(1, -4 - (s.switchW - s.icon) / 2, 0.5, 0)
+				else UDim2.new(1, -14, 0.5, 0)
 		end
 	end
 	drawSongs(p, s)
@@ -1302,6 +1386,19 @@ function SettingsCard.build(root: Instance, onChange: (Settings) -> ()): Frame
 			drop.setOptions(options)
 			drop.button.Visible = false
 			row.drop = drop
+		elseif row.spec.key == "ownerMode" or row.spec.key == "ownerSpectate" then
+			local key = row.spec.key
+			local drop = Dropdown.new(key .. "Drop", row.frame, dropLayer, function(id: string)
+				for _, listener in ownerListeners do
+					task.spawn(listener, if key == "ownerMode" then "mode" else "spectate", id)
+				end
+				redraw()
+			end)
+			drop.setOptions(
+				if key == "ownerMode" then OwnerModeRules.MODE_OPTIONS :: any else spectateOptions()
+			)
+			drop.button.Visible = false
+			row.drop = drop
 		elseif row.spec.kind == "pick" then
 			-- (cameraLook) Time of day: the game's own sky, or a lock for the shot
 			local drop = Dropdown.new("CameraTimeDrop", row.frame, dropLayer, function(id: string)
@@ -1355,7 +1452,7 @@ function SettingsCard.build(root: Instance, onChange: (Settings) -> ()): Frame
 		end
 		local mine = os.clock()
 		armedAt = mine
-		reset.Text = RESET_SURE
+		reset.Text = DeviceWords.say(RESET_SURE) -- (deviceWords) Press again on a controller, Click with a mouse
 		task.delay(ARM_SECONDS, function()
 			if armedAt == mine then
 				armedAt = nil
@@ -1387,6 +1484,7 @@ function SettingsCard.build(root: Instance, onChange: (Settings) -> ()): Frame
 		bodyList = columnsList,
 		grid = grid,
 		gridScroll = gridScroll,
+		gridPad = gridScrollPad,
 		footer = footer,
 		rows = rows,
 		reset = reset,
@@ -1413,6 +1511,22 @@ function SettingsCard.build(root: Instance, onChange: (Settings) -> ()): Frame
 		:Connect(redraw)
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. FIT_FLAG)
 		:Connect(redraw)
+	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. EDGE_FLAG)
+		:Connect(redraw)
+	-- (settingsEdges) a second line that loses or gets back its words (the switch shortText) moves its row's name
+	for _, row in rows do
+		local detail = row.detail
+		if detail then
+			local had = detail.Text == ""
+			detail:GetPropertyChangedSignal("Text"):Connect(function()
+				local blank = detail.Text == ""
+				if blank ~= had then
+					had = blank
+					redraw()
+				end
+			end)
+		end
+	end
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. CameraMode.FLAG)
 		:Connect(redraw)
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. HINTS_FLAG)
@@ -1422,6 +1536,20 @@ function SettingsCard.build(root: Instance, onChange: (Settings) -> ()): Frame
 	CameraMode.onChanged(function()
 		redraw()
 	end)
+	-- (ownerMode, ownerSpectate) the owner's rows follow his attributes, the switches and who is here
+	local me = Players.LocalPlayer
+	me:GetAttributeChangedSignal(OwnerModeRules.OWNER_ATTRIBUTE):Connect(redraw)
+	me:GetAttributeChangedSignal(OwnerModeRules.MODE_ATTRIBUTE):Connect(redraw)
+	Players.PlayerAdded:Connect(function()
+		redraw()
+	end)
+	Players.PlayerRemoving:Connect(function()
+		task.defer(redraw)
+	end)
+	for _, flag in { OwnerModeRules.MODE_FLAG, OwnerModeRules.SPECTATE_FLAG } do
+		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
+			:Connect(redraw)
+	end
 	-- (shortMenuFit) the window shortens its rows' list and settles its scale after a list opened: the open list and
 	-- its sink are placed again, so they keep to the card
 	local function placeDrops()

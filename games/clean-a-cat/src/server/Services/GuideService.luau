@@ -11,18 +11,21 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local BuildRules = require(Shared:WaitForChild("BuildRules"))
+local GoalAutoRules = require(Shared:WaitForChild("GoalAutoRules"))
 local GuideRules = require(Shared:WaitForChild("GuideRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local SaveSchema = require(Shared:WaitForChild("SaveSchema"))
 
 local DataService = require(script.Parent:WaitForChild("DataService"))
 local NetService = require(script.Parent:WaitForChild("NetService"))
+local PetService = require(script.Parent:WaitForChild("PetService"))
 local SpaService = require(script.Parent:WaitForChild("SpaService"))
 local Telemetry = require(script.Parent:WaitForChild("Telemetry"))
 local WalletService = require(script.Parent:WaitForChild("WalletService"))
 local WorkerService = require(script.Parent:WaitForChild("WorkerService"))
 
-local CHECK_SECONDS = 2 -- how often the state steps are looked at (a hire, a build, a pet given)
+-- How often the state steps are looked at (a hire, a build, a pet given): GoalAutoRules.checkEvery, 2 seconds unless
+-- goalAutoClaim is on.
 
 local GuideService = {}
 
@@ -60,6 +63,25 @@ local function offeredNow(): GuideRules.Offered
 	end
 end
 
+-- (switch goalAutoClaim, issue 3334) players whose finished step the server will claim when the beat is over
+local autoWaiting: { [Player]: boolean } = {}
+local autoClaim: (player: Player) -> ()
+
+-- (goalAutoClaim) The current step is done: the card shows it done for GoalAutoRules.BEAT seconds, then the server
+-- claims it. One wait a player at a time, so several finished steps pay one after another.
+local function autoSoon(player: Player)
+	if autoWaiting[player] then
+		return
+	end
+	autoWaiting[player] = true
+	task.delay(GoalAutoRules.BEAT, function()
+		autoWaiting[player] = nil
+		if player.Parent ~= nil then
+			autoClaim(player)
+		end
+	end)
+end
+
 local function pay(player: Player, save: SaveSchema.Save, step: GuideRules.Step)
 	save.coins += step.coins
 	Telemetry.economy(player, "coins", "source", step.coins, save.coins, "Gameplay", "guide_reward")
@@ -80,7 +102,7 @@ local function update(player: Player, save: SaveSchema.Save, facts: GuideRules.F
 		return
 	end
 	local fresh = save.guide == nil
-	local path = GuideRules.pathOn(LiveFlags.isOn)
+	local path = GuideRules.baseFor(LiveFlags.isOn) -- (goalVariety) the list the switches say
 	local offered = offeredNow()
 	local guide = if fresh then GuideRules.new(path) else GuideRules.clean(save.guide)
 	-- (goalPath, issue 2182) the save moves to the list the switch says; its new step counts as just started
@@ -91,11 +113,14 @@ local function update(player: Player, save: SaveSchema.Save, facts: GuideRules.F
 	end
 	if LiveFlags.isOn(GuideRules.CLAIM_FLAG) then
 		-- guideClaim (issue 1895): nothing pays by itself; a step done waits for the player's tap
-		showReady(
-			player,
+		local ready =
 			GuideRules.ready(guide, GuideRules.state(save :: any), LiveFlags.isOn, offered)
-		)
+		showReady(player, ready)
 		show(player, guide)
+		-- (goalAutoClaim, issue 3334) the server claims a finished step itself, a beat after the card shows it done
+		if ready and GoalAutoRules.on(LiveFlags.isOn) then
+			autoSoon(player)
+		end
 		return
 	end
 	showReady(player, false)
@@ -119,33 +144,31 @@ local function update(player: Player, save: SaveSchema.Save, facts: GuideRules.F
 	show(player, guide)
 end
 
--- (guideClaim) The player's tap on Claim. No arguments: everything is read from the save, so a client can only ask.
-local function onClaim(player: Player, ...: unknown)
-	if select("#", ...) > 0 then
-		return
-	end
+-- (guideClaim) Pays the current step when it is done and makes the next one current. Everything is read from the
+-- save. True when a step was paid.
+local function claimNow(player: Player): boolean
 	if not (LiveFlags.isOn(GuideRules.FLAG) and LiveFlags.isOn(GuideRules.CLAIM_FLAG)) then
-		return
+		return false
 	end
 	if not LiveFlags.read() then
-		return
+		return false
 	end
 	local save = DataService.get(player)
 	if save == nil or save.guide == nil then
-		return
+		return false
 	end
 	local guide = GuideRules.clean(save.guide)
-	if GuideRules.follow(guide, GuideRules.pathOn(LiveFlags.isOn)) then
+	if GuideRules.follow(guide, GuideRules.baseFor(LiveFlags.isOn)) then
 		save.guide = guide
 		update(player, save, nil) -- (goalPath) moved list just now: show the new step before anything is claimed
-		return
+		return false
 	end
 	save.guide = guide
 	local state = GuideRules.state(save :: any)
 	local offered = offeredNow()
 	local step = GuideRules.claim(guide, state, LiveFlags.isOn, offered)
 	if step == nil then
-		return
+		return false
 	end
 	pay(player, save, step)
 	WalletService.show(player)
@@ -154,6 +177,29 @@ local function onClaim(player: Player, ...: unknown)
 	BellService.earn(player, "goal", 1)
 	showReady(player, GuideRules.ready(guide, state, LiveFlags.isOn, offered))
 	show(player, guide)
+	return true
+end
+
+-- (guideClaim) The player's tap on Claim. No arguments: everything is read from the save, so a client can only ask.
+local function onClaim(player: Player, ...: unknown)
+	if select("#", ...) > 0 then
+		return
+	end
+	claimNow(player)
+end
+
+-- (goalAutoClaim, issue 3334) The beat is over: the server claims the step if it is still done and the switch still
+-- on, then looks again, so the next finished step gets its own beat.
+function autoClaim(player: Player)
+	if not GoalAutoRules.on(LiveFlags.isOn) then
+		return
+	end
+	if claimNow(player) then
+		local save = DataService.get(player)
+		if save then
+			update(player, save, nil)
+		end
+	end
 end
 
 local function updateAll()
@@ -169,6 +215,9 @@ function GuideService.Init(_services: { [string]: any }) end
 
 function GuideService.Start()
 	NetService.on(GuideRules.CLAIM_REMOTE, { perSecond = 4, burst = 6 }, onClaim)
+	Players.PlayerRemoving:Connect(function(player: Player)
+		autoWaiting[player] = nil
+	end)
 	SpaService.washed:Connect(function(player: Player, facts: { [string]: number })
 		local save = DataService.get(player)
 		if save then
@@ -179,6 +228,13 @@ function GuideService.Start()
 				dirty = facts.dirty or 0,
 				special = facts.special or 0,
 			})
+		end
+	end)
+	-- (goalVariety, issue 3365) a crate opened counts for "Open 3 crates"
+	PetService.opened:Connect(function(player: Player)
+		local save = DataService.get(player)
+		if save then
+			update(player, save, { crate = 1 })
 		end
 	end)
 	WorkerService.washed:Connect(function(player: Player)
@@ -203,8 +259,13 @@ function GuideService.Start()
 		:Connect(function()
 			task.defer(updateAll)
 		end)
+	-- (goalAutoClaim) steps already waiting for a tap are claimed as the switch goes on
+	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. GoalAutoRules.FLAG)
+		:Connect(function()
+			task.defer(updateAll)
+		end)
 	-- goalPath (issue 2182): saves move between the lists as the switch moves; spaTiers moves them too (issue 2305)
-	for _, flag in { GuideRules.PATH_FLAG, GuideRules.TIERS_FLAG } do
+	for _, flag in { GuideRules.PATH_FLAG, GuideRules.TIERS_FLAG, GuideRules.VARIETY_FLAG } do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
 			:Connect(function()
 				task.defer(updateAll)
@@ -212,7 +273,13 @@ function GuideService.Start()
 	end
 	-- guideSmall (issue 1746): a count already at the smaller goal ends its step as the switch goes on; toolLevels
 	-- (issue 2915) swaps "Wash 5 cats" for "Upgrade the Brush" in place
-	for _, flag in { GuideRules.SMALL_FLAG, GuideRules.LEVELS_FLAG } do
+	for _, flag in
+		{
+			GuideRules.SMALL_FLAG,
+			GuideRules.LEVELS_FLAG,
+			GuideRules.PACE_FLAG,
+		}
+	do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
 			:Connect(function()
 				task.defer(updateAll)
@@ -220,7 +287,8 @@ function GuideService.Start()
 	end
 	task.spawn(function()
 		while true do
-			task.wait(CHECK_SECONDS)
+			-- (goalAutoClaim, issue 3334) with the switch on a finished state goal is found at once, not 2 s later
+			task.wait(GoalAutoRules.checkEvery(LiveFlags.isOn))
 			if LiveFlags.isOn(GuideRules.FLAG) then
 				updateAll()
 			end

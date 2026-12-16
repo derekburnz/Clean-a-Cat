@@ -99,7 +99,8 @@ return {
 				h.flag("looksClear", true)
 				h.flag("windowFit", true)
 				local PassWearRules = h.UIShim.require("ReplicatedStorage.Shared.PassWearRules")
-				local CosmeticsViewRules = h.UIShim.require("ReplicatedStorage.Shared.CosmeticsViewRules")
+				local CosmeticsViewRules =
+					h.UIShim.require("ReplicatedStorage.Shared.CosmeticsViewRules")
 				local wear = {
 					owned = { outfit = table.clone(PassWearRules.ITEMS.outfit), theme = { "Mint" } },
 					wear = { outfit = "SantaHat", theme = "Mint" },
@@ -110,7 +111,9 @@ return {
 				end
 				h.UI.setCosmetics({ top = CosmeticsViewRules.top(true, 5, wear), tiles = tiles })
 				h.UI.open("Cosmetics")
-				h.UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.CosmeticsWindow").showTab("outfit")
+				h.UIShim
+					.require("StarterPlayer.StarterPlayerScripts.Client.UI.CosmeticsWindow")
+					.showTab("outfit")
 			end,
 		},
 		{
@@ -122,16 +125,22 @@ return {
 				end
 				local BuildViewRules = h.UIShim.require("ReplicatedStorage.Shared.BuildViewRules")
 				local function isOn(name: string): boolean
-					return game:GetService("ReplicatedStorage"):GetAttribute("LiveFlag_" .. name) == true
+					return game:GetService("ReplicatedStorage"):GetAttribute("LiveFlag_" .. name)
+						== true
 				end
 				local built = { SecondTub = true }
 				local builds = BuildViewRules.builds({}, built, 999999, isOn)
 				BuildViewRules.numberPieces(builds, built, 1)
-				h.UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.BuildWindow").choose("Supplies")
+				h.UIShim
+					.require("StarterPlayer.StarterPlayerScripts.Client.UI.BuildWindow")
+					.choose("Supplies")
 				h.UI.setBuildOld(nil)
-				h.UI.setBuild(builds, BuildViewRules.upgrades(isOn, function()
-					return true
-				end, "Ribbon"))
+				h.UI.setBuild(
+					builds,
+					BuildViewRules.upgrades(isOn, function()
+						return true
+					end, "Ribbon")
+				)
 				h.UI.open("Build")
 			end,
 		},

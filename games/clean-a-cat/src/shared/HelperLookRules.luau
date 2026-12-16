@@ -96,9 +96,14 @@ end
 --   "model"     the look's model in that smock in a ViewportFrame, so the apron colour shows on the helper
 --   "none"      no picture and no model: the plain helper picture
 export type Face = "portrait" | "model" | "none"
-function HelperLookRules.face(smock: string, hasPicture: boolean, hasModel: boolean): Face
+function HelperLookRules.face(
+	smock: string,
+	hasPicture: boolean,
+	hasModel: boolean,
+	modelAlways: boolean?
+): Face
 	local face: Face = if hasModel
-			and (smock ~= HelperLookRules.DEFAULT_SMOCK or not hasPicture)
+			and (modelAlways == true or smock ~= HelperLookRules.DEFAULT_SMOCK or not hasPicture)
 		then "model"
 		elseif hasPicture then "portrait"
 		else "none"
@@ -107,6 +112,15 @@ end
 
 -- The colour the round behind a portrait takes: the smock's when it is not the default and no model shows it, else
 -- nil (the window's own fill).
+-- True when draw() should fetch a model for this smock: the default smock too with helperModelFaces (issue 3366).
+function HelperLookRules.wantsModel(
+	smock: string,
+	hasPicture: boolean,
+	modelAlways: boolean
+): boolean
+	return modelAlways or smock ~= HelperLookRules.DEFAULT_SMOCK or not hasPicture
+end
+
 function HelperLookRules.disc(smock: string, face: Face): Color3?
 	if face ~= "model" and smock ~= HelperLookRules.DEFAULT_SMOCK then
 		return HelperLookRules.color(smock)

@@ -26,6 +26,8 @@ local GachaViewRules = require(Shared:WaitForChild("GachaViewRules"))
 local BuyGuard = require(script.Parent:WaitForChild("BuyGuard"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
+local ShortLook = require(script.Parent:WaitForChild("ShortLook"))
+local SureButton = require(script.Parent:WaitForChild("SureButton"))
 local Window = require(script.Parent:WaitForChild("Window"))
 
 local GachaWindow = {}
@@ -49,6 +51,7 @@ local GOLD_TOP, GOLD_BOTTOM = Color3.fromHex("FFE38A"), Color3.fromHex("FFC94D")
 local GREY_TOP, GREY_BOTTOM = Color3.fromHex("E6E1EA"), Color3.fromHex("C9C2D0")
 local ROBUX_TOP, ROBUX_BOTTOM = Color3.fromHex("8FD3FF"), Color3.fromHex("3D9BE0")
 local CARD_FILL = Color3.fromHex("FFF4E0")
+local LIST_EDGE = 4 -- design px kept clear above and below the rows inside the scroll, for their outlines
 
 local SIZES = {
 	full = {
@@ -183,6 +186,29 @@ local function picButton(
 	return b
 end
 
+-- (shortRed, issue 3372) The face of a price the player cannot afford yet: this window's grey, or the clear red.
+local function shortTop(): Color3
+	return (ShortLook.face(GREY_TOP, GREY_BOTTOM))
+end
+local function shortBottom(): Color3
+	return (select(2, ShortLook.face(GREY_TOP, GREY_BOTTOM)))
+end
+
+-- The button a price turns into after its first tap. Switch sureClean (issue 3283): a white tick badge and one
+-- short word in place of the green tick picture on the green button (UI/SureButton).
+local function sureButton(
+	kind: "buy" | "roll",
+	s: Sizes,
+	parent: Instance,
+	room: number?
+): TextButton
+	local b = picButton("Sure", "Check", SureButton.word(kind), s, parent, GREEN_TOP, GREEN_BOTTOM)
+	if SureButton.isOn() then
+		SureButton.dress(b, room)
+	end
+	return b
+end
+
 local function card(
 	name: string,
 	parent: Instance,
@@ -277,7 +303,7 @@ local function rollCard(roll: GachaViewRules.Roll, s: Sizes, parent: Instance, o
 	local b: TextButton
 	local free = roll.free
 	if isArmed(key) then
-		b = picButton("Sure", "Check", "", s, c, GREEN_TOP, GREEN_BOTTOM)
+		b = sureButton("roll", s, c)
 		b:SetAttribute(
 			"Says",
 			if free then `Roll {roll.size} free` else `Roll {roll.size} for {roll.bellsText} bells`
@@ -294,8 +320,8 @@ local function rollCard(roll: GachaViewRules.Roll, s: Sizes, parent: Instance, o
 			roll.bellsText,
 			s,
 			c,
-			if roll.afford then GOLD_TOP else GREY_TOP,
-			if roll.afford then GOLD_BOTTOM else GREY_BOTTOM
+			if roll.afford then GOLD_TOP else shortTop(),
+			if roll.afford then GOLD_BOTTOM else shortBottom()
 		)
 		b:SetAttribute("Says", `{roll.bellsText} bells`)
 	end
@@ -338,15 +364,15 @@ local function shardsRow(s: Sizes, parent: Instance)
 		else
 			local key = `shard{f.id}`
 			local b = if isArmed(key)
-				then picButton("Sure", "Check", "", s, t, GREEN_TOP, GREEN_BOTTOM)
+				then sureButton("buy", s, t)
 				else picButton(
 					"Price",
 					GachaViewRules.SHARD_ICON,
 					tostring(f.shards),
 					s,
 					t,
-					if f.afford then GOLD_TOP else GREY_TOP,
-					if f.afford then GOLD_BOTTOM else GREY_BOTTOM
+					if f.afford then GOLD_TOP else shortTop(),
+					if f.afford then GOLD_BOTTOM else shortBottom()
 				)
 			b.LayoutOrder = 2
 			b:SetAttribute("Says", `{f.say} for {f.shards} shards`)
@@ -416,6 +442,11 @@ local function oddsPage(s: Sizes, parent: Instance)
 	inside.AutomaticSize = Enum.AutomaticSize.Y
 	inside.Size = UDim2.new(1, -10, 0, 0)
 	list(inside, false, 4)
+	-- (issue 3402) room for a heading card's 2 px outline: it is as wide as the list and the scroll cut its left edge
+	local room = Instance.new("UIPadding")
+	room.PaddingLeft, room.PaddingRight = UDim.new(0, 3), UDim.new(0, 3)
+	room.PaddingTop, room.PaddingBottom = UDim.new(0, 3), UDim.new(0, 3)
+	room.Parent = inside
 	local order = 0
 	local last: string? = nil
 	for _, chip in GachaViewRules.chips() do
@@ -499,6 +530,11 @@ function GachaWindow.refresh()
 	body.AutomaticSize = Enum.AutomaticSize.Y
 	body.Size = UDim2.new(1, -10, 0, 0)
 	list(body, false, s.gap).VerticalAlignment = Enum.VerticalAlignment.Top
+	-- (issue 3253) the roll cards are the list's first row and, before any roll, its last rows end at the list's
+	-- bottom: a 3 px outline needs room inside the scrolling list's edges, which clip it
+	local edge = Instance.new("UIPadding")
+	edge.PaddingTop, edge.PaddingBottom = UDim.new(0, LIST_EDGE), UDim.new(0, LIST_EDGE)
+	edge.Parent = body
 	local rolls = strip("Rolls", body, 2, 0, s.gap)
 	rolls.AutomaticSize = Enum.AutomaticSize.XY
 	for index, roll in state.rolls do
@@ -532,6 +568,13 @@ end
 
 function GachaWindow.onShardBuy(fn: (id: string) -> ())
 	table.insert(shardListeners, fn)
+end
+
+-- Shows a price as tapped once, as a first tap does: `key` is "roll1", "roll5", "roll10" or "shard<id>". For the UI
+-- gate's scene.
+function GachaWindow.arm(key: string)
+	armed, armedAt = key, os.clock()
+	GachaWindow.refresh()
 end
 
 function GachaWindow.build(root: Instance): Frame

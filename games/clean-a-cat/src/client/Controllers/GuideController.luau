@@ -10,16 +10,21 @@
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local CarryRules = require(Shared:WaitForChild("CarryRules"))
 local CounterRules = require(Shared:WaitForChild("CounterRules"))
 local FloorTrail = require(script.Parent.Parent:WaitForChild("Spa"):WaitForChild("FloorTrail"))
+local GoTubRules = require(Shared:WaitForChild("GoTubRules"))
+local GoalVarietyRules = require(Shared:WaitForChild("GoalVarietyRules"))
 local GuideRules = require(Shared:WaitForChild("GuideRules"))
 local GuideViewRules = require(Shared:WaitForChild("GuideViewRules"))
 local JoinQuiet = require(Shared:WaitForChild("JoinQuiet"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
 local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
+local TownPropRules = require(Shared:WaitForChild("TownPropRules"))
 local UI = require(script.Parent.Parent:WaitForChild("UI"))
 local WorkerRules = require(Shared:WaitForChild("WorkerRules"))
 local Client = script.Parent.Parent
@@ -40,15 +45,32 @@ local function refresh()
 		player:GetAttribute(GuideRules.COUNT_ATTRIBUTE),
 		LiveFlags.isOn(GuideRules.SMALL_FLAG), -- guideSmall: the step's smaller goal and pay (issue 1746)
 		player:GetAttribute(GuideRules.READY_ATTRIBUTE),
-		LiveFlags.isOn(GuideRules.LEVELS_FLAG) -- toolLevels: "Upgrade the Brush" (issue 2915)
+		LiveFlags.isOn(GuideRules.LEVELS_FLAG), -- toolLevels: "Upgrade the Brush" (issue 2915)
+		LiveFlags.isOn(GuideRules.PACE_FLAG), -- goalPace (issue 3368)
+		LiveFlags.isOn(GuideRules.WORD_FLAG) -- goalLevelWord (issue 3370)
 	))
 end
 
 local BUILDER_SPOT = SpaLayout.BUILDER_SPOT
+local LINE_SPOT = "line" -- GuideViewRules' spot for every wash, bow and visitor step: the next cat in line
 local trailToken = 0
 
 -- (guideGo) the world place a Go points at, or nil when the spa has no such place yet
 local function place(spot: string): Vector3?
+	-- (goalVariety, issue 3365) this player's own gift, or a town stand
+	if spot == "gift" then
+		local at = player:GetAttribute(GoalVarietyRules.GIFT_ATTRIBUTE)
+		return if typeof(at) == "Vector3" then at :: Vector3 else nil
+	elseif string.sub(spot, 1, #GuideViewRules.STAND_SPOT) == GuideViewRules.STAND_SPOT then
+		local station = string.sub(spot, #GuideViewRules.STAND_SPOT + 1)
+		local plots = Workspace:FindFirstChild(SpaLayout.PLOTS_FOLDER)
+		local town = if plots then plots:FindFirstChild(SpaLayout.RING_NAME) else nil
+		local stands = if town then town:FindFirstChild(TownPropRules.FOLDER) else nil
+		local stand = if stands
+			then stands:FindFirstChild(TownPropRules.NAME_PREFIX .. station)
+			else nil
+		return if stand and stand:IsA("Model") then (stand :: Model):GetPivot().Position else nil
+	end
 	-- (noOldCrateArrow, issue 2492) where the held crate is now; no arrow while it is in the Pets window
 	local crateAt = JoinQuiet.crateSpot(LiveFlags.isOn)
 	if spot == "crate" and crateAt == nil then
@@ -168,6 +190,72 @@ local function checkGuide()
 	Guide.Arrow.point(lit)
 end
 
+-- (switch goTub, issue 3318; Derek 2026-12-16: "if you click go on wash a cat but pick up a different one it doesn't
+-- stop showing the arrow for a bit make it instantly disapear and after picking up any cat it just points at tub until
+-- game started") A wash goal's Go follows where the cat is (the Player attribute CarryRules.ATTRIBUTE): its arrow is
+-- on the next cat for GO_SECONDS; the moment any cat is in the arms it leaves the counter and points at the player's
+-- own tub, and it goes when that cat is in the tub (the wash starts) or back on the counter (GoTubRules).
+-- `phase`: where the arrow is now, nil with no such Go guiding; `spot`: the place it was shown at; `hooked`: the
+-- attribute is followed, from the first such Go (with the switch off nothing is connected).
+local line = { phase = nil :: GoTubRules.Phase?, spot = nil :: Vector3?, hooked = false }
+
+local function lineEnd()
+	local spot = line.spot
+	line.phase, line.spot = nil, nil
+	trailToken += 1 -- the cat arrow's timer stops
+	-- only our own arrow: a tutorial step that pointed somewhere else since keeps its own
+	if spot ~= nil and FloorTrail.target() == spot then
+		FloorTrail.hide()
+	end
+end
+
+local function lineShow(phase: GoTubRules.Phase)
+	lineEnd()
+	local spot: Vector3? = nil
+	if phase == GoTubRules.TUB then
+		local ok, tub = pcall(function(): Vector3
+			return SpaLayout.tubSpot().Position
+		end)
+		spot = if ok then tub else nil
+	else
+		spot = place("line")
+	end
+	if spot == nil then
+		return
+	end
+	line.phase, line.spot = phase, spot
+	FloorTrail.show(spot, nil, true)
+	if phase == GoTubRules.CAT then
+		local mine = trailToken
+		task.delay(GuideViewRules.GO_SECONDS, function()
+			if mine == trailToken then
+				lineEnd()
+			end
+		end)
+	end
+end
+
+local function carryChanged()
+	local before = line.phase
+	local after = GoTubRules.after(before, player:GetAttribute(CarryRules.ATTRIBUTE))
+	if after == before then
+		return
+	end
+	if after == nil then
+		lineEnd()
+	else
+		lineShow(after) -- hides the arrow on the counter first, in this same frame
+	end
+end
+
+local function lineGo()
+	if not line.hooked then
+		line.hooked = true
+		player:GetAttributeChangedSignal(CarryRules.ATTRIBUTE):Connect(carryChanged)
+	end
+	lineShow(GoTubRules.start(player:GetAttribute(CarryRules.ATTRIBUTE)))
+end
+
 local function go(id: string?)
 	local where = GuideViewRules.go(id)
 	local window = JoinQuiet.goWindow(where.window, where.spot, LiveFlags.isOn)
@@ -193,6 +281,11 @@ local function go(id: string?)
 	if window and UI.openIfShown(window) then
 		return
 	end
+	if where.spot == LINE_SPOT and LiveFlags.isOn(GoTubRules.FLAG) then
+		lineGo() -- (goTub) the next cat, then the tub once any cat is in the arms
+		return
+	end
+	lineEnd() -- (goTub) another goal's Go takes over
 	local spot = place(where.spot)
 	if spot == nil then
 		return
@@ -243,7 +336,14 @@ function GuideController.Start()
 			checkGuide()
 		end
 	end)
-	for _, flag in { GuideRules.SMALL_FLAG, GuideRules.LEVELS_FLAG } do
+	for _, flag in
+		{
+			GuideRules.SMALL_FLAG,
+			GuideRules.LEVELS_FLAG,
+			GuideRules.PACE_FLAG,
+			GuideRules.WORD_FLAG,
+		}
+	do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
 			:Connect(refresh)
 	end

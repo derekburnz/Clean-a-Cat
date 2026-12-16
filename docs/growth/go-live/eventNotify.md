@@ -1,0 +1,1 @@
+- `eventNotify`: a player who saw the event ask is sent one "A new event is starting" notification when the next live event starts. Needs the `event_next` string made on live (notify-key workflow, Derek's words) with its id in `NotifyRules.EVENT_MESSAGE_IDS`, the live notification key (installed 2026-12-15), `liveEvents` on and `eventAsk` on. On live only on Derek's word.

@@ -19,7 +19,8 @@
 -- gold ring, as they shipped.
 -- The rule: walking onto a ring opens its window, walking off closes a window the ring opened (with ringKeepsOwn, issue
 -- 3113, only while that same opening is still up: once shut by hand, a window opened again by hand stays open). Once a visit, only while
--- calm (no window, recap or dim step up, no wash, no cat carried, the first session's tutorial over); a window closed
+-- calm (no window, recap or dim step up, no wash, no cat carried, the first session's tutorial over; with ringDoorCat,
+-- issue 3309, a cat still waiting at the door with its customer is not carried: off, it held every ring shut); a window closed
 -- by hand stays shut until the player walks away and back; a player who spawns inside a ring is not served until they
 -- step out and in; the stands behind walkUpStands open nothing in a session's first SETTLE_SECONDS; where two rings
 -- still touch only the nearer opens. While a stand's ring stands, its hand prompt is off (the ring is the way in); it
@@ -287,12 +288,26 @@ local function prompts(station: Station, model: Model, off: boolean)
 	end
 end
 
+local function outsideSpa(): boolean
+	local character = player.Character
+	local root = if character then character:FindFirstChild("HumanoidRootPart") else nil
+	local feet = if root and root:IsA("BasePart") then (root :: BasePart).Position else nil
+	local slot = SpaLayout.slotOf(player)
+	return ReadyBangViewRules.outside(
+		feet,
+		if slot then SpaLayout.slotFrame(slot).Position else nil
+	)
+end
+
 -- The slow pass: find every stand, place and draw its ring, hang its "!" and switch its prompt.
 local function survey()
 	local found: { Spot } = {}
 	local drawnRings: { { spot: Spot, middle: Vector3, picture: StandRing.Picture? } } = {}
 	local tutorialDone = player:GetAttribute(OutdoorWalkRules.ATTRIBUTE) == true
 	local layout = LiveFlags.isOn(TownPropRules.LAYOUT_FLAG)
+	-- (softMarks, issue 3301) a stand's "!" only while the player is outside their own spa
+	local soft = LiveFlags.isOn(ReadyBangViewRules.SOFT_FLAG)
+	local outside = soft and outsideSpa()
 	for _, station in STATIONS do
 		local on = station.on()
 		local drawn = on and station.drawn()
@@ -362,7 +377,7 @@ local function survey()
 			local bang = station.bang
 			ReadyBang.set(
 				model,
-				on and bang ~= nil and ReadyBangViewRules.shows(bang(), tutorialDone)
+				on and bang ~= nil and ReadyBangViewRules.shows(bang(), tutorialDone, soft, outside)
 			)
 		end
 	end
@@ -388,7 +403,10 @@ end
 
 local function calm(): boolean
 	return player:GetAttribute(OutdoorWalkRules.ATTRIBUTE) == true
-		and player:GetAttribute(CarryRules.ATTRIBUTE) == nil
+		and not WalkUpRules.carried(
+			player:GetAttribute(CarryRules.ATTRIBUTE),
+			LiveFlags.isOn(WalkUpRules.DOOR_FLAG)
+		)
 		and not UI.busy()
 		and not UI.washing()
 end
