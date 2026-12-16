@@ -305,6 +305,18 @@ jobs:
         working-directory: ${{ github.workspace }}
         run: bash "$GAME_DIR/tools/automerge-test.sh"
 
+      # Issue 3257: the lines of library/vault/checks.md a script can catch (scratch files, vendored changes, cut-off
+      # files, switch rules, a new UI file with no gate scene), on what this pull request changes: the merge commit
+      # against its first parent, which is main. The self test runs on every event so the rules themselves stay right.
+      - name: Vault checks a script can catch
+        working-directory: ${{ github.workspace }}
+        run: |
+          bash "$GAME_DIR/tools/vault-checks.sh" --selftest
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            git fetch -q --deepen=1
+            bash "$GAME_DIR/tools/vault-checks.sh" HEAD^1 HEAD
+          fi
+
       # Issue 2855: a UI gate scene file's switches are put back before the next file (probe scene files, one size,
       # about 15 seconds).
       - name: UI gate scene files cannot leak switches

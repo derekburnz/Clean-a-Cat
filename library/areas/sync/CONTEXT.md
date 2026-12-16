@@ -8,7 +8,8 @@ Two jobs that reach outside the cloud: drive Studio on Derek's PC through one Re
   - any Studio job: `studio-pc.md` (PC layout, building a test place, frames, input, loggers), skills `studio-test-movement`, `roblox-dev-skill` (Studio MCP), `roblox-doctor`
   - a recording: `library/areas/motion-fx/video-tools/recording-tips.md` and the shot list
   - a library or memory sync: `library-and-sync.md`
-  - reading a YouTube or Instagram video for growth: `library/areas/growth/research.md`
+  - reading a YouTube or Instagram video for growth: `library/areas/growth/research.md` section 5
+  - filing an issue: `library/_templates/issue.md`, `library/_shared/skills.md` and `library/_shared/tools.md` (name the skills in Read first and the tools in Steps)
 
 Do NOT load: game code, other areas' folders beyond the job's own file.
 
