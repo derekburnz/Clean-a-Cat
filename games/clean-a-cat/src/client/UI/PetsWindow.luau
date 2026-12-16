@@ -388,7 +388,7 @@ local function drawTile(
 	container: Instance,
 	cellW: number,
 	fewWords: boolean
-)
+): Frame
 	local tile = frame(`Pet{order}`, container)
 	tile.LayoutOrder = order
 	tile.BackgroundTransparency = 0
@@ -620,6 +620,7 @@ local function drawTile(
 		Kit.corner(zzz, UDim.new(0, 10))
 		Kit.stroke(zzz, 2).ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 	end
+	return tile
 end
 
 local function drawSlot(
@@ -868,6 +869,19 @@ local function drawSlot(
 	end
 end
 
+-- (petsQuick, issue 3352) A pet tile is kept between redraws and drawn again only when something it shows changed:
+-- its portrait and words are the costly part of opening the window. `tileCache` holds each tile by its group, with the
+-- signature of what it was drawn from.
+local PETS_QUICK_FLAG = "petsQuick"
+local tileCache: { [string]: { tile: Frame, sig: string } } = {}
+
+local function tileSig(group: CrateViewRules.Group, ctx: string): string
+	return `{ctx}|{group.kind}|{group.rarity}|{group.star}|{group.count}|{group.canFuse}|{table.concat(
+		group.ids,
+		","
+	)}|{table.concat(group.slots, ",")}|{HotelViewRules.asleep(group.ids, away)}`
+end
+
 local function clear(container: Instance)
 	for _, child in container:GetChildren() do
 		if child:IsA("GuiObject") then
@@ -957,7 +971,14 @@ function PetsWindow.redraw()
 	for _, group in groups do
 		fuseRow = fuseRow or group.canFuse
 	end
-	clear(p.scroll)
+	local keepTiles = LiveFlags.isOn(PETS_QUICK_FLAG)
+	if not keepTiles then
+		for key, kept in tileCache do
+			kept.tile:Destroy()
+			tileCache[key] = nil
+		end
+		clear(p.scroll)
+	end
 	local cellW = math.floor((leftW - 20 - (s.cols - 1) * s.tileGap) / s.cols) -- the bar and the list's padding
 	local twoLines = false
 	for _, group in groups do
@@ -1054,8 +1075,67 @@ function PetsWindow.redraw()
 	p.scroll.CanvasSize =
 		UDim2.fromOffset(0, lines * tileH + math.max(lines - 1, 0) * s.tileGap + 4)
 	local fewWords = shortLines(groups, s, cellW)
-	for index, group in groups do
-		drawTile(group, index, s, p.scroll, cellW, fewWords)
+	if keepTiles then
+		-- what every tile is drawn from besides its own group: sizes, scale, words and the switches it reads
+		local parts: { string } = {
+			tostring(s.pic),
+			tostring(s.tileH),
+			tostring(s.name),
+			tostring(s.effect),
+			tostring(s.chip),
+			tostring(s.star),
+			tostring(s.fuse),
+			tostring(tileH),
+			tostring(cellW),
+			tostring(scale),
+			tostring(Kit.keepText(18)),
+			tostring(fewWords),
+			tostring(helperLine),
+			tostring(fuseRow),
+			tostring(breakdown()),
+			tostring(LiveFlags.isOn(ONE_LINE_FLAG)),
+			tostring(LiveFlags.isOn(CrateViewRules.LINES_FLAG)),
+			tostring(LiveFlags.isOn(CrateViewRules.SINGLES_FLAG)),
+			tostring(LiveFlags.isOn(TIDY_FLAG)),
+			tostring(LiveFlags.isOn(FUSE_SHOW_FLAG)),
+			tostring(LiveFlags.isOn(FUSE_SOFT_FLAG)),
+			tostring(LiveFlags.isOn(Kit.CHIP_FIT_FLAG)),
+		}
+		local ctx = table.concat(parts, ",")
+		local used: { [string]: boolean } = {}
+		for index, group in groups do
+			local key = `{group.key}:{group.own or 0}`
+			local sig = tileSig(group, ctx)
+			local kept: { tile: Frame, sig: string }? = tileCache[key]
+			if kept and (kept.sig ~= sig or kept.tile.Parent ~= p.scroll or used[key]) then
+				kept.tile:Destroy()
+				kept = nil
+			end
+			if kept then
+				kept.tile.LayoutOrder = index
+				kept.tile.Name = `Pet{index}`
+			else
+				local made = drawTile(group, index, s, p.scroll, cellW, fewWords)
+				tileCache[key] = { tile = made, sig = sig }
+			end
+			used[key] = true
+		end
+		for key, kept in tileCache do
+			if not used[key] then
+				kept.tile:Destroy()
+				tileCache[key] = nil
+			end
+		end
+		-- a tile of an older drawing that the cache lost track of
+		for _, child in p.scroll:GetChildren() do
+			if child:IsA("GuiObject") and child.LayoutOrder > #groups then
+				child:Destroy()
+			end
+		end
+	else
+		for index, group in groups do
+			drawTile(group, index, s, p.scroll, cellW, fewWords)
+		end
 	end
 	p.empty.Visible = #groups == 0
 	p.scroll.Visible = #groups > 0
