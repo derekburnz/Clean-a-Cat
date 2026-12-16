@@ -639,6 +639,7 @@ function UI.init()
 		UI.openFeedback()
 	end)
 	windows.Hotel = HotelWindow.build(root) -- the Cat Hotel's front desk (switch catHotel, issue 1051)
+	windows.Expeditions = require(script:WaitForChild("ExpeditionWindow")).build(root) -- the Expedition Desk (switch hotelExpeditions, issue 3417)
 	windows.Build = BuildWindow.build(root) -- builds and upgrades from the HUD (switch buildWindow, issue 751)
 	-- (buildPin, issue 1591) the running builds pinned at the Build window's top instead of at the side
 	local pinHost = BuildWindow.usePin(BuildTracker.pinFit)
@@ -1088,6 +1089,24 @@ end
 -- reads it. fn(room) for one ready room, fn(nil) for Collect all.
 function UI.onHotelBook(fn: (room: number, length: number) -> ())
 	HotelWindow.onBook(fn)
+end
+
+-- (hotelExpeditions, issue 3417) The Expedition window: the server's state (ExpeditionViewRules.clean), server time
+-- minus os.time(), the player's pets; fn(key, petIds) on Start, fn(slot) on a back crew's tap; the result card.
+function UI.setExpeditions(view: any, skew: number, pets: any)
+	require(script:WaitForChild("ExpeditionWindow")).set(view, skew, pets)
+end
+
+function UI.onExpeditionStart(fn: (key: string, ids: { number }) -> ())
+	require(script:WaitForChild("ExpeditionWindow")).onStart(fn)
+end
+
+function UI.onExpeditionCollect(fn: (slot: number) -> ())
+	require(script:WaitForChild("ExpeditionWindow")).onCollect(fn)
+end
+
+function UI.showExpeditionResult(key: string, success: boolean, coins: number, what: string)
+	require(script:WaitForChild("ExpeditionWindow")).showResult(key, success, coins, what)
 end
 
 function UI.onHotelCollect(fn: (room: number?) -> ())
