@@ -68,13 +68,15 @@ function SureButton.dress(button: GuiObject, room: number?)
 	for _, child in button:GetChildren() do
 		local old = child:FindFirstChild(ICON)
 		if old and child:IsA("GuiObject") then
+			local holder = child :: GuiObject
 			old:Destroy()
-			SureButton.badge(child)
+			SureButton.badge(holder)
 			local found = button:FindFirstChild(WORDS)
 			if found and found:IsA("TextLabel") then
-				local side = (child :: GuiObject).Size.X.Offset
-				if not SureButtonRules.keepsWord(side, wordWidth(found), room) then
-					found:Destroy()
+				local words = found :: TextLabel
+				local side = holder.Size.X.Offset
+				if not SureButtonRules.keepsWord(side, wordWidth(words), room) then
+					words:Destroy()
 				end
 			end
 			return
