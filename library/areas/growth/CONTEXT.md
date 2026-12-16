@@ -12,6 +12,7 @@ One job: answer one growth ask (are players finding the game, are they staying, 
   - research on other games or creators: `research.md`, the `transcripts-*` notes
   - short video or post: `social-video.md`, `playbooks/reels-study.md` first, `playbooks/short-video-format.md`, `playbooks/buffer-posting.md`, `story-kit/README.md`
   - ads: `playbooks/ads-basics.md` (Derek runs them)
+  - other games' ads and posts, before ads or a video round start: `playbooks/competitor-ad-breakdown.md`
   - player feedback, bug reports from players, update notes: skill `roblox-community-ops` (each item becomes an issue through the coordinator)
   - the go-live checklist: section "Go-live list" below
 
