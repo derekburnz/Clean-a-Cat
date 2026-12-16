@@ -621,7 +621,7 @@ local function setGrown(w: Window, times: number)
 		if item:IsA("TextLabel") then
 			local size = item:GetAttribute(Kit.FIT_SIZE)
 			if type(size) == "number" then
-				Kit.shrinkToFit(item, size)
+				Kit.shrinkToFit(item :: TextLabel, size)
 			end
 		end
 	end
