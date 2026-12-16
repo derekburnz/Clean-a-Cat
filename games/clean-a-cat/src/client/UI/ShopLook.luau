@@ -450,8 +450,8 @@ local function hero(entry: StoreTabRules.Entry, page: Instance, ctx: Ctx, s: Siz
 	if entry.was and not entry.owned and not entry.locked and SaleRules.endsWords(ctx.isOn) then
 		endsChip(pic, SaleRules.ENDS_SHORT, s.tag - 2)
 	end
-	if entry.kind == "pass" then
-		ctx.info(entry, pic)
+	if entry.kind == "pass" or entry.kind == "pack" or entry.kind == "everypass" then
+		ctx.info(entry, pic) -- (passInfo) the dot draws only while that switch has info for the card
 	end
 	local buyW = math.min(s.heroBuyW, math.floor(width * 0.3))
 	local buyH = ctx.tap(s.buy)
@@ -529,7 +529,7 @@ local function small(
 	local top = frame("Top", c)
 	top.Size = UDim2.new(1, 0, 0, picSide)
 	tile(entry, top, picSide, s.tag - 2, false)
-	if entry.kind == "pass" or crate then
+	if entry.kind == "pass" or entry.kind == "pack" or entry.kind == "everypass" or crate then
 		-- (issue 2398) the "i" hangs on the row's top right corner: on a phone the picture is small and the dot on its
 		-- corner hid a fifth of it. (issue 2486) a crate's "i" opens its chance list.
 		ctx.info(entry, top)
