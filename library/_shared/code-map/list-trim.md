@@ -1,0 +1,1 @@
+- Finished steps leave the wash task list (listTrim, issue 3361; needs washChecklist): `client/UI/HUD/StepList.luau` (`leave`, `stay`); gate scene `tools/cloudcheck/uigate-scenes/ListTrim.luau`.
