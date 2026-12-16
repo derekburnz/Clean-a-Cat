@@ -7,7 +7,9 @@
 -- part by part so it reads as smudges, and more the dirtier the cat (its dirt level 1 to 4). The film fades as the cat
 -- is washed and is gone when it is clean:
 --   * the cat in the tub: with each mud patch scrubbed off (Moments.MudPatchCleared) and all of it at the reveal
---     (Moments.CatClean). BrushShine owns that coat's colours, so the film goes through BrushShine.setGrime;
+--     (Moments.CatClean). (switch scrubSpot, issue 3347; Derek 2026-12-16: "the dirt section should not just fully go
+--     down whenever someone scrubs anywhere") with that switch on a part of the coat loses its film with the mud near
+--     that part (ScrubSpotRules.filmShare), not with the mud left on the whole cat. BrushShine owns that coat's colours, so the film goes through BrushShine.setGrime;
 --   * a helper's cat on a wash stand: as its WorkerProgress fills, over the same stretch its mud goes
 --     (DirtRules.HELPER_FROM to HELPER_TO);
 --   * any other copy (the line, the carrier, a held cat, a friend's tub): from the mud pieces it still has, so a copy
@@ -194,6 +196,10 @@ type Coat = {
 
 local coats: { [Model]: Coat } = {}
 local tubCleared: { [Model]: number } = {} -- the tub cat's patches scrubbed so far
+-- (scrubSpot, issue 3347) the tub cat's mud for the film: each patch's middle in the cat's own frame (he turns in the
+-- tub), the patches scrubbed, and for each part of the coat the patches near it
+type Spots = { at: { Vector3 }, cleared: { [number]: boolean }, near: { [BasePart]: { number } } }
+local tubSpots: { [Model]: Spots } = {}
 -- cats washed clean in the tub: never grimed again, even when moved (to the window, the walk out)
 local washed: { [Model]: boolean } = setmetatable({}, { __mode = "k" }) :: any
 
@@ -261,6 +267,7 @@ local function forget(model: Model)
 	local coat = coats[model]
 	coats[model] = nil
 	tubCleared[model] = nil
+	tubSpots[model] = nil
 	if coat then
 		for _, connection in coat.watch do
 			connection:Disconnect()
@@ -280,10 +287,35 @@ local function giveTub(model: Model, coat: { [BasePart]: Color3 })
 		amounts[part] = amount * strength
 	end
 	tubCleared[model] = 0
+	local Spot = require(Shared:WaitForChild("ScrubSpotRules"))
+	if LiveFlags.isOn(Spot.FLAG) then
+		local pivot = model:GetPivot()
+		local world: { Vector3 } = {}
+		local at: { Vector3 } = {}
+		local spots: Spots = { at = at, cleared = {}, near = {} }
+		for _, item in model:GetDescendants() do
+			if item:IsA("Model") and string.find(item.Name, "_Mud%d+$") then
+				local box: CFrame = (item :: Model):GetBoundingBox()
+				local middle: Vector3 = box.Position
+				table.insert(world, middle)
+				local own: Vector3 = pivot:PointToObjectSpace(middle)
+				table.insert(at, own)
+			end
+		end
+		for part in amounts do
+			local distances: { number } = {}
+			for index, middle in world do
+				distances[index] = Spot.gap(part.CFrame:PointToObjectSpace(middle), part.Size)
+			end
+			spots.near[part] = Spot.near(distances)
+		end
+		tubSpots[model] = spots
+	end
 	local gone: RBXScriptConnection? = nil
 	gone = model.AncestryChanged:Connect(function()
 		if not model:IsDescendantOf(game) then
 			tubCleared[model] = nil
+			tubSpots[model] = nil
 			if gone then
 				gone:Disconnect()
 			end
@@ -396,20 +428,45 @@ function GrimeCoat.start()
 	for _, item in Workspace:GetDescendants() do
 		consider(item)
 	end
-	Moments.MudPatchCleared:Connect(function(cat: Model, _at: Vector3, left: number)
+	Moments.MudPatchCleared:Connect(function(cat: Model, at: Vector3, left: number)
 		local cleared = tubCleared[cat]
 		if cleared == nil then
 			return
 		end
 		cleared += 1
 		tubCleared[cat] = cleared
-		BrushShine.setGrimeShare(cat, math.clamp(left / math.max(left + cleared, 1), 0, 1))
+		local overall = math.clamp(left / math.max(left + cleared, 1), 0, 1)
+		local spots = tubSpots[cat]
+		if spots == nil then
+			BrushShine.setGrimeShare(cat, overall)
+			return
+		end
+		-- (scrubSpot, issue 3347) the film goes where the mud went: the patch scrubbed is the one nearest `at`
+		local Spot = require(Shared:WaitForChild("ScrubSpotRules"))
+		local here = cat:GetPivot():PointToObjectSpace(at)
+		local nearest: number? = nil
+		local best = math.huge
+		for index, middle in spots.at do
+			local d = (middle - here).Magnitude
+			if spots.cleared[index] ~= true and d < best then
+				nearest, best = index, d
+			end
+		end
+		if nearest then
+			spots.cleared[nearest] = true
+		end
+		local shares: { [BasePart]: number } = {}
+		for part, near in spots.near do
+			shares[part] = Spot.filmShare(near, spots.cleared, overall)
+		end
+		BrushShine.setGrimeParts(cat, shares)
 	end)
 	Moments.CatClean:Connect(function(cat: Model)
 		washed[cat] = true
 		if tubCleared[cat] ~= nil then
 			BrushShine.setGrimeShare(cat, 0)
 			tubCleared[cat] = nil
+			tubSpots[cat] = nil
 		end
 	end)
 end
