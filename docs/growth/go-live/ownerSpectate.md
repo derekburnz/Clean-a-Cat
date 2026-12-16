@@ -1,0 +1,1 @@
+- `ownerSpectate` Owner only, no effect for any player. May go live on Derek's word.

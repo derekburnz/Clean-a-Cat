@@ -6,6 +6,7 @@
 -- With catHotel on (HotelRules, issue 1049) the door opens through the Cat Hotel's timed build instead: the prompt
 -- reads "Build the Cat Hotel · 1500 coins" and asks RequestBuild("CatHotel"); while it builds (the Player attribute
 -- HotelBuilding) it offers Finish now (RequestFinish, with finishNow on), and it goes once the hotel is open.
+local GroupService = game:GetService("GroupService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
@@ -16,7 +17,9 @@ local BuildViewRules = require(Shared:WaitForChild("BuildViewRules"))
 local ExpansionRules = require(Shared:WaitForChild("ExpansionRules"))
 local FinishPillRules = require(Shared:WaitForChild("FinishPillRules"))
 local FinishRules = require(Shared:WaitForChild("FinishRules"))
+local GiftRules = require(Shared:WaitForChild("GiftRules"))
 local HotelRules = require(Shared:WaitForChild("HotelRules"))
+local HotelSkipRules = require(Shared:WaitForChild("HotelSkipRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
 local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
@@ -77,6 +80,9 @@ local function mode(): string?
 		return nil -- the server takes no build with builds off, so no prompt that does nothing
 	end
 	if player:GetAttribute(HotelRules.BUILDING_ATTRIBUTE) == true then
+		if LiveFlags.isOn(HotelSkipRules.FLAG) then
+			return "groupSkip" -- (hotelGroupSkip, issue 3371) a tap opens the card; it never opens by itself
+		end
 		-- (finishPill, issue 1755) Finish now is on the hotel's pill in the Build window then, not at the door
 		return if LiveFlags.isOn(FinishRules.FLAG)
 				and not FinishPillRules.active(LiveFlags.isOn)
@@ -112,6 +118,7 @@ local function refresh()
 			then MENU_TEXT
 			elseif wanted == "hotel" then `Build the Cat Hotel · {hotel.price} coins`
 			elseif wanted == "finish" then "Finish now"
+			elseif wanted == "groupSkip" then HotelSkipRules.PROMPT
 			else ExpansionRules.promptText(ExpansionRules.priceIn(game.GameId))
 		made.ObjectText = if wanted == "unlock" then "Back door" else hotel.name
 		made.HoldDuration = 0.3
@@ -125,6 +132,8 @@ local function refresh()
 				Remotes.event("RequestBuild"):FireServer(HotelRules.ID)
 			elseif wanted == "finish" then
 				Remotes.event("RequestFinish"):FireServer(hotel.slot)
+			elseif wanted == "groupSkip" then
+				UI.showHotelSkip()
 			else
 				Remotes.event(ExpansionRules.REMOTE):FireServer()
 			end
@@ -152,6 +161,7 @@ function ExpansionController.Start()
 			BUILDS_FLAG,
 			SudsRules.FLAG,
 			FinishPillRules.FLAG,
+			HotelSkipRules.FLAG,
 			FinishPillRules.PIN_FLAG,
 			MENU_FLAG,
 			BuildViewRules.FLAG, -- buildWindow, which FinishPillRules.active reads too
@@ -160,6 +170,16 @@ function ExpansionController.Start()
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
 			:Connect(refresh)
 	end
+	-- (hotelGroupSkip) Join the group on the card: Roblox's own join prompt, then the server checks the group itself
+	UI.onHotelSkipJoin(function()
+		local ok, err = pcall(function()
+			return GroupService:PromptJoinAsync(GiftRules.GROUP_ID)
+		end)
+		if not ok then
+			warn(`ExpansionController: group prompt failed: {err}`)
+		end
+		Remotes.event(HotelSkipRules.REMOTE):FireServer()
+	end)
 	-- the plot placed or taken away: the prompt moves with the door
 	SpaLayout.changed(function()
 		local part = anchor

@@ -1,0 +1,1 @@
+- Menu reach on a gamepad (padMenu, issue 3264): `client/UI/PadMenu.luau` (the guide under the quick menu, the select button's first pick; started from `client/UI/GamepadNav.luau`); pictures `client/UI/PadKey.luau`; gate scene `tools/cloudcheck/uigate-scenes/PadMenu.luau`.

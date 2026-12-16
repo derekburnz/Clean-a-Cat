@@ -43,6 +43,7 @@ local CameraMode = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild(
 local Comfort = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("Comfort"))
 local Icons =
 	require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("HUD"):WaitForChild("Icons"))
+local PadCursor = require(script.Parent:WaitForChild("PadCursor"))
 
 local PickTool = {}
 
@@ -748,7 +749,8 @@ function PickTool.press(input: InputObject, ray: Ray?)
 	if want == nil then
 		return
 	end
-	if input.KeyCode == Enum.KeyCode.ButtonR2 then
+	if PadCursor.key(input) then
+		-- the right trigger; (padWash) A too while the gamepad's wash hand shows
 		choose(want) -- a gamepad's point is the middle of the screen, on the cat: its trigger takes the glowing tool
 		return
 	end

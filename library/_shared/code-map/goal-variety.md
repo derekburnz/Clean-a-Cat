@@ -1,0 +1,1 @@
+- Gift, stand and crate goals (goalVariety, issue 3365): `shared/GoalVarietyRules.luau`, `shared/GuideRules.luau` (VARIETY list), `server/Services/GoalVarietyService.luau` (gift spot, stand visits), `client/Controllers/GoalVarietyController.luau` (own gift box and !), `server/Services/PetService.luau` (`opened`), Go in `GuideController.luau`/`GuideViewRules.luau`.

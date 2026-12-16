@@ -1,0 +1,1 @@
+- `goalPace` needs goalPath or spaTiers; may go live once Derek has seen the new order on dev.

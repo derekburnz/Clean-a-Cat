@@ -88,6 +88,7 @@ local GiftCard = require(script:WaitForChild("GiftCard"))
 local HUD = require(script:WaitForChild("HUD"))
 local HeldTool = require(script:WaitForChild("HUD"):WaitForChild("HeldTool"))
 local HelpersWindow = require(script:WaitForChild("HelpersWindow"))
+local HotelSkipCard = require(script:WaitForChild("HotelSkipCard"))
 local HotelWindow = require(script:WaitForChild("HotelWindow"))
 local LeaveLines = require(script:WaitForChild("LeaveLines"))
 local Motion = require(script:WaitForChild("Motion"))
@@ -652,6 +653,7 @@ function UI.init()
 		end)
 	end
 	windows.Rename = RenameCard.build(root) -- name a hired helper, from their row in Pets (switch staffRename, #487)
+	windows.HotelSkip = HotelSkipCard.build(root) -- skip the Cat Hotel wait by joining the group (switch hotelGroupSkip, #3371)
 	windows.Feedback = FeedbackCard.build(root) -- "Send feedback" from Settings (switch feedback, issue 1081)
 	-- the street board's window, from its hand prompt (switch streetBoard, issue 1767); required here to spare a local
 	windows.Board = require(script:WaitForChild("BoardWindow")).build(root)
@@ -1686,6 +1688,16 @@ function UI.onTownGo(fn: (spot: string) -> ())
 		card.close()
 		fn(spot)
 	end)
+end
+
+-- (hotelGroupSkip, issue 3371) Opens the card that says joining the group skips the Cat Hotel wait.
+function UI.showHotelSkip()
+	UI.open(HotelSkipCard.WINDOW)
+end
+
+-- fn() when the card's Join the group is pressed. The card closes.
+function UI.onHotelSkipJoin(fn: () -> ())
+	HotelSkipCard.onJoin(fn)
 end
 
 -- Opens the Rename card for helper `id`, with the name shown now and the default name.
