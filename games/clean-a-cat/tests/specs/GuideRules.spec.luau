@@ -2,8 +2,14 @@
 return function()
 	local GuideRules = require(game:GetService("ReplicatedStorage").Shared.GuideRules)
 
-	-- every switch on but guideSmall, which has its own cases below
+	-- every switch on but guideSmall, goalPace and goalLevelWord, which have their own cases below
 	local function allOn(flag: string): boolean
+		return flag ~= GuideRules.SMALL_FLAG
+			and flag ~= GuideRules.PACE_FLAG
+			and flag ~= GuideRules.WORD_FLAG
+	end
+
+	local function paced(flag: string): boolean
 		return flag ~= GuideRules.SMALL_FLAG
 	end
 
@@ -672,5 +678,57 @@ return function()
 				expect(later.spaTier2).to.equal(true)
 			end
 		)
+
+		it("paces the list with goalPace: the hotel after Spa Level 2, smaller wash goals (issue 3368)", function()
+			local function at(id: string): number
+				for index, step in GuideRules.PATH do
+					if step.id == id then
+						return GuideRules.PATH_BASE + index
+					end
+				end
+				error(id)
+			end
+			local function id(index: number, pace: boolean): string
+				return (GuideRules.stepAt(index, false, false, pace) :: GuideRules.Step).id
+			end
+			local tier2 = at("spaTier2")
+			expect(id(tier2 + 1, false)).to.equal("thirdTub")
+			expect(id(tier2 + 1, true)).to.equal("hotel")
+			expect(id(tier2 + 2, true)).to.equal("thirdTub")
+			expect(id(tier2 + 2, false)).to.equal("hotel")
+			-- the dirty goal grows and the 20 cat goal is 10, a helper's wash counting
+			local mud = GuideRules.stepAt(at("dirty1"), false, false, true) :: GuideRules.Step
+			expect(mud.goal).to.equal(2)
+			expect(mud.counts).to.equal("dirty")
+			local ten = GuideRules.stepAt(at("wash20"), false, false, true) :: GuideRules.Step
+			expect(ten.goal).to.equal(10)
+			expect(ten.counts).to.equal("any")
+			-- the endless rounds: 5, 7, 9, then 10 at most
+			local n = #GuideRules.PATH + GuideRules.PATH_BASE
+			local goals = {}
+			for k = 1, 6 do
+				table.insert(goals, (GuideRules.stepAt(n + k, false, false, true) :: GuideRules.Step).goal)
+			end
+			expect(table.concat(goals, ",")).to.equal("5,7,9,10,10,10")
+			-- nothing moves with the switch off
+			expect(GuideRules.stepAt(at("wash20")) :: any).to.equal(GuideRules.PATH[#GuideRules.PATH - 5])
+			-- a save at the hotel goal counts a mud wash by hand and finishes through settle
+			local counting = { at = at("dirty1"), count = 0 }
+			expect(GuideRules.count(counting, { wash = 1, any = 1, dirty = 1 }, paced)).to.equal(true)
+			expect(counting.count).to.equal(1)
+		end)
+
+		it("says Level in place of Tier with goalLevelWord (issue 3370)", function()
+			local base = GuideRules.PATH_BASE
+			for index, step in GuideRules.PATH do
+				if step.id == "spaTier2" then
+					local plain = GuideRules.stepAt(base + index) :: GuideRules.Step
+					expect(plain.text).to.equal("Reach Spa Tier 2")
+					local worded = GuideRules.stepAt(base + index, false, false, false, true) :: GuideRules.Step
+					expect(worded.text).to.equal("Reach Spa Level 2")
+					expect(worded.id).to.equal("spaTier2")
+				end
+			end
+		end)
 	end)
 end
