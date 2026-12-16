@@ -24,6 +24,8 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local AllPassesRules = require(Shared:WaitForChild("AllPassesRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local Passes = require(Shared:WaitForChild("Passes"))
+local LooksPackRules = require(Shared:WaitForChild("LooksPackRules"))
+local PassInfoRules = require(Shared:WaitForChild("PassInfoRules"))
 local PlainWordsRules = require(Shared:WaitForChild("PlainWordsRules"))
 local SaleRules = require(Shared:WaitForChild("SaleRules"))
 local ShopViewRules = require(Shared:WaitForChild("ShopViewRules"))
@@ -703,6 +705,13 @@ local function drawInfo(p: Parts, s: Sizes, width: number)
 			name = card.name
 		end
 	end
+	-- (passInfo) a pack's or Every Pass's name is not on the pass cards
+	local pack = LooksPackRules.packOf(key)
+	if pack then
+		name = pack.name
+	elseif key == AllPassesRules.KEY then
+		name = AllPassesRules.NAME
+	end
 	local layer = frame("InfoCard", p.holder)
 	layer.Size = UDim2.fromScale(1, 1)
 	layer.ZIndex = 20
@@ -737,10 +746,70 @@ local function drawInfo(p: Parts, s: Sizes, width: number)
 	title.Size = UDim2.new(1, 0, 0, s.name + 8)
 	Kit.shrinkToFit(title, s.name + 4)
 	title.Text = name
+	-- (passInfo, issue 3388) a row of pictures of what you get, each with its short word under it
+	local pics = info.pics
+	local lineCap = #info.lines
+	if pics and #pics > 0 then
+		local shortScreen = p.holder.AbsoluteSize.Y < 420
+		local gap = 8
+		local across = math.min(#pics, if shortScreen then PassInfoRules.MAX_PICS else 4)
+		local room = math.min(width - 2 * s.pad, 560) - 32
+		local tile = math.clamp(
+			(room - (across - 1) * gap) // across,
+			if shortScreen then 44 else 52,
+			if shortScreen then 56 else 92
+		)
+		local labelH = s.name
+		local strip = frame("Pics", card)
+		strip.LayoutOrder = 2
+		strip.ZIndex = 22
+		strip.AutomaticSize = Enum.AutomaticSize.Y
+		strip.Size = UDim2.fromScale(1, 0)
+		local grid = Instance.new("UIGridLayout")
+		grid.CellSize = UDim2.fromOffset(tile, tile + labelH + 2)
+		grid.CellPadding = UDim2.fromOffset(gap, gap)
+		grid.HorizontalAlignment = Enum.HorizontalAlignment.Center
+		grid.SortOrder = Enum.SortOrder.LayoutOrder
+		grid.Parent = strip
+		for index, one in pics do
+			local cell = frame("Pic", strip)
+			cell.LayoutOrder = index
+			cell.ZIndex = 22
+			local box = frame("Box", cell)
+			box.Size = UDim2.fromOffset(tile, tile)
+			box.BackgroundTransparency = 0
+			box.BackgroundColor3 = Kit.WHITE
+			box.ZIndex = 22
+			local tint = Instance.new("UIGradient")
+			tint.Rotation = 90
+			tint.Color = ColorSequence.new(PIC_TOP, PIC_BOTTOM)
+			tint.Parent = box
+			Kit.corner(box, UDim.new(0, 14))
+			Kit.stroke(box, 2)
+			local icon = frame("Icon", box)
+			icon.AnchorPoint = Vector2.new(0.5, 0.5)
+			icon.Position = UDim2.fromScale(0.5, 0.5)
+			icon.Size = UDim2.fromScale(0.9, 0.9)
+			icon.ZIndex = 23
+			Icons.draw(one.icon, icon)
+			local label = words("Label", cell, s.name - 6)
+			label.Position = UDim2.fromOffset(0, tile + 2)
+			label.Size = UDim2.new(1, 0, 0, labelH)
+			label.ZIndex = 22
+			label.Text = one.label
+			Kit.shrinkToFit(label, s.name - 6)
+		end
+		if shortScreen then
+			lineCap = math.min(lineCap, 3)
+		end
+	end
 	for index, line in info.lines do
+		if index > lineCap then
+			break
+		end
 		line = PlainWordsRules.now(line)
 		local row = words("Line", card, s.name - 2)
-		row.LayoutOrder = 1 + index
+		row.LayoutOrder = 2 + index
 		row.ZIndex = 22
 		row.FontFace = Kit.BODY_FACE
 		row.TextWrapped = true
@@ -1025,7 +1094,7 @@ local function storeCard(
 		name.Text = entry.name
 		Kit.shrinkToFit(name, st.name + 4)
 		local room = math.min(width - picSize - 28, 320)
-		if entry.kind == "pass" and not entry.wide then
+		if (entry.kind == "pass" and not entry.wide) or entry.kind == "pack" or entry.kind == "everypass" then
 			infoDot(asCard(entry), pic)
 		end
 		if entry.save and not entry.owned then
@@ -1062,7 +1131,7 @@ local function storeCard(
 	holder.LayoutOrder = 3
 	holder.Size = UDim2.new(1, 0, 0, buyH)
 	storeButton(entry, holder, st, width - 16)
-	if entry.kind == "pass" then
+	if entry.kind == "pass" or entry.kind == "pack" or entry.kind == "everypass" then
 		infoDot(asCard(entry), pic)
 	elseif crate then
 		CrateOddsStrip.dot(pic, entry.name, openCrate)
@@ -1581,6 +1650,7 @@ function ShopWindow.build(root: Instance): Frame
 			StoreTabRules.CODES_FLAG,
 			StoreTabRules.CATPASS_FLAG,
 			StoreTabRules.LOOK_FLAG,
+			PassInfoRules.FLAG,
 		}
 	do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
