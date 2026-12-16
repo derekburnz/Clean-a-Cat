@@ -39,6 +39,7 @@ local ToolRules = require(Shared:WaitForChild("ToolRules"))
 local Wallet = require(Shared:WaitForChild("Wallet"))
 
 local UI = require(script.Parent.Parent:WaitForChild("UI"))
+local DeviceWords = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("DeviceWords"))
 
 local BuildWindowController = {}
 
@@ -97,6 +98,10 @@ local function draw()
 		builders,
 		readyNow
 	)
+	-- (deviceWords, issue 3265) a ready row's "Tap to finish" reads Press on a controller and Click with a mouse
+	for _, row in rows do
+		row.say = DeviceWords.say(row.say)
+	end
 	local stepped = LiveFlags.isOn(BuildViewRules.STEP_FLAG)
 	if stepped or LiveFlags.isOn(BuildViewRules.ORDER_FLAG) then
 		local kept: { string }? = if UI.isOpen(BuildViewRules.WINDOW) then order else nil
@@ -392,6 +397,7 @@ function BuildWindowController.Start()
 	for _, flag in BuildRules.itemFlags() do
 		table.insert(flags, flag)
 	end
+	DeviceWords.onChanged(draw) -- (deviceWords) the ready rows name the device in use
 	for _, flag in flags do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
 			:Connect(draw)

@@ -36,6 +36,7 @@ local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local PlainWordsRules = require(Shared:WaitForChild("PlainWordsRules"))
 
 local BonusPic = require(script.Parent:WaitForChild("BonusPic"))
+local DeviceWords = require(script.Parent:WaitForChild("DeviceWords"))
 local HelperFace = require(script.Parent:WaitForChild("HelperFace"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
@@ -67,6 +68,7 @@ local TIDY_FLAG = "petsTidy"
 -- no "Now:" line over the slots, no crates row while none is held, and the slot rows clear of the list's scroll bar
 local ROOMY_FLAG = "petsRoomy"
 local LEFT_NOTE = "Three the same fuse into a star up" -- beside "Your pets"; PlainWordsRules has its easier words
+local RIGHT_NOTE = "Tap a slot, then a pet"
 
 -- Sizes in design pixels: full, then compact for a short screen (a phone held sideways).
 local SIZES = {
@@ -919,6 +921,7 @@ function PetsWindow.redraw()
 	local roomy = LiveFlags.isOn(ROOMY_FLAG)
 	p.leftNote.Visible = not short and not LiveFlags.isOn(FUSE_SHOW_FLAG)
 	p.leftNote.Text = PlainWordsRules.now(LEFT_NOTE)
+	p.rightNote.Text = DeviceWords.say(RIGHT_NOTE) -- (deviceWords) Press a slot on a controller, Click with a mouse
 	p.rightNote.Visible = not short and not roomy
 	p.rightTitle.Visible = not roomy -- (petsRoomy) the slots' own faces say who has a pet
 	p.rightHead.Visible = not roomy or bestTop
@@ -1202,6 +1205,11 @@ function PetsWindow.build(root: Instance): Frame
 	window.close.Activated:Connect(function()
 		window.layer.Visible = false
 	end)
+	DeviceWords.onChanged(function() -- (deviceWords) the slots' note names the device in use
+		if window.layer.Visible then
+			PetsWindow.redraw()
+		end
+	end)
 	-- (issue 2329) a helper's look or smock the server sent back redraws the open window's helper pictures
 	HelperFace.onChange(function()
 		if window.layer.Visible then
@@ -1332,7 +1340,7 @@ function PetsWindow.build(root: Instance): Frame
 	right.AutomaticSize = Enum.AutomaticSize.Y
 	list(right, false, 8)
 	local rightHead, rightTitle, rightNote =
-		heading(right, "Who has a pet", "Tap a slot, then a pet")
+		heading(right, "Who has a pet", RIGHT_NOTE)
 	local slots = Instance.new("ScrollingFrame") -- scrolls when the helpers' rows outgrow a phone screen (#834)
 	slots.Name = "List"
 	slots.LayoutOrder = 3

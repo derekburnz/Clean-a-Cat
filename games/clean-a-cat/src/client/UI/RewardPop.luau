@@ -27,6 +27,7 @@ local RevealRules = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChil
 local ToastRules = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ToastRules"))
 
 local Comfort = require(script.Parent:WaitForChild("Comfort"))
+local DeviceWords = require(script.Parent:WaitForChild("DeviceWords"))
 local CrateReveal =
 	require(script.Parent.Parent:WaitForChild("Effects"):WaitForChild("CrateReveal"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
@@ -384,6 +385,7 @@ function RewardPop.show(
 		nice = button
 	else
 		local hint = words("Hint", "Tap to close", CLOSE, 4)
+		DeviceWords.follow(hint) -- (deviceWords) Press to close on a controller, Click with a mouse
 		hint.TextColor3 = Kit.CREAM
 		hint.TextTransparency = 0.15
 		hintLabel = hint
