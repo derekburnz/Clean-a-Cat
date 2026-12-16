@@ -1016,7 +1016,15 @@ local function onTakeCat(player: Player, rawPlace: unknown)
 		return
 	end
 	-- (switch counterCrate) not while its crate is still being set down and the cat walks out
-	if counter and not FigureService.counterSettled(player, place) then
+	-- (switch takeOnSit, issue 3217) the cat sits: the crate's fade is not waited for
+	if
+		counter
+		and not FigureService.counterSettled(
+			player,
+			place,
+			LiveFlags.isOn(CounterRules.TAKE_EARLY_FLAG)
+		)
+	then
 		return
 	end
 	takenFrom[player] = nil

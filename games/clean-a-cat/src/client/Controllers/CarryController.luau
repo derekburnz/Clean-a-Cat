@@ -349,8 +349,12 @@ local function askTake(cat: Model?, place: number?, onGiveUp: (() -> ())?)
 	end
 	task.spawn(function()
 		if cat then
+			-- (switch takeOnSit, issue 3217) the cat sits: the crate's fade is not waited for
 			local left = TakeSteadyRules.settleWait(
-				cat:GetAttribute(CounterRules.READY_ATTRIBUTE),
+				CounterRules.takeAt(
+					cat:GetAttribute(CounterRules.READY_ATTRIBUTE),
+					LiveFlags.isOn(CounterRules.TAKE_EARLY_FLAG)
+				),
 				Workspace:GetServerTimeNow()
 			)
 			if left > 0 then
@@ -654,7 +658,11 @@ local function syncCounter()
 	-- (switch counterCrate) a cat still coming out of its crate is not offered yet; the scan offers it once it sits.
 	-- (switch takeSteady) a cat already offered keeps its pill when a step up times its set-down again.
 	for cat, place in wanted do
-		local settled = CounterRules.settled(cat:GetAttribute(CounterRules.READY_ATTRIBUTE), now)
+		local settled = CounterRules.takeable(
+			cat:GetAttribute(CounterRules.READY_ATTRIBUTE),
+			now,
+			LiveFlags.isOn(CounterRules.TAKE_EARLY_FLAG)
+		)
 		local had: ProximityPrompt? = counterPrompts[cat]
 		local offered = if keepMoving
 			then TakeSteadyRules.offered(had ~= nil, place, served, settled)
@@ -1402,7 +1410,11 @@ function CarryController.pickReady(place: number): boolean
 	local now = Workspace:GetServerTimeNow()
 	for cat, at in counterCats() do
 		if at == place then
-			return CounterRules.settled(cat:GetAttribute(CounterRules.READY_ATTRIBUTE), now)
+			return CounterRules.takeable(
+				cat:GetAttribute(CounterRules.READY_ATTRIBUTE),
+				now,
+				LiveFlags.isOn(CounterRules.TAKE_EARLY_FLAG)
+			)
 		end
 	end
 	return false
