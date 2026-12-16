@@ -50,7 +50,9 @@ return {
 				h.UI.open("CatPass")
 				h.UIShim.advance(3)
 				if visibleBanner() == nil then
-					error("PassBannerWaiting: the unlock banner is missing while the paid track sells")
+					error(
+						"PassBannerWaiting: the unlock banner is missing while the paid track sells"
+					)
 				end
 			end,
 		},
@@ -62,7 +64,9 @@ return {
 				h.UI.open("CatPass")
 				h.UIShim.advance(3)
 				if visibleBanner() == nil then
-					error("PassBannerAlone: the unlock banner is missing while the paid track sells")
+					error(
+						"PassBannerAlone: the unlock banner is missing while the paid track sells"
+					)
 				end
 			end,
 		},
@@ -74,7 +78,9 @@ return {
 				h.UI.open("CatPass")
 				h.UIShim.advance(3)
 				if visibleBanner() ~= nil then
-					error("PassBannerBought: the unlock banner shows after the paid track was bought")
+					error(
+						"PassBannerBought: the unlock banner shows after the paid track was bought"
+					)
 				end
 			end,
 		},
@@ -86,7 +92,9 @@ return {
 				h.UI.setStore({}, nil, true, 199, 25, nil)
 				h.UI.open("Shop")
 				h.UIShim.advance(2)
-				h.UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.ShopWindow").showTab("CatPass")
+				h.UIShim
+					.require("StarterPlayer.StarterPlayerScripts.Client.UI.ShopWindow")
+					.showTab("CatPass")
 				h.UIShim.advance(3)
 				if visibleBanner() == nil then
 					error("PassSalesPage: the sales page has no unlock banner")
@@ -101,7 +109,9 @@ return {
 				h.UI.setStore({}, nil, true, 199, 25, nil)
 				h.UI.open("Shop")
 				h.UIShim.advance(2)
-				h.UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.ShopWindow").showTab("CatPass")
+				h.UIShim
+					.require("StarterPlayer.StarterPlayerScripts.Client.UI.ShopWindow")
+					.showTab("CatPass")
 				h.UIShim.advance(3)
 			end,
 		},
@@ -113,7 +123,9 @@ return {
 				h.UI.setStore({}, nil, true, 199, 25, nil)
 				h.UI.open("Shop")
 				h.UIShim.advance(2)
-				h.UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.ShopWindow").showTab("CatPass")
+				h.UIShim
+					.require("StarterPlayer.StarterPlayerScripts.Client.UI.ShopWindow")
+					.showTab("CatPass")
 				h.UIShim.advance(3)
 			end,
 		},

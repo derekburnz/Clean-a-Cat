@@ -31,8 +31,30 @@ local PassSales = {}
 PassSales.FLAG = "passSales"
 
 local SIZES = {
-	full = { banner = 96, head = 34, headText = 22, pic = 64, words = 17, level = 15, pad = 10, gap = 10, note = 18, open = 48 },
-	short = { banner = 72, head = 28, headText = 19, pic = 42, words = 15, level = 13, pad = 6, gap = 6, note = 16, open = 44 },
+	full = {
+		banner = 96,
+		head = 34,
+		headText = 22,
+		pic = 64,
+		words = 17,
+		level = 15,
+		pad = 10,
+		gap = 10,
+		note = 18,
+		open = 48,
+	},
+	short = {
+		banner = 72,
+		head = 28,
+		headText = 19,
+		pic = 42,
+		words = 15,
+		level = 13,
+		pad = 6,
+		gap = 6,
+		note = 16,
+		open = 44,
+	},
 }
 local TILES = 4 -- rewards shown for each track
 local FREE_FILL, FREE_EDGE = Color3.fromHex("E9FBE3"), Color3.fromHex("3DBF3F")
@@ -88,7 +110,10 @@ end
 
 -- The rewards that sell the track: outfits, themes and pets first, then crates, then the rest, `TILES` of them and in
 -- level order, so the last (level 30) reward is among them when it is a pet or an outfit.
-local function best(columns: { CatPassViewRules.Column }, paid: boolean): { { cell: CatPassViewRules.Cell, level: number } }
+local function best(
+	columns: { CatPassViewRules.Column },
+	paid: boolean
+): { { cell: CatPassViewRules.Cell, level: number } }
 	local ranked: { { cell: CatPassViewRules.Cell, level: number, rank: number } } = {}
 	for _, column in columns do
 		local cell = if paid then column.paid else column.free
@@ -157,9 +182,12 @@ local function track(
 		tile:SetAttribute("Hint", pick.cell.says)
 		local pic = frame("Pic", tile)
 		pic.AnchorPoint = Vector2.new(0.5, 0)
-		pic.Position = UDim2.new(0.5, 0, 0, 0)
+		pic.Position = UDim2.fromScale(0.5, 0)
 		pic.Size = UDim2.fromOffset(math.min(s.pic, tileW), math.min(s.pic, tileW))
-		Icons.draw(CatPassLayout.picture(pick.cell.icon, pick.cell.wearKind, pick.cell.crate, hasPicture), pic)
+		Icons.draw(
+			CatPassLayout.picture(pick.cell.icon, pick.cell.wearKind, pick.cell.crate, hasPicture),
+			pic
+		)
 		local label = words("Words", tile, s.words)
 		label.FontFace = Kit.BODY_FACE
 		label.Position = UDim2.fromOffset(0, s.pic + 2)
@@ -225,7 +253,12 @@ function PassSales.draw(page: ScrollingFrame, width: number, short: boolean): bo
 	end
 
 	local half = math.floor((width - s.gap) / 2)
-	local trackH = s.head + s.pic + math.ceil(s.words * 2.3) + math.ceil(s.level * 1.3) + 2 * s.pad + 6
+	local trackH = s.head
+		+ s.pic
+		+ math.ceil(s.words * 2.3)
+		+ math.ceil(s.level * 1.3)
+		+ 2 * s.pad
+		+ 6
 	local pair = frame("Tracks", page)
 	pair.LayoutOrder = nextOrder()
 	pair.Size = UDim2.fromOffset(width, trackH)
@@ -244,7 +277,8 @@ function PassSales.draw(page: ScrollingFrame, width: number, short: boolean): bo
 	note.TextWrapped = true
 	note.TextXAlignment = Enum.TextXAlignment.Left
 	note.Size = UDim2.new(1, 0, 0, math.ceil(s.note * (if short then 1.4 else 2.7)))
-	note.Text = `{CatPassRules.LEVELS} levels. Quests and washed cats earn paws, and every 100 paws fill a level. The free rewards stay free.`
+	note.Text =
+		`{CatPassRules.LEVELS} levels. Quests and washed cats earn paws, and every 100 paws fill a level. The free rewards stay free.`
 
 	local open = Window.button("Open", "Open the CatPass", page, OPEN_TOP, OPEN_BOTTOM)
 	open.LayoutOrder = nextOrder()

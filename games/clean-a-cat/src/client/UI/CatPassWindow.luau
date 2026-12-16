@@ -32,8 +32,8 @@
 -- (catPassInfo, issue 2315; Derek 2026-12-08: the pass needs "the description as to what it actually is") A row of
 -- pictures under the head says what the pass is (UI/CatPassInfo), the days left read "Ends in 12 days", and the
 -- season pet's tile shows the pet's own face. Off: as before.
-local GuiService = game:GetService("GuiService")
 local ContentProvider = game:GetService("ContentProvider")
+local GuiService = game:GetService("GuiService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
