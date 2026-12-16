@@ -146,7 +146,11 @@ local function queueEvent(player: Player, save: any)
 		eventMap():SetAsync(
 			tostring(player.UserId),
 			due,
-			math.clamp(due.startsAt - now + NotifyRules.EVENT_GRACE_SECONDS, 60, NotifyRules.MAX_WAIT_SECONDS),
+			math.clamp(
+				due.startsAt - now + NotifyRules.EVENT_GRACE_SECONDS,
+				60,
+				NotifyRules.MAX_WAIT_SECONDS
+			),
 			due.startsAt
 		)
 	end)
