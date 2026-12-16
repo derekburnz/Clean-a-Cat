@@ -103,5 +103,53 @@ return function()
 				end
 			end
 		)
+
+		describe("the ask only where its message can be sent (notifyReal, issue 3052)", function()
+			local function flags(list: { string }): (flag: string) -> boolean
+				return function(flag: string): boolean
+					return table.find(list, flag) ~= nil
+				end
+			end
+			local REAL = NotifyAskRules.REAL_FLAG
+
+			it("is a switch of its own, off by default", function()
+				expect(REAL).to.equal("notifyReal")
+				expect(table.find(LiveFlags.KEYS, REAL)).to.be.ok()
+				expect(LiveFlags.OFF_BY_DEFAULT[REAL]).to.equal(true)
+			end)
+
+			it("with the switch off the ask is as before", function()
+				local isOn = flags({ NotifyAskRules.FLAG3 })
+				expect(NotifyAskRules.offered(true, isOn, nil)).to.equal(true)
+				expect(NotifyAskRules.offered(true, isOn, false)).to.equal(true)
+				expect(NotifyAskRules.offered(false, isOn, true)).to.equal(false)
+			end)
+
+			it("the build ding bubbles need the server's word that it can send", function()
+				for _, list in
+					{
+						{ REAL, NotifyAskRules.FLAG },
+						{ REAL, NotifyAskRules.FLAG3, NotifyAskRules.TRUE_FLAG },
+					}
+				do
+					local isOn = flags(list)
+					expect(NotifyAskRules.offered(true, isOn, true)).to.equal(true)
+					expect(NotifyAskRules.offered(true, isOn, false)).to.equal(false)
+					expect(NotifyAskRules.offered(true, isOn, nil)).to.equal(false)
+					expect(NotifyAskRules.offered(true, isOn, "true")).to.equal(false)
+					expect(NotifyAskRules.offered(false, isOn, true)).to.equal(false)
+				end
+			end)
+
+			it(
+				"the event and daily news bubble is never offered: nothing sends those yet",
+				function()
+					local isOn = flags({ REAL, NotifyAskRules.FLAG3 })
+					expect(NotifyAskRules.bubble(isOn)).to.equal(NotifyAskRules.BUBBLE3)
+					expect(NotifyAskRules.offered(true, isOn, true)).to.equal(false)
+					expect(NotifyAskRules.offered(true, isOn, nil)).to.equal(false)
+				end
+			)
+		end)
 	end)
 end
