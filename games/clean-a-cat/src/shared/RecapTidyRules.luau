@@ -31,6 +31,16 @@ function RecapTidyRules.on(isOn: (name: string) -> boolean): boolean
 	return isOn(RecapTidyRules.FLAG) and RecapMiddleRules.on(isOn)
 end
 
+-- (issue 3249) The doubled tip row has the longest words on the card ("Happy owner tip, doubled", RecapRules.rows) and
+-- was the row that had to shrink; with the switch on it says TIP_SHORT beside the same heart picture.
+RecapTidyRules.TIP_LONG = "Happy owner tip, doubled"
+RecapTidyRules.TIP_SHORT = "Happy tip x2"
+
+-- The words a coin row shows: `say` as RecapRules.rows gives it, but the short words for the doubled tip row.
+function RecapTidyRules.say(key: string, say: string): string
+	return if key == "tip" and say == RecapTidyRules.TIP_LONG then RecapTidyRules.TIP_SHORT else say
+end
+
 -- A row's fit, design px: the size its words draw at, the size its amount draws at, the room the words have, and
 -- whether the words show whole. Where both fit, nothing changes. Where the words alone can give way by a little
 -- (to KEEP of their size), only they shrink; else the words and the amount shrink together, neither under the floor
