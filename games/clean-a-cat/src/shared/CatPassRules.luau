@@ -533,7 +533,14 @@ function CatPassRules.clean(raw: unknown): Pass
 		for key, source in CatPassRules.POINTS do
 			if not source.weekly then
 				-- (catPassFast) the load clamp allows the raised limit, or a fresh server cuts a player back
-				local count = whole(data.today[key], 0, math.max(source.limit, if key == "wash" then CatPassRules.FAST_WASH.limit else 0))
+				local count = whole(
+					data.today[key],
+					0,
+					math.max(
+						source.limit,
+						if key == "wash" then CatPassRules.FAST_WASH.limit else 0
+					)
+				)
 				if count > 0 then
 					today[key] = count
 				end
