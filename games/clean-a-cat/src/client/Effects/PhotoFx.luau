@@ -36,6 +36,11 @@
 -- 0.62), the ticks take quickerPrint's 0.84 s again, and with printTick the card stands up out of the camera's top
 -- with its face to the player's view, leaning back a little, so the photo is seen developing as it ticks out.
 --
+-- Switch bigPrint (issue 3229; the final wash check measured that upright card at about 15 x 20 px on a phone). Read
+-- at each tap, with printTick: as the print starts, Effects/BigPrint pops a large copy of the photo, the clean cat's
+-- portrait in it, out of the camera's top onto this beat's screen layer, and flies it into the recap card as the
+-- print ends. No timing here changes.
+--
 --   PhotoFx.at(t, slow?, tick?, quick?) -> Beat  pure: the beat's state at t seconds (slow: slowPrint; tick:
 --                                 printTick; quick: quickPrint)
 --   PhotoFx.done(slow?, tick?, quick?) -> number  pure: seconds the whole beat takes
@@ -337,9 +342,14 @@ local function play(source: Model, still: boolean, sameBack: () -> boolean)
 		travel = standTall * Final.OUT
 	end
 
+	-- (bigPrint) the large photo on the screen: with printTick only, and drawn with Reduced Motion too (it stays still)
+	local BigPrint = require(script.Parent:WaitForChild("BigPrint")) :: any
+	local bigOn = tick and LiveFlags.isOn(BigPrint.FLAG) == true
+	local big: any = nil
+
 	local gui: ScreenGui? = nil
 	local white: Frame? = nil
-	if not still then
+	if not still or bigOn then
 		local g = Instance.new("ScreenGui")
 		g.Name = "CleanACat_Fx_PhotoFlash"
 		g.ResetOnSpawn = false
@@ -348,15 +358,18 @@ local function play(source: Model, still: boolean, sameBack: () -> boolean)
 		-- each side of a notch phone held sideways
 		g.ScreenInsets = Enum.ScreenInsets.None
 		g.DisplayOrder = 40
-		local w = Instance.new("Frame")
-		w.BorderSizePixel = 0
-		w.BackgroundColor3 = Color3.new(1, 1, 1)
-		w.BackgroundTransparency = 1
-		w.Size = UDim2.fromScale(1, 1)
-		w.Active = false
-		w.Parent = g
+		if not still then
+			local w = Instance.new("Frame")
+			w.BorderSizePixel = 0
+			w.BackgroundColor3 = Color3.new(1, 1, 1)
+			w.BackgroundTransparency = 1
+			w.Size = UDim2.fromScale(1, 1)
+			w.Active = false
+			w.Parent = g
+			white = w
+		end
 		g.Parent = Players.LocalPlayer:WaitForChild("PlayerGui")
-		gui, white = g, w
+		gui = g
 	end
 
 	copy.Parent = folder
@@ -428,6 +441,21 @@ local function play(source: Model, still: boolean, sameBack: () -> boolean)
 		if not tick and slow and frame.slide > 0.5 and not halfway then
 			halfway = true
 			Audio.play("boxRustle", { pitch = 1.15, at = card }) -- the motor's second whirr
+		end
+		if bigOn and gui and t >= printAt then
+			-- (bigPrint) it leaves the camera's top: where the upright card stands, else the top of the model
+			if big == nil then
+				local view = Workspace.CurrentCamera
+				local leaves = if standBody then standFrom else top
+				local point = if view then view:WorldToViewportPoint(leaves) else Vector3.zero
+				local seen = view ~= nil and point.Z > 0
+				big = BigPrint.show(
+					gui,
+					if seen then Vector2.new(point.X, point.Y) else Vector2.new(-1, -1),
+					still
+				)
+			end
+			big.step(t - printAt, tickOut)
 		end
 		if t >= printAt and standBody then
 			-- (washFinal) the card stands up out of the top, its face (the part's top) to the player, and leans

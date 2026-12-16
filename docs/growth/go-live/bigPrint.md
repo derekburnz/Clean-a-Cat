@@ -1,0 +1,1 @@
+- `bigPrint` (issue 3229): needs photoFx and printTick on, and washFinal with its own needs for the timing. Client only, no save or remote change. May go live once Derek has seen on dev, on a phone: the photo pops out of the camera big with the clean cat in it, and the recap card still comes about 1.2 s after the snap.
