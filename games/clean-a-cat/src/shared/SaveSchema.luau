@@ -103,6 +103,9 @@ export type Save = {
 	bellsDay: { [string]: any }?,
 	bellsItems: { string }?,
 	bellsEnded: boolean?,
+	-- (switch bellIntro, issue 3393; BellIntroRules) true once the Event Booth intro scene began. Nil in a save that never
+	-- saw it; an old server keeps it untouched.
+	bellsIntro: boolean?,
 	-- (switch snowCrate, issue 2673; ChristmasRules.snowBought) Snow Crates bought at the Event Booth this event, 0 to
 	-- ChristmasRules.SNOW_MAX. Nil in a save that never bought one; an old server keeps it untouched. The part bell of
 	-- the Snow pets' bonus lives in bellsDay (key part), not here.

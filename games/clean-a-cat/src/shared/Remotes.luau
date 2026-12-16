@@ -166,6 +166,7 @@ Remotes.ClientToServer = {
 	"ClaimBellGift", -- ()  1 a second: today's booth gift, once a UTC day
 	"BuyBellItem", -- (id: a ChristmasRules item id)  1 a second (burst 3): bells enough and not owned yet
 	"ClaimBellPresent", -- (id: one of ChristmasRules.presentChoices)  1 a second: a waiting day 7, 14 or 21 present
+	"BellIntroSeen", -- ()  1 a second (switch bellIntro, issue 3393): the Event Booth intro began; marks it seen, only while owed
 	"BuySnowCrate", -- ()  1 a second (burst 2); switch snowCrate on, the event running, at the booth, fewer than
 	-- ChristmasRules.SNOW_MAX bought this event (save.bellsSnow) and SNOW_PRICE bells: the bells go, a Snow Crate comes
 	-- Advent calendar (AdventService, behind advent with christmasEvent and inside its dates, issue 2178).
