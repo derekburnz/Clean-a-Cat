@@ -38,8 +38,9 @@ local function wash()
 	-- a wash left by an earlier scene ends first: its last step is held a moment and would keep the line's old state
 	h.UI.setWashStage(nil)
 	h.UIShim.advance(2)
-	h.UI.setWashPlan({ "bath", "claws" })
+	-- the stage, then its plan, as the game sends them (planWait holds the line until the plan is in)
 	h.UI.setWashStage("dirty")
+	h.UI.setWashPlan({ "bath", "claws" })
 	h.UIShim.advance(0.5)
 	local words = find("Step")
 	if not words then
@@ -75,7 +76,10 @@ return {
 				end
 				local outline = words:FindFirstChildOfClass("UIStroke")
 				local line = cover:FindFirstChildOfClass("UIStroke")
-				local want = math.max(1, math.min(math.floor(outline.Thickness * 0.75), outline.Thickness - 1))
+				local want = math.max(
+					1,
+					math.min(math.floor(outline.Thickness * 0.75), outline.Thickness - 1)
+				)
 				if not line or line.Thickness ~= want then
 					error(
 						string.format(

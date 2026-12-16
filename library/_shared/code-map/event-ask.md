@@ -1,0 +1,1 @@
+- Event notification ask (`eventAsk`): `shared/NotifyAskRules.luau` (`EVENT_FLAG`, `dueEvent`, `BUBBLE_EVENT`, `offered`), `shared/NotifyRules.luau` (`EVENT_MESSAGE_IDS`, `canSendEvent`), `server/Services/NotifyAskService.luau`, `server/Services/NotifyService.luau` (`publishReady`), `client/Controllers/NotifyAskController.luau`; spec `tests/specs/NotifyAskRules.spec.luau`.

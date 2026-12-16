@@ -33,3 +33,4 @@ splitStarterLook # the split test of starterStrip
 splitShowHow     # the split test of washShowHow
 coinOffer        # the launch coin offer waits for its 10 Robux price to be set on dev (Design spec on issue 1807; Derek sets store prices)
 eventGachaRobux  # Robux snow globe rolls (issue 2194) stay off until Review-QA passes the PolicyService gate and Derek says yes; the products are not made yet
+hotelExpeditions # the Expedition Desk has no window or prompt yet (issue 3417 adds them and removes this line)
