@@ -15,9 +15,9 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local HelperLookRules = require(Shared:WaitForChild("HelperLookRules"))
 
-local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
+local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 
 local HelperFace = {}
 

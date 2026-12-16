@@ -113,7 +113,11 @@ end
 -- The colour the round behind a portrait takes: the smock's when it is not the default and no model shows it, else
 -- nil (the window's own fill).
 -- True when draw() should fetch a model for this smock: the default smock too with helperModelFaces (issue 3366).
-function HelperLookRules.wantsModel(smock: string, hasPicture: boolean, modelAlways: boolean): boolean
+function HelperLookRules.wantsModel(
+	smock: string,
+	hasPicture: boolean,
+	modelAlways: boolean
+): boolean
 	return modelAlways or smock ~= HelperLookRules.DEFAULT_SMOCK or not hasPicture
 end
 
