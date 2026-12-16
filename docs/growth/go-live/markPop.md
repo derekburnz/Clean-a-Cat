@@ -1,0 +1,1 @@
+- `markPop` (issue 3390): needs `hiddenMarks`. Needs a dev look at one wash that hides a mark (about one in five): after "Squeaky clean!" the words "Hidden mark!" pop once over the cat, clear of the step title, and no text shows behind the tub or in the foam at any step. May go live with `hiddenMarks`, or before it (it changes nothing while `hiddenMarks` is off).

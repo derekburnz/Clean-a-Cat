@@ -1,0 +1,1 @@
+- `goTub` (issue 3318): needs guideGo and customerCarry on (best with goalSlim). Client only, no remote or save change. May go live once Derek has pressed Go on a wash goal on dev, taken a cat that is not the front one and seen the arrow jump to the tub and go when the wash starts.

@@ -22,6 +22,8 @@ local BuyGuard = require(script.Parent:WaitForChild("BuyGuard"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
 local Portraits = require(script.Parent:WaitForChild("Portraits"))
+local ShortLook = require(script.Parent:WaitForChild("ShortLook"))
+local SureButton = require(script.Parent:WaitForChild("SureButton"))
 local Window = require(script.Parent:WaitForChild("Window"))
 
 local StallCard = {}
@@ -154,6 +156,22 @@ local function picButton(
 	return b
 end
 
+-- The button a price turns into after its first tap. Switch sureClean (issue 3283): a white tick badge and one
+-- short word in place of the green tick picture on the green button (UI/SureButton).
+local function sureButton(
+	kind: "buy" | "roll",
+	s: Sizes,
+	parent: Instance,
+	room: number?
+): TextButton
+	local b =
+		picButton("Sure", TICK_ICON, SureButton.word(kind), s, parent, GREEN_TOP, GREEN_BOTTOM)
+	if SureButton.isOn() then
+		SureButton.dress(b, room)
+	end
+	return b
+end
+
 local function tile(t: Tile, s: Sizes, parent: Instance, order: number)
 	local card = box(`Slot_{t.slot}`, parent)
 	card.LayoutOrder = order
@@ -186,17 +204,18 @@ local function tile(t: Tile, s: Sizes, parent: Instance, order: number)
 	local sure = armed == t.slot and os.clock() - armedAt < ARM_SECONDS
 	local b: TextButton
 	if sure then
-		b = picButton("Sure", TICK_ICON, "", s, card, GREEN_TOP, GREEN_BOTTOM)
+		b = sureButton("buy", s, card, s.tileWidth)
 		b:SetAttribute("Says", `Buy {t.say} for {t.priceText} coins`)
 	else
+		local shortTop, shortBottom = ShortLook.face(GREY_TOP, GREY_BOTTOM) -- (shortRed) can't afford yet
 		b = picButton(
 			"Price",
 			COIN_ICON,
 			t.priceText,
 			s,
 			card,
-			if t.afford then GOLD_TOP else GREY_TOP,
-			if t.afford then GOLD_BOTTOM else GREY_BOTTOM
+			if t.afford then GOLD_TOP else shortTop,
+			if t.afford then GOLD_BOTTOM else shortBottom
 		)
 		b:SetAttribute("Says", `{t.priceText} coins`)
 	end
@@ -277,6 +296,12 @@ end
 
 function StallCard.onBuy(fn: (slot: string) -> ())
 	table.insert(buyListeners, fn)
+end
+
+-- Shows slot `slot`'s price as tapped once, as a first tap does: for the UI gate's scene.
+function StallCard.arm(slot: string)
+	armed, armedAt = slot, os.clock()
+	StallCard.refresh()
 end
 
 function StallCard.build(root: Instance): Frame

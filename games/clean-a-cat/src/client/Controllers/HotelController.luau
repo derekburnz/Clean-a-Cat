@@ -159,7 +159,8 @@ local function refresh()
 		current:Destroy()
 		desk = nil
 	end
-	if desk == nil and deskSpot then
+	-- (hotelExpeditions) the Expedition Desk's own prompt replaces this front desk (ExpeditionController)
+	if desk == nil and deskSpot and not LiveFlags.isOn("hotelExpeditions") then
 		local made = prompt(deskSpot, HotelViewRules.PROMPT)
 		made.Triggered:Connect(function()
 			UI.open(HotelViewRules.WINDOW)
