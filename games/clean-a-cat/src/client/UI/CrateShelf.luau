@@ -45,6 +45,9 @@ local EDGE = 7 -- design px kept clear round the cards inside the row, so their 
 -- sat on the window's edge
 local SIDE_ROOM = 8
 local PER_ROW = 5 -- pets on a line of the card
+-- (phoneFill, issue 3239: a shelf with one crate was 26 to 31% of a phone's free width) on a phone the window is at
+-- least this share of the room wide, its cards wider to fill it, with more pets on a line
+local PHONE_SHARE = 0.7
 local GAP_MIN = 6 -- (issue 2838) design px: the least gap between two cards, their outlines still apart
 local GREEN_TOP, GREEN_BOTTOM = Color3.fromHex("7BE85A"), Color3.fromHex("3DBF3F")
 local BLUE_TOP, BLUE_BOTTOM = Color3.fromHex("8FD8FF"), Color3.fromHex("4FB3F0")
@@ -77,6 +80,7 @@ local SIZES = {
 		-- (issue 2838) 280 left four cards 4 px too wide for an iPad mini's window, so the row scrolled by 4 px and the
 		-- last card's outline sat cut on the window's edge
 		minCard = 272,
+		perRow = PER_ROW,
 		countGrows = true, -- the count pill's words grow with the player's Roblox text size (textSizeFit)
 	},
 	short = {
@@ -99,6 +103,7 @@ local SIZES = {
 		gap = 4,
 		bar = 8,
 		minCard = 214,
+		perRow = PER_ROW,
 		-- (issue 3045) on a phone the count keeps its size at every player text size: a bigger count took its room from
 		-- the name, and "Gold Bubble Crate" ended with "..." at Large and Largest text
 		countGrows = false,
@@ -336,7 +341,7 @@ local function drawCard(
 	end
 
 	-- the pets inside, rarest last
-	local rows = math.max(1, math.ceil(#card.pets / PER_ROW))
+	local rows = math.max(1, math.ceil(#card.pets / s.perRow))
 	local pets = box("Pets", f, 3)
 	pets.Size = UDim2.fromOffset(s.cardW - 2 * s.pad, rows * s.tile + (rows - 1) * s.tileGap)
 	local grid = Instance.new("UIGridLayout")
@@ -344,7 +349,7 @@ local function drawCard(
 	grid.CellPadding = UDim2.fromOffset(s.tileGap, s.tileGap)
 	grid.HorizontalAlignment = Enum.HorizontalAlignment.Center
 	grid.SortOrder = Enum.SortOrder.LayoutOrder
-	grid.FillDirectionMaxCells = PER_ROW
+	grid.FillDirectionMaxCells = s.perRow
 	grid.Parent = pets
 	for index, pet in card.pets do
 		petTile(pet, s.tile, pets, index)
@@ -432,6 +437,10 @@ function CrateShelf.refresh()
 	local want = #cards * s.cardW + math.max(#cards - 1, 0) * s.cardGap + 2 * s.pad + 2 * side
 	s.width =
 		math.min(math.max(want, s.cardW + 2 * s.pad + 2 * side), s.width, screen - SCREEN_MARGIN)
+	local _, phone = Window.phoneWidth(w, s.width)
+	if phone then
+		s.width = math.max(s.width, math.floor((screen - SCREEN_MARGIN) * PHONE_SHARE)) -- (phoneFill)
+	end
 	-- (issue 2712) the cards narrow a little so every one fits the window where it can: a card cut at the window's
 	-- edge looked broken on a phone held sideways. Where they cannot all fit they keep their size and the row scrolls
 	-- under a clear bar.
@@ -450,6 +459,13 @@ function CrateShelf.refresh()
 	end
 	if fitW < s.cardW and fitW >= s.minCard then
 		s.cardW = fitW
+	elseif phone and fitW > s.cardW then
+		-- (phoneFill) one or two crates: the cards fill the wider window, and a line holds as many pets as fit
+		s.cardW = fitW
+		s.perRow = math.max(
+			PER_ROW,
+			math.floor((s.cardW - 2 * s.pad + s.tileGap) / (s.tile + s.tileGap))
+		)
 	end
 	want = #cards * s.cardW + math.max(#cards - 1, 0) * s.cardGap + 2 * s.pad + 2 * side
 	Window.fit(w, s.width, s.band, s.title, s.badge)
@@ -465,7 +481,7 @@ function CrateShelf.refresh()
 	end
 	local most, lines = 1, 2
 	for _, card in cards do
-		most = math.max(most, math.ceil(#card.pets / PER_ROW))
+		most = math.max(most, math.ceil(#card.pets / s.perRow))
 		lines = math.max(lines, lineCount(card))
 	end
 	local height = s.cardBand

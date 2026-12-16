@@ -23,6 +23,8 @@ local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local LiveFlags = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LiveFlags"))
+local PhoneFillRules =
+	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("PhoneFillRules"))
 
 local ButtonInk = require(script.Parent:WaitForChild("ButtonInk"))
 local Contrast = require(script.Parent:WaitForChild("Contrast"))
@@ -173,6 +175,12 @@ local TINY_BAND, TINY_TITLE, TINY_BADGE = 46, 28, 68 -- design px: the band on a
 
 -- What Window.fit last asked for, per card: the screen scale and the shift below the middle.
 local asked: { [Frame]: { scale: number, shift: number, width: number } } = {}
+
+-- (switch phoneFill, issue 3239: eleven windows sat small in the middle of a phone) The cards of the windows that
+-- PhoneFillRules lists, while the switch is on and the screen is a phone's (set by Window.fit), and how many times
+-- larger than the screen's own scale each is drawn now (keepOnScreen).
+local fillCards: { [Frame]: boolean } = {}
+local grown: { [Frame]: number } = {}
 
 -- The HUD pieces a window's X must stay below (the coin pill and the friend tag, set by UI from HUD.topRight): on a
 -- short phone the X stood on the coin number (issue 873). Nil, nothing is avoided.
@@ -579,6 +587,54 @@ local function tabsAbove(w: Window): number
 	return math.ceil(above / scale)
 end
 
+-- (phoneFill) The rule for `w` on this screen: nil with the switch off, off a phone, or for a window not listed.
+local function phoneRule(w: Window): PhoneFillRules.Rule?
+	if not PhoneFillRules.on(LiveFlags.isOn) then
+		return nil
+	end
+	local _, short = Kit.screenScale()
+	return PhoneFillRules.rule(
+		w.layer.Name,
+		true,
+		UserInputService.PreferredInput == Enum.PreferredInput.Touch,
+		short
+	)
+end
+
+-- (phoneFill) `w` is drawn `times` larger than the screen's own scale from now on: words that shrink to fit their
+-- box (Kit.shrinkToFit) work in screen px, so each takes its new largest size.
+local function setGrown(w: Window, times: number)
+	local card = w.card
+	if math.abs((grown[card] or 1) - times) < 0.004 then
+		return
+	end
+	grown[card] = times
+	for _, item in card:GetDescendants() do
+		if item:IsA("TextLabel") then
+			local size = item:GetAttribute(Kit.FIT_SIZE)
+			if type(size) == "number" then
+				Kit.shrinkToFit(item, size)
+			end
+		end
+	end
+end
+
+-- (phoneFill) Kit.shrinkToFit asks how many times larger than the screen's scale `label`'s window is drawn: nil for
+-- a label in no phone fill window (and always with the switch off).
+Kit.grownBy = function(label: Instance): number?
+	if next(fillCards) == nil then
+		return nil
+	end
+	local up = label.Parent
+	while up do
+		if up:IsA("Frame") and fillCards[up :: Frame] then
+			return grown[up :: Frame] or 1
+		end
+		up = up.Parent
+	end
+	return nil
+end
+
 -- Shrinks and lifts `w` when its card is taller than the room under the top bar; otherwise as Window.fit asked.
 local function keepOnScreen(w: Window)
 	local want = asked[w.card]
@@ -603,6 +659,23 @@ local function keepOnScreen(w: Window)
 	local fitOn = LiveFlags.isOn(Window.FIT_FLAG)
 	overhangNow = if fitOn then FIT_OVERHANG else OVERHANG
 	local designH = w.card.AbsoluteSize.Y / w.scale.Scale + overhangNow
+	if fillCards[w.card] and w.layer.Visible then
+		-- (phoneFill, issue 3239) a small window on a phone is drawn larger, as far as the room allows both ways
+		local rule = phoneRule(w)
+		local times = if rule
+			then PhoneFillRules.grow(
+				rule,
+				want.width * want.scale,
+				designH * want.scale,
+				w.layer.AbsoluteSize.X,
+				bottom - top
+			)
+			else 1
+		if times > 1 then
+			want = { scale = want.scale * times, shift = want.shift, width = want.width }
+		end
+		setGrown(w, times)
+	end
 	-- the lowest edge of an avoided HUD piece (the coin pill) in the X's column: the X stays below it (issue 873)
 	local clearTop = top
 	local avoid = Window.avoid
@@ -1118,6 +1191,21 @@ function Window.wide(width: number, w: Window): number
 	return math.floor(width * BIG_PC)
 end
 
+-- (phoneFill, issue 3239) The width `w` asks for: `width` design px as it was made, or on a phone with the switch on
+-- what PhoneFillRules gives a listed window (wider, the room's whole width at most; the room is the window's layer,
+-- as in Window.wide). True as well when `w` is such a window now, for a module that lays its pieces out anew.
+function Window.phoneWidth(w: Window, width: number): (number, boolean)
+	local rule = phoneRule(w)
+	if rule == nil then
+		return width, false
+	end
+	local room = w.layer.AbsoluteSize.X
+	if room <= 0 then
+		return width, true
+	end
+	return PhoneFillRules.width(rule, width, math.floor(room / Kit.screenScale() - BIG_SIDE)), true
+end
+
 -- (tabRowWide) The width `name`'s card takes: its own, or the widest its tab group's windows asked for. A window
 -- not fit yet in this session is read from its card as drawn (every window is built at setup).
 local function groupWidth(name: string, width: number): number
@@ -1167,6 +1255,12 @@ function Window.fit(
 			math.min(band, TINY_BAND), math.min(title, TINY_TITLE), math.min(badge, TINY_BADGE)
 	end
 	w.scale.Scale = scale
+	if phoneRule(w) then
+		fillCards[w.card] = true -- (phoneFill) keepOnScreen may draw it larger
+	elseif fillCards[w.card] then
+		fillCards[w.card] = nil
+		grown[w.card] = nil
+	end
 	width = groupWidth(w.layer.Name, width)
 	w.card.Size = UDim2.fromOffset(width, 0)
 	w.card.Position = UDim2.new(0.5, 0, 0.5, shift or TOPBAR_SHIFT)

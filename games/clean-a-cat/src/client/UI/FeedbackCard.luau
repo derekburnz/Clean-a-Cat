@@ -99,21 +99,27 @@ local function redraw()
 	end
 	local scale, short = Kit.screenScale()
 	local s: Sizes = if short then SIZES.short else SIZES.full
-	local width = math.min(s.width, screenWidth(scale) - SCREEN_MARGIN)
+	-- (phoneFill, issue 3239) wider on a phone, the four choices in one row, and the window is then drawn larger
+	local width, phone =
+		Window.phoneWidth(p.window, math.min(s.width, screenWidth(scale) - SCREEN_MARGIN))
+	local perRow = if phone then #FeedbackRules.CHOICES else 2
+	local lines = math.ceil(#FeedbackRules.CHOICES / perRow)
 	Window.fit(p.window, width, s.band, s.title, s.badge, if short then SHORT_SHIFT else nil)
 	local pad = UDim.new(0, s.pad)
 	p.pad.PaddingLeft, p.pad.PaddingRight, p.pad.PaddingTop, p.pad.PaddingBottom =
 		pad, pad, UDim.new(0, s.pad + 2), pad
 	local tap = math.ceil(MIN_TAP / scale)
 	local rowHeight = math.max(s.choice, tap)
-	p.grid.Size = UDim2.new(1, 0, 0, rowHeight * 2 + 10)
+	p.grid.Size = UDim2.new(1, 0, 0, rowHeight * lines + 10 * (lines - 1))
 	for index, id in FeedbackRules.CHOICES do
 		local button = p.choices[id]
 		if button then
-			local column = (index - 1) % 2
-			local row = (index - 1) // 2
-			button.Size = UDim2.new(0.5, -5, 0, rowHeight)
-			button.Position = UDim2.new(column * 0.5, column * 5, 0, row * (rowHeight + 10))
+			local column = (index - 1) % perRow
+			local row = (index - 1) // perRow
+			-- `perRow` across with 10 px between them
+			button.Size = UDim2.new(1 / perRow, -10 * (perRow - 1) / perRow, 0, rowHeight)
+			button.Position =
+				UDim2.new(column / perRow, column * 10 / perRow, 0, row * (rowHeight + 10))
 			button.TextSize = s.choiceText
 			button.BackgroundColor3 = if picked == id then PICKED else Kit.WHITE
 			local edge = button:FindFirstChildOfClass("UIStroke") :: UIStroke?

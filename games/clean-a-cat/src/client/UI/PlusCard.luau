@@ -92,7 +92,9 @@ local function redraw()
 	local s = if short then SIZES.short else SIZES.full
 	local camera = Workspace.CurrentCamera
 	local screen = (if camera then camera.ViewportSize.X else 1280) / scale
-	Window.fit(w, math.min(s.width, screen - SCREEN_MARGIN), s.band, s.title, s.badge)
+	-- (phoneFill, issue 3239) wider on a phone, where the window is then drawn larger too
+	local width = Window.phoneWidth(w, math.min(s.width, screen - SCREEN_MARGIN))
+	Window.fit(w, width, s.band, s.title, s.badge)
 	local pad = bodyPad
 	if pad then
 		pad.PaddingLeft, pad.PaddingRight = UDim.new(0, s.pad), UDim.new(0, s.pad)

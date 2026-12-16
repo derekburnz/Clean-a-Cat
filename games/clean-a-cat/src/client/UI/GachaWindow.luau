@@ -465,7 +465,8 @@ function GachaWindow.refresh()
 	s.button = math.max(s.button, math.ceil(MIN_TAP / scale))
 	local camera = Workspace.CurrentCamera
 	local screen = (if camera then camera.ViewportSize.X else 1280) / scale
-	s.width = math.min(s.width, screen - SCREEN_MARGIN)
+	-- (phoneFill, issue 3239) the room's whole width on a phone: the roll cards share it
+	s.width = Window.phoneWidth(w, math.min(s.width, screen - SCREEN_MARGIN))
 	Window.fit(w, s.width, s.band, s.title, s.badge)
 	for _, child in holder:GetChildren() do
 		if child:IsA("GuiObject") then
