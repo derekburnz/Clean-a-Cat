@@ -66,7 +66,9 @@ local function plan(name: string): (string?, CFrame?, string?)
 			ReplicatedStorage:GetAttribute(SpaLayout.BIG_ATTRIBUTE) == true,
 			ReplicatedStorage:GetAttribute(SpaLayout.INSIDE_ATTRIBUTE) == true
 		)
-		local look = if StreetDressRules.closedStep(LiveFlags.isOn) then closed else closed .. " no step"
+		local look = if StreetDressRules.closedStep(LiveFlags.isOn)
+			then closed
+			else closed .. " no step"
 		return closed, SpaLayout.slotFrame(slot), look
 	end
 	local doors = tonumber(string.match(name, "^EmptyDoors_(%d+)$"))
@@ -146,7 +148,10 @@ end
 local function dropStep(closed: Model)
 	for _, child in closed:GetChildren() do
 		local name = child.Name
-		if child:IsA("Model") and string.sub(name, -#StreetDressRules.CLOSED_STEP) == StreetDressRules.CLOSED_STEP then
+		if
+			child:IsA("Model")
+			and string.sub(name, -#StreetDressRules.CLOSED_STEP) == StreetDressRules.CLOSED_STEP
+		then
 			child:Destroy()
 		end
 	end
