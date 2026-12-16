@@ -59,10 +59,14 @@ return function()
 			for _, rarity in { "Common", "Uncommon", "Rare", "Epic", "Legendary" } do
 				local last = GiftRevealRules.starAt(GiftRevealRules.stars(rarity))
 				expect(GiftRevealRules.nameAt(rarity) > last).to.equal(true)
-				expect(GiftRevealRules.chipAt(rarity) > GiftRevealRules.nameAt(rarity)).to.equal(true)
+				expect(GiftRevealRules.chipAt(rarity) > GiftRevealRules.nameAt(rarity)).to.equal(
+					true
+				)
 				expect(GiftRevealRules.okAt(rarity) > GiftRevealRules.chipAt(rarity)).to.equal(true)
 				-- short enough that nobody waits: the tick is in within a second and a half
-				expect(GiftRevealRules.okAt(rarity) + GiftRevealRules.PIECE_POP <= 1.5).to.equal(true)
+				expect(GiftRevealRules.okAt(rarity) + GiftRevealRules.PIECE_POP <= 1.5).to.equal(
+					true
+				)
 			end
 			local gap = GiftRevealRules.starAt(2) - GiftRevealRules.starAt(1)
 			expect(math.abs(gap - GiftRevealRules.STAR_EVERY) < 1e-9).to.equal(true)

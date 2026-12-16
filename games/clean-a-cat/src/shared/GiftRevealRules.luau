@@ -59,8 +59,7 @@ end
 
 -- The settled prize's slow breath `t` seconds after it settled: within BREATH of 1.
 function GiftRevealRules.breath(t: number): number
-	return 1
-		+ GiftRevealRules.BREATH * math.sin(t / GiftRevealRules.BREATH_SECONDS * math.pi * 2)
+	return 1 + GiftRevealRules.BREATH * math.sin(t / GiftRevealRules.BREATH_SECONDS * math.pi * 2)
 end
 
 -- How far the prize has risen from the strip's row to its place, 0 to 1.

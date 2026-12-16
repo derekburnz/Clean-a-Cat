@@ -22,7 +22,8 @@ return {
 				h.flag("gamepadNav", true)
 				gamepad(true)
 				local GuiService = game:GetService("GuiService")
-				local nav = h.UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.GamepadNav")
+				local nav =
+					h.UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.GamepadNav")
 				local missing = {}
 				for _, name in h.UI.windowNames() do
 					-- Crate is left out: after this run of windows a closed crate window keeps re-fitting at the small
@@ -32,7 +33,11 @@ return {
 					local frame = nav.openWindow()
 					if opened and frame then
 						local selected = GuiService.SelectedObject
-						if selected == nil or not selected:IsDescendantOf(frame) or nav.firstButton(frame) == nil then
+						if
+							selected == nil
+							or not selected:IsDescendantOf(frame)
+							or nav.firstButton(frame) == nil
+						then
 							table.insert(missing, name)
 						end
 					end

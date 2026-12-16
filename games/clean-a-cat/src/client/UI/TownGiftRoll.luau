@@ -569,12 +569,8 @@ local function play(reward: TownGiftRules.Reward, left: number, finished: () -> 
 		local lit = GiftRevealRules.stars(reward.rarity)
 		local slots = GiftRevealRules.STAR_SLOTS
 		local wide = slots * STAR + (slots - 1) * STAR_GAP
-		local starRow = frame(
-			"Stars",
-			reveal,
-			UDim2.fromOffset(wide, STAR),
-			UDim2.new(0.5, 0, 0, STARS_Y)
-		)
+		local starRow =
+			frame("Stars", reveal, UDim2.fromOffset(wide, STAR), UDim2.new(0.5, 0, 0, STARS_Y))
 		starRow.AnchorPoint = Vector2.new(0.5, 0)
 		starRow.ZIndex = 12
 		piece(starRow, GiftRevealRules.starAt(1))
@@ -601,11 +597,7 @@ local function play(reward: TownGiftRules.Reward, left: number, finished: () -> 
 		piece(name, GiftRevealRules.nameAt(reward.rarity))
 		piece(chip, GiftRevealRules.chipAt(reward.rarity))
 		piece(ok, GiftRevealRules.okAt(reward.rarity))
-		if
-			not still
-			and not Comfort.lessSparkle()
-			and lit >= GiftRevealRules.TWINKLE_RANK
-		then
+		if not still and not Comfort.lessSparkle() and lit >= GiftRevealRules.TWINKLE_RANK then
 			for index, offset in TWINKLES do
 				local twinkle = frame(
 					`Twinkle{index}`,
@@ -626,8 +618,7 @@ local function play(reward: TownGiftRules.Reward, left: number, finished: () -> 
 
 	-- (giftReveal) Everything of the new reveal `t` seconds after the lift starts; math.huge is its settled picture.
 	local function drawFancy(t: number)
-		big.Position =
-			UDim2.new(0.5, 0, 0, STRIP_Y + (PRIZE_Y - STRIP_Y) * GiftRevealRules.lift(t))
+		big.Position = UDim2.new(0.5, 0, 0, STRIP_Y + (PRIZE_Y - STRIP_Y) * GiftRevealRules.lift(t))
 		local settled = t - GiftRevealRules.POP_SECONDS
 		bigScale.Scale = if settled > 0 and not still
 			then GiftRevealRules.breath(settled)

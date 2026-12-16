@@ -296,9 +296,7 @@ local function claim(player: Player, gift: Gift, clock: number): boolean
 	if why == "cap" and LiveFlags.isOn(TownGiftRules.QUICK_FLAG) then
 		-- (giftNoWait) told each time they reach a gift, so a box that stays shut always says why
 		local said = capNoticeAt[player]
-		if
-			TownGiftRules.capSays(gift.id, capGift[player], if said then clock - said else nil)
-		then
+		if TownGiftRules.capSays(gift.id, capGift[player], if said then clock - said else nil) then
 			capNoticeAt[player] = clock
 			NetService.notice(player, TownGiftRules.CAP_TEXT, "info", "Gift")
 		end
