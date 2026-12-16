@@ -1,0 +1,1 @@
+- `petBeside` (issue 3412): a helper's pets stand at the helper's sides while washing, not against the tub. Needs: Derek sees it on dev with a helper that has a pet (two with the pass). May go live: with the next live push once he has checked it on dev.
