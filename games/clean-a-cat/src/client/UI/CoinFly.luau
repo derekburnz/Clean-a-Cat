@@ -45,9 +45,10 @@ local function target(): GuiObject?
 		return nil
 	end
 	for _, piece in gui:GetDescendants() do
-		if piece.Name == TARGET and piece:IsA("GuiObject") and seen(piece) then
-			if piece.AbsoluteSize.X > 0 then
-				return piece
+		if piece.Name == TARGET and piece:IsA("GuiObject") then
+			local found = piece :: GuiObject
+			if seen(found) and found.AbsoluteSize.X > 0 then
+				return found
 			end
 		end
 	end
@@ -124,7 +125,7 @@ function CoinFly.play(from: GuiObject, amount: number)
 				coin.Position = UDim2.fromOffset(at.X, at.Y)
 				local icon = coin:FindFirstChild("Icon")
 				if icon and icon:IsA("ImageLabel") then
-					icon.ImageTransparency = 1 - shows
+					(icon :: ImageLabel).ImageTransparency = 1 - shows
 				end
 			end
 		end
