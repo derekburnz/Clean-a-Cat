@@ -3,7 +3,8 @@
 -- 1773; Shared/WaitingSignRules has the why and the numbers). Each client keeps its own copies in a Workspace folder
 -- of its own, the way SpaSignController draws the window signs: a plot is free while no player's slot attribute
 -- holds it. A sign goes the moment a player takes the plot and comes back when they leave. With the switch off, or
--- the street not placed, there are none and the world is exactly as before.
+-- the street not placed, there are none and the world is exactly as before. With the switch emptyDoors on there are
+-- none either: the empty spas show shut doors with a small Empty sign (issue 3317, StreetDressController).
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
@@ -84,7 +85,7 @@ end
 
 local function refresh()
 	local source = asset()
-	local on = LiveFlags.isOn(WaitingSignRules.FLAG)
+	local on = WaitingSignRules.on(LiveFlags.isOn)
 		and ReplicatedStorage:GetAttribute(SpaLayout.PLACED_ATTRIBUTE) == true
 		and source ~= nil
 	local holder = folder(on)
@@ -140,6 +141,7 @@ function WaitingSignController.Start()
 	for _, name in
 		{
 			LiveFlags.ATTRIBUTE_PREFIX .. WaitingSignRules.FLAG,
+			LiveFlags.ATTRIBUTE_PREFIX .. WaitingSignRules.YIELDS_TO,
 			SpaLayout.PLACED_ATTRIBUTE,
 			SpaLayout.BIG_ATTRIBUTE,
 			SpaLayout.WIDE_ATTRIBUTE,
