@@ -1,0 +1,1 @@
+- Helper's pet beside the helper at the stand (petBeside, issue 3412): `shared/PetBesideRules.luau` (the spot at the helper's side, pure, spec `PetBesideRules.spec.luau`), `client/Controllers/PetController.luau` (`staffAt`, `target`), switch `shared/LiveFlagSwitches/petBeside.luau`.
