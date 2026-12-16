@@ -42,7 +42,7 @@ export type MarkLook = {
 	rim: number,
 	soft: boolean,
 }
-local PLAIN_LOOK: MarkLook = table.freeze({
+local PLAIN_LOOK: MarkLook = {
 	studs = TownGiftFx.MARK_SIZE,
 	minPx = TownGiftFx.MARK_MIN_PX,
 	height = TownGiftFx.MARK_HEIGHT,
@@ -52,8 +52,8 @@ local PLAIN_LOOK: MarkLook = table.freeze({
 	distance = 400,
 	rim = 3,
 	soft = false,
-})
-local SOFT_LOOK: MarkLook = table.freeze({
+}
+local SOFT_LOOK: MarkLook = {
 	studs = 1.5,
 	minPx = 16,
 	height = 4.2,
@@ -63,7 +63,7 @@ local SOFT_LOOK: MarkLook = table.freeze({
 	distance = 150,
 	rim = 2,
 	soft = true,
-})
+}
 
 function TownGiftFx.markLook(soft: boolean): MarkLook
 	return if soft then SOFT_LOOK else PLAIN_LOOK
