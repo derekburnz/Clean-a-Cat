@@ -154,8 +154,11 @@ local function stay(row: Row)
 	if row.leaving or row.folding or row.left then
 		row.turn += 1
 		row.leaving, row.folding, row.left = false, false, false
-		for _, tween in row.fold or {} do
-			tween:Cancel()
+		local fold: { Tween }? = row.fold
+		if fold then
+			for _, tween in fold do
+				tween:Cancel()
+			end
 		end
 		row.fold = nil
 		row.frame.ClipsDescendants = false
