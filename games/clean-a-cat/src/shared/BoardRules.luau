@@ -20,6 +20,14 @@
 -- { icon, name, date, flag? }. An update with `flag` shows only while that switch is on, so nothing unreleased shows.
 -- BoardService adds them to the DataStore's news (withUpdates); a DataStore entry with the same name wins. Every
 -- player-facing feature PR adds its one file (library/areas/gameplay/CONTEXT.md).
+-- (issue 3315, switch boardRead) A news entry may also carry what the readable board shows (BoardReadViewRules):
+--   line   one plain sentence on what changed, at most LINE_MAX letters: under the headline on the board
+--   more   the fuller words for the Look window, at most MORE_MAX letters (the window falls back to line)
+--   pics   up to PICS_MAX of our own icon names: an event's small square pictures
+--   small  true for a little fix: the board counts it in its foot line, the window lists it under "Small fixes"
+--   last   "YYYY-MM-DD", an event's last day: the entry stays first on the board until that day has passed. clean
+--          keeps up to PINNED_MAX of these past the WINDOW_MAX cut, so an event older than twelve updates still shows
+-- A bad extra field is dropped, never the whole entry. The old board (boardRead off) ignores them all.
 
 local BoardRules = {}
 
@@ -42,21 +50,44 @@ BoardRules.SHOWN_IDEAS = 6
 BoardRules.WINDOW_MAX = 12
 BoardRules.NEW_DAYS = 7
 BoardRules.TEXT_MAX = 24
+BoardRules.LINE_MAX = 60
+BoardRules.MORE_MAX = 170
+BoardRules.PICS_MAX = 4
+BoardRules.PINNED_MAX = 2
 BoardRules.NEWS_TITLE = "What's new"
 BoardRules.IDEAS_TITLE = "Thank you for your ideas!"
 BoardRules.NEW_TAG = "New"
 BoardRules.PROMPT_REACH = 10 -- studs
 
-export type News = { icon: string, name: string, date: string }
+export type News = {
+	icon: string,
+	name: string,
+	date: string,
+	line: string?,
+	more: string?,
+	pics: { string }?,
+	small: boolean?,
+	last: string?,
+}
 export type Idea = { icon: string, name: string }
 export type Next = { date: string, icon: string }
 export type Board = { news: { News }, ideas: { Idea }, next: Next? }
-export type Update = { icon: string, name: string, date: string, flag: string? }
+export type Update = {
+	icon: string,
+	name: string,
+	date: string,
+	flag: string?,
+	line: string?,
+	more: string?,
+	pics: { string }?,
+	small: boolean?,
+	last: string?,
+}
 
 local DAY = 24 * 3600
 local WEEKDAYS = { "Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat" }
 
-local function text(raw: unknown): string?
+local function text(raw: unknown, max: number?): string?
 	if type(raw) ~= "string" then
 		return nil
 	end
@@ -65,7 +96,7 @@ local function text(raw: unknown): string?
 	if trimmed == "" or utf8.len(trimmed) == nil then
 		return nil
 	end
-	if (utf8.len(trimmed) :: number) > BoardRules.TEXT_MAX then
+	if (utf8.len(trimmed) :: number) > (max or BoardRules.TEXT_MAX) then
 		return nil
 	end
 	return trimmed
@@ -76,6 +107,30 @@ local function iconName(raw: unknown): string?
 		return nil
 	end
 	return raw
+end
+
+-- (boardRead) Copies the good extra fields of a raw news entry onto `news`; a bad one is left off.
+local function extras(news: News, entry: { [string]: any })
+	news.line = text(entry.line, BoardRules.LINE_MAX)
+	news.more = text(entry.more, BoardRules.MORE_MAX)
+	if entry.small == true then
+		news.small = true
+	end
+	if BoardRules.dayOf(entry.last) then
+		news.last = entry.last :: string
+	end
+	if type(entry.pics) == "table" then
+		local pics: { string } = {}
+		for _, raw in entry.pics :: { any } do
+			local pic = iconName(raw)
+			if pic and #pics < BoardRules.PICS_MAX then
+				table.insert(pics, pic)
+			end
+		end
+		if #pics > 0 then
+			news.pics = pics
+		end
+	end
 end
 
 -- Unix seconds at 00:00 UTC of a "YYYY-MM-DD" date, or nil for anything else.
@@ -117,6 +172,7 @@ function BoardRules.clean(raw: unknown): Board
 				local date = if BoardRules.dayOf(entry.date) then entry.date :: string else nil
 				if icon and name and date then
 					local news: News = { icon = icon, name = name, date = date }
+					extras(news, entry)
 					table.insert(board.news, news)
 					order[news] = #board.news
 				end
@@ -131,8 +187,17 @@ function BoardRules.clean(raw: unknown): Board
 		end
 		return order[a] < order[b]
 	end)
-	while #board.news > BoardRules.WINDOW_MAX do
-		table.remove(board.news)
+	-- the oldest go first; an event with a last day is kept past the cut, PINNED_MAX of them at most
+	local pinned, index = 0, #board.news
+	local over = #board.news - BoardRules.WINDOW_MAX
+	while over > 0 and index >= 1 do
+		if board.news[index].last ~= nil and pinned < BoardRules.PINNED_MAX then
+			pinned += 1
+		else
+			table.remove(board.news, index)
+			over -= 1
+		end
+		index -= 1
 	end
 	if type(value.ideas) == "table" then
 		for _, entry in value.ideas :: { any } do
@@ -180,7 +245,16 @@ function BoardRules.withUpdates(
 			local shows = flag == nil or (type(flag) == "string" and isOn(flag))
 			if shows and type(entry.name) == "string" and not names[entry.name] then
 				names[entry.name] = true
-				table.insert(news, { icon = entry.icon, name = entry.name, date = entry.date })
+				table.insert(news, {
+					icon = entry.icon,
+					name = entry.name,
+					date = entry.date,
+					line = entry.line,
+					more = entry.more,
+					pics = entry.pics,
+					small = entry.small,
+					last = entry.last,
+				})
 			end
 		end
 	end

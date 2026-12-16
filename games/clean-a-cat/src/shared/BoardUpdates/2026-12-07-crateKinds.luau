@@ -5,4 +5,6 @@ return {
 	name = "Garden and Royal crates",
 	date = "2026-12-07",
 	flag = "crateKinds",
+	line = "Two new crates hold new pets to collect.",
+	more = "Garden Crate pets make your washes quicker. Every crate shows its chances before you buy it.",
 }

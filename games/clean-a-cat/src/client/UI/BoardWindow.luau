@@ -19,6 +19,7 @@ local SIZES = {
 	short = { width = 760, band = 56, title = 30, badge = 80, pad = 12, height = 300, pic = 64 },
 }
 local SCREEN_MARGIN = 64
+local ROOM = 30 -- the scroll bar and a little air at each side of the rows
 
 local window: Window.Window? = nil
 local scroll: ScrollingFrame? = nil
@@ -37,7 +38,16 @@ local function redraw()
 	Window.fit(w, width, s.band, s.title, s.badge)
 	list.Size = UDim2.new(1, 0, 0, s.height)
 	local content = list:FindFirstChild("Content") :: Frame
-	BoardView.draw(content, board, BoardRules.WINDOW_MAX, BoardRules.WINDOW_MAX, s.pic, os.time())
+	-- (boardRead) its rows are sized in design px: the card's width less the list's sides and scroll bar
+	BoardView.draw(
+		content,
+		board,
+		BoardRules.WINDOW_MAX,
+		BoardRules.WINDOW_MAX,
+		s.pic,
+		os.time(),
+		{ width = width - 2 * s.pad - ROOM, short = short }
+	)
 end
 
 function BoardWindow.set(newBoard: BoardRules.Board)

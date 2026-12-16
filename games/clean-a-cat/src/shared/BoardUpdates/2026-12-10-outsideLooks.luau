@@ -5,4 +5,6 @@ return {
 	name = "Spa looks show outside",
 	date = "2026-12-10",
 	flag = "outsideLooks",
+	line = "A wall look now colours the outside of your spa too.",
+	small = true,
 }

@@ -5,4 +5,6 @@ return {
 	name = "Bars never get stuck",
 	date = "2026-12-15",
 	flag = "barsNeverStick",
+	line = "The Brush and Foam bars now move with every stroke.",
+	small = true,
 }
