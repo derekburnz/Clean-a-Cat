@@ -1,0 +1,1 @@
+- `skipClean` (the loading screen's small white and pink Skip with the controller's button picture, issue 3285): client only, needs `loadingScreen` on to be seen. May go live once Derek has seen it on dev on a phone and likes it (Skip still hides the screen at once; on a controller the B picture shows and B skips).
