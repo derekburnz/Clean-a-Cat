@@ -178,7 +178,10 @@ end
 -- The plugs copy the words' letters and hide while they fade, so those are followed too, from the first time a word is
 -- seen with the switch on (nothing more is listened to while it is off).
 local applyWords: (words: Instance) -> ()
+local PLACE =
+	{ "TextXAlignment", "TextYAlignment", "TextWrapped", "LineHeight", "TextTruncate", "ZIndex" }
 local lettered: { [Instance]: boolean } = setmetatable({}, { __mode = "k" }) :: any
+local placed: { [Instance]: boolean } = setmetatable({}, { __mode = "k" }) :: any
 local function plug(stroke: UIStroke)
 	local parent = stroke.Parent
 	if not (parent and isWords(parent)) then
@@ -191,6 +194,16 @@ local function plug(stroke: UIStroke)
 		end
 		for _, property in { "Text", "TextTransparency", "FontFace", "RichText" } do
 			parent:GetPropertyChangedSignal(property):Connect(again)
+		end
+	end
+	-- (inkCover, issue 3297) where the letters sit in their box: a window that sets these after its words were first
+	-- drawn left the plugs and face where the old values put them
+	if LiveFlags.isOn(TextInkPlugs.COVER_FLAG) and not placed[parent] then
+		placed[parent] = true
+		for _, property in PLACE do
+			parent:GetPropertyChangedSignal(property):Connect(function()
+				applyWords(parent)
+			end)
 		end
 	end
 	TextInkPlugs.update(stroke, parent, sizeOf(parent :: any))
@@ -394,7 +407,7 @@ function TextInk.watch(root: Instance)
 				startAll()
 			end
 		end
-		for _, flag in { TextInk.FLAG, TextInkPlugs.FLAG } do
+		for _, flag in { TextInk.FLAG, TextInkPlugs.FLAG, TextInkPlugs.COVER_FLAG } do
 			ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
 				:Connect(flipped)
 		end

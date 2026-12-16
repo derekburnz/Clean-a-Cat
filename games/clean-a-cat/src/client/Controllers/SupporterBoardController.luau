@@ -327,6 +327,9 @@ function SupporterBoardController.Start()
 	ReplicatedStorage:GetAttributeChangedSignal(SpaLayout.RING_ATTRIBUTE):Connect(draw)
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. LOOK_FLAG)
 		:Connect(draw)
+	-- (issue 3306) the tidy rows, UI/BoardScreen's own switch
+	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. BoardScreen.TIDY_FLAG)
+		:Connect(draw)
 	-- (issue 2885) a clean row's face is a player in this server: redraw as players come and go
 	Players.PlayerAdded:Connect(function()
 		draw()
