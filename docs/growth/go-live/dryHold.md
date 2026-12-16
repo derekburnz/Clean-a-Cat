@@ -1,0 +1,1 @@
+- `dryHold` (issue 3327): blow drying is a short hold the player does, with its own bar. Needs handDryer. Client only, nothing saved. Live after Derek has dried a cat on dev.
