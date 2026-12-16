@@ -38,6 +38,7 @@ TownGiftRules.MIN_GAP = 30 -- studs between two gifts
 TownGiftRules.INNER = 28 -- studs from the town's centre: the fountain stays clear
 TownGiftRules.OUTER = 108 -- studs from the town's centre: the spas' fronts stay clear
 TownGiftRules.SIGHT = 90 -- studs: inside their own spa a player sees the ! only this near (client)
+TownGiftRules.SOFT_FLAG = "softMarks" -- issue 3301: the ! only outside the own spa, smaller and calmer
 TownGiftRules.SPA_RADIUS = 48 -- studs from the own plot's pivot that count as inside the spa (client)
 
 export type Rarity = "Common" | "Uncommon" | "Rare" | "Epic" | "Legendary"
@@ -253,12 +254,16 @@ function TownGiftRules.within(feet: Vector3, at: Vector3, studs: number): boolea
 end
 
 -- (client) Whether a player whose feet are at `feet` sees the ! over a gift at `at`: always while outside their own
--- spa (`spa` is their plot's pivot, nil when they have none), else only within SIGHT.
-function TownGiftRules.markerShown(feet: Vector3?, at: Vector3, spa: Vector3?): boolean
+-- spa (`spa` is their plot's pivot, nil when they have none), else only within SIGHT. With `soft` (switch softMarks,
+-- issue 3301; Derek 2026-12-16: "only ... if player is outside spa") never from inside the own spa.
+function TownGiftRules.markerShown(feet: Vector3?, at: Vector3, spa: Vector3?, soft: boolean?): boolean
 	if feet == nil then
 		return false
 	end
 	local inside = spa ~= nil and TownGiftRules.within(feet, spa, TownGiftRules.SPA_RADIUS)
+	if soft then
+		return not inside
+	end
 	return not inside or TownGiftRules.within(feet, at, TownGiftRules.SIGHT)
 end
 

@@ -3,7 +3,8 @@
 -- TownGiftService puts the gift boxes in Workspace.TownGifts only while the gifts run, and picks one up on the server
 -- when the player walks into it; nothing here fires a remote. This controller:
 --   * hands each gift to Effects/TownGiftFx (turn, bob, glow and the red ! marker) and shows its ! while the player
---     is outside their own spa, or in sight of it from inside (TownGiftRules.markerShown);
+--     is outside their own spa, or in sight of it from inside (TownGiftRules.markerShown); with softMarks on
+--     (issue 3301) never from inside the spa, and the ! is small and calm;
 --   * on TownGiftOpened (the reward the server rolled and paid, where the gift stood and how many are left today)
 --     plays the pickup burst and the roll pop-up (UI/TownGiftRoll). A reward id it does not know is dropped.
 local Players = game:GetService("Players")
@@ -99,9 +100,14 @@ function TownGiftController.Start()
 			if next(models) ~= nil then
 				local at = feet()
 				local spa = spaPivot()
+				local soft = LiveFlags.isOn(TownGiftRules.SOFT_FLAG) -- issue 3301
 				for model in models do
 					local pivot = model:GetPivot().Position
-					TownGiftFx.setMarker(model, TownGiftRules.markerShown(at, pivot, spa))
+					TownGiftFx.setMarker(
+						model,
+						TownGiftRules.markerShown(at, pivot, spa, soft),
+						soft
+					)
 				end
 			end
 		end

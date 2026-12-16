@@ -125,6 +125,18 @@ return function()
 			expect(TownGiftRules.markerShown(Vector3.new(1, 0, 0), far, nil)).to.equal(true)
 		end)
 
+		it("softMarks: never shows the ! from inside the own spa, however near the gift", function()
+			local spa = Vector3.new(0, 0, 0)
+			local near = Vector3.new(20, 0, 0)
+			local inside = Vector3.new(1, 0, 0)
+			local outside = Vector3.new(TownGiftRules.SPA_RADIUS + 5, 0, 0)
+			expect(TownGiftRules.markerShown(inside, near, spa, true)).to.equal(false)
+			expect(TownGiftRules.markerShown(outside, near, spa, true)).to.equal(true)
+			expect(TownGiftRules.markerShown(inside, near, nil, true)).to.equal(true)
+			expect(TownGiftRules.markerShown(nil, near, spa, true)).to.equal(false)
+			expect(TownGiftRules.markerShown(inside, near, spa, false)).to.equal(true)
+		end)
+
 		it("rolls a strip that lands on the reward with no rarer card beside it", function()
 			local won = TownGiftRules.REWARDS[1]
 			local k = 0

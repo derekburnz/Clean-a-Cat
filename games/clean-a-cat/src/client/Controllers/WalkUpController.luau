@@ -287,12 +287,23 @@ local function prompts(station: Station, model: Model, off: boolean)
 	end
 end
 
+local function outsideSpa(): boolean
+	local character = player.Character
+	local root = if character then character:FindFirstChild("HumanoidRootPart") else nil
+	local feet = if root and root:IsA("BasePart") then (root :: BasePart).Position else nil
+	local slot = SpaLayout.slotOf(player)
+	return ReadyBangViewRules.outside(feet, if slot then SpaLayout.slotFrame(slot).Position else nil)
+end
+
 -- The slow pass: find every stand, place and draw its ring, hang its "!" and switch its prompt.
 local function survey()
 	local found: { Spot } = {}
 	local drawnRings: { { spot: Spot, middle: Vector3, picture: StandRing.Picture? } } = {}
 	local tutorialDone = player:GetAttribute(OutdoorWalkRules.ATTRIBUTE) == true
 	local layout = LiveFlags.isOn(TownPropRules.LAYOUT_FLAG)
+	-- (softMarks, issue 3301) a stand's "!" only while the player is outside their own spa
+	local soft = LiveFlags.isOn(ReadyBangViewRules.SOFT_FLAG)
+	local outside = soft and outsideSpa()
 	for _, station in STATIONS do
 		local on = station.on()
 		local drawn = on and station.drawn()
@@ -362,7 +373,7 @@ local function survey()
 			local bang = station.bang
 			ReadyBang.set(
 				model,
-				on and bang ~= nil and ReadyBangViewRules.shows(bang(), tutorialDone)
+				on and bang ~= nil and ReadyBangViewRules.shows(bang(), tutorialDone, soft, outside)
 			)
 		end
 	end

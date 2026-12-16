@@ -5,11 +5,15 @@
 --     (TownGiftRules.markerShown: outside the own spa, or in sight).
 --   * A pickup bursts where the gift stood: a white and pink sparkle burst, a ring that spreads over the ground and a
 --     quick light, then the roll pop-up (UI/TownGiftRoll) takes over.
+--   * (softMarks, issue 3301; Derek 2026-12-16: "less big and aggressive ... a nice bonus not something needed to
+--     go to") the ! is about half the size, rose red, sits lower, sways slowly with no bounce or pulse and is seen
+--     from less far (TownGiftFx.markLook).
 -- Reduced Motion: the box and ! hold still and the burst is smaller with no ring. Client only and cosmetic: nothing
 -- here collides, catches a ray or is touched; the server's gift stays where it is, only this client sees it turn.
 --
 --   TownGiftFx.attach(model)   starts the motion and marker on one gift (once; it stops when the model goes)
---   TownGiftFx.setMarker(model, shown)
+--   TownGiftFx.setMarker(model, shown, soft)
+--   TownGiftFx.markLook(soft) -> MarkLook   pure: the !'s size, height, motion and reach
 --   TownGiftFx.burst(at)       the pickup burst at the gift's ground spot
 --   TownGiftFx.bob(t, still) -> number    pure: studs over the rest at t seconds
 local RunService = game:GetService("RunService")
@@ -27,7 +31,47 @@ TownGiftFx.MARK_HEIGHT = 5.2 -- studs over the gift's ground spot
 TownGiftFx.MARK_BOUNCE = 0.5 -- studs
 TownGiftFx.MARK_SIZE = 3 -- studs: the ! disc's side, so it grows nearer like a world piece
 TownGiftFx.MARK_MIN_PX = 34 -- px: never smaller than this far away
+export type MarkLook = {
+	studs: number,
+	minPx: number,
+	height: number,
+	bounce: number, -- studs
+	period: number, -- seconds a bounce (plain) or a full sway (soft) takes
+	pulse: number, -- share of the disc's size it breathes by
+	distance: number,
+	rim: number,
+	soft: boolean,
+}
+local PLAIN_LOOK: MarkLook = table.freeze({
+	studs = TownGiftFx.MARK_SIZE,
+	minPx = TownGiftFx.MARK_MIN_PX,
+	height = TownGiftFx.MARK_HEIGHT,
+	bounce = TownGiftFx.MARK_BOUNCE,
+	period = 0.7,
+	pulse = 0.06,
+	distance = 400,
+	rim = 3,
+	soft = false,
+})
+local SOFT_LOOK: MarkLook = table.freeze({
+	studs = 1.5,
+	minPx = 16,
+	height = 4.2,
+	bounce = 0.15,
+	period = 3,
+	pulse = 0,
+	distance = 150,
+	rim = 2,
+	soft = true,
+})
+
+function TownGiftFx.markLook(soft: boolean): MarkLook
+	return if soft then SOFT_LOOK else PLAIN_LOOK
+end
+
 local RED = Color3.fromHex("F23D4F")
+local SOFT_RED = Color3.fromHex("F27D86")
+local SOFT_RED_DARK = Color3.fromHex("C9505C")
 local RED_DARK = Color3.fromHex("9E1C2B")
 local PINK = Color3.fromHex("FF8FB8")
 local WHITE = Color3.new(1, 1, 1)
@@ -47,7 +91,33 @@ type Entry = {
 	mark: Frame,
 	born: number,
 	shown: boolean,
+	soft: boolean,
 }
+
+-- Dresses a gift's ! in the plain or the soft look.
+local function dress(gui: BillboardGui, disc: Frame, look: MarkLook)
+	gui.Size = UDim2.new(look.studs, look.minPx, look.studs, look.minPx)
+	gui.StudsOffsetWorldSpace = Vector3.new(0, look.height, 0)
+	gui.MaxDistance = look.distance
+	disc.Size = UDim2.fromScale(0.72, 0.72)
+	disc.BackgroundColor3 = if look.soft then SOFT_RED else RED
+	local rim = disc:FindFirstChild("Rim")
+	if rim and rim:IsA("UIStroke") then
+		(rim :: UIStroke).Thickness = look.rim
+	end
+	local glow = disc:FindFirstChildOfClass("UIGradient") :: UIGradient?
+	if glow then
+		glow.Color = if look.soft
+			then ColorSequence.new(SOFT_RED, SOFT_RED_DARK)
+			else ColorSequence.new(RED, RED_DARK)
+	end
+	local bang = disc:FindFirstChild("Bang")
+	local ink = if bang then bang:FindFirstChildOfClass("UIStroke") :: UIStroke? else nil
+	if ink then
+		ink.Color = if look.soft then SOFT_RED_DARK else RED_DARK
+		ink.Thickness = if look.soft then 1 else 2
+	end
+end
 local entries: { [Model]: Entry } = {}
 local stepping: RBXScriptConnection? = nil
 
@@ -76,6 +146,7 @@ local function marker(model: Model): (BillboardGui, Frame)
 	round.CornerRadius = UDim.new(1, 0)
 	round.Parent = disc
 	local rim = Instance.new("UIStroke")
+	rim.Name = "Rim"
 	rim.Color = WHITE
 	rim.Thickness = 3
 	rim.Parent = disc
@@ -118,7 +189,14 @@ local function step()
 				entry.base * CFrame.new(0, lift, 0) * CFrame.Angles(0, age * TownGiftFx.TURN, 0)
 			)
 		end
-		if entry.shown then
+		if entry.shown and entry.soft then
+			-- (softMarks) a slow sway, no bounce and no pulse
+			local look = SOFT_LOOK
+			local sway = if still
+				then 0
+				else look.bounce * (0.5 - 0.5 * math.cos(age * math.pi * 2 / look.period))
+			entry.marker.StudsOffsetWorldSpace = Vector3.new(0, look.height + sway, 0)
+		elseif entry.shown then
 			local bounce = if still
 				then 0
 				else TownGiftFx.MARK_BOUNCE * math.abs(math.sin(age * math.pi / 0.7))
@@ -156,15 +234,24 @@ function TownGiftFx.attach(model: Model)
 		mark = disc,
 		born = os.clock(),
 		shown = false,
+		soft = false,
 	}
 	if stepping == nil then
 		stepping = RunService.RenderStepped:Connect(step)
 	end
 end
 
-function TownGiftFx.setMarker(model: Model, shown: boolean)
+function TownGiftFx.setMarker(model: Model, shown: boolean, soft: boolean?)
 	local entry = entries[model]
-	if entry == nil or entry.shown == shown then
+	if entry == nil then
+		return
+	end
+	local wantSoft = soft == true
+	if entry.soft ~= wantSoft then
+		entry.soft = wantSoft
+		dress(entry.marker, entry.mark, TownGiftFx.markLook(wantSoft))
+	end
+	if entry.shown == shown then
 		return
 	end
 	entry.shown = shown
