@@ -677,7 +677,11 @@ local function drawTierBar(row: BuildViewRules.Row, s: Sizes, holder: Frame, wid
 	local scale = Kit.screenScale()
 	local buttonH = math.max(s.button, math.ceil(MIN_TAP / scale))
 	local height = math.max(s.icon, buttonH) + 12
-	if LiveFlags.isOn(TierClearRules.FLAG) and row.state == "locked" and TierClearRules.nextLine(row.pieces) then
+	if
+		LiveFlags.isOn(TierClearRules.FLAG)
+		and row.state == "locked"
+		and TierClearRules.nextLine(row.pieces)
+	then
 		height = math.max(height, s.name + s.say * 2 + 40) -- room for the "Next:" line under the bar
 	end
 	local card = frame(`{row.kind}_{row.id}`, holder)
@@ -799,7 +803,9 @@ local function drawTierBar(row: BuildViewRules.Row, s: Sizes, holder: Frame, wid
 	say.Size = UDim2.new(1, 0, 0, s.say + 4)
 	say.Text = sayOf(row)
 	say.Visible = row.state ~= "locked" and row.state ~= "buy"
-	local nextLine = if clear and row.state == "locked" then TierClearRules.nextLine(row.pieces) else nil
+	local nextLine = if clear and row.state == "locked"
+		then TierClearRules.nextLine(row.pieces)
+		else nil
 	if nextLine then
 		say.Text = nextLine
 		say.TextColor3 = DOES_GREEN
