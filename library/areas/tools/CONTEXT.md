@@ -4,7 +4,7 @@ One job: fix or change one `tools` issue in the pipeline (`.github/`, `games/cle
 
 ## Inputs
 - Working: the issue, the failing run's job log and annotations.
-- Reference, always: skill `merge-and-publish`, the game repo's `docs/setup-guide.md`, `library/_shared/ids-and-secrets.md`, the workflow files in `.github/workflows/`.
+- Reference, always: `library/_shared/tools.md` (every script, workflow and method with when to use it; this area keeps it), skill `merge-and-publish`, the game repo's `docs/setup-guide.md`, `library/_shared/ids-and-secrets.md`, the workflow files in `.github/workflows/`.
 - Reference, by kind of work: release or rollback `roblox-release-operations`; tool setup `roblox-doctor`; Open Cloud details `roblox-dev-skill` references.
 
 Do NOT load: gameplay code beyond what the workflow runs, other areas' folders.
@@ -12,7 +12,8 @@ Do NOT load: gameplay code beyond what the workflow runs, other areas' folders.
 ## Process
 1. A workflow change is a PR like any other, reviewed by Review-QA. Try a new workflow with a manual run on a branch before trusting it.
 2. A new Open Cloud job: a small script under `tools/opencloud/`, a manual workflow, the key read from the secret, the narrowest scope. Derek adds scopes, secrets, variables and repo rules himself: give him exact clicks in an issue that says Derek does it, never ask for a key.
-3. A failed run: read the log first. 401 or 403 is the key's scope or IP list, 409 is Studio holding the place, a job dying in seconds is the account.
+3. A new script, workflow, skill or method is not done until it is routed: a row in `library/_shared/tools.md` (or `skills.md` and `.claude/skills/THIRD_PARTY.md` for a skill), and a line in the `CONTEXT.md` of each area that should use it saying when. `prepush.sh` fails on a script or workflow with no row.
+4. A failed run: read the log first. 401 or 403 is the key's scope or IP list, 409 is Studio holding the place, a job dying in seconds is the account.
 
 ## May dispatch
 `publish.yml` {target, commit, owner_go_ahead}, `flags.yml` {target, action set|show|compare|new-on, key, value} (compare is read only: switches that differ between dev and live), `watch.yml` {days}, `nightly.yml`, `notify-key.yml`, `upload-asset.yml`, `asset-permissions.yml`, `archive-asset.yml`, `store-setup.yml`, `events.yml`, `feedback.yml`, `codes.yml`, `badges.yml` {target, action list|keys|create|describe, owner_go_ahead} (keys is read only: which key holds the badge scope). Live targets and `restart-servers.yml` only with Derek's own words in `owner_go_ahead`.

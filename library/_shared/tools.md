@@ -1,0 +1,91 @@
+# Tools and methods: which one for which work
+
+The one lookup for tools, as `skills.md` is for skills. The triager names the tool in an issue's Steps or Read first; a thread that is about to write a script, check or workflow looks here first and uses or extends what exists. Each row says when to use it; how to run it is in the script's own header or the guide named. `python3 -I library/_tools/tools.py` (run by `prepush.sh`) fails when a script or workflow has no row here.
+
+Paths: `tools/` means `games/clean-a-cat/tools/`, `wf` means `.github/workflows/`. Dispatch a workflow as `rules.md` section 3 says; which area may dispatch what is in each area's `CONTEXT.md`. Live targets only with Derek's own words.
+
+## Every thread
+
+| Tool | Use when | Guide |
+|---|---|---|
+| `tools/claim.sh` | Before any work on an issue | `rules.md` section 2 |
+| `tools/prepush.sh` | Before every push (`--full` for UI, effects, customer motion) | `CLAUDE.md`, `rules.md` section 4 |
+| `tools/newbranch.sh` | Starting again on your branch after your PR merged | `CLAUDE.md` Known traps |
+| `games/clean-a-cat/check.sh`, `check.ps1` | The gate with the pinned Rokit tools (prepush runs it) | `CLAUDE.md` rule 6 |
+| `tools/githooks/pre-push`, `.claude/hooks/hard-rules.sh` | Nothing to run: they refuse force pushes, pushes to main and other hard rule breaks | `CLAUDE.md` Known traps |
+| `library/_tools/links.py`, `skills.py`, `tools.py` | A library change: links resolve, every skill and every tool is routed (prepush runs all three) | `AGENTS.md` |
+| `library/_tools/vault.py` | Which vault checks fit an issue; Review-QA's nightly vault update | `library/vault/README.md` |
+| `library/_tools/media.sh` | Getting a library folder's videos or big pictures back | `library/MEDIA.md` |
+
+## Cloud checks (`tools/cloudcheck/`, Node only, no Studio)
+
+| Tool | Use when | Guide |
+|---|---|---|
+| `uigate.mjs`, `uigate-checks.mjs` | Any UI change: one scene at every gated size in seconds, the whole gate before a UI PR. New window: new scene file | `tools/cloudcheck/README.md`, ui `CONTEXT.md` |
+| `uigate-switch-test.mjs` | You changed how gate scenes set switches | its header |
+| `run-tests.mjs` | Unit tests (`npm test`, `--filter` for one spec) | cloudcheck README, skill `roblox-testing` |
+| `analyze.mjs` | Strict type check without Rokit; catches the 200 local limit | cloudcheck README |
+| `linecheck.mjs`, `linechecks.mjs` | Customer line, walk or figure changes | cloudcheck README, motion-fx `CONTEXT.md` |
+| `mapcheck.mjs` | A plot, street or stand moved: everything still walkable | cloudcheck README |
+| `rojo-tree.mjs`, `switch-list.mjs` | Helpers the checks import (project tree, switch list) | their headers |
+| `library/areas/review-qa/tools/navcrawl/navcrawl.mjs` | A UI or navigation QA pass: taps every button in dev's switch state and prints every way into each window | its header, review-qa `CONTEXT.md` |
+| `library/areas/gameplay/tools/` | `lsp.sh` CI's luau-lsp on a worktree, `addflag.py` new switch and go-live files, `shot.js` gate SVG to PNG, `board-updates.sh` | gameplay `CONTEXT.md` |
+
+## CI and repo upkeep (run by themselves)
+
+| Tool | What it does |
+|---|---|
+| `check.yml` | The gate on every PR and main push; by hand with `commit` for the full set a live publish needs |
+| `nightly.yml`, `tools/opencloud/boot-check.sh` | Nightly full check and a real server boot of dev with no player |
+| `automerge.yml` | Fallback merge on the `automerge` label; quick documents path; upload gate PRs |
+| `publish-watch.yml` | Restarts a dev publish that a merge failed to start |
+| `claims.yml`, `issue-labels.yml`, `repo-labels.yml` | Double claim flags, area and simple labels from the forms, label list |
+| `vault-issue.yml`, `vault-nightly.yml` | Vault checks commented on each new issue; nightly vault report |
+| `skills-refresh.yml` | Monthly: copied skills behind their upstream, as one `tools` issue |
+| `tools/check-inputs.sh`, `tools/automerge-test.sh`, `tools/check-parts-test.sh`, `tools/check-sizes-test.sh`, `tools/event-names-check.sh`, `tools/live-save-fixture.sh` | Parts of the gate: pass markers, tests of the merge and check rules, the 95 event name budget, the live save reader for SaveCompat. Run one by hand only when you change what it tests |
+
+## Open Cloud jobs (`tools/opencloud/`, each run through its workflow)
+
+| Workflow and script | Use when | Who |
+|---|---|---|
+| `publish.yml`, `publish.sh`, `whats-new.sh` | Dev publish by hand when the chain stalled; live on Derek's word with `commit` and `owner_go_ahead` | tools, gameplay |
+| `flags.yml`, `flags.sh`, `switch-list.sh` | `show` and `compare` (read only, any thread) before trusting a dev or Studio test; `set`, `new-on` | tools, gameplay |
+| `upload-asset.yml`, `upload-asset.sh` | Pictures and sounds to Roblox, group owned, after the image gate PR merged | review-qa |
+| `asset-permissions.yml`, `asset-permissions.sh` | A picture or sound that does not load on dev or live | tools, review-qa |
+| `archive-asset.yml`, `archive-asset.sh` | A replaced upload should leave the inventory | tools |
+| `store-setup.yml`, `store-setup.py` | Passes, products, server size, page art; sale prices always with `only` | tools |
+| `badges.yml`, `badges.sh` | Missing badges or their ids | tools |
+| `events.yml`, `events.sh`; `codes.yml`, `codes.sh`; `board.yml`, `board.sh` | Timed events, store codes, the street board, with no publish | tools, growth asks |
+| `feedback.yml`, `feedback.sh` | Reading what players sent (read only; notes stay out of public logs) | growth, coordinator |
+| `watch.yml`, `figure-watch.sh` | What dev counted about split customers | motion-fx, tools |
+| `notify-key.yml`, `notify-key.py` | Which key holds which scope; the notification key | tools |
+| `restart-servers.yml`, `restart-servers.sh`, `restart-countdown.sh` | Only on Derek's own words | tools |
+| `run-luau.sh` | Running a Luau file in a real Roblox server of a dev place version (boot check, smoke) | tools |
+
+## Area tool folders
+
+| Folder | Use when |
+|---|---|
+| `assets/clean-a-cat/blender/` (`build_all.py`, `gates.py`, `rbx_zfight.py`, `rbx_bowfit.py`, `rbx_render.py`, `flat_gate.py`) | Every model build: the five checks in model `CONTEXT.md` |
+| `library/areas/model/tools/` | `grounded.py` (nothing floating), `accessory_fit.py`, `carrier_fit.py`, `placed_check.py`, `qa_pairs.py`, `manifest_row.py`; the rest are one-off sheets to copy from |
+| `library/areas/review-qa/tools/` | `pr_qa.sh` on every model PR |
+| `library/areas/motion-fx/tools/`, `library/areas/motion-fx/video-tools/` | Look sheets with no Studio; cutting store and social video (ffmpeg) |
+| `library/areas/growth/story-kit/` | The animated story video engine |
+| `library/areas/ui/tools/` | `town_map.py`, the town map picture |
+| `library/areas/sync/studio-tools/` | `qaWalk.luau`: the only way to move the character in a Studio check |
+
+## Methods with no script
+
+| Method | Use when | Guide |
+|---|---|---|
+| Blender in a cloud thread (`pip install bpy`) | Any model or picture work; no Blender app needed | model `CONTEXT.md`, skill `blender-core` |
+| Reading an Instagram reel or YouTube video | Growth research on a video. Cloud fetch is blocked: the PC's Chrome reads it | `library/areas/growth/research.md` section 5 |
+| Derek's signed-in Chrome (Creator Hub, Roblox web) | Store text, events, settings a cloud thread cannot reach; only for the job he named | `rules.md` section 1, growth `CONTEXT.md` |
+| Studio device emulator on the PC | A look check at a real Studio phone or tablet size; only through Sync-Agent, only when Derek allows Studio | `library/areas/review-qa/device-tester.md`, `library/areas/sync/studio-pc.md` |
+| Studio sizes in the cloud gate | Seeing what Studio's iPhone 14 (749 x 388) or A06 (705 x 338) shows with no Studio: a local size in `uigate-checks.mjs`, never pushed | ui `CONTEXT.md` Known traps |
+| Asset Library and Cat Cafe first | Before making a new model, UI piece or sound | `library/areas/model/asset-library-reuse.md`, `rules.md` section 8 |
+| Shared folder `work/<issue>-<name>/` | Every deliverable picture, video or private file | `library/coordinator/shared-folder-CLAUDE.md` |
+| Decisions page | A choice only Derek can make that needs pictures; one page, kept by design threads | design `CONTEXT.md` |
+| Buffer | Scheduling a social post Derek approved | `library/areas/growth/playbooks/buffer-posting.md` |
+
+A new script or workflow gets a row here in the PR that adds it; a one-off sheet in an area `tools/` folder needs none. A method learned once (a site that needs another route, a trick that saved a Studio run) goes here and in its area guide, not only in project memory.

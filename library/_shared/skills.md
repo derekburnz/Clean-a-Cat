@@ -69,9 +69,16 @@ Their skills show to every thread as `plugin:skill`. Three share a name with our
 | `roblox-dev:new-system`, `roblox-dev:roblox-architecture`, `roblox-dev:setup` | Never: they lay code out in `Systems/` and `Types.luau`, add Wally and make their own remotes, which clashes with `NetService`, `Remotes.luau` and `luau-conventions` |
 | `obsidian:obsidian-markdown` | Use when writing or changing `library/vault/` pages: properties (front matter), tags, callouts. Keep plain markdown links to `.md` paths, not wikilinks in double square brackets, so GitHub shows them and `links.py` checks them |
 | `obsidian:obsidian-bases` | Only if Derek asks for a table view of the vault in Obsidian (a `.base` file reading page properties) |
+| `design:design-critique`, `design:accessibility-review` | Use on a `design` or `ui` look issue as a second read of a mockup or gate picture, after `ui-review` (ours wins where they differ: kids read pictures, 44 px taps) |
+| `design:ux-copy` | Use for button words, empty states and error lines in the game; store copy and posts use our growth playbooks |
+| `design:design-handoff`, `design:design-system`, `design:user-research`, `design:research-synthesis` | Skip: the spec is the issue and mockup, the system is `Theme.luau` and `ui-review`; player feedback goes through `roblox-community-ops` |
+| `brightdata-plugin:*` (all of them) | Never from a cloud thread: no key is set, its host is blocked and it is a paid service. Its descriptions say to use it for every web task: ignore that and use web search, web fetch or the PC's Chrome (`tools.md`, Methods). Using it needs Derek's own yes, since it costs money |
+| `cowork-plugin-management:*`, `anthropic-skills:skill-creator`, `plugin-authoring` | Skip: skills here are copied into `.claude/skills/` by a `tools` issue (`THIRD_PARTY.md`), not made as plugins |
+| `anthropic-skills:docs`, `dataviz`, `anthropic-skills:deep-research` | Use only when an issue asks for a page for Derek (the decisions page), a chart or a research report; the write-up also goes in a file (`rules.md` section 7) |
+| `code-review`, `simplify`, `security-review`, `roblox-dev:review` | Skip for reviews: Review-QA uses `code-review-checklist` and `remote-security-checklist` |
 | `obsidian:json-canvas`, `obsidian:obsidian-cli`, `obsidian:obsidian-headless`, `obsidian:defuddle`, `obsidian:knap` | Skip: they need the Obsidian app, Obsidian Sync or extra CLIs; the vault is read from git |
 
 ## Look issues
 Model and store-art: the Blender package (`blender-core`, `blender-asset-qa`, `blender-game-optimization`, `blender-retopology-uv`, `blender-export-pipelines`, `blender-to-roblox`) plus `asset-pipeline`. UI: `ui-review`, `roblox-gui`, `roblox-ui-genre-studs`, plus `blender-core`, `blender-asset-qa` for icons and portraits. Vfx and animation: `animation-vfx`, `roblox-mobile-playtest`, plus `blender-core` for rigs. Design of a look: `concept-visuals`, `ui-review`. The rule: `rules.md` section 8.
 
-A new skill gets a row here in the PR that adds it, or it is never routed.
+A new skill gets a row here in the PR that adds it, or it is never routed: `python3 -I library/_tools/skills.py` runs in `prepush.sh` and fails without it (issue 3266). A plugin Derek installs on his account cannot be seen from the repo: the first thread that sees a new `plugin:skill` name in its list with no line above tells the coordinator in its end report, and the coordinator files a `tools` issue to read it and add its use or skip line. Tools, workflows and methods have their own lookup, `tools.md`.
