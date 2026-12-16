@@ -67,4 +67,71 @@ function DryStepRules.mouth(
 		+ toCamera * (reach * DryStepRules.FRONT)
 end
 
+-- (switch dryHold, issue 3327; Derek, 2026-12-16: "the blow drying should be a step the player does") With handDryer
+-- and this switch the dry is the player's: the dryer waits beside the cat and a press held on him, or within NEAR of
+-- his biggest size from his middle, blows him dry in HOLD_SECONDS. With no press at all for HELP_AFTER seconds the
+-- dryer dries him by itself, so a wash never waits on a player who did not see the step. A look on the player's
+-- device like the claws and the perfume: the server's order, its timing checks and its pay do not change.
+DryStepRules.HOLD_FLAG = "dryHold"
+DryStepRules.STEP = "dry" -- the step's name for ScrubController and the wash meter's bar
+DryStepRules.HOLD_SECONDS = 1.5
+DryStepRules.HELP_AFTER = 3
+DryStepRules.NEAR = 0.7
+-- While it blows the nozzle is held this far from the press, as shares of the cat's half size: right, up, to the camera.
+DryStepRules.BLOW_SIDE = 0.45
+DryStepRules.BLOW_RISE = 0.4
+DryStepRules.BLOW_FRONT = 0.45
+
+-- Is the dry the player's own step: the hand dryer's dry (DryStepRules.hand) with the dryHold switch on.
+function DryStepRules.held(hand: boolean, on: boolean): boolean
+	return hand and on
+end
+
+-- The seconds blown after `dt` more: never back, never past HOLD_SECONDS, a frame counts a tenth of a second at most.
+function DryStepRules.blow(blown: number, dt: number): number
+	local had = math.clamp(number(blown, 0), 0, DryStepRules.HOLD_SECONDS)
+	if dt ~= dt or dt <= 0 then
+		return had
+	end
+	return math.min(had + math.min(dt, 0.1), DryStepRules.HOLD_SECONDS)
+end
+
+function DryStepRules.fill(blown: number): number
+	return math.clamp(number(blown, 0) / DryStepRules.HOLD_SECONDS, 0, 1)
+end
+
+function DryStepRules.done(blown: number): boolean
+	return number(blown, 0) >= DryStepRules.HOLD_SECONDS - 1e-6
+end
+
+-- Does a press blow: on the cat, or its ray `miss` studs from the middle of a cat `biggest` studs long.
+function DryStepRules.blows(onCat: boolean, miss: number, biggest: number): boolean
+	if onCat then
+		return true
+	end
+	if miss ~= miss or biggest ~= biggest or biggest <= 0 then
+		return false
+	end
+	return miss <= biggest * DryStepRules.NEAR
+end
+
+-- Does the dryer help: `waited` seconds since the step began or the last press let go, with no press.
+function DryStepRules.helps(waited: number): boolean
+	return waited == waited and waited >= DryStepRules.HELP_AFTER
+end
+
+-- Where the nozzle's mouth is while it blows at `spot` (the press on or beside the cat).
+function DryStepRules.blowMouth(
+	spot: Vector3,
+	half: number,
+	right: Vector3,
+	toCamera: Vector3
+): Vector3
+	local reach = math.max(number(half, DryStepRules.MIN_HALF), DryStepRules.MIN_HALF)
+	return spot
+		+ right * (reach * DryStepRules.BLOW_SIDE)
+		+ Vector3.yAxis * (reach * DryStepRules.BLOW_RISE)
+		+ toCamera * (reach * DryStepRules.BLOW_FRONT)
+end
+
 return DryStepRules
