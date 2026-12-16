@@ -151,7 +151,7 @@ return function()
 		end)
 
 		it("keeps each hand tool one fixed row that steps up and reads Maxed (toolRows)", function()
-			local ON = flags({ "toolsBoard", "toolLevels", "toolRows" })
+			local ON = flags({ "toolsBoard", "toolLevels", "toolRows", "washPace" })
 			local none = function(): boolean
 				return false
 			end

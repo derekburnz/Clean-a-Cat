@@ -12,6 +12,7 @@ local FLAGS = {
 	"toolsBoard",
 	"toolLevels",
 	"toolRows",
+	"washPace",
 	"bowTiers",
 	"menuIcons",
 }
