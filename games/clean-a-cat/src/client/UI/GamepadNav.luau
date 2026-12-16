@@ -24,6 +24,7 @@ local GamepadNavViewRules = require(Shared:WaitForChild("GamepadNavViewRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 
 local Comfort = require(script.Parent:WaitForChild("Comfort"))
+local PadMenu = require(script.Parent:WaitForChild("PadMenu"))
 local WindowTabs = require(script.Parent:WaitForChild("WindowTabs"))
 
 local GamepadNav = {}
@@ -242,6 +243,7 @@ function GamepadNav.start(windows: { [string]: Frame }, close: (name: string) ->
 		openName = name
 		current = window
 		bind(on())
+		PadMenu.sync() -- (padMenu) the menu guide hides under a window
 		if not on() then
 			return
 		end
@@ -255,6 +257,7 @@ function GamepadNav.start(windows: { [string]: Frame }, close: (name: string) ->
 			openName = nil
 			current = nil
 			bind(false)
+			task.defer(PadMenu.sync) -- (padMenu) the menu guide comes back
 		end
 		if inside(GuiService.SelectedObject, window) then
 			GuiService.SelectedObject = nil
@@ -302,6 +305,10 @@ function GamepadNav.start(windows: { [string]: Frame }, close: (name: string) ->
 		end
 	end)
 	refresh()
+	-- (padMenu, issue 3264) the guide under the quick menu and the select button's first pick
+	PadMenu.start(playerGui, function(): boolean
+		return openName ~= nil
+	end)
 end
 
 return GamepadNav
