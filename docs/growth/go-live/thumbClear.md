@@ -1,0 +1,1 @@
+- `thumbClear` (issue 3240): needs nothing (client look only; with `hudQuick`). On a short phone the left quick menu stands in one line so no button is within 8 px of the thumbstick. May go live once Derek has seen it on a small phone on dev.
