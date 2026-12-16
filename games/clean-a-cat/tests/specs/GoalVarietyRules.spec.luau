@@ -96,7 +96,7 @@ return function()
 
 	describe("GoalVarietyRules", function()
 		it("cleans a damaged goalMore", function()
-			expect(next(GoalVarietyRules.clean("x"))).to.equal(nil)
+			expect(next(GoalVarietyRules.clean("x") :: any)).to.equal(nil)
 			local more =
 				GoalVarietyRules.clean({ gift = 1, stands = { Board = true, Nope = true } })
 			expect(more.gift).to.equal(nil)

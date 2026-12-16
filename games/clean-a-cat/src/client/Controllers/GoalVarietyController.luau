@@ -47,7 +47,7 @@ local function newModel(): Model
 	local assets = ReplicatedStorage:FindFirstChild("Assets")
 	local asset = if assets then assets:FindFirstChild(TownGiftRules.ASSET) else nil
 	if asset and asset:IsA("Model") then
-		local model = (asset :: Model):Clone()
+		local model = (asset :: Model):Clone() :: Model
 		for _, piece in model:GetDescendants() do
 			if piece:IsA("BasePart") then
 				local solid = piece :: BasePart
