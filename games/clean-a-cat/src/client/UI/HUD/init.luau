@@ -341,11 +341,13 @@ end
 -- (stepLineRow) Shows `name`'s picture `side` px across in the row's own place, or hides that place (nil).
 local function stepRowIcon(stepText: TextLabel, name: string?, side: number, redraw: boolean)
 	local row = stepText.Parent
-	local icon = if row then row:FindFirstChild(LINE_ROW_ICON) else nil
-	local layout = if row then row:FindFirstChildOfClass("UIListLayout") else nil
-	if not (icon and icon:IsA("Frame") and layout) then
+	local found = if row then row:FindFirstChild(LINE_ROW_ICON) else nil
+	local lined = if row then row:FindFirstChildOfClass("UIListLayout") else nil
+	if not (found and found:IsA("Frame") and lined) then
 		return
 	end
+	local icon = found :: Frame
+	local layout = lined :: UIListLayout
 	icon.Visible = name ~= nil
 	icon.Size = UDim2.fromOffset(side, side)
 	layout.Padding = UDim.new(0, if name then LINE_ICON_GAP else 0)
