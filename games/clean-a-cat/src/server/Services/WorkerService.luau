@@ -528,13 +528,16 @@ local function onLevel(player: Player, rawId: unknown)
 	player:SetAttribute(`WorkerLevel_{id}`, save.workers[id].level)
 	local level = WorkerRules.levelNow(save.workers[id].level) -- (bigSteps) the level as it is shown
 	local name = StaffNameService.nameOf(player, id)
-	-- (helperStats, issue 1248) the notice says what the level gives
-	NetService.notice(
-		player,
-		if LiveFlags.isOn(HelperViewRules.STATS_FLAG)
-			then HelperViewRules.levelNotice(name, level)
-			else `{name} is level {level}`
-	)
+	-- (levelQuiet, issue 3413) no notice on a level up: the Helpers window already shows the new level
+	if not LiveFlags.isOn("levelQuiet") then
+		-- (helperStats, issue 1248) the notice says what the level gives
+		NetService.notice(
+			player,
+			if LiveFlags.isOn(HelperViewRules.STATS_FLAG)
+				then HelperViewRules.levelNotice(name, level)
+				else `{name} is level {level}`
+		)
+	end
 	Telemetry.economy(player, "coins", "sink", spent, save.coins, "Shop", `WorkerLevel{id}`)
 end
 
