@@ -142,7 +142,13 @@ end
 -- The rinse bar, 0 to 1: `popped` puffs gone of the `needed` a full bar takes, plus `wet`, the soaking of the puffs
 -- still on (each one's share of its soak, added up), so the bar moves from the first frame of water. Just short of
 -- full until the puffs themselves fill it. Off: `old`.
-function RinseRules.fill(on: boolean, old: number, popped: number, wet: number, needed: number): number
+function RinseRules.fill(
+	on: boolean,
+	old: number,
+	popped: number,
+	wet: number,
+	needed: number
+): number
 	if not on or popped ~= popped or wet ~= wet or needed ~= needed or needed <= 0 then
 		return old
 	end
