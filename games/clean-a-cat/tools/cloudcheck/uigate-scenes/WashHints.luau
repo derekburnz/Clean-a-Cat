@@ -373,7 +373,14 @@ return {
 						table.insert(misses, label .. ": camera in front of the cat")
 					end
 					photo = PhotoSpotRules.hitMiddle(tub, foot, PHOTO_HIT)
-					sample(label, nil, misses, photo)
+					-- (issue 3202) with washNoWait the camera snaps by itself and HUD/ShowHow shows no "tap the
+					-- camera" hint (issue 3150). Dev's switch state pins washNoWait on, so there only the camera's
+					-- tap box is checked; the hint is checked at the default switches.
+					if
+						not game:GetService("ReplicatedStorage"):GetAttribute("UIGatePin_washNoWait")
+					then
+						sample(label, nil, misses, photo)
+					end
 				end
 				report("WashHintPhoto", misses)
 			end,
