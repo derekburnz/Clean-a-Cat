@@ -195,7 +195,9 @@ function GoalVarietyService.Start()
 			local on = LiveFlags.isOn(GoalVarietyRules.FLAG) and LiveFlags.read()
 			for _, player in Players:GetPlayers() do
 				if on then
-					local ok, err = pcall(check, player, os.clock())
+					local ok, err = pcall(function()
+						check(player, os.clock())
+					end)
 					if not ok then
 						warn(`[GoalVarietyService] {err}`)
 					end
