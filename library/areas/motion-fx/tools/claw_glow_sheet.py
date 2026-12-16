@@ -225,10 +225,10 @@ def main():
     ap.add_argument("out")
     ap.add_argument("--cats", default="Inky,Cotton,Muffin")
     ap.add_argument("--samples", type=int, default=24)
-    ap.add_argument("--water", type=float, default=WATER_SEE, help="see-through of the tub water: 0.4 blueWater, 0.85 clawWater (issue 3224)")
+    ap.add_argument("--water", type=float, default=WATER_SEE,
+                    help="see-through of the tub water: 0.4 blueWater, 0.85 clawWater (issue 3224)")
     a = ap.parse_args()
-    global WATER_SEE
-    WATER_SEE = a.water
+    globals()["WATER_SEE"] = a.water
     os.makedirs(a.out, exist_ok=True)
     rows = []
     for cat in a.cats.split(","):
