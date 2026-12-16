@@ -24,6 +24,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local AdHold = require(Shared:WaitForChild("AdHold"))
 local DataService = require(script.Parent.DataService)
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local SplitRules = require(Shared:WaitForChild("SplitRules"))
@@ -50,7 +51,12 @@ Telemetry.recent = {} :: { string }
 local sessions: { [Player]: { play: number, at: number } } = {}
 
 function Telemetry.startSession(player: Player, save: { playSeconds: number })
-	sessions[player] = { play = save.playSeconds, at = os.time() }
+	local session = { play = save.playSeconds, at = os.time() }
+	sessions[player] = session
+	-- (adHold, issue 3470) the session's clock starts once the player is in from behind Roblox's pre-roll ad
+	AdHold.onConnected(player, function()
+		session.at = os.time()
+	end)
 end
 
 function Telemetry.endSession(player: Player)
@@ -64,6 +70,9 @@ local function playedSeconds(player: Player): number?
 	if session == nil then
 		return nil
 	end
+	if AdHold.waiting(player) then
+		return session.play
+	end
 	return session.play + math.max(0, os.time() - session.at)
 end
 
@@ -74,7 +83,7 @@ end
 -- Seconds of this session so far; 0 before the save loaded.
 function Telemetry.sessionSeconds(player: Player): number
 	local session = sessions[player]
-	return if session then math.max(0, os.time() - session.at) else 0
+	return if session and not AdHold.waiting(player) then math.max(0, os.time() - session.at) else 0
 end
 
 local function remember(line: string)

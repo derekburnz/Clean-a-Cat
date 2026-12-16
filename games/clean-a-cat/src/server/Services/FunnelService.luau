@@ -43,6 +43,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local AdHold = require(Shared:WaitForChild("AdHold"))
 local CarryRules = require(Shared:WaitForChild("CarryRules"))
 local CatRules = require(Shared:WaitForChild("CatRules"))
 local Guard = require(Shared:WaitForChild("Guard"))
@@ -476,8 +477,8 @@ local function tickV3(player: Player, elapsed: number)
 	end
 	checkV3(player, nil)
 	local save = DataService.get(player)
-	if not state.first or save == nil then
-		return
+	if not state.first or save == nil or AdHold.waiting(player) then
+		return -- (adHold, issue 3470) never stuck behind Roblox's pre-roll ad
 	end
 	if TelemetryRules.isStuck(elapsed, os.clock() - state.lastStepAt) then
 		local step, name = TelemetryRules.lastStepV3(save.funnel)
@@ -812,7 +813,11 @@ local function checkV2(player: Player, elapsed: number)
 		return -- not in the funnel (an older save, or joined still waits)
 	end
 	checkSave(player, save)
-	if watch.first and TelemetryRules.isStuck(elapsed, os.clock() - watch.lastStepAt) then
+	if
+		watch.first
+		and not AdHold.waiting(player) -- (adHold, issue 3470) never stuck behind Roblox's pre-roll ad
+		and TelemetryRules.isStuck(elapsed, os.clock() - watch.lastStepAt)
+	then
 		local step, name = TelemetryRules.lastStepV2(save.funnel)
 		if step > 0 and step < #TelemetryRules.ONBOARDING_V2_STEPS and not watch.stuck[step] then
 			watch.stuck[step] = true
@@ -1040,6 +1045,23 @@ function FunnelService.Start()
 			firstSession[player] = true
 		end
 		startV3(player, save)
+		-- (adHold, issue 3470) the stuck and early window timers count from the player coming in from behind
+		-- Roblox's pre-roll ad, not from the load
+		AdHold.onConnected(player, function()
+			local now = os.clock()
+			local playtime = playtimes[player]
+			if playtime then
+				playtime.startedAt = now
+			end
+			local watch = watches[player]
+			if watch then
+				watch.lastStepAt = now
+			end
+			local v3 = v3s[player]
+			if v3 then
+				v3.lastStepAt = now
+			end
+		end)
 		local waiting = pending[player]
 		pending[player] = nil
 		if waiting then

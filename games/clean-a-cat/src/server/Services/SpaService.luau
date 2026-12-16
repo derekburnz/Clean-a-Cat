@@ -50,6 +50,7 @@ local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
 local SpaRules = require(Shared:WaitForChild("SpaRules"))
 local SpecialRules = require(Shared:WaitForChild("SpecialRules"))
 local SudsRules = require(Shared:WaitForChild("SudsRules"))
+local AdHold = require(Shared:WaitForChild("AdHold"))
 local SupplyRules = require(Shared:WaitForChild("SupplyRules"))
 local ToolRules = require(Shared:WaitForChild("ToolRules"))
 local VisitRules = require(Shared:WaitForChild("VisitRules"))
@@ -238,6 +239,9 @@ local function played(player: Player): number
 	local base = playBase[player]
 	if base == nil then
 		return 0
+	end
+	if AdHold.waiting(player) then
+		return base.play -- (adHold, issue 3470) time behind Roblox's pre-roll ad is not play
 	end
 	return base.play + math.max(0, os.clock() - base.at)
 end
@@ -1882,7 +1886,8 @@ local function tickHearts()
 		queueFor(player, true) -- keeps the orders in step with the line
 		local orders = ordersFor(player)
 		local playTime = played(player)
-		local paused = save.stars <= 0
+		-- (adHold, issue 3470) behind Roblox's pre-roll ad the line is held full too, as before the first serve
+		local paused = save.stars <= 0 or AdHold.waiting(player)
 		local noLeave = playTime < HeartRules.NO_LEAVE_BEFORE
 		local minutesEnded = noLeaveWas[player] == true and not noLeave
 		noLeaveWas[player] = noLeave
@@ -2214,10 +2219,13 @@ function SpaService.Start()
 		end
 	end)
 	-- When the server saw the join, so the client can print how long the opening took to start (OpeningController).
+	-- (adHold, issue 3470) with the switch on, when the player came in from behind Roblox's pre-roll ad instead.
 	local function stampJoin(player: Player)
-		if player:GetAttribute(SudsRules.JOINED_ATTRIBUTE) == nil then
-			player:SetAttribute(SudsRules.JOINED_ATTRIBUTE, Workspace:GetServerTimeNow())
-		end
+		AdHold.onConnected(player, function()
+			if player:GetAttribute(SudsRules.JOINED_ATTRIBUTE) == nil then
+				player:SetAttribute(SudsRules.JOINED_ATTRIBUTE, Workspace:GetServerTimeNow())
+			end
+		end)
 		task.spawn(checkOwner, player)
 		-- what is in their arms, for everyone else (showHeld): Suds while the box is open, and on a new character
 		player:GetAttributeChangedSignal(SudsRules.BOX_ATTRIBUTE):Connect(function()
@@ -2256,7 +2264,13 @@ function SpaService.Start()
 	end
 	-- The chance board lights up from the second customer: once a save has stars, a customer was served.
 	DataService.onLoaded:Connect(function(player: Player, save)
-		playBase[player] = { play = save.playSeconds, at = os.clock() }
+		local base = { play = save.playSeconds, at = os.clock() }
+		playBase[player] = base
+		-- (adHold, issue 3470) time behind Roblox's pre-roll ad is not play: special visitors count from the player
+		-- coming in
+		AdHold.onConnected(player, function()
+			base.at = os.clock()
+		end)
 		restoreBench(player, save)
 		if save.stars > 0 then
 			player:SetAttribute(BOARD_LIT, true)

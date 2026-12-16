@@ -26,6 +26,7 @@ local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local AdHold = require(Shared:WaitForChild("AdHold"))
 local CarryRules = require(Shared:WaitForChild("CarryRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local OpeningTipRules = require(Shared:WaitForChild("OpeningTipRules"))
@@ -512,8 +513,22 @@ local function holdEarly()
 	end)
 end
 
+-- (adHold, issue 3470) true while the scene waits for Roblox's pre-roll ad to end
+local adWaiting = false
+
 local function play()
 	if handle ~= nil then
+		return
+	end
+	-- (adHold) behind Roblox's pre-roll ad the truck would come and go unseen: it starts once the player is in
+	if AdHold.waiting(player) then
+		if not adWaiting then
+			adWaiting = true
+			AdHold.onConnected(player, function()
+				adWaiting = false
+				play()
+			end)
+		end
 		return
 	end
 	if boxState() ~= true or not LiveFlags.isOn(SudsRules.BOX_FLAG) then
