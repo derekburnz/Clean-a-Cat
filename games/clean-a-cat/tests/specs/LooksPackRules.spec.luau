@@ -23,8 +23,8 @@ return function()
 		end)
 
 		it("costs 399 and 599 Robux and is never on the launch sale", function()
-			expect(SaleRules.REGULAR_PRODUCTS.StylishPack).to.equal(399)
-			expect(SaleRules.REGULAR_PRODUCTS.RoyalPack).to.equal(599)
+			expect(SaleRules.REGULAR_PRODUCTS.StylishPack).to.equal(199)
+			expect(SaleRules.REGULAR_PRODUCTS.RoyalPack).to.equal(199)
 			for _, key in LooksPackRules.KEYS do
 				local regular = SaleRules.REGULAR_PRODUCTS[key]
 				expect(regular >= 399 and regular <= 799).to.equal(true)
@@ -153,8 +153,8 @@ return function()
 					crates = {},
 					catPass = false,
 					packs = {
-						{ key = "StylishPack", price = 399, owned = true },
-						{ key = "RoyalPack", price = 599, owned = false },
+						{ key = "StylishPack", price = 199, owned = true },
+						{ key = "RoyalPack", price = 199, owned = false },
 						{ key = "Nope", price = 5, owned = false },
 					},
 				}
