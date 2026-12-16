@@ -9,6 +9,7 @@ local BowRules = require(script.Parent:WaitForChild("BowRules"))
 local BuildLineRules = require(script.Parent:WaitForChild("BuildLineRules"))
 local BuildRules = require(script.Parent:WaitForChild("BuildRules"))
 local CatalogueRules = require(script.Parent:WaitForChild("CatalogueRules"))
+local LockWordsRules = require(script.Parent:WaitForChild("LockWordsRules"))
 local SpaTierRules = require(script.Parent:WaitForChild("SpaTierRules"))
 local ToolRules = require(script.Parent:WaitForChild("ToolRules"))
 local WaitWindowRules = require(script.Parent:WaitForChild("WaitWindowRules"))
@@ -298,6 +299,44 @@ end
 -- (buildTrack, issue 1957) What a row whose build is ready but not tapped yet says. The same words as the pill, so
 -- the row and the pill agree; the pill is the only thing that finishes it, because nothing finishes by itself.
 BuildViewRules.READY_SAY = "Tap to finish"
+
+-- (switch rowFinish, issue 3355) the words on a ready row's own green button, which finishes it as the pill does
+BuildViewRules.FINISH_FLAG = "rowFinish"
+BuildViewRules.FINISH_WORD = "Finish"
+
+-- (switch bigBuild, issue 3355; Derek 2026-12-16: "make the build buttons bigger not just small in the right side of
+-- box (make sure its fine across all devices still)") A row's Build, Buy or Finish button sized from its row, in
+-- design px: about three quarters of the row tall (never under `minTall`, the 44 real px tap floor, and 10 px inside
+-- the row), words BIG_TEXT times larger, and at least BIG_WIDE times as wide as tall. It never takes more than
+-- BIG_SHARE of the room beside the picture, so the name keeps the rest, unless its words need more.
+-- `wordWide(size)` measures the button's words at a text size.
+BuildViewRules.BIG_FLAG = "bigBuild"
+BuildViewRules.BIG_TALL = 0.74
+BuildViewRules.BIG_TEXT = 1.3
+BuildViewRules.BIG_WIDE = 1.9
+BuildViewRules.BIG_SHARE = 0.42
+BuildViewRules.BIG_PAD = 40
+
+export type BigButton = { width: number, height: number, text: number }
+
+function BuildViewRules.bigButton(
+	rowTall: number,
+	minTall: number,
+	text: number,
+	wordWide: (size: number) -> number,
+	room: number
+): BigButton
+	local height = math.max(
+		minTall,
+		math.min(math.floor(rowTall * BuildViewRules.BIG_TALL + 0.5), rowTall - 10)
+	)
+	local size = math.floor(text * BuildViewRules.BIG_TEXT + 0.5)
+	local need = math.ceil(wordWide(size)) + 24
+	local width =
+		math.max(need + BuildViewRules.BIG_PAD - 24, math.ceil(height * BuildViewRules.BIG_WIDE))
+	width = math.min(width, math.max(need, math.floor(room * BuildViewRules.BIG_SHARE)))
+	return { width = width, height = height, text = size }
+end
 
 function BuildViewRules.bowIcon(tier: string): string
 	return PLAIN[tier] or `ShopBow{tier}`
@@ -606,6 +645,18 @@ function BuildViewRules.builds(
 					row.say = ""
 				end
 			end
+			-- (lockWhy, issue 3308) a row locked behind builds says what opens it beside that build's picture: "Needs
+			-- Cat Hotel"; a tier up waiting on several builds says "Needs" beside their pictures
+			if row.state == "locked" and row.lockTier == nil and isOn(LockWordsRules.WHY_FLAG) then
+				if before and not built[before] then
+					local first = BuildRules.ITEMS[before]
+					row.lockIcon = row.lockIcon or BuildViewRules.buildIcon(before)
+					row.say = LockWordsRules.needs(if first then first.name else before)
+				elseif #missing > 0 then
+					local only = if #missing == 1 then BuildRules.ITEMS[missing[1]] else nil
+					row.say = LockWordsRules.needs(if only then only.name else nil)
+				end
+			end
 			-- (buildLines) the decor (chain.own): each step is its own thing, so its own name and words stay
 			local named: Chain? = if chain and not chain.own then chain else nil
 			if named and named.tiers then
@@ -781,11 +832,15 @@ function BuildViewRules.upgrades(
 			for index = at + 1, #BowRules.TIERS do
 				local later = BowRules.TIERS[index]
 				local info = BowRules.TIER[later]
+				local prior = BowRules.TIER[BowRules.TIERS[index - 1]]
 				table.insert(out, {
 					kind = "bow",
 					id = later,
 					name = `{info.name} bow`,
-					say = `{info.price} coins · +{info.bonus} a cat`,
+					-- (lockWhy) "Needs Satin bow" in place of a price it cannot be bought for yet
+					say = if isOn(LockWordsRules.WHY_FLAG) and prior
+						then LockWordsRules.needs(`{prior.name} bow`)
+						else `{info.price} coins · +{info.bonus} a cat`,
 					state = "locked",
 					action = nil,
 					icon = BuildViewRules.bowIcon(later),

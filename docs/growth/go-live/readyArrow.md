@@ -1,0 +1,1 @@
+- `readyArrow` needs rowFinish and goArrow on first; may go live after Derek tests on dev (a ready build: arrow at Upgrades, then at Finish).

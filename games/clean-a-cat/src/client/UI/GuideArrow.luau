@@ -6,6 +6,7 @@
 --
 --   GuideArrow.point(target)   the arrow beside `target` (a button), nudging toward it; nil hides it
 --   GuideArrow.isShown()
+--   GuideArrow.pointed()       the button it points at now, or nil
 --
 -- It builds its own layer the first time it is used, over the windows, and takes no touch, so the button under it
 -- still works. It sits on the side of the button with more room (left of a button on the right half of the screen,
@@ -126,6 +127,12 @@ local function place()
 		p.picture.Rotation = if fromRight then 180 else 0
 	end
 	p.holder.Visible = true
+end
+
+-- (readyArrow, issue 3356) the button the arrow points at now, or nil. A second caller checks it is still its own
+-- target before moving or clearing the arrow, so it never takes the tutorial's.
+function GuideArrow.pointed(): GuiObject?
+	return target
 end
 
 function GuideArrow.isShown(): boolean
