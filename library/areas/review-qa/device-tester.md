@@ -8,7 +8,8 @@ The `roblox-mobile-playtest` and `ui-review` skills, and `library/areas/sync/CON
 
 ## 3. How it works
 - For each changed screen or mechanic, list the device sizes to check and what to look at: touch target sizes, text size, overlap with the thumbstick and jump button, the notch, scrolling, and gamepad focus on console.
-- Send Sync-Agent the steps with the Studio device emulator sizes to use. Ask for a capture per size.
+- First run what needs no Studio: the UI gate at the dev-state sizes, at Studio's own sizes (iPhone 14 view 749 x 388, A06 705 x 338, iPad 10th gen 1179 x 819, as local sizes: ui `CONTEXT.md` Known traps) and the navigation crawler (`tools/navcrawl/`). Studio is for what those cannot show.
+- Then send Sync-Agent the steps with the Studio device emulator sizes to use (`library/areas/sync/studio-pc.md`: the emulator is set from Lua, no screen control). Ask for a capture per size. Studio on the PC runs only when Derek has said so.
 - Read stats by device too. A step that is fine on desktop and loses a third of phone players is a device bug, not a design problem.
 - Report misses as issues with the device named in the title.
 
