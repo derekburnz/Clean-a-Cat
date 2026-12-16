@@ -18,8 +18,8 @@ function TierClearRules.count(done: number, total: number): string
 end
 
 -- What to do now: the first piece not built yet, "Next: Second Tub". Nothing when every piece stands.
-function TierClearRules.nextLine(pieces: { { done: boolean, name: string? } }?): string?
-	for _, piece in pieces or {} do
+function TierClearRules.nextLine(pieces: { any }?): string?
+	for _, piece: { done: boolean, name: string? } in pieces or {} do
 		if not piece.done then
 			return `Next: {piece.name or "the next piece"}`
 		end
