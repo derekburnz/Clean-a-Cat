@@ -150,6 +150,14 @@ Window.BIG_FLAG = "windowBig"
 -- out above a window that reached the top bar's edge, under Roblox's menu buttons): the card keeps the room its band's
 -- tabs stand out above it clear under the top bar, as it does for its X.
 Window.EDGE_FLAG = "menuEdgeFit"
+-- Switch roomEdge (issue 3351, Derek 2026-12-16: "the pets menu seems to open up off screen after a certain amount of
+-- pets"; on a 1805 x 1002 screen at scale 1.3 the Pets window with many pets filled the room edge to edge and its X
+-- stood above the screen's top): on a big screen (Kit.screenScale over 1) every window keeps a share of the room's
+-- height clear above and below it, so a whole room frame (tabFrameFirst) or a grown list (windowBig) no longer meets
+-- the top bar and the screen's bottom; and on any screen an X that would stand out above the room tucks into the
+-- card's corner instead. Phones (scale 1 or less) keep the whole room, as Derek asked menus to fill a phone.
+Window.ROOM_EDGE_FLAG = "roomEdge"
+local ROOM_EDGE_SHARE = 0.04 -- (roomEdge) of the room's height, kept clear above and below on a big screen
 local BIG_PC = 1.2 -- (windowBig) a PC window's width, times its own
 local BIG_SIDE = 64 -- (windowBig) design px a touch screen's window leaves free beside it, the X's overhang in it
 local BIG_EDGE = 8 -- (windowBig) real px kept clear above the X and below a grown card
@@ -802,6 +810,13 @@ local function keepOnScreen(w: Window)
 		top += tabsAbove(w) * want.scale
 	end
 	local bottom = math.min(camera.ViewportSize.Y, layerTop + layerH) - EDGE
+	local roomTop = top -- (roomEdge) the room's own top edge, before any big screen margin
+	local roomEdgeOn = LiveFlags.isOn(Window.ROOM_EDGE_FLAG)
+	if roomEdgeOn and Kit.screenScale() > 1 and bottom > top then
+		local margin = math.floor(ROOM_EDGE_SHARE * (bottom - top))
+		top += margin
+		bottom -= margin
+	end
 	local fitOn = LiveFlags.isOn(Window.FIT_FLAG)
 	overhangNow = if fitOn then FIT_OVERHANG else OVERHANG
 	local designH = w.card.AbsoluteSize.Y / read + overhangNow
@@ -1145,6 +1160,16 @@ local function keepOnScreen(w: Window)
 			-- no return here: a list in the shorter of two columns can grow without the card growing, and then no
 			-- new size runs this again, so the X, the scale and the coin pill are placed in this pass as well
 			stretch(w, room, exact)
+		end
+	end
+	if roomEdgeOn and not tucked then
+		-- (roomEdge) an X standing out above the card never reaches above the room: it tucks into the corner
+		local cardTopNow = layerTop
+			+ layerH / 2
+			+ shift * scale
+			- (designH - overhangNow) / 2 * scale
+		if cardTopNow - overhangNow * scale < roomTop - 0.5 then
+			tucked = true
 		end
 	end
 	local closeAt = if tucked then UDim2.new(1, -6, 0, 0) else UDim2.new(1, 20, 0, -overhangNow)
