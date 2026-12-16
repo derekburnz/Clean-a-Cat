@@ -60,6 +60,7 @@ local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
 local WashUiFixesRules = require(Shared:WaitForChild("WashUiFixesRules"))
 
 local Comfort = require(script.Parent.Parent:WaitForChild("Comfort"))
+local DeviceWords = require(script.Parent.Parent:WaitForChild("DeviceWords"))
 local Icons = require(script.Parent:WaitForChild("Icons"))
 local Kit = require(script.Parent.Parent:WaitForChild("Kit"))
 local PressHint = require(script.Parent:WaitForChild("PressHint"))
@@ -686,7 +687,7 @@ local function step(dt: number)
 		p.words.Visible = false
 		return
 	end
-	p.wordsText.Text = say
+	p.wordsText.Text = DeviceWords.say(say) -- (deviceWords) Tap reads Press or Click, Drag reads Move
 	p.wordsText.TextSize = math.max(14, math.floor(WORDS * scale + 0.5))
 	local where = if aimWords
 		then ShowHowRules.wordsAt(

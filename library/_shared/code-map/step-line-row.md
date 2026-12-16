@@ -1,0 +1,1 @@
+- Wash step words in a row with their picture (stepLineRow, issue 3226; needs kidWords): `client/UI/HUD/PhoneSteps.luau`, wired in `client/UI/HUD/init.luau`; gate scene `tools/cloudcheck/uigate-scenes/StepLineRow.luau`.
