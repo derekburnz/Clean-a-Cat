@@ -9,10 +9,10 @@ local MessagingService = game:GetService("MessagingService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local AdHold = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("AdHold"))
 local NetService = require(script.Parent.NetService)
 local RestartNotice =
 	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("RestartNotice"))
-local AdHold = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("AdHold"))
 
 local RestartNoticeService = {}
 

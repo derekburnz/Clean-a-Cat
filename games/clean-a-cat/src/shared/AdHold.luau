@@ -139,7 +139,8 @@ function AdHold.onConnected(player: Player, fn: () -> ())
 	end
 	table.insert(
 		fresh.connections,
-		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. AdHold.FLAG):Connect(check)
+		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. AdHold.FLAG)
+			:Connect(check)
 	)
 	task.delay(AdHold.MAX_WAIT_SECONDS, function()
 		if watches[player] == fresh then
