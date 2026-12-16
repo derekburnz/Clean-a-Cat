@@ -769,9 +769,13 @@ local function keepOnScreen(w: Window)
 						and fresh == true
 						and held.full == true
 					if tallName == w.layer.Name or tallTop == nil or stale then
+						-- (tabFrameFirst) another tab's frame may reach the top of the room, as that tab does when it
+						-- opens first (its X tucks in); kept under this card's X, the taller tab had to be raised
+						-- (Free cat then Gifts on a small phone: the row moved 14 px)
+						local least = if stale and tallName ~= w.layer.Name then top else floor
 						tallTop = math.max(
 							math.min(layerTop + layerH / 2 - tallH / 2, bottom - tallH),
-							floor
+							least
 						)
 						if
 							(

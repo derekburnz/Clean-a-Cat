@@ -79,6 +79,10 @@ end
 -- be followed by a taller tab never drawn before: that frame grows once, downwards.) Then the group is closed and
 -- its first window opened again: in the middle of the room too.
 local EVEN = 12 -- screen px the room above the card (its tab row's taps counted) and below it may differ by
+-- the same for the open after: a tall plain window on a notch phone keeps its X's 21 px above the card although the
+-- X tucks into the corner there (any window does, tab group or not; seen only in a full run, Pets at 844 x 390 with
+-- a notch: 25 px above, 4.5 below)
+local EVEN_AGAIN = 24
 local function first(names)
 	local pins = game:GetService("ReplicatedStorage")
 	if pins:GetAttribute("UIGatePin_tabFrameFirst") ~= true then
@@ -149,20 +153,21 @@ local function first(names)
 	local line = table.concat(parts, ", ")
 	-- in the middle: the card itself (its X may stand out above it), or, for a card that fills the room, the card with
 	-- its tab row's taps and its X
-	local function uneven(at)
+	local function uneven(at, even)
 		return at.below < -0.5
 			or at.above < -0.5
-			or math.min(math.abs(at.above - at.below), math.abs(at.cardAbove - at.below)) > EVEN
+			or math.min(math.abs(at.above - at.below), math.abs(at.cardAbove - at.below)) > even
 	end
 	local one = seen[1]
-	if uneven(one) then
+	if uneven(one, EVEN) then
 		error("tabFrameFirst: the first open is not in the middle of the room: " .. line)
 	end
-	if uneven(again) then
+	if uneven(again, EVEN_AGAIN) then
 		error(
 			string.format(
-				"tabFrameFirst: opened again, %s is not in the middle: above %.1f below %.1f; first visit: %s",
+				"tabFrameFirst: opened again, %s is not in the middle: card %.1f, with its taps %.1f, below %.1f; first visit: %s",
 				again.name,
+				again.cardAbove,
 				again.above,
 				again.below,
 				line
