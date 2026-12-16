@@ -204,6 +204,12 @@ Remotes.ClientToServer = {
 	-- of the back door, a guest waiting, the room open and free: the guest sleeps there for `hours` of server time
 	"CollectRoom", -- (room: int 1..4?)  1 a second; the same checks of place; the ended stay in `room` (nil: every one)
 	-- is taken out of the save, then pays HotelRules.pay and its gift
+	-- Pet expeditions (ExpeditionService, behind hotelExpeditions with catHotel, issues 3414 to 3417).
+	"StartExpedition", -- (key: string, petIds: { int 1..1e9 }, 1 to 4 of them)  1 a second; save loaded, hotel open, within
+	-- ExpeditionRules.SERVER_REACH of the desk, the expedition unlocked, a crew slot free, every pet a spare one (no
+	-- slot, not away), the required rarity in the crew: the crew goes out for its time of server time
+	"CollectExpedition", -- (slot: int 1..2)  1 a second; the same checks of place; the ended crew in `slot` leaves the
+	-- save first, then the server rolls success and reward and pays
 	-- Send feedback (FeedbackService, behind feedback, issue 1081).
 	"SendFeedback", -- (choice: one of FeedbackRules.CHOICES, note: string?)  once in 30 seconds and 3 a visit; switch on;
 	-- the note, at most FeedbackRules.NOTE_MAX characters, is filtered before it is kept; a bad note is dropped
@@ -273,6 +279,10 @@ Remotes.ServerToClient = {
 	"BuildFinished", -- (id: string)  a build just finished, or finished while the player was away: celebrate (switch builds)
 	"Hotel", -- (state: { open: boolean, rooms: number, stays: { [room string]: HotelRules.Stay }, guest: HotelRules.Guest?, now: number })
 	-- the Cat Hotel as it is now, after every change (catHotel)
+	"Expeditions", -- (view: { open: boolean, wins: { [key]: number }, crews: { [slot]: ExpeditionRules.Crew }, now: number })
+	-- the pet expeditions as they are now, after every change (hotelExpeditions)
+	"ExpeditionPaid", -- (slot: number, key: string, success: boolean, coins: number, reward: string, words: string, pets: { number })
+	-- a crew checked in: for the result screen (hotelExpeditions)
 	"EventGacha", -- (state: { open, rolls, sureIn, shards, robux, results: { EventGachaRules.Result }? }?)  (eventGacha,
 	-- issue 2194) the player's snow globe rolls after a roll, a shard buy, a policy read and on join; nil while off
 	"TownGiftOpened", -- (rewardId: a TownGiftRules reward id, at: Vector3, left: number, first: boolean (giftFirst,
