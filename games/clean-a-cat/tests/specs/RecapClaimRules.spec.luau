@@ -26,7 +26,9 @@ return function()
 			expect(RecapClaimRules.says("Next cat", true)).to.equal("Claim!")
 			expect(RecapClaimRules.says("Next cat", false)).to.equal("Next cat")
 			expect(RecapClaimRules.how(WashUiFixesRules.NEXT, true)).to.equal(RecapClaimRules.CLAIM)
-			expect(RecapClaimRules.how(WashUiFixesRules.NEXT, false)).to.equal(WashUiFixesRules.NEXT)
+			expect(RecapClaimRules.how(WashUiFixesRules.NEXT, false)).to.equal(
+				WashUiFixesRules.NEXT
+			)
 		end)
 
 		it("never fetches on a Claim, and leaves every other close as it was", function()
@@ -46,12 +48,21 @@ return function()
 			expect(RecapClaimRules.points(claim, nil, true, off)).to.equal(false)
 		end)
 
-		it("does not point for a goal waiting for its claim, another close or guideGo off", function()
-			local claim = RecapClaimRules.CLAIM
-			expect(RecapClaimRules.points(claim, goal("wash3", true), true, off)).to.equal(false)
-			expect(RecapClaimRules.points(claim, goal("wash3"), false, off)).to.equal(false)
-			expect(RecapClaimRules.points(WashUiFixesRules.CLOSE, goal("wash3"), true, off)).to.equal(false)
-			expect(RecapClaimRules.points(RecapPickRules.PICK, goal("wash3"), true, off)).to.equal(false)
-		end)
+		it(
+			"does not point for a goal waiting for its claim, another close or guideGo off",
+			function()
+				local claim = RecapClaimRules.CLAIM
+				expect(RecapClaimRules.points(claim, goal("wash3", true), true, off)).to.equal(
+					false
+				)
+				expect(RecapClaimRules.points(claim, goal("wash3"), false, off)).to.equal(false)
+				expect(RecapClaimRules.points(WashUiFixesRules.CLOSE, goal("wash3"), true, off)).to.equal(
+					false
+				)
+				expect(RecapClaimRules.points(RecapPickRules.PICK, goal("wash3"), true, off)).to.equal(
+					false
+				)
+			end
+		)
 	end)
 end

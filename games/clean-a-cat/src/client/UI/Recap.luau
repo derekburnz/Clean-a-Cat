@@ -42,10 +42,10 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local FiveStarRules = require(Shared:WaitForChild("FiveStarRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local RecapCalmRules = require(Shared:WaitForChild("RecapCalmRules"))
+local RecapClaimRules = require(Shared:WaitForChild("RecapClaimRules"))
 local RecapMiddleRules = require(Shared:WaitForChild("RecapMiddleRules"))
 local RecapPickRules = require(Shared:WaitForChild("RecapPickRules"))
 local RecapPickWideRules = require(Shared:WaitForChild("RecapPickWideRules"))
-local RecapClaimRules = require(Shared:WaitForChild("RecapClaimRules"))
 local RecapRules = require(Shared:WaitForChild("RecapRules"))
 local RecapTidyRules = require(Shared:WaitForChild("RecapTidyRules"))
 
@@ -2068,8 +2068,7 @@ function Recap.build(root: Frame)
 	ReplicatedStorage
 		:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. RecapPickWideRules.FLAG)
 		:Connect(redraw)
-	ReplicatedStorage
-		:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. RecapClaimRules.FLAG)
+	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. RecapClaimRules.FLAG)
 		:Connect(redraw)
 	local camera = Workspace.CurrentCamera
 	if camera then

@@ -10,13 +10,13 @@
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local LiveFlags = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LiveFlags"))
-local Signal = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Signal"))
 local GuideRules = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("GuideRules"))
 local GuideViewRules =
 	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("GuideViewRules"))
+local LiveFlags = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LiveFlags"))
 local RecapClaimRules =
 	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("RecapClaimRules"))
+local Signal = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Signal"))
 local UI = require(script.Parent.Parent:WaitForChild("UI"))
 local WashUiFixesRules =
 	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("WashUiFixesRules"))

@@ -34,7 +34,9 @@ return function()
 			-- the next goal is done already too: the first still paid
 			expect(GoalAutoRules.paid(goal("hireJo", true), goal("hireSam", true))).to.equal(25)
 			-- a repeating goal starts again under the same id
-			expect(GoalAutoRules.paid(goal("washMore", true, "+40"), goal("washMore", false))).to.equal(40)
+			expect(GoalAutoRules.paid(goal("washMore", true, "+40"), goal("washMore", false))).to.equal(
+				40
+			)
 		end)
 
 		it("counts no pay at join, for a count going up or the card going away", function()

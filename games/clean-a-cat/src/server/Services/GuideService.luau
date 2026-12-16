@@ -111,7 +111,8 @@ local function update(player: Player, save: SaveSchema.Save, facts: GuideRules.F
 	end
 	if LiveFlags.isOn(GuideRules.CLAIM_FLAG) then
 		-- guideClaim (issue 1895): nothing pays by itself; a step done waits for the player's tap
-		local ready = GuideRules.ready(guide, GuideRules.state(save :: any), LiveFlags.isOn, offered)
+		local ready =
+			GuideRules.ready(guide, GuideRules.state(save :: any), LiveFlags.isOn, offered)
 		showReady(player, ready)
 		show(player, guide)
 		-- (goalAutoClaim, issue 3334) the server claims a finished step itself, a beat after the card shows it done

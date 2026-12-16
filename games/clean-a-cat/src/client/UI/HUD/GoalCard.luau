@@ -263,8 +263,7 @@ function GoalCard.draw(p: Pieces, view: View)
 	p.barFill.BackgroundColor3 = if view.ready then Kit.tick() else Kit.GOLD
 	p.count.Visible = says ~= ""
 	p.count.Size = UDim2.fromOffset(countWide, R.FOOT)
-	p.count.Position =
-		UDim2.new(0, if barWide > 0 then 2 + barWide + R.PIECE_GAP else 2, 0.5, 0)
+	p.count.Position = UDim2.new(0, if barWide > 0 then 2 + barWide + R.PIECE_GAP else 2, 0.5, 0)
 end
 
 return GoalCard

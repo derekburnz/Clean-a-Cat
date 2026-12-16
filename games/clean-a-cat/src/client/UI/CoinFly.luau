@@ -13,9 +13,9 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
+local Comfort = require(script.Parent:WaitForChild("Comfort"))
 local GoalAutoRules =
 	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("GoalAutoRules"))
-local Comfort = require(script.Parent:WaitForChild("Comfort"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
 
