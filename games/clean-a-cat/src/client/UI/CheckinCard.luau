@@ -91,6 +91,20 @@ local SIZES = {
 type Sizes = typeof(SIZES.full)
 -- (checkinShow, issue 1737) the picture's size over the tile's own, the last day's, and the corner tick in design px
 local SHOW_PIC, SHOW_LAST, SHOW_TICK = 1.3, 1.6, 26
+-- (switch checkinBig, issue 3287, Derek 2026-12-16: "i don't like how the claim button has its own row ... make the
+-- reward take up more of the box not be such a small icon inside it and look much better to sell the fact coming
+-- back next day is good") No foot row: the Today card is the Claim button, all of it, with a green Claim pill at
+-- its bottom, and the row's height goes to the cards. Each card's picture is sized from the card itself (nearly its
+-- width) on a round glow, with a count on its corner ("x2") where the gift has one; with today's gift taken the
+-- next card's tag says "Tomorrow". Needs checkinShow and checkinToday; client only.
+local BIG_TILE_H = { full = 268, short = 240 } -- design px: the old tile and most of the foot row
+local BIG_SIDE = 5 -- design px kept clear each side of the picture
+local BIG_GAP = 3 -- between the tag, the picture, the lines and Claim
+local BIG_CLAIM = 42 -- the Claim pill's height in design px; the tap is the whole card
+local BIG_SHORT_SCREEN = 338 -- real px: the shortest phone (a Galaxy A06), where the short card just fits
+local BIG_SHORT_MORE = 30 -- design px a short card may grow on a taller phone, all of it picture
+local NEXT_GLOW = Color3.fromHex("F6D8E4") -- the Next card's soft pink glow (no purple: issue 2543)
+local NEXT_PINK = Color3.fromHex("E58BB0") -- its edge, and NEXT_GLOW its tag: pink, not checkinToday's lilac
 
 type Parts = {
 	window: Window.Window,
@@ -374,11 +388,207 @@ local function drawTile(
 	end
 end
 
+-- (checkinBig) One day's card, `width` by `tall` design px: the tag on top, the gift's two lines at the bottom (over
+-- the Claim pill on today's card) and the picture filling all the room between them. Today's whole card is the
+-- button: `onClaim` runs on a tap anywhere on it but the chances badge.
+local function drawBigTile(
+	tile: CheckinViewRules.Tile,
+	parent: Frame,
+	s: Sizes,
+	width: number,
+	tall: number,
+	nextDay: number?,
+	onClaim: (() -> ())?
+)
+	local isNext = tile.day == nextDay
+	local card = frame(`Day{tile.day}`, parent)
+	card.LayoutOrder = tile.day
+	card.Size = UDim2.fromOffset(width, tall)
+	card.BackgroundTransparency = 0
+	card.BackgroundColor3 = Kit.WHITE
+	Kit.corner(card, UDim.new(0, 16))
+	local edge = Kit.stroke(card, 3)
+	edge.Color = Kit.line()
+	if tile.today then
+		card.BackgroundColor3 = NOW_FILL
+		edge.Color = NOW_EDGE
+		edge.Thickness = 6
+	elseif tile.got then
+		card.BackgroundColor3 = DONE_FILL
+		edge.Thickness = 2
+	elseif tile.last then
+		-- the big prize: a gold card
+		edge.Color = BIG_EDGE
+		edge.Thickness = 4
+		local tint = Instance.new("UIGradient")
+		tint.Rotation = 90
+		tint.Color = ColorSequence.new(Kit.GOLD_TEXT, Kit.WHITE)
+		tint.Parent = card
+	elseif isNext then
+		edge.Color = NEXT_PINK
+		edge.Thickness = 4
+	end
+
+	-- the tag: "Day N", or a filled pill for today and the day after
+	local top = 7
+	local tagH = s.n + 6
+	local n = words("Day", card, s.n)
+	n.AnchorPoint = Vector2.new(0.5, 0)
+	n.Position = UDim2.new(0.5, 0, 0, top)
+	n.Size = UDim2.new(1, -8, 0, tagH)
+	n.TextColor3 = Kit.INK_SOFT
+	n.Text = `Day {tile.day}`
+	if tile.today or isNext then
+		n.Text = CheckinViewRules.tag(tile.today, ready ~= nil)
+		n.TextColor3 = Kit.INK
+		n.BackgroundTransparency = 0
+		n.BackgroundColor3 = if tile.today then NOW_EDGE else NEXT_GLOW
+		-- a tag with square shoulders, not a pill: "Tomorrow" at the phone's text floor is wider than a pill's
+		-- flat middle on a small phone
+		n.Size = UDim2.new(1, -8, 0, tagH)
+		n.TextSize = Kit.fitWide("Tomorrow", s.n, width - 8 - 10) -- one size for the three tags
+		Kit.corner(n, UDim.new(0, 8))
+	elseif tile.got then
+		n.TextTransparency = 0.45
+	end
+
+	-- the two lines at the bottom, over Claim on today's card
+	local bottom = 6
+	if tile.today and onClaim then
+		-- the tap: all of today's card, under its words and picture (which take no taps) and under the chances
+		-- badge, which keeps its own
+		local tap = Instance.new("TextButton")
+		tap.Name = "Claim"
+		tap.BackgroundTransparency = 1
+		tap.AutoButtonColor = false
+		tap.Text = ""
+		tap.Size = UDim2.fromScale(1, 1)
+		tap.ZIndex = 0
+		tap:SetAttribute("Says", "Claim today's gift")
+		tap.Parent = card
+		tap.Activated:Connect(onClaim)
+		-- the green pill that says so: drawn, not a second button
+		local pill = frame("ClaimPill", card)
+		pill.AnchorPoint = Vector2.new(0.5, 1)
+		pill.Position = UDim2.new(0.5, 0, 1, -(bottom + 2))
+		pill.Size = UDim2.new(1, -14, 0, BIG_CLAIM)
+		pill.BackgroundTransparency = 0
+		pill.BackgroundColor3 = Kit.WHITE
+		Kit.corner(pill, UDim.new(0, 14))
+		local rim = Kit.stroke(pill, 3)
+		rim.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+		rim.Color = Kit.INK
+		local green = Instance.new("UIGradient")
+		green.Rotation = 90
+		green.Color = ColorSequence.new(GREEN_TOP, GREEN_BOTTOM)
+		green.Parent = pill
+		local say = Kit.outlined("Words", pill)
+		say.AnchorPoint = Vector2.new(0.5, 0.5)
+		say.Position = UDim2.fromScale(0.5, 0.5)
+		say.Text = CheckinViewRules.BIG_CLAIM
+		say.TextSize = Kit.fitWide(say.Text, s.claimText, width - 14 - 22)
+		bottom += BIG_CLAIM + 2 + BIG_GAP + 2
+	end
+	local doesH = s.note + 6
+	local does = words("Does", card, s.note)
+	does.FontFace = Kit.BODY_FACE
+	does.TextColor3 = Kit.INK_SOFT
+	does.AnchorPoint = Vector2.new(0.5, 1)
+	does.Position = UDim2.new(0.5, 0, 1, -bottom)
+	does.Size = UDim2.new(1, 0, 0, doesH)
+	does.Text = tile.doesShort
+	does.TextTransparency = if tile.got then 0.45 else 0
+	Kit.shrinkToFit(does, s.note)
+	bottom += doesH
+	local whatH = s.what + 4
+	local what = words("What", card, s.what)
+	what.AnchorPoint = Vector2.new(0.5, 1)
+	what.Position = UDim2.new(0.5, 0, 1, -bottom)
+	what.Size = UDim2.new(1, 0, 0, whatH)
+	what.Text = tile.name
+	what.TextTransparency = if tile.got then 0.45 else 0
+	Kit.shrinkToFit(what, s.what)
+	bottom += whatH + BIG_GAP
+
+	-- the picture: as big as the room between the tag and the lines, on its glow
+	local roomTop = top + tagH + BIG_GAP
+	local room = tall - roomTop - bottom
+	local side = math.max(24, math.floor(math.min(width - 2 * BIG_SIDE, room)))
+	local icon = frame("Pic", card)
+	icon.AnchorPoint = Vector2.new(0.5, 0.5)
+	icon.Position = UDim2.new(0.5, 0, 0, roomTop + math.floor(room / 2))
+	icon.Size = UDim2.fromOffset(side, side)
+	local glow = frame("Glow", icon)
+	glow.AnchorPoint = Vector2.new(0.5, 0.5)
+	glow.Position = UDim2.fromScale(0.5, 0.5)
+	glow.Size = UDim2.fromScale(1, 1)
+	glow.BackgroundTransparency = if tile.got then 0.6 elseif tile.last then 0.05 else 0.25
+	glow.BackgroundColor3 = if tile.last
+		then Kit.GOLD
+		elseif tile.today then Kit.WHITE
+		elseif isNext then NEXT_GLOW
+		else Kit.GOLD_TEXT
+	glow.ZIndex = 0
+	Kit.corner(glow, UDim.new(0.5, 0))
+	local art = frame("Art", icon)
+	art.AnchorPoint = Vector2.new(0.5, 0.5)
+	art.Position = UDim2.fromScale(0.5, 0.5)
+	art.Size = UDim2.fromScale(0.94, 0.94)
+	Icons.draw(tile.icon, art, tile.got)
+
+	if tile.count then
+		-- how many, inside the picture's bottom right corner: white with an ink edge, as the HUD's numbers
+		local count = Kit.outlined("Count", icon)
+		count.AnchorPoint = Vector2.new(1, 1)
+		count.Position = UDim2.new(1, -4, 1, 0)
+		count.Text = tile.count
+		-- small enough to hide little of the picture, also at the largest player text size
+		count.TextSize = Kit.keepText(math.max(19, math.floor(side * 0.18)))
+		count.TextTransparency = if tile.got then 0.45 else 0
+		count.ZIndex = 4
+	end
+
+	local kind = tile.crate
+	if kind and canSeeChances then
+		-- every crate day keeps its chances badge, tucked inside the picture's top right corner
+		local share = math.max(0.24, math.min(OddsBadge.SHARE, 30 / side))
+		local chances = OddsBadge.attach(icon, side * share / OddsBadge.SHARE, "See the chances in the crate")
+		local badge = chances:FindFirstChild("Badge")
+		local size = if badge and badge:IsA("GuiObject") then badge.Size.X.Offset else 30
+		chances.Position = UDim2.new(1, -math.floor(size / 2), 0, math.floor(size / 2))
+		chances.Activated:Connect(function()
+			for _, listener in chanceListeners do
+				task.spawn(listener, kind)
+			end
+		end)
+	end
+
+	if tile.got then
+		local tick = frame("Tick", card)
+		tick.Position = UDim2.fromOffset(5, 5)
+		tick.Size = UDim2.fromOffset(SHOW_TICK, SHOW_TICK)
+		tick.ZIndex = 3
+		Icons.draw("Check", tick)
+	end
+end
+
 local function clearDays(days: Frame)
 	for _, child in days:GetChildren() do
 		if child:IsA("GuiObject") then
 			child:Destroy()
 		end
+	end
+end
+
+-- Claim was pressed: the card closes, so the player sees the server's notice, and the listeners send the ask.
+local function claimNow()
+	local p = parts
+	if ready == nil or p == nil then
+		return
+	end
+	p.window.layer.Visible = false
+	for _, listener in claimListeners do
+		task.spawn(listener)
 	end
 end
 
@@ -414,13 +624,32 @@ local function redraw()
 	-- (checkinToday) the day after today's, or the day that waits for the next day played
 	local after = if ready then ready + 1 else taken + 1
 	local nextDay: number? = if after <= CheckinRules.DAYS then after else nil
+	local claimText = CheckinViewRules.claimText(ready, plus, week, best)
+	local big = LiveFlags.isOn(CheckinViewRules.BIG_FLAG)
+	if big then
+		-- (checkinBig) no foot row: today's card is the Claim button
+		local tall = BIG_TILE_H.full
+		if short then
+			-- a phone taller than the shortest one gives the cards the height it has to spare
+			local camera = Workspace.CurrentCamera
+			local screenY = if camera then camera.ViewportSize.Y else BIG_SHORT_SCREEN
+			local spare = math.floor((screenY - BIG_SHORT_SCREEN) / scale)
+			tall = BIG_TILE_H.short + math.clamp(spare, 0, BIG_SHORT_MORE)
+		end
+		for _, tile in CheckinViewRules.tiles(ready, taken, plus, week, best) do
+			drawBigTile(tile, p.days, s, tileW, tall, nextDay, if claimText then claimNow else nil)
+		end
+		p.days.Size = UDim2.new(1, 0, 0, tall + 8)
+		p.foot.Visible = false
+		return
+	end
 	for _, tile in CheckinViewRules.tiles(ready, taken, plus, week, best) do
 		drawTile(tile, p.days, s, tileW, nextDay)
 	end
 	p.days.Size = UDim2.new(1, 0, 0, s.tileH + 6) -- the glow's 5 px outside the tile
 
-	local claimText = CheckinViewRules.claimText(ready, plus, week, best)
 	local claimH = tapSize(s.foot)
+	p.foot.Visible = true
 	p.foot.Size = UDim2.new(1, 0, 0, claimH)
 	p.claim.Visible = claimText ~= nil
 	p.claim.Text = claimText or ""
@@ -487,15 +716,7 @@ function CheckinCard.build(root: Instance): Frame
 	local claim = Window.button("Claim", "Claim", foot, GREEN_TOP, GREEN_BOTTOM)
 	claim.AnchorPoint = Vector2.new(1, 0)
 	claim.Position = UDim2.fromScale(1, 0)
-	claim.Activated:Connect(function()
-		if ready == nil then
-			return
-		end
-		window.layer.Visible = false
-		for _, listener in claimListeners do
-			task.spawn(listener)
-		end
-	end)
+	claim.Activated:Connect(claimNow)
 
 	parts = {
 		window = window,
@@ -526,6 +747,10 @@ function CheckinCard.build(root: Instance): Frame
 	ReplicatedStorage
 		:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. CheckinViewRules.SHOW_FLAG)
 		:Connect(redraw)
+	for _, key in { CheckinViewRules.BIG_FLAG, CheckinRules.NO_SKIP_FLAG } do
+		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. key)
+			:Connect(redraw)
+	end
 	Players.LocalPlayer:GetAttributeChangedSignal(CheckinRules.WEEK_ATTRIBUTE):Connect(redraw)
 	local camera = Workspace.CurrentCamera
 	if camera then
