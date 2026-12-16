@@ -36,8 +36,8 @@
 --                                   that comes while held() is true (a reward card is up) waits until it is not
 --   DayBanner.setOpen(on)           opens or closes the card (the UI gate's scene; a tap does it in play)
 local GuiService = game:GetService("GuiService")
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TextService = game:GetService("TextService")
 local TweenService = game:GetService("TweenService")
