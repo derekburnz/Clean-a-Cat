@@ -45,4 +45,31 @@ Filed and left to its own thread: 3265 `deviceWords` (Tap reads Press on a contr
 - The wash hand's speed (0.8 screen heights a second, `PadCursorRules.SPEED`) is a first value; it wants a real controller.
 
 ## Studio run
-Pending when this file was written: the PC session's findings are added to issue 3259.
+Studio's Controller Emulator on the PC, main ab23a9c (before PR 3277), a local scratch place, every switch on, 1920 x 1080. `VirtualInputManager` cannot fake a gamepad there; the emulator can. Nothing was saved or published.
+
+| Part | Result | Notes |
+|---|---|---|
+| Walk, take the cat (pill "X Take"), put in the tub | pass | |
+| Scrub | FAIL | the right trigger and right stick leave the bar at 0% |
+| Foam | FAIL | 1% at most |
+| Claws | pass | 8 trigger presses, 3.6 s |
+| Brush | FAIL | stuck at 2% |
+| Bow | FAIL | the trigger, A and X do nothing |
+| Perfume | pass | trigger held 2 s |
+| Photo | pass | |
+| Recap | part | nothing selected until the select button; first pick is the X; Next cat is 3 presses; after it the selection jumps to the HUD (issue 3294) |
+| Shop | FAIL | 1 press to a 99 Robux buy, 5 to the 5 Robux pass, price readable; pressing a tab leaves the selection on a deleted button (3294) |
+| Build, Quests, Pets, Daily, Crate odds, Rename | pass | B goes back to the parent window |
+| Cats, Helpers | FAIL | a rebuild kills the selection (3294) |
+| CatPass, Claim | part | first pick is Close; 4 of 7 and 11 of 14 buttons reached (3294) |
+| Settings | part | the D-pad does not move the sliders (3295); the dropdown works |
+| Profile | part | B closes all, not back to Settings (3294) |
+| Suds's bubble | pass | X and B letters on a gamepad only |
+| Prompt pill by device | pass | gamepad "X Take", keyboard "E Take", touch "Take" |
+| Drop button | FAIL | no gamepad letter (3295) |
+| Wash hint | FAIL | the touch hand is shown to gamepad players (3295) |
+| Side ad | FAIL | selectable, and A on it sends the coin pass purchase request with no window first (3293) |
+
+Roblox's own gamepad cursor (`GamepadService:EnableGamepadCursor`) was tried as a fix for the wash: the stick moves it, but A arrives as ButtonA, never as a mouse press, so it scrubs nothing. The wash hand of PR 3277 (`padWash`) is the fix; it has not been through the emulator yet.
+
+Follow-up issues: 3293 (side ad), 3294 (selection lost when a window redraws, recap, CatPass, Profile), 3295 (Drop letter, wash hint, sliders), 3265 (device words).
