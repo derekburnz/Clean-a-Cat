@@ -101,13 +101,15 @@ end
 
 function NotifyAskController.Start()
 	player:GetAttributeChangedSignal(NotifyAskRules.ATTRIBUTE):Connect(sync)
-	for _, flag in {
-		NotifyAskRules.FLAG,
-		NotifyAskRules.FLAG3,
-		NotifyAskRules.EVENT_FLAG,
-		BubbleRules.FLAG,
-		AskRules.FLAG,
-	} do
+	for _, flag in
+		{
+			NotifyAskRules.FLAG,
+			NotifyAskRules.FLAG3,
+			NotifyAskRules.EVENT_FLAG,
+			BubbleRules.FLAG,
+			AskRules.FLAG,
+		}
+	do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
 			:Connect(sync)
 	end
