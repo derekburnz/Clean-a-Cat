@@ -242,7 +242,9 @@ return function()
 				expect(LiveFlags.OFF_BY_DEFAULT[TownPropRules.ASIDE_FLAG]).to.equal(true)
 				local centre = Vector3.new(10, 2, -20)
 				local spots: { [string]: CFrame } = {}
-				for index, station in { "Leaderboards", "Stall", "EventBooth", "Codes", "Board", "Gift" } do
+				for index, station in
+					{ "Leaderboards", "Stall", "EventBooth", "Codes", "Board", "Gift" }
+				do
 					local x, z = TownMapRules.ringPoint(TownMapRules.stationAngle(index), 52)
 					local at = centre + Vector3.new(x, 0, z)
 					spots[TownPropRules.SPOT_PREFIX .. station] = CFrame.lookAt(at, centre)
@@ -255,7 +257,9 @@ return function()
 				-- off: stationLayout's own spot; without stationLayout the town's own Spot_
 				local spread = TownPropRules.spotFrame("Advent", find, true) :: CFrame
 				expect(math.abs((spread.Position - centre).Magnitude - 36) < 0.01).to.equal(true)
-				expect(TownPropRules.spotFrame("Advent", find, false, true)).to.equal(CFrame.new(1, 2, 3))
+				expect(TownPropRules.spotFrame("Advent", find, false, true)).to.equal(
+					CFrame.new(1, 2, 3)
+				)
 				-- a station that never moved stays on its spot
 				expect(TownPropRules.spotFrame("Codes", find, true, true)).to.equal(
 					spots[TownPropRules.SPOT_PREFIX .. "Codes"]
@@ -271,13 +275,15 @@ return function()
 							beside = each
 						end
 					end
-					local body = TownPropRules.bodyOf((prop :: TownPropRules.Prop).asset) :: TownPropRules.Body
+					local body =
+						TownPropRules.bodyOf((prop :: TownPropRules.Prop).asset) :: TownPropRules.Body
 					local other =
 						TownPropRules.bodyOf((beside :: TownPropRules.Prop).asset) :: TownPropRules.Body
 					local frame = TownPropRules.spotFrame(station, find, true, true) :: CFrame
 					-- at the spots' height, facing the fountain, on the paving
 					expect(math.abs(frame.Position.Y - centre.Y) < 1e-6).to.equal(true)
-					local toCentre = Vector3.new(centre.X, frame.Position.Y, centre.Z) - frame.Position
+					local toCentre = Vector3.new(centre.X, frame.Position.Y, centre.Z)
+						- frame.Position
 					expect(frame.LookVector:Dot(toCentre.Unit) > 0.999).to.equal(true)
 					local back = (frame * CFrame.new(0, 0, body.at.Z + body.size.Z / 2)).Position
 					expect((back - centre).Magnitude < paving).to.equal(true)
