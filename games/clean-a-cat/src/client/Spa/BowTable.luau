@@ -35,6 +35,8 @@ local BowTable = {}
 BowTable.FLAG = BowTableRules.FLAG
 local RING_NAME = "PH_BowTableRing"
 local OUTLINE_NAME = "PH_BowTableOutline"
+local ARROW_NAME = "PH_BowShowArrow"
+local BowShowRules = require(Shared:WaitForChild("BowShowRules"))
 local YELLOW = Color3.fromRGB(255, 214, 51)
 
 type Held = {
@@ -233,6 +235,25 @@ local function makeOutline(look: Model): Highlight
 	light.Adornee = look
 	light.Parent = look
 	require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("Hints")).mark(light) -- (hintsToggle) off with Hints off
+	-- (switch bowShow, issue 3326) the bow to grab is the bold one: a soft yellow fill in its outline and an arrow
+	-- bobbing over it, until it is picked up (step() draws both from BowShowRules.bow)
+	local oldArrow = look:FindFirstChild(ARROW_NAME)
+	if oldArrow then
+		oldArrow:Destroy()
+	end
+	if LiveFlags.isOn(BowShowRules.FLAG) then
+		light.FillColor = YELLOW
+		local _, size = look:GetBoundingBox()
+		local arrow = require(script.Parent:WaitForChild("TapArrow")).make(
+			BowShowRules.ARROW_PX,
+			look,
+			size.Y / 2 + 0.15
+		)
+		arrow.Name = ARROW_NAME
+		arrow:SetAttribute("Lift", size.Y / 2 + 0.15)
+		arrow.Parent = look
+		require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("Hints")).mark(arrow)
+	end
 	return light
 end
 
@@ -298,6 +319,26 @@ local function step()
 		if outline then
 			outline.Enabled = not BowDrag.active()
 			outline.OutlineTransparency = dim
+			local arrow = if outline.Parent then outline.Parent:FindFirstChild(ARROW_NAME) else nil
+			if LiveFlags.isOn(BowShowRules.FLAG) then
+				-- (bowShow) bold until the bow is in the hand, then the spot on the cat takes over (Spa/BowGuide)
+				local wave = BowShowRules.wave(os.clock() - began, still)
+				local look = BowShowRules.bow(BowDrag.active(), wave)
+				outline.FillTransparency = look.fill
+				outline.OutlineTransparency = look.edge
+				if arrow and arrow:IsA("BillboardGui") then
+					local lift = arrow:GetAttribute("Lift")
+					arrow.Enabled = look.mark
+					arrow.StudsOffsetWorldSpace = Vector3.new(
+						0,
+						(if type(lift) == "number" then lift else 0.5)
+							+ BowShowRules.ARROW_BOB * wave,
+						0
+					)
+				end
+			elseif arrow and arrow:IsA("BillboardGui") then
+				arrow.Enabled = false -- switched off mid-step
+			end
 		end
 	end
 end

@@ -1082,7 +1082,14 @@ end
 function HUD.setMeter(fraction: number?, step: string?)
 	local reword = StepWords.changed(meterStep, step)
 	meterFraction, meterStep = fraction, step
-	if reword and (LiveFlags.isOn(StepWords.FLAG) or LiveFlags.isOn(KidWordsRules.FLAG)) then
+	if
+		reword
+		and (
+			LiveFlags.isOn(StepWords.FLAG)
+			or LiveFlags.isOn(KidWordsRules.FLAG)
+			or LiveFlags.isOn("dryHold") -- (issue 3327) the dry's words come and go with its bar
+		)
+	then
 		redraw() -- (stepWords) the line's words follow the bar's step; it also sets the bar
 	elseif on() then
 		WashMeter.set(fraction, step)

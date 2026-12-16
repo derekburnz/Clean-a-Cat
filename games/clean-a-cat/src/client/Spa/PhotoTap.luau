@@ -1,0 +1,121 @@
+--!strict
+-- PhotoTap (switch photoTap, issue 3330; Shared.PhotoTapRules has the rule and the numbers): the photo camera asks for
+-- its tap. While the camera waits an arrow bobs over it, pointing down at it, and the whole stand is outlined in
+-- yellow on the first photo of a visit and again after PhotoTapRules.IDLE seconds with no tap. Client only and
+-- cosmetic: ScrubController still takes the photo (the same RequestPhoto), this only shows where to tap.
+--
+--   PhotoTap.show(target, model)   the camera's tap box and its model are up: the arrow, and the outline when due
+--   PhotoTap.hide()                the camera went (the photo was taken, the wash ended)
+--   PhotoTap.away(target, at) -> number?         pixels on the screen from `at` to the camera's middle; nil when
+--                                                the camera is not on the screen
+local RunService = game:GetService("RunService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
+
+local PhotoTapRules = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("PhotoTapRules"))
+local TapArrow = require(script.Parent:WaitForChild("TapArrow"))
+
+local PhotoTap = {}
+
+local YELLOW = TapArrow.FILL
+local OUTLINE = "PH_PhotoTapOutline"
+
+type Shown = {
+	target: BasePart,
+	arrow: BillboardGui,
+	light: Highlight?,
+	lift: number,
+	began: number,
+	first: boolean,
+	beat: RBXScriptConnection?,
+}
+
+local shown: Shown? = nil
+local photos = 0 -- cameras shown this visit: the first one is outlined at once
+
+function PhotoTap.hide()
+	local was = shown
+	shown = nil
+	if was == nil then
+		return
+	end
+	if was.beat then
+		was.beat:Disconnect()
+	end
+	was.arrow:Destroy()
+	if was.light then
+		was.light:Destroy()
+	end
+end
+
+function PhotoTap.show(target: BasePart, model: Model?)
+	local have = shown
+	if have and have.target == target and have.arrow.Parent ~= nil then
+		return -- already up for this camera: its idle clock keeps running
+	end
+	PhotoTap.hide()
+	photos += 1
+	local UI = script.Parent.Parent:WaitForChild("UI")
+	local Hints = require(UI:WaitForChild("Hints")) :: any
+	local still = (require(UI:WaitForChild("Comfort")) :: any).reducedMotion() == true
+	local lift = target.Size.Y / 2 + 0.2
+	local arrow = TapArrow.make(PhotoTapRules.ARROW_PX, target, lift)
+	arrow.Parent = target
+	Hints.mark(arrow) -- (hintsToggle) off with Hints off
+	local light: Highlight? = nil
+	if model then
+		local made = Instance.new("Highlight")
+		made.Name = OUTLINE
+		made.FillColor = YELLOW
+		made.OutlineColor = YELLOW
+		made.FillTransparency = 0.7
+		made.OutlineTransparency = 0
+		made.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+		made.Enabled = false
+		made.Adornee = model
+		made.Parent = model
+		Hints.mark(made)
+		light = made
+	end
+	local now: Shown = {
+		target = target,
+		arrow = arrow,
+		light = light,
+		lift = lift,
+		began = os.clock(),
+		first = photos == 1,
+		beat = nil,
+	}
+	shown = now
+	now.beat = RunService.RenderStepped:Connect(function()
+		if shown ~= now then
+			return
+		end
+		if target.Parent == nil or not target.CanQuery then
+			PhotoTap.hide() -- the camera went without a word
+			return
+		end
+		local waited = os.clock() - now.began
+		local wave = PhotoTapRules.wave(waited, still)
+		TapArrow.bob(arrow, lift, PhotoTapRules.ARROW_BOB * wave)
+		local made = now.light
+		if made then
+			made.Enabled = PhotoTapRules.outlined(now.first, waited)
+			made.FillTransparency = 0.55 + 0.3 * wave
+		end
+	end)
+end
+
+function PhotoTap.away(target: BasePart, at: Vector2): number?
+	local camera = Workspace.CurrentCamera
+	if camera == nil or target.Parent == nil then
+		return nil
+	end
+	local point, visible = camera:WorldToScreenPoint(target.Position)
+	if not visible then
+		return nil
+	end
+	return (Vector2.new(point.X, point.Y) - at).Magnitude
+end
+
+return PhotoTap

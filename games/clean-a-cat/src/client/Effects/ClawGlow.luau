@@ -52,7 +52,23 @@ ClawGlow.RIM_SEE = 0.2
 ClawGlow.HIDDEN = 0.99 -- a claw part at this Transparency or more is clipped or not in play
 ClawGlow.LOOK_EVERY = 0.1 -- seconds between looks for a claw the game hid, or a cat that left
 
+-- (switch clawPick, issue 3324; Derek on dev, 2026-12-16, with a picture of eight gold bars under blue water: "the
+-- nails still can't really be seen through water and should only highlight one at time but show all of them") With
+-- clawGlow every claw wore the same yellow box, so the claws read as a row of bars and the next one barely differed.
+-- With clawPick on (alone or with clawGlow) every claw still to clip is drawn over the water as a claw: pale ivory,
+-- with a thin brown edge, wide at the paw and narrow at its tip. Only the next claw is yellow, bigger, and pulses.
+ClawGlow.PICK_FLAG = "clawPick"
+ClawGlow.PALE = Color3.fromHex("FFF6E6") -- a waiting claw: a clean claw's ivory, clearly not the yellow of "this one"
+ClawGlow.PICK_RIM_PAD = 0.4 -- a waiting claw's brown edge: thinner than the next claw's, so the row stays light
+ClawGlow.PICK_RIM_SEE = 0.3
+ClawGlow.PICK_HEAT = 0.3 -- the next claw stays yellow at its peak (it only warms this far toward the pale butter)
+ClawGlow.TIP_SHARE = 0.4 -- of a claw's length is its narrow tip
+ClawGlow.TIP_WIDE = 0.5 -- the tip is this wide, of the claw's own width
+
 local FOLDER = "CleanACat_Fx_ClawGlow"
+local pickOn: () -> boolean = function(): boolean
+	return false
+end
 
 export type Look = {
 	see: number, -- the core's Transparency
@@ -60,6 +76,8 @@ export type Look = {
 	grow: number, -- added to the core and the rim on every axis, as a share of the claw's thickness
 	front: boolean, -- drawn over the other claws' glow (the next claw)
 	heat: number, -- 0 the core's own yellow, 1 the pale peak
+	pale: boolean?, -- (clawPick) a waiting claw: ivory, not yellow
+	rimPad: number?, -- (clawPick) the rim's pad when it is not RIM_PAD
 }
 
 -- The pulse at `t` seconds: 0 at rest, 1 at the peak, a smooth sine PERIOD long. Never NaN.
@@ -73,7 +91,18 @@ end
 -- How one claw's glow is drawn: `isNext` for the next claw to clip, `wave` the pulse now (0 to 1), `still` for
 -- Reduced Motion. A waiting claw is steady. The next claw swells and warms with the pulse; when still it holds the
 -- half way look, so it is the biggest and palest of them without moving.
-function ClawGlow.look(isNext: boolean, wave: number, still: boolean): Look
+function ClawGlow.look(isNext: boolean, wave: number, still: boolean, pick: boolean?): Look
+	if not isNext and pick then
+		return {
+			see = 0,
+			rimSee = ClawGlow.PICK_RIM_SEE,
+			grow = 0,
+			heat = 0,
+			front = false,
+			pale = true,
+			rimPad = ClawGlow.PICK_RIM_PAD,
+		}
+	end
 	if not isNext then
 		return {
 			see = ClawGlow.WAIT_SEE,
@@ -88,9 +117,30 @@ function ClawGlow.look(isNext: boolean, wave: number, still: boolean): Look
 		see = ClawGlow.CORE_SEE,
 		rimSee = ClawGlow.RIM_SEE,
 		grow = ClawGlow.SWELL * w,
-		heat = w,
+		heat = if pick then w * ClawGlow.PICK_HEAT else w,
 		front = true,
 	}
+end
+
+-- (clawPick) A claw's two boxes, so it is wide at the paw and narrow at its tip. `size` is the claw part's, `toTip`
+-- +1 or -1: which way along its longest side the tip is. Returns the base's size and offset in the part's own
+-- space, then the tip's. The two meet end to end and together are as long as the claw.
+function ClawGlow.taper(size: Vector3, toTip: number): (Vector3, Vector3, Vector3, Vector3)
+	local long = math.max(size.X, size.Y, size.Z)
+	local axis = if size.X >= long
+		then Vector3.xAxis
+		elseif size.Y >= long then Vector3.yAxis
+		else Vector3.zAxis
+	local way = if toTip < 0 then -1 else 1
+	local tipLong = long * ClawGlow.TIP_SHARE
+	local baseLong = long - tipLong
+	local across = Vector3.one - axis
+	local baseSize = size * across + axis * baseLong
+	local tipSize = size * across * ClawGlow.TIP_WIDE + axis * tipLong
+	return baseSize,
+		axis * (-way * tipLong / 2),
+		tipSize,
+		axis * (way * baseLong / 2)
 end
 
 -- The next claw to clip. `paws` lists each front paw in order, and for each claw of it in order whether it is still
@@ -148,7 +198,19 @@ function ClawGlow.reads(fur: Color3): number
 	return math.max(ClawGlow.contrast(ClawGlow.CORE, fur), ClawGlow.contrast(ClawGlow.RIM, fur))
 end
 
-type Mark = { part: BasePart, size: Vector3, core: BoxHandleAdornment, rim: BoxHandleAdornment }
+type Mark = {
+	part: BasePart,
+	size: Vector3,
+	core: BoxHandleAdornment,
+	rim: BoxHandleAdornment,
+	-- (clawPick) the narrow tip's two boxes, and the base's and the tip's sizes and places in the part's space
+	tipCore: BoxHandleAdornment?,
+	tipRim: BoxHandleAdornment?,
+	baseSize: Vector3?,
+	baseAt: Vector3?,
+	tipSize: Vector3?,
+	tipAt: Vector3?,
+}
 type Claw = { paw: number, index: number, first: BasePart, marks: { Mark }, long: boolean }
 type Shown = {
 	cat: Model,
@@ -158,6 +220,7 @@ type Shown = {
 	beat: RBXScriptConnection?,
 	startedAt: number,
 	lookedAt: number,
+	pick: boolean, -- (clawPick) read once as the step starts
 }
 
 local shown: Shown? = nil
@@ -187,14 +250,26 @@ end
 
 local function draw(mark: Mark, look: Look)
 	local core = ClawGlow.padded(mark.size, ClawGlow.CORE_PAD, look.grow)
-	local rim = ClawGlow.padded(mark.size, ClawGlow.RIM_PAD, look.grow)
-	mark.core.Size = mark.size + Vector3.new(core, core, core)
-	mark.core.Color3 = ClawGlow.CORE:Lerp(ClawGlow.HOT, look.heat)
+	local rim = ClawGlow.padded(mark.size, look.rimPad or ClawGlow.RIM_PAD, look.grow)
+	local colour = if look.pale then ClawGlow.PALE else ClawGlow.CORE:Lerp(ClawGlow.HOT, look.heat)
+	local baseSize = mark.baseSize or mark.size
+	mark.core.Size = baseSize + Vector3.new(core, core, core)
+	mark.core.Color3 = colour
 	mark.core.Transparency = look.see
 	mark.core.ZIndex = if look.front then 7 else 4
-	mark.rim.Size = mark.size + Vector3.new(rim, rim, rim)
+	mark.rim.Size = baseSize + Vector3.new(rim, rim, rim)
 	mark.rim.Transparency = look.rimSee
 	mark.rim.ZIndex = if look.front then 6 else 3
+	local tipCore, tipRim, tipSize = mark.tipCore, mark.tipRim, mark.tipSize
+	if tipCore and tipRim and tipSize then
+		tipCore.Size = tipSize + Vector3.new(core, core, core)
+		tipCore.Color3 = colour
+		tipCore.Transparency = look.see
+		tipCore.ZIndex = mark.core.ZIndex
+		tipRim.Size = tipSize + Vector3.new(rim, rim, rim)
+		tipRim.Transparency = look.rimSee
+		tipRim.ZIndex = mark.rim.ZIndex
+	end
 end
 
 local function drop(claw: Claw)
@@ -202,6 +277,12 @@ local function drop(claw: Claw)
 	for _, mark in claw.marks do
 		mark.core:Destroy()
 		mark.rim:Destroy()
+		if mark.tipCore then
+			mark.tipCore:Destroy()
+		end
+		if mark.tipRim then
+			mark.tipRim:Destroy()
+		end
 	end
 	claw.marks = {}
 end
@@ -213,14 +294,15 @@ local function retarget(s: Shown)
 	end
 	local pawIndex, clawIndex = ClawGlow.nextClaw(s.paws)
 	s.next = nil
-	local rest = ClawGlow.look(false, 0, false)
+	local rest = ClawGlow.look(false, 0, false, s.pick)
 	for _, claw in s.claws do
 		if not claw.long then
 			continue
 		end
 		if claw.paw == pawIndex and claw.index == clawIndex then
 			s.next = claw
-			local look = ClawGlow.look(true, ClawGlow.wave(os.clock() - s.startedAt), still())
+			local look =
+				ClawGlow.look(true, ClawGlow.wave(os.clock() - s.startedAt), still(), s.pick)
 			for _, mark in claw.marks do
 				draw(mark, look) -- at once, not a frame later
 			end
@@ -282,7 +364,7 @@ local function step(s: Shown)
 	end
 	local target = s.next
 	if target then
-		local look = ClawGlow.look(true, ClawGlow.wave(now - s.startedAt), still())
+		local look = ClawGlow.look(true, ClawGlow.wave(now - s.startedAt), still(), s.pick)
 		for _, mark in target.marks do
 			draw(mark, look)
 		end
@@ -313,6 +395,7 @@ function ClawGlow.show(cat: Model)
 		beat = nil,
 		startedAt = os.clock(),
 		lookedAt = os.clock(),
+		pick = pickOn(),
 	}
 	local pawOf: { [Instance]: number } = {}
 	local held: Folder? = nil
@@ -358,7 +441,30 @@ function ClawGlow.show(cat: Model)
 				core.AlwaysOnTop = true
 				core.ZIndex = 4
 				core.Parent = held
-				table.insert(claw.marks, { part = part, size = part.Size, core = core, rim = rim })
+				local mark: Mark = { part = part, size = part.Size, core = core, rim = rim }
+				if s.pick then
+					-- the tip is the end of the claw further from its paw (the leg Model's middle)
+					local long = math.max(part.Size.X, part.Size.Y, part.Size.Z)
+					local along = if part.Size.X >= long
+						then part.CFrame.XVector
+						elseif part.Size.Y >= long then part.CFrame.YVector
+						else part.CFrame.ZVector
+					local paw = (leg :: Model):GetBoundingBox().Position
+					local toTip = if (part.Position - paw):Dot(along) < 0 then -1 else 1
+					local baseSize, baseAt, tipSize, tipAt = ClawGlow.taper(part.Size, toTip)
+					mark.baseSize, mark.baseAt, mark.tipSize, mark.tipAt =
+						baseSize, baseAt, tipSize, tipAt
+					rim.CFrame = CFrame.new(baseAt)
+					core.CFrame = CFrame.new(baseAt)
+					local tipRim = rim:Clone()
+					tipRim.CFrame = CFrame.new(tipAt)
+					tipRim.Parent = held
+					local tipCore = core:Clone()
+					tipCore.CFrame = CFrame.new(tipAt)
+					tipCore.Parent = held
+					mark.tipRim, mark.tipCore = tipRim, tipCore
+				end
+				table.insert(claw.marks, mark)
 			end
 		end
 		table.insert(s.claws, claw)
@@ -408,11 +514,14 @@ end
 local started = false
 
 -- Hooks the Moments once. Every hook asks isOn() first, so with the switch off no claw is looked for and no loop runs.
-function ClawGlow.start(isOn: () -> boolean)
+function ClawGlow.start(isOn: () -> boolean, isPick: (() -> boolean)?)
 	if started then
 		return
 	end
 	started = true
+	if isPick then
+		pickOn = isPick -- (clawPick) EffectsController's read of the switch
+	end
 	local Moments = require(Shared:WaitForChild("Moments")) :: any
 	Moments.ClawsStart:Connect(function(cat: Model)
 		if isOn() then
