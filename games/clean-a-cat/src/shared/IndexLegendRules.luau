@@ -8,12 +8,19 @@
 -- tap opens a popout with what the side panel said (the chance line always, found or not).
 -- Pure: it reads the blocks IndexListRules makes and decides nothing about stamps or chances.
 local IndexListRules = require(script.Parent:WaitForChild("IndexListRules"))
+local IndexMilestones = require(script.Parent:WaitForChild("IndexMilestones"))
 local IndexTabRules = require(script.Parent:WaitForChild("IndexTabRules"))
 
 local IndexLegendRules = {}
 
 IndexLegendRules.FLAG = "indexLegend"
 IndexLegendRules.EVENT_LABEL = "Event"
+-- Switch indexClaimSeen (issue 3284, Derek 2026-12-16: "index button has red exclamation mark with nothing new or to
+-- claim"). The button's "!" was right: a step of another rarity was reached (one Legendary cat is half of two), but
+-- the Index showed only the goal of the rarity in view and the whole Index's, so its Claim could not be seen. With
+-- the switch on a reached step always shows: the goal beside the tabs is the first rarity with a step to claim when
+-- the one in view has none, and that rarity's legend button wears a red "!".
+IndexLegendRules.CLAIM_FLAG = "indexClaimSeen"
 
 export type Row = {
 	key: string, -- the block it jumps to
@@ -68,6 +75,30 @@ function IndexLegendRules.inView(tops: { number }, at: number): number
 		end
 	end
 	return found
+end
+
+-- Whether `group` has a step reached and not yet claimed (its banner shows Claim).
+function IndexLegendRules.ready(rows: { IndexMilestones.Row }, group: string): boolean
+	local banner = IndexMilestones.banner(rows, group)
+	return banner ~= nil and banner.ready
+end
+
+-- The rarity whose goal shows beside the tabs: `shown` (the one in view) while it has a step to claim or no other
+-- has, else the first of `keys` (the list's order) that has one.
+function IndexLegendRules.claimGroup(
+	rows: { IndexMilestones.Row },
+	keys: { string },
+	shown: string
+): string
+	if IndexLegendRules.ready(rows, shown) then
+		return shown
+	end
+	for _, key in keys do
+		if IndexLegendRules.ready(rows, key) then
+			return key
+		end
+	end
+	return shown
 end
 
 -- The popout's stamps line for a cat: "Washed", "Resident", both, or "" (pets and looks have none).

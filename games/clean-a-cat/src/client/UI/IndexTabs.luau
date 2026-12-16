@@ -87,6 +87,7 @@ local HEAD_EXTRA = 16 -- design px: a rarity header in the one list is this much
 local LEGEND_ROW = 48 -- design px: a legend button's least height (a name over a count)
 local LEGEND_GAP = 6
 local LEGEND_PAD = 4 -- design px round the buttons, so the list never cuts their outlines
+local LEGEND_ALERT = 22 -- design px: the red "!" on a legend button with a step to claim
 local LEGEND_FLOOR = 16 -- design px: a legend name's smallest words (as a card's caption)
 local LEGEND_CELL = { 0, 116, 104 } -- design px: a button's width in two and in three columns (one: the size's own)
 local POP_W = 620 -- design px: the popout's card
@@ -909,6 +910,18 @@ drawGoals = function()
 	local goalsW = goalsRoom
 	local chip = goalChip
 	if LiveFlags.isOn(IndexMilestones.FLAG) and tab == IndexTabRules.CATS then
+		if LiveFlags.isOn(IndexLegendRules.CLAIM_FLAG) then
+			-- (indexClaimSeen) a step reached in another rarity shows its Claim here, where the one in view has none:
+			-- the Index button's "!" always has a Claim to find
+			local keys: { string } = {}
+			for _, rarity in CatRules.RARITIES do
+				table.insert(keys, rarity)
+			end
+			if IndexMilestones.specialOn() then
+				table.insert(keys, CatRules.SPECIAL)
+			end
+			chip = IndexLegendRules.claimGroup(milestoneRows, keys, chip)
+		end
 		local chipGoal = chip ~= CatRules.SPECIAL or IndexMilestones.specialOn()
 		local pillW = math.floor((goalsW - GAP) / 2)
 		if pillW >= GOAL_MIN then
@@ -1224,6 +1237,29 @@ local function drawLegendRow(
 	count.Size = UDim2.new(1, -8, 0, 20)
 	count.TextSize = 19
 	count.Text = IndexTabRules.countText(row.have, row.total)
+	if
+		tab == IndexTabRules.CATS
+		and LiveFlags.isOn(IndexMilestones.FLAG)
+		and LiveFlags.isOn(IndexLegendRules.CLAIM_FLAG)
+		and (row.key ~= CatRules.SPECIAL or IndexMilestones.specialOn())
+		and IndexLegendRules.ready(milestoneRows, row.key)
+	then
+		-- (indexClaimSeen) a step of this rarity waits to be claimed: a red "!" inside the button's corner
+		local dot = frame("Alert", button)
+		dot.AnchorPoint = Vector2.new(1, 0)
+		dot.Position = UDim2.new(1, -2, 0, 2)
+		dot.Size = UDim2.fromOffset(LEGEND_ALERT, LEGEND_ALERT)
+		dot.BackgroundTransparency = 0
+		dot.BackgroundColor3 = POP_RED_BOTTOM
+		dot.ZIndex = 3
+		Kit.corner(dot, UDim.new(0.5, 0))
+		local dotEdge = Kit.stroke(dot, 2)
+		dotEdge.Color = Kit.WHITE
+		local bang = words("Bang", dot, Kit.WHITE, 19)
+		bang.Size = UDim2.fromScale(1, 1)
+		bang.ZIndex = 4
+		bang.Text = "!"
+	end
 	local key = row.key
 	button.Activated:Connect(function()
 		local byPad = GuiService.SelectedObject == button

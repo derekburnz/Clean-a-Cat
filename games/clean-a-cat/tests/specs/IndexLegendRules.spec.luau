@@ -69,6 +69,41 @@ return function()
 			expect(IndexLegendRules.inView({}, 0)).to.equal(1)
 		end)
 
+		it(
+			"shows the goal of a rarity with a step to claim when the one in view has none",
+			function()
+				local function row(group: string, step: string, reached: boolean, claimed: boolean)
+					return {
+						key = `{group}.{step}`,
+						group = group,
+						need = 1,
+						of = 2,
+						have = if reached then 1 else 0,
+						reached = reached,
+						claimed = claimed,
+						permanent = false,
+						text = "",
+					}
+				end
+				local rows = {
+					row("Common", "half", false, false),
+					row("Rare", "half", true, true),
+					row("Rare", "all", false, false),
+					row("Legendary", "half", true, false),
+				}
+				local keys = { "Common", "Rare", "Legendary" }
+				expect(IndexLegendRules.CLAIM_FLAG).to.equal("indexClaimSeen")
+				expect(IndexLegendRules.ready(rows, "Common")).to.equal(false)
+				expect(IndexLegendRules.ready(rows, "Rare")).to.equal(false) -- its reached step is claimed
+				expect(IndexLegendRules.ready(rows, "Legendary")).to.equal(true)
+				expect(IndexLegendRules.ready(rows, "Epic")).to.equal(false) -- no steps
+				expect(IndexLegendRules.claimGroup(rows, keys, "Common")).to.equal("Legendary")
+				expect(IndexLegendRules.claimGroup(rows, keys, "Legendary")).to.equal("Legendary")
+				rows[4].claimed = true
+				expect(IndexLegendRules.claimGroup(rows, keys, "Common")).to.equal("Common")
+			end
+		)
+
 		it("writes a cat's stamps for the popout", function()
 			local function item(washed: boolean?, resident: boolean?)
 				return {

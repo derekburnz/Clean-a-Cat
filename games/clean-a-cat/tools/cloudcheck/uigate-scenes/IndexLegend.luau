@@ -87,6 +87,44 @@ return {
 			end,
 		},
 		{
+			-- (indexClaimSeen) one Legendary cat washed is half of the Legendary cats: with the Common cats in view,
+			-- the goal beside the tabs is Legendary's with its Claim, and the Legendary legend button wears the "!"
+			"IndexLegendClaimSeen",
+			function()
+				base()
+				h.flag("indexMilestones", true)
+				h.flag("indexNext", true)
+				h.flag("indexClaimSeen", true)
+				h.flag("moreCats", false)
+				h.flag("newCoats", false)
+				h.flag("catVariants", false)
+				local CatRules = h.UIShim.require("ReplicatedStorage.Shared.CatRules")
+				local roster = CatRules.roster()
+				local entries = {}
+				local need = math.ceil(#roster.Legendary / 2)
+				for index = 1, need do
+					entries[roster.Legendary[index]] = { washed = true, resident = false }
+				end
+				h.UI.setIndex(entries, {}, 2)
+				h.UI.setIndexMilestones(h.indexMilestoneRows(entries, {}), {})
+				h.UI.open("CatIndex")
+				h.UI.showIndexTab("Cats", nil, nil)
+				wantLegend(5)
+				local goals = gui():FindFirstChild("Goals", true)
+				if goals == nil or goals:FindFirstChild("Claim", true) == nil then
+					error("IndexLegend: no Claim beside the tabs for the Legendary step that is reached")
+				end
+				local jump = gui():FindFirstChild("JumpLegendary", true)
+				if jump == nil or jump:FindFirstChild("Alert") == nil then
+					error("IndexLegend: the Legendary legend button has no ! for its step to claim")
+				end
+				local common = gui():FindFirstChild("JumpCommon", true)
+				if common and common:FindFirstChild("Alert") then
+					error("IndexLegend: the Common legend button has a ! with nothing to claim")
+				end
+			end,
+		},
+		{
 			"IndexLegendJumpRare",
 			function()
 				base()
