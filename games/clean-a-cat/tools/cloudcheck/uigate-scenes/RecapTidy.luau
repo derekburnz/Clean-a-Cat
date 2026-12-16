@@ -176,6 +176,10 @@ local function check(what)
 					least, leastRow = gap, row.Name
 				end
 				smallest = math.min(smallest, say.AbsoluteSize.Y)
+				-- (issue 3249) the doubled tip row has its short words, so it never has to shrink far
+				if row.Name == "Row_tip" and string.find(say.Text, "doubled", 1, true) then
+					table.insert(fails, `Row_tip still says "{say.Text}"`)
+				end
 				if say.TextTruncate ~= Enum.TextTruncate.None then
 					table.insert(fails, `{row.Name}: the words are cut short`)
 				end

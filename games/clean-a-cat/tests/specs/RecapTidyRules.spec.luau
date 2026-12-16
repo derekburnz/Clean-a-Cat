@@ -4,6 +4,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local RecapCalmRules = require(Shared:WaitForChild("RecapCalmRules"))
 local RecapMiddleRules = require(Shared:WaitForChild("RecapMiddleRules"))
+local RecapRules = require(Shared:WaitForChild("RecapRules"))
 local RecapTidyRules = require(Shared:WaitForChild("RecapTidyRules"))
 
 return function()
@@ -24,6 +25,33 @@ return function()
 			expect(RecapTidyRules.on(only("recapTidy", "recapMiddle"))).to.equal(false)
 			expect(RecapTidyRules.on(only("recapTidy", "recapCalm"))).to.equal(false)
 			expect(RecapTidyRules.on(only("recapMiddle", "recapCalm"))).to.equal(false)
+		end)
+
+		it("gives the doubled tip row short words (issue 3249)", function()
+			-- the long words are the ones RecapRules.rows writes for a five star wash
+			local rows = RecapRules.rows({
+				cat = "Cotton",
+				rarity = "Common",
+				coins = 8,
+				tip = 4,
+				bonus = 0,
+				stars = 5,
+				score = 5,
+				isNew = false,
+				full = true,
+			} :: any)
+			local tip: string? = nil
+			for _, row in rows do
+				if row.key == "tip" then
+					tip = row.say
+				end
+			end
+			expect(tip).to.equal(RecapTidyRules.TIP_LONG)
+			expect(RecapTidyRules.say("tip", RecapTidyRules.TIP_LONG)).to.equal("Happy tip x2")
+			expect(RecapTidyRules.say("tip", "Happy owner tip")).to.equal("Happy owner tip")
+			expect(RecapTidyRules.say("bonus", RecapTidyRules.TIP_LONG)).to.equal(
+				RecapTidyRules.TIP_LONG
+			)
 		end)
 
 		it("leaves a row that fits as it is", function()

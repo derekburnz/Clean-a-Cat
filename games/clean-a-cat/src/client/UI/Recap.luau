@@ -609,7 +609,7 @@ local function drawRows(
 				value = valueDrawn,
 				-- measured as Kit.fitWide does: TextService grows the size given by the player's text size itself
 				wide = TextService:GetTextSize(
-					row.say,
+					RecapTidyRules.say(row.key, row.say), -- (issue 3249) the doubled tip's short words
 					Kit.keepText(sayDrawn),
 					Enum.Font.Nunito,
 					far
@@ -684,7 +684,7 @@ local function drawRows(
 		say.AnchorPoint = Vector2.new(0, 0.5)
 		say.Position = UDim2.new(0, rowIcon + iconGap, 0.5, 0)
 		say.TextSize = s.rowText
-		say.Text = row.say
+		say.Text = if tidy then RecapTidyRules.say(row.key, row.say) else row.say
 		local value = words("Value", line, Kit.FONT, Kit.GOLD_INK)
 		value.AnchorPoint = Vector2.new(1, 0.5)
 		value.Position = UDim2.fromScale(1, 0.5)
