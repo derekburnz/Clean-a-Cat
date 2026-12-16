@@ -64,6 +64,23 @@ TextInkViewRules.PLUG_FLAG = "inkPlugs"
 TextInkViewRules.FOLD = 0.04
 TextInkViewRules.PLUG_EDGE = 0.05 -- of the text size: a plug's own outline, at most half the word's outline
 
+-- (inkCover, issue 3297; Derek on a phone 2026-12-16: "the text overlapping still there", "the I that has two dots")
+-- The words' own letters are drawn by Roblox under the plugs and the face, and on a device they are not always where
+-- the copies are: a second set of light letters shows a few px above or under the face. The side plugs do not cover
+-- them (they are nudged away from the letters on purpose). A cover is one more copy in the outline's colour, not
+-- nudged, with an outline of COVER_SHARE of the words' outline: it hides the words' own letters wherever they sit
+-- within that distance of the copies, and stays inside the words' outline while they are within the rest of it.
+TextInkViewRules.COVER_FLAG = "inkCover"
+TextInkViewRules.COVER_SHARE = 0.75
+
+-- The cover's own outline for words with an outline of `thickness`: at least 1 px, always thinner than the outline.
+function TextInkViewRules.cover(thickness: number): number
+	return math.max(
+		1,
+		math.min(math.floor(thickness * TextInkViewRules.COVER_SHARE), thickness - 1)
+	)
+end
+
 function TextInkViewRules.plugs(thickness: number, size: number): (boolean, number, number)
 	if thickness < 2 or size <= 0 or thickness <= size * TextInkViewRules.FOLD then
 		return false, 0, 0
