@@ -101,6 +101,13 @@ Window.WIDE_FLAG = "tabRowWide"
 Window.CALM_FLAG = "tabRowCalm"
 -- Switch tabRowFirst (issue 2868, QA round 5): a window's own pass after it settled keeps its top edge (see SETTLE).
 Window.FIRST_FLAG = "tabRowFirst"
+-- Switch tabFrame (issue 3223, Derek's phone test 2026-12-15: "the menus are off centred and not using the entire
+-- screen"; the all menus measure found eight tab windows hung from their group's top edge with blank room under them:
+-- Supplies 202 px on an iPad mini, the CatPass 148 px on a phone): with tabRowStill on, every tab of a group is one
+-- frame. A shorter tab's card takes the height of the group's tallest tab (a least height on the card; its rows
+-- stay at the top), so it fills the same box in the middle of the room and a tab tap changes what is in the frame,
+-- not the frame. Heights are still read from what each card holds (its stack), never from the padded card.
+Window.FRAME_FLAG = "tabFrame"
 local SETTLE = 0.6 -- (tabRowFirst) seconds after a window takes its group's place that its own passes still settle
 local GROWN_BY = "GrownBy" -- (tabRowFirst) a list's attributes: design px windowBig grew it by, and to what height
 local GROWN_TO = "GrownTo"
@@ -164,6 +171,7 @@ local GROUP_KEEP = 1 -- seconds after a group's window closes that the next one 
 Window.membersOf = nil :: ((group: string) -> { string })?
 local byName: { [string]: Window } = {}
 local cardHeight: { [string]: number } = {}
+local frameHeight: { [string]: number } = {} -- (tabFrame) what each window's card held when last placed, design px
 local UNKNOWN_ROOM = 0.75 -- (tabRowWide) a group's first card this share of the room or more hangs from its top
 local wantedWidth: { [string]: number } = {} -- (tabRowWide) each window's own width, design px, as last asked
 local placedTop: { [string]: number } = {} -- (tabRowStill) each window's card top edge, screen px, as last placed
@@ -603,6 +611,16 @@ local function keepOnScreen(w: Window)
 	local fitOn = LiveFlags.isOn(Window.FIT_FLAG)
 	overhangNow = if fitOn then FIT_OVERHANG else OVERHANG
 	local designH = w.card.AbsoluteSize.Y / w.scale.Scale + overhangNow
+	-- (tabFrame) what the card holds, not the card padded to its group's frame
+	local frameOn = fitOn
+		and LiveFlags.isOn(Window.FRAME_FLAG)
+		and LiveFlags.isOn(Window.CENTRE_FLAG)
+		and LiveFlags.isOn(Window.STILL_FLAG)
+	local stack = w.band.Parent
+	if frameOn and stack and stack:IsA("GuiObject") and stack.AbsoluteSize.Y > 0 then
+		designH = stack.AbsoluteSize.Y / w.scale.Scale + overhangNow
+	end
+	local frameMin = 0 -- (tabFrame) the least height the card takes, design px: its group's tallest tab's
 	-- the lowest edge of an avoided HUD piece (the coin pill) in the X's column: the X stays below it (issue 873)
 	local clearTop = top
 	local avoid = Window.avoid
@@ -673,6 +691,23 @@ local function keepOnScreen(w: Window)
 				local tallest, tallName, unknown =
 					groupTallest(group, w.layer.Name, ownH, held ~= nil and fresh == true)
 				local tallH = tallest * scale
+				if frameOn then
+					-- the tallest of the other tabs as each last stood, not `tallest`: that one may be this card's
+					-- own, from a list drawn taller a moment ago (the CatPass track before it is trimmed to the room)
+					frameHeight[w.layer.Name] = ownH
+					local members = Window.membersOf
+					local others: { string } = if members then members(group) else {}
+					local most = 0
+					for _, other in others do
+						local h: number? = frameHeight[other]
+						if other ~= w.layer.Name and h then
+							most = math.max(most, h)
+						end
+					end
+					if most > ownH + 0.5 then
+						frameMin = math.floor(most)
+					end
+				end
 				local floor = top + (if tucked then 0 else overhangNow * scale)
 				-- the top edge to hang from: the tab just before's (a tab tap), the one this window took when it opened
 				-- from a tab (its own later passes), else where the group's tallest tab sits (in the middle, else raised
@@ -864,7 +899,27 @@ local function keepOnScreen(w: Window)
 	if math.abs(w.scale.Scale - scale) > 0.001 then
 		w.scale.Scale = scale
 	end
+	if frameMin > 0 then
+		-- never past the bottom of the room: a height on record may be from a taller room or a list since trimmed
+		local heldH = (designH - overhangNow) * scale
+		local cardTop = layerTop + layerH / 2 + shift * scale - heldH / 2
+		frameMin = math.max(0, math.min(frameMin, math.floor((bottom - cardTop) / scale)))
+	end
+	if
+		(frameOn or w.card.Size.Y.Offset ~= 0)
+		and w.layer.Visible
+		and w.card.Size.Y.Offset ~= frameMin
+	then
+		-- (tabFrame) the card as tall as its group's tallest tab; placed below as the shorter card it holds, from the
+		-- same top edge, so it fills that tab's box
+		w.card.Size = UDim2.fromOffset(w.card.Size.X.Offset, frameMin)
+	end
 	local position = UDim2.new(0.5, 0, 0.5, shift)
+	if frameMin > 0 then
+		-- the card is centred on its Position and frameMin tall: its top edge stays where the shorter card's was
+		local held = (designH - overhangNow)
+		position = UDim2.new(0.5, 0, 0.5, shift + (math.max(frameMin, held) - held) / 2)
+	end
 	if w.card.Position ~= position then
 		w.card.Position = position
 	end
@@ -1168,7 +1223,8 @@ function Window.fit(
 	end
 	w.scale.Scale = scale
 	width = groupWidth(w.layer.Name, width)
-	w.card.Size = UDim2.fromOffset(width, 0)
+	-- (tabFrame) the least height it was given stays until the next placement decides again
+	w.card.Size = UDim2.fromOffset(width, w.card.Size.Y.Offset)
 	w.card.Position = UDim2.new(0.5, 0, 0.5, shift or TOPBAR_SHIFT)
 	asked[w.card] = { scale = scale, shift = shift or TOPBAR_SHIFT, width = width }
 	byName[w.layer.Name] = w
@@ -1186,6 +1242,21 @@ function Window.fit(
 		w.badge.Size = UDim2.fromOffset(badge, badge)
 	end
 	keepOnScreen(w)
+end
+
+-- (tabFrame) Screen px tall of what `w`'s card holds: the card's own height, less what tabFrame padded it by. A
+-- window that sizes a piece of its own to the room measures with this, not with the card.
+function Window.heldHeight(w: Window): number
+	local stack = w.band.Parent
+	if
+		w.card.Size.Y.Offset ~= 0
+		and stack
+		and stack:IsA("GuiObject")
+		and stack.AbsoluteSize.Y > 0
+	then
+		return stack.AbsoluteSize.Y
+	end
+	return w.card.AbsoluteSize.Y
 end
 
 return Window
