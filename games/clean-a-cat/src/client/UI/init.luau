@@ -443,6 +443,7 @@ function UI.init()
 	end)
 	LeaveLines.build(playerGui, hud) -- two lines around Roblox's leave screen (switch leaveLines, issue 726)
 	require(script:WaitForChild("PauseSummary")).build(playerGui, hud) -- (pauseSummary, issue 2539)
+	require(script:WaitForChild("LeaveSell")).build(playerGui) -- (leaveSell, issue 3299)
 	HeldTool.build(playerGui) -- the step's tool under the finger (switch toolCursor), its own layer in GUI space
 	ShowHow.build(playerGui, UI.anyWindowOpen) -- the show-how finger over a step left waiting (switch washShowHow, issue 1232); hides under a window (showHowClear)
 	-- the "hold to clean" hand (switch pressHand, issue 2597); required here, the top level has few locals to spare
@@ -1496,6 +1497,15 @@ end
 
 function UI.showPauseSummary(on: boolean)
 	require(script:WaitForChild("PauseSummary")).setShown(on)
+end
+
+-- (leaveSell, issue 3299) The big hooks over the pause summary's backdrop: LeaveSellRules.hooks, or nil for the
+-- pause summary's own cards. Shown and hidden with the pause summary.
+function UI.setLeaveSell(hooks: { any }?)
+	require(script:WaitForChild("PauseSummary")).setPlain(hooks ~= nil)
+	local LeaveSell = require(script:WaitForChild("LeaveSell"))
+	LeaveSell.set(hooks or {})
+	LeaveSell.setShown(hooks ~= nil)
 end
 
 -- fn(helperId) when a helper's Takes button is pressed in the Helpers window.
