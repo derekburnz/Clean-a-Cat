@@ -1,0 +1,1 @@
+- Lilac greys stay grey under warmTheme (switch warmGreys, issue 3439): `shared/WarmThemeRules.luau` (`fill`), `client/UI/WarmTheme.luau`, spec `tests/specs/WarmThemeRules.spec.luau`.

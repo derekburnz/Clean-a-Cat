@@ -107,5 +107,18 @@ return function()
 			local black = Color3.new(0, 0, 0)
 			expect(WarmThemeRules.dim(black) == black).to.equal(true)
 		end)
+
+		it("(warmGreys) turns a lilac grey into a plain grey and leaves the window body alone", function()
+			for _, hex in { "C9C4CF", "A39DAA", "E6E1EA", "C9C2D0", "D9D2E3", "CFC6D6" } do
+				local c = Color3.fromHex(hex)
+				local out = WarmThemeRules.fill(c, nil, true)
+				expect(out.R == out.G and out.G == out.B).to.equal(true)
+				expect(WarmThemeRules.fill(out, nil, true) == out).to.equal(true)
+				-- off: the old map, which made the mid ones a saturated pink
+				expect(WarmThemeRules.fill(c) == WarmThemeRules.fill(c, nil, false)).to.equal(true)
+			end
+			expect(WarmThemeRules.fill(PANEL, nil, true) == WarmThemeRules.fill(PANEL)).to.equal(true)
+			expect(WarmThemeRules.fill(EPIC, { EPIC }, true) == EPIC).to.equal(true)
+		end)
 	end)
 end
