@@ -1,25 +1,38 @@
 ---
 name: ui-and-look
-description: Derek's calls on HUD, windows, pictures, colours and text. Read before any UI or look work.
+description: Derek's calls on the HUD, icons, buttons, colours and text. Read before any UI or look work.
 tags: [vault, preferences, ui]
 areas: [ui, vfx, animation]
 ---
 # UI and look
 
+Windows and menus have their own page: [menus-and-windows](menus-and-windows.md). Marks, bubbles and prompts in the world: [world-and-town](world-and-town.md).
+
+## Always
 - **Pictures first, for little kids:** every UI, reward and action works from pictures alone, with short clear text beside them (not no text). (2026-12-03, clarified 2026-12-09) Check: [text-only-for-kids](../recurring/text-only-for-kids.md)
-- **No menu opens by itself;** no pop-ups over play; detail behind a tap. Only exception: the notification opt-in ask after the tutorial and 3+ minutes. (project instructions; 2026-12-08) Check: [menu-opens-by-itself](../recurring/menu-opens-by-itself.md)
-- **HUD:** fewer buttons, related menus grouped, exactly one way into each screen, small dark clean icons, top row icons, Settings is a gear at the top right and last, no Plus perks button. (2026-12-09) Check: [hud-clutter](../recurring/hud-clutter.md)
-- **Pick-one choices** (HUD size, songs) use dropdowns with text options, not rows of little picture boxes. (2026-12-09)
-- **Menus** fill more of a phone screen so little scrolling is needed; no coin count in a menu's corner. (2026-12-09)
-- **Colours:** never the pure purple window design again; white and pink theme. (2026-12-09)
-- **Can't afford is a clear red,** never a pink: "the red when not being able to afford something looks more like a pink then red its not obvious". One red for every buy button the player cannot afford yet (`ShortLook`, switch `shortRed`, issue 3372). (2026-12-16)
-- **No green on green:** "the green on green buttons for confirming things looks bad". A green picture (the tick) never sits on a green button; it gets a white badge (`SureButton`, switch `sureClean`, issue 3283). (2026-12-16)
-- **Windows** close on a tap outside; menus use more of the phone screen; volume sliders default 50%. (2026-12-09)
-- **Bells** are not in the money display: a small gentle side pop-up, total in the event shop. (2026-12-09)
-- **Phones:** landscape lock, no cutscene black bars, nothing cut off at the smallest phone. (2026-12-08) Check: [phone-overlap-and-clipping](../recurring/phone-overlap-and-clipping.md)
-- **Text:** no letter holes in outlined words. (2026-12-06) Check: [letter-holes-and-contrast](../recurring/letter-holes-and-contrast.md)
+- **Calm screens:** no menu opens by itself, no pop-ups over play, detail behind a tap. Only exception: the notification opt-in ask after the tutorial and 3+ minutes. (2026-12-08) Check: [menu-opens-by-itself](../recurring/menu-opens-by-itself.md)
+- **Phones first:** landscape lock, no cutscene black bars, nothing cut off or overlapping at the smallest phone. He tests on a phone. (2026-12-08) Check: [phone-overlap-and-clipping](../recurring/phone-overlap-and-clipping.md)
 - **Look rule:** every UI or look issue names its look skills (`ui-review`, `roblox-gui`, `roblox-ui-genre-studs`, the Blender package for icons and portraits) and the thread uses them. (2026-12-09)
 - **Copy what worked in Catch a Cat Cafe** (his own game): designs, UI, text outline, leaderboards. (2026-12-08)
-- **Give up button:** a small Give up button in the bottom left of the screen while washing, for a player who wants to stop or is stuck; it sends the cat back to its owner in the waiting area. (2026-12-16, issue 3363, switch giveUp)
-- **Windows hold still:** an open window never resizes or stretches (on opening, a toggle, a claim), and a tab switch inside a window changes only what is in it, smoothly, with no flash. (2026-12-16, issues 3280 and 3322, switches windowSteady and tabFade)
-- Full HUD calls: project memory `hud-layout`.
+
+## HUD
+- Fewer buttons, related menus grouped, exactly one way into each screen. No Plus perks button. (2026-12-09) Check: [hud-clutter](../recurring/hud-clutter.md)
+- **Top row:** small dark circles in the plain standard Roblox top bar style, one picture each, no words. Order: Invite (a simple two person outline "like most roblox games use"), Quests, CatPass, Daily, and the Settings gear last. (2026-12-10, 2026-12-16)
+- **Left quick menu:** Shop, Build, Cats, Helpers, Claim, then Pets as the sixth. Looks is a tab of Pets. (2026-12-08, 2026-12-16)
+- Nothing sits in the middle of the screen: ads and offers go to a side or the quick menu. (2026-12-03, said again 2026-12-15)
+- Bonuses live in the money boosts card, not as HUD chips. Bells are not in the money display: a small gentle side pop, total in the event shop. (2026-12-09)
+- No cat face bubbles on the HUD. (2026-11-26)
+- Prompts are small buttons in our own look, never big black ones that block the view. (2026-11-24)
+
+## Buttons, colours, text
+- **Pick-one choices** (HUD size, songs) use dropdowns with text options, not rows of little picture boxes. (2026-12-09)
+- **Colours:** never the pure purple window design again; white and pink theme. (2026-12-09)
+- **Can't afford is a clear red,** never a pink: "the red when not being able to afford something looks more like a pink then red its not obvious". One red for every buy button the player cannot afford yet (`ShortLook`, switch `shortRed`, issue 3372). (2026-12-16)
+- **No green on green:** a confirm button never sits on a panel of its own colour. (2026-12-16)
+- **Important things in big readable text;** the rest stays small. (2026-12-16)
+- **Text never looks doubled** and outlined words have no letter holes. (2026-12-06, 2026-12-15, 2026-12-16) Check: [letter-holes-and-contrast](../recurring/letter-holes-and-contrast.md)
+- **Words follow the device:** Tap, Click or Press, and a controller sees its own button pictures. (2026-12-16)
+- **Loading screen:** only on joins after the first, quick, a clean Skip that just hides it; rotating tips or update pictures that are there at once, never loading late. (2026-12-09, 2026-12-16)
+- **Give up button:** a small Give up button in the bottom left while washing, for a player who wants to stop or is stuck; it sends the cat back to its owner in the waiting area. (2026-12-16, issue 3363, switch giveUp)
+
+Full HUD history and the picks threads made: project memory `hud-layout`.

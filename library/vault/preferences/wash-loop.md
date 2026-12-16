@@ -1,0 +1,28 @@
+---
+name: wash-loop
+description: Derek's calls on the core wash loop and how play should feel. Read before any wash, tool, guide or customer work.
+tags: [vault, preferences, gameplay, wash]
+areas: [gameplay, ui, vfx, animation, design]
+---
+# The wash loop and game feel
+
+- **The wash loop is the most polished part of the game.** "The fun part of the game is meant to be the most polished frictionless experience iterate through it as much as needed." (2026-12-15)
+- **Washing is by hand, never a wait.** The player does every step, the blow dry too. (2026-11-24, 2026-12-16)
+- **Show where to grab and drag:** each step highlights the thing to pick up and where it goes. (2026-12-16)
+- **One target at a time:** one claw glows, then the next. (2026-12-16)
+- **Dirt is the hook:** cats look clearly dirty and mud takes real scrubbing, never clears at once. (2026-12-09)
+- **Dirt comes off only where the player scrubbed,** in patches drawn in that dirt level's style, not as one fade over the whole cat. (2026-12-16)
+- **Nothing tedious:** no step drags on, no same swipe three times in a row, no long list of steps. The brush was too long once. (2026-11-23, 2026-12-09)
+- **Tools answer at once.** A rinse, scrub or dryer that starts late reads as broken. (2026-12-16, playtester)
+- **The cat is always in view** between steps; it never blinks out after the photo or anywhere else. (2026-12-16, playtester)
+- **The player can see what the step needs** (claws through the water, the print coming out). (2026-12-09, 2026-12-15)
+- **Guide arrows update at once.** An arrow for something the player no longer needs goes the same moment; after any cat is picked up the arrow points at the tub. (2026-12-16)
+- **Tap targets are easy, not just bigger:** put the button by the thing it acts on (Take sits on or right under the cat) and make it easy to see. (2026-12-16)
+- **The patience bar stops when the wash starts;** waiting cats do not leave while the player washes or reads a card. (issue 1247, 2026-12-15)
+- **No unskippable cutscene, no camera or cat turning by itself** against the player. (2026-11-23)
+- **Rarer cats pay more, but no tier dwarfs the rest.** (2026-12-09)
+- **More than one customer,** so the player picks who is next. (2026-11-23, his lean, built)
+- **Playable on every device:** phone, PC and controller, each with its own button guides. (2026-12-16)
+
+## The bar the polish rounds used
+Not Derek's words; the pass mark the polish thread set (2026-12-15): nothing blocks a child, and no wait in the loop is over 1 second. A change to the loop is timed against it. Method and numbers: project memory `wash-loop-polish`.

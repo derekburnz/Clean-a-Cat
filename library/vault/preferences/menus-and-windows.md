@@ -1,0 +1,33 @@
+---
+name: menus-and-windows
+description: Derek's calls on windows, menus, cards, claims and reward screens. Read before any window or menu work.
+tags: [vault, preferences, ui, menus]
+areas: [ui, design]
+---
+# Menus and windows
+
+## Size and place
+- **A window fills a phone:** centred left to right and top to bottom, using most of the screen, never hanging low, little scrolling. (2026-12-09; said again 2026-12-15: "the menus are off centred and not using the entire screen still") Check: [menus-not-filling-phone](../recurring/menus-not-filling-phone.md)
+- **Nothing cut off** at the sides, no control outside its box. (2026-12-16)
+- **Nothing resizes, stretches or flashes while a window is open:** a tab switch or a toggle keeps the frame still and changes smoothly. (2026-12-16, said twice that morning; issues 3280 and 3322, switches windowSteady and tabFade)
+- **Phone and PC layouts may differ.** Build the phone layout for the phone; do not shrink the PC one. (2026-12-16)
+- **Every menu is checked on every device** (phones, tablet, PC, TV), and with a controller: B goes back, bumpers change tabs. (2026-12-15, 2026-12-16)
+- Windows close on a tap outside or on the X; a popout too. (2026-12-09, 2026-12-16)
+- A stand or booth opens its window when the player walks up to it. Nothing else opens by itself. (2026-12-16)
+
+## Inside a window
+- **Claim buttons never take their own row:** the button sits on the card it claims. (2026-12-16)
+- **Reward pictures fill their card,** big enough to sell the reward, never a small icon in a big box. (2026-12-16)
+- **Claims go oldest first** (the oldest waiting door, day or gift opens first). (2026-12-16)
+- **A locked row shows why** it is locked, with a picture. "Locked" alone is not enough. (2026-12-16)
+- Pick-one choices (HUD size, songs) are dropdowns with text options, not rows of little picture boxes. (2026-12-09)
+- No coin count in a menu's corner. Volume sliders start at 50%. (2026-12-09)
+- No pop-up over a full-screen menu except a warning or a purchase confirmation.
+
+## Screens he has called
+- **Daily rewards** sell coming back tomorrow: big pictures, Claim on today's card. No build skips as rewards ("kinda lame"). (2026-12-16)
+- **Leave screen** sells coming back: most of the screen, on every device, the next reward in big text on one side and what the spa earns while away on the other. Honest numbers only (real reward, real rate). (2026-12-16)
+- **Index:** a small rarity legend that jumps the list, and a cat details popout on tap. (2026-12-16)
+- **What's new board:** readable without pressing Look; Look only adds detail. More text is fine here; an event shows small pictures. (2026-12-16)
+- **Settings** is the gear, last in the top row. (2026-12-09)
+- **Sale tags** show the real % off and keep the crossed out price. (2026-12-10)
