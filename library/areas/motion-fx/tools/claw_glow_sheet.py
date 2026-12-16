@@ -9,7 +9,10 @@ at the pulse's peak. Use it to judge colours and sizes on fur; Studio stays the 
 
 Run from assets/clean-a-cat/blender with the bpy venv (library/areas/model/CONTEXT.md):
 
-    python ../../../library/areas/motion-fx/tools/claw_glow_sheet.py out_dir [--cats Inky,Cotton,Muffin]
+    python ../../../library/areas/motion-fx/tools/claw_glow_sheet.py out_dir [--cats Inky,Cotton,Muffin] [--water 0.85]
+
+--water is how see-through the tub water is: 0.4 by default (blueWater's cap), 0.85 with the clawWater switch
+(issue 3224, ClawSnipRules.CLAW_WATER).
 
 Writes one <Cat>.png per cat and sheet.png (the three cats, then the glow on flat coat colours). The numbers below mirror src/client/Effects/ClawGlow.luau: change both.
 """
@@ -222,7 +225,10 @@ def main():
     ap.add_argument("out")
     ap.add_argument("--cats", default="Inky,Cotton,Muffin")
     ap.add_argument("--samples", type=int, default=24)
+    ap.add_argument("--water", type=float, default=WATER_SEE,
+                    help="see-through of the tub water: 0.4 blueWater, 0.85 clawWater (issue 3224)")
     a = ap.parse_args()
+    globals()["WATER_SEE"] = a.water
     os.makedirs(a.out, exist_ok=True)
     rows = []
     for cat in a.cats.split(","):
