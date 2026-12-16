@@ -30,6 +30,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local BuildRules = require(Shared:WaitForChild("BuildRules"))
 local Guard = require(Shared:WaitForChild("Guard"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+local NotifyAskRules = require(Shared:WaitForChild("NotifyAskRules"))
 local NotifyRules = require(Shared:WaitForChild("NotifyRules"))
 local WindowRules = require(Shared:WaitForChild("WindowRules"))
 
@@ -37,11 +38,13 @@ local CatRules = require(Shared:WaitForChild("CatRules"))
 local HotelRules = require(Shared:WaitForChild("HotelRules"))
 
 local DataService = require(script.Parent:WaitForChild("DataService"))
+local EventService = require(script.Parent:WaitForChild("EventService"))
 local NetService = require(script.Parent:WaitForChild("NetService"))
 local Telemetry = require(script.Parent:WaitForChild("Telemetry"))
 
 local FLAG = "longBuildOffer"
 local QUEUE = "CleanACat_NotifyQueue"
+local EVENT_QUEUE = "CleanACat_EventQueue" -- (eventNotify) one event start message per player
 local COMEBACK_QUEUE = "CleanACat_ComeBackQueue" -- (comeBackNotify) one daily come back message per player
 local SENT = "CleanACat_NotifySent" -- last send time per player, kept two days
 local SECRET_NAME = "CleanACat_NotifyKey"
@@ -55,6 +58,7 @@ local NotifyService = {}
 local queue: MemoryStoreSortedMap? = nil
 local sent: MemoryStoreSortedMap? = nil
 local comeBacks: MemoryStoreSortedMap? = nil
+local events: MemoryStoreSortedMap? = nil
 local warned: { [string]: boolean } = {}
 
 -- What a send came to: sent, refused (Roblox will not deliver to this player: drop it) or retry (anything else).
@@ -72,6 +76,13 @@ local function comeBackMap(): MemoryStoreSortedMap
 		comeBacks = MemoryStoreService:GetSortedMap(COMEBACK_QUEUE)
 	end
 	return comeBacks :: MemoryStoreSortedMap
+end
+
+local function eventMap(): MemoryStoreSortedMap
+	if events == nil then
+		events = MemoryStoreService:GetSortedMap(EVENT_QUEUE)
+	end
+	return events :: MemoryStoreSortedMap
 end
 
 local function isCat(name: string): boolean
@@ -118,9 +129,40 @@ local function queueComeBack(player: Player, save: any)
 	end
 end
 
+-- (eventNotify) Queues the event start message for a player who saw the event ask, due when the next event starts.
+local function queueEvent(player: Player, save: any)
+	if not LiveFlags.isOn(NotifyRules.EVENT_FLAG) then
+		return
+	end
+	local now = os.time()
+	local asked = type(save.asks) == "table" and save.asks[NotifyAskRules.SAVE_KEY] == true
+	local next = EventService.nextStarting()
+	local entry = NotifyRules.eventAtLeave(next, asked, now)
+	if entry == nil or not NotifyRules.canSendEvent(game.GameId, true) then
+		return
+	end
+	local due: NotifyRules.EventDue = entry
+	local ok, err = pcall(function()
+		eventMap():SetAsync(
+			tostring(player.UserId),
+			due,
+			math.clamp(
+				due.startsAt - now + NotifyRules.EVENT_GRACE_SECONDS,
+				60,
+				NotifyRules.MAX_WAIT_SECONDS
+			),
+			due.startsAt
+		)
+	end)
+	if not ok then
+		warn("[NotifyService] could not queue an event message:", err)
+	end
+end
+
 -- Queues the message for a player leaving with a long build running.
 local function queueAtLeave(player: Player, save: any)
 	queueComeBack(player, save)
+	queueEvent(player, save)
 	if not LiveFlags.isOn(FLAG) then
 		return
 	end
@@ -354,6 +396,7 @@ local function logJoin(player: Player)
 			launch == NotifyRules.COMEBACK_KIND
 			or launch == "build_done"
 			or launch == "hotel_ready"
+			or launch == NotifyRules.EVENT_KIND
 		)
 	then
 		local category: string = launch
@@ -361,8 +404,62 @@ local function logJoin(player: Player)
 	end
 end
 
+-- (eventNotify) Sends the event start messages that are due: claimed first, one a day per player, none more than an
+-- hour after the start. A player Roblox will not deliver to (not opted in) is dropped.
+local function sendEvents()
+	if not LiveFlags.isOn(NotifyRules.EVENT_FLAG) then
+		return
+	end
+	local messageId = NotifyRules.messageId(NotifyRules.EVENT_KIND, game.GameId)
+	if messageId == "" then
+		warnOnce("no event_next message id in NotifyRules.EVENT_MESSAGE_IDS")
+		return
+	end
+	local map = eventMap()
+	local _, sentMap = maps()
+	local now = os.time()
+	local ok, items = pcall(function()
+		return map:GetRangeAsync(Enum.SortDirection.Ascending, BATCH, nil, { sortKey = now + 1 })
+	end)
+	if not ok or type(items) ~= "table" then
+		return
+	end
+	for _, item in items :: { any } do
+		local key = item.key
+		local userId = tonumber(key)
+		local entry = NotifyRules.cleanEvent(item.value)
+		if type(key) ~= "string" or userId == nil or entry == nil then
+			pcall(function()
+				map:RemoveAsync(key)
+			end)
+			continue
+		end
+		local due: NotifyRules.EventDue = entry
+		if Players:GetPlayerByUserId(userId) or not claim(map, key, game.JobId) then
+			continue
+		end
+		local outcome: Outcome = "retry"
+		if
+			NotifyRules.eventSendable(due, now)
+			and NotifyRules.canSend(lastSentOf(sentMap, key), now)
+		then
+			outcome = post(userId, messageId, "event_next", nil)
+			if outcome == "sent" then
+				pcall(function()
+					sentMap:SetAsync(key, now, 2 * NotifyRules.DAY_SECONDS)
+				end)
+			end
+		end
+		-- sent, refused or too late: done. A send that failed for the daily cap or a busy API is dropped too.
+		pcall(function()
+			map:RemoveAsync(key)
+		end)
+	end
+end
+
 local function sendDue()
 	sendComeBacks()
+	sendEvents()
 	if not LiveFlags.isOn(FLAG) then
 		return
 	end
@@ -429,6 +526,12 @@ function NotifyService.Start()
 	DataService.onLoaded:Connect(function(player: Player)
 		if LiveFlags.isOn(FLAG) then
 			unqueue(player)
+		end
+		if LiveFlags.isOn(NotifyRules.EVENT_FLAG) then
+			local map = eventMap()
+			pcall(function()
+				map:RemoveAsync(tostring(player.UserId))
+			end)
 		end
 		if LiveFlags.isOn(NotifyRules.COMEBACK_FLAG) then
 			local map = comeBackMap()

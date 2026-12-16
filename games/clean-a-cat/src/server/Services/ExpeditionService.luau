@@ -36,6 +36,9 @@ local WalletService = require(script.Parent:WaitForChild("WalletService"))
 local ExpeditionService = {}
 
 local DESK_NAME = "ExpeditionDesk"
+local DESK_ASSET = "CleanACat_Prop_ExpeditionDesk"
+local HAT_ASSET = "CleanACat_Prop_ExplorerHat"
+local DESK_SCALE = 1.6 -- the model is built small; the spa counters are chunkier
 local GUIDE_KIND = "Marble" -- the guide cat's look until the model issue's guide lands
 local random = Random.new()
 
@@ -234,37 +237,57 @@ local function drawDesk(player: Player, hotel: Model)
 	local at = (spot :: Attachment).WorldCFrame
 	local desk = Instance.new("Model")
 	desk.Name = DESK_NAME
-	local counter = Instance.new("Part")
-	counter.Name = "PH_ExpeditionCounter"
-	counter.Size = Vector3.new(5, 2.4, 1.6)
-	counter.Color = Color3.fromRGB(255, 214, 224)
-	counter.Material = Enum.Material.SmoothPlastic
-	counter.Anchored = true
-	counter.CFrame = at * CFrame.new(0, 1.2, 1.6)
-	counter.Parent = desk
-	local sign = Instance.new("Part")
-	sign.Name = "PH_ExpeditionSign"
-	sign.Size = Vector3.new(4.4, 1.4, 0.3)
-	sign.Color = Color3.fromRGB(255, 250, 240)
-	sign.Material = Enum.Material.SmoothPlastic
-	sign.Anchored = true
-	sign.CanCollide = false
-	sign.CFrame = at * CFrame.new(0, 4.2, 2.2)
-	sign.Parent = desk
-	local gui = Instance.new("SurfaceGui")
-	gui.Face = Enum.NormalId.Front
-	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
-	gui.PixelsPerStud = 50
-	gui.Parent = sign
-	local label = Instance.new("TextLabel")
-	label.Size = UDim2.fromScale(1, 1)
-	label.BackgroundTransparency = 1
-	label.Text = "Expeditions"
-	label.Font = Enum.Font.FredokaOne
-	label.TextScaled = true
-	label.TextColor3 = Color3.fromRGB(120, 60, 70)
-	label.Parent = gui
 	local assets = ReplicatedStorage:FindFirstChild("Assets")
+	local deskAsset = if assets then assets:FindFirstChild(DESK_ASSET) else nil
+	local guideAt = at * CFrame.new(0, 2.4, 1.6)
+	if deskAsset and deskAsset:IsA("Model") then
+		-- The real desk (model issue 3416): its guide spot says where the cat stands.
+		local model = (deskAsset :: Model):Clone() :: Model
+		model.Name = "Desk"
+		model:ScaleTo(DESK_SCALE)
+		model:PivotTo(at * CFrame.new(0, 0, 1.6))
+		for _, piece in model:GetDescendants() do
+			if piece:IsA("BasePart") then
+				(piece :: BasePart).Anchored = true
+			end
+		end
+		model.Parent = desk
+		local guideSpot = model:FindFirstChild("GuideSpot", true)
+		if guideSpot and guideSpot:IsA("Attachment") then
+			guideAt = (guideSpot :: Attachment).WorldCFrame
+		end
+	else
+		local counter = Instance.new("Part")
+		counter.Name = "PH_ExpeditionCounter"
+		counter.Size = Vector3.new(5, 2.4, 1.6)
+		counter.Color = Color3.fromRGB(255, 214, 224)
+		counter.Material = Enum.Material.SmoothPlastic
+		counter.Anchored = true
+		counter.CFrame = at * CFrame.new(0, 1.2, 1.6)
+		counter.Parent = desk
+		local sign = Instance.new("Part")
+		sign.Name = "PH_ExpeditionSign"
+		sign.Size = Vector3.new(4.4, 1.4, 0.3)
+		sign.Color = Color3.fromRGB(255, 250, 240)
+		sign.Material = Enum.Material.SmoothPlastic
+		sign.Anchored = true
+		sign.CanCollide = false
+		sign.CFrame = at * CFrame.new(0, 4.2, 2.2)
+		sign.Parent = desk
+		local gui = Instance.new("SurfaceGui")
+		gui.Face = Enum.NormalId.Front
+		gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+		gui.PixelsPerStud = 50
+		gui.Parent = sign
+		local label = Instance.new("TextLabel")
+		label.Size = UDim2.fromScale(1, 1)
+		label.BackgroundTransparency = 1
+		label.Text = "Expeditions"
+		label.Font = Enum.Font.FredokaOne
+		label.TextScaled = true
+		label.TextColor3 = Color3.fromRGB(120, 60, 70)
+		label.Parent = gui
+	end
 	local base = if assets then assets:FindFirstChild(`CleanACat_Cat_{GUIDE_KIND}`) else nil
 	if base and base:IsA("Model") then
 		local guide = (base :: Model):Clone() :: Model
@@ -279,7 +302,29 @@ local function drawDesk(player: Player, hotel: Model)
 				part.CanTouch = false
 			end
 		end
-		guide:PivotTo(at * CFrame.new(0, 2.4, 1.6))
+		guide:PivotTo(guideAt)
+		local hatSlot = guide:FindFirstChild("HatSlot", true)
+		local hatAsset = if assets then assets:FindFirstChild(HAT_ASSET) else nil
+		if hatSlot and hatSlot:IsA("Attachment") and hatAsset and hatAsset:IsA("Model") then
+			local hat = (hatAsset :: Model):Clone() :: Model
+			hat.Name = "ExplorerHat"
+			local mark = hat:FindFirstChild("HatSlot", true)
+			if mark and mark:IsA("Attachment") then
+				local offset = (mark :: Attachment).WorldCFrame:Inverse() * hat:GetPivot()
+				hat:PivotTo((hatSlot :: Attachment).WorldCFrame * offset)
+				for _, piece in hat:GetDescendants() do
+					if piece:IsA("BasePart") then
+						local part = piece :: BasePart
+						part.Anchored = true
+						part.CanCollide = false
+						part.CanTouch = false
+					end
+				end
+				hat.Parent = guide
+			else
+				hat:Destroy()
+			end
+		end
 		guide.Parent = desk
 	end
 	desk.Parent = hotel
