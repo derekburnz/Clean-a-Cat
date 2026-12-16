@@ -1,0 +1,1 @@
+- `deviceWords` (issue 3265): needs nothing. Guide lines name the player's own device: Tap reads Press on a controller and Click with a mouse, Drag reads Move on a controller; touch unchanged. Client only. Live once Derek has read "Press to finish" on a build pill with a controller on dev (Studio's Controller Emulator counts) and "Click to finish" with a mouse.
