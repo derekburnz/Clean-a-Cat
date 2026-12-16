@@ -651,15 +651,12 @@ function BuildViewRules.numberPieces(rows: { Row }, built: { [string]: boolean }
 	local pieces: { Piece } = {}
 	for index, need in nextUp.needs do
 		numberOf[need] = index
-		table.insert(
-			pieces,
-			{
-				number = index,
-				icon = BuildViewRules.buildIcon(need),
-				done = built[need] == true,
-				name = if BuildRules.ITEMS[need] then BuildRules.ITEMS[need].name else nil,
-			}
-		)
+		table.insert(pieces, {
+			number = index,
+			icon = BuildViewRules.buildIcon(need),
+			done = built[need] == true,
+			name = if BuildRules.ITEMS[need] then BuildRules.ITEMS[need].name else nil,
+		})
 	end
 	for _, row in rows do
 		if row.kind ~= "build" then
