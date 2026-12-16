@@ -30,6 +30,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local AllPassesRules = require(Shared:WaitForChild("AllPassesRules"))
 local Guard = require(Shared:WaitForChild("Guard"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+local OwnerModeRules = require(Shared:WaitForChild("OwnerModeRules"))
 local OwnerTestRules = require(Shared:WaitForChild("OwnerTestRules"))
 local Passes = require(Shared:WaitForChild("Passes"))
 local SaveSchema = require(Shared:WaitForChild("SaveSchema"))
@@ -38,6 +39,7 @@ local Signal = require(Shared:WaitForChild("Signal"))
 local DataService = require(script.Parent:WaitForChild("DataService"))
 local LikeAskService = require(script.Parent:WaitForChild("LikeAskService"))
 local NetService = require(script.Parent:WaitForChild("NetService"))
+local OwnerModeService = require(script.Parent:WaitForChild("OwnerModeService"))
 local OwnerTestService = require(script.Parent:WaitForChild("OwnerTestService"))
 local SupporterService = require(script.Parent:WaitForChild("SupporterService"))
 local Telemetry = require(script.Parent:WaitForChild("Telemetry"))
@@ -69,9 +71,20 @@ local function made(key: string): boolean
 	return Passes.id(key) ~= nil
 end
 
+local function idOfKey(key: string): boolean
+	return if key == AllPassesRules.KEY then AllPassesRules.id() ~= nil else made(key)
+end
+
 function PassService.owns(player: Player, key: string): boolean
 	if not on() then
 		return false
+	end
+	-- (ownerMode, issue 3385) the owner with owner mode off plays as a normal player; with it on, every pass but Lou counts
+	if OwnerModeService.passesOff(player) then
+		return false
+	end
+	if OwnerModeService.grantsAll(player) and OwnerModeRules.grants(key) and idOfKey(key) then
+		return true
 	end
 	if holds(player, key) then
 		return true
@@ -306,6 +319,7 @@ function PassService.Start()
 	NetService.on("RequestPass", { perSecond = 1, burst = 2 }, onRequest)
 	MarketplaceService.PromptGamePassPurchaseFinished:Connect(onFinished)
 	DataService.onLoaded:Connect(function(player: Player, save)
+		OwnerModeService.waitReady(player) -- (ownerMode) the owner's saved mode decides which passes count; others pass at once
 		local now = ownedNow[player]
 		if now then
 			for key in now do

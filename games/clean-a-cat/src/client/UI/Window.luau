@@ -31,6 +31,7 @@ local Contrast = require(script.Parent:WaitForChild("Contrast"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
 local Motion = require(script.Parent:WaitForChild("Motion"))
+local PadKey = require(script.Parent:WaitForChild("PadKey"))
 local ShortText = require(script.Parent:WaitForChild("ShortText"))
 
 local Window = {}
@@ -1065,6 +1066,47 @@ local function keepOnScreen(w: Window)
 	end
 end
 
+-- (switch padWindow, issue 3263; Derek 2026-12-16: "going back/closing menus ... should all be easy" on a
+-- controller, "if console show console buttons") On a gamepad every window's X wears the picture of the button that
+-- closes it, B (UI/GamepadNav, switch gamepadNav), as the player's own controller draws it (UI/PadKey): a small
+-- badge on the X's lower left corner. Mouse and touch never see it.
+Window.PAD_FLAG = "padWindow"
+Window.PAD_NAV_FLAG = "gamepadNav" -- B closes only with it on, so the picture shows only then
+Window.PAD_BACK = 26 -- design px
+local padBacks: { Frame } = {}
+local padWatching = false
+
+local function padBackShows(): boolean
+	return LiveFlags.isOn(Window.PAD_FLAG)
+		and LiveFlags.isOn(Window.PAD_NAV_FLAG)
+		and UserInputService.PreferredInput == Enum.PreferredInput.Gamepad
+end
+
+function Window.padBack(close: GuiObject)
+	local key = PadKey.new(Enum.KeyCode.ButtonB, Window.PAD_BACK, "PadBack")
+	key.AnchorPoint = Vector2.new(0.5, 0.5)
+	key.Position = UDim2.new(0, 5, 1, -5)
+	key.ZIndex = close.ZIndex + 1
+	key.Visible = padBackShows()
+	key.Parent = close
+	table.insert(padBacks, key)
+	if padWatching then
+		return
+	end
+	padWatching = true
+	local function sync()
+		local shows = padBackShows()
+		for _, one in padBacks do
+			one.Visible = shows
+		end
+	end
+	UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(sync)
+	for _, flag in { Window.PAD_FLAG, Window.PAD_NAV_FLAG } do
+		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
+			:Connect(sync)
+	end
+end
+
 function Window.new(name: string, title: string, badgeIcon: string, root: Instance): Window
 	local layer = frame(name, root)
 	layer.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -1195,6 +1237,7 @@ function Window.new(name: string, title: string, badgeIcon: string, root: Instan
 	close.Size = UDim2.fromOffset(CLOSE, CLOSE)
 	close.TextSize = 34
 	close.ZIndex = 3
+	Window.padBack(close)
 
 	local w: Window = {
 		layer = layer,

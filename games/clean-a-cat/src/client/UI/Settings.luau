@@ -50,6 +50,7 @@
 --
 -- "Tips on screen" from the draft waits until the game has tips to turn off: a switch that does nothing would mislead.
 local GuiService = game:GetService("GuiService")
+local Players = game:GetService("Players")
 local TextService = game:GetService("TextService")
 local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
@@ -61,6 +62,8 @@ local SettingsRules =
 local CameraLookRules =
 	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("CameraLookRules"))
 local LiveFlags = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LiveFlags"))
+local OwnerModeRules =
+	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("OwnerModeRules"))
 
 local CameraMode = require(script.Parent:WaitForChild("CameraMode"))
 local DeviceWords = require(script.Parent:WaitForChild("DeviceWords"))
@@ -118,6 +121,9 @@ local ROWS: { RowSpec } = {
 	},
 	-- (cameraLook, issue 2793) shown only while camera mode is on; never saved
 	{ key = "cameraTime", kind = "pick", icon = "Sun", say = "Time of day" },
+	-- (ownerMode and ownerSpectate, issues 3385 and 3386) the game owner's rows, shown to nobody else
+	{ key = "ownerMode", kind = "pick", icon = "Crown", say = "Owner mode" },
+	{ key = "ownerSpectate", kind = "pick", icon = "Camera", say = "Spectate" },
 	{ key = "cameraZoom", kind = "slider", icon = "Zoom", say = "Zoom" },
 	{
 		key = "hints", -- (hintsToggle, issue 2777) hidden while the switch is off
@@ -357,11 +363,25 @@ local function rowShown(key: string): boolean
 	if key == "cameraTime" or key == "cameraZoom" then
 		return CameraMode.lookShown()
 	end
+	if key == "ownerMode" or key == "ownerSpectate" then
+		local flag = if key == "ownerMode"
+			then OwnerModeRules.MODE_FLAG
+			else OwnerModeRules.SPECTATE_FLAG
+		return Players.LocalPlayer:GetAttribute(OwnerModeRules.OWNER_ATTRIBUTE) == true
+			and LiveFlags.isOn(flag)
+	end
 	if key == "song" then
 		local view = music
 		return LiveFlags.isOn(MUSIC_FLAG) and view ~= nil and #view.tracks > 0
 	end
 	return true
+end
+
+local ownerListeners: { (action: string, value: string) -> () } = {}
+
+-- fn("mode", "on" | "off") or fn("spectate", a user id as text | "off") when the owner picks in his rows.
+function SettingsCard.onOwner(fn: (action: string, value: string) -> ())
+	table.insert(ownerListeners, fn)
 end
 
 local function fireMusic(action: string, value: any)
@@ -807,6 +827,20 @@ end
 
 local drawnDropSongs = ""
 
+-- (ownerSpectate) Off, then every other player here by their display name.
+local function spectateOptions(): { Dropdown.Option }
+	local options: { Dropdown.Option } = { { id = OwnerModeRules.OFF_ID, text = "Off" } }
+	for _, other in Players:GetPlayers() do
+		if other ~= Players.LocalPlayer then
+			table.insert(
+				options,
+				{ id = tostring(other.UserId), text = string.sub(other.DisplayName, 1, 18) }
+			)
+		end
+	end
+	return options
+end
+
 -- (settingsDropdowns) A row's dropdown: shown in place of its picture boxes while the switch is on, as wide as the row
 -- leaves beside the row's name (and beside Skip on the Songs row), with the pick it shows kept up to date.
 local function drawDrop(row: Row, s: Sizes, columnWidth: number, on: boolean)
@@ -838,6 +872,15 @@ local function drawDrop(row: Row, s: Sizes, columnWidth: number, on: boolean)
 	drop.button.Position = UDim2.new(1, -4 - beside, 0.5, 0)
 	if row.spec.kind == "choice" then
 		drop.setPicked(current.hudSize)
+	elseif row.spec.key == "ownerMode" then
+		drop.setPicked(
+			if Players.LocalPlayer:GetAttribute(OwnerModeRules.MODE_ATTRIBUTE) == false
+				then "off"
+				else "on"
+		)
+	elseif row.spec.key == "ownerSpectate" then
+		drop.setOptions(spectateOptions())
+		drop.setPicked(OwnerModeRules.OFF_ID)
 	elseif row.spec.kind == "pick" then
 		drop.setPicked(CameraMode.time())
 	else
@@ -1343,6 +1386,19 @@ function SettingsCard.build(root: Instance, onChange: (Settings) -> ()): Frame
 			drop.setOptions(options)
 			drop.button.Visible = false
 			row.drop = drop
+		elseif row.spec.key == "ownerMode" or row.spec.key == "ownerSpectate" then
+			local key = row.spec.key
+			local drop = Dropdown.new(key .. "Drop", row.frame, dropLayer, function(id: string)
+				for _, listener in ownerListeners do
+					task.spawn(listener, if key == "ownerMode" then "mode" else "spectate", id)
+				end
+				redraw()
+			end)
+			drop.setOptions(
+				if key == "ownerMode" then OwnerModeRules.MODE_OPTIONS :: any else spectateOptions()
+			)
+			drop.button.Visible = false
+			row.drop = drop
 		elseif row.spec.kind == "pick" then
 			-- (cameraLook) Time of day: the game's own sky, or a lock for the shot
 			local drop = Dropdown.new("CameraTimeDrop", row.frame, dropLayer, function(id: string)
@@ -1480,6 +1536,20 @@ function SettingsCard.build(root: Instance, onChange: (Settings) -> ()): Frame
 	CameraMode.onChanged(function()
 		redraw()
 	end)
+	-- (ownerMode, ownerSpectate) the owner's rows follow his attributes, the switches and who is here
+	local me = Players.LocalPlayer
+	me:GetAttributeChangedSignal(OwnerModeRules.OWNER_ATTRIBUTE):Connect(redraw)
+	me:GetAttributeChangedSignal(OwnerModeRules.MODE_ATTRIBUTE):Connect(redraw)
+	Players.PlayerAdded:Connect(function()
+		redraw()
+	end)
+	Players.PlayerRemoving:Connect(function()
+		task.defer(redraw)
+	end)
+	for _, flag in { OwnerModeRules.MODE_FLAG, OwnerModeRules.SPECTATE_FLAG } do
+		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
+			:Connect(redraw)
+	end
 	-- (shortMenuFit) the window shortens its rows' list and settles its scale after a list opened: the open list and
 	-- its sink are placed again, so they keep to the card
 	local function placeDrops()

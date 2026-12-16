@@ -35,6 +35,9 @@ local SECOND_PASS = "SecondPetSlot" -- Passes key: a second slot for the player 
 
 local PetService = {}
 
+-- Fires (player) each time a crate is opened. For the "Open 3 crates" goal (goalVariety).
+PetService.opened = (require(Shared:WaitForChild("Signal")) :: any).new()
+
 local random = Random.new()
 local MAX_PET_ID = 1_000_000_000
 local SLOT_PATTERN = "^%a+%d?$" -- "player" or a worker id plus its slot number
@@ -264,6 +267,7 @@ local function onOpen(player: Player, rawKind: unknown)
 		return
 	end
 	NetService.fire(player, "CrateOpened", kind, { id = pet.id, kind = pet.kind, star = pet.star })
+	PetService.opened:Fire(player) -- (goalVariety, issue 3365) GuideService counts it
 	local rarity = CrateRules.rarityOf(pet.kind) or "Common"
 	Telemetry.event(player, "crate_opened", 1, { kind :: string, rarity :: string }) -- (issue 530)
 	local power = PerkRules.lines(pet.kind, pet.star)[1]

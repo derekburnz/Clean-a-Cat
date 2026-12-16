@@ -12,6 +12,11 @@ Remotes.FolderName = "Remotes"
 -- Client -> server: (args) and what the server checks.
 Remotes.ClientToServer = {
 	"Ping", -- ()  an example to copy: no arguments, 2 a second at most
+	-- Owner tools (OwnerModeService, issues 3385 and 3386), the game owner's account only, checked on the server.
+	"RequestOwnerMode", -- (mode: "on" | "off")  1 each 2 seconds (burst 2); switch ownerMode on, the owner, a known word:
+	-- saved for the owner; the passes and free Finish now follow it at the next join
+	"RequestSpectate", -- (userId: number?)  4 a second (burst 6); switch ownerSpectate on, the owner, a whole number that
+	-- is another player here, or nil to stop: the owner's avatar is hidden while it is a player, shown again at nil
 	-- Spa loop (SpaService, behind scrubPrototype). catId must be the player's current cat; order and timing are
 	-- SpaRules' checks on the server. seq numbers the client's reports; the server echoes it in CatStage.
 	"RequestCat", -- ()  1 a second; resends the current dirty cat or hands out a new one
