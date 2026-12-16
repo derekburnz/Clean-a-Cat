@@ -19,7 +19,9 @@ areas: [ui, design]
 - **Claim buttons never take their own row:** the button sits on the card it claims. (2026-12-16)
 - **Reward pictures fill their card,** big enough to sell the reward, never a small icon in a big box. (2026-12-16)
 - **Claims go oldest first** (the oldest waiting door, day or gift opens first). (2026-12-16)
-- **A locked row shows why** it is locked, with a picture. "Locked" alone is not enough. (2026-12-16)
+- **A locked row shows why** it is locked, with a picture. "Locked" alone is not enough: "Needs Cat Hotel" beside the hotel's picture (switch `lockWhy`, issue 3308). (2026-12-16)
+- **Big obvious action buttons,** "not just small in the right side of box", fine on every device; a ready build is finished from its own row too (switches `bigBuild`, `rowFinish`, issue 3355). A prompt that only opens a window opens at a tap, no hold (issue 3346). (2026-12-16)
+- **Arrows are real arrows on the exact button** and go once it is started: a ready build points to Upgrades, then to its Finish button (switches `goStarted`, `readyArrow`, issue 3356). (2026-12-16)
 - Pick-one choices (HUD size, songs) are dropdowns with text options, not rows of little picture boxes. (2026-12-09)
 - No coin count in a menu's corner. Volume sliders start at 50%. (2026-12-09)
 - No pop-up over a full-screen menu except a warning or a purchase confirmation.

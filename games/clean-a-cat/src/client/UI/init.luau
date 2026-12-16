@@ -682,6 +682,12 @@ function UI.init()
 	windows.Hotel = HotelWindow.build(root) -- the Cat Hotel's front desk (switch catHotel, issue 1051)
 	windows.Expeditions = require(script:WaitForChild("ExpeditionWindow")).build(root) -- the Expedition Desk (switch hotelExpeditions, issue 3417)
 	windows.Build = BuildWindow.build(root) -- builds and upgrades from the HUD (switch buildWindow, issue 751)
+	-- (rowFinish, issue 3355) a ready row's Finish button does what a tap on its Tap to finish pill does
+	BuildWindow.onFinish(function(id: string)
+		for _, listener in buildTrackListeners do
+			task.spawn(listener, id, true)
+		end
+	end)
 	-- (buildPin, issue 1591) the running builds pinned at the Build window's top instead of at the side
 	local pinHost = BuildWindow.usePin(BuildTracker.pinFit)
 	if pinHost then

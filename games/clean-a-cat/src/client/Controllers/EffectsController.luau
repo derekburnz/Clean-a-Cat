@@ -353,6 +353,19 @@ function EffectsController.Start()
 			require(script.Parent.Parent:WaitForChild("Effects"):WaitForChild("BuildMoment")) :: any
 		local Layout = require(shared:WaitForChild("SpaLayout")) :: any
 		local CatalogueRules = require(shared:WaitForChild("CatalogueRules")) :: any
+		-- (switches buildScene and spaLevelScene, issues 3329 and 3425) a ready build's blue ghost and its finish
+		-- cutscene, and the Spa Level's outside scene; the older moment stands down for a finish a scene took
+		local BuildScene =
+			require(script.Parent.Parent:WaitForChild("Effects"):WaitForChild("BuildScene")) :: any
+		local function closeWindows()
+			local UI = require(script.Parent.Parent:WaitForChild("UI")) :: any
+			for _, name in UI.windowNames() do
+				if UI.isOpen(name) then
+					UI.close(name)
+				end
+			end
+		end
+		BuildScene.start(closeWindows)
 		if Moments.BuildFinished then
 			Moments.BuildFinished:Connect(function(build: Model)
 				-- (issue 2506) a catalogue build (Waiting Chairs, the Counter tiers) stands in the catalogue folder
@@ -361,7 +374,7 @@ function EffectsController.Start()
 					then CatalogueRules.FOLDER
 					else Layout.STATIONS_FOLDER
 				-- (switch buildMoment, issue 1570) the camera visits the build while a builder hammers
-				if LiveFlags.isOn(BuildMoment.FLAG) then
+				if LiveFlags.isOn(BuildMoment.FLAG) and not BuildScene.ownsModel(build) then
 					-- (switch buildShow, issue 1745) the ready build is tapped in the Build window, which then hid
 					-- the whole moment: an open window closes as the moment starts
 					local show = if LiveFlags.isOn(BuildMoment.SHOW_FLAG)

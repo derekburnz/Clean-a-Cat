@@ -15,11 +15,13 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CarryRules = require(Shared:WaitForChild("CarryRules"))
+local CatalogueRules = require(Shared:WaitForChild("CatalogueRules"))
 local CounterRules = require(Shared:WaitForChild("CounterRules"))
 local DirtRules = require(Shared:WaitForChild("DirtRules"))
 local Guard = require(Shared:WaitForChild("Guard"))
 local HelperFetchRules = require(Shared:WaitForChild("HelperFetchRules"))
 local HelperLookRules = require(Shared:WaitForChild("HelperLookRules"))
+local HelperReturnRules = require(Shared:WaitForChild("HelperReturnRules"))
 local HelperViewRules = require(Shared:WaitForChild("HelperViewRules"))
 local IdleRules = require(Shared:WaitForChild("IdleRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
@@ -28,6 +30,7 @@ local Passes = require(Shared:WaitForChild("Passes"))
 local PerkRules = require(Shared:WaitForChild("PerkRules"))
 local PlainWordsRules = require(Shared:WaitForChild("PlainWordsRules"))
 local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
+local WaitAreaRules = require(Shared:WaitForChild("WaitAreaRules"))
 local WorkerRules = require(Shared:WaitForChild("WorkerRules"))
 
 local DataService = require(script.Parent:WaitForChild("DataService"))
@@ -71,6 +74,10 @@ type Job = {
 local jobs: { [Player]: { [string]: Job } } = {}
 local restUntil: { [Player]: { [string]: number } } = {}
 local warned: { [string]: boolean } = {}
+-- (switch helperHandOver, issue 3344) per helper: the waiting place their customer took, as the owner's device reports
+-- it (ReportHelperOwnerSeat), and the walk seconds owed to their next wash for the longer walk to the lobby
+local ownerSpots: { [Player]: { [string]: number } } = {}
+local owedWalk: { [Player]: { [string]: number } } = {}
 
 local function isOn(): boolean
 	if not LiveFlags.isOn(FLAG) then
@@ -303,7 +310,9 @@ end
 
 -- (switch helperFetch, issue 884) The helper `id` sets off on a walk to `to` and back (HelperFetchRules): marks their
 -- staff model for every client, keeps `held` (the cat left on the counter) there until the pick up, and returns the
--- seconds until they are back at the stand, or 0 when there is no staff model to walk.
+-- seconds until they are back at the stand and until the pick up (or set down), or 0 when there is no staff model to
+-- walk. (helperHandOver) With `owner` the walk goes to the customer waiting there instead, round the counter's end;
+-- the third value is then the seconds the plain walk to `to` would have taken (else the same as the first).
 local function walkHelper(
 	player: Player,
 	id: string,
@@ -311,8 +320,9 @@ local function walkHelper(
 	catName: string,
 	to: Vector3,
 	held: Model?,
-	dirt: number?
-): number
+	dirt: number?,
+	owner: Vector3?
+): (number, number, number)
 	local folder = folderOf(player, false)
 	local station = if folder then folder:FindFirstChild(id) else nil
 	local staff = if station then station:FindFirstChild(`CleanACat_NPC_Staff_{id}`) else nil
@@ -320,12 +330,16 @@ local function walkHelper(
 		if held then
 			held:Destroy()
 		end
-		return 0
+		return 0, 0, 0
 	end
 	local from = (staff :: Model):GetPivot().Position
 	local slot = SpaLayout.slotOf(player)
 	local via, stop =
 		HelperFetchRules.routeOn(if slot then frameFor(slot) else nil, from, to, aisleFor(player))
+	local plain = HelperFetchRules.totalSeconds(from, stop, via)
+	if owner and slot then
+		via, stop = HelperReturnRules.routeOn(frameFor(slot), from, owner, aisleFor(player))
+	end
 	staff:SetAttribute(HelperFetchRules.FROM_ATTRIBUTE, from)
 	staff:SetAttribute(HelperFetchRules.TO_ATTRIBUTE, stop)
 	staff:SetAttribute(HelperFetchRules.PATH_ATTRIBUTE, HelperFetchRules.encode(via))
@@ -346,7 +360,57 @@ local function walkHelper(
 			end
 		end)
 	end
-	return HelperFetchRules.totalSeconds(from, stop, via)
+	return HelperFetchRules.totalSeconds(from, stop, via),
+		HelperFetchRules.pickAt(from, stop, via),
+		plain
+end
+
+-- (switch helperHandOver, issue 3344) Where the customer waiting for helper `id`'s cat stands, worked out on the server
+-- from the waiting place their owner's device reported, or nil when none waits or there is no walk-in waiting area.
+local function waitingOwner(player: Player, id: string): Vector3?
+	local spots = ownerSpots[player]
+	local spot = if spots then spots[id] else nil
+	local slot = SpaLayout.slotOf(player)
+	if
+		spot == nil
+		or slot == nil
+		or not LiveFlags.isOn(WaitAreaRules.FLAG)
+		or not SpaLayout.inside()
+		or not SpaLayout.onPlot(player)
+		or aisleFor(player) == nil
+	then
+		return nil
+	end
+	local spotAt = SpaLayout.spot(WaitAreaRules.spotName(spot, true), player).Position
+	local seats: { Vector3 }, facing: CFrame? = {}, nil
+	if LiveFlags.isOn(WaitAreaRules.SEATS_FLAG) then
+		local plot = SpaLayout.plotModel(slot)
+		seats, facing = HelperReturnRules.seatsIn(
+			if plot then plot:FindFirstChild(CatalogueRules.FOLDER) else nil
+		)
+	end
+	return HelperReturnRules.ownerAt(spot, spotAt, seats, if facing then facing.LookVector else nil)
+end
+
+-- (switch helperHandOver) The owner's device says which waiting place the customer of helper `id` took: 1 and up,
+-- or 0 when they stopped waiting. Cosmetic routing only: the server works the place out itself and pays as before.
+local function onOwnerSeat(player: Player, rawId: unknown, rawSpot: unknown)
+	if not LiveFlags.isOn(HelperReturnRules.FLAG) then
+		return
+	end
+	local id = Guard.oneOf(rawId, WorkerRules.IDS)
+	local spot = HelperReturnRules.spotOf(rawSpot)
+	local save = DataService.get(player)
+	if id == nil or spot == nil or save == nil or save.workers[id] == nil then
+		return
+	end
+	local spots: { [string]: number } = ownerSpots[player] or {}
+	ownerSpots[player] = spots
+	if spot > 0 then
+		spots[id] = spot
+	else
+		spots[id] = nil
+	end
 end
 
 -- Draws the player's worker stations and pads. A job in progress keeps going; its cat is seated again.
@@ -550,12 +614,33 @@ local function finish(player: Player, id: string, job: Job)
 	clearCat(job)
 	-- (helperFetch) the helper carries the clean cat out to where they picked it up, and it goes home from there
 	local pickAt = job.pickAt
-	local back = if pickAt and LiveFlags.isOn(HelperFetchRules.FLAG)
-		then walkHelper(player, id, "return", carriedName(job.kind, true), pickAt, nil)
-		else 0
+	local fetchOn = pickAt ~= nil and LiveFlags.isOn(HelperFetchRules.FLAG)
+	-- (switch helperHandOver, issue 3344) or to the customer waiting for it in the lobby, who takes it there
+	local spots = ownerSpots[player]
+	local owner = if fetchOn
+			and LiveFlags.isOn(HelperReturnRules.FLAG)
+			and LiveFlags.isOn(HELPER_WAIT_FLAG)
+		then waitingOwner(player, id)
+		else nil
+	if spots then
+		spots[id] = nil
+	end
+	local back, handAt = 0, 0
+	if fetchOn and pickAt then
+		local plain
+		back, handAt, plain =
+			walkHelper(player, id, "return", carriedName(job.kind, true), pickAt, nil, nil, owner)
+		if owner and back > plain then
+			-- the longer walk comes off this helper's next wash, so their pay per hour stays as it was
+			local owed = owedWalk[player] or {}
+			owedWalk[player] = owed
+			owed[id] = (owed[id] or 0) + back - plain
+		end
+	end
 	if LiveFlags.isOn(HELPER_WAIT_FLAG) and player.Parent == Players then
 		-- (switch helperWait, issue 2893) the customer waiting for this cat gets it once the helper has carried it back
-		NetService.fire(player, "HelperOwner", "back", id, back, job.kind)
+		-- (helperHandOver) the moment the helper reaches them with it
+		NetService.fire(player, "HelperOwner", "back", id, if owner then handAt else back, job.kind)
 	end
 	local save = DataService.get(player)
 	if save == nil or player.Parent ~= Players then
@@ -645,18 +730,30 @@ local function tickPlayer(player: Player)
 					SpaService.takeForWorker(player, place, entry.kind, fetch, id)
 				if kind and dirt then
 					local level = WorkerRules.cleanLevel(worker.level)
+					-- (switch petPerks) the pets beside the player make every helper a little faster
+					-- (crateKinds) and a Garden pet beside this helper makes this one faster
+					local seconds = PerkRules.helperSeconds(
+						WorkerRules.washSeconds(dirt, level),
+						PetService.perks(player).helperSpeed + PetService.workerSpeed(player, id)
+					)
+					-- (helperHandOver) the walk owed for the last hand-over in the lobby comes off this wash
+					local owed = owedWalk[player]
+					local due: number? = if owed then owed[id] else nil
+					if owed and due then
+						local left
+						seconds, left = HelperReturnRules.shorten(seconds, due)
+						if left > 0 then
+							owed[id] = left
+						else
+							owed[id] = nil
+						end
+					end
 					local fresh: Job = {
 						kind = kind,
 						dirt = dirt,
 						level = level,
 						started = now,
-						-- (switch petPerks) the pets beside the player make every helper a little faster
-						-- (crateKinds) and a Garden pet beside this helper makes this one faster
-						seconds = PerkRules.helperSeconds(
-							WorkerRules.washSeconds(dirt, level),
-							PetService.perks(player).helperSpeed
-								+ PetService.workerSpeed(player, id)
-						),
+						seconds = seconds,
 						cat = nil,
 						done = false,
 						fetching = false,
@@ -708,6 +805,8 @@ local function dropPlayer(player: Player)
 	end
 	jobs[player] = nil
 	restUntil[player] = nil
+	ownerSpots[player] = nil
+	owedWalk[player] = nil
 end
 
 local function refreshAll()
@@ -756,6 +855,7 @@ function WorkerService.Start()
 	NetService.on("RequestWorkerMode", { perSecond = 2, burst = 4 }, onMode)
 	NetService.on("RequestWorkerLevel", { perSecond = 1, burst = 2 }, onLevel)
 	NetService.on(HelperLookRules.REMOTE, { perSecond = 1, burst = 3 }, onLook)
+	NetService.on(HelperReturnRules.REMOTE, { perSecond = 2, burst = 4 }, onOwnerSeat)
 	PassService.changed:Connect(onPass)
 	DataService.onLoaded:Connect(function(player: Player, save)
 		showWorkers(player, save)

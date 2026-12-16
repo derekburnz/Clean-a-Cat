@@ -766,4 +766,21 @@ function BuildMoment.play(
 	return true, nil
 end
 
+-- (switch buildScene, issue 3329) BuildScene shares the moment's builder, its busy mark and its helpers, so only one
+-- builder is ever seen and two scenes never hold the camera at once.
+function BuildMoment.busy(): boolean
+	return playing
+end
+
+function BuildMoment.setBusy(on: boolean)
+	playing = on
+end
+
+BuildMoment.borrow = borrow
+BuildMoment.place = place
+BuildMoment.giveBack = giveBack
+BuildMoment.roundSpots = roundSpots
+BuildMoment.inWash = inWash
+BuildMoment.audioPlay = audioPlay
+
 return BuildMoment

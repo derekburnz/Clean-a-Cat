@@ -8,6 +8,8 @@
 -- (switch petWalk, issue 1279) A following pet walks: it turns to face where it goes, its legs step in Effects/PetGait's
 -- gait with a small body bob, and standing it breathes and swishes its tail, its feet staying on the floor.
 -- (switch helperPetFollow, issue 1861) a helper's pet follows the helper off their stand (Effects/PetFollow).
+-- (switch petBeside, issue 3412) at the stand a helper's pet stands at the helper's side, clear of the tub
+-- (PetBesideRules).
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -18,6 +20,7 @@ local CrateRules = require(Shared:WaitForChild("CrateRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local Moments = require(Shared:WaitForChild("Moments"))
 local PassWearRules = require(Shared:WaitForChild("PassWearRules"))
+local PetBesideRules = require(Shared:WaitForChild("PetBesideRules"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
 local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
 local WorkerRules = require(Shared:WaitForChild("WorkerRules"))
@@ -137,6 +140,23 @@ local function make(kind: string, star: number, dress: Dress): Model?
 	return pet
 end
 
+-- (switch petBeside, issue 3412) Where helper `id`'s staff model in `owner`'s plot stands, or nil.
+local function staffAt(owner: Player, id: string): CFrame?
+	local plot = SpaLayout.slotOf(owner)
+	local model = if plot then SpaLayout.plotModel(plot) else nil
+	local folder = if model then model:FindFirstChild(WorkerRules.FOLDER) else nil
+	local station = if folder then folder:FindFirstChild(id) else nil
+	if station == nil then
+		return nil
+	end
+	for _, child in station:GetChildren() do
+		if child:IsA("Model") and child:GetAttribute(WorkerRules.WASHING_ATTRIBUTE) ~= nil then
+			return (child :: Model):GetPivot()
+		end
+	end
+	return nil
+end
+
 -- Where the pet in `slot` of `owner` should stand now, or nil when there is nowhere.
 local function target(owner: Player, slot: string): CFrame?
 	if slot == CrateRules.PLAYER_SLOT or slot == CrateRules.PLAYER_SLOT .. "2" then
@@ -157,6 +177,19 @@ local function target(owner: Player, slot: string): CFrame?
 	end
 	local home = SpaLayout.slotSpot(info.spot, plot)
 		* (if number == "2" then BESIDE_STATION_SECOND else BESIDE_STATION)
+	-- (switch petBeside, issue 3412) at the stand, the pet stands at the helper's own side, not against the tub
+	if id and LiveFlags.isOn(PetBesideRules.FLAG) then
+		local staff = staffAt(owner, id)
+		if staff then
+			local spot, ahead = PetBesideRules.beside(
+				staff.Position,
+				staff.LookVector,
+				home.Position.Y,
+				number == "2"
+			)
+			home = CFrame.lookAt(spot, spot + ahead)
+		end
+	end
 	-- (switch helperPetFollow, issue 1861) while the helper walks off their stand, the pet trails behind them
 	if id and LiveFlags.isOn(PetFollow.FLAG) then
 		local follow = PetFollow.target(owner, id, number == "2", home)
