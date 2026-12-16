@@ -11,18 +11,27 @@
 --     same table the server rolls with; X goes back.
 -- Opens only after the player's own pickup; closes on the tick, a tap on the dim after the reveal, or by itself
 -- AUTO_CLOSE seconds after the reveal while the info is shut. Reduced Motion: no slide and still rays.
+-- Switch giftReveal (issue 3303, Derek 2026-12-16: "make the ending bit of the random gift open animation better"):
+-- the reveal is GiftRevealRules' ending instead. The prize lifts out of the strip where its card stopped, pops and
+-- settles on a soft glow with one ring in its rarity's colour; five stars show the rarity without words; then the
+-- name, the rarity pill and the tick pop in one after another, and no tap closes it before the tick is in.
+-- Switch giftNoWait (issue 3304): when the next gift is picked up while this pop-up shows, the roll speeds to its end
+-- and a shown reward closes after a short look, so the new gift opens soon.
 -- The white and pink look (issue 2543): cream body, pink band, berry brown outline, no purple. Nothing here buys.
 --
 --   TownGiftRoll.play(reward, left)   queues one pop-up; plays now when none is showing
 --   TownGiftRoll.pose(reward, left, pose) / TownGiftRoll.clear()   the UI gate's still moments and its close
+--     ("lift": giftReveal's prize part way up out of the strip)
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
-local TownGiftRules =
-	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("TownGiftRules"))
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local GiftRevealRules = require(Shared:WaitForChild("GiftRevealRules"))
+local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+local TownGiftRules = require(Shared:WaitForChild("TownGiftRules"))
 
 local Comfort = require(script.Parent:WaitForChild("Comfort"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
@@ -52,6 +61,17 @@ local AUTO_CLOSE = 8
 local RAYS = 12
 local SPARKS = 22
 local DIM = 0.45
+-- (giftReveal) the reveal's places, design px from the reveal's top
+local PRIZE = 140 -- the prize card's side
+local PRIZE_Y = 96 -- its middle
+local STRIP_Y = 22 + WINDOW_H / 2 -- the strip row's middle: where the prize lifts from
+local STAR = 24
+local STAR_GAP = 4
+local STARS_Y = 170
+local NAME_Y = 194
+local OPEN = 0.35 -- seconds the rays and the glow take to fade in
+local LIFT_POSE = 0.16 -- (UI gate) seconds into the lift that the "lift" pose holds
+local TWINKLES = { Vector2.new(-104, -52), Vector2.new(102, -60), Vector2.new(-94, 50) }
 local DISPLAY_ORDER = 47
 
 local CREAM = Color3.fromHex("FFF8F3")
@@ -60,7 +80,7 @@ local PINK_DEEP = Color3.fromHex("F2628F")
 local BERRY = Color3.fromHex("5A2B36") -- the warm dark outline in place of purple
 local GREEN = Color3.fromHex("3FA868")
 
-export type Pose = "roll" | "reveal" | "odds"
+export type Pose = "roll" | "reveal" | "odds" | "lift"
 
 local queue: { { reward: TownGiftRules.Reward, left: number } } = {}
 local showing = false
@@ -239,15 +259,21 @@ local function tween(
 	return t
 end
 
--- Sparkles fly out from the middle of `holder` and fade.
-local function sparkle(holder: Frame, color: Color3)
+-- Sparkles fly out from the middle of `holder` (or from `middle` design px down it) and fade.
+local function sparkle(holder: Frame, color: Color3, middle: number?)
 	if Comfort.lessSparkle() then
 		return
 	end
 	local random = Random.new()
 	for index = 1, SPARKS do
-		local spark =
-			frame(`Spark{index}`, holder, UDim2.fromOffset(12, 12), UDim2.fromScale(0.5, 0.5))
+		local yScale = if middle then 0 else 0.5
+		local yOffset = middle or 0
+		local spark = frame(
+			`Spark{index}`,
+			holder,
+			UDim2.fromOffset(12, 12),
+			UDim2.new(0.5, 0, yScale, yOffset)
+		)
 		spark.AnchorPoint = Vector2.new(0.5, 0.5)
 		spark.BackgroundTransparency = 0
 		spark.BackgroundColor3 = if index % 3 == 0
@@ -261,7 +287,12 @@ local function sparkle(holder: Frame, color: Color3)
 		local side = 6 + random:NextNumber() * 10
 		spark.Size = UDim2.fromOffset(side, side)
 		tween(spark, 0.7 + random:NextNumber() * 0.3, {
-			Position = UDim2.new(0.5, math.cos(angle) * reach, 0.5, math.sin(angle) * reach),
+			Position = UDim2.new(
+				0.5,
+				math.cos(angle) * reach,
+				yScale,
+				yOffset + math.sin(angle) * reach
+			),
 			BackgroundTransparency = 1,
 			Rotation = 45 + random:NextNumber() * 180,
 		})
@@ -271,6 +302,8 @@ end
 -- `pose` (the UI gate only): "roll", "reveal" or "odds" draws that moment held still, with a fixed strip.
 local function play(reward: TownGiftRules.Reward, left: number, finished: () -> (), pose: Pose?)
 	local still = pose ~= nil or Comfort.reducedMotion()
+	local fancy = LiveFlags.isOn(GiftRevealRules.FLAG)
+	local quick = LiveFlags.isOn(TownGiftRules.QUICK_FLAG)
 	local screen = Instance.new("ScreenGui")
 	screen.Name = "CleanACat_TownGiftRoll"
 	screen.DisplayOrder = DISPLAY_ORDER
@@ -405,21 +438,30 @@ local function play(reward: TownGiftRules.Reward, left: number, finished: () -> 
 	reveal.Visible = false
 	reveal.ZIndex = 8
 	local color = Kit.RARITY[reward.rarity] or PINK
-	local rays = frame("Rays", reveal, UDim2.fromOffset(300, 300), UDim2.new(0.5, 0, 0, 108))
+	local prizeY = if fancy then PRIZE_Y else 108
+	local prizeSide = if fancy then PRIZE else 150
+	local rays = frame("Rays", reveal, UDim2.fromOffset(300, 300), UDim2.new(0.5, 0, 0, prizeY))
 	rays.AnchorPoint = Vector2.new(0.5, 0.5)
+	local rayList: { Frame } = {}
 	for index = 1, RAYS do
 		local ray =
 			frame(`Ray{index}`, rays, UDim2.fromScale(0.09, 0.5), UDim2.fromScale(0.5, 0.5), color)
 		ray.AnchorPoint = Vector2.new(0.5, 1)
 		ray.Rotation = (index - 1) * 360 / RAYS
 		ray.BackgroundTransparency = 0.55
+		rayList[index] = ray
 		local taper = Instance.new("UIGradient")
 		taper.Transparency = NumberSequence.new(1, 0.1)
 		taper.Rotation = 90
 		taper.Parent = ray
 	end
-	local big =
-		frame("Prize", reveal, UDim2.fromOffset(150, 150), UDim2.new(0.5, 0, 0, 108), Kit.WHITE)
+	local big = frame(
+		"Prize",
+		reveal,
+		UDim2.fromOffset(prizeSide, prizeSide),
+		UDim2.new(0.5, 0, 0, prizeY),
+		Kit.WHITE
+	)
 	big.AnchorPoint = Vector2.new(0.5, 0.5)
 	big.ZIndex = 10
 	Kit.corner(big, UDim.new(0, 26))
@@ -434,17 +476,17 @@ local function play(reward: TownGiftRules.Reward, left: number, finished: () -> 
 	name.AutomaticSize = Enum.AutomaticSize.None
 	name.Text = `{reward.text}!`
 	name.AnchorPoint = Vector2.new(0.5, 0)
-	name.Position = UDim2.new(0.5, 0, 0, 190)
-	name.Size = UDim2.fromOffset(500, 44)
+	name.Position = UDim2.new(0.5, 0, 0, if fancy then NAME_Y else 190)
+	name.Size = UDim2.fromOffset(500, if fancy then 40 else 44)
 	name.ZIndex = 12
-	Kit.shrinkToFit(name, 38)
+	Kit.shrinkToFit(name, if fancy then 34 else 38)
 	local nameRim = name:FindFirstChildOfClass("UIStroke") :: UIStroke?
 	if nameRim then
 		nameRim.Color = BERRY
 	end
 	local chip = Kit.rarityChip(reveal, reward.rarity, 30, 1)
 	chip.AnchorPoint = Vector2.new(0.5, 0)
-	chip.Position = UDim2.new(0.5, 0, 0, 236)
+	chip.Position = UDim2.new(0.5, 0, 0, if fancy then 238 else 236)
 	chip.ZIndex = 12
 	-- the chip's ink outlines in berry brown, not the shared purple ink
 	for _, piece in chip:GetDescendants() do
@@ -481,6 +523,145 @@ local function play(reward: TownGiftRules.Reward, left: number, finished: () -> 
 	local tickPic = frame("Pic", ok, UDim2.fromOffset(40, 40), UDim2.new(0.5, -20, 0.5, -20))
 	Icons.draw("Check", tickPic)
 
+	-- (giftReveal) the glow, the one ring, the stars and each piece's own UIScale; drawFancy(t) places them all
+	type Piece = { at: number, gui: GuiObject, scale: UIScale }
+	local pieces: { Piece } = {}
+	local twinkles: { UIScale } = {}
+	local raysScale: UIScale? = nil
+	local glow: Frame? = nil
+	local halo: Frame? = nil
+	local ring: Frame? = nil
+	local ringLine: UIStroke? = nil
+	local function piece(gui: GuiObject, at: number)
+		local own = Instance.new("UIScale")
+		own.Name = "Pop"
+		own.Parent = gui
+		table.insert(pieces, { at = at, gui = gui, scale = own })
+	end
+	if fancy then
+		local grow = Instance.new("UIScale")
+		grow.Parent = rays
+		raysScale = grow
+		local function disc(discName: string, side: number, z: number): Frame
+			local round = frame(
+				discName,
+				reveal,
+				UDim2.fromOffset(side, side),
+				UDim2.new(0.5, 0, 0, PRIZE_Y),
+				color
+			)
+			round.AnchorPoint = Vector2.new(0.5, 0.5)
+			round.ZIndex = z
+			Kit.corner(round, UDim.new(1, 0))
+			return round
+		end
+		halo = disc("Halo", 196, 2)
+		glow = disc("Glow", 170, 3)
+		local hoop = disc("Ring", PRIZE, 4)
+		hoop.BackgroundTransparency = 1
+		local line = Instance.new("UIStroke")
+		line.Color = color
+		line.Thickness = 6
+		line.Parent = hoop
+		ring = hoop
+		ringLine = line
+		-- five stars: the reward's rarity lit, the rest faded, so the rarity reads without its word
+		local lit = GiftRevealRules.stars(reward.rarity)
+		local slots = GiftRevealRules.STAR_SLOTS
+		local wide = slots * STAR + (slots - 1) * STAR_GAP
+		local starRow = frame(
+			"Stars",
+			reveal,
+			UDim2.fromOffset(wide, STAR),
+			UDim2.new(0.5, 0, 0, STARS_Y)
+		)
+		starRow.AnchorPoint = Vector2.new(0.5, 0)
+		starRow.ZIndex = 12
+		piece(starRow, GiftRevealRules.starAt(1))
+		for index = 1, slots do
+			local slot = frame(
+				`Slot{index}`,
+				starRow,
+				UDim2.fromOffset(STAR, STAR),
+				UDim2.fromOffset((index - 1) * (STAR + STAR_GAP), 0)
+			)
+			local on = index <= lit
+			local star = frame(
+				if on then "Lit" else "Dim",
+				slot,
+				UDim2.fromScale(1, 1),
+				UDim2.fromScale(0.5, 0.5)
+			)
+			star.AnchorPoint = Vector2.new(0.5, 0.5)
+			Icons.draw("Star", star, not on)
+			if on then
+				piece(star, GiftRevealRules.starAt(index))
+			end
+		end
+		piece(name, GiftRevealRules.nameAt(reward.rarity))
+		piece(chip, GiftRevealRules.chipAt(reward.rarity))
+		piece(ok, GiftRevealRules.okAt(reward.rarity))
+		if
+			not still
+			and not Comfort.lessSparkle()
+			and lit >= GiftRevealRules.TWINKLE_RANK
+		then
+			for index, offset in TWINKLES do
+				local twinkle = frame(
+					`Twinkle{index}`,
+					reveal,
+					UDim2.fromOffset(26, 26),
+					UDim2.new(0.5, offset.X, 0, PRIZE_Y + offset.Y)
+				)
+				twinkle.AnchorPoint = Vector2.new(0.5, 0.5)
+				twinkle.ZIndex = 11
+				Icons.draw("Sparkle", twinkle)
+				local own = Instance.new("UIScale")
+				own.Scale = 0
+				own.Parent = twinkle
+				twinkles[index] = own
+			end
+		end
+	end
+
+	-- (giftReveal) Everything of the new reveal `t` seconds after the lift starts; math.huge is its settled picture.
+	local function drawFancy(t: number)
+		big.Position =
+			UDim2.new(0.5, 0, 0, STRIP_Y + (PRIZE_Y - STRIP_Y) * GiftRevealRules.lift(t))
+		local settled = t - GiftRevealRules.POP_SECONDS
+		bigScale.Scale = if settled > 0 and not still
+			then GiftRevealRules.breath(settled)
+			else GiftRevealRules.prizeScale(t)
+		local open = math.clamp(t / OPEN, 0, 1)
+		if raysScale then
+			raysScale.Scale = 0.6 + 0.4 * open
+		end
+		for _, ray in rayList do
+			ray.BackgroundTransparency = 1 - 0.45 * open
+		end
+		if glow and halo then
+			glow.BackgroundTransparency = 1 - 0.4 * open
+			halo.BackgroundTransparency = 1 - 0.2 * open
+		end
+		if ring and ringLine then
+			local size, fade = GiftRevealRules.ring(t)
+			local side = PRIZE + 190 * size
+			ring.Size = UDim2.fromOffset(side, side)
+			ringLine.Transparency = fade
+			ring.Visible = fade < 1
+		end
+		for _, part in pieces do
+			local own = t - part.at
+			part.gui.Visible = own >= 0
+			part.scale.Scale = GiftRevealRules.piece(own)
+		end
+		local since = t - GiftRevealRules.okAt(reward.rarity)
+		for index, own in twinkles do
+			local turn = since / GiftRevealRules.TWINKLE_SECONDS + index / #twinkles
+			own.Scale = if since > 0 then math.max(0, math.sin(turn * math.pi * 2)) else 0
+		end
+	end
+
 	-- the roll
 	local stepping: RBXScriptConnection? = nil
 	local closed = false
@@ -511,7 +692,59 @@ local function play(reward: TownGiftRules.Reward, left: number, finished: () -> 
 		end)
 	end
 
+	-- (giftReveal) the new ending: see GiftRevealRules
+	local function showFancy()
+		revealed = true
+		window.Visible = false
+		marker.Visible = false
+		reveal.Visible = true
+		local shown = os.clock()
+		local function mayClose(): boolean
+			return still or GiftRevealRules.mayClose(reward.rarity, os.clock() - shown)
+		end
+		local function tapClose()
+			if mayClose() then
+				close()
+			end
+		end
+		ok.Activated:Connect(tapClose)
+		dim.Activated:Connect(tapClose)
+		if pose ~= nil then
+			drawFancy(if pose == "lift" then LIFT_POSE else math.huge)
+			sheet.Visible = pose == "odds"
+			return
+		end
+		drawFancy(if still then math.huge else 0)
+		local turning: RBXScriptConnection? = nil
+		if not still then
+			sparkle(reveal, color, PRIZE_Y)
+			turning = RunService.RenderStepped:Connect(function(dt: number)
+				rays.Rotation += dt * 24
+				drawFancy(os.clock() - shown)
+			end)
+		end
+		task.spawn(function()
+			while not closed do
+				task.wait(0.25)
+				local age = os.clock() - shown
+				-- (giftNoWait) the next gift waits: this reward closes after a short look
+				local look = TownGiftRules.QUEUED_LOOK + GiftRevealRules.okAt(reward.rarity)
+				local waiting = quick and #queue > 0 and age >= look
+				if not sheet.Visible and (age >= AUTO_CLOSE or waiting) then
+					close()
+				end
+			end
+			if turning then
+				turning:Disconnect()
+			end
+		end)
+	end
+
 	local function showReveal()
+		if fancy then
+			showFancy()
+			return
+		end
 		revealed = true
 		window.Visible = false
 		marker.Visible = false
@@ -542,7 +775,10 @@ local function play(reward: TownGiftRules.Reward, left: number, finished: () -> 
 		task.spawn(function()
 			while not closed do
 				task.wait(0.5)
-				if not sheet.Visible and os.clock() - shown >= AUTO_CLOSE then
+				local age = os.clock() - shown
+				-- (giftNoWait) the next gift waits: this reward closes after a short look
+				local waiting = quick and #queue > 0 and age >= TownGiftRules.QUEUED_LOOK
+				if not sheet.Visible and (age >= AUTO_CLOSE or waiting) then
 					close()
 				end
 			end
@@ -568,7 +804,7 @@ local function play(reward: TownGiftRules.Reward, left: number, finished: () -> 
 		end
 		tween(wonScale, 0.18, { Scale = 1.1 }, Enum.EasingStyle.Back)
 		tween(markRim, 0.18, { Color = color })
-		task.delay(0.55, function()
+		task.delay(if fancy then GiftRevealRules.HOLD else 0.55, function()
 			if not closed then
 				showReveal()
 			end
@@ -594,7 +830,7 @@ local function play(reward: TownGiftRules.Reward, left: number, finished: () -> 
 		end)
 		stepping = RunService.RenderStepped:Connect(function()
 			local t = os.clock() - began
-			if hurry then
+			if hurry or (quick and #queue > 0) then
 				t = math.max(t, ROLL_SECONDS - 0.4)
 				began = os.clock() - t
 				hurry = false
