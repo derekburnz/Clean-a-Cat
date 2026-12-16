@@ -563,12 +563,13 @@ local function tipLine(column: Instance): (elapsed: number) -> ()
 		bubble.Visible = true
 		local icon = Icons.draw(item.icon, picture)
 		if icon:IsA("ImageLabel") then
+			local image = icon :: ImageLabel
 			local function loaded()
 				if shown == index then
-					bubble.Visible = not icon.IsLoaded
+					bubble.Visible = not image.IsLoaded
 				end
 			end
-			icon:GetPropertyChangedSignal("IsLoaded"):Connect(loaded) -- goes with the icon at the next draw
+			image:GetPropertyChangedSignal("IsLoaded"):Connect(loaded) -- goes with the icon at the next draw
 			loaded()
 		else
 			bubble.Visible = false -- the HUD's own drawn stand-in

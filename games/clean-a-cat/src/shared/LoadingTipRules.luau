@@ -53,7 +53,8 @@ function LoadingTipRules.items(
 	isOn: (flag: string) -> boolean,
 	known: (icon: string) -> boolean
 ): { Item }
-	local news: { { icon: string, name: string, date: string } } = {}
+	type News = { icon: string, name: string, date: string }
+	local news: { News } = {}
 	local seen: { [string]: boolean } = {}
 	for _, update in updates do
 		if type(update) == "table" then
@@ -74,7 +75,7 @@ function LoadingTipRules.items(
 			end
 		end
 	end
-	table.sort(news, function(a, b)
+	table.sort(news, function(a: News, b: News): boolean
 		if a.date ~= b.date then
 			return a.date > b.date
 		end
