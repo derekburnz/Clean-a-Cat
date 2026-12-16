@@ -182,7 +182,7 @@ def issue_comment(issue: dict) -> str:
         out.append("Words in this issue match these pages too:")
         out += [show(line) + f" (matched: {', '.join(words[:3])})" for line, words in by_words]
         out.append("")
-    out.append(f"Plus the three Every PR lines of {link('checks.md', 'checks.md')}.")
+    out.append(f"Plus the Every PR lines of {link('checks.md', 'checks.md')}.")
     if prefs:
         out.append("Derek's preferences for this work: " + ", ".join(link(p["rel"], p["name"]) for p in prefs)
                    + ", and " + link("preferences/talking-and-process.md", "talking-and-process") + ".")

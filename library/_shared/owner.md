@@ -23,5 +23,7 @@ Derek owns the game (GitHub `derekburnz`, Eastern time). His dated standing call
 - Calm screens: no menu opens by itself, no pop-ups over play, detail behind a tap.
 - He wants the board clear: close issues and PRs as soon as their work merges.
 
+Every call by area, with its date: the [preferences pages](../vault/README.md#preferences). A PR that goes against one is sent back by Review-QA.
+
 ## Asked once at a new project
 Time zone (ET), the PC's name and game folder for Remote Control (DESKTOP-DFOGFG7, `C:\Users\Derek\Downloads\roblox\Clean-a-Cat`), and that the group Creampuff Games owns the game.

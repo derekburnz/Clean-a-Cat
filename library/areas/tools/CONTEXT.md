@@ -4,6 +4,7 @@ One job: fix or change one `tools` issue in the pipeline (`.github/`, `games/cle
 
 ## Inputs
 - Working: the issue, the failing run's job log and annotations.
+- Derek's preferences, always (his dated calls; Review-QA sends back a PR that goes against one): `library/vault/preferences/tools-and-skills.md`, `library/vault/preferences/game-and-store.md`.
 - Reference, always: `library/_shared/tools.md` (every script, workflow and method with when to use it; this area keeps it), skill `merge-and-publish`, the game repo's `docs/setup-guide.md`, `library/_shared/ids-and-secrets.md`, the workflow files in `.github/workflows/`.
 - Reference, by kind of work: release or rollback `roblox-release-operations`; tool setup `roblox-doctor`; Open Cloud details `roblox-dev-skill` references.
 
