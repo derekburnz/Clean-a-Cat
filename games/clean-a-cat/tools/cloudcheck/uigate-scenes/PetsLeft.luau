@@ -7,6 +7,8 @@
 -- the same menu to the thumbstick rule in dev's switch state, where this switch is pinned on.
 local h = ...
 
+local scrollWas: boolean? = nil -- indexScroll before PetsLeftCats turned it on, put back by close
+
 local function side()
 	return h.UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.HUD.SideButtons")
 end
@@ -84,6 +86,11 @@ return {
 			"PetsLeftCats",
 			function()
 				menu(false)
+				-- (issue 3459) the Index scrolls as dev and live have it: IndexTabsVariants leaves the long rosters
+				-- (moreCats, catVariants) and 30 washed cats on, and without indexScroll the card ran 687 px past an
+				-- iPad Pro's bottom in a full run (PetsIconCats met the same in issue 2663)
+				scrollWas = game:GetService("ReplicatedStorage"):GetAttribute("LiveFlag_indexScroll") == true
+				h.flag("indexScroll", true)
 				h.UI.open("CatIndex")
 			end,
 		},
@@ -99,5 +106,9 @@ return {
 	close = function()
 		side().setOffered("CoinBoost", false)
 		side().setOffered("PlayGifts", false)
+		if scrollWas ~= nil then
+			h.flag("indexScroll", scrollWas)
+			scrollWas = nil
+		end
 	end,
 }
