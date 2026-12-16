@@ -982,14 +982,28 @@ local function playLevel(tier: number)
 	type Piece = { part: BasePart, origin: CFrame, collide: boolean }
 	local newParts: { Piece } = {}
 	local seen: { [BasePart]: boolean } = {}
+	local groups: { { Piece } } = {}
+	local grouped = false
+	local roots: { Model } = {} -- the new pieces that are Models, for the warm outline
 	local function take(root: Instance)
+		if root:IsA("Model") and #roots < 3 then
+			table.insert(roots, root :: Model)
+		end
 		for _, p in partsOf(root) do
 			if not seen[p] then
 				seen[p] = true
 				p.LocalTransparencyModifier = 1
 				if p.Anchored then
-					table.insert(newParts, { part = p, origin = p.CFrame, collide = p.CanCollide })
+					local piece: Piece = { part = p, origin = p.CFrame, collide = p.CanCollide }
+					table.insert(newParts, piece)
 					p.CanCollide = false
+					if grouped then
+						-- a piece the server put back late falls with the last group
+						if #groups == 0 then
+							groups[1] = {}
+						end
+						table.insert(groups[#groups], piece)
+					end
 				end
 			end
 		end
@@ -1008,14 +1022,8 @@ local function playLevel(tier: number)
 			node = node.Parent
 		end
 	end)
-	local groups: { { Piece } } = {}
-	local grouped = false
 	local function groupUp()
 		grouped = true
-		if watch then
-			watch:Disconnect()
-			watch = nil
-		end
 		table.sort(newParts, function(a: Piece, b: Piece)
 			return a.origin.Position.Y < b.origin.Position.Y
 		end)
@@ -1143,11 +1151,9 @@ local function playLevel(tier: number)
 		if beat.finishing and not glowed then
 			glowed = true
 			-- the warm outline: a Highlight on the biggest new pieces, within the device's budget
-			local shown = 0
-			for _, piece in gainedNow do
-				if piece:IsA("Model") and shown < 3 then
-					shown += 1
-					Effects.glow(piece :: Model, 1.4)
+			for _, piece in roots do
+				if piece.Parent then
+					Effects.glow(piece, 1.4)
 				end
 			end
 		end
