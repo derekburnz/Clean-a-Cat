@@ -173,7 +173,6 @@ end
 -- its "!" sits inside the circle.
 local FIT_FLAG = "windowFit"
 
-
 -- (switch settingsEdges, issue 3278, Derek 2026-12-16: "profile in settings has the picture of profile sticking
 -- out") The Profile tab's picture is the player's own avatar photo, a square: its corners stood past the pill's
 -- round end. With the switch it is cut round, like the face in a circle it is everywhere else.

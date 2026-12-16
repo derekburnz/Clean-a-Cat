@@ -53,15 +53,22 @@ local function measure()
 		error("SettingsEdges: no Songs dropdown")
 	end
 	local unit = note.AbsoluteSize.X / note.Size.X.Offset
-	local blankRun = (drop.AbsolutePosition.X - (note.AbsolutePosition.X + note.AbsoluteSize.X)) / unit
+	local blankRun = (drop.AbsolutePosition.X - (note.AbsolutePosition.X + note.AbsoluteSize.X))
+		/ unit
 	if blankRun > 40 or blankRun < 6 then
-		error(`SettingsEdges: {math.floor(blankRun)} design px between the Songs row's note and its dropdown`)
+		error(
+			`SettingsEdges: {math.floor(blankRun)} design px between the Songs row's note and its dropdown`
+		)
 	end
 	-- the Profile tab's photo is round in its pill (a stand-in letter, where the photo cannot load, has no corners)
 	for _, tab in gui:GetDescendants() do
 		if tab.Name == "Profile" and tab:GetAttribute("WindowTab") then
 			local photo = tab:FindFirstChild("Icon", true)
-			if photo and photo:IsA("ImageLabel") and photo:FindFirstChildOfClass("UICorner") == nil then
+			if
+				photo
+				and photo:IsA("ImageLabel")
+				and photo:FindFirstChildOfClass("UICorner") == nil
+			then
 				error("SettingsEdges: the Profile tab's photo is square")
 			end
 		end
@@ -83,10 +90,14 @@ local function measure()
 		local x1 = card.AbsolutePosition.X - stroke
 		local x2 = card.AbsolutePosition.X + card.AbsoluteSize.X + stroke
 		if x1 < left - 0.5 then
-			error(`SettingsEdges: {row.Name}'s card is cut {math.floor((left - x1) * 10) / 10} px at the left`)
+			error(
+				`SettingsEdges: {row.Name}'s card is cut {math.floor((left - x1) * 10) / 10} px at the left`
+			)
 		end
 		if x2 > right - 1 then
-			error(`SettingsEdges: {row.Name}'s card runs {math.floor((x2 - right) * 10) / 10} px into the scroll bar`)
+			error(
+				`SettingsEdges: {row.Name}'s card runs {math.floor((x2 - right) * 10) / 10} px into the scroll bar`
+			)
 		end
 		local top, bottom = card.AbsolutePosition.Y, card.AbsolutePosition.Y + card.AbsoluteSize.Y
 		for _, piece in row:GetChildren() do
@@ -101,8 +112,13 @@ local function measure()
 						) / 10} px past its row card`
 					)
 				end
-				if piece.AbsolutePosition.X + piece.AbsoluteSize.X + edge > card.AbsolutePosition.X + card.AbsoluteSize.X then
-					error(`SettingsEdges: {row.Name}'s {piece.Name} stands past its row card's right side`)
+				if
+					piece.AbsolutePosition.X + piece.AbsoluteSize.X + edge
+					> card.AbsolutePosition.X + card.AbsoluteSize.X
+				then
+					error(
+						`SettingsEdges: {row.Name}'s {piece.Name} stands past its row card's right side`
+					)
 				end
 			end
 		end
