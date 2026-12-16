@@ -25,7 +25,16 @@
 -- are welded to the area slabs, so they turn with the cat. Only the client's own puffs are hidden; their count and
 -- the rinse stay ScrubController's.
 --
+-- (switch foamWrap, issue 3336) Derek, 2026-12-16: "the foam always missing the same places and looks ugly". With
+-- the switch on the coat no longer follows the twelve area slabs: Effects/FoamWrap scatters puffs of mixed sizes
+-- over the cat's own blocks (body, head sides, top and back, legs, the whole tail), keeps them off the face with one
+-- exact rule and off the ears, and trims for the part budget by size, never at random. The clumps ride the cat's own
+-- parts. The layout is worked out in slices over a few frames (FoamWrap.plan's pause), so it never holds a frame;
+-- puffs that land meanwhile are counted and shown the moment it is ready. Growing, bubbles and the rinse are the
+-- same code as before. The why and the old coat's faults are at the top of Effects/FoamWrap.
+--
 --   FoamCoat.on() -> boolean
+--   FoamCoat.wrap() -> boolean                   (foamWrap) the coat wraps the whole cat (Effects/FoamWrap)
 --   FoamCoat.soft() -> boolean                   (foamSoft) the clumps are soft sunk domes, not balls
 --   FoamCoat.lift(r, soft) -> number             pure: how far a clump's middle sits out from its slab's face
 --   FoamCoat.tone(u) -> Color3                   pure: (foamSoft) the clump's off-white for a roll in [0, 1)
@@ -45,6 +54,8 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+
+local FoamWrap = require(script.Parent:WaitForChild("FoamWrap"))
 
 local FoamCoat = {}
 
@@ -111,6 +122,14 @@ end
 
 function FoamCoat.soft(): boolean
 	return LiveFlags.isOn(FoamCoat.SOFT_FLAG)
+end
+
+FoamCoat.WRAP_FLAG = FoamWrap.FLAG
+FoamCoat.WRAP_SLICE = 0.004 -- seconds of layout work a frame at most
+FoamCoat.WRAP_SMALL = 0.11 -- a part under this share of the body's width, cubed, is a marking and carries no foam
+
+function FoamCoat.wrap(): boolean
+	return LiveFlags.isOn(FoamCoat.WRAP_FLAG)
 end
 
 -- How far a clump of radius `r` sits out from its slab's face: a little out (the old ball on the fur) or, soft,
@@ -185,6 +204,11 @@ type Coat = {
 	bubbling: boolean,
 	links: { RBXScriptConnection },
 	watch: RBXScriptConnection?,
+	-- (foamWrap) the layout is still being worked out; what was asked of the coat meanwhile
+	ready: boolean,
+	wantFull: boolean,
+	lastAt: Vector3?,
+	left: number?,
 }
 local coats: { [Model]: Coat } = {}
 local fitsCache: { [Model]: boolean } = setmetatable({}, { __mode = "k" }) :: any
@@ -585,6 +609,131 @@ local function layout(cat: Model): { Spot }
 	return spots
 end
 
+-- (foamWrap) What a part of the cat is to the wrap: a block that carries foam ("body", "head", "leg", "tail"), an
+-- "ear" the foam keeps off, a "block" (a hat or a prop) that hides foam, or nothing (mud, tangles, fluff, claws, the
+-- lather slabs, eyes, the step's own puffs). The cat's own blocks are the Body parts right under the cat and the
+-- parts right under its Head, Tail and front leg Models.
+local function roleOf(part: BasePart, cat: Model): string?
+	local parent = part.Parent
+	if parent == cat then
+		return if string.match(part.Name, "_Body$") then "body" else nil
+	end
+	local at: Instance? = parent
+	while at and at ~= (cat :: Instance) do
+		if at:IsA("Model") then
+			if string.match(at.Name, "_Prop%d*$") then
+				return "block"
+			elseif string.match(at.Name, "_Ear[LR]$") then
+				return "ear"
+			end
+		end
+		at = at.Parent
+	end
+	if at == nil or parent == nil or parent.Parent ~= cat or not parent:IsA("Model") then
+		return nil
+	end
+	if string.match(parent.Name, "_Head$") then
+		return "head"
+	elseif string.match(parent.Name, "_Tail$") then
+		return "tail"
+	elseif string.match(parent.Name, "_LegF%d+$") then
+		return "leg"
+	end
+	return nil
+end
+
+local function boxOfPart(part: BasePart, pivot: CFrame, kind: string?): FoamWrap.Box
+	local rel = pivot:ToObjectSpace(part.CFrame)
+	return {
+		at = rel.Position,
+		x = rel.XVector,
+		y = rel.YVector,
+		z = rel.ZVector,
+		half = part.Size / 2,
+		kind = kind,
+	}
+end
+
+-- (foamWrap) The cat as FoamWrap's boxes, read in one pass, and the part behind each carrier.
+local function wrapInput(cat: Model, tier: string, width: number): (FoamWrap.Input, { BasePart })
+	local pivot = cat:GetPivot()
+	local small = (FoamCoat.WRAP_SMALL * width) ^ 3
+	local carriers: { FoamWrap.Box } = {}
+	local carrierParts: { BasePart } = {}
+	local blocks: { FoamWrap.Box } = {}
+	local ears: { FoamWrap.Box } = {}
+	local head: BasePart? = nil
+	local headVolume = 0
+	for _, d in cat:GetDescendants() do
+		if not d:IsA("BasePart") then
+			continue
+		end
+		local part = d :: BasePart
+		if part.Transparency >= 1 then
+			continue -- hidden: the fluff, the lather slabs, mud the scrub took off
+		end
+		local role = roleOf(part, cat)
+		if role == nil then
+			continue
+		end
+		local volume = part.Size.X * part.Size.Y * part.Size.Z
+		if role == "ear" then
+			table.insert(ears, boxOfPart(part, pivot, nil))
+		elseif volume < small then
+			continue
+		elseif role == "block" then
+			table.insert(blocks, boxOfPart(part, pivot, nil))
+		else
+			table.insert(carriers, boxOfPart(part, pivot, role))
+			table.insert(carrierParts, part)
+			if role == "head" and volume > headVolume then
+				head, headVolume = part, volume
+			end
+		end
+	end
+	local input: FoamWrap.Input = {
+		carriers = carriers,
+		blocks = blocks,
+		ears = ears,
+		head = if head then boxOfPart(head, pivot, "head") else nil,
+		width = width,
+		tier = tier,
+		max = if tier ~= "low" then FoamCoat.MAX.high else FoamCoat.MAX.low,
+	}
+	return input, carrierParts
+end
+
+-- (foamWrap) The puffs as the coat's spots, each riding the cat's own part.
+local function wrapSpots(puffs: { FoamWrap.Puff }, carrierParts: { BasePart }): { Spot }
+	local spots: { Spot } = {}
+	for _, puff in puffs do
+		local part = carrierParts[puff.on]
+		if part == nil then
+			continue
+		end
+		local balls: { Ball } = { { at = CFrame.new(puff.at), size = puff.r * 2 } }
+		local lump = puff.lump
+		if lump then
+			table.insert(balls, { at = CFrame.new(lump.at), size = lump.r * 2 })
+		end
+		local spot: Spot =
+			{ slab = part, order = puff.order, balls = balls, parts = {}, shown = false }
+		table.insert(spots, spot)
+	end
+	return spots
+end
+
+-- A pause for FoamWrap.plan: yields to the next frame once this frame's slice of work is used up.
+local function slicer(): () -> ()
+	local from = os.clock()
+	return function()
+		if os.clock() - from > FoamCoat.WRAP_SLICE then
+			task.wait()
+			from = os.clock()
+		end
+	end
+end
+
 local function spotAt(spot: Spot): Vector3
 	local at: Vector3 = spot.slab.CFrame:PointToWorldSpace(spot.balls[1].at.Position)
 	return at
@@ -605,7 +754,7 @@ local function show(spot: Spot, delay: number)
 			return
 		end
 		local holder = folder()
-		local soft = FoamCoat.soft()
+		local soft = FoamCoat.soft() or FoamCoat.wrap() -- the wrap's puffs are always the soft white tones
 		for _, ball in spot.balls do
 			local part = Instance.new("Part")
 			part.Name = CLUMP_NAME
@@ -761,11 +910,8 @@ local function hidePuff(puff: Instance)
 	end
 end
 
--- A new puff landed at `at`: clumps round it first, then the next areas in LatherOrder, up to the bar's share.
-local function grow(cat: Model, coat: Coat, at: Vector3)
-	coat.seen += 1
-	coat.peak = math.max(coat.peak, coat.seen)
-	local want = FoamCoat.shownFor(coat.seen, #coat.spots)
+-- Brings the coat up to `want` clumps: the ones round `at` first, then the next in the growing order.
+local function reveal(cat: Model, coat: Coat, at: Vector3, want: number)
 	local need = want - coat.shown
 	if need <= 0 then
 		return
@@ -805,6 +951,17 @@ local function grow(cat: Model, coat: Coat, at: Vector3)
 	bubbling(cat, coat)
 end
 
+-- A new puff landed at `at`: clumps round it first, then the next areas in LatherOrder, up to the bar's share.
+local function grow(cat: Model, coat: Coat, at: Vector3)
+	coat.seen += 1
+	coat.peak = math.max(coat.peak, coat.seen)
+	coat.lastAt = at
+	if not coat.ready then
+		return -- (foamWrap) counted; shown when the layout is ready
+	end
+	reveal(cat, coat, at, FoamCoat.shownFor(coat.seen, #coat.spots))
+end
+
 local function forget(cat: Model)
 	local coat = coats[cat]
 	coats[cat] = nil
@@ -827,8 +984,9 @@ function FoamCoat.start(cat: Model)
 		return
 	end
 	forget(cat)
+	local wrapped = FoamCoat.wrap()
 	local coat: Coat = {
-		spots = layout(cat),
+		spots = if wrapped then {} else layout(cat),
 		shown = 0,
 		seen = 0,
 		peak = 0,
@@ -837,12 +995,46 @@ function FoamCoat.start(cat: Model)
 		bubbling = false,
 		links = {},
 		watch = nil,
+		ready = not wrapped,
+		wantFull = false,
+		lastAt = nil,
+		left = nil,
 	}
-	if #coat.spots == 0 then
+	if coat.ready and #coat.spots == 0 then
 		return
 	end
 	coat.width = FoamCoat.bodyWidth(cat, slabsOf(cat))
 	coats[cat] = coat
+	if wrapped then
+		-- the cat is read now, in this frame; the layout is worked out in slices over the next few
+		local input, carrierParts = wrapInput(cat, effects().tier(), coat.width)
+		task.spawn(function()
+			local rng = Random.new()
+			local puffs = FoamWrap.plan(input, function(): number
+				return rng:NextNumber()
+			end, slicer())
+			if coats[cat] ~= coat then
+				return -- the step ended or the cat left meanwhile
+			end
+			local spots = wrapSpots(puffs, carrierParts)
+			if #spots == 0 then
+				spots = layout(cat) -- a cat the wrap cannot read keeps the coat of its lather areas
+			end
+			coat.spots = spots
+			coat.ready = true
+			if #spots == 0 then
+				forget(cat)
+				return
+			end
+			-- what was asked of the coat while it was worked out
+			local left = coat.left
+			local want = if left
+				then FoamCoat.keptFor(left, coat.peak, #spots)
+				elseif coat.wantFull then #spots
+				else FoamCoat.shownFor(coat.seen, #spots)
+			reveal(cat, coat, coat.lastAt or cat:GetPivot().Position, want)
+		end)
+	end
 	table.insert(
 		coat.links,
 		cat.Destroying:Connect(function()
@@ -879,6 +1071,10 @@ function FoamCoat.full(cat: Model)
 	if coat == nil then
 		return
 	end
+	if not coat.ready then
+		coat.wantFull = true -- (foamWrap) shown in full when the layout is ready
+		return
+	end
 	local delay = 0
 	for _, spot in coat.spots do
 		if not spot.shown then
@@ -899,6 +1095,10 @@ end
 function FoamCoat.popped(cat: Model, at: Vector3, left: number)
 	local coat = coats[cat]
 	if coat == nil then
+		return
+	end
+	if not coat.ready then
+		coat.left = left -- (foamWrap) the rinse began before the layout was ready: it starts at this share
 		return
 	end
 	local keep = FoamCoat.keptFor(left, coat.peak, #coat.spots)
@@ -942,8 +1142,8 @@ function FoamCoat.clear(cat: Model, now: boolean?)
 	if coat == nil then
 		return
 	end
-	if now then
-		forget(cat)
+	if now or not coat.ready then
+		forget(cat) -- (foamWrap) or nothing is on yet: the layout's result is dropped
 		return
 	end
 	local shown: { Spot } = {}
