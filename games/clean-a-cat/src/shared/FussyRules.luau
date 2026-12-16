@@ -17,6 +17,20 @@ FussyRules.DELAY = 1.2 -- seconds after the mud is gone (the reveal's shake play
 FussyRules.SQUIRM_GAP = 0.9 -- seconds between two squirms (each is CatPose.SHAKE_SECONDS long)
 FussyRules.HEART_UP = 2.6 -- studs over the cat's middle where the heart bobs
 
+-- Switch fussyCalm (issue 3337; Derek on dev, 2026-12-16: "the cat has this heart bobbing and its shaking its head
+-- constantly looks buggy fix that", "and tail shaking constantly"). The fussy cat squirmed every SQUIRM_GAP seconds
+-- with the full shake-off (head roll and tail whip) and its heart bobbed without end, until a tap ON the cat. The
+-- wash's own steps are drags, never a tap, so on most washes it went on to the end of the wash and read as a fault,
+-- not as a moment. With the switch the moment is short and soft: CALM_SQUIRMS squirms, CALM_GAP seconds apart, each
+-- CALM_SHARE of the shake-off; the heart holds still and gives one small pulse with each squirm; after the last
+-- squirm the heart fades and the cat sits calm, tapped or not. A tap still calms it sooner, with the happy wiggle.
+FussyRules.CALM_FLAG = "fussyCalm"
+FussyRules.CALM_SQUIRMS = 3
+FussyRules.CALM_GAP = 1.5 -- seconds between two squirms, and from the last one to the heart's fade
+FussyRules.CALM_SHARE = 0.5 -- of the shake-off's head roll and tail whip
+FussyRules.CALM_PULSE = 1.12 -- the heart's size at the top of its pulse
+FussyRules.CALM_FADE = 0.3 -- seconds the heart takes to fade when the moment ends by itself
+
 -- The calming tap (Review-QA on PR 3096: a brush stroke must not calm him before anyone notices). A finger or the
 -- mouse must tap ON the cat or its heart: pressed and lifted within TAP_SECONDS, moved no more than TAP_PIXELS. A
 -- stroke that starts on the cat moves or is held, so it never counts. On a gamepad the A button calms him (the right
@@ -45,6 +59,27 @@ end
 -- Whether the wash is still under way at `stage` (ScrubController.stage()): a cat in the tub, not yet done.
 function FussyRules.underWay(stage: string?): boolean
 	return stage ~= nil and stage ~= "waiting" and stage ~= "done"
+end
+
+-- (fussyCalm) Whether the moment ends by itself now: `squirms` have played and the switch is on (`calm`). Without the
+-- switch it never does.
+function FussyRules.spent(calm: boolean, squirms: number): boolean
+	return calm and squirms == squirms and squirms >= FussyRules.CALM_SQUIRMS
+end
+
+-- (fussyCalm) Seconds from one squirm to the next.
+function FussyRules.gap(calm: boolean): number
+	return if calm then FussyRules.CALM_GAP else FussyRules.SQUIRM_GAP
+end
+
+-- (fussyCalm) A squirm's share of the full shake-off.
+function FussyRules.share(calm: boolean): number
+	return if calm then FussyRules.CALM_SHARE else 1
+end
+
+-- (fussyCalm) How long the fussy moment lasts at most when nobody taps, in seconds; nil without the switch (no end).
+function FussyRules.longest(calm: boolean): number?
+	return if calm then FussyRules.CALM_SQUIRMS * FussyRules.CALM_GAP else nil
 end
 
 -- Whether an input (its UserInputType's name) is a finger or the mouse, which must then make a tap on the cat.
