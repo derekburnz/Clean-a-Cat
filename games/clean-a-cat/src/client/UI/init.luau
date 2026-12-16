@@ -2321,7 +2321,9 @@ local function showNextToast()
 		end
 		return
 	end
-	label.Text = nextToast.text
+	-- (deviceWords, issue 3302) a line sent with Tap in it reads Press on a controller, Click with a mouse; required
+	-- here, the file is near its 200 locals. The rules below still read the line as sent.
+	label.Text = require(script:WaitForChild("DeviceWords")).say(nextToast.text)
 	local around = HUD.topRight() -- the coin pill and friend tag, then the starter ad: the card keeps clear (issue 925)
 	for _, piece in StarterAd.boxes() do
 		table.insert(around, piece)

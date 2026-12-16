@@ -14,6 +14,12 @@
 -- each LeaderboardRules.READ_SECONDS; names are display names (Roblox filters them), and no user id leaves the
 -- server. The tops go to every device in a ReplicatedStorage attribute, each player's own places in a Player
 -- attribute, and the all time leaders get the crown attribute; LeaderboardController draws all of it. No remote.
+--
+-- (issue 3319, switch playBoard) Playtime: minutes played, counted here on the server's own clock each sample
+-- (nothing a device says counts). All time is the save's play time (Telemetry.played, else save.playSeconds) in
+-- whole minutes; this week adds the minutes that pass while the switch is on. It writes at most once each
+-- LeaderboardRules.PLAY_WRITE_SECONDS a player and on leave. With the switch off no Playtime store is read or
+-- written; when it flips, every player's scores are written and read again.
 local DataStoreService = game:GetService("DataStoreService")
 local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
@@ -42,6 +48,9 @@ type State = {
 	earned: number, -- spa earnings since the last sample (LeaderboardRules.isEarning)
 	rises: { number },
 	writing: boolean,
+	playAt: number, -- os.clock at the last sample (issue 3319)
+	playCarry: number, -- seconds played not yet a whole minute
+	slowWrite: { [string]: number }, -- board key -> os.time of its last write, for boards with writeSeconds
 }
 
 local states: { [Player]: State } = {}
@@ -54,6 +63,11 @@ local warned = false
 
 local function on(): boolean
 	return LiveFlags.isOn(LeaderboardRules.FLAG) and SpaLayout.ring()
+end
+
+-- (issue 3319) The Playtime board is kept and shown.
+local function playOn(): boolean
+	return LiveFlags.isOn(LeaderboardRules.PLAY_FLAG)
 end
 
 local function warnOnce(message: string)
@@ -124,11 +138,17 @@ local function flush(player: Player, force: boolean?)
 	state.writing = true
 	state.lastWrite = now
 	local key = tostring(player.UserId)
-	for _, board in LeaderboardRules.BOARDS do
+	for _, board in LeaderboardRules.tracked(playOn()) do
+		-- (issue 3319) a board whose score changes every minute waits for its own turn
+		local last = state.slowWrite[board.key] or -math.huge
+		if not LeaderboardRules.boardDue(board, last, now, force) then
+			continue
+		end
 		for _, period in LeaderboardRules.PERIODS do
 			if not state.dirty[board.key][period] then
 				continue
 			end
+			state.slowWrite[board.key] = now
 			local store = storeFor(board.key, period, state.week)
 			if store == nil then
 				continue
@@ -208,10 +228,13 @@ local function start(player: Player)
 		earned = 0,
 		rises = {},
 		writing = false,
+		playAt = os.clock(),
+		playCarry = 0,
+		slowWrite = {},
 	}
 	states[player] = state
 	local key = tostring(player.UserId)
-	for _, board in LeaderboardRules.BOARDS do
+	for _, board in LeaderboardRules.tracked(playOn()) do
 		for _, period in LeaderboardRules.PERIODS do
 			local store = storeFor(board.key, period, state.week)
 			if store ~= nil then
@@ -237,6 +260,13 @@ local function start(player: Player)
 	if state.own.Collectors.all ~= state.found then
 		state.own.Collectors.all = state.found
 		state.dirty.Collectors.all = true
+	end
+	if playOn() then
+		local played = LeaderboardRules.minutes(Telemetry.played(player) or save.playSeconds)
+		if state.own.Playtime.all ~= played then
+			state.own.Playtime.all = played
+			state.dirty.Playtime.all = true
+		end
 	end
 	state.ready = true
 	sendPlaces(player)
@@ -315,6 +345,24 @@ local function sample(player: Player, state: State)
 		state.own.Collectors.all = found
 		state.dirty.Collectors.all = true
 	end
+	-- (issue 3319) time played, by this server's clock
+	local clock = os.clock()
+	if playOn() then
+		local more: number
+		more, state.playCarry =
+			LeaderboardRules.takeMinutes(state.playCarry + math.max(clock - state.playAt, 0))
+		if more > 0 then
+			state.own.Playtime.week += more
+			state.pending.Playtime.week += more
+			state.dirty.Playtime.week = true
+		end
+		local played = LeaderboardRules.minutes(Telemetry.played(player) or save.playSeconds)
+		if played ~= state.own.Playtime.all then
+			state.own.Playtime.all = played
+			state.dirty.Playtime.all = true
+		end
+	end
+	state.playAt = clock
 	flush(player)
 end
 
@@ -350,8 +398,11 @@ local function readAll()
 	local week = LeaderboardRules.week(os.time())
 	local pages: { [string]: { [string]: Page } } = {}
 	local ids: { number } = {}
+	local play = playOn()
 	for _, board in LeaderboardRules.BOARDS do
-		pages[board.key] = {}
+		pages[board.key] = { all = {}, week = {} } -- a board not kept now (Playtime, switch off) stays empty
+	end
+	for _, board in LeaderboardRules.tracked(play) do
 		for _, period in LeaderboardRules.PERIODS do
 			local entries: Page = {}
 			local store = storeFor(board.key, period, week)
@@ -400,8 +451,13 @@ local function readAll()
 			end
 			tops[board.key][period] = rows
 		end
+		-- a crown only for a board that is on a screen (issue 3319: Washers is not while Playtime has its screen)
 		local first = pages[board.key].all[1]
-		firsts[board.key] = if first ~= nil and first.value > 0 then first.key else nil
+		firsts[board.key] = if first ~= nil
+				and first.value > 0
+				and LeaderboardRules.onScreen(board, play)
+			then first.key
+			else nil
 	end
 	if not on() then
 		return
@@ -455,9 +511,31 @@ function LeaderboardService.Start()
 	task.spawn(function()
 		local lastRead = -math.huge
 		local wasOn = false
+		local wasPlay = playOn()
 		while true do
 			task.wait(LeaderboardRules.RATE_SAMPLE)
 			local isOn = on()
+			-- (issue 3319) the Playtime switch flipped: write what is owed, then read every player's scores again
+			-- with or without that board, and the tops with them
+			local play = playOn()
+			if play ~= wasPlay then
+				wasPlay = play
+				if isOn and wasOn then
+					local again: { Player } = {}
+					for player in states do
+						table.insert(again, player)
+					end
+					for _, player in again do
+						task.spawn(function()
+							stop(player)
+							if player.Parent ~= nil then
+								start(player)
+							end
+						end)
+					end
+					lastRead = -math.huge
+				end
+			end
 			if not isOn then
 				if wasOn then
 					local leaving: { Player } = {}

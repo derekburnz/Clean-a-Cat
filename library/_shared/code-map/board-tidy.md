@@ -1,0 +1,1 @@
+- Tidy leaderboard rows (boardTidy, issue 3306): `client/UI/BoardScreen.luau` (cleanRow: tidyPieces, rimmed), redraw on the switch in `client/Controllers/LeaderboardController.luau` and `SupporterBoardController.luau`; gate scenes `tools/cloudcheck/uigate-scenes/BoardTidy.luau`.
