@@ -338,7 +338,7 @@ export type Row = {
 -- Robux skip on the level (their "Buy level" button is pressure to pay). Client only; off by default.
 BuildViewRules.PIECES_FLAG = "buildPieces"
 
-export type Piece = { number: number, icon: string, done: boolean }
+export type Piece = { number: number, icon: string, done: boolean, name: string? }
 
 -- (switch toolLocks, issue 2212; barber references b02 and b07: the next tool tiers shown locked and what opens them)
 -- The Upgrades tab lists every bow tier after the next one too: dark, a lock and the picture of the bow bought before
@@ -651,10 +651,12 @@ function BuildViewRules.numberPieces(rows: { Row }, built: { [string]: boolean }
 	local pieces: { Piece } = {}
 	for index, need in nextUp.needs do
 		numberOf[need] = index
-		table.insert(
-			pieces,
-			{ number = index, icon = BuildViewRules.buildIcon(need), done = built[need] == true }
-		)
+		table.insert(pieces, {
+			number = index,
+			icon = BuildViewRules.buildIcon(need),
+			done = built[need] == true,
+			name = if BuildRules.ITEMS[need] then BuildRules.ITEMS[need].name else nil,
+		})
 	end
 	for _, row in rows do
 		if row.kind ~= "build" then
