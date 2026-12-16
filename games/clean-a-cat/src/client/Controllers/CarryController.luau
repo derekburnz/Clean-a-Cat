@@ -152,6 +152,10 @@ local fetch = { at = -math.huge, taking = false, pick = nil :: { place: number, 
 local function loopQuick(): any
 	return require(Shared:WaitForChild("LoopQuickRules"))
 end
+-- (switch walkSteady, issue 3213) the take's quick second ask and the tub's ask before the landing
+local function walkSteady(): any
+	return require(Shared:WaitForChild("WalkSteadyRules"))
+end
 local turn = 0 -- bumped on every change of where the cat is, so a stale walk or resend stops
 local counterPrompts: { [Model]: ProximityPrompt } = {} -- (switch counterLine) a prompt on each cat on the counter
 -- (switch takeSteady, issue 3143) `shown`: the counter cat whose Take pill shows (TakeSteadyRules.pick); `aim`: the
@@ -353,7 +357,10 @@ local function askTake(cat: Model?, place: number?, onGiveUp: (() -> ())?)
 				task.wait(left)
 			end
 		end
-		for _ = 0, TakeSteadyRules.RESENDS do
+		-- (switch walkSteady, issue 3213) the second ask follows the first quickly: an ask that reached the server
+		-- a moment before the cat sat no longer costs RESEND_SECONDS
+		local quickAgain = LiveFlags.isOn(walkSteady().FLAG)
+		for sent = 1, TakeSteadyRules.RESENDS + 1 do
 			if not current() then
 				return
 			end
@@ -366,7 +373,7 @@ local function askTake(cat: Model?, place: number?, onGiveUp: (() -> ())?)
 				end
 			end
 			Remotes.event("RequestTakeCat"):FireServer(at)
-			task.wait(TakeSteadyRules.RESEND_SECONDS)
+			task.wait(walkSteady().resend(quickAgain, sent, TakeSteadyRules.RESEND_SECONDS))
 		end
 		if current() then
 			giveUp()
@@ -1087,10 +1094,12 @@ local function putIn()
 	end
 	local seat: CFrame = if scrub then scrub.seatSpot() else SpaLayout.tubSpot()
 	local mine = turn
-	handle.placeIn(seat, function()
-		if turn ~= mine or where() ~= CarryRules.ARMS then
+	local asked = false
+	local function askPlace()
+		if asked or turn ~= mine or where() ~= CarryRules.ARMS then
 			return
 		end
+		asked = true
 		askedPlace = true
 		ask("RequestPlaceCat", CarryRules.ARMS, function()
 			-- refused or lost: back into the arms, the view back to the player's
@@ -1101,7 +1110,13 @@ local function putIn()
 				lift(kind, nil, false)
 			end
 		end)
-	end, if scrub then scrub.seatScale() else nil)
+	end
+	handle.placeIn(seat, askPlace, if scrub then scrub.seatScale() else nil)
+	-- (switch walkSteady, issue 3213) the ask goes a little before the landing, so the wash starts as the cat lands
+	local lead = walkSteady().placeWait(LiveFlags.isOn(walkSteady().FLAG), Carry.HOP_SECONDS)
+	if lead ~= nil then
+		task.delay(lead, askPlace)
+	end
 end
 
 -- (switch nextCatCarry) The fetched cat is in the arms: once the arms close round it, walk the player back to their

@@ -11,12 +11,19 @@
 -- `still` is asked every frame and the walk ends quietly (with onStop) once it says false, so a walk never outlives
 -- what it was for. `onArrive` also runs when the way is blocked or the walk runs past its time, as the Take tap's walk
 -- up does: the caller's ask then goes from where the player stands, and the server's reach check decides.
+--
+-- (switch walkSteady, issue 3213) With that switch on only a real move of the stick or keys, or a window, ends the
+-- walk (Shared/WalkSteadyRules): a jump does not, touch auto jump is off for the walk, and a leg whose MoveTo a
+-- brush of the stick ended is sent again once the stick is at rest.
 local Players = game:GetService("Players")
 local ProximityPromptService = game:GetService("ProximityPromptService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local CarryRules = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("CarryRules"))
+local LiveFlags = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LiveFlags"))
+local WalkSteadyRules =
+	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("WalkSteadyRules"))
 local FloorTrail = require(script.Parent:WaitForChild("FloorTrail"))
 
 local AutoWalk = {}
@@ -113,6 +120,14 @@ function AutoWalk.go(
 	local deadline = os.clock() + CarryRules.walkSeconds(length, walker.WalkSpeed)
 	local leg = 0
 	local done = false
+	-- (switch walkSteady) read once a walk: `heldFor` seconds the stick has been off rest, `idleFor` seconds the
+	-- character has stood still mid leg, `lost` once the leg's MoveTo ended short, `tries` legs sent again
+	local steady = LiveFlags.isOn(WalkSteadyRules.FLAG)
+	local state = { heldFor = 0, idleFor = 0, lost = false, tries = 0, legAt = os.clock() }
+	local autoJump = walker.AutoJumpEnabled
+	if steady then
+		walker.AutoJumpEnabled = false -- touch auto jump: a hop at the tub's rim is not the player's
+	end
 	local links: { RBXScriptConnection } = {}
 	local stopper: (() -> ())? = nil
 	local function finish(arrived: boolean)
@@ -125,6 +140,9 @@ function AutoWalk.go(
 		end
 		if current == stopper then
 			current = nil
+		end
+		if steady and walker.Parent ~= nil then
+			walker.AutoJumpEnabled = autoJump
 		end
 		if arrived then
 			face()
@@ -146,19 +164,44 @@ function AutoWalk.go(
 	stopper = function()
 		finish(false)
 	end
+	local function send()
+		state.legAt = os.clock()
+		state.idleFor = 0
+		state.lost = false
+		walker:MoveTo(points[leg])
+	end
 	local function nextLeg()
 		leg += 1
 		if leg > #points then
 			finish(true)
 			return
 		end
-		walker:MoveTo(points[leg])
+		send()
+	end
+	-- (walkSteady) studs, flat, from the feet to this leg's corner
+	local function left(): number
+		local to = points[leg]
+		return Vector3.new(to.X - body.Position.X, 0, to.Z - body.Position.Z).Magnitude
 	end
 	current = stopper
 	table.insert(
 		links,
 		walker.MoveToFinished:Connect(function(_reached: boolean)
 			if done then
+				return
+			end
+			if steady then
+				-- short of the corner and not out of time: a brush of the stick ended it. The frame loop sends
+				-- the leg again once the stick is at rest, or ends the walk if the move was real.
+				if
+					WalkSteadyRules.again(true, left(), os.clock() - state.legAt, state.tries)
+				then
+					state.lost = true
+				elseif not still() then
+					finish(false)
+				else
+					nextLeg()
+				end
 				return
 			end
 			-- a move of the stick also ends a MoveTo: never start the next leg against the player
@@ -172,8 +215,51 @@ function AutoWalk.go(
 	)
 	table.insert(
 		links,
-		RunService.Heartbeat:Connect(function()
+		RunService.Heartbeat:Connect(function(dt: number)
 			if done then
+				return
+			end
+			if steady then
+				local move = moveVector()
+				state.heldFor = WalkSteadyRules.held(move, state.heldFor, dt)
+				if
+					player.Character ~= character
+					or walker.Health <= 0
+					or not still()
+					or WalkSteadyRules.stops(
+						true,
+						move,
+						state.heldFor,
+						false,
+						ProximityPromptService.Enabled
+					)
+				then
+					finish(false)
+				elseif os.clock() > deadline then
+					finish(true)
+				elseif move.Magnitude <= CarryRules.MOVE_DEAD then
+					-- the stick is at rest: a leg that was lost, or a character standing still mid leg, walks on
+					state.idleFor = if walker.MoveDirection.Magnitude < 0.05
+						then state.idleFor + dt
+						else 0
+					if
+						(state.lost or state.idleFor >= WalkSteadyRules.STALL_SECONDS)
+						and WalkSteadyRules.again(
+							true,
+							left(),
+							os.clock() - state.legAt,
+							state.tries
+						)
+					then
+						state.tries += 1
+						send()
+					elseif
+						state.idleFor >= WalkSteadyRules.STALL_SECONDS
+						and left() <= WalkSteadyRules.NEAR
+					then
+						nextLeg() -- at the corner with no word from MoveTo
+					end
+				end
 				return
 			end
 			if
