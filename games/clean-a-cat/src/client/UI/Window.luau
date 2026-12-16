@@ -108,6 +108,14 @@ Window.FIRST_FLAG = "tabRowFirst"
 -- stay at the top), so it fills the same box in the middle of the room and a tab tap changes what is in the frame,
 -- not the frame. Heights are still read from what each card holds (its stack), never from the padded card.
 Window.FRAME_FLAG = "tabFrame"
+-- Switch tabFrameFirst (issue 3243; tabFrame only framed a group once each tab's height was known): on the first open
+-- of a group in a visit, a card that nearly fills the room still hangs from the top of the room (tabRowWide's rule: a
+-- tab not drawn yet may be taller), but the group's frame is then the whole room, top to bottom: the card takes that
+-- height, its list grows into it, and every tab tapped while the group stays open fills the same frame. So the first
+-- open no longer leaves blank room under the card, and a tab tap changes neither the frame nor the tab row. A later
+-- open, with every tab's height known, centres the tallest tab's frame afresh (never at the top edge an earlier
+-- open left behind). Needs tabFrame and tabRowWide.
+Window.FRAME_FIRST_FLAG = "tabFrameFirst"
 local SETTLE = 0.6 -- (tabRowFirst) seconds after a window takes its group's place that its own passes still settle
 local GROWN_BY = "GrownBy" -- (tabRowFirst) a list's attributes: design px windowBig grew it by, and to what height
 local GROWN_TO = "GrownTo"
@@ -162,6 +170,7 @@ local groupPlace: {
 		anchor: number?,
 		fromTab: boolean?,
 		since: number?,
+		full: boolean?, -- (tabFrameFirst) the group's frame is the whole room while it stays open
 	},
 } =
 	{}
@@ -621,6 +630,10 @@ local function keepOnScreen(w: Window)
 		designH = stack.AbsoluteSize.Y / w.scale.Scale + overhangNow
 	end
 	local frameMin = 0 -- (tabFrame) the least height the card takes, design px: its group's tallest tab's
+	local frameFirst = frameOn
+		and LiveFlags.isOn(Window.FRAME_FIRST_FLAG)
+		and LiveFlags.isOn(Window.WIDE_FLAG)
+	local full = false -- (tabFrameFirst) the group's frame is the whole room this open
 	-- the lowest edge of an avoided HUD piece (the coin pill) in the X's column: the X stays below it (issue 873)
 	local clearTop = top
 	local avoid = Window.avoid
@@ -691,6 +704,12 @@ local function keepOnScreen(w: Window)
 				local tallest, tallName, unknown =
 					groupTallest(group, w.layer.Name, ownH, held ~= nil and fresh == true)
 				local tallH = tallest * scale
+				if frameFirst and unknown then
+					-- (tabFrameFirst) a group that shows one tab now has no tab left to draw: the Index's window
+					-- stands in under another name for the one its group lists, which never opens
+					local members = Window.membersOf
+					unknown = members == nil or #members(group) > 1
+				end
 				if frameOn then
 					-- the tallest of the other tabs as each last stood, not `tallest`: that one may be this card's
 					-- own, from a list drawn taller a moment ago (the CatPass track before it is trimmed to the room)
@@ -703,6 +722,11 @@ local function keepOnScreen(w: Window)
 						if other ~= w.layer.Name and h then
 							most = math.max(most, h)
 						end
+					end
+					if frameFirst and tallName ~= w.layer.Name and frameHeight[tallName] == nil then
+						-- (tabFrameFirst) the tallest tab was never placed: its card as built stands in for it, as it
+						-- does for the top edge this card hangs from, so the first open fills that frame too
+						most = math.max(most, tallest)
 					end
 					if most > ownH + 0.5 then
 						frameMin = math.floor(most)
@@ -736,15 +760,29 @@ local function keepOnScreen(w: Window)
 					fromTab = true
 				else
 					tallTop = placedTop[tallName]
-					if tallName == w.layer.Name or tallTop == nil then
+					-- (tabFrameFirst) the tallest tab's edge as last placed may be a whole room frame's (the top of the
+					-- room) or a shorter first card's, with the taller tab grown down from it (Free cat then Gifts on an
+					-- iPad: 138 px above, 56 below): the group's frame is placed afresh, in the middle, on each open
+					local stale = frameFirst
+					local wasFull = frameFirst
+						and held ~= nil
+						and fresh == true
+						and held.full == true
+					if tallName == w.layer.Name or tallTop == nil or stale then
+						-- (tabFrameFirst) another tab's frame may reach the top of the room, as that tab does when it
+						-- opens first (its X tucks in); kept under this card's X, the taller tab had to be raised
+						-- (Free cat then Gifts on a small phone: the row moved 14 px)
+						local least = if stale and tallName ~= w.layer.Name then top else floor
 						tallTop = math.max(
 							math.min(layerTop + layerH / 2 - tallH / 2, bottom - tallH),
-							floor
+							least
 						)
 						if
-							unknown
-							and LiveFlags.isOn(Window.WIDE_FLAG)
-							and tallH > UNKNOWN_ROOM * (bottom - floor)
+							(
+								unknown
+								and LiveFlags.isOn(Window.WIDE_FLAG)
+								and tallH > UNKNOWN_ROOM * (bottom - floor)
+							) or wasFull
 						then
 							-- (tabRowWide, issue 2852) a tab not drawn yet may be taller, and this card nearly fills the
 							-- room: it hangs from the top of the room, so that tab has the room below without being
@@ -756,6 +794,15 @@ local function keepOnScreen(w: Window)
 					end
 				end
 				anchor, anchorFromTab = tallTop, fromTab
+				if
+					frameFirst
+					and (hangSelf or (held ~= nil and fresh == true and held.full == true))
+				then
+					-- (tabFrameFirst, issue 3243) hung from the top of the room, or a tab of a group that was: the
+					-- frame is the whole room (cut to the room's bottom where the card is sized below)
+					full = true
+					frameMin = 100000
+				end
 				if (fromTab or hangSelf) and LiveFlags.isOn(Window.FIRST_FLAG) then
 					-- (tabRowFirst, issue 2868) a card hung from a top edge has its X tucked in where it has no room above:
 					-- it keeps the group's scale while the card alone fits the room, as the X's overhang above it no longer
@@ -784,7 +831,10 @@ local function keepOnScreen(w: Window)
 					cardTop = math.max(cardTop, top)
 					shift = (cardTop + cardH / 2 - (layerTop + layerH / 2)) / scale
 					-- a shorter tab, or one hung from a tab's edge, grows down, to the tallest tab's height at most
-					pinnedBottom = cardTop + math.max(tallH, cardH)
+					-- (tabFrameFirst) in a whole room frame its list may fill the frame
+					pinnedBottom = if full
+						then math.max(cardTop + math.max(tallH, cardH), bottom)
+						else cardTop + math.max(tallH, cardH)
 				end
 				-- else the tallest tab, opened first: in the middle as placed, as windowCentre has it
 			elseif held and fresh and LiveFlags.isOn(Window.CENTRE_FLAG) then
@@ -809,6 +859,7 @@ local function keepOnScreen(w: Window)
 				name = w.layer.Name,
 				anchor = anchor,
 				fromTab = anchorFromTab,
+				full = full,
 				-- (tabRowFirst) when this window took the group's place, kept through its own later passes
 				since = if held
 						and fresh
@@ -1090,6 +1141,18 @@ function Window.new(name: string, title: string, badgeIcon: string, root: Instan
 			keepOnScreen(w)
 		end
 	end)
+	-- (tabFrameFirst) a card padded to its group's frame keeps its size when what it holds grows or shrinks (a list
+	-- trimmed to the room, a tab of its own tapped), so nothing placed it again: Upgrade's own tabs left the card
+	-- where Window.fit put it, 5 px low. What it holds is watched too.
+	stack:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
+		if
+			layer.Visible
+			and card.Size.Y.Offset ~= 0
+			and LiveFlags.isOn(Window.FRAME_FIRST_FLAG)
+		then
+			keepOnScreen(w)
+		end
+	end)
 	-- (windowBack, issue 2733) marks when the X was pressed, so UI can tell an X close (back to the parent window)
 	-- from a tap outside (closes all)
 	close.Activated:Connect(function()
@@ -1242,6 +1305,15 @@ function Window.fit(
 		w.badge.Size = UDim2.fromOffset(badge, badge)
 	end
 	keepOnScreen(w)
+end
+
+-- (tabFrameFirst) Forgets every height and place remembered this visit, as if no window had been opened yet. For the
+-- UI gate, whose scenes share one client: a scene of a group's first open starts from here.
+function Window.forget()
+	table.clear(groupPlace)
+	table.clear(cardHeight)
+	table.clear(frameHeight)
+	table.clear(placedTop)
 end
 
 -- (tabFrame) Screen px tall of what `w`'s card holds: the card's own height, less what tabFrame padded it by. A
