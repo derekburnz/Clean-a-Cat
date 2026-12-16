@@ -48,8 +48,6 @@ export type Expedition = {
 }
 
 local function define(entry: Expedition): Expedition
-	table.freeze(entry.odds)
-	table.freeze(entry)
 	return entry
 end
 
