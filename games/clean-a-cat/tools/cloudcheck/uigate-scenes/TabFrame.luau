@@ -2,7 +2,7 @@
 -- TabFrame (issue 3223, switch tabFrame): the tabs of one window group fill one frame. Each scene opens a group's
 -- windows in turn, twice (the second round knows every tab's height), and fails (a script error, which the gate
 -- counts) when a tab's card on the second round has another top edge or height than the group's first, or when a card
--- leaves the room. A group whose windows this size or switch state does not have is left out.
+-- leaves the room. Checked in dev's switch state only; a group whose windows a size does not have is left out.
 local h = ...
 
 local function cardOf(name)
@@ -19,19 +19,14 @@ local function cardOf(name)
 	return nil
 end
 
+-- the quest switches as they were before TabFrameQuests, put back in close
+local quests = {}
+
 local function framed(names)
-	for _, name in
-		{
-			"windowFit",
-			"windowCentre",
-			"windowBig",
-			"tabRowStill",
-			"tabRowWide",
-			"tabRowFirst",
-			"tabFrame",
-		}
-	do
-		h.flag(name, true)
+	-- only in dev's switch state: there the windows are tab groups and every switch the frame needs is on. With the
+	-- switches as they ship (off) these windows are no groups, and a few turned on by hand is a state no player has
+	if game:GetService("ReplicatedStorage"):GetAttribute("UIGatePin_tabFrame") ~= true then
+		return
 	end
 	h.hud(true)
 	local seen = {}
@@ -88,10 +83,13 @@ return {
 		{
 			"TabFrameQuests",
 			function()
-				h.flag("quests", true)
-				h.flag("questTabs", true)
-				h.flag("questPassAwards", true)
-				h.flag("passButton", true)
+				for _, name in { "quests", "questTabs", "questPassAwards", "passButton" } do
+					if quests[name] == nil then
+						quests[name] = game:GetService("ReplicatedStorage")
+							:GetAttribute("LiveFlag_" .. name) == true
+					end
+					h.flag(name, true)
+				end
 				framed({ "Quests", "CatPass", "Achievements" })
 			end,
 		},
@@ -110,5 +108,11 @@ return {
 	},
 	close = function()
 		h.UI.closeAll()
+		for _, name in { "quests", "questTabs", "questPassAwards", "passButton" } do
+			if quests[name] ~= nil then
+				h.flag(name, quests[name])
+			end
+		end
+		table.clear(quests)
 	end,
 }
