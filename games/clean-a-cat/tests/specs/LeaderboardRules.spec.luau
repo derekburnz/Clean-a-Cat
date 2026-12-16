@@ -302,5 +302,12 @@ return function()
 			expect(screen.rows[1].mine).to.equal(true)
 			expect(screen.footScore).to.equal("12h 30m")
 		end)
+
+		-- issue 3343 (layerPivot is CFrame maths, which the test world does not have: checked on the Part models,
+		-- library/areas/model/tools/leaderboards_play_sheet.py)
+		it("finds no board for the Top Players layer on a row that is not there", function()
+			expect(LeaderboardRules.boardIn(nil, LeaderboardRules.PLAY_TAKES)).to.equal(nil)
+			expect(LeaderboardRules.PLAY_LAYER_ASSET).to.equal("CleanACat_Prop_LeaderboardsPlay")
+		end)
 	end)
 end
