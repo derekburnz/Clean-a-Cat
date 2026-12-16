@@ -38,7 +38,8 @@ return function()
 	-- Switch inviteTop (issue 3290): the invite is a round icon in the top bar's row.
 	describe("FriendViewRules top row invite", function()
 		it("is a switch that is off by default", function()
-			local LiveFlags = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LiveFlags"))
+			local LiveFlags =
+				require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LiveFlags"))
 			expect(LiveFlags.OFF_BY_DEFAULT[FriendViewRules.TOP_FLAG]).to.equal(true)
 			expect(table.find(LiveFlags.KEYS, FriendViewRules.TOP_FLAG) ~= nil).to.equal(true)
 		end)

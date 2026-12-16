@@ -458,8 +458,7 @@ local function redraw()
 		or (
 			if up
 				then nil
-				elseif polish
-				then FriendViewRules.shortText(friendsHere, inviting)
+				elseif polish then FriendViewRules.shortText(friendsHere, inviting)
 				elseif inviting then FriendViewRules.inviteText(friendsHere)
 				else FriendViewRules.chipText(friendsHere)
 		)

@@ -973,8 +973,8 @@ local PEOPLE_MARK = "Invite"
 local PEOPLE = table.freeze({
 	line = 1 / 15, -- the outline's width, of the box's side
 	-- each person: the head's centre and width, then the shoulders' left, top, width and height
-	{ 0.31, 0.29, 0.26, 0.08, 0.57, 0.46, 0.28 },
-	{ 0.79, 0.40, 0.19, 0.65, 0.63, 0.28, 0.22 },
+	first = { 0.31, 0.29, 0.26, 0.08, 0.57, 0.46, 0.28 },
+	second = { 0.79, 0.40, 0.19, 0.65, 0.63, 0.28, 0.22 },
 })
 local function drawPeople(parent: GuiObject, fade: number): GuiObject
 	local box = Instance.new("Frame")
@@ -999,7 +999,7 @@ local function drawPeople(parent: GuiObject, fade: number): GuiObject
 		table.insert(edges, edge)
 		shape.Parent = box
 	end
-	for index, at: { number } in { PEOPLE[1], PEOPLE[2] } do
+	for index, at: { number } in { PEOPLE.first, PEOPLE.second } do
 		outline(
 			`Head{index}`,
 			UDim2.fromScale(at[1] - at[3] / 2, at[2] - at[3] / 2),

@@ -95,7 +95,9 @@ return {
 			"InviteTopOff",
 			function()
 				all(false, 2)
-				if game:GetService("ReplicatedStorage"):GetAttribute("LiveFlag_inviteTop") == true then
+				if
+					game:GetService("ReplicatedStorage"):GetAttribute("LiveFlag_inviteTop") == true
+				then
 					return -- dev's switch state pins a switch dev has on: there is no "off" to look at
 				end
 				local button, chip = pieces()
