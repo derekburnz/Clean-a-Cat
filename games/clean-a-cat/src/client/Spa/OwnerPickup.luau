@@ -54,7 +54,9 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CarryRules = require(Shared:WaitForChild("CarryRules"))
 local CatalogueRules = require(Shared:WaitForChild("CatalogueRules"))
 local CounterRules = require(Shared:WaitForChild("CounterRules"))
+local HelperReturnRules = require(Shared:WaitForChild("HelperReturnRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+local Remotes = require(Shared:WaitForChild("Remotes"))
 local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
 local WaitAreaRules = require(Shared:WaitForChild("WaitAreaRules"))
 local WaitCarrierRules = require(Shared:WaitForChild("WaitCarrierRules"))
@@ -143,41 +145,22 @@ local function seatPlaces(): ({ Vector3 }, CFrame?)
 	end
 	local slot = SpaLayout.slotOf(player)
 	local plot = if slot then SpaLayout.plotModel(slot) else nil
-	local placed = if plot then plot:FindFirstChild(CatalogueRules.FOLDER) else nil
-	if placed == nil then
-		return none, nil
+	return HelperReturnRules.seatsIn(
+		if plot then plot:FindFirstChild(CatalogueRules.FOLDER) else nil
+	)
+end
+
+-- (switch helperHandOver, issue 3344) Tells the server which waiting place the customer of a helper took (0: they
+-- stopped waiting), so the helper walks the clean cat to them. The player's own customers are not reported.
+local function report(owner: Owner, spot: number)
+	local helper = owner.helper
+	if helper == nil or not LiveFlags.isOn(HelperReturnRules.FLAG) then
+		return
 	end
-	for _, build in placed:GetChildren() do
-		if
-			build:IsA("Model")
-			and string.sub(build.Name, 1, #WaitAreaRules.SEATS_MODEL)
-				== WaitAreaRules.SEATS_MODEL
-		then
-			local found: { { index: number, at: Vector3 } } = {}
-			for _, child in build:GetDescendants() do
-				local index = if child:IsA("Attachment")
-					then WaitAreaRules.seatIndex(child.Name)
-					else nil
-				if index then
-					table.insert(found, { index = index, at = (child :: Attachment).WorldPosition })
-				end
-			end
-			if #found > 0 then
-				table.sort(
-					found,
-					function(a: { index: number, at: Vector3 }, b: { index: number, at: Vector3 })
-						return a.index < b.index
-					end
-				)
-				local seats: { Vector3 } = {}
-				for _, seat in found do
-					table.insert(seats, seat.at)
-				end
-				return seats, (build :: Model):GetPivot()
-			end
-		end
+	local event = Remotes.folder():FindFirstChild(HelperReturnRules.REMOTE)
+	if event and event:IsA("RemoteEvent") then
+		(event :: RemoteEvent):FireServer(helper, spot)
 	end
-	return none, nil
 end
 
 local function folder(): Folder
@@ -335,6 +318,7 @@ local function leave(owner: Owner)
 	local at = table.find(waiting, owner)
 	if at then
 		table.remove(waiting, at)
+		report(owner, 0) -- (helperHandOver) nobody waits for that helper's cat now
 	end
 	local stop = owner.stop
 	if stop then
@@ -487,6 +471,7 @@ local function arrive(owner: Owner, start: CFrame, copy: Model)
 		end
 		local spot = WaitAreaRules.freeSpot(taken, most) or most
 		owner.spot = spot
+		report(owner, spot)
 		local goal = SpaLayout.spot(WaitAreaRules.spotName(spot, SpaLayout.inside()), player)
 		if seatFacing then
 			local floor = goal.Position.Y
