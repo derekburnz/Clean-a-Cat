@@ -14,6 +14,8 @@ The house rules for the game's screens, in one place. Use it with:
 - `roblox-ui-genre-studs` for the simulator look (outlines, colour meanings, HUD zones, motion numbers). Its numbers are starting values. Where it and the game's own theme differ, the game's `Theme.luau` and this file win.
 - `roblox-ui` when you need how one engine API works (StyleSheets, flex layouts, CanvasGroup, RichText). `roblox-input` for controls, the Input Action System and button prompts per device. On text filtering, `remote-security-checklist` wins over both.
 
+Derek's dated calls for this game come first: `library/vault/preferences/ui-and-look.md` and `library/vault/preferences/menus-and-windows.md` (plus `wash-loop.md` for anything on the wash screen). Read them before building and before signing off; where this file and a dated call differ, the call wins.
+
 These are the owner's default tastes from a first game. Setup confirms them, and the game's style guide may change them.
 
 ## 1. Boundaries
