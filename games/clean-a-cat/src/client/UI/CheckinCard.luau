@@ -552,7 +552,8 @@ local function drawBigTile(
 	if kind and canSeeChances then
 		-- every crate day keeps its chances badge, tucked inside the picture's top right corner
 		local share = math.max(0.24, math.min(OddsBadge.SHARE, 30 / side))
-		local chances = OddsBadge.attach(icon, side * share / OddsBadge.SHARE, "See the chances in the crate")
+		local chances =
+			OddsBadge.attach(icon, side * share / OddsBadge.SHARE, "See the chances in the crate")
 		local badge = chances:FindFirstChild("Badge")
 		local size = if badge and badge:IsA("GuiObject") then badge.Size.X.Offset else 30
 		chances.Position = UDim2.new(1, -math.floor(size / 2), 0, math.floor(size / 2))

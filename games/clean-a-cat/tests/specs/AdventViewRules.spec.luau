@@ -54,7 +54,9 @@ return function()
 			local doors = AdventRules.doors({ 12, 13 }, at, true, true)
 			expect(AdventViewRules.ready(doors, true)).to.equal(15)
 			expect(AdventViewRules.ready(doors, false)).to.equal(16) -- as before
-			expect(AdventViewRules.ready(doors, true)).to.equal(AdventRules.today({ 12, 13 }, at, true, true))
+			expect(AdventViewRules.ready(doors, true)).to.equal(
+				AdventRules.today({ 12, 13 }, at, true, true)
+			)
 			local after = AdventRules.doors({ 12, 13, 15 }, at, true, true)
 			expect(AdventViewRules.ready(after, true)).to.equal(16)
 			local done = AdventRules.doors({ 12, 13, 15, 16 }, at, true, true)
