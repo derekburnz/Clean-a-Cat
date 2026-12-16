@@ -322,6 +322,47 @@ local function onPlace(player: Player, rawId: unknown, rawSlot: unknown)
 	end
 end
 
+-- (switch equipBestBatch, issue 3384) Equip Best in one call: every move checked as onPlace checks it, all applied in
+-- order, one list sent back (a call per move spent the place limit, two a second, and the window redrew for each).
+local MAX_BEST_MOVES = 8
+local function onEquipBest(player: Player, rawMoves: unknown)
+	local save = DataService.get(player)
+	if
+		not LiveFlags.isOn(CrateRules.FLAG)
+		or not LiveFlags.isOn("equipBest")
+		or not LiveFlags.isOn("equipBestBatch")
+		or save == nil
+		or type(rawMoves) ~= "table"
+	then
+		return
+	end
+	local list = rawMoves :: { any }
+	if #list > MAX_BEST_MOVES then
+		return
+	end
+	local away = petsAway(save)
+	local changed = false
+	for _, raw in list do
+		if type(raw) ~= "table" then
+			continue
+		end
+		local id = Guard.int(raw.id, 1, MAX_PET_ID)
+		local text = Guard.text(raw.slot, 16)
+		if id == nil or text == nil or not string.match(text, SLOT_PATTERN) then
+			continue
+		end
+		if away[id] then
+			continue
+		end
+		if CrateRules.place(save, id, text, second(player), away) then
+			changed = true
+		end
+	end
+	if changed then
+		PetService.show(player)
+	end
+end
+
 local function onFuse(player: Player, rawA: unknown, rawB: unknown, rawC: unknown)
 	local save = DataService.get(player)
 	local a, b, c =
@@ -360,6 +401,7 @@ function PetService.Start()
 	end
 	NetService.on("RequestOpenCrate", { perSecond = 1, burst = 2 }, onOpen)
 	NetService.on("RequestPlacePet", { perSecond = 2, burst = 4 }, onPlace)
+	NetService.on("RequestEquipBest", { perSecond = 1, burst = 2 }, onEquipBest)
 	NetService.on("RequestFusePets", { perSecond = 1, burst = 2 }, onFuse)
 	DataService.onLoaded:Connect(function(player: Player)
 		PetService.show(player)
