@@ -57,7 +57,9 @@ return {
 		},
 	},
 	close = function()
-		for _, name in { "topRightClear", "windowCentre", "tapOutClose", "noDayDots", "goalCardPanel" } do
+		for _, name in
+			{ "topRightClear", "windowCentre", "tapOutClose", "noDayDots", "goalCardPanel" }
+		do
 			h.flag(name, false)
 		end
 		h.UI.setInvite(false)

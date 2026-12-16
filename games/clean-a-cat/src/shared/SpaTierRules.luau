@@ -21,6 +21,7 @@ local BuildLineRules = require(script.Parent:WaitForChild("BuildLineRules"))
 local SpaTierRules = {}
 
 SpaTierRules.FLAG = "spaTiers"
+SpaTierRules.FREE_FLAG = "spaTiersFree" -- (issue 3420) the tier ups cost nothing; every piece must still be built
 SpaTierRules.FIRST = 1
 
 export type Tier = {

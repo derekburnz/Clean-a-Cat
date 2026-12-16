@@ -1,0 +1,1 @@
+- `passGrid` (issue 3387): Shop Passes tab even rows. `games/clean-a-cat/src/shared/StoreTabRules.luau` (tidyRows), `src/client/UI/ShopWindow.luau`, `src/client/UI/ShopLook.luau`, scene `tools/cloudcheck/uigate-scenes/PassGrid.luau`.

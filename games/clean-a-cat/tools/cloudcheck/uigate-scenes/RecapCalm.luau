@@ -27,7 +27,9 @@ local function find(name)
 end
 
 local function switches()
-	for _, name in { "recapCard", "recapCalm", "recapBeforeAfter", "recapNextFit", "rewardPop", "toastCards" } do
+	for _, name in
+		{ "recapCard", "recapCalm", "recapBeforeAfter", "recapNextFit", "rewardPop", "toastCards" }
+	do
 		h.flag(name, true)
 	end
 	h.hud(true)

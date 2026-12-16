@@ -484,10 +484,26 @@ local function onLine(id: string, item: Item, isOn: IsOn): Item
 	return made
 end
 
+-- (switch spaTiersFree, issue 3420) a tier up as it is with no price: one frozen copy of each, made the first time.
+local freeTier: { [Item]: Item } = {}
+local function withoutPrice(item: Item): Item
+	local made = freeTier[item]
+	if made == nil then
+		local copy = table.clone(item)
+		copy.price = 0
+		made = table.freeze(copy) :: Item
+		freeTier[item] = made
+	end
+	return made
+end
+
 function BuildRules.item(id: string, isOn: IsOn?): Item?
 	local item = tuned(id, isOn)
 	if item and isOn and isOn(BuildLineRules.FLAG) then
-		return onLine(id, item, isOn)
+		item = onLine(id, item, isOn)
+	end
+	if item and isOn and isOn(SpaTierRules.FREE_FLAG) and SpaTierRules.up(id) then
+		return withoutPrice(item)
 	end
 	return item
 end

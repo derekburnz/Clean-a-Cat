@@ -46,8 +46,8 @@ local function packs(look: boolean)
 	h.flag("accessoryPacks", true)
 	h.flag("petAccessories", true)
 	h.UI.setStore({}, nil, true, 299, 25, nil, {
-		{ key = "StylishPack", price = 399, owned = true },
-		{ key = "RoyalPack", price = 599, owned = false },
+		{ key = "StylishPack", price = 199, owned = true },
+		{ key = "RoyalPack", price = 199, owned = false },
 		{ key = "AdventurePack", price = 399, owned = false },
 		{ key = "DreamyPack", price = 599, owned = false },
 	})

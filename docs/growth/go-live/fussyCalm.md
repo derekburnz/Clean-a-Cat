@@ -1,0 +1,1 @@
+- `fussyCalm` (issue 3337): needs `fussyCat`. Needs a dev look at one fussy cat: three soft squirms, the heart still but for a small pulse with each, and after about 4.5 s the heart fades and the cat sits calm without a tap; a tap on the cat still calms it at once with the wiggle. May go live with `fussyCat`, or before it (it changes nothing while `fussyCat` is off).

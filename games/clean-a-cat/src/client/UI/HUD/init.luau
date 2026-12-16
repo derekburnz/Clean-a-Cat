@@ -454,11 +454,15 @@ local function redraw()
 	BellPill.fit(s.coinIcon, scale) -- (christmasEvent) the bells inside the pill
 	-- the friend chip under the coins: friends in the server and their bonus, nothing with none
 	-- (awayCoins) for its ten seconds the join's "+N while away" is what the tag says; the friends come back after
-	local inviting = invite.on and awayLine == nil
+	-- (inviteTop, issue 3290) while the invite stands in the top bar's round row the chip is not a second way in: it
+	-- shows neither the invite nor the friends (required here: this module is near Luau's limit of top-level locals)
+	local up = invite.on and require(script:WaitForChild("InviteTop")).stands()
+	local inviting = invite.on and awayLine == nil and not up
 	local friendText = awayLine
 		or (
-			if polish
-				then FriendViewRules.shortText(friendsHere, inviting)
+			if up
+				then nil
+				elseif polish then FriendViewRules.shortText(friendsHere, inviting)
 				elseif inviting then FriendViewRules.inviteText(friendsHere)
 				else FriendViewRules.chipText(friendsHere)
 		)
@@ -972,6 +976,7 @@ function HUD.build(rootFrame: Frame)
 	if camera then
 		camera:GetPropertyChangedSignal("ViewportSize"):Connect(redraw)
 	end
+	require(script:WaitForChild("InviteTop")).onChanged(redraw) -- (inviteTop) the chip follows the row button
 	redraw()
 end
 
@@ -1089,7 +1094,14 @@ end
 function HUD.setMeter(fraction: number?, step: string?)
 	local reword = StepWords.changed(meterStep, step)
 	meterFraction, meterStep = fraction, step
-	if reword and (LiveFlags.isOn(StepWords.FLAG) or LiveFlags.isOn(KidWordsRules.FLAG)) then
+	if
+		reword
+		and (
+			LiveFlags.isOn(StepWords.FLAG)
+			or LiveFlags.isOn(KidWordsRules.FLAG)
+			or LiveFlags.isOn("dryHold") -- (issue 3327) the dry's words come and go with its bar
+		)
+	then
 		redraw() -- (stepWords) the line's words follow the bar's step; it also sets the bar
 	elseif on() then
 		WashMeter.set(fraction, step)

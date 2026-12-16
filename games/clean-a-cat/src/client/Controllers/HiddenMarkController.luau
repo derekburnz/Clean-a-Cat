@@ -8,6 +8,10 @@
 -- head. The plate stands PROUD studs off the fur, so the decal never shares a plane with the coat (no flicker), and it
 -- is sized and slid to stay inside the face it lies on (no corner hanging in the air). Until a decal has its id, or
 -- when no fur is found under the spot, the mark is the HUD icon on a billboard as before.
+-- (switch markPop, issue 3390; Derek, 2026-12-16: "random text showing up behind the tub that I can see slip in") The
+-- words were on that billboard, in the world on the cat and not on top, so the tub and the foam hid most of them.
+-- With the switch the billboard keeps no words (and is not made at all when the decal lies on the coat); the words
+-- pop once on the screen over the cat (Effects/WashPops.cheer), after the step's own done word.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
@@ -154,7 +158,8 @@ local function draw(mark: string)
 		return
 	end
 	local laid = false
-	local id = DECALS[mark]
+	-- (issue 3437) the mark's name is HeartFilled (HiddenMarkRules.MARKS); the decal table is keyed by its words (Heart), so the heart never found its decal
+	local id = DECALS[HiddenMarkRules.words(mark)]
 	if id ~= nil and id ~= "" then
 		-- measured with the cat as built, as BowFit puts on a bow: a part added to a posed joint keeps that pose
 		local BowFit = require(script.Parent.Parent:WaitForChild("Spa"):WaitForChild("BowFit"))
@@ -162,6 +167,29 @@ local function draw(mark: string)
 			local ok, result = pcall(lay, model, spot, id)
 			laid = ok and result == true
 		end)
+	end
+	local pop = LiveFlags.isOn(HiddenMarkRules.SAY_FLAG)
+	if pop then
+		local cat: Model = model
+		-- (markPop) the words on the screen, over the cat, once the step's done word has gone
+		task.delay(HiddenMarkRules.SAY_DELAY, function()
+			local now = Players.LocalPlayer:GetAttribute(HiddenMarkRules.ATTRIBUTE)
+			if not HiddenMarkRules.popDue(true, mark, now) or not cat:IsDescendantOf(workspace) then
+				return
+			end
+			local WashPops = require(
+				script.Parent.Parent:WaitForChild("Effects"):WaitForChild("WashPops")
+			) :: any
+			local box, size = cat:GetBoundingBox()
+			WashPops.cheer(
+				HiddenMarkRules.SAY,
+				box.Position + Vector3.new(0, size.Y * 0.5, 0),
+				"done"
+			)
+		end)
+		if laid then
+			return -- the mark is on the coat and the words are on the screen: nothing hangs in the world
+		end
 	end
 	local Icons =
 		require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("HUD"):WaitForChild("Icons"))
@@ -188,6 +216,12 @@ local function draw(mark: string)
 	else
 		Icons.draw(mark, iconBox)
 	end
+	if not HiddenMarkRules.worldWords(pop) then
+		gui.Parent = model -- goes with the cat when it leaves the tub
+		shown = gui
+		TweenService:Create(scale, POP, { Scale = 1 }):Play()
+		return
+	end
 	local say = Instance.new("TextLabel")
 	say.Name = "Say"
 	say.BackgroundTransparency = 1
@@ -201,7 +235,7 @@ local function draw(mark: string)
 	ink.Color = Color3.fromHex("45226B")
 	ink.Thickness = 2
 	ink.Parent = say
-	say.Text = "Hidden mark!"
+	say.Text = HiddenMarkRules.SAY
 	say.Parent = gui
 	gui.Parent = model -- goes with the cat when it leaves the tub
 	shown = gui

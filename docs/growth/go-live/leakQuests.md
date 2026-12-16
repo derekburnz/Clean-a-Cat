@@ -1,0 +1,1 @@
+- `leakQuests` (issue 3433): no new needs. Quests window stops adding a list layout per redraw (menus got laggier over a long session). Client only, no remote or save field. Live once Derek has opened Quests many times on dev with no slowdown.

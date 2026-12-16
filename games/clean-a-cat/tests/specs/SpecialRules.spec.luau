@@ -16,6 +16,25 @@ end
 
 return function()
 	describe("SpecialRules", function()
+		it(
+			"cuts the arrival cards and marks only the first visitor's star with starOnly on",
+			function()
+				local function on(key: string): boolean
+					return key == SpecialRules.STAR_FLAG
+				end
+				local function off(_key: string): boolean
+					return false
+				end
+				expect(SpecialRules.announces(off)).to.equal(true)
+				expect(SpecialRules.announces(on)).to.equal(false)
+				expect(SpecialRules.firstMark(on, true)).to.equal(true)
+				expect(SpecialRules.firstMark(on, false)).to.equal(false)
+				expect(SpecialRules.firstMark(on, nil)).to.equal(false)
+				expect(SpecialRules.firstMark(on, "true")).to.equal(false)
+				expect(SpecialRules.firstMark(off, true)).to.equal(false)
+			end
+		)
+
 		it("brings the first visitor at 4:00 of play, never right at a join", function()
 			expect(SpecialRules.dueAt(10, 0, false, always(0))).to.equal(240)
 			expect(SpecialRules.dueAt(500, 480, false, always(0))).to.equal(510)

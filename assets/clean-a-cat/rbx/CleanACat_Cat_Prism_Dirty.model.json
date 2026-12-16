@@ -2489,8 +2489,8 @@
           "CFrame": {
            "CFrame": {
             "position": [
-             0.3795,
-             1.0542,
+             0.4704,
+             0.9608,
              -0.4614
             ],
             "orientation": [
@@ -2513,14 +2513,14 @@
            }
           },
           "Size": [
-           0.341,
-           0.5484,
+           0.1592,
+           0.3616,
            0.7828
           ],
           "Color": [
-           0.5451,
-           0.4902,
-           0.4039
+           0.5294,
+           0.4824,
+           0.4157
           ],
           "Material": "SmoothPlastic",
           "Anchored": true,
@@ -2565,8 +2565,8 @@
         "WorldPivotData": {
          "OptionalCFrame": {
           "position": [
-           0.3795,
-           1.0417,
+           0.4704,
+           0.9483,
            -0.4614
           ],
           "orientation": [
@@ -2868,9 +2868,9 @@
           "CFrame": {
            "CFrame": {
             "position": [
-             -0.4243,
-             1.2946,
-             -0.5217
+             -0.4697,
+             1.3083,
+             -0.4773
             ],
             "orientation": [
              [
@@ -2892,14 +2892,14 @@
            }
           },
           "Size": [
-           0.2556,
-           0.7592,
-           0.6622
+           0.1647,
+           0.4133,
+           0.5733
           ],
           "Color": [
-           0.5451,
-           0.4902,
-           0.4039
+           0.5294,
+           0.4824,
+           0.4157
           ],
           "Material": "SmoothPlastic",
           "Anchored": true,
@@ -2911,9 +2911,9 @@
           "PivotOffset": {
            "CFrame": {
             "position": [
-             -0.0008,
-             -0.0951,
-             -0.0008
+             0.0,
+             -0.14,
+             0.0
             ],
             "orientation": [
              [
@@ -2946,9 +2946,9 @@
           "CFrame": {
            "CFrame": {
             "position": [
-             -0.4705,
-             0.8675,
-             -0.7892
+             -0.4697,
+             0.9816,
+             -0.5217
             ],
             "orientation": [
              [
@@ -2970,14 +2970,14 @@
            }
           },
           "Size": [
-           0.1663,
-           0.1749,
-           0.1305
+           0.1679,
+           0.32,
+           0.1289
           ],
           "Color": [
-           0.5451,
-           0.4902,
-           0.4039
+           0.5294,
+           0.4824,
+           0.4157
           ],
           "Material": "SmoothPlastic",
           "Anchored": true,
@@ -2993,9 +2993,9 @@
         "WorldPivotData": {
          "OptionalCFrame": {
           "position": [
-           -0.4251,
-           1.1995,
-           -0.5225
+           -0.4697,
+           1.1683,
+           -0.4773
           ],
           "orientation": [
            [
@@ -3247,9 +3247,9 @@
           "CFrame": {
            "CFrame": {
             "position": [
-             -0.0892,
-             1.559,
-             -0.7769
+             -0.1801,
+             1.5596,
+             -0.8658
             ],
             "orientation": [
              [
@@ -3271,14 +3271,14 @@
            }
           },
           "Size": [
-           0.4945,
-           0.3547,
-           0.4616
+           0.3127,
+           0.1692,
+           0.2838
           ],
           "Color": [
-           0.6392,
-           0.5843,
-           0.502
+           0.4196,
+           0.3843,
+           0.3216
           ],
           "Material": "SmoothPlastic",
           "Anchored": true,
@@ -3290,8 +3290,8 @@
           "PivotOffset": {
            "CFrame": {
             "position": [
-             0.0909,
-             -0.1386,
+             0.181,
+             -0.0459,
              -0.0008
             ],
             "orientation": [
@@ -3325,9 +3325,9 @@
           "CFrame": {
            "CFrame": {
             "position": [
-             0.0017,
-             1.3083,
-             -0.9111
+             -0.2718,
+             1.4483,
+             -0.8935
             ],
             "orientation": [
              [
@@ -3349,14 +3349,14 @@
            }
           },
           "Size": [
-           0.1309,
-           0.2267,
-           0.1965
+           0.1325,
+           0.1333,
+           0.1614
           ],
           "Color": [
-           0.6392,
-           0.5843,
-           0.502
+           0.4196,
+           0.3843,
+           0.3216
           ],
           "Material": "SmoothPlastic",
           "Anchored": true,
@@ -3375,7 +3375,7 @@
            "CFrame": {
             "position": [
              0.1381,
-             1.5604,
+             1.5596,
              -0.9111
             ],
             "orientation": [
@@ -3399,13 +3399,13 @@
           },
           "Size": [
            0.4036,
-           0.1708,
+           0.1724,
            0.1965
           ],
           "Color": [
-           0.6392,
-           0.5843,
-           0.502
+           0.4196,
+           0.3843,
+           0.3216
           ],
           "Material": "SmoothPlastic",
           "Anchored": true,
@@ -3421,9 +3421,9 @@
         "WorldPivotData": {
          "OptionalCFrame": {
           "position": [
-           0.0017,
-           1.4204,
-           -0.7777
+           0.0009,
+           1.5137,
+           -0.8666
           ],
           "orientation": [
            [
@@ -3675,9 +3675,9 @@
           "CFrame": {
            "CFrame": {
             "position": [
-             0.0009,
-             1.4673,
-             -0.3135
+             0.0017,
+             1.5606,
+             -0.2857
             ],
             "orientation": [
              [
@@ -3699,14 +3699,14 @@
            }
           },
           "Size": [
-           0.678,
-           0.358,
-           0.6797
+           0.3127,
+           0.1713,
+           0.604
           ],
           "Color": [
-           0.5451,
-           0.4902,
-           0.4039
+           0.5294,
+           0.4824,
+           0.4157
           ],
           "Material": "SmoothPlastic",
           "Anchored": true,
@@ -3719,8 +3719,8 @@
            "CFrame": {
             "position": [
              0.0,
-             -0.14,
-             0.0336
+             -0.0933,
+             0.005
             ],
             "orientation": [
              [
@@ -3754,8 +3754,8 @@
            "CFrame": {
             "position": [
              0.0017,
-             1.1683,
-             -0.1013
+             1.4016,
+             -0.1021
             ],
             "orientation": [
              [
@@ -3778,13 +3778,13 @@
           },
           "Size": [
            0.1309,
-           0.32,
-           0.2585
+           0.2267,
+           0.2569
           ],
           "Color": [
-           0.5451,
-           0.4902,
-           0.4039
+           0.5294,
+           0.4824,
+           0.4157
           ],
           "Material": "SmoothPlastic",
           "Anchored": true,
@@ -3800,9 +3800,9 @@
         "WorldPivotData": {
          "OptionalCFrame": {
           "position": [
-           0.0009,
-           1.3273,
-           -0.2799
+           0.0017,
+           1.4673,
+           -0.2807
           ],
           "orientation": [
            [
@@ -4005,9 +4005,9 @@
           "CFrame": {
            "CFrame": {
             "position": [
-             -0.2911,
-             0.9521,
-             -0.1469
+             -0.3365,
+             0.9055,
+             -0.1461
             ],
             "orientation": [
              [
@@ -4029,20 +4029,20 @@
            }
           },
           "Size": [
-           0.5346,
-           0.379,
-           0.1706
+           0.4437,
+           0.2857,
+           0.169
           ],
           "Color": [
-           0.5451,
-           0.4902,
-           0.4039
+           0.5294,
+           0.4824,
+           0.4157
           ],
           "Material": "SmoothPlastic",
           "Anchored": true,
           "CanCollide": false,
           "CanTouch": false,
-          "CastShadow": true,
+          "CastShadow": false,
           "TopSurface": "Smooth",
           "BottomSurface": "Smooth",
           "PivotOffset": {
@@ -4081,9 +4081,9 @@
         "WorldPivotData": {
          "OptionalCFrame": {
           "position": [
-           -0.2911,
-           0.9521,
-           -0.1469
+           -0.3365,
+           0.9055,
+           -0.1461
           ],
           "orientation": [
            [
@@ -4288,7 +4288,7 @@
             "position": [
              0.4302,
              1.5161,
-             -0.7633
+             -0.8522
             ],
             "orientation": [
              [
@@ -4312,12 +4312,12 @@
           "Size": [
            0.2606,
            0.2689,
-           0.4344
+           0.2566
           ],
           "Color": [
-           0.6392,
-           0.5843,
-           0.502
+           0.4196,
+           0.3843,
+           0.3216
           ],
           "Material": "SmoothPlastic",
           "Anchored": true,
@@ -4330,8 +4330,8 @@
            "CFrame": {
             "position": [
              0.0008,
-             -0.0467,
-             0.0
+             -0.0933,
+             0.0008
             ],
             "orientation": [
              [
@@ -4364,9 +4364,9 @@
           "CFrame": {
            "CFrame": {
             "position": [
-             0.4854,
-             1.355,
-             -0.6995
+             0.4764,
+             1.3083,
+             -0.7876
             ],
             "orientation": [
              [
@@ -4388,14 +4388,14 @@
            }
           },
           "Size": [
-           0.1893,
-           0.1333,
-           0.1289
+           0.1713,
+           0.2267,
+           0.1305
           ],
           "Color": [
-           0.6392,
-           0.5843,
-           0.502
+           0.4196,
+           0.3843,
+           0.3216
           ],
           "Material": "SmoothPlastic",
           "Anchored": true,
@@ -4412,8 +4412,8 @@
          "OptionalCFrame": {
           "position": [
            0.431,
-           1.4694,
-           -0.7633
+           1.4227,
+           -0.8514
           ],
           "orientation": [
            [
@@ -6513,9 +6513,9 @@
            0.1635
           ],
           "Color": [
-           0.2706,
-           0.1922,
-           0.1216
+           0.3529,
+           0.2745,
+           0.1961
           ],
           "Material": "SmoothPlastic",
           "Anchored": true,
@@ -6745,9 +6745,9 @@
            0.22
           ],
           "Color": [
-           0.5451,
-           0.4902,
-           0.4039
+           0.5294,
+           0.4824,
+           0.4157
           ],
           "Material": "SmoothPlastic",
           "Anchored": true,
@@ -7551,9 +7551,9 @@
            0.3968
           ],
           "Color": [
-           0.4196,
-           0.3137,
-           0.2157
+           0.451,
+           0.3529,
+           0.2627
           ],
           "Material": "SmoothPlastic",
           "Anchored": true,
@@ -7629,9 +7629,9 @@
            0.106
           ],
           "Color": [
-           0.2706,
-           0.1922,
-           0.1216
+           0.3529,
+           0.2745,
+           0.1961
           ],
           "Material": "SmoothPlastic",
           "Anchored": true,
@@ -8143,9 +8143,9 @@
            0.401
           ],
           "Color": [
-           0.3294,
-           0.2902,
-           0.2353
+           0.4196,
+           0.3843,
+           0.3216
           ],
           "Material": "SmoothPlastic",
           "Anchored": true,
@@ -8637,9 +8637,9 @@
            0.3952
           ],
           "Color": [
-           0.5451,
-           0.4902,
-           0.4039
+           0.5294,
+           0.4824,
+           0.4157
           ],
           "Material": "SmoothPlastic",
           "Anchored": true,
@@ -8715,9 +8715,9 @@
            0.106
           ],
           "Color": [
-           0.6392,
-           0.5843,
-           0.502
+           0.4196,
+           0.3843,
+           0.3216
           ],
           "Material": "SmoothPlastic",
           "Anchored": true,
@@ -9180,9 +9180,9 @@
            0.3994
           ],
           "Color": [
-           0.6392,
-           0.5843,
-           0.502
+           0.4196,
+           0.3843,
+           0.3216
           ],
           "Material": "SmoothPlastic",
           "Anchored": true,
@@ -9464,8 +9464,8 @@
          "CFrame": {
           "position": [
            0.0017,
-           0.6938,
-           -0.3365
+           0.535,
+           -0.334
           ],
           "orientation": [
            [
@@ -9487,20 +9487,20 @@
          }
         },
         "Size": [
-         0.6467,
-         0.7176,
-         0.1723
+         0.3,
+         0.4,
+         0.1673
         ],
         "Color": [
-         0.5451,
-         0.4902,
-         0.4039
+         0.5294,
+         0.4824,
+         0.4157
         ],
         "Material": "SmoothPlastic",
         "Anchored": true,
         "CanCollide": false,
         "CanTouch": false,
-        "CastShadow": true,
+        "CastShadow": false,
         "TopSurface": "Smooth",
         "BottomSurface": "Smooth",
         "PivotOffset": {
@@ -9508,7 +9508,7 @@
           "position": [
            0.0,
            0.0,
-           -0.03
+           -0.0325
           ],
           "orientation": [
            [
@@ -9541,8 +9541,8 @@
         "CFrame": {
          "CFrame": {
           "position": [
-           0.045,
-           0.6183,
+           0.0017,
+           0.5216,
            -0.3725
           ],
           "orientation": [
@@ -9565,14 +9565,14 @@
          }
         },
         "Size": [
-         0.1893,
+         0.1027,
          0.2093,
          0.2203
         ],
         "Color": [
-         0.6392,
-         0.5843,
-         0.502
+         0.4196,
+         0.3843,
+         0.3216
         ],
         "Material": "SmoothPlastic",
         "Anchored": true,
@@ -9589,7 +9589,7 @@
        "OptionalCFrame": {
         "position": [
          0.0017,
-         0.6938,
+         0.535,
          -0.3665
         ],
         "orientation": [
@@ -9793,9 +9793,9 @@
         "CFrame": {
          "CFrame": {
           "position": [
-           -0.1948,
+           -0.2382,
            0.8798,
-           0.0751
+           0.1183
           ],
           "orientation": [
            [
@@ -9817,28 +9817,28 @@
          }
         },
         "Size": [
-         0.5197,
+         0.4331,
          0.3697,
-         0.7309
+         0.4718
         ],
         "Color": [
-         0.5451,
-         0.4902,
-         0.4039
+         0.5294,
+         0.4824,
+         0.4157
         ],
         "Material": "SmoothPlastic",
         "Anchored": true,
         "CanCollide": false,
         "CanTouch": false,
-        "CastShadow": true,
+        "CastShadow": false,
         "TopSurface": "Smooth",
         "BottomSurface": "Smooth",
         "PivotOffset": {
          "CFrame": {
           "position": [
            -0.0008,
-           -0.0967,
-           0.0
+           -0.145,
+           -0.0008
           ],
           "orientation": [
            [
@@ -9872,8 +9872,8 @@
          "CFrame": {
           "position": [
            -0.369,
-           0.6183,
-           0.0319
+           0.57,
+           -0.0552
           ],
           "orientation": [
            [
@@ -9896,13 +9896,13 @@
         },
         "Size": [
          0.1747,
-         0.2333,
-         0.1264
+         0.33,
+         0.128
         ],
         "Color": [
-         0.5451,
-         0.4902,
-         0.4039
+         0.5294,
+         0.4824,
+         0.4157
         ],
         "Material": "SmoothPlastic",
         "Anchored": true,
@@ -9918,9 +9918,9 @@
       "WorldPivotData": {
        "OptionalCFrame": {
         "position": [
-         -0.1956,
-         0.7832,
-         0.0751
+         -0.239,
+         0.7348,
+         0.1175
         ],
         "orientation": [
          [
@@ -10123,8 +10123,8 @@
         "CFrame": {
          "CFrame": {
           "position": [
-           0.1284,
-           0.7392,
+           0.1317,
+           0.7876,
            0.5312
           ],
           "orientation": [
@@ -10147,27 +10147,27 @@
          }
         },
         "Size": [
-         0.7268,
-         0.4752,
+         0.3867,
+         0.3785,
          0.2612
         ],
         "Color": [
-         0.6392,
-         0.5843,
-         0.502
+         0.4196,
+         0.3843,
+         0.3216
         ],
         "Material": "SmoothPlastic",
         "Anchored": true,
         "CanCollide": false,
         "CanTouch": false,
-        "CastShadow": true,
+        "CastShadow": false,
         "TopSurface": "Smooth",
         "BottomSurface": "Smooth",
         "PivotOffset": {
          "CFrame": {
           "position": [
-           -0.0175,
-           -0.0814,
+           0.0,
+           -0.0967,
            0.0325
           ],
           "orientation": [
@@ -10201,8 +10201,8 @@
         "CFrame": {
          "CFrame": {
           "position": [
-           0.175,
-           0.4508,
+           0.0884,
+           0.5216,
            0.5752
           ],
           "orientation": [
@@ -10226,13 +10226,13 @@
         },
         "Size": [
          0.1267,
-         0.1816,
+         0.2333,
          0.1765
         ],
         "Color": [
-         0.6392,
-         0.5843,
-         0.502
+         0.4196,
+         0.3843,
+         0.3216
         ],
         "Material": "SmoothPlastic",
         "Anchored": true,
@@ -10251,7 +10251,7 @@
          "CFrame": {
           "position": [
            0.1317,
-           0.715,
+           0.7633,
            0.5697
           ],
           "orientation": [
@@ -10275,13 +10275,13 @@
         },
         "Size": [
          0.1893,
-         0.2093,
+         0.1127,
          0.3142
         ],
         "Color": [
-         0.5451,
-         0.4902,
-         0.4039
+         0.5294,
+         0.4824,
+         0.4157
         ],
         "Material": "SmoothPlastic",
         "Anchored": true,
@@ -10297,8 +10297,8 @@
       "WorldPivotData": {
        "OptionalCFrame": {
         "position": [
-         0.1109,
-         0.6578,
+         0.1317,
+         0.6909,
          0.5637
         ],
         "orientation": [
@@ -10503,8 +10503,8 @@
          "CFrame": {
           "position": [
            0.372,
-           0.7073,
-           0.0083
+           0.57,
+           0.0751
           ],
           "orientation": [
            [
@@ -10526,14 +10526,14 @@
          }
         },
         "Size": [
-         0.1797,
-         0.5989,
-         0.8703
+         0.1739,
+         0.33,
+         0.5582
         ],
         "Color": [
-         0.5451,
-         0.4902,
-         0.4039
+         0.5294,
+         0.4824,
+         0.4157
         ],
         "Material": "SmoothPlastic",
         "Anchored": true,
@@ -10546,8 +10546,8 @@
          "CFrame": {
           "position": [
            0.0,
-           -0.0438,
-           -0.0017
+           -0.0321,
+           -0.0008
           ],
           "orientation": [
            [
@@ -10581,8 +10581,8 @@
          "CFrame": {
           "position": [
            0.372,
-           0.3974,
-           -0.3371
+           0.3928,
+           -0.1416
           ],
           "orientation": [
            [
@@ -10604,14 +10604,14 @@
          }
         },
         "Size": [
-         0.1863,
+         0.1771,
          0.1043,
-         0.186
+         0.128
         ],
         "Color": [
-         0.5451,
-         0.4902,
-         0.4039
+         0.5294,
+         0.4824,
+         0.4157
         ],
         "Material": "SmoothPlastic",
         "Anchored": true,
@@ -10628,8 +10628,8 @@
        "OptionalCFrame": {
         "position": [
          0.372,
-         0.6636,
-         0.0067
+         0.5378,
+         0.0743
         ],
         "orientation": [
          [
@@ -10832,9 +10832,9 @@
         "CFrame": {
          "CFrame": {
           "position": [
-           -0.1875,
+           -0.2308,
            0.4508,
-           0.2637
+           0.291
           ],
           "orientation": [
            [
@@ -10856,20 +10856,20 @@
          }
         },
         "Size": [
-         0.505,
+         0.4184,
          0.1816,
-         0.7626
+         0.4718
         ],
         "Color": [
-         0.5451,
-         0.4902,
-         0.4039
+         0.5294,
+         0.4824,
+         0.4157
         ],
         "Material": "SmoothPlastic",
         "Anchored": true,
         "CanCollide": false,
         "CanTouch": false,
-        "CastShadow": true,
+        "CastShadow": false,
         "TopSurface": "Smooth",
         "BottomSurface": "Smooth",
         "PivotOffset": {
@@ -10908,9 +10908,9 @@
       "WorldPivotData": {
        "OptionalCFrame": {
         "position": [
-         -0.1875,
+         -0.2308,
          0.4421,
-         0.2637
+         0.291
         ],
         "orientation": [
          [
@@ -11065,8 +11065,8 @@
          "CFrame": {
           "position": [
            0.175,
-           0.9432,
-           0.1623
+           0.9169,
+           0.1183
           ],
           "orientation": [
            [
@@ -11089,26 +11089,26 @@
         },
         "Size": [
          0.3,
-         0.303,
-         0.5598
+         0.2505,
+         0.2991
         ],
         "Color": [
-         0.6392,
-         0.5843,
-         0.502
+         0.4196,
+         0.3843,
+         0.3216
         ],
         "Material": "SmoothPlastic",
         "Anchored": true,
         "CanCollide": false,
         "CanTouch": false,
-        "CastShadow": true,
+        "CastShadow": false,
         "TopSurface": "Smooth",
         "BottomSurface": "Smooth",
         "PivotOffset": {
          "CFrame": {
           "position": [
            0.0,
-           -0.0212,
+           0.0,
            0.0
           ],
           "orientation": [
@@ -11141,8 +11141,8 @@
        "OptionalCFrame": {
         "position": [
          0.175,
-         0.9219,
-         0.1623
+         0.9169,
+         0.1183
         ],
         "orientation": [
          [
@@ -11296,9 +11296,9 @@
         "CFrame": {
          "CFrame": {
           "position": [
-           -0.3629,
-           0.5342,
-           -0.2434
+           -0.3621,
+           0.57,
+           -0.184
           ],
           "orientation": [
            [
@@ -11320,14 +11320,14 @@
          }
         },
         "Size": [
-         0.1626,
-         0.4016,
-         0.3316
+         0.1642,
+         0.3332,
+         0.2127
         ],
         "Color": [
-         0.5451,
-         0.4902,
-         0.4039
+         0.5294,
+         0.4824,
+         0.4157
         ],
         "Material": "SmoothPlastic",
         "Anchored": true,
@@ -11339,9 +11339,9 @@
         "PivotOffset": {
          "CFrame": {
           "position": [
-           -0.0325,
            0.0,
-           0.0
+           -0.0342,
+           0.0008
           ],
           "orientation": [
            [
@@ -11374,9 +11374,9 @@
         "CFrame": {
          "CFrame": {
           "position": [
-           -0.4014,
-           0.5216,
-           -0.2272
+           -0.3621,
+           0.39,
+           -0.14
           ],
           "orientation": [
            [
@@ -11398,14 +11398,14 @@
          }
         },
         "Size": [
-         0.2156,
-         0.2093,
-         0.1024
+         0.1674,
+         0.11,
+         0.128
         ],
         "Color": [
-         0.6392,
-         0.5843,
-         0.502
+         0.5294,
+         0.4824,
+         0.4157
         ],
         "Material": "SmoothPlastic",
         "Anchored": true,
@@ -11421,9 +11421,9 @@
       "WorldPivotData": {
        "OptionalCFrame": {
         "position": [
-         -0.3954,
-         0.5342,
-         -0.2434
+         -0.3621,
+         0.5358,
+         -0.1832
         ],
         "orientation": [
          [
@@ -11626,9 +11626,9 @@
         "CFrame": {
          "CFrame": {
           "position": [
-           0.2357,
-           0.4025,
-           0.291
+           0.2349,
+           0.3909,
+           0.3774
           ],
           "orientation": [
            [
@@ -11650,14 +11650,14 @@
          }
         },
         "Size": [
-         0.4213,
-         0.085,
-         0.4718
+         0.4229,
+         0.1081,
+         0.2991
         ],
         "Color": [
-         0.5451,
-         0.4902,
-         0.4039
+         0.5294,
+         0.4824,
+         0.4157
         ],
         "Material": "SmoothPlastic",
         "Anchored": true,
@@ -11670,7 +11670,7 @@
          "CFrame": {
           "position": [
            0.0,
-           -0.0116,
+           0.0,
            0.0
           ],
           "orientation": [
@@ -11702,9 +11702,9 @@
       "WorldPivotData": {
        "OptionalCFrame": {
         "position": [
-         0.2357,
+         0.2349,
          0.3909,
-         0.291
+         0.3774
         ],
         "orientation": [
          [

@@ -6,12 +6,17 @@
 --   middle  (boardNext) a calendar picture, "New on Sat" and a small peek picture; no countdown.
 --   bottom  "Thank you for your ideas!": each shipped idea is one picture and its short name. Hidden with none.
 -- Pictures are our own icon names; one the device does not know is skipped.
+-- (issue 3315, switch boardRead) While that switch is on the updates are drawn by UI/BoardReadView in place of the
+-- tiles: on the board three big text rows with dates and a foot line, in the window (`list` given) a card an update
+-- with its longer words; the next line and the ideas stay as they are in the window.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local BoardReadViewRules = require(Shared:WaitForChild("BoardReadViewRules"))
 local BoardRules = require(Shared:WaitForChild("BoardRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 
+local BoardReadView = require(script.Parent:WaitForChild("BoardReadView"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
 
@@ -111,19 +116,29 @@ local function tile(
 end
 
 -- Draws `board` into `parent` (any size): `news` and `ideas` are how many to show at most, `pic` a tile's picture
--- size, `now` Unix seconds.
+-- size, `now` Unix seconds. `list` (the window only): the design px its rows have across and whether the screen
+-- is short.
 function BoardView.draw(
 	parent: GuiObject,
 	board: BoardRules.Board,
 	news: number,
 	ideas: number,
 	pic: number,
-	now: number
+	now: number,
+	list: { width: number, short: boolean }?
 )
 	for _, child in parent:GetChildren() do
 		if child:IsA("GuiObject") or child:IsA("UIListLayout") then
 			child:Destroy()
 		end
+	end
+	local read = LiveFlags.isOn(BoardReadViewRules.FLAG)
+	local nextLine = if LiveFlags.isOn(BoardRules.NEXT_FLAG)
+		then BoardRules.nextLine(board.next, now)
+		else nil
+	if read and list == nil then
+		BoardReadView.face(parent, BoardReadViewRules.face(board, now, known, nextLine))
+		return
 	end
 	local column = Instance.new("UIListLayout")
 	column.SortOrder = Enum.SortOrder.LayoutOrder
@@ -131,12 +146,25 @@ function BoardView.draw(
 	column.Padding = UDim.new(0, math.floor(pic * 0.12))
 	column.Parent = parent
 	local title = math.max(18, math.floor(pic * 0.3))
+	local after = 20 -- the LayoutOrder after the news
+	if read and list then
+		-- the window's band already says "What's new"
+		after = BoardReadView.list(
+			parent,
+			BoardReadViewRules.window(board, now, known),
+			list.width,
+			1,
+			list.short
+		)
+	end
 	local shownNews = BoardRules.shown(board.news, news, known)
-	local top = words("NewsTitle", parent, title, BoardRules.NEWS_TITLE)
-	top.LayoutOrder = 1
-	top.Size = UDim2.new(1, 0, 0, title + 6)
 	local perNews = math.min(news, 4)
-	local newsLines = math.max(1, math.ceil(#shownNews / perNews))
+	local newsLines = if read then 0 else math.max(1, math.ceil(#shownNews / perNews))
+	if not read then
+		local top = words("NewsTitle", parent, title, BoardRules.NEWS_TITLE)
+		top.LayoutOrder = 1
+		top.Size = UDim2.new(1, 0, 0, title + 6)
+	end
 	for line = 1, newsLines do
 		local newsRow = frame(`News{line}`, parent)
 		newsRow.LayoutOrder = 1 + line
@@ -158,13 +186,10 @@ function BoardView.draw(
 			)
 		end
 	end
-	local nextLine = if LiveFlags.isOn(BoardRules.NEXT_FLAG)
-		then BoardRules.nextLine(board.next, now)
-		else nil
 	local peek = board.next
 	if nextLine and peek and known(peek.icon) then
 		local line = frame("Next", parent)
-		line.LayoutOrder = 20
+		line.LayoutOrder = after
 		line.Size = UDim2.new(1, 0, 0, title + 12)
 		row(line, 8)
 		local calendar = frame("Calendar", line)
@@ -184,13 +209,13 @@ function BoardView.draw(
 	local shownIdeas = BoardRules.shown(board.ideas, ideas, known)
 	if #shownIdeas > 0 then
 		local thanks = words("IdeasTitle", parent, title, BoardRules.IDEAS_TITLE)
-		thanks.LayoutOrder = 21
+		thanks.LayoutOrder = after + 1
 		thanks.Size = UDim2.new(1, 0, 0, title + 6)
 		local small = math.floor(pic * 0.75)
 		local perLine = math.min(ideas, if ideas > 6 then 4 else 3)
 		for line = 1, math.ceil(#shownIdeas / perLine) do
 			local ideasRow = frame(`Ideas{line}`, parent)
-			ideasRow.LayoutOrder = 21 + line
+			ideasRow.LayoutOrder = after + 1 + line
 			ideasRow.Size =
 				UDim2.new(1, 0, 0, small + math.max(14, math.floor(small * 0.2)) * 2 + 10)
 			row(ideasRow, math.floor(small * 0.2))
