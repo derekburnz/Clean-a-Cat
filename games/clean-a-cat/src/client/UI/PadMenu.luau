@@ -1,0 +1,197 @@
+--!strict
+-- PadMenu: how a gamepad reaches the HUD's menu buttons (switch padMenu, issue 3264; Derek 2026-12-16: "navigating
+-- ui ... should all be easy" on a controller, with "button guides based on what device they are using"). The quick
+-- menu (Shop, Build, Cats and the rest) was reached only with Roblox's own select button, and nothing on the screen
+-- said so. While the switch is on and the player's last input was a gamepad:
+--   * a small guide sits under the quick menu: the select button's picture, as the player's own controller draws it
+--     (UI/PadKey), and the word "Menu"; it hides while a window is open, during a wash and once a button is selected;
+--   * the select button puts the gold ring on the quick menu's first button (Shop, else the first one showing),
+--     never on a Robux offer, and a second press lets go again.
+-- Mouse and touch never see it, and with the switch off the select button is Roblox's own as before. Client only.
+--
+--   PadMenu.start(playerGui, windowOpen)   windowOpen(): a window shows now (UI/GamepadNav)
+--   PadMenu.sync()                         look again (a window opened or closed)
+--   PadMenu.first() -> GuiObject?          the button the select button picks (the UI gate reads it)
+local ContextActionService = game:GetService("ContextActionService")
+local GuiService = game:GetService("GuiService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local LiveFlags = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LiveFlags"))
+
+local Comfort = require(script.Parent:WaitForChild("Comfort"))
+local Kit = require(script.Parent:WaitForChild("Kit"))
+local PadKey = require(script.Parent:WaitForChild("PadKey"))
+local SideButtons = require(script.Parent:WaitForChild("HUD"):WaitForChild("SideButtons"))
+
+local PadMenu = {}
+
+PadMenu.FLAG = "padMenu"
+PadMenu.KEY = Enum.KeyCode.ButtonSelect
+PadMenu.ACTION = "CleanACat_PadMenu"
+PadMenu.WORD = "Menu"
+PadMenu.KEY_SIZE = 30 -- design px
+PadMenu.TEXT = 22 -- design px
+PadMenu.GAP = 6 -- real px between the quick menu and the guide under it
+-- the quick menu's buttons in the order tried for the first pick; none of them is a Robux offer
+PadMenu.ORDER = { "Shop", "Build", "Pets", "Helpers", "Quests", "Daily", "Settings" }
+-- ContextActionService.High is 2000: ahead of Roblox's own use of the select button
+PadMenu.PRIORITY = Enum.ContextActionPriority.High.Value + 5
+
+local layer: ScreenGui? = nil
+local guide: Frame? = nil
+local guideScale: UIScale? = nil
+local menu: GuiObject? = nil -- the quick menu's frame (HUD/SideButtons)
+local isWindowOpen: () -> boolean = function()
+	return false
+end
+local bound = false
+
+local function wanted(): boolean
+	return LiveFlags.isOn(PadMenu.FLAG) and Comfort.input() == Enum.PreferredInput.Gamepad
+end
+
+local function showing(button: GuiObject): boolean
+	local at: Instance? = button
+	while at ~= nil and not at:IsA("PlayerGui") do
+		if at:IsA("GuiObject") and not (at :: GuiObject).Visible then
+			return false
+		end
+		if at:IsA("ScreenGui") and not (at :: ScreenGui).Enabled then
+			return false
+		end
+		at = at.Parent
+	end
+	return at ~= nil
+end
+
+function PadMenu.first(): GuiObject?
+	for _, window in PadMenu.ORDER do
+		local button = SideButtons.find(window)
+		if button and button.Selectable and showing(button) then
+			return button
+		end
+	end
+	return nil
+end
+
+local function press(
+	_action: string,
+	state: Enum.UserInputState,
+	_input: InputObject
+): Enum.ContextActionResult
+	if state ~= Enum.UserInputState.Begin then
+		return Enum.ContextActionResult.Pass
+	end
+	if GuiService.SelectedObject ~= nil then
+		GuiService.SelectedObject = nil -- a second press lets go
+		return Enum.ContextActionResult.Sink
+	end
+	local first = PadMenu.first()
+	if first == nil then
+		return Enum.ContextActionResult.Pass
+	end
+	GuiService.SelectedObject = first
+	return Enum.ContextActionResult.Sink
+end
+
+local function bind(want: boolean)
+	if want == bound then
+		return
+	end
+	bound = want
+	if want then
+		ContextActionService:BindActionAtPriority(
+			PadMenu.ACTION,
+			press,
+			false,
+			PadMenu.PRIORITY,
+			PadMenu.KEY
+		)
+	else
+		ContextActionService:UnbindAction(PadMenu.ACTION)
+	end
+end
+
+function PadMenu.sync()
+	local made, box, scale = layer, guide, guideScale
+	if made == nil or box == nil or scale == nil then
+		return
+	end
+	local row = menu
+	if row == nil or row.Parent == nil then
+		local found = made.Parent and made.Parent:FindFirstChild("SideButtons", true)
+		row = if found and found:IsA("GuiObject") then found :: GuiObject else nil
+		menu = row
+		if row then
+			row:GetPropertyChangedSignal("AbsolutePosition"):Connect(PadMenu.sync)
+			row:GetPropertyChangedSignal("AbsoluteSize"):Connect(PadMenu.sync)
+			row:GetPropertyChangedSignal("Visible"):Connect(PadMenu.sync)
+		end
+	end
+	-- the select button works whenever the menu can be reached; the guide also goes once a button is selected
+	local reach = wanted()
+		and not isWindowOpen()
+		and not SideButtons.isAside()
+		and PadMenu.first() ~= nil
+	bind(reach)
+	local show = reach and GuiService.SelectedObject == nil and row ~= nil
+	made.Enabled = show
+	if not show or row == nil then
+		return
+	end
+	local over = row :: GuiObject
+	scale.Scale = Kit.screenScale()
+	-- under the quick menu's lower left corner: the menu starts right under Roblox's top bar, so nothing fits over it
+	box.Position = UDim2.fromOffset(
+		over.AbsolutePosition.X,
+		over.AbsolutePosition.Y + over.AbsoluteSize.Y + PadMenu.GAP
+	)
+end
+
+function PadMenu.start(playerGui: PlayerGui, windowOpen: () -> boolean)
+	if layer then
+		return
+	end
+	isWindowOpen = windowOpen
+	local made = Instance.new("ScreenGui")
+	made.Name = "CleanACat_PadMenu"
+	made.ResetOnSpawn = false
+	made.IgnoreGuiInset = false -- the HUD's own space, so the quick menu's AbsolutePosition is this layer's
+	made.DisplayOrder = 0 -- with the HUD, under every window
+	made.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+	made.Enabled = false
+	local box = Instance.new("Frame")
+	box.Name = "Guide"
+	box.BackgroundTransparency = 1
+	box.AutomaticSize = Enum.AutomaticSize.XY
+	box.Size = UDim2.fromOffset(0, 0)
+	box.Active = false
+	local row = Instance.new("UIListLayout")
+	row.FillDirection = Enum.FillDirection.Horizontal
+	row.VerticalAlignment = Enum.VerticalAlignment.Center
+	row.SortOrder = Enum.SortOrder.LayoutOrder
+	row.Padding = UDim.new(0, 6)
+	row.Parent = box
+	local key = PadKey.new(PadMenu.KEY, PadMenu.KEY_SIZE, "KeyMenu")
+	key.LayoutOrder = 1
+	key.Parent = box
+	local word = Kit.outlined("Word", box)
+	word.Text = PadMenu.WORD
+	word.TextSize = PadMenu.TEXT
+	word.LayoutOrder = 2
+	local scale = Instance.new("UIScale")
+	scale.Parent = box
+	box.Parent = made
+	made.Parent = playerGui
+	layer, guide, guideScale = made, box, scale
+
+	Comfort.onInputChanged(PadMenu.sync)
+	GuiService:GetPropertyChangedSignal("SelectedObject"):Connect(PadMenu.sync)
+	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. PadMenu.FLAG)
+		:Connect(PadMenu.sync)
+	SideButtons.onChanged(PadMenu.sync)
+	box:GetPropertyChangedSignal("AbsoluteSize"):Connect(PadMenu.sync)
+	PadMenu.sync()
+end
+
+return PadMenu
