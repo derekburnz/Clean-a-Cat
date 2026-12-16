@@ -21,10 +21,10 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local CarryRules = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("CarryRules"))
+local FloorTrail = require(script.Parent:WaitForChild("FloorTrail"))
 local LiveFlags = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LiveFlags"))
 local WalkSteadyRules =
 	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("WalkSteadyRules"))
-local FloorTrail = require(script.Parent:WaitForChild("FloorTrail"))
 
 local AutoWalk = {}
 
@@ -193,9 +193,7 @@ function AutoWalk.go(
 			if steady then
 				-- short of the corner and not out of time: a brush of the stick ended it. The frame loop sends
 				-- the leg again once the stick is at rest, or ends the walk if the move was real.
-				if
-					WalkSteadyRules.again(true, left(), os.clock() - state.legAt, state.tries)
-				then
+				if WalkSteadyRules.again(true, left(), os.clock() - state.legAt, state.tries) then
 					state.lost = true
 				elseif not still() then
 					finish(false)
