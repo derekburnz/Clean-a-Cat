@@ -70,10 +70,19 @@ export type ComeBack = { leftAt: number, residents: number, day: number }
 -- string_name event_next). "" until it is made, so Suds's event ask (NotifyAskRules.EVENT_FLAG) is never offered:
 -- it must not promise a message nothing can send. NotifyService sets EVENT_READY_ATTRIBUTE once at start.
 NotifyRules.EVENT_MESSAGE_IDS = table.freeze({
-	[10778775478] = "", -- Clean-a-Cat-Dev
+	[10778775478] = "a9b975ce-176c-cd44-aabb-eb7688c68c8d", -- Clean-a-Cat-Dev: event_next, made 2026-12-16
 	[10778773655] = "", -- Clean a Cat
 }) :: { [number]: string }
 NotifyRules.EVENT_READY_ATTRIBUTE = "NotifyEventReady"
+
+-- (switch eventNotify, issue 3407) "A new event is starting": queued for a player who saw the event ask when they
+-- leave, due when the next event starts. Its own queue (NotifyService), the same claim and once a day cap as the other
+-- messages. Roblox delivers only to opted in players; for anyone else the call is refused and the entry dropped.
+-- Needs liveEvents (the event list) too. An event that started more than EVENT_GRACE_SECONDS ago is dropped unsent.
+NotifyRules.EVENT_FLAG = "eventNotify"
+NotifyRules.EVENT_KIND = "event" -- also the launch data, the analytics category is event_next
+NotifyRules.EVENT_GRACE_SECONDS = 3600
+export type EventDue = { id: string, startsAt: number }
 
 -- (switch bellReal, issue 3052) The bell on a long build's pill promises the build finished message, so it shows only
 -- where this server can send one. NotifyService sets the ReplicatedStorage attribute READY_ATTRIBUTE once at start:
@@ -110,8 +119,43 @@ function NotifyRules.messageId(kind: string?, gameId: number): string
 	local ids = if kind == NotifyRules.HOTEL_KIND
 		then NotifyRules.HOTEL_MESSAGE_IDS
 		elseif kind == NotifyRules.COMEBACK_KIND then NotifyRules.COMEBACK_MESSAGE_IDS
+		elseif kind == NotifyRules.EVENT_KIND then NotifyRules.EVENT_MESSAGE_IDS
 		else NotifyRules.MESSAGE_IDS
 	return ids[gameId] or ""
+end
+
+-- The event message to queue for a player leaving with `asked` (they saw the event ask) when `next` starts after
+-- `now`; nil when they never saw the ask or no event is coming.
+function NotifyRules.eventAtLeave(
+	next: { id: string, start: number }?,
+	asked: boolean,
+	now: number
+): EventDue?
+	if next == nil or not asked or not (next.start > now) then
+		return nil
+	end
+	return { id = next.id, startsAt = next.start }
+end
+
+-- A queued event message read back from the MemoryStore, checked: a plain event id and a real start time.
+function NotifyRules.cleanEvent(raw: unknown): EventDue?
+	if type(raw) ~= "table" then
+		return nil
+	end
+	local entry = raw :: { [string]: unknown }
+	local id, startsAt = entry.id, entry.startsAt
+	if type(id) ~= "string" or #id < 1 or #id > 40 or string.find(id, "^[%w_%-]+$") == nil then
+		return nil
+	end
+	if type(startsAt) ~= "number" or startsAt ~= startsAt or math.abs(startsAt) == math.huge then
+		return nil
+	end
+	return { id = id, startsAt = startsAt }
+end
+
+-- Whether a queued event message is sent at `now`: it has started and not more than the grace ago.
+function NotifyRules.eventSendable(entry: EventDue, now: number): boolean
+	return entry.startsAt <= now and now - entry.startsAt <= NotifyRules.EVENT_GRACE_SECONDS
 end
 
 -- The first come back message for a player leaving at `now` with `residents` window cats, or nil when the spa earns
