@@ -640,7 +640,7 @@ local function hideReal(id: string, plot: Model): ({ [BasePart]: boolean }, () -
 			hideTree(d)
 		elseif d:IsA("BasePart") then
 			local model = d:FindFirstAncestorOfClass("Model")
-			while model and model ~= plot do
+			while model and model ~= (plot :: Instance) do
 				if isReal(model) then
 					hide(d :: BasePart)
 					break
@@ -747,7 +747,7 @@ local function playBuild(ghost: Ghost)
 	if builder and borrowedAt == nil then
 		builder.Parent = folder
 	end
-	local spots = BuildMoment.roundSpots(box, size, shot.Position)
+	local spots: { Vector3 } = BuildMoment.roundSpots(box, size, shot.Position)
 	if #spots == 0 then
 		spots = { stand }
 	end
@@ -859,12 +859,12 @@ local function playBuild(ghost: Ghost)
 			local walkFor = math.min(0.35, per * 0.4)
 			local inSide = into - (index - 1) * per
 			local walk = if index == 1 then 1 else smooth(inSide / walkFor)
-			local here = spots[index]
-			local before = spots[math.max(index - 1, 1)]
+			local here: Vector3 = spots[index]
+			local before: Vector3 = spots[math.max(index - 1, 1)]
 			local at = before:Lerp(here, walk)
 			if index == 3 and count >= 3 then
 				-- flank to flank goes back round the near side, never across the build
-				local front = spots[1]
+				local front: Vector3 = spots[1]
 				at = if walk < 0.5
 					then before:Lerp(front, walk * 2)
 					else front:Lerp(here, (walk - 0.5) * 2)
@@ -903,7 +903,7 @@ local function levelInstances(plot: Model, tier: number): ({ Instance }, { Insta
 		if string.find(d.Name, "_Show_Tier", 1, true) then
 			local parent = d.Parent
 			local nested = false
-			while parent and parent ~= plot do
+			while parent and parent ~= (plot :: Instance) do
 				if string.find(parent.Name, "_Show_Tier", 1, true) then
 					nested = true
 					break
@@ -1000,7 +1000,7 @@ local function playLevel(tier: number)
 	local marker = `_Show_Tier{tier}_`
 	local watch: RBXScriptConnection? = plot.DescendantAdded:Connect(function(d: Instance)
 		local node: Instance? = d
-		while node and node ~= plot do
+		while node and node ~= (plot :: Instance) do
 			if string.find(node.Name, marker, 1, true) then
 				take(node)
 				return
