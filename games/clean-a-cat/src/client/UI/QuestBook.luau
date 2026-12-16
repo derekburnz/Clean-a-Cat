@@ -866,8 +866,8 @@ local function redraw()
 		col.Size = UDim2.fromOffset(colW, 0)
 		-- (leakQuests, issue 3433) clear leaves the layout, so a new one per redraw piled up in the column
 		local kept = if LiveFlags.isOn("leakQuests") then col:FindFirstChild("List") else nil
-		local layout = if kept and kept:IsA("UIListLayout")
-			then kept
+		local layout: UIListLayout = if kept and kept:IsA("UIListLayout")
+			then kept :: UIListLayout
 			else list(col, false, s.rowGap)
 		layout.Name = "List"
 		layout.Padding = UDim.new(0, s.rowGap)
