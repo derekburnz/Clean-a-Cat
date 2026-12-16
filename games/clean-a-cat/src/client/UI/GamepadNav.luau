@@ -114,9 +114,8 @@ function GamepadNav.firstButton(window: GuiObject, skip: { [GuiObject]: boolean 
 				and button:GetAttribute(GamepadNav.TAB) ~= true
 				and showing(button, window)
 				and not (
-					keep and (
-						button.Interactable == false or (skip ~= nil and skip[button] == true)
-					)
+					keep
+					and (button.Interactable == false or (skip ~= nil and skip[button] == true))
 				)
 			then
 				local at, size = button.AbsolutePosition, button.AbsoluteSize
