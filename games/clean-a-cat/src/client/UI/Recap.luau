@@ -70,6 +70,12 @@ local function overlaps(a: GuiObject, b: GuiObject): boolean
 	return a0.X < b1.X and a1.X > b0.X and a0.Y < b1.Y and a1.Y > b0.Y
 end
 
+-- (switch recapMiddle, issue 3223) set by redraw while the middle card is drawn as one frame in the middle of the room:
+-- the frame's height and body padding (design px) for `steady`, and whether the card is the wide one (for the faces)
+-- (`width` on a phone only: there every card is the wide one and Next cat ends its foot at the frame's right end)
+local midRef: { height: number, pad: number, width: number? }? = nil
+local wideNow = false
+
 -- The X sits over the card's corner, unless there it would cover the coin pill on a small phone: then it tucks in.
 local function placeClose(close: GuiObject)
 	close.Position = CLOSE_OUT
@@ -321,11 +327,6 @@ local hidden = false -- a window is open over it (Recap.setHidden)
 local waiting = false -- recapAfterWalk: open, but not drawn until the cat's walk-out has played (Recap.show)
 local wasShown: string? = nil -- what onShownChanged last told: nil, "card", "side" or "strip"
 local shownListeners: { () -> () } = {}
--- (switch recapMiddle, issue 3223) set by redraw while the middle card is drawn as one frame in the middle of the room:
--- the frame's height and body padding (design px) for `steady`, and whether the card is the wide one (for the faces)
--- (`width` on a phone only: there every card is the wide one and Next cat ends its foot at the frame's right end)
-local midRef: { height: number, pad: number, width: number? }? = nil
-local wideNow = false
 local wipedFor: RecapRules.Recap? = nil -- (recapBeforeAfter) the recap whose wipe has played: once per show
 -- (switch recapPick, issue 3195) the waiting cats as UI.setQueue last gave them, and the pill as it is drawn now
 local pickCards: { RecapPickRules.Card } = {}
