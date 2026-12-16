@@ -875,7 +875,10 @@ local PETS_QUICK_FLAG = "petsQuick"
 local tileCache: { [string]: { tile: Frame, sig: string } } = {}
 
 local function tileSig(group: CrateViewRules.Group, ctx: string): string
-	return `{ctx}|{group.kind}|{group.rarity}|{group.star}|{group.count}|{group.canFuse}|{table.concat(group.ids, ",")}|{table.concat(group.slots, ",")}|{HotelViewRules.asleep(group.ids, away)}`
+	return `{ctx}|{group.kind}|{group.rarity}|{group.star}|{group.count}|{group.canFuse}|{table.concat(
+		group.ids,
+		","
+	)}|{table.concat(group.slots, ",")}|{HotelViewRules.asleep(group.ids, away)}`
 end
 
 local function clear(container: Instance)
@@ -967,8 +970,8 @@ function PetsWindow.redraw()
 	for _, group in groups do
 		fuseRow = fuseRow or group.canFuse
 	end
-	local quick = LiveFlags.isOn(PETS_QUICK_FLAG)
-	if not quick then
+	local keepTiles = LiveFlags.isOn(PETS_QUICK_FLAG)
+	if not keepTiles then
 		for key, kept in tileCache do
 			kept.tile:Destroy()
 			tileCache[key] = nil
@@ -1071,20 +1074,20 @@ function PetsWindow.redraw()
 	p.scroll.CanvasSize =
 		UDim2.fromOffset(0, lines * tileH + math.max(lines - 1, 0) * s.tileGap + 4)
 	local fewWords = shortLines(groups, s, cellW)
-	if quick then
+	if keepTiles then
 		-- what every tile is drawn from besides its own group: sizes, scale, words and the switches it reads
-		local ctx = table.concat({
-			s.pic,
-			s.tileH,
-			s.name,
-			s.effect,
-			s.chip,
-			s.star,
-			s.fuse,
-			tileH,
-			cellW,
-			scale,
-			Kit.keepText(18),
+		local parts: { string } = {
+			tostring(s.pic),
+			tostring(s.tileH),
+			tostring(s.name),
+			tostring(s.effect),
+			tostring(s.chip),
+			tostring(s.star),
+			tostring(s.fuse),
+			tostring(tileH),
+			tostring(cellW),
+			tostring(scale),
+			tostring(Kit.keepText(18)),
 			tostring(fewWords),
 			tostring(helperLine),
 			tostring(fuseRow),
@@ -1096,12 +1099,13 @@ function PetsWindow.redraw()
 			tostring(LiveFlags.isOn(FUSE_SHOW_FLAG)),
 			tostring(LiveFlags.isOn(FUSE_SOFT_FLAG)),
 			tostring(LiveFlags.isOn(Kit.CHIP_FIT_FLAG)),
-		}, ",")
+		}
+		local ctx = table.concat(parts, ",")
 		local used: { [string]: boolean } = {}
 		for index, group in groups do
 			local key = `{group.key}:{group.own or 0}`
 			local sig = tileSig(group, ctx)
-			local kept = tileCache[key]
+			local kept: { tile: Frame, sig: string }? = tileCache[key]
 			if kept and (kept.sig ~= sig or kept.tile.Parent ~= p.scroll or used[key]) then
 				kept.tile:Destroy()
 				kept = nil

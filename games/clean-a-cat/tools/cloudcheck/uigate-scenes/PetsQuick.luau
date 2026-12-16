@@ -53,7 +53,9 @@ return {
 			"PetsQuick",
 			function()
 				h.hud(true)
-				for _, name in { "pets", "petsWindow", "petsTidy", "equipBest", "petBreakdown", "slotPics" } do
+				for _, name in
+					{ "pets", "petsWindow", "petsTidy", "equipBest", "petBreakdown", "slotPics" }
+				do
 					h.flag(name, true)
 				end
 				h.flag("petsQuick", true)
@@ -68,13 +70,25 @@ return {
 				h.UIShim.advance(0.5)
 				local second = tiles()
 				if same(first, second) ~= #first or #second ~= #first then
-					error(string.format("petsQuick: %d of %d tiles were kept with nothing changed", same(first, second), #first))
+					error(
+						string.format(
+							"petsQuick: %d of %d tiles were kept with nothing changed",
+							same(first, second),
+							#first
+						)
+					)
 				end
 				h.UI.setPets(pets(true), {}, false)
 				h.UIShim.advance(0.5)
 				local third = tiles()
 				if same(second, third) < #second - 3 then
-					error(string.format("petsQuick: one pet changed and only %d of %d tiles were kept", same(second, third), #second))
+					error(
+						string.format(
+							"petsQuick: one pet changed and only %d of %d tiles were kept",
+							same(second, third),
+							#second
+						)
+					)
 				end
 			end,
 		},
