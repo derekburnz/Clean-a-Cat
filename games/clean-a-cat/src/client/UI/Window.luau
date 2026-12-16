@@ -696,8 +696,9 @@ local function keepOnScreen(w: Window)
 					-- own, from a list drawn taller a moment ago (the CatPass track before it is trimmed to the room)
 					frameHeight[w.layer.Name] = ownH
 					local members = Window.membersOf
+					local others: { string } = if members then members(group) else {}
 					local most = 0
-					for _, other in if members then members(group) else {} do
+					for _, other in others do
 						local h: number? = frameHeight[other]
 						if other ~= w.layer.Name and h then
 							most = math.max(most, h)
