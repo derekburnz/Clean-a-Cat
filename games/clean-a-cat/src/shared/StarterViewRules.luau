@@ -324,4 +324,35 @@ function StarterViewRules.jumpSide(adBottom: number, screenBottom: number, reach
 	return 0
 end
 
+-- Switch starterTile (issue 3207, Derek's phone test of 2026-12-15: "can already tell in phone test the starter pack is
+-- too in the middle of screen"). On a short screen (a phone held sideways) hudCompact put the ad in the top row, left
+-- of the coins and the goal card: near the top middle, over the player. With the switch on, there the offer is a small
+-- picture button at the end of the quick menu on the left instead (HUD/SideButtons: Midas and the word "Starter"), and
+-- the floating ad hides. A tap opens the Starter Pack window, never a purchase prompt. Taller screens keep the ad at
+-- the right edge under the goal card. Without the quick menu (hudQuick), and while the coin offer has the ad's spot
+-- (coinOffer: the Starter Pack is in the Shop only), nothing changes.
+StarterViewRules.TILE_FLAG = "starterTile"
+StarterViewRules.TILE_ORDER = 90 -- its place in the quick menu: last
+StarterViewRules.TILE_ACROSS = 4 -- buttons a line on a short screen once the quick menu holds more than TILE_FULL
+StarterViewRules.TILE_FULL = 6 -- a short screen's 3 by 2
+
+-- Whether the offer is a quick menu button and not the floating ad.
+function StarterViewRules.tiled(
+	tileOn: boolean,
+	short: boolean,
+	quick: boolean,
+	coinOffer: boolean
+): boolean
+	return tileOn and short and quick and not coinOffer
+end
+
+-- Buttons a line in the quick menu on a short screen: `usual`, or TILE_ACROSS when the Starter button made a seventh,
+-- so no third line comes down over the thumbstick.
+function StarterViewRules.across(usual: number, count: number, tiled: boolean): number
+	if tiled and count > StarterViewRules.TILE_FULL then
+		return math.max(usual, StarterViewRules.TILE_ACROSS)
+	end
+	return usual
+end
+
 return table.freeze(StarterViewRules)

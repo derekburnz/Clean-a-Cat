@@ -24,6 +24,8 @@ local LiveFlags = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild(
 local SettingsRules =
 	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("SettingsRules"))
 local SettledRules = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("SettledRules"))
+local StarterViewRules =
+	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("StarterViewRules"))
 
 local Arrive = require(script.Parent.Parent.Parent:WaitForChild("Effects"):WaitForChild("Arrive"))
 local HudSize = require(script.Parent.Parent:WaitForChild("HudSize"))
@@ -470,6 +472,7 @@ local seen: { [string]: boolean } = {}
 local settled = false
 local pending: { [string]: TextButton } = {}
 local starterAd: any = nil -- HUD/StarterAd, set by SideButtons.useAd
+local changedListeners: { () -> () } = {} -- SideButtons.onChanged's listeners (starterTile calls them too)
 
 -- The button's picture, in its own frame inside the icon box so a mode can swap it (hudQuick's Cats and Daily).
 local function drawIcon(box: Frame, icon: string)
@@ -496,6 +499,12 @@ end
 local offered: { [string]: boolean } = {}
 -- (coinBoostButton) window -> what a tap does in place of opening that window (SideButtons.onTap)
 local tapped: { [string]: () -> () } = {}
+
+-- (starterTile, issue 3207) on a short screen the Starter Pack offer is the last button of the quick menu, in place
+-- of the floating ad near the top middle (HUD/StarterAd.tiled).
+local function starterTiled(): boolean
+	return starterAd ~= nil and starterAd.tiled() == true
+end
 
 local function shown(spec: Spec): boolean
 	if calm and not SettledRules.calmKeeps(spec.window) then
@@ -556,6 +565,9 @@ local function place(spec: Spec): string
 		then
 			return "top" -- (topIconRow) the round icon row
 		end
+		if spec.window == "Starter" and starterTiled() then
+			return "left" -- (starterTile) the quick menu's last button
+		end
 		return spec.quick or "none"
 	end
 	if spec.quickOnly then
@@ -593,7 +605,7 @@ function SideButtons.any(): boolean
 end
 
 function SideButtons.find(window: string): TextButton?
-	if window == "Starter" and starterAd and starterAd.isOn() then
+	if window == "Starter" and starterAd and starterAd.isOn() and not starterTiled() then
 		return starterAd.button()
 	end
 	for _, entry in buttons do
@@ -605,7 +617,9 @@ function SideButtons.find(window: string): TextButton?
 end
 
 function SideButtons.onChanged(fn: () -> ())
+	table.insert(changedListeners, fn)
 	local names = {
+		StarterViewRules.TILE_FLAG, -- (starterTile) a flip moves the offer between the ad and the quick menu
 		HUD_FLAG,
 		TIDY_FLAG,
 		ARROW_FLAG,
@@ -686,6 +700,9 @@ local function dress(entry: Button, look: string, size: number)
 	local swap = spec.quickSwap
 	if quick and swap and LiveFlags.isOn(swap.flag) then
 		icon = swap.icon
+	end
+	if quick and spec.window == "Starter" and starterAd then
+		icon = starterAd.heroIcon() -- (starterTile) the ad's own big picture: Midas with starterPet
 	end
 	-- (menuIcons, issue 2601) a merged menu's word and picture, in every look
 	local renamed = MenuIcons.of(spec.window)
@@ -852,6 +869,9 @@ local function quickOrder(entry: Button): number
 		end
 		return entry.spec.row :: number -- (topIconRow) the round icon row's order
 	end
+	if entry.spec.window == "Starter" then
+		return StarterViewRules.TILE_ORDER -- (starterTile) last in the quick menu
+	end
 	return entry.spec.quickOrder or 50
 end
 
@@ -866,6 +886,21 @@ local function redrawQuick(r: Frame, scale: UIScale, screenScale: number, short:
 		SettingsRules.quickSize(if short then QUICK_SHORT else QUICK_FULL, hudSize, screenScale)
 	local across = if short then 3 else 2 -- a short screen's 3 by 2 stays above the thumbstick
 	local entries = table.clone(buttons)
+	if short and starterTiled() then
+		-- (starterTile) the Starter button as a seventh: four across, so no third line reaches the thumbstick
+		local left = 0
+		for _, entry in entries do
+			local quickFlag = entry.spec.quickFlag
+			if
+				place(entry.spec) == "left"
+				and shown(entry.spec)
+				and (quickFlag == nil or LiveFlags.isOn(quickFlag))
+			then
+				left += 1
+			end
+		end
+		across = StarterViewRules.across(across, left, true)
+	end
 	table.sort(entries, function(a, b)
 		return quickOrder(a) < quickOrder(b)
 	end)
@@ -1474,6 +1509,15 @@ end
 -- The starter pack's side ad takes the Starter button's place while hudTidy is on (HUD/StarterAd).
 function SideButtons.useAd(ad: any)
 	starterAd = ad
+	-- (starterTile) the Starter button comes and goes with the offer: a pass bought, the clock, the coin offer
+	local onTile: ((fn: () -> ()) -> ())? = ad.onTile
+	if onTile then
+		onTile(function()
+			for _, fn in changedListeners do
+				fn()
+			end
+		end)
+	end
 end
 
 local function tile(spec: Spec, parent: Instance, index: number): Button
