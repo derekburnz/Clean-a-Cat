@@ -7,6 +7,8 @@
 --     so there is no near miss). A tap speeds it to the end.
 --   * Reveal: the strip gives way to the reward big on turning rays in its rarity's colour, a sparkle burst, its name
 --     and rarity, and a green tick button. How many gifts are left today shows at the bottom with a gift picture.
+--   * First gift (switch giftFirst, issue 3312): on the pop-up of a player's first gift (the server says so) the
+--     odds list shows "First gift: a crate or better" over the chances that gift was rolled with.
 --   * Info: the (%) button in the band opens every reward with its picture and chance (TownGiftRules.oddsRows), the
 --     same table the server rolls with; X goes back.
 -- Opens only after the player's own pickup; closes on the tick, a tap on the dim after the reveal, or by itself
@@ -19,8 +21,8 @@
 -- and a shown reward closes after a short look, so the new gift opens soon.
 -- The white and pink look (issue 2543): cream body, pink band, berry brown outline, no purple. Nothing here buys.
 --
---   TownGiftRoll.play(reward, left)   queues one pop-up; plays now when none is showing
---   TownGiftRoll.pose(reward, left, pose) / TownGiftRoll.clear()   the UI gate's still moments and its close
+--   TownGiftRoll.play(reward, left, first)   queues one pop-up; plays now when none is showing
+--   TownGiftRoll.pose(reward, left, pose, first) / TownGiftRoll.clear()   the UI gate's still moments and its close
 --     ("lift": giftReveal's prize part way up out of the strip)
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -82,7 +84,7 @@ local GREEN = Color3.fromHex("3FA868")
 
 export type Pose = "roll" | "reveal" | "odds" | "lift"
 
-local queue: { { reward: TownGiftRules.Reward, left: number } } = {}
+local queue: { { reward: TownGiftRules.Reward, left: number, first: boolean } } = {}
 local showing = false
 local current: ScreenGui? = nil
 
@@ -181,7 +183,7 @@ local function roundButton(name: string, parent: Instance, side: number, fill: C
 end
 
 -- The info card over the pop-up: every reward, its picture and chance. Returns the card (hidden).
-local function oddsCard(card: Frame): Frame
+local function oddsCard(card: Frame, first: boolean): Frame
 	local sheet = frame("Odds", card, UDim2.fromScale(1, 1), UDim2.fromOffset(0, 0), CREAM)
 	sheet.ZIndex = 20
 	sheet.Visible = false
@@ -214,9 +216,28 @@ local function oddsCard(card: Frame): Frame
 	layout.Padding = UDim.new(0, 2)
 	layout.SortOrder = Enum.SortOrder.LayoutOrder
 	layout.Parent = list
-	for index, row in TownGiftRules.oddsRows() do
+	-- (giftFirst, issue 3312) a first gift's card: the rule in words over the chances it was rolled with
+	local rows: { TownGiftRules.OddsRow } = if first
+		then TownGiftRules.firstRows()
+		else TownGiftRules.oddsRows()
+	local note = if first then TownGiftRules.FIRST_NOTE else nil
+	local count = #rows + (if note then 1 else 0)
+	local rowH = TownGiftRules.rowHeight(count, CARD_H - BAND_H - 16, 2, 42)
+	local picSide = rowH - 6
+	if note then
+		local line = frame("First", list, UDim2.new(1, 0, 0, rowH), UDim2.fromOffset(0, 0), GREEN)
+		line.LayoutOrder = 0
+		Kit.corner(line, UDim.new(0, 12))
+		local pic = frame("Pic", line, UDim2.fromOffset(picSide, picSide), UDim2.fromOffset(20, 3))
+		picture(nil, TownGiftRules.FIRST_ICON, "Rare", pic)
+		local name = words("Name", line, note, 22, Kit.WHITE)
+		name.TextXAlignment = Enum.TextXAlignment.Left
+		name.Position = UDim2.fromOffset(70, 0)
+		name.Size = UDim2.new(1, -84, 1, 0)
+	end
+	for index, row in rows do
 		local line =
-			frame(`Row{index}`, list, UDim2.new(1, 0, 0, 42), UDim2.fromOffset(0, 0), Kit.WHITE)
+			frame(`Row{index}`, list, UDim2.new(1, 0, 0, rowH), UDim2.fromOffset(0, 0), Kit.WHITE)
 		line.LayoutOrder = index
 		Kit.corner(line, UDim.new(0, 12))
 		local edge = Kit.stroke(line, 2)
@@ -229,7 +250,7 @@ local function oddsCard(card: Frame): Frame
 			Kit.RARITY[row.rarity]
 		)
 		Kit.corner(bar, UDim.new(1, 0))
-		local pic = frame("Pic", line, UDim2.fromOffset(36, 36), UDim2.fromOffset(20, 3))
+		local pic = frame("Pic", line, UDim2.fromOffset(picSide, picSide), UDim2.fromOffset(20, 3))
 		picture(row.pet, row.icon, row.rarity, pic)
 		local name = words("Name", line, row.text, 22, BERRY)
 		name.TextXAlignment = Enum.TextXAlignment.Left
@@ -300,7 +321,13 @@ local function sparkle(holder: Frame, color: Color3, middle: number?)
 end
 
 -- `pose` (the UI gate only): "roll", "reveal" or "odds" draws that moment held still, with a fixed strip.
-local function play(reward: TownGiftRules.Reward, left: number, finished: () -> (), pose: Pose?)
+local function play(
+	reward: TownGiftRules.Reward,
+	left: number,
+	finished: () -> (),
+	pose: Pose?,
+	first: boolean?
+)
 	local still = pose ~= nil or Comfort.reducedMotion()
 	local fancy = LiveFlags.isOn(GiftRevealRules.FLAG)
 	local quick = LiveFlags.isOn(TownGiftRules.QUICK_FLAG)
@@ -369,7 +396,7 @@ local function play(reward: TownGiftRules.Reward, left: number, finished: () -> 
 	info.Position = UDim2.new(1, -14, 0.5, 0)
 	local infoPic = frame("Pic", info, UDim2.fromScale(0.72, 0.72), UDim2.fromScale(0.14, 0.14))
 	Icons.draw(Icons.oddsIcon(), infoPic)
-	local sheet = oddsCard(card)
+	local sheet = oddsCard(card, first == true)
 	info.Activated:Connect(function()
 		sheet.Visible = true
 	end)
@@ -863,11 +890,11 @@ local function nextOne()
 		return
 	end
 	showing = true
-	play(item.reward, item.left, nextOne)
+	play(item.reward, item.left, nextOne, nil, item.first)
 end
 
-function TownGiftRoll.play(reward: TownGiftRules.Reward, left: number)
-	table.insert(queue, { reward = reward, left = left })
+function TownGiftRoll.play(reward: TownGiftRules.Reward, left: number, first: boolean?)
+	table.insert(queue, { reward = reward, left = left, first = first == true })
 	if not showing then
 		nextOne()
 	end
@@ -875,10 +902,10 @@ end
 
 -- (UI gate) Draws one moment of the pop-up held still, for the gate's pictures: the roll a card and a half short of
 -- the stop, the reveal, or the reveal with the odds list open.
-function TownGiftRoll.pose(reward: TownGiftRules.Reward, left: number, pose: Pose)
+function TownGiftRoll.pose(reward: TownGiftRules.Reward, left: number, pose: Pose, first: boolean?)
 	TownGiftRoll.clear()
 	showing = true
-	play(reward, left, function() end, pose)
+	play(reward, left, function() end, pose, first)
 end
 
 -- Takes away the pop-up showing and any waiting (the gate's close).

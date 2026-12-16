@@ -18,7 +18,7 @@ local TownGiftRules = {}
 
 TownGiftRules.FLAG = "townGifts"
 TownGiftRules.EVENT_FLAG = "christmasEvent"
-TownGiftRules.REMOTE = "TownGiftOpened" -- server to client: (rewardId: string, at: Vector3, left: number)
+TownGiftRules.REMOTE = "TownGiftOpened" -- server to client: (rewardId: string, at: Vector3, left: number, first: boolean)
 TownGiftRules.FOLDER = "TownGifts" -- Workspace.TownGifts holds the gift models
 TownGiftRules.ASSET = "CleanACat_Prop_TownGift" -- Model-Agent's model (issue 2561); a parts stand-in until it lands
 TownGiftRules.GIFT_ATTRIBUTE = "TownGift" -- on each gift model: its id
@@ -210,6 +210,95 @@ function TownGiftRules.pick(r: number): Reward
 	return TownGiftRules.REWARDS[#TownGiftRules.REWARDS]
 end
 
+-- First gift (switch giftFirst, issue 3312). Derek, 2026-12-16: "script a good reward in their first crate to be at
+-- least a crate or better". A player's first ever town gift rolls only from the table's crates and pets, by their
+-- shown chances scaled to 100. The saved mark is the save's townGifts itself: nil until the first pickup, written
+-- by the server on every pickup, so a save that already found a gift keeps the normal table and no new save field
+-- is needed. Only while the pets switch is on (`petsOn`), so the crate can really be given. The server tells the
+-- client that this gift was the first (the remote's fourth value), and that one pop-up's odds card shows the rule in
+-- words (FIRST_NOTE) over the first gift's own chances (firstRows), the ones it was rolled with. Every later pop-up
+-- shows the normal table. Free: it changes no paid crate.
+TownGiftRules.FIRST_FLAG = "giftFirst"
+TownGiftRules.FIRST_NOTE = "First gift: a crate or better"
+TownGiftRules.FIRST_ICON = "CrateBubble"
+
+-- Whether the first gift rule runs.
+function TownGiftRules.firstOn(on: boolean, petsOn: boolean): boolean
+	return on and petsOn
+end
+
+-- Whether a save's townGifts (`raw`) says this player never picked up a town gift.
+function TownGiftRules.isFirst(raw: unknown): boolean
+	return type(raw) ~= "table"
+end
+
+-- The rewards a first gift may be: every crate and pet of the table, in its order.
+function TownGiftRules.firstRewards(): { Reward }
+	local list = {}
+	for _, entry in TownGiftRules.REWARDS do
+		if entry.crate ~= nil or entry.pet ~= nil then
+			table.insert(list, entry)
+		end
+	end
+	return list
+end
+
+-- The first gift's reward for a roll `r` in [0, 1): the same chances as the table, among firstRewards only.
+function TownGiftRules.pickFirst(r: number): Reward
+	local list = TownGiftRules.firstRewards()
+	local total = 0
+	for _, entry in list do
+		total += entry.chance
+	end
+	local at = math.clamp(r, 0, 0.999999) * total
+	local sum = 0
+	for _, entry in list do
+		sum += entry.chance
+		if at < sum then
+			return entry
+		end
+	end
+	return list[#list]
+end
+
+-- The first gift's chances in tenths of a percent, by reward id: each reward's share of firstRewards, rounded so
+-- they add up to exactly 1000 (the largest leftovers get the spare tenths).
+function TownGiftRules.firstTenths(): { [string]: number }
+	local list = TownGiftRules.firstRewards()
+	local total = 0
+	for _, entry in list do
+		total += entry.chance
+	end
+	local tenths: { [string]: number } = {}
+	local order: { { id: string, rest: number } } = {}
+	local used = 0
+	for _, entry in list do
+		local exact = entry.chance * 1000 / total
+		local whole = math.floor(exact)
+		tenths[entry.id] = whole
+		used += whole
+		table.insert(order, { id = entry.id, rest = exact - whole })
+	end
+	table.sort(
+		order,
+		function(a: { id: string, rest: number }, b: { id: string, rest: number }): boolean
+			return a.rest > b.rest
+		end
+	)
+	for index = 1, math.min(1000 - used, #order) do
+		tenths[order[index].id] += 1
+	end
+	return tenths
+end
+
+-- (client) The height of one odds card row so `rows` rows with `gap` between fit in `room` px, at most `full`.
+function TownGiftRules.rowHeight(rows: number, room: number, gap: number, full: number): number
+	if rows < 1 then
+		return full
+	end
+	return math.min(full, math.floor((room - gap * (rows - 1)) / rows))
+end
+
 -- The reward with `id`, or nil (the client checks what the server sent).
 function TownGiftRules.byId(id: unknown): Reward?
 	if type(id) ~= "string" then
@@ -233,6 +322,24 @@ function TownGiftRules.oddsRows(): { OddsRow }
 			text = entry.text,
 			rarity = entry.rarity,
 			chance = `{entry.chance}%`,
+			pet = entry.pet,
+		})
+	end
+	return rows
+end
+
+-- (giftFirst) The info card's rows on a first gift's pop-up: the crates and pets with the chances that gift was
+-- rolled with ("50%", "27.8%").
+function TownGiftRules.firstRows(): { OddsRow }
+	local tenths = TownGiftRules.firstTenths()
+	local rows = {}
+	for _, entry in TownGiftRules.firstRewards() do
+		local t = tenths[entry.id]
+		table.insert(rows, {
+			icon = entry.icon,
+			text = entry.text,
+			rarity = entry.rarity,
+			chance = if t % 10 == 0 then `{t // 10}%` else `{t // 10}.{t % 10}%`,
 			pet = entry.pet,
 		})
 	end

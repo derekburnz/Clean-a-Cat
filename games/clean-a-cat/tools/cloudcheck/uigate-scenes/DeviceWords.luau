@@ -24,7 +24,10 @@ local function lines()
 		if (piece:IsA("TextLabel") or piece:IsA("TextButton")) and piece.Text ~= "" then
 			local shown, at = true, piece
 			while at and at ~= gui do
-				if (at:IsA("GuiObject") and not at.Visible) or (at:IsA("ScreenGui") and not at.Enabled) then
+				if
+					(at:IsA("GuiObject") and not at.Visible)
+					or (at:IsA("ScreenGui") and not at.Enabled)
+				then
 					shown = false
 					break
 				end
@@ -64,7 +67,11 @@ end
 local function readyPill()
 	h.allButtons(true)
 	h.flag("buildTrack", true)
-	h.UI.setBuildTrack({ room = { item = "VipRoom", endsAt = os.time() + 5400 } }, 0, { "ThirdTub" })
+	h.UI.setBuildTrack(
+		{ room = { item = "VipRoom", endsAt = os.time() + 5400 } },
+		0,
+		{ "ThirdTub" }
+	)
 	if pinned("buildPin") then
 		h.UI.open("Build") -- (buildPin) on dev the pills stand in the Build window's strip
 	end

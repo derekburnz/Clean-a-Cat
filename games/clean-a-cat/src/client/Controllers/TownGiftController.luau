@@ -60,7 +60,7 @@ local function watchFolder(folder: Instance)
 	end)
 end
 
-local function onOpened(rawId: unknown, rawAt: unknown, rawLeft: unknown)
+local function onOpened(rawId: unknown, rawAt: unknown, rawLeft: unknown, rawFirst: unknown)
 	local reward = TownGiftRules.byId(rawId)
 	if reward == nil or not LiveFlags.isOn(TownGiftRules.FLAG) then
 		return
@@ -69,7 +69,8 @@ local function onOpened(rawId: unknown, rawAt: unknown, rawLeft: unknown)
 		TownGiftFx.burst(rawAt :: Vector3)
 	end
 	local left = if type(rawLeft) == "number" then math.floor(rawLeft :: number) else 0
-	TownGiftRoll.play(reward, left)
+	-- (giftFirst, issue 3312) the server says this was the player's first gift: its odds card shows those chances
+	TownGiftRoll.play(reward, left, rawFirst == true)
 end
 
 function TownGiftController.Init(_controllers: { [string]: any }) end
