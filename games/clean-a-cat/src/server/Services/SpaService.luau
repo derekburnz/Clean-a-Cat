@@ -276,12 +276,39 @@ local function barStart(now: number, lasts: number, orders: { Order }): number
 	return HeartRules.spacedSince(now, lasts, lastEnds(orders))
 end
 
+-- (switch dirtyGoal, issue 3369) Whether the save's current goal is "Wash a dirty cat" (a dirt level 3 or 4 cat
+-- washed by hand), so a muddy cat must come up for it to finish.
+local function goalWantsMud(save: SaveSchema.Save): boolean
+	local GuideRules = require(Shared:WaitForChild("GuideRules")) -- here: this module is near the local limit
+	local guide = save.guide
+	if not LiveFlags.isOn(GuideRules.MUD_FLAG) or not LiveFlags.isOn(GuideRules.FLAG) then
+		return false
+	end
+	if type(guide) ~= "table" then
+		return false
+	end
+	local step = GuideRules.stepNow(guide.at, LiveFlags.isOn)
+	return step ~= nil
+		and step.id == GuideRules.DIRTY_STEP
+		and GuideRules.available(step, LiveFlags.isOn)
+end
+
 -- A new customer's order for a cat of `kind`, joining the line now at `place`, behind `orders`. Its bar ends a
 -- stagger after the one ahead (HeartRules.spacedSince), so customers who join together do not leave together.
 local function newOrder(player: Player, kind: string, place: number, orders: { Order }): Order
 	local dirt = rollDirt(player, kind, place)
 	local save = DataService.get(player)
 	local fresh = save == nil or save.stars <= 0
+	if dirt < 3 and save ~= nil and not fresh and goalWantsMud(save) then
+		-- (dirtyGoal) the goal needs a muddy cat: one in the line is enough, so the rest roll as usual
+		local waiting = false
+		for _, order in orders do
+			waiting = waiting or order.dirt >= 3
+		end
+		if not waiting then
+			dirt = 3
+		end
+	end
 	local lasts = lastsFor(player, kind)
 	return {
 		needs = rollNeeds(kind, dirt),
@@ -405,7 +432,10 @@ local function queueFor(player: Player, keepOnly: boolean?): { string }
 				tutorial = false,
 				special = true,
 			})
-			if LiveFlags.isOn(BubbleRules.CONTEXT_FLAG) then
+			if not SpecialRules.announces(LiveFlags.isOn) then
+				-- starOnly (issue 3281): no card; the star over the visitor says it, with a red mark the first time
+				player:SetAttribute(SpecialRules.FIRST_ATTRIBUTE, first)
+			elseif LiveFlags.isOn(BubbleRules.CONTEXT_FLAG) then
 				-- contextAsks (issue 877): our card with the visitor's portrait; Suds's guide card trails the way
 				NetService.notice(
 					player,
@@ -1411,6 +1441,9 @@ local function payPhoto(player: Player, cat: SpaRules.Cat)
 	if cat.special and LiveFlags.isOn(SpecialRules.FLAG) then
 		local firstDone = save.asks[SpecialRules.FIRST_DONE] == true
 		save.asks[SpecialRules.FIRST_DONE] = true
+		if player:GetAttribute(SpecialRules.FIRST_ATTRIBUTE) == true then
+			player:SetAttribute(SpecialRules.FIRST_ATTRIBUTE, false) -- (starOnly) the star's red mark goes
+		end
 		if SpecialRules.dropsCrate(firstDone, nextNumber) then
 			local kind = SpecialRules.CRATE_KIND
 			save.crates[kind] = (save.crates[kind] or 0) + 1
@@ -1806,6 +1839,37 @@ local function washing(player: Player): boolean
 	return cat ~= nil and carrying[player] == nil and cat.stage ~= "done"
 end
 
+-- (switch giveUp, issue 3363) The player gives up the wash of the cat in their tub: it goes back to its owner at the
+-- door, as a cat they have not taken yet (CarryCat "door"), and the wash starts over when they take it again. Only a
+-- customer's cat in mid wash, never the kitten, a stray or a tutorial cat (GiveUpRules.allowed), and only with the
+-- carry on. Nothing is paid; its owner's heart bar and the wash grade's clock stay as they were, so giving up never
+-- earns a better grade or a better cat.
+local function onGiveUp(player: Player)
+	local GiveUpRules = require(Shared:WaitForChild("GiveUpRules")) :: any
+	local cat = cats[player]
+	if
+		not (
+			LiveFlags.isOn(FLAG)
+			and LiveFlags.isOn(CarryRules.FLAG)
+			and LiveFlags.isOn(GiveUpRules.FLAG)
+		)
+		or cat == nil
+		or not washing(player)
+		or not GiveUpRules.allowed(cat)
+	then
+		return
+	end
+	local kind = cat.kind :: string
+	local left = cat.id
+	SpaRules.restart(cat) -- the wash starts over: dirty again, no strokes, no bow
+	pickClocks[player] = nil
+	FigureService.back(player, kind, 1)
+	carrying[player] = "door" -- CarryRules.DOOR
+	sayCarry(player, kind)
+	sendQueue(player)
+	NetService.fire(player, "CatGaveUp", left)
+end
+
 -- Once a second (switch heartBar): bars drain, a customer whose bar is empty leaves (one a second at most), and each
 -- figure gets its bar as HeartFill. Nothing drains before the spa's first serve, which is the tutorial.
 local function tickHearts()
@@ -1955,11 +2019,7 @@ local function goalWantsVisitor(save: SaveSchema.Save): boolean
 	if not LiveFlags.isOn(GuideRules.FLAG) or type(guide) ~= "table" then
 		return false
 	end
-	local step = GuideRules.stepAt(
-		guide.at,
-		LiveFlags.isOn(GuideRules.SMALL_FLAG),
-		LiveFlags.isOn(GuideRules.LEVELS_FLAG)
-	)
+	local step = GuideRules.stepNow(guide.at, LiveFlags.isOn)
 	return step ~= nil
 		and step.id == SpecialRules.GOAL_STEP
 		and GuideRules.available(step, LiveFlags.isOn)
@@ -2173,7 +2233,14 @@ function SpaService.Start()
 	end
 	-- (rareMore) a switch that changes the chances changes them for the very next roll, so everyone's shown tier
 	-- moves in the same moment: the board, the Index and the line never print the table the rolls just left.
-	for _, flag in { CatRules.RARE_MORE_FLAG, CatRules.GRADE_STARS_FLAG, CatRules.BALANCE_FLAG } do
+	for _, flag in
+		{
+			CatRules.RARE_MORE_FLAG,
+			CatRules.GRADE_STARS_FLAG,
+			CatRules.BALANCE_FLAG,
+			CatRules.LEGEND_LESS_FLAG,
+		}
+	do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
 			:Connect(function()
 				for _, player in Players:GetPlayers() do
@@ -2258,6 +2325,7 @@ function SpaService.Start()
 	NetService.on("RequestTakeCat", { perSecond = 1, burst = 2 }, onTakeCat)
 	NetService.on("RequestPlaceCat", { perSecond = 1, burst = 2 }, onPlaceCat)
 	NetService.on("RequestCatBack", { perSecond = 0.5, burst = 1 }, onCatBack)
+	NetService.on("RequestGiveUp", { perSecond = 0.5, burst = 1 }, onGiveUp)
 	NetService.on("ReportToolPick", { perSecond = 2, burst = 4 }, onToolPick)
 	-- (washPause's cap) the player touched their wash: only the time is kept, for their own cat in their own tub
 	NetService.on("ReportWashBusy", { perSecond = 1 }, function(player: Player, rawId: unknown)

@@ -8,6 +8,7 @@ local function open(seconds, got, ten)
 	h.allButtons(true)
 	h.flag("windowFit", true)
 	h.flag("giftBoard", true)
+	h.flag("giftsTomorrow", true)
 	h.flag("playGiftSteps", ten)
 	h.flag("claimAll", true)
 	local ladder = h.UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.PlayGiftLadder")
@@ -46,6 +47,7 @@ return {
 	-- the switches this file turns on go back off, so later scenes see the windows as before
 	close = function()
 		h.flag("giftBoard", false)
+		h.flag("giftsTomorrow", false)
 		h.flag("playGiftSteps", false)
 		h.flag("claimAll", false)
 	end,

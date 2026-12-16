@@ -1,0 +1,1 @@
+- `bowShow` (issue 3326): bold outline and arrow on the bow to grab, then a bold outline and ring on the cat while it is dragged. Needs bowGuide and bowTableSeen. Look only, client only. Live after Derek has seen it on dev.

@@ -14,6 +14,15 @@
 --   GamepadNav.start(windows, close)   windows: UI's own name -> window frame map; close(name) closes one
 --   GamepadNav.firstButton(window)     the button a window selects first, or nil (the UI gate's check reads it)
 --   GamepadNav.openWindow()            the window open now, or nil
+--   GamepadNav.focus(button, within)   (padKeep) selects `button` on a gamepad unless the selection is in `within`
+--   GamepadNav.release(within)         (padKeep) lets go of a selection inside any of `within`
+--
+-- (switch padKeep, issue 3294, from the controller run 3259) the selection never dies while a window is open: a
+-- button that is destroyed, hidden or left as the window redraws (a Shop tab, the Cats grid, Hire) gives the
+-- selection back to the window's first button at once; a pick Roblox refuses ("Cannot set SelectedObject") is passed
+-- over for the next; a button that takes no press (Interactable off) is never picked; scroll lists inside a window
+-- are not stops of their own, so the stick reaches the buttons in them. The recap card selects Next cat as it opens
+-- and lets go as it closes (UI/Recap).
 local ContextActionService = game:GetService("ContextActionService")
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
@@ -24,6 +33,8 @@ local GamepadNavViewRules = require(Shared:WaitForChild("GamepadNavViewRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 
 local Comfort = require(script.Parent:WaitForChild("Comfort"))
+local PadMenu = require(script.Parent:WaitForChild("PadMenu"))
+local WindowTabs = require(script.Parent:WaitForChild("WindowTabs"))
 
 local GamepadNav = {}
 
@@ -38,11 +49,18 @@ GamepadNav.TAB = "WindowTab"
 GamepadNav.SAFE_FLAG = "gamepadSafeBuy"
 GamepadNav.PAID = "RobuxBuy"
 GamepadNav.ACTION = "CleanACat_GamepadBack"
+-- (switch padWindow, issue 3263) while a window is open the two bumpers step through its tabs (WindowTabs.step);
+-- a window with no tabs passes the press on
+GamepadNav.TABS_FLAG = "padWindow"
+GamepadNav.TABS_ACTION = "CleanACat_GamepadTabs"
 GamepadNav.RING = Color3.fromRGB(255, 196, 46) -- Kit.GOLD's warm yellow
 GamepadNav.RING_PX = 4
 -- ContextActionService.High is 2000: B closes the window ahead of anything bound at the default priority
 GamepadNav.PRIORITY = Enum.ContextActionPriority.High.Value + 10
 GamepadNav.SETTLE = 0.15 -- seconds: a second try once the window's rows have filled in
+GamepadNav.KEEP_FLAG = "padKeep"
+GamepadNav.KEEP_EVERY = 0.2 -- seconds: (padKeep) how often an open window's selection is looked at
+GamepadNav.TRIES = 6 -- (padKeep) picks tried before giving up when Roblox refuses one
 
 local function on(): boolean
 	return LiveFlags.isOn(GamepadNav.FLAG)
@@ -77,10 +95,16 @@ function GamepadNav.paid(button: GuiButton): boolean
 	return GamepadNavViewRules.paid(if type(says) == "string" then says else nil, text)
 end
 
-function GamepadNav.firstButton(window: GuiObject): GuiObject?
+local function keepOn(): boolean
+	return LiveFlags.isOn(GamepadNav.KEEP_FLAG)
+end
+
+-- `skip`: (padKeep) buttons Roblox refused to select a moment ago
+function GamepadNav.firstButton(window: GuiObject, skip: { [GuiObject]: boolean }?): GuiObject?
 	local found: { GuiObject } = {}
 	local boxes: { GamepadNavViewRules.Candidate } = {}
 	local safe = LiveFlags.isOn(GamepadNav.SAFE_FLAG)
+	local keep = keepOn()
 	for _, item in window:GetDescendants() do
 		if item:IsA("GuiButton") then
 			local button = item :: GuiButton
@@ -89,6 +113,10 @@ function GamepadNav.firstButton(window: GuiObject): GuiObject?
 				and button.Active ~= false
 				and button:GetAttribute(GamepadNav.TAB) ~= true
 				and showing(button, window)
+				and not (
+					keep
+					and (button.Interactable == false or (skip ~= nil and skip[button] == true))
+				)
 			then
 				local at, size = button.AbsolutePosition, button.AbsoluteSize
 				table.insert(found, button)
@@ -115,6 +143,67 @@ end
 
 local ring: Frame? = nil
 local current: GuiObject? = nil -- the window open now
+
+-- (padKeep) whether `object` can hold the selection inside `window`: still in it, showing and selectable
+local function holds(object: GuiObject?, window: GuiObject): boolean
+	if object == nil or not inside(object, window) then
+		return false
+	end
+	local held = object :: GuiObject
+	return held.Selectable and held.Interactable ~= false and showing(held, window)
+end
+
+-- (padKeep) selects the window's first button, passing over any Roblox refuses; true once one holds
+local function pickIn(window: GuiObject): boolean
+	local skip: { [GuiObject]: boolean } = {}
+	for _ = 1, GamepadNav.TRIES do
+		local first = GamepadNav.firstButton(window, skip)
+		if first == nil then
+			return false
+		end
+		local chosen: GuiObject = first
+		local ok = pcall(function()
+			GuiService.SelectedObject = chosen
+		end)
+		if ok and GuiService.SelectedObject == chosen then
+			return true
+		end
+		skip[chosen] = true
+	end
+	return false
+end
+
+local function onPad(): boolean
+	return on() and keepOn() and onGamepad()
+end
+
+function GamepadNav.focus(button: GuiObject, within: { GuiObject })
+	if not onPad() or not button.Visible then
+		return
+	end
+	local now = GuiService.SelectedObject
+	for _, holder in within do
+		if now ~= nil and holds(now, holder) then
+			return
+		end
+	end
+	pcall(function()
+		GuiService.SelectedObject = button
+	end)
+end
+
+function GamepadNav.release(within: { GuiObject })
+	if not keepOn() then
+		return
+	end
+	local now = GuiService.SelectedObject
+	for _, holder in within do
+		if inside(now, holder) then
+			GuiService.SelectedObject = nil
+			return
+		end
+	end
+end
 
 function GamepadNav.openWindow(): GuiObject?
 	return current
@@ -160,7 +249,41 @@ function GamepadNav.start(windows: { [string]: Frame }, close: (name: string) ->
 		return Enum.ContextActionResult.Sink
 	end
 
+	local function tabs(
+		_action: string,
+		state: Enum.UserInputState,
+		input: InputObject
+	): Enum.ContextActionResult
+		if state ~= Enum.UserInputState.Begin or openName == nil or not on() then
+			return Enum.ContextActionResult.Pass
+		end
+		local stepped = WindowTabs.step(if input.KeyCode == Enum.KeyCode.ButtonL1 then -1 else 1)
+		return if stepped then Enum.ContextActionResult.Sink else Enum.ContextActionResult.Pass
+	end
+
+	local tabsBound = false
+	local function bindTabs(want: boolean)
+		want = want and LiveFlags.isOn(GamepadNav.TABS_FLAG)
+		if want == tabsBound then
+			return
+		end
+		tabsBound = want
+		if want then
+			ContextActionService:BindActionAtPriority(
+				GamepadNav.TABS_ACTION,
+				tabs,
+				false,
+				GamepadNav.PRIORITY,
+				Enum.KeyCode.ButtonL1,
+				Enum.KeyCode.ButtonR1
+			)
+		else
+			ContextActionService:UnbindAction(GamepadNav.TABS_ACTION)
+		end
+	end
+
 	local function bind(want: boolean)
+		bindTabs(want)
 		if want == bound then
 			return
 		end
@@ -182,6 +305,13 @@ function GamepadNav.start(windows: { [string]: Frame }, close: (name: string) ->
 		if not (on() and onGamepad() and window.Visible) then
 			return
 		end
+		if keepOn() then
+			-- padKeep: a selection left on a destroyed, hidden or refused button counts as none
+			if not holds(GuiService.SelectedObject, window) then
+				pickIn(window)
+			end
+			return
+		end
 		if inside(GuiService.SelectedObject, window) then
 			return
 		end
@@ -192,6 +322,15 @@ function GamepadNav.start(windows: { [string]: Frame }, close: (name: string) ->
 	end
 
 	local function confine(window: GuiObject)
+		if keepOn() then
+			-- padKeep: a scroll list is not a stop of its own, so the stick goes on to the buttons in it (Roblox
+			-- still scrolls a selected button into view)
+			for _, item in window:GetDescendants() do
+				if item:IsA("ScrollingFrame") then
+					(item :: ScrollingFrame).Selectable = false
+				end
+			end
+		end
 		window.SelectionGroup = true
 		window.SelectionBehaviorUp = Enum.SelectionBehavior.Stop
 		window.SelectionBehaviorDown = Enum.SelectionBehavior.Stop
@@ -203,12 +342,26 @@ function GamepadNav.start(windows: { [string]: Frame }, close: (name: string) ->
 		openName = name
 		current = window
 		bind(on())
+		PadMenu.sync() -- (padMenu) the menu guide hides under a window
 		if not on() then
 			return
 		end
 		confine(window)
 		task.defer(selectIn, window)
 		task.delay(GamepadNav.SETTLE, selectIn, window)
+		if keepOn() then
+			-- padKeep: while this window stays open its selection is looked at a few times a second, as a redraw
+			-- can destroy the selected button without telling (the selection is left on a deleted button)
+			task.spawn(function()
+				while current == window and window.Visible do
+					task.wait(GamepadNav.KEEP_EVERY)
+					if current == window and window.Visible and onPad() then
+						confine(window)
+						selectIn(window)
+					end
+				end
+			end)
+		end
 	end
 
 	local function hidden(name: string, window: GuiObject)
@@ -216,6 +369,7 @@ function GamepadNav.start(windows: { [string]: Frame }, close: (name: string) ->
 			openName = nil
 			current = nil
 			bind(false)
+			task.defer(PadMenu.sync) -- (padMenu) the menu guide comes back
 		end
 		if inside(GuiService.SelectedObject, window) then
 			GuiService.SelectedObject = nil
@@ -253,6 +407,8 @@ function GamepadNav.start(windows: { [string]: Frame }, close: (name: string) ->
 	end
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. GamepadNav.FLAG)
 		:Connect(refresh)
+	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. GamepadNav.TABS_FLAG)
+		:Connect(refresh)
 	Comfort.onInputChanged(function()
 		local name = openName
 		local window = if name then windows[name] else nil
@@ -261,6 +417,10 @@ function GamepadNav.start(windows: { [string]: Frame }, close: (name: string) ->
 		end
 	end)
 	refresh()
+	-- (padMenu, issue 3264) the guide under the quick menu and the select button's first pick
+	PadMenu.start(playerGui, function(): boolean
+		return openName ~= nil
+	end)
 end
 
 return GamepadNav

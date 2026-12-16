@@ -64,6 +64,9 @@ type Rig = {
 	zWant: boolean?, -- (sleepSmooth) whether the Z's should show
 	zSeen: number?, -- (sleepSmooth) their fade, 0 to 1
 	zBorn: number?, -- (sleepSmooth) when they were made
+	zPos: Vector3?, -- (sleepStill) where the Body was when last looked at, and when
+	zPosAt: number?,
+	zMovedAt: number?, -- (sleepStill) when it was last seen moving
 	eyes: { { rest: CFrame, parts: { EyePart } } }, -- eye pivot in the head's space, parts in the eye's space
 	eyesShut: boolean,
 	pose: CatPose.Pose,
@@ -110,6 +113,7 @@ CatMotion.FLOW_FLAG = "idleFlow"
 local jointOn = false -- the jointWrite switch, read once a second (a rig keeps the way it was built with)
 local flowOn = false -- the idleFlow switch, read once a second
 local smoothOn = false -- the sleepSmooth switch, read once a second
+local stillOn = false -- the sleepStill switch, read once a second
 -- Late parts (switch catLate, issue 1595, Derek 2026-12-03: "cat models still bugging out on table"): a cat's parts
 -- do not all reach a device in the same moment. A part that arrives while an idle pose holds the whole cat lifted or
 -- tilted comes in where the SERVER has it, so it stood apart from the cat by the pose's move, and when the pose ended
@@ -762,9 +766,34 @@ local function drawZzz(rig: Rig, now: number, dt: number)
 	end
 end
 
+-- (sleepStill, issue 3279) May this cat show Z's now: not while it is hidden (CounterCrate hides the real crate and its
+-- cat by Transparency, which a BillboardGui ignores) and not while it is moved (a carried crate, a set down, a line
+-- shift), nor for STILL_SECONDS after. Notes where the Body is, so each call measures the move since the last one; a
+-- cat not looked at before waits for its next look.
+local function zStill(rig: Rig, now: number): boolean
+	local body = rig.body
+	local at = body.Position
+	local was, wasAt = rig.zPos, rig.zPosAt
+	rig.zPos, rig.zPosAt = at, now
+	if SleepZ.hidden(body.Transparency, body.LocalTransparencyModifier) then
+		return false
+	end
+	if was == nil or wasAt == nil then
+		return false
+	end
+	if SleepZ.moving((at - was).Magnitude, now - wasAt) then
+		rig.zMovedAt = now
+	end
+	return SleepZ.calm(rig.zMovedAt, now)
+end
+
 -- Whether the Z's show over a cat whose idle mix is `mix`. (sleepSmooth) Only notes it, with hysteresis; drawZzz
 -- fades them.
-local function wantZzz(rig: Rig, allowed: boolean, mix: CatIdle.Mix?)
+local function wantZzz(rig: Rig, allowed: boolean, mix: CatIdle.Mix?, now: number)
+	if stillOn and allowed and mix ~= nil and not zStill(rig, now) then
+		dropZzz(rig) -- gone at once: a fade would ride along with the crate
+		return
+	end
 	if smoothOn then
 		rig.zWant = allowed and mix ~= nil and SleepZ.want(rig.zWant == true, mix.shut)
 		return
@@ -899,7 +928,7 @@ local function step()
 				extra -= 1
 				if now >= rig.nextAt then
 					local mix, blending = idleOf(rig, now, reduced)
-					wantZzz(rig, flowOn and not reduced, mix)
+					wantZzz(rig, flowOn and not reduced, mix, now)
 					rig.nextAt = now + found * (if blending then 1 else CatMotion.IDLE_SLOW)
 					-- (idleFlow) the slow look-in never runs past the end of a hold, so a stretch is not held over
 					-- its cap while the cat waits for its next look (issue 1277: dirty Patches 3.3 to 3.5 s)
@@ -939,7 +968,7 @@ local function step()
 			CatPose.applyMood(rig.pose, rig.state, now, fill, reduced)
 		end
 		local mix, blending = idleOf(rig, now, reduced)
-		wantZzz(rig, flowOn and not reduced, mix)
+		wantZzz(rig, flowOn and not reduced, mix, now)
 		if mix then
 			rig.pose.blink = math.max(rig.pose.blink, mix.shut)
 		end
@@ -953,6 +982,14 @@ local function step()
 	-- (sleepSmooth) the Z's move every frame, whatever each cat's own interval
 	local dt = math.min(now - lastStep, 0.1)
 	lastStep = now
+	-- (sleepStill) a cat that shows Z's is watched every frame, so they go the moment it is moved or hidden
+	if stillOn then
+		for _, rig in rigs do
+			if (rig.zzz or rig.zWant) and not zStill(rig, now) then
+				dropZzz(rig)
+			end
+		end
+	end
 	if smoothOn then
 		for _, rig in rigs do
 			if rig.zzz or rig.zWant then
@@ -1127,6 +1164,7 @@ function CatMotion.start(deviceTier: "low" | "high", isOn: () -> boolean)
 				CatIdle.setSoft(LiveFlags.isOn(CatIdle.SOFT_FLAG)) -- (stretchSoft, issue 1802)
 				tuckOn = LiveFlags.isOn(CatIdle.TUCK_FLAG)
 				lateOn = LiveFlags.isOn(CatMotion.LATE_FLAG)
+				stillOn = LiveFlags.isOn(SleepZ.STILL_FLAG)
 				local wasSmooth = smoothOn
 				smoothOn = LiveFlags.isOn(SleepZ.FLAG)
 				if smoothOn ~= wasSmooth then
@@ -1161,10 +1199,12 @@ function CatMotion.start(deviceTier: "low" | "high", isOn: () -> boolean)
 	end
 end
 
-function CatMotion.shake(cat: Model)
+-- `share` (fussyCalm): a soft squirm plays this share of the shake-off (0 to 1); the full one without it.
+function CatMotion.shake(cat: Model, share: number?)
 	local rig = rigs[cat]
 	if rig then
 		rig.state.shakeAt = os.clock()
+		rig.state.shakeShare = if share and share == share then math.clamp(share, 0, 1) else 1
 	end
 end
 

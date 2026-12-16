@@ -1,0 +1,1 @@
+- `giftsTomorrow` (issue 3375): needs `giftBoard`. Client only, no remote or save field. Once all of today's Play gifts are taken, the gift cards are grayed out with a "Come back tomorrow" panel over them. Derek's request (2026-12-16) covers turning it on in live once he has seen it on dev with every gift taken; the off switch puts back the small Tomorrow tick.

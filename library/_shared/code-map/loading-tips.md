@@ -1,0 +1,1 @@
+- Loading screen's tips and updates line (loadingTips, issue 3313): `shared/LoadingTipRules.luau` (the tips, which updates, which one shows), `client/UI/LoadingScreen.luau` (`tipLine`), reads `shared/BoardUpdates/` and `UI/HUD/Icons`; gate scenes `LoadingScreenTips` and `LoadingScreenTipsNew` in `tools/cloudcheck/uigate-scenes/LoadingScreen.luau`.

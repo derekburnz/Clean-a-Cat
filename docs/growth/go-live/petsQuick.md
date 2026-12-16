@@ -1,0 +1,1 @@
+- `petsQuick` (issue 3352) the Pets window keeps its pet tiles between redraws, so it opens without a hitch with many pets; looks the same. May go live with the next live publish (nothing paid changes).

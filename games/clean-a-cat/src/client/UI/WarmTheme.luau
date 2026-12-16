@@ -40,7 +40,7 @@ local function map(own: any, role: Role): any
 	if role == "ink" then
 		return WarmThemeRules.ink(own :: Color3, keep)
 	elseif role == "fill" then
-		return WarmThemeRules.fill(own :: Color3, keep)
+		return WarmThemeRules.fill(own :: Color3, keep, LiveFlags.isOn("warmGreys"))
 	elseif role == "dim" then
 		return WarmThemeRules.dim(own :: Color3)
 	end
@@ -54,7 +54,7 @@ local function map(own: any, role: Role): any
 	local points: { ColorSequenceKeypoint } = {}
 	local changed = false
 	for _, point in given do
-		local warm = WarmThemeRules.fill(point.Value, keep)
+		local warm = WarmThemeRules.fill(point.Value, keep, LiveFlags.isOn("warmGreys"))
 		changed = changed or warm ~= point.Value
 		table.insert(points, ColorSequenceKeypoint.new(point.Time, warm))
 	end

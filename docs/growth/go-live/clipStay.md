@@ -1,0 +1,1 @@
+- `clipStay` (issue 3325): the nail clipper stays under the next claw, grip down, and visibly snips on each tap. Needs clawSnip. Look only, client only. Live after Derek has seen it on dev.

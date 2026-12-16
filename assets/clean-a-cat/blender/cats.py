@@ -111,7 +111,7 @@ ROSTER = {
                        pattern="gradient", muzzle="pastel_sky", ruff="pastel_sky", fluffy=True, tail_thick=0.3,
                        body_scale=(1.06, 1.0, 1.04), nose="nose_bubblegum", eye_k=1.1),
     "Mocha":      dict(rarity="Epic", fur="fur_seal", second="fur_latte", eyes="eye_copper", pattern="points",
-                       muzzle="fur_latte", ruff="fur_latte", persian=True, tail_thick=0.3, eye_k=1.1),
+                       muzzle="fur_latte", ruff="fur_latte", persian=True, tail_thick=0.24, eye_k=1.1),
     "Tigerlily":  dict(rarity="Epic", fur="fur_apricot", second="fur_rust_red", third="fur_custard", eyes="eye_violet",
                        pattern="stripes", stripes2=True, muzzle="fur_custard", ear_tufts=True, eye_k=1.1),
     "Seafoam":    dict(rarity="Epic", fur="fur_teal_grey", second="spa_mint", third="pearl", eyes="eye_sky",
@@ -411,7 +411,7 @@ NEW_COATS = {
     # a glacier: mist blue fading to pearl, long fur, ear tufts, pearl paws and an ice drop on the brow
     "Glacier": dict(rarity="Legendary", fur="fur_mist", second="pearl", third="spa_sky", eyes="eye_blue",
         pattern="gradient", muzzle="pearl", nose="nose_dark", fluffy=True, ear_tufts=True, socks="pearl",
-        tip="spa_sky", tail_thick=0.3, eye_k=1.1),
+        tip="spa_sky", tail_thick=0.24, eye_k=1.1),
     # an ember: ash black fading to rust and amber, a crest of flame, ear tufts, lit gold eyes
     "Ember": dict(rarity="Legendary", fur="fur_ash", second="fur_rust_red", third="eye_amber", eyes="eye_gold",
         pattern="gradient", muzzle=None, nose="nose_dark", mane=("eye_amber", "bowl_red", "fur_golden"),
@@ -602,7 +602,7 @@ def _head_dims(spec, body):
         sx, sy, sz = sx * 0.92, sy * 0.95, sz * 0.94
     if spec.get("persian"):                             # wide and flat-faced: the face sits further back
         cy += sy * 0.08
-        sx, sy, sz = sx * 1.08, sy * 0.84, sz * 0.95
+        sx, sy, sz = sx * 1.04, sy * 0.84, sz * 0.95      # slimmed from 1.08 wide (#3419)
     h["c"], h["s"] = (cx, cy, cz), (sx, sy, sz)
     ew, eh = h["ear"]
     if spec.get("sphynx"):
@@ -822,7 +822,10 @@ def _head(spec, c, h):
               rot=(math.radians(90), "X"))
     if spec.get("persian") or spec.get("fluffy"):       # cheek fluff either side of the face
         for side in (-1, 1):
-            b.box((side * (sx / 2 + 0.02), fy + 0.14, fz - 0.2), (0.14, 0.26, 0.3), c["second"])
+            if spec.get("persian"):                     # slimmer tuft hugging the cheek (#3419)
+                b.box((side * (sx / 2 + 0.005), fy + 0.14, fz - 0.2), (0.07, 0.22, 0.26), c["second"])
+            else:
+                b.box((side * (sx / 2 + 0.02), fy + 0.14, fz - 0.2), (0.14, 0.26, 0.3), c["second"])
     if spec.get("moon"):                                # crescent on the forehead
         b.box((0.02, fy - 0.015, fz + 0.24), (0.16, 0.04, 0.06), "sparkle", bevel=False)
         b.box((-0.05, fy - 0.012, fz + 0.19), (0.06, 0.04, 0.08), "sparkle", bevel=False)     # a hair behind the top bar
@@ -1039,11 +1042,15 @@ def _coat_extras(b, spec, c, centre, size, sides=True, front=True, top=True):
     (x0, y0, z0), (sx, sy, sz) = centre, size
     hx, hy, tz = sx / 2, sy / 2, z0 + sz / 2
     if spec.get("ruff") and front:                      # chest ruff under the chin
-        b.box((0, y0 - hy - 0.04, z0 + sz * 0.1), (sx * 1.08, 0.12, sz * 0.7), spec["ruff"])
+        rw, rd = (sx * 0.96, 0.12) if spec.get("persian") else (sx * 1.08, 0.12)     # persian: slimmer ruff (#3419)
+        b.box((0, y0 - hy - 0.04, z0 + sz * 0.1), (rw, rd, sz * 0.7), spec["ruff"])
     if spec.get("persian") or spec.get("fluffy"):       # long coat: fringe along the flanks and down the chest
         if sides:
             for side in (-1, 1):
-                b.box((side * (hx + 0.03), y0, z0 - sz * 0.22), (0.08, sy * 0.9, sz * 0.55), c["second"])
+                if spec.get("persian"):                 # thin fringe close to the flank (#3419)
+                    b.box((side * (hx + 0.02), y0, z0 - sz * 0.2), (0.05, sy * 0.8, sz * 0.45), c["second"])
+                else:
+                    b.box((side * (hx + 0.03), y0, z0 - sz * 0.22), (0.08, sy * 0.9, sz * 0.55), c["second"])
         if front:
             b.box((0, y0 - hy - 0.04, z0 - sz * 0.05), (sx * 0.8, 0.1, sz * 0.75), c["second"])
     if spec.get("petals"):

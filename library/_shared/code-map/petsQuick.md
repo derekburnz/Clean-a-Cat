@@ -1,0 +1,1 @@
+- Pets window tiles kept between redraws (`petsQuick`, issue 3352): `games/clean-a-cat/src/client/UI/PetsWindow.luau` (`tileCache`, `PetsWindow.redraw`), scene `tools/cloudcheck/uigate-scenes/PetsQuick.luau`.

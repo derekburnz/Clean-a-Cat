@@ -1,0 +1,1 @@
+- `shortRed` (issue 3372, a buy button the player cannot afford yet is a clear red, not the pink the warm theme made of the old grey): needs nothing. May go live with the next UI publish, on Derek's word.

@@ -24,7 +24,10 @@ local function lines()
 		if (piece:IsA("TextLabel") or piece:IsA("TextButton")) and piece.Text ~= "" then
 			local shown, at = true, piece
 			while at and at ~= gui do
-				if (at:IsA("GuiObject") and not at.Visible) or (at:IsA("ScreenGui") and not at.Enabled) then
+				if
+					(at:IsA("GuiObject") and not at.Visible)
+					or (at:IsA("ScreenGui") and not at.Enabled)
+				then
 					shown = false
 					break
 				end
@@ -64,7 +67,11 @@ end
 local function readyPill()
 	h.allButtons(true)
 	h.flag("buildTrack", true)
-	h.UI.setBuildTrack({ room = { item = "VipRoom", endsAt = os.time() + 5400 } }, 0, { "ThirdTub" })
+	h.UI.setBuildTrack(
+		{ room = { item = "VipRoom", endsAt = os.time() + 5400 } },
+		0,
+		{ "ThirdTub" }
+	)
 	if pinned("buildPin") then
 		h.UI.open("Build") -- (buildPin) on dev the pills stand in the Build window's strip
 	end
@@ -181,6 +188,36 @@ return {
 				input("pad")
 				h.UIShim.advance(0.2)
 				must("Press to close", "Click to close")
+			end,
+		},
+		{
+			-- (issue 3302) a line the server sends: the plain notice names the device. With rewardPop on (dev's state)
+			-- the popup says where the crate is and never "it to open"; either way no Tap on a controller.
+			"DeviceWordsPadToast",
+			function()
+				h.flag("deviceWords", true)
+				input("pad")
+				h.hud(true)
+				h.flag("toastCards", true)
+				h.flag("rewardPop", false)
+				h.UI.setCoins(1240)
+				h.UI.toast("Third Tub is ready. Tap it to finish", "info")
+				h.UIShim.advance(1)
+				must("Press it to finish", "Tap it to finish")
+			end,
+		},
+		{
+			"DeviceWordsMouseToast",
+			function()
+				h.flag("deviceWords", true)
+				input("mouse")
+				h.hud(true)
+				h.flag("toastCards", true)
+				h.flag("rewardPop", false)
+				h.UI.setCoins(1240)
+				h.UI.toast("Third Tub is ready. Tap it to finish", "info")
+				h.UIShim.advance(1)
+				must("Click it to finish", "Tap it to finish")
 			end,
 		},
 	},

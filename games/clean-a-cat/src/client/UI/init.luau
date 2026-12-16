@@ -8,6 +8,8 @@
 --   UI.onOpened(fn)           fn(name) each time UI.open shows a window (the funnel's window_opened, FunnelController)
 --   UI.toast(text, kind)      a short line at the top of the screen for a few seconds
 --   UI.setCoins(n)            the HUD coin counter (UI/HUD, switch gameHud, #210)
+--   UI.showBellIntro(share)   the Event Booth intro card frozen with its Skip bar at share, nil hides it (UI/BellIntroCard, switch
+--                             bellIntro, issue 3393)
 --   UI.showLoading(pct)       the loading screen frozen at pct, nil hides it (UI/LoadingScreen, switch loadingScreen,
 --                             issue 2719; the UI gate scene)
 --   UI.setAwayLine(text, seen, helpers) "+1,240 while away" under the coin pill on join (switch awayCoins, issue
@@ -83,9 +85,11 @@ local DropButton = require(script:WaitForChild("HUD"):WaitForChild("DropButton")
 local EventBanner = require(script:WaitForChild("EventBanner"))
 local FeedbackCard = require(script:WaitForChild("FeedbackCard"))
 local GiftCard = require(script:WaitForChild("GiftCard"))
+local GiveUpButton = require(script:WaitForChild("HUD"):WaitForChild("GiveUpButton"))
 local HUD = require(script:WaitForChild("HUD"))
 local HeldTool = require(script:WaitForChild("HUD"):WaitForChild("HeldTool"))
 local HelpersWindow = require(script:WaitForChild("HelpersWindow"))
+local HotelSkipCard = require(script:WaitForChild("HotelSkipCard"))
 local HotelWindow = require(script:WaitForChild("HotelWindow"))
 local LeaveLines = require(script:WaitForChild("LeaveLines"))
 local Motion = require(script:WaitForChild("Motion"))
@@ -131,6 +135,7 @@ local windows: { [string]: Frame } = {}
 local settingsListeners: { (SettingsRules.Settings) -> () } = {}
 local walkListeners: { () -> () } = {}
 local dropListeners: { () -> () } = {}
+local giveUpListeners: { () -> () } = {}
 local takeListeners: { () -> () } = {} -- (takeButton) UI.onTake
 local buildTrackListeners: { (key: string, ready: boolean) -> () } = {}
 local toastLabel: TextLabel? = nil
@@ -312,6 +317,14 @@ function UI.showLoading(pct: number?)
 	end
 end
 
+-- (switch bellIntro, issue 3393) draws the Event Booth intro card frozen at Skip bar `share` for the UI gate; nil hides it.
+function UI.showBellIntro(share: number?)
+	local playerGui = Players.LocalPlayer:FindFirstChildOfClass("PlayerGui")
+	if playerGui then
+		require(script:WaitForChild("BellIntroCard")).show(playerGui, share)
+	end
+end
+
 function UI.init()
 	Preload.start() -- switch firstPreload: the first session's pictures, before a card shows one (issue 1183)
 	local player = Players.LocalPlayer
@@ -442,6 +455,12 @@ function UI.init()
 			listener()
 		end
 	end)
+	-- (switch giveUp, issue 3363) the small Give up button at the bottom left while a cat is washed
+	GiveUpButton.build(playerGui, function()
+		for _, listener in giveUpListeners do
+			listener()
+		end
+	end)
 	-- (switch takeButton, issue 3296) the steady Take button under the screen's middle while a counter cat waits
 	require(script:WaitForChild("HUD"):WaitForChild("TakeButton")).build(playerGui, function()
 		for _, listener in takeListeners do
@@ -514,6 +533,14 @@ function UI.init()
 		end
 	end)
 	windows.Shop = ShopWindow.build(root) -- the shop's game passes (switch passes, issues 518 and 526)
+	-- (passSales, issue 3377) the Shop's CatPass sales page buys through the CatPass window's listeners and opens it
+	local sales = require(script:WaitForChild("PassSales"))
+	sales.onBuy(CatPassWindow.buy)
+	sales.onOpen(function()
+		if windows.CatPass then
+			UI.open("CatPass")
+		end
+	end)
 	windows.Starter = StarterWindow.build(root) -- the Spa Starter Pack (switch starterPack with passes, issue 519)
 	windows.Gift = GiftCard.build(root) -- the gift stand's free pet (switch giftStand with pets, issue 521)
 	-- the play gifts card from its HUD button (switch playGifts, issue 2157; PlayGiftController opens it)
@@ -542,20 +569,33 @@ function UI.init()
 		local function ownIcons(): boolean
 			return LiveFlags.isOn("petsIcon") and LiveFlags.isOn("topIconRow")
 		end
-		local function catsTab(window: string): () -> boolean
+		-- (petsLeft, issue 3290; Derek 2026-12-16: "move the pets menu to be one of the 5 buttons making it 6 on the
+		-- left side") Pets is a button of the quick menu: no tab in Cats then, and Looks goes with it where it is a
+		-- tab of Pets (hudDeclutter)
+		local function petsLeft(): boolean
+			return LiveFlags.isOn("petsLeft")
+		end
+		local function catsTab(window: string, moved: () -> boolean): () -> boolean
 			local shown = has(window)
 			return function()
-				return not ownIcons() and shown()
+				return not ownIcons() and not moved() and shown()
 			end
 		end
-		WindowTabs.add("CatIndex", "Pets", "Pets", catsTab("Pets"))
-		WindowTabs.add("CatIndex", "Cosmetics", "Bow", catsTab("Cosmetics"))
+		WindowTabs.add("CatIndex", "Pets", "Pets", catsTab("Pets", petsLeft))
+		WindowTabs.add(
+			"CatIndex",
+			"Cosmetics",
+			"Bow",
+			catsTab("Cosmetics", function()
+				return petsLeft() and LiveFlags.isOn("hudDeclutter")
+			end)
+		)
 		-- (hudDeclutter, issue 2713; Derek 2026-12-10: "the bow could be merged with another menu") Looks has no
 		-- round icon of its own: it is a tab of Pets, the one way in
 		local looksShown = has("Cosmetics")
 		WindowTabs.add("Pets", "Pets", "Pets", always)
 		WindowTabs.add("Pets", "Cosmetics", "Bow", function()
-			return ownIcons() and LiveFlags.isOn("hudDeclutter") and looksShown()
+			return (ownIcons() or petsLeft()) and LiveFlags.isOn("hudDeclutter") and looksShown()
 		end)
 		-- (shopOnly, issue 2314) the Shop is the paid store alone: Supplies is a tab of Build instead (bought with
 		-- coins, used in a wash); with the switch off it stays a tab of the Shop
@@ -621,6 +661,7 @@ function UI.init()
 		end)
 	end
 	windows.Rename = RenameCard.build(root) -- name a hired helper, from their row in Pets (switch staffRename, #487)
+	windows.HotelSkip = HotelSkipCard.build(root) -- skip the Cat Hotel wait by joining the group (switch hotelGroupSkip, #3371)
 	windows.Feedback = FeedbackCard.build(root) -- "Send feedback" from Settings (switch feedback, issue 1081)
 	-- the street board's window, from its hand prompt (switch streetBoard, issue 1767); required here to spare a local
 	windows.Board = require(script:WaitForChild("BoardWindow")).build(root)
@@ -639,6 +680,7 @@ function UI.init()
 		UI.openFeedback()
 	end)
 	windows.Hotel = HotelWindow.build(root) -- the Cat Hotel's front desk (switch catHotel, issue 1051)
+	windows.Expeditions = require(script:WaitForChild("ExpeditionWindow")).build(root) -- the Expedition Desk (switch hotelExpeditions, issue 3417)
 	windows.Build = BuildWindow.build(root) -- builds and upgrades from the HUD (switch buildWindow, issue 751)
 	-- (buildPin, issue 1591) the running builds pinned at the Build window's top instead of at the side
 	local pinHost = BuildWindow.usePin(BuildTracker.pinFit)
@@ -743,9 +785,27 @@ function UI.init()
 		frame:GetPropertyChangedSignal("Visible"):Connect(syncWindows)
 	end
 	-- (gamepadNav, issue 2380) windows with a gamepad alone: first button selected, B closes, the gold ring
-	require(script:WaitForChild("GamepadNav")).start(windows, function(name: string)
+	local GamepadNav = require(script:WaitForChild("GamepadNav"))
+	GamepadNav.start(windows, function(name: string)
 		back.byB = name -- (windowBack) B goes back one step, as the X does
 		UI.close(name)
+	end)
+	-- (padKeep, issue 3294) the recap card selects Next cat as it shows on a gamepad, so A presses it with no select
+	-- button first, and lets go as it hides, so the selection never jumps to the HUD's buttons
+	local function padRecap()
+		local nextButton, layer = Recap.padNext()
+		if layer == nil then
+			return
+		end
+		if nextButton then
+			GamepadNav.focus(nextButton, { layer })
+		else
+			GamepadNav.release({ layer })
+		end
+	end
+	Recap.onShownChanged(function()
+		padRecap()
+		task.delay(GamepadNav.SETTLE, padRecap) -- once Next cat has its size
 	end)
 	-- (windowBack, issue 2733) a child window closed by its X or B opens its parent again; a tap outside, another
 	-- window opening or a close from code (Open crate's reveal) does not
@@ -844,6 +904,16 @@ end
 
 function UI.onTake(fn: () -> ())
 	table.insert(takeListeners, fn)
+end
+
+-- (switch giveUp, issue 3363) Shows or hides the Give up button (ScrubController.giveUpChanged); UI.onGiveUp(fn) runs fn
+-- on its confirming second tap.
+function UI.setGiveUp(shown: boolean)
+	GiveUpButton.set(shown)
+end
+
+function UI.onGiveUp(fn: () -> ())
+	table.insert(giveUpListeners, fn)
 end
 
 function UI.setDrop(shown: boolean)
@@ -1036,7 +1106,10 @@ function UI.setAwayLine(text: string?, seen: number?, helpers: boolean?)
 end
 
 -- (inviteChip, issue 1776) `on`: the friend chip is the invite button now. fn() when it is tapped.
+-- (inviteTop, issue 3290) with that switch the invite is a round icon in the top bar's row (HUD/InviteTop) and the
+-- chip steps back; the row button is offered first, so the chip's redraw sees it.
 function UI.setInvite(on: boolean)
+	require(script:WaitForChild("HUD"):WaitForChild("InviteTop")).set(on)
 	HUD.setInvite(on)
 end
 
@@ -1047,6 +1120,7 @@ end
 
 function UI.onInvite(fn: () -> ())
 	HUD.onInvite(fn)
+	require(script:WaitForChild("HUD"):WaitForChild("InviteTop")).onTap(fn)
 end
 
 -- (pickTool, issue 1752) The wash tools as a row at the bottom of the screen (HUD/ToolRow): `row` is
@@ -1065,6 +1139,7 @@ end
 
 -- Friends in the server for the HUD's friend chip (the Player attribute FriendsHere, switch friendBonus).
 function UI.setFriends(friends: unknown)
+	require(script:WaitForChild("HUD"):WaitForChild("InviteTop")).setFriends(friends)
 	HUD.setFriends(friends)
 end
 
@@ -1088,6 +1163,24 @@ end
 -- reads it. fn(room) for one ready room, fn(nil) for Collect all.
 function UI.onHotelBook(fn: (room: number, length: number) -> ())
 	HotelWindow.onBook(fn)
+end
+
+-- (hotelExpeditions, issue 3417) The Expedition window: the server's state (ExpeditionViewRules.clean), server time
+-- minus os.time(), the player's pets; fn(key, petIds) on Start, fn(slot) on a back crew's tap; the result card.
+function UI.setExpeditions(view: any, skew: number, pets: any)
+	require(script:WaitForChild("ExpeditionWindow")).set(view, skew, pets)
+end
+
+function UI.onExpeditionStart(fn: (key: string, ids: { number }) -> ())
+	require(script:WaitForChild("ExpeditionWindow")).onStart(fn)
+end
+
+function UI.onExpeditionCollect(fn: (slot: number) -> ())
+	require(script:WaitForChild("ExpeditionWindow")).onCollect(fn)
+end
+
+function UI.showExpeditionResult(key: string, success: boolean, coins: number, what: string)
+	require(script:WaitForChild("ExpeditionWindow")).showResult(key, success, coins, what)
 end
 
 function UI.onHotelCollect(fn: (room: number?) -> ())
@@ -1633,6 +1726,16 @@ function UI.onTownGo(fn: (spot: string) -> ())
 	end)
 end
 
+-- (hotelGroupSkip, issue 3371) Opens the card that says joining the group skips the Cat Hotel wait.
+function UI.showHotelSkip()
+	UI.open(HotelSkipCard.WINDOW)
+end
+
+-- fn() when the card's Join the group is pressed. The card closes.
+function UI.onHotelSkipJoin(fn: () -> ())
+	HotelSkipCard.onJoin(fn)
+end
+
 -- Opens the Rename card for helper `id`, with the name shown now and the default name.
 function UI.showRename(id: string, shown: string, default: string)
 	RenameCard.show(id, shown, default)
@@ -1664,6 +1767,8 @@ end
 -- taps; CatPassController sends them on.
 function UI.setCatPass(state: any, price: number?, chances: boolean)
 	CatPassWindow.set(state, price, chances)
+	require(script:WaitForChild("PassSales")).set(state, price) -- (passSales, issue 3377) the Shop's CatPass tab
+	ShopWindow.passChanged()
 	QuestBook.setPass(state) -- (questPassAwards, issue 2215) the Quests window's Pass tab
 end
 
@@ -2008,7 +2113,7 @@ function UI.open(name: string)
 	-- own
 	local backTo = if back.reopening
 		then back.parentOf[name]
-		else back.rules.parentFor(name, UI.isOpen)
+		else back.rules.parentFor(name, UI.isOpen, LiveFlags.isOn)
 	for _, other in windows do
 		other.Visible = false
 	end
@@ -2321,7 +2426,9 @@ local function showNextToast()
 		end
 		return
 	end
-	label.Text = nextToast.text
+	-- (deviceWords, issue 3302) a line sent with Tap in it reads Press on a controller, Click with a mouse; required
+	-- here, the file is near its 200 locals. The rules below still read the line as sent.
+	label.Text = require(script:WaitForChild("DeviceWords")).say(nextToast.text)
 	local around = HUD.topRight() -- the coin pill and friend tag, then the starter ad: the card keeps clear (issue 925)
 	for _, piece in StarterAd.boxes() do
 		table.insert(around, piece)

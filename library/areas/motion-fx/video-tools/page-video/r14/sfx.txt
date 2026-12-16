@@ -1,0 +1,27 @@
+# Page video r14 sound effects: frame  sound  gain_dB  pitch  pan(-1..1). Sound = the game's file name without the
+# prefix and .ogg (sfx/ or ui/ folder). "loop FROM TO sound gain pitch" lays a seamless loop with faded ends,
+# "pops FROM TO gain" scatters the three bubble pops over it.
+5    Sfx_VisitorChime  -12  1.0   0      # the spa door opens
+53   Sfx_BoxThud       -8   1.25  -0.1   # crate set on the counter (the game plays it at 1.25 there)
+70   Sfx_Meow_1        -15  1.0   -0.15  # the cat steps out
+loop 107 183 Sfx_SpongeLoop -10 1.1      # sponge on the cat
+pops 107 183 -13
+184  Sfx_FurShake      -5   1.25  0      # shake off
+187  Sfx_StepChime     -11  1.0   0      # clean
+210  Sfx_BowPop        -9   1.0   0.2    # bow picked
+232  Sfx_BowTie        -10  1.0   0      # bow lands on frame 235
+238  Ui_Open           -4   1.0   -0.4   # camera pops in on the left
+275  Ui_Camera         0    1.0   0      # shutter on the flash
+300  Sfx_Purr_1        -1   1.0   0.1    # cat hotel
+354  Sfx_Purr_2        -2   1.0   -0.1
+436  Ui_Open           -2   1.00  0      # each new look
+464  Ui_Open           -2   1.06  0
+489  Ui_Open           -2   1.12  0
+518  Ui_Open           -2   1.19  0
+555  Sfx_BubblePop_1   -8   1.000 0      # each cat swap, a little higher each time
+565  Sfx_BubblePop_2   -8   1.045 0
+576  Sfx_BubblePop_3   -8   1.090 0
+587  Sfx_BubblePop_1   -8   1.135 0
+598  Sfx_BubblePop_2   -8   1.180 0
+609  Sfx_BubblePop_3   -8   1.225 0
+620  Sfx_BubblePop_1   -8   1.270 0

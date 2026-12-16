@@ -16,6 +16,14 @@
 -- row (by the row's user id), the player's own row pale sky with a thick sky ring, and a sky "You: #48" bar at the
 -- foot with their own face. The medal badges carry the top 3, so the rows wear no crown in this look.
 --
+-- (issue 3306, switch boardTidy, needs boardLook) Derek, 2026-12-16, of his own row at the top of Top Collectors:
+-- the blue highlight "shows a little bit of overlap into the tab menus" and the numbers "have a little color peaking
+-- through side". The own row's 3 px ring was an outline drawn outside a 23 px pill in a 25 px row, so it ran over
+-- the tabs' rim above row 1 and over the next row. The badge and the face took their rims from outlines too, which
+-- made them 24 and 25 px in that 23 px pill, off the middle of its round end, with the fill showing past the rim.
+-- With the switch on a row draws nothing outside its pill: the ring is the pill itself in sky with the pale fill
+-- inside it, and a badge or a face is a dark round with the coloured round inside, in the middle of the pill's end.
+--
 --   BoardScreen.SIZE                       the screen in px
 --   BoardScreen.draw(paper, screen, opts)  fills `paper` (any Frame of SIZE); opts.faceOf(name) gives an avatar
 --                                          picture for a name (nil: a paw), opts.pickTab(period) hears a tab tap,
@@ -25,6 +33,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local LeaderboardRules = require(Shared:WaitForChild("LeaderboardRules"))
+local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
@@ -54,6 +63,10 @@ local ROW = 25
 local ROW_TEXT = 21
 local FACE = 22
 local UNIT = 20
+local SCORE = 80 -- a row's number box
+-- (issue 3319) A time, "99h 59m", is wider than a count: 71 px at the clean look's 18 px text, 85 with the room a
+-- real phone needs. The name then ends where the time's box starts, and a 20 letter name still fits at 14 px.
+local SCORE_TIME = 86
 
 export type Options = {
 	faceOf: ((name: string) -> string?)?,
@@ -90,6 +103,11 @@ local C_TEXT = 18
 local C_BADGE = 21
 local C_FOOT = 42
 local C_FOOT_GAP = 8
+-- (issue 3306) The tidy rows: everything inside the 23 px pill.
+BoardScreen.TIDY_FLAG = "boardTidy" -- LiveFlagSwitches/boardTidy.luau
+local T_RING = 2 -- the own row's sky ring, inside the pill
+local T_ROUND = C_PILL - 2 * T_RING -- a badge or a face with its rim: it meets the ring and never crosses it
+local T_RIM = 1.5 -- the dark rim of a badge or a face
 
 local function frame(name: string, parent: Instance): Frame
 	local f = Instance.new("Frame")
@@ -263,15 +281,21 @@ local function rows(paper: Frame, screen: LeaderboardRules.Screen, opts: Options
 		)
 		local name = label("Name", line, ROW_TEXT)
 		name.Position = UDim2.fromOffset(38 + FACE + 6, 0)
-		name.Size = UDim2.new(1, -(38 + FACE + 6 + 104), 1, 0)
+		-- (issue 3319) a time keeps the number's box and steps its text down to fit; the name ends at that box
+		local nameRight = if screen.time then SCORE + UNIT + 10 else 104
+		name.Size = UDim2.new(1, -(38 + FACE + 6 + nameRight), 1, 0)
 		name.Text = row.name
 		shrink(name, ROW_TEXT)
 		local score = label("Score", line, ROW_TEXT)
 		score.TextXAlignment = Enum.TextXAlignment.Right
 		score.AnchorPoint = Vector2.new(1, 0)
 		score.Position = UDim2.new(1, -(UNIT + 10), 0, 0)
-		score.Size = UDim2.fromOffset(80, ROW - 1)
+		score.Size = UDim2.fromOffset(SCORE, ROW - 1)
 		score.Text = row.score
+		if screen.time then
+			shrink(score, ROW_TEXT)
+			score.TextTruncate = Enum.TextTruncate.None
+		end
 		local unit = picture("Unit", line, screen.unit, UNIT, 0, math.floor((ROW - 1 - UNIT) / 2))
 		unit.AnchorPoint = Vector2.new(1, 0)
 		unit.Position = UDim2.new(1, -6, 0, math.floor((ROW - 1 - UNIT) / 2))
@@ -346,6 +370,93 @@ local function cleanFace(parent: Instance, image: string?, size: number, x: numb
 	if round then
 		rim(round, CLEAN.ink, 2)
 	end
+end
+
+export type CleanRow = {
+	place: number,
+	name: string,
+	mine: boolean,
+	image: string?,
+	score: string?,
+	unit: string?,
+	scoreWide: number?, -- (issue 3319) the number box's width when the score is a time; nil: SCORE
+}
+
+-- (issue 3306) A round with a dark rim that no outline draws: a dark round `size` across with the `fill` round
+-- inside it. Returns the inside round, which holds the number or the face.
+local function rimmed(
+	name: string,
+	parent: Instance,
+	size: number,
+	x: number,
+	y: number,
+	fill: Color3
+): Frame
+	local outer = frame(name, parent)
+	outer.BackgroundTransparency = 0
+	outer.BackgroundColor3 = CLEAN.ink
+	outer.Size = UDim2.fromOffset(size, size)
+	outer.Position = UDim2.fromOffset(x, y)
+	Kit.corner(outer, UDim.new(0.5, 0))
+	local inner = frame("Fill", outer)
+	inner.BackgroundTransparency = 0
+	inner.BackgroundColor3 = fill
+	inner.AnchorPoint = Vector2.new(0.5, 0.5)
+	inner.Position = UDim2.fromScale(0.5, 0.5)
+	inner.Size = UDim2.fromOffset(size - 2 * T_RIM, size - 2 * T_RIM)
+	Kit.corner(inner, UDim.new(0.5, 0))
+	return inner
+end
+
+-- (issue 3306) One tidy row's pieces: the pill's own ring, the badge and the face, all inside the pill. Returns
+-- where the name starts.
+local function tidyPieces(pill: Frame, row: CleanRow): number
+	if row.mine then
+		pill.BackgroundColor3 = CLEAN.sky
+		local fill = frame("Fill", pill)
+		fill.BackgroundTransparency = 0
+		fill.BackgroundColor3 = CLEAN.mineFill
+		fill.Position = UDim2.fromOffset(T_RING, T_RING)
+		fill.Size = UDim2.new(1, -2 * T_RING, 1, -2 * T_RING)
+		Kit.corner(fill, UDim.new(0.5, 0))
+	end
+	local medal = CLEAN.medals[row.place]
+	local badge = rimmed("Badge", pill, T_ROUND, T_RING, T_RING, medal or CLEAN.plainBadge)
+	local twoDigits = row.place >= 10
+	-- two digits ("10", always a plain dark badge) are wider than the inside round, so they sit on the whole badge:
+	-- its rim is as dark as its fill
+	local place = label(
+		"Place",
+		if twoDigits then badge.Parent :: Frame else badge,
+		if twoDigits then 11 else 14
+	)
+	place.TextXAlignment = Enum.TextXAlignment.Center
+	place.TextTruncate = Enum.TextTruncate.None
+	place.Size = UDim2.fromScale(1, 1)
+	place.Text = tostring(row.place)
+	if medal then
+		place.TextColor3 = CLEAN.ink -- a dark number on a bright medal (issue 2944)
+	else
+		place.TextColor3 = CLEAN.cream -- the dark rim stands in for an outline, which would leave the round
+	end
+	local faceX = T_RING + T_ROUND + 3
+	local round = rimmed("Face", pill, T_ROUND, faceX, T_RING, FACE_FILL)
+	if row.image then
+		local pic = Instance.new("ImageLabel")
+		pic.Name = "Icon"
+		pic.BackgroundTransparency = 1
+		pic.Size = UDim2.fromScale(1, 1)
+		pic.Image = row.image
+		pic.Parent = round
+		Kit.corner(pic, UDim.new(0.5, 0))
+	else
+		local paw = frame("Paw", round)
+		paw.AnchorPoint = Vector2.new(0.5, 0.5)
+		paw.Position = UDim2.fromScale(0.5, 0.5)
+		paw.Size = UDim2.fromScale(0.72, 0.72)
+		Icons.draw("Paw", paw)
+	end
+	return faceX + T_ROUND + 6
 end
 
 local function cleanHeader(paper: Frame, screen: LeaderboardRules.Screen)
@@ -434,6 +545,7 @@ local function cleanRows(paper: Frame, screen: LeaderboardRules.Screen, opts: Op
 			image = image,
 			score = row.score,
 			unit = screen.unit,
+			scoreWide = if screen.time then SCORE_TIME else nil,
 		})
 	end
 end
@@ -441,14 +553,6 @@ end
 -- One clean row (issue 2883), shared with the Top Supporters board (issue 2885): a cream pill (pale sky with a sky
 -- ring when it is the player's own), the round rank badge, the round face and the name; the score and its unit
 -- picture on the right when given. Row `i` of `list`, C_ROW px apart.
-export type CleanRow = {
-	place: number,
-	name: string,
-	mine: boolean,
-	image: string?,
-	score: string?,
-	unit: string?,
-}
 function BoardScreen.cleanRow(list: Instance, i: number, row: CleanRow): Frame
 	local width = BoardScreen.SIZE.X
 	local inset = PAD - 2
@@ -459,35 +563,42 @@ function BoardScreen.cleanRow(list: Instance, i: number, row: CleanRow): Frame
 	pill.Position = UDim2.fromOffset(inset, (i - 1) * C_ROW + 1)
 	pill:SetAttribute("Mine", row.mine)
 	Kit.corner(pill, UDim.new(0.5, 0))
-	if row.mine then
-		rim(pill, CLEAN.sky, 3)
-	end
-	local top = math.floor((C_PILL - C_BADGE) / 2)
-	local badge = frame("Badge", pill)
-	badge.BackgroundTransparency = 0
-	badge.BackgroundColor3 = CLEAN.medals[row.place] or CLEAN.plainBadge
-	badge.Size = UDim2.fromOffset(C_BADGE, C_BADGE)
-	badge.Position = UDim2.fromOffset(2, top)
-	Kit.corner(badge, UDim.new(0.5, 0))
-	rim(badge, CLEAN.ink, 1.5)
-	-- two digits ("10") take a smaller number and outline to stay inside the round
-	local twoDigits = row.place >= 10
-	local place = label("Place", badge, if twoDigits then 12 else 15)
-	place.TextXAlignment = Enum.TextXAlignment.Center
-	place.TextTruncate = Enum.TextTruncate.None
-	place.Size = UDim2.fromScale(1, 1)
-	place.Text = tostring(row.place)
-	if CLEAN.medals[row.place] then
-		-- a dark number on a bright medal (issue 2944): cream words on gold or silver got TextInk's 0.2 outline for
-		-- words on a box as pale as they are, and 3 px of it ran past the 21 px round at the height of the digits
-		place.TextColor3 = CLEAN.ink
+	local nameX: number
+	if LiveFlags.isOn(BoardScreen.TIDY_FLAG) then
+		nameX = tidyPieces(pill, row)
 	else
-		outlined(place, if twoDigits then 1 else 1.5)
+		if row.mine then
+			rim(pill, CLEAN.sky, 3)
+		end
+		local top = math.floor((C_PILL - C_BADGE) / 2)
+		local badge = frame("Badge", pill)
+		badge.BackgroundTransparency = 0
+		badge.BackgroundColor3 = CLEAN.medals[row.place] or CLEAN.plainBadge
+		badge.Size = UDim2.fromOffset(C_BADGE, C_BADGE)
+		badge.Position = UDim2.fromOffset(2, top)
+		Kit.corner(badge, UDim.new(0.5, 0))
+		rim(badge, CLEAN.ink, 1.5)
+		-- two digits ("10") take a smaller number and outline to stay inside the round
+		local twoDigits = row.place >= 10
+		local place = label("Place", badge, if twoDigits then 12 else 15)
+		place.TextXAlignment = Enum.TextXAlignment.Center
+		place.TextTruncate = Enum.TextTruncate.None
+		place.Size = UDim2.fromScale(1, 1)
+		place.Text = tostring(row.place)
+		if CLEAN.medals[row.place] then
+			-- a dark number on a bright medal (issue 2944): cream words on gold or silver got TextInk's 0.2 outline for
+			-- words on a box as pale as they are, and 3 px of it ran past the 21 px round at the height of the digits
+			place.TextColor3 = CLEAN.ink
+		else
+			outlined(place, if twoDigits then 1 else 1.5)
+		end
+		local faceX = 2 + C_BADGE + 4
+		cleanFace(pill, row.image, C_BADGE, faceX, top)
+		nameX = faceX + C_BADGE + 6
 	end
-	local faceX = 2 + C_BADGE + 4
-	cleanFace(pill, row.image, C_BADGE, faceX, top)
-	local nameX = faceX + C_BADGE + 6
-	local right = if row.score then 100 else 10
+	local scoreWide = row.scoreWide or SCORE
+	-- a count keeps its old room (100); a time's name ends where the time's box starts
+	local right = if not row.score then 10 elseif row.scoreWide then scoreWide + UNIT + 10 else 100
 	local name = label("Name", pill, C_TEXT)
 	name.Position = UDim2.fromOffset(nameX, 0)
 	name.Size = UDim2.new(1, -(nameX + right), 1, 0)
@@ -499,7 +610,7 @@ function BoardScreen.cleanRow(list: Instance, i: number, row: CleanRow): Frame
 		score.TextXAlignment = Enum.TextXAlignment.Right
 		score.AnchorPoint = Vector2.new(1, 0)
 		score.Position = UDim2.new(1, -(UNIT + 10), 0, 0)
-		score.Size = UDim2.fromOffset(80, C_PILL)
+		score.Size = UDim2.fromOffset(scoreWide, C_PILL)
 		score.Text = row.score
 		score.TextColor3 = CLEAN.ink
 	end

@@ -25,11 +25,14 @@ Windows and menus have their own page: [menus-and-windows](menus-and-windows.md)
 - Prompts are small buttons in our own look, never big black ones that block the view. (2026-11-24)
 
 ## Buttons, colours, text
+- **Pick-one choices** (HUD size, songs) use dropdowns with text options, not rows of little picture boxes. (2026-12-09)
 - **Colours:** never the pure purple window design again; white and pink theme. (2026-12-09)
+- **Can't afford is a clear red,** never a pink: "the red when not being able to afford something looks more like a pink then red its not obvious". One red for every buy button the player cannot afford yet (`ShortLook`, switch `shortRed`, issue 3372). (2026-12-16)
 - **No green on green:** a confirm button never sits on a panel of its own colour. (2026-12-16)
 - **Important things in big readable text;** the rest stays small. (2026-12-16)
 - **Text never looks doubled** and outlined words have no letter holes. (2026-12-06, 2026-12-15, 2026-12-16) Check: [letter-holes-and-contrast](../recurring/letter-holes-and-contrast.md)
 - **Words follow the device:** Tap, Click or Press, and a controller sees its own button pictures. (2026-12-16)
 - **Loading screen:** only on joins after the first, quick, a clean Skip that just hides it; rotating tips or update pictures that are there at once, never loading late. (2026-12-09, 2026-12-16)
+- **Give up button:** a small Give up button in the bottom left while washing, for a player who wants to stop or is stuck; it sends the cat back to its owner in the waiting area. (2026-12-16, issue 3363, switch giveUp)
 
 Full HUD history and the picks threads made: project memory `hud-layout`.

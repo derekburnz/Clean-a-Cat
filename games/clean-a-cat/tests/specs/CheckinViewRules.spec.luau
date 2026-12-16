@@ -210,4 +210,39 @@ return function()
 			expect(CheckinViewRules.claimText(4, true, 1, false)).to.equal("Claim the next bow")
 		end)
 	end)
+	describe("checkinBig (issue 3287) and checkinNoSkip (issue 3288)", function()
+		local CheckinRules = require(game:GetService("ReplicatedStorage").Shared.CheckinRules)
+
+		it("counts what a day gives for the picture's corner", function()
+			local list = CheckinRules.NO_SKIP_REWARDS
+			expect(CheckinViewRules.count(list[1])).to.equal(nil) -- one crate
+			expect(CheckinViewRules.count(list[2])).to.equal("x10")
+			expect(CheckinViewRules.count(list[3])).to.equal("x3")
+			expect(CheckinViewRules.count(list[4])).to.equal("x2")
+			expect(CheckinViewRules.count(list[5])).to.equal(nil) -- Lucky Hour
+			expect(CheckinViewRules.count(list[6])).to.equal("x2")
+			expect(CheckinViewRules.count(list[7])).to.equal(nil)
+			expect(CheckinViewRules.count({ coins = 50, text = "50 coins" })).to.equal(nil)
+		end)
+
+		it("tags today, the next day, and tomorrow once today's is taken", function()
+			expect(CheckinViewRules.tag(true, true)).to.equal("Today")
+			expect(CheckinViewRules.tag(false, true)).to.equal("Next")
+			expect(CheckinViewRules.tag(false, false)).to.equal("Tomorrow")
+		end)
+
+		it("says what the two new days do, in a few words", function()
+			local list = CheckinRules.NO_SKIP_REWARDS
+			expect(CheckinViewRules.icon(list[3])).to.equal("SupplyBomb")
+			expect(CheckinViewRules.what(list[3], 1)).to.equal("3 Bombs")
+			expect(CheckinViewRules.doesShort(list[3], 1)).to.equal("3 Rare cats")
+			expect(CheckinViewRules.does(list[3], 1)).to.equal(
+				"Your next 3 customers bring a Rare cat or better"
+			)
+			expect(CheckinViewRules.doesShort(list[6], 1)).to.equal("2 pets inside")
+			expect(CheckinViewRules.does(list[6], 1)).to.equal("2 pets inside")
+			expect(CheckinViewRules.tileName("2 Royal Crates")).to.equal("2 Royal")
+			expect(CheckinViewRules.tileName("2 crates")).to.equal("2 crates")
+		end)
+	end)
 end

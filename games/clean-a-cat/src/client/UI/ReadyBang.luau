@@ -2,7 +2,8 @@
 -- ReadyBang: the one red "!" for town stands (ReadyBangViewRules, issue 2339; Cat Cafe's UI/Components/ReadyBang). A
 -- BillboardGui made on this device only, so only this player sees theirs, hung on the stand's BangAnchor attachment
 -- (or over the model's top when it has none). With walkUpStands on it bobs 1 stud every 2 seconds and holds still
--- with Reduced Motion. Every stand calls it with one line:
+-- with Reduced Motion. With softMarks on (issue 3301) it is about half the size, rose red, bobs slowly and a little,
+-- and is seen from less far. Every stand calls it with one line:
 --
 --   ReadyBang.set(model, want)   shows or hides `model`'s "!" (want: a real reward waits there for this player)
 --
@@ -23,6 +24,7 @@ local Kit = require(script.Parent:WaitForChild("Kit"))
 local ReadyBang = {}
 
 local RED = Color3.fromHex("F0453A")
+local SOFT_RED = Color3.fromHex("F27D86") -- (softMarks, issue 3301) a calm rose red
 local LOOK_ATTRIBUTE = "BangLook" -- on the gui: the look it was made with, so a changed look is made again
 
 -- Where the "!" hangs on `model`: its BangAnchor, else its main part lifted over the model's top.
@@ -48,17 +50,17 @@ local function build(
 ): BillboardGui
 	local gui = Instance.new("BillboardGui")
 	gui.Name = ReadyBangViewRules.NAME
-	gui.Size = UDim2.fromScale(ReadyBangViewRules.STUDS, ReadyBangViewRules.STUDS)
+	gui.Size = UDim2.fromScale(look.studs, look.studs)
 	gui.StudsOffsetWorldSpace = Vector3.new(0, lift + look.over, 0)
 	gui.AlwaysOnTop = true
 	gui.LightInfluence = 0
-	gui.MaxDistance = ReadyBangViewRules.MAX_DISTANCE
+	gui.MaxDistance = look.distance
 	gui.Adornee = holder
 	gui:SetAttribute(LOOK_ATTRIBUTE, key)
 	local badge = Instance.new("TextLabel")
 	badge.Name = "Badge"
 	badge.Size = UDim2.fromScale(1, 1)
-	badge.BackgroundColor3 = RED
+	badge.BackgroundColor3 = if look.soft then SOFT_RED else RED
 	badge.Text = "!"
 	badge.TextScaled = true
 	badge.TextColor3 = Color3.new(1, 1, 1)
@@ -69,7 +71,7 @@ local function build(
 	local edge = Instance.new("UIStroke")
 	edge.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 	edge.Color = Color3.new(1, 1, 1)
-	edge.Thickness = 3
+	edge.Thickness = if look.soft then 2 else 3
 	edge.Parent = badge
 	local pad = Instance.new("UIPadding")
 	pad.PaddingTop, pad.PaddingBottom = UDim.new(0.12, 0), UDim.new(0.12, 0)
@@ -79,7 +81,7 @@ local function build(
 		local tween = TweenService:Create(
 			gui,
 			TweenInfo.new(
-				ReadyBangViewRules.BOB_SECONDS / 2,
+				look.seconds / 2,
 				Enum.EasingStyle.Sine,
 				Enum.EasingDirection.InOut,
 				-1,
@@ -113,9 +115,10 @@ function ReadyBang.set(model: Model?, want: boolean)
 		LiveFlags.isOn(WalkUpRules.FLAG),
 		Comfort.reducedMotion(),
 		LiveFlags.isOn(TownPropRules.LAYOUT_FLAG)
-			and model:GetAttribute(TownPropRules.ASSET_ATTRIBUTE) ~= nil
+			and model:GetAttribute(TownPropRules.ASSET_ATTRIBUTE) ~= nil,
+		LiveFlags.isOn(ReadyBangViewRules.SOFT_FLAG)
 	)
-	local key = `{look.over}:{look.bob}`
+	local key = `{look.over}:{look.bob}:{look.studs}`
 	if old and old:GetAttribute(LOOK_ATTRIBUTE) == key then
 		return
 	end

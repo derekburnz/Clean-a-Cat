@@ -43,11 +43,13 @@ local WorkerRules = require(Shared:WaitForChild("WorkerRules"))
 
 local BuyGuard = require(script.Parent:WaitForChild("BuyGuard"))
 local Comfort = require(script.Parent:WaitForChild("Comfort"))
+local DeviceWords = require(script.Parent:WaitForChild("DeviceWords"))
 local HelperFace = require(script.Parent:WaitForChild("HelperFace"))
 local HelperTubTab = require(script.Parent:WaitForChild("HelperTubTab"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
 local Portraits = require(script.Parent:WaitForChild("Portraits"))
+local ShortLook = require(script.Parent:WaitForChild("ShortLook"))
 local Window = require(script.Parent:WaitForChild("Window"))
 
 local HelpersWindow = {}
@@ -222,6 +224,7 @@ local function drawRow(
 	local scale = Kit.screenScale()
 	local tap = math.ceil(MIN_TAP / scale)
 	local buttonH = math.max(s.button, tap)
+	local shortTop, shortBottom = ShortLook.face(GREY_TOP, GREY_BOTTOM) -- (shortRed) can't afford yet
 
 	local card = frame(row.id, parent)
 	card.LayoutOrder = order
@@ -388,7 +391,9 @@ local function drawRow(
 		petTap.ZIndex = 4
 		petTap:SetAttribute(
 			"Says",
-			if pet then `{row.name}'s pet {pet.kind}. Tap to change` else `Give {row.name} a pet`
+			if pet
+				then DeviceWords.say(`{row.name}'s pet {pet.kind}. Tap to change`) -- (deviceWords)
+				else `Give {row.name} a pet`
 		)
 		petTap.Parent = box
 		petTap.Activated:Connect(function()
@@ -412,7 +417,7 @@ local function drawRow(
 		mode.TextWrapped = true -- if the font still runs wide, two lines rather than a cut word (issue 698)
 		local modeW = if twoLines then narrowModeWidth(s) else modeWidth(s)
 		mode.Size = UDim2.fromOffset(modeW, buttonH)
-		mode:SetAttribute("Says", `{row.name} takes {row.modeName}. Tap to change`)
+		mode:SetAttribute("Says", DeviceWords.say(`{row.name} takes {row.modeName}. Tap to change`))
 		mode.Activated:Connect(function()
 			tell(modeListeners, id)
 		end)
@@ -423,8 +428,8 @@ local function drawRow(
 				"Level",
 				if twoLines then (string.gsub(levelText, " · ", "\n", 1)) else levelText,
 				right,
-				if row.short then GREY_TOP else GREEN_TOP,
-				if row.short then GREY_BOTTOM else GREEN_BOTTOM
+				if row.short then shortTop else GREEN_TOP,
+				if row.short then shortBottom else GREEN_BOTTOM
 			)
 			level.LayoutOrder = 2
 			level.TextSize = s.buttonText
@@ -447,8 +452,8 @@ local function drawRow(
 			"Hire",
 			hireText,
 			right,
-			if row.short then GREY_TOP else GREEN_TOP,
-			if row.short then GREY_BOTTOM else GREEN_BOTTOM
+			if row.short then shortTop else GREEN_TOP,
+			if row.short then shortBottom else GREEN_BOTTOM
 		)
 		hire.LayoutOrder = 1
 		hire.TextSize = s.buttonText

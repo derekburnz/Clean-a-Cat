@@ -4,11 +4,13 @@
 -- right corner with the rarity's shape in white. A fixed screen size, drawn on top, only within CounterCardRules.FAR.
 -- Pictures only; nothing on it is pressable.
 --
---   local tag = RarityTag.new(adornee, parent, kind, rarity, dirt, ring)   `ring` (rarityRing): no gem
+--   local tag = RarityTag.new(adornee, parent, kind, rarity, dirt, ring, always)   `ring` (rarityRing): no gem;
+--                            `always` (tagAlways, issue 3286): seen all over the spa, sized by tag.scale
 --   tag.place(place, slim)   its counter place and whether the heart bar under it is the slim one
 --   tag.face(dirt)           the cat's dirt level changed: its face is drawn again
 --   tag.mode(mode)           how much shows: "full", "gem" (the gem alone, or with `ring` a smaller face, when cats
 --                            are close on screen) or "none"
+--   tag.scale(scale)         (tagAlways, a tag made with `always`) its size, 1 the full tag: the camera's distance
 --   tag.pulse()              one soft pulse (a Rare or better cat set on the counter); none with Reduced Motion
 --   tag.destroy()
 --   RarityTag.drawFace(...), RarityTag.drawGem(...)   the face and the gem alone, for another holder
@@ -35,6 +37,7 @@ export type Tag = {
 	place: (place: unknown, slim: boolean?) -> (),
 	face: (dirt: number?) -> (),
 	mode: (mode: RarityMarkRules.Mode) -> (),
+	scale: (scale: number) -> (),
 	pulse: () -> (),
 	destroy: () -> (),
 }
@@ -126,7 +129,8 @@ function RarityTag.new(
 	kind: string,
 	rarity: string,
 	dirt: number?,
-	ring: boolean?
+	ring: boolean?,
+	always: boolean?
 ): Tag
 	local gui = Instance.new("BillboardGui")
 	gui.Name = RarityTag.NAME
@@ -134,7 +138,7 @@ function RarityTag.new(
 	gui.Size = UDim2.fromOffset(whole.X, whole.Y) -- px, the same near and far
 	gui.AlwaysOnTop = true
 	gui.LightInfluence = 0
-	gui.MaxDistance = CounterCardRules.FAR
+	gui.MaxDistance = if always then RarityMarkRules.SPA_FAR else CounterCardRules.FAR
 	gui.ResetOnSpawn = false
 	gui.Active = false
 	gui.Adornee = adornee
@@ -143,6 +147,13 @@ function RarityTag.new(
 	body.Name = "Body"
 	body.BackgroundTransparency = 1
 	body.Size = UDim2.fromScale(1, 1)
+	if always then
+		-- the tag at its full px size, standing on the gui's bottom edge: its UIScale shrinks it and the gui is sized
+		-- to match (tag.scale), so it keeps resting just over the heart bar
+		body.AnchorPoint = Vector2.new(0.5, 1)
+		body.Position = UDim2.fromScale(0.5, 1)
+		body.Size = UDim2.fromOffset(whole.X, whole.Y)
+	end
 	body.Parent = gui
 	local scale = Instance.new("UIScale")
 	scale.Parent = body
@@ -169,10 +180,29 @@ function RarityTag.new(
 
 	local tag = {}
 	local pulsing: RBXScriptConnection? = nil
-	function tag.place(place: unknown, slim: boolean?)
-		local up, over = RarityMarkRules.offset(place, slim, ring)
+	local sized = 1 -- (tagAlways) the tag's scale now
+	local placeNow: unknown = nil
+	local slimNow: boolean? = false
+	local function rest()
+		local up, over = RarityMarkRules.offset(placeNow, slimNow, ring, sized)
 		gui.StudsOffsetWorldSpace = Vector3.new(0, up, 0)
 		gui.SizeOffset = Vector2.new(0, over)
+	end
+	function tag.place(place: unknown, slim: boolean?)
+		placeNow = place
+		slimNow = slim
+		rest()
+	end
+	function tag.scale(to: number)
+		if not always or to == sized or to ~= to or to <= 0 then
+			return
+		end
+		sized = to
+		gui.Size = UDim2.fromOffset(whole.X * to, whole.Y * to)
+		if pulsing == nil then
+			scale.Scale = to
+		end
+		rest()
 	end
 	function tag.face(level: number?)
 		Portraits.draw(kind, rarity, face, true, level)
@@ -202,14 +232,14 @@ function RarityTag.new(
 		local began = os.clock()
 		pulsing = RunService.RenderStepped:Connect(function()
 			local t = os.clock() - began
-			scale.Scale = RarityMarkRules.pulse(t)
+			scale.Scale = sized * RarityMarkRules.pulse(t)
 			if t >= RarityMarkRules.PULSE_SECONDS or gui.Parent == nil then
 				local connection = pulsing
 				if connection then
 					connection:Disconnect()
 				end
 				pulsing = nil
-				scale.Scale = 1
+				scale.Scale = sized
 			end
 		end)
 	end

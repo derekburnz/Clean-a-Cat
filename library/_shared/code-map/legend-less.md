@@ -1,0 +1,1 @@
+- Legendary visitor odds (legendLess, issue 3400): `shared/CatRules.luau` (LESS_TIERS, tierFor, tierEntry), `shared/LiveFlagSwitches/legendLess.luau`, tier read by the chance board, Index, queue and Catnip Bubble Bomb; `tests/specs/CatRules.spec.luau`.

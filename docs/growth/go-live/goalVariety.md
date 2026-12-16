@@ -1,0 +1,1 @@
+- `goalVariety` needs guideQuest, goalPath or spaTiers, townRing; ship dark on live until Derek has tried the gift and the stand goals on dev

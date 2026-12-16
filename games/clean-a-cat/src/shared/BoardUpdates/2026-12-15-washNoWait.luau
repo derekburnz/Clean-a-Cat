@@ -5,4 +5,6 @@ return {
 	name = "Quicker photo time",
 	date = "2026-12-15",
 	flag = "washNoWait",
+	line = "The photo now snaps by itself after a short dry.",
+	small = true,
 }

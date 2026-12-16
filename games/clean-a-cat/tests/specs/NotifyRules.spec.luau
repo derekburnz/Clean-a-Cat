@@ -219,5 +219,38 @@ return function()
 				end
 			)
 		end)
+
+		describe("event start message (eventNotify, issue 3407)", function()
+			it("is off by default and has its own kind", function()
+				local LiveFlags = require(game:GetService("ReplicatedStorage").Shared.LiveFlags)
+				expect(LiveFlags.OFF_BY_DEFAULT[NotifyRules.EVENT_FLAG]).to.equal(true)
+				expect(NotifyRules.messageId(NotifyRules.EVENT_KIND, 1)).to.equal("")
+			end)
+
+			it("queues only for a player who saw the ask and an event still to come", function()
+				local next = { id = "weekend1", start = 5000 }
+				local entry = NotifyRules.eventAtLeave(next, true, 1000) :: NotifyRules.EventDue
+				expect(entry.id).to.equal("weekend1")
+				expect(entry.startsAt).to.equal(5000)
+				expect(NotifyRules.eventAtLeave(next, false, 1000)).to.equal(nil)
+				expect(NotifyRules.eventAtLeave(nil, true, 1000)).to.equal(nil)
+				expect(NotifyRules.eventAtLeave(next, true, 5000)).to.equal(nil)
+			end)
+
+			it("reads a queued entry back checked", function()
+				expect(NotifyRules.cleanEvent({ id = "weekend1", startsAt = 5000 }) ~= nil).to.equal(true)
+				expect(NotifyRules.cleanEvent({ id = "bad id!", startsAt = 5000 })).to.equal(nil)
+				expect(NotifyRules.cleanEvent({ id = "x", startsAt = 0 / 0 })).to.equal(nil)
+				expect(NotifyRules.cleanEvent("x")).to.equal(nil)
+			end)
+
+			it("sends from the start to an hour after, never before or much later", function()
+				local entry = { id = "e", startsAt = 5000 }
+				expect(NotifyRules.eventSendable(entry, 4999)).to.equal(false)
+				expect(NotifyRules.eventSendable(entry, 5000)).to.equal(true)
+				expect(NotifyRules.eventSendable(entry, 5000 + NotifyRules.EVENT_GRACE_SECONDS)).to.equal(true)
+				expect(NotifyRules.eventSendable(entry, 5001 + NotifyRules.EVENT_GRACE_SECONDS)).to.equal(false)
+			end)
+		end)
 	end)
 end

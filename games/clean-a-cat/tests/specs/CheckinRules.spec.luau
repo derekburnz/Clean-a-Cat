@@ -179,4 +179,54 @@ return function()
 			expect(CheckinRules.creditText(nil)).to.equal(nil)
 		end)
 	end)
+
+	describe("CheckinRules checkinNoSkip (issue 3288)", function()
+		it("gives no saved Finish now on any day", function()
+			local list = CheckinRules.rewards(false, true, true)
+			expect(#list).to.equal(CheckinRules.DAYS)
+			for _, reward in list do
+				expect(reward.credit).to.equal(nil)
+				expect(reward.bow).to.equal(nil)
+			end
+		end)
+
+		it("changes only days 3 and 6 of the checkinBest list", function()
+			local list = CheckinRules.rewards(false, true, true)
+			for _, day in { 1, 2, 4, 5, 7 } do
+				expect(list[day]).to.equal(CheckinRules.BEST_REWARDS[day])
+			end
+			local bombs = list[3].supplies :: { CheckinRules.Supply }
+			expect(#bombs).to.equal(1)
+			expect(bombs[1].item).to.equal("CatnipBomb")
+			expect(bombs[1].uses).to.equal(3)
+			expect(list[3].coins).to.equal(nil)
+			expect(list[6].crate).to.equal("good")
+			expect(list[6].crates).to.equal(2)
+			expect(list[6].supplies).to.equal(nil)
+		end)
+
+		it("names two good crates with their count", function()
+			local function royal(flag: string): boolean
+				return flag == "crateTypes" or flag == "crateKinds"
+			end
+			local list = CheckinRules.rewards(false, true, true)
+			expect(CheckinRules.nameOf(list[6], royal)).to.equal("2 Royal Crates")
+			expect(CheckinRules.nameOf(list[1], royal)).to.equal("Royal Crate")
+			expect(CheckinRules.textFor(list[6], 1, royal)).to.equal("2 Royal Crates")
+		end)
+
+		it("needs checkinBest, and stays off unless asked", function()
+			expect(CheckinRules.rewards(false, true, false)).to.equal(CheckinRules.BEST_REWARDS)
+			expect(CheckinRules.rewards(false, true)).to.equal(CheckinRules.BEST_REWARDS) -- the switch is off
+			expect(CheckinRules.rewards(true, false, true)).to.equal(CheckinRules.PLUS_REWARDS)
+			expect(CheckinRules.rewards(false, false, true)).to.equal(CheckinRules.REWARDS)
+		end)
+
+		it("takes the day and pays the new list's gift through claim", function()
+			local checkin: CheckinRules.CheckIn = { days = 2, lastDay = 10 }
+			local day = CheckinRules.ready(checkin, 11, 9999)
+			expect(day).to.equal(3)
+			expect(CheckinRules.rewards(false, true, true)[day :: number].short).to.equal("3 Bombs")
+		end)
+	end)
 end

@@ -1,0 +1,1 @@
+- `passOpenFast` (issue 3376): the CatPass window draws once on its first open and loads its pictures early. No look change; may go live with the next push.

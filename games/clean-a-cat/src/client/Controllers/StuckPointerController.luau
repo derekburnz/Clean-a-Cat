@@ -50,7 +50,9 @@ local function currentLine(): GuideViewRules.Line?
 		player:GetAttribute(GuideRules.COUNT_ATTRIBUTE),
 		LiveFlags.isOn(GuideRules.SMALL_FLAG),
 		player:GetAttribute(GuideRules.READY_ATTRIBUTE),
-		LiveFlags.isOn(GuideRules.LEVELS_FLAG) -- toolLevels: "Upgrade the Brush" (issue 2915)
+		LiveFlags.isOn(GuideRules.LEVELS_FLAG), -- toolLevels: "Upgrade the Brush" (issue 2915)
+		LiveFlags.isOn(GuideRules.PACE_FLAG), -- goalPace (issue 3368)
+		LiveFlags.isOn(GuideRules.WORD_FLAG) -- goalLevelWord (issue 3370)
 	)
 end
 
