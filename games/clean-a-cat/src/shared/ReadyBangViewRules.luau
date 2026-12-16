@@ -47,7 +47,12 @@ export type Look = {
 	soft: boolean,
 }
 
-function ReadyBangViewRules.look(on: boolean, still: boolean, titled: boolean?, soft: boolean?): Look
+function ReadyBangViewRules.look(
+	on: boolean,
+	still: boolean,
+	titled: boolean?,
+	soft: boolean?
+): Look
 	if soft then
 		return {
 			over = if on and titled

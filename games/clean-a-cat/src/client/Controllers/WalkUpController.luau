@@ -292,7 +292,10 @@ local function outsideSpa(): boolean
 	local root = if character then character:FindFirstChild("HumanoidRootPart") else nil
 	local feet = if root and root:IsA("BasePart") then (root :: BasePart).Position else nil
 	local slot = SpaLayout.slotOf(player)
-	return ReadyBangViewRules.outside(feet, if slot then SpaLayout.slotFrame(slot).Position else nil)
+	return ReadyBangViewRules.outside(
+		feet,
+		if slot then SpaLayout.slotFrame(slot).Position else nil
+	)
 end
 
 -- The slow pass: find every stand, place and draw its ring, hang its "!" and switch its prompt.

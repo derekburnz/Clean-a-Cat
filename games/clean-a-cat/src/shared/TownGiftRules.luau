@@ -256,7 +256,12 @@ end
 -- (client) Whether a player whose feet are at `feet` sees the ! over a gift at `at`: always while outside their own
 -- spa (`spa` is their plot's pivot, nil when they have none), else only within SIGHT. With `soft` (switch softMarks,
 -- issue 3301; Derek 2026-12-16: "only ... if player is outside spa") never from inside the own spa.
-function TownGiftRules.markerShown(feet: Vector3?, at: Vector3, spa: Vector3?, soft: boolean?): boolean
+function TownGiftRules.markerShown(
+	feet: Vector3?,
+	at: Vector3,
+	spa: Vector3?,
+	soft: boolean?
+): boolean
 	if feet == nil then
 		return false
 	end
