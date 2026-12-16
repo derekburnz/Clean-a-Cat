@@ -8,6 +8,7 @@
 --       answers "ButtonCross" on a PlayStation pad and "ButtonA" elsewhere
 --   PadKeyRules.letter(key, family) -> string    the letter for the KeyCode named `key`; "" for a key with none
 --   PadKeyRules.wide(letter) -> boolean          two letters or more: the disc is drawn as a short pill
+--   PadKeyRules.width(letter) -> number          the disc's width in heights: a word ("View") needs a longer pill
 local PadKeyRules = {}
 
 export type Family = "ps" | "xbox"
@@ -54,6 +55,15 @@ end
 
 function PadKeyRules.wide(letter: string): boolean
 	return #letter >= 2
+end
+
+-- a longer word needs a longer pill: at the smallest text size "View" was 1 px wider than a two letter pill
+function PadKeyRules.width(letter: string): number
+	local count = #letter
+	if count < 2 then
+		return 1
+	end
+	return 1.5 + 0.35 * (count - 2)
 end
 
 return PadKeyRules

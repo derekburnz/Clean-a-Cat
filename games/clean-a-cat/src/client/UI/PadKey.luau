@@ -36,7 +36,7 @@ function PadKey.new(key: Enum.KeyCode, size: number, name: string?): Frame
 	local holder = Instance.new("Frame")
 	holder.Name = name or ("PadKey" .. key.Name)
 	holder.BackgroundTransparency = 1
-	holder.Size = UDim2.fromOffset(if wide then math.round(size * PadKey.WIDE) else size, size)
+	holder.Size = UDim2.fromOffset(math.round(size * PadKeyRules.width(letter)), size)
 	holder.Active = false
 
 	local disc = Instance.new("TextLabel")
