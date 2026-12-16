@@ -16,12 +16,17 @@
 --
 -- 44 design px tall, never under 44 real px (a thumb's tap), above the screen's bottom edge inside the safe area.
 -- The Q key and gamepad ButtonY press it too. UI never fires remotes: press() is CarryController's ask.
+-- (switch padGuides, issue 3295) on a gamepad the pill starts with Y's picture (UI/PadKey), the button that drops.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
+
+local LiveFlags = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LiveFlags"))
 
 local Icons = require(script.Parent:WaitForChild("Icons"))
 local Kit = require(script.Parent.Parent:WaitForChild("Kit"))
 local Motion = require(script.Parent.Parent:WaitForChild("Motion"))
+local PadKey = require(script.Parent.Parent:WaitForChild("PadKey"))
 
 local DropButton = {}
 
@@ -33,9 +38,11 @@ local HEIGHT = 44 -- design px (64 before issue 2494)
 local MIN_HEIGHT = 44 -- real px: the smallest tap a thumb hits
 local BOTTOM = 14 -- design px above the safe area's bottom edge
 local TEXT = 20 -- design px
+DropButton.PAD_FLAG = "padGuides"
 
 local button: TextButton? = nil
 local label: TextLabel? = nil
+local padKey: Frame? = nil
 local shown = false
 local onPress: (() -> ())? = nil
 
@@ -53,6 +60,14 @@ local function redraw()
 	b.Size = UDim2.fromOffset(0, height)
 	b.Position = UDim2.new(0.5, 0, 1, -math.floor(BOTTOM * scale + 0.5))
 	l.TextSize = math.floor(TEXT * scale + 0.5)
+	local key = padKey
+	if key then
+		-- padGuides: Y's picture only while a gamepad is the player's input
+		key.Visible = LiveFlags.isOn(DropButton.PAD_FLAG)
+			and UserInputService.PreferredInput == Enum.PreferredInput.Gamepad
+		local side = height - 8 -- the pill's 4 px padding top and bottom
+		key.Size = UDim2.fromOffset(side, side)
+	end
 end
 
 local function press()
@@ -114,6 +129,11 @@ function DropButton.build(playerGui: Instance, pressed: () -> ())
 	pic.LayoutOrder = 1
 	pic.Parent = b
 	Icons.draw(DropButton.ICON, pic)
+	local key = PadKey.new(Enum.KeyCode.ButtonY, HEIGHT - 8, "PadKey")
+	key.LayoutOrder = 0
+	key.Visible = false
+	key.Parent = b
+	padKey = key
 	local l = Instance.new("TextLabel")
 	l.Name = "Label"
 	l.LayoutOrder = 2
@@ -142,6 +162,8 @@ function DropButton.build(playerGui: Instance, pressed: () -> ())
 	if camera then
 		camera:GetPropertyChangedSignal("ViewportSize"):Connect(redraw)
 	end
+	UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(redraw)
+	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. DropButton.PAD_FLAG):Connect(redraw)
 	redraw()
 end
 

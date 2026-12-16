@@ -16,6 +16,8 @@
 --                                that window closes
 --   Recap.sideShown()            true while the full card shows in its side place (switch recapSide)
 --   Recap.onShownChanged(fn)     fn runs each time the card or strip shows, hides or moves
+--   Recap.padNext()              (padKeep, issue 3294) the Next cat button that shows now (card or strip) or nil,
+--                                and the recap's layer, for a gamepad's first pick (UI/init, GamepadNav.focus)
 --
 -- With the switch recapAfterWalk on (off by default, issue 1175), a customer's cat that walks home is not hidden
 -- behind the card: the card is open at once but draws only when the walk-out has played (CatWalkOut.left, at most
@@ -1626,6 +1628,21 @@ end
 
 function Recap.onShownChanged(fn: () -> ())
 	table.insert(shownListeners, fn)
+end
+
+function Recap.padNext(): (GuiObject?, GuiObject?)
+	local p = parts
+	if p == nil then
+		return nil, nil
+	end
+	local as = shownAs()
+	local layer = p.cardHolder.Parent :: GuiObject?
+	if as == "strip" then
+		return p.stripNext, layer
+	elseif as ~= nil then
+		return p.next, layer
+	end
+	return nil, layer
 end
 
 function Recap.close(how: string?, pick: RecapPickRules.Pick?)

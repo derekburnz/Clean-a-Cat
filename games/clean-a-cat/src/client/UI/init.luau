@@ -777,9 +777,27 @@ function UI.init()
 		frame:GetPropertyChangedSignal("Visible"):Connect(syncWindows)
 	end
 	-- (gamepadNav, issue 2380) windows with a gamepad alone: first button selected, B closes, the gold ring
-	require(script:WaitForChild("GamepadNav")).start(windows, function(name: string)
+	local GamepadNav = require(script:WaitForChild("GamepadNav"))
+	GamepadNav.start(windows, function(name: string)
 		back.byB = name -- (windowBack) B goes back one step, as the X does
 		UI.close(name)
+	end)
+	-- (padKeep, issue 3294) the recap card selects Next cat as it shows on a gamepad, so A presses it with no select
+	-- button first, and lets go as it hides, so the selection never jumps to the HUD's buttons
+	local function padRecap()
+		local nextButton, layer = Recap.padNext()
+		if layer == nil then
+			return
+		end
+		if nextButton then
+			GamepadNav.focus(nextButton, { layer })
+		else
+			GamepadNav.release({ layer })
+		end
+	end
+	Recap.onShownChanged(function()
+		padRecap()
+		task.delay(GamepadNav.SETTLE, padRecap) -- once Next cat has its size
 	end)
 	-- (windowBack, issue 2733) a child window closed by its X or B opens its parent again; a tap outside, another
 	-- window opening or a close from code (Open crate's reveal) does not
@@ -2077,7 +2095,7 @@ function UI.open(name: string)
 	-- own
 	local backTo = if back.reopening
 		then back.parentOf[name]
-		else back.rules.parentFor(name, UI.isOpen)
+		else back.rules.parentFor(name, UI.isOpen, LiveFlags.isOn)
 	for _, other in windows do
 		other.Visible = false
 	end

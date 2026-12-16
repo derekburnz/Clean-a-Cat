@@ -25,13 +25,28 @@ WindowBackRules.PARENTS = {
 	Shop = { "Helpers" }, -- Helpers > Lou's pass
 	Advent = { "EventBooth" }, -- Event Booth > Advent
 	SnowGlobe = { "EventBooth" }, -- Event Booth > Snow Globe
+	Profile = { "Settings" }, -- Settings > the Profile tab (switch padKeep, issue 3294)
 } :: { [string]: { string } }
 
+-- child window -> the switch that must be on for its entry above to count (an entry added after windowBack went out)
+WindowBackRules.SWITCHED = {
+	Profile = "padKeep", -- (issue 3294) a gamepad's B on Profile went past Settings and closed everything
+} :: { [string]: string }
+
 -- The window `child` goes back to when opened now, or nil: the first of its parents for which isOpen(parent) is true
--- (checked before UI.open hides the others). Never itself.
-function WindowBackRules.parentFor(child: string, isOpen: (window: string) -> boolean): string?
+-- (checked before UI.open hides the others). Never itself. `isOn` reads a switch (LiveFlags.isOn): an entry named in
+-- SWITCHED counts only while its switch is on, and never without isOn.
+function WindowBackRules.parentFor(
+	child: string,
+	isOpen: (window: string) -> boolean,
+	isOn: ((key: string) -> boolean)?
+): string?
 	local parents = WindowBackRules.PARENTS[child]
 	if parents == nil then
+		return nil
+	end
+	local switch = WindowBackRules.SWITCHED[child]
+	if switch ~= nil and (isOn == nil or not isOn(switch)) then
 		return nil
 	end
 	for _, parent in parents do

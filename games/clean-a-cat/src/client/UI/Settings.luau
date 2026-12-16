@@ -71,6 +71,7 @@ local Dropdown = require(script.Parent:WaitForChild("Dropdown"))
 local HudSize = require(script.Parent:WaitForChild("HudSize"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
+local PadKey = require(script.Parent:WaitForChild("PadKey"))
 local Window = require(script.Parent:WaitForChild("Window"))
 
 local SettingsCard = {}
@@ -472,9 +473,55 @@ end
 local redraw: () -> ()
 local drawSongs: (p: any, s: any) -> ()
 
+-- (switch padGuides, issue 3295) on a gamepad the D-pad's left and right move the selected slider a tenth
+-- (SettingsRules.nudge) and the selection stays on it; the two arrows' pictures (UI/PadKey) sit under its ends while
+-- it is selected. A still steps it a quarter as before.
+local PAD_FLAG = "padGuides"
+local PAD_KEY = 24 -- design px: an arrow's picture under a slider's end
+
+local function padSlider(): boolean
+	return LiveFlags.isOn(PAD_FLAG) and usingGamepad()
+end
+
 -- The whole slider takes the press: a touch or click jumps the bubble there and dragging moves it; a gamepad
 -- press steps it a quarter, down to 0 and back up (SettingsRules.step).
 local function wireSlider(row: Row, slider: TextButton, thumb: Frame)
+	-- padGuides: the arrows' pictures, and left and right keep the selection here so the D-pad moves the bubble
+	local keys: { Frame } = {}
+	for index, key in { Enum.KeyCode.DPadLeft, Enum.KeyCode.DPadRight } do
+		local picture = PadKey.new(key, PAD_KEY, if index == 1 then "PadLess" else "PadMore")
+		picture.AnchorPoint = Vector2.new(0.5, 0)
+		picture.Position = UDim2.new(index - 1, if index == 1 then THUMB / 2 else -THUMB / 2, 0.5, THUMB / 2 - 4)
+		picture.ZIndex = thumb.ZIndex + 1
+		picture.Visible = false
+		picture.Parent = slider
+		table.insert(keys, picture)
+	end
+	local function syncPad()
+		local on = padSlider()
+		local selected = on and GuiService.SelectedObject == slider
+		for _, picture in keys do
+			picture.Visible = selected
+		end
+		slider.NextSelectionLeft = if on then slider else nil
+		slider.NextSelectionRight = if on then slider else nil
+	end
+	GuiService:GetPropertyChangedSignal("SelectedObject"):Connect(syncPad)
+	UserInputService.LastInputTypeChanged:Connect(syncPad)
+	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. PAD_FLAG):Connect(syncPad)
+	syncPad()
+	UserInputService.InputBegan:Connect(function(input: InputObject)
+		local code = input.KeyCode
+		if code ~= Enum.KeyCode.DPadLeft and code ~= Enum.KeyCode.DPadRight then
+			return
+		end
+		if GuiService.SelectedObject ~= slider or not LiveFlags.isOn(PAD_FLAG) then
+			return
+		end
+		local key = row.spec.key
+		setLevel(key, SettingsRules.nudge(level(key), if code == Enum.KeyCode.DPadLeft then -1 else 1))
+		redraw()
+	end)
 	local dragging: InputObject? = nil
 	local direction = -1 -- a gamepad press first turns a full slider down
 	local function moveTo(x: number)

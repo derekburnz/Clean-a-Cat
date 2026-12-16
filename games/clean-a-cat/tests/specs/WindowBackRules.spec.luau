@@ -35,6 +35,19 @@ return function()
 			expect(WindowBackRules.parentFor("Starter", openSet({ "Shop" }))).to.equal("Shop")
 		end)
 
+		it("sends Profile back to Settings only with padKeep on (issue 3294)", function()
+			local function isOn(key: string): boolean
+				return key == "padKeep"
+			end
+			local function isOff(_key: string): boolean
+				return false
+			end
+			expect(WindowBackRules.parentFor("Profile", openSet({ "Settings" }), isOn)).to.equal("Settings")
+			expect(WindowBackRules.parentFor("Profile", openSet({ "Settings" }), isOff)).to.equal(nil)
+			expect(WindowBackRules.parentFor("Profile", openSet({ "Settings" }))).to.equal(nil)
+			expect(WindowBackRules.parentFor("Feedback", openSet({ "Settings" }), isOff)).to.equal("Settings")
+		end)
+
 		it("has no parent when opened from the HUD or another window", function()
 			expect(WindowBackRules.parentFor("Pets", openSet({}))).to.equal(nil)
 			expect(WindowBackRules.parentFor("Advent", openSet({ "Checkin" }))).to.equal(nil)
