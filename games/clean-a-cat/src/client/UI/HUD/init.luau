@@ -96,6 +96,13 @@ local EDGE = 22 -- design pixels from the root's edge (the screens' right margin
 local LINE_ICON = 1.35
 local LINE_ICON_GAP = 8
 local lineDrawn: string? = nil -- the picture the line's icon shows now
+-- (stepLineRow, issue 3226; Derek 2026-12-15: "the text like foam/scrub looks like it has overlapping text on top")
+-- the picture and the word stand side by side in a row, and the word's label carries no padding. The padding kidWords
+-- put on the label for the picture's room is the one thing that sets the step words apart from every other outlined
+-- word on the HUD, and the letter-hole plugs (UI/TextInkPlugs) are copies of the words drawn inside that label.
+local LINE_ROW_FLAG = "stepLineRow"
+local LINE_ROW = "StepRow" -- the row the step's label stands in
+local LINE_ROW_ICON = "RowIcon" -- the picture's place in that row
 local AWAY_GAP = 6 -- design px between the away line and the goal card under it (awayLineClear, issue 3071)
 local FRIEND_TEXT = 19 -- design px: the friend chip under the coins (issue 520)
 -- With hudTidy (issue 738, Derek: the coins looked like they hover) the coins sit on a solid cream pill.
@@ -308,6 +315,46 @@ local function list(parent: Instance, horizontal: boolean, gap: number): UIListL
 end
 
 local screenScale = Kit.screenScale
+
+-- The step line's row (stepLineRow): a see-through holder the size of its content, with the picture's place (hidden
+-- until the switch is on) in front of the step's label. Returns the label.
+local function stepLine(steps: Frame): TextLabel
+	local row = Instance.new("Frame")
+	row.Name = LINE_ROW
+	row.BackgroundTransparency = 1
+	row.AutomaticSize = Enum.AutomaticSize.XY
+	row.Size = UDim2.fromOffset(0, 0)
+	row.LayoutOrder = 1
+	row.Parent = steps
+	list(row, true, 0)
+	local icon = Instance.new("Frame")
+	icon.Name = LINE_ROW_ICON
+	icon.BackgroundTransparency = 1
+	icon.LayoutOrder = 1
+	icon.Visible = false
+	icon.Parent = row
+	local stepText = outlined("Step", row)
+	stepText.LayoutOrder = 2
+	return stepText
+end
+
+-- (stepLineRow) Shows `name`'s picture `side` px across in the row's own place, or hides that place (nil).
+local function stepRowIcon(stepText: TextLabel, name: string?, side: number, redraw: boolean)
+	local row = stepText.Parent
+	local found = if row then row:FindFirstChild(LINE_ROW_ICON) else nil
+	local lined = if row then row:FindFirstChildOfClass("UIListLayout") else nil
+	if not (found and found:IsA("Frame") and lined) then
+		return
+	end
+	local icon = found :: Frame
+	local layout = lined :: UIListLayout
+	icon.Visible = name ~= nil
+	icon.Size = UDim2.fromOffset(side, side)
+	layout.Padding = UDim.new(0, if name then LINE_ICON_GAP else 0)
+	if name and (redraw or icon:FindFirstChild("Icon") == nil) then
+		Icons.draw(name, icon)
+	end
+end
 
 local function on(): boolean
 	return LiveFlags.isOn(HUD.FLAG)
@@ -565,16 +612,21 @@ local function redraw()
 		else StepWords.say(step.stage, meterStep, sayOf(step), LiveFlags.isOn)
 	-- (kidWords) the word alone, its picture at its left: the pips and the tick list show the count
 	p.stepText.Text = if quiet or kid then say else `Step {current} of {#shown} · {say}`
-	local lineIcon = if kid then iconOf(step) else nil
+	local stepIcon = if kid then iconOf(step) else nil
+	-- (stepLineRow, issue 3226) the picture in the row's own place: no padding on the words
+	local inRow = LiveFlags.isOn(LINE_ROW_FLAG)
+	local lineIcon = if inRow then nil else stepIcon
 	local lineSide = math.floor(s.stepText * LINE_ICON + 0.5)
 	p.lineIcon.Visible = lineIcon ~= nil
 	p.lineIcon.Size = UDim2.fromOffset(lineSide, lineSide)
 	-- the padding moves children too: back out of it into the room it keeps
 	p.lineIcon.Position = UDim2.new(0, -(lineSide + LINE_ICON_GAP), 0.5, 0)
 	p.linePad.PaddingLeft = UDim.new(0, if lineIcon then lineSide + LINE_ICON_GAP else 0)
-	if lineIcon and lineIcon ~= lineDrawn then
-		lineDrawn = lineIcon
-		Icons.draw(lineIcon, p.lineIcon)
+	local changed = stepIcon ~= lineDrawn
+	stepRowIcon(p.stepText, if inRow then stepIcon else nil, lineSide, changed)
+	if stepIcon and changed then
+		lineDrawn = stepIcon
+		Icons.draw(stepIcon, p.lineIcon)
 	end
 	-- each step's place among the shown ones; a later step this wash skips is hidden
 	local placeOf: { [number]: number } = {}
@@ -739,8 +791,7 @@ function HUD.build(rootFrame: Frame)
 		holder("WashSteps", rootFrame, Vector2.new(0.5, 0), UDim2.new(0.5, 0, 0, 6))
 	table.insert(scales, stepsScale)
 	list(steps, false, 6)
-	local stepText = outlined("Step", steps)
-	stepText.LayoutOrder = 1
+	local stepText = stepLine(steps) -- in its row (stepLineRow), first in the list
 	-- (kidWords, issue 3146) the step's tool picture at the line's left, in room the padding keeps for it
 	local linePad = Instance.new("UIPadding")
 	linePad.Name = "LinePad"
