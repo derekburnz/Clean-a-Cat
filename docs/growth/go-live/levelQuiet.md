@@ -1,0 +1,1 @@
+- `levelQuiet` (issue 3413): no popup when a helper levels up. Needs: Derek levels a helper on dev and sees no notice. May go live: with the next live push once he has checked it on dev.

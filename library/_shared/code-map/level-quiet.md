@@ -1,0 +1,1 @@
+- Helper level up notice (levelQuiet, issue 3413): `server/Services/WorkerService.luau` (`onLevel`: no notice on a level up while the switch is on; the cannot-level warning stays), switch `shared/LiveFlagSwitches/levelQuiet.luau`.
