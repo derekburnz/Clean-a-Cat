@@ -49,6 +49,7 @@ local GOLD_TOP, GOLD_BOTTOM = Color3.fromHex("FFE38A"), Color3.fromHex("FFC94D")
 local GREY_TOP, GREY_BOTTOM = Color3.fromHex("E6E1EA"), Color3.fromHex("C9C2D0")
 local ROBUX_TOP, ROBUX_BOTTOM = Color3.fromHex("8FD3FF"), Color3.fromHex("3D9BE0")
 local CARD_FILL = Color3.fromHex("FFF4E0")
+local LIST_EDGE = 4 -- design px kept clear above and below the rows inside the scroll, for their outlines
 
 local SIZES = {
 	full = {
@@ -499,6 +500,11 @@ function GachaWindow.refresh()
 	body.AutomaticSize = Enum.AutomaticSize.Y
 	body.Size = UDim2.new(1, -10, 0, 0)
 	list(body, false, s.gap).VerticalAlignment = Enum.VerticalAlignment.Top
+	-- (issue 3253) the roll cards are the list's first row and, before any roll, its last rows end at the list's
+	-- bottom: a 3 px outline needs room inside the scrolling list's edges, which clip it
+	local edge = Instance.new("UIPadding")
+	edge.PaddingTop, edge.PaddingBottom = UDim.new(0, LIST_EDGE), UDim.new(0, LIST_EDGE)
+	edge.Parent = body
 	local rolls = strip("Rolls", body, 2, 0, s.gap)
 	rolls.AutomaticSize = Enum.AutomaticSize.XY
 	for index, roll in state.rolls do
