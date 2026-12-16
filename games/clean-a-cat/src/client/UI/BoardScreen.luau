@@ -414,7 +414,11 @@ local function tidyPieces(pill: Frame, row: CleanRow): number
 	local twoDigits = row.place >= 10
 	-- two digits ("10", always a plain dark badge) are wider than the inside round, so they sit on the whole badge:
 	-- its rim is as dark as its fill
-	local place = label("Place", if twoDigits then badge.Parent :: Frame else badge, if twoDigits then 11 else 14)
+	local place = label(
+		"Place",
+		if twoDigits then badge.Parent :: Frame else badge,
+		if twoDigits then 11 else 14
+	)
 	place.TextXAlignment = Enum.TextXAlignment.Center
 	place.TextTruncate = Enum.TextTruncate.None
 	place.Size = UDim2.fromScale(1, 1)
