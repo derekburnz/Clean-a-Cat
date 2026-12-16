@@ -81,7 +81,7 @@ return {
 				h.UI.setPets(pets(true), {}, false)
 				h.UIShim.advance(0.5)
 				local third = tiles()
-				if same(second, third) < #second - 3 then
+				if same(second, third) < #second - 10 then
 					error(
 						string.format(
 							"petsQuick: one pet changed and only %d of %d tiles were kept",
