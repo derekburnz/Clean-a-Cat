@@ -2114,6 +2114,15 @@ function UI.open(name: string)
 	local backTo = if back.reopening
 		then back.parentOf[name]
 		else back.rules.parentFor(name, UI.isOpen, LiveFlags.isOn)
+	-- (tabFade) the window open just before, read before the others close
+	local was: string? = nil
+	if LiveFlags.isOn("tabFade") then
+		for other, layer in windows do
+			if layer.Visible then
+				was = other
+			end
+		end
+	end
 	for _, other in windows do
 		other.Visible = false
 	end
@@ -2149,6 +2158,30 @@ function UI.open(name: string)
 			Recap.setHidden(false)
 		end
 	end)
+	local Window = require(script:WaitForChild("Window"))
+	local groupOf = Window.groupOf
+	local group = if groupOf then groupOf(name) else nil
+	if
+		LiveFlags.isOn("tabFade")
+		and was ~= nil
+		and was ~= name
+		and group ~= nil
+		and groupOf ~= nil
+		and groupOf(was) == group
+	then
+		-- (tabFade, issue 3322) a tab tap: the group's window was already on the screen, so this one does not pop in
+		-- again (the whole window shrank to 85 % and grew back on every tap: Derek's "flashes a little"); its body fades
+		-- in under the band instead
+		Motion.still(frame)
+		local holder = frame:FindFirstChild("Holder")
+		local card = if holder then holder:FindFirstChild("Card") else nil
+		local stack = if card then card:FindFirstChild("Stack") else nil
+		local band = if stack then stack:FindFirstChild("Band") else nil
+		if card and band and card:IsA("GuiObject") and band:IsA("GuiObject") then
+			Motion.fadeBody(card, band)
+		end
+		return
+	end
 	Motion.popIn(frame) -- trial springs, switch springUi (#183)
 end
 
