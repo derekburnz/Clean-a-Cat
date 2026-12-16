@@ -1,0 +1,1 @@
+- `tierClear` (issue 3358): needs `tierBar`. The spa bar at the top of the Build window shows "1/3 built" and a "Next: ..." line, and spa and helper tiers read "Level" instead of "Tier" in the words that go through PlainWordsRules.wordsNow and the bar. Live after Derek has seen it on dev.

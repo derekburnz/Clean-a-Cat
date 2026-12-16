@@ -19,3 +19,4 @@ a file to take (`.github/workflows/upload-asset.yml`).
 - Rendered again on 2026-11-26 with the round cheeks (#771, #784). The first upload (2026-11-24) had the cheek bars.
 - Render, don't edit by hand. Upload under the Creampuff Games group and check the picture loads in the dev game.
 - All 108 `_Dirty4` portraits were rendered again on 2026-12-15 with the caked level 4 coat (#3128, #3136): `ui_renders.py --only portrait_<cat>_dirty4,...` then `ui_compose.py`, the `_ink` finals. Dirty1 to Dirty3 unchanged. They need new ids.
+- All 108 `_Dirty4` portraits were rendered again on 2026-12-16 with the patch style level 4 coat (#3348, #3381): `ui_renders.py --only portrait_<cat>_dirty4,...` (four chunks in parallel, about 40 minutes), then `ui_compose.py`, the `_ink` finals. They need new ids.

@@ -7,6 +7,7 @@
 -- switch coinLadder, issue 1031), 4x Coins only once 3x is owned (switch quadCoins, issue 2368), and with launchSale
 -- a card on sale carries `was`, its true regular price, to show struck through beside the price (SaleRules, issue
 -- 1032). Pure, so tests/specs/ShopViewRules.spec.luau covers it.
+local PassInfoRules = require(script.Parent:WaitForChild("PassInfoRules"))
 local Passes = require(script.Parent:WaitForChild("Passes"))
 local SaleRules = require(script.Parent:WaitForChild("SaleRules"))
 
@@ -67,7 +68,7 @@ ShopViewRules.LINE = table.freeze({
 ShopViewRules.INFO_FLAG = "shopInfo"
 ShopViewRules.INFO_LINES = 3
 ShopViewRules.INFO_WIDTH = 60
-export type Info = { lines: { string } }
+export type Info = { lines: { string }, pics: { PassInfoRules.Pic }? }
 ShopViewRules.INFO = table.freeze({
 	GoldenSponge = {
 		lines = {
@@ -100,6 +101,13 @@ ShopViewRules.INFO = table.freeze({
 -- The info card for a pass, or nil when its one line says enough.
 -- `isOn` (LiveFlags.isOn): with spongeBig the Golden Sponge's lines carry its new number.
 function ShopViewRules.infoOf(key: string, isOn: ((flag: string) -> boolean)?): Info?
+	if isOn and isOn(PassInfoRules.FLAG) then
+		-- (passInfo, issue 3388) every pass, pack and Every Pass has richer lines and a row of pictures
+		local rich = PassInfoRules.infoOf(key)
+		if rich then
+			return { lines = rich.lines, pics = rich.pics }
+		end
+	end
 	local info = ShopViewRules.INFO[key]
 	if info == nil or key ~= "GoldenSponge" then
 		return info

@@ -43,28 +43,43 @@ local function show(pad, under)
 			error("takeButton: the button is not in the middle across", 0)
 		end
 		if at.Y <= screen.Y / 2 or at.Y >= screen.Y * 0.8 then
-			error(`takeButton: the button's middle is at {at.Y} of {screen.Y}, not just under the middle`, 0)
+			error(
+				`takeButton: the button's middle is at {at.Y} of {screen.Y}, not just under the middle`,
+				0
+			)
 		end
 	else
 		if at.X < screen.X * 0.35 - 2 or at.X > screen.X * 0.65 + 2 then
-			error(`takeButton: the button's middle is at {at.X} of {screen.X} across, out of the middle`, 0)
+			error(
+				`takeButton: the button's middle is at {at.X} of {screen.X} across, out of the middle`,
+				0
+			)
 		end
 		if at.Y < screen.Y * 0.4 - 2 or at.Y > screen.Y * 0.8 + 2 then
-			error(`takeButton: the button's middle is at {at.Y} of {screen.Y} down, out of the middle`, 0)
+			error(
+				`takeButton: the button's middle is at {at.Y} of {screen.Y} down, out of the middle`,
+				0
+			)
 		end
 		local inside = point.X - corner.X >= screen.X * 0.35
 			and point.X - corner.X <= screen.X * 0.65
 			and point.Y >= screen.Y * 0.4
 			and point.Y <= screen.Y * 0.6
 		local top = pill.AbsolutePosition.Y - corner.Y
-		if inside and (math.abs(at.X - (point.X - corner.X)) > 2 or math.abs(top - point.Y - 8) > 2) then
+		if
+			inside
+			and (math.abs(at.X - (point.X - corner.X)) > 2 or math.abs(top - point.Y - 8) > 2)
+		then
 			error(`takeButton: the pill's top is at {top}, not 8 px under the cat at {point.Y}`, 0)
 		end
 	end
 	if pill.AbsoluteSize.Y < 44 then
 		error(`takeButton: the pill is {pill.AbsoluteSize.Y} px tall, under 44`, 0)
 	end
-	if tap.AbsoluteSize.X < pill.AbsoluteSize.X + 24 or tap.AbsoluteSize.Y < pill.AbsoluteSize.Y + 16 then
+	if
+		tap.AbsoluteSize.X < pill.AbsoluteSize.X + 24
+		or tap.AbsoluteSize.Y < pill.AbsoluteSize.Y + 16
+	then
 		error("takeButton: the tap is not wider than the pill", 0)
 	end
 	local hint = pill:FindFirstChild("Hint")
@@ -127,7 +142,8 @@ return {
 				h.flag("takeButton", true)
 				gamepad(false)
 				h.UI.setTake(false)
-				local gui = game:GetService("Players").LocalPlayer:FindFirstChildOfClass("PlayerGui")
+				local gui = game:GetService("Players").LocalPlayer
+					:FindFirstChildOfClass("PlayerGui")
 				local tap = gui:FindFirstChild("TakeBar") and gui.TakeBar:FindFirstChild("Take")
 				if tap and tap.Visible then
 					error("takeButton: the button shows with no cat to take", 0)

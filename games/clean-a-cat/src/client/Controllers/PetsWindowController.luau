@@ -100,6 +100,13 @@ function PetsWindowController.Start()
 		if not on() then
 			return
 		end
+		if LiveFlags.isOn("equipBestBatch") and #moves <= 8 then
+			-- (equipBestBatch, issue 3384) one call for every move, so the pets land together and the window redraws
+			-- once from the server's list
+			bestRun += 1
+			Remotes.event("RequestEquipBest"):FireServer(moves)
+			return
+		end
 		bestRun += 1
 		local run = bestRun
 		task.spawn(function()

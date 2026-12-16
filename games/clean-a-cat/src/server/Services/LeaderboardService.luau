@@ -25,11 +25,13 @@ local HttpService = game:GetService("HttpService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserService = game:GetService("UserService")
+local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local LeaderboardRules = require(Shared:WaitForChild("LeaderboardRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
+local TownPropRules = require(Shared:WaitForChild("TownPropRules"))
 
 local DataService = require(script.Parent:WaitForChild("DataService"))
 local Telemetry = require(script.Parent:WaitForChild("Telemetry"))
@@ -483,6 +485,65 @@ local function clear()
 	end
 end
 
+-- (issue 3343) The Top Players look on the board itself: while the boards and the Playtime switch are on, the layer
+-- model stands on the board whose screen Playtime takes; else it is taken away. It follows the board when the row is
+-- placed again or swapped for the four board row. Looks only: anchored, no collision, touch or query.
+local function dressBoard(want: boolean)
+	local folder = Workspace:FindFirstChild(SpaLayout.PLOTS_FOLDER)
+	local town = if folder then folder:FindFirstChild(SpaLayout.RING_NAME) else nil
+	if town == nil then
+		return -- the layer went with the town
+	end
+	local placed = town:FindFirstChild(LeaderboardRules.PLAY_LAYER_NAME)
+	local board = if want
+		then LeaderboardRules.boardIn(
+			LeaderboardRules.rowIn(town, TownPropRules.FOLDER),
+			LeaderboardRules.PLAY_TAKES
+		)
+		else nil
+	if board == nil then
+		if placed then
+			placed:Destroy()
+		end
+		return
+	end
+	if placed == nil or not placed:IsA("Model") then
+		if placed then
+			placed:Destroy()
+		end
+		local assets = ReplicatedStorage:FindFirstChild("Assets")
+		local asset = if assets
+			then assets:FindFirstChild(LeaderboardRules.PLAY_LAYER_ASSET)
+			else nil
+		if asset == nil or not asset:IsA("Model") then
+			return
+		end
+		local model = (asset :: Model):Clone()
+		model.Name = LeaderboardRules.PLAY_LAYER_NAME
+		for _, item in model:GetDescendants() do
+			if item:IsA("BasePart") then
+				local part = item :: BasePart
+				part.Anchored = true
+				part.CanCollide = false
+				part.CanTouch = false
+				part.CanQuery = false
+			end
+		end
+		model.Parent = town
+		placed = model
+	end
+	local layer = placed :: Model
+	local at: unknown = layer:GetAttribute(LeaderboardRules.BOARD_AT_ATTRIBUTE)
+	if typeof(at) ~= "Vector3" then
+		layer:Destroy() -- a model without its board's place cannot be stood on a board
+		return
+	end
+	local pivot = LeaderboardRules.layerPivot(board:GetPivot(), at :: Vector3)
+	if layer:GetPivot() ~= pivot then
+		layer:PivotTo(pivot)
+	end
+end
+
 function LeaderboardService.Init(_services: { [string]: any }) end
 
 function LeaderboardService.Start()
@@ -518,6 +579,7 @@ function LeaderboardService.Start()
 			-- (issue 3319) the Playtime switch flipped: write what is owed, then read every player's scores again
 			-- with or without that board, and the tops with them
 			local play = playOn()
+			dressBoard(isOn and play) -- (issue 3343) the board wears the Top Players look with its screen
 			if play ~= wasPlay then
 				wasPlay = play
 				if isOn and wasOn then

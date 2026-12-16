@@ -5,4 +5,6 @@ return {
 	name = "Photo prints in view",
 	date = "2026-12-15",
 	flag = "washFinal",
+	line = "The photo now prints where you can see it.",
+	small = true,
 }

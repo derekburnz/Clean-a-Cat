@@ -33,6 +33,15 @@ function EventService.value(effect: string): number?
 	return if now ~= nil and os.time() < now.ends then now.value else nil
 end
 
+-- The event that starts next (its id and start), or nil with the switch off or none coming. NotifyService queues the
+-- event message from it (switch eventNotify).
+function EventService.nextStarting(): EventRules.Event?
+	if not LiveFlags.isOn(EventRules.FLAG) then
+		return nil
+	end
+	return EventRules.nextStarting(events, os.time())
+end
+
 -- The running event behind an effect (its id, for freeBow's count), or nil as value() would be.
 function EventService.eventOf(effect: string): string?
 	if EventService.value(effect) == nil then

@@ -265,7 +265,13 @@ function GuideService.Start()
 	end
 	-- guideSmall (issue 1746): a count already at the smaller goal ends its step as the switch goes on; toolLevels
 	-- (issue 2915) swaps "Wash 5 cats" for "Upgrade the Brush" in place
-	for _, flag in { GuideRules.SMALL_FLAG, GuideRules.LEVELS_FLAG } do
+	for _, flag in
+		{
+			GuideRules.SMALL_FLAG,
+			GuideRules.LEVELS_FLAG,
+			GuideRules.PACE_FLAG,
+		}
+	do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
 			:Connect(function()
 				task.defer(updateAll)

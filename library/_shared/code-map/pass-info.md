@@ -1,0 +1,1 @@
+- Info buttons on every pass and pack (passInfo, issue 3388): `shared/PassInfoRules.luau` (lines and pictures per pass, pack and Every Pass), `shared/ShopViewRules.luau` (infoOf), `client/UI/ShopWindow.luau` (infoDot, drawInfo pictures row), gate scenes `tools/cloudcheck/uigate-scenes/PassInfo.luau`, spec `tests/specs/PassInfoRules.spec.luau`.

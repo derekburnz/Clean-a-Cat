@@ -1,0 +1,1 @@
+- `hotelGroupSkip` needs catHotel and expansionDoor; may go live once Derek has tried the join on dev.

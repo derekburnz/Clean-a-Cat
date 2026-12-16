@@ -3,7 +3,8 @@
 -- TownGiftService puts the gift boxes in Workspace.TownGifts only while the gifts run, and picks one up on the server
 -- when the player walks into it; nothing here fires a remote. This controller:
 --   * hands each gift to Effects/TownGiftFx (turn, bob, glow and the red ! marker) and shows its ! while the player
---     is outside their own spa, or in sight of it from inside (TownGiftRules.markerShown);
+--     is outside their own spa, or in sight of it from inside (TownGiftRules.markerShown); with softMarks on
+--     (issue 3301) never from inside the spa, and the ! is small and calm;
 --   * on TownGiftOpened (the reward the server rolled and paid, where the gift stood and how many are left today)
 --     plays the pickup burst and the roll pop-up (UI/TownGiftRoll). A reward id it does not know is dropped.
 local Players = game:GetService("Players")
@@ -60,7 +61,7 @@ local function watchFolder(folder: Instance)
 	end)
 end
 
-local function onOpened(rawId: unknown, rawAt: unknown, rawLeft: unknown)
+local function onOpened(rawId: unknown, rawAt: unknown, rawLeft: unknown, rawFirst: unknown)
 	local reward = TownGiftRules.byId(rawId)
 	if reward == nil or not LiveFlags.isOn(TownGiftRules.FLAG) then
 		return
@@ -69,7 +70,8 @@ local function onOpened(rawId: unknown, rawAt: unknown, rawLeft: unknown)
 		TownGiftFx.burst(rawAt :: Vector3)
 	end
 	local left = if type(rawLeft) == "number" then math.floor(rawLeft :: number) else 0
-	TownGiftRoll.play(reward, left)
+	-- (giftFirst, issue 3312) the server says this was the player's first gift: its odds card shows those chances
+	TownGiftRoll.play(reward, left, rawFirst == true)
 end
 
 function TownGiftController.Init(_controllers: { [string]: any }) end
@@ -99,9 +101,19 @@ function TownGiftController.Start()
 			if next(models) ~= nil then
 				local at = feet()
 				local spa = spaPivot()
+				local soft = LiveFlags.isOn(TownGiftRules.SOFT_FLAG) -- issue 3301
+				-- (giftNoWait, issue 3304) no ! for a player who found all of today's gifts, until tomorrow
+				local mayShow = TownGiftRules.markerLeft(
+					player:GetAttribute(TownGiftRules.LEFT_ATTRIBUTE),
+					LiveFlags.isOn(TownGiftRules.QUICK_FLAG)
+				)
 				for model in models do
 					local pivot = model:GetPivot().Position
-					TownGiftFx.setMarker(model, TownGiftRules.markerShown(at, pivot, spa))
+					TownGiftFx.setMarker(
+						model,
+						mayShow and TownGiftRules.markerShown(at, pivot, spa, soft),
+						soft
+					)
 				end
 			end
 		end
