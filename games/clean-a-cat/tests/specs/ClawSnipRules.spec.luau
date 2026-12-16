@@ -215,4 +215,30 @@ return function()
 			expect(ClawSnipRules.BLUE_WATER < 0.5).to.equal(true)
 		end)
 	end)
+
+	describe("ClawSnipRules.waterFor (clawWater, issue 3224)", function()
+		it("changes nothing with the switch off", function()
+			expect(ClawSnipRules.waterFor(0.82, true, false)).to.equal(ClawSnipRules.BLUE_WATER)
+			expect(ClawSnipRules.waterFor(0.82, false, false)).to.equal(0.82)
+			expect(ClawSnipRules.waterFor(0.7, true, false)).to.equal(ClawSnipRules.BLUE_WATER)
+		end)
+
+		it("lets the claw close-up's water go to a light tint, past the blue cap", function()
+			expect(ClawSnipRules.waterFor(ClawSnipRules.CLIP_WATER, true, true)).to.equal(
+				ClawSnipRules.CLAW_WATER
+			)
+			expect(ClawSnipRules.waterFor(ClawSnipRules.CLIP_WATER, false, true)).to.equal(
+				ClawSnipRules.CLAW_WATER
+			)
+			expect(ClawSnipRules.CLAW_WATER > ClawSnipRules.BLUE_WATER).to.equal(true)
+			-- still a tint: the cat sits in water, not in an empty tub
+			expect(ClawSnipRules.CLAW_WATER < 1).to.equal(true)
+		end)
+
+		it("keeps the blue cap on every other step's ask", function()
+			expect(ClawSnipRules.waterFor(0.7, true, true)).to.equal(ClawSnipRules.BLUE_WATER)
+			expect(ClawSnipRules.waterFor(0.7, false, true)).to.equal(0.7)
+			expect(ClawSnipRules.waterFor(0, true, true)).to.equal(0)
+		end)
+	end)
 end

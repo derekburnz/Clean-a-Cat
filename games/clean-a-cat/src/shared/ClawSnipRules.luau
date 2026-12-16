@@ -4,6 +4,8 @@
 -- claw tip shows a pulsing yellow dot, a tap on a claw snips it at once (no holds), the meter fills one claw at a time,
 -- the camera eases to the second paw, a miss wobbles the nearest dot, and the right trigger snips the claw nearest the
 -- middle of the screen. Pure: ScrubController and Spa/WashView use it; specs cover it.
+local LiveFlags = require(script.Parent:WaitForChild("LiveFlags"))
+
 local ClawSnipRules = {}
 
 ClawSnipRules.FLAG = "clawSnip"
@@ -78,11 +80,29 @@ ClawSnipRules.BLUE_WATER = 0.4
 
 -- The LocalTransparencyModifier the tub's water gets when a step wants it `wanted` see-through: as asked with the
 -- blueWater switch off (`blue` false), at most BLUE_WATER with it on.
-function ClawSnipRules.waterSeeThrough(wanted: number, blue: boolean): number
+--
+-- (switch clawWater, issue 3224; Derek on dev, 2026-12-15: "the minigame nail clipping can't really properly see
+-- nails make the water more transparent") blueWater's cap left the claw close-up's water 60 percent solid blue over
+-- claws that are near white and a few pixels wide. With the switch on, the close-up's own ask (CLIP_WATER, so it
+-- needs clipWater) is not capped: the water there is CLAW_WATER see-through, a light blue tint the claws show
+-- through. Every other ask (the scrub's low mud) keeps the blue cap. The switch is read here because
+-- ScrubController calls this with the two arguments it always did.
+ClawSnipRules.CLAW_WATER_FLAG = "clawWater"
+ClawSnipRules.CLAW_WATER = 0.85
+
+-- Pure: `clear` is the clawWater switch.
+function ClawSnipRules.waterFor(wanted: number, blue: boolean, clear: boolean): number
+	if clear and wanted >= ClawSnipRules.CLIP_WATER then
+		return math.max(wanted, ClawSnipRules.CLAW_WATER)
+	end
 	if blue then
 		return math.min(wanted, ClawSnipRules.BLUE_WATER)
 	end
 	return wanted
+end
+
+function ClawSnipRules.waterSeeThrough(wanted: number, blue: boolean): number
+	return ClawSnipRules.waterFor(wanted, blue, LiveFlags.isOn(ClawSnipRules.CLAW_WATER_FLAG))
 end
 
 -- (clawClear) Is this tub part hidden for the close-up? `parent` is the name of the Model the part is in, `name` its
