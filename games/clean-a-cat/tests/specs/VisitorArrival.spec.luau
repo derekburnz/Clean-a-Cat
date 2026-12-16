@@ -24,6 +24,16 @@ return function()
 		end)
 	end)
 
+	describe("VisitorArrival first time mark", function()
+		it("reads the attribute VisitorController sets and stays a small corner piece", function()
+			local SpecialRules = require(
+				game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("SpecialRules")
+			) :: any
+			expect(VisitorArrival.FIRST_ATTRIBUTE).to.equal(SpecialRules.MARK_ATTRIBUTE)
+			expect(VisitorArrival.MARK_SIZE > 0.3 and VisitorArrival.MARK_SIZE <= 0.5).to.equal(true)
+		end)
+	end)
+
 	describe("VisitorArrival.star", function()
 		it("bobs gently inside its limits and keeps its size near 1", function()
 			for i = 0, 200 do
