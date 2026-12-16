@@ -46,6 +46,21 @@ return function()
 			end
 		end)
 
+		it("hides the ! at the day's limit and says come back tomorrow (giftNoWait)", function()
+			expect(TownGiftRules.markerLeft(0, true)).to.equal(false)
+			expect(TownGiftRules.markerLeft(3, true)).to.equal(true)
+			expect(TownGiftRules.markerLeft(nil, true)).to.equal(true)
+			expect(TownGiftRules.markerLeft("0", true)).to.equal(true)
+			expect(TownGiftRules.markerLeft(0, false)).to.equal(true)
+			-- told on reaching a gift, not again while standing on it, again at the next gift or a minute later
+			expect(TownGiftRules.capSays("1", nil, nil)).to.equal(true)
+			expect(TownGiftRules.capSays("1", "1", 5)).to.equal(false)
+			expect(TownGiftRules.capSays("2", "1", 5)).to.equal(true)
+			expect(TownGiftRules.capSays("1", nil, 5)).to.equal(true)
+			expect(TownGiftRules.capSays("1", "1", TownGiftRules.CAP_AGAIN)).to.equal(true)
+			expect(string.find(TownGiftRules.CAP_TEXT, "tomorrow", 1, true)).to.be.ok()
+		end)
+
 		it("runs only with both switches on, inside the dates and with the ring", function()
 			expect(TownGiftRules.running(true, true, true, true)).to.equal(true)
 			expect(TownGiftRules.running(false, true, true, true)).to.equal(false)
@@ -90,8 +105,14 @@ return function()
 				"wait"
 			)
 			expect(TownGiftRules.blocked(kept, 10, 10 + TownGiftRules.COOLDOWN)).to.equal(nil)
+			-- (giftNoWait, issue 3304) the next gift along, two seconds later, opens; the day's cap still holds
+			expect(LiveFlags.OFF_BY_DEFAULT[TownGiftRules.QUICK_FLAG]).to.equal(true)
+			expect(TownGiftRules.blocked(kept, 10, 12, true)).to.equal(nil)
+			expect(TownGiftRules.blocked(kept, 10, 10.5, true)).to.equal("wait")
+			expect(TownGiftRules.blocked(kept, 10, 12, false)).to.equal("wait")
 			local full = { day = day, count = TownGiftRules.DAILY_CAP }
 			expect(TownGiftRules.blocked(full, nil, 10)).to.equal("cap")
+			expect(TownGiftRules.blocked(full, nil, 10, true)).to.equal("cap")
 		end)
 
 		it("spreads spawn points over the ring and keeps them apart", function()
