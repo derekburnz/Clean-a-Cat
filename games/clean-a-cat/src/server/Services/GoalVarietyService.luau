@@ -108,6 +108,12 @@ local function standModel(station: string): Model?
 	return if found and found:IsA("Model") then found :: Model else nil
 end
 
+-- The model's box: its frame and size (the engine's typing says one value; it returns two).
+local function bounds(model: Model): (CFrame, Vector3)
+	local box: any = model
+	return box:GetBoundingBox()
+end
+
 local function mark(_player: Player, save: any, key: string)
 	local more: any = GoalVarietyRules.clean(save.goalMore)
 	if key == "gift" then
@@ -170,7 +176,7 @@ local function check(player: Player, clock: number)
 	if model == nil then
 		return
 	end
-	local cf, size = (model :: any):GetBoundingBox() :: (CFrame, Vector3)
+	local cf, size = bounds(model)
 	if GoalVarietyRules.boxDistance(feet, cf, size) <= GoalVarietyRules.STAND_REACH then
 		mark(player, save, stand.station)
 	end
