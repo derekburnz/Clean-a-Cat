@@ -172,7 +172,8 @@ local function followMark(visitor: Model, gui: BillboardGui, still: boolean)
 			mark = nil
 		end
 	end
-	local changed = visitor:GetAttributeChangedSignal(VisitorArrival.FIRST_ATTRIBUTE):Connect(update)
+	local changed =
+		visitor:GetAttributeChangedSignal(VisitorArrival.FIRST_ATTRIBUTE):Connect(update)
 	gui.Destroying:Connect(function()
 		changed:Disconnect()
 	end)
