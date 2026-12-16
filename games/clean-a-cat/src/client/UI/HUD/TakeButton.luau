@@ -139,11 +139,7 @@ local function redraw()
 	)
 	local wordsWide = math.ceil(words.X * WORD_ROOM)
 	local hintWide = hintFor(p, math.floor(height * HINT + 0.5))
-	local width = side * 2
-		+ badge
-		+ gap
-		+ wordsWide
-		+ (if hintWide > 0 then gap + hintWide else 0)
+	local width = side * 2 + badge + gap + wordsWide + (if hintWide > 0 then gap + hintWide else 0)
 	p.badge.Size = UDim2.fromOffset(badge, badge)
 	p.label.Size = UDim2.new(0, wordsWide, 1, 0)
 	p.label.TextSize = drawn
