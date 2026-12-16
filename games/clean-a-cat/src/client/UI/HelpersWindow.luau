@@ -48,6 +48,7 @@ local HelperTubTab = require(script.Parent:WaitForChild("HelperTubTab"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
 local Portraits = require(script.Parent:WaitForChild("Portraits"))
+local ShortLook = require(script.Parent:WaitForChild("ShortLook"))
 local Window = require(script.Parent:WaitForChild("Window"))
 
 local HelpersWindow = {}
@@ -222,6 +223,7 @@ local function drawRow(
 	local scale = Kit.screenScale()
 	local tap = math.ceil(MIN_TAP / scale)
 	local buttonH = math.max(s.button, tap)
+	local shortTop, shortBottom = ShortLook.face(GREY_TOP, GREY_BOTTOM) -- (shortRed) can't afford yet
 
 	local card = frame(row.id, parent)
 	card.LayoutOrder = order
@@ -423,8 +425,8 @@ local function drawRow(
 				"Level",
 				if twoLines then (string.gsub(levelText, " · ", "\n", 1)) else levelText,
 				right,
-				if row.short then GREY_TOP else GREEN_TOP,
-				if row.short then GREY_BOTTOM else GREEN_BOTTOM
+				if row.short then shortTop else GREEN_TOP,
+				if row.short then shortBottom else GREEN_BOTTOM
 			)
 			level.LayoutOrder = 2
 			level.TextSize = s.buttonText
@@ -447,8 +449,8 @@ local function drawRow(
 			"Hire",
 			hireText,
 			right,
-			if row.short then GREY_TOP else GREEN_TOP,
-			if row.short then GREY_BOTTOM else GREEN_BOTTOM
+			if row.short then shortTop else GREEN_TOP,
+			if row.short then shortBottom else GREEN_BOTTOM
 		)
 		hire.LayoutOrder = 1
 		hire.TextSize = s.buttonText

@@ -21,6 +21,7 @@ local LockWordsRules = require(Shared:WaitForChild("LockWordsRules"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
 local LockLook = require(script.Parent:WaitForChild("LockLook"))
+local ShortLook = require(script.Parent:WaitForChild("ShortLook"))
 
 local HelperTubTab = {}
 
@@ -359,11 +360,12 @@ local function drawButton(
 	face.Selectable = green
 	face.BackgroundColor3 = Kit.WHITE
 	face.BorderSizePixel = 0
-	gradient(
-		face,
-		if green then GREEN_TOP else GREY_TOP,
-		if green then GREEN_BOTTOM else GREY_BOTTOM
-	)
+	-- (shortRed, issue 3372) not enough coins is a clear red; a busy builder or a lock stays grey
+	local greyTop, greyBottom = GREY_TOP, GREY_BOTTOM
+	if state == "short" then
+		greyTop, greyBottom = ShortLook.face(GREY_TOP, GREY_BOTTOM)
+	end
+	gradient(face, if green then GREEN_TOP else greyTop, if green then GREEN_BOTTOM else greyBottom)
 	Kit.corner(face, UDim.new(0, 18))
 	local edge = Kit.stroke(face, 4)
 	edge.ApplyStrokeMode = Enum.ApplyStrokeMode.Border

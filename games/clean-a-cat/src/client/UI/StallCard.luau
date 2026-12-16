@@ -22,6 +22,7 @@ local BuyGuard = require(script.Parent:WaitForChild("BuyGuard"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
 local Portraits = require(script.Parent:WaitForChild("Portraits"))
+local ShortLook = require(script.Parent:WaitForChild("ShortLook"))
 local SureButton = require(script.Parent:WaitForChild("SureButton"))
 local Window = require(script.Parent:WaitForChild("Window"))
 
@@ -206,14 +207,15 @@ local function tile(t: Tile, s: Sizes, parent: Instance, order: number)
 		b = sureButton("buy", s, card, s.tileWidth)
 		b:SetAttribute("Says", `Buy {t.say} for {t.priceText} coins`)
 	else
+		local shortTop, shortBottom = ShortLook.face(GREY_TOP, GREY_BOTTOM) -- (shortRed) can't afford yet
 		b = picButton(
 			"Price",
 			COIN_ICON,
 			t.priceText,
 			s,
 			card,
-			if t.afford then GOLD_TOP else GREY_TOP,
-			if t.afford then GOLD_BOTTOM else GREY_BOTTOM
+			if t.afford then GOLD_TOP else shortTop,
+			if t.afford then GOLD_BOTTOM else shortBottom
 		)
 		b:SetAttribute("Says", `{t.priceText} coins`)
 	end
