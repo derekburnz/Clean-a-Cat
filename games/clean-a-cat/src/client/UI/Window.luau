@@ -1080,7 +1080,9 @@ local function keepOnScreen(w: Window)
 		local over = layerTop + layerH / 2 + shift * scale + cardH / 2 - bottom
 		local firstOn = LiveFlags.isOn(Window.FIRST_FLAG)
 		local before = squeezedAt[w]
-		local futile = firstOn and before ~= nil and math.abs(before - w.card.AbsoluteSize.Y / pop) < 0.5
+		local futile = firstOn
+			and before ~= nil
+			and math.abs(before - w.card.AbsoluteSize.Y / pop) < 0.5
 		if over <= 0.5 then
 			squeezedAt[w] = nil
 		end

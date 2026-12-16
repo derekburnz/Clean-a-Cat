@@ -112,7 +112,9 @@ function Motion.fadeBody(card: GuiObject, band: GuiObject)
 		return
 	end
 	local top = band.Size.Y.Offset
-	local colour = if card:IsA("Frame") then (card :: Frame).BackgroundColor3 else Color3.new(1, 1, 1)
+	local colour = if card:IsA("Frame")
+		then (card :: Frame).BackgroundColor3
+		else Color3.new(1, 1, 1)
 	local square = Instance.new("Frame")
 	square.Name = FADE_NAME
 	square.BorderSizePixel = 0
