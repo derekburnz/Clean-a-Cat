@@ -132,7 +132,7 @@ function AdHold.onConnected(player: Player, fn: () -> ())
 		end
 	end
 	local ok, signal = pcall(function(): RBXScriptSignal
-		return player:GetPropertyChangedSignal("Presence")
+		return (player :: any):GetPropertyChangedSignal("Presence")
 	end)
 	if ok then
 		table.insert(fresh.connections, signal:Connect(check))
