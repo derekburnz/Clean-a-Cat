@@ -114,6 +114,8 @@ Remotes.ClientToServer = {
 	-- Gift stand (GiftService, behind giftStand and pets).
 	"RequestGiftFavourite", -- (favourited: true)  1 a second; switches on, save loaded: the player's own favourite prompt
 	-- said yes (the device tells it; trusted for this one free pet), saved once
+	"RequestHotelSkip", -- ()  1 every 2 s; switch hotelGroupSkip: the player pressed Join on the Cat Hotel skip card; the
+	-- server asks Roblox whether they are in the group and, if so, finishes the running Cat Hotel build (issue 3371)
 	"RequestGiftCheck", -- ()  1 every 2 s; switches on: asks Roblox whether the player is in the group, shown as GiftGroup
 	"RequestGiftClaim", -- ()  1 every 2 s; switches on, save loaded, the stand lit for this player, the favourite saved
 	-- and the player in the group (asked again on the server): gives Starcoat once and writes the save

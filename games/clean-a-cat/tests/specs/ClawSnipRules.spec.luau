@@ -247,7 +247,7 @@ return function()
 				local LiveFlags =
 					require(game:GetService("ReplicatedStorage").Shared.LiveFlags) :: any
 				expect(LiveFlags.OFF_BY_DEFAULT[ClawSnipRules.PICK_FLAG]).to.equal(true)
-			expect(LiveFlags.OFF_BY_DEFAULT.clawTap).to.equal(true) -- (issue 3354) a tap each, no slide
+				expect(LiveFlags.OFF_BY_DEFAULT.clawTap).to.equal(true) -- (issue 3354) a tap each, no slide
 				local clip = ClawSnipRules.CLIP_WATER
 				expect(ClawSnipRules.pickWater(clip, 0.4, true)).to.equal(ClawSnipRules.PICK_WATER)
 				expect(ClawSnipRules.pickWater(clip, 0.85, true)).to.equal(ClawSnipRules.PICK_WATER)
