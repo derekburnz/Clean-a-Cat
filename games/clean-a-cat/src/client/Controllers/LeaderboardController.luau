@@ -31,6 +31,7 @@ local PAPER = Color3.fromHex("FFFDF5")
 local CROWN_SIZE = 1.6 -- studs
 local CROWN_LIFT = 2.6 -- studs over the head's middle
 local LOOK_FLAG = "boardLook" -- LiveFlagSwitches/boardLook.luau (issue 2883)
+-- (issue 3319) With the switch playBoard on, the Washers screen shows the Playtime board (LeaderboardRules.shownOn).
 
 local player = Players.LocalPlayer
 local tabs: { [string]: string } = {} -- board key -> "all" or "week"
@@ -118,9 +119,11 @@ draw = function()
 		decode(player:GetAttribute(LeaderboardRules.PLACES_ATTRIBUTE))
 	)
 	local clean = LiveFlags.isOn(LOOK_FLAG)
+	local playOn = LiveFlags.isOn(LeaderboardRules.PLAY_FLAG)
 	for _, board in LeaderboardRules.BOARDS do
 		local screen = screenOf(board)
-		if screen == nil then
+		local shown = LeaderboardRules.shownOn(board, playOn)
+		if screen == nil or shown == nil then
 			local old = guis[board.key]
 			if old then
 				old:Destroy()
@@ -134,7 +137,7 @@ draw = function()
 		local key = board.key
 		BoardScreen.draw(
 			gui:FindFirstChild("Paper") :: Frame,
-			LeaderboardRules.screen(board, period, tops, places, player.UserId),
+			LeaderboardRules.screen(shown, period, tops, places, player.UserId),
 			{
 				faceOf = faceOf,
 				clean = clean,
@@ -203,6 +206,9 @@ function LeaderboardController.Start()
 		:Connect(draw)
 	ReplicatedStorage:GetAttributeChangedSignal(SpaLayout.RING_ATTRIBUTE):Connect(draw)
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. LOOK_FLAG)
+		:Connect(draw)
+	ReplicatedStorage
+		:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. LeaderboardRules.PLAY_FLAG)
 		:Connect(draw)
 	-- (issue 3306) the tidy rows, UI/BoardScreen's own switch
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. BoardScreen.TIDY_FLAG)
