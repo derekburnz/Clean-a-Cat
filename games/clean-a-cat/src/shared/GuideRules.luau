@@ -417,8 +417,9 @@ local function stepOf(at: unknown, small: boolean?, levels: boolean?, pace: bool
 	local fixed = list[place]
 	if fixed then
 		local swap = if list == GuideRules.PATH
-			then (if levels then GuideRules.LEVEL_SWAPS[fixed.id] else nil)
-				or (if pace then GuideRules.PACE_SWAPS[fixed.id] else nil)
+			then (if levels then GuideRules.LEVEL_SWAPS[fixed.id] else nil) or (if pace
+				then GuideRules.PACE_SWAPS[fixed.id]
+				else nil)
 			else nil
 		return swap or fixed
 	end

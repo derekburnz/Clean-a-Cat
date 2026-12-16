@@ -245,12 +245,14 @@ function GuideController.Start()
 			checkGuide()
 		end
 	end)
-	for _, flag in {
-		GuideRules.SMALL_FLAG,
-		GuideRules.LEVELS_FLAG,
-		GuideRules.PACE_FLAG,
-		GuideRules.WORD_FLAG,
-	} do
+	for _, flag in
+		{
+			GuideRules.SMALL_FLAG,
+			GuideRules.LEVELS_FLAG,
+			GuideRules.PACE_FLAG,
+			GuideRules.WORD_FLAG,
+		}
+	do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
 			:Connect(refresh)
 	end
