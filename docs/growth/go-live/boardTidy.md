@@ -1,0 +1,1 @@
+- `boardTidy` (issue 3306): leaderboard rows keep their blue own row ring, rank badge and face inside the row. Needs `boardLook` and `townBoards` on and a look on dev at the boards on Bubble Square (own row at the top: the ring clear of the tabs, no colour beside a rank number). May go live with or after `boardLook`.
