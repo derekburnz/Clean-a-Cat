@@ -630,7 +630,7 @@ local function keepOnScreen(w: Window)
 		designH = stack.AbsoluteSize.Y / w.scale.Scale + overhangNow
 	end
 	local frameMin = 0 -- (tabFrame) the least height the card takes, design px: its group's tallest tab's
-	local firstOn = frameOn
+	local frameFirst = frameOn
 		and LiveFlags.isOn(Window.FRAME_FIRST_FLAG)
 		and LiveFlags.isOn(Window.WIDE_FLAG)
 	local full = false -- (tabFrameFirst) the group's frame is the whole room this open
@@ -704,7 +704,7 @@ local function keepOnScreen(w: Window)
 				local tallest, tallName, unknown =
 					groupTallest(group, w.layer.Name, ownH, held ~= nil and fresh == true)
 				local tallH = tallest * scale
-				if firstOn and unknown then
+				if frameFirst and unknown then
 					-- (tabFrameFirst) a group that shows one tab now has no tab left to draw: the Index's window
 					-- stands in under another name for the one its group lists, which never opens
 					local members = Window.membersOf
@@ -723,11 +723,7 @@ local function keepOnScreen(w: Window)
 							most = math.max(most, h)
 						end
 					end
-					if
-						firstOn
-						and tallName ~= w.layer.Name
-						and frameHeight[tallName] == nil
-					then
+					if frameFirst and tallName ~= w.layer.Name and frameHeight[tallName] == nil then
 						-- (tabFrameFirst) the tallest tab was never placed: its card as built stands in for it, as it
 						-- does for the top edge this card hangs from, so the first open fills that frame too
 						most = math.max(most, tallest)
@@ -767,8 +763,11 @@ local function keepOnScreen(w: Window)
 					-- (tabFrameFirst) the tallest tab's edge as last placed may be a whole room frame's (the top of the
 					-- room) or a shorter first card's, with the taller tab grown down from it (Free cat then Gifts on an
 					-- iPad: 138 px above, 56 below): the group's frame is placed afresh, in the middle, on each open
-					local stale = firstOn
-					local wasFull = firstOn and held ~= nil and fresh == true and held.full == true
+					local stale = frameFirst
+					local wasFull = frameFirst
+						and held ~= nil
+						and fresh == true
+						and held.full == true
 					if tallName == w.layer.Name or tallTop == nil or stale then
 						tallTop = math.max(
 							math.min(layerTop + layerH / 2 - tallH / 2, bottom - tallH),
@@ -791,7 +790,10 @@ local function keepOnScreen(w: Window)
 					end
 				end
 				anchor, anchorFromTab = tallTop, fromTab
-				if firstOn and (hangSelf or (held ~= nil and fresh == true and held.full == true)) then
+				if
+					frameFirst
+					and (hangSelf or (held ~= nil and fresh == true and held.full == true))
+				then
 					-- (tabFrameFirst, issue 3243) hung from the top of the room, or a tab of a group that was: the
 					-- frame is the whole room (cut to the room's bottom where the card is sized below)
 					full = true
@@ -825,10 +827,10 @@ local function keepOnScreen(w: Window)
 					cardTop = math.max(cardTop, top)
 					shift = (cardTop + cardH / 2 - (layerTop + layerH / 2)) / scale
 					-- a shorter tab, or one hung from a tab's edge, grows down, to the tallest tab's height at most
-					pinnedBottom = cardTop + math.max(tallH, cardH)
-					if full then
-						pinnedBottom = math.max(pinnedBottom, bottom) -- (tabFrameFirst) its list may fill the frame
-					end
+					-- (tabFrameFirst) in a whole room frame its list may fill the frame
+					pinnedBottom = if full
+						then math.max(cardTop + math.max(tallH, cardH), bottom)
+						else cardTop + math.max(tallH, cardH)
 				end
 				-- else the tallest tab, opened first: in the middle as placed, as windowCentre has it
 			elseif held and fresh and LiveFlags.isOn(Window.CENTRE_FLAG) then
