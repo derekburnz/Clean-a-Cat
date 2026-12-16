@@ -265,7 +265,9 @@ return function()
 					spots[TownPropRules.SPOT_PREFIX .. "Codes"]
 				)
 				local walkHalf, stripeHalf, paving = 10, 3, 60
-				for station, neighbour in { Advent = "EventBooth", Feedback = "Stall" } do
+				local pairsBeside: { [string]: string } =
+					{ Advent = "EventBooth", Feedback = "Stall" }
+				for station, neighbour in pairsBeside do
 					local prop: TownPropRules.Prop? = nil
 					local beside: TownPropRules.Prop? = nil
 					for _, each in TownPropRules.PROPS do
