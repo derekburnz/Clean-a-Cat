@@ -1000,6 +1000,10 @@ local function redrawInPlace(player: Player, slot: number, line: LineLooks.Line,
 	local kept: { [Instance]: boolean } = {}
 	local stepUps: { { figure: Instance, index: number, mat: CFrame } } = {}
 	local newcomers: { Instance } = {}
+	-- (switch backClear, issue 3344) the customer back from a put back, drawn once their place is clear
+	local clearing = standing ~= nil and LiveFlags.isOn(CounterRules.BACK_FLAG)
+	local backFigure: Instance? = nil
+	local backMat: CFrame? = nil
 	for index, look in drawn do
 		local mat = queueSpot(index, slot)
 		local kind = line.kinds[index]
@@ -1030,6 +1034,10 @@ local function redrawInPlace(player: Player, slot: number, line: LineLooks.Line,
 			made:SetAttribute(LOOK_ATTRIBUTE, look)
 			if stands then
 				settleCat(made, mat, nil, slot) -- drawn at their place, as buildTownsfolk draws one who was there
+				if clearing then
+					backFigure = made
+					backMat = mat
+				end
 			else
 				sendWalk(made, entry, mat, walkIn + arrivals * WalkRules.FILE_GAP, slot, join, kerb)
 				made:SetAttribute(WalkRules.FILE_ATTRIBUTE, true)
@@ -1044,11 +1052,13 @@ local function redrawInPlace(player: Player, slot: number, line: LineLooks.Line,
 	-- device gets the whole change in the same frame and the line never counts one short or one over. The newcomers are
 	-- parented first: a device applies the changes in the order they were made, and a new figure is many parts, so a
 	-- removal sent ahead of it showed the line one short for a frame on a worker take (Review-QA's recheck on 2a34a8e).
-	if returned[player] == standing then
+	if returned[player] == standing and backFigure == nil then
 		returned[player] = nil
 	end
 	for _, made in newcomers do
-		made.Parent = folder
+		if made ~= backFigure then
+			made.Parent = folder
+		end
 	end
 	for _, child in folder:GetChildren() do
 		if kept[child] then
@@ -1065,9 +1075,24 @@ local function redrawInPlace(player: Player, slot: number, line: LineLooks.Line,
 			child:Destroy()
 		end
 	end
+	-- (backClear) with a put back the others step back at once, so the returning customer's place clears soonest
+	local stepAt = if backFigure then now else now + STEP_UP_DELAY
+	local movers: { CounterRules.Mover } = {}
 	for _, step in stepUps do
 		-- read before WalkTo and WalkAt change: where the new walk starts
 		local here = standsAt(step.figure, now)
+		if backFigure then
+			local speed = step.figure:GetAttribute("WalkSpeed")
+			local to = step.mat.Position
+			table.insert(movers, {
+				from = here,
+				to = to,
+				seconds = WalkRules.duration(
+					Vector3.new(to.X - here.X, 0, to.Z - here.Z).Magnitude,
+					if type(speed) == "number" then speed else nil
+				),
+			})
+		end
 		local known: Vector3? = walkFrom[step.figure]
 		if known == nil then
 			local figure = step.figure
@@ -1083,7 +1108,7 @@ local function redrawInPlace(player: Player, slot: number, line: LineLooks.Line,
 		if cat and crateOn() then
 			local setAt = cat:GetAttribute(CounterRules.SET_ATTRIBUTE)
 			if type(setAt) == "number" and now < setAt then
-				settleCat(step.figure, step.mat, now + STEP_UP_DELAY, slot, here)
+				settleCat(step.figure, step.mat, stepAt, slot, here)
 			else
 				cat:SetAttribute(CounterRules.CRATE_SPOT_ATTRIBUTE, crateSpot(step.index, slot))
 			end
@@ -1094,7 +1119,29 @@ local function redrawInPlace(player: Player, slot: number, line: LineLooks.Line,
 		local standing = if step.figure:IsA("Model")
 			then (step.figure :: Model):GetPivot()
 			else step.mat
-		sendWalk(step.figure, standing, step.mat, now + STEP_UP_DELAY, slot)
+		sendWalk(step.figure, standing, step.mat, stepAt, slot)
+	end
+	local back, at = backFigure, backMat
+	if back and at then
+		local wait = CounterRules.backWait(at.Position, movers, WalkRules.eased)
+		local function place()
+			if returned[player] == standing then
+				returned[player] = nil
+			end
+			back.Parent = folder
+		end
+		if wait <= 0 then
+			place()
+		else
+			task.delay(wait, function()
+				-- a newer redraw drew the line again without this one: it is not needed
+				if redraws[player] ~= mine or folder.Parent == nil then
+					back:Destroy()
+					return
+				end
+				place()
+			end)
+		end
 	end
 	shown[player] = drawn
 end

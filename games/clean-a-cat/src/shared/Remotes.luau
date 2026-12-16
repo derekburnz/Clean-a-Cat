@@ -268,6 +268,10 @@ Remotes.ClientToServer = {
 	-- Looks packs (LooksPackService, behind looksPacks, issue 2361).
 	"RequestLooksPack", -- (key: one of LooksPackRules.KEYS)  1 each 2 seconds; switch on, save loaded, the pack not
 	-- owned, the product made and priced, LooksPackRules.PROMPT_SECONDS since the last prompt: opens Roblox's prompt
+	-- Helpers hand the clean cat to the customer waiting for it (WorkerService, behind helperHandOver, issue 3344).
+	"ReportHelperOwnerSeat", -- (id: one of WorkerRules.IDS, spot: int 0..HelperReturnRules.MAX_SPOT)  2 a second
+	-- (burst 4); switch on, save loaded, that helper hired: the waiting place their customer took (0: stopped waiting).
+	-- Only where the helper walks the cat: the server works the position out itself, and pay is unchanged
 }
 
 -- Server -> client.
