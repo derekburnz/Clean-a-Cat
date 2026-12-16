@@ -28,7 +28,11 @@
 --   LoopQuickRules.cardWait(on, printLeft, old) -> number  seconds an asked-for card waits before it draws
 -- (switch washTrim, issue 3192) With that switch on too the card draws WashTrimRules.CARD_BEFORE before the print's
 -- end. The switch is read here, not passed in: the caller (UI/Recap) was another thread's to change (issue 3193).
+-- (switch washFinal, issue 3214) With that switch on too the print is seen whole: the cat leaves
+-- WashFinalRules.LEAVE_BEFORE before the print's end and the card draws WashFinalRules.CARD_BEFORE before it (at
+-- its end). Read here for the same reason (UI/Recap is issue 3212's now).
 local LiveFlags = require(script.Parent:WaitForChild("LiveFlags"))
+local WashFinalRules = require(script.Parent:WaitForChild("WashFinalRules"))
 local WashTrimRules = require(script.Parent:WaitForChild("WashTrimRules"))
 
 local LoopQuickRules = {}
@@ -76,7 +80,9 @@ function LoopQuickRules.leave(on: boolean, printLeft: number, old: number): numb
 	if not on then
 		return old
 	end
-	return math.min(seconds(seconds(printLeft) - LoopQuickRules.LEAVE_BEFORE), seconds(old))
+	local before =
+		WashFinalRules.leaveBefore(LiveFlags.isOn(WashFinalRules.FLAG), LoopQuickRules.LEAVE_BEFORE)
+	return math.min(seconds(seconds(printLeft) - before), seconds(old))
 end
 
 -- `old` is the card's usual wait (for the walk-out). With no print playing the card draws at once.
@@ -84,8 +90,10 @@ function LoopQuickRules.cardWait(on: boolean, printLeft: number, old: number): n
 	if not on then
 		return old
 	end
-	local before =
+	local before = WashFinalRules.cardBefore(
+		LiveFlags.isOn(WashFinalRules.FLAG),
 		WashTrimRules.cardBefore(LiveFlags.isOn(WashTrimRules.FLAG), LoopQuickRules.CARD_BEFORE)
+	)
 	return math.min(seconds(seconds(printLeft) - before), LoopQuickRules.CARD_WAIT_MAX)
 end
 
