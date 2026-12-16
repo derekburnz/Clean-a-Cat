@@ -314,7 +314,8 @@ local function redraw()
 		end
 	end
 	local edgeY = if tiny or grown then 4 else nil
-	local width = math.min(s.width, screenWidth(scale) - SCREEN_MARGIN)
+	-- (phoneFill, issue 3239) the room's whole width on a phone
+	local width = Window.phoneWidth(p.window, math.min(s.width, screenWidth(scale) - SCREEN_MARGIN))
 	Window.fit(p.window, width, s.band, s.title, s.badge, if short then SHORT_SHIFT else nil)
 	p.window.title.Text = GiftViewRules.title(state)
 	local pad = UDim.new(0, s.pad)

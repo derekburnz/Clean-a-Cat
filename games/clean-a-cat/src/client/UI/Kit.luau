@@ -119,15 +119,28 @@ end
 -- TextScaled text keeps to its box when the player picks a larger text size, so a long name never spills its card.
 -- TextScaled works in screen pixels: a UIScale does not scale a UITextSizeConstraint, so its sizes take the screen
 -- scale here (a floor of 19 under a 0.75 scale would draw 19 px text, too big for the box, on an iPhone 14).
+Kit.FIT_SIZE = "FitSize" -- (phoneFill) a label's attribute: the design size it was last shrunk to fit from
+-- (switch phoneFill, issue 3239) Set by UI/Window: how many times larger than the screen's scale `label`'s window
+-- is drawn (a small window grown to fill a phone), nil for any other label.
+Kit.grownBy = nil :: ((label: Instance) -> number?)?
+
 function Kit.shrinkToFit(label: TextLabel, size: number)
 	local scale = Kit.screenScale()
+	local most = scale
+	local grownBy = Kit.grownBy
+	local times = if grownBy then grownBy(label) else nil
+	if times then
+		-- in a window drawn larger the box is larger too: the words may be as large; the floor stays where it is
+		most = scale * times
+		label:SetAttribute(Kit.FIT_SIZE, size)
+	end
 	local found = label:FindFirstChildOfClass("UITextSizeConstraint")
 	local limit: UITextSizeConstraint = if found
 		then found :: UITextSizeConstraint
 		else Instance.new("UITextSizeConstraint")
 	limit.Parent = label
 	limit.MinTextSize = MIN_TEXT * scale
-	limit.MaxTextSize = math.max(size, MIN_TEXT) * scale
+	limit.MaxTextSize = math.max(size, MIN_TEXT) * most
 	label.TextSize = size
 	label.TextScaled = true
 	label.TextWrapped = false
