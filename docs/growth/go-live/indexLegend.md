@@ -1,0 +1,1 @@
+- `indexLegend` (issue 3284): the tabbed Index (needs `indexTabs` and `indexOneList` on) swaps its detail box for a small legend of the rarity sections that jumps the list, and a card tap opens a details popout (chance always shown) closed by its X or a tap outside. Client only, nothing saved. May go live once Derek has seen it on dev and says so.
