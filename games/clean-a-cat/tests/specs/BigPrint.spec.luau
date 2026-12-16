@@ -104,22 +104,29 @@ return function()
 			expect(math.abs(gone.scale - BigPrint.END) < 1e-6).to.equal(true)
 			expect(BigPrint.seconds(OUT) - OUT <= 0.3).to.equal(true)
 		end)
-		it("adds nothing to the print's own time, and ends before the camera's stand-in goes", function()
-			local PhotoFx = require(Client:WaitForChild("Effects"):WaitForChild("PhotoFx")) :: any
-			expect(BigPrint.FLY <= PhotoFx.TICK_HOLD).to.equal(true)
-		end)
-		it("stays still with Reduced Motion: no pop, tilt source or flight, a fade in and out", function()
-			for i = 0, 50 do
-				local show = BigPrint.at(i / 50 * BigPrint.seconds(OUT), OUT, true)
-				expect(show.scale).to.equal(1)
-				expect(show.move).to.equal(1)
-				expect(show.fly).to.equal(0)
-				expect(show.develop).to.equal(1)
+		it(
+			"adds nothing to the print's own time, and ends before the camera's stand-in goes",
+			function()
+				local PhotoFx =
+					require(Client:WaitForChild("Effects"):WaitForChild("PhotoFx")) :: any
+				expect(BigPrint.FLY <= PhotoFx.TICK_HOLD).to.equal(true)
 			end
-			expect(BigPrint.at(0, OUT, true).fade).to.equal(1)
-			expect(BigPrint.at(OUT / 2, OUT, true).fade).to.equal(0)
-			expect(BigPrint.at(BigPrint.seconds(OUT) + 1e-6, OUT, true).fade).to.equal(1)
-		end)
+		)
+		it(
+			"stays still with Reduced Motion: no pop, tilt source or flight, a fade in and out",
+			function()
+				for i = 0, 50 do
+					local show = BigPrint.at(i / 50 * BigPrint.seconds(OUT), OUT, true)
+					expect(show.scale).to.equal(1)
+					expect(show.move).to.equal(1)
+					expect(show.fly).to.equal(0)
+					expect(show.develop).to.equal(1)
+				end
+				expect(BigPrint.at(0, OUT, true).fade).to.equal(1)
+				expect(BigPrint.at(OUT / 2, OUT, true).fade).to.equal(0)
+				expect(BigPrint.at(BigPrint.seconds(OUT) + 1e-6, OUT, true).fade).to.equal(1)
+			end
+		)
 	end)
 
 	describe("BigPrint.kindOf", function()

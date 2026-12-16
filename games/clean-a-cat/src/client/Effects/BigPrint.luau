@@ -95,7 +95,9 @@ function BigPrint.rest(
 	end
 	local low = BigPrint.KEEP + wide / 2
 	local high = viewWide - BigPrint.KEEP - wide / 2
-	local x = if high >= low then math.clamp((fromX + viewWide / 2) / 2, low, high) else viewWide / 2
+	local x = if high >= low
+		then math.clamp((fromX + viewWide / 2) / 2, low, high)
+		else viewWide / 2
 	local ceiling = top + BigPrint.TOP_GAP + tall / 2
 	local floor = math.max(ceiling, viewHigh / 2)
 	return x, math.clamp(fromY - tall, ceiling, floor)
@@ -170,12 +172,7 @@ local function cardSpot(root: GuiObject): Vector2?
 	for _, name in { "CardHolder", "StripHolder" } do
 		local holder = recap:FindFirstChild(name)
 		local tile = if holder then holder:FindFirstChild("TileBox", true) else nil
-		if
-			tile
-			and tile:IsA("GuiObject")
-			and tile.AbsoluteSize.X > 1
-			and seen(tile, playerGui)
-		then
+		if tile and tile:IsA("GuiObject") and tile.AbsoluteSize.X > 1 and seen(tile, playerGui) then
 			return tile.AbsolutePosition + tile.AbsoluteSize / 2 - root.AbsolutePosition
 		end
 	end
@@ -235,7 +232,8 @@ function BigPrint.show(layer: ScreenGui, from: Vector2, still: boolean): Handle
 	local cat = noted
 	local kind = ""
 	if cat ~= nil and cat:IsDescendantOf(game) then
-		kind = BigPrint.kindOf(cat.Name, cat:GetAttribute("Mascot") == true, cat:GetAttribute("Cat"))
+		kind =
+			BigPrint.kindOf(cat.Name, cat:GetAttribute("Mascot") == true, cat:GetAttribute("Cat"))
 	end
 	Portraits.draw(kind, CatRules.rarityOf(kind) or "Common", picture)
 
