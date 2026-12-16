@@ -1,0 +1,1 @@
+- `checkinBig` (issue 3287) the Daily card with Claim on the Today card and big reward pictures; needs checkinCard, checkinShow and checkinToday on. May go live once Derek has seen it on dev on a phone.

@@ -91,4 +91,71 @@ function RinseRules.delay(rank: number): number
 	return math.max(rank - 1, 0) * RinseRules.STAGGER
 end
 
+-- (switch rinseNow, issue 3305) A playtester on live, 2026-12-16: "Shower doesnt work right away". With foamCoat the
+-- puffs are hidden and the coat washes off only as a whole puff pops, and under foamTidy one spray's water is shared
+-- by every puff in the wide reach: seven puffs in reach gave the nearest under a quarter of it, so nothing washed off
+-- and the bar stood at 0 for about 1.4 s of spraying. With the switch the puff nearest the aim takes at least FOCUS of
+-- the water, the rinse's first puff takes FIRST_SOAK seconds, the very first spray soaks FIRST_SPRAY seconds (it
+-- soaked nothing, having no spray before it to time from), and the bar counts the soaking too (RinseRules.fill). The
+-- water is still one shower's, so the whole rinse takes about as long as before.
+RinseRules.NOW_FLAG = "rinseNow"
+RinseRules.FOCUS = 0.6
+RinseRules.FIRST_SOAK = 0.1
+RinseRules.FIRST_SPRAY = 0.06
+
+-- `shares` (RinseRules.shares) with the biggest share raised to FOCUS and the others shrunk to fit, so they still add
+-- up to what they did. Left alone when the biggest is FOCUS or more already, or nothing is in reach.
+function RinseRules.focus(shares: { number }): { number }
+	local out = table.clone(shares)
+	local top, sum = 0, 0
+	for i, share in out do
+		if share ~= share or share < 0 then
+			out[i] = 0
+			continue
+		end
+		sum += share
+		if top == 0 or share > out[top] then
+			top = i
+		end
+	end
+	if top == 0 or sum <= 0 or out[top] >= RinseRules.FOCUS * sum then
+		return out
+	end
+	local rest = sum - out[top]
+	local scale = if rest > 0 then (1 - RinseRules.FOCUS) * sum / rest else 0
+	for i, share in out do
+		out[i] = if i == top then RinseRules.FOCUS * sum else share * scale
+	end
+	return out
+end
+
+-- Seconds of spray a puff takes to pop: `need`, or FIRST_SOAK for the first puff of the rinse (`popped` is 0).
+function RinseRules.need(on: boolean, popped: number, need: number): number
+	return if on and popped <= 0 then math.min(RinseRules.FIRST_SOAK, need) else need
+end
+
+-- The seconds one spray soaks: `soak`, or FIRST_SPRAY for a rinse's first spray (`first`), which had none.
+function RinseRules.firstSpray(on: boolean, first: boolean, soak: number): number
+	return if on and first then math.max(soak, RinseRules.FIRST_SPRAY) else soak
+end
+
+-- The rinse bar, 0 to 1: `popped` puffs gone of the `needed` a full bar takes, plus `wet`, the soaking of the puffs
+-- still on (each one's share of its soak, added up), so the bar moves from the first frame of water. Just short of
+-- full until the puffs themselves fill it. Off: `old`.
+function RinseRules.fill(
+	on: boolean,
+	old: number,
+	popped: number,
+	wet: number,
+	needed: number
+): number
+	if not on or popped ~= popped or wet ~= wet or needed ~= needed or needed <= 0 then
+		return old
+	end
+	if popped >= needed then
+		return 1
+	end
+	return math.max(old, math.min((popped + math.max(wet, 0)) / needed, 0.98))
+end
+
 return RinseRules

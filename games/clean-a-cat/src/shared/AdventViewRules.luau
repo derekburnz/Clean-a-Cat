@@ -41,6 +41,24 @@ function AdventViewRules.headline(startText: string?, today: number?, nextText: 
 	return { kind = "done", icon = "Star", text = "See you next Christmas!" }
 end
 
+-- (switch adventOldest, issue 3289, Derek 2026-12-16: "it was going 16/15 it should be 14/15/16 like older ones
+-- first") The door the top line names and OPEN opens. With adventTwoDays two doors can wait at once; the card took the
+-- newest, so the older one, which shuts sooner, came second. With `oldest` it is the lowest waiting door, as
+-- AdventRules.today gives the booth's button and the board. Nil when no door waits.
+AdventViewRules.OLDEST_FLAG = "adventOldest"
+
+function AdventViewRules.ready(doors: { AdventRules.Door }, oldest: boolean): number?
+	local pick: number? = nil
+	for _, d in doors do
+		if d.state == "today" then
+			if pick == nil or (if oldest then d.door < pick else d.door > pick) then
+				pick = d.door
+			end
+		end
+	end
+	return pick
+end
+
 -- (issue 2484) How the doors lie on the card: `columns` across, each `side` px square, `height` px for the board
 -- with its padding, `width` px for the doors with the board's padding, and whether the board still has to scroll.
 -- `inner` is the widest the doors may be. Tries each count in COLUMN_CHOICES (six across is skipped on a short
