@@ -44,7 +44,12 @@ end
 local function layerOf(name)
 	local gui = game:GetService("Players").LocalPlayer:FindFirstChildOfClass("PlayerGui")
 	for _, piece in gui:GetDescendants() do
-		if piece.Name == name and piece:IsA("GuiObject") and piece.Visible and piece:FindFirstChild("Band", true) then
+		if
+			piece.Name == name
+			and piece:IsA("GuiObject")
+			and piece.Visible
+			and piece:FindFirstChild("Band", true)
+		then
 			return piece
 		end
 	end
@@ -81,21 +86,19 @@ local function still(steps, extra)
 			end
 		end
 		h.UIShim.advance(1)
-		local y, height, x, tabsY, tabsH = band(step.open or (if step.build then "Build" else "Quests"))
+		local y, height, x, tabsY, tabsH =
+			band(step.open or (if step.build then "Build" else "Quests"))
 		if y == nil or (x < 0 and step.tab == nil and step.build == nil) then
 			return -- this size or state has no such window, or no tab row in its band (hudQuick off)
 		end
-		table.insert(
-			seen,
-			{
-				what = step.open or step.tab or step.build,
-				y = y,
-				height = height,
-				x = x,
-				tabsY = tabsY,
-				tabsH = tabsH,
-			}
-		)
+		table.insert(seen, {
+			what = step.open or step.tab or step.build,
+			y = y,
+			height = height,
+			x = x,
+			tabsY = tabsY,
+			tabsH = tabsH,
+		})
 	end
 	for _, s in seen do
 		-- (tabRowPop, issue 3004) the row's 44 px taps too: sized from the band while the window still popped in, each

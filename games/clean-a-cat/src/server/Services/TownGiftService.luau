@@ -10,7 +10,8 @@
 --     the 20 s stood there shut, for everyone, with the player on it), and the pickup check runs every 0.1 s.
 --   * Picks up for an active player whose feet come within REACH: this check runs here on the server, so no client
 --     remote is trusted. Daily cap (save field townGifts) and cooldown first; the reward is rolled here, paid, and
---     sent to that player alone (TownGiftOpened) for the roll pop-up.
+--     sent to that player alone (TownGiftOpened) for the roll pop-up. A player's first ever gift (switch giftFirst,
+--     issue 3312) rolls from the crates and pets only.
 -- Idle: a player counts as active only after moving MOVED_STUDS within IDLE_SECONDS, so a server with only idle
 -- players spawns nothing and an idle player picks nothing up. Nothing here costs Robux or bells.
 local Players = game:GetService("Players")
@@ -317,18 +318,32 @@ local function claim(player: Player, gift: Gift, clock: number): boolean
 	elseif why ~= nil then
 		return false
 	end
+	-- (giftFirst, issue 3312) a save with no townGifts never picked one up: its first gift is a crate or better
+	local first = TownGiftRules.isFirst(save.townGifts)
+		and TownGiftRules.firstOn(
+			LiveFlags.isOn(TownGiftRules.FIRST_FLAG),
+			LiveFlags.isOn(CrateRules.FLAG)
+		)
 	-- saved as taken before it pays, so nothing pays twice
 	day.count += 1
 	save.townGifts = { day = day.day, count = day.count }
 	lastClaim[player] = clock
 	local at = gift.at
 	remove(gift)
-	local entry = TownGiftRules.pick(random:NextNumber())
+	local roll = random:NextNumber()
+	local entry = if first then TownGiftRules.pickFirst(roll) else TownGiftRules.pick(roll)
 	pay(player, save, entry)
 	if LiveFlags.isOn(TownGiftRules.QUICK_FLAG) then
 		player:SetAttribute(TownGiftRules.LEFT_ATTRIBUTE, TownGiftRules.DAILY_CAP - day.count)
 	end
-	NetService.fire(player, TownGiftRules.REMOTE, entry.id, at, TownGiftRules.DAILY_CAP - day.count)
+	NetService.fire(
+		player,
+		TownGiftRules.REMOTE,
+		entry.id,
+		at,
+		TownGiftRules.DAILY_CAP - day.count,
+		first
+	)
 	Telemetry.event(player, "town_gift", TownGiftRules.rank(entry.rarity), { entry.id })
 	return true
 end
