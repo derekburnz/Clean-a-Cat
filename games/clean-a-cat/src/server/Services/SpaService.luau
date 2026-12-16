@@ -276,12 +276,39 @@ local function barStart(now: number, lasts: number, orders: { Order }): number
 	return HeartRules.spacedSince(now, lasts, lastEnds(orders))
 end
 
+-- (switch dirtyGoal, issue 3369) Whether the save's current goal is "Wash a dirty cat" (a dirt level 3 or 4 cat
+-- washed by hand), so a muddy cat must come up for it to finish.
+local function goalWantsMud(save: SaveSchema.Save): boolean
+	local GuideRules = require(Shared:WaitForChild("GuideRules")) -- here: this module is near the local limit
+	local guide = save.guide
+	if not LiveFlags.isOn(GuideRules.MUD_FLAG) or not LiveFlags.isOn(GuideRules.FLAG) then
+		return false
+	end
+	if type(guide) ~= "table" then
+		return false
+	end
+	local step = GuideRules.stepNow(guide.at, LiveFlags.isOn)
+	return step ~= nil
+		and step.id == GuideRules.DIRTY_STEP
+		and GuideRules.available(step, LiveFlags.isOn)
+end
+
 -- A new customer's order for a cat of `kind`, joining the line now at `place`, behind `orders`. Its bar ends a
 -- stagger after the one ahead (HeartRules.spacedSince), so customers who join together do not leave together.
 local function newOrder(player: Player, kind: string, place: number, orders: { Order }): Order
 	local dirt = rollDirt(player, kind, place)
 	local save = DataService.get(player)
 	local fresh = save == nil or save.stars <= 0
+	if dirt < 3 and save ~= nil and not fresh and goalWantsMud(save) then
+		-- (dirtyGoal) the goal needs a muddy cat: one in the line is enough, so the rest roll as usual
+		local waiting = false
+		for _, order in orders do
+			waiting = waiting or order.dirt >= 3
+		end
+		if not waiting then
+			dirt = 3
+		end
+	end
 	local lasts = lastsFor(player, kind)
 	return {
 		needs = rollNeeds(kind, dirt),
@@ -1961,11 +1988,7 @@ local function goalWantsVisitor(save: SaveSchema.Save): boolean
 	if not LiveFlags.isOn(GuideRules.FLAG) or type(guide) ~= "table" then
 		return false
 	end
-	local step = GuideRules.stepAt(
-		guide.at,
-		LiveFlags.isOn(GuideRules.SMALL_FLAG),
-		LiveFlags.isOn(GuideRules.LEVELS_FLAG)
-	)
+	local step = GuideRules.stepNow(guide.at, LiveFlags.isOn)
 	return step ~= nil
 		and step.id == SpecialRules.GOAL_STEP
 		and GuideRules.available(step, LiveFlags.isOn)
