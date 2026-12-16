@@ -8,6 +8,8 @@
 --   UI.onOpened(fn)           fn(name) each time UI.open shows a window (the funnel's window_opened, FunnelController)
 --   UI.toast(text, kind)      a short line at the top of the screen for a few seconds
 --   UI.setCoins(n)            the HUD coin counter (UI/HUD, switch gameHud, #210)
+--   UI.showBellIntro(share)   the Event Booth intro card frozen with its Skip bar at share, nil hides it (UI/BellIntroCard, switch
+--                             bellIntro, issue 3393)
 --   UI.showLoading(pct)       the loading screen frozen at pct, nil hides it (UI/LoadingScreen, switch loadingScreen,
 --                             issue 2719; the UI gate scene)
 --   UI.setAwayLine(text, seen, helpers) "+1,240 while away" under the coin pill on join (switch awayCoins, issue
@@ -309,6 +311,14 @@ function UI.showLoading(pct: number?)
 	local playerGui = Players.LocalPlayer:FindFirstChildOfClass("PlayerGui")
 	if playerGui then
 		require(script:WaitForChild("LoadingScreen")).show(playerGui, pct)
+	end
+end
+
+-- (switch bellIntro, issue 3393) draws the Event Booth intro card frozen at Skip bar `share` for the UI gate; nil hides it.
+function UI.showBellIntro(share: number?)
+	local playerGui = Players.LocalPlayer:FindFirstChildOfClass("PlayerGui")
+	if playerGui then
+		require(script:WaitForChild("BellIntroCard")).show(playerGui, share)
 	end
 end
 
