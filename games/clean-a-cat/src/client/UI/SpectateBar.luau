@@ -9,7 +9,7 @@ local Window = require(script.Parent:WaitForChild("Window"))
 
 local SpectateBar = {}
 
-local BAR_W, BAR_H = 560, 64
+local BAR_W, BAR_H = 620, 64
 local GAP = 8
 
 local gui: ScreenGui? = nil
@@ -63,20 +63,27 @@ local function build(): ScreenGui
 	end
 	button("Prev", 1, 110, Color3.fromHex("FFFFFF"), Color3.fromHex("F3E9DF"), "prev").TextColor3 =
 		Kit.INK
+	-- the white plate carries the outline, the label sits inside it: a UIStroke on a label would outline its letters
+	local plate = Instance.new("Frame")
+	plate.Name = "Who"
+	plate.LayoutOrder = 2
+	plate.Size = UDim2.fromOffset(260, BAR_H)
+	plate.BackgroundColor3 = Kit.WHITE
+	Kit.corner(plate, UDim.new(0, 16))
+	Kit.stroke(plate, 4)
+	plate.Parent = bar
 	local label = Instance.new("TextLabel")
-	label.Name = "Who"
-	label.LayoutOrder = 2
-	label.Size = UDim2.fromOffset(200, BAR_H)
-	label.BackgroundColor3 = Kit.WHITE
+	label.Name = "Name"
+	label.Size = UDim2.new(1, -16, 1, 0)
+	label.Position = UDim2.fromOffset(8, 0)
+	label.BackgroundTransparency = 1
 	label.Font = Kit.FONT
 	label.TextColor3 = Kit.INK
 	label.TextSize = 22
 	label.TextTruncate = Enum.TextTruncate.AtEnd
 	label.Text = ""
-	Kit.corner(label, UDim.new(0, 16))
-	Kit.stroke(label, 4)
 	Kit.minText(label)
-	label.Parent = bar
+	label.Parent = plate
 	nameLabel = label
 	button("Next", 3, 110, Color3.fromHex("FFFFFF"), Color3.fromHex("F3E9DF"), "next").TextColor3 =
 		Kit.INK
