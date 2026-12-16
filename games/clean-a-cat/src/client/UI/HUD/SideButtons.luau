@@ -124,6 +124,7 @@ type Spec = {
 	offered: boolean?, -- also waits for SideButtons.setOffered(window, true) (Claim: the play gifts' clock has come)
 	row: number?, -- (topIconRow) its place in the top bar's round icon row; with that switch on it goes there
 	rowFlag: string?, -- (petsIcon) a further switch the row place needs
+	leftFlag: string?, -- (petsLeft) with that switch on it stands in the quick menu at quickOrder, not in the row
 	declutter: boolean?, -- (hudDeclutter) no button of its own with that switch on: a tab of another window, or gone
 }
 
@@ -152,6 +153,10 @@ SideButtons.BUTTONS = {
 		-- own in the top row, before Looks, instead of a tab of the Cats window
 		row = 3.5,
 		rowFlag = "petsIcon",
+		-- (petsLeft, issue 3290; Derek 2026-12-16: "move the pets menu to be one of the 5 buttons making it 6 on the
+		-- left side") a button of the quick menu after Helpers, before Claim, in place of its round icon
+		leftFlag = "petsLeft",
+		quickOrder = 4.5,
 		tidy = "more",
 		tidyOrder = 3,
 		flag = "petsWindow",
@@ -580,6 +585,10 @@ local function place(spec: Spec): string
 		if spec.declutter and LiveFlags.isOn(DECLUTTER_FLAG) then
 			return "none" -- (hudDeclutter) reached from another window's tab, or gone
 		end
+		local leftFlag = spec.leftFlag
+		if leftFlag and LiveFlags.isOn(leftFlag) then
+			return "left" -- (petsLeft) the quick menu, not the round row
+		end
 		local rowFlag = spec.rowFlag
 		if
 			spec.row ~= nil
@@ -680,6 +689,10 @@ function SideButtons.onChanged(fn: () -> ())
 		local rowFlag = spec.rowFlag
 		if rowFlag and not table.find(names, rowFlag) then
 			table.insert(names, rowFlag)
+		end
+		local leftFlag = spec.leftFlag
+		if leftFlag and not table.find(names, leftFlag) then
+			table.insert(names, leftFlag)
 		end
 	end
 	for _, name in names do
@@ -886,6 +899,10 @@ local function placePills()
 end
 
 local function quickOrder(entry: Button): number
+	local leftFlag = entry.spec.leftFlag
+	if leftFlag and LiveFlags.isOn(leftFlag) then
+		return entry.spec.quickOrder or 50 -- (petsLeft) its place in the quick menu
+	end
 	if entry.spec.row ~= nil and LiveFlags.isOn(ROW.flag) then
 		if entry.spec.window == "Settings" and LiveFlags.isOn(DECLUTTER_FLAG) then
 			return DECLUTTER.gearLast -- (hudDeclutter) Derek 2026-12-10: the gear at the top right, "as most games do"
