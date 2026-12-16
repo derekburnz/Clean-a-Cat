@@ -1,0 +1,1 @@
+- Loading screen's small Skip (skipClean, issue 3285): `client/UI/LoadingScreen.luau` (`cleanSkip`, `padKey`, `skipDisc`), `shared/LoadingScreenRules.luau` (`SKIP_FLAG`, which pad buttons skip), gate scenes `LoadingScreenSkip` and `LoadingScreenSkipPad` in `tools/cloudcheck/uigate-scenes/LoadingScreen.luau`, mockup `assets/clean-a-cat/ui/screens/loading-skip.html`.

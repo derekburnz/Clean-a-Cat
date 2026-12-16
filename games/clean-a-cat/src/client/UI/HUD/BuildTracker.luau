@@ -49,6 +49,7 @@ local FinishPillRules = require(Shared:WaitForChild("FinishPillRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 
 local Comfort = require(script.Parent.Parent:WaitForChild("Comfort"))
+local DeviceWords = require(script.Parent.Parent:WaitForChild("DeviceWords"))
 local Icons = require(script.Parent:WaitForChild("Icons"))
 local Kit = require(script.Parent.Parent:WaitForChild("Kit"))
 local SideButtons = require(script.Parent:WaitForChild("SideButtons"))
@@ -322,13 +323,14 @@ local function drawFinish(
 	local confirming = confirmSlot == offer.slot
 		and os.clock() - confirmAt <= FinishPillRules.CONFIRM_SECONDS
 	local top, bottom = FinishPillRules.words(offer, confirming)
+	top, bottom = DeviceWords.say(top), DeviceWords.say(bottom) -- (deviceWords) "Tap again"
 	local button = Instance.new("TextButton")
 	button.Name = `Finish_{offer.slot}`
 	button.Text = ""
 	button.AutoButtonColor = true
 	button.Size = UDim2.fromOffset(width, height)
 	button.BackgroundColor3 = Kit.WHITE
-	button:SetAttribute("Says", FinishPillRules.says(offer, name, confirming))
+	button:SetAttribute("Says", DeviceWords.say(FinishPillRules.says(offer, name, confirming)))
 	Kit.corner(button, UDim.new(0, math.floor(height / 2)))
 	local edge = Kit.stroke(button, 2)
 	edge.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
@@ -589,6 +591,15 @@ function redraw()
 	local pills: { BuildTrackRules.Pill } = if isOn()
 		then BuildTrackRules.pills(builds, now(), LiveFlags.isOn, waiting)
 		else {}
+	-- (deviceWords, issue 3265) "Tap to finish" reads Press on a controller and Click with a mouse
+	for index, pill in pills do
+		local say = DeviceWords.say(pill.say)
+		if say ~= pill.say then
+			local named = table.clone(pill)
+			named.say = say
+			pills[index] = named
+		end
+	end
 	if pinned() then
 		holder.Visible = false
 		drawn = ""
@@ -767,6 +778,7 @@ function BuildTracker.build(root: GuiObject, tapped: (key: string, ready: boolea
 	if tray and tray:IsA("GuiObject") then
 		tray:GetPropertyChangedSignal("Visible"):Connect(redraw)
 	end
+	DeviceWords.onChanged(redraw) -- (deviceWords) the pills name the device in use
 	for _, flag in
 		{
 			BuildTrackRules.FLAG,

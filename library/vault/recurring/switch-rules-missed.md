@@ -15,6 +15,8 @@ match: ["no switch", "without a switch", "behind a switch", "switch file", "go-l
 
 **Check:** `git diff --name-only $(git merge-base origin/main HEAD)` shows a new `src/shared/LiveFlagSwitches/<key>.luau`, a new `docs/growth/go-live/<key>.md` and a new `library/_shared/code-map/<feature>.md`, and no change to the KEYS or OFF_BY_DEFAULT lists in `LiveFlags.luau`. Then run the go-live sweep in `library/areas/growth/CONTEXT.md`. Anything a player sees in the first session: switch, no exception.
 
+**Scripted (issue 3257):** `games/clean-a-cat/tools/vault-checks.sh` fails a new switch file with no go-live line or no code-map line naming its key (12 of 110 merged PRs had no code-map line on 2026-12-16), and a key added to KEYS or OFF_BY_DEFAULT. Shown failing on PR 2312's first commit and PR 1858.
+
 **Who checks:** Author; Review-QA (fail, "Fails outright" list).
 
 **Why it matters:** A switch flips back in a minute; a bad first minute loses players.

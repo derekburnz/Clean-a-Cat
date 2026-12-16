@@ -13,6 +13,18 @@ return function()
 			expect(LiveFlags.OFF_BY_DEFAULT.codesWalkUp).to.equal(true)
 		end)
 
+		it("with ringDoorCat only a cat in the arms is in a ring's way (issue 3309)", function()
+			expect(LiveFlags.OFF_BY_DEFAULT[WalkUpRules.DOOR_FLAG]).to.equal(true)
+			-- on: a cat waiting at the door with its customer leaves the rings free
+			expect(WalkUpRules.carried(nil, true)).to.equal(false)
+			expect(WalkUpRules.carried("door", true)).to.equal(false)
+			expect(WalkUpRules.carried("arms", true)).to.equal(true)
+			-- off: as shipped, any carry state holds the rings shut
+			expect(WalkUpRules.carried(nil, false)).to.equal(false)
+			expect(WalkUpRules.carried("door", false)).to.equal(true)
+			expect(WalkUpRules.carried("arms", false)).to.equal(true)
+		end)
+
 		it("counts the edge with a gap, so standing on it never flickers", function()
 			expect(WalkUpRules.inside(false, 3, 3)).to.equal(true)
 			expect(WalkUpRules.inside(false, 3.5, 3)).to.equal(false)
