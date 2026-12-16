@@ -1278,8 +1278,13 @@ redraw = function()
 		-- the legend in the side panel's place: one column where its buttons fit the room, else two or three
 		local rows = IndexLegendRules.rows(blocks)
 		local legendH = math.max(LEGEND_ROW, tapH)
-		local columns =
-			IndexLegendRules.columns(#rows, legendH, LEGEND_GAP, mainH - LEGEND_PAD * 2, #LEGEND_CELL)
+		local columns = IndexLegendRules.columns(
+			#rows,
+			legendH,
+			LEGEND_GAP,
+			mainH - LEGEND_PAD * 2,
+			#LEGEND_CELL
+		)
 		local cellW = if columns == 1 then s.legend - LEGEND_PAD * 2 else LEGEND_CELL[columns]
 		sideW = columns * cellW + (columns - 1) * LEGEND_GAP + LEGEND_PAD * 2
 		p.legendGrid.CellSize = UDim2.fromOffset(cellW, legendH)
@@ -1545,10 +1550,8 @@ function IndexTabs.build(root: Instance): Frame
 	legend.Visible = false
 	legend.Parent = main
 	local legendPad = Instance.new("UIPadding")
-	legendPad.PaddingTop, legendPad.PaddingBottom =
-		UDim.new(0, LEGEND_PAD), UDim.new(0, LEGEND_PAD)
-	legendPad.PaddingLeft, legendPad.PaddingRight =
-		UDim.new(0, LEGEND_PAD), UDim.new(0, LEGEND_PAD)
+	legendPad.PaddingTop, legendPad.PaddingBottom = UDim.new(0, LEGEND_PAD), UDim.new(0, LEGEND_PAD)
+	legendPad.PaddingLeft, legendPad.PaddingRight = UDim.new(0, LEGEND_PAD), UDim.new(0, LEGEND_PAD)
 	legendPad.Parent = legend
 	local legendGrid = Instance.new("UIGridLayout")
 	legendGrid.SortOrder = Enum.SortOrder.LayoutOrder
