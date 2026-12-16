@@ -54,7 +54,16 @@ return {
 			function()
 				h.hud(true)
 				for _, name in
-					{ "pets", "petsWindow", "petsTidy", "equipBest", "petBreakdown", "slotPics" }
+					{
+						"pets",
+						"petsWindow",
+						"petsTidy",
+						"equipBest",
+						"petBreakdown",
+						"slotPics",
+						"windowFit",
+						"edgeRoom",
+					}
 				do
 					h.flag(name, true)
 				end
@@ -95,5 +104,7 @@ return {
 	},
 	close = function()
 		h.flag("petsQuick", false)
+		h.flag("windowFit", false)
+		h.flag("edgeRoom", false)
 	end,
 }
