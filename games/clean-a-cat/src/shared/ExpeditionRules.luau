@@ -47,8 +47,13 @@ export type Expedition = {
 	odds: { [string]: number }, -- Reward -> percent, sums to 100
 }
 
+local function define(entry: Expedition): Expedition
+	table.freeze(entry.odds)
+	return table.freeze(entry)
+end
+
 ExpeditionRules.LIST = table.freeze({
-	{
+	define({
 		key = "easy",
 		name = "Garden Patrol",
 		theme = "Chase bugs in the sunny garden.",
@@ -56,9 +61,9 @@ ExpeditionRules.LIST = table.freeze({
 		need = 4,
 		requires = nil,
 		coins = 150,
-		odds = table.freeze({ none = 70, supply = 30 }),
-	},
-	{
+		odds = { none = 70, supply = 30  },
+	}),
+	define({
 		key = "medium",
 		name = "Fish Market Run",
 		theme = "Sniff out the best fish in town.",
@@ -66,9 +71,9 @@ ExpeditionRules.LIST = table.freeze({
 		need = 10,
 		requires = nil,
 		coins = 450,
-		odds = table.freeze({ none = 40, supply = 30, crate = 25, bow = 5 }),
-	},
-	{
+		odds = { none = 40, supply = 30, crate = 25, bow = 5  },
+	}),
+	define({
 		key = "hard",
 		name = "Moonlit Rooftops",
 		theme = "Leap across the roofs at night.",
@@ -76,9 +81,9 @@ ExpeditionRules.LIST = table.freeze({
 		need = 20,
 		requires = "Rare",
 		coins = 1500,
-		odds = table.freeze({ supply = 25, crate = 40, bow = 15, goodCrate = 20 }),
-	},
-	{
+		odds = { supply = 25, crate = 40, bow = 15, goodCrate = 20  },
+	}),
+	define({
 		key = "extreme",
 		name = "Cloud Island",
 		theme = "Climb to the island above the clouds.",
@@ -86,8 +91,8 @@ ExpeditionRules.LIST = table.freeze({
 		need = 36,
 		requires = "Epic",
 		coins = 5000,
-		odds = table.freeze({ supply = 10, crate = 20, bow = 20, goodCrate = 50 }),
-	},
+		odds = { supply = 10, crate = 20, bow = 20, goodCrate = 50  },
+	}),
 }) :: { Expedition }
 
 -- Reward order for shown lists and the roll: the same walk both times, so the shown list is the rolled one.
