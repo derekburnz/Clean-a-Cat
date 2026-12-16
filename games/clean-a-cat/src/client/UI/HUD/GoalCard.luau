@@ -87,7 +87,7 @@ function GoalCard.build(card: Instance, order: number): Pieces
 	local frame = plain("GoalFill", card)
 	frame.LayoutOrder = order
 	frame.AutomaticSize = Enum.AutomaticSize.Y
-	frame.Size = UDim2.new(1, 0, 0, 0)
+	frame.Size = UDim2.fromScale(1, 0)
 	frame.Visible = false
 	local column = Instance.new("UIListLayout")
 	column.SortOrder = Enum.SortOrder.LayoutOrder
