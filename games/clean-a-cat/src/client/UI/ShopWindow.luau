@@ -1344,9 +1344,10 @@ local function drawStore(p: Parts, short: boolean, inner: number)
 	local perRow = StoreTabRules.perRow(short)
 	local cellW = math.floor((cardsW - 14 - (perRow - 1) * st.gap) / perRow)
 	local tidy = LiveFlags.isOn(StoreTabRules.GRID_FLAG)
-	local splitRows = if tidy
-		then StoreTabRules.tidyRows(entries, perRow)
-		else StoreTabRules.rows(entries, perRow)
+	local splitRows: { { StoreTabRules.Entry } } = StoreTabRules.rows(entries, perRow)
+	if tidy then
+		splitRows = StoreTabRules.tidyRows(entries, perRow)
+	end
 	for rowIndex, row in splitRows do
 		local rowW = cellW
 		if tidy and #row > 0 then

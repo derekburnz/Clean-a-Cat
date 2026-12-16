@@ -629,9 +629,10 @@ local function cardGrid(page: ScrollingFrame, ctx: Ctx, s: Sizes, width: number)
 	local perRow = StoreTabRules.perRow(ctx.short)
 	local cellW = math.floor((width - 14 - (perRow - 1) * s.gap) / perRow)
 	local tidy = ctx.isOn(StoreTabRules.GRID_FLAG)
-	local splitRows = if tidy
-		then StoreTabRules.tidyRows(ctx.entries, perRow)
-		else StoreTabRules.rows(ctx.entries, perRow)
+	local splitRows: { { StoreTabRules.Entry } } = StoreTabRules.rows(ctx.entries, perRow)
+	if tidy then
+		splitRows = StoreTabRules.tidyRows(ctx.entries, perRow)
+	end
 	for rowIndex, row in splitRows do
 		local line = frame(`Row{rowIndex}`, page)
 		line.LayoutOrder = rowIndex
