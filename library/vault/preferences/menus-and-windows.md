@@ -9,7 +9,7 @@ areas: [ui, design]
 ## Size and place
 - **A window fills a phone:** centred left to right and top to bottom, using most of the screen, never hanging low, little scrolling. (2026-12-09; said again 2026-12-15: "the menus are off centred and not using the entire screen still") Check: [menus-not-filling-phone](../recurring/menus-not-filling-phone.md)
 - **Nothing cut off** at the sides, no control outside its box. (2026-12-16)
-- **Nothing resizes, stretches or flashes while a window is open:** a tab switch or a toggle keeps the frame still and changes smoothly. (2026-12-16, said twice that morning)
+- **Nothing resizes, stretches or flashes while a window is open:** a tab switch or a toggle keeps the frame still and changes smoothly. (2026-12-16, said twice that morning; issues 3280 and 3322, switches windowSteady and tabFade)
 - **Phone and PC layouts may differ.** Build the phone layout for the phone; do not shrink the PC one. (2026-12-16)
 - **Every menu is checked on every device** (phones, tablet, PC, TV), and with a controller: B goes back, bumpers change tabs. (2026-12-15, 2026-12-16)
 - Windows close on a tap outside or on the X; a popout too. (2026-12-09, 2026-12-16)

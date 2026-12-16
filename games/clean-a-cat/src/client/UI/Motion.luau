@@ -10,6 +10,7 @@
 -- all of it. If the owner keeps the trial, the house numbers go into the animation-vfx skill; if he drops it, this
 -- file, the switch and the vendored spr are removed.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Comfort = require(script.Parent:WaitForChild("Comfort"))
@@ -78,6 +79,67 @@ function Motion.popIn(gui: GuiObject)
 	spr.stop(scale)
 	scale.Scale = POP_FROM
 	spr.target(scale, POP_DAMPING, POP_FREQUENCY, { Scale = 1 })
+end
+
+-- (tabFade, issue 3322) A window opened by a tab tap does not pop in: its group's window was already on the screen, so
+-- it shows at full size at once (a pop still running on it, from an open a moment ago, stops there).
+function Motion.still(gui: GuiObject)
+	local existing = existingScale(gui)
+	if existing == nil then
+		return
+	end
+	if sprModule ~= nil then
+		springs().stop(existing)
+	end
+	existing.Scale = 1
+end
+
+-- (tabFade, issue 3322; Derek 2026-12-16: "make the pets / looks menu transition better as well as other menus that
+-- switch between tabs") The body of a window opened by a tab tap fades in under its band, which stays as it was:
+-- two covers in the card's own colour over the body (a square one under the band, a round cornered one at the
+-- bottom, as the card's corners are round), clear in FADE_SECONDS, then gone. None with Reduced Motion. The tab row,
+-- the X and the card's outline are never covered.
+local FADE_SECONDS = 0.16
+local FADE_NAME = "TabFade"
+local CARD_CORNER = 26 -- design px, the card's corner (UI/Window)
+function Motion.fadeBody(card: GuiObject, band: GuiObject)
+	for _, child in card:GetChildren() do
+		if child.Name == FADE_NAME then
+			child:Destroy()
+		end
+	end
+	if Comfort.reducedMotion() then
+		return
+	end
+	local top = band.Size.Y.Offset
+	local colour = if card:IsA("Frame")
+		then (card :: Frame).BackgroundColor3
+		else Color3.new(1, 1, 1)
+	local square = Instance.new("Frame")
+	square.Name = FADE_NAME
+	square.BorderSizePixel = 0
+	square.BackgroundColor3 = colour
+	square.BackgroundTransparency = 0
+	square.Position = UDim2.fromOffset(0, top)
+	square.Size = UDim2.new(1, 0, 1, -top - CARD_CORNER)
+	square.ZIndex = 2 -- over the card's stack, under its X (3)
+	local round = square:Clone() :: Frame
+	round.AnchorPoint = Vector2.new(0, 1)
+	round.Position = UDim2.fromScale(0, 1)
+	round.Size = UDim2.new(1, 0, 0, 2 * CARD_CORNER)
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0, CARD_CORNER)
+	corner.Parent = round
+	square.Parent = card
+	round.Parent = card
+	local info = TweenInfo.new(FADE_SECONDS, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+	for _, cover in { square, round } do
+		local tween = TweenService:Create(cover, info, { BackgroundTransparency = 1 })
+		tween.Completed:Connect(function()
+			cover:Destroy()
+		end)
+		tween:Play()
+	end
 end
 
 local PRESS_INPUTS = {

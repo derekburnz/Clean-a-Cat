@@ -119,6 +119,16 @@ Window.FRAME_FLAG = "tabFrame"
 -- open, with every tab's height known, centres the tallest tab's frame afresh (never at the top edge an earlier
 -- open left behind). Needs tabFrame and tabRowWide.
 Window.FRAME_FIRST_FLAG = "tabFrameFirst"
+-- Switch windowSteady (issue 3280, Derek's phone test on dev 2026-12-16: "the ui is resizing/stretching a bit inside
+-- the group rewards/like menu", "the advent calendar menu was resizing when claiming stuff", "settings menu also
+-- resizing on certain toggles clicked"). Two causes. (1) The open's pop (Motion.popIn: a UIScale named MotionScale on
+-- the layer, 85 % to full size) draws everything smaller for about 0.2 s, and the window was placed on every frame of
+-- it from those smaller sizes: its scale, place and lists came out for a smaller room. Now what is read under the pop
+-- is divided by it (popOf). (2) A window's redraw sets its lists back to their built height, and windowBig or
+-- windowRoom only grew them again a frame later, not always to the same height (Settings 80 design px shorter after
+-- a toggle on a Galaxy A06 in the gate). Now Window keeps what placement did to each list and box and puts it back
+-- right after the redraw (keepAgain), while the room and the width asked are the same.
+Window.STEADY_FLAG = "windowSteady"
 local SETTLE = 0.6 -- (tabRowFirst) seconds after a window takes its group's place that its own passes still settle
 local GROWN_BY = "GrownBy" -- (tabRowFirst) a list's attributes: design px windowBig grew it by, and to what height
 local GROWN_TO = "GrownTo"
@@ -345,6 +355,119 @@ local coveringTucked = false
 -- and the pill never stepped away (an A06 and a notch phone opening the CatPass just after Quests)
 local squeezedAt: { [Window]: number } = {}
 
+-- (windowSteady) How far `w`'s open pop (Motion.popIn's MotionScale on the layer) draws it below its settled size now:
+-- 1 once settled, with no pop, or with the switch off. The pop scales the layer about its middle, so a size read
+-- under it divided by this is the settled size, and the layer's middle stays where it is.
+local function popOf(w: Window): number
+	if not LiveFlags.isOn(Window.STEADY_FLAG) then
+		return 1
+	end
+	local found = w.layer:FindFirstChild("MotionScale")
+	if found and found:IsA("UIScale") and (found :: UIScale).Scale > 0 then
+		return (found :: UIScale).Scale
+	end
+	return 1
+end
+
+-- (windowSteady) What placement did to the heights of the lists and boxes in each open window's body (windowBig's
+-- growing, windowRoom's trimming), by the names from the body down: the height the window drew it at (`from`), the
+-- one placement gave it (`to`) and how many shown children it had. `room` says the room and width it was for; any
+-- other room starts the book again. A window closing forgets its book.
+type Kept = { from: number, to: number, rows: number }
+local kept: { [Frame]: { room: string, items: { [string]: Kept } } } = {}
+
+local function rowsOf(item: Instance): number
+	local rows = 0
+	for _, child in item:GetChildren() do
+		if child:IsA("GuiObject") and child.Visible then
+			rows += 1
+		end
+	end
+	return rows
+end
+
+local function pathOf(item: Instance, body: Instance): string?
+	local names = {}
+	local at: Instance? = item
+	while at and at ~= body do
+		table.insert(names, 1, at.Name)
+		at = at.Parent
+	end
+	if at ~= body then
+		return nil
+	end
+	return table.concat(names, "/")
+end
+
+local function findPath(body: Instance, path: string): GuiObject?
+	local at: Instance? = body
+	for _, name in string.split(path, "/") do
+		at = if at then at:FindFirstChild(name) else nil
+	end
+	if at and at:IsA("GuiObject") then
+		return at :: GuiObject
+	end
+	return nil
+end
+
+local function roomKey(w: Window): string
+	local pop = popOf(w)
+	local want = asked[w.card]
+	return string.format(
+		"%.1f %.1f %.4f %.1f",
+		w.layer.AbsoluteSize.X / pop,
+		w.layer.AbsoluteSize.Y / pop,
+		if want then want.scale else 0,
+		if want then want.width else 0
+	)
+end
+
+-- Sets `item`'s height (design px) as placement decides it, and (windowSteady) writes it in `w`'s book.
+local function setHeight(w: Window, item: GuiObject, height: number)
+	local size = item.Size
+	if LiveFlags.isOn(Window.STEADY_FLAG) then
+		local path = pathOf(item, w.body)
+		if path then
+			local key = roomKey(w)
+			local book = kept[w.card]
+			if book == nil or book.room ~= key then
+				book = { room = key, items = {} }
+				kept[w.card] = book
+			end
+			local entry = book.items[path]
+			-- a list grown in steps keeps the height its window drew it at; one the window drew again starts anew
+			local from = if entry and math.abs(entry.to - size.Y.Offset) < 0.5
+				then entry.from
+				else size.Y.Offset
+			book.items[path] = { from = from, to = height, rows = rowsOf(item) }
+		end
+	end
+	item.Size = UDim2.new(size.X.Scale, size.X.Offset, 0, height)
+end
+
+-- (windowSteady) Right after `w` drew itself again (Window.fit, then the rest of its redraw): every list or box it
+-- drew back at the height it had before placement, with as many rows as then, in the same room, takes the height
+-- placement gave it, before the frame is drawn. Its new size places the window again as usual.
+local function keepAgain(w: Window)
+	local book = kept[w.card]
+	if book == nil or not w.layer.Visible or book.room ~= roomKey(w) then
+		return
+	end
+	for path, entry in book.items do
+		local item = findPath(w.body, path)
+		if
+			item
+			and item.Size.Y.Scale == 0
+			and math.abs(item.Size.Y.Offset - entry.from) < 0.5
+			and math.abs(entry.to - entry.from) >= 0.05
+			and rowsOf(item) == entry.rows
+		then
+			local size = item.Size
+			item.Size = UDim2.new(size.X.Scale, size.X.Offset, 0, entry.to)
+		end
+	end
+end
+
 -- Shows or hides `w`'s own coin chip: the HUD's number, in the title band left of the X. With no room beside the
 -- title it stays hidden (the pill still steps away).
 local function showChip(w: Window, show: boolean, tucked: boolean, width: number)
@@ -402,9 +525,8 @@ local function squeeze(w: Window, need: number): boolean
 	if list == nil then
 		return false
 	end
-	local size = list.Size
 	list.ScrollingEnabled = true
-	list.Size = UDim2.new(size.X.Scale, size.X.Offset, 0, math.max(ROOM_MIN, bestHeight - need))
+	setHeight(w, list, math.max(ROOM_MIN, bestHeight - need))
 	return true
 end
 
@@ -421,7 +543,8 @@ end
 -- up to `room` design px, never past its last row. False when no list has rows out of sight. The window's own redraw
 -- sets the list's height again, and this runs again after it.
 local function stretch(w: Window, room: number, exact: boolean?): boolean
-	local scale = w.scale.Scale
+	-- screen px per design px as drawn now: (windowSteady) under the open's pop too
+	local scale = w.scale.Scale * popOf(w)
 	local best: ScrollingFrame? = nil
 	local bestHidden = 1
 	for _, item in w.body:GetDescendants() do
@@ -496,7 +619,7 @@ local function stretch(w: Window, room: number, exact: boolean?): boolean
 	elseif grow < 2 then
 		return false
 	end
-	list.Size = UDim2.new(size.X.Scale, size.X.Offset, 0, size.Y.Offset + grow)
+	setHeight(w, list, size.Y.Offset + grow)
 	if LiveFlags.isOn(Window.EDGE_FLAG) then
 		-- (menuEdgeFit, issue 2766) a frame of set height around the list (the Shop's row of rail and cards) grows with
 		-- it, so the card grows too and the list never runs out past the card's bottom (the iPad mini's Passes page)
@@ -514,7 +637,7 @@ local function stretch(w: Window, room: number, exact: boolean?): boolean
 				and auto ~= Enum.AutomaticSize.XY
 				and boxSize.Y.Offset < need
 			then
-				box.Size = UDim2.new(boxSize.X.Scale, boxSize.X.Offset, 0, need)
+				setHeight(w, box, need)
 			end
 			parent = box.Parent
 		end
@@ -555,11 +678,10 @@ local function trimTallest(w: Window, need: number, must: number): boolean
 		return false
 	end
 	by = math.max(0, by - trim)
-	local size = list.Size
-	local high = size.Y.Offset - trim
+	local high = list.Size.Y.Offset - trim
 	list:SetAttribute(GROWN_BY, by)
 	list:SetAttribute(GROWN_TO, high)
-	list.Size = UDim2.new(size.X.Scale, size.X.Offset, 0, high)
+	setHeight(w, list, high)
 	return true
 end
 
@@ -587,7 +709,7 @@ local function groupTallest(
 		end
 		local sibling = byName[other]
 		if h == nil and sibling and sibling.scale.Scale > 0 and sibling.card.AbsoluteSize.Y > 0 then
-			h = sibling.card.AbsoluteSize.Y / sibling.scale.Scale
+			h = sibling.card.AbsoluteSize.Y / (sibling.scale.Scale * popOf(sibling))
 		end
 		if h and h > tallest + 0.5 then
 			tallest, tallName = h, other
@@ -599,7 +721,7 @@ end
 -- (menuEdgeFit) Design px the band's tabs (their see-through 44 px taps) stand out above the top of `w`'s card.
 local function tabsAbove(w: Window): number
 	local tabs = w.band:FindFirstChild("Tabs")
-	local scale = w.scale.Scale
+	local scale = w.scale.Scale * popOf(w) -- (windowSteady) as drawn now, under the open's pop too
 	if tabs == nil or not tabs:IsA("GuiObject") or scale <= 0 then
 		return 0
 	end
@@ -667,14 +789,20 @@ local function keepOnScreen(w: Window)
 	local camera = Workspace.CurrentCamera
 	if not w.layer.Visible then
 		squeezedAt[w] = nil -- (tabRowFirst) a window that opens again may trim again
+		kept[w.card] = nil -- (windowSteady) and is drawn and placed afresh
 	end
 	if want == nil or camera == nil or w.scale.Scale <= 0 then
 		return
 	end
 	-- in screen px: AbsolutePosition counts from under the top bar, as GuiService's inset says
 	local inset = GuiService:GetGuiInset().Y
-	local layerTop = w.layer.AbsolutePosition.Y + inset
-	local layerH = w.layer.AbsoluteSize.Y
+	-- (windowSteady) the layer and all in it as they are once the open's pop has settled: the pop draws them smaller
+	-- about the layer's middle, so a size is divided by it and the middle stays (`read`: screen px per design px now)
+	local pop = popOf(w)
+	local read = w.scale.Scale * pop
+	local layerH = w.layer.AbsoluteSize.Y / pop
+	local layerW = w.layer.AbsoluteSize.X / pop
+	local layerTop = w.layer.AbsolutePosition.Y + w.layer.AbsoluteSize.Y / 2 - layerH / 2 + inset
 	local top = math.max(inset, layerTop) + EDGE
 	if LiveFlags.isOn(Window.EDGE_FLAG) then
 		-- (menuEdgeFit) the tabs' taps above the card stay under the top bar too (at the asked scale: a smaller one
@@ -691,7 +819,7 @@ local function keepOnScreen(w: Window)
 	end
 	local fitOn = LiveFlags.isOn(Window.FIT_FLAG)
 	overhangNow = if fitOn then FIT_OVERHANG else OVERHANG
-	local designH = w.card.AbsoluteSize.Y / w.scale.Scale + overhangNow
+	local designH = w.card.AbsoluteSize.Y / read + overhangNow
 	-- (tabFrame) what the card holds, not the card padded to its group's frame
 	local frameOn = fitOn
 		and LiveFlags.isOn(Window.FRAME_FLAG)
@@ -699,7 +827,7 @@ local function keepOnScreen(w: Window)
 		and LiveFlags.isOn(Window.STILL_FLAG)
 	local stack = w.band.Parent
 	if frameOn and stack and stack:IsA("GuiObject") and stack.AbsoluteSize.Y > 0 then
-		designH = stack.AbsoluteSize.Y / w.scale.Scale + overhangNow
+		designH = stack.AbsoluteSize.Y / read + overhangNow
 	end
 	local frameMin = 0 -- (tabFrame) the least height the card takes, design px: its group's tallest tab's
 	local frameFirst = frameOn
@@ -714,7 +842,7 @@ local function keepOnScreen(w: Window)
 				rule,
 				want.width * want.scale,
 				designH * want.scale,
-				w.layer.AbsoluteSize.X,
+				layerW,
 				bottom - top
 			)
 			else 1
@@ -766,7 +894,7 @@ local function keepOnScreen(w: Window)
 	-- (issue 2275) a card about as wide as the room (a notch phone held sideways keeps 47 px at each side out of it):
 	-- an X standing 20 px out past the card's right edge ran under the notch strip, where Roblox cuts it off, so it
 	-- tucks into the card's corner instead
-	if not tucked and (want.width / 2 + 20) * scale + EDGE > w.layer.AbsoluteSize.X / 2 then
+	if not tucked and (want.width / 2 + 20) * scale + EDGE > layerW / 2 then
 		tucked = true
 	end
 	local pinnedBottom: number? = nil -- (tabRowStill) screen px a group tab's list may grow down to
@@ -967,18 +1095,29 @@ local function keepOnScreen(w: Window)
 		local over = layerTop + layerH / 2 + shift * scale + cardH / 2 - bottom
 		local firstOn = LiveFlags.isOn(Window.FIRST_FLAG)
 		local before = squeezedAt[w]
-		local futile = firstOn and before ~= nil and math.abs(before - w.card.AbsoluteSize.Y) < 0.5
+		local futile = firstOn
+			and before ~= nil
+			and math.abs(before - w.card.AbsoluteSize.Y / pop) < 0.5
 		if over <= 0.5 then
 			squeezedAt[w] = nil
 		end
 		if over > 0.5 and not futile and squeeze(w, math.ceil(over / scale)) then
 			if firstOn then
-				squeezedAt[w] = w.card.AbsoluteSize.Y
+				squeezedAt[w] = w.card.AbsoluteSize.Y / pop
 			end
 			return -- the card's new size runs this again
 		end
 		if over > 0.5 and hung then
-			shift -= over / scale -- (tabRowStill) no list to trim: raised as far as it must
+			-- (tabRowStill) no list to trim: raised as far as it must
+			local lift = over
+			if LiveFlags.isOn(Window.STEADY_FLAG) then
+				-- (windowSteady, issue 3459) never above the room's top: a card a few px taller than the room (the CatPass
+				-- on a 667 x 375 phone) sat at the top on its first open, then 3.5 px higher, under the top bar, after its
+				-- first page turn (a later pass hangs from its own edge, and only that pass raised it)
+				local cardTopNow = layerTop + layerH / 2 + shift * scale - cardH / 2
+				lift = math.min(over, math.max(0, cardTopNow - top))
+			end
+			shift -= lift / scale
 			local raised = if placedIn then groupPlace[placedIn] else nil
 			local raisedTop = layerTop + layerH / 2 + shift * scale - cardH / 2
 			if
@@ -1367,7 +1506,7 @@ function Window.wide(width: number, w: Window): number
 		return width
 	end
 	if UserInputService.PreferredInput == Enum.PreferredInput.Touch then
-		local room = w.layer.AbsoluteSize.X
+		local room = w.layer.AbsoluteSize.X / popOf(w) -- (windowSteady) as it is once the pop settles
 		if room <= 0 then
 			return width
 		end
@@ -1385,7 +1524,7 @@ function Window.phoneWidth(w: Window, width: number): (number, boolean)
 	if rule == nil then
 		return width, false
 	end
-	local room = w.layer.AbsoluteSize.X
+	local room = w.layer.AbsoluteSize.X / popOf(w) -- (windowSteady) as it is once the pop settles
 	if room <= 0 then
 		return width, true
 	end
@@ -1467,6 +1606,11 @@ function Window.fit(
 		w.badge.Size = UDim2.fromOffset(badge, badge)
 	end
 	keepOnScreen(w)
+	if kept[w.card] and LiveFlags.isOn(Window.STEADY_FLAG) then
+		-- (windowSteady) the caller draws its lists after this call, at their built heights: put back what placement
+		-- gave them as soon as it is done, before the frame is drawn
+		task.defer(keepAgain, w)
+	end
 end
 
 -- (tabFrameFirst) Forgets every height and place remembered this visit, as if no window had been opened yet. For the
