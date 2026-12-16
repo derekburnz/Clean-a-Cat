@@ -1,0 +1,1 @@
+- Wash screen hides world labels that turn on mid wash (switch washLabelsLate, issue 3438): `games/clean-a-cat/src/client/Spa/WashQuiet.luau`.
