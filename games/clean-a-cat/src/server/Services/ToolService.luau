@@ -76,12 +76,12 @@ local function onBuy(player: Player, rawId: unknown)
 	if id == nil or save == nil or not inReach(player) then
 		return
 	end
-	local ok, reason = ToolRules.canBuy(save, id)
+	local ok, reason = ToolRules.canBuy(save, id, LiveFlags.isOn)
 	if not ok then
 		NetService.notice(player, reason or "Can't buy that yet", "warning")
 		return
 	end
-	local spent = ToolRules.buy(save, id)
+	local spent = ToolRules.buy(save, id, LiveFlags.isOn)
 	if spent <= 0 then
 		return
 	end

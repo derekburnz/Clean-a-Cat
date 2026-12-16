@@ -71,8 +71,8 @@ local function enable()
 			if tool then
 				prompt.ActionText = `Buy {tool.name}`
 				prompt.ObjectText = if tool.level and LiveFlags.isOn(ToolRules.LEVELS_FLAG)
-					then `Level {tool.level}, {tool.price} coins`
-					else `{tool.price} coins`
+					then `Level {tool.level}, {ToolRules.priceOf(onSale, LiveFlags.isOn)} coins`
+					else `{ToolRules.priceOf(onSale, LiveFlags.isOn)} coins`
 			end
 			local display = if ToolRules.TOOLS[shelf] then shelf else ToolRules.idAt(shelf, 2)
 			if display then

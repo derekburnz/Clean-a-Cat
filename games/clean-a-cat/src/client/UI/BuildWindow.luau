@@ -164,7 +164,9 @@ local GONE_FLAG = "builtGone"
 local CAUGHT_UP = "All caught up! More coming soon."
 
 local function gone(row: BuildViewRules.Row): boolean
-	return row.state == "done" and LiveFlags.isOn(GONE_FLAG) and LiveFlags.isOn(BuildTabRules.FLAG)
+	return row.state == "done"
+		and not row.maxed
+		and LiveFlags.isOn(GONE_FLAG) and LiveFlags.isOn(BuildTabRules.FLAG)
 end
 
 -- (switch spaTiers, issue 1989) A spa tier's badge: a gold disc with the tier's number, filling `parent`.
@@ -500,6 +502,19 @@ local function drawRow(
 				task.spawn(listener, kind, id)
 			end
 		end)
+		used = width + 8
+	elseif row.state == "done" and row.maxed then
+		-- (toolRows) the top level: the button stays, grey, reading Maxed, and does nothing
+		local width = math.ceil(measure("Maxed", s.buttonText)) + BUTTON_PAD
+		width = math.max(width, buttonH + 24)
+		local button = Window.button("Action", "Maxed", card, GREY_TOP, GREY_BOTTOM)
+		button.AnchorPoint = Vector2.new(1, 0.5)
+		button.Position = UDim2.fromScale(1, 0.5)
+		button.Size = UDim2.fromOffset(width, buttonH)
+		button.TextSize = s.buttonText
+		button.Active = false
+		button.AutoButtonColor = false
+		button:SetAttribute("Says", `{row.name} is maxed`)
 		used = width + 8
 	elseif row.state == "done" then
 		local tick = words("Tick", card, s.name + 6)
