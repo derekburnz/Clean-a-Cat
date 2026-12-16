@@ -1117,7 +1117,7 @@ function PetsWindow.redraw()
 				drawTile(group, index, s, p.scroll, cellW, fewWords)
 				local made = p.scroll:FindFirstChild(`Pet{index}`)
 				if made and made:IsA("Frame") then
-					tileCache[key] = { tile = made, sig = sig }
+					tileCache[key] = { tile = made :: Frame, sig = sig }
 				end
 			end
 			used[key] = true
