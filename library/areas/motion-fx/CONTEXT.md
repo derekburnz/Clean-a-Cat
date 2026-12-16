@@ -4,6 +4,7 @@ One job: make one `vfx`, `animation` or `sound` issue (or a store video cut) cli
 
 ## Inputs
 - Working: the issue, `docs/vfx/clean-a-cat/effects-list.md` (every effect, moment, budget and switch) or `docs/audio/clean-a-cat/sound-list.md`, `docs/art/style-guide.md`. Moment names and model parts: `motion-hooks.md` here.
+- Derek's preferences, always (his dated calls; Review-QA sends back a PR that goes against one): `library/vault/preferences/ui-and-look.md`, `library/vault/preferences/wash-loop.md`, `library/vault/preferences/world-and-town.md`.
 - Look skills, REQUIRED on every vfx or animation issue (`rules.md` section 8): `animation-vfx`, `roblox-mobile-playtest`; for rigs or meshes also `blender-core`, `blender-asset-qa` (github.com/EL4CTEO/blender-skills). The issue's Look skills field names them.
 - Reference, by kind of work:
   - particles, beams, glows: `vfx.md` here, skill `animation-vfx`, `roblox-mobile-playtest`

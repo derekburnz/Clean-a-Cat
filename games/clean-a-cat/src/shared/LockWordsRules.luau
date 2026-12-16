@@ -10,6 +10,19 @@ LockWordsRules.FLAG = "lockTierText"
 LockWordsRules.SHADE_SEE = 0.2 -- the shade's transparency with the switch on (lockDark's alone is 0.42)
 LockWordsRules.WORDS = "Locked"
 
+-- (switch lockWhy, issue 3308; Derek 2026-12-16: "hotel rooms build just says locked but its not obvious why") A row
+-- locked behind builds says what opens it: "Needs Cat Hotel" beside that build's picture, or "Needs" alone beside the
+-- pictures of several. Read by BuildViewRules.
+LockWordsRules.WHY_FLAG = "lockWhy"
+LockWordsRules.NEEDS = "Needs"
+
+function LockWordsRules.needs(name: string?): string
+	if name and name ~= "" then
+		return `{LockWordsRules.NEEDS} {name}`
+	end
+	return LockWordsRules.NEEDS
+end
+
 -- The line over a locked thing: "Locked until Tier 3" when a spa tier opens it, else the row's own short reason
 -- ("Build the Foam Bar first") when it has one, else "Locked". "Tier" reads "Level" with plainWords, as everywhere.
 -- `stacked` breaks the tier line in two for a narrow card ("Locked until" over "Tier 3").

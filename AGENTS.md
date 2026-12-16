@@ -19,7 +19,7 @@ The library was its own repo, `derekburnz/Clean-a-Cat-Library`, until 2026-12-08
 1. This file.
 2. `library/_shared/rules.md`: rules every thread follows (owner, GitHub, prepush, switches, publish).
 3. Your area's `CONTEXT.md` from the table below. It names the skills, tools and extra files for each kind of work in that area.
-4. The vault (`library/vault/`, issue 2897): the lines of [checks.md](library/vault/checks.md) for your kind of work, run before you open a PR, and the [preferences](library/vault/README.md#preferences) page for your kind of work. These are Derek's calls and the issues that kept coming back; a miss is CHANGES NEEDED.
+4. The vault (`library/vault/`, issue 2897): the lines of [checks.md](library/vault/checks.md) for your kind of work, run before you open a PR, and the [preferences](library/vault/README.md#preferences) pages for your area (the table there says which: UI and look, menus and windows, the wash loop, world and town, models and art, game and store, tools and skills). These are Derek's calls and the issues that kept coming back; a miss is CHANGES NEEDED.
 5. Exactly what the issue's `Read first` and `Look skills` fields name, and nothing more. If a field is empty or names a skill that does not exist, look it up in `library/_shared/skills.md` (every skill, what it is for, which areas use it, how it loads) and fix the issue body.
 6. Before you write a new script, check or workflow, or work around a site or app you cannot reach: `library/_shared/tools.md` (every tool, workflow and method, and when to use it). Use or extend what is there.
 

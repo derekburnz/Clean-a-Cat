@@ -374,6 +374,9 @@ jobs:
   # Raised to 90 for the six dev-state machines (issue 3255): on 2026-12-16, after about 40 new scenes in a day, the
   # nightly run took 55 minutes on phonedev, 59 on a06dev and cancelled notchdev at 60 (the day before the slowest
   # took 43). If they pass 70 minutes, split each dev-state size into contiguous halves instead of raising again.
+  # Split since issue 3311: uigate.mjs builds every dev-state size in four contiguous parts of the scene list, one
+  # per core of the machine, each in a fresh state, here and on a PC alike (DEV_PARTS in uigate.mjs). On 2026-12-16
+  # the six dev-state machines took 20 to 34 minutes that way instead of 38 to 86. The 90 minute limit stays.
   ui:
     name: UI gate, ${{ matrix.machine.name }}
     needs: plan
