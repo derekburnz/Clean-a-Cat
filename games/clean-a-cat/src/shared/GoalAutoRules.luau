@@ -12,7 +12,17 @@ local GoalAutoRules = {}
 
 GoalAutoRules.FLAG = "goalAutoClaim"
 GoalAutoRules.NEEDS = "guideClaim" -- GuideRules.CLAIM_FLAG: the step waits ready, then is claimed
-GoalAutoRules.BEAT = 1 -- seconds a finished goal shows as done before the server pays it
+GoalAutoRules.BEAT = 0.4 -- seconds a finished goal shows as done before the server pays it
+-- (Derek 2026-12-16: "lots of the goal completions seem to be delayed a couple seconds after finishing") A goal that
+-- is a state of the save (a hire, a build, a pet given) is found by looking, which GuideService did every 2 seconds.
+-- With the switch on it looks every CHECK seconds, so the goal shows done as the thing is done.
+GoalAutoRules.CHECK = 0.4
+GoalAutoRules.CHECK_USUAL = 2
+
+-- Seconds between GuideService's looks at the state goals.
+function GoalAutoRules.checkEvery(isOn: (flag: string) -> boolean): number
+	return if GoalAutoRules.on(isOn) then GoalAutoRules.CHECK else GoalAutoRules.CHECK_USUAL
+end
 GoalAutoRules.DONE = "Done!"
 
 -- The flight: COINS_LEAST to COINS_MOST coins leave GAP seconds apart and each takes SECONDS to reach the balance.

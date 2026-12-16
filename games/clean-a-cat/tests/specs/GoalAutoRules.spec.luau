@@ -23,6 +23,16 @@ return function()
 			end)).to.equal(true)
 		end)
 
+		it("looks for finished goals sooner with the switch on", function()
+			expect(GoalAutoRules.checkEvery(function(_flag: string)
+				return true
+			end) <= 0.5).to.equal(true)
+			expect(GoalAutoRules.checkEvery(function(_flag: string)
+				return false
+			end)).to.equal(2)
+			expect(GoalAutoRules.BEAT <= 0.5).to.equal(true)
+		end)
+
 		it("reads the coins out of the reward words", function()
 			expect(GoalAutoRules.amount("+25")).to.equal(25)
 			expect(GoalAutoRules.amount("+1200")).to.equal(1200)

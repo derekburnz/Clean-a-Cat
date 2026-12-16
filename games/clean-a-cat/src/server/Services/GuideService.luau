@@ -23,7 +23,8 @@ local Telemetry = require(script.Parent:WaitForChild("Telemetry"))
 local WalletService = require(script.Parent:WaitForChild("WalletService"))
 local WorkerService = require(script.Parent:WaitForChild("WorkerService"))
 
-local CHECK_SECONDS = 2 -- how often the state steps are looked at (a hire, a build, a pet given)
+-- How often the state steps are looked at (a hire, a build, a pet given): GoalAutoRules.checkEvery, 2 seconds unless
+-- goalAutoClaim is on.
 
 local GuideService = {}
 
@@ -272,7 +273,8 @@ function GuideService.Start()
 	end
 	task.spawn(function()
 		while true do
-			task.wait(CHECK_SECONDS)
+			-- (goalAutoClaim, issue 3334) with the switch on a finished state goal is found at once, not 2 s later
+			task.wait(GoalAutoRules.checkEvery(LiveFlags.isOn))
 			if LiveFlags.isOn(GuideRules.FLAG) then
 				updateAll()
 			end
