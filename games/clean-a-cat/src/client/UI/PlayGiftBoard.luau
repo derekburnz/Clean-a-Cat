@@ -126,6 +126,10 @@ export type Board = {
 	count: Frame,
 	countText: TextLabel,
 	grid: Frame,
+	shade: TextButton, -- (giftsTomorrow) grays the grid out once every gift is taken
+	shadeText: TextLabel,
+	shadePic: Frame,
+	shadeIcon: string?,
 	cards: { CardParts },
 	ladder: { PlayGiftRules.Step }?, -- the ladder the cards were made for
 	nextIcon: string?,
@@ -461,6 +465,28 @@ local function drawCards(
 	return gridH
 end
 
+-- (giftsTomorrow, issue 3375) every gift taken: the grid goes grey under a clear "Come back tomorrow" panel. The
+-- shade is a button so a tap on it reaches nothing under it.
+local function drawShade(board: Board, s: Sizes, width: number, gridH: number, on: boolean)
+	board.shade.Visible = on
+	if not on then
+		return
+	end
+	board.shade.Position = board.grid.Position
+	board.shade.Size = UDim2.fromOffset(width, gridH)
+	local pic = math.floor(s.pic * 1.1)
+	board.shadePic.Size = UDim2.fromOffset(pic, pic)
+	board.shadePic.Position = UDim2.new(0.5, 0, 0.5, -math.floor(s.barText * 0.9))
+	board.shadeText.Size = UDim2.new(1, -24, 0, s.barText + 12)
+	board.shadeText.Position = UDim2.new(0.5, 0, 0.5, math.floor(pic / 2) + 2)
+	board.shadeText.TextSize = s.barText
+	Kit.shrinkToFit(board.shadeText, s.barText)
+	if board.shadeIcon == nil then
+		board.shadeIcon = "Clock"
+		Icons.draw("Clock", board.shadePic)
+	end
+end
+
 redraw = function(board: Board)
 	local last = board.last
 	if last == nil or not board.root.Visible then
@@ -473,6 +499,11 @@ redraw = function(board: Board)
 	local stripH: number = drawStrip(board, s, last.width, last.seconds, last.got, pending)
 	board.grid.Position = UDim2.fromOffset(0, stripH + s.gap)
 	local gridH: number = drawCards(board, s, last.width, last.seconds, last.got, pending)
+	local comeBack = PlayGiftBoardRules.comeBack(
+		PlayGiftBoardRules.strip(last.seconds, last.got).done,
+		LiveFlags.isOn(PlayGiftBoardRules.TOMORROW_FLAG)
+	)
+	drawShade(board, s, last.width, gridH, comeBack)
 	board.root.Size = UDim2.fromOffset(last.width, stripH + s.gap + gridH)
 end
 
@@ -541,6 +572,32 @@ function PlayGiftBoard.build(body: Instance, onClaim: () -> (), onClaimAll: () -
 	layout.FillDirectionMaxCells = PlayGiftBoardRules.COLUMNS
 	layout.Parent = grid
 
+	local shade = Instance.new("TextButton")
+	shade.Name = "ComeBackShade"
+	shade.Text = ""
+	shade.AutoButtonColor = false
+	shade.BackgroundColor3 = Color3.fromHex("8E8680")
+	shade.BackgroundTransparency = 0.25
+	shade.BorderSizePixel = 0
+	shade.Visible = false
+	shade.ZIndex = 20
+	shade.Parent = root
+	Kit.corner(shade, UDim.new(0, 16))
+	local shadePic = frame("Pic", shade)
+	shadePic.AnchorPoint = Vector2.new(0.5, 0.5)
+	shadePic.ZIndex = 21
+	local shadeText = label("Words", shade)
+	shadeText.AnchorPoint = Vector2.new(0.5, 0)
+	shadeText.Text = PlayGiftBoardRules.TOMORROW_TEXT
+	shadeText.TextColor3 = Kit.WHITE
+	shadeText.ZIndex = 21
+	Kit.minText(shadeText)
+	local shadeInk = Instance.new("UIStroke")
+	shadeInk.Color = Color3.fromHex("5A4A44")
+	shadeInk.Thickness = 2
+	shadeInk.LineJoinMode = Enum.LineJoinMode.Round
+	shadeInk.Parent = shadeText
+
 	local board: Board = {
 		root = root,
 		strip = strip,
@@ -555,6 +612,10 @@ function PlayGiftBoard.build(body: Instance, onClaim: () -> (), onClaimAll: () -
 		count = count,
 		countText = countText,
 		grid = grid,
+		shade = shade,
+		shadeText = shadeText,
+		shadePic = shadePic,
+		shadeIcon = nil,
 		cards = {},
 		ladder = nil,
 		nextIcon = nil,
