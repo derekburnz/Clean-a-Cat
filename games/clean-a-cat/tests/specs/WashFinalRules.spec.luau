@@ -77,14 +77,17 @@ return function()
 			expect(WashFinalRules.forgives(false, 0.1)).to.equal(false)
 		end)
 
-		it("round 6's whole cat swipes filled the brush in 3, and take 5 or 6 with the switch", function()
-			-- a swipe over the whole cat: 1.75 studs or more
-			for _, studs in { 1.8, 2.2, 2.6, 3.2 } do
-				expect(swipes(6, studs, false)).to.equal(3)
-				expect(swipes(6, studs, true)).to.equal(6)
-				expect(swipes(5, studs, true)).to.equal(5)
+		it(
+			"round 6's whole cat swipes filled the brush in 3, and take 5 or 6 with the switch",
+			function()
+				-- a swipe over the whole cat: 1.75 studs or more
+				for _, studs in { 1.8, 2.2, 2.6, 3.2 } do
+					expect(swipes(6, studs, false)).to.equal(3)
+					expect(swipes(6, studs, true)).to.equal(6)
+					expect(swipes(5, studs, true)).to.equal(5)
+				end
 			end
-		end)
+		)
 
 		it("a swipe is still a stroke whatever its length or pace", function()
 			for _, studs in { 0.6, 1.0, 1.4, 1.7, 3.6 } do
@@ -130,26 +133,29 @@ return function()
 			end
 		end)
 
-		it("the print is seen whole and the card comes about 1.2 s after the Photo! step", function()
-			local lead = WashFinalRules.LEAD
-			expect(#lead.blinks).to.equal(2)
-			for _, start in lead.blinks do
-				expect(start + lead.blinkOn <= lead.flashAt).to.equal(true)
+		it(
+			"the print is seen whole and the card comes about 1.2 s after the Photo! step",
+			function()
+				local lead = WashFinalRules.LEAD
+				expect(#lead.blinks).to.equal(2)
+				for _, start in lead.blinks do
+					expect(start + lead.blinkOn <= lead.flashAt).to.equal(true)
+				end
+				expect(lead.flashAt < lead.printAt).to.equal(true)
+				expect(lead.printAt < PhotoFx.PRINT_AT / 2).to.equal(true)
+				-- quickerPrint's ticks (0.84 s), not loopQuick's 0.6
+				local full = PhotoFx.TICK_SECONDS * PhotoFx.QUICKER_SHARE
+				expect(full).to.be.near(0.84, 1e-9)
+				expect(WashFinalRules.printSeconds(true, full, 0.6)).to.equal(full)
+				expect(WashFinalRules.printSeconds(true, 0 / 0, 0.6)).to.equal(0.6)
+				-- the cat's poof and the card both wait for most of the print
+				expect(WashFinalRules.leaveBefore(true, 0.45) < 0.45).to.equal(true)
+				expect(WashFinalRules.cardBefore(true, 0.3)).to.equal(0)
+				local card = lead.printAt + full - WashFinalRules.cardBefore(true, 0.3)
+				expect(card).to.be.near(1.06, 1e-9)
+				expect(WashTrimRules.SNAP_SECONDS + card <= 1.25).to.equal(true)
 			end
-			expect(lead.flashAt < lead.printAt).to.equal(true)
-			expect(lead.printAt < PhotoFx.PRINT_AT / 2).to.equal(true)
-			-- quickerPrint's ticks (0.84 s), not loopQuick's 0.6
-			local full = PhotoFx.TICK_SECONDS * PhotoFx.QUICKER_SHARE
-			expect(full).to.be.near(0.84, 1e-9)
-			expect(WashFinalRules.printSeconds(true, full, 0.6)).to.equal(full)
-			expect(WashFinalRules.printSeconds(true, 0 / 0, 0.6)).to.equal(0.6)
-			-- the cat's poof and the card both wait for most of the print
-			expect(WashFinalRules.leaveBefore(true, 0.45) < 0.45).to.equal(true)
-			expect(WashFinalRules.cardBefore(true, 0.3)).to.equal(0)
-			local card = lead.printAt + full - WashFinalRules.cardBefore(true, 0.3)
-			expect(card).to.be.near(1.06, 1e-9)
-			expect(WashTrimRules.SNAP_SECONDS + card <= 1.25).to.equal(true)
-		end)
+		)
 
 		it("with the switch off (as in tests) the beat and the card are as they were", function()
 			expect(PhotoFx.at(PhotoFx.FLASH_AT).flash).to.equal(1)

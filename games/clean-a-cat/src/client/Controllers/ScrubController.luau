@@ -2883,10 +2883,7 @@ function ScrubController.snipFinish(
 	-- (washFinal, issue 3214) while the camera still eases in on the claws a tap snips the claw nearest it, however
 	-- far: the claws move on the screen then, and no tap should be lost to that
 	local Final, finalOn = ScrubController.finalOn()
-	if
-		v.clawShot ~= nil
-		and Final.forgives(finalOn, os.clock() - ScrubController.final.shotAt)
-	then
+	if v.clawShot ~= nil and Final.forgives(finalOn, os.clock() - ScrubController.final.shotAt) then
 		bestDistance = math.huge
 	end
 	for _, paw in cat.paws do
