@@ -14,11 +14,11 @@ GoTubRules.FLAG = "goTub"
 GoTubRules.CAT = "cat" -- the arrow is on the next cat to take
 GoTubRules.TUB = "tub" -- the arrow is on the player's tub
 
-export type Phase = "cat" | "tub"
+export type Phase = string -- GoTubRules.CAT or GoTubRules.TUB
 
 -- Where Go's arrow starts for a player whose carry attribute is `carry`.
 function GoTubRules.start(carry: unknown): Phase
-	return if carry == CarryRules.ARMS then "tub" else "cat"
+	return if carry == CarryRules.ARMS then GoTubRules.TUB else GoTubRules.CAT
 end
 
 -- Where the arrow points after the carry attribute changed to `carry`, or nil when it goes. `phase` is where it
@@ -28,12 +28,12 @@ function GoTubRules.after(phase: Phase?, carry: unknown): Phase?
 		return nil
 	end
 	if carry == CarryRules.ARMS then
-		return "tub" -- any cat in the arms, the one the arrow was on or another
+		return GoTubRules.TUB -- any cat in the arms, the one the arrow was on or another
 	end
-	if phase == "tub" then
+	if phase == GoTubRules.TUB then
 		return nil -- in the tub (the wash starts) or put back on the counter
 	end
-	return "cat"
+	return GoTubRules.CAT
 end
 
 return table.freeze(GoTubRules)
