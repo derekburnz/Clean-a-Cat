@@ -57,7 +57,8 @@ end
 
 local function row(news: BoardRules.News, known: (icon: string) -> boolean, event: boolean): Row
 	local pics: { string } = {}
-	for _, pic in news.pics or {} do
+	local given: { string } = news.pics or {}
+	for _, pic in given do
 		if known(pic) then
 			table.insert(pics, pic)
 		end

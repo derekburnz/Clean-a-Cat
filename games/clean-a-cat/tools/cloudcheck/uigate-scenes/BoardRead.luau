@@ -19,11 +19,15 @@ local function updates(flagged: boolean)
 	for _, file in files do
 		table.insert(list, require(file))
 	end
-	return BoardRules.clean(BoardRules.withUpdates({
-		ideas = if flagged then { { icon = "Paw", name = "Pet hotel" } } else nil,
-	}, list, function()
-		return true
-	end))
+	return BoardRules.clean(BoardRules.withUpdates(
+		{
+			ideas = if flagged then { { icon = "Paw", name = "Pet hotel" } } else nil,
+		},
+		list,
+		function()
+			return true
+		end
+	))
 end
 
 local function face(board)

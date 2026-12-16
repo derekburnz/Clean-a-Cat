@@ -75,7 +75,13 @@ local function body(name: string, parent: Instance, size: number, text: string):
 end
 
 -- The largest size from `size` down to `least` at which `text` keeps to one line of `room` px.
-local function oneLine(text: string, font: Enum.Font, size: number, least: number, room: number): number
+local function oneLine(
+	text: string,
+	font: Enum.Font,
+	size: number,
+	least: number,
+	room: number
+): number
 	local wide = TextService:GetTextSize(text, size, font, Vector2.new(10000, 1000)).X * SLACK
 	if wide <= room or wide <= 0 then
 		return size
@@ -84,7 +90,13 @@ local function oneLine(text: string, font: Enum.Font, size: number, least: numbe
 end
 
 -- The largest size from `size` down to `least` at which wrapped `text` keeps to `room` px across and `high` down.
-local function wrapped(text: string, size: number, least: number, room: number, high: number): number
+local function wrapped(
+	text: string,
+	size: number,
+	least: number,
+	room: number,
+	high: number
+): number
 	local at = size
 	while at > least do
 		if TextService:GetTextSize(text, at, BODY, Vector2.new(room / SLACK, 10000)).Y <= high then
@@ -100,7 +112,13 @@ local function tall(text: string, size: number, room: number): number
 		+ 2
 end
 
-local function picture(name: string, parent: Instance, icon: string, size: number, fill: Color3): Frame
+local function picture(
+	name: string,
+	parent: Instance,
+	icon: string,
+	size: number,
+	fill: Color3
+): Frame
 	local pic = frame(name, parent)
 	pic.Size = UDim2.fromOffset(size, size)
 	pic.BackgroundTransparency = 0

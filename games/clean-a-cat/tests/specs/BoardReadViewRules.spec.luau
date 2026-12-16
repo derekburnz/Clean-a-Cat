@@ -75,32 +75,35 @@ return function()
 			expect(face.foot).to.equal("Plus 2 small fixes this week. Look to read them.")
 		end)
 
-		it("puts a running event first with its known pictures, and lets it go after its last day", function()
-			local news = {
-				{ icon = "Star", name = "Big 1", date = "2026-12-15" },
-				{ icon = "Star", name = "Big 2", date = "2026-12-14" },
-				{ icon = "Star", name = "Big 3", date = "2026-12-13" },
-				{
-					icon = "Calendar",
-					name = "Event",
-					date = "2026-12-08",
-					last = "2026-12-16",
-					pics = { "Gift", "Mystery", "Bell" },
-				},
-			}
-			local face = BoardReadViewRules.face(board(news), NOW, known, nil)
-			expect(face.rows[1].name).to.equal("Event")
-			expect(face.rows[1].event).to.equal(true)
-			expect(face.rows[1].fresh).to.equal(false)
-			expect(#face.rows[1].pics).to.equal(2)
-			expect(face.rows[2].name).to.equal("Big 1")
-			expect(face.rows[2].fresh).to.equal(true)
-			expect(#face.rows).to.equal(3)
-			expect(face.foot).to.equal("Look to read the older news.")
-			local later = BoardReadViewRules.face(board(news), NOW + 24 * 3600, known, nil)
-			expect(later.rows[1].name).to.equal("Big 1")
-			expect(later.rows[3].name).to.equal("Big 3")
-		end)
+		it(
+			"puts a running event first with its known pictures, and lets it go after its last day",
+			function()
+				local news = {
+					{ icon = "Star", name = "Big 1", date = "2026-12-15" },
+					{ icon = "Star", name = "Big 2", date = "2026-12-14" },
+					{ icon = "Star", name = "Big 3", date = "2026-12-13" },
+					{
+						icon = "Calendar",
+						name = "Event",
+						date = "2026-12-08",
+						last = "2026-12-16",
+						pics = { "Gift", "Mystery", "Bell" },
+					},
+				}
+				local face = BoardReadViewRules.face(board(news), NOW, known, nil)
+				expect(face.rows[1].name).to.equal("Event")
+				expect(face.rows[1].event).to.equal(true)
+				expect(face.rows[1].fresh).to.equal(false)
+				expect(#face.rows[1].pics).to.equal(2)
+				expect(face.rows[2].name).to.equal("Big 1")
+				expect(face.rows[2].fresh).to.equal(true)
+				expect(#face.rows).to.equal(3)
+				expect(face.foot).to.equal("Look to read the older news.")
+				local later = BoardReadViewRules.face(board(news), NOW + 24 * 3600, known, nil)
+				expect(later.rows[1].name).to.equal("Big 1")
+				expect(later.rows[3].name).to.equal("Big 3")
+			end
+		)
 
 		it("keeps an event past the twelve newest", function()
 			local news: { any } =
@@ -146,40 +149,57 @@ return function()
 			expect(BoardReadViewRules.face(board({}), NOW, known, nil).foot).to.equal(nil)
 		end)
 
-		it("lists everything in the window, the longer words falling back to the sentence", function()
-			local window = BoardReadViewRules.window(
-				board({
-					{ icon = "Paw", name = "Fix 1", date = "2026-12-15", small = true, line = "Short." },
-					{
-						icon = "Star",
-						name = "Big 1",
-						date = "2026-12-15",
-						line = "Short.",
-						more = "Longer words.",
-					},
-					{ icon = "Calendar", name = "Event", date = "2026-12-08", last = "2026-12-24" },
-				}),
-				NOW,
-				known
-			)
-			expect(#window.main).to.equal(2)
-			expect(window.main[1].name).to.equal("Event")
-			expect(window.main[2].more).to.equal("Longer words.")
-			expect(window.main[2].fresh).to.equal(true)
-			expect(#window.small).to.equal(1)
-			expect(window.small[1].more).to.equal("Short.")
-		end)
-
-		it("every BoardUpdates file keeps the sentence and pictures it gives through clean", function()
-			local folder = Shared:FindFirstChild(BoardRules.UPDATES_FOLDER) :: Instance
-			for _, file in folder:GetChildren() do
-				local update: any = (require :: any)(file)
-				local news = BoardRules.clean({ news = { update } }).news[1]
-				expect(news.line ~= nil).to.equal(update.line ~= nil)
-				expect(news.more ~= nil).to.equal(update.more ~= nil)
-				expect(news.last ~= nil).to.equal(update.last ~= nil)
-				expect(#(news.pics or {})).to.equal(#(update.pics or {}))
+		it(
+			"lists everything in the window, the longer words falling back to the sentence",
+			function()
+				local window = BoardReadViewRules.window(
+					board({
+						{
+							icon = "Paw",
+							name = "Fix 1",
+							date = "2026-12-15",
+							small = true,
+							line = "Short.",
+						},
+						{
+							icon = "Star",
+							name = "Big 1",
+							date = "2026-12-15",
+							line = "Short.",
+							more = "Longer words.",
+						},
+						{
+							icon = "Calendar",
+							name = "Event",
+							date = "2026-12-08",
+							last = "2026-12-24",
+						},
+					}),
+					NOW,
+					known
+				)
+				expect(#window.main).to.equal(2)
+				expect(window.main[1].name).to.equal("Event")
+				expect(window.main[2].more).to.equal("Longer words.")
+				expect(window.main[2].fresh).to.equal(true)
+				expect(#window.small).to.equal(1)
+				expect(window.small[1].more).to.equal("Short.")
 			end
-		end)
+		)
+
+		it(
+			"every BoardUpdates file keeps the sentence and pictures it gives through clean",
+			function()
+				local folder = Shared:FindFirstChild(BoardRules.UPDATES_FOLDER) :: Instance
+				for _, file in folder:GetChildren() do
+					local update: any = (require :: any)(file)
+					local news = BoardRules.clean({ news = { update } }).news[1]
+					expect(news.line ~= nil).to.equal(update.line ~= nil)
+					expect(news.more ~= nil).to.equal(update.more ~= nil)
+					expect(news.last ~= nil).to.equal(update.last ~= nil)
+					expect(#(news.pics or {})).to.equal(#(update.pics or {}))
+				end
+			end
+		)
 	end)
 end
