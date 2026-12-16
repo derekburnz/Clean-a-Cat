@@ -265,6 +265,15 @@ local function redraw()
 	local layer = if holder and holder:IsA("GuiObject")
 		then (holder :: GuiObject).AbsoluteSize
 		else screen
+	-- (issue 3234) the holder's own padding (the TV's safe edge, 5% a side): a child's Position counts from inside it,
+	-- so a place worked out on the whole screen put the card that far right and its button off a TV
+	local padLeft, padRight = 0, 0
+	local holderPad = if holder then holder:FindFirstChildOfClass("UIPadding") else nil
+	if holderPad then
+		padLeft = holderPad.PaddingLeft.Offset + holderPad.PaddingLeft.Scale * layer.X
+		padRight = holderPad.PaddingRight.Offset + holderPad.PaddingRight.Scale * layer.X
+	end
+	local inside = layer.X - padLeft - padRight
 	local calmY = if topRight and calmTop ~= nil
 		then math.ceil(calmTop() + CALM_GAP + CLOSE / 2 * scale)
 		else nil
@@ -272,10 +281,16 @@ local function redraw()
 	-- above it (the starter ad on a short phone) sends it back to the bottom
 	if calmY ~= nil and calmY + height * scale <= layer.Y * CALM_LOW then
 		p.card.AnchorPoint = Vector2.new(1, 0)
-		p.card.Position = UDim2.fromOffset(math.floor(layer.X - EDGE - CLOSE / 2 * scale), calmY)
+		p.card.Position = UDim2.fromOffset(math.floor(inside - EDGE - CLOSE / 2 * scale), calmY)
 	else
 		p.card.AnchorPoint = Vector2.new(0.5, 1)
-		p.card.Position = UDim2.new(0, centre, 1, -BOTTOM_GAP - lift)
+		local middle = centre - padLeft
+		if padLeft > 0 or padRight > 0 then
+			-- the whole card, and its X at the right corner, inside the padded room
+			local half = width / 2
+			middle = math.max(math.min(middle, inside - half - CLOSE / 2 * scale), half)
+		end
+		p.card.Position = UDim2.new(0, middle, 1, -BOTTOM_GAP - lift)
 	end
 
 	p.face.Size = UDim2.fromOffset(s.face, s.face)

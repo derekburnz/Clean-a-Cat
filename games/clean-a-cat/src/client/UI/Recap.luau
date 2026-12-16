@@ -1376,6 +1376,14 @@ local function redraw()
 	Kit.rim(p.rarityChip, recap.rarity, Kit.INK)
 	p.rarityText.TextSize = Kit.pillText(s.chipText, s.chip, 3)
 	p.rarityText.Text = recap.rarity
+	-- (recapMiddle) at the largest text size on the shortest phone a chip's word stood half a px over its round end
+	for _, tag in { p.rarityChip, p.newChip } do
+		local tagPad = tag:FindFirstChildOfClass("UIPadding") :: UIPadding?
+		local sidePad = UDim.new(0, if mid then 14 else 12)
+		if tagPad and tagPad.PaddingLeft ~= sidePad then
+			tagPad.PaddingLeft, tagPad.PaddingRight = sidePad, sidePad
+		end
+	end
 	p.newChip.Visible = recap.isNew
 	-- The opening's kitten (#285) has no rarity and pays nothing: his card is his name and his stars.
 	p.chipRow.Visible = not recap.mascot
