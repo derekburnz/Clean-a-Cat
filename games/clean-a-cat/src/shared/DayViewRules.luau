@@ -42,6 +42,8 @@ DayViewRules.SHORT_FLAG = "eventIcons"
 DayViewRules.SOON = "Soon" -- (eventIcons) the gap's word beside the present
 
 DayViewRules.TIME_FLAG = "eventTimeLeft"
+-- (cameraThruDay, issue below) the open card has no full-screen catcher button, so a right drag still turns the camera
+DayViewRules.CAMERA_FLAG = "cameraThruDay"
 DayViewRules.KICKER = "Today's event" -- (eventTimeLeft) over the card's name while an event runs
 DayViewRules.KICKER_GAP = "Coming soon" -- (eventTimeLeft) over the card's name in a gap
 

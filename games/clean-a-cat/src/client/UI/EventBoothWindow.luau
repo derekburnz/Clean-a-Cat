@@ -597,6 +597,9 @@ function EventBoothWindow.refresh()
 		-- scrolling list's top and left edges, which clip it
 		local edge = Instance.new("UIPadding")
 		edge.PaddingTop, edge.PaddingLeft = UDim.new(0, 4), UDim.new(0, 4)
+		-- (issue 3253) and at the bottom: once the list has grown to hold every row (windowBig), its last row, the
+		-- Snow Globe button or the last tiles, ends at the list's bottom edge
+		edge.PaddingBottom = UDim.new(0, SNOW_EDGE)
 		edge.Parent = inside
 		snowRow(snow, s, inside, 3)
 	end
@@ -604,7 +607,10 @@ function EventBoothWindow.refresh()
 		-- (eventGacha, issue 2194) the items come from the snow globe rolls: one big button opens them
 		local globe = picButton("SnowGlobe", "GachaGlobe", "", s, inside, GOLD_TOP, GOLD_BOTTOM)
 		globe.LayoutOrder = 4
-		globe.Size = UDim2.fromOffset(s.pic + 24, s.pic + 24)
+		-- (issue 3253) a little smaller on a short screen, so the crate row, the button and their outlines all fit
+		-- the list with nothing left to scroll (667 x 375 was 3 design px short)
+		local globeSize = s.pic + (if short then 16 else 24)
+		globe.Size = UDim2.fromOffset(globeSize, globeSize)
 		globe:SetAttribute("Says", "Snow globe rolls")
 		globe.Activated:Connect(function()
 			fire(globeListeners)

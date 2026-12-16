@@ -1,0 +1,1 @@
+- Rinse answers at once (rinseNow, issue 3305): `shared/RinseRules.luau` (`focus`, `need`, `firstSpray`, `fill`), `client/Controllers/ScrubController.luau` (`rinseAt`, `workOf`, `rinseWet`), spec `tests/specs/RinseRules.spec.luau`.

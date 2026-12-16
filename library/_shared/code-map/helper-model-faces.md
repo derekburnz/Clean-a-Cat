@@ -1,0 +1,1 @@
+- Helper face style per uniform (helperModelFaces, issue 3366): `shared/HelperLookRules.luau` (face, wantsModel), `client/UI/HelperFace.luau` (draw), `client/UI/HelperLookCard.luau` (the look card tabs), `shared/LiveFlagSwitches/helperModelFaces.luau`.

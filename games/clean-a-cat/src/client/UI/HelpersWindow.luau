@@ -43,6 +43,7 @@ local WorkerRules = require(Shared:WaitForChild("WorkerRules"))
 
 local BuyGuard = require(script.Parent:WaitForChild("BuyGuard"))
 local Comfort = require(script.Parent:WaitForChild("Comfort"))
+local DeviceWords = require(script.Parent:WaitForChild("DeviceWords"))
 local HelperFace = require(script.Parent:WaitForChild("HelperFace"))
 local HelperTubTab = require(script.Parent:WaitForChild("HelperTubTab"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
@@ -390,7 +391,9 @@ local function drawRow(
 		petTap.ZIndex = 4
 		petTap:SetAttribute(
 			"Says",
-			if pet then `{row.name}'s pet {pet.kind}. Tap to change` else `Give {row.name} a pet`
+			if pet
+				then DeviceWords.say(`{row.name}'s pet {pet.kind}. Tap to change`) -- (deviceWords)
+				else `Give {row.name} a pet`
 		)
 		petTap.Parent = box
 		petTap.Activated:Connect(function()
@@ -414,7 +417,7 @@ local function drawRow(
 		mode.TextWrapped = true -- if the font still runs wide, two lines rather than a cut word (issue 698)
 		local modeW = if twoLines then narrowModeWidth(s) else modeWidth(s)
 		mode.Size = UDim2.fromOffset(modeW, buttonH)
-		mode:SetAttribute("Says", `{row.name} takes {row.modeName}. Tap to change`)
+		mode:SetAttribute("Says", DeviceWords.say(`{row.name} takes {row.modeName}. Tap to change`))
 		mode.Activated:Connect(function()
 			tell(modeListeners, id)
 		end)

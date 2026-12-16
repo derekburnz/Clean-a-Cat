@@ -1,0 +1,1 @@
+- `helperModelFaces` (issue 3366): the Mint uniform shows the same full avatar as Sky, Butter and Sage on the look card, Helpers row and Pets row. Needs helperLooks on. No products or uploads. May go live on Derek's word after he checks dev.

@@ -1,0 +1,1 @@
+- `starOnly` (special visitor: star and a first time red mark, no pop up; issue 3281): needs `specialVisitors`. May go live once Derek has seen a first and a later visitor on dev and says so.
