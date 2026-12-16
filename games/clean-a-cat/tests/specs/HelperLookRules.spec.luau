@@ -27,6 +27,9 @@ return function()
 				expect(HelperLookRules.face(default, true, true)).to.equal("portrait")
 				expect(HelperLookRules.disc(default, "portrait")).to.equal(nil)
 				-- another smock: the model in that smock when this device has it
+				expect(HelperLookRules.face(default, true, true, true)).to.equal("model")
+				expect(HelperLookRules.wantsModel(default, true, true)).to.equal(true)
+				expect(HelperLookRules.wantsModel(default, true, false)).to.equal(false)
 				expect(HelperLookRules.face("Sky", true, true)).to.equal("model")
 				expect(HelperLookRules.disc("Sky", "model")).to.equal(nil)
 				-- no model (the gate, a build without the asset): the picture on a round of the smock colour

@@ -1,0 +1,1 @@
+- tierClear (issue 3358): `games/clean-a-cat/src/shared/TierClearRules.luau` (spa bar count, Next line, Level word), drawn in `UI/BuildWindow` drawTierBar; `PlainWordsRules.wordsNow` swaps Tier for Level while it is on.
