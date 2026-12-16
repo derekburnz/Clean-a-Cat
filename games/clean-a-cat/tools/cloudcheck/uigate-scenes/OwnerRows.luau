@@ -42,7 +42,9 @@ return {
 		{
 			"SpectateBar",
 			function()
-				h.UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.SpectateBar").show("Whiskers123")
+				h.UIShim
+					.require("StarterPlayer.StarterPlayerScripts.Client.UI.SpectateBar")
+					.show("Whiskers123")
 			end,
 		},
 	},

@@ -41,7 +41,14 @@ local function build(): ScreenGui
 	list.HorizontalAlignment = Enum.HorizontalAlignment.Center
 	list.SortOrder = Enum.SortOrder.LayoutOrder
 	list.Parent = bar
-	local function button(text: string, order: number, width: number, top: Color3, bottom: Color3, key: string)
+	local function button(
+		text: string,
+		order: number,
+		width: number,
+		top: Color3,
+		bottom: Color3,
+		key: string
+	)
 		local b = Window.button(text, text, bar, top, bottom)
 		b.LayoutOrder = order
 		b.Size = UDim2.fromOffset(width, BAR_H)
@@ -54,7 +61,8 @@ local function build(): ScreenGui
 		end)
 		return b
 	end
-	button("Prev", 1, 110, Color3.fromHex("FFFFFF"), Color3.fromHex("F3E9DF"), "prev").TextColor3 = Kit.INK
+	button("Prev", 1, 110, Color3.fromHex("FFFFFF"), Color3.fromHex("F3E9DF"), "prev").TextColor3 =
+		Kit.INK
 	local label = Instance.new("TextLabel")
 	label.Name = "Who"
 	label.LayoutOrder = 2
@@ -70,7 +78,8 @@ local function build(): ScreenGui
 	Kit.minText(label)
 	label.Parent = bar
 	nameLabel = label
-	button("Next", 3, 110, Color3.fromHex("FFFFFF"), Color3.fromHex("F3E9DF"), "next").TextColor3 = Kit.INK
+	button("Next", 3, 110, Color3.fromHex("FFFFFF"), Color3.fromHex("F3E9DF"), "next").TextColor3 =
+		Kit.INK
 	button("Exit", 4, 110, Color3.fromHex("FF7062"), Color3.fromHex("E83A3A"), "exit")
 	return screen
 end

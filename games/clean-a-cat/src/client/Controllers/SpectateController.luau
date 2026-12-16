@@ -15,9 +15,9 @@ local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local OwnerModeRules = require(Shared:WaitForChild("OwnerModeRules"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
 
-local UI = require(script.Parent.Parent:WaitForChild("UI"))
 local SettingsCard = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("Settings"))
 local SpectateBar = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("SpectateBar"))
+local UI = require(script.Parent.Parent:WaitForChild("UI"))
 
 local SpectateController = {}
 
@@ -131,7 +131,8 @@ function SpectateController.Start()
 			stop(true) -- a respawn of the owner's own body ends it, and the server shows the new body
 		end
 	end)
-	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. OwnerModeRules.SPECTATE_FLAG)
+	ReplicatedStorage
+		:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. OwnerModeRules.SPECTATE_FLAG)
 		:Connect(function()
 			if target and not LiveFlags.isOn(OwnerModeRules.SPECTATE_FLAG) then
 				stop(false)

@@ -347,7 +347,9 @@ local function rowShown(key: string): boolean
 		return CameraMode.lookShown()
 	end
 	if key == "ownerMode" or key == "ownerSpectate" then
-		local flag = if key == "ownerMode" then OwnerModeRules.MODE_FLAG else OwnerModeRules.SPECTATE_FLAG
+		local flag = if key == "ownerMode"
+			then OwnerModeRules.MODE_FLAG
+			else OwnerModeRules.SPECTATE_FLAG
 		return Players.LocalPlayer:GetAttribute(OwnerModeRules.OWNER_ATTRIBUTE) == true
 			and LiveFlags.isOn(flag)
 	end
@@ -813,7 +815,10 @@ local function spectateOptions(): { Dropdown.Option }
 	local options: { Dropdown.Option } = { { id = OwnerModeRules.OFF_ID, text = "Off" } }
 	for _, other in Players:GetPlayers() do
 		if other ~= Players.LocalPlayer then
-			table.insert(options, { id = tostring(other.UserId), text = string.sub(other.DisplayName, 1, 18) })
+			table.insert(
+				options,
+				{ id = tostring(other.UserId), text = string.sub(other.DisplayName, 1, 18) }
+			)
 		end
 	end
 	return options
@@ -846,7 +851,11 @@ local function drawDrop(row: Row, s: Sizes, columnWidth: number, on: boolean)
 	if row.spec.kind == "choice" then
 		drop.setPicked(current.hudSize)
 	elseif row.spec.key == "ownerMode" then
-		drop.setPicked(if Players.LocalPlayer:GetAttribute(OwnerModeRules.MODE_ATTRIBUTE) == false then "off" else "on")
+		drop.setPicked(
+			if Players.LocalPlayer:GetAttribute(OwnerModeRules.MODE_ATTRIBUTE) == false
+				then "off"
+				else "on"
+		)
 	elseif row.spec.key == "ownerSpectate" then
 		drop.setOptions(spectateOptions())
 		drop.setPicked(OwnerModeRules.OFF_ID)
@@ -1345,7 +1354,9 @@ function SettingsCard.build(root: Instance, onChange: (Settings) -> ()): Frame
 				end
 				redraw()
 			end)
-			drop.setOptions(if key == "ownerMode" then OwnerModeRules.MODE_OPTIONS :: any else spectateOptions())
+			drop.setOptions(
+				if key == "ownerMode" then OwnerModeRules.MODE_OPTIONS :: any else spectateOptions()
+			)
 			drop.button.Visible = false
 			row.drop = drop
 		elseif row.spec.kind == "pick" then
@@ -1477,7 +1488,8 @@ function SettingsCard.build(root: Instance, onChange: (Settings) -> ()): Frame
 		task.defer(redraw)
 	end)
 	for _, flag in { OwnerModeRules.MODE_FLAG, OwnerModeRules.SPECTATE_FLAG } do
-		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag):Connect(redraw)
+		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
+			:Connect(redraw)
 	end
 	-- (shortMenuFit) the window shortens its rows' list and settles its scale after a list opened: the open list and
 	-- its sink are placed again, so they keep to the card

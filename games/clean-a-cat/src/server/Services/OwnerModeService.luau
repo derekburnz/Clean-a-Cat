@@ -97,7 +97,8 @@ end
 
 local function show(player: Player)
 	local owner = OwnerModeService.isOwner(player)
-	local shown: boolean? = if owner and (toolsOn() or LiveFlags.isOn(OwnerModeRules.SPECTATE_FLAG))
+	local shown: boolean? = if owner
+			and (toolsOn() or LiveFlags.isOn(OwnerModeRules.SPECTATE_FLAG))
 		then true
 		else nil
 	if player:GetAttribute(OwnerModeRules.OWNER_ATTRIBUTE) ~= shown then
@@ -165,7 +166,9 @@ local function onMode(player: Player, raw: unknown)
 	task.spawn(save, player, on)
 	NetService.notice(
 		player,
-		if on then "Owner mode on. Rejoin to get your passes." else "Owner mode off. Rejoin to play as a normal player."
+		if on
+			then "Owner mode on. Rejoin to get your passes."
+			else "Owner mode off. Rejoin to play as a normal player."
 	)
 end
 
@@ -289,16 +292,17 @@ function OwnerModeService.Start()
 		end
 	end)
 	for _, flag in { OwnerModeRules.MODE_FLAG, OwnerModeRules.SPECTATE_FLAG } do
-		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag):Connect(function()
-			for _, player in Players:GetPlayers() do
-				show(player)
-			end
-			if not LiveFlags.isOn(OwnerModeRules.SPECTATE_FLAG) then
-				for player in table.clone(hidden) do
-					unhide(player)
+		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
+			:Connect(function()
+				for _, player in Players:GetPlayers() do
+					show(player)
 				end
-			end
-		end)
+				if not LiveFlags.isOn(OwnerModeRules.SPECTATE_FLAG) then
+					for player in table.clone(hidden) do
+						unhide(player)
+					end
+				end
+			end)
 	end
 	task.spawn(streamLoop)
 end
