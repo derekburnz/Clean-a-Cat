@@ -21,6 +21,7 @@ local CrateRules = require(Shared:WaitForChild("CrateRules"))
 local ExpeditionRules = require(Shared:WaitForChild("ExpeditionRules"))
 local ExpeditionViewRules = require(Shared:WaitForChild("ExpeditionViewRules"))
 
+local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
 local Portraits = require(script.Parent:WaitForChild("Portraits"))
 local Window = require(script.Parent:WaitForChild("Window"))
@@ -37,6 +38,7 @@ local SCREEN_MARGIN = 64
 local CHROME = 80 -- what the sums do not see: the card's outline, the badge and the shift under the top bar
 local MIN_TAP = 44 -- real px
 local SCROLL_BAR = 6
+local EDGE = 5 -- room round the scrolling cards, or the list's edge cuts their outline
 
 local SIZES = {
 	full = {
@@ -267,7 +269,7 @@ local function fitMain(
 		- info
 		- math.max(s.foot, tap)
 		- 4 * s.gap
-	local height = math.min(content, math.max(room, tap * 2))
+	local height = math.min(content, math.max(room, math.floor(tap * 1.5)))
 	p.main.Size = UDim2.new(1, 0, 0, math.floor(height))
 	p.content.Size = UDim2.new(1, 0, 0, content)
 	p.main.CanvasSize = UDim2.fromOffset(0, content)
@@ -356,7 +358,7 @@ redraw = function()
 	Kit.shrinkToFit(p.detail, s.line)
 	clear(p.chips, { "List" })
 	p.chips.Size = UDim2.new(1, 0, 0, s.chip + 4)
-	local function chip(glyph: string, text: string, fill: Color3)
+	local function chip(iconName: string, text: string, fill: Color3)
 		local c = Instance.new("Frame")
 		c.BackgroundColor3 = fill
 		Kit.corner(c, UDim.new(0, 12))
@@ -364,17 +366,29 @@ redraw = function()
 		edge.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 		c.Parent = p.chips
 		local label = words("Label", c, s.line)
-		label.Size = UDim2.fromScale(1, 1)
-		label.Text = `{glyph} {text}`
-		c.Size = UDim2.fromOffset(math.max(s.chip * 1.4, #text * s.line * 0.5 + s.line * 3), s.chip)
+		local iconSize = math.max(s.chip - 8, 16)
+		local holder = Instance.new("Frame")
+		holder.Name = "RewardIcon"
+		holder.BackgroundTransparency = 1
+		holder.Position = UDim2.fromOffset(6, 4)
+		holder.Size = UDim2.fromOffset(iconSize, iconSize)
+		holder.Parent = c
+		Icons.draw(iconName, holder)
+		label.Position = UDim2.fromOffset(iconSize + 10, 0)
+		label.Size = UDim2.new(1, -(iconSize + 12), 1, 0)
+		label.Text = text
+		Kit.shrinkToFit(label, s.line)
+		c.Size = UDim2.fromOffset(
+			math.max(s.chip * 1.4, #text * s.line * 0.55 + iconSize + s.line * 2),
+			s.chip
+		)
 		return c
 	end
-	local coinChip =
-		chip(ExpeditionViewRules.REWARD_GLYPHS.coins, tostring(expedition.coins), READY)
+	local coinChip = chip(ExpeditionViewRules.REWARD_ICONS.coins, tostring(expedition.coins), READY)
 	coinChip.LayoutOrder = 0
 	for order, row in ExpeditionRules.oddsRows(expedition) do
 		local c = chip(
-			ExpeditionViewRules.REWARD_GLYPHS[row.reward] or "",
+			ExpeditionViewRules.REWARD_ICONS[row.reward] or "",
 			`{ExpeditionViewRules.REWARD_SHORT[row.reward] or ""} {row.percent}%`,
 			CARD
 		)
@@ -483,7 +497,7 @@ redraw = function()
 	p.start.BackgroundTransparency = if summary.canStart then 0 else 0.45
 	p.start:SetAttribute("CanStart", summary.canStart)
 	local bar = SCROLL_BAR
-	local perRow = math.max(1, math.floor((inner - bar - 2 * s.gap + s.gap) / (petSize + s.gap)))
+	local perRow = math.max(1, math.floor((inner - bar - 2 * EDGE + s.gap) / (petSize + s.gap)))
 	local rows = math.ceil(#spare / perRow)
 	local pickerH = if #spare == 0 then s.line * 2 + 10 else rows * (petSize + s.gap) - s.gap
 	p.picker.Size = UDim2.new(1, -bar, 0, pickerH)
@@ -532,8 +546,8 @@ function ExpeditionWindow.showResult(key: string, success: boolean, coins: numbe
 	end
 	p.result.Visible = true
 	p.resultText.Text = if success
-		then `{expedition.name}: Success!\n{ExpeditionViewRules.REWARD_GLYPHS.coins} {coins} and {what}`
-		else `{expedition.name}: Not this time\nThe pets are home safe. {ExpeditionViewRules.REWARD_GLYPHS.coins} {coins}`
+		then `{expedition.name}: Success!\n{coins} coins and {what}`
+		else `{expedition.name}: Not this time\nThe pets are home safe. {coins} coins`
 end
 
 function ExpeditionWindow.build(root: Instance): Frame
@@ -609,6 +623,10 @@ function ExpeditionWindow.build(root: Instance): Frame
 	local content = frame("Content", main)
 	content.Size = UDim2.fromScale(1, 0)
 	local contentList = list(content, false, 10)
+	local edgePad = Instance.new("UIPadding")
+	edgePad.PaddingTop, edgePad.PaddingBottom = UDim.new(0, EDGE), UDim.new(0, EDGE)
+	edgePad.PaddingLeft, edgePad.PaddingRight = UDim.new(0, EDGE), UDim.new(0, EDGE)
+	edgePad.Parent = content
 	local detail = words("Detail", info, 20)
 	detail.LayoutOrder = 1
 	detail.TextWrapped = true

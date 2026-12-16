@@ -10,14 +10,14 @@ ExpeditionViewRules.WINDOW = "Expeditions"
 ExpeditionViewRules.TITLE = "Expeditions"
 ExpeditionViewRules.PROMPT = "Expeditions"
 
--- Picture stand-ins for the rewards until the model issue's icons land (the Portraits' glyph way: not words).
-ExpeditionViewRules.REWARD_GLYPHS = table.freeze({
-	none = "·",
-	supply = "🧴",
-	crate = "📦",
-	bow = "🎀",
-	goodCrate = "👑",
-	coins = "🪙",
+-- The reward pictures: names of the approved HUD icons (HUD/Icons IMAGES), no new upload needed. "none" has no picture.
+ExpeditionViewRules.REWARD_ICONS = table.freeze({
+	none = "Paw",
+	supply = "SupplyShampoo",
+	crate = "Crate",
+	bow = "Bow",
+	goodCrate = "CrateRoyal",
+	coins = "Coins",
 }) :: { [string]: string }
 ExpeditionViewRules.REWARD_SHORT = table.freeze({
 	none = "No extra",
