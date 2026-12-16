@@ -1641,7 +1641,8 @@ function CarryController.Start()
 	-- (switch takeButton, issue 3296) the screen's Take button takes the cat it stands for, as a tap on that cat
 	UI.onTake(function()
 		local cat = steady.shown
-		if cat and counterPrompts[cat] ~= nil then
+		local offered: ProximityPrompt? = if cat then counterPrompts[cat] else nil
+		if cat and offered then
 			takeFromCounter(cat)
 		end
 	end)
