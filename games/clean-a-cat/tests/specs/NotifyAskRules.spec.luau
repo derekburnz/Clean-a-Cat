@@ -151,5 +151,46 @@ return function()
 				end
 			)
 		end)
+
+		describe("eventAsk", function()
+			local function flags(on: { string }): (string) -> boolean
+				return function(flag: string): boolean
+					return table.find(on, flag) ~= nil
+				end
+			end
+
+			it("ships off and is due from 1:00 of the session, once a save", function()
+				expect(table.find(LiveFlags.KEYS, NotifyAskRules.EVENT_FLAG)).to.be.ok()
+				expect(LiveFlags.OFF_BY_DEFAULT[NotifyAskRules.EVENT_FLAG]).to.equal(true)
+				expect(NotifyAskRules.EVENT_AT).to.equal(60)
+				expect(NotifyAskRules.dueEvent(59, false)).to.equal(false)
+				expect(NotifyAskRules.dueEvent(60, false)).to.equal(true)
+				expect(NotifyAskRules.dueEvent(600, false)).to.equal(true)
+				expect(NotifyAskRules.dueEvent(600, true)).to.equal(false)
+				expect(NotifyAskRules.dueEvent(0 / 0, false)).to.equal(false)
+			end)
+
+			it("names the next event, with a bell and no reward", function()
+				local bubble = NotifyAskRules.bubble(flags({ NotifyAskRules.EVENT_FLAG }))
+				expect(bubble).to.equal(NotifyAskRules.BUBBLE_EVENT)
+				local words = string.lower(bubble.title .. " " .. bubble.line)
+				expect(string.find(words, "event", 1, true)).to.be.ok()
+				expect(string.find(words, "coin", 1, true)).to.equal(nil)
+				expect(string.find(words, "free", 1, true)).to.equal(nil)
+			end)
+
+			it("is offered only where the event message can be sent", function()
+				local isOn = flags({ NotifyAskRules.EVENT_FLAG, NotifyAskRules.REAL_FLAG })
+				expect(NotifyAskRules.offered(true, isOn, true, true)).to.equal(true)
+				expect(NotifyAskRules.offered(true, isOn, true, false)).to.equal(false)
+				expect(NotifyAskRules.offered(true, isOn, true, nil)).to.equal(false)
+				expect(NotifyAskRules.offered(false, isOn, true, true)).to.equal(false)
+			end)
+
+			it("has no event message made yet, so canSendEvent is false", function()
+				local NotifyRules = require(game:GetService("ReplicatedStorage").Shared.NotifyRules)
+				expect(NotifyRules.canSendEvent(10778773655, true)).to.equal(false)
+			end)
+		end)
 	end)
 end

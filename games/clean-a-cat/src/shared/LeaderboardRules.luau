@@ -137,6 +137,33 @@ LeaderboardRules.BOARDS = table.freeze({
 	PLAYTIME,
 }) :: { Board }
 
+-- (issue 3343) The Top Players look for the board itself: the model PLAY_LAYER_ASSET (a name plate that says PLAYERS
+-- and a clock over the sponge crest; assets/clean-a-cat/blender/leaderboard_play.py) stands on the PLAY_TAKES board
+-- while PLAY_FLAG is on, as PLAY_LAYER_NAME in the town model beside the Stations folder (not inside the row, so
+-- nothing that reads the row's parts or screens finds it). The model is built in the three board row's frame; its
+-- BOARD_AT_ATTRIBUTE (Vector3) is that board's own pivot there, so one model fits both rows (layerPivot).
+LeaderboardRules.PLAY_LAYER_ASSET = "CleanACat_Prop_LeaderboardsPlay"
+LeaderboardRules.PLAY_LAYER_NAME = "TownLeaderboardsPlay"
+LeaderboardRules.BOARD_AT_ATTRIBUTE = "BoardAt"
+
+-- (issue 3343) The board Model on `row` whose Ranks attribute is `ranks`, nil when the row has none or it is not there.
+function LeaderboardRules.boardIn(row: Instance?, ranks: string): Model?
+	if row == nil then
+		return nil
+	end
+	for _, entry in row:GetChildren() do
+		if entry:IsA("Model") and entry:GetAttribute(LeaderboardRules.RANKS_ATTRIBUTE) == ranks then
+			return entry :: Model
+		end
+	end
+	return nil
+end
+
+-- (issue 3343) Where the layer's pivot goes so that its board lands on a board whose pivot is `boardPivot`.
+function LeaderboardRules.layerPivot(boardPivot: CFrame, boardAt: Vector3): CFrame
+	return boardPivot * CFrame.new(-boardAt)
+end
+
 -- (issue 3319) The boards the server keeps: Playtime only while its switch is on. Washers is kept either way.
 function LeaderboardRules.tracked(playOn: boolean): { Board }
 	local out: { Board } = {}

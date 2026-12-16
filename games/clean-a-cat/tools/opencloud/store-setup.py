@@ -78,8 +78,8 @@ PRODUCTS = [
     # the Thank You item (issue 2359, monetization-deep-dive pick 3): can be bought again; 12 on the launch sale
     ("ThankYou", "Thank You", 25, "Say thank you to the spa team. You get a gold heart on your spa sign and in chat. It gives no coins or items and nothing in it is random."),
     # the looks packs (issue 2361, LooksPackRules): bought once, looks only, never on the launch sale (NO_SALE)
-    ("StylishPack", "Stylish Pack", 399, "Three looks to keep: a cool cap and a gold chain for your pets, and a disco look for your spa. Looks only: no coins or luck. Nothing in it is random."),
-    ("RoyalPack", "Royal Pack", 599, "Three looks to keep: a tiara and a pearl collar for your pets, and a royal look for your spa. Looks only: no coins or luck. Nothing in it is random."),
+    ("StylishPack", "Stylish Pack", 199, "Three looks to keep: a cool cap and a gold chain for your pets, and a disco look for your spa. Looks only: no coins or luck. Nothing in it is random."),
+    ("RoyalPack", "Royal Pack", 199, "Three looks to keep: a tiara and a pearl collar for your pets, and a royal look for your spa. Looks only: no coins or luck. Nothing in it is random."),
     # the accessory packs (issue 2995, LooksPackRules): bought once, looks only, never on the launch sale (NO_SALE)
     ("AdventurePack", "Adventure Pack", 399, "Three pet accessories to keep: an explorer backpack, a bandana and round glasses. Looks only: no coins or luck. Nothing in it is random."),
     ("DreamyPack", "Dreamy Pack", 599, "Three pet accessories to keep: fairy wings, heart shades and a bell collar. Looks only: no coins or luck. Nothing in it is random."),

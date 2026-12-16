@@ -437,7 +437,9 @@ def dragon_back(ctx):
         G.ico((0, f * L + h * 0.26, h * 0.92), 0.06, NEON_GOLD)
     U = ctx.pen("up")
     W = ctx.piece("Wings_Glow", "up", (0, 0.08, 0.3))
-    y0 = 0.08
+    # (issue 3399) on the sitting cat the "up" frame starts at the back's face, so the wings' roots 0.08 behind it hung
+    # in the air (28 loose parts); root them 0.06 in front of the face, inside the chest, as on the walking cat
+    y0 = 0.08 if ctx.body == "walk" else -0.06
     ribs = ((68, 0.8), (42, 0.8), (16, 0.58))               # each rib: its angle up from level and its length
     for sx in (-1, 1):
         root = Vector((sx * 0.16, y0, 0.03))

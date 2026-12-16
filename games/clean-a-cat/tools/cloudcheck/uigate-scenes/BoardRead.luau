@@ -1,0 +1,111 @@
+--!nocheck
+-- BoardRead (issue 3315, switch boardRead): the readable What's new board. The board's face as UI/BoardView draws it
+-- on the world screen (486 by 450 px, BoardController's paper and padding) in a plain ScreenGui at its real size
+-- where the screen holds it, and the Look window with its longer words. The updates are the repo's own files, so a
+-- sentence that does not fit its row shows here.
+local h = ...
+
+local GUI = "GateBoardRead"
+local NOW = 1797429600 -- 2026-12-16 14:00 UTC
+
+local function updates(flagged: boolean)
+	local BoardRules = h.UIShim.require("ReplicatedStorage.Shared.BoardRules")
+	local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
+	local files = Shared:FindFirstChild(BoardRules.UPDATES_FOLDER):GetChildren()
+	table.sort(files, function(a, b)
+		return a.Name > b.Name
+	end)
+	local list = {}
+	for _, file in files do
+		table.insert(list, require(file))
+	end
+	return BoardRules.clean(BoardRules.withUpdates(
+		{
+			ideas = if flagged then { { icon = "Paw", name = "Pet hotel" } } else nil,
+		},
+		list,
+		function()
+			return true
+		end
+	))
+end
+
+local function face(board)
+	local BoardView = h.UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.BoardView")
+	local camera = workspace.CurrentCamera
+	local view = if camera then camera.ViewportSize else Vector2.new(1280, 720)
+	if view.Y < 450 + 80 then
+		return
+	end
+	h.flag("boardRead", true)
+	local playerGui = game:GetService("Players").LocalPlayer:WaitForChild("PlayerGui")
+	local gui = Instance.new("ScreenGui")
+	gui.Name = GUI
+	gui.Parent = playerGui
+	local paper = Instance.new("Frame")
+	paper.Name = "Paper"
+	paper.AnchorPoint = Vector2.new(0.5, 0.5)
+	paper.Position = UDim2.fromScale(0.5, 0.5)
+	paper.Size = UDim2.fromOffset(486, 450)
+	paper.BackgroundColor3 = Color3.fromHex("FFFDF5")
+	paper.Parent = gui
+	local pad = Instance.new("UIPadding")
+	pad.PaddingTop, pad.PaddingBottom = UDim.new(0, 8), UDim.new(0, 8)
+	pad.Parent = paper
+	BoardView.draw(paper, board, 8, 6, 66, NOW)
+end
+
+return {
+	scenes = {
+		{
+			"BoardReadFace",
+			function()
+				face(updates(false))
+			end,
+		},
+		{
+			"BoardReadFaceFewRows",
+			function()
+				local BoardRules = h.UIShim.require("ReplicatedStorage.Shared.BoardRules")
+				face(BoardRules.clean({
+					news = {
+						{
+							icon = "ShopBuildDryer",
+							name = "Blow Dryer is back",
+							date = "2026-12-15",
+						},
+						{
+							icon = "Paw",
+							name = "Wwwwwwwwwwwwwwwwwwwwwwww",
+							date = "2026-12-15",
+							small = true,
+							line = "Wwwwwwwww wwwwwwwww wwwwwwwww wwwwwwwww wwwwwwwww wwwwwwwww",
+						},
+					},
+					ideas = { { icon = "Paw", name = "Pet hotel" } },
+				}))
+			end,
+		},
+		{
+			"BoardReadWindow",
+			function()
+				-- windowFit (on in dev) keeps a tall window's X off the coin pill on the shortest phone; without
+				-- it the Board window's X meets the pill there with the old tiles too
+				h.hud(true)
+				h.flag("windowFit", true)
+				h.flag("streetBoard", true)
+				h.flag("boardRead", true)
+				h.UI.setBoard(updates(true))
+				h.UI.open("Board")
+			end,
+		},
+	},
+	close = function()
+		local playerGui = game:GetService("Players").LocalPlayer:WaitForChild("PlayerGui")
+		local gui = playerGui:FindFirstChild(GUI)
+		if gui then
+			gui:Destroy()
+		end
+		h.UI.setBoard({ news = {}, ideas = {} })
+	end,
+}

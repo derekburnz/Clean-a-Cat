@@ -5,4 +5,6 @@ return {
 	name = "Steady Take",
 	date = "2026-12-15",
 	flag = "takeSteady",
+	line = "The Take button now stays on one cat.",
+	small = true,
 }

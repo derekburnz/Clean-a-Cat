@@ -1,0 +1,1 @@
+- `indexQuick` (issue 3284): the Index opens without the lag: one draw per frame, cards kept when nothing changed, a fresh list drawn a block a frame, and the old Cat Index not drawn while shut. Client only, nothing saved, needs nothing. May go live once Derek has opened the Index on dev and says so.

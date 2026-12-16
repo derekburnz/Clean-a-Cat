@@ -1199,10 +1199,12 @@ function CatMotion.start(deviceTier: "low" | "high", isOn: () -> boolean)
 	end
 end
 
-function CatMotion.shake(cat: Model)
+-- `share` (fussyCalm): a soft squirm plays this share of the shake-off (0 to 1); the full one without it.
+function CatMotion.shake(cat: Model, share: number?)
 	local rig = rigs[cat]
 	if rig then
 		rig.state.shakeAt = os.clock()
+		rig.state.shakeShare = if share and share == share then math.clamp(share, 0, 1) else 1
 	end
 end
 

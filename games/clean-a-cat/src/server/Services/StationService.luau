@@ -23,6 +23,7 @@ local BuildRules = require(Shared:WaitForChild("BuildRules"))
 local BuilderAwayRules = require(Shared:WaitForChild("BuilderAwayRules"))
 local CrateRules = require(Shared:WaitForChild("CrateRules"))
 local ExpansionRules = require(Shared:WaitForChild("ExpansionRules"))
+local ExpeditionRules = require(Shared:WaitForChild("ExpeditionRules"))
 local GardenRules = require(Shared:WaitForChild("GardenRules"))
 local HotelRules = require(Shared:WaitForChild("HotelRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
@@ -285,9 +286,13 @@ end
 -- (switch hotelPets) The ids of the save's pets asleep in the Cat Hotel: they are in their rooms, not the garden.
 local function petsAway(save: any): { [number]: boolean }
 	local hotel = save.hotel
-	return HotelRules.away(
-		HotelRules.cleanStays(if type(hotel) == "table" then hotel.stays else nil)
-	)
+	local out =
+		HotelRules.away(HotelRules.cleanStays(if type(hotel) == "table" then hotel.stays else nil))
+	-- (hotelExpeditions) a pet on an expedition is away too, until its crew checks in
+	for id in ExpeditionRules.away(ExpeditionRules.clean(save.expeditions)) do
+		out[id] = true
+	end
+	return out
 end
 
 -- The pets in the finished garden, drawn again from `pets` (the save's), less those `away`.

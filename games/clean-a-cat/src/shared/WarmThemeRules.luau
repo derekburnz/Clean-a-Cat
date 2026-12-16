@@ -18,7 +18,7 @@
 --
 --   WarmThemeRules.isPurple(c)            true when the map changes c
 --   WarmThemeRules.ink(c, keep?)          the colour text or an outline in colour c shows
---   WarmThemeRules.fill(c, keep?)         the colour a background in colour c shows
+--   WarmThemeRules.fill(c, keep?, greys?) the colour a background in colour c shows
 --   WarmThemeRules.dim(c)                 the colour a full-screen dim in colour c shows: a plain soft charcoal, no
 --                                         purple and no pink tint over the world (Derek 2026-12-09 on the pet
 --                                         reveal: "I don't like the purplish background when pulling a cat")
@@ -84,11 +84,19 @@ function WarmThemeRules.ink(c: Color3, keep: { Color3 }?): Color3
 	return Color3.fromHSV(WarmThemeRules.INK_HUE, math.min(0.55, s * 0.8), v * 0.95)
 end
 
-function WarmThemeRules.fill(c: Color3, keep: { Color3 }?): Color3
+-- (switch warmGreys, issue 3439) A lilac grey (little colour in it, not the pale window body) is a locked, busy or
+-- taken look: it becomes a plain grey of the same lightness, not the raspberry pink the map gives a mid purple.
+WarmThemeRules.GREY_SATURATION = 0.12
+WarmThemeRules.GREY_VALUE = 0.95
+
+function WarmThemeRules.fill(c: Color3, keep: { Color3 }?, greys: boolean?): Color3
 	if not WarmThemeRules.isPurple(c) or kept(c, keep) then
 		return c
 	end
 	local _, s, v = hsv(c)
+	if greys == true and s < WarmThemeRules.GREY_SATURATION and v < WarmThemeRules.GREY_VALUE then
+		return Color3.fromHSV(0, 0, v)
+	end
 	if v >= 0.85 then
 		return Color3.fromHSV(WarmThemeRules.PALE_HUE, math.min(s * 0.45, 0.16), math.max(v, 0.97))
 	elseif v < 0.3 then
