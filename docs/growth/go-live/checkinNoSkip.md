@@ -1,0 +1,1 @@
+- `checkinNoSkip` (issue 3288) the Daily card with no build skip gifts: day 3 is 3 Catnip Bubble Bombs, day 6 is 2 Royal Crates; needs checkinCard and checkinBest on (spaSupplies and pets for the gifts themselves, else their worth in coins). May go live once Derek has OKed the two new gifts on dev.

@@ -21,6 +21,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local DropdownRules =
 	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("DropdownRules"))
 
+local DeviceWords = require(script.Parent:WaitForChild("DeviceWords"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
 
@@ -201,7 +202,7 @@ function Dropdown.new(
 		say.Size = UDim2.new(1, -left - ARROW - 14, 1, -8)
 		down.Position = UDim2.new(1, -10, 0.5, 0)
 		local wording = if option then option.text else name
-		button:SetAttribute("Says", `{wording}: tap to choose`)
+		button:SetAttribute("Says", DeviceWords.say(`{wording}: tap to choose`)) -- (deviceWords)
 	end
 
 	local function drawItems()

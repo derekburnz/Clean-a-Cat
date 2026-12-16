@@ -234,5 +234,73 @@ return function()
 			expect(places.Washers.all.place).to.equal(nil)
 			expect(places.Washers.all.score).to.equal(4)
 		end)
+		-- issue 3319, switch playBoard
+		it(
+			"keeps the Playtime board only while its switch is on and puts it on the Washers screen",
+			function()
+				local keys = {}
+				for _, board in LeaderboardRules.tracked(false) do
+					table.insert(keys, board.key)
+				end
+				expect(table.concat(keys, ",")).to.equal("Washers,Collectors,BestSpa")
+				expect(#LeaderboardRules.tracked(true)).to.equal(4)
+				local washers = LeaderboardRules.BOARDS[1]
+				local play = LeaderboardRules.BOARDS[4]
+				expect(play.key).to.equal("Playtime")
+				expect(LeaderboardRules.shownOn(washers, false)).to.equal(washers)
+				expect(LeaderboardRules.shownOn(washers, true)).to.equal(play)
+				expect(LeaderboardRules.shownOn(play, true)).to.equal(nil)
+				expect(LeaderboardRules.shownOn(LeaderboardRules.BOARDS[2], true)).to.equal(
+					LeaderboardRules.BOARDS[2]
+				)
+				-- a crown only for a board on a screen
+				expect(LeaderboardRules.onScreen(washers, false)).to.equal(true)
+				expect(LeaderboardRules.onScreen(washers, true)).to.equal(false)
+				expect(LeaderboardRules.onScreen(play, false)).to.equal(false)
+				expect(LeaderboardRules.onScreen(play, true)).to.equal(true)
+				expect(LeaderboardRules.onScreen(LeaderboardRules.BOARDS[3], true)).to.equal(true)
+			end
+		)
+
+		it("counts whole minutes and writes the Playtime board slowly", function()
+			expect(LeaderboardRules.minutes(59)).to.equal(0)
+			expect(LeaderboardRules.minutes(3725)).to.equal(62)
+			expect(LeaderboardRules.minutes(-5)).to.equal(0)
+			expect(LeaderboardRules.minutes(0 / 0)).to.equal(0)
+			expect(LeaderboardRules.minutes("600")).to.equal(0)
+			local whole, left = LeaderboardRules.takeMinutes(130)
+			expect(whole).to.equal(2)
+			expect(left).to.equal(10)
+			whole, left = LeaderboardRules.takeMinutes(45)
+			expect(whole).to.equal(0)
+			expect(left).to.equal(45)
+			local play = LeaderboardRules.BOARDS[4]
+			expect(LeaderboardRules.boardDue(play, 1000, 1060)).to.equal(false)
+			expect(LeaderboardRules.boardDue(play, 1000, 1300)).to.equal(true)
+			expect(LeaderboardRules.boardDue(play, 1000, 1060, true)).to.equal(true)
+			expect(LeaderboardRules.boardDue(LeaderboardRules.BOARDS[1], 1000, 1001)).to.equal(true)
+		end)
+
+		it("shows minutes played as a time on the Top Players screen", function()
+			expect(LeaderboardRules.playText(0)).to.equal("0m")
+			expect(LeaderboardRules.playText(45)).to.equal("45m")
+			expect(LeaderboardRules.playText(60)).to.equal("1h")
+			expect(LeaderboardRules.playText(750)).to.equal("12h 30m")
+			expect(LeaderboardRules.playText(99 * 60 + 59)).to.equal("99h 59m")
+			expect(LeaderboardRules.playText(1234 * 60 + 5)).to.equal("1,234h")
+			local tops = LeaderboardRules.decodeTops({
+				Playtime = { all = { { name = "Ada", score = 750, id = 7 } }, week = {} },
+			})
+			local places =
+				LeaderboardRules.decodePlaces({ Playtime = { all = { place = 1, score = 750 } } })
+			local screen =
+				LeaderboardRules.screen(LeaderboardRules.BOARDS[4], "all", tops, places, 7)
+			expect(screen.title).to.equal("Top Players")
+			expect(screen.line).to.equal("Most time played")
+			expect(screen.unit).to.equal("Clock")
+			expect(screen.rows[1].score).to.equal("12h 30m")
+			expect(screen.rows[1].mine).to.equal(true)
+			expect(screen.footScore).to.equal("12h 30m")
+		end)
 	end)
 end

@@ -29,8 +29,10 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local BowRules = require(Shared:WaitForChild("BowRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 
+local BowDrag = require(script.Parent:WaitForChild("BowDrag"))
 local BowFit = require(script.Parent:WaitForChild("BowFit"))
 local BowPop = require(script.Parent.Parent:WaitForChild("Effects"):WaitForChild("BowPop"))
+local BowShowRules = require(Shared:WaitForChild("BowShowRules"))
 local Effects = require(script.Parent.Parent:WaitForChild("Effects"))
 
 local BowGuide = {}
@@ -117,11 +119,13 @@ function BowGuide.show(cat: Model, bowId: string, scale: number)
 		return
 	end
 	ghost.Name = GHOST
+	local seen: { BasePart } = {} -- (bowShow) the ghost's parts that show, to fade with the step
 	for _, piece in ghost:GetDescendants() do
 		if piece:IsA("BasePart") then
 			local part = piece :: BasePart
 			if part.Transparency < 1 then
 				part.Transparency = math.max(part.Transparency, GHOST_SEEN)
+				table.insert(seen, part)
 			end
 		elseif piece:IsA("Decal") then
 			local decal = piece :: Decal
@@ -142,11 +146,69 @@ function BowGuide.show(cat: Model, bowId: string, scale: number)
 	local Hints = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("Hints"))
 	Hints.mark(ghost)
 	Hints.mark(light)
+	-- (switch bowShow, issue 3326) a ring round the spot, shown only while the bow is in the player's hand
+	local ring: BillboardGui? = nil
+	local line: Frame? = nil
+	if LiveFlags.isOn(BowShowRules.FLAG) then
+		local _, size = ghost:GetBoundingBox()
+		local across = math.max(size.X, size.Y, size.Z) * 1.7
+		local gui = Instance.new("BillboardGui")
+		gui.Name = "PH_BowShowRing"
+		gui.Size = UDim2.fromScale(across, across) -- studs: the same spot on every screen
+		gui.AlwaysOnTop = true
+		gui.LightInfluence = 0
+		gui.Active = false
+		gui.Enabled = false
+		gui.Adornee = ghost
+		local circle = Instance.new("Frame")
+		circle.Name = "Ring"
+		circle.AnchorPoint = Vector2.new(0.5, 0.5)
+		circle.Position = UDim2.fromScale(0.5, 0.5)
+		circle.Size = UDim2.fromScale(0.9, 0.9)
+		circle.BackgroundTransparency = 1
+		local corner = Instance.new("UICorner")
+		corner.CornerRadius = UDim.new(0.5, 0)
+		corner.Parent = circle
+		local stroke = Instance.new("UIStroke")
+		stroke.Color = YELLOW
+		stroke.Thickness = BowShowRules.RING_PX
+		stroke.Parent = circle
+		circle.Parent = gui
+		gui.Parent = ghost
+		Hints.mark(gui)
+		ring, line = gui, circle
+	end
+	local ghostSee = GHOST_SEEN
+	local still =
+		require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("Comfort")).reducedMotion()
 	local started = os.clock()
 	pulse = RunService.RenderStepped:Connect(function()
 		local g = glow
 		if g == nil or g.Parent == nil then
 			return
+		end
+		if LiveFlags.isOn(BowShowRules.FLAG) then
+			-- (bowShow) faint until the bow is picked up, then this is the bold one: where to drag it
+			local beat = BowShowRules.wave(os.clock() - started, still)
+			local look = BowShowRules.spot(BowDrag.active(), over, beat)
+			g.FillTransparency = look.fill
+			g.OutlineTransparency = look.edge
+			local see = look.ghost or GHOST_SEEN
+			if see ~= ghostSee then
+				ghostSee = see
+				for _, part in seen do
+					part.Transparency = see
+				end
+			end
+			if ring and line then
+				ring.Enabled = look.mark
+				local grow = 0.8 + 0.2 * beat
+				line.Size = UDim2.fromScale(grow, grow)
+			end
+			return
+		end
+		if ring then
+			ring.Enabled = false -- switched off mid-step
 		end
 		local wave = (math.sin((os.clock() - started) * 2 * math.pi / PULSE) + 1) / 2
 		g.FillTransparency = if over then 0.35 else 0.6 + 0.3 * wave

@@ -1,0 +1,269 @@
+--!strict
+-- GoalCard: the Next goal card's filled look (switch goalCardFill, issue 3335; rules and sizes in
+-- shared/GoalCardRules, mockup assets/clean-a-cat/ui/screens/goal-card.html). QuestTracker owns the card, its place
+-- and its taps; this draws one goal inside it:
+--
+--   Goal 2 / 26                 (coin) +25
+--   [ picture ]  Hire Jo
+--   [  tile   ]  [====      ] 2 / 5  ( Go )
+--
+--   GoalCard.build(card, order) -> Pieces     makes the frame once, hidden, as the card's child at `order`
+--   GoalCard.draw(pieces, view)               one goal: header, reward, picture, words, bar, count and button
+--   pieces.button                             the Go or Claim pill: a sign, not a tap of its own (the card is the tap)
+--   pieces.reward                             the coin and "+25" (the coin flight starts here)
+--
+-- It only shows: it fires nothing and decides nothing.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local GoalAutoRules = require(Shared:WaitForChild("GoalAutoRules"))
+local GoalCardRules = require(Shared:WaitForChild("GoalCardRules"))
+local GuideViewRules = require(Shared:WaitForChild("GuideViewRules"))
+
+local Icons = require(script.Parent:WaitForChild("Icons"))
+local Kit = require(script.Parent.Parent:WaitForChild("Kit"))
+
+local GoalCard = {}
+
+local HEAD, HEAD_TEXT = 20, 16 -- design px: the header line and its words (as the old card's title line)
+local COUNT_TEXT = 16
+local BUTTON_TEXT = 18
+local CHIP_FILL, CHIP_LINE = Color3.fromHex("FFF1C7"), Color3.fromHex("F0CF6B") -- UI/Recap's total chip
+
+export type Pieces = {
+	frame: Frame,
+	header: TextLabel,
+	reward: Frame,
+	rewardText: TextLabel,
+	tile: Frame,
+	picture: Frame,
+	words: TextLabel,
+	foot: Frame,
+	bar: Frame,
+	barFill: Frame,
+	count: TextLabel,
+	button: TextButton,
+	drawn: string?,
+}
+
+export type View = {
+	header: string, -- "Goal 2 / 26" or "Next goal"
+	reward: string, -- "+25"
+	picture: string, -- an Icons name
+	words: string,
+	progress: string?, -- "2 / 5", nil for a goal done in one go
+	ready: boolean, -- done and waiting to be paid
+	kind: string?, -- the button: "go", "claim" or nil for none
+	scale: number, -- the card's drawn scale, to measure the count in design px
+}
+
+local function plain(name: string, parent: Instance): Frame
+	local f = Instance.new("Frame")
+	f.Name = name
+	f.BackgroundTransparency = 1
+	f.BorderSizePixel = 0
+	f.Parent = parent
+	return f
+end
+
+local function words(name: string, parent: Instance, size: number, fredoka: boolean): TextLabel
+	local text = Instance.new("TextLabel")
+	text.Name = name
+	text.BackgroundTransparency = 1
+	if fredoka then
+		text.Font = Kit.FONT
+	else
+		text.FontFace = Kit.BODY_FACE
+	end
+	text.TextSize = size
+	text.TextColor3 = Kit.INK
+	Kit.minText(text)
+	text.Parent = parent
+	return text
+end
+
+function GoalCard.build(card: Instance, order: number): Pieces
+	local R = GoalCardRules
+	local frame = plain("GoalFill", card)
+	frame.LayoutOrder = order
+	frame.AutomaticSize = Enum.AutomaticSize.Y
+	frame.Size = UDim2.fromScale(1, 0)
+	frame.Visible = false
+	local column = Instance.new("UIListLayout")
+	column.SortOrder = Enum.SortOrder.LayoutOrder
+	column.Padding = UDim.new(0, 2)
+	column.Parent = frame
+
+	-- the header line: where the goal stands in its list, and the coins it pays at the right end
+	local header = words("Header", frame, HEAD_TEXT, false)
+	header.LayoutOrder = 1
+	header.TextColor3 = Kit.INK_SOFT
+	header.TextXAlignment = Enum.TextXAlignment.Left
+	header.Size = UDim2.new(1, 0, 0, HEAD)
+	local reward = plain("Reward", header)
+	reward.AnchorPoint = Vector2.new(1, 0)
+	reward.Position = UDim2.fromScale(1, 0)
+	reward.AutomaticSize = Enum.AutomaticSize.X
+	reward.Size = UDim2.fromOffset(0, HEAD)
+	-- the prize reads as a prize: a pale gold chip, as the recap card's total
+	reward.BackgroundTransparency = 0
+	reward.BackgroundColor3 = CHIP_FILL
+	Kit.corner(reward, UDim.new(0.5, 0))
+	local chipEdge = Kit.stroke(reward, 1.5)
+	chipEdge.Color = CHIP_LINE
+	local chipPad = Instance.new("UIPadding")
+	chipPad.PaddingLeft, chipPad.PaddingRight = UDim.new(0, 5), UDim.new(0, 7)
+	chipPad.Parent = reward
+	local rewardRow = Instance.new("UIListLayout")
+	rewardRow.FillDirection = Enum.FillDirection.Horizontal
+	rewardRow.VerticalAlignment = Enum.VerticalAlignment.Center
+	rewardRow.SortOrder = Enum.SortOrder.LayoutOrder
+	rewardRow.Padding = UDim.new(0, 4)
+	rewardRow.Parent = reward
+	local coin = plain("Coin", reward)
+	coin.Size = UDim2.fromOffset(HEAD_TEXT + 2, HEAD_TEXT + 2)
+	coin.LayoutOrder = 1
+	Icons.draw("Coins", coin)
+	local rewardText = words("Text", reward, HEAD_TEXT, true)
+	rewardText.LayoutOrder = 2
+	rewardText.TextColor3 = Kit.GOLD_INK
+	rewardText.AutomaticSize = Enum.AutomaticSize.X
+	rewardText.Size = UDim2.fromOffset(0, HEAD)
+
+	-- the body: the picture's tile at the left over its whole height, the words and the foot beside it
+	local body = plain("Body", frame)
+	body.LayoutOrder = 2
+	body.AutomaticSize = Enum.AutomaticSize.Y
+	body.Size = UDim2.new(1, 0, 0, R.TILE)
+	local tile = plain("Tile", body)
+	tile.BackgroundTransparency = 0
+	tile.BackgroundColor3 = Kit.WHITE
+	tile.Size = UDim2.fromOffset(R.TILE, R.TILE)
+	Kit.corner(tile, UDim.new(0, 12))
+	local tileEdge = Kit.stroke(tile, 2)
+	tileEdge.Color = Kit.LINE
+	local picture = plain("Picture", tile)
+	picture.AnchorPoint = Vector2.new(0.5, 0.5)
+	picture.Position = UDim2.fromScale(0.5, 0.5)
+	picture.Size = UDim2.fromOffset(R.PICTURE, R.PICTURE)
+
+	local right = plain("Right", body)
+	right.Position = UDim2.fromOffset(R.TILE + R.GAP, 0)
+	right.AutomaticSize = Enum.AutomaticSize.Y
+	right.Size = UDim2.new(1, -(R.TILE + R.GAP), 0, 0)
+	local rightColumn = Instance.new("UIListLayout")
+	rightColumn.SortOrder = Enum.SortOrder.LayoutOrder
+	rightColumn.Padding = UDim.new(0, 2)
+	rightColumn.Parent = right
+	local goalWords = words("Words", right, R.WORDS, true)
+	goalWords.LayoutOrder = 1
+	goalWords.TextXAlignment = Enum.TextXAlignment.Left
+	goalWords.TextYAlignment = Enum.TextYAlignment.Top
+	goalWords.TextWrapped = true -- a long goal takes a second line, never a cut-off word
+	goalWords.AutomaticSize = Enum.AutomaticSize.Y
+	goalWords.Size = UDim2.new(1, 0, 0, R.WORDS + 2)
+
+	-- the foot: bar, count, button, laid from the left; the button is pinned to the right end
+	local foot = plain("Foot", right)
+	foot.LayoutOrder = 2
+	foot.Size = UDim2.new(1, 0, 0, R.FOOT)
+	local bar = plain("Bar", foot)
+	bar.BackgroundTransparency = 0
+	bar.BackgroundColor3 = Kit.LINE
+	bar.AnchorPoint = Vector2.new(0, 0.5)
+	bar.Position = UDim2.new(0, 2, 0.5, 0)
+	bar.Size = UDim2.fromOffset(60, R.BAR)
+	bar.ClipsDescendants = true
+	Kit.corner(bar, UDim.new(0.5, 0))
+	Kit.stroke(bar, 2)
+	local barFill = plain("Fill", bar)
+	barFill.BackgroundTransparency = 0
+	barFill.BackgroundColor3 = Kit.GOLD
+	barFill.Size = UDim2.fromScale(0, 1)
+	Kit.corner(barFill, UDim.new(0.5, 0))
+	local count = words("Count", foot, COUNT_TEXT, true)
+	count.AnchorPoint = Vector2.new(0, 0.5)
+	count.TextXAlignment = Enum.TextXAlignment.Left
+	count.TextColor3 = Kit.GOLD_INK
+	count.Size = UDim2.fromOffset(0, R.FOOT)
+	local button = Instance.new("TextButton")
+	button.Name = "GoalButton"
+	button.AnchorPoint = Vector2.new(1, 0.5)
+	button.Position = UDim2.new(1, -2, 0.5, 0)
+	button.Size = UDim2.fromOffset(R.GO, R.FOOT - 2)
+	button.AutoButtonColor = false
+	button.Interactable = false -- the whole card is the tap (goalTapAll, which this look stands on): a full tap size
+	button.BackgroundColor3 = Kit.GOLD
+	button.BorderSizePixel = 0
+	button.Font = Kit.FONT
+	button.TextSize = BUTTON_TEXT
+	button.TextColor3 = Kit.INK
+	button.Text = GuideViewRules.GO
+	Kit.corner(button, UDim.new(0.5, 0))
+	Kit.stroke(button, 3).ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	Kit.minText(button)
+	button.Parent = foot
+
+	return {
+		frame = frame,
+		header = header,
+		reward = reward,
+		rewardText = rewardText,
+		tile = tile,
+		picture = picture,
+		words = goalWords,
+		foot = foot,
+		bar = bar,
+		barFill = barFill,
+		count = count,
+		button = button,
+		drawn = nil,
+	}
+end
+
+function GoalCard.draw(p: Pieces, view: View)
+	local R = GoalCardRules
+	p.header.Text = view.header
+	p.rewardText.Text = view.reward
+	if p.drawn ~= view.picture then
+		p.drawn = view.picture
+		Icons.draw(view.picture, p.picture)
+	end
+	p.words.Text = view.words
+
+	-- the button: gold Go, green Claim, or none
+	local kind = view.kind
+	local buttonWide = R.button(kind)
+	p.button.Visible = buttonWide > 0
+	if kind == "claim" then
+		p.button.Text = GuideViewRules.CLAIM
+		p.button.BackgroundColor3 = Kit.tick()
+		p.button.TextColor3 = Kit.WHITE
+	elseif kind == "go" then
+		p.button.Text = GuideViewRules.GO
+		p.button.BackgroundColor3 = Kit.GOLD
+		p.button.TextColor3 = Kit.INK
+	end
+	p.button.Size = UDim2.fromOffset(math.max(buttonWide, 1), R.FOOT - 2)
+
+	-- the count: "2 / 5", or a tick and "Done!" for a finished goal with no button to tap (it pays by itself)
+	local done = view.ready and kind == nil
+	local says = if done then `✓ {GoalAutoRules.DONE}` else (view.progress or "")
+	p.count.Text = says
+	p.count.TextColor3 = if view.ready then Kit.tick() else Kit.GOLD_INK
+	local scale = math.max(view.scale, 0.01)
+	local room = p.foot.AbsoluteSize.X / scale - 4 -- 2 px at each end for the outlines
+	-- the drawn width: Roblox's larger text sizes draw the words bigger than a measure says
+	local countWide = if says == "" then 0 else math.ceil(p.count.TextBounds.X / scale) + 2
+	local barWide = R.bar(room, countWide, buttonWide)
+	p.bar.Visible = barWide > 0
+	p.bar.Size = UDim2.fromOffset(barWide, R.BAR)
+	local fill = R.fill(view.progress, view.ready)
+	p.barFill.Size = UDim2.fromScale(fill, 1)
+	p.barFill.BackgroundColor3 = if view.ready then Kit.tick() else Kit.GOLD
+	p.count.Visible = says ~= ""
+	p.count.Size = UDim2.fromOffset(countWide, R.FOOT)
+	p.count.Position = UDim2.new(0, if barWide > 0 then 2 + barWide + R.PIECE_GAP else 2, 0.5, 0)
+end
+
+return GoalCard

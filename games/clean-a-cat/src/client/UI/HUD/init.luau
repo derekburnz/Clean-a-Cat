@@ -101,6 +101,7 @@ local lineDrawn: string? = nil -- the picture the line's icon shows now
 -- put on the label for the picture's room is the one thing that sets the step words apart from every other outlined
 -- word on the HUD, and the letter-hole plugs (UI/TextInkPlugs) are copies of the words drawn inside that label.
 local LINE_ROW_FLAG = "stepLineRow"
+local LIST_STAYS_FLAG = "listStays"
 local LINE_ROW = "StepRow" -- the row the step's label stands in
 local LINE_ROW_ICON = "RowIcon" -- the picture's place in that row
 local AWAY_GAP = 6 -- design px between the away line and the goal card under it (awayLineClear, issue 3071)
@@ -124,12 +125,15 @@ local function sayOf(step: Step): string
 		return kid
 	elseif step.stage == "bath" then
 		return WashDraft.bathSay(LiveFlags.isOn).bath
-	elseif step.stage == "fluffed" and LiveFlags.isOn("bowGuide") then
-		return "Drag the bow to the yellow outline" -- Spa/BowGuide.SAY (issue 1243)
-	elseif step.stage == "fluffed" and LiveFlags.isOn("bowDrag") then
-		return "Drag a bow onto the cat"
 	end
-	return step.say
+	-- (deviceWords, issue 3265) Drag reads Move on a controller; required here, the file is near its 200 locals
+	local DeviceWords = require(script.Parent:WaitForChild("DeviceWords"))
+	if step.stage == "fluffed" and LiveFlags.isOn("bowGuide") then
+		return DeviceWords.say("Drag the bow to the yellow outline") -- Spa/BowGuide.SAY (issue 1243)
+	elseif step.stage == "fluffed" and LiveFlags.isOn("bowDrag") then
+		return DeviceWords.say("Drag a bow onto the cat")
+	end
+	return DeviceWords.say(step.say)
 end
 -- A step's picture now: the Bubble Bath shows the soap bar while Foam up is its own step (switch foamSplit, issue
 -- 2074; WashDraft.bathIcon).
@@ -571,7 +575,11 @@ local function redraw()
 	-- card stands down for that one step, and the pips take its place on the top line, so nothing hides the outline
 	-- the player must drag to.
 	local bowStep = stage == BOW_STAGE and LiveFlags.isOn(BOW_CLEAR_FLAG)
-	if washing and not bowStep then
+	-- (listStays, issue 3297; Derek 2026-12-16: "for certain steps like the bow the side menu disappears during it
+	-- fix that") the list stays up through the bow step in its small form, pictures alone, clear of the cat
+	local stays = bowStep and LiveFlags.isOn(LIST_STAYS_FLAG)
+	StepList.setSmall(stays)
+	if washing and (stays or not bowStep) then
 		for _, index in shown do
 			table.insert(
 				listSteps,
@@ -586,8 +594,10 @@ local function redraw()
 	local checklist = StepList.isOn()
 	local noTray = LiveFlags.isOn(HUD.AUTO_TOOL_FLAG)
 	p.pipRow.Parent = if quiet or (checklist and not (noTray and not listNow)) then nil else p.steps
-	if quiet and listNow then
-		p.steps.Visible = false -- (noStepCount) the checklist says the step
+	if quiet and listNow and not StepList.isCompact() then
+		-- (noStepCount) the checklist says the step; (phoneList) its phone form shows pictures alone, so the line
+		-- keeps the word
+		p.steps.Visible = false
 	end
 	if listNow ~= listWas or washing ~= washWas then
 		listWas, washWas = listNow, washing
@@ -904,6 +914,7 @@ function HUD.build(rootFrame: Frame)
 	steps:GetPropertyChangedSignal("AbsolutePosition"):Connect(placeMeter)
 	StepList.build(rootFrame)
 	StepList.onFlagsChanged(redraw)
+	require(script.Parent:WaitForChild("DeviceWords")).onChanged(redraw) -- (deviceWords) the step line names the device
 	QuestTracker.build(rootFrame) -- the quest tracker under the coins (switch questTracker, issue 1250)
 
 	pieces = {
@@ -1078,7 +1089,14 @@ end
 function HUD.setMeter(fraction: number?, step: string?)
 	local reword = StepWords.changed(meterStep, step)
 	meterFraction, meterStep = fraction, step
-	if reword and (LiveFlags.isOn(StepWords.FLAG) or LiveFlags.isOn(KidWordsRules.FLAG)) then
+	if
+		reword
+		and (
+			LiveFlags.isOn(StepWords.FLAG)
+			or LiveFlags.isOn(KidWordsRules.FLAG)
+			or LiveFlags.isOn("dryHold") -- (issue 3327) the dry's words come and go with its bar
+		)
+	then
 		redraw() -- (stepWords) the line's words follow the bar's step; it also sets the bar
 	elseif on() then
 		WashMeter.set(fraction, step)
