@@ -707,7 +707,7 @@ end
 local function wrapSpots(puffs: { FoamWrap.Puff }, carrierParts: { BasePart }): { Spot }
 	local spots: { Spot } = {}
 	for _, puff in puffs do
-		local part = carrierParts[puff.on]
+		local part: BasePart? = carrierParts[puff.on]
 		if part == nil then
 			continue
 		end

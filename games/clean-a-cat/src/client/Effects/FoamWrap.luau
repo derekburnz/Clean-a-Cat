@@ -180,7 +180,7 @@ function FoamWrap.plan(input: Input, rand: () -> number, pause: (() -> ())?): { 
 	end
 	local high = input.tier ~= "low"
 	local pitch = (if high then FoamWrap.PITCH.high else FoamWrap.PITCH.low) * w
-	local sizes = if high then FoamWrap.SIZES.high else FoamWrap.SIZES.low
+	local sizes: { { number } } = if high then FoamWrap.SIZES.high else FoamWrap.SIZES.low
 
 	local carrierReach: { Reach } = {}
 	local low = math.huge
