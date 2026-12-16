@@ -1,0 +1,1 @@
+- Equip Best in one call (`equipBestBatch`, issue 3384): `server/Services/PetService.luau` (`onEquipBest`), `client/Controllers/PetsWindowController.luau`, remote `RequestEquipBest` in `shared/Remotes.luau`.

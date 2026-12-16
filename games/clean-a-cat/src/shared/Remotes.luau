@@ -70,6 +70,8 @@ Remotes.ClientToServer = {
 	-- (PatternLookService, issue 2997)
 	"RequestOpenCrate", -- (kind: one of CrateRules.KINDS)  1 a second; the save holds one: the pet is rolled and kept
 	"RequestPlacePet", -- (petId: int, slot: string?)  2 a second; one of CrateRules.slots, or nil for the pen
+	"RequestEquipBest", -- (moves: array of up to 8 { id: int, slot: string })  1 a second (burst 2); switches equipBest and
+	-- equipBestBatch on: each move is checked as RequestPlacePet is, all applied in order, one list sent back (issue 3384)
 	"RequestFusePets", -- (a: int, b: int, c: int)  1 a second; three different pets, same kind and star, below star 3
 	-- Builds (BuildService, behind builds).
 	"RequestBuild", -- (id: one of BuildRules.IDS)  1 a second; switch on, save loaded, near the board (or anywhere with
