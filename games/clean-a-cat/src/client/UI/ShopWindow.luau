@@ -1312,6 +1312,7 @@ local function drawLook(p: Parts, short: boolean, inner: number)
 		everyPass = storeExtras.everyPass,
 		fillOwned = LiveFlags.isOn(StoreTabRules.FULL_FLAG),
 		packs = storeExtras.packs,
+		tidyGrid = LiveFlags.isOn(StoreTabRules.GRID_FLAG),
 	}
 	local entries = if storeTab == StoreTabRules.FIRST
 		then StoreTabRules.featuredLook(input)
@@ -1412,6 +1413,7 @@ local function drawStore(p: Parts, short: boolean, inner: number)
 		everyPass = storeExtras.everyPass,
 		fillOwned = LiveFlags.isOn(StoreTabRules.FULL_FLAG),
 		packs = storeExtras.packs,
+		tidyGrid = LiveFlags.isOn(StoreTabRules.GRID_FLAG),
 	}
 	if storeTab == "Codes" then
 		drawCodes(scroll, st, cardsW)
@@ -1420,13 +1422,23 @@ local function drawStore(p: Parts, short: boolean, inner: number)
 	local entries = StoreTabRules.entries(storeTab, input)
 	local perRow = StoreTabRules.perRow(short)
 	local cellW = math.floor((cardsW - 14 - (perRow - 1) * st.gap) / perRow)
-	for rowIndex, row in StoreTabRules.rows(entries, perRow) do
+	local tidy = LiveFlags.isOn(StoreTabRules.GRID_FLAG)
+	local splitRows: { { StoreTabRules.Entry } } = StoreTabRules.rows(entries, perRow)
+	if tidy then
+		splitRows = StoreTabRules.tidyRows(entries, perRow)
+	end
+	for rowIndex, row in splitRows do
+		local rowW = cellW
+		if tidy and #row > 0 then
+			-- (passGrid) the cards of a short row grow to fill it
+			rowW = math.floor((cardsW - 14 - (#row - 1) * st.gap) / #row)
+		end
 		local line = frame(`Row{rowIndex}`, scroll)
 		line.LayoutOrder = rowIndex
 		line.Size = UDim2.new(1, 0, 0, st.cardH)
 		list(line, true, st.gap)
 		for index, entry in row do
-			storeCard(entry, line, st, if entry.wide then cardsW - 14 else cellW, index, short)
+			storeCard(entry, line, st, if entry.wide then cardsW - 14 else rowW, index, short)
 		end
 	end
 	if #entries == 0 then
