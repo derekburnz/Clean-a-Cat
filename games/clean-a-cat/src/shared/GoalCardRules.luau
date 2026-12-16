@@ -1,0 +1,73 @@
+--!strict
+-- GoalCardRules (switch goalCardFill, issue 3335; Derek 2026-12-16: "make the goal card better its a little ugly right
+-- now and certain goals don't take up enough of the box and hard to tell what to do also make sure whatever you do
+-- for this it works across all devices well"). The Next goal card (UI/HUD/QuestTracker, drawn by UI/HUD/GoalCard)
+-- gets a big picture of the goal in a tile, the goal's words large beside it, and a foot that is always full: a
+-- progress bar on every goal (empty for a goal done in one go, so the card never has a bare corner), the count, and a
+-- small Go at its end. A finished goal's bar is full and green. Mockup: assets/clean-a-cat/ui/screens/goal-card.html.
+--
+-- The whole card is the tap (goalTapAll), so the small Go needs no 44 px of its own: the look stands on that switch.
+-- Pure, so tests/specs/GoalCardRules.spec.luau covers it.
+local GoalCardRules = {}
+
+GoalCardRules.FLAG = "goalCardFill"
+GoalCardRules.NEEDS = "goalTapAll" -- QuestTracker.TAP_ALL_FLAG
+
+-- Design px (the card is QuestTracker's 256 wide with 10 at each side).
+GoalCardRules.TILE = 52 -- the picture's tile
+GoalCardRules.PICTURE = 46 -- the picture inside it
+GoalCardRules.GAP = 8 -- tile to words
+GoalCardRules.WORDS = 22 -- the goal's words
+GoalCardRules.FOOT = 28 -- the bar, count and button line
+GoalCardRules.BAR = 14 -- the bar's height
+GoalCardRules.BAR_LEAST = 24 -- a bar narrower than this is left out (a long count keeps its room)
+GoalCardRules.GO = 64 -- the Go pill's width
+GoalCardRules.CLAIM = 88 -- the Claim pill's width
+GoalCardRules.PIECE_GAP = 6 -- between the foot's pieces
+
+function GoalCardRules.on(isOn: (flag: string) -> boolean): boolean
+	return isOn(GoalCardRules.FLAG) and isOn(GoalCardRules.NEEDS)
+end
+
+-- How full the bar is, 0 to 1: a goal's `progress` words ("2 / 5", nil for a goal done in one go) and whether it is
+-- done and waiting (`ready`).
+function GoalCardRules.fill(progress: string?, ready: boolean?): number
+	if ready == true then
+		return 1
+	end
+	if progress == nil then
+		return 0
+	end
+	local done, goal = string.match(progress, "^(%d+) / (%d+)$")
+	local d, g = tonumber(done), tonumber(goal)
+	if d == nil or g == nil or g <= 0 then
+		return 0
+	end
+	return math.clamp(d / g, 0, 1)
+end
+
+-- The foot's button: "go", "claim", or nil for none (a goal the server pays by itself, or no Go switch).
+-- Its width in design px, 0 for none.
+function GoalCardRules.button(kind: string?): number
+	if kind == "claim" then
+		return GoalCardRules.CLAIM
+	elseif kind == "go" then
+		return GoalCardRules.GO
+	end
+	return 0
+end
+
+-- The bar's width in design px in a foot `room` wide beside a count `count` wide (0 for none) and a button `button`
+-- wide (0 for none); 0 when what is left is under BAR_LEAST.
+function GoalCardRules.bar(room: number, count: number, button: number): number
+	local left = room
+	if count > 0 then
+		left -= count + GoalCardRules.PIECE_GAP
+	end
+	if button > 0 then
+		left -= button + GoalCardRules.PIECE_GAP
+	end
+	return if left >= GoalCardRules.BAR_LEAST then math.floor(left) else 0
+end
+
+return table.freeze(GoalCardRules)

@@ -45,6 +45,7 @@ local RecapCalmRules = require(Shared:WaitForChild("RecapCalmRules"))
 local RecapMiddleRules = require(Shared:WaitForChild("RecapMiddleRules"))
 local RecapPickRules = require(Shared:WaitForChild("RecapPickRules"))
 local RecapPickWideRules = require(Shared:WaitForChild("RecapPickWideRules"))
+local RecapClaimRules = require(Shared:WaitForChild("RecapClaimRules"))
 local RecapRules = require(Shared:WaitForChild("RecapRules"))
 local RecapTidyRules = require(Shared:WaitForChild("RecapTidyRules"))
 
@@ -1352,6 +1353,8 @@ local function redraw()
 		end
 		drawStars(p.stripStars, recap.stars, STRIP.star, STRIP.starText, false, recap)
 		p.stripGot.Text = total
+		-- (recapClaim, issue 3333) the strip is always a customer's
+		p.stripNext.Text = RecapClaimRules.says(NEXT_CAT, LiveFlags.isOn(RecapClaimRules.FLAG))
 		stripBase = scale
 		fitStrip(p)
 		syncPick(p) -- (recapPick) no pill beside the strip
@@ -1455,7 +1458,9 @@ local function redraw()
 	-- out of the column on a customer's card, so its list gap never pushes the card taller
 	p.welcome.Parent = if recap.mascot then p.right else nil
 	p.welcome.TextSize = s.starText
-	p.next.Text = if recap.mascot then OPEN_SPA else NEXT_CAT
+	-- (switch recapClaim, issue 3333) a customer's card says "Claim!": the button only closes the card
+	local claims = LiveFlags.isOn(RecapClaimRules.FLAG)
+	p.next.Text = if recap.mascot then OPEN_SPA else RecapClaimRules.says(NEXT_CAT, claims)
 	p.badge.Size = UDim2.fromOffset(s.badge, s.badge)
 	local bodyPad = p.bodyPad
 	bodyPad.PaddingLeft, bodyPad.PaddingRight = UDim.new(0, s.pad), UDim.new(0, s.pad)
@@ -2030,14 +2035,20 @@ function Recap.build(root: Frame)
 	end)
 
 	-- (washUiFixes, issue 3166) each button says how it closed: the X only closes, Next cat also fetches
+	-- (recapClaim, issue 3333) Claim! closes as "claim", which fetches nothing; Suds's naming card keeps "next"
+	local function nextHow(): string
+		local recap = shown
+		local claims = LiveFlags.isOn(RecapClaimRules.FLAG) and not (recap and recap.mascot)
+		return RecapClaimRules.how("next", claims)
+	end
 	nextButton.Activated:Connect(function()
-		Recap.close("next")
+		Recap.close(nextHow())
 	end)
 	close.Activated:Connect(function()
 		Recap.close("close")
 	end)
 	stripNext.Activated:Connect(function()
-		Recap.close("next")
+		Recap.close(nextHow())
 	end)
 	-- Switched off while open: close it, so the next cat still comes.
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. Recap.FLAG)
@@ -2056,6 +2067,9 @@ function Recap.build(root: Frame)
 	end
 	ReplicatedStorage
 		:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. RecapPickWideRules.FLAG)
+		:Connect(redraw)
+	ReplicatedStorage
+		:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. RecapClaimRules.FLAG)
 		:Connect(redraw)
 	local camera = Workspace.CurrentCamera
 	if camera then
