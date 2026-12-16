@@ -291,6 +291,8 @@ end
 -- this ad hides.
 local tileListeners: { () -> () } = {}
 local tileWas = false
+local coinTileWas = "" -- coinOfferTile: the offer the quick menu showed at the last redraw, as key and price
+local COIN_BUTTON_FLAG = "coinBoostButton" -- CoinBoostViewRules.FLAG: the quick menu button the offer stands in
 local function tileMode(): boolean
 	local _, short = Kit.screenScale()
 	return StarterViewRules.tiled(
@@ -301,12 +303,44 @@ local function tileMode(): boolean
 	)
 end
 
+-- coinOfferTile (issue 3241): on a short screen with the quick menu and its coin boost button, the coin offer is that
+-- button (HUD/CoinTile gives it the offer's picture and price) and this card hides.
+local function coinTileMode(): boolean
+	if not coin.on or not LiveFlags.isOn(CoinOfferRules.TILE_FLAG) then
+		return false
+	end
+	local _, short = Kit.screenScale()
+	return CoinOfferRules.tiled(
+		true,
+		short,
+		LiveFlags.isOn("hudQuick"),
+		LiveFlags.isOn(COIN_BUTTON_FLAG) and LiveFlags.isOn(Passes.FLAG)
+	)
+end
+
 -- starterTile: true while the offer stands in the quick menu: the mode is on and the pack is offered to this player.
 function StarterAd.tiled(): boolean
 	return tileMode() and allOn()
 end
 
+-- coinOfferTile: the coin offer the quick menu's coin boost button shows now in place of this card, or nil.
+function StarterAd.coinTiled(): CoinOfferRules.Offer?
+	if coinTileMode() and allOn() then
+		return coin.offer
+	end
+	return nil
+end
+
+-- coinOfferTile: what a tap on that button does: the offer's "i" handler, which opens the Shop on the pass.
+function StarterAd.coinInfo(key: string)
+	local info = coin.info
+	if info then
+		info(key)
+	end
+end
+
 -- starterTile: fn runs when StarterAd.tiled() may have changed (a pass bought, the clock ended, the coin offer).
+-- coinOfferTile: and when StarterAd.coinTiled() may have.
 function StarterAd.onTile(fn: () -> ())
 	table.insert(tileListeners, fn)
 end
@@ -315,6 +349,7 @@ end
 local function showing(): boolean
 	return allOn()
 		and not tileMode()
+		and not coinTileMode()
 		and not aside
 		and not (hush and StarterAd.floating())
 		and not tooSmall
@@ -559,8 +594,11 @@ local function redraw()
 	end
 	unghost() -- starterStay: the true see-through amounts first; the end of this redraw draws the ghost again
 	local tileNow = StarterAd.tiled()
-	if tileNow ~= tileWas then
+	local coinTile = StarterAd.coinTiled()
+	local coinTileNow = if coinTile then `{coinTile.key}:{coinTile.price}:{coinTile.icon}` else ""
+	if tileNow ~= tileWas or coinTileNow ~= coinTileWas then
 		tileWas = tileNow
+		coinTileWas = coinTileNow
 		for _, fn in tileListeners do
 			task.spawn(fn)
 		end
@@ -836,6 +874,7 @@ local function checkClear()
 		and camera
 		and allOn()
 		and not tileMode()
+		and not coinTileMode()
 		and not aside
 		and not tooSmall
 		and not (hush and StarterAd.floating())
@@ -1314,6 +1353,8 @@ function StarterAd.build(root: Instance, open: () -> ())
 			COMPACT_FLAG, -- hudCompact: a flip refits the card at once
 			StarterViewRules.TILE_FLAG, -- starterTile: a flip hides the ad or brings it back at once
 			"hudQuick", -- starterTile needs the quick menu
+			CoinOfferRules.TILE_FLAG, -- coinOfferTile: a flip hides the offer's card or brings it back at once
+			COIN_BUTTON_FLAG, -- coinOfferTile needs the quick menu's coin boost button
 		}
 	do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. name)

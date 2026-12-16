@@ -1,0 +1,1 @@
+- Recap leftovers (switch `recapTidy`, issue 3242): rules `src/shared/RecapTidyRules.luau` (spec `tests/specs/RecapTidyRules.spec.luau`); row words fit and the line's split `src/client/UI/Recap.luau` (`drawRows`), row squeeze, big screen growth and tall card scale (`redraw`), tall card centring (`steady`); gate scenes `tools/cloudcheck/uigate-scenes/RecapTidy.luau`.

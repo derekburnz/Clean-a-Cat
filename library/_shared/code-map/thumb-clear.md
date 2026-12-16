@@ -1,0 +1,1 @@
+- Left quick menu kept above the thumbstick (thumbClear, issue 3240): `shared/QuickFitViewRules.luau` (the zone, `linesFit`, `across`, `tooWide`, `indent`), `client/UI/HUD/SideButtons.luau` (`redrawQuick`: `seat`, `spread`, `thumbRoom`), spec `tests/specs/QuickFitViewRules.spec.luau`, gate scene `tools/cloudcheck/uigate-scenes/ThumbClear.luau`.

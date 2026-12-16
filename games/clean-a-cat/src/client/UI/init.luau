@@ -1825,15 +1825,13 @@ end
 -- (coinBoostButton, issue 2358) The coin boost button in the quick menu: `boost` is CoinBoostViewRules.boost's pass
 -- (nil hides it).
 function UI.setCoinBoost(boost: any)
-	if boost then
-		SideButtons.setLook("CoinBoost", boost.icon, boost.caption, boost.says)
-	end
-	SideButtons.setOffered("CoinBoost", boost ~= nil)
+	-- (coinOfferTile, issue 3241) on a short screen the same button shows the launch coin offer (HUD/CoinTile)
+	require(script:WaitForChild("HUD"):WaitForChild("CoinTile")).setBoost(boost)
 end
 
 -- (coinBoostButton) fn() when the coin boost button is tapped; the UI fires no remote.
 function UI.onCoinBoost(fn: () -> ())
-	SideButtons.onTap("CoinBoost", fn)
+	require(script:WaitForChild("HUD"):WaitForChild("CoinTile")).onTap(fn)
 end
 
 -- The gift stand's card (GiftCardController): GiftController.state().
