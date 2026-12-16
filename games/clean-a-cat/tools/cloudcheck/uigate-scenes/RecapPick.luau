@@ -13,6 +13,10 @@ local function shownIn(piece, gui)
 		if up:IsA("GuiObject") and not up.Visible then
 			return false
 		end
+		-- a ScreenGui that is off draws nothing (the leave lines keep their words while off)
+		if up:IsA("ScreenGui") and not up.Enabled then
+			return false
+		end
 		up = up.Parent
 	end
 	return true
@@ -37,6 +41,8 @@ local function switches(pick)
 	end
 	h.flag("recapPick", pick)
 	h.hud(true)
+	-- in a full run the HudToolRow scenes leave their tool row up; no wash runs under a recap card
+	h.UI.setToolRow(nil)
 	h.UI.setCoins(999999)
 end
 
