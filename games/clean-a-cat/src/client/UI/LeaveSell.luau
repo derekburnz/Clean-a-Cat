@@ -106,15 +106,21 @@ local function fit(
 	label.Size = UDim2.fromOffset(math.max(math.floor(w), 1), math.max(math.floor(h), 1))
 	local shownText = text
 	-- the outline takes room too: keep it inside the box
-	local size = LeaveSellRules.fitSize(wide(text), MEASURE_AT, w - 8, math.min(most, h * 0.82), MIN_TEXT)
+	local size =
+		LeaveSellRules.fitSize(wide(text), MEASURE_AT, w - 8, math.min(most, h * 0.82), MIN_TEXT)
 	if two then
 		local list = string.split(text, " ")
 		for cut = 1, #list - 1 do
 			local a = table.concat(list, " ", 1, cut)
 			local b = table.concat(list, " ", cut + 1)
 			local longest = math.max(wide(a), wide(b))
-			local twoSize =
-				LeaveSellRules.fitSize(longest, MEASURE_AT, w - 8, math.min(most, h * 0.44), MIN_TEXT)
+			local twoSize = LeaveSellRules.fitSize(
+				longest,
+				MEASURE_AT,
+				w - 8,
+				math.min(most, h * 0.44),
+				MIN_TEXT
+			)
 			if twoSize > size then
 				size = twoSize
 				shownText = `{a}\n{b}`

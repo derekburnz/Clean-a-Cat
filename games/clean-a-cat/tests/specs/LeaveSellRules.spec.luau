@@ -37,24 +37,27 @@ return function()
 			end)).to.equal(nil)
 		end)
 
-		it("names tomorrow's day and gift from the list the Daily card and the server use", function()
-			for _, lists in { { false, false }, { true, false }, { true, true } } do
-				local plus, best = lists[1], lists[2]
-				local list = CheckinRules.rewards(plus, best)
-				for days = 1, CheckinRules.DAYS do
-					local hook = LeaveSellRules.reward(
-						input({ checkin = true, days = days, plus = plus, best = best })
-					) :: LeaveSellRules.Hook
-					local day = days % CheckinRules.DAYS + 1
-					expect(hook.key).to.equal("reward")
-					expect(hook.heading).to.equal(`DAY {day} REWARD`)
-					expect(hook.icon).to.equal(CheckinViewRules.icon(list[day]))
-					expect(hook.small).to.equal("Tomorrow")
-					expect(#hook.big > 0).to.equal(true)
-					expect(hook.line).to.equal(`Tomorrow: {hook.big}`)
+		it(
+			"names tomorrow's day and gift from the list the Daily card and the server use",
+			function()
+				for _, lists in { { false, false }, { true, false }, { true, true } } do
+					local plus, best = lists[1], lists[2]
+					local list = CheckinRules.rewards(plus, best)
+					for days = 1, CheckinRules.DAYS do
+						local hook = LeaveSellRules.reward(
+							input({ checkin = true, days = days, plus = plus, best = best })
+						) :: LeaveSellRules.Hook
+						local day = days % CheckinRules.DAYS + 1
+						expect(hook.key).to.equal("reward")
+						expect(hook.heading).to.equal(`DAY {day} REWARD`)
+						expect(hook.icon).to.equal(CheckinViewRules.icon(list[day]))
+						expect(hook.small).to.equal("Tomorrow")
+						expect(#hook.big > 0).to.equal(true)
+						expect(hook.line).to.equal(`Tomorrow: {hook.big}`)
+					end
 				end
 			end
-		end)
+		)
 
 		it("says a waiting gift is ready now, never tomorrow", function()
 			local hook = LeaveSellRules.reward(input({ checkin = true, ready = 2, days = 1 }))
@@ -68,7 +71,8 @@ return function()
 		end)
 
 		it("says a coin day as its coins, grown by the week count", function()
-			local hook = LeaveSellRules.reward(input({ checkin = true, days = 7, plus = true, week = 2 }))
+			local hook =
+				LeaveSellRules.reward(input({ checkin = true, days = 7, plus = true, week = 2 }))
 			assert(hook)
 			expect(hook.heading).to.equal("DAY 1 REWARD")
 			expect(hook.big).to.equal("300 coins")
@@ -79,11 +83,14 @@ return function()
 
 		it("shows the helpers' coins an hour exactly as the server pays an hour away", function()
 			local levels = { 3, 2 }
-			local hook = LeaveSellRules.earn(input({ helperLevels = levels, windowCats = 4 }), helpersOn)
+			local hook =
+				LeaveSellRules.earn(input({ helperLevels = levels, windowCats = 4 }), helpersOn)
 			assert(hook)
 			local hour = HelperAwayRules.coins(levels, 3600)
 			expect(hour > 0).to.equal(true)
-			expect(LeaveSellRules.helperRate(input({ helperLevels = levels }), helpersOn)).to.equal(hour)
+			expect(LeaveSellRules.helperRate(input({ helperLevels = levels }), helpersOn)).to.equal(
+				hour
+			)
 			expect(hook.heading).to.equal("EARNS OFFLINE")
 			expect(hook.big).to.equal(`+{Wallet.format(hour)}`)
 			expect(hook.small).to.equal("an hour")
@@ -123,36 +130,46 @@ return function()
 			expect(cards.left.y + cards.left.h <= 1080).to.equal(true)
 		end)
 
-		it("gives a phone the banner in the top bar strip, clear of Roblox's buttons and a notch", function()
-			for _, size in { { 844, 390 }, { 705, 338 }, { 667, 375 } } do
-				local layout = LeaveSellRules.layout(size[1], size[2], 58)
-				local banner = layout.banner
-				assert(banner)
-				expect(banner.x >= LeaveSellRules.EDGE_PX + LeaveSellRules.BUTTONS_PX).to.equal(true)
-				expect(banner.x + banner.w <= size[1] - LeaveSellRules.EDGE_PX).to.equal(true)
-				expect(banner.y >= 0).to.equal(true)
-				expect(banner.y + banner.h <= 58).to.equal(true)
-				-- the cards wait behind the menu, inside the screen
-				local cards = layout.cards
-				assert(cards)
-				expect(cards.left.x >= LeaveSellRules.EDGE_PX).to.equal(true)
-				expect(cards.right.x + cards.right.w <= size[1] - LeaveSellRules.EDGE_PX).to.equal(true)
-				expect(cards.left.x + cards.left.w < cards.right.x).to.equal(true)
+		it(
+			"gives a phone the banner in the top bar strip, clear of Roblox's buttons and a notch",
+			function()
+				for _, size in { { 844, 390 }, { 705, 338 }, { 667, 375 } } do
+					local layout = LeaveSellRules.layout(size[1], size[2], 58)
+					local banner = layout.banner
+					assert(banner)
+					expect(banner.x >= LeaveSellRules.EDGE_PX + LeaveSellRules.BUTTONS_PX).to.equal(
+						true
+					)
+					expect(banner.x + banner.w <= size[1] - LeaveSellRules.EDGE_PX).to.equal(true)
+					expect(banner.y >= 0).to.equal(true)
+					expect(banner.y + banner.h <= 58).to.equal(true)
+					-- the cards wait behind the menu, inside the screen
+					local cards = layout.cards
+					assert(cards)
+					expect(cards.left.x >= LeaveSellRules.EDGE_PX).to.equal(true)
+					expect(cards.right.x + cards.right.w <= size[1] - LeaveSellRules.EDGE_PX).to.equal(
+						true
+					)
+					expect(cards.left.x + cards.left.w < cards.right.x).to.equal(true)
+				end
 			end
-		end)
+		)
 
-		it("gives a narrow strip a narrow card with the banner, and too narrow a strip the banner alone", function()
-			local tablet = LeaveSellRules.layout(1180, 820, 58)
-			assert(tablet.cards)
-			assert(tablet.banner)
-			expect(tablet.cards.left.w >= LeaveSellRules.MIN_SIDE_PX).to.equal(true)
-			local small = LeaveSellRules.layout(1024, 600, 58)
-			expect(small.cards).to.equal(nil)
-			assert(small.banner)
-			local none = LeaveSellRules.layout(0 / 0, 600, 58)
-			expect(none.cards).to.equal(nil)
-			expect(none.banner).to.equal(nil)
-		end)
+		it(
+			"gives a narrow strip a narrow card with the banner, and too narrow a strip the banner alone",
+			function()
+				local tablet = LeaveSellRules.layout(1180, 820, 58)
+				assert(tablet.cards)
+				assert(tablet.banner)
+				expect(tablet.cards.left.w >= LeaveSellRules.MIN_SIDE_PX).to.equal(true)
+				local small = LeaveSellRules.layout(1024, 600, 58)
+				expect(small.cards).to.equal(nil)
+				assert(small.banner)
+				local none = LeaveSellRules.layout(0 / 0, 600, 58)
+				expect(none.cards).to.equal(nil)
+				expect(none.banner).to.equal(nil)
+			end
+		)
 
 		it("fits words to their box, never under the floor", function()
 			expect(LeaveSellRules.fitSize(500, 100, 250, 76, 14, 1)).to.equal(50)

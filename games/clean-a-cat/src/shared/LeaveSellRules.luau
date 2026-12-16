@@ -95,7 +95,9 @@ function LeaveSellRules.reward(input: Input): Hook?
 	if reward == nil then
 		return nil
 	end
-	local week = if type(input.week) == "number" and input.week == input.week and input.week >= 1
+	local week = if type(input.week) == "number"
+			and input.week == input.week
+			and input.week >= 1
 		then input.week
 		else 1
 	local what = giftWords(reward, plus, week)
@@ -118,7 +120,8 @@ function LeaveSellRules.helperRate(input: Input, isOn: ((flag: string) -> boolea
 		return 0
 	end
 	local rate = 0
-	for _, level in input.helperLevels or {} do
+	local levels: { number } = input.helperLevels or {}
+	for _, level in levels do
 		rate += HelperAwayRules.perHour(level)
 	end
 	return whole(rate)
@@ -209,8 +212,10 @@ function LeaveSellRules.layout(width: number, height: number, top: number): Layo
 		local left = LeaveSellRules.EDGE_PX + LeaveSellRules.BUTTONS_PX
 		local span = width - left - LeaveSellRules.EDGE_PX
 		local w = math.floor(math.min(span, LeaveSellRules.BANNER_MAX_PX))
-		local bh =
-			math.max(math.floor(top - 2 * LeaveSellRules.BANNER_PAD_PX), LeaveSellRules.BANNER_MIN_H_PX)
+		local bh = math.max(
+			math.floor(top - 2 * LeaveSellRules.BANNER_PAD_PX),
+			LeaveSellRules.BANNER_MIN_H_PX
+		)
 		if w > 0 then
 			banner = {
 				x = left + math.floor((span - w) / 2),
