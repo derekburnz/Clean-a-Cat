@@ -1,0 +1,1 @@
+- `inviteTop` (issue 3290): Invite friends as a two person outline circle in the top bar round row; the friends circle beside the coins goes. Needs inviteChip, friendBonus, hudQuick and topIconRow. Client only. May go live once Derek has seen it on dev on a phone.
