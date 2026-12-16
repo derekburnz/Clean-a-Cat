@@ -535,6 +535,12 @@ end
 
 local function sayCarry(player: Player, kind: string?)
 	local where = carrying[player]
+	-- (switch walkSteady, issue 3213) a cat at the door or in the arms: its kind is said first, so no device ever
+	-- sees "arms" with the kind of the cat that stood at the front (a pick from the counter swaps the kind). The
+	-- client lifted that cat, then started the carry over for the right one and dropped a Next cat tap's walk.
+	if where ~= nil and LiveFlags.isOn("walkSteady") then
+		player:SetAttribute(CarryRules.KIND_ATTRIBUTE, kind)
+	end
 	player:SetAttribute(CarryRules.ATTRIBUTE, where)
 	player:SetAttribute(CarryRules.KIND_ATTRIBUTE, if where then kind else nil)
 	showHeld(player)
