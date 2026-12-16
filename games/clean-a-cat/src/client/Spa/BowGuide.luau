@@ -29,10 +29,10 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local BowRules = require(Shared:WaitForChild("BowRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 
-local BowFit = require(script.Parent:WaitForChild("BowFit"))
 local BowDrag = require(script.Parent:WaitForChild("BowDrag"))
-local BowShowRules = require(Shared:WaitForChild("BowShowRules"))
+local BowFit = require(script.Parent:WaitForChild("BowFit"))
 local BowPop = require(script.Parent.Parent:WaitForChild("Effects"):WaitForChild("BowPop"))
+local BowShowRules = require(Shared:WaitForChild("BowShowRules"))
 local Effects = require(script.Parent.Parent:WaitForChild("Effects"))
 
 local BowGuide = {}
@@ -179,7 +179,8 @@ function BowGuide.show(cat: Model, bowId: string, scale: number)
 		ring, line = gui, circle
 	end
 	local ghostSee = GHOST_SEEN
-	local still = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("Comfort")).reducedMotion()
+	local still =
+		require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("Comfort")).reducedMotion()
 	local started = os.clock()
 	pulse = RunService.RenderStepped:Connect(function()
 		local g = glow

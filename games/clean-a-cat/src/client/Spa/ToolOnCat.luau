@@ -28,16 +28,16 @@ local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
+local ClipStayRules =
+	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ClipStayRules"))
 local FaintCursor = require(script.Parent:WaitForChild("FaintCursor"))
 local LiveFlags = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LiveFlags"))
+local PerfumeNearRules =
+	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("PerfumeNearRules"))
 local WashScreenRules =
 	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("WashScreenRules"))
 local WashToolRules =
 	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("WashToolRules"))
-local ClipStayRules =
-	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ClipStayRules"))
-local PerfumeNearRules =
-	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("PerfumeNearRules"))
 
 local ToolOnCat = {}
 
@@ -541,17 +541,20 @@ function ToolOnCat.snip(closed: number?)
 	for _, jaw in jaws do
 		jaw.model:PivotTo(base * jaw.rest * CFrame.Angles(0, math.rad(JAW_DEGREES * jaw.sign), 0))
 	end
-	task.delay(closed or JAW_OPEN, function() -- (clipStay) closed a little longer, so the snip is seen
-		if my ~= snipTurn then
-			return
-		end
-		local now = root:GetPivot()
-		for _, jaw in jaws do
-			if jaw.model.Parent then
-				jaw.model:PivotTo(now * jaw.rest)
+	task.delay(
+		closed or JAW_OPEN,
+		function() -- (clipStay) closed a little longer, so the snip is seen
+			if my ~= snipTurn then
+				return
+			end
+			local now = root:GetPivot()
+			for _, jaw in jaws do
+				if jaw.model.Parent then
+					jaw.model:PivotTo(now * jaw.rest)
+				end
 			end
 		end
-	end)
+	)
 end
 
 function ToolOnCat.nozzle(): CFrame?

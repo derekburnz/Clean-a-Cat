@@ -130,13 +130,18 @@ return function()
 					expect(nextLook.heat <= ClawGlow.PICK_HEAT + 1e-9).to.equal(true)
 				end
 			end)
-			it("the pale claw and the yellow claw are told apart, and both show on dark and light fur", function()
-				local yellowAtPeak = ClawGlow.CORE:Lerp(ClawGlow.HOT, ClawGlow.PICK_HEAT)
-				expect(ClawGlow.contrast(ClawGlow.PALE, ClawGlow.RIM) >= 7).to.equal(true)
-				expect(ClawGlow.contrast(ClawGlow.PALE, Color3.fromHex("2F2D3B")) >= 7).to.equal(true)
-				-- the yellow is a hue, the ivory is not: its blue stays well under the ivory's
-				expect(yellowAtPeak.B < ClawGlow.PALE.B - 0.25).to.equal(true)
-			end)
+			it(
+				"the pale claw and the yellow claw are told apart, and both show on dark and light fur",
+				function()
+					local yellowAtPeak = ClawGlow.CORE:Lerp(ClawGlow.HOT, ClawGlow.PICK_HEAT)
+					expect(ClawGlow.contrast(ClawGlow.PALE, ClawGlow.RIM) >= 7).to.equal(true)
+					expect(ClawGlow.contrast(ClawGlow.PALE, Color3.fromHex("2F2D3B")) >= 7).to.equal(
+						true
+					)
+					-- the yellow is a hue, the ivory is not: its blue stays well under the ivory's
+					expect(yellowAtPeak.B < ClawGlow.PALE.B - 0.25).to.equal(true)
+				end
+			)
 			it("without the switch the look is as before", function()
 				local before = ClawGlow.look(false, 0, false)
 				expect(before.pale).to.equal(nil)

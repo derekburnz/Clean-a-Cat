@@ -4,13 +4,18 @@ return function()
 	local ClipStayRules = require(Shared:WaitForChild("ClipStayRules")) :: any
 	local LiveFlags = require(Shared:WaitForChild("LiveFlags")) :: any
 
+	-- a × b spelled out: the runner's Vector3 has no Cross
+	local function cross(a: Vector3, b: Vector3): Vector3
+		return Vector3.new(a.Y * b.Z - a.Z * b.Y, a.Z * b.X - a.X * b.Z, a.X * b.Y - a.Y * b.X)
+	end
+
 	local function rightHanded(pose: any)
 		expect(pose.x.Magnitude).to.be.near(1, 1e-6)
 		expect(pose.y.Magnitude).to.be.near(1, 1e-6)
 		expect(pose.z.Magnitude).to.be.near(1, 1e-6)
 		expect(pose.x:Dot(pose.y)).to.be.near(0, 1e-6)
 		expect(pose.y:Dot(pose.z)).to.be.near(0, 1e-6)
-		expect((pose.x:Cross(pose.y) - pose.z).Magnitude).to.be.near(0, 1e-6)
+		expect((cross(pose.x, pose.y) - pose.z).Magnitude).to.be.near(0, 1e-6)
 	end
 
 	describe("ClipStayRules (clipStay, issue 3325)", function()
@@ -45,7 +50,9 @@ return function()
 		end)
 		it("a camera that gives nothing still makes a frame", function()
 			rightHanded(ClipStayRules.pose(Vector3.zero, Vector3.zero, Vector3.zero, false))
-			rightHanded(ClipStayRules.pose(Vector3.zero, Vector3.new(0, -1, 0), Vector3.new(0, -1, 0), true))
+			rightHanded(
+				ClipStayRules.pose(Vector3.zero, Vector3.new(0, -1, 0), Vector3.new(0, -1, 0), true)
+			)
 		end)
 		it("the bite is seen and short", function()
 			expect(ClipStayRules.JAW > 0.12).to.equal(true)
@@ -56,7 +63,10 @@ return function()
 			local paw, claw = ClipStayRules.nextClaw({ { false, true, true }, { true } })
 			expect(paw).to.equal(1)
 			expect(claw).to.equal(2)
-			paw, claw = ClipStayRules.nextClaw({ { false, true }, { false, false, true } }, { true, false })
+			paw, claw = ClipStayRules.nextClaw(
+				{ { false, true }, { false, false, true } },
+				{ true, false }
+			)
 			expect(paw).to.equal(2)
 			expect(claw).to.equal(3)
 			paw, claw = ClipStayRules.nextClaw({ { false }, {} })

@@ -15,6 +15,11 @@ ClipStayRules.JAW = 0.2 -- seconds its jaws stay closed (0.12 without the switch
 
 export type Pose = { at: Vector3, x: Vector3, y: Vector3, z: Vector3 }
 
+-- a × b, spelled out: the spec runner's Vector3 has no Cross
+local function cross(a: Vector3, b: Vector3): Vector3
+	return Vector3.new(a.Y * b.Z - a.Z * b.Y, a.Z * b.X - a.X * b.Z, a.X * b.Y - a.Y * b.X)
+end
+
 local function unit(v: Vector3, fallback: Vector3): Vector3
 	return if v.Magnitude > 1e-4 and v.Magnitude == v.Magnitude then v.Unit else fallback
 end
@@ -27,7 +32,7 @@ function ClipStayRules.pose(claw: Vector3, look: Vector3, up: Vector3, biting: b
 	local flatUp = up - y * up:Dot(y)
 	local screenUp = unit(flatUp, unit(Vector3.yAxis - y * y.Y, Vector3.xAxis))
 	local z = -screenUp
-	local x = y:Cross(z)
+	local x = cross(y, z)
 	return {
 		at = if biting then claw else claw + z * ClipStayRules.REST,
 		x = x,

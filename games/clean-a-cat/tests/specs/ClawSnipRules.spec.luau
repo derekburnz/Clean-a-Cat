@@ -241,17 +241,22 @@ return function()
 			expect(ClawSnipRules.waterFor(0, true, true)).to.equal(0)
 		end)
 
-		it("clawPick (issue 3324): the close-up's water is a faint tint, other steps keep theirs", function()
-			local LiveFlags = require(game:GetService("ReplicatedStorage").Shared.LiveFlags) :: any
-			expect(LiveFlags.OFF_BY_DEFAULT[ClawSnipRules.PICK_FLAG]).to.equal(true)
-			local clip = ClawSnipRules.CLIP_WATER
-			expect(ClawSnipRules.pickWater(clip, 0.4, true)).to.equal(ClawSnipRules.PICK_WATER)
-			expect(ClawSnipRules.pickWater(clip, 0.85, true)).to.equal(ClawSnipRules.PICK_WATER)
-			expect(ClawSnipRules.pickWater(clip, 1, true)).to.equal(1) -- clawClear's hidden water stays hidden
-			expect(ClawSnipRules.pickWater(clip, 0.4, false)).to.equal(0.4)
-			expect(ClawSnipRules.pickWater(0.7, 0.4, true)).to.equal(0.4) -- the scrub's low mud keeps the blue
-			expect(ClawSnipRules.PICK_WATER > ClawSnipRules.CLAW_WATER).to.equal(true)
-			expect(ClawSnipRules.PICK_WATER < 1).to.equal(true) -- he still sits in water
-		end)
+		it(
+			"clawPick (issue 3324): the close-up's water is a faint tint, other steps keep theirs",
+			function()
+				local LiveFlags =
+					require(game:GetService("ReplicatedStorage").Shared.LiveFlags) :: any
+				expect(LiveFlags.OFF_BY_DEFAULT[ClawSnipRules.PICK_FLAG]).to.equal(true)
+			expect(LiveFlags.OFF_BY_DEFAULT.clawTap).to.equal(true) -- (issue 3354) a tap each, no slide
+				local clip = ClawSnipRules.CLIP_WATER
+				expect(ClawSnipRules.pickWater(clip, 0.4, true)).to.equal(ClawSnipRules.PICK_WATER)
+				expect(ClawSnipRules.pickWater(clip, 0.85, true)).to.equal(ClawSnipRules.PICK_WATER)
+				expect(ClawSnipRules.pickWater(clip, 1, true)).to.equal(1) -- clawClear's hidden water stays hidden
+				expect(ClawSnipRules.pickWater(clip, 0.4, false)).to.equal(0.4)
+				expect(ClawSnipRules.pickWater(0.7, 0.4, true)).to.equal(0.4) -- the scrub's low mud keeps the blue
+				expect(ClawSnipRules.PICK_WATER > ClawSnipRules.CLAW_WATER).to.equal(true)
+				expect(ClawSnipRules.PICK_WATER < 1).to.equal(true) -- he still sits in water
+			end
+		)
 	end)
 end

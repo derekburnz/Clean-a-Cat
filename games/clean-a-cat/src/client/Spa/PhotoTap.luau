@@ -8,11 +8,13 @@
 --   PhotoTap.hide()                the camera went (the photo was taken, the wash ended)
 --   PhotoTap.away(target, at) -> number?         pixels on the screen from `at` to the camera's middle; nil when
 --                                                the camera is not on the screen
-local RunService = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
-local PhotoTapRules = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("PhotoTapRules"))
+local Comfort = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("Comfort"))
+local PhotoTapRules =
+	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("PhotoTapRules"))
 local TapArrow = require(script.Parent:WaitForChild("TapArrow"))
 
 local PhotoTap = {}
@@ -55,9 +57,8 @@ function PhotoTap.show(target: BasePart, model: Model?)
 	end
 	PhotoTap.hide()
 	photos += 1
-	local UI = script.Parent.Parent:WaitForChild("UI")
-	local Hints = require(UI:WaitForChild("Hints")) :: any
-	local still = (require(UI:WaitForChild("Comfort")) :: any).reducedMotion() == true
+	local Hints = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("Hints")) :: any
+	local still = Comfort.reducedMotion()
 	local lift = target.Size.Y / 2 + 0.2
 	local arrow = TapArrow.make(PhotoTapRules.ARROW_PX, target, lift)
 	arrow.Parent = target

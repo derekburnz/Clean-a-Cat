@@ -137,10 +137,7 @@ function ClawGlow.taper(size: Vector3, toTip: number): (Vector3, Vector3, Vector
 	local across = Vector3.one - axis
 	local baseSize = size * across + axis * baseLong
 	local tipSize = size * across * ClawGlow.TIP_WIDE + axis * tipLong
-	return baseSize,
-		axis * (-way * tipLong / 2),
-		tipSize,
-		axis * (way * baseLong / 2)
+	return baseSize, axis * (-way * tipLong / 2), tipSize, axis * (way * baseLong / 2)
 end
 
 -- The next claw to clip. `paws` lists each front paw in order, and for each claw of it in order whether it is still
@@ -444,22 +441,22 @@ function ClawGlow.show(cat: Model)
 				local mark: Mark = { part = part, size = part.Size, core = core, rim = rim }
 				if s.pick then
 					-- the tip is the end of the claw further from its paw (the leg Model's middle)
-					local long = math.max(part.Size.X, part.Size.Y, part.Size.Z)
-					local along = if part.Size.X >= long
+					local longest = math.max(part.Size.X, part.Size.Y, part.Size.Z)
+					local along = if part.Size.X >= longest
 						then part.CFrame.XVector
-						elseif part.Size.Y >= long then part.CFrame.YVector
+						elseif part.Size.Y >= longest then part.CFrame.YVector
 						else part.CFrame.ZVector
-					local paw = (leg :: Model):GetBoundingBox().Position
-					local toTip = if (part.Position - paw):Dot(along) < 0 then -1 else 1
+					local pawAt = (leg :: Model):GetBoundingBox().Position
+					local toTip = if (part.Position - pawAt):Dot(along) < 0 then -1 else 1
 					local baseSize, baseAt, tipSize, tipAt = ClawGlow.taper(part.Size, toTip)
 					mark.baseSize, mark.baseAt, mark.tipSize, mark.tipAt =
 						baseSize, baseAt, tipSize, tipAt
 					rim.CFrame = CFrame.new(baseAt)
 					core.CFrame = CFrame.new(baseAt)
-					local tipRim = rim:Clone()
+					local tipRim = rim:Clone() :: BoxHandleAdornment
 					tipRim.CFrame = CFrame.new(tipAt)
 					tipRim.Parent = held
-					local tipCore = core:Clone()
+					local tipCore = core:Clone() :: BoxHandleAdornment
 					tipCore.CFrame = CFrame.new(tipAt)
 					tipCore.Parent = held
 					mark.tipRim, mark.tipCore = tipRim, tipCore

@@ -8,18 +8,23 @@ return function()
 		it("ships behind a switch that starts off", function()
 			expect(LiveFlags.OFF_BY_DEFAULT[PhotoTapRules.FLAG]).to.equal(true)
 		end)
-		it("a forgiving tap: at least a thumb wide on every screen, never half the screen", function()
-			-- a small phone, a phone, a tablet, a desktop, a TV
-			for _, size in { { 667, 375 }, { 844, 390 }, { 1180, 820 }, { 1920, 1080 }, { 3840, 2160 } } do
-				local reach = PhotoTapRules.reach(size[1], size[2])
-				expect(reach >= 44).to.equal(true)
-				expect(reach <= size[2] / 4 + 60).to.equal(true)
-				expect(PhotoTapRules.takes(reach - 1, size[1], size[2], false)).to.equal(true)
-				expect(PhotoTapRules.takes(reach + 1, size[1], size[2], false)).to.equal(false)
+		it(
+			"a forgiving tap: at least a thumb wide on every screen, never half the screen",
+			function()
+				-- a small phone, a phone, a tablet, a desktop, a TV
+				for _, size in
+					{ { 667, 375 }, { 844, 390 }, { 1180, 820 }, { 1920, 1080 }, { 3840, 2160 } }
+				do
+					local reach = PhotoTapRules.reach(size[1], size[2])
+					expect(reach >= 44).to.equal(true)
+					expect(reach <= size[2] / 4 + 60).to.equal(true)
+					expect(PhotoTapRules.takes(reach - 1, size[1], size[2], false)).to.equal(true)
+					expect(PhotoTapRules.takes(reach + 1, size[1], size[2], false)).to.equal(false)
+				end
+				expect(PhotoTapRules.reach(0 / 0, 400)).to.equal(PhotoTapRules.REACH_LEAST)
+				expect(PhotoTapRules.reach(0, 0)).to.equal(PhotoTapRules.REACH_LEAST)
 			end
-			expect(PhotoTapRules.reach(0 / 0, 400)).to.equal(PhotoTapRules.REACH_LEAST)
-			expect(PhotoTapRules.reach(0, 0)).to.equal(PhotoTapRules.REACH_LEAST)
-		end)
+		)
 		it("a tap on the cat is never a photo, however near the camera", function()
 			expect(PhotoTapRules.takes(0, 844, 390, true)).to.equal(false)
 			expect(PhotoTapRules.takes(0 / 0, 844, 390, false)).to.equal(false)

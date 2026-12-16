@@ -1864,6 +1864,60 @@ local function clawTip(claw: Piece): Vector3
 	return (claw.model:GetBoundingBox()).Position
 end
 
+-- (switch clipStay, issue 3325) Does the clipper stay in view by the next claw: the claw step as taps, switch on.
+function ScrubController.clipStays(v: Visit?): boolean
+	return v ~= nil
+		and v.step == "claws"
+		and snipOn()
+		and LiveFlags.isOn(require(Shared:WaitForChild("ClipStayRules")).FLAG)
+end
+
+-- (clipStay) The clipper rests just under the next claw to clip (the first long claw of the first paw still to do,
+-- the one the glow marks), or goes when none is left. Called as the step starts and after each snip's bite.
+ScrubController.clipKept = { lookedAt = 0, biteUntil = 0 }
+function ScrubController.clipRest(v: Visit, cat: Cat)
+	if
+		visit ~= v
+		or v.cat ~= cat
+		or not ScrubController.clipStays(v)
+		or v.shaking
+		or ScrubController.picking(v) ~= nil -- (pickTool) the clipper still waits on the table
+		or os.clock() < ScrubController.clipKept.biteUntil - 0.02 -- a snip's bite is still on its claw
+	then
+		return
+	end
+	local camera = Workspace.CurrentCamera
+	for _, paw in cat.paws do
+		if paw.clipped then
+			continue
+		end
+		for index, claw in paw.claws do
+			if not paw.snipped[index] then
+				local tip = clawTip(claw)
+				ToolOnCat.clip(
+					ToolOnCat.modelFor(v.stage, "claws", ownsUpgrade),
+					if camera then ClawSnipRules.held(tip, camera.CFrame.Position) else tip,
+					false
+				)
+				return
+			end
+		end
+	end
+end
+
+-- (clipStay) Looked at from the Heartbeat, four times a second: the clipper is put back under the next claw, so it
+-- returns after anything took it away (a hover over a button, the tool picked off the table) and stays flat to the
+-- camera when the close-up moves.
+function ScrubController.clipKeep(v: Visit?)
+	local cat = if v then v.cat else nil
+	local kept = ScrubController.clipKept
+	if v == nil or cat == nil or os.clock() - kept.lookedAt < 0.25 then
+		return
+	end
+	kept.lookedAt = os.clock()
+	ScrubController.clipRest(v, cat)
+end
+
 local function pawCentre(paw: Paw): Vector3
 	local sum = Vector3.zero
 	for _, claw in paw.claws do
@@ -2799,60 +2853,6 @@ local function clipPaw(v: Visit, cat: Cat, paw: Paw)
 	end
 end
 
--- (switch clipStay, issue 3325) Does the clipper stay in view by the next claw: the claw step as taps, switch on.
-function ScrubController.clipStays(v: Visit?): boolean
-	return v ~= nil
-		and v.step == "claws"
-		and snipOn()
-		and LiveFlags.isOn(require(Shared:WaitForChild("ClipStayRules")).FLAG)
-end
-
--- (clipStay) The clipper rests just under the next claw to clip (the first long claw of the first paw still to do,
--- the one the glow marks), or goes when none is left. Called as the step starts and after each snip's bite.
-ScrubController.clipKept = { lookedAt = 0, biteUntil = 0 }
-function ScrubController.clipRest(v: Visit, cat: Cat)
-	if
-		visit ~= v
-		or v.cat ~= cat
-		or not ScrubController.clipStays(v)
-		or v.shaking
-		or ScrubController.picking(v) ~= nil -- (pickTool) the clipper still waits on the table
-		or os.clock() < ScrubController.clipKept.biteUntil - 0.02 -- a snip's bite is still on its claw
-	then
-		return
-	end
-	local camera = Workspace.CurrentCamera
-	for _, paw in cat.paws do
-		if paw.clipped then
-			continue
-		end
-		for index, claw in paw.claws do
-			if not paw.snipped[index] then
-				local tip = clawTip(claw)
-				ToolOnCat.clip(
-					ToolOnCat.modelFor(v.stage, "claws", ownsUpgrade),
-					if camera then ClawSnipRules.held(tip, camera.CFrame.Position) else tip,
-					false
-				)
-				return
-			end
-		end
-	end
-end
-
--- (clipStay) Looked at from the Heartbeat, four times a second: the clipper is put back under the next claw, so it
--- returns after anything took it away (a hover over a button, the tool picked off the table) and stays flat to the
--- camera when the close-up moves.
-function ScrubController.clipKeep(v: Visit?)
-	local cat = if v then v.cat else nil
-	local kept = ScrubController.clipKept
-	if v == nil or cat == nil or os.clock() - kept.lookedAt < 0.25 then
-		return
-	end
-	kept.lookedAt = os.clock()
-	ScrubController.clipRest(v, cat)
-end
-
 -- (clawSnip) Snips claw `index` of `paw`: it shortens and fades, its dot goes, the clipper's jaws close, the bar
 -- moves one claw on, and the snip's sound and sparkle play (Moments.ClawSnipped). The paw's last claw clips the paw.
 local function snipClaw(v: Visit, cat: Cat, paw: Paw, index: number)
@@ -3147,6 +3147,12 @@ function ScrubController.slide(input: InputObject): boolean
 	local camera = Workspace.CurrentCamera
 	local Trim, on = ScrubController.trim()
 	if v == nil or cat == nil or camera == nil or not on or v.step ~= "claws" or not snipOn() then
+		state.input = nil
+		return false
+	end
+	if LiveFlags.isOn("clawTap") then
+		-- (switch clawTap, issue 3354; Derek: "it should be tapping spots to trim not just hold and swipe across")
+		-- a held finger sliding over the claws snips nothing: each claw wants its own tap
 		state.input = nil
 		return false
 	end
@@ -3883,10 +3889,11 @@ local function tapButton(v: Visit, input: InputObject): boolean
 		-- camera's box but lands within PhotoTapRules.reach of it on the screen, and not on the cat, takes the photo
 		local rules = require(Shared:WaitForChild("PhotoTapRules"))
 		local screen = Workspace.CurrentCamera
-		local away = require(script.Parent.Parent:WaitForChild("Spa"):WaitForChild("PhotoTap")).away(
-			v.camera,
-			Vector2.new(input.Position.X, input.Position.Y)
-		)
+		local away =
+			require(script.Parent.Parent:WaitForChild("Spa"):WaitForChild("PhotoTap")).away(
+				v.camera,
+				Vector2.new(input.Position.X, input.Position.Y)
+			)
 		if
 			screen
 			and away

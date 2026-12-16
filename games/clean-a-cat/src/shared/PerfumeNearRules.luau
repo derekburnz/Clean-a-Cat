@@ -18,6 +18,11 @@ PerfumeNearRules.RISE = 0.2 -- studs up, so it sprays a little down at him
 
 export type Pose = { at: Vector3, x: Vector3, y: Vector3, z: Vector3 }
 
+-- a × b, spelled out: the spec runner's Vector3 has no Cross
+local function cross(a: Vector3, b: Vector3): Vector3
+	return Vector3.new(a.Y * b.Z - a.Z * b.Y, a.Z * b.X - a.X * b.Z, a.X * b.Y - a.Y * b.X)
+end
+
 local function unit(v: Vector3, fallback: Vector3): Vector3
 	return if v.Magnitude > 1e-4 and v.Magnitude == v.Magnitude then v.Unit else fallback
 end
@@ -45,7 +50,7 @@ function PerfumeNearRules.pose(spot: Vector3, look: Vector3, right: Vector3): Po
 		+ Vector3.yAxis * PerfumeNearRules.RISE
 	local y = unit(spot - from, -back)
 	local z = unit(Vector3.yAxis - y * y.Y, back)
-	return { at = from, x = y:Cross(z), y = y, z = z }
+	return { at = from, x = cross(y, z), y = y, z = z }
 end
 
 return table.freeze(PerfumeNearRules)

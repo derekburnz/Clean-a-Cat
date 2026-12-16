@@ -319,14 +319,17 @@ local function step()
 		if outline then
 			outline.Enabled = not BowDrag.active()
 			outline.OutlineTransparency = dim
-			local arrow = if outline.Parent then outline.Parent:FindFirstChild(ARROW_NAME) else nil
+			local found = if outline.Parent then outline.Parent:FindFirstChild(ARROW_NAME) else nil
+			local arrow: BillboardGui? = if found and found:IsA("BillboardGui")
+				then found :: BillboardGui
+				else nil
 			if LiveFlags.isOn(BowShowRules.FLAG) then
 				-- (bowShow) bold until the bow is in the hand, then the spot on the cat takes over (Spa/BowGuide)
 				local wave = BowShowRules.wave(os.clock() - began, still)
 				local look = BowShowRules.bow(BowDrag.active(), wave)
 				outline.FillTransparency = look.fill
 				outline.OutlineTransparency = look.edge
-				if arrow and arrow:IsA("BillboardGui") then
+				if arrow then
 					local lift = arrow:GetAttribute("Lift")
 					arrow.Enabled = look.mark
 					arrow.StudsOffsetWorldSpace = Vector3.new(
@@ -336,7 +339,7 @@ local function step()
 						0
 					)
 				end
-			elseif arrow and arrow:IsA("BillboardGui") then
+			elseif arrow then
 				arrow.Enabled = false -- switched off mid-step
 			end
 		end
