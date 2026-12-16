@@ -266,4 +266,48 @@ function CounterRules.seatedPlace(place: unknown, setAt: unknown, now: number): 
 	return place
 end
 
+-- (switch backClear, issue 3344; Derek on live 2026-12-16: "the dropping cat bugs out counter a little bit sometimes if
+-- done too soon") After a take the line steps up STEP_UP_DELAY later. A put back after that drew the returning
+-- customer at their place at once, inside the one who had stepped up into it. With backClear the others step back at
+-- once and the returning customer is drawn when their place is clear: BACK_CLEAR studs from everyone walking away.
+CounterRules.BACK_FLAG = "backClear"
+CounterRules.BACK_CLEAR = 2 -- studs, flat: two customers' middles this far apart never overlap
+CounterRules.BACK_MAX = 2.5 -- seconds the returning customer waits at most
+CounterRules.BACK_STEP = 0.05 -- seconds between the moments backWait looks at
+
+export type Mover = {
+	from: Vector3, -- where they stand now
+	to: Vector3, -- where their walk ends
+	seconds: number, -- how long the walk takes, setting off now
+}
+
+-- Seconds until the place at `mat` is clear of every one of `movers`: each walks a straight line from `from` to `to`
+-- over `seconds`, `ease` giving the share of the way at a share of the time (WalkRules.eased; nil: steady). 0 when
+-- nobody is in the way; at most BACK_MAX. Pure.
+function CounterRules.backWait(
+	mat: Vector3,
+	movers: { Mover },
+	ease: ((number, number) -> number)?
+): number
+	local most = 0
+	for _, mover in movers do
+		local function gap(t: number): number
+			local share = if mover.seconds > 0 then math.clamp(t / mover.seconds, 0, 1) else 1
+			local along = if ease then ease(share, mover.seconds) else share
+			local at = mover.from:Lerp(mover.to, along)
+			return Vector3.new(at.X - mat.X, 0, at.Z - mat.Z).Magnitude
+		end
+		local t = 0
+		while gap(t) < CounterRules.BACK_CLEAR and t < CounterRules.BACK_MAX do
+			if t >= mover.seconds then
+				t = CounterRules.BACK_MAX -- their walk ends in the way: wait the longest
+				break
+			end
+			t += CounterRules.BACK_STEP
+		end
+		most = math.max(most, t)
+	end
+	return math.min(most, CounterRules.BACK_MAX)
+end
+
 return table.freeze(CounterRules)
