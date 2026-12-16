@@ -37,6 +37,10 @@ local function offer()
 			"goalCardPanel",
 			"starterTile",
 			"thumbClear",
+			-- the two claim buttons' own switches, which a size at the shipped switches has off
+			"playGifts",
+			"coinBoostButton",
+			"passes",
 		}
 	do
 		h.flag(name, true)
