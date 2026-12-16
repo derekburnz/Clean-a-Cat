@@ -28,8 +28,12 @@ local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
+local ClipStayRules =
+	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ClipStayRules"))
 local FaintCursor = require(script.Parent:WaitForChild("FaintCursor"))
 local LiveFlags = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LiveFlags"))
+local PerfumeNearRules =
+	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("PerfumeNearRules"))
 local WashScreenRules =
 	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("WashScreenRules"))
 local WashToolRules =
@@ -391,6 +395,54 @@ function ToolOnCat.show(
 	place(copy, frame, mouse)
 end
 
+-- (switch clipStay, issue 3325) The clipper for the claw at `at`: flat to the screen, grip down the screen, its jaw
+-- on the claw while `biting` and just under it otherwise (ClipStayRules.pose). It glides there from where it was and
+-- stays until ToolOnCat.hide; the pointer's cursor is left as it is. False when it could not show.
+function ToolOnCat.clip(name: string?, at: Vector3, biting: boolean): boolean
+	local camera = Workspace.CurrentCamera
+	local copy = if name ~= nil and camera ~= nil and allowed() then copyOf(name) else nil
+	if copy == nil or camera == nil or not copy.tipped then
+		return false
+	end
+	setFaint(copy, false)
+	local pose = ClipStayRules.pose(at, camera.CFrame.LookVector, camera.CFrame.UpVector, biting)
+	place(copy, CFrame.fromMatrix(pose.at, pose.x, pose.y, pose.z), nil)
+	return true
+end
+
+-- (switch perfumeNear, issue 3328) The perfume bottle for the pointer's ray: upright beside the spot the pointer is
+-- on (on the cat's fur at `hit`, else at his depth), its nozzle at that spot, in one pose all over the screen
+-- (PerfumeNearRules.pose). False when `name` is not the perfume or it could not show; the caller then carries on.
+function ToolOnCat.perfume(
+	name: string?,
+	ray: Ray?,
+	hit: Vector3?,
+	centre: Vector3,
+	mouse: boolean?
+): boolean
+	local camera = Workspace.CurrentCamera
+	if
+		name == nil
+		or ray == nil
+		or camera == nil
+		or string.sub(name, -7) ~= "Perfume"
+		or not LiveFlags.isOn(PerfumeNearRules.FLAG)
+		or not allowed()
+	then
+		return false
+	end
+	local look = camera.CFrame.LookVector
+	local spot = hit or WashToolRules.depth(ray.Origin, ray.Direction, centre, look)
+	local copy = if spot then copyOf(name) else nil
+	if spot == nil or copy == nil or not copy.aimed then
+		return false
+	end
+	setFaint(copy, false)
+	local pose = PerfumeNearRules.pose(spot, look, camera.CFrame.RightVector)
+	place(copy, CFrame.fromMatrix(pose.at, pose.x, pose.y, pose.z), mouse)
+	return true
+end
+
 function ToolOnCat.float(
 	name: string?,
 	origin: Vector3,
@@ -431,6 +483,13 @@ function ToolOnCat.at(
 	pressed: boolean
 )
 	local mouse = kind == "mouse"
+	-- (perfumeNear) the bottle keeps one pose on the cat and beside him: with a mouse always, a finger while down
+	if
+		(result ~= nil or kind == "mouse" or (kind == "touch" and pressed))
+		and ToolOnCat.perfume(name, ray, if result then result.Position else nil, centre, mouse)
+	then
+		return
+	end
 	if result then
 		local faint = head ~= nil and result.Instance:IsDescendantOf(head)
 		ToolOnCat.show(name, result.Position, result.Normal, faint, mouse)
@@ -449,7 +508,7 @@ local JAW_OPEN = 0.12
 local jawRest: { [Model]: { model: Model, rest: CFrame, sign: number } } = {}
 local snipTurn = 0
 
-function ToolOnCat.snip()
+function ToolOnCat.snip(closed: number?)
 	local copy = shown
 	if copy == nil then
 		return
@@ -482,17 +541,20 @@ function ToolOnCat.snip()
 	for _, jaw in jaws do
 		jaw.model:PivotTo(base * jaw.rest * CFrame.Angles(0, math.rad(JAW_DEGREES * jaw.sign), 0))
 	end
-	task.delay(JAW_OPEN, function()
-		if my ~= snipTurn then
-			return
-		end
-		local now = root:GetPivot()
-		for _, jaw in jaws do
-			if jaw.model.Parent then
-				jaw.model:PivotTo(now * jaw.rest)
+	task.delay(
+		closed or JAW_OPEN,
+		function() -- (clipStay) closed a little longer, so the snip is seen
+			if my ~= snipTurn then
+				return
+			end
+			local now = root:GetPivot()
+			for _, jaw in jaws do
+				if jaw.model.Parent then
+					jaw.model:PivotTo(now * jaw.rest)
+				end
 			end
 		end
-	end)
+	)
 end
 
 function ToolOnCat.nozzle(): CFrame?
