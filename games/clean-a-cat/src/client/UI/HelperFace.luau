@@ -15,6 +15,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local HelperLookRules = require(Shared:WaitForChild("HelperLookRules"))
 
+local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
 
@@ -82,10 +83,11 @@ function HelperFace.draw(
 	local hasPicture = Icons.IMAGES[picture] ~= nil
 	-- only a hired helper (never faded) shows a smock other than the default, so a faded face never needs a model
 	local model: Model? = nil
-	if not faded and (smock ~= HelperLookRules.DEFAULT_SMOCK or not hasPicture) and preview then
+	local always = LiveFlags.isOn("helperModelFaces") -- issue 3366: every smock shows the model, Mint too
+	if not faded and HelperLookRules.wantsModel(smock, hasPicture, always) and preview then
 		model = preview(look, smock)
 	end
-	local face: HelperLookRules.Face = HelperLookRules.face(smock, hasPicture, model ~= nil)
+	local face: HelperLookRules.Face = HelperLookRules.face(smock, hasPicture, model ~= nil, always)
 	local disc = HelperLookRules.disc(smock, face)
 	local drawn: string = face
 	if drawn == "model" and model then
