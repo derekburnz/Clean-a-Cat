@@ -1,0 +1,1 @@
+- Play gifts grayed out once all taken (giftsTomorrow, issue 3375): `shared/PlayGiftBoardRules.luau` (comeBack), drawn in `client/UI/PlayGiftBoard.luau`; spec `tests/specs/PlayGiftBoardRules.spec.luau`.
