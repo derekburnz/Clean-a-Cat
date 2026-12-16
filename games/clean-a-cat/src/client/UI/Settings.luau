@@ -826,7 +826,12 @@ local function drawDrop(row: Row, s: Sizes, columnWidth: number, on: boolean)
 		then 0
 		else TextService:GetTextSize(row.spec.say, s.label, Kit.FONT, Vector2.new(1000, 100)).X
 	local room = columnWidth - (s.icon + 14) - say - 20 - beside
-	local most = if songs then DROP_WIDTH_SONGS else DROP_WIDTH
+	-- (settingsEdges, Derek 2026-12-16 on a PC: "some blanks space on left") the Songs row has no name, so on a wide
+	-- row its dropdown stopped at DROP_WIDTH_SONGS and left a blank stretch after the note: it takes the whole room
+	local most = if songs and LiveFlags.isOn(EDGE_FLAG)
+		then math.max(room, DROP_MIN)
+		elseif songs then DROP_WIDTH_SONGS
+		else DROP_WIDTH
 	drop.setSize(math.floor(math.clamp(room, DROP_MIN, most)), CHOICE, s.label - 2)
 	drop.button.AnchorPoint = Vector2.new(1, 0.5)
 	drop.button.Position = UDim2.new(1, -4 - beside, 0.5, 0)

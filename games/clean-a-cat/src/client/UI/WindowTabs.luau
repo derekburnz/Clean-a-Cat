@@ -173,6 +173,16 @@ end
 -- its "!" sits inside the circle.
 local FIT_FLAG = "windowFit"
 
+
+-- (switch settingsEdges, issue 3278, Derek 2026-12-16: "profile in settings has the picture of profile sticking
+-- out") The Profile tab's picture is the player's own avatar photo, a square: its corners stood past the pill's
+-- round end. With the switch it is cut round, like the face in a circle it is everywhere else.
+local EDGE_FLAG = "settingsEdges"
+local function roundPhoto(drawn: GuiObject, icon: string)
+	if icon == "Profile" and drawn:IsA("ImageLabel") and LiveFlags.isOn(EDGE_FLAG) then
+		Kit.corner(drawn, UDim.new(0.5, 0))
+	end
+end
 local function tabButton(
 	tab: Tab,
 	lit: boolean,
@@ -221,7 +231,8 @@ local function tabButton(
 	pic.Size = UDim2.fromScale(0.74, 0.74)
 	pic.ZIndex = 22
 	pic.Parent = face
-	Icons.draw(MenuIcons.icon(tab.window, tab.icon), pic) -- (menuIcons) a merged menu's own picture
+	local icon = MenuIcons.icon(tab.window, tab.icon) -- (menuIcons) a merged menu's own picture
+	roundPhoto(Icons.draw(icon, pic), icon)
 	local check = waitingFn
 	if check and not lit and check(tab.window) then
 		local alert = Instance.new("TextLabel")
@@ -317,7 +328,8 @@ local function rowPill(
 	pic.Size = UDim2.fromOffset(high - 8, high - 8)
 	pic.ZIndex = 22
 	pic.Parent = face
-	Icons.draw(MenuIcons.icon(tab.window, tab.icon), pic) -- (menuIcons) a merged menu's own picture
+	local icon = MenuIcons.icon(tab.window, tab.icon) -- (menuIcons) a merged menu's own picture
+	roundPhoto(Icons.draw(icon, pic), icon)
 	if word then
 		local label = Instance.new("TextLabel")
 		label.Name = "Word"

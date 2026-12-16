@@ -5,6 +5,8 @@
 -- cards run under the scroll bar. With the switch every row card shows its whole outline with a gap before the bar,
 -- a row is tall enough for its card to hold the Songs dropdown and Skip (and the HUD size and Time of day
 -- dropdowns), and the Odds on boards row, whose second line the switch shortText drops, centres its name and puts
--- its tick under the middle of the switches. Tablets, desktops and consoles change only in the Odds row. Client
--- only: UI/Settings. Needs settingsGrid, shortMenuFit and menuContrast3. Off: nothing changes.
+-- its tick under the middle of the switches. On every device the Songs dropdown takes the whole room after the
+-- row's note (Derek the same day, on a PC: "some blanks space on left") and the Profile tab's avatar photo is cut
+-- round, so its corners stay inside the pill ("the picture of profile sticking out"). Client only: UI/Settings,
+-- UI/WindowTabs. The phone part needs settingsGrid, shortMenuFit and menuContrast3. Off: nothing changes.
 return { default = "off" }

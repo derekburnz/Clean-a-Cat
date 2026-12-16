@@ -4,7 +4,8 @@
 -- scrolling list cut the left column's card outlines, the right column's cards ran under the scroll bar and the
 -- Songs dropdown and Skip stood taller than their row's card. The gate's own strokeclip check only sees an outline
 -- whose box is inside the list, and these boxes stood past it, so the scenes measure the pieces themselves and fail
--- through error().
+-- through error(). They also hold the two later asks of the same day: on a PC the Songs dropdown starts right after the
+-- row's note (it left a blank stretch), and the Profile tab's avatar photo is round inside its pill.
 local h = ...
 
 local function settingsCard()
@@ -32,6 +33,7 @@ local function flags()
 	h.flag("rareShout", true)
 	h.flag("hintsToggle", true)
 	h.flag("shortText", true)
+	h.flag("profile", true)
 	h.flag("settingsEdges", true)
 end
 
@@ -42,6 +44,27 @@ local function measure()
 	local scroll = gui:FindFirstChild("GridScroll", true)
 	if scroll == nil then
 		error("SettingsEdges: no GridScroll")
+	end
+	-- every device: the Songs dropdown starts right after the row's note, with no blank stretch (a PC's wide row)
+	local drop = gui:FindFirstChild("SongsDrop", true)
+	local song = drop and drop.Parent
+	local note = song and song:FindFirstChild("IconBox")
+	if drop == nil or note == nil or not drop.Visible then
+		error("SettingsEdges: no Songs dropdown")
+	end
+	local unit = note.AbsoluteSize.X / note.Size.X.Offset
+	local blankRun = (drop.AbsolutePosition.X - (note.AbsolutePosition.X + note.AbsoluteSize.X)) / unit
+	if blankRun > 40 or blankRun < 6 then
+		error(`SettingsEdges: {math.floor(blankRun)} design px between the Songs row's note and its dropdown`)
+	end
+	-- the Profile tab's photo is round in its pill (a stand-in letter, where the photo cannot load, has no corners)
+	for _, tab in gui:GetDescendants() do
+		if tab.Name == "Profile" and tab:GetAttribute("WindowTab") then
+			local photo = tab:FindFirstChild("Icon", true)
+			if photo and photo:IsA("ImageLabel") and photo:FindFirstChildOfClass("UICorner") == nil then
+				error("SettingsEdges: the Profile tab's photo is square")
+			end
+		end
 	end
 	if not scroll.Visible then
 		return -- a screen tall enough for every row: nothing scrolls, nothing is cut
