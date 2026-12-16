@@ -13,19 +13,28 @@ return function()
 			expect(GiveUpRules.allowed({ kind = "Tabby", stage = "styled", photoTaken = true })).to.equal(
 				false
 			)
-			expect(GiveUpRules.allowed({ kind = "Suds", stage = "dirty", mascot = true })).to.equal(false)
-			expect(GiveUpRules.allowed({ kind = "Tabby", stage = "dirty", stray = true })).to.equal(false)
-			expect(GiveUpRules.allowed({ kind = "Tabby", stage = "dirty", tutorial = true })).to.equal(false)
+			expect(GiveUpRules.allowed({ kind = "Suds", stage = "dirty", mascot = true })).to.equal(
+				false
+			)
+			expect(GiveUpRules.allowed({ kind = "Tabby", stage = "dirty", stray = true })).to.equal(
+				false
+			)
+			expect(GiveUpRules.allowed({ kind = "Tabby", stage = "dirty", tutorial = true })).to.equal(
+				false
+			)
 		end)
 
-		it("shows only with the switch on, the first minutes over, mid wash, for a customer's cat", function()
-			expect(GiveUpRules.shows(true, true, true, false, false)).to.equal(true)
-			expect(GiveUpRules.shows(false, true, true, false, false)).to.equal(false)
-			expect(GiveUpRules.shows(true, false, true, false, false)).to.equal(false)
-			expect(GiveUpRules.shows(true, true, false, false, false)).to.equal(false)
-			expect(GiveUpRules.shows(true, true, true, true, false)).to.equal(false)
-			expect(GiveUpRules.shows(true, true, true, false, true)).to.equal(false)
-		end)
+		it(
+			"shows only with the switch on, the first minutes over, mid wash, for a customer's cat",
+			function()
+				expect(GiveUpRules.shows(true, true, true, false, false)).to.equal(true)
+				expect(GiveUpRules.shows(false, true, true, false, false)).to.equal(false)
+				expect(GiveUpRules.shows(true, false, true, false, false)).to.equal(false)
+				expect(GiveUpRules.shows(true, true, false, false, false)).to.equal(false)
+				expect(GiveUpRules.shows(true, true, true, true, false)).to.equal(false)
+				expect(GiveUpRules.shows(true, true, true, false, true)).to.equal(false)
+			end
+		)
 
 		it("asks first and gives up on a second tap inside the time", function()
 			local confirmed, at = GiveUpRules.tap(nil, 10)
@@ -41,12 +50,17 @@ return function()
 			expect(GiveUpRules.word(true)).to.equal("Sure?")
 		end)
 
-		it("stands in the corner, right of the thumbstick on a touch screen, and is never under a tap", function()
-			for _, scale in { 0.75, 1, 1.3 } do
-				expect(GiveUpRules.left(false, scale) <= 20).to.equal(true)
-				expect(GiveUpRules.left(true, scale) >= GiveUpRules.ZONE_WIDE + GiveUpRules.CLEAR).to.equal(true)
-				expect(GiveUpRules.height(scale) >= 44).to.equal(true)
+		it(
+			"stands in the corner, right of the thumbstick on a touch screen, and is never under a tap",
+			function()
+				for _, scale in { 0.75, 1, 1.3 } do
+					expect(GiveUpRules.left(false, scale) <= 20).to.equal(true)
+					expect(
+						GiveUpRules.left(true, scale) >= GiveUpRules.ZONE_WIDE + GiveUpRules.CLEAR
+					).to.equal(true)
+					expect(GiveUpRules.height(scale) >= 44).to.equal(true)
+				end
 			end
-		end)
+		)
 	end)
 end
