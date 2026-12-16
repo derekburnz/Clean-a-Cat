@@ -5,4 +5,6 @@ return {
 	name = "Helper customers wait",
 	date = "2026-12-11",
 	flag = "helperWait",
+	line = "Customers of helper cats now sit in the waiting area.",
+	small = true,
 }

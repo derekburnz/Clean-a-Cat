@@ -1,0 +1,69 @@
+--!strict
+-- BellIntroRules (switch bellIntro, issue 3393; Derek, 2026-12-16: "the winter event gacha / bells are not obvious ...
+-- if they get bells do a quick scene showing the gacha (make sure its quick so people don't get fed up) can have a
+-- loading skip button in bottom right so people can see that they can almost skip"). When the Event Booth intro is
+-- owed, when the client may start it and how its Skip bar fills. Pure, so tests/specs/BellIntroRules.spec.luau
+-- covers it.
+--
+-- The server decides: BellService sets the Player attribute BellIntro while the intro is owed (the switch on, the event
+-- running, the opening done, bells held, never seen). The client starts the scene when calm and asks the server to mark
+-- it seen with BellIntroSeen() the moment it starts, so a save sees it once and a player who leaves mid-scene is never
+-- shown it twice.
+local BellIntroRules = {}
+
+BellIntroRules.FLAG = "bellIntro"
+BellIntroRules.ATTRIBUTE = "BellIntro"
+BellIntroRules.REMOTE = "BellIntroSeen"
+BellIntroRules.SECONDS = 4 -- the whole scene; the Skip bar fills over this
+BellIntroRules.TAP_AFTER = 0 -- Skip works at once: nobody is ever stuck behind the scene
+BellIntroRules.SHOW_SPOT_SECONDS = 0.6 -- the camera's glide in and out (WashCamera's own ease)
+BellIntroRules.WAIT_MAX = 60 -- seconds the client waits for calm before it gives up until the next join
+BellIntroRules.OPENING_DONE = 2 -- SudsRules.DONE: washed and named, the opening is over
+
+-- Whether the server owes the intro: `on` the switch, `running` the event, `suds` the save's opening stage, `bells`
+-- the bells held and `seen` the save's bellsIntro mark.
+function BellIntroRules.owed(
+	on: boolean,
+	running: boolean,
+	suds: unknown,
+	bells: unknown,
+	seen: unknown
+): boolean
+	if not (on and running) or seen == true then
+		return false
+	end
+	if type(suds) ~= "number" or suds < BellIntroRules.OPENING_DONE then
+		return false
+	end
+	return type(bells) == "number" and bells > 0
+end
+
+-- Whether the client may start now: the intro is owed and nothing else holds the screen.
+function BellIntroRules.calm(
+	owed: unknown,
+	window: boolean,
+	washing: boolean,
+	carrying: boolean,
+	busy: boolean
+): boolean
+	return owed == true and not (window or washing or carrying or busy)
+end
+
+-- How full the Skip bar is, 0 to 1, `elapsed` seconds into the scene.
+function BellIntroRules.fill(elapsed: number): number
+	if elapsed ~= elapsed or elapsed <= 0 then
+		return 0
+	end
+	return math.min(elapsed / BellIntroRules.SECONDS, 1)
+end
+
+-- Whether the scene is over: its time is up.
+function BellIntroRules.over(elapsed: number): boolean
+	return elapsed == elapsed and elapsed >= BellIntroRules.SECONDS
+end
+
+-- The scene's words, kept short and beside pictures: bell, then Snow Globe.
+BellIntroRules.LINE_BELLS = "Wash cats to earn bells"
+BellIntroRules.LINE_GLOBE = "Spin the Snow Globe at the Event Booth"
+
+return BellIntroRules

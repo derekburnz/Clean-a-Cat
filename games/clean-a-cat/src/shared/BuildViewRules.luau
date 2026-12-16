@@ -329,6 +329,7 @@ export type Row = {
 	bits: { Bit }?, -- (buildBits) the "what it does" line as pictures with digits; nil or empty keeps the words
 	busy: boolean?, -- (busyRows) true while the row could be built but the one builder is busy: a tap offers the pass
 	piece: number?, -- (buildPieces) this build's number among the pieces of the next spa tier, drawn on its picture
+	maxed: boolean?, -- (toolRows) a hand tool at its top level: the row stays, its button reads Maxed and cannot be tapped
 	pieces: { Piece }?, -- (buildPieces) a waiting tier up: every piece it needs, numbered, each with its picture
 }
 
@@ -338,7 +339,7 @@ export type Row = {
 -- Robux skip on the level (their "Buy level" button is pressure to pay). Client only; off by default.
 BuildViewRules.PIECES_FLAG = "buildPieces"
 
-export type Piece = { number: number, icon: string, done: boolean }
+export type Piece = { number: number, icon: string, done: boolean, name: string? }
 
 -- (switch toolLocks, issue 2212; barber references b02 and b07: the next tool tiers shown locked and what opens them)
 -- The Upgrades tab lists every bow tier after the next one too: dark, a lock and the picture of the bow bought before
@@ -651,10 +652,12 @@ function BuildViewRules.numberPieces(rows: { Row }, built: { [string]: boolean }
 	local pieces: { Piece } = {}
 	for index, need in nextUp.needs do
 		numberOf[need] = index
-		table.insert(
-			pieces,
-			{ number = index, icon = BuildViewRules.buildIcon(need), done = built[need] == true }
-		)
+		table.insert(pieces, {
+			number = index,
+			icon = BuildViewRules.buildIcon(need),
+			done = built[need] == true,
+			name = if BuildRules.ITEMS[need] then BuildRules.ITEMS[need].name else nil,
+		})
 	end
 	for _, row in rows do
 		if row.kind ~= "build" then
@@ -685,23 +688,28 @@ function BuildViewRules.upgrades(
 	local bitsOn = isOn(BuildViewRules.BITS_FLAG)
 	-- (switch toolLevels, issue 2915) with the levels, one row a hand tool: its next level, or its top level, Yours
 	local levels = isOn(ToolRules.LEVELS_FLAG)
+	local fixed = levels and isOn(ToolRules.ROWS_FLAG)
 	for _, id in ToolRules.rows(isOn, owns) do
 		local tool = ToolRules.TOOLS[id]
 		local mine = owns(id)
 		local level = if levels then tool.level else nil
+		local price = ToolRules.priceOf(id, isOn)
+		-- (toolRows) a fixed row: the top level owned says Maxed on its button
+		local maxed = mine and level ~= nil and fixed
 		table.insert(out, {
 			kind = "tool",
 			id = id,
 			name = tool.name,
 			say = if mine and level
-				then `Level {level} · Yours`
+				then `Level {level} · {if maxed then "Maxed" else "Yours"}`
 				elseif mine then "Yours"
-				elseif level then `Level {level} · {tool.price} coins`
-				else `{tool.price} coins`,
+				elseif level then `Level {level} · {price} coins`
+				else `{price} coins`,
 			state = if mine then "done" else "buy",
-			action = if mine then nil else "Buy",
+			action = if maxed then "Maxed" elseif mine then nil else "Buy",
 			icon = BuildViewRules.toolIcon(id),
-			price = if mine then nil else tool.price,
+			price = if mine then nil else price,
+			maxed = if maxed then true else nil,
 		})
 	end
 	if isOn(BowRules.FLAG) then
@@ -801,7 +809,20 @@ BuildViewRules.ORDER_FLAG = "buildOrder"
 -- else its id.
 function BuildViewRules.keyOf(row: Row, tiers: boolean?): string
 	local chain: Chain? = if tiers and row.kind == "build" then chainOf[row.id] else nil
-	return if chain then chain.name else row.id
+	if chain then
+		return chain.name
+	end
+	-- (toolRows) a hand tool's row keeps one key through its levels, so it keeps its place when bought
+	local tool = if row.kind == "tool" then ToolRules.TOOLS[row.id] else nil
+	if tool and tool.kind then
+		return `tool:{tool.kind}`
+	end
+	return row.id
+end
+
+-- (toolRows) whether `row` is a fixed tool row: it stays where the board lists it, whatever its price or state
+local function fixedTool(row: Row, isOn: IsOn): boolean
+	return row.kind == "tool" and isOn(ToolRules.ROWS_FLAG) and isOn(ToolRules.LEVELS_FLAG)
 end
 
 local ORDER_GROUP: { [string]: number } = { ready = 0, running = 1, buy = 2, locked = 3, done = 4 }
@@ -846,8 +867,7 @@ local function priceOf(row: Row, isOn: IsOn): number
 		local item = BuildRules.item(row.id, isOn)
 		return if item then item.price else 0
 	elseif row.kind == "tool" then
-		local tool = ToolRules.TOOLS[row.id]
-		return if tool then tool.price else 0
+		return ToolRules.priceOf(row.id, isOn)
 	elseif row.kind == "bow" then
 		local info = BowRules.TIER[row.id]
 		return if info then info.price else 0
@@ -869,12 +889,12 @@ local function stepKeys(rows: { Row }, isOn: IsOn): { string }
 	local list: { Stepped } = {}
 	for index, row in rows do
 		local group = ORDER_GROUP[row.state] or 4
-		if group == 3 then
+		if group == 3 or fixedTool(row, isOn) then
 			group = 2
 		end
 		local section, rank = SpaTierRules.FIRST, STEP_REST
 		local price = 0
-		if group == 2 then
+		if group == 2 and not fixedTool(row, isOn) then
 			section, rank = stepOf(row, isOn)
 			price = priceOf(row, isOn)
 		end
@@ -918,7 +938,9 @@ function BuildViewRules.order(rows: { Row }, isOn: IsOn): { string }
 	for index, row in rows do
 		local group = ORDER_GROUP[row.state] or 4
 		local price = 0
-		if group == 2 or group == 3 then
+		if fixedTool(row, isOn) then
+			group = 2
+		elseif group == 2 or group == 3 then
 			local item = if row.kind == "build" then BuildRules.item(row.id, isOn) else nil
 			price = row.price or (if item then item.price else 0)
 		end

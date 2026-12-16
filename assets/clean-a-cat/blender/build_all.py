@@ -37,7 +37,9 @@ import group_stand  # noqa: E402
 import backdoor  # noqa: E402
 import builds  # noqa: E402
 import hotel  # noqa: E402
+import expedition  # noqa: E402
 import leaderboards  # noqa: E402
+import leaderboard_play  # noqa: E402
 import backdrop  # noqa: E402
 import boards  # noqa: E402
 import build_props  # noqa: E402
@@ -100,9 +102,9 @@ def all_assets():
         out[name] = (fn, budget, "dirt")
     for module in (stations, tools, props, plot, spa_props, customers, build_props, vip, street, rewards,
                    burrs, busy_spa, opening, loaf, backdrop, boards, foam_puffs, crates, townsfolk, spa_staff,
-                   worker_stations, pets, gift, town_gift, garden, npc_builder, wash_room, backdoor, hotel, builds, outfits, themes, town, town_props, xmas,
+                   worker_stations, pets, gift, town_gift, garden, npc_builder, wash_room, backdoor, hotel, expedition, builds, outfits, themes, town, town_props, xmas,
                    overheads, advent, codes_stand, group_stand, leaderboards, feedback_stand, ideas_board, sign_decor, spa_counter,
-                   glass_doors, winter_dress):                # last: a dress reads the Part model of the stall it lies on
+                   glass_doors, leaderboard_play, winter_dress):                # last: a dress reads the Part model of the stall it lies on
         for name, (fn, budget) in module.ASSETS.items():
             out[name] = (fn, budget, module.__name__)
     return out
@@ -215,9 +217,9 @@ def build_one(name, fn, budget, module, mat, args):
         extra = props.EXTRAS[name]()
     for maker in (tools, plot, spa_props, customers, build_props, street, busy_spa, opening, backdrop,
                   boards, crates, townsfolk, vip, spa_staff, worker_stations, pets, gift, town_gift,
-                  garden, npc_builder, backdoor, hotel, builds, outfits, themes, town, town_props, xmas, overheads, advent,
+                  garden, npc_builder, backdoor, hotel, expedition, builds, outfits, themes, town, town_props, xmas, overheads, advent,
                   codes_stand, group_stand, leaderboards, feedback_stand, ideas_board, sign_decor, spa_counter, glass_doors,
-                  winter_dress):
+                  leaderboard_play, winter_dress):
         if name in maker.EXTRAS:
             extra = maker.EXTRAS[name]()
     if dnest or dattrs:                           # a dirty cat: blobs and tangles ride their piece (dirt.py)

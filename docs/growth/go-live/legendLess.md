@@ -1,0 +1,1 @@
+- `legendLess` (issue 3400) Legendary visitors about 30% rarer (3.5, 4 and 5 in 100, was 5, 6 and 7). Needs payBalance on, Review-QA's pass and Derek's look at the chance board on dev. May go live with the next live publish once Derek says so.

@@ -16,6 +16,7 @@
 -- longer finishes by itself. It leaves its slot, so the builder is free, and waits in save.readyBuilds until the
 -- player taps its pill on the left (RequestCollectBuild); then it is built with the same moment and notice. With the
 -- switch off, waiting builds are built by themselves on the next tick.
+local GroupService = game:GetService("GroupService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -26,8 +27,10 @@ local DirtRules = require(Shared:WaitForChild("DirtRules"))
 local ExpansionRules = require(Shared:WaitForChild("ExpansionRules"))
 local FinishPillRules = require(Shared:WaitForChild("FinishPillRules"))
 local FinishRules = require(Shared:WaitForChild("FinishRules"))
+local GiftRules = require(Shared:WaitForChild("GiftRules"))
 local Guard = require(Shared:WaitForChild("Guard"))
 local HotelRules = require(Shared:WaitForChild("HotelRules"))
+local HotelSkipRules = require(Shared:WaitForChild("HotelSkipRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local SaveKeep = require(Shared:WaitForChild("SaveKeep"))
 local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
@@ -314,7 +317,10 @@ local function onBuild(player: Player, rawId: unknown)
 	end
 	local now = os.time()
 	local spent = BuildRules.start(state, id, now, LiveFlags.isOn, builders)
-	if spent <= 0 then
+	-- (spaTiersFree) a free tier up spends 0, so a start shows in the slot and not in the coins
+	local began = BuildRules.item(id, LiveFlags.isOn)
+	local running = if began then state.builds[began.slot] else nil
+	if running == nil or running.item ~= id then
 		return
 	end
 	WalletService.show(player)
@@ -331,7 +337,9 @@ local function onBuild(player: Player, rawId: unknown)
 		player,
 		if track then BuildReadyRules.startText(item.name) else `Building the {item.name}`
 	)
-	Telemetry.economy(player, "coins", "sink", spent, state.coins, "Shop", id)
+	if spent > 0 then
+		Telemetry.economy(player, "coins", "sink", spent, state.coins, "Shop", id)
+	end
 	-- a station build is an upgrade too: a player who builds before buying a tool reaches first_upgrade here
 	Telemetry.onboarding(player, "first_upgrade")
 	Telemetry.onboarding(player, "first_build_started")
@@ -380,6 +388,66 @@ local function onFinish(player: Player, rawSlot: unknown)
 	end
 	if PurchaseService.prompt(player, FinishRules.TIERS[tier].key) then
 		pending[player] = slot
+	end
+end
+
+-- (hotelGroupSkip, issue 3371) Whether Roblox says the player is in the group: the quick answer, then, when that is no,
+-- the group list read afresh (a join made moments ago in the prompt may not be in the first answer yet). Yields.
+local function inGroup(player: Player): boolean
+	local ok, result = pcall(function()
+		return player:IsInGroupAsync(GiftRules.GROUP_ID)
+	end)
+	if ok and result == true then
+		return true
+	end
+	local listed, groups = pcall(function()
+		return GroupService:GetGroupsAsync(player.UserId)
+	end)
+	if not listed or type(groups) ~= "table" then
+		return false
+	end
+	for _, group in groups do
+		if type(group) == "table" and group.Id == GiftRules.GROUP_ID then
+			return true
+		end
+	end
+	return false
+end
+
+local skipping: { [Player]: boolean } = {}
+
+-- (hotelGroupSkip) The Join button on the Cat Hotel skip card: a member of the group finishes the running Cat Hotel
+-- build for free, once; anyone else is told to join. Only the hotel's own build can be skipped this way.
+local function onHotelSkip(player: Player)
+	if not LiveFlags.isOn(HotelSkipRules.FLAG) or skipping[player] then
+		return
+	end
+	local save = DataService.get(player)
+	if save == nil then
+		return
+	end
+	local slot = BuildRules.ITEMS[HotelRules.ID].slot
+	local build = stateOf(save).builds[slot]
+	if build == nil or build.item ~= HotelRules.ID then
+		return -- nothing to skip: not running, or another build holds the slot
+	end
+	skipping[player] = true
+	local member = inGroup(player)
+	skipping[player] = nil
+	if not member then
+		NetService.notice(player, HotelSkipRules.NOT_YET)
+		return
+	end
+	-- the save may have moved on while Roblox answered: read the build again before it is finished
+	local state = stateOf(save)
+	local now = state.builds[slot]
+	if player.Parent ~= Players or now == nil or now.item ~= HotelRules.ID then
+		return
+	end
+	local id = FinishRules.finish(state, slot)
+	if id then
+		finishedEarly(player, id)
+		NetService.done(player, HotelSkipRules.DONE)
 	end
 end
 
@@ -492,6 +560,7 @@ end
 function BuildService.Start()
 	NetService.on("RequestBuild", { perSecond = 1, burst = 2 }, onBuild)
 	NetService.on("RequestFinish", { perSecond = 1, burst = 2 }, onFinish)
+	NetService.on(HotelSkipRules.REMOTE, { perSecond = 0.5, burst = 2 }, onHotelSkip)
 	NetService.on(FinishPillRules.SEEN_REMOTE, { perSecond = 1, burst = 2 }, onFinishSeen)
 	NetService.on(BuildReadyRules.REMOTE, { perSecond = 2, burst = 3 }, onCollect)
 	PurchaseService.closed:Connect(function(player: Player, _key: string, bought: boolean)

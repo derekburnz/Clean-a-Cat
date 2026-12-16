@@ -1,0 +1,1 @@
+- `equipBestBatch` (issue 3384) Equip Best lands every pet at once, in one server call; needs equipBest. May go live with the next live publish (nothing paid changes).

@@ -126,6 +126,7 @@ local LATER_STAGE: { [string]: string } = {
 	smell = "bath",
 	claws = "claws",
 	[LaterStepRules.PERFUME] = LaterStepRules.PERFUME, -- (rareSteps) the perfume, after the bow
+	dry = "fluffed", -- (dryHold, issue 3327) the player's own dry runs in the bow's stage, before the bows show
 }
 -- Model-Agent's bow buttons (#441): CleanACat_Prop_BowButton plus the bow id without "Bow" (Pink, Mint, Sky), 1.1
 -- studs across with the pivot at the middle and the face at -Z. The slab stays as the invisible tap target, about
@@ -147,6 +148,7 @@ type Piece = {
 	model: Model,
 	parts: { BasePart },
 	position: Vector3,
+	wide: number?, -- (scrubSpot, issue 3347) its widest side in studs, as built
 }
 
 -- A front paw and its long claws (#267): the leg Model the claws ride on. Its claws clip together.
@@ -207,6 +209,8 @@ type Visit = {
 	sides: { [string]: number }, -- (washSides) how many of each step's turns have run
 	slow: boolean, -- (starterSlow) the server says this cat's hand steps are the slower starter ones
 	spritz: number?, -- (rareSteps) seconds of perfume held on this cat; nil for a cat that does not get the step
+	dry: number?, -- (dryHold, issue 3327) seconds blown dry in the player's own dry step; nil outside it
+	dryAt: number?, -- (dryHold) os.clock() the dry step began
 	sideYaw: number, -- (washSides) radians he has turned from the front since the last step's shake
 	-- (mudSight, issue 1828) for the cat `cat`: the mud patches (by index) a press from the camera cannot reach, as
 	-- last looked at `at` (os.clock), when he last turned, and the backstop's count
@@ -578,6 +582,9 @@ local function workOf(v: Visit): (string?, number)
 		return "scrub", WashMeter.fill(v.scrub.clearedCount, v.scrub.total)
 	elseif v.step == LaterStepRules.PERFUME then
 		return LaterStepRules.PERFUME, LaterStepRules.spritzFill(v.spritz or 0)
+	elseif v.step == "dry" then
+		-- (dryHold, issue 3327) the bar fills as the dryer blows
+		return "dry", require(Shared:WaitForChild("DryStepRules")).fill(v.dry or 0)
 	elseif LaterStepRules.canBrush(v.stage, v.step, #v.later, v.brushLast) then
 		if ScrubController.neverStick() ~= nil then
 			-- (barsNeverStick) the stroke under way shows too, so the bar moves with every drag
@@ -941,6 +948,14 @@ local function showCamera(v: { camera: BasePart, cameraModel: Model?, cat: Cat? 
 	if model then
 		model.Parent = if useModel and visible then target.Parent else nil
 	end
+	-- (switch photoTap, issue 3330) an arrow over the waiting camera, and its stand outlined on the first photo of
+	-- a visit and after a while with no tap (Spa/PhotoTap); gone with the camera
+	local PhotoTap = require(script.Parent.Parent:WaitForChild("Spa"):WaitForChild("PhotoTap"))
+	if visible and LiveFlags.isOn("photoTap") then
+		PhotoTap.show(target, if useModel then model else nil)
+	else
+		PhotoTap.hide()
+	end
 end
 
 -- (clawSnip) The tub's water parts, kept by buildTub, so the claw step's close-up can see through them.
@@ -1182,11 +1197,13 @@ local function collectPieces(model: Model, kind: string): { Piece }
 	end)
 	local pieces: { Piece } = {}
 	for _, entry in found do
-		local box = entry.model:GetBoundingBox()
-		table.insert(
-			pieces,
-			{ model = entry.model, parts = partsOf(entry.model), position = box.Position }
-		)
+		local box, size = entry.model:GetBoundingBox()
+		table.insert(pieces, {
+			model = entry.model,
+			parts = partsOf(entry.model),
+			position = box.Position,
+			wide = math.max(size.X, size.Y, size.Z),
+		})
 	end
 	return pieces
 end
@@ -1583,6 +1600,11 @@ function ScrubController.sight(v: Visit, cat: Cat): { [number]: boolean }?
 	table.clear(sight.blocked)
 	local from = camera.CFrame.Position
 	local radius = spongeRadius()
+	local Spot = require(Shared:WaitForChild("ScrubSpotRules"))
+	if LiveFlags.isOn(Spot.FLAG) then
+		-- (scrubSpot, issue 3347) a press rubs a patch only from this near it, so only that near is in sight
+		radius = Spot.margin(radius) / ScrubRules.SIGHT_SHARE
+	end
 	local baseY = if LiveFlags.isOn(ScrubRules.REACH_FLAG)
 		then cat.model:GetPivot().Position.Y
 		else nil
@@ -1664,8 +1686,32 @@ function ScrubController.stalled(
 	end
 end
 
+-- (scrubSpot, issue 3347; Derek 2026-12-16: "they have to scrub the section") Whether the sponge at `point` is on
+-- mud `piece`: on one of its own parts or within `margin` of one. `lift` (scrubReach) is how far over a low patch
+-- the sponge also reaches it from: paw mud under the water is rubbed from the leg just over it. A field, not a
+-- local: this file is near Luau's 200 locals.
+function ScrubController.onSpot(
+	piece: Piece,
+	point: Vector3,
+	margin: number,
+	lift: Vector3?
+): boolean
+	local Spot = require(Shared:WaitForChild("ScrubSpotRules"))
+	local gaps: { number } = {}
+	for _, part in piece.parts do
+		-- (scrubWear) a rubbed part has shrunk; its full size is the patch
+		local kept = part:GetAttribute(ScrubRules.WEAR_SIZE_ATTRIBUTE)
+		local size: Vector3 = if typeof(kept) == "Vector3" then kept else part.Size
+		table.insert(gaps, Spot.gap(part.CFrame:PointToObjectSpace(point), size))
+		if lift then
+			table.insert(gaps, Spot.gap(part.CFrame:PointToObjectSpace(point - lift), size))
+		end
+	end
+	return Spot.onPatch(gaps, margin)
+end
+
 -- Rubs every mud piece within the sponge's reach of `point`, and the piece the sponge is touching (`hit`), so a
--- big or deep blob is never out of reach just because its middle is.
+-- big or deep blob is never out of reach just because its middle is. (scrubSpot) Only the pieces the sponge is on.
 local function rubAt(v: Visit, cat: Cat, point: Vector3, travel: number, hit: Instance?)
 	local Fair = require(Shared:WaitForChild("ScrubFairRules"))
 	local fair = LiveFlags.isOn(Fair.FLAG)
@@ -1701,19 +1747,34 @@ local function rubAt(v: Visit, cat: Cat, point: Vector3, travel: number, hit: In
 	-- (scrubReach, issue 1606) paw mud at the water line is also reached from the leg just over the water
 	local reach = LiveFlags.isOn(ScrubRules.REACH_FLAG)
 	local baseY = cat.model:GetPivot().Position.Y
+	-- (scrubSpot, issue 3347) a rub counts for the patch under the sponge, not for every patch within its reach
+	local Spot = require(Shared:WaitForChild("ScrubSpotRules"))
+	local spot = LiveFlags.isOn(Spot.FLAG)
+	local margin = Spot.margin(radius)
+	local allNeed = toClear
 	for index, piece in cat.mud do
 		local touched = hit ~= nil and hit:IsDescendantOf(piece.model)
-		if
-			not v.scrub.cleared[index]
-			and (
-				touched
-				or (
-					if reach
-						then ScrubRules.reaches(piece.position, point, radius, baseY)
-						else (piece.position - point).Magnitude <= radius
-				)
+		local near: boolean
+		if v.scrub.cleared[index] then
+			near = false
+		elseif touched then
+			near = true
+		elseif spot then
+			near = ScrubController.onSpot(
+				piece,
+				point,
+				margin,
+				if reach and ScrubRules.isLow(piece.position, baseY)
+					then ScrubRules.reachPoint(piece.position, baseY) - piece.position
+					else nil
 			)
-		then
+		elseif reach then
+			near = ScrubRules.reaches(piece.position, point, radius, baseY)
+		else
+			near = (piece.position - point).Magnitude <= radius
+		end
+		if near then
+			toClear = Spot.toClear(allNeed, radius, piece.wide or 0, spot)
 			if not reportedScrub then
 				-- The funnel's first_scrub: only the client sees the first rub. Once a session; the server keeps it
 				-- once per save.
@@ -1878,6 +1939,60 @@ end
 -- The tip of a claw in the world: the middle of its parts' box.
 local function clawTip(claw: Piece): Vector3
 	return (claw.model:GetBoundingBox()).Position
+end
+
+-- (switch clipStay, issue 3325) Does the clipper stay in view by the next claw: the claw step as taps, switch on.
+function ScrubController.clipStays(v: Visit?): boolean
+	return v ~= nil
+		and v.step == "claws"
+		and snipOn()
+		and LiveFlags.isOn(require(Shared:WaitForChild("ClipStayRules")).FLAG)
+end
+
+-- (clipStay) The clipper rests just under the next claw to clip (the first long claw of the first paw still to do,
+-- the one the glow marks), or goes when none is left. Called as the step starts and after each snip's bite.
+ScrubController.clipKept = { lookedAt = 0, biteUntil = 0 }
+function ScrubController.clipRest(v: Visit, cat: Cat)
+	if
+		visit ~= v
+		or v.cat ~= cat
+		or not ScrubController.clipStays(v)
+		or v.shaking
+		or ScrubController.picking(v) ~= nil -- (pickTool) the clipper still waits on the table
+		or os.clock() < ScrubController.clipKept.biteUntil - 0.02 -- a snip's bite is still on its claw
+	then
+		return
+	end
+	local camera = Workspace.CurrentCamera
+	for _, paw in cat.paws do
+		if paw.clipped then
+			continue
+		end
+		for index, claw in paw.claws do
+			if not paw.snipped[index] then
+				local tip = clawTip(claw)
+				ToolOnCat.clip(
+					ToolOnCat.modelFor(v.stage, "claws", ownsUpgrade),
+					if camera then ClawSnipRules.held(tip, camera.CFrame.Position) else tip,
+					false
+				)
+				return
+			end
+		end
+	end
+end
+
+-- (clipStay) Looked at from the Heartbeat, four times a second: the clipper is put back under the next claw, so it
+-- returns after anything took it away (a hover over a button, the tool picked off the table) and stays flat to the
+-- camera when the close-up moves.
+function ScrubController.clipKeep(v: Visit?)
+	local cat = if v then v.cat else nil
+	local kept = ScrubController.clipKept
+	if v == nil or cat == nil or os.clock() - kept.lookedAt < 0.25 then
+		return
+	end
+	kept.lookedAt = os.clock()
+	ScrubController.clipRest(v, cat)
 end
 
 local function pawCentre(paw: Paw): Vector3
@@ -2331,6 +2446,9 @@ function ScrubController.snapSoon(v: Visit)
 	if not LiveFlags.isOn(waits.FLAG) then
 		return
 	end
+	if LiveFlags.isOn("photoTap") then
+		return -- (switch photoTap, issue 3330; Derek: "make them need to click the camera for the photo")
+	end
 	task.delay(waits.snap(), function() -- (washTrim, issue 3192) sooner with that switch
 		local cat = v.cat
 		if
@@ -2436,6 +2554,9 @@ local function nextLater(v: Visit, cat: Cat)
 			if first then
 				ScrubController.clawFrame(v, cat, first)
 			end
+			-- (clipStay, issue 3325) the clipper is there from the start, under the first claw; once more when the
+			-- close-up has eased in, so it lies flat to the camera's last view
+			ScrubController.clipRest(v, cat)
 		else
 			ringPaw(v, nextPaw(cat))
 		end
@@ -2867,8 +2988,23 @@ local function snipClaw(v: Visit, cat: Cat, paw: Paw, index: number)
 	-- (issue 1935) held a little toward the camera, so its jaws are in front of the paw and not inside it
 	local snipCamera = Workspace.CurrentCamera
 	local heldAt = if snipCamera then ClawSnipRules.held(tip, snipCamera.CFrame.Position) else tip
-	ToolOnCat.show(ToolOnCat.modelFor(v.stage, "claws", ownsUpgrade), heldAt, Vector3.yAxis, false)
-	ToolOnCat.snip()
+	if ScrubController.clipStays(v) then
+		-- (switch clipStay, issue 3325) the clipper hops onto this claw, closes its jaws so the snip is seen, and
+		-- then moves on to rest under the next claw
+		local stay = require(Shared:WaitForChild("ClipStayRules"))
+		ToolOnCat.clip(ToolOnCat.modelFor(v.stage, "claws", ownsUpgrade), heldAt, true)
+		ToolOnCat.snip(stay.JAW)
+		ScrubController.clipKept.biteUntil = os.clock() + stay.BITE
+		task.delay(stay.BITE, ScrubController.clipRest, v, cat)
+	else
+		ToolOnCat.show(
+			ToolOnCat.modelFor(v.stage, "claws", ownsUpgrade),
+			heldAt,
+			Vector3.yAxis,
+			false
+		)
+		ToolOnCat.snip()
+	end
 	Moments.ClawSnipped:Fire(cat.model, tip)
 	for other in paw.claws do
 		if not paw.snipped[other] then
@@ -3113,6 +3249,12 @@ function ScrubController.slide(input: InputObject): boolean
 		state.input = nil
 		return false
 	end
+	if LiveFlags.isOn("clawTap") then
+		-- (switch clawTap, issue 3354; Derek: "it should be tapping spots to trim not just hold and swipe across")
+		-- a held finger sliding over the claws snips nothing: each claw wants its own tap
+		state.input = nil
+		return false
+	end
 	if held.UserInputType == Enum.UserInputType.Touch then
 		if input ~= held then
 			return false
@@ -3318,6 +3460,21 @@ local function dropLater(need: string)
 	nextLater(v, cat)
 end
 
+-- (dryHold, issue 3327) The player's own dry is over (blown dry, helped after a wait, or the test's skip): the dryer
+-- goes, the recap may say "dried", and the wash goes on to the later steps and the bows as after any dry.
+function ScrubController.dryDone(v: Visit, cat: Cat)
+	if v.step ~= "dry" then
+		return
+	end
+	require(script.Parent.Parent:WaitForChild("Spa"):WaitForChild("HandDryer")).stop()
+	v.dry = nil
+	v.dryAt = nil
+	v.dried = true
+	endStroke()
+	setStep(v, nil)
+	nextLater(v, cat)
+end
+
 -- After the fluff: with the Blow Dryer built (StationService places it in this player's plot), the cat sits on
 -- the dryer's stool for DRY_SECONDS (DryStart and DryStop, for the air and hum), then goes back to the tub. Then
 -- the later steps (the Bubble Bath, the Pawdicure) and the bows. Only a look: the server pays the dryer's bonus
@@ -3353,6 +3510,21 @@ local function dryThenBows(v: Visit, cat: Cat)
 		if rules.hand(false, LiveFlags.isOn(rules.FLAG), v.mascot) then
 			local waits = require(Shared:WaitForChild("WashWaitRules"))
 			local hand = require(script.Parent.Parent:WaitForChild("Spa"):WaitForChild("HandDryer"))
+			-- (switch dryHold, issue 3327; Derek: "the blow drying should be a step the player does") the dryer
+			-- waits beside him and the dry is a step with its own bar: a press held on or near him blows him dry
+			-- (onPointer and the Heartbeat), and ScrubController.dryDone goes on to the bows
+			if
+				rules.held(true, LiveFlags.isOn(rules.HOLD_FLAG))
+				and v.stage == "fluffed"
+				and v.step == nil
+				and hand.wait(cat.model)
+			then
+				dropPress() -- a press held over from the brush does not dry: the dry wants its own
+				v.dry = 0
+				v.dryAt = os.clock()
+				setStep(v, rules.STEP)
+				return
+			end
 			if hand.run(cat.model, waits.dry(LiveFlags.isOn(waits.FLAG), DRY_SECONDS)) then
 				v.dried = true -- (recapDryWord) the recap may say "dried"
 			end
@@ -3546,26 +3718,67 @@ local function onPointer(input: InputObject)
 	pointerAt(input, cat)
 	local ray = pointerRay(input)
 	local result = if ray then cast(ray, v.catParams) else nil
+	if v.step == "dry" then
+		-- (dryHold, issue 3327) the dry: a press resting on him or close beside him blows (the Heartbeat counts
+		-- it and moves the dryer); further off it stops
+		local rules = require(Shared:WaitForChild("DryStepRules"))
+		local box, size = cat.model:GetBoundingBox()
+		local near: Vector3? = if result then result.Position else nil
+		local miss = math.huge
+		if ray then
+			local toBox = box.Position - ray.Origin
+			local along = math.max(toBox:Dot(ray.Direction.Unit), 0)
+			local closest = ray.Origin + ray.Direction.Unit * along
+			miss = (box.Position - closest).Magnitude
+			near = near or closest
+		end
+		stroking = rules.blows(result ~= nil, miss, math.max(size.X, size.Y, size.Z))
+		lastHit = if stroking then near else nil
+		return
+	end
 	-- the step's real tool on the fur under the finger (switch toolOnCat), see-through on his head; off the cat it
 	-- goes away, or (switch washTool, issue 2106) floats at the pointer beside him
-	ToolOnCat.at(
-		ToolOnCat.modelFor(v.stage, LaterStepRules.toolStep(v.step, v.rinsing), ownsUpgrade),
-		ray,
-		result,
-		cat.model:GetPivot().Position,
-		if cat.head then cat.head.Parent else nil,
-		if input.UserInputType == Enum.UserInputType.Touch
-			then "touch"
-			elseif input.KeyCode == GAMEPAD_BUTTON then "pad"
-			else "mouse",
-		true
-	)
+	-- (switch clipStay, issue 3325) in the claw step the clipper stays by the next claw: the pointer leaves it be
+	if not ScrubController.clipStays(v) then
+		ToolOnCat.at(
+			ToolOnCat.modelFor(v.stage, LaterStepRules.toolStep(v.step, v.rinsing), ownsUpgrade),
+			ray,
+			result,
+			cat.model:GetPivot().Position,
+			if cat.head then cat.head.Parent else nil,
+			if input.UserInputType == Enum.UserInputType.Touch
+				then "touch"
+				elseif input.KeyCode == GAMEPAD_BUTTON then "pad"
+				else "mouse",
+			true
+		)
+	end
 	if v.step == LaterStepRules.PERFUME then
 		-- (rareSteps) the perfume: a press resting anywhere on the cat sprays (the Heartbeat counts the hold); off
 		-- the cat it stops
 		stroking = result ~= nil
+		local nearRules = require(Shared:WaitForChild("PerfumeNearRules"))
+		local nearOn = LiveFlags.isOn(nearRules.FLAG)
 		if result then
 			lastHit = result.Position
+		elseif ray and nearOn then
+			-- (switch perfumeNear, issue 3328; Derek: "make it so you need to click relatively close to the cat at
+			-- least") a press beside him sprays only within PerfumeNearRules.NEAR of his size from his middle; the
+			-- bottle is already at the pointer (ToolOnCat.at), in the same pose as on him
+			local box, size = cat.model:GetBoundingBox()
+			local toBox = box.Position - ray.Origin
+			local along = math.max(toBox:Dot(ray.Direction.Unit), 0)
+			local near = ray.Origin + ray.Direction.Unit * along
+			if
+				nearRules.sprays(
+					false,
+					(box.Position - near).Magnitude,
+					math.max(size.X, size.Y, size.Z)
+				)
+			then
+				stroking = true
+				lastHit = near
+			end
 		elseif ray and LiveFlags.isOn("perfumeAim") then
 			-- (switch perfumeAim, issue 2599, Derek: "make it bigger hitbox for progress no need to be directly on
 			-- cat") a press within PERFUME_NEAR of the cat's box sprays too, at the point of the ray nearest his
@@ -3761,6 +3974,39 @@ local function tapButton(v: Visit, input: InputObject): boolean
 	local cat = v.cat
 	local ray = pointerRay(input)
 	local result = if ray and cat then cast(ray, v.buttonParams) else nil
+	if
+		not result
+		and cat
+		and ray
+		and v.stage == "styled"
+		and v.step == nil
+		and v.camera.CanQuery
+		and LiveFlags.isOn("photoTap")
+		and input.KeyCode ~= GAMEPAD_BUTTON
+	then
+		-- (switch photoTap, issue 3330; Derek: "make the area of click forgiving") a tap or click that misses the
+		-- camera's box but lands within PhotoTapRules.reach of it on the screen, and not on the cat, takes the photo
+		local rules = require(Shared:WaitForChild("PhotoTapRules"))
+		local screen = Workspace.CurrentCamera
+		local away =
+			require(script.Parent.Parent:WaitForChild("Spa"):WaitForChild("PhotoTap")).away(
+				v.camera,
+				Vector2.new(input.Position.X, input.Position.Y)
+			)
+		if
+			screen
+			and away
+			and rules.takes(
+				away,
+				screen.ViewportSize.X,
+				screen.ViewportSize.Y,
+				cast(ray, v.catParams) ~= nil
+			)
+		then
+			ScrubController.snap(v)
+			return true
+		end
+	end
 	if not result or not cat then
 		return false
 	end
@@ -3882,6 +4128,10 @@ local function testFinishStep()
 	if v == nil or cat == nil then
 		return
 	end
+	if v.step == "dry" then
+		ScrubController.dryDone(v, cat) -- (dryHold, issue 3327)
+		return
+	end
 	if v.step == LaterStepRules.PERFUME then
 		v.spritz = LaterStepRules.PERFUME_SECONDS
 		setStep(v, nil)
@@ -3902,7 +4152,8 @@ local function testFinishStep()
 				break
 			end
 			for _, piece in cat.mud do
-				rubAt(v, cat, piece.position, ScrubRules.MAX_RUB_PER_STEP, nil)
+				-- (scrubSpot) as a touch on the piece itself: its middle may lie off its own parts
+				rubAt(v, cat, piece.position, ScrubRules.MAX_RUB_PER_STEP, piece.parts[1])
 			end
 		end
 	elseif LaterStepRules.canBrush(v.stage, v.step, #v.later, v.brushLast) then
@@ -4128,6 +4379,12 @@ local function onCatReady(
 	startCat(v, asset, seat, rawId, if kind and not mascot then DirtRules.clean(rawDirt) else nil)
 	v.slow = rawSlow == true -- (starterSlow) the server's call for this cat
 	v.dried = nil -- (recapDryWord) set again only if this cat sits on the dryer
+	if v.dry ~= nil then
+		-- (dryHold, issue 3327) a new cat while the last one's dry still waited: the dryer goes with him
+		v.dry = nil
+		v.dryAt = nil
+		require(script.Parent.Parent:WaitForChild("Spa"):WaitForChild("HandDryer")).stop()
+	end
 	-- (recapBeforeAfter) the level he came in at: a cat with no level (dirtLevels off, the kitten) is as dirty as any
 	v.arrived = if LiveFlags.isOn("recapBeforeAfter")
 		then (DirtRules.clean(rawDirt) or DirtRules.LEVELS)
@@ -4169,6 +4426,13 @@ local function rollBack(v: Visit, cat: Cat, stage: SpaRules.Stage, strokes: numb
 	release()
 	if v.step == LaterStepRules.PERFUME then
 		v.step = nil -- (rareSteps) the perfume comes again after the bow is picked again
+	end
+	if v.step == "dry" then
+		-- (dryHold, issue 3327) rolled back out of the dry: it comes again after the brush is done again
+		v.step = nil
+		v.dry = nil
+		v.dryAt = nil
+		require(script.Parent.Parent:WaitForChild("Spa"):WaitForChild("HandDryer")).stop()
 	end
 	setStage(v, stage)
 	v.strokes = math.clamp(strokes, 0, v.brushStrokes)
@@ -4657,7 +4921,7 @@ local function enable()
 			or (v.stage ~= "dirty" and v.stage ~= "clean" and v.step == nil)
 			or ScrubController.picking(v) ~= nil
 		then
-			if toolOn then
+			if toolOn and not ScrubController.clipStays(v) then -- (clipStay) the clipper stays by its claw
 				ToolOnCat.hide()
 			end
 			ScrubController.restingOnCat:Fire(nil)
@@ -4665,7 +4929,7 @@ local function enable()
 		end
 		local ray = pointerRay(input)
 		local hit = if ray then cast(ray, v.catParams) else nil
-		if toolOn then
+		if toolOn and not ScrubController.clipStays(v) then -- (clipStay) the clipper stays by the next claw
 			ToolOnCat.at(
 				ToolOnCat.modelFor(v.stage, LaterStepRules.toolStep(v.step, v.rinsing), ownsUpgrade),
 				ray,
@@ -4878,6 +5142,7 @@ local function enable()
 	)
 	trove:Connect(RunService.Heartbeat, function(dt: number)
 		ScrubController.clawFollow(visit) -- (stepsFinish) the claw close-up follows a cat that moved
+		ScrubController.clipKeep(visit) -- (clipStay, issue 3325) the clipper stays under the next claw
 		-- (rinseSlow, issue 1313) a finger held still on him keeps the shower spraying there
 		local hold = rinseHold
 		if hold then
@@ -4921,6 +5186,30 @@ local function enable()
 		end
 		-- (rareSteps) the perfume: a press held on the cat fills its bar in PERFUME_SECONDS, a puff of mist every
 		-- PERFUME_PUFF; then the camera shows for the photo
+		if v and cat and v.step == "dry" and v.dry ~= nil then
+			-- (dryHold, issue 3327) the player's own dry: a press held on or near him blows and fills the bar in
+			-- DryStepRules.HOLD_SECONDS; with no press at all for HELP_AFTER the dryer blows by itself
+			local rules = require(Shared:WaitForChild("DryStepRules"))
+			local hand = require(script.Parent.Parent:WaitForChild("Spa"):WaitForChild("HandDryer"))
+			local blown: number = v.dry or 0
+			local since: number? = v.dryAt
+			local pressed = active ~= nil and stroking
+			-- `since` nil: the help is under way and runs to the end unless the player takes over
+			local helped = not pressed and (since == nil or rules.helps(os.clock() - since))
+			if pressed or helped then
+				v.dryAt = if pressed then os.clock() else nil
+				hand.blow(if pressed and lastHit then lastHit else cat.model:GetPivot().Position)
+				blown = rules.blow(blown, dt)
+				v.dry = blown
+				if rules.done(blown) then
+					ScrubController.dryDone(v, cat)
+				else
+					syncMeter(v)
+				end
+			else
+				hand.blow(nil)
+			end
+		end
 		local held = if v then v.spritz else nil
 		if v and cat and held and active and stroking and v.step == LaterStepRules.PERFUME then
 			local now = LaterStepRules.spritz(held, dt)

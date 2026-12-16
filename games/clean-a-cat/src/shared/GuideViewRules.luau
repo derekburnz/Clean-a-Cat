@@ -154,15 +154,18 @@ function GuideViewRules.pictureOf(line: Line, isOn: (flag: string) -> boolean): 
 end
 
 -- `small` is whether the switch guideSmall is on (GuideRules.SMALL_FLAG): the step's smaller goal and pay.
--- `levels` is whether toolLevels is on (GuideRules.LEVELS_FLAG): PATH's swapped steps.
+-- `levels` is whether toolLevels is on (GuideRules.LEVELS_FLAG): PATH's swapped steps. `pace` is goalPace and `word`
+-- goalLevelWord (GuideRules.PACE_FLAG, WORD_FLAG).
 function GuideViewRules.line(
 	at: unknown,
 	count: unknown,
 	small: boolean?,
 	ready: unknown?,
-	levels: boolean?
+	levels: boolean?,
+	pace: boolean?,
+	word: boolean?
 ): Line?
-	local current = GuideRules.stepAt(at, small, levels)
+	local current = GuideRules.stepAt(at, small, levels, pace, word)
 	if current == nil then
 		return nil
 	end

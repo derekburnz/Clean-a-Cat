@@ -1,0 +1,1 @@
+- `boardRead` (issue 3315): the What's new board as three big text rows with dates and the Look window with the longer words. Needs `streetBoard` (and `boardUpdates` for the repo's updates). Client only. May go live once Derek has read the board on dev from a phone.

@@ -1,0 +1,1 @@
+- `passBanner` (issue 3376): the CatPass window unlock as a banner, and the ticket picture in place of the old paw (window badge, top bar button). Needs catPass on. Looks only; may go live with the next push after Derek sees it on dev.

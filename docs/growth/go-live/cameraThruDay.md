@@ -1,0 +1,1 @@
+- `cameraThruDay`: while the top bar event card is open, a right mouse drag still turns the camera on PC. Client only, no new remote. May go live once Derek has tried it on dev (open the card, right drag) and touch and gamepad still close it.

@@ -100,5 +100,14 @@ return function()
 			expect(EventRules.line("coins", 2, 0)).to.equal(nil)
 			expect(EventRules.line("coins", 1, HOUR)).to.equal(nil)
 		end)
+
+		it("finds the event that starts next", function()
+			local a = EventRules.clean(record("a", 5000, 2, { coins = 2 })) :: EventRules.Event
+			local b = EventRules.clean(record("b", 3000, 2, { coins = 2 })) :: EventRules.Event
+			local next = EventRules.nextStarting({ a, b }, 1000) :: EventRules.Event
+			expect(next.id).to.equal("b")
+			expect((EventRules.nextStarting({ a, b }, 3000) :: EventRules.Event).id).to.equal("a")
+			expect(EventRules.nextStarting({ a, b }, 5000)).to.equal(nil)
+		end)
 	end)
 end

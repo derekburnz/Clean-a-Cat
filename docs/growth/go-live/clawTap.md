@@ -1,0 +1,1 @@
+- `clawTap` (issue 3354): claws are trimmed by a tap each; a hold and swipe trims nothing. Overrides washTrim's slide. Client only. Live after Derek has clipped claws on dev.

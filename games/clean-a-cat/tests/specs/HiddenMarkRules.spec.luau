@@ -98,4 +98,33 @@ return function()
 			expect(HiddenMarkRules.isStranger("Nobody", "x", isCat)).to.equal(false)
 		end)
 	end)
+	describe("HiddenMarkRules markPop", function()
+		local LiveFlags = require(game:GetService("ReplicatedStorage").Shared.LiveFlags)
+		local Client = game:GetService("StarterPlayer")
+			:WaitForChild("StarterPlayerScripts")
+			:WaitForChild("Client")
+		local WashPops = require(Client:WaitForChild("Effects"):WaitForChild("WashPops")) :: any
+
+		it("is a switch that is off by default, and off keeps the words on the cat", function()
+			expect(LiveFlags.OFF_BY_DEFAULT[HiddenMarkRules.SAY_FLAG]).to.equal(true)
+			expect(table.find(LiveFlags.KEYS, HiddenMarkRules.SAY_FLAG) ~= nil).to.equal(true)
+			expect(HiddenMarkRules.worldWords(false)).to.equal(true)
+			expect(HiddenMarkRules.popDue(false, "Star", "Star")).to.equal(false)
+		end)
+
+		it("on, no words hang in the world and the pop waits for the step's own word", function()
+			expect(HiddenMarkRules.worldWords(true)).to.equal(false)
+			-- the step's done word lasts WORD_SECONDS * 1.2 (WashPops.cheer): the pop comes after it has gone
+			expect(HiddenMarkRules.SAY_DELAY >= WashPops.WORD_SECONDS * 1.2).to.equal(true)
+			expect(HiddenMarkRules.SAY_DELAY <= 2).to.equal(true)
+			expect(HiddenMarkRules.SAY).to.equal("Hidden mark!")
+		end)
+
+		it("pops only while the same cat's mark is still up", function()
+			expect(HiddenMarkRules.popDue(true, "Star", "Star")).to.equal(true)
+			expect(HiddenMarkRules.popDue(true, "Star", nil)).to.equal(false) -- the next cat cleared it
+			expect(HiddenMarkRules.popDue(true, "Star", "Paw")).to.equal(false)
+			expect(HiddenMarkRules.popDue(true, "Star", 5)).to.equal(false)
+		end)
+	end)
 end

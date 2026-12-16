@@ -1,0 +1,1 @@
+- `indexClaimSeen` (issue 3284): the Index button's red "!" always has a Claim to find: the goal beside the tabs shows the first rarity with a step to claim when the one in view has none, and with `indexLegend` that rarity's legend button wears a red "!". Needs `indexTabs` and `indexMilestones`. Client only, nothing saved. May go live once Derek has seen it on dev and says so.

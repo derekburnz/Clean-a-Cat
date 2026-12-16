@@ -32,6 +32,7 @@
 -- (catPassInfo, issue 2315; Derek 2026-12-08: the pass needs "the description as to what it actually is") A row of
 -- pictures under the head says what the pass is (UI/CatPassInfo), the days left read "Ends in 12 days", and the
 -- season pet's tile shows the pet's own face. Off: as before.
+local ContentProvider = game:GetService("ContentProvider")
 local GuiService = game:GetService("GuiService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
@@ -54,6 +55,7 @@ local CatPassLayout = require(script.Parent:WaitForChild("CatPassLayout"))
 local CatPassXmas = require(script.Parent:WaitForChild("CatPassXmas"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
 local OddsBadge = require(script.Parent:WaitForChild("OddsBadge"))
+local PassBanner = require(script.Parent:WaitForChild("PassBanner"))
 local Portraits = require(script.Parent:WaitForChild("Portraits"))
 local Window = require(script.Parent:WaitForChild("Window"))
 
@@ -93,6 +95,9 @@ local FIT_CLOSE_ROOM = 70 -- design px: the 64 px X tucked 6 px in from the corn
 local FILL_SPARE = 40 -- design px of the room left free: the X above the card and the tab row's taps
 local FILL_EDGE = 8 -- real px kept clear under the card
 local FILL_MOST = 90 -- design px a tile grows at most
+local FAST_FLAG = "passOpenFast" -- (issue 3376) one draw per frame, pictures fetched before the first open
+local BANNER_EXTRA = 16 -- design px the unlock banner is taller than the plain button
+local BANNER_MIN_LINE = 380 -- design px of banner width under which its second line is left out
 local FILL_TRIES = 3 -- passes per open, so a card that cannot settle never keeps redrawing
 
 -- Sizes in design pixels: full, then compact for a short screen (a phone held sideways).
@@ -188,6 +193,7 @@ type Parts = {
 	pageRoom: Frame,
 	xmas: CatPassXmas.Parts,
 	info: CatPassInfo.Parts,
+	banner: PassBanner.Parts,
 }
 
 local parts: Parts? = nil
@@ -202,6 +208,8 @@ local fillGrow = 0 -- (windowBig, issue 2861) design px each tile grows to fill 
 local drawnGrow = 0 -- the grow the window was last drawn with
 local fillTries = 0 -- fill passes since the window opened
 local fillQueued = false
+local ticketDrawn = false -- (passBanner) the ticket is drawn in the badge and head in place of the paw
+local warmed = false -- (passOpenFast) the reward pictures were asked for
 local fillCheck: (() -> ())? = nil -- set once redraw exists: measures the drawn card and draws again to fill
 local claimListeners: { (track: string, level: number) -> () } = {}
 local claimAllListeners: { () -> () } = {}
@@ -552,7 +560,7 @@ local function queueFill()
 	end)
 end
 
-local function redraw()
+local function drawNow()
 	local p = parts
 	if p == nil then
 		return
@@ -619,7 +627,8 @@ local function redraw()
 
 	-- the foot's two buttons: the paid track's, and Claim all. On a short screen they sit in the head row instead,
 	-- so the window is one row shorter and stays on a small phone's screen.
-	local footH = tapSize(s.foot)
+	local banner = PassBanner.on()
+	local footH = tapSize(s.foot + (if banner then BANNER_EXTRA else 0))
 	-- (passWear) the outfits and themes page has neither: it is only for putting things on
 	local page = wardrobe and wearState ~= nil
 	-- (issue 2838) the rewards page's buttons: the outfits page keeps their room, so the window keeps one size and its
@@ -634,7 +643,8 @@ local function redraw()
 	p.buy.LayoutOrder, p.claimAll.LayoutOrder = 6, 7
 	p.foot.Visible = (trackBuy or trackAll) and not short
 	p.foot.Size = UDim2.new(1, 0, 0, footH)
-	p.buy.Visible = buy
+	p.buy.Visible = buy and not banner
+	p.banner.button.Parent, p.banner.button.LayoutOrder = home, 6
 	p.buy.Size = UDim2.fromOffset(s.buyW, footH)
 	p.buyText.TextSize = s.buttonText
 	-- (passLayout, issue 1983; Derek 2026-12-07: "change it to paid from plus") the Buy button names the track as
@@ -642,6 +652,38 @@ local function redraw()
 	local paidWord = if laidOut() then CatPassLayout.PAID_WORD else CatPassViewRules.PAID_LABEL
 	p.buyText.Text = `{paidWord}  {ShopViewRules.priceText(paidPrice or 0)}`
 	p.buy:SetAttribute("Says", `Buy the {paidWord} track for {paidPrice or 0} Robux`)
+	-- (passBanner, issue 3376) the unlock as a banner across the foot, beside Claim all when it shows
+	p.banner.button.Visible = buy and banner
+	local function showBanner(w: number)
+		PassBanner.apply(p.banner, {
+			width = w,
+			height = footH,
+			title = `Unlock the {paidWord} track`,
+			line = if w >= BANNER_MIN_LINE then "A bonus reward on every level" else "",
+			price = ShopViewRules.priceText(paidPrice or 0),
+			titleSize = s.buttonText,
+			lineSize = s.note,
+			priceSize = s.buttonText,
+			says = `Buy the {paidWord} track for {paidPrice or 0} Robux`,
+		})
+	end
+	if banner then
+		-- on a short screen it sits in the head row at the plain button's width (cut below with it)
+		showBanner(
+			if short then s.buyW else (width - 2 * s.pad) - (if all then s.claimW + s.gap else 0)
+		)
+	end
+	-- (passBanner) the CatPass ticket in the badge and the head in place of the old paw
+	local ticket = PassBanner.on()
+	if ticket ~= ticketDrawn then
+		ticketDrawn = ticket
+		local name = if ticket then PassBanner.TICKET else "Paw"
+		Icons.draw(name, p.paw)
+		local box = p.window.badge:FindFirstChild("IconBox")
+		if box and box:IsA("GuiObject") then
+			Icons.draw(name, box :: GuiObject)
+		end
+	end
 	p.claimAll.Visible = all
 	p.claimAll.TextSize = s.buttonText
 	p.claimAll.Size = UDim2.fromOffset(s.claimW, footH)
@@ -730,6 +772,9 @@ local function redraw()
 			p.claimAll.Size = UDim2.fromOffset(s.claimW - cut, footH)
 			taken -= cut
 		end
+	end
+	if banner and short then
+		showBanner(p.buy.Size.X.Offset) -- (passBanner) the head row's cut gave the button its width
 	end
 	-- (issue 2838) on a short screen's outfits page an empty room holds the head row's two hidden buttons' place, so
 	-- the page button stays at the row's end
@@ -843,6 +888,25 @@ local function redraw()
 	queueFill()
 end
 
+-- (passOpenFast, issue 3376) Redraws asked in one frame (on show, the layer's first size, a fill pass) are drawn once.
+local drawQueued = false
+local function redraw()
+	if not LiveFlags.isOn(FAST_FLAG) then
+		drawNow()
+		return
+	end
+	if drawQueued then
+		return
+	end
+	drawQueued = true
+	task.defer(function()
+		if drawQueued then
+			drawQueued = false
+			drawNow()
+		end
+	end)
+end
+
 -- (windowBig, issue 2861) The room under the top bar left by the drawn card goes to its two rows: each tile grows by
 -- half of it (less FILL_SPARE), up to FILL_MOST. The card's height less the grow it was drawn with does not depend
 -- on the grow, so one more draw settles it.
@@ -879,8 +943,37 @@ fillCheck = function()
 	end
 end
 
+-- (passOpenFast, issue 3376) Asks for the reward pictures and the ticket before the window first opens, so the first
+-- draw does not wait on them.
+local function warm(now: CatPassRules.State)
+	warmed = true
+	task.spawn(function()
+		local ids: { string } = {}
+		local seen: { [string]: boolean } = {}
+		local function add(name: string)
+			local id = Icons.IMAGES[name]
+			if id ~= nil and id ~= "" and not seen[id] then
+				seen[id] = true
+				table.insert(ids, id)
+			end
+		end
+		add(PassBanner.TICKET)
+		for _, column in CatPassViewRules.columns(now, LiveFlags.isOn) do
+			for _, cell in { column.free, column.paid } do
+				add(CatPassLayout.picture(cell.icon, cell.wearKind, cell.crate, hasPicture))
+			end
+		end
+		pcall(function()
+			ContentProvider:PreloadAsync(ids)
+		end)
+	end)
+end
+
 function CatPassWindow.set(newState: CatPassRules.State?, price: number?, chances: boolean)
 	state, paidPrice, canSeeChances = newState, price, chances
+	if newState ~= nil and not warmed and LiveFlags.isOn(FAST_FLAG) then
+		warm(newState)
+	end
 	local p = parts
 	if p and p.window.layer.Visible then
 		redraw()
@@ -916,6 +1009,13 @@ function CatPassWindow.onClaimAll(fn: () -> ())
 	table.insert(claimAllListeners, fn)
 end
 
+-- (passSales, issue 3377) The Shop's CatPass sales page buys through the same listeners as this window's own button.
+function CatPassWindow.buy()
+	for _, listener in buyListeners do
+		task.spawn(listener)
+	end
+end
+
 function CatPassWindow.onBuy(fn: () -> ())
 	table.insert(buyListeners, fn)
 end
@@ -934,7 +1034,8 @@ function CatPassWindow.build(root: Instance): Frame
 			focused = false
 			wardrobe = false
 			fillTries = 0
-			redraw()
+			drawQueued = false
+			drawNow() -- (passOpenFast) shown at once; later asks in this frame join the next draw
 		end
 	end)
 
@@ -1039,6 +1140,13 @@ function CatPassWindow.build(root: Instance): Frame
 			task.spawn(listener)
 		end
 	end)
+	local banner = PassBanner.build(foot, "Banner")
+	banner.button.Visible = false
+	banner.button.Activated:Connect(function()
+		for _, listener in buyListeners do
+			task.spawn(listener)
+		end
+	end)
 	local claimAll =
 		Window.button("ClaimAll", CatPassViewRules.CLAIM_ALL, foot, GREEN_TOP, GREEN_BOTTOM)
 	claimAll.AnchorPoint = Vector2.new(1, 0)
@@ -1084,6 +1192,7 @@ function CatPassWindow.build(root: Instance): Frame
 		pageRoom = pageRoom,
 		xmas = CatPassXmas.build(window, { free = freeLabel, paid = paidLabel }, claimAll),
 		info = info,
+		banner = banner,
 	}
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. CatPassRules.FLAG)
 		:Connect(function()
