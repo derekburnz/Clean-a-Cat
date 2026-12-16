@@ -17,6 +17,11 @@ Motion-FX's Effects/GlassDoors.luau (issue 2776, switch glassDoors) places it an
 share a plane: each layer has its own depth, feet stand 0.02 in the sill and heads 0.02 in the track.
 """
 
+import math
+
+from mathutils import Matrix
+
+import gates
 import plot
 from common import Builder
 from stations import _tris
@@ -98,5 +103,48 @@ def rbx_extras():
                                  "_LeafR": {"SlideX": {"Float64": -SLIDE}}}}
 
 
-ASSETS = {NAME: (build_glass_doors, 900)}
-EXTRAS = {NAME: rbx_extras}
+# -- the Empty sign of a spa nobody has (issue 3317) ---------------------------------------------------------------
+# The owner, 2026-12-16, of the waiting signpost and the cat on a mat in front of every empty spa: "no need to show
+# this same thing on everystore just maybe have the doors closed with a empty sign". A spa nobody has gets these same
+# glass doors, shut and still, and `CleanACat_Prop_EmptySign` hung on them the way a shop hangs its sign: a gold knob
+# on the glass where the leaves meet, a cord down to each top corner, and a small cream plate in a sky frame. The
+# plate's face is the part `Screen` (front, -Z in Roblox: the street) for a SurfaceGui with the word. Built in the
+# plot's own frame like the doors, so it stands at the plot's pivot. Each layer has its own depth, 0.035 apart, the
+# knob and the plate's back reach into the leaves' middle stiles and the cords' ends into the knob and the frame.
+SIGN = "CleanACat_Prop_EmptySign"
+SIGN_W, SIGN_H = 3.0, 1.5       # the plate
+SIGN_Z = 5.0                    # its bottom above the floor, clear of the frosted band and its paws
+KNOB_Z = 7.2                    # the knob's middle
+SIGN_EDGE = 0.13                # the sky frame showing round the cream face
+SCREEN_W, SCREEN_H = 2.4, 0.9
+
+
+def build_empty_sign(mat):
+    stand = Matrix.Rotation(math.radians(90), 3, "X")
+    front = Y_LEAF - FRAME_T / 2                       # the street face of the leaves' stiles
+    top = SIGN_Z + SIGN_H
+    b = Builder()
+    b.cyl((CX, front - 0.02, F + KNOB_Z), 0.17, 0.1, "gold_mid", segments=10, bevel=False, rot=stand)   # 0.03 in the stiles
+    drop, reach = KNOB_Z - top, SIGN_W / 2 - 0.25      # a cord from the knob to a spot near each top corner
+    tip = math.atan2(drop, reach)
+    for side in (-1, 1):
+        b.box((CX + side * reach / 2, front - 0.03, F + top + drop / 2), (math.hypot(drop, reach) + 0.16, 0.02, 0.05),
+              "caramel_wood", bevel=False, rot=(side * tip, "Y"))
+    b.box_base((CX, front - 0.055, F + SIGN_Z), (SIGN_W, 0.14, SIGN_H), "spa_sky", bevel=False)        # 0.015 in the stiles
+    b.box_base((CX, front - 0.1, F + SIGN_Z + SIGN_EDGE), (SIGN_W - 2 * SIGN_EDGE, 0.12, SIGN_H - 2 * SIGN_EDGE),
+               "spa_cream", bevel=False)
+    main = _tris(b.finalize(SIGN, mat, bevel=0))
+    s = Builder()
+    s.box((CX, front - 0.17, F + SIGN_Z + SIGN_H / 2), (SCREEN_W, 0.04, SCREEN_H), "offwhite", bevel=False)
+    return [main, s.finalize(SIGN + "_Screen", mat, bevel=0)]
+
+
+def sign_rbx_extras():
+    return {"attributes": {"EmptySign": {"Bool": True}}}
+
+
+gates.SUPPORTS[SIGN] = build_glass_doors               # the doors it hangs on, in the scene for the qa
+
+
+ASSETS = {NAME: (build_glass_doors, 900), SIGN: (build_empty_sign, 200)}
+EXTRAS = {NAME: rbx_extras, SIGN: sign_rbx_extras}
