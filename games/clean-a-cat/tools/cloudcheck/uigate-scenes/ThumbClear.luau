@@ -5,9 +5,42 @@
 -- tap, reaches the coin pill, or when a button the scene asked for is missing. ThumbClearFive is the usual menu with
 -- the Starter button, ThumbClearSeven adds both claim buttons, ThumbClearLarge is the same seven at the Large HUD
 -- size, where one line no longer fits beside the coins and the second line stands to the right of the zone.
+--
+-- Issue 3270: the scenes ask for the Starter button, which the game shows only to a save that owns none of the pack's
+-- passes. An earlier scene of a full run (HudStarterFloatOwned) leaves the 2x Coins pass on the player, so at the
+-- sizes with the switches as shipped, where the pack holds that pass, the button was rightly gone and every scene
+-- here came out one button short. `offer` takes the pack's passes off the player and `close` puts them back as they
+-- were, so the scenes after this file draw as before.
 local h = ...
 
 local CLEAR = 8
+
+local held: { [string]: any }? = nil -- the pack's pass attributes as the scenes before left them
+
+local function noPackPasses()
+	local Passes = h.UIShim.require("ReplicatedStorage.Shared.Passes")
+	local StarterRules = h.UIShim.require("ReplicatedStorage.Shared.StarterRules")
+	local player = game:GetService("Players").LocalPlayer
+	local was = held or {}
+	held = was
+	for _, list in
+		{
+			StarterRules.CONTENTS,
+			StarterRules.BUILDER_CONTENTS,
+			StarterRules.TRIPLE_CONTENTS,
+			StarterRules.TRIPLE_BUILDER_CONTENTS,
+		}
+	do
+		for _, key in list do
+			local name = Passes.ATTRIBUTE_PREFIX .. key
+			local value = player:GetAttribute(name)
+			if value ~= nil then
+				was[name] = value
+				player:SetAttribute(name, nil)
+			end
+		end
+	end
+end
 
 local function side()
 	return h.UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.HUD.SideButtons")
@@ -18,6 +51,7 @@ local function hudSize()
 end
 
 local function offer()
+	noPackPasses()
 	h.allButtons(true)
 	for _, name in
 		{
@@ -171,5 +205,12 @@ return {
 		side().setOffered("PlayGifts", false)
 		side().setOffered("CoinBoost", false)
 		hudSize().set("normal")
+		if held then
+			local player = game:GetService("Players").LocalPlayer
+			for name, value in held do
+				player:SetAttribute(name, value)
+			end
+			held = nil
+		end
 	end,
 }

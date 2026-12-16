@@ -124,12 +124,15 @@ local function sayOf(step: Step): string
 		return kid
 	elseif step.stage == "bath" then
 		return WashDraft.bathSay(LiveFlags.isOn).bath
-	elseif step.stage == "fluffed" and LiveFlags.isOn("bowGuide") then
-		return "Drag the bow to the yellow outline" -- Spa/BowGuide.SAY (issue 1243)
-	elseif step.stage == "fluffed" and LiveFlags.isOn("bowDrag") then
-		return "Drag a bow onto the cat"
 	end
-	return step.say
+	-- (deviceWords, issue 3265) Drag reads Move on a controller; required here, the file is near its 200 locals
+	local DeviceWords = require(script.Parent:WaitForChild("DeviceWords"))
+	if step.stage == "fluffed" and LiveFlags.isOn("bowGuide") then
+		return DeviceWords.say("Drag the bow to the yellow outline") -- Spa/BowGuide.SAY (issue 1243)
+	elseif step.stage == "fluffed" and LiveFlags.isOn("bowDrag") then
+		return DeviceWords.say("Drag a bow onto the cat")
+	end
+	return DeviceWords.say(step.say)
 end
 -- A step's picture now: the Bubble Bath shows the soap bar while Foam up is its own step (switch foamSplit, issue
 -- 2074; WashDraft.bathIcon).
@@ -904,6 +907,7 @@ function HUD.build(rootFrame: Frame)
 	steps:GetPropertyChangedSignal("AbsolutePosition"):Connect(placeMeter)
 	StepList.build(rootFrame)
 	StepList.onFlagsChanged(redraw)
+	require(script.Parent:WaitForChild("DeviceWords")).onChanged(redraw) -- (deviceWords) the step line names the device
 	QuestTracker.build(rootFrame) -- the quest tracker under the coins (switch questTracker, issue 1250)
 
 	pieces = {
