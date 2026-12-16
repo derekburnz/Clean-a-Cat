@@ -313,7 +313,9 @@ jobs:
         run: |
           bash "$GAME_DIR/tools/vault-checks.sh" --selftest
           if [ "${{ github.event_name }}" = "pull_request" ]; then
-            git fetch -q --deepen=1
+            # the merge commit with both parents, by sha: `--deepen=1` left HEAD^1 unreadable on some first runs
+            # (issue 3475)
+            git fetch -q --depth=2 origin "$GITHUB_SHA"
             bash "$GAME_DIR/tools/vault-checks.sh" HEAD^1 HEAD
           fi
 
