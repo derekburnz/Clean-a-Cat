@@ -442,6 +442,11 @@ local function oddsPage(s: Sizes, parent: Instance)
 	inside.AutomaticSize = Enum.AutomaticSize.Y
 	inside.Size = UDim2.new(1, -10, 0, 0)
 	list(inside, false, 4)
+	-- (issue 3402) room for a heading card's 2 px outline: it is as wide as the list and the scroll cut its left edge
+	local room = Instance.new("UIPadding")
+	room.PaddingLeft, room.PaddingRight = UDim.new(0, 3), UDim.new(0, 3)
+	room.PaddingTop, room.PaddingBottom = UDim.new(0, 3), UDim.new(0, 3)
+	room.Parent = inside
 	local order = 0
 	local last: string? = nil
 	for _, chip in GachaViewRules.chips() do
