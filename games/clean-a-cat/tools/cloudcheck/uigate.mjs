@@ -9,6 +9,8 @@
 //       state, and some scenes come out differently without the scenes before them. Measured 2026-12-06 with two
 //       shards: 681 of 3,348 scene files differed from the full run's. CI splits by set of sizes instead (check.yml),
 //       where every size still runs the whole list in its own process and comes out byte for byte the same.
+//   A size in dev's switch state is always built in DEV_PARTS parts (issue 3311), here and on GitHub alike: see
+//       DEV_PARTS below. --sizes phonedev --shard 2/4 builds and checks one of those parts on its own.
 //   node uigate.mjs --gated [--jobs 4]         (prepush.sh: the three sets a pull request is gated on, in one run)
 //   node uigate.mjs --sizes phone,fire7        (CI: these gated sizes only, each checked in full; check.yml gives every
 //                                               gated size to one machine, and tools/check-sizes-test.sh proves it)
@@ -94,7 +96,7 @@ function collect(lua, name) {
 }
 
 // One fresh Luau state per screen size, so nothing one size left behind leaks into the next.
-async function runProfile(profile) {
+async function runProfile(profile, shard = parseShard(args.shard)) {
   heapAfterCollect = 0;
   const lua = await Lua.create({ sandbox: false, libraries: 'all' });
   lua.gcStop(); // run-tests.mjs: the wasm collector can fault on big states
@@ -194,13 +196,19 @@ async function runProfile(profile) {
   const hudJitter = watch();
   const hud = { scene: 'HUD', nodes: snapshot(), errors: takeErrors(), jitter: hudJitter };
   // --shard k/n: a contiguous slice of the sorted scene list, in its own fresh state after the same setup. Only the
-  // first shard keeps the HUD scene, so the merged run reads exactly like one full run.
-  const shard = parseShard(args.shard);
-  if (!shard || shard.k === 1) results.push(hud);
+  // first shard keeps the HUD scene, so the merged run reads exactly like one full run. A later shard hands its HUD
+  // over marked `carry`: the check reads it to know what the HUD already showed (a finding is listed once, in the
+  // first scene that shows it) and lists nothing for it.
+  results.push(!shard || shard.k === 1 ? hud : { ...hud, carry: true });
   let names = scenes.rawGet('names').toArray().map(String);
   if (shard) {
-    const size = Math.ceil(names.length / shard.n);
-    names = names.slice((shard.k - 1) * size, shard.k * size);
+    // a cut never falls inside a scene file: its scenes share their switches, in order (issue 2855)
+    const cut = (k) => {
+      let at = Math.min(names.length, Math.ceil(names.length / shard.n) * k);
+      while (at > 0 && at < names.length && fileOf.has(names[at]) && fileOf.get(names[at]) === fileOf.get(names[at - 1])) at += 1;
+      return at;
+    };
+    names = names.slice(cut(shard.k - 1), cut(shard.k));
   }
   let fileOpen = null;
   let restore = null;
@@ -301,6 +309,28 @@ const profiles = sizeNames
 const wanted = profiles.filter(
   (profile, i) => (!args.profile || args.profile === profile.name) && profiles.findIndex((p) => p.name === profile.name) === i,
 );
+// (issue 3311) A size in dev's switch state takes four to five times as long as the others (62 minutes on a GitHub
+// machine on 2026-12-16, and more with every scene added; two thirds of it is the close step after each scene, the
+// real UI putting about 300 things back with every switch on). It is built in DEV_PARTS contiguous parts of the
+// scene list, each in a process and fresh state of its own, side by side on the machine's cores, and the parts'
+// scenes are read back in order. This is how such a size is always built, on GitHub and on a PC, whole or with
+// --sizes name --shard k/DEV_PARTS (one part on its own, checked against its own scenes' baseline keys), so every
+// way of running it gives the same scenes and the same findings. A run of chosen scenes (--scene) is one state.
+const DEV_PARTS = 4;
+const partsOf = (profile) => (profile.devState && !args.scene ? DEV_PARTS : 1);
+if (sizeNames && args.shard && !args.save) {
+  const shard = parseShard(args.shard);
+  const odd = wanted.filter((profile) => partsOf(profile) !== shard.n);
+  if (odd.length > 0) {
+    throw new Error(`--sizes with --shard k/${shard.n}: ${odd.map((p) => `${p.name} is built in ${partsOf(p)}`).join(', ')}`);
+  }
+}
+if (args.shard && args.updateBaseline) throw new Error('--update-baseline needs every part of a size (no --shard)');
+// what to build: every size, and for a size built in parts each part
+const tasks = wanted.flatMap((profile) => {
+  if (args.shard || args.merge || partsOf(profile) === 1) return [{ profile, shard: args.shard || null }];
+  return Array.from({ length: partsOf(profile) }, (_, i) => ({ profile, shard: `${i + 1}/${partsOf(profile)}` }));
+});
 // The sizes run side by side, one child process each (CI has 4 cores; run in turn they took about 25 minutes of the
 // job's 31, 2026-11-06). Their scenes are read back in order below, so the report and the baseline check are the same.
 const childScenes = new Map();
@@ -310,7 +340,7 @@ if (args.save && !args.emit) {
   if (!shard) throw new Error('--save needs --shard k/n');
   fs.mkdirSync(args.save, { recursive: true });
   await Promise.all(
-    wanted.map((profile) => runChild(profile, path.join(args.save, `${profile.name}-${shard.k}-of-${shard.n}.json`), true)),
+    wanted.map((profile) => runChild(profile, args.shard, path.join(args.save, `${profile.name}-${shard.k}-of-${shard.n}.json`), true)),
   );
   console.log(`Shard ${shard.k}/${shard.n}: ${wanted.length} sizes ran side by side in ${((Date.now() - started) / 1000).toFixed(1)} s`);
   process.exit(0);
@@ -330,31 +360,42 @@ if (args.merge) {
     }
     childScenes.set(profile.name, parts.flatMap((p) => JSON.parse(fs.readFileSync(path.join(args.merge, p.file), 'utf8'))));
   }
-} else if (!args.emit && wanted.length > 1) {
-  // every size at once, or --jobs N at a time (--gated: one per core, twelve at once would only fight for them)
-  const jobs = Math.max(1, Number(args.jobs) || (args.gated ? os.availableParallelism() : wanted.length));
-  // the sizes in dev's switch state take about twice as long as the others, so they start first
-  const queue = [...wanted].sort((a, b) => Number(Boolean(b.devState)) - Number(Boolean(a.devState)));
+} else if (!args.emit && tasks.length > 1) {
+  // every size at once, or --jobs N at a time (--gated, or a size built in parts: one per core, more would only
+  // fight for them)
+  const perCore = args.gated || tasks.length > wanted.length;
+  const jobs = Math.max(1, Number(args.jobs) || (perCore ? os.availableParallelism() : tasks.length));
+  // the sizes in dev's switch state take the longest, and their later parts longer than their first, so they start
+  // first, last part first
+  const queue = tasks
+    .map((task, i) => ({ ...task, i }))
+    .sort((a, b) => Number(Boolean(b.profile.devState)) - Number(Boolean(a.profile.devState)) || (a.profile.devState ? b.i - a.i : a.i - b.i));
+  const built = new Map();
   await Promise.all(
     Array.from({ length: Math.min(jobs, queue.length) }, async () => {
-      for (let profile = queue.shift(); profile; profile = queue.shift()) {
-        childScenes.set(profile.name, await runChild(profile));
+      for (let task = queue.shift(); task; task = queue.shift()) {
+        built.set(task.i, await runChild(task.profile, task.shard));
       }
     }),
   );
-  console.log(`${wanted.length} sizes ran ${Math.min(jobs, wanted.length)} at a time in ${((Date.now() - started) / 1000).toFixed(1)} s`);
+  // a size's parts back in order: together they are its scenes
+  tasks.forEach((task, i) => childScenes.set(task.profile.name, [...(childScenes.get(task.profile.name) || []), ...built.get(i)]));
+  console.log(`${wanted.length} sizes (${tasks.length} runs) ran ${Math.min(jobs, tasks.length)} at a time in ${((Date.now() - started) / 1000).toFixed(1)} s`);
 }
 for (const profile of wanted) {
   const t0 = Date.now();
   const scenes =
-    !args.merge && (args.emit || wanted.length === 1) ? await runProfile(profile) : childScenes.get(profile.name);
+    !args.merge && (args.emit || tasks.length === 1) ? await runProfile(profile) : childScenes.get(profile.name);
   if (args.emit) {
     fs.writeFileSync(args.emit, JSON.stringify(scenes));
     process.exit(0);
   }
   // The HUD stays on screen behind every window: a finding is listed once, in the first scene that shows it.
-  const seen = new Set();
+  // A part's own HUD (`carry`, the second part on) starts the list again from what that HUD shows, and is not a
+  // scene itself: the part reads the same checked alone and after the parts before it.
+  let seen = new Set();
   for (const scene of scenes) {
+    if (scene.carry) seen = new Set();
     const findings = checkScene(profile, scene).filter((f) => {
       if (f.check === 'error' || f.check === 'warning') return true;
       const key = `${f.check}|${f.path}|${f.message}`;
@@ -362,16 +403,19 @@ for (const profile of wanted) {
       seen.add(key);
       return true;
     });
+    if (scene.carry) continue;
     all.push({ profile, scene: scene.scene, nodes: scene.nodes, errors: scene.errors, findings, touchControls: scene.touchControls });
   }
-  const nodes = scenes.reduce((n, s) => n + s.nodes.length, 0);
+  const shown = scenes.filter((s) => !s.carry);
+  const nodes = shown.reduce((n, s) => n + s.nodes.length, 0);
   console.log(
-    `${profile.name} ${profile.width} x ${profile.height}: ${scenes.length} scenes, ${nodes} pieces, ${((Date.now() - t0) / 1000).toFixed(1)} s`,
+    `${profile.name} ${profile.width} x ${profile.height}: ${shown.length} scenes, ${nodes} pieces, ${((Date.now() - t0) / 1000).toFixed(1)} s`,
   );
 }
 
 const baseline = fs.existsSync(baselineFile) ? JSON.parse(fs.readFileSync(baselineFile, 'utf8')) : { findings: {} };
 const filtered = Boolean(args.profile || args.scene);
+// one part of a size (--sizes name --shard k/n) is strict about the scenes it ran, like a whole run
 const { fresh, fixed, counts } = compareBaseline(all, baseline, filtered);
 if (args.updateBaseline) {
   if (filtered) throw new Error('--update-baseline needs the full run (no --profile or --scene)');
@@ -407,10 +451,15 @@ console.log('UI gate passed');
 
 // One screen size in a child process: the same script with --profile and --emit, its scenes read back from a file.
 // Resolves when the child is done, so the sizes can run at once.
-async function runChild(profile, file = path.join(os.tmpdir(), `game-uigate-${process.pid}-${profile.name}.json`), keep = false) {
+async function runChild(
+  profile,
+  shard = null,
+  file = path.join(os.tmpdir(), `game-uigate-${process.pid}-${profile.name}${shard ? `-${shard.replace('/', '-of-')}` : ''}.json`),
+  keep = false,
+) {
   const childArgs = [...process.execArgv, fileURLToPath(import.meta.url), '--profile', profile.name, '--emit', file];
   if (args.scene) childArgs.push('--scene', args.scene);
-  if (args.shard) childArgs.push('--shard', args.shard);
+  if (shard) childArgs.push('--shard', shard);
   if (args.verbose) childArgs.push('--verbose');
   if (args.mem) childArgs.push('--mem');
   const status = await new Promise((resolve, reject) => {
