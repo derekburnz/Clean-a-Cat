@@ -19,8 +19,8 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CrateRules = require(Shared:WaitForChild("CrateRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local Moments = require(Shared:WaitForChild("Moments"))
-local PetBesideRules = require(Shared:WaitForChild("PetBesideRules"))
 local PassWearRules = require(Shared:WaitForChild("PassWearRules"))
+local PetBesideRules = require(Shared:WaitForChild("PetBesideRules"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
 local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
 local WorkerRules = require(Shared:WaitForChild("WorkerRules"))
@@ -181,7 +181,12 @@ local function target(owner: Player, slot: string): CFrame?
 	if id and LiveFlags.isOn(PetBesideRules.FLAG) then
 		local staff = staffAt(owner, id)
 		if staff then
-			local spot, ahead = PetBesideRules.beside(staff.Position, staff.LookVector, home.Position.Y, number == "2")
+			local spot, ahead = PetBesideRules.beside(
+				staff.Position,
+				staff.LookVector,
+				home.Position.Y,
+				number == "2"
+			)
 			home = CFrame.lookAt(spot, spot + ahead)
 		end
 	end

@@ -15,7 +15,12 @@ PetBesideRules.FLAG = "petBeside"
 PetBesideRules.SIDE = 2.2 -- studs to the helper's side
 PetBesideRules.BACK = 0.6 -- studs behind the helper, away from the tub they face
 
-function PetBesideRules.beside(pos: Vector3, look: Vector3, floorY: number, second: boolean): (Vector3, Vector3)
+function PetBesideRules.beside(
+	pos: Vector3,
+	look: Vector3,
+	floorY: number,
+	second: boolean
+): (Vector3, Vector3)
 	local flat = Vector3.new(look.X, 0, look.Z)
 	local ahead = if flat.Magnitude > 1e-3 then flat.Unit else Vector3.new(0, 0, -1)
 	local right = Vector3.new(-ahead.Z, 0, ahead.X)
