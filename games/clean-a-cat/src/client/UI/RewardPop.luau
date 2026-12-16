@@ -347,9 +347,10 @@ function RewardPop.show(
 		end
 		return label
 	end
-	local title = words("Title", if card then card.name else pop.title, TITLE, 2)
+	-- (deviceWords, issue 3302) a sent line with Tap in it names the device in use
+	local title = words("Title", if card then card.name else DeviceWords.say(pop.title), TITLE, 2)
 	title.TextColor3 = Kit.WHITE
-	local subText = if card then card.more else pop.sub
+	local subText = if card then card.more else DeviceWords.say(pop.sub)
 	local subLabel: TextLabel? = nil
 	if subText ~= "" then
 		local sub = words("Sub", subText, SUB, 3)

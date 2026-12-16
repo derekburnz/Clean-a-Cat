@@ -1,0 +1,75 @@
+<!doctype html>
+<!-- Big leave screen (issue 3299, switch leaveSell). Real px; open with ?w=844&h=390 (a phone), ?w=1920&h=1080 (a
+     computer) or any size, and &menu=0 to hide the stand-in for Roblox's own menu. The layout numbers are the ones in
+     src/shared/LeaveSellRules.luau; the dark panel and the half dim on a phone stand in for Roblox's menu as it looks
+     in Derek's phone picture of 2026-12-16 (it is not ours and nothing of ours can draw over it). -->
+<html><head><meta charset="utf-8"><title>Leave screen: sell coming back</title>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka+One&display=block" rel="stylesheet">
+<style>
+  html,body{margin:0;overflow:hidden;font-family:"Fredoka One","Fredoka","Arial Rounded MT Bold",system-ui,sans-serif}
+  #screen{position:relative;overflow:hidden}
+  .bg{position:absolute;inset:0;background:linear-gradient(#FFE3F1,#DCEBFF)}
+  .card,.half{position:absolute;box-sizing:border-box;border:4px solid #662E37;border-radius:24px}
+  .half{border-width:3px;border-radius:16px}
+  .reward{background:linear-gradient(#FF9CC2,#EE4F8B)}
+  .earn{background:linear-gradient(#FFE27A,#FFAE2B)}
+  .t{position:absolute;color:#fff;text-align:center;white-space:pre;display:flex;align-items:center;justify-content:center;line-height:1.05;
+     paint-order:stroke fill;-webkit-text-stroke:var(--s,4px) #662E37}
+  .plate{position:absolute;border-radius:50%;background:rgba(255,255,255,.75)}
+  .plate img,.half img{position:absolute;object-fit:contain}
+  .dim{position:absolute;inset:0;background:rgba(0,0,0,.5)}
+  .menu{position:absolute;background:#232326;border-radius:14px;color:#aaa;font:600 15px system-ui;display:flex;align-items:center;justify-content:center}
+  .rb{position:absolute;top:8px;height:42px;border-radius:21px;background:#19191b}
+</style></head><body><div id="screen"></div>
+<script>
+const q = new URLSearchParams(location.search);
+const W = +(q.get('w') || 844), H = +(q.get('h') || 390), TOP = 58, showMenu = q.get('menu') !== '0';
+const icons = '../icons/hud/CleanACat_Icon_Hud_';
+const hooks = [
+  { key: 'reward', icon: icons + 'SupplyShampoo.png', heading: 'DAY 2 REWARD', big: '10 supplies', small: 'Tomorrow', line: 'Tomorrow: 10 supplies' },
+  { key: 'earn', icon: icons + 'Coins.png', heading: 'EARNS OFFLINE', big: '+174', small: 'an hour', note: 'up to 4,197 a day', line: '+174 an hour' },
+];
+// LeaveSellRules.layout
+const R = { MENU: 860, GAP: 16, MIN_SIDE: 110, BIG_SIDE: 170, MAX_SIDE: 480, CARD_TOP: 0.1, CARD_BOTTOM: 0.96, POSTER: 0.3, EDGE: 48, BUTTONS: 184, BANNER_MAX: 760, PAD: 4, BANNER_MIN_H: 40, BGAP: 8 };
+function layout() {
+  const free = Math.floor((W - R.MENU) / 2 - 2 * R.GAP), y = Math.floor(Math.max(H * R.CARD_TOP, TOP + R.GAP)), h = Math.floor(H * R.CARD_BOTTOM) - y;
+  let cards = null, banner = null;
+  if (free >= R.MIN_SIDE) { const s = Math.min(free, R.MAX_SIDE); cards = [{ x: R.GAP, y, w: s, h }, { x: W - R.GAP - s, y, w: s, h }]; }
+  else if (W < R.MENU) { const s = Math.floor(W * R.POSTER); cards = [{ x: R.EDGE, y, w: s, h }, { x: W - R.EDGE - s, y, w: s, h }]; }
+  if (free < R.BIG_SIDE) { const left = R.EDGE + R.BUTTONS, span = W - left - R.EDGE, w = Math.floor(Math.min(span, R.BANNER_MAX));
+    banner = { x: left + Math.floor((span - w) / 2), y: R.PAD, w, h: Math.max(TOP - 2 * R.PAD, R.BANNER_MIN_H) }; }
+  return { cards, banner };
+}
+const screen = document.getElementById('screen'); screen.style.width = W + 'px'; screen.style.height = H + 'px';
+const el = (cls, parent, r) => { const d = document.createElement('div'); d.className = cls; if (r) Object.assign(d.style, { left: r.x + 'px', top: r.y + 'px', width: r.w + 'px', height: r.h + 'px' }); parent.appendChild(d); return d; };
+const ctx = document.createElement('canvas').getContext('2d');
+const wide = (t) => { ctx.font = '100px "Fredoka One"'; return ctx.measureText(t).width; };
+const fitSize = (w, box, most, least) => Math.max(least, Math.min(Math.floor(most), Math.floor(box * 100 / (w * 1.15))));
+function fit(parent, text, x, y, w, h, most, two) { // UI/LeaveSell fit
+  let size = fitSize(wide(text), w - 8, Math.min(most, h * 0.82), 14), shown = text;
+  if (two) { const list = text.split(' '); for (let c = 1; c < list.length; c++) { const a = list.slice(0, c).join(' '), b = list.slice(c).join(' ');
+    const s = fitSize(Math.max(wide(a), wide(b)), w - 8, Math.min(most, h * 0.44), 14); if (s > size) { size = s; shown = a + '\n' + b; } } }
+  const d = el('t', parent, { x: Math.floor(x), y: Math.floor(y), w: Math.floor(w), h: Math.floor(h) });
+  d.textContent = shown; d.style.fontSize = size + 'px'; d.style.setProperty('--s', 2 * Math.max(2, Math.min(6, Math.round(size * 0.09))) + 'px');
+}
+function draw() {
+  el('bg', screen);
+  const { cards, banner } = layout();
+  if (cards) hooks.forEach((hk, i) => { const r = cards[i], c = el('card ' + hk.key, screen, r);
+    const b = 4, pad = Math.max(8, Math.min(24, Math.floor(r.w * 0.06))), w = r.w - 2 * pad, h = Math.min(r.h - 2 * pad, w * 3), o = pad - b, t = Math.floor((r.h - h) / 2) - b;
+    fit(c, hk.heading, o, t, w, h * 0.2, 76, true);
+    const side = Math.floor(Math.min(w * 0.86, h * 0.36)), p = el('plate', c, { x: o + Math.floor((w - side) / 2), y: t + Math.floor(h * 0.22), w: side, h: side });
+    const img = document.createElement('img'); img.src = hk.icon; Object.assign(img.style, { left: '9%', top: '9%', width: '82%', height: '82%' }); p.appendChild(img);
+    fit(c, hk.big, o, t + h * 0.6, w, h * 0.18, 110, true); fit(c, hk.small, o, t + h * 0.79, w, h * 0.1, 48, false);
+    if (hk.note) fit(c, hk.note, o, t + h * 0.89, w, h * 0.11, 30, true); });
+  if (banner) { const each = Math.floor((banner.w - R.BGAP) / 2);
+    hooks.forEach((hk, i) => { const f = el('half ' + hk.key, screen, { x: banner.x + i * (each + R.BGAP), y: banner.y, w: each, h: banner.h });
+      const side = banner.h - 8, img = document.createElement('img'); img.src = hk.icon; Object.assign(img.style, { left: '3px', top: '1px', width: side + 'px', height: side + 'px' }); f.appendChild(img);
+      const left = side + 7, room = each - left - 12; fit(f, hk.heading, left, -1, room, banner.h * 0.44, 22, false); fit(f, hk.line, left, banner.h * 0.42 - 3, room, banner.h * 0.56, 30, false); }); }
+  if (!showMenu) return;
+  if (W < R.MENU) { el('dim', screen); el('menu', screen, { x: 47 + 18, y: 61, w: W - 2 * (47 + 18), h: H }).textContent = "Roblox's own menu (not ours)"; }
+  else el('menu', screen, { x: (W - 840) / 2, y: H * 0.17, w: 840, h: H * 0.68 }).textContent = "Roblox's own menu (not ours)";
+  el('rb', screen, { x: 47 + 18, y: 8, w: 42, h: 42 }); el('rb', screen, { x: 47 + 18 + 50, y: 8, w: 92, h: 42 });
+}
+document.fonts.load('100px "Fredoka One"').then(draw, draw);
+</script></body></html>

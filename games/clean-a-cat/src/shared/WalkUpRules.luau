@@ -32,6 +32,13 @@
 --                                        walk-on bubbles don't actually work", Derek 2026-12-09); the first session's
 --                                        tutorial already keeps every ring shut (TutorialDone), so it only covers the
 --                                        load in now
+--   carried(carry, doorFree)             (ringDoorCat, issue 3309) whether the player's cat is in the way of a ring:
+--                                        `carry` is their CarryRules.ATTRIBUTE. Off, any value is, and that is "door"
+--                                        whenever the next customer's cat waits at the front, so in a running spa no
+--                                        ring ever opened (Derek 2026-12-16: "none of the stands actually open their
+--                                        menus when going up to them"). On, only a cat in the arms is
+local CarryRules = require(script.Parent:WaitForChild("CarryRules"))
+
 local WalkUpRules = {}
 
 WalkUpRules.LEAVE_EXTRA = 2 -- studs past the radius before the player counts as gone (Cat Cafe's town rings)
@@ -44,6 +51,7 @@ WalkUpRules.MIN_RADIUS = 2.5 -- no ring shrinks below this
 WalkUpRules.EDGE_SLACK = 2 -- studs the leave edge stays inside a server's reach
 WalkUpRules.RING_GAP = 1 -- studs of floor between two rings
 WalkUpRules.SETTLE_SECONDS = 10 -- the load in (issue 2567; was 180 from issue 2320)
+WalkUpRules.DOOR_FLAG = "ringDoorCat" -- issue 3309: a cat waiting at the door no longer holds every ring shut
 
 export type State = {
 	inside: boolean, -- the player is at the station
@@ -68,6 +76,13 @@ function WalkUpRules.radiusOf(ring: unknown): number
 		then ring
 		else WalkUpRules.RING_DEFAULT
 	return radius + WalkUpRules.RING_SLACK
+end
+
+function WalkUpRules.carried(carry: unknown, doorFree: boolean): boolean
+	if doorFree then
+		return carry == CarryRules.ARMS
+	end
+	return carry ~= nil
 end
 
 -- `distance` nil: the station is not there (switch off, model missing): the same as far away. `skip`: this visit
