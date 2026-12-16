@@ -15,7 +15,7 @@ local GAP = 8
 local gui: ScreenGui? = nil
 local nameLabel: TextLabel? = nil
 local scale: UIScale? = nil
-local handlers: { prev: () -> (), next: () -> (), exit: () -> () }? = nil
+local handlers: { [string]: () -> () }? = nil
 
 local function build(): ScreenGui
 	local screen = Instance.new("ScreenGui")

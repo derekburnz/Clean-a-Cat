@@ -1483,7 +1483,9 @@ function SettingsCard.build(root: Instance, onChange: (Settings) -> ()): Frame
 	local me = Players.LocalPlayer
 	me:GetAttributeChangedSignal(OwnerModeRules.OWNER_ATTRIBUTE):Connect(redraw)
 	me:GetAttributeChangedSignal(OwnerModeRules.MODE_ATTRIBUTE):Connect(redraw)
-	Players.PlayerAdded:Connect(redraw)
+	Players.PlayerAdded:Connect(function()
+		redraw()
+	end)
 	Players.PlayerRemoving:Connect(function()
 		task.defer(redraw)
 	end)

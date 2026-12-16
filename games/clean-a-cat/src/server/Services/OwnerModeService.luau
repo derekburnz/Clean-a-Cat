@@ -186,12 +186,12 @@ local function hide(player: Player)
 			visible.Transparency = 1
 		end
 	end
-	local root = character:FindFirstChild("HumanoidRootPart")
-	if root and root:IsA("BasePart") then
+	local root = character:FindFirstChild("HumanoidRootPart") :: BasePart?
+	if root then
 		kept.anchored = root.Anchored
 		root.Anchored = true
 	end
-	local humanoid = character:FindFirstChildOfClass("Humanoid")
+	local humanoid = character:FindFirstChildOfClass("Humanoid") :: Humanoid?
 	if humanoid then
 		humanoid.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.None
 	end
@@ -213,11 +213,11 @@ local function unhide(player: Player)
 	end
 	local character = player.Character
 	if character then
-		local root = character:FindFirstChild("HumanoidRootPart")
-		if root and root:IsA("BasePart") then
+		local root = character:FindFirstChild("HumanoidRootPart") :: BasePart?
+		if root then
 			root.Anchored = kept.anchored
 		end
-		local humanoid = character:FindFirstChildOfClass("Humanoid")
+		local humanoid = character:FindFirstChildOfClass("Humanoid") :: Humanoid?
 		if humanoid then
 			humanoid.DisplayDistanceType = Enum.HumanoidDisplayDistanceType.Viewer
 		end
@@ -246,9 +246,9 @@ local function streamLoop()
 		for owner, id in watching do
 			local target = Players:GetPlayerByUserId(id)
 			local root = if target and target.Character
-				then target.Character:FindFirstChild("HumanoidRootPart")
+				then target.Character:FindFirstChild("HumanoidRootPart") :: BasePart?
 				else nil
-			if owner.Parent == Players and root and root:IsA("BasePart") then
+			if owner.Parent == Players and root then
 				pcall(function()
 					owner:RequestStreamAroundAsync(root.Position)
 				end)

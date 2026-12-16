@@ -39,7 +39,9 @@ end
 local function backToMe()
 	local camera = Workspace.CurrentCamera
 	local character = me.Character
-	local humanoid = if character then character:FindFirstChildOfClass("Humanoid") else nil
+	local humanoid = if character
+		then character:FindFirstChildOfClass("Humanoid") :: Humanoid?
+		else nil
 	if camera and humanoid then
 		camera.CameraSubject = humanoid
 	end
@@ -49,7 +51,9 @@ local function aim()
 	local camera = Workspace.CurrentCamera
 	local who = target
 	local character = if who then who.Character else nil
-	local humanoid = if character then character:FindFirstChildOfClass("Humanoid") else nil
+	local humanoid = if character
+		then character:FindFirstChildOfClass("Humanoid") :: Humanoid?
+		else nil
 	if camera and humanoid and camera.CameraSubject ~= humanoid then
 		camera.CameraType = Enum.CameraType.Custom
 		camera.CameraSubject = humanoid
