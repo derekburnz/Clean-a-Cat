@@ -72,6 +72,81 @@ local function framed(names)
 	end
 end
 
+-- (tabFrameFirst, issue 3243) The first open of a group in a visit: nothing remembered, `names` opened in turn and
+-- the first once more. Fails when the first card leaves uneven room above and below it (it hung from the top of the
+-- room with blank room under it), when a later tab's card has another top edge (the tab row moved) or a shorter
+-- frame, or, where the first frame was the whole room, any other height. (A first card with room to spare may still
+-- be followed by a taller tab never drawn before: that frame grows once, downwards.)
+local EVEN = 12 -- screen px the room above the card (its tab row's taps counted) and below it may differ by
+local function first(names)
+	local pins = game:GetService("ReplicatedStorage")
+	if pins:GetAttribute("UIGatePin_tabFrameFirst") ~= true then
+		return
+	end
+	h.hud(true)
+	h.UI.closeAll()
+	h.UIShim.advance(1.5) -- past the second a closed group keeps its place
+	h.UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.Window").forget()
+	local order = table.clone(names)
+	table.insert(order, names[1])
+	local seen = {}
+	for _, name in order do
+		pcall(h.UI.open, name)
+		h.UIShim.advance(1.2)
+		local card, layer = cardOf(name)
+		if card == nil then
+			return -- this size or state has no such window
+		end
+		local top, height = card.AbsolutePosition.Y, card.AbsoluteSize.Y
+		local roomTop = layer.AbsolutePosition.Y
+		local roomBottom = roomTop + layer.AbsoluteSize.Y
+		local tabsTop = top
+		for _, item in card:GetDescendants() do
+			if item:IsA("GuiButton") and item.Visible and item:FindFirstAncestor("Tabs") then
+				tabsTop = math.min(tabsTop, item.AbsolutePosition.Y)
+			end
+		end
+		table.insert(seen, {
+			name = name,
+			top = top,
+			height = height,
+			above = tabsTop - roomTop,
+			below = roomBottom - (top + height),
+		})
+	end
+	local parts = {}
+	for _, t in seen do
+		table.insert(
+			parts,
+			string.format(
+				"%s top %.1f height %.1f above %.1f below %.1f",
+				t.name,
+				t.top,
+				t.height,
+				t.above,
+				t.below
+			)
+		)
+	end
+	local line = table.concat(parts, ", ")
+	local one = seen[1]
+	if one.below < -0.5 or one.above < -0.5 or math.abs(one.above - one.below) > EVEN then
+		error("tabFrameFirst: the first open is not in the middle of the room: " .. line)
+	end
+	local whole = one.above <= EVEN and one.below <= EVEN
+	local tallest = one.height
+	for _, s in seen do
+		if
+			math.abs(s.top - one.top) > 1
+			or s.height < tallest - 2
+			or (whole and math.abs(s.height - one.height) > 2)
+		then
+			error("tabFrameFirst: the frame moved after the first open: " .. line)
+		end
+		tallest = math.max(tallest, s.height)
+	end
+end
+
 return {
 	scenes = {
 		{
@@ -105,9 +180,66 @@ return {
 				framed({ "Pets", "Cosmetics" })
 			end,
 		},
+		{
+			"TabFrameFirstPets",
+			function()
+				first({ "Pets", "Cosmetics" })
+			end,
+		},
+		{
+			"TabFrameFirstLooks",
+			function()
+				first({ "Cosmetics", "Pets" })
+			end,
+		},
+		{
+			"TabFrameFirstAdvent",
+			function()
+				-- the calendar is a tab of the daily check in while it is offered (Scenes.close puts it away)
+				h.UI.setCheckin(1, 0, true)
+				local AdventRules = h.UIShim.require("ReplicatedStorage.Shared.AdventRules")
+				local at = os.time({ year = 2026, month = 12, day = 9, hour = 12 })
+				h.UI.setAdvent(
+					true,
+					true,
+					{ doors = AdventRules.doors({}, at, true), nextText = "" }
+				)
+				first({ "Advent", "Checkin" })
+			end,
+		},
+		{
+			"TabFrameFirstGift",
+			function()
+				local player = game:GetService("Players").LocalPlayer
+				player:SetAttribute("GiftLit", true)
+				player:SetAttribute("GiftClaimed", false)
+				first({ "Gift", "PlayGifts" })
+			end,
+		},
+		{
+			"TabFrameFirstIndex",
+			function()
+				first({ "IndexTabs" }) -- alone in its group while Pets and Looks have their own icons
+			end,
+		},
+		{
+			"TabFrameFirstUpgrade",
+			function()
+				first({ "Build", "Supplies" })
+			end,
+		},
+		{
+			"TabFrameFirstSettings",
+			function()
+				first({ "Profile", "Settings" })
+			end,
+		},
 	},
 	close = function()
 		h.UI.closeAll()
+		local player = game:GetService("Players").LocalPlayer
+		player:SetAttribute("GiftLit", nil)
+		player:SetAttribute("GiftClaimed", nil)
 		for _, name in { "quests", "questTabs", "questPassAwards", "passButton" } do
 			if quests[name] ~= nil then
 				h.flag(name, quests[name])
