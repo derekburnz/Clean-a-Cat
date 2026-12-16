@@ -30,6 +30,7 @@ export type Tile = {
 	does: string, -- (checkinShow) one plain line on what the gift does: "Double coins for 15 min"
 	doesShort: string, -- (windowRoom) the same in the fewest words, for a small phone's tile: "2x coins"
 	last: boolean, -- (checkinShow) the card's last day, drawn as the big prize
+	count: string?, -- (checkinBig) how many, on the picture's corner: "x2", "x10"; nil for one thing
 }
 
 local function whole(raw: unknown, low: number, high: number): number?
@@ -133,6 +134,9 @@ end
 
 -- One plain line on what `reward` does at week count `week`, true to what the server gives.
 function CheckinViewRules.does(reward: CheckinRules.Reward, week: number?): string
+	if reward.does then
+		return reward.does -- (checkinNoSkip) the gift's own line
+	end
 	if reward.lucky then
 		return `Double coins for {math.floor(reward.lucky / 60 + 0.5)} min`
 	end
@@ -168,7 +172,7 @@ CheckinViewRules.TILE_NAME = 10
 
 function CheckinViewRules.tileName(text: string): string
 	if #text > CheckinViewRules.TILE_NAME then
-		local first = string.match(text, "^(.+) [Cc]rate$")
+		local first = string.match(text, "^(.+) [Cc]rates?$") -- "2 Royal Crates" is "2 Royal" (checkinNoSkip)
 		if first then
 			return first
 		end
@@ -189,6 +193,9 @@ end
 -- has its short form: "5 Shampoo, 5 Soap" is "5 + 5" under its "10 supplies" name and pictures, a crate with coins is
 -- "A pet +1000", a bow is "New bow".
 function CheckinViewRules.doesShort(reward: CheckinRules.Reward, week: number?): string
+	if reward.doesShort then
+		return reward.doesShort -- (checkinNoSkip) the gift's own line
+	end
 	if reward.lucky then
 		return "2x coins"
 	end
@@ -218,6 +225,35 @@ function CheckinViewRules.doesShort(reward: CheckinRules.Reward, week: number?):
 	return "Coins" -- under the tile's number and coin picture
 end
 
+-- Switch checkinBig (issue 3287, Derek 2026-12-16): the card has no Claim row (Claim sits on today's card), each
+-- picture fills its card and carries a count, and the day after today's reads "Tomorrow" once today's is taken.
+-- UI/CheckinCard draws it; needs checkinShow and checkinToday. Client only.
+CheckinViewRules.BIG_FLAG = "checkinBig"
+CheckinViewRules.BIG_CLAIM = "Claim" -- the button on today's card: the card above it shows what it gives
+
+-- (checkinBig) How many things the day gives, for the picture's corner: "x2" for two crates, "x10" for ten supply
+-- uses in all. Nil for one thing, for coins and for Lucky Hour, whose lines say their numbers.
+function CheckinViewRules.count(reward: CheckinRules.Reward): string?
+	local n = 0
+	if reward.crate then
+		n = reward.crates or 1
+	elseif reward.supplies and not reward.credit then
+		for _, supply in reward.supplies do
+			n += supply.uses
+		end
+	end
+	return if n > 1 then `x{n}` else nil
+end
+
+-- (checkinBig) The tag on today's card and on the day after it. Days are days played, so the next gift comes
+-- tomorrow at the soonest: with today's taken (`waiting` false) the next card says "Tomorrow". Never a countdown.
+function CheckinViewRules.tag(today: boolean, waiting: boolean): string
+	if today then
+		return "Today"
+	end
+	return if waiting then "Next" else "Tomorrow"
+end
+
 -- The seven tiles. A day 1 waiting after day 7 starts a fresh card, so nothing shows ticked then. With `plus`
 -- (switch checkinPlus, issue 1286) they are Design's new rewards at week count `week`, the ones the server gives.
 function CheckinViewRules.tiles(
@@ -242,6 +278,7 @@ function CheckinViewRules.tiles(
 			doesShort = CheckinViewRules.doesShort(reward, week),
 			name = CheckinViewRules.name(reward, week),
 			last = day == CheckinRules.DAYS,
+			count = CheckinViewRules.count(reward),
 		})
 	end
 	return out

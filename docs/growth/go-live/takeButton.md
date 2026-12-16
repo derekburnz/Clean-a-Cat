@@ -1,0 +1,1 @@
+- `takeButton` (issue 3296, Derek 2026-12-16: the pickup button is hard to tap on a phone): needs `takeSteady`, `counterLine` and `counterPills` on. Client only, first session. May go live once Derek has taken five cats in a row on his phone on dev with the steady Take button, and tried it once with a controller and once on PC.

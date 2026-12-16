@@ -1,0 +1,1 @@
+- Daily card with no build skip gifts (checkinNoSkip, issue 3288): `shared/CheckinRules.luau` (NO_SKIP_REWARDS, rewards reads the switch), paid by `server/Services/CheckinService.luau`; spec `tests/specs/CheckinRules.spec.luau`.
