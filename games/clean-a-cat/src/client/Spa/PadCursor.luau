@@ -23,10 +23,10 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local PadCursorRules = require(Shared:WaitForChild("PadCursorRules"))
 
-local UIFolder = ((script.Parent :: Instance).Parent :: Instance):WaitForChild("UI")
-local Comfort = require(UIFolder:WaitForChild("Comfort"))
-local Kit = require(UIFolder:WaitForChild("Kit"))
-local PadKey = require(UIFolder:WaitForChild("PadKey"))
+local Comfort = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("Comfort"))
+local GamepadNav = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("GamepadNav"))
+local Kit = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("Kit"))
+local PadKey = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("PadKey"))
 
 local PadCursor = {}
 
@@ -174,11 +174,7 @@ local function build(): Parts?
 end
 
 local function windowOpen(): boolean
-	local nav = UIFolder:FindFirstChild("GamepadNav")
-	if nav == nil or not nav:IsA("ModuleScript") then
-		return false
-	end
-	return (require(nav) :: any).openWindow() ~= nil
+	return GamepadNav.openWindow() ~= nil
 end
 
 function PadCursor.wants(closeUp: boolean, steppedOut: boolean): boolean
@@ -252,8 +248,9 @@ function PadCursor.tick(dt: number, want: boolean, home: Vector2?)
 	if size.X <= 0 or size.Y <= 0 then
 		return
 	end
-	local now = at
-	if now == nil then
+	local was = at
+	local now: Vector2
+	if was == nil then
 		local x, y = PadCursorRules.home(
 			if home then home.X else nil,
 			if home then home.Y else nil,
@@ -271,8 +268,8 @@ function PadCursor.tick(dt: number, want: boolean, home: Vector2?)
 			end
 		end
 	else
-		local x, y = PadCursorRules.step(now.X, now.Y, stick.X, stick.Y, dt, size.X, size.Y)
-		if down and (x ~= now.X or y ~= now.Y) then
+		local x, y = PadCursorRules.step(was.X, was.Y, stick.X, stick.Y, dt, size.X, size.Y)
+		if down and (x ~= was.X or y ~= was.Y) then
 			used += dt
 		end
 		now = Vector2.new(x, y)
