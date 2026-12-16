@@ -132,4 +132,19 @@ return {
 			end,
 		},
 	},
+	-- (issue 3202) These scenes leave a crate popup waiting (the recap holds it; with popsWait, on in dev's state, it
+	-- then waits until the player stands free). Left there, it came up in a later scene: in the full run at every
+	-- dev state size RewardBurstCoins found that old popup closing, not its own, and failed. Tap away whatever
+	-- still waits, as a player would.
+	close = function()
+		for _ = 1, 8 do
+			if h.UI.popsHeld() == 0 and not h.UI.popShown() then
+				break
+			end
+			if h.UI.popShown() then
+				h.UI.closePop()
+			end
+			h.UIShim.advance(2)
+		end
+	end,
 }
