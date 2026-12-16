@@ -532,7 +532,18 @@ function EffectsController.Start()
 			BrushShine.sweep(cat)
 		end
 	end)
+	-- (switch bigPrint, issue 3229) the photo's large print shows the cat last cleaned, fluffed or given a bow
+	local function notePrint(cat: Model)
+		if typeof(cat) == "Instance" and cat:IsA("Model") then
+			(require(script.Parent.Parent:WaitForChild("Effects"):WaitForChild("BigPrint")) :: any).note(
+				cat
+			)
+		end
+	end
+	Moments.CatClean:Connect(notePrint)
+	Moments.BowChosen:Connect(notePrint)
 	Moments.CatFluffed:Connect(function(cat: Model)
+		notePrint(cat)
 		CatMotion.wiggle(cat)
 		if LiveFlags.isOn(FLUFF_FLAG) then
 			BrushShine.done(cat)

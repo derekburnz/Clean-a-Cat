@@ -1,0 +1,281 @@
+--!strict
+-- BigPrint (switch bigPrint, issue 3229, the last item of the wash loop polish): the photo's print, big enough for
+-- a child to see on a phone. The final wash check (docs/playtests/2026-12-16-wash-loop-final.md) measured washFinal's
+-- upright card at about 15 x 20 px on a 749 px wide screen: it is a 0.6 stud card beside a cat. With the switch on a
+-- copy of the photo pops out of the camera's top onto the screen: an instant photo with the clean cat's portrait in
+-- it, its picture SHARE of the screen's height (66 px on an iPhone 14, 57 px on a Galaxy A06), tilted a little. It
+-- pops up beside the camera in POP seconds, develops from dark in DEVELOP, stays while the print ticks, and when the
+-- print ends (as the recap card draws) flies into the card's portrait in FLY seconds, shrinking and fading. So the
+-- card still comes about 1.06 s after the snap: nothing here waits, and nothing takes a tap (no piece is Active).
+--
+-- It keeps clear of Roblox's touch controls at every size: its middle stays KEEP px from each side, past the
+-- thumbstick's and the jump button's zones (200 px each, the UI gate's), and under Roblox's top bar.
+-- Comfort: with Reduced Motion or Less sparkle it does not pop, tilt or fly: it shows at its place, then fades.
+-- Effects only: PhotoFx draws it into its own screen layer (CleanACat_Fx_PhotoFlash, which camera mode keeps) and
+-- steps it from its beat; the cat is the one EffectsController noted at the last clean, fluff or bow moment.
+--
+--   BigPrint.side(viewHeight) -> number            pure: the picture's side, px
+--   BigPrint.card(side) -> (wide, tall, edge)      pure: the photo's size and its white edge, px
+--   BigPrint.rest(viewWide, viewHigh, fromX, fromY, wide, tall, top) -> (x, y)
+--                                                  pure: the middle of the photo at rest
+--   BigPrint.at(t, out, still?) -> Show            pure: the photo t seconds after the print began (`out`: seconds the
+--                                                  print ticks)
+--   BigPrint.seconds(out) -> number                pure: seconds until it is gone
+--   BigPrint.kindOf(name, mascot, attribute) -> string   pure: which cat a wash model is ("" when unknown)
+--   BigPrint.note(cat)                             the cat in the tub now (EffectsController)
+--   BigPrint.show(layer, from, still) -> Handle    draws it; handle.step(t, out) each frame
+local BigPrint = {}
+
+BigPrint.FLAG = "bigPrint"
+BigPrint.SHARE = 0.17 -- the picture's side, of the screen's height
+BigPrint.MIN = 56 -- px: a portrait is drawn at 48 px or larger (UI/Portraits), with room
+BigPrint.MAX = 170
+BigPrint.EDGE = 0.09 -- the white edge at the top and sides, of the picture's side
+BigPrint.LIP = 0.26 -- the wider white edge under the picture
+BigPrint.KEEP = 208 -- px from each side to the photo's edge: past the touch controls' zones
+BigPrint.TOP_GAP = 8 -- px under Roblox's top bar
+BigPrint.POP = 0.18 -- seconds from the camera to its place
+BigPrint.DEVELOP = 0.3 -- seconds from dark to the picture
+BigPrint.FLY = 0.25 -- seconds into the recap card, from the print's end
+BigPrint.START = 0.3 -- its scale as it leaves the camera
+BigPrint.OVER = 1.7 -- the pop's overshoot (a back ease: about 10% past full size)
+BigPrint.END = 0.5 -- its scale as it lands
+BigPrint.FADE_FROM = 0.4 -- share of the flight after which it fades
+BigPrint.TILT = -5 -- degrees at rest
+BigPrint.STILL_FADE = 0.1 -- seconds: the fade in with Reduced Motion
+BigPrint.LOOK = 0.08 -- seconds between looks for the recap card's portrait while it flies
+
+export type Show = {
+	scale: number, -- of full size
+	move: number, -- 0 at the camera, 1 at its place
+	fly: number, -- 0 at its place, 1 on the recap card
+	fade: number, -- 0 solid, 1 gone
+	develop: number, -- 0 dark, 1 the picture
+}
+
+export type Handle = {
+	step: (t: number, out: number) -> (),
+	destroy: () -> (),
+}
+
+local function finite(value: number): boolean
+	return value == value and value > -math.huge and value < math.huge
+end
+
+function BigPrint.side(viewHeight: number): number
+	if not finite(viewHeight) or viewHeight <= 0 then
+		return BigPrint.MIN
+	end
+	return math.clamp(math.floor(viewHeight * BigPrint.SHARE + 0.5), BigPrint.MIN, BigPrint.MAX)
+end
+
+function BigPrint.card(side: number): (number, number, number)
+	local edge = math.max(4, math.floor(side * BigPrint.EDGE + 0.5))
+	local lip = math.max(edge, math.floor(side * BigPrint.LIP + 0.5))
+	return side + edge * 2, side + edge + lip, edge
+end
+
+-- The photo's middle at rest: halfway from the camera's place on the screen to the screen's middle and above the
+-- camera, kept KEEP from each side (clear of the thumbstick and the jump button whatever its height), under the top
+-- bar and in the upper half. A camera that is not on the screen counts as left of the middle, a little under it.
+function BigPrint.rest(
+	viewWide: number,
+	viewHigh: number,
+	fromX: number,
+	fromY: number,
+	wide: number,
+	tall: number,
+	top: number
+): (number, number)
+	if not finite(fromX) or fromX < 0 or fromX > viewWide then
+		fromX = viewWide * 0.3
+	end
+	if not finite(fromY) or fromY < 0 or fromY > viewHigh then
+		fromY = viewHigh * 0.55
+	end
+	local low = BigPrint.KEEP + wide / 2
+	local high = viewWide - BigPrint.KEEP - wide / 2
+	local x = if high >= low then math.clamp((fromX + viewWide / 2) / 2, low, high) else viewWide / 2
+	local ceiling = top + BigPrint.TOP_GAP + tall / 2
+	local floor = math.max(ceiling, viewHigh / 2)
+	return x, math.clamp(fromY - tall, ceiling, floor)
+end
+
+function BigPrint.seconds(out: number): number
+	return out + BigPrint.FLY
+end
+
+function BigPrint.at(t: number, out: number, still: boolean?): Show
+	local f = math.clamp((t - out) / BigPrint.FLY, 0, 1)
+	local fade = math.clamp((f - BigPrint.FADE_FROM) / (1 - BigPrint.FADE_FROM), 0, 1)
+	if still then
+		-- no pop and no flight: it fades in at its place and out again
+		local shown = math.clamp(t / BigPrint.STILL_FADE, 0, 1)
+		return { scale = 1, move = 1, fly = 0, fade = math.max(1 - shown, f), develop = 1 }
+	end
+	local u = math.clamp(t / BigPrint.POP, 0, 1)
+	local back = u - 1
+	local pop = 1 + back * back * ((BigPrint.OVER + 1) * back + BigPrint.OVER) -- a back ease out
+	local scale = BigPrint.START + (1 - BigPrint.START) * pop
+	return {
+		scale = scale * (1 - (1 - BigPrint.END) * f * f),
+		move = 1 - (1 - u) * (1 - u),
+		fly = f * f,
+		fade = fade,
+		develop = math.clamp(t / BigPrint.DEVELOP, 0, 1),
+	}
+end
+
+-- Which cat a wash model is: the kitten when ScrubController marked it so, else the model's own "Cat" note, else
+-- the kind in its asset name (CleanACat_Cat_<Kind>_Dirty_Sit). "" when none: the portrait's stand-in draws.
+function BigPrint.kindOf(name: string, mascot: boolean, attribute: any): string
+	if mascot then
+		return "Suds"
+	end
+	if type(attribute) == "string" and attribute ~= "" then
+		return attribute
+	end
+	return string.match(name, "^CleanACat_Cat_([%w]+)_") or ""
+end
+
+local noted: Model? = nil
+
+function BigPrint.note(cat: Model)
+	noted = cat
+end
+
+-- Whether `piece` and everything over it up to `stop` is shown.
+local function seen(piece: Instance, stop: Instance): boolean
+	local up: Instance? = piece
+	while up ~= nil and up ~= stop do
+		if up:IsA("GuiObject") and not up.Visible then
+			return false
+		end
+		if up:IsA("ScreenGui") and not up.Enabled then
+			return false
+		end
+		up = up.Parent
+	end
+	return true
+end
+
+-- The middle of the recap's portrait (the full card's, else the strip's) in `root`'s own pixels, when it shows now.
+-- UI/Recap names them: Recap, then CardHolder or StripHolder, then TileBox.
+local function cardSpot(root: GuiObject): Vector2?
+	local playerGui = root:FindFirstAncestorOfClass("PlayerGui")
+	local recap = if playerGui then playerGui:FindFirstChild("Recap", true) else nil
+	if playerGui == nil or recap == nil then
+		return nil
+	end
+	for _, name in { "CardHolder", "StripHolder" } do
+		local holder = recap:FindFirstChild(name)
+		local tile = if holder then holder:FindFirstChild("TileBox", true) else nil
+		if
+			tile
+			and tile:IsA("GuiObject")
+			and tile.AbsoluteSize.X > 1
+			and seen(tile, playerGui)
+		then
+			return tile.AbsolutePosition + tile.AbsoluteSize / 2 - root.AbsolutePosition
+		end
+	end
+	return nil
+end
+
+-- Draws the photo into `layer` (a ScreenGui over the whole screen). `from`: the camera's top in the layer's pixels.
+function BigPrint.show(layer: ScreenGui, from: Vector2, still: boolean): Handle
+	local UI = script.Parent.Parent:WaitForChild("UI")
+	local Kit = require(UI:WaitForChild("Kit")) :: any
+	local Portraits = require(UI:WaitForChild("Portraits")) :: any
+	local CatRules = require(
+		game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("CatRules")
+	) :: any
+	local PhotoFx = require(script.Parent:WaitForChild("PhotoFx")) :: any
+
+	local root = Instance.new("Frame")
+	root.Name = "BigPrint"
+	root.BackgroundTransparency = 1
+	root.BorderSizePixel = 0
+	root.Size = UDim2.fromScale(1, 1)
+	root.Active = false
+	root.Parent = layer
+
+	local view = layer.AbsoluteSize
+	local side = BigPrint.side(view.Y)
+	local wide, tall, edge = BigPrint.card(side)
+	local top = game:GetService("GuiService"):GetGuiInset().Y
+	local restX, restY = BigPrint.rest(view.X, view.Y, from.X, from.Y, wide, tall, top)
+	local rest = Vector2.new(restX, restY)
+	if not finite(from.X) or not finite(from.Y) then
+		from = rest
+	end
+
+	local card = Instance.new("CanvasGroup")
+	card.Name = "Photo"
+	card.AnchorPoint = Vector2.new(0.5, 0.5)
+	card.Size = UDim2.fromOffset(wide, tall)
+	card.BackgroundColor3 = PhotoFx.WHITE
+	card.BorderSizePixel = 0
+	card.GroupTransparency = 1
+	card.Active = false
+	Kit.corner(card, UDim.new(0, math.max(3, math.floor(edge * 0.6))))
+	local outline = Kit.stroke(card, 3)
+	card.Parent = root
+	local grow = Instance.new("UIScale")
+	grow.Scale = BigPrint.START
+	grow.Parent = card
+
+	local picture = Instance.new("Frame")
+	picture.Name = "Picture"
+	picture.BackgroundTransparency = 1
+	picture.BorderSizePixel = 0
+	picture.Position = UDim2.fromOffset(edge, edge)
+	picture.Size = UDim2.fromOffset(side, side)
+	picture.Parent = card
+	local cat = noted
+	local kind = ""
+	if cat ~= nil and cat:IsDescendantOf(game) then
+		kind = BigPrint.kindOf(cat.Name, cat:GetAttribute("Mascot") == true, cat:GetAttribute("Cat"))
+	end
+	Portraits.draw(kind, CatRules.rarityOf(kind) or "Common", picture)
+
+	-- the undeveloped photo: a dark sheet over the picture that clears
+	local dark = Instance.new("Frame")
+	dark.Name = "Undeveloped"
+	dark.BackgroundColor3 = PhotoFx.DARK
+	dark.BorderSizePixel = 0
+	dark.Position = picture.Position
+	dark.Size = picture.Size
+	dark.ZIndex = 5
+	Kit.corner(dark, UDim.new(0.14, 0))
+	dark.Parent = card
+
+	local target: Vector2? = nil
+	local looked = -math.huge
+	local handle = {}
+	function handle.step(t: number, out: number)
+		if root.Parent == nil then
+			return
+		end
+		local show = BigPrint.at(t, out, still)
+		if show.fly > 0 and target == nil and t - looked >= BigPrint.LOOK then
+			looked = t
+			target = cardSpot(root)
+		end
+		-- no card to fly to (a strip recap, a slow answer): it drifts to the screen's middle as it fades
+		local land = target or Vector2.new(view.X / 2, view.Y / 2)
+		local at = from:Lerp(rest, show.move):Lerp(land, show.fly)
+		card.Position = UDim2.fromOffset(at.X, at.Y)
+		card.Rotation = if still then 0 else BigPrint.TILT * show.move * (1 - show.fly)
+		grow.Scale = show.scale
+		card.GroupTransparency = show.fade
+		outline.Transparency = show.fade
+		dark.BackgroundTransparency = show.develop
+	end
+	function handle.destroy()
+		root:Destroy()
+	end
+	return handle
+end
+
+return BigPrint
