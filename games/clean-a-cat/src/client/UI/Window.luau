@@ -1108,7 +1108,16 @@ local function keepOnScreen(w: Window)
 			return -- the card's new size runs this again
 		end
 		if over > 0.5 and hung then
-			shift -= over / scale -- (tabRowStill) no list to trim: raised as far as it must
+			-- (tabRowStill) no list to trim: raised as far as it must
+			local lift = over
+			if LiveFlags.isOn(Window.STEADY_FLAG) then
+				-- (windowSteady, issue 3459) never above the room's top: a card a few px taller than the room (the CatPass
+				-- on a 667 x 375 phone) sat at the top on its first open, then 3.5 px higher, under the top bar, after its
+				-- first page turn (a later pass hangs from its own edge, and only that pass raised it)
+				local cardTopNow = layerTop + layerH / 2 + shift * scale - cardH / 2
+				lift = math.min(over, math.max(0, cardTopNow - top))
+			end
+			shift -= lift / scale
 			local raised = if placedIn then groupPlace[placedIn] else nil
 			local raisedTop = layerTop + layerH / 2 + shift * scale - cardH / 2
 			if

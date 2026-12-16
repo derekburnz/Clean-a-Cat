@@ -49,7 +49,9 @@ end
 -- what placement decided for the open window `name`, in design numbers (none of them changes with the pop): its
 -- scale, the card's place, least height and width, and every list's height in its body; with how far each may differ
 -- between two frames. The card's place follows what it holds, and words drawn smaller under the pop round to whole
--- screen px, so it may move by under a screen px (Gift: 253.6 to 254.3 design px tall); the rest may not move at all.
+-- screen px, so it may move by under a screen px (Gift: 253.6 to 254.3 design px tall), and the group frame's least
+-- height is a whole number floored from such a height (tabFrame), so it may differ by 1 (Settings 413 then 414 once
+-- the tabs settle, after earlier scenes left their heights); the rest may not move at all.
 local function placed(name)
 	local layer = layerOf(name)
 	if layer == nil then
@@ -64,7 +66,7 @@ local function placed(name)
 	local parts = {
 		{ "scale", scale.Scale, 0.001 },
 		{ "at", card.Position.Y.Offset, 2 },
-		{ "min", card.Size.Y.Offset, 0.5 },
+		{ "min", card.Size.Y.Offset, 1 },
 		{ "w", card.Size.X.Offset, 0.5 },
 	}
 	local body = card:FindFirstChild("Body", true)
@@ -151,6 +153,10 @@ local function redraw(name, again, before)
 		before()
 	end
 	h.UI.open(name)
+	h.UIShim.advance(0.5)
+	-- one redraw first: a window built before this scene turned the switches on (windowBig's width) draws with them
+	-- only on its next redraw, so the settled state is the one after a redraw
+	again()
 	h.UIShim.advance(1.5)
 	local settled = placed(name)
 	if settled == nil then
@@ -196,6 +202,12 @@ end
 local function fade(from, to)
 	for _, flag in ON do
 		h.flag(flag, true)
+	end
+	-- only a tab tap: `from` and `to` in one tab group at this size and switch state (Pets and Looks are a group only
+	-- with the switches that build that group on)
+	local groupOf = h.UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.Window").groupOf
+	if groupOf == nil or groupOf(from) == nil or groupOf(from) ~= groupOf(to) then
+		return
 	end
 	h.UI.closeAll()
 	h.UIShim.advance(1.5)
