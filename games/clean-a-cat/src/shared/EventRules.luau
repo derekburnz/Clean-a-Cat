@@ -169,6 +169,25 @@ function EventRules.running(events: { Event }, now: number): Running
 	return out
 end
 
+-- The event that starts next after `now` (the earliest start; ties by id), or nil when none is coming. The event
+-- message (NotifyService, switch eventNotify) tells opted in players about it.
+function EventRules.nextStarting(events: { Event }, now: number): Event?
+	local best: Event? = nil
+	for _, event in events do
+		if event.start > now then
+			local current = best
+			if
+				current == nil
+				or event.start < current.start
+				or (event.start == current.start and event.id < current.id)
+			then
+				best = event
+			end
+		end
+	end
+	return best
+end
+
 -- The coins an event adds to a hand wash that paid `coins` before Lucky Hour: coins times (value - 1), whole. Lucky
 -- Hour is worked out from the same `coins`, so the two add: 2x and Lucky Hour pay 3x, never 4x.
 function EventRules.coinExtra(coins: number, value: number?): number

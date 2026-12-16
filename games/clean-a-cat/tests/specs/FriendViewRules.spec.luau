@@ -35,6 +35,26 @@ return function()
 		end)
 	end)
 
+	-- Switch inviteTop (issue 3290): the invite is a round icon in the top bar's row.
+	describe("FriendViewRules top row invite", function()
+		it("is a switch that is off by default", function()
+			local LiveFlags =
+				require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LiveFlags"))
+			expect(LiveFlags.OFF_BY_DEFAULT[FriendViewRules.TOP_FLAG]).to.equal(true)
+			expect(table.find(LiveFlags.KEYS, FriendViewRules.TOP_FLAG) ~= nil).to.equal(true)
+		end)
+
+		it("hints the ask with what one friend gives, then the friends here", function()
+			expect(FriendViewRules.topSays(0)).to.equal("Invite a friend · +10%")
+			expect(FriendViewRules.topSays(2)).to.equal("Invite friends · 2 friends · +20%")
+		end)
+
+		it("always has a hint, even with no count", function()
+			expect(FriendViewRules.topSays(nil)).to.equal("Invite friends")
+			expect(FriendViewRules.topSays("2")).to.equal("Invite friends")
+		end)
+	end)
+
 	-- Switch inviteChip (issue 1776): the chip is the invite button.
 	describe("FriendViewRules invite chip", function()
 		local Shared = ReplicatedStorage:WaitForChild("Shared")

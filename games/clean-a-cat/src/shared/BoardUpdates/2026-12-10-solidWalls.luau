@@ -5,4 +5,6 @@ return {
 	name = "Spa walls one colour",
 	date = "2026-12-10",
 	flag = "solidWalls",
+	line = "Spa walls are now one colour all the way round.",
+	small = true,
 }

@@ -1,0 +1,1 @@
+- `petsLeft` (issue 3290): Pets as the sixth button of the left quick menu in place of its round top row icon; the Cats button reads "Index". Needs hudQuick and petsWindow; catsBook so the Cats button is the book and not the same picture; thumbClear on phones. Client only. May go live once Derek has seen it on dev on a phone.
