@@ -356,9 +356,9 @@ jobs:
   # (uigate.mjs, --sizes). The two sizes in dev's switch state (issue 1465: every switch dev has on at once) take
   # about twice as long as the others, so each has a machine to itself (issue 2745 added the shortest phone and the
   # iPad mini in that state, about 20 minutes each, side by side with the rest: the nightly run takes no longer).
-  # Time limit: 35 minutes, and 60 for the four dev-state machines at first (issue 2802). By 2026-12-10 those four took 32 to
-  # 35 minutes on their own (638 scenes; ipadminidev 2,047 s of gate alone), so two were cancelled at 35 and checked
-  # nothing. They cannot be split by scene (--shard above), so they get room to grow instead.
+  # Time limit: 35 minutes, and 60 for the four dev-state machines at first (issue 2802). By 2026-12-10 those four
+  # took 32 to 35 minutes on their own (638 scenes; ipadminidev 2,047 s of gate alone), so two were cancelled at 35
+  # and checked nothing. They cannot be split by scene (--shard above), so they get room to grow instead.
   # Raised to 90 for the six dev-state machines (issue 3255): on 2026-12-16, after about 40 new scenes in a day, the
   # nightly run took 55 minutes on phonedev, 59 on a06dev and cancelled notchdev at 60 (the day before the slowest
   # took 43). If they pass 70 minutes, split each dev-state size into contiguous halves instead of raising again.
