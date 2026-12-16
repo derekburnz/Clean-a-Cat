@@ -78,8 +78,9 @@ function PhoneSteps.lift(line: GuiObject, root: GuiObject, scale: number, short:
 	if high < BAR_MIN then
 		return nil
 	end
-	-- the step words are the line's first child; the circles follow under it
-	local words = line:FindFirstChild("Step") :: GuiObject?
+	-- the step words are the line's first child; the circles follow under it. (stepLineRow, issue 3226) They stand
+	-- in a row with their picture, "StepRow", which is as wide and tall as the words with their picture.
+	local words = (line:FindFirstChild("StepRow") or line:FindFirstChild("Step")) :: GuiObject?
 	local wordsW = if words then words.AbsoluteSize.X else line.AbsoluteSize.X
 	local wordsH = if words then words.AbsoluteSize.Y else 0
 	if wordsW <= 0 then
