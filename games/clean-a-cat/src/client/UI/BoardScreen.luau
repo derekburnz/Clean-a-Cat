@@ -63,6 +63,10 @@ local ROW = 25
 local ROW_TEXT = 21
 local FACE = 22
 local UNIT = 20
+local SCORE = 80 -- a row's number box
+-- (issue 3319) A time, "99h 59m", is wider than a count: 71 px at the clean look's 18 px text, 85 with the room a
+-- real phone needs. The name then ends where the time's box starts, and a 20 letter name still fits at 14 px.
+local SCORE_TIME = 86
 
 export type Options = {
 	faceOf: ((name: string) -> string?)?,
@@ -277,15 +281,21 @@ local function rows(paper: Frame, screen: LeaderboardRules.Screen, opts: Options
 		)
 		local name = label("Name", line, ROW_TEXT)
 		name.Position = UDim2.fromOffset(38 + FACE + 6, 0)
-		name.Size = UDim2.new(1, -(38 + FACE + 6 + 104), 1, 0)
+		-- (issue 3319) a time keeps the number's box and steps its text down to fit; the name ends at that box
+		local nameRight = if screen.time then SCORE + UNIT + 10 else 104
+		name.Size = UDim2.new(1, -(38 + FACE + 6 + nameRight), 1, 0)
 		name.Text = row.name
 		shrink(name, ROW_TEXT)
 		local score = label("Score", line, ROW_TEXT)
 		score.TextXAlignment = Enum.TextXAlignment.Right
 		score.AnchorPoint = Vector2.new(1, 0)
 		score.Position = UDim2.new(1, -(UNIT + 10), 0, 0)
-		score.Size = UDim2.fromOffset(80, ROW - 1)
+		score.Size = UDim2.fromOffset(SCORE, ROW - 1)
 		score.Text = row.score
+		if screen.time then
+			shrink(score, ROW_TEXT)
+			score.TextTruncate = Enum.TextTruncate.None
+		end
 		local unit = picture("Unit", line, screen.unit, UNIT, 0, math.floor((ROW - 1 - UNIT) / 2))
 		unit.AnchorPoint = Vector2.new(1, 0)
 		unit.Position = UDim2.new(1, -6, 0, math.floor((ROW - 1 - UNIT) / 2))
@@ -369,6 +379,7 @@ export type CleanRow = {
 	image: string?,
 	score: string?,
 	unit: string?,
+	scoreWide: number?, -- (issue 3319) the number box's width when the score is a time; nil: SCORE
 }
 
 -- (issue 3306) A round with a dark rim that no outline draws: a dark round `size` across with the `fill` round
@@ -534,6 +545,7 @@ local function cleanRows(paper: Frame, screen: LeaderboardRules.Screen, opts: Op
 			image = image,
 			score = row.score,
 			unit = screen.unit,
+			scoreWide = if screen.time then SCORE_TIME else nil,
 		})
 	end
 end
@@ -584,7 +596,9 @@ function BoardScreen.cleanRow(list: Instance, i: number, row: CleanRow): Frame
 		cleanFace(pill, row.image, C_BADGE, faceX, top)
 		nameX = faceX + C_BADGE + 6
 	end
-	local right = if row.score then 100 else 10
+	local scoreWide = row.scoreWide or SCORE
+	-- a count keeps its old room (100); a time's name ends where the time's box starts
+	local right = if not row.score then 10 elseif row.scoreWide then scoreWide + UNIT + 10 else 100
 	local name = label("Name", pill, C_TEXT)
 	name.Position = UDim2.fromOffset(nameX, 0)
 	name.Size = UDim2.new(1, -(nameX + right), 1, 0)
@@ -596,7 +610,7 @@ function BoardScreen.cleanRow(list: Instance, i: number, row: CleanRow): Frame
 		score.TextXAlignment = Enum.TextXAlignment.Right
 		score.AnchorPoint = Vector2.new(1, 0)
 		score.Position = UDim2.new(1, -(UNIT + 10), 0, 0)
-		score.Size = UDim2.fromOffset(80, C_PILL)
+		score.Size = UDim2.fromOffset(scoreWide, C_PILL)
 		score.Text = row.score
 		score.TextColor3 = CLEAN.ink
 	end

@@ -32,6 +32,7 @@
 -- WashFinalRules.LEAVE_BEFORE before the print's end and the card draws WashFinalRules.CARD_BEFORE before it (at
 -- its end). Read here for the same reason (UI/Recap is issue 3212's now).
 local LiveFlags = require(script.Parent:WaitForChild("LiveFlags"))
+local PhotoStayRules = require(script.Parent:WaitForChild("PhotoStayRules"))
 local WashFinalRules = require(script.Parent:WaitForChild("WashFinalRules"))
 local WashTrimRules = require(script.Parent:WaitForChild("WashTrimRules"))
 
@@ -80,8 +81,11 @@ function LoopQuickRules.leave(on: boolean, printLeft: number, old: number): numb
 	if not on then
 		return old
 	end
-	local before =
+	-- (switch photoStay, issue 3305) with that switch the cat stays until the print's end: no empty tub
+	local before = PhotoStayRules.leaveBefore(
+		LiveFlags.isOn(PhotoStayRules.FLAG),
 		WashFinalRules.leaveBefore(LiveFlags.isOn(WashFinalRules.FLAG), LoopQuickRules.LEAVE_BEFORE)
+	)
 	return math.min(seconds(seconds(printLeft) - before), seconds(old))
 end
 

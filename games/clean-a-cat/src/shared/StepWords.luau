@@ -11,6 +11,7 @@ local StepWords = {}
 StepWords.FLAG = "stepWords"
 
 StepWords.RINSE = "Rinse the foam off"
+StepWords.DRY = "Blow dry the cat" -- (switch dryHold, issue 3327) the meter's step "dry"
 
 -- The step bar's stage (the HUD's names) each of the wash meter's steps is done in.
 StepWords.STAGE = table.freeze({
@@ -20,6 +21,7 @@ StepWords.STAGE = table.freeze({
 	rinse = "bath",
 	claws = "claws",
 	perfume = "perfume",
+	dry = "fluffed", -- (dryHold, issue 3327) the player's own dry, before the bows show
 }) :: { [string]: string }
 
 -- The line's words: `stage` is the step bar's stage now, `meterStep` the wash meter's step (nil with no bar) and
@@ -30,6 +32,9 @@ function StepWords.say(
 	words: string,
 	isOn: (string) -> boolean
 ): string
+	if meterStep == "dry" then
+		return StepWords.DRY -- (dryHold, issue 3327) the dry runs in the bow's stage, before the bows show
+	end
 	if stage == "bath" and meterStep == "rinse" and isOn(StepWords.FLAG) then
 		return StepWords.RINSE
 	end
@@ -38,7 +43,7 @@ end
 
 -- Whether a change of the meter's step from `before` to `after` changes any stage's words, so the line is drawn again.
 function StepWords.changed(before: string?, after: string?): boolean
-	return (before == "rinse") ~= (after == "rinse")
+	return (before == "rinse") ~= (after == "rinse") or (before == "dry") ~= (after == "dry")
 end
 
 return table.freeze(StepWords)

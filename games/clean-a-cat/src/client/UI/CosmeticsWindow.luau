@@ -31,6 +31,7 @@ local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local PatternLookRules = require(Shared:WaitForChild("PatternLookRules"))
 
 local BuyGuard = require(script.Parent:WaitForChild("BuyGuard"))
+local DeviceWords = require(script.Parent:WaitForChild("DeviceWords"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
 local LockLook = require(script.Parent:WaitForChild("LockLook"))
@@ -330,7 +331,7 @@ local function tile(t: CosmeticsViewRules.Tile, s: Sizes, parent: Instance, orde
 	if t.state == "on" then
 		edge.Color = Kit.GOLD
 	end
-	b:SetAttribute("Says", CosmeticsViewRules.says(t))
+	b:SetAttribute("Says", DeviceWords.say(CosmeticsViewRules.says(t))) -- (deviceWords)
 	b.Parent = parent
 	local list = row(b, false, 2)
 	list.VerticalAlignment = Enum.VerticalAlignment.Top
