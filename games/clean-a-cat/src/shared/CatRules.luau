@@ -105,8 +105,27 @@ CatRules.MIX_TIERS = table.freeze({
 		chances = table.freeze({ Common = 25, Uncommon = 30, Rare = 25, Epic = 13, Legendary = 7 }),
 	}),
 }) :: { Tier }
+-- (switch legendLess, issue 3400) Derek on 2026-12-16: "make legendary cats just a little more rare its too easy to
+-- get". On top of payBalance (it does nothing without it) a Legendary visits 3.5, 4 and 5 in 100 at the three tiers
+-- (was 5, 6 and 7, about 30 percent fewer); the share goes to Rare, so Common, Uncommon and Epic stay as they were.
+-- Every rarer chance is still at least the step before's. Nothing paid changes these, and no crate changes.
+CatRules.LEGEND_LESS_FLAG = "legendLess"
+CatRules.LESS_TIERS = table.freeze({
+	table.freeze({
+		stars = 0,
+		chances = table.freeze({ Common = 36, Uncommon = 30, Rare = 21.5, Epic = 9, Legendary = 3.5 }),
+	}),
+	table.freeze({
+		stars = 15,
+		chances = table.freeze({ Common = 31, Uncommon = 30, Rare = 24, Epic = 11, Legendary = 4 }),
+	}),
+	table.freeze({
+		stars = 40,
+		chances = table.freeze({ Common = 25, Uncommon = 30, Rare = 27, Epic = 13, Legendary = 5 }),
+	}),
+}) :: { Tier }
 -- A tier number says which table it is from: 1 to #TIERS is TIERS, and the same step of MORE_TIERS is #TIERS higher
--- (and of MIX_TIERS, payBalance's, 2 x #TIERS higher).
+-- (and of MIX_TIERS, payBalance's, 2 x #TIERS higher, and of LESS_TIERS, legendLess's, 3 x #TIERS higher).
 -- The server works it out once (tierFor with the switches) and the board, the Index, the line and the rolls all read
 -- that one number, so a shown chance is the rolled one whichever way the switch stands.
 CatRules.TIER_ATTRIBUTE = "ChanceTier" -- Player attribute the server sets, so the board shows the player's tier
@@ -456,7 +475,9 @@ function CatRules.tierFor(stars: number, isOn: ((flag: string) -> boolean)?): nu
 			tier = index
 		end
 	end
-	if isOn ~= nil and isOn(CatRules.BALANCE_FLAG) then
+	if isOn ~= nil and isOn(CatRules.BALANCE_FLAG) and isOn(CatRules.LEGEND_LESS_FLAG) then
+		tier += 3 * #CatRules.TIERS -- (legendLess) the same step of LESS_TIERS; it needs payBalance and wins over it
+	elseif isOn ~= nil and isOn(CatRules.BALANCE_FLAG) then
 		tier += 2 * #CatRules.TIERS -- (payBalance) the same step of MIX_TIERS; it wins over rareMore
 	elseif isOn ~= nil and isOn(CatRules.RARE_MORE_FLAG) then
 		tier += #CatRules.TIERS -- (rareMore) the same step of MORE_TIERS
@@ -464,7 +485,7 @@ function CatRules.tierFor(stars: number, isOn: ((flag: string) -> boolean)?): nu
 	return tier
 end
 
--- A tier number made safe: a whole number within TIERS, MORE_TIERS and MIX_TIERS, else tier 1. For a value read from an
+-- A tier number made safe: a whole number within TIERS, MORE_TIERS, MIX_TIERS and LESS_TIERS, else tier 1. For a value read from an
 -- attribute.
 function CatRules.cleanTier(raw: unknown): number
 	if
@@ -472,7 +493,7 @@ function CatRules.cleanTier(raw: unknown): number
 		or raw ~= raw
 		or raw % 1 ~= 0
 		or raw < 1
-		or raw > #CatRules.TIERS + #CatRules.MORE_TIERS + #CatRules.MIX_TIERS
+		or raw > #CatRules.TIERS + #CatRules.MORE_TIERS + #CatRules.MIX_TIERS + #CatRules.LESS_TIERS
 	then
 		return 1
 	end
@@ -487,6 +508,9 @@ end
 -- The tier's own entry: TIERS', (rareMore) MORE_TIERS' for a number past #TIERS, or (payBalance) MIX_TIERS' past both.
 function CatRules.tierEntry(tier: number?): Tier
 	local clean = CatRules.cleanTier(tier)
+	if clean > #CatRules.TIERS + #CatRules.MORE_TIERS + #CatRules.MIX_TIERS then
+		return CatRules.LESS_TIERS[clean - #CatRules.TIERS - #CatRules.MORE_TIERS - #CatRules.MIX_TIERS]
+	end
 	if clean > #CatRules.TIERS + #CatRules.MORE_TIERS then
 		return CatRules.MIX_TIERS[clean - #CatRules.TIERS - #CatRules.MORE_TIERS]
 	end
