@@ -1,0 +1,43 @@
+<!doctype html>
+<!-- Mockup for issue 3283 (switch sureClean): the "are you sure" button, the one a price turns into after its first
+     tap in the Town Stall, the Event Booth and the Snow Globe. Real pictures from ../../icons/hud. The tick is drawn
+     from the same two bars as SureButtonRules.BARS (this file is written from those numbers).
+     Looked at and not picked: the tick picture on a cream button (reads as a plain, not a buy, button) and on the
+     gold price button (the button did not look tapped). Green keeps its meaning, buy; only the mark changed. -->
+<meta charset="utf-8" />
+<title>Confirm button (issue 3283)</title>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@700&display=swap" rel="stylesheet" />
+<style>
+  :root { --ink: #662e37; --body: #f7e4e9; --band: #fbcddd; }
+  body { margin: 0; padding: 20px; background: #4f5a4c; font-family: "Fredoka One", sans-serif; color: var(--ink); }
+  .window { background: var(--body); border: 4px solid var(--ink); border-radius: 22px; width: 760px; overflow: hidden; }
+  .band { background: var(--band); padding: 10px 18px; font-size: 24px; }
+  .cols { padding: 16px 18px 20px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .col { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+  .col b { font-weight: 400; font-size: 21px; }
+  .col small { font-family: Nunito, sans-serif; font-weight: 700; font-size: 15px; text-align: center; line-height: 1.25; min-height: 38px; }
+  .tiles { display: flex; gap: 10px; }
+  .tile { background: #fff; border: 3px solid var(--ink); border-radius: 18px; width: 140px; padding: 8px 0; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+  .tile .pic { width: 64px; height: 64px; }
+  .tile .left { font-size: 14px; height: 18px; }
+  .btn { height: 48px; box-sizing: border-box; border: 4px solid var(--ink); border-radius: 16px; display: inline-flex; align-items: center; gap: 6px; padding: 0 12px 0 10px; font-size: 20px; }
+  .btn img { width: 34px; height: 34px; }
+  .gold { background: linear-gradient(#ffd666, #ffb52e); }
+  .green { background: linear-gradient(#8be38f, #43b54a); }
+  .out { color: #fff; -webkit-text-stroke: 5px var(--ink); paint-order: stroke fill; }
+  .badge { width: 34px; height: 34px; border-radius: 50%; background: #fff; border: 2px solid var(--ink); box-sizing: border-box; position: relative; flex: none; }
+  .badge i { position: absolute; background: #1e7a45; border-radius: 99px; }
+</style>
+<div class="window">
+  <div class="band">A price tapped once: tap again to buy</div>
+  <div class="cols">
+    <div class="col"><b>The price</b><small>before the first tap (not changed)</small><div class="tiles"><div class="tile"><img class="pic" src="../../icons/hud/CleanACat_Icon_Hud_Gift.png" /><div class="left">1 left</div><div class="btn gold"><img src="../../icons/hud/CleanACat_Icon_Hud_Coins.png" /><span class="out">1,500</span></div></div></div></div>
+    <div class="col"><b>Before</b><small>a green tick on a green button</small><div class="tiles"><div class="tile"><img class="pic" src="../../icons/hud/CleanACat_Icon_Hud_Gift.png" /><div class="left">1 left</div><div class="btn green"><img src="../../icons/hud/CleanACat_Icon_Hud_Check.png" /></div></div></div></div>
+    <div class="col"><b>After</b><small>a white badge, a deep green tick and one word</small><div class="tiles"><div class="tile"><img class="pic" src="../../icons/hud/CleanACat_Icon_Hud_Gift.png" /><div class="left">1 left</div><div class="btn green"><span class="badge"><i style="left:35.00%;top:60.00%;width:38.63%;height:16%;transform:translate(-50%,-50%) rotate(45.00deg)"></i><i style="left:58.00%;top:50.50%;width:62.10%;height:16%;transform:translate(-50%,-50%) rotate(-49.40deg)"></i></span><span class="out">Buy?</span></div></div></div></div>
+  </div>
+  <div class="cols" style="padding-top:0">
+    <div class="col"><div class="tiles"><div class="tile"><img class="pic" src="../../icons/hud/CleanACat_Icon_Hud_Bell.png" /><div class="left">1 left</div><div class="btn gold"><img src="../../icons/hud/CleanACat_Icon_Hud_Bell.png" /><span class="out">500</span></div></div></div></div>
+    <div class="col"><div class="tiles"><div class="tile"><img class="pic" src="../../icons/hud/CleanACat_Icon_Hud_Bell.png" /><div class="left">1 left</div><div class="btn green"><img src="../../icons/hud/CleanACat_Icon_Hud_Check.png" /></div></div></div></div>
+    <div class="col"><div class="tiles"><div class="tile"><img class="pic" src="../../icons/hud/CleanACat_Icon_Hud_Bell.png" /><div class="left">1 left</div><div class="btn green"><span class="badge"><i style="left:35.00%;top:60.00%;width:38.63%;height:16%;transform:translate(-50%,-50%) rotate(45.00deg)"></i><i style="left:58.00%;top:50.50%;width:62.10%;height:16%;transform:translate(-50%,-50%) rotate(-49.40deg)"></i></span><span class="out">Roll?</span></div></div></div></div>
+  </div>
+</div>

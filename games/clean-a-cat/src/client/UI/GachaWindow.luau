@@ -26,6 +26,8 @@ local GachaViewRules = require(Shared:WaitForChild("GachaViewRules"))
 local BuyGuard = require(script.Parent:WaitForChild("BuyGuard"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
+local ShortLook = require(script.Parent:WaitForChild("ShortLook"))
+local SureButton = require(script.Parent:WaitForChild("SureButton"))
 local Window = require(script.Parent:WaitForChild("Window"))
 
 local GachaWindow = {}
@@ -184,6 +186,29 @@ local function picButton(
 	return b
 end
 
+-- (shortRed, issue 3372) The face of a price the player cannot afford yet: this window's grey, or the clear red.
+local function shortTop(): Color3
+	return (ShortLook.face(GREY_TOP, GREY_BOTTOM))
+end
+local function shortBottom(): Color3
+	return (select(2, ShortLook.face(GREY_TOP, GREY_BOTTOM)))
+end
+
+-- The button a price turns into after its first tap. Switch sureClean (issue 3283): a white tick badge and one
+-- short word in place of the green tick picture on the green button (UI/SureButton).
+local function sureButton(
+	kind: "buy" | "roll",
+	s: Sizes,
+	parent: Instance,
+	room: number?
+): TextButton
+	local b = picButton("Sure", "Check", SureButton.word(kind), s, parent, GREEN_TOP, GREEN_BOTTOM)
+	if SureButton.isOn() then
+		SureButton.dress(b, room)
+	end
+	return b
+end
+
 local function card(
 	name: string,
 	parent: Instance,
@@ -278,7 +303,7 @@ local function rollCard(roll: GachaViewRules.Roll, s: Sizes, parent: Instance, o
 	local b: TextButton
 	local free = roll.free
 	if isArmed(key) then
-		b = picButton("Sure", "Check", "", s, c, GREEN_TOP, GREEN_BOTTOM)
+		b = sureButton("roll", s, c)
 		b:SetAttribute(
 			"Says",
 			if free then `Roll {roll.size} free` else `Roll {roll.size} for {roll.bellsText} bells`
@@ -295,8 +320,8 @@ local function rollCard(roll: GachaViewRules.Roll, s: Sizes, parent: Instance, o
 			roll.bellsText,
 			s,
 			c,
-			if roll.afford then GOLD_TOP else GREY_TOP,
-			if roll.afford then GOLD_BOTTOM else GREY_BOTTOM
+			if roll.afford then GOLD_TOP else shortTop(),
+			if roll.afford then GOLD_BOTTOM else shortBottom()
 		)
 		b:SetAttribute("Says", `{roll.bellsText} bells`)
 	end
@@ -339,15 +364,15 @@ local function shardsRow(s: Sizes, parent: Instance)
 		else
 			local key = `shard{f.id}`
 			local b = if isArmed(key)
-				then picButton("Sure", "Check", "", s, t, GREEN_TOP, GREEN_BOTTOM)
+				then sureButton("buy", s, t)
 				else picButton(
 					"Price",
 					GachaViewRules.SHARD_ICON,
 					tostring(f.shards),
 					s,
 					t,
-					if f.afford then GOLD_TOP else GREY_TOP,
-					if f.afford then GOLD_BOTTOM else GREY_BOTTOM
+					if f.afford then GOLD_TOP else shortTop(),
+					if f.afford then GOLD_BOTTOM else shortBottom()
 				)
 			b.LayoutOrder = 2
 			b:SetAttribute("Says", `{f.say} for {f.shards} shards`)
@@ -538,6 +563,13 @@ end
 
 function GachaWindow.onShardBuy(fn: (id: string) -> ())
 	table.insert(shardListeners, fn)
+end
+
+-- Shows a price as tapped once, as a first tap does: `key` is "roll1", "roll5", "roll10" or "shard<id>". For the UI
+-- gate's scene.
+function GachaWindow.arm(key: string)
+	armed, armedAt = key, os.clock()
+	GachaWindow.refresh()
 end
 
 function GachaWindow.build(root: Instance): Frame
