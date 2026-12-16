@@ -5,9 +5,9 @@
 -- what you get (the same uploaded pictures the Looks and Shop screens use) and a few plain lines. A pack's lines name
 -- its looks and say it is looks only: no coins, no luck, nothing random (monetization-policy). The price and the buy
 -- button stay on the card, never on the info card. Pure, so tests/specs/PassInfoRules.spec.luau covers it.
+local AllPassesRules = require(script.Parent:WaitForChild("AllPassesRules"))
 local LooksPackRules = require(script.Parent:WaitForChild("LooksPackRules"))
 local PassWearRules = require(script.Parent:WaitForChild("PassWearRules"))
-local AllPassesRules = require(script.Parent:WaitForChild("AllPassesRules"))
 
 local PassInfoRules = {}
 

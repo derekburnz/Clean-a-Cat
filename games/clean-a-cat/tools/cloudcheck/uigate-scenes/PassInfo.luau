@@ -34,7 +34,14 @@ local function every()
 	h.flag("shopInfo", true)
 	h.flag("passInfo", true)
 	h.flag("allPasses", true)
-	h.UI.setStore({}, nil, true, 299, 25, { price = 399, each = 945, save = "Save 546 (58%)", owned = false })
+	h.UI.setStore(
+		{},
+		nil,
+		true,
+		299,
+		25,
+		{ price = 399, each = 945, save = "Save 546 (58%)", owned = false }
+	)
 	h.UI.open("Shop")
 	h.UI.showShopTab("Passes")
 end

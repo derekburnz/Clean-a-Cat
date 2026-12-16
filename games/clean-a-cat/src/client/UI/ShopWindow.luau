@@ -23,9 +23,9 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local AllPassesRules = require(Shared:WaitForChild("AllPassesRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
-local Passes = require(Shared:WaitForChild("Passes"))
 local LooksPackRules = require(Shared:WaitForChild("LooksPackRules"))
 local PassInfoRules = require(Shared:WaitForChild("PassInfoRules"))
+local Passes = require(Shared:WaitForChild("Passes"))
 local PlainWordsRules = require(Shared:WaitForChild("PlainWordsRules"))
 local SaleRules = require(Shared:WaitForChild("SaleRules"))
 local ShopViewRules = require(Shared:WaitForChild("ShopViewRules"))
@@ -1094,7 +1094,11 @@ local function storeCard(
 		name.Text = entry.name
 		Kit.shrinkToFit(name, st.name + 4)
 		local room = math.min(width - picSize - 28, 320)
-		if (entry.kind == "pass" and not entry.wide) or entry.kind == "pack" or entry.kind == "everypass" then
+		if
+			(entry.kind == "pass" and not entry.wide)
+			or entry.kind == "pack"
+			or entry.kind == "everypass"
+		then
 			infoDot(asCard(entry), pic)
 		end
 		if entry.save and not entry.owned then

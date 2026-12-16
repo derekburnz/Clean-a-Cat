@@ -7,9 +7,9 @@
 -- switch coinLadder, issue 1031), 4x Coins only once 3x is owned (switch quadCoins, issue 2368), and with launchSale
 -- a card on sale carries `was`, its true regular price, to show struck through beside the price (SaleRules, issue
 -- 1032). Pure, so tests/specs/ShopViewRules.spec.luau covers it.
+local PassInfoRules = require(script.Parent:WaitForChild("PassInfoRules"))
 local Passes = require(script.Parent:WaitForChild("Passes"))
 local SaleRules = require(script.Parent:WaitForChild("SaleRules"))
-local PassInfoRules = require(script.Parent:WaitForChild("PassInfoRules"))
 
 local ShopViewRules = {}
 

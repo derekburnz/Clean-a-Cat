@@ -27,7 +27,10 @@ local function requireOne(item)
 	end
 	if not finished then
 		return false,
-			string.format("still waiting after %d s (a WaitForChild with no match, or a require cycle)", WAIT_SECONDS)
+			string.format(
+				"still waiting after %d s (a WaitForChild with no match, or a require cycle)",
+				WAIT_SECONDS
+			)
 	end
 	return ok, err
 end
@@ -48,8 +51,14 @@ end
 local Shared = ReplicatedStorage:FindFirstChild("Shared")
 local Server = ServerScriptService:FindFirstChild("Server")
 local Assets = ReplicatedStorage:FindFirstChild("Assets")
-assert(Shared ~= nil and Server ~= nil, "the place has no ReplicatedStorage.Shared or ServerScriptService.Server")
-assert(Assets ~= nil and #Assets:GetChildren() > 0, "the place has no models under ReplicatedStorage.Assets")
+assert(
+	Shared ~= nil and Server ~= nil,
+	"the place has no ReplicatedStorage.Shared or ServerScriptService.Server"
+)
+assert(
+	Assets ~= nil and #Assets:GetChildren() > 0,
+	"the place has no models under ReplicatedStorage.Assets"
+)
 
 requireAll(Shared)
 requireAll(Server)

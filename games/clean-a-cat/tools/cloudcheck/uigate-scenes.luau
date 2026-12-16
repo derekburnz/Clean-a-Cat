@@ -6800,15 +6800,12 @@ local function stuckShow(withButton)
 		end
 	end
 	if line then
-		StuckPointer.show(
-			button,
-			{
-				text = line.text,
-				picture = GuideViewRules.pictureOf(line, function()
-					return true
-				end),
-			}
-		)
+		StuckPointer.show(button, {
+			text = line.text,
+			picture = GuideViewRules.pictureOf(line, function()
+				return true
+			end),
+		})
 	end
 end
 table.insert(SCENES, {
@@ -7029,7 +7026,10 @@ function Scenes.close()
 		-- bell pill (a long count, the day bar part full and the gift's red dot) and the event's look
 		local BellViewRules = UIShim.require("ReplicatedStorage.Shared.BellViewRules")
 		local pill = BellViewRules.pill(true, true, 12345, 350, true, false)
-		UI.setBells(pill, { bells = pill.text, gift = true, rows = BellViewRules.rows({}, 12345), presents = {} })
+		UI.setBells(
+			pill,
+			{ bells = pill.text, gift = true, rows = BellViewRules.rows({}, 12345), presents = {} }
+		)
 		workspace:SetAttribute("ChristmasOn", true)
 	else -- (christmasEvent) the bell pill and the booth show only in their own scenes
 		UI.setBells(
