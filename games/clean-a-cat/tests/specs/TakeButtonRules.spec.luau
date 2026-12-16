@@ -59,6 +59,59 @@ return function()
 			end
 		)
 
+		it("stands just under the cat, inside the middle of the screen at every size", function()
+			local zone = TakeButtonRules.ZONE
+			for _, screen in
+				{ Vector2.new(705, 338), Vector2.new(844, 390), Vector2.new(1920, 1080) }
+			do
+				local under = Vector2.new(screen.X * 0.5, screen.Y * 0.5)
+				local at = TakeButtonRules.place(under, screen, 44)
+				expect(at.X).to.equal(math.floor(under.X + 0.5))
+				expect(at.Y).to.equal(math.floor(under.Y + TakeButtonRules.UNDER + 22 + 0.5))
+				for _, far in
+					{
+						Vector2.new(-500, -500),
+						Vector2.new(5000, 5000),
+						Vector2.new(0, 5000),
+						Vector2.new(5000, 0),
+					}
+				do
+					local kept = TakeButtonRules.place(far, screen, 44)
+					expect(
+						kept.X >= screen.X * zone.left - 1 and kept.X <= screen.X * zone.right + 1
+					).to.equal(true)
+					expect(
+						kept.Y >= screen.Y * zone.top - 1 and kept.Y <= screen.Y * zone.bottom + 1
+					).to.equal(true)
+					expect(kept.Y + 22 + TakeButtonRules.PAD.Y <= screen.Y).to.equal(true)
+				end
+			end
+			-- clear of the thumbstick (ends at x 160) and the jump button (from x 610) on the shortest phone
+			expect(705 * zone.left - 100 > 120).to.equal(true)
+			expect(705 * zone.right + 100 < 610).to.equal(true)
+		end)
+
+		it("waits at one spot under the middle with the cat out of view", function()
+			local at = TakeButtonRules.place(nil, Vector2.new(844, 390), 44)
+			expect(at.X).to.equal(422)
+			expect(at.Y).to.equal(TakeButtonRules.middle(390, 44))
+		end)
+
+		it("is steady: stays put for a small move, eases after a big one, never past it", function()
+			local at = Vector2.new(400, 250)
+			expect(TakeButtonRules.follow(nil, at, 0.016)).to.equal(at)
+			expect(TakeButtonRules.follow(at, at + Vector2.new(4, 3), 0.016)).to.equal(at)
+			local goal = at + Vector2.new(100, 0)
+			local step = TakeButtonRules.follow(at, goal, 0.016)
+			expect(step.X > at.X and step.X < goal.X).to.equal(true)
+			local now = at
+			for _ = 1, 120 do
+				now = TakeButtonRules.follow(now, goal, 0.016)
+			end
+			expect((goal - now).Magnitude <= TakeButtonRules.STILL).to.equal(true)
+			expect(TakeButtonRules.follow(at, goal, 5).X <= goal.X).to.equal(true)
+		end)
+
 		it("shows a button picture on a gamepad, a key on a keyboard, nothing on touch", function()
 			expect(TakeButtonRules.hint("Gamepad")).to.equal("pad")
 			expect(TakeButtonRules.hint("KeyboardAndMouse")).to.equal("key")

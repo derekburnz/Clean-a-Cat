@@ -1,9 +1,11 @@
 --!nocheck
 -- TakeButton (issue 3296, switch takeButton): the steady Take button over the HUD with every HUD button drawn. Each
--- scene fails (a script error) when the button is missing, is not in the middle across, is not under the middle down,
--- its pill is under 44 px tall, its tap is not wider than the pill, or its key guide does not match the way the
--- player plays: none on touch, the key on a keyboard, the button picture or its letter on a gamepad. The gate then
--- checks it meets no other HUD piece at every size.
+-- scene fails (a script error) when the button is missing, its pill is under 44 px tall, its tap is not wider than
+-- the pill, or its key guide does not match the way the player plays: none on touch, the key on a keyboard, the
+-- button picture or its letter on a gamepad. TakeButton and TakeButtonPad: the cat is out of view, so it waits in
+-- the middle across, under the middle down. TakeButtonUnder: the cat is seen at the screen's middle, so the pill's
+-- top is 8 px under that point. TakeButtonTopLeft and TakeButtonLowRight: the cat is seen at a corner, and the button
+-- keeps to the middle of the screen. The gate then checks it meets no other HUD piece at every size.
 local h = ...
 
 local function gamepad(on)
@@ -15,15 +17,18 @@ local function gamepad(on)
 	h.UIShim.setLastInput(if on then Enum.UserInputType.Gamepad1 else nil)
 end
 
-local function show(pad)
+-- `under(screen)`: the cat's lowest point on the screen, nil for a cat out of view
+local function show(pad, under)
+	h.UI.setTake(false)
 	h.allButtons(true)
 	h.flag("hudQuick", true)
 	h.flag("takeButton", true)
 	gamepad(pad)
-	h.UI.setTake(true, Enum.KeyCode.E, Enum.KeyCode.ButtonX)
-	h.UIShim.advance(1)
 	local gui = game:GetService("Players").LocalPlayer:FindFirstChildOfClass("PlayerGui")
 	local bar = gui:FindFirstChild("TakeBar")
+	local point = if under and bar then under(bar.AbsoluteSize) else nil
+	h.UI.setTake(true, Enum.KeyCode.E, Enum.KeyCode.ButtonX, point)
+	h.UIShim.advance(1)
 	local tap = bar and bar:FindFirstChild("Take")
 	if not (tap and tap.Visible) then
 		error("takeButton: the Take button does not show", 0)
@@ -31,11 +36,30 @@ local function show(pad)
 	local pill = tap:FindFirstChild("Pill")
 	local screen = bar.AbsoluteSize
 	local at = tap.AbsolutePosition + tap.AbsoluteSize / 2
-	if math.abs(at.X - (bar.AbsolutePosition.X + screen.X / 2)) > 2 then
-		error("takeButton: the button is not in the middle across", 0)
-	end
-	if at.Y <= screen.Y / 2 or at.Y >= screen.Y * 0.8 then
-		error(`takeButton: the button's middle is at {at.Y} of {screen.Y}, not just under the middle`, 0)
+	local corner = bar.AbsolutePosition
+	at -= corner
+	if point == nil then
+		if math.abs(at.X - screen.X / 2) > 2 then
+			error("takeButton: the button is not in the middle across", 0)
+		end
+		if at.Y <= screen.Y / 2 or at.Y >= screen.Y * 0.8 then
+			error(`takeButton: the button's middle is at {at.Y} of {screen.Y}, not just under the middle`, 0)
+		end
+	else
+		if at.X < screen.X * 0.35 - 2 or at.X > screen.X * 0.65 + 2 then
+			error(`takeButton: the button's middle is at {at.X} of {screen.X} across, out of the middle`, 0)
+		end
+		if at.Y < screen.Y * 0.4 - 2 or at.Y > screen.Y * 0.8 + 2 then
+			error(`takeButton: the button's middle is at {at.Y} of {screen.Y} down, out of the middle`, 0)
+		end
+		local inside = point.X - corner.X >= screen.X * 0.35
+			and point.X - corner.X <= screen.X * 0.65
+			and point.Y >= screen.Y * 0.4
+			and point.Y <= screen.Y * 0.6
+		local top = pill.AbsolutePosition.Y - corner.Y
+		if inside and (math.abs(at.X - (point.X - corner.X)) > 2 or math.abs(top - point.Y - 8) > 2) then
+			error(`takeButton: the pill's top is at {top}, not 8 px under the cat at {point.Y}`, 0)
+		end
 	end
 	if pill.AbsoluteSize.Y < 44 then
 		error(`takeButton: the pill is {pill.AbsoluteSize.Y} px tall, under 44`, 0)
@@ -70,6 +94,30 @@ return {
 			"TakeButtonPad",
 			function()
 				show(true)
+			end,
+		},
+		{
+			"TakeButtonUnder",
+			function()
+				show(false, function(screen)
+					return Vector2.new(math.floor(screen.X * 0.45), math.floor(screen.Y * 0.5))
+				end)
+			end,
+		},
+		{
+			"TakeButtonTopLeft",
+			function()
+				show(false, function()
+					return Vector2.new(4, 4)
+				end)
+			end,
+		},
+		{
+			"TakeButtonLowRight",
+			function()
+				show(true, function(screen)
+					return Vector2.new(screen.X - 4, screen.Y - 4)
+				end)
 			end,
 		},
 		{

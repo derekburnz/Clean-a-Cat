@@ -587,7 +587,8 @@ end
 
 -- (switch takeButton, issue 3296) Shows the screen's Take button while the cat takeSteady picked (`steady.shown`)
 -- waits within TakeButtonRules.REACH, no walk up or ask is under way and prompts are allowed (no window, no wash);
--- hides it otherwise. `from`: where the player stands. The button shows that cat's own prompt keys.
+-- hides it otherwise. `from`: where the player stands. The button shows that cat's own prompt keys and stands just
+-- under the cat as the camera sees it (the lowest point of its tap box; nil with the cat behind the camera).
 local function syncTakeButton(from: Vector3?)
 	local cat = steady.shown
 	local counterPrompt = if cat then counterPrompts[cat] else nil
@@ -605,7 +606,16 @@ local function syncTakeButton(from: Vector3?)
 			game:GetService("ProximityPromptService").Enabled
 		)
 	if show and counterPrompt then
-		UI.setTake(true, counterPrompt.KeyboardKeyCode, counterPrompt.GamepadKeyCode)
+		local under: Vector2? = nil
+		local camera = Workspace.CurrentCamera
+		if camera and anchor and anchor:IsA("BasePart") then
+			local box = anchor :: BasePart
+			local point = camera:WorldToScreenPoint(box.Position - Vector3.yAxis * (box.Size.Y / 2))
+			if point.Z > 0 then
+				under = Vector2.new(point.X, point.Y)
+			end
+		end
+		UI.setTake(true, counterPrompt.KeyboardKeyCode, counterPrompt.GamepadKeyCode, under)
 	else
 		UI.setTake(false)
 	end

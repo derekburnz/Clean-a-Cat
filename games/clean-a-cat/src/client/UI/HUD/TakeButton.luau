@@ -1,15 +1,18 @@
 --!strict
 -- TakeButton: the steady Take button (switch takeButton, issue 3296). Derek on his phone, 2026-12-16: "pickup button
 -- is not that easy to click on mobile should be frictionless like a button to take in middle of screen ish like on
--- top of the cat or right below it", then "doesn't need to be bigger just easier to click and see". One gold pill at
--- the middle of the screen across and a little under the middle down (TakeButtonRules.middle), while a counter cat
--- waits to be taken within reach: the paw badge and the word "Take", in the take pill's own look (takeTheme). It
--- takes the place of the pill over the cat (Controllers/PromptController), which moved with the camera and showed
--- only close up. The pill is as tall as that one (44 px); the tap around it is wider and shows nothing.
+-- top of the cat or right below it", then "doesn't need to be bigger just easier to click and see". One gold pill
+-- just under the cat it takes, kept inside the middle of the screen and steady (TakeButtonRules.place, follow), while
+-- a counter cat waits to be taken within reach: the paw badge and the word "Take", in the take pill's own look
+-- (takeTheme). It takes the place of the pill over the cat's heart bar (Controllers/PromptController), which hopped
+-- with every camera move and showed only close up. The pill is as tall as that one (44 px); the tap around it is
+-- wider and shows nothing.
 --
---   TakeButton.build(playerGui, press)   makes it once, hidden; press() runs when it is pressed
---   TakeButton.set(shown, key?, pad?)    shows or hides it (CarryController, via UI.setTake); `key` and `pad` are
---                                        the keyboard key and gamepad button that press it too and show on it
+--   TakeButton.build(playerGui, press)        makes it once, hidden; press() runs when it is pressed
+--   TakeButton.set(shown, key?, pad?, under?) shows or hides it (CarryController, via UI.setTake); `key` and `pad`
+--                                             are the keyboard key and gamepad button that press it too and show
+--                                             on it; `under` is the cat's lowest point on the screen
+--                                             (Camera:WorldToScreenPoint), nil with the cat out of view
 --   TakeButton.shown() -> boolean
 --
 -- On a keyboard the key stands on the pill in an ink chip; on a gamepad Roblox's own picture of the button for the
@@ -66,6 +69,32 @@ local shown = false
 local keyboardKey: Enum.KeyCode? = nil
 local padKey: Enum.KeyCode? = nil
 local onPress: (() -> ())? = nil
+local under: Vector2? = nil -- the cat's lowest point on the screen
+local standsAt: Vector2? = nil -- where the pill's middle stands now
+local movedAt = 0 -- os.clock of the last move
+local pillHeight = TakeButtonRules.MIN_HEIGHT
+
+-- Moves the tap after the cat (TakeButtonRules.follow); `fresh` puts it straight where it should stand.
+local function move(fresh: boolean)
+	local p = parts
+	if p == nil or not shown then
+		return
+	end
+	local corner = p.gui.AbsolutePosition
+	local point = under
+	local goal = TakeButtonRules.place(
+		if point then Vector2.new(point.X - corner.X, point.Y) else nil,
+		p.gui.AbsoluteSize,
+		pillHeight
+	)
+	local now = os.clock()
+	local at = TakeButtonRules.follow(if fresh then nil else standsAt, goal, now - movedAt)
+	movedAt = now
+	if at ~= standsAt then
+		standsAt = at
+		p.tap.Position = UDim2.fromOffset(math.floor(at.X + 0.5), math.floor(at.Y + 0.5))
+	end
+end
 
 local function hintFor(p: Parts, side: number): number
 	p.hint:ClearAllChildren()
@@ -146,8 +175,8 @@ local function redraw()
 	local pad = TakeButtonRules.PAD
 	p.pill.Size = UDim2.fromOffset(width, height)
 	p.tap.Size = UDim2.fromOffset(width + pad.X * 2, height + pad.Y * 2)
-	local screen = p.gui.AbsoluteSize.Y
-	p.tap.Position = UDim2.new(0.5, 0, 0, TakeButtonRules.middle(screen, height))
+	pillHeight = height
+	move(true)
 	p.padding.PaddingLeft = UDim.new(0, side)
 	p.padding.PaddingRight = UDim.new(0, side)
 	p.list.Padding = UDim.new(0, gap)
@@ -164,8 +193,10 @@ function TakeButton.shown(): boolean
 	return shown
 end
 
-function TakeButton.set(on: boolean, key: Enum.KeyCode?, pad: Enum.KeyCode?)
+function TakeButton.set(on: boolean, key: Enum.KeyCode?, pad: Enum.KeyCode?, point: Vector2?)
+	under = point
 	if shown == on and keyboardKey == key and padKey == pad then
+		move(false)
 		return
 	end
 	local fresh = on and not shown
