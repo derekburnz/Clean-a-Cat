@@ -2178,7 +2178,7 @@ function UI.open(name: string)
 		local stack = if card then card:FindFirstChild("Stack") else nil
 		local band = if stack then stack:FindFirstChild("Band") else nil
 		if card and band and card:IsA("GuiObject") and band:IsA("GuiObject") then
-			Motion.fadeBody(card, band)
+			Motion.fadeBody(card :: GuiObject, band :: GuiObject)
 		end
 		return
 	end

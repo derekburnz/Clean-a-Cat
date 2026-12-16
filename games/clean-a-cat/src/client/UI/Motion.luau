@@ -123,7 +123,7 @@ function Motion.fadeBody(card: GuiObject, band: GuiObject)
 	square.Position = UDim2.fromOffset(0, top)
 	square.Size = UDim2.new(1, 0, 1, -top - CARD_CORNER)
 	square.ZIndex = 2 -- over the card's stack, under its X (3)
-	local round = square:Clone()
+	local round = square:Clone() :: Frame
 	round.AnchorPoint = Vector2.new(0, 1)
 	round.Position = UDim2.fromScale(0, 1)
 	round.Size = UDim2.new(1, 0, 0, 2 * CARD_CORNER)
