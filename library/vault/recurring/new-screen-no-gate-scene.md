@@ -15,6 +15,8 @@ match: ["gate scene", "uigate-scenes", "no scene"]
 
 **Check:** A PR that adds a window, card, full screen or a theme that recolours windows adds a scene file drawing it with its switch on (filled with real-looking data, the longest text), at desktop, tablet and a phone size, and turns the switch off in close.
 
+**Scripted (issue 3257):** `games/clean-a-cat/tools/vault-checks.sh` fails a new file under `src/client/UI/` when the change adds or changes no scene file; a helper that draws nothing gets a line in `tools/vault-checks-allow.txt`. Shown failing on the first commits of PRs 2312, 2555, 2585 and 2593.
+
 **Who checks:** Author; Review-QA (fail).
 
 **Why it matters:** Phone overlap is the most common bug class (see [phone-overlap-and-clipping](phone-overlap-and-clipping.md)).
