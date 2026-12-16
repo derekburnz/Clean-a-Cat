@@ -36,7 +36,7 @@ return {
 				end
 				local label = b:FindFirstChild("Label")
 				-- one tap asks; the confirming tap would send the remote, so only the first is pressed here
-				b.Activated:Fire()
+				h.UIShim.fire(h.UIShim.eventOf(b, "Activated"))
 				h.UIShim.advance(1)
 				if label == nil or label.Text ~= "Sure?" then
 					error("giveUp: a first tap does not ask Sure?", 0)
