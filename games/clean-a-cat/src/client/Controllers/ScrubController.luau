@@ -202,6 +202,7 @@ type Visit = {
 	lather: boolean, -- this bath lathers foam on (the switch latherFoam as the bath began)
 	rinsing: boolean, -- (latherFoam) he is covered and the foam is rinsing off
 	rinsed: number, -- (washMeter) puffs the player has sprayed off in the rinse
+	rinseWet: number, -- (rinseNow) the soaking of the puffs still on, in puffs (RinseRules.fill)
 	popped: { [Model]: boolean }, -- (washMeter) those puffs
 	sides: { [string]: number }, -- (washSides) how many of each step's turns have run
 	slow: boolean, -- (starterSlow) the server says this cat's hand steps are the slower starter ones
@@ -515,7 +516,16 @@ local function workOf(v: Visit): (string?, number)
 		if not v.lather then
 			return nil, 0
 		elseif v.rinsing then
-			return "rinse", WashMeter.fill(v.rinsed, #v.suds)
+			-- (switch rinseNow, issue 3305) the soaking counts too, so the bar moves with the first water
+			local RinseRules = require(Shared:WaitForChild("RinseRules"))
+			return "rinse",
+				RinseRules.fill(
+					LiveFlags.isOn(RinseRules.NOW_FLAG),
+					WashMeter.fill(v.rinsed, #v.suds),
+					v.rinsed,
+					v.rinseWet,
+					WashMeter.needed(#v.suds)
+				)
 		end
 		local never = ScrubController.neverStick()
 		if never ~= nil then
@@ -2176,6 +2186,7 @@ local function armLater(v: Visit, cat: Cat)
 	v.lather = false
 	v.rinsing = false
 	v.rinsed = 0
+	v.rinseWet = 0
 	v.popped = {}
 	v.shaking = nil
 	v.held = nil
@@ -2384,6 +2395,7 @@ local function nextLater(v: Visit, cat: Cat)
 		v.lather = v.split or LiveFlags.isOn(LATHER.flag) -- (foamSplit) Foam up always lathers, then the rinse
 		v.rinsing = false
 		v.rinsed = 0
+		v.rinseWet = 0
 		v.popped = {}
 		if not v.lather then
 			makeSuds(v, cat) -- the ring of puffs to pop; with latherFoam the rubbing makes them
@@ -2490,6 +2502,9 @@ local function rinseAt(v: Visit, cat: Cat, point: Vector3, normal: Vector3)
 	-- (switch foamTidy, issue 2599) a wider spray and a set pace, so the water clears the foam it is aimed at
 	local tidy = localRinse and LiveFlags.isOn(RinseRules.TIDY_FLAG)
 	local soakNeed = if tidy then RinseRules.TIDY_SOAK else RINSE_SOAK
+	-- (switch rinseNow, issue 3305) the water answers at once: most of it on the nearest puff, a short first puff
+	local nowOn = localRinse and LiveFlags.isOn(RinseRules.NOW_FLAG)
+	local popNeed = RinseRules.need(nowOn, v.rinsed, soakNeed)
 	local reach = spongeRadius()
 		* WashPace.pace(LiveFlags.isOn).rinseReach
 		* (if slow then 1 else boost)
@@ -2500,7 +2515,11 @@ local function rinseAt(v: Visit, cat: Cat, point: Vector3, normal: Vector3)
 	if slow then
 		local now = os.clock()
 		local last = sprayedAt[v]
-		soak = if last then math.clamp(now - last, 0, RINSE_GAP) else 0
+		soak = RinseRules.firstSpray(
+			nowOn,
+			last == nil,
+			if last then math.clamp(now - last, 0, RINSE_GAP) else 0
+		)
 		sprayedAt[v] = now
 		rinseHold = { v = v, cat = cat, point = point, normal = normal }
 		-- the foam left on the cat and how far each puff is from the aim
@@ -2524,6 +2543,9 @@ local function rinseAt(v: Visit, cat: Cat, point: Vector3, normal: Vector3)
 		if localRinse then
 			-- weighted by distance from the aim, so the far puffs in reach barely shrink
 			local shares = RinseRules.shares(dists, reach)
+			if nowOn then
+				shares = RinseRules.focus(shares)
+			end
 			for i, puff in near do
 				shareOf[puff] = shares[i]
 			end
@@ -2544,7 +2566,7 @@ local function rinseAt(v: Visit, cat: Cat, point: Vector3, normal: Vector3)
 				soaked[puff] = wet
 				local own = soakScale[puff] or puff:GetScale()
 				soakScale[puff] = own
-				if wet < soakNeed then
+				if wet < popNeed then
 					puff:ScaleTo(own * (1 - RINSE_SHRINK * wet / soakNeed))
 					continue
 				end
@@ -2557,9 +2579,19 @@ local function rinseAt(v: Visit, cat: Cat, point: Vector3, normal: Vector3)
 		end
 	end
 	if not WashMeter.full(v.rinsed, count) then
+		if nowOn then
+			local wet = 0
+			for _, puff in v.suds do
+				if not v.popped[puff] and puff.Parent then
+					wet += math.clamp((soaked[puff] or 0) / soakNeed, 0, 1)
+				end
+			end
+			v.rinseWet = wet
+		end
 		syncMeter(v)
 		return
 	end
+	v.rinseWet = 0
 	if localRinse then
 		-- the last of the foam pops outward from the aim, one puff at a time, while the cat shakes
 		local left: { Model } = {}
@@ -4463,6 +4495,7 @@ local function buildVisit(folder: Folder): Visit
 		lather = false,
 		rinsing = false,
 		rinsed = 0,
+		rinseWet = 0,
 		popped = {},
 		sides = {},
 		slow = false,

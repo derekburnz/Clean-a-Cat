@@ -1,0 +1,1 @@
+- `rinseNow` the rinse bar and foam answer the first water (issue 3305). Needs washMeter, rinseSlow, rinseLocal. Live after a look on dev: hold the water on the foam, the bar moves at once.
