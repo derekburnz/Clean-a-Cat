@@ -1,0 +1,1 @@
+- Bow seen before the photo, cat stays to the print's end (photoStay, issue 3305): `shared/PhotoStayRules.luau` (the numbers), `shared/WashWaitRules.luau` (`snap`), `shared/LoopQuickRules.luau` (`leave`), spec `tests/specs/PhotoStayRules.spec.luau`.

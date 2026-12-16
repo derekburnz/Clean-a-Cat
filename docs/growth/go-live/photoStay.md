@@ -1,0 +1,1 @@
+- `photoStay` the bow is seen before the flash and the cat stays until the recap (issue 3305). Needs washNoWait. Live after a look on dev: bow, flash, cat still in the tub until the screen changes.
