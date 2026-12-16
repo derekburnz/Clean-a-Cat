@@ -36,9 +36,11 @@ return {
 				h.flag("passes", true)
 				gamepad(true)
 				local GuiService = game:GetService("GuiService")
-				local nav = h.UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.GamepadNav")
+				local nav =
+					h.UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.GamepadNav")
 				local ShopViewRules = h.UIShim.require("ReplicatedStorage.Shared.ShopViewRules")
-				local prices = { DoubleCoins = 199, SecondBuilder = 299, GoldenSponge = 99, Lou = 249 }
+				local prices =
+					{ DoubleCoins = 199, SecondBuilder = 299, GoldenSponge = 99, Lou = 249 }
 				h.UI.setShop(ShopViewRules.cards(function(key)
 					return prices[key]
 				end, function(key)
@@ -55,7 +57,9 @@ return {
 				h.UIShim.advance(0.5)
 				local now = GuiService.SelectedObject
 				if now == nil or now == first or not now:IsDescendantOf(frame) then
-					error("PadKeepRedraw: the selection died with its button and the window took none back")
+					error(
+						"PadKeepRedraw: the selection died with its button and the window took none back"
+					)
 				end
 				h.UI.closeAll()
 				h.UIShim.advance(0.2)
@@ -72,7 +76,11 @@ return {
 				local GuiService = game:GetService("GuiService")
 				local selected = GuiService.SelectedObject
 				if selected == nil or selected.Name ~= "NextCat" then
-					error(`PadKeepRecap: Next cat not selected (got {if selected then selected.Name else "nothing"})`)
+					error(
+						`PadKeepRecap: Next cat not selected (got {if selected
+							then selected.Name
+							else "nothing"})`
+					)
 				end
 			end,
 		},

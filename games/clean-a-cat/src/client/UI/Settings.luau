@@ -491,7 +491,8 @@ local function wireSlider(row: Row, slider: TextButton, thumb: Frame)
 	for index, key in { Enum.KeyCode.DPadLeft, Enum.KeyCode.DPadRight } do
 		local picture = PadKey.new(key, PAD_KEY, if index == 1 then "PadLess" else "PadMore")
 		picture.AnchorPoint = Vector2.new(0.5, 0)
-		picture.Position = UDim2.new(index - 1, if index == 1 then THUMB / 2 else -THUMB / 2, 0.5, THUMB / 2 - 4)
+		picture.Position =
+			UDim2.new(index - 1, if index == 1 then THUMB / 2 else -THUMB / 2, 0.5, THUMB / 2 - 4)
 		picture.ZIndex = thumb.ZIndex + 1
 		picture.Visible = false
 		picture.Parent = slider
@@ -508,7 +509,8 @@ local function wireSlider(row: Row, slider: TextButton, thumb: Frame)
 	end
 	GuiService:GetPropertyChangedSignal("SelectedObject"):Connect(syncPad)
 	UserInputService.LastInputTypeChanged:Connect(syncPad)
-	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. PAD_FLAG):Connect(syncPad)
+	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. PAD_FLAG)
+		:Connect(syncPad)
 	syncPad()
 	UserInputService.InputBegan:Connect(function(input: InputObject)
 		local code = input.KeyCode
@@ -519,7 +521,10 @@ local function wireSlider(row: Row, slider: TextButton, thumb: Frame)
 			return
 		end
 		local key = row.spec.key
-		setLevel(key, SettingsRules.nudge(level(key), if code == Enum.KeyCode.DPadLeft then -1 else 1))
+		setLevel(
+			key,
+			SettingsRules.nudge(level(key), if code == Enum.KeyCode.DPadLeft then -1 else 1)
+		)
 		redraw()
 	end)
 	local dragging: InputObject? = nil

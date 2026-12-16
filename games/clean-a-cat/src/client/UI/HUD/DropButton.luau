@@ -163,7 +163,8 @@ function DropButton.build(playerGui: Instance, pressed: () -> ())
 		camera:GetPropertyChangedSignal("ViewportSize"):Connect(redraw)
 	end
 	UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(redraw)
-	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. DropButton.PAD_FLAG):Connect(redraw)
+	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. DropButton.PAD_FLAG)
+		:Connect(redraw)
 	redraw()
 end
 

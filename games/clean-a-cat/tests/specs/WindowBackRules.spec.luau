@@ -42,10 +42,16 @@ return function()
 			local function isOff(_key: string): boolean
 				return false
 			end
-			expect(WindowBackRules.parentFor("Profile", openSet({ "Settings" }), isOn)).to.equal("Settings")
-			expect(WindowBackRules.parentFor("Profile", openSet({ "Settings" }), isOff)).to.equal(nil)
+			expect(WindowBackRules.parentFor("Profile", openSet({ "Settings" }), isOn)).to.equal(
+				"Settings"
+			)
+			expect(WindowBackRules.parentFor("Profile", openSet({ "Settings" }), isOff)).to.equal(
+				nil
+			)
 			expect(WindowBackRules.parentFor("Profile", openSet({ "Settings" }))).to.equal(nil)
-			expect(WindowBackRules.parentFor("Feedback", openSet({ "Settings" }), isOff)).to.equal("Settings")
+			expect(WindowBackRules.parentFor("Feedback", openSet({ "Settings" }), isOff)).to.equal(
+				"Settings"
+			)
 		end)
 
 		it("has no parent when opened from the HUD or another window", function()
