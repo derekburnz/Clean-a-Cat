@@ -1,0 +1,1 @@
+- Go's arrow to the tub after a pick up (goTub, issue 3318): `shared/GoTubRules.luau` (where it points for each carry state), `client/Controllers/GuideController.luau` (`lineGo`, `lineShow`, `lineEnd`, `carryChanged`: follows the Player attribute `CarryRules.ATTRIBUTE`), the look `client/Spa/FloorTrail.luau` (slim, goalSlim), spec `tests/specs/GoTubRules.spec.luau`.
