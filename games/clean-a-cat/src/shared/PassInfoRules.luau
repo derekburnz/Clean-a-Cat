@@ -25,22 +25,22 @@ end
 local PASS_INFO: { [string]: Info } = {
 	DoubleCoins = {
 		lines = {
-			"Every cat you wash pays double coins.",
-			"It pays on every wash, from your first one on.",
+			"Every cat you wash by hand pays double coins.",
+			"It pays on every hand wash, from your first one on.",
 		},
 		pics = { pic("ShopCoins2x", "2x coins") },
 	},
 	TripleCoins = {
 		lines = {
-			"Every cat you wash pays triple coins.",
-			"It takes the place of 2x Coins. You never pay for both.",
+			"Every cat you wash by hand pays triple coins.",
+			"You can buy it once you own 2x Coins. It takes the place of 2x.",
 		},
 		pics = { pic("ShopCoins3x", "3x coins") },
 	},
 	QuadCoins = {
 		lines = {
-			"Every cat you wash pays four times the coins.",
-			"It takes the place of 3x Coins. The best coin pass.",
+			"Every cat you wash by hand pays four times the coins.",
+			"You can buy it once you own 3x Coins. It takes the place of 3x.",
 		},
 		pics = { pic("ShopCoins4x", "4x coins") },
 	},
@@ -126,7 +126,7 @@ function PassInfoRules.infoOf(key: string): Info?
 			lines = {
 				"Every game pass in one buy, and every new pass later.",
 				"The card shows what you save against buying each one.",
-				"A pass you already own is not counted in the price.",
+				"Passes you already own are left out of what you save.",
 			},
 			pics = pics,
 		}
