@@ -10,6 +10,7 @@
 --
 --   PauseSummary.build(playerGui, hud)    makes its ScreenGui once, hidden
 --   PauseSummary.set(visit, rows)         this visit's "+284" (nil leaves the card out) and the Next time rows
+--   PauseSummary.setPlain(on)             (leaveSell) only the backdrop; UI/LeaveSell draws the hooks over it
 --   PauseSummary.setShown(on)             shows it at once, hides it at once (no fade: Derek, 2026-12-09)
 local GuiService = game:GetService("GuiService")
 
@@ -68,6 +69,7 @@ type Parts = {
 
 local parts: Parts? = nil
 local shown = false
+local plain = false -- (leaveSell, issue 3299) only the backdrop: UI/LeaveSell draws the hooks over it
 local visitText: string? = nil
 local rows: { PauseSummaryRules.Row } = {}
 
@@ -305,6 +307,13 @@ local function redraw()
 	if not shown then
 		return
 	end
+	if plain then
+		p.visitCard.Visible = false
+		p.nextCard.Visible = false
+		p.pill.Visible = false
+		p.chipRow.Visible = false
+		return
+	end
 	local side = PauseSummaryRules.sideWidth(p.gui.AbsoluteSize.X)
 	local gap = PauseSummaryRules.GAP_PX
 	p.visitCard.Visible = side ~= nil and visitText ~= nil
@@ -329,6 +338,15 @@ end
 
 function PauseSummary.set(visit: string?, newRows: { PauseSummaryRules.Row })
 	visitText, rows = visit, newRows
+	redraw()
+end
+
+-- (leaveSell, issue 3299) With `on` only the backdrop is drawn: the cards, pill and chips make way for UI/LeaveSell.
+function PauseSummary.setPlain(on: boolean)
+	if on == plain then
+		return
+	end
+	plain = on
 	redraw()
 end
 
