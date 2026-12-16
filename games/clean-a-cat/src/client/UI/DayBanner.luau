@@ -883,7 +883,11 @@ function DayBanner.build(root: Frame, hidden: () -> boolean, held: (() -> boolea
 			local gui = player and player:FindFirstChildOfClass("PlayerGui")
 			if gui then
 				for _, hit in gui:GetGuiObjectsAtPosition(input.Position.X, input.Position.Y) do
-					if hit:IsDescendantOf(line) or hit:IsDescendantOf(card) or hit:IsDescendantOf(tCard) then
+					if
+						hit:IsDescendantOf(line)
+						or hit:IsDescendantOf(card)
+						or hit:IsDescendantOf(tCard)
+					then
 						return
 					end
 				end
