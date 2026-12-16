@@ -32,7 +32,11 @@ local wanted = false
 local shown = false -- this session: the bubble went up
 
 local function on(): boolean
-	return (LiveFlags.isOn(NotifyAskRules.FLAG) or LiveFlags.isOn(NotifyAskRules.FLAG3))
+	return (
+		LiveFlags.isOn(NotifyAskRules.FLAG)
+		or LiveFlags.isOn(NotifyAskRules.FLAG3)
+		or LiveFlags.isOn(NotifyAskRules.EVENT_FLAG)
+	)
 		and LiveFlags.isOn(BubbleRules.FLAG)
 		and ask.on()
 end
@@ -97,7 +101,13 @@ end
 
 function NotifyAskController.Start()
 	player:GetAttributeChangedSignal(NotifyAskRules.ATTRIBUTE):Connect(sync)
-	for _, flag in { NotifyAskRules.FLAG, NotifyAskRules.FLAG3, BubbleRules.FLAG, AskRules.FLAG } do
+	for _, flag in {
+		NotifyAskRules.FLAG,
+		NotifyAskRules.FLAG3,
+		NotifyAskRules.EVENT_FLAG,
+		BubbleRules.FLAG,
+		AskRules.FLAG,
+	} do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
 			:Connect(sync)
 	end
