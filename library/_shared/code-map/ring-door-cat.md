@@ -1,0 +1,1 @@
+- Rings open with a cat at the door (ringDoorCat, issue 3309): `shared/WalkUpRules.luau` (`carried`, `DOOR_FLAG`), read by `calm` in `client/Controllers/WalkUpController.luau`; switch file `shared/LiveFlagSwitches/ringDoorCat.luau`; spec lines in `tests/specs/WalkUpRules.spec.luau`. The rest of the rings: `walk-up-stands.md`.
