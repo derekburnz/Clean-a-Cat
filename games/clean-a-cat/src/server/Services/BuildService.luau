@@ -35,6 +35,7 @@ local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
 local DataService = require(script.Parent:WaitForChild("DataService"))
 local DayService = require(script.Parent:WaitForChild("DayService"))
 local NetService = require(script.Parent:WaitForChild("NetService"))
+local OwnerModeService = require(script.Parent:WaitForChild("OwnerModeService"))
 local PassService = require(script.Parent:WaitForChild("PassService"))
 local PurchaseService = require(script.Parent:WaitForChild("PurchaseService"))
 local StationService = require(script.Parent:WaitForChild("StationService"))
@@ -361,6 +362,14 @@ local function onFinish(player: Player, rawSlot: unknown)
 			or (build and HotelRules.isBuild(build.item) and nearHotel(player))
 		)
 	then
+		return
+	end
+	-- (ownerMode, issue 3385) the owner with owner mode on finishes any running build free, as often as he likes
+	if build and OwnerModeService.freeSkips(player) then
+		local id = FinishRules.finish(state, slot)
+		if id then
+			finishedEarly(player, id)
+		end
 		return
 	end
 	local tier = if build then FinishRules.tier(build.endsAt - os.time(), LiveFlags.isOn) else nil
