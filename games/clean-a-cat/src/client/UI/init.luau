@@ -131,6 +131,7 @@ local windows: { [string]: Frame } = {}
 local settingsListeners: { (SettingsRules.Settings) -> () } = {}
 local walkListeners: { () -> () } = {}
 local dropListeners: { () -> () } = {}
+local takeListeners: { () -> () } = {} -- (takeButton) UI.onTake
 local buildTrackListeners: { (key: string, ready: boolean) -> () } = {}
 local toastLabel: TextLabel? = nil
 local revealRecap: RBXScriptConnection? = nil -- shows the recap again when the window over it closes
@@ -438,6 +439,12 @@ function UI.init()
 	-- (switch dropButton, issue 1981) the Drop button at the bottom middle while a cat is carried
 	DropButton.build(playerGui, function()
 		for _, listener in dropListeners do
+			listener()
+		end
+	end)
+	-- (switch takeButton, issue 3296) the steady Take button under the screen's middle while a counter cat waits
+	require(script:WaitForChild("HUD"):WaitForChild("TakeButton")).build(playerGui, function()
+		for _, listener in takeListeners do
 			listener()
 		end
 	end)
@@ -825,6 +832,16 @@ function UI.setFirstCalm(on: boolean)
 	if refit then
 		refit()
 	end
+end
+
+-- (switch takeButton, issue 3296) Shows or hides the steady Take button (CarryController, while a counter cat waits
+-- in reach); `key` and `pad` press it too and show on it. UI.onTake(fn) runs fn when it is pressed.
+function UI.setTake(shown: boolean, key: Enum.KeyCode?, pad: Enum.KeyCode?)
+	require(script:WaitForChild("HUD"):WaitForChild("TakeButton")).set(shown, key, pad)
+end
+
+function UI.onTake(fn: () -> ())
+	table.insert(takeListeners, fn)
 end
 
 function UI.setDrop(shown: boolean)

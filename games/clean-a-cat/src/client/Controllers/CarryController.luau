@@ -160,8 +160,18 @@ local turn = 0 -- bumped on every change of where the cat is, so a stale walk or
 local counterPrompts: { [Model]: ProximityPrompt } = {} -- (switch counterLine) a prompt on each cat on the counter
 -- (switch takeSteady, issue 3143) `shown`: the counter cat whose Take pill shows (TakeSteadyRules.pick); `aim`: the
 -- cat being walked up to, which keeps it; `asking`: bumped by each take ask, so an older one stops
-local steady: { shown: Model?, aim: Model?, asking: number } =
-	{ shown = nil, aim = nil, asking = 0 }
+local steady: { shown: Model?, aim: Model?, asking: number, tapAt: number? } =
+	{ shown = nil, aim = nil, asking = 0, tapAt = nil }
+-- (switch takeButton, issue 3296; Derek 2026-12-16: "pickup button is not that easy to click on mobile should be
+-- frictionless like a button to take in middle of screen ish") the take is one steady button on the screen (UI's
+-- TakeButton) for the cat takeSteady picked, from as far as a tap on the cat reaches; that cat's pill over it is not
+-- drawn meanwhile. Rules: Shared.TakeButtonRules, required where it is used (this file is near Luau's 200 locals).
+local function takeButtonRules(): any
+	return require(Shared:WaitForChild("TakeButtonRules"))
+end
+local function takeButtonOn(): boolean
+	return LiveFlags.isOn(takeButtonRules().FLAG) and LiveFlags.isOn(TakeSteadyRules.FLAG)
+end
 local takenFrom: CFrame? = nil -- (switch counterLine) where the cat asked for sat, for the lift
 -- (switch catBack, issue 1930) "Put back": while the cat is in the player's arms, a second pill where it was taken
 -- from puts it back on the counter (RequestCatBack). It has its own key, so it shows beside the tub's pill.
@@ -194,6 +204,7 @@ local function clearCounter()
 		counterPrompt:Destroy()
 	end
 	table.clear(counterPrompts)
+	UI.setTake(false) -- (takeButton) no cat left to take
 end
 
 local function clearBack()
@@ -498,6 +509,14 @@ end
 
 -- (switch counterLine) A tap on `cat` on the counter, from its prompt or (counterPills) a tap on the cat itself.
 local function takeFromCounter(cat: Model)
+	if takeButtonOn() then
+		-- (takeButton) the button, its key and the cat's own prompt can all answer one press: it counts once
+		local at = os.clock()
+		if not takeButtonRules().counts(at, steady.tapAt) then
+			return
+		end
+		steady.tapAt = at
+	end
 	local now = cat:GetAttribute(CounterRules.PLACE_ATTRIBUTE)
 	if not walking and type(now) == "number" and holdingForTip() then
 		-- (tipTake) the tap asks for the next cat now; this cat is taken once it is at the door
@@ -566,6 +585,32 @@ local function hitboxFor(cat: Model): BasePart
 	return box
 end
 
+-- (switch takeButton, issue 3296) Shows the screen's Take button while the cat takeSteady picked (`steady.shown`)
+-- waits within TakeButtonRules.REACH, no walk up or ask is under way and prompts are allowed (no window, no wash);
+-- hides it otherwise. `from`: where the player stands. The button shows that cat's own prompt keys.
+local function syncTakeButton(from: Vector3?)
+	local cat = steady.shown
+	local counterPrompt = if cat then counterPrompts[cat] else nil
+	local anchor = if counterPrompt then counterPrompt.Parent else nil
+	local away: number? = nil
+	if from and anchor and anchor:IsA("BasePart") then
+		away = ((anchor :: BasePart).Position - from).Magnitude
+	end
+	local show = counterPrompt ~= nil
+		and takeButtonRules().shows(
+			takeButtonOn(),
+			away,
+			where() == CarryRules.DOOR or holdingForTip(),
+			walking or steady.aim ~= nil,
+			game:GetService("ProximityPromptService").Enabled
+		)
+	if show and counterPrompt then
+		UI.setTake(true, counterPrompt.KeyboardKeyCode, counterPrompt.GamepadKeyCode)
+	else
+		UI.setTake(false)
+	end
+end
+
 -- (switch takeSteady, issue 3143) Roblox shows one prompt a key, the nearest, so with a Take prompt on every counter
 -- cat the one pill hopped from cat to cat as the player or the line moved. With the switch on only one is enabled:
 -- the cat being walked up to, else the one that has it until another is clearly nearer (TakeSteadyRules.pick). A tap
@@ -578,11 +623,13 @@ local function steadyPick()
 				counterPrompt.Enabled = true
 			end
 		end
+		syncTakeButton(nil)
 		return
 	end
 	local character = player.Character
 	local root = if character then character:FindFirstChild("HumanoidRootPart") else nil
 	if root == nil or not root:IsA("BasePart") then
+		syncTakeButton(nil)
 		return
 	end
 	local from = (root :: BasePart).Position
@@ -604,12 +651,18 @@ local function steadyPick()
 	end)
 	local pick = TakeSteadyRules.pick(away, order, steady.shown, steady.aim, TakeSteadyRules.MARGIN)
 	steady.shown = pick
+	local button = takeButtonOn()
 	for cat, counterPrompt in counterPrompts do
 		local on = cat == pick
 		if counterPrompt.Enabled ~= on then
 			counterPrompt.Enabled = on
 		end
+		-- (takeButton) the screen's button stands for the pill: the prompt keeps its key, its pill is not drawn
+		if (counterPrompt:GetAttribute(CarryRules.PILL_HIDDEN) == true) ~= button then
+			counterPrompt:SetAttribute(CarryRules.PILL_HIDDEN, if button then true else nil)
+		end
 	end
+	syncTakeButton(from)
 end
 
 -- (switch counterPills) Each frame every hit box sits on its cat: counter cats are seated on the device after the box
@@ -638,6 +691,7 @@ local function followBoxes()
 		if any then
 			steadyPick()
 		else
+			UI.setTake(false) -- (takeButton)
 			local connection = boxFollow
 			boxFollow = nil
 			if connection then
@@ -696,6 +750,9 @@ local function syncCounter()
 		p.Name = "CleanACat_CounterTake"
 		p.ActionText = takeWords()
 		p:SetAttribute(PILL_TAKE, true)
+		if takeButtonOn() then
+			p:SetAttribute(CarryRules.PILL_HIDDEN, true) -- (takeButton) set before it is parented: never drawn
+		end
 		p.HoldDuration = 0
 		p.RequiresLineOfSight = false
 		p.MaxActivationDistance = PROMPT_REACH
@@ -1579,6 +1636,13 @@ function CarryController.Start()
 			elseif step == "rearm" then
 				auto.armed = true
 			end
+		end
+	end)
+	-- (switch takeButton, issue 3296) the screen's Take button takes the cat it stands for, as a tap on that cat
+	UI.onTake(function()
+		local cat = steady.shown
+		if cat and counterPrompts[cat] ~= nil then
+			takeFromCounter(cat)
 		end
 	end)
 	-- (switch tipTake) while the next cat waits on Suds's tip, the counter's cats keep their prompts
