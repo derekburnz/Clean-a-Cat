@@ -18,8 +18,8 @@ local BuildViewRules = require(Shared:WaitForChild("BuildViewRules"))
 local HelperTabRules = require(Shared:WaitForChild("HelperTabRules"))
 local LockWordsRules = require(Shared:WaitForChild("LockWordsRules"))
 
-local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local DeviceWords = require(script.Parent:WaitForChild("DeviceWords"))
+local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
 local LockLook = require(script.Parent:WaitForChild("LockLook"))
 

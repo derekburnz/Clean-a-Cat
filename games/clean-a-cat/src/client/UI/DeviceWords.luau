@@ -22,7 +22,7 @@ DeviceWords.FLAG = DeviceWordsRules.FLAG
 
 local listeners: { () -> () } = {}
 -- the words each followed label's owner last wrote, as written
-local written: { [TextLabel | TextButton]: string } = {}
+local written: { [TextLabel]: string } = {}
 local watching = false
 
 function DeviceWords.say(text: string): string
@@ -49,10 +49,11 @@ local inputHook: RBXScriptConnection? = nil
 -- The device is watched only while the switch is on: off, the one hook left is the switch's own.
 local function sync()
 	local on = LiveFlags.isOn(DeviceWordsRules.FLAG)
-	if on and inputHook == nil then
+	local hook = inputHook
+	if on and not hook then
 		inputHook = Comfort.onInputChanged(changed)
-	elseif not on and inputHook ~= nil then
-		inputHook:Disconnect()
+	elseif hook and not on then
+		hook:Disconnect()
 		inputHook = nil
 	end
 end
@@ -75,7 +76,7 @@ function DeviceWords.onChanged(fn: () -> ())
 	watch()
 end
 
-function DeviceWords.follow(label: TextLabel | TextButton)
+function DeviceWords.follow(label: TextLabel)
 	-- off: nothing is hooked, and the label reads as written until it is next made
 	if written[label] ~= nil or not LiveFlags.isOn(DeviceWordsRules.FLAG) then
 		return

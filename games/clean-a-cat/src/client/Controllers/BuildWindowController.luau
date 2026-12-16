@@ -38,8 +38,8 @@ local ShopViewRules = require(Shared:WaitForChild("ShopViewRules"))
 local ToolRules = require(Shared:WaitForChild("ToolRules"))
 local Wallet = require(Shared:WaitForChild("Wallet"))
 
-local UI = require(script.Parent.Parent:WaitForChild("UI"))
 local DeviceWords = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("DeviceWords"))
+local UI = require(script.Parent.Parent:WaitForChild("UI"))
 
 local BuildWindowController = {}
 

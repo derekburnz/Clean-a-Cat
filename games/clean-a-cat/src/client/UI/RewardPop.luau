@@ -27,9 +27,9 @@ local RevealRules = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChil
 local ToastRules = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ToastRules"))
 
 local Comfort = require(script.Parent:WaitForChild("Comfort"))
-local DeviceWords = require(script.Parent:WaitForChild("DeviceWords"))
 local CrateReveal =
 	require(script.Parent.Parent:WaitForChild("Effects"):WaitForChild("CrateReveal"))
+local DeviceWords = require(script.Parent:WaitForChild("DeviceWords"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
 local LiveFlags = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LiveFlags"))

@@ -1339,8 +1339,7 @@ function PetsWindow.build(root: Instance): Frame
 	right.LayoutOrder = 2
 	right.AutomaticSize = Enum.AutomaticSize.Y
 	list(right, false, 8)
-	local rightHead, rightTitle, rightNote =
-		heading(right, "Who has a pet", RIGHT_NOTE)
+	local rightHead, rightTitle, rightNote = heading(right, "Who has a pet", RIGHT_NOTE)
 	local slots = Instance.new("ScrollingFrame") -- scrolls when the helpers' rows outgrow a phone screen (#834)
 	slots.Name = "List"
 	slots.LayoutOrder = 3

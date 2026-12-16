@@ -40,18 +40,26 @@ return function()
 		it("reads Move for Drag on a controller only: a mouse drags too", function()
 			expect(now(ShowHowRules.SAY.fluffed, PAD)).to.equal("Move the bow onto the cat")
 			expect(now(ShowHowRules.SAY.fluffed, MOUSE)).to.equal(ShowHowRules.SAY.fluffed)
-			expect(now("Drag the bow to the yellow outline", PAD)).to.equal("Move the bow to the yellow outline")
+			expect(now("Drag the bow to the yellow outline", PAD)).to.equal(
+				"Move the bow to the yellow outline"
+			)
 		end)
 
 		it("keeps the word's capital and swaps every one in the line", function()
-			expect(now("Empty. Tap here, then tap a pet", PAD)).to.equal("Empty. Press here, then press a pet")
-			expect(now("Empty. Tap here, then tap a pet", MOUSE)).to.equal("Empty. Click here, then click a pet")
+			expect(now("Empty. Tap here, then tap a pet", PAD)).to.equal(
+				"Empty. Press here, then press a pet"
+			)
+			expect(now("Empty. Tap here, then tap a pet", MOUSE)).to.equal(
+				"Empty. Click here, then click a pet"
+			)
 			expect(now("TAP!", PAD)).to.equal("PRESS!")
 			expect(now("✓ Tap to finish", PAD)).to.equal("✓ Press to finish")
 		end)
 
 		it("swaps whole words only", function()
-			for _, line in { "Tapped", "Tapping the tub", "Dragon bow", "Staple", "tape", "Catapult" } do
+			for _, line in
+				{ "Tapped", "Tapping the tub", "Dragon bow", "Staple", "tape", "Catapult" }
+			do
 				expect(now(line, PAD)).to.equal(line)
 				expect(now(line, MOUSE)).to.equal(line)
 			end
@@ -59,7 +67,9 @@ return function()
 		end)
 
 		it("leaves a line with none of the words alone", function()
-			for _, line in { "", "Rub the mud off", "Finish now", "120 Robux", "Step 2 of 6 · Scrub the cat" } do
+			for _, line in
+				{ "", "Rub the mud off", "Finish now", "120 Robux", "Step 2 of 6 · Scrub the cat" }
+			do
 				for _, input in DeviceWordsRules.INPUTS do
 					expect(now(line, input)).to.equal(line)
 				end
