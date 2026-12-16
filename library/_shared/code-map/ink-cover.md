@@ -1,0 +1,1 @@
+- Doubled letters on outlined words hidden by a cover plug (inkCover, issue 3297; needs inkPlugs): `client/UI/TextInkPlugs.luau`, `client/UI/TextInk.luau`, rule `shared/TextInkViewRules.luau` (`cover`); spec `tests/specs/TextInkViewRules.spec.luau`; gate scene `tools/cloudcheck/uigate-scenes/InkCover.luau`.

@@ -1,0 +1,1 @@
+- Wash task list on a phone, compact (phoneList, issue 3297; needs washChecklist): `client/UI/HUD/StepList.luau`, the top line kept in `client/UI/HUD/init.luau`; gate scene `tools/cloudcheck/uigate-scenes/PhoneList.luau`.
