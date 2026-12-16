@@ -22,6 +22,11 @@
 -- every prop gets the invisible box players bump into (its body, unless it has `block` or its own barrier); and a
 -- short name floats over each (TITLES, UI/StationTitle).
 --
+-- (standsAside, issue 3307, Derek 2026-12-16: "advent calendar is a little too much in the walkway ... the feedback
+-- stand should move also its in the path walkway") with that switch on too, the two stand at their ASIDE spots: off
+-- the spa walk lines (where SPREAD put them, on the paw stripes of spa 3 and spa 4), on the outer paving beside the
+-- walk, 15 degrees from their neighbour station.
+--
 -- Paths: the town has a garden path between each pair of spas, from the map's edge (PathIn<k>) to the ring in front
 -- of the spas (PathJoin<k>). A new customer starts PATH_LEAD studs up the path nearest their spa's pavement, walks
 -- to its end, along the ring to the pavement and on to their place (WalkRules.route; FigureService). Pure, so
@@ -48,6 +53,8 @@ TownPropRules.BLOCK_NAME = "Blocker" -- the invisible box a prop with `block` ge
 TownPropRules.ASSET_ATTRIBUTE = "TownAsset" -- on each placed prop: the asset it was cloned from
 TownPropRules.LAYOUT_FLAG = "stationLayout"
 TownPropRules.LAYOUT_ATTRIBUTE = "TownLayout" -- on each placed prop: whether it was placed with stationLayout on
+TownPropRules.ASIDE_FLAG = "standsAside"
+TownPropRules.ASIDE_ATTRIBUTE = "TownAside" -- on each placed prop: whether it was placed with standsAside on
 TownPropRules.PROPS = table.freeze({
 	table.freeze({
 		station = "Leaderboards",
@@ -99,6 +106,17 @@ export type Spread = { from: string, turn: number, radius: number }
 TownPropRules.SPREAD = table.freeze({
 	Feedback = table.freeze({ from = "Stall", turn = -30, radius = 36 }),
 	Advent = table.freeze({ from = "EventBooth", turn = -30, radius = 36 }),
+}) :: { [string]: Spread }
+-- (standsAside, issue 3307) The same two, off the walks: a spa walk is 20 studs wide and its paw stripe runs on over
+-- the square to the ring road, so a prop 36 studs out on a spa's bearing stood in the middle of the way to the
+-- fountain. Half a gap is about 28 studs of paving from a walk's middle to a station's, too little for the 11 stud
+-- board to clear both, so each stands about 15 degrees from its neighbour station, as far out as the paving and the winter
+-- lights over its edge (radius 59.5 up, 6.4 studs high) let the 18 stud tall board and the mailbox's snow go: the
+-- board's body starts 9 studs from the walk's middle and the mailbox's 11, 4 and 6 studs from the neighbour's body.
+-- Their rings and their neighbours' come within a stud of each other; WalkUpRules.apart trims any that touch.
+TownPropRules.ASIDE = table.freeze({
+	Feedback = table.freeze({ from = "Stall", turn = -15, radius = 54 }),
+	Advent = table.freeze({ from = "EventBooth", turn = -14.5, radius = 57 }),
 }) :: { [string]: Spread }
 -- Two spots straight across the fountain from each other: their middle is the fountain.
 TownPropRules.ACROSS = table.freeze({ "Stall", "Board" }) :: { string }
@@ -186,13 +204,18 @@ end
 
 -- The frame of `station`'s spot: the town's Spot_<station> from `find` (name to world frame), nil when it has none.
 -- With `spread` (stationLayout on) a station in SPREAD stands at its own spot round the fountain instead, its -Z
--- facing the fountain like every Spot_.
+-- facing the fountain like every Spot_; with `aside` too (standsAside on) a station in ASIDE stands there.
 function TownPropRules.spotFrame(
 	station: string,
 	find: (string) -> CFrame?,
-	spread: boolean?
+	spread: boolean?,
+	aside: boolean?
 ): CFrame?
 	local moved: Spread? = if spread then TownPropRules.SPREAD[station] else nil
+	if moved and aside then
+		local beside: Spread? = TownPropRules.ASIDE[station]
+		moved = beside or moved
+	end
 	if moved then
 		local from = find(TownPropRules.SPOT_PREFIX .. moved.from)
 		local a = find(TownPropRules.SPOT_PREFIX .. TownPropRules.ACROSS[1])

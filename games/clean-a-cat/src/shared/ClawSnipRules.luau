@@ -101,8 +101,25 @@ function ClawSnipRules.waterFor(wanted: number, blue: boolean, clear: boolean): 
 	return wanted
 end
 
+-- (switch clawPick, issue 3324; Derek on dev, 2026-12-16: "the nails still can't really be seen through water") the
+-- close-up's own ask is PICK_WATER see-through at least, whatever the other water switches say: a faint tint, so the
+-- paws and the tub's floor under the claws show too. Pure: `pick` is the clawPick switch.
+ClawSnipRules.PICK_FLAG = "clawPick"
+ClawSnipRules.PICK_WATER = 0.93
+
+function ClawSnipRules.pickWater(wanted: number, usual: number, pick: boolean): number
+	if pick and wanted >= ClawSnipRules.CLIP_WATER then
+		return math.max(usual, ClawSnipRules.PICK_WATER)
+	end
+	return usual
+end
+
 function ClawSnipRules.waterSeeThrough(wanted: number, blue: boolean): number
-	return ClawSnipRules.waterFor(wanted, blue, LiveFlags.isOn(ClawSnipRules.CLAW_WATER_FLAG))
+	return ClawSnipRules.pickWater(
+		wanted,
+		ClawSnipRules.waterFor(wanted, blue, LiveFlags.isOn(ClawSnipRules.CLAW_WATER_FLAG)),
+		LiveFlags.isOn(ClawSnipRules.PICK_FLAG)
+	)
 end
 
 -- (clawClear) Is this tub part hidden for the close-up? `parent` is the name of the Model the part is in, `name` its

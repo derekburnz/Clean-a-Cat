@@ -38,6 +38,8 @@ local TextService = game:GetService("TextService")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CheckinRules = require(Shared:WaitForChild("CheckinRules"))
 local GettingStartedViewRules = require(Shared:WaitForChild("GettingStartedViewRules"))
+local GoalAutoRules = require(Shared:WaitForChild("GoalAutoRules"))
+local GoalCardRules = require(Shared:WaitForChild("GoalCardRules"))
 local GuideRules = require(Shared:WaitForChild("GuideRules"))
 local GuideViewRules = require(Shared:WaitForChild("GuideViewRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
@@ -46,6 +48,8 @@ local QuestViewRules = require(Shared:WaitForChild("QuestViewRules"))
 --   QuestTracker.onGuidePress(fn)    (guideClaim, guideGo; issues 1895 and 1894) fn(kind, id) when the player presses the
 --                                     guide step's button: kind "claim" while the step waits for its Claim (the
 --                                     line's `ready`), else "go"; id is the step's id
+local CoinFly = require(script.Parent.Parent:WaitForChild("CoinFly"))
+local GoalCard = require(script.Parent:WaitForChild("GoalCard"))
 local Icons = require(script.Parent:WaitForChild("Icons"))
 local Kit = require(script.Parent.Parent:WaitForChild("Kit"))
 local TipLine = require(script.Parent:WaitForChild("TipLine"))
@@ -85,6 +89,7 @@ type Parts = {
 	days: Frame,
 	dots: { Frame },
 	prize: Frame,
+	fill: GoalCard.Pieces, -- (goalCardFill, issue 3335) the filled look of one goal
 }
 
 local player = Players.LocalPlayer
@@ -134,6 +139,10 @@ local function actKind(step: GuideViewRules.Line?): string?
 		return nil
 	end
 	if step.ready and LiveFlags.isOn(GuideRules.CLAIM_FLAG) then
+		-- (goalAutoClaim, issue 3334) the server pays a finished goal by itself: no Claim button, and no Go either
+		if GoalAutoRules.on(LiveFlags.isOn) then
+			return nil
+		end
 		return "claim"
 	end
 	if LiveFlags.isOn(GuideViewRules.GO_FLAG) then
@@ -202,7 +211,8 @@ local function tapKind(step: GuideViewRules.Line?): string?
 		return nil
 	end
 	if step.ready and LiveFlags.isOn(GuideRules.CLAIM_FLAG) then
-		return "claim"
+		-- (goalAutoClaim) nothing to tap: the pay is on its way
+		return if GoalAutoRules.on(LiveFlags.isOn) then nil else "claim"
 	end
 	return "go"
 end
@@ -398,6 +408,38 @@ local function redraw()
 	for _, row in p.rows do
 		row.pic.Visible = false
 	end
+	-- (switch goalCardFill, issue 3335) the filled look: picture tile, large words, bar, count and a small button
+	local filled = step ~= nil and GoalCardRules.on(LiveFlags.isOn)
+	p.fill.frame.Visible = filled
+	if step and filled then
+		p.title.Visible = false
+		p.rest.Visible = false
+		actRow.Visible = false
+		for _, row in p.rows do
+			row.frame.Visible = false
+		end
+		local header = if isStarted then GettingStartedViewRules.header(step) else nil
+		GoalCard.draw(p.fill, {
+			header = if header
+				then `{GettingStartedViewRules.TITLE} {header}`
+				else GuideViewRules.TITLE,
+			reward = step.reward,
+			picture = GuideViewRules.pictureOf(step, LiveFlags.isOn),
+			words = step.text,
+			progress = step.progress,
+			ready = step.ready == true and LiveFlags.isOn(GuideRules.CLAIM_FLAG),
+			kind = actKind(step),
+			scale = p.scale.Scale,
+		})
+		-- the look is a card: cream and outlined whatever hudPolish says
+		p.card.BackgroundTransparency = 0
+		local rim = p.card:FindFirstChildOfClass("UIStroke") :: UIStroke?
+		if rim then
+			rim.Enabled = true
+		end
+		announce()
+		return
+	end
 	if step then
 		-- (guideQuest) one step: its picture, its words and count, and the coins it pays in the title line
 		p.title.Visible = true
@@ -420,8 +462,16 @@ local function redraw()
 		row.words.Position = UDim2.fromOffset(PIC + 6, 0)
 		row.count.Text = step.progress or ""
 		row.count.TextColor3 = Kit.GOLD_INK
-		local countW = if step.progress
-			then countWidth(row.count, step.progress, p.scale.Scale)
+		-- (goalAutoClaim, issue 3334) a finished goal the server is about to pay: a green tick, no button
+		local paying = step.ready == true
+			and LiveFlags.isOn(GuideRules.CLAIM_FLAG)
+			and GoalAutoRules.on(LiveFlags.isOn)
+		if paying then
+			row.count.Text = "✓"
+			row.count.TextColor3 = Kit.tick()
+		end
+		local countW = if step.progress or paying
+			then countWidth(row.count, row.count.Text, p.scale.Scale)
 			else 0
 		row.count.Size = UDim2.fromOffset(countW, ROW)
 		row.words.Size = UDim2.new(1, -(countW + PIC + 10), 0, ROW)
@@ -494,7 +544,18 @@ function QuestTracker.set(newEntries: { QuestViewRules.Entry })
 end
 
 function QuestTracker.setGuide(line: GuideViewRules.Line?)
+	local before = guide
 	guide = line
+	-- (switch goalAutoClaim, issue 3334) a finished goal was just paid by the server and the card moved on: coins
+	-- fly from the card's reward to the coin balance. Only a show: the pay is the server's and is done.
+	local p = parts
+	if p and GoalAutoRules.on(LiveFlags.isOn) and QuestTracker.isShown() then
+		local amount = GoalAutoRules.paid(before, line)
+		if amount > 0 then
+			local from = if p.fill.frame.Visible then p.fill.reward else p.reward
+			CoinFly.play(from, amount)
+		end
+	end
 	redraw()
 end
 
@@ -654,6 +715,10 @@ function QuestTracker.build(root: Instance)
 	rest.Size = UDim2.new(1, 0, 0, ROW)
 	rest.Visible = false
 
+	-- (goalCardFill, issue 3335) one goal's filled look, in place of the title, rows and button row while it is on
+	-- Its small Go or Claim pill takes no press of its own: the whole card under it is the tap (goalTapAll)
+	local fill = GoalCard.build(card, 0)
+
 	-- (guideClaim, guideGo) the guide step's one button: green Claim when the step is done, else gold Go
 	local act = Instance.new("TextButton")
 	act.Name = "GuideAct"
@@ -742,6 +807,7 @@ function QuestTracker.build(root: Instance)
 	end)
 
 	parts = {
+		fill = fill,
 		tap = tap,
 		days = days,
 		dots = dots,
@@ -777,6 +843,8 @@ function QuestTracker.build(root: Instance)
 			CheckinRules.BEST_FLAG,
 			POLISH_FLAG,
 			"hudQuick",
+			GoalAutoRules.FLAG,
+			GoalCardRules.FLAG,
 		}
 	do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. name)

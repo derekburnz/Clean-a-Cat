@@ -405,7 +405,10 @@ local function queueFor(player: Player, keepOnly: boolean?): { string }
 				tutorial = false,
 				special = true,
 			})
-			if LiveFlags.isOn(BubbleRules.CONTEXT_FLAG) then
+			if not SpecialRules.announces(LiveFlags.isOn) then
+				-- starOnly (issue 3281): no card; the star over the visitor says it, with a red mark the first time
+				player:SetAttribute(SpecialRules.FIRST_ATTRIBUTE, first)
+			elseif LiveFlags.isOn(BubbleRules.CONTEXT_FLAG) then
 				-- contextAsks (issue 877): our card with the visitor's portrait; Suds's guide card trails the way
 				NetService.notice(
 					player,
@@ -1411,6 +1414,9 @@ local function payPhoto(player: Player, cat: SpaRules.Cat)
 	if cat.special and LiveFlags.isOn(SpecialRules.FLAG) then
 		local firstDone = save.asks[SpecialRules.FIRST_DONE] == true
 		save.asks[SpecialRules.FIRST_DONE] = true
+		if player:GetAttribute(SpecialRules.FIRST_ATTRIBUTE) == true then
+			player:SetAttribute(SpecialRules.FIRST_ATTRIBUTE, false) -- (starOnly) the star's red mark goes
+		end
 		if SpecialRules.dropsCrate(firstDone, nextNumber) then
 			local kind = SpecialRules.CRATE_KIND
 			save.crates[kind] = (save.crates[kind] or 0) + 1
