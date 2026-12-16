@@ -19,7 +19,8 @@
 -- gold ring, as they shipped.
 -- The rule: walking onto a ring opens its window, walking off closes a window the ring opened (with ringKeepsOwn, issue
 -- 3113, only while that same opening is still up: once shut by hand, a window opened again by hand stays open). Once a visit, only while
--- calm (no window, recap or dim step up, no wash, no cat carried, the first session's tutorial over); a window closed
+-- calm (no window, recap or dim step up, no wash, no cat carried, the first session's tutorial over; with ringDoorCat,
+-- issue 3309, a cat still waiting at the door with its customer is not carried: off, it held every ring shut); a window closed
 -- by hand stays shut until the player walks away and back; a player who spawns inside a ring is not served until they
 -- step out and in; the stands behind walkUpStands open nothing in a session's first SETTLE_SECONDS; where two rings
 -- still touch only the nearer opens. While a stand's ring stands, its hand prompt is off (the ring is the way in); it
@@ -388,7 +389,10 @@ end
 
 local function calm(): boolean
 	return player:GetAttribute(OutdoorWalkRules.ATTRIBUTE) == true
-		and player:GetAttribute(CarryRules.ATTRIBUTE) == nil
+		and not WalkUpRules.carried(
+			player:GetAttribute(CarryRules.ATTRIBUTE),
+			LiveFlags.isOn(WalkUpRules.DOOR_FLAG)
+		)
 		and not UI.busy()
 		and not UI.washing()
 end
