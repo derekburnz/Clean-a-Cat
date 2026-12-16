@@ -964,6 +964,13 @@ local function drawPlus(parent: GuiObject, fade: number): GuiObject
 	return label
 end
 
+local function passTicketOn(): boolean
+	local LiveFlags = require(
+		game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("LiveFlags")
+	)
+	return LiveFlags.isOn("passBanner")
+end
+
 -- (inviteTop, issue 3290; Derek 2026-12-16: "a simple 2 person outline like most roblox games use") the invite
 -- button's picture: two people side by side as plain white outlines, a round head over round shoulders each, the
 -- second one smaller. Drawn in code (no upload, so no image gate) from round frames with a UIStroke and nothing
@@ -1026,6 +1033,9 @@ function Icons.draw(name: string, parent: GuiObject, faded: boolean?): GuiObject
 		old:Destroy()
 	end
 	local fade = if faded then 0.55 else 0
+	if name == "CatPassTicket" and passTicketOn() then
+		name = "ShopCatPass" -- (passBanner, issue 3376) Derek: the white cat-eared ticket for the CatPass everywhere
+	end
 	if name == PLUS_MARK then
 		return drawPlus(parent, fade)
 	end

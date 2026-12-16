@@ -36,6 +36,7 @@ local CodesPage = require(script.Parent:WaitForChild("CodesPage"))
 local CrateOddsStrip = require(script.Parent:WaitForChild("CrateOddsStrip"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
+local PassSales = require(script.Parent:WaitForChild("PassSales"))
 local ShopLook = require(script.Parent:WaitForChild("ShopLook"))
 local Window = require(script.Parent:WaitForChild("Window"))
 
@@ -1352,6 +1353,7 @@ local function drawLook(p: Parts, short: boolean, inner: number)
 		codes = function(page: ScrollingFrame, width: number)
 			drawCodes(page, if short then STORE.short else STORE.full, width)
 		end,
+		sales = if PassSales.on() then PassSales.draw else nil,
 		isOn = LiveFlags.isOn,
 		nudge = nudge,
 	})
@@ -1548,6 +1550,14 @@ function ShopWindow.setStore(
 	}
 	local p = parts
 	if p and p.window.layer.Visible and LiveFlags.isOn(StoreTabRules.FLAG) then
+		redraw()
+	end
+end
+
+-- (passSales, issue 3377) The CatPass changed: the sales page on the Shop's CatPass tab is drawn again.
+function ShopWindow.passChanged()
+	local p = parts
+	if p and p.window.layer.Visible and storeTab == "CatPass" and PassSales.on() then
 		redraw()
 	end
 end

@@ -120,6 +120,8 @@ export type Ctx = {
 	) -> GuiObject,
 	info: (entry: StoreTabRules.Entry, pic: GuiObject) -> (),
 	codes: (page: ScrollingFrame, width: number) -> (),
+	-- (passSales, issue 3377) draws the CatPass tab as a sales page into the page; false keeps the plain card
+	sales: ((page: ScrollingFrame, width: number, short: boolean) -> boolean)?,
 	isOn: (flag: string) -> boolean,
 	nudge: string?, -- a tab to nudge once (Codes after the stand opened the Shop)
 }
@@ -685,6 +687,10 @@ function ShopLook.draw(grid: Frame, ctx: Ctx)
 		local codes = list(page, false, s.gap)
 		codes.HorizontalAlignment = Enum.HorizontalAlignment.Left
 		ctx.codes(page, width)
+		return
+	end
+	local sales = ctx.sales
+	if ctx.current == "CatPass" and sales ~= nil and sales(page, width - 14, ctx.short) then
 		return
 	end
 	cardGrid(page, ctx, s, width)
