@@ -98,7 +98,8 @@ local NEXT_CAT_SECONDS = 3 -- after the photo pays, the next cat is asked for
 local LEAVE_SECONDS = 1.2 -- after the photo, the cat leaves: home with its owner or into the window
 local RESEND_SECONDS = 2 -- the newest report is sent again when the server has not answered it by then
 local RESEND_TRIES = 3
-local GAMEPAD_BUTTON = Enum.KeyCode.ButtonR2 -- not ButtonA, which jumps
+-- The gamepad button that holds the tool down is the right trigger, not A, which jumps (Spa/PadCursor.key; with the
+-- switch padWash A too, while the wash hand shows and jumping is paused).
 local BUTTON_COLOR = Color3.fromRGB(205, 205, 210)
 local SUDS_COLOR = Color3.fromRGB(250, 252, 255)
 local SUDS_POP = TweenInfo.new(0.25, Enum.EasingStyle.Quad, Enum.EasingDirection.Out) -- a puff shrinks as it fades
@@ -245,6 +246,10 @@ type Visit = {
 type Args = { n: number, [number]: any }
 
 local ScrubController = {}
+-- (switch padWash, issue 3262) the wash hand a gamepad's left stick moves in the close-up, where the camera is held
+-- and the middle of the screen can no longer travel over the cat. A field, not a local: this file is near Luau's
+-- limit of locals.
+ScrubController.pad = require(script.Parent.Parent:WaitForChild("Spa"):WaitForChild("PadCursor"))
 
 -- Fires (stage) each time the visit moves to another step, and (nil) when the visit ends. The HUD's step bar and
 -- tool tray listen (HudController, #210). Read-only for listeners, like Moments.
@@ -1370,6 +1375,10 @@ local function pointerRay(input: InputObject): Ray?
 		or kind == Enum.UserInputType.MouseMovement
 	then
 		return camera:ScreenPointToRay(input.Position.X, input.Position.Y)
+	end
+	local hand = ScrubController.pad.point()
+	if hand then
+		return camera:ScreenPointToRay(hand.X, hand.Y) -- (padWash) the gamepad's wash hand
 	end
 	local size = camera.ViewportSize
 	return camera:ViewportPointToRay(size.X / 2, size.Y / 2)
@@ -2923,7 +2932,7 @@ local function snipTap(v: Visit, cat: Cat, input: InputObject)
 	end
 	local at = if onScreenPress
 		then Vector2.new(input.Position.X, input.Position.Y)
-		else camera.ViewportSize / 2
+		else (ScrubController.pad.point() or camera.ViewportSize / 2) -- (padWash) the claw under the wash hand
 	type Target = { paw: Paw, index: number }
 	local targets: { Target } = {}
 	local points: { Vector2 } = {}
@@ -3451,16 +3460,22 @@ end
 
 local function pointerAt(input: InputObject, cat: Cat)
 	local kind = input.UserInputType
+	-- (padWash) a gamepad's wash hand is a pointer too: the HUD draws the step's tool there
+	local hand = ScrubController.pad.point()
 	if
 		kind ~= Enum.UserInputType.Touch
 		and kind ~= Enum.UserInputType.MouseButton1
 		and kind ~= Enum.UserInputType.MouseMovement
 	then
-		return
+		if hand == nil then
+			return
+		end
+	else
+		hand = nil
 	end
 	local head = cat.head
 	ScrubController.pointerMoved:Fire(
-		Vector2.new(input.Position.X, input.Position.Y),
+		hand or Vector2.new(input.Position.X, input.Position.Y),
 		onScreen(cat.model:GetPivot().Position),
 		if head then onScreen(head.Position) else nil
 	)
@@ -3504,7 +3519,7 @@ local function onPointer(input: InputObject)
 		if cat.head then cat.head.Parent else nil,
 		if input.UserInputType == Enum.UserInputType.Touch
 			then "touch"
-			elseif input.KeyCode == GAMEPAD_BUTTON then "pad"
+			elseif ScrubController.pad.key(input) then "pad"
 			else "mouse",
 		true
 	)
@@ -3740,7 +3755,23 @@ end
 local function isPress(input: InputObject): boolean
 	return input.UserInputType == Enum.UserInputType.MouseButton1
 		or input.UserInputType == Enum.UserInputType.Touch
-		or input.KeyCode == GAMEPAD_BUTTON
+		or ScrubController.pad.key(input) -- the right trigger; (padWash) A too while the wash hand shows
+end
+
+-- (padWash, issue 3262) Once a frame: whether the gamepad's wash hand shows (a cat in the close-up, the player not
+-- stepped out, no window open, the last input a gamepad) and where the cat is, for its first place.
+function ScrubController.padTick(dt: number)
+	local v = visit
+	local cat = if v then v.cat else nil
+	local closeUp = v ~= nil and cat ~= nil and WashView.active()
+	local want = ScrubController.pad.wants(closeUp, v ~= nil and v.steppedOut)
+	local active = activeInput
+	ScrubController.pad.pressed(active ~= nil and ScrubController.pad.key(active))
+	ScrubController.pad.tick(
+		dt,
+		want,
+		if want and cat then onScreen(cat.model:GetPivot().Position) else nil
+	)
 end
 
 local function release()
@@ -4602,7 +4633,7 @@ local function enable()
 			and v
 			and v.cat
 			and v.step == "claws"
-			and input.KeyCode == GAMEPAD_BUTTON
+			and ScrubController.pad.key(input)
 			and snipOn()
 			and ScrubController.finishOn()
 		then
@@ -4624,6 +4655,18 @@ local function enable()
 		busy(v)
 		if tapButton(v, input) then
 			ScrubController.note("button")
+			return
+		end
+		if
+			ScrubController.pad.active()
+			and ScrubController.pad.key(input)
+			and v.stage == "styled"
+			and v.step == nil
+			and v.cat
+		then
+			-- (padWash) the photo: a gamepad press anywhere takes it, the wash hand need not find the camera
+			ScrubController.note("button")
+			ScrubController.snap(v)
 			return
 		end
 		-- Only a press that lands on the cat scrubs or brushes; a press anywhere else stays a camera drag.
@@ -4781,6 +4824,7 @@ local function enable()
 		end
 	)
 	trove:Connect(RunService.Heartbeat, function(dt: number)
+		ScrubController.padTick(dt) -- (padWash) the gamepad's wash hand follows the left stick
 		ScrubController.clawFollow(visit) -- (stepsFinish) the claw close-up follows a cat that moved
 		-- (rinseSlow, issue 1313) a finger held still on him keeps the shower spraying there
 		local hold = rinseHold
@@ -4799,7 +4843,7 @@ local function enable()
 			end
 		end
 		local active = activeInput
-		if active and active.KeyCode == GAMEPAD_BUTTON then
+		if active and ScrubController.pad.key(active) then
 			onPointer(active)
 			turnSide()
 			turnWhenClean(visit)
