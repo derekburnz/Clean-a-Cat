@@ -181,7 +181,7 @@ end
 
 -- Draws the photo into `layer` (a ScreenGui over the whole screen). `from`: the camera's top in the layer's pixels.
 function BigPrint.show(layer: ScreenGui, from: Vector2, still: boolean): Handle
-	local UI = script.Parent.Parent:WaitForChild("UI")
+	local UI = (script :: any).Parent.Parent:WaitForChild("UI") :: Instance
 	local Kit = require(UI:WaitForChild("Kit")) :: any
 	local Portraits = require(UI:WaitForChild("Portraits")) :: any
 	local CatRules = require(
