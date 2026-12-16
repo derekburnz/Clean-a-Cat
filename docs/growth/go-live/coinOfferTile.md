@@ -1,0 +1,1 @@
+- `coinOfferTile` (issue 3241): needs `coinOffer`, `coinBoostButton` and `hudQuick` (client look only). On a phone the coin offer is the left quick menu's coin button (a tap opens the Shop on the pass), not a card near the top middle. Goes live with or before `coinOffer`, once Derek has seen it on a phone on dev.

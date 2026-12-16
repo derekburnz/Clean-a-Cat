@@ -72,6 +72,122 @@ local function framed(names)
 	end
 end
 
+-- (tabFrameFirst, issue 3243) The first open of a group in a visit: nothing remembered, `names` opened in turn and
+-- the first once more. Fails when the first card leaves uneven room above and below it (it hung from the top of the
+-- room with blank room under it), when a later tab's card has another top edge (the tab row moved) or a shorter
+-- frame, or, where the first frame was the whole room, any other height. (A first card with room to spare may still
+-- be followed by a taller tab never drawn before: that frame grows once, downwards.) Then the group is closed and
+-- its first window opened again: in the middle of the room too.
+local EVEN = 12 -- screen px the room above the card (its tab row's taps counted) and below it may differ by
+-- the same for the open after: a tall plain window on a notch phone keeps its X's 21 px above the card although the
+-- X tucks into the corner there (any window does, tab group or not; seen only in a full run, Pets at 844 x 390 with
+-- a notch: 25 px above, 4.5 below)
+local EVEN_AGAIN = 24
+local function first(names)
+	local pins = game:GetService("ReplicatedStorage")
+	if pins:GetAttribute("UIGatePin_tabFrameFirst") ~= true then
+		return
+	end
+	h.hud(true)
+	h.UI.closeAll()
+	h.UIShim.advance(1.5) -- past the second a closed group keeps its place
+	h.UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.Window").forget()
+	local order = table.clone(names)
+	table.insert(order, names[1])
+	-- then closed and opened again, every tab's height known now: the frame is in the middle, not at the top edge
+	-- the first open's whole room frame left behind
+	table.insert(order, "")
+	table.insert(order, names[1])
+	local seen = {}
+	local again = nil
+	for i, name in order do
+		if name == "" then
+			h.UI.closeAll()
+			h.UIShim.advance(1.5)
+			continue
+		end
+		pcall(h.UI.open, name)
+		h.UIShim.advance(1.2)
+		local card, layer = cardOf(name)
+		if card == nil then
+			return -- this size or state has no such window
+		end
+		local top, height = card.AbsolutePosition.Y, card.AbsoluteSize.Y
+		local roomTop = layer.AbsolutePosition.Y
+		local roomBottom = roomTop + layer.AbsoluteSize.Y
+		local tabsTop = top
+		for _, item in card:GetDescendants() do
+			-- the tab row's taps and an X that stands above the card take room above it too
+			if item:IsA("GuiButton") and item.Visible and item.AbsoluteSize.Y > 0 then
+				tabsTop = math.min(tabsTop, item.AbsolutePosition.Y)
+			end
+		end
+		local at = {
+			name = name,
+			top = top,
+			height = height,
+			above = tabsTop - roomTop,
+			cardAbove = top - roomTop,
+			below = roomBottom - (top + height),
+		}
+		if i == #order then
+			again = at
+		else
+			table.insert(seen, at)
+		end
+	end
+	local parts = {}
+	for _, t in seen do
+		table.insert(
+			parts,
+			string.format(
+				"%s top %.1f height %.1f above %.1f below %.1f",
+				t.name,
+				t.top,
+				t.height,
+				t.above,
+				t.below
+			)
+		)
+	end
+	local line = table.concat(parts, ", ")
+	-- in the middle: the card itself (its X may stand out above it), or, for a card that fills the room, the card with
+	-- its tab row's taps and its X
+	local function uneven(at, even)
+		return at.below < -0.5
+			or at.above < -0.5
+			or math.min(math.abs(at.above - at.below), math.abs(at.cardAbove - at.below)) > even
+	end
+	local one = seen[1]
+	if uneven(one, EVEN) then
+		error("tabFrameFirst: the first open is not in the middle of the room: " .. line)
+	end
+	if uneven(again, EVEN_AGAIN) then
+		error(
+			string.format(
+				"tabFrameFirst: opened again, %s is not in the middle: card %.1f, with its taps %.1f, below %.1f; first visit: %s",
+				again.name,
+				again.cardAbove,
+				again.above,
+				again.below,
+				line
+			)
+		)
+	end
+	local whole = one.above <= EVEN and one.below <= EVEN
+	local tallest = one.height
+	for _, s in seen do
+		if
+			math.abs(s.top - one.top) > 1
+			or s.height < tallest - 2
+			or (whole and math.abs(s.height - one.height) > 2)
+		then
+			error("tabFrameFirst: the frame moved after the first open: " .. line)
+		end
+		tallest = math.max(tallest, s.height)
+	end
+end
+
 return {
 	scenes = {
 		{
@@ -105,9 +221,66 @@ return {
 				framed({ "Pets", "Cosmetics" })
 			end,
 		},
+		{
+			"TabFrameFirstPets",
+			function()
+				first({ "Pets", "Cosmetics" })
+			end,
+		},
+		{
+			"TabFrameFirstLooks",
+			function()
+				first({ "Cosmetics", "Pets" })
+			end,
+		},
+		{
+			"TabFrameFirstAdvent",
+			function()
+				-- the calendar is a tab of the daily check in while it is offered (Scenes.close puts it away)
+				h.UI.setCheckin(1, 0, true)
+				local AdventRules = h.UIShim.require("ReplicatedStorage.Shared.AdventRules")
+				local at = os.time({ year = 2026, month = 12, day = 9, hour = 12 })
+				h.UI.setAdvent(
+					true,
+					true,
+					{ doors = AdventRules.doors({}, at, true), nextText = "" }
+				)
+				first({ "Advent", "Checkin" })
+			end,
+		},
+		{
+			"TabFrameFirstGift",
+			function()
+				local player = game:GetService("Players").LocalPlayer
+				player:SetAttribute("GiftLit", true)
+				player:SetAttribute("GiftClaimed", false)
+				first({ "Gift", "PlayGifts" })
+			end,
+		},
+		{
+			"TabFrameFirstIndex",
+			function()
+				first({ "IndexTabs" }) -- alone in its group while Pets and Looks have their own icons
+			end,
+		},
+		{
+			"TabFrameFirstUpgrade",
+			function()
+				first({ "Build", "Supplies" })
+			end,
+		},
+		{
+			"TabFrameFirstSettings",
+			function()
+				first({ "Profile", "Settings" })
+			end,
+		},
 	},
 	close = function()
 		h.UI.closeAll()
+		local player = game:GetService("Players").LocalPlayer
+		player:SetAttribute("GiftLit", nil)
+		player:SetAttribute("GiftClaimed", nil)
 		for _, name in { "quests", "questTabs", "questPassAwards", "passButton" } do
 			if quests[name] ~= nil then
 				h.flag(name, quests[name])
