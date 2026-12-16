@@ -201,7 +201,15 @@ local function sureButton(
 	parent: Instance,
 	room: number?
 ): TextButton
-	local b = picButton("Sure", BellViewRules.OWNED_ICON, SureButton.word(kind), s, parent, GREEN_TOP, GREEN_BOTTOM)
+	local b = picButton(
+		"Sure",
+		BellViewRules.OWNED_ICON,
+		SureButton.word(kind),
+		s,
+		parent,
+		GREEN_TOP,
+		GREEN_BOTTOM
+	)
 	if SureButton.isOn() then
 		SureButton.dress(b, room)
 	end

@@ -20,7 +20,8 @@ return function()
 			local ratio = WarmThemeRules.contrast(SureButtonRules.TICK, SureButtonRules.BADGE_FILL)
 			expect(ratio >= 4.5).to.equal(true)
 			-- and the badge stands apart from the green face under it (the booth's lower, darker green)
-			local face = WarmThemeRules.contrast(SureButtonRules.BADGE_FILL, Color3.fromHex("43B54A"))
+			local face =
+				WarmThemeRules.contrast(SureButtonRules.BADGE_FILL, Color3.fromHex("43B54A"))
 			expect(face >= 1.25).to.equal(true)
 		end)
 
