@@ -80,6 +80,7 @@ local CheckinCard = require(script:WaitForChild("CheckinCard"))
 local Comfort = require(script:WaitForChild("Comfort"))
 local CrateWindow = require(script:WaitForChild("CrateWindow"))
 local DropButton = require(script:WaitForChild("HUD"):WaitForChild("DropButton"))
+local GiveUpButton = require(script:WaitForChild("HUD"):WaitForChild("GiveUpButton"))
 local EventBanner = require(script:WaitForChild("EventBanner"))
 local FeedbackCard = require(script:WaitForChild("FeedbackCard"))
 local GiftCard = require(script:WaitForChild("GiftCard"))
@@ -131,6 +132,7 @@ local windows: { [string]: Frame } = {}
 local settingsListeners: { (SettingsRules.Settings) -> () } = {}
 local walkListeners: { () -> () } = {}
 local dropListeners: { () -> () } = {}
+local giveUpListeners: { () -> () } = {}
 local takeListeners: { () -> () } = {} -- (takeButton) UI.onTake
 local buildTrackListeners: { (key: string, ready: boolean) -> () } = {}
 local toastLabel: TextLabel? = nil
@@ -439,6 +441,12 @@ function UI.init()
 	-- (switch dropButton, issue 1981) the Drop button at the bottom middle while a cat is carried
 	DropButton.build(playerGui, function()
 		for _, listener in dropListeners do
+			listener()
+		end
+	end)
+	-- (switch giveUp, issue 3363) the small Give up button at the bottom left while a cat is washed
+	GiveUpButton.build(playerGui, function()
+		for _, listener in giveUpListeners do
 			listener()
 		end
 	end)
@@ -844,6 +852,16 @@ end
 
 function UI.onTake(fn: () -> ())
 	table.insert(takeListeners, fn)
+end
+
+-- (switch giveUp, issue 3363) Shows or hides the Give up button (ScrubController.giveUpChanged); UI.onGiveUp(fn) runs fn
+-- on its confirming second tap.
+function UI.setGiveUp(shown: boolean)
+	GiveUpButton.set(shown)
+end
+
+function UI.onGiveUp(fn: () -> ())
+	table.insert(giveUpListeners, fn)
 end
 
 function UI.setDrop(shown: boolean)

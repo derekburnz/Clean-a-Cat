@@ -37,6 +37,9 @@ Remotes.ClientToServer = {
 	-- served before (stars > 0) and the character within CarryRules.TAKE_REACH studs of the counter's first place: the
 	-- cat goes back to the counter place it came from (CounterRules.backIn) and the cat at the door is CarryCat "door";
 	-- with dropButton on (issue 1981) from wherever the character stands
+	"RequestGiveUp", -- ()  1 each 2 seconds (switches giveUp and customerCarry on); the cat in their own tub is a customer's
+	-- cat in mid wash, not the kitten, a stray or a tutorial cat (GiveUpRules.allowed): it goes back to its owner at the
+	-- door (CarryCat "door"), the wash starts over when it is taken again, nothing is paid (issue 3363)
 	-- Tools board (ToolService, behind toolsBoard).
 	"RequestBuyTool", -- (toolId: one of ToolRules.IDS)  1 a second; switch on, save loaded, near the board (or anywhere
 	-- with buildWindow), enough coins, not owned
@@ -306,6 +309,7 @@ Remotes.ServerToClient = {
 	"Pets", -- (pets: { { id, kind, star, slot? } })  every pet the player owns, after each change (switch pets)
 	"CatStage", -- (catId: number, seq: number, stage: SpaRules.Stage, strokes: number, photoWaiting: boolean)  the server's view
 	-- after every spa report, so a client whose step was refused falls back to it instead of getting stuck
+	"CatGaveUp", -- (catId: number)  the server sent that cat back to its owner (RequestGiveUp): the tub is empty (issue 3363)
 	"RareShout", -- (who: string, what: string, sort: "pet" | "cat")  someone on some server got a Legendary pet from a
 	-- crate or washed a Legendary customer: a 4 s gold banner with its picture (switch rareShout, issue 2057). Never a user id
 	"SpaHeartLiked", -- (slots: { number })  (spaHearts, issue 2187) the plot slots whose current owner this player has

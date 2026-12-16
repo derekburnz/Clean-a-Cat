@@ -1,0 +1,190 @@
+--!strict
+-- GiveUpButton: the small Give up button of a wash (switch giveUp, issue 3363). Derek, 2026-12-16: "should have a small
+-- give up button in bottom left corner of the screen when washing incase a player wants to stop their cat wash or is
+-- stuck and it will just make the cat go back to owner in waiting area". One small cream pill in the bottom left: a
+-- left pointing arrow (the cat goes back) and the word "Give up". The first tap turns it gold and asks "Sure?" for
+-- GiveUpRules.CONFIRM_SECONDS; a second tap in that time gives up, and it goes back to cream by itself if none comes.
+-- On a touch screen it stands just right of the thumbstick's zone, so a thumb on the stick never presses it. It is a
+-- quiet pill, 44 design px tall (never under 44 real px), with the same thin edge as the Drop button.
+--
+--   GiveUpButton.build(playerGui, press)   makes it once, hidden; press() runs on the confirming tap
+--   GiveUpButton.set(shown)                shows or hides it (ScrubController.giveUpChanged, via HudController)
+--
+-- UI never fires remotes: press() is ScrubController.giveUp, which asks the server.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local UserInputService = game:GetService("UserInputService")
+local Workspace = game:GetService("Workspace")
+
+local GiveUpRules = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("GiveUpRules"))
+
+local Kit = require(script.Parent.Parent:WaitForChild("Kit"))
+local Motion = require(script.Parent.Parent:WaitForChild("Motion"))
+
+local GiveUpButton = {}
+
+GiveUpButton.SAYS = "Give up this wash and send the cat back to its owner"
+
+local BOTTOM = 14 -- design px above the safe area's bottom edge
+local TEXT = 20 -- design px
+local GOLD_TOP = Color3.fromHex("FFE9A8") -- the Take button's warm gold
+local GOLD_BOTTOM = Color3.fromHex("FFC94D")
+
+local button: TextButton? = nil
+local label: TextLabel? = nil
+local gradient: UIGradient? = nil
+local shown = false
+local surePressedAt: number? = nil
+local onPress: (() -> ())? = nil
+local turn = 0 -- bumped on each tap, so an old "Sure?" timeout does nothing
+
+local function redraw()
+	local b, l, g = button, label, gradient
+	if b == nil or l == nil or g == nil then
+		return
+	end
+	b.Visible = shown
+	if not shown then
+		return
+	end
+	local scale = Kit.screenScale()
+	b.Size = UDim2.fromOffset(0, GiveUpRules.height(scale))
+	local touch = UserInputService.TouchEnabled
+	b.Position = UDim2.new(
+		0,
+		GiveUpRules.left(touch, scale),
+		1,
+		-math.floor(BOTTOM * scale + 0.5)
+	)
+	l.TextSize = math.floor(TEXT * scale + 0.5)
+	local asking = surePressedAt ~= nil
+	l.Text = GiveUpRules.word(asking)
+	g.Color = if asking
+		then ColorSequence.new(GOLD_TOP, GOLD_BOTTOM)
+		else ColorSequence.new(Kit.WHITE, Kit.CREAM)
+end
+
+local function reset()
+	turn += 1
+	surePressedAt = nil
+	redraw()
+end
+
+local function press()
+	if not shown then
+		return
+	end
+	local confirmed, at = GiveUpRules.tap(surePressedAt, os.clock())
+	if confirmed then
+		reset()
+		local fn = onPress
+		if fn then
+			fn()
+		end
+		return
+	end
+	turn += 1
+	local mine = turn
+	surePressedAt = at
+	redraw()
+	task.delay(GiveUpRules.CONFIRM_SECONDS, function()
+		if turn == mine then
+			reset()
+		end
+	end)
+end
+
+function GiveUpButton.set(on: boolean)
+	if shown ~= on then
+		shown = on
+		reset()
+	end
+end
+
+-- A left pointing arrow from two short bars (the cat goes back), so the picture needs no image upload.
+local function arrow(parent: Instance)
+	local box = Instance.new("Frame")
+	box.Name = "Arrow"
+	box.BackgroundTransparency = 1
+	box.Size = UDim2.fromScale(1, 1) -- square: both sides follow the button's height
+	box.SizeConstraint = Enum.SizeConstraint.RelativeYY
+	box.LayoutOrder = 1
+	box.Active = false
+	box.Parent = parent
+	for _, turnBy in { -40, 40 } do
+		local bar = Instance.new("Frame")
+		bar.Name = "Bar"
+		bar.BackgroundColor3 = Kit.INK
+		bar.BorderSizePixel = 0
+		bar.AnchorPoint = Vector2.new(0, 0.5)
+		bar.Size = UDim2.fromScale(0.42, 0.11)
+		bar.Position = UDim2.fromScale(0.3, 0.5 + (if turnBy < 0 then -0.13 else 0.13))
+		bar.Rotation = turnBy
+		bar.Active = false
+		Kit.corner(bar, UDim.new(1, 0))
+		bar.Parent = box
+	end
+end
+
+function GiveUpButton.build(playerGui: Instance, pressed: () -> ())
+	onPress = pressed
+	local gui = Instance.new("ScreenGui")
+	gui.Name = "GiveUpBar"
+	gui.ResetOnSpawn = false
+	gui.DisplayOrder = 5 -- with the Drop and Take buttons: over the HUD, under every window
+	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+
+	local b = Instance.new("TextButton")
+	b.Name = "GiveUp"
+	b.Text = ""
+	b.AutoButtonColor = true
+	b.BackgroundColor3 = Kit.WHITE
+	b.AnchorPoint = Vector2.new(0, 1)
+	b.AutomaticSize = Enum.AutomaticSize.X
+	b.Selectable = true -- a controller reaches it with its select ring
+	b.Visible = false
+	b:SetAttribute("Says", GiveUpButton.SAYS)
+	local g = Instance.new("UIGradient")
+	g.Rotation = 90
+	g.Color = ColorSequence.new(Kit.WHITE, Kit.CREAM)
+	g.Parent = b
+	Kit.corner(b, UDim.new(1, 0))
+	local edge = Kit.stroke(b, 2)
+	edge.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	local pad = Instance.new("UIPadding")
+	pad.PaddingLeft = UDim.new(0, 8)
+	pad.PaddingRight = UDim.new(0, 14)
+	pad.PaddingTop = UDim.new(0, 4)
+	pad.PaddingBottom = UDim.new(0, 4)
+	pad.Parent = b
+	local list = Instance.new("UIListLayout")
+	list.FillDirection = Enum.FillDirection.Horizontal
+	list.VerticalAlignment = Enum.VerticalAlignment.Center
+	list.SortOrder = Enum.SortOrder.LayoutOrder
+	list.Padding = UDim.new(0, 4)
+	list.Parent = b
+	arrow(b)
+	local l = Instance.new("TextLabel")
+	l.Name = "Label"
+	l.LayoutOrder = 2
+	l.BackgroundTransparency = 1
+	l.Font = Kit.FONT
+	l.Text = GiveUpRules.ASK
+	l.TextColor3 = Kit.INK
+	l.AutomaticSize = Enum.AutomaticSize.X
+	l.Size = UDim2.fromScale(0, 1)
+	l.Active = false
+	l.Parent = b
+	b.Parent = gui
+	Motion.press(b)
+	b.Activated:Connect(press)
+	gui.Parent = playerGui
+	button, label, gradient = b, l, g
+
+	local camera = Workspace.CurrentCamera
+	if camera then
+		camera:GetPropertyChangedSignal("ViewportSize"):Connect(redraw)
+	end
+	redraw()
+end
+
+return GiveUpButton

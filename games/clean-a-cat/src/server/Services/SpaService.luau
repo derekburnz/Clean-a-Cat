@@ -1806,6 +1806,37 @@ local function washing(player: Player): boolean
 	return cat ~= nil and carrying[player] == nil and cat.stage ~= "done"
 end
 
+-- (switch giveUp, issue 3363) The player gives up the wash of the cat in their tub: it goes back to its owner at the
+-- door, as a cat they have not taken yet (CarryCat "door"), and the wash starts over when they take it again. Only a
+-- customer's cat in mid wash, never the kitten, a stray or a tutorial cat (GiveUpRules.allowed), and only with the
+-- carry on. Nothing is paid; its owner's heart bar and the wash grade's clock stay as they were, so giving up never
+-- earns a better grade or a better cat.
+local function onGiveUp(player: Player)
+	local GiveUpRules = require(Shared:WaitForChild("GiveUpRules")) :: any
+	local cat = cats[player]
+	if
+		not (
+			LiveFlags.isOn(FLAG)
+			and LiveFlags.isOn(CarryRules.FLAG)
+			and LiveFlags.isOn(GiveUpRules.FLAG)
+		)
+		or cat == nil
+		or not washing(player)
+		or not GiveUpRules.allowed(cat)
+	then
+		return
+	end
+	local kind = cat.kind :: string
+	local left = cat.id
+	SpaRules.restart(cat) -- the wash starts over: dirty again, no strokes, no bow
+	pickClocks[player] = nil
+	FigureService.back(player, kind, 1)
+	carrying[player] = "door" -- CarryRules.DOOR
+	sayCarry(player, kind)
+	sendQueue(player)
+	NetService.fire(player, "CatGaveUp", left)
+end
+
 -- Once a second (switch heartBar): bars drain, a customer whose bar is empty leaves (one a second at most), and each
 -- figure gets its bar as HeartFill. Nothing drains before the spa's first serve, which is the tutorial.
 local function tickHearts()
@@ -2258,6 +2289,7 @@ function SpaService.Start()
 	NetService.on("RequestTakeCat", { perSecond = 1, burst = 2 }, onTakeCat)
 	NetService.on("RequestPlaceCat", { perSecond = 1, burst = 2 }, onPlaceCat)
 	NetService.on("RequestCatBack", { perSecond = 0.5, burst = 1 }, onCatBack)
+	NetService.on("RequestGiveUp", { perSecond = 0.5, burst = 1 }, onGiveUp)
 	NetService.on("ReportToolPick", { perSecond = 2, burst = 4 }, onToolPick)
 	-- (washPause's cap) the player touched their wash: only the time is kept, for their own cat in their own tub
 	NetService.on("ReportWashBusy", { perSecond = 1 }, function(player: Player, rawId: unknown)

@@ -255,6 +255,9 @@ ScrubController.planChanged = Signal.new() :: Signal.Signal<{ string }>
 -- Fires (shown) when the Walk button (UI/HUD/WalkButton) should show or hide: while a customer's cat is washed in
 -- the close-up wash view (switch washView), never during Suds's opening. Pressing it calls ScrubController.stepOut.
 ScrubController.walkChanged = Signal.new() :: Signal.Signal<boolean>
+-- Fires (shown) when the Give up button (UI/HUD/GiveUpButton, switch giveUp, issue 3363) should show or hide: while a
+-- customer's cat is mid wash, never the opening's kitten or a stray, and only once the first minutes are over.
+ScrubController.giveUpChanged = Signal.new() :: Signal.Signal<boolean>
 -- Fires (at, centre, head) while a finger or the mouse works on the cat: where it is, where the cat's middle and head
 -- are on the screen (GUI space, as InputObject.Position; nil when off screen), and (nil, nil, nil) when it lifts. The
 -- HUD draws the step's tool there (UI/HUD/HeldTool, switch toolCursor). Not for a gamepad, whose point is the middle.
@@ -425,6 +428,7 @@ end
 -- back (a tap on the cat, or the tub's "Wash" prompt). The Walk button shows only while this controller's hold is
 -- what keeps the view up: never for Suds, whose opening holds it on its own.
 local walkShown = false
+local giveUpShown = false
 local function updateWashView(v: {
 	stage: Stage,
 	away: boolean,
@@ -454,6 +458,22 @@ local function updateWashView(v: {
 	if walk ~= walkShown then
 		walkShown = walk
 		ScrubController.walkChanged:Fire(walk)
+	end
+	-- (switch giveUp, issue 3363) the Give up button: a customer's cat mid wash, whether or not the player stepped out
+	local giveUp = false
+	if v ~= nil and v.cat ~= nil then
+		local GiveUpRules = require(Shared:WaitForChild("GiveUpRules")) :: any
+		giveUp = GiveUpRules.shows(
+			LiveFlags.isOn(GiveUpRules.FLAG),
+			Players.LocalPlayer:GetAttribute("TutorialDone") == true,
+			v.stage ~= "waiting" and v.stage ~= "done",
+			v.mascot,
+			v.cat.model:GetAttribute("Stray") == true
+		)
+	end
+	if giveUp ~= giveUpShown then
+		giveUpShown = giveUp
+		ScrubController.giveUpChanged:Fire(giveUp)
 	end
 end
 
@@ -4137,6 +4157,9 @@ local function onCatReady(
 		cat.model:SetAttribute("Mascot", mascot)
 		cat.model:SetAttribute("Needs", needList(rawNeeds))
 		cat.model:SetAttribute("LockedNeeds", needList(rawLocked))
+		if visit == v then
+			updateWashView(v) -- (giveUp) a stray is known now: the Give up button is not for it
+		end
 	end
 end
 
@@ -4383,6 +4406,45 @@ local function clearDoneCat()
 	updateWashView(v)
 end
 
+-- (switch giveUp, issue 3363) The server sent the cat in the tub back to its owner: it leaves the tub now and the
+-- visit waits for the next cat, as before the first one. Whatever the hands were doing is let go.
+local function onCatGaveUp(rawId: unknown)
+	local v = visit
+	local cat = if v then v.cat else nil
+	if v == nil or cat == nil or type(rawId) ~= "number" or rawId ~= v.catId then
+		return
+	end
+	dropPress()
+	release()
+	BrushShine.untrack(cat.model)
+	cat.model:Destroy()
+	v.cat = nil
+	v.step = nil
+	v.away = false
+	v.steppedOut = false
+	local marker = v.marker
+	v.marker = nil
+	if marker then
+		marker:Destroy()
+	end
+	v.catParams.FilterDescendantsInstances = {}
+	for _, button in v.bowButtons do
+		show(button, false)
+	end
+	showCamera(v, false)
+	setStage(v, "waiting") -- the HUD's step bar, the wash view and the meter let go (updateWashView)
+	task.spawn(ScrubController.retub, v)
+end
+
+-- (switch giveUp) The Give up button's confirmed tap: the server decides (RequestGiveUp); CatGaveUp follows.
+function ScrubController.giveUp()
+	local v = visit
+	if v == nil or v.cat == nil or not giveUpShown then
+		return
+	end
+	Remotes.event("RequestGiveUp"):FireServer()
+end
+
 -- Back into the close-up from a step out: the marker and the prompt go and the view comes back.
 local function stepIn(v: Visit)
 	if not v.steppedOut then
@@ -4542,6 +4604,7 @@ local function enable()
 	trove:Connect(Remotes.event("CatReady").OnClientEvent, onCatReady)
 	trove:Connect(Remotes.event("PhotoPaid").OnClientEvent, onPhotoPaid)
 	trove:Connect(Remotes.event("CatStage").OnClientEvent, onCatStage)
+	trove:Connect(Remotes.event("CatGaveUp").OnClientEvent, onCatGaveUp)
 	-- (switch washPause, issue 1247) the server holds the line's bars only while the player keeps washing: a press or a
 	-- drag on the wash tells it, at most once every BUSY_EVERY seconds (Design: the hold ends 20 s after the last)
 	local BUSY_EVERY = 5
