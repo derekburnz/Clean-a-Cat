@@ -1,0 +1,1 @@
+- `eventNotify` (issue 3407): the event start message. `games/clean-a-cat/src/server/Services/NotifyService.luau` (queueEvent, sendEvents), `src/server/Services/EventService.luau` (nextStarting), `src/shared/NotifyRules.luau`, `src/shared/EventRules.luau` (nextStarting), string made by `tools/opencloud/notify-key.py` (event_next).

@@ -65,8 +65,8 @@ SaleRules.REGULAR_PRODUCTS = table.freeze({
 	GachaFive = 229,
 	GachaTen = 449,
 	ThankYou = 25, -- the Thank You item (issue 2359, monetization-deep-dive pick 3): 12 on the sale (half, rounded down)
-	StylishPack = 399, -- (issue 2361) the looks packs, never on the sale (NO_SALE)
-	RoyalPack = 599,
+	StylishPack = 199, -- (issue 2361) the looks packs, never on the sale (NO_SALE)
+	RoyalPack = 199,
 	AdventurePack = 399, -- (accessoryPacks, issue 2995) the accessory packs, never on the sale either
 	DreamyPack = 599,
 }) :: { [string]: number }

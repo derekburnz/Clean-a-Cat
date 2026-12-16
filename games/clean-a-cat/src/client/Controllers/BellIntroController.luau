@@ -1,0 +1,211 @@
+--!strict
+-- BellIntroController: the Event Booth intro (switch bellIntro, issue 3393; Derek, 2026-12-16: "if they get bells do a
+-- quick scene showing the gacha (make sure its quick so people don't get fed up) ... a skip button in bottom right").
+-- BellService sets the Player attribute BellIntro while the intro is owed (the opening done, bells held, never seen).
+-- When the screen is calm (no window, no wash, no carry), this holds walking, glides the camera to the Event Booth,
+-- draws UI/BellIntroCard (a bell line, a Snow Globe line and a Skip whose bar fills over BellIntroRules.SECONDS) and
+-- tells the server with BellIntroSeen() as the scene begins, so a save sees it once. Skip, the end, a respawn or
+-- leaving each give the camera and walking back at once; the player is never stuck. Reduced Motion cuts instead of
+-- gliding. No menu opens and nothing is bought or claimed here: the booth is only shown.
+-- The camera is this module's own small move, not WashCamera's: the wash scene narrows the view and blurs everything
+-- past the tub, and the booth stands 15 studs or more away.
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local Workspace = game:GetService("Workspace")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local BellIntroRules = require(Shared:WaitForChild("BellIntroRules"))
+local CarryRules = require(Shared:WaitForChild("CarryRules"))
+local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+local Remotes = require(Shared:WaitForChild("Remotes"))
+local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
+local SudsRules = require(Shared:WaitForChild("SudsRules"))
+local TownPropRules = require(Shared:WaitForChild("TownPropRules"))
+
+local Client = script.Parent.Parent
+local BellIntroCard = require(Client:WaitForChild("UI"):WaitForChild("BellIntroCard"))
+local Comfort = require(Client:WaitForChild("UI"):WaitForChild("Comfort"))
+local ControlHold = require(Client:WaitForChild("Spa"):WaitForChild("ControlHold"))
+local UI = require(Client:WaitForChild("UI"))
+local WashView = require(Client:WaitForChild("Spa"):WaitForChild("WashView"))
+
+local BellIntroController = {}
+
+local HOLD_REASON = "bellIntro"
+local BIND_NAME = "CleanACat_BellIntro"
+local STATION = "EventBooth"
+local GLIDE = 0.8 -- seconds in; the way out is a little quicker
+local OUT = 0.5
+local OUT_SKIPPED = 0.25
+local POLL = 1 -- seconds between looks for calm
+local player = Players.LocalPlayer
+local playing = false
+local played = false -- once a join: the server may be slow to clear the mark, and the scene never repeats
+
+-- Workspace.SpaPlots.Town.Stations.TownEventBooth, or nil while the town ring is not placed
+local function boothModel(): Model?
+	local plots = Workspace:FindFirstChild(SpaLayout.PLOTS_FOLDER)
+	local town = if plots then plots:FindFirstChild("Town") else nil
+	local stations = if town then town:FindFirstChild(TownPropRules.FOLDER) else nil
+	local booth = if stations
+		then stations:FindFirstChild(TownPropRules.NAME_PREFIX .. STATION)
+		else nil
+	return if booth and booth:IsA("Model") then booth :: Model else nil
+end
+
+-- The camera's place: on the player's side of the booth, back far enough for it to fill a good part of the screen,
+-- a little above, looking at its middle
+local function shotFor(booth: Model, from: Vector3): CFrame
+	local box, size = booth:GetBoundingBox()
+	local middle = box.Position + Vector3.yAxis * (size.Y * 0.45)
+	local flat = Vector3.new(from.X - middle.X, 0, from.Z - middle.Z)
+	local away = if flat.Magnitude > 1 then flat.Unit else box.LookVector
+	local back = math.max(size.X, size.Z) * 1.4 + 9
+	local at = middle + away * back + Vector3.yAxis * (size.Y * 0.5 + 3)
+	return CFrame.lookAt(at, middle)
+end
+
+local function ease(u: number): number
+	local k = math.clamp(u, 0, 1)
+	return k * k * (3 - 2 * k)
+end
+
+local function calm(): boolean
+	local carrying = player:GetAttribute(CarryRules.ATTRIBUTE) ~= nil
+	local busy = player:GetAttribute(SudsRules.BOX_ATTRIBUTE) == true or playing
+	return BellIntroRules.calm(
+		player:GetAttribute(BellIntroRules.ATTRIBUTE),
+		UI.anyWindowOpen(),
+		WashView.active(),
+		carrying,
+		busy
+	) and LiveFlags.isOn(BellIntroRules.FLAG)
+end
+
+local function play(booth: Model, root: BasePart)
+	local camera = Workspace.CurrentCamera
+	if camera == nil then
+		return
+	end
+	playing = true
+	played = true
+	local cam = camera :: Camera
+	local savedType = cam.CameraType
+	local home = cam.CFrame
+	local shot = shotFor(booth, root.Position)
+	local reduced = Comfort.reducedMotion()
+	local startedAt = os.clock()
+	local over = false
+	local leaving = false
+	local leaveAt = 0
+	local leaveFrom = shot
+	local leaveSeconds = OUT
+	local card: BellIntroCard.Card? = nil
+	local connection: RBXScriptConnection? = nil
+	local function finish()
+		if over then
+			return
+		end
+		over = true
+		RunService:UnbindFromRenderStep(BIND_NAME)
+		if connection then
+			connection:Disconnect()
+		end
+		if card then
+			card.destroy()
+		end
+		if cam.CameraType == Enum.CameraType.Scriptable then
+			cam.CameraType = savedType
+		end
+		ControlHold.set(HOLD_REASON, false)
+		playing = false
+	end
+	-- begins the way out: eased back to where the player's camera was, then everything is given back
+	local function leave(skipped: boolean)
+		if leaving or over then
+			return
+		end
+		leaving = true
+		leaveAt = os.clock()
+		leaveFrom = cam.CFrame
+		leaveSeconds = if skipped then OUT_SKIPPED else OUT
+		if reduced then
+			finish()
+		end
+	end
+
+	ControlHold.set(HOLD_REASON, true)
+	cam.CameraType = Enum.CameraType.Scriptable
+	card = BellIntroCard.new(player:WaitForChild("PlayerGui"), function()
+		leave(true)
+	end)
+	-- the server keeps that this save has seen it (only while it owes it)
+	Remotes.event(BellIntroRules.REMOTE):FireServer()
+	if reduced then
+		cam.CFrame = shot
+	end
+	RunService:BindToRenderStep(BIND_NAME, Enum.RenderPriority.Camera.Value + 1, function()
+		if over then
+			return
+		end
+		local now = os.clock()
+		if leaving then
+			local k = ease((now - leaveAt) / leaveSeconds)
+			cam.CFrame = leaveFrom:Lerp(home, k)
+			if k >= 1 then
+				finish()
+			end
+			return
+		end
+		local elapsed = now - startedAt
+		if not reduced then
+			cam.CFrame = home:Lerp(shot, ease(elapsed / GLIDE))
+		end
+		local current = card
+		if current then
+			current.setFill(BellIntroRules.fill(elapsed))
+		end
+		if BellIntroRules.over(elapsed) then
+			leave(false)
+		end
+	end)
+	-- a respawn or leaving ends it at once
+	connection = player.CharacterRemoving:Connect(function()
+		finish()
+	end)
+end
+
+local function tryStart()
+	if not calm() then
+		return false
+	end
+	local booth = boothModel()
+	local character = player.Character
+	local root = if character then character:FindFirstChild("HumanoidRootPart") else nil
+	if booth == nil or not (root and root:IsA("BasePart")) then
+		return false
+	end
+	play(booth, root :: BasePart)
+	return true
+end
+
+function BellIntroController.Init(_controllers: { [string]: any }) end
+
+function BellIntroController.Start()
+	task.spawn(function()
+		while true do
+			-- nothing to do until the server says the intro is owed; one look a second while it waits for calm
+			if
+				player:GetAttribute(BellIntroRules.ATTRIBUTE) == true
+				and not playing
+				and not played
+			then
+				tryStart()
+			end
+			task.wait(POLL)
+		end
+	end)
+end
+
+return BellIntroController

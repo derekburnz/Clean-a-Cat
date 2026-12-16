@@ -174,7 +174,9 @@ local function facts(): { [string]: boolean }
 			and player:GetAttribute("WorkerLevel_Jo") == nil
 			and coins() >= (WorkerRules.priceOf("Jo", LiveFlags.isOn) or math.huge),
 		-- issue 1051: the Cat Hotel is open (its build done, or the back door unlocked before catHotel)
+		-- (hotelExpeditions, issue 3414) no card: the Expedition Desk's prompt is the way in
 		hotel = LiveFlags.isOn(HOTEL_FLAG)
+			and not LiveFlags.isOn("hotelExpeditions")
 			and player:GetAttribute(ExpansionRules.ATTRIBUTE) == true,
 		quests = LiveFlags.isOn(QUESTS_FLAG) and LiveFlags.isOn(HUD_FLAG) and player:GetAttribute(
 			QuestViewRules.OPEN_ATTRIBUTE

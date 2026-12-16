@@ -27,7 +27,9 @@ local function zones(W, H)
 		{ "the thumbstick", if small then { 0, H - 180, 200, H } else { 0, H - 230, 200, H } },
 		{
 			"the jump button",
-			if small then { W - 95, H - 90, W - 25, H - 20 } else { W - 170, H - 210, W - 50, H - 90 },
+			if small
+				then { W - 95, H - 90, W - 25, H - 20 }
+				else { W - 170, H - 210, W - 50, H - 90 },
 		},
 	}
 end
@@ -42,7 +44,16 @@ return {
 				end
 				h.hud(true)
 				h.UIShim.setProjecting(true)
-				for _, name in { "washShowHow", "stepHint", "firstPointer", "hintOnCat", "showHand", "hintClearControls" } do
+				for _, name in
+					{
+						"washShowHow",
+						"stepHint",
+						"firstPointer",
+						"hintOnCat",
+						"showHand",
+						"hintClearControls",
+					}
+				do
 					h.flag(name, true)
 				end
 				local cam = workspace.CurrentCamera
@@ -69,7 +80,8 @@ return {
 						return point
 					end)
 					h.UIShim.advance(2)
-					local layer = game:GetService("Players").LocalPlayer.PlayerGui:FindFirstChild("ShowHow")
+					local layer = game:GetService("Players").LocalPlayer.PlayerGui
+						:FindFirstChild("ShowHow")
 					local words = layer and layer:FindFirstChild("Words", true)
 					if not (words and words.Visible) then
 						table.insert(misses, `{spot[1]}: the words never showed`)

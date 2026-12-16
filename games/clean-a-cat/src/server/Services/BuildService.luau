@@ -314,7 +314,10 @@ local function onBuild(player: Player, rawId: unknown)
 	end
 	local now = os.time()
 	local spent = BuildRules.start(state, id, now, LiveFlags.isOn, builders)
-	if spent <= 0 then
+	-- (spaTiersFree) a free tier up spends 0, so a start shows in the slot and not in the coins
+	local began = BuildRules.item(id, LiveFlags.isOn)
+	local running = if began then state.builds[began.slot] else nil
+	if running == nil or running.item ~= id then
 		return
 	end
 	WalletService.show(player)
@@ -331,7 +334,9 @@ local function onBuild(player: Player, rawId: unknown)
 		player,
 		if track then BuildReadyRules.startText(item.name) else `Building the {item.name}`
 	)
-	Telemetry.economy(player, "coins", "sink", spent, state.coins, "Shop", id)
+	if spent > 0 then
+		Telemetry.economy(player, "coins", "sink", spent, state.coins, "Shop", id)
+	end
 	-- a station build is an upgrade too: a player who builds before buying a tool reaches first_upgrade here
 	Telemetry.onboarding(player, "first_upgrade")
 	Telemetry.onboarding(player, "first_build_started")

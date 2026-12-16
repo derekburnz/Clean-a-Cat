@@ -217,4 +217,26 @@ return function()
 			expect(sponge > soap).to.equal(true)
 		end)
 	end)
+	describe("toolRows prices", function()
+		local function on(flag: string): boolean
+			return flag == "toolLevels" or flag == "toolRows"
+		end
+		it("raises the level prices only with the switch, one table for buy and the board", function()
+			expect(ToolRules.priceOf("ClipperL3", nil)).to.equal(1500)
+			expect(ToolRules.priceOf("ClipperL3", function(): boolean
+				return false
+			end)).to.equal(1500)
+			expect(ToolRules.priceOf("ClipperL3", on)).to.equal(4000)
+			expect(ToolRules.priceOf("BubbleSoap", on)).to.equal(30)
+			local w: ToolRules.Wallet = { coins = 1000, tools = {} }
+			local ok, why = ToolRules.canBuy(w, "ShowerL2", on)
+			expect(ok).to.equal(true)
+			expect(ToolRules.buy(w, "ShowerL2", on)).to.equal(600)
+			expect(w.coins).to.equal(400)
+			ok, why = ToolRules.canBuy(w, "ShowerL3", on)
+			expect(ok).to.equal(false)
+			expect(why).to.equal("Needs 3000 coins")
+		end)
+	end)
+
 end

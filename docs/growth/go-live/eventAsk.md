@@ -1,0 +1,1 @@
+- `eventAsk`: Suds asks once, in minutes 1 to 3 of a session, "A ding when the next event starts." Needs the `event_next` notification string made on live and dev (notify-key workflow, then its id in `NotifyRules.EVENT_MESSAGE_IDS`) and a sender for event messages; until then the ask is never offered. On live only on Derek's word.

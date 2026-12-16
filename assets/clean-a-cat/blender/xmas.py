@@ -94,6 +94,7 @@ GARLAND_TIERS = (0, 1, 2)               # tiers with a gold garland round the mi
 #                                         so from above their garland showed between those boughs as a ring that read as
 #                                         something clipping through the tree; the lower garlands are covered from above
 BOUGH_DROOP = math.radians(16.0)
+SNOW_CLEAR = 0.08                       # studs a bough's snow top stays above the tier's first green step (issue 3418)
 TREE_TOP = TIERS[-1][2] + TIERS[-1][3]
 SNOW_CATS = (0.0, 120.0, 240.0)         # bearings on the island, 18 out, between the benches
 PRESENTS = (("spa_bubblegum", "gold_mid", 2.2), ("pastel_sky", "offwhite", 1.7), ("pastel_butter", "shirt_red", 1.4),
@@ -179,7 +180,15 @@ def _tier(b, g, snow, i, n0):
         c = Vector((rc * math.cos(a), rc * math.sin(a), zc))
         b.box(tuple(c), (side, side, thick), green, bevel=False, rot=R @ Matrix.Rotation(math.pi / 4, 3, "Z"))
         s = c + up * (thick / 2 + 0.08) + out * (side * 0.12)                    # snow lying on the bough
-        snow.box(tuple(s), (side * 0.8, side * 0.8, 0.36), SNOW, bevel=False, rot=R @ Matrix.Rotation(math.pi / 4, 3, "Z"))
+        # The snow's top must clear the tier's first step all over: that step is a flat green top (at 0.26 of the
+        # tier's height) wider than the bough, and the drooping bough's cap dips under it at its outer end, so a
+        # thin green wedge cut across the snow on every tier (issue 3418). Thicken the cap upward by what its lowest
+        # top corner is short, the bottom stays where it was, sunk into the bough.
+        w = side * 0.8
+        Rs = R @ Matrix.Rotation(math.pi / 4, 3, "Z")
+        low = min((s + up * 0.18 + Rs @ Vector((ca * w / 2, cb * w / 2, 0))).z for ca in (-1, 1) for cb in (-1, 1))
+        lift = max(0.0, tz + h * STEPS[0][1] + SNOW_CLEAR - low)
+        snow.box(tuple(s + up * (lift / 2)), (w, w, 0.36 + lift), SNOW, bevel=False, rot=Rs)
         size = 0.85 if r0 > 8 else 0.65
         u = c + out * (side * 0.42) - up * (thick / 2 + size * 0.6 - 0.14)       # a bulb hung under its point
         g.box(tuple(u), (size, size, size * 1.2), BULBS[(n0 + j) % len(BULBS)], bevel=False, rot=Matrix.Rotation(a, 3, "Z"))

@@ -8,6 +8,8 @@
 --   UI.onOpened(fn)           fn(name) each time UI.open shows a window (the funnel's window_opened, FunnelController)
 --   UI.toast(text, kind)      a short line at the top of the screen for a few seconds
 --   UI.setCoins(n)            the HUD coin counter (UI/HUD, switch gameHud, #210)
+--   UI.showBellIntro(share)   the Event Booth intro card frozen with its Skip bar at share, nil hides it (UI/BellIntroCard, switch
+--                             bellIntro, issue 3393)
 --   UI.showLoading(pct)       the loading screen frozen at pct, nil hides it (UI/LoadingScreen, switch loadingScreen,
 --                             issue 2719; the UI gate scene)
 --   UI.setAwayLine(text, seen, helpers) "+1,240 while away" under the coin pill on join (switch awayCoins, issue
@@ -312,6 +314,14 @@ function UI.showLoading(pct: number?)
 	end
 end
 
+-- (switch bellIntro, issue 3393) draws the Event Booth intro card frozen at Skip bar `share` for the UI gate; nil hides it.
+function UI.showBellIntro(share: number?)
+	local playerGui = Players.LocalPlayer:FindFirstChildOfClass("PlayerGui")
+	if playerGui then
+		require(script:WaitForChild("BellIntroCard")).show(playerGui, share)
+	end
+end
+
 function UI.init()
 	Preload.start() -- switch firstPreload: the first session's pictures, before a card shows one (issue 1183)
 	local player = Players.LocalPlayer
@@ -550,20 +560,33 @@ function UI.init()
 		local function ownIcons(): boolean
 			return LiveFlags.isOn("petsIcon") and LiveFlags.isOn("topIconRow")
 		end
-		local function catsTab(window: string): () -> boolean
+		-- (petsLeft, issue 3290; Derek 2026-12-16: "move the pets menu to be one of the 5 buttons making it 6 on the
+		-- left side") Pets is a button of the quick menu: no tab in Cats then, and Looks goes with it where it is a
+		-- tab of Pets (hudDeclutter)
+		local function petsLeft(): boolean
+			return LiveFlags.isOn("petsLeft")
+		end
+		local function catsTab(window: string, moved: () -> boolean): () -> boolean
 			local shown = has(window)
 			return function()
-				return not ownIcons() and shown()
+				return not ownIcons() and not moved() and shown()
 			end
 		end
-		WindowTabs.add("CatIndex", "Pets", "Pets", catsTab("Pets"))
-		WindowTabs.add("CatIndex", "Cosmetics", "Bow", catsTab("Cosmetics"))
+		WindowTabs.add("CatIndex", "Pets", "Pets", catsTab("Pets", petsLeft))
+		WindowTabs.add(
+			"CatIndex",
+			"Cosmetics",
+			"Bow",
+			catsTab("Cosmetics", function()
+				return petsLeft() and LiveFlags.isOn("hudDeclutter")
+			end)
+		)
 		-- (hudDeclutter, issue 2713; Derek 2026-12-10: "the bow could be merged with another menu") Looks has no
 		-- round icon of its own: it is a tab of Pets, the one way in
 		local looksShown = has("Cosmetics")
 		WindowTabs.add("Pets", "Pets", "Pets", always)
 		WindowTabs.add("Pets", "Cosmetics", "Bow", function()
-			return ownIcons() and LiveFlags.isOn("hudDeclutter") and looksShown()
+			return (ownIcons() or petsLeft()) and LiveFlags.isOn("hudDeclutter") and looksShown()
 		end)
 		-- (shopOnly, issue 2314) the Shop is the paid store alone: Supplies is a tab of Build instead (bought with
 		-- coins, used in a wash); with the switch off it stays a tab of the Shop
@@ -647,6 +670,7 @@ function UI.init()
 		UI.openFeedback()
 	end)
 	windows.Hotel = HotelWindow.build(root) -- the Cat Hotel's front desk (switch catHotel, issue 1051)
+	windows.Expeditions = require(script:WaitForChild("ExpeditionWindow")).build(root) -- the Expedition Desk (switch hotelExpeditions, issue 3417)
 	windows.Build = BuildWindow.build(root) -- builds and upgrades from the HUD (switch buildWindow, issue 751)
 	-- (buildPin, issue 1591) the running builds pinned at the Build window's top instead of at the side
 	local pinHost = BuildWindow.usePin(BuildTracker.pinFit)
@@ -1044,7 +1068,10 @@ function UI.setAwayLine(text: string?, seen: number?, helpers: boolean?)
 end
 
 -- (inviteChip, issue 1776) `on`: the friend chip is the invite button now. fn() when it is tapped.
+-- (inviteTop, issue 3290) with that switch the invite is a round icon in the top bar's row (HUD/InviteTop) and the
+-- chip steps back; the row button is offered first, so the chip's redraw sees it.
 function UI.setInvite(on: boolean)
+	require(script:WaitForChild("HUD"):WaitForChild("InviteTop")).set(on)
 	HUD.setInvite(on)
 end
 
@@ -1055,6 +1082,7 @@ end
 
 function UI.onInvite(fn: () -> ())
 	HUD.onInvite(fn)
+	require(script:WaitForChild("HUD"):WaitForChild("InviteTop")).onTap(fn)
 end
 
 -- (pickTool, issue 1752) The wash tools as a row at the bottom of the screen (HUD/ToolRow): `row` is
@@ -1073,6 +1101,7 @@ end
 
 -- Friends in the server for the HUD's friend chip (the Player attribute FriendsHere, switch friendBonus).
 function UI.setFriends(friends: unknown)
+	require(script:WaitForChild("HUD"):WaitForChild("InviteTop")).setFriends(friends)
 	HUD.setFriends(friends)
 end
 
@@ -1096,6 +1125,24 @@ end
 -- reads it. fn(room) for one ready room, fn(nil) for Collect all.
 function UI.onHotelBook(fn: (room: number, length: number) -> ())
 	HotelWindow.onBook(fn)
+end
+
+-- (hotelExpeditions, issue 3417) The Expedition window: the server's state (ExpeditionViewRules.clean), server time
+-- minus os.time(), the player's pets; fn(key, petIds) on Start, fn(slot) on a back crew's tap; the result card.
+function UI.setExpeditions(view: any, skew: number, pets: any)
+	require(script:WaitForChild("ExpeditionWindow")).set(view, skew, pets)
+end
+
+function UI.onExpeditionStart(fn: (key: string, ids: { number }) -> ())
+	require(script:WaitForChild("ExpeditionWindow")).onStart(fn)
+end
+
+function UI.onExpeditionCollect(fn: (slot: number) -> ())
+	require(script:WaitForChild("ExpeditionWindow")).onCollect(fn)
+end
+
+function UI.showExpeditionResult(key: string, success: boolean, coins: number, what: string)
+	require(script:WaitForChild("ExpeditionWindow")).showResult(key, success, coins, what)
 end
 
 function UI.onHotelCollect(fn: (room: number?) -> ())

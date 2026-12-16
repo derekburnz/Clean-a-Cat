@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Readable What's new board (issue 3315, switch boardRead)</title>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@700;800&display=block" rel="stylesheet">
+<style>
+/* Issue 3315 (Derek, 2026-12-16): the What's new board reads straight off its screen, and Look shows the longer
+   words. Left: the board's face at its real 486 by 450 px (5.4 by 5 studs at 90 px a stud). Right: the Look window.
+   Sizes match src/client/UI/BoardReadView.luau. Warm theme ink, no purple. */
+:root { --ink: #662E37; --soft: #8A545E; --paper: #FFF6D6; --head: "Fredoka One", sans-serif; --body: "Nunito", sans-serif; }
+body { margin: 0; padding: 28px; background: #7d8f9c; display: flex; gap: 36px; align-items: flex-start; font-family: var(--body); color: var(--ink); }
+.cap { font: 700 15px var(--body); color: #fff; margin: 0 0 8px; }
+.face { width: 486px; height: 450px; background: #FFFDF5; box-sizing: border-box; padding: 8px 12px; position: relative; border: 10px solid #a0522d; border-radius: 6px; box-sizing: content-box; }
+.face h1 { font: 400 32px/40px var(--head); text-align: center; margin: 0 0 4px; }
+.row { background: var(--paper); border-radius: 14px; height: 100px; margin-bottom: 6px; position: relative; }
+.row.event { height: 150px; }
+.pic { position: absolute; left: 10px; top: 8px; width: 60px; height: 60px; background: #fff; border-radius: 11px; display: grid; place-items: center; }
+.pic img, .sq img { width: 86%; height: 86%; object-fit: contain; }
+.new { position: absolute; right: -6px; top: -6px; background: #E83A3A; color: #fff; font: 400 16px/22px var(--head); padding: 0 8px; border-radius: 8px; }
+.date { position: absolute; left: 0; top: 70px; width: 80px; text-align: center; font: 400 20px/24px var(--head); color: var(--soft); }
+.name { position: absolute; left: 84px; top: 6px; font: 400 32px/38px var(--head); white-space: nowrap; }
+.line { position: absolute; left: 84px; top: 46px; width: 368px; font: 700 22px/24px var(--body); }
+.sqs { position: absolute; left: 84px; top: 98px; display: flex; gap: 6px; }
+.sq { width: 44px; height: 44px; background: #fff; border-radius: 8px; display: grid; place-items: center; }
+.foot { position: absolute; left: 0; right: 0; bottom: 8px; text-align: center; font: 700 21px/28px var(--body); color: var(--soft); }
+.win { width: 760px; background: #FFF6EC; border: 4px solid var(--ink); border-radius: 26px; overflow: hidden; }
+.band { background: #F4C6D8; height: 64px; display: flex; align-items: center; padding: 0 24px; font: 400 32px var(--head); color: #fff; -webkit-text-stroke: 5px var(--ink); paint-order: stroke fill; }
+.list { padding: 8px 20px 16px; }
+.card { background: var(--paper); border-radius: 14px; padding: 10px 12px 10px 86px; position: relative; margin-bottom: 10px; min-height: 64px; }
+.card .pic { width: 64px; height: 64px; left: 10px; top: 10px; }
+.card h2 { font: 400 26px/32px var(--head); margin: 0; display: flex; justify-content: space-between; }
+.card h2 span { font: 700 19px/32px var(--body); color: var(--soft); }
+.card p { font: 700 19px/23px var(--body); margin: 4px 0 0; }
+.card .sqs { position: static; margin-top: 8px; }
+.card .sq { width: 56px; height: 56px; border-radius: 10px; }
+h3 { font: 400 26px/38px var(--head); text-align: center; margin: 4px 0; }
+.small { position: relative; padding: 2px 12px 6px 60px; min-height: 46px; }
+.small .pic { width: 38px; height: 38px; top: 4px; background: var(--paper); border-radius: 7px; }
+.small b { font: 400 21px/27px var(--head); display: flex; justify-content: space-between; }
+.small b span { font: 700 19px/27px var(--body); color: var(--soft); }
+.small p { font: 700 19px/23px var(--body); margin: 0; }
+</style>
+</head>
+<body>
+<div>
+  <p class="cap">On the board (no press needed)</p>
+  <div class="face">
+    <h1>What's new</h1>
+    <div class="row event">
+      <div class="pic"><img src="../icons/hud/CleanACat_Icon_Hud_Calendar.png" alt=""></div>
+      <div class="date">Dec 8</div>
+      <div class="name">Advent calendar</div>
+      <div class="line">Open one door each day until December 24.</div>
+      <div class="sqs">
+        <div class="sq"><img src="../icons/hud/CleanACat_Icon_Hud_Gift.png" alt=""></div>
+        <div class="sq"><img src="../icons/hud/CleanACat_Icon_Hud_Coins.png" alt=""></div>
+        <div class="sq"><img src="../icons/hud/CleanACat_Icon_Hud_Crate.png" alt=""></div>
+        <div class="sq"><img src="../icons/hud/CleanACat_Icon_Hud_Star.png" alt=""></div>
+      </div>
+    </div>
+    <div class="row">
+      <div class="pic"><img src="../icons/hud/CleanACat_Icon_Hud_Paw.png" alt=""><span class="new">New</span></div>
+      <div class="date">Dec 15</div>
+      <div class="name">Next cat walks for you</div>
+      <div class="line">Tap Next cat and the game walks you there.</div>
+    </div>
+    <div class="row">
+      <div class="pic"><img src="../icons/shop/CleanACat_UI_Shop_Build_Dryer.png" alt=""></div>
+      <div class="date">Dec 15</div>
+      <div class="name">Blow Dryer is back</div>
+      <div class="line">Blow your cat dry after the brush.</div>
+    </div>
+    <div class="foot">Plus 8 small fixes this week. Look to read them.</div>
+  </div>
+</div>
+<div>
+  <p class="cap">After pressing Look</p>
+  <div class="win">
+    <div class="band">What's new</div>
+    <div class="list">
+      <div class="card">
+        <div class="pic"><img src="../icons/hud/CleanACat_Icon_Hud_Calendar.png" alt=""></div>
+        <h2>Advent calendar <span>Dec 8</span></h2>
+        <p>Each door pays coins, spa supplies or a crate. A missed day stays shut. Door 24 holds the big star.</p>
+        <div class="sqs">
+          <div class="sq"><img src="../icons/hud/CleanACat_Icon_Hud_Gift.png" alt=""></div>
+          <div class="sq"><img src="../icons/hud/CleanACat_Icon_Hud_Coins.png" alt=""></div>
+          <div class="sq"><img src="../icons/hud/CleanACat_Icon_Hud_Crate.png" alt=""></div>
+          <div class="sq"><img src="../icons/hud/CleanACat_Icon_Hud_Star.png" alt=""></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="pic"><img src="../icons/hud/CleanACat_Icon_Hud_Paw.png" alt=""><span class="new">New</span></div>
+        <h2>Next cat walks for you <span>Dec 15</span></h2>
+        <p>Next cat walks you to the waiting cat and then back to the tub.</p>
+      </div>
+      <div class="card">
+        <div class="pic"><img src="../icons/shop/CleanACat_UI_Shop_Build_Dryer.png" alt=""></div>
+        <h2>Blow Dryer is back <span>Dec 15</span></h2>
+        <p>The Blow Dryer is a wash step again. It blows the cat dry for a second after the brush.</p>
+      </div>
+      <h3>Small fixes</h3>
+      <div class="small">
+        <div class="pic"><img src="../icons/hud/CleanACat_Icon_Hud_Brush.png" alt=""></div>
+        <b>Quicker brush time <span>Dec 15</span></b>
+        <p>The brush bar now fills in 5 or 6 swipes.</p>
+      </div>
+      <div class="small">
+        <div class="pic"><img src="../icons/hud/CleanACat_Icon_Hud_Mud.png" alt=""></div>
+        <b>Fairer mud scrub <span>Dec 15</span></b>
+        <p>Every rub on the mud now counts.</p>
+      </div>
+    </div>
+  </div>
+</div>
+</body>
+</html>

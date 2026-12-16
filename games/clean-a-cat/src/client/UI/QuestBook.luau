@@ -864,8 +864,13 @@ local function redraw()
 	for _, col in { p.today, p.week } do
 		clear(col)
 		col.Size = UDim2.fromOffset(colW, 0)
-		local layout = list(col, false, s.rowGap)
+		-- (leakQuests, issue 3433) clear leaves the layout, so a new one per redraw piled up in the column
+		local kept = if LiveFlags.isOn("leakQuests") then col:FindFirstChild("List") else nil
+		local layout: UIListLayout = if kept and kept:IsA("UIListLayout")
+			then kept :: UIListLayout
+			else list(col, false, s.rowGap)
 		layout.Name = "List"
+		layout.Padding = UDim.new(0, s.rowGap)
 	end
 	head(p.today, QuestViewRules.TODAY, QuestViewRules.TODAY_NOTE, s)
 	for index, entry in daily do

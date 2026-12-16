@@ -1,0 +1,1 @@
+- `cameraThruDay` (issue 3345): the open top bar event card lets a right drag turn the camera: `games/clean-a-cat/src/client/UI/DayBanner.luau` (no catcher, input close), `shared/DayViewRules.luau` (CAMERA_FLAG).

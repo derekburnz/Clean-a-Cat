@@ -1,0 +1,1 @@
+- `toolRows` (issue 3362): needs toolLevels and toolsBoard on. Prices of tool levels rise (Derek 2026-12-16), so go live only on Derek's word after he tests Build > Upgrades on dev.

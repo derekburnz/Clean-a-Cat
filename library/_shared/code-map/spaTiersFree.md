@@ -1,0 +1,1 @@
+- `spaTiersFree` (issue 3420): spa tier ups cost 0. `shared/SpaTierRules.luau` (FREE_FLAG), `shared/BuildRules.luau` (`item`), `server/Services/BuildService.luau` (start check).

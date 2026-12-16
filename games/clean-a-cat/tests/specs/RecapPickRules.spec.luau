@@ -134,7 +134,9 @@ return function()
 			local column = RecapPickRules.pill(2, true, true)
 			expect(column.X + tight.gemOut.X <= 82).to.equal(true)
 			expect(column.Y + tight.sayRoom <= 211).to.equal(true)
-			expect(RecapPickRules.faceAt(2, true, true).Y).to.equal(tight.pad.Y + tight.face + tight.gap)
+			expect(RecapPickRules.faceAt(2, true, true).Y).to.equal(
+				tight.pad.Y + tight.face + tight.gap
+			)
 			local faces: { RecapPickRules.Face } = {
 				{ place = 2, cat = "Toffee", rarity = "Common", dirt = 2, isNew = false },
 			}

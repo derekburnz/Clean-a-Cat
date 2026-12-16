@@ -23,6 +23,7 @@ local BowRules = require(Shared:WaitForChild("BowRules"))
 local CatRules = require(Shared:WaitForChild("CatRules"))
 local CrateRules = require(Shared:WaitForChild("CrateRules"))
 local ExpansionRules = require(Shared:WaitForChild("ExpansionRules"))
+local ExpeditionRules = require(Shared:WaitForChild("ExpeditionRules"))
 local Guard = require(Shared:WaitForChild("Guard"))
 local HotelPathRules = require(Shared:WaitForChild("HotelPathRules"))
 local HotelPlayRules = require(Shared:WaitForChild("HotelPlayRules"))
@@ -429,7 +430,11 @@ local function settle(player: Player): boolean
 	local stays = staysOf(save)
 	-- (hotelPets) a guest is kept ready even while the player sends pets: it shows and can be booked only while
 	-- they have no spare pet (petsOnly), and is there the moment the last spare pet goes to bed
-	if guests[player] == nil and HotelRules.freeRoom(stays, HotelRules.rooms(save.stations)) then
+	if
+		guests[player] == nil
+		and not ExpeditionRules.on(LiveFlags.isOn)
+		and HotelRules.freeRoom(stays, HotelRules.rooms(save.stations))
+	then
 		guests[player] = HotelRules.rollGuest(function()
 			return random:NextNumber()
 		end, player:GetAttribute(CatRules.TIER_ATTRIBUTE) :: number?)
@@ -486,7 +491,8 @@ local function bookPet(player: Player, save: any, room: number, minutes: number,
 end
 
 local function onBook(player: Player, rawRoom: unknown, rawLength: unknown, rawPet: unknown)
-	if not on() then
+	-- (hotelExpeditions) new bookings are the Expedition Desk's now; a stay already running is still collected
+	if not on() or ExpeditionRules.on(LiveFlags.isOn) then
 		return
 	end
 	local big = bigOn()

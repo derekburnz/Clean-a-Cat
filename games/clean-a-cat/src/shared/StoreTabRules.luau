@@ -85,6 +85,7 @@ export type Input = {
 	everyPass: AllPassesRules.Card?, -- (allPasses) Every Pass's card; nil hides it
 	fillOwned: boolean?, -- (featuredFull) owned passes fill Featured once nothing else is left to offer
 	packs: { { key: string, price: number?, owned: boolean } }?, -- (looksPacks) each pack's price and whether owned
+	tidyGrid: boolean?, -- (passGrid) an owned Every Pass joins the owned cards instead of sitting alone on a wide row
 }
 
 -- (allPasses, issue 2475) Every Pass: one wide card at the top of the Passes tab, and on Featured right after the
@@ -105,7 +106,7 @@ function StoreTabRules.everyPassEntry(input: Input): Entry?
 		price = card.price,
 		was = nil,
 		owned = card.owned,
-		wide = true,
+		wide = not (card.owned and input.tidyGrid == true),
 		each = card.each,
 		save = card.save,
 	}
@@ -434,6 +435,46 @@ function StoreTabRules.rows(entries: { Entry }, perRow: number): { { Entry } }
 	if #row > 0 then
 		table.insert(out, row)
 	end
+	return out
+end
+
+-- Switch passGrid (issue 3387, Derek 2026-12-16: "passes organization is a little odd"): the cards that are not wide
+-- are split into rows of equal size, so no row is short and no card sits alone: 5 cards on three a row are 3 and 2,
+-- not 3 and a half empty row. `fills` tells the window to widen each row's cards to the whole row. A wide card still
+-- takes its own row.
+StoreTabRules.GRID_FLAG = "passGrid"
+
+function StoreTabRules.tidyRows(entries: { Entry }, perRow: number): { { Entry } }
+	local out: { { Entry } } = {}
+	local run: { Entry } = {}
+	local function flush()
+		if #run == 0 then
+			return
+		end
+		local count = #run
+		local rowCount = math.ceil(count / perRow)
+		local index = 1
+		for rowNo = 1, rowCount do
+			-- spread the remainder over the first rows: 5 on 3 a row is 3 then 2, 7 is 3, 2, 2
+			local size = count // rowCount + (if rowNo <= count % rowCount then 1 else 0)
+			local row: { Entry } = {}
+			for _ = 1, size do
+				table.insert(row, run[index])
+				index += 1
+			end
+			table.insert(out, row)
+		end
+		run = {}
+	end
+	for _, entry in entries do
+		if entry.wide then
+			flush()
+			table.insert(out, { entry })
+		else
+			table.insert(run, entry)
+		end
+	end
+	flush()
 	return out
 end
 

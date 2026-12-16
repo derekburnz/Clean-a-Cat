@@ -40,6 +40,23 @@ ToolRules.LEVEL_SPEED = 0.15 -- step time taken off by each level
 ToolRules.LEVEL_ATTRIBUTE_PREFIX = "ToolLevel_"
 ToolRules.KINDS = table.freeze({ "Sponge", "Brush", "Shower", "Clipper" }) :: { string }
 ToolRules.MAX_LEVEL = 3
+-- (switch toolRows, issue 3362; Derek 2026-12-16: "make the tool upgrades more expensive and have them be like a set
+-- tool that doesn't move") With it on, each hand tool is one fixed row that keeps its place, its picture and price
+-- step to the next level, and the top level reads Maxed (BuildViewRules.upgrades); the levels cost more (ROW_PRICES,
+-- one table for the server's check and every screen). Needs toolLevels. Level 2 of the Sponge stays 30: it is the
+-- first buy of the first session. Each step is about 2 to 3 times the one before, so a tool is a goal for the hour,
+-- not the minute.
+ToolRules.ROWS_FLAG = "toolRows"
+ToolRules.ROW_PRICES = table.freeze({
+	BubbleSoap = 30,
+	ProBrush = 300,
+	SpongeL3 = 600,
+	BrushL3 = 1500,
+	ShowerL2 = 600,
+	ShowerL3 = 3000,
+	ClipperL2 = 900,
+	ClipperL3 = 4000,
+}) :: { [string]: number }
 -- one level's speed: the step takes (1 - LEVEL_SPEED) of the time, so it goes this many times as quick
 local LEVEL_TIMES = 1 / (1 - ToolRules.LEVEL_SPEED)
 
@@ -140,8 +157,27 @@ export type Wallet = {
 	tools: { [string]: boolean },
 }
 
--- Can `wallet` buy tool `id`? Returns false plus a short reason the player can read.
-function ToolRules.canBuy(wallet: Wallet, id: string): (boolean, string?)
+-- The coins tool `id` costs under the switches `isOn` (nil: the base price): ROW_PRICES with toolRows and toolLevels on.
+function ToolRules.priceOf(id: string, isOn: ((flag: string) -> boolean)?): number
+	local tool = ToolRules.TOOLS[id]
+	if tool == nil then
+		return 0
+	end
+	if isOn and isOn(ToolRules.ROWS_FLAG) and isOn(ToolRules.LEVELS_FLAG) then
+		local raised: number? = ToolRules.ROW_PRICES[id]
+		if raised then
+			return raised
+		end
+	end
+	return tool.price
+end
+
+-- Can `wallet` buy tool `id`? Returns false plus a short reason the player can read. `isOn` picks the price.
+function ToolRules.canBuy(
+	wallet: Wallet,
+	id: string,
+	isOn: ((flag: string) -> boolean)?
+): (boolean, string?)
 	local tool = ToolRules.TOOLS[id]
 	if tool == nil then
 		return false, "Unknown tool"
@@ -153,18 +189,19 @@ function ToolRules.canBuy(wallet: Wallet, id: string): (boolean, string?)
 	if needs ~= nil and not wallet.tools[needs] then
 		return false, `Needs {ToolRules.TOOLS[needs].name} first` -- (toolLevels) level 3 after level 2
 	end
-	if not (wallet.coins >= tool.price) then
-		return false, `Needs {tool.price} coins`
+	local price = ToolRules.priceOf(id, isOn)
+	if not (wallet.coins >= price) then
+		return false, `Needs {price} coins`
 	end
 	return true, nil
 end
 
 -- Takes the price and adds the tool when canBuy allows it. Returns the coins spent (0 when refused).
-function ToolRules.buy(wallet: Wallet, id: string): number
-	if not ToolRules.canBuy(wallet, id) then
+function ToolRules.buy(wallet: Wallet, id: string, isOn: ((flag: string) -> boolean)?): number
+	if not ToolRules.canBuy(wallet, id, isOn) then
 		return 0
 	end
-	local price = ToolRules.TOOLS[id].price
+	local price = ToolRules.priceOf(id, isOn)
 	wallet.coins -= price
 	wallet.tools[id] = true
 	return price
