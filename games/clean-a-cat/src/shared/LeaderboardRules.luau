@@ -170,7 +170,12 @@ end
 
 -- (issue 3319) Whether one board of a player may be written now: a board with writeSeconds waits that long since
 -- its own last write (`last`), unless forced (on leave, at the week's turn, on server close).
-function LeaderboardRules.boardDue(entry: Board, last: number, now: number, force: boolean?): boolean
+function LeaderboardRules.boardDue(
+	entry: Board,
+	last: number,
+	now: number,
+	force: boolean?
+): boolean
 	local wait = entry.writeSeconds
 	return force == true or wait == nil or now - last >= wait
 end
@@ -473,6 +478,7 @@ export type Screen = {
 	line: string,
 	picture: string,
 	unit: string,
+	time: boolean, -- (issue 3319) the scores are times ("99h 59m"): wider than a count, the row gives them more room
 	tabs: { Tab },
 	rows: { ScreenRow },
 	foot: string, -- "You: 48th"
@@ -532,6 +538,7 @@ function LeaderboardRules.screen(
 		line = if shown == "week" then words.week else words.all,
 		picture = board.picture,
 		unit = words.unit,
+		time = board.time == true,
 		tabs = tabs,
 		rows = rows,
 		foot = LeaderboardRules.footText(mine),

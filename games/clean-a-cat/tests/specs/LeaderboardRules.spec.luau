@@ -235,29 +235,32 @@ return function()
 			expect(places.Washers.all.score).to.equal(4)
 		end)
 		-- issue 3319, switch playBoard
-		it("keeps the Playtime board only while its switch is on and puts it on the Washers screen", function()
-			local keys = {}
-			for _, board in LeaderboardRules.tracked(false) do
-				table.insert(keys, board.key)
+		it(
+			"keeps the Playtime board only while its switch is on and puts it on the Washers screen",
+			function()
+				local keys = {}
+				for _, board in LeaderboardRules.tracked(false) do
+					table.insert(keys, board.key)
+				end
+				expect(table.concat(keys, ",")).to.equal("Washers,Collectors,BestSpa")
+				expect(#LeaderboardRules.tracked(true)).to.equal(4)
+				local washers = LeaderboardRules.BOARDS[1]
+				local play = LeaderboardRules.BOARDS[4]
+				expect(play.key).to.equal("Playtime")
+				expect(LeaderboardRules.shownOn(washers, false)).to.equal(washers)
+				expect(LeaderboardRules.shownOn(washers, true)).to.equal(play)
+				expect(LeaderboardRules.shownOn(play, true)).to.equal(nil)
+				expect(LeaderboardRules.shownOn(LeaderboardRules.BOARDS[2], true)).to.equal(
+					LeaderboardRules.BOARDS[2]
+				)
+				-- a crown only for a board on a screen
+				expect(LeaderboardRules.onScreen(washers, false)).to.equal(true)
+				expect(LeaderboardRules.onScreen(washers, true)).to.equal(false)
+				expect(LeaderboardRules.onScreen(play, false)).to.equal(false)
+				expect(LeaderboardRules.onScreen(play, true)).to.equal(true)
+				expect(LeaderboardRules.onScreen(LeaderboardRules.BOARDS[3], true)).to.equal(true)
 			end
-			expect(table.concat(keys, ",")).to.equal("Washers,Collectors,BestSpa")
-			expect(#LeaderboardRules.tracked(true)).to.equal(4)
-			local washers = LeaderboardRules.BOARDS[1]
-			local play = LeaderboardRules.BOARDS[4]
-			expect(play.key).to.equal("Playtime")
-			expect(LeaderboardRules.shownOn(washers, false)).to.equal(washers)
-			expect(LeaderboardRules.shownOn(washers, true)).to.equal(play)
-			expect(LeaderboardRules.shownOn(play, true)).to.equal(nil)
-			expect(LeaderboardRules.shownOn(LeaderboardRules.BOARDS[2], true)).to.equal(
-				LeaderboardRules.BOARDS[2]
-			)
-			-- a crown only for a board on a screen
-			expect(LeaderboardRules.onScreen(washers, false)).to.equal(true)
-			expect(LeaderboardRules.onScreen(washers, true)).to.equal(false)
-			expect(LeaderboardRules.onScreen(play, false)).to.equal(false)
-			expect(LeaderboardRules.onScreen(play, true)).to.equal(true)
-			expect(LeaderboardRules.onScreen(LeaderboardRules.BOARDS[3], true)).to.equal(true)
-		end)
+		)
 
 		it("counts whole minutes and writes the Playtime board slowly", function()
 			expect(LeaderboardRules.minutes(59)).to.equal(0)
@@ -290,7 +293,8 @@ return function()
 			})
 			local places =
 				LeaderboardRules.decodePlaces({ Playtime = { all = { place = 1, score = 750 } } })
-			local screen = LeaderboardRules.screen(LeaderboardRules.BOARDS[4], "all", tops, places, 7)
+			local screen =
+				LeaderboardRules.screen(LeaderboardRules.BOARDS[4], "all", tops, places, 7)
 			expect(screen.title).to.equal("Top Players")
 			expect(screen.line).to.equal("Most time played")
 			expect(screen.unit).to.equal("Clock")

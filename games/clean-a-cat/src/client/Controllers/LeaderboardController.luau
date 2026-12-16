@@ -207,9 +207,8 @@ function LeaderboardController.Start()
 	ReplicatedStorage:GetAttributeChangedSignal(SpaLayout.RING_ATTRIBUTE):Connect(draw)
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. LOOK_FLAG)
 		:Connect(draw)
-	ReplicatedStorage:GetAttributeChangedSignal(
-		LiveFlags.ATTRIBUTE_PREFIX .. LeaderboardRules.PLAY_FLAG
-	)
+	ReplicatedStorage
+		:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. LeaderboardRules.PLAY_FLAG)
 		:Connect(draw)
 	-- (issue 3306) the tidy rows, UI/BoardScreen's own switch
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. BoardScreen.TIDY_FLAG)
