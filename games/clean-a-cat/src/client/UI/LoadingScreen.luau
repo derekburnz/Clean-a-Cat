@@ -321,7 +321,7 @@ end
 -- Xbox pad, the circle on a PlayStation pad), over a dark disc with its letter that shows until the picture has
 -- loaded and wherever Roblox has none. Draws as UI/PadKey does (issue 3262); it takes no press.
 local function padKey(parent: Instance): Frame
-	local key = Enum.KeyCode[LoadingScreenRules.PAD_HINT]
+	local key = Enum.KeyCode.ButtonB -- LoadingScreenRules.PAD_HINT, the button padSkips answers to
 	local holder = Instance.new("Frame")
 	holder.Name = "PadKey"
 	holder.BackgroundTransparency = 1
