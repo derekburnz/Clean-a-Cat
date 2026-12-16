@@ -56,6 +56,7 @@ How a skill reaches a thread:
 | `roblox-analytics-instrumentation` | Planning events and funnels | growth | name-only |
 | `roblox-analytics-liveops` | AnalyticsService API, live configs, events | growth, gameplay | listed |
 | `roblox-community-ops` | Player feedback, reports, update notes | growth | name-only |
+| `unslop` | A last pass on words people read: store copy, update notes, social posts, posts for Derek. Cuts AI sounding text | growth, coordinator | name-only |
 
 ## Account plugins (installed on Derek's account, not in this repo)
 
