@@ -67,13 +67,25 @@ return {
 				end
 				h.UIShim.advance(1.2)
 				if #rows(list) ~= whole - 1 then
-					error(string.format("listTrim: %d rows after one finished step of %d", #rows(list), whole))
+					error(
+						string.format(
+							"listTrim: %d rows after one finished step of %d",
+							#rows(list),
+							whole
+						)
+					)
 				end
 				h.UI.setWashStage("bath")
 				h.UIShim.advance(1.5)
 				local left = rows(list)
 				if #left ~= whole - 2 then
-					error(string.format("listTrim: %d rows after two finished steps of %d", #left, whole))
+					error(
+						string.format(
+							"listTrim: %d rows after two finished steps of %d",
+							#left,
+							whole
+						)
+					)
 				end
 				for place, row in left do
 					if row.Tick.Visible then
@@ -108,7 +120,13 @@ return {
 				h.UIShim.advance(0.5)
 				local again = rows(list)
 				if #again ~= whole then
-					error(string.format("listTrim: the next cat's list has %d rows of %d", #again, whole))
+					error(
+						string.format(
+							"listTrim: the next cat's list has %d rows of %d",
+							#again,
+							whole
+						)
+					)
 				end
 				for _, row in again do
 					if row.AbsoluteSize.Y < 20 or row.Tick.Visible then

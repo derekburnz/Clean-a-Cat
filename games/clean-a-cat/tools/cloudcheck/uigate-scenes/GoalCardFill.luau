@@ -88,12 +88,7 @@ local function inside(inner, outer, what, slack)
 	slack = slack or 0.5
 	local a0, a1 = inner.AbsolutePosition, inner.AbsolutePosition + inner.AbsoluteSize
 	local b0, b1 = outer.AbsolutePosition, outer.AbsolutePosition + outer.AbsoluteSize
-	if
-		a0.X < b0.X - slack
-		or a0.Y < b0.Y - slack
-		or a1.X > b1.X + slack
-		or a1.Y > b1.Y + slack
-	then
+	if a0.X < b0.X - slack or a0.Y < b0.Y - slack or a1.X > b1.X + slack or a1.Y > b1.Y + slack then
 		error(
 			string.format(
 				"goalCardFill: %s (%.0f, %.0f to %.0f, %.0f) leaves %s (%.0f, %.0f to %.0f, %.0f)",

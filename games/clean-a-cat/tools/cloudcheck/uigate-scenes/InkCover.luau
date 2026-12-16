@@ -76,7 +76,10 @@ return {
 				end
 				local outline = words:FindFirstChildOfClass("UIStroke")
 				local line = cover:FindFirstChildOfClass("UIStroke")
-				local want = math.max(1, math.min(math.floor(outline.Thickness * 0.75), outline.Thickness - 1))
+				local want = math.max(
+					1,
+					math.min(math.floor(outline.Thickness * 0.75), outline.Thickness - 1)
+				)
 				if not line or line.Thickness ~= want then
 					error(
 						string.format(
