@@ -30,6 +30,12 @@
 -- if the real camera comes back (the server could not pay). AudioController skips the PhotoTaken shutter while a beat
 -- plays (PhotoFx.playing), so the shutter sounds once, at the flash.
 --
+-- Switch washFinal (issue 3214, round 6 of the wash loop polish; Sync's timing run saw no print at all: the small card
+-- lay flat out of the camera's back, which points at the screen's side, while the cat's poof and then the recap card
+-- took the eye). Read at each tap: the blinks and the flash take Shared.WashFinalRules.LEAD (0.22 s in place of
+-- 0.62), the ticks take quickerPrint's 0.84 s again, and with printTick the card stands up out of the camera's top
+-- with its face to the player's view, leaning back a little, so the photo is seen developing as it ticks out.
+--
 --   PhotoFx.at(t, slow?, tick?, quick?) -> Beat  pure: the beat's state at t seconds (slow: slowPrint; tick:
 --                                 printTick; quick: quickPrint)
 --   PhotoFx.done(slow?, tick?, quick?) -> number  pure: seconds the whole beat takes
@@ -96,6 +102,24 @@ local quicker = false -- (quickerPrint) read at each tap
 -- (switch loopQuick, issue 3183) read at each tap too: the same ticks over LoopQuickRules.PRINT_SECONDS (0.6 s), so
 -- the recap card can follow the photo in about 1.2 s with the print still seen
 local loopQuick = false
+-- (switch washFinal, issue 3214) read at each tap too: the short lead-in, quickerPrint's ticks and the upright card
+local final = false
+
+local function finalRules(): any
+	return require(
+		game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("WashFinalRules")
+	) :: any
+end
+
+-- The beat's lead-in: when each blink starts, how long one is lit, when the flash goes and when the print starts.
+local function lead(): ({ number }, number, number, number)
+	if final then
+		local short = finalRules().LEAD
+		return short.blinks, short.blinkOn, short.flashAt, short.printAt
+	end
+	return PhotoFx.BLINKS, PhotoFx.BLINK_ON, PhotoFx.FLASH_AT, PhotoFx.PRINT_AT
+end
+
 function PhotoFx.tickSeconds(quick: boolean?): number
 	if not quick then
 		return PhotoFx.TICK_SECONDS
@@ -104,7 +128,8 @@ function PhotoFx.tickSeconds(quick: boolean?): number
 	local LoopQuickRules = require(
 		game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("LoopQuickRules")
 	) :: any
-	return LoopQuickRules.printSeconds(loopQuick, PhotoFx.TICK_SECONDS * share)
+	local full = PhotoFx.TICK_SECONDS * share
+	return finalRules().printSeconds(final, full, LoopQuickRules.printSeconds(loopQuick, full))
 end
 
 local function printTimes(slow: boolean?, tick: boolean?, quick: boolean?): (number, number)
@@ -119,7 +144,8 @@ end
 
 function PhotoFx.done(slow: boolean?, tick: boolean?, quick: boolean?): number
 	local out, hold = printTimes(slow, tick, quick)
-	return PhotoFx.PRINT_AT + out + hold + (if tick then 0 else PhotoFx.DROP_SECONDS)
+	local _, _, _, printAt = lead()
+	return printAt + out + hold + (if tick then 0 else PhotoFx.DROP_SECONDS)
 end
 
 -- (printTick) The card's way out in TICK_STEPS small steps: each one a short move, then a rest (0 to 1).
@@ -142,21 +168,22 @@ local function crawl(s: number): number
 end
 
 function PhotoFx.at(t: number, slow: boolean?, tick: boolean?, quick: boolean?): Beat
+	local blinks, blinkOn, flashAt, printAt = lead()
 	local led = false
-	for _, start in PhotoFx.BLINKS do
-		if t >= start and t < start + PhotoFx.BLINK_ON then
+	for _, start in blinks do
+		if t >= start and t < start + blinkOn then
 			led = true
 		end
 	end
-	local f = (t - PhotoFx.FLASH_AT) / PhotoFx.FLASH_SECONDS
+	local f = (t - flashAt) / PhotoFx.FLASH_SECONDS
 	local flash = if f < 0 or f >= 1 then 0 else (1 - f) * (1 - f) -- sharp on, soft off
 	local out, hold = printTimes(slow, tick, quick)
-	local s = math.clamp((t - PhotoFx.PRINT_AT) / out, 0, 1)
+	local s = math.clamp((t - printAt) / out, 0, 1)
 	if tick then
 		return { led = led, flash = flash, slide = PhotoFx.tickSlide(s), drop = 0, develop = s }
 	end
 	local slide = if slow then crawl(s) else 1 - (1 - s) * (1 - s) * (1 - s) -- ease out: it whirs out and slows
-	local d = math.clamp((t - PhotoFx.PRINT_AT - out - hold) / PhotoFx.DROP_SECONDS, 0, 1)
+	local d = math.clamp((t - printAt - out - hold) / PhotoFx.DROP_SECONDS, 0, 1)
 	return { led = led, flash = flash, slide = slide, drop = d * d, develop = if slow then s else 1 }
 end
 
@@ -180,7 +207,8 @@ function PhotoFx.left(): number
 		return 0
 	end
 	local out = printTimes(latestSlow, latestTick, latestQuick)
-	return math.max(0, PhotoFx.PRINT_AT + out - (os.clock() - latestBegan))
+	local _, _, _, printAt = lead()
+	return math.max(0, printAt + out - (os.clock() - latestBegan))
 end
 
 local function quiet(part: BasePart)
@@ -202,6 +230,8 @@ local function play(source: Model, still: boolean, sameBack: () -> boolean)
 	local quick = LiveFlags.isOn(PhotoFx.QUICK_FLAG) == true
 	quicker = LiveFlags.isOn(PhotoFx.QUICKER_FLAG) == true
 	loopQuick = LiveFlags.isOn("loopQuick") == true
+	final = LiveFlags.isOn(finalRules().FLAG) == true
+	local blinks, _, flashAt, printAt = lead()
 	local done = PhotoFx.done(slow, tick, quick)
 	local tickOut = PhotoFx.tickSeconds(quick)
 	local cardSize = if tick then PhotoFx.TICK_CARD else PhotoFx.CARD
@@ -255,6 +285,13 @@ local function play(source: Model, still: boolean, sameBack: () -> boolean)
 	light.Parent = lens
 	lens.Parent = folder
 
+	-- (washFinal) the upright print: only with printTick and a camera body to stand in
+	local standBody = if final and tick then copy.PrimaryPart else nil
+	local standWide, standTall = 0, 0
+	if standBody then
+		standWide, standTall = finalRules().cardSize(standBody.Size.Z, standBody.Size.Y)
+		cardSize = Vector3.new(standWide, PhotoFx.TICK_CARD.Y, standTall)
+	end
 	local card = Instance.new("Part")
 	card.Name = "PhotoCard"
 	card.Size = cardSize
@@ -282,6 +319,22 @@ local function play(source: Model, still: boolean, sameBack: () -> boolean)
 			local back = body.Position + outward * (body.Size.Z / 2)
 			slot = back - outward * (cardSize.Z / 2) + Vector3.yAxis * PhotoFx.TICK_RAISE
 		end
+	end
+
+	-- (washFinal) the upright print's frame: it rises out of the body's top (`standUp`), its face to the side of the
+	-- camera the player looks from (`standFace`), starting all inside the body
+	local standUp, standFace, standFrom = Vector3.yAxis, look.RightVector, slot
+	if standBody then
+		local Final = finalRules()
+		local bodyAt = standBody.CFrame
+		standUp = bodyAt.UpVector
+		standFace = bodyAt.RightVector
+		local view = Workspace.CurrentCamera
+		if view and (view.CFrame.Position - bodyAt.Position):Dot(standFace) < 0 then
+			standFace = -standFace
+		end
+		standFrom = bodyAt.Position + standUp * (standBody.Size.Y / 2) -- the slot: the middle of the top
+		travel = standTall * Final.OUT
 	end
 
 	local gui: ScreenGui? = nil
@@ -340,11 +393,11 @@ local function play(source: Model, still: boolean, sameBack: () -> boolean)
 		end
 		local frame = PhotoFx.at(t, slow, tick, quick)
 		led.Transparency = if frame.led then 0 else 1
-		while ticked < #PhotoFx.BLINKS and t >= PhotoFx.BLINKS[ticked + 1] do
+		while ticked < #blinks and t >= blinks[ticked + 1] do
 			ticked += 1
 			Audio.play("uiClick", { pitch = 1.25 + 0.1 * ticked, at = led })
 		end
-		if not flashed and t >= PhotoFx.FLASH_AT then
+		if not flashed and t >= flashAt then
 			flashed = true
 			Audio.play("camera")
 		end
@@ -352,16 +405,16 @@ local function play(source: Model, still: boolean, sameBack: () -> boolean)
 		if white then
 			white.BackgroundTransparency = 1 - PhotoFx.SCREEN_PEAK * frame.flash
 		end
-		if not printed and t >= PhotoFx.PRINT_AT then
+		if not printed and t >= printAt then
 			printed = true
 			if not tick then
 				Audio.play("boxRustle", { pitch = if slow then 1.1 else 1.5, at = card })
 			end
 		end
-		if tick and t >= PhotoFx.PRINT_AT then
+		if tick and t >= printAt then
 			-- a soft click as each step starts
 			local stepAt = math.min(
-				math.floor((t - PhotoFx.PRINT_AT) / tickOut * PhotoFx.TICK_STEPS) + 1,
+				math.floor((t - printAt) / tickOut * PhotoFx.TICK_STEPS) + 1,
 				PhotoFx.TICK_STEPS
 			)
 			if still then
@@ -376,7 +429,19 @@ local function play(source: Model, still: boolean, sameBack: () -> boolean)
 			halfway = true
 			Audio.play("boxRustle", { pitch = 1.15, at = card }) -- the motor's second whirr
 		end
-		if t >= PhotoFx.PRINT_AT then
+		if t >= printAt and standBody then
+			-- (washFinal) the card stands up out of the top, its face (the part's top) to the player, and leans
+			-- back by the share of it that is out, so it starts straight inside the body
+			local share = if still then 1 else frame.slide
+			local lean = math.rad(finalRules().LEAN) * share
+			local upNow = (standUp * math.cos(lean) - standFace * math.sin(lean)).Unit
+			local faceNow = (standFace * math.cos(lean) + standUp * math.sin(lean)).Unit
+			-- it turns about the slot (the body's top); the part's -Z runs down the card and its +Y is the face
+			local middle = standFrom + upNow * (travel * share - standTall / 2)
+			card.CFrame = CFrame.lookAt(middle, middle - upNow, faceNow)
+			card.Transparency = 0
+			card.Color = PhotoFx.DARK:Lerp(PhotoFx.WHITE, frame.develop)
+		elseif t >= printAt then
 			local out = travel * (if tick and still then 1 else frame.slide)
 			local at = slot + outward * out - Vector3.yAxis * (1.6 * frame.drop)
 			card.CFrame = CFrame.lookAt(at, at + outward)

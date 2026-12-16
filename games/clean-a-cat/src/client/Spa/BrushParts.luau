@@ -29,6 +29,7 @@ local BarsNeverStickRules = require(Shared:WaitForChild("BarsNeverStickRules"))
 local BrushPartsRules = require(Shared:WaitForChild("BrushPartsRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local StepsFinishRules = require(Shared:WaitForChild("StepsFinishRules"))
+local WashFinalRules = require(Shared:WaitForChild("WashFinalRules"))
 local WashTrimRules = require(Shared:WaitForChild("WashTrimRules"))
 
 local BrushShine = require(script.Parent.Parent:WaitForChild("Effects"):WaitForChild("BrushShine"))
@@ -292,6 +293,8 @@ function BrushParts.stroke(cat: Model)
 	local done = if LiveFlags.isOn(BarsNeverStickRules.FLAG)
 		then BarsNeverStickRules.stroke(now.state, name)
 		else BrushPartsRules.stroke(now.state, name)
+	-- (switch washFinal, issue 3214) little is carried over a counted stroke, so one swipe is one stroke
+	now.state.pool = WashFinalRules.keep(LiveFlags.isOn(WashFinalRules.FLAG), now.state.pool)
 	if done and list ~= nil then
 		BrushShine.partDone(cat, list)
 	end

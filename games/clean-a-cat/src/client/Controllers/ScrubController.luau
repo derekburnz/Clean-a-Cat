@@ -477,6 +477,26 @@ function ScrubController.strokePace(): (number, number)
 		Trim.strokeGap(on, WashPace.pace(LiveFlags.isOn).strokeGap)
 end
 
+-- (switch washFinal, issue 3214) Shared.WashFinalRules and whether the switch is on, and what it keeps: `press`
+-- numbers the presses that took the wash's pointer, `workPress` is the last one that did another step's work (it
+-- never brushes), `swipe` the strokes the brush swipe under way has counted, `lift` is set while a swipe's end is
+-- counted; `anchor` is where the cat stood when the claw close-up was taken, `last` where at the last look, and
+-- `shotAt` the os.clock() of that shot.
+function ScrubController.finalOn()
+	local Final = require(Shared:WaitForChild("WashFinalRules"))
+	return Final, LiveFlags.isOn(Final.FLAG)
+end
+ScrubController.final = {
+	press = 0,
+	workPress = -1,
+	swipe = 0,
+	lift = false,
+	cat = nil :: Model?, -- the cat that shot is of
+	anchor = nil :: CFrame?,
+	last = nil :: CFrame?,
+	shotAt = -math.huge,
+}
+
 -- (washTrim) The claw step's held finger: a slide snips each long claw it passes (ScrubController.slide).
 ScrubController.slideState = { input = nil :: InputObject?, at = Vector2.zero }
 
@@ -1396,6 +1416,7 @@ local function endStroke()
 	if v then
 		v.strokeTravel = 0
 	end
+	ScrubController.final.swipe = 0 -- (washFinal) the next swipe counts its own stroke
 	stroking = false
 	lastHit = nil
 	rinseHold = nil
@@ -1846,26 +1867,69 @@ function ScrubController.clawFrame(v: Visit, cat: Cat, paw: Paw?, follow: boolea
 		require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("StepsFinishRules"))
 	if paw == nil then
 		v.clawShot = nil
+		ScrubController.final.anchor = nil
 		closeUp(nil)
 		return
 	end
 	local camera = Workspace.CurrentCamera
 	if not LiveFlags.isOn(StepsFinishRules.FLAG) or camera == nil then
 		v.clawShot = nil
+		ScrubController.final.anchor = nil
 		closeUp(pawCentre(paw))
 		return
 	end
-	local tips: { Vector3 } = {}
-	for _, each in cat.paws do
-		if not each.clipped then
-			for index, claw in each.claws do
-				if not each.snipped[index] then
-					table.insert(tips, clawTip(claw))
-				end
+	-- (switch washFinal, issue 3214; Sync's round 6 run: about 1 claw in 8 moved off its tap spot) the shot is taken
+	-- once, on every claw, from the cat at rest. It stays when a paw is done, and is taken again only when the cat
+	-- itself stands somewhere new and has stopped moving (WashFinalRules.retake), never because claws were snipped.
+	local Final, finalOn = ScrubController.finalOn()
+	local final = ScrubController.final
+	local pivot = cat.model:GetPivot()
+	if finalOn and v.clawShot ~= nil and final.cat == cat.model and WashView.closedUp() then
+		local anchor, last = final.anchor, final.last
+		final.last = pivot
+		if
+			not follow
+			or anchor == nil
+			or last == nil
+			or not Final.retake(
+				anchor.Position,
+				anchor.LookVector,
+				last.Position,
+				last.LookVector,
+				pivot.Position,
+				pivot.LookVector
+			)
+		then
+			if Final.keepShot(finalOn, anchor ~= nil) then
+				return
 			end
 		end
 	end
+	local tips: { Vector3 } = {}
 	local body = cat.model:GetBoundingBox().Position
+	local function measure()
+		for _, each in cat.paws do
+			if finalOn or not each.clipped then
+				for index, claw in each.claws do
+					if finalOn or not each.snipped[index] then
+						table.insert(tips, clawTip(claw))
+					end
+				end
+			end
+		end
+		body = cat.model:GetBoundingBox().Position
+	end
+	if finalOn then
+		-- as he stands at rest, not half way through shaking off the rinse (a posed cat is not a cat at rest)
+		local CatMotion =
+			require(script.Parent.Parent:WaitForChild("Effects"):WaitForChild("CatMotion")) :: any
+		if not pcall(CatMotion.atRest, cat.model, measure) then
+			table.clear(tips)
+			measure()
+		end
+	else
+		measure()
+	end
 	local wide = WashView.shot()
 	local eye, look = StepsFinishRules.clawShot(
 		tips,
@@ -1873,8 +1937,14 @@ function ScrubController.clawFrame(v: Visit, cat: Cat, paw: Paw?, follow: boolea
 		if wide then wide.Position else camera.CFrame.Position,
 		camera.ViewportSize
 	)
-	if follow and not StepsFinishRules.reframe(v.clawShot, eye) then
+	if not finalOn and follow and not StepsFinishRules.reframe(v.clawShot, eye) then
 		return
+	end
+	if finalOn then
+		if v.clawShot == nil then
+			final.shotAt = os.clock() -- the first shot of the step: taps are forgiven while the camera eases in
+		end
+		final.cat, final.anchor, final.last = cat.model, pivot, pivot
 	end
 	v.clawShot = eye
 	closeUp(pawCentre(paw), if eye and look then CFrame.lookAt(eye, look) else nil)
@@ -2810,6 +2880,15 @@ function ScrubController.snipFinish(
 	local best: Paw? = nil
 	local bestIndex = 0
 	local bestDistance = StepsFinishRules.tapRadius(camera.ViewportSize)
+	-- (washFinal, issue 3214) while the camera still eases in on the claws a tap snips the claw nearest it, however
+	-- far: the claws move on the screen then, and no tap should be lost to that
+	local Final, finalOn = ScrubController.finalOn()
+	if
+		v.clawShot ~= nil
+		and Final.forgives(finalOn, os.clock() - ScrubController.final.shotAt)
+	then
+		bestDistance = math.huge
+	end
 	for _, paw in cat.paws do
 		if paw.clipped then
 			continue
@@ -3245,6 +3324,10 @@ local function brushAt(v: Visit, cat: Cat, travel: number, hit: Instance?)
 	local BrushParts = require(script.Parent.Parent:WaitForChild("Spa"):WaitForChild("BrushParts"))
 	-- (washTrim, issue 3192) a stroke takes less brushing and two may count sooner after each other
 	local strokeTravel, strokeGap = ScrubController.strokePace()
+	-- (washFinal, issue 3214) one swipe is one stroke: a second stroke in the same swipe takes far more brushing
+	local Final, finalOn = ScrubController.finalOn()
+	local final = ScrubController.final
+	strokeTravel = Final.strokeTravel(finalOn, final.swipe, strokeTravel)
 	local ready: boolean? = nil
 	if hit ~= nil then
 		ready = BrushParts.brush(
@@ -3271,6 +3354,9 @@ local function brushAt(v: Visit, cat: Cat, travel: number, hit: Instance?)
 	end
 	v.strokeTravel = 0
 	v.lastStrokeAt = now
+	if not final.lift then
+		final.swipe += 1 -- (washFinal) counted by the swipe under way; a swipe's end is not a swipe
+	end
 	local before = SpaRules.tanglesGone(v.strokes, #cat.tangles, v.brushStrokes)
 	v.strokes += 1
 	if hit ~= nil then
@@ -3324,6 +3410,12 @@ function ScrubController.strokeEnded(v: Visit?)
 	if not on then
 		return
 	end
+	-- (washFinal, issue 3214) a swipe that has counted its stroke gets no second one for ending
+	local Final, finalOn = ScrubController.finalOn()
+	local final = ScrubController.final
+	if not Final.lifts(finalOn, final.swipe) then
+		return
+	end
 	local BrushParts = require(script.Parent.Parent:WaitForChild("Spa"):WaitForChild("BrushParts"))
 	if not BrushParts.lift(cat.model) then
 		return
@@ -3331,7 +3423,9 @@ function ScrubController.strokeEnded(v: Visit?)
 	local _, strokeGap = ScrubController.strokePace()
 	local wait = strokeGap - (os.clock() - v.lastStrokeAt)
 	if wait <= 0 then
+		final.lift = true
 		brushAt(v, cat, 0, cat.model)
+		final.lift = false
 		return
 	end
 	task.delay(wait + 0.01, function()
@@ -3341,7 +3435,9 @@ function ScrubController.strokeEnded(v: Visit?)
 			and v.shaking == nil
 			and LaterStepRules.canBrush(v.stage, v.step, #v.later, v.brushLast)
 		then
+			final.lift = true
 			brushAt(v, cat, 0, cat.model)
+			final.lift = false
 		end
 	end)
 end
@@ -3460,6 +3556,11 @@ local function onPointer(input: InputObject)
 		end
 		return
 	end
+	local brushStep = LaterStepRules.canBrush(v.stage, v.step, #v.later, v.brushLast)
+	if not brushStep then
+		-- (washFinal, issue 3214) this press works on another step: it never brushes, however long it is held
+		ScrubController.final.workPress = ScrubController.final.press
+	end
 	if not result then
 		-- The pointer slid off the cat: the stroke ends, and a new one starts if it slides back on. The camera
 		-- stays held until the finger lifts, so it does not jump mid-drag.
@@ -3545,8 +3646,12 @@ local function onPointer(input: InputObject)
 		else
 			swirlAt(v, cat, quick)
 		end
-	elseif LaterStepRules.canBrush(v.stage, v.step, #v.later, v.brushLast) then
-		brushAt(v, cat, travel, result.Instance)
+	elseif brushStep then
+		local Final, finalOn = ScrubController.finalOn()
+		local final = ScrubController.final
+		if Final.brushes(finalOn, final.press, final.workPress) then
+			brushAt(v, cat, travel, result.Instance)
+		end
 	end
 end
 
@@ -4551,6 +4656,7 @@ local function enable()
 			return
 		end
 		ScrubController.note(if onCat then "on" else "beside")
+		ScrubController.final.press += 1 -- (washFinal) a new press: it may brush
 		activeInput = input
 		holdCamera(input.UserInputType == Enum.UserInputType.Touch)
 		holdControls(input.UserInputType == Enum.UserInputType.Touch)
