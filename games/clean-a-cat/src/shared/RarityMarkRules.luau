@@ -164,7 +164,11 @@ end
 -- as one over the distance (as the cat itself shrinks on screen), never under MIN_SCALE; in steps of SCALE_STEP.
 -- NEAR_SCALE for a distance that is not a number.
 function RarityMarkRules.scaleAt(distance: unknown): number
-	if type(distance) ~= "number" or distance ~= distance or distance <= RarityMarkRules.NEAR_STUDS then
+	if
+		type(distance) ~= "number"
+		or distance ~= distance
+		or distance <= RarityMarkRules.NEAR_STUDS
+	then
 		return RarityMarkRules.NEAR_SCALE
 	end
 	local raw = RarityMarkRules.NEAR_SCALE * RarityMarkRules.NEAR_STUDS / distance
