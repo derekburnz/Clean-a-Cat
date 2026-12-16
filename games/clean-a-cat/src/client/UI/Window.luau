@@ -1034,7 +1034,10 @@ local function keepOnScreen(w: Window)
 	end
 	if roomEdgeOn and not tucked then
 		-- (roomEdge) an X standing out above the card never reaches above the room: it tucks into the corner
-		local cardTopNow = layerTop + layerH / 2 + shift * scale - (designH - overhangNow) / 2 * scale
+		local cardTopNow = layerTop
+			+ layerH / 2
+			+ shift * scale
+			- (designH - overhangNow) / 2 * scale
 		if cardTopNow - overhangNow * scale < roomTop - 0.5 then
 			tucked = true
 		end
