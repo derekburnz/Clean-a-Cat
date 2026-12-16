@@ -113,6 +113,8 @@ local function booth(snow)
 		presents = {},
 		snow = if snow then BellViewRules.snow(true, true, 2, 1240, "Crate", "12%") else nil,
 	})
+	-- the shop, not the globe's button: a scene before this one may have left the snow globe open
+	path("EventBoothWindow").setGacha(false)
 	h.UI.open("EventBooth")
 	path("EventBoothWindow").arm(if snow then "SnowCrate" else "KnitScarf")
 	check(if snow then "SureCleanSnowCrate" else "SureCleanBooth", "Buy?", not snow)

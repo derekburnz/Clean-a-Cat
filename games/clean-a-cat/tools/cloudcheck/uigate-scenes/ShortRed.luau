@@ -48,13 +48,17 @@ local function check(scene, names, least)
 	end
 end
 
-local function start(flags)
+-- `bare`: no HUD buttons behind the window, as the Build scenes draw it (at the shipped switches the old Build
+-- window's X sits over the coin pill on the smallest phone, which is not this scene's subject)
+local function start(flags, bare)
 	h.flag("shortRed", true)
 	h.flag("warmTheme", true)
 	for _, name in flags do
 		h.flag(name, true)
 	end
-	h.allButtons(true)
+	if not bare then
+		h.allButtons(true)
+	end
 	h.UI.setWashStage(nil)
 end
 
@@ -67,7 +71,7 @@ return {
 		{
 			"ShortRedBuild",
 			function()
-				start({ "buildWindow", "builds", "toolsBoard", "bowTiers", "tubBuilds", "dirtLevels" })
+				start({ "buildWindow", "builds", "toolsBoard", "bowTiers", "tubBuilds", "dirtLevels" }, true)
 				h.UI.setCoins(0)
 				local BuildViewRules = h.UIShim.require("ReplicatedStorage.Shared.BuildViewRules")
 				h.UI.setBuild(
@@ -196,6 +200,8 @@ return {
 					presents = {},
 					snow = BellViewRules.snow(true, true, 2, 40, "Crate", "12%"),
 				})
+				-- the shop, not the globe's button: a scene before this one may have left the snow globe open
+				path("EventBoothWindow").setGacha(false)
 				h.UI.open("EventBooth")
 				check("ShortRedBooth", { "Price" }, 2)
 			end,
@@ -222,6 +228,7 @@ return {
 		},
 	},
 	close = function()
+		path("EventBoothWindow").setGacha(false)
 		path("BuildWindow").choose("Build")
 		h.UI.setHelperTub(nil)
 	end,
