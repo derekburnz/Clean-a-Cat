@@ -121,7 +121,9 @@ local function refresh()
 			elseif wanted == "groupSkip" then HotelSkipRules.PROMPT
 			else ExpansionRules.promptText(ExpansionRules.priceIn(game.GameId))
 		made.ObjectText = if wanted == "unlock" then "Back door" else hotel.name
-		made.HoldDuration = 0.3
+		-- (issue 3346, Derek 2026-12-16: "the see in build button for hotel takes a long delay after clicked") a prompt
+		-- that only opens a window opens at a tap; the ones that spend coins keep their short hold
+		made.HoldDuration = if wanted == "menu" then 0 else 0.3
 		made.MaxActivationDistance = ExpansionRules.PROMPT_REACH
 		made.RequiresLineOfSight = false
 		made.Parent = part

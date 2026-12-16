@@ -83,6 +83,7 @@ local BAR_EDGE = Color3.fromHex("E3A1BD")
 -- only while the player has the Build window open to start something else. Nothing is pressed for them.
 local NUDGE_FLAG = "buildNudge"
 local NUDGE_GOLD = Color3.fromHex("FFD84D") -- the tutorial ring's gold (Spotlight)
+local ARROW_FLAG = "rowFinish" -- (issue 3355) BuildViewRules.FINISH_FLAG: the arrow and tick pictures
 local NUDGE_BOB = 6 -- design px the paw moves toward the words
 local NUDGE_ROOM = 56 -- design px wider a pinned pill is for the paw
 local rootFrame: GuiObject? = nil
@@ -269,7 +270,13 @@ local function drawPill(
 		paw.Size = UDim2.fromOffset(pawSize, pawSize)
 		paw.Rotation = -90 -- the picture points up; turned, it points left at the words
 		paw.Parent = button
-		Icons.draw("Hand", paw)
+		if LiveFlags.isOn(ARROW_FLAG) then
+			-- (rowFinish, issue 3355; Derek 2026-12-16: "using an actual arrow") the yellow arrow; it points left as drawn
+			paw.Rotation = 0
+			Icons.draw("Pointer", paw)
+		else
+			Icons.draw("Hand", paw)
+		end
 		if not Comfort.reducedMotion() then
 			TweenService:Create(
 				paw,
@@ -295,6 +302,21 @@ local function drawPill(
 	say.TextColor3 = if pill.ready then Kit.WHITE else Kit.INK_SOFT
 	Kit.shrinkToFit(say, saySize)
 	say.Text = if pill.ready then `✓ {pill.say}` else pill.say
+	if pill.ready and LiveFlags.isOn(ARROW_FLAG) then
+		-- (rowFinish) a tick picture before the words in place of the text tick
+		say.Text = pill.say
+		local room = Instance.new("UIPadding")
+		room.PaddingLeft = UDim.new(0, saySize + 4)
+		room.Parent = say
+		local tick = Instance.new("Frame")
+		tick.Name = "Tick"
+		tick.BackgroundTransparency = 1
+		tick.AnchorPoint = Vector2.new(0, 0.5)
+		tick.Position = UDim2.new(0, -(saySize + 4), 0.5, 0)
+		tick.Size = UDim2.fromOffset(saySize + 2, saySize + 2)
+		tick.Parent = say
+		Icons.draw("Check", tick)
+	end
 	if not pill.ready and pill.total ~= nil and progressOn() then
 		drawBar(pill, text, scale)
 	end
@@ -491,7 +513,9 @@ local function redrawPin(pills: { BuildTrackRules.Pill })
 		end
 	end
 	local key =
-		`{height}:{width}:{room}:{rows}:{finishWidth}:{LiveFlags.isOn(NUDGE_FLAG)}:{progressOn()}`
+		`{height}:{width}:{room}:{rows}:{finishWidth}:{LiveFlags.isOn(NUDGE_FLAG)}:{progressOn()}:{LiveFlags.isOn(
+			ARROW_FLAG
+		)}`
 	local shape = key
 	for _, pill in shownPills do
 		key ..= `|{pill.slot}:{pill.name}:{pill.say}:{pill.ready}`
@@ -651,7 +675,7 @@ function redraw()
 			side.AbsolutePosition.Y + side.AbsoluteSize.Y + GAP - origin.Y
 		)
 	end
-	local key = `{height}:{width}:{progressOn()}`
+	local key = `{height}:{width}:{progressOn()}:{LiveFlags.isOn(ARROW_FLAG)}`
 	for _, pill in pills do
 		key ..= `|{pill.slot}:{pill.name}:{pill.say}:{pill.ready}`
 		if progressOn() then
