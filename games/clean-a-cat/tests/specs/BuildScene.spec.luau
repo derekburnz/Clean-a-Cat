@@ -44,7 +44,8 @@ return function()
 			local from = BuildScene.IN + BuildScene.HOLD_GHOST
 			local _, up = BuildScene.pieceFall(from + BuildScene.FALL + BuildScene.BOUNCE / 2, 1, 1)
 			expect(up > 0 and up <= BuildScene.BOUNCE_UP).to.equal(true)
-			local _, rest = BuildScene.pieceFall(from + BuildScene.FALL + BuildScene.BOUNCE + 0.05, 1, 1)
+			local _, rest =
+				BuildScene.pieceFall(from + BuildScene.FALL + BuildScene.BOUNCE + 0.05, 1, 1)
 			expect(rest).to.equal(0)
 		end)
 		it("fades the ghost as the pieces land", function()
@@ -57,7 +58,10 @@ return function()
 
 	describe("the ghosts", function()
 		it("makes the new ready builds and takes away the gone ones", function()
-			local add, drop = BuildScene.diff({ SecondTub = true, Counter1 = true }, { Counter1 = true, Rinser1 = true })
+			local add, drop = BuildScene.diff(
+				{ SecondTub = true, Counter1 = true },
+				{ Counter1 = true, Rinser1 = true }
+			)
 			expect(#add).to.equal(1)
 			expect(add[1]).to.equal("Rinser1")
 			expect(#drop).to.equal(1)
@@ -66,24 +70,30 @@ return function()
 	end)
 
 	describe("the Spa Level scene", function()
-		it("lifts the old front, drops the new one, then sparkles and gives the camera back", function()
-			local lifting = BuildScene.levelAt(BuildScene.LEVEL_IN + BuildScene.LEVEL_LIFT / 2)
-			expect(lifting.lift > 0 and lifting.lift < 1).to.equal(true)
-			expect(lifting.dropping).to.equal(false)
-			local dropping = BuildScene.levelAt(BuildScene.LEVEL_IN + BuildScene.LEVEL_LIFT + 0.5)
-			expect(dropping.dropping).to.equal(true)
-			expect(dropping.sparkles).to.equal(0)
-			local done = BuildScene.levelAt(BuildScene.levelTotal())
-			expect(done.done).to.equal(true)
-			expect(done.camOut).to.equal(1)
-			expect(done.sparkles).to.equal(BuildScene.LEVEL_SPARKLES)
-			expect(done.roof).to.equal(true)
-		end)
+		it(
+			"lifts the old front, drops the new one, then sparkles and gives the camera back",
+			function()
+				local lifting = BuildScene.levelAt(BuildScene.LEVEL_IN + BuildScene.LEVEL_LIFT / 2)
+				expect(lifting.lift > 0 and lifting.lift < 1).to.equal(true)
+				expect(lifting.dropping).to.equal(false)
+				local dropping =
+					BuildScene.levelAt(BuildScene.LEVEL_IN + BuildScene.LEVEL_LIFT + 0.5)
+				expect(dropping.dropping).to.equal(true)
+				expect(dropping.sparkles).to.equal(0)
+				local done = BuildScene.levelAt(BuildScene.levelTotal())
+				expect(done.done).to.equal(true)
+				expect(done.camOut).to.equal(1)
+				expect(done.sparkles).to.equal(BuildScene.LEVEL_SPARKLES)
+				expect(done.roof).to.equal(true)
+			end
+		)
 		it("lands every group before the drop ends", function()
 			local dropEnd = BuildScene.LEVEL_IN + BuildScene.LEVEL_LIFT + BuildScene.LEVEL_DROP
 			for i = 1, BuildScene.LEVEL_GROUPS do
 				expect(BuildScene.levelFall(dropEnd, i, BuildScene.LEVEL_GROUPS)).to.equal(1)
-				expect(BuildScene.levelFall(BuildScene.LEVEL_IN, i, BuildScene.LEVEL_GROUPS)).to.equal(0)
+				expect(BuildScene.levelFall(BuildScene.LEVEL_IN, i, BuildScene.LEVEL_GROUPS)).to.equal(
+					0
+				)
 			end
 		end)
 		it("frames a wide front further out on a tall phone than on a wide screen", function()

@@ -163,7 +163,8 @@ local function send(player: Player)
 		for _, build in state.builds do
 			needPiece(build.item)
 		end
-		for _, id in ready do
+		local readyIds: { string } = ready
+		for _, id in readyIds do
 			needPiece(id)
 		end
 	end

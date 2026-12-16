@@ -114,7 +114,11 @@ export type Beat = {
 }
 
 function BuildScene.total(): number
-	return BuildScene.IN + BuildScene.HOLD_GHOST + BuildScene.WORK + BuildScene.FINISH + BuildScene.OUT
+	return BuildScene.IN
+		+ BuildScene.HOLD_GHOST
+		+ BuildScene.WORK
+		+ BuildScene.FINISH
+		+ BuildScene.OUT
 end
 
 function BuildScene.at(t: number): Beat
@@ -246,7 +250,10 @@ function BuildScene.levelPieces(names: { string }, tier: number): ({ string }, {
 end
 
 -- Ghost ids to make (in want, not in have) and to take away (in have, not in want), each sorted.
-function BuildScene.diff(have: { [string]: boolean }, want: { [string]: boolean }): ({ string }, { string })
+function BuildScene.diff(
+	have: { [string]: boolean },
+	want: { [string]: boolean }
+): ({ string }, { string })
 	local add: { string } = {}
 	local drop: { string } = {}
 	for id in want do
@@ -399,7 +406,10 @@ local function sourcesFor(id: string, plot: Model, slot: number): { { asset: Mod
 		if entry.id == id then
 			local asset = assets:FindFirstChild(entry.asset)
 			if asset and asset:IsA("Model") then
-				table.insert(out, { asset = asset :: Model, at = SpaLayout.slotSpot(entry.spot, slot) })
+				table.insert(
+					out,
+					{ asset = asset :: Model, at = SpaLayout.slotSpot(entry.spot, slot) }
+				)
 			end
 			return out
 		end
@@ -714,16 +724,24 @@ local function playBuild(ghost: Ghost)
 	local toward = if flat.Magnitude > 0.5 then flat.Unit else box.LookVector
 	local side = Vector3.new(0, 1, 0):Cross(toward)
 	local dropH = math.clamp(size.Y + 6, 10, 20)
-	local aspect = if camera.ViewportSize.Y > 0 then camera.ViewportSize.X / camera.ViewportSize.Y else 16 / 9
-	local dist, lookUp = BuildMoment.dropFrame(size.X, size.Y, size.Z, dropH, camera.FieldOfView, aspect)
+	local aspect = if camera.ViewportSize.Y > 0
+		then camera.ViewportSize.X / camera.ViewportSize.Y
+		else 16 / 9
+	local dist, lookUp =
+		BuildMoment.dropFrame(size.X, size.Y, size.Z, dropH, camera.FieldOfView, aspect)
 	local focus = Vector3.new(box.Position.X, floor + lookUp, box.Position.Z)
-	local shot = CFrame.lookAt(focus + toward * dist + side * 3 + Vector3.yAxis * (dist * 0.15), focus)
+	local shot =
+		CFrame.lookAt(focus + toward * dist + side * 3 + Vector3.yAxis * (dist * 0.15), focus)
 	local cutFrom = CFrame.lookAt(
-		focus + (toward * dist + side * 3 + Vector3.yAxis * (dist * 0.15)) * (1 + BuildScene.CUT_BACK),
+		focus
+			+ (toward * dist + side * 3 + Vector3.yAxis * (dist * 0.15))
+				* (1 + BuildScene.CUT_BACK),
 		focus
 	)
 	local builderOut = select(1, BuildMoment.standOff(size.X, size.Y, size.Z))
-	local stand = Vector3.new(box.Position.X, floor, box.Position.Z) + toward * builderOut + side * 1.5
+	local stand = Vector3.new(box.Position.X, floor, box.Position.Z)
+		+ toward * builderOut
+		+ side * 1.5
 	local facing = Vector3.new(box.Position.X, floor, box.Position.Z)
 	local builder, borrowedAt = BuildMoment.borrow(ghost.plot, CFrame.lookAt(stand, facing))
 	if builder and borrowedAt == nil then
@@ -847,7 +865,9 @@ local function playBuild(ghost: Ghost)
 			if index == 3 and count >= 3 then
 				-- flank to flank goes back round the near side, never across the build
 				local front = spots[1]
-				at = if walk < 0.5 then before:Lerp(front, walk * 2) else front:Lerp(here, (walk - 0.5) * 2)
+				at = if walk < 0.5
+					then before:Lerp(front, walk * 2)
+					else front:Lerp(here, (walk - 0.5) * 2)
 			end
 			local there = BuildMoment.place(builder, borrowedAt, CFrame.lookAt(at, facing), t)
 			local hammer = beat.working and there and (index == 1 or inSide >= walkFor)
@@ -1005,7 +1025,11 @@ local function playLevel(tier: number)
 			groups[j] = {}
 		end
 		for index, piece in newParts do
-			local j = math.clamp(math.floor((index - 1) * count / math.max(#newParts, 1)) + 1, 1, math.max(count, 1))
+			local j = math.clamp(
+				math.floor((index - 1) * count / math.max(#newParts, 1)) + 1,
+				1,
+				math.max(count, 1)
+			)
 			if count > 0 then
 				table.insert(groups[j], piece)
 			end
@@ -1016,13 +1040,16 @@ local function playLevel(tier: number)
 	local door = SpaLayout.slotSpot(SpaLayout.DOOR_SPOT, slot)
 	local opening = SpaLayout.slotSpot("SpotOpening", slot)
 	local pivot = plot:GetPivot()
-	local out = Vector3.new(opening.Position.X - pivot.Position.X, 0, opening.Position.Z - pivot.Position.Z)
+	local out =
+		Vector3.new(opening.Position.X - pivot.Position.X, 0, opening.Position.Z - pivot.Position.Z)
 	local front = if out.Magnitude > 1 then out.Unit else -pivot.LookVector
 	local extents = plot:GetExtentsSize()
 	local across = math.abs(front.X) * extents.Z + math.abs(front.Z) * extents.X
 	local width = math.clamp(across * 0.8, 30, 90)
 	local height = 22
-	local aspect = if camera.ViewportSize.Y > 0 then camera.ViewportSize.X / camera.ViewportSize.Y else 16 / 9
+	local aspect = if camera.ViewportSize.Y > 0
+		then camera.ViewportSize.X / camera.ViewportSize.Y
+		else 16 / 9
 	local dist = BuildScene.levelFrame(width, height, camera.FieldOfView, aspect)
 	local look = Vector3.new(door.Position.X, door.Position.Y + height * 0.45, door.Position.Z)
 	local function shotAt(push: number): CFrame
@@ -1082,7 +1109,8 @@ local function playLevel(tier: number)
 			else shotAt(0):Lerp(shot, beat.camIn) * CFrame.new(0, 0, (1 - beat.camIn) * 6)
 		for _, entry in lifting do
 			if entry.part.Parent then
-				entry.part.CFrame = entry.from + Vector3.yAxis * (BuildScene.LEVEL_LIFT_H * beat.lift)
+				entry.part.CFrame = entry.from
+					+ Vector3.yAxis * (BuildScene.LEVEL_LIFT_H * beat.lift)
 				entry.part.Transparency = entry.was + (1 - entry.was) * beat.lift
 			end
 		end
@@ -1129,14 +1157,23 @@ local function playLevel(tier: number)
 			local across2 = (if sparkled % 2 == 0 then 1 else -1) * width * 0.25
 			Effects.burst(
 				BuildScene.SPARKLE,
-				door.Position + sideways * across2 + front * 1.5 + Vector3.yAxis * (2 + u * height * 0.8)
+				door.Position
+					+ sideways * across2
+					+ front * 1.5
+					+ Vector3.yAxis * (2 + u * height * 0.8)
 			)
 		end
 		if beat.roof and not roofed then
 			roofed = true
 			Effects.burst(BuildScene.SPARKLE, door.Position + Vector3.yAxis * (height + 2))
-			Effects.burst(BuildScene.SPARKLE, door.Position + Vector3.yAxis * (height + 3) + sideways * 4)
-			Effects.burst(BuildScene.SPARKLE, door.Position + Vector3.yAxis * (height + 3) - sideways * 4)
+			Effects.burst(
+				BuildScene.SPARKLE,
+				door.Position + Vector3.yAxis * (height + 3) + sideways * 4
+			)
+			Effects.burst(
+				BuildScene.SPARKLE,
+				door.Position + Vector3.yAxis * (height + 3) - sideways * 4
+			)
 		end
 	end
 	connection = RunService.PreRender:Connect(function()
@@ -1182,7 +1219,9 @@ local function onFinished(rawId: unknown)
 		if Effects.reducedMotion() then
 			levelCalm(up.tier)
 		elseif canPlay() then
-			local ok, err = pcall(playLevel, up.tier)
+			local ok, err = pcall(function()
+				playLevel(up.tier)
+			end)
 			if not ok then
 				warn(`[BuildScene] {err}`)
 				playing = false
@@ -1206,7 +1245,9 @@ local function onFinished(rawId: unknown)
 		dropGhost(id)
 		return
 	end
-	local ok, err = pcall(playBuild, ghost)
+	local ok, err = pcall(function()
+		playBuild(ghost)
+	end)
 	if not ok then
 		warn(`[BuildScene] {err}`)
 		dropGhost(id)
@@ -1227,7 +1268,11 @@ function BuildScene.ownsModel(build: Instance): boolean
 	local name = build.Name
 	for id, at in owned do
 		if os.clock() - at <= BuildScene.OWN_SECONDS then
-			if name == id or string.sub(name, 1, #id + 1) == `{id}_` or string.sub(name, 1, 4) == "Plot" then
+			if
+				name == id
+				or string.sub(name, 1, #id + 1) == `{id}_`
+				or string.sub(name, 1, 4) == "Plot"
+			then
 				return true
 			end
 		end
@@ -1268,7 +1313,9 @@ function BuildScene.start(onStart: (() -> ())?)
 		while true do
 			task.wait(BuildScene.POLL)
 			if not playing then
-				local ok, err = pcall(reconcile)
+				local ok, err = pcall(function()
+					reconcile()
+				end)
 				if not ok then
 					warn(`[BuildScene] {err}`)
 				end
