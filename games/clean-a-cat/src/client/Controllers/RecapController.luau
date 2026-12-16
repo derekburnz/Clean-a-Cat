@@ -47,6 +47,11 @@ end
 local function show(recap: any, nextCat: () -> ())
 	UI.showRecap(recap, function(how: string?, pick: { place: number, cat: string }?)
 		RecapController.closed:Fire()
+		-- (switch recapPickWide, issue 3212) the bubbles hear of every card closing at once: a customer's is a finished
+		-- wash, and Suds's naming card brings his tub guide now, not after the view's ease and the cat's walk in
+		if bubbles then
+			bubbles.recapClosed(recap.mascot == true)
+		end
 		-- (switch nextCatCarry, issue 3127) Next cat on a customer's recap also fetches the next cat to the tub
 		-- (CarryController); CarryController checks the switch. Not on Suds's naming card. (washUiFixes, issue 3166)
 		-- the X only closes: the tub stays empty and the player takes any counter cat themselves.

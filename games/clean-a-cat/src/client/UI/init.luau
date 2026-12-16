@@ -1250,6 +1250,15 @@ function UI.bubbleShown(): boolean
 	return SudsBubble.isShown()
 end
 
+-- (switch recapPickWide, issue 3212) Suds's bubble comes out of the calm after a wash now (popupHold keeps it out of
+-- sight for a few seconds after the wash screen): the opening's tub guide shows with the tap on "Open the spa!".
+-- Never during a wash.
+function UI.bubbleOutOfCalm()
+	if not washFocus then
+		SudsBubble.setFocus(false)
+	end
+end
+
 -- True while something would sit over Suds's bubble: a window, the full recap card or the dim step. The compact
 -- recap strip does not count: the bubble sits above it (issue 626), so a tip need not wait for the strip's tap.
 function UI.bubbleBlocked(): boolean

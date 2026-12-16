@@ -43,6 +43,7 @@ local FiveStarRules = require(Shared:WaitForChild("FiveStarRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local RecapCalmRules = require(Shared:WaitForChild("RecapCalmRules"))
 local RecapPickRules = require(Shared:WaitForChild("RecapPickRules"))
+local RecapPickWideRules = require(Shared:WaitForChild("RecapPickWideRules"))
 local RecapRules = require(Shared:WaitForChild("RecapRules"))
 
 local ButtonInk = require(script.Parent:WaitForChild("ButtonInk"))
@@ -300,6 +301,7 @@ type Parts = {
 	pick: Frame,
 	pickSay: TextLabel,
 	pickPill: Frame,
+	pickIn: Frame,
 }
 
 local parts: Parts? = nil
@@ -314,6 +316,7 @@ local wipedFor: RecapRules.Recap? = nil -- (recapBeforeAfter) the recap whose wi
 local pickCards: { RecapPickRules.Card } = {}
 local pickable: { [number]: boolean } = {}
 local pickKey = ""
+local pickInKey = "" -- (recapPickWide, issue 3212) the faces inside the wide card, as drawn now
 -- Whether the cat at counter place `place` sits there, out of its crate (RecapController sets it from
 -- CarryController); while it is nil no face shows.
 Recap.pickReady = nil :: ((place: number) -> boolean)?
@@ -825,10 +828,12 @@ local function pickFace(
 	index: number,
 	face: RecapPickRules.Face,
 	upright: boolean,
-	tight: boolean
+	tight: boolean,
+	spot: Vector2?
 ): TextButton
 	local look = RecapPickRules.look(tight)
-	local at = RecapPickRules.faceAt(index, upright, tight)
+	-- (recapPickWide) `spot`: the face's own place, inside the wide card's foot
+	local at = spot or RecapPickRules.faceAt(index, upright, tight)
 	local button = Instance.new("TextButton")
 	button.Name = `PickFace{index}`
 	button.Text = ""
@@ -863,6 +868,49 @@ local function pickFace(
 	return button
 end
 
+-- (switch recapPickWide, issue 3212) The waiting cats inside the wide card: `count` faces in one row in the foot, just
+-- left of Next cat (the total moves left of them; Next cat ends the foot and does not move). 0 takes them away.
+local function syncPickIn(p: Parts, faces: { RecapPickRules.Face }, count: number)
+	if count <= 0 then
+		if p.pickIn.Visible then
+			p.pickIn.Visible = false
+			p.next.NextSelectionLeft = nil :: any
+		end
+		return
+	end
+	local button = p.next.Size.Y.Offset
+	local side = RecapPickWideRules.face(button)
+	local key =
+		`{button}|{RecapPickRules.key(faces, { count = count, upright = false, tight = true })}`
+	if key ~= pickInKey then
+		pickInKey = key
+		for _, child in p.pickIn:GetChildren() do
+			if child:IsA("GuiButton") then
+				child:Destroy()
+			end
+		end
+		p.pickIn.Size = UDim2.fromOffset(RecapPickWideRules.row(count, side), button)
+		-- a gamepad: Next cat keeps the first focus, the faces go on to its left
+		local before: GuiButton? = nil
+		for index = 1, count do
+			local at = Vector2.new(RecapPickWideRules.faceAt(index, side), (button - side) / 2)
+			local face = pickFace(p.pickIn, index, faces[index], false, true, at)
+			if before then
+				face.NextSelectionLeft = before
+				before.NextSelectionRight = face
+			end
+			before = face
+		end
+		if before then
+			before.NextSelectionRight = p.next
+		end
+	end
+	p.next.NextSelectionLeft = p.pickIn:FindFirstChild(`PickFace{count}`) :: any
+	if not p.pickIn.Visible then
+		p.pickIn.Visible = true
+	end
+end
+
 -- (switch recapPick, issue 3195) The waiting cats' pill: outside the card at its right, its bottom level with Next
 -- cat, so the card and the button keep their size and spot. Shown only on a customer's full card, with a cat to pick
 -- (RecapPickRules.faces) and room beside the card (RecapPickRules.layout); built again only when its faces change.
@@ -872,6 +920,7 @@ local function syncPick(p: Parts)
 			p.pick.Visible = false
 		end
 		p.next.NextSelectionRight = nil :: any
+		syncPickIn(p, {}, 0)
 	end
 	local recap = shown
 	local as = shownAs()
@@ -958,6 +1007,34 @@ local function syncPick(p: Parts)
 			left, layout = at, found
 		end
 	end
+	-- (recapPickWide, issue 3212) the wide card (rows two to a line) fills a phone's width, so the pill shows a face too
+	-- few or none: where a row inside the card's foot shows more of them, the faces stand there instead
+	if
+		layout.count < wanted
+		and as == "card"
+		and #RecapRules.rows(recap) > PAIR_ABOVE
+		and RecapPickWideRules.on(LiveFlags.isOn)
+	then
+		local real = scale * popScale
+		local inside = RecapPickWideRules.fit(
+			#faces,
+			p.foot.AbsoluteSize.X / real,
+			if p.total.Visible then p.total.AbsoluteSize.X / real else 0,
+			p.next.AbsoluteSize.X / real,
+			p.footList.Padding.Offset,
+			RecapPickWideRules.face(p.next.Size.Y.Offset),
+			scale
+		)
+		if RecapPickWideRules.inside(true, layout.count, inside) then
+			if p.pick.Visible then
+				p.pick.Visible = false
+			end
+			p.next.NextSelectionRight = nil :: any
+			syncPickIn(p, faces, inside)
+			return
+		end
+	end
+	syncPickIn(p, {}, 0)
 	if layout.count == 0 then
 		none()
 		return
@@ -1519,7 +1596,12 @@ function Recap.build(root: Frame)
 	local totalText = words("Amount", total, Kit.FONT, Kit.GOLD_INK)
 	totalText.LayoutOrder = 2
 	local nextButton = chunky("NextCat", NEXT_CAT, foot, GREEN_TOP, GREEN_BOTTOM)
-	nextButton.LayoutOrder = 2
+	nextButton.LayoutOrder = 3
+	-- (switch recapPickWide, issue 3212) the waiting cats' faces inside the wide card, between the total and Next cat;
+	-- hidden (and out of the foot's row) until syncPick puts faces in it
+	local pickIn = frame("RecapPickIn", foot)
+	pickIn.LayoutOrder = 2
+	pickIn.Visible = false
 	nextButton.AutomaticSize = Enum.AutomaticSize.X
 	local nextPad = Instance.new("UIPadding")
 	nextPad.PaddingLeft, nextPad.PaddingRight = UDim.new(0, 28), UDim.new(0, 28)
@@ -1659,6 +1741,7 @@ function Recap.build(root: Frame)
 		pick = pick,
 		pickSay = pickSay,
 		pickPill = pickPill,
+		pickIn = pickIn,
 	}
 	card:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
 		local p = parts
@@ -1682,6 +1765,15 @@ function Recap.build(root: Frame)
 		end
 		if p then
 			syncPick(p) -- (recapPick) the pill stays level with Next cat
+		end
+	end)
+
+	-- (recapPickWide, issue 3212) the total grew or shrank under the same card: the faces inside the card are fitted
+	-- again. With the switch off this does nothing.
+	total:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
+		local p = parts
+		if p and LiveFlags.isOn(RecapPickWideRules.FLAG) then
+			syncPick(p)
 		end
 	end)
 
@@ -1710,6 +1802,9 @@ function Recap.build(root: Frame)
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. name)
 			:Connect(redraw)
 	end
+	ReplicatedStorage
+		:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. RecapPickWideRules.FLAG)
+		:Connect(redraw)
 	local camera = Workspace.CurrentCamera
 	if camera then
 		camera:GetPropertyChangedSignal("ViewportSize"):Connect(redraw)

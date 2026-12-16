@@ -28,6 +28,10 @@
 -- next cat comes at once), waits between washes until the player has stood free for a few seconds, and starts no
 -- trail by itself; SudsBubble shows it small at the top right.
 --
+-- With recapPickWide on (issue 3212, RecapPickWideRules) a card that waits for calm also waits for the visit's first
+-- finished wash, so none opens at join; and "Bring the cat to the tub" shows as Suds's naming card closes
+-- (recapClosed), not seconds later when the cat reaches the door.
+--
 -- It tells the server each bubble it shows (ReportBubbleSeen), so a rejoin never shows it again.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -48,6 +52,7 @@ local MenuRules = require(Shared:WaitForChild("MenuRules"))
 local Moments = require(Shared:WaitForChild("Moments"))
 local Passes = require(Shared:WaitForChild("Passes"))
 local QuestViewRules = require(Shared:WaitForChild("QuestViewRules"))
+local RecapPickWideRules = require(Shared:WaitForChild("RecapPickWideRules"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
 local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
 local SpecialRules = require(Shared:WaitForChild("SpecialRules"))
@@ -92,6 +97,7 @@ local scrub: any = nil
 local ask: any = nil -- AskController
 local carry: any = nil -- CarryController (calmCards: a Next cat fetch under way)
 local calmSince: number? = nil -- (calmCards) when the player last became free; nil while busy
+local washes = 0 -- (recapPickWide, issue 3212) customers' recap cards closed this visit: finished washes
 local told: { [string]: boolean } = {} -- shown here, before the server's list catches up
 local haveBuilds = false
 local builds: { [string]: BuildRules.Build } = {}
@@ -344,7 +350,8 @@ local function due(): BubbleRules.Bubble?
 	return BubbleRules.asQuick(picked, opens, LiveFlags.isOn)
 end
 
-local function show(bubble: BubbleRules.Bubble, onGone: ((closed: boolean) -> ())?)
+-- `stays` (recapPickWide's early tub guide): the caller takes the card away itself, so no timed close here.
+local function show(bubble: BubbleRules.Bubble, onGone: ((closed: boolean) -> ())?, stays: boolean?)
 	told[bubble.id] = true
 	Remotes.event("ReportBubbleSeen"):FireServer(bubble.id)
 	-- (joinQuiet, issue 1871) the crate's card opens the Pets window where no crate stands in the spa to trail to
@@ -371,7 +378,7 @@ local function show(bubble: BubbleRules.Bubble, onGone: ((closed: boolean) -> ()
 	end
 	-- (sudsQuickTip) an OK card goes by itself after a few seconds; its trail or point started as it showed
 	local quick = BubbleRules.quickOn(LiveFlags.isOn) and not bubble.showMe
-	if quick then
+	if quick and not stays then
 		task.delay(BubbleRules.QUICK_SECONDS, function()
 			if UI.shownBubble() == bubble then
 				UI.hideBubble()
@@ -424,6 +431,57 @@ local function show(bubble: BubbleRules.Bubble, onGone: ((closed: boolean) -> ()
 			else nil,
 		onGone
 	)
+end
+
+-- (switch recapPickWide, issue 3212; round 6 of the Studio timing run: "Bring the cat to the tub" came 4.3 s after
+-- the tap on "Open the spa!") RecapController calls this the moment a recap card closes, before the view eases
+-- back: `mascot` is Suds's naming card. A customer's card counts as a finished wash (the join hold of the guide
+-- cards). On Suds's card the tub guide shows now, with the switch on, and stays until the cat has been at the door
+-- for a while (or GUIDE_MAX); a cat in the tub, its OK or its X take it away as ever. It holds nothing up.
+function BubbleController.recapClosed(mascot: boolean)
+	if not mascot then
+		washes += 1
+		return
+	end
+	local seen = BubbleRules.unpack(player:GetAttribute(BubbleRules.ATTRIBUTE))
+	if seen then
+		for id in told do
+			seen[id] = true
+		end
+	end
+	if not RecapPickWideRules.tubGuideNow(seen, LiveFlags.isOn) or UI.bubbleShown() then
+		return
+	end
+	local picked = RecapPickWideRules.tubGuide(LiveFlags.isOn)
+	if picked == nil then
+		return
+	end
+	local bubble = BubbleRules.asQuick(picked, false, LiveFlags.isOn)
+	UI.bubbleOutOfCalm() -- not kept out of sight by the calm after Suds's wash
+	show(bubble, nil, true)
+	local shownAt = os.clock()
+	task.spawn(function()
+		local doorAt: number? = nil
+		while UI.shownBubble() == bubble do
+			local now = os.clock()
+			if doorAt == nil and player:GetAttribute(CarryRules.ATTRIBUTE) == CarryRules.DOOR then
+				doorAt = now
+				-- the cat is here to take: Suds points at it, as the card's own moment did (doorLead)
+				local at = FloorTrail.target()
+				local suds = sudsOnBed()
+				if at and suds then
+					Moments.SudsPoint:Fire(suds, at)
+				end
+			end
+			if
+				RecapPickWideRules.tubGuideOver(now - shownAt, if doorAt then now - doorAt else nil)
+			then
+				UI.hideBubble()
+				break
+			end
+			task.wait(0.25)
+		end
+	end)
 end
 
 -- RecapController calls this as a recap card closes, with the request for the next cat. The tub is still empty, so
@@ -530,6 +588,11 @@ local function showAsked()
 		ask.skip(ASK)
 		return
 	end
+	-- (recapPickWide) no guide card before the visit's first finished wash
+	if RecapPickWideRules.waitsForWash(bubble.id, washes, LiveFlags.isOn) then
+		ask.skip(ASK)
+		return
+	end
 	-- (calmCards) the line's turn came but the player is no longer free: it waits for the next calm
 	if CalmCardRules.holds(bubble.id, LiveFlags.isOn) and not CalmCardRules.free(calmLook()) then
 		ask.skip(ASK)
@@ -575,6 +638,9 @@ local function check()
 		CalmCardRules.holds(bubble.id, LiveFlags.isOn) and not CalmCardRules.ready(calmSince, now)
 	then
 		return -- (calmCards) the player has not stood free long enough yet
+	end
+	if RecapPickWideRules.waitsForWash(bubble.id, washes, LiveFlags.isOn) then
+		return -- (recapPickWide, issue 3212) no guide card at join: it waits for the visit's first finished wash
 	end
 	if ask ~= nil and ask.on() and not BubbleRules.OPENING[bubble.id] then
 		if ask.shown() ~= ASK then
