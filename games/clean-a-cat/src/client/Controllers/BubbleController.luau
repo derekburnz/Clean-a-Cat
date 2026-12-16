@@ -166,14 +166,17 @@ local function facts(): { [string]: boolean }
 		longBuild = not BuildRules.shown("ThirdTub", LiveFlags.isOn) and canBuild("VipRoom"),
 		longBuildTub = BuildRules.shown("ThirdTub", LiveFlags.isOn) and canBuild("ThirdTub"),
 		-- contextAsks (issue 877): a special visitor at the door, and a crate held (the first one only, once a save)
-		special = happened.special,
+		-- (starOnly, issue 3281) no card for a visitor: the star over their head says it
+		special = happened.special and SpecialRules.announces(LiveFlags.isOn),
 		crate = (tonumber(player:GetAttribute(SpecialRules.CRATES_ATTRIBUTE)) or 0) > 0,
 		-- issue 913: Jo is affordable and not hired, with the helpers on
 		hireJo = LiveFlags.isOn(WorkerRules.FLAG)
 			and player:GetAttribute("WorkerLevel_Jo") == nil
 			and coins() >= (WorkerRules.priceOf("Jo", LiveFlags.isOn) or math.huge),
 		-- issue 1051: the Cat Hotel is open (its build done, or the back door unlocked before catHotel)
+		-- (hotelExpeditions, issue 3414) no card: the Expedition Desk's prompt is the way in
 		hotel = LiveFlags.isOn(HOTEL_FLAG)
+			and not LiveFlags.isOn("hotelExpeditions")
 			and player:GetAttribute(ExpansionRules.ATTRIBUTE) == true,
 		quests = LiveFlags.isOn(QUESTS_FLAG) and LiveFlags.isOn(HUD_FLAG) and player:GetAttribute(
 			QuestViewRules.OPEN_ATTRIBUTE

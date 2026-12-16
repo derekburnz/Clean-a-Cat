@@ -9,6 +9,9 @@
 local WaitingSignRules = {}
 
 WaitingSignRules.FLAG = "waitSign"
+-- With this switch on the empty spas show shut doors with a small Empty sign instead (issue 3317, StreetDressRules),
+-- and no signpost stands.
+WaitingSignRules.YIELDS_TO = "emptyDoors"
 WaitingSignRules.ASSET = "CleanACat_Prop_WaitingSign"
 WaitingSignRules.FOLDER = "CleanACat_WaitingSigns" -- in Workspace, on this client only
 WaitingSignRules.SCREEN = "Screen"
@@ -16,6 +19,11 @@ WaitingSignRules.TEXT = "Waiting for owner"
 -- From the plot's pivot: on the pavement in front of the entrance (the line's mats are at x -5 and end at z -21.5,
 -- the opening's spot is at z -27), floor top 0.5. Not in the plot model; Sync-Agent may tune it from a Studio look.
 WaitingSignRules.OFFSET = Vector3.new(-5, 0.5, -25)
+
+-- Do the signposts stand?
+function WaitingSignRules.on(isOn: (string) -> boolean): boolean
+	return isOn(WaitingSignRules.FLAG) and not isOn(WaitingSignRules.YIELDS_TO)
+end
 
 function WaitingSignRules.name(slot: number): string
 	return `WaitingSign{slot}`

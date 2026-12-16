@@ -20,6 +20,7 @@
 -- another thread's to change when it was added (issue 3179).
 local LiveFlags = require(script.Parent:WaitForChild("LiveFlags"))
 local LoopQuickRules = require(script.Parent:WaitForChild("LoopQuickRules"))
+local PhotoStayRules = require(script.Parent:WaitForChild("PhotoStayRules"))
 local WashTrimRules = require(script.Parent:WaitForChild("WashTrimRules"))
 
 local WashWaitRules = {}
@@ -49,7 +50,11 @@ function WashWaitRules.leave(on: boolean, old: number, printLeft: number): numbe
 end
 
 function WashWaitRules.snap(): number
-	return WashTrimRules.snap(LiveFlags.isOn(WashTrimRules.FLAG), WashWaitRules.SNAP_SECONDS)
+	-- (switch photoStay, issue 3305) later again with that switch, so the bow is seen going on before the flash
+	return PhotoStayRules.snap(
+		LiveFlags.isOn(PhotoStayRules.FLAG),
+		WashTrimRules.snap(LiveFlags.isOn(WashTrimRules.FLAG), WashWaitRules.SNAP_SECONDS)
+	)
 end
 
 function WashWaitRules.toRecap(on: boolean, nextCat: number, leave: number): number

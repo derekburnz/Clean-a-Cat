@@ -1,0 +1,1 @@
+- `loadingTips` (a rotating tip or newest update with its picture under Skip on the loading screen, issue 3313): client only, needs `loadingScreen` on to be seen. May go live once Derek has seen it on dev on a phone (the line is there at once, changes each join, nothing overlaps) and the tips still read true.

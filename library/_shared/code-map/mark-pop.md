@@ -1,0 +1,1 @@
+- `markPop` (issue 3390): the "Hidden mark!" words as a screen pop over the cat, not a world label behind the tub. Rule in `src/shared/HiddenMarkRules.luau` (SAY_FLAG, SAY, SAY_DELAY, worldWords, popDue); drawn by `src/client/Controllers/HiddenMarkController.luau` through `src/client/Effects/WashPops.luau` (cheer). Spec: `tests/specs/HiddenMarkRules.spec.luau`.

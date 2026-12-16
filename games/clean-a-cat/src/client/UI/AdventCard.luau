@@ -23,6 +23,7 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local AdventRules = require(Shared:WaitForChild("AdventRules"))
 local AdventViewRules = require(Shared:WaitForChild("AdventViewRules"))
+local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 
 local BuyGuard = require(script.Parent:WaitForChild("BuyGuard"))
 local Comfort = require(script.Parent:WaitForChild("Comfort"))
@@ -269,12 +270,9 @@ function AdventCard.refresh()
 		pad.PaddingTop, pad.PaddingBottom = UDim.new(0, s.pad), UDim.new(0, s.pad)
 		pad.PaddingLeft, pad.PaddingRight = UDim.new(0, s.pad), UDim.new(0, s.pad)
 	end
-	local today: number? = nil
-	for _, d in state.doors do
-		if d.state == "today" then
-			today = d.door
-		end
-	end
+	-- (adventOldest, issue 3289) with two doors waiting, the older one first
+	local today: number? =
+		AdventViewRules.ready(state.doors, LiveFlags.isOn(AdventViewRules.OLDEST_FLAG))
 	local tall = if today then math.max(s.top, math.ceil(MIN_TAP / scale) + 8) else s.top
 	-- the title band, the top line, the window's edges and the coin pill above the window's X
 	local room = screenY - s.band - tall - s.pad * 4 - 160

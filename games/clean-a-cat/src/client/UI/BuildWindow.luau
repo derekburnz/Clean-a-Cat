@@ -29,6 +29,7 @@ local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local Passes = require(Shared:WaitForChild("Passes"))
 local PlainWordsRules = require(Shared:WaitForChild("PlainWordsRules"))
 local TierBarRules = require(Shared:WaitForChild("TierBarRules"))
+local TierClearRules = require(Shared:WaitForChild("TierClearRules"))
 
 local BuyGuard = require(script.Parent:WaitForChild("BuyGuard"))
 local HelperTubTab = require(script.Parent:WaitForChild("HelperTubTab"))
@@ -676,6 +677,13 @@ local function drawTierBar(row: BuildViewRules.Row, s: Sizes, holder: Frame, wid
 	local scale = Kit.screenScale()
 	local buttonH = math.max(s.button, math.ceil(MIN_TAP / scale))
 	local height = math.max(s.icon, buttonH) + 12
+	if
+		LiveFlags.isOn(TierClearRules.FLAG)
+		and row.state == "locked"
+		and TierClearRules.nextLine(row.pieces)
+	then
+		height = math.max(height, s.name + s.say * 2 + 40) -- room for the "Next:" line under the bar
+	end
 	local card = frame(`{row.kind}_{row.id}`, holder)
 	card.Size = UDim2.new(1, 0, 0, height)
 	card.BackgroundTransparency = 0
@@ -786,7 +794,8 @@ local function drawTierBar(row: BuildViewRules.Row, s: Sizes, holder: Frame, wid
 	name.LayoutOrder = 1
 	name.Size = UDim2.new(1, 0, 0, s.name + 4)
 	Kit.shrinkToFit(name, s.name)
-	name.Text = row.name
+	local clear = LiveFlags.isOn(TierClearRules.FLAG)
+	name.Text = if clear then TierClearRules.level(row.name) else row.name
 	local say = words("Says", middle, s.say)
 	say.LayoutOrder = 3
 	say.FontFace = Kit.BODY_FACE
@@ -794,6 +803,14 @@ local function drawTierBar(row: BuildViewRules.Row, s: Sizes, holder: Frame, wid
 	say.Size = UDim2.new(1, 0, 0, s.say + 4)
 	say.Text = sayOf(row)
 	say.Visible = row.state ~= "locked" and row.state ~= "buy"
+	local nextLine = if clear and row.state == "locked"
+		then TierClearRules.nextLine(row.pieces)
+		else nil
+	if nextLine then
+		say.Text = nextLine
+		say.TextColor3 = DOES_GREEN
+		say.Visible = true
+	end
 	drawnSays[card.Name] = say -- the countdown ticks in place (retext)
 	if row.state == "locked" or row.state == "buy" then
 		local done, total = TierBarRules.progress(row)
@@ -819,7 +836,7 @@ local function drawTierBar(row: BuildViewRules.Row, s: Sizes, holder: Frame, wid
 		count.TextSize = s.say
 		count.TextXAlignment = Enum.TextXAlignment.Center
 		count.ZIndex = fill.ZIndex + 1
-		count.Text = `{done}/{total}`
+		count.Text = if clear then TierClearRules.count(done, total) else `{done}/{total}`
 		card:SetAttribute("Says", `{row.name}: {done} of {total} built`)
 	end
 	return height

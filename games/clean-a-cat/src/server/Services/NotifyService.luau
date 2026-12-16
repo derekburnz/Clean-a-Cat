@@ -416,6 +416,10 @@ local function publishReady()
 		NotifyRules.READY_ATTRIBUTE,
 		NotifyRules.canSendBuild(messageId, hasKey)
 	)
+	ReplicatedStorage:SetAttribute(
+		NotifyRules.EVENT_READY_ATTRIBUTE,
+		NotifyRules.canSendEvent(game.GameId, hasKey)
+	)
 end
 
 function NotifyService.Start()
