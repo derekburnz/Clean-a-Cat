@@ -43,10 +43,10 @@ local FiveStarRules = require(Shared:WaitForChild("FiveStarRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local RecapCalmRules = require(Shared:WaitForChild("RecapCalmRules"))
 local RecapMiddleRules = require(Shared:WaitForChild("RecapMiddleRules"))
-local RecapTidyRules = require(Shared:WaitForChild("RecapTidyRules"))
 local RecapPickRules = require(Shared:WaitForChild("RecapPickRules"))
 local RecapPickWideRules = require(Shared:WaitForChild("RecapPickWideRules"))
 local RecapRules = require(Shared:WaitForChild("RecapRules"))
+local RecapTidyRules = require(Shared:WaitForChild("RecapTidyRules"))
 
 local ButtonInk = require(script.Parent:WaitForChild("ButtonInk"))
 local CatWalkOut = require(script.Parent.Parent:WaitForChild("Effects"):WaitForChild("CatWalkOut"))
@@ -608,8 +608,18 @@ local function drawRows(
 				say = sayDrawn,
 				value = valueDrawn,
 				-- measured as Kit.fitWide does: TextService grows the size given by the player's text size itself
-				wide = TextService:GetTextSize(row.say, Kit.keepText(sayDrawn), Enum.Font.Nunito, far).X, -- Kit.BODY_FACE's family
-				amount = TextService:GetTextSize(`+{row.value}`, Kit.keepText(valueDrawn), Kit.FONT, far).X,
+				wide = TextService:GetTextSize(
+					row.say,
+					Kit.keepText(sayDrawn),
+					Enum.Font.Nunito,
+					far
+				).X, -- Kit.BODY_FACE's family
+				amount = TextService:GetTextSize(
+					`+{row.value}`,
+					Kit.keepText(valueDrawn),
+					Kit.FONT,
+					far
+				).X,
 				across = column,
 			}
 		end
@@ -694,7 +704,8 @@ local function drawRows(
 			say.TextSize = Kit.keepText(size)
 			-- the words' own floor (Kit.minText) would draw them back at their usual size
 			for _, label in { say, value } do
-				local floor = label:FindFirstChildOfClass("UITextSizeConstraint") :: UITextSizeConstraint?
+				local floor =
+					label:FindFirstChildOfClass("UITextSizeConstraint") :: UITextSizeConstraint?
 				if floor then
 					floor.MinTextSize = math.min(floor.MinTextSize, math.floor(label.TextSize))
 				end
@@ -1524,7 +1535,8 @@ local function redraw()
 		s.row = RecapTidyRules.rowHeight(lines, rowsMin, gap, s.row)
 		local over = lines * s.row + (lines - 1) * gap - rowsMin
 		if over > 0 and midRef then
-			local fitted = RecapTidyRules.fitTall(scale, midRef.height + over, p.layer.AbsoluteSize.Y)
+			local fitted =
+				RecapTidyRules.fitTall(scale, midRef.height + over, p.layer.AbsoluteSize.Y)
 			if fitted < scale then
 				scale = fitted
 				p.cardScale.Scale = scale

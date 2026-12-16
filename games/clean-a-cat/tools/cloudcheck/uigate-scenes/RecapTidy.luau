@@ -179,7 +179,10 @@ local function check(what)
 				if say.TextTruncate ~= Enum.TextTruncate.None then
 					table.insert(fails, `{row.Name}: the words are cut short`)
 				end
-				if value.AbsolutePosition.X + value.AbsoluteSize.X > row.AbsolutePosition.X + row.AbsoluteSize.X + 0.5 then
+				if
+					value.AbsolutePosition.X + value.AbsoluteSize.X
+					> row.AbsolutePosition.X + row.AbsoluteSize.X + 0.5
+				then
 					table.insert(fails, `{row.Name}: the amount runs out of its row`)
 				end
 			end
@@ -253,7 +256,10 @@ return {
 					same(common, tip, "common", "doubled tip")
 				end)
 				if PROBE then
-					error(table.concat(notes, " | ") .. (if ok then "" else " !! " .. tostring(problem)))
+					error(
+						table.concat(notes, " | ")
+							.. (if ok then "" else " !! " .. tostring(problem))
+					)
 				elseif not ok then
 					error(problem, 0)
 				end
@@ -270,7 +276,10 @@ return {
 					same(common, nine, "common", "nine row")
 				end)
 				if PROBE then
-					error(table.concat(notes, " | ") .. (if ok then "" else " !! " .. tostring(problem)))
+					error(
+						table.concat(notes, " | ")
+							.. (if ok then "" else " !! " .. tostring(problem))
+					)
 				elseif not ok then
 					error(problem, 0)
 				end
@@ -308,7 +317,8 @@ return {
 							if
 								math.min(size.X, size.Y) < 44
 								or at.X < layer.AbsolutePosition.X
-								or at.X + size.X > layer.AbsolutePosition.X + layer.AbsoluteSize.X
+								or at.X + size.X
+									> layer.AbsolutePosition.X + layer.AbsoluteSize.X
 							then
 								error(
 									string.format(
@@ -323,7 +333,9 @@ return {
 						end
 					end
 					if count < 2 then
-						error(`recapTidy: {what} card: {count} waiting cat faces show, with three cats to pick`)
+						error(
+							`recapTidy: {what} card: {count} waiting cat faces show, with three cats to pick`
+						)
 					end
 				end
 			end,

@@ -50,10 +50,9 @@ return function()
 			expect(value < 22).to.equal(true)
 			local slack = RecapTidyRules.SLACK
 			-- both fit the row's inside with the gap kept
-			expect(
-				260 * slack * say / 20 + 60 * slack * value / 22
-					<= 300 - 24 - 8 - 8 - 2 + 0.001
-			).to.equal(true)
+			expect(260 * slack * say / 20 + 60 * slack * value / 22 <= 300 - 24 - 8 - 8 - 2 + 0.001).to.equal(
+				true
+			)
 			expect(260 * slack * say / 20 <= room + 0.001).to.equal(true)
 		end)
 
@@ -124,7 +123,8 @@ return function()
 			local scale = RecapTidyRules.fitTall(0.8, 500, 332)
 			expect(scale < 0.8).to.equal(true)
 			expect(
-				(500 + 2 * RecapMiddleRules.X_OUT) * scale <= 332 - 2 * RecapMiddleRules.EDGE + 0.001
+				(500 + 2 * RecapMiddleRules.X_OUT) * scale
+					<= 332 - 2 * RecapMiddleRules.EDGE + 0.001
 			).to.equal(true)
 			expect(RecapTidyRules.fitTall(0, 500, 332)).to.equal(0)
 		end)
