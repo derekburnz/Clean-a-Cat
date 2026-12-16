@@ -514,6 +514,14 @@ function UI.init()
 		end
 	end)
 	windows.Shop = ShopWindow.build(root) -- the shop's game passes (switch passes, issues 518 and 526)
+	-- (passSales, issue 3377) the Shop's CatPass sales page buys through the CatPass window's listeners and opens it
+	local sales = require(script:WaitForChild("PassSales"))
+	sales.onBuy(CatPassWindow.buy)
+	sales.onOpen(function()
+		if windows.CatPass then
+			UI.open("CatPass")
+		end
+	end)
 	windows.Starter = StarterWindow.build(root) -- the Spa Starter Pack (switch starterPack with passes, issue 519)
 	windows.Gift = GiftCard.build(root) -- the gift stand's free pet (switch giftStand with pets, issue 521)
 	-- the play gifts card from its HUD button (switch playGifts, issue 2157; PlayGiftController opens it)
@@ -1664,6 +1672,8 @@ end
 -- taps; CatPassController sends them on.
 function UI.setCatPass(state: any, price: number?, chances: boolean)
 	CatPassWindow.set(state, price, chances)
+	require(script:WaitForChild("PassSales")).set(state, price) -- (passSales, issue 3377) the Shop's CatPass tab
+	ShopWindow.passChanged()
 	QuestBook.setPass(state) -- (questPassAwards, issue 2215) the Quests window's Pass tab
 end
 

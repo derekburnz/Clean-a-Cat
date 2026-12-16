@@ -964,12 +964,22 @@ local function drawPlus(parent: GuiObject, fade: number): GuiObject
 	return label
 end
 
+local function passTicketOn(): boolean
+	local LiveFlags = require(
+		game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("LiveFlags")
+	)
+	return LiveFlags.isOn("passBanner")
+end
+
 function Icons.draw(name: string, parent: GuiObject, faded: boolean?): GuiObject
 	local old = parent:FindFirstChild("Icon")
 	if old then
 		old:Destroy()
 	end
 	local fade = if faded then 0.55 else 0
+	if name == "CatPassTicket" and passTicketOn() then
+		name = "ShopCatPass" -- (passBanner, issue 3376) Derek: the white cat-eared ticket for the CatPass everywhere
+	end
 	if name == PLUS_MARK then
 		return drawPlus(parent, fade)
 	end
