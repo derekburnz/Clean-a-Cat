@@ -479,7 +479,14 @@ end
 local function buildFront(
 	playerGui: Instance,
 	onSkip: () -> ()
-): (ScreenGui, CanvasGroup, TextLabel, Frame, UIScale, { RBXScriptConnection })
+): (
+	ScreenGui,
+	CanvasGroup,
+	TextLabel,
+	Frame,
+	UIScale,
+	{ RBXScriptConnection }
+)
 	local gui = Instance.new("ScreenGui")
 	gui.Name = "LoadingScreenFront"
 	gui.ResetOnSpawn = false

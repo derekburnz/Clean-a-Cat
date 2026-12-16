@@ -38,7 +38,10 @@ local function skip(pad)
 		)
 	end
 	if button.AbsoluteSize.Y < 44 or button.AbsoluteSize.X < 44 then
-		error(`skipClean: Skip's tap pad is {button.AbsoluteSize.X} x {button.AbsoluteSize.Y} px, under 44`, 0)
+		error(
+			`skipClean: Skip's tap pad is {button.AbsoluteSize.X} x {button.AbsoluteSize.Y} px, under 44`,
+			0
+		)
 	end
 	if pill.AbsoluteSize.Y >= button.AbsoluteSize.Y then
 		error("skipClean: the pill is as tall as its tap pad, so it is not small", 0)
