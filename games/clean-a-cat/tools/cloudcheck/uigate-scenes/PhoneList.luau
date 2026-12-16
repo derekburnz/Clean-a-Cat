@@ -122,5 +122,43 @@ return {
 				end
 			end,
 		},
+		{
+			-- (listStays) the list stays up through the bow step, in its small form on every screen
+			"ListStaysBow",
+			function()
+				local pinned = game:GetService("ReplicatedStorage")
+					:GetAttribute("UIGatePin_listStays")
+				for _, on in if pinned then { true } else { false, true } do
+					h.flag("phoneList", true)
+					h.flag("bowClear", true)
+					h.flag("listStays", on)
+					wash("fluffed")
+					local card = find("StepList")
+					local up = card ~= nil and seen(card)
+					if up ~= on then
+						error(
+							string.format(
+								"listStays: at the bow step the list shows %s with the switch %s",
+								tostring(up),
+								tostring(on)
+							)
+						)
+					end
+					if on then
+						for _, row in card:GetChildren() do
+							if row:IsA("Frame") and row.Words.Visible then
+								error("listStays: the bow step's list is not the small one")
+							end
+						end
+						local line = find("StepRow")
+						if not (line and seen(line)) then
+							error("listStays: the bow step's word went with the list")
+						end
+					end
+				end
+				h.flag("listStays", false)
+				wash("bath")
+			end,
+		},
 	},
 }

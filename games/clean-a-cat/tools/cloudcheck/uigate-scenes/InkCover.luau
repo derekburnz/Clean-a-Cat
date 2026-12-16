@@ -8,7 +8,7 @@ local h = ...
 local function find(name)
 	local gui = game:GetService("Players").LocalPlayer:FindFirstChildOfClass("PlayerGui")
 	for _, piece in gui:GetDescendants() do
-		if piece.Name == name and piece:IsA("TextLabel") then
+		if piece.Name == name and piece:IsA("TextLabel") and piece.Text ~= "" then
 			return piece
 		end
 	end
@@ -35,6 +35,9 @@ local function wash()
 	h.flag("kidWords", true)
 	h.flag("stepLineRow", true)
 	h.UI.setCoins(1240)
+	-- a wash left by an earlier scene ends first: its last step is held a moment and would keep the line's old state
+	h.UI.setWashStage(nil)
+	h.UIShim.advance(2)
 	h.UI.setWashPlan({ "bath", "claws" })
 	h.UI.setWashStage("dirty")
 	h.UIShim.advance(0.5)
@@ -72,10 +75,7 @@ return {
 				end
 				local outline = words:FindFirstChildOfClass("UIStroke")
 				local line = cover:FindFirstChildOfClass("UIStroke")
-				local want = math.max(
-					1,
-					math.min(math.floor(outline.Thickness * 0.75), outline.Thickness - 1)
-				)
+				local want = math.max(1, math.min(math.floor(outline.Thickness * 0.75), outline.Thickness - 1))
 				if not line or line.Thickness ~= want then
 					error(
 						string.format(

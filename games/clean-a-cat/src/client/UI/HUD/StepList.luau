@@ -12,7 +12,9 @@
 --   StepList.set(steps, current)       draws `steps` ({ icon, say }, in order) with step `current` (1-based) up now;
 --                                      an empty list hides it
 --   StepList.isShown()                 true while it shows (switches on, a wash under way, not a short screen)
---   StepList.isCompact()               true while it shows in its phone form (switch phoneList)
+--   StepList.isCompact()               true while it shows in its small form (a phone with switch phoneList, or
+--                                      any screen while setSmall(true))
+--   StepList.setSmall(on)              the small form on any screen (HUD: the bow step with switch listStays)
 --
 -- (phoneList, issue 3297; Derek on a phone 2026-12-16: "its missing the side bar list of tasks being cleared") On a
 -- short screen the card had two stand-ins, the numbered circles and the tool tray's ticks, and both went since
@@ -72,6 +74,7 @@ type Parts = {
 local parts: Parts? = nil
 local steps: { Step } = {}
 local current = 0
+local forcedSmall = false
 
 function StepList.isOn(): boolean
 	return LiveFlags.isOn(StepList.FLAG) and LiveFlags.isOn(HUD_FLAG)
@@ -84,7 +87,7 @@ end
 
 function StepList.isCompact(): boolean
 	local _, short = Kit.screenScale()
-	return short and StepList.isShown()
+	return (short or forcedSmall) and StepList.isShown()
 end
 
 local function redraw()
@@ -146,8 +149,17 @@ function StepList.set(newSteps: { Step }, newCurrent: number)
 	redraw()
 end
 
+-- (listStays, issue 3297) The small form on any screen: pictures alone, a quarter of the card's width, so the list
+-- can stay up through a step that draws on the cat beside it (the bow).
+function StepList.setSmall(on: boolean)
+	if forcedSmall ~= on then
+		forcedSmall = on
+		redraw()
+	end
+end
+
 function StepList.onFlagsChanged(fn: () -> ())
-	for _, name in { StepList.FLAG, StepList.PHONE_FLAG, HUD_FLAG, Kit.HUD_READ_FLAG } do
+	for _, name in { StepList.FLAG, StepList.PHONE_FLAG, "listStays", HUD_FLAG, Kit.HUD_READ_FLAG } do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. name):Connect(fn)
 	end
 end
