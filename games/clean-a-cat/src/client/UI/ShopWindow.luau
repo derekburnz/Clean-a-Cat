@@ -759,14 +759,17 @@ local function drawInfo(p: Parts, s: Sizes, width: number)
 			if shortScreen then 44 else 52,
 			if shortScreen then 56 else 92
 		)
-		local labelH = s.name
+		local cellW = (room - (across - 1) * gap) // across
+		tile = math.min(tile, cellW)
+		local labelSize = s.name - 6
+		local labelH = 2 * labelSize + 4 -- a word like "Heart shades" wraps to two lines instead of being cut
 		local strip = frame("Pics", card)
 		strip.LayoutOrder = 2
 		strip.ZIndex = 22
-		strip.AutomaticSize = Enum.AutomaticSize.Y
-		strip.Size = UDim2.fromScale(1, 0)
+		local rows = math.ceil(#pics / across)
+		strip.Size = UDim2.new(1, 0, 0, rows * (tile + labelH + 2) + (rows - 1) * gap) -- set, so the words below never ride up
 		local grid = Instance.new("UIGridLayout")
-		grid.CellSize = UDim2.fromOffset(tile, tile + labelH + 2)
+		grid.CellSize = UDim2.fromOffset(cellW, tile + labelH + 2)
 		grid.CellPadding = UDim2.fromOffset(gap, gap)
 		grid.HorizontalAlignment = Enum.HorizontalAlignment.Center
 		grid.SortOrder = Enum.SortOrder.LayoutOrder
@@ -776,6 +779,8 @@ local function drawInfo(p: Parts, s: Sizes, width: number)
 			cell.LayoutOrder = index
 			cell.ZIndex = 22
 			local box = frame("Box", cell)
+			box.AnchorPoint = Vector2.new(0.5, 0)
+			box.Position = UDim2.new(0.5, 0, 0, 0)
 			box.Size = UDim2.fromOffset(tile, tile)
 			box.BackgroundTransparency = 0
 			box.BackgroundColor3 = Kit.WHITE
@@ -792,12 +797,13 @@ local function drawInfo(p: Parts, s: Sizes, width: number)
 			icon.Size = UDim2.fromScale(0.9, 0.9)
 			icon.ZIndex = 23
 			Icons.draw(one.icon, icon)
-			local label = words("Label", cell, s.name - 6)
+			local label = words("Label", cell, labelSize)
 			label.Position = UDim2.fromOffset(0, tile + 2)
 			label.Size = UDim2.new(1, 0, 0, labelH)
 			label.ZIndex = 22
+			label.TextWrapped = true
+			label.TextYAlignment = Enum.TextYAlignment.Top
 			label.Text = one.label
-			Kit.shrinkToFit(label, s.name - 6)
 		end
 		if shortScreen then
 			lineCap = math.min(lineCap, 3)
