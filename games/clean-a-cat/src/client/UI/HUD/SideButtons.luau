@@ -118,6 +118,7 @@ type Spec = {
 	quickOrder: number?, -- its place in the quick menu or the pills
 	quickFlag: string?, -- (passButton) with hudQuick on, it shows in its quick place only while this switch is on
 	quickCaption: string?, -- its word there ("" for none), when not caption
+	quickWord: { flag: string, caption: string }?, -- (petsLeft) with that switch on, its word there instead
 	quickIcon: string?, -- its picture there, when not icon
 	quickSwap: { flag: string, icon: string }?, -- with that switch on, its picture there instead (catsBook)
 	quickOnly: boolean?, -- shows only with hudQuick on (Claim)
@@ -135,6 +136,9 @@ SideButtons.BUTTONS = {
 		quick = "left",
 		quickOrder = 3,
 		quickCaption = "Cats",
+		-- (petsLeft, issue 3290; Derek 2026-12-16: "switch cats to be index for that section") with Pets a button of
+		-- its own beside it, this button is the cats' index alone, and says so
+		quickWord = { flag = "petsLeft", caption = "Index" },
 		quickIcon = "Pets",
 		-- (catsBook, issue 2349; Derek 2026-12-08: the Cats button gets a symbol) the index book, so the button reads
 		-- as the cats' book from the picture alone
@@ -694,6 +698,10 @@ function SideButtons.onChanged(fn: () -> ())
 		if leftFlag and not table.find(names, leftFlag) then
 			table.insert(names, leftFlag)
 		end
+		local reword = spec.quickWord
+		if reword and not table.find(names, reword.flag) then
+			table.insert(names, reword.flag)
+		end
 	end
 	for _, name in names do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. name):Connect(fn)
@@ -725,8 +733,12 @@ local function dress(entry: Button, look: string, size: number)
 	local spec = entry.spec
 	local quick = look ~= "tile"
 	local polish = quick and LiveFlags.isOn(POLISH.flag)
-	local word = if quick and spec.quickCaption ~= nil
-		then spec.quickCaption :: string
+	local reword = spec.quickWord
+	local word = if quick
+			and reword ~= nil
+			and LiveFlags.isOn(reword.flag)
+		then reword.caption
+		elseif quick and spec.quickCaption ~= nil then spec.quickCaption :: string
 		else spec.caption
 	local roundRow = look == "pill" and LiveFlags.isOn(ROW.flag)
 	if (polish or roundRow) and look == "pill" then

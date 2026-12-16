@@ -53,6 +53,11 @@ local function check()
 	if holder == nil or holder.Name == "Pills" then
 		error("PetsLeft: Pets still stands in the round row")
 	end
+	local cats = side().find("CatIndex")
+	local word = cats and cats:FindFirstChild("Caption")
+	if word == nil or word.Text ~= "Index" then
+		error("PetsLeft: the Cats button does not read Index")
+	end
 	if side().stands("Pets") then
 		error("PetsLeft: Pets still counts as a round row button")
 	end
