@@ -55,6 +55,17 @@ RarityMarkRules.RING_ROOM_SMALL = RarityMarkRules.SMALL_FACE
 -- device by CounterCardController): Vector2(studs over the card's adornee, px over that) where the top of the cat's
 -- heart bar and tag is, so the Take pill rests its bottom there and never covers them.
 RarityMarkRules.OVER_ATTRIBUTE = "CardTop"
+-- (switch tagAlways, issue 3286; Derek 2026-12-16: "always show cat bubbles of what the cats are when in spa area but
+-- make them smaller further away you are also they seem a little too big up close") With it on the tag shows from
+-- anywhere in the spa, never drops to nothing where the cats are close on screen, and its size follows how far the
+-- camera is: NEAR_SCALE of the old size up to NEAR_STUDS away, then smaller in step with the cat itself, never under
+-- MIN_SCALE so the face still reads.
+RarityMarkRules.ALWAYS_FLAG = "tagAlways"
+RarityMarkRules.SPA_FAR = 80 -- studs: the whole spa from any corner of it, and not the town beyond (the ring is 150)
+RarityMarkRules.NEAR_SCALE = 0.85 -- up close: the 40 px face is 34
+RarityMarkRules.NEAR_STUDS = 16 -- the camera at the counter is nearer than this
+RarityMarkRules.MIN_SCALE = 0.45 -- far off: an 18 px face
+RarityMarkRules.SCALE_STEP = 0.025 -- sizes go in steps of this, so a tag is redrawn only when it would show
 
 export type Shape = "dot" | "leaf" | "diamond" | "star" | "crown" | "sparkle"
 export type Mode = "full" | "gem" | "none"
@@ -115,24 +126,54 @@ end
 -- and gem), "gem" (the gem alone, centred) or "none". `room` nil is one cat alone: the whole tag. `was` is what
 -- shows now; growing back needs ROOM_SLACK px more than shrinking did.
 -- With `ring` (rarityRing) "gem" is the smaller face, and the rooms are the ring tag's.
-function RarityMarkRules.mode(room: number?, was: Mode?, ring: boolean?): Mode
+-- With `always` (tagAlways) the tags are `scale` of their size, so the rooms are too, and "none" is never the
+-- answer: the least that shows is "gem".
+function RarityMarkRules.mode(
+	room: number?,
+	was: Mode?,
+	ring: boolean?,
+	always: boolean?,
+	scale: number?
+): Mode
 	if room == nil then
 		return "full"
 	end
 	if room ~= room then
 		return was or "full"
 	end
-	local full = if ring then RarityMarkRules.RING_ROOM_FULL else RarityMarkRules.ROOM_FULL
-	local small = if ring then RarityMarkRules.RING_ROOM_SMALL else RarityMarkRules.ROOM_GEM
+	local by = if always then scale or 1 else 1
+	local full = by * if ring then RarityMarkRules.RING_ROOM_FULL else RarityMarkRules.ROOM_FULL
+	local small = by * if ring then RarityMarkRules.RING_ROOM_SMALL else RarityMarkRules.ROOM_GEM
 	local slackFull = if was == "full" then 0 else RarityMarkRules.ROOM_SLACK
 	if room >= full + slackFull then
 		return "full"
 	end
 	local slackGem = if was == "none" then RarityMarkRules.ROOM_SLACK else 0
-	if room >= small + slackGem then
+	if room >= small + slackGem or always then
 		return "gem"
 	end
 	return "none"
+end
+
+-- Is the tag shown all over the spa and sized by distance, for `isOn`?
+function RarityMarkRules.always(isOn: (string) -> boolean): boolean
+	return isOn(RarityMarkRules.ALWAYS_FLAG)
+end
+
+-- (tagAlways) The tag's scale with the camera `distance` studs from the cat: NEAR_SCALE up to NEAR_STUDS, then down
+-- as one over the distance (as the cat itself shrinks on screen), never under MIN_SCALE; in steps of SCALE_STEP.
+-- NEAR_SCALE for a distance that is not a number.
+function RarityMarkRules.scaleAt(distance: unknown): number
+	if
+		type(distance) ~= "number"
+		or distance ~= distance
+		or distance <= RarityMarkRules.NEAR_STUDS
+	then
+		return RarityMarkRules.NEAR_SCALE
+	end
+	local raw = RarityMarkRules.NEAR_SCALE * RarityMarkRules.NEAR_STUDS / distance
+	local stepped = math.floor(raw / RarityMarkRules.SCALE_STEP + 0.5) * RarityMarkRules.SCALE_STEP
+	return math.clamp(stepped, RarityMarkRules.MIN_SCALE, RarityMarkRules.NEAR_SCALE)
 end
 
 -- Is the tag the face in its ring alone, for `isOn`?
@@ -182,8 +223,14 @@ end
 -- Where the tag sits for the cat at counter `place`: studs over the cat's pivot, and how many of its own heights it
 -- is moved up on screen (BillboardGui.SizeOffset.Y), so its bottom rests GAP px over the top of the heart bar and
 -- every second place's tag rides up with its bar. `slim` is the slim heart bar (counterSlim), sized in studs plus px.
-function RarityMarkRules.offset(place: unknown, slim: boolean?, ring: boolean?): (number, number)
-	local height = RarityMarkRules.size(ring).Y
+-- `scale` (tagAlways) is the tag's scale: a smaller tag is moved up more of its own heights to rest in the same place.
+function RarityMarkRules.offset(
+	place: unknown,
+	slim: boolean?,
+	ring: boolean?,
+	scale: number?
+): (number, number)
+	local height = RarityMarkRules.size(ring).Y * (scale or 1)
 	if slim then
 		-- the bar is SLIM_SIZE.Y studs plus SLIM_PX.Y px tall, and lifted slimLift of that on screen
 		local lift = CounterCardRules.slimLift(place)
@@ -197,8 +244,14 @@ end
 
 -- (issue 1922) Where the top of everything over the cat at counter `place` is: studs over the cat's pivot and px
 -- over that, with GAP px of air. `mode` is how much of the tag shows (nil for no tag at all). The Take pill rests
--- its bottom edge there.
-function RarityMarkRules.over(place: unknown, slim: boolean?, mode: Mode?, ring: boolean?): Vector2
+-- its bottom edge there. `scale` (tagAlways) is the tag's scale.
+function RarityMarkRules.over(
+	place: unknown,
+	slim: boolean?,
+	mode: Mode?,
+	ring: boolean?,
+	scale: number?
+): Vector2
 	local studs: number, px: number
 	if slim then
 		local lift = CounterCardRules.slimLift(place)
@@ -208,7 +261,7 @@ function RarityMarkRules.over(place: unknown, slim: boolean?, mode: Mode?, ring:
 		studs = CounterCardRules.up(place, false)
 		px = CounterCardRules.SIZE.Y / 2 + RarityMarkRules.GAP
 	end
-	local tag = RarityMarkRules.tall(mode, ring)
+	local tag = RarityMarkRules.tall(mode, ring) * (scale or 1)
 	if tag > 0 then
 		px += tag + RarityMarkRules.GAP
 	end
