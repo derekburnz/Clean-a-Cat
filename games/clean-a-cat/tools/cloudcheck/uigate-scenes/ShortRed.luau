@@ -24,10 +24,7 @@ local function check(scene, names, least)
 			local shown = true
 			local at = piece
 			while at and at ~= gui do
-				if
-					(at:IsA("GuiObject") and not at.Visible)
-					or (at:IsA("ScreenGui") and not at.Enabled)
-				then
+				if (at:IsA("GuiObject") and not at.Visible) or (at:IsA("ScreenGui") and not at.Enabled) then
 					shown = false
 				end
 				at = at.Parent
@@ -74,17 +71,11 @@ return {
 		{
 			"ShortRedBuild",
 			function()
-				start(
-					{ "buildWindow", "builds", "toolsBoard", "bowTiers", "tubBuilds", "dirtLevels" },
-					true
-				)
+				start({ "buildWindow", "builds", "toolsBoard", "bowTiers", "tubBuilds", "dirtLevels" }, true)
 				h.UI.setCoins(0)
 				local BuildViewRules = h.UIShim.require("ReplicatedStorage.Shared.BuildViewRules")
 				h.UI.setBuild(
-					BuildViewRules.markShort(
-						BuildViewRules.builds({}, { SecondTub = true }, 1000, isOn),
-						0
-					),
+					BuildViewRules.markShort(BuildViewRules.builds({}, { SecondTub = true }, 1000, isOn), 0),
 					BuildViewRules.markShort(
 						BuildViewRules.upgrades(isOn, function(id)
 							return id == "BubbleSoap"
@@ -132,27 +123,14 @@ return {
 				local HelperTabRules = h.UIShim.require("ReplicatedStorage.Shared.HelperTabRules")
 				-- every spa tier built, so no tier lock stands before the price (a locked step stays grey)
 				local SpaTierRules = h.UIShim.require("ReplicatedStorage.Shared.SpaTierRules")
-				local built = {
-					SecondTub = true,
-					ThirdTub = true,
-					TubLook1 = true,
-					TubLook2 = true,
-					TubLook3 = true,
-				}
+				local built = { SecondTub = true, ThirdTub = true, TubLook1 = true, TubLook2 = true, TubLook3 = true }
 				for _, up in SpaTierRules.TIERS do
 					built[up.id] = true
 				end
-				local rows = BuildViewRules.markShort(
-					BuildViewRules.builds({}, built, 1000, isOn, 2, {}),
-					120
-				)
+				local rows = BuildViewRules.markShort(BuildViewRules.builds({}, built, 1000, isOn, 2, {}), 120)
 				local view = HelperTabRules.view(rows, built, {}, {}, 1000, isOn)
 				if view.button.state ~= "short" then
-					error(
-						"ShortRedTub: the next tub look is "
-							.. tostring(view.button.state)
-							.. ", wanted short"
-					)
+					error("ShortRedTub: the next tub look is " .. tostring(view.button.state) .. ", wanted short")
 				end
 				h.UI.setHelpers({}, true, true)
 				h.UI.setHelperTub(view)

@@ -98,9 +98,7 @@ local function buckets(model)
 			for _, sx in { -1, 1 } do
 				for _, sy in { -1, 1 } do
 					for _, sz in { -1, 1 } do
-						local p = part.CFrame:PointToWorldSpace(
-							Vector3.new(sx * corner.X, sy * corner.Y, sz * corner.Z)
-						)
+						local p = part.CFrame:PointToWorldSpace(Vector3.new(sx * corner.X, sy * corner.Y, sz * corner.Z))
 						minX, maxX = math.min(minX, p.X), math.max(maxX, p.X)
 						minZ, maxZ = math.min(minZ, p.Z), math.max(maxZ, p.Z)
 					end
@@ -143,15 +141,7 @@ end
 
 -- Room for a body standing on `top` at (x, z)?
 local function roomy(parts, x, z, top)
-	for _, offset in
-		{
-			{ 0, 0 },
-			{ BODY_RADIUS, 0 },
-			{ -BODY_RADIUS, 0 },
-			{ 0, BODY_RADIUS },
-			{ 0, -BODY_RADIUS },
-		}
-	do
+	for _, offset in { { 0, 0 }, { BODY_RADIUS, 0 }, { -BODY_RADIUS, 0 }, { 0, BODY_RADIUS }, { 0, -BODY_RADIUS } } do
 		local px, pz = x + offset[1], z + offset[2]
 		local list = near(parts, px, pz)
 		for _, height in { STEP + 0.1, (STEP + BODY_TOP) / 2, BODY_TOP } do
@@ -208,12 +198,8 @@ local function checkPlot(pair)
 	local box, size = model:GetBoundingBox()
 	street.Parent = model
 	parts = buckets(model)
-	local x0, x1 =
-		math.floor(box.Position.X - size.X / 2) - MARGIN,
-		math.ceil(box.Position.X + size.X / 2) + MARGIN
-	local z0, z1 =
-		math.floor(box.Position.Z - size.Z / 2) - MARGIN,
-		math.ceil(box.Position.Z + size.Z / 2) + MARGIN
+	local x0, x1 = math.floor(box.Position.X - size.X / 2) - MARGIN, math.ceil(box.Position.X + size.X / 2) + MARGIN
+	local z0, z1 = math.floor(box.Position.Z - size.Z / 2) - MARGIN, math.ceil(box.Position.Z + size.Z / 2) + MARGIN
 
 	-- every open cell's top, then a walk from the spawn's cell
 	local tops = {}
@@ -256,16 +242,10 @@ local function checkPlot(pair)
 		if spot then
 			local top = topAt(parts, spot.X, spot.Z, fromY)
 			local onFloor = top ~= nil and math.abs(top - spot.Y) <= 0.6
-			check(
-				onFloor,
-				`{assetName}: {name} has no floor under it (top {top or "none"}, spot {spot.Y})`
-			)
+			check(onFloor, `{assetName}: {name} has no floor under it (top {top or "none"}, spot {spot.Y})`)
 			if top then
 				local ok, blocker = roomy(parts, spot.X, spot.Z, top)
-				check(
-					ok,
-					`{assetName}: {name} has no room to stand, {blocker and blocker:GetFullName() or ""} in the way`
-				)
+				check(ok, `{assetName}: {name} has no room to stand, {blocker and blocker:GetFullName() or ""} in the way`)
 			end
 			check(
 				reached[key(math.floor(spot.X), math.floor(spot.Z))] == true,
