@@ -400,12 +400,13 @@ local function onOwnerSeat(player: Player, rawId: unknown, rawSpot: unknown)
 	if id == nil or spot == nil or save == nil or save.workers[id] == nil then
 		return
 	end
-	local spots = ownerSpots[player]
-	if spots == nil then
-		spots = {}
-		ownerSpots[player] = spots
+	local spots: { [string]: number } = ownerSpots[player] or {}
+	ownerSpots[player] = spots
+	if spot > 0 then
+		spots[id] = spot
+	else
+		spots[id] = nil
 	end
-	(spots :: { [string]: number })[id] = if spot > 0 then spot else nil
 end
 
 -- Draws the player's worker stations and pads. A job in progress keeps going; its cat is seated again.
@@ -728,10 +729,15 @@ local function tickPlayer(player: Player)
 					)
 					-- (helperHandOver) the walk owed for the last hand-over in the lobby comes off this wash
 					local owed = owedWalk[player]
-					if owed and owed[id] then
+					local due: number? = if owed then owed[id] else nil
+					if owed and due then
 						local left
-						seconds, left = HelperReturnRules.shorten(seconds, owed[id])
-						owed[id] = if left > 0 then left else nil
+						seconds, left = HelperReturnRules.shorten(seconds, due)
+						if left > 0 then
+							owed[id] = left
+						else
+							owed[id] = nil
+						end
 					end
 					local fresh: Job = {
 						kind = kind,
