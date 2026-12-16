@@ -750,7 +750,7 @@ local function drawInfo(p: Parts, s: Sizes, width: number)
 	local pics = info.pics
 	local lineCap = #info.lines
 	if pics and #pics > 0 then
-		local shortScreen = p.holder.AbsoluteSize.Y < 420
+		local shortScreen = (p.holder :: GuiObject).AbsoluteSize.Y < 420
 		local gap = 8
 		local across = math.min(#pics, if shortScreen then PassInfoRules.MAX_PICS else 4)
 		local room = math.min(width - 2 * s.pad, 560) - 32
