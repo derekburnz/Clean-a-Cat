@@ -428,14 +428,16 @@ local function drawCards(
 			card.state = state
 		end
 
-		card.button.BackgroundColor3 = if gray then GRAY_FILL
+		card.button.BackgroundColor3 = if gray
+			then GRAY_FILL
 			elseif taken then TAKEN_FILL
 			elseif gold then GOLD_FILL
 			else Kit.WHITE
 		card.button.AutoButtonColor = claim and not pending and not resting
 		card.stroke.Thickness = if claim then 4 elseif gold or state == "next" then 3 else 2
-		card.stroke.Color = if gray then GRAY_EDGE elseif claim
-			then GREEN_EDGE
+		card.stroke.Color = if gray
+			then GRAY_EDGE
+			elseif claim then GREEN_EDGE
 			elseif gold or state == "next" then GOLD_EDGE
 			else Kit.line()
 		card.tick.Visible = taken
@@ -511,8 +513,7 @@ redraw = function(board: Board)
 		PlayGiftBoardRules.strip(last.seconds, last.got).done,
 		LiveFlags.isOn(PlayGiftBoardRules.TOMORROW_FLAG)
 	)
-	local gridH: number =
-		drawCards(board, s, last.width, last.seconds, last.got, pending, comeBack)
+	local gridH: number = drawCards(board, s, last.width, last.seconds, last.got, pending, comeBack)
 	drawShade(board, s, last.width, gridH, comeBack)
 	board.root.Size = UDim2.fromOffset(last.width, stripH + s.gap + gridH)
 end
