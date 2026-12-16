@@ -7,28 +7,30 @@ tags: [vault, checks]
 
 Run the lines for your kind of work. **fail** means Review-QA writes CHANGES NEEDED on a miss; **should** means it is a should-fix. Each line links its page (why, past cases).
 
+A line that ends with **Scripted** is caught by the script it names (issue 3257): `prepush.sh` and the pull request check run it, and a miss fails there with the fix in the message. Still read the rest of such a line: a script catches only the part it says.
+
 ## Every PR
-- [ ] **fail** Merge newest main right before asking for review; GitHub shows no conflict. Touching a hot file (`Remotes.luau`, toast or HUD modules, `LiveFlags.luau`, `SaveSchema.luau`, `DataService.luau`, the GDD): check open PRs that touch it first. [merge-conflicts-hot-files](recurring/merge-conflicts-hot-files.md)
-- [ ] **fail** `git diff --stat` against the merge base: no scratch or `tmp-` files, no vendored files, no file cut off mid line (each changed file ends the way its kind should). [stray-or-cut-files](recurring/stray-or-cut-files.md)
+- [ ] **fail** Merge newest main right before asking for review; GitHub shows no conflict. Touching a hot file (`Remotes.luau`, toast or HUD modules, `LiveFlags.luau`, `SaveSchema.luau`, `DataService.luau`, the GDD): check open PRs that touch it first. [merge-conflicts-hot-files](recurring/merge-conflicts-hot-files.md) **Scripted** in part: `prepush.sh` merges main and stops on a conflict; the open PR look is yours.
+- [ ] **fail** `git diff --stat` against the merge base: no scratch or `tmp-` files, no vendored files, no file cut off mid line (each changed file ends the way its kind should). [stray-or-cut-files](recurring/stray-or-cut-files.md) **Scripted:** `games/clean-a-cat/tools/vault-checks.sh` (scratch names, any `Vendor/` change, a code file with no newline at its end or a Luau file ending in a comment); a block pasted twice is yours.
 - [ ] **fail** No secret, player name, user id, player note, sales number or money figure in the diff, PR body, issue comment or an Actions log the change prints. [public-repo-leaks](recurring/public-repo-leaks.md)
 
 ## Code (gameplay, ui, motion-fx)
-- [ ] **fail** New feature behind a new switch file in `src/shared/LiveFlagSwitches/`, off by default, with its go-live line `docs/growth/go-live/<key>.md` and a code-map line; any first-session or tutorial change too, even one line; closed lists (`LiveFlags.luau` KEYS) not edited. [switch-rules-missed](recurring/switch-rules-missed.md)
+- [ ] **fail** New feature behind a new switch file in `src/shared/LiveFlagSwitches/`, off by default, with its go-live line `docs/growth/go-live/<key>.md` and a code-map line; any first-session or tutorial change too, even one line; closed lists (`LiveFlags.luau` KEYS) not edited. [switch-rules-missed](recurring/switch-rules-missed.md) **Scripted** in part: `games/clean-a-cat/tools/vault-checks.sh` fails a new switch file with no go-live line and a key added to the closed lists, and warns when no code-map line names the key; whether a change needs a switch at all is yours.
 - [ ] **should** With the switch off, the new code does no work (no walks over PlayerGui, no signal hooks, no loops). [off-switch-still-costs](recurring/off-switch-still-costs.md)
 - [ ] **fail** A new state field or function: grep every hop from server to screen (service, snapshot, remote, controller, UI) and every caller. [state-not-carried](recurring/state-not-carried.md)
 
 ## UI, effects, customer motion
 - [ ] **fail** `bash games/clean-a-cat/tools/prepush.sh --full` passed on the pushed head, noted in the PR body. [full-check-missing](recurring/full-check-missing.md)
-- [ ] **fail** A new window, card or full screen has a UI gate scene (`tools/cloudcheck/uigate-scenes/<Name>.luau`) at phone, tablet and desktop. [new-screen-no-gate-scene](recurring/new-screen-no-gate-scene.md)
-- [ ] **should** A gate scene file that turns switches on puts each back in its `close` (the harness also restores them since issue 2855). [gate-scene-switch-leak](recurring/gate-scene-switch-leak.md)
-- [ ] **fail** Nothing overlaps, clips or cuts off at the smallest phone (iPhone 7 size), with the chat open, in landscape; tap targets 44 px or more. [phone-overlap-and-clipping](recurring/phone-overlap-and-clipping.md)
+- [ ] **fail** A new window, card or full screen has a UI gate scene (`tools/cloudcheck/uigate-scenes/<Name>.luau`) at phone, tablet and desktop. [new-screen-no-gate-scene](recurring/new-screen-no-gate-scene.md) **Scripted** in part: `games/clean-a-cat/tools/vault-checks.sh` fails a new file under `src/client/UI/` when the change touches no scene file; that the scene draws all three sizes with real data is yours.
+- [ ] **should** A gate scene file that turns switches on puts each back in its `close` (the harness also restores them since issue 2855). [gate-scene-switch-leak](recurring/gate-scene-switch-leak.md) **Scripted:** the UI gate puts switches back after each scene file, proven by `tools/cloudcheck/uigate-switch-test.mjs`.
+- [ ] **fail** Nothing overlaps, clips or cuts off at the smallest phone (iPhone 7 size), with the chat open, in landscape; tap targets 44 px or more. [phone-overlap-and-clipping](recurring/phone-overlap-and-clipping.md) **Scripted** in part: the UI gate (`tools/cloudcheck/uigate.mjs`, in `prepush.sh --full` and nightly) checks what the scenes draw; chat open and anything no scene draws are yours.
 - [ ] **fail** No window, card or pop-up opens by itself; nothing new covers play or a full-screen menu (warnings and purchase confirmations only). [menu-opens-by-itself](recurring/menu-opens-by-itself.md)
 - [ ] **should** No new HUD button when an existing menu can hold it; exactly one way into each screen. [hud-clutter](recurring/hud-clutter.md)
 - [ ] **fail** Every action, reward and bonus has a picture; text is short and goes with the picture, never alone. [text-only-for-kids](recurring/text-only-for-kids.md)
 - [ ] **should** Outlined text has no letter holes (outline inside, `UIStroke` on the text, not the button border); white text on a light button gets an outline. [letter-holes-and-contrast](recurring/letter-holes-and-contrast.md)
 
 ## Models, pictures, store art
-- [ ] **fail** `bash library/areas/review-qa/tools/pr_qa.sh <N>` ends `pr_qa: PASS`; nothing floats, sinks or z-fights; Blender skill package used and named on the issue. [floating-model-parts](recurring/floating-model-parts.md)
+- [ ] **fail** `bash library/areas/review-qa/tools/pr_qa.sh <N>` ends `pr_qa: PASS`; nothing floats, sinks or z-fights; Blender skill package used and named on the issue. [floating-model-parts](recurring/floating-model-parts.md) **Scripted:** `pr_qa.sh` is the script; run it.
 - [ ] **fail** Every new picture is uploaded group owned, gated, and seen loading on dev (no emoji stand-in, no blank) after the upload and Use permission grant. [blank-or-emoji-pictures](recurring/blank-or-emoji-pictures.md)
 
 ## Store, prices, live

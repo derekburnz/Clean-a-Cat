@@ -15,6 +15,8 @@ match: ["tmp-", "scratch", "stray", "cut off mid", "pasted twice", "duplicate bl
 
 **Check:** `git diff --stat` from the merge base: only files the issue names, no `tmp`/scratch names, no `src/server/Vendor/` change. Each changed Luau file still ends with its `return`. StyLua only from `games/clean-a-cat` with `--respect-ignores`.
 
+**Scripted (issue 3257):** `games/clean-a-cat/tools/vault-checks.sh` fails a new scratch-named file, any `Vendor/` change, a code file with no newline at its end and a Luau file that ends in a comment. Shown failing on PR 1825's first commit and PR 1858.
+
 **Who checks:** Author; Review-QA (fail).
 
 **Why it matters:** Cut-off shared files break every script that requires them.

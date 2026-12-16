@@ -1,0 +1,1 @@
+- Vault checks a script can catch (issue 3257): `games/clean-a-cat/tools/vault-checks.sh` (stray, vendored, cut, switch, scene; `--selftest`), its allow list `games/clean-a-cat/tools/vault-checks-allow.txt`; run by `tools/prepush.sh` and the quick job of `.github/workflows/check.yml`; the lines it enforces are marked Scripted in `library/vault/checks.md`.

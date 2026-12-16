@@ -1,0 +1,5 @@
+# Changes that are right although tools/vault-checks.sh says no (issue 3257). One line each, added in the same pull
+# request as the change, and Review-QA reads the reason:
+#   <check> <path> <reason>
+# check is one of: stray, vendored, cut, switch, scene. A line with no reason does not count. Lines may be removed once
+# their pull request has merged (the check reads only what a change touches).
