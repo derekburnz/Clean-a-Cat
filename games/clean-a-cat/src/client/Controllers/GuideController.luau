@@ -13,6 +13,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local BuildArrowRules = require(Shared:WaitForChild("BuildArrowRules"))
+local BuildViewRules = require(Shared:WaitForChild("BuildViewRules"))
 local CarryRules = require(Shared:WaitForChild("CarryRules"))
 local CounterRules = require(Shared:WaitForChild("CounterRules"))
 local FloorTrail = require(script.Parent.Parent:WaitForChild("Spa"):WaitForChild("FloorTrail"))
@@ -173,6 +175,14 @@ local function checkGuide()
 		or os.clock() > g.untilAt
 		or player:GetAttribute(GuideRules.AT_ATTRIBUTE) ~= g.at
 		or player:GetAttribute(GuideRules.READY_ATTRIBUTE) == true
+		-- (goStarted, issue 3356) a build goal's arrow goes once that build is started
+		or (
+			LiveFlags.isOn(BuildArrowRules.STARTED_FLAG)
+			and g.target ~= nil
+			and g.target.kind ~= nil
+			and g.target.row ~= nil
+			and BuildArrowRules.guideDone(Guide.Build.rowState(g.target.kind, g.target.row))
+		)
 	then
 		endGuide()
 		return
@@ -188,6 +198,43 @@ local function checkGuide()
 		lit = if button and button.Visible then button else nil
 	end
 	Guide.Arrow.point(lit)
+end
+
+-- (readyArrow, issue 3356) The ready build's arrow: on the HUD's Build button, then on the row's Finish button. It
+-- only moves or clears the arrow while the arrow is its own (`readyLit`), so a tutorial or goal arrow is never taken.
+local readyLit: GuiObject? = nil
+
+local function checkReady()
+	if readyLit == nil and not LiveFlags.isOn(BuildArrowRules.READY_FLAG) then
+		return -- switch off: no work
+	end
+	local free = guided == nil
+		and (Guide.Arrow.pointed() == nil or Guide.Arrow.pointed() == readyLit)
+	local id = Guide.Build.readyRow()
+	local buildOpen = UI.isOpen(BuildViewRules.WINDOW)
+	local where = BuildArrowRules.where(
+		LiveFlags.isOn,
+		id ~= nil,
+		buildOpen,
+		not buildOpen and UI.anyWindowOpen(),
+		free
+	)
+	local lit: GuiObject? = nil
+	if where == "row" and id then
+		lit = Guide.Build.buttonFor("build", id)
+	elseif where == "hud" then
+		local button = UI.sideButton(BuildViewRules.WINDOW)
+		lit = if button and button.Visible then button else nil
+	end
+	if lit == readyLit then
+		return
+	end
+	if free then
+		Guide.Arrow.point(lit)
+		readyLit = lit
+	else
+		readyLit = nil
+	end
 end
 
 -- (switch goTub, issue 3318; Derek 2026-12-16: "if you click go on wash a cat but pick up a different one it doesn't
@@ -334,6 +381,7 @@ function GuideController.Start()
 		while true do
 			task.wait(0.2)
 			checkGuide()
+			checkReady()
 		end
 	end)
 	for _, flag in

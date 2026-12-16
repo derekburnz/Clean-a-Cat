@@ -21,4 +21,7 @@ areas: [ui, vfx, animation]
 - **Look rule:** every UI or look issue names its look skills (`ui-review`, `roblox-gui`, `roblox-ui-genre-studs`, the Blender package for icons and portraits) and the thread uses them. (2026-12-09)
 - **Copy what worked in Catch a Cat Cafe** (his own game): designs, UI, text outline, leaderboards. (2026-12-08)
 - **Give up button:** a small Give up button in the bottom left of the screen while washing, for a player who wants to stop or is stuck; it sends the cat back to its owner in the waiting area. (2026-12-16, issue 3363, switch giveUp)
+- **A locked thing says what opens it:** "hotel rooms build just says locked but its not obvious why". A locked row reads "Needs Cat Hotel" beside that build's picture, never a bare "Locked" (switch `lockWhy`, issue 3308). (2026-12-16)
+- **Arrows are real arrows and point at the exact button,** and go once it is pressed or started: "using an actual arrow"; the goal arrow stops once the build is started; a ready build gets an arrow to Upgrades, then to its Finish button (switches `rowFinish`, `goStarted`, `readyArrow`, issues 3355, 3356). (2026-12-16)
+- **Big obvious action buttons:** "make the build buttons bigger not just small in the right side of box (make sure its fine across all devices still)" (switch `bigBuild`, issue 3355). A prompt that only opens a window opens at a tap, no hold (issue 3346). (2026-12-16)
 - Full HUD calls: project memory `hud-layout`.

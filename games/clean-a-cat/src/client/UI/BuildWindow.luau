@@ -123,6 +123,7 @@ local parts: Parts? = nil
 local buildRows: { BuildViewRules.Row } = {}
 local upgradeRows: { BuildViewRules.Row } = {}
 local pressListeners: { (kind: string, id: string) -> () } = {}
+local finishListeners: { (id: string) -> () } = {} -- (rowFinish) a ready row's Finish pressed
 local tubView: HelperTabRules.View? = nil -- (tubInBuild) the Your tub tab
 local tubListeners: { (id: string) -> () } = {}
 local chosenTab: string = BuildTabRules.BUILD -- buildTabs: the tab last pressed, kept while the window closes
@@ -291,6 +292,84 @@ local function heading(text: string, order: number, s: Sizes, parent: Instance):
 	return s.head + 8
 end
 
+-- (bigBuild, issue 3355) the size of a row's button with the switch on, or nil with it off. The room is the row's
+-- inside beside its picture, in design px, from the window's design width.
+local function bigOf(
+	s: Sizes,
+	height: number,
+	buttonH: number,
+	word: string
+): BuildViewRules.BigButton?
+	if not LiveFlags.isOn(BuildViewRules.BIG_FLAG) then
+		return nil
+	end
+	local room = s.width - 2 * s.pad - 2 * EDGE_ROOM - BAR_ROOM - 20 - s.icon - 12
+	return BuildViewRules.bigButton(height, buttonH, s.buttonText, function(size: number): number
+		return measure(word, size)
+	end, room)
+end
+
+local FINISH_BADGE = 0.62 -- the tick's white badge, of the button's height
+
+-- (rowFinish, issue 3355; Derek 2026-12-16: "also put the tap to finish on the right of wood counter bar") A ready
+-- build's own green Finish button: a tick on a white badge (never green on green) and the word. A press goes the
+-- pill's way (finishListeners, then UI.onBuildTrack): the server finishes it, nothing here does. Returns the room used.
+local function drawFinish(
+	row: BuildViewRules.Row,
+	card: Frame,
+	s: Sizes,
+	height: number,
+	buttonH: number
+): number
+	local word = BuildViewRules.FINISH_WORD
+	local big = bigOf(s, height, buttonH, word)
+	local tall = if big then big.height else buttonH
+	local textSize = if big then big.text else s.buttonText
+	local badge = math.floor(tall * FINISH_BADGE)
+	local width = math.max(
+		math.ceil(measure(word, textSize)) + BUTTON_PAD + badge + 6,
+		if big then big.width else buttonH + 24
+	)
+	local button = Window.button("Finish", "", card, GREEN_TOP, GREEN_BOTTOM)
+	button.AnchorPoint = Vector2.new(1, 0.5)
+	button.Position = UDim2.fromScale(1, 0.5)
+	button.Size = UDim2.fromOffset(width, tall)
+	local disc = frame("Badge", button)
+	disc.AnchorPoint = Vector2.new(0, 0.5)
+	disc.Position = UDim2.new(0, 10, 0.5, 0)
+	disc.Size = UDim2.fromOffset(badge, badge)
+	disc.BackgroundTransparency = 0
+	disc.BackgroundColor3 = Kit.WHITE
+	Kit.corner(disc, UDim.new(0.5, 0))
+	Kit.stroke(disc, 2)
+	local tick = frame("Tick", disc)
+	tick.AnchorPoint = Vector2.new(0.5, 0.5)
+	tick.Position = UDim2.fromScale(0.5, 0.5)
+	tick.Size = UDim2.fromScale(0.78, 0.78)
+	Icons.draw("Check", tick)
+	local label = words("Word", button, textSize)
+	label.AnchorPoint = Vector2.new(0, 0.5)
+	label.Position = UDim2.new(0, 10 + badge + 4, 0.5, 0)
+	label.Size = UDim2.new(1, -(10 + badge + 8), 1, -6)
+	label.TextXAlignment = Enum.TextXAlignment.Center
+	label.TextColor3 = button.TextColor3
+	label.TextStrokeColor3 = button.TextStrokeColor3
+	label.TextStrokeTransparency = 0
+	label.Text = word
+	button:SetAttribute("Says", `{word} {row.name}`)
+	drawnButtons[card.Name] = button
+	local id = row.id
+	button.Activated:Connect(function()
+		if not BuyGuard.take(`finish:{id}`) then
+			return
+		end
+		for _, listener in finishListeners do
+			task.spawn(listener, id)
+		end
+	end)
+	return width + 8
+end
+
 local function drawRow(
 	row: BuildViewRules.Row,
 	order: number,
@@ -454,24 +533,32 @@ local function drawRow(
 		Icons.draw("Lock", lock)
 		used = side + 8 + side * 0.7 + 8
 	elseif row.state == "buy" and action then
+		local big = bigOf(s, height, buttonH, action)
 		local width = math.ceil(measure(action, s.buttonText)) + BUTTON_PAD
 		width = math.max(width, buttonH + 24)
+		local textSize = s.buttonText
+		if big then
+			width, textSize = big.width, big.text
+		end
 		local button = if row.short
 			then Window.button("Action", action, card, shortFace())
 			else Window.button("Action", action, card, GREEN_TOP, GREEN_BOTTOM)
 		button.AnchorPoint = Vector2.new(1, 0.5)
 		button.Position = UDim2.fromScale(1, 0.5)
-		button.Size = UDim2.fromOffset(width, buttonH)
-		button.TextSize = s.buttonText
+		button.Size = UDim2.fromOffset(width, if big then big.height else buttonH)
+		button.TextSize = textSize
 		local price = row.price
 		if price and LiveFlags.isOn(PRICE_FLAG) then
 			local priceSay = tostring(price)
-			local priceW = math.ceil(measure(priceSay, s.say + 2)) + 2
-			local high = math.min(height - 10, math.max(buttonH, PRICE_HIGH))
-			width = math.max(width, PRICE_COIN + 4 + priceW + 24)
+			local priceText = if big then s.say + 6 else s.say + 2
+			local coinSide = if big then PRICE_COIN + 4 else PRICE_COIN
+			local priceW = math.ceil(measure(priceSay, priceText)) + 2
+			local high =
+				math.min(height - 10, math.max(if big then big.height else buttonH, PRICE_HIGH))
+			width = math.max(width, coinSide + 4 + priceW + 24)
 			button.Size = UDim2.fromOffset(width, high)
 			button.Text = ""
-			local word = words("Word", button, s.buttonText)
+			local word = words("Word", button, textSize)
 			word.AnchorPoint = Vector2.new(0.5, 0.5)
 			word.Position = UDim2.fromScale(0.5, 0.3)
 			word.Size = UDim2.new(1, -8, 0.5, 0)
@@ -480,16 +567,16 @@ local function drawRow(
 			word.TextStrokeColor3 = button.TextStrokeColor3
 			word.TextStrokeTransparency = 0
 			word.Text = action
-			local left = (width - (PRICE_COIN + 4 + priceW)) / 2
+			local left = (width - (coinSide + 4 + priceW)) / 2
 			local coin = frame("Coin", button)
 			coin.AnchorPoint = Vector2.new(0, 0.5)
 			coin.Position = UDim2.new(0, left, 0.72, 0)
-			coin.Size = UDim2.fromOffset(PRICE_COIN, PRICE_COIN)
+			coin.Size = UDim2.fromOffset(coinSide, coinSide)
 			Icons.draw("Coins", coin)
-			local cost = words("Price", button, s.say + 2)
+			local cost = words("Price", button, priceText)
 			cost.AnchorPoint = Vector2.new(0, 0.5)
-			cost.Position = UDim2.new(0, left + PRICE_COIN + 4, 0.72, 0)
-			cost.Size = UDim2.fromOffset(priceW, PRICE_COIN)
+			cost.Position = UDim2.new(0, left + coinSide + 4, 0.72, 0)
+			cost.Size = UDim2.fromOffset(priceW, coinSide)
 			cost.TextColor3 = Kit.INK
 			cost.Text = priceSay
 		end
@@ -512,8 +599,11 @@ local function drawRow(
 			end
 		end)
 		used = width + 8
+	elseif row.state == "ready" and LiveFlags.isOn(BuildViewRules.FINISH_FLAG) then
+		used = drawFinish(row, card, s, height, buttonH)
 	elseif row.state == "done" and row.maxed then
 		-- (toolRows) the top level: the button stays, grey, reading Maxed, and does nothing
+		local big = bigOf(s, height, buttonH, "Maxed")
 		local width = math.ceil(measure("Maxed", s.buttonText)) + BUTTON_PAD
 		width = math.max(width, buttonH + 24)
 		local button = Window.button("Action", "Maxed", card, GREY_TOP, GREY_BOTTOM)
@@ -521,6 +611,11 @@ local function drawRow(
 		button.Position = UDim2.fromScale(1, 0.5)
 		button.Size = UDim2.fromOffset(width, buttonH)
 		button.TextSize = s.buttonText
+		if big then
+			width = big.width
+			button.Size = UDim2.fromOffset(width, big.height)
+			button.TextSize = big.text
+		end
 		button.Active = false
 		button.AutoButtonColor = false
 		button:SetAttribute("Says", `{row.name} is maxed`)
@@ -1520,6 +1615,33 @@ end
 -- (switch showMeArrow, issue 2595) The row's Buy or Build button as last drawn, or nil while the row is not drawn.
 function BuildWindow.buttonFor(kind: string, id: string): GuiButton?
 	return drawnButtons[`{kind}_{id}`]
+end
+
+-- (rowFinish, issue 3355) `fn(id)` when a ready build's own Finish button is pressed; UI passes it on as a pill tap.
+function BuildWindow.onFinish(fn: (id: string) -> ())
+	table.insert(finishListeners, fn)
+end
+
+-- (readyArrow, issue 3356) The first ready build row's id, or nil; and a build row's state as last set ("buy",
+-- "running", "ready", "locked", "done"), or nil when no row has that id.
+function BuildWindow.readyRow(): string?
+	for _, row in buildRows do
+		if row.kind == "build" and row.state == "ready" then
+			return row.id
+		end
+	end
+	return nil
+end
+
+function BuildWindow.rowState(kind: string, id: string): string?
+	for _, list in { buildRows, upgradeRows } do
+		for _, row in list do
+			if row.kind == kind and row.id == id then
+				return row.state
+			end
+		end
+	end
+	return nil
 end
 
 function BuildWindow.onPress(fn: (kind: string, id: string) -> ())
