@@ -310,7 +310,7 @@ redraw = function()
 		button.Size = UDim2.fromOffset(tabW, tabH)
 		local isSelected = tab.key == selected
 		button.BackgroundColor3 = if tab.locked then OFF elseif isSelected then PICKED else CARD
-		local edge = button:FindFirstChildOfClass("UIStroke")
+		local edge = button:FindFirstChildOfClass("UIStroke") :: UIStroke?
 		if edge then
 			edge.Color = if isSelected then Color3.fromHex("3DBF3F") else Kit.INK
 			edge.Thickness = if isSelected then 5 else 3
@@ -413,7 +413,7 @@ redraw = function()
 		local tile =
 			card(`Pet{pet.id}`, p.picker, if table.find(picked, pet.id) then PICKED else CARD)
 		tile.LayoutOrder = order
-		local edge = tile:FindFirstChildOfClass("UIStroke")
+		local edge = tile:FindFirstChildOfClass("UIStroke") :: UIStroke?
 		if edge then
 			edge.Color = Kit.RARITY[CrateRules.rarityOf(pet.kind) or "Common"] or Kit.INK
 			edge.Thickness = if table.find(picked, pet.id) then 6 else 4
