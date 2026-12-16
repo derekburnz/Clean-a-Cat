@@ -5,4 +5,6 @@ return {
 	name = "Helper tubs in a row",
 	date = "2026-12-10",
 	flag = "helperRow",
+	line = "Helper tubs now stand in a row with your tub.",
+	small = true,
 }
