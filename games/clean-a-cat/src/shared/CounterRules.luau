@@ -284,7 +284,11 @@ export type Mover = {
 -- Seconds until the place at `mat` is clear of every one of `movers`: each walks a straight line from `from` to `to`
 -- over `seconds`, `ease` giving the share of the way at a share of the time (WalkRules.eased; nil: steady). 0 when
 -- nobody is in the way; at most BACK_MAX. Pure.
-function CounterRules.backWait(mat: Vector3, movers: { Mover }, ease: ((number, number) -> number)?): number
+function CounterRules.backWait(
+	mat: Vector3,
+	movers: { Mover },
+	ease: ((number, number) -> number)?
+): number
 	local most = 0
 	for _, mover in movers do
 		local function gap(t: number): number

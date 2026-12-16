@@ -30,7 +30,9 @@ return function()
 		it("takes only whole waiting places 0 to MAX_SPOT from a report", function()
 			expect(HelperReturnRules.spotOf(0)).to.equal(0)
 			expect(HelperReturnRules.spotOf(3)).to.equal(3)
-			expect(HelperReturnRules.spotOf(HelperReturnRules.MAX_SPOT)).to.equal(HelperReturnRules.MAX_SPOT)
+			expect(HelperReturnRules.spotOf(HelperReturnRules.MAX_SPOT)).to.equal(
+				HelperReturnRules.MAX_SPOT
+			)
 			expect(HelperReturnRules.spotOf(HelperReturnRules.MAX_SPOT + 1)).to.equal(nil)
 			expect(HelperReturnRules.spotOf(-1)).to.equal(nil)
 			expect(HelperReturnRules.spotOf(1.5)).to.equal(nil)
@@ -54,9 +56,16 @@ return function()
 		end)
 
 		it("walks round the counter's open end into the lobby, clear of the counter", function()
-			local aisle: HelperFetchRules.Aisle = { front = 20, lane = 4, counter = 3.7, cats = 1.1 }
+			local aisle: HelperFetchRules.Aisle =
+				{ front = 20, lane = 4, counter = 3.7, cats = 1.1 }
 			local from = Vector3.new(14, 0.5, 26)
-			for _, owner in { Vector3.new(-12, 0.5, -9.5), Vector3.new(-18, 0.5, -9.5), Vector3.new(12, 0.5, -12.8) } do
+			for _, owner in
+				{
+					Vector3.new(-12, 0.5, -9.5),
+					Vector3.new(-18, 0.5, -9.5),
+					Vector3.new(12, 0.5, -12.8),
+				}
+			do
 				local via, stop = HelperReturnRules.route(from, owner, aisle)
 				expect(#via >= 4).to.equal(true)
 				local points = { from }
@@ -76,15 +85,27 @@ return function()
 			end
 		end)
 
-		it("walks straight when the stand is not behind the counter or the owner not in the lobby", function()
-			local via = HelperReturnRules.route(Vector3.new(-12, 0.5, -5), Vector3.new(-15, 0.5, -9.5), nil)
-			expect(#via).to.equal(0)
-			local street = HelperReturnRules.route(Vector3.new(14, 0.5, 26), Vector3.new(-5, 0.5, -30), nil)
-			expect(#street).to.equal(0)
-		end)
+		it(
+			"walks straight when the stand is not behind the counter or the owner not in the lobby",
+			function()
+				local via = HelperReturnRules.route(
+					Vector3.new(-12, 0.5, -5),
+					Vector3.new(-15, 0.5, -9.5),
+					nil
+				)
+				expect(#via).to.equal(0)
+				local street = HelperReturnRules.route(
+					Vector3.new(14, 0.5, 26),
+					Vector3.new(-5, 0.5, -30),
+					nil
+				)
+				expect(#street).to.equal(0)
+			end
+		)
 
 		it("turns the walk with a plot on the town ring", function()
-			local frame: HelperFetchRules.Frame = { pivot = Vector3.new(100, 0, 50), yaw = math.pi / 3 }
+			local frame: HelperFetchRules.Frame =
+				{ pivot = Vector3.new(100, 0, 50), yaw = math.pi / 3 }
 			local fromLocal, ownerLocal = Vector3.new(14, 0.5, 26), Vector3.new(-12, 0.5, -9.5)
 			local via, stop = HelperReturnRules.routeOn(
 				frame,
@@ -94,7 +115,9 @@ return function()
 			)
 			local plainVia, plainStop = HelperReturnRules.route(fromLocal, ownerLocal, nil)
 			expect(#via).to.equal(#plainVia)
-			expect((HelperFetchRules.toPlot(frame, stop) - plainStop).Magnitude < 1e-4).to.equal(true)
+			expect((HelperFetchRules.toPlot(frame, stop) - plainStop).Magnitude < 1e-4).to.equal(
+				true
+			)
 		end)
 
 		it("takes owed walk seconds off the next wash, at most half of it", function()
@@ -114,8 +137,11 @@ return function()
 		it("waits for the one who stepped up to leave the returning customer's place", function()
 			local mat = Vector3.new(0, 0.5, -3.4)
 			-- they had nearly reached place 1 and walk back to place 2, 4.2 studs away at 6.5 a second
-			local mover: CounterRules.Mover =
-				{ from = Vector3.new(0.3, 0.5, -3.4), to = Vector3.new(4.2, 0.5, -3.4), seconds = 3.9 / 6.5 }
+			local mover: CounterRules.Mover = {
+				from = Vector3.new(0.3, 0.5, -3.4),
+				to = Vector3.new(4.2, 0.5, -3.4),
+				seconds = 3.9 / 6.5,
+			}
 			local wait = CounterRules.backWait(mat, { mover }, WalkRules.eased)
 			expect(wait > 0).to.equal(true)
 			expect(wait <= mover.seconds + CounterRules.BACK_STEP).to.equal(true)
@@ -127,8 +153,11 @@ return function()
 
 		it("does not wait when nobody is in the way, and never past BACK_MAX", function()
 			local mat = Vector3.new(0, 0.5, -3.4)
-			local far: CounterRules.Mover =
-				{ from = Vector3.new(8.4, 0.5, -3.4), to = Vector3.new(12.6, 0.5, -3.4), seconds = 0.65 }
+			local far: CounterRules.Mover = {
+				from = Vector3.new(8.4, 0.5, -3.4),
+				to = Vector3.new(12.6, 0.5, -3.4),
+				seconds = 0.65,
+			}
 			expect(CounterRules.backWait(mat, { far }, nil)).to.equal(0)
 			expect(CounterRules.backWait(mat, {}, nil)).to.equal(0)
 			local stuck: CounterRules.Mover = { from = mat, to = mat, seconds = 0 }

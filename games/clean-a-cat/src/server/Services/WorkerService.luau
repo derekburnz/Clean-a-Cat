@@ -360,7 +360,9 @@ local function walkHelper(
 			end
 		end)
 	end
-	return HelperFetchRules.totalSeconds(from, stop, via), HelperFetchRules.pickAt(from, stop, via), plain
+	return HelperFetchRules.totalSeconds(from, stop, via),
+		HelperFetchRules.pickAt(from, stop, via),
+		plain
 end
 
 -- (switch helperHandOver, issue 3344) Where the customer waiting for helper `id`'s cat stands, worked out on the server
@@ -383,7 +385,9 @@ local function waitingOwner(player: Player, id: string): Vector3?
 	local seats: { Vector3 }, facing: CFrame? = {}, nil
 	if LiveFlags.isOn(WaitAreaRules.SEATS_FLAG) then
 		local plot = SpaLayout.plotModel(slot)
-		seats, facing = HelperReturnRules.seatsIn(if plot then plot:FindFirstChild(CatalogueRules.FOLDER) else nil)
+		seats, facing = HelperReturnRules.seatsIn(
+			if plot then plot:FindFirstChild(CatalogueRules.FOLDER) else nil
+		)
 	end
 	return HelperReturnRules.ownerAt(spot, spotAt, seats, if facing then facing.LookVector else nil)
 end
@@ -610,7 +614,9 @@ local function finish(player: Player, id: string, job: Job)
 	local fetchOn = pickAt ~= nil and LiveFlags.isOn(HelperFetchRules.FLAG)
 	-- (switch helperHandOver, issue 3344) or to the customer waiting for it in the lobby, who takes it there
 	local spots = ownerSpots[player]
-	local owner = if fetchOn and LiveFlags.isOn(HelperReturnRules.FLAG) and LiveFlags.isOn(HELPER_WAIT_FLAG)
+	local owner = if fetchOn
+			and LiveFlags.isOn(HelperReturnRules.FLAG)
+			and LiveFlags.isOn(HELPER_WAIT_FLAG)
 		then waitingOwner(player, id)
 		else nil
 	if spots then

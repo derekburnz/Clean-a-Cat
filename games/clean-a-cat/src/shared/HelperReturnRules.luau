@@ -50,19 +50,25 @@ function HelperReturnRules.seatsIn(placed: Instance?): ({ Vector3 }, CFrame?)
 	for _, build in placed:GetChildren() do
 		if
 			build:IsA("Model")
-			and string.sub(build.Name, 1, #WaitAreaRules.SEATS_MODEL) == WaitAreaRules.SEATS_MODEL
+			and string.sub(build.Name, 1, #WaitAreaRules.SEATS_MODEL)
+				== WaitAreaRules.SEATS_MODEL
 		then
 			local found: { { index: number, at: Vector3 } } = {}
 			for _, child in build:GetDescendants() do
-				local index = if child:IsA("Attachment") then WaitAreaRules.seatIndex(child.Name) else nil
+				local index = if child:IsA("Attachment")
+					then WaitAreaRules.seatIndex(child.Name)
+					else nil
 				if index then
 					table.insert(found, { index = index, at = (child :: Attachment).WorldPosition })
 				end
 			end
 			if #found > 0 then
-				table.sort(found, function(a: { index: number, at: Vector3 }, b: { index: number, at: Vector3 })
-					return a.index < b.index
-				end)
+				table.sort(
+					found,
+					function(a: { index: number, at: Vector3 }, b: { index: number, at: Vector3 })
+						return a.index < b.index
+					end
+				)
 				local seats: { Vector3 } = {}
 				for _, seat in found do
 					table.insert(seats, seat.at)
@@ -76,7 +82,12 @@ end
 
 -- Where the owner at waiting place `spot` stands, as OwnerPickup puts them: `spotAt` is the waiting spot's own place
 -- (SpaLayout's SpotLobbyWait<spot>), `seats` and `facing` the built seats and the way they face (none: no seats).
-function HelperReturnRules.ownerAt(spot: number, spotAt: Vector3, seats: { Vector3 }, facing: Vector3?): Vector3
+function HelperReturnRules.ownerAt(
+	spot: number,
+	spotAt: Vector3,
+	seats: { Vector3 },
+	facing: Vector3?
+): Vector3
 	if facing == nil or #seats == 0 then
 		return spotAt
 	end

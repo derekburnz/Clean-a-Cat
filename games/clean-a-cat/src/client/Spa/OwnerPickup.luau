@@ -145,7 +145,9 @@ local function seatPlaces(): ({ Vector3 }, CFrame?)
 	end
 	local slot = SpaLayout.slotOf(player)
 	local plot = if slot then SpaLayout.plotModel(slot) else nil
-	return HelperReturnRules.seatsIn(if plot then plot:FindFirstChild(CatalogueRules.FOLDER) else nil)
+	return HelperReturnRules.seatsIn(
+		if plot then plot:FindFirstChild(CatalogueRules.FOLDER) else nil
+	)
 end
 
 -- (switch helperHandOver, issue 3344) Tells the server which waiting place the customer of a helper took (0: they
