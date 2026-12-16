@@ -739,6 +739,12 @@ redraw = function()
 	if p == nil then
 		return
 	end
+	-- (indexQuick, issue 3284) every stamp, mark and milestone the controller sent drew this window's whole grid
+	-- again while it was shut, three times as the tabbed Index opened and three more as it closed (Derek, 2026-12-16:
+	-- "a bit of lag when opening index"). With the switch on a shut window is not drawn: its opening draws it.
+	if LiveFlags.isOn("indexQuick") and not p.window.layer.Visible then
+		return
+	end
 	local scale, short = Kit.screenScale()
 	local s: Sizes = if short then SIZES.short else SIZES.full
 	local width = math.min(s.width, screenWidth(scale) - SCREEN_MARGIN)
