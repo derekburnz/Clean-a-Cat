@@ -43,6 +43,7 @@ local FiveStarRules = require(Shared:WaitForChild("FiveStarRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local RecapCalmRules = require(Shared:WaitForChild("RecapCalmRules"))
 local RecapMiddleRules = require(Shared:WaitForChild("RecapMiddleRules"))
+local RecapTidyRules = require(Shared:WaitForChild("RecapTidyRules"))
 local RecapPickRules = require(Shared:WaitForChild("RecapPickRules"))
 local RecapPickWideRules = require(Shared:WaitForChild("RecapPickWideRules"))
 local RecapRules = require(Shared:WaitForChild("RecapRules"))
@@ -569,12 +570,16 @@ end
 
 -- `column` (recapMiddle): the rows' width in design px; with it a row's words keep to their room beside the amount at
 -- the bigger text sizes (Kit.fitWide), instead of running under it and off the card.
+-- `tidy` (recapTidy, issue 3242): the card's scale; with it a row's words shrink to the room before its amount at every
+-- text size (RecapTidyRules.fitRow: "Happy owner tip, doubled" ran under a three digit amount in a paired row), and a
+-- row squeezed under its usual height (nine rows in the one frame) draws its picture and amount to match.
 local function drawRows(
 	holder: Frame,
 	recap: RecapRules.Recap,
 	s: Sizes,
 	paired: boolean,
-	column: number?
+	column: number?,
+	tidy: number?
 )
 	for _, child in holder:GetChildren() do
 		if child:IsA("GuiObject") then
@@ -582,7 +587,54 @@ local function drawRows(
 		end
 	end
 	local pair: Frame? = nil
-	for index, row in RecapRules.rows(recap) do
+	local rows = RecapRules.rows(recap)
+	-- (recapTidy) a paired row is half as wide: less padding and a closer picture leave the words more room
+	local sidePad = if tidy and paired then 10 else 14
+	local iconGap = if tidy and paired then 8 else 10
+	local rowIcon = if tidy then math.min(s.rowIcon, s.row - 4) else s.rowIcon
+	-- (recapTidy) each row's words and amount as they draw at the player's text size, neither taller than the row
+	-- holds, and the width the row needs to show both; the two rows of a line share it by that need
+	-- (RecapTidyRules.pairSplit), so long words beside short ones shrink less
+	local measured: { { say: number, value: number, wide: number, amount: number, across: number } } =
+		{}
+	if tidy and column then
+		local far = Vector2.new(4000, 200)
+		local tall = math.max(1, s.row - 6)
+		local fixed = 2 * sidePad + rowIcon + iconGap
+		for index, row in rows do
+			local valueDrawn = math.min(Kit.drawnSize(s.rowValue), tall)
+			local sayDrawn = math.min(Kit.drawnSize(s.rowText), tall)
+			measured[index] = {
+				say = sayDrawn,
+				value = valueDrawn,
+				-- measured as Kit.fitWide does: TextService grows the size given by the player's text size itself
+				wide = TextService:GetTextSize(row.say, Kit.keepText(sayDrawn), Enum.Font.Nunito, far).X, -- Kit.BODY_FACE's family
+				amount = TextService:GetTextSize(`+{row.value}`, Kit.keepText(valueDrawn), Kit.FONT, far).X,
+				across = column,
+			}
+		end
+		if paired then
+			local total = column - PAIR_GAP
+			for index = 1, #rows, 2 do
+				local a, b = measured[index], measured[index + 1]
+				-- a last row alone on its line takes the width it needs, half the line at least
+				a.across = math.clamp(
+					RecapTidyRules.rowNeed(fixed, a.wide, a.amount, tidy),
+					total / 2,
+					column
+				)
+				if b then
+					a.across = RecapTidyRules.pairSplit(
+						total,
+						RecapTidyRules.rowNeed(fixed, a.wide, a.amount, tidy),
+						RecapTidyRules.rowNeed(fixed, b.wide, b.amount, tidy)
+					)
+					b.across = total - a.across
+				end
+			end
+		end
+	end
+	for index, row in rows do
 		local parent: Frame = holder
 		if paired then
 			-- two rows to a line (PAIR_ABOVE): a new line for every odd row
@@ -605,25 +657,56 @@ local function drawRows(
 		Kit.corner(line, UDim.new(0, 12))
 		local edge = Kit.stroke(line, 2)
 		edge.Color = Kit.line()
+		local fit = measured[index]
+		if fit and paired then
+			line.Size = UDim2.fromOffset(fit.across, s.row)
+		end
 		local pad = Instance.new("UIPadding")
-		pad.PaddingLeft, pad.PaddingRight = UDim.new(0, 14), UDim.new(0, 14)
+		pad.PaddingLeft, pad.PaddingRight = UDim.new(0, sidePad), UDim.new(0, sidePad)
 		pad.Parent = line
 		local icon = frame("IconBox", line)
 		icon.AnchorPoint = Vector2.new(0, 0.5)
 		icon.Position = UDim2.fromScale(0, 0.5)
-		icon.Size = UDim2.fromOffset(s.rowIcon, s.rowIcon)
+		icon.Size = UDim2.fromOffset(rowIcon, rowIcon)
 		Icons.draw(ROW_ICONS[row.key] or "Paw", icon)
 		local say = words("Say", line, Kit.FONT, Kit.INK)
 		say.FontFace = Kit.BODY_FACE
 		say.AnchorPoint = Vector2.new(0, 0.5)
-		say.Position = UDim2.new(0, s.rowIcon + 10, 0.5, 0)
+		say.Position = UDim2.new(0, rowIcon + iconGap, 0.5, 0)
 		say.TextSize = s.rowText
 		say.Text = row.say
 		local value = words("Value", line, Kit.FONT, Kit.GOLD_INK)
 		value.AnchorPoint = Vector2.new(1, 0.5)
 		value.Position = UDim2.fromScale(1, 0.5)
 		value.TextSize = s.rowValue
-		if column then
+		if fit and tidy then
+			local size, valueDrawn, room, fits = RecapTidyRules.fitRow(
+				fit.across - 2 * sidePad,
+				rowIcon,
+				iconGap,
+				fit.say,
+				fit.wide,
+				fit.value,
+				fit.amount,
+				tidy
+			)
+			value.TextSize = Kit.keepText(valueDrawn)
+			say.TextSize = Kit.keepText(size)
+			-- the words' own floor (Kit.minText) would draw them back at their usual size
+			for _, label in { say, value } do
+				local floor = label:FindFirstChildOfClass("UITextSizeConstraint") :: UITextSizeConstraint?
+				if floor then
+					floor.MinTextSize = math.min(floor.MinTextSize, math.floor(label.TextSize))
+				end
+			end
+			if not fits then
+				-- still too long at the floor: the words end at their room, never under the amount
+				say.AutomaticSize = Enum.AutomaticSize.Y
+				say.Size = UDim2.fromOffset(room, 0)
+				say.TextXAlignment = Enum.TextXAlignment.Left
+				say.TextTruncate = Enum.TextTruncate.AtEnd
+			end
+		elseif column then
 			local across = if paired then (column - PAIR_GAP) / 2 else column
 			local amount = TextService:GetTextSize(
 				`+{row.value}`,
@@ -828,6 +911,10 @@ local function steady(p: Parts, scale: number, popScale: number)
 		+ p.foot.AbsoluteSize
 		- Vector2.new(0, 3 * scale * popScale)
 	local corner = centre + (footEnd - centre) / popScale
+	if mid and size.Y > mid.height * scale + 1 and RecapTidyRules.on(LiveFlags.isOn) then
+		-- (recapTidy) a card taller than the frame (more rows than the frame can squeeze in) keeps the middle too
+		spot += Vector2.new(0, (size.Y - mid.height * scale) / 2)
+	end
 	local shift = RecapCalmRules.cardShift(
 		corner,
 		spot,
@@ -1268,6 +1355,7 @@ local function redraw()
 	local beforeAfter = RecapBeforeAfter.isOn()
 	-- (switch recapMiddle, issue 3223) the middle card is one frame on a screen, in the middle of the room
 	local mid = not side and RecapMiddleRules.on(LiveFlags.isOn)
+	local tidy = mid and RecapTidyRules.on(LiveFlags.isOn) -- (issue 3242) its leftovers
 	-- the frame's height: the four row card's, in the slim look where the screen is very short (as below)
 	local ref: Sizes = s
 	if mid and tiny and short then
@@ -1314,6 +1402,17 @@ local function redraw()
 			s.width,
 			height
 		)
+		if tidy and not short then
+			-- (recapTidy) a tablet, a desktop, a TV: the card grows to a fair share of the room, by the widest card
+			-- (rows two to a line) whatever this one's rows, so every card there has one scale
+			scale = RecapTidyRules.grow(
+				scale,
+				p.layer.AbsoluteSize.X,
+				p.layer.AbsoluteSize.Y,
+				if paired then s.width else s.width + PAIR_WIDER,
+				height
+			)
+		end
 		p.cardScale.Scale = scale
 	else
 		midRef = nil
@@ -1399,7 +1498,6 @@ local function redraw()
 		if side then beside else s.width - 2 * s.pad - s.who - BODY_GAP,
 		if side then 4 else 8
 	)
-	drawRows(p.rows, recap, s, paired, if mid then s.width - 2 * s.pad - s.who - BODY_GAP else nil)
 	-- (recapMiddle) the rows keep the four row card's height at least, so the foot and Next cat stay where they are
 	local rowsMin = if mid
 		then RecapMiddleRules.rowsMin(
@@ -1413,6 +1511,34 @@ local function redraw()
 	if mid and short and s.row < 28 then
 		rowsMin += 2 * (8 - 4) -- the very short screen's tighter gaps in the column (arrange): the frame keeps its height
 	end
+	if tidy then
+		-- (recapTidy) more lines of rows than the frame's four (nine rows are five lines) share its height, so the
+		-- card keeps the frame and its middle; one too tall even so is scaled to the room (steady centres it)
+		local count = #RecapRules.rows(recap)
+		local lines = if paired then (count + 1) // 2 else count
+		local gap = p.rowsList.Padding.Offset
+		if lines * s.row + (lines - 1) * gap > rowsMin then
+			gap = math.min(gap, RecapTidyRules.LINE_GAP) -- squeezed lines stand closer (arrange puts the gap back)
+			p.rowsList.Padding = UDim.new(0, gap)
+		end
+		s.row = RecapTidyRules.rowHeight(lines, rowsMin, gap, s.row)
+		local over = lines * s.row + (lines - 1) * gap - rowsMin
+		if over > 0 and midRef then
+			local fitted = RecapTidyRules.fitTall(scale, midRef.height + over, p.layer.AbsoluteSize.Y)
+			if fitted < scale then
+				scale = fitted
+				p.cardScale.Scale = scale
+			end
+		end
+	end
+	drawRows(
+		p.rows,
+		recap,
+		s,
+		paired,
+		if mid then s.width - 2 * s.pad - s.who - BODY_GAP else nil,
+		if tidy then scale else nil
+	)
 	if p.rows.Size.Y.Offset ~= rowsMin then
 		p.rows.Size = UDim2.new(1, 0, 0, rowsMin)
 	end
