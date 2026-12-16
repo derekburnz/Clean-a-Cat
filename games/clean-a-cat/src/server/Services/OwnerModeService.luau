@@ -178,8 +178,9 @@ local function hide(player: Player)
 	local kept = { parts = {} :: { [Instance]: number }, anchored = false }
 	for _, item in character:GetDescendants() do
 		if item:IsA("BasePart") or item:IsA("Decal") then
-			kept.parts[item] = (item :: any).Transparency
-			;(item :: any).Transparency = 1
+			local visible: any = item
+			kept.parts[item] = visible.Transparency
+			visible.Transparency = 1
 		end
 	end
 	local root = character:FindFirstChild("HumanoidRootPart")
@@ -203,7 +204,8 @@ local function unhide(player: Player)
 	end
 	for item, transparency in kept.parts do
 		if item.Parent ~= nil then
-			;(item :: any).Transparency = transparency
+			local visible: any = item
+			visible.Transparency = transparency
 		end
 	end
 	local character = player.Character
