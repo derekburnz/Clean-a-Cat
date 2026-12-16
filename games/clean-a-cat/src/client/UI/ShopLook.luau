@@ -628,13 +628,22 @@ local function cardGrid(page: ScrollingFrame, ctx: Ctx, s: Sizes, width: number)
 	end
 	local perRow = StoreTabRules.perRow(ctx.short)
 	local cellW = math.floor((width - 14 - (perRow - 1) * s.gap) / perRow)
-	for rowIndex, row in StoreTabRules.rows(ctx.entries, perRow) do
+	local tidy = ctx.isOn(StoreTabRules.GRID_FLAG)
+	local splitRows = if tidy
+		then StoreTabRules.tidyRows(ctx.entries, perRow)
+		else StoreTabRules.rows(ctx.entries, perRow)
+	for rowIndex, row in splitRows do
 		local line = frame(`Row{rowIndex}`, page)
 		line.LayoutOrder = rowIndex
 		line.Size = UDim2.new(1, 0, 0, s.cardH)
 		list(line, true, s.gap)
+		local rowW = cellW
+		if tidy and #row > 0 then
+			-- (passGrid) the cards of a row fill it: a wide card the whole row (it sat alone at a third of it)
+			rowW = math.floor((width - 14 - (#row - 1) * s.gap) / #row)
+		end
 		for index, entry in row do
-			small(entry, line, ctx, s, cellW, s.cardH, index)
+			small(entry, line, ctx, s, rowW, s.cardH, index)
 		end
 	end
 end
