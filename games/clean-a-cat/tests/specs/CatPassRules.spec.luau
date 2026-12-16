@@ -221,6 +221,14 @@ return function()
 				expect(CatPassRules.add(pass, "wash", 1, 10, 1)).to.equal(2)
 			end
 			expect(CatPassRules.add(pass, "wash", 1, 10, 1)).to.equal(0)
+			-- (catPassFast, issue 3421) 6 paws a wash, 60 washes a day
+			local quick = CatPassRules.clean(nil)
+			for _ = 1, 60 do
+				expect(CatPassRules.add(quick, "wash", 1, 10, 1, true)).to.equal(6)
+			end
+			expect(CatPassRules.add(quick, "wash", 1, 10, 1, true)).to.equal(0)
+			expect(CatPassRules.level(quick.points)).to.equal(3)
+			expect(CatPassRules.clean({ today = { wash = 60 } }).today.wash).to.equal(60)
 			expect(pass.points).to.equal(160) -- the spec's full day
 		end)
 

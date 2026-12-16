@@ -677,9 +677,14 @@ def _coat(objs, base, body, k, eyes, mat, fringe_max=FRINGE_MAX):
 # the body or a leg a matted clump two mud pixels square on the middle of its widest side, CLUMP_PROUD off the fur. A
 # tangle under a cake pokes out of it as a matted tuft (the tangles are tipped off the fur, so no face of one lies in
 # a cake's plane; the scrub clears the cake before the brush comes).
+# (#3348; Derek 2026-12-16: "the new higher level of dirt should follow the same pattern as the previous tiers in
+# patches not just coat the whole cat it looks bad and not the same style either") With all twenty pieces on, cakes
+# grown two pixels a side joined into one dark coat. A cake now keeps to its own piece (CAKE_GROW 0) and wears the
+# tier's own mud shades (_cake_for): level 4 is dirtier by its extra pieces, thicker patches, drips, clumps and face
+# splats, with fur between the patches as on levels 1 to 3.
 CAKE_LEVEL = LEVELS
 CAKE = "_Cake"
-CAKE_GROW = 2
+CAKE_GROW = 0                      # #3348: a cake keeps to its own patch; grown, twenty of them joined into one coat
 CAKE_PROUD = 0.05                  # studs before the cat's scale (the mud: 0.02 to 0.036, the hidden lather: 0.075)
 CAKE_STEP = 0.0021                 # cake i stands CAKE_STEP * (i % 10) further out (not the mud's stagger, which counts
 # tries): two cakes that meet in the pads never lie in one plane
@@ -717,10 +722,11 @@ CAKE_MID = ("mud_cake_mid", "mud_cake_mid_lump")   # fur of middling darkness, w
 
 
 def _cake_for(fur, lump=False):
-    tone = CAKE_TONE[_mud_for(fur)]
-    if fur is not None and _contrast(dict(palette.SWATCHES)[tone[0]], dict(palette.SWATCHES)[fur]) < MID_OK:
-        tone = CAKE_MID
-    return tone[1 if lump else 0]
+    """#3348 (Derek 2026-12-16: the level 4 dirt "should follow the same pattern as the previous tiers in patches
+    not just coat the whole cat ... not the same style either"): a cake wears the tier's own mud shade for that fur
+    (`_mud_for`), its clump and every third cake the wet shade of it. The darker caked shades (CAKE_TONE, palette row
+    21) are no longer worn."""
+    return _mud_for(fur, wet=lump)
 
 
 def _grow_ways(span, n, outer):

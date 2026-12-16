@@ -146,8 +146,8 @@ return {
 			function()
 				switches()
 				waiting({ "Muffin", "Toffee", "Patches", "LilacCloud" })
-				local pinned =
-					game:GetService("ReplicatedStorage"):GetAttribute("UIGatePin_recapClaim")
+				local pinned = game:GetService("ReplicatedStorage")
+					:GetAttribute("UIGatePin_recapClaim")
 				local before = nil
 				if not pinned then
 					h.flag("recapClaim", false)

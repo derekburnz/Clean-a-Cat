@@ -1,0 +1,1 @@
+- `bellIntro` (issue 3393): needs christmasEvent and eventBooth on, the town ring placed with the Event Booth. Short Event Booth scene the first time a save has bells, with a filling Skip. May go live after Derek has seen it on dev and the Winter Bells event is running.

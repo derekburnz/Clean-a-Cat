@@ -1,0 +1,1 @@
+- `passGrid` (issue 3387): Shop Passes tab with even full rows and owned cards last. Needs nothing else. May go live after Derek has seen the Passes tab on dev with an owner account and a fresh one.

@@ -1,0 +1,1 @@
+- `passSales` (issue 3377): the Shop CatPass tab as a sales page with pictures and the price. Needs catPass and catPassPaid on, the Shop tabs on. Looks only; may go live after Derek sees it on dev.

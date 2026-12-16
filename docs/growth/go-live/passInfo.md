@@ -1,0 +1,1 @@
+- `passInfo` (issue 3388): the "i" on every pack card and Every Pass, and richer info cards with pictures of what you get for every pass and pack. Needs `shopInfo` and `shopRevamp` on (and `looksPacks`, `accessoryPacks`, `allPasses` for those cards). Goes live on Derek's word once he has opened each card's "i" on dev on a phone and a desktop.

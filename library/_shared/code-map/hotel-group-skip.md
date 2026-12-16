@@ -1,0 +1,1 @@
+- Skip the Cat Hotel wait by joining the group (issue 3371 hotelGroupSkip): `shared/HotelSkipRules.luau`, `server/Services/BuildService.luau` (onHotelSkip), `client/UI/HotelSkipCard.luau`, `client/Controllers/ExpansionController.luau` (the door prompt).

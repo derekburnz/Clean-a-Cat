@@ -124,6 +124,12 @@ local GARDEN = build(
 	false
 )
 
+local HOTEL = build(
+	step("hotel", "Open the Cat Hotel", 1, 200, "Hotel", nil, "builds", "catHotel", "expansionDoor"),
+	"CatHotel",
+	false
+)
+
 GuideRules.STEPS = table.freeze({
 	step("wash3", "Wash 3 cats", 3, 20, "Sponge", "wash"),
 	step("hireJo", "Hire Jo", 1, 25, "Helper", nil, "workers"),
@@ -225,21 +231,7 @@ GuideRules.PATH = table.freeze({
 		true
 	),
 	THIRD_TUB,
-	build(
-		step(
-			"hotel",
-			"Open the Cat Hotel",
-			1,
-			200,
-			"Hotel",
-			nil,
-			"builds",
-			"catHotel",
-			"expansionDoor"
-		),
-		"CatHotel",
-		false
-	),
+	HOTEL,
 	step("hireSam", "Hire Sam", 1, 150, "Helper", nil, "workers"),
 	step("fuse1", "Fuse three pets", 1, 150, "QuestFuse", nil, "pets"),
 	step("wash20", "Wash 20 cats", 20, 100, "Sponge", "any"),
@@ -369,6 +361,34 @@ do
 	GuideRules.VARIETY = table.freeze(list) :: { Step }
 end
 
+-- Switch goalPace (issue 3368; Derek 2026-12-16: "some goals feel reptitive like wash a single dirty cat on the later
+-- goals but thats litterally the first tutorial goal", "put that cat hotel like the first goal after getting tier 2",
+-- "the jump to washing 20 cats seems a little insane maybe do like 5-10 max and have helpers washes count"). PATH
+-- steps swapped in place, so no saved `at` moves: the Cat Hotel and the Third Tub trade places (the hotel comes right
+-- after Spa Level 2), "Wash a dirty cat" grows to two muddy cats, "Wash 20 cats" is 10 cats and a helper's wash
+-- counts ("any"), and the endless "Wash N cats" rounds go 5, 7, 9, then 10 at most, paying more a cat.
+GuideRules.PACE_FLAG = "goalPace"
+GuideRules.PACE_SWAPS = table.freeze({
+	thirdTub = HOTEL,
+	hotel = THIRD_TUB,
+	dirty1 = step("dirty1", "Wash 2 muddy cats", 2, 50, "Mud", "dirty", "dirtLevels"),
+	wash20 = step("wash20", "Wash 10 cats", 10, 60, "Sponge", "any"),
+}) :: { [string]: Step }
+GuideRules.PACE_MORE_FIRST = 5
+GuideRules.PACE_MORE_STEP = 2
+GuideRules.PACE_MORE_MOST = 10
+GuideRules.PACE_MORE_PAY = 6 -- coins a cat
+
+-- Switch dirtyGoal (issue 3369): "Wash a dirty cat" counts a dirt level 3 or 4 cat washed by hand, which a common cat
+-- is only now and then, so the goal sat for many washes. While it is current the server makes sure a muddy cat is
+-- in the line (SpaService.newOrder). The step's id is DIRTY_STEP.
+GuideRules.MUD_FLAG = "dirtyGoal"
+GuideRules.DIRTY_STEP = "dirty1"
+
+-- Switch goalLevelWord (issue 3370; Derek 2026-12-16: "it says tier 2 some places and level 2 some other places"): the
+-- goals say "Reach Spa Level 2", the word the Build window uses with tierClear.
+GuideRules.WORD_FLAG = "goalLevelWord"
+
 -- The longest list, for the loops that walk past skipped steps.
 local LONGEST = math.max(#GuideRules.STEPS, #GuideRules.PATH, #GuideRules.VARIETY)
 
@@ -463,8 +483,14 @@ function GuideRules.clean(raw: unknown): Guide
 end
 
 -- How many cats the `k`-th "Wash N cats" asks for (k from 1); with `small` (guideSmall) 25, then 25 more, 100 at most.
-function GuideRules.moreGoal(k: number, small: boolean?): number
+function GuideRules.moreGoal(k: number, small: boolean?, pace: boolean?): number
 	local round = math.max(k, 1) - 1
+	if pace then
+		return math.min(
+			GuideRules.PACE_MORE_FIRST + GuideRules.PACE_MORE_STEP * round,
+			GuideRules.PACE_MORE_MOST
+		)
+	end
 	if small then
 		return math.min(
 			GuideRules.SMALL_MORE_FIRST + GuideRules.SMALL_MORE_STEP * round,
@@ -474,10 +500,7 @@ function GuideRules.moreGoal(k: number, small: boolean?): number
 	return math.min(GuideRules.MORE_FIRST + GuideRules.MORE_STEP * round, GuideRules.MORE_MOST)
 end
 
--- The step at `at`: one of STEPS, or past them the "Wash N cats" for that round. Nil for a number that is no step.
--- `small` is whether guideSmall is on: the same step with its smaller goal and pay. `levels` is whether toolLevels is
--- on: PATH's LEVEL_SWAPS stand in for their steps.
-function GuideRules.stepAt(at: unknown, small: boolean?, levels: boolean?): Step?
+local function stepOf(at: unknown, small: boolean?, levels: boolean?, pace: boolean?): Step?
 	if type(at) ~= "number" or at ~= at or at % 1 ~= 0 or at < 1 or at > MAX_AT then
 		return nil
 	end
@@ -488,19 +511,53 @@ function GuideRules.stepAt(at: unknown, small: boolean?, levels: boolean?): Step
 	local place = at - base
 	local fixed = list[place]
 	if fixed then
-		local swap = if levels and base > 0 then GuideRules.LEVEL_SWAPS[fixed.id] else nil
+		local swap = if base > 0
+			then (if levels then GuideRules.LEVEL_SWAPS[fixed.id] else nil) or (if pace
+				then GuideRules.PACE_SWAPS[fixed.id]
+				else nil)
+			else nil
 		return swap or fixed
 	end
-	local goal = GuideRules.moreGoal(place - #list, small)
+	local goal = GuideRules.moreGoal(place - #list, small, pace)
 	return {
 		id = "washMore",
 		text = `Wash {goal} cats`,
 		goal = goal,
-		coins = goal * GuideRules.MORE_PAY,
+		coins = goal * (if pace then GuideRules.PACE_MORE_PAY else GuideRules.MORE_PAY),
 		picture = "Sponge",
 		counts = "any",
 		flags = {},
 	}
+end
+
+-- The step at `at`: one of STEPS, or past them the "Wash N cats" for that round. Nil for a number that is no step.
+-- `small` is whether guideSmall is on: the same step with its smaller goal and pay. `levels` is whether toolLevels is
+-- on: PATH's LEVEL_SWAPS stand in for their steps.
+function GuideRules.stepAt(
+	at: unknown,
+	small: boolean?,
+	levels: boolean?,
+	pace: boolean?,
+	word: boolean?
+): Step?
+	local found = stepOf(at, small, levels, pace)
+	if found ~= nil and word and string.find(found.text, "Tier %d") then
+		local copy = table.clone(found :: any)
+		copy.text = string.gsub(found.text, "%f[%a]Tier (%d)", "Level %1")
+		return (table.freeze(copy) :: any) :: Step
+	end
+	return found
+end
+
+-- The step at `at` under the switches `isOn` reads (guideSmall, toolLevels, goalPace, goalLevelWord).
+function GuideRules.stepNow(at: unknown, isOn: IsOn): Step?
+	return GuideRules.stepAt(
+		at,
+		isOn(GuideRules.SMALL_FLAG),
+		isOn(GuideRules.LEVELS_FLAG),
+		isOn(GuideRules.PACE_FLAG),
+		isOn(GuideRules.WORD_FLAG)
+	)
 end
 
 -- Whether every switch a step needs is on, and (issue 2305) a build step's build is offered: a step never asks for
@@ -627,8 +684,7 @@ end
 
 -- Adds one wash's facts to the current step when it counts one of them. True when the count moved.
 function GuideRules.count(guide: Guide, facts: Facts, isOn: IsOn, offered: Offered?): boolean
-	local current =
-		GuideRules.stepAt(guide.at, isOn(GuideRules.SMALL_FLAG), isOn(GuideRules.LEVELS_FLAG))
+	local current = GuideRules.stepNow(guide.at, isOn)
 	if
 		current == nil
 		or current.counts == nil
@@ -660,10 +716,8 @@ function GuideRules.settle(
 ): { Step }
 	local done: { Step } = {}
 	local entering = fresh == true
-	local small = isOn(GuideRules.SMALL_FLAG)
-	local levels = isOn(GuideRules.LEVELS_FLAG)
 	for _ = 1, LONGEST + 8 do
-		local current = GuideRules.stepAt(guide.at, small, levels)
+		local current = GuideRules.stepNow(guide.at, isOn)
 		if current == nil then
 			guide.at, guide.count = 1, 0
 			break
@@ -700,10 +754,8 @@ GuideRules.READY_ATTRIBUTE = "GuideReady" -- Player attribute: true while the cu
 -- (guideClaim) Moves past steps whose switches are off, then says whether the current step is done and waits for
 -- its Claim.
 function GuideRules.ready(guide: Guide, state: State, isOn: IsOn, offered: Offered?): boolean
-	local small = isOn(GuideRules.SMALL_FLAG)
-	local levels = isOn(GuideRules.LEVELS_FLAG)
 	for _ = 1, LONGEST + 8 do
-		local current = GuideRules.stepAt(guide.at, small, levels)
+		local current = GuideRules.stepNow(guide.at, isOn)
 		if current == nil then
 			guide.at, guide.count = 1, 0
 			return false
@@ -725,8 +777,7 @@ function GuideRules.claim(guide: Guide, state: State, isOn: IsOn, offered: Offer
 	if not GuideRules.ready(guide, state, isOn, offered) then
 		return nil
 	end
-	local done =
-		GuideRules.stepAt(guide.at, isOn(GuideRules.SMALL_FLAG), isOn(GuideRules.LEVELS_FLAG))
+	local done = GuideRules.stepNow(guide.at, isOn)
 	guide.at += 1
 	guide.count = 0
 	return done

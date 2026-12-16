@@ -1,0 +1,1 @@
+- Tool upgrade rows (issue 3362, switch toolRows): `shared/ToolRules.luau` (ROW_PRICES, priceOf, buy/canBuy with isOn), `shared/BuildViewRules.luau` (upgrades, keyOf, order: fixed rows, Maxed), `UI/BuildWindow.luau` (Maxed button), `server/Services/ToolService.luau` (price check), `client/Controllers/ToolsBoardController.luau`.

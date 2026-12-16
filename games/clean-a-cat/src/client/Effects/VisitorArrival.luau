@@ -6,6 +6,9 @@
 --   sparkles  three small gold bursts at the visitor's feet, one on each SPARKLE_BEATS
 --   star      the HUD's Star icon floats over the visitor's head for as long as they are in the spa,
 --             bobbing STAR_BOB studs and turning a little, so the player can find them in the line at a glance
+--   mark      (switch starOnly, issue 3281) a small red round "!" on the star's upper right corner while the figure
+--             has the attribute FIRST_ATTRIBUTE (VisitorController sets it for a save's first visitor and takes it
+--             off once their cat is washed): the arrival's only call for attention, in place of the pop up cards
 --   comfort   Reduced Motion: the glow just appears and fades, the star sits still. Less sparkle: one burst.
 --
 -- Client only and cosmetic. Phone budget: one Highlight (inside Effects' Highlight budget; none when it is full),
@@ -39,6 +42,10 @@ VisitorArrival.STAR_BOB = 0.18 -- studs each way
 VisitorArrival.STAR_PERIOD = 2.2 -- seconds per bob
 VisitorArrival.STAR_TURN = 12 -- degrees each way
 VisitorArrival.STAR_FAR = 60 -- studs: the star is hidden and still past this
+VisitorArrival.FIRST_ATTRIBUTE = "FirstMark" -- on the figure, this device only (SpecialRules.MARK_ATTRIBUTE)
+VisitorArrival.MARK_SIZE = 0.46 -- of the star's box
+VisitorArrival.MARK_POP = 0.3 -- seconds
+local RED = Color3.fromRGB(232, 64, 72)
 local GOLD = Color3.fromRGB(255, 214, 120)
 local GOLD_LIGHT = Color3.fromRGB(255, 240, 196)
 
@@ -94,6 +101,83 @@ local function makeStar(adornee: BasePart, over: number): (BillboardGui, ImageLa
 	star.Parent = gui
 	gui.Parent = adornee
 	return gui, star
+end
+
+-- The red first time mark: a white round edge, a red round body and a white "!", in the star's upper right corner.
+-- It is the billboard's child, not the star's, so it neither turns nor swells with it. No stroke: a px stroke on a
+-- stud sized billboard grows thick from far off.
+local function makeMark(gui: BillboardGui): Frame
+	local mark = Instance.new("Frame")
+	mark.Name = "FirstMark"
+	mark.AnchorPoint = Vector2.new(0.5, 0.5)
+	mark.Position = UDim2.fromScale(1 - VisitorArrival.MARK_SIZE / 2, VisitorArrival.MARK_SIZE / 2)
+	mark.Size = UDim2.fromScale(VisitorArrival.MARK_SIZE, VisitorArrival.MARK_SIZE)
+	mark.BackgroundColor3 = Color3.new(1, 1, 1)
+	mark.BorderSizePixel = 0
+	mark.ZIndex = 2
+	local round = Instance.new("UICorner")
+	round.CornerRadius = UDim.new(0.5, 0)
+	round.Parent = mark
+	local body = Instance.new("Frame")
+	body.Name = "Body"
+	body.AnchorPoint = Vector2.new(0.5, 0.5)
+	body.Position = UDim2.fromScale(0.5, 0.5)
+	body.Size = UDim2.fromScale(0.82, 0.82)
+	body.BackgroundColor3 = RED
+	body.BorderSizePixel = 0
+	body.ZIndex = 2
+	local bodyRound = Instance.new("UICorner")
+	bodyRound.CornerRadius = UDim.new(0.5, 0)
+	bodyRound.Parent = body
+	local bang = Instance.new("TextLabel")
+	bang.Name = "Bang"
+	bang.BackgroundTransparency = 1
+	bang.AnchorPoint = Vector2.new(0.5, 0.5)
+	bang.Position = UDim2.fromScale(0.5, 0.5)
+	bang.Size = UDim2.fromScale(0.8, 0.8)
+	bang.Font = Enum.Font.FredokaOne
+	bang.Text = "!"
+	bang.TextScaled = true
+	bang.TextColor3 = Color3.new(1, 1, 1)
+	bang.ZIndex = 3
+	bang.Parent = body
+	body.Parent = mark
+	mark.Parent = gui
+	return mark
+end
+
+-- Shows or hides the mark on `gui` by the figure's attribute; it pops in once unless `still`.
+local function followMark(visitor: Model, gui: BillboardGui, still: boolean)
+	local mark: Frame? = nil
+	local function update()
+		local on = visitor:GetAttribute(VisitorArrival.FIRST_ATTRIBUTE) == true
+		if on and mark == nil and gui.Parent ~= nil then
+			local made = makeMark(gui)
+			mark = made
+			if not still then
+				local full = made.Size
+				made.Size = UDim2.fromScale(0.02, 0.02)
+				TweenService:Create(
+					made,
+					TweenInfo.new(
+						VisitorArrival.MARK_POP,
+						Enum.EasingStyle.Back,
+						Enum.EasingDirection.Out
+					),
+					{ Size = full }
+				):Play()
+			end
+		elseif not on and mark ~= nil then
+			mark:Destroy()
+			mark = nil
+		end
+	end
+	local changed =
+		visitor:GetAttributeChangedSignal(VisitorArrival.FIRST_ATTRIBUTE):Connect(update)
+	gui.Destroying:Connect(function()
+		changed:Disconnect()
+	end)
+	update()
 end
 
 local function glow(visitor: Model)
@@ -161,6 +245,7 @@ function VisitorArrival.arrive(visitor: Model, again: boolean?)
 	seedCount += 1
 	local seed = (seedCount * 0.618) % 1
 	local still = Effects.reducedMotion()
+	followMark(visitor, gui, still)
 	local start = os.clock()
 	local connection: RBXScriptConnection? = nil
 	local function finish()

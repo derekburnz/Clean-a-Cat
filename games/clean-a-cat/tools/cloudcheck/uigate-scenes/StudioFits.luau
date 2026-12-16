@@ -40,7 +40,13 @@ return {
 					local right = nextCat.AbsolutePosition.X + nextCat.AbsoluteSize.X
 					local edge = card.AbsolutePosition.X + card.AbsoluteSize.X
 					if right > edge + 0.5 then
-						error(string.format("recapNextFit: Next cat ends at x %.1f past the card's %.1f", right, edge))
+						error(
+							string.format(
+								"recapNextFit: Next cat ends at x %.1f past the card's %.1f",
+								right,
+								edge
+							)
+						)
 					end
 				end
 			end,
@@ -57,7 +63,8 @@ return {
 				local HelperViewRules = h.UIShim.require("ReplicatedStorage.Shared.HelperViewRules")
 				local values = { WorkerLevel_Jo = 2, WorkerMode_Jo = "wash" }
 				local isOn = function(name)
-					return game:GetService("ReplicatedStorage"):GetAttribute("LiveFlag_" .. name) == true
+					return game:GetService("ReplicatedStorage"):GetAttribute("LiveFlag_" .. name)
+						== true
 				end
 				local rows = HelperViewRules.rows(function(name)
 					return values[name]
@@ -74,7 +81,8 @@ return {
 				h.flag("gamepadSafeBuy", true)
 				gamepad(true)
 				local GuiService = game:GetService("GuiService")
-				local nav = h.UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.GamepadNav")
+				local nav =
+					h.UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.GamepadNav")
 				local paid = {}
 				for _, name in h.UI.windowNames() do
 					-- Crate is left out as in GamepadNav.luau's scene (Window's fit at the small phone size)
@@ -82,7 +90,13 @@ return {
 					h.UIShim.advance(0.3)
 					local frame = nav.openWindow()
 					local selected = GuiService.SelectedObject
-					if opened and frame and selected and selected:IsA("GuiButton") and nav.paid(selected) then
+					if
+						opened
+						and frame
+						and selected
+						and selected:IsA("GuiButton")
+						and nav.paid(selected)
+					then
 						local others = 0
 						for _, item in frame:GetDescendants() do
 							if item:IsA("GuiButton") and item ~= selected and item.Visible then
@@ -98,7 +112,9 @@ return {
 				end
 				h.UIShim.advance(2)
 				if #paid > 0 then
-					error(`gamepadSafeBuy: a Robux buy selected first in {table.concat(paid, ", ")}`)
+					error(
+						`gamepadSafeBuy: a Robux buy selected first in {table.concat(paid, ", ")}`
+					)
 				end
 			end,
 		},

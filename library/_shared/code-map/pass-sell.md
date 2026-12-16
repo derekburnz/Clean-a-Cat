@@ -1,0 +1,1 @@
+CatPass pass look (issues 3376, 3377): passBanner (unlock banner and ticket picture), passSales (Shop CatPass tab sales page), passOpenFast (one draw on first open): games/clean-a-cat/src/client/UI/PassBanner.luau, PassSales.luau, CatPassWindow.luau, ShopLook.luau, ShopWindow.luau, HUD/Icons.luau

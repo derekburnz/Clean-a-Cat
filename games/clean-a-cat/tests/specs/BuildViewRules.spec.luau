@@ -150,6 +150,38 @@ return function()
 			expect(find(rows, "Golden").state).to.equal("done")
 		end)
 
+		it("keeps each hand tool one fixed row that steps up and reads Maxed (toolRows)", function()
+			local ON = flags({ "toolsBoard", "toolLevels", "toolRows", "washPace" })
+			local none = function(): boolean
+				return false
+			end
+			local rows = BuildViewRules.upgrades(ON, none, nil)
+			local sponge = find(rows, "BubbleSoap")
+			expect(sponge.price).to.equal(30)
+			local brush = find(rows, "ProBrush")
+			expect(brush.price).to.equal(300)
+			local keyBefore = BuildViewRules.keyOf(brush, false)
+			-- Pro Brush bought: the row is the Super Brush now, same place, its price and picture the next level
+			local after = BuildViewRules.upgrades(ON, function(id: string): boolean
+				return id == "ProBrush"
+			end, nil)
+			local next = find(after, "BrushL3")
+			expect(next.price).to.equal(1500)
+			expect(BuildViewRules.keyOf(next, false)).to.equal(keyBefore)
+			-- the top level owned: Maxed, no price, not hidden
+			local top = BuildViewRules.upgrades(ON, function(id: string): boolean
+				return id == "ProBrush" or id == "BrushL3"
+			end, nil)
+			local maxed = find(top, "BrushL3")
+			expect(maxed.maxed).to.equal(true)
+			expect(maxed.action).to.equal("Maxed")
+			expect(maxed.price).to.equal(nil)
+			-- the order keeps the board's order whatever the prices
+			local order = BuildViewRules.order(top, ON)
+			expect(order[1]).to.equal("tool:Sponge")
+			expect(order[2]).to.equal("tool:Brush")
+		end)
+
 		it("is empty without the Tools board switch", function()
 			expect(#BuildViewRules.upgrades(flags({ "bowTiers" }), function(): boolean
 				return false

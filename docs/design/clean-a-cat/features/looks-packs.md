@@ -7,10 +7,10 @@ Two packs, each bought once with Robux and kept for good. Each holds three looks
 
 | Pack | Price | Pet outfits | Spa look |
 |---|---|---|---|
-| Stylish Pack | 399 Robux | Cool cap (head: ink cap worn backwards, pink brim, gold star), Gold chain (neck: gold beads, big gold star with a pink gem) | Disco spa: night blue bunting and banners, silver trim, pink lights, a mirror ball in the middle |
-| Royal Pack | 599 Robux | Tiara (head: silver points, pearls, berry gem), Pearl collar (neck: berry band, pearls, gold heart drop) | Royal spa: berry bunting and banners, gold trim, gold lights, a big gold crown in the middle |
+| Stylish Pack | 199 Robux | Cool cap (head: ink cap worn backwards, pink brim, gold star), Gold chain (neck: gold beads, big gold star with a pink gem) | Disco spa: night blue bunting and banners, silver trim, pink lights, a mirror ball in the middle |
+| Royal Pack | 199 Robux | Tiara (head: silver points, pearls, berry gem), Pearl collar (neck: berry band, pearls, gold heart drop) | Royal spa: berry bunting and banners, gold trim, gold lights, a big gold crown in the middle |
 
-Prices sit in the 399 to 799 band the study set, above everything else in the store (449 today). Never on the launch sale, no struck price, no clock, no "best value".
+Prices sit in the 199 to 799 band the study set, above everything else in the store (449 today). Never on the launch sale, no struck price, no clock, no "best value".
 
 ## Why developer products, not game passes
 Every Pass promises "every game pass ... and every new pass". A pack is not part of that promise, so it is a developer product. The save records it (`save.packs`) in the same write as the receipt, so it is never lost and never sold twice.

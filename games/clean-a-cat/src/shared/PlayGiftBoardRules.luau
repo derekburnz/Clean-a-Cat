@@ -7,6 +7,7 @@
 -- the client counts on from the start each second and never decides a gift.
 --   cards(seconds, got) -> { CardView }   each gift's state, in order
 --   strip(seconds, got) -> Strip          the strip: time played, the next gift's countdown, the bar, how many wait
+--   comeBack(done, switchOn) -> boolean   true when the cards gray out under "Come back tomorrow"
 --   what(index) -> string                 what a card says under its picture, short enough for a phone: "50", "Crate"
 --   played(seconds) -> string             "4:05" under an hour, "1:02:05" past it
 local CheckinViewRules = require(script.Parent:WaitForChild("CheckinViewRules"))
@@ -15,6 +16,8 @@ local PlayGiftRules = require(script.Parent:WaitForChild("PlayGiftRules"))
 local PlayGiftBoardRules = {}
 
 PlayGiftBoardRules.FLAG = "giftBoard"
+PlayGiftBoardRules.TOMORROW_FLAG = "giftsTomorrow"
+PlayGiftBoardRules.TOMORROW_TEXT = "Come back tomorrow"
 PlayGiftBoardRules.COLUMNS = 5 -- cards in a row: the five gift ladder is one row, the ten gift ladder two
 PlayGiftBoardRules.PENDING_SECONDS = 1.5 -- a pressed Claim waits this long for the server's answer, then lights again
 PlayGiftBoardRules.CLAIM_GAP = 1.1 -- the server takes one claim a second: any Claim rests this long after a press
@@ -93,6 +96,12 @@ function PlayGiftBoardRules.strip(seconds: number, got: number): Strip
 		waiting = waiting,
 		done = got >= #steps,
 	}
+end
+
+-- Whether the cards are grayed out under the "Come back tomorrow" panel (issue 3375, switch giftsTomorrow): every
+-- gift of today taken and the switch on.
+function PlayGiftBoardRules.comeBack(done: boolean, switchOn: boolean): boolean
+	return done and switchOn
 end
 
 function PlayGiftBoardRules.what(index: number): string
