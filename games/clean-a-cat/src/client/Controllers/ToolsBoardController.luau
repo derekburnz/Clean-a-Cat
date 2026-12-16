@@ -68,11 +68,12 @@ local function enable()
 			onSale = if id and not owns(id) then id else nil
 			local tool = if onSale then ToolRules.TOOLS[onSale] else nil
 			prompt.Enabled = tool ~= nil and not inMenu
-			if tool then
+			if tool and onSale then
+				local price = ToolRules.priceOf(onSale, LiveFlags.isOn)
 				prompt.ActionText = `Buy {tool.name}`
 				prompt.ObjectText = if tool.level and LiveFlags.isOn(ToolRules.LEVELS_FLAG)
-					then `Level {tool.level}, {ToolRules.priceOf(onSale, LiveFlags.isOn)} coins`
-					else `{ToolRules.priceOf(onSale, LiveFlags.isOn)} coins`
+					then `Level {tool.level}, {price} coins`
+					else `{price} coins`
 			end
 			local display = if ToolRules.TOOLS[shelf] then shelf else ToolRules.idAt(shelf, 2)
 			if display then
