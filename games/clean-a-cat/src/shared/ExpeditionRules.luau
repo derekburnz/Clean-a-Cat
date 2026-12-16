@@ -49,7 +49,8 @@ export type Expedition = {
 
 local function define(entry: Expedition): Expedition
 	table.freeze(entry.odds)
-	return table.freeze(entry)
+	table.freeze(entry)
+	return entry
 end
 
 ExpeditionRules.LIST = table.freeze({
@@ -268,17 +269,17 @@ function ExpeditionRules.canStart(
 	otherAway: { [number]: boolean }?
 ): (boolean, string?, { CrateRules.Pet }?)
 	if not ExpeditionRules.unlocked(state, expedition.key) then
-		return false, "Win more runs to open this one"
+		return false, "Win more runs to open this one", nil
 	end
 	local running = 0
 	for _ in state.crews do
 		running += 1
 	end
 	if running >= ExpeditionRules.SLOTS then
-		return false, "Both crews are away"
+		return false, "Both crews are away", nil
 	end
 	if #ids < 1 or #ids > ExpeditionRules.MAX_CREW then
-		return false, "Send 1 to 4 pets"
+		return false, "Send 1 to 4 pets", nil
 	end
 	local spare: { [number]: CrateRules.Pet } = {}
 	for _, pet in ExpeditionRules.spare(pets, state, otherAway) do
@@ -289,13 +290,13 @@ function ExpeditionRules.canStart(
 	for _, id in ids do
 		local pet = spare[id]
 		if pet == nil or seen[id] then
-			return false, "That pet can't go now"
+			return false, "That pet can't go now", nil
 		end
 		seen[id] = true
 		table.insert(crew, pet)
 	end
 	if not ExpeditionRules.meetsRequirement(expedition, crew) then
-		return false, `Needs a {expedition.requires} pet or better`
+		return false, `Needs a {expedition.requires} pet or better`, nil
 	end
 	return true, nil, crew
 end
