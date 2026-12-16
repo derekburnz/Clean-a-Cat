@@ -166,7 +166,8 @@ local CAUGHT_UP = "All caught up! More coming soon."
 local function gone(row: BuildViewRules.Row): boolean
 	return row.state == "done"
 		and not row.maxed
-		and LiveFlags.isOn(GONE_FLAG) and LiveFlags.isOn(BuildTabRules.FLAG)
+		and LiveFlags.isOn(GONE_FLAG)
+		and LiveFlags.isOn(BuildTabRules.FLAG)
 end
 
 -- (switch spaTiers, issue 1989) A spa tier's badge: a gold disc with the tier's number, filling `parent`.
