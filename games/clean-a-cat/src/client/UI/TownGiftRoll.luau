@@ -217,7 +217,9 @@ local function oddsCard(card: Frame, first: boolean): Frame
 	layout.SortOrder = Enum.SortOrder.LayoutOrder
 	layout.Parent = list
 	-- (giftFirst, issue 3312) a first gift's card: the rule in words over the chances it was rolled with
-	local rows = if first then TownGiftRules.firstRows() else TownGiftRules.oddsRows()
+	local rows: { TownGiftRules.OddsRow } = if first
+		then TownGiftRules.firstRows()
+		else TownGiftRules.oddsRows()
 	local note = if first then TownGiftRules.FIRST_NOTE else nil
 	local count = #rows + (if note then 1 else 0)
 	local rowH = TownGiftRules.rowHeight(count, CARD_H - BAND_H - 16, 2, 42)
