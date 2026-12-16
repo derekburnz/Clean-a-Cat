@@ -170,11 +170,7 @@ local padBound = false
 local padPressed: () -> () = function() end
 local padClosed: () -> () = function() end
 
-local function onPad(
-	_action: string,
-	state: Enum.UserInputState,
-	input: InputObject
-): Enum.ContextActionResult
+local function onPad(_action: string, state: Enum.UserInputState, input: InputObject): Enum.ContextActionResult
 	if state ~= Enum.UserInputState.Begin then
 		return Enum.ContextActionResult.Pass
 	end
@@ -213,9 +209,7 @@ local function redraw()
 	local current = shown
 	local on = current ~= nil and LiveFlags.isOn(SudsBubble.FLAG) and not focus
 	p.card.Visible = on
-	local pad = on
-		and LiveFlags.isOn(SudsBubble.PAD_FLAG)
-		and Comfort.input() == Enum.PreferredInput.Gamepad
+	local pad = on and LiveFlags.isOn(SudsBubble.PAD_FLAG) and Comfort.input() == Enum.PreferredInput.Gamepad
 	p.padPress.Visible = pad
 	p.padClose.Visible = pad
 	bindPad(pad)
@@ -242,12 +236,8 @@ local function redraw()
 	local pictureRoom = if pictureName then s.button + GAP else 0
 	local wordsWidth = math.max(0, designWidth - wordsLeft - GAP - pictureRoom - buttonWidth - PAD)
 	-- the card grows to hold the whole line when it wraps past two rows on a narrow phone (#835)
-	local lineH = TextService:GetTextSize(
-		current.line,
-		s.line,
-		Kit.FONT,
-		Vector2.new(math.max(wordsWidth, 1), 2000)
-	).Y * LINE_SLACK
+	local lineH = TextService:GetTextSize(current.line, s.line, Kit.FONT, Vector2.new(math.max(wordsWidth, 1), 2000)).Y
+		* LINE_SLACK
 	-- switch bubbleTitle (issue 1182): a title too wide for one line wraps to two, and the card grows to hold them
 	local titleSize, titleLines = s.title, 1
 	if LiveFlags.isOn(BubbleRules.TITLE_FLAG) then
@@ -256,32 +246,39 @@ local function redraw()
 			titleLines = 2 -- it fit by the measure but Roblox drew it cut (TextFits)
 		end
 	end
-	local titleH = if titleLines > 1
-		then math.ceil(titleSize * TITLE_LINE_H * titleLines)
-		else s.title
+	local titleH = if titleLines > 1 then math.ceil(titleSize * TITLE_LINE_H * titleLines) else s.title
 	local height = math.max(s.height, math.ceil(PAD * 2 + titleH + 4 + lineH))
 	p.card.Size = UDim2.fromOffset(designWidth, height)
 	local holder = p.card.Parent
-	local layer = if holder and holder:IsA("GuiObject")
-		then (holder :: GuiObject).AbsoluteSize
-		else screen
-	local calmY = if topRight and calmTop ~= nil
-		then math.ceil(calmTop() + CALM_GAP + CLOSE / 2 * scale)
-		else nil
+	local layer = if holder and holder:IsA("GuiObject") then (holder :: GuiObject).AbsoluteSize else screen
+	-- (issue 3234) the holder's own padding (the TV's safe edge, 5% a side): a child's Position counts from inside it,
+	-- so a place worked out on the whole screen put the card that far right and its button off a TV
+	local padLeft, padRight = 0, 0
+	local holderPad = if holder then holder:FindFirstChildOfClass("UIPadding") else nil
+	if holderPad then
+		padLeft = holderPad.PaddingLeft.Offset + holderPad.PaddingLeft.Scale * layer.X
+		padRight = holderPad.PaddingRight.Offset + holderPad.PaddingRight.Scale * layer.X
+	end
+	local inside = layer.X - padLeft - padRight
+	local calmY = if topRight and calmTop ~= nil then math.ceil(calmTop() + CALM_GAP + CLOSE / 2 * scale) else nil
 	-- the top right only while the card ends above CALM_LOW of the screen (clear of the jump button); a tall piece
 	-- above it (the starter ad on a short phone) sends it back to the bottom
 	if calmY ~= nil and calmY + height * scale <= layer.Y * CALM_LOW then
 		p.card.AnchorPoint = Vector2.new(1, 0)
-		p.card.Position = UDim2.fromOffset(math.floor(layer.X - EDGE - CLOSE / 2 * scale), calmY)
+		p.card.Position = UDim2.fromOffset(math.floor(inside - EDGE - CLOSE / 2 * scale), calmY)
 	else
 		p.card.AnchorPoint = Vector2.new(0.5, 1)
-		p.card.Position = UDim2.new(0, centre, 1, -BOTTOM_GAP - lift)
+		local middle = centre - padLeft
+		if padLeft > 0 or padRight > 0 then
+			-- the whole card, and its X at the right corner, inside the padded room
+			local half = width / 2
+			middle = math.max(math.min(middle, inside - half - CLOSE / 2 * scale), half)
+		end
+		p.card.Position = UDim2.new(0, middle, 1, -BOTTOM_GAP - lift)
 	end
 
 	p.face.Size = UDim2.fromOffset(s.face, s.face)
-	p.face.BackgroundColor3 = if LiveFlags.isOn(BubbleRules.QUICK_FLAG)
-		then FACE_PINK
-		else FACE_FILL
+	p.face.BackgroundColor3 = if LiveFlags.isOn(BubbleRules.QUICK_FLAG) then FACE_PINK else FACE_FILL
 	-- The face sits on the card's left with its top s.poke above the card's top edge.
 	p.face.Position = UDim2.fromOffset(PAD, -s.poke)
 
@@ -314,10 +311,7 @@ local function redraw()
 			Icons.draw(pictureName, p.picture)
 		end
 		p.picture.Size = UDim2.fromOffset(s.button, s.button)
-		p.picture.Position = UDim2.fromOffset(
-			designWidth - PAD - buttonWidth - GAP - s.button,
-			(height - s.button) / 2
-		)
+		p.picture.Position = UDim2.fromOffset(designWidth - PAD - buttonWidth - GAP - s.button, (height - s.button) / 2)
 	end
 	p.button.Text = current.button or if current.showMe then BubbleRules.SHOW_ME else BubbleRules.OK
 	p.button.TextSize = if short then 24 else 26
@@ -360,11 +354,7 @@ function SudsBubble.hide()
 	end
 end
 
-function SudsBubble.show(
-	bubble: BubbleRules.Bubble,
-	onPress: (() -> ())?,
-	onGone: ((closed: boolean) -> ())?
-)
+function SudsBubble.show(bubble: BubbleRules.Bubble, onPress: (() -> ())?, onGone: ((closed: boolean) -> ())?)
 	SudsBubble.hide()
 	shown = bubble
 	pressed = onPress
@@ -563,10 +553,8 @@ function SudsBubble.build(root: Frame)
 	Comfort.onInputChanged(function()
 		redraw()
 	end)
-	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. SudsBubble.FLAG)
-		:Connect(redraw)
-	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. SudsBubble.PAD_FLAG)
-		:Connect(redraw)
+	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. SudsBubble.FLAG):Connect(redraw)
+	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. SudsBubble.PAD_FLAG):Connect(redraw)
 end
 
 -- (switch calmCards, issue 3164) `fn` gives the bottom of the top right pieces in real px: a card that waited for calm
