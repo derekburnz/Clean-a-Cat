@@ -71774,18 +71774,18 @@
    "CleanACat_Cat_Mocha_Prop",
    "CleanACat_Cat_Mocha_Glow"
   ],
-  "triangles": 1216,
+  "triangles": 1184,
   "budget": 2000,
   "parts": 56,
   "size_studs": {
-   "x": 1.26,
-   "y": 1.88,
-   "z": 1.93
+   "x": 1.12,
+   "y": 1.86,
+   "z": 1.91
   },
   "size_roblox": [
-   1.26,
-   1.93,
-   1.88
+   1.12,
+   1.91,
+   1.86
   ],
   "pivot": "base center (floor contact)",
   "front": "-Z in Roblox, the LookVector (Blender -Y)",
@@ -71883,13 +71883,13 @@
    ],
    "qa_accepted": {},
    "checks": {
-    "budget": "1216/2000 tris",
+    "budget": "1184/2000 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "740 faces on swatch centers",
+    "uv": "724 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=-0.00 (want 0)",
-    "centered": "footprint center x=0.00 y=0.08",
+    "centered": "footprint center x=0.00 y=0.07",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
    }
@@ -71960,18 +71960,18 @@
    "CleanACat_Cat_Mocha_Dirty_Prop",
    "CleanACat_Cat_Mocha_Dirty_Glow"
   ],
-  "triangles": 2934,
+  "triangles": 2930,
   "budget": 4300,
-  "parts": 158,
+  "parts": 160,
   "size_studs": {
-   "x": 1.36,
-   "y": 1.94,
-   "z": 1.93
+   "x": 1.22,
+   "y": 1.92,
+   "z": 1.91
   },
   "size_roblox": [
-   1.36,
-   1.93,
-   1.94
+   1.22,
+   1.91,
+   1.92
   ],
   "pivot": "base center (floor contact)",
   "front": "-Z in Roblox, the LookVector (Blender -Y)",
@@ -72128,13 +72128,13 @@
     "back to back": 15
    },
    "checks": {
-    "budget": "2934/4300 tris",
+    "budget": "2930/4300 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "1794 faces on swatch centers",
+    "uv": "1795 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=-0.00 (want 0)",
-    "centered": "footprint center x=0.00 y=0.11",
+    "centered": "footprint center x=0.00 y=0.10",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
    }
@@ -72190,18 +72190,18 @@
    "CleanACat_Cat_Mocha_Dirty_Loaf_Tail",
    "CleanACat_Cat_Mocha_Dirty_Loaf_Mud15"
   ],
-  "triangles": 2228,
+  "triangles": 2212,
   "budget": 3700,
-  "parts": 135,
+  "parts": 136,
   "size_studs": {
-   "x": 1.36,
-   "y": 2.25,
-   "z": 1.38
+   "x": 1.23,
+   "y": 2.19,
+   "z": 1.36
   },
   "size_roblox": [
+   1.23,
    1.36,
-   1.38,
-   2.25
+   2.19
   ],
   "pivot": "base center (floor contact)",
   "front": "-Z in Roblox, the LookVector (Blender -Y)",
@@ -72282,8 +72282,8 @@
    ],
    "Tail": [
     0.38,
-    0.56,
-    0.72
+    0.53,
+    0.7
    ],
    "Eye1": [
     -0.25,
@@ -72314,16 +72314,16 @@
    ],
    "qa_accepted": {
     "shared corners": 7,
-    "back to back": 15
+    "back to back": 16
    },
    "checks": {
-    "budget": "2228/3700 tris",
+    "budget": "2212/3700 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "1331 faces on swatch centers",
+    "uv": "1326 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=0.00 (want 0)",
-    "centered": "footprint center x=0.00 y=-0.24",
+    "centered": "footprint center x=-0.01 y=-0.26",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
    }
@@ -72422,18 +72422,18 @@
    "CleanACat_Cat_Mocha_Dirty_Sit_Prop",
    "CleanACat_Cat_Mocha_Dirty_Sit_Glow"
   ],
-  "triangles": 4876,
+  "triangles": 4838,
   "budget": 5200,
   "parts": 231,
   "size_studs": {
-   "x": 1.47,
-   "y": 1.25,
-   "z": 1.89
+   "x": 1.4,
+   "y": 1.15,
+   "z": 1.88
   },
   "size_roblox": [
-   1.47,
-   1.89,
-   1.25
+   1.4,
+   1.88,
+   1.15
   ],
   "pivot": "base center (floor contact)",
   "front": "-Z in Roblox, the LookVector (Blender -Y)",
@@ -72477,7 +72477,7 @@
     "Fluff01": "Head",
     "Fluff02": "Head",
     "Fluff03": "Head",
-    "Fluff10": "Tail",
+    "Fluff09": "Tail",
     "Claw01": "LegF1",
     "Claw02": "LegF1",
     "Claw03": "LegF1",
@@ -72550,7 +72550,7 @@
    ],
    "Tail": [
     -0.19,
-    0.13,
+    0.11,
     0.41
    ],
    "LegF1": [
@@ -72595,13 +72595,13 @@
     "back to back": 20
    },
    "checks": {
-    "budget": "4876/5200 tris",
+    "budget": "4838/5200 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "3077 faces on swatch centers",
+    "uv": "3056 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=0.00 (want 0)",
-    "centered": "footprint center x=0.13 y=-0.00",
+    "centered": "footprint center x=0.15 y=0.03",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
    }
@@ -72623,18 +72623,18 @@
    "CleanACat_Cat_Mocha_Loaf_Paws",
    "CleanACat_Cat_Mocha_Loaf_Tail"
   ],
-  "triangles": 1060,
+  "triangles": 1028,
   "budget": 2000,
   "parts": 51,
   "size_studs": {
-   "x": 1.27,
-   "y": 2.24,
-   "z": 1.38
+   "x": 1.18,
+   "y": 2.18,
+   "z": 1.36
   },
   "size_roblox": [
-   1.27,
-   1.38,
-   2.24
+   1.18,
+   1.36,
+   2.18
   ],
   "pivot": "base center (floor contact)",
   "front": "-Z in Roblox, the LookVector (Blender -Y)",
@@ -72690,8 +72690,8 @@
    ],
    "Tail": [
     0.38,
-    0.56,
-    0.72
+    0.53,
+    0.7
    ],
    "Eye1": [
     -0.25,
@@ -72722,13 +72722,13 @@
    ],
    "qa_accepted": {},
    "checks": {
-    "budget": "1060/2000 tris",
+    "budget": "1028/2000 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "642 faces on swatch centers",
+    "uv": "626 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=0.00 (want 0)",
-    "centered": "footprint center x=-0.01 y=-0.24",
+    "centered": "footprint center x=-0.03 y=-0.26",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
    }
@@ -72750,18 +72750,18 @@
    "CleanACat_Cat_Mocha_Loaf_Lite_Paws",
    "CleanACat_Cat_Mocha_Loaf_Lite_Tail"
   ],
-  "triangles": 1000,
+  "triangles": 968,
   "budget": 1500,
   "parts": 44,
   "size_studs": {
-   "x": 1.27,
-   "y": 1.89,
-   "z": 1.63
+   "x": 1.18,
+   "y": 1.84,
+   "z": 1.62
   },
   "size_roblox": [
-   1.27,
-   1.63,
-   1.89
+   1.18,
+   1.62,
+   1.84
   ],
   "pivot": "base center (floor contact)",
   "front": "-Z in Roblox, the LookVector (Blender -Y)",
@@ -72816,8 +72816,8 @@
    ],
    "Tail": [
     0.38,
-    0.56,
-    0.72
+    0.53,
+    0.7
    ],
    "Eye1": [
     -0.25,
@@ -72848,13 +72848,13 @@
    ],
    "qa_accepted": {},
    "checks": {
-    "budget": "1000/1500 tris",
+    "budget": "968/1500 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "612 faces on swatch centers",
+    "uv": "596 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=0.00 (want 0)",
-    "centered": "footprint center x=-0.01 y=-0.07",
+    "centered": "footprint center x=-0.03 y=-0.08",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
    }
@@ -72877,18 +72877,18 @@
    "CleanACat_Cat_Mocha_Sit_Prop",
    "CleanACat_Cat_Mocha_Sit_Glow"
   ],
-  "triangles": 1304,
+  "triangles": 1272,
   "budget": 2000,
   "parts": 58,
   "size_studs": {
-   "x": 1.38,
-   "y": 1.16,
-   "z": 1.89
+   "x": 1.3,
+   "y": 1.14,
+   "z": 1.88
   },
   "size_roblox": [
-   1.38,
-   1.89,
-   1.16
+   1.3,
+   1.88,
+   1.14
   ],
   "pivot": "base center (floor contact)",
   "front": "-Z in Roblox, the LookVector (Blender -Y)",
@@ -72934,7 +72934,7 @@
    ],
    "Tail": [
     -0.19,
-    0.13,
+    0.11,
     0.41
    ],
    "LegF1": [
@@ -72976,13 +72976,13 @@
    ],
    "qa_accepted": {},
    "checks": {
-    "budget": "1304/2000 tris",
+    "budget": "1272/2000 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "792 faces on swatch centers",
+    "uv": "776 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=0.00 (want 0)",
-    "centered": "footprint center x=0.13 y=0.04",
+    "centered": "footprint center x=0.16 y=0.04",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
    }
