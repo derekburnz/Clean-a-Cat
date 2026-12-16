@@ -14,12 +14,13 @@
 #   vendored  any change under src/server/Vendor/                                           stray-or-cut-files
 #   cut       a changed code file that ends mid line (no newline at its end), or a
 #             changed Luau file that ends in a comment (a write that stopped early)         stray-or-cut-files
-#   switch    a new src/shared/LiveFlagSwitches/<key>.luau without docs/growth/go-live/<key>.md;
-#             a key added to the closed lists in LiveFlags.luau                             switch-rules-missed
+#   switch    a new src/shared/LiveFlagSwitches/<key>.luau without docs/growth/go-live/<key>.md
+#             or with no code-map line naming the key; a key added to the closed lists
+#             in LiveFlags.luau                                                             switch-rules-missed
 #   scene     a new Luau file under src/client/UI/ in a change that adds or changes no
 #             UI gate scene                                                                 new-screen-no-gate-scene
-# One warning, never a failure: a new switch whose key no code-map line names (12 of the 110 pull requests merged
-# before this check had none, so it starts as a warning; on GitHub it shows as a notice on the pull request).
+# The code-map line was a warning for one pull request (12 of the 110 merged before this check had none) and is a
+# failure since Review-QA's call on PR 3276: prepush runs this first, so a thread sees it before any push.
 #
 # A change that is right although a check says no (a real vendor update, a UI helper that draws nothing, a window an
 # existing scene already draws) adds one line to tools/vault-checks-allow.txt in the same pull request:
@@ -54,12 +55,6 @@ run_checks() { # BASE HEAD: prints each miss, returns 1 when there is one
 		fi
 		echo "FAIL ($1): $3"
 		fails=$((fails + 1))
-	}
-	warn() { # path message: said, never a failure; GitHub shows it on the pull request
-		echo "WARNING: $2"
-		if [ -n "${GITHUB_ACTIONS:-}" ]; then
-			echo "::warning file=$1::$2"
-		fi
 	}
 	last_line() { git show "$head:$1" | grep -v '^[[:space:]]*$' | tail -n 1; }
 
@@ -102,7 +97,7 @@ run_checks() { # BASE HEAD: prints each miss, returns 1 when there is one
 					miss switch "$path" "switch $key has no go-live line. Fix: add $GOLIVE_DIR/$key.md (copy $GOLIVE_DIR/exampleFeature.md: key, issue, what it needs, when it may go live)."
 				fi
 				if ! git grep -qwF -e "$key" "$head" -- "$CODEMAP_DIR" "$CODEMAP_FILE" 2>/dev/null; then
-					warn "$path" "switch $key has no code-map line. Add a file $CODEMAP_DIR/<feature>.md with one line naming $key and the files of the feature (or add $key to the feature's line there)."
+					miss switch "$path" "switch $key has no code-map line. Fix: add a file $CODEMAP_DIR/<feature>.md with one line naming $key and the files of the feature (or add $key to the feature's own file there)."
 				fi
 				;;
 			"$UI_DIR"/*.luau)
@@ -191,7 +186,7 @@ selftest() {
 	try "a file cut mid line fails" 1 'printf "local a = 1\nlocal b =" >"$UI_DIR/OldWindow.luau"'
 	try "a module ending in a comment fails" 1 'printf "local a = 1\n-- next: the part that\n" >"$UI_DIR/OldWindow.luau"'
 	try "a switch with no go-live line fails" 1 'printf "return { default = \"off\" }\n" >"$SWITCH_DIR/newKey.luau"; printf -- "- New thing (newKey)\n" >"$CODEMAP_DIR/new-thing.md"'
-	try "a switch with no code-map line only warns" 0 'printf "return { default = \"off\" }\n" >"$SWITCH_DIR/newKey.luau"; printf -- "- newKey\n" >"$GOLIVE_DIR/newKey.md"'
+	try "a switch with no code-map line fails" 1 'printf "return { default = \"off\" }\n" >"$SWITCH_DIR/newKey.luau"; printf -- "- newKey\n" >"$GOLIVE_DIR/newKey.md"'
 	try "a switch with both passes" 0 'printf "return { default = \"off\" }\n" >"$SWITCH_DIR/newKey.luau"; printf -- "- newKey\n" >"$GOLIVE_DIR/newKey.md"; printf -- "- New thing (newKey)\n" >"$CODEMAP_DIR/new-thing.md"'
 	try "a key added to KEYS fails" 1 'sed -i.bak "s/^\t\"oldKey\", -- old$/\t\"oldKey\", -- old\n\t\"added\", -- new/" "$FLAGS_FILE"; rm -f "$FLAGS_FILE.bak"'
 	try "a key added to OFF_BY_DEFAULT fails" 1 'sed -i.bak "s/^\toldKey = true,$/\toldKey = true,\n\tadded = true,/" "$FLAGS_FILE"; rm -f "$FLAGS_FILE.bak"'
