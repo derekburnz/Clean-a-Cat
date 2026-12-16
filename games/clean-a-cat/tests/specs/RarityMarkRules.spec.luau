@@ -273,7 +273,7 @@ return function()
 				expect(RarityMarkRules.mode(0, "none", false, true, 1)).to.equal("gem")
 				local full = RarityMarkRules.RING_ROOM_FULL
 				expect(RarityMarkRules.mode(full * 0.5, "full", true, true, 0.5)).to.equal("full")
-				expect(RarityMarkRules.mode(full * 0.5, "full", true, false, 0.5)).to.equal("gem")
+				expect(RarityMarkRules.mode(full * 0.5, "full", true, false, 0.5)).to.equal("none")
 				expect(RarityMarkRules.mode(full * 0.5 - 1, "full", true, true, 0.5)).to.equal(
 					"gem"
 				)
