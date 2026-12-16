@@ -1102,7 +1102,8 @@ function Window.padBack(close: GuiObject)
 	end
 	UserInputService:GetPropertyChangedSignal("PreferredInput"):Connect(sync)
 	for _, flag in { Window.PAD_FLAG, Window.PAD_NAV_FLAG } do
-		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag):Connect(sync)
+		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
+			:Connect(sync)
 	end
 end
 

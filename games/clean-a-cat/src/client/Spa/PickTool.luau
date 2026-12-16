@@ -41,9 +41,9 @@ local Signal = require(Shared:WaitForChild("Signal"))
 local BowTable = require(script.Parent:WaitForChild("BowTable"))
 local CameraMode = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("CameraMode"))
 local Comfort = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("Comfort"))
-local PadCursor = require(script.Parent:WaitForChild("PadCursor"))
 local Icons =
 	require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("HUD"):WaitForChild("Icons"))
+local PadCursor = require(script.Parent:WaitForChild("PadCursor"))
 
 local PickTool = {}
 

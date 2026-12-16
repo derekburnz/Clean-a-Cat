@@ -98,7 +98,9 @@ return function()
 			expect(PadCursorRules.wants(true, "Gamepad", true, false, false)).to.equal(true)
 			expect(PadCursorRules.wants(false, "Gamepad", true, false, false)).to.equal(false)
 			expect(PadCursorRules.wants(true, "Touch", true, false, false)).to.equal(false)
-			expect(PadCursorRules.wants(true, "KeyboardAndMouse", true, false, false)).to.equal(false)
+			expect(PadCursorRules.wants(true, "KeyboardAndMouse", true, false, false)).to.equal(
+				false
+			)
 			expect(PadCursorRules.wants(true, "Gamepad", false, false, false)).to.equal(false)
 			expect(PadCursorRules.wants(true, "Gamepad", true, true, false)).to.equal(false)
 			expect(PadCursorRules.wants(true, "Gamepad", true, false, true)).to.equal(false)

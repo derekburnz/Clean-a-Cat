@@ -711,8 +711,7 @@ function WindowTabs.build(open: (window: string) -> ())
 		end
 	end
 	Comfort.onInputChanged(relay)
-	ReplicatedStorage
-		:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. WindowTabs.PAD_FLAG)
+	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. WindowTabs.PAD_FLAG)
 		:Connect(relay)
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. WindowTabs.FLAG)
 		:Connect(function()

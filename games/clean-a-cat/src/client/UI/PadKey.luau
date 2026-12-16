@@ -10,8 +10,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 
-local PadKeyRules =
-	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("PadKeyRules"))
+local PadKeyRules = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("PadKeyRules"))
 
 local Kit = require(script.Parent:WaitForChild("Kit"))
 
