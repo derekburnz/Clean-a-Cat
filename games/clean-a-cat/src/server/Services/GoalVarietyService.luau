@@ -183,7 +183,10 @@ local function check(player: Player, clock: number)
 		return
 	end
 	local cf, size = bounds(model)
-	if GoalVarietyRules.boxDistance(feet, cf, size) <= GoalVarietyRules.STAND_REACH then
+	if
+		GoalVarietyRules.boxDistance(cf:PointToObjectSpace(feet), size)
+		<= GoalVarietyRules.STAND_REACH
+	then
 		mark(player, save, stand.station)
 	end
 end

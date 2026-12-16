@@ -92,9 +92,9 @@ function GoalVarietyRules.state(raw: unknown): { [string]: boolean }
 	return out
 end
 
--- Flat distance in studs from `point` to the box of `size` at `frame` (0 inside it).
-function GoalVarietyRules.boxDistance(point: Vector3, frame: CFrame, size: Vector3): number
-	local local_ = frame:PointToObjectSpace(point)
+-- Flat distance in studs from `local_` (a point in the box's own frame, from CFrame:PointToObjectSpace) to the box of
+-- `size` centred on that frame's origin (0 inside it).
+function GoalVarietyRules.boxDistance(local_: Vector3, size: Vector3): number
 	local dx = math.max(math.abs(local_.X) - size.X / 2, 0)
 	local dz = math.max(math.abs(local_.Z) - size.Z / 2, 0)
 	return math.sqrt(dx * dx + dz * dz)

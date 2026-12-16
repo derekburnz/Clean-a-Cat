@@ -105,10 +105,9 @@ return function()
 		end)
 
 		it("measures flat distance to a box", function()
-			local frame = CFrame.new(10, 5, 0)
 			local size = Vector3.new(4, 8, 4)
-			expect(GoalVarietyRules.boxDistance(Vector3.new(10, 0, 0), frame, size)).to.equal(0)
-			expect(GoalVarietyRules.boxDistance(Vector3.new(16, 0, 0), frame, size)).to.equal(4)
+			expect(GoalVarietyRules.boxDistance(Vector3.new(0, -5, 0), size)).to.equal(0)
+			expect(GoalVarietyRules.boxDistance(Vector3.new(6, 0, 0), size)).to.equal(4)
 			expect(GoalVarietyRules.within(Vector3.new(3, 9, 4), Vector3.new(0, 0, 0), 5)).to.equal(
 				true
 			)
