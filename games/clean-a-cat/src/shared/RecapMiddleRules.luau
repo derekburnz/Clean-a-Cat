@@ -40,7 +40,8 @@ function RecapMiddleRules.scale(
 		return base
 	end
 	local out, edge = RecapMiddleRules.X_OUT, RecapMiddleRules.EDGE
-	local fit = math.min((roomW - 2 * edge) / (width + 2 * out), (roomH - 2 * edge) / (ref + 2 * out))
+	local fit =
+		math.min((roomW - 2 * edge) / (width + 2 * out), (roomH - 2 * edge) / (ref + 2 * out))
 	return math.clamp(fit, base, base * RecapMiddleRules.GROW_MAX)
 end
 

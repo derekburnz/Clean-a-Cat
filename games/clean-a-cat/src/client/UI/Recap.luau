@@ -83,7 +83,11 @@ local function placeClose(close: GuiObject)
 		-- (recapMiddle) the coin pill steps away for the card (UI/init), so the X only tucks in when a card taller
 		-- than the room (the largest text size) would put it above the room's top
 		local layer = close:FindFirstAncestor("Recap")
-		if layer and layer:IsA("GuiObject") and close.AbsolutePosition.Y < layer.AbsolutePosition.Y then
+		if
+			layer
+			and layer:IsA("GuiObject")
+			and close.AbsolutePosition.Y < layer.AbsolutePosition.Y
+		then
 			close.Position = CLOSE_IN
 		end
 		return
@@ -627,8 +631,11 @@ local function drawRows(
 				Kit.FONT,
 				Vector2.new(4000, 200)
 			).X
-			say.TextSize =
-				Kit.fitWide(row.say, s.rowText, across - 28 - s.rowIcon - 10 - amount * NEXT_SLACK - 6)
+			say.TextSize = Kit.fitWide(
+				row.say,
+				s.rowText,
+				across - 28 - s.rowIcon - 10 - amount * NEXT_SLACK - 6
+			)
 		end
 		value.Text = `+{row.value}`
 	end
@@ -801,7 +808,13 @@ local function steady(p: Parts, scale: number, popScale: number)
 		if mid then mid.pad else base.pad,
 		if mid
 			then mid.height
-			else RecapCalmRules.refHeight(base.band, base.pad, base.star, base.row, base.button),
+			else RecapCalmRules.refHeight(
+				base.band,
+				base.pad,
+				base.star,
+				base.row,
+				base.button
+			),
 		scale,
 		bottom
 	)
@@ -1378,13 +1391,7 @@ local function redraw()
 		if side then beside else s.width - 2 * s.pad - s.who - BODY_GAP,
 		if side then 4 else 8
 	)
-	drawRows(
-		p.rows,
-		recap,
-		s,
-		paired,
-		if mid then s.width - 2 * s.pad - s.who - BODY_GAP else nil
-	)
+	drawRows(p.rows, recap, s, paired, if mid then s.width - 2 * s.pad - s.who - BODY_GAP else nil)
 	-- (recapMiddle) the rows keep the four row card's height at least, so the foot and Next cat stay where they are
 	local rowsMin = if mid
 		then RecapMiddleRules.rowsMin(
