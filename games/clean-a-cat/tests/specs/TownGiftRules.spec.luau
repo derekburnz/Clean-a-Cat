@@ -31,6 +31,46 @@ return function()
 			expect(#TownGiftRules.oddsRows()).to.equal(#TownGiftRules.REWARDS)
 		end)
 
+		it("gives a first gift that is always a crate or a pet (giftFirst, issue 3312)", function()
+			expect(table.find(LiveFlags.KEYS, TownGiftRules.FIRST_FLAG)).to.be.ok()
+			expect(LiveFlags.OFF_BY_DEFAULT[TownGiftRules.FIRST_FLAG]).to.equal(true)
+			local seen: { [string]: number } = {}
+			for k = 0, 9999 do
+				local entry = TownGiftRules.pickFirst(k / 10000)
+				expect(entry.crate ~= nil or entry.pet ~= nil).to.equal(true)
+				expect(TownGiftRules.rank(entry.rarity) >= TownGiftRules.rank("Rare")).to.equal(true)
+				seen[entry.id] = (seen[entry.id] or 0) + 1
+			end
+			-- the table's chances among the crates and pets: 18, 10, 6 and 2 of 36
+			expect(seen.crate).to.equal(5000)
+			expect(seen.royalCrate > 2700 and seen.royalCrate < 2800).to.equal(true)
+			expect(seen.dragon > 1600 and seen.dragon < 1700).to.equal(true)
+			expect(seen.blaze > 500 and seen.blaze < 600).to.equal(true)
+			expect(seen.coinsSmall).to.equal(nil)
+			expect(TownGiftRules.pickFirst(-1).id).to.equal("crate")
+			expect(TownGiftRules.pickFirst(2).id).to.equal("blaze")
+		end)
+
+		it("counts a gift as the first only for a save that never picked one up", function()
+			expect(TownGiftRules.isFirst(nil)).to.equal(true)
+			expect(TownGiftRules.isFirst({ day = 1, count = 0 })).to.equal(false)
+			expect(TownGiftRules.isFirst({})).to.equal(false)
+			expect(TownGiftRules.firstOn(true, true)).to.equal(true)
+			expect(TownGiftRules.firstOn(false, true)).to.equal(false)
+			expect(TownGiftRules.firstOn(true, false)).to.equal(false)
+			expect(TownGiftRules.firstNote(true, true)).to.equal(TownGiftRules.FIRST_NOTE)
+			expect(TownGiftRules.firstNote(false, true)).to.equal(nil)
+			expect(TownGiftRules.firstNote(true, false)).to.equal(nil)
+		end)
+
+		it("fits the odds rows in the card with the first gift row", function()
+			local rows = #TownGiftRules.REWARDS
+			expect(TownGiftRules.rowHeight(rows, 328, 2, 42)).to.equal(42)
+			local h = TownGiftRules.rowHeight(rows + 1, 328, 2, 42)
+			expect(h * (rows + 1) + 2 * rows <= 328).to.equal(true)
+			expect(h >= 36).to.equal(true)
+		end)
+
 		it("picks by the shown chances", function()
 			expect(TownGiftRules.pick(0).id).to.equal(TownGiftRules.REWARDS[1].id)
 			expect(TownGiftRules.pick(0.999).id).to.equal(

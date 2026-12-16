@@ -7,6 +7,7 @@
 --     so there is no near miss). A tap speeds it to the end.
 --   * Reveal: the strip gives way to the reward big on turning rays in its rarity's colour, a sparkle burst, its name
 --     and rarity, and a green tick button. How many gifts are left today shows at the bottom with a gift picture.
+--   * First gift (switch giftFirst, issue 3312): the odds list adds the row "First gift: a crate or better".
 --   * Info: the (%) button in the band opens every reward with its picture and chance (TownGiftRules.oddsRows), the
 --     same table the server rolls with; X goes back.
 -- Opens only after the player's own pickup; closes on the tick, a tap on the dim after the reveal, or by itself
@@ -21,6 +22,8 @@ local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
+local CrateRules = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("CrateRules"))
+local LiveFlags = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LiveFlags"))
 local TownGiftRules =
 	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("TownGiftRules"))
 
@@ -194,9 +197,29 @@ local function oddsCard(card: Frame): Frame
 	layout.Padding = UDim.new(0, 2)
 	layout.SortOrder = Enum.SortOrder.LayoutOrder
 	layout.Parent = list
-	for index, row in TownGiftRules.oddsRows() do
+	-- (giftFirst, issue 3312) the first gift rule in words, as one more row; the rows shrink so all fit
+	local rows = TownGiftRules.oddsRows()
+	local note = TownGiftRules.firstNote(
+		LiveFlags.isOn(TownGiftRules.FIRST_FLAG),
+		LiveFlags.isOn(CrateRules.FLAG)
+	)
+	local count = #rows + (if note then 1 else 0)
+	local rowH = TownGiftRules.rowHeight(count, CARD_H - BAND_H - 16, 2, 42)
+	local picSide = rowH - 6
+	if note then
+		local line = frame("First", list, UDim2.new(1, 0, 0, rowH), UDim2.fromOffset(0, 0), GREEN)
+		line.LayoutOrder = 0
+		Kit.corner(line, UDim.new(0, 12))
+		local pic = frame("Pic", line, UDim2.fromOffset(picSide, picSide), UDim2.fromOffset(20, 3))
+		picture(nil, TownGiftRules.FIRST_ICON, "Rare", pic)
+		local name = words("Name", line, note, 22, Kit.WHITE)
+		name.TextXAlignment = Enum.TextXAlignment.Left
+		name.Position = UDim2.fromOffset(70, 0)
+		name.Size = UDim2.new(1, -84, 1, 0)
+	end
+	for index, row in rows do
 		local line =
-			frame(`Row{index}`, list, UDim2.new(1, 0, 0, 42), UDim2.fromOffset(0, 0), Kit.WHITE)
+			frame(`Row{index}`, list, UDim2.new(1, 0, 0, rowH), UDim2.fromOffset(0, 0), Kit.WHITE)
 		line.LayoutOrder = index
 		Kit.corner(line, UDim.new(0, 12))
 		local edge = Kit.stroke(line, 2)
@@ -209,7 +232,7 @@ local function oddsCard(card: Frame): Frame
 			Kit.RARITY[row.rarity]
 		)
 		Kit.corner(bar, UDim.new(1, 0))
-		local pic = frame("Pic", line, UDim2.fromOffset(36, 36), UDim2.fromOffset(20, 3))
+		local pic = frame("Pic", line, UDim2.fromOffset(picSide, picSide), UDim2.fromOffset(20, 3))
 		picture(row.pet, row.icon, row.rarity, pic)
 		local name = words("Name", line, row.text, 22, BERRY)
 		name.TextXAlignment = Enum.TextXAlignment.Left

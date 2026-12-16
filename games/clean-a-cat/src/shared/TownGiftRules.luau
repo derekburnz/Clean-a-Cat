@@ -197,6 +197,68 @@ function TownGiftRules.pick(r: number): Reward
 	return TownGiftRules.REWARDS[#TownGiftRules.REWARDS]
 end
 
+-- First gift (switch giftFirst, issue 3312). Derek, 2026-12-16: "script a good reward in their first crate to be at
+-- least a crate or better". A player's first ever town gift rolls only from the table's crates and pets, by their
+-- shown chances scaled to 100. The saved mark is the save's townGifts itself: nil until the first pickup, written
+-- by the server on every pickup, so a save that already found a gift keeps the normal table and no new save field
+-- is needed. Only while the pets switch is on (`petsOn`), so the crate can really be given. The odds card says the
+-- rule in words (FIRST_NOTE). Free: it changes no paid crate.
+TownGiftRules.FIRST_FLAG = "giftFirst"
+TownGiftRules.FIRST_NOTE = "First gift: a crate or better"
+TownGiftRules.FIRST_ICON = "CrateBubble"
+
+-- Whether the first gift rule runs.
+function TownGiftRules.firstOn(on: boolean, petsOn: boolean): boolean
+	return on and petsOn
+end
+
+-- Whether a save's townGifts (`raw`) says this player never picked up a town gift.
+function TownGiftRules.isFirst(raw: unknown): boolean
+	return type(raw) ~= "table"
+end
+
+-- The rewards a first gift may be: every crate and pet of the table, in its order.
+function TownGiftRules.firstRewards(): { Reward }
+	local list = {}
+	for _, entry in TownGiftRules.REWARDS do
+		if entry.crate ~= nil or entry.pet ~= nil then
+			table.insert(list, entry)
+		end
+	end
+	return list
+end
+
+-- The first gift's reward for a roll `r` in [0, 1): the same chances as the table, among firstRewards only.
+function TownGiftRules.pickFirst(r: number): Reward
+	local list = TownGiftRules.firstRewards()
+	local total = 0
+	for _, entry in list do
+		total += entry.chance
+	end
+	local at = math.clamp(r, 0, 0.999999) * total
+	local sum = 0
+	for _, entry in list do
+		sum += entry.chance
+		if at < sum then
+			return entry
+		end
+	end
+	return list[#list]
+end
+
+-- (client) The odds card's extra line while the first gift rule runs, or nil.
+function TownGiftRules.firstNote(on: boolean, petsOn: boolean): string?
+	return if TownGiftRules.firstOn(on, petsOn) then TownGiftRules.FIRST_NOTE else nil
+end
+
+-- (client) The height of one odds card row so `rows` rows with `gap` between fit in `room` px, at most `full`.
+function TownGiftRules.rowHeight(rows: number, room: number, gap: number, full: number): number
+	if rows < 1 then
+		return full
+	end
+	return math.min(full, math.floor((room - gap * (rows - 1)) / rows))
+end
+
 -- The reward with `id`, or nil (the client checks what the server sent).
 function TownGiftRules.byId(id: unknown): Reward?
 	if type(id) ~= "string" then
