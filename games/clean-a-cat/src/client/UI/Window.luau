@@ -171,6 +171,7 @@ local GROUP_KEEP = 1 -- seconds after a group's window closes that the next one 
 Window.membersOf = nil :: ((group: string) -> { string })?
 local byName: { [string]: Window } = {}
 local cardHeight: { [string]: number } = {}
+local frameHeight: { [string]: number } = {} -- (tabFrame) what each window's card held when last placed, design px
 local UNKNOWN_ROOM = 0.75 -- (tabRowWide) a group's first card this share of the room or more hangs from its top
 local wantedWidth: { [string]: number } = {} -- (tabRowWide) each window's own width, design px, as last asked
 local placedTop: { [string]: number } = {} -- (tabRowStill) each window's card top edge, screen px, as last placed
@@ -690,10 +691,21 @@ local function keepOnScreen(w: Window)
 				local tallest, tallName, unknown =
 					groupTallest(group, w.layer.Name, ownH, held ~= nil and fresh == true)
 				local tallH = tallest * scale
-				if frameOn and tallest > ownH + 0.5 then
-					-- also when the tallest on record is this card's own, drawn taller a moment ago (a list grown to
-					-- the group's height and drawn short again)
-					frameMin = math.floor(tallest)
+				if frameOn then
+					-- the tallest of the other tabs as each last stood, not `tallest`: that one may be this card's
+					-- own, from a list drawn taller a moment ago (the CatPass track before it is trimmed to the room)
+					frameHeight[w.layer.Name] = ownH
+					local members = Window.membersOf
+					local most = 0
+					for _, other in if members then members(group) else {} do
+						local h: number? = frameHeight[other]
+						if other ~= w.layer.Name and h then
+							most = math.max(most, h)
+						end
+					end
+					if most > ownH + 0.5 then
+						frameMin = math.floor(most)
+					end
 				end
 				local floor = top + (if tucked then 0 else overhangNow * scale)
 				-- the top edge to hang from: the tab just before's (a tab tap), the one this window took when it opened
