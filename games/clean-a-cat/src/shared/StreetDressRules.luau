@@ -5,6 +5,11 @@
 --   streetArch  the welcome arch with its sign board at each street end (the street's StreetEnd1 and StreetEnd2 Attachments)
 --   closedSpa   a dressed empty spa (curtains drawn, a mat, a sleeping cat on the step) over every plot nobody has,
 --               at the plot's pivot, beside the waiting sign; it goes the moment a player takes the plot
+--   emptyDoors  (issue 3317, Derek 2026-12-16: "no need to show this same thing on everystore just maybe have the
+--               doors closed with a empty sign") every plot nobody has gets the spa's glass doors, shut and still,
+--               with a small Empty sign hung on them; the closed spa keeps its drawn curtains but leaves out its
+--               entrance pieces (the half shutter, the mat and the cat: its child Model ending in _Step), and the
+--               waiting signpost is not placed (WaitingSignRules.YIELDS_TO)
 --   codeStall   (with codes and storeTabs) a small booth at the street's CodeStallSpot whose hand prompt opens the
 --               store on its Codes tab; walking up opens nothing
 -- A piece whose model or spot is missing is not placed. Pure, so tests/specs/StreetDressRules.spec.luau covers it.
@@ -14,6 +19,12 @@ StreetDressRules.FOLDER = "CleanACat_StreetDress" -- in Workspace, on this clien
 StreetDressRules.ARCH_FLAG = "streetArch"
 StreetDressRules.CLOSED_FLAG = "closedSpa"
 StreetDressRules.STALL_FLAG = "codeStall"
+StreetDressRules.EMPTY_FLAG = "emptyDoors"
+StreetDressRules.EMPTY_DOORS_ASSET = "CleanACat_Prop_GlassDoors" -- Effects/GlassDoors slides the same model on a plot a player has
+StreetDressRules.EMPTY_SIGN_ASSET = "CleanACat_Prop_EmptySign"
+StreetDressRules.EMPTY_SCREEN = "Screen" -- the sign's face, front toward the street
+StreetDressRules.EMPTY_TEXT = "Empty"
+StreetDressRules.CLOSED_STEP = "_Step" -- the end of the name of the closed spa's child Model with its entrance pieces
 StreetDressRules.STALL_NEEDS = table.freeze({ "codes", "storeTabs" })
 StreetDressRules.ARCH_ASSET = "CleanACat_Prop_StreetArch"
 StreetDressRules.ARCH_SPOTS = table.freeze({ "StreetEnd1", "StreetEnd2" })
@@ -30,6 +41,11 @@ function StreetDressRules.closedAsset(big: boolean, inside: boolean): string
 	return if big then "CleanACat_Prop_ClosedSpaBig" else "CleanACat_Prop_ClosedSpa"
 end
 
+-- Does the closed spa keep its entrance pieces? Not with the shut doors: the half shutter would hang in them.
+function StreetDressRules.closedStep(isOn: (string) -> boolean): boolean
+	return not isOn(StreetDressRules.EMPTY_FLAG)
+end
+
 -- The stall shows with its switch and every switch it needs.
 function StreetDressRules.stallOn(isOn: (string) -> boolean): boolean
 	if not isOn(StreetDressRules.STALL_FLAG) then
@@ -43,8 +59,8 @@ function StreetDressRules.stallOn(isOn: (string) -> boolean): boolean
 	return true
 end
 
--- What should stand now, by the name its copy has in the folder: the arches, a closed spa per free slot and the
--- stall. `free` lists the slots nobody has.
+-- What should stand now, by the name its copy has in the folder: the arches, a closed spa per free slot, shut doors
+-- and an Empty sign per free slot and the stall. `free` lists the slots nobody has.
 function StreetDressRules.wanted(isOn: (string) -> boolean, free: { number }): { string }
 	local out: { string } = {}
 	if isOn(StreetDressRules.ARCH_FLAG) then
@@ -55,6 +71,12 @@ function StreetDressRules.wanted(isOn: (string) -> boolean, free: { number }): {
 	if isOn(StreetDressRules.CLOSED_FLAG) then
 		for _, slot in free do
 			table.insert(out, `Closed_{slot}`)
+		end
+	end
+	if isOn(StreetDressRules.EMPTY_FLAG) then
+		for _, slot in free do
+			table.insert(out, `EmptyDoors_{slot}`)
+			table.insert(out, `EmptySign_{slot}`)
 		end
 	end
 	if StreetDressRules.stallOn(isOn) then

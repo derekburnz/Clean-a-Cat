@@ -11,7 +11,8 @@
 -- it on its pivot, in the town's StationsWinter folder; it goes when winter ends, the prop goes or its asset swaps.
 -- (stationLayout, issue 2567) With the switch on the mailbox and advent board stand at their SPREAD spots and every
 -- prop with a body but no box or barrier of its own gets the invisible box players bump into; turning it places
--- every prop again. Trips to a station follow the same spot.
+-- every prop again. Trips to a station follow the same spot. (standsAside, issue 3307) With that switch on too the two
+-- stand at their ASIDE spots, beside the spa walks; turning it places them again.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
@@ -69,6 +70,7 @@ local function drawProps()
 	end
 	local assets = ReplicatedStorage:FindFirstChild("Assets")
 	local layout = LiveFlags.isOn(TownPropRules.LAYOUT_FLAG)
+	local aside = LiveFlags.isOn(TownPropRules.ASIDE_FLAG)
 	for _, prop in wanted do
 		local name = TownPropRules.NAME_PREFIX .. prop.station
 		-- (issue 2415) the swap's asset while its switch is on; the prop's own if the swap's model is missing
@@ -89,12 +91,13 @@ local function drawProps()
 			if
 				placed:GetAttribute(TownPropRules.ASSET_ATTRIBUTE) == assetName
 				and placed:GetAttribute(TownPropRules.LAYOUT_ATTRIBUTE) == layout
+				and placed:GetAttribute(TownPropRules.ASIDE_ATTRIBUTE) == aside
 			then
 				continue
 			end
 			placed:Destroy() -- the wanted asset or the layout changed: place it again
 		end
-		local spot = TownPropRules.spotFrame(prop.station, findSpot, layout)
+		local spot = TownPropRules.spotFrame(prop.station, findSpot, layout, aside)
 		if asset == nil or not asset:IsA("Model") or spot == nil then
 			if not warned[name] then
 				warned[name] = true
@@ -108,6 +111,7 @@ local function drawProps()
 		model.Name = name
 		model:SetAttribute(TownPropRules.ASSET_ATTRIBUTE, assetName)
 		model:SetAttribute(TownPropRules.LAYOUT_ATTRIBUTE, layout)
+		model:SetAttribute(TownPropRules.ASIDE_ATTRIBUTE, aside)
 		for _, item in model:GetDescendants() do
 			if item:IsA("BasePart") then
 				(item :: BasePart).Anchored = true
@@ -228,7 +232,12 @@ local function arrival(player: Player, spot: string): CFrame?
 			* CFrame.new(0, 0, -TownMapRules.FRONT_STEP)
 			* CFrame.Angles(0, math.pi, 0)
 	end
-	local frame = TownPropRules.spotFrame(spot, findSpot, LiveFlags.isOn(TownPropRules.LAYOUT_FLAG))
+	local frame = TownPropRules.spotFrame(
+		spot,
+		findSpot,
+		LiveFlags.isOn(TownPropRules.LAYOUT_FLAG),
+		LiveFlags.isOn(TownPropRules.ASIDE_FLAG)
+	)
 	if frame == nil then
 		return nil
 	end
@@ -307,6 +316,9 @@ function TownMapService.Start()
 	ReplicatedStorage:GetAttributeChangedSignal(SpaLayout.RING_ATTRIBUTE):Connect(redraw)
 	ReplicatedStorage
 		:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. TownPropRules.LAYOUT_FLAG)
+		:Connect(redraw)
+	ReplicatedStorage
+		:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. TownPropRules.ASIDE_FLAG)
 		:Connect(redraw)
 	for _, prop in TownPropRules.PROPS do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. prop.flag)
