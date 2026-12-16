@@ -466,7 +466,9 @@ local function drawBigTile(
 		tap.ZIndex = 0
 		tap:SetAttribute("Says", "Claim today's gift")
 		tap.Parent = card
-		tap.Activated:Connect(onClaim)
+		tap.Activated:Connect(function()
+			onClaim()
+		end)
 		-- the green pill that says so: drawn, not a second button
 		local pill = frame("ClaimPill", card)
 		pill.AnchorPoint = Vector2.new(0.5, 1)
@@ -717,7 +719,9 @@ function CheckinCard.build(root: Instance): Frame
 	local claim = Window.button("Claim", "Claim", foot, GREEN_TOP, GREEN_BOTTOM)
 	claim.AnchorPoint = Vector2.new(1, 0)
 	claim.Position = UDim2.fromScale(1, 0)
-	claim.Activated:Connect(claimNow)
+	claim.Activated:Connect(function()
+		claimNow()
+	end)
 
 	parts = {
 		window = window,

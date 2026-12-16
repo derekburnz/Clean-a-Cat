@@ -223,7 +223,7 @@ return function()
 		end)
 
 		it("takes the day and pays the new list's gift through claim", function()
-			local checkin = { days = 2, lastDay = 10 }
+			local checkin: CheckinRules.CheckIn = { days = 2, lastDay = 10 }
 			local day = CheckinRules.ready(checkin, 11, 9999)
 			expect(day).to.equal(3)
 			expect(CheckinRules.rewards(false, true, true)[day :: number].short).to.equal("3 Bombs")
