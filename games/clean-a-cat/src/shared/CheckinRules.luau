@@ -8,6 +8,7 @@
 
 local CrateRules = require(script.Parent:WaitForChild("CrateRules"))
 local FinishRules = require(script.Parent:WaitForChild("FinishRules"))
+local LiveFlags = require(script.Parent:WaitForChild("LiveFlags"))
 local SupplyRules = require(script.Parent:WaitForChild("SupplyRules"))
 
 local CheckinRules = {}
@@ -32,6 +33,8 @@ export type Reward = {
 	credit: number?, -- (checkinBest) a saved Finish now of this tier (FinishRules.TIERS); `worth` coins with finishNow off
 	text: string, -- what the card says
 	short: string?, -- (checkinBest) the words on the card's small tile when `text` is too long for it
+	does: string?, -- (checkinNoSkip) the card's plain line on what the gift does, when the usual one says too little
+	doesShort: string?, -- (checkinNoSkip) the same in the fewest words, for the tile
 }
 
 CheckinRules.REWARDS = table.freeze({
@@ -98,6 +101,29 @@ CheckinRules.BEST_REWARDS = table.freeze({
 	table.freeze({ crate = "star", coins = 1000, scaled = true, text = "Star crate" } :: Reward),
 }) :: { Reward }
 
+-- (switch checkinNoSkip, issue 3288) Derek, 2026-12-16: "remove the build skip as a reward its kinda lame". The
+-- checkinBest list with its two saved Finish nows gone: day 3 is 3 Catnip Bubble Bombs (each makes the next customer
+-- bring a Rare cat or better, SupplyRules), day 6 is 2 Royal Crates (the good crate: no Commons; its chance list
+-- shows on the card's badge and before every open, as every crate's does). Nothing is sold and no day is random
+-- beyond the crates the card already gave. It takes the place of the checkinBest list while both are on; a day
+-- already taken is not paid again, and nothing in the save changes.
+CheckinRules.NO_SKIP_FLAG = "checkinNoSkip"
+CheckinRules.NO_SKIP_REWARDS = table.freeze({
+	CheckinRules.BEST_REWARDS[1],
+	CheckinRules.BEST_REWARDS[2],
+	table.freeze({
+		supplies = { { item = SupplyRules.BOMB, uses = 3 } },
+		text = "3 Catnip Bubble Bombs",
+		short = "3 Bombs",
+		does = "Your next 3 customers bring a Rare cat or better",
+		doesShort = "3 Rare cats",
+	} :: Reward),
+	CheckinRules.BEST_REWARDS[4],
+	CheckinRules.BEST_REWARDS[5],
+	table.freeze({ crate = "good", crates = 2, text = "2 Good crates" } :: Reward), -- words from nameOf
+	CheckinRules.BEST_REWARDS[7],
+}) :: { Reward }
+
 -- Whether the card works as checkinPlus does (the week count, Lucky Hour): with checkinPlus or checkinBest on.
 function CheckinRules.plusOn(isOn: (flag: string) -> boolean): boolean
 	return isOn(CheckinRules.PLUS_FLAG) or isOn(CheckinRules.BEST_FLAG)
@@ -132,7 +158,14 @@ end
 -- A reward's own words, with the good crate under its current name (CrateRules.goodName, switch oddsLook, issue
 -- 1239). `isOn` stands in for LiveFlags.isOn in tests.
 function CheckinRules.nameOf(reward: Reward, isOn: ((flag: string) -> boolean)?): string
-	return if reward.crate == "good" then CrateRules.goodName(isOn) else reward.text
+	if reward.crate == "good" then
+		local count = reward.crates or 1
+		-- (checkinNoSkip) "2 Royal Crates"
+		return if count > 1
+			then `{count} {CrateRules.goodName(isOn)}s`
+			else CrateRules.goodName(isOn)
+	end
+	return reward.text
 end
 
 function CheckinRules.textFor(
@@ -150,10 +183,12 @@ function CheckinRules.textFor(
 end
 
 -- The reward list in play: the newest one with checkinBest on (`best`), Design's second with checkinPlus on (`plus`),
--- else the first one.
-function CheckinRules.rewards(plus: boolean, best: boolean?): { Reward }
+-- else the first one. With checkinNoSkip on as well as checkinBest (`noSkip`; read from the switch when nil, so the
+-- server and every card that draws the list agree), the list with no saved Finish now.
+function CheckinRules.rewards(plus: boolean, best: boolean?, noSkip: boolean?): { Reward }
 	if best then
-		return CheckinRules.BEST_REWARDS
+		local without = if noSkip == nil then LiveFlags.isOn(CheckinRules.NO_SKIP_FLAG) else noSkip
+		return if without then CheckinRules.NO_SKIP_REWARDS else CheckinRules.BEST_REWARDS
 	end
 	return if plus then CheckinRules.PLUS_REWARDS else CheckinRules.REWARDS
 end
