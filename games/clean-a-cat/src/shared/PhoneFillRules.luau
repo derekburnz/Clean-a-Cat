@@ -20,7 +20,7 @@ PhoneFillRules.FIT_FLAG = "windowFit"
 
 export type Rule = { least: number, wide: number?, room: boolean?, grow: boolean }
 
-PhoneFillRules.WINDOWS = table.freeze({
+local WINDOWS: { [string]: Rule } = {
 	CrateShelf = { least = 0.6, grow = true }, -- one crate's card: UI/CrateShelf widens the cards
 	TownMap = { least = 0.6, grow = true }, -- UI/TownMapCard adds the places beside the map
 	Plus = { least = 0.6, wide = 700, grow = true },
@@ -32,7 +32,8 @@ PhoneFillRules.WINDOWS = table.freeze({
 	Gift = { least = 0.9, room = true, grow = false },
 	SnowGlobe = { least = 0.9, room = true, grow = false }, -- its list already grows into the room (windowBig)
 	Starter = { least = 0.9, room = true, grow = true },
-}) :: { [string]: Rule }
+}
+PhoneFillRules.WINDOWS = table.freeze(WINDOWS)
 
 PhoneFillRules.GROW_MAX = 1.4 -- the most a window grows over the screen's own scale
 PhoneFillRules.SIDE = 24 -- real px kept clear at each side of a grown card (what a whole width window keeps)

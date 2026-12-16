@@ -34,7 +34,9 @@ local function check(name)
 	local rule = PhoneFillRules.rule(name, true, touch, short)
 	if rule == nil then
 		if scale > base + 0.001 then
-			error(`PhoneFill: {name} is drawn at {scale}, over the screen's own {base}, off a phone`)
+			error(
+				`PhoneFill: {name} is drawn at {scale}, over the screen's own {base}, off a phone`
+			)
 		end
 		return
 	end
@@ -52,7 +54,12 @@ local function check(name)
 	local right, bottom = left + card.AbsoluteSize.X, top + card.AbsoluteSize.Y
 	local roomLeft = layer.AbsolutePosition.X
 	local high = workspace.CurrentCamera.ViewportSize.Y
-	if left < roomLeft - 0.5 or right > roomLeft + roomW + 0.5 or top < inset - 0.5 or bottom > high + 0.5 then
+	if
+		left < roomLeft - 0.5
+		or right > roomLeft + roomW + 0.5
+		or top < inset - 0.5
+		or bottom > high + 0.5
+	then
 		error(
 			`PhoneFill: {name} leaves the room: {math.floor(left)} to {math.floor(right)} across, {math.floor(
 				top
@@ -140,7 +147,9 @@ return {
 			game:GetService("Players").LocalPlayer:SetAttribute("TutorialDone", true)
 			h.UI.setTownSpas({ { slot = 3, userId = 3, own = true } })
 			h.UI.open("TownMap")
-			h.UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.TownMapCard").pick("Stall")
+			h.UIShim
+				.require("StarterPlayer.StarterPlayerScripts.Client.UI.TownMapCard")
+				.pick("Stall")
 		end),
 		scene("PhoneFillPlus", "Plus", function()
 			h.flag("plusPerks", true)
@@ -153,7 +162,9 @@ return {
 		scene("PhoneFillFeedback", "Feedback", function()
 			h.flag("feedback", true)
 			h.UI.open("Feedback")
-			h.UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.FeedbackCard").pick("hard")
+			h.UIShim
+				.require("StarterPlayer.StarterPlayerScripts.Client.UI.FeedbackCard")
+				.pick("hard")
 		end),
 		scene("PhoneFillHelperLook", "HelperLook", function()
 			h.flag("helperLooks", true)

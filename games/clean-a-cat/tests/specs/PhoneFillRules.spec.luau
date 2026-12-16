@@ -78,7 +78,9 @@ return function()
 
 		it("leaves a tab group's windows at the screen's own scale", function()
 			-- Play gifts and Gift are tabs of one window: its tabs share one scale (tabRowStill)
-			expect(PhoneFillRules.grow(PhoneFillRules.WINDOWS.PlayGifts, 100, 50, 705, 276)).to.equal(1)
+			expect(PhoneFillRules.grow(PhoneFillRules.WINDOWS.PlayGifts, 100, 50, 705, 276)).to.equal(
+				1
+			)
 			expect(PhoneFillRules.grow(PhoneFillRules.WINDOWS.Gift, 100, 50, 705, 276)).to.equal(1)
 		end)
 

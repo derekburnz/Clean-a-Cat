@@ -462,10 +462,8 @@ function CrateShelf.refresh()
 	elseif phone and fitW > s.cardW then
 		-- (phoneFill) one or two crates: the cards fill the wider window, and a line holds as many pets as fit
 		s.cardW = fitW
-		s.perRow = math.max(
-			PER_ROW,
-			math.floor((s.cardW - 2 * s.pad + s.tileGap) / (s.tile + s.tileGap))
-		)
+		s.perRow =
+			math.max(PER_ROW, math.floor((s.cardW - 2 * s.pad + s.tileGap) / (s.tile + s.tileGap)))
 	end
 	want = #cards * s.cardW + math.max(#cards - 1, 0) * s.cardGap + 2 * s.pad + 2 * side
 	Window.fit(w, s.width, s.band, s.title, s.badge)
