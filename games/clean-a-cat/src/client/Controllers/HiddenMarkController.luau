@@ -158,7 +158,8 @@ local function draw(mark: string)
 		return
 	end
 	local laid = false
-	local id = DECALS[mark]
+	-- (issue 3437) the mark's name is HeartFilled (HiddenMarkRules.MARKS); the decal table is keyed by its words (Heart), so the heart never found its decal
+	local id = DECALS[HiddenMarkRules.words(mark)]
 	if id ~= nil and id ~= "" then
 		-- measured with the cat as built, as BowFit puts on a bow: a part added to a posed joint keeps that pose
 		local BowFit = require(script.Parent.Parent:WaitForChild("Spa"):WaitForChild("BowFit"))
