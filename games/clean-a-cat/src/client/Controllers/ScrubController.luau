@@ -147,6 +147,7 @@ type Piece = {
 	model: Model,
 	parts: { BasePart },
 	position: Vector3,
+	wide: number?, -- (scrubSpot, issue 3347) its widest side in studs, as built
 }
 
 -- A front paw and its long claws (#267): the leg Model the claws ride on. Its claws clip together.
@@ -1152,11 +1153,13 @@ local function collectPieces(model: Model, kind: string): { Piece }
 	end)
 	local pieces: { Piece } = {}
 	for _, entry in found do
-		local box = entry.model:GetBoundingBox()
-		table.insert(
-			pieces,
-			{ model = entry.model, parts = partsOf(entry.model), position = box.Position }
-		)
+		local box, size = entry.model:GetBoundingBox()
+		table.insert(pieces, {
+			model = entry.model,
+			parts = partsOf(entry.model),
+			position = box.Position,
+			wide = math.max(size.X, size.Y, size.Z),
+		})
 	end
 	return pieces
 end
@@ -1553,6 +1556,11 @@ function ScrubController.sight(v: Visit, cat: Cat): { [number]: boolean }?
 	table.clear(sight.blocked)
 	local from = camera.CFrame.Position
 	local radius = spongeRadius()
+	local Spot = require(Shared:WaitForChild("ScrubSpotRules"))
+	if LiveFlags.isOn(Spot.FLAG) then
+		-- (scrubSpot, issue 3347) a press rubs a patch only from this near it, so only that near is in sight
+		radius = Spot.margin(radius) / ScrubRules.SIGHT_SHARE
+	end
 	local baseY = if LiveFlags.isOn(ScrubRules.REACH_FLAG)
 		then cat.model:GetPivot().Position.Y
 		else nil
@@ -1634,8 +1642,32 @@ function ScrubController.stalled(
 	end
 end
 
+-- (scrubSpot, issue 3347; Derek 2026-12-16: "they have to scrub the section") Whether the sponge at `point` is on
+-- mud `piece`: on one of its own parts or within `margin` of one. `lift` (scrubReach) is how far over a low patch
+-- the sponge also reaches it from: paw mud under the water is rubbed from the leg just over it. A field, not a
+-- local: this file is near Luau's 200 locals.
+function ScrubController.onSpot(
+	piece: Piece,
+	point: Vector3,
+	margin: number,
+	lift: Vector3?
+): boolean
+	local Spot = require(Shared:WaitForChild("ScrubSpotRules"))
+	local gaps: { number } = {}
+	for _, part in piece.parts do
+		-- (scrubWear) a rubbed part has shrunk; its full size is the patch
+		local kept = part:GetAttribute(ScrubRules.WEAR_SIZE_ATTRIBUTE)
+		local size: Vector3 = if typeof(kept) == "Vector3" then kept else part.Size
+		table.insert(gaps, Spot.gap(part.CFrame:PointToObjectSpace(point), size))
+		if lift then
+			table.insert(gaps, Spot.gap(part.CFrame:PointToObjectSpace(point - lift), size))
+		end
+	end
+	return Spot.onPatch(gaps, margin)
+end
+
 -- Rubs every mud piece within the sponge's reach of `point`, and the piece the sponge is touching (`hit`), so a
--- big or deep blob is never out of reach just because its middle is.
+-- big or deep blob is never out of reach just because its middle is. (scrubSpot) Only the pieces the sponge is on.
 local function rubAt(v: Visit, cat: Cat, point: Vector3, travel: number, hit: Instance?)
 	local Fair = require(Shared:WaitForChild("ScrubFairRules"))
 	local fair = LiveFlags.isOn(Fair.FLAG)
@@ -1671,19 +1703,34 @@ local function rubAt(v: Visit, cat: Cat, point: Vector3, travel: number, hit: In
 	-- (scrubReach, issue 1606) paw mud at the water line is also reached from the leg just over the water
 	local reach = LiveFlags.isOn(ScrubRules.REACH_FLAG)
 	local baseY = cat.model:GetPivot().Position.Y
+	-- (scrubSpot, issue 3347) a rub counts for the patch under the sponge, not for every patch within its reach
+	local Spot = require(Shared:WaitForChild("ScrubSpotRules"))
+	local spot = LiveFlags.isOn(Spot.FLAG)
+	local margin = Spot.margin(radius)
+	local allNeed = toClear
 	for index, piece in cat.mud do
 		local touched = hit ~= nil and hit:IsDescendantOf(piece.model)
-		if
-			not v.scrub.cleared[index]
-			and (
-				touched
-				or (
-					if reach
-						then ScrubRules.reaches(piece.position, point, radius, baseY)
-						else (piece.position - point).Magnitude <= radius
-				)
+		local near: boolean
+		if v.scrub.cleared[index] then
+			near = false
+		elseif touched then
+			near = true
+		elseif spot then
+			near = ScrubController.onSpot(
+				piece,
+				point,
+				margin,
+				if reach and ScrubRules.isLow(piece.position, baseY)
+					then ScrubRules.reachPoint(piece.position, baseY) - piece.position
+					else nil
 			)
-		then
+		elseif reach then
+			near = ScrubRules.reaches(piece.position, point, radius, baseY)
+		else
+			near = (piece.position - point).Magnitude <= radius
+		end
+		if near then
+			toClear = Spot.toClear(allNeed, radius, piece.wide or 0, spot)
 			if not reportedScrub then
 				-- The funnel's first_scrub: only the client sees the first rub. Once a session; the server keeps it
 				-- once per save.
@@ -3850,7 +3897,8 @@ local function testFinishStep()
 				break
 			end
 			for _, piece in cat.mud do
-				rubAt(v, cat, piece.position, ScrubRules.MAX_RUB_PER_STEP, nil)
+				-- (scrubSpot) as a touch on the piece itself: its middle may lie off its own parts
+				rubAt(v, cat, piece.position, ScrubRules.MAX_RUB_PER_STEP, piece.parts[1])
 			end
 		end
 	elseif LaterStepRules.canBrush(v.stage, v.step, #v.later, v.brushLast) then
