@@ -14,7 +14,10 @@
 -- while the screen is up is remembered and put back. A new one that appears while it is up goes off too.
 -- Client only and cosmetic: nothing is sent, and nothing is destroyed.
 local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
+
+local LiveFlags = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LiveFlags"))
 
 local WashQuiet = {}
 
@@ -27,7 +30,9 @@ type InRoom = (Vector3) -> boolean
 local wanted: { [Instance]: boolean } = {} -- each item switched off here, with the Enabled it should get back
 local tags: { [Humanoid]: Enum.HumanoidDisplayDistanceType } = {} -- each name tag switched off, with its setting
 local watch: { RBXScriptConnection } = {}
+local late: { [Instance]: boolean } = {} -- (switch washLabelsLate) items that were off at the start and are watched
 local active = false
+local lookFn: (Instance) -> () = function(_item: Instance) end
 local keepFn: Keep = function(_item: Instance)
 	return false
 end
@@ -73,7 +78,20 @@ local function quietOne(item: Instance)
 	end
 	local it: any = item
 	if it.Enabled ~= true then
-		return -- already off: its owner put it away, so it stays theirs
+		-- already off: its owner put it away, so it stays theirs. (switch washLabelsLate, issue 3438) But one that
+		-- its owner turns on while the screen is up (a bubble that appears mid wash) is looked at again then.
+		if LiveFlags.isOn("washLabelsLate") and not late[item] then
+			late[item] = true
+			table.insert(
+				watch,
+				it:GetPropertyChangedSignal("Enabled"):Connect(function()
+					if active and it.Enabled == true and wanted[item] == nil then
+						lookFn(item)
+					end
+				end)
+			)
+		end
+		return
 	end
 	wanted[item] = true
 	it.Enabled = false
@@ -114,6 +132,8 @@ local function look(item: Instance)
 		end
 	end
 end
+
+lookFn = look
 
 -- (switch washGlide, issue 3147) Is `item` of a kind start() looks at? A caller that gathered Workspace's items ahead
 -- of time (WashScreenController's preparation, spread over frames) passes start() only these.
@@ -204,6 +224,7 @@ function WashQuiet.stop()
 		end
 	end
 	table.clear(wanted)
+	table.clear(late)
 	for humanoid, kind in tags do
 		if humanoid.Parent then
 			humanoid.DisplayDistanceType = kind
