@@ -4,6 +4,10 @@
 --   * Spawns gift boxes on the ring's ground (a ray down from a TownGiftRules.ringPoint, which must land on the town,
 --     not on a spa plot, with room for the box), at most TownGiftRules.cap(active players) at once.
 --   * Takes a gift away after its lifetime with no active player near, and after the hard lifetime whatever.
+--   * One gift, one pickup: the first active player to reach it takes it, and it is destroyed here on the server in
+--     that same step, before the reward is paid, so it goes for every player at once and nobody else can take it.
+--     Switch giftNoWait (issue 3304): the wait between one player's pickups is 1 s, not 20 s (a box reached inside
+--     the 20 s stood there shut, for everyone, with the player on it), and the pickup check runs every 0.1 s.
 --   * Picks up for an active player whose feet come within REACH: this check runs here on the server, so no client
 --     remote is trusted. Daily cap (save field townGifts) and cooldown first; the reward is rolled here, paid, and
 --     sent to that player alone (TownGiftOpened) for the roll pop-up. A player's first ever gift (switch giftFirst,
@@ -30,6 +34,7 @@ local Telemetry = require(script.Parent:WaitForChild("Telemetry"))
 local TownGiftService = {}
 
 local TICK = 0.25 -- seconds between pickup checks
+local QUICK_TICK = 0.1 -- (giftNoWait, issue 3304) the same, so a gift goes the moment a player reaches it
 local SPAWN_TRIES = 10 -- ring points tried for one gift
 local RETRY = 5 -- seconds before trying again when no point fitted
 local CAP_NOTICE_EVERY = 60 -- seconds between "all found today" notices for one player
@@ -46,6 +51,9 @@ local gifts: { [string]: Gift } = {}
 local tracks: { [Player]: Track } = {}
 local lastClaim: { [Player]: number } = {}
 local capNoticeAt: { [Player]: number } = {}
+local capGift: { [Player]: string } = {} -- (giftNoWait) the gift a player at the day's limit was last told at
+local nextLeft = 0 -- (giftNoWait) when the Players' gifts left attribute is next written
+local LEFT_EVERY = 1 -- seconds
 local nextId = 0
 local nextSpawn = 0
 local random = Random.new()
@@ -280,8 +288,22 @@ local function claim(player: Player, gift: Gift, clock: number): boolean
 		return false
 	end
 	local day = TownGiftRules.today(save.townGifts, ChristmasRules.now())
-	local why = TownGiftRules.blocked(day, lastClaim[player], clock)
-	if why == "cap" then
+	local why = TownGiftRules.blocked(
+		day,
+		lastClaim[player],
+		clock,
+		LiveFlags.isOn(TownGiftRules.QUICK_FLAG)
+	)
+	if why == "cap" and LiveFlags.isOn(TownGiftRules.QUICK_FLAG) then
+		-- (giftNoWait) told each time they reach a gift, so a box that stays shut always says why
+		local said = capNoticeAt[player]
+		if TownGiftRules.capSays(gift.id, capGift[player], if said then clock - said else nil) then
+			capNoticeAt[player] = clock
+			NetService.notice(player, TownGiftRules.CAP_TEXT, "info", "Gift")
+		end
+		capGift[player] = gift.id
+		return false
+	elseif why == "cap" then
 		local said = capNoticeAt[player]
 		if said == nil or clock - said >= CAP_NOTICE_EVERY then
 			capNoticeAt[player] = clock
@@ -311,7 +333,17 @@ local function claim(player: Player, gift: Gift, clock: number): boolean
 	local roll = random:NextNumber()
 	local entry = if first then TownGiftRules.pickFirst(roll) else TownGiftRules.pick(roll)
 	pay(player, save, entry)
-	NetService.fire(player, TownGiftRules.REMOTE, entry.id, at, TownGiftRules.DAILY_CAP - day.count)
+	if LiveFlags.isOn(TownGiftRules.QUICK_FLAG) then
+		player:SetAttribute(TownGiftRules.LEFT_ATTRIBUTE, TownGiftRules.DAILY_CAP - day.count)
+	end
+	NetService.fire(
+		player,
+		TownGiftRules.REMOTE,
+		entry.id,
+		at,
+		TownGiftRules.DAILY_CAP - day.count,
+		first
+	)
 	Telemetry.event(player, "town_gift", TownGiftRules.rank(entry.rarity), { entry.id })
 	return true
 end
@@ -369,6 +401,35 @@ local function step(clock: number)
 			remove(gift)
 		end
 	end
+	if LiveFlags.isOn(TownGiftRules.QUICK_FLAG) then
+		-- a player at the day's limit who stepped off the gift is told again at the next one they reach
+		for player, id in capGift do
+			local gift = gifts[id]
+			local feet = feetOf(player)
+			if
+				gift == nil
+				or feet == nil
+				or not TownGiftRules.within(feet, gift.at, TownGiftRules.REACH)
+			then
+				capGift[player] = nil
+			end
+		end
+		-- each player's gifts left today, for their own ! markers (TownGiftRules.markerLeft); a new UTC day refills it
+		if clock >= nextLeft then
+			nextLeft = clock + LEFT_EVERY
+			local now = ChristmasRules.now()
+			for _, player in Players:GetPlayers() do
+				local save = DataService.get(player)
+				if save ~= nil then
+					local day = TownGiftRules.today(save.townGifts, now)
+					player:SetAttribute(
+						TownGiftRules.LEFT_ATTRIBUTE,
+						TownGiftRules.DAILY_CAP - day.count
+					)
+				end
+			end
+		end
+	end
 	-- a new gift while under the cap
 	if clock >= nextSpawn then
 		local count = 0
@@ -390,6 +451,7 @@ function TownGiftService.Start()
 		tracks[player] = nil
 		lastClaim[player] = nil
 		capNoticeAt[player] = nil
+		capGift[player] = nil
 	end)
 	task.spawn(function()
 		while true do
@@ -399,7 +461,7 @@ function TownGiftService.Start()
 			if not ok then
 				warn(`[TownGiftService] {err}`)
 			end
-			task.wait(TICK)
+			task.wait(if LiveFlags.isOn(TownGiftRules.QUICK_FLAG) then QUICK_TICK else TICK)
 		end
 	end)
 end

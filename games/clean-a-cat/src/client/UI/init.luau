@@ -131,6 +131,7 @@ local windows: { [string]: Frame } = {}
 local settingsListeners: { (SettingsRules.Settings) -> () } = {}
 local walkListeners: { () -> () } = {}
 local dropListeners: { () -> () } = {}
+local takeListeners: { () -> () } = {} -- (takeButton) UI.onTake
 local buildTrackListeners: { (key: string, ready: boolean) -> () } = {}
 local toastLabel: TextLabel? = nil
 local revealRecap: RBXScriptConnection? = nil -- shows the recap again when the window over it closes
@@ -441,8 +442,15 @@ function UI.init()
 			listener()
 		end
 	end)
+	-- (switch takeButton, issue 3296) the steady Take button under the screen's middle while a counter cat waits
+	require(script:WaitForChild("HUD"):WaitForChild("TakeButton")).build(playerGui, function()
+		for _, listener in takeListeners do
+			listener()
+		end
+	end)
 	LeaveLines.build(playerGui, hud) -- two lines around Roblox's leave screen (switch leaveLines, issue 726)
 	require(script:WaitForChild("PauseSummary")).build(playerGui, hud) -- (pauseSummary, issue 2539)
+	require(script:WaitForChild("LeaveSell")).build(playerGui) -- (leaveSell, issue 3299)
 	HeldTool.build(playerGui) -- the step's tool under the finger (switch toolCursor), its own layer in GUI space
 	ShowHow.build(playerGui, UI.anyWindowOpen) -- the show-how finger over a step left waiting (switch washShowHow, issue 1232); hides under a window (showHowClear)
 	-- the "hold to clean" hand (switch pressHand, issue 2597); required here, the top level has few locals to spare
@@ -825,6 +833,17 @@ function UI.setFirstCalm(on: boolean)
 	if refit then
 		refit()
 	end
+end
+
+-- (switch takeButton, issue 3296) Shows or hides the steady Take button (CarryController, while a counter cat waits
+-- in reach); `key` and `pad` press it too and show on it; `under` is that cat's lowest point on the screen, which
+-- the button stands just under (nil: out of view). UI.onTake(fn) runs fn when it is pressed.
+function UI.setTake(shown: boolean, key: Enum.KeyCode?, pad: Enum.KeyCode?, under: Vector2?)
+	require(script:WaitForChild("HUD"):WaitForChild("TakeButton")).set(shown, key, pad, under)
+end
+
+function UI.onTake(fn: () -> ())
+	table.insert(takeListeners, fn)
 end
 
 function UI.setDrop(shown: boolean)
@@ -1496,6 +1515,15 @@ end
 
 function UI.showPauseSummary(on: boolean)
 	require(script:WaitForChild("PauseSummary")).setShown(on)
+end
+
+-- (leaveSell, issue 3299) The big hooks over the pause summary's backdrop: LeaveSellRules.hooks, or nil for the
+-- pause summary's own cards. Shown and hidden with the pause summary.
+function UI.setLeaveSell(hooks: { any }?)
+	require(script:WaitForChild("PauseSummary")).setPlain(hooks ~= nil)
+	local LeaveSell = require(script:WaitForChild("LeaveSell"))
+	LeaveSell.set(hooks or {})
+	LeaveSell.setShown(hooks ~= nil)
 end
 
 -- fn(helperId) when a helper's Takes button is pressed in the Helpers window.
@@ -2293,7 +2321,9 @@ local function showNextToast()
 		end
 		return
 	end
-	label.Text = nextToast.text
+	-- (deviceWords, issue 3302) a line sent with Tap in it reads Press on a controller, Click with a mouse; required
+	-- here, the file is near its 200 locals. The rules below still read the line as sent.
+	label.Text = require(script:WaitForChild("DeviceWords")).say(nextToast.text)
 	local around = HUD.topRight() -- the coin pill and friend tag, then the starter ad: the card keeps clear (issue 925)
 	for _, piece in StarterAd.boxes() do
 		table.insert(around, piece)

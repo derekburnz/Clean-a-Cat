@@ -15,6 +15,16 @@
 --                                              clear) and its tilt in degrees
 --   SleepZ.place(radius) -> (boxW, boxH, offX, offY)
 --                                              studs for a head whose parts reach `radius` studs from its middle
+--
+-- (sleepStill, issue 3279; Derek 2026-12-16: "cats shouldnt show z's in crate of customer walking and its also
+-- floating Z's") A crate cat is marked idle from the moment its customer is drawn, so it fell asleep on the walk in;
+-- and CounterCrate hides the real crate and its cat by Transparency once the cat is on the counter, but a BillboardGui
+-- is not hidden with its part, so that hidden cat's Z's hung in the air beside the customer. With the switch on, a cat
+-- that is being moved or is hidden shows no Z's; they come back once it has been still for STILL_SECONDS.
+--   SleepZ.moving(distance, dt) -> boolean     did the cat go `distance` studs in `dt` seconds faster than MOVE_SPEED
+--   SleepZ.hidden(transparency, modifier) -> boolean
+--                                              is a part with this Transparency and LocalTransparencyModifier unseen
+--   SleepZ.calm(movedAt, now) -> boolean       has it been still for STILL_SECONDS since it last moved (nil: never)
 local SleepZ = {}
 
 SleepZ.FLAG = "sleepSmooth"
@@ -42,6 +52,23 @@ SleepZ.MIN_SCALE = 0.6
 SleepZ.BOX = { 1.8, 2.4 } :: { number }
 SleepZ.SIDE = 0.5 -- studs right of the head on screen, at REF_RADIUS
 SleepZ.CLEAR = 0.14 -- studs between the head's top and the first z, at REF_RADIUS
+
+SleepZ.STILL_FLAG = "sleepStill"
+SleepZ.MOVE_SPEED = 1 -- studs a second; a walking customer does several, an arm's idle sway far less
+SleepZ.STILL_SECONDS = 1.2
+SleepZ.HIDDEN_AT = 0.98 -- this clear or more: unseen
+
+function SleepZ.moving(distance: number, dt: number): boolean
+	return dt > 0 and distance > SleepZ.MOVE_SPEED * dt
+end
+
+function SleepZ.hidden(transparency: number, modifier: number): boolean
+	return 1 - (1 - transparency) * (1 - modifier) >= SleepZ.HIDDEN_AT
+end
+
+function SleepZ.calm(movedAt: number?, now: number): boolean
+	return movedAt == nil or now - movedAt >= SleepZ.STILL_SECONDS
+end
 
 function SleepZ.want(was: boolean, shut: number): boolean
 	if was then

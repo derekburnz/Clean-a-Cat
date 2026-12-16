@@ -1,1 +1,1 @@
-- `giftFirst` (issue 3312): needs townGifts and pets on. First town gift is always a crate or a pet; the odds card says "First gift: a crate or better". May go live after Derek's look on dev with a save that never found a gift.
+- `giftFirst` (issue 3312): needs townGifts and pets on. First town gift is always a crate or a pet; that one pop-up's odds card says "First gift: a crate or better" with the chances it was rolled with. May go live after Derek's look on dev with a save that never found a gift.

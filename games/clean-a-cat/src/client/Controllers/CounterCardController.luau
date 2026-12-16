@@ -43,6 +43,7 @@ type Shown = {
 	adornee: BasePart,
 	slim: boolean,
 	ring: boolean, -- (rarityRing) the tag is the face in its ring alone
+	scale: number, -- (tagAlways) the tag's size now, by the camera's distance; 1 with the switch off
 	figure: Model,
 	connections: { RBXScriptConnection },
 }
@@ -155,7 +156,8 @@ local function tagFor(cat: Model, figure: Model, adornee: BasePart): RarityTag.T
 		kind,
 		rarity,
 		dirtOf(cat, figure),
-		RarityMarkRules.ring(LiveFlags.isOn)
+		RarityMarkRules.ring(LiveFlags.isOn),
+		RarityMarkRules.always(LiveFlags.isOn)
 	)
 	if RarityMarkRules.pulses(rarity) and not pulsed[cat] then
 		pulsed[cat] = true
@@ -187,10 +189,33 @@ local function markTop(cat: Model, entry: Shown)
 		cat:GetAttribute(CounterRules.PLACE_ATTRIBUTE),
 		entry.slim,
 		if entry.tag then tagMode else nil,
-		entry.ring
+		entry.ring,
+		entry.scale
 	)
 	if cat:GetAttribute(RarityMarkRules.OVER_ATTRIBUTE) ~= over then
 		cat:SetAttribute(RarityMarkRules.OVER_ATTRIBUTE, over)
+	end
+end
+
+-- (switch tagAlways, issue 3286) Each tag's size follows how far the camera is from its cat
+-- (RarityMarkRules.scaleAt). Every frame while a tag is up: one distance per counter cat, and a tag is touched only
+-- when its stepped size changes.
+local function sizeTags()
+	local camera = Workspace.CurrentCamera
+	if camera == nil or not RarityMarkRules.always(LiveFlags.isOn) then
+		return
+	end
+	local eye = camera.CFrame.Position
+	for cat, entry in shown do
+		local tag = entry.tag
+		if tag then
+			local scale = RarityMarkRules.scaleAt((entry.adornee.Position - eye).Magnitude)
+			if scale ~= entry.scale then
+				entry.scale = scale
+				tag.scale(scale)
+				markTop(cat, entry)
+			end
+		end
 	end
 end
 
@@ -201,9 +226,11 @@ local function fitTags()
 	end
 	local points: { Vector2 } = {}
 	local any = false
+	local largest = 0 -- (tagAlways) the biggest tag on screen: the room is judged for it
 	for _, entry in shown do
 		if entry.tag then
 			any = true
+			largest = math.max(largest, entry.scale)
 			local at, onScreen = camera:WorldToViewportPoint(entry.adornee.Position)
 			if onScreen then
 				table.insert(points, Vector2.new(at.X, at.Y))
@@ -216,7 +243,9 @@ local function fitTags()
 	tagMode = RarityMarkRules.mode(
 		RarityMarkRules.room(points),
 		tagMode,
-		RarityMarkRules.ring(LiveFlags.isOn)
+		RarityMarkRules.ring(LiveFlags.isOn),
+		RarityMarkRules.always(LiveFlags.isOn),
+		largest
 	)
 	for cat, entry in shown do
 		local tag = entry.tag
@@ -299,6 +328,7 @@ local function add(cat: Instance, figure: Model)
 		adornee = adornee :: BasePart,
 		slim = slim,
 		ring = RarityMarkRules.ring(LiveFlags.isOn),
+		scale = 1,
 		figure = figure,
 		connections = {},
 	}
@@ -354,6 +384,7 @@ local function add(cat: Instance, figure: Model)
 	redraw(model)
 	tintMats()
 	if entry.tag then
+		sizeTags()
 		fitTags()
 	end
 end
@@ -477,6 +508,7 @@ function CounterCardController.Start()
 		CounterCardRules.SLIM_FLAG,
 		RarityMarkRules.FLAG,
 		RarityMarkRules.RING_FLAG,
+		RarityMarkRules.ALWAYS_FLAG,
 		CounterCrate.CARD_FLAG :: string,
 	}
 	for _, flag in CounterCardRules.NEEDS do
@@ -488,6 +520,9 @@ function CounterCardController.Start()
 	end
 	player:GetAttributeChangedSignal(SpaLayout.SLOT_ATTRIBUTE):Connect(rebuild)
 	RunService.Heartbeat:Connect(function(dt: number)
+		if next(shown) ~= nil then
+			sizeTags()
+		end
 		tagClock += dt
 		if tagClock >= RarityMarkRules.ROOM_SECONDS then
 			tagClock = 0

@@ -13,11 +13,19 @@
 -- for the faces, never shown as text); a player's own places go in their Player attribute PLACES_ATTRIBUTE.
 -- LeaderboardController draws them. No remote: devices only read.
 -- Pure, so tests/specs/LeaderboardRules.spec.luau covers it.
+--
+-- (issue 3319, switch playBoard, needs townBoards; Derek 2026-12-16: "missing leaderboard for playtime maybe swap
+-- washers to be playtime instead") A fourth board, Playtime (minutes played), takes the Washers board's screen while
+-- the switch is on: "Top Players", a clock, times like "12h 30m". All time is the save's play time, so the hours a
+-- player already has count from the first minute; this week adds the minutes played since the switch came on. The
+-- server alone counts the time (LeaderboardService: its own clock, no remote). Washers keeps counting behind it, so
+-- the switch can go back off with nothing lost. Off: no Playtime store is read or written.
 local Wallet = require(script.Parent:WaitForChild("Wallet"))
 
 local LeaderboardRules = {}
 
 LeaderboardRules.FLAG = "townBoards"
+LeaderboardRules.PLAY_FLAG = "playBoard" -- LiveFlagSwitches/playBoard.luau (issue 3319)
 LeaderboardRules.ATTRIBUTE = "TownBoards" -- ReplicatedStorage: JSON of Tops
 LeaderboardRules.PLACES_ATTRIBUTE = "TownBoardPlaces" -- Player: JSON of Places
 LeaderboardRules.CROWN_ATTRIBUTE = "TownBoardCrown" -- Player: true while they lead an all time board
@@ -91,22 +99,117 @@ end
 export type Kind = "add" | "set" | "max"
 -- add: the store keeps a running total (IncrementAsync by what changed); set: the save says the value (collectors,
 -- all time); max: the store keeps the highest (UpdateAsync).
+-- time (issue 3319): the score is minutes played, shown as a time (playText). writeSeconds: the least seconds
+-- between two writes of this board for one player, where a score changes every minute (nil: WRITE_SECONDS alone).
 export type Board = {
 	key: string,
 	picture: string, -- HUD Icons name
 	allKind: Kind,
 	weekKind: Kind,
+	time: boolean?,
+	writeSeconds: number?,
 }
 
 local function board(key: string, picture: string, allKind: Kind, weekKind: Kind): Board
 	return { key = key, picture = picture, allKind = allKind, weekKind = weekKind }
 end
 
+-- (issue 3319) The Playtime board: it has no screen of its own, it takes PLAY_TAKES' while PLAY_FLAG is on.
+LeaderboardRules.PLAY = "Playtime"
+LeaderboardRules.PLAY_TAKES = "Washers"
+-- A playing player's minutes change every minute. Written each WRITE_SECONDS, that alone would use the whole
+-- OrderedDataStore write budget (about 5 a minute plus 2 a player), so this board writes each 5 minutes and on leave.
+LeaderboardRules.PLAY_WRITE_SECONDS = 300
+local PLAYTIME: Board = {
+	key = LeaderboardRules.PLAY,
+	picture = "Clock",
+	allKind = "set",
+	weekKind = "add",
+	time = true,
+	writeSeconds = LeaderboardRules.PLAY_WRITE_SECONDS,
+}
+
+-- Every board. The first three have a screen of their own, in screen order; Playtime is last.
 LeaderboardRules.BOARDS = table.freeze({
 	board("Washers", "Sponge", "add", "add"),
 	board("Collectors", "Index", "set", "add"),
 	board("BestSpa", "Shop", "max", "max"),
+	PLAYTIME,
 }) :: { Board }
+
+-- (issue 3319) The boards the server keeps: Playtime only while its switch is on. Washers is kept either way.
+function LeaderboardRules.tracked(playOn: boolean): { Board }
+	local out: { Board } = {}
+	for _, entry in LeaderboardRules.BOARDS do
+		if entry.key ~= LeaderboardRules.PLAY or playOn then
+			table.insert(out, entry)
+		end
+	end
+	return out
+end
+
+-- (issue 3319) The board a screen shows: `entry` is the board the screen was built for (its model's Ranks). With
+-- the switch on the Washers screen shows Playtime. nil: this board has no screen (Playtime itself).
+function LeaderboardRules.shownOn(entry: Board, playOn: boolean): Board?
+	if entry.key == LeaderboardRules.PLAY then
+		return nil
+	end
+	if playOn and entry.key == LeaderboardRules.PLAY_TAKES then
+		return PLAYTIME
+	end
+	return entry
+end
+
+-- (issue 3319) Whether a board is on a screen now: only those give a crown.
+function LeaderboardRules.onScreen(entry: Board, playOn: boolean): boolean
+	if entry.key == LeaderboardRules.PLAY then
+		return playOn
+	end
+	return not (playOn and entry.key == LeaderboardRules.PLAY_TAKES)
+end
+
+-- (issue 3319) Whether one board of a player may be written now: a board with writeSeconds waits that long since
+-- its own last write (`last`), unless forced (on leave, at the week's turn, on server close).
+function LeaderboardRules.boardDue(
+	entry: Board,
+	last: number,
+	now: number,
+	force: boolean?
+): boolean
+	local wait = entry.writeSeconds
+	return force == true or wait == nil or now - last >= wait
+end
+
+-- (issue 3319) Whole minutes in `seconds` of play; anything that is not a clean number is 0.
+function LeaderboardRules.minutes(seconds: unknown): number
+	if type(seconds) ~= "number" or seconds ~= seconds or seconds < 0 or seconds == math.huge then
+		return 0
+	end
+	return math.floor(seconds / 60)
+end
+
+-- (issue 3319) Takes the whole minutes out of `carry` seconds: the minutes, and the seconds left over.
+function LeaderboardRules.takeMinutes(carry: number): (number, number)
+	local whole = LeaderboardRules.minutes(carry)
+	return whole, math.max(carry, 0) - whole * 60
+end
+
+-- (issue 3319) Minutes played as a child reads a time: "45m", "12h 30m", "12h" on the hour, and from 100 hours
+-- hours alone, "1,234h".
+function LeaderboardRules.playText(minutes: number): string
+	local whole = math.max(0, math.floor(minutes))
+	local hours, rest = whole // 60, whole % 60
+	if hours == 0 then
+		return `{rest}m`
+	end
+	if hours >= 100 then
+		return `{Wallet.format(hours)}h`
+	end
+	if rest == 0 then
+		return `{hours}h`
+	end
+	return `{hours}h {rest}m`
+end
 
 LeaderboardRules.PERIODS = table.freeze({ "all", "week" }) :: { string }
 
@@ -344,6 +447,12 @@ LeaderboardRules.WORDS = table.freeze({
 		week = "Most coins a minute this week",
 		unit = "Coins",
 	}),
+	Playtime = table.freeze({
+		title = "Top Players",
+		all = "Most time played",
+		week = "Most time played this week",
+		unit = "Clock",
+	}),
 }) :: { [string]: Words }
 
 -- The two tabs: a picture and a word each.
@@ -369,6 +478,7 @@ export type Screen = {
 	line: string,
 	picture: string,
 	unit: string,
+	time: boolean, -- (issue 3319) the scores are times ("99h 59m"): wider than a count, the row gives them more room
 	tabs: { Tab },
 	rows: { ScreenRow },
 	foot: string, -- "You: 48th"
@@ -402,6 +512,9 @@ function LeaderboardRules.screen(
 	local mineBy = places[board.key]
 	local mine: Place? = if mineBy then mineBy[shown] else nil
 	local myPlace: number? = if mine and mine.score > 0 then mine.place else nil
+	local function say(score: number): string
+		return if board.time then LeaderboardRules.playText(score) else Wallet.format(score)
+	end
 	local rows: { ScreenRow } = {}
 	local byPeriod = tops[board.key]
 	local listed: { Row } = (if byPeriod then byPeriod[shown] else nil) or {}
@@ -413,7 +526,7 @@ function LeaderboardRules.screen(
 		table.insert(rows, {
 			place = i,
 			name = row.name,
-			score = Wallet.format(row.score),
+			score = say(row.score),
 			crown = i <= LeaderboardRules.CROWNED,
 			id = row.id,
 			mine = own,
@@ -425,11 +538,12 @@ function LeaderboardRules.screen(
 		line = if shown == "week" then words.week else words.all,
 		picture = board.picture,
 		unit = words.unit,
+		time = board.time == true,
 		tabs = tabs,
 		rows = rows,
 		foot = LeaderboardRules.footText(mine),
 		footShort = LeaderboardRules.footShort(mine),
-		footScore = if mine and mine.score > 0 then Wallet.format(mine.score) else "",
+		footScore = if mine and mine.score > 0 then say(mine.score) else "",
 		empty = #rows == 0,
 	}
 end

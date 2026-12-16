@@ -103,8 +103,12 @@ function PlainWordsRules.words(text: string, on: boolean): string
 	return text
 end
 
--- The same, by the switch as it is now.
+-- The same, by the switch as it is now. (tierClear, issue 3358) With that switch on, spa and helper "Tier N" reads
+-- "Level N" here even while plainWords is off: one word for them everywhere.
 function PlainWordsRules.wordsNow(text: string): string
+	if LiveFlags.isOn("tierClear") and not LiveFlags.isOn(PlainWordsRules.FLAG) then
+		return (string.gsub(text, "%f[%a]Tier (%d)", "Level %1"))
+	end
 	return PlainWordsRules.words(text, LiveFlags.isOn(PlainWordsRules.FLAG))
 end
 

@@ -38,7 +38,9 @@ return function()
 			for k = 0, 9999 do
 				local entry = TownGiftRules.pickFirst(k / 10000)
 				expect(entry.crate ~= nil or entry.pet ~= nil).to.equal(true)
-				expect(TownGiftRules.rank(entry.rarity) >= TownGiftRules.rank("Rare")).to.equal(true)
+				expect(TownGiftRules.rank(entry.rarity) >= TownGiftRules.rank("Rare")).to.equal(
+					true
+				)
 				seen[entry.id] = (seen[entry.id] or 0) + 1
 			end
 			-- the table's chances among the crates and pets: 18, 10, 6 and 2 of 36
@@ -58,9 +60,22 @@ return function()
 			expect(TownGiftRules.firstOn(true, true)).to.equal(true)
 			expect(TownGiftRules.firstOn(false, true)).to.equal(false)
 			expect(TownGiftRules.firstOn(true, false)).to.equal(false)
-			expect(TownGiftRules.firstNote(true, true)).to.equal(TownGiftRules.FIRST_NOTE)
-			expect(TownGiftRules.firstNote(false, true)).to.equal(nil)
-			expect(TownGiftRules.firstNote(true, false)).to.equal(nil)
+		end)
+
+		it("shows the first gift's own chances, adding up to 100", function()
+			local tenths = TownGiftRules.firstTenths()
+			local sum = 0
+			for _, entry in TownGiftRules.firstRewards() do
+				sum += tenths[entry.id]
+			end
+			expect(sum).to.equal(1000)
+			local rows = TownGiftRules.firstRows()
+			expect(#rows).to.equal(#TownGiftRules.firstRewards())
+			expect(rows[1].text).to.equal("Bubble Crate")
+			expect(rows[1].chance).to.equal("50%")
+			expect(rows[2].chance).to.equal("27.8%")
+			expect(rows[3].chance).to.equal("16.7%")
+			expect(rows[4].chance).to.equal("5.5%")
 		end)
 
 		it("fits the odds rows in the card with the first gift row", function()
@@ -84,6 +99,21 @@ return function()
 			for _, entry in TownGiftRules.REWARDS do
 				expect(counts[entry.id]).to.equal(entry.chance * 100)
 			end
+		end)
+
+		it("hides the ! at the day's limit and says come back tomorrow (giftNoWait)", function()
+			expect(TownGiftRules.markerLeft(0, true)).to.equal(false)
+			expect(TownGiftRules.markerLeft(3, true)).to.equal(true)
+			expect(TownGiftRules.markerLeft(nil, true)).to.equal(true)
+			expect(TownGiftRules.markerLeft("0", true)).to.equal(true)
+			expect(TownGiftRules.markerLeft(0, false)).to.equal(true)
+			-- told on reaching a gift, not again while standing on it, again at the next gift or a minute later
+			expect(TownGiftRules.capSays("1", nil, nil)).to.equal(true)
+			expect(TownGiftRules.capSays("1", "1", 5)).to.equal(false)
+			expect(TownGiftRules.capSays("2", "1", 5)).to.equal(true)
+			expect(TownGiftRules.capSays("1", nil, 5)).to.equal(true)
+			expect(TownGiftRules.capSays("1", "1", TownGiftRules.CAP_AGAIN)).to.equal(true)
+			expect(string.find(TownGiftRules.CAP_TEXT, "tomorrow", 1, true)).to.be.ok()
 		end)
 
 		it("runs only with both switches on, inside the dates and with the ring", function()
@@ -130,8 +160,14 @@ return function()
 				"wait"
 			)
 			expect(TownGiftRules.blocked(kept, 10, 10 + TownGiftRules.COOLDOWN)).to.equal(nil)
+			-- (giftNoWait, issue 3304) the next gift along, two seconds later, opens; the day's cap still holds
+			expect(LiveFlags.OFF_BY_DEFAULT[TownGiftRules.QUICK_FLAG]).to.equal(true)
+			expect(TownGiftRules.blocked(kept, 10, 12, true)).to.equal(nil)
+			expect(TownGiftRules.blocked(kept, 10, 10.5, true)).to.equal("wait")
+			expect(TownGiftRules.blocked(kept, 10, 12, false)).to.equal("wait")
 			local full = { day = day, count = TownGiftRules.DAILY_CAP }
 			expect(TownGiftRules.blocked(full, nil, 10)).to.equal("cap")
+			expect(TownGiftRules.blocked(full, nil, 10, true)).to.equal("cap")
 		end)
 
 		it("spreads spawn points over the ring and keeps them apart", function()

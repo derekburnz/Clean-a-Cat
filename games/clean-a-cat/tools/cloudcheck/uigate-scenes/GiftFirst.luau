@@ -1,5 +1,6 @@
 --!nocheck
--- GiftFirst (giftFirst, issue 3312): the town gift's (%) odds list with the row "First gift: a crate or better".
+-- GiftFirst (giftFirst, issue 3312): the (%) odds list on a first gift's pop-up: "First gift: a crate or better"
+-- over the crates and pets with the chances that gift was rolled with.
 local h = ...
 
 return {
@@ -14,7 +15,7 @@ return {
 				local TownGiftRules = h.UIShim.require("ReplicatedStorage.Shared.TownGiftRules")
 				local TownGiftRoll =
 					h.UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.TownGiftRoll")
-				TownGiftRoll.pose(TownGiftRules.byId("crate"), 11, "odds")
+				TownGiftRoll.pose(TownGiftRules.byId("crate"), 11, "odds", true)
 			end,
 		},
 	},

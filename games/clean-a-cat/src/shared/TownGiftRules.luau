@@ -18,7 +18,7 @@ local TownGiftRules = {}
 
 TownGiftRules.FLAG = "townGifts"
 TownGiftRules.EVENT_FLAG = "christmasEvent"
-TownGiftRules.REMOTE = "TownGiftOpened" -- server to client: (rewardId: string, at: Vector3, left: number)
+TownGiftRules.REMOTE = "TownGiftOpened" -- server to client: (rewardId: string, at: Vector3, left: number, first: boolean)
 TownGiftRules.FOLDER = "TownGifts" -- Workspace.TownGifts holds the gift models
 TownGiftRules.ASSET = "CleanACat_Prop_TownGift" -- Model-Agent's model (issue 2561); a parts stand-in until it lands
 TownGiftRules.GIFT_ATTRIBUTE = "TownGift" -- on each gift model: its id
@@ -31,6 +31,12 @@ TownGiftRules.HARD_LIFETIME = 900 -- seconds a gift stays at most, even with a p
 TownGiftRules.KEEP_NEAR = 45 -- studs: a player this near keeps a gift past LIFETIME
 TownGiftRules.REACH = 6 -- studs, flat: walking this near picks it up
 TownGiftRules.COOLDOWN = 20 -- seconds between one player's pickups
+TownGiftRules.QUICK_FLAG = "giftNoWait" -- (issue 3304) the short wait below in place of COOLDOWN
+TownGiftRules.QUICK_COOLDOWN = 1 -- seconds: a gift reached soon after another opens at once
+TownGiftRules.LEFT_ATTRIBUTE = "TownGiftsLeft" -- (giftNoWait) on the Player, set by the server: gifts left today
+TownGiftRules.CAP_TEXT = "That's all your gifts for today! Come back tomorrow" -- (giftNoWait) at the day's limit
+TownGiftRules.CAP_AGAIN = 60 -- (giftNoWait) seconds before the same gift says it again to a player still on it
+TownGiftRules.QUEUED_LOOK = 1.5 -- (client, giftNoWait) seconds a shown reward stays once the next gift waits
 TownGiftRules.DAILY_CAP = 12 -- pickups a player gets each UTC day
 TownGiftRules.IDLE_SECONDS = 120 -- a player who has not moved for this long is idle
 TownGiftRules.MOVED_STUDS = 4 -- moving this far counts as active
@@ -174,11 +180,18 @@ function TownGiftRules.today(raw: unknown, now: number): Day
 end
 
 -- Why a player may not pick up a gift now, or nil when they may: "cap" (today's are all taken), "wait" (cooldown).
-function TownGiftRules.blocked(day: Day, lastClaim: number?, now: number): ("cap" | "wait")?
+-- `quick` (switch giftNoWait, issue 3304): the wait is QUICK_COOLDOWN, so the next gift along opens at once.
+function TownGiftRules.blocked(
+	day: Day,
+	lastClaim: number?,
+	now: number,
+	quick: boolean?
+): ("cap" | "wait")?
 	if day.count >= TownGiftRules.DAILY_CAP then
 		return "cap"
 	end
-	if lastClaim ~= nil and now - lastClaim < TownGiftRules.COOLDOWN then
+	local wait = if quick then TownGiftRules.QUICK_COOLDOWN else TownGiftRules.COOLDOWN
+	if lastClaim ~= nil and now - lastClaim < wait then
 		return "wait"
 	end
 	return nil
@@ -201,8 +214,10 @@ end
 -- least a crate or better". A player's first ever town gift rolls only from the table's crates and pets, by their
 -- shown chances scaled to 100. The saved mark is the save's townGifts itself: nil until the first pickup, written
 -- by the server on every pickup, so a save that already found a gift keeps the normal table and no new save field
--- is needed. Only while the pets switch is on (`petsOn`), so the crate can really be given. The odds card says the
--- rule in words (FIRST_NOTE). Free: it changes no paid crate.
+-- is needed. Only while the pets switch is on (`petsOn`), so the crate can really be given. The server tells the
+-- client that this gift was the first (the remote's fourth value), and that one pop-up's odds card shows the rule in
+-- words (FIRST_NOTE) over the first gift's own chances (firstRows), the ones it was rolled with. Every later pop-up
+-- shows the normal table. Free: it changes no paid crate.
 TownGiftRules.FIRST_FLAG = "giftFirst"
 TownGiftRules.FIRST_NOTE = "First gift: a crate or better"
 TownGiftRules.FIRST_ICON = "CrateBubble"
@@ -246,9 +261,31 @@ function TownGiftRules.pickFirst(r: number): Reward
 	return list[#list]
 end
 
--- (client) The odds card's extra line while the first gift rule runs, or nil.
-function TownGiftRules.firstNote(on: boolean, petsOn: boolean): string?
-	return if TownGiftRules.firstOn(on, petsOn) then TownGiftRules.FIRST_NOTE else nil
+-- The first gift's chances in tenths of a percent, by reward id: each reward's share of firstRewards, rounded so
+-- they add up to exactly 1000 (the largest leftovers get the spare tenths).
+function TownGiftRules.firstTenths(): { [string]: number }
+	local list = TownGiftRules.firstRewards()
+	local total = 0
+	for _, entry in list do
+		total += entry.chance
+	end
+	local tenths: { [string]: number } = {}
+	local order: { { id: string, rest: number } } = {}
+	local used = 0
+	for _, entry in list do
+		local exact = entry.chance * 1000 / total
+		local whole = math.floor(exact)
+		tenths[entry.id] = whole
+		used += whole
+		table.insert(order, { id = entry.id, rest = exact - whole })
+	end
+	table.sort(order, function(a, b)
+		return a.rest > b.rest
+	end)
+	for index = 1, math.min(1000 - used, #order) do
+		tenths[order[index].id] += 1
+	end
+	return tenths
 end
 
 -- (client) The height of one odds card row so `rows` rows with `gap` between fit in `room` px, at most `full`.
@@ -282,6 +319,24 @@ function TownGiftRules.oddsRows(): { OddsRow }
 			text = entry.text,
 			rarity = entry.rarity,
 			chance = `{entry.chance}%`,
+			pet = entry.pet,
+		})
+	end
+	return rows
+end
+
+-- (giftFirst) The info card's rows on a first gift's pop-up: the crates and pets with the chances that gift was
+-- rolled with ("50%", "27.8%").
+function TownGiftRules.firstRows(): { OddsRow }
+	local tenths = TownGiftRules.firstTenths()
+	local rows = {}
+	for _, entry in TownGiftRules.firstRewards() do
+		local t = tenths[entry.id]
+		table.insert(rows, {
+			icon = entry.icon,
+			text = entry.text,
+			rarity = entry.rarity,
+			chance = if t % 10 == 0 then `{t // 10}%` else `{t // 10}.{t % 10}%`,
 			pet = entry.pet,
 		})
 	end
@@ -322,6 +377,24 @@ function TownGiftRules.markerShown(feet: Vector3?, at: Vector3, spa: Vector3?): 
 	end
 	local inside = spa ~= nil and TownGiftRules.within(feet, spa, TownGiftRules.SPA_RADIUS)
 	return not inside or TownGiftRules.within(feet, at, TownGiftRules.SIGHT)
+end
+
+-- (client, giftNoWait, issue 3304) Whether the ! may show at all for a player with `left` gifts left today (the
+-- Player's LEFT_ATTRIBUTE; nil until the server has set it): never once today's are all found, until the next UTC
+-- day gives them back. Derek, 2026-12-16: "when all gifts of the day are done have it no longer show exclamation
+-- mark for that player until the next day refreshes them". With the switch off it always may.
+function TownGiftRules.markerLeft(left: unknown, on: boolean): boolean
+	if not on or type(left) ~= "number" then
+		return true
+	end
+	return (left :: number) > 0
+end
+
+-- (server, giftNoWait) Whether a player at the day's limit who stands on gift `giftId` is told to come back
+-- tomorrow now: on reaching a gift (`lastGift` is the one they were last told at, nil once they stepped away), and
+-- again after CAP_AGAIN seconds if they stay on it. `since` is seconds since they were last told, nil for never.
+function TownGiftRules.capSays(giftId: string, lastGift: string?, since: number?): boolean
+	return lastGift ~= giftId or since == nil or since >= TownGiftRules.CAP_AGAIN
 end
 
 -- (client) The roll strip: `count` reward ids ending a few cards past `stop`, with the reward `won` at `stop`.

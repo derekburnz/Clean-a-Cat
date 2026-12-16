@@ -12,20 +12,40 @@
 --   StepList.set(steps, current)       draws `steps` ({ icon, say }, in order) with step `current` (1-based) up now;
 --                                      an empty list hides it
 --   StepList.isShown()                 true while it shows (switches on, a wash under way, not a short screen)
+--   StepList.isCompact()               true while it shows in its small form (a phone with switch phoneList, or
+--                                      any screen while setSmall(true))
+--   StepList.setSmall(on)              the small form on any screen (HUD: the bow step with switch listStays)
+--
+-- (phoneList, issue 3297; Derek on a phone 2026-12-16: "its missing the side bar list of tasks being cleared") On a
+-- short screen the card had two stand-ins, the numbered circles and the tool tray's ticks, and both went since
+-- (noStepCount, autoTool), so a phone showed no progress at all. With the switch on a short screen gets the card in a
+-- compact form: one small row per step with its picture alone, the tick beside it once done, the current row gold.
+-- The step's word stays on the top line. Off: no card on a short screen, as before.
 --   StepList.isOn()                    true while its switch and the game HUD's are on
+--
+-- (listTrim, issue 3361; Derek 2026-12-16: "have the completed steps fade out and the rest shift upward that way the
+-- list never gets too long") With the switch on a finished step keeps its tick for TRIM_HOLD, then its row fades and
+-- folds shut and leaves the list, and the rows under it move up. A list first drawn mid-wash holds only the steps
+-- left. With Reduced Motion the row leaves at once. Off: done rows stay, ticked, as before.
 --
 -- It only shows; it is not pressable.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
 local LiveFlags = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LiveFlags"))
 
+local Comfort = require(script.Parent.Parent:WaitForChild("Comfort"))
 local Icons = require(script.Parent:WaitForChild("Icons"))
 local Kit = require(script.Parent.Parent:WaitForChild("Kit"))
 
 local StepList = {}
 
 StepList.FLAG = "washChecklist"
+StepList.PHONE_FLAG = "phoneList"
+StepList.TRIM_FLAG = "listTrim"
+StepList.TRIM_HOLD = 0.5 -- seconds a finished row keeps its tick before it goes
+StepList.TRIM_FOLD = 0.25 -- seconds its fade and fold take
 local HUD_FLAG = "gameHud"
 
 export type Step = { icon: string, say: string }
@@ -38,6 +58,10 @@ local ICON, ROW, WORDS, WIDTH, PAD, GAP, TICK = 48, 56, 22, 262, 10, 4, 24
 -- hudRead (issue 1462): "Drag the bow to the yellow outline" is twice as wide as the words' box and ended in "...".
 -- With the switch on the rows are wider and the words wrap to a second line, which the row's height already holds.
 local WIDTH_READ = 316
+-- (phoneList) the compact form, design px: the picture as large as the step line's own, the tick beside it
+local SMALL =
+	{ icon = 34, row = 38, width = 64, pad = 6, gap = 2, tick = 18, corner = 12, edge = 3 }
+local CORNER, EDGE_LINE = 18, 4
 
 type Row = {
 	frame: Frame,
@@ -46,12 +70,29 @@ type Row = {
 	tick: TextLabel,
 	icon: string?,
 	faded: boolean?,
+	-- (listTrim) seen: drawn while its step was not done yet; leaving: ticked and on its way out; folding: its
+	-- height is the tween's; left: out of the list; turn: counts its leaves, so a stale one stops
+	seen: boolean?,
+	leaving: boolean?,
+	folding: boolean?,
+	left: boolean?,
+	turn: number,
+	fold: { Tween }?,
 }
-type Parts = { card: Frame, scale: UIScale, rows: { Row } }
+type Parts = {
+	card: Frame,
+	scale: UIScale,
+	rows: { Row },
+	layout: UIListLayout,
+	padding: UIPadding,
+	corner: UICorner,
+	edge: UIStroke,
+}
 
 local parts: Parts? = nil
 local steps: { Step } = {}
 local current = 0
+local forcedSmall = false
 
 function StepList.isOn(): boolean
 	return LiveFlags.isOn(StepList.FLAG) and LiveFlags.isOn(HUD_FLAG)
@@ -59,10 +100,73 @@ end
 
 function StepList.isShown(): boolean
 	local _, short = Kit.screenScale()
-	return #steps > 0 and not short and StepList.isOn()
+	return #steps > 0 and StepList.isOn() and (not short or LiveFlags.isOn(StepList.PHONE_FLAG))
 end
 
-local function redraw()
+function StepList.isCompact(): boolean
+	local _, short = Kit.screenScale()
+	return (short or forcedSmall) and StepList.isShown()
+end
+
+local redraw: () -> ()
+
+-- (listTrim) A finished row: its tick shows for a moment, then it fades, folds shut and leaves the list.
+local function leave(row: Row)
+	row.leaving = true
+	row.turn += 1
+	local turn = row.turn
+	local function out()
+		if row.turn ~= turn then
+			return
+		end
+		row.leaving, row.folding, row.left = false, false, true
+		redraw()
+	end
+	task.delay(StepList.TRIM_HOLD, function()
+		if row.turn ~= turn then
+			return
+		end
+		if Comfort.reducedMotion() then
+			out()
+			return
+		end
+		row.folding = true
+		row.frame.ClipsDescendants = true
+		local info =
+			TweenInfo.new(StepList.TRIM_FOLD, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+		local fold = {
+			TweenService:Create(row.frame, info, {
+				Size = UDim2.fromOffset(row.frame.Size.X.Offset, 0),
+				BackgroundTransparency = 1,
+			}),
+			TweenService:Create(row.tick, info, { TextTransparency = 1 }),
+		}
+		row.fold = fold
+		for _, tween in fold do
+			tween:Play()
+		end
+		task.delay(StepList.TRIM_FOLD, out)
+	end)
+end
+
+-- (listTrim) Puts a row back as it was before it left or began to: whole, in the list's own look.
+local function stay(row: Row)
+	if row.leaving or row.folding or row.left then
+		row.turn += 1
+		row.leaving, row.folding, row.left = false, false, false
+		local fold: { Tween }? = row.fold
+		if fold then
+			for _, tween in fold do
+				tween:Cancel()
+			end
+		end
+		row.fold = nil
+		row.frame.ClipsDescendants = false
+		row.tick.TextTransparency = 0
+	end
+end
+
+redraw = function()
 	local p = parts
 	if p == nil then
 		return
@@ -74,16 +178,43 @@ local function redraw()
 	end
 	local scale = Kit.screenScale()
 	p.scale.Scale = scale
+	local small = StepList.isCompact()
+	local pad = UDim.new(0, if small then SMALL.pad else PAD)
+	p.padding.PaddingLeft, p.padding.PaddingRight = pad, pad
+	p.padding.PaddingTop, p.padding.PaddingBottom = pad, pad
+	p.layout.Padding = UDim.new(0, if small then SMALL.gap else GAP)
+	p.corner.CornerRadius = UDim.new(0, if small then SMALL.corner else CORNER)
+	p.edge.Thickness = if small then SMALL.edge else EDGE_LINE
 	for index, row in p.rows do
 		local step = steps[index]
 		-- a row past this cat's steps leaves the list (Parent, not Visible: a hidden row still counts in some
 		-- layouts' gaps)
 		row.frame.Parent = if step then p.card else nil
 		if step == nil then
+			stay(row)
+			row.seen = false
 			continue
 		end
 		local done = index < current
 		local now = index == current
+		-- (listTrim) a finished step leaves the list: at once when it was never drawn unfinished (a list first
+		-- drawn mid-wash), else after its tick showed
+		if done and LiveFlags.isOn(StepList.TRIM_FLAG) then
+			if row.left or not row.seen then
+				row.turn += 1
+				row.leaving, row.folding, row.left = false, false, true
+				row.frame.Parent = nil
+				continue
+			elseif not row.leaving then
+				leave(row)
+			end
+		else
+			stay(row)
+			row.seen = not done
+		end
+		if row.folding then
+			continue -- its look is the fold's until it is out
+		end
 		row.frame.BackgroundTransparency = if now or done then 0 else 1
 		row.frame.BackgroundColor3 = if now then Kit.GOLD else DONE_FILL
 		if row.icon ~= step.icon or row.faded ~= done then
@@ -91,7 +222,15 @@ local function redraw()
 			Icons.draw(step.icon, row.iconBox, done)
 		end
 		local read = LiveFlags.isOn(Kit.HUD_READ_FLAG)
-		row.frame.Size = UDim2.fromOffset(if read then WIDTH_READ else WIDTH, ROW)
+		row.frame.Size = if small
+			then UDim2.fromOffset(SMALL.width, SMALL.row)
+			else UDim2.fromOffset(if read then WIDTH_READ else WIDTH, ROW)
+		local iconSide = if small then SMALL.icon else ICON
+		local tickSide = if small then SMALL.tick else TICK
+		row.iconBox.Size = UDim2.fromOffset(iconSide, iconSide)
+		row.tick.Size = UDim2.fromOffset(tickSide, tickSide)
+		row.tick.Position = UDim2.new(1, if small then -4 else -6, 0.5, 0)
+		row.words.Visible = not small -- the picture alone; the top line says the step's word
 		row.words.TextWrapped = read
 		row.words.Text = step.say
 		row.words.TextColor3 = if done then Kit.INK_SOFT else Kit.INK
@@ -106,8 +245,26 @@ function StepList.set(newSteps: { Step }, newCurrent: number)
 	redraw()
 end
 
+-- (listStays, issue 3297) The small form on any screen: pictures alone, a quarter of the card's width, so the list
+-- can stay up through a step that draws on the cat beside it (the bow).
+function StepList.setSmall(on: boolean)
+	if forcedSmall ~= on then
+		forcedSmall = on
+		redraw()
+	end
+end
+
 function StepList.onFlagsChanged(fn: () -> ())
-	for _, name in { StepList.FLAG, HUD_FLAG, Kit.HUD_READ_FLAG } do
+	for _, name in
+		{
+			StepList.FLAG,
+			StepList.PHONE_FLAG,
+			StepList.TRIM_FLAG,
+			"listStays",
+			HUD_FLAG,
+			Kit.HUD_READ_FLAG,
+		}
+	do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. name):Connect(fn)
 	end
 end
@@ -121,8 +278,10 @@ function StepList.build(root: Instance)
 	card.BackgroundColor3 = Kit.CREAM
 	card.BorderSizePixel = 0
 	card.Visible = false
-	Kit.corner(card, UDim.new(0, 18))
-	Kit.stroke(card, 4)
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0, CORNER)
+	corner.Parent = card
+	local edge = Kit.stroke(card, EDGE_LINE)
 	local scale = Instance.new("UIScale")
 	scale.Name = "HudScale"
 	scale.Parent = card
@@ -173,11 +332,22 @@ function StepList.build(root: Instance)
 		tick.TextColor3 = Kit.tick()
 		tick.Font = Kit.FONT
 		tick.Parent = frame
-		table.insert(rows, { frame = frame, iconBox = iconBox, words = words, tick = tick })
+		table.insert(
+			rows,
+			{ frame = frame, iconBox = iconBox, words = words, tick = tick, turn = 0 }
+		)
 	end
 	card.Parent = root
 
-	parts = { card = card, scale = scale, rows = rows }
+	parts = {
+		card = card,
+		scale = scale,
+		rows = rows,
+		layout = layout,
+		padding = padding,
+		corner = corner,
+		edge = edge,
+	}
 	StepList.onFlagsChanged(redraw)
 	local camera = Workspace.CurrentCamera
 	if camera then
