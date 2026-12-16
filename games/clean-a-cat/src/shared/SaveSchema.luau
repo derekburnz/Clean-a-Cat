@@ -166,6 +166,9 @@ export type Save = {
 	expansionUnlocked: boolean, -- the back door expansion is unlocked with coins (ExpansionRules, issue 1041)
 	hotel: { stays: { [string]: any }, kept: { { key: string, value: any } }? }, -- the Cat Hotel's stays by room "1"
 	-- to "4" (HotelRules.Stay; issue 1049). `kept`: stays this server does not know, parked (SaveKeep, issue 1469)
+	-- (switch hotelExpeditions, issues 3414 to 3417; ExpeditionRules.State) the pet expeditions: wins by expedition key and
+	-- the crews away by slot "1" or "2". Nil until the first expedition; an old server ignores it.
+	expeditions: { wins: { [string]: number }, crews: { [string]: any } }?,
 	jarCoins: number, -- the tip jar's coins waiting (issue 517). The jar is gone (issue 2311): JarService pays what is
 	-- left once on load and sets this to 0. Kept so old saves load; nothing else reads it.
 	jarTips: { count: number, coins: number }?, -- the tips hand washes dropped in the jar (issue 1870); paid and

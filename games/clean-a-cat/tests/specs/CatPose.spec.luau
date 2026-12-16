@@ -95,6 +95,30 @@ return function()
 			expect(pose.headRoll).to.equal(0)
 			expect(CatPose.busy(state, 5 + CatPose.SHAKE_SECONDS)).to.equal(false)
 		end)
+		it(
+			"a soft squirm plays its share of the shake and the next full shake is whole again",
+			function()
+				local pose = CatPose.newPose()
+				local state = CatPose.newState(0.3, 0)
+				expect(state.shakeShare).to.equal(1)
+				local at = 5 + 0.0625 / 2
+				state.shakeAt = 5
+				CatPose.sample(pose, state, at, false)
+				local idleFree = CatPose.newPose()
+				local still = CatPose.newState(0.3, 0)
+				CatPose.sample(idleFree, still, at, false)
+				local full = pose.headRoll - idleFree.headRoll
+				local fullTail = pose.tailYaw - idleFree.tailYaw
+				state.shakeShare = 0.5
+				CatPose.sample(pose, state, at, false)
+				expect(near(pose.headRoll - idleFree.headRoll, full * 0.5)).to.equal(true)
+				expect(near(pose.tailYaw - idleFree.tailYaw, fullTail * 0.5)).to.equal(true)
+				expect(math.abs(full) > math.rad(5)).to.equal(true)
+				state.shakeShare = 0
+				CatPose.sample(pose, state, at, false)
+				expect(near(pose.headRoll, idleFree.headRoll)).to.equal(true)
+			end
+		)
 		it("wiggles the tail up during the happy wiggle", function()
 			local pose = CatPose.newPose()
 			local state = CatPose.newState(0.3, 0)

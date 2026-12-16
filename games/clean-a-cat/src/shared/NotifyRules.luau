@@ -66,6 +66,15 @@ NotifyRules.COMEBACK_MESSAGE_IDS = table.freeze({
 -- (1 to COMEBACK_DAYS), due at leftAt + day days.
 export type ComeBack = { leftAt: number, residents: number, day: number }
 
+-- (switch eventAsk) The event message: "the next event starts". Its string id per experience (notify-key workflow,
+-- string_name event_next). "" until it is made, so Suds's event ask (NotifyAskRules.EVENT_FLAG) is never offered:
+-- it must not promise a message nothing can send. NotifyService sets EVENT_READY_ATTRIBUTE once at start.
+NotifyRules.EVENT_MESSAGE_IDS = table.freeze({
+	[10778775478] = "", -- Clean-a-Cat-Dev
+	[10778773655] = "", -- Clean a Cat
+}) :: { [number]: string }
+NotifyRules.EVENT_READY_ATTRIBUTE = "NotifyEventReady"
+
 -- (switch bellReal, issue 3052) The bell on a long build's pill promises the build finished message, so it shows only
 -- where this server can send one. NotifyService sets the ReplicatedStorage attribute READY_ATTRIBUTE once at start:
 -- true when it found a build_done message id for this experience and the Open Cloud key (its experience secret).
@@ -73,6 +82,12 @@ export type ComeBack = { leftAt: number, residents: number, day: number }
 -- ever came. With the switch off the bell shows as before.
 NotifyRules.READY_FLAG = "bellReal"
 NotifyRules.READY_ATTRIBUTE = "NotifyBuildReady"
+
+-- Whether the server can send the event message: its id and the key both found.
+function NotifyRules.canSendEvent(gameId: number, hasKey: boolean): boolean
+	local id = NotifyRules.EVENT_MESSAGE_IDS[gameId]
+	return hasKey and type(id) == "string" and id ~= ""
+end
 
 -- Whether the server can send a build finished message: a message id and the key both found.
 function NotifyRules.canSendBuild(messageId: unknown, hasKey: boolean): boolean

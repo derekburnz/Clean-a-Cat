@@ -1,0 +1,1 @@
+- `sleepStill` (issue 3279): needs `catIdles` and `idleFlow` (the Z's themselves). No Z's over a cat in a carried crate or a hidden crate, so none float beside a customer. Live after Derek watches customers walk in and shift along the counter on a phone on dev and sees no Z's on a moving crate, none in the air, and Z's still over a cat asleep on the counter.

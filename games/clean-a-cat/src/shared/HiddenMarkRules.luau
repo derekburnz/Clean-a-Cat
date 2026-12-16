@@ -11,6 +11,28 @@ local HiddenMarkRules = {}
 
 HiddenMarkRules.FLAG = "hiddenMarks"
 
+-- Switch markPop (issue 3390; Derek on dev, 2026-12-16: "random text showing up behind the tub that I can see slip
+-- in"). The reveal's "Hidden mark!" words were a world label hung on the cat where the mud was, 3.8 studs wide and
+-- not drawn on top. The mud is often low on the cat or on its far side, so the tub's rim, the cat and the foam hid
+-- most of it and only the letter tops slid in behind the tub. With the switch the world label keeps no words: the
+-- words pop once on the screen over the cat, in the look of the wash's other words (Effects/WashPops), SAY_DELAY
+-- seconds after the mud is off so the step's own done word ("Squeaky clean!") has gone first. The mark on the coat is
+-- as before.
+HiddenMarkRules.SAY_FLAG = "markPop"
+HiddenMarkRules.SAY = "Hidden mark!"
+HiddenMarkRules.SAY_DELAY = 1.2
+
+-- (markPop) Whether the words hang in the world on the cat (the old label) with the switch `on` or off.
+function HiddenMarkRules.worldWords(on: boolean): boolean
+	return not on
+end
+
+-- (markPop) Whether the screen pop is still due after its delay: the switch is on, and the player's attribute still
+-- reads the mark it was started for (`now`: the attribute's value now; the next cat clears it).
+function HiddenMarkRules.popDue(on: boolean, mark: string, now: unknown): boolean
+	return on and now == mark
+end
+
 -- The chance one wash of a cat hides its mark: 1 in 5 (draft tuning).
 HiddenMarkRules.CHANCE_IN = 5
 
