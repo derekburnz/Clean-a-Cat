@@ -551,12 +551,12 @@ function ExpeditionWindow.build(root: Instance): Frame
 	local result = frame("Result", window.body)
 	result.LayoutOrder = 0
 	result.AutomaticSize = Enum.AutomaticSize.Y
-	result.Size = UDim2.new(1, 0, 0, 0)
+	result.Size = UDim2.fromScale(1, 0)
 	result.Visible = false
 	list(result, false, 6)
 	local resultText = words("Text", result, 24)
 	resultText.AutomaticSize = Enum.AutomaticSize.Y
-	resultText.Size = UDim2.new(1, 0, 0, 0)
+	resultText.Size = UDim2.fromScale(1, 0)
 	resultText.TextWrapped = true
 	local resultOk = Window.button("Ok", "Nice!", result, GREEN_TOP, GREEN_BOTTOM)
 	resultOk.Size = UDim2.new(1, 0, 0, 52)
@@ -576,7 +576,7 @@ function ExpeditionWindow.build(root: Instance): Frame
 		column.VerticalAlignment = Enum.VerticalAlignment.Center
 		local glyph = words("Glyph", button, 34)
 		glyph.LayoutOrder = 1
-		glyph.Size = UDim2.new(1, 0, 0.4, 0)
+		glyph.Size = UDim2.fromScale(1, 0.4)
 		local name = words("Name", button, 19)
 		name.LayoutOrder = 2
 		name.Size = UDim2.new(1, -8, 0.3, 0)
@@ -607,7 +607,7 @@ function ExpeditionWindow.build(root: Instance): Frame
 	main.CanvasSize = UDim2.new()
 	main.Parent = window.body
 	local content = frame("Content", main)
-	content.Size = UDim2.new(1, 0, 0, 0)
+	content.Size = UDim2.fromScale(1, 0)
 	local contentList = list(content, false, 10)
 	local detail = words("Detail", info, 20)
 	detail.LayoutOrder = 1
@@ -643,7 +643,7 @@ function ExpeditionWindow.build(root: Instance): Frame
 	end
 	local picker = frame("Picker", content)
 	picker.LayoutOrder = 5
-	picker.Size = UDim2.new(1, 0, 0, 0)
+	picker.Size = UDim2.fromScale(1, 0)
 	local pickerGrid = Instance.new("UIGridLayout")
 	pickerGrid.Name = "Grid"
 	pickerGrid.SortOrder = Enum.SortOrder.LayoutOrder
