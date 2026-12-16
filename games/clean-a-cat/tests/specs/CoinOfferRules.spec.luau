@@ -180,4 +180,26 @@ return function()
 			end
 		)
 	end)
+
+	describe("CoinOfferRules.tiled (coinOfferTile, issue 3241)", function()
+		it(
+			"makes the offer the quick menu's coin button only on a short screen that has one",
+			function()
+				expect(CoinOfferRules.tiled(true, true, true, true)).to.equal(true)
+				expect(CoinOfferRules.tiled(false, true, true, true)).to.equal(false) -- switch off: as before
+				expect(CoinOfferRules.tiled(true, false, true, true)).to.equal(false) -- a tablet keeps the card
+				expect(CoinOfferRules.tiled(true, true, false, true)).to.equal(false) -- no quick menu
+				expect(CoinOfferRules.tiled(true, true, true, false)).to.equal(false) -- no coin button to stand in
+			end
+		)
+		it("tells a screen reader the price and where a tap goes", function()
+			expect(CoinOfferRules.tileSays({
+				key = "DoubleCoins",
+				icon = "ShopCoins2x",
+				title = "2x Coins",
+				price = 10,
+				was = 50,
+			})).to.equal("2x Coins: 10 Robux instead of 50: see it in the Shop")
+		end)
+	end)
 end
