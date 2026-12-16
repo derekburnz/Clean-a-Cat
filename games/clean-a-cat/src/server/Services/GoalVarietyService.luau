@@ -121,7 +121,8 @@ local function mark(_player: Player, save: any, key: string)
 end
 
 local function setSpot(player: Player, at: Vector3?)
-	if player:GetAttribute(GoalVarietyRules.GIFT_ATTRIBUTE) ~= at then
+	local current: any = player:GetAttribute(GoalVarietyRules.GIFT_ATTRIBUTE)
+	if current ~= at then
 		player:SetAttribute(GoalVarietyRules.GIFT_ATTRIBUTE, at)
 	end
 end
@@ -138,7 +139,7 @@ local function check(player: Player, clock: number)
 	local feet = feetOf(player)
 	local more = GoalVarietyRules.clean((save :: any).goalMore)
 	if id == "findGift" and more.gift ~= true and SpaLayout.ring() then
-		local at = spots[player]
+		local at: Vector3? = spots[player]
 		if at == nil and feet ~= nil and clock >= (retryAt[player] or 0) then
 			at = findSpot(feet)
 			if at then
@@ -169,7 +170,7 @@ local function check(player: Player, clock: number)
 	if model == nil then
 		return
 	end
-	local cf, size = (model :: any):GetBoundingBox()
+	local cf, size = (model :: any):GetBoundingBox() :: (CFrame, Vector3)
 	if GoalVarietyRules.boxDistance(feet, cf, size) <= GoalVarietyRules.STAND_REACH then
 		mark(player, save, stand.station)
 	end
