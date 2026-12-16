@@ -5,4 +5,6 @@ return {
 	name = "Tool levels",
 	date = "2026-12-11",
 	flag = "toolLevels",
+	line = "Upgrade your tools to level 2 and level 3.",
+	more = "Buy tool levels at the Tools board in your spa. A better tool finishes its wash step faster.",
 }

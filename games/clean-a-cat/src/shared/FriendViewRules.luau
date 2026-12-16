@@ -77,6 +77,25 @@ function FriendViewRules.shortText(raw: unknown, inviting: boolean): string?
 	return `+{percent}%`
 end
 
+-- Switch inviteTop (issue 3290, Derek 2026-12-16: "move invite friends into the top bar and change the symbol to
+-- just be a simple 2 person outline like most roblox games use"). With inviteChip, hudQuick and topIconRow on, the
+-- invite is a small dark circle of its own in the top bar's round icon row (HUD/SideButtons TOP_WINDOW, HUD/InviteTop)
+-- with a two person outline drawn in code (HUD/Icons TOP_ICON), and while that button stands the chip beside the
+-- coins shows neither the invite nor the friends: one way in. Shown under the same rules as the invite chip.
+FriendViewRules.TOP_FLAG = "inviteTop"
+FriendViewRules.TOP_WINDOW = "Invite" -- the button's name in HUD/SideButtons
+FriendViewRules.TOP_ICON = "Invite" -- an Icons name
+
+-- The top row button's hint (it has no words): the ask and what one friend gives, or the friends here and their
+-- bonus after the ask.
+function FriendViewRules.topSays(raw: unknown): string
+	local friends = FriendViewRules.count(raw)
+	if friends ~= nil and friends >= 1 then
+		return `Invite friends · {FriendViewRules.chipText(friends) or ""}`
+	end
+	return FriendViewRules.inviteText(raw) or "Invite friends"
+end
+
 -- Whether a friend has just joined: the count went up from a known count.
 function FriendViewRules.joined(before: unknown, now: unknown): boolean
 	local was, is = FriendViewRules.count(before), FriendViewRules.count(now)

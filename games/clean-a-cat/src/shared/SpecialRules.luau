@@ -70,6 +70,29 @@ function SpecialRules.soon(due: number, played: number, wanted: boolean): number
 	return math.min(due, played + SpecialRules.GOAL_SOON)
 end
 
+-- (switch starOnly, issue 3281; Derek 2026-12-16: "the popups like this cat has arrived only you can wash it are too
+-- big instead of that pop up just show the star above the customer ... maybe a red exclamation mark for a players
+-- first one but not a pop up adds too much bloat") With it on a visitor's arrival shows no notice card and no guide
+-- card: the star over their head (Effects/VisitorArrival) says it, and it carries a small red "!" while the save has
+-- not washed a visitor's cat yet.
+SpecialRules.STAR_FLAG = "starOnly"
+-- On the Player, set by the server as a visitor walks in (starOnly): true while the first visitor's cat of the save
+-- has not been washed, false after.
+SpecialRules.FIRST_ATTRIBUTE = "VisitorFirst"
+-- On a visitor's figure, set on this device by VisitorController: true while its star carries the red mark
+-- (Effects/VisitorArrival.FIRST_ATTRIBUTE, the same word).
+SpecialRules.MARK_ATTRIBUTE = "FirstMark"
+
+-- Whether a visitor's arrival is announced with a card (the server's notice, Suds's guide card).
+function SpecialRules.announces(isOn: (string) -> boolean): boolean
+	return not isOn(SpecialRules.STAR_FLAG)
+end
+
+-- Whether the visitor's star carries the red first time mark. `attribute` is the Player's FIRST_ATTRIBUTE as read.
+function SpecialRules.firstMark(isOn: (string) -> boolean, attribute: unknown): boolean
+	return isOn(SpecialRules.STAR_FLAG) and attribute == true
+end
+
 -- Which special cat a visitor brings.
 function SpecialRules.pickCat(random: () -> number): string
 	local cats = CatRules.specialCats() -- (catVariants) with its two while that switch is on

@@ -1,0 +1,1 @@
+- `scrubSpot` needs a Studio or phone scrub on dev: rubbing one muddy spot fades and clears only that spot, every patch can be reached (paws at the water line too), and a level 4 scrub does not drag. May go live once Derek has scrubbed on dev; first session wash, so on his word.

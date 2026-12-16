@@ -1,0 +1,1 @@
+- Leaks in menus over a long session (issue 3433, leakQuests): `client/UI/QuestBook.luau` reuses the column list layouts on redraw.

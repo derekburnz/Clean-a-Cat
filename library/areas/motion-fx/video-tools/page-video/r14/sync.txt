@@ -1,0 +1,8 @@
+# Page video r14: picture frames (30 fps) the sound is placed on. Measured on the built picture, see README.
+flash 275
+hit 685
+outro 631
+title 1.0
+end 807
+bars 7
+looks 436 464 489 518

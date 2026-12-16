@@ -1,0 +1,66 @@
+--!strict
+return function()
+	local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
+	local GiveUpRules = require(Shared:WaitForChild("GiveUpRules")) :: any
+
+	describe("GiveUpRules (giveUp, issue 3363)", function()
+		it("lets a customer's cat in mid wash go back, and nothing else", function()
+			local cat = { kind = "Tabby", stage = "dirty" }
+			expect(GiveUpRules.allowed(cat)).to.equal(true)
+			expect(GiveUpRules.allowed({ kind = "Tabby", stage = "styled" })).to.equal(true)
+			expect(GiveUpRules.allowed({ kind = nil, stage = "dirty" })).to.equal(false)
+			expect(GiveUpRules.allowed({ kind = "Tabby", stage = "done" })).to.equal(false)
+			expect(GiveUpRules.allowed({ kind = "Tabby", stage = "styled", photoTaken = true })).to.equal(
+				false
+			)
+			expect(GiveUpRules.allowed({ kind = "Suds", stage = "dirty", mascot = true })).to.equal(
+				false
+			)
+			expect(GiveUpRules.allowed({ kind = "Tabby", stage = "dirty", stray = true })).to.equal(
+				false
+			)
+			expect(GiveUpRules.allowed({ kind = "Tabby", stage = "dirty", tutorial = true })).to.equal(
+				false
+			)
+		end)
+
+		it(
+			"shows only with the switch on, the first minutes over, mid wash, for a customer's cat",
+			function()
+				expect(GiveUpRules.shows(true, true, true, false, false)).to.equal(true)
+				expect(GiveUpRules.shows(false, true, true, false, false)).to.equal(false)
+				expect(GiveUpRules.shows(true, false, true, false, false)).to.equal(false)
+				expect(GiveUpRules.shows(true, true, false, false, false)).to.equal(false)
+				expect(GiveUpRules.shows(true, true, true, true, false)).to.equal(false)
+				expect(GiveUpRules.shows(true, true, true, false, true)).to.equal(false)
+			end
+		)
+
+		it("asks first and gives up on a second tap inside the time", function()
+			local confirmed, at = GiveUpRules.tap(nil, 10)
+			expect(confirmed).to.equal(false)
+			expect(at).to.equal(10)
+			local again, left = GiveUpRules.tap(at, 10 + GiveUpRules.CONFIRM_SECONDS)
+			expect(again).to.equal(true)
+			expect(left).to.equal(nil)
+			local late, restart = GiveUpRules.tap(at, 10 + GiveUpRules.CONFIRM_SECONDS + 0.1)
+			expect(late).to.equal(false)
+			expect(restart).to.equal(10 + GiveUpRules.CONFIRM_SECONDS + 0.1)
+			expect(GiveUpRules.word(false)).to.equal("Give up")
+			expect(GiveUpRules.word(true)).to.equal("Sure?")
+		end)
+
+		it(
+			"stands in the corner, right of the thumbstick on a touch screen, and is never under a tap",
+			function()
+				for _, scale in { 0.75, 1, 1.3 } do
+					expect(GiveUpRules.left(false, scale) <= 20).to.equal(true)
+					expect(
+						GiveUpRules.left(true, scale) >= GiveUpRules.ZONE_WIDE + GiveUpRules.CLEAR
+					).to.equal(true)
+					expect(GiveUpRules.height(scale) >= 44).to.equal(true)
+				end
+			end
+		)
+	end)
+end

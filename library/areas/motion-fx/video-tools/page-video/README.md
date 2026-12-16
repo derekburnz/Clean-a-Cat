@@ -1,23 +1,50 @@
 # page-video: the game page video cut
 
-`./cut.sh RAW_DIR shots.txt [music file]` joins raw gameplay takes into one 1920x1080, 30 fps clip of about 20 seconds.
+Two ways to cut. The skill `page-video` says how a round with the owner runs; this page is the tool reference.
 
-## Steps
-1. Write the shot list first (copy `shots.example.txt`): which takes, in which order, how long each. The best moment goes first.
-2. Sync-Agent records each take on the owner's PC, one file per take named `<take>.mp4` (see `../recording-tips.md`).
-3. Watch each raw take and set its `start` in the shot list.
-4. Run the script. `OUT=path/to/file.mp4` sets the output.
-5. Check the result frame by frame for a stray pop-up or name tag, then give the file to the owner. The owner uploads it.
+| Tool | Use it for |
+|---|---|
+| `build.sh` + `finish.sh` | The store page video as cut in rounds r3 to r14 (issue 1798): speed ramps per shot, exact frame counts, a song written to the picture, sound effects on frames, the title letter drop, a copy with scene numbers |
+| `cut.sh` | A plain join of takes with one music file (carried over from a first game; not run end to end since) |
+
+## The r14 pipeline
+Needs `ffmpeg`, Python with `numpy`, `scipy`, `Pillow`. Runs in a cloud thread; the PC is only needed to record.
+
+```
+P=library/areas/motion-fx/video-tools/page-video; W=/tmp/pv
+bash $P/build.sh $P/r14/shots.txt <takes root> $W                  # picture: $W/video.mp4, frames.txt
+python3 $P/measure.py $W/video.mp4                                 # cuts, flashes, small changes, by frame
+python3 $P/measure.py $W/video.mp4 sheet 44 78 2 /tmp/sheet.jpg    # numbered frames, to find an action by eye
+AXES=700,100 python3 $P/titleanim.py <Fredoka .ttf> $W/title 207 1.0 "<TITLE>"
+bash $P/finish.sh $W $P/r14/sync.txt $P/r14/sfx.txt $W/title <out base>   # <out base>.mp4 and -numbered.mp4
+python3 $P/check_sync.py <out base>.mp4 $P/r14/sync.txt             # hits on their frames, loudness, peak
+```
+
+`r14/` is the cut the owner approved on 2026-12-16 (26.9 s): `shots.txt`, `sync.txt`, `sfx.txt`. Run as above with the takes root set to the shared folder's `work/1798-page-video/`, it gives back the sent file bit for bit (picture and sound). Start a new cut by copying that folder.
+
+| File | What it does |
+|---|---|
+| `build.sh` | Shot table (scene, take, start, end, speed, hold) to an exact-frame 1080p 30 fps picture |
+| `measure.py` | Prints the frames where something changes; draws a numbered frame sheet |
+| `titleanim.py` | The title letter drop as PNG frames, letter holes filled |
+| `song_sync.py` | The song, its tempo set from two measured frames so both hits land on the picture |
+| `sfx.py` | The game's own sounds placed on frames from an events file, with levels against the music |
+| `mix.py` | Song + effects, a limiter that does not shift time |
+| `finish.sh` | Runs the three above, lays the title on the last scene, muxes, draws scene numbers |
+| `check_sync.py` | Reads the finished mp4: where the hits really start, loudness, true peak |
+
+## Measure
+Sound is placed on picture frames (seconds = frame / 30), always measured on the built picture, never worked out from the shot table alone.
+- Flash: the first brighter frame (`measure.py` prints it). The hit goes on that frame, not the brightest one.
+- Title: the last letter lands `START + 0.08 x (letters - 1) + 0.133` seconds into the outro; round up to a frame. That frame is `hit` in the sync file. In r13 the hit sat a third of a second after the landing and the owner asked for it to be lined up.
+- An action with no cut (crate set down, cat steps out, shake, bow lands): draw a sheet and read the frame.
 
 ## Rules for the page video
-- Real gameplay only.
-- No on-screen text. (The script can draw text for other uses; leave the text column off for the page video.)
-- Smooth takes with no repeated frames.
-- The test character is not the focus, and nothing cluttering the frame: no tips, gift pop-ups or other players' names.
-- Music only if you may use it off Roblox. Silent is fine.
+- Real gameplay only. No mouse pointer, no HUD, no Robux price, sale badge or coin count.
+- No on-screen text except the title drop on the outro, which the owner asked for.
+- Smooth takes with no repeated frames. Speed-ups are fine; no jump cut inside a shot the owner wants as one shot.
+- Music and effects: only the game's own synth and sound files (original, safe off Roblox). No voice.
+- Scripts take paths, text and frames as arguments. Videos never go in git: drafts and takes live in the shared folder `work/<issue>-<name>/`.
 
-## Needs
-`ffmpeg` and `ffprobe` on PATH. Works in Git Bash on Windows.
-
-## Status
-Carried over from a first game and changed to read its shots from a file. Not run end to end since the change: make one test cut first.
+## cut.sh
+`./cut.sh RAW_DIR shots.txt [music file]` joins raw takes into one 1920x1080, 30 fps clip. Shot list format in `shots.example.txt`. `OUT=path/to/file.mp4` sets the output. Runs in Git Bash on Windows.

@@ -410,8 +410,11 @@ function EffectsController.Start()
 	do
 		local ClawGlow =
 			require(script.Parent.Parent:WaitForChild("Effects"):WaitForChild("ClawGlow")) :: any
+		-- (switch clawPick, issue 3324) with it every claw shows as a pale claw and only the next one is yellow
 		ClawGlow.start(function(): boolean
-			return LiveFlags.isOn(ClawGlow.FLAG)
+			return LiveFlags.isOn(ClawGlow.FLAG) or LiveFlags.isOn(ClawGlow.PICK_FLAG)
+		end, function(): boolean
+			return LiveFlags.isOn(ClawGlow.PICK_FLAG)
 		end)
 	end
 	-- (switch ownerSit, issue 1890) a waiting owner sits on their seat and stands up to leave

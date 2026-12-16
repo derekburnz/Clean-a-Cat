@@ -84,6 +84,10 @@ StarterAd.CARD_FLAG = "starterCard"
 StarterAd.FLOAT_FLAG = "starterFloat"
 StarterAd.STAY_FLAG = "starterStay" -- never hides over a counter card or for the quest tracker (issue 1510)
 StarterAd.STRIP_FLAG = "starterStrip" -- the card's big picture gets a row of small pictures of the pack's other items under it
+-- (switch padAdSafe, issue 3293) a gamepad's A on the ad opens the window that explains the offer (the Shop on the coin
+-- pass, the Starter Pack window) instead of sending the purchase request; the ad is marked RobuxBuy, so a window's
+-- first pick (gamepadSafeBuy) never lands on it either. Mouse and touch keep the one tap buy.
+StarterAd.PAD_FLAG = "padAdSafe"
 StarterAd.HERO = "Sponge" -- the one big picture: the Golden Sponge, the pack's best item
 local FLAGS = { "gameHud", "hudTidy", StarterRules.FLAG, "passes" }
 local MIN_REACH = 48 -- design px: the "i" button's tap area, at least REACH_REAL real px however small the card is drawn
@@ -438,6 +442,21 @@ end
 
 function StarterAd.onBuy(fn: () -> ())
 	table.insert(buyHandlers, fn)
+end
+
+-- (padAdSafe) whether a press came from a gamepad: the press's own input when Roblox gives it, else the player's
+-- last input
+function StarterAd.byPad(input: InputObject?): boolean
+	if input ~= nil then
+		local kind = input.UserInputType
+		if kind == Enum.UserInputType.Touch or kind == Enum.UserInputType.MouseButton1 then
+			return false
+		end
+		if string.sub(kind.Name, 1, 7) == "Gamepad" then
+			return true
+		end
+	end
+	return Comfort.input() == Enum.PreferredInput.Gamepad
 end
 
 function StarterAd.isOn(): boolean
@@ -1262,9 +1281,21 @@ function StarterAd.build(root: Instance, open: () -> ())
 	hit.Parent = holder
 	holder.Parent = root
 	Motion.press(card)
-	local function tapped()
+	local function tapped(input: InputObject?)
 		if ghost() then
 			return -- starterStay: see-through over a counter card, a tap never opens a purchase
+		end
+		if LiveFlags.isOn(StarterAd.PAD_FLAG) and StarterAd.byPad(input) then
+			-- padAdSafe: a controller's A only opens the window, where the price and what it gives are read first
+			if coin.on then
+				local offer, fn = coin.offer, coin.info
+				if offer and fn then
+					fn(offer.key)
+				end
+				return
+			end
+			open()
+			return
 		end
 		if coin.on then
 			local offer, fn = coin.offer, coin.buy
@@ -1283,6 +1314,9 @@ function StarterAd.build(root: Instance, open: () -> ())
 	end
 	card.Activated:Connect(tapped)
 	hit.Activated:Connect(tapped)
+	-- padAdSafe: the ad buys with Robux, so no window's first pick and no gamepadSafeBuy check takes it for a plain button
+	card:SetAttribute("RobuxBuy", true)
+	hit:SetAttribute("RobuxBuy", true)
 	local function dip(to: number)
 		if to < 1 and Comfort.reducedMotion() then
 			return

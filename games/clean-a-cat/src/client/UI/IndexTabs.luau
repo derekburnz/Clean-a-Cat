@@ -20,6 +20,20 @@
 -- (indexOneList, issue 2709) With that switch on there is no chip row: a tab is one scrolling list, every rarity one
 -- under another, each under a header in its colour with its count and bar (IndexListRules). A card tap there only
 -- moves the outline and fills the side panel, so the list keeps its place.
+--
+-- (indexLegend, issue 3284, Derek 2026-12-16) With that switch on as well the side panel is gone. In its place stands
+-- a small legend: one button per rarity block in its colour (IndexLegendRules); a tap jumps the list to that block,
+-- and the block in view wears the ink edge. A card tap opens a popout beside the window's card with what the panel
+-- said (the chance line always, found or not); its X, a tap on the dim around it or B on a gamepad closes the
+-- popout alone, and the Index stays open. The popout never opens by itself.
+--
+-- (indexQuick, issue 3284, Derek 2026-12-16: "a bit of lag when opening index") Opening drew the whole one list, over
+-- a hundred cards, up to three times in one frame (the open itself, then the stamps and the milestones the controller
+-- sends as the window shows). With that switch on: the stamps, pets, looks, milestones and the open ask for one draw
+-- at the end of the frame; a list whose cards have not changed since they were last drawn is kept as it is (a second
+-- open draws no card); and a fresh list draws its first block at once and one more block each frame after.
+local ContextActionService = game:GetService("ContextActionService")
+local GuiService = game:GetService("GuiService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
@@ -28,6 +42,7 @@ local CatRules = require(Shared:WaitForChild("CatRules"))
 local ChristmasRules = require(Shared:WaitForChild("ChristmasRules"))
 local CrateRules = require(Shared:WaitForChild("CrateRules"))
 local EventGachaRules = require(Shared:WaitForChild("EventGachaRules"))
+local IndexLegendRules = require(Shared:WaitForChild("IndexLegendRules"))
 local IndexListRules = require(Shared:WaitForChild("IndexListRules"))
 local IndexMilestones = require(Shared:WaitForChild("IndexMilestones"))
 local IndexRules = require(Shared:WaitForChild("IndexRules"))
@@ -68,6 +83,22 @@ local NEW_ROOM = NEW_H // 2 + 2 -- design px over the top row for its New! chips
 local PANEL_PIC_MIN = 44 -- design px: (edgeRoom) the side panel's picture shrinks no further to fit its words
 local CAPTION_FLOOR = 16 -- design px: a card caption's smallest words in the one list (as CatIndex, issue 2663)
 local HEAD_EXTRA = 16 -- design px: a rarity header in the one list is this much taller than a section band
+-- (indexLegend) the legend's buttons and the popout
+local LEGEND_ROW = 48 -- design px: a legend button's least height (a name over a count)
+local LEGEND_GAP = 6
+local LEGEND_PAD = 4 -- design px round the buttons, so the list never cuts their outlines
+local LEGEND_ALERT = 22 -- design px: the red "!" on a legend button with a step to claim
+local LEGEND_FLOOR = 16 -- design px: a legend name's smallest words (as a card's caption)
+local LEGEND_CELL = { 0, 116, 104 } -- design px: a button's width in two and in three columns (one: the size's own)
+local POP_W = 620 -- design px: the popout's card
+local POP_PAD = 16
+local POP_CLOSE = 48 -- design px: the popout's X, never under a 44 px tap
+local POP_DIM = Color3.fromRGB(36, 30, 34)
+local POP_RED_TOP, POP_RED_BOTTOM = Color3.fromHex("FF7062"), Color3.fromHex("E83A3A") -- Window's X
+local POP_BACK = "CleanACat_IndexPopBack"
+local QUICK_FLAG = "indexQuick"
+-- above GamepadNav's B (High + 10), so B closes the popout before the window
+local POP_BACK_PRIORITY = Enum.ContextActionPriority.High.Value + 20
 
 local SIZES = {
 	full = {
@@ -80,6 +111,8 @@ local SIZES = {
 		tabW = 140,
 		chip = 62,
 		panel = 270,
+		legend = 150,
+		popTile = 150,
 		cardW = 112,
 		cardH = 132,
 		tile = 84,
@@ -99,6 +132,8 @@ local SIZES = {
 		tabW = 124,
 		chip = 58,
 		panel = 210,
+		legend = 140,
+		popTile = 116,
 		cardW = 96,
 		cardH = 110,
 		tile = 64,
@@ -129,6 +164,18 @@ type Parts = {
 	panelChance: TextLabel,
 	panelWhere: TextLabel,
 	panelStamps: TextLabel,
+	legend: ScrollingFrame,
+	legendGrid: UIGridLayout,
+	pop: Frame,
+	popCard: Frame,
+	popClose: TextButton,
+	popTile: Frame,
+	popLines: Frame,
+	popTitle: TextLabel,
+	popStatus: TextLabel,
+	popChance: TextLabel,
+	popWhere: TextLabel,
+	popStamps: TextLabel,
 }
 
 local parts: Parts? = nil
@@ -145,7 +192,24 @@ local chipPicked: string? = nil
 local picked: string? = nil
 local scrolledTo = "" -- the tab and chip the list last showed: a new one starts at its top
 -- (indexOneList) each card's outline, so a tap moves the picked outline without drawing the list again
-local cardEdges: { [string]: { edge: UIStroke, colour: Color3 } } = {}
+local cardEdges: { [string]: { edge: UIStroke, colour: Color3, button: TextButton } } = {}
+-- (indexLegend) the card whose popout is open, each legend button's outline, each block's first card, the blocks in
+-- the list's order, the block in view and the block a legend tap last jumped to
+local popped: string? = nil
+local legendEdges: { [string]: { edge: UIStroke, colour: Color3 } } = {}
+local blockFirst: { [string]: string } = {}
+local blockKeys: { string } = {}
+local blocksNow: { IndexListRules.Block } = {}
+local viewKey = ""
+-- (indexQuick) one draw asked for this frame; what the cards in the list were drawn from; the blocks still to draw,
+-- one a frame; and a count that a newer draw raises, so an older one's waiting blocks are dropped
+local queued = false
+local builtSig = ""
+local pending: { () -> () } = {}
+local buildId = 0
+local textWide: { [string]: number } = {}
+local jumpKey: string? = nil
+local backBound = false
 local sizesNow: Sizes = SIZES.full
 local goalsRoom = 0
 local goalChip = "" -- the chip whose milestone goal the top row shows
@@ -181,8 +245,16 @@ end
 -- that does, never under `floor`. The words then shrink with the window's own UIScale, which a TextScaled floor in
 -- screen px does not (issue 2663).
 local function fitSize(text: string, size: number, room: number, floor: number): number
-	local wide = game:GetService("TextService")
-		:GetTextSize(text, size, Kit.FONT, Vector2.new(10000, 1000)).X * 1.1
+	-- measured once per word and size: a list of a hundred captions asked the engine for each on every draw
+	local key = `{size}|{text}`
+	local known = textWide[key]
+	local wide = known
+		or game:GetService("TextService")
+				:GetTextSize(text, size, Kit.FONT, Vector2.new(10000, 1000)).X
+			* 1.1
+	if known == nil then
+		textWide[key] = wide
+	end
 	if wide <= room then
 		return size
 	end
@@ -213,6 +285,29 @@ local function screen(scale: number): Vector2
 	local camera = Workspace.CurrentCamera
 	local size = if camera then camera.ViewportSize else Vector2.new(1280, 720)
 	return size / scale
+end
+
+-- (indexLegend) the one list with the legend and the popout in place of the side panel
+local function legendOn(): boolean
+	return LiveFlags.isOn(IndexListRules.FLAG) and LiveFlags.isOn(IndexLegendRules.FLAG)
+end
+
+local closePop: () -> ()
+
+-- (indexQuick) one draw at the end of the frame, however many of the Index's setters asked for it
+local function queueRedraw()
+	if not LiveFlags.isOn(QUICK_FLAG) then
+		redraw()
+		return
+	end
+	if queued then
+		return
+	end
+	queued = true
+	task.defer(function()
+		queued = false
+		redraw()
+	end)
 end
 
 local function edgeOf(rarity: string): Color3
@@ -382,6 +477,7 @@ local function drawTab(
 	count.Text = IndexTabRules.countText(have, total)
 	button.Activated:Connect(function()
 		if tab ~= name then
+			closePop()
 			tab = name
 			chipPicked = nil
 			picked = nil
@@ -540,7 +636,8 @@ local function drawCard(
 	s: Sizes,
 	grid: Frame
 )
-	local on = item.id == picked
+	-- (indexLegend) no card is picked until one is tapped: the outline marks the card whose popout is open
+	local on = if legendOn() then item.id == popped else item.id == picked
 	local button = Instance.new("TextButton")
 	button.Name = item.id
 	button.Text = ""
@@ -552,7 +649,7 @@ local function drawCard(
 	-- the picked card wears the ink outline, thicker, so it reads on the cream window
 	local rim = if event then EVENT else edgeOf(item.rarity)
 	edge.Color = if on then Kit.INK else rim
-	cardEdges[item.id] = { edge = edge, colour = rim }
+	cardEdges[item.id] = { edge = edge, colour = rim, button = button }
 	button.Parent = grid
 	local tile = frame("Tile", button)
 	tile.AnchorPoint = Vector2.new(0.5, 0)
@@ -813,6 +910,18 @@ drawGoals = function()
 	local goalsW = goalsRoom
 	local chip = goalChip
 	if LiveFlags.isOn(IndexMilestones.FLAG) and tab == IndexTabRules.CATS then
+		if LiveFlags.isOn(IndexLegendRules.CLAIM_FLAG) then
+			-- (indexClaimSeen) a step reached in another rarity shows its Claim here, where the one in view has none:
+			-- the Index button's "!" always has a Claim to find
+			local keys: { string } = {}
+			for _, rarity in CatRules.RARITIES do
+				table.insert(keys, rarity)
+			end
+			if IndexMilestones.specialOn() then
+				table.insert(keys, CatRules.SPECIAL)
+			end
+			chip = IndexLegendRules.claimGroup(milestoneRows, keys, chip)
+		end
 		local chipGoal = chip ~= CatRules.SPECIAL or IndexMilestones.specialOn()
 		local pillW = math.floor((goalsW - GAP) / 2)
 		if pillW >= GOAL_MIN then
@@ -832,9 +941,149 @@ drawGoals = function()
 	end
 end
 
+-- (indexLegend) a card's outline: ink and thicker while its popout is open
+local function markCard(id: string, on: boolean)
+	local card = cardEdges[id]
+	if card then
+		card.edge.Color = if on then Kit.INK else card.colour
+		card.edge.Thickness = if on then 5 else 3
+	end
+end
+
+-- (indexLegend) the legend button of the block in view wears the ink edge
+local function markLegend()
+	for key, row in legendEdges do
+		local on = key == viewKey
+		row.edge.Color = if on then Kit.INK else row.colour
+		row.edge.Thickness = if on then 4 else 3
+	end
+end
+
+-- (indexLegend) the popout's picture and lines for `item`
+local function fillPop(item: IndexTabRules.Item, s: Sizes)
+	local p = parts
+	if p == nil then
+		return
+	end
+	local scale = Kit.screenScale()
+	local side = math.max(POP_CLOSE, math.ceil(TAP / scale))
+	p.popClose.Size = UDim2.fromOffset(side, side)
+	p.popCard.Size = UDim2.fromOffset(POP_W, 0)
+	local tile = s.popTile
+	p.popTile.Size = UDim2.fromOffset(tile, tile)
+	p.popLines.Size = UDim2.fromOffset(POP_W - POP_PAD * 2 - tile - 12, 0)
+	-- the name stays clear of the X, which stands over the card's corner
+	p.popTitle.Size = UDim2.new(1, -(side - POP_PAD), 0, 32)
+	clear(p.popTile)
+	if item.found and item.icon then
+		Icons.draw(item.icon, p.popTile)
+	elseif item.found then
+		Portraits.draw(item.id, item.rarity, p.popTile)
+	else
+		local face = frame("Unknown", p.popTile)
+		face.Size = UDim2.fromScale(1, 1)
+		face.BackgroundTransparency = 0
+		face.BackgroundColor3 = UNKNOWN
+		Kit.corner(face, UDim.new(0.14, 0))
+		local edge = Kit.stroke(face, 4)
+		edge.Color = edgeOf(item.rarity)
+		local mark = words("Mark", face, UNKNOWN_MARK, math.floor(tile * 0.6))
+		mark.Size = UDim2.fromScale(1, 1)
+		mark.Text = "?"
+	end
+	local detail = if tab == IndexTabRules.CATS
+		then IndexTabRules.catDetail(item, tier, rarerShare)
+		else IndexTabRules.itemDetail(item, "pet") -- a cosmetic brings its own status line
+	p.popTitle.Text = detail.title
+	p.popStatus.Text = detail.status
+	p.popStatus.TextColor3 = edgeOf(item.rarity):Lerp(Kit.INK, 0.5) -- on the cream card
+	p.popChance.Text = detail.chance
+	p.popChance.Visible = detail.chance ~= ""
+	p.popWhere.Text = `Where: {detail.where}`
+	local stamps = IndexLegendRules.stamps(item)
+	p.popStamps.Text = stamps
+	p.popStamps.Visible = stamps ~= ""
+end
+
+local function popBack(
+	_action: string,
+	state: Enum.UserInputState,
+	_input: InputObject
+): Enum.ContextActionResult
+	if state ~= Enum.UserInputState.Begin or popped == nil then
+		return Enum.ContextActionResult.Pass
+	end
+	closePop()
+	return Enum.ContextActionResult.Sink
+end
+
+-- (indexLegend) B on a gamepad closes the popout first, while it is open
+local function bindBack(want: boolean)
+	if want == backBound then
+		return
+	end
+	backBound = want
+	if want then
+		ContextActionService:BindActionAtPriority(
+			POP_BACK,
+			popBack,
+			false,
+			POP_BACK_PRIORITY,
+			Enum.KeyCode.ButtonB
+		)
+	else
+		ContextActionService:UnbindAction(POP_BACK)
+	end
+end
+
+-- (indexLegend) a card tapped: its popout opens over the Index, and a gamepad's selection moves onto its X
+local function openPop(item: IndexTabRules.Item)
+	local p = parts
+	if p == nil then
+		return
+	end
+	if popped then
+		markCard(popped, false)
+	end
+	popped = item.id
+	picked = item.id
+	markCard(item.id, true)
+	fillPop(item, sizesNow)
+	p.pop.Visible = true
+	bindBack(true)
+	if GuiService.SelectedObject ~= nil then
+		GuiService.SelectedObject = p.popClose
+	end
+end
+
+-- (indexLegend) the popout closes; the Index stays open, and a gamepad's selection goes back to the card
+closePop = function()
+	local p = parts
+	local id = popped
+	popped = nil
+	bindBack(false)
+	if p == nil then
+		return
+	end
+	p.pop.Visible = false
+	if id == nil then
+		return
+	end
+	markCard(id, false)
+	local selected = GuiService.SelectedObject
+	if selected ~= nil and selected:IsDescendantOf(p.pop) then
+		local card = cardEdges[id]
+		GuiService.SelectedObject = if card then card.button else nil
+	end
+end
+
 -- (indexOneList) a card tapped in the one list: its outline turns ink, the last one's goes back, the side panel and
 -- the rarity's goal follow, and nothing else is drawn again, so the list stays where the player scrolled it.
 pickInList = function(item: IndexTabRules.Item)
+	if legendOn() then
+		openPop(item)
+		return
+	end
 	if picked == item.id then
 		return
 	end
@@ -856,8 +1105,39 @@ pickInList = function(item: IndexTabRules.Item)
 	drawPanel(item, sizesNow)
 end
 
+-- (indexQuick) the blocks still waiting for their frame are drawn now (a jump to one of them, the gate)
+local function finishBuild()
+	local jobs = pending
+	pending = {}
+	for _, job in jobs do
+		job()
+	end
+end
+
+-- (indexQuick) what the one list's cards are drawn from: when it has not changed, the cards are kept
+local function listSig(blocks: { IndexListRules.Block }, short: boolean): string
+	local out = { tab, if short then "short" else "full" }
+	for _, block in blocks do
+		table.insert(
+			out,
+			`#{block.key}|{block.title}|{block.have}|{block.total}|{block.bands}|{block.event}`
+		)
+		for _, section in block.sections do
+			table.insert(out, `~{section.title}|{section.event}`)
+			for _, item in section.items do
+				table.insert(
+					out,
+					`{item.id}|{item.name}|{item.rarity}|{item.found}|{item.isNew}|{item.icon}`
+				)
+			end
+		end
+	end
+	return table.concat(out, "\n")
+end
+
 -- (indexOneList) the one list scrolled so the block `key`'s header is at its top, once the list is laid out.
 local function scrollToBlock(key: string)
+	finishBuild()
 	task.defer(function()
 		local p = parts
 		if p == nil then
@@ -873,6 +1153,130 @@ local function scrollToBlock(key: string)
 			+ p.scroll.CanvasPosition.Y
 			- 4
 		p.scroll.CanvasPosition = Vector2.new(0, math.max(0, y))
+	end)
+end
+
+-- (indexLegend) the block in view, from where the list is scrolled: its legend button is marked and, on the Cats
+-- tab, the goal beside the tabs follows it. A jump to a block too near the list's end to reach its top keeps that
+-- block marked while the list rests at its end.
+local function updateView()
+	local p = parts
+	if p == nil or not legendOn() or #blockKeys == 0 then
+		return
+	end
+	local tops: { number } = {}
+	for _, key in blockKeys do
+		local head = p.scroll:FindFirstChild(`Head{key}`)
+		table.insert(
+			tops,
+			if head and head:IsA("GuiObject") then head.AbsolutePosition.Y else math.huge
+		)
+	end
+	local k = p.window.scale.Scale
+	local index = IndexLegendRules.inView(tops, p.scroll.AbsolutePosition.Y + 16 * k)
+	local atEnd = p.scroll.CanvasPosition.Y
+		>= p.scroll.AbsoluteCanvasSize.Y - p.scroll.AbsoluteWindowSize.Y - 2
+	local jumped = if jumpKey then table.find(blockKeys, jumpKey) else nil
+	if jumped and atEnd and jumped > index then
+		index = jumped
+	elseif not atEnd then
+		jumpKey = nil
+	end
+	local key = blockKeys[index]
+	if key == nil or key == viewKey then
+		return
+	end
+	viewKey = key
+	markLegend()
+	if tab == IndexTabRules.CATS and goalChip ~= key then
+		goalChip = key
+		drawGoals()
+	end
+end
+
+-- (indexLegend) a legend button: the block's colour, its name over its count. A tap jumps the list to the block; on
+-- a gamepad the selection goes to the block's first card.
+local function drawLegendRow(
+	row: IndexLegendRules.Row,
+	order: number,
+	width: number,
+	height: number
+)
+	local p = parts
+	if p == nil then
+		return
+	end
+	local fill = if row.event
+		then EVENT
+		else Kit.RARITY[row.key] or LOOK_FILL[row.key] or Kit.RARITY.Common
+	local button = Instance.new("TextButton")
+	button.Name = `Jump{row.key}`
+	button.Text = ""
+	button.LayoutOrder = order
+	button.BackgroundColor3 = fill
+	button:SetAttribute("Says", `{row.label} {IndexTabRules.countText(row.have, row.total)}`)
+	Kit.corner(button, UDim.new(0, 12))
+	local on = row.key == viewKey
+	local edge = Kit.stroke(button, if on then 4 else 3)
+	edge.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	local rim = if row.event then EVENT:Lerp(Kit.INK, 0.4) else edgeOf(row.key)
+	edge.Color = if on then Kit.INK else rim
+	legendEdges[row.key] = { edge = edge, colour = rim }
+	button.Parent = p.legend
+	local top = (height - 44) // 2
+	local name = Kit.outlined("Name", button)
+	name.AutomaticSize = Enum.AutomaticSize.None
+	name.Position = UDim2.fromOffset(4, top + 1)
+	name.Size = UDim2.new(1, -8, 0, 22)
+	-- sized in design px (as a card's caption, issue 2663): "Uncommon" in a narrow column shrinks with the window
+	name.TextSize = fitSize(row.label, 20, width - 8, LEGEND_FLOOR)
+	name.Text = row.label
+	local count = Kit.outlined("Count", button)
+	count.AutomaticSize = Enum.AutomaticSize.None
+	count.Position = UDim2.fromOffset(4, top + 23)
+	count.Size = UDim2.new(1, -8, 0, 20)
+	count.TextSize = 19
+	count.Text = IndexTabRules.countText(row.have, row.total)
+	if
+		tab == IndexTabRules.CATS
+		and LiveFlags.isOn(IndexMilestones.FLAG)
+		and LiveFlags.isOn(IndexLegendRules.CLAIM_FLAG)
+		and (row.key ~= CatRules.SPECIAL or IndexMilestones.specialOn())
+		and IndexLegendRules.ready(milestoneRows, row.key)
+	then
+		-- (indexClaimSeen) a step of this rarity waits to be claimed: a red "!" inside the button's corner
+		local dot = frame("Alert", button)
+		dot.AnchorPoint = Vector2.new(1, 0)
+		dot.Position = UDim2.new(1, -2, 0, 2)
+		dot.Size = UDim2.fromOffset(LEGEND_ALERT, LEGEND_ALERT)
+		dot.BackgroundTransparency = 0
+		dot.BackgroundColor3 = POP_RED_BOTTOM
+		dot.ZIndex = 3
+		Kit.corner(dot, UDim.new(0.5, 0))
+		local dotEdge = Kit.stroke(dot, 2)
+		dotEdge.Color = Kit.WHITE
+		local bang = words("Bang", dot, Kit.WHITE, 19)
+		bang.Size = UDim2.fromScale(1, 1)
+		bang.ZIndex = 4
+		bang.Text = "!"
+	end
+	local key = row.key
+	button.Activated:Connect(function()
+		local byPad = GuiService.SelectedObject == button
+		jumpKey = key
+		scrollToBlock(key)
+		if viewKey ~= key then
+			viewKey = key
+			markLegend()
+			if tab == IndexTabRules.CATS and goalChip ~= key then
+				goalChip = key
+				drawGoals()
+			end
+		end
+		local first = cardEdges[blockFirst[key]]
+		if byPad and first then
+			GuiService.SelectedObject = first.button
+		end
 	end)
 end
 
@@ -906,11 +1310,34 @@ redraw = function()
 		local found, key = IndexListRules.itemOf(blocks, picked)
 		item = found
 		goalChip = key or shown.chip
+		blocksNow = blocks
+		table.clear(blockKeys)
+		table.clear(blockFirst)
+		for _, block in blocks do
+			table.insert(blockKeys, block.key)
+			for _, section in block.sections do
+				local first = section.items[1]
+				if first then
+					blockFirst[block.key] = first.id
+					break
+				end
+			end
+		end
 	else
 		item = itemOf(shown, picked)
 		goalChip = shown.chip
 	end
 	picked = if item then item.id else nil
+	local legend = listMode and LiveFlags.isOn(IndexLegendRules.FLAG)
+	local where = if listMode then `{tab}.list` else `{tab}.{shown.chip}`
+	if legend then
+		-- the goal beside the tabs follows the block in view, the first one on a tab's first showing
+		if where ~= scrolledTo or table.find(blockKeys, viewKey) == nil then
+			viewKey = blockKeys[1] or ""
+			jumpKey = nil
+		end
+		goalChip = if viewKey ~= "" then viewKey else shown.chip
+	end
 
 	-- Tabs, and the milestone goals beside them
 	p.topRow.Size = UDim2.new(1, 0, 0, rowH)
@@ -947,27 +1374,92 @@ redraw = function()
 		s.maxMain + chipH + GAP - chipsTaken -- the one list takes the chip row's room too
 	)
 	p.main.Size = UDim2.new(1, 0, 0, mainH)
-	p.scroll.Size = UDim2.new(1, -s.panel - GAP, 1, 0)
+	local sideW = s.panel
+	p.panelHolder.Visible = not legend
+	p.legend.Visible = legend
+	clear(p.legend)
+	table.clear(legendEdges)
+	if legend then
+		-- the legend in the side panel's place: one column where its buttons fit the room, else two or three
+		local rows = IndexLegendRules.rows(blocks)
+		local legendH = math.max(LEGEND_ROW, tapH)
+		local columns = IndexLegendRules.columns(
+			#rows,
+			legendH,
+			LEGEND_GAP,
+			mainH - LEGEND_PAD * 2,
+			#LEGEND_CELL
+		)
+		local cellW = if columns == 1 then s.legend - LEGEND_PAD * 2 else LEGEND_CELL[columns]
+		sideW = columns * cellW + (columns - 1) * LEGEND_GAP + LEGEND_PAD * 2
+		p.legendGrid.CellSize = UDim2.fromOffset(cellW, legendH)
+		p.legend.Size = UDim2.new(0, sideW, 1, 0)
+		for order, row in rows do
+			drawLegendRow(row, order, cellW, legendH)
+		end
+	end
+	p.scroll.Size = UDim2.new(1, -sideW - GAP, 1, 0)
 	p.panelHolder.Size = UDim2.new(0, s.panel, 1, 0)
-	local where = if listMode then `{tab}.list` else `{tab}.{shown.chip}`
 	local keep = p.scroll.CanvasPosition
-	clear(p.scroll)
-	table.clear(cardEdges)
-	if listMode then
+	local quick = listMode and LiveFlags.isOn(QUICK_FLAG)
+	local sig = if quick then listSig(blocks, short) else ""
+	if quick and sig == builtSig and next(cardEdges) ~= nil then
+		-- (indexQuick) the same cards as last drawn: they stay, and only the outline of the picked one is set again
+		for id in cardEdges do
+			markCard(id, if legend then id == popped else id == picked)
+		end
+	elseif listMode then
+		buildId += 1
+		pending = {}
+		builtSig = sig
+		clear(p.scroll)
+		table.clear(cardEdges)
+		local scroll = p.scroll
 		local order = 0
-		for _, block in blocks do
-			order += 1
-			drawHeader(block, order, s, p.scroll)
-			for _, section in block.sections do
-				if block.bands then
-					order += 1
-					drawBand(section, order, s, p.scroll)
+		for index, block in blocks do
+			local first = order
+			order += 1 + #block.sections * 2
+			local function draw()
+				local at = first + 1
+				drawHeader(block, at, s, scroll)
+				for _, section in block.sections do
+					if block.bands then
+						at += 1
+						drawBand(section, at, s, scroll)
+					end
+					at += 1
+					drawGrid(section.items, section.event, at, s, scroll)
 				end
-				order += 1
-				drawGrid(section.items, section.event, order, s, p.scroll)
+			end
+			-- (indexQuick) a fresh list shows its first block now and the rest one a frame; a list drawn again in
+			-- place (a new stamp, a claim) is whole at once, so the player's place in it holds
+			if quick and where ~= scrolledTo and index > 1 then
+				table.insert(pending, draw)
+			else
+				draw()
 			end
 		end
+		if #pending > 0 then
+			local mine = buildId
+			task.spawn(function()
+				while buildId == mine and #pending > 0 do
+					task.wait()
+					if buildId ~= mine then
+						return
+					end
+					local job = table.remove(pending, 1)
+					if job then
+						job()
+					end
+				end
+			end)
+		end
 	else
+		buildId += 1
+		pending = {}
+		builtSig = ""
+		clear(p.scroll)
+		table.clear(cardEdges)
 		for order, section in shown.sections do
 			drawSection(section, order, s, p.scroll)
 		end
@@ -977,6 +1469,19 @@ redraw = function()
 		scrolledTo = where
 	elseif listMode then
 		p.scroll.CanvasPosition = keep -- a redraw (a new stamp, a claim) keeps the player's place in the one list
+	end
+	if legend then
+		-- an open popout follows its card (a new stamp); it closes when the card is gone
+		local open, _ = IndexListRules.itemOf(blocks, popped)
+		if popped ~= nil and open and open.id == popped then
+			fillPop(open, s)
+		elseif popped ~= nil or p.pop.Visible then
+			closePop()
+		end
+		return
+	end
+	if popped ~= nil or p.pop.Visible then
+		closePop() -- the switch went off under an open popout
 	end
 	drawPanel(item, s)
 end
@@ -991,7 +1496,7 @@ function IndexTabs.set(
 	newCats = marks
 	tier = starTier
 	rarerShare = rarer
-	redraw()
+	queueRedraw()
 end
 
 function IndexTabs.setPets(pets: { CrateRules.Pet })
@@ -1000,7 +1505,7 @@ function IndexTabs.setPets(pets: { CrateRules.Pet })
 		kinds[CrateRules.renamed(pet.kind)] = true
 	end
 	ownedPets = kinds
-	redraw()
+	queueRedraw()
 end
 
 function IndexTabs.setWear(wear: PassWearRules.State?)
@@ -1013,12 +1518,12 @@ function IndexTabs.setWear(wear: PassWearRules.State?)
 		end
 	end
 	ownedLooks = keys
-	redraw()
+	queueRedraw()
 end
 
 function IndexTabs.setMilestones(rows: { IndexMilestones.Row }, _bonus: { string })
 	milestoneRows = rows
-	redraw()
+	queueRedraw()
 end
 
 function IndexTabs.onClaim(fn: (key: string) -> ())
@@ -1044,8 +1549,25 @@ function IndexTabs.show(name: string, chip: string?, id: string?)
 	chipPicked = chip
 	picked = id
 	redraw()
+	finishBuild() -- (indexQuick) the gate sees the whole list
 	if chip and LiveFlags.isOn(IndexListRules.FLAG) then
 		scrollToBlock(chip) -- the one list has no chips: it shows that rarity's header at the top
+		jumpKey = chip
+		if legendOn() and table.find(blockKeys, chip) then
+			viewKey = chip
+			markLegend()
+			if tab == IndexTabRules.CATS and goalChip ~= chip then
+				goalChip = chip
+				drawGoals()
+			end
+		end
+	end
+	if id and legendOn() then
+		-- (indexLegend) the gate's picked card shows its popout, as a tap on it would
+		local item, _ = IndexListRules.itemOf(blocksNow, id)
+		if item and item.id == id then
+			openPop(item)
+		end
 	end
 end
 
@@ -1073,11 +1595,14 @@ function IndexTabs.build(root: Instance): Frame
 	window.layer:GetPropertyChangedSignal("Visible"):Connect(function()
 		-- Each opening starts on the Cats tab's first chip.
 		if window.layer.Visible then
+			closePop() -- no popout opens by itself
 			tab = IndexTabRules.CATS
 			chipPicked = nil
 			picked = nil
 			scrolledTo = ""
-			redraw()
+			queueRedraw()
+		else
+			closePop()
 		end
 	end)
 
@@ -1159,6 +1684,131 @@ function IndexTabs.build(root: Instance): Frame
 	panelWhere.FontFace = Kit.BODY_FACE
 	local panelStamps = panelLine("Stamps", panel, 6, 19, Kit.INK_SOFT)
 
+	-- (indexLegend) the legend, in the side panel's place while its switch is on: the buttons in a grid of one to
+	-- three columns, with room round them for their outlines; it scrolls only where three columns are not enough
+	local legend = Instance.new("ScrollingFrame")
+	legend.Name = "Legend"
+	legend.LayoutOrder = 3
+	legend.BackgroundTransparency = 1
+	legend.BorderSizePixel = 0
+	legend.ScrollBarThickness = 0
+	legend.CanvasSize = UDim2.new()
+	legend.AutomaticCanvasSize = Enum.AutomaticSize.Y
+	legend.ScrollingDirection = Enum.ScrollingDirection.Y
+	legend.Visible = false
+	legend.Parent = main
+	local legendPad = Instance.new("UIPadding")
+	legendPad.PaddingTop, legendPad.PaddingBottom = UDim.new(0, LEGEND_PAD), UDim.new(0, LEGEND_PAD)
+	legendPad.PaddingLeft, legendPad.PaddingRight = UDim.new(0, LEGEND_PAD), UDim.new(0, LEGEND_PAD)
+	legendPad.Parent = legend
+	local legendGrid = Instance.new("UIGridLayout")
+	legendGrid.SortOrder = Enum.SortOrder.LayoutOrder
+	legendGrid.CellPadding = UDim2.fromOffset(LEGEND_GAP, LEGEND_GAP)
+	legendGrid.Parent = legend
+	scroll:GetPropertyChangedSignal("CanvasPosition"):Connect(updateView)
+
+	-- (indexLegend) the popout: a layer of its own over the window's card and X, with the window's scale. Its dim
+	-- (large enough to cover a TV's inset, as the window's) holds a blank button over the screen that closes the
+	-- popout alone; a blank sink under the card's contents keeps a tap on the card from reaching it.
+	local pop = frame("IndexPop", window.layer)
+	pop.Size = UDim2.fromScale(1, 1)
+	pop.ZIndex = 30
+	pop.Visible = false
+	local popShade = frame("Shade", pop)
+	popShade.AnchorPoint = Vector2.new(0.5, 0.5)
+	popShade.Position = UDim2.fromScale(0.5, 0.5)
+	popShade.Size = UDim2.fromScale(1.5, 1.5)
+	popShade.BackgroundTransparency = 0.5
+	popShade.BackgroundColor3 = POP_DIM
+	popShade:SetAttribute("WarmDim", true)
+	popShade.Active = true
+	local popDim = Instance.new("TextButton")
+	popDim.Name = "PopDim"
+	popDim.AnchorPoint = Vector2.new(0.5, 0.5)
+	popDim.Position = UDim2.fromScale(0.5, 0.5)
+	popDim.Size = UDim2.fromScale(1 / 1.5, 1 / 1.5) -- the screen, inside the shade's 1.5 times cover
+	popDim.BackgroundTransparency = 1
+	popDim.AutoButtonColor = false
+	popDim.Text = ""
+	popDim.Selectable = false
+	popDim.Parent = popShade
+	popDim.Activated:Connect(function()
+		closePop()
+	end)
+	local popHolder = frame("Holder", pop)
+	popHolder.AnchorPoint = Vector2.new(0.5, 0.5)
+	popHolder.Position = UDim2.fromScale(0.5, 0.5)
+	popHolder.Size = UDim2.fromScale(1, 1)
+	popHolder.ZIndex = 2
+	local popScale = Instance.new("UIScale")
+	popScale.Scale = window.scale.Scale
+	popScale.Parent = popHolder
+	window.scale:GetPropertyChangedSignal("Scale"):Connect(function()
+		popScale.Scale = window.scale.Scale
+	end)
+	local popCard = frame("PopCard", popHolder)
+	popCard.AnchorPoint = Vector2.new(0.5, 0.5)
+	popCard.Position = window.card.Position
+	popCard.Size = UDim2.fromOffset(POP_W, 0)
+	popCard.AutomaticSize = Enum.AutomaticSize.Y
+	popCard.BackgroundTransparency = 0
+	popCard.BackgroundColor3 = Kit.CREAM
+	popCard.ZIndex = 2
+	popCard.SelectionGroup = true
+	popCard.SelectionBehaviorUp = Enum.SelectionBehavior.Stop
+	popCard.SelectionBehaviorDown = Enum.SelectionBehavior.Stop
+	popCard.SelectionBehaviorLeft = Enum.SelectionBehavior.Stop
+	popCard.SelectionBehaviorRight = Enum.SelectionBehavior.Stop
+	Kit.corner(popCard, UDim.new(0, 22))
+	Kit.stroke(popCard, 4)
+	window.card:GetPropertyChangedSignal("Position"):Connect(function()
+		popCard.Position = window.card.Position
+	end)
+	local popSink = Instance.new("TextButton")
+	popSink.Name = "Sink"
+	popSink.Size = UDim2.fromScale(1, 1)
+	popSink.BackgroundTransparency = 1
+	popSink.AutoButtonColor = false
+	popSink.Text = ""
+	popSink.Selectable = false
+	popSink.ZIndex = 0
+	popSink.Parent = popCard
+	local popRow = frame("Row", popCard)
+	popRow.Size = UDim2.fromScale(1, 0)
+	popRow.AutomaticSize = Enum.AutomaticSize.Y
+	local popPad = Instance.new("UIPadding")
+	popPad.PaddingTop, popPad.PaddingBottom = UDim.new(0, POP_PAD), UDim.new(0, POP_PAD)
+	popPad.PaddingLeft, popPad.PaddingRight = UDim.new(0, POP_PAD), UDim.new(0, POP_PAD)
+	popPad.Parent = popRow
+	list(popRow, true, 12)
+	local popTile = frame("Tile", popRow)
+	popTile.LayoutOrder = 1
+	local popLines = frame("Lines", popRow)
+	popLines.LayoutOrder = 2
+	popLines.AutomaticSize = Enum.AutomaticSize.Y
+	list(popLines, false, 4).VerticalAlignment = Enum.VerticalAlignment.Top
+	local function popLine(name: string, order: number, size: number, colour: Color3): TextLabel
+		local label = panelLine(name, popLines, order, size, colour)
+		label.TextXAlignment = Enum.TextXAlignment.Left
+		return label
+	end
+	local popTitle = popLine("Title", 1, 28, Kit.INK)
+	local popStatus = popLine("Status", 2, 21, Kit.INK)
+	local popChance = popLine("Chance", 3, 21, Kit.INK)
+	popChance.FontFace = Kit.BODY_FACE
+	local popWhere = popLine("Where", 4, 21, Kit.TICK_STRONG)
+	popWhere.FontFace = Kit.BODY_FACE
+	local popStamps = popLine("Stamps", 5, 19, Kit.INK_SOFT)
+	local popClose = Window.button("Close", "X", popCard, POP_RED_TOP, POP_RED_BOTTOM)
+	popClose.AnchorPoint = Vector2.new(1, 0)
+	popClose.Position = UDim2.new(1, POP_PAD, 0, -POP_PAD)
+	popClose.Size = UDim2.fromOffset(POP_CLOSE, POP_CLOSE)
+	popClose.TextSize = 28
+	popClose.ZIndex = 3
+	popClose.Activated:Connect(function()
+		closePop()
+	end)
+
 	parts = {
 		window = window,
 		pad = pad,
@@ -1177,6 +1827,18 @@ function IndexTabs.build(root: Instance): Frame
 		panelChance = panelChance,
 		panelWhere = panelWhere,
 		panelStamps = panelStamps,
+		legend = legend,
+		legendGrid = legendGrid,
+		pop = pop,
+		popCard = popCard,
+		popClose = popClose,
+		popTile = popTile,
+		popLines = popLines,
+		popTitle = popTitle,
+		popStatus = popStatus,
+		popChance = popChance,
+		popWhere = popWhere,
+		popStamps = popStamps,
 	}
 	return window.layer
 end

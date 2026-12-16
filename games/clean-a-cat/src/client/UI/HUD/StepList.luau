@@ -23,12 +23,19 @@
 -- The step's word stays on the top line. Off: no card on a short screen, as before.
 --   StepList.isOn()                    true while its switch and the game HUD's are on
 --
+-- (listTrim, issue 3361; Derek 2026-12-16: "have the completed steps fade out and the rest shift upward that way the
+-- list never gets too long") With the switch on a finished step keeps its tick for TRIM_HOLD, then its row fades and
+-- folds shut and leaves the list, and the rows under it move up. A list first drawn mid-wash holds only the steps
+-- left. With Reduced Motion the row leaves at once. Off: done rows stay, ticked, as before.
+--
 -- It only shows; it is not pressable.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
 local LiveFlags = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LiveFlags"))
 
+local Comfort = require(script.Parent.Parent:WaitForChild("Comfort"))
 local Icons = require(script.Parent:WaitForChild("Icons"))
 local Kit = require(script.Parent.Parent:WaitForChild("Kit"))
 
@@ -36,6 +43,9 @@ local StepList = {}
 
 StepList.FLAG = "washChecklist"
 StepList.PHONE_FLAG = "phoneList"
+StepList.TRIM_FLAG = "listTrim"
+StepList.TRIM_HOLD = 0.5 -- seconds a finished row keeps its tick before it goes
+StepList.TRIM_FOLD = 0.25 -- seconds its fade and fold take
 local HUD_FLAG = "gameHud"
 
 export type Step = { icon: string, say: string }
@@ -60,6 +70,14 @@ type Row = {
 	tick: TextLabel,
 	icon: string?,
 	faded: boolean?,
+	-- (listTrim) seen: drawn while its step was not done yet; leaving: ticked and on its way out; folding: its
+	-- height is the tween's; left: out of the list; turn: counts its leaves, so a stale one stops
+	seen: boolean?,
+	leaving: boolean?,
+	folding: boolean?,
+	left: boolean?,
+	turn: number,
+	fold: { Tween }?,
 }
 type Parts = {
 	card: Frame,
@@ -90,7 +108,65 @@ function StepList.isCompact(): boolean
 	return (short or forcedSmall) and StepList.isShown()
 end
 
-local function redraw()
+local redraw: () -> ()
+
+-- (listTrim) A finished row: its tick shows for a moment, then it fades, folds shut and leaves the list.
+local function leave(row: Row)
+	row.leaving = true
+	row.turn += 1
+	local turn = row.turn
+	local function out()
+		if row.turn ~= turn then
+			return
+		end
+		row.leaving, row.folding, row.left = false, false, true
+		redraw()
+	end
+	task.delay(StepList.TRIM_HOLD, function()
+		if row.turn ~= turn then
+			return
+		end
+		if Comfort.reducedMotion() then
+			out()
+			return
+		end
+		row.folding = true
+		row.frame.ClipsDescendants = true
+		local info =
+			TweenInfo.new(StepList.TRIM_FOLD, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+		local fold = {
+			TweenService:Create(row.frame, info, {
+				Size = UDim2.fromOffset(row.frame.Size.X.Offset, 0),
+				BackgroundTransparency = 1,
+			}),
+			TweenService:Create(row.tick, info, { TextTransparency = 1 }),
+		}
+		row.fold = fold
+		for _, tween in fold do
+			tween:Play()
+		end
+		task.delay(StepList.TRIM_FOLD, out)
+	end)
+end
+
+-- (listTrim) Puts a row back as it was before it left or began to: whole, in the list's own look.
+local function stay(row: Row)
+	if row.leaving or row.folding or row.left then
+		row.turn += 1
+		row.leaving, row.folding, row.left = false, false, false
+		local fold: { Tween }? = row.fold
+		if fold then
+			for _, tween in fold do
+				tween:Cancel()
+			end
+		end
+		row.fold = nil
+		row.frame.ClipsDescendants = false
+		row.tick.TextTransparency = 0
+	end
+end
+
+redraw = function()
 	local p = parts
 	if p == nil then
 		return
@@ -115,10 +191,30 @@ local function redraw()
 		-- layouts' gaps)
 		row.frame.Parent = if step then p.card else nil
 		if step == nil then
+			stay(row)
+			row.seen = false
 			continue
 		end
 		local done = index < current
 		local now = index == current
+		-- (listTrim) a finished step leaves the list: at once when it was never drawn unfinished (a list first
+		-- drawn mid-wash), else after its tick showed
+		if done and LiveFlags.isOn(StepList.TRIM_FLAG) then
+			if row.left or not row.seen then
+				row.turn += 1
+				row.leaving, row.folding, row.left = false, false, true
+				row.frame.Parent = nil
+				continue
+			elseif not row.leaving then
+				leave(row)
+			end
+		else
+			stay(row)
+			row.seen = not done
+		end
+		if row.folding then
+			continue -- its look is the fold's until it is out
+		end
 		row.frame.BackgroundTransparency = if now or done then 0 else 1
 		row.frame.BackgroundColor3 = if now then Kit.GOLD else DONE_FILL
 		if row.icon ~= step.icon or row.faded ~= done then
@@ -159,7 +255,16 @@ function StepList.setSmall(on: boolean)
 end
 
 function StepList.onFlagsChanged(fn: () -> ())
-	for _, name in { StepList.FLAG, StepList.PHONE_FLAG, "listStays", HUD_FLAG, Kit.HUD_READ_FLAG } do
+	for _, name in
+		{
+			StepList.FLAG,
+			StepList.PHONE_FLAG,
+			StepList.TRIM_FLAG,
+			"listStays",
+			HUD_FLAG,
+			Kit.HUD_READ_FLAG,
+		}
+	do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. name):Connect(fn)
 	end
 end
@@ -227,7 +332,10 @@ function StepList.build(root: Instance)
 		tick.TextColor3 = Kit.tick()
 		tick.Font = Kit.FONT
 		tick.Parent = frame
-		table.insert(rows, { frame = frame, iconBox = iconBox, words = words, tick = tick })
+		table.insert(
+			rows,
+			{ frame = frame, iconBox = iconBox, words = words, tick = tick, turn = 0 }
+		)
 	end
 	card.Parent = root
 

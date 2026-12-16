@@ -6,7 +6,7 @@ Scripts and templates for making videos of the game. Motion-FX-Agent owns this f
 |---|---|
 | `shot-list-template.md` | The plan a recording session works from |
 | `recording-tips.md` | How to get smooth, clean takes in Studio on the owner's PC |
-| `page-video/` | `cut.sh`: joins raw takes into the game page video (real gameplay, no text) |
+| `page-video/` | The game page video: `build.sh` and `finish.sh` (speed-ramp cut, song lined up to the picture, sound effects, title drop, scene numbers; skill `page-video`), and the plain join `cut.sh` |
 | `story-clips/` | `story.py`: a narrated story over real gameplay clips, portrait, for short-video apps |
 
 The fully animated story format (scenes rendered from scripts, with a voice and word captions) is assembled with the tools in `areas/growth/story-kit/`.

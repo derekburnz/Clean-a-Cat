@@ -15,12 +15,17 @@ local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local OwnerTestRules = require(Shared:WaitForChild("OwnerTestRules"))
 local Products = require(Shared:WaitForChild("Products"))
 
+local OwnerModeService = require(script.Parent:WaitForChild("OwnerModeService"))
+
 local OwnerTestService = {}
 
 local mayTest: { [Player]: boolean } = {}
 
 function OwnerTestService.isTester(player: Player): boolean
-	return mayTest[player] == true and LiveFlags.isOn(OwnerTestRules.FLAG)
+	-- (ownerMode, issue 3385) owner mode off: a normal player, no test grants
+	return mayTest[player] == true
+		and LiveFlags.isOn(OwnerTestRules.FLAG)
+		and not OwnerModeService.passesOff(player)
 end
 
 local function show(player: Player)

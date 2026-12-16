@@ -1,0 +1,1 @@
+- `sureClean` (issue 3283, the clean "are you sure" button in the Town Stall, the Event Booth and the Snow Globe: a white tick badge and "Buy?" or "Roll?" on green): needs nothing. May go live with the next UI publish, on Derek's word.

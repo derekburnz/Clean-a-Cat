@@ -213,4 +213,17 @@ function SettingsRules.step(level: number, direction: number): (number, number)
 	return math.clamp(next, 0, 1), dir
 end
 
+-- (switch padGuides, issue 3295) A D-pad press left (direction -1) or right (+1) on a selected slider: one
+-- PAD_NUDGE step that way from `level`, landing on the step grid, never past 0 or 1 (no wrap, unlike A's step).
+SettingsRules.PAD_NUDGE = 0.1
+
+function SettingsRules.nudge(level: number, direction: number): number
+	local stepSize = SettingsRules.PAD_NUDGE
+	local steps = level / stepSize
+	local next = if direction < 0
+		then (math.ceil(steps - 1e-6) - 1) * stepSize
+		else (math.floor(steps + 1e-6) + 1) * stepSize
+	return math.clamp(math.round(next / stepSize) * stepSize, 0, 1)
+end
+
 return SettingsRules

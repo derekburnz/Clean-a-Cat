@@ -64,6 +64,8 @@ local DeviceWords = require(script.Parent.Parent:WaitForChild("DeviceWords"))
 local Icons = require(script.Parent:WaitForChild("Icons"))
 local Kit = require(script.Parent.Parent:WaitForChild("Kit"))
 local PressHint = require(script.Parent:WaitForChild("PressHint"))
+-- the UI folder's parent is the client folder, which holds Spa
+local PadCursor = require(script.Parent.Parent.Parent:WaitForChild("Spa"):WaitForChild("PadCursor"))
 
 local ShowHow = {}
 
@@ -94,6 +96,9 @@ local SMALL_TAP = 80 -- design px: a tap's little wobble with pawSmall (120 with
 -- small pointing finger whose tip sits on the spot, and a ring opens under the tip while it presses: a blink of the
 -- ring for a tap, a ring that stays for a hold, a ring that travels for a rub or a drag.
 local FINGER_FLAG = "fingerHint"
+-- (switch padGuides, issue 3295) while a gamepad's wash hand shows (padWash, Spa/PadCursor) the touch finger goes: the
+-- hand and its stick and trigger guide show the step, and a finger that taps reads wrong on a controller
+local PAD_FLAG = "padGuides"
 local FINGER = 52 -- design px: the finger's box
 local RING = 34 -- design px: the press ring at rest; it grows by half as the finger pushes in
 local TOOL = 72 -- design px: the tool beside it
@@ -388,6 +393,12 @@ local function step(dt: number)
 	end
 	-- (pressHand, issue 2597) the "hold to clean" hand is up: this finger waits, and its wait starts again after
 	if PressHint.showing() then
+		since = now
+		hide(p)
+		return
+	end
+	-- (padGuides) the gamepad's wash hand and its guide show the step instead; the wait starts again when it goes
+	if PadCursor.active() and LiveFlags.isOn(PAD_FLAG) then
 		since = now
 		hide(p)
 		return

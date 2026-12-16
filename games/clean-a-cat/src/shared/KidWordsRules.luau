@@ -27,6 +27,7 @@ KidWordsRules.WORD = table.freeze({
 	styled = "Photo!",
 }) :: { [string]: string }
 KidWordsRules.RINSE = "Rinse!"
+KidWordsRules.DRY = "Dry!"
 
 KidWordsRules.EARLY_WASHES = 3 -- washes counted as a player's first ones
 KidWordsRules.EARLY_WAIT = 1.5 -- seconds with no progress before the hint, in those washes
@@ -45,6 +46,9 @@ function KidWordsRules.say(stage: string?, meterStep: string?): string?
 	end
 	if stage == "bath" and meterStep == "rinse" then
 		return KidWordsRules.RINSE
+	end
+	if meterStep == "dry" then
+		return KidWordsRules.DRY -- (dryHold, issue 3327) before the bows show
 	end
 	return KidWordsRules.WORD[stage]
 end
