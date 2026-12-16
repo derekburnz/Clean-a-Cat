@@ -756,7 +756,7 @@ local function drawSlot(
 	local d = soft("Says", text, s.say)
 	d.LayoutOrder = 2
 	d.TextXAlignment = Enum.TextXAlignment.Left
-	local say = PlainWordsRules.now(row.say)
+	local say = DeviceWords.say(PlainWordsRules.now(row.say)) -- (deviceWords) "Empty. Tap here, then tap a pet"
 	d.Text = say
 	local textW = rowW - 20 - (s.who + 12 + boxes * s.who + (boxes - 1) * 8 + 12)
 	-- (bonusPics) a line with two pets' bonuses ("+20% tips, +10% rare") gets no picture, as in the crate's list,
