@@ -36,10 +36,12 @@
 --                                   that comes while held() is true (a reward card is up) waits until it is not
 --   DayBanner.setOpen(on)           opens or closes the card (the UI gate's scene; a tap does it in play)
 local GuiService = game:GetService("GuiService")
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TextService = game:GetService("TextService")
 local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -789,8 +791,10 @@ function DayBanner.build(root: Frame, hidden: () -> boolean, held: (() -> boolea
 		if shownCard.Visible ~= open then
 			shownCard.Visible = open
 		end
-		if catcher.Visible ~= open then
-			catcher.Visible = open
+		-- (cameraThruDay) no catcher button: it sank the right mouse drag that turns the camera
+		local sinkOn = open and not LiveFlags.isOn(DayViewRules.CAMERA_FLAG)
+		if catcher.Visible ~= sinkOn then
+			catcher.Visible = sinkOn
 		end
 		-- a note waits while a reward card is up, and is dropped if its event ended in the wait
 		local waiting = pendingNote
@@ -864,6 +868,32 @@ function DayBanner.build(root: Frame, hidden: () -> boolean, held: (() -> boolea
 	end)
 	catcher.Activated:Connect(function()
 		setOpen(false)
+	end)
+	-- (cameraThruDay) with the switch on, the open card closes on a left click, a touch or the gamepad's B outside
+	-- the line and the card; a right drag passes through to the camera
+	UserInputService.InputBegan:Connect(function(input: InputObject)
+		if not open or not LiveFlags.isOn(DayViewRules.CAMERA_FLAG) then
+			return
+		end
+		local kind = input.UserInputType
+		if kind == Enum.UserInputType.Gamepad1 and input.KeyCode == Enum.KeyCode.ButtonB then
+			setOpen(false)
+		elseif kind == Enum.UserInputType.MouseButton1 or kind == Enum.UserInputType.Touch then
+			local player = Players.LocalPlayer
+			local gui = player and player:FindFirstChildOfClass("PlayerGui")
+			if gui then
+				for _, hit in gui:GetGuiObjectsAtPosition(input.Position.X, input.Position.Y) do
+					if
+						hit:IsDescendantOf(line)
+						or hit:IsDescendantOf(card)
+						or hit:IsDescendantOf(tCard)
+					then
+						return
+					end
+				end
+			end
+			setOpen(false)
+		end
 	end)
 
 	local last = -math.huge
