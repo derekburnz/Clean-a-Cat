@@ -169,7 +169,7 @@ local function check(player: Player, clock: number)
 	if model == nil then
 		return
 	end
-	local cf, size = model:GetBoundingBox()
+	local cf, size = (model :: any):GetBoundingBox()
 	if GoalVarietyRules.boxDistance(feet, cf, size) <= GoalVarietyRules.STAND_REACH then
 		mark(player, save, stand.station)
 	end

@@ -341,8 +341,11 @@ do
 	local list: { Step } = {}
 	for _, which in GuideRules.PATH do
 		table.insert(list, which)
-		for _, added in VARIETY_AFTER[which.id] or {} do
-			table.insert(list, added)
+		local extra: { Step }? = VARIETY_AFTER[which.id]
+		if extra then
+			for _, added in extra do
+				table.insert(list, added)
+			end
 		end
 	end
 	GuideRules.VARIETY = table.freeze(list) :: { Step }
