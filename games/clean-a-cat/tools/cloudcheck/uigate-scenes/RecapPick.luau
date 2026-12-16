@@ -8,10 +8,16 @@ local h = ...
 
 local NEEDS = { "customerCarry", "nextCatCarry", "queuePick", "counterLine", "recapControls" }
 
+-- Whether `piece` is drawn: every frame above it visible and its ScreenGui on. (issue 3202) A ScreenGui an earlier
+-- scene left switched off (the pause summary, the leave lines) still holds visible frames; the full run counted
+-- those as under the pill and failed on main, though each scene passed alone.
 local function shownIn(piece, gui)
 	local up = piece
 	while up and up ~= gui do
 		if up:IsA("GuiObject") and not up.Visible then
+			return false
+		end
+		if up:IsA("LayerCollector") and not up.Enabled then
 			return false
 		end
 		up = up.Parent
@@ -38,6 +44,9 @@ local function switches(pick)
 	end
 	h.flag("recapPick", pick)
 	h.hud(true)
+	-- (issue 3202) the wash is over when a recap shows: the tool row an earlier scene (HudToolRow) left up is away,
+	-- as Spa/PickTool takes it away in the game
+	h.UI.setToolRow(nil)
 	h.UI.setCoins(999999)
 end
 
