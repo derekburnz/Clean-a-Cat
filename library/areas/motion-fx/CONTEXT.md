@@ -9,7 +9,7 @@ One job: make one `vfx`, `animation` or `sound` issue (or a store video cut) cli
   - particles, beams, glows: `vfx.md` here, skill `animation-vfx`, `roblox-mobile-playtest`
   - character, customer or prop motion: `animation.md` here, skills `animation-vfx`, `roblox-characters-animation`
   - sound or music: `sound.md` here, skills `audio-pipeline`, `roblox-audio`, `find-resources`
-  - store or social video: `video-tools/README.md`, `library/areas/growth/playbooks/short-video-format.md`
+  - store or social video: skill `page-video` (review rounds, cut, music sync, sound effects), `video-tools/README.md`, `library/areas/growth/playbooks/short-video-format.md`
   - any Luau: `luau-conventions`
   - over budget or stutters on a phone: `roblox-performance`
 
