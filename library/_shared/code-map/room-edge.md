@@ -1,0 +1,1 @@
+- Big screen window margin and X kept on the screen (roomEdge, issue 3351): `client/UI/Window.luau` (keepOnScreen: ROOM_EDGE_SHARE margin when Kit.screenScale is over 1, X tucked when it would stand above the room), gate scene `tools/cloudcheck/uigate-scenes/PetsOnScreen.luau`.
