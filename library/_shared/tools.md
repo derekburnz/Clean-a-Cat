@@ -43,6 +43,7 @@ Paths: `tools/` means `games/clean-a-cat/tools/`, `wf` means `.github/workflows/
 | `vault-issue.yml`, `vault-nightly.yml` | Vault checks commented on each new issue; nightly vault report |
 | `skills-refresh.yml` | Monthly: copied skills behind their upstream, as one `tools` issue |
 | `tools/check-inputs.sh`, `tools/automerge-test.sh`, `tools/check-parts-test.sh`, `tools/check-sizes-test.sh`, `tools/event-names-check.sh`, `tools/live-save-fixture.sh` | Parts of the gate: pass markers, tests of the merge and check rules, the 95 event name budget, the live save reader for SaveCompat. Run one by hand only when you change what it tests |
+| `tools/vault-checks.sh` (allow list `tools/vault-checks-allow.txt`) | Runs by itself in `prepush.sh` and the pull request check: fails a change with a scratch file, a vendored change, a cut-off code file, a switch with no go-live line or code-map line, a key added to the closed lists or a new UI file with no gate scene. By hand: `--selftest`, or `BASE HEAD` to check any two commits |
 
 ## Open Cloud jobs (`tools/opencloud/`, each run through its workflow)
 

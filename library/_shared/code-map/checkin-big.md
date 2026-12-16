@@ -1,0 +1,1 @@
+- Daily card with Claim on the Today card and big pictures (checkinBig, issue 3287): `client/UI/CheckinCard.luau` (drawBigTile), `shared/CheckinViewRules.luau` (BIG_FLAG, count, tag); gate scenes `tools/cloudcheck/uigate-scenes/CheckinBig.luau`.

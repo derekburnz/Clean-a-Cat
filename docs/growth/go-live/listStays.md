@@ -1,0 +1,1 @@
+- `listStays` (issue 3297): the wash task list stays up through the bow step, in a small picture form so it does not cover the bow. Needs `washChecklist`. May go live once Derek has seen the bow step on dev with the list up and the bow outline clear on a big cat; client only, no remote or save.

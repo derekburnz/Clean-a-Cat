@@ -6,6 +6,7 @@
 -- (pauseSummary, issue 2539) With that switch on it feeds UI/PauseSummary instead: the full screen summary with
 -- PauseSummaryRules' rows. It hides the moment Escape (or a gamepad's B or Start) is pressed, before Roblox's close
 -- animation ends, and again on MenuClosed; if the menu is still open after KEY_HIDE_SECONDS it shows again.
+-- (leaveSell, issue 3299) With that switch on too, UI/LeaveSell's two big hooks (LeaveSellRules) take the cards' place.
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -15,6 +16,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CheckinRules = require(Shared:WaitForChild("CheckinRules"))
 local HelperViewRules = require(Shared:WaitForChild("HelperViewRules"))
 local LeaveLineRules = require(Shared:WaitForChild("LeaveLineRules"))
+local LeaveSellRules = require(Shared:WaitForChild("LeaveSellRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local PauseSummaryRules = require(Shared:WaitForChild("PauseSummaryRules"))
 local Wallet = require(Shared:WaitForChild("Wallet"))
@@ -94,16 +96,33 @@ local function refresh()
 	if LiveFlags.isOn(PauseSummaryRules.FLAG) then
 		UI.showLeaveLines(false)
 		if open and os.clock() >= hiddenUntil then
+			local input = summaryInput(state)
 			UI.setPauseSummary(
 				LeaveLineRules.visitText(visit),
-				PauseSummaryRules.rows(summaryInput(state), LiveFlags.isOn)
+				PauseSummaryRules.rows(input, LiveFlags.isOn)
 			)
+			-- (leaveSell, issue 3299) the two big hooks take the cards' place while there is one to show
+			local hooks = if LiveFlags.isOn(LeaveSellRules.FLAG)
+				then LeaveSellRules.hooks({
+					checkin = state.checkin,
+					ready = state.ready,
+					days = state.days,
+					plus = state.plus,
+					best = state.best,
+					week = state.week,
+					windowCats = input.windowCats,
+					helperLevels = input.helperLevels,
+				}, LiveFlags.isOn)
+				else {}
+			UI.setLeaveSell(if #hooks > 0 then hooks else nil)
 			UI.showPauseSummary(true)
 		else
+			UI.setLeaveSell(nil)
 			UI.showPauseSummary(false)
 		end
 		return
 	end
+	UI.setLeaveSell(nil)
 	UI.showPauseSummary(false)
 	UI.setLeaveLines(nil, LeaveLineRules.bottom(state))
 	UI.setLeaveScreen(
@@ -149,6 +168,7 @@ function LeaveLinesController.Start()
 			return
 		end
 		hiddenUntil = os.clock() + PauseSummaryRules.KEY_HIDE_SECONDS
+		UI.setLeaveSell(nil)
 		UI.showPauseSummary(false)
 		task.delay(PauseSummaryRules.KEY_HIDE_SECONDS, refresh)
 	end)
@@ -163,6 +183,7 @@ function LeaveLinesController.Start()
 			CheckinRules.BEST_FLAG,
 			LeaveLineRules.SCREEN_FLAG,
 			PauseSummaryRules.FLAG,
+			LeaveSellRules.FLAG,
 		}
 	do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)

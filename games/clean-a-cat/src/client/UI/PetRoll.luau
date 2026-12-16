@@ -19,6 +19,7 @@ local RollRules = require(Shared:WaitForChild("RollRules"))
 local SceneSkips = require(Shared:WaitForChild("SceneSkips"))
 
 local Comfort = require(script.Parent:WaitForChild("Comfort"))
+local DeviceWords = require(script.Parent:WaitForChild("DeviceWords"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
 local Portraits = require(script.Parent:WaitForChild("Portraits"))
 
@@ -168,6 +169,7 @@ function PetRoll.play(strip: { string }, canSkip: boolean, done: () -> (), headi
 		hint.Position = UDim2.new(0.5, 0, 0.5, (BAND_H / 2 + 12) * scale)
 		hint.Size = UDim2.new(1, 0, 0, 28 * scale)
 		hint.Text = "Tap to skip"
+		DeviceWords.follow(hint) -- (deviceWords) Press to skip on a controller, Click with a mouse
 		hint.ZIndex = 52
 		hint.Parent = gui
 		skip = button

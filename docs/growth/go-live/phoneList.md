@@ -1,0 +1,1 @@
+- `phoneList` (issue 3297): on a phone the wash shows a small list of this cat's tasks at the left, pictures with a tick once done (a phone had no list at all). Needs `washChecklist`. May go live once Derek has seen it on dev on a phone and it covers nothing he taps; client only, no remote or save.

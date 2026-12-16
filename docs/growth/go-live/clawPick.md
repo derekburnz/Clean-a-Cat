@@ -1,0 +1,1 @@
+- `clawPick` (issue 3324): every claw shows over the water as a pale claw and only the next one is yellow; lighter close-up water. Look only, client only. Live after Derek has clipped claws on dev and can see all of them.

@@ -28,6 +28,7 @@ local Signal = require(Shared:WaitForChild("Signal"))
 local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
 
 local Comfort = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("Comfort"))
+local DeviceWords = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("DeviceWords"))
 local PetRoll = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("PetRoll"))
 local UI = require(script.Parent.Parent:WaitForChild("UI"))
 
@@ -211,9 +212,12 @@ local function firstTip(model: Model, base: BasePart, windowed: boolean)
 	words.Font = Enum.Font.FredokaOne
 	words.TextScaled = true
 	words.TextWrapped = true
-	words.Text = if windowed
-		then "New crate! Walk up and tap Look inside"
-		else "New crate! Walk up and tap Open crate"
+	-- (deviceWords, issue 3302) tap reads press on a controller, click with a mouse
+	words.Text = DeviceWords.say(
+		if windowed
+			then "New crate! Walk up and tap Look inside"
+			else "New crate! Walk up and tap Open crate"
+	)
 	words.Parent = gui
 	local pad = Instance.new("UIPadding")
 	pad.PaddingLeft, pad.PaddingRight = UDim.new(0, 10), UDim.new(0, 10)

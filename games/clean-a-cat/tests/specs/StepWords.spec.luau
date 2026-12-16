@@ -19,6 +19,7 @@ local WORDS = {
 	bath = "Foam up the cat",
 	claws = "Trim the claws",
 	perfume = "Spritz the perfume",
+	fluffed = "Pick a bow", -- (dryHold, issue 3327) the player's own dry runs in the bow's stage
 }
 
 return function()

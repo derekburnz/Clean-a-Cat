@@ -63,6 +63,7 @@ local CameraLookRules =
 local LiveFlags = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LiveFlags"))
 
 local CameraMode = require(script.Parent:WaitForChild("CameraMode"))
+local DeviceWords = require(script.Parent:WaitForChild("DeviceWords"))
 local Dropdown = require(script.Parent:WaitForChild("Dropdown"))
 local HudSize = require(script.Parent:WaitForChild("HudSize"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
@@ -1395,7 +1396,7 @@ function SettingsCard.build(root: Instance, onChange: (Settings) -> ()): Frame
 		end
 		local mine = os.clock()
 		armedAt = mine
-		reset.Text = RESET_SURE
+		reset.Text = DeviceWords.say(RESET_SURE) -- (deviceWords) Press again on a controller, Click with a mouse
 		task.delay(ARM_SECONDS, function()
 			if armedAt == mine then
 				armedAt = nil
