@@ -129,7 +129,8 @@ function PassBanner.apply(p: Parts, look: Look)
 	p.pill.Position = UDim2.new(1, -12, 0.5, 0)
 	local left = 10 + tick + 14
 	local room = math.max(look.width - left - pillW - 24, 60)
-	local hasLine = look.line ~= ""
+	local hasLine = look.line ~= "" and room >= 120
+	p.title.Visible = room >= 70 -- a short screen's head row: the ticket and the price say it
 	p.title.Text = look.title
 	p.title.TextSize = Kit.fitWide(look.title, look.titleSize, room)
 	p.title.Size = UDim2.fromOffset(room, math.ceil(look.titleSize * 1.25))

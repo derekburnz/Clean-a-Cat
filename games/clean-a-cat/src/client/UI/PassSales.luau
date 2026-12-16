@@ -283,9 +283,11 @@ function PassSales.draw(page: ScrollingFrame, width: number, short: boolean): bo
 	note.Text =
 		`{CatPassRules.LEVELS} levels. Quests and washed cats earn paws, and every 100 paws fill a level. The free rewards stay free.`
 
+	local scale = Kit.screenScale()
+	local tap = math.max(s.open, math.ceil(44 / scale) + 1) -- a 44 px tap at the window's scale
 	local open = Window.button("Open", "Open the CatPass", page, OPEN_TOP, OPEN_BOTTOM)
 	open.LayoutOrder = nextOrder()
-	open.Size = UDim2.fromOffset(math.min(width, 320), s.open)
+	open.Size = UDim2.fromOffset(math.min(width, 320), tap)
 	open.TextColor3 = Kit.INK
 	open.TextStrokeTransparency = 1
 	open.TextSize = s.headText - 2

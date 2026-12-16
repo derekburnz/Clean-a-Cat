@@ -627,7 +627,7 @@ local function drawNow()
 
 	-- the foot's two buttons: the paid track's, and Claim all. On a short screen they sit in the head row instead,
 	-- so the window is one row shorter and stays on a small phone's screen.
-	local banner = PassBanner.on() and not short
+	local banner = PassBanner.on()
 	local footH = tapSize(s.foot + (if banner then BANNER_EXTRA else 0))
 	-- (passWear) the outfits and themes page has neither: it is only for putting things on
 	local page = wardrobe and wearState ~= nil
@@ -644,6 +644,7 @@ local function drawNow()
 	p.foot.Visible = (trackBuy or trackAll) and not short
 	p.foot.Size = UDim2.new(1, 0, 0, footH)
 	p.buy.Visible = buy and not banner
+	p.banner.button.Parent, p.banner.button.LayoutOrder = home, 6
 	p.buy.Size = UDim2.fromOffset(s.buyW, footH)
 	p.buyText.TextSize = s.buttonText
 	-- (passLayout, issue 1983; Derek 2026-12-07: "change it to paid from plus") the Buy button names the track as
@@ -653,19 +654,24 @@ local function drawNow()
 	p.buy:SetAttribute("Says", `Buy the {paidWord} track for {paidPrice or 0} Robux`)
 	-- (passBanner, issue 3376) the unlock as a banner across the foot, beside Claim all when it shows
 	p.banner.button.Visible = buy and banner
-	if banner then
-		local bannerW = (width - 2 * s.pad) - (if all then s.claimW + s.gap else 0)
+	local function showBanner(w: number)
 		PassBanner.apply(p.banner, {
-			width = bannerW,
+			width = w,
 			height = footH,
 			title = `Unlock the {paidWord} track`,
-			line = if bannerW >= BANNER_MIN_LINE then "A bonus reward on every level" else "",
+			line = if w >= BANNER_MIN_LINE then "A bonus reward on every level" else "",
 			price = ShopViewRules.priceText(paidPrice or 0),
 			titleSize = s.buttonText,
 			lineSize = s.note,
 			priceSize = s.buttonText,
 			says = `Buy the {paidWord} track for {paidPrice or 0} Robux`,
 		})
+	end
+	if banner then
+		-- on a short screen it sits in the head row at the plain button's width (cut below with it)
+		showBanner(
+			if short then s.buyW else (width - 2 * s.pad) - (if all then s.claimW + s.gap else 0)
+		)
 	end
 	-- (passBanner) the CatPass ticket in the badge and the head in place of the old paw
 	local ticket = PassBanner.on()
@@ -766,6 +772,9 @@ local function drawNow()
 			p.claimAll.Size = UDim2.fromOffset(s.claimW - cut, footH)
 			taken -= cut
 		end
+	end
+	if banner and short then
+		showBanner(p.buy.Size.X.Offset) -- (passBanner) the head row's cut gave the button its width
 	end
 	-- (issue 2838) on a short screen's outfits page an empty room holds the head row's two hidden buttons' place, so
 	-- the page button stays at the row's end
