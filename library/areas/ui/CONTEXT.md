@@ -50,4 +50,5 @@ Do NOT load: server services beyond the controller the screen reads, other areas
 - **Cast `FindFirstChildOfClass` results** (`:: UIGradient?`) before setting properties.
 - **StyLua only on your own files** (run as `CLAUDE.md` says); on all of `tools/cloudcheck` it rewrites shims.
 - **The 200 local limit** hits the biggest UI file first.
+- **The gate's phone is 844 px wide; Studio's iPhone 14 game view is 749 x 388 and a Galaxy A06's 705 x 338.** A piece placed beside a card can fit at 844 and have no room on the device (issue 3212: the recap's waiting cat faces beside the wide card). Run such a scene at `a06dev` and `smallphonedev` too, and make it fail when the piece is missing, not only when it overlaps.
 - **An arrow whose target moved** points at nothing; a UI change near the start re-runs the tutorial on a phone.
