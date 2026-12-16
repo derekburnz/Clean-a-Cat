@@ -79,6 +79,20 @@ need_python() {
 	fi
 }
 
+# Routing checks (issue 3266): a skill or tool no guide names is never used. Every skill folder needs a row in
+# library/_shared/skills.md, and every tool script and workflow a row in library/_shared/tools.md. Both run in well
+# under a second and read only file names and those two pages.
+for lookup in skills tools; do
+	if [ -f "$ROOT/library/_tools/$lookup.py" ]; then
+		need_python "The $lookup routing check"
+		# shellcheck disable=SC2086
+		if ! $PY -I "$ROOT/library/_tools/$lookup.py"; then
+			echo "Pre-push check failed: fix the lines above in library/_shared/$lookup.md (a new skill, script or workflow needs its row there in the same pull request)." >&2
+			exit 1
+		fi
+	fi
+done
+
 # Documents only (issue 2084, 2026-12-08): when every file that differs from main is a document (docs/, library/,
 # .claude/, root *.md; the list is .github/scripts/docs-paths.sh), no check reads the change, and CI skips its game
 # checks the same way (check-inputs.sh). Only the library link check runs, as a warning.

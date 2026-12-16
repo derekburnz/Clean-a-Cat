@@ -3,7 +3,7 @@
 One job: turn Derek's asks into small issues, start one fresh task thread per issue, keep the two lasting threads fresh, and tell Derek only what he must see or decide. The coordinator builds nothing.
 
 ## Inputs
-- Reference: the project instructions and project memory (its index, where `derek-calls` and `how-we-work` are pointer pages to the topic files), `AGENTS.md`, `library/_shared/rules.md`, `library/_shared/owner.md`, `library/_shared/skills.md` (which skills each kind of work reads, for the issue's Read first). A devlog entry when Derek asks: skill `devlog`.
+- Reference: the project instructions and project memory (its index, where `derek-calls` and `how-we-work` are pointer pages to the topic files), `AGENTS.md`, `library/_shared/rules.md`, `library/_shared/owner.md`, `library/_shared/skills.md` (which skills each kind of work reads, for the issue's Read first), `library/_shared/tools.md` (which tool, workflow or method each kind of work uses, for the issue's Steps). A devlog entry when Derek asks: skill `devlog`.
 - Working: the game repo's open issues and PRs, and `list_threads`.
 
 Do NOT load: area folders (threads read their own), old studio reports, memory history.
@@ -58,7 +58,8 @@ Derek's rule (2026-12-08): every 3 days file one `tools` Task issue "Tidy pass <
 - [ ] `python3 -I library/_tools/links.py . --skip docs games assets`: 0 broken.
 - [ ] Run `/doctor` in a session and read its context section: skill descriptions and memory files that cost the most. Shorten or set a rarely used skill to `name-only` in `.claude/settings.json`. A cloud thread has no `/doctor`: compare the listed skills' `description` lengths and check `skillOverrides` matches `library/_shared/skills.md`.
 - [ ] One test prompt per first-party skill (a line a thread might write, for example "fix the bath button on small phones" for `ui-review`): check the right skill's description matches it and no other one does. Sharpen the descriptions that miss.
-- [ ] Project memory: only Derek's decisions and ids; move anything else into the repo.
+- [ ] Project memory: only Derek's decisions and ids; move anything else into the repo. A method or tool that lives only in a memory file or the shared folder (a way to read a blocked site, a QA helper script) gets a row in `library/_shared/tools.md` and its file under `library/`.
+- [ ] `python3 -I library/_tools/skills.py` and `python3 -I library/_tools/tools.py` pass. Compare the plugin skills this session lists (`plugin:skill` names) with the Account plugins table in `skills.md`; add a use or skip line for any new one. Read `tools.md` once for rows nobody has used since the last pass (search issues and PRs for the name): fix the route or drop the tool.
 - [ ] Outside skills: any upstream change since the commit in `.claude/skills/THIRD_PARTY.md` read in full before re-copying. A cloud thread's `gh api` cannot read outside repos; `git ls-remote https://github.com/<owner>/<repo> HEAD` gives the newest commit. A moved upstream becomes its own `tools` issue, not part of the tidy PR.
 
 ## 7. Check
@@ -72,6 +73,7 @@ Before posting to Derek: answer first, very short bullets, simple words, no emoj
 - **A Studio job sent anywhere but Sync-Agent** collides with its Remote Control session.
 - **Mass-cancelling CI runs** cancels runs other threads need. Never.
 - **Thread ids die with a project.** Never store them.
+- **A thread reports a new skill, plugin or tool in its end report** (something Derek installed, a script it wrote, a method that got round a block): file one small `tools` issue to route it (`skills.md` or `tools.md`, plus the area guide), the same day. An unrouted one is forgotten by the next thread (issue 3266).
 
 ## Other files here
 - `new-project.md`: rebuild the whole project from these repos.
