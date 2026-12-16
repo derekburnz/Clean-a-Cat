@@ -27,7 +27,7 @@ return function()
 			expect(SaleRules.REGULAR_PRODUCTS.RoyalPack).to.equal(199)
 			for _, key in LooksPackRules.KEYS do
 				local regular = SaleRules.REGULAR_PRODUCTS[key]
-				expect(regular >= 399 and regular <= 799).to.equal(true)
+				expect(regular >= 199 and regular <= 799).to.equal(true)
 				expect(SaleRules.salePriceOf(key, regular)).to.equal(regular)
 			end
 		end)
@@ -162,7 +162,7 @@ return function()
 				expect(#entries).to.equal(2)
 				expect(entries[1].key).to.equal("RoyalPack")
 				expect(entries[1].kind).to.equal("pack")
-				expect(entries[1].price).to.equal(599)
+				expect(entries[1].price).to.equal(199)
 				expect(entries[2].owned).to.equal(true)
 				expect(entries[2].price).to.equal(nil)
 				input.packs = { { key = "RoyalPack", price = nil, owned = false } }
