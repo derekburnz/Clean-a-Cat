@@ -10,7 +10,7 @@ local Passes = require(Shared:WaitForChild("Passes"))
 local ShopViewRules = require(Shared:WaitForChild("ShopViewRules"))
 
 local function need(key: string): PassInfoRules.Info
-	local info = need(key)
+	local info = PassInfoRules.infoOf(key)
 	assert(info ~= nil, key)
 	return info
 end
