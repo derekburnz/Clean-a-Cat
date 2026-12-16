@@ -1,0 +1,249 @@
+--!strict
+-- LeaveSellRules: what the big leave screen shows and where (issue 3299, switch leaveSell, off by default; needs
+-- pauseSummary and takes the place of its two cards, pill and chips while on). Derek, 2026-12-16: "the leaving menu
+-- that pops up doesn't really sell the coming back or what your missing out on make it much bigger most of the
+-- screen work across devices and have most important things like OP reward day 2 in big flashy text showing next
+-- reward and on other side EARNS OFFLINE ####$ an hour".
+--
+-- Two hooks, each true for this player right now or left out: never a guess, a timer, guilt or a hurry (a young
+-- audience). The reward hook reads the day and the gift from CheckinRules.rewards, the list the Daily card draws and
+-- the server pays. The earn hook is the rate the server pays for time away: the hired helpers'
+-- HelperAwayRules.perHour summed (paid for up to HelperAwayRules.CAP_SECONDS), or with no helper the window cats' tips
+-- for the one hour their jar holds (WindowRules).
+--
+-- Where: Roblox draws its own menu over everything of ours. On a phone that menu fills the screen under the top bar
+-- (Derek's phone picture, 2026-12-16: it starts about 61 px down and stops 18 px short of each safe edge, and the
+-- screen behind it is dimmed by about half), so the only clear place is the top bar strip right of Roblox's own
+-- buttons: the hooks go there as a banner. On a computer the menu is about MENU_PX wide in the middle, so the hooks
+-- are big cards in the strips beside it. Pure, so tests/specs/LeaveSellRules.spec.luau covers it; UI/LeaveSell draws
+-- it and LeaveLinesController feeds it.
+local CheckinRules = require(script.Parent:WaitForChild("CheckinRules"))
+local CheckinViewRules = require(script.Parent:WaitForChild("CheckinViewRules"))
+local HelperAwayRules = require(script.Parent:WaitForChild("HelperAwayRules"))
+local Wallet = require(script.Parent:WaitForChild("Wallet"))
+local WindowRules = require(script.Parent:WaitForChild("WindowRules"))
+
+local LeaveSellRules = {}
+
+LeaveSellRules.FLAG = "leaveSell"
+
+LeaveSellRules.MENU_PX = 860 -- Roblox's menu on a computer (PauseSummaryRules.MENU_PX)
+LeaveSellRules.GAP_PX = 16 -- between a card and the screen's edge, and between a card and the menu
+LeaveSellRules.MIN_SIDE_PX = 110 -- a strip narrower than this holds no card
+LeaveSellRules.BIG_SIDE_PX = 170 -- cards this wide say it all: no banner over them
+LeaveSellRules.MAX_SIDE_PX = 480
+LeaveSellRules.CARD_TOP = 0.1 -- of the screen's height
+LeaveSellRules.CARD_BOTTOM = 0.96
+LeaveSellRules.POSTER_SHARE = 0.3 -- a phone's cards behind the menu: this share of the screen's width each
+-- The banner in the top bar strip
+LeaveSellRules.EDGE_PX = 48 -- kept clear at each side: a notch phone held sideways keeps 47 px out of the safe area
+LeaveSellRules.BUTTONS_PX = 184 -- Roblox's own menu and chat buttons, from the safe left edge
+LeaveSellRules.BANNER_MAX_PX = 760
+LeaveSellRules.BANNER_PAD_PX = 4 -- above and below the banner inside the top bar
+LeaveSellRules.BANNER_MIN_H_PX = 40
+LeaveSellRules.BANNER_GAP_PX = 8 -- between its two halves
+
+export type Input = {
+	checkin: boolean, -- the check in card is on (switch checkinCard)
+	ready: number?, -- the check in day waiting now (CheckinReady)
+	days: number, -- check in days taken on this card (CheckinDays)
+	plus: boolean?,
+	best: boolean?,
+	week: number?,
+	windowCats: number, -- cats in the display window, 0 when none or unknown
+	helperLevels: { number }?, -- the hired helpers' levels, nil or empty for none
+}
+
+export type Hook = {
+	key: string, -- "reward" or "earn"
+	icon: string, -- an Icons name
+	heading: string, -- the flashy words: "DAY 2 REWARD", "EARNS OFFLINE"
+	big: string, -- the gift's name or the coins: "2 crates", "+61"
+	small: string, -- "Tomorrow", "Ready now!", "an hour"
+	note: string?, -- one more true line for a big card: "up to 1,472 a day"
+	line: string, -- the banner's second line: `big` and `small` in a few words
+}
+
+local function whole(n: unknown): number
+	return if type(n) == "number" and n == n and n > 0 and n ~= math.huge then math.floor(n) else 0
+end
+
+-- The gift's words, short enough for a card: a coin day says "150 coins", any other its own short words.
+local function giftWords(reward: CheckinRules.Reward, plus: boolean, week: number): string
+	local what = CheckinViewRules.what(reward, if plus then week else 1)
+	return if string.match(what, "^%d+$") then `{Wallet.format(tonumber(what))} coins` else what
+end
+
+-- The next daily reward: the one waiting now, or tomorrow's once a day has been taken. Nil with the card off, and
+-- for a save that has taken none yet (its first gift comes after a few minutes of play, not tomorrow).
+function LeaveSellRules.reward(input: Input): Hook?
+	if not input.checkin then
+		return nil
+	end
+	local ready = whole(input.ready)
+	local days = whole(input.days)
+	local day: number
+	if ready >= 1 and ready <= CheckinRules.DAYS then
+		day = ready
+	elseif days >= 1 then
+		day = CheckinRules.nextDay({ days = days, lastDay = 0 })
+	else
+		return nil
+	end
+	local plus = input.plus == true or input.best == true
+	local reward = CheckinRules.rewards(input.plus == true, input.best)[day]
+	if reward == nil then
+		return nil
+	end
+	local week = if type(input.week) == "number"
+			and input.week == input.week
+			and input.week >= 1
+		then input.week
+		else 1
+	local what = giftWords(reward, plus, week)
+	local now = ready >= 1 and ready <= CheckinRules.DAYS
+	local small = if now then "Ready now!" else "Tomorrow"
+	return {
+		key = "reward",
+		icon = CheckinViewRules.icon(reward),
+		heading = `DAY {day} REWARD`,
+		big = what,
+		small = small,
+		note = nil,
+		line = `{small}: {what}`,
+	}
+end
+
+-- Coins an hour the hired helpers earn while away, as the server pays them (HelperAwayService), or 0.
+function LeaveSellRules.helperRate(input: Input, isOn: ((flag: string) -> boolean)?): number
+	if isOn == nil or not isOn(HelperAwayRules.FLAG) or not isOn("workers") then
+		return 0
+	end
+	local rate = 0
+	local levels: { number } = input.helperLevels or {}
+	for _, level in levels do
+		rate += HelperAwayRules.perHour(level)
+	end
+	return whole(rate)
+end
+
+-- What this player earns while away. With a helper hired: the helpers' coins an hour and the most a full day pays.
+-- With none: the window cats' tips for the one hour their jar holds. Nil when nothing earns.
+function LeaveSellRules.earn(input: Input, isOn: ((flag: string) -> boolean)?): Hook?
+	local rate = LeaveSellRules.helperRate(input, isOn)
+	if rate > 0 then
+		local most = HelperAwayRules.most(input.helperLevels or {})
+		local hours = math.floor(HelperAwayRules.CAP_SECONDS / 3600)
+		return {
+			key = "earn",
+			icon = "Coins",
+			heading = "EARNS OFFLINE",
+			big = `+{Wallet.format(rate)}`,
+			small = "an hour",
+			note = if most > rate
+				then `up to {Wallet.format(most)} a day`
+				else `for up to {hours} hours`,
+			line = `+{Wallet.format(rate)} an hour`,
+		}
+	end
+	local jar = WindowRules.tips(whole(input.windowCats), WindowRules.JAR_SECONDS, true)
+	if jar > 0 then
+		local hours = math.floor(WindowRules.JAR_SECONDS / 3600)
+		return {
+			key = "earn",
+			icon = "Coins",
+			heading = "EARNS OFFLINE",
+			big = `+{Wallet.format(jar)}`,
+			small = "an hour",
+			note = if hours == 1 then "for 1 hour away" else `for up to {hours} hours`,
+			line = `+{Wallet.format(jar)} an hour`,
+		}
+	end
+	return nil
+end
+
+-- The hooks to draw, the reward first (the left side), then what is earned away (the right side).
+function LeaveSellRules.hooks(input: Input, isOn: ((flag: string) -> boolean)?): { Hook }
+	local out: { Hook } = {}
+	local reward = LeaveSellRules.reward(input)
+	if reward then
+		table.insert(out, reward)
+	end
+	local earn = LeaveSellRules.earn(input, isOn)
+	if earn then
+		table.insert(out, earn)
+	end
+	return out
+end
+
+export type Rect = { x: number, y: number, w: number, h: number }
+export type Layout = {
+	cards: { left: Rect, right: Rect }?, -- the two big cards, nil when there is no good place for them
+	banner: Rect?, -- the strip in the top bar, nil when the cards say it all
+}
+
+-- Where things go on a screen `width` by `height` px whose top bar is `top` px tall.
+function LeaveSellRules.layout(width: number, height: number, top: number): Layout
+	if width ~= width or height ~= height or width <= 0 or height <= 0 then
+		return { cards = nil, banner = nil }
+	end
+	local gap = LeaveSellRules.GAP_PX
+	local free = math.floor((width - LeaveSellRules.MENU_PX) / 2 - 2 * gap)
+	local y = math.floor(math.max(height * LeaveSellRules.CARD_TOP, top + gap))
+	local h = math.floor(height * LeaveSellRules.CARD_BOTTOM) - y
+	local cards: { left: Rect, right: Rect }? = nil
+	if free >= LeaveSellRules.MIN_SIDE_PX then
+		local side = math.min(free, LeaveSellRules.MAX_SIDE_PX)
+		cards = {
+			left = { x = gap, y = y, w = side, h = h },
+			right = { x = width - gap - side, y = y, w = side, h = h },
+		}
+	elseif width < LeaveSellRules.MENU_PX then
+		-- a phone: the menu fills the screen, so the cards wait behind it for when it is not full size
+		local edge = LeaveSellRules.EDGE_PX
+		local side = math.floor(width * LeaveSellRules.POSTER_SHARE)
+		cards = {
+			left = { x = edge, y = y, w = side, h = h },
+			right = { x = width - edge - side, y = y, w = side, h = h },
+		}
+	end
+	local banner: Rect? = nil
+	if free < LeaveSellRules.BIG_SIDE_PX then
+		local left = LeaveSellRules.EDGE_PX + LeaveSellRules.BUTTONS_PX
+		local span = width - left - LeaveSellRules.EDGE_PX
+		local w = math.floor(math.min(span, LeaveSellRules.BANNER_MAX_PX))
+		local bh = math.max(
+			math.floor(top - 2 * LeaveSellRules.BANNER_PAD_PX),
+			LeaveSellRules.BANNER_MIN_H_PX
+		)
+		if w > 0 then
+			banner = {
+				x = left + math.floor((span - w) / 2),
+				y = LeaveSellRules.BANNER_PAD_PX,
+				w = w,
+				h = bh,
+			}
+		end
+	end
+	return { cards = cards, banner = banner }
+end
+
+-- The largest text size from `most` down to `least` at which words measuring `wide` px across at size `at` fit a box
+-- `boxW` px wide on one line, with `slack` on top of the measure (a real phone draws words a little wider than the
+-- cloud gate); `least` when even that does not fit.
+function LeaveSellRules.fitSize(
+	wide: number,
+	at: number,
+	boxW: number,
+	most: number,
+	least: number,
+	slack: number?
+): number
+	if not (wide > 0) or not (at > 0) or not (boxW > 0) then
+		return math.floor(math.max(least, 1))
+	end
+	local size = math.floor(boxW * at / (wide * (slack or 1.15)))
+	return math.clamp(size, math.floor(least), math.max(math.floor(most), math.floor(least)))
+end
+
+return table.freeze(LeaveSellRules)

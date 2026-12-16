@@ -1,0 +1,1 @@
+- `inkCover` (issue 3297): outlined words get one more hidden copy so no second set of letters shows above or under them on a phone (the doubled "Scrub!", the i with two dots). Needs `inkPlugs`. May go live once Derek has seen clean words on dev on his phone (step words, reward words, signs); client only, no remote or save.

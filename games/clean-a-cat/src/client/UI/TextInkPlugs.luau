@@ -48,6 +48,16 @@ local MIRROR = {
 -- two nudges, one each way across: measured to fill every hole as three, four or eight do, with the fewest labels
 -- (issue 2715: four per word made the small phone UI gate run past its time)
 local SIDES = { Vector2.new(1, 0), Vector2.new(-1, 0) }
+-- (inkCover, issue 3297) one more plug, not nudged, with a thick outline of its own: it hides the words' own letters
+-- where a device draws them a few px off the copies (TextInkViewRules, "inkCover"). Drawn after the side plugs and
+-- under the face. It carries the plugs' name, so everything that finds a plug finds it; its Side is 3.
+TextInkPlugs.COVER_FLAG = TextInkViewRules.COVER_FLAG
+local COVER = Vector2.new(0, 0)
+
+-- How many plugs a word carries now.
+local function count(): number
+	return #SIDES + (if LiveFlags.isOn(TextInkPlugs.COVER_FLAG) then 1 else 0)
+end
 
 -- Nothing about a word is kept in a table that holds it: its plugs and face are its own children, found by name, and
 -- this module listens to nothing of its own but a moving gradient: TextInk, which already follows every outlined word,
@@ -190,14 +200,19 @@ local function draw(
 		put(plug, "TextColor3", ink)
 		-- a window fading every TextLabel under it (RewardPop, CounterCard) reaches the plugs too: shown, they are solid
 		put(plug, "TextTransparency", 0)
+		local side = SIDES[index] or COVER
 		local line = plug:FindFirstChildOfClass("UIStroke") :: UIStroke?
 		if line then
 			put(line, "Color", ink)
-			put(line, "Thickness", edge)
+			put(
+				line,
+				"Thickness",
+				if side == COVER then TextInkViewRules.cover(stroke.Thickness) else edge
+			)
 		end
 		local pad = plug:FindFirstChildOfClass("UIPadding") :: UIPadding?
 		if pad then
-			local x = SIDES[index].X * reach
+			local x = side.X * reach
 			put(pad, "PaddingLeft", UDim.new(0, x))
 			put(pad, "PaddingRight", UDim.new(0, -x))
 		end
@@ -214,7 +229,7 @@ end
 
 local function build(words: Words): ({ TextLabel }, TextLabel)
 	local plugs: { TextLabel } = {}
-	for side = 1, #SIDES do
+	for side = 1, count() do
 		local plug = newLabel(TextInkPlugs.PLUG, words)
 		plug:SetAttribute("Side", side)
 		local line = Instance.new("UIStroke")
@@ -270,7 +285,7 @@ function TextInkPlugs.update(stroke: UIStroke, words: Instance, size: number, of
 		return
 	end
 	local label = (words :: any) :: Words
-	if face == nil or #plugs ~= #SIDES then
+	if face == nil or #plugs ~= count() then
 		remove(words)
 		plugs, face = build(label)
 	end
