@@ -780,7 +780,7 @@ local function drawInfo(p: Parts, s: Sizes, width: number)
 			cell.ZIndex = 22
 			local box = frame("Box", cell)
 			box.AnchorPoint = Vector2.new(0.5, 0)
-			box.Position = UDim2.new(0.5, 0, 0, 0)
+			box.Position = UDim2.fromScale(0.5, 0)
 			box.Size = UDim2.fromOffset(tile, tile)
 			box.BackgroundTransparency = 0
 			box.BackgroundColor3 = Kit.WHITE
