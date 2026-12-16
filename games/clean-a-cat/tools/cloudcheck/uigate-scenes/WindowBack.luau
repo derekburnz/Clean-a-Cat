@@ -9,12 +9,7 @@ local h = ...
 local function xClose(name: string)
 	local gui = game:GetService("Players").LocalPlayer:FindFirstChildOfClass("PlayerGui")
 	for _, layer in gui:GetDescendants() do
-		if
-			layer.Name == name
-			and layer:IsA("GuiObject")
-			and layer.Visible
-			and layer:FindFirstChild("Close", true)
-		then
+		if layer.Name == name and layer:IsA("GuiObject") and layer.Visible and layer:FindFirstChild("Close", true) then
 			layer:SetAttribute("ClosedByX", os.clock())
 		end
 	end
@@ -78,9 +73,7 @@ return {
 				h.UI.showCrate("normal", 0, CrateViewRules.rows("normal", { Clover = true }))
 				xClose("Crate")
 				if not h.UI.isOpen("Shop") then
-					error(
-						"WindowBack: the Shop did not come back after a crate's odds closed by its X"
-					)
+					error("WindowBack: the Shop did not come back after a crate's odds closed by its X")
 				end
 			end,
 		},

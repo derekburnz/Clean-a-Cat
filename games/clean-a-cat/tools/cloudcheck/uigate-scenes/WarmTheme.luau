@@ -22,11 +22,7 @@ return {
 			"WarmBuild",
 			function()
 				on()
-				h.UI.setBuildTrack(
-					{ room = { item = "VipRoom", endsAt = os.time() + 5400 } },
-					0,
-					{ "ThirdTub" }
-				)
+				h.UI.setBuildTrack({ room = { item = "VipRoom", endsAt = os.time() + 5400 } }, 0, { "ThirdTub" })
 				h.UI.open("Build")
 			end,
 		},
@@ -50,8 +46,7 @@ return {
 			function()
 				on()
 				h.allButtons(true)
-				local ladder =
-					h.UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.PlayGiftLadder")
+				local ladder = h.UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.PlayGiftLadder")
 				ladder.setShown(true)
 				ladder.set(400, 0)
 				h.UI.open("PlayGifts")

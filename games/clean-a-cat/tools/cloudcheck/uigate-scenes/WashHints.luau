@@ -377,8 +377,7 @@ return {
 					-- camera" hint (issue 3150). Dev's switch state pins washNoWait on, so there only the camera's
 					-- tap box is checked; the hint is checked at the default switches.
 					if
-						not game:GetService("ReplicatedStorage")
-							:GetAttribute("UIGatePin_washNoWait")
+						not game:GetService("ReplicatedStorage"):GetAttribute("UIGatePin_washNoWait")
 					then
 						sample(label, nil, misses, photo)
 					end

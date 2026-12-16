@@ -95,11 +95,7 @@ return {
 				local side = picture.AbsoluteSize.Y
 				if side < 56 or side < view.Y * 0.15 then
 					error(
-						string.format(
-							"bigPrint: the picture is %.0f px on a %.0f px high screen",
-							side,
-							view.Y
-						)
+						string.format("bigPrint: the picture is %.0f px on a %.0f px high screen", side, view.Y)
 					)
 				end
 				local x1, y1, x2, y2 = box(photo, root)

@@ -30,10 +30,7 @@ local function gains(goal: boolean)
 	local BellViewRules = h.UIShim.require("ReplicatedStorage.Shared.BellViewRules")
 	local function bells(n: number)
 		local pill = BellViewRules.pill(true, true, n, 350, true, false)
-		h.UI.setBells(
-			pill,
-			{ bells = pill.text, gift = true, rows = BellViewRules.rows({}, n), presents = {} }
-		)
+		h.UI.setBells(pill, { bells = pill.text, gift = true, rows = BellViewRules.rows({}, n), presents = {} })
 	end
 	bells(20000)
 	task.delay(1.4, function()
