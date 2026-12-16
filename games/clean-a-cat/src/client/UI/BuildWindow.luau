@@ -222,6 +222,13 @@ local function screenSize(scale: number): Vector2
 	return size / scale
 end
 
+-- (shortRed, issue 3372) The face of a Buy the player cannot afford yet: the grey of #825, or the clear red. The
+-- module is required here, not at the top, where this file is near Luau's 200 locals.
+local function shortFace(): (Color3, Color3)
+	local ShortLook = require(script.Parent:WaitForChild("ShortLook")) :: any
+	return ShortLook.face(GREY_TOP, GREY_BOTTOM)
+end
+
 local function measure(text: string, size: number): number
 	local drawn = math.max(size, TEXT_FLOOR)
 	return TextService:GetTextSize(text, drawn, Kit.FONT, Vector2.new(2000, 200)).X * MEASURE_SLACK
@@ -447,7 +454,7 @@ local function drawRow(
 		local width = math.ceil(measure(action, s.buttonText)) + BUTTON_PAD
 		width = math.max(width, buttonH + 24)
 		local button = if row.short
-			then Window.button("Action", action, card, GREY_TOP, GREY_BOTTOM)
+			then Window.button("Action", action, card, shortFace())
 			else Window.button("Action", action, card, GREEN_TOP, GREEN_BOTTOM)
 		button.AnchorPoint = Vector2.new(1, 0.5)
 		button.Position = UDim2.fromScale(1, 0.5)
@@ -724,7 +731,7 @@ local function drawTierBar(row: BuildViewRules.Row, s: Sizes, holder: Frame, wid
 	if row.state == "buy" and action then
 		local wide = math.max(math.ceil(measure(action, s.buttonText)) + BUTTON_PAD, buttonH + 24)
 		local button = if row.short
-			then Window.button("Action", action, card, GREY_TOP, GREY_BOTTOM)
+			then Window.button("Action", action, card, shortFace())
 			else Window.button("Action", action, card, GREEN_TOP, GREEN_BOTTOM)
 		button.AnchorPoint = Vector2.new(1, 0.5)
 		button.Position = UDim2.fromScale(1, 0.5)
