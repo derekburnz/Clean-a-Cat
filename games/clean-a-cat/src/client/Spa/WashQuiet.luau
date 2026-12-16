@@ -82,14 +82,13 @@ local function quietOne(item: Instance)
 		-- its owner turns on while the screen is up (a bubble that appears mid wash) is looked at again then.
 		if LiveFlags.isOn("washLabelsLate") and not late[item] then
 			late[item] = true
-			table.insert(
-				watch,
-				it:GetPropertyChangedSignal("Enabled"):Connect(function()
+			local lateConnection: RBXScriptConnection = it:GetPropertyChangedSignal("Enabled")
+				:Connect(function()
 					if active and it.Enabled == true and wanted[item] == nil then
 						lookFn(item)
 					end
 				end)
-			)
+			table.insert(watch, lateConnection)
 		end
 		return
 	end
