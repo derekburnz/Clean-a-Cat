@@ -46,6 +46,20 @@ CatPassRules.POINTS = table.freeze({
 	achieve = table.freeze({ points = 20, limit = 1, weekly = false }),
 }) :: { [string]: Source }
 
+-- (switch catPassFast, issue 3421; Derek, 2026-12-16: an hour of play barely missed level 2, he wants 3 to 5 levels
+-- an hour) a cat washed by hand gives 6 paws (was 2) and 60 a day count (was 20): about 60 washes an hour fill 3 to
+-- 4 levels, and quests and goals add one more. A full day is 480 paws, so the 30 levels take about 7 days of play of
+-- the season's 31. Quests, goals and achievements keep their numbers.
+CatPassRules.FAST_FLAG = "catPassFast"
+CatPassRules.FAST_WASH = table.freeze({ points = 6, limit = 60, weekly = false }) :: Source
+
+function CatPassRules.source(key: string, fast: boolean?): Source?
+	if fast and key == "wash" then
+		return CatPassRules.FAST_WASH
+	end
+	return CatPassRules.POINTS[key]
+end
+
 export type Season = {
 	number: number,
 	startsAt: number, -- os.time(), UTC
@@ -518,7 +532,8 @@ function CatPassRules.clean(raw: unknown): Pass
 	if type(data.today) == "table" then
 		for key, source in CatPassRules.POINTS do
 			if not source.weekly then
-				local count = whole(data.today[key], 0, source.limit)
+				-- (catPassFast) the load clamp allows the raised limit, or a fresh server cuts a player back
+				local count = whole(data.today[key], 0, math.max(source.limit, if key == "wash" then CatPassRules.FAST_WASH.limit else 0))
 				if count > 0 then
 					today[key] = count
 				end
@@ -561,9 +576,10 @@ function CatPassRules.add(
 	source: string,
 	count: number,
 	day: number,
-	week: number
+	week: number,
+	fast: boolean?
 ): number
-	local info = CatPassRules.POINTS[source]
+	local info = CatPassRules.source(source, fast)
 	if info == nil or count <= 0 or count ~= count then
 		return 0
 	end

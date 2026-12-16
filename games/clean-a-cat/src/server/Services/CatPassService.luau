@@ -252,7 +252,14 @@ local function add(player: Player, source: string, count: number)
 	local before = CatPassRules.level(pass.points)
 	local now = os.time()
 	local added =
-		CatPassRules.add(pass, source, count, SaveSchema.day(save, now), QuestRules.week(now))
+		CatPassRules.add(
+			pass,
+			source,
+			count,
+			SaveSchema.day(save, now),
+			QuestRules.week(now),
+			LiveFlags.isOn(CatPassRules.FAST_FLAG)
+		)
 	if added <= 0 then
 		return
 	end
