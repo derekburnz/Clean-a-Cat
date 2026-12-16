@@ -120,6 +120,9 @@ export type Save = {
 	-- (switch townGifts, issue 2560; TownGiftRules) town gifts picked up today: { day (UTC day), count }. Nil in a save
 	-- that never picked one up; an old server keeps it untouched.
 	townGifts: { [string]: any }?,
+	-- (switch goalVariety, issue 3365; GoalVarietyRules) what the variety goals saw: { gift = true, stands = { Stall =
+	-- true } }. Nil in a save that did none; an old server keeps it untouched.
+	goalMore: { [string]: any }?,
 	readyBuilds: { [string]: number }?, -- builds whose time is up and that wait for the player's tap, item id = the
 	-- os.time() they were ready (BuildReadyRules, switch buildTrack, issue 1511). Not in a new save; nil when none wait.
 	oldRefunds: { [string]: boolean }, -- builds whose coins were paid back once a switch took them out (BuildRules.oldRefund)

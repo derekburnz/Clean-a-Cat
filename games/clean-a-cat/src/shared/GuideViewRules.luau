@@ -9,6 +9,7 @@
 --
 -- One step at a time with its picture, so a child who cannot read sees what to do next; the coins it pays show beside
 -- it with the coin picture.
+local GoalVarietyRules = require(script.Parent:WaitForChild("GoalVarietyRules"))
 local GuideRules = require(script.Parent:WaitForChild("GuideRules"))
 local LiveFlags = require(script.Parent:WaitForChild("LiveFlags"))
 
@@ -65,7 +66,12 @@ local GO: { [string]: Go } = {
 	-- (issue 2305) the pieces Spa Tier 3 needs
 	counter2 = { window = "Build", spot = "builder" },
 	seats2 = { window = "Build", spot = "builder" },
+	-- (goalVariety, issue 3365) the personal gift, and the open crates goal (the crate window or the held crate's spot)
+	findGift = { spot = "gift" },
+	crates3 = { window = "Crate", spot = "crate" },
 }
+-- (goalVariety) a stand visit points at the stand itself: spot "stand:<station>"
+GuideViewRules.STAND_SPOT = "stand:"
 local LINE: Go = { spot = "line" } -- every wash, bow and visitor step: the next cat in line
 -- (switch goPlayGift, issue 2960) "Open a play gift" opens the play gifts card (PlayGiftLadder.WINDOW) instead of
 -- leading to the line, so Go and the stuck pointer show the gift
@@ -103,7 +109,7 @@ function GuideViewRules.target(id: string?): Target?
 	if own then
 		return own
 	end
-	for _, list in { GuideRules.STEPS, GuideRules.PATH } do
+	for _, list in { GuideRules.STEPS, GuideRules.PATH, GuideRules.VARIETY } do
 		for _, which in list do
 			if which.id == id and which.build ~= nil then
 				return { kind = "build", row = which.build }
@@ -117,6 +123,10 @@ end
 function GuideViewRules.go(id: string?, isOn: ((string) -> boolean)?): Go
 	if id == "playGift" and (isOn or LiveFlags.isOn)("goPlayGift") then
 		return PLAY_GIFT
+	end
+	local stand = GoalVarietyRules.standOf(id)
+	if stand then
+		return { spot = GuideViewRules.STAND_SPOT .. stand.station }
 	end
 	return (if id then GO[id] else nil) or LINE
 end
@@ -167,12 +177,9 @@ function GuideViewRules.line(
 		return nil
 	end
 	-- (gettingStarted) where the step sits in its fixed list: PATH (goalPath) or STEPS; nil for a "Wash N cats" past it
-	local list: { GuideRules.Step } = GuideRules.STEPS
 	local spot = at :: number
-	if GuideRules.onPath(spot) then
-		list = GuideRules.PATH
-		spot -= GuideRules.PATH_BASE
-	end
+	local list, base = GuideRules.listAt(spot)
+	spot -= base
 	local place: number? = if list[spot] then spot else nil
 	local done = if type(count) == "number" and count == count
 		then math.max(0, math.floor(count))

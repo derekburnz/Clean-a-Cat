@@ -10,9 +10,11 @@
 
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CounterRules = require(Shared:WaitForChild("CounterRules"))
+local GoalVarietyRules = require(Shared:WaitForChild("GoalVarietyRules"))
 local FloorTrail = require(script.Parent.Parent:WaitForChild("Spa"):WaitForChild("FloorTrail"))
 local GuideRules = require(Shared:WaitForChild("GuideRules"))
 local GuideViewRules = require(Shared:WaitForChild("GuideViewRules"))
@@ -20,6 +22,7 @@ local JoinQuiet = require(Shared:WaitForChild("JoinQuiet"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
 local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
+local TownPropRules = require(Shared:WaitForChild("TownPropRules"))
 local UI = require(script.Parent.Parent:WaitForChild("UI"))
 local WorkerRules = require(Shared:WaitForChild("WorkerRules"))
 local Client = script.Parent.Parent
@@ -49,6 +52,18 @@ local trailToken = 0
 
 -- (guideGo) the world place a Go points at, or nil when the spa has no such place yet
 local function place(spot: string): Vector3?
+	-- (goalVariety, issue 3365) this player's own gift, or a town stand
+	if spot == "gift" then
+		local at = player:GetAttribute(GoalVarietyRules.GIFT_ATTRIBUTE)
+		return if typeof(at) == "Vector3" then at :: Vector3 else nil
+	elseif string.sub(spot, 1, #GuideViewRules.STAND_SPOT) == GuideViewRules.STAND_SPOT then
+		local station = string.sub(spot, #GuideViewRules.STAND_SPOT + 1)
+		local plots = Workspace:FindFirstChild(SpaLayout.PLOTS_FOLDER)
+		local town = if plots then plots:FindFirstChild(SpaLayout.RING_NAME) else nil
+		local stands = if town then town:FindFirstChild(TownPropRules.FOLDER) else nil
+		local stand = if stands then stands:FindFirstChild(TownPropRules.NAME_PREFIX .. station) else nil
+		return if stand and stand:IsA("Model") then (stand :: Model):GetPivot().Position else nil
+	end
 	-- (noOldCrateArrow, issue 2492) where the held crate is now; no arrow while it is in the Pets window
 	local crateAt = JoinQuiet.crateSpot(LiveFlags.isOn)
 	if spot == "crate" and crateAt == nil then

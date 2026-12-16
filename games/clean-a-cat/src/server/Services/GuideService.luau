@@ -17,6 +17,7 @@ local SaveSchema = require(Shared:WaitForChild("SaveSchema"))
 
 local DataService = require(script.Parent:WaitForChild("DataService"))
 local NetService = require(script.Parent:WaitForChild("NetService"))
+local PetService = require(script.Parent:WaitForChild("PetService"))
 local SpaService = require(script.Parent:WaitForChild("SpaService"))
 local Telemetry = require(script.Parent:WaitForChild("Telemetry"))
 local WalletService = require(script.Parent:WaitForChild("WalletService"))
@@ -80,7 +81,7 @@ local function update(player: Player, save: SaveSchema.Save, facts: GuideRules.F
 		return
 	end
 	local fresh = save.guide == nil
-	local path = GuideRules.pathOn(LiveFlags.isOn)
+	local path = GuideRules.baseFor(LiveFlags.isOn) -- (goalVariety) the list the switches say
 	local offered = offeredNow()
 	local guide = if fresh then GuideRules.new(path) else GuideRules.clean(save.guide)
 	-- (goalPath, issue 2182) the save moves to the list the switch says; its new step counts as just started
@@ -135,7 +136,7 @@ local function onClaim(player: Player, ...: unknown)
 		return
 	end
 	local guide = GuideRules.clean(save.guide)
-	if GuideRules.follow(guide, GuideRules.pathOn(LiveFlags.isOn)) then
+	if GuideRules.follow(guide, GuideRules.baseFor(LiveFlags.isOn)) then
 		save.guide = guide
 		update(player, save, nil) -- (goalPath) moved list just now: show the new step before anything is claimed
 		return
@@ -181,6 +182,13 @@ function GuideService.Start()
 			})
 		end
 	end)
+	-- (goalVariety, issue 3365) a crate opened counts for "Open 3 crates"
+	PetService.opened:Connect(function(player: Player)
+		local save = DataService.get(player)
+		if save then
+			update(player, save, { crate = 1 })
+		end
+	end)
 	WorkerService.washed:Connect(function(player: Player)
 		local save = DataService.get(player)
 		if save then
@@ -204,7 +212,7 @@ function GuideService.Start()
 			task.defer(updateAll)
 		end)
 	-- goalPath (issue 2182): saves move between the lists as the switch moves; spaTiers moves them too (issue 2305)
-	for _, flag in { GuideRules.PATH_FLAG, GuideRules.TIERS_FLAG } do
+	for _, flag in { GuideRules.PATH_FLAG, GuideRules.TIERS_FLAG, GuideRules.VARIETY_FLAG } do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
 			:Connect(function()
 				task.defer(updateAll)
