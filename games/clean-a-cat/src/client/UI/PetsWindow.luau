@@ -388,7 +388,7 @@ local function drawTile(
 	container: Instance,
 	cellW: number,
 	fewWords: boolean
-)
+): Frame
 	local tile = frame(`Pet{order}`, container)
 	tile.LayoutOrder = order
 	tile.BackgroundTransparency = 0
@@ -620,6 +620,7 @@ local function drawTile(
 		Kit.corner(zzz, UDim.new(0, 10))
 		Kit.stroke(zzz, 2).ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 	end
+	return tile
 end
 
 local function drawSlot(
@@ -1114,11 +1115,8 @@ function PetsWindow.redraw()
 				kept.tile.LayoutOrder = index
 				kept.tile.Name = `Pet{index}`
 			else
-				drawTile(group, index, s, p.scroll, cellW, fewWords)
-				local made = p.scroll:FindFirstChild(`Pet{index}`)
-				if made and made:IsA("Frame") then
-					tileCache[key] = { tile = made :: Frame, sig = sig }
-				end
+				local made = drawTile(group, index, s, p.scroll, cellW, fewWords)
+				tileCache[key] = { tile = made, sig = sig }
 			end
 			used[key] = true
 		end

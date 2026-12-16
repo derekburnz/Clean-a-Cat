@@ -99,6 +99,18 @@ return {
 						)
 					)
 				end
+				-- a new pet that sorts into the middle of the list leaves no tile twice
+				local more = pets(true)
+				table.insert(more, 12, { id = 31, kind = "Ooze", star = 3 })
+				h.UI.setPets(more, {}, false)
+				h.UIShim.advance(0.5)
+				local seen = {}
+				for _, tile in tiles() do
+					if seen[tile.LayoutOrder] then
+						error(string.format("petsQuick: two tiles at place %d after a new pet", tile.LayoutOrder))
+					end
+					seen[tile.LayoutOrder] = true
+				end
 			end,
 		},
 	},
