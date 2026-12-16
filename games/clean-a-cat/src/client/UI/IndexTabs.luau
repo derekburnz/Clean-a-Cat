@@ -26,6 +26,12 @@
 -- and the block in view wears the ink edge. A card tap opens a popout beside the window's card with what the panel
 -- said (the chance line always, found or not); its X, a tap on the dim around it or B on a gamepad closes the
 -- popout alone, and the Index stays open. The popout never opens by itself.
+--
+-- (indexQuick, issue 3284, Derek 2026-12-16: "a bit of lag when opening index") Opening drew the whole one list, over
+-- a hundred cards, up to three times in one frame (the open itself, then the stamps and the milestones the controller
+-- sends as the window shows). With that switch on: the stamps, pets, looks, milestones and the open ask for one draw
+-- at the end of the frame; a list whose cards have not changed since they were last drawn is kept as it is (a second
+-- open draws no card); and a fresh list draws its first block at once and one more block each frame after.
 local ContextActionService = game:GetService("ContextActionService")
 local GuiService = game:GetService("GuiService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -89,6 +95,7 @@ local POP_CLOSE = 48 -- design px: the popout's X, never under a 44 px tap
 local POP_DIM = Color3.fromRGB(36, 30, 34)
 local POP_RED_TOP, POP_RED_BOTTOM = Color3.fromHex("FF7062"), Color3.fromHex("E83A3A") -- Window's X
 local POP_BACK = "CleanACat_IndexPopBack"
+local QUICK_FLAG = "indexQuick"
 -- above GamepadNav's B (High + 10), so B closes the popout before the window
 local POP_BACK_PRIORITY = Enum.ContextActionPriority.High.Value + 20
 
@@ -193,6 +200,13 @@ local blockFirst: { [string]: string } = {}
 local blockKeys: { string } = {}
 local blocksNow: { IndexListRules.Block } = {}
 local viewKey = ""
+-- (indexQuick) one draw asked for this frame; what the cards in the list were drawn from; the blocks still to draw,
+-- one a frame; and a count that a newer draw raises, so an older one's waiting blocks are dropped
+local queued = false
+local builtSig = ""
+local pending: { () -> () } = {}
+local buildId = 0
+local textWide: { [string]: number } = {}
 local jumpKey: string? = nil
 local backBound = false
 local sizesNow: Sizes = SIZES.full
@@ -230,8 +244,16 @@ end
 -- that does, never under `floor`. The words then shrink with the window's own UIScale, which a TextScaled floor in
 -- screen px does not (issue 2663).
 local function fitSize(text: string, size: number, room: number, floor: number): number
-	local wide = game:GetService("TextService")
-		:GetTextSize(text, size, Kit.FONT, Vector2.new(10000, 1000)).X * 1.1
+	-- measured once per word and size: a list of a hundred captions asked the engine for each on every draw
+	local key = `{size}|{text}`
+	local known = textWide[key]
+	local wide = known
+		or game:GetService("TextService")
+				:GetTextSize(text, size, Kit.FONT, Vector2.new(10000, 1000)).X
+			* 1.1
+	if known == nil then
+		textWide[key] = wide
+	end
 	if wide <= room then
 		return size
 	end
@@ -270,6 +292,22 @@ local function legendOn(): boolean
 end
 
 local closePop: () -> ()
+
+-- (indexQuick) one draw at the end of the frame, however many of the Index's setters asked for it
+local function queueRedraw()
+	if not LiveFlags.isOn(QUICK_FLAG) then
+		redraw()
+		return
+	end
+	if queued then
+		return
+	end
+	queued = true
+	task.defer(function()
+		queued = false
+		redraw()
+	end)
+end
 
 local function edgeOf(rarity: string): Color3
 	return Kit.RARITY_RIM[rarity] or Kit.RARITY[rarity] or Kit.INK
@@ -1054,8 +1092,39 @@ pickInList = function(item: IndexTabRules.Item)
 	drawPanel(item, sizesNow)
 end
 
+-- (indexQuick) the blocks still waiting for their frame are drawn now (a jump to one of them, the gate)
+local function finishBuild()
+	local jobs = pending
+	pending = {}
+	for _, job in jobs do
+		job()
+	end
+end
+
+-- (indexQuick) what the one list's cards are drawn from: when it has not changed, the cards are kept
+local function listSig(blocks: { IndexListRules.Block }, short: boolean): string
+	local out = { tab, if short then "short" else "full" }
+	for _, block in blocks do
+		table.insert(
+			out,
+			`#{block.key}|{block.title}|{block.have}|{block.total}|{block.bands}|{block.event}`
+		)
+		for _, section in block.sections do
+			table.insert(out, `~{section.title}|{section.event}`)
+			for _, item in section.items do
+				table.insert(
+					out,
+					`{item.id}|{item.name}|{item.rarity}|{item.found}|{item.isNew}|{item.icon}`
+				)
+			end
+		end
+	end
+	return table.concat(out, "\n")
+end
+
 -- (indexOneList) the one list scrolled so the block `key`'s header is at its top, once the list is laid out.
 local function scrollToBlock(key: string)
+	finishBuild()
 	task.defer(function()
 		local p = parts
 		if p == nil then
@@ -1296,23 +1365,65 @@ redraw = function()
 	p.scroll.Size = UDim2.new(1, -sideW - GAP, 1, 0)
 	p.panelHolder.Size = UDim2.new(0, s.panel, 1, 0)
 	local keep = p.scroll.CanvasPosition
-	clear(p.scroll)
-	table.clear(cardEdges)
-	if listMode then
+	local quick = listMode and LiveFlags.isOn(QUICK_FLAG)
+	local sig = if quick then listSig(blocks, short) else ""
+	if quick and sig == builtSig and next(cardEdges) ~= nil then
+		-- (indexQuick) the same cards as last drawn: they stay, and only the outline of the picked one is set again
+		for id in cardEdges do
+			markCard(id, if legend then id == popped else id == picked)
+		end
+	elseif listMode then
+		buildId += 1
+		pending = {}
+		builtSig = sig
+		clear(p.scroll)
+		table.clear(cardEdges)
+		local scroll = p.scroll
 		local order = 0
-		for _, block in blocks do
-			order += 1
-			drawHeader(block, order, s, p.scroll)
-			for _, section in block.sections do
-				if block.bands then
-					order += 1
-					drawBand(section, order, s, p.scroll)
+		for index, block in blocks do
+			local first = order
+			order += 1 + #block.sections * 2
+			local function draw()
+				local at = first + 1
+				drawHeader(block, at, s, scroll)
+				for _, section in block.sections do
+					if block.bands then
+						at += 1
+						drawBand(section, at, s, scroll)
+					end
+					at += 1
+					drawGrid(section.items, section.event, at, s, scroll)
 				end
-				order += 1
-				drawGrid(section.items, section.event, order, s, p.scroll)
+			end
+			-- (indexQuick) a fresh list shows its first block now and the rest one a frame; a list drawn again in
+			-- place (a new stamp, a claim) is whole at once, so the player's place in it holds
+			if quick and where ~= scrolledTo and index > 1 then
+				table.insert(pending, draw)
+			else
+				draw()
 			end
 		end
+		if #pending > 0 then
+			local mine = buildId
+			task.spawn(function()
+				while buildId == mine and #pending > 0 do
+					task.wait()
+					if buildId ~= mine then
+						return
+					end
+					local job = table.remove(pending, 1)
+					if job then
+						job()
+					end
+				end
+			end)
+		end
 	else
+		buildId += 1
+		pending = {}
+		builtSig = ""
+		clear(p.scroll)
+		table.clear(cardEdges)
 		for order, section in shown.sections do
 			drawSection(section, order, s, p.scroll)
 		end
@@ -1349,7 +1460,7 @@ function IndexTabs.set(
 	newCats = marks
 	tier = starTier
 	rarerShare = rarer
-	redraw()
+	queueRedraw()
 end
 
 function IndexTabs.setPets(pets: { CrateRules.Pet })
@@ -1358,7 +1469,7 @@ function IndexTabs.setPets(pets: { CrateRules.Pet })
 		kinds[CrateRules.renamed(pet.kind)] = true
 	end
 	ownedPets = kinds
-	redraw()
+	queueRedraw()
 end
 
 function IndexTabs.setWear(wear: PassWearRules.State?)
@@ -1371,12 +1482,12 @@ function IndexTabs.setWear(wear: PassWearRules.State?)
 		end
 	end
 	ownedLooks = keys
-	redraw()
+	queueRedraw()
 end
 
 function IndexTabs.setMilestones(rows: { IndexMilestones.Row }, _bonus: { string })
 	milestoneRows = rows
-	redraw()
+	queueRedraw()
 end
 
 function IndexTabs.onClaim(fn: (key: string) -> ())
@@ -1402,6 +1513,7 @@ function IndexTabs.show(name: string, chip: string?, id: string?)
 	chipPicked = chip
 	picked = id
 	redraw()
+	finishBuild() -- (indexQuick) the gate sees the whole list
 	if chip and LiveFlags.isOn(IndexListRules.FLAG) then
 		scrollToBlock(chip) -- the one list has no chips: it shows that rarity's header at the top
 		jumpKey = chip
@@ -1452,7 +1564,7 @@ function IndexTabs.build(root: Instance): Frame
 			chipPicked = nil
 			picked = nil
 			scrolledTo = ""
-			redraw()
+			queueRedraw()
 		else
 			closePop()
 		end

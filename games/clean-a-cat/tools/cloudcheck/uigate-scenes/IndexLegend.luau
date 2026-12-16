@@ -3,7 +3,8 @@
 -- place and a card's popout. The Cats tab with the long roster dev has and both goals; the same list jumped to its
 -- Rare block (the legend's Rare button marked); a found cat's popout and a "?" cat's (the chance line shows either
 -- way); the Pets tab during Winter Bells (an Event button first) with a pet's popout; and Cosmetics with a look's.
--- Each scene fails when its piece is missing: the legend with a button per block and no side panel, or the popout.
+-- IndexLegendQuickOpen is the open by itself with indexQuick (drawn at the frame's end, a block a frame).
+-- Each other scene fails when its piece is missing: the legend with a button per block and no side panel, or the popout.
 local h = ...
 
 local function base()
@@ -13,6 +14,7 @@ local function base()
 	h.flag("indexTabs", true)
 	h.flag("indexOneList", true)
 	h.flag("indexLegend", true)
+	h.flag("indexQuick", true)
 	h.flag("moreCats", true)
 	h.flag("newCoats", true)
 	h.flag("catVariants", true)
@@ -69,8 +71,19 @@ return {
 				h.UI.setIndex(entries, { Muffin = true }, 2)
 				h.UI.setIndexMilestones(h.indexMilestoneRows(entries, {}), {})
 				h.UI.open("CatIndex")
+				h.UI.showIndexTab("Cats", nil, nil) -- (indexQuick) the open's own draw comes at the frame's end
 				wantLegend(5)
 				wantPop(false) -- no popout opens by itself
+			end,
+		},
+		{
+			-- (indexQuick) the open alone: one draw at the frame's end, the first block at once and the rest a block
+			-- a frame; the gate checks the settled window
+			"IndexLegendQuickOpen",
+			function()
+				base()
+				h.UI.setIndex(h.indexEntries(), {}, 2)
+				h.UI.open("CatIndex")
 			end,
 		},
 		{
