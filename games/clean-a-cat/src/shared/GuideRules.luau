@@ -316,7 +316,16 @@ local VARIETY_AFTER: { [string]: { Step } } = {
 		step("findGift", "Find your gift", 1, 40, "Gift", nil, "townRing"),
 	},
 	petJo = {
-		step("visitStall", "Visit the Travelling Stall", 1, 30, "TownPinStall", nil, "townRing", "townStall"),
+		step(
+			"visitStall",
+			"Visit the Travelling Stall",
+			1,
+			30,
+			"TownPinStall",
+			nil,
+			"townRing",
+			"townStall"
+		),
 	},
 	dirty1 = {
 		step("crates3", "Open 3 crates", 3, 60, "Crate", "crate", "pets"),
@@ -334,7 +343,16 @@ local VARIETY_AFTER: { [string]: { Step } } = {
 		),
 	},
 	hotel = {
-		step("visitBoard", "Visit the What's new board", 1, 30, "TownPinBoard", nil, "townRing", "streetBoard"),
+		step(
+			"visitBoard",
+			"Visit the What's new board",
+			1,
+			30,
+			"TownPinBoard",
+			nil,
+			"townRing",
+			"streetBoard"
+		),
 	},
 }
 do
@@ -470,9 +488,7 @@ function GuideRules.stepAt(at: unknown, small: boolean?, levels: boolean?): Step
 	local place = at - base
 	local fixed = list[place]
 	if fixed then
-		local swap = if levels and base > 0
-			then GuideRules.LEVEL_SWAPS[fixed.id]
-			else nil
+		local swap = if levels and base > 0 then GuideRules.LEVEL_SWAPS[fixed.id] else nil
 		return swap or fixed
 	end
 	local goal = GuideRules.moreGoal(place - #list, small)

@@ -14,8 +14,8 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CounterRules = require(Shared:WaitForChild("CounterRules"))
-local GoalVarietyRules = require(Shared:WaitForChild("GoalVarietyRules"))
 local FloorTrail = require(script.Parent.Parent:WaitForChild("Spa"):WaitForChild("FloorTrail"))
+local GoalVarietyRules = require(Shared:WaitForChild("GoalVarietyRules"))
 local GuideRules = require(Shared:WaitForChild("GuideRules"))
 local GuideViewRules = require(Shared:WaitForChild("GuideViewRules"))
 local JoinQuiet = require(Shared:WaitForChild("JoinQuiet"))
@@ -61,7 +61,9 @@ local function place(spot: string): Vector3?
 		local plots = Workspace:FindFirstChild(SpaLayout.PLOTS_FOLDER)
 		local town = if plots then plots:FindFirstChild(SpaLayout.RING_NAME) else nil
 		local stands = if town then town:FindFirstChild(TownPropRules.FOLDER) else nil
-		local stand = if stands then stands:FindFirstChild(TownPropRules.NAME_PREFIX .. station) else nil
+		local stand = if stands
+			then stands:FindFirstChild(TownPropRules.NAME_PREFIX .. station)
+			else nil
 		return if stand and stand:IsA("Model") then (stand :: Model):GetPivot().Position else nil
 	end
 	-- (noOldCrateArrow, issue 2492) where the held crate is now; no arrow while it is in the Pets window

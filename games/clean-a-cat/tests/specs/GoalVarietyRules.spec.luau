@@ -16,23 +16,26 @@ end
 
 return function()
 	describe("GuideRules.VARIETY (goalVariety, issue 3365)", function()
-		it("is PATH plus the variety goals, every id once, gift right after the check in", function()
-			local seen: { [string]: boolean } = {}
-			for _, step in GuideRules.VARIETY do
-				expect(seen[step.id]).to.equal(nil)
-				seen[step.id] = true
-			end
-			for _, step in GuideRules.PATH do
-				expect(seen[step.id]).to.equal(true)
-			end
-			local at = 0
-			for index, step in GuideRules.VARIETY do
-				if step.id == "checkin" then
-					at = index
+		it(
+			"is PATH plus the variety goals, every id once, gift right after the check in",
+			function()
+				local seen: { [string]: boolean } = {}
+				for _, step in GuideRules.VARIETY do
+					expect(seen[step.id]).to.equal(nil)
+					seen[step.id] = true
 				end
+				for _, step in GuideRules.PATH do
+					expect(seen[step.id]).to.equal(true)
+				end
+				local at = 0
+				for index, step in GuideRules.VARIETY do
+					if step.id == "checkin" then
+						at = index
+					end
+				end
+				expect(GuideRules.VARIETY[at + 1].id).to.equal("findGift")
 			end
-			expect(GuideRules.VARIETY[at + 1].id).to.equal("findGift")
-		end)
+		)
 
 		it("picks the list from the switches", function()
 			expect(GuideRules.baseFor(flags({}))).to.equal(0)
@@ -94,7 +97,8 @@ return function()
 	describe("GoalVarietyRules", function()
 		it("cleans a damaged goalMore", function()
 			expect(next(GoalVarietyRules.clean("x"))).to.equal(nil)
-			local more = GoalVarietyRules.clean({ gift = 1, stands = { Board = true, Nope = true } })
+			local more =
+				GoalVarietyRules.clean({ gift = 1, stands = { Board = true, Nope = true } })
 			expect(more.gift).to.equal(nil)
 			expect((more.stands :: any).Board).to.equal(true)
 			expect((more.stands :: any).Nope).to.equal(nil)
@@ -105,8 +109,12 @@ return function()
 			local size = Vector3.new(4, 8, 4)
 			expect(GoalVarietyRules.boxDistance(Vector3.new(10, 0, 0), frame, size)).to.equal(0)
 			expect(GoalVarietyRules.boxDistance(Vector3.new(16, 0, 0), frame, size)).to.equal(4)
-			expect(GoalVarietyRules.within(Vector3.new(3, 9, 4), Vector3.new(0, 0, 0), 5)).to.equal(true)
-			expect(GoalVarietyRules.within(Vector3.new(4, 0, 4), Vector3.new(0, 0, 0), 5)).to.equal(false)
+			expect(GoalVarietyRules.within(Vector3.new(3, 9, 4), Vector3.new(0, 0, 0), 5)).to.equal(
+				true
+			)
+			expect(GoalVarietyRules.within(Vector3.new(4, 0, 4), Vector3.new(0, 0, 0), 5)).to.equal(
+				false
+			)
 		end)
 
 		it("takes the nearest spot", function()

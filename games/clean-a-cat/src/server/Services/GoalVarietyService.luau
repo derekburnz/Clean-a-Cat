@@ -104,7 +104,9 @@ local function standModel(station: string): Model?
 	local plots = Workspace:FindFirstChild(SpaLayout.PLOTS_FOLDER)
 	local town = if plots then plots:FindFirstChild(SpaLayout.RING_NAME) else nil
 	local stands = if town then town:FindFirstChild(TownPropRules.FOLDER) else nil
-	local found = if stands then stands:FindFirstChild(TownPropRules.NAME_PREFIX .. station) else nil
+	local found = if stands
+		then stands:FindFirstChild(TownPropRules.NAME_PREFIX .. station)
+		else nil
 	return if found and found:IsA("Model") then found :: Model else nil
 end
 
@@ -169,7 +171,11 @@ local function check(player: Player, clock: number)
 	end
 	setSpot(player, nil)
 	local stand = GoalVarietyRules.standOf(id)
-	if stand == nil or feet == nil or (more.stands ~= nil and more.stands[stand.station] == true) then
+	if
+		stand == nil
+		or feet == nil
+		or (more.stands ~= nil and more.stands[stand.station] == true)
+	then
 		return
 	end
 	local model = standModel(stand.station)
