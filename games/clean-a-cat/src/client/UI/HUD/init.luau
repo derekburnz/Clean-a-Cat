@@ -450,10 +450,15 @@ local function redraw()
 	BellPill.fit(s.coinIcon, scale) -- (christmasEvent) the bells inside the pill
 	-- the friend chip under the coins: friends in the server and their bonus, nothing with none
 	-- (awayCoins) for its ten seconds the join's "+N while away" is what the tag says; the friends come back after
-	local inviting = invite.on and awayLine == nil
+	-- (inviteTop, issue 3290) while the invite stands in the top bar's round row the chip is not a second way in: it
+	-- shows neither the invite nor the friends (required here: this module is near Luau's limit of top-level locals)
+	local up = invite.on and require(script:WaitForChild("InviteTop")).stands()
+	local inviting = invite.on and awayLine == nil and not up
 	local friendText = awayLine
 		or (
-			if polish
+			if up
+				then nil
+				elseif polish
 				then FriendViewRules.shortText(friendsHere, inviting)
 				elseif inviting then FriendViewRules.inviteText(friendsHere)
 				else FriendViewRules.chipText(friendsHere)
@@ -961,6 +966,7 @@ function HUD.build(rootFrame: Frame)
 	if camera then
 		camera:GetPropertyChangedSignal("ViewportSize"):Connect(redraw)
 	end
+	require(script:WaitForChild("InviteTop")).onChanged(redraw) -- (inviteTop) the chip follows the row button
 	redraw()
 end
 

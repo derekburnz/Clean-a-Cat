@@ -1017,7 +1017,10 @@ function UI.setAwayLine(text: string?, seen: number?, helpers: boolean?)
 end
 
 -- (inviteChip, issue 1776) `on`: the friend chip is the invite button now. fn() when it is tapped.
+-- (inviteTop, issue 3290) with that switch the invite is a round icon in the top bar's row (HUD/InviteTop) and the
+-- chip steps back; the row button is offered first, so the chip's redraw sees it.
 function UI.setInvite(on: boolean)
+	require(script:WaitForChild("HUD"):WaitForChild("InviteTop")).set(on)
 	HUD.setInvite(on)
 end
 
@@ -1028,6 +1031,7 @@ end
 
 function UI.onInvite(fn: () -> ())
 	HUD.onInvite(fn)
+	require(script:WaitForChild("HUD"):WaitForChild("InviteTop")).onTap(fn)
 end
 
 -- (pickTool, issue 1752) The wash tools as a row at the bottom of the screen (HUD/ToolRow): `row` is
@@ -1046,6 +1050,7 @@ end
 
 -- Friends in the server for the HUD's friend chip (the Player attribute FriendsHere, switch friendBonus).
 function UI.setFriends(friends: unknown)
+	require(script:WaitForChild("HUD"):WaitForChild("InviteTop")).setFriends(friends)
 	HUD.setFriends(friends)
 end
 

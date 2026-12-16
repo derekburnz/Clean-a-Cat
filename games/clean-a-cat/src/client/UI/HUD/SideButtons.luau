@@ -365,6 +365,24 @@ SideButtons.BUTTONS = {
 		bottom = Color3.fromHex("FFD97A"),
 	},
 	{
+		-- (inviteTop, issue 3290; Derek 2026-12-16: "move invite friends into the top bar") the invite as a round icon
+		-- of its own in the top row, first in it so the gear keeps the corner: a two person outline (Icons "Invite").
+		-- HUD/InviteTop offers it under the invite chip's own rules (FriendViewRules.invites) and its tap opens
+		-- Roblox's invite window (onTap), never a window of ours. No place outside the round row: there the chip
+		-- beside the coins stays the invite.
+		window = "Invite", -- FriendViewRules.TOP_WINDOW
+		quickOnly = true,
+		offered = true,
+		row = 0.9,
+		quickCaption = "",
+		flag = "inviteTop", -- FriendViewRules.TOP_FLAG
+		also = "inviteChip", -- FriendViewRules.INVITE_FLAG
+		icon = "Invite", -- FriendViewRules.TOP_ICON
+		caption = "Invite",
+		top = Color3.fromHex("D6F0FF"),
+		bottom = Color3.fromHex("A9DCFB"),
+	},
+	{
 		-- (coinBoostButton, issue 2358) the next coin pass not owned, its picture with the price under it, last in the
 		-- quick menu; CoinBoostController offers it (setOffered) once the tutorial and the first 3 minutes are over and
 		-- sets its picture and price (setLook). A tap opens the Shop on that pass (onTap), never a prompt.
@@ -1418,6 +1436,16 @@ function SideButtons.allows(window: string): boolean
 	for _, spec in SideButtons.BUTTONS do
 		if spec.window == window then
 			return shown(spec)
+		end
+	end
+	return false
+end
+
+-- (inviteTop, issue 3290) Whether button `window` stands in the top bar's round row now.
+function SideButtons.stands(window: string): boolean
+	for _, spec in SideButtons.BUTTONS do
+		if spec.window == window then
+			return place(spec) == "top" and shown(spec)
 		end
 	end
 	return false
