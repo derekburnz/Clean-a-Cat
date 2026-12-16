@@ -493,7 +493,8 @@ function CatRules.cleanTier(raw: unknown): number
 		or raw ~= raw
 		or raw % 1 ~= 0
 		or raw < 1
-		or raw > #CatRules.TIERS + #CatRules.MORE_TIERS + #CatRules.MIX_TIERS + #CatRules.LESS_TIERS
+		or raw
+			> #CatRules.TIERS + #CatRules.MORE_TIERS + #CatRules.MIX_TIERS + #CatRules.LESS_TIERS
 	then
 		return 1
 	end
