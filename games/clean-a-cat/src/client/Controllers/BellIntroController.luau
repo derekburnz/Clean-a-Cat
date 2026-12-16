@@ -24,11 +24,11 @@ local SudsRules = require(Shared:WaitForChild("SudsRules"))
 local TownPropRules = require(Shared:WaitForChild("TownPropRules"))
 
 local Client = script.Parent.Parent
-local ControlHold = require(Client:WaitForChild("Spa"):WaitForChild("ControlHold"))
-local WashView = require(Client:WaitForChild("Spa"):WaitForChild("WashView"))
 local BellIntroCard = require(Client:WaitForChild("UI"):WaitForChild("BellIntroCard"))
 local Comfort = require(Client:WaitForChild("UI"):WaitForChild("Comfort"))
+local ControlHold = require(Client:WaitForChild("Spa"):WaitForChild("ControlHold"))
 local UI = require(Client:WaitForChild("UI"))
+local WashView = require(Client:WaitForChild("Spa"):WaitForChild("WashView"))
 
 local BellIntroController = {}
 
@@ -196,7 +196,11 @@ function BellIntroController.Start()
 	task.spawn(function()
 		while true do
 			-- nothing to do until the server says the intro is owed; one look a second while it waits for calm
-			if player:GetAttribute(BellIntroRules.ATTRIBUTE) == true and not playing and not played then
+			if
+				player:GetAttribute(BellIntroRules.ATTRIBUTE) == true
+				and not playing
+				and not played
+			then
 				tryStart()
 			end
 			task.wait(POLL)

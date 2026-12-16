@@ -107,7 +107,10 @@ local function disc(parent: Instance)
 end
 
 -- Skip: a tap pad around a white pill on a pink lip, with a bar along the pill's foot that fills with the scene
-local function skipButton(root: Frame, onSkip: () -> ()): ((share: number) -> (), { RBXScriptConnection })
+local function skipButton(
+	root: Frame,
+	onSkip: () -> ()
+): ((share: number) -> (), { RBXScriptConnection })
 	local skip = Instance.new("TextButton")
 	skip.Name = "Skip"
 	skip.Text = ""
@@ -220,7 +223,9 @@ function BellIntroCard.new(playerGui: Instance, onSkip: () -> ()): Card
 	scale.Parent = root
 	fit()
 	local camera = workspace.CurrentCamera
-	local resized = if camera then camera:GetPropertyChangedSignal("ViewportSize"):Connect(fit) else nil
+	local resized = if camera
+		then camera:GetPropertyChangedSignal("ViewportSize"):Connect(fit)
+		else nil
 
 	-- the card, bottom centre, clear of Skip on the right
 	local card = frame("Card", root, PAPER)
