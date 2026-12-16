@@ -113,7 +113,13 @@ CatRules.LEGEND_LESS_FLAG = "legendLess"
 CatRules.LESS_TIERS = table.freeze({
 	table.freeze({
 		stars = 0,
-		chances = table.freeze({ Common = 36, Uncommon = 30, Rare = 21.5, Epic = 9, Legendary = 3.5 }),
+		chances = table.freeze({
+			Common = 36,
+			Uncommon = 30,
+			Rare = 21.5,
+			Epic = 9,
+			Legendary = 3.5,
+		}),
 	}),
 	table.freeze({
 		stars = 15,
