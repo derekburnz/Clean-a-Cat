@@ -46,8 +46,6 @@ local LINE_WORD = 24
 local CARD_W = 400
 local NAME = "BellIntro"
 
-local current: ScreenGui? = nil
-
 local function frame(name: string, parent: Instance, colour: Color3): Frame
 	local f = Instance.new("Frame")
 	f.Name = name
@@ -264,7 +262,6 @@ function BellIntroCard.new(playerGui: Instance, onSkip: () -> ()): Card
 	if Comfort.reducedMotion() then
 		setFill(0)
 	end
-	current = gui
 	return handle
 end
 
