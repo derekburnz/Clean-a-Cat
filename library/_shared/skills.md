@@ -23,6 +23,7 @@ How a skill reaches a thread:
 | `code-review-checklist` | Reviewing a PR: severity, verdict format | review-qa | listed; path `docs/reviews/**` |
 | `playtest-report` | Playtest write-ups and tickets | review-qa, sync | listed; path `docs/playtests/**` |
 | `studio-test-movement` | A Studio check or capture where the character walks somewhere | sync | listed |
+| `page-video` | Cutting the store page video or a gameplay video: review rounds, speed-ramp cut, music lined up to the picture, sound effects, checks | motion-fx | name-only |
 | `concept-visuals` | Rough looks before a build: mockups, grayboxes, vote pages | design, model | name-only |
 | `devlog` | A devlog entry at a milestone, when Derek asks | coordinator | name-only |
 
