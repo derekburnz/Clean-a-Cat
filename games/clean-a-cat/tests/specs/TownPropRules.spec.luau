@@ -236,5 +236,73 @@ return function()
 				expect(math.abs(px - ex) < 1e-6 and math.abs(pz - ez) < 1e-6).to.equal(true)
 			end
 		)
+		it(
+			"stands the mailbox and advent board beside the walks, clear of them and of their neighbours (standsAside, issue 3307)",
+			function()
+				expect(LiveFlags.OFF_BY_DEFAULT[TownPropRules.ASIDE_FLAG]).to.equal(true)
+				local centre = Vector3.new(10, 2, -20)
+				local spots: { [string]: CFrame } = {}
+				for index, station in { "Leaderboards", "Stall", "EventBooth", "Codes", "Board", "Gift" } do
+					local x, z = TownMapRules.ringPoint(TownMapRules.stationAngle(index), 52)
+					local at = centre + Vector3.new(x, 0, z)
+					spots[TownPropRules.SPOT_PREFIX .. station] = CFrame.lookAt(at, centre)
+				end
+				spots[TownPropRules.SPOT_PREFIX .. "Advent"] = CFrame.new(1, 2, 3)
+				local function find(name: string): CFrame?
+					local found: CFrame? = spots[name]
+					return found
+				end
+				-- off: stationLayout's own spot; without stationLayout the town's own Spot_
+				local spread = TownPropRules.spotFrame("Advent", find, true) :: CFrame
+				expect(math.abs((spread.Position - centre).Magnitude - 36) < 0.01).to.equal(true)
+				expect(TownPropRules.spotFrame("Advent", find, false, true)).to.equal(CFrame.new(1, 2, 3))
+				-- a station that never moved stays on its spot
+				expect(TownPropRules.spotFrame("Codes", find, true, true)).to.equal(
+					spots[TownPropRules.SPOT_PREFIX .. "Codes"]
+				)
+				local walkHalf, stripeHalf, paving = 10, 3, 60
+				for station, neighbour in { Advent = "EventBooth", Feedback = "Stall" } do
+					local prop: TownPropRules.Prop? = nil
+					local beside: TownPropRules.Prop? = nil
+					for _, each in TownPropRules.PROPS do
+						if each.station == station then
+							prop = each
+						elseif each.station == neighbour then
+							beside = each
+						end
+					end
+					local body = TownPropRules.bodyOf((prop :: TownPropRules.Prop).asset) :: TownPropRules.Body
+					local other =
+						TownPropRules.bodyOf((beside :: TownPropRules.Prop).asset) :: TownPropRules.Body
+					local frame = TownPropRules.spotFrame(station, find, true, true) :: CFrame
+					-- at the spots' height, facing the fountain, on the paving
+					expect(math.abs(frame.Position.Y - centre.Y) < 1e-6).to.equal(true)
+					local toCentre = Vector3.new(centre.X, frame.Position.Y, centre.Z) - frame.Position
+					expect(frame.LookVector:Dot(toCentre.Unit) > 0.999).to.equal(true)
+					local back = (frame * CFrame.new(0, 0, body.at.Z + body.size.Z / 2)).Position
+					expect((back - centre).Magnitude < paving).to.equal(true)
+					-- its body is off every spa walk's paw stripe and all but a stud of the walk's width
+					local middle = (frame * CFrame.new(body.at.X, 0, body.at.Z)).Position - centre
+					local nearest = math.huge
+					for slot = 1, 6 do
+						local x, z = TownMapRules.ringPoint(TownMapRules.spaAngle(slot), 1)
+						if middle.X * x + middle.Z * z > 0 then
+							nearest = math.min(nearest, math.abs(middle.X * z - middle.Z * x))
+						end
+					end
+					local edge = nearest - body.size.X / 2
+					expect(edge > stripeHalf + 5).to.equal(true)
+					expect(edge > walkHalf - 1).to.equal(true)
+					-- and at least 4 studs of floor show between it and its neighbour's body
+					local next = (spots[TownPropRules.SPOT_PREFIX .. neighbour] * CFrame.new(
+						other.at.X,
+						0,
+						other.at.Z
+					)).Position - centre
+					local between = Vector3.new(middle.X - next.X, 0, middle.Z - next.Z).Magnitude
+					expect(between - body.size.X / 2 - other.size.X / 2 >= 4).to.equal(true)
+				end
+			end
+		)
 	end)
 end

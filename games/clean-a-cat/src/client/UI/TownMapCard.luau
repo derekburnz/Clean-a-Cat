@@ -441,9 +441,14 @@ function redraw()
 		if not TownMapRules.shown(station, LiveFlags.isOn) then
 			continue
 		end
-		-- (stationLayout, issue 2567) a moved station's pin follows it
+		-- (stationLayout, issue 2567) a moved station's pin follows it; (standsAside, issue 3307) beside the
+		-- Stall again the mailbox's pin is its own inner one
 		local u, v = TownMapRules.mapPoint(
-			TownMapRules.pinPoint(index, LiveFlags.isOn(TownPropRules.LAYOUT_FLAG))
+			TownMapRules.pinPoint(
+				index,
+				LiveFlags.isOn(TownPropRules.LAYOUT_FLAG)
+					and not LiveFlags.isOn(TownPropRules.ASIDE_FLAG)
+			)
 		)
 		local button = place(station, map, u, v, pin)
 		picture(`TownPin{station}`, button, 0.86)
