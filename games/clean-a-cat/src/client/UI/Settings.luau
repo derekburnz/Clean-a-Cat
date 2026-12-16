@@ -503,8 +503,8 @@ local function wireSlider(row: Row, slider: TextButton, thumb: Frame)
 		for _, picture in keys do
 			picture.Visible = selected
 		end
-		slider.NextSelectionLeft = if on then slider else nil
-		slider.NextSelectionRight = if on then slider else nil
+		slider.NextSelectionLeft = (if on then slider else nil) :: any
+		slider.NextSelectionRight = (if on then slider else nil) :: any
 	end
 	GuiService:GetPropertyChangedSignal("SelectedObject"):Connect(syncPad)
 	UserInputService.LastInputTypeChanged:Connect(syncPad)
