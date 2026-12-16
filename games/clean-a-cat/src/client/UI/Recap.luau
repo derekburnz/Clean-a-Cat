@@ -42,6 +42,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local FiveStarRules = require(Shared:WaitForChild("FiveStarRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local RecapCalmRules = require(Shared:WaitForChild("RecapCalmRules"))
+local RecapMiddleRules = require(Shared:WaitForChild("RecapMiddleRules"))
 local RecapPickRules = require(Shared:WaitForChild("RecapPickRules"))
 local RecapPickWideRules = require(Shared:WaitForChild("RecapPickWideRules"))
 local RecapRules = require(Shared:WaitForChild("RecapRules"))
@@ -72,6 +73,15 @@ end
 -- The X sits over the card's corner, unless there it would cover the coin pill on a small phone: then it tucks in.
 local function placeClose(close: GuiObject)
 	close.Position = CLOSE_OUT
+	if midRef then
+		-- (recapMiddle) the coin pill steps away for the card (UI/init), so the X only tucks in when a card taller
+		-- than the room (the largest text size) would put it above the room's top
+		local layer = close:FindFirstAncestor("Recap")
+		if layer and layer:IsA("GuiObject") and close.AbsolutePosition.Y < layer.AbsolutePosition.Y then
+			close.Position = CLOSE_IN
+		end
+		return
+	end
 	local avoid = Recap.avoid
 	if not avoid then
 		return
@@ -311,6 +321,11 @@ local hidden = false -- a window is open over it (Recap.setHidden)
 local waiting = false -- recapAfterWalk: open, but not drawn until the cat's walk-out has played (Recap.show)
 local wasShown: string? = nil -- what onShownChanged last told: nil, "card", "side" or "strip"
 local shownListeners: { () -> () } = {}
+-- (switch recapMiddle, issue 3223) set by redraw while the middle card is drawn as one frame in the middle of the room:
+-- the frame's height and body padding (design px) for `steady`, and whether the card is the wide one (for the faces)
+-- (`width` on a phone only: there every card is the wide one and Next cat ends its foot at the frame's right end)
+local midRef: { height: number, pad: number, width: number? }? = nil
+local wideNow = false
 local wipedFor: RecapRules.Recap? = nil -- (recapBeforeAfter) the recap whose wipe has played: once per show
 -- (switch recapPick, issue 3195) the waiting cats as UI.setQueue last gave them, and the pill as it is drawn now
 local pickCards: { RecapPickRules.Card } = {}
@@ -547,7 +562,15 @@ local function drawStars(
 	caption.Text = `{if score then "" else "+"}{count} {if count == 1 then "star" else "stars"}`
 end
 
-local function drawRows(holder: Frame, recap: RecapRules.Recap, s: Sizes, paired: boolean)
+-- `column` (recapMiddle): the rows' width in design px; with it a row's words keep to their room beside the amount at
+-- the bigger text sizes (Kit.fitWide), instead of running under it and off the card.
+local function drawRows(
+	holder: Frame,
+	recap: RecapRules.Recap,
+	s: Sizes,
+	paired: boolean,
+	column: number?
+)
 	for _, child in holder:GetChildren() do
 		if child:IsA("GuiObject") then
 			child:Destroy()
@@ -595,6 +618,17 @@ local function drawRows(holder: Frame, recap: RecapRules.Recap, s: Sizes, paired
 		value.AnchorPoint = Vector2.new(1, 0.5)
 		value.Position = UDim2.fromScale(1, 0.5)
 		value.TextSize = s.rowValue
+		if column then
+			local across = if paired then (column - PAIR_GAP) / 2 else column
+			local amount = TextService:GetTextSize(
+				`+{row.value}`,
+				Kit.drawnSize(s.rowValue),
+				Kit.FONT,
+				Vector2.new(4000, 200)
+			).X
+			say.TextSize =
+				Kit.fitWide(row.say, s.rowText, across - 28 - s.rowIcon - 10 - amount * NEXT_SLACK - 6)
+		end
 		value.Text = `+{row.value}`
 	end
 end
@@ -709,7 +743,7 @@ local function arrange(p: Parts, side: boolean, short: boolean, s: Sizes): numbe
 		then Enum.HorizontalAlignment.Right
 		else Enum.HorizontalAlignment.Left
 	local footHeight = if stackedFoot then 2 * s.button + gap + 6 else s.button + 6 -- room for the outline
-	local wider = if calm
+	local wider = if calm and not (midRef and midRef.width)
 		then math.max(0, s.width - (if short then SIZES.short else SIZES.full).width)
 		else 0
 	p.foot.Size = UDim2.new(1, -wider / 2, 0, footHeight)
@@ -729,7 +763,7 @@ end
 local function topLine(p: Parts, scale: number, cardRight: number): number
 	local top = p.layer.AbsolutePosition.Y + LIFT_EDGE + 20 * scale
 	local avoid = Recap.avoid
-	if avoid then
+	if avoid and midRef == nil then -- (recapMiddle) the coin pill steps away for the card, so nothing to stay under
 		local right = cardRight + 20 * scale
 		local left = right - 64 * scale
 		for _, piece in avoid() do
@@ -752,11 +786,21 @@ local function steady(p: Parts, scale: number, popScale: number)
 	local base = if short then SIZES.short else SIZES.full
 	local layerAt, layerSize = p.layer.AbsolutePosition, p.layer.AbsoluteSize
 	local bottom = layerAt.Y + layerSize.Y - LIFT_EDGE
+	-- (recapMiddle, issue 3223) the frame every card fills, in the middle of the room: no drop under the top bar
+	-- (the layer starts under it already)
+	local mid = midRef
 	local spot = RecapCalmRules.nextSpot(
-		Vector2.new(layerAt.X + layerSize.X / 2, layerAt.Y + layerSize.Y / 2 + TOPBAR_SHIFT * scale),
-		base.width,
-		base.pad,
-		RecapCalmRules.refHeight(base.band, base.pad, base.star, base.row, base.button),
+		if mid
+			then RecapMiddleRules.middle(layerAt, layerSize)
+			else Vector2.new(
+				layerAt.X + layerSize.X / 2,
+				layerAt.Y + layerSize.Y / 2 + TOPBAR_SHIFT * scale
+			),
+		if mid and mid.width then mid.width else base.width,
+		if mid then mid.pad else base.pad,
+		if mid
+			then mid.height
+			else RecapCalmRules.refHeight(base.band, base.pad, base.star, base.row, base.button),
 		scale,
 		bottom
 	)
@@ -1012,7 +1056,7 @@ local function syncPick(p: Parts)
 	if
 		layout.count < wanted
 		and as == "card"
-		and #RecapRules.rows(recap) > PAIR_ABOVE
+		and (#RecapRules.rows(recap) > PAIR_ABOVE or wideNow)
 		and RecapPickWideRules.on(LiveFlags.isOn)
 	then
 		local real = scale * popScale
@@ -1166,6 +1210,7 @@ local function redraw()
 	local as = shownAs()
 	p.layer.Visible = as ~= nil
 	if recap == nil or as == nil then
+		midRef, wideNow = nil, false
 		syncPick(p)
 		tellShown()
 		return
@@ -1207,7 +1252,15 @@ local function redraw()
 		else (if short then SIZES.short else SIZES.full)
 	local paired = not side and #RecapRules.rows(recap) > PAIR_ABOVE
 	local beforeAfter = RecapBeforeAfter.isOn()
-	if paired or tiny or beforeAfter then
+	-- (switch recapMiddle, issue 3223) the middle card is one frame on a screen, in the middle of the room
+	local mid = not side and RecapMiddleRules.on(LiveFlags.isOn)
+	-- the frame's height: the four row card's, in the slim look where the screen is very short (as below)
+	local ref: Sizes = s
+	if mid and tiny and short then
+		ref = table.clone(s)
+		ref.band, ref.star, ref.pad, ref.row = 46, 32, 8, 26
+	end
+	if paired or tiny or beforeAfter or mid then
 		s = table.clone(s)
 	end
 	-- (recapBeforeAfter) the pair's picture side; s.tile becomes the pair's width
@@ -1224,12 +1277,35 @@ local function redraw()
 		end
 		s.tile = across
 	end
-	if paired then
+	if paired or (mid and short) then
+		-- (recapMiddle) on a phone every card is the wide one, so each recap fills the same frame; the room is the
+		-- layer's (a notch phone's side strips are out of it)
 		local camera = Workspace.CurrentCamera
-		local room = if camera then camera.ViewportSize.X / scale - 48 else math.huge
+		local across = if mid and p.layer.AbsoluteSize.X > 0
+			then p.layer.AbsoluteSize.X
+			elseif camera then camera.ViewportSize.X
+			else math.huge
+		local room = across / scale - 48
 		s.width = math.max(s.width, math.min(s.width + PAIR_WIDER, room))
 	end
-	if (tiny or paired) and short and not side then
+	wideNow = mid and short
+	if mid then
+		local height = RecapCalmRules.refHeight(ref.band, ref.pad, ref.star, ref.row, ref.button)
+		midRef = { height = height, pad = ref.pad, width = if short then s.width else nil }
+		scale = RecapMiddleRules.scale(
+			scale,
+			short,
+			p.layer.AbsoluteSize.X,
+			p.layer.AbsoluteSize.Y,
+			s.width,
+			height
+		)
+		p.cardScale.Scale = scale
+	else
+		midRef = nil
+	end
+	-- (recapMiddle) the frame is as tall as four full rows, so a card with rows two to a line keeps its full look
+	if (tiny or (paired and not mid)) and short and not side then
 		-- a short screen with many rows, or a very short one (issue 991): a slimmer band, stars and rows, so Next cat
 		-- stays on screen under the coin pill
 		s.band, s.title, s.badge = 46, 28, 68
@@ -1301,7 +1377,29 @@ local function redraw()
 		if side then beside else s.width - 2 * s.pad - s.who - BODY_GAP,
 		if side then 4 else 8
 	)
-	drawRows(p.rows, recap, s, paired)
+	drawRows(
+		p.rows,
+		recap,
+		s,
+		paired,
+		if mid then s.width - 2 * s.pad - s.who - BODY_GAP else nil
+	)
+	-- (recapMiddle) the rows keep the four row card's height at least, so the foot and Next cat stay where they are
+	local rowsMin = if mid
+		then RecapMiddleRules.rowsMin(
+			(midRef :: { height: number, pad: number, width: number? }).height,
+			s.band,
+			s.pad,
+			s.star,
+			s.button
+		)
+		else 0
+	if mid and short and s.row < 28 then
+		rowsMin += 2 * (8 - 4) -- the very short screen's tighter gaps in the column (arrange): the frame keeps its height
+	end
+	if p.rows.Size.Y.Offset ~= rowsMin then
+		p.rows.Size = UDim2.new(1, 0, 0, rowsMin)
+	end
 	p.total.Size = UDim2.fromOffset(0, s.button)
 	p.totalIcon.Size = UDim2.fromOffset(s.totalIcon, s.totalIcon)
 	p.totalText.TextSize = s.total

@@ -1,0 +1,1 @@
+- Recap in the middle (switch `recapMiddle`, issue 3223): rules `src/shared/RecapMiddleRules.luau` (spec `tests/specs/RecapMiddleRules.spec.luau`); one card size, scale and place `src/client/UI/Recap.luau` (`redraw`, `steady`, `topLine`); coin pill and goal card step away `src/client/UI/init.luau` (`syncControls`); gate scenes `tools/cloudcheck/uigate-scenes/RecapMiddle.luau`.

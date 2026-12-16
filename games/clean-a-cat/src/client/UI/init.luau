@@ -248,6 +248,8 @@ local function syncWindows()
 	end
 end
 
+local recapFillWas = false -- (recapMiddle, issue 3223) the middle recap card fills the room now
+local coinsAway = { window = false, recap = false } -- who asked the coin pill to step away
 local function syncControls()
 	local anyOpen = false
 	for _, frame in windows do
@@ -260,7 +262,7 @@ local function syncControls()
 	-- over them
 	if anyOpen ~= windowOpen then
 		windowOpen = anyOpen
-		HUD.setWindowOpen(anyOpen) -- switch trackerClear
+		HUD.setWindowOpen(anyOpen or recapFillWas) -- switch trackerClear
 		local refit = refitScreen
 		if refit then
 			refit()
@@ -277,6 +279,16 @@ local function syncControls()
 		if refit then
 			refit() -- the side buttons step aside for the side recap card (issue 1598)
 		end
+	end
+	-- (recapMiddle, issue 3223) the card fills the room under the top bar, so the coin pill, the friend tag and the
+	-- goal card step away while it shows, as they do for a window
+	local recapFill = Recap.cardShown()
+		and require(Shared:WaitForChild("RecapMiddleRules")).on(LiveFlags.isOn)
+	if recapFill ~= recapFillWas then
+		recapFillWas = recapFill
+		HUD.setWindowOpen(anyOpen or recapFill)
+		coinsAway.recap = recapFill
+		HUD.setCoinsAway(coinsAway.window or coinsAway.recap)
 	end
 	-- (recapControls, issue 1813) the full card in the middle hides them too: on a phone held sideways they sat over
 	-- its lower corners and hid the rarity and New! tags. They come back when the card closes.
@@ -666,7 +678,10 @@ function UI.init()
 	WindowKit.avoid = HUD.topRight
 	-- on a short phone a tall window has no room under the pill: the pill steps away and the window's band shows
 	-- the coins (switch coinBand, issue 1464)
-	WindowKit.cover = HUD.setCoinsAway
+	WindowKit.cover = function(on: boolean)
+		coinsAway.window = on -- (recapMiddle) the recap card asks for the same, so one does not undo the other
+		HUD.setCoinsAway(coinsAway.window or coinsAway.recap)
+	end
 	WindowKit.coinText = HUD.coinAmount
 	-- (windowFit, issue 2310) a tab keeps its group's place
 	WindowKit.groupOf = require(script:WaitForChild("WindowTabs")).lead

@@ -101,6 +101,20 @@ local function checkPill(faces, least)
 	local camera = workspace.CurrentCamera
 	local view = camera.ViewportSize
 	if not pick or not pill then
+		-- (recapMiddle, issue 3223, on in dev's state) a phone's card is always the wide one, so the faces stand
+		-- inside its foot (recapPickWide, whose own scenes check them there): enough of them is this scene's pass
+		local inside = find("RecapPickIn")
+		if inside then
+			local count = 0
+			for _, piece in inside:GetChildren() do
+				if piece:IsA("GuiButton") then
+					count += 1
+				end
+			end
+			if count >= (least or 0) then
+				return
+			end
+		end
 		-- no room beside the card for even one tight face (79 design px and what is kept clear): no pill there
 		if (least or 0) > 0 then
 			error("recapPick: no pill beside the recap card")
