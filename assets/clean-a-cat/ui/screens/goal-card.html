@@ -1,0 +1,74 @@
+<!doctype html>
+<!-- Next goal card redesign (issue 3335, switch goalCardFill). Mockup first, then UI/HUD/QuestTracker.
+     Derek 2026-12-16: "make the goal card better its a little ugly right now and certain goals don't take up enough
+     of the box and hard to tell what to do". Sizes are the game's design px (the card is 256 wide). -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Next goal card</title>
+<style>
+  @import url("https://fonts.googleapis.com/css2?family=Fredoka:wght@600&family=Nunito:wght@700&display=swap");
+  body { margin: 0; padding: 24px; background: #aab6c4; font-family: Nunito, sans-serif; color: #5c2a36; }
+  h2 { font: 600 16px Fredoka, sans-serif; margin: 18px 0 8px; }
+  .row { display: flex; gap: 24px; align-items: flex-start; flex-wrap: wrap; }
+  .card { width: 256px; box-sizing: border-box; background: #fff6ec; border: 3px solid #5c2a36; border-radius: 16px;
+          padding: 8px 10px; }
+  /* before */
+  .old .top { display: flex; justify-content: space-between; font-size: 16px; color: #7d4f58; }
+  .old .gold { font: 600 16px Fredoka; color: #8f5a00; }
+  .old .line { display: flex; align-items: center; gap: 6px; font-size: 18px; height: 30px; }
+  .old .pic { width: 30px; height: 30px; border-radius: 8px; background: #f3c9b5; }
+  .old .foot { display: flex; justify-content: flex-end; }
+  .old .go { width: 77px; height: 28px; border: 3px solid #5c2a36; border-radius: 14px; background: #ffe98f;
+             font: 600 20px/28px Fredoka; text-align: center; }
+  /* after */
+  .new { display: grid; grid-template-columns: 60px 1fr; column-gap: 10px; }
+  .new .tile { width: 60px; height: 60px; border-radius: 14px; background: #fff; border: 2px solid #ecdcca;
+               box-sizing: border-box; display: grid; place-items: center; align-self: start; }
+  .new .tile i { width: 50px; height: 50px; border-radius: 12px; background: #f3c9b5; display: block; }
+  .new .top { display: flex; justify-content: space-between; align-items: center; font-size: 14px; color: #7d4f58;
+              height: 18px; }
+  .new .gold { font: 600 16px Fredoka; color: #8f5a00; display: flex; align-items: center; gap: 4px; }
+  .new .coin { width: 16px; height: 16px; border-radius: 50%; background: #ffc94d; border: 2px solid #8f5a00;
+               box-sizing: border-box; }
+  .new .words { font: 600 20px/23px Fredoka; margin: 1px 0 3px; }
+  .new .foot { display: flex; align-items: center; gap: 6px; height: 28px; }
+  .new .bar { flex: 1; height: 14px; border-radius: 7px; background: #ecdcca; border: 2px solid #5c2a36;
+              overflow: hidden; }
+  .new .bar b { display: block; height: 100%; background: #ffc94d; }
+  .new .count { font: 600 16px Fredoka; color: #8f5a00; }
+  .new .go { width: 64px; height: 28px; border: 3px solid #5c2a36; border-radius: 14px; background: #ffc94d;
+             font: 600 18px/22px Fredoka; text-align: center; box-sizing: border-box; }
+  .new .done .bar b { background: #3fa868; width: 100%; }
+  .new .done .count { color: #1e7a45; }
+</style>
+</head>
+<body>
+<h2>Before</h2>
+<div class="row">
+  <div class="card old"><div class="top"><span>Goal 2 / 26</span><span class="gold">+25</span></div>
+    <div class="line"><span class="pic"></span>Hire Jo</div><div class="foot"><div class="go">Go</div></div></div>
+</div>
+<h2>After (goalCardFill): big picture, big words, a bar on every goal, Go beside it</h2>
+<div class="row">
+  <div class="card new"><div class="tile"><i></i></div><div>
+    <div class="top"><span>Goal 2 / 26</span><span class="gold"><span class="coin"></span>+25</span></div>
+    <div class="words">Hire Jo</div>
+    <div class="foot"><div class="bar"><b style="width:0"></b></div><div class="go">Go</div></div></div></div>
+  <div class="card new"><div class="tile"><i></i></div><div>
+    <div class="top"><span>Goal 5 / 26</span><span class="gold"><span class="coin"></span>+40</span></div>
+    <div class="words">Wash 5 cats</div>
+    <div class="foot"><div class="bar"><b style="width:40%"></b></div><span class="count">2 / 5</span><div class="go">Go</div></div></div></div>
+  <div class="card new"><div class="tile"><i></i></div><div>
+    <div class="top"><span>Goal 14 / 26</span><span class="gold"><span class="coin"></span>+100</span></div>
+    <div class="words">Wash a special visitor's cat</div>
+    <div class="foot"><div class="bar"><b style="width:0"></b></div><div class="go">Go</div></div></div></div>
+  <div class="card new"><div class="tile"><i></i></div><div class="done">
+    <div class="top"><span>Goal 5 / 26</span><span class="gold"><span class="coin"></span>+40</span></div>
+    <div class="words">Wash 5 cats</div>
+    <div class="foot"><div class="bar"><b></b></div><span class="count">&#10003; Done!</span></div></div></div>
+</div>
+<p>The last card is a finished goal with goalAutoClaim on: no Claim button, the coins fly up to the balance a second
+later. With goalAutoClaim off a green Claim pill stands where Go is.</p>
+</body>
+</html>

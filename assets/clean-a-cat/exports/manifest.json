@@ -142783,6 +142783,52 @@
   "preview": "docs/concepts/clean-a-cat/previews/CleanACat_Prop_DeliveryTruck.png"
  },
  {
+  "name": "CleanACat_Prop_EmptySign",
+  "category": "Prop",
+  "module": "glass_doors",
+  "objects": [
+   "CleanACat_Prop_EmptySign",
+   "CleanACat_Prop_EmptySign_Screen"
+  ],
+  "triangles": 96,
+  "budget": 200,
+  "parts": 6,
+  "size_studs": {
+   "x": 3.0,
+   "y": 0.22,
+   "z": 2.37
+  },
+  "size_roblox": [
+   3.0,
+   2.37,
+   0.22
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [
+    "pivot",
+    "centered"
+   ],
+   "qa_accepted": {
+    "pivot off the floor": 1
+   },
+   "checks": {
+    "budget": "96/200 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "56 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=5.50 (want 0)",
+    "centered": "footprint center x=5.00 y=-16.52",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  }
+ },
+ {
   "name": "CleanACat_Prop_FeedbackStand",
   "category": "Prop",
   "module": "spa_props",
@@ -147225,7 +147271,8 @@
   "category": "Prop",
   "module": "plot",
   "objects": [
-   "CleanACat_Prop_ClosedSpa"
+   "CleanACat_Prop_ClosedSpa",
+   "CleanACat_Prop_ClosedSpa_Step"
   ],
   "triangles": 372,
   "budget": 900,
@@ -147271,7 +147318,8 @@
   "category": "Prop",
   "module": "plot",
   "objects": [
-   "CleanACat_Prop_ClosedSpaBig"
+   "CleanACat_Prop_ClosedSpaBig",
+   "CleanACat_Prop_ClosedSpaBig_Step"
   ],
   "triangles": 456,
   "budget": 900,
@@ -147296,7 +147344,7 @@
     "centered"
    ],
    "qa_accepted": {
-    "back to back": 1,
+    "back to back": 2,
     "pivot off the floor": 1
    },
    "checks": {
@@ -147317,7 +147365,8 @@
   "category": "Prop",
   "module": "plot",
   "objects": [
-   "CleanACat_Prop_ClosedSpaInside"
+   "CleanACat_Prop_ClosedSpaInside",
+   "CleanACat_Prop_ClosedSpaInside_Step"
   ],
   "triangles": 552,
   "budget": 900,
