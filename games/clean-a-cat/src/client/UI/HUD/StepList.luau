@@ -12,6 +12,13 @@
 --   StepList.set(steps, current)       draws `steps` ({ icon, say }, in order) with step `current` (1-based) up now;
 --                                      an empty list hides it
 --   StepList.isShown()                 true while it shows (switches on, a wash under way, not a short screen)
+--   StepList.isCompact()               true while it shows in its phone form (switch phoneList)
+--
+-- (phoneList, issue 3297; Derek on a phone 2026-12-16: "its missing the side bar list of tasks being cleared") On a
+-- short screen the card had two stand-ins, the numbered circles and the tool tray's ticks, and both went since
+-- (noStepCount, autoTool), so a phone showed no progress at all. With the switch on a short screen gets the card in a
+-- compact form: one small row per step with its picture alone, the tick beside it once done, the current row gold.
+-- The step's word stays on the top line. Off: no card on a short screen, as before.
 --   StepList.isOn()                    true while its switch and the game HUD's are on
 --
 -- It only shows; it is not pressable.
@@ -26,6 +33,7 @@ local Kit = require(script.Parent.Parent:WaitForChild("Kit"))
 local StepList = {}
 
 StepList.FLAG = "washChecklist"
+StepList.PHONE_FLAG = "phoneList"
 local HUD_FLAG = "gameHud"
 
 export type Step = { icon: string, say: string }
@@ -38,6 +46,9 @@ local ICON, ROW, WORDS, WIDTH, PAD, GAP, TICK = 48, 56, 22, 262, 10, 4, 24
 -- hudRead (issue 1462): "Drag the bow to the yellow outline" is twice as wide as the words' box and ended in "...".
 -- With the switch on the rows are wider and the words wrap to a second line, which the row's height already holds.
 local WIDTH_READ = 316
+-- (phoneList) the compact form, design px: the picture as large as the step line's own, the tick beside it
+local SMALL = { icon = 34, row = 38, width = 64, pad = 6, gap = 2, tick = 18, corner = 12, edge = 3 }
+local CORNER, EDGE_LINE = 18, 4
 
 type Row = {
 	frame: Frame,
@@ -47,7 +58,15 @@ type Row = {
 	icon: string?,
 	faded: boolean?,
 }
-type Parts = { card: Frame, scale: UIScale, rows: { Row } }
+type Parts = {
+	card: Frame,
+	scale: UIScale,
+	rows: { Row },
+	layout: UIListLayout,
+	padding: UIPadding,
+	corner: UICorner,
+	edge: UIStroke,
+}
 
 local parts: Parts? = nil
 local steps: { Step } = {}
@@ -59,7 +78,12 @@ end
 
 function StepList.isShown(): boolean
 	local _, short = Kit.screenScale()
-	return #steps > 0 and not short and StepList.isOn()
+	return #steps > 0 and StepList.isOn() and (not short or LiveFlags.isOn(StepList.PHONE_FLAG))
+end
+
+function StepList.isCompact(): boolean
+	local _, short = Kit.screenScale()
+	return short and StepList.isShown()
 end
 
 local function redraw()
@@ -74,6 +98,13 @@ local function redraw()
 	end
 	local scale = Kit.screenScale()
 	p.scale.Scale = scale
+	local small = StepList.isCompact()
+	local pad = UDim.new(0, if small then SMALL.pad else PAD)
+	p.padding.PaddingLeft, p.padding.PaddingRight = pad, pad
+	p.padding.PaddingTop, p.padding.PaddingBottom = pad, pad
+	p.layout.Padding = UDim.new(0, if small then SMALL.gap else GAP)
+	p.corner.CornerRadius = UDim.new(0, if small then SMALL.corner else CORNER)
+	p.edge.Thickness = if small then SMALL.edge else EDGE_LINE
 	for index, row in p.rows do
 		local step = steps[index]
 		-- a row past this cat's steps leaves the list (Parent, not Visible: a hidden row still counts in some
@@ -91,7 +122,15 @@ local function redraw()
 			Icons.draw(step.icon, row.iconBox, done)
 		end
 		local read = LiveFlags.isOn(Kit.HUD_READ_FLAG)
-		row.frame.Size = UDim2.fromOffset(if read then WIDTH_READ else WIDTH, ROW)
+		row.frame.Size = if small
+			then UDim2.fromOffset(SMALL.width, SMALL.row)
+			else UDim2.fromOffset(if read then WIDTH_READ else WIDTH, ROW)
+		local iconSide = if small then SMALL.icon else ICON
+		local tickSide = if small then SMALL.tick else TICK
+		row.iconBox.Size = UDim2.fromOffset(iconSide, iconSide)
+		row.tick.Size = UDim2.fromOffset(tickSide, tickSide)
+		row.tick.Position = UDim2.new(1, if small then -4 else -6, 0.5, 0)
+		row.words.Visible = not small -- the picture alone; the top line says the step's word
 		row.words.TextWrapped = read
 		row.words.Text = step.say
 		row.words.TextColor3 = if done then Kit.INK_SOFT else Kit.INK
@@ -107,7 +146,7 @@ function StepList.set(newSteps: { Step }, newCurrent: number)
 end
 
 function StepList.onFlagsChanged(fn: () -> ())
-	for _, name in { StepList.FLAG, HUD_FLAG, Kit.HUD_READ_FLAG } do
+	for _, name in { StepList.FLAG, StepList.PHONE_FLAG, HUD_FLAG, Kit.HUD_READ_FLAG } do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. name):Connect(fn)
 	end
 end
@@ -121,8 +160,10 @@ function StepList.build(root: Instance)
 	card.BackgroundColor3 = Kit.CREAM
 	card.BorderSizePixel = 0
 	card.Visible = false
-	Kit.corner(card, UDim.new(0, 18))
-	Kit.stroke(card, 4)
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0, CORNER)
+	corner.Parent = card
+	local edge = Kit.stroke(card, EDGE_LINE)
 	local scale = Instance.new("UIScale")
 	scale.Name = "HudScale"
 	scale.Parent = card
@@ -177,7 +218,15 @@ function StepList.build(root: Instance)
 	end
 	card.Parent = root
 
-	parts = { card = card, scale = scale, rows = rows }
+	parts = {
+		card = card,
+		scale = scale,
+		rows = rows,
+		layout = layout,
+		padding = padding,
+		corner = corner,
+		edge = edge,
+	}
 	StepList.onFlagsChanged(redraw)
 	local camera = Workspace.CurrentCamera
 	if camera then

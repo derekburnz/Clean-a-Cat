@@ -586,8 +586,10 @@ local function redraw()
 	local checklist = StepList.isOn()
 	local noTray = LiveFlags.isOn(HUD.AUTO_TOOL_FLAG)
 	p.pipRow.Parent = if quiet or (checklist and not (noTray and not listNow)) then nil else p.steps
-	if quiet and listNow then
-		p.steps.Visible = false -- (noStepCount) the checklist says the step
+	if quiet and listNow and not StepList.isCompact() then
+		-- (noStepCount) the checklist says the step; (phoneList) its phone form shows pictures alone, so the line
+		-- keeps the word
+		p.steps.Visible = false
 	end
 	if listNow ~= listWas or washing ~= washWas then
 		listWas, washWas = listNow, washing
