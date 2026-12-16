@@ -10,9 +10,15 @@
 -- before the game says it is loaded, and never ahead of the time shown (MIN_SECONDS), so it climbs smoothly over about
 -- a second. At MAX_SECONDS it reads 100 whatever is left, so a slow phone is never stuck behind it. UI/LoadingScreen
 -- draws it. Pure, so the spec covers it.
+--
+-- Skip (switch skipClean, issue 3285; Derek, 2026-12-16: "the skip button in the loading screen looks bad"): a small
+-- white and pink pill. While a gamepad is the input in use it shows the controller's B picture (PAD_HINT), and B or
+-- A skips.
 local LoadingScreenRules = {}
 
 LoadingScreenRules.FLAG = "loadingScreen"
+LoadingScreenRules.SKIP_FLAG = "skipClean"
+LoadingScreenRules.PAD_HINT = "ButtonB" -- the Enum.KeyCode whose picture Skip shows on a gamepad: B, as a window's close
 LoadingScreenRules.SHOW_BY = 6 -- seconds after the client starts: a save known later shows no screen
 LoadingScreenRules.MIN_SECONDS = 1 -- the percent climbs over at least this long
 LoadingScreenRules.MAX_SECONDS = 6 -- after this the screen goes whatever is still loading
@@ -45,6 +51,27 @@ function LoadingScreenRules.percent(
 	end
 	local timed = math.clamp(elapsed / LoadingScreenRules.MIN_SECONDS, 0, 1)
 	return math.floor(math.min(fetched, timed) * 100 + 1e-6)
+end
+
+-- (skipClean) Whether Skip shows the controller's button: only while a gamepad is the input in use
+-- (`input` is UserInputService.PreferredInput's name).
+function LoadingScreenRules.padHint(input: unknown): boolean
+	return input == "Gamepad"
+end
+
+-- (skipClean) Whether a press of the key named `key` (an Enum.KeyCode's name) skips: the button shown, and A, the
+-- one a small child presses first.
+function LoadingScreenRules.padSkips(key: unknown): boolean
+	return key == LoadingScreenRules.PAD_HINT or key == "ButtonA"
+end
+
+-- (skipClean) The letter under the button's picture, from Roblox's own name for PAD_HINT on the controller in use
+-- (UserInputService:GetStringForKeyCode: "ButtonB" on an Xbox pad, "ButtonCircle" on a PlayStation pad).
+function LoadingScreenRules.padLetter(name: unknown): string
+	if type(name) == "string" and string.find(name, "Circle", 1, true) ~= nil then
+		return "O"
+	end
+	return "B"
 end
 
 -- The percent to show: never lower than the one already shown.
