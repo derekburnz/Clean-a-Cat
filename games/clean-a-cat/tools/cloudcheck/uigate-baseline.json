@@ -3,11 +3,6 @@
   "findings": {
     "a06dev|PhoneFillTownMap|coverpic|HUD/Root/TownMap/Holder/Card/Stack/Body/Map/Feedback": 1,
     "a06dev|TownMapCard|coverpic|HUD/Root/TownMap/Holder/Card/Stack/Body/Map/Feedback": 1,
-    "notchdev|AdventLate|notch|HUD/Root/Advent/Holder/Card/Stack/Body/Advent/Top/Open": 1,
-    "notchdev|AdventSoon|notch|HUD/Root/Advent/Holder/Card/Close": 1,
-    "notchdev|AdventSoon|notch|HUD/Root/Advent/Holder/Card/Close/InkWords": 1,
-    "notchdev|AdventSoon|notch|HUD/Root/Advent/Holder/Card/Sink": 1,
-    "notchdev|AdventSoon|notch|HUD/Root/Advent/Holder/Card/Stack/Body/Advent/Doors": 1,
     "smallphone|CatIndexTidy|offscreen|HUD/Root/CatIndex/Holder/Card/Stack/Body/Stack/Grid/LilacCloud": 1,
     "smallphone|PetsBreakdown|cut|HUD/Root/Pets/Holder/Card/Stack/Body/Columns/Own/List/Pet1/Stack/GivesHelper": 1,
     "smallphone|PetsBreakdown|cut|HUD/Root/Pets/Holder/Card/Stack/Body/Columns/Own/List/Pet2/Stack/GivesHelper": 1,

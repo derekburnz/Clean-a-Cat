@@ -1,0 +1,1 @@
+- Tab group width kept inside the open window's layer, so the Advent card stays out of a sideways notch phone's notch (tabRoom, issue 3474): `client/UI/Window.luau` (groupWidth: the widest width a tab group asked for is capped at the layer's width, never under the window's own), gate scenes AdventSoon and AdventLate in `tools/cloudcheck/uigate-scenes/Advent.luau` at notchdev.
