@@ -1,0 +1,1280 @@
+--!strict
+-- BuildScene: a ready build stands as a blue ghost, and tapping to finish it plays a builder cutscene (switch
+-- buildScene, issue 3329). Derek, 2026-12-16: "the building guy once its done it should instead of construction parts
+-- show like a basically entire meshed out thing and when click complete it should basically not let you move and cut
+-- your camera to a scene where shows an animation/good vfx scene for the builder with the pieces falling into place and
+-- finishing this is still not showing like ive said multiple times make sure this works".
+-- The Spa Level ups play an outside scene of the whole front upgrading (switch spaLevelScene, issue 3425). Derek,
+-- 2026-12-16: "have the spa level upgrade do an entire animation with vfx from the outside (change the camera view
+-- temprarily) of the spa upgrading from the outside".
+--
+-- Why BuildMoment never showed (issue 3329, root cause): it needs the server's built model in the plot and waits up
+-- to 4 s for it (CelebrateController). With spaTidy on a Second, Third or Fourth Tub draws no model, and tier ups, tub
+-- looks and looks-only builds have none, so it got the plot and refused in silence. With builderAway on no builder
+-- stands at the tap. With catStash on the Build pieces are in ServerStorage, so a client could not draw one early.
+-- This scene never waits for the server's model: it is built from the ghost's own copy, made from Assets the moment
+-- the build is ready (BuildService brings a ready build's piece out of the stash, AssetStashService.need).
+--
+--   ghost    every build in the Builds remote's ready list that has a model (a SpaLayout station or a catalogue piece)
+--            stands at its real spot as a see-through blue copy, on this device only
+--   scene    on the BuildFinished remote for a ghosted build: walking held (ControlHold), open windows closed, the camera
+--            cuts to the build framed for this screen (BuildMoment.dropFrame), the builder walks round and hammers,
+--            the build's own pieces fall in bottom up with a puff, a thud and a small bounce each while the ghost
+--            fades, then sparkles and a glow; the camera and walking come back. The server's real model is hidden
+--            while the scene plays and shown at the end; a build the plot draws no model for (spaTidy's tubs) keeps
+--            the scene's copy a moment and fades it out
+--   level    (spaLevelScene) on BuildFinished for SpaTier2 or SpaTier3: the camera goes out to the street in front of
+--            the spa and pushes in slowly; a front the new level replaces lifts away, the new level's show pieces
+--            (SpaTierRules: _Show_Tier<n>_) drop in by groups with dust, then a warm outline, sparkles climbing the
+--            front and a burst over the roof
+--   skip     a tap, click or gamepad A after SKIP_AFTER ends a scene at once; everything is put back
+--   comfort  Reduced Motion: no camera scene; the ghost stands still and the build just appears (a level gets its
+--            outline only)
+--   never    during a wash, before the tutorial is done, while another shot has the camera
+-- Camera type, subject and CFrame, walking and every moved or hidden part always come back: at the end, on a skip, on
+-- a respawn and on an error.
+--
+-- Client only and cosmetic: the server finishes the build exactly as before; this only listens to the Builds and
+-- BuildFinished remotes and never fires one.
+--
+--   BuildScene.total() -> number                       pure: seconds the build scene takes
+--   BuildScene.at(t) -> Beat                           pure: the build scene's state t seconds in
+--   BuildScene.pieceFall(t, i, n) -> (number, number)  pure: piece i of n: 0 up to 1 landed, and its bounce in studs
+--   BuildScene.ghostFade(landed, n) -> number          pure: the ghost's transparency with `landed` of n pieces in
+--   BuildScene.levelTotal() -> number                  pure: seconds the level scene takes
+--   BuildScene.levelAt(t) -> LevelBeat                 pure: the level scene's state t seconds in
+--   BuildScene.levelFall(t, i, n) -> number            pure: group i of n of the new front, 0 up to 1 landed
+--   BuildScene.levelFrame(width, height, vfov, aspect) -> number   pure: how far out the street camera stands so a
+--                                                      front `width` wide and `height` tall fits this screen
+--   BuildScene.levelPieces(names, tier) -> (new, old)  pure: which show piece names arrive at `tier` and which leave
+--   BuildScene.diff(have, want) -> (add, drop)         pure: ghosts to make and to take away
+--   BuildScene.start(onStart)                          binds once; onStart closes open windows (EffectsController)
+--   BuildScene.owns(id) -> boolean                     a scene took this build's finish just now: BuildMoment stands down
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+local Workspace = game:GetService("Workspace")
+
+local BuildMoment = require(script.Parent:WaitForChild("BuildMoment"))
+local Effects = require(script.Parent)
+
+local BuildScene = {}
+
+BuildScene.FLAG = "buildScene"
+BuildScene.LEVEL_FLAG = "spaLevelScene"
+BuildScene.HOLD = "buildScene" -- ControlHold reason
+BuildScene.FOLDER = "CleanACat_Fx_BuildScene"
+BuildScene.GHOST_COLOR = Color3.fromRGB(110, 185, 255)
+BuildScene.GHOST_SEE = 0.62 -- the ghost's transparency while it waits
+BuildScene.SKIP_AFTER = 0.6
+BuildScene.OWN_SECONDS = 10 -- how long a finish counts as this scene's (CelebrateController waits up to 4 s)
+BuildScene.POLL = 1.5 -- seconds between ghost checks (the plot is redrawn, the switch flips)
+
+BuildScene.IN = 0.45 -- the cut: the camera eases in from just outside its framing
+BuildScene.HOLD_GHOST = 0.35 -- the ghost stands alone a moment
+BuildScene.WORK = 2.8 -- the pieces drop while the builder works round
+BuildScene.FINISH = 0.8 -- sparkles and glow
+BuildScene.OUT = 0.45
+BuildScene.FALL = 0.42 -- seconds one piece takes to fall
+BuildScene.SETTLE = 0.3 -- the last piece lands this long before the work ends
+BuildScene.MAX_STEP = 0.28
+BuildScene.BOUNCE = 0.18 -- seconds of the small bounce after a piece lands
+BuildScene.BOUNCE_UP = 0.22 -- studs
+BuildScene.CUT_BACK = 0.12 -- share further out the camera starts its ease in
+
+BuildScene.LEVEL_IN = 0.8
+BuildScene.LEVEL_LIFT = 0.7 -- a replaced front lifts away
+BuildScene.LEVEL_DROP = 2.8
+BuildScene.LEVEL_FINISH = 1.3
+BuildScene.LEVEL_OUT = 0.6
+BuildScene.LEVEL_FALL = 0.5
+BuildScene.LEVEL_GROUPS = 10 -- the new front falls in at most this many groups (also the most dust bursts)
+BuildScene.LEVEL_DROP_H = 14 -- studs the new pieces fall from
+BuildScene.LEVEL_LIFT_H = 8
+BuildScene.LEVEL_PUSH = 0.12 -- share of the distance the camera pushes in over the scene
+BuildScene.LEVEL_SPARKLES = 5 -- bursts climbing the front
+BuildScene.LEVEL_WAIT = 1.2 -- seconds the new pieces have to arrive before they start falling
+
+BuildScene.DUST = BuildMoment.DUST
+BuildScene.SPARKLE = BuildMoment.SPARKLE
+BuildScene.THUD = BuildMoment.THUD
+
+local function smooth(u: number): number
+	local c = math.clamp(u, 0, 1)
+	return c * c * (3 - 2 * c)
+end
+
+export type Beat = {
+	camIn: number, -- 0 to 1
+	working: boolean,
+	finishing: boolean,
+	camOut: number,
+	done: boolean,
+}
+
+function BuildScene.total(): number
+	return BuildScene.IN + BuildScene.HOLD_GHOST + BuildScene.WORK + BuildScene.FINISH + BuildScene.OUT
+end
+
+function BuildScene.at(t: number): Beat
+	local workFrom = BuildScene.IN + BuildScene.HOLD_GHOST
+	local workTo = workFrom + BuildScene.WORK
+	local finishTo = workTo + BuildScene.FINISH
+	return {
+		camIn = smooth(t / BuildScene.IN),
+		working = t >= workFrom and t < workTo,
+		finishing = t >= workTo,
+		camOut = smooth((t - finishTo) / BuildScene.OUT),
+		done = t >= BuildScene.total(),
+	}
+end
+
+-- Piece i of n (1 first, bottom up): how far it has fallen at t (0 still up and unseen, 1 landed), and how high its
+-- small bounce lifts it after landing.
+function BuildScene.pieceFall(t: number, i: number, n: number): (number, number)
+	local workFrom = BuildScene.IN + BuildScene.HOLD_GHOST
+	local step = 0
+	if n > 1 then
+		step = math.min(
+			(BuildScene.WORK - BuildScene.FALL - BuildScene.SETTLE - BuildScene.BOUNCE) / (n - 1),
+			BuildScene.MAX_STEP
+		)
+	end
+	local since = t - workFrom - (i - 1) * step
+	local p = math.clamp(since / BuildScene.FALL, 0, 1)
+	local after = since - BuildScene.FALL
+	local bounce = 0
+	if after > 0 and after < BuildScene.BOUNCE then
+		bounce = BuildScene.BOUNCE_UP * math.sin(math.pi * after / BuildScene.BOUNCE)
+	end
+	return p, bounce
+end
+
+-- The ghost fades out as the pieces land: GHOST_SEE with none in, fully gone with all n in.
+function BuildScene.ghostFade(landed: number, n: number): number
+	if n <= 0 then
+		return 1
+	end
+	local share = math.clamp(landed / n, 0, 1)
+	return BuildScene.GHOST_SEE + (1 - BuildScene.GHOST_SEE) * share
+end
+
+export type LevelBeat = {
+	camIn: number,
+	push: number, -- 0 to 1 over the whole scene: the slow push in
+	lift: number, -- 0 to 1: the replaced front lifting away
+	dropping: boolean,
+	finishing: boolean,
+	sparkles: number, -- how many of LEVEL_SPARKLES bursts are due
+	roof: boolean, -- the burst over the roof is due
+	camOut: number,
+	done: boolean,
+}
+
+function BuildScene.levelTotal(): number
+	return BuildScene.LEVEL_IN
+		+ BuildScene.LEVEL_LIFT
+		+ BuildScene.LEVEL_DROP
+		+ BuildScene.LEVEL_FINISH
+		+ BuildScene.LEVEL_OUT
+end
+
+function BuildScene.levelAt(t: number): LevelBeat
+	local liftFrom = BuildScene.LEVEL_IN
+	local dropFrom = liftFrom + BuildScene.LEVEL_LIFT
+	local dropTo = dropFrom + BuildScene.LEVEL_DROP
+	local finishTo = dropTo + BuildScene.LEVEL_FINISH
+	local intoFinish = t - dropTo
+	local sparkles = 0
+	if intoFinish >= 0 then
+		local per = (BuildScene.LEVEL_FINISH * 0.7) / BuildScene.LEVEL_SPARKLES
+		sparkles = math.clamp(math.floor(intoFinish / per) + 1, 0, BuildScene.LEVEL_SPARKLES)
+	end
+	return {
+		camIn = smooth(t / BuildScene.LEVEL_IN),
+		push = smooth(t / finishTo),
+		lift = smooth((t - liftFrom) / BuildScene.LEVEL_LIFT),
+		dropping = t >= dropFrom and t < dropTo,
+		finishing = t >= dropTo,
+		sparkles = sparkles,
+		roof = intoFinish >= BuildScene.LEVEL_FINISH * 0.75,
+		camOut = smooth((t - finishTo) / BuildScene.LEVEL_OUT),
+		done = t >= BuildScene.levelTotal(),
+	}
+end
+
+-- Group i of n of the new front: 0 still up, 1 landed. The groups start one after another and the last lands before
+-- the drop ends.
+function BuildScene.levelFall(t: number, i: number, n: number): number
+	local dropFrom = BuildScene.LEVEL_IN + BuildScene.LEVEL_LIFT
+	local step = 0
+	if n > 1 then
+		step = (BuildScene.LEVEL_DROP - BuildScene.LEVEL_FALL - 0.2) / (n - 1)
+	end
+	return math.clamp((t - dropFrom - (i - 1) * step) / BuildScene.LEVEL_FALL, 0, 1)
+end
+
+-- How far from the front the street camera stands so a front `width` wide and `height` tall fits a screen `aspect`
+-- (width over height) wide with vertical field of view `vfov` degrees; a phone in either way round too.
+function BuildScene.levelFrame(width: number, height: number, vfov: number, aspect: number): number
+	local tanV = math.tan(math.rad(math.clamp(vfov, 20, 100)) / 2)
+	local halfH = height / 2 + 2
+	local halfW = width / 2 + 3
+	local dist = math.max(halfH / tanV, halfW / (tanV * math.max(aspect, 0.4))) * 1.1
+	return math.clamp(dist, 25, 140)
+end
+
+-- Of the show piece names in a plot, the ones a spa reaching `tier` gains (they start at that tier) and the ones it
+-- loses (a TierOnly front of the tier before). Uses SpaTierRules' name rule.
+function BuildScene.levelPieces(names: { string }, tier: number): ({ string }, { string })
+	local gained: { string } = {}
+	local lost: { string } = {}
+	for _, name in names do
+		local only = string.match(name, "_Show_TierOnly(%d+)_")
+		local from = only or string.match(name, "_Show_Tier(%d+)_")
+		local n = if from then tonumber(from) else nil
+		if n ~= nil then
+			if n == tier then
+				table.insert(gained, name)
+			elseif only ~= nil and n == tier - 1 then
+				table.insert(lost, name)
+			end
+		end
+	end
+	return gained, lost
+end
+
+-- Ghost ids to make (in want, not in have) and to take away (in have, not in want), each sorted.
+function BuildScene.diff(have: { [string]: boolean }, want: { [string]: boolean }): ({ string }, { string })
+	local add: { string } = {}
+	local drop: { string } = {}
+	for id in want do
+		if not have[id] then
+			table.insert(add, id)
+		end
+	end
+	for id in have do
+		if not want[id] then
+			table.insert(drop, id)
+		end
+	end
+	table.sort(add)
+	table.sort(drop)
+	return add, drop
+end
+
+-- From here on: instances. Nothing below runs in the specs.
+
+type Ghost = {
+	id: string,
+	holder: Model, -- the ghost copies, one per placement
+	parts: { BasePart },
+	sources: { { asset: Model, at: CFrame } },
+	plot: Model,
+}
+
+local ghosts: { [string]: Ghost } = {}
+local owned: { [string]: number } = {} -- build id -> os.clock() its scene began
+local readyIds: { [string]: boolean } = {}
+local builtIds: { [string]: boolean } = {}
+local started = false
+local playing = false
+local onWindows: (() -> ())? = nil
+
+local Shared: Instance? = nil
+local function shared(name: string): any
+	local folder = Shared or ReplicatedStorage:WaitForChild("Shared")
+	Shared = folder
+	return require((folder :: Instance):WaitForChild(name) :: ModuleScript) :: any
+end
+
+local function isOn(key: string): boolean
+	local ok, on = pcall(function(): boolean
+		return shared("LiveFlags").isOn(key) == true
+	end)
+	return ok and on
+end
+
+local function controlHold(hold: boolean)
+	local client = script.Parent.Parent
+	local spa = if client then client:FindFirstChild("Spa") else nil
+	local module = if spa then spa:FindFirstChild("ControlHold") else nil
+	if module and module:IsA("ModuleScript") then
+		local ok, ControlHold = pcall(require, module)
+		if ok and type(ControlHold) == "table" and type(ControlHold.set) == "function" then
+			pcall(ControlHold.set, BuildScene.HOLD, hold)
+		end
+	end
+end
+
+local function partsOf(root: Instance): { BasePart }
+	local list: { BasePart } = {}
+	if root:IsA("BasePart") then
+		table.insert(list, root :: BasePart)
+	end
+	for _, d in root:GetDescendants() do
+		if d:IsA("BasePart") then
+			table.insert(list, d :: BasePart)
+		end
+	end
+	return list
+end
+
+local function myPlot(): (Model?, number?)
+	local SpaLayout = shared("SpaLayout")
+	local slot = SpaLayout.slotOf(Players.LocalPlayer)
+	if slot == nil then
+		return nil, nil
+	end
+	return SpaLayout.plotModel(slot), slot
+end
+
+-- A scenery copy of `asset` at `at`: anchored, touches and taps nothing, no scripts, prompts, sounds or lights.
+local function sceneryCopy(asset: Model, at: CFrame): Model?
+	local was = asset.Archivable
+	asset.Archivable = true
+	local ok, made = pcall(function(): Instance
+		return asset:Clone()
+	end)
+	asset.Archivable = was
+	if not ok or not (made and made:IsA("Model")) then
+		return nil
+	end
+	local copy = made :: Model
+	for _, d in copy:GetDescendants() do
+		if d:IsA("BasePart") then
+			local p = d :: BasePart
+			p.Anchored = true
+			p.CanCollide = false
+			p.CanQuery = false
+			p.CanTouch = false
+		elseif
+			d:IsA("ProximityPrompt")
+			or d:IsA("Script")
+			or d:IsA("LocalScript")
+			or d:IsA("ModuleScript")
+			or d:IsA("Sound")
+			or d:IsA("Light")
+			or d:IsA("ParticleEmitter")
+			or d:IsA("BillboardGui")
+		then
+			d:Destroy()
+		end
+	end
+	copy:PivotTo(at)
+	return copy
+end
+
+-- Tints a copy into the blue ghost: flat blue, see-through, no textures, no shadow.
+local function tint(copy: Model)
+	for _, d in copy:GetDescendants() do
+		if d:IsA("BasePart") then
+			local p = d :: BasePart
+			p.Color = BuildScene.GHOST_COLOR
+			p.Material = Enum.Material.SmoothPlastic
+			p.Transparency = math.max(p.Transparency, BuildScene.GHOST_SEE)
+			p.CastShadow = false
+		elseif
+			d:IsA("Decal")
+			or d:IsA("Texture")
+			or d:IsA("SurfaceAppearance")
+			or d:IsA("SurfaceGui")
+		then
+			d:Destroy()
+		end
+	end
+end
+
+-- Where build `id`'s model stands in the player's plot and what it is: one entry for a station, one per spot for a
+-- catalogue piece (the Rinser on each tub). Empty for a build with no model of its own.
+local function sourcesFor(id: string, plot: Model, slot: number): { { asset: Model, at: CFrame } }
+	local out: { { asset: Model, at: CFrame } } = {}
+	local assets = ReplicatedStorage:FindFirstChild("Assets")
+	if assets == nil then
+		return out
+	end
+	local SpaLayout = shared("SpaLayout")
+	for _, entry in SpaLayout.STATIONS do
+		if entry.id == id then
+			local asset = assets:FindFirstChild(entry.asset)
+			if asset and asset:IsA("Model") then
+				table.insert(out, { asset = asset :: Model, at = SpaLayout.slotSpot(entry.spot, slot) })
+			end
+			return out
+		end
+	end
+	local CatalogueRules = shared("CatalogueRules")
+	if not isOn(CatalogueRules.FLAG) then
+		return out
+	end
+	local BuildRules = shared("BuildRules")
+	local stations: { [string]: boolean } = { [id] = true }
+	for built in builtIds do
+		stations[built] = true
+	end
+	local ok, list = pcall(CatalogueRules.placements, stations, function(other: string): boolean
+		return BuildRules.shown(other, isOn)
+	end, nil, nil, SpaLayout.counterWall())
+	if not ok or type(list) ~= "table" then
+		return out
+	end
+	local prefix = `{id}_`
+	for _, entry in list :: { any } do
+		if type(entry.key) == "string" and string.sub(entry.key, 1, #prefix) == prefix then
+			local name = CatalogueRules.modelFor(entry.model, SpaLayout.inside())
+			local asset = assets:FindFirstChild(name)
+			local spot = plot:FindFirstChild(entry.spot, true)
+			local at: CFrame? = nil
+			if spot and spot:IsA("Attachment") then
+				at = if not entry.tub
+					then (spot :: Attachment).WorldCFrame
+					elseif entry.spot == "SpotTub" then SpaLayout.slotTubSpot(slot)
+					else SpaLayout.slotSpot(entry.spot, slot)
+			elseif SpaLayout.plotSpot(entry.spot) ~= nil then
+				at = SpaLayout.slotSpot(entry.spot, slot)
+			end
+			if asset and asset:IsA("Model") and at then
+				table.insert(out, { asset = asset :: Model, at = at })
+			end
+		end
+	end
+	return out
+end
+
+local function sceneFolder(): Folder
+	local found = Workspace:FindFirstChild(BuildScene.FOLDER)
+	if found and found:IsA("Folder") then
+		return found :: Folder
+	end
+	local made = Instance.new("Folder")
+	made.Name = BuildScene.FOLDER
+	made.Parent = Workspace
+	return made
+end
+
+local function dropGhost(id: string)
+	local ghost = ghosts[id]
+	ghosts[id] = nil
+	if ghost then
+		ghost.holder:Destroy()
+	end
+end
+
+local function makeGhost(id: string): Ghost?
+	local plot, slot = myPlot()
+	if plot == nil or slot == nil then
+		return nil
+	end
+	local sources = sourcesFor(id, plot, slot)
+	if #sources == 0 then
+		return nil
+	end
+	local holder = Instance.new("Model")
+	holder.Name = `Ghost_{id}`
+	for _, source in sources do
+		local copy = sceneryCopy(source.asset, source.at)
+		if copy then
+			tint(copy)
+			copy.Parent = holder
+		end
+	end
+	holder.Parent = sceneFolder()
+	local ghost: Ghost = {
+		id = id,
+		holder = holder,
+		parts = partsOf(holder),
+		sources = sources,
+		plot = plot,
+	}
+	ghosts[id] = ghost
+	return ghost
+end
+
+-- Brings the ghosts in line with the ready builds (and the plot: a redrawn or new plot draws them again).
+local function reconcile()
+	local want: { [string]: boolean } = {}
+	local plot = myPlot()
+	if isOn(BuildScene.FLAG) and plot ~= nil then
+		for id in readyIds do
+			want[id] = true
+		end
+	end
+	local have: { [string]: boolean } = {}
+	for id, ghost in ghosts do
+		if ghost.plot ~= plot or ghost.holder.Parent == nil then
+			dropGhost(id)
+		else
+			have[id] = true
+		end
+	end
+	local add, drop = BuildScene.diff(have, want)
+	for _, id in drop do
+		if owned[id] == nil or os.clock() - owned[id] > BuildScene.OWN_SECONDS then
+			dropGhost(id)
+		end
+	end
+	for _, id in add do
+		makeGhost(id)
+	end
+end
+
+local function windowsClosed()
+	local close = onWindows
+	if close then
+		pcall(close)
+	end
+end
+
+local function cameraFree(): Camera?
+	local camera = Workspace.CurrentCamera
+	if camera == nil or camera.CameraType == Enum.CameraType.Scriptable then
+		return nil
+	end
+	return camera
+end
+
+local function canPlay(): boolean
+	local player = Players.LocalPlayer
+	return not playing
+		and not BuildMoment.busy()
+		and player ~= nil
+		and player:GetAttribute(BuildMoment.TUTORIAL_DONE) == true
+		and not BuildMoment.inWash()
+		and cameraFree() ~= nil
+end
+
+type Restore = {
+	camera: Camera,
+	from: CFrame,
+	typeWas: Enum.CameraType,
+	subjectWas: (BasePart | Humanoid)?,
+}
+
+local function grabCamera(camera: Camera): Restore
+	return {
+		camera = camera,
+		from = camera.CFrame,
+		typeWas = camera.CameraType,
+		subjectWas = camera.CameraSubject,
+	}
+end
+
+local function giveCamera(restore: Restore)
+	local cam = Workspace.CurrentCamera or restore.camera
+	local character = Players.LocalPlayer.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	cam.CFrame = restore.from
+	if restore.subjectWas and restore.subjectWas.Parent then
+		cam.CameraSubject = restore.subjectWas
+	elseif humanoid then
+		cam.CameraSubject = humanoid :: Humanoid
+	end
+	cam.CameraType = restore.typeWas
+end
+
+-- A tap, click or gamepad A after SKIP_AFTER calls `skip`; a touch the game already used does not (gamepad A
+-- is also jump, so it can arrive as used and still skips). Returns the connection.
+local function skipOn(began: number, skip: () -> ()): RBXScriptConnection
+	return UserInputService.InputBegan:Connect(function(input: InputObject, processed: boolean)
+		if processed and input.KeyCode ~= Enum.KeyCode.ButtonA then
+			return
+		end
+		local kind = input.UserInputType
+		if
+			os.clock() - began >= BuildScene.SKIP_AFTER
+			and (
+				kind == Enum.UserInputType.Touch
+				or kind == Enum.UserInputType.MouseButton1
+				or input.KeyCode == Enum.KeyCode.ButtonA
+			)
+		then
+			skip()
+		end
+	end)
+end
+
+-- The server's own model of build `id` in `plot`, hidden by LocalTransparencyModifier while the scene plays; a
+-- watcher catches it when the server draws it after the scene began. Returns the hidden parts and a stop function.
+local function hideReal(id: string, plot: Model): ({ [BasePart]: boolean }, () -> ())
+	local hidden: { [BasePart]: boolean } = {}
+	local SpaLayout = shared("SpaLayout")
+	local CatalogueRules = shared("CatalogueRules")
+	local prefix = `{id}_`
+	local function isReal(model: Instance): boolean
+		local parent = model.Parent
+		if parent == nil or not model:IsA("Model") then
+			return false
+		end
+		if parent.Name == SpaLayout.STATIONS_FOLDER and model.Name == id then
+			return model:GetAttribute("Built") ~= false
+		end
+		return parent.Name == CatalogueRules.FOLDER and string.sub(model.Name, 1, #prefix) == prefix
+	end
+	local function hide(part: BasePart)
+		hidden[part] = true
+		part.LocalTransparencyModifier = 1
+	end
+	local function hideTree(root: Instance)
+		for _, p in partsOf(root) do
+			hide(p)
+		end
+	end
+	for _, d in plot:GetDescendants() do
+		if isReal(d) then
+			hideTree(d)
+		end
+	end
+	local watch = plot.DescendantAdded:Connect(function(d: Instance)
+		if isReal(d) then
+			hideTree(d)
+		elseif d:IsA("BasePart") then
+			local model = d:FindFirstAncestorOfClass("Model")
+			while model and model ~= plot do
+				if isReal(model) then
+					hide(d :: BasePart)
+					break
+				end
+				model = model:FindFirstAncestorOfClass("Model")
+			end
+		end
+	end)
+	return hidden, function()
+		watch:Disconnect()
+	end
+end
+
+local function fadeOut(model: Model, seconds: number)
+	local parts = partsOf(model)
+	local was: { [BasePart]: number } = {}
+	for _, p in parts do
+		was[p] = p.Transparency
+	end
+	local began = os.clock()
+	local conn: RBXScriptConnection? = nil
+	conn = RunService.PreRender:Connect(function()
+		local u = math.clamp((os.clock() - began) / seconds, 0, 1)
+		for _, p in parts do
+			p.Transparency = was[p] + (1 - was[p]) * u
+		end
+		if u >= 1 then
+			if conn then
+				conn:Disconnect()
+			end
+			model:Destroy()
+		end
+	end)
+end
+
+-- The build scene on the finish of ghosted build `ghost`.
+local function playBuild(ghost: Ghost)
+	local camera = cameraFree()
+	if camera == nil then
+		return
+	end
+	local player = Players.LocalPlayer
+	playing = true
+	BuildMoment.setBusy(true)
+	owned[ghost.id] = os.clock()
+	local restore = grabCamera(camera)
+	windowsClosed()
+	controlHold(true)
+
+	local folder = Instance.new("Folder")
+	folder.Name = `Scene_{ghost.id}`
+	folder.Parent = sceneFolder()
+	local solid = Instance.new("Model")
+	solid.Name = ghost.id
+	for _, source in ghost.sources do
+		local copy = sceneryCopy(source.asset, source.at)
+		if copy then
+			copy.Parent = solid
+		end
+	end
+	solid.Parent = folder
+	local box, size = solid:GetBoundingBox()
+	local parts = partsOf(solid)
+	table.sort(parts, function(a: BasePart, b: BasePart)
+		return a.Position.Y < b.Position.Y
+	end)
+	local origin: { [BasePart]: CFrame } = {}
+	for _, p in parts do
+		origin[p] = p.CFrame
+		p.LocalTransparencyModifier = 1
+	end
+	local pieces = BuildMoment.groups(#parts)
+	local n = #pieces
+	local landed: { boolean } = {}
+	local landedCount = 0
+	local hidden, stopHide = hideReal(ghost.id, ghost.plot)
+
+	local floor = box.Position.Y - size.Y / 2
+	local from = restore.from
+	local flat = Vector3.new(from.Position.X - box.Position.X, 0, from.Position.Z - box.Position.Z)
+	local toward = if flat.Magnitude > 0.5 then flat.Unit else box.LookVector
+	local side = Vector3.new(0, 1, 0):Cross(toward)
+	local dropH = math.clamp(size.Y + 6, 10, 20)
+	local aspect = if camera.ViewportSize.Y > 0 then camera.ViewportSize.X / camera.ViewportSize.Y else 16 / 9
+	local dist, lookUp = BuildMoment.dropFrame(size.X, size.Y, size.Z, dropH, camera.FieldOfView, aspect)
+	local focus = Vector3.new(box.Position.X, floor + lookUp, box.Position.Z)
+	local shot = CFrame.lookAt(focus + toward * dist + side * 3 + Vector3.yAxis * (dist * 0.15), focus)
+	local cutFrom = CFrame.lookAt(
+		focus + (toward * dist + side * 3 + Vector3.yAxis * (dist * 0.15)) * (1 + BuildScene.CUT_BACK),
+		focus
+	)
+	local builderOut = select(1, BuildMoment.standOff(size.X, size.Y, size.Z))
+	local stand = Vector3.new(box.Position.X, floor, box.Position.Z) + toward * builderOut + side * 1.5
+	local facing = Vector3.new(box.Position.X, floor, box.Position.Z)
+	local builder, borrowedAt = BuildMoment.borrow(ghost.plot, CFrame.lookAt(stand, facing))
+	if builder and borrowedAt == nil then
+		builder.Parent = folder
+	end
+	local spots = BuildMoment.roundSpots(box, size, shot.Position)
+	if #spots == 0 then
+		spots = { stand }
+	end
+
+	local began = os.clock()
+	local sparkled = false
+	local glowed = false
+	local ended = false
+	local connection: RBXScriptConnection? = nil
+	local tap: RBXScriptConnection? = nil
+	local respawn: RBXScriptConnection? = nil
+	local function finish()
+		if ended then
+			return
+		end
+		ended = true
+		for _, c in { connection, tap, respawn } do
+			if c then
+				c:Disconnect()
+			end
+		end
+		stopHide()
+		local realSeen = false
+		for part in hidden do
+			if part.Parent then
+				part.LocalTransparencyModifier = 0
+				realSeen = true
+			end
+		end
+		BuildMoment.giveBack(builder, borrowedAt ~= nil)
+		for _, p in parts do
+			if p.Parent then
+				p.LocalTransparencyModifier = 0
+				p.CFrame = origin[p]
+			end
+		end
+		dropGhost(ghost.id)
+		if realSeen then
+			folder:Destroy()
+		else
+			-- (spaTidy's tubs) the plot draws no model here: the scene's copy stands in a moment, then fades
+			if builder and builder.Parent == folder then
+				builder:Destroy()
+			end
+			task.delay(0.6, function()
+				if solid.Parent then
+					fadeOut(solid, 0.6)
+				end
+				task.delay(0.8, function()
+					folder:Destroy()
+				end)
+			end)
+		end
+		giveCamera(restore)
+		controlHold(false)
+		playing = false
+		BuildMoment.setBusy(false)
+	end
+	tap = skipOn(began, finish)
+	respawn = player.CharacterAdded:Connect(finish)
+	local ghostParts = ghost.parts
+	local function step()
+		local t = os.clock() - began
+		local beat = BuildScene.at(t)
+		local cam = Workspace.CurrentCamera
+		if beat.done or cam == nil or BuildMoment.inWash() then
+			finish()
+			return
+		end
+		if cam.CameraType ~= Enum.CameraType.Scriptable then
+			cam.CameraType = Enum.CameraType.Scriptable
+		end
+		cam.CFrame = if beat.camOut > 0
+			then shot:Lerp(restore.from, beat.camOut)
+			else cutFrom:Lerp(shot, beat.camIn)
+		for j = 1, n do
+			local p, bounce = BuildScene.pieceFall(t, j, n)
+			if p > 0 then
+				local span = pieces[j]
+				local off = if p < 1 then dropH * (1 - p * p) else bounce
+				for k = span[1], span[2] do
+					local part = parts[k]
+					if part.Parent then
+						part.LocalTransparencyModifier = 0
+						part.CFrame = origin[part] + Vector3.new(0, off, 0)
+					end
+				end
+				if p >= 1 and not landed[j] then
+					landed[j] = true
+					landedCount += 1
+					local first = parts[span[1]]
+					local land = origin[first].Position - Vector3.yAxis * (first.Size.Y / 2)
+					Effects.burst(BuildScene.DUST, land)
+					BuildMoment.audioPlay(BuildScene.THUD, first)
+				end
+			end
+		end
+		local see = BuildScene.ghostFade(landedCount, n)
+		for _, gp in ghostParts do
+			if gp.Parent and gp.Transparency < see then
+				gp.Transparency = see
+			end
+		end
+		if builder then
+			local count = #spots
+			local per = BuildScene.WORK / count
+			local into = math.max(t - BuildScene.IN - BuildScene.HOLD_GHOST, 0)
+			local index = math.clamp(math.floor(into / per) + 1, 1, count)
+			local walkFor = math.min(0.35, per * 0.4)
+			local inSide = into - (index - 1) * per
+			local walk = if index == 1 then 1 else smooth(inSide / walkFor)
+			local here = spots[index]
+			local before = spots[math.max(index - 1, 1)]
+			local at = before:Lerp(here, walk)
+			if index == 3 and count >= 3 then
+				-- flank to flank goes back round the near side, never across the build
+				local front = spots[1]
+				at = if walk < 0.5 then before:Lerp(front, walk * 2) else front:Lerp(here, (walk - 0.5) * 2)
+			end
+			local there = BuildMoment.place(builder, borrowedAt, CFrame.lookAt(at, facing), t)
+			local hammer = beat.working and there and (index == 1 or inSide >= walkFor)
+			if (builder:GetAttribute("Building") == true) ~= hammer then
+				builder:SetAttribute("Building", hammer)
+			end
+		end
+		if beat.finishing and not sparkled then
+			sparkled = true
+			Effects.burst(BuildScene.SPARKLE, box.Position + Vector3.yAxis * (size.Y / 2 + 0.6))
+			Effects.glow(solid, 1.2)
+		end
+		if beat.finishing and not glowed and t >= BuildScene.total() - BuildScene.OUT - 0.3 then
+			glowed = true
+			Effects.burst(BuildScene.SPARKLE, box.Position + Vector3.yAxis * (size.Y / 2 + 1.4))
+		end
+	end
+	connection = RunService.PreRender:Connect(function()
+		local ok = xpcall(step, function(err: unknown)
+			warn(`[BuildScene] {err}`)
+		end)
+		if not ok then
+			finish()
+		end
+	end)
+end
+
+-- The top show pieces (no show piece above them) in `plot`, by name, for tier `tier`: (gained, lost).
+local function levelInstances(plot: Model, tier: number): ({ Instance }, { Instance })
+	local tops: { Instance } = {}
+	local names: { string } = {}
+	for _, d in plot:GetDescendants() do
+		if string.find(d.Name, "_Show_Tier", 1, true) then
+			local parent = d.Parent
+			local nested = false
+			while parent and parent ~= plot do
+				if string.find(parent.Name, "_Show_Tier", 1, true) then
+					nested = true
+					break
+				end
+				parent = parent.Parent
+			end
+			if not nested then
+				table.insert(tops, d)
+				table.insert(names, d.Name)
+			end
+		end
+	end
+	local gainedNames, lostNames = BuildScene.levelPieces(names, tier)
+	local gainSet: { [string]: boolean } = {}
+	local loseSet: { [string]: boolean } = {}
+	for _, name in gainedNames do
+		gainSet[name] = true
+	end
+	for _, name in lostNames do
+		loseSet[name] = true
+	end
+	local gained: { Instance } = {}
+	local lost: { Instance } = {}
+	for _, d in tops do
+		if gainSet[d.Name] then
+			table.insert(gained, d)
+		elseif loseSet[d.Name] then
+			table.insert(lost, d)
+		end
+	end
+	return gained, lost
+end
+
+-- The Spa Level scene for the spa reaching `tier`.
+local function playLevel(tier: number)
+	local plot, slot = myPlot()
+	local camera = cameraFree()
+	if plot == nil or slot == nil or camera == nil then
+		return
+	end
+	local SpaLayout = shared("SpaLayout")
+	local player = Players.LocalPlayer
+	playing = true
+	BuildMoment.setBusy(true)
+	local restore = grabCamera(camera)
+	windowsClosed()
+	controlHold(true)
+
+	local folder = Instance.new("Folder")
+	folder.Name = `Scene_SpaTier{tier}`
+	folder.Parent = sceneFolder()
+
+	-- the front this level replaces: copies lift away (the server takes the real pieces out at once)
+	local gainedNow, lostNow = levelInstances(plot, tier)
+	local lifting: { { part: BasePart, from: CFrame, was: number } } = {}
+	for _, old in lostNow do
+		local was = old.Archivable
+		old.Archivable = true
+		local ok, made = pcall(function(): Instance
+			return old:Clone()
+		end)
+		old.Archivable = was
+		if ok and made then
+			for _, p in partsOf(made) do
+				p.Anchored = true
+				p.CanCollide = false
+				p.CanQuery = false
+				p.CanTouch = false
+				table.insert(lifting, { part = p, from = p.CFrame, was = p.Transparency })
+			end
+			made.Parent = folder
+		end
+	end
+
+	-- the new pieces: those already in, and those the server puts back in the next moments
+	type Piece = { part: BasePart, origin: CFrame, collide: boolean }
+	local newParts: { Piece } = {}
+	local seen: { [BasePart]: boolean } = {}
+	local function take(root: Instance)
+		for _, p in partsOf(root) do
+			if not seen[p] then
+				seen[p] = true
+				p.LocalTransparencyModifier = 1
+				if p.Anchored then
+					table.insert(newParts, { part = p, origin = p.CFrame, collide = p.CanCollide })
+					p.CanCollide = false
+				end
+			end
+		end
+	end
+	for _, piece in gainedNow do
+		take(piece)
+	end
+	local marker = `_Show_Tier{tier}_`
+	local watch: RBXScriptConnection? = plot.DescendantAdded:Connect(function(d: Instance)
+		local node: Instance? = d
+		while node and node ~= plot do
+			if string.find(node.Name, marker, 1, true) then
+				take(node)
+				return
+			end
+			node = node.Parent
+		end
+	end)
+	local groups: { { Piece } } = {}
+	local grouped = false
+	local function groupUp()
+		grouped = true
+		if watch then
+			watch:Disconnect()
+			watch = nil
+		end
+		table.sort(newParts, function(a: Piece, b: Piece)
+			return a.origin.Position.Y < b.origin.Position.Y
+		end)
+		local spans = BuildMoment.groups(#newParts)
+		local count = math.min(#spans, BuildScene.LEVEL_GROUPS)
+		for j = 1, count do
+			groups[j] = {}
+		end
+		for index, piece in newParts do
+			local j = math.clamp(math.floor((index - 1) * count / math.max(#newParts, 1)) + 1, 1, math.max(count, 1))
+			if count > 0 then
+				table.insert(groups[j], piece)
+			end
+		end
+	end
+
+	-- framing: the street in front of the spa's door, looking at the whole front
+	local door = SpaLayout.slotSpot(SpaLayout.DOOR_SPOT, slot)
+	local opening = SpaLayout.slotSpot("SpotOpening", slot)
+	local pivot = plot:GetPivot()
+	local out = Vector3.new(opening.Position.X - pivot.Position.X, 0, opening.Position.Z - pivot.Position.Z)
+	local front = if out.Magnitude > 1 then out.Unit else -pivot.LookVector
+	local extents = plot:GetExtentsSize()
+	local across = math.abs(front.X) * extents.Z + math.abs(front.Z) * extents.X
+	local width = math.clamp(across * 0.8, 30, 90)
+	local height = 22
+	local aspect = if camera.ViewportSize.Y > 0 then camera.ViewportSize.X / camera.ViewportSize.Y else 16 / 9
+	local dist = BuildScene.levelFrame(width, height, camera.FieldOfView, aspect)
+	local look = Vector3.new(door.Position.X, door.Position.Y + height * 0.45, door.Position.Z)
+	local function shotAt(push: number): CFrame
+		local d = dist * (1 - BuildScene.LEVEL_PUSH * push)
+		return CFrame.lookAt(look + front * d + Vector3.yAxis * (d * 0.22), look)
+	end
+	local sideways = Vector3.new(0, 1, 0):Cross(front)
+
+	local began = os.clock()
+	local ended = false
+	local sparkled = 0
+	local roofed = false
+	local glowed = false
+	local landed: { boolean } = {}
+	local connection: RBXScriptConnection? = nil
+	local tap: RBXScriptConnection? = nil
+	local respawn: RBXScriptConnection? = nil
+	local function finish()
+		if ended then
+			return
+		end
+		ended = true
+		for _, c in { connection, tap, respawn, watch } do
+			if c then
+				c:Disconnect()
+			end
+		end
+		for _, piece in newParts do
+			if piece.part.Parent then
+				piece.part.LocalTransparencyModifier = 0
+				piece.part.CFrame = piece.origin
+				piece.part.CanCollide = piece.collide
+			end
+		end
+		folder:Destroy()
+		giveCamera(restore)
+		controlHold(false)
+		playing = false
+		BuildMoment.setBusy(false)
+	end
+	tap = skipOn(began, finish)
+	respawn = player.CharacterAdded:Connect(finish)
+	local function step()
+		local t = os.clock() - began
+		local beat = BuildScene.levelAt(t)
+		local cam = Workspace.CurrentCamera
+		if beat.done or cam == nil or BuildMoment.inWash() then
+			finish()
+			return
+		end
+		if cam.CameraType ~= Enum.CameraType.Scriptable then
+			cam.CameraType = Enum.CameraType.Scriptable
+		end
+		local shot = shotAt(beat.push)
+		cam.CFrame = if beat.camOut > 0
+			then shot:Lerp(restore.from, beat.camOut)
+			else shotAt(0):Lerp(shot, beat.camIn) * CFrame.new(0, 0, (1 - beat.camIn) * 6)
+		for _, entry in lifting do
+			if entry.part.Parent then
+				entry.part.CFrame = entry.from + Vector3.yAxis * (BuildScene.LEVEL_LIFT_H * beat.lift)
+				entry.part.Transparency = entry.was + (1 - entry.was) * beat.lift
+			end
+		end
+		if not grouped and (beat.dropping or t >= BuildScene.LEVEL_WAIT + BuildScene.LEVEL_IN) then
+			groupUp()
+		end
+		if grouped then
+			local n = #groups
+			for j = 1, n do
+				local p = BuildScene.levelFall(t, j, n)
+				if p > 0 then
+					local off = BuildScene.LEVEL_DROP_H * (1 - p * p)
+					for _, piece in groups[j] do
+						if piece.part.Parent then
+							piece.part.LocalTransparencyModifier = 0
+							piece.part.CFrame = piece.origin + Vector3.yAxis * off
+						end
+					end
+					if p >= 1 and not landed[j] then
+						landed[j] = true
+						local first = groups[j][1]
+						if first then
+							Effects.burst(BuildScene.DUST, first.origin.Position)
+							BuildMoment.audioPlay(BuildScene.THUD, first.part)
+						end
+					end
+				end
+			end
+		end
+		if beat.finishing and not glowed then
+			glowed = true
+			-- the warm outline: a Highlight on the biggest new pieces, within the device's budget
+			local shown = 0
+			for _, piece in gainedNow do
+				if piece:IsA("Model") and shown < 3 then
+					shown += 1
+					Effects.glow(piece :: Model, 1.4)
+				end
+			end
+		end
+		while sparkled < beat.sparkles do
+			sparkled += 1
+			local u = sparkled / BuildScene.LEVEL_SPARKLES
+			local across2 = (if sparkled % 2 == 0 then 1 else -1) * width * 0.25
+			Effects.burst(
+				BuildScene.SPARKLE,
+				door.Position + sideways * across2 + front * 1.5 + Vector3.yAxis * (2 + u * height * 0.8)
+			)
+		end
+		if beat.roof and not roofed then
+			roofed = true
+			Effects.burst(BuildScene.SPARKLE, door.Position + Vector3.yAxis * (height + 2))
+			Effects.burst(BuildScene.SPARKLE, door.Position + Vector3.yAxis * (height + 3) + sideways * 4)
+			Effects.burst(BuildScene.SPARKLE, door.Position + Vector3.yAxis * (height + 3) - sideways * 4)
+		end
+	end
+	connection = RunService.PreRender:Connect(function()
+		local ok = xpcall(step, function(err: unknown)
+			warn(`[BuildScene] {err}`)
+		end)
+		if not ok then
+			finish()
+		end
+	end)
+end
+
+-- Reduced Motion's level up: no camera, the new pieces get the outline only.
+local function levelCalm(tier: number)
+	local plot = myPlot()
+	if plot == nil then
+		return
+	end
+	task.delay(BuildScene.LEVEL_WAIT, function()
+		local gained = levelInstances(plot, tier)
+		local shown = 0
+		for _, piece in gained do
+			if piece:IsA("Model") and shown < 3 then
+				shown += 1
+				Effects.glow(piece :: Model, 1.4)
+			end
+		end
+	end)
+end
+
+local function onFinished(rawId: unknown)
+	if type(rawId) ~= "string" then
+		return
+	end
+	local id = rawId :: string
+	local SpaTierRules = shared("SpaTierRules")
+	local up = SpaTierRules.up(id)
+	if up ~= nil then
+		if not isOn(BuildScene.LEVEL_FLAG) then
+			return
+		end
+		owned[id] = os.clock()
+		if Effects.reducedMotion() then
+			levelCalm(up.tier)
+		elseif canPlay() then
+			local ok, err = pcall(playLevel, up.tier)
+			if not ok then
+				warn(`[BuildScene] {err}`)
+				playing = false
+				BuildMoment.setBusy(false)
+				controlHold(false)
+			end
+		end
+		return
+	end
+	if not isOn(BuildScene.FLAG) then
+		return
+	end
+	readyIds[id] = nil
+	-- a Finish now on a running build has no ghost yet: one is made on the spot from Assets
+	local ghost = ghosts[id] or makeGhost(id)
+	if ghost == nil then
+		return -- no model of its own (the VIP Room, the Garden, a tub look): the older moment may still play
+	end
+	owned[id] = os.clock()
+	if Effects.reducedMotion() or not canPlay() then
+		dropGhost(id)
+		return
+	end
+	local ok, err = pcall(playBuild, ghost)
+	if not ok then
+		warn(`[BuildScene] {err}`)
+		dropGhost(id)
+		playing = false
+		BuildMoment.setBusy(false)
+		controlHold(false)
+	end
+end
+
+function BuildScene.owns(id: string): boolean
+	local at = owned[id]
+	return at ~= nil and os.clock() - at <= BuildScene.OWN_SECONDS
+end
+
+-- Does a scene own the finish carried by the BuildFinished moment? `build` is the built model ("<id>", or a catalogue
+-- piece "<id>_<spot>"), or the plot itself when CelebrateController found no model.
+function BuildScene.ownsModel(build: Instance): boolean
+	local name = build.Name
+	for id, at in owned do
+		if os.clock() - at <= BuildScene.OWN_SECONDS then
+			if name == id or string.sub(name, 1, #id + 1) == `{id}_` or string.sub(name, 1, 4) == "Plot" then
+				return true
+			end
+		end
+	end
+	return false
+end
+
+function BuildScene.start(onStart: (() -> ())?)
+	if started then
+		return
+	end
+	started = true
+	onWindows = onStart
+	local Remotes = shared("Remotes")
+	Remotes.event("Builds").OnClientEvent:Connect(
+		function(_builds: unknown, built: unknown, _now: unknown, _credits: unknown, ready: unknown)
+			table.clear(readyIds)
+			table.clear(builtIds)
+			if type(built) == "table" then
+				for _, id in built :: { any } do
+					if type(id) == "string" then
+						builtIds[id] = true
+					end
+				end
+			end
+			if type(ready) == "table" then
+				for _, id in ready :: { any } do
+					if type(id) == "string" then
+						readyIds[id] = true
+					end
+				end
+			end
+			task.defer(reconcile)
+		end
+	)
+	Remotes.event("BuildFinished").OnClientEvent:Connect(onFinished)
+	task.spawn(function()
+		while true do
+			task.wait(BuildScene.POLL)
+			if not playing then
+				local ok, err = pcall(reconcile)
+				if not ok then
+					warn(`[BuildScene] {err}`)
+				end
+			end
+		end
+	end)
+end
+
+return BuildScene

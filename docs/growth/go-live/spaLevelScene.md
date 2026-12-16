@@ -1,0 +1,1 @@
+- `spaLevelScene` (issue 3425): needs spaTiers. Outside camera scene of the spa front upgrading when a Spa Level up finishes (a tap skips). May go live after Derek has seen both Spa Level ups on dev.

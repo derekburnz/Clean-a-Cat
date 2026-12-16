@@ -1,0 +1,1 @@
+- `buildScene` (issue 3329): needs builds and buildTrack (Tap to finish). Blue ghost of a ready build at its spot, and a builder cutscene with the pieces falling in when it is finished (walking held, a tap skips). May go live after Derek has seen it on dev for a tub, the Counter, Waiting Chairs and the Hand Jug.

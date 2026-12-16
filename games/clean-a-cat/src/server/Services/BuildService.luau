@@ -23,6 +23,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local BuildReadyRules = require(Shared:WaitForChild("BuildReadyRules"))
 local BuildRules = require(Shared:WaitForChild("BuildRules"))
+local CatalogueRules = require(Shared:WaitForChild("CatalogueRules"))
 local DirtRules = require(Shared:WaitForChild("DirtRules"))
 local ExpansionRules = require(Shared:WaitForChild("ExpansionRules"))
 local FinishPillRules = require(Shared:WaitForChild("FinishPillRules"))
@@ -35,6 +36,7 @@ local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local SaveKeep = require(Shared:WaitForChild("SaveKeep"))
 local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
 
+local AssetStashService = require(script.Parent:WaitForChild("AssetStashService"))
 local DataService = require(script.Parent:WaitForChild("DataService"))
 local DayService = require(script.Parent:WaitForChild("DayService"))
 local NetService = require(script.Parent:WaitForChild("NetService"))
@@ -46,6 +48,7 @@ local Telemetry = require(script.Parent:WaitForChild("Telemetry"))
 local WalletService = require(script.Parent:WaitForChild("WalletService"))
 
 local FLAG = "builds"
+local SCENE_FLAG = "buildScene" -- (issue 3329) the client's ghost and finish scene (Effects/BuildScene)
 
 local BuildService = {}
 
@@ -128,6 +131,17 @@ local function keepReady(save: any, ready: BuildReadyRules.Ready)
 	save.readyBuilds = if next(ready) ~= nil then ready else nil
 end
 
+-- (buildScene) Brings catalogue build `id`'s pieces (the walk-in room's own too) back into Assets.
+local function needPiece(id: string)
+	for _, places in { CatalogueRules.PLACES, CatalogueRules.WALL_PLACES } do
+		local place = places[id]
+		if place then
+			AssetStashService.need(place.model)
+			AssetStashService.need(CatalogueRules.modelFor(place.model, true))
+		end
+	end
+end
+
 -- Tells the client the running builds, the finished stations and the server's clock for the countdowns.
 local function send(player: Player)
 	local save = DataService.get(player)
@@ -143,6 +157,16 @@ local function send(player: Player)
 	end
 	local credits = if finishOn() then creditsOf(save) else {}
 	local ready = if trackOn() then BuildReadyRules.list(readyOf(save)) else {}
+	-- (switch buildScene, issue 3329) a running or ready catalogue build's piece leaves the asset stash, so the client
+	-- can draw its ghost and its finish scene before the server places it; nothing else changes
+	if LiveFlags.isOn(SCENE_FLAG) then
+		for _, build in state.builds do
+			needPiece(build.item)
+		end
+		for _, id in ready do
+			needPiece(id)
+		end
+	end
 	NetService.fire(player, "Builds", state.builds, built, os.time(), credits, ready)
 end
 
