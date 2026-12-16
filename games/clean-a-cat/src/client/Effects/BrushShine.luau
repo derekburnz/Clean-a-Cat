@@ -31,6 +31,8 @@
 --   BrushShine.coatOf(cat)                  the coat map handed to track (dry colours), or nil when not tracked
 --   BrushShine.setGrime(cat, amounts, mud)  each part `amounts[part]` (0 to 1) of the way to `mud[part]` at full film
 --   BrushShine.setGrimeShare(cat, share)    how much of the film is left (1 to 0); eases there over GRIME_SECONDS
+--   BrushShine.setGrimeParts(cat, shares)   (scrubSpot, issue 3347) how much of its film each part keeps (1 to 0),
+--                                           on top of the share; eases there over GRIME_SECONDS
 --   BrushShine.grimeAt(from, to, since) -> number   pure: the share `since` seconds into an ease from `from` to `to`
 --
 -- (issue 1731, the Effects half; Derek 2026-12-04: "make it so the certain parts they brush do that shine and are done
@@ -83,6 +85,10 @@ type Entry = {
 	grimeFrom: number, -- the film's share easing from this
 	grimeTarget: number, -- to this
 	grimeSince: number, -- since this os.clock()
+	-- (scrubSpot, issue 3347) the film each part keeps, by the mud near it: easing from, to, since
+	grimePartFrom: { [BasePart]: number }?,
+	grimePart: { [BasePart]: number }?,
+	grimePartSince: number,
 }
 
 BrushShine.GRIME_SECONDS = 0.35
@@ -169,13 +175,24 @@ local function write(cat: Model, entry: Entry, now: number)
 		film = BrushShine.grimeAt(entry.grimeFrom, entry.grimeTarget, since)
 		flashing = flashing or since < BrushShine.GRIME_SECONDS
 	end
+	local partFrom, partTo = entry.grimePartFrom, entry.grimePart
+	local partSince = now - entry.grimePartSince
+	if partTo and film > 0 then
+		flashing = flashing or partSince < BrushShine.GRIME_SECONDS
+	end
 	for part, coatColour in entry.coat do
 		local dry = coatColour
 		if film > 0 and grime and grimeTo then
 			local amount = grime[part]
 			local mud = grimeTo[part]
 			if amount and mud then
-				dry = coatColour:Lerp(mud, math.clamp(amount * film, 0, 1))
+				local keeps = 1
+				if partTo then
+					local to: number? = partTo[part]
+					local from: number? = if partFrom then partFrom[part] else nil
+					keeps = BrushShine.grimeAt(from or 1, to or 1, partSince)
+				end
+				dry = coatColour:Lerp(mud, math.clamp(amount * film * keeps, 0, 1))
 			end
 		end
 		local shine = 0
@@ -245,6 +262,9 @@ function BrushShine.track(
 		grimeFrom = 0,
 		grimeTarget = 0,
 		grimeSince = 0,
+		grimePartFrom = nil,
+		grimePart = nil,
+		grimePartSince = 0,
 	}
 end
 
@@ -265,6 +285,7 @@ function BrushShine.setGrime(
 	entry.grime, entry.grimeTo = amounts, mud
 	-- the full film at once: the cat sits down already dirty
 	entry.grimeFrom, entry.grimeTarget, entry.grimeSince = 1, 1, -math.huge
+	entry.grimePartFrom, entry.grimePart, entry.grimePartSince = nil, nil, 0
 	write(cat, entry, os.clock())
 	if entry.dirty then
 		wake()
@@ -281,6 +302,30 @@ function BrushShine.setGrimeShare(cat: Model, share: number)
 	entry.grimeFrom = BrushShine.grimeAt(entry.grimeFrom, entry.grimeTarget, now - entry.grimeSince)
 	entry.grimeTarget = target
 	entry.grimeSince = if Effects.reducedMotion() then -math.huge else now
+	entry.dirty = true
+	wake()
+end
+
+-- (scrubSpot, issue 3347) Each part of the coat keeps `shares[part]` (1 to 0) of its film: the mud near it that is
+-- still on. A part not named keeps all of it.
+function BrushShine.setGrimeParts(cat: Model, shares: { [BasePart]: number })
+	local entry = entries[cat]
+	if entry == nil or entry.grime == nil then
+		return
+	end
+	local now = os.clock()
+	local wasFrom, wasTo = entry.grimePartFrom, entry.grimePart
+	local since = now - entry.grimePartSince
+	local from: { [BasePart]: number } = {}
+	local to: { [BasePart]: number } = {}
+	for part, share in shares do
+		local a: number? = if wasFrom then wasFrom[part] else nil
+		local b: number? = if wasTo then wasTo[part] else nil
+		from[part] = BrushShine.grimeAt(a or 1, b or 1, since)
+		to[part] = if share == share then math.clamp(share, 0, 1) else 1
+	end
+	entry.grimePartFrom, entry.grimePart = from, to
+	entry.grimePartSince = if Effects.reducedMotion() then -math.huge else now
 	entry.dirty = true
 	wake()
 end

@@ -1,0 +1,1 @@
+- `perfumeNear` (issue 3328): perfume bottle upright and aimed, follows the pointer, sprays only on or close to the cat. Look and input only, client only. Live after Derek has sprayed an Epic cat on dev.

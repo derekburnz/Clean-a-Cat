@@ -5,7 +5,11 @@
 -- lanes: `again` false on the first figure of a visit, true on a redrawn one.
 -- (switch popupHold, issue 2064) The arrival's glow, star and chime never play over a wash: they wait until the wash
 -- and its calm moment are over (AskController.washHeld), and play then if the visitor is still in the line.
+-- (switch starOnly, issue 3281) No pop up for an arrival: the star says it. While the save has not washed a visitor's
+-- cat (the Player's SpecialRules.FIRST_ATTRIBUTE, the server's), each figure gets SpecialRules.MARK_ATTRIBUTE, which
+-- puts the small red "!" on its star; it comes off the moment the server says the first cat is washed.
 local CollectionService = game:GetService("CollectionService")
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -22,6 +26,17 @@ local visiting: string? = nil
 local asks: any = nil -- AskController
 local HOLD_STEP = 0.25 -- seconds between looks while the arrival waits for a wash to end
 local figures: { [Model]: boolean } = {}
+
+-- (starOnly) Puts the red mark's attribute on every visitor figure of this visit, or takes it off.
+local function markAll()
+	local on = SpecialRules.firstMark(
+		LiveFlags.isOn,
+		Players.LocalPlayer:GetAttribute(SpecialRules.FIRST_ATTRIBUTE)
+	)
+	for figure in figures do
+		figure:SetAttribute(SpecialRules.MARK_ATTRIBUTE, if on then true else nil)
+	end
+end
 
 local function isOwn(figure: Instance): boolean
 	local slot = SpaLayout.slotOf()
@@ -47,6 +62,7 @@ local function onFigure(instance: Instance)
 		local again = visiting ~= nil and visiting == kind
 		visiting = if type(kind) == "string" then kind else nil
 		figures[figure] = true
+		markAll()
 		figure.Destroying:Connect(function()
 			figures[figure] = nil
 			-- a redraw makes the new figure before the old one goes; the visit is over once none is left a moment
@@ -73,6 +89,7 @@ function VisitorController.Init(controllers: { [string]: any })
 end
 
 function VisitorController.Start()
+	Players.LocalPlayer:GetAttributeChangedSignal(SpecialRules.FIRST_ATTRIBUTE):Connect(markAll)
 	CollectionService:GetInstanceAddedSignal(WalkRules.TAG):Connect(onFigure)
 	for _, figure in CollectionService:GetTagged(WalkRules.TAG) do
 		onFigure(figure)

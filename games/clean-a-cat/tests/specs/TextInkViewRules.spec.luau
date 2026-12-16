@@ -70,6 +70,23 @@ return function()
 			expect(TextInkViewRules.hidesHoles(L(1, 0.97, 0.9), white)).to.equal(true)
 		end)
 	end)
+	describe("TextInkViewRules.cover (issue 3297)", function()
+		it("is thinner than the outline and at least 1 px", function()
+			for thickness = 2, 40 do
+				local cover = TextInkViewRules.cover(thickness)
+				expect(cover >= 1).to.equal(true)
+				expect(cover < thickness).to.equal(true)
+			end
+		end)
+
+		it("hides letters up to three quarters of the outline away", function()
+			expect(TextInkViewRules.cover(2)).to.equal(1)
+			expect(TextInkViewRules.cover(4)).to.equal(3)
+			expect(TextInkViewRules.cover(5.2)).to.equal(3)
+			expect(TextInkViewRules.cover(12)).to.equal(9)
+		end)
+	end)
+
 	describe("TextInkViewRules.plugs (issue 2715)", function()
 		it("leaves an outline thinner than every hole alone", function()
 			expect((TextInkViewRules.plugs(1, 30))).to.equal(false)

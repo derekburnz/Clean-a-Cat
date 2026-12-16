@@ -76,5 +76,34 @@ return function()
 				expect(FussyRules.isTap(0.1, 0 / 0)).to.equal(false)
 			end
 		)
+
+		it("fussyCalm is a switch that is off by default and needs nothing else changed", function()
+			expect(LiveFlags.OFF_BY_DEFAULT[FussyRules.CALM_FLAG]).to.equal(true)
+			expect(table.find(LiveFlags.KEYS, FussyRules.CALM_FLAG) ~= nil).to.equal(true)
+			-- without it the moment is as it was: the old gap, the full shake, no end by itself
+			expect(FussyRules.gap(false)).to.equal(FussyRules.SQUIRM_GAP)
+			expect(FussyRules.share(false)).to.equal(1)
+			expect(FussyRules.longest(false)).to.equal(nil)
+			for squirms = 0, 500 do
+				expect(FussyRules.spent(false, squirms)).to.equal(false)
+			end
+		end)
+
+		it("fussyCalm ends the moment by itself after a few soft squirms", function()
+			for squirms = 0, FussyRules.CALM_SQUIRMS - 1 do
+				expect(FussyRules.spent(true, squirms)).to.equal(false)
+			end
+			expect(FussyRules.spent(true, FussyRules.CALM_SQUIRMS)).to.equal(true)
+			expect(FussyRules.spent(true, FussyRules.CALM_SQUIRMS + 7)).to.equal(true)
+			expect(FussyRules.spent(true, 0 / 0)).to.equal(false)
+			-- a moment, not a state: a handful of squirms, each clearly softer, with a rest between two that is
+			-- longer than the squirm itself (CatPose.SHAKE_SECONDS is 0.5), and all over in a few seconds
+			expect(FussyRules.CALM_SQUIRMS >= 2 and FussyRules.CALM_SQUIRMS <= 4).to.equal(true)
+			expect(FussyRules.share(true) <= 0.6 and FussyRules.share(true) > 0.2).to.equal(true)
+			expect(FussyRules.gap(true) >= 1.2).to.equal(true)
+			local longest = FussyRules.longest(true) :: number
+			expect(longest >= 3 and longest <= 6).to.equal(true)
+			expect(FussyRules.CALM_PULSE > 1 and FussyRules.CALM_PULSE <= 1.2).to.equal(true)
+		end)
 	end)
 end
