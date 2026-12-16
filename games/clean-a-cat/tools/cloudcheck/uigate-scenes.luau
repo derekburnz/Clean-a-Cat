@@ -7008,6 +7008,8 @@ function Scenes.close()
 	UI.setTownNew("Stall", false)
 	UI.setTownCarrying(false)
 	game:GetService("Players").LocalPlayer:SetAttribute("TutorialDone", nil)
+	-- (issue 3291) HudStarterFloatOwned owns the 2x Coins pass; later scenes drew with no Starter offer
+	game:GetService("Players").LocalPlayer:SetAttribute("Pass_DoubleCoins", nil)
 	flag("townMap", false)
 	flag("townRing", false)
 	UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.ProfileCard").showTab("all") -- (profile)
