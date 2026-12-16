@@ -105,7 +105,7 @@ function ShopViewRules.infoOf(key: string, isOn: ((flag: string) -> boolean)?): 
 		-- (passInfo, issue 3388) every pass, pack and Every Pass has richer lines and a row of pictures
 		local rich = PassInfoRules.infoOf(key)
 		if rich then
-			return rich
+			return { lines = rich.lines, pics = rich.pics }
 		end
 	end
 	local info = ShopViewRules.INFO[key]

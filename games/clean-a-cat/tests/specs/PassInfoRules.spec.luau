@@ -9,6 +9,12 @@ local PassInfoRules = require(Shared:WaitForChild("PassInfoRules"))
 local Passes = require(Shared:WaitForChild("Passes"))
 local ShopViewRules = require(Shared:WaitForChild("ShopViewRules"))
 
+local function need(key: string): PassInfoRules.Info
+	local info = need(key)
+	assert(info ~= nil, key)
+	return info
+end
+
 return function()
 	describe("PassInfoRules (passInfo, issue 3388)", function()
 		it("has an info card for every pass, pack and Every Pass", function()
@@ -31,7 +37,7 @@ return function()
 			end
 			table.insert(keys, AllPassesRules.KEY)
 			for _, key in keys do
-				local info = PassInfoRules.infoOf(key)
+				local info = need(key)
 				expect(#info.lines >= 1 and #info.lines <= PassInfoRules.MAX_LINES).to.equal(true)
 				expect(#info.pics >= 1 and #info.pics <= PassInfoRules.MAX_PICS).to.equal(true)
 				for _, pic in info.pics do
@@ -42,13 +48,13 @@ return function()
 		it(
 			"shows a pack's pictures as its pet looks then its spa look, and says looks only",
 			function()
-				local info = PassInfoRules.infoOf("StylishPack")
+				local info = need("StylishPack")
 				expect(#info.pics).to.equal(3)
 				expect(info.pics[1].icon).to.equal("OutfitCoolCap")
 				expect(info.pics[3].icon).to.equal("ThemeDisco")
 				local joined = table.concat(info.lines, " ")
 				expect(string.find(joined, "nothing random", 1, true) ~= nil).to.equal(true)
-				local dreamy = PassInfoRules.infoOf("DreamyPack")
+				local dreamy = need("DreamyPack")
 				expect(#dreamy.pics).to.equal(3)
 				expect(dreamy.pics[2].icon).to.equal("OutfitHeartShades")
 			end
@@ -64,7 +70,8 @@ return function()
 			expect(ShopViewRules.infoOf("StylishPack", on) ~= nil).to.equal(true)
 			expect(ShopViewRules.infoOf("DoubleCoins", off)).to.equal(nil)
 			expect(ShopViewRules.infoOf("DoubleCoins", on) ~= nil).to.equal(true)
-			expect(ShopViewRules.infoOf("Lou", off).pics).to.equal(nil)
+			local plain = ShopViewRules.infoOf("Lou", off)
+			expect(plain ~= nil and plain.pics == nil).to.equal(true)
 		end)
 	end)
 end
