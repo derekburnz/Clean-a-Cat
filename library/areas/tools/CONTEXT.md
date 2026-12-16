@@ -28,4 +28,5 @@ The workflow's own run on a branch is green; Review-QA PASS; the next real run a
 - **Tool version bumps** (StyLua above all) reformat everything. One bump per PR, nothing else in it.
 - **Roblox answers 5xx or "busy" now and then;** GitHub returns a single 503 now and then. Retry before concluding.
 - **Since PR 1667 `check.yml` keeps a pass marker** per job and merge sha, so a second run of the same merge skips its steps.
+- **Context Mode (the plugin that hides long tool output) was tried and skipped** (issue 3267): it cuts every Read or output over 4 KB, our rule files and half the Luau files included. Reasons and what would change the call: [context-mode-trial.md](context-mode-trial.md).
 - **Since PR 2013** an image gate PR from Review-QA's branch that only adds lines to `.github/upload-allow.txt` merges itself on green checks (off: repo variable `UPLOAD_GATE_AUTOMERGE=false`).
