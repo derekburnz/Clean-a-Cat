@@ -1,0 +1,1 @@
+- `catPassFast` (issue 3421): faster CatPass paws. `shared/CatPassRules.luau` (`FAST_POINTS`, `add`), `server/Services/CatPassService.luau`, words in `shared/CatPassInfoViewRules.luau`.

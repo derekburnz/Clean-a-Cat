@@ -14,6 +14,7 @@
 -- plain number, as the spec asks for young players. With the switch on, the season pet's tile (level 30) shows the
 -- pet's own face (CatPassViewRules.Cell.pet, UI/Portraits) in place of the plain pets picture. Pure, so tests/specs/CatPassInfoViewRules.spec.luau covers it.
 local CatPassRules = require(script.Parent:WaitForChild("CatPassRules"))
+local LiveFlags = require(script.Parent:WaitForChild("LiveFlags"))
 
 local CatPassInfoViewRules = {}
 
@@ -41,7 +42,7 @@ end
 -- reward; then, while the paid track can be bought, the crown for the Paid row's extra reward on every level.
 function CatPassInfoViewRules.steps(paidOn: boolean): { Step }
 	local daily = CatPassRules.POINTS.daily.points
-	local wash = CatPassRules.POINTS.wash.points
+	local wash = (CatPassRules.source("wash", LiveFlags.isOn(CatPassRules.FAST_FLAG)) :: any).points -- (catPassFast)
 	local level = CatPassRules.LEVEL_POINTS
 	local out = {
 		step("Quests", `+{daily}`, `A quest done gives {daily} paws`, false, false),
