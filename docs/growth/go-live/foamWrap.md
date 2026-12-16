@@ -1,0 +1,1 @@
+- `foamWrap` (issue 3336): needs `foamCoat` on. Looks only, client only, no save or remote change; fewer parts than the old coat (about 180 on PC, 70 on phones). May go live once Derek has seen Foam up on dev on a plain cat and on a special cat with a hat and likes it: foam all over, mixed puffs, face clear.

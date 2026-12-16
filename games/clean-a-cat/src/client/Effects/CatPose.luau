@@ -48,6 +48,7 @@ export type State = {
 	twitchAt: number,
 	twitchCount: number,
 	shakeAt: number, -- -math.huge when none has played
+	shakeShare: number, -- (fussyCalm) the current shake's share of the full one: 1, or less for a soft squirm
 	wiggleAt: number,
 }
 
@@ -95,6 +96,7 @@ function CatPose.newState(seed: number, now: number): State
 		twitchAt = now + CatPose.gap(CatPose.TWITCH_GAP, seed + 0.5, 0),
 		twitchCount = 0,
 		shakeAt = -math.huge,
+		shakeShare = 1,
 		wiggleAt = -math.huge,
 	}
 end
@@ -180,9 +182,10 @@ function CatPose.sample(pose: Pose, state: State, now: number, reducedMotion: bo
 	-- Shake-off: a fast head roll and tail whip that die away.
 	local shake = now - state.shakeAt
 	if shake < CatPose.SHAKE_SECONDS then
-		pose.headRoll += math.rad(22) * CatPose.wobble(shake, CatPose.SHAKE_SECONDS, 4)
-		pose.tailYaw += math.rad(30) * CatPose.wobble(shake, CatPose.SHAKE_SECONDS, 4)
-		local ears = math.rad(15) * CatPose.hump(shake, CatPose.SHAKE_SECONDS)
+		local share = state.shakeShare
+		pose.headRoll += math.rad(22) * share * CatPose.wobble(shake, CatPose.SHAKE_SECONDS, 4)
+		pose.tailYaw += math.rad(30) * share * CatPose.wobble(shake, CatPose.SHAKE_SECONDS, 4)
+		local ears = math.rad(15) * share * CatPose.hump(shake, CatPose.SHAKE_SECONDS)
 		pose.earL += ears
 		pose.earR -= ears
 	end

@@ -6,6 +6,11 @@
 -- pops away. Only a look on this device: nothing goes to the server, the wash never pauses and every step works
 -- while the cat squirms, so it can never fail and pay and stars stay the same. The fussiness also ends by itself
 -- when the wash ends. With the switch off nothing is connected but the switch's own attribute signal.
+--
+-- (switch fussyCalm, issue 3337; Derek on dev, 2026-12-16: "heart bobbing and its shaking its head constantly looks
+-- buggy", "and tail shaking constantly") The squirm ran every 0.9 s and the heart bobbed until a tap on the cat, and a
+-- wash is all drags, so it went on for the whole wash. With the switch the moment is FussyRules' short one: three soft
+-- squirms, the heart still but for one small pulse with each, then the heart fades and the cat sits calm by itself.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
@@ -26,6 +31,8 @@ local HEART_NAME = "CleanACat_FussyHeart"
 local HEART_STUDS = 1.4 -- the heart's side in studs, so it keeps its size to the cat at any zoom
 local BOB = TweenInfo.new(0.5, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true)
 local POP = TweenInfo.new(0.35, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+-- (fussyCalm) the heart's pulse with a squirm: out and back once
+local PULSE = TweenInfo.new(0.16, Enum.EasingStyle.Sine, Enum.EasingDirection.Out, 0, true)
 
 type Scrub = { stage: () -> string? }
 
@@ -86,7 +93,8 @@ local function onHeart(holder: Frame, at: Vector2): boolean
 end
 
 -- Ends the fussy moment; `calmed` when the player's tap did it (a wiggle and the heart pops), else it just goes.
-local function settle(cat: Model, calmed: boolean)
+-- `soft` (fussyCalm): the moment ended by itself, so the heart fades away instead of blinking out.
+local function settle(cat: Model, calmed: boolean, soft: boolean?)
 	local f = fuss
 	if f == nil then
 		return
@@ -95,6 +103,19 @@ local function settle(cat: Model, calmed: boolean)
 	local gui = f.gui :: BillboardGui
 	local holder = f.holder :: Frame
 	f.trove:Destroy()
+	if soft and not calmed and cat:IsDescendantOf(workspace) then
+		local fade = TweenInfo.new(FussyRules.CALM_FADE)
+		local icon = holder:FindFirstChild("Icon")
+		if icon and icon:IsA("ImageLabel") then
+			TweenService:Create(icon, fade, { ImageTransparency = 1 }):Play()
+		elseif icon and icon:IsA("TextLabel") then
+			TweenService:Create(icon, fade, { TextTransparency = 1 }):Play()
+		end
+		task.delay(FussyRules.CALM_FADE, function()
+			gui:Destroy()
+		end)
+		return
+	end
 	if not calmed or not cat:IsDescendantOf(workspace) then
 		gui:Destroy()
 		return
@@ -125,7 +146,8 @@ local function beFussy(cat: Model)
 	local gui, holder = heartOver(cat)
 	t:Add(gui)
 	fuss = { trove = t, gui = gui, holder = holder }
-	if not Comfort.reducedMotion() then
+	local calm = LiveFlags.isOn(FussyRules.CALM_FLAG) -- read once: the moment keeps the look it began with
+	if not calm and not Comfort.reducedMotion() then
 		local bob = TweenService:Create(holder, BOB, { Position = UDim2.fromScale(0.5, 0.35) })
 		bob:Play()
 		t:Add(function()
@@ -157,13 +179,25 @@ local function beFussy(cat: Model)
 	end)
 	-- not on the trove: settle runs from inside this loop too, and a thread cannot cancel itself
 	task.spawn(function()
+		local squirms = 0
 		while fuss ~= nil and fuss.trove == t do
 			if not stillWashing(cat) then
 				settle(cat, false)
 				return
 			end
-			CatMotion.shake(cat)
-			task.wait(FussyRules.SQUIRM_GAP)
+			if FussyRules.spent(calm, squirms) then
+				settle(cat, false, true) -- (fussyCalm) enough: the heart fades and the cat sits calm
+				return
+			end
+			squirms += 1
+			CatMotion.shake(cat, FussyRules.share(calm))
+			if calm and not Comfort.reducedMotion() then
+				-- one small pulse with the squirm, out and back, so the heart never moves between squirms
+				holder.Size = UDim2.fromScale(0.9, 0.9)
+				local big = 0.9 * FussyRules.CALM_PULSE
+				TweenService:Create(holder, PULSE, { Size = UDim2.fromScale(big, big) }):Play()
+			end
+			task.wait(FussyRules.gap(calm))
 		end
 	end)
 end
