@@ -113,8 +113,8 @@ Window.FRAME_FLAG = "tabFrame"
 -- tab not drawn yet may be taller), but the group's frame is then the whole room, top to bottom: the card takes that
 -- height, its list grows into it, and every tab tapped while the group stays open fills the same frame. So the first
 -- open no longer leaves blank room under the card, and a tab tap changes neither the frame nor the tab row. A later
--- open, with every tab's height known, centres the tallest tab's frame again (never at the top edge a whole room
--- frame left behind). Needs tabFrame and tabRowWide.
+-- open, with every tab's height known, centres the tallest tab's frame afresh (never at the top edge an earlier
+-- open left behind). Needs tabFrame and tabRowWide.
 Window.FRAME_FIRST_FLAG = "tabFrameFirst"
 local SETTLE = 0.6 -- (tabRowFirst) seconds after a window takes its group's place that its own passes still settle
 local GROWN_BY = "GrownBy" -- (tabRowFirst) a list's attributes: design px windowBig grew it by, and to what height
@@ -184,7 +184,6 @@ local frameHeight: { [string]: number } = {} -- (tabFrame) what each window's ca
 local UNKNOWN_ROOM = 0.75 -- (tabRowWide) a group's first card this share of the room or more hangs from its top
 local wantedWidth: { [string]: number } = {} -- (tabRowWide) each window's own width, design px, as last asked
 local placedTop: { [string]: number } = {} -- (tabRowStill) each window's card top edge, screen px, as last placed
-local placedFull: { [string]: boolean } = {} -- (tabFrameFirst) that edge was a whole room frame's: the room's top
 local EDGE = 2 -- real px kept clear above and below a window that had to shrink
 local MIN_FIT = 0.8 -- a tall window shrinks to at most this share of its size
 local TINY_BAND, TINY_TITLE, TINY_BADGE = 46, 28, 68 -- design px: the band on a very short screen (Kit.screenScale)
@@ -765,9 +764,10 @@ local function keepOnScreen(w: Window)
 					fromTab = true
 				else
 					tallTop = placedTop[tallName]
-					-- (tabFrameFirst) the tallest tab's last edge was a whole room frame's, the top of the room: a
-					-- frame of its own height sits in the middle instead
-					local stale = firstOn and placedFull[tallName] == true
+					-- (tabFrameFirst) the tallest tab's edge as last placed may be a whole room frame's (the top of the
+					-- room) or a shorter first card's, with the taller tab grown down from it (Free cat then Gifts on an
+					-- iPad: 138 px above, 56 below): the group's frame is placed afresh, in the middle, on each open
+					local stale = firstOn
 					local wasFull = firstOn and held ~= nil and fresh == true and held.full == true
 					if tallName == w.layer.Name or tallTop == nil or stale then
 						tallTop = math.max(
@@ -846,7 +846,6 @@ local function keepOnScreen(w: Window)
 			local cardH = (designH - overhangNow) * scale
 			placedTop[w.layer.Name] = layerTop + layerH / 2 + shift * scale - cardH / 2
 			placedIn = group
-			placedFull[w.layer.Name] = full
 			groupPlace[group] = {
 				scale = scale,
 				top = layerTop + layerH / 2 + shift * scale - cardH / 2,
@@ -1136,6 +1135,18 @@ function Window.new(name: string, title: string, badgeIcon: string, root: Instan
 			keepOnScreen(w)
 		end
 	end)
+	-- (tabFrameFirst) a card padded to its group's frame keeps its size when what it holds grows or shrinks (a list
+	-- trimmed to the room, a tab of its own tapped), so nothing placed it again: Upgrade's own tabs left the card
+	-- where Window.fit put it, 5 px low. What it holds is watched too.
+	stack:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
+		if
+			layer.Visible
+			and card.Size.Y.Offset ~= 0
+			and LiveFlags.isOn(Window.FRAME_FIRST_FLAG)
+		then
+			keepOnScreen(w)
+		end
+	end)
 	-- (windowBack, issue 2733) marks when the X was pressed, so UI can tell an X close (back to the parent window)
 	-- from a tap outside (closes all)
 	close.Activated:Connect(function()
@@ -1297,7 +1308,6 @@ function Window.forget()
 	table.clear(cardHeight)
 	table.clear(frameHeight)
 	table.clear(placedTop)
-	table.clear(placedFull)
 end
 
 -- (tabFrame) Screen px tall of what `w`'s card holds: the card's own height, less what tabFrame padded it by. A

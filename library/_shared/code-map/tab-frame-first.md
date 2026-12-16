@@ -1,1 +1,1 @@
-- First open of a tab group framed too (switch `tabFrameFirst`, issue 3243): `src/client/UI/Window.luau` (`keepOnScreen`: `firstOn`, `full`, `placedFull`; `Window.forget` for the gate); gate scenes `TabFrameFirst*` in `tools/cloudcheck/uigate-scenes/TabFrame.luau`.
+- First open of a tab group framed too (switch `tabFrameFirst`, issue 3243): `src/client/UI/Window.luau` (`keepOnScreen`: `firstOn`, `full`, `stale`; the stack's size watched in `Window.new`; `Window.forget` for the gate); gate scenes `TabFrameFirst*` in `tools/cloudcheck/uigate-scenes/TabFrame.luau`.

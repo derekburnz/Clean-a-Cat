@@ -76,7 +76,8 @@ end
 -- the first once more. Fails when the first card leaves uneven room above and below it (it hung from the top of the
 -- room with blank room under it), when a later tab's card has another top edge (the tab row moved) or a shorter
 -- frame, or, where the first frame was the whole room, any other height. (A first card with room to spare may still
--- be followed by a taller tab never drawn before: that frame grows once, downwards.)
+-- be followed by a taller tab never drawn before: that frame grows once, downwards.) Then the group is closed and
+-- its first window opened again: in the middle of the room too.
 local EVEN = 12 -- screen px the room above the card (its tab row's taps counted) and below it may differ by
 local function first(names)
 	local pins = game:GetService("ReplicatedStorage")
@@ -89,8 +90,18 @@ local function first(names)
 	h.UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.Window").forget()
 	local order = table.clone(names)
 	table.insert(order, names[1])
+	-- then closed and opened again, every tab's height known now: the frame is in the middle, not at the top edge
+	-- the first open's whole room frame left behind
+	table.insert(order, "")
+	table.insert(order, names[1])
 	local seen = {}
-	for _, name in order do
+	local again = nil
+	for i, name in order do
+		if name == "" then
+			h.UI.closeAll()
+			h.UIShim.advance(1.5)
+			continue
+		end
 		pcall(h.UI.open, name)
 		h.UIShim.advance(1.2)
 		local card, layer = cardOf(name)
@@ -102,17 +113,24 @@ local function first(names)
 		local roomBottom = roomTop + layer.AbsoluteSize.Y
 		local tabsTop = top
 		for _, item in card:GetDescendants() do
-			if item:IsA("GuiButton") and item.Visible and item:FindFirstAncestor("Tabs") then
+			-- the tab row's taps and an X that stands above the card take room above it too
+			if item:IsA("GuiButton") and item.Visible and item.AbsoluteSize.Y > 0 then
 				tabsTop = math.min(tabsTop, item.AbsolutePosition.Y)
 			end
 		end
-		table.insert(seen, {
+		local at = {
 			name = name,
 			top = top,
 			height = height,
 			above = tabsTop - roomTop,
+			cardAbove = top - roomTop,
 			below = roomBottom - (top + height),
-		})
+		}
+		if i == #order then
+			again = at
+		else
+			table.insert(seen, at)
+		end
 	end
 	local parts = {}
 	for _, t in seen do
@@ -129,9 +147,27 @@ local function first(names)
 		)
 	end
 	local line = table.concat(parts, ", ")
+	-- in the middle: the card itself (its X may stand out above it), or, for a card that fills the room, the card with
+	-- its tab row's taps and its X
+	local function uneven(at)
+		return at.below < -0.5
+			or at.above < -0.5
+			or math.min(math.abs(at.above - at.below), math.abs(at.cardAbove - at.below)) > EVEN
+	end
 	local one = seen[1]
-	if one.below < -0.5 or one.above < -0.5 or math.abs(one.above - one.below) > EVEN then
+	if uneven(one) then
 		error("tabFrameFirst: the first open is not in the middle of the room: " .. line)
+	end
+	if uneven(again) then
+		error(
+			string.format(
+				"tabFrameFirst: opened again, %s is not in the middle: above %.1f below %.1f; first visit: %s",
+				again.name,
+				again.above,
+				again.below,
+				line
+			)
+		)
 	end
 	local whole = one.above <= EVEN and one.below <= EVEN
 	local tallest = one.height
