@@ -18,6 +18,7 @@ local BuildViewRules = require(Shared:WaitForChild("BuildViewRules"))
 local HelperTabRules = require(Shared:WaitForChild("HelperTabRules"))
 local LockWordsRules = require(Shared:WaitForChild("LockWordsRules"))
 
+local DeviceWords = require(script.Parent:WaitForChild("DeviceWords"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
 local LockLook = require(script.Parent:WaitForChild("LockLook"))
@@ -318,7 +319,7 @@ local function drawBar(
 		over,
 		s.text,
 		if button.state == "ready"
-			then BuildViewRules.READY_SAY
+			then DeviceWords.say(BuildViewRules.READY_SAY) -- (deviceWords)
 			else BuildViewRules.time(button.left or 0)
 	)
 	left.LayoutOrder = 2
@@ -426,8 +427,10 @@ local function drawThen(button: HelperTabRules.Button, parent: Instance, s: Size
 	after.TextColor3 = Kit.INK_SOFT
 end
 
-function HelperTubTab.height(view: HelperTabRules.View, short: boolean): number
-	local s = HelperTubTab.size(short)
+-- (tubTabFit, issue 3149) the smallest picture a card keeps when the tab is squeezed into a short window, design px
+local PIC_MIN = 30
+
+local function heightAt(view: HelperTabRules.View, short: boolean, s: Size): number
 	local scale = Kit.screenScale()
 	local cardH = s.picH + (s.line + 6) + (s.icon + 6) + 4 + 16
 	local high = cardH
@@ -441,19 +444,42 @@ function HelperTubTab.height(view: HelperTabRules.View, short: boolean): number
 	return high
 end
 
+-- The sizes to draw at: with `most` (design px, tubTabFit) and the tab taller than that, the cards' pictures shrink
+-- (to PIC_MIN at the least, keeping their shape) until the cards, the look line and the green button fit.
+local function sizeFor(view: HelperTabRules.View, short: boolean, most: number?): Size
+	local s = HelperTubTab.size(short)
+	if most == nil then
+		return s
+	end
+	local over = heightAt(view, short, s) - most
+	if over <= 0 then
+		return s
+	end
+	local squeezed = table.clone(s)
+	squeezed.picH = math.max(PIC_MIN, s.picH - math.ceil(over))
+	squeezed.picW = math.floor(s.picW * squeezed.picH / s.picH)
+	return squeezed
+end
+
+-- How tall the tab draws; `most` as in draw.
+function HelperTubTab.height(view: HelperTabRules.View, short: boolean, most: number?): number
+	return heightAt(view, short, sizeFor(view, short, most))
+end
+
 function HelperTubTab.draw(
 	view: HelperTabRules.View,
 	parent: Frame,
 	short: boolean,
 	width: number,
-	pressed: (id: string) -> ()
+	pressed: (id: string) -> (),
+	most: number? -- (tubTabFit) the design px the tab may take; the pictures shrink to fit it
 ): TextButton?
 	for _, child in parent:GetChildren() do
 		if child:IsA("GuiObject") then
 			child:Destroy()
 		end
 	end
-	local s = HelperTubTab.size(short)
+	local s = sizeFor(view, short, most)
 	local scale = Kit.screenScale()
 	local list = parent:FindFirstChildOfClass("UIListLayout") :: UIListLayout?
 	if list == nil then

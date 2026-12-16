@@ -1,0 +1,1 @@
+- `calmCards` (issue 3164): needs nothing (client only, no remote or save field). Suds's guide cards ("A special visitor!", "You got a crate!", "Build an upgrade" and the rest) no longer show after the recap or Next cat; they wait until the player stands free for 3 s and show small at the top right. Live once Derek has played the first ten minutes on dev with it on.

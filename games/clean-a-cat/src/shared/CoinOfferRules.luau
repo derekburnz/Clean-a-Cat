@@ -68,6 +68,30 @@ function CoinOfferRules.offer(
 	return nil
 end
 
+-- Switch coinOfferTile (issue 3241, from the all menus pass, issue 3223; Derek moved the Starter Pack's ad out of a
+-- phone's top middle for the same reason, issue 3207: "too in the middle of screen"). On a short screen (a phone held
+-- sideways) hudCompact puts the offer's card in the top row, left of the coins: near the top middle, over the
+-- player. With the switch on, there the card hides and the quick menu's coin boost button (CoinBoostViewRules, switch
+-- coinBoostButton) shows the offer at the left instead: the pass's picture with its price under it. A tap opens the
+-- Shop on that pass, never a purchase prompt, so the phone has one way into the offer. Taller screens keep the card
+-- at the right edge. Without the quick menu (hudQuick) or its coin boost button, nothing changes.
+CoinOfferRules.TILE_FLAG = "coinOfferTile"
+
+-- Whether the offer is the quick menu's coin boost button and not the card.
+function CoinOfferRules.tiled(
+	tileOn: boolean,
+	short: boolean,
+	quick: boolean,
+	button: boolean
+): boolean
+	return tileOn and short and quick and button
+end
+
+-- What the quick menu's button says to a screen reader while it shows the offer.
+function CoinOfferRules.tileSays(offer: Offer): string
+	return `{CoinOfferRules.says(offer)}: see it in the Shop`
+end
+
 -- What the card says to a screen reader.
 function CoinOfferRules.says(offer: Offer): string
 	if offer.was then

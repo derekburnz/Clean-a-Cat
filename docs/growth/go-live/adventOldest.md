@@ -1,0 +1,1 @@
+- `adventOldest` (issue 3289) the advent card offers the older of two waiting doors first; needs advent and adventTwoDays on. May go live with the next live publish (a fix, nothing paid changes).

@@ -169,6 +169,27 @@ function CounterRules.settled(readyAt: unknown, now: number): boolean
 	return type(readyAt) ~= "number" or now >= readyAt
 end
 
+-- (switch takeOnSit, issue 3217, round 6 of the wash loop polish) The player's own take need not wait for the crate
+-- to fade: the cat is out and sitting TAKE_EARLY seconds before READY_ATTRIBUTE (Effects/CounterCrate: out at 1.85 s
+-- of the 2.4 with crateTrot, 1.6 s without), and the rest is only the empty crate fading. Helpers, the cards and the
+-- line's walks keep the whole wait (CounterRules.settled).
+CounterRules.TAKE_EARLY_FLAG = "takeOnSit"
+CounterRules.TAKE_EARLY = 0.5
+
+-- Whether the player can take a cat whose READY_ATTRIBUTE is `readyAt` at `now`: with `early` (switch takeOnSit)
+-- TAKE_EARLY seconds sooner than CounterRules.settled.
+function CounterRules.takeable(readyAt: unknown, now: number, early: boolean?): boolean
+	return CounterRules.settled(readyAt, if early then now + CounterRules.TAKE_EARLY else now)
+end
+
+-- When that is: `readyAt` itself, TAKE_EARLY sooner with `early`; anything but a number as it is.
+function CounterRules.takeAt(readyAt: unknown, early: boolean?): unknown
+	if type(readyAt) == "number" and early then
+		return readyAt - CounterRules.TAKE_EARLY
+	end
+	return readyAt
+end
+
 -- (switch counterGrow, issues 2000 and 1982; Derek on dev, 2026-12-07: "locked counter places are obvious") In the
 -- walk-in spa the counter is built of one piece a place (Model-Agent): child Models whose names end
 -- "_CounterPlace<i>" (body, top and front panels), "_CounterPlace<i>_Barrier" and the mat "_CounterMat<i>". A place
@@ -214,6 +235,35 @@ function CounterRules.pieceShown(place: number, places: number?): boolean
 		return true
 	end
 	return place <= places
+end
+
+-- (switch emptyMatHide, issue 3131) Derek, 2026-12-13, on the page video: "there's a beige, looks like a spot for cat
+-- that's not in use. I think we can just remove that." A place's cream mat ("_CounterMat<i>") shows only while a cat
+-- sits at that place: CounterMatService sets the mat part's Transparency to 1 while its place is empty and back to
+-- the part's own (kept in MAT_OWN_ATTRIBUTE) when a customer sets their cat down. The counterCards tint (colour) and
+-- the counterGrow removal (parent) are left alone.
+CounterRules.EMPTY_MAT_FLAG = "emptyMatHide"
+CounterRules.MAT_OWN_ATTRIBUTE = "EmptyMatOwnTransparency"
+
+-- The place a mat part called `name` lies at, or nil for any piece that is not a place's mat.
+function CounterRules.matPlace(name: string): number?
+	if string.match(name, "_CounterMat%d+$") == nil then
+		return nil
+	end
+	return CounterRules.pieceOf(name)
+end
+
+-- The place a counter cat with PLACE_ATTRIBUTE `place` and SET_ATTRIBUTE `setAt` sits at by `now`, or nil while it has
+-- no place (packed, taken) or its customer has not set it down yet. A cat with no set-down time (counterCrate off,
+-- or drawn at its place) sits from the start.
+function CounterRules.seatedPlace(place: unknown, setAt: unknown, now: number): number?
+	if type(place) ~= "number" or place < 1 or place % 1 ~= 0 then
+		return nil
+	end
+	if type(setAt) == "number" and now < setAt then
+		return nil
+	end
+	return place
 end
 
 return table.freeze(CounterRules)

@@ -40,6 +40,7 @@
 --                             with its chance, then Open crate; UI.onCrateOpen(fn) gets fn(kind) on Open crate
 --   UI.setPets(pets, hired)  the pets window (UI/PetsWindow, switch petsWindow, issue 526), opened by the HUD's Pets
 --                             button; UI.onPetPlace(fn) gets fn(id, slot?) and UI.onPetFuse(fn) gets fn(ids)
+--   UI.setRecapPickReady(fn)  (recapPick) fn(place): the cat at that counter place is out of its crate
 --   UI.showRecap(recap, fn)   the recap card after a customer's cat (UI/Recap, switch recapCard, #224); fn runs once
 --                             when the player closes it
 --
@@ -130,12 +131,14 @@ local windows: { [string]: Frame } = {}
 local settingsListeners: { (SettingsRules.Settings) -> () } = {}
 local walkListeners: { () -> () } = {}
 local dropListeners: { () -> () } = {}
+local takeListeners: { () -> () } = {} -- (takeButton) UI.onTake
 local buildTrackListeners: { (key: string, ready: boolean) -> () } = {}
 local toastLabel: TextLabel? = nil
 local revealRecap: RBXScriptConnection? = nil -- shows the recap again when the window over it closes
 local openedListeners: { (name: string) -> () } = {}
 local toastToken = 0
 local washFocus = false -- UI.setWashFocus (issue 856)
+local recapOpened: (() -> ())? = nil -- (recapCalm, issue 3182) set by the toasts below; UI.showRecap runs it
 local refitScreen: (() -> ())? = nil -- Init's fitScreen, run again when washFocus changes
 local windowOpen = false -- any window shown (syncControls), for windowClear (issue 1038)
 -- (windowBack, issue 2733) one table to spare top level locals: the rules, each open child window's parent, the window
@@ -246,6 +249,8 @@ local function syncWindows()
 	end
 end
 
+local recapFillWas = false -- (recapMiddle, issue 3223) the middle recap card fills the room now
+local coinsAway = { window = false, recap = false } -- who asked the coin pill to step away
 local function syncControls()
 	local anyOpen = false
 	for _, frame in windows do
@@ -258,7 +263,7 @@ local function syncControls()
 	-- over them
 	if anyOpen ~= windowOpen then
 		windowOpen = anyOpen
-		HUD.setWindowOpen(anyOpen) -- switch trackerClear
+		HUD.setWindowOpen(anyOpen or recapFillWas) -- switch trackerClear
 		local refit = refitScreen
 		if refit then
 			refit()
@@ -275,6 +280,16 @@ local function syncControls()
 		if refit then
 			refit() -- the side buttons step aside for the side recap card (issue 1598)
 		end
+	end
+	-- (recapMiddle, issue 3223) the card fills the room under the top bar, so the coin pill, the friend tag and the
+	-- goal card step away while it shows, as they do for a window
+	local recapFill = Recap.cardShown()
+		and require(Shared:WaitForChild("RecapMiddleRules")).on(LiveFlags.isOn)
+	if recapFill ~= recapFillWas then
+		recapFillWas = recapFill
+		HUD.setWindowOpen(anyOpen or recapFill)
+		coinsAway.recap = recapFill
+		HUD.setCoinsAway(coinsAway.window or coinsAway.recap)
 	end
 	-- (recapControls, issue 1813) the full card in the middle hides them too: on a phone held sideways they sat over
 	-- its lower corners and hid the rarity and New! tags. They come back when the card closes.
@@ -427,8 +442,15 @@ function UI.init()
 			listener()
 		end
 	end)
+	-- (switch takeButton, issue 3296) the steady Take button under the screen's middle while a counter cat waits
+	require(script:WaitForChild("HUD"):WaitForChild("TakeButton")).build(playerGui, function()
+		for _, listener in takeListeners do
+			listener()
+		end
+	end)
 	LeaveLines.build(playerGui, hud) -- two lines around Roblox's leave screen (switch leaveLines, issue 726)
 	require(script:WaitForChild("PauseSummary")).build(playerGui, hud) -- (pauseSummary, issue 2539)
+	require(script:WaitForChild("LeaveSell")).build(playerGui) -- (leaveSell, issue 3299)
 	HeldTool.build(playerGui) -- the step's tool under the finger (switch toolCursor), its own layer in GUI space
 	ShowHow.build(playerGui, UI.anyWindowOpen) -- the show-how finger over a step left waiting (switch washShowHow, issue 1232); hides under a window (showHowClear)
 	-- the "hold to clean" hand (switch pressHand, issue 2597); required here, the top level has few locals to spare
@@ -445,7 +467,10 @@ function UI.init()
 		local bubble: GuiObject? = if found:IsA("GuiObject") then found :: GuiObject else nil
 		local function hushAd()
 			local _, short = Kit.screenScale()
-			StarterAd.setHush(bubble ~= nil and bubble.Visible and short)
+			-- (calmCards) and on any screen while the card sits at the top right, where the ad is
+			StarterAd.setHush(
+				bubble ~= nil and bubble.Visible and (short or SudsBubble.atTopRight())
+			)
 		end
 		if bubble then
 			bubble:GetPropertyChangedSignal("Visible"):Connect(hushAd)
@@ -455,6 +480,24 @@ function UI.init()
 			camera:GetPropertyChangedSignal("ViewportSize"):Connect(hushAd)
 		end
 		hushAd()
+		-- (calmCards, issue 3164) a card that waited for calm sits under the coin pill, friend tag and the starter ad
+		-- where it stands at the top right (a floating ad steps aside instead: hushAd)
+		SudsBubble.setCalmTop(function(): number
+			local bottom = 0
+			local pieces = HUD.topRight()
+			for _, piece in StarterAd.boxes() do
+				table.insert(pieces, piece)
+			end
+			for _, piece in pieces do
+				if piece.Visible and piece.AbsoluteSize.Y > 0 then
+					local y = piece.AbsolutePosition.Y
+						- root.AbsolutePosition.Y
+						+ piece.AbsoluteSize.Y
+					bottom = math.max(bottom, y)
+				end
+			end
+			return bottom
+		end)
 	end
 	Recap.build(root) -- the recap card and strip (switch recapCard, off by default), above the HUD and toast
 	windows.CatIndex = CatIndex.build(root) -- the Cat Index window (switch catIndexWindow, #238)
@@ -643,7 +686,10 @@ function UI.init()
 	WindowKit.avoid = HUD.topRight
 	-- on a short phone a tall window has no room under the pill: the pill steps away and the window's band shows
 	-- the coins (switch coinBand, issue 1464)
-	WindowKit.cover = HUD.setCoinsAway
+	WindowKit.cover = function(on: boolean)
+		coinsAway.window = on -- (recapMiddle) the recap card asks for the same, so one does not undo the other
+		HUD.setCoinsAway(coinsAway.window or coinsAway.recap)
+	end
 	WindowKit.coinText = HUD.coinAmount
 	-- (windowFit, issue 2310) a tab keeps its group's place
 	WindowKit.groupOf = require(script:WaitForChild("WindowTabs")).lead
@@ -789,6 +835,17 @@ function UI.setFirstCalm(on: boolean)
 	end
 end
 
+-- (switch takeButton, issue 3296) Shows or hides the steady Take button (CarryController, while a counter cat waits
+-- in reach); `key` and `pad` press it too and show on it; `under` is that cat's lowest point on the screen, which
+-- the button stands just under (nil: out of view). UI.onTake(fn) runs fn when it is pressed.
+function UI.setTake(shown: boolean, key: Enum.KeyCode?, pad: Enum.KeyCode?, under: Vector2?)
+	require(script:WaitForChild("HUD"):WaitForChild("TakeButton")).set(shown, key, pad, under)
+end
+
+function UI.onTake(fn: () -> ())
+	table.insert(takeListeners, fn)
+end
+
 function UI.setDrop(shown: boolean)
 	DropButton.set(shown)
 end
@@ -802,6 +859,10 @@ end
 function UI.setToolPoint(at: Vector2?, centre: Vector2?, head: Vector2?)
 	HeldTool.set(if at then HUD.toolIcon() else nil, at, centre, head)
 	ShowHow.touch(at, centre)
+	if at ~= nil then
+		-- (recapCalm, issue 3182) the "hold to clean" hand waits while the player keeps stroking
+		require(script:WaitForChild("HUD"):WaitForChild("PressHint")).stroked()
+	end
 end
 
 -- (pressHand, issue 2597) Where the pointer rests on the cat with the step's tool and nothing pressed
@@ -1065,7 +1126,9 @@ end
 function UI.setWashStage(stage: string?)
 	HUD.setStage(stage)
 	ShowHow.setStage(stage, HUD.toolIcon())
-	require(script:WaitForChild("HUD"):WaitForChild("PressHint")).rest(nil) -- (pressHand) a new step starts clear
+	local press = require(script:WaitForChild("HUD"):WaitForChild("PressHint"))
+	press.rest(nil) -- (pressHand) a new step starts clear
+	press.newStep() -- (washUiFixes) and its bar has not moved yet
 end
 
 -- The bar that fills while the player works an area step: fraction 0 to 1 (nil hides it) and the step ("scrub",
@@ -1085,6 +1148,8 @@ function UI.setWashMeter(fraction: number?, step: string?)
 	ShowHow.meter(step) -- (stepHint) the lather and the rinse are two minigames
 	if fraction ~= nil and fraction > 0 then
 		ShowHow.progress()
+		-- (washUiFixes, issue 3166) the "hold to clean" hand waits while the bar moves
+		require(script:WaitForChild("HUD"):WaitForChild("PressHint")).moved()
 	end
 end
 
@@ -1154,6 +1219,13 @@ function UI.setQueue(
 )
 	QueueWindow.set(cards, headline, pickable)
 	Waiting.set(cards)
+	Recap.setPick(cards :: { any }, pickable) -- (switch recapPick, issue 3195) the waiting cats beside Next cat
+end
+
+-- (switch recapPick) fn(place): whether the cat at that counter place sits there, out of its crate (RecapController,
+-- from CarryController); the recap shows a face only for such a cat.
+function UI.setRecapPickReady(fn: ((place: number) -> boolean)?)
+	Recap.pickReady = fn
 end
 
 -- fn(place) when the player presses Wash next on "Who's next?".
@@ -1210,6 +1282,15 @@ end
 
 function UI.bubbleShown(): boolean
 	return SudsBubble.isShown()
+end
+
+-- (switch recapPickWide, issue 3212) Suds's bubble comes out of the calm after a wash now (popupHold keeps it out of
+-- sight for a few seconds after the wash screen): the opening's tub guide shows with the tap on "Open the spa!".
+-- Never during a wash.
+function UI.bubbleOutOfCalm()
+	if not washFocus then
+		SudsBubble.setFocus(false)
+	end
 end
 
 -- True while something would sit over Suds's bubble: a window, the full recap card or the dim step. The compact
@@ -1434,6 +1515,15 @@ end
 
 function UI.showPauseSummary(on: boolean)
 	require(script:WaitForChild("PauseSummary")).setShown(on)
+end
+
+-- (leaveSell, issue 3299) The big hooks over the pause summary's backdrop: LeaveSellRules.hooks, or nil for the
+-- pause summary's own cards. Shown and hidden with the pause summary.
+function UI.setLeaveSell(hooks: { any }?)
+	require(script:WaitForChild("PauseSummary")).setPlain(hooks ~= nil)
+	local LeaveSell = require(script:WaitForChild("LeaveSell"))
+	LeaveSell.set(hooks or {})
+	LeaveSell.setShown(hooks ~= nil)
 end
 
 -- fn(helperId) when a helper's Takes button is pressed in the Helpers window.
@@ -1763,15 +1853,13 @@ end
 -- (coinBoostButton, issue 2358) The coin boost button in the quick menu: `boost` is CoinBoostViewRules.boost's pass
 -- (nil hides it).
 function UI.setCoinBoost(boost: any)
-	if boost then
-		SideButtons.setLook("CoinBoost", boost.icon, boost.caption, boost.says)
-	end
-	SideButtons.setOffered("CoinBoost", boost ~= nil)
+	-- (coinOfferTile, issue 3241) on a short screen the same button shows the launch coin offer (HUD/CoinTile)
+	require(script:WaitForChild("HUD"):WaitForChild("CoinTile")).setBoost(boost)
 end
 
 -- (coinBoostButton) fn() when the coin boost button is tapped; the UI fires no remote.
 function UI.onCoinBoost(fn: () -> ())
-	SideButtons.onTap("CoinBoost", fn)
+	require(script:WaitForChild("HUD"):WaitForChild("CoinTile")).onTap(fn)
 end
 
 -- The gift stand's card (GiftCardController): GiftController.state().
@@ -1893,8 +1981,15 @@ function UI.onceClosed(name: string, fn: () -> ())
 	end)
 end
 
-function UI.showRecap(recap: RecapRules.Recap, onClose: (() -> ())?)
+function UI.showRecap(
+	recap: RecapRules.Recap,
+	onClose: ((how: string?, pick: { place: number, cat: string }?) -> ())?
+)
 	Recap.show(recap, onClose)
+	local opened = recapOpened
+	if opened then
+		opened() -- (recapCalm) a reward popup already up waits for this card to close
+	end
 end
 
 function UI.onOpened(fn: (name: string) -> ())
@@ -1991,10 +2086,96 @@ local TOAST_SHORT = 2.5
 local TOAST_QUEUE = 4
 type Toast = { text: string, kind: ("info" | "warning")?, icon: string? }
 local toastQueue: { Toast } = {}
+-- (popsWait, issue 3193) The reward popups that wait for the player to stand free (PopsWaitRules): `held` in the order
+-- they came, `since` when the free time began, `washOff` when the wash screen last closed, `look` the carry's part of
+-- the look (UI.setPopLook: tub, arms, fetch, walk), `watching` while the loop below runs. All unused with the switch
+-- off.
+local pops = {
+	held = {} :: { Toast },
+	since = nil :: number?,
+	washOff = nil :: number?,
+	look = nil :: (() -> (boolean, boolean, boolean, boolean))?,
+	watching = false,
+}
 local toastShownAt = -math.huge
 local toastBusy = false
 local closePop: (() -> ())? = nil -- the big reward popup on screen (switch rewardPop, issue 1024)
+local popToast: Toast? = nil -- (recapCalm) the notice of the popup on screen, nil for a pet card (it stays)
 local washOffAt = -math.huge -- (popupHold, issue 2064) when the wash screen last closed: a calm moment follows
+
+-- (popsWait) Whether a reward popup waits now: the wash loop is under way and no window is open.
+local function popHolds(): boolean
+	local PopsWaitRules = require(Shared:WaitForChild("PopsWaitRules"))
+	if not LiveFlags.isOn(PopsWaitRules.FLAG) then
+		return false
+	end
+	local window = false
+	for _, frame in windows do
+		if frame.Visible then
+			window = true
+			break
+		end
+	end
+	local tub, arms, fetch, walk = false, false, false, false
+	local look = pops.look
+	if look then
+		tub, arms, fetch, walk = look()
+	end
+	return PopsWaitRules.holds({
+		window = window,
+		recap = Recap.isOpen(),
+		wash = washFocus or PopsWaitRules.afterWash(pops.washOff, os.clock()),
+		tub = tub,
+		arms = arms,
+		fetch = fetch,
+		walk = walk,
+	}, true)
+end
+
+-- (popsWait) Puts a reward popup's notice aside until the player stands free, when `show` (showNextToast) takes the
+-- line up again. The loop runs only while one waits.
+local function holdPop(toast: Toast, show: () -> ())
+	local PopsWaitRules = require(Shared:WaitForChild("PopsWaitRules"))
+	table.insert(pops.held, toast)
+	while #pops.held > PopsWaitRules.MOST do
+		table.remove(pops.held, 1)
+	end
+	if pops.watching then
+		return
+	end
+	pops.watching = true
+	pops.since = nil
+	task.spawn(function()
+		while #pops.held > 0 do
+			task.wait(0.1)
+			local now = os.clock()
+			-- the switch turned off lets them go at once
+			local on = LiveFlags.isOn(PopsWaitRules.FLAG)
+			-- (oneGuide, issue 3228) a popup already waiting also waits out an open window: the Shop opened during a
+			-- Next cat walk counted as free, and the popup landed over it and took the tap meant for its X
+			local OneGuideRules = require(Shared:WaitForChild("OneGuideRules"))
+			local held = on
+				and OneGuideRules.popWaits(
+					popHolds(),
+					UI.anyWindowOpen(),
+					LiveFlags.isOn(OneGuideRules.FLAG)
+				)
+			pops.since = PopsWaitRules.track(pops.since, held, now)
+			if not on or PopsWaitRules.ready(pops.since, now) then
+				-- their turn: to the front of the line in the order they came
+				for i = #pops.held, 1, -1 do
+					table.insert(toastQueue, 1, pops.held[i])
+				end
+				table.clear(pops.held)
+				if not toastBusy and not washFocus then
+					show()
+				end
+			end
+		end
+		pops.watching = false
+		pops.since = nil
+	end)
+end
 
 local function showNextToast()
 	local label = toastLabel
@@ -2039,14 +2220,23 @@ local function showNextToast()
 		local card = if LiveFlags.isOn(RevealRules.FLAG)
 			then RevealRules.cardOf(nextToast.text, CrateRules.rarityOf)
 			else nil
+		-- (popsWait, issue 3193) the popup waits out the recap, the Next cat walk and the wash: it flashed during
+		-- the walk and the wash's start closed it. The notices behind it go on. The pet card keeps its own rules.
+		if card == nil and popHolds() then
+			holdPop(nextToast, showNextToast)
+			showNextToast()
+			return
+		end
 		local function popUp()
 			if token ~= toastToken then
 				return
 			end
 			popShown = true
+			popToast = if card then nil else nextToast
 			syncControls()
 			closePop = RewardPop.show(root :: GuiObject, words, picture, function()
 				popShown = false
+				popToast = nil
 				syncControls()
 				if token == toastToken then
 					closePop = nil
@@ -2056,6 +2246,11 @@ local function showNextToast()
 			toastShownAt = os.clock()
 			if card then
 				return -- the card stays until "Nice!" or a tap; notices behind it wait
+			end
+			-- (popsWait, issue 3193) it says "Tap to close", so it stays until it is tapped
+			local PopsWaitRules = require(Shared:WaitForChild("PopsWaitRules"))
+			if PopsWaitRules.stays(LiveFlags.isOn(PopsWaitRules.FLAG)) then
+				return
 			end
 			-- (rewardBurst) the lively pop is quick: it holds a short while, shorter when more wait
 			local hold = if burst then BurstRules.HOLD else RewardPop.SECONDS
@@ -2073,6 +2268,31 @@ local function showNextToast()
 					close() -- its onClosed shows the next
 				end
 			end)
+		end
+		-- (recapCalm, issue 3182) the popup waits for the recap card to close: "Jade left you a crate! Tap to close"
+		-- sat over a special visitor's recap and took the tap meant for Next cat
+		local RecapCalmRules = require(Shared:WaitForChild("RecapCalmRules"))
+		if RecapCalmRules.popWaits(Recap.isOpen(), 0, LiveFlags.isOn(RecapCalmRules.FLAG)) then
+			local held = nextToast
+			task.spawn(function()
+				local waited = 0
+				while
+					token == toastToken
+					and RecapCalmRules.popWaits(
+						Recap.isOpen(),
+						waited,
+						LiveFlags.isOn(RecapCalmRules.FLAG)
+					)
+				do
+					waited += task.wait(0.1)
+				end
+				if token == toastToken then
+					-- its turn again, through the holds below (an ask's bubble, a pet roll)
+					table.insert(toastQueue, 1, held)
+					showNextToast()
+				end
+			end)
+			return
 		end
 		-- (popupHold, issue 2064) one pop-up at a time: the popup waits while an ask's bubble from Suds is up
 		local bubbleUp = LiveFlags.isOn(PopupHoldRules.FLAG) and SudsBubble.isShown()
@@ -2101,7 +2321,9 @@ local function showNextToast()
 		end
 		return
 	end
-	label.Text = nextToast.text
+	-- (deviceWords, issue 3302) a line sent with Tap in it reads Press on a controller, Click with a mouse; required
+	-- here, the file is near its 200 locals. The rules below still read the line as sent.
+	label.Text = require(script:WaitForChild("DeviceWords")).say(nextToast.text)
 	local around = HUD.topRight() -- the coin pill and friend tag, then the starter ad: the card keeps clear (issue 925)
 	for _, piece in StarterAd.boxes() do
 		table.insert(around, piece)
@@ -2122,6 +2344,26 @@ local function showNextToast()
 			showNextToast()
 		end
 	end)
+end
+
+-- (recapCalm, issue 3182) The recap card opened under a reward popup that was already up: the popup goes back to the
+-- front of the line and waits there until the card closes (showNextToast). A pet card stays: it needs its tap.
+recapOpened = function()
+	local toast, close = popToast, closePop
+	if
+		toast == nil
+		or close == nil
+		or not (
+			LiveFlags.isOn(require(Shared:WaitForChild("RecapCalmRules")).FLAG)
+			-- (popsWait, issue 3193) the same: it goes back and waits for the player to stand free
+			or LiveFlags.isOn(require(Shared:WaitForChild("PopsWaitRules")).FLAG)
+		)
+	then
+		return
+	end
+	popToast = nil
+	table.insert(toastQueue, 1, toast)
+	close() -- its onClosed shows the next notice: this one again, which now waits
 end
 
 -- `icon`: the cat a notice is about, whose portrait the card shows (switch toastCards, ToastCard).
@@ -2146,6 +2388,17 @@ function UI.popShown(): boolean
 	return popShown
 end
 
+-- (popsWait, issue 3193) The carry's part of what keeps a reward popup waiting (AskController): a cat in the tub, a
+-- cat in the arms, a Next cat fetch under way, the Next cat walk moving the player.
+function UI.setPopLook(look: () -> (boolean, boolean, boolean, boolean))
+	pops.look = look
+end
+
+-- (popsWait) How many reward popups wait for the player to stand free.
+function UI.popsHeld(): number
+	return #pops.held
+end
+
 -- Closes the big reward popup or the pet card (switch petCard, issue 1748) if one shows; the next notice follows.
 function UI.closePop()
 	local close = closePop
@@ -2162,6 +2415,9 @@ function UI.setWashFocus(on: boolean)
 		return
 	end
 	washFocus = on
+	if not on then
+		pops.washOff = os.clock() -- (popsWait) the photo and the recap follow: still the wash for a moment
+	end
 	HUD.setFocus(on)
 	Waiting.setFocus(on)
 	-- (popupHold, issue 2064) after a wash, Suds's bubble and the notices wait a calm moment before they come back
@@ -2182,8 +2438,14 @@ function UI.setWashFocus(on: boolean)
 		end
 		local close = closePop
 		closePop = nil
+		-- (popsWait, issue 3193) a reward popup the wash takes down comes back once the player stands free
+		local lost = popToast
+		popToast = nil
 		if close then
 			close() -- the reward popup goes too; its onClosed sees the new token and shows nothing
+			if lost and LiveFlags.isOn(require(Shared:WaitForChild("PopsWaitRules")).FLAG) then
+				holdPop(lost, showNextToast)
+			end
 		end
 	elseif calm then
 		washOffAt = os.clock()

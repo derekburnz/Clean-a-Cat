@@ -203,10 +203,21 @@ return function()
 				expect(NotifyRules.bellOffered(true, "true")).to.equal(false)
 			end)
 
-			it("dev's listed build finished message id counts, an unknown experience's does not", function()
-				expect(NotifyRules.canSendBuild(NotifyRules.messageId(nil, 10778775478), true)).to.equal(true)
-				expect(NotifyRules.canSendBuild(NotifyRules.messageId(nil, 1), true)).to.equal(false)
-			end)
+			it(
+				"dev's listed build finished message id counts, an unknown experience's does not",
+				function()
+					expect(NotifyRules.canSendBuild(NotifyRules.messageId(nil, 10778775478), true)).to.equal(
+						true
+					)
+					-- live's build_done string was made on 2026-12-15 (issue 3052)
+					expect(NotifyRules.canSendBuild(NotifyRules.messageId(nil, 10778773655), true)).to.equal(
+						true
+					)
+					expect(NotifyRules.canSendBuild(NotifyRules.messageId(nil, 1), true)).to.equal(
+						false
+					)
+				end
+			)
 		end)
 	end)
 end

@@ -53,6 +53,13 @@ local DIM = 0.55
 local HOME_HEIGHT, HOME_MIN = 64, 48 -- design px, real px floor (DropButton's)
 local HOME_BOTTOM = 18 -- design px above the bottom edge
 
+-- (phoneFill, issue 3239: the map alone was 32 to 43% of a phone's free width) on a phone the places stand beside
+-- the map too, as big round buttons: home first, then each stand. A tap picks the place as its pin does.
+local PLACE_COLUMNS = 3
+local PLACE_GAP = 10 -- design px between two place buttons, and between the map and them
+local PLACE_MAX = 104 -- design px: a place button's side at most
+local PLACE_TOP = 18 -- design px kept clear above the places: the window's X, tucked into the card's corner
+
 local SIZES = {
 	full = { side = 520, band = 72, title = 34, badge = 96, pad = 14 },
 	short = { side = 360, band = 56, title = 28, badge = 80, pad = 6 },
@@ -63,6 +70,9 @@ type Parts = {
 	window: any,
 	pad: UIPadding,
 	map: Frame,
+	stack: UIListLayout,
+	places: Frame,
+	placesGrid: UIGridLayout,
 }
 
 local parts: Parts? = nil
@@ -242,6 +252,56 @@ local function drawPick(map: Frame, side: number, tap: number)
 	end)
 end
 
+-- (phoneFill) The places beside the map: the player's own spa, then each stand that stands now, `tile` design px.
+local function drawPlaces(panel: Frame, tile: number)
+	local order = 0
+	local function add(spot: string, says: string, draw: (button: TextButton) -> ())
+		order += 1
+		local button = place(`Place_{spot}`, panel, 0, 0, tile)
+		button.AnchorPoint = Vector2.zero
+		button.LayoutOrder = order
+		button:SetAttribute("Says", says)
+		draw(button)
+		if picked == spot then
+			local ring = button:FindFirstChildOfClass("UIStroke") :: UIStroke?
+			if ring then
+				ring.Color = GOLD
+				ring.Thickness = 5
+			end
+		end
+		button.Activated:Connect(function()
+			picked = if picked == spot then nil else spot
+			redraw()
+		end)
+	end
+	for _, spa in spas do
+		if spa.own then
+			add(TownMapRules.HOME, "Your spa", function(button)
+				picture("Home", button, 0.7)
+			end)
+		end
+	end
+	for _, station in TownMapRules.STATIONS do
+		if TownMapRules.shown(station, LiveFlags.isOn) then
+			add(station, station, function(button)
+				picture(`TownPin{station}`, button, 0.86)
+				if news[station] then
+					local dot = Instance.new("Frame")
+					dot.Name = "New"
+					dot.AnchorPoint = Vector2.new(0.5, 0.5)
+					dot.Position = UDim2.new(1, -12, 0, 12) -- on the round button's rim
+					dot.Size = UDim2.fromOffset(18, 18)
+					dot.BackgroundColor3 = ALERT_RED
+					dot.ZIndex = button.ZIndex + 3
+					Kit.corner(dot, UDim.new(0.5, 0))
+					Kit.stroke(dot, 3)
+					dot.Parent = button
+				end
+			end)
+		end
+	end
+end
+
 function redraw()
 	local p = parts
 	if p == nil then
@@ -255,9 +315,32 @@ function redraw()
 	local roomHigh = screen.Y * HEIGHT_SHARE - s.band - 2 * s.pad
 	local roomWide = screen.X - SCREEN_MARGIN - 2 * s.pad
 	local side = math.floor(math.max(math.min(s.side, roomHigh, roomWide), tap / TAP_SHARE))
+	-- (phoneFill, issue 3239) on a phone the places stand beside the map as big buttons, three to a line
+	local _, phone = Window.phoneWidth(p.window, side)
+	local placeCount = 0
+	for _, station in TownMapRules.STATIONS do
+		if TownMapRules.shown(station, LiveFlags.isOn) then
+			placeCount += 1
+		end
+	end
+	for _, spa in spas do
+		if spa.own then
+			placeCount += 1
+		end
+	end
+	local placeRows = math.max(1, math.ceil(placeCount / PLACE_COLUMNS))
+	local tile = math.max(
+		tap,
+		math.min(
+			PLACE_MAX,
+			math.floor((side - (PLACE_COLUMNS - 1) * PLACE_GAP) / PLACE_COLUMNS),
+			math.floor((side - PLACE_TOP - (placeRows - 1) * PLACE_GAP) / placeRows)
+		)
+	)
+	local placesWide = PLACE_COLUMNS * tile + (PLACE_COLUMNS - 1) * PLACE_GAP
 	Window.fit(
 		p.window,
-		side + 2 * s.pad,
+		side + 2 * s.pad + (if phone then PLACE_GAP + placesWide else 0),
 		s.band,
 		s.title,
 		s.badge,
@@ -273,6 +356,21 @@ function redraw()
 		if child:IsA("GuiObject") then
 			child:Destroy()
 		end
+	end
+	for _, child in p.places:GetChildren() do
+		if child:IsA("GuiObject") then
+			child:Destroy()
+		end
+	end
+	p.places.Visible = phone
+	p.stack.FillDirection = if phone
+		then Enum.FillDirection.Horizontal
+		else Enum.FillDirection.Vertical
+	p.stack.Padding = UDim.new(0, if phone then PLACE_GAP else 0)
+	if phone then
+		p.places.Size = UDim2.fromOffset(placesWide, side)
+		p.placesGrid.CellSize = UDim2.fromOffset(tile, tile)
+		drawPlaces(p.places, tile)
 	end
 	-- the town picture, cropped to the ring
 	local back = Instance.new("Frame")
@@ -343,9 +441,14 @@ function redraw()
 		if not TownMapRules.shown(station, LiveFlags.isOn) then
 			continue
 		end
-		-- (stationLayout, issue 2567) a moved station's pin follows it
+		-- (stationLayout, issue 2567) a moved station's pin follows it; (standsAside, issue 3307) beside the
+		-- Stall again the mailbox's pin is its own inner one
 		local u, v = TownMapRules.mapPoint(
-			TownMapRules.pinPoint(index, LiveFlags.isOn(TownPropRules.LAYOUT_FLAG))
+			TownMapRules.pinPoint(
+				index,
+				LiveFlags.isOn(TownPropRules.LAYOUT_FLAG)
+					and not LiveFlags.isOn(TownPropRules.ASIDE_FLAG)
+			)
 		)
 		local button = place(station, map, u, v, pin)
 		picture(`TownPin{station}`, button, 0.86)
@@ -480,6 +583,7 @@ function TownMapCard.build(root: Instance, playerGui: Instance): Frame
 	local stack = Instance.new("UIListLayout")
 	stack.SortOrder = Enum.SortOrder.LayoutOrder
 	stack.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	stack.VerticalAlignment = Enum.VerticalAlignment.Center
 	stack.Parent = window.body
 	local map = Instance.new("Frame")
 	map.Name = "Map"
@@ -489,7 +593,28 @@ function TownMapCard.build(root: Instance, playerGui: Instance): Frame
 	Kit.corner(map, UDim.new(0, 18))
 	Kit.stroke(map, 3).ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 	map.Parent = window.body
-	parts = { window = window, pad = pad, map = map }
+	-- (phoneFill) the places beside the map on a phone
+	local places = Instance.new("Frame")
+	places.Name = "Places"
+	places.LayoutOrder = 2
+	places.BackgroundTransparency = 1
+	places.Visible = false
+	places.Parent = window.body
+	local placesGrid = Instance.new("UIGridLayout")
+	placesGrid.CellPadding = UDim2.fromOffset(PLACE_GAP, PLACE_GAP)
+	placesGrid.FillDirectionMaxCells = PLACE_COLUMNS
+	placesGrid.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	placesGrid.VerticalAlignment = Enum.VerticalAlignment.Bottom -- clear of the X at the top right
+	placesGrid.SortOrder = Enum.SortOrder.LayoutOrder
+	placesGrid.Parent = places
+	parts = {
+		window = window,
+		pad = pad,
+		map = map,
+		stack = stack,
+		places = places,
+		placesGrid = placesGrid,
+	}
 	window.layer:GetPropertyChangedSignal("Visible"):Connect(function()
 		picked = nil
 		if window.layer.Visible then

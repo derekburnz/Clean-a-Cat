@@ -44,6 +44,7 @@ export type State = {
 	strokes: { [string]: number }, -- strokes counted on each part
 	travel: { [string]: number }, -- studs brushed on each part since its last stroke
 	wasted: number, -- studs brushed where nothing is left to do, since the last stroke
+	pool: number, -- (barsNeverStick, issue 3179) strokes' worth brushed anywhere on the cat and not yet counted
 }
 
 -- The part a direct child of the cat model named `name` belongs to: "CleanACat_Cat_Suds_Dirty_Sit_LegF2" is Paws.
@@ -74,6 +75,7 @@ function BrushPartsRules.new(parts: { string }, total: number, done: number?): S
 		strokes = {},
 		travel = {},
 		wasted = 0,
+		pool = 0,
 	}
 	for _, name in state.parts do
 		local share = math.min(per, given - state.count)
@@ -113,11 +115,15 @@ end
 -- or nil: the part under the brush once it has had `strokeTravel` studs, else a part that earned one while the
 -- caller's gap between strokes ran, else (the backstop) the first part still to do. The caller counts the stroke
 -- when its own gap allows and then calls `stroke`; until then the same answer comes back. Bad travel adds nothing.
+-- (stepsFinish, issue 3163) `help` replaces HELP_STROKES, and the backstop's stroke goes to the first part left that
+-- is not in `reachable` (the parts the camera can reach), so the part the player can still brush keeps glimmering.
 function BrushPartsRules.brush(
 	state: State,
 	part: string?,
 	travel: number,
-	strokeTravel: number
+	strokeTravel: number,
+	help: number?,
+	reachable: { [string]: boolean }?
 ): string?
 	if BrushPartsRules.finished(state) then
 		return nil
@@ -143,7 +149,19 @@ function BrushPartsRules.brush(
 			return name
 		end
 	end
-	if state.wasted >= need * BrushPartsRules.HELP_STROKES then
+	local helpStrokes = if help ~= nil
+			and help == help
+			and help > 0
+		then help
+		else BrushPartsRules.HELP_STROKES
+	if state.wasted >= need * helpStrokes then
+		if reachable ~= nil then
+			for _, name in left do
+				if not reachable[name] then
+					return name
+				end
+			end
+		end
 		return left[1]
 	end
 	return nil

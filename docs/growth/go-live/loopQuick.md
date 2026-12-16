@@ -1,0 +1,1 @@
+- `loopQuick` (issue 3183): needs nextCatCarry and washNoWait on (and customerCarry, autoTubDrop for the walk-up drop). Client only, no save or remote change. May go live once Derek has seen Next cat (2 s or less to the wash view) and the photo to card (about 1.2 s, print still seen) on dev.

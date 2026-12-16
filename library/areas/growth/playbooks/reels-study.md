@@ -4,7 +4,7 @@ What a study of short videos that spread taught about format, and why each rule 
 
 ## How to watch other people's videos
 - Some sites block cloud threads, and their robots rules refuse web fetch. Third party tools that promise to read them often need a login cookie and cannot open a single video. Read a tool's code before installing it, and never hand over a login cookie.
-- What works: the owner's signed-in browser, only when the owner says so. Open the video, expand the caption, then pause the video with a script and step to a few timestamps (the first fraction of a second, then every few seconds to the end), taking a close screenshot each time. That shows the hook, the on-screen text, the pacing and the ending. The voice is read from the burned-in subtitles. Never log in and never type anything.
+- What works: the owner's signed-in browser, only when the owner says so. Open the video, expand the caption, then pause the video with a script and step to a few timestamps (the first fraction of a second, then every few seconds to the end), taking a close screenshot each time. That shows the hook, the on-screen text, the pacing and the ending. The voice is read from the burned-in subtitles. Never log in and never type anything. The exact steps a thread follows are in `library/areas/growth/research.md` section 5.
 
 ## What the videos that spread all do, and why
 1. **The payoff is on screen in the first second.** A big number, a before and after, or the most striking moment. No greeting, no logo card, no slow opener. Why: viewers decide to stay or skip in that first second.

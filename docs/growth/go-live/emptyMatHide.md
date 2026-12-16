@@ -1,0 +1,1 @@
+- `emptyMatHide` (issue 3131): a counter place mat with no cat on it is hidden. Needs counterLine. No save, no remote. May go live once Derek has seen on dev that only the mat under a waiting cat shows at the counter.

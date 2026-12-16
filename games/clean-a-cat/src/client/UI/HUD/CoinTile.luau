@@ -1,0 +1,70 @@
+--!strict
+-- CoinTile: what the quick menu's coin boost button (HUD/SideButtons "CoinBoost", switch coinBoostButton) shows.
+-- Usually CoinBoostController's own boost: the next coin pass not owned, its picture and price, a tap opens the Shop
+-- on it. With the switch coinOfferTile (issue 3241, CoinOfferRules.tiled) the same button also stands in for the
+-- launch coin offer on a short screen, where the offer's card near the top middle hides (HUD/StarterAd.coinTiled):
+-- the offer's picture and the price Roblox charges, and a tap opens the Shop on that pass (the offer's "i" handler),
+-- never a purchase prompt. One button, one way in, nothing opens by itself and nothing here fires a remote.
+--   CoinTile.setBoost(boost)   CoinBoostViewRules.boost's pass, or nil
+--   CoinTile.onTap(fn)         fn() on a tap while the button shows the controller's boost
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local CoinBoostViewRules = require(Shared:WaitForChild("CoinBoostViewRules"))
+local CoinOfferRules = require(Shared:WaitForChild("CoinOfferRules"))
+local ShopViewRules = require(Shared:WaitForChild("ShopViewRules"))
+
+local SideButtons = require(script.Parent:WaitForChild("SideButtons"))
+local StarterAd = require(script.Parent:WaitForChild("StarterAd"))
+
+local CoinTile = {}
+
+local WINDOW = CoinBoostViewRules.WINDOW
+local boost: CoinBoostViewRules.Boost? = nil
+local tap: (() -> ())? = nil
+local hooked = false
+
+local function sync()
+	local offer = StarterAd.coinTiled()
+	local own = boost
+	if offer then
+		SideButtons.setLook(
+			WINDOW,
+			offer.icon,
+			ShopViewRules.priceText(offer.price),
+			CoinOfferRules.tileSays(offer)
+		)
+	elseif own then
+		SideButtons.setLook(WINDOW, own.icon, own.caption, own.says)
+	end
+	SideButtons.setOffered(WINDOW, offer ~= nil or own ~= nil)
+end
+
+local function hook()
+	if hooked then
+		return
+	end
+	hooked = true
+	StarterAd.onTile(sync) -- the offer came, went or changed, or the screen turned
+	SideButtons.onTap(WINDOW, function()
+		local offer = StarterAd.coinTiled()
+		if offer then
+			StarterAd.coinInfo(offer.key)
+		elseif tap then
+			tap()
+		end
+	end)
+end
+
+function CoinTile.setBoost(new: CoinBoostViewRules.Boost?)
+	boost = new
+	hook()
+	sync()
+end
+
+function CoinTile.onTap(fn: () -> ())
+	tap = fn
+	hook()
+end
+
+return CoinTile

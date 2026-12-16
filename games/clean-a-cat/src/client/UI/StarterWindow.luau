@@ -381,6 +381,7 @@ local function redraw()
 	-- a fourth card needs a wider window, so every name still fits on one line on a phone
 	local width =
 		math.min(s.width + (if withPet then PET_WIDER else 0), screenWidth(scale) - SCREEN_MARGIN)
+	width = Window.phoneWidth(p.window, width) -- (phoneFill, issue 3239) the room's whole width on a phone
 	Window.fit(p.window, width, s.band, s.title, s.badge, if short then SHORT_SHIFT else nil)
 	local pad = UDim.new(0, s.pad)
 	p.pad.PaddingLeft, p.pad.PaddingRight, p.pad.PaddingTop, p.pad.PaddingBottom =

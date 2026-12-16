@@ -406,6 +406,17 @@ function EffectsController.Start()
 			return LiveFlags.isOn(StepCues.FLAG)
 		end)
 	end
+	-- (switch clawGlow, issue 3180) every claw still to clip glows in the claw step, the next one pulses
+	do
+		local ClawGlow =
+			require(script.Parent.Parent:WaitForChild("Effects"):WaitForChild("ClawGlow")) :: any
+		-- (switch clawPick, issue 3324) with it every claw shows as a pale claw and only the next one is yellow
+		ClawGlow.start(function(): boolean
+			return LiveFlags.isOn(ClawGlow.FLAG) or LiveFlags.isOn(ClawGlow.PICK_FLAG)
+		end, function(): boolean
+			return LiveFlags.isOn(ClawGlow.PICK_FLAG)
+		end)
+	end
 	-- (switch ownerSit, issue 1890) a waiting owner sits on their seat and stands up to leave
 	do
 		local OwnerSit =
@@ -524,7 +535,18 @@ function EffectsController.Start()
 			BrushShine.sweep(cat)
 		end
 	end)
+	-- (switch bigPrint, issue 3229) the photo's large print shows the cat last cleaned, fluffed or given a bow
+	local function notePrint(cat: Model)
+		if typeof(cat) == "Instance" and cat:IsA("Model") then
+			(require(script.Parent.Parent:WaitForChild("Effects"):WaitForChild("BigPrint")) :: any).note(
+				cat
+			)
+		end
+	end
+	Moments.CatClean:Connect(notePrint)
+	Moments.BowChosen:Connect(notePrint)
 	Moments.CatFluffed:Connect(function(cat: Model)
+		notePrint(cat)
 		CatMotion.wiggle(cat)
 		if LiveFlags.isOn(FLUFF_FLAG) then
 			BrushShine.done(cat)

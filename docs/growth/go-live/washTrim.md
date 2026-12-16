@@ -1,0 +1,1 @@
+- `washTrim` (issue 3192): needs barsNeverStick (with brushParts, washMeter), washNoWait, loopQuick, clawSnip and stepsFinish on. Client only, no save or remote change. May go live once Derek has seen on dev: brush full in 5 or 6 swipes, no foam stick on a slow drag, photo to card about 1.2 s, and claws trimmed by a slide or taps.

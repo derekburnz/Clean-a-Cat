@@ -9,10 +9,12 @@ One job: answer one growth ask (are players finding the game, are they staying, 
   - funnels and events: `playbooks/funnels.md`, `funnel-spec-onboarding-v1.md`, `events-spec-2026-11-25.md`, skills `roblox-analytics-instrumentation`, `roblox-analytics-liveops`
   - a benchmark, a read or go or no-go: `benchmark-sheet.md`, `playbooks/benchmark-sheet.md`, `playbooks/go-no-go.md`, `scheduled-tasks.md`
   - prices, passes, anything sold: `monetization.md`, `monetization-calls-2026-11-26.md`, skills `monetization-policy`, `roblox-policy-compliance`
-  - research on other games or creators: `research.md`, the `transcripts-*` notes
+  - research on other games or creators, reading a reel or video: `research.md` (section 5 is how to read one), the `transcripts-*` notes
   - short video or post: `social-video.md`, `playbooks/reels-study.md` first, `playbooks/short-video-format.md`, `playbooks/buffer-posting.md`, `story-kit/README.md`
   - ads: `playbooks/ads-basics.md` (Derek runs them)
+  - other games' ads and posts, before ads or a video round start: `playbooks/competitor-ad-breakdown.md`
   - player feedback, bug reports from players, update notes: skill `roblox-community-ops` (each item becomes an issue through the coordinator)
+  - any store copy, update note or post, as the last pass before it is saved or sent: skill `unslop` (read `.claude/skills/unslop/SKILL.md`; about 30 short rules against AI sounding text)
   - the go-live checklist: section "Go-live list" below
 
 Do NOT load: code, other areas' folders, playbooks the ask does not need.
@@ -53,7 +55,7 @@ Every percentage has its player count and says when too few to trust; official s
 - **Ads do not count toward Home ranking.**
 - **Long text with emojis can save silently short,** group filters block ordinary words, and script typing into Creator Hub may not save: re-read the saved page.
 - **A switch that changes timing moves events:** calmStart fires `pack_offer_shown` later. `supply_earned` can carry value 0: sum values.
-- **YouTube and Instagram cannot be read from the cloud.** Sync-Agent reads them on the PC signed out; full transcripts stay on the PC, short notes in our words come here.
+- **YouTube and Instagram cannot be fetched from the cloud** (curl and web fetch are blocked). An Instagram reel is read through the PC's Chrome when it is connected; a YouTube transcript is read by Sync-Agent on the PC signed out. Steps for both: `research.md` section 5. Full transcripts stay on the PC, short notes in our words come here. Never install a reader tool or use a paid scraping plugin for this.
 - **Public Roblox pages** work through web fetch; a plain curl to Roblox is blocked. Mark every claim OFFICIAL, SEEN, DEV opinion or JUDGMENT.
 - **Passes cannot be deleted:** create each after the code is merged. A countdown is fair only if accurate, server owned, never restarting and gone at zero.
 

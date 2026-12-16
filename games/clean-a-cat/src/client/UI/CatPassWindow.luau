@@ -868,7 +868,7 @@ fillCheck = function()
 	local room = (camera.ViewportSize.Y - inset - FILL_EDGE) / asked - FILL_SPARE
 	-- the card less its track, both as last laid out (they may lag the last draw together), plus the track as drawn
 	-- without the grow
-	local base = (p.window.card.AbsoluteSize.Y - p.middle.AbsoluteSize.Y) / scale
+	local base = (Window.heldHeight(p.window) - p.middle.AbsoluteSize.Y) / scale
 		+ p.middle.Size.Y.Offset
 		- 2 * drawnGrow
 	local want = math.clamp(math.floor((room - base) / 2), 0, FILL_MOST)

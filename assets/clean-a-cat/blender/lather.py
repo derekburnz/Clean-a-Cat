@@ -72,7 +72,7 @@ def _suds(b, c, R, s, sides, at, k, i):
 
 
 NUDGE = 0.0045            # studs: an area that would lie in the plane of a face under it stands this much further out
-TRIES = 8
+TRIES = 14                 # 8 until #3128: the filthy coat's cakes and clumps take more planes on a level 4 cat
 DEBUG = False
 
 

@@ -8,7 +8,8 @@ Two jobs that reach outside the cloud: drive Studio on Derek's PC through one Re
   - any Studio job: `studio-pc.md` (PC layout, building a test place, frames, input, loggers), skills `studio-test-movement`, `roblox-dev-skill` (Studio MCP), `roblox-doctor`
   - a recording: `library/areas/motion-fx/video-tools/recording-tips.md` and the shot list
   - a library or memory sync: `library-and-sync.md`
-  - reading a YouTube or Instagram video for growth: `library/areas/growth/research.md`
+  - reading a YouTube or Instagram video for growth: `library/areas/growth/research.md` section 5
+  - filing an issue: `library/_templates/issue.md`, `library/_shared/skills.md` and `library/_shared/tools.md` (name the skills in Read first and the tools in Steps)
 
 Do NOT load: game code, other areas' folders beyond the job's own file.
 
@@ -46,7 +47,7 @@ Each Studio item reported as pass or fail with numbers and its capture; Studio c
 - **The app adds a little metadata to media,** so a file a few KB different may be the same file.
 - **Secret scan hits** can be the scan instructions themselves. Read the hit before acting.
 - **Long builds** (Marble 1 h, Gold 6 h) cannot be waited out in a test.
-- **New MCP tools load only in a new PC Claude session.** The `rbx-studio` MCP trial (to 2026-12-15): read-only calls only, never its sync push, script_edit, universe, datastore or product tools, never a key.
+- **New MCP tools load only in a new PC Claude session.**
 - No rsync in the cloud box; use `cp -r`.
 
 ## Files here

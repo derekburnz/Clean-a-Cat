@@ -1,0 +1,1 @@
+- `clawWater` (issue 3224): the tub water is a light tint in the claw close-up so the claws show, past the blueWater cap. Needs clipWater. Look only, client only. Live after Derek has clipped claws on dev and can see them.

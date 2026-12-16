@@ -52,12 +52,15 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local ClawSnipRules = require(Shared:WaitForChild("ClawSnipRules"))
+local KidWordsRules = require(Shared:WaitForChild("KidWordsRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
 local ShowHowRules = require(Shared:WaitForChild("ShowHowRules"))
 local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
+local WashUiFixesRules = require(Shared:WaitForChild("WashUiFixesRules"))
 
 local Comfort = require(script.Parent.Parent:WaitForChild("Comfort"))
+local DeviceWords = require(script.Parent.Parent:WaitForChild("DeviceWords"))
 local Icons = require(script.Parent:WaitForChild("Icons"))
 local Kit = require(script.Parent.Parent:WaitForChild("Kit"))
 local PressHint = require(script.Parent:WaitForChild("PressHint"))
@@ -143,6 +146,11 @@ local meterStep: string? = nil -- (stepHint) the wash meter's step
 local met: { [string]: boolean } = {} -- (stepHint) the minigames played this session (ShowHowRules.game keys)
 
 local told: { [string]: boolean } = {} -- (firstPointer) the step ids sent to the server this session
+-- (kidWords, issue 3146) washes finished this visit, and whether the save had taken a photo when first read (nil
+-- until then, or when the server does not keep its steps): a player's first washes hint sooner
+local washed = 0
+local photoAtJoin: boolean? = nil
+local HOLD = KidWordsRules.HOLD
 local taskId: string? = nil -- (firstPointer) the spa task waiting on the player
 local taskAt: (() -> Vector3?)? = nil
 local taskSince = 0
@@ -270,13 +278,11 @@ local function fingerReach(scale: number, motion: string): Reach
 		elseif handOn then (if pictureOn then PICTURE_HAND else HAND) * scale * small
 		else DOT * scale
 	local ring = if fingerOn then RING * scale * 1.5 else side
-	local tool = if motion == "tap"
-			or motion == "drag"
-			or fingerOn
-			or icon == nil
+	local tool = if icon == nil
+			or (motion ~= HOLD and (motion == "tap" or motion == "drag" or fingerOn))
 		then 0
 		else (if pictureOn then PICTURE_TOOL else TOOL) * scale * small
-	local carry = handOn and tool > 0 and LiveFlags.isOn(CARRY_FLAG)
+	local carry = handOn and tool > 0 and motion ~= HOLD and LiveFlags.isOn(CARRY_FLAG)
 	local out = if carry then tool / 2 else (if tool > 0 then side * 0.4 + tool else 0)
 	local below = if handOn
 		then side + HAND_DIP * scale + (if carry then tool * (0.5 - CARRY_GRIP) else 0)
@@ -335,7 +341,32 @@ end
 
 -- (stepHint) The minigame under way, and it marked as played.
 local function gameNow(): string?
+	-- (kidWords) the perfume is a minigame too: a press and hold on the cat
+	if LiveFlags.isOn(KidWordsRules.FLAG) then
+		local kid = KidWordsRules.game(stage, meterStep)
+		if kid then
+			return kid
+		end
+	end
 	return ShowHowRules.game(stage, meterStep)
+end
+
+-- (kidWords) Is the player in their first washes: the save's photo is read once, the first time the server gives it.
+local function early(): boolean
+	if photoAtJoin == nil then
+		local list = saved()
+		if list then
+			photoAtJoin = list[ShowHowRules.STEP_ID.styled] == true
+		end
+	end
+	-- (washUiFixes, issue 3166) the visit's first washes whatever the save holds: joinQuiet marks the photo met for
+	-- every save past its first session, so the save's photo had turned the quick hint off for returning players
+	return WashUiFixesRules.early(
+		washed,
+		KidWordsRules.EARLY_WASHES,
+		KidWordsRules.early(washed, photoAtJoin),
+		LiveFlags.isOn(WashUiFixesRules.FLAG)
+	)
 end
 
 local function markMet()
@@ -364,6 +395,12 @@ local function step(dt: number)
 	-- (showHowClear) under an open window the finger goes, and the step's wait starts again when the window closes
 	local open = if windowOpen then windowOpen() else false
 	if ShowHowRules.covered(open, LiveFlags.isOn(ShowHowRules.CLEAR_FLAG)) then
+		since = now
+		hide(p)
+		return
+	end
+	-- (washNoWait, issue 3150) the camera snaps by itself 0.4 s after it comes up: no "Tap the camera" to flash
+	if stage == "styled" and LiveFlags.isOn("washNoWait") then
 		since = now
 		hide(p)
 		return
@@ -420,15 +457,26 @@ local function step(dt: number)
 				taskSpot = if ok and typeof(at) == "Vector3" then at else nil
 			end
 		end
-		if
-			taskSpot == nil
-			and (game == nil or not ShowHowRules.hintDue(game, known, waited, touching))
-		then
+		local kid = LiveFlags.isOn(KidWordsRules.FLAG)
+		local due = game ~= nil and ShowHowRules.hintDue(game, known, waited, touching)
+		if kid and game ~= nil and not due and not touching then
+			-- (kidWords) the perfume's hold has a hint too, and a player's first washes wait EARLY_WAIT at most
+			local hasMotion = game == KidWordsRules.PERFUME or ShowHowRules.HINT_MOTION[game] ~= nil
+			local usual = if known then ShowHowRules.IDLE_WAIT else ShowHowRules.MEET_WAIT
+			due = hasMotion and waited == waited and waited >= KidWordsRules.wait(usual, early())
+		end
+		if taskSpot == nil and not due then
 			hide(p)
 			return
 		end
-		motion = if game then ShowHowRules.HINT_MOTION[game] else "tap"
+		motion = if game == KidWordsRules.PERFUME
+			then HOLD
+			elseif game then ShowHowRules.HINT_MOTION[game]
+			else "tap"
 		say = if game then ShowHowRules.SAY[game] else ShowHowRules.TASK_SAY[taskId :: string]
+		if kid and game ~= nil then
+			say = nil -- (kidWords) the step line says it, beside its picture: the finger's words stopped repeating it
+		end
 		if taskSpot then
 			spot = project(taskSpot, fit)
 			drop = WORDS_DROP
@@ -448,7 +496,7 @@ local function step(dt: number)
 			end
 		else
 			spot, catMin, catMax = target(motion)
-			drop = if motion == "tap" then WORDS_DROP else CAT_SIZE * 0.62 -- the words keep their place under the cat
+			drop = if motion == "tap" or motion == HOLD then WORDS_DROP else CAT_SIZE * 0.62 -- the words keep their place under the cat
 			if
 				LiveFlags.isOn(AIM_FLAG)
 				and game ~= nil
@@ -470,7 +518,13 @@ local function step(dt: number)
 		motion = "tap"
 		spot = project(claw, fit)
 	else
-		if not ShowHowRules.due(stage, since, begun, touching, now) then
+		local quick = LiveFlags.isOn(KidWordsRules.FLAG)
+			and early()
+			and stage ~= nil
+			and ShowHowRules.MOTION[stage :: string] ~= nil
+			and not touching
+			and now - since >= KidWordsRules.EARLY_WAIT -- (kidWords) a player's first washes
+		if not quick and not ShowHowRules.due(stage, since, begun, touching, now) then
 			hide(p)
 			return
 		end
@@ -484,7 +538,7 @@ local function step(dt: number)
 	shownFor += dt
 	local scale = Kit.screenScale()
 	local small = LiveFlags.isOn(SMALL_FLAG)
-	local size = if motion == "tap"
+	local size = if motion == "tap" or motion == HOLD
 		then (if small then SMALL_TAP else 120) * scale
 		else (if small then SMALL_CAT else CAT_SIZE) * scale
 	if fit then
@@ -501,11 +555,16 @@ local function step(dt: number)
 		end
 		if motion ~= "drag" then
 			local areaMin, areaMax = ShowHowRules.area(catMin, catMax, safeMin, safeMax)
-			spot, size = ShowHowRules.fit(motion, spot :: Vector2, size, areaMin, areaMax)
+			-- (kidWords) a hold reaches as far as a tap: it comes down from the same corner
+			local shape = if motion == HOLD then "tap" else motion
+			spot, size = ShowHowRules.fit(shape, spot :: Vector2, size, areaMin, areaMax)
 		end
 	end
 	local anchor = spot :: Vector2
 	local offset, pressed = ShowHowRules.at(motion, shownFor)
+	if motion == HOLD then
+		offset, pressed = KidWordsRules.hold(shownFor) -- (kidWords) down, held while it sprays, up
+	end
 	if motion == "tap" and LiveFlags.isOn(AIM_FLAG) then
 		-- (hintAim) a tap lifts straight down from its spot, so the fingertip points at the camera or claw all along
 		offset = Vector2.new(0, offset.Y)
@@ -560,13 +619,16 @@ local function step(dt: number)
 		p.hand.ZIndex = if pictureOn then 2 else 1 -- in front of the tool
 	end
 	-- the tool's size: none for a tap or a drag, smaller than the hand with handPicture
-	local tool = if motion == "tap"
-			or motion == "drag"
-			or fingerOn
+	-- (kidWords) the perfume's hold keeps its bottle beside the finger
+	local tool = if motion ~= HOLD and (motion == "tap" or motion == "drag" or fingerOn)
 		then 0
 		else (if pictureOn then PICTURE_TOOL else TOOL) * scale * (if small then SMALL else 1)
 	-- (pawCarry) the hand holds the tool rather than the tool floating beside it
-	local carry = handOn and tool > 0 and icon ~= nil and LiveFlags.isOn(CARRY_FLAG)
+	local carry = handOn
+		and tool > 0
+		and icon ~= nil
+		and motion ~= HOLD
+		and LiveFlags.isOn(CARRY_FLAG)
 	local dip = HAND_DIP * scale * pressed
 	if handOn then
 		local side = if fingerOn
@@ -625,7 +687,7 @@ local function step(dt: number)
 		p.words.Visible = false
 		return
 	end
-	p.wordsText.Text = say
+	p.wordsText.Text = DeviceWords.say(say) -- (deviceWords) Tap reads Press or Click, Drag reads Move
 	p.wordsText.TextSize = math.max(14, math.floor(WORDS * scale + 0.5))
 	local where = if aimWords
 		then ShowHowRules.wordsAt(
@@ -663,6 +725,9 @@ local function step(dt: number)
 end
 
 function ShowHow.setStage(now: string?, tool: string?)
+	if stage == "styled" and now ~= stage then
+		washed += 1 -- (kidWords) the photo is the wash's last step
+	end
 	if now ~= stage then
 		markMet() -- (stepHint) the minigame left has been met: next time it waits the idle wait
 		stage = now
@@ -729,6 +794,18 @@ function ShowHow.taskDone(id: string)
 end
 
 function ShowHow.touch(at: Vector2?, centre: Vector2?)
+	if touching and at == nil then
+		-- (popsWait, issue 3193) a finger lifts: the hint's wait starts again. A finger held still for the wait and
+		-- then lifted showed the hint 0.12 s after the stroke.
+		local PopsWaitRules = require(Shared:WaitForChild("PopsWaitRules"))
+		since = PopsWaitRules.hintSince(
+			since,
+			true,
+			false,
+			os.clock(),
+			LiveFlags.isOn(PopsWaitRules.FLAG)
+		)
+	end
 	touching = at ~= nil
 	if centre then
 		catCentre = centre

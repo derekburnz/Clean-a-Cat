@@ -1,0 +1,1 @@
+- `handDryer` (issue 3177, the hand Blow Dryer's 1 s dry step): needs nothing; reads best with washNoWait (1 s dry), recapDryWord (the recap's "Washed and dried") and dryEffects (the air). Looks only, no server or save change. May go live after Derek has seen the dryer beside the cat on dev (its size and place on a phone and a PC).

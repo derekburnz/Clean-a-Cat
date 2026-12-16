@@ -1,0 +1,11 @@
+--!strict
+-- washFinal: (issue 3214, round 6 of the wash loop polish) the last three wash fixes. Brush: one swipe is one stroke
+-- (a second stroke in the same swipe takes 3.75 studs, a swipe end counts only if the swipe counted nothing) and a
+-- press that began in another step never brushes, so the bar is full in the 5 or 6 swipes the server counts. Photo:
+-- the blinks and flash take 0.22 s, the print ticks 0.84 s standing up out of the camera top with its face to the
+-- player, and the recap card draws as it ends (about 1.06 s after the snap). Claws: the close-up is taken once, on
+-- every claw, from the cat at rest, stays when a paw is done, and a tap that misses while the camera eases in snips
+-- the nearest claw. Numbers in Shared/WashFinalRules; read by ScrubController, Spa/BrushParts, Effects/PhotoFx and
+-- LoopQuickRules. Client only. Needs washTrim, barsNeverStick, printTick, quickPrint, quickerPrint, washNoWait,
+-- loopQuick, clawSnip and stepsFinish.
+return { default = "off" }

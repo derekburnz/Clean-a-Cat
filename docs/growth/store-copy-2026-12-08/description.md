@@ -91,3 +91,52 @@ Derek: "No need to say codes or free gifts, etc. Just say like codes in our desc
 ## Official start moved to Friday Dec 18 (issue 2899, 2026-12-11)
 Derek: "move the event back from this saturday to the 18th for now". The game's own event clock (`ChristmasRules.START`) has run since Thu 2026-12-10 00:00 UTC as the unofficial start and stays as it is, so bells, the booth, advent and the holiday spa music (`xmasSpaMusic`) keep going. What moves is the start players are told about: the page text above (`assets/clean-a-cat/store/description-2026-12-10.txt`), the promotional text `🎄 Christmas event Dec 18` and the Roblox event listing, now Fri Dec 18 10:00 AM ET (15:00 UTC) to Sun Jan 3 7:00 PM ET. The ON NOW headline swap moves to Dec 18 too.
 Set on live 2026-12-11 about 15:38 UTC from Derek's browser on his ask: the event listing start is Fri Dec 18 10:00 AM ET (Creator Hub shows "in 7 days"; the public event page may show the old date until its cache clears), the promotional text, and the description (read back from the public games API, 807 UTF-16 units, the file above exactly). Dev's page text was not changed; `store-setup.yml` action description on dev picks the file up any time.
+
+## Search words in the title and description (issue 3097, 2026-12-15)
+From the search read in `docs/growth/search-words-2026-12-13.md` (issue 3088): kids type "clean a", "wash a" and "bath", so those words go in the title and in the line that shows in search. Derek's title pick was still open; the thread went with the recommended title (project rule: never wait, go with the recommendation). The plain name `Clean a Cat` stays the fallback if he prefers it.
+
+**Title** (32 characters without the tag; the tag rule above is unchanged):
+```
+[NEW] Clean a Cat: Wash and Bathe Cats
+```
+From Friday Dec 18, when the event headline changes to ON NOW:
+```
+[🎄] Clean a Cat: Wash and Bathe Cats
+```
+
+**Description.** Two lines changed in `assets/clean-a-cat/store/description-2026-12-10.txt`, every other line as before:
+- Line 1: `🛁 Wash and clean muddy cats in your cat spa!` (was `🛁 Scrub muddy cats in your own cozy cat spa!`)
+- How to play, line 1: `🧽 Pick a muddy cat and give it a bath` (was `🧽 Pick a muddy cat and scrub it by hand`)
+
+Promise check: washing, the tub, rinse and bows are in the spa loop today (SpaService); "scrub" is no longer in the text and "muddy" still is. Nothing says free, no numbers claimed.
+
+Ready to paste (Creator Hub: Experience, Configure, Basic settings; re-read the saved page, long emoji text can save short). Set on live 2026-12-15 about 23:56 UTC from Derek's browser on his ask ("you can prob do pasting in my claude in chrome"): name `[NEW] Clean a Cat: Wash and Bathe Cats` and the description below, read back in full from the public games API (805 characters, nothing cut). Dev's page text was not changed.
+```
+🛁 Wash and clean muddy cats in your cat spa!
+🎀 Every cat hides a surprise coat under the mud!
+
+🎄 CHRISTMAS EVENT: Friday, Dec 18!
+🔔 Earn Winter Bells by washing cats
+🗓️ Open an advent door each day to Dec 24
+🎅 Shop for festive outfits and spa looks
+👉 Tap Notify Me to be first!
+
+🎟️ CODES (Shop, Codes tab)
+CLEANCAT: 250 coins
+BUBBLES: 1 Bubble Crate
+
+⭐ HOW TO PLAY
+🧽 Pick a muddy cat and give it a bath
+🫧 Rinse off the bubbles and tie on a bow
+🪙 Earn coins and tips from customers
+🏗️ Build more tubs and upgrade your spa
+🧼 Hire helpers who wash cats with you
+✨ Find rare special cats for your Index
+🎁 Open crates for pets (odds shown first)
+
+⏰ Builds keep going while you are away!
+👫 Run your spa next to your friends
+📱 Play on phone, tablet or PC
+
+❤️ Like and ⭐ Favorite for more updates!
+```

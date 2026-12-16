@@ -10,14 +10,30 @@
 --
 -- API
 --   WashCamera.shot(tub) -> CFrame        the framed shot for a tub spot (in front of it, above, looking down at it)
---   WashCamera.enter(shot, onDone?, cut?) -> Handle
+--   WashCamera.enter(shot, onDone?, cut?, glide?, around?) -> Handle
 --       eases into `shot` (a camera CFrame, usually WashCamera.shot(SpaLayout.tubSpot())); onDone when it is there;
---       with `cut` every move of the handle cuts instead (the wash screen, under its wipe)
---   handle.exit(onDone?)   eases back to where the player's camera was and gives it back; onDone when it is back
+--       with `cut` every move of the handle cuts instead (the wash screen, under its wipe); with `glide` (seconds,
+--       switch washGlide, issue 3147) the way in and the way out ease over that time even on a cut handle, while a
+--       station move still cuts (Reduced Motion cuts them all); with `around` (a point, switch washGlideAll, issue
+--       3167) the way in swings round that point (orbitPoint) instead of moving straight
+--   WashCamera.glides() -> boolean        may a move ease now (false under Reduced Motion)
+--   handle.exit(onDone?, around?, seconds?)   eases back to where the player's camera was and gives it back; onDone
+--                          when it is back. (washGlideAll) With `around` it swings round that point over `seconds`
+--                          (eased even on a cut handle; Reduced Motion still cuts)
+--   WashCamera.orbitPoint(from, to, around, k) -> Vector3   (washGlideAll) the camera's place `k` (0 to 1, eased) of
+--                          the way round `around` from `from` to `to`: its bearing turns evenly, its distance closes in
+--                          early and its height moves evenly; pure
+--   WashCamera.orbitAim(fromAim, toAim, k) -> Vector3   where the swinging camera looks: the two ends' aims blended;
+--                          pure
 --   handle.moveTo(shot, glide)    eases from where the camera is now to another shot (a later step's station), the same
 --                          ease as the way in; the exit still goes back to the player's own camera. Nothing while
 --                          leaving: the exit always wins. With glide it eases even on a cut handle (Reduced Motion
 --                          still cuts)
+--   handle.steer(shot, seconds) -> boolean   (switch calmCamera, issue 3181) eases the end of the move under way over
+--                          to `shot` in `seconds` while the camera keeps going, or eases there from rest once it has
+--                          arrived, also on a cut handle: for a shot framed again on the same spot, in place of the
+--                          cut moveTo makes there. False (and nothing done) while leaving, under Reduced Motion, or
+--                          when `shot` is not near the move's end (CalmCamera.steers): the caller uses moveTo
 --   WashCamera.retarget(move, from, shot, now) -> Move?   the move moveTo starts, or nil while leaving; pure, for
 --                          the specs
 --   handle.destroy()       gives the camera back at once
@@ -67,6 +83,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local Workspace = game:GetService("Workspace")
 
+local CalmCamera = require(script.Parent:WaitForChild("CalmCamera"))
 local Effects = require(script.Parent)
 
 local WashCamera = {}
@@ -202,13 +219,15 @@ function WashCamera.sceneShot(tub: CFrame): CFrame
 end
 
 export type Handle = {
-	exit: (onDone: (() -> ())?) -> (),
+	exit: (onDone: (() -> ())?, around: Vector3?, seconds: number?) -> (),
 	destroy: () -> (),
 	moveTo: (shot: CFrame, glide: boolean?) -> (),
+	steer: (shot: CFrame, seconds: number) -> boolean,
 }
 
 -- One ease: from, to, when it started, and whether it hands the camera back at its end.
-export type Move = { from: CFrame, to: CFrame, start: number, leaving: boolean }
+-- (washGlideAll) `around`: the move swings round that point (orbitPoint) instead of going straight.
+export type Move = { from: CFrame, to: CFrame, start: number, leaving: boolean, around: Vector3? }
 
 -- The move to `shot` from where the camera is (`from`) at `now`, or nil while `move` is leaving: the exit wins.
 function WashCamera.retarget(move: Move, from: CFrame, shot: CFrame, now: number): Move?
@@ -228,12 +247,57 @@ function WashCamera.ease(u: number): number
 	return (1 - math.cos(math.pi * k)) / 2
 end
 
--- How far along an ease is `elapsed` seconds in: a cut (1 at once) under Reduced Motion.
-function WashCamera.progress(elapsed: number, reduced: boolean): number
+-- How far along an ease of `seconds` (SECONDS when nil) is `elapsed` seconds in: a cut (1 at once) under Reduced
+-- Motion.
+function WashCamera.progress(elapsed: number, reduced: boolean, seconds: number?): number
 	if reduced then
 		return 1
 	end
-	return WashCamera.ease(elapsed / WashCamera.SECONDS)
+	local length = seconds or WashCamera.SECONDS
+	return WashCamera.ease(elapsed / math.max(length, 1e-3))
+end
+
+function WashCamera.orbitPoint(from: Vector3, to: Vector3, around: Vector3, k: number): Vector3
+	local share = math.clamp(k, 0, 1)
+	local a, b = from - around, to - around
+	local fromBearing, toBearing = math.atan2(a.X, a.Z), math.atan2(b.X, b.Z)
+	-- the short way round
+	local swing = (toBearing - fromBearing + math.pi) % (2 * math.pi) - math.pi
+	local fromReach = Vector3.new(a.X, 0, a.Z).Magnitude
+	local toReach = Vector3.new(b.X, 0, b.Z).Magnitude
+	-- in close early, so the swing round is a small circle about the cat and not a wide one through the room
+	local close = 1 - (1 - share) * (1 - share)
+	local bearing = fromBearing + swing * share
+	local reach = fromReach + (toReach - fromReach) * close
+	local height = a.Y + (b.Y - a.Y) * share
+	return around + Vector3.new(math.sin(bearing) * reach, height, math.cos(bearing) * reach)
+end
+
+function WashCamera.orbitAim(fromAim: Vector3, toAim: Vector3, k: number): Vector3
+	return fromAim:Lerp(toAim, math.clamp(k, 0, 1))
+end
+
+-- (washGlideAll) The camera's frame `k` of the way through a swing round `around`. The ends are exact.
+local function orbitFrame(from: CFrame, to: CFrame, around: Vector3, k: number): CFrame
+	if k <= 0 then
+		return from
+	end
+	if k >= 1 then
+		return to
+	end
+	local at = WashCamera.orbitPoint(from.Position, to.Position, around, k)
+	-- each end looks at a point as far ahead as it stands from the cat, so the blend between them stays on him
+	local fromAim = from.Position + from.LookVector * (from.Position - around).Magnitude
+	local toAim = to.Position + to.LookVector * (to.Position - around).Magnitude
+	local aim = WashCamera.orbitAim(fromAim, toAim, k)
+	if (aim - at).Magnitude < 1e-3 then
+		return from:Lerp(to, k)
+	end
+	return CFrame.lookAt(at, aim)
+end
+
+function WashCamera.glides(): boolean
+	return not Effects.reducedMotion()
 end
 
 function WashCamera.shot(tub: CFrame, cat: Model?): CFrame
@@ -251,7 +315,13 @@ end
 
 local count = 0
 
-function WashCamera.enter(shot: CFrame, onDone: (() -> ())?, cut: boolean?): Handle
+function WashCamera.enter(
+	shot: CFrame,
+	onDone: (() -> ())?,
+	cut: boolean?,
+	glideSeconds: number?,
+	around: Vector3?
+): Handle
 	local camera = Workspace.CurrentCamera
 	-- `cut`: every move of this handle cuts, as under Reduced Motion (the wash screen swaps under the bubble wipe's
 	-- cover, switch washScreen, issue 856: Motion-FX asked for a cut, not an ease the bubbles clear over)
@@ -269,13 +339,16 @@ function WashCamera.enter(shot: CFrame, onDone: (() -> ())?, cut: boolean?): Han
 	if camera == nil then
 		answer()
 		return {
-			exit = function(exitDone: (() -> ())?)
+			exit = function(exitDone: (() -> ())?, _around: Vector3?, _seconds: number?)
 				if exitDone then
 					task.defer(exitDone)
 				end
 			end,
 			destroy = function() end,
 			moveTo = function(_shot: CFrame, _glide: boolean?) end,
+			steer = function(_shot: CFrame, _seconds: number): boolean
+				return false
+			end,
 		}
 	end
 	local cam = camera :: Camera
@@ -286,11 +359,34 @@ function WashCamera.enter(shot: CFrame, onDone: (() -> ())?, cut: boolean?): Han
 	cam.CameraType = Enum.CameraType.Scriptable
 
 	-- the current move: from, to, when it started, and what to do at its end
-	local move: Move = { from = home, to = shot, start = os.clock(), leaving = false }
+	local move: Move =
+		{ from = home, to = shot, start = os.clock(), leaving = false, around = around }
 	-- does the current move cut: `reduced` for every move, except one asked with glide (moveTo), which cuts only
 	-- under Reduced Motion (the claw step's paw close-up, switch clawSnip, Sync on #1319)
 	local moveCut = reduced
+	-- (washGlide) the way in and the way out ease over `glideSeconds`, even on a cut handle
+	local moveSeconds = WashCamera.SECONDS
+	if glideSeconds then
+		moveCut = Effects.reducedMotion()
+		moveSeconds = glideSeconds
+	end
 	local bound = true
+	-- (calmCamera) a steer: the move's end eases from `steerWas` to move.to over steerSeconds
+	local steerWas: CFrame? = nil
+	local steerStart, steerSeconds = 0, 0
+	-- where the move ends this frame: move.to, or on its way there from steerWas
+	local function ending(): CFrame
+		local was = steerWas
+		if was == nil then
+			return move.to
+		end
+		local share = WashCamera.ease((os.clock() - steerStart) / math.max(steerSeconds, 1e-3))
+		if share >= 1 then
+			steerWas = nil
+			return move.to
+		end
+		return was:Lerp(move.to, share)
+	end
 
 	-- the wash scene's field of view and blur, eased with each move (nothing when the switch is off)
 	local scene = sceneOn()
@@ -372,8 +468,10 @@ function WashCamera.enter(shot: CFrame, onDone: (() -> ())?, cut: boolean?): Han
 	end
 
 	RunService:BindToRenderStep(name, Enum.RenderPriority.Camera.Value + 1, function()
-		local k = WashCamera.progress(os.clock() - move.start, moveCut)
-		cam.CFrame = move.from:Lerp(move.to, k)
+		local k = WashCamera.progress(os.clock() - move.start, moveCut, moveSeconds)
+		local swing = move.around
+		local to = ending()
+		cam.CFrame = if swing then orbitFrame(move.from, to, swing, k) else move.from:Lerp(to, k)
 		local at, light = fillHolder, fill
 		if at and light then
 			at.WorldPosition = cam.CFrame.Position
@@ -396,7 +494,7 @@ function WashCamera.enter(shot: CFrame, onDone: (() -> ())?, cut: boolean?): Han
 	end)
 
 	return {
-		exit = function(exitDone: (() -> ())?)
+		exit = function(exitDone: (() -> ())?, exitAround: Vector3?, exitSeconds: number?)
 			if done or move.leaving then
 				if exitDone then
 					task.defer(exitDone)
@@ -405,8 +503,16 @@ function WashCamera.enter(shot: CFrame, onDone: (() -> ())?, cut: boolean?): Han
 			end
 			answer() -- still easing in: the enter's onDone hears back now
 			pending = exitDone
-			move = { from = cam.CFrame, to = home, start = os.clock(), leaving = true }
-			moveCut = reduced
+			steerWas = nil
+			move = {
+				from = cam.CFrame,
+				to = home,
+				start = os.clock(),
+				leaving = true,
+				around = exitAround,
+			}
+			moveCut = if glideSeconds or exitSeconds then Effects.reducedMotion() else reduced
+			moveSeconds = exitSeconds or glideSeconds or WashCamera.SECONDS
 			aim(homeFov, 0)
 			fillFrom, fillTo = fillShare(), 0
 		end,
@@ -424,11 +530,34 @@ function WashCamera.enter(shot: CFrame, onDone: (() -> ())?, cut: boolean?): Han
 			end
 			local onward = WashCamera.retarget(move, cam.CFrame, newShot, os.clock())
 			if onward then
+				steerWas = nil
 				move = onward
 				moveCut = if glide == true then Effects.reducedMotion() else reduced
+				moveSeconds = WashCamera.SECONDS
 				aim(fovTo, blurTo)
 				fillFrom, fillTo = fillShare(), 1
 			end
+		end,
+		steer = function(newShot: CFrame, seconds: number): boolean
+			if done or move.leaving or Effects.reducedMotion() then
+				return false
+			end
+			local was = ending()
+			if
+				not CalmCamera.steers(
+					was.Position,
+					was.LookVector,
+					newShot.Position,
+					newShot.LookVector
+				)
+			then
+				return false
+			end
+			steerWas = was
+			steerStart = os.clock()
+			steerSeconds = seconds
+			move.to = newShot
+			return true
 		end,
 	}
 end

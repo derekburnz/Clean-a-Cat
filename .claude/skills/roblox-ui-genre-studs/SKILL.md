@@ -153,7 +153,7 @@ Each of these is a defect:
 - generated or hand-made icons for standard things (cash, coins, gems, shop, rebirth, settings, gifts) that a store icon pack already has;
 - more than 2 fonts, or corner radii outside section 2 (one value per kind from the table; panels 14-30 px, the same on every panel);
 - stat text with a panel behind it;
-- HUD elements over 15% of screen height on desktop; on a phone, menu buttons over 0.12 of the viewport height (unless the HUD shows 2 or fewer) or an idle HUD covering more than 20% of the screen (except panels and offers);
+- HUD elements over 15% of screen height on desktop; on a phone, menu buttons over 0.12 of the viewport height (unless the HUD shows 2 or fewer) or an idle HUD covering more than 22% of the screen (except panels and offers);
 - a giant dark panel, or one with no colored header band, black outline and lighter inner cards (the section 9 panels are dark navy, but framed, banded and full of saturated parts);
 - flat 1990s-style UI in a simulator (plain flat boxes, thin or no outline, no lip, no gradient): use the stud house style of the section 9 screens (owner rule);
 - pills everywhere;

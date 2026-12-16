@@ -1,0 +1,1 @@
+- One frame per tab group (switch `tabFrame`, issue 3223): `src/client/UI/Window.luau` (`keepOnScreen`: `frameOn`, `frameMin`; `Window.fit` keeps the least height, `Window.heldHeight` for a window that sizes a piece to the room, used by `CatPassWindow`); gate scenes `tools/cloudcheck/uigate-scenes/TabFrame.luau`.

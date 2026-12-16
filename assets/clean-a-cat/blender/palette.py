@@ -94,6 +94,11 @@ SWATCHES = [
     # #155: on pale fur the brown mud read as a patched coat, so pale fur gets a duller, greyer mud no coat uses
     # ... and #214: the spa floor's second tile, a paler sky than spa_sky so the sky-blue tub still stands out on it
     ("bubble", "#BFE6FF"), ("mud_drab", "#6B6252"), ("mud_drab_wet", "#7E735F"), ("tile_sky", "#C2E3F4"),
+    # row 21 (#3128): the filthy coat, a level 4 cat's caked mud, darker than the mud under it, and its raised clumps a
+    # shade lighter; on dark fur a dried crust, and a middle brown on fur of middling darkness where the dark cake would
+    # vanish
+    ("mud_cake", "#45311F"), ("mud_cake_lump", "#6B5037"), ("mud_cake_drab", "#544A3C"), ("mud_cake_drab_lump", "#776B58"),
+    ("mud_cake_dust", "#8B7D67"), ("mud_cake_dust_lump", "#A39580"), ("mud_cake_mid", "#7A604A"), ("mud_cake_mid_lump", "#8C735B"),
 ]
 assert len(SWATCHES) % GRID == 0 and len(SWATCHES) <= GRID * ROWS
 

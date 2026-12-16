@@ -215,4 +215,48 @@ return function()
 			expect(ClawSnipRules.BLUE_WATER < 0.5).to.equal(true)
 		end)
 	end)
+
+	describe("ClawSnipRules.waterFor (clawWater, issue 3224)", function()
+		it("changes nothing with the switch off", function()
+			expect(ClawSnipRules.waterFor(0.82, true, false)).to.equal(ClawSnipRules.BLUE_WATER)
+			expect(ClawSnipRules.waterFor(0.82, false, false)).to.equal(0.82)
+			expect(ClawSnipRules.waterFor(0.7, true, false)).to.equal(ClawSnipRules.BLUE_WATER)
+		end)
+
+		it("lets the claw close-up's water go to a light tint, past the blue cap", function()
+			expect(ClawSnipRules.waterFor(ClawSnipRules.CLIP_WATER, true, true)).to.equal(
+				ClawSnipRules.CLAW_WATER
+			)
+			expect(ClawSnipRules.waterFor(ClawSnipRules.CLIP_WATER, false, true)).to.equal(
+				ClawSnipRules.CLAW_WATER
+			)
+			expect(ClawSnipRules.CLAW_WATER > ClawSnipRules.BLUE_WATER).to.equal(true)
+			-- still a tint: the cat sits in water, not in an empty tub
+			expect(ClawSnipRules.CLAW_WATER < 1).to.equal(true)
+		end)
+
+		it("keeps the blue cap on every other step's ask", function()
+			expect(ClawSnipRules.waterFor(0.7, true, true)).to.equal(ClawSnipRules.BLUE_WATER)
+			expect(ClawSnipRules.waterFor(0.7, false, true)).to.equal(0.7)
+			expect(ClawSnipRules.waterFor(0, true, true)).to.equal(0)
+		end)
+
+		it(
+			"clawPick (issue 3324): the close-up's water is a faint tint, other steps keep theirs",
+			function()
+				local LiveFlags =
+					require(game:GetService("ReplicatedStorage").Shared.LiveFlags) :: any
+				expect(LiveFlags.OFF_BY_DEFAULT[ClawSnipRules.PICK_FLAG]).to.equal(true)
+			expect(LiveFlags.OFF_BY_DEFAULT.clawTap).to.equal(true) -- (issue 3354) a tap each, no slide
+				local clip = ClawSnipRules.CLIP_WATER
+				expect(ClawSnipRules.pickWater(clip, 0.4, true)).to.equal(ClawSnipRules.PICK_WATER)
+				expect(ClawSnipRules.pickWater(clip, 0.85, true)).to.equal(ClawSnipRules.PICK_WATER)
+				expect(ClawSnipRules.pickWater(clip, 1, true)).to.equal(1) -- clawClear's hidden water stays hidden
+				expect(ClawSnipRules.pickWater(clip, 0.4, false)).to.equal(0.4)
+				expect(ClawSnipRules.pickWater(0.7, 0.4, true)).to.equal(0.4) -- the scrub's low mud keeps the blue
+				expect(ClawSnipRules.PICK_WATER > ClawSnipRules.CLAW_WATER).to.equal(true)
+				expect(ClawSnipRules.PICK_WATER < 1).to.equal(true) -- he still sits in water
+			end
+		)
+	end)
 end

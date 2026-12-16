@@ -4,12 +4,22 @@
 -- taps Next cat (or the X) and only then does the next customer's cat come. It fires no remotes itself; closing
 -- the card runs ScrubController's nextCat, which asks the server. Suds's help bubbles that are due show first, with
 -- the tub still empty (BubbleController.afterRecap, switch sudsBubble), and the next cat comes once they go. Closing
+-- With nextCatCarry on (issue 3127) closing a customer's card also walks the player to the next cat, takes it and
+-- walks them back to their tub (CarryController.fetchNext); a move of their own hands control back. Closing
 -- Suds's naming card also takes the opening's close-up wash view back to the player (OpeningController.leaveWash).
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local GuideRules = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("GuideRules"))
+local GuideViewRules =
+	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("GuideViewRules"))
 local LiveFlags = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LiveFlags"))
+local RecapClaimRules =
+	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("RecapClaimRules"))
 local Signal = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Signal"))
 local UI = require(script.Parent.Parent:WaitForChild("UI"))
+local WashUiFixesRules =
+	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("WashUiFixesRules"))
 
 -- (issue 1227, Derek 2026-11-30: "after washing suds he should instantly go to his cat bed") With it on, closing
 -- Suds's naming card asks for the next cat at once, which sends Suds home to his bed (MascotService) and lets the first
@@ -31,16 +41,60 @@ RecapController.closed = Signal.new() :: Signal.Signal<>
 local scrub: any = nil
 local bubbles: any = nil
 local opening: any = nil
+local carry: any = nil
+local guideWay: any = nil
+
+-- (switch recapClaim, issue 3333) The player's goal as the goal card shows it, read from the server's attributes.
+local function goalNow(): GuideViewRules.Line?
+	if not LiveFlags.isOn(GuideRules.FLAG) then
+		return nil
+	end
+	local player = Players.LocalPlayer
+	return GuideViewRules.line(
+		player:GetAttribute(GuideRules.AT_ATTRIBUTE),
+		player:GetAttribute(GuideRules.COUNT_ATTRIBUTE),
+		LiveFlags.isOn(GuideRules.SMALL_FLAG),
+		player:GetAttribute(GuideRules.READY_ATTRIBUTE),
+		LiveFlags.isOn(GuideRules.LEVELS_FLAG)
+	)
+end
 
 function RecapController.Init(controllers: { [string]: any })
 	scrub = controllers.ScrubController
 	bubbles = controllers.BubbleController
 	opening = controllers.OpeningController
+	carry = controllers.CarryController
+	guideWay = controllers.GuideController
 end
 
 local function show(recap: any, nextCat: () -> ())
-	UI.showRecap(recap, function()
+	UI.showRecap(recap, function(how: string?, pick: { place: number, cat: string }?)
 		RecapController.closed:Fire()
+		-- (switch recapPickWide, issue 3212) the bubbles hear of every card closing at once: a customer's is a finished
+		-- wash, and Suds's naming card brings his tub guide now, not after the view's ease and the cat's walk in
+		if bubbles then
+			bubbles.recapClosed(recap.mascot == true)
+		end
+		-- (switch nextCatCarry, issue 3127) Next cat on a customer's recap also fetches the next cat to the tub
+		-- (CarryController); CarryController checks the switch. Not on Suds's naming card. (washUiFixes, issue 3166)
+		-- the X only closes: the tub stays empty and the player takes any counter cat themselves.
+		local fetches = WashUiFixesRules.fetches(how, LiveFlags.isOn(WashUiFixesRules.FLAG))
+		-- (switch recapPick, issue 3195) a tap on a waiting cat's face: the same fetch, to that cat's place
+		-- (switch recapClaim, issue 3333) Claim! only closes the card: no walk. A face tap still fetches that cat.
+		fetches = RecapClaimRules.fetches(how, fetches)
+		if carry and not recap.mascot and fetches then
+			carry.fetchNext(pick)
+		end
+		-- (recapClaim) a wash goal: the goal Go's own marker over the next cat, as a tap on Go shows it
+		local goal = goalNow()
+		if
+			guideWay
+			and goal
+			and not recap.mascot
+			and RecapClaimRules.points(how, goal, LiveFlags.isOn(RecapClaimRules.POINT_NEEDS))
+		then
+			guideWay.go(goal.id)
+		end
 		local function onward()
 			if bubbles then
 				bubbles.afterRecap(nextCat)
@@ -72,6 +126,9 @@ local function show(recap: any, nextCat: () -> ())
 end
 
 function RecapController.Start()
+	if carry then
+		UI.setRecapPickReady(carry.pickReady) -- (recapPick) only a cat out of its crate gets a face
+	end
 	if scrub then
 		scrub.setRecapHandler(function(recap, nextCat: () -> ())
 			local wait = if LiveFlags.isOn(PRINT_FLAG) and PhotoFx.slowPlaying()

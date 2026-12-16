@@ -1,0 +1,1 @@
+- One guide at a time (oneGuide, issue 3228): rules in `shared/OneGuideRules.luau`; the opening's tub guide card left out in `client/Controllers/BubbleController.luau` (`facts`, `recapClosed`); a waiting reward popup held under an open window in `client/UI/init.luau` (`holdPop`); spec `tests/specs/OneGuideRules.spec.luau`.

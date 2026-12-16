@@ -22,6 +22,9 @@
 -- in the first session no ask that opens a menu by itself is wanted.
 --   AskController.held()                  true while nothing may pop (for the visitor's arrival, the helper's coins)
 --   AskController.washHeld()              true while a wash is on screen or just ended
+--
+-- (switch popsWait, issue 3193) The screen is not free during a Next cat fetch or its walk either, and this controller
+-- gives UI the carry's part of what keeps a reward popup waiting (UI.setPopLook, PopsWaitRules).
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -30,11 +33,13 @@ local AskRules = require(Shared:WaitForChild("AskRules"))
 local CalmRules = require(Shared:WaitForChild("CalmRules"))
 local CarryRules = require(Shared:WaitForChild("CarryRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+local PopsWaitRules = require(Shared:WaitForChild("PopsWaitRules"))
 local PopupHoldRules = require(Shared:WaitForChild("PopupHoldRules"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
 local StarterRules = require(Shared:WaitForChild("StarterRules"))
 local SudsRules = require(Shared:WaitForChild("SudsRules"))
 
+local AutoWalk = require(script.Parent.Parent:WaitForChild("Spa"):WaitForChild("AutoWalk"))
 local FloorTrail = require(script.Parent.Parent:WaitForChild("Spa"):WaitForChild("FloorTrail"))
 local UI = require(script.Parent.Parent:WaitForChild("UI"))
 local WashView = require(script.Parent.Parent:WaitForChild("Spa"):WaitForChild("WashView"))
@@ -48,6 +53,7 @@ type Entry = { show: () -> (), hide: (() -> ())? }
 
 local player = Players.LocalPlayer
 local scrub: any = nil
+local carry: any = nil -- CarryController (popsWait: a Next cat fetch under way)
 local queue = AskRules.new()
 local entries: { [string]: Entry } = {}
 local freeSince = -math.huge
@@ -122,6 +128,12 @@ function AskController.free(): boolean
 		or player:GetAttribute(SudsRules.BOX_ATTRIBUTE) == true
 		or SudsRules.cleanStage(player:GetAttribute(SudsRules.ATTRIBUTE)) == SudsRules.BOX
 		or AskController.held()
+		-- (popsWait, issue 3193) nor during a Next cat fetch or its walk
+		or not PopsWaitRules.askFree(
+			carry ~= nil and carry.fetchPending(),
+			AutoWalk.walking(),
+			LiveFlags.isOn(PopsWaitRules.FLAG)
+		)
 	)
 end
 
@@ -259,9 +271,18 @@ end
 
 function AskController.Init(controllers: { [string]: any })
 	scrub = controllers.ScrubController
+	carry = controllers.CarryController
 end
 
 function AskController.Start()
+	-- (popsWait, issue 3193) the carry's part of what keeps a reward popup waiting; UI reads it only with the switch
+	-- on and a popup due
+	UI.setPopLook(function(): (boolean, boolean, boolean, boolean)
+		return catInTub() or (scrub ~= nil and scrub.doneWaiting() == true),
+			player:GetAttribute(CarryRules.ATTRIBUTE) == CarryRules.ARMS,
+			carry ~= nil and carry.fetchPending() == true,
+			AutoWalk.walking()
+	end)
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. AskRules.FLAG)
 		:Connect(function()
 			if not AskController.on() then

@@ -18,12 +18,17 @@ local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TextService = game:GetService("TextService")
+local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local LiveFlags = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LiveFlags"))
+local QuickFitViewRules =
+	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("QuickFitViewRules"))
 local SettingsRules =
 	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("SettingsRules"))
 local SettledRules = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("SettledRules"))
+local StarterViewRules =
+	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("StarterViewRules"))
 
 local Arrive = require(script.Parent.Parent.Parent:WaitForChild("Effects"):WaitForChild("Arrive"))
 local HudSize = require(script.Parent.Parent:WaitForChild("HudSize"))
@@ -455,6 +460,8 @@ local lines: { Frame } = {} -- the row's two lines: with hudTidy the grid's top 
 local tray: Frame? = nil -- the More tray's panel
 local trayGrid: UIGridLayout? = nil -- its grid: as many to a line as fit left of the coins
 local COIN_ROOM = 240 -- design px kept clear at the right for the coin pill and the friends chip
+local COIN_TILE = { window = "CoinBoost", order = 1.5 } -- (coinOfferTile) after Shop (1), before Upgrade (2)
+local THUMB_COIN_GAP = 24 -- (thumbClear) design px more between a one line quick menu and the coin pill's picture
 local trayScale: UIScale? = nil
 local more: Button? = nil
 local moreDot: Frame? = nil
@@ -470,6 +477,7 @@ local seen: { [string]: boolean } = {}
 local settled = false
 local pending: { [string]: TextButton } = {}
 local starterAd: any = nil -- HUD/StarterAd, set by SideButtons.useAd
+local changedListeners: { () -> () } = {} -- SideButtons.onChanged's listeners (starterTile calls them too)
 
 -- The button's picture, in its own frame inside the icon box so a mode can swap it (hudQuick's Cats and Daily).
 local function drawIcon(box: Frame, icon: string)
@@ -496,6 +504,12 @@ end
 local offered: { [string]: boolean } = {}
 -- (coinBoostButton) window -> what a tap does in place of opening that window (SideButtons.onTap)
 local tapped: { [string]: () -> () } = {}
+
+-- (starterTile, issue 3207) on a short screen the Starter Pack offer is the last button of the quick menu, in place
+-- of the floating ad near the top middle (HUD/StarterAd.tiled).
+local function starterTiled(): boolean
+	return starterAd ~= nil and starterAd.tiled() == true
+end
 
 local function shown(spec: Spec): boolean
 	if calm and not SettledRules.calmKeeps(spec.window) then
@@ -556,6 +570,9 @@ local function place(spec: Spec): string
 		then
 			return "top" -- (topIconRow) the round icon row
 		end
+		if spec.window == "Starter" and starterTiled() then
+			return "left" -- (starterTile) the quick menu's last button
+		end
 		return spec.quick or "none"
 	end
 	if spec.quickOnly then
@@ -593,7 +610,7 @@ function SideButtons.any(): boolean
 end
 
 function SideButtons.find(window: string): TextButton?
-	if window == "Starter" and starterAd and starterAd.isOn() then
+	if window == "Starter" and starterAd and starterAd.isOn() and not starterTiled() then
 		return starterAd.button()
 	end
 	for _, entry in buttons do
@@ -605,7 +622,9 @@ function SideButtons.find(window: string): TextButton?
 end
 
 function SideButtons.onChanged(fn: () -> ())
+	table.insert(changedListeners, fn)
 	local names = {
+		StarterViewRules.TILE_FLAG, -- (starterTile) a flip moves the offer between the ad and the quick menu
 		HUD_FLAG,
 		TIDY_FLAG,
 		ARROW_FLAG,
@@ -686,6 +705,9 @@ local function dress(entry: Button, look: string, size: number)
 	local swap = spec.quickSwap
 	if quick and swap and LiveFlags.isOn(swap.flag) then
 		icon = swap.icon
+	end
+	if quick and spec.window == "Starter" and starterAd then
+		icon = starterAd.heroIcon() -- (starterTile) the ad's own big picture: Midas with starterPet
 	end
 	-- (menuIcons, issue 2601) a merged menu's word and picture, in every look
 	local renamed = MenuIcons.of(spec.window)
@@ -852,7 +874,56 @@ local function quickOrder(entry: Button): number
 		end
 		return entry.spec.row :: number -- (topIconRow) the round icon row's order
 	end
+	if entry.spec.window == "Starter" then
+		return StarterViewRules.TILE_ORDER -- (starterTile) last in the quick menu
+	end
+	if entry.spec.window == COIN_TILE.window then
+		-- (coinOfferTile, issue 3241) while it shows the launch coin offer it stands beside Shop, at the far left, so
+		-- on a phone whose menu is one line (thumbClear) the offer is never near the top middle
+		local coinTiled: (() -> any)? = if starterAd then starterAd.coinTiled else nil
+		if coinTiled and coinTiled() ~= nil then
+			return COIN_TILE.order
+		end
+	end
 	return entry.spec.quickOrder or 50
+end
+
+-- (thumbClear, issue 3240) How many lines of the quick menu end 8 px above the thumbstick's zone on this screen, the
+-- px a line that does not fit must start in from the menu's left to stand beside the zone, and the px a single line
+-- may reach across before it meets the coins; nil on a screen with no touch. `size` and `gap` are a button's side
+-- and the room between lines in real px. Everything is in the AbsolutePosition space (the screen under the top bar).
+local function thumbRoom(
+	r: Frame,
+	size: number,
+	gap: number,
+	screenScale: number
+): (number?, number, number)
+	local camera = Workspace.CurrentCamera
+	if camera == nil or not UserInputService.TouchEnabled then
+		return nil, 0, 0
+	end
+	local area = camera.ViewportSize - Vector2.new(0, GuiService:GetGuiInset().Y)
+	local at = r.AbsolutePosition
+	local fit = QuickFitViewRules.linesFit(at.Y, size, gap, QuickFitViewRules.zoneTop(area))
+	local limit = area.X - (COIN_ROOM + THUMB_COIN_GAP) * screenScale - at.X
+	return fit, QuickFitViewRules.indent(at.X), limit
+end
+
+-- (thumbClear) The lines after the first start `indent` design px in (0: as before); `from` is the first line moved.
+local function stepLines(indent: number, from: number)
+	for index, line in lines do
+		local pad = line:FindFirstChild("ThumbStep") :: UIPadding?
+		local want = if index >= from then indent else 0
+		if pad == nil and want > 0 then
+			local new = Instance.new("UIPadding")
+			new.Name = "ThumbStep"
+			new.Parent = line
+			pad = new
+		end
+		if pad then
+			pad.PaddingLeft = UDim.new(0, want)
+		end
+	end
 end
 
 -- (hudQuick) The quick menu on the left and the pills on top; nothing else shows, and there is no More button or tray.
@@ -866,10 +937,53 @@ local function redrawQuick(r: Frame, scale: UIScale, screenScale: number, short:
 		SettingsRules.quickSize(if short then QUICK_SHORT else QUICK_FULL, hudSize, screenScale)
 	local across = if short then 3 else 2 -- a short screen's 3 by 2 stays above the thumbstick
 	local entries = table.clone(buttons)
+	if short and starterTiled() then
+		-- (starterTile) the Starter button as a seventh: four across, so no third line reaches the thumbstick
+		local left = 0
+		for _, entry in entries do
+			local quickFlag = entry.spec.quickFlag
+			if
+				place(entry.spec) == "left"
+				and shown(entry.spec)
+				and (quickFlag == nil or LiveFlags.isOn(quickFlag))
+			then
+				left += 1
+			end
+		end
+		across = StarterViewRules.across(across, left, true)
+	end
 	table.sort(entries, function(a, b)
 		return quickOrder(a) < quickOrder(b)
 	end)
+	-- (thumbClear, issue 3240) on a touch screen no line may come within 8 px of the thumbstick's zone: where fewer
+	-- lines fit above it than the menu has, more buttons go to a line (one line on a Galaxy A06)
+	local thumbOn = LiveFlags.isOn(QuickFitViewRules.FLAG)
+	local usual = across
+	local thumbFit: number?, thumbIndent, thumbLimit = nil, 0, 0
+	if thumbOn then
+		local left = 0
+		for _, entry in entries do
+			local quickFlag = entry.spec.quickFlag
+			if
+				place(entry.spec) == "left"
+				and shown(entry.spec)
+				and (quickFlag == nil or LiveFlags.isOn(quickFlag))
+			then
+				left += 1
+			end
+		end
+		thumbFit, thumbIndent, thumbLimit = thumbRoom(
+			r,
+			size * screenScale,
+			math.floor(QUICK_ROW_GAP * SettingsRules.hudScale(hudSize) + 0.5) * screenScale,
+			screenScale
+		)
+		if thumbFit then
+			across = QuickFitViewRules.across(left, usual, thumbFit)
+		end
+	end
 	local visible: { GuiObject } = {}
+	local seated: { Button } = {} -- the left buttons showing, in order
 	local count = 0
 	local pillCount = 0
 	local holder = pills
@@ -893,6 +1007,7 @@ local function redrawQuick(r: Frame, scale: UIScale, screenScale: number, short:
 			dress(entry, "bare", size)
 			if on then
 				count += 1
+				table.insert(seated, entry)
 				local line = lines[math.min(#lines, (count - 1) // across + 1)]
 				if entry.button.Parent ~= line then
 					entry.button.Parent = line
@@ -933,40 +1048,70 @@ local function redrawQuick(r: Frame, scale: UIScale, screenScale: number, short:
 	local declutter = LiveFlags.isOn(DECLUTTER_FLAG)
 	local wider = if declutter then DECLUTTER.wider else CAPTION_WIDER
 	local clear = if declutter then DECLUTTER.clear else QUICK_CAPTION_CLEAR
-	for index, line in lines do
-		line.Visible = count > (index - 1) * across
-		local row: { { width: number, size: number, order: number } } = {}
-		for _, entry in entries do
-			if spread and entry.button.Visible and entry.button.Parent == line then
-				local caption = entry.caption
-				local wide = if caption.Visible and caption.Text ~= ""
-					then TextService:GetTextSize(
-						caption.Text,
-						caption.TextSize,
-						Kit.FONT,
-						Vector2.new(1000, 100)
-					).X * wider
-					else 0
-				table.insert(row, {
-					width = wide,
-					size = entry.button.Size.X.Offset,
-					order = entry.button.LayoutOrder,
-				})
+	-- Sets each line's gap for the buttons it holds now, `per` to a line; returns the widest line in design px.
+	local function spreadLines(per: number): number
+		local widest = 0
+		for index, line in lines do
+			line.Visible = count > (index - 1) * per
+			local row: { { width: number, size: number, order: number } } = {}
+			for _, entry in entries do
+				if spread and entry.button.Visible and entry.button.Parent == line then
+					local caption = entry.caption
+					local wide = if caption.Visible and caption.Text ~= ""
+						then TextService:GetTextSize(
+							caption.Text,
+							caption.TextSize,
+							Kit.FONT,
+							Vector2.new(1000, 100)
+						).X * wider
+						else 0
+					table.insert(row, {
+						width = wide,
+						size = entry.button.Size.X.Offset,
+						order = entry.button.LayoutOrder,
+					})
+				end
+			end
+			table.sort(row, function(x: { order: number }, y: { order: number }): boolean
+				return x.order < y.order
+			end)
+			local gap = base
+			for i = 2, #row do
+				local left, right = row[i - 1], row[i]
+				local need = (left.width + right.width) / 2 + clear - (left.size + right.size) / 2
+				gap = math.max(gap, math.ceil(need))
+			end
+			local list = line:FindFirstChildOfClass("UIListLayout") :: UIListLayout?
+			if list then
+				list.Padding = UDim.new(0, gap)
+			end
+			local held = math.min(per, count - (index - 1) * per)
+			if held > 0 then
+				widest = math.max(widest, held * size + (held - 1) * gap)
 			end
 		end
-		table.sort(row, function(x: { order: number }, y: { order: number }): boolean
-			return x.order < y.order
-		end)
-		local gap = base
-		for i = 2, #row do
-			local left, right = row[i - 1], row[i]
-			local need = (left.width + right.width) / 2 + clear - (left.size + right.size) / 2
-			gap = math.max(gap, math.ceil(need))
+		return widest
+	end
+	local widest = spreadLines(across)
+	if thumbOn then
+		local step = 0
+		if thumbFit and across ~= usual then
+			if QuickFitViewRules.tooWide(0, widest * screenScale, thumbLimit) then
+				-- one line would reach the coins: the usual lines, and those that do not fit stand beside the zone
+				across = usual
+				for index, entry in seated do
+					local line = lines[math.min(#lines, (index - 1) // across + 1)]
+					if entry.button.Parent ~= line then
+						entry.button.Parent = line
+					end
+				end
+				spreadLines(across)
+				step = thumbIndent / screenScale
+			end
 		end
-		local list = line:FindFirstChildOfClass("UIListLayout") :: UIListLayout?
-		if list then
-			list.Padding = UDim.new(0, gap)
-		end
+		stepLines(step, (thumbFit or 1) + 1)
+	elseif lines[2]:FindFirstChild("ThumbStep") then
+		stepLines(0, 1) -- the switch went off: the lines start at the left again
 	end
 	local stack = r:FindFirstChildOfClass("UIListLayout") :: UIListLayout?
 	if stack then
@@ -1474,6 +1619,15 @@ end
 -- The starter pack's side ad takes the Starter button's place while hudTidy is on (HUD/StarterAd).
 function SideButtons.useAd(ad: any)
 	starterAd = ad
+	-- (starterTile) the Starter button comes and goes with the offer: a pass bought, the clock, the coin offer
+	local onTile: ((fn: () -> ()) -> ())? = ad.onTile
+	if onTile then
+		onTile(function()
+			for _, fn in changedListeners do
+				fn()
+			end
+		end)
+	end
 end
 
 local function tile(spec: Spec, parent: Instance, index: number): Button

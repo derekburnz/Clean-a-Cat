@@ -1,0 +1,1 @@
+- `giftNoCard` (issue 3158): needs groupStand and walkUpStands on (without them the old ask stays, nothing breaks); client only, no remote or save field. Suds's "A gift for you!" card no longer opens by itself at join; the group stand's red "!" in town points at the gift. Live once Derek has played a join with the gift lit on dev with it on.

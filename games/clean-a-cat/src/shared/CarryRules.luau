@@ -44,6 +44,15 @@ CarryRules.AUTO_PLACE_REACH = 7 -- studs, flat, from the tub's spot
 CarryRules.NO_PILL_FLAG = "tubNoPill"
 CarryRules.PILL_HIDDEN = "PillHidden"
 CarryRules.AUTO_REARM_REACH = 9 -- studs, flat: a step back out of the tub's reach before a second try
+-- (switch nextCatCarry, issue 3127, Derek 2026-12-15: "the fun part of the game is meant to be the most polished
+-- frictionless experience") Next cat on a customer's recap also fetches the next cat: the player walks up to the front
+-- waiting cat, takes it (the same RequestTakeCat), and walks back to their own tub, where the cat goes in (the same
+-- RequestPlaceCat). Any move of the stick or keys, a jump or a window opening hands control back at once.
+CarryRules.NEXT_FLAG = "nextCatCarry"
+CarryRules.FETCH_SECONDS = 20 -- a Next cat tap fetches a cat that reaches the door within this; else it lapses
+CarryRules.TUB_STAND = 4 -- studs, flat, short of the tub's spot where the walk back stops (inside AUTO_PLACE_REACH)
+CarryRules.WALK_GRACE = 2 -- seconds over a leg's walking time before the walk gives up and hands control back
+CarryRules.MOVE_DEAD = 0.1 -- a stick or key move vector longer than this is the player walking
 -- (switch loafCarry, issue 1138) Derek 2026-11-27: every carried cat lies in the arms as a loaf, like Suds, for the
 -- player and for the helpers. A kind's held loaf is CleanACat_Cat_<Kind>_Dirty_Loaf (dirty, the take and the fetch)
 -- and CleanACat_Cat_<Kind>_Loaf (clean, a helper's walk back); a kind with none still goes as its sitting body.
@@ -84,6 +93,31 @@ function CarryRules.autoPlace(at: Vector3, tub: Vector3, armed: boolean): ("plac
 		return if CarryRules.within(at, tub, CarryRules.AUTO_PLACE_REACH) then "place" else nil
 	end
 	return if CarryRules.within(at, tub, CarryRules.AUTO_REARM_REACH) then nil else "rearm"
+end
+
+-- (switch nextCatCarry) Whether a walk the game started stops now: the player moves the stick or keys (`move`, the
+-- controls' move vector), jumps, or a window took the screen (`promptsOn` false: ProximityPromptService is off).
+function CarryRules.walkStops(move: Vector3, jumping: boolean, promptsOn: boolean): boolean
+	return move.Magnitude > CarryRules.MOVE_DEAD or jumping or not promptsOn
+end
+
+-- (switch nextCatCarry) Where a walk to `spot` along `corners` (the feet first, the spot last) ends: `stand` studs
+-- short of the spot along the last leg, at the feet's height. A last leg already that short ends at its start (the
+-- feet, or the corner before the spot).
+function CarryRules.walkEnd(corners: { Vector3 }, stand: number): Vector3
+	local last = corners[#corners]
+	local before = corners[math.max(1, #corners - 1)]
+	local feetY = corners[1].Y
+	local leg = Vector3.new(before.X - last.X, 0, before.Z - last.Z)
+	if leg.Magnitude <= stand then
+		return Vector3.new(before.X, feetY, before.Z)
+	end
+	return Vector3.new(last.X, feetY, last.Z) + leg.Unit * stand
+end
+
+-- (switch nextCatCarry) Seconds a walk of `distance` studs at `speed` studs a second may take before it gives up.
+function CarryRules.walkSeconds(distance: number, speed: number): number
+	return distance / math.max(speed, 1) + CarryRules.WALK_GRACE
 end
 
 -- The Assets model a customer's cat of `kind` is carried as, and how it is held: with `loaf` (switch loafCarry) its

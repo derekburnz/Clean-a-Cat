@@ -27,6 +27,7 @@ local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local PlainWordsRules = require(Shared:WaitForChild("PlainWordsRules"))
 
 local Comfort = require(script.Parent:WaitForChild("Comfort"))
+local DeviceWords = require(script.Parent:WaitForChild("DeviceWords"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
 local Portraits = require(script.Parent:WaitForChild("Portraits"))
@@ -314,7 +315,8 @@ local function redraw()
 		end
 	end
 	local edgeY = if tiny or grown then 4 else nil
-	local width = math.min(s.width, screenWidth(scale) - SCREEN_MARGIN)
+	-- (phoneFill, issue 3239) the room's whole width on a phone
+	local width = Window.phoneWidth(p.window, math.min(s.width, screenWidth(scale) - SCREEN_MARGIN))
 	Window.fit(p.window, width, s.band, s.title, s.badge, if short then SHORT_SHIFT else nil)
 	p.window.title.Text = GiftViewRules.title(state)
 	local pad = UDim.new(0, s.pad)
@@ -386,7 +388,7 @@ local function redraw()
 	p.claim.Parent = if underPet then p.pet else p.right
 	p.claim.LayoutOrder = if underPet then 7 else 2
 	p.claim.TextWrapped = underPet
-	p.claim.Text = PlainWordsRules.now(GiftViewRules.claimText(state, crate))
+	p.claim.Text = DeviceWords.say(PlainWordsRules.now(GiftViewRules.claimText(state, crate)))
 	p.claim.TextSize = s.claimText
 	p.claim.Size = UDim2.new(1, 0, 0, math.max(s.claimH, math.ceil(MIN_TAP / scale)))
 	p.claim.AutoButtonColor = ready
@@ -414,7 +416,8 @@ local function redraw()
 	p.askText.Text = table.concat(askWords, "\n")
 	p.wait.TextSize = s.wait
 	p.wait.Size = UDim2.new(1, 0, 0, s.wait + 4)
-	p.wait.Text = PlainWordsRules.now(waitLine or "")
+	-- (deviceWords, issue 3302) "then tap Verify" reads press on a controller, click with a mouse
+	p.wait.Text = DeviceWords.say(PlainWordsRules.now(waitLine or ""))
 end
 
 -- Draws one frame of the how-to's loop (LikeHowToRules.frame).
@@ -584,7 +587,7 @@ function GiftCard.build(root: Instance): Frame
 	howHand.ZIndex = 3
 	local howCaption = words("Caption", howTo, 17)
 	howCaption.LayoutOrder = 2
-	howCaption.Text = LikeHowToRules.CAPTION
+	howCaption.Text = DeviceWords.say(LikeHowToRules.CAPTION)
 	howCaption.TextWrapped = true
 	howCaption.Size = UDim2.fromScale(1, 0)
 	howCaption.AutomaticSize = Enum.AutomaticSize.Y
@@ -687,6 +690,11 @@ function GiftCard.build(root: Instance): Frame
 			redraw()
 		else
 			hideHowTo("closed") -- the card closed over the how-to (the like gift is unaffected)
+		end
+	end)
+	DeviceWords.onChanged(function() -- (deviceWords) the wait line names the device in use
+		if window.layer.Visible then
+			redraw()
 		end
 	end)
 	for _, flag in { GiftViewRules.FLAG, "pets" } do

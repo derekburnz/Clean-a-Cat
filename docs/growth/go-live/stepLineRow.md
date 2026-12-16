@@ -1,0 +1,1 @@
+- `stepLineRow` (issue 3226): the wash step line's picture and word in a row, no padding on the word's label (a fix for step words that looked doubled on a phone). Needs `kidWords`. May go live once the step words (Scrub!, Foam!) are seen clean on dev on a phone; client only, no remote or save.
