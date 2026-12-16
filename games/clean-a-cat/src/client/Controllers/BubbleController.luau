@@ -32,6 +32,9 @@
 -- finished wash, so none opens at join; and "Bring the cat to the tub" shows as Suds's naming card closes
 -- (recapClosed), not seconds later when the cat reaches the door.
 --
+-- With oneGuide on (issue 3228, OneGuideRules) that card does not show at all where the "Take the cat" finger guides
+-- (washShowHow and firstPointer): one guide at a time in the opening.
+--
 -- It tells the server each bubble it shows (ReportBubbleSeen), so a rejoin never shows it again.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -50,6 +53,7 @@ local JoinQuiet = require(Shared:WaitForChild("JoinQuiet"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local MenuRules = require(Shared:WaitForChild("MenuRules"))
 local Moments = require(Shared:WaitForChild("Moments"))
+local OneGuideRules = require(Shared:WaitForChild("OneGuideRules"))
 local Passes = require(Shared:WaitForChild("Passes"))
 local QuestViewRules = require(Shared:WaitForChild("QuestViewRules"))
 local RecapPickWideRules = require(Shared:WaitForChild("RecapPickWideRules"))
@@ -147,7 +151,8 @@ local function facts(): { [string]: boolean }
 	local soap = ToolRules.TOOLS[SOAP]
 	return {
 		openSpa = SudsRules.cleanStage(player:GetAttribute(SudsRules.ATTRIBUTE)) >= SudsRules.DONE,
-		firstCustomer = firstCustomerDue(),
+		-- (oneGuide, issue 3228) where the "Take the cat" finger guides, no tub guide card on top of it
+		firstCustomer = firstCustomerDue() and not OneGuideRules.cutsTubCard(LiveFlags.isOn),
 		stationReady = happened.stationReady,
 		wetCat = happened.wetCat,
 		-- (soapNoCard, issue 3148) no Bubble Soap card by itself after Next cat; the Build window's tab dot and the
@@ -441,6 +446,11 @@ end
 function BubbleController.recapClosed(mascot: boolean)
 	if not mascot then
 		washes += 1
+		return
+	end
+	-- (oneGuide, issue 3228) the finger guides the take: no card with it. The wash screen kept this one out of sight
+	-- until 4.3 s, over the finger, and its stay ran out 2.9 s later
+	if OneGuideRules.cutsTubCard(LiveFlags.isOn) then
 		return
 	end
 	local seen = BubbleRules.unpack(player:GetAttribute(BubbleRules.ATTRIBUTE))
