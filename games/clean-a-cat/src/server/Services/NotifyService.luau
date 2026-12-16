@@ -37,8 +37,8 @@ local WindowRules = require(Shared:WaitForChild("WindowRules"))
 local CatRules = require(Shared:WaitForChild("CatRules"))
 local HotelRules = require(Shared:WaitForChild("HotelRules"))
 
-local EventService = require(script.Parent:WaitForChild("EventService"))
 local DataService = require(script.Parent:WaitForChild("DataService"))
+local EventService = require(script.Parent:WaitForChild("EventService"))
 local NetService = require(script.Parent:WaitForChild("NetService"))
 local Telemetry = require(script.Parent:WaitForChild("Telemetry"))
 
