@@ -110,11 +110,14 @@ end
 
 -- The rewards that sell the track: outfits, themes and pets first, then crates, then the rest, `TILES` of them and in
 -- level order, so the last (level 30) reward is among them when it is a pet or an outfit.
+type Pick = { cell: CatPassViewRules.Cell, level: number }
+type Ranked = { cell: CatPassViewRules.Cell, level: number, rank: number }
+
 local function best(
 	columns: { CatPassViewRules.Column },
 	paid: boolean
 ): { { cell: CatPassViewRules.Cell, level: number } }
-	local ranked: { { cell: CatPassViewRules.Cell, level: number, rank: number } } = {}
+	local ranked: { Ranked } = {}
 	for _, column in columns do
 		local cell = if paid then column.paid else column.free
 		local rank = if cell.pet ~= nil or cell.wearKind ~= nil
@@ -123,17 +126,17 @@ local function best(
 			else 3
 		table.insert(ranked, { cell = cell, level = column.level, rank = rank })
 	end
-	table.sort(ranked, function(a, b)
+	table.sort(ranked, function(a: Ranked, b: Ranked)
 		if a.rank ~= b.rank then
 			return a.rank < b.rank
 		end
 		return a.level > b.level
 	end)
-	local out: { { cell: CatPassViewRules.Cell, level: number } } = {}
+	local out: { Pick } = {}
 	for index = 1, math.min(TILES, #ranked) do
 		table.insert(out, { cell = ranked[index].cell, level = ranked[index].level })
 	end
-	table.sort(out, function(a, b)
+	table.sort(out, function(a: Pick, b: Pick)
 		return a.level < b.level
 	end)
 	return out

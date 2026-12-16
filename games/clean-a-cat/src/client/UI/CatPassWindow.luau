@@ -675,7 +675,7 @@ local function drawNow()
 		Icons.draw(name, p.paw)
 		local box = p.window.badge:FindFirstChild("IconBox")
 		if box and box:IsA("GuiObject") then
-			Icons.draw(name, box)
+			Icons.draw(name, box :: GuiObject)
 		end
 	end
 	p.claimAll.Visible = all
