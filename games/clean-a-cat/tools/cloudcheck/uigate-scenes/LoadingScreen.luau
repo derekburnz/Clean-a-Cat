@@ -4,6 +4,9 @@
 -- LoadingScreenSkip, LoadingScreenSkipPad (switch skipClean, issue 3285): the small white and pink Skip, by touch or
 -- mouse and on a gamepad. They fail (a script error) when the small pill is missing, when the controller's button
 -- shows with no gamepad or is missing with one, or when the tap pad is under 44 px tall.
+-- LoadingScreenTips, LoadingScreenTipsNew (switch loadingTips, issue 3313): the line of tips and updates under Skip,
+-- on a join that shows a tip and one that shows an update. They fail when the line is missing, has no words or no
+-- picture, shows the wrong kind for the join count, or overlaps Skip.
 local h = ...
 
 local Players = game:GetService("Players")
@@ -19,6 +22,7 @@ end
 local function skip(pad)
 	h.flag("loadingScreen", true)
 	h.flag("skipClean", true)
+	h.flag("loadingTips", false)
 	gamepad(pad)
 	h.UI.showLoading(64)
 	local gui = Players.LocalPlayer:FindFirstChildOfClass("PlayerGui")
@@ -48,6 +52,40 @@ local function skip(pad)
 	end
 end
 
+local function tips(visits, new)
+	h.flag("loadingScreen", true)
+	h.flag("skipClean", true)
+	h.flag("loadingTips", true)
+	gamepad(false)
+	Players.LocalPlayer:SetAttribute("Visits", visits)
+	h.UI.showLoading(64)
+	local gui = Players.LocalPlayer:FindFirstChildOfClass("PlayerGui")
+	local front = gui:FindFirstChild("LoadingScreenFront")
+	local row = front and front:FindFirstChild("Tip", true)
+	local line = row and row:FindFirstChild("Line")
+	if line == nil or line.Text == "" then
+		error("loadingTips: the line under Skip is missing or has no words", 0)
+	end
+	local picture = row:FindFirstChild("Picture")
+	if
+		picture == nil or (picture:FindFirstChild("Icon") == nil and not picture.StandIn.Visible)
+	then
+		error("loadingTips: the line has no picture", 0)
+	end
+	if (string.sub(line.Text, 1, 5) == "New: ") ~= new then
+		error(
+			`loadingTips: join {visits} shows "{line.Text}", expected {if new
+				then "an update"
+				else "a tip"}`,
+			0
+		)
+	end
+	local skipButton = front:FindFirstChild("Skip", true)
+	if skipButton.AbsolutePosition.Y + skipButton.AbsoluteSize.Y > row.AbsolutePosition.Y + 1 then
+		error("loadingTips: the line overlaps Skip", 0)
+	end
+end
+
 return {
 	scenes = {
 		{
@@ -55,6 +93,7 @@ return {
 			function()
 				h.flag("loadingScreen", true)
 				h.flag("skipClean", false)
+				h.flag("loadingTips", false)
 				h.UI.showLoading(64)
 			end,
 		},
@@ -70,9 +109,23 @@ return {
 				skip(true)
 			end,
 		},
+		{
+			"LoadingScreenTips",
+			function()
+				tips(1, false) -- the second in the list is a tip, with or without updates
+			end,
+		},
+		{
+			"LoadingScreenTipsNew",
+			function()
+				h.flag("washFinal", true) -- an update's own switch, so the list has one whatever else is on
+				tips(0, true) -- the first in the list: the newest update
+			end,
+		},
 	},
 	close = function()
 		h.UI.showLoading(nil)
 		gamepad(false)
+		Players.LocalPlayer:SetAttribute("Visits", nil)
 	end,
 }

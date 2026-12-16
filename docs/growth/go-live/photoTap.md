@@ -1,0 +1,1 @@
+- `photoTap` (issue 3330): the photo needs a tap on the camera; arrow on it, forgiving tap area, stand outlined the first time and when idle. First session. Client only. Live after Derek has taken a photo on dev on a phone.
