@@ -3930,7 +3930,7 @@ local function tapButton(v: Visit, input: InputObject): boolean
 		and v.step == nil
 		and v.camera.CanQuery
 		and LiveFlags.isOn("photoTap")
-		and input.KeyCode ~= GAMEPAD_BUTTON
+		and not ScrubController.pad.key(input)
 	then
 		-- (switch photoTap, issue 3330; Derek: "make the area of click forgiving") a tap or click that misses the
 		-- camera's box but lands within PhotoTapRules.reach of it on the screen, and not on the cat, takes the photo
