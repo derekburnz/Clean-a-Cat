@@ -58,7 +58,7 @@ end
 local function plan(name: string): (string?, CFrame?, string?)
 	local arch = string.match(name, "^Arch_(.+)$")
 	if arch then
-		return StreetDressRules.ARCH_ASSET, streetSpot(arch)
+		return StreetDressRules.ARCH_ASSET, streetSpot(arch), nil
 	end
 	local slot = tonumber(string.match(name, "^Closed_(%d+)$"))
 	if slot then
@@ -73,16 +73,16 @@ local function plan(name: string): (string?, CFrame?, string?)
 	end
 	local doors = tonumber(string.match(name, "^EmptyDoors_(%d+)$"))
 	if doors then
-		return StreetDressRules.EMPTY_DOORS_ASSET, SpaLayout.slotFrame(doors)
+		return StreetDressRules.EMPTY_DOORS_ASSET, SpaLayout.slotFrame(doors), nil
 	end
 	local sign = tonumber(string.match(name, "^EmptySign_(%d+)$"))
 	if sign then
-		return StreetDressRules.EMPTY_SIGN_ASSET, SpaLayout.slotFrame(sign)
+		return StreetDressRules.EMPTY_SIGN_ASSET, SpaLayout.slotFrame(sign), nil
 	end
 	if name == "Stall" then
-		return StreetDressRules.STALL_ASSET, streetSpot(StreetDressRules.STALL_SPOT)
+		return StreetDressRules.STALL_ASSET, streetSpot(StreetDressRules.STALL_SPOT), nil
 	end
-	return nil, nil
+	return nil, nil, nil
 end
 
 local function addStallPrompt(stall: Model)
