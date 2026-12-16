@@ -209,6 +209,10 @@ return function()
 					expect(NotifyRules.canSendBuild(NotifyRules.messageId(nil, 10778775478), true)).to.equal(
 						true
 					)
+					-- live's build_done string was made on 2026-12-15 (issue 3052)
+					expect(NotifyRules.canSendBuild(NotifyRules.messageId(nil, 10778773655), true)).to.equal(
+						true
+					)
 					expect(NotifyRules.canSendBuild(NotifyRules.messageId(nil, 1), true)).to.equal(
 						false
 					)

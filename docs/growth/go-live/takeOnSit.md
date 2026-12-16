@@ -1,0 +1,1 @@
+- `takeOnSit` (issue 3217): needs counterLine and counterCrate on. No save or remote change; the server's take check passes 0.5 s sooner. May go live once Derek has seen on dev: on a short line tap Next cat while a customer sets the crate down, the cat is taken as it sits and no crate is left on the counter.

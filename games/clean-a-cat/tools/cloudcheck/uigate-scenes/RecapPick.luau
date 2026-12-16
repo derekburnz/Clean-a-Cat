@@ -2,7 +2,8 @@
 -- RecapPick (issue 3195, switch recapPick): the waiting cats' pill beside Next cat on a customer's recap card. Each
 -- scene fails (a script error, which the gate counts) when Next cat's corner differs with the pill on and off, when
 -- the pill lies over the card, the coins, the top row or any other words or button, when a face is under 44 px or
--- off the screen, or when a pill shows with nothing to pick.
+-- off the screen, or when a pill shows with nothing to pick. Issue 3202: the small phones (667 x 375, 705 x 338) draw
+-- the tight look, and a scene fails when two cats wait to be picked on a common card and fewer than two faces show.
 local h = ...
 
 local NEEDS = { "customerCarry", "nextCatCarry", "queuePick", "counterLine", "recapControls" }
@@ -11,6 +12,10 @@ local function shownIn(piece, gui)
 	local up = piece
 	while up and up ~= gui do
 		if up:IsA("GuiObject") and not up.Visible then
+			return false
+		end
+		-- a ScreenGui that is off draws nothing (the leave lines keep their words while off)
+		if up:IsA("ScreenGui") and not up.Enabled then
 			return false
 		end
 		up = up.Parent
@@ -37,6 +42,8 @@ local function switches(pick)
 	end
 	h.flag("recapPick", pick)
 	h.hud(true)
+	-- in a full run the HudToolRow scenes leave their tool row up; no wash runs under a recap card
+	h.UI.setToolRow(nil)
 	h.UI.setCoins(999999)
 end
 
@@ -55,15 +62,15 @@ local function waiting(line)
 	h.UI.setQueue(cards, "", pickable)
 end
 
-local function recap()
+local function recap(special)
 	h.UI.showRecap({
-		cat = "Cotton",
-		rarity = "Common",
-		coins = 8,
+		cat = if special then "LilacCloud" else "Cotton",
+		rarity = if special then "Special" else "Common",
+		coins = if special then 60 else 8,
 		tip = 2,
-		bonus = 0,
-		stars = 2,
-		isNew = false,
+		bonus = if special then 12 else 0,
+		stars = if special then 3 else 2,
+		isNew = special == true,
 		full = true,
 		arrived = 1,
 	})
@@ -86,21 +93,25 @@ local function overlap(a0, a1, b0, b1)
 	return a0.X < b1.X - 0.5 and a1.X > b0.X + 0.5 and a0.Y < b1.Y - 0.5 and a1.Y > b0.Y + 0.5
 end
 
--- The pill with `faces` faces: on the screen, every face a tap size, level with Next cat, over nothing else.
-local function checkPill(faces)
+-- The pill with `faces` faces (`least` of them at the least): on the screen, every face a tap size, level with Next
+-- cat, over nothing else.
+local function checkPill(faces, least)
 	local pick = find("RecapPick")
 	local pill = pick and pick:FindFirstChild("Pill")
 	local camera = workspace.CurrentCamera
 	local view = camera.ViewportSize
 	if not pick or not pill then
-		-- the smallest phones have no room beside the middle card for even one face (97 design px): no pill there
+		-- no room beside the card for even one tight face (79 design px and what is kept clear): no pill there
+		if (least or 0) > 0 then
+			error("recapPick: no pill beside the recap card")
+		end
 		local card = find("Card")
 		local layer = card and card:FindFirstAncestor("Recap")
 		local scale = math.clamp(math.min(view.X / 1280, view.Y / 720), 0.75, 1.3)
 		local room = layer.AbsolutePosition.X
 			+ layer.AbsoluteSize.X
 			- (card.AbsolutePosition.X + card.AbsoluteSize.X)
-		if room / scale >= 115 then
+		if room / scale >= 92 then
 			error(
 				string.format("recapPick: no pill beside the recap card with %.0f px of room", room)
 			)
@@ -138,8 +149,15 @@ local function checkPill(faces)
 		end
 	end
 	-- as many as wait, or fewer where the room beside the card is short (RecapPickRules.layout), never none
-	if count < 1 or count > faces then
-		error(string.format("recapPick: %d faces, expected 1 to %d", count, faces))
+	if count < math.max(1, least or 0) or count > faces then
+		error(
+			string.format(
+				"recapPick: %d faces, expected %d to %d",
+				count,
+				math.max(1, least or 0),
+				faces
+			)
+		)
 	end
 	local _, next1 = nextCorner()
 	local _, pill1 = box(pill)
@@ -182,15 +200,15 @@ local function checkPill(faces)
 end
 
 -- Next cat's corners with the pill off, then on: they must not move by a pixel.
-local function steadyWith(line, faces)
+local function steadyWith(line, faces, least, special)
 	-- in dev's switch state (--devstate) the gate pins every dev switch on, recapPick too: there the pill cannot be
 	-- turned off to compare, so only the pill itself is checked
 	local pinned = game:GetService("ReplicatedStorage"):GetAttribute("UIGatePin_recapPick")
 	switches(pinned == true)
 	waiting(line)
-	recap()
+	recap(special)
 	if pinned then
-		checkPill(faces)
+		checkPill(faces, least)
 		return
 	end
 	if find("RecapPick") then
@@ -211,7 +229,7 @@ local function steadyWith(line, faces)
 			)
 		)
 	end
-	checkPill(faces)
+	checkPill(faces, least)
 end
 
 return {
@@ -220,13 +238,22 @@ return {
 			"RecapPickThree",
 			function()
 				-- five wait: the front cat is Next cat's, three faces show (a level 4 cat first), the fifth is left out
-				steadyWith({ "Muffin", "Toffee", "Patches", "LilacCloud", "Cotton" }, 3)
+				-- (issue 3202) two or more of them on every screen, the smallest phones too
+				steadyWith({ "Muffin", "Toffee", "Patches", "LilacCloud", "Cotton" }, 3, 2)
 			end,
 		},
 		{
 			"RecapPickOne",
 			function()
-				steadyWith({ "Muffin", "Toffee" }, 1)
+				steadyWith({ "Muffin", "Toffee" }, 1, 1)
+			end,
+		},
+		{
+			"RecapPickSpecial",
+			function()
+				-- (issue 3202) the widest card (a new Special cat with its bonus row): as many faces as the room
+				-- holds, none where it holds none, and never one cut by the screen or over the card
+				steadyWith({ "Muffin", "Toffee", "Patches", "LilacCloud" }, 3, nil, true)
 			end,
 		},
 		{

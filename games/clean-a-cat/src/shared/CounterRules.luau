@@ -169,6 +169,27 @@ function CounterRules.settled(readyAt: unknown, now: number): boolean
 	return type(readyAt) ~= "number" or now >= readyAt
 end
 
+-- (switch takeOnSit, issue 3217, round 6 of the wash loop polish) The player's own take need not wait for the crate
+-- to fade: the cat is out and sitting TAKE_EARLY seconds before READY_ATTRIBUTE (Effects/CounterCrate: out at 1.85 s
+-- of the 2.4 with crateTrot, 1.6 s without), and the rest is only the empty crate fading. Helpers, the cards and the
+-- line's walks keep the whole wait (CounterRules.settled).
+CounterRules.TAKE_EARLY_FLAG = "takeOnSit"
+CounterRules.TAKE_EARLY = 0.5
+
+-- Whether the player can take a cat whose READY_ATTRIBUTE is `readyAt` at `now`: with `early` (switch takeOnSit)
+-- TAKE_EARLY seconds sooner than CounterRules.settled.
+function CounterRules.takeable(readyAt: unknown, now: number, early: boolean?): boolean
+	return CounterRules.settled(readyAt, if early then now + CounterRules.TAKE_EARLY else now)
+end
+
+-- When that is: `readyAt` itself, TAKE_EARLY sooner with `early`; anything but a number as it is.
+function CounterRules.takeAt(readyAt: unknown, early: boolean?): unknown
+	if type(readyAt) == "number" and early then
+		return readyAt - CounterRules.TAKE_EARLY
+	end
+	return readyAt
+end
+
 -- (switch counterGrow, issues 2000 and 1982; Derek on dev, 2026-12-07: "locked counter places are obvious") In the
 -- walk-in spa the counter is built of one piece a place (Model-Agent): child Models whose names end
 -- "_CounterPlace<i>" (body, top and front panels), "_CounterPlace<i>_Barrier" and the mat "_CounterMat<i>". A place
