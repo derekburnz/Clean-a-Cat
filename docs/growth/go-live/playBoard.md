@@ -1,0 +1,1 @@
+- `playBoard` (issue 3319): the left town leaderboard shows Top Players (time played) in place of Top Washers. Needs `townBoards` on and a look on dev at the board on Bubble Square (own time at the foot, This week counting up). The board model's crest still shows the sponge until the model follow-up lands. May go live with or after `townBoards`, on Derek's word.

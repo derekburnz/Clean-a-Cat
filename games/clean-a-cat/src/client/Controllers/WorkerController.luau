@@ -24,6 +24,8 @@ local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
 local StaffNameRules = require(Shared:WaitForChild("StaffNameRules"))
 local WorkerRules = require(Shared:WaitForChild("WorkerRules"))
 
+local DeviceWords = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("DeviceWords"))
+
 local FOLDER_NAME = "CleanACat_WorkerPrompts"
 local ANCHOR_HEIGHT = 2.5 -- studs over the floor, about the pad's screen
 
@@ -105,7 +107,7 @@ local function build(id: string)
 		local mode = WorkerRules.cleanMode(attribute("WorkerMode", id)) or WorkerRules.DEFAULT_MODE
 		main.Enabled = not inMenu
 		main.ActionText = `Takes: {WorkerRules.MODE_NAMES[mode]}`
-		main.ObjectText = `{nameOf(id)}, tap to change`
+		main.ObjectText = DeviceWords.say(`{nameOf(id)}, tap to change`) -- (deviceWords, issue 3302)
 		local cost =
 			WorkerRules.levelCost({ level = WorkerRules.cleanLevel(attribute("WorkerLevel", id)) })
 		-- with hudTidy on, levels are bought in the Helpers window only (issue 738)

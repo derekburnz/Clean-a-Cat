@@ -1,0 +1,1 @@
+- Wash task list kept through the bow step, small form (listStays, issue 3297; needs washChecklist): `client/UI/HUD/init.luau`, `client/UI/HUD/StepList.luau` (`setSmall`); gate scene `ListStaysBow` in `tools/cloudcheck/uigate-scenes/PhoneList.luau`.

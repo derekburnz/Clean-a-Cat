@@ -12,6 +12,15 @@
 --          under a notch or Roblox's own buttons. Sized on Kit's 1280 x 720 design canvas.
 -- The percent comes from LoadingScreenRules (the content queue, game:IsLoaded() and about a second of time). At 100
 -- it holds a moment and fades; Skip takes it away at once and does nothing else.
+-- Skip itself (switch skipClean, issue 3285; Derek, 2026-12-16: "the skip button in the loading screen looks bad"):
+-- a small white pill with a pink rim and lip, the word in berry ink and a pink disc with two white arrows, on a tap
+-- pad taller than the pill. While a gamepad is the input in use it shows the controller's own B picture and B or A
+-- skips. Off: the first button, a big pink pill with outlined words.
+-- Under Skip (switch loadingTips, issue 3313; Derek, 2026-12-16: "rotating tips / images of updates on the loading
+-- screen ... make sure they don't take time to load tho but are instantly there"): one line with a small picture and
+-- a short tip or one of the newest updates (LoadingTipRules), a different one each join and every few seconds. The
+-- words and a drawn bubble are there on the first frame; the HUD's own picture goes over the bubble when Roblox has
+-- it. Nothing is preloaded and nothing waits. No box and no press: only Skip looks like a button.
 --
 --   LoadingScreen.start(playerGui)       once at UI.init: shows it on a later join with the switch on
 --   LoadingScreen.show(playerGui, pct)   draws it frozen at pct (the UI gate's scene); nil pct takes it away
@@ -20,13 +29,16 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local LoadingScreenRules = require(Shared:WaitForChild("LoadingScreenRules"))
+local LoadingTipRules = require(Shared:WaitForChild("LoadingTipRules"))
 local StarterRules = require(Shared:WaitForChild("StarterRules"))
 
 local Comfort = require(script.Parent:WaitForChild("Comfort"))
+local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
 local Portraits = require(script.Parent:WaitForChild("Portraits"))
 
@@ -48,6 +60,19 @@ local FLAKES = 26
 local BUBBLES = 6
 local COLUMN = Vector2.new(560, 330) -- design px of the front column
 local TAP_HEIGHT = 64 -- design px: 48 real px at the smallest scale (0.75), over the 44 px floor
+-- (skipClean) the small Skip, in design px
+local SKIP_PILL = 48 -- the white pill's height
+local SKIP_LIP = 4 -- the pink lip showing under it; a press sinks the pill into it
+local SKIP_WORD = 28
+local SKIP_DISC = 34 -- the pink disc with the arrows, and the controller button's picture
+local SKIP_PRESSED = Color3.fromHex("FFE3EC") -- the pill under a pointer or a press
+-- (loadingTips) the line under Skip, in design px
+local TIP_HEIGHT = 44
+local TIP_WORD = 24
+local TIP_PICTURE = 36
+local TIP_ROOM = 500 -- the words' room across: the column less the picture
+local UPDATES_FOLDER = "BoardUpdates" -- BoardRules.UPDATES_FOLDER: the What's new files, beside the shared modules
+local PAD_INK = Color3.fromHex("2E2A33") -- the dark disc under a controller button's picture, as a pad's own buttons
 
 type Mover = { gui: Frame, x: number, speed: number, sway: number, phase: number, y: number }
 
@@ -60,6 +85,8 @@ type Parts = {
 	fill: Frame,
 	scale: UIScale,
 	movers: { Mover },
+	hooks: { RBXScriptConnection },
+	tip: ((elapsed: number) -> ())?,
 	stepped: RBXScriptConnection?,
 	resized: RBXScriptConnection?,
 	gone: boolean,
@@ -304,11 +331,270 @@ local function chevron(parent: Instance)
 	end
 end
 
+-- (skipClean) The controller button that skips: Roblox's own picture for the pad in the player's hands (B on an
+-- Xbox pad, the circle on a PlayStation pad), over a dark disc with its letter that shows until the picture has
+-- loaded and wherever Roblox has none. Draws as UI/PadKey does (issue 3262); it takes no press.
+local function padKey(parent: Instance): Frame
+	local key = Enum.KeyCode.ButtonB -- LoadingScreenRules.PAD_HINT, the button padSkips answers to
+	local holder = Instance.new("Frame")
+	holder.Name = "PadKey"
+	holder.BackgroundTransparency = 1
+	holder.Size = UDim2.fromOffset(SKIP_DISC, SKIP_DISC)
+	holder.LayoutOrder = 0
+	holder.Active = false
+	local okName, name = pcall(function(): string
+		return UserInputService:GetStringForKeyCode(key)
+	end)
+	local disc = Instance.new("TextLabel")
+	disc.Name = "Disc"
+	disc.Size = UDim2.new(1, -4, 1, -4)
+	disc.Position = UDim2.fromOffset(2, 2)
+	disc.BackgroundColor3 = PAD_INK
+	disc.Font = Kit.FONT
+	disc.Text = LoadingScreenRules.padLetter(if okName then name else nil)
+	disc.TextColor3 = Kit.WHITE
+	disc.TextSize = Kit.keepText(math.floor(SKIP_DISC * 0.6))
+	disc.Active = false
+	round(disc)
+	local edge = inkStroke(disc, 2, Kit.WHITE)
+	edge.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	disc.Parent = holder
+	local okImage, image = pcall(function(): string
+		return UserInputService:GetImageForKeyCode(key)
+	end)
+	if okImage and type(image) == "string" and image ~= "" then
+		local picture = Instance.new("ImageLabel")
+		picture.Name = "Picture"
+		picture.BackgroundTransparency = 1
+		picture.Size = UDim2.fromScale(1, 1)
+		picture.ScaleType = Enum.ScaleType.Fit
+		picture.Image = image
+		picture.Active = false
+		picture.Parent = holder
+		local function loaded()
+			disc.Visible = not picture.IsLoaded
+		end
+		picture:GetPropertyChangedSignal("IsLoaded"):Connect(loaded)
+		loaded()
+	end
+	holder.Parent = parent
+	return holder
+end
+
+-- (skipClean) The pink disc with two white arrows: "on to the game" from the picture alone.
+local function skipDisc(parent: Instance)
+	local disc = frame("Arrows", parent, PINK_BOTTOM)
+	disc.Size = UDim2.fromOffset(SKIP_DISC, SKIP_DISC)
+	disc.LayoutOrder = 2
+	round(disc)
+	for _, x in { -4, 5 } do
+		for i, angle in { 45, -45 } do
+			local bar = frame("Bar", disc, Kit.WHITE)
+			bar.AnchorPoint = Vector2.new(0.5, 0.5)
+			bar.Position = UDim2.new(0.5, x, 0.5, if i == 1 then -3 else 3)
+			bar.Size = UDim2.fromOffset(10, 4)
+			bar.Rotation = angle
+			round(bar)
+		end
+	end
+end
+
+-- (skipClean, issue 3285) The small Skip: a see-through tap pad TAP_HEIGHT tall around a white pill on a pink lip.
+-- Returns what it listens to, for remove().
+local function cleanSkip(column: Instance, onSkip: () -> ()): { RBXScriptConnection }
+	local skip = Instance.new("TextButton")
+	skip.Name = "Skip"
+	skip.Text = ""
+	skip.AutoButtonColor = false
+	skip.BackgroundTransparency = 1
+	skip.Size = UDim2.fromOffset(0, TAP_HEIGHT)
+	skip.AutomaticSize = Enum.AutomaticSize.X
+	skip.LayoutOrder = 5
+	skip.Parent = column
+	local pillHeight = SKIP_PILL + 2 * Kit.textGrow(SKIP_WORD) -- (textSizeFit) room for a bigger word
+	local lip = frame("Lip", skip, PINK_BOTTOM)
+	lip.AnchorPoint = Vector2.new(0, 0.5)
+	lip.Position = UDim2.fromScale(0, 0.5)
+	lip.Size = UDim2.fromOffset(0, pillHeight + SKIP_LIP)
+	lip.AutomaticSize = Enum.AutomaticSize.X
+	lip.Active = false
+	-- the pill's own radius, so the pill's top corners lie on the lip's and only the lip's foot shows under it
+	Kit.corner(lip, UDim.new(0, pillHeight / 2))
+	local rim = inkStroke(lip, 2, PINK_BOTTOM)
+	rim.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	local pill = frame("Pill", lip, Kit.WHITE)
+	pill.Size = UDim2.fromOffset(0, pillHeight)
+	pill.AutomaticSize = Enum.AutomaticSize.X
+	pill.Active = false
+	Kit.corner(pill, UDim.new(0, pillHeight / 2))
+	local pad = Instance.new("UIPadding")
+	pad.PaddingLeft = UDim.new(0, 18)
+	pad.PaddingRight = UDim.new(0, 8)
+	pad.Parent = pill
+	local row = Instance.new("UIListLayout")
+	row.FillDirection = Enum.FillDirection.Horizontal
+	row.VerticalAlignment = Enum.VerticalAlignment.Center
+	row.SortOrder = Enum.SortOrder.LayoutOrder
+	row.Padding = UDim.new(0, 8)
+	row.Parent = pill
+	local key = padKey(pill)
+	local word = Instance.new("TextLabel")
+	word.Name = "Word"
+	word.BackgroundTransparency = 1
+	word.Font = Kit.FONT
+	word.Text = "Skip"
+	word.TextSize = Kit.pillText(SKIP_WORD, pillHeight, 0)
+	word.TextColor3 = INK
+	word.Size = UDim2.fromScale(0, 1)
+	word.AutomaticSize = Enum.AutomaticSize.X
+	word.LayoutOrder = 1
+	word.Active = false
+	word.Parent = pill
+	skipDisc(pill)
+	-- the controller's button shows only while a gamepad is the input in use
+	local function hint(input: Enum.PreferredInput)
+		local on = LoadingScreenRules.padHint(input.Name)
+		key.Visible = on
+		pad.PaddingLeft = UDim.new(0, if on then 8 else 18)
+	end
+	hint(Comfort.input())
+	-- a press sinks the pill into its lip; a pointer over it warms it
+	local function look(down: boolean, over: boolean)
+		pill.Position = UDim2.fromOffset(0, if down then SKIP_LIP - 1 else 0)
+		pill.BackgroundColor3 = if down or over then SKIP_PRESSED else Kit.WHITE
+	end
+	local hooks: { RBXScriptConnection } = {
+		Comfort.onInputChanged(hint),
+		skip.MouseEnter:Connect(function()
+			look(false, true)
+		end),
+		skip.MouseLeave:Connect(function()
+			look(false, false)
+		end),
+		skip.MouseButton1Down:Connect(function()
+			look(true, true)
+		end),
+		skip.MouseButton1Up:Connect(function()
+			look(false, false)
+		end),
+		skip.Activated:Connect(function()
+			onSkip()
+		end),
+		UserInputService.InputBegan:Connect(function(input: InputObject)
+			if LoadingScreenRules.padSkips(input.KeyCode.Name) then
+				onSkip()
+			end
+		end),
+	}
+	return hooks
+end
+
+-- (loadingTips) The What's new tables, read from the modules already on the device (no fetch, no wait).
+local function readUpdates(): { unknown }
+	local updates: { unknown } = {}
+	local folder = Shared:FindFirstChild(UPDATES_FOLDER)
+	if folder == nil then
+		return updates
+	end
+	for _, child in folder:GetChildren() do
+		if child:IsA("ModuleScript") then
+			local ok, value = pcall(function(): unknown
+				return (require :: any)(child)
+			end)
+			if ok then
+				table.insert(updates, value)
+			end
+		end
+	end
+	return updates
+end
+
+local function knownIcon(icon: string): boolean
+	return (Icons.IMAGES :: any)[icon] ~= nil
+end
+
+-- (loadingTips, issue 3313) The line under Skip: a picture and a short tip or update. The words and a drawn bubble
+-- show at once; the HUD's picture covers the bubble when it has loaded. Returns the function that turns the line to
+-- the item for `elapsed` seconds on screen.
+local function tipLine(column: Instance): (elapsed: number) -> ()
+	local items = LoadingTipRules.items(readUpdates(), LiveFlags.isOn, knownIcon)
+	local player = Players.LocalPlayer
+	local visits = if player then player:GetAttribute(StarterRules.VISITS_ATTRIBUTE) else nil
+	local row = Instance.new("Frame")
+	row.Name = "Tip"
+	row.BackgroundTransparency = 1
+	row.Size = UDim2.new(1, 0, 0, TIP_HEIGHT)
+	row.LayoutOrder = 6
+	row.Parent = column
+	local list = Instance.new("UIListLayout")
+	list.FillDirection = Enum.FillDirection.Horizontal
+	list.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	list.VerticalAlignment = Enum.VerticalAlignment.Center
+	list.SortOrder = Enum.SortOrder.LayoutOrder
+	list.Padding = UDim.new(0, 8)
+	list.Parent = row
+	local picture = Instance.new("Frame")
+	picture.Name = "Picture"
+	picture.BackgroundTransparency = 1
+	picture.Size = UDim2.fromOffset(TIP_PICTURE, TIP_PICTURE)
+	picture.LayoutOrder = 1
+	picture.Parent = row
+	-- the stand-in: a pink soap bubble, drawn in code so it is there on the first frame
+	local bubble = frame("StandIn", picture, PINK_TOP)
+	bubble.Size = UDim2.fromScale(1, 1)
+	round(bubble)
+	local shine = frame("Shine", bubble, Kit.WHITE)
+	shine.AnchorPoint = Vector2.new(0.5, 0.5)
+	shine.Position = UDim2.fromScale(0.34, 0.32)
+	shine.Size = UDim2.fromScale(0.26, 0.26)
+	round(shine)
+	local line = words("Line", row, "", TIP_WORD, 2)
+	line.Size = UDim2.fromOffset(0, TIP_HEIGHT)
+	line.AutomaticSize = Enum.AutomaticSize.X
+	local shown = 0
+	local function show(index: number)
+		if index == shown then
+			return
+		end
+		shown = index
+		local item = items[index]
+		line.Text = item.say
+		line.TextSize = Kit.fitWide(item.say, TIP_WORD, TIP_ROOM)
+		bubble.Visible = true
+		local icon = Icons.draw(item.icon, picture)
+		if icon:IsA("ImageLabel") then
+			local image = icon :: ImageLabel
+			local function loaded()
+				if shown == index then
+					bubble.Visible = not image.IsLoaded
+				end
+			end
+			image:GetPropertyChangedSignal("IsLoaded"):Connect(loaded) -- goes with the icon at the next draw
+			loaded()
+		else
+			bubble.Visible = false -- the HUD's own drawn stand-in
+		end
+	end
+	local function turn(elapsed: number)
+		show(LoadingTipRules.index(#items, visits, elapsed))
+	end
+	turn(0)
+	return turn
+end
+
 -- The name, percent, bar and Skip: inside the safe area.
 local function buildFront(
 	playerGui: Instance,
 	onSkip: () -> ()
-): (ScreenGui, CanvasGroup, TextLabel, Frame, UIScale)
+): (
+	ScreenGui,
+	CanvasGroup,
+	TextLabel,
+	Frame,
+	UIScale,
+	{ RBXScriptConnection },
+	((elapsed: number) -> ())?
+)
 	local gui = Instance.new("ScreenGui")
 	gui.Name = "LoadingScreenFront"
 	gui.ResetOnSpawn = false
@@ -325,7 +611,10 @@ local function buildFront(
 	column.Name = "Column"
 	column.BackgroundTransparency = 1
 	column.AnchorPoint = Vector2.new(0.5, 0.5)
-	column.Position = UDim2.fromScale(0.5, 0.46)
+	-- (loadingTips) with the line under Skip the column is taller: it sits in the middle and drops its gap, so the
+	-- name stays under the top bar's row and the line over the bottom on the shortest phone
+	local tips = LiveFlags.isOn(LoadingTipRules.FLAG)
+	column.Position = UDim2.fromScale(0.5, if tips then 0.5 else 0.46)
 	column.Size = UDim2.fromOffset(COLUMN.X, COLUMN.Y)
 	column.Parent = group
 	local scale = Instance.new("UIScale")
@@ -353,12 +642,22 @@ local function buildFront(
 	fillShade.Color = ColorSequence.new(PINK_TOP, PINK_BOTTOM)
 	fillShade.Parent = fill
 	-- a gap, then Skip
-	local gap = Instance.new("Frame")
-	gap.Name = "Gap"
-	gap.BackgroundTransparency = 1
-	gap.Size = UDim2.fromOffset(1, 8)
-	gap.LayoutOrder = 4
-	gap.Parent = column
+	local tip: ((elapsed: number) -> ())? = nil
+	if tips then
+		tip = tipLine(column)
+	else
+		local gap = Instance.new("Frame")
+		gap.Name = "Gap"
+		gap.BackgroundTransparency = 1
+		gap.Size = UDim2.fromOffset(1, 8)
+		gap.LayoutOrder = 4
+		gap.Parent = column
+	end
+	if LiveFlags.isOn(LoadingScreenRules.SKIP_FLAG) then
+		local hooks = cleanSkip(column, onSkip)
+		gui.Parent = playerGui
+		return gui, group, percent, fill, scale, hooks, tip
+	end
 	local skip = Instance.new("TextButton")
 	skip.Name = "Skip"
 	skip.Text = ""
@@ -396,7 +695,7 @@ local function buildFront(
 		onSkip()
 	end)
 	gui.Parent = playerGui
-	return gui, group, percent, fill, scale
+	return gui, group, percent, fill, scale, {}, tip
 end
 
 local function setPercent(parts: Parts, pct: number)
@@ -422,6 +721,9 @@ local function remove()
 	if parts.resized then
 		parts.resized:Disconnect()
 	end
+	for _, hook in parts.hooks do
+		hook:Disconnect()
+	end
 	parts.back:Destroy()
 	parts.front:Destroy()
 end
@@ -429,7 +731,7 @@ end
 local function build(playerGui: Instance): Parts
 	remove()
 	local back, backGroup, movers = buildBack(playerGui)
-	local front, frontGroup, percent, fill, scale = buildFront(playerGui, remove)
+	local front, frontGroup, percent, fill, scale, hooks, tip = buildFront(playerGui, remove)
 	local parts: Parts = {
 		back = back,
 		front = front,
@@ -439,6 +741,8 @@ local function build(playerGui: Instance): Parts
 		fill = fill,
 		scale = scale,
 		movers = movers,
+		hooks = hooks,
+		tip = tip,
 		stepped = nil,
 		resized = nil,
 		gone = false,
@@ -494,6 +798,9 @@ local function run(parts: Parts)
 		end
 		local now = os.clock()
 		drift(parts, dt, now)
+		if parts.tip then
+			parts.tip(now - started)
+		end
 		if doneAt ~= nil then
 			if now - doneAt >= LoadingScreenRules.HOLD_SECONDS then
 				local stepped = parts.stepped

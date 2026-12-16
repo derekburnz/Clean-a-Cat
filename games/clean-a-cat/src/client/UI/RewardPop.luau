@@ -29,6 +29,7 @@ local ToastRules = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild
 local Comfort = require(script.Parent:WaitForChild("Comfort"))
 local CrateReveal =
 	require(script.Parent.Parent:WaitForChild("Effects"):WaitForChild("CrateReveal"))
+local DeviceWords = require(script.Parent:WaitForChild("DeviceWords"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
 local LiveFlags = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LiveFlags"))
@@ -346,9 +347,10 @@ function RewardPop.show(
 		end
 		return label
 	end
-	local title = words("Title", if card then card.name else pop.title, TITLE, 2)
+	-- (deviceWords, issue 3302) a sent line with Tap in it names the device in use
+	local title = words("Title", if card then card.name else DeviceWords.say(pop.title), TITLE, 2)
 	title.TextColor3 = Kit.WHITE
-	local subText = if card then card.more else pop.sub
+	local subText = if card then card.more else DeviceWords.say(pop.sub)
 	local subLabel: TextLabel? = nil
 	if subText ~= "" then
 		local sub = words("Sub", subText, SUB, 3)
@@ -384,6 +386,7 @@ function RewardPop.show(
 		nice = button
 	else
 		local hint = words("Hint", "Tap to close", CLOSE, 4)
+		DeviceWords.follow(hint) -- (deviceWords) Press to close on a controller, Click with a mouse
 		hint.TextColor3 = Kit.CREAM
 		hint.TextTransparency = 0.15
 		hintLabel = hint

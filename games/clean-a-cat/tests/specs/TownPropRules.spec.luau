@@ -236,5 +236,67 @@ return function()
 				expect(math.abs(px - ex) < 1e-6 and math.abs(pz - ez) < 1e-6).to.equal(true)
 			end
 		)
+		it(
+			"stands the mailbox and advent board beside the walks, clear of them and of their neighbours (standsAside, issue 3307)",
+			function()
+				expect(LiveFlags.OFF_BY_DEFAULT[TownPropRules.ASIDE_FLAG]).to.equal(true)
+				local centre = Vector3.new(10, 2, -20)
+				local spots: { [string]: Vector3 } = {}
+				for index, station in
+					{ "Leaderboards", "Stall", "EventBooth", "Codes", "Board", "Gift" }
+				do
+					local x, z = TownMapRules.ringPoint(TownMapRules.stationAngle(index), 52)
+					spots[station] = centre + Vector3.new(x, 0, z)
+				end
+				-- a body's middle on the floor, for a prop whose pivot is at `pivot` and whose front faces the fountain
+				local function middleOf(pivot: Vector3, body: TownPropRules.Body): Vector3
+					local inward = Vector3.new(centre.X - pivot.X, 0, centre.Z - pivot.Z).Unit
+					local right = Vector3.new(-inward.Z, 0, inward.X)
+					return pivot - inward * body.at.Z + right * body.at.X - centre
+				end
+				local function bodyFor(station: string): TownPropRules.Body
+					for _, each in TownPropRules.PROPS do
+						if each.station == station then
+							return TownPropRules.bodyOf(each.asset) :: TownPropRules.Body
+						end
+					end
+					error(`no prop for {station}`)
+				end
+				local walkHalf, stripeHalf, paving = 10, 3, 60
+				local count = 0
+				for station, moved in TownPropRules.ASIDE do
+					count += 1
+					-- only the two stationLayout moved, each beside the station it was spread from
+					expect(TownPropRules.SPREAD[station].from).to.equal(moved.from)
+					local body, other = bodyFor(station), bodyFor(moved.from)
+					local pivot = TownPropRules.spreadPoint(
+						spots[moved.from],
+						centre,
+						moved.turn,
+						moved.radius
+					)
+					-- at the spots' height, its back on the paving
+					expect(math.abs(pivot.Y - centre.Y) < 1e-6).to.equal(true)
+					expect(moved.radius + body.at.Z + body.size.Z / 2 < paving).to.equal(true)
+					-- its body is off every spa walk's paw stripe and all but a stud of the walk's width
+					local middle = middleOf(pivot, body)
+					local nearest = math.huge
+					for slot = 1, 6 do
+						local x, z = TownMapRules.ringPoint(TownMapRules.spaAngle(slot), 1)
+						if middle.X * x + middle.Z * z > 0 then
+							nearest = math.min(nearest, math.abs(middle.X * z - middle.Z * x))
+						end
+					end
+					local edge = nearest - body.size.X / 2
+					expect(edge > stripeHalf + 5).to.equal(true)
+					expect(edge > walkHalf - 1).to.equal(true)
+					-- and at least 4 studs of floor show between it and its neighbour's body
+					local next = middleOf(spots[moved.from], other)
+					local between = Vector3.new(middle.X - next.X, 0, middle.Z - next.Z).Magnitude
+					expect(between - body.size.X / 2 - other.size.X / 2 >= 4).to.equal(true)
+				end
+				expect(count).to.equal(2)
+			end
+		)
 	end)
 end
