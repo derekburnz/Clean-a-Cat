@@ -1,0 +1,1 @@
+- `listTrim` (issue 3361): finished steps fade out of the wash task list and the rest move up, so the list stays short. Needs `washChecklist`. May go live once Derek has seen a whole wash on dev with the list shrinking cleanly on a phone and a desktop; client only, no remote or save.

@@ -1,0 +1,1 @@
+- `hotelExpeditions` (issues 3414 to 3417): needs `catHotel`; a new save field `expeditions` (an old server ignores it). Live after Derek has run one expedition of each difficulty on dev, sent an equipped pet (refused) and used Auto fill.
