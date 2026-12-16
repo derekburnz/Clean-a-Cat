@@ -12,13 +12,21 @@ It is plain linked markdown, so it lives in git and every thread reads it like a
 ## Read this first
 - **Building:** before you open a PR, run every line of [checks.md](checks.md) that fits your kind of work. It is the short list; each line links the page with the why and the past cases.
 - **Reviewing (Review-QA):** run the same lines for the PR's kind. A miss on a line marked **fail** is CHANGES NEEDED.
-- **Preferences:** read the page for your kind of work. Each line is Derek's own call with its date.
+- **Preferences:** read the pages for your area (table below). Each line is Derek's own call with its date. A new call he makes goes on its page the same day.
 
 ## Preferences
-- [talking-and-process](preferences/talking-and-process.md): how Derek wants threads to run and talk
-- [ui-and-look](preferences/ui-and-look.md): HUD, windows, pictures, colours, text
-- [models-and-art](preferences/models-and-art.md): cats, models, pictures, store art
-- [game-and-store](preferences/game-and-store.md): game feel, money, prices, live
+Derek asked on 2026-12-16 (issue 3323) for his preferences to be written down for every area "so it gets followed properly ... without any oversite needed from me". Each line is one call with its date. Read the pages for your area; Review-QA reads the same ones for the PR's area, and a change that goes against a dated call is CHANGES NEEDED.
+
+| Page | What it holds | Read for area |
+|---|---|---|
+| [talking-and-process](preferences/talking-and-process.md) | how threads run and talk to him | all |
+| [ui-and-look](preferences/ui-and-look.md) | HUD, icons, buttons, colours, text | ui, vfx, animation |
+| [menus-and-windows](preferences/menus-and-windows.md) | windows, cards, claims, reward and leave screens | ui, design |
+| [wash-loop](preferences/wash-loop.md) | the core wash loop, guides, tap targets, game feel | gameplay, ui, vfx, animation, design |
+| [world-and-town](preferences/world-and-town.md) | props, signs, marks, gifts, the town | gameplay, model, design, vfx |
+| [models-and-art](preferences/models-and-art.md) | cats, models, pictures, store art | model, store-art |
+| [game-and-store](preferences/game-and-store.md) | money, prices, rewards, store page, live | gameplay, design, growth, tools, sound, qa |
+| [tools-and-skills](preferences/tools-and-skills.md) | tools, skills, checks, usage | tools, qa |
 
 ## Recurring issues
 | Page | Area | Seen |
@@ -28,6 +36,7 @@ It is plain linked markdown, so it lives in git and every thread reads it like a
 | [gate-scene-switch-leak](recurring/gate-scene-switch-leak.md) | ui, motion-fx | 3 PRs |
 | [switch-rules-missed](recurring/switch-rules-missed.md) | all code | 60+ verdicts |
 | [phone-overlap-and-clipping](recurring/phone-overlap-and-clipping.md) | ui | 45+ issues |
+| [menus-not-filling-phone](recurring/menus-not-filling-phone.md) | ui | 8 issues, 3 asks from Derek |
 | [menu-opens-by-itself](recurring/menu-opens-by-itself.md) | ui, gameplay | 25+ issues |
 | [hud-clutter](recurring/hud-clutter.md) | ui | 35+ issues |
 | [text-only-for-kids](recurring/text-only-for-kids.md) | ui | 40+ verdicts |

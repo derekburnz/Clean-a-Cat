@@ -1,0 +1,30 @@
+---
+name: world-and-town
+description: Derek's calls on the spa, the town, props, signs, marks and gifts in the world. Read before placing or marking anything in the world.
+tags: [vault, preferences, world, gameplay, model]
+areas: [gameplay, model, design, vfx]
+---
+# World and town
+
+## Placement
+- **Props never stand in a walkway.** A board, stand or decoration goes beside the path. (2026-12-16: the advent board and the feedback stand both had to move)
+- **Nothing clips through a wall** or sticks into the next room. (2026-12-11)
+- **Things line up:** helper tubs sit in line with the other tubs, not parked at the back. (2026-12-10)
+- **No pointless parts:** a roof starts at the rim; trim that reads as a pointless extension goes. (2026-12-10)
+- **Nothing floats,** effects included (no Z's hanging in the air). Check: [floating-model-parts](../recurring/floating-model-parts.md)
+- **Cat hotel:** a roomy play space, never rows of stalls. (2026-12-09)
+
+## Signs and marks
+- **No repeated signage on every plot.** An empty spa has shut doors and one small Empty sign. (2026-12-16)
+- **No pop-up for an arrival.** A special cat or visitor gets a gentle star over it; a red "!" only for a player's first one. "A pop up adds too much bloat." (2026-12-16)
+- **No big or aggressive "!" marks.** Gifts around the map are "a nice bonus not something needed to go to": small marks, shown only outside the spa, hidden once the day's gifts are used up. (2026-12-16)
+- **Marks tell the truth:** no sleep Z's on a carried or crated cat, no mark for something the player cannot do now. (2026-12-16)
+- **Cat face bubbles** always show over the cats in the spa, smaller the further away, and not too big up close. (2026-12-16)
+- Station name signs: short text with a picture. (2026-12-09)
+
+## Town
+- The player lives at the spa; the town holds stations to visit (leaderboards, limited stock, event booth, free cat stand). (2026-12-08)
+- **Leaderboards:** a playtime board, in place of Top Washers. (2026-12-16)
+- **First town gift** is scripted to be a crate or better. Reveal endings feel good. (2026-12-16)
+- Snowy town look is for the event only. (2026-12-08)
+- More patterned wallpapers and sign skins, not only solid colours. (2026-12-12)
