@@ -2110,7 +2110,16 @@ local function holdPop(toast: Toast, show: () -> ())
 			local now = os.clock()
 			-- the switch turned off lets them go at once
 			local on = LiveFlags.isOn(PopsWaitRules.FLAG)
-			pops.since = PopsWaitRules.track(pops.since, on and popHolds(), now)
+			-- (oneGuide, issue 3228) a popup already waiting also waits out an open window: the Shop opened during a
+			-- Next cat walk counted as free, and the popup landed over it and took the tap meant for its X
+			local OneGuideRules = require(Shared:WaitForChild("OneGuideRules"))
+			local held = on
+				and OneGuideRules.popWaits(
+					popHolds(),
+					UI.anyWindowOpen(),
+					LiveFlags.isOn(OneGuideRules.FLAG)
+				)
+			pops.since = PopsWaitRules.track(pops.since, held, now)
 			if not on or PopsWaitRules.ready(pops.since, now) then
 				-- their turn: to the front of the line in the order they came
 				for i = #pops.held, 1, -1 do
