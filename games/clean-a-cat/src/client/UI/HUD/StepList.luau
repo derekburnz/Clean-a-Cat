@@ -47,7 +47,8 @@ local ICON, ROW, WORDS, WIDTH, PAD, GAP, TICK = 48, 56, 22, 262, 10, 4, 24
 -- With the switch on the rows are wider and the words wrap to a second line, which the row's height already holds.
 local WIDTH_READ = 316
 -- (phoneList) the compact form, design px: the picture as large as the step line's own, the tick beside it
-local SMALL = { icon = 34, row = 38, width = 64, pad = 6, gap = 2, tick = 18, corner = 12, edge = 3 }
+local SMALL =
+	{ icon = 34, row = 38, width = 64, pad = 6, gap = 2, tick = 18, corner = 12, edge = 3 }
 local CORNER, EDGE_LINE = 18, 4
 
 type Row = {
