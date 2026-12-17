@@ -131,7 +131,10 @@ local function run(name, stage, meterStep, kid)
 		if shown == 0 then
 			table.insert(misses, entry[1] .. " cat: never shown within " .. SHOW_WAIT .. " s")
 		elseif off > 0 then
-			table.insert(misses, string.format("%s cat: off the cat %d of %d frames", entry[1], off, shown))
+			table.insert(
+				misses,
+				string.format("%s cat: off the cat %d of %d frames", entry[1], off, shown)
+			)
 		end
 	end
 	if #misses > 0 then

@@ -89,7 +89,12 @@ end
 
 -- Is a spa task's tip due: the first meeting (`firstDue`, ShowHowRules.taskDue's answer), or a REPEAT task that has
 -- waited IDLE_WAIT (`waited`: seconds since it came up) with the player standing still that long (`still`).
-function EveryTipRules.taskDue(id: string?, firstDue: boolean, waited: number, still: number): boolean
+function EveryTipRules.taskDue(
+	id: string?,
+	firstDue: boolean,
+	waited: number,
+	still: number
+): boolean
 	if firstDue then
 		return true
 	end

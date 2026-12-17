@@ -444,7 +444,11 @@ local function step(dt: number)
 	end
 	-- (washNoWait, issue 3150) the camera snaps by itself 0.4 s after it comes up: no "Tap the camera" to flash
 	local snapHides = if LiveFlags.isOn(EveryTipRules.FLAG)
-		then EveryTipRules.photoHidden(stage, LiveFlags.isOn("washNoWait"), LiveFlags.isOn("photoTap")) -- (everyTip) not while photoTap waits for a tap
+		then EveryTipRules.photoHidden(
+			stage,
+			LiveFlags.isOn("washNoWait"),
+			LiveFlags.isOn("photoTap")
+		) -- (everyTip) not while photoTap waits for a tap
 		else stage == "styled" and LiveFlags.isOn("washNoWait")
 	if snapHides then
 		since = now
@@ -532,7 +536,10 @@ local function step(dt: number)
 		end
 		motion = if game == KidWordsRules.PERFUME
 			then HOLD
-			elseif every and game then EveryTipRules.motion(game, ShowHowRules.HINT_MOTION[game]) :: string
+			elseif every and game then EveryTipRules.motion(
+				game,
+				ShowHowRules.HINT_MOTION[game]
+			) :: string
 			elseif game then ShowHowRules.HINT_MOTION[game]
 			else "tap"
 		say = if game then ShowHowRules.SAY[game] else ShowHowRules.TASK_SAY[taskId :: string]
