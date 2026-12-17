@@ -111,7 +111,9 @@ function ClaimAllButton.draw(
 	count.Text = QuestTabsViewRules.dotText(waiting)
 	count.Parent = d
 
-	b.Activated:Connect(fn)
+	b.Activated:Connect(function()
+		fn()
+	end)
 	return row
 end
 
