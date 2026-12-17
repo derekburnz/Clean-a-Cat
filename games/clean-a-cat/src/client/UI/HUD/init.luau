@@ -624,14 +624,23 @@ local function redraw()
 		local AwayTop = require(script:WaitForChild("AwayTop"))
 		local holderFrame = root
 		local text = awayLine
-		if text ~= nil and holderFrame ~= nil and LiveFlags.isOn(AwayTop.FLAG) and on() and not focus and not away then
+		if
+			text ~= nil
+			and holderFrame ~= nil
+			and LiveFlags.isOn(AwayTop.FLAG)
+			and on()
+			and not focus
+			and not away
+		then
 			local above: GuiObject? = TipLine.shown()
 			if above == nil and p.steps.Visible then
 				above = p.steps
 			end
 			local top = 8
 			if above ~= nil then
-				local under = above.AbsolutePosition.Y + above.AbsoluteSize.Y - holderFrame.AbsolutePosition.Y
+				local under = above.AbsolutePosition.Y
+					+ above.AbsoluteSize.Y
+					- holderFrame.AbsolutePosition.Y
 				top = math.max(top, under + AWAY_GAP * scale)
 			end
 			AwayTop.set(holderFrame, {

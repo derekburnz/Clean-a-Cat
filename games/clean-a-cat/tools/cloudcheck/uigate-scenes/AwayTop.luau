@@ -7,7 +7,9 @@ local h = ...
 
 local function busy()
 	h.allButtons(true)
-	for _, name in { "awayCoins", "helperAway", "christmasEvent", "hudDeclutter", "awayLineClear", "awayTop" } do
+	for _, name in
+		{ "awayCoins", "helperAway", "christmasEvent", "hudDeclutter", "awayLineClear", "awayTop" }
+	do
 		h.flag(name, true)
 	end
 	workspace:SetAttribute("ChristmasOn", true)
