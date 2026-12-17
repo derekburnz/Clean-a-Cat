@@ -1,0 +1,1 @@
+- `awayTop` (issue 3490): the "+N while away" line on a rejoin shows as its own pill at the top middle, not by the coin pill (Derek 2026-12-17). Needs awayCoins on (helperAway for the helpers picture). Client only, no save or server change. May go live once Derek has seen it on dev after a rejoin.
