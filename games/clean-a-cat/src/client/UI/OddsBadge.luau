@@ -70,10 +70,11 @@ end
 -- (oddsSoft) restyles a badge `attach` made into the quiet look and returns the soft badge's size in design px.
 -- The tap area keeps its size (never under MIN_TAP real px), so the chances stay one easy tap away.
 function OddsBadge.soften(hit: TextButton): number
-	local badge = hit:FindFirstChild("Badge")
-	if not (badge and badge:IsA("TextLabel")) then
+	local found = hit:FindFirstChild("Badge")
+	if not (found and found:IsA("TextLabel")) then
 		return 0
 	end
+	local badge = found :: TextLabel
 	local scale = Kit.screenScale()
 	local size = math.max(
 		math.ceil(OddsBadge.SOFT_MIN / scale),
