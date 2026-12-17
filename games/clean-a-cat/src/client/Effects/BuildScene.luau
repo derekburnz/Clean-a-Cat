@@ -50,6 +50,11 @@
 --   BuildScene.diff(have, want) -> (add, drop)         pure: ghosts to make and to take away
 --   BuildScene.start(onStart)                          binds once; onStart closes open windows (EffectsController)
 --   BuildScene.owns(id) -> boolean                     a scene took this build's finish just now: BuildMoment stands down
+--   BuildScene.boxAround(boxes) -> (Vector3?, Vector3?) pure: the flat-floored box round world boxes { cf, size }
+--   BuildScene.spotOf(id) -> (Vector3?, Vector3?)      where build `id` will stand in the player's plot (the same
+--                                                      placement the ghost uses): its box's centre and size, or nil
+--                                                      for a build with no model of its own (builderKit, issue 3349:
+--                                                      BuilderRounds sends the builder there)
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -450,6 +455,55 @@ local function sourcesFor(id: string, plot: Model, slot: number): { { asset: Mod
 		end
 	end
 	return out
+end
+
+function BuildScene.boxAround(boxes: { { cf: CFrame, size: Vector3 } }): (Vector3?, Vector3?)
+	local low: Vector3? = nil
+	local high: Vector3? = nil
+	for _, box in boxes do
+		local h = box.size / 2
+		for _, c in
+			{
+				Vector3.new(-1, -1, -1),
+				Vector3.new(1, -1, -1),
+				Vector3.new(-1, 1, -1),
+				Vector3.new(1, 1, -1),
+				Vector3.new(-1, -1, 1),
+				Vector3.new(1, -1, 1),
+				Vector3.new(-1, 1, 1),
+				Vector3.new(1, 1, 1),
+			}
+		do
+			local p = box.cf:PointToWorldSpace(h * c)
+			low = if low then (low :: Vector3):Min(p) else p
+			high = if high then (high :: Vector3):Max(p) else p
+		end
+	end
+	if low == nil or high == nil then
+		return nil, nil
+	end
+	local a, b = low :: Vector3, high :: Vector3
+	return (a + b) / 2, b - a
+end
+
+function BuildScene.spotOf(id: string): (Vector3?, Vector3?)
+	local plot, slot = myPlot()
+	if plot == nil or slot == nil then
+		return nil, nil
+	end
+	local ok, sources = pcall(sourcesFor, id, plot :: Model, slot :: number)
+	if not ok or type(sources) ~= "table" then
+		return nil, nil
+	end
+	local boxes: { { cf: CFrame, size: Vector3 } } = {}
+	for _, source in sources do
+		local boxCf, size = source.asset:GetBoundingBox()
+		table.insert(boxes, {
+			cf = source.at * source.asset:GetPivot():ToObjectSpace(boxCf),
+			size = size,
+		})
+	end
+	return BuildScene.boxAround(boxes)
 end
 
 local function sceneFolder(): Folder

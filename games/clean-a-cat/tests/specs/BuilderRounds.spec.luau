@@ -111,4 +111,24 @@ return function()
 			expect(toward.Z < -0.99).to.equal(true)
 		end)
 	end)
+	describe("kit (builderKit, issue 3349)", function()
+		it("ships behind a switch that starts off", function()
+			expect(table.find(LiveFlags.KEYS, BuilderRounds.KIT_FLAG)).to.be.ok()
+			expect(LiveFlags.OFF_BY_DEFAULT[BuilderRounds.KIT_FLAG]).to.equal(true)
+		end)
+		it("puts the toolbox beside his first spot, on his side, away from the build", function()
+			local work, center = Vector3.new(0, 0, 10), Vector3.new(0, 2, 0)
+			local at = BuilderRounds.kitAt(work, center).Position
+			expect(at.Y).to.equal(0)
+			expect(at.Z > work.Z).to.equal(true) -- further from the build than he is
+			expect(math.abs(at.X) > 0.5).to.equal(true) -- beside him, not under him
+			expect((at - work).Magnitude < 3).to.equal(true)
+		end)
+		it("hides the board's toolbox whenever the builder is not by the board", function()
+			expect(BuilderRounds.kitHidden(true, false, false)).to.equal(false) -- he hammers by the board
+			expect(BuilderRounds.kitHidden(true, true, false)).to.equal(true) -- his copy works at the build
+			expect(BuilderRounds.kitHidden(true, false, true)).to.equal(true) -- BuilderPuff hides him
+			expect(BuilderRounds.kitHidden(false, false, false)).to.equal(true) -- no builder at all
+		end)
+	end)
 end
