@@ -28,6 +28,13 @@
 -- folds shut and leaves the list, and the rows under it move up. A list first drawn mid-wash holds only the steps
 -- left. With Reduced Motion the row leaves at once. Off: done rows stay, ticked, as before.
 --
+-- (oneList, issue 3496; Derek 2026-12-17: "the tasks for minigames should just be a standard side list ... not mixes
+-- of sometimes tasks appearing on top just one consistent way of showing") With the switch on the list is the only
+-- step display: the HUD hides the top step line while it shows, it shows on a short screen too, and every row keeps
+-- its picture, word and tick on every screen and step. On a short screen the rows are a phone size (PHONE) in place
+-- of pictures alone; the bow step keeps the same form (setSmall does nothing). Off: as above.
+--   StepList.isPhone()                 true while it shows in its phone size (the switch on a short screen)
+--
 -- It only shows; it is not pressable.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
@@ -44,6 +51,7 @@ local StepList = {}
 StepList.FLAG = "washChecklist"
 StepList.PHONE_FLAG = "phoneList"
 StepList.TRIM_FLAG = "listTrim"
+StepList.ONE_FLAG = "oneList"
 StepList.TRIM_HOLD = 0.5 -- seconds a finished row keeps its tick before it goes
 StepList.TRIM_FOLD = 0.25 -- seconds its fade and fold take
 local HUD_FLAG = "gameHud"
@@ -62,6 +70,20 @@ local WIDTH_READ = 316
 local SMALL =
 	{ icon = 34, row = 38, width = 64, pad = 6, gap = 2, tick = 18, corner = 12, edge = 3 }
 local CORNER, EDGE_LINE = 18, 4
+-- (oneList) the phone size, design px: the compact row's picture with the word beside it (20 design px is 15 real at
+-- the 0.75 scale floor, over the 14 px text floor)
+local PHONE = {
+	icon = 34,
+	row = 40,
+	words = 20,
+	width = 150,
+	pad = 6,
+	gap = 2,
+	tick = 18,
+	corner = 12,
+	edge = 3,
+	space = 8,
+}
 
 type Row = {
 	frame: Frame,
@@ -98,14 +120,25 @@ function StepList.isOn(): boolean
 	return LiveFlags.isOn(StepList.FLAG) and LiveFlags.isOn(HUD_FLAG)
 end
 
+local function oneList(): boolean
+	return LiveFlags.isOn(StepList.ONE_FLAG)
+end
+
 function StepList.isShown(): boolean
 	local _, short = Kit.screenScale()
-	return #steps > 0 and StepList.isOn() and (not short or LiveFlags.isOn(StepList.PHONE_FLAG))
+	return #steps > 0
+		and StepList.isOn()
+		and (not short or LiveFlags.isOn(StepList.PHONE_FLAG) or oneList())
 end
 
 function StepList.isCompact(): boolean
 	local _, short = Kit.screenScale()
-	return (short or forcedSmall) and StepList.isShown()
+	return not oneList() and (short or forcedSmall) and StepList.isShown()
+end
+
+function StepList.isPhone(): boolean
+	local _, short = Kit.screenScale()
+	return short and oneList() and StepList.isShown()
 end
 
 local redraw: () -> ()
@@ -179,12 +212,14 @@ redraw = function()
 	local scale = Kit.screenScale()
 	p.scale.Scale = scale
 	local small = StepList.isCompact()
-	local pad = UDim.new(0, if small then SMALL.pad else PAD)
+	local phone = StepList.isPhone()
+	local tight = small or phone
+	local pad = UDim.new(0, if small then SMALL.pad elseif phone then PHONE.pad else PAD)
 	p.padding.PaddingLeft, p.padding.PaddingRight = pad, pad
 	p.padding.PaddingTop, p.padding.PaddingBottom = pad, pad
-	p.layout.Padding = UDim.new(0, if small then SMALL.gap else GAP)
-	p.corner.CornerRadius = UDim.new(0, if small then SMALL.corner else CORNER)
-	p.edge.Thickness = if small then SMALL.edge else EDGE_LINE
+	p.layout.Padding = UDim.new(0, if small then SMALL.gap elseif phone then PHONE.gap else GAP)
+	p.corner.CornerRadius = UDim.new(0, if tight then SMALL.corner else CORNER)
+	p.edge.Thickness = if tight then SMALL.edge else EDGE_LINE
 	for index, row in p.rows do
 		local step = steps[index]
 		-- a row past this cat's steps leaves the list (Parent, not Visible: a hidden row still counts in some
@@ -224,14 +259,20 @@ redraw = function()
 		local read = LiveFlags.isOn(Kit.HUD_READ_FLAG)
 		row.frame.Size = if small
 			then UDim2.fromOffset(SMALL.width, SMALL.row)
+			elseif phone then UDim2.fromOffset(PHONE.width, PHONE.row)
 			else UDim2.fromOffset(if read then WIDTH_READ else WIDTH, ROW)
-		local iconSide = if small then SMALL.icon else ICON
-		local tickSide = if small then SMALL.tick else TICK
+		local iconSide = if small then SMALL.icon elseif phone then PHONE.icon else ICON
+		local tickSide = if small then SMALL.tick elseif phone then PHONE.tick else TICK
 		row.iconBox.Size = UDim2.fromOffset(iconSide, iconSide)
 		row.tick.Size = UDim2.fromOffset(tickSide, tickSide)
-		row.tick.Position = UDim2.new(1, if small then -4 else -6, 0.5, 0)
+		row.tick.Position = UDim2.new(1, if tight then -4 else -6, 0.5, 0)
 		row.words.Visible = not small -- the picture alone; the top line says the step's word
-		row.words.TextWrapped = read
+		-- (oneList) the phone row's word sits closer to its smaller picture
+		local space = if phone then PHONE.space else 14
+		row.words.Position = UDim2.fromOffset(iconSide + space, 0)
+		row.words.Size = UDim2.new(1, -(iconSide + space + 4 + tickSide), 1, 0)
+		row.words.TextSize = if phone then PHONE.words else WORDS
+		row.words.TextWrapped = read and not phone -- (oneList) one line in the phone row
 		row.words.Text = step.say
 		row.words.TextColor3 = if done then Kit.INK_SOFT else Kit.INK
 		row.tick.TextColor3 = Kit.tick()
@@ -260,6 +301,7 @@ function StepList.onFlagsChanged(fn: () -> ())
 			StepList.FLAG,
 			StepList.PHONE_FLAG,
 			StepList.TRIM_FLAG,
+			StepList.ONE_FLAG,
 			"listStays",
 			HUD_FLAG,
 			Kit.HUD_READ_FLAG,
