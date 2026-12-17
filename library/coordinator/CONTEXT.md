@@ -50,10 +50,10 @@ Review-QA and Sync-Agent keep the same permissions after each reset.
 3. Resolve the old thread. Only one of each runs at a time (two Remote Control sessions on one Studio collide).
 
 ## 5. Scheduled idle check
-While any issue or PR is open, about every 20 minutes: list threads; start a task thread for the next open issue in any area with no running thread (section 2); ping Review-QA about a PR open over an hour with no verdict; resolve any task thread whose PR merged and that still shows open with nothing owed. If nothing is open, pause the check: each firing costs usage. Other scheduled reads: `library/areas/growth/scheduled-tasks.md`.
+While any issue or PR is open, about every 20 minutes: list threads; start a routine thread for any open bot issue "Nightly full check failed on main", "Nightly dev check is failing" or "Vault nightly update" with no thread or PR on it (skill `routine-upkeep`: no new issue, no Sync filing, Derek 2026-12-17); start a task thread for the next open issue in any area with no running thread (section 2); ping Review-QA about a PR open over an hour with no verdict; resolve any task thread whose PR merged and that still shows open with nothing owed. If nothing is open, pause the check: each firing costs usage. Other scheduled reads: `library/areas/growth/scheduled-tasks.md`.
 
 ## 6. Tidy pass, every 3 days
-Derek's rule (2026-12-08): every 3 days file one `tools` Task issue "Tidy pass <date>" and start one thread for it. Its checklist, all in one small PR:
+Derek's rule (2026-12-08): every 3 days start one thread for the tidy pass, with no issue (routine upkeep, Derek 2026-12-17; skill `routine-upkeep`). The PR title says "Tidy pass <date>". Its checklist, all in one small PR:
 - [ ] Trim rules and notes that are out of date or said twice: `AGENTS.md`, `library/_shared/rules.md`, each area `CONTEXT.md` (Known traps above all), `CLAUDE.md` traps. Keep a lesson only if a thread would trip on it again.
 - [ ] `python3 -I library/_tools/links.py . --skip docs games assets`: 0 broken.
 - [ ] Run `/doctor` in a session and read its context section: skill descriptions and memory files that cost the most. Shorten or set a rarely used skill to `name-only` in `.claude/settings.json`. A cloud thread has no `/doctor`: compare the listed skills' `description` lengths and check `skillOverrides` matches `library/_shared/skills.md`.

@@ -840,7 +840,9 @@ local function update(rig: Rig, now: number)
 		StaffPose.carry(rig.pose, rig.carry, down)
 	end
 	if rig.builder then
+		-- (switch builderKit, issue 3349) BuilderRounds marks a builder with no place to work idle: no swing
 		local building = rig.model:GetAttribute("Building") == true
+			and rig.model:GetAttribute("BuilderIdle") ~= true
 		rig.hammer =
 			CustomerPose.approach(rig.hammer, if building then 1 else 0, StaffPose.BLEND, dt)
 		-- (switch buildSite, issue 1865) BuilderRounds' copy changes tool round the build
