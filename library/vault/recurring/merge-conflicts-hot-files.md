@@ -11,7 +11,7 @@ match: ["conflict", "dirty with main", "out of date with main"]
 
 **Keeps happening:** Several threads edit the same hot files at once; the later PR goes red or sits dirty with no CI.
 
-**Seen:** PRs 1783, 2091, 2442, 2556; about 19 change requests. Nightly: PRs 2281, 3020 (2026-12-13). Nightly: PRs 3114 (2026-12-15).
+**Seen:** PRs 1783, 2091, 2442, 2556; about 19 change requests. Nightly: PRs 2281, 3020 (2026-12-13). Nightly: PRs 3114 (2026-12-15). Nightly: PRs 3395 (2026-12-17).
 
 **Check:** Before review: `git fetch origin main && git merge origin/main`, then `git merge-tree --write-tree origin/main HEAD` is clean. Before touching a hot file, list open PRs that touch it (`gh api "repos/derekburnz/Clean-a-Cat/pulls?state=open&per_page=100"` then `pulls/<n>/files`). Append-only lists are one file per entry (issue 2246).
 
