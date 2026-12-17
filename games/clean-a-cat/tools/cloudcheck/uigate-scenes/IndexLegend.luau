@@ -112,9 +112,7 @@ return {
 				wantLegend(5)
 				local goals = gui():FindFirstChild("Goals", true)
 				if goals == nil or goals:FindFirstChild("Claim", true) == nil then
-					error(
-						"IndexLegend: no Claim beside the tabs for the Legendary step that is reached"
-					)
+					error("IndexLegend: no Claim beside the tabs for the Legendary step that is reached")
 				end
 				local jump = gui():FindFirstChild("JumpLegendary", true)
 				if jump == nil or jump:FindFirstChild("Alert") == nil then
