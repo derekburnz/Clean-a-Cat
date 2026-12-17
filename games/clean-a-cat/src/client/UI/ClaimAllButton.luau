@@ -61,7 +61,7 @@ function ClaimAllButton.draw(
 	b.AutoButtonColor = true
 	b.AnchorPoint = Vector2.new(0.5, 0)
 	b.Position = UDim2.new(0.5, 0, 0, ClaimAllButton.ROOM)
-	b.Size = UDim2.new(0, ClaimAllButton.WIDTH, 0, tap)
+	b.Size = UDim2.fromOffset(ClaimAllButton.WIDTH, tap)
 	b.BackgroundColor3 = ClaimAllButton.FILL
 	b.Text = ""
 	b:SetAttribute("Says", `Claim all {waiting}`)
