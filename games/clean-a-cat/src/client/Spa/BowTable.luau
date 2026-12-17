@@ -36,8 +36,8 @@ BowTable.FLAG = BowTableRules.FLAG
 local RING_NAME = "PH_BowTableRing"
 local OUTLINE_NAME = "PH_BowTableOutline"
 local ARROW_NAME = "PH_BowShowArrow"
-local BowShowRules = require(Shared:WaitForChild("BowShowRules"))
 local BowRimRules = require(Shared:WaitForChild("BowRimRules"))
+local BowShowRules = require(Shared:WaitForChild("BowShowRules"))
 local RIM_NAME = "PH_BowRim"
 local YELLOW = Color3.fromRGB(255, 214, 51)
 
