@@ -2,6 +2,10 @@
 
 Derek is moving to one fresh thread per issue (2026-12-08). A fresh Review-QA thread replaces this one and is reset about once a day with the same permissions. Read `CONTEXT.md` beside it first, then this file, and you can take the role cold. Older states are in git history.
 
+## 0. Latest (2026-12-17, fresh Review-QA thread, branch `claude/project-thread-s7bkbm`)
+- Merged: 3480 (guide tidy), 3482 (Blender skills re-copy, PASS), 3481 (builderKit, nightly full check fixes, vault nightly, routine-upkeep skill; PASS after its changed scenes passed at all 18 gated sizes). Full check by hand dispatched on the new main for the waiting live push.
+- Section 1 below is the 2026-12-09 state, kept for its standing conditions (section 2).
+
 ## 1. State (2026-12-09, 10:45 PM UTC, fresh Review-QA thread, branch `claude/project-thread-0ic7o0`)
 - **Merged this shift:** 2658 (2651 CatPass jitter; 2662 closed as the duplicate), 2512, 2503, 2504, 2661, 2529, 2664 (upload gate), 2644, 2542, 2516, 2591, 2594, 2511, 2564, 2558; 2508 armed.
 - **Open at handover:** 2510 (crate odds, launch blocker 2486; author was fixing UI gate taps and cut text, full run on 674496b) and 2517 (advent card, booth sign; full run on 5fa79a6). Review each once its full run is in.
@@ -9,7 +13,7 @@ Derek is moving to one fresh thread per issue (2026-12-08). A fresh Review-QA th
 - **Model PR check:** `pr_qa.sh` runs in a cloud thread after `pip install bpy numpy`; run `run_qa.py` with `GAME_REPO` set. A FAIL line that main's own FBX also shows is KNOWN (PR 2516: SpaPlotInside Bands<->Tiles, 1 coplanar pair).
 - **Uploads:** CatPass1 128708797032856, ThankYou 103338703776202 (shared folder `notes/upload-ids/upload-ids-2026-12-09.txt`), set on dev by store-setup icons; CatPass1 on live needs Derek's words.
 - **Full UI gate on a branch:** dispatch `check.yml` with `ref=<branch>`. Runners queue fast; do not start more than a few at once, and never ahead of main's own full check before a live publish.
-- **UPLOAD_GATE_BRANCH** still names an older reviewer branch; gate PRs are armed by hand.
+- **Upload gate PRs merge by themselves:** `.github/scripts/automerge.sh` merges an `Upload gate: ...` PR from any `claude/` branch (UPLOAD_GATE_PREFIX) that only adds lines to `.github/upload-allow.txt`, once its checks are green. No arming by hand.
 - **Trials ending 2026-12-15** (list: `library/areas/gameplay/tool-trials-1803.md`): ask Derek keep or remove that day.
 
 ## 2. Conditions I set that a later PR must meet
