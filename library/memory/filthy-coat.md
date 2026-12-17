@@ -1,0 +1,12 @@
+---
+name: filthy-coat
+description: Level 4 filthy coat on dirty cats (issue 3128): design, build traps, checks
+---
+- Issue 3128 (2026-12-15, Derek's ask "make it look dirtier"): level 4 cats get a caked coat. Each mud piece `_MudNN` gets a nested child Model `_MudNN_Cake` (DirtLevel 4) built in blender/dirt.py `_cakes`: wrap grown up to 2 mud pixels, drips, face splats, clumps, darker palette row 21. Nested in its mud, so scrub, trim and GrimeCoat treat it as that piece: scrub count unchanged, no switch. Suds (mascot, first session) gets no cakes.
+- Traps: cakes must not change levels 1 to 3. rbx_zfight.unfight runs first without cakes, then moves cake faces first. Lather (sit tub coat) is built after cakes and avoids them (lather TRIES 14). Cakes retry bigger on a clash with the model or with their own boxes (qa self z-fight), CAKE_TRIES 8.
+- Full dirty rebuild: about 330 models; with --render about an hour on 4 cores. Use 4 parallel `--only` chunks; build_all --only does not write the manifest (use manifest_cat_rows.py or collect rows and merge). Delete untracked FBX and previews a partial build writes for cats that never had them.
+- Follow-up 3136 (2026-12-15): all 108 Dirty4 card pictures re-rendered (PR 3172, gate 3173), uploaded under the group, ids wired in PR 3175. Re-render of 108 portraits takes about 45 min in one ui_renders.py run. Ids: shared folder notes/upload-ids/upload-ids-2026-12-15.txt.
+- Redo 2026-12-16 (issue 3348, Derek 9:24 AM ET: level 4 "should follow the same pattern as the previous tiers in patches not just coat the whole cat it looks bad and not the same style either"): CAKE_GROW 0 and cakes wear the tier's own mud shades (`_cake_for` returns `_mud_for`). Cause: 20 grown dark wraps joined into one coat. Dirty4 card pictures need a re-render and upload again: issue 3381.
+- Rebuild method that worked: 4 chunks of `--only Cat_<Name>_Dirty,...` with --render through a small wrapper that hooks gates.check and dumps the rows, then one merge into exports/manifest.json (rows keep the old order) and gates.write_report. About 50 min on 4 cores; other heavy checks at the same time slow it.
+- library/areas/model/tools/filthy_sheet.py renders levels 0 to 4 side by side from the rbx models.
+- 2026-12-16 issue 3381: 108 Dirty4 cards re-rendered after PR 3408 (PR 3454; 4 parallel ui_renders chunks, about 40 min, /tmp venv with bpy 5.2.4). Left: Review-QA image gate + allow lines, upload-asset runs, wire ids in PortraitIds.luau (Closes #3381), dev load check.

@@ -1,0 +1,10 @@
+---
+name: hotel-expeditions
+description: Derek's 2026-12-16 ask to replace Book a hotel stay with pet expeditions; spec and status
+---
+- Derek 2026-12-16 11:23 AM ET: remove the "Book a hotel stay" popup. Add a small walk-up station with a hotel NPC (cat or human) that opens an expedition menu.
+- Expeditions like other games: Easy/Medium/Hard/Extreme unlocked in order; harder = better rewards and longer time. Up to 4 pets. Success rate from rarities sent (odds always shown). Some expeditions need at least 1 pet of a set rarity. Auto fill picks the lowest rarity mix that still reaches 100%. Pets equipped to players or helpers cannot be sent. Good pet picker, themed expeditions, rewards shown cleanly.
+- Plan: issues first (spec doc PR, station/NPC model, server gameplay, UI), area labels, switches off by default, PR per part. Hotel goal order is being changed by the "Fix goal list pacing" thread; do not fight it.
+- Built 2026-12-16 (switch hotelExpeditions, issues 3414 spec, 3415 server, 3416 model, 3417 UI; PRs 3422, 3430 merged, 3443 open). Spec: docs/design/clean-a-cat/features/pet-expeditions.md. Picks (thread's, not Derek's): points C1 U2 R4 E7 L12; Easy 10 min need 4, Medium 30 min need 10, Hard 2 h need 20 (Rare+), Extreme 8 h need 36 (Epic+); coins 150/450/1500/5000; unlock after 3 wins; 2 crews at once; miss pays a quarter, pets safe.
+- 2026-12-16 later: desk and explorer hat models done (expedition.py, in PR 3443), placed by ExpeditionService with placeholder fallback; reward chips use existing Icons (Coins, SupplyShampoo, Crate, Bow, CrateRoyal), no new upload; 18-size gate clean. Model trap: a part resting on another at the same plane (post on floor under a counter, backpack on top) fails qa z-fighting; sink by 0.02. Still left: Derek dev check, go-live line.
+- Older left: model issue 3416 (desk and guide models, reward icons replace emoji), dev check by Derek, go-live line docs/growth/go-live/hotelExpeditions.md. Traps: gate does not clip scroll contents; main scroll height is summed from set sizes, not read from layout.
