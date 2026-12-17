@@ -37,6 +37,8 @@ local RING_NAME = "PH_BowTableRing"
 local OUTLINE_NAME = "PH_BowTableOutline"
 local ARROW_NAME = "PH_BowShowArrow"
 local BowShowRules = require(Shared:WaitForChild("BowShowRules"))
+local BowRimRules = require(Shared:WaitForChild("BowRimRules"))
+local RIM_NAME = "PH_BowRim"
 local YELLOW = Color3.fromRGB(255, 214, 51)
 
 type Held = {
@@ -46,6 +48,10 @@ type Held = {
 	size: Vector3, -- the button's tap box before it sat on the table
 	look: Model?, -- the bow model that was scaled, and
 	was: number?, -- its scale before
+	rim: Model?, -- (bowRim) the yellow copy of the bow behind it, with no Highlight
+	rimParts: { BasePart }, -- its parts, whose Transparency pulses
+	rimAt: CFrame, -- where it sits from the bow's pivot, centred on the bow
+	rimPush: number, -- studs it sits back from the camera
 }
 
 local held: { Held } = {}
@@ -257,7 +263,92 @@ local function makeOutline(look: Model): Highlight
 	return light
 end
 
+-- (switch bowRim, issue 3499) The bow's rim with no Highlight: a plain yellow copy of the bow's own shape,
+-- BowRimRules.SCALE times its size and centred on it; step() keeps it just behind the bow from the camera, so only its
+-- edge shows round the bow. Nothing in it can be touched, hit by a tap or cast a shadow. Nil when the bow cannot be
+-- copied.
+local function makeRim(item: Held, look: Model)
+	look.Archivable = true
+	local made = look:Clone()
+	if made == nil then
+		return
+	end
+	local rim = made :: Model
+	rim.Name = RIM_NAME
+	local parts: { BasePart } = {}
+	for _, piece in rim:GetDescendants() do
+		if piece:IsA("BasePart") then
+			local part = piece :: BasePart
+			part.Anchored = true
+			part.CanCollide = false
+			part.CanQuery = false
+			part.CanTouch = false
+			part.CastShadow = false
+			part.Massless = true
+			part.Material = Enum.Material.SmoothPlastic
+			part.Color = BowRimRules.COLOR
+			part.Transparency = BowRimRules.SOLID
+			if part:IsA("MeshPart") then
+				(part :: MeshPart).TextureID = ""
+			end
+			table.insert(parts, part)
+		elseif piece:IsA("SpecialMesh") then
+			local mesh = piece :: SpecialMesh
+			mesh.TextureId = ""
+			mesh.VertexColor = Vector3.one
+		elseif not piece:IsA("DataModelMesh") then
+			piece:Destroy() -- the bow's outline, arrow, welds, attachments, decals and anything else
+		end
+	end
+	if #parts == 0 then
+		rim:Destroy()
+		return
+	end
+	rim:ScaleTo(look:GetScale() * BowRimRules.SCALE)
+	local box, size = look:GetBoundingBox()
+	rim:PivotTo(look:GetPivot())
+	local rimBox = rim:GetBoundingBox()
+	rim:PivotTo(rim:GetPivot() + (box.Position - rimBox.Position))
+	item.rimAt = look:GetPivot():ToObjectSpace(rim:GetPivot())
+	item.rimPush = BowRimRules.push(math.max(size.X, size.Y, size.Z))
+	item.rimParts = parts
+	item.rim = rim
+	rim.Parent = Workspace
+	require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("Hints")).mark(rim) -- (hintsToggle) off with Hints off
+end
+
+-- (bowRim) Keeps the rim on its bow, pushed back from the camera, and pulses it; gone while a bow is in the hand.
+local function rimStep(item: Held, t: number, still: boolean)
+	local rim = item.rim
+	local look = item.look
+	if rim == nil or look == nil or look.Parent == nil then
+		return
+	end
+	local held = BowDrag.active()
+	local clear = BowRimRules.look(t, held, still)
+	for _, part in item.rimParts do
+		part.Transparency = clear
+	end
+	if held then
+		return
+	end
+	local at = look:GetPivot() * item.rimAt
+	local camera = Workspace.CurrentCamera
+	if camera then
+		local away = at.Position - camera.CFrame.Position
+		if away.Magnitude > 0.01 then
+			at += away.Unit * item.rimPush
+		end
+	end
+	rim:PivotTo(at)
+end
+
 local function drop(item: Held)
+	local rim = item.rim
+	if rim and rim.Parent then
+		rim:Destroy()
+	end
+	item.rim = nil
 	local ring = item.ring
 	if ring and ring.Parent then
 		ring:Destroy()
@@ -307,6 +398,7 @@ local function step()
 	local size = BowTableRules.pulse(os.clock() - began, still)
 	local dim = BowTableRules.outline(os.clock() - began, still)
 	for _, item in held do
+		rimStep(item, os.clock() - began, still)
 		local gui = item.ring
 		if gui then
 			gui.Enabled = not BowDrag.active() -- a bow is in the player's hand: nothing pulses under it
@@ -317,7 +409,7 @@ local function step()
 		end
 		local outline = item.outline
 		if outline then
-			outline.Enabled = not BowDrag.active()
+			outline.Enabled = not BowDrag.active() and item.rim == nil -- (bowRim) the rim stands in for it
 			outline.OutlineTransparency = dim
 			local found = if outline.Parent then outline.Parent:FindFirstChild(ARROW_NAME) else nil
 			local arrow: BillboardGui? = if found and found:IsA("BillboardGui")
@@ -378,6 +470,10 @@ function BowTable.hold(
 		size = button.Size,
 		look = nil,
 		was = nil,
+		rim = nil,
+		rimParts = {},
+		rimAt = CFrame.identity,
+		rimPush = 0,
 	}
 	local look = button:FindFirstChild(BowDrag.LOOK_NAME)
 	if look and look:IsA("Model") then
@@ -385,6 +481,9 @@ function BowTable.hold(
 		item.look = bow
 		item.was = bow:GetScale()
 		bow:ScaleTo(BowTableRules.BOW_SCALE)
+		if LiveFlags.isOn(BowRimRules.FLAG) then
+			makeRim(item, bow) -- (bowRim) before the outline and arrow are added, so the copy carries neither
+		end
 		if LiveFlags.isOn(BowTableRules.SEEN_FLAG) then
 			item.outline = makeOutline(bow) -- (bowTableSeen) the bow's edge, not a filled ring
 		end
