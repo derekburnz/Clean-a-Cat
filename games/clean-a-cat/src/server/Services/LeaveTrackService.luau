@@ -8,6 +8,7 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local AdHold = require(Shared:WaitForChild("AdHold"))
 local CarryRules = require(Shared:WaitForChild("CarryRules"))
 local CatRules = require(Shared:WaitForChild("CatRules"))
 local Guard = require(Shared:WaitForChild("Guard"))
@@ -146,7 +147,7 @@ local function onJoined(player: Player)
 	if states[player] then
 		return
 	end
-	states[player] = {
+	local state: State = {
 		joinedAt = os.clock(),
 		loaded = false,
 		first = false,
@@ -157,6 +158,13 @@ local function onJoined(player: Player)
 		try = nil,
 		connection = nil,
 	}
+	states[player] = state
+	-- (adHold, issue 3470) the session's length counts from the player coming in from behind Roblox's pre-roll ad
+	AdHold.onConnected(player, function()
+		if states[player] == state then
+			state.joinedAt = os.clock()
+		end
+	end)
 end
 
 -- session_end, once per player as they leave.
@@ -170,6 +178,11 @@ local function onLeft(player: Player)
 		state.connection:Disconnect()
 	end
 	if not on() then
+		return
+	end
+	if AdHold.waiting(player) then
+		-- (adHold, issue 3470) gone before Roblox's pre-roll ad ended: never in the game, so no session (Roblox does
+		-- not count these against the game either)
 		return
 	end
 	local try = state.try

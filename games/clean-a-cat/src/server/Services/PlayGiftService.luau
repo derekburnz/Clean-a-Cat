@@ -11,6 +11,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local AdHold = require(Shared:WaitForChild("AdHold"))
 local ClaimAllRules = require(Shared:WaitForChild("ClaimAllRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local PlayGiftRules = require(Shared:WaitForChild("PlayGiftRules"))
@@ -64,6 +65,10 @@ local function show(player: Player)
 end
 
 local function tick(player: Player, now: number)
+	if AdHold.waiting(player) then
+		lastTick[player] = nil -- (adHold, issue 3470) time behind Roblox's pre-roll ad is not play
+		return
+	end
 	local save = DataService.get(player)
 	local last = lastTick[player]
 	lastTick[player] = now
@@ -130,8 +135,11 @@ function PlayGiftService.Init(_services: { [string]: any }) end
 function PlayGiftService.Start()
 	NetService.on(PlayGiftRules.REMOTE, { perSecond = 1, burst = 2 }, onClaim)
 	DataService.onLoaded:Connect(function(player: Player)
-		lastTick[player] = os.clock()
-		show(player)
+		-- (adHold, issue 3470) the clock starts once the player is in from behind Roblox's pre-roll ad
+		AdHold.onConnected(player, function()
+			lastTick[player] = os.clock()
+			show(player)
+		end)
 	end)
 	Players.PlayerRemoving:Connect(function(player: Player)
 		-- the time since the last tick counts too, before the save is written

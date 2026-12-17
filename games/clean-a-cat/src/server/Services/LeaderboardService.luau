@@ -28,6 +28,7 @@ local UserService = game:GetService("UserService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local AdHold = require(Shared:WaitForChild("AdHold"))
 local LeaderboardRules = require(Shared:WaitForChild("LeaderboardRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
@@ -347,9 +348,9 @@ local function sample(player: Player, state: State)
 		state.own.Collectors.all = found
 		state.dirty.Collectors.all = true
 	end
-	-- (issue 3319) time played, by this server's clock
+	-- (issue 3319) time played, by this server's clock; (adHold, issue 3470) never time behind Roblox's pre-roll ad
 	local clock = os.clock()
-	if playOn() then
+	if playOn() and not AdHold.waiting(player) then
 		local more: number
 		more, state.playCarry =
 			LeaderboardRules.takeMinutes(state.playCarry + math.max(clock - state.playAt, 0))

@@ -32,6 +32,7 @@ local TweenService = game:GetService("TweenService")
 local UserInputService = game:GetService("UserInputService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local AdHold = require(Shared:WaitForChild("AdHold"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local LoadingScreenRules = require(Shared:WaitForChild("LoadingScreenRules"))
 local LoadingTipRules = require(Shared:WaitForChild("LoadingTipRules"))
@@ -819,7 +820,8 @@ local function run(parts: Parts)
 			LoadingScreenRules.percent(now - started, peak, queue, game:IsLoaded())
 		)
 		setPercent(parts, shown)
-		if shown >= 100 then
+		-- (adHold, issue 3470) it stays up at 100 while Roblox's pre-roll ad still plays, so it never fades unseen
+		if shown >= 100 and not AdHold.waiting(Players.LocalPlayer) then
 			doneAt = now
 		end
 	end)

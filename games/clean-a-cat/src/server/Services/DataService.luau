@@ -33,6 +33,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local AdHold = require(Shared:WaitForChild("AdHold"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local ProfileStore = require(script.Parent.Parent.Vendor.ProfileStore)
 local SaveSchema = require(Shared:WaitForChild("SaveSchema"))
@@ -123,7 +124,10 @@ local function finalize(player: Player, session: Session)
 		end
 	end
 	local now = os.time()
-	session.save.playSeconds += math.max(0, now - session.joinedAt)
+	-- (adHold, issue 3470) time behind Roblox's pre-roll ad is not play time
+	if not AdHold.waiting(player) then
+		session.save.playSeconds += math.max(0, now - session.joinedAt)
+	end
 	session.joinedAt = now
 	session.save.lastSeen = now
 	session.profile.Data = session.save
@@ -167,6 +171,12 @@ local function load(player: Player)
 	local session: Session =
 		{ save = save, profile = profile, joinedAt = now, lastSeenAtLoad = lastSeen }
 	sessions[player] = session
+	-- (adHold, issue 3470) play time counts from the player coming in from behind Roblox's pre-roll ad
+	AdHold.onConnected(player, function()
+		if sessions[player] == session then
+			session.joinedAt = os.time()
+		end
+	end)
 	profile.OnSave:Connect(function()
 		-- (issue 2952) every write this server makes while it holds the save carries a fresh leave time, so a save
 		-- taken by another server (a fast rejoin, a second device) or left by a crash does not count the whole last

@@ -9,6 +9,7 @@ local MessagingService = game:GetService("MessagingService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
+local AdHold = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("AdHold"))
 local NetService = require(script.Parent.NetService)
 local RestartNotice =
 	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("RestartNotice"))
@@ -47,12 +48,15 @@ end
 
 function RestartNoticeService.Start()
 	Players.PlayerAdded:Connect(function(player: Player)
-		local at = restartAt
-		local left = if at ~= nil then at - os.clock() else 0
-		if left > 0 then
+		-- (adHold, issue 3470) not behind Roblox's pre-roll ad, where nobody would see it
+		AdHold.onConnected(player, function()
 			task.wait(5) -- let the client's UI start first
-			NetService.notice(player, RestartNotice.text(left), RestartNotice.kind(left))
-		end
+			local at = restartAt
+			local left = if at ~= nil then at - os.clock() else 0
+			if left > 0 and player.Parent == Players then
+				NetService.notice(player, RestartNotice.text(left), RestartNotice.kind(left))
+			end
+		end)
 	end)
 	local lastError = ""
 	for attempt = 1, #SUBSCRIBE_WAITS + 1 do
