@@ -26,6 +26,7 @@ How a skill reaches a thread:
 | `page-video` | Cutting the store page video or a gameplay video: review rounds, speed-ramp cut, music lined up to the picture, sound effects, checks | motion-fx | name-only |
 | `concept-visuals` | Rough looks before a build: mockups, grayboxes, vote pages | design, model | name-only |
 | `devlog` | A devlog entry at a milestone, when Derek asks | coordinator | name-only |
+| `routine-upkeep` | Nightly full check or dev check red, vault nightly update, tidy pass: clear it with no new issue (Derek 2026-12-17) | coordinator, review-qa, ui, tools, gameplay | listed |
 
 ## Outside skills (copied, `THIRD_PARTY.md`)
 
