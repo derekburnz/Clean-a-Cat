@@ -51,7 +51,7 @@ How a skill reaches a thread:
 | `blender-asset-qa` | The required gate for every Blender mesh | model, ui (icons) | name-only |
 | `blender-game-optimization` | A model too heavy for phones | model | name-only |
 | `blender-retopology-uv` | Retopology and UVs | model | name-only |
-| `blender-export-pipelines` | Exporting from Blender | model | name-only |
+| `blender-export-pipelines` | Exporting from Blender, and re-importing the exported file to check size, centre, UVs and materials (`check_export`, since 2026-12-17) | model | name-only |
 | `blender-to-roblox` | Checks and export settings for Roblox, uploads | model | listed |
 | `roblox-publishing-discovery` | Icon, thumbnails, store copy, first impression | growth, model (store art) | name-only |
 | `roblox-analytics-instrumentation` | Planning events and funnels | growth | name-only |
