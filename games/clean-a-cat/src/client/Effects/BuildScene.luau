@@ -489,10 +489,8 @@ function BuildScene.spotOf(id: string): (Vector3?, Vector3?)
 		for _, x in { -1, 1 } do
 			for _, y in { -1, 1 } do
 				for _, z in { -1, 1 } do
-					table.insert(
-						points,
-						cf:PointToWorldSpace(Vector3.new(h.X * x, h.Y * y, h.Z * z))
-					)
+					local corner: Vector3 = cf * Vector3.new(h.X * x, h.Y * y, h.Z * z)
+					table.insert(points, corner)
 				end
 			end
 		end
