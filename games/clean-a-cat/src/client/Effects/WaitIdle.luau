@@ -35,7 +35,8 @@ local WaitIdle = {}
 WaitIdle.FLAG = "waitIdles"
 WaitIdle.PROP = "WaitProp" -- the child Model a prop lives in (CustomerFigure.APART)
 WaitIdle.ACTS = table.freeze({ "look", "phone", "doze", "music", "stretch" })
-WaitIdle.WEIGHT = table.freeze({ look = 3, phone = 3, doze = 2, music = 2, stretch = 1 } :: { [string]: number })
+WaitIdle.WEIGHT =
+	table.freeze({ look = 3, phone = 3, doze = 2, music = 2, stretch = 1 } :: { [string]: number })
 -- seconds, shortest and longest
 WaitIdle.LENGTH = table.freeze({
 	look = { 5, 10 },
@@ -204,7 +205,8 @@ function WaitIdle.shape(
 		local groove = smooth((t - on) / 0.5) * smooth((off - t) / 0.5)
 		s.headPitch = WaitIdle.NOD * (0.5 - 0.5 * math.cos(2 * math.pi * beat)) * groove
 		s.headYaw = WaitIdle.SWAY * math.sin(math.pi * beat / 2) * groove
-		s.legL = OwnerSit.LEG + WaitIdle.TAP * math.max(0, math.sin(2 * math.pi * beat)) ^ 4 * groove
+		s.legL = OwnerSit.LEG
+			+ WaitIdle.TAP * math.max(0, math.sin(2 * math.pi * beat)) ^ 4 * groove
 		if not ownPhones then
 			local lift = math.max(toEars(t, 0.15), toEars(t, length - 0.15 - WaitIdle.EAR_SECONDS))
 			if lift > 0 then
@@ -339,7 +341,12 @@ local function headphones(figure: any, colour: { number }): Model?
 			base * CFrame.new(c.X + side * (half + 0.1), (strapTop + strapBottom) / 2, c.Z),
 			INK
 		)
-		block(model, Vector3.new(0.24, 0.5, 0.5), base * CFrame.new(c.X + side * (half + 0.17), cupY, c.Z), colour)
+		block(
+			model,
+			Vector3.new(0.24, 0.5, 0.5),
+			base * CFrame.new(c.X + side * (half + 0.17), cupY, c.Z),
+			colour
+		)
 	end
 	return model
 end
@@ -449,7 +456,8 @@ function WaitIdle.start(isOn: () -> boolean)
 			end
 			if state.nextAt == nil then
 				local first = WaitIdle.FIRST
-				state.nextAt = now + lerp(first[1], first[2], WaitIdle.roll(state.seed + 0.53, state.n))
+				state.nextAt = now
+					+ lerp(first[1], first[2], WaitIdle.roll(state.seed + 0.53, state.n))
 			end
 			if now < (state.nextAt :: number) then
 				return
