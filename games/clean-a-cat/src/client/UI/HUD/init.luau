@@ -617,9 +617,10 @@ local function redraw()
 	WashMeter.set(if on() then meterFraction else nil, meterStep)
 	placeSteps()
 	placeMeter()
-	-- (awayTop, issue 3490) the "+N while away" pill at the top middle, under the step line or the tutorial's tip when
-	-- one is up there; it steps away with the coin pill (the wash screen, an open window). Required here: this module is
-	-- near Luau's limit of top-level locals. With the switch off and no line nothing is required or made.
+	-- (awayTop, issue 3490) the "+N while away" pill at the top middle: in Roblox's top bar row when that is free and wide
+	-- enough (HUD/AwayTop), else under the step line or the tutorial's tip when one is up there. It steps away with the
+	-- coin pill (the wash screen, an open window). Required here: this module is near Luau's limit of top-level locals.
+	-- With the switch off and no line nothing is required or made.
 	if awayLine ~= nil or LiveFlags.isOn("awayTop") then
 		local AwayTop = require(script:WaitForChild("AwayTop"))
 		local holderFrame = root
@@ -648,6 +649,9 @@ local function redraw()
 				fade = awaySeen,
 				helpers = awayHelpers,
 				top = top,
+				-- the step line stands in the top bar row on a phone while washing (PhoneSteps.lift)
+				barFree = above == nil
+					or above.AbsolutePosition.Y >= holderFrame.AbsolutePosition.Y,
 				scale = scale,
 			})
 		else

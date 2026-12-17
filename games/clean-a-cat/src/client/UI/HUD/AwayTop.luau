@@ -4,12 +4,17 @@
 -- middle of screen when rejoining". Before it, the line took over the chip by the coin pill (awayCoins, issue 1568).
 -- One white pill with the HUD's ink edge: the helpers' picture when they earned part of it (helperAway, issue 2785),
 -- the coin, then the green words. It shows nothing that can be pressed. HudController still decides when it shows and
--- fades (AwayRules.SHOW_SECONDS, a tap); HUD.redraw passes the line here and says how far down it starts, under the
--- wash step line or the tutorial's tip when one is up at the top centre.
+-- fades (AwayRules.SHOW_SECONDS, a tap). It stands in Roblox's top bar row, centred, between Roblox's own buttons at
+-- the left and the HUD's round pictures at the right (the room PhoneSteps leaves the step line there): under that row a
+-- phone has the quick menu's buttons across the top. When the row is taken (the step line stands in it) or too narrow,
+-- it sits where HUD.redraw says, under the wash step line or the tutorial's tip.
 --
 --   AwayTop.FLAG
 --   AwayTop.set(root, state)   state = nil hides it; built on first use, so with the switch off nothing is made
 --   AwayTop.shown()            the pill while it shows, else nil (gate scenes)
+
+local GuiService = game:GetService("GuiService")
+local TextService = game:GetService("TextService")
 
 local Icons = require(script.Parent:WaitForChild("Icons"))
 local Kit = require(script.Parent.Parent:WaitForChild("Kit"))
@@ -21,12 +26,18 @@ AwayTop.FLAG = "awayTop"
 local TEXT = 20 -- design px, a touch above the chip's 19: the one thing on the screen just then
 local HIGH = TEXT + 16 -- design px, the pill's height
 local PIC = TEXT + 8 -- design px, each picture
+local PAD_LEFT, PAD_RIGHT, GAP = 12, 14, 6 -- design px
+local BAR_MIN = 44 -- real px: a top bar row shorter than this (or none) keeps the pill under it
+local LEFT_GAP = 8 -- real px clear of Roblox's own buttons at the bar's left
+local RIGHT_ROOM = 240 -- design px at the right of the bar row kept for the HUD's round pictures (PhoneSteps' room)
+local SLACK = 1.2 -- measured words run wider on a device than in the gate (ui CONTEXT trap)
 
 export type State = {
 	text: string,
 	fade: number, -- 0 shown to 1 gone
 	helpers: boolean, -- the helpers' picture leads
-	top: number, -- screen px from the root's top
+	top: number, -- screen px from the root's top, when the top bar row cannot hold it
+	barFree: boolean, -- nothing else stands in the top bar row's middle
 	scale: number, -- the HUD's screen scale
 }
 
@@ -76,13 +87,13 @@ local function build(root: Instance): Pieces
 	local edge = Kit.stroke(pill, 3)
 	edge.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 	local pad = Instance.new("UIPadding")
-	pad.PaddingLeft, pad.PaddingRight = UDim.new(0, 12), UDim.new(0, 14)
+	pad.PaddingLeft, pad.PaddingRight = UDim.new(0, PAD_LEFT), UDim.new(0, PAD_RIGHT)
 	pad.Parent = pill
 	local row = Instance.new("UIListLayout")
 	row.FillDirection = Enum.FillDirection.Horizontal
 	row.VerticalAlignment = Enum.VerticalAlignment.Center
 	row.SortOrder = Enum.SortOrder.LayoutOrder
-	row.Padding = UDim.new(0, 6)
+	row.Padding = UDim.new(0, GAP)
 	row.Parent = pill
 
 	local helpers = picture("Helpers", 1, pill)
@@ -111,6 +122,30 @@ local function build(root: Instance): Pieces
 	}
 end
 
+-- The pill's place in the top bar row (px from the root's top, so negative), or nil when the row cannot hold it.
+local function barRow(root: Instance, state: State): number?
+	if not state.barFree or not root:IsA("GuiObject") then
+		return nil
+	end
+	local inset = GuiService:GetGuiInset()
+	local high = inset.Y
+	local pillHigh = HIGH * state.scale
+	if high < BAR_MIN or pillHigh > high then
+		return nil
+	end
+	local words = TextService:GetTextSize(state.text, TEXT, Kit.FONT, Vector2.new(10000, 1000)).X
+		* SLACK
+	local pics = PIC + GAP + (if state.helpers then PIC + GAP else 0)
+	local wide = (PAD_LEFT + pics + words + PAD_RIGHT) * state.scale
+	local middle = root.AbsolutePosition.X + root.AbsoluteSize.X / 2
+	local leftmost = GuiService.TopbarInset.Min.X + LEFT_GAP - inset.X
+	local rightmost = root.AbsolutePosition.X + root.AbsoluteSize.X - RIGHT_ROOM * state.scale
+	if middle - wide / 2 < leftmost or middle + wide / 2 > rightmost then
+		return nil
+	end
+	return -high + (high - pillHigh) / 2
+end
+
 function AwayTop.set(root: Instance?, state: State?)
 	local p = pieces
 	if state == nil or root == nil then
@@ -122,7 +157,8 @@ function AwayTop.set(root: Instance?, state: State?)
 	local made: Pieces = if p ~= nil then p else build(root)
 	pieces = made
 	local fade = math.clamp(state.fade, 0, 1)
-	made.holder.Position = UDim2.new(0.5, 0, 0, math.floor(state.top + 0.5))
+	local top = barRow(root, state) or state.top
+	made.holder.Position = UDim2.new(0.5, 0, 0, math.floor(top + 0.5))
 	made.scale.Scale = state.scale
 	made.words.Text = state.text
 	made.words.TextTransparency = fade
