@@ -265,15 +265,10 @@ end
 
 -- (switch bowRim, issue 3499) The bow's rim with no Highlight: a plain yellow copy of the bow's own shape,
 -- BowRimRules.SCALE times its size and centred on it; step() keeps it just behind the bow from the camera, so only its
--- edge shows round the bow. Nothing in it can be touched, hit by a tap or cast a shadow. Nil when the bow cannot be
--- copied.
+-- edge shows round the bow. Nothing in it can be touched, hit by a tap or cast a shadow.
 local function makeRim(item: Held, look: Model)
 	look.Archivable = true
-	local made = look:Clone()
-	if made == nil then
-		return
-	end
-	local rim = made :: Model
+	local rim = look:Clone() :: Model
 	rim.Name = RIM_NAME
 	local parts: { BasePart } = {}
 	for _, piece in rim:GetDescendants() do
