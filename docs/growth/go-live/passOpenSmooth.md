@@ -1,0 +1,1 @@
+- `passOpenSmooth` (issue 3520): the CatPass window builds only the reward columns in view when it opens and the rest over the next frames. No look change; may go live with the next push once seen smooth on dev.
