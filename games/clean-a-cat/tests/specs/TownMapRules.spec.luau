@@ -75,6 +75,8 @@ return function()
 			local sx, sz = TownMapRules.pinPoint(2)
 			expect(fx < 0 and fx > sx).to.equal(true)
 			expect(math.abs(fz - sz * (fx / sx)) < 1e-6).to.equal(true)
+			-- far enough from the Stall's pin that the two never hide each other on a small phone (issue 3459)
+			expect(math.sqrt((fx - sx) ^ 2 + (fz - sz) ^ 2) >= 75).to.equal(true)
 			-- the card shows the picture's middle, centred
 			local offset, size = TownMapRules.viewRect()
 			expect(math.abs(offset * 2 + size - TownMapRules.MAP_PIXELS) < 1e-6).to.equal(true)
