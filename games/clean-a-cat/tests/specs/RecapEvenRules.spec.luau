@@ -18,7 +18,9 @@ return function()
 					return table.find(names, name) ~= nil
 				end
 			end
-			expect(RecapEvenRules.on(only("recapEven", "recapTidy", "recapMiddle", "recapCalm"))).to.equal(true)
+			expect(RecapEvenRules.on(only("recapEven", "recapTidy", "recapMiddle", "recapCalm"))).to.equal(
+				true
+			)
 			expect(RecapEvenRules.on(only("recapEven", "recapMiddle", "recapCalm"))).to.equal(false)
 			expect(RecapEvenRules.on(only("recapTidy", "recapMiddle", "recapCalm"))).to.equal(false)
 		end)
