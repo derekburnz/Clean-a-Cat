@@ -16,6 +16,14 @@ OddsBadge.MIN_TAP = 44 -- real px
 OddsBadge.SHARE = 0.42 -- the badge's size as a share of the picture
 OddsBadge.MIN_SIZE = 24 -- real px, so the sign reads on a small phone
 OddsBadge.FILL = Color3.fromHex("1E7A45") -- the deeper green: white on it is 5.4 to 1
+-- (oddsSoft, issue 3505; Derek 2026-12-17: "make the green % of the daily rewards less standing out") the quiet look:
+-- a smaller white round with a soft pink rim and a berry sign, in the white and pink theme, same tap area
+OddsBadge.SOFT_FLAG = "oddsSoft"
+OddsBadge.SOFT_SHRINK = 0.68 -- the soft badge's size as a share of the usual one
+OddsBadge.SOFT_MIN = 20 -- real px, so the sign still reads on a small phone
+OddsBadge.SOFT_FILL = Color3.fromHex("FFFFFF")
+OddsBadge.SOFT_RIM = Color3.fromHex("E58BB0") -- the Daily card's Tomorrow pink
+OddsBadge.SOFT_INK = Color3.fromHex("A3375F") -- berry: 6.4 to 1 on white
 
 -- Puts the badge on `pic` (`picSize` design px square) and returns its tap area, a TextButton named "Chances".
 function OddsBadge.attach(pic: GuiObject, picSize: number, hint: string): TextButton
@@ -57,6 +65,30 @@ function OddsBadge.attach(pic: GuiObject, picSize: number, hint: string): TextBu
 	badge.Parent = hit
 	hit.Parent = pic
 	return hit
+end
+
+-- (oddsSoft) restyles a badge `attach` made into the quiet look and returns the soft badge's size in design px.
+-- The tap area keeps its size (never under MIN_TAP real px), so the chances stay one easy tap away.
+function OddsBadge.soften(hit: TextButton): number
+	local badge = hit:FindFirstChild("Badge")
+	if not (badge and badge:IsA("TextLabel")) then
+		return 0
+	end
+	local scale = Kit.screenScale()
+	local size = math.max(
+		math.ceil(OddsBadge.SOFT_MIN / scale),
+		math.floor(badge.Size.X.Offset * OddsBadge.SOFT_SHRINK + 0.5)
+	)
+	badge.Size = UDim2.fromOffset(size, size)
+	badge.BackgroundColor3 = OddsBadge.SOFT_FILL
+	badge.TextColor3 = OddsBadge.SOFT_INK
+	badge.TextSize = math.floor(size * 0.66)
+	local edge = badge:FindFirstChildOfClass("UIStroke") :: UIStroke?
+	if edge then
+		edge.Color = OddsBadge.SOFT_RIM
+		edge.Thickness = 1.5
+	end
+	return size
 end
 
 return OddsBadge
