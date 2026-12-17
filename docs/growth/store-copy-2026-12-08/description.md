@@ -25,7 +25,7 @@ Skipped on purpose: "FREE GIFT" in the title, player count or "3,000+ pets" styl
 Every line is in the game code today: scrub by hand, rinse, bow, coins and tips (SpaService), more tubs and upgrades (BuildService), helpers (WorkerService), Cat Index special cats (IndexService), crates with each pet's chance shown before opening (CrateShopService, rule 9), builds finish offline. The Christmas line names the start day Derek picked (Saturday 2026-12-12, his words 2026-12-08); `christmasEvent` and `advent` are built and off on live. On the start day change the event headline to "🎄 CHRISTMAS EVENT: ON NOW!" and the title tag to [🎄]; after the event ends (2027-01-04), remove the event block.
 
 ## Title
-Keep "[NEW] Clean a Cat" until Christmas is on live, then "[🎄] Clean a Cat".
+Replaced 2026-12-16: the title stays `[NEW] Clean a Cat` exactly, with no event tag and no search words (Derek's call, `library/vault/preferences/game-and-store.md`). Old plan, no longer followed: "[🎄] Clean a Cat" while Christmas is on live.
 
 ## How it goes up
 Store settings are Derek's: he pastes the text in Creator Hub (Experience, Configure, Basic settings, Description) and re-reads the saved page, because long emoji text can save short. Open Cloud can also set it (Place PATCH with updateMask=description, scope `universe.place:write`), but no workflow or key here has that scope today.
@@ -93,17 +93,17 @@ Derek: "move the event back from this saturday to the 18th for now". The game's 
 Set on live 2026-12-11 about 15:38 UTC from Derek's browser on his ask: the event listing start is Fri Dec 18 10:00 AM ET (Creator Hub shows "in 7 days"; the public event page may show the old date until its cache clears), the promotional text, and the description (read back from the public games API, 807 UTF-16 units, the file above exactly). Dev's page text was not changed; `store-setup.yml` action description on dev picks the file up any time.
 
 ## Official start moved to Wednesday Dec 23 (issue 3489, 2026-12-17)
-Derek: "move the Christmas event to december 23rd for now". Same reading as issue 2899: `ChristmasRules.START` (Thu 2026-12-10 00:00 UTC) stays, so the game keeps running the event. What moves is the start players are told about: the page text (`assets/clean-a-cat/store/description-2026-12-10.txt`, event line `🎄 CHRISTMAS EVENT: Wednesday, Dec 23!`), the promotional text `🎄 Christmas event Dec 23` (24 characters, under the 25 limit) and the Roblox event listing start, now Wed Dec 23 10:00 AM ET (15:00 UTC); the end stays Sun Jan 3 7:00 PM ET. The ON NOW headline and [🎄] title swap move to Dec 23 too. The texts above show the new date.
+Derek: "move the Christmas event to december 23rd for now". Same reading as issue 2899: `ChristmasRules.START` (Thu 2026-12-10 00:00 UTC) stays, so the game keeps running the event. What moves is the start players are told about: the page text (`assets/clean-a-cat/store/description-2026-12-10.txt`, event line `🎄 CHRISTMAS EVENT: Wednesday, Dec 23!`), the promotional text `🎄 Christmas event Dec 23` (24 characters, under the 25 limit) and the Roblox event listing start, now Wed Dec 23 10:00 AM ET (15:00 UTC); the end stays Sun Jan 3 7:00 PM ET. The ON NOW headline swap moves to Dec 23 too; the title does not change (it stays `[NEW] Clean a Cat`, Derek 2026-12-16). The texts above show the new date.
 Set on live 2026-12-17 about 23:50 UTC from Derek's browser on his ask: event listing start Wed Dec 23 10:00 AM ET (Creator Hub shows "in 6 days"), promotional text, and the description. The live description had been changed in Creator Hub outside the repo (shorter 17 line text, title `[NEW] Clean a Cat` per Derek 2026-12-16), so only its event line was edited, and the page text file now holds the live text exactly (read back from the public games API, 556 characters). Dev's page text was not changed.
 
 ## Search words in the title and description (issue 3097, 2026-12-15)
 From the search read in `docs/growth/search-words-2026-12-13.md` (issue 3088): kids type "clean a", "wash a" and "bath", so those words go in the title and in the line that shows in search. Derek's title pick was still open; the thread went with the recommended title (project rule: never wait, go with the recommendation). The plain name `Clean a Cat` stays the fallback if he prefers it.
 
-**Title** (32 characters without the tag; the tag rule above is unchanged):
+**Title** (replaced 2026-12-16: Derek keeps `[NEW] Clean a Cat` exactly, search words go in the description only; the two blocks below are history, not a plan):
 ```
 [NEW] Clean a Cat: Wash and Bathe Cats
 ```
-From Wednesday Dec 23, when the event headline changes to ON NOW:
+Old plan for the event, dropped:
 ```
 [🎄] Clean a Cat: Wash and Bathe Cats
 ```
