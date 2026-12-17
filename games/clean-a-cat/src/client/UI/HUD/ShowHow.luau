@@ -42,6 +42,11 @@
 --                                   in the world; nil ends it. The finger shows only for a task the save never started
 --   ShowHow.taskDone(id)            the player started that task: remembered, and the finger goes
 --
+-- (switch everyTip, issue 3502, Derek 2026-12-17: tips "for first time and if players don't do it within 2 seconds")
+-- Every step has its tip (EveryTipRules): 2 s idle wait, the hand dry and the perfume as a press and hold on the cat,
+-- the photo's camera button while photoTap waits for the tap, and Take the cat and Put the cat in the tub again after
+-- 2 s standing still.
+--
 -- It only shows; it is not pressable and never takes a touch.
 local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
@@ -52,6 +57,7 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local ClawSnipRules = require(Shared:WaitForChild("ClawSnipRules"))
+local EveryTipRules = require(Shared:WaitForChild("EveryTipRules"))
 local KidWordsRules = require(Shared:WaitForChild("KidWordsRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
@@ -159,6 +165,8 @@ local HOLD = KidWordsRules.HOLD
 local taskId: string? = nil -- (firstPointer) the spa task waiting on the player
 local taskAt: (() -> Vector3?)? = nil
 local taskSince = 0
+-- (everyTip, issue 3502) os.clock() the player's character last walked: a task's tip comes back after standing still
+local movedAt = 0
 
 -- (firstPointer) The steps this save has started; nil with the switch off or when the server does not keep them.
 local function saved(): { [string]: boolean }?
@@ -346,6 +354,10 @@ end
 
 -- (stepHint) The minigame under way, and it marked as played.
 local function gameNow(): string?
+	-- (everyTip, issue 3502) the hand dry and the perfume are minigames of their own, a press and hold on the cat
+	if LiveFlags.isOn(EveryTipRules.FLAG) then
+		return EveryTipRules.game(stage, meterStep, ShowHowRules.game(stage, meterStep))
+	end
 	-- (kidWords) the perfume is a minigame too: a press and hold on the cat
 	if LiveFlags.isOn(KidWordsRules.FLAG) then
 		local kid = KidWordsRules.game(stage, meterStep)
@@ -354,6 +366,18 @@ local function gameNow(): string?
 		end
 	end
 	return ShowHowRules.game(stage, meterStep)
+end
+
+-- (firstPointer) The save's id of minigame `game`; (everyTip) the dry and the perfume have theirs too.
+local function stepId(game: string?): string?
+	if game == nil then
+		return nil
+	end
+	local id = ShowHowRules.STEP_ID[game]
+	if id == nil and LiveFlags.isOn(EveryTipRules.FLAG) then
+		id = EveryTipRules.STEP_ID[game]
+	end
+	return id
 end
 
 -- (kidWords) Is the player in their first washes: the save's photo is read once, the first time the server gives it.
@@ -391,6 +415,14 @@ local function step(dt: number)
 		hide(p)
 		return
 	end
+	if taskId ~= nil and LiveFlags.isOn(EveryTipRules.FLAG) then
+		-- (everyTip) walking counts as doing the task: its tip waits until the player has stood still a while
+		local character = Players.LocalPlayer and Players.LocalPlayer.Character
+		local humanoid = if character then character:FindFirstChildOfClass("Humanoid") else nil
+		if humanoid and humanoid.MoveDirection.Magnitude > 0.05 then
+			movedAt = now
+		end
+	end
 	-- (pressHand, issue 2597) the "hold to clean" hand is up: this finger waits, and its wait starts again after
 	if PressHint.showing() then
 		since = now
@@ -411,7 +443,10 @@ local function step(dt: number)
 		return
 	end
 	-- (washNoWait, issue 3150) the camera snaps by itself 0.4 s after it comes up: no "Tap the camera" to flash
-	if stage == "styled" and LiveFlags.isOn("washNoWait") then
+	local snapHides = if LiveFlags.isOn(EveryTipRules.FLAG)
+		then EveryTipRules.photoHidden(stage, LiveFlags.isOn("washNoWait"), LiveFlags.isOn("photoTap")) -- (everyTip) not while photoTap waits for a tap
+		else stage == "styled" and LiveFlags.isOn("washNoWait")
+	if snapHides then
 		since = now
 		hide(p)
 		return
@@ -458,19 +493,34 @@ local function step(dt: number)
 				return
 			end
 		end
-		local known = game ~= nil
-			and ShowHowRules.known(ShowHowRules.STEP_ID[game], saved(), met[game] == true)
+		local every = LiveFlags.isOn(EveryTipRules.FLAG) -- (everyTip, issue 3502)
+		local known = game ~= nil and ShowHowRules.known(stepId(game), saved(), met[game] == true)
 		-- (firstPointer) no minigame: a tap on the spa task the save has never started
 		local taskSpot: Vector3? = nil
 		if game == nil and taskId and taskAt then
-			if ShowHowRules.taskDue(taskId, saved(), now - taskSince) then
+			local first = ShowHowRules.taskDue(taskId, saved(), now - taskSince)
+			if
+				first
+				or (every and EveryTipRules.taskDue(taskId, first, now - taskSince, now - movedAt))
+			then
 				local ok, at = pcall(taskAt)
 				taskSpot = if ok and typeof(at) == "Vector3" then at else nil
 			end
 		end
 		local kid = LiveFlags.isOn(KidWordsRules.FLAG)
 		local due = game ~= nil and ShowHowRules.hintDue(game, known, waited, touching)
-		if kid and game ~= nil and not due and not touching then
+		if every and game ~= nil then
+			-- (everyTip) every minigame, the dry and the perfume too, 2 s after it began or was last played
+			due = EveryTipRules.due(
+				EveryTipRules.motion(game, ShowHowRules.HINT_MOTION[game]),
+				known,
+				waited,
+				touching,
+				ShowHowRules.MEET_WAIT,
+				kid and early(),
+				KidWordsRules.EARLY_WAIT
+			)
+		elseif kid and game ~= nil and not due and not touching then
 			-- (kidWords) the perfume's hold has a hint too, and a player's first washes wait EARLY_WAIT at most
 			local hasMotion = game == KidWordsRules.PERFUME or ShowHowRules.HINT_MOTION[game] ~= nil
 			local usual = if known then ShowHowRules.IDLE_WAIT else ShowHowRules.MEET_WAIT
@@ -482,9 +532,13 @@ local function step(dt: number)
 		end
 		motion = if game == KidWordsRules.PERFUME
 			then HOLD
+			elseif every and game then EveryTipRules.motion(game, ShowHowRules.HINT_MOTION[game]) :: string
 			elseif game then ShowHowRules.HINT_MOTION[game]
 			else "tap"
 		say = if game then ShowHowRules.SAY[game] else ShowHowRules.TASK_SAY[taskId :: string]
+		if every and game and say == nil then
+			say = EveryTipRules.SAY[game] -- (everyTip) the dry's and the perfume's words
+		end
 		if kid and game ~= nil then
 			say = nil -- (kidWords) the step line says it, beside its picture: the finger's words stopped repeating it
 		end
@@ -757,7 +811,7 @@ function ShowHow.progress()
 	begun = true
 	markMet() -- (stepHint) the player is playing this one
 	local game = gameNow()
-	tell(if game then ShowHowRules.STEP_ID[game] else nil) -- (firstPointer) and the save remembers it
+	tell(stepId(game)) -- (firstPointer) and the save remembers it
 end
 
 function ShowHow.bows(source: () -> (Vector3?, Vector3?))
@@ -777,7 +831,7 @@ function ShowHow.meter(step: string?)
 			if was then
 				met[was] = true
 				if was ~= "bath" then
-					tell(ShowHowRules.STEP_ID[was]) -- (firstPointer) the lather was done
+					tell(stepId(was)) -- (firstPointer) the lather was done
 				end
 			end
 			since = os.clock()

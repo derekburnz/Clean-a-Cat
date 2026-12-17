@@ -3389,8 +3389,13 @@ function ScrubController.hintSpot(): (Vector3?, CFrame?, Vector3?)
 		end
 		return v.camera.Position, nil, nil
 	end
-	if v.step == LaterStepRules.PERFUME and LiveFlags.isOn("kidWords") then
-		-- (switch kidWords, issue 3146) the perfume's press and hold: on the middle of his box, which it fits inside
+	local every = LiveFlags.isOn("everyTip")
+	if
+		(v.step == LaterStepRules.PERFUME and (every or LiveFlags.isOn("kidWords")))
+		or (v.step == "dry" and every)
+	then
+		-- (switch kidWords, issue 3146) the perfume's press and hold: on the middle of his box, which it fits inside.
+		-- (switch everyTip, issue 3502) the hand dry's press and hold too, and the perfume's without kidWords
 		local box, size = cat.model:GetBoundingBox()
 		return box.Position, box, size
 	end
