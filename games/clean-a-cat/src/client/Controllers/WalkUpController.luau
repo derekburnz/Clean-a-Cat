@@ -49,6 +49,7 @@ local TownPropRules = require(Shared:WaitForChild("TownPropRules"))
 local TownStallRules = require(Shared:WaitForChild("TownStallRules"))
 local WalkUpRules = require(Shared:WaitForChild("WalkUpRules"))
 
+local OwnRoof = require(script.Parent.Parent:WaitForChild("Spa"):WaitForChild("OwnRoof"))
 local ReadyBang = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("ReadyBang"))
 local StandRing = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("StandRing"))
 local UI = require(script.Parent.Parent:WaitForChild("UI"))
@@ -293,9 +294,14 @@ local function outsideSpa(): boolean
 	local root = if character then character:FindFirstChild("HumanoidRootPart") else nil
 	local feet = if root and root:IsA("BasePart") then (root :: BasePart).Position else nil
 	local slot = SpaLayout.slotOf(player)
+	-- (doorMarks, issue 3518) outside as soon as the own spa's roof is no longer over the player
+	local roofed: boolean? = if feet and LiveFlags.isOn(ReadyBangViewRules.DOOR_FLAG)
+		then OwnRoof.over(feet)
+		else nil
 	return ReadyBangViewRules.outside(
 		feet,
-		if slot then SpaLayout.slotFrame(slot).Position else nil
+		if slot then SpaLayout.slotFrame(slot).Position else nil,
+		roofed
 	)
 end
 
