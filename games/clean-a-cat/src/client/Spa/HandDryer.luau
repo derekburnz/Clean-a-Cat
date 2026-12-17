@@ -20,6 +20,7 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Comfort = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("Comfort"))
 local DryStepRules = require(Shared:WaitForChild("DryStepRules"))
+local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local Moments = require(Shared:WaitForChild("Moments"))
 local WashScreenRules = require(Shared:WaitForChild("WashScreenRules"))
 
@@ -110,6 +111,13 @@ local function show(cat: Model): Held?
 	local box, size = cat:GetBoundingBox()
 	local middle = box.Position
 	local half = math.max(size.X, size.Y, size.Z) / 2
+	-- (switch drySlow, issue 3495) while it blows at the press it circles a little, as a hand moves a dryer
+	local function wobble(camera: Camera, reach: number): Vector3
+		local side, up =
+			DryStepRules.wobble(os.clock() - began, still or not LiveFlags.isOn(DryStepRules.SLOW_FLAG))
+		local size = math.max(reach, DryStepRules.MIN_HALF)
+		return camera.CFrame.RightVector * (side * size) + camera.CFrame.UpVector * (up * size)
+	end
 	local function place()
 		local camera = Workspace.CurrentCamera
 		if camera == nil then
@@ -122,7 +130,7 @@ local function show(cat: Model): Held?
 		local now = held
 		local spot = if now and now.model == model then now.spot else nil
 		local mouth = if spot
-			then DryStepRules.blowMouth(spot, half, camera.CFrame.RightVector, toCamera.Unit)
+			then DryStepRules.blowMouth(spot, half, camera.CFrame.RightVector, toCamera.Unit) + wobble(camera, half)
 			else DryStepRules.mouth(
 				middle,
 				half,

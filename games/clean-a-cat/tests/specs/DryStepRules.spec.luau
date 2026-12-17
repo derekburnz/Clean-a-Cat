@@ -118,5 +118,72 @@ return function()
 				expect((at - spot).Magnitude > 1).to.equal(true)
 			end)
 		end)
+		describe("drySlow (issue 3495)", function()
+			it("the switch is off by default", function()
+				expect(LiveFlags.OFF_BY_DEFAULT[DryStepRules.SLOW_FLAG]).to.equal(true)
+			end)
+			it("holds longer and waits longer before helping, but never drags", function()
+				expect(DryStepRules.holdSeconds(false)).to.equal(DryStepRules.HOLD_SECONDS)
+				expect(DryStepRules.holdSeconds(true) > DryStepRules.HOLD_SECONDS * 2).to.equal(true)
+				expect(DryStepRules.holdSeconds(true) <= 5).to.equal(true)
+				expect(DryStepRules.helpAfter(false)).to.equal(DryStepRules.HELP_AFTER)
+				expect(DryStepRules.helpAfter(true) > DryStepRules.HELP_AFTER).to.equal(true)
+				expect(DryStepRules.helpsFor(DryStepRules.SLOW_HELP_AFTER - 0.01, true)).to.equal(false)
+				expect(DryStepRules.helpsFor(DryStepRules.SLOW_HELP_AFTER, true)).to.equal(true)
+				expect(DryStepRules.helpsFor(0 / 0, true)).to.equal(false)
+			end)
+			it("fills over the slow hold and is done only at its end", function()
+				local blown = 0
+				local frames = 0
+				while not DryStepRules.doneFor(blown, true) and frames < 1000 do
+					blown = DryStepRules.blowFor(blown, 1 / 60, true)
+					frames += 1
+				end
+				expect(frames / 60).to.be.near(DryStepRules.SLOW_HOLD_SECONDS, 0.05)
+				expect(DryStepRules.fillFor(DryStepRules.SLOW_HOLD_SECONDS / 2, true)).to.be.near(0.5, 1e-9)
+				expect(DryStepRules.blowFor(DryStepRules.SLOW_HOLD_SECONDS, 1, true)).to.equal(
+					DryStepRules.SLOW_HOLD_SECONDS
+				)
+				expect(DryStepRules.blowFor(1, 5, true)).to.be.near(1.1, 1e-9)
+				expect(DryStepRules.doneFor(DryStepRules.HOLD_SECONDS, false)).to.equal(true)
+				expect(DryStepRules.doneFor(DryStepRules.HOLD_SECONDS, true)).to.equal(false)
+			end)
+			it("the brush leaves the coat damp and the dryer dries it as the bar fills", function()
+				expect(DryStepRules.brushWet(0, 6, true)).to.be.near(1, 1e-9)
+				expect(DryStepRules.brushWet(6, 6, true)).to.be.near(DryStepRules.DAMP, 1e-9)
+				expect(DryStepRules.brushWet(6, 6, false)).to.be.near(0, 1e-9)
+				expect(DryStepRules.brushWet(3, 6, false)).to.be.near(0.5, 1e-9)
+				expect(DryStepRules.brushWet(1, 0, false)).to.be.near(0, 1e-9)
+				expect(DryStepRules.dryWet(0)).to.be.near(DryStepRules.DAMP, 1e-9)
+				expect(DryStepRules.dryWet(DryStepRules.SLOW_HOLD_SECONDS)).to.be.near(0, 1e-9)
+				local last = DryStepRules.dryWet(0)
+				for step = 1, 10 do
+					local now = DryStepRules.dryWet(step * DryStepRules.SLOW_HOLD_SECONDS / 10)
+					expect(now < last).to.equal(true)
+					last = now
+				end
+			end)
+			it("puffs once each PUFF_EVERY seconds blown", function()
+				local puffs = 0
+				local blown = 0
+				while blown < DryStepRules.SLOW_HOLD_SECONDS do
+					local had = blown
+					blown = DryStepRules.blowFor(blown, 1 / 60, true)
+					if DryStepRules.puffDue(had, blown) then
+						puffs += 1
+					end
+				end
+				expect(puffs).to.equal(math.floor(DryStepRules.SLOW_HOLD_SECONDS / DryStepRules.PUFF_EVERY))
+			end)
+			it("the hand wobbles a little and holds still for Reduced Motion", function()
+				local side, up = DryStepRules.wobble(0.1, true)
+				expect(side).to.equal(0)
+				expect(up).to.equal(0)
+				for step = 0, 20 do
+					local x, y = DryStepRules.wobble(step * 0.05, false)
+					expect(math.sqrt(x * x + y * y)).to.be.near(DryStepRules.WOBBLE, 1e-9)
+				end
+			end)
+		end)
 	end)
 end
