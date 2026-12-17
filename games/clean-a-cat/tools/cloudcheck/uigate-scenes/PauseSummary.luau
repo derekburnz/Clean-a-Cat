@@ -17,7 +17,13 @@ return {
 					ready = nil,
 					days = 2,
 					quests = {
-						{ id = "wash5", text = "Wash 5 cats", goal = 5, progress = 2, done = false },
+						{
+							id = "wash5",
+							text = "Wash 5 cats",
+							goal = 5,
+							progress = 2,
+							done = false,
+						},
 					},
 				})
 				h.UI.setPauseSummary("+1,284", rows)

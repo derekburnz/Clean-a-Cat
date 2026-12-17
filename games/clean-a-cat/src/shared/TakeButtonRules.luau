@@ -133,7 +133,13 @@ end
 
 -- Whether the cat's lowest point `under` (nil: behind the camera) is seen well inside a screen of `screen` px.
 function TakeButtonRules.seen(under: Vector2?, screen: Vector2): boolean
-	if under == nil or under.X ~= under.X or under.Y ~= under.Y or screen.X <= 0 or screen.Y <= 0 then
+	if
+		under == nil
+		or under.X ~= under.X
+		or under.Y ~= under.Y
+		or screen.X <= 0
+		or screen.Y <= 0
+	then
 		return false
 	end
 	local box = TakeButtonRules.SEEN
@@ -154,7 +160,9 @@ function TakeButtonRules.placeNear(under: Vector2, screen: Vector2, height: numb
 	local highest = math.min(screen.Y * zone.top, lowest)
 	return Vector2.new(
 		math.floor(math.clamp(under.X, screen.X * zone.left, screen.X * zone.right) + 0.5),
-		math.floor(math.clamp(under.Y + TakeButtonRules.NEAR_UNDER + height / 2, highest, lowest) + 0.5)
+		math.floor(
+			math.clamp(under.Y + TakeButtonRules.NEAR_UNDER + height / 2, highest, lowest) + 0.5
+		)
 	)
 end
 

@@ -202,7 +202,13 @@ function TakeButton.shown(): boolean
 	return shown
 end
 
-function TakeButton.set(on: boolean, key: Enum.KeyCode?, pad: Enum.KeyCode?, point: Vector2?, close: boolean?)
+function TakeButton.set(
+	on: boolean,
+	key: Enum.KeyCode?,
+	pad: Enum.KeyCode?,
+	point: Vector2?,
+	close: boolean?
+)
 	under = point
 	near = close == true
 	local p0 = parts

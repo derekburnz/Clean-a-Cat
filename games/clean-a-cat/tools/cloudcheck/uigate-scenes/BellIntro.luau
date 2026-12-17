@@ -14,7 +14,10 @@ local function check()
 		error("bellIntro: the card or Skip is missing", 0)
 	end
 	if skip.AbsoluteSize.X < 44 or skip.AbsoluteSize.Y < 44 then
-		error(`bellIntro: Skip's tap pad is {skip.AbsoluteSize.X} x {skip.AbsoluteSize.Y} px, under 44`, 0)
+		error(
+			`bellIntro: Skip's tap pad is {skip.AbsoluteSize.X} x {skip.AbsoluteSize.Y} px, under 44`,
+			0
+		)
 	end
 	local view = workspace.CurrentCamera.ViewportSize
 	for _, part in { skip, card } do

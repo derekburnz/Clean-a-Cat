@@ -20,7 +20,9 @@ end
 
 local function open()
 	h.hud(true)
-	for _, flag in { "hudQuick", "windowTabRow", "gamepadNav", "padWindow", "settingsCard", "profile" } do
+	for _, flag in
+		{ "hudQuick", "windowTabRow", "gamepadNav", "padWindow", "settingsCard", "profile" }
+	do
 		h.flag(flag, true)
 	end
 end

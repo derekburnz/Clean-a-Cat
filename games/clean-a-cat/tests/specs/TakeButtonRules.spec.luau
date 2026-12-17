@@ -129,13 +129,23 @@ return function()
 			expect(TakeButtonRules.reach(false, false)).to.equal(TakeButtonRules.REACH)
 			expect(TakeButtonRules.reach(true, false)).to.equal(TakeButtonRules.NEAR)
 			expect(TakeButtonRules.reach(true, true)).to.equal(TakeButtonRules.LEAVE)
-			expect(TakeButtonRules.NEAR < TakeButtonRules.LEAVE and TakeButtonRules.LEAVE < TakeButtonRules.REACH).to.equal(
-				true
-			)
+			expect(
+				TakeButtonRules.NEAR < TakeButtonRules.LEAVE
+					and TakeButtonRules.LEAVE < TakeButtonRules.REACH
+			).to.equal(true)
 			local near = TakeButtonRules.reach(true, false)
 			expect(TakeButtonRules.shows(true, 10, true, false, true, near)).to.equal(true)
 			expect(TakeButtonRules.shows(true, 20, true, false, true, near)).to.equal(false)
-			expect(TakeButtonRules.shows(true, 14, true, false, true, TakeButtonRules.reach(true, true))).to.equal(true)
+			expect(
+				TakeButtonRules.shows(
+					true,
+					14,
+					true,
+					false,
+					true,
+					TakeButtonRules.reach(true, true)
+				)
+			).to.equal(true)
 			expect(TakeButtonRules.shows(true, 14, true, false, true, near)).to.equal(false)
 		end)
 

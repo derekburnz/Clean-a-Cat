@@ -99,7 +99,8 @@ return {
 				-- (listTrim, issue 3361) with that switch on a list first drawn mid-wash holds only the steps left, so
 				-- it has no ticked row; it is pinned on in dev's switch state. Without a scene before it to draw the
 				-- list early (the dev-state sizes build in parts, issue 3311) this scene must not count on one.
-				local trimmed = game:GetService("ReplicatedStorage"):GetAttribute("LiveFlag_listTrim") == true
+				local trimmed = game:GetService("ReplicatedStorage")
+					:GetAttribute("LiveFlag_listTrim") == true
 				if (ticks < 1 and not trimmed) or gold ~= 1 then
 					error(
 						string.format("phoneList: %d ticked rows and %d current rows", ticks, gold)

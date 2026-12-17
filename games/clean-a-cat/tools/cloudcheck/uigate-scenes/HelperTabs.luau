@@ -109,19 +109,13 @@ return {
 					h.flag(name, true)
 				end
 				h.UI.setHelpers({}, true, true)
-				h.UI.setHelperTub(
-					tubView(
-						{
-							SecondTub = true,
-							ThirdTub = true,
-							TubLook1 = true,
-							TubLook2 = true,
-							TubLook3 = true,
-						},
-						50000,
-						nil
-					)
-				)
+				h.UI.setHelperTub(tubView({
+					SecondTub = true,
+					ThirdTub = true,
+					TubLook1 = true,
+					TubLook2 = true,
+					TubLook3 = true,
+				}, 50000, nil))
 				h.UI.open("Helpers")
 				h.UIShim
 					.require("StarterPlayer.StarterPlayerScripts.Client.UI.HelpersWindow")

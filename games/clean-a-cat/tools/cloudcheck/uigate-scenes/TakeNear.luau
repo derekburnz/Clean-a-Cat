@@ -7,7 +7,9 @@
 -- TakeNearBehind and TakeNearEdge: the cat behind the camera or at a corner, so no button.
 local h = ...
 
-local Rules = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("TakeButtonRules"))
+local Rules = require(
+	game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("TakeButtonRules")
+)
 
 local function gamepad(on)
 	local input = game:GetService("UserInputService")
@@ -58,7 +60,10 @@ local function show(pad, under, wants)
 		and cat.Y + Rules.NEAR_UNDER + pill.AbsoluteSize.Y <= screen.Y * zone.bottom
 	local top = pill.AbsolutePosition.Y - corner.Y
 	if free and (math.abs(at.X - cat.X) > 2 or math.abs(top - cat.Y - Rules.NEAR_UNDER) > 2) then
-		error(`takeNear: the pill's top is at {top}, not {Rules.NEAR_UNDER} px under the cat at {cat.Y}`, 0)
+		error(
+			`takeNear: the pill's top is at {top}, not {Rules.NEAR_UNDER} px under the cat at {cat.Y}`,
+			0
+		)
 	end
 	if pill.AbsoluteSize.Y < 44 then
 		error(`takeNear: the pill is {pill.AbsoluteSize.Y} px tall, under 44`, 0)
