@@ -58,6 +58,11 @@ local Kit = require(script.Parent:WaitForChild("Kit"))
 local MoreBelow = require(script.Parent:WaitForChild("MoreBelow"))
 local Portraits = require(script.Parent:WaitForChild("Portraits"))
 local Window = require(script.Parent:WaitForChild("Window"))
+-- (legendPolish, issue 3513) the legend's pills and the list's themed scroll track, in one table (the local limit)
+local Polish = {
+	pill = require(script.Parent:WaitForChild("LegendPill")),
+	track = require(script.Parent:WaitForChild("ScrollTrack")),
+}
 
 local IndexTabs = {}
 
@@ -86,6 +91,7 @@ local HEAD_EXTRA = 16 -- design px: a rarity header in the one list is this much
 -- (indexLegend) the legend's buttons and the popout
 local LEGEND_ROW = 48 -- design px: a legend button's least height (a name over a count)
 local LEGEND_GAP = 6
+local LEGEND_TALL = 58 -- (legendPolish) design px: a pill's most height in one column
 local LEGEND_PAD = 4 -- design px round the buttons, so the list never cuts their outlines
 local LEGEND_ALERT = 22 -- design px: the red "!" on a legend button with a step to claim
 local LEGEND_FLOOR = 16 -- design px: a legend name's smallest words (as a card's caption)
@@ -196,7 +202,9 @@ local cardEdges: { [string]: { edge: UIStroke, colour: Color3, button: TextButto
 -- (indexLegend) the card whose popout is open, each legend button's outline, each block's first card, the blocks in
 -- the list's order, the block in view and the block a legend tap last jumped to
 local popped: string? = nil
-local legendEdges: { [string]: { edge: UIStroke, colour: Color3 } } = {}
+local legendEdges: { [string]: { edge: UIStroke?, colour: Color3, mark: ((on: boolean) -> ())? } } = {}
+-- (legendPolish) the list's themed scroll track, made the first time the switch is seen on
+local listTrack: any = nil
 local blockFirst: { [string]: string } = {}
 local blockKeys: { string } = {}
 local blocksNow: { IndexListRules.Block } = {}
@@ -290,6 +298,11 @@ end
 -- (indexLegend) the one list with the legend and the popout in place of the side panel
 local function legendOn(): boolean
 	return LiveFlags.isOn(IndexListRules.FLAG) and LiveFlags.isOn(IndexLegendRules.FLAG)
+end
+
+-- (legendPolish) the legend's white pills and the list's themed scroll track
+local function polishOn(): boolean
+	return legendOn() and LiveFlags.isOn(Polish.pill.FLAG)
 end
 
 local closePop: () -> ()
@@ -954,8 +967,14 @@ end
 local function markLegend()
 	for key, row in legendEdges do
 		local on = key == viewKey
-		row.edge.Color = if on then Kit.INK else row.colour
-		row.edge.Thickness = if on then 4 else 3
+		local mark = row.mark
+		local edge = row.edge
+		if mark then
+			mark(on)
+		elseif edge then
+			edge.Color = if on then Kit.INK else row.colour
+			edge.Thickness = if on then 4 else 3
+		end
 	end
 end
 
@@ -1209,45 +1228,70 @@ local function drawLegendRow(
 	local fill = if row.event
 		then EVENT
 		else Kit.RARITY[row.key] or LOOK_FILL[row.key] or Kit.RARITY.Common
-	local button = Instance.new("TextButton")
-	button.Name = `Jump{row.key}`
-	button.Text = ""
-	button.LayoutOrder = order
-	button.BackgroundColor3 = fill
-	button:SetAttribute("Says", `{row.label} {IndexTabRules.countText(row.have, row.total)}`)
-	Kit.corner(button, UDim.new(0, 12))
-	local on = row.key == viewKey
-	local edge = Kit.stroke(button, if on then 4 else 3)
-	edge.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 	local rim = if row.event then EVENT:Lerp(Kit.INK, 0.4) else edgeOf(row.key)
-	edge.Color = if on then Kit.INK else rim
-	legendEdges[row.key] = { edge = edge, colour = rim }
-	button.Parent = p.legend
-	local top = (height - 44) // 2
-	local name = Kit.outlined("Name", button)
-	name.AutomaticSize = Enum.AutomaticSize.None
-	name.Position = UDim2.fromOffset(4, top + 1)
-	name.Size = UDim2.new(1, -8, 0, 22)
-	-- sized in design px (as a card's caption, issue 2663): "Uncommon" in a narrow column shrinks with the window
-	name.TextSize = fitSize(row.label, 20, width - 8, LEGEND_FLOOR)
-	name.Text = row.label
-	local count = Kit.outlined("Count", button)
-	count.AutomaticSize = Enum.AutomaticSize.None
-	count.Position = UDim2.fromOffset(4, top + 23)
-	count.Size = UDim2.new(1, -8, 0, 20)
-	count.TextSize = 19
-	count.Text = IndexTabRules.countText(row.have, row.total)
-	if
-		tab == IndexTabRules.CATS
+	local countText = IndexTabRules.countText(row.have, row.total)
+	-- (indexClaimSeen) a step of this rarity waits to be claimed
+	local alert = tab == IndexTabRules.CATS
 		and LiveFlags.isOn(IndexMilestones.FLAG)
 		and LiveFlags.isOn(IndexLegendRules.CLAIM_FLAG)
 		and (row.key ~= CatRules.SPECIAL or IndexMilestones.specialOn())
 		and IndexLegendRules.ready(milestoneRows, row.key)
-	then
-		-- (indexClaimSeen) a step of this rarity waits to be claimed: a red "!" inside the button's corner
+	local button: TextButton
+	if polishOn() then
+		-- (legendPolish) a white pill: the colour strip, the name, a bar and the count; the block in view in pale pink
+		local pill = Polish.pill.draw({
+			parent = p.legend,
+			name = `Jump{row.key}`,
+			order = order,
+			label = row.label,
+			count = countText,
+			share = if row.total > 0 then row.have / row.total else 0,
+			colour = fill,
+			rim = rim,
+			width = width,
+			height = height,
+			nameSize = fitSize(row.label, 19, Polish.pill.nameRoom(width, alert), LEGEND_FLOOR),
+			alert = alert,
+			on = row.key == viewKey,
+		})
+		button = pill.button
+		legendEdges[row.key] = { colour = rim, mark = pill.mark }
+	else
+		button = Instance.new("TextButton")
+		button.Name = `Jump{row.key}`
+		button.Text = ""
+		button.LayoutOrder = order
+		button.BackgroundColor3 = fill
+		Kit.corner(button, UDim.new(0, 12))
+		local on = row.key == viewKey
+		local edge = Kit.stroke(button, if on then 4 else 3)
+		edge.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+		edge.Color = if on then Kit.INK else rim
+		legendEdges[row.key] = { edge = edge, colour = rim }
+		button.Parent = p.legend
+		local top = (height - 44) // 2
+		local name = Kit.outlined("Name", button)
+		name.AutomaticSize = Enum.AutomaticSize.None
+		name.Position = UDim2.fromOffset(4, top + 1)
+		name.Size = UDim2.new(1, -8, 0, 22)
+		-- sized in design px (as a card's caption, issue 2663): "Uncommon" in a narrow column shrinks with the window
+		name.TextSize = fitSize(row.label, 20, width - 8, LEGEND_FLOOR)
+		name.Text = row.label
+		local count = Kit.outlined("Count", button)
+		count.AutomaticSize = Enum.AutomaticSize.None
+		count.Position = UDim2.fromOffset(4, top + 23)
+		count.Size = UDim2.new(1, -8, 0, 20)
+		count.TextSize = 19
+		count.Text = countText
+	end
+	button:SetAttribute("Says", `{row.label} {countText}`)
+	if alert then
+		-- (indexClaimSeen) a red "!" inside the button's corner
 		local dot = frame("Alert", button)
 		dot.AnchorPoint = Vector2.new(1, 0)
-		dot.Position = UDim2.new(1, -2, 0, 2)
+		-- (legendPolish) in from the pill's rounder corner, so the round dot stays inside its curve
+		local inset = if polishOn() then 5 else 2
+		dot.Position = UDim2.new(1, -inset, 0, inset)
 		dot.Size = UDim2.fromOffset(LEGEND_ALERT, LEGEND_ALERT)
 		dot.BackgroundTransparency = 0
 		dot.BackgroundColor3 = POP_RED_BOTTOM
@@ -1390,6 +1434,11 @@ redraw = function()
 			mainH - LEGEND_PAD * 2,
 			#LEGEND_CELL
 		)
+		if columns == 1 and polishOn() and #rows > 0 then
+			-- (legendPolish) one column with room to spare: the pills grow a little taller, so they breathe
+			local each = (mainH - LEGEND_PAD * 2 - LEGEND_GAP * (#rows - 1)) // #rows
+			legendH = math.max(legendH, math.min(LEGEND_TALL, each))
+		end
 		local cellW = if columns == 1 then s.legend - LEGEND_PAD * 2 else LEGEND_CELL[columns]
 		sideW = columns * cellW + (columns - 1) * LEGEND_GAP + LEGEND_PAD * 2
 		p.legendGrid.CellSize = UDim2.fromOffset(cellW, legendH)
@@ -1398,7 +1447,24 @@ redraw = function()
 			drawLegendRow(row, order, cellW, legendH)
 		end
 	end
-	p.scroll.Size = UDim2.new(1, -sideW - GAP, 1, 0)
+	-- (legendPolish) the list's own thin bar gives way to the themed track between the list and the legend
+	local polished = legend and polishOn()
+	if polished and (listTrack == nil or listTrack.scroll ~= p.scroll) then
+		if listTrack then
+			listTrack.destroy()
+		end
+		local window = p.window
+		listTrack = Polish.track.new(p.scroll, p.main, function()
+			return window.scale.Scale
+		end)
+		listTrack.track.LayoutOrder = 2
+	end
+	if listTrack then
+		listTrack.track.Visible = polished
+	end
+	p.scroll.ScrollBarThickness = if polished then 0 else SCROLL_BAR
+	local trackW = if polished then Polish.track.WIDTH + GAP else 0
+	p.scroll.Size = UDim2.new(1, -sideW - GAP - trackW, 1, 0)
 	p.panelHolder.Size = UDim2.new(0, s.panel, 1, 0)
 	local keep = p.scroll.CanvasPosition
 	local quick = listMode and LiveFlags.isOn(QUICK_FLAG)
