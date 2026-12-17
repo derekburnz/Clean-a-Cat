@@ -50,6 +50,7 @@ local RecapPickRules = require(Shared:WaitForChild("RecapPickRules"))
 local RecapPickWideRules = require(Shared:WaitForChild("RecapPickWideRules"))
 local RecapRules = require(Shared:WaitForChild("RecapRules"))
 local RecapTidyRules = require(Shared:WaitForChild("RecapTidyRules"))
+local RecapEvenRules = require(Shared:WaitForChild("RecapEvenRules"))
 
 local ButtonInk = require(script.Parent:WaitForChild("ButtonInk"))
 local CatWalkOut = require(script.Parent.Parent:WaitForChild("Effects"):WaitForChild("CatWalkOut"))
@@ -582,7 +583,8 @@ local function drawRows(
 	s: Sizes,
 	paired: boolean,
 	column: number?,
-	tidy: number?
+	tidy: number?,
+	even: boolean?
 )
 	for _, child in holder:GetChildren() do
 		if child:IsA("GuiObject") then
@@ -612,7 +614,10 @@ local function drawRows(
 				value = valueDrawn,
 				-- measured as Kit.fitWide does: TextService grows the size given by the player's text size itself
 				wide = TextService:GetTextSize(
-					RecapTidyRules.say(row.key, row.say), -- (issue 3249) the doubled tip's short words
+					-- (issue 3249) the doubled tip's short words, (recapEven) the pass row's
+					if even
+						then RecapEvenRules.say(RecapTidyRules.say(row.key, row.say))
+						else RecapTidyRules.say(row.key, row.say),
 					Kit.keepText(sayDrawn),
 					Enum.Font.Nunito,
 					far
@@ -626,7 +631,13 @@ local function drawRows(
 				across = column,
 			}
 		end
-		if paired then
+		if paired and even then
+			-- (recapEven, issue 3501) every row box the same width, half the line; long words shrink to it
+			local half = RecapEvenRules.width(column, PAIR_GAP)
+			for _, fit in measured do
+				fit.across = half
+			end
+		elseif paired then
 			local total = column - PAIR_GAP
 			for index = 1, #rows, 2 do
 				local a, b = measured[index], measured[index + 1]
@@ -655,7 +666,7 @@ local function drawRows(
 				local newPair = frame(`Pair_{(index + 1) // 2}`, holder)
 				newPair.LayoutOrder = index
 				newPair.Size = UDim2.new(1, 0, 0, s.row)
-				list(newPair, true, PAIR_GAP)
+				list(newPair, true, PAIR_GAP, even) -- (recapEven) a lone last row stands centred
 				pair = newPair
 			end
 			parent = pair :: Frame
@@ -687,7 +698,10 @@ local function drawRows(
 		say.AnchorPoint = Vector2.new(0, 0.5)
 		say.Position = UDim2.new(0, rowIcon + iconGap, 0.5, 0)
 		say.TextSize = s.rowText
-		say.Text = if tidy then RecapTidyRules.say(row.key, row.say) else row.say
+		say.Text = if tidy and even
+			then RecapEvenRules.say(RecapTidyRules.say(row.key, row.say))
+			elseif tidy then RecapTidyRules.say(row.key, row.say)
+			else row.say
 		local value = words("Value", line, Kit.FONT, Kit.GOLD_INK)
 		value.AnchorPoint = Vector2.new(1, 0.5)
 		value.Position = UDim2.fromScale(1, 0.5)
@@ -1556,7 +1570,8 @@ local function redraw()
 		s,
 		paired,
 		if mid then s.width - 2 * s.pad - s.who - BODY_GAP else nil,
-		if tidy then scale else nil
+		if tidy then scale else nil,
+		tidy and RecapEvenRules.on(LiveFlags.isOn)
 	)
 	if p.rows.Size.Y.Offset ~= rowsMin then
 		p.rows.Size = UDim2.new(1, 0, 0, rowsMin)
