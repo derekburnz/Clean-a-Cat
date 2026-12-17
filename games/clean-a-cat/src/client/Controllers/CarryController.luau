@@ -147,7 +147,12 @@ local auto = { armed = false, liftedAt = 0, settle = AUTO_SETTLE_SECONDS }
 -- arms, when the walk back to the tub starts (Spa/AutoWalk; any move of the player's own ends it)
 -- (switch recapPick, issue 3195) `pick`: the waiting cat whose face was tapped on the recap, nil for Next cat (the front)
 -- (switch pickHold, issue 3503) `picked`: the running fetch came from a face, so the cat stays in the arms
-local fetch = { at = -math.huge, taking = false, picked = false, pick = nil :: { place: number, cat: string }? }
+local fetch = {
+	at = -math.huge,
+	taking = false,
+	picked = false,
+	pick = nil :: { place: number, cat: string }?,
+}
 -- (switch loopQuick, issue 3183) the fetch's dead time, cut: Shared.LoopQuickRules, required where it is used (this
 -- file's top level is near Luau's 200 locals)
 local function loopQuick(): any
@@ -1417,7 +1422,13 @@ local function update()
 				-- (switch nextCatCarry) the fetched cat goes on to the tub; (switch pickHold, issue 3503) not a cat
 				-- picked by its face on the recap: it stays in the arms
 				local PickHoldRules = require(Shared:WaitForChild("PickHoldRules")) :: any
-				if PickHoldRules.walksToTub(fetched, fetch.picked, LiveFlags.isOn(PickHoldRules.FLAG)) then
+				if
+					PickHoldRules.walksToTub(
+						fetched,
+						fetch.picked,
+						LiveFlags.isOn(PickHoldRules.FLAG)
+					)
+				then
 					walkToTub(quick)
 				end
 				fetch.picked = false
