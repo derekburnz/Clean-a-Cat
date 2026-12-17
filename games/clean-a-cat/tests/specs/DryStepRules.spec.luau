@@ -124,11 +124,15 @@ return function()
 			end)
 			it("holds longer and waits longer before helping, but never drags", function()
 				expect(DryStepRules.holdSeconds(false)).to.equal(DryStepRules.HOLD_SECONDS)
-				expect(DryStepRules.holdSeconds(true) > DryStepRules.HOLD_SECONDS * 2).to.equal(true)
+				expect(DryStepRules.holdSeconds(true) > DryStepRules.HOLD_SECONDS * 2).to.equal(
+					true
+				)
 				expect(DryStepRules.holdSeconds(true) <= 5).to.equal(true)
 				expect(DryStepRules.helpAfter(false)).to.equal(DryStepRules.HELP_AFTER)
 				expect(DryStepRules.helpAfter(true) > DryStepRules.HELP_AFTER).to.equal(true)
-				expect(DryStepRules.helpsFor(DryStepRules.SLOW_HELP_AFTER - 0.01, true)).to.equal(false)
+				expect(DryStepRules.helpsFor(DryStepRules.SLOW_HELP_AFTER - 0.01, true)).to.equal(
+					false
+				)
 				expect(DryStepRules.helpsFor(DryStepRules.SLOW_HELP_AFTER, true)).to.equal(true)
 				expect(DryStepRules.helpsFor(0 / 0, true)).to.equal(false)
 			end)
@@ -140,7 +144,10 @@ return function()
 					frames += 1
 				end
 				expect(frames / 60).to.be.near(DryStepRules.SLOW_HOLD_SECONDS, 0.05)
-				expect(DryStepRules.fillFor(DryStepRules.SLOW_HOLD_SECONDS / 2, true)).to.be.near(0.5, 1e-9)
+				expect(DryStepRules.fillFor(DryStepRules.SLOW_HOLD_SECONDS / 2, true)).to.be.near(
+					0.5,
+					1e-9
+				)
 				expect(DryStepRules.blowFor(DryStepRules.SLOW_HOLD_SECONDS, 1, true)).to.equal(
 					DryStepRules.SLOW_HOLD_SECONDS
 				)
@@ -173,7 +180,9 @@ return function()
 						puffs += 1
 					end
 				end
-				expect(puffs).to.equal(math.floor(DryStepRules.SLOW_HOLD_SECONDS / DryStepRules.PUFF_EVERY))
+				expect(puffs).to.equal(
+					math.floor(DryStepRules.SLOW_HOLD_SECONDS / DryStepRules.PUFF_EVERY)
+				)
 			end)
 			it("the hand wobbles a little and holds still for Reduced Motion", function()
 				local side, up = DryStepRules.wobble(0.1, true)

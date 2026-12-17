@@ -113,8 +113,10 @@ local function show(cat: Model): Held?
 	local half = math.max(size.X, size.Y, size.Z) / 2
 	-- (switch drySlow, issue 3495) while it blows at the press it circles a little, as a hand moves a dryer
 	local function wobble(camera: Camera, reach: number): Vector3
-		local side, up =
-			DryStepRules.wobble(os.clock() - began, still or not LiveFlags.isOn(DryStepRules.SLOW_FLAG))
+		local side, up = DryStepRules.wobble(
+			os.clock() - began,
+			still or not LiveFlags.isOn(DryStepRules.SLOW_FLAG)
+		)
 		local size = math.max(reach, DryStepRules.MIN_HALF)
 		return camera.CFrame.RightVector * (side * size) + camera.CFrame.UpVector * (up * size)
 	end
@@ -130,7 +132,10 @@ local function show(cat: Model): Held?
 		local now = held
 		local spot = if now and now.model == model then now.spot else nil
 		local mouth = if spot
-			then DryStepRules.blowMouth(spot, half, camera.CFrame.RightVector, toCamera.Unit) + wobble(camera, half)
+			then DryStepRules.blowMouth(spot, half, camera.CFrame.RightVector, toCamera.Unit) + wobble(
+				camera,
+				half
+			)
 			else DryStepRules.mouth(
 				middle,
 				half,

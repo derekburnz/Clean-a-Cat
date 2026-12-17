@@ -1419,7 +1419,11 @@ end
 
 -- The wet share left after `strokes` of this cat's brush strokes (drySlow: down to DryStepRules.DAMP, not 0).
 local function wetAfter(v: Visit, strokes: number): number
-	return require(Shared:WaitForChild("DryStepRules")).brushWet(strokes, v.brushStrokes, slowDry(v))
+	return require(Shared:WaitForChild("DryStepRules")).brushWet(
+		strokes,
+		v.brushStrokes,
+		slowDry(v)
+	)
 end
 
 -- The ray under the pointer: the touch or mouse position, or the middle of the screen for a gamepad.
@@ -3496,7 +3500,8 @@ function ScrubController.dryDone(v: Visit, cat: Cat)
 	if LiveFlags.isOn(require(Shared:WaitForChild("DryStepRules")).SLOW_FLAG) then
 		-- (drySlow, issue 3495) dry at last: a shine and sparkle over the coat and a happy shake
 		BrushShine.done(cat.model)
-		local CatMotion = require(script.Parent.Parent:WaitForChild("Effects"):WaitForChild("CatMotion")) :: any
+		local CatMotion =
+			require(script.Parent.Parent:WaitForChild("Effects"):WaitForChild("CatMotion")) :: any
 		pcall(CatMotion.wiggle, cat.model)
 	end
 	endStroke()
@@ -5269,7 +5274,8 @@ local function enable()
 			-- `since` nil: the help is under way and runs to the end unless the player takes over
 			-- (drySlow, issue 3495) a longer hold, a longer wait before it helps, the coat drying as it fills
 			local slow = LiveFlags.isOn(rules.SLOW_FLAG)
-			local helped = not pressed and (since == nil or rules.helpsFor(os.clock() - since, slow))
+			local helped = not pressed
+				and (since == nil or rules.helpsFor(os.clock() - since, slow))
 			if pressed or helped then
 				v.dryAt = if pressed then os.clock() else nil
 				local spot = if pressed and lastHit then lastHit else cat.model:GetPivot().Position
