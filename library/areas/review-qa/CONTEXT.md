@@ -48,7 +48,6 @@ Rules in `image-gate.md`. A sheet per picture at full size, 48 px, 24 px and a s
 - **Stuck "blocked" PR** with green checks and a cancelled newest run: toggle auto-merge (DELETE then PUT `ccr/auto_merge`). A 30-second armed run is fine (pass markers since PR 1667).
 - **Auto-mode may refuse arming** for a PR's own author or a thread that did not open it; image gate PRs merge themselves instead (PR 2013).
 - **Studio is not live:** a local place may not save, cannot fake touch or a gamepad, and an owner test account skips first-session steps. Never drive a Studio window Derek may be using, never save the QA place, never join live servers.
-- **Gate PRs merge themselves only from the branch the repo variable `UPLOAD_GATE_BRANCH` names.** Each fresh Review-QA thread gets a new branch, so a tools thread must point the variable at it (cloud threads cannot read or set Actions variables), or the reviewer arms auto-merge on its own gate PR.
 - **Thread message limit** about 120 a day: when it hits, put verdicts on the PRs and log skipped pings.
 
 ## Files here
