@@ -120,10 +120,10 @@ function AwayTop.set(root: Instance?, state: State?)
 		return
 	end
 	if p == nil then
-		p = build(root)
-		pieces = p
+		local made = build(root)
+		pieces = made
+		p = made
 	end
-	assert(p)
 	local fade = math.clamp(state.fade, 0, 1)
 	p.holder.Position = UDim2.new(0.5, 0, 0, math.floor(state.top + 0.5))
 	p.scale.Scale = state.scale
