@@ -118,7 +118,7 @@ return function()
 		end)
 		it("puts the toolbox beside his first spot, on his side, away from the build", function()
 			local work, center = Vector3.new(0, 0, 10), Vector3.new(0, 2, 0)
-			local at = BuilderRounds.kitAt(work, center).Position
+			local at = BuilderRounds.kitAt(work, center)
 			expect(at.Y).to.equal(0)
 			expect(at.Z > work.Z).to.equal(true) -- further from the build than he is
 			expect(math.abs(at.X) > 0.5).to.equal(true) -- beside him, not under him

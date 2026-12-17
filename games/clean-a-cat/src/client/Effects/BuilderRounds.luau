@@ -62,7 +62,8 @@
 --   toolbox  the server's toolbox by the board is hidden on this device whenever the real builder is (his copy works
 --            at the build, or BuilderPuff hides him while he waits to go), and a copy of it stands beside where he
 --            works
---   BuilderRounds.kitAt(work, center) -> CFrame              pure: where the toolbox copy stands beside his first spot
+--   BuilderRounds.kitAt(work, center) -> (Vector3, Vector3)  pure: where the toolbox copy stands beside his first
+--                                                            spot, and the way it faces
 --   BuilderRounds.kitHidden(real, rounding, puffOn) -> boolean   pure: whether the board's toolbox is hidden
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -164,12 +165,11 @@ function BuilderRounds.flank(work: Vector3, center: Vector3): ({ Vector3 }, Vect
 	return cones, work - side * BuilderRounds.PILE_SIDE - toward * 0.3, toward
 end
 
-function BuilderRounds.kitAt(work: Vector3, center: Vector3): CFrame
+function BuilderRounds.kitAt(work: Vector3, center: Vector3): (Vector3, Vector3)
 	local d = Vector3.new(center.X - work.X, 0, center.Z - work.Z)
 	local toward = if d.Magnitude > 0.05 then d.Unit else Vector3.new(0, 0, -1)
 	local side = Vector3.new(-toward.Z, 0, toward.X)
-	local at = work - toward * BuilderRounds.KIT_BACK + side * BuilderRounds.KIT_SIDE
-	return CFrame.lookAt(at, at + side)
+	return work - toward * BuilderRounds.KIT_BACK + side * BuilderRounds.KIT_SIDE, side
 end
 
 function BuilderRounds.kitHidden(real: boolean, rounding: boolean, puffHides: boolean): boolean
@@ -696,7 +696,8 @@ local function begin(real: Model)
 				kit.Name = "Kit"
 				local boxCf, boxSize = kit:GetBoundingBox()
 				local below = kit:GetPivot().Position.Y - (boxCf.Position.Y - boxSize.Y / 2)
-				kit:PivotTo(BuilderRounds.kitAt(r.spots[1], center) * CFrame.new(0, below, 0))
+				local kitPos, kitFace = BuilderRounds.kitAt(r.spots[1], center)
+				kit:PivotTo(CFrame.lookAt(kitPos, kitPos + kitFace) * CFrame.new(0, below, 0))
 				kit.Parent = copy.Parent
 				r.kit = kit
 			end

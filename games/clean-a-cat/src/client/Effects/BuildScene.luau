@@ -50,7 +50,7 @@
 --   BuildScene.diff(have, want) -> (add, drop)         pure: ghosts to make and to take away
 --   BuildScene.start(onStart)                          binds once; onStart closes open windows (EffectsController)
 --   BuildScene.owns(id) -> boolean                     a scene took this build's finish just now: BuildMoment stands down
---   BuildScene.boxAround(boxes) -> (Vector3?, Vector3?) pure: the flat-floored box round world boxes { cf, size }
+--   BuildScene.boxAround(points) -> (Vector3?, Vector3?) pure: centre and size of the box round world points
 --   BuildScene.spotOf(id) -> (Vector3?, Vector3?)      where build `id` will stand in the player's plot (the same
 --                                                      placement the ghost uses): its box's centre and size, or nil
 --                                                      for a build with no model of its own (builderKit, issue 3349:
@@ -457,27 +457,13 @@ local function sourcesFor(id: string, plot: Model, slot: number): { { asset: Mod
 	return out
 end
 
-function BuildScene.boxAround(boxes: { { cf: CFrame, size: Vector3 } }): (Vector3?, Vector3?)
+function BuildScene.boxAround(points: { Vector3 }): (Vector3?, Vector3?)
 	local low: Vector3? = nil
 	local high: Vector3? = nil
-	for _, box in boxes do
-		local h = box.size / 2
-		for _, c in
-			{
-				Vector3.new(-1, -1, -1),
-				Vector3.new(1, -1, -1),
-				Vector3.new(-1, 1, -1),
-				Vector3.new(1, 1, -1),
-				Vector3.new(-1, -1, 1),
-				Vector3.new(1, -1, 1),
-				Vector3.new(-1, 1, 1),
-				Vector3.new(1, 1, 1),
-			}
-		do
-			local p = box.cf:PointToWorldSpace(h * c)
-			low = if low then (low :: Vector3):Min(p) else p
-			high = if high then (high :: Vector3):Max(p) else p
-		end
+	for _, p in points do
+		local l, h = low or p, high or p
+		low = Vector3.new(math.min(l.X, p.X), math.min(l.Y, p.Y), math.min(l.Z, p.Z))
+		high = Vector3.new(math.max(h.X, p.X), math.max(h.Y, p.Y), math.max(h.Z, p.Z))
 	end
 	if low == nil or high == nil then
 		return nil, nil
@@ -495,15 +481,23 @@ function BuildScene.spotOf(id: string): (Vector3?, Vector3?)
 	if not ok or type(sources) ~= "table" then
 		return nil, nil
 	end
-	local boxes: { { cf: CFrame, size: Vector3 } } = {}
+	local points: { Vector3 } = {}
 	for _, source in sources do
 		local boxCf, size = source.asset:GetBoundingBox()
-		table.insert(boxes, {
-			cf = source.at * source.asset:GetPivot():ToObjectSpace(boxCf),
-			size = size,
-		})
+		local cf = source.at * source.asset:GetPivot():ToObjectSpace(boxCf)
+		local h = size / 2
+		for _, x in { -1, 1 } do
+			for _, y in { -1, 1 } do
+				for _, z in { -1, 1 } do
+					table.insert(
+						points,
+						cf:PointToWorldSpace(Vector3.new(h.X * x, h.Y * y, h.Z * z))
+					)
+				end
+			end
+		end
 	end
-	return BuildScene.boxAround(boxes)
+	return BuildScene.boxAround(points)
 end
 
 local function sceneFolder(): Folder

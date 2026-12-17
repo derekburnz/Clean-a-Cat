@@ -11,7 +11,9 @@ return function()
 		end)
 
 		it("has its remote in the closed list", function()
-			expect(table.find(Remotes.ClientToServer :: any, HotelSkipRules.REMOTE) ~= nil).to.equal(true)
+			expect(table.find(Remotes.ClientToServer :: any, HotelSkipRules.REMOTE) ~= nil).to.equal(
+				true
+			)
 		end)
 	end)
 end

@@ -121,11 +121,12 @@ return function()
 			local none = BuildScene.boxAround({})
 			expect(none).to.equal(nil)
 			local c, size = BuildScene.boxAround({
-				{ cf = CFrame.new(0, 1, 0), size = Vector3.new(2, 2, 2) },
-				{ cf = CFrame.new(4, 1, 0) * CFrame.Angles(0, math.pi / 2, 0), size = Vector3.new(2, 2, 6) },
+				Vector3.new(-1, 0, -1),
+				Vector3.new(1, 2, 1),
+				Vector3.new(7, 2, 0.5),
 			})
 			expect((c :: Vector3).Y).to.be.near(1, 1e-4)
-			expect((size :: Vector3).X).to.be.near(8, 1e-4) -- -1 to 7: the turned piece lies along X
+			expect((size :: Vector3).X).to.be.near(8, 1e-4) -- -1 to 7
 			expect((size :: Vector3).Z).to.be.near(2, 1e-4)
 		end)
 	end)
