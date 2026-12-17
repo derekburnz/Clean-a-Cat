@@ -349,10 +349,11 @@ local function target(folder: Instance): (Vector3?, Vector3?, Model?)
 	if type(item) ~= "string" then
 		return nil, nil, nil
 	end
-	local module = script.Parent:FindFirstChild("BuildScene")
+	local effects = script.Parent :: Instance
+	local module = effects:FindFirstChild("BuildScene")
 	if module and module:IsA("ModuleScript") then
 		local ok, at, box = pcall(function(): (Vector3?, Vector3?)
-			return (require(module) :: any).spotOf(item)
+			return (require(module :: ModuleScript) :: any).spotOf(item)
 		end)
 		if ok and at ~= nil and box ~= nil then
 			-- a flat piece (a sign, a rug) still gets a box he can stand round
