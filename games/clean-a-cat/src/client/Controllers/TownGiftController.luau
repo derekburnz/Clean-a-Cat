@@ -104,7 +104,9 @@ function TownGiftController.Start()
 				local spa = spaPivot()
 				local soft = LiveFlags.isOn(TownGiftRules.SOFT_FLAG) -- issue 3301
 				-- (doorMarks, issue 3518) outside as soon as the own spa's roof is no longer over the player
-				local roofed: boolean? = if soft and at and LiveFlags.isOn(TownGiftRules.DOOR_FLAG)
+				local roofed: boolean? = if soft
+						and at
+						and LiveFlags.isOn(TownGiftRules.DOOR_FLAG)
 					then OwnRoof.over(at)
 					else nil
 				-- (giftNoWait, issue 3304) no ! for a player who found all of today's gifts, until tomorrow
