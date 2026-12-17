@@ -1,0 +1,9 @@
+---
+name: recap-tidy
+description: Recap card leftovers (issue 3242, switch recapTidy): row words fit, nine rows, tablet and TV size, text traps
+---
+- Issue 3242, PR 3248 (2026-12-16), switch recapTidy, needs recapMiddle (and recapCalm), client only. Rules shared/RecapTidyRules, UI/Recap (drawRows, redraw, steady), scenes RecapTidyRows, RecapTidyNine, RecapTidyFaces. Pictures: shared folder work/3242-recap-leftovers/.
+- Built: the two rows of a line share its width by need (pairSplit; halves where both fit), words shrink alone to 85%, then with the amount, floor 11 real px, cut only past that (fitRow). Five lines of rows squeeze into the frame's four (rowHeight, least 24 design px, line gap 2), taller cards scale to the room and are centred. Off phones the card grows to 62% of the room's height, held at 90% of the width by the widest card and 1.3 times the screen scale (iPad Pro 57%, 4:3 iPad 58%, TV 62%).
+- Limit: on a 667 px phone a nine row card with four digit amounts draws the tip and bonus rows at 11 px. Follow-up issue 3249, PR 3250 (coordinator passed on the pick, Derek's never wait rule): with recapTidy on the doubled tip row says "Happy tip x2" (RecapTidyRules.say; RecapRules.rows untouched). Not yet seen in Studio.
+- Text traps found: `words()` labels carry Kit.minText (UITextSizeConstraint, least 19 design px), and the gate draws a fixed TextSize back up to it, so shrinking TextSize alone does nothing: lower the constraint's MinTextSize too. The gate's TextService:GetTextSize grows the size given by the player's text size itself, so pass Kit.keepText(drawn), never Kit.drawnSize, or Largest text counts twice. Measure Nunito words with Enum.Font.Nunito, not Kit.FONT (Fredoka is wider). The phonecomfort gate size has textSizeFit off unless the scene turns it on.
+- Check all 31 recap scenes at 18 sizes: `--scene A,B,C --jobs 6` takes about 8 minutes.

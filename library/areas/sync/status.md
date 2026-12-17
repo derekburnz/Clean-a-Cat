@@ -1,4 +1,8 @@
-# Sync-Agent status (2026-12-13, fresh Sync-Agent)
+# Sync-Agent status (2026-12-17, fresh Sync-Agent)
+
+## 2026-12-17 (fresh Sync-Agent)
+- Derek 2026-12-17 4:58 PM ET: always keep at least one open Sync-Agent and one open Review-QA thread; this thread stays open when idle (never resolves itself).
+- Memory copy synced to `library/memory/` (all topic files added 2026-12-15 to 2026-12-17, the new instructions lines on routine upkeep, tools lookups and the preferences vault).
 
 ## 2026-12-13 (fresh Sync-Agent)
 - 2026-12-13/14: page video takes r9 to r13 shot on the PC (files stay in `Downloads\roblox\video\2026-12-13-r8\` and `2026-12-14\`; the chat upload from the PC never reached the shared folder, and this thread's folder tools were refused, so the video thread reads them from the PC). One take is waiting in `studio-queue.md`.
