@@ -1126,9 +1126,14 @@ function PetsWindow.redraw()
 				tileCache[key] = nil
 			end
 		end
-		-- a tile of an older drawing that the cache lost track of
+		-- a tile of an older drawing that the cache lost track of: one past the list's end, or one drawn while the
+		-- switch was off (it turned on with the window open; issue 3459, the nightly full check: two tiles at place 1)
+		local cached: { [Instance]: boolean } = {}
+		for _, kept in tileCache do
+			cached[kept.tile] = true
+		end
 		for _, child in p.scroll:GetChildren() do
-			if child:IsA("GuiObject") and child.LayoutOrder > #groups then
+			if child:IsA("GuiObject") and (child.LayoutOrder > #groups or not cached[child]) then
 				child:Destroy()
 			end
 		end

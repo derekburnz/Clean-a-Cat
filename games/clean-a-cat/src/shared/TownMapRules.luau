@@ -147,9 +147,11 @@ end
 
 -- Where station `index`'s pin sits on the card, as (x, z) studs from the fountain: in its gap at PIN_RADIUS, except
 -- the mailbox (issue 2185), which stands on the Stall's bearing (TownPropRules.FALLBACK, 22 studs in from the Stall's
--- spot at 52): its pin sits there, radius 30, 57 studs from the Stall's pin.
+-- spot at 52): its pin sits on that bearing near the fountain, radius 12, 75 studs from the Stall's pin and 82 from
+-- the pins beside it. At 30 (57 studs) it hid 26% of the Stall's pin on the shortest phone, where a pin is a fifth
+-- of the card for its 44 px tap (UI gate TownMapAllPins at a06dev, issue 3459).
 TownMapRules.INNER_PIN =
-	table.freeze({ Feedback = table.freeze({ like = "Stall", radius = 30 }) }) :: {
+	table.freeze({ Feedback = table.freeze({ like = "Stall", radius = 12 }) }) :: {
 		[string]: { like: string, radius: number },
 	}
 

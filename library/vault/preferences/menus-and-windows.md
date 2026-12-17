@@ -17,6 +17,8 @@ areas: [ui, design]
 
 ## Inside a window
 - **Claim buttons never take their own row:** the button sits on the card it claims. (2026-12-16)
+- **The recap button is Claim!** for the reward card; it never walks off to grab the next cat by itself (the "our pick" faces may). (2026-12-16, issue 3333)
+- **The step list stays short:** done steps fade out and the rest move up, so it never covers the scene. (2026-12-16, issue 3361)
 - **Reward pictures fill their card,** big enough to sell the reward, never a small icon in a big box. (2026-12-16)
 - **Claims go oldest first** (the oldest waiting door, day or gift opens first). (2026-12-16)
 - **A locked row shows why** it is locked, with a picture. "Locked" alone is not enough: "Needs Cat Hotel" beside the hotel's picture (switch `lockWhy`, issue 3308). (2026-12-16)

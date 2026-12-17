@@ -52,6 +52,19 @@
 --                                                            any wall), the plank pile past one, the way to the build
 --   (issue 1910, Sync on the Garden build: cones at the box's near corners stood behind the spa's back wall while he
 --   worked inside it; now the site is where he works)
+--
+-- Kit (switch builderKit, issue 3349). Derek, 2026-12-16: "sometimes builder in corner still just sits hitting
+-- nothing" and "and a random toolbox on ground when he disapears for a bit". With it on too:
+--   place    a build with no site of its own (seats, the hand jug, the Counter, rinsers, signs, tub looks) is worked
+--            at where it will stand (BuildScene.spotOf, the ghost's own placement; a tub look at the tub)
+--   idle     a build with no place he can reach: the real builder is marked BuilderIdle on this device and
+--            CustomerMotion does not swing his hammer, so he stands still by the board
+--   toolbox  the server's toolbox by the board is hidden on this device whenever the real builder is (his copy works
+--            at the build, or BuilderPuff hides him while he waits to go), and a copy of it stands beside where he
+--            works
+--   BuilderRounds.kitAt(work, center) -> (Vector3, Vector3)  pure: where the toolbox copy stands beside his first
+--                                                            spot, and the way it faces
+--   BuilderRounds.kitHidden(real, rounding, puffOn) -> boolean   pure: whether the board's toolbox is hidden
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -79,9 +92,18 @@ BuilderRounds.CONE_SIDE = 1.8 -- (issue 1910) studs to each side of where he fir
 BuilderRounds.CONE_AHEAD = 0.5 -- studs on toward the build
 BuilderRounds.PILE_SIDE = 3.2 -- the planks, past the left cone
 BuilderRounds.FRAME = 0.3 -- the cover frame's post and beam thickness
+BuilderRounds.KIT_FLAG = "builderKit"
+BuilderRounds.IDLE_ATTRIBUTE = "BuilderIdle" -- on the real builder, this device only: CustomerMotion does not swing
+BuilderRounds.TOOLBOX = "Toolbox" -- StationService's toolbox by the board
+BuilderRounds.KIT_BACK = 1.3 -- studs from his first spot away from the build
+BuilderRounds.KIT_SIDE = 1.1 -- studs to his right
+BuilderRounds.KIT_EVERY = 0.2 -- seconds between toolbox looks (BuilderPuff looks as often)
 local FOLDER = BuilderPuff.FOLDER -- "CleanACat_Fx_BuilderRounds"
 local WOOD = Color3.fromRGB(196, 150, 98)
 local siteOn: () -> boolean = function()
+	return false
+end
+local kitOn: () -> boolean = function()
 	return false
 end
 
@@ -143,6 +165,18 @@ function BuilderRounds.flank(work: Vector3, center: Vector3): ({ Vector3 }, Vect
 	return cones, work - side * BuilderRounds.PILE_SIDE - toward * 0.3, toward
 end
 
+function BuilderRounds.kitAt(work: Vector3, center: Vector3): (Vector3, Vector3)
+	local d = Vector3.new(center.X - work.X, 0, center.Z - work.Z)
+	local toward = if d.Magnitude > 0.05 then d.Unit else Vector3.new(0, 0, -1)
+	local side = Vector3.new(-toward.Z, 0, toward.X)
+	return work - toward * BuilderRounds.KIT_BACK + side * BuilderRounds.KIT_SIDE, side
+end
+
+function BuilderRounds.kitHidden(real: boolean, rounding: boolean, puffHides: boolean): boolean
+	-- the toolbox shows only while the real builder himself stands by the board
+	return not real or rounding or puffHides
+end
+
 local function legSeconds(walkSeconds: number): number
 	return walkSeconds + BuilderRounds.STAND + BuilderRounds.HAMMER
 end
@@ -161,6 +195,7 @@ type Round = {
 	-- (buildSite) the site's props, and each tool's parts with their own Transparency
 	site: Folder?,
 	tools: { [string]: { [BasePart]: number } }?,
+	kit: Model?, -- (builderKit) the toolbox copy beside where he works
 }
 
 local round: Round? = nil
@@ -188,6 +223,9 @@ local function stop(keep: boolean?): Model?
 	end
 	if r.site then
 		r.site:Destroy()
+	end
+	if r.kit then
+		r.kit:Destroy()
 	end
 	for part, was in r.saved do
 		if part.Parent then
@@ -257,7 +295,7 @@ local function adopt(r: Round, real: Model)
 end
 
 -- The plot's stations folder and the build that the builder works on now (the station slot, else the room slot).
-local function target(folder: Instance): (Vector3?, Vector3?, Model?)
+local function ownTarget(folder: Instance): (Vector3?, Vector3?, Model?)
 	local Shared = ReplicatedStorage:WaitForChild("Shared")
 	local SpaLayout = require(Shared:WaitForChild("SpaLayout")) :: any
 	local build = running.station or running.room
@@ -295,6 +333,42 @@ local function target(folder: Instance): (Vector3?, Vector3?, Model?)
 		local spot = SpaLayout.slotSpot(SpaLayout.VIP_SPOT, slot)
 		local size = BuilderRounds.SPOT_SIZE
 		return spot.Position + Vector3.new(0, size.Y / 2, 0), size, nil
+	end
+	return nil, nil, nil
+end
+
+-- (builderKit) A build with no site of its own is worked at where it will stand (the ghost's placement), and a tub
+-- look at the tub. BuildScene is required here, not at the top: it requires BuildMoment, which requires this module.
+local function target(folder: Instance): (Vector3?, Vector3?, Model?)
+	local center, size, site = ownTarget(folder)
+	if center ~= nil or not kitOn() then
+		return center, size, site
+	end
+	local build = running.station or running.room
+	local item = if type(build) == "table" then build.item else nil
+	if type(item) ~= "string" then
+		return nil, nil, nil
+	end
+	local effects = script.Parent :: Instance
+	local module = effects:FindFirstChild("BuildScene")
+	if module and module:IsA("ModuleScript") then
+		local ok, at, box = pcall(function(): (Vector3?, Vector3?)
+			return (require(module :: ModuleScript) :: any).spotOf(item)
+		end)
+		if ok and at ~= nil and box ~= nil then
+			-- a flat piece (a sign, a rug) still gets a box he can stand round
+			return at, Vector3.new(math.max(box.X, 2), math.max(box.Y, 1), math.max(box.Z, 2)), nil
+		end
+	end
+	if string.sub(item, 1, 7) == "TubLook" then
+		local Shared = ReplicatedStorage:WaitForChild("Shared")
+		local SpaLayout = require(Shared:WaitForChild("SpaLayout")) :: any
+		local slot = SpaLayout.slotOf(Players.LocalPlayer)
+		if slot ~= nil then
+			local spot = SpaLayout.slotTubSpot(slot)
+			local size = BuilderRounds.SPOT_SIZE
+			return spot.Position + Vector3.new(0, size.Y / 2, 0), size, nil
+		end
 	end
 	return nil, nil, nil
 end
@@ -613,6 +687,22 @@ local function begin(real: Model)
 	}
 	local r = round :: Round
 	r.walk = BuilderRounds.walkSeconds((r.spots[1] - (r.from - Vector3.new(0, lift, 0))).Magnitude)
+	if kitOn() then
+		local folder2 = real.Parent
+		local box = if folder2 then folder2:FindFirstChild(BuilderRounds.TOOLBOX) else nil
+		if box and box:IsA("Model") then
+			local kit = copyOf(box :: Model)
+			if kit then
+				kit.Name = "Kit"
+				local boxCf, boxSize = kit:GetBoundingBox()
+				local below = kit:GetPivot().Position.Y - (boxCf.Position.Y - boxSize.Y / 2)
+				local kitPos, kitFace = BuilderRounds.kitAt(r.spots[1], center)
+				kit:PivotTo(CFrame.lookAt(kitPos, kitPos + kitFace) * CFrame.new(0, below, 0))
+				kit.Parent = copy.Parent
+				r.kit = kit
+			end
+		end
+	end
 	if siteOn() then
 		local props = makeSite(center, size, r.spots[1], site == nil)
 		props.Parent = copy.Parent
@@ -668,6 +758,61 @@ function BuilderRounds.start(isOn: () -> boolean)
 	siteOn = function()
 		return LiveFlags.isOn(BuilderRounds.SITE_FLAG) == true
 	end
+	kitOn = function()
+		return LiveFlags.isOn(BuilderRounds.KIT_FLAG) == true
+	end
+	-- (builderKit) the real builder marked idle on this device: he has a build but no place to work it
+	local idled: Model? = nil
+	local function idle(real: Model?)
+		if idled == real then
+			return
+		end
+		if idled and idled.Parent then
+			idled:SetAttribute(BuilderRounds.IDLE_ATTRIBUTE, nil)
+		end
+		idled = real
+		if real then
+			real:SetAttribute(BuilderRounds.IDLE_ATTRIBUTE, true)
+		end
+	end
+	-- (builderKit) the board's toolbox, hidden on this device whenever the real builder is
+	local hiddenBox: Model? = nil
+	local function showBox(box: Model?, hide: boolean)
+		if hiddenBox and (hiddenBox ~= box or not hide) then
+			for _, p in partsOf(hiddenBox :: Model) do
+				p.LocalTransparencyModifier = 0
+			end
+			hiddenBox = nil
+		end
+		if box and hide and hiddenBox ~= box then
+			for _, p in partsOf(box) do
+				p.LocalTransparencyModifier = 1
+			end
+			hiddenBox = box
+		end
+	end
+	local function kitLook()
+		if hiddenBox == nil and not kitOn() then
+			return -- switch off: no work
+		end
+		local slot = SpaLayout.slotOf(Players.LocalPlayer)
+		local plot = if slot then SpaLayout.plotModel(slot) else nil
+		local folder = if plot then plot:FindFirstChild(SpaLayout.STATIONS_FOLDER) else nil
+		local found = if folder then folder:FindFirstChild(BuilderRounds.TOOLBOX) else nil
+		local box = if found and found:IsA("Model") then found :: Model else nil
+		if not kitOn() or box == nil then
+			showBox(nil, false)
+			return
+		end
+		local real = folder and folder:FindFirstChild(BuilderRounds.NAME)
+		local r = round
+		local hide = BuilderRounds.kitHidden(
+			real ~= nil,
+			r ~= nil and r.real == real,
+			BuilderPuff.on() and real ~= nil and real:GetAttribute("Building") ~= true
+		)
+		showBox(box, hide)
+	end
 
 	local function check()
 		local r = round
@@ -696,6 +841,14 @@ function BuilderRounds.start(isOn: () -> boolean)
 				gaveUp = real :: Model
 			end
 		end
+		-- (builderKit) a build he found no place for: he stands still by the board, no hammer at nothing
+		local stuck = kitOn()
+			and want
+			and round == nil
+			and gaveUp == real
+			and not lent
+			and (real :: Model):GetAttribute("Building") == true
+		idle(if stuck then real :: Model else nil)
 	end
 
 	Remotes.event("Builds").OnClientEvent:Connect(function(rawBuilds: unknown)
@@ -717,11 +870,16 @@ function BuilderRounds.start(isOn: () -> boolean)
 		end
 	end)
 	local looked = 0
+	local kitLooked = 0
 	RunService.PreRender:Connect(function()
 		local now = os.clock()
 		if now - looked >= 1 then
 			looked = now
 			check()
+		end
+		if now - kitLooked >= BuilderRounds.KIT_EVERY then
+			kitLooked = now
+			kitLook()
 		end
 		step()
 	end)

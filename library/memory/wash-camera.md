@@ -1,0 +1,11 @@
+---
+name: wash-camera
+description: Wash camera glide, swing, steer and claw shot: switches, causes found, traps
+---
+- Switch chain: washScreen (own room, cut handle) > washGlide (3147, 0.35 s glide under a veil) > washGlideAll (3167, a turn over 120 degrees swings round the cat) > calmCamera (3181, PR 3189, round 4).
+- calmCamera (Effects/CalmCamera, pure; WashView glideIn/release/frame/shotNow; WashCamera handle.steer): glide time = turn / 200 degrees a second, 0.35 to 0.9 s (137 degrees about 0.69 s); a swing is timed on how far its view really turns along the path. "220 degrees a second" is met as an average; the sine ease peaks about 1.6 times higher (first wash about 340 at peak, was about 590). Under 220 at peak would need about 1.1 s.
+- End snap cause (from code, not Studio): the glide aims at the tub's shot before the cat is in it; WashView.frame(nil, cat) then frames his own box and facing, and on the wash screen's cut handle that moveTo was a one frame cut. A frame during the glide was dropped. Now a re-frame on the same spot is steered to (0.35 s, only within 45 degrees and 6 studs).
+- Claw shot: stepsFinish's clawShot put claws 15% of the half height above the middle, right under the phone's progress bar. calmCamera re-takes it in WashView from the shot ScrubController passes (40 degrees down, claws centred), so ScrubController and StepsFinishRules stay untouched. Needs stepsFinish; the old one-paw close-up is unchanged.
+- Claw step water (issue 3224, PR 3225, switch clawWater; Derek 2026-12-15 8:19 PM ET: can't see nails, make the water more transparent): cause was blueWater's 0.4 cap overriding clipWater's 0.82 in the close-up (60% solid blue). clawWater on: close-up water 0.85 see-through (ClawSnipRules.waterFor, CLAW_WATER), other steps keep the blue cap. Needs clipWater. ScrubController untouched. Render in shared folder work/3224-claw-water/; not seen in Studio. If still too blue, raise CLAW_WATER.
+- Not yet seen in Studio. Round 5 should time the new save's first turn and capture Clip! on a phone. Computed picture: shared folder work/3181-calm-camera/.
+- Traps: the spec runner has no CFrame, so camera maths goes in pure Vector3 functions. Cloud prepush --full hangs on the four dev-state UI gate sizes (again 2026-12-15, over 50 min): run the quick set plus your scene at all gated sizes and say so on the PR.

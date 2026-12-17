@@ -10,6 +10,8 @@ areas: [gameplay, design, growth, tools, sound, qa]
 - **First-session changes** ship behind an off switch, no exception. (CLAUDE.md rule 16) Check: [switch-rules-missed](../recurring/switch-rules-missed.md)
 - **Prices:** clean amounts only (2x 25/5 sale, 3x 50/20, 4x 100/50, Golden Sponge 99/25, others half; Every Pass under all passes on sale). The sale tag shows the real % off and keeps the crossed out regular price; a sale end date is set on launch day and never extended. (2026-12-10) Check: [store-sale-mistakes](../recurring/store-sale-mistakes.md)
 - **Featured passes** are the ones players buy (starter pack, extra builder, 2x money, extra worker), not ones the screen already shows. (2026-12-09)
+- **Goals never repeat an early tutorial goal later,** and counts climb gently (5 to 10 washes, helper washes count); the cat hotel is the first goal after Spa Level 2. (2026-12-16, issue 3368)
+- **Event extras are obvious:** after the tutorial, the first event currency a player gets plays a quick scene showing where it is spent. (2026-12-16, issue 3393)
 - **Cosmetics are looks only;** owning many gives a collection bonus; no luck is sold. (2026-12-08)
 - **Store title** stays "[NEW] Clean a Cat" exactly; search words go in the description only. (2026-12-16)
 - **Rewards feel worth it:** no build skips as daily gifts ("kinda lame"); a player's first town gift is a crate or better; reward screens sell coming back with honest numbers. (2026-12-16) Screens: [menus-and-windows](menus-and-windows.md)

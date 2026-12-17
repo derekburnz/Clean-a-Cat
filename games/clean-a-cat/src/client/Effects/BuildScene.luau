@@ -50,6 +50,11 @@
 --   BuildScene.diff(have, want) -> (add, drop)         pure: ghosts to make and to take away
 --   BuildScene.start(onStart)                          binds once; onStart closes open windows (EffectsController)
 --   BuildScene.owns(id) -> boolean                     a scene took this build's finish just now: BuildMoment stands down
+--   BuildScene.boxAround(points) -> (Vector3?, Vector3?) pure: centre and size of the box round world points
+--   BuildScene.spotOf(id) -> (Vector3?, Vector3?)      where build `id` will stand in the player's plot (the same
+--                                                      placement the ghost uses): its box's centre and size, or nil
+--                                                      for a build with no model of its own (builderKit, issue 3349:
+--                                                      BuilderRounds sends the builder there)
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -450,6 +455,47 @@ local function sourcesFor(id: string, plot: Model, slot: number): { { asset: Mod
 		end
 	end
 	return out
+end
+
+function BuildScene.boxAround(points: { Vector3 }): (Vector3?, Vector3?)
+	local low: Vector3? = nil
+	local high: Vector3? = nil
+	for _, p in points do
+		local l, h = low or p, high or p
+		low = Vector3.new(math.min(l.X, p.X), math.min(l.Y, p.Y), math.min(l.Z, p.Z))
+		high = Vector3.new(math.max(h.X, p.X), math.max(h.Y, p.Y), math.max(h.Z, p.Z))
+	end
+	if low == nil or high == nil then
+		return nil, nil
+	end
+	local a, b = low :: Vector3, high :: Vector3
+	return (a + b) / 2, b - a
+end
+
+function BuildScene.spotOf(id: string): (Vector3?, Vector3?)
+	local plot, slot = myPlot()
+	if plot == nil or slot == nil then
+		return nil, nil
+	end
+	local ok, sources = pcall(sourcesFor, id, plot :: Model, slot :: number)
+	if not ok or type(sources) ~= "table" then
+		return nil, nil
+	end
+	local points: { Vector3 } = {}
+	for _, source in sources do
+		local boxCf, size = source.asset:GetBoundingBox()
+		local cf = source.at * source.asset:GetPivot():ToObjectSpace(boxCf)
+		local h = size / 2
+		for _, x in { -1, 1 } do
+			for _, y in { -1, 1 } do
+				for _, z in { -1, 1 } do
+					local corner: Vector3 = cf * Vector3.new(h.X * x, h.Y * y, h.Z * z)
+					table.insert(points, corner)
+				end
+			end
+		end
+	end
+	return BuildScene.boxAround(points)
 end
 
 local function sceneFolder(): Folder

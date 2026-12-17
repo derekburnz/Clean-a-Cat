@@ -498,43 +498,48 @@ return function()
 	end)
 
 	describe("CatRules legendLess (issue 3400)", function()
-		it("needs payBalance, has its own tiers and sends about 30 percent fewer Legendary", function()
-			local steps = #CatRules.TIERS
-			expect(LiveFlags.OFF_BY_DEFAULT[CatRules.LEGEND_LESS_FLAG]).to.equal(true)
-			expect(#CatRules.LESS_TIERS).to.equal(steps)
-			local function onlyLess(flag: string): boolean
-				return flag == CatRules.LEGEND_LESS_FLAG
-			end
-			local function both(flag: string): boolean
-				return flag == CatRules.LEGEND_LESS_FLAG or flag == CatRules.BALANCE_FLAG
-			end
-			expect(CatRules.tierFor(0, onlyLess)).to.equal(1)
-			expect(CatRules.tierFor(0, both)).to.equal(steps * 3 + 1)
-			expect(CatRules.tierFor(10 ^ 6, both)).to.equal(steps * 4)
-			for index, tier in CatRules.LESS_TIERS do
-				local mix = CatRules.MIX_TIERS[index].chances
-				local sum = 0
-				for _, rarity in CatRules.RARITIES do
-					sum += tier.chances[rarity]
+		it(
+			"needs payBalance, has its own tiers and sends about 30 percent fewer Legendary",
+			function()
+				local steps = #CatRules.TIERS
+				expect(LiveFlags.OFF_BY_DEFAULT[CatRules.LEGEND_LESS_FLAG]).to.equal(true)
+				expect(#CatRules.LESS_TIERS).to.equal(steps)
+				local function onlyLess(flag: string): boolean
+					return flag == CatRules.LEGEND_LESS_FLAG
 				end
-				expect(sum).to.be.near(100, 1e-9)
-				expect(tier.chances.Legendary < mix.Legendary * 0.75).to.equal(true)
-				expect(tier.chances.Legendary > mix.Legendary * 0.6).to.equal(true)
-				expect(tier.chances.Epic).to.equal(mix.Epic)
-				expect(tier.chances.Common).to.equal(mix.Common)
-				expect(tier.stars).to.equal(CatRules.TIERS[index].stars)
-				expect(CatRules.chancesAt(steps * 3 + index)).to.equal(tier.chances)
-				expect(CatRules.tierStep(steps * 3 + index)).to.equal(index)
-				local before = CatRules.LESS_TIERS[index - 1]
-				if before then
+				local function both(flag: string): boolean
+					return flag == CatRules.LEGEND_LESS_FLAG or flag == CatRules.BALANCE_FLAG
+				end
+				expect(CatRules.tierFor(0, onlyLess)).to.equal(1)
+				expect(CatRules.tierFor(0, both)).to.equal(steps * 3 + 1)
+				expect(CatRules.tierFor(10 ^ 6, both)).to.equal(steps * 4)
+				for index, tier in CatRules.LESS_TIERS do
+					local mix = CatRules.MIX_TIERS[index].chances
+					local sum = 0
 					for _, rarity in CatRules.RARITIES do
-						if rarity ~= "Common" then
-							expect(tier.chances[rarity] >= before.chances[rarity]).to.equal(true)
+						sum += tier.chances[rarity]
+					end
+					expect(sum).to.be.near(100, 1e-9)
+					expect(tier.chances.Legendary < mix.Legendary * 0.75).to.equal(true)
+					expect(tier.chances.Legendary > mix.Legendary * 0.6).to.equal(true)
+					expect(tier.chances.Epic).to.equal(mix.Epic)
+					expect(tier.chances.Common).to.equal(mix.Common)
+					expect(tier.stars).to.equal(CatRules.TIERS[index].stars)
+					expect(CatRules.chancesAt(steps * 3 + index)).to.equal(tier.chances)
+					expect(CatRules.tierStep(steps * 3 + index)).to.equal(index)
+					local before = CatRules.LESS_TIERS[index - 1]
+					if before then
+						for _, rarity in CatRules.RARITIES do
+							if rarity ~= "Common" then
+								expect(tier.chances[rarity] >= before.chances[rarity]).to.equal(
+									true
+								)
+							end
 						end
 					end
 				end
 			end
-		end)
+		)
 	end)
 
 	describe("CatRules.rollNeeds (#267)", function()
