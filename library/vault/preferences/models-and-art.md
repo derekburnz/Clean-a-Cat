@@ -11,6 +11,7 @@ areas: [model, store-art]
 - **Cats:** round cheeks, no bars beside the eyes, nothing small sticking out past the outline, bows on the head's top corner. ([owner.md](../../_shared/owner.md))
 - **Dirt is the hook:** cats look clearly dirty, and mud takes real scrubbing, never clears at once. (2026-12-09)
 - **Dirt comes off in patches** where the player scrubbed, drawn in that dirt level's style. (2026-12-16) Feel: [wash-loop](wash-loop.md)
+- **Snow covers what it sits on:** no colour of the thing under it shows through a snow patch, top to bottom. (2026-12-16, issue 3418)
 - **In the world:** nothing in a walkway, nothing through a wall, no pointless trim, no sign repeated on every plot. (2026-12-10 to 2026-12-16) Page: [world-and-town](world-and-town.md)
 - **Icons** in the top bar are the plain standard Roblox style (a simple two person outline for Invite). (2026-12-16)
 - **No hands, money signs or shapes that can be misread** in any uploaded picture. (`library/areas/review-qa/image-gate.md`)

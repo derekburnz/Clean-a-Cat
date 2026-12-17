@@ -37,7 +37,7 @@ Do NOT load: other areas' folders, `docs/growth/`, studio reports.
 
 ## Known traps
 - **200 local limit** also hits client modules (a server check does not catch it). Hang new state on a table, require inside functions. `ScrubController.luau` is near the limit.
-- **CI's luau-lsp is strict:** type a table lookup before comparing with nil, annotate an if-expression before looping it, never assign to a bare `_`. Piping the gate through grep hides its exit code.
+- **CI's luau-lsp** (also `CLAUDE.md` Known traps): never assign to a bare `_`. Piping the gate through grep hides its exit code.
 - **Selene fails on any warning,** often an unused require left after moving code.
 - **A new state field must be copied at every hop** from server snapshot to screen, or it arrives nil with green checks.
 - **Raising a cap behind a switch** needs the save's load-time clamp to allow it, or fresh servers cut players back.

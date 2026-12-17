@@ -6,6 +6,7 @@ The library was its own repo, `derekburnz/Clean-a-Cat-Library`, until 2026-12-08
 
 ## How work runs (since 2026-12-08)
 - **Every piece of work starts as an issue** on this repo, research and library changes included (Derek, 2026-12-08): it tracks progress and shows where work got stuck. Shape: `library/_templates/issue.md`.
+- **Routine upkeep needs no new issue** (Derek, 2026-12-17): a red nightly full check, a failing nightly dev check, the vault nightly update and the tidy pass are cleared straight away by a thread with skill `routine-upkeep`, which has the steps. A bot-filed tracking issue is closed by the fix's PR; nobody files one by hand.
 - **Issues name exact files** (paths, keys, values) so a thread opens only those. An issue marked `Simple: yes` (a text, number, colour or one-file fix) runs on Sonnet 5.5.
 - **Task threads:** one short fresh thread per small issue. The coordinator starts it with a brief (`library/_templates/task-brief.md`). It reads this file, then one area folder, does the issue, opens its PR ready for review, sends Review-QA one line with the PR number (none for a plain documents PR) and ends. It does not wait for checks, review or the merge: Review-QA reviews and arms auto-merge (Derek, 2026-12-08).
 - **A task thread resolves itself** right after its end report (Derek, 2026-12-08: he should not have to resolve finished threads by hand). If Review-QA asks for changes it messages the thread, which reopens it; the thread fixes, pushes, reports and resolves again.
@@ -42,7 +43,7 @@ Every path is from this repo's root: library files start with `library/`, game f
 
 An issue that spans areas goes to its first pipeline step (design, then build, then review, then QA). No thread signs off its own work.
 
-**Look issues** (model, store-art, ui, vfx, animation, look design) carry a required `Look skills` field naming the skills and tools that keep the result clean: the EL4CTEO Blender skill package for models and pictures (github.com/EL4CTEO/blender-skills), `ui-review` and `roblox-gui` for UI. The area `CONTEXT.md` lists them and `library/_shared/rules.md` section 8 states the rule.
+**Look issues** (model, store-art, ui, vfx, animation, look design) carry a required `Look skills` field: the rule is `library/_shared/rules.md` section 8, the skills per kind of look are in `library/_shared/skills.md` (Look issues).
 
 **Code map.** `library/_shared/code-map.md` lists the real files for each feature. The issue's Files field comes from it. A task thread that finds the issue's files were wrong corrects the map in its PR (one line, same PR). A new feature adds its line as a new file in `library/_shared/code-map/` (issue 2246), never an append.
 

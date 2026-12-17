@@ -1,0 +1,13 @@
+---
+name: minigame-polish
+description: Wash minigame polish 2026-12-16 (PR 3360): claws, clipper, bow, dry, perfume, photo switches, causes, traps
+---
+- Derek on dev 2026-12-16 9:22 to 9:47 AM ET, seven asks, one PR 3360, one off switch each, all client only. Not seen in Studio; no captures (all world drawn).
+- clawPick (3324): his picture showed clawGlow's yellow boxes on all 8 claws like gold bars. Now Effects/ClawGlow draws each waiting claw as a pale ivory tapered claw (base box plus narrow tip box, tip is the end further from the leg's box), only the next one yellow and pulsing; close-up water 0.93 (ClawSnipRules.pickWater). Claw parts are plain 0.04 x 0.04 x 0.06 boxes, so "seeing the nails" is all in the adornments. If still hard to see, raise TIP sizes or PICK_WATER.
+- clawTap (3354): "tapping spots to trim not just hold and swipe": skips washTrim's slide in ScrubController.slide.
+- clipStay (3325): clipper was only placed at a tap and the next pointer move hid or re-laid it; clipSide laid it along the claw row. Now ToolOnCat.clip with ClipStayRules.pose (flat to screen, grip down screen, rests 0.12 studs under the next claw, bites 0.26 s), kept by ScrubController.clipKeep 4 times a second.
+- bowShow (3326): bowGuide and bowTableSeen outlines already existed (thin Highlights, both on at once). Now one bold at a time: table bow (fill plus Spa/TapArrow) before the grab, head spot (ring) while held. If Derek still sees no outline, suspect Highlights not drawing (graphics level, Hints off) and build a non-Highlight outline.
+- dryHold (3327, needs handDryer): step "dry" on the wash meter (Wet icon, "All dry!"), runs in stage fluffed before the bows; hold on or near the cat 1.5 s, self dries after 3 s idle. Not sent to the server on purpose (a look, no pay). Follow-ups not built: own step bar row (StepList MAX_STEPS 7) and a show-how finger.
+- perfumeNear (3328): perfumeAim's frame used the nozzle's X as down; the model's Nozzle is +Y spray, +Z up, +X side, so the bottle lay sideways. PerfumeNearRules.pose fixes it, one pose on and beside the cat; spray reach 0.6 of his size (was 0.8).
+- photoTap (3330): no self snap (washNoWait's snapSoon returns), arrow, tap within 14% of the short side (56 to 150 px) and not on the cat, stand Highlight on the visit's first photo and after 3 s idle. photoStay's snap wait does not apply while on.
+- Traps: the spec runner's Vector3 has no :Cross (write it out, in specs too). cloudcheck's analyzer does not narrow IsA on a FindFirstChild result or type Clone(): cast. ScrubController fields must be defined above their first use (luau-lsp "Key not found"). Rojo model.json orientation is row-major (checked with the perfume Nozzle position).

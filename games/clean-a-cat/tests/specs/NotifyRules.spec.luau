@@ -238,7 +238,9 @@ return function()
 			end)
 
 			it("reads a queued entry back checked", function()
-				expect(NotifyRules.cleanEvent({ id = "weekend1", startsAt = 5000 }) ~= nil).to.equal(true)
+				expect(NotifyRules.cleanEvent({ id = "weekend1", startsAt = 5000 }) ~= nil).to.equal(
+					true
+				)
 				expect(NotifyRules.cleanEvent({ id = "bad id!", startsAt = 5000 })).to.equal(nil)
 				expect(NotifyRules.cleanEvent({ id = "x", startsAt = 0 / 0 })).to.equal(nil)
 				expect(NotifyRules.cleanEvent("x")).to.equal(nil)
@@ -248,8 +250,12 @@ return function()
 				local entry = { id = "e", startsAt = 5000 }
 				expect(NotifyRules.eventSendable(entry, 4999)).to.equal(false)
 				expect(NotifyRules.eventSendable(entry, 5000)).to.equal(true)
-				expect(NotifyRules.eventSendable(entry, 5000 + NotifyRules.EVENT_GRACE_SECONDS)).to.equal(true)
-				expect(NotifyRules.eventSendable(entry, 5001 + NotifyRules.EVENT_GRACE_SECONDS)).to.equal(false)
+				expect(NotifyRules.eventSendable(entry, 5000 + NotifyRules.EVENT_GRACE_SECONDS)).to.equal(
+					true
+				)
+				expect(NotifyRules.eventSendable(entry, 5001 + NotifyRules.EVENT_GRACE_SECONDS)).to.equal(
+					false
+				)
 			end)
 		end)
 	end)

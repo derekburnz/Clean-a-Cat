@@ -1,0 +1,11 @@
+---
+name: wash-loop-polish-4
+description: Wash loop polish round 6 fix notes (walkSteady, issue 3213); continues wash-loop-polish-3
+---
+- 3213 (PR 3216, walkSteady, round 6; needs nextCatCarry): rules in shared/WalkSteadyRules. Cause of "walk stopped after a face pick", from code, not Studio: the server's sayCarry set CarryCat "arms" before CarryKind; a picked cat of another kind than the front cat made CarryController lift the old kind, start the walk, then restart the carry (KIND handler: letGo, update), which bumped the turn and dropped the walk. Not about phone size: the round 6 pick that worked had front and picked cat both Cotton. Fix: server says the kind first (switch on, where not nil).
+- Also in AutoWalk (switch on): a jump never ends the walk, Humanoid.AutoJumpEnabled off for the walk and put back, only a real move ends it (over 0.25 for 0.12 s, or off rest 0.4 s) or a window; a leg whose MoveTo was lost is sent again (8 a walk).
+- Timing: take's second ask 0.25 s after the first (was 1 s; server limit 1 a second burst 2). Guess for the 2.8 s runs: first ask refused just before the cat sat, 1.8 s plus 1 s. Tub's ask 0.2 s before the hop lands (hop 0.42 s); check in Studio that the hop still looks whole.
+- Left for its own issue: a cat whose crate is being set down can't be taken for CounterRules.SETTLE_SECONDS 2.4 s (last 0.8 s is only the crate fading). On a new save with a short line that is the wait left. READY_ATTRIBUTE is read by CounterCrate, CounterCardController, CustomerWalkController, TakeSteadyRules and the server.
+- Next Sync check should pick a face of ANOTHER kind than the front cat, and try jump, stick and a window during the walk.
+- Trap: running stylua over tests/ reformats other specs; the gate only checks src. Cloud prepush quick set took about 5 minutes.
+- 3217 (takeOnSit, follow-up filed 2026-12-15 at the coordinator's word): the player's take passes CounterRules.TAKE_EARLY 0.5 s before CounterReadyAt (cat is out at 1.85 s of 2.4 with crateTrot, so 0.5 not 0.8); server onTakeCat via FigureService.counterSettled(early), client askTake, syncCounter, pickReady. Helpers, cards and walks keep the whole wait. PR 3216 merged 2026-12-15; 3217 is PR 3218 (patch copy in shared folder work/3217-take-on-sit/). Not seen in Studio: check the half faded crate goes when the cat is lifted.

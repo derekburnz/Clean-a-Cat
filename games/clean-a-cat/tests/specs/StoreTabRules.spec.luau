@@ -128,7 +128,15 @@ return function()
 
 	describe("StoreTabRules passGrid (issue 3387)", function()
 		local function entry(key: string, wide: boolean): any
-			return { kind = "pass", key = key, name = key, icon = "", price = 1, owned = false, wide = wide }
+			return {
+				kind = "pass",
+				key = key,
+				name = key,
+				icon = "",
+				price = 1,
+				owned = false,
+				wide = wide,
+			}
 		end
 		it("never leaves a lone or short row", function()
 			local list = { entry("W", true) }
@@ -147,7 +155,10 @@ return function()
 			local split = StoreTabRules.tidyRows(seven, 3)
 			expect(#split[1] + #split[2] + #split[3]).to.equal(7)
 			expect(#split[3]).to.equal(2)
-			local four = StoreTabRules.tidyRows({ entry("a", false), entry("b", false), entry("c", false), entry("d", false) }, 3)
+			local four = StoreTabRules.tidyRows(
+				{ entry("a", false), entry("b", false), entry("c", false), entry("d", false) },
+				3
+			)
 			expect(#four[1]).to.equal(2)
 			expect(#four[2]).to.equal(2)
 		end)

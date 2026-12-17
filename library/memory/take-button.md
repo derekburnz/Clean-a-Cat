@@ -1,0 +1,10 @@
+---
+name: take-button
+description: Steady Take button on the screen (issue 3296, switch takeButton, PR 3310): design, limits, traps
+---
+- Derek 2026-12-16 8:56 AM ET (phone): "pickup button is not that easy to click on mobile should be frictionless like a button to take in middle of screen ish like on top of the cat or right below it"; then "doesn't need to be bigger just easier to click and see".
+- Cause found in code: the Take pill was a world BillboardGui over the cat's heart bar (moves with the camera), shown only within 10 studs (PROMPT_REACH), tap exactly 44 px. A tap on the cat itself already walked up from 32 studs.
+- PR 3310 (switch takeButton, needs takeSteady, counterLine, counterPills; client only, server unchanged): UI/HUD/TakeButton, a screen button 8 px under the cat it takes (coordinator's steer 2026-12-16 from Derek's "on top of the cat or right below it"), kept in the zone 35 to 65% across and 40 to 80% down, steady (stays put under 6 px, eases otherwise), at a fixed spot (centre, 66% down) with the cat behind the camera; pill still 44 px, unseen tap pad 18 x 12 px around it, shown within 32 studs of the cat takeSteady picked. Press = CarryController.takeFromCounter (walk up, then ask). The cat's own pill is hidden with PillHidden; its prompt key still works. Keyboard shows E chip, gamepad Roblox's button picture (X) over a letter disc, touch none. Rules: shared/TakeButtonRules.
+- Place and feel numbers to tune after Derek's phone test: TakeButtonRules ZONE, UNDER, STILL, RATE.
+- Not covered: the door's fallback prompt keeps its pill; pillPointer's hand has no pill to point at for counter cats; no marker on which cat the button takes (nearest, as the pill). When PR 3277 (UI/PadKey) is on main, swap the button's own picture code for PadKey.
+- Traps: the cloud analyze has no Enum.KeyCode.Unknown; comparing a table lookup of ProximityPrompt with nil needs a typed local first (luau-lsp in prepush). Gate scenes TakeButton, TakeButtonPad, TakeButtonOff. Not yet seen on a real phone or in Studio.

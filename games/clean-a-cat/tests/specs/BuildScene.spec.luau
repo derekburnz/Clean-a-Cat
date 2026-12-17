@@ -117,5 +117,17 @@ return function()
 			expect(#lost).to.equal(1)
 			expect(lost[1]).to.equal("Plot_Show_TierOnly2_Front")
 		end)
+		it("boxes a build's pieces round their world corners (builderKit, issue 3349)", function()
+			local none = BuildScene.boxAround({})
+			expect(none).to.equal(nil)
+			local c, size = BuildScene.boxAround({
+				Vector3.new(-1, 0, -1),
+				Vector3.new(1, 2, 1),
+				Vector3.new(7, 2, 0.5),
+			})
+			expect((c :: Vector3).Y).to.be.near(1, 1e-4)
+			expect((size :: Vector3).X).to.be.near(8, 1e-4) -- -1 to 7
+			expect((size :: Vector3).Z).to.be.near(2, 1e-4)
+		end)
 	end)
 end

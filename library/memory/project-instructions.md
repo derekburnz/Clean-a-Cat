@@ -16,7 +16,10 @@ THREADS (new setup from 2026-12-08)
 
 WORK
 - Every task, research included, is a Clean-a-Cat issue with an area label, filed before work starts. One feature per PR. Review-QA reviews every PR, then it auto merges (skip on-hold).
+- Routine upkeep needs no new issue: a red nightly full check, a failing nightly dev check, the vault nightly update and the 3 day tidy pass are cleared directly by a thread using skill routine-upkeep, with no Sync filing and no oversight. Bot-filed tracking issues are closed by the fix PR.
 - Look work must always be clean: every model, UI design or look issue and its thread must use the elect4eo Blender skill package plus any other modeling or UI skills and tools it needs. The issue names them.
+- Before writing a new script or working around a blocked site, check library/_shared/tools.md and skills.md. Any new skill, plugin, script or method gets routed there the same day through a tools issue. Never use the Bright Data plugin without Derek's OK.
+- Derek's preferences per area are in library/vault/preferences/ (table in library/vault/README.md). Every thread reads the pages for its area before building; Review-QA sends back a PR that goes against one. A new or repeated call from Derek gets a dated line on its page the same day, and the issue names the page under Read first.
 - Main publishes to dev. Live needs Derek's own OK.
 - First session changes ship behind an off switch. No menu opens by itself.
 - Only derekburnz on GitHub.

@@ -19,6 +19,7 @@ areas: [gameplay, model, design, vfx]
 - **No pop-up for an arrival.** A special cat or visitor gets a gentle star over it; a red "!" only for a player's first one. "A pop up adds too much bloat." (2026-12-16)
 - **No big or aggressive "!" marks.** Gifts around the map are "a nice bonus not something needed to go to": small marks, shown only outside the spa, hidden once the day's gifts are used up. (2026-12-16)
 - **Marks tell the truth:** no sleep Z's on a carried or crated cat, no mark for something the player cannot do now. (2026-12-16)
+- **The builder works at the thing he builds** and never swings at nothing; his toolbox goes with him. A finished build drops into place in a short builder scene, never cones. (2026-12-16, issues 3349, 3329)
 - **Cat face bubbles** always show over the cats in the spa, smaller the further away, and not too big up close. (2026-12-16)
 - Station name signs: short text with a picture. (2026-12-09)
 

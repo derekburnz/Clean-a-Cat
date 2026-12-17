@@ -344,7 +344,12 @@ local function rollCard(roll: GachaViewRules.Roll, s: Sizes, parent: Instance, o
 end
 
 local function shardsRow(s: Sizes, parent: Instance)
-	local r = strip("Shards", parent, 4, s.pic + 8, s.gap)
+	-- full width and wrapping: on a narrow window (iPad mini in dev's switch state) one line of the shard count and
+	-- three featured items ran past both edges and the list cut the first one off (issue 3459, nightly full check)
+	local r = box("Shards", parent, 4)
+	r.AutomaticSize = Enum.AutomaticSize.Y
+	r.Size = UDim2.new(1, 0, 0, s.pic + 8)
+	list(r, true, s.gap).Wraps = true
 	local have = card("Have", r, Kit.WHITE, 1)
 	have.AutomaticSize = Enum.AutomaticSize.X
 	have.Size = UDim2.fromOffset(0, s.button)

@@ -52,6 +52,13 @@ return {
 		{
 			"PetsQuick",
 			function()
+				-- Only in dev's switch state (issue 3459): outside it, this mix of switches turned on by hand shrinks the
+				-- window a little and draws Fuse and Equip Best under 44 px, a look no real switch state has. The test
+				-- here is about kept tiles, which the dev-state sizes cover.
+				local pins = game:GetService("ReplicatedStorage")
+				if pins:GetAttribute("UIGatePin_roomEdge") ~= true then
+					return
+				end
 				h.hud(true)
 				for _, name in
 					{

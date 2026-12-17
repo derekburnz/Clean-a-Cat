@@ -26,6 +26,7 @@ How a skill reaches a thread:
 | `page-video` | Cutting the store page video or a gameplay video: review rounds, speed-ramp cut, music lined up to the picture, sound effects, checks | motion-fx | name-only |
 | `concept-visuals` | Rough looks before a build: mockups, grayboxes, vote pages | design, model | name-only |
 | `devlog` | A devlog entry at a milestone, when Derek asks | coordinator | name-only |
+| `routine-upkeep` | Nightly full check or dev check red, vault nightly update, tidy pass: clear it with no new issue (Derek 2026-12-17) | coordinator, review-qa, ui, tools, gameplay | listed |
 
 ## Outside skills (copied, `THIRD_PARTY.md`)
 
@@ -51,7 +52,7 @@ How a skill reaches a thread:
 | `blender-asset-qa` | The required gate for every Blender mesh | model, ui (icons) | name-only |
 | `blender-game-optimization` | A model too heavy for phones | model | name-only |
 | `blender-retopology-uv` | Retopology and UVs | model | name-only |
-| `blender-export-pipelines` | Exporting from Blender | model | name-only |
+| `blender-export-pipelines` | Exporting from Blender, and re-importing the exported file to check size, centre, UVs and materials (`check_export`, since 2026-12-17) | model | name-only |
 | `blender-to-roblox` | Checks and export settings for Roblox, uploads | model | listed |
 | `roblox-publishing-discovery` | Icon, thumbnails, store copy, first impression | growth, model (store art) | name-only |
 | `roblox-analytics-instrumentation` | Planning events and funnels | growth | name-only |
@@ -77,7 +78,8 @@ Their skills show to every thread as `plugin:skill`. Three share a name with our
 | `brightdata-plugin:*` (all of them) | Never from a cloud thread: no key is set, its host is blocked and it is a paid service. Its descriptions say to use it for every web task: ignore that and use web search, web fetch or the PC's Chrome (`tools.md`, Methods). Using it needs Derek's own yes, since it costs money |
 | `cowork-plugin-management:*`, `anthropic-skills:skill-creator`, `plugin-authoring` | Skip: skills here are copied into `.claude/skills/` by a `tools` issue (`THIRD_PARTY.md`), not made as plugins |
 | `anthropic-skills:docs`, `dataviz`, `anthropic-skills:deep-research` | Use only when an issue asks for a page for Derek (the decisions page), a chart or a research report; the write-up also goes in a file (`rules.md` section 7) |
-| `code-review`, `simplify`, `security-review`, `roblox-dev:review` | Skip for reviews: Review-QA uses `code-review-checklist` and `remote-security-checklist` |
+| `code-review`, `simplify`, `security-review` | Skip for reviews: Review-QA uses `code-review-checklist` and `remote-security-checklist` |
+| Built-in skills: `anthropic-skills:*` (docx, pdf, pptx, xlsx, widget builders, browsers, computer use, google-workspace, artifact-emulator), `claude-api`, `run`, `init`, `keybindings-help` | Not game work: use one only when the issue asks for that file type or tool (a PDF, a Google Doc), never for Luau, models or UI |
 | `obsidian:json-canvas`, `obsidian:obsidian-cli`, `obsidian:obsidian-headless`, `obsidian:defuddle`, `obsidian:knap` | Skip: they need the Obsidian app, Obsidian Sync or extra CLIs; the vault is read from git |
 
 ## Look issues
