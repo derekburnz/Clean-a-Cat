@@ -398,7 +398,7 @@ function WaitIdle.start(isOn: () -> boolean)
 			end
 			local look = figure.model:GetAttribute("Look")
 			local seed: number = figure.seed
-			state = {
+			local made: State = {
 				seed = seed,
 				n = 0,
 				act = nil,
@@ -409,7 +409,8 @@ function WaitIdle.start(isOn: () -> boolean)
 				ownPhones = type(look) == "string" and WaitIdle.OWN_PHONES[look] == true,
 				colour = CASES[1 + math.floor(WaitIdle.roll(seed + 0.13, 0) * #CASES)],
 			}
-			states[figure] = state
+			states[figure] = made
+			return made
 		end
 		return state :: State
 	end
