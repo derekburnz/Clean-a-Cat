@@ -39,7 +39,8 @@
 -- Switch bigPrint (issue 3229; the final wash check measured that upright card at about 15 x 20 px on a phone). Read
 -- at each tap, with printTick: as the print starts, Effects/BigPrint pops a large copy of the photo, the clean cat's
 -- portrait in it, out of the camera's top onto this beat's screen layer, and flies it into the recap card as the
--- print ends. No timing here changes.
+-- print ends. No timing here changes. With switch printGone too (issue 3500) it is gone before the print's end, so it
+-- never draws over the recap card.
 --
 --   PhotoFx.at(t, slow?, tick?, quick?) -> Beat  pure: the beat's state at t seconds (slow: slowPrint; tick:
 --                                 printTick; quick: quickPrint)
@@ -345,6 +346,7 @@ local function play(source: Model, still: boolean, sameBack: () -> boolean)
 	-- (bigPrint) the large photo on the screen: with printTick only, and drawn with Reduced Motion too (it stays still)
 	local BigPrint = require(script.Parent:WaitForChild("BigPrint")) :: any
 	local bigOn = tick and LiveFlags.isOn(BigPrint.FLAG) == true
+	local bigGone = bigOn and LiveFlags.isOn(BigPrint.GONE_FLAG) == true -- (printGone, issue 3500)
 	local big: any = nil
 
 	local gui: ScreenGui? = nil
@@ -452,7 +454,8 @@ local function play(source: Model, still: boolean, sameBack: () -> boolean)
 				big = BigPrint.show(
 					gui,
 					if seen then Vector2.new(point.X, point.Y) else Vector2.new(-1, -1),
-					still
+					still,
+					bigGone
 				)
 			end
 			big.step(t - printAt, tickOut)
