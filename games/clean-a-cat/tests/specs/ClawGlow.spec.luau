@@ -196,21 +196,23 @@ return function()
 				expect(ClawGlow.NAIL.R < 0.95 and ClawGlow.NAIL.G < 0.95).to.equal(true)
 				expect(ClawGlow.NAIL.B < ClawGlow.PALE.B - 0.2).to.equal(true)
 				-- told apart from the yellow next claw: far less saturated
-				local h1, s1 = ClawGlow.NAIL:ToHSV()
-				local _, s2 = ClawGlow.CORE:ToHSV()
-				expect(s1 < s2 - 0.3).to.equal(true)
-				expect(h1 >= 0 and h1 <= 1).to.equal(true)
+				local function saturation(c: Color3): number
+					local high = math.max(c.R, c.G, c.B)
+					return if high == 0 then 0 else (high - math.min(c.R, c.G, c.B)) / high
+				end
+				expect(saturation(ClawGlow.NAIL) < saturation(ClawGlow.CORE) - 0.3).to.equal(true)
 				-- the pink sheath is pink, not another cream
 				expect(ClawGlow.QUICK.R > ClawGlow.QUICK.G + 0.2).to.equal(true)
 			end)
 			it("points from the paw end of the claw to its tip, a little past it", function()
 				local size = Vector3.new(0.057, 0.054, 0.093)
 				for _, toTip in { 1, -1 } do
-					local frame, radius, length, quickRadius, quickLength =
+					local root, dir, up, radius, length, quickRadius, quickLength =
 						ClawGlow.nail(size, toTip)
 					-- the root is at the paw end, the cone points to the tip
-					expect(frame.Position.Z).to.be.near(-toTip * size.Z / 2, 1e-9)
-					expect(frame.LookVector.Z).to.be.near(toTip, 1e-9)
+					expect(root.Z).to.be.near(-toTip * size.Z / 2, 1e-9)
+					expect(dir.Z).to.be.near(toTip, 1e-9)
+					expect(math.abs(dir:Dot(up))).to.be.near(0, 1e-9)
 					expect(length > size.Z).to.equal(true)
 					expect(length < size.Z * 1.5).to.equal(true)
 					expect(radius).to.be.near(0.054 * ClawGlow.NAIL_WIDE, 1e-9)
@@ -218,10 +220,10 @@ return function()
 					expect(quickLength < length / 2).to.equal(true)
 				end
 				-- a claw that is long along Y still gets a good frame (no NaN)
-				local frame = ClawGlow.nail(Vector3.new(0.05, 0.09, 0.05), -1)
-				expect(frame.LookVector.Y).to.be.near(-1, 1e-9)
-				expect(frame.Position.Y).to.be.near(0.045, 1e-9)
-				expect(frame.XVector.X == frame.XVector.X).to.equal(true)
+				local root, dir, up = ClawGlow.nail(Vector3.new(0.05, 0.09, 0.05), -1)
+				expect(dir.Y).to.be.near(-1, 1e-9)
+				expect(root.Y).to.be.near(0.045, 1e-9)
+				expect(math.abs(dir:Dot(up))).to.be.near(0, 1e-9)
 			end)
 		end)
 	end)

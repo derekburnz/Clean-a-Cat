@@ -182,9 +182,12 @@ end
 
 -- (clawNails) A claw part's nail and sheath, in the part's own space. `size` is the claw part's, `toTip` +1 or -1:
 -- which way along its longest side the tip is. A cone's base sits at its CFrame and it points along the CFrame's
--- LookVector, so both start at the paw end of the part and point to the tip. Returns the nail's CFrame, radius and
--- length, then the sheath's radius and length (it shares the nail's CFrame).
-function ClawGlow.nail(size: Vector3, toTip: number): (CFrame, number, number, number, number)
+-- LookVector, so both start at the paw end of the part and point to the tip. Returns the nail's root and direction,
+-- an up for its frame, its radius and length, then the sheath's radius and length (it shares the nail's frame).
+function ClawGlow.nail(
+	size: Vector3,
+	toTip: number
+): (Vector3, Vector3, Vector3, number, number, number, number)
 	local long = math.max(size.X, size.Y, size.Z)
 	local thin = math.min(size.X, size.Y, size.Z)
 	local axis = if size.X >= long
@@ -195,10 +198,9 @@ function ClawGlow.nail(size: Vector3, toTip: number): (CFrame, number, number, n
 	local dir = axis * way
 	local root = -dir * long / 2
 	local up = if axis == Vector3.yAxis then Vector3.xAxis else Vector3.yAxis
-	local frame = CFrame.lookAt(root, root + dir, up)
 	local radius = thin * ClawGlow.NAIL_WIDE
 	local length = long * ClawGlow.NAIL_LONG
-	return frame, radius, length, radius * ClawGlow.QUICK_WIDE, length * ClawGlow.QUICK_LONG
+	return root, dir, up, radius, length, radius * ClawGlow.QUICK_WIDE, length * ClawGlow.QUICK_LONG
 end
 
 -- The next claw to clip. `paws` lists each front paw in order, and for each claw of it in order whether it is still
@@ -553,8 +555,9 @@ function ClawGlow.show(cat: Model)
 					tipCore.Parent = held
 					mark.tipRim, mark.tipCore = tipRim, tipCore
 					if s.nails then
-						local frame, radius, length, quickRadius, quickLength =
+						local root, dir, up, radius, length, quickRadius, quickLength =
 							ClawGlow.nail(part.Size, toTip)
+						local frame = CFrame.lookAt(root, root + dir, up)
 						local quick = Instance.new("ConeHandleAdornment")
 						quick.Name = "ClawNailQuick"
 						quick.Adornee = part
