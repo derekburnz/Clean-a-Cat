@@ -119,22 +119,19 @@ function AwayTop.set(root: Instance?, state: State?)
 		end
 		return
 	end
-	if p == nil then
-		local made = build(root)
-		pieces = made
-		p = made
-	end
+	local made: Pieces = if p ~= nil then p else build(root)
+	pieces = made
 	local fade = math.clamp(state.fade, 0, 1)
-	p.holder.Position = UDim2.new(0.5, 0, 0, math.floor(state.top + 0.5))
-	p.scale.Scale = state.scale
-	p.words.Text = state.text
-	p.words.TextTransparency = fade
-	p.pill.BackgroundTransparency = fade
-	p.edge.Transparency = fade
+	made.holder.Position = UDim2.new(0.5, 0, 0, math.floor(state.top + 0.5))
+	made.scale.Scale = state.scale
+	made.words.Text = state.text
+	made.words.TextTransparency = fade
+	made.pill.BackgroundTransparency = fade
+	made.edge.Transparency = fade
 	-- the pictures go halfway through the words' fade, as the chip's did
-	p.coin.Visible = fade < 0.5
-	p.helpers.Visible = state.helpers and fade < 0.5
-	p.holder.Visible = true
+	made.coin.Visible = fade < 0.5
+	made.helpers.Visible = state.helpers and fade < 0.5
+	made.holder.Visible = true
 end
 
 function AwayTop.shown(): Frame?
