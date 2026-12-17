@@ -100,34 +100,21 @@ local function release(player: Player)
 	end
 end
 
--- True while the switch is on and the player is still behind the pre-roll ad.
-function AdHold.waiting(player: Player): boolean
-	hookLeaving()
-	if released[player] or not LiveFlags.isOn(AdHold.FLAG) then
-		return false
+-- The one watch for a player behind the ad: it lets them through when Presence reads Connected, when the switch goes
+-- off, or MAX_WAIT_SECONDS after it began, whichever comes first, and then runs every queued fn. Started by the first
+-- waiting() that answers true, so a caller that only asks (the loading screen) is let through by the safety net too.
+local function watch(player: Player): Watch
+	local current = watches[player]
+	if current then
+		return current
 	end
-	if isIn(player) then
-		released[player] = true
-		return false
-	end
-	return true
-end
-
--- Runs fn at once when the player is in, else once they are (see the top). fn never runs for a player who left.
-function AdHold.onConnected(player: Player, fn: () -> ())
-	if not AdHold.waiting(player) then
-		fn()
-		return
-	end
-	local watch = watches[player]
-	if watch then
-		table.insert(watch.queue, fn)
-		return
-	end
-	local fresh: Watch = { queue = { fn }, connections = {} }
+	local fresh: Watch = { queue = {}, connections = {} }
 	watches[player] = fresh
 	local function check()
-		if watches[player] == fresh and not AdHold.waiting(player) then
+		if watches[player] ~= fresh then
+			return
+		end
+		if not LiveFlags.isOn(AdHold.FLAG) or isIn(player) then
 			release(player)
 		end
 	end
@@ -144,9 +131,35 @@ function AdHold.onConnected(player: Player, fn: () -> ())
 	)
 	task.delay(AdHold.MAX_WAIT_SECONDS, function()
 		if watches[player] == fresh then
-			release(player)
+			release(player) -- the safety net: released from here on, so waiting() answers false
 		end
 	end)
+	return fresh
+end
+
+-- True while the switch is on and the player is still behind the pre-roll ad.
+function AdHold.waiting(player: Player): boolean
+	hookLeaving()
+	if released[player] or not LiveFlags.isOn(AdHold.FLAG) then
+		return false
+	end
+	if isIn(player) then
+		released[player] = true
+		return false
+	end
+	if player.Parent == Players then
+		watch(player)
+	end
+	return true
+end
+
+-- Runs fn at once when the player is in, else once they are (see the top). fn never runs for a player who left.
+function AdHold.onConnected(player: Player, fn: () -> ())
+	if not AdHold.waiting(player) then
+		fn()
+		return
+	end
+	table.insert(watch(player).queue, fn)
 end
 
 return AdHold
