@@ -30,7 +30,10 @@ local function show(pad, under, wants)
 	gamepad(pad)
 	local gui = game:GetService("Players").LocalPlayer:FindFirstChildOfClass("PlayerGui")
 	local bar = gui:FindFirstChild("TakeBar")
-	local point = if under and bar then under(bar.AbsoluteSize) else nil
+	-- in screen px as WorldToScreenPoint gives them: the bar starts right of a notch
+	local point = if under and bar
+		then under(bar.AbsoluteSize) + Vector2.new(bar.AbsolutePosition.X, 0)
+		else nil
 	h.UI.setTake(true, Enum.KeyCode.E, Enum.KeyCode.ButtonX, point, true)
 	h.UIShim.advance(1)
 	local tap = bar and bar:FindFirstChild("Take")
