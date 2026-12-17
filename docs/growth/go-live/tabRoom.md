@@ -1,0 +1,1 @@
+- `tabRoom` (issue 3474) a tab group's shared width stays inside the room of the open window, so the Advent card stays out of a sideways notch phone's notch; needs tabRowWide. May go live with the next live publish (a fix, nothing paid changes).

@@ -99,6 +99,10 @@ Window.STILL_FLAG = "tabRowStill"
 -- Play gifts to Free cat): the tabs of one group share one width too, the widest any of them asked Window.fit for, so
 -- every card of the group has the same left edge and the band's tab row never moves across.
 Window.WIDE_FLAG = "tabRowWide"
+-- (tabRoom, issue 3474) a tab group's shared width never runs past the room of the window being fit: a sibling's
+-- width remembered while its layer was hidden (read as the whole screen, notch strips and all) made the Advent card
+-- as wide as the screen on a sideways notch phone, its X, doors and OPEN under the notch
+Window.TAB_ROOM_FLAG = "tabRoom"
 -- Switch tabRowCalm (issue 2860, QA round 4): a heading resize while the window is being placed does not place it
 -- again inside itself (WindowTabs keeps a red "!" from widening its pill, the other half of the switch).
 Window.CALM_FLAG = "tabRowCalm"
@@ -1533,7 +1537,8 @@ end
 
 -- (tabRowWide) The width `name`'s card takes: its own, or the widest its tab group's windows asked for. A window
 -- not fit yet in this session is read from its card as drawn (every window is built at setup).
-local function groupWidth(name: string, width: number): number
+local function groupWidth(w: Window, width: number): number
+	local name = w.layer.Name
 	wantedWidth[name] = width
 	local groupFn, members = Window.groupOf, Window.membersOf
 	if
@@ -1558,6 +1563,14 @@ local function groupWidth(name: string, width: number): number
 		end
 		if own and own > widest then
 			widest = own
+		end
+	end
+	if widest > width and w.layer.Visible and LiveFlags.isOn(Window.TAB_ROOM_FLAG) then
+		-- (tabRoom) never wider than the window's layer (the screen less a notch phone's notch strips), nor narrower
+		-- than this window's own width; a group member that asks the whole layer (Pets) keeps the group at it
+		local room = w.layer.AbsoluteSize.X / popOf(w)
+		if room > 0 then
+			widest = math.max(width, math.min(widest, math.floor(room / Kit.screenScale())))
 		end
 	end
 	return widest
@@ -1586,7 +1599,7 @@ function Window.fit(
 		fillCards[w.card] = nil
 		grown[w.card] = nil
 	end
-	width = groupWidth(w.layer.Name, width)
+	width = groupWidth(w, width)
 	-- (tabFrame) the least height it was given stays until the next placement decides again
 	w.card.Size = UDim2.fromOffset(width, w.card.Size.Y.Offset)
 	w.card.Position = UDim2.new(0.5, 0, 0.5, shift or TOPBAR_SHIFT)
