@@ -47,7 +47,7 @@ Areas, threads and models: `AGENTS.md` and `library/coordinator/CONTEXT.md`. `.c
 8. **Original IP only.** Mechanics may be inspired; names, characters, art and audio are ours.
 9. **Paid random items** follow `monetization-policy`: odds shown before purchase, also when bought with a currency Robux can buy.
 10. **Young audience.** No dark patterns, filter user text, match the declared maturity label.
-11. **Usage budget.** Fable for design, architecture and hard bugs; Opus for building; Sonnet or Haiku for chores. The model per area is in `library/coordinator/CONTEXT.md`.
+11. **Usage budget.** Opus for design, building and hard bugs; Sonnet or Haiku for chores. Fable only when Derek names it for the task (2026-12-16). The model per area is in `library/coordinator/CONTEXT.md`.
 12. **Decisions** go in `docs/decisions.md` with date and reason. An entry that adds a workflow, script or rule ends with `Template: yes` or `Template: no`.
 13. **Secrets** stay in environment variables or GitHub secrets, never in the repo, chat or memory. The repo is public: no player names, user ids or sales numbers.
 14. **Explain Roblox concepts** the first time they come up; the owner may be new to Luau and Studio.

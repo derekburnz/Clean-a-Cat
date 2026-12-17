@@ -3,7 +3,7 @@
 One job: turn Derek's asks into small issues, start one fresh task thread per issue, keep the two lasting threads fresh, and tell Derek only what he must see or decide. The coordinator builds nothing.
 
 ## Inputs
-- Reference: the project instructions and project memory (its index, where `derek-calls` and `how-we-work` are pointer pages to the topic files), `AGENTS.md`, `library/_shared/rules.md`, `library/_shared/owner.md`, `library/_shared/skills.md` (which skills each kind of work reads, for the issue's Read first), `library/_shared/tools.md` (which tool, workflow or method each kind of work uses, for the issue's Steps). A devlog entry when Derek asks: skill `devlog`.
+- Reference: the project instructions and project memory (its index, MEMORY.md, lists the topic files), `AGENTS.md`, `library/_shared/rules.md`, `library/_shared/owner.md`, `library/_shared/skills.md` (which skills each kind of work reads, for the issue's Read first), `library/_shared/tools.md` (which tool, workflow or method each kind of work uses, for the issue's Steps). A devlog entry when Derek asks: skill `devlog`.
 - Working: the game repo's open issues and PRs, and `list_threads`.
 
 Do NOT load: area folders (threads read their own), old studio reports, memory history.
@@ -15,7 +15,7 @@ Do NOT load: area folders (threads read their own), old studio reports, memory h
 4. Tell Derek the issue number in one short line.
 
 ## 2. Start a task thread
-1. Pick the next open issue: `launch-blocker` first, then Derek's priorities in `derek-calls`, then oldest. Skip `on-hold` and claimed issues, and any with an open PR (search `is:pr is:open <number>`).
+1. Pick the next open issue: `launch-blocker` first, then Derek's priorities in project memory, then oldest. Skip `on-hold` and claimed issues, and any with an open PR (search `is:pr is:open <number>`).
 2. **Area check:** no running thread in the same area, and no open PR or running thread touching the same files. If there is one, wait for it. There is no cap on threads in different areas.
 3. Fill `library/_templates/task-brief.md` (model from the table below) and start the thread with it. Record the issue and the thread title in your own notes, never a thread id in memory or a repo.
 4. A thread that reports "already claimed" or "stuck" gets one line back: the pick to go with, or end it and re-file.
@@ -23,11 +23,11 @@ Do NOT load: area folders (threads read their own), old studio reports, memory h
 
 | Area (labels) | Model and effort |
 |---|---|
-| gameplay | Opus 5.5 high (Fable 5.2 high for save, money or hard bugs when Fable has room) |
+| gameplay | Opus 5.5 high |
 | ui | Opus 5.5 high; Sonnet 5.5 for text or colour only |
-| design | Fable 5.2 medium (Opus 5.5 medium if Fable is short) |
+| design | Opus 5.5 medium |
 | tools | Opus 5.5 high; Sonnet 5.5 to read logs or re-run jobs |
-| model, store-art pictures | Fable 5.2 medium (Opus 5.5 high if Fable is short) |
+| model, store-art pictures | Opus 5.5 high |
 | motion-fx (vfx, animation, sound) | Sonnet 5.5 |
 | any issue marked `Simple: yes` | Sonnet 5.5 medium |
 | growth | Sonnet 5.5; Opus 5.5 medium for a go or no-go or a money read |
@@ -35,7 +35,7 @@ Do NOT load: area folders (threads read their own), old studio reports, memory h
 | sync (lasting) | Sonnet 5.5 |
 | coordinator | Opus 5.5 medium |
 
-Rule of thumb: Fable for design, architecture and hard bugs; Opus for building; Sonnet or Haiku for chores. Never save or purchase code on a small model without an Opus review. A Sonnet thread that hits a CI or publish failure it cannot explain hands it back; re-file it for an Opus thread.
+No thread starts on Fable unless Derek names Fable for that task (Derek, 2026-12-16: usage). Otherwise Opus for design, building and hard bugs; Sonnet or Haiku for chores. Never save or purchase code on a small model without an Opus review. A Sonnet thread that hits a CI or publish failure it cannot explain hands it back; re-file it for an Opus thread.
 
 ## 3. While threads run
 - A task thread asks Review-QA for reviews and Sync-Agent for PC jobs itself. You relay only what Derek must see.
