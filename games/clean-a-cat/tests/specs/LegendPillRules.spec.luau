@@ -1,7 +1,8 @@
 --!strict
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local LegendPillRules = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LegendPillRules")) :: any
+local LegendPillRules =
+	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LegendPillRules")) :: any
 
 return function()
 	describe("LegendPillRules (issue 3513)", function()

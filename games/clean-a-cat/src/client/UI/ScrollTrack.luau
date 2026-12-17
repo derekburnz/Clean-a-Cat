@@ -10,7 +10,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
 
 local Kit = require(script.Parent:WaitForChild("Kit"))
-local ScrollTrackRules = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ScrollTrackRules"))
+local ScrollTrackRules =
+	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ScrollTrackRules"))
 
 local ScrollTrack = {}
 
@@ -98,7 +99,13 @@ function ScrollTrack.new(scroll: ScrollingFrame, parent: Instance, k: () -> numb
 	local function scrollTo(top: number)
 		scroll.CanvasPosition = Vector2.new(
 			scroll.CanvasPosition.X,
-			ScrollTrackRules.posFor(top, now.size, scroll.AbsoluteWindowSize.Y, scroll.AbsoluteCanvasSize.Y, k())
+			ScrollTrackRules.posFor(
+				top,
+				now.size,
+				scroll.AbsoluteWindowSize.Y,
+				scroll.AbsoluteCanvasSize.Y,
+				k()
+			)
 		)
 	end
 
@@ -110,7 +117,9 @@ function ScrollTrack.new(scroll: ScrollingFrame, parent: Instance, k: () -> numb
 			end
 			local at = shareAt(input.Position.Y)
 			-- on the thumb: hold the point grabbed; on the track: the thumb's middle jumps to the press
-			local grab = if at >= now.top and at <= now.top + now.size then at - now.top else now.size / 2
+			local grab = if at >= now.top and at <= now.top + now.size
+				then at - now.top
+				else now.size / 2
 			scrollTo(at - grab)
 			stopDrag()
 			table.insert(

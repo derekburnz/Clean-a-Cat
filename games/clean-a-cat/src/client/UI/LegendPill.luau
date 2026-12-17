@@ -9,7 +9,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TextService = game:GetService("TextService")
 
 local Kit = require(script.Parent:WaitForChild("Kit"))
-local LegendPillRules = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LegendPillRules"))
+local LegendPillRules =
+	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LegendPillRules"))
 
 local LegendPill = {}
 
@@ -17,7 +18,6 @@ LegendPill.FLAG = LegendPillRules.FLAG
 
 local PICKED = Color3.fromHex("FFE4EE") -- the block in view: a pale pink, the theme's own
 local TRACK = Color3.fromHex("F3E3EA") -- the bar's empty part
-local NAME_SIZE = 19
 local COUNT_SIZE = 19
 
 export type Args = {

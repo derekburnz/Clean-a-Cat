@@ -202,7 +202,8 @@ local cardEdges: { [string]: { edge: UIStroke, colour: Color3, button: TextButto
 -- (indexLegend) the card whose popout is open, each legend button's outline, each block's first card, the blocks in
 -- the list's order, the block in view and the block a legend tap last jumped to
 local popped: string? = nil
-local legendEdges: { [string]: { edge: UIStroke?, colour: Color3, mark: ((on: boolean) -> ())? } } = {}
+local legendEdges: { [string]: { edge: UIStroke?, colour: Color3, mark: ((on: boolean) -> ())? } } =
+	{}
 -- (legendPolish) the list's themed scroll track, made the first time the switch is seen on
 local listTrack: any = nil
 local blockFirst: { [string]: string } = {}

@@ -21,7 +21,13 @@ function ScrollTrackRules.thumb(windowH: number, canvasH: number, posY: number, 
 end
 
 -- The CanvasPosition.Y (unscaled px) that puts the thumb's top at `top` (a share of the track, 0 at its top).
-function ScrollTrackRules.posFor(top: number, size: number, windowH: number, canvasH: number, k: number): number
+function ScrollTrackRules.posFor(
+	top: number,
+	size: number,
+	windowH: number,
+	canvasH: number,
+	k: number
+): number
 	local reach = canvasH - windowH
 	if reach <= 0 or size >= 1 or k <= 0 then
 		return 0

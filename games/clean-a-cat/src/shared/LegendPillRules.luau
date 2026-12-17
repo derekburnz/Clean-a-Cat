@@ -39,7 +39,12 @@ function LegendPillRules.layout(width: number, height: number, countWide: number
 	local second = top + LegendPillRules.NAME_TALL
 	return {
 		strip = { x = 6, y = 7, w = 5, h = math.max(0, height - 14) },
-		name = { x = LegendPillRules.LEFT, y = top, w = LegendPillRules.nameRoom(width, false), h = LegendPillRules.NAME_TALL },
+		name = {
+			x = LegendPillRules.LEFT,
+			y = top,
+			w = LegendPillRules.nameRoom(width, false),
+			h = LegendPillRules.NAME_TALL,
+		},
 		bar = {
 			x = LegendPillRules.LEFT,
 			y = second + (LegendPillRules.COUNT_TALL - LegendPillRules.BAR_TALL) // 2,
