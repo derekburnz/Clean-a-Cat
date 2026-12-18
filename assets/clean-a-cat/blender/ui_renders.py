@@ -11,6 +11,8 @@ Python with Pillow) trims them, adds the ink outline and writes the finals and t
                                                  (staff_busts.py, #1036): the head whole, the apron down to its paw
   shop_<Item>.png                                the Robux shop's card pictures (shop_art.py, #1030)
   portrait_Pet_<Name>.png                        each crate pet's face with its head piece (#883)
+  portrait_PetWhole_<Name>.png                   each crate pet whole, framed on its own size, for a round frame
+                                                 (#3511): wings, fans and tall crowns never cut off
   icon_<Model name without CleanACat_>.png       one three-quarter picture of each model in ICONS
   pin_Town<Station>.png                          each Bubble Square station for its pin on the town map (#2048):
                                                  the station by itself from the front right, one look at a time
@@ -183,6 +185,18 @@ def pet_portrait(name, mat, out):
         hi = Vector((max(hi.x, whi.x), max(hi.y, whi.y), max(hi.z, whi.z)))
     path = os.path.join(out, f"portrait_Pet_{name}.png")
     shot(objs, path, PORTRAIT_RAW, PORTRAIT_VIEW, focus=(lo, hi), pad=1.1)
+    _clear()
+    return path
+
+
+def pet_whole(name, mat, out):
+    """A crate pet whole (#3511): framed on the bounds of every part it wears, so big pets (Dragon's wings, Midas's
+    crown and fan) are never cut off. `ui_compose.py` then fits it inside the circle the Pets card draws, so the
+    picture is never cropped by its own edge either (portrait_PetWhole_<Name>.png)."""
+    objs = [o for o in pets.build_pet(name, mat) if not o.name.endswith(STAR_OBJECTS)]
+    bpy.context.view_layer.update()
+    path = os.path.join(out, f"portrait_PetWhole_{name}.png")
+    shot(objs, path, PORTRAIT_RAW, PORTRAIT_VIEW, pad=1.08)
     _clear()
     return path
 
@@ -385,6 +399,8 @@ def main(argv):
     for name in pets.ALL:
         if want("portrait_Pet_" + name):
             print("ui:", pet_portrait(name, mat, out))
+        if want("portrait_PetWhole_" + name):
+            print("ui:", pet_whole(name, mat, out))
     for asset in ICONS:
         if asset in makers and want("icon_" + asset):
             print("ui:", icon(asset, mat, out, makers))

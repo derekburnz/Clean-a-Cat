@@ -289,6 +289,7 @@ function Window.button(
 	s.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 	b.Parent = parent
 	Motion.press(b) -- trial springs, switch springUi (#183)
+	ButtonInk.own(b) -- (inkEvery, issue 3517) white outlined words also off a window card ("Nice!")
 	return b
 end
 
