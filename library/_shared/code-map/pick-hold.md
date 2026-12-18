@@ -1,0 +1,1 @@
+- Recap face pick only picks the cat up, no walk to the tub (pickHold, issue 3503): `shared/PickHoldRules.luau` (walksToTub), read in `client/Controllers/CarryController.luau` (update, fetchFront); spec `tests/specs/PickHoldRules.spec.luau`.
