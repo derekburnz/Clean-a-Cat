@@ -162,6 +162,16 @@ Window.EDGE_FLAG = "menuEdgeFit"
 -- the top bar and the screen's bottom; and on any screen an X that would stand out above the room tucks into the
 -- card's corner instead. Phones (scale 1 or less) keep the whole room, as Derek asked menus to fill a phone.
 Window.ROOM_EDGE_FLAG = "roomEdge"
+-- Switch tallTuck (issue 3561): a tab group's tallest window that fits the room but not with its X standing out above
+-- it hangs from the room's top with its X tucked into the card's corner, at the scale it asks for, as it does on its
+-- first open (tabRowWide). Before, once a shorter tab of its group had been drawn, it shrank to fit its X instead: the
+-- Pets window after Looks on a Fire 7 came out 2 % smaller, its 44 px taps 43.1 px.
+Window.TUCK_FLAG = "tallTuck"
+-- Switch groupRoom (issue 3561): a tab group's width leaves out a member's width that was asked for a room of another
+-- width (its layer then wider or narrower: the screen turned, or a notch phone's side strips came in after the join).
+-- Before, a window drawn closed at the join on a notch phone kept a width 125 design px too wide, and the first tab
+-- of its group opened at it, then the row moved 24 px on the next tab (Play gifts then Free cat).
+Window.GROUP_ROOM_FLAG = "groupRoom"
 local ROOM_EDGE_SHARE = 0.04 -- (roomEdge) of the room's height, kept clear above and below on a big screen
 local BIG_PC = 1.2 -- (windowBig) a PC window's width, times its own
 local BIG_SIDE = 64 -- (windowBig) design px a touch screen's window leaves free beside it, the X's overhang in it
@@ -209,6 +219,7 @@ local cardHeight: { [string]: number } = {}
 local frameHeight: { [string]: number } = {} -- (tabFrame) what each window's card held when last placed, design px
 local UNKNOWN_ROOM = 0.75 -- (tabRowWide) a group's first card this share of the room or more hangs from its top
 local wantedWidth: { [string]: number } = {} -- (tabRowWide) each window's own width, design px, as last asked
+local wantedRoom: { [string]: number } = {} -- (groupRoom) its layer's width, design px, when it asked that
 local placedTop: { [string]: number } = {} -- (tabRowStill) each window's card top edge, screen px, as last placed
 local EDGE = 2 -- real px kept clear above and below a window that had to shrink
 local MIN_FIT = 0.8 -- a tall window shrinks to at most this share of its size
@@ -1016,6 +1027,19 @@ local function keepOnScreen(w: Window)
 						end
 					end
 				end
+				if
+					not fromTab
+					and not hangSelf
+					and scale < want.scale - 0.0005
+					and ownH * want.scale <= bottom - top
+					and LiveFlags.isOn(Window.TUCK_FLAG)
+				then
+					-- (tallTuck, issue 3561) shrunk only so its X fits above it: it hangs from the room's top with
+					-- its X tucked in, at its own scale, as on its first open (Pets after Looks on a Fire 7 was 2 %
+					-- smaller for good, its taps 43.1 px)
+					tallTop = top
+					hangSelf = true
+				end
 				anchor, anchorFromTab = tallTop, fromTab
 				if
 					frameFirst
@@ -1543,6 +1567,11 @@ end
 local function groupWidth(w: Window, width: number): number
 	local name = w.layer.Name
 	wantedWidth[name] = width
+	-- (groupRoom) the room it was asked for, design px
+	local scaleNow = Kit.screenScale()
+	local roomNow = if scaleNow > 0 then w.layer.AbsoluteSize.X / popOf(w) / scaleNow else 0
+	wantedRoom[name] = roomNow
+	local roomOn = LiveFlags.isOn(Window.GROUP_ROOM_FLAG) and roomNow > 0
 	local groupFn, members = Window.groupOf, Window.membersOf
 	if
 		not (LiveFlags.isOn(Window.WIDE_FLAG) and LiveFlags.isOn(Window.STILL_FLAG))
@@ -1558,6 +1587,11 @@ local function groupWidth(w: Window, width: number): number
 	local widest = width
 	for _, other in members(group) do
 		local own: number? = wantedWidth[other]
+		local asked: number? = wantedRoom[other]
+		if roomOn and other ~= name and asked and math.abs(asked - roomNow) > 1 then
+			-- (groupRoom) asked for another room: not its width now, and its card as drawn is of that room too
+			continue
+		end
 		if own == nil then
 			local sibling = byName[other]
 			if sibling and sibling.card.Size.X.Offset > 0 then
