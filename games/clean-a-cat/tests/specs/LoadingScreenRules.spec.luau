@@ -56,6 +56,20 @@ return function()
 			expect(LiveFlags.OFF_BY_DEFAULT[Rules.SKIP_FLAG]).to.equal(true)
 		end)
 
+		it("(saveWait) starts before the save is known and holds under 100 until it is in", function()
+			expect(Rules.waitsForSave(true, nil)).to.equal(true)
+			expect(Rules.waitsForSave(true, 3)).to.equal(false) -- known: the old rule
+			expect(Rules.waitsForSave(false, nil)).to.equal(false)
+			expect(Rules.percent(Rules.MAX_SECONDS + 1, 10, 0, true, false)).to.equal(90) -- no save yet: held
+			expect(Rules.percent(Rules.SAVE_MAX_SECONDS, 10, 10, false, false)).to.equal(100) -- never stuck
+			expect(Rules.percent(Rules.MAX_SECONDS, 10, 0, true, true)).to.equal(100) -- save in: as before
+			expect(Rules.percent(2, 10, 0, true, nil)).to.equal(100)
+			expect(Rules.doneNow(1)).to.equal(true) -- a first join: the tutorial starts now
+			expect(Rules.doneNow(2)).to.equal(false)
+			expect(Rules.doneNow("2")).to.equal(true)
+			expect(LiveFlags.OFF_BY_DEFAULT[Rules.SAVE_FLAG]).to.equal(true)
+		end)
+
 		it("ships off by default", function()
 			expect(LiveFlags.OFF_BY_DEFAULT[Rules.FLAG]).to.equal(true)
 		end)

@@ -787,8 +787,10 @@ local function fadeAndGo(parts: Parts)
 	last:Play()
 end
 
--- Runs the percent from the content queue and time, then fades.
-local function run(parts: Parts)
+-- Runs the percent from the content queue and time, then fades. (saveWait) `waitSave`: built before the save was
+-- known, so the percent holds under 100 until the Visits attribute is set, and a first join then ends at once.
+local function run(parts: Parts, waitSave: boolean?)
+	local player = Players.LocalPlayer
 	local started = os.clock()
 	local peak = ContentProvider.RequestQueueSize
 	local shown = 0
@@ -815,9 +817,17 @@ local function run(parts: Parts)
 		end
 		local queue = ContentProvider.RequestQueueSize
 		peak = math.max(peak, queue)
+		local saved: boolean? = nil
+		if waitSave then
+			local visits = player:GetAttribute(StarterRules.VISITS_ATTRIBUTE)
+			saved = visits ~= nil
+			if saved and LoadingScreenRules.doneNow(visits) then
+				shown = 100 -- a first join: the save is in, so the tutorial starts now
+			end
+		end
 		shown = LoadingScreenRules.climb(
 			shown,
-			LoadingScreenRules.percent(now - started, peak, queue, game:IsLoaded())
+			LoadingScreenRules.percent(now - started, peak, queue, game:IsLoaded(), saved)
 		)
 		setPercent(parts, shown)
 		-- (adHold, issue 3470) it stays up at 100 while Roblox's pre-roll ad still plays, so it never fades unseen
@@ -830,7 +840,8 @@ end
 local startedOnce = false
 
 -- Shows the screen on a join after the first, with the switch on. Waits for the save's join count (the Visits
--- attribute) for at most SHOW_BY seconds; a first join, or a save known later, shows nothing.
+-- attribute) for at most SHOW_BY seconds; a first join, or a save known later, shows nothing. (saveWait, issue 3547)
+-- With saveWait on and the save not known yet, the screen shows at once and covers the wait for the save.
 function LoadingScreen.start(playerGui: Instance)
 	if startedOnce then
 		return
@@ -844,6 +855,11 @@ function LoadingScreen.start(playerGui: Instance)
 			return
 		end
 		local visits = player:GetAttribute(StarterRules.VISITS_ATTRIBUTE)
+		local saveWait = LiveFlags.isOn(LoadingScreenRules.SAVE_FLAG)
+		if LoadingScreenRules.waitsForSave(saveWait, visits) then
+			run(build(playerGui), true)
+			return
+		end
 		while visits == nil and os.clock() - began <= LoadingScreenRules.SHOW_BY do
 			task.wait(0.05)
 			visits = player:GetAttribute(StarterRules.VISITS_ATTRIBUTE)

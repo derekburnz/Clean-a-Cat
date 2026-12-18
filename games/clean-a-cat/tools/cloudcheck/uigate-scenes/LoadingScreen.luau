@@ -126,6 +126,8 @@ return {
 	close = function()
 		h.UI.showLoading(nil)
 		gamepad(false)
-		Players.LocalPlayer:SetAttribute("Visits", nil)
+		-- back to setup's first join, not nil: (saveWait) UI.init's join screen may still be waiting for the switches
+		-- to be read, and a nil Visits then would start it over every later scene
+		Players.LocalPlayer:SetAttribute("Visits", 1)
 	end,
 }
