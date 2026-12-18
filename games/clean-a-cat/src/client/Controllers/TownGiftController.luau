@@ -17,6 +17,7 @@ local Remotes = require(Shared:WaitForChild("Remotes"))
 local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
 local TownGiftRules = require(Shared:WaitForChild("TownGiftRules"))
 
+local OwnRoof = require(script.Parent.Parent:WaitForChild("Spa"):WaitForChild("OwnRoof"))
 local TownGiftFx = require(script.Parent.Parent:WaitForChild("Effects"):WaitForChild("TownGiftFx"))
 local TownGiftRoll = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("TownGiftRoll"))
 
@@ -102,6 +103,12 @@ function TownGiftController.Start()
 				local at = feet()
 				local spa = spaPivot()
 				local soft = LiveFlags.isOn(TownGiftRules.SOFT_FLAG) -- issue 3301
+				-- (doorMarks, issue 3518) outside as soon as the own spa's roof is no longer over the player
+				local roofed: boolean? = if soft
+						and at
+						and LiveFlags.isOn(TownGiftRules.DOOR_FLAG)
+					then OwnRoof.over(at)
+					else nil
 				-- (giftNoWait, issue 3304) no ! for a player who found all of today's gifts, until tomorrow
 				local mayShow = TownGiftRules.markerLeft(
 					player:GetAttribute(TownGiftRules.LEFT_ATTRIBUTE),
@@ -111,7 +118,7 @@ function TownGiftController.Start()
 					local pivot = model:GetPivot().Position
 					TownGiftFx.setMarker(
 						model,
-						mayShow and TownGiftRules.markerShown(at, pivot, spa, soft),
+						mayShow and TownGiftRules.markerShown(at, pivot, spa, soft, roofed),
 						soft
 					)
 				end

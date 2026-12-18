@@ -98,6 +98,9 @@ local FILL_MOST = 90 -- design px a tile grows at most
 local FAST_FLAG = "passOpenFast" -- (issue 3376) one draw per frame, pictures fetched before the first open
 local BANNER_EXTRA = 16 -- design px the unlock banner is taller than the plain button
 local BANNER_MIN_LINE = 380 -- design px of banner width under which its second line is left out
+local SMOOTH_FLAG = "passOpenSmooth" -- (issue 3520) the columns in view drawn on open, the rest a few a frame after
+local SMOOTH_EDGE = 2 -- columns past each side of the view filled in the open frame
+local SMOOTH_BATCH = 6 -- columns filled per frame after it
 local FILL_TRIES = 3 -- passes per open, so a card that cannot settle never keeps redrawing
 
 -- Sizes in design pixels: full, then compact for a short screen (a phone held sideways).
@@ -211,6 +214,7 @@ local fillQueued = false
 local ticketDrawn = false -- (passBanner) the ticket is drawn in the badge and head in place of the paw
 local warmed = false -- (passOpenFast) the reward pictures were asked for
 local fillCheck: (() -> ())? = nil -- set once redraw exists: measures the drawn card and draws again to fill
+local drawRound = 0 -- (passOpenSmooth) track draws so far: a later draw stops an earlier one's batches
 local claimListeners: { (track: string, level: number) -> () } = {}
 local claimAllListeners: { () -> () } = {}
 local buyListeners: { () -> () } = {}
@@ -431,13 +435,18 @@ local function drawCell(
 	end
 end
 
-local function drawColumn(column: CatPassViewRules.Column, parent: Instance, s: Sizes)
+-- A level's empty column: its place on the track, filled by fillColumn.
+local function columnHolder(column: CatPassViewRules.Column, parent: Instance, s: Sizes): Frame
 	local holder = frame(`Level{column.level}`, parent)
 	holder.LayoutOrder = column.level
 	holder.Size = UDim2.new(0, s.tileW, 1, 0)
 	local layout = list(holder, false, s.gap - 4)
 	layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	return holder
+end
 
+-- A level's number and its two reward tiles, in the column columnHolder made.
+local function fillColumn(column: CatPassViewRules.Column, holder: Frame, s: Sizes)
 	local chip = frame("Number", holder)
 	chip.LayoutOrder = 1
 	chip.Size = UDim2.fromOffset(s.num * 2, s.num)
@@ -485,6 +494,10 @@ local function drawColumn(column: CatPassViewRules.Column, parent: Instance, s: 
 		gap.Size = UDim2.fromOffset(1, spacer)
 	end
 	drawCell(column.paid, CatPassRules.PAID, column.level, holder, 4, s)
+end
+
+local function drawColumn(column: CatPassViewRules.Column, parent: Instance, s: Sizes)
+	fillColumn(column, columnHolder(column, parent, s), s)
 end
 
 -- (passWear) One column of the outfits and themes page: an outfit on top, a theme under it where there is one.
@@ -556,6 +569,65 @@ local function queueFill()
 		local check = fillCheck
 		if check then
 			check()
+		end
+	end)
+end
+
+-- (passOpenSmooth, issue 3520) Fills the columns in view (and SMOOTH_EDGE either side) now and the rest SMOOTH_BATCH a
+-- frame after, nearest the view first. A newer draw stops an older draw's batches: its holders are gone.
+local function fillInView(
+	columns: { CatPassViewRules.Column },
+	holders: { Frame },
+	s: Sizes,
+	step: number,
+	view: number
+)
+	local p = parts
+	if p == nil or #holders == 0 then
+		return
+	end
+	local round = drawRound
+	local x = p.track.CanvasPosition.X
+	local first = math.clamp(math.floor(x / step) + 1 - SMOOTH_EDGE, 1, #holders)
+	local last = math.clamp(math.ceil((x + view) / step) + SMOOTH_EDGE, 1, #holders)
+	local later: { number } = {}
+	for index = 1, #holders do
+		if index >= first and index <= last then
+			fillColumn(columns[index], holders[index], s)
+		else
+			table.insert(later, index)
+		end
+	end
+	if #later == 0 then
+		return
+	end
+	table.sort(later, function(a: number, b: number): boolean
+		local da = if a < first then first - a else a - last
+		local db = if b < first then first - b else b - last
+		if da ~= db then
+			return da < db
+		end
+		return a < b
+	end)
+	task.spawn(function()
+		local at = 1
+		while at <= #later do
+			task.wait()
+			if drawRound ~= round or parts == nil then
+				return
+			end
+			for _ = 1, SMOOTH_BATCH do
+				local index = later[at]
+				if index == nil then
+					break
+				end
+				at += 1
+				local holder = holders[index]
+				if holder.Parent ~= nil then
+					fillColumn(columns[index], holder, s)
+				end
+			end
+			growTaps()
 		end
 	end)
 end
@@ -864,6 +936,7 @@ local function drawNow()
 		p.track.CanvasSize = UDim2.fromOffset(#page * step + s.gap, 0)
 		p.track.CanvasPosition = Vector2.zero
 		clear(p.track)
+		drawRound += 1
 		for index, column in page do
 			drawWearColumn(column, index, p.track, s)
 		end
@@ -875,14 +948,25 @@ local function drawNow()
 	local canvas = #columns * step + s.gap
 	p.track.CanvasSize = UDim2.fromOffset(canvas, 0)
 	clear(p.track)
+	drawRound += 1
+	local smooth = LiveFlags.isOn(SMOOTH_FLAG)
+	local holders: { Frame } = {}
 	for _, column in columns do
-		drawColumn(column, p.track, s)
+		if smooth then
+			-- (passOpenSmooth) every column's place now, its tiles once it is in view or its turn comes
+			table.insert(holders, columnHolder(column, p.track, s))
+		else
+			drawColumn(column, p.track, s)
+		end
 	end
 	if not focused then
 		focused = true
 		local view = inner - s.label
 		local at = (CatPassViewRules.focus(now, columns) - 1) * step - step
 		p.track.CanvasPosition = Vector2.new(math.clamp(at, 0, math.max(0, canvas - view)), 0)
+	end
+	if smooth then
+		fillInView(columns, holders, s, step, inner - s.label)
 	end
 	growTaps()
 	queueFill()

@@ -1,0 +1,1 @@
+- `printGone` (issue 3500): needs bigPrint on (and its own needs). Client only, no save or remote change. May go live with or after bigPrint once Derek has seen on dev: the big print pops out of the camera, then shrinks away, and the "Nice wash!" card comes with nothing over it.

@@ -456,9 +456,12 @@ local function redraw()
 	-- (awayCoins) for its ten seconds the join's "+N while away" is what the tag says; the friends come back after
 	-- (inviteTop, issue 3290) while the invite stands in the top bar's round row the chip is not a second way in: it
 	-- shows neither the invite nor the friends (required here: this module is near Luau's limit of top-level locals)
+	-- (awayTop, issue 3490; Derek 2026-12-17: "don't put it on top of the money just put it top middle of screen") the
+	-- line has its own pill at the top middle (HUD/AwayTop), and the chip by the coins stays the chip
+	local chipAway: string? = if LiveFlags.isOn("awayTop") then nil else awayLine
 	local up = invite.on and require(script:WaitForChild("InviteTop")).stands()
-	local inviting = invite.on and awayLine == nil and not up
-	local friendText = awayLine
+	local inviting = invite.on and chipAway == nil and not up
+	local friendText = chipAway
 		or (
 			if up
 				then nil
@@ -466,7 +469,7 @@ local function redraw()
 				elseif inviting then FriendViewRules.inviteText(friendsHere)
 				else FriendViewRules.chipText(friendsHere)
 		)
-	local fade = if awayLine then awaySeen else 0
+	local fade = if chipAway then awaySeen else 0
 	home.friends = on() and friendText ~= nil and not focus
 	p.friends.Visible = home.friends and not away
 	p.friendText.Text = friendText or ""
@@ -478,20 +481,20 @@ local function redraw()
 	-- pill, tucked under the pill's left end so the two read as one piece
 	-- (hudDeclutter) the friends picture alone in a small dark circle
 	local dark = polish
-		and awayLine == nil
+		and chipAway == nil
 		and LiveFlags.isOn(HUD.DECLUTTER.flag)
 		and LiveFlags.isOn("hudQuick")
-	local tucked = polish and awayLine == nil and LiveFlags.isOn(HUD.CLEAR_FLAG) and not dark
-	local bareChip = polish and awayLine == nil and not tucked and not dark
-	p.friendText.TextColor3 = if awayLine
+	local tucked = polish and chipAway == nil and LiveFlags.isOn(HUD.CLEAR_FLAG) and not dark
+	local bareChip = polish and chipAway == nil and not tucked and not dark
+	p.friendText.TextColor3 = if chipAway
 		then Kit.GAIN_STRONG
 		elseif bareChip then Kit.WHITE
 		else Kit.INK
 	p.friendText.TextTransparency = fade
-	p.friendCoin.Visible = awayLine ~= nil and fade < 0.5 -- it goes halfway through the words' fade
-	p.friendHelpers.Visible = awayLine ~= nil and awayHelpers and fade < 0.5
+	p.friendCoin.Visible = chipAway ~= nil and fade < 0.5 -- it goes halfway through the words' fade
+	p.friendHelpers.Visible = chipAway ~= nil and awayHelpers and fade < 0.5
 	-- (hudPolish) the friends picture always leads the short "+20%", so the chip reads from the picture
-	p.friendFace.Visible = inviting or (polish and awayLine == nil)
+	p.friendFace.Visible = inviting or (polish and chipAway == nil)
 	p.friendTap.Visible = inviting
 	-- a real 44 px tall tap area however small the chip is drawn
 	p.friendTap.Size = UDim2.new(1, 48, 0, math.max(FRIEND_TEXT + 14, math.ceil(44 / scale)))
@@ -540,7 +543,7 @@ local function redraw()
 	end
 	-- (awayLineClear, issue 3071) the goal card starts under the "+N while away" line while it shows
 	local awayBottom: number? = nil
-	if awayLine ~= nil and p.friends.Visible then
+	if chipAway ~= nil and p.friends.Visible then
 		local chipHigh = math.max((FRIEND_TEXT + 14) * scale, p.friendChip.AbsoluteSize.Y)
 		awayBottom = p.friends.Position.Y.Offset + chipHigh + AWAY_GAP * scale
 	end
@@ -581,14 +584,21 @@ local function redraw()
 	local bowStep = stage == BOW_STAGE and LiveFlags.isOn(BOW_CLEAR_FLAG)
 	-- (listStays, issue 3297; Derek 2026-12-16: "for certain steps like the bow the side menu disappears during it
 	-- fix that") the list stays up through the bow step in its small form, pictures alone, clear of the cat
-	local stays = bowStep and LiveFlags.isOn(LIST_STAYS_FLAG)
-	StepList.setSmall(stays)
+	-- (oneList, issue 3496; Derek 2026-12-17: "just one consistent way of showing") the list is the one step display:
+	-- it stays through the bow step in its usual form, and its current row says what the top line said (Rinse!, Dry!)
+	local oneList = LiveFlags.isOn(StepList.ONE_FLAG)
+	local stays = bowStep and (oneList or LiveFlags.isOn(LIST_STAYS_FLAG))
+	StepList.setSmall(stays and not oneList)
 	if washing and (stays or not bowStep) then
-		for _, index in shown do
-			table.insert(
-				listSteps,
-				{ icon = iconOf(HUD.STEPS[index]), say = sayOf(HUD.STEPS[index]) }
-			)
+		for place, index in shown do
+			local step = HUD.STEPS[index]
+			local word = sayOf(step)
+			if oneList and place == current then
+				word = if LiveFlags.isOn(KidWordsRules.FLAG)
+					then KidWordsRules.say(step.stage, meterStep) or word
+					else StepWords.say(step.stage, meterStep, word, LiveFlags.isOn)
+			end
+			table.insert(listSteps, { icon = iconOf(step), say = word })
 		end
 	end
 	StepList.set(listSteps, current or 0)
@@ -598,9 +608,9 @@ local function redraw()
 	local checklist = StepList.isOn()
 	local noTray = LiveFlags.isOn(HUD.AUTO_TOOL_FLAG)
 	p.pipRow.Parent = if quiet or (checklist and not (noTray and not listNow)) then nil else p.steps
-	if quiet and listNow and not StepList.isCompact() then
+	if (quiet and listNow and not StepList.isCompact()) or (oneList and listNow) then
 		-- (noStepCount) the checklist says the step; (phoneList) its phone form shows pictures alone, so the line
-		-- keeps the word
+		-- keeps the word; (oneList) the list alone, on every screen
 		p.steps.Visible = false
 	end
 	if listNow ~= listWas or washing ~= washWas then
@@ -614,6 +624,47 @@ local function redraw()
 	WashMeter.set(if on() then meterFraction else nil, meterStep)
 	placeSteps()
 	placeMeter()
+	-- (awayTop, issue 3490) the "+N while away" pill at the top middle: in Roblox's top bar row when that is free and wide
+	-- enough (HUD/AwayTop), else under the step line or the tutorial's tip when one is up there. It steps away with the
+	-- coin pill (the wash screen, an open window). Required here: this module is near Luau's limit of top-level locals.
+	-- With the switch off and no line nothing is required or made.
+	if awayLine ~= nil or LiveFlags.isOn("awayTop") then
+		local AwayTop = require(script:WaitForChild("AwayTop"))
+		local holderFrame = root
+		local text = awayLine
+		if
+			text ~= nil
+			and holderFrame ~= nil
+			and LiveFlags.isOn(AwayTop.FLAG)
+			and on()
+			and not focus
+			and not away
+		then
+			local above: GuiObject? = TipLine.shown()
+			if above == nil and p.steps.Visible then
+				above = p.steps
+			end
+			local top = 8
+			if above ~= nil then
+				local under = above.AbsolutePosition.Y
+					+ above.AbsoluteSize.Y
+					- holderFrame.AbsolutePosition.Y
+				top = math.max(top, under + AWAY_GAP * scale)
+			end
+			AwayTop.set(holderFrame, {
+				text = text,
+				fade = awaySeen,
+				helpers = awayHelpers,
+				top = top,
+				-- the step line stands in the top bar row on a phone while washing (PhoneSteps.lift)
+				barFree = above == nil
+					or above.AbsolutePosition.Y >= holderFrame.AbsolutePosition.Y,
+				scale = scale,
+			})
+		else
+			AwayTop.set(nil, nil)
+		end
+	end
 	if current == nil then
 		return
 	end
@@ -675,7 +726,8 @@ local function redraw()
 			then Color3.fromHex("FFC94D")
 			elseif at < current then Color3.fromHex("E7F6EF")
 			else WHITE
-		p.slotTicks[index].Visible = checklist and at > 0 and at < current
+		-- (oneList) the list alone shows progress: no ticks on the tool tray
+		p.slotTicks[index].Visible = checklist and not oneList and at > 0 and at < current
 		local iconBox = p.iconBoxes[index]
 		iconBox.Size = UDim2.fromOffset(s.slotIcon, s.slotIcon) -- model icons never under 48 (Design-Agent)
 		local fade = at < current
