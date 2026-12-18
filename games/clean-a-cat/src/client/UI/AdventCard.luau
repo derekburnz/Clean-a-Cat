@@ -333,7 +333,7 @@ local function column(
 	local text = words("Words", line.text, s.words, inner)
 	text.LayoutOrder = 2
 	text.AutomaticSize = Enum.AutomaticSize.Y
-	text.Size = UDim2.new(1, 0, 0, 0)
+	text.Size = UDim2.fromScale(1, 0)
 	text.TextWrapped = true
 	text.TextColor3 = if line.kind == "ready" then READY_RIM:Lerp(Kit.INK, 0.35) else Kit.INK
 	if today then
