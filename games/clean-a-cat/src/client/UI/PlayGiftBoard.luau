@@ -16,8 +16,8 @@
 --   PlayGiftBoard.build(body, onClaim, onClaimAll) -> Board   the parts, hidden, inside the window's body
 --   PlayGiftBoard.draw(board, seconds, got, short, width)       today's state at `width` design px; shows the board
 --   PlayGiftBoard.hide(board)
-local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local GuiService = game:GetService("GuiService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TextService = game:GetService("TextService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -489,8 +489,12 @@ local function wideOf(text: string, size: number): number
 	local ok, setting = pcall(function()
 		return GuiService.PreferredTextSize
 	end)
-	local grow = if ok and typeof(setting) == "EnumItem" then Comfort.textScaleOf(setting.Name) else 1
-	return math.ceil(TextService:GetTextSize(text, size * grow, Kit.FONT, Vector2.new(2000, 400)).X * 1.15)
+	local grow = if ok and typeof(setting) == "EnumItem"
+		then Comfort.textScaleOf(setting.Name)
+		else 1
+	return math.ceil(
+		TextService:GetTextSize(text, size * grow, Kit.FONT, Vector2.new(2000, 400)).X * 1.15
+	)
 end
 
 local OLD_STRIP = { "clock", "played", "bar", "all" }
@@ -505,14 +509,22 @@ end
 -- (giftTop) the strip as the next gift's card: [picture and what it gives] [caption and big countdown over the bar,
 -- time played beside the bar] [Claim]. Claim is green and takes the oldest gift (or all of them) once one waits,
 -- gray with a clock while the clock runs, and gone once every gift is taken.
-local function drawTop(board: Board, width: number, seconds: number, got: number, pending: boolean, tiny: boolean, short: boolean): number
-	local t: TopSizes = if tiny then TOP_SIZES.tiny elseif short then TOP_SIZES.short else TOP_SIZES.full
-	local top = board.top
-	if top == nil then
-		top = buildTop(board)
-		board.top = top
-	end
-	assert(top)
+local function drawTop(
+	board: Board,
+	width: number,
+	seconds: number,
+	got: number,
+	pending: boolean,
+	tiny: boolean,
+	short: boolean
+): number
+	local t: TopSizes = if tiny
+		then TOP_SIZES.tiny
+		elseif short then TOP_SIZES.short
+		else TOP_SIZES.full
+	local made = board.top
+	local top: TopParts = if made then made else buildTop(board)
+	board.top = top
 	local waitCount = PlayGiftRules.waiting(seconds, got)
 	local view = PlayGiftTopRules.top(seconds, got, ClaimAllRules.offer(waitCount, LiveFlags.isOn))
 	local ready = view.mode == "ready" or view.mode == "all"
