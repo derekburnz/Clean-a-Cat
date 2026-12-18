@@ -131,6 +131,9 @@ end
 
 function Scenes.setup()
 	UI = UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI")
+	-- (saveWait, issue 3547) the save is in before UI.init, as a first join: with no Visits the join's loading screen
+	-- would wait for a save that never comes and cover every dev-state scene. The loading scenes draw it themselves.
+	game:GetService("Players").LocalPlayer:SetAttribute("Visits", 1)
 	UI.init()
 end
 
