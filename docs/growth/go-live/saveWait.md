@@ -1,0 +1,1 @@
+- `saveWait` (the loading screen covers the join until the save is in, issue 3547): client only, needs `loadingScreen` on to be seen. May go live once Derek has joined dev on a phone with it on and seen the screen from the first frame until coins and the HUD fill in, and a fresh save's first join still goes straight into the opening.

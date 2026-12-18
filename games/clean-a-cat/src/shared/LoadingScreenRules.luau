@@ -14,6 +14,12 @@
 -- Skip (switch skipClean, issue 3285; Derek, 2026-12-16: "the skip button in the loading screen looks bad"): a small
 -- white and pink pill. While a gamepad is the input in use it shows the controller's B picture (PAD_HINT), and B or
 -- A skips.
+--
+-- Save wait (switch saveWait, issue 3547; Derek, 2026-12-17: "fix no loading screen on join while save loads"): the
+-- screen builds as soon as the switches are read, without waiting for the save, so the join's slow-save gap is
+-- covered. Until the save is known (Visits set) the percent stays at or under NOT_LOADED_CAP, for at most
+-- SAVE_MAX_SECONDS. Once it is known, a later join finishes as before; a first join goes to 100 at once (doneNow), so
+-- the tutorial start is not held. A save already known when the screen would start keeps the old rule (shows).
 local LoadingScreenRules = {}
 
 LoadingScreenRules.FLAG = "loadingScreen"
@@ -25,6 +31,19 @@ LoadingScreenRules.MAX_SECONDS = 6 -- after this the screen goes whatever is sti
 LoadingScreenRules.NOT_LOADED_CAP = 0.9 -- the share the percent stops at until game:IsLoaded()
 LoadingScreenRules.HOLD_SECONDS = 0.25 -- 100% stays this long before the fade
 LoadingScreenRules.FADE_SECONDS = 0.35
+LoadingScreenRules.SAVE_FLAG = "saveWait"
+LoadingScreenRules.SAVE_MAX_SECONDS = 30 -- (saveWait) a save not in by then: the screen goes anyway
+
+-- (saveWait) Whether the screen starts before the save is known: the switch on and Visits not set yet.
+function LoadingScreenRules.waitsForSave(on: boolean, visits: unknown): boolean
+	return on and visits == nil
+end
+
+-- (saveWait) Whether a screen that waited for the save goes to 100 at once: the save is a first join (Visits 1), so
+-- the tutorial starts the moment the save is in. A Visits that is not a number counts as a first join too.
+function LoadingScreenRules.doneNow(visits: unknown): boolean
+	return type(visits) ~= "number" or visits <= 1
+end
 
 -- Whether the screen shows: the switch on, the save's joins known and above 1, within SHOW_BY of the client's start.
 function LoadingScreenRules.shows(on: boolean, visits: unknown, waited: number): boolean
@@ -32,21 +51,24 @@ function LoadingScreenRules.shows(on: boolean, visits: unknown, waited: number):
 end
 
 -- The percent (0 to 100, whole) after `elapsed` seconds on screen, with `peak` the largest content queue seen, `queue`
--- the queue now, and `loaded` game:IsLoaded().
+-- the queue now, and `loaded` game:IsLoaded(). (saveWait) `saved` false: the save is not in yet, so the percent stays at
+-- or under NOT_LOADED_CAP until SAVE_MAX_SECONDS; nil or true is the old rule.
 function LoadingScreenRules.percent(
 	elapsed: number,
 	peak: number,
 	queue: number,
-	loaded: boolean
+	loaded: boolean,
+	saved: boolean?
 ): number
 	if elapsed ~= elapsed then
 		elapsed = 0
 	end
-	if elapsed >= LoadingScreenRules.MAX_SECONDS then
+	local waiting = saved == false
+	if elapsed >= (if waiting then LoadingScreenRules.SAVE_MAX_SECONDS else LoadingScreenRules.MAX_SECONDS) then
 		return 100
 	end
 	local fetched = if peak > 0 then math.clamp((peak - math.max(queue, 0)) / peak, 0, 1) else 1
-	if not loaded then
+	if not loaded or waiting then
 		fetched = math.min(fetched, LoadingScreenRules.NOT_LOADED_CAP)
 	end
 	local timed = math.clamp(elapsed / LoadingScreenRules.MIN_SECONDS, 0, 1)

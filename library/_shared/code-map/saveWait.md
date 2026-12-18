@@ -1,0 +1,1 @@
+- Loading screen covers the join until the save is in (saveWait, issue 3547): `client/UI/LoadingScreen.luau` (start, run's waitSave), `shared/LoadingScreenRules.luau` (SAVE_FLAG, SAVE_MAX_SECONDS, waitsForSave, doneNow, percent's `saved`); spec `tests/specs/LoadingScreenRules.spec.luau`.
