@@ -26,8 +26,15 @@ local function seen(piece)
 	return true
 end
 
+-- (oneList, issue 3496) with that switch on the list keeps its words on a phone and the top line goes: the scene
+-- OneList checks that, and these on scenes, which check the older forms, stand down where it is pinned on
+local function oneListPinned()
+	return game:GetService("ReplicatedStorage"):GetAttribute("UIGatePin_oneList") == true
+end
+
 local function wash(stage)
 	h.hud(true)
+	h.flag("oneList", false)
 	h.flag("washChecklist", true)
 	h.flag("noStepCount", true)
 	h.flag("autoTool", true)
@@ -66,6 +73,9 @@ return {
 		{
 			"PhoneListOn",
 			function()
+				if oneListPinned() then
+					return
+				end
 				h.flag("phoneList", true)
 				wash("bath")
 				local card = find("StepList")
@@ -130,6 +140,9 @@ return {
 			-- (listStays) the list stays up through the bow step, in its small form on every screen
 			"ListStaysBow",
 			function()
+				if oneListPinned() then
+					return
+				end
 				local pinned = game:GetService("ReplicatedStorage")
 					:GetAttribute("UIGatePin_listStays")
 				for _, on in if pinned then { true } else { false, true } do
