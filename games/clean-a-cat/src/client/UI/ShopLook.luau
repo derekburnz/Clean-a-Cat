@@ -16,6 +16,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TextService = game:GetService("TextService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local CrateRules = require(Shared:WaitForChild("CrateRules"))
 local LooksPackRules = require(Shared:WaitForChild("LooksPackRules"))
 local SaleRules = require(Shared:WaitForChild("SaleRules"))
 local ShopViewRules = require(Shared:WaitForChild("ShopViewRules"))
@@ -27,6 +28,12 @@ local Kit = require(script.Parent:WaitForChild("Kit"))
 local ShopMotion = require(script.Parent:WaitForChild("ShopMotion"))
 
 local ShopLook = {}
+
+-- Switch shopCards (issue 3557, Derek 2026-12-18: menus laid out like his reference pictures, layout not theme): a
+-- phone's small card keeps its one line of what the pass does beside the picture, under a bigger name, and the Crates
+-- tab is one wide crate row (picture with its chances "i" on the left, the crate's name, its chances, then every
+-- pack's buy button side by side with its count over it) in place of a card per pack.
+ShopLook.CARDS_FLAG = "shopCards"
 
 -- Cat Cafe's gold, a touch calmer on our cream windows
 ShopLook.BUY_TOP, ShopLook.BUY_BOTTOM = Color3.fromHex("FFD84D"), Color3.fromHex("FFA51F")
@@ -541,14 +548,29 @@ local function small(
 	right.Size = UDim2.new(1, -(picSide + 8), 1, 0)
 	local stack = list(right, false, 4)
 	stack.VerticalAlignment = Enum.VerticalAlignment.Center
-	local name = words("Name", right, s.name)
+	local cardsOn = ctx.isOn(ShopLook.CARDS_FLAG)
+	local nameSize = if cardsOn then s.name + 2 else s.name
+	local name = words("Name", right, nameSize)
 	name.LayoutOrder = 1
-	name.Size = UDim2.new(1, 0, 0, s.name + 6)
+	name.Size = UDim2.new(1, 0, 0, nameSize + 6)
 	name.Text = entry.name
-	Kit.shrinkToFit(name, s.name)
+	Kit.shrinkToFit(name, nameSize)
 	local chip = tag(entry, right, s.tag, true)
 	if chip then
 		chip.LayoutOrder = 2
+	end
+	if cardsOn and lineH == 0 and not crate then
+		-- (shopCards) a phone has no line under the picture: what it does goes beside it, under the name
+		local say = lineOf(entry, ctx.isOn)
+		if say ~= "" then
+			local what = words("What", right, s.tag)
+			what.LayoutOrder = 4
+			what.FontFace = Kit.BODY_FACE
+			what.TextColor3 = Kit.INK_SOFT
+			what.Size = UDim2.new(1, 0, 0, s.tag + 4)
+			what.Text = say
+			Kit.shrinkToFit(what, s.tag)
+		end
 	end
 	if crate and not oddsBelow then
 		CrateOddsStrip.draw(right, inner - picSide - 8, oddsH, s.tag + 2).LayoutOrder = 3
@@ -570,6 +592,57 @@ local function small(
 	holder.Position = UDim2.fromScale(0, 1)
 	holder.Size = UDim2.new(1, 0, 0, buyH)
 	ctx.button(entry, holder, buyH, s.buyText, inner)
+end
+
+-- (shopCards) The Crates tab as one wide row: the crate's picture with its chances "i", its name and chances, and
+-- each pack's buy button side by side with its count over it. Every button still opens the crate window with the
+-- full chance list first (rule 9), as the pack cards did.
+local function crateRow(entries: { StoreTabRules.Entry }, page: Instance, ctx: Ctx, s: Sizes, width: number)
+	local high = s.cardH
+	local c = card("CrateRow", page, UDim2.fromOffset(width - 14, high), nil)
+	c.LayoutOrder = 1
+	pad(c, 8)
+	local inner = width - 14 - 16
+	local first = entries[1]
+	local picSide = math.max(56, math.min(high - 16, math.floor(inner * 0.24)))
+	local pic = tile(first, c, picSide, s.tag - 2, false)
+	pic.AnchorPoint = Vector2.new(0, 0.5)
+	pic.Position = UDim2.fromScale(0, 0.5)
+	ctx.info(first, pic)
+	local roomW = inner - picSide - 12
+	local right = frame("Right", c)
+	right.Position = UDim2.fromOffset(picSide + 12, 0)
+	right.Size = UDim2.new(1, -(picSide + 12), 1, 0)
+	local stack = list(right, false, 4)
+	stack.VerticalAlignment = Enum.VerticalAlignment.Center
+	local name = words("Name", right, s.name + 4)
+	name.LayoutOrder = 1
+	name.Size = UDim2.new(1, 0, 0, s.name + 10)
+	name.Text = CrateRules.nameOf(CrateRules.SHOP_KIND)
+	Kit.shrinkToFit(name, s.name + 4)
+	CrateOddsStrip.draw(right, math.min(roomW, CrateOddsStrip.need() * 2), s.tag + 12, s.tag + 2).LayoutOrder = 2
+	local gap = s.gap + 4
+	local buyH = ctx.tap(s.buy)
+	local buys = frame("Buys", right)
+	buys.LayoutOrder = 3
+	buys.Size = UDim2.new(1, 0, 0, s.tag + 6 + buyH)
+	list(buys, true, gap)
+	local cellW = math.floor((roomW - (#entries - 1) * gap) / math.max(#entries, 1))
+	for index, entry in entries do
+		local cell = frame(`Buy{index}`, buys)
+		cell.LayoutOrder = index
+		cell.Size = UDim2.new(0, cellW, 1, 0)
+		local count = words("Count", cell, s.tag + 2)
+		count.TextXAlignment = Enum.TextXAlignment.Center
+		count.Size = UDim2.new(1, 0, 0, s.tag + 6)
+		count.Text = entry.name
+		Kit.shrinkToFit(count, s.tag + 2)
+		local holder = frame("Button", cell)
+		holder.AnchorPoint = Vector2.new(0, 1)
+		holder.Position = UDim2.fromScale(0, 1)
+		holder.Size = UDim2.new(1, 0, 0, buyH)
+		ctx.button(entry, holder, buyH, s.buyText, cellW)
+	end
 end
 
 local function empty(page: Instance, s: Sizes)
@@ -626,6 +699,16 @@ local function cardGrid(page: ScrollingFrame, ctx: Ctx, s: Sizes, width: number)
 				line.Text = ends
 				break
 			end
+		end
+	end
+	if ctx.isOn(ShopLook.CARDS_FLAG) and ctx.current == "Crates" then
+		local allCrates = true
+		for _, entry in ctx.entries do
+			allCrates = allCrates and entry.kind == "crate"
+		end
+		if allCrates then
+			crateRow(ctx.entries, page, ctx, s, width)
+			return
 		end
 	end
 	local perRow = StoreTabRules.perRow(ctx.short)

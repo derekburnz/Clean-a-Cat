@@ -30,6 +30,7 @@ local ButtonInk = require(script.Parent:WaitForChild("ButtonInk"))
 local Contrast = require(script.Parent:WaitForChild("Contrast"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
+local MenuFrame = require(script.Parent:WaitForChild("MenuFrame"))
 local Motion = require(script.Parent:WaitForChild("Motion"))
 local PadKey = require(script.Parent:WaitForChild("PadKey"))
 local ShortText = require(script.Parent:WaitForChild("ShortText"))
@@ -1486,6 +1487,7 @@ function Window.new(name: string, title: string, badgeIcon: string, root: Instan
 		end
 		keepOnScreen(w)
 	end)
+	MenuFrame.dress(w, badgeIcon) -- switch menuFrame (issue 3557): middle title, side pictures, body panel
 	Contrast.watch(card) -- switch menuContrast2 (issue 1029)
 	ShortText.watch(card) -- switch shortText (issue 1027)
 	ButtonInk.watch(card) -- switch menuContrast3 (issue 1096)
@@ -1619,7 +1621,9 @@ function Window.fit(
 		w.title.Position = UDim2.new(0, badge + 4, 0.5, 0)
 		w.badge.Size = UDim2.fromOffset(badge, badge)
 	end
+	MenuFrame.home(w)
 	keepOnScreen(w)
+	MenuFrame.place(w)
 	if kept[w.card] and LiveFlags.isOn(Window.STEADY_FLAG) then
 		-- (windowSteady) the caller draws its lists after this call, at their built heights: put back what placement
 		-- gave them as soon as it is done, before the frame is drawn
