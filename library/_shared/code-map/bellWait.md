@@ -1,0 +1,1 @@
+- Bells chip waits for the wash recap (bellWait, issue 3507): `client/UI/HUD/BellPill.luau` (waitForRecap, BellPill.recapComing), `client/Controllers/RecapController.luau` (marks a recap as on its way, print wait included), `shared/BellWaitRules.luau`; switch file `shared/LiveFlagSwitches/bellWait.luau`; gate scenes `tools/cloudcheck/uigate-scenes/BellWait.luau`.
