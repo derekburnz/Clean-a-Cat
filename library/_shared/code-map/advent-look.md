@@ -1,0 +1,1 @@
+- Advent doors varied and bigger (adventLook, issue 3506): `shared/AdventViewRules.luau` (look), drawn in `client/UI/AdventCard.luau` (door, pile, column); spec `tests/specs/AdventViewRules.spec.luau`; gate scene `tools/cloudcheck/uigate-scenes/AdventLook.luau`.

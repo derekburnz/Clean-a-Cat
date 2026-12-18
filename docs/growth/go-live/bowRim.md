@@ -1,0 +1,1 @@
+- `bowRim` the bow table rim with no Highlight (issue 3499). Needs bowTable. Client only and cosmetic; may go live once Derek has seen the rim round the bow on dev.
