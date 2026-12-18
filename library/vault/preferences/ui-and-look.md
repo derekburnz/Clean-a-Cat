@@ -18,6 +18,7 @@ Windows and menus have their own page: [menus-and-windows](menus-and-windows.md)
 ## HUD
 - Fewer buttons, related menus grouped, exactly one way into each screen. No Plus perks button. (2026-12-09) Check: [hud-clutter](../recurring/hud-clutter.md)
 - **Top row:** small dark circles in the plain standard Roblox top bar style, one picture each, no words. Order: Invite (a simple two person outline "like most roblox games use"), Quests, CatPass, Daily, and the Settings gear last. (2026-12-10, 2026-12-16)
+- **One Rewards button:** Play gifts, Daily gifts and the Advent calendar are one window with tabs, opened from one round present in the top row where Quests stood; Quests moves to the left quick menu where the timed reward button (Claim) was. Red "!" marks on the button and its tabs show a reward is ready. "the quests should be in the time reward slot and the swap its spots but merge playgifts/dailygifts/advent calendar into one and use red exclamation marks to show rewards ready" (2026-12-17, issue 3529, switch `rewardsOne`)
 - **Left quick menu:** Shop, Build, Cats, Helpers, Claim, then Pets as the sixth. Looks is a tab of Pets. (2026-12-08, 2026-12-16)
 - Nothing sits in the middle of the screen: ads and offers go to a side or the quick menu. (2026-12-03, said again 2026-12-15)
 - Bonuses live in the money boosts card, not as HUD chips. Bells are not in the money display: a small gentle side pop, total in the event shop. (2026-12-09)

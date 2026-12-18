@@ -1,0 +1,1 @@
+- `oneList` (issue 3496): during a wash the steps show only in the side task list at the left (picture, word, tick) on every device and step; the top step line goes. Needs `washChecklist` and `kidWords` (short words fit the phone row). May go live once Derek has seen a wash on dev on a phone and on PC; client only, no remote or save.
