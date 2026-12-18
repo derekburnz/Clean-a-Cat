@@ -99,6 +99,8 @@ function MenuFrame.dress(w: Parts, art: string)
 	local function again()
 		MenuFrame.place(w)
 	end
+	-- a window opens without a new fit when its size did not change: the switch may have turned on since
+	w.layer:GetPropertyChangedSignal("Visible"):Connect(again)
 	w.title:GetPropertyChangedSignal("AbsoluteSize"):Connect(again)
 	w.title:GetPropertyChangedSignal("Visible"):Connect(again)
 	w.title:GetPropertyChangedSignal("Text"):Connect(again)
