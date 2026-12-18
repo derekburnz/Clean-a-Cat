@@ -1,0 +1,1 @@
+- `tagBig` (issue 3492): needs `tagAlways` (with `rarityMark`). The face bubble over each waiting cat is twice as big, near and far. May go live once Derek has seen it on dev from the counter and from the far end of the spa on a phone, with four or more cats waiting.

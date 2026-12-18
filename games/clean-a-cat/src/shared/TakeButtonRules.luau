@@ -37,18 +37,19 @@ TakeButtonRules.AGAIN_SECONDS = 0.5 -- a second press (the key and the button at
 
 -- Whether the button shows: the switch and takeSteady on, a counter cat picked within REACH, the cat waiting to be
 -- taken (`waiting`: at the door, or held for Suds's tip), the player not already walking up, and prompts allowed (no
--- window open, not in the wash).
+-- window open, not in the wash). `reach`: studs (TakeButtonRules.reach), REACH when nil.
 function TakeButtonRules.shows(
 	on: boolean,
 	away: number?,
 	waiting: boolean,
 	walking: boolean,
-	promptsOn: boolean
+	promptsOn: boolean,
+	reach: number?
 ): boolean
 	if not on or away == nil or away ~= away then
 		return false
 	end
-	return away <= TakeButtonRules.REACH and waiting and not walking and promptsOn
+	return away <= (reach or TakeButtonRules.REACH) and waiting and not walking and promptsOn
 end
 
 -- The pill's height in real px at screen scale `scale`.
@@ -104,6 +105,65 @@ function TakeButtonRules.follow(at: Vector2?, goal: Vector2, dt: number): Vector
 		return at
 	end
 	return at + gap * (1 - math.exp(-TakeButtonRules.RATE * math.clamp(dt, 0, 0.1)))
+end
+
+-- (switch takeNear, issue 3491; Derek 2026-12-17: "The take button is randomly floating in middle of screen just make
+-- it slightly below the cat on conuter the smooth moving between is clean but it then sticks on screen from far away
+-- even if you walk away which it shouldnt should only show when close enough") With takeNear on the button shows
+-- only close to the cat (NEAR, kept until LEAVE so it does not flicker at the edge), only while the cat is seen well
+-- inside the screen (SEEN), and never waits at the fixed middle spot: it stands NEAR_UNDER px under the cat, kept
+-- inside NEAR_ZONE, and glides between cats as before (follow).
+TakeButtonRules.NEAR_FLAG = "takeNear"
+TakeButtonRules.NEAR = 12 -- studs: it comes this close to the cat (the old pill over the cat showed within 10)
+TakeButtonRules.LEAVE = 15 -- studs: once shown it goes only past this
+TakeButtonRules.NEAR_UNDER = 6 -- real px between the cat's lowest point on the screen and the pill's top
+-- where on the screen the cat's lowest point must be for the button to show, as shares of its width and height
+TakeButtonRules.SEEN = { left = 0.15, right = 0.85, top = 0.05, bottom = 0.85 }
+-- where the pill's middle keeps to: clear of the thumbstick, the jump button and the bottom row
+TakeButtonRules.NEAR_ZONE = { left = 0.25, right = 0.75, top = 0.15, bottom = 0.82 }
+
+-- How far from the cat the button may show (studs): REACH with takeNear off; with it on NEAR, or LEAVE while it
+-- already shows.
+function TakeButtonRules.reach(near: boolean, showing: boolean): number
+	if not near then
+		return TakeButtonRules.REACH
+	end
+	return if showing then TakeButtonRules.LEAVE else TakeButtonRules.NEAR
+end
+
+-- Whether the cat's lowest point `under` (nil: behind the camera) is seen well inside a screen of `screen` px.
+function TakeButtonRules.seen(under: Vector2?, screen: Vector2): boolean
+	if
+		under == nil
+		or under.X ~= under.X
+		or under.Y ~= under.Y
+		or screen.X <= 0
+		or screen.Y <= 0
+	then
+		return false
+	end
+	local box = TakeButtonRules.SEEN
+	return under.X >= screen.X * box.left
+		and under.X <= screen.X * box.right
+		and under.Y >= screen.Y * box.top
+		and under.Y <= screen.Y * box.bottom
+end
+
+-- (takeNear) Where the pill's middle should stand: NEAR_UNDER px under the cat's lowest point `under`, inside
+-- NEAR_ZONE and never so low its tap leaves the screen. Only called while `seen`.
+function TakeButtonRules.placeNear(under: Vector2, screen: Vector2, height: number): Vector2
+	local zone = TakeButtonRules.NEAR_ZONE
+	local lowest = math.min(
+		screen.Y * zone.bottom,
+		screen.Y - TakeButtonRules.FLOOR - TakeButtonRules.PAD.Y - height / 2
+	)
+	local highest = math.min(screen.Y * zone.top, lowest)
+	return Vector2.new(
+		math.floor(math.clamp(under.X, screen.X * zone.left, screen.X * zone.right) + 0.5),
+		math.floor(
+			math.clamp(under.Y + TakeButtonRules.NEAR_UNDER + height / 2, highest, lowest) + 0.5
+		)
+	)
 end
 
 -- What the button shows for the way the player plays (`input`: Enum.PreferredInput's name): "pad" a gamepad's

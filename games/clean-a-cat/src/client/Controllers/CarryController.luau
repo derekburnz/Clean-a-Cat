@@ -146,7 +146,13 @@ local auto = { armed = false, liftedAt = 0, settle = AUTO_SETTLE_SECONDS }
 -- after CarryRules.FETCH_SECONDS, or once used), `taking` is true from the fetch's take ask until the cat is in the
 -- arms, when the walk back to the tub starts (Spa/AutoWalk; any move of the player's own ends it)
 -- (switch recapPick, issue 3195) `pick`: the waiting cat whose face was tapped on the recap, nil for Next cat (the front)
-local fetch = { at = -math.huge, taking = false, pick = nil :: { place: number, cat: string }? }
+-- (switch pickHold, issue 3503) `picked`: the running fetch came from a face, so the cat stays in the arms
+local fetch = {
+	at = -math.huge,
+	taking = false,
+	picked = false,
+	pick = nil :: { place: number, cat: string }?,
+}
 -- (switch loopQuick, issue 3183) the fetch's dead time, cut: Shared.LoopQuickRules, required where it is used (this
 -- file's top level is near Luau's 200 locals)
 local function loopQuick(): any
@@ -597,13 +603,17 @@ local function syncTakeButton(from: Vector3?)
 	if from and anchor and anchor:IsA("BasePart") then
 		away = ((anchor :: BasePart).Position - from).Magnitude
 	end
+	-- (switch takeNear, issue 3491) only close by, with a little give once shown, and only while the cat is in view
+	local rules = takeButtonRules()
+	local near = LiveFlags.isOn(rules.NEAR_FLAG)
 	local show = counterPrompt ~= nil
-		and takeButtonRules().shows(
+		and rules.shows(
 			takeButtonOn(),
 			away,
 			where() == CarryRules.DOOR or holdingForTip(),
 			walking or steady.aim ~= nil,
-			game:GetService("ProximityPromptService").Enabled
+			game:GetService("ProximityPromptService").Enabled,
+			rules.reach(near, UI.takeShown())
 		)
 	if show and counterPrompt then
 		local under: Vector2? = nil
@@ -615,7 +625,7 @@ local function syncTakeButton(from: Vector3?)
 				under = Vector2.new(point.X, point.Y)
 			end
 		end
-		UI.setTake(true, counterPrompt.KeyboardKeyCode, counterPrompt.GamepadKeyCode, under)
+		UI.setTake(true, counterPrompt.KeyboardKeyCode, counterPrompt.GamepadKeyCode, under, near)
 	else
 		UI.setTake(false)
 	end
@@ -945,6 +955,7 @@ local function fetchFront()
 	fetch.at = -math.huge -- used: one fetch a tap
 	local picked = fetch.pick
 	fetch.pick = nil
+	fetch.picked = picked ~= nil
 	local mine = turn
 	task.spawn(function()
 		local cat: Model? = nil
@@ -1412,9 +1423,19 @@ local function update()
 				-- (switch loopQuick, issue 3183) a fetched cat is lifted and walked back with no wait
 				local quick = fetched and LiveFlags.isOn(loopQuick().FLAG)
 				lift(kind, from, true, quick)
-				if fetched then
-					walkToTub(quick) -- (switch nextCatCarry) the fetched cat goes on to the tub
+				-- (switch nextCatCarry) the fetched cat goes on to the tub; (switch pickHold, issue 3503) not a cat
+				-- picked by its face on the recap: it stays in the arms
+				local PickHoldRules = require(Shared:WaitForChild("PickHoldRules")) :: any
+				if
+					PickHoldRules.walksToTub(
+						fetched,
+						fetch.picked,
+						LiveFlags.isOn(PickHoldRules.FLAG)
+					)
+				then
+					walkToTub(quick)
 				end
+				fetch.picked = false
 			end
 		end
 	else
@@ -1463,6 +1484,7 @@ function CarryController.fetchNext(pick: { place: number, cat: string }?)
 	fetch.at = os.clock()
 	fetch.taking = false
 	fetch.pick = pick
+	fetch.picked = false
 	if where() == CarryRules.DOOR then
 		fetchFront()
 	end
