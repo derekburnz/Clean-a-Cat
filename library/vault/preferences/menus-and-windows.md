@@ -36,3 +36,4 @@ areas: [ui, design]
 - **What's new board:** readable without pressing Look; Look only adds detail. More text is fine here; an event shows small pictures. (2026-12-16)
 - **Settings** is the gear, last in the top row. (2026-12-09)
 - **Sale tags** show the real % off and keep the crossed out price. (2026-12-10)
+- **On-screen buttons tied to a world thing** sit just below it and show only when the player is close; never left floating mid-screen. (2026-12-17, issue 3491)

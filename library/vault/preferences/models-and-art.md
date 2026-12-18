@@ -22,3 +22,4 @@ areas: [model, store-art]
 - **Pictures and ads** show a Legendary or Mythic cat. (Cat Cafe, 2026-11-11)
 - **Page media for kids:** no Robux price, sale badge, usernames, chat, Studio UI or added text; never uploaded before Derek watched it. (1798)
 - **Pet cosmetics go past hats:** face, back and chest accessories too, each fit-checked on every pet. (2026-12-13)
+- **Drawn parts look like the real thing,** not white highlights (claw nails as nails); a yellow highlight on the next target is good. (2026-12-17, issue 3498)
