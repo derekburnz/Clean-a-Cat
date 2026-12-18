@@ -81,7 +81,13 @@ local function words(name: string, parent: Instance, size: number): TextLabel
 end
 
 -- A pet's round picture with its stars across the bottom, as the Pets window's tiles draw it.
-local function petPic(parent: Instance, kind: string, rarity: string, star: number, order: number): Frame
+local function petPic(
+	parent: Instance,
+	kind: string,
+	rarity: string,
+	star: number,
+	order: number
+): Frame
 	local s = sizes
 	local pic = frame(`Pic{order}`, parent)
 	pic.LayoutOrder = order
