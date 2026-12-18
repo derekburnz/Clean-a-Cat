@@ -161,8 +161,20 @@ TownMapRules.INNER_PIN =
 -- (UI gate, PR 2596).
 TownMapRules.SPREAD_PIN_RADIUS = 36
 
-function TownMapRules.pinPoint(index: number, spread: boolean?): (number, number)
+-- (ringFront, issue 3527) With `front`, the mailbox stands beside the Ideas Board (TownPropRules.FRONT_SPOTS): its
+-- pin is the inner one on the Board's bearing, as INNER_PIN did on the Stall's.
+TownMapRules.FRONT_PIN =
+	table.freeze({ Feedback = table.freeze({ like = "Board", radius = 12 }) }) :: {
+		[string]: { like: string, radius: number },
+	}
+
+function TownMapRules.pinPoint(index: number, spread: boolean?, front: boolean?): (number, number)
 	local station = TownMapRules.STATIONS[index]
+	local ahead = if front then TownMapRules.FRONT_PIN[station] else nil
+	local near = if ahead then table.find(TownMapRules.STATIONS, ahead.like) else nil
+	if ahead and near then
+		return TownMapRules.ringPoint(TownMapRules.stationAngle(near), ahead.radius)
+	end
 	local moved: TownPropRules.Spread? = if spread then TownPropRules.SPREAD[station] else nil
 	local from = if moved then table.find(TownMapRules.STATIONS, moved.from) else nil
 	if moved and from then

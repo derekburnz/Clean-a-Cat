@@ -77,6 +77,12 @@ return function()
 			expect(math.abs(fz - sz * (fx / sx)) < 1e-6).to.equal(true)
 			-- far enough from the Stall's pin that the two never hide each other on a small phone (issue 3459)
 			expect(math.sqrt((fx - sx) ^ 2 + (fz - sz) ^ 2) >= 75).to.equal(true)
+			-- (ringFront, issue 3527) beside the Ideas Board the mailbox's pin is the inner one on the Board's bearing
+			local board = table.find(TownMapRules.STATIONS, "Board") :: number
+			local gx, gz = TownMapRules.pinPoint(feedback, true, true)
+			local bx, bz = TownMapRules.pinPoint(board, true, true)
+			expect(math.abs(gz - bz * (gx / bx)) < 1e-6 and gx * bx > 0).to.equal(true)
+			expect(math.sqrt((gx - bx) ^ 2 + (gz - bz) ^ 2) >= 75).to.equal(true)
 			-- the card shows the picture's middle, centred
 			local offset, size = TownMapRules.viewRect()
 			expect(math.abs(offset * 2 + size - TownMapRules.MAP_PIXELS) < 1e-6).to.equal(true)
