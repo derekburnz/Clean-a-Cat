@@ -29,9 +29,9 @@ local function card(ready, days)
 			local pic = hit.Parent
 			assert(
 				badge.AbsoluteSize.X <= pic.AbsoluteSize.X * 0.34,
-				`OddsSoft: day {day}'s badge is over a third of its picture`
+				`OddsSoft: day {day}'s badge {badge.AbsoluteSize.X} px is over a third of its picture {pic.AbsoluteSize.X} px`
 			)
-			assert(hit.AbsoluteSize.X >= 43.5, `OddsSoft: day {day}'s tap area is under 44 px`)
+			assert(hit.AbsoluteSize.X >= 43.5, `OddsSoft: day {day}'s tap area is {hit.AbsoluteSize.X} px (badge {badge.AbsoluteSize.X}), under 44`)
 		end
 	end
 	assert(seen >= 3, `OddsSoft: only {seen} crate days carry the chances badge`)

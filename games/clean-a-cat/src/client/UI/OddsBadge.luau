@@ -20,7 +20,7 @@ OddsBadge.FILL = Color3.fromHex("1E7A45") -- the deeper green: white on it is 5.
 -- a smaller white round with a soft pink rim and a berry sign, in the white and pink theme, same tap area
 OddsBadge.SOFT_FLAG = "oddsSoft"
 OddsBadge.SOFT_SHRINK = 0.68 -- the soft badge's size as a share of the usual one
-OddsBadge.SOFT_MIN = 20 -- real px, so the sign still reads on a small phone
+OddsBadge.SOFT_MIN = 18 -- real px, so the sign still reads on a small phone
 OddsBadge.SOFT_FILL = Color3.fromHex("FFFFFF")
 OddsBadge.SOFT_RIM = Color3.fromHex("E58BB0") -- the Daily card's Tomorrow pink
 OddsBadge.SOFT_INK = Color3.fromHex("A3375F") -- berry: 6.4 to 1 on white
@@ -75,7 +75,21 @@ function OddsBadge.soften(hit: TextButton): number
 		return 0
 	end
 	local badge = found :: TextLabel
+	-- the real scale: the screen's, times any UIScale a window above it adds (a window drawn smaller than the
+	-- screen scale left the old badge's tap area at 38 px on dev phones)
 	local scale = Kit.screenScale()
+	local node: Instance? = hit.Parent
+	while node do
+		local shrink = node:FindFirstChildOfClass("UIScale") :: UIScale?
+		if shrink and shrink.Scale > 0 then
+			scale *= shrink.Scale
+		end
+		node = node.Parent
+	end
+	local tap = math.ceil(OddsBadge.MIN_TAP * 1.1 / scale) -- 10% room for a window that fits itself a little smaller
+	if hit.Size.X.Offset < tap then
+		hit.Size = UDim2.fromOffset(tap, tap)
+	end
 	local size = math.max(
 		math.ceil(OddsBadge.SOFT_MIN / scale),
 		math.floor(badge.Size.X.Offset * OddsBadge.SOFT_SHRINK + 0.5)
