@@ -24,10 +24,10 @@ local Workspace = game:GetService("Workspace")
 local LiveFlags = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LiveFlags"))
 local QuickFitViewRules =
 	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("QuickFitViewRules"))
-local SettingsRules =
-	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("SettingsRules"))
 local RewardsOneRules =
 	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("RewardsOneRules"))
+local SettingsRules =
+	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("SettingsRules"))
 local SettledRules = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("SettledRules"))
 local StarterViewRules =
 	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("StarterViewRules"))

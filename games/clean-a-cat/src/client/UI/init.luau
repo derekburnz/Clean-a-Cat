@@ -676,7 +676,8 @@ function UI.init()
 		for _, name in { GiftRules.LIT_ATTRIBUTE, GiftRules.CLAIMED_ATTRIBUTE } do
 			Players.LocalPlayer:GetAttributeChangedSignal(name):Connect(giftAlert)
 		end
-		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. GiftRules.FLAG):Connect(giftAlert)
+		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. GiftRules.FLAG)
+			:Connect(giftAlert)
 		giftAlert()
 		WindowTabs.add("Settings", "Settings", "Settings", always)
 		WindowTabs.add("Settings", "Profile", "Profile", has("Profile")) -- (profile, issue 2192)

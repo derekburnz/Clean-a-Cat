@@ -28,8 +28,12 @@ return function()
 		it("opens the first tab with a reward ready, else Daily", function()
 			expect(RewardsOneRules.pick({}, all)).to.equal("Checkin")
 			expect(RewardsOneRules.pick({ PlayGifts = true }, all)).to.equal("PlayGifts")
-			expect(RewardsOneRules.pick({ PlayGifts = true, Advent = true }, all)).to.equal("Advent")
-			expect(RewardsOneRules.pick({ PlayGifts = true, Checkin = true }, all)).to.equal("Checkin")
+			expect(RewardsOneRules.pick({ PlayGifts = true, Advent = true }, all)).to.equal(
+				"Advent"
+			)
+			expect(RewardsOneRules.pick({ PlayGifts = true, Checkin = true }, all)).to.equal(
+				"Checkin"
+			)
 		end)
 
 		it("knows its tabs", function()

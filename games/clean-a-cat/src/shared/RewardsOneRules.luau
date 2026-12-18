@@ -22,7 +22,10 @@ function RewardsOneRules.isTab(window: string): boolean
 end
 
 -- The button's red "!": true while any tab that may show has a reward ready. `ready` is each tab's own state.
-function RewardsOneRules.lit(ready: { [string]: boolean }, shown: (window: string) -> boolean): boolean
+function RewardsOneRules.lit(
+	ready: { [string]: boolean },
+	shown: (window: string) -> boolean
+): boolean
 	for _, window in RewardsOneRules.TABS do
 		if ready[window] == true and shown(window) then
 			return true
@@ -32,7 +35,10 @@ function RewardsOneRules.lit(ready: { [string]: boolean }, shown: (window: strin
 end
 
 -- The tab a tap on the button opens: the first with a reward ready that may show, else the daily check in.
-function RewardsOneRules.pick(ready: { [string]: boolean }, shown: (window: string) -> boolean): string
+function RewardsOneRules.pick(
+	ready: { [string]: boolean },
+	shown: (window: string) -> boolean
+): string
 	for _, window in RewardsOneRules.TABS do
 		if ready[window] == true and shown(window) then
 			return window
