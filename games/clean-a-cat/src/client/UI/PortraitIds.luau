@@ -598,8 +598,8 @@ return {
 	Sleet = "rbxassetid://92253757295831",
 	Icicle = "rbxassetid://98741625419555",
 	Snowball = "rbxassetid://129638215249088",
-	-- (petFit, issue 3511) each crate pet whole inside its round frame, group upload 2026-12-18 (gate PR 3541). Angler, Bumble,
-	-- Jingle, Knight, Petal, Sleet, Snowball and Twig failed the image gate and keep their face picture.
+	-- (petFit, issue 3511) each crate pet whole inside its round frame, group upload 2026-12-18 (gate PR 3541; the eight
+	-- redrawn ones after them, gate PR 3546).
 	PetWhole_Blaze = "rbxassetid://108166987258791",
 	PetWhole_Bloom = "rbxassetid://104198338310617",
 	PetWhole_Clover = "rbxassetid://72209116982989",
@@ -632,4 +632,12 @@ return {
 	PetWhole_Starcoat = "rbxassetid://106903189805633",
 	PetWhole_Tassel = "rbxassetid://113391510543280",
 	PetWhole_Thorn = "rbxassetid://119044975288158",
+	PetWhole_Angler = "rbxassetid://113562988630184",
+	PetWhole_Bumble = "rbxassetid://108901009638205",
+	PetWhole_Jingle = "rbxassetid://124646204610780",
+	PetWhole_Knight = "rbxassetid://133846351053346",
+	PetWhole_Petal = "rbxassetid://124380139997242",
+	PetWhole_Sleet = "rbxassetid://72215573437809",
+	PetWhole_Snowball = "rbxassetid://118206395463103",
+	PetWhole_Twig = "rbxassetid://100665340353333",
 } :: { [string]: string }
