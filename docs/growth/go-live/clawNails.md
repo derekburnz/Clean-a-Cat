@@ -1,0 +1,1 @@
+- `clawNails` (issue 3498): waiting claws in the claw step look like real nails (pointed, horn coloured, lit, pink at the root) instead of cream boxes; the yellow next claw is unchanged. Needs `clawPick`. Look only, client only. Live after Derek has clipped claws on dev and says they read as nails.

@@ -1,0 +1,1 @@
+- `waitIdles` (issue 3494): needs `ownerSit` on (acts play only on a seated owner) and `flatCustomers`. Seated waiting owners stop moving in step and each play their own mix: look round, phone, doze and wake, headphones and music, stretch. Client only, no remote, save field or upload (props are a few parts). Live once Derek has watched a full waiting area on dev for a minute.

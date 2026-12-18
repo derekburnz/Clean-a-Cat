@@ -12,6 +12,7 @@ areas: [gameplay, ui, vfx, animation, design]
 - **One target at a time:** one claw glows, then the next. (2026-12-16)
 - **Dirt is the hook:** cats look clearly dirty and mud takes real scrubbing, never clears at once. (2026-12-09)
 - **Dirt comes off only where the player scrubbed,** in patches drawn in that dirt level's style, not as one fade over the whole cat. (2026-12-16)
+- **Steps show one way only: the side task list** at the left (picture, word, tick), the same on every device and every step; no step line on top, no mix of forms. "just one consistent way of showing" (2026-12-16, 2026-12-17, issue 3496, switch `oneList`)
 - **Nothing tedious:** no step drags on, no same swipe three times in a row, no long list of steps. The brush was too long once. (2026-11-23, 2026-12-09)
 - **Tools answer at once.** A rinse, scrub or dryer that starts late reads as broken. (2026-12-16, playtester)
 - **The cat is always in view** between steps; it never blinks out after the photo or anywhere else. (2026-12-16, playtester)
@@ -24,6 +25,7 @@ areas: [gameplay, ui, vfx, animation, design]
 - **No unskippable cutscene, no camera or cat turning by itself** against the player. (2026-11-23)
 - **Rarer cats pay more, but no tier dwarfs the rest.** (2026-12-09)
 - **More than one customer,** so the player picks who is next. (2026-11-23, his lean, built)
+- **A cat picked from the recap's waiting faces is only picked up,** never walked to the tub by itself; the player carries it there. (2026-12-17, issue 3503)
 - **Playable on every device:** phone, PC and controller, each with its own button guides. (2026-12-16)
 
 ## The bar the polish rounds used

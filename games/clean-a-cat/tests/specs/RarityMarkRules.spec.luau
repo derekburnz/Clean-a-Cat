@@ -268,6 +268,31 @@ return function()
 				end
 			)
 
+			it("is twice as big at every distance with tagBig, and only with tagAlways", function()
+				expect(RarityMarkRules.BIG_BY >= 2).to.equal(true)
+				for distance = 0, 200, 5 do
+					expect(RarityMarkRules.scaleAt(distance, true)).to.be.near(
+						RarityMarkRules.BIG_BY * RarityMarkRules.scaleAt(distance),
+						1e-9
+					)
+					expect(RarityMarkRules.scaleAt(distance, false)).to.equal(RarityMarkRules.scaleAt(distance))
+				end
+				expect(RarityMarkRules.scaleAt(nil, true)).to.be.near(
+					RarityMarkRules.BIG_BY * RarityMarkRules.NEAR_SCALE,
+					1e-9
+				)
+				expect(RarityMarkRules.big(function(flag: string)
+					return flag == RarityMarkRules.BIG_FLAG or flag == RarityMarkRules.ALWAYS_FLAG
+				end)).to.equal(true)
+				expect(RarityMarkRules.big(function(flag: string)
+					return flag == RarityMarkRules.BIG_FLAG
+				end)).to.equal(false)
+				-- the Take pill still rests over the bigger tag
+				local small = RarityMarkRules.over(nil, false, "full", true, RarityMarkRules.NEAR_SCALE)
+				local large = RarityMarkRules.over(nil, false, "full", true, 2 * RarityMarkRules.NEAR_SCALE)
+				expect(large.Y > small.Y).to.equal(true)
+			end)
+
 			it("never drops to nothing, and judges the room for the smaller tag", function()
 				expect(RarityMarkRules.mode(0, "full", true, true, 0.5)).to.equal("gem")
 				expect(RarityMarkRules.mode(0, "none", false, true, 1)).to.equal("gem")

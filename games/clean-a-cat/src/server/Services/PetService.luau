@@ -16,6 +16,7 @@ local ChristmasRules = require(Shared:WaitForChild("ChristmasRules"))
 local CollectionRules = require(Shared:WaitForChild("CollectionRules"))
 local CrateRules = require(Shared:WaitForChild("CrateRules"))
 local ExpeditionRules = require(Shared:WaitForChild("ExpeditionRules"))
+local FuseAllRules = require(Shared:WaitForChild("FuseAllRules"))
 local Guard = require(Shared:WaitForChild("Guard"))
 local HotelRules = require(Shared:WaitForChild("HotelRules"))
 local IndexMilestones = require(Shared:WaitForChild("IndexMilestones"))
@@ -391,6 +392,69 @@ local function onFuse(player: Player, rawA: unknown, rawB: unknown, rawC: unknow
 	PetService.show(player)
 end
 
+-- (switch fuseAll, issue 3519) Fuse all: the plan is worked out again from the save (FuseAllRules.plan, the pets away
+-- left out) and made only when its sig is the one the player's confirm showed, so a pet got, placed or fused since
+-- the confirm opened never makes a fuse they did not see. Each fuse goes through CrateRules.fuse, which checks it.
+local MAX_STAR_UPS = 4 -- PetFused moments sent back: the best pets made, so the world's sparkles stay few
+local function onFuseAll(player: Player, rawSig: unknown)
+	local save = DataService.get(player)
+	if
+		not LiveFlags.isOn(CrateRules.FLAG)
+		or not LiveFlags.isOn(FuseAllRules.FLAG)
+		or save == nil
+		or type(rawSig) ~= "string"
+		or #rawSig == 0
+		or #rawSig > FuseAllRules.MAX_SIG
+	then
+		return
+	end
+	local away = petsAway(save)
+	local plan = FuseAllRules.plan(save.pets, away)
+	if plan.fuses == 0 or plan.sig ~= rawSig then
+		NetService.notice(player, "Your pets changed. Take a look and try again", "warning")
+		PetService.show(player)
+		return
+	end
+	local made: { CrateRules.Pet } = {}
+	for _, ids in plan.steps do
+		local fused = CrateRules.fuse(save, ids, away)
+		if fused == nil then
+			break -- never expected: the plan was made from this save a moment ago
+		end
+		table.insert(made, fused)
+	end
+	if #made == 0 then
+		return
+	end
+	-- the pets that came out, each once at its last star, best first
+	local last: { [number]: CrateRules.Pet } = {}
+	local order: { CrateRules.Pet } = {}
+	for _, pet in made do
+		if last[pet.id] == nil then
+			table.insert(order, pet)
+		end
+		last[pet.id] = pet
+	end
+	table.sort(order, function(a: CrateRules.Pet, b: CrateRules.Pet): boolean
+		if a.star ~= b.star then
+			return a.star > b.star
+		end
+		return a.id < b.id
+	end)
+	for index, pet in order do
+		if index > MAX_STAR_UPS then
+			break
+		end
+		NetService.fire(player, "PetFused", { id = pet.id, kind = pet.kind, star = pet.star })
+	end
+	local first = order[1]
+	NetService.done(
+		player,
+		if #order == 1 then `{first.kind} is star {first.star}` else `{#order} pets fused up`
+	) -- (quietNotices) the window shows them
+	PetService.show(player)
+end
+
 function PetService.Init(_services: { [string]: any }) end
 
 function PetService.Start()
@@ -407,6 +471,7 @@ function PetService.Start()
 	NetService.on("RequestPlacePet", { perSecond = 2, burst = 4 }, onPlace)
 	NetService.on("RequestEquipBest", { perSecond = 1, burst = 2 }, onEquipBest)
 	NetService.on("RequestFusePets", { perSecond = 1, burst = 2 }, onFuse)
+	NetService.on("RequestFuseAll", { perSecond = 1, burst = 2 }, onFuseAll)
 	DataService.onLoaded:Connect(function(player: Player)
 		PetService.show(player)
 	end)

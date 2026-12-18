@@ -4,6 +4,21 @@
 -- when the two touch, or when the pair is not in the middle of the screen.
 local h = ...
 
+-- (oneList, issue 3496) with that switch on the top line hides while the wash's task list shows; where the gate pins
+-- it on (dev's switch state) and the line is hidden there is no line to check
+local function lineHidden()
+	if not game:GetService("ReplicatedStorage"):GetAttribute("UIGatePin_oneList") then
+		return false
+	end
+	local gui = game:GetService("Players").LocalPlayer:FindFirstChildOfClass("PlayerGui")
+	for _, piece in gui:GetDescendants() do
+		if piece.Name == "WashSteps" and piece:IsA("GuiObject") then
+			return not piece.Visible
+		end
+	end
+	return true
+end
+
 local function find(name)
 	local gui = game:GetService("Players").LocalPlayer:FindFirstChildOfClass("PlayerGui")
 	for _, piece in gui:GetDescendants() do
@@ -20,12 +35,16 @@ return {
 			"StepLineRowFoam",
 			function()
 				h.hud(true)
+				h.flag("oneList", false)
 				h.flag("kidWords", true)
 				h.flag("stepLineRow", true)
 				h.UI.setCoins(1240)
 				h.UI.setWashPlan({ "bath", "claws" })
 				h.UI.setWashStage("bath")
 				h.UIShim.advance(0.5)
+				if lineHidden() then
+					return
+				end
 				local row = find("StepRow")
 				local words = row and row:FindFirstChild("Step")
 				local icon = row and row:FindFirstChild("RowIcon")
@@ -85,10 +104,14 @@ return {
 					h.flag("kidWords", true)
 					h.flag("phoneSteps", true)
 					h.flag("stepLineRow", on)
+					h.flag("oneList", false)
 					h.UI.setCoins(1240)
 					h.UI.setWashPlan({ "bath", "claws" })
 					h.UI.setWashStage(if on then "bath" else "dirty")
 					h.UIShim.advance(0.5)
+					if lineHidden() then
+						return
+					end
 					local row = find("StepRow")
 					if not row then
 						error("stepLineRow: the step line has no row")
