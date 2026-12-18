@@ -96,48 +96,58 @@ return function()
 			expect(tall.columns).to.equal(6)
 		end)
 		describe("AdventViewRules.look (adventLook, issue 3506)", function()
-		it("heaps one, two or three coins by the prize", function()
-			expect(AdventViewRules.look(1, false).icon).to.equal("Coins") -- 150
-			expect(AdventViewRules.look(1, false).count).to.equal(1)
-			expect(AdventViewRules.look(5, false).count).to.equal(2) -- 250
-			expect(AdventViewRules.look(11, false).count).to.equal(2) -- 350
-			expect(AdventViewRules.look(17, false).count).to.equal(3) -- 400
-			expect(AdventViewRules.look(22, false).count).to.equal(3) -- 500
-		end)
+			it("heaps one, two or three coins by the prize", function()
+				expect(AdventViewRules.look(1, false).icon).to.equal("Coins") -- 150
+				expect(AdventViewRules.look(1, false).count).to.equal(1)
+				expect(AdventViewRules.look(5, false).count).to.equal(2) -- 250
+				expect(AdventViewRules.look(11, false).count).to.equal(2) -- 350
+				expect(AdventViewRules.look(17, false).count).to.equal(3) -- 400
+				expect(AdventViewRules.look(22, false).count).to.equal(3) -- 500
+			end)
 
-		it("never uses a picture with words on it, so nothing reads as a boost", function()
-			for door = 1, AdventRules.DOORS do
-				for _, snow in { false, true } do
-					local look = AdventViewRules.look(door, snow)
-					expect(string.find(look.icon, "ShopCoins", 1, true)).to.equal(nil)
-					expect(look.extra == nil or string.find(look.extra, "ShopCoins", 1, true) == nil).to.equal(true)
-				end
-			end
-		end)
-
-		it("shows a door's second prize", function()
-			expect(AdventViewRules.look(12, false).extra).to.equal("SupplySoap")
-			expect(AdventViewRules.look(23, false).extra).to.equal("SupplySoap")
-			expect(AdventViewRules.look(12, true).extra).to.equal("CrateSnow")
-			expect(AdventViewRules.look(22, true).extra).to.equal("CrateSnow")
-			expect(AdventViewRules.look(22, false).extra).to.equal(nil)
-			expect(AdventViewRules.look(24, false).icon).to.equal("Star")
-			expect(AdventViewRules.look(24, false).extra).to.equal("Coins")
-		end)
-
-		it("gives no two neighbouring doors one colour at six, eight or twelve across", function()
-			for _, across in AdventViewRules.COLUMN_CHOICES do
+			it("never uses a picture with words on it, so nothing reads as a boost", function()
 				for door = 1, AdventRules.DOORS do
-					local mine = AdventViewRules.look(door, false).colour
-					if door % across ~= 0 and door < AdventRules.DOORS then
-						expect(AdventViewRules.look(door + 1, false).colour ~= mine).to.equal(true)
-					end
-					if door + across <= AdventRules.DOORS then
-						expect(AdventViewRules.look(door + across, false).colour ~= mine).to.equal(true)
+					for _, snow in { false, true } do
+						local look = AdventViewRules.look(door, snow)
+						expect(string.find(look.icon, "ShopCoins", 1, true)).to.equal(nil)
+						expect(
+							look.extra == nil
+								or string.find(look.extra, "ShopCoins", 1, true) == nil
+						).to.equal(true)
 					end
 				end
-			end
+			end)
+
+			it("shows a door's second prize", function()
+				expect(AdventViewRules.look(12, false).extra).to.equal("SupplySoap")
+				expect(AdventViewRules.look(23, false).extra).to.equal("SupplySoap")
+				expect(AdventViewRules.look(12, true).extra).to.equal("CrateSnow")
+				expect(AdventViewRules.look(22, true).extra).to.equal("CrateSnow")
+				expect(AdventViewRules.look(22, false).extra).to.equal(nil)
+				expect(AdventViewRules.look(24, false).icon).to.equal("Star")
+				expect(AdventViewRules.look(24, false).extra).to.equal("Coins")
+			end)
+
+			it(
+				"gives no two neighbouring doors one colour at six, eight or twelve across",
+				function()
+					for _, across in AdventViewRules.COLUMN_CHOICES do
+						for door = 1, AdventRules.DOORS do
+							local mine = AdventViewRules.look(door, false).colour
+							if door % across ~= 0 and door < AdventRules.DOORS then
+								expect(AdventViewRules.look(door + 1, false).colour ~= mine).to.equal(
+									true
+								)
+							end
+							if door + across <= AdventRules.DOORS then
+								expect(AdventViewRules.look(door + across, false).colour ~= mine).to.equal(
+									true
+								)
+							end
+						end
+					end
+				end
+			)
 		end)
 	end)
-end)
 end

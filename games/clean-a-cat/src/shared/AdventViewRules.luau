@@ -138,7 +138,8 @@ end
 AdventViewRules.LOOK_FLAG = "adventLook"
 AdventViewRules.SMALL_COINS = 200 -- up to this: one coin
 AdventViewRules.BIG_COINS = 400 -- from this: three coins; between: two
-AdventViewRules.COLOURS = table.freeze({ "FFF6E0", "D8F5DD", "FFDCE6", "FFF0B3", "D9ECFF" }) :: { string }
+AdventViewRules.COLOURS =
+	table.freeze({ "FFF6E0", "D8F5DD", "FFDCE6", "FFF0B3", "D9ECFF" }) :: { string }
 
 export type Look = {
 	icon: string, -- the prize's picture (Icons)

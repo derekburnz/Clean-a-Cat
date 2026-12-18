@@ -164,7 +164,13 @@ local PILES: { [number]: { Vector2 } } = {
 	[2] = { Vector2.new(0.36, 0.4), Vector2.new(0.64, 0.6) },
 	[3] = { Vector2.new(0.5, 0.32), Vector2.new(0.3, 0.66), Vector2.new(0.7, 0.66) },
 }
-local function pile(name: string, count: number, size: number, parent: Instance, faded: boolean?): Frame
+local function pile(
+	name: string,
+	count: number,
+	size: number,
+	parent: Instance,
+	faded: boolean?
+): Frame
 	local f = box(`Pic_{name}`, parent)
 	f.Size = UDim2.fromOffset(size, size)
 	for i, at in PILES[count] or PILES[3] do
@@ -227,7 +233,9 @@ local function door(d: AdventRules.Door, side: number, parent: Instance)
 		else icon(if look then look.icon else d.icon, picSide, tile, faded)
 	pic.AnchorPoint = Vector2.new(0.5, 0.5)
 	-- (adventLook) the picture a little above the middle, clear of the amount under it
-	pic.Position = if look then UDim2.new(0.5, 0, 0.5, -math.floor(side * 0.06)) else UDim2.fromScale(0.5, 0.5)
+	pic.Position = if look
+		then UDim2.new(0.5, 0, 0.5, -math.floor(side * 0.06))
+		else UDim2.fromScale(0.5, 0.5)
 	if look and look.extra then
 		-- the door's second prize: a smaller picture over the first one's lower right
 		local extra = icon(look.extra, math.floor(picSide * 0.55), pic, faded)
@@ -410,7 +418,9 @@ function AdventCard.refresh()
 	local boardHeight = math.min(lay.height, math.max(room, side + 12))
 	local flow = stack
 	if flow then
-		flow.FillDirection = if beside then Enum.FillDirection.Horizontal else Enum.FillDirection.Vertical
+		flow.FillDirection = if beside
+			then Enum.FillDirection.Horizontal
+			else Enum.FillDirection.Vertical
 	end
 	if beside then
 		column(s, today, tall, columnWide, boardHeight, holder)
