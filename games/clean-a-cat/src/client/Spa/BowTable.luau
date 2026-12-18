@@ -267,10 +267,13 @@ end
 -- BowRimRules.SCALE times its size and centred on it; step() keeps it just behind the bow from the camera, so only its
 -- edge shows round the bow. Nothing in it can be touched, hit by a tap or cast a shadow.
 local function makeRim(item: Held, look: Model)
+	local wasArchivable = look.Archivable
 	look.Archivable = true
 	local rim = look:Clone() :: Model
+	look.Archivable = wasArchivable
 	rim.Name = RIM_NAME
 	local parts: { BasePart } = {}
+	local extra: { Instance } = {}
 	for _, piece in rim:GetDescendants() do
 		if piece:IsA("BasePart") then
 			local part = piece :: BasePart
@@ -291,8 +294,14 @@ local function makeRim(item: Held, look: Model)
 			local mesh = piece :: SpecialMesh
 			mesh.TextureId = ""
 			mesh.VertexColor = Vector3.one
-		elseif not piece:IsA("DataModelMesh") then
-			piece:Destroy() -- the bow's outline, arrow, welds, attachments, decals and anything else
+		elseif not (piece:IsA("DataModelMesh") or piece:IsA("Model") or piece:IsA("Folder")) then
+			table.insert(extra, piece) -- the bow's outline, arrow, welds, attachments, decals and anything else
+		end
+	end
+	-- destroyed after the walk; Models and Folders stay, so a Golden bow's gem or a Royal bow's fan keeps its parts
+	for _, piece in extra do
+		if piece.Parent then
+			piece:Destroy()
 		end
 	end
 	if #parts == 0 then
