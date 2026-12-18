@@ -206,10 +206,11 @@ local function sizeTags()
 		return
 	end
 	local eye = camera.CFrame.Position
+	local big = RarityMarkRules.big(LiveFlags.isOn) -- (tagBig, issue 3492) twice the size
 	for cat, entry in shown do
 		local tag = entry.tag
 		if tag then
-			local scale = RarityMarkRules.scaleAt((entry.adornee.Position - eye).Magnitude)
+			local scale = RarityMarkRules.scaleAt((entry.adornee.Position - eye).Magnitude, big)
 			if scale ~= entry.scale then
 				entry.scale = scale
 				tag.scale(scale)
