@@ -17,6 +17,8 @@
 --   PlayGiftBoard.draw(board, seconds, got, short, width)       today's state at `width` design px; shows the board
 --   PlayGiftBoard.hide(board)
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local GuiService = game:GetService("GuiService")
+local TextService = game:GetService("TextService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CheckinViewRules = require(Shared:WaitForChild("CheckinViewRules"))
@@ -24,7 +26,9 @@ local ClaimAllRules = require(Shared:WaitForChild("ClaimAllRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local PlayGiftBoardRules = require(Shared:WaitForChild("PlayGiftBoardRules"))
 local PlayGiftRules = require(Shared:WaitForChild("PlayGiftRules"))
+local PlayGiftTopRules = require(Shared:WaitForChild("PlayGiftTopRules"))
 
+local Comfort = require(script.Parent:WaitForChild("Comfort"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
 local Window = require(script.Parent:WaitForChild("Window"))
@@ -98,6 +102,70 @@ local SIZES = {
 }
 type Sizes = typeof(SIZES.full)
 
+-- (giftTop, issue 3528) the strip as the next gift's card, design px: full, short, tiny as above. The card's picture
+-- fills its tile; the countdown is the biggest words in the window after its title.
+local TOP_SIZES = {
+	full = {
+		pad = 8,
+		pic = 64,
+		what = 26,
+		caption = 20,
+		headline = 40,
+		bar = 16,
+		played = 19,
+		claimW = 200,
+		claimH = 60,
+		claimText = 28,
+	},
+	-- a phone's 44 px tap makes the strip about as tall as on a desktop in design px, so its words can stay big
+	short = {
+		pad = 5,
+		pic = 64,
+		what = 26,
+		caption = 22,
+		headline = 40,
+		bar = 14,
+		played = 19,
+		claimW = 190,
+		claimH = 60,
+		claimText = 28,
+	},
+	tiny = {
+		pad = 3,
+		pic = 60,
+		what = 24,
+		caption = 22,
+		headline = 38,
+		bar = 12,
+		played = 19,
+		claimW = 180,
+		claimH = 56,
+		claimText = 26,
+	},
+}
+type TopSizes = typeof(TOP_SIZES.full)
+
+type TopParts = {
+	root: Frame,
+	card: Frame,
+	cardStroke: UIStroke,
+	pic: Frame,
+	what: TextLabel,
+	caption: TextLabel,
+	headline: TextLabel,
+	barBack: Frame,
+	barFill: Frame,
+	clock: Frame,
+	played: TextLabel,
+	claim: TextButton,
+	count: Frame,
+	countText: TextLabel,
+	wait: Frame,
+	waitText: TextLabel,
+	icon: string?, -- the card's picture last drawn
+	faded: boolean?,
+}
+
 type CardParts = {
 	button: TextButton,
 	stroke: UIStroke,
@@ -133,6 +201,7 @@ export type Board = {
 	shadePic: Frame,
 	shadeIcon: string?,
 	cards: { CardParts },
+	top: TopParts?, -- (giftTop) made on the first draw with the switch on
 	ladder: { PlayGiftRules.Step }?, -- the ladder the cards were made for
 	nextIcon: string?,
 	last: { seconds: number, got: number, short: boolean, tiny: boolean, width: number }?,
@@ -293,6 +362,272 @@ local function ensureCards(board: Board)
 	end
 end
 
+-- (giftTop, issue 3528) the strip's own parts, made once on the first draw with the switch on so an off switch costs
+-- nothing: the next gift's card, the countdown over the bar with the time played under it, and Claim.
+local function buildTop(board: Board): TopParts
+	local root = frame("Top", board.strip)
+	root.Size = UDim2.fromScale(1, 1)
+	root.ZIndex = board.strip.ZIndex + 1
+
+	local card = frame("NextCard", root)
+	card.AnchorPoint = Vector2.new(0, 0.5)
+	card.BackgroundTransparency = 0
+	card.BackgroundColor3 = Kit.WHITE
+	Kit.corner(card, UDim.new(0, 14))
+	local cardStroke = Kit.stroke(card, 3)
+	cardStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	local pic = frame("Pic", card)
+	pic.AnchorPoint = Vector2.new(0, 0.5)
+	local what = label("What", card)
+	what.AnchorPoint = Vector2.new(0, 0.5)
+	what.TextXAlignment = Enum.TextXAlignment.Left
+	Kit.minText(what)
+
+	local caption = label("Caption", root)
+	caption.TextColor3 = Kit.INK_SOFT
+	caption.TextXAlignment = Enum.TextXAlignment.Left
+	caption.TextYAlignment = Enum.TextYAlignment.Bottom
+	Kit.minText(caption)
+	local headline = label("Headline", root)
+	headline.TextXAlignment = Enum.TextXAlignment.Left
+	headline.TextYAlignment = Enum.TextYAlignment.Bottom
+	Kit.minText(headline)
+
+	local barBack = frame("Track", root)
+	barBack.BackgroundTransparency = 0
+	barBack.BackgroundColor3 = TRACK
+	Kit.corner(barBack, UDim.new(0.5, 0))
+	Kit.stroke(barBack, 2).Color = Kit.line()
+	local barFill = frame("Fill", barBack)
+	barFill.BackgroundTransparency = 0
+	barFill.BackgroundColor3 = TRACK_FILL
+	Kit.corner(barFill, UDim.new(0.5, 0))
+	local clock = frame("Clock", root)
+	clock.AnchorPoint = Vector2.new(0, 0.5)
+	Icons.draw("Clock", clock)
+	local played = label("Played", root)
+	played.AnchorPoint = Vector2.new(0, 0.5)
+	played.FontFace = Kit.BODY_FACE
+	played.TextColor3 = Kit.INK_SOFT
+	played.TextXAlignment = Enum.TextXAlignment.Left
+	Kit.minText(played)
+
+	local claim = Window.button("Claim", PlayGiftTopRules.CLAIM, root, GREEN_TOP, GREEN_BOTTOM)
+	claim.AnchorPoint = Vector2.new(1, 0.5)
+	claim.Visible = false
+	claim.ZIndex = root.ZIndex + 1
+	local count = frame("Count", claim)
+	count.AnchorPoint = Vector2.new(0.5, 0.5)
+	count.Position = UDim2.fromOffset(6, 6)
+	count.Size = UDim2.fromOffset(30, 30)
+	count.BackgroundTransparency = 0
+	count.BackgroundColor3 = ClaimAllRules.DOT
+	count.ZIndex = claim.ZIndex + 2
+	Kit.corner(count, UDim.new(0.5, 0))
+	Kit.stroke(count, 2).Color = Kit.WHITE
+	local countText = label("Number", count)
+	countText.Size = UDim2.fromScale(1, 1)
+	countText.TextSize = 19
+	countText.TextColor3 = Kit.WHITE
+	countText.ZIndex = count.ZIndex + 1
+
+	-- the gray Claim while the clock runs: not a button, so nothing looks pressable that does nothing
+	local wait = frame("ClaimWait", root)
+	wait.AnchorPoint = Vector2.new(1, 0.5)
+	wait.BackgroundTransparency = 0
+	wait.BackgroundColor3 = GRAY_FILL
+	Kit.corner(wait, UDim.new(0, 16))
+	local waitStroke = Kit.stroke(wait, 3)
+	waitStroke.Color = GRAY_EDGE
+	waitStroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	local waitPic = frame("Pic", wait)
+	waitPic.AnchorPoint = Vector2.new(0, 0.5)
+	waitPic.Position = UDim2.new(0, 10, 0.5, 0)
+	waitPic.Size = UDim2.fromScale(0.5, 0.5)
+	local ratio = Instance.new("UIAspectRatioConstraint")
+	ratio.Parent = waitPic
+	Icons.draw("Clock", waitPic)
+	local waitText = label("Words", wait)
+	waitText.Text = PlayGiftTopRules.CLAIM
+	waitText.TextColor3 = Kit.INK_SOFT
+	Kit.minText(waitText)
+
+	local top: TopParts = {
+		root = root,
+		card = card,
+		cardStroke = cardStroke,
+		pic = pic,
+		what = what,
+		caption = caption,
+		headline = headline,
+		barBack = barBack,
+		barFill = barFill,
+		clock = clock,
+		played = played,
+		claim = claim,
+		count = count,
+		countText = countText,
+		wait = wait,
+		waitText = waitText,
+		icon = nil,
+		faded = nil,
+	}
+	claim.Activated:Connect(function()
+		if claim.Visible and claim.AutoButtonColor then
+			press(board, board.allMode.on)
+		end
+	end)
+	return top
+end
+
+-- How wide `text` draws at design size `size`, with room on top: Roblox grows words by the player's text size even
+-- while the switch textSizeFit is off, so this reads the setting itself (the gate draws a little narrower, 1.15).
+local function wideOf(text: string, size: number): number
+	if text == "" then
+		return 0
+	end
+	local ok, setting = pcall(function()
+		return GuiService.PreferredTextSize
+	end)
+	local grow = if ok and typeof(setting) == "EnumItem" then Comfort.textScaleOf(setting.Name) else 1
+	return math.ceil(TextService:GetTextSize(text, size * grow, Kit.FONT, Vector2.new(2000, 400)).X * 1.15)
+end
+
+local OLD_STRIP = { "clock", "played", "bar", "all" }
+
+local function showOldStrip(board: Board, on: boolean)
+	for _, key in OLD_STRIP do
+		local part = (board :: any)[key] :: GuiObject
+		part.Visible = on and (key ~= "all" or board.allMode.on)
+	end
+end
+
+-- (giftTop) the strip as the next gift's card: [picture and what it gives] [caption and big countdown over the bar,
+-- time played beside the bar] [Claim]. Claim is green and takes the oldest gift (or all of them) once one waits,
+-- gray with a clock while the clock runs, and gone once every gift is taken.
+local function drawTop(board: Board, width: number, seconds: number, got: number, pending: boolean, tiny: boolean, short: boolean): number
+	local t: TopSizes = if tiny then TOP_SIZES.tiny elseif short then TOP_SIZES.short else TOP_SIZES.full
+	local top = board.top
+	if top == nil then
+		top = buildTop(board)
+		board.top = top
+	end
+	assert(top)
+	local waitCount = PlayGiftRules.waiting(seconds, got)
+	local view = PlayGiftTopRules.top(seconds, got, ClaimAllRules.offer(waitCount, LiveFlags.isOn))
+	local ready = view.mode == "ready" or view.mode == "all"
+	board.allMode.on = view.mode == "all"
+	showOldStrip(board, false)
+	top.root.Visible = true
+
+	local claimH = tapSize(t.claimH)
+	local middleH = t.headline + 8 + math.max(t.bar, t.played + 4)
+	local stripH = math.max(t.pic + 2 * t.pad + 8, middleH + 2 * t.pad, claimH + 2 * t.pad)
+	board.strip.Size = UDim2.fromOffset(width, stripH)
+
+	-- the next gift's card: its picture fills the tile's height, what it gives beside it
+	local cardH = stripH - 2 * t.pad
+	local picS = math.min(t.pic, cardH - 8)
+	local whatW = math.floor(t.what * 3.2)
+	local cardW = picS + whatW + 22
+	top.card.Position = UDim2.new(0, t.pad, 0.5, 0)
+	top.card.Size = UDim2.fromOffset(cardW, cardH)
+	top.pic.Position = UDim2.new(0, 8, 0.5, 0)
+	top.pic.Size = UDim2.fromOffset(picS, picS)
+	top.what.Position = UDim2.new(0, picS + 14, 0.5, 0)
+	top.what.Size = UDim2.fromOffset(whatW, t.what + 6)
+	top.what.Text = if view.mode == "done" then "" else view.what
+	Kit.shrinkToFit(top.what, t.what)
+	local done = view.mode == "done"
+	top.card.BackgroundColor3 = if ready then GOLD_FILL elseif done then TAKEN_FILL else Kit.WHITE
+	top.cardStroke.Color = if ready then GOLD_EDGE elseif done then Kit.line() else GOLD_EDGE
+	top.cardStroke.Thickness = if ready then 4 else 3
+	local icon = "Check"
+	if view.index then
+		local step = PlayGiftRules.steps()[view.index]
+		icon = if step then CheckinViewRules.icon(step.reward) else "Gift"
+	end
+	if done then
+		-- just the tick, in the middle of the card
+		top.pic.Position = UDim2.new(0.5, -picS / 2, 0.5, 0)
+	end
+	if top.icon ~= icon then
+		top.icon = icon
+		Icons.draw(icon, top.pic)
+	end
+
+	-- Claim at the right: green when a gift waits, gray while the clock runs, none once all are taken
+	-- Claim is as wide as its words need at the player's text size, at most a third of the strip
+	local claimW = math.min(
+		math.max(t.claimW, wideOf(if view.button == "" then "" else view.button, t.claimText) + 36),
+		math.floor(width / 3)
+	)
+	top.claim.Visible = ready
+	top.wait.Visible = view.mode == "wait"
+	top.count.Visible = view.mode == "all"
+	if ready then
+		top.claim.Size = UDim2.fromOffset(claimW, claimH)
+		top.claim.Position = UDim2.new(1, -t.pad - 2, 0.5, 0)
+		top.claim.Text = if pending then "..." else view.button
+		-- the words grow with the player's text size only as far as the button holds them
+		top.claim.TextSize = t.claimText
+		top.claim.AutoButtonColor = not pending
+		top.countText.Text = tostring(view.count)
+	elseif view.mode == "wait" then
+		top.wait.Size = UDim2.fromOffset(claimW, claimH)
+		top.wait.Position = UDim2.new(1, -t.pad - 2, 0.5, 0)
+		local picW = math.floor(claimH * 0.5)
+		top.waitText.Position = UDim2.fromOffset(picW + 14, 0)
+		top.waitText.Size = UDim2.new(1, -(picW + 22), 1, 0)
+		top.waitText.TextSize = t.claimText
+	end
+
+	-- the middle: caption and big words on one line, the bar under them with the time played at its right
+	local left = t.pad + cardW + 14
+	local right = if done then t.pad + 8 else t.pad + claimW + 16
+	local midW = math.max(80, width - left - right)
+	local y0 = math.floor((stripH - middleH) / 2)
+	-- the caption measured with room on top (the gate draws words a little narrower than a phone)
+	local captionW = if view.caption == "" then 0 else wideOf(view.caption, t.caption) + 10
+	-- at a large text size on a phone the small words give way, so the big ones keep their size
+	if captionW > 0 and captionW + wideOf(view.headline, t.headline) > midW then
+		captionW = 0
+	end
+	top.caption.Visible = captionW > 0
+	local lineH = t.headline + 4
+	top.caption.Position = UDim2.fromOffset(left, y0)
+	top.caption.Size = UDim2.fromOffset(captionW, lineH)
+	top.caption.TextSize = t.caption
+	top.caption.Text = view.caption
+	top.headline.Position = UDim2.fromOffset(left + captionW, y0)
+	top.headline.Size = UDim2.fromOffset(math.max(40, midW - captionW), lineH)
+	top.headline.TextSize = t.headline
+	top.headline.Text = view.headline
+	top.headline.TextColor3 = if ready then GREEN_EDGE else Kit.INK
+	if wideOf(view.headline, t.headline) > midW - captionW then
+		Kit.shrinkToFit(top.headline, t.headline) -- only when the big words truly lack room
+	else
+		top.headline.TextScaled = false
+	end
+
+	local playedW = math.floor(t.played * 3.4)
+	local rowY = y0 + lineH + 4
+	local rowH = math.max(t.bar, t.played + 4)
+	local barW = math.max(40, midW - playedW - t.played - 10)
+	top.barBack.Position = UDim2.fromOffset(left, rowY + math.floor((rowH - t.bar) / 2))
+	top.barBack.Size = UDim2.fromOffset(barW, t.bar)
+	top.barFill.Size = UDim2.fromScale(view.fill, 1)
+	top.barFill.Visible = view.fill > 0
+	top.clock.Size = UDim2.fromOffset(t.played, t.played)
+	top.clock.Position = UDim2.fromOffset(left + barW + 6, rowY + math.floor(rowH / 2))
+	top.played.Position = UDim2.fromOffset(left + barW + 8 + t.played, rowY + math.floor(rowH / 2))
+	top.played.Size = UDim2.fromOffset(playedW, t.played + 4)
+	top.played.TextSize = t.played
+	top.played.Text = view.played
+	Kit.shrinkToFit(top.played, t.played)
+	return stripH
+end
+
 local function drawStrip(
 	board: Board,
 	s: Sizes,
@@ -301,6 +636,14 @@ local function drawStrip(
 	got: number,
 	pending: boolean
 ): number
+	local last = board.last
+	if LiveFlags.isOn(PlayGiftTopRules.FLAG) and last then
+		return drawTop(board, width, seconds, got, pending, last.tiny, last.short)
+	end
+	if board.top then
+		board.top.root.Visible = false
+		showOldStrip(board, true)
+	end
 	local strip = PlayGiftBoardRules.strip(seconds, got)
 	local allH = tapSize(s.pill + 10)
 	local stripH = math.max(s.strip, allH + 6)

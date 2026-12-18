@@ -1,0 +1,1 @@
+- Play gifts top strip as the next gift's card (giftTop, issue 3528): `shared/PlayGiftTopRules.luau` (what the strip shows: mode, gift, countdown, Claim words; spec `tests/specs/PlayGiftTopRules.spec.luau`), drawn by `client/UI/PlayGiftBoard.luau` (`buildTop`, `drawTop`); gate scene `tools/cloudcheck/uigate-scenes/GiftTop.luau`; switch file `shared/LiveFlagSwitches/giftTop.luau`.
