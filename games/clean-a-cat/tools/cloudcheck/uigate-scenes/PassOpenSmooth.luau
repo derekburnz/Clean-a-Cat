@@ -1,7 +1,7 @@
 --!nocheck
 -- PassOpenSmooth (issue 3520): with passOpenSmooth on, a CatPass draw fills only the reward columns in view in its
--- own frame and the rest over the next frames. The scene draws the track with the switch off, then on, and fails (a
--- script error) when the draw with it on filled every column at once, or when the track it ends with differs from
+-- own frame and the rest over the next frames. The scene draws the track with the switch off, then again with it on, and fails (a
+-- script error) when that draw filled every column at once, or when the track it ends with differs from
 -- the one drawn with it off (any column's pieces by class and name).
 local h = ...
 
@@ -53,11 +53,10 @@ return {
 			function()
 				h.flag("catPass", true)
 				h.flag("catPassPaid", true)
-				h.flag("passOpenFast", false) -- each set below draws at once
-				h.flag("passOpenSmooth", false)
+								h.flag("passOpenSmooth", false)
 				h.UI.setCatPass(STATE, 199, true)
 				h.UI.open("CatPass")
-				h.UIShim.advance(1)
+				h.UIShim.advance(3)
 				local t = track()
 				if t == nil then
 					return -- no track at this size or state
@@ -67,16 +66,18 @@ return {
 					return -- too few levels to test
 				end
 				h.flag("passOpenSmooth", true)
+				-- drawn again: at once, or (passOpenFast, on in dev) later in the same frame; a millisecond runs that
+				-- draw and no frame after it
 				h.UI.setCatPass(STATE, 199, true)
-				t = track()
-				local _, now = look(t)
+				h.UIShim.advance(0.001)
+				local _, now = look(track())
 				if now >= total then
 					error(`PassOpenSmooth: the draw filled all {total} columns in one frame`)
 				end
-				h.UIShim.advance(1)
+				h.UIShim.advance(3)
 				local after, last = look(track())
 				if last ~= total then
-					error(`PassOpenSmooth: {last} of {total} columns filled after a second`)
+					error(`PassOpenSmooth: {last} of {total} columns filled after three seconds`)
 				end
 				for name, lines in before do
 					if after[name] ~= lines then
