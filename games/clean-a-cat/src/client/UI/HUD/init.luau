@@ -584,14 +584,21 @@ local function redraw()
 	local bowStep = stage == BOW_STAGE and LiveFlags.isOn(BOW_CLEAR_FLAG)
 	-- (listStays, issue 3297; Derek 2026-12-16: "for certain steps like the bow the side menu disappears during it
 	-- fix that") the list stays up through the bow step in its small form, pictures alone, clear of the cat
-	local stays = bowStep and LiveFlags.isOn(LIST_STAYS_FLAG)
-	StepList.setSmall(stays)
+	-- (oneList, issue 3496; Derek 2026-12-17: "just one consistent way of showing") the list is the one step display:
+	-- it stays through the bow step in its usual form, and its current row says what the top line said (Rinse!, Dry!)
+	local oneList = LiveFlags.isOn(StepList.ONE_FLAG)
+	local stays = bowStep and (oneList or LiveFlags.isOn(LIST_STAYS_FLAG))
+	StepList.setSmall(stays and not oneList)
 	if washing and (stays or not bowStep) then
-		for _, index in shown do
-			table.insert(
-				listSteps,
-				{ icon = iconOf(HUD.STEPS[index]), say = sayOf(HUD.STEPS[index]) }
-			)
+		for place, index in shown do
+			local step = HUD.STEPS[index]
+			local word = sayOf(step)
+			if oneList and place == current then
+				word = if LiveFlags.isOn(KidWordsRules.FLAG)
+					then KidWordsRules.say(step.stage, meterStep) or word
+					else StepWords.say(step.stage, meterStep, word, LiveFlags.isOn)
+			end
+			table.insert(listSteps, { icon = iconOf(step), say = word })
 		end
 	end
 	StepList.set(listSteps, current or 0)
@@ -601,9 +608,9 @@ local function redraw()
 	local checklist = StepList.isOn()
 	local noTray = LiveFlags.isOn(HUD.AUTO_TOOL_FLAG)
 	p.pipRow.Parent = if quiet or (checklist and not (noTray and not listNow)) then nil else p.steps
-	if quiet and listNow and not StepList.isCompact() then
+	if (quiet and listNow and not StepList.isCompact()) or (oneList and listNow) then
 		-- (noStepCount) the checklist says the step; (phoneList) its phone form shows pictures alone, so the line
-		-- keeps the word
+		-- keeps the word; (oneList) the list alone, on every screen
 		p.steps.Visible = false
 	end
 	if listNow ~= listWas or washing ~= washWas then
@@ -719,7 +726,8 @@ local function redraw()
 			then Color3.fromHex("FFC94D")
 			elseif at < current then Color3.fromHex("E7F6EF")
 			else WHITE
-		p.slotTicks[index].Visible = checklist and at > 0 and at < current
+		-- (oneList) the list alone shows progress: no ticks on the tool tray
+		p.slotTicks[index].Visible = checklist and not oneList and at > 0 and at < current
 		local iconBox = p.iconBoxes[index]
 		iconBox.Size = UDim2.fromOffset(s.slotIcon, s.slotIcon) -- model icons never under 48 (Design-Agent)
 		local fade = at < current
