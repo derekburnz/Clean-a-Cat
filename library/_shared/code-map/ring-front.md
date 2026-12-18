@@ -1,0 +1,1 @@
+- Town stand rings in front of the stand, picture in the middle (ringFront, issue 3527): `client/Controllers/WalkUpController.luau` (survey), `client/UI/StandRing.luau` (`ahead`), `shared/TownPropRules.luau` (`FRONT_*`, `frontOffset`); picture of the square: `library/areas/gameplay/tools/topdown/town.py` with `"front": true`.

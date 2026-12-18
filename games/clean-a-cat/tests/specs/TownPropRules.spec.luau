@@ -298,5 +298,23 @@ return function()
 				expect(count).to.equal(2)
 			end
 		)
+		it(
+			"ringFront: each stand's ring lies clear in front of its body, so the picture in its middle is inside the ring",
+			function()
+				expect(TownPropRules.FRONT_FLAG).to.equal("ringFront")
+				expect(TownPropRules.FRONT_RADIUS >= 5.6).to.equal(true)
+				for asset, body in TownPropRules.BODIES do
+					local offset = TownPropRules.frontOffset(asset) :: number
+					-- the body's front is size.Z / 2 - at.Z out along -Z; the near rim stays FRONT_GAP past it
+					local front = body.size.Z / 2 - body.at.Z
+					expect(math.abs(offset - (math.max(front, 0) + TownPropRules.FRONT_GAP)) < 1e-6).to.equal(true)
+					expect(offset >= TownPropRules.FRONT_GAP).to.equal(true)
+					-- the picture (StandRing's 0.42 of the ring's width) round the middle never reaches the body
+					local middle = offset + TownPropRules.FRONT_RADIUS
+					expect(middle - TownPropRules.FRONT_RADIUS * 0.42 > front).to.equal(true)
+				end
+				expect(TownPropRules.frontOffset("CleanACat_Prop_Unknown")).to.equal(nil)
+			end
+		)
 	end)
 end

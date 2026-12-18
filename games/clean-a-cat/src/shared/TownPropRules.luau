@@ -27,6 +27,12 @@
 -- the spa walk lines (where SPREAD put them, on the paw stripes of spa 3 and spa 4), on the outer paving beside the
 -- walk, 15 degrees from their neighbour station.
 --
+-- (ringFront, issue 3527, Derek 2026-12-17: "make the symbols in the circles can move stations around and make them
+-- bigger if needed") with that switch on too, a stand's ring no longer circles it: it lies on the paving in front of
+-- the body (FRONT_GAP studs clear of its front, frontOffset), FRONT_RADIUS round, with the stand's picture in its
+-- middle. Circling the stand, the picture had to lie in the strip between the body's front and the rim, so it sat on
+-- the rim or past it (more so once WalkUpRules.apart shrank a ring after its picture was placed).
+--
 -- Paths: the town has a garden path between each pair of spas, from the map's edge (PathIn<k>) to the ring in front
 -- of the spas (PathJoin<k>). A new customer starts PATH_LEAD studs up the path nearest their spa's pavement, walks
 -- to its end, along the ring to the pavement and on to their place (WalkRules.route; FigureService). Pure, so
@@ -147,6 +153,12 @@ TownPropRules.BODIES = table.freeze({
 -- stands inside its ring.
 TownPropRules.RING_MARGIN = 3
 
+-- (ringFront) A ring in front of its stand: its radius (Cat Cafe's 5.6 made a little bigger, so the picture reads from
+-- across the square) and the studs of floor between the body's front and the ring's back rim.
+TownPropRules.FRONT_FLAG = "ringFront"
+TownPropRules.FRONT_RADIUS = 6
+TownPropRules.FRONT_GAP = 1
+
 -- (stationLayout) The short name over each station: what it is, in a word or two (Derek: "playable from pictures"
 -- does not mean no text; short clear text with the pictures).
 TownPropRules.TITLES = table.freeze({
@@ -172,6 +184,16 @@ function TownPropRules.ringRadius(asset: string): number?
 		return nil
 	end
 	return math.max(found.size.X, found.size.Z) / 2 + TownPropRules.RING_MARGIN
+end
+
+-- (ringFront) Studs along `asset`'s front (-Z) from its pivot to the near rim of a ring in front of its body, nil when
+-- it has no body. The ring's middle is that plus its radius, level with the body's middle side to side.
+function TownPropRules.frontOffset(asset: string): number?
+	local found = TownPropRules.bodyOf(asset)
+	if found == nil then
+		return nil
+	end
+	return math.max(found.size.Z / 2 - found.at.Z, 0) + TownPropRules.FRONT_GAP
 end
 
 -- The point `turn` degrees round `centre` from `from` and `radius` studs out, at `from`'s height (the map's bearing:

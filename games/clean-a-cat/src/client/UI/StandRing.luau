@@ -12,6 +12,10 @@
 --                                            middle (the body's middle `at`, in the pivot's frame, on the ground) and
 --                                            where its picture lies, between the body's front (`halfDepth` studs from
 --                                            the middle) and the rim, with the picture's side
+--   StandRing.ahead(model, at, offset, radius)   (ringFront, issue 3527) the middle of a ring in front of the station:
+--                                            `offset` studs (TownPropRules.frontOffset) along its front from the pivot
+--                                            to the ring's near rim, plus `radius`, level side to side with the body's
+--                                            middle `at`; drawn with no picture, so its picture lies in the middle
 --   StandRing.draw(model, middle, radius, colour, icon, picture?)   draws it once, again when the size or place
 --                                            changed; `picture` puts the picture there instead of the middle
 --   StandRing.clear(model)                   takes it away
@@ -71,6 +75,13 @@ function StandRing.around(
 	local gap = math.max(radius - halfDepth, 0.5)
 	local side = math.min(radius * 2 * ICON_SHARE, gap * 0.85)
 	return middle, { at = middle + flatFront(model) * (halfDepth + gap / 2), side = side }
+end
+
+function StandRing.ahead(model: Model, at: Vector3, offset: number, radius: number): Vector3
+	local pivot = model:GetPivot()
+	local side = pivot:PointToWorldSpace(Vector3.new(at.X, 0, 0))
+	local base = Vector3.new(side.X, pivot.Position.Y, side.Z)
+	return base + flatFront(model) * (math.max(offset, 0) + radius)
 end
 
 local function localPart(name: string, parent: Instance): Part

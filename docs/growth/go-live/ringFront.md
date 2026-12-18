@@ -1,0 +1,1 @@
+- `ringFront` (issue 3527): each town stand's walk-up ring sits in front of the stand with its picture in the middle. Needs stationLayout on. Client only, no save or server change: may go live with the next live publish after Derek has seen it on dev.
