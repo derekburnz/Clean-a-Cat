@@ -125,5 +125,50 @@ return function()
 			expect(TakeButtonRules.counts(10.5, 10)).to.equal(true)
 			expect(TakeButtonRules.counts(1, 10)).to.equal(true)
 		end)
+		it("(takeNear) shows only close by, with a little give once shown", function()
+			expect(TakeButtonRules.reach(false, false)).to.equal(TakeButtonRules.REACH)
+			expect(TakeButtonRules.reach(true, false)).to.equal(TakeButtonRules.NEAR)
+			expect(TakeButtonRules.reach(true, true)).to.equal(TakeButtonRules.LEAVE)
+			expect(
+				TakeButtonRules.NEAR < TakeButtonRules.LEAVE
+					and TakeButtonRules.LEAVE < TakeButtonRules.REACH
+			).to.equal(true)
+			local near = TakeButtonRules.reach(true, false)
+			expect(TakeButtonRules.shows(true, 10, true, false, true, near)).to.equal(true)
+			expect(TakeButtonRules.shows(true, 20, true, false, true, near)).to.equal(false)
+			expect(
+				TakeButtonRules.shows(
+					true,
+					14,
+					true,
+					false,
+					true,
+					TakeButtonRules.reach(true, true)
+				)
+			).to.equal(true)
+			expect(TakeButtonRules.shows(true, 14, true, false, true, near)).to.equal(false)
+		end)
+
+		it("(takeNear) needs the cat seen well inside the screen", function()
+			local screen = Vector2.new(800, 400)
+			expect(TakeButtonRules.seen(Vector2.new(400, 200), screen)).to.equal(true)
+			expect(TakeButtonRules.seen(nil, screen)).to.equal(false)
+			expect(TakeButtonRules.seen(Vector2.new(0 / 0, 200), screen)).to.equal(false)
+			expect(TakeButtonRules.seen(Vector2.new(20, 200), screen)).to.equal(false)
+			expect(TakeButtonRules.seen(Vector2.new(400, 395), screen)).to.equal(false)
+			expect(TakeButtonRules.seen(Vector2.new(-50, 200), screen)).to.equal(false)
+			expect(TakeButtonRules.seen(Vector2.new(400, 200), Vector2.new(0, 0))).to.equal(false)
+		end)
+
+		it("(takeNear) stands just under the cat and keeps clear of the screen's edges", function()
+			local screen = Vector2.new(800, 400)
+			local at = TakeButtonRules.placeNear(Vector2.new(300, 150), screen, 44)
+			expect(at.X).to.equal(300)
+			expect(at.Y - 22).to.equal(150 + TakeButtonRules.NEAR_UNDER)
+			local low = TakeButtonRules.placeNear(Vector2.new(130, 330), screen, 44)
+			expect(low.X).to.equal(200)
+			expect(low.Y <= 400 * TakeButtonRules.NEAR_ZONE.bottom).to.equal(true)
+			expect(low.Y + 22 + TakeButtonRules.PAD.Y <= 400 - TakeButtonRules.FLOOR).to.equal(true)
+		end)
 	end)
 end
