@@ -323,7 +323,9 @@ local function survey()
 			local around = if solid and type(asset) == "string"
 				then TownPropRules.ringRadius(asset)
 				else nil
-			local ahead = if solid and front and type(asset) == "string"
+			local ahead = if solid
+					and front
+					and type(asset) == "string"
 				then TownPropRules.frontOffset(asset)
 				else nil
 			if solid and ahead then

@@ -307,7 +307,9 @@ return function()
 					local offset = TownPropRules.frontOffset(asset) :: number
 					-- the body's front is size.Z / 2 - at.Z out along -Z; the near rim stays FRONT_GAP past it
 					local front = body.size.Z / 2 - body.at.Z
-					expect(math.abs(offset - (math.max(front, 0) + TownPropRules.FRONT_GAP)) < 1e-6).to.equal(true)
+					expect(math.abs(offset - (math.max(front, 0) + TownPropRules.FRONT_GAP)) < 1e-6).to.equal(
+						true
+					)
 					expect(offset >= TownPropRules.FRONT_GAP).to.equal(true)
 					-- the picture (StandRing's 0.42 of the ring's width) round the middle never reaches the body
 					local middle = offset + TownPropRules.FRONT_RADIUS
