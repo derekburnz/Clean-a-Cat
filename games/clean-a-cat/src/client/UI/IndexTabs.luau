@@ -40,6 +40,7 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CatRules = require(Shared:WaitForChild("CatRules"))
 local ChristmasRules = require(Shared:WaitForChild("ChristmasRules"))
+local ClaimAllRules = require(Shared:WaitForChild("ClaimAllRules"))
 local CrateRules = require(Shared:WaitForChild("CrateRules"))
 local EventGachaRules = require(Shared:WaitForChild("EventGachaRules"))
 local IndexLegendRules = require(Shared:WaitForChild("IndexLegendRules"))
@@ -53,6 +54,7 @@ local LooksPackRules = require(Shared:WaitForChild("LooksPackRules"))
 local MoreBelowRules = require(Shared:WaitForChild("MoreBelowRules"))
 local PassWearRules = require(Shared:WaitForChild("PassWearRules"))
 
+local ClaimAllButton = require(script.Parent:WaitForChild("ClaimAllButton"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
 local MoreBelow = require(script.Parent:WaitForChild("MoreBelow"))
@@ -187,6 +189,7 @@ local milestoneRows: { IndexMilestones.Row } = {}
 local ownedPets: { [string]: boolean } = {}
 local ownedLooks: { [string]: boolean } = {} -- "<kind>:<id>"
 local claimListeners: { (key: string) -> () } = {}
+local claimAllListeners: { () -> () } = {} -- (claimAllMiddle, issue 3512)
 local tab = IndexTabRules.CATS
 local chipPicked: string? = nil
 local picked: string? = nil
@@ -1352,6 +1355,34 @@ redraw = function()
 	p.goals.Size = UDim2.fromOffset(goalsRoom, rowH)
 	drawGoals()
 
+	-- (claimAllMiddle, issue 3512) the green Claim all under the tabs while two or more steps wait on any rarity
+	local stack = p.topRow.Parent :: Frame
+	local oldAll = stack:FindFirstChild("ClaimAllRow")
+	if oldAll then
+		oldAll:Destroy()
+	end
+	local allTaken = 0
+	if
+		ClaimAllButton.isOn()
+		and LiveFlags.isOn(IndexMilestones.FLAG)
+		and tab == IndexTabRules.CATS
+	then
+		local waiting = 0
+		for _, r in milestoneRows do
+			if r.reached and not r.claimed then
+				waiting += 1
+			end
+		end
+		if ClaimAllRules.offer(waiting, LiveFlags.isOn) then
+			ClaimAllButton.draw(stack, 2, tapH, waiting, function()
+				for _, listener in claimAllListeners do
+					task.spawn(listener)
+				end
+			end)
+			allTaken = ClaimAllButton.height(tapH) + GAP
+		end
+	end
+
 	-- Chips (none in the one list: its headers do their job)
 	p.chipsRow.Visible = not listMode
 	p.chipsRow.Size = UDim2.new(1, 0, 0, chipH)
@@ -1367,11 +1398,11 @@ redraw = function()
 	-- The cards and the side panel, as tall as the screen has room for
 	-- under the top bar, the coin pill and the X's overhang (the old Index's own room rule)
 	local chipsTaken = if listMode then 0 else chipH + GAP
-	local chrome = s.band + s.pad * 2 + rowH + chipsTaken + GAP
+	local chrome = s.band + s.pad * 2 + rowH + chipsTaken + GAP + allTaken
 	local mainH = math.clamp(
 		math.floor(IndexScrollRules.room(room.Y, scale, chrome)),
 		s.minMain,
-		s.maxMain + chipH + GAP - chipsTaken -- the one list takes the chip row's room too
+		s.maxMain + chipH + GAP - chipsTaken - allTaken -- the one list takes the chip row's room too
 	)
 	p.main.Size = UDim2.new(1, 0, 0, mainH)
 	local sideW = s.panel
@@ -1530,6 +1561,11 @@ function IndexTabs.onClaim(fn: (key: string) -> ())
 	table.insert(claimListeners, fn)
 end
 
+-- (claimAllMiddle, issue 3512) fn() when the Claim all under the tabs is tapped
+function IndexTabs.onClaimAll(fn: () -> ())
+	table.insert(claimAllListeners, fn)
+end
+
 function IndexTabs.onClosed(fn: () -> ())
 	local p = parts
 	if p == nil then
@@ -1626,11 +1662,11 @@ function IndexTabs.build(root: Instance): Frame
 	goalsList.HorizontalAlignment = Enum.HorizontalAlignment.Right
 
 	local chipsRow = frame("Chips", stack)
-	chipsRow.LayoutOrder = 2
+	chipsRow.LayoutOrder = 3 -- (claimAllMiddle) 2 is the Claim all row's
 	list(chipsRow, true, GAP)
 
 	local main = frame("Main", stack)
-	main.LayoutOrder = 3
+	main.LayoutOrder = 4
 	list(main, true, GAP)
 	local scroll = Instance.new("ScrollingFrame")
 	scroll.Name = "Cards"

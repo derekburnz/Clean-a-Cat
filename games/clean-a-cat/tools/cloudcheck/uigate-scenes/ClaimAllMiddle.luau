@@ -1,8 +1,8 @@
 --!nocheck
 -- ClaimAllMiddle (issue 3512, switch claimAllMiddle): the one Claim all look. Quests > Awards with three stars waiting:
 -- the green Claim all centred in its row, its red count fully inside the window. The Cat Index with two steps reached
--- on different pages: the same Claim all over the banner, the banner's own button a plain Claim. Each scene fails when
--- the button is missing, not centred, or its red count pokes out of the scroller or the window.
+-- on different pages: the same Claim all, under the tabs in the tabbed Index (over the banner in the old one). Each
+-- fails when the button is missing, not centred, or its red count pokes out of the scroller or the window.
 local h = ...
 
 local function gui()
@@ -34,10 +34,31 @@ local AWARDS = {
 }
 
 -- the button is shown, centred in its row, and its red count lies inside every clipping box above it
+-- whether `inst` and every GuiObject above it are shown (a shut window keeps its old rows)
+local function shown(inst)
+	local node = inst
+	while node and not node:IsA("PlayerGui") do
+		if node:IsA("GuiObject") and not node.Visible then
+			return false
+		end
+		if node:IsA("LayerCollector") and not node.Enabled then
+			return false
+		end
+		node = node.Parent
+	end
+	return true
+end
+
 local function want(where)
 	task.wait()
-	local row = gui():FindFirstChild("ClaimAllRow", true)
-	if row == nil or not row.Visible then
+	local row = nil
+	for _, d in gui():GetDescendants() do
+		if d.Name == "ClaimAllRow" and shown(d) then
+			row = d
+			break
+		end
+	end
+	if row == nil then
 		error(`{where}: no Claim all row`)
 	end
 	local button = row:FindFirstChild("ClaimAll")
@@ -110,7 +131,9 @@ local function index()
 		end
 	end
 	h.UI.setIndexMilestones(rows, {})
+	h.UI.close("Quests")
 	h.UI.open("CatIndex")
+	h.UI.showIndexTab("Cats", nil, nil) -- (indexQuick) draws now, not at the frame's end
 end
 
 return {
