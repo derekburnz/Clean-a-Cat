@@ -323,12 +323,12 @@ return function()
 			function()
 				-- the town's own spots (CleanACat_Area_TownRing), fountain at the origin; walks are 20 studs wide on the spa
 				-- bearings, every 60 degrees from +Z
-				local spots = {
+				local spots: { [string]: Vector3 } = {
 					Board = Vector3.new(52, 0, 0),
 					EventBooth = Vector3.new(-26, 0, -45),
 					Stall = Vector3.new(-52, 0, 0),
 				}
-				local assets = {
+				local assets: { [string]: string } = {
 					Feedback = "CleanACat_Prop_FeedbackMailbox",
 					EventBooth = "CleanACat_Prop_EventBooth",
 					Advent = "CleanACat_Prop_AdventBoard",
