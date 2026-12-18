@@ -16,7 +16,8 @@
 --                     SOFT_BOB_SECONDS), seen from SOFT_MAX_DISTANCE studs at most, hung lower over the name
 --   shows(waiting, tutorialDone, soft, outside)   with `soft`, also only while the player is outside their own spa
 --   outside(feet, spa)   whether feet are off the own plot (SPA_RADIUS studs from its pivot; no plot counts as
---                     outside, unknown feet as inside so nothing flashes at join)
+--                     outside, unknown feet as inside so nothing flashes at join). With `roofed` (doorMarks, issue
+--                     3518: whether the own spa's roof is over the player) it decides in place of SPA_RADIUS.
 local ReadyBangViewRules = {}
 
 ReadyBangViewRules.ANCHOR = "BangAnchor"
@@ -30,6 +31,7 @@ ReadyBangViewRules.BOB_SECONDS = 2 -- one full bob, up and back down
 ReadyBangViewRules.STUDS = 3 -- the badge's size
 ReadyBangViewRules.MAX_DISTANCE = 200
 ReadyBangViewRules.SOFT_FLAG = "softMarks"
+ReadyBangViewRules.DOOR_FLAG = "doorMarks" -- issue 3518: inside the spa means under its own roof
 ReadyBangViewRules.SOFT_STUDS = 1.6 -- the calm badge's size
 ReadyBangViewRules.SOFT_OVER = 1.2 -- studs over the anchor
 ReadyBangViewRules.SOFT_TITLED_OVER = 4 -- just over the floating name
@@ -81,9 +83,12 @@ function ReadyBangViewRules.look(
 	}
 end
 
-function ReadyBangViewRules.outside(feet: Vector3?, spa: Vector3?): boolean
+function ReadyBangViewRules.outside(feet: Vector3?, spa: Vector3?, roofed: boolean?): boolean
 	if feet == nil then
 		return false
+	end
+	if roofed ~= nil then
+		return not roofed
 	end
 	if spa == nil then
 		return true
