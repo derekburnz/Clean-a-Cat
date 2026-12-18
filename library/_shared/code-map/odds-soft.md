@@ -1,0 +1,1 @@
+- `oddsSoft` (issue 3505): the Daily card's "%" chances badge smaller and quiet (white, pink rim, berry sign), same 44 px tap. `src/client/UI/OddsBadge.luau` (soften, SOFT_*), `src/client/UI/CheckinCard.luau` (drawTile, drawBigTile), gate scene `tools/cloudcheck/uigate-scenes/OddsSoft.luau`.

@@ -15,7 +15,7 @@
 -- With walkUpStands on, every stand gets the same drawn ring (StandRing: RADIUS, in front of the stand, its colour and
 -- picture; a ring built into the model is hidden), fitted inside the server's reach (WalkUpRules.fit) and kept apart
 -- from its neighbours (WalkUpRules.apart); with stationLayout on (issue 2567) a town stand's ring is centred on it and
--- circles it (TownPropRules.ringRadius), its picture lying between the stand's front and the rim. Off, the Codes stand keeps its model's small ring and the advent board its
+-- circles it (TownPropRules.ringRadius), its picture lying between the stand's front and the rim. With ringFront on too (issue 3527) the ring lies in front of the stand instead (TownPropRules.frontOffset, FRONT_RADIUS), its picture in the middle. Off, the Codes stand keeps its model's small ring and the advent board its
 -- gold ring, as they shipped.
 -- The rule: walking onto a ring opens its window, walking off closes a window the ring opened (with ringKeepsOwn, issue
 -- 3113, only while that same opening is still up: once shut by hand, a window opened again by hand stays open). Once a visit, only while
@@ -49,6 +49,7 @@ local TownPropRules = require(Shared:WaitForChild("TownPropRules"))
 local TownStallRules = require(Shared:WaitForChild("TownStallRules"))
 local WalkUpRules = require(Shared:WaitForChild("WalkUpRules"))
 
+local OwnRoof = require(script.Parent.Parent:WaitForChild("Spa"):WaitForChild("OwnRoof"))
 local ReadyBang = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("ReadyBang"))
 local StandRing = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("StandRing"))
 local UI = require(script.Parent.Parent:WaitForChild("UI"))
@@ -293,9 +294,14 @@ local function outsideSpa(): boolean
 	local root = if character then character:FindFirstChild("HumanoidRootPart") else nil
 	local feet = if root and root:IsA("BasePart") then (root :: BasePart).Position else nil
 	local slot = SpaLayout.slotOf(player)
+	-- (doorMarks, issue 3518) outside as soon as the own spa's roof is no longer over the player
+	local roofed: boolean? = if feet and LiveFlags.isOn(ReadyBangViewRules.DOOR_FLAG)
+		then OwnRoof.over(feet)
+		else nil
 	return ReadyBangViewRules.outside(
 		feet,
-		if slot then SpaLayout.slotFrame(slot).Position else nil
+		if slot then SpaLayout.slotFrame(slot).Position else nil,
+		roofed
 	)
 end
 
@@ -305,6 +311,7 @@ local function survey()
 	local drawnRings: { { spot: Spot, middle: Vector3, picture: StandRing.Picture? } } = {}
 	local tutorialDone = player:GetAttribute(OutdoorWalkRules.ATTRIBUTE) == true
 	local layout = LiveFlags.isOn(TownPropRules.LAYOUT_FLAG)
+	local front = layout and LiveFlags.isOn(TownPropRules.FRONT_FLAG)
 	-- (softMarks, issue 3301) a stand's "!" only while the player is outside their own spa
 	local soft = LiveFlags.isOn(ReadyBangViewRules.SOFT_FLAG)
 	local outside = soft and outsideSpa()
@@ -322,7 +329,27 @@ local function survey()
 			local around = if solid and type(asset) == "string"
 				then TownPropRules.ringRadius(asset)
 				else nil
-			if solid and around then
+			local ahead = if solid
+					and front
+					and type(asset) == "string"
+				then TownPropRules.frontOffset(asset)
+				else nil
+			if solid and ahead then
+				-- (ringFront, issue 3527) the ring in front of the station, its picture in the middle
+				StandRing.hideOwn(model, true)
+				local radius = WalkUpRules.fit(TownPropRules.FRONT_RADIUS, ahead, station.reach)
+				local middle = StandRing.ahead(model, solid.at, ahead, radius)
+				local spot = {
+					station = station,
+					model = model,
+					x = middle.X,
+					z = middle.Z,
+					radius = radius,
+				}
+				table.insert(found, spot)
+				table.insert(drawnRings, { spot = spot, middle = middle })
+				ringStands = true
+			elseif solid and around then
 				-- (stationLayout, issue 2567) the ring centred on the station, round it
 				StandRing.hideOwn(model, true)
 				local radius = WalkUpRules.fitAround(around, station.reach)

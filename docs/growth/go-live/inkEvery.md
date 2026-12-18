@@ -1,0 +1,1 @@
+- `inkEvery` (issue 3517): every coloured button draws white words with a dark outline wherever it sits, also on popups outside the windows (the pet reveal "Nice!", which showed green words on green). Needs `menuContrast3` on. Client only, no save change. Live once Derek has seen "Nice!" white on dev; off is the rollback.

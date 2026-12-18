@@ -1,0 +1,120 @@
+--!strict
+-- ClaimAllButton (issue 3512, switch claimAllMiddle, off by default): the one Claim all look for every window that
+-- has one. Derek, 2026-12-17: "claim all inside quests menu looks cutoff and a little odd just being its own row and
+-- button in a corner maybe centre it" and "index rewards is missing a claim all button". A green button with the gift
+-- picture and "Claim all", centred in its row, with the red count on its corner. The row keeps ROOM design px above
+-- the button so the count is never cut by the window's scroller.
+--
+--   ClaimAllButton.isOn()                                  the switch (and claimAll itself) on
+--   ClaimAllButton.height(tap)                             the row's height for a button `tap` high
+--   ClaimAllButton.draw(parent, order, tap, waiting, fn)   draws the row (a Frame named ClaimAllRow) and returns it
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local ClaimAllRules = require(Shared:WaitForChild("ClaimAllRules"))
+local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+local QuestTabsViewRules = require(Shared:WaitForChild("QuestTabsViewRules"))
+
+local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
+local Kit = require(script.Parent:WaitForChild("Kit"))
+
+local ClaimAllButton = {}
+
+ClaimAllButton.FLAG = "claimAllMiddle"
+ClaimAllButton.FILL = Color3.fromHex("4FCF93") -- the Quests window's green Go and Claim
+ClaimAllButton.DOT_FILL = Color3.fromHex("E5484D") -- the red "waits" dot
+ClaimAllButton.DOT = 26 -- design px
+ClaimAllButton.WIDTH = 240 -- design px
+ClaimAllButton.ROOM = 12 -- design px above the button for the top half of the red count
+ClaimAllButton.TEXT = 24
+
+function ClaimAllButton.isOn(): boolean
+	return LiveFlags.isOn(ClaimAllButton.FLAG) and LiveFlags.isOn(ClaimAllRules.FLAG)
+end
+
+function ClaimAllButton.height(tap: number): number
+	return tap + ClaimAllButton.ROOM
+end
+
+local function frame(name: string, parent: Instance): Frame
+	local f = Instance.new("Frame")
+	f.Name = name
+	f.BackgroundTransparency = 1
+	f.BorderSizePixel = 0
+	f.Parent = parent
+	return f
+end
+
+function ClaimAllButton.draw(
+	parent: Instance,
+	order: number,
+	tap: number,
+	waiting: number,
+	fn: () -> ()
+): Frame
+	local row = frame("ClaimAllRow", parent)
+	row.LayoutOrder = order
+	row.Size = UDim2.new(1, 0, 0, ClaimAllButton.height(tap))
+
+	local b = Instance.new("TextButton")
+	b.Name = "ClaimAll"
+	b.AutoButtonColor = true
+	b.AnchorPoint = Vector2.new(0.5, 0)
+	b.Position = UDim2.new(0.5, 0, 0, ClaimAllButton.ROOM)
+	b.Size = UDim2.fromOffset(ClaimAllButton.WIDTH, tap)
+	b.BackgroundColor3 = ClaimAllButton.FILL
+	b.Text = ""
+	b:SetAttribute("Says", `Claim all {waiting}`)
+	Kit.corner(b, UDim.new(0, 14))
+	local edge = Kit.stroke(b, 3)
+	edge.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	b.Parent = row
+
+	local inside = frame("Row", b)
+	inside.Size = UDim2.fromScale(1, 1)
+	local layout = Instance.new("UIListLayout")
+	layout.FillDirection = Enum.FillDirection.Horizontal
+	layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	layout.VerticalAlignment = Enum.VerticalAlignment.Center
+	layout.SortOrder = Enum.SortOrder.LayoutOrder
+	layout.Padding = UDim.new(0, 6)
+	layout.Parent = inside
+	local pic = frame("Pic", inside)
+	pic.LayoutOrder = 1
+	local picSize = math.floor(tap * 0.62)
+	pic.Size = UDim2.fromOffset(picSize, picSize)
+	Icons.draw("Gift", pic)
+	local label = Kit.outlined("Label", inside)
+	label.LayoutOrder = 2
+	label.TextSize = ClaimAllButton.TEXT
+	label.Text = ClaimAllRules.LABEL
+
+	-- the red count, half over the button's top right corner, inside the row's ROOM
+	local d = frame("Dot", b)
+	d.AnchorPoint = Vector2.new(0.5, 0.5)
+	d.Position = UDim2.new(1, -6, 0, 2)
+	d.Size = UDim2.fromOffset(ClaimAllButton.DOT, ClaimAllButton.DOT)
+	d.BackgroundTransparency = 0
+	d.BackgroundColor3 = ClaimAllButton.DOT_FILL
+	d.ZIndex = 5
+	Kit.corner(d, UDim.new(0.5, 0))
+	Kit.stroke(d, 2).Color = Kit.WHITE
+	local count = Instance.new("TextLabel")
+	count.Name = "Count"
+	count.BackgroundTransparency = 1
+	count.Font = Kit.FONT
+	count.TextColor3 = Kit.WHITE
+	count.TextSize = math.floor(ClaimAllButton.DOT * 0.6)
+	count.TextXAlignment = Enum.TextXAlignment.Center
+	count.Size = UDim2.fromScale(1, 1)
+	count.ZIndex = 6
+	count.Text = QuestTabsViewRules.dotText(waiting)
+	count.Parent = d
+
+	b.Activated:Connect(function()
+		fn()
+	end)
+	return row
+end
+
+return table.freeze(ClaimAllButton)

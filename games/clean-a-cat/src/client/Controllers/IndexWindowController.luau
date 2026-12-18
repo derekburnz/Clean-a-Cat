@@ -123,11 +123,14 @@ function IndexWindowController.Start()
 		end
 	end)
 	-- (claimAll, issue 2549) the banner's Claim all: the server pays every step reached and not claimed
-	CatIndex.onClaimAll(function()
+	local function claimAll()
 		if LiveFlags.isOn(IndexMilestones.FLAG) and LiveFlags.isOn(ClaimAllRules.FLAG) then
 			Remotes.event(ClaimAllRules.REMOTE):FireServer("index")
 		end
-	end)
+	end
+	CatIndex.onClaimAll(claimAll)
+	-- (claimAllMiddle, issue 3512) the tabbed Index's Claim all under the tabs
+	require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("IndexTabs")).onClaimAll(claimAll)
 	-- (indexSpecial, issue 1743) its two switches change the steps and what they pay
 	for _, flag in
 		{ IndexMilestones.FLAG, IndexMilestones.SPECIAL_FLAG, IndexMilestones.VISITORS_FLAG }

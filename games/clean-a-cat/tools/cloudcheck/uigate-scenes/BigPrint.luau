@@ -4,7 +4,9 @@
 -- PhotoSpotRules.place puts it (as the WashHints scenes do), pops the print out of the camera's top and stops it at
 -- rest. It fails when the picture is under 15% of the screen's height or 56 px, when the photo leaves the screen,
 -- sits under the top bar or over the touch controls' zones, or covers the middle of the cat. The second opens the
--- recap card and flies the print: it fails when the print does not land on the card's portrait.
+-- recap card and flies the print: it fails when the print does not land on the card's portrait. The third (switch
+-- printGone, issue 3500) opens the recap card and steps the print to the card's moment: it fails when any of the
+-- print still draws over the recap.
 -- The layer is PhotoFx's own (CleanACat_Fx_PhotoFlash); the world is a model of the game's, as in WashHints.
 local h = ...
 
@@ -155,6 +157,48 @@ return {
 					)
 				end
 				shown.step(OUT + BigPrint.FLY * 0.3, OUT) -- the picture the gate keeps: mid flight
+			end,
+		},
+		{
+			"BigPrintGoneBeforeRecap",
+			function()
+				local _, top = frame()
+				local g = layer()
+				shown = BigPrint.show(g, top, false, true)
+				shown.step(0.5, OUT)
+				local root = g:FindFirstChild("BigPrint")
+				local photo = root:FindFirstChild("Photo")
+				if photo.GroupTransparency > 0 then
+					error("printGone: the photo is not solid before it leaves")
+				end
+				shown.step(OUT - BigPrint.GONE_BY, OUT) -- the print's end, less a frame or two
+				if root.Visible and photo.GroupTransparency < 1 then
+					error(
+						string.format(
+							"printGone: the photo still shows (%.2f) as the recap card draws",
+							1 - photo.GroupTransparency
+						)
+					)
+				end
+				-- a recap that shows sooner: the print hides at once
+				local early = BigPrint.show(g, top, false, true)
+				early.step(0.5, OUT)
+				h.recap(true)
+				h.UIShim.advance(1.5)
+				early.step(0.5 + BigPrint.LOOK + 0.01, OUT)
+				local roots = 0
+				for _, child in g:GetChildren() do
+					if child.Name == "BigPrint" and child.Visible then
+						local p = child:FindFirstChild("Photo")
+						if p and p.GroupTransparency < 1 then
+							roots += 1
+						end
+					end
+				end
+				early.destroy()
+				if roots > 0 then
+					error("printGone: the photo draws over a recap that showed before the print's end")
+				end
 			end,
 		},
 	},

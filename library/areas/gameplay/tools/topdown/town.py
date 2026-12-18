@@ -4,7 +4,9 @@
                           "spread":{"Advent":["EventBooth",-14.5,57],"Feedback":["Stall",-15,54]}}]'
 
 `spread` is TownPropRules' SPREAD or ASIDE: station -> [from, turn, radius]; stations not named stand on their own
-Spot_. `view` is x0, x1, z0, z1 in studs from the fountain. The dashed boxes are the 20 stud spa walks carried on to
+Spot_. `view` is x0, x1, z0, z1 in studs from the fountain. `"front": true` (ringFront, issue 3527) draws each walk-up
+stand's ring in front of it, with its picture as a white square in the middle. TownPropRules.FRONT_SPOTS as `spread`:
+{"Advent":["EventBooth",-8.5,55.1],"EventBooth":["EventBooth",8.5,54],"Feedback":["Board",-9,53.9],"Board":["Board",7.5,52]} The dashed boxes are the 20 stud spa walks carried on to
 the ring road; the red circles are the walk-up rings (body plus RING_MARGIN). Winter layers and the winter town are
 drawn. Parts whose bottom is over 3 studs up are left out (lights, lamp heads).
 """
@@ -19,6 +21,24 @@ STATIONS = {"Leaderboards": "CleanACat_Prop_LeaderboardsWide", "Stall": "CleanAC
             "Feedback": "CleanACat_Prop_FeedbackMailbox", "Advent": "CleanACat_Prop_AdventBoard"}
 BODIES = {"Feedback": (5.8, 3.4, 0.1, 0.8), "Advent": (11.2, 4.1, 0, -1.05)}
 RINGM = 3
+# (ringFront, issue 3527) every walk-up stand's body (TownPropRules.BODIES: width, depth, middle x, middle z) and
+# the ring in front of it: FRONT_GAP studs clear of the body's front, FRONT_RADIUS, picture ICON_SHARE of its width
+WALKUP = {"Stall": (10.1, 6.5, -0.15, -0.25), "EventBooth": (8.8, 5.4, 0, 0.7), "Codes": (6.8, 3.6, 0, -0.6),
+          "Feedback": (5.8, 3.4, 0.1, 0.8), "Advent": (11.2, 4.1, 0, -1.05), "Gift": (8, 7.1, 0, -0.35)}
+FRONT_RADIUS, FRONT_GAP, ICON_SHARE = 6, 1, 0.42
+
+def front_ring(ax, pos, yaw, body, radius=FRONT_RADIUS):
+    w, dpt, bx, bz = body
+    r = yaw_rot(yaw)
+    out = dpt / 2 - bz + FRONT_GAP + radius  # studs along the front (-Z) from the pivot to the ring's middle
+    lx, lz = bx, -out
+    c = (pos[0] + r[0][0] * lx + r[0][2] * lz, pos[2] + r[2][0] * lx + r[2][2] * lz)
+    ax.add_patch(Circle(c, radius, fc="#ffe06655", ec="#e0b000", lw=2))
+    h = radius * ICON_SHARE
+    corners = [(-h, -h), (h, -h), (h, h), (-h, h)]
+    pts = [(c[0] + r[0][0] * x + r[0][2] * z, c[1] + r[2][0] * x + r[2][2] * z) for x, z in corners]
+    ax.add_patch(Polygon(pts, closed=True, fc="#ffffffcc", ec="#333", lw=1))
+    return c
 
 def spots():
     d = load("CleanACat_Area_TownRing")
@@ -40,7 +60,7 @@ def yaw_facing_centre(pos):
     # the prop's -Z faces the fountain: CFrame.lookAt(pos, centre); yaw for yaw_rot
     return math.atan2(pos[0], pos[2])
 
-def render(layout, title, out, view, extra=None):
+def render(layout, title, out, view, extra=None, front=False):
     S = spots()
     fig, ax = plt.subplots(figsize=(11, 11))
     town = [b for b in place("CleanACat_Area_TownRing", (0, 0, 0), 0)]
@@ -61,7 +81,11 @@ def render(layout, title, out, view, extra=None):
         draw(ax, place(asset, pos, yaw), max_bottom=8)
         if os.path.exists(os.path.join(RBX, asset + "Winter.model.json")):
             draw(ax, place(asset + "Winter", pos, yaw), max_bottom=8)
-        if st in BODIES:
+        if front and st in WALKUP:
+            front_ring(ax, pos, yaw, WALKUP[st])
+            ax.text(pos[0], pos[2], st, ha="center", va="center", fontsize=8, weight="bold",
+                    bbox=dict(fc="white", ec="none", alpha=0.8, pad=1))
+        elif st in BODIES:
             w, dpt, ax_, az = BODIES[st]
             r = yaw_rot(yaw)
             c = (pos[0] + r[0][0] * ax_ + r[0][2] * az, pos[2] + r[2][0] * ax_ + r[2][2] * az)
@@ -81,4 +105,4 @@ if __name__ == "__main__":
     for c in cfg:
         lay = {st: spread(S["Spot_" + v[0]], v[1], v[2]) for st, v in c["spread"].items()}
         for st, p in lay.items(): print(c["title"], st, [round(x, 1) for x in p])
-        render(lay, c["title"], c["out"], c["view"])
+        render(lay, c["title"], c["out"], c["view"], front=c.get("front", False))

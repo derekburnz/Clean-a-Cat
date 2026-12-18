@@ -1,0 +1,1 @@
+- Waiting owners' idle mix (waitIdles, issue 3494): `client/Effects/WaitIdle.luau` (act picker, poses, phone and headphone props), hook `CustomerFigure.acting` after the seated pose in `client/Effects/CustomerFigure.luau`, started in `client/Controllers/EffectsController.luau`; switch file `shared/LiveFlagSwitches/waitIdles.luau`; spec `tests/specs/WaitIdle.spec.luau`.

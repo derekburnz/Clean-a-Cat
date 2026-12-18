@@ -20,10 +20,16 @@
 --                                                  pure: the middle of the photo at rest
 --   BigPrint.at(t, out, still?) -> Show            pure: the photo t seconds after the print began (`out`: seconds the
 --                                                  print ticks)
---   BigPrint.seconds(out) -> number                pure: seconds until it is gone
+--   BigPrint.seconds(out, gone?) -> number         pure: seconds until it is gone
+--
+-- Switch printGone (issue 3500; Derek 2026-12-17: the print "shows over nice wash! menu for wash recap for a little
+-- bit which is not good should dissapear"): the flight into the card drew over the recap for FLY seconds. With
+-- `gone` (PhotoFx reads the switch at each tap) the photo shrinks a little and fades at its place from LEAVE before
+-- the print's end and is gone GONE_BY before it, so it has left before the recap card draws (at the print's end with
+-- washFinal). If a recap card or strip shows sooner (an older card timing) it hides that frame. No timing changes.
 --   BigPrint.kindOf(name, mascot, attribute) -> string   pure: which cat a wash model is ("" when unknown)
 --   BigPrint.note(cat)                             the cat in the tub now (EffectsController)
---   BigPrint.show(layer, from, still) -> Handle    draws it; handle.step(t, out) each frame
+--   BigPrint.show(layer, from, still, gone?) -> Handle    draws it; handle.step(t, out) each frame
 local BigPrint = {}
 
 BigPrint.FLAG = "bigPrint"
@@ -44,6 +50,10 @@ BigPrint.FADE_FROM = 0.4 -- share of the flight after which it fades
 BigPrint.TILT = -5 -- degrees at rest
 BigPrint.STILL_FADE = 0.1 -- seconds: the fade in with Reduced Motion
 BigPrint.LOOK = 0.08 -- seconds between looks for the recap card's portrait while it flies
+BigPrint.GONE_FLAG = "printGone"
+BigPrint.LEAVE = 0.22 -- (printGone) seconds before the print's end that it starts to leave
+BigPrint.GONE_BY = 0.04 -- (printGone) seconds before the print's end that it is all gone: a frame or two of room
+BigPrint.GONE_SCALE = 0.85 -- (printGone) its scale as it fades out
 
 export type Show = {
 	scale: number, -- of full size
@@ -103,11 +113,41 @@ function BigPrint.rest(
 	return x, math.clamp(fromY - tall, ceiling, floor)
 end
 
-function BigPrint.seconds(out: number): number
+function BigPrint.seconds(out: number, gone: boolean?): number
+	if gone then
+		return math.max(0, out - BigPrint.GONE_BY)
+	end
 	return out + BigPrint.FLY
 end
 
-function BigPrint.at(t: number, out: number, still: boolean?): Show
+-- (printGone) The photo leaving before the print's end: it stays at its place, shrinks a little and fades.
+local function leaving(t: number, out: number, still: boolean?): Show
+	local start = out - BigPrint.LEAVE
+	local f = math.clamp((t - start) / (BigPrint.LEAVE - BigPrint.GONE_BY), 0, 1)
+	if t >= out - BigPrint.GONE_BY then
+		f = 1
+	end
+	if still then
+		local shown = math.clamp(t / BigPrint.STILL_FADE, 0, 1)
+		return { scale = 1, move = 1, fly = 0, fade = math.max(1 - shown, f), develop = 1 }
+	end
+	local u = math.clamp(t / BigPrint.POP, 0, 1)
+	local back = u - 1
+	local pop = 1 + back * back * ((BigPrint.OVER + 1) * back + BigPrint.OVER)
+	local scale = BigPrint.START + (1 - BigPrint.START) * pop
+	return {
+		scale = scale * (1 - (1 - BigPrint.GONE_SCALE) * f),
+		move = 1 - (1 - u) * (1 - u),
+		fly = 0,
+		fade = f,
+		develop = math.clamp(t / BigPrint.DEVELOP, 0, 1),
+	}
+end
+
+function BigPrint.at(t: number, out: number, still: boolean?, gone: boolean?): Show
+	if gone then
+		return leaving(t, out, still)
+	end
 	local f = math.clamp((t - out) / BigPrint.FLY, 0, 1)
 	local fade = math.clamp((f - BigPrint.FADE_FROM) / (1 - BigPrint.FADE_FROM), 0, 1)
 	if still then
@@ -180,7 +220,8 @@ local function cardSpot(root: GuiObject): Vector2?
 end
 
 -- Draws the photo into `layer` (a ScreenGui over the whole screen). `from`: the camera's top in the layer's pixels.
-function BigPrint.show(layer: ScreenGui, from: Vector2, still: boolean): Handle
+-- `gone` (printGone): it leaves before the print's end and never draws while a recap shows.
+function BigPrint.show(layer: ScreenGui, from: Vector2, still: boolean, gone: boolean?): Handle
 	local UI = (script :: any).Parent.Parent:WaitForChild("UI") :: Instance
 	local Kit = require(UI:WaitForChild("Kit")) :: any
 	local Portraits = require(UI:WaitForChild("Portraits")) :: any
@@ -255,8 +296,20 @@ function BigPrint.show(layer: ScreenGui, from: Vector2, still: boolean): Handle
 		if root.Parent == nil then
 			return
 		end
-		local show = BigPrint.at(t, out, still)
-		if show.fly > 0 and target == nil and t - looked >= BigPrint.LOOK then
+		if gone then
+			-- (printGone) a recap that shows sooner than the print's end: hide at once, never over it
+			if root.Visible and t - looked >= BigPrint.LOOK then
+				looked = t
+				if cardSpot(root) ~= nil then
+					root.Visible = false
+				end
+			end
+			if not root.Visible then
+				return
+			end
+		end
+		local show = BigPrint.at(t, out, still, gone)
+		if not gone and show.fly > 0 and target == nil and t - looked >= BigPrint.LOOK then
 			looked = t
 			target = cardSpot(root)
 		end

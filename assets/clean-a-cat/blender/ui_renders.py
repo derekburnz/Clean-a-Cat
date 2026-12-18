@@ -11,6 +11,8 @@ Python with Pillow) trims them, adds the ink outline and writes the finals and t
                                                  (staff_busts.py, #1036): the head whole, the apron down to its paw
   shop_<Item>.png                                the Robux shop's card pictures (shop_art.py, #1030)
   portrait_Pet_<Name>.png                        each crate pet's face with its head piece (#883)
+  portrait_PetWhole_<Name>.png                   each crate pet whole, framed on its own size, for a round frame
+                                                 (#3511): wings, fans and tall crowns never cut off
   icon_<Model name without CleanACat_>.png       one three-quarter picture of each model in ICONS
   pin_Town<Station>.png                          each Bubble Square station for its pin on the town map (#2048):
                                                  the station by itself from the front right, one look at a time
@@ -183,6 +185,84 @@ def pet_portrait(name, mat, out):
         hi = Vector((max(hi.x, whi.x), max(hi.y, whi.y), max(hi.z, whi.z)))
     path = os.path.join(out, f"portrait_Pet_{name}.png")
     shot(objs, path, PORTRAIT_RAW, PORTRAIT_VIEW, focus=(lo, hi), pad=1.1)
+    _clear()
+    return path
+
+
+# (#3511) whole-pet pictures that failed the image gate (library/areas/review-qa/image-gate.md) as first drawn: the
+# picture leaves out the part a filter could misread. "hide" drops a whole part; "top" drops the highest loose piece of
+# a part (a pompom on a hat); "cut" drops what a part has above the ear tips (a plume). Suffixes match a part's name
+# end exactly after the pet's name, so "_Glow" is not "_Sail_Glow". Picture only: the models in the game are unchanged.
+WHOLE_FIX = {
+    "Angler": [("hide", "_Prop"), ("hide", "_Glow")],   # the lure on its stalk (and its glowing bulb): a knob on top
+    "Bumble": [("hide", "_Prop"), ("hide", "_Glow")],   # the ball-tipped feelers read as two knobs on top
+    "Knight": [("cut", "_Prop")],                  # the plume stood up off the helmet as a knob
+    "Jingle": [("top", "_Prop")],                  # the hat's pompom
+    "Sleet": [("top", "_Prop")],                   # the hat's pompom
+    "Snowball": [("hide", "_Prop2"), ("hide", "_Arms_Glow")],   # the forked stick arm read as a hand
+    "Twig": [("hide", "_Prop"), ("hide", "_Glow")],     # the forked antlers (and their berries) read as raised fingers
+}
+
+
+def _drop_top(ob):
+    """Delete the loose piece of `ob` whose top is highest (a pompom or a plume)."""
+    import bmesh
+    bm = bmesh.new()
+    bm.from_mesh(ob.data)
+    bm.verts.ensure_lookup_table()
+    seen, pieces = set(), []
+    for v in bm.verts:
+        if v.index in seen:
+            continue
+        stack, piece = [v], []
+        seen.add(v.index)
+        while stack:
+            cur = stack.pop()
+            piece.append(cur)
+            for e in cur.link_edges:
+                o = e.other_vert(cur)
+                if o.index not in seen:
+                    seen.add(o.index)
+                    stack.append(o)
+        pieces.append(piece)
+    if len(pieces) > 1:
+        mw = ob.matrix_world
+        top = max(pieces, key=lambda pc: max((mw @ v.co).z for v in pc))
+        bmesh.ops.delete(bm, geom=top, context="VERTS")
+        bm.to_mesh(ob.data)
+    bm.free()
+
+
+def _cut_above(ob, z):
+    """Delete every face of `ob` with a corner above world height `z`."""
+    import bmesh
+    bm = bmesh.new()
+    bm.from_mesh(ob.data)
+    mw = ob.matrix_world
+    gone = [f for f in bm.faces if any((mw @ v.co).z > z for v in f.verts)]
+    bmesh.ops.delete(bm, geom=gone, context="FACES")
+    bm.to_mesh(ob.data)
+    bm.free()
+
+
+def pet_whole(name, mat, out):
+    """A crate pet whole (#3511): framed on the bounds of every part it wears, so big pets (Dragon's wings, Midas's
+    crown and fan) are never cut off. `ui_compose.py` then fits it inside the circle the Pets card draws, so the
+    picture is never cropped by its own edge either (portrait_PetWhole_<Name>.png)."""
+    objs = [o for o in pets.build_pet(name, mat) if not o.name.endswith(STAR_OBJECTS)]
+    for how, suffix in WHOLE_FIX.get(name, []):
+        for ob in [o for o in objs if o.name == f"CleanACat_Pet_{name}{suffix}"]:
+            if how == "hide":
+                objs.remove(ob)
+                ob.hide_render = True
+            elif how == "cut":
+                ears = [o for o in objs if o.name.endswith(("_EarL", "_EarR"))]
+                _cut_above(ob, common.bounds(ears)[1].z + 0.04)
+            else:
+                _drop_top(ob)
+    bpy.context.view_layer.update()
+    path = os.path.join(out, f"portrait_PetWhole_{name}.png")
+    shot(objs, path, PORTRAIT_RAW, PORTRAIT_VIEW, pad=1.08)
     _clear()
     return path
 
@@ -385,6 +465,8 @@ def main(argv):
     for name in pets.ALL:
         if want("portrait_Pet_" + name):
             print("ui:", pet_portrait(name, mat, out))
+        if want("portrait_PetWhole_" + name):
+            print("ui:", pet_whole(name, mat, out))
     for asset in ICONS:
         if asset in makers and want("icon_" + asset):
             print("ui:", icon(asset, mat, out, makers))

@@ -1,0 +1,1 @@
+CatPass smooth first open (issue 3520): passOpenSmooth (track columns in view drawn on open, the rest a few a frame): games/clean-a-cat/src/client/UI/CatPassWindow.luau, games/clean-a-cat/tools/cloudcheck/uigate-scenes/PassOpenSmooth.luau
