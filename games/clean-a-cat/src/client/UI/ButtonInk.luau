@@ -39,6 +39,7 @@ ButtonInk.SOFT_TOP, ButtonInk.SOFT_BOTTOM = Color3.fromHex("FFF6EC"), Color3.fro
 -- inbetween letters like O") on the shared green button the words' outline is a thinner dark green, so the hole of an
 -- O, a or 0 is a calm green framed in green, not a bright blot framed in ink. White on the dark green is 6.6 to 1.
 ButtonInk.GREEN_FLAG = "greenWords"
+ButtonInk.EVERY_FLAG = "inkEvery" -- (issue 3517) see ButtonInk.own
 ButtonInk.GREEN_TOP = Color3.fromHex("7BE85A") -- the shared green button's gradient top
 ButtonInk.GREEN_EDGE = Color3.fromHex("1F6B34")
 ButtonInk.GREEN_OUTLINE = 2 -- design px
@@ -289,6 +290,11 @@ local function apply(piece: Instance, on: boolean)
 	end
 end
 
+-- (inkEvery) Whether a button sits on a watched card whose ink is on; set below, once the cards list is known.
+local onCard: (Instance) -> boolean = function(_: Instance): boolean
+	return false
+end
+
 -- Pieces already followed. A piece moved to another parent inside the card (Settings moves its Feedback and Reset
 -- buttons between its columns on a phone) fires DescendantAdded again: a second set of listeners made each of our own
 -- writes look like the window's, so the outlined words hid themselves and the buttons showed no words at all.
@@ -303,7 +309,8 @@ local function follow(piece: Instance, also: string?)
 	if piece:IsA("TextButton") then
 		local button = piece :: TextButton
 		local function again()
-			if inked(also) then
+			-- (inkEvery) a button followed for the switch keeps its words also while it sits on a watched card
+			if inked(also) or (also == ButtonInk.EVERY_FLAG and onCard(button)) then
 				outline(button, true)
 			end
 		end
@@ -394,6 +401,50 @@ function ButtonInk.watch(card: Frame, also: string?)
 	applyAll(card, also)
 end
 
+-- (inkEvery, issue 3517; Derek 2026-12-17: "I said change the nice button to not be green on green") A UIGradient
+-- tints its parent's own text, so a Window.button whose card is not watched above (the pet reveal's "Nice!", popup
+-- cards) drew its white words in its own green on its green face. While the switch is on, Window.button hands every
+-- button here and its words are drawn by the outlined label as on a window card; a button that later lands on a
+-- watched card is the same button, already followed, and gets the same words. Off: the button's own words come back.
+local owned: { [TextButton]: boolean } = setmetatable({}, { __mode = "k" }) :: any
+
+local function ownOn(): boolean
+	return LiveFlags.isOn(ButtonInk.EVERY_FLAG) and inked(nil)
+end
+
+local function applyOwned()
+	local on = ownOn()
+	for button in owned do
+		if on then
+			follow(button, ButtonInk.EVERY_FLAG)
+			outline(button, true)
+		elseif button:FindFirstChild(LABEL) and not ButtonInk.onWatchedCard(button) then
+			outline(button, false)
+		end
+	end
+end
+
+-- Whether `button` sits on a card watched by ButtonInk.watch whose ink is on now.
+function ButtonInk.onWatchedCard(button: Instance): boolean
+	for _, entry in cards do
+		if button:IsDescendantOf(entry.card) and inked(entry.also) then
+			return true
+		end
+	end
+	return false
+end
+
+function ButtonInk.own(button: TextButton)
+	owned[button] = true
+	if ownOn() then
+		follow(button, ButtonInk.EVERY_FLAG)
+		outline(button, true)
+	end
+end
+onCard = ButtonInk.onWatchedCard
+
 hear(ButtonInk.FLAG)
+ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. ButtonInk.EVERY_FLAG):Connect(applyOwned)
+ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. ButtonInk.FLAG):Connect(applyOwned)
 
 return ButtonInk
