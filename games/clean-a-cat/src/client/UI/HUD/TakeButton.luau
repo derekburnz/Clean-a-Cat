@@ -9,10 +9,13 @@
 -- wider and shows nothing.
 --
 --   TakeButton.build(playerGui, press)        makes it once, hidden; press() runs when it is pressed
---   TakeButton.set(shown, key?, pad?, under?) shows or hides it (CarryController, via UI.setTake); `key` and `pad`
---                                             are the keyboard key and gamepad button that press it too and show
---                                             on it; `under` is the cat's lowest point on the screen
---                                             (Camera:WorldToScreenPoint), nil with the cat out of view
+--   TakeButton.set(shown, key?, pad?, under?, near?) shows or hides it (CarryController, via UI.setTake); `key`
+--                                             and `pad` are the keyboard key and gamepad button that press it too
+--                                             and show on it; `under` is the cat's lowest point on the screen
+--                                             (Camera:WorldToScreenPoint), nil with the cat out of view; `near`
+--                                             (switch takeNear, issue 3491): it shows only while that point is
+--                                             seen well inside the screen and stands just under it
+--                                             (TakeButtonRules.seen, placeNear)
 --   TakeButton.shown() -> boolean
 --
 -- On a keyboard the key stands on the pill in an ink chip; on a gamepad Roblox's own picture of the button for the
@@ -73,6 +76,15 @@ local under: Vector2? = nil -- the cat's lowest point on the screen
 local standsAt: Vector2? = nil -- where the pill's middle stands now
 local movedAt = 0 -- os.clock of the last move
 local pillHeight = TakeButtonRules.MIN_HEIGHT
+local near = false -- (takeNear) only close by, just under the cat while it is seen; no fixed middle spot
+
+-- The cat's lowest point in the bar's own px (the bar's left edge; WorldToScreenPoint already sits under the inset).
+local function local_(p: Parts, point: Vector2?): Vector2?
+	if point == nil then
+		return nil
+	end
+	return Vector2.new(point.X - p.gui.AbsolutePosition.X, point.Y)
+end
 
 -- Moves the tap after the cat (TakeButtonRules.follow); `fresh` puts it straight where it should stand.
 local function move(fresh: boolean)
@@ -80,13 +92,10 @@ local function move(fresh: boolean)
 	if p == nil or not shown then
 		return
 	end
-	local corner = p.gui.AbsolutePosition
-	local point = under
-	local goal = TakeButtonRules.place(
-		if point then Vector2.new(point.X - corner.X, point.Y) else nil,
-		p.gui.AbsoluteSize,
-		pillHeight
-	)
+	local point = local_(p, under)
+	local goal = if near and point
+		then TakeButtonRules.placeNear(point, p.gui.AbsoluteSize, pillHeight)
+		else TakeButtonRules.place(point, p.gui.AbsoluteSize, pillHeight)
 	local now = os.clock()
 	local at = TakeButtonRules.follow(if fresh then nil else standsAt, goal, now - movedAt)
 	movedAt = now
@@ -193,8 +202,19 @@ function TakeButton.shown(): boolean
 	return shown
 end
 
-function TakeButton.set(on: boolean, key: Enum.KeyCode?, pad: Enum.KeyCode?, point: Vector2?)
+function TakeButton.set(
+	on: boolean,
+	key: Enum.KeyCode?,
+	pad: Enum.KeyCode?,
+	point: Vector2?,
+	close: boolean?
+)
 	under = point
+	near = close == true
+	local p0 = parts
+	if on and near and p0 and not TakeButtonRules.seen(local_(p0, point), p0.gui.AbsoluteSize) then
+		on = false -- (takeNear) the cat is behind the camera or at the screen's edge: no button floating on its own
+	end
 	if shown == on and keyboardKey == key and padKey == pad then
 		move(false)
 		return
