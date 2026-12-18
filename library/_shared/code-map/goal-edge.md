@@ -1,0 +1,1 @@
+- Next goal card right edge lined up with the coin pill (switch `goalEdge`, issue 3531): `src/client/UI/HUD/QuestTracker.luau` (`redraw`, holder position); the pill's edge and rim in `src/client/UI/HUD/init.luau` (`EDGE`, `coinEdge`); gate scene `tools/cloudcheck/uigate-scenes/GoalEdge.luau`.

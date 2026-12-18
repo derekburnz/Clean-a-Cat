@@ -1,0 +1,1 @@
+- `goalEdge` (issue 3531; Derek 2026-12-17 "the goals seems to be a little bit pulled off the right side it should be further right slightly"): no upload, no remote, no save field, no server change (client UI/HUD/QuestTracker). The Next goal card's right edge lines up with the coin pill's on every screen. First session HUD change: live only on Derek's word after he saw it on dev.

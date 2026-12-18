@@ -73,6 +73,14 @@ local COMPACT = 0.85 -- the card's size on a short screen, of its usual size
 local COMPACT_ROWS = 2 -- quests listed on a short screen: the open ones first
 local COMPACT_EDGE = 14 -- design px from the right edge on a short screen
 local COMPACT_TOP = 96 -- design px from the top on a short screen: straight under the coin pill
+-- Switch goalEdge (issue 3531, Derek 2026-12-17: "the goals seems to be a little bit pulled off the right side it
+-- should be further right slightly"): the coin pill sits EDGE real px from the right (HUD/init, not scaled) while the
+-- card sat EDGE (or COMPACT_EDGE) times the screen scale, so it drifted in on big screens and out on phones. With the
+-- switch the card's outer ink rim ends where the pill's does, on every screen.
+QuestTracker.EDGE_FLAG = "goalEdge"
+local PILL_FLAG = "hudTidy" -- the coin pill and its rim show only with this switch (HUD/init TIDY_FLAG)
+local PILL_RIM = 4 -- design px: the coin pill's ink rim, drawn outside it (HUD/init)
+local CARD_RIM = 3 -- design px: this card's ink rim, drawn outside it
 
 type Row = { frame: Frame, pic: Frame, words: TextLabel, count: TextLabel }
 type Parts = {
@@ -337,7 +345,13 @@ local function redraw()
 		top = math.max(top, below) -- (awayLineClear) under the away line while it shows
 	end
 	pushed = (top - base) / math.max(scale, 0.01)
-	p.holder.Position = UDim2.new(1, -(if compact then COMPACT_EDGE else EDGE) * scale, 0, top)
+	local right = (if compact then COMPACT_EDGE else EDGE) * scale
+	if LiveFlags.isOn(QuestTracker.EDGE_FLAG) then
+		-- (goalEdge) the pill's right side is EDGE real px in; both rims are drawn outside, each at its own scale
+		local pillRim = if LiveFlags.isOn(PILL_FLAG) then PILL_RIM * scale else 0
+		right = EDGE + CARD_RIM * p.scale.Scale - pillRim
+	end
+	p.holder.Position = UDim2.new(1, -right, 0, top)
 	local step = if guiding() then guide else nil
 	local isStarted = step ~= nil and started()
 	p.reward.Visible = step ~= nil
