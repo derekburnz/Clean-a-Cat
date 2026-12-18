@@ -1,0 +1,1 @@
+- Recap even rows (recapEven, issue 3501): `shared/RecapEvenRules.luau` (`width`), read by `client/UI/Recap.luau` (`drawRows`: every paired row half the line, a lone last row centred). Gate scenes `tools/cloudcheck/uigate-scenes/RecapEven.luau`.
