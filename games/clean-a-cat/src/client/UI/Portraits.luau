@@ -30,23 +30,7 @@ function Portraits.imageFor(cat: string, dirt: number?): string
 		end
 		level -= 1
 	end
-	-- (petFit, issue 3511) a crate pet's round picture in the Pets window: the whole pet, framed on its own size and fitted
--- inside the circle when it is rendered (`PetWhole_<Name>`, ui_compose.py), so wings, fans and tall crowns are never
--- cut off. A pet whose whole picture has no id yet draws its face picture as before.
-function Portraits.drawPet(kind: string, rarity: string, parent: GuiObject): Frame
-	local whole = Portraits.IMAGES[`PetWhole_{kind}`]
-	if whole == nil or whole == "" or Icons.hasFailed(whole) then
-		return Portraits.draw(kind, rarity, parent, true)
-	end
-	local tile = Portraits.draw(`PetWhole_{kind}`, rarity, parent, true)
-	local label = tile:FindFirstChild("Image") :: ImageLabel?
-	if label then
-		label.Size = UDim2.fromScale(1, 1) -- the picture already keeps inside the circle with its own margin
-	end
-	return tile
-end
-
-return Portraits.IMAGES[cat] or ""
+	return Portraits.IMAGES[cat] or ""
 end
 
 -- Puts `cat`'s portrait inside `parent` on a tile framed in the rarity's colour, filling it, and returns the tile.
