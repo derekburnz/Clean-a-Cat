@@ -129,6 +129,51 @@ function AdventViewRules.layout(
 	return best :: Layout
 end
 
+-- (switch adventLook, issue 3506, Derek 2026-12-17: "the advent calendar rewards look repeating too much update them
+-- to look better and not nearly as small") How one door looks: its prize's picture, coins as a pile of one, two or
+-- three coins by how many (so the coin doors stop all showing one coin; the shop's coin pack pictures say "2x" and
+-- "3x", which would read as a boost), a second picture where a door gives two things (shampoo and soap, a Snow Crate
+-- on top, the star's coins), and its own festive colour, so no two doors side by side or one above the other share
+-- one at six, eight or twelve across (five colours: 6, 8 and 12 are not multiples of 5).
+AdventViewRules.LOOK_FLAG = "adventLook"
+AdventViewRules.SMALL_COINS = 200 -- up to this: one coin
+AdventViewRules.BIG_COINS = 400 -- from this: three coins; between: two
+AdventViewRules.COLOURS = table.freeze({ "FFF6E0", "D8F5DD", "FFDCE6", "FFF0B3", "D9ECFF" }) :: { string }
+
+export type Look = {
+	icon: string, -- the prize's picture (Icons)
+	count: number, -- how many of it the picture shows: 1, or 2 or 3 coins in a pile
+	extra: string?, -- a second, smaller picture in the door's corner
+	colour: string, -- the shut door's colour, hex
+}
+
+-- Door `door`'s look; `snowOn` is the switch snowCrate (doors 12 and 22 then add a Snow Crate).
+function AdventViewRules.look(door: number, snowOn: boolean): Look
+	local reward = AdventRules.REWARDS[door]
+	local colours = AdventViewRules.COLOURS
+	local colour = colours[(door - 1) % #colours + 1]
+	if reward == nil then
+		return { icon = "Gift", count = 1, extra = nil, colour = colour }
+	end
+	local icon = AdventRules.iconOf(reward, door)
+	local count = 1
+	local extra: string? = nil
+	if door == AdventRules.STAR_DOOR then
+		extra = "Coins"
+	elseif reward.coins then
+		count = if reward.coins <= AdventViewRules.SMALL_COINS
+			then 1
+			elseif reward.coins < AdventViewRules.BIG_COINS then 2
+			else 3
+	elseif reward.supplies and #reward.supplies > 1 then
+		extra = "SupplySoap"
+	end
+	if AdventRules.snowCrates(door, snowOn) > 0 then
+		extra = "CrateSnow"
+	end
+	return { icon = icon, count = count, extra = extra, colour = colour }
+end
+
 -- The doors whose state changed from today to open between `before` and `after` (the card pops their tick).
 function AdventViewRules.newlyOpened(
 	before: { AdventRules.Door },
