@@ -438,6 +438,14 @@ function EffectsController.Start()
 			return LiveFlags.isOn(OwnerSit.FLAG)
 		end)
 	end
+	-- (switch waitIdles, issue 3494) seated waiting owners each play their own mix: phone, doze, music, stretch
+	do
+		local WaitIdle =
+			require(script.Parent.Parent:WaitForChild("Effects"):WaitForChild("WaitIdle")) :: any
+		WaitIdle.start(function(): boolean
+			return LiveFlags.isOn(WaitIdle.FLAG)
+		end)
+	end
 	-- (switches hotelRing and hotelRoll, issue 1860) the hotel's ring signs fill, and checkout plays the roll scene
 	do
 		local HotelRing =
