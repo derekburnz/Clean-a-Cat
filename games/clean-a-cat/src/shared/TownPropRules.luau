@@ -32,6 +32,12 @@
 -- the body (FRONT_GAP studs clear of its front, frontOffset), FRONT_RADIUS round, with the stand's picture in its
 -- middle. Circling the stand, the picture had to lie in the strip between the body's front and the rim, so it sat on
 -- the rim or past it (more so once WalkUpRules.apart shrank a ring after its picture was placed).
+-- A ring in front reaches further toward the fountain, so a gap that holds two stands cannot keep both rings off the
+-- spa walks (each 20 studs wide, its middle on a spa's bearing): the mailbox's ring came 6 studs from a walk's middle
+-- and opened the Send feedback card on a player walking past (Review-QA, PR 3533). So with ringFront the stands stand at
+-- FRONT_SPOTS: the mailbox goes beside the Ideas Board (the only other gap with no ring of its own), the board turned
+-- the other way, and the advent board and the Event Booth share their gap evenly. Every ring's rim then stays at
+-- least 10.5 studs from a walk's middle, 1 stud clear of every other ring and of every body (topdown town.py).
 --
 -- Paths: the town has a garden path between each pair of spas, from the map's edge (PathIn<k>) to the ring in front
 -- of the spas (PathJoin<k>). A new customer starts PATH_LEAD studs up the path nearest their spa's pavement, walks
@@ -158,6 +164,14 @@ TownPropRules.RING_MARGIN = 3
 TownPropRules.FRONT_FLAG = "ringFront"
 TownPropRules.FRONT_RADIUS = 6
 TownPropRules.FRONT_GAP = 1
+TownPropRules.FRONT_ATTRIBUTE = "TownFront" -- on each placed prop: whether it was placed with ringFront on
+-- (ringFront) Where stands stand instead, as SPREAD. The Pet Stall keeps its Spot_: its buy is range checked from it.
+TownPropRules.FRONT_SPOTS = table.freeze({
+	Feedback = table.freeze({ from = "Board", turn = -8.5, radius = 53.9 }),
+	Board = table.freeze({ from = "Board", turn = 7, radius = 52 }),
+	EventBooth = table.freeze({ from = "EventBooth", turn = 8.5, radius = 54 }),
+	Advent = table.freeze({ from = "EventBooth", turn = -8.5, radius = 55.1 }),
+}) :: { [string]: Spread }
 
 -- (stationLayout) The short name over each station: what it is, in a word or two (Derek: "playable from pictures"
 -- does not mean no text; short clear text with the pictures).
@@ -226,18 +240,22 @@ end
 
 -- The frame of `station`'s spot: the town's Spot_<station> from `find` (name to world frame), nil when it has none.
 -- With `spread` (stationLayout on) a station in SPREAD stands at its own spot round the fountain instead, its -Z
--- facing the fountain like every Spot_; with `aside` too (standsAside on) a station in ASIDE stands there.
+-- facing the fountain like every Spot_; with `aside` too (standsAside on) a station in ASIDE stands there; with
+-- `front` too (ringFront on) a station in FRONT_SPOTS stands there, whatever `aside` says.
 function TownPropRules.spotFrame(
 	station: string,
 	find: (string) -> CFrame?,
 	spread: boolean?,
-	aside: boolean?
+	aside: boolean?,
+	front: boolean?
 ): CFrame?
 	local moved: Spread? = if spread then TownPropRules.SPREAD[station] else nil
 	if moved and aside then
 		local beside: Spread? = TownPropRules.ASIDE[station]
 		moved = beside or moved
 	end
+	local ahead: Spread? = if spread and front then TownPropRules.FRONT_SPOTS[station] else nil
+	moved = ahead or moved
 	if moved then
 		local from = find(TownPropRules.SPOT_PREFIX .. moved.from)
 		local a = find(TownPropRules.SPOT_PREFIX .. TownPropRules.ACROSS[1])
