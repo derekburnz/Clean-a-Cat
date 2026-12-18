@@ -64,7 +64,10 @@ function LoadingScreenRules.percent(
 		elapsed = 0
 	end
 	local waiting = saved == false
-	if elapsed >= (if waiting then LoadingScreenRules.SAVE_MAX_SECONDS else LoadingScreenRules.MAX_SECONDS) then
+	local cap = if waiting
+		then LoadingScreenRules.SAVE_MAX_SECONDS
+		else LoadingScreenRules.MAX_SECONDS
+	if elapsed >= cap then
 		return 100
 	end
 	local fetched = if peak > 0 then math.clamp((peak - math.max(queue, 0)) / peak, 0, 1) else 1

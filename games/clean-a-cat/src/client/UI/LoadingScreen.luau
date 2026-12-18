@@ -855,7 +855,8 @@ function LoadingScreen.start(playerGui: Instance)
 			return
 		end
 		local visits = player:GetAttribute(StarterRules.VISITS_ATTRIBUTE)
-		if LoadingScreenRules.waitsForSave(LiveFlags.isOn(LoadingScreenRules.SAVE_FLAG), visits) then
+		local saveWait = LiveFlags.isOn(LoadingScreenRules.SAVE_FLAG)
+		if LoadingScreenRules.waitsForSave(saveWait, visits) then
 			run(build(playerGui), true)
 			return
 		end
