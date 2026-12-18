@@ -175,6 +175,12 @@ local CRATES_H = 56 -- design px: the crates row
 local CRATES_INSET = 6
 local CRATE_BANG_FLAG = "crateBang" -- (issue 2607) the crates row's red "!" and the Cats button's
 local FACES_FLAG = "petFaces"
+-- (petFit, issue 3511, Derek 2026-12-17: "the circles are a little too small for that box make it a little bigger")
+-- the tile's round picture grows into the tile's free width and shows the whole pet (Portraits.drawPet)
+local FIT_FLAG = "petFit"
+local FIT_GROW = 40 -- design px the picture grows by where the tile is wide enough
+local FIT_SIDE = 26 -- design px kept clear at each side of the bigger picture, for the count and the slot tick
+local FIT_TOP = 4 -- the tile's top padding with petFit (was 8): the bigger circle starts nearer the tile's top
 local ASLEEP = Color3.fromHex("DDEBFF") -- the hotel window's asleep blue
 local ZZZ_DOWN = 12 -- design px: the "Zzz" plate's middle below the picture's top, so the list never cuts its top
 local ZZZ_LEFT = -6 -- design px: its middle left of the picture's edge, so most of it stands off the picture
@@ -400,7 +406,8 @@ local function drawTile(
 	local body = frame("Stack", tile)
 	body.Size = UDim2.fromScale(1, 1)
 	local pad = Instance.new("UIPadding")
-	pad.PaddingTop, pad.PaddingBottom = UDim.new(0, 8), UDim.new(0, 8)
+	pad.PaddingTop, pad.PaddingBottom =
+		UDim.new(0, if LiveFlags.isOn(FIT_FLAG) then FIT_TOP else 8), UDim.new(0, 8)
 	pad.Parent = body
 	local stack = list(body, false, 4)
 	stack.HorizontalAlignment = Enum.HorizontalAlignment.Center
@@ -408,7 +415,11 @@ local function drawTile(
 	local pic = frame("Pic", body)
 	pic.LayoutOrder = 1
 	pic.Size = UDim2.fromOffset(s.pic, s.pic)
-	Portraits.draw(group.kind, group.rarity, pic, true)
+	if LiveFlags.isOn(FIT_FLAG) then
+		Portraits.drawPet(group.kind, group.rarity, pic)
+	else
+		Portraits.draw(group.kind, group.rarity, pic, true)
+	end
 
 	local name = words("Name", body, s.name)
 	name.LayoutOrder = 2
@@ -733,8 +744,10 @@ local function drawSlot(
 			elseif pet then Kit.INK
 			else Kit.INK_SOFT
 		if pet then
-			local tile =
-				Portraits.draw(pet.kind, CrateRules.rarityOf(pet.kind) or "Common", box, true)
+			local rarity = CrateRules.rarityOf(pet.kind) or "Common"
+			local tile = if LiveFlags.isOn(FIT_FLAG)
+				then Portraits.drawPet(pet.kind, rarity, box)
+				else Portraits.draw(pet.kind, rarity, box, true)
 			if LiveFlags.isOn(CrateViewRules.SLOT_PICS_FLAG) then
 				box.BackgroundColor3 = tile.BackgroundColor3 -- the whole square in the rarity's colour
 			end
@@ -985,6 +998,19 @@ function PetsWindow.redraw()
 		local _, two = effectLines(group, s, cellW)
 		twoLines = twoLines or two
 	end
+	-- (petFit) a bigger round picture: it grows into the tile's width, keeping room at its sides for the count and the
+	-- tick, and the tile grows with it (less the top padding it gives up). The fit to the screen below can still take
+	-- it back on a short phone.
+	local fitOn = LiveFlags.isOn(FIT_FLAG)
+	local fitBase = s.pic
+	if fitOn then
+		local grow = math.max(0, math.min(FIT_GROW, cellW - 2 * FIT_SIDE - s.pic))
+		if grow > 0 then
+			s = table.clone(s)
+			s.pic += grow
+			s.tileH += grow - (8 - FIT_TOP)
+		end
+	end
 	local anyAlso = 0
 	for _, group in groups do
 		anyAlso =
@@ -993,11 +1019,30 @@ function PetsWindow.redraw()
 	-- (petPerks) the perk lines make a tile taller; where it would no longer fit the screen (a small phone held
 	-- sideways), the picture gives up the difference, down to 44 real px
 	helperLine = true
-	local over = tileHeight(s, twoLines, anyAlso)
-		- math.floor(
-			screenHeight(scale) - TOPBAR / scale - ROOM * 2 - s.band - s.pad * 2 - s.head - 8
-		)
-	if anyAlso > 0 and over > 0 then
+	local tallest =
+		math.floor(screenHeight(scale) - TOPBAR / scale - ROOM * 2 - s.band - s.pad * 2 - s.head - 8)
+	local over = tileHeight(s, twoLines, anyAlso) - tallest
+	if fitOn then
+		-- (petFit) the picture is what Derek asked to keep big: where the tile would not fit the screen, the helper
+		-- line goes first (the slot rows on the right still say it), then the picture gives back its growth,
+		-- then it shrinks down to 44 real px as before
+		if over > 0 and breakdown() then
+			helperLine = false
+			over = tileHeight(s, twoLines, anyAlso) - tallest
+		end
+		if over > 0 then
+			local floor = math.min(s.pic, math.max(fitBase, math.ceil(44 / scale)))
+			local back = math.min(over, s.pic - math.ceil(44 / scale))
+			if anyAlso == 0 then
+				back = math.min(over, s.pic - floor) -- without perk lines the picture never went under its old size
+			end
+			if back > 0 then
+				s = table.clone(s)
+				s.pic -= back
+				s.tileH -= back
+			end
+		end
+	elseif anyAlso > 0 and over > 0 then
 		local cut = math.max(0, math.min(over, s.pic - math.ceil(44 / scale)))
 		if cut > 0 then
 			s = table.clone(s)
@@ -1093,6 +1138,7 @@ function PetsWindow.redraw()
 			tostring(helperLine),
 			tostring(fuseRow),
 			tostring(breakdown()),
+			tostring(fitOn),
 			tostring(LiveFlags.isOn(ONE_LINE_FLAG)),
 			tostring(LiveFlags.isOn(CrateViewRules.LINES_FLAG)),
 			tostring(LiveFlags.isOn(CrateViewRules.SINGLES_FLAG)),
