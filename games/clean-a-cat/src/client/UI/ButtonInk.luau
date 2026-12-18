@@ -444,7 +444,9 @@ end
 onCard = ButtonInk.onWatchedCard
 
 hear(ButtonInk.FLAG)
-ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. ButtonInk.EVERY_FLAG):Connect(applyOwned)
-ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. ButtonInk.FLAG):Connect(applyOwned)
+ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. ButtonInk.EVERY_FLAG)
+	:Connect(applyOwned)
+ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. ButtonInk.FLAG)
+	:Connect(applyOwned)
 
 return ButtonInk
