@@ -26,7 +26,12 @@ BellWaitRules.WAIT_MAX = 45
 
 -- Whether the bells chip waits now: the recap card or strip is open (`recapOpen`) or on its way (`recapDue`), and the
 -- bells have waited `waited` seconds so far.
-function BellWaitRules.waits(recapOpen: boolean, recapDue: boolean, waited: number, on: boolean): boolean
+function BellWaitRules.waits(
+	recapOpen: boolean,
+	recapDue: boolean,
+	waited: number,
+	on: boolean
+): boolean
 	return on and (recapOpen or recapDue) and waited < BellWaitRules.WAIT_MAX
 end
 

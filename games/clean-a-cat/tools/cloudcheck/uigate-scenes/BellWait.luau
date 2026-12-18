@@ -20,11 +20,16 @@ end
 
 local function bells(n: number)
 	local pill = BellViewRules.pill(true, true, n, 350, true, false)
-	h.UI.setBells(pill, { bells = pill.text, gift = true, rows = BellViewRules.rows({}, n), presents = {} })
+	h.UI.setBells(
+		pill,
+		{ bells = pill.text, gift = true, rows = BellViewRules.rows({}, n), presents = {} }
+	)
 end
 
 local function washEnds()
-	for _, name in { "christmasEvent", "hudDeclutter", "bellWait", "recapCard", "recapCalm", "recapMiddle" } do
+	for _, name in
+		{ "christmasEvent", "hudDeclutter", "bellWait", "recapCard", "recapCalm", "recapMiddle" }
+	do
 		h.flag(name, true)
 	end
 	workspace:SetAttribute("ChristmasOn", true)
@@ -80,7 +85,9 @@ return {
 				-- +450 or more: a lone gain from before the wash (one short of a chip) rides along
 				local n = gain and tonumber((string.gsub(gain.Text, "^%+", "")))
 				if n == nil or n < 450 then
-					error(`BellWait: the chip after the recap says {gain and gain.Text or "nothing"}, not +450 or more`)
+					error(
+						`BellWait: the chip after the recap says {gain and gain.Text or "nothing"}, not +450 or more`
+					)
 				end
 			end,
 		},

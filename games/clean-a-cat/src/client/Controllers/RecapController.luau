@@ -139,9 +139,12 @@ function RecapController.Start()
 				then math.min(PhotoFx.left(), PRINT_WAIT)
 				else 0
 			if LiveFlags.isOn(BellWaitRules.FLAG) then
-				require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("HUD"):WaitForChild("BellPill")).recapComing(
-					wait + BellWaitRules.DUE
-				)
+				require(
+					script.Parent.Parent
+						:WaitForChild("UI")
+						:WaitForChild("HUD")
+						:WaitForChild("BellPill")
+				).recapComing(wait + BellWaitRules.DUE)
 			end
 			if wait > 0 then
 				task.delay(wait, function()
