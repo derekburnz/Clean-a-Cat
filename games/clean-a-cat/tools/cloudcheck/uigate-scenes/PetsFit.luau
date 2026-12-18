@@ -34,7 +34,12 @@ local function pictures()
 	local gui = game:GetService("Players").LocalPlayer:FindFirstChildOfClass("PlayerGui")
 	local found = {}
 	for _, piece in gui:GetDescendants() do
-		if piece.Name == "Pic" and piece:IsA("GuiObject") and piece.Parent and piece.Parent.Name == "Stack" then
+		if
+			piece.Name == "Pic"
+			and piece:IsA("GuiObject")
+			and piece.Parent
+			and piece.Parent.Name == "Stack"
+		then
 			local tile = piece.Parent.Parent
 			if tile and string.match(tile.Name, "^Pet%d+$") and tile:IsA("GuiObject") then
 				table.insert(found, { pic = piece, tile = tile })
@@ -66,11 +71,15 @@ return {
 					local p0, p1 = pic.AbsolutePosition, pic.AbsolutePosition + pic.AbsoluteSize
 					local t0, t1 = tile.AbsolutePosition, tile.AbsolutePosition + tile.AbsoluteSize
 					if p0.X < t0.X - 1 or p1.X > t1.X + 1 or p0.Y < t0.Y - 1 or p1.Y > t1.Y + 1 then
-						error(`PetsFit: {tile.Name}'s picture {p0} to {p1} leaves its tile {t0} to {t1}`)
+						error(
+							`PetsFit: {tile.Name}'s picture {p0} to {p1} leaves its tile {t0} to {t1}`
+						)
 					end
 				end
 				if before and #found > 0 and found[1].pic.AbsoluteSize.X < before - 0.5 then
-					error(`PetsFit: the picture is {found[1].pic.AbsoluteSize.X} px, smaller than {before} px without petFit`)
+					error(
+						`PetsFit: the picture is {found[1].pic.AbsoluteSize.X} px, smaller than {before} px without petFit`
+					)
 				end
 			end,
 		},

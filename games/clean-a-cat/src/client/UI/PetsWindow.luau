@@ -1019,8 +1019,9 @@ function PetsWindow.redraw()
 	-- (petPerks) the perk lines make a tile taller; where it would no longer fit the screen (a small phone held
 	-- sideways), the picture gives up the difference, down to 44 real px
 	helperLine = true
-	local tallest =
-		math.floor(screenHeight(scale) - TOPBAR / scale - ROOM * 2 - s.band - s.pad * 2 - s.head - 8)
+	local tallest = math.floor(
+		screenHeight(scale) - TOPBAR / scale - ROOM * 2 - s.band - s.pad * 2 - s.head - 8
+	)
 	local over = tileHeight(s, twoLines, anyAlso) - tallest
 	if fitOn then
 		-- (petFit) the picture is what Derek asked to keep big: where the tile would not fit the screen, the helper
