@@ -1,0 +1,1 @@
+- `drySlow` (issue 3495): the player's blow dry is slower (3.5 s hold), the damp coat dries as the bar fills, puffs and a sparkle at the end, the dryer helps after 6 s idle. Needs handDryer and dryHold. Client only, nothing saved. Live after Derek has dried a cat on dev and says the pace feels right.

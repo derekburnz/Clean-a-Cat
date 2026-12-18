@@ -120,6 +120,78 @@ function DryStepRules.helps(waited: number): boolean
 	return waited == waited and waited >= DryStepRules.HELP_AFTER
 end
 
+-- (switch drySlow, issue 3495; Derek, 2026-12-17: "the blow dryer mini game is too fast") With dryHold, the dry
+-- takes longer and shows itself: the brush leaves the coat DAMP of the way wet (not dry), the dryer lifts the rest as
+-- its bar fills, a soft puff every PUFF_EVERY seconds blown, and the wait before the dryer helps is longer. All the
+-- functions below take `slow` (the switch) and give the dryHold numbers with it off.
+DryStepRules.SLOW_FLAG = "drySlow"
+DryStepRules.SLOW_HOLD_SECONDS = 3.5
+DryStepRules.SLOW_HELP_AFTER = 6
+DryStepRules.DAMP = 0.5
+DryStepRules.PUFF_EVERY = 0.5
+-- While it blows the dryer wobbles round the press like a hand moving it: WOBBLE of the cat's half size, one turn
+-- every WOBBLE_SECONDS. Reduced Motion holds it still.
+DryStepRules.WOBBLE = 0.12
+DryStepRules.WOBBLE_SECONDS = 0.6
+
+function DryStepRules.holdSeconds(slow: boolean): number
+	return if slow then DryStepRules.SLOW_HOLD_SECONDS else DryStepRules.HOLD_SECONDS
+end
+
+function DryStepRules.helpAfter(slow: boolean): number
+	return if slow then DryStepRules.SLOW_HELP_AFTER else DryStepRules.HELP_AFTER
+end
+
+-- The seconds blown after `dt` more, up to the hold for `slow`.
+function DryStepRules.blowFor(blown: number, dt: number, slow: boolean): number
+	local hold = DryStepRules.holdSeconds(slow)
+	local had = math.clamp(number(blown, 0), 0, hold)
+	if dt ~= dt or dt <= 0 then
+		return had
+	end
+	return math.min(had + math.min(dt, 0.1), hold)
+end
+
+function DryStepRules.fillFor(blown: number, slow: boolean): number
+	return math.clamp(number(blown, 0) / DryStepRules.holdSeconds(slow), 0, 1)
+end
+
+function DryStepRules.doneFor(blown: number, slow: boolean): boolean
+	return number(blown, 0) >= DryStepRules.holdSeconds(slow) - 1e-6
+end
+
+function DryStepRules.helpsFor(waited: number, slow: boolean): boolean
+	return waited == waited and waited >= DryStepRules.helpAfter(slow)
+end
+
+-- How wet the coat looks after `strokes` of `total` brush strokes: 1 to 0 as before, or 1 to DAMP when the
+-- player's slow dry follows (`damp`), so the dryer has something to dry.
+function DryStepRules.brushWet(strokes: number, total: number, damp: boolean): number
+	local left = math.clamp(1 - number(strokes, 0) / math.max(number(total, 1), 1), 0, 1)
+	return if damp then DryStepRules.DAMP + (1 - DryStepRules.DAMP) * left else left
+end
+
+-- How wet the coat looks `blown` seconds into the slow dry: DAMP down to 0 as the bar fills.
+function DryStepRules.dryWet(blown: number): number
+	return DryStepRules.DAMP * (1 - DryStepRules.fillFor(blown, true))
+end
+
+-- Does a puff show: the blown seconds went from `had` past a PUFF_EVERY mark to `now`.
+function DryStepRules.puffDue(had: number, now: number): boolean
+	local every = DryStepRules.PUFF_EVERY
+	return math.floor(number(now, 0) / every) > math.floor(number(had, 0) / every)
+end
+
+-- The hand's wobble round the press `t` seconds in, as a share of the cat's half size along the camera's right
+-- (first) and up (second). Still (Reduced Motion, or the switch off) gives none.
+function DryStepRules.wobble(t: number, still: boolean): (number, number)
+	if still then
+		return 0, 0
+	end
+	local turn = number(t, 0) / DryStepRules.WOBBLE_SECONDS * 2 * math.pi
+	return DryStepRules.WOBBLE * math.cos(turn), DryStepRules.WOBBLE * math.sin(turn)
+end
+
 -- Where the nozzle's mouth is while it blows at `spot` (the press on or beside the cat).
 function DryStepRules.blowMouth(
 	spot: Vector3,
