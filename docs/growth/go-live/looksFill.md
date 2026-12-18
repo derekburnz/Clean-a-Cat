@@ -1,0 +1,1 @@
+- `looksFill` (issue 3516): the Looks tab's grid fills its window down to the bottom, so more rows show and no blank space sits under a cut row. Client only, needs windowBig (and tabRowFirst for the exact fit). May go live with the next live push once Derek has seen it on dev.

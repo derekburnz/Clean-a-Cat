@@ -56,6 +56,14 @@ local LOCKED_FILL = Color3.fromHex("3E3550")
 local OWNED_FILL = Color3.fromHex("FFFFFF")
 local ON_FILL = Color3.fromHex("FFF1C2")
 local CLEAR_FLAG = "looksClear"
+-- Switch looksFill (issue 3516, Derek 2026-12-17: "stuff inside the looks section of menu get their bottom cutoff even
+-- if they can fit more and make you scroll make it just show more instead below and not so much blank space at bottom
+-- of menu"). The grid's list filled a holder of fixed height (MoreBelow.wrap), and Window's windowBig grows only a
+-- list of a set height, so the grid kept gridHeight's one row and a peek while tabFrame padded the card to the Pets
+-- tab's height: row two cut and blank room under it. With it on the list has a set height (MoreBelow keeps it, and
+-- its holder follows), so windowBig grows it down to the card's frame on every tab and more rows show before any
+-- scrolling. Client only; off by default.
+local FILL_FLAG = "looksFill"
 local TAB_WORDS: { [string]: string } =
 	{ outfit = "Pet outfits", theme = "Spa decor", accessory = "Accessories" } -- (looksClear) by kind
 local BAR_TRACK = Color3.fromHex("F3E6FF")
@@ -499,8 +507,15 @@ function CosmeticsWindow.refresh()
 	scroll.CanvasSize = UDim2.new()
 	-- the grid in a holder with the "more below" mark over its foot (switch edgeRoom, issue 2764: on an iPhone 14 the
 	-- Pet outfits list showed one row and no sign of more; off: the mark never shows)
-	local gridHolder = MoreBelow.wrap(scroll, "GridHolder", holder, 12)
-	gridHolder.Size = UDim2.new(1, 0, 0, gridHeight(s, short, width, #(state.tiles[tab] or {})))
+	local fill = LiveFlags.isOn(FILL_FLAG)
+	local gridHolder = MoreBelow.wrap(scroll, "GridHolder", holder, 12, fill)
+	local gridH = gridHeight(s, short, width, #(state.tiles[tab] or {}))
+	if fill then
+		-- (looksFill) a set height windowBig can grow into the card's frame (the holder follows it)
+		scroll.Size = UDim2.new(1, 0, 0, gridH)
+	else
+		gridHolder.Size = UDim2.new(1, 0, 0, gridH)
+	end
 	local grid = box("Inside", scroll)
 	grid.AutomaticSize = Enum.AutomaticSize.Y
 	-- on a short screen at most SHORT_COLUMNS across, centred, so no tile reaches the thumbstick's corner
@@ -511,6 +526,11 @@ function CosmeticsWindow.refresh()
 	grid.Position = UDim2.fromScale(0.5, 0)
 	local room = Instance.new("UIPadding") -- the gold edge of a worn tile stays inside the scroll
 	room.PaddingTop, room.PaddingBottom = UDim.new(0, 6), UDim.new(0, 6)
+	if fill then
+		-- (looksFill) a grid grown to the frame's edge by a hair less than its foot room still shows its "more below"
+		-- mark with every row whole (6 px over MoreBelowRules.SLACK): the foot keeps just the worn tile's 3 px edge
+		room.PaddingBottom = UDim.new(0, 4)
+	end
 	room.Parent = grid
 	local layout = Instance.new("UIGridLayout")
 	layout.CellSize = UDim2.fromOffset(s.tile.X, s.tile.Y)
