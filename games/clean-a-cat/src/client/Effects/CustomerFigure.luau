@@ -48,7 +48,9 @@ CustomerFigure.JOINT_PREFIX = "Joint" -- root Vector3 attributes: JointHead, Joi
 CustomerFigure.ARM_ATTRIBUTE = "CarryArmDegrees" -- on the model: how far the carrying arm is held out
 -- child Models of the figure that are not its own parts: the carrier rides only once attach is called, and the cat on
 -- the counter (CounterRules.CAT_NAME) is placed by the line controller and never moved or hidden from here
-CustomerFigure.APART = table.freeze({ Carrier = true, CounterCat = true } :: { [string]: boolean })
+-- (waitIdles) WaitIdle's phone or headphones ride only once attached
+CustomerFigure.APART =
+	table.freeze({ Carrier = true, CounterCat = true, WaitProp = true } :: { [string]: boolean })
 -- CounterCrate's two local marks on the figure (its EMPTY_HAND_ATTRIBUTE and REACH_ATTRIBUTE, kept as plain names here
 -- so this module needs nothing but CustomerPose): the carrier in the hand is hidden while its copy sits on the counter,
 -- so the arm hangs straight, and the arm reaches forward as the crate is set down (issue 757; its REACH numbers).
@@ -64,6 +66,9 @@ CustomerFigure.MAX_DT = 0.1 -- a frame longer than this (a hitch, a first step) 
 
 -- (switch ownerSit) Effects/OwnerSit sets this: the seat a waiting owner's figure is to sit on, or nil.
 CustomerFigure.seatOf = nil :: ((Model) -> Vector3?)?
+-- (switch waitIdles) Effects/WaitIdle sets this: a seated waiting owner's act (phone, doze, music, stretch) laid over
+-- the seated pose each frame: (figure, now, reduced)
+CustomerFigure.acting = nil :: ((any, number, boolean) -> ())?
 
 -- What the line controller knows about a customer this frame.
 export type State = {
@@ -484,6 +489,10 @@ local function advance(figure: Figure, state: State?, now: number, ground: CFram
 		pose.legR += (OwnerSit.LEG - pose.legR) * sit
 		pose.armL += OwnerSit.ARM * sit
 		pose.armR += OwnerSit.ARM * sit
+	end
+	local acting = CustomerFigure.acting
+	if acting then
+		acting(figure, now, reduced)
 	end
 end
 

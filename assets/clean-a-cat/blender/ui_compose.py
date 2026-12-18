@@ -40,6 +40,32 @@ def _square(im, size, trim):
     return im.resize((size, size), Image.LANCZOS)
 
 
+ROUND_EDGE = 0.035                       # of the final size: room inside the circle's edge for the frame's own rim
+
+
+def _in_circle(im, size):
+    """A whole pet (#3511) fitted inside the circle the Pets card draws: trimmed to its alpha, centred on its own box,
+    and scaled so its farthest visible pixel, outline included, sits inside that circle. Framed by the model's size,
+    so a wide or tall pet comes out a little smaller and nothing is ever cut."""
+    box = im.getchannel("A").point(lambda a: 255 if a > 8 else 0).getbbox()
+    im = im.crop(box)
+    cx, cy = im.width / 2, im.height / 2
+    alpha = im.getchannel("A").point(lambda a: 255 if a > 8 else 0)
+    far = 1.0
+    px = alpha.load()
+    step = max(1, min(im.size) // 256)
+    for y in range(0, im.height, step):
+        for x in range(0, im.width, step):
+            if px[x, y]:
+                far = max(far, ((x + 0.5 - cx) ** 2 + (y + 0.5 - cy) ** 2) ** 0.5)
+    r = max(2, round(size * OUTLINE))
+    k = (size / 2 - r - size * ROUND_EDGE) / (far + step)
+    im = im.resize((max(1, round(im.width * k)), max(1, round(im.height * k))), Image.LANCZOS)
+    out = Image.new("RGBA", (size, size), (0, 0, 0, 0))
+    out.alpha_composite(im, ((size - im.width) // 2, (size - im.height) // 2))
+    return out
+
+
 def _inked(im, open_bottom):
     """im with an ink outline grown from its alpha. open_bottom: no outline along the bottom edge (a portrait's
     chest is cut there on purpose)."""
@@ -67,6 +93,9 @@ def finish(raw_path, out_dir):
     im = Image.open(raw_path).convert("RGBA")
     if name.startswith("shop_"):                     # a shop card's picture (#1030): trimmed like an icon, portrait size
         plain = _square(im, PORTRAIT, trim=True)
+        inked = _inked(plain, open_bottom=False)
+    elif name.startswith("portrait_PetWhole_"):     # a whole pet inside its round frame, outlined all round
+        plain = _in_circle(im, PORTRAIT)
         inked = _inked(plain, open_bottom=False)
     elif is_portrait:
         plain = _square(im, PORTRAIT, trim=False)
