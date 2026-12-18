@@ -336,8 +336,16 @@ local function follow(stroke: UIStroke)
 	apply(stroke)
 end
 
+-- The outlines are copied out first: applying one can follow new ones (inkCover's plug outlines), and adding keys to
+-- `strokes` while walking it lets Luau skip keys when the table grows. Whether it grows there depends on when the
+-- collector last cleared the weak table, so a word could keep its old plugs on one machine and not another (main's
+-- full check, 2026-12-18: InkCoverOn red on GitHub's desktop size only).
 local function applyAll()
+	local list: { UIStroke } = {}
 	for stroke in strokes do
+		table.insert(list, stroke)
+	end
+	for _, stroke in list do
 		if stroke.Parent ~= nil then
 			apply(stroke)
 		end
@@ -520,7 +528,12 @@ function TextInk.watchWorld()
 		:Connect(function()
 			if worldWatched then
 				applyAll()
+				-- copied first, as in applyAll: a convert can follow new words
+				local list: { Instance } = {}
 				for words in oldWords do
+					table.insert(list, words)
+				end
+				for _, words in list do
 					convert(words)
 				end
 			else
