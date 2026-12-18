@@ -189,11 +189,77 @@ def pet_portrait(name, mat, out):
     return path
 
 
+# (#3511) whole-pet pictures that failed the image gate (library/areas/review-qa/image-gate.md) as first drawn: the
+# picture leaves out the part a filter could misread. "hide" drops a whole part; "top" drops the highest loose piece of
+# a part (a pompom on a hat); "cut" drops what a part has above the ear tips (a plume). Suffixes match a part's name
+# end exactly after the pet's name, so "_Glow" is not "_Sail_Glow". Picture only: the models in the game are unchanged.
+WHOLE_FIX = {
+    "Angler": [("hide", "_Prop"), ("hide", "_Glow")],   # the lure on its stalk (and its glowing bulb): a knob on top
+    "Bumble": [("hide", "_Prop"), ("hide", "_Glow")],   # the ball-tipped feelers read as two knobs on top
+    "Knight": [("cut", "_Prop")],                  # the plume stood up off the helmet as a knob
+    "Jingle": [("top", "_Prop")],                  # the hat's pompom
+    "Sleet": [("top", "_Prop")],                   # the hat's pompom
+    "Snowball": [("hide", "_Prop2"), ("hide", "_Arms_Glow")],   # the forked stick arm read as a hand
+    "Twig": [("hide", "_Prop"), ("hide", "_Glow")],     # the forked antlers (and their berries) read as raised fingers
+}
+
+
+def _drop_top(ob):
+    """Delete the loose piece of `ob` whose top is highest (a pompom or a plume)."""
+    import bmesh
+    bm = bmesh.new()
+    bm.from_mesh(ob.data)
+    bm.verts.ensure_lookup_table()
+    seen, pieces = set(), []
+    for v in bm.verts:
+        if v.index in seen:
+            continue
+        stack, piece = [v], []
+        seen.add(v.index)
+        while stack:
+            cur = stack.pop()
+            piece.append(cur)
+            for e in cur.link_edges:
+                o = e.other_vert(cur)
+                if o.index not in seen:
+                    seen.add(o.index)
+                    stack.append(o)
+        pieces.append(piece)
+    if len(pieces) > 1:
+        mw = ob.matrix_world
+        top = max(pieces, key=lambda pc: max((mw @ v.co).z for v in pc))
+        bmesh.ops.delete(bm, geom=top, context="VERTS")
+        bm.to_mesh(ob.data)
+    bm.free()
+
+
+def _cut_above(ob, z):
+    """Delete every face of `ob` with a corner above world height `z`."""
+    import bmesh
+    bm = bmesh.new()
+    bm.from_mesh(ob.data)
+    mw = ob.matrix_world
+    gone = [f for f in bm.faces if any((mw @ v.co).z > z for v in f.verts)]
+    bmesh.ops.delete(bm, geom=gone, context="FACES")
+    bm.to_mesh(ob.data)
+    bm.free()
+
+
 def pet_whole(name, mat, out):
     """A crate pet whole (#3511): framed on the bounds of every part it wears, so big pets (Dragon's wings, Midas's
     crown and fan) are never cut off. `ui_compose.py` then fits it inside the circle the Pets card draws, so the
     picture is never cropped by its own edge either (portrait_PetWhole_<Name>.png)."""
     objs = [o for o in pets.build_pet(name, mat) if not o.name.endswith(STAR_OBJECTS)]
+    for how, suffix in WHOLE_FIX.get(name, []):
+        for ob in [o for o in objs if o.name == f"CleanACat_Pet_{name}{suffix}"]:
+            if how == "hide":
+                objs.remove(ob)
+                ob.hide_render = True
+            elif how == "cut":
+                ears = [o for o in objs if o.name.endswith(("_EarL", "_EarR"))]
+                _cut_above(ob, common.bounds(ears)[1].z + 0.04)
+            else:
+                _drop_top(ob)
     bpy.context.view_layer.update()
     path = os.path.join(out, f"portrait_PetWhole_{name}.png")
     shot(objs, path, PORTRAIT_RAW, PORTRAIT_VIEW, pad=1.08)

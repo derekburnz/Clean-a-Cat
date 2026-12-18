@@ -43,6 +43,27 @@ def _square(im, size, trim):
 ROUND_EDGE = 0.035                       # of the final size: room inside the circle's edge for the frame's own rim
 
 
+# (#3511) a whole-pet picture whose coat read as a skin tone field at the image gate: its peach and tan pixels turn
+# to a coral pink. Picture only.
+RETINT = {"portrait_PetWhole_Petal": (0.96, 1.35)}     # name: (new hue 0 to 1, saturation factor)
+
+
+def _retint(im, hue, sat):
+    """im with its orange-hued pixels (peach, tan, apricot) moved to `hue`, saturation times `sat`."""
+    alpha = im.getchannel("A")
+    h, s, v = im.convert("RGB").convert("HSV").split()
+    hp, sp = h.load(), s.load()
+    new_h = round(hue * 255)
+    for y in range(im.height):
+        for x in range(im.width):
+            if 8 <= hp[x, y] <= 34 and sp[x, y] > 25:          # orange hues, not greys or whites
+                hp[x, y] = new_h
+                sp[x, y] = min(255, round(sp[x, y] * sat))
+    out = Image.merge("HSV", (h, s, v)).convert("RGBA")
+    out.putalpha(alpha)
+    return out
+
+
 def _in_circle(im, size):
     """A whole pet (#3511) fitted inside the circle the Pets card draws: trimmed to its alpha, centred on its own box,
     and scaled so its farthest visible pixel, outline included, sits inside that circle. Framed by the model's size,
@@ -91,6 +112,8 @@ def finish(raw_path, out_dir):
     name = os.path.splitext(os.path.basename(raw_path))[0]
     is_portrait = name.startswith("portrait_")
     im = Image.open(raw_path).convert("RGBA")
+    if name in RETINT:
+        im = _retint(im, *RETINT[name])
     if name.startswith("shop_"):                     # a shop card's picture (#1030): trimmed like an icon, portrait size
         plain = _square(im, PORTRAIT, trim=True)
         inked = _inked(plain, open_bottom=False)
