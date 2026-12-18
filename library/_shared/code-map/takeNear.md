@@ -1,0 +1,1 @@
+- Take button only close by and just under the counter cat (takeNear, issue 3491): `shared/TakeButtonRules.luau` (`NEAR`, `LEAVE`, `reach`, `seen`, `placeNear`), `client/UI/HUD/TakeButton.luau` (`set` near argument; `UI.takeShown` in `client/UI/init.luau`), `client/Controllers/CarryController.luau` (`syncTakeButton`), gate scene `tools/cloudcheck/uigate-scenes/TakeNear.luau`.

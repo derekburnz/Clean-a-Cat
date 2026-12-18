@@ -904,8 +904,19 @@ end
 -- (switch takeButton, issue 3296) Shows or hides the steady Take button (CarryController, while a counter cat waits
 -- in reach); `key` and `pad` press it too and show on it; `under` is that cat's lowest point on the screen, which
 -- the button stands just under (nil: out of view). UI.onTake(fn) runs fn when it is pressed.
-function UI.setTake(shown: boolean, key: Enum.KeyCode?, pad: Enum.KeyCode?, under: Vector2?)
-	require(script:WaitForChild("HUD"):WaitForChild("TakeButton")).set(shown, key, pad, under)
+function UI.setTake(
+	shown: boolean,
+	key: Enum.KeyCode?,
+	pad: Enum.KeyCode?,
+	under: Vector2?,
+	near: boolean?
+)
+	require(script:WaitForChild("HUD"):WaitForChild("TakeButton")).set(shown, key, pad, under, near)
+end
+
+-- Whether the screen's Take button shows now (CarryController's takeNear give: once shown it stays until LEAVE).
+function UI.takeShown(): boolean
+	return require(script:WaitForChild("HUD"):WaitForChild("TakeButton")).shown()
 end
 
 function UI.onTake(fn: () -> ())
