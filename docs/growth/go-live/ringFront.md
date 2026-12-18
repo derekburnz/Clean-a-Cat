@@ -1,0 +1,1 @@
+- `ringFront` (issue 3527): each town stand's walk-up ring sits in front of the stand with its picture in the middle; the mailbox moves beside the Ideas Board and the advent board and Event Booth spread out in their gap, so no ring reaches a spa walk. Needs stationLayout on. No save change: may go live with the next live publish after Derek has seen it on dev.

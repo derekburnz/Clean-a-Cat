@@ -1,0 +1,1 @@
+- `everyTip` (issue 3502): every wash step and spa task shows its show-how tip the first time and after 2 s idle. Client only, needs washShowHow and stepHint on; the dry tip needs handDryer and dryHold, the photo tip needs photoTap. May go live once seen on dev with a wash where each step is left 2 s.

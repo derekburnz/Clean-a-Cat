@@ -298,5 +298,76 @@ return function()
 				expect(count).to.equal(2)
 			end
 		)
+		it(
+			"ringFront: each stand's ring lies clear in front of its body, so the picture in its middle is inside the ring",
+			function()
+				expect(TownPropRules.FRONT_FLAG).to.equal("ringFront")
+				expect(TownPropRules.FRONT_RADIUS >= 5.6).to.equal(true)
+				for asset, body in TownPropRules.BODIES do
+					local offset = TownPropRules.frontOffset(asset) :: number
+					-- the body's front is size.Z / 2 - at.Z out along -Z; the near rim stays FRONT_GAP past it
+					local front = body.size.Z / 2 - body.at.Z
+					expect(math.abs(offset - (math.max(front, 0) + TownPropRules.FRONT_GAP)) < 1e-6).to.equal(
+						true
+					)
+					expect(offset >= TownPropRules.FRONT_GAP).to.equal(true)
+					-- the picture (StandRing's 0.42 of the ring's width) round the middle never reaches the body
+					local middle = offset + TownPropRules.FRONT_RADIUS
+					expect(middle - TownPropRules.FRONT_RADIUS * 0.42 > front).to.equal(true)
+				end
+				expect(TownPropRules.frontOffset("CleanACat_Prop_Unknown")).to.equal(nil)
+			end
+		)
+		it(
+			"ringFront: the moved stands keep every ring off the spa walks and apart (Review-QA, PR 3533)",
+			function()
+				-- the town's own spots (CleanACat_Area_TownRing), fountain at the origin; walks are 20 studs wide on the spa
+				-- bearings, every 60 degrees from +Z
+				local spots: { [string]: Vector3 } = {
+					Board = Vector3.new(52, 0, 0),
+					EventBooth = Vector3.new(-26, 0, -45),
+					Stall = Vector3.new(-52, 0, 0),
+				}
+				local assets: { [string]: string } = {
+					Feedback = "CleanACat_Prop_FeedbackMailbox",
+					EventBooth = "CleanACat_Prop_EventBooth",
+					Advent = "CleanACat_Prop_AdventBoard",
+					Stall = "CleanACat_Prop_TravelStall",
+					Board = "CleanACat_Prop_IdeasBoard",
+				}
+				local radius = TownPropRules.FRONT_RADIUS
+				local rings: { [string]: Vector3 } = {}
+				for station, asset in assets do
+					local moved = TownPropRules.FRONT_SPOTS[station]
+					local at = if moved
+						then TownPropRules.spreadPoint(
+							spots[moved.from],
+							Vector3.zero,
+							moved.turn,
+							moved.radius
+						)
+						else spots[station]
+					local inward = -Vector3.new(at.X, 0, at.Z).Unit
+					local middle = at
+						+ inward * ((TownPropRules.frontOffset(asset) :: number) + radius)
+					rings[station] = middle
+					local bearing = math.atan2(middle.X, middle.Z)
+					for k = 0, 5 do
+						local off = bearing - k * math.pi / 3
+						if math.cos(off) > 0 then
+							-- the rim stays outside the walk's 10 stud half width
+							local lateral = middle.Magnitude * math.abs(math.sin(off))
+							expect(lateral - radius >= 10.4).to.equal(true)
+						end
+					end
+					-- the stand stays on the paving (radius under 58)
+					expect(at.Magnitude < 58).to.equal(true)
+				end
+				expect((rings.Advent - rings.EventBooth).Magnitude >= 2 * radius + 1).to.equal(true)
+				expect((rings.Feedback - rings.Stall).Magnitude >= 2 * radius + 1).to.equal(true)
+				expect((rings.Feedback - rings.Board).Magnitude >= 2 * radius + 1).to.equal(true)
+				expect(TownPropRules.FRONT_SPOTS.Stall).to.equal(nil) -- its buy is range checked from Spot_Stall
+			end
+		)
 	end)
 end
