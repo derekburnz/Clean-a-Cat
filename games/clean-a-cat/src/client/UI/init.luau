@@ -14,6 +14,7 @@
 --                             issue 2719; the UI gate scene)
 --   UI.setAwayLine(text, seen, helpers) "+1,240 while away" under the coin pill on join (switch awayCoins, issue
 --                              1568); `helpers` puts the helpers' picture in front (helperAway, issue 2785)
+--                              With awayTop (issue 3490) it is its own pill at the top middle instead
 --   UI.setCoinBump(k, n)      the coin pill's bump and the number it counts up through (Effects/CoinBump, #826)
 --   UI.setBells(pill, booth)  Winter Bells: the bell pill in the coin pill and the Event Booth window it opens
 --                             (HUD/BellPill, EventBoothWindow, switch christmasEvent, issue 2051)
@@ -1508,6 +1509,11 @@ end
 
 function UI.onPetFuse(fn: (ids: { number }) -> ())
 	PetsWindow.onFuse(fn)
+end
+
+-- (fuseAll, issue 3519) fn(sig) when Fuse all is confirmed: the sig of the plan the confirm showed (FuseAllRules).
+function UI.onPetFuseAll(fn: (sig: string) -> ())
+	PetsWindow.onFuseAll(fn)
 end
 
 -- The helpers' shown names (the server's filtered StaffName_<id>; missing means the default) and whether a hired

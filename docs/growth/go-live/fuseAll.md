@@ -1,0 +1,1 @@
+- `fuseAll` (issue 3519): Fuse all and easier fusing in the Pets window (fusable pets first with a gold rim, a gold Fuse pill, a Fuse all confirm). Needs pets and petsWindow on. Code only, no product or picture. May go live once Derek has tried it on dev.

@@ -7,6 +7,7 @@
 --                                    ids); `second` with the Second pet slot pass: two slots on each row
 --   PetsWindow.onPlace(fn)           fn(petId, slot?) when a pet tile is tapped: into the picked slot, or off it
 --   PetsWindow.onFuse(fn)            fn(ids) when Fuse is pressed on three of the same
+--   PetsWindow.onFuseAll(fn)         fn(sig) when Fuse all is confirmed (switch fuseAll, UI/FuseAllPanel)
 --   PetsWindow.setNames(names, on)   the helpers' shown names ({ [id] = name }, from the server's filtered
 --                                    StaffName_<id>) and whether a hired helper's row offers Rename (switch staffRename)
 --   PetsWindow.onRename(fn)          fn(helperId) when a hired helper's picture (with its pencil) is tapped
@@ -31,12 +32,14 @@ local BodyTextRules = require(Shared:WaitForChild("BodyTextRules"))
 local CrateRules = require(Shared:WaitForChild("CrateRules"))
 local CrateViewRules = require(Shared:WaitForChild("CrateViewRules"))
 local EquipBestRules = require(Shared:WaitForChild("EquipBestRules"))
+local FuseAllRules = require(Shared:WaitForChild("FuseAllRules"))
 local HotelViewRules = require(Shared:WaitForChild("HotelViewRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local PlainWordsRules = require(Shared:WaitForChild("PlainWordsRules"))
 
 local BonusPic = require(script.Parent:WaitForChild("BonusPic"))
 local DeviceWords = require(script.Parent:WaitForChild("DeviceWords"))
+local FuseAllPanel = require(script.Parent:WaitForChild("FuseAllPanel"))
 local HelperFace = require(script.Parent:WaitForChild("HelperFace"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
@@ -154,6 +157,9 @@ type Parts = {
 	bestPush: Frame,
 	bestPic: Frame,
 	bestWords: TextLabel,
+	fuseAll: TextButton, -- (fuseAll) in the "Your pets" heading row
+	fuseAllPic: Frame,
+	fuseAllWords: TextLabel,
 }
 
 local parts: Parts? = nil
@@ -197,6 +203,10 @@ local names: { [string]: string } = {} -- helper id -> the name the server showe
 local renamable = false
 local renameListeners: { (id: string) -> () } = {}
 local fuseListeners: { (ids: { number }) -> () } = {}
+-- (fuseAll, issue 3519, Derek 2026-12-17: "easier to find/navigate the fusing", "maybe add a fuse all") the pets that
+-- can fuse go first with a gold rim and a gold Fuse pill, and Fuse all at the top of "Your pets" opens FuseAllPanel
+local fuseAllListeners: { (sig: string) -> () } = {}
+local FUSE_RIM = Color3.fromHex("F2B630") -- a fusable tile's rim, the gold of the Fuse pill
 
 local function frame(name: string, parent: Instance): Frame
 	local f = Instance.new("Frame")
@@ -402,6 +412,10 @@ local function drawTile(
 	Kit.corner(tile, UDim.new(0, 18))
 	local edge = Kit.stroke(tile, 3)
 	edge.Color = Kit.line()
+	if group.canFuse and LiveFlags.isOn(FuseAllRules.FLAG) then
+		edge.Color = FUSE_RIM -- (fuseAll) a pet that can fuse stands out in the list
+		edge.Thickness = 4
+	end
 	-- the tile's words and pictures sit in their own stack, so the tap area over the tile is not laid out with them
 	local body = frame("Stack", tile)
 	body.Size = UDim2.fromScale(1, 1)
@@ -568,7 +582,10 @@ local function drawTile(
 				-- (fuseSoft, issue 1872, Derek 2026-12-06: "make the fuse button less big and more friendly of a ui
 				-- not so aggressive") a small cream pill just round the trade, with a thinner edge; still a full tap
 				if paint then
-					paint.Color = ColorSequence.new(FUSE_SOFT_TOP, FUSE_SOFT_BOTTOM)
+					-- (fuseAll) gold, so the button reads as one at a glance; still the small friendly pill
+					paint.Color = if LiveFlags.isOn(FuseAllRules.FLAG)
+						then ColorSequence.new(FUSE_GOLD_TOP, FUSE_GOLD_BOTTOM)
+						else ColorSequence.new(FUSE_SOFT_TOP, FUSE_SOFT_BOTTOM)
 				end
 				fuse.Size = UDim2.fromOffset(sayW + 6 + star + 28, high)
 				local round = fuse:FindFirstChildOfClass("UICorner") :: UICorner?
@@ -948,6 +965,32 @@ function PetsWindow.redraw()
 	local roomy = LiveFlags.isOn(ROOMY_FLAG)
 	p.leftNote.Visible = not short and not LiveFlags.isOn(FUSE_SHOW_FLAG)
 	p.leftNote.Text = PlainWordsRules.now(LEFT_NOTE)
+	-- (fuseAll) Fuse all in the "Your pets" heading row while some pet can fuse; the row grows to its 44 real px tap
+	local fusePlan: FuseAllRules.Plan? = if LiveFlags.isOn(FuseAllRules.FLAG)
+		then FuseAllRules.plan(pets, away)
+		else nil
+	local fuseAllOn = fusePlan ~= nil and fusePlan.fuses > 0
+	local leftHeadH = if fuseAllOn then math.max(s.head, bestH) else s.head
+	p.fuseAll.Visible = fuseAllOn
+	p.leftTitle.Visible = true
+	if fuseAllOn then
+		local fuseW = math.ceil(measure("Fuse all", s.say) * 1.15) + (bestH - 12) + 8 + 28
+		p.fuseAll.Size = UDim2.fromOffset(fuseW, bestH)
+		p.fuseAllPic.Size = UDim2.fromOffset(bestH - 12, bestH - 12)
+		p.fuseAllWords.TextSize = s.say
+		p.leftHead.Size = UDim2.new(1, 0, 0, leftHeadH)
+		p.leftNote.Visible = false
+		-- too narrow for the title and the button (a small phone): the button wins, the tiles say they are pets
+		p.leftTitle.Visible = measure(p.leftTitle.Text, s.headText) * 1.15 + 10 + fuseW <= leftW - 8
+	end
+	FuseAllPanel.layout(width - 2 * s.pad, scale, short)
+	if FuseAllPanel.isOpen() then
+		if fusePlan and fusePlan.fuses > 0 then
+			FuseAllPanel.show(fusePlan) -- the pets changed under it: it shows what Fuse all would do now
+		else
+			FuseAllPanel.hide()
+		end
+	end
 	p.rightNote.Text = DeviceWords.say(RIGHT_NOTE) -- (deviceWords) Press a slot on a controller, Click with a mouse
 	p.rightNote.Visible = not short and not roomy
 	p.rightTitle.Visible = not roomy -- (petsRoomy) the slots' own faces say who has a pet
@@ -980,6 +1023,14 @@ function PetsWindow.redraw()
 
 	-- the pets
 	local groups = CrateViewRules.tiles(pets, LiveFlags.isOn(CrateViewRules.SINGLES_FLAG))
+	if LiveFlags.isOn(FuseAllRules.FLAG) then
+		-- (fuseAll) the pets that can fuse first, every tile of that pet and star together
+		groups = FuseAllRules.fuseFirst(groups, function(group: CrateViewRules.Group): string
+			return group.key
+		end, function(group: CrateViewRules.Group): boolean
+			return group.canFuse
+		end)
+	end
 	fuseRow = not tidy
 	for _, group in groups do
 		fuseRow = fuseRow or group.canFuse
@@ -1108,12 +1159,13 @@ function PetsWindow.redraw()
 	p.cratesInfo.TextSize = s.say
 	p.cratesLine.Size = UDim2.new(1, -(CRATES_H + 144 + (if quick then cratesH - 2 else 0)), 1, 0)
 	-- on a short screen the crates row takes the "Your pets" heading's place, so the window still fits
-	p.leftHead.Visible = not (cratesOn and short)
-	if cratesOn and not short then
+	p.leftHead.Visible = not (cratesOn and short) or fuseAllOn -- (fuseAll) Fuse all keeps its row
+	if cratesOn and (not short or fuseAllOn) then
 		room -= cratesH + 8
 	elseif cratesOn then
 		room -= math.max(cratesH - s.head, 0)
 	end
+	room -= leftHeadH - s.head -- (fuseAll) the taller heading row with Fuse all in it
 	-- (petsTidy) at least one whole row with the list's padding, so the tiles' outlines are not cut at the bottom
 	local listH = math.max(tileH + (if tidy then 8 else 0), math.min(s.listH, room))
 	p.scroll.Size = UDim2.new(1, 0, 0, listH)
@@ -1146,6 +1198,7 @@ function PetsWindow.redraw()
 			tostring(LiveFlags.isOn(TIDY_FLAG)),
 			tostring(LiveFlags.isOn(FUSE_SHOW_FLAG)),
 			tostring(LiveFlags.isOn(FUSE_SOFT_FLAG)),
+			tostring(LiveFlags.isOn(FuseAllRules.FLAG)),
 			tostring(LiveFlags.isOn(Kit.CHIP_FIT_FLAG)),
 		}
 		local ctx = table.concat(parts, ",")
@@ -1316,6 +1369,11 @@ function PetsWindow.onFuse(fn: (ids: { number }) -> ())
 	table.insert(fuseListeners, fn)
 end
 
+-- (fuseAll) fn(sig) when the Fuse all confirm's Fuse all is pressed: the sig of the plan it showed.
+function PetsWindow.onFuseAll(fn: (sig: string) -> ())
+	table.insert(fuseAllListeners, fn)
+end
+
 local function heading(parent: Instance, title: string, note: string): (Frame, TextLabel, TextLabel)
 	local head = frame("Head", parent)
 	head.LayoutOrder = 1
@@ -1336,6 +1394,11 @@ function PetsWindow.build(root: Instance): Frame
 	local window = Window.new("Pets", "Pets", "Pets", root)
 	window.close.Activated:Connect(function()
 		window.layer.Visible = false
+	end)
+	window.layer:GetPropertyChangedSignal("Visible"):Connect(function()
+		if not window.layer.Visible then
+			FuseAllPanel.hide() -- (fuseAll) the confirm never waits behind a closed window
+		end
 	end)
 	DeviceWords.onChanged(function() -- (deviceWords) the slots' note names the device in use
 		if window.layer.Visible then
@@ -1371,6 +1434,35 @@ function PetsWindow.build(root: Instance): Frame
 	-- (issue 2861) centred, so the crates card's inset is even each side; every other row is the column's width
 	list(left, false, 8).HorizontalAlignment = Enum.HorizontalAlignment.Center
 	local leftHead, leftTitle, leftNote = heading(left, "Your pets", LEFT_NOTE)
+	-- (fuseAll) Fuse all, gold like the Fuse pills, after the title; it opens the confirm (UI/FuseAllPanel)
+	local fuseAll = Window.button("FuseAll", "", leftHead, FUSE_GOLD_TOP, FUSE_GOLD_BOTTOM)
+	fuseAll.LayoutOrder = 3
+	fuseAll.Visible = false
+	fuseAll:SetAttribute("Says", "Fuse all the pets that can fuse")
+	local fuseAllList = list(fuseAll, true, 8)
+	fuseAllList.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	fuseAllList.VerticalAlignment = Enum.VerticalAlignment.Center
+	local fuseAllPic = frame("Pic", fuseAll)
+	fuseAllPic.LayoutOrder = 1
+	Icons.draw("Star", fuseAllPic)
+	local fuseAllWords = Kit.outlined("Words", fuseAll)
+	fuseAllWords.LayoutOrder = 2
+	fuseAllWords.Text = "Fuse all"
+	fuseAll.Activated:Connect(function()
+		if not LiveFlags.isOn(FuseAllRules.FLAG) then
+			return
+		end
+		local plan = FuseAllRules.plan(pets, away)
+		if plan.fuses > 0 then
+			FuseAllPanel.show(plan)
+		end
+	end)
+	FuseAllPanel.build(window.body)
+	FuseAllPanel.onConfirm(function(sig: string)
+		for _, listener in fuseAllListeners do
+			task.spawn(listener, sig)
+		end
+	end)
 	-- (crateMenu, issue 1518) the crates row: crate picture, "2 crates to open" and Look inside
 	local crates = frame("Crates", left)
 	crates.LayoutOrder = 1
@@ -1548,6 +1640,9 @@ function PetsWindow.build(root: Instance): Frame
 		bestPush = bestPush,
 		bestPic = bestPic,
 		bestWords = bestWords,
+		fuseAll = fuseAll,
+		fuseAllPic = fuseAllPic,
+		fuseAllWords = fuseAllWords,
 	}
 	ReplicatedStorage
 		:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. CrateViewRules.PETS_FLAG)

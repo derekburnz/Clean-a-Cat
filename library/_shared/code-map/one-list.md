@@ -1,0 +1,1 @@
+- Wash steps shown only as the side task list (oneList, issue 3496; needs washChecklist): top line hidden and the list's live word in `client/UI/HUD/init.luau`, phone size rows in `client/UI/HUD/StepList.luau` (`isPhone`); gate scene `tools/cloudcheck/uigate-scenes/OneList.luau`.
