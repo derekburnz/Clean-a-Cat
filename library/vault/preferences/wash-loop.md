@@ -17,6 +17,7 @@ areas: [gameplay, ui, vfx, animation, design]
 - **Tools answer at once.** A rinse, scrub or dryer that starts late reads as broken. (2026-12-16, playtester)
 - **The cat is always in view** between steps; it never blinks out after the photo or anywhere else. (2026-12-16, playtester)
 - **The player can see what the step needs** (claws through the water, the print coming out). (2026-12-09, 2026-12-15)
+- **Effects never sit over a menu:** the big photo print pops up, then is gone before the "Nice wash!" recap shows. (2026-12-17, issue 3500)
 - **Foam covers the whole cat** except eyes and mouth, with no gaps in the same places. (2026-12-16, issue 3336)
 - **Claws:** every nail shows through the water and one is highlighted at a time. (2026-12-16, issue 3324)
 - **Guide arrows update at once.** An arrow for something the player no longer needs goes the same moment; after any cat is picked up the arrow points at the tub. (2026-12-16)

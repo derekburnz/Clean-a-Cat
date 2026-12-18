@@ -129,6 +129,36 @@ return function()
 		)
 	end)
 
+	describe("BigPrint.at with printGone", function()
+		it("is gone before the print's end, when the recap card draws", function()
+			for _, still in { false, true } do
+				expect(BigPrint.at(OUT, OUT, still, true).fade).to.equal(1)
+				expect(BigPrint.at(OUT - BigPrint.GONE_BY, OUT, still, true).fade).to.equal(1)
+				expect(BigPrint.at(OUT + 0.5, OUT, still, true).fade).to.equal(1)
+				expect(BigPrint.seconds(OUT, true) < OUT).to.equal(true)
+			end
+		end)
+		it("never flies: it leaves at its place", function()
+			for i = 0, 100 do
+				local show = BigPrint.at(i / 100 * (OUT + 0.3), OUT, false, true)
+				expect(show.fly).to.equal(0)
+				expect(show.scale <= 1.15 and show.scale > 0.25).to.equal(true)
+			end
+		end)
+		it("still pops and shows the developed picture, solid, before it leaves", function()
+			local from = math.max(BigPrint.POP, BigPrint.DEVELOP)
+			local leaves = OUT - BigPrint.LEAVE
+			expect(leaves - from >= 0.3).to.equal(true)
+			for _, t in { from, (from + leaves) / 2, leaves } do
+				local show = BigPrint.at(t, OUT, false, true)
+				expect(show.develop).to.equal(1)
+				expect(show.fade).to.equal(0)
+				expect(show.move).to.equal(1)
+			end
+			expect(BigPrint.at(0, OUT, false, true).move).to.equal(0)
+		end)
+	end)
+
 	describe("BigPrint.kindOf", function()
 		it("reads the cat from the mascot mark, the model's note or its asset name", function()
 			expect(BigPrint.kindOf("CleanACat_Cat_Biscuit_Clean_Sit", true, nil)).to.equal("Suds")
