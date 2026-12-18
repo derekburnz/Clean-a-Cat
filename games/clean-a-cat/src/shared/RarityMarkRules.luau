@@ -66,6 +66,10 @@ RarityMarkRules.NEAR_SCALE = 0.85 -- up close: the 40 px face is 34
 RarityMarkRules.NEAR_STUDS = 16 -- the camera at the counter is nearer than this
 RarityMarkRules.MIN_SCALE = 0.45 -- far off: an 18 px face
 RarityMarkRules.SCALE_STEP = 0.025 -- sizes go in steps of this, so a tag is redrawn only when it would show
+-- (switch tagBig, issue 3492, with tagAlways; Derek 2026-12-17: "also make the bubbles at least 2x bigger") With it on
+-- every size scaleAt gives is BIG_BY times as big: 1.7 up close (a 68 px face), never under 0.9 far off.
+RarityMarkRules.BIG_FLAG = "tagBig"
+RarityMarkRules.BIG_BY = 2
 
 export type Shape = "dot" | "leaf" | "diamond" | "star" | "crown" | "sparkle"
 export type Mode = "full" | "gem" | "none"
@@ -162,18 +166,24 @@ end
 
 -- (tagAlways) The tag's scale with the camera `distance` studs from the cat: NEAR_SCALE up to NEAR_STUDS, then down
 -- as one over the distance (as the cat itself shrinks on screen), never under MIN_SCALE; in steps of SCALE_STEP.
--- NEAR_SCALE for a distance that is not a number.
-function RarityMarkRules.scaleAt(distance: unknown): number
+-- NEAR_SCALE for a distance that is not a number. With `big` (tagBig) all of it times BIG_BY.
+function RarityMarkRules.scaleAt(distance: unknown, big: boolean?): number
+	local by = if big == true then RarityMarkRules.BIG_BY else 1
 	if
 		type(distance) ~= "number"
 		or distance ~= distance
 		or distance <= RarityMarkRules.NEAR_STUDS
 	then
-		return RarityMarkRules.NEAR_SCALE
+		return by * RarityMarkRules.NEAR_SCALE
 	end
 	local raw = RarityMarkRules.NEAR_SCALE * RarityMarkRules.NEAR_STUDS / distance
 	local stepped = math.floor(raw / RarityMarkRules.SCALE_STEP + 0.5) * RarityMarkRules.SCALE_STEP
-	return math.clamp(stepped, RarityMarkRules.MIN_SCALE, RarityMarkRules.NEAR_SCALE)
+	return by * math.clamp(stepped, RarityMarkRules.MIN_SCALE, RarityMarkRules.NEAR_SCALE)
+end
+
+-- Are the tags BIG_BY times their tagAlways size, for `isOn`? Only with tagAlways, which sizes them.
+function RarityMarkRules.big(isOn: (string) -> boolean): boolean
+	return isOn(RarityMarkRules.BIG_FLAG) and RarityMarkRules.always(isOn)
 end
 
 -- Is the tag the face in its ring alone, for `isOn`?
