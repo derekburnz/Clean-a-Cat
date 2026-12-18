@@ -33,6 +33,10 @@ local PRINT_FLAG = "slowPrint"
 local PRINT_WAIT = 3.2 -- seconds, the same cap as BubbleWipe.SLOW_MAX_HOLD
 local PhotoFx = require(script.Parent.Parent:WaitForChild("Effects"):WaitForChild("PhotoFx"))
 
+-- (switch bellWait, issue 3507) the bells "+N" chip waits while this recap is on its way, then until it closes
+local BellWaitRules =
+	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("BellWaitRules"))
+
 local RecapController = {}
 
 -- (issue 2155) Fires each time the player closes a recap card, for wash_v2's recap_closed (FunnelController).
@@ -134,6 +138,14 @@ function RecapController.Start()
 			local wait = if LiveFlags.isOn(PRINT_FLAG) and PhotoFx.slowPlaying()
 				then math.min(PhotoFx.left(), PRINT_WAIT)
 				else 0
+			if LiveFlags.isOn(BellWaitRules.FLAG) then
+				require(
+					script.Parent.Parent
+						:WaitForChild("UI")
+						:WaitForChild("HUD")
+						:WaitForChild("BellPill")
+				).recapComing(wait + BellWaitRules.DUE)
+			end
 			if wait > 0 then
 				task.delay(wait, function()
 					local failure = ""

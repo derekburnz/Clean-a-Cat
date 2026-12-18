@@ -24,6 +24,8 @@ local Workspace = game:GetService("Workspace")
 local LiveFlags = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LiveFlags"))
 local QuickFitViewRules =
 	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("QuickFitViewRules"))
+local RewardsOneRules =
+	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("RewardsOneRules"))
 local SettingsRules =
 	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("SettingsRules"))
 local SettledRules = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("SettledRules"))
@@ -127,6 +129,12 @@ type Spec = {
 	rowFlag: string?, -- (petsIcon) a further switch the row place needs
 	leftFlag: string?, -- (petsLeft) with that switch on it stands in the quick menu at quickOrder, not in the row
 	declutter: boolean?, -- (hudDeclutter) no button of its own with that switch on: a tab of another window, or gone
+	-- (rewardsOne, issue 3529) further places a switch moves a button to, with hudQuick on:
+	leftOrder: number?, -- its place in the quick menu with leftFlag on, when not quickOrder (Quests at Claim's place)
+	rowAt: { flag: string, row: number }?, -- with that switch on, this place in the round row (Rewards at Quests')
+	iconAt: { flag: string, icon: string }?, -- with that switch on, this picture, over menuIcons' (the present)
+	tabOf: { flag: string, window: string }?, -- with that switch on, no button: a tab of that window, whose button
+	-- find() gives for it (Claim's play gifts in the Rewards window)
 }
 
 -- In order, left to right. Tools and Build join when their windows exist.
@@ -208,6 +216,9 @@ SideButtons.BUTTONS = {
 		row = 3,
 		quickCaption = "Daily",
 		quickIcon = "Calendar",
+		-- (rewardsOne, issue 3529) the Rewards button: a present at Quests' old place, leading Play gifts and Advent
+		rowAt = { flag = RewardsOneRules.FLAG, row = RewardsOneRules.ROW },
+		iconAt = { flag = RewardsOneRules.FLAG, icon = RewardsOneRules.ICON },
 		tidy = "more",
 		tidyOrder = 2,
 		flag = "checkinCard",
@@ -225,6 +236,10 @@ SideButtons.BUTTONS = {
 		tidyOrder = 1,
 		flag = "quests",
 		attribute = "QuestsOpen", -- QuestViewRules.OPEN_ATTRIBUTE: QuestService sets it at 6:00 of play
+		-- (rewardsOne, issue 3529; Derek 2026-12-17: "the quests should be in the time reward slot") the quick menu at
+		-- Claim's old place, out of the round row
+		leftFlag = RewardsOneRules.FLAG,
+		leftOrder = RewardsOneRules.QUESTS_ORDER,
 		icon = "Quests",
 		caption = "Quests",
 		top = Color3.fromHex("D6F0FF"),
@@ -349,6 +364,7 @@ SideButtons.BUTTONS = {
 		window = "PlayGifts",
 		quickOnly = true,
 		offered = true,
+		tabOf = { flag = RewardsOneRules.FLAG, window = RewardsOneRules.LEAD }, -- (rewardsOne) a Rewards tab
 		quick = "left",
 		quickOrder = 5,
 		flag = "playGifts",
@@ -529,6 +545,24 @@ local function quickOn(): boolean
 end
 
 local offered: { [string]: boolean } = {}
+-- (rewardsOne) the red "!" each window was last given (SideButtons.setAlert), buttons or not
+local ownAlert: { [string]: boolean } = {}
+
+local function rewardsOn(): boolean
+	return quickOn() and LiveFlags.isOn(RewardsOneRules.FLAG)
+end
+
+local function anyTab(_window: string): boolean
+	return true -- a tab's own "!" is only set while it may show (UI/init)
+end
+
+-- The red "!" button `window` shows: its own, and for the Rewards button with rewardsOne on, any of its tabs'.
+local function alertLit(window: string): boolean
+	if ownAlert[window] == true then
+		return true
+	end
+	return window == RewardsOneRules.LEAD and rewardsOn() and RewardsOneRules.lit(ownAlert, anyTab)
+end
 -- (coinBoostButton) window -> what a tap does in place of opening that window (SideButtons.onTap)
 local tapped: { [string]: () -> () } = {}
 
@@ -589,6 +623,10 @@ local function place(spec: Spec): string
 		if spec.declutter and LiveFlags.isOn(DECLUTTER_FLAG) then
 			return "none" -- (hudDeclutter) reached from another window's tab, or gone
 		end
+		local tabOf = spec.tabOf
+		if tabOf and LiveFlags.isOn(tabOf.flag) then
+			return "none" -- (rewardsOne) a tab of another window
+		end
 		local leftFlag = spec.leftFlag
 		if leftFlag and LiveFlags.isOn(leftFlag) then
 			return "left" -- (petsLeft) the quick menu, not the round row
@@ -645,7 +683,12 @@ function SideButtons.find(window: string): TextButton?
 		return starterAd.button()
 	end
 	for _, entry in buttons do
-		if entry.spec.window == window then
+		local spec = entry.spec
+		if spec.window == window then
+			local tabOf = spec.tabOf
+			if tabOf and quickOn() and LiveFlags.isOn(tabOf.flag) then
+				return SideButtons.find(tabOf.window) -- (rewardsOne) the button of the window it is a tab of
+			end
 			return entry.button
 		end
 	end
@@ -701,6 +744,11 @@ function SideButtons.onChanged(fn: () -> ())
 		local reword = spec.quickWord
 		if reword and not table.find(names, reword.flag) then
 			table.insert(names, reword.flag)
+		end
+		for _, moved in { spec.rowAt, spec.iconAt, spec.tabOf } :: { { flag: string }? } do
+			if moved and not table.find(names, moved.flag) then
+				table.insert(names, moved.flag)
+			end
 		end
 	end
 	for _, name in names do
@@ -759,6 +807,10 @@ local function dress(entry: Button, look: string, size: number)
 		if word ~= "" then
 			word = renamed.caption
 		end
+	end
+	local iconAt = spec.iconAt
+	if quick and iconAt and LiveFlags.isOn(iconAt.flag) then
+		icon = iconAt.icon -- (rewardsOne) the Rewards present, over menuIcons' calendar
 	end
 	if icon ~= entry.drawn and icon ~= "" then
 		entry.drawn = icon
@@ -913,9 +965,13 @@ end
 local function quickOrder(entry: Button): number
 	local leftFlag = entry.spec.leftFlag
 	if leftFlag and LiveFlags.isOn(leftFlag) then
-		return entry.spec.quickOrder or 50 -- (petsLeft) its place in the quick menu
+		return entry.spec.leftOrder or entry.spec.quickOrder or 50 -- (petsLeft) its place in the quick menu
 	end
 	if entry.spec.row ~= nil and LiveFlags.isOn(ROW.flag) then
+		local rowAt = entry.spec.rowAt
+		if rowAt and LiveFlags.isOn(rowAt.flag) then
+			return rowAt.row -- (rewardsOne) the Rewards button at Quests' old place
+		end
 		if entry.spec.window == "Settings" and LiveFlags.isOn(DECLUTTER_FLAG) then
 			return DECLUTTER.gearLast -- (hudDeclutter) Derek 2026-12-10: the gear at the top right, "as most games do"
 		end
@@ -1197,6 +1253,11 @@ local function redraw()
 	if r == nil or scale == nil or #lines < 2 then
 		return
 	end
+	for _, entry in buttons do
+		if entry.spec.window == RewardsOneRules.LEAD then
+			entry.alert.Visible = alertLit(entry.spec.window) -- (rewardsOne) a flip relights or clears it
+		end
+	end
 	local screenScale, short = Kit.screenScale()
 	if quickOn() then
 		redrawQuick(r, scale, screenScale, short)
@@ -1440,23 +1501,37 @@ function SideButtons.setNote(window: string, text: string?)
 end
 
 -- (crateMenu, issue 1518) A red "!" on button `window` while `on`; a button in the More tray lights More's dot too.
+-- (rewardsOne, issue 3529) `window` may also be a Rewards tab with no button (Advent, Gift): the Rewards button's "!"
+-- is lit while any of its tabs waits (RewardsOneRules.lit); each tab's own "!" stays its own (SideButtons.waiting).
 function SideButtons.setAlert(window: string, on: boolean)
+	ownAlert[window] = on
 	for _, entry in buttons do
-		if entry.spec.window == window then
-			entry.alert.Visible = on
+		if entry.spec.window == window or entry.spec.window == RewardsOneRules.LEAD then
+			entry.alert.Visible = alertLit(entry.spec.window)
 		end
 	end
 	redraw()
 end
 
--- True while button `window` shows a red "!" or a note: what a window's picture tab mirrors (UI/WindowTabs).
+-- True while button `window` shows its own red "!" or a note: what a window's picture tab mirrors (UI/WindowTabs).
 function SideButtons.waiting(window: string): boolean
 	for _, entry in buttons do
 		if entry.spec.window == window then
-			return entry.alert.Visible or entry.note.Visible
+			return ownAlert[window] == true or entry.note.Visible
 		end
 	end
-	return false
+	-- (rewardsOne) a Rewards tab with no button of its own (Advent, the free cat)
+	return rewardsOn() and RewardsOneRules.isTab(window) and ownAlert[window] == true
+end
+
+-- (rewardsOne) The Rewards tab a tap on its button opens: the first with a reward ready, else Daily.
+function SideButtons.rewardsPick(shown: (window: string) -> boolean): string
+	return RewardsOneRules.pick(ownAlert, shown)
+end
+
+-- (rewardsOne) Whether the Rewards window is one window now (the switch on, with hudQuick).
+function SideButtons.rewardsOne(): boolean
+	return rewardsOn()
 end
 
 -- Whether button `window`'s window may be opened now: its switches and attributes, wherever the button stands
