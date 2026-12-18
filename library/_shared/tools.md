@@ -87,6 +87,7 @@ Paths: `tools/` means `games/clean-a-cat/tools/`, `wf` means `.github/workflows/
 | Asset Library and Cat Cafe first | Before making a new model, UI piece or sound | `library/areas/model/asset-library-reuse.md`, `rules.md` section 8 |
 | Shared folder `work/<issue>-<name>/` | Every deliverable picture, video or private file | `library/coordinator/shared-folder-CLAUDE.md` |
 | Decisions page | A choice only Derek can make that needs pictures; one page, kept by design threads | design `CONTEXT.md` |
+| AI pictures on Derek's plan (Google Flow, Nano Banana) | A concept, reference or social picture from a prompt. PC only; spends Derek's Flow plan credits, never API billing or an API key. Shipped game art still goes through the image gate | Derek's private repo `gemini-connector` (MCP `gemini-connector`, PC script in Downloads tools); Derek signs in himself |
 | Buffer | Scheduling a social post Derek approved | `library/areas/growth/playbooks/buffer-posting.md` |
 
 A new script or workflow gets a row here in the PR that adds it; a one-off sheet in an area `tools/` folder needs none. A method learned once (a site that needs another route, a trick that saved a Studio run) goes here and in its area guide, not only in project memory.
