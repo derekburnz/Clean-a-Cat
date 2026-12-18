@@ -168,7 +168,7 @@ function MenuFrame.place(w: Parts)
 			show(band, false)
 			local panel = w.card:FindFirstChild("Panel")
 			if panel and panel:IsA("GuiObject") then
-				panel.Visible = false
+				(panel :: GuiObject).Visible = false
 			end
 		end
 		return
