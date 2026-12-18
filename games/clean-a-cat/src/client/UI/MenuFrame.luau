@@ -132,7 +132,7 @@ local function show(band: Frame, on: boolean)
 	for _, name in CREST do
 		local p = band:FindFirstChild(name)
 		if p and p:IsA("GuiObject") then
-			p.Visible = on
+			(p :: GuiObject).Visible = on
 		end
 	end
 end
