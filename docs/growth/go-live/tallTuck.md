@@ -1,0 +1,1 @@
+- `tallTuck` (issue 3561): a tab group's tallest window (Pets on a Fire 7 after Looks was opened) keeps its own size with its X tucked into the corner, instead of shrinking 2 % and drawing its taps under 44 px. Client only, needs nothing else. May go live once it has been on dev with no new UI gate findings.

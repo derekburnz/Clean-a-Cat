@@ -7,7 +7,8 @@
 -- It falls back to the old left title (badge shown) whenever the middle layout would not fit or the band holds a
 -- piece of a window's own (a timer, a Wash all bar, tabs): those windows were laid out for the left title.
 --
---   MenuFrame.dress(w, icon)   once, from Window.new: adds the pictures, lines and panel (hidden while off)
+--   MenuFrame.dress(w, icon)   once, from Window.new: readies the window; its pictures, lines and panel are built
+--                              on the first place() that finds the switch on (nothing while it is off)
 --   MenuFrame.place(w)         after Window.fit placed the band and title: lays the frame out for the band's size now
 --   MenuFrame.HOME_ATTR        the title's attribute: its left place in the old layout (WindowTabs starts its row there)
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -90,10 +91,17 @@ function MenuFrame.on(): boolean
 	return LiveFlags.isOn(MenuFrame.FLAG)
 end
 
--- Adds the frame's pieces to a new window. All hidden until place() finds the switch on.
-function MenuFrame.dress(w: Parts, art: string)
-	icon("CrestIconL", w.band, art)
-	icon("CrestIconR", w.band, art)
+-- per window (by its band): the picture for the side pictures, whether the pieces are built, and whether place() hid
+-- the badge (so turning the switch off shows it again at once)
+type State = { art: string, built: boolean, hid: boolean }
+local states: { [Frame]: State } = setmetatable({}, { __mode = "k" }) :: any
+
+-- Builds the frame's pieces and hooks the signals that lay it out again. Only once the switch is on: with menuFrame
+-- off a window gets no pieces and one hook (Review-QA, PR 3560: an off switch must cost nothing).
+local function build(w: Parts, state: State)
+	state.built = true
+	icon("CrestIconL", w.band, state.art)
+	icon("CrestIconR", w.band, state.art)
 	line("CrestLineL", w.band)
 	line("CrestLineR", w.band)
 	local panel = piece("Panel", w.card)
@@ -107,8 +115,6 @@ function MenuFrame.dress(w: Parts, art: string)
 	local function again()
 		MenuFrame.place(w)
 	end
-	-- a window opens without a new fit when its size did not change: the switch may have turned on since
-	w.layer:GetPropertyChangedSignal("Visible"):Connect(again)
 	w.title:GetPropertyChangedSignal("AbsoluteSize"):Connect(again)
 	w.title:GetPropertyChangedSignal("Visible"):Connect(again)
 	w.title:GetPropertyChangedSignal("Text"):Connect(again)
@@ -116,6 +122,15 @@ function MenuFrame.dress(w: Parts, art: string)
 	w.band:GetPropertyChangedSignal("AbsoluteSize"):Connect(again)
 	w.band.ChildAdded:Connect(again)
 	w.close:GetPropertyChangedSignal("AbsolutePosition"):Connect(again)
+end
+
+-- Readies a new window, once, from Window.new. The pieces wait for the first place() that finds the switch on.
+function MenuFrame.dress(w: Parts, art: string)
+	states[w.band] = { art = art, built = false, hid = false }
+	-- a window opens without a new fit when its size did not change: the switch may have turned on (or off) since
+	w.layer:GetPropertyChangedSignal("Visible"):Connect(function()
+		MenuFrame.place(w)
+	end)
 end
 
 -- A window's own piece in the band (not one of the frame's), shown now.
@@ -142,15 +157,30 @@ local busy: { [Frame]: boolean } = {}
 -- Lays the frame out for the band as it is now (Window.fit set the band's height, the title's size and its home).
 function MenuFrame.place(w: Parts)
 	local band, title = w.band, w.title
-	if busy[band] then
+	local state = states[band]
+	if busy[band] or not state then
 		return
+	end
+	local on = MenuFrame.on() and band.Size.Y.Offset > 0
+	if not on and not state.hid then
+		-- off, and nothing of the frame is showing: nothing to do (or to build)
+		if state.built then
+			show(band, false)
+			local panel = w.card:FindFirstChild("Panel")
+			if panel and panel:IsA("GuiObject") then
+				(panel :: GuiObject).Visible = false
+			end
+		end
+		return
+	end
+	if on and not state.built then
+		build(w, state)
 	end
 	busy[band] = true
 	local home = title:GetAttribute(MenuFrame.HOME_ATTR)
 	local homeX: number = if typeof(home) == "number" then home else title.Position.X.Offset
 	local panel = w.card:FindFirstChild("Panel") :: Frame?
 	local high = band.Size.Y.Offset
-	local on = MenuFrame.on() and high > 0
 	if panel then
 		panel.Visible = on
 		if on then
@@ -200,18 +230,21 @@ function MenuFrame.place(w: Parts)
 	end
 	if not middle then
 		show(band, false)
-		if on then
-			title.Position = UDim2.new(0, homeX, 0.5, 0)
-		end
+		-- the old left title, also when the switch went off with the title in the middle (rollback, PR 3560)
+		title.Position = UDim2.new(0, homeX, 0.5, 0)
 	end
-	if on then
-		w.badge.Visible = not middle
-	end
+	-- the badge back on when the switch is off or the middle layout does not fit
+	w.badge.Visible = not middle
+	state.hid = middle
 	busy[band] = nil
 end
 
 -- The window's picture changed (the CatPass ticket): the side pictures follow the badge.
 function MenuFrame.art(w: Parts, art: string)
+	local state = states[w.band]
+	if state then
+		state.art = art -- the pieces may not be built yet
+	end
 	for _, name in { "CrestIconL", "CrestIconR" } do
 		local box = w.band:FindFirstChild(name)
 		if box and box:IsA("GuiObject") then
