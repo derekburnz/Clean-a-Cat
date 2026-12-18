@@ -15,6 +15,8 @@ areas: [ui, design]
 - Windows close on a tap outside or on the X; a popout too. (2026-12-09, 2026-12-16)
 - A stand or booth opens its window when the player walks up to it. Nothing else opens by itself. (2026-12-16)
 
+- **Window layout follows his reference pictures** (layout only, the white and pink stays): the title in the middle of a title bar with the window's picture on both sides, the body on its own panel, shop cards with a big picture, name and one line, crates as one row with the pack buttons side by side, quest rows with the count inside a thick bar and the reward in a framed chip. "update game menu ui designs (as in layout not theme) here are some clean designs" (2026-12-18, issue 3557, switches `menuFrame`, `shopCards`, `questRows`; pictures in the shared folder work/3557-menu-layouts/)
+
 ## Inside a window
 - **Claim buttons never take their own row:** the button sits on the card it claims. (2026-12-16)
 - **The recap button is Claim!** for the reward card; it never walks off to grab the next cat by itself (the "our pick" faces may). (2026-12-16, issue 3333)

@@ -1,0 +1,1 @@
+- `questRows` (issue 3557): Quests rows laid out like Derek's reference achievement rows: framed picture, bold task words, thick bar with the count inside, coins in a framed chip on the right. Client only, needs questTabs. May go live once Derek has seen it on dev.
