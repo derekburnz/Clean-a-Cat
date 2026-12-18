@@ -167,8 +167,8 @@ TownPropRules.FRONT_GAP = 1
 TownPropRules.FRONT_ATTRIBUTE = "TownFront" -- on each placed prop: whether it was placed with ringFront on
 -- (ringFront) Where stands stand instead, as SPREAD. The Pet Stall keeps its Spot_: its buy is range checked from it.
 TownPropRules.FRONT_SPOTS = table.freeze({
-	Feedback = table.freeze({ from = "Board", turn = -8.5, radius = 53.9 }),
-	Board = table.freeze({ from = "Board", turn = 7, radius = 52 }),
+	Feedback = table.freeze({ from = "Board", turn = -9, radius = 53.9 }),
+	Board = table.freeze({ from = "Board", turn = 7.5, radius = 52 }),
 	EventBooth = table.freeze({ from = "EventBooth", turn = 8.5, radius = 54 }),
 	Advent = table.freeze({ from = "EventBooth", turn = -8.5, radius = 55.1 }),
 }) :: { [string]: Spread }

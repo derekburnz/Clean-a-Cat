@@ -6,7 +6,7 @@
 `spread` is TownPropRules' SPREAD or ASIDE: station -> [from, turn, radius]; stations not named stand on their own
 Spot_. `view` is x0, x1, z0, z1 in studs from the fountain. `"front": true` (ringFront, issue 3527) draws each walk-up
 stand's ring in front of it, with its picture as a white square in the middle. TownPropRules.FRONT_SPOTS as `spread`:
-{"Advent":["EventBooth",-8.5,55.1],"EventBooth":["EventBooth",8.5,54],"Feedback":["Board",-8.5,53.9],"Board":["Board",7,52]} The dashed boxes are the 20 stud spa walks carried on to
+{"Advent":["EventBooth",-8.5,55.1],"EventBooth":["EventBooth",8.5,54],"Feedback":["Board",-9,53.9],"Board":["Board",7.5,52]} The dashed boxes are the 20 stud spa walks carried on to
 the ring road; the red circles are the walk-up rings (body plus RING_MARGIN). Winter layers and the winter town are
 drawn. Parts whose bottom is over 3 studs up are left out (lights, lamp heads).
 """

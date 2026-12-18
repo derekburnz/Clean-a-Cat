@@ -333,6 +333,7 @@ return function()
 					EventBooth = "CleanACat_Prop_EventBooth",
 					Advent = "CleanACat_Prop_AdventBoard",
 					Stall = "CleanACat_Prop_TravelStall",
+					Board = "CleanACat_Prop_IdeasBoard",
 				}
 				local radius = TownPropRules.FRONT_RADIUS
 				local rings: { [string]: Vector3 } = {}
@@ -364,6 +365,7 @@ return function()
 				end
 				expect((rings.Advent - rings.EventBooth).Magnitude >= 2 * radius + 1).to.equal(true)
 				expect((rings.Feedback - rings.Stall).Magnitude >= 2 * radius + 1).to.equal(true)
+				expect((rings.Feedback - rings.Board).Magnitude >= 2 * radius + 1).to.equal(true)
 				expect(TownPropRules.FRONT_SPOTS.Stall).to.equal(nil) -- its buy is range checked from Spot_Stall
 			end
 		)
