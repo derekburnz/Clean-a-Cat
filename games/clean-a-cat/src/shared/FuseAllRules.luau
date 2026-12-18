@@ -88,7 +88,7 @@ function FuseAllRules.plan(pets: { CrateRules.Pet }, away: { [number]: boolean }
 	for _, kind in names do
 		local byStar = kinds[kind]
 		for star = 1, CrateRules.MAX_STAR - 1 do
-			local list = byStar[star] or {}
+			local list: { Entry } = byStar[star] or {}
 			local slotted: { Entry } = {}
 			local free: { Entry } = {}
 			for _, entry in list do
