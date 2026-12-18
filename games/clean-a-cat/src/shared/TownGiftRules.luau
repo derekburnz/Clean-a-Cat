@@ -46,6 +46,7 @@ TownGiftRules.OUTER = 108 -- studs from the town's centre: the spas' fronts stay
 TownGiftRules.SIGHT = 90 -- studs: inside their own spa a player sees the ! only this near (client)
 TownGiftRules.SOFT_FLAG = "softMarks" -- issue 3301: the ! only outside the own spa, smaller and calmer
 TownGiftRules.SPA_RADIUS = 48 -- studs from the own plot's pivot that count as inside the spa (client)
+TownGiftRules.DOOR_FLAG = "doorMarks" -- issue 3518: with softMarks, inside the spa means under its own roof
 
 export type Rarity = "Common" | "Uncommon" | "Rare" | "Epic" | "Legendary"
 export type Reward = {
@@ -375,17 +376,22 @@ end
 
 -- (client) Whether a player whose feet are at `feet` sees the ! over a gift at `at`: always while outside their own
 -- spa (`spa` is their plot's pivot, nil when they have none), else only within SIGHT. With `soft` (switch softMarks,
--- issue 3301; Derek 2026-12-16: "only ... if player is outside spa") never from inside the own spa.
+-- issue 3301; Derek 2026-12-16: "only ... if player is outside spa") never from inside the own spa. `roofed`
+-- (doorMarks, issue 3518) is whether the own spa's roof is over the player; given, it decides inside in place of
+-- SPA_RADIUS, so the ! shows right outside the doors.
 function TownGiftRules.markerShown(
 	feet: Vector3?,
 	at: Vector3,
 	spa: Vector3?,
-	soft: boolean?
+	soft: boolean?,
+	roofed: boolean?
 ): boolean
 	if feet == nil then
 		return false
 	end
-	local inside = spa ~= nil and TownGiftRules.within(feet, spa, TownGiftRules.SPA_RADIUS)
+	local inside = if roofed ~= nil
+		then roofed
+		else spa ~= nil and TownGiftRules.within(feet, spa, TownGiftRules.SPA_RADIUS)
 	if soft then
 		return not inside
 	end
