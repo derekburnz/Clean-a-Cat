@@ -34,7 +34,15 @@ local PANEL_FILL = Color3.fromHex("FCEEF2") -- a shade deeper than the card's cr
 local PANEL_EDGE = Color3.fromHex("F2C9D8")
 
 -- the band's own pieces: any other shown piece is a window's own, laid out for the left title
-local OWN = { Title = true, Coins = true, CrestIconL = true, CrestIconR = true, CrestLineL = true, CrestLineR = true }
+local CREST = { "CrestIconL", "CrestIconR", "CrestLineL", "CrestLineR" }
+local OWN: { [string]: boolean } = {
+	Title = true,
+	Coins = true,
+	CrestIconL = true,
+	CrestIconR = true,
+	CrestLineL = true,
+	CrestLineR = true,
+}
 
 -- the pieces of a Window (UI/Window's type) this module reads
 type Parts = {
@@ -121,12 +129,10 @@ local function foreign(band: Frame): boolean
 end
 
 local function show(band: Frame, on: boolean)
-	for name in OWN do
-		if string.sub(name, 1, 5) == "Crest" then
-			local p = band:FindFirstChild(name)
-			if p and p:IsA("GuiObject") then
-				p.Visible = on
-			end
+	for _, name in CREST do
+		local p = band:FindFirstChild(name)
+		if p and p:IsA("GuiObject") then
+			p.Visible = on
 		end
 	end
 end
@@ -185,7 +191,8 @@ function MenuFrame.place(w: Parts)
 			iconR.Position = UDim2.new(0, centre + iconAt, 0.5, 0)
 			iconL.Visible, iconR.Visible = icons, icons
 			local lineAt = withIcons + GAP + lineW / 2
-			lineL.Size, lineR.Size = UDim2.fromOffset(lineW, LINE_HIGH), UDim2.fromOffset(lineW, LINE_HIGH)
+			lineL.Size, lineR.Size =
+				UDim2.fromOffset(lineW, LINE_HIGH), UDim2.fromOffset(lineW, LINE_HIGH)
 			lineL.Position = UDim2.new(0, centre - lineAt, 0.5, 0)
 			lineR.Position = UDim2.new(0, centre + lineAt, 0.5, 0)
 			lineL.Visible, lineR.Visible = lines, lines

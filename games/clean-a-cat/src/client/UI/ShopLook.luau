@@ -597,7 +597,13 @@ end
 -- (shopCards) The Crates tab as one wide row: the crate's picture with its chances "i", its name and chances, and
 -- each pack's buy button side by side with its count over it. Every button still opens the crate window with the
 -- full chance list first (rule 9), as the pack cards did.
-local function crateRow(entries: { StoreTabRules.Entry }, page: Instance, ctx: Ctx, s: Sizes, width: number)
+local function crateRow(
+	entries: { StoreTabRules.Entry },
+	page: Instance,
+	ctx: Ctx,
+	s: Sizes,
+	width: number
+)
 	local high = s.cardH
 	local c = card("CrateRow", page, UDim2.fromOffset(width - 14, high), nil)
 	c.LayoutOrder = 1
@@ -620,7 +626,8 @@ local function crateRow(entries: { StoreTabRules.Entry }, page: Instance, ctx: C
 	name.Size = UDim2.new(1, 0, 0, s.name + 10)
 	name.Text = CrateRules.nameOf(CrateRules.SHOP_KIND)
 	Kit.shrinkToFit(name, s.name + 4)
-	CrateOddsStrip.draw(right, math.min(roomW, CrateOddsStrip.need() * 2), s.tag + 12, s.tag + 2).LayoutOrder = 2
+	CrateOddsStrip.draw(right, math.min(roomW, CrateOddsStrip.need() * 2), s.tag + 12, s.tag + 2).LayoutOrder =
+		2
 	local gap = s.gap + 4
 	local buyH = ctx.tap(s.buy)
 	local buys = frame("Buys", right)
