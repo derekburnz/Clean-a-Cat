@@ -603,13 +603,17 @@ local function syncTakeButton(from: Vector3?)
 	if from and anchor and anchor:IsA("BasePart") then
 		away = ((anchor :: BasePart).Position - from).Magnitude
 	end
+	-- (switch takeNear, issue 3491) only close by, with a little give once shown, and only while the cat is in view
+	local rules = takeButtonRules()
+	local near = LiveFlags.isOn(rules.NEAR_FLAG)
 	local show = counterPrompt ~= nil
-		and takeButtonRules().shows(
+		and rules.shows(
 			takeButtonOn(),
 			away,
 			where() == CarryRules.DOOR or holdingForTip(),
 			walking or steady.aim ~= nil,
-			game:GetService("ProximityPromptService").Enabled
+			game:GetService("ProximityPromptService").Enabled,
+			rules.reach(near, UI.takeShown())
 		)
 	if show and counterPrompt then
 		local under: Vector2? = nil
@@ -621,7 +625,7 @@ local function syncTakeButton(from: Vector3?)
 				under = Vector2.new(point.X, point.Y)
 			end
 		end
-		UI.setTake(true, counterPrompt.KeyboardKeyCode, counterPrompt.GamepadKeyCode, under)
+		UI.setTake(true, counterPrompt.KeyboardKeyCode, counterPrompt.GamepadKeyCode, under, near)
 	else
 		UI.setTake(false)
 	end
