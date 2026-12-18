@@ -24,6 +24,7 @@ local ClaimAllRules = require(Shared:WaitForChild("ClaimAllRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local QuestTabsViewRules = require(Shared:WaitForChild("QuestTabsViewRules"))
 
+local ClaimAllButton = require(script.Parent:WaitForChild("ClaimAllButton"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
 
@@ -528,33 +529,33 @@ local function awardsAll(): number?
 end
 
 local function allH(): number
+	if ClaimAllButton.isOn() then -- (claimAllMiddle, issue 3512) room above for the red count
+		return ClaimAllButton.height(tapSize(MIN_TAP + 12))
+	end
 	return tapSize(MIN_TAP + 12)
+end
+
+local function claimAll()
+	for _, fn in claimAllListeners do
+		task.spawn(fn)
+	end
 end
 
 local function drawAwards(holder: Instance, s: Sizes)
 	local order = 0
 	local waiting = awardsAll()
-	if waiting then
+	if waiting and ClaimAllButton.isOn() then
+		-- (claimAllMiddle, issue 3512) centred, its red count inside the row
+		order += 1
+		ClaimAllButton.draw(holder, order, tapSize(MIN_TAP + 12), waiting, claimAll)
+	elseif waiting then
 		order += 1
 		local h = allH()
 		local row = frame("ClaimAllRow", holder)
 		row.LayoutOrder = order
 		row.Size = UDim2.new(1, 0, 0, h)
-		local all = button(
-			"ClaimAll",
-			row,
-			260,
-			h,
-			GO_FILL,
-			"Gift",
-			ClaimAllRules.LABEL,
-			24,
-			function()
-				for _, fn in claimAllListeners do
-					task.spawn(fn)
-				end
-			end
-		)
+		local all =
+			button("ClaimAll", row, 260, h, GO_FILL, "Gift", ClaimAllRules.LABEL, 24, claimAll)
 		all.AnchorPoint = Vector2.new(1, 0)
 		all.Position = UDim2.new(1, -4, 0, 0)
 		all:SetAttribute("Says", `Claim all {waiting} stars`)

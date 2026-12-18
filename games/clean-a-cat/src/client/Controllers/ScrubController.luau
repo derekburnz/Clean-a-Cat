@@ -589,7 +589,9 @@ local function workOf(v: Visit): (string?, number)
 		return LaterStepRules.PERFUME, LaterStepRules.spritzFill(v.spritz or 0)
 	elseif v.step == "dry" then
 		-- (dryHold, issue 3327) the bar fills as the dryer blows
-		return "dry", require(Shared:WaitForChild("DryStepRules")).fill(v.dry or 0)
+		-- (drySlow, issue 3495) over the slow hold
+		local rules = require(Shared:WaitForChild("DryStepRules"))
+		return "dry", rules.fillFor(v.dry or 0, LiveFlags.isOn(rules.SLOW_FLAG))
 	elseif LaterStepRules.canBrush(v.stage, v.step, #v.later, v.brushLast) then
 		if ScrubController.neverStick() ~= nil then
 			-- (barsNeverStick) the stroke under way shows too, so the bar moves with every drag
@@ -1404,9 +1406,24 @@ local function setWet(cat: Cat, amount: number)
 	BrushShine.setWet(cat.model, math.clamp(amount, 0, 1))
 end
 
--- The wet share left after `strokes` of this cat's brush strokes.
+-- (switch drySlow, issue 3495) Is this wash's dry the player's slow dry (DryStepRules): drySlow and dryHold with the
+-- hand dryer, no built Blow Dryer station and not the opening's kitten. The brush then leaves the coat damp.
+local function slowDry(v: Visit): boolean
+	local rules = require(Shared:WaitForChild("DryStepRules"))
+	if not (LiveFlags.isOn(rules.SLOW_FLAG) and LiveFlags.isOn(rules.HOLD_FLAG)) then
+		return false
+	end
+	local station = LiveFlags.isOn(DRY_FLAG) and SpaLayout.station("Dryer") ~= nil
+	return rules.hand(station, LiveFlags.isOn(rules.FLAG), v.mascot)
+end
+
+-- The wet share left after `strokes` of this cat's brush strokes (drySlow: down to DryStepRules.DAMP, not 0).
 local function wetAfter(v: Visit, strokes: number): number
-	return 1 - strokes / math.max(v.brushStrokes, 1)
+	return require(Shared:WaitForChild("DryStepRules")).brushWet(
+		strokes,
+		v.brushStrokes,
+		slowDry(v)
+	)
 end
 
 -- The ray under the pointer: the touch or mouse position, or the middle of the screen for a gamepad.
@@ -3484,6 +3501,14 @@ function ScrubController.dryDone(v: Visit, cat: Cat)
 	v.dry = nil
 	v.dryAt = nil
 	v.dried = true
+	setWet(cat, 0)
+	if LiveFlags.isOn(require(Shared:WaitForChild("DryStepRules")).SLOW_FLAG) then
+		-- (drySlow, issue 3495) dry at last: a shine and sparkle over the coat and a happy shake
+		BrushShine.done(cat.model)
+		local CatMotion =
+			require(script.Parent.Parent:WaitForChild("Effects"):WaitForChild("CatMotion")) :: any
+		pcall(CatMotion.wiggle, cat.model)
+	end
 	endStroke()
 	setStep(v, nil)
 	nextLater(v, cat)
@@ -3494,6 +3519,11 @@ end
 -- the later steps (the Bubble Bath, the Pawdicure) and the bows. Only a look: the server pays the dryer's bonus
 -- from the save, not from this.
 local function dryThenBows(v: Visit, cat: Cat)
+	-- (drySlow, issue 3495) a coat the brush left damp dries with any dry but the player's own, which dries it bit by bit
+	local damp = slowDry(v)
+	if damp then
+		setWet(cat, 0)
+	end
 	local dryer = if LiveFlags.isOn(DRY_FLAG) then SpaLayout.station("Dryer") else nil
 	local stool = if dryer then dryer:FindFirstChild("CatSeat", true) else nil
 	local seat = v.seat
@@ -3534,6 +3564,9 @@ local function dryThenBows(v: Visit, cat: Cat)
 				and hand.wait(cat.model)
 			then
 				dropPress() -- a press held over from the brush does not dry: the dry wants its own
+				if damp then
+					setWet(cat, rules.dryWet(0)) -- (drySlow) still damp: the dryer dries it as the bar fills
+				end
 				v.dry = 0
 				v.dryAt = os.clock()
 				setStep(v, rules.STEP)
@@ -3609,7 +3642,7 @@ local function brushAt(v: Visit, cat: Cat, travel: number, hit: Instance?)
 			shakeOff(v, cat, "brush") -- the bar stays full while he shakes his fur out, then the next step
 		end
 		setStage(v, "fluffed")
-		setWet(cat, 0)
+		setWet(cat, wetAfter(v, v.strokes)) -- dry, or (drySlow) damp for the dryer
 		endStroke()
 		Moments.CatFluffed:Fire(cat.model)
 		if meter then
@@ -5244,13 +5277,26 @@ local function enable()
 			local since: number? = v.dryAt
 			local pressed = active ~= nil and stroking
 			-- `since` nil: the help is under way and runs to the end unless the player takes over
-			local helped = not pressed and (since == nil or rules.helps(os.clock() - since))
+			-- (drySlow, issue 3495) a longer hold, a longer wait before it helps, the coat drying as it fills
+			local slow = LiveFlags.isOn(rules.SLOW_FLAG)
+			local helped = not pressed
+				and (since == nil or rules.helpsFor(os.clock() - since, slow))
 			if pressed or helped then
 				v.dryAt = if pressed then os.clock() else nil
-				hand.blow(if pressed and lastHit then lastHit else cat.model:GetPivot().Position)
-				blown = rules.blow(blown, dt)
+				local spot = if pressed and lastHit then lastHit else cat.model:GetPivot().Position
+				hand.blow(spot)
+				local had = blown
+				blown = rules.blowFor(blown, dt, slow)
 				v.dry = blown
-				if rules.done(blown) then
+				if slow then
+					setWet(cat, rules.dryWet(blown))
+					if rules.puffDue(had, blown) then
+						-- the last drops blown off the fur (Effects keeps Less Sparkle)
+						local Effects = require(script.Parent.Parent:WaitForChild("Effects")) :: any
+						Effects.burst("shakeDroplets", spot)
+					end
+				end
+				if rules.doneFor(blown, slow) then
 					ScrubController.dryDone(v, cat)
 				else
 					syncMeter(v)

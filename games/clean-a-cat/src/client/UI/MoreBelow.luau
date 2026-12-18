@@ -52,17 +52,26 @@ end
 -- of the holder's foot: while it shows, the list gives up that strip, so the mark never covers a line of centred
 -- words (the caller gives the holder the panel's look). Returns the holder and a function that checks the mark again.
 -- With the switch off the mark never shows and the list fills the holder, so the look is unchanged.
+-- `keep` (with `right`; switch looksFill, issue 3516): the list keeps the set height its caller gives it and the holder
+-- follows it, so Window's windowBig, which grows only lists of a set height, can grow it into the room left in the card.
 function MoreBelow.wrap(
 	scroll: ScrollingFrame,
 	name: string,
 	parent: Instance,
-	right: number?
+	right: number?,
+	keep: boolean?
 ): (Frame, () -> ())
 	local holder = frame(name, parent)
 	holder.LayoutOrder = scroll.LayoutOrder
 	scroll.Size = UDim2.fromScale(1, 1)
 	scroll.Position = UDim2.new()
 	scroll.Parent = holder
+	local kept = keep == true and right ~= nil
+	if kept then
+		-- the holder takes the list's height by itself (Window's menuEdgeFit leaves a box of automatic size alone)
+		holder.Size = UDim2.fromScale(1, 0)
+		holder.AutomaticSize = Enum.AutomaticSize.Y
+	end
 
 	local mark = frame("MoreBelow", holder)
 	if right then
@@ -93,6 +102,9 @@ function MoreBelow.wrap(
 				k
 			)
 		mark.Visible = more
+		if kept then
+			return -- (looksFill) the mark sits over the list's corner: the list keeps its own set height
+		end
 		local size = if more then UDim2.new(1, 0, 1, -strip) else UDim2.fromScale(1, 1)
 		if scroll.Size ~= size then
 			scroll.Size = size

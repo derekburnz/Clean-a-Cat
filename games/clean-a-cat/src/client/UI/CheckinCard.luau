@@ -320,6 +320,9 @@ local function drawTile(
 	if kind and canSeeChances and show then
 		-- (checkinShow) every crate day carries the small chances badge on its picture
 		local chances = OddsBadge.attach(icon, iconSize, "See the chances in the crate")
+		if LiveFlags.isOn(OddsBadge.SOFT_FLAG) then
+			OddsBadge.soften(chances) -- (oddsSoft, issue 3505)
+		end
 		chances.Activated:Connect(function()
 			for _, listener in chanceListeners do
 				task.spawn(listener, kind)
@@ -558,6 +561,10 @@ local function drawBigTile(
 			OddsBadge.attach(icon, side * share / OddsBadge.SHARE, "See the chances in the crate")
 		local badge = chances:FindFirstChild("Badge")
 		local size = if badge and badge:IsA("GuiObject") then badge.Size.X.Offset else 30
+		if LiveFlags.isOn(OddsBadge.SOFT_FLAG) then
+			-- (oddsSoft, issue 3505) smaller and white with a pink rim, so the reward picture leads
+			size = OddsBadge.soften(chances)
+		end
 		chances.Position = UDim2.new(1, -math.floor(size / 2), 0, math.floor(size / 2))
 		chances.Activated:Connect(function()
 			for _, listener in chanceListeners do

@@ -1,0 +1,62 @@
+--!strict
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local PlayGiftRules = require(Shared:WaitForChild("PlayGiftRules"))
+local PlayGiftTopRules = require(Shared:WaitForChild("PlayGiftTopRules"))
+
+return function()
+	local steps = PlayGiftRules.STEPS
+
+	describe("PlayGiftTopRules.top", function()
+		it("counts down to the next gift with a gray Claim", function()
+			local top = PlayGiftTopRules.top(steps[1].at - 30, 0, true)
+			expect(top.mode).to.equal("wait")
+			expect(top.index).to.equal(1)
+			expect(top.headline).to.equal("0:30")
+			expect(top.caption).to.equal(PlayGiftTopRules.WAIT_CAPTION)
+			expect(top.button).to.equal("Claim")
+			expect(top.count).to.equal(0)
+			expect(top.what ~= "").to.equal(true)
+		end)
+
+		it("shows the gift to take and a Claim once one waits", function()
+			local top = PlayGiftTopRules.top(steps[1].at, 0, true)
+			expect(top.mode).to.equal("ready")
+			expect(top.index).to.equal(1)
+			expect(top.headline).to.equal("Ready!")
+			expect(top.button).to.equal("Claim")
+			expect(top.count).to.equal(1)
+			expect(top.fill).to.equal(1)
+		end)
+
+		it("offers Claim all with the count when two or more wait and it is on", function()
+			local top = PlayGiftTopRules.top(steps[3].at, 0, true)
+			expect(top.mode).to.equal("all")
+			expect(top.index).to.equal(1)
+			expect(top.count).to.equal(3)
+			expect(top.button).to.equal("Claim all")
+		end)
+
+		it("keeps the single Claim on the oldest gift when Claim all is off", function()
+			local top = PlayGiftTopRules.top(steps[3].at, 1, false)
+			expect(top.mode).to.equal("ready")
+			expect(top.index).to.equal(2)
+			expect(top.button).to.equal("Claim")
+		end)
+
+		it("says all done with no Claim once every gift is taken", function()
+			local top = PlayGiftTopRules.top(steps[#steps].at + 60, #steps, true)
+			expect(top.mode).to.equal("done")
+			expect(top.index).to.equal(nil)
+			expect(top.button).to.equal("")
+			expect(top.headline).to.equal(PlayGiftTopRules.DONE_HEADLINE)
+		end)
+
+		it("never shows a broken clock for odd numbers", function()
+			local top = PlayGiftTopRules.top(0 / 0, 0, true)
+			expect(top.mode).to.equal("wait")
+			expect(top.played).to.equal("0:00")
+		end)
+	end)
+end

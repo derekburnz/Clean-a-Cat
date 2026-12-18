@@ -1,0 +1,1 @@
+- `oddsSoft` (issue 3505): the Daily card's "%" chances badge smaller, white with a pink rim and a berry sign. Client only, no save or product change. Needs checkinShow (and checkinBig for the big cards). May go live with the next live push once Derek has seen it on dev.

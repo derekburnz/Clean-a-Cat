@@ -55,6 +55,15 @@ local READY_RIM = Color3.fromHex("2FB344") -- today's door: Cat Cafe's green rim
 local GREEN_TOP, GREEN_BOTTOM = Color3.fromHex("7BE85A"), Color3.fromHex("3DBF3F") -- OPEN, as the Buy buttons
 local POP_FROM = 1.25 -- an opened door's pop, from this scale back to 1
 local POP_SECONDS = 0.35
+-- (adventLook, issue 3506) what the room for the doors leaves for the screen's top bar, the window's edges and the
+-- coin pill, in design px: the old 160 left a phone's window a third empty under the doors (less than 140 puts
+-- the X over the coin pill on a phone without the dev switches)
+local RESERVE, LOOK_RESERVE = 160, 140
+local PIC, LOOK_PIC = 0.4, 0.6 -- the prize picture's side, as a share of the door's
+-- (adventLook) on a short screen the top line is a column beside the doors: this share of the room across, inside
+-- these design px (a small phone gives the doors the more)
+local COLUMN_SHARE, COLUMN_MIN, COLUMN_MAX = 0.18, 150, 200
+local COLUMN_GAP = 10 -- the holder's gap between its pieces
 
 local SIZES = {
 	full = {
@@ -86,6 +95,7 @@ type Sizes = typeof(SIZES.full)
 
 local window: Window.Window? = nil
 local content: Frame? = nil
+local stack: UIListLayout? = nil -- the holder's layout: down the card, or across it with the column (adventLook)
 local state: State = { doors = {}, nextText = nil, startText = nil }
 local popping: { number } = {} -- doors whose tick pops on the next draw
 local openListeners: { (door: number) -> () } = {}
@@ -148,12 +158,42 @@ local function pop(tile: GuiObject)
 	tween:Play()
 end
 
+-- (adventLook) `count` (2 or 3) of picture `name` heaped in a `size` design px square, the back ones first: a pile of
+-- coins that grows with the prize, drawn from the one coin picture.
+local PILES: { [number]: { Vector2 } } = {
+	[2] = { Vector2.new(0.36, 0.4), Vector2.new(0.64, 0.6) },
+	[3] = { Vector2.new(0.5, 0.32), Vector2.new(0.3, 0.66), Vector2.new(0.7, 0.66) },
+}
+local function pile(
+	name: string,
+	count: number,
+	size: number,
+	parent: Instance,
+	faded: boolean?
+): Frame
+	local f = box(`Pic_{name}`, parent)
+	f.Size = UDim2.fromOffset(size, size)
+	for i, at in PILES[count] or PILES[3] do
+		local one = box(`Coin{i}`, f)
+		one.AnchorPoint = Vector2.new(0.5, 0.5)
+		one.Position = UDim2.fromScale(at.X, at.Y)
+		one.Size = UDim2.fromScale(0.66, 0.66)
+		one.ZIndex = i
+		Icons.draw(name, one, faded)
+	end
+	return f
+end
+
 -- One door, `side` design px square: its number top left, its prize's picture in the middle and the amount under it.
 local function door(d: AdventRules.Door, side: number, parent: Instance)
+	local look = if LiveFlags.isOn(AdventViewRules.LOOK_FLAG)
+		then AdventViewRules.look(d.door, LiveFlags.isOn("snowCrate"))
+		else nil
 	local fill = if d.state == "open"
 		then OPENED
 		elseif d.state == "missed" then MISSED
 		elseif d.big then GOLD
+		elseif look then Color3.fromHex(look.colour)
 		else TILE
 	local tile: GuiObject
 	if d.state == "today" then
@@ -187,9 +227,21 @@ local function door(d: AdventRules.Door, side: number, parent: Instance)
 		words("Number", tostring(d.door), math.max(math.floor(side * 0.26), MIN_TEXT), tile)
 	number.Position = UDim2.fromOffset(6, 1)
 	number.TextTransparency = if faded then 0.45 else 0
-	local pic = icon(d.icon, math.floor(side * 0.4), tile, faded)
+	local picSide = math.floor(side * (if look then LOOK_PIC else PIC))
+	local pic = if look and look.count > 1
+		then pile(look.icon, look.count, picSide, tile, faded)
+		else icon(if look then look.icon else d.icon, picSide, tile, faded)
 	pic.AnchorPoint = Vector2.new(0.5, 0.5)
-	pic.Position = UDim2.fromScale(0.5, 0.5)
+	-- (adventLook) the picture a little above the middle, clear of the amount under it
+	pic.Position = if look
+		then UDim2.new(0.5, 0, 0.5, -math.floor(side * 0.06))
+		else UDim2.fromScale(0.5, 0.5)
+	if look and look.extra then
+		-- the door's second prize: a smaller picture over the first one's lower right
+		local extra = icon(look.extra, math.floor(picSide * 0.55), pic, faded)
+		extra.AnchorPoint = Vector2.new(0.5, 0.5)
+		extra.Position = UDim2.fromScale(0.95, 0.85)
+	end
 	if d.amount ~= "" then
 		local amount = words("Amount", d.amount, math.max(math.floor(side * 0.2), MIN_TEXT), tile)
 		amount.AnchorPoint = Vector2.new(0.5, 1)
@@ -250,6 +302,62 @@ local function strip(s: Sizes, today: number?, tall: number, parent: Instance)
 	end
 end
 
+-- (adventLook) The top line as a column beside the doors on a short screen, `height` design px tall: its picture large,
+-- its words wrapped under it and OPEN at the foot, so the doors get the card's whole height.
+local function column(
+	s: Sizes,
+	today: number?,
+	tall: number,
+	wide: number,
+	height: number,
+	parent: Instance
+)
+	local line = AdventViewRules.headline(state.startText, today, state.nextText)
+	local bar = Instance.new("Frame")
+	bar.Name = "Top"
+	bar.LayoutOrder = 1
+	bar.BackgroundColor3 = TILE
+	bar.BorderSizePixel = 0
+	bar.Size = UDim2.fromOffset(wide, height)
+	bar:SetAttribute("Says", line.text)
+	bar:SetAttribute("Kind", line.kind)
+	bar.Parent = parent
+	Kit.corner(bar, UDim.new(0, 14))
+	local edge = Kit.stroke(bar, 3)
+	edge.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	edge.Color = Kit.line()
+	local inner = box("Line", bar)
+	inner.Position = UDim2.fromOffset(8, 8)
+	inner.Size = UDim2.new(1, -16, 1, -(16 + if today then tall else 0))
+	local list = Instance.new("UIListLayout")
+	list.FillDirection = Enum.FillDirection.Vertical
+	list.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	list.VerticalAlignment = Enum.VerticalAlignment.Center
+	list.Padding = UDim.new(0, 6)
+	list.SortOrder = Enum.SortOrder.LayoutOrder
+	list.Parent = inner
+	local picSide = math.clamp(height - (if today then tall else 0) - 110, s.top, 96)
+	icon(line.icon, picSide, inner).LayoutOrder = 1
+	local text = words("Words", line.text, s.words, inner)
+	text.LayoutOrder = 2
+	text.AutomaticSize = Enum.AutomaticSize.Y
+	text.Size = UDim2.fromScale(1, 0)
+	text.TextWrapped = true
+	text.TextColor3 = if line.kind == "ready" then READY_RIM:Lerp(Kit.INK, 0.35) else Kit.INK
+	if today then
+		local open = Window.button("Open", "OPEN", bar, GREEN_TOP, GREEN_BOTTOM)
+		open.AnchorPoint = Vector2.new(0.5, 1)
+		open.Position = UDim2.new(0.5, 0, 1, -6)
+		open.Size = UDim2.new(1, -12, 0, tall - 8)
+		open.TextSize = s.words
+		open:SetAttribute("Says", `Open door {today}`)
+		local waiting: number = today
+		open.Activated:Connect(function()
+			fire(waiting)
+		end)
+	end
+end
+
 function AdventCard.refresh()
 	local w, holder = window, content
 	if w == nil or holder == nil or not w.layer.Visible then
@@ -275,11 +383,25 @@ function AdventCard.refresh()
 		AdventViewRules.ready(state.doors, LiveFlags.isOn(AdventViewRules.OLDEST_FLAG))
 	local tall = if today then math.max(s.top, math.ceil(MIN_TAP / scale) + 8) else s.top
 	-- the title band, the top line, the window's edges and the coin pill above the window's X
-	local room = screenY - s.band - tall - s.pad * 4 - 160
+	local lookOn = LiveFlags.isOn(AdventViewRules.LOOK_FLAG)
+	local layerX = w.layer.AbsoluteSize.X
+	if lookOn and layerX > 0 then
+		-- (adventLook) the room across is the window's layer, which leaves out a notch phone's notch strips
+		screenX = math.min(screenX, layerX / scale)
+	end
+	local beside = lookOn and short -- (adventLook) the top line as a column beside the doors
+	local room = screenY - s.band - tall - s.pad * 4 - (if lookOn then LOOK_RESERVE else RESERVE)
+	local across = math.min(s.wide, screenX - SCREEN_MARGIN) - s.pad * 2
+	local columnWide =
+		math.clamp(math.floor((screenX - SCREEN_MARGIN) * COLUMN_SHARE), COLUMN_MIN, COLUMN_MAX)
+	if beside then
+		room += tall + COLUMN_GAP
+		across = screenX - SCREEN_MARGIN - s.pad * 2 - columnWide - COLUMN_GAP
+	end
 	-- six across in four lines, eight in three or twelve in two: the first where every door shows whole (issue 2484)
 	local lay = AdventViewRules.layout(
 		AdventRules.DOORS,
-		math.min(s.wide, screenX - SCREEN_MARGIN) - s.pad * 2,
+		across,
 		room,
 		s.gap,
 		math.ceil(MIN_TAP / scale),
@@ -288,9 +410,23 @@ function AdventCard.refresh()
 	)
 	local side = lay.side
 	-- the card is its usual width, wider only when twelve doors across need it (a phone held sideways)
-	local width = math.min(math.max(s.width, lay.width + s.pad * 2), screenX - SCREEN_MARGIN)
+	local width = math.min(
+		math.max(s.width, lay.width + s.pad * 2 + if beside then columnWide + COLUMN_GAP else 0),
+		screenX - SCREEN_MARGIN
+	)
 	Window.fit(w, width, s.band, s.title, s.badge)
-	strip(s, today, tall, holder)
+	local boardHeight = math.min(lay.height, math.max(room, side + 12))
+	local flow = stack
+	if flow then
+		flow.FillDirection = if beside
+			then Enum.FillDirection.Horizontal
+			else Enum.FillDirection.Vertical
+	end
+	if beside then
+		column(s, today, tall, columnWide, boardHeight, holder)
+	else
+		strip(s, today, tall, holder)
+	end
 	local scroll = Instance.new("ScrollingFrame")
 	scroll.Name = "Doors"
 	scroll.LayoutOrder = 2
@@ -301,7 +437,9 @@ function AdventCard.refresh()
 	scroll.ScrollingDirection = Enum.ScrollingDirection.Y
 	scroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
 	scroll.CanvasSize = UDim2.new()
-	scroll.Size = UDim2.new(1, 0, 0, math.min(lay.height, math.max(room, side + 12)))
+	scroll.Size = if beside
+		then UDim2.fromOffset(lay.width, boardHeight)
+		else UDim2.new(1, 0, 0, boardHeight)
 	scroll:SetAttribute("Columns", lay.columns)
 	scroll.Parent = holder
 	Kit.corner(scroll, UDim.new(0, 16))
@@ -316,6 +454,9 @@ function AdventCard.refresh()
 	layout.CellPadding = UDim2.fromOffset(s.gap, s.gap)
 	layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
 	layout.SortOrder = Enum.SortOrder.LayoutOrder
+	if lookOn then
+		layout.FillDirectionMaxCells = lay.columns -- (adventLook) the lines the layout chose, never more across
+	end
 	layout.Parent = grid
 	for _, d in state.doors do
 		door(d, side, grid)
@@ -354,8 +495,9 @@ function AdventCard.build(root: Instance): Frame
 	list.FillDirection = Enum.FillDirection.Vertical
 	list.HorizontalAlignment = Enum.HorizontalAlignment.Center
 	list.SortOrder = Enum.SortOrder.LayoutOrder
-	list.Padding = UDim.new(0, 10)
+	list.Padding = UDim.new(0, COLUMN_GAP)
 	list.Parent = holder
+	stack = list
 	content = holder
 	local camera = Workspace.CurrentCamera
 	if camera then

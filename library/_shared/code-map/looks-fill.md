@@ -1,0 +1,1 @@
+- Looks grid fills its window (looksFill, issue 3516): `client/UI/CosmeticsWindow.luau` (the grid list gets a set height windowBig grows), `client/UI/MoreBelow.luau` (wrap `keep`: the list keeps its height, the holder follows); growth in `client/UI/Window.luau` (windowBig stretch); gate scenes `tools/cloudcheck/uigate-scenes/LooksFill.luau`.
