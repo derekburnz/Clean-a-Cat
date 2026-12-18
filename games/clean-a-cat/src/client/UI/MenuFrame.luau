@@ -215,7 +215,7 @@ function MenuFrame.art(w: Parts, art: string)
 	for _, name in { "CrestIconL", "CrestIconR" } do
 		local box = w.band:FindFirstChild(name)
 		if box and box:IsA("GuiObject") then
-			Icons.draw(art, box)
+			Icons.draw(art, box :: GuiObject)
 		end
 	end
 end
