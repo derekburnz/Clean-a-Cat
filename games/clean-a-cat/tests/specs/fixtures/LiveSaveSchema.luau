@@ -1,6 +1,6 @@
 --!strict
 -- FIXTURE, not game code: src/shared/SaveSchema.luau as the build on live has it.
--- Live build: 8df304344264749604ef225a89b7b89c9d55a87e
+-- Live build: ab12881238274047f13da790e3bfc7b20c5493e2
 -- Written by tools/live-save-fixture.sh; never edit by hand. tests/specs/SaveCompat.spec.luau reads it.
 -- SaveSchema: what one player's save holds, and how an old save is brought up to date. Pure (no Roblox services),
 -- so tests/specs/SaveSchema.spec.luau checks it.
@@ -106,6 +106,9 @@ export type Save = {
 	bellsDay: { [string]: any }?,
 	bellsItems: { string }?,
 	bellsEnded: boolean?,
+	-- (switch bellIntro, issue 3393; BellIntroRules) true once the Event Booth intro scene began. Nil in a save that never
+	-- saw it; an old server keeps it untouched.
+	bellsIntro: boolean?,
 	-- (switch snowCrate, issue 2673; ChristmasRules.snowBought) Snow Crates bought at the Event Booth this event, 0 to
 	-- ChristmasRules.SNOW_MAX. Nil in a save that never bought one; an old server keeps it untouched. The part bell of
 	-- the Snow pets' bonus lives in bellsDay (key part), not here.
@@ -123,6 +126,9 @@ export type Save = {
 	-- (switch townGifts, issue 2560; TownGiftRules) town gifts picked up today: { day (UTC day), count }. Nil in a save
 	-- that never picked one up; an old server keeps it untouched.
 	townGifts: { [string]: any }?,
+	-- (switch goalVariety, issue 3365; GoalVarietyRules) what the variety goals saw: { gift = true, stands = { Stall =
+	-- true } }. Nil in a save that did none; an old server keeps it untouched.
+	goalMore: { [string]: any }?,
 	readyBuilds: { [string]: number }?, -- builds whose time is up and that wait for the player's tap, item id = the
 	-- os.time() they were ready (BuildReadyRules, switch buildTrack, issue 1511). Not in a new save; nil when none wait.
 	oldRefunds: { [string]: boolean }, -- builds whose coins were paid back once a switch took them out (BuildRules.oldRefund)
@@ -169,6 +175,9 @@ export type Save = {
 	expansionUnlocked: boolean, -- the back door expansion is unlocked with coins (ExpansionRules, issue 1041)
 	hotel: { stays: { [string]: any }, kept: { { key: string, value: any } }? }, -- the Cat Hotel's stays by room "1"
 	-- to "4" (HotelRules.Stay; issue 1049). `kept`: stays this server does not know, parked (SaveKeep, issue 1469)
+	-- (switch hotelExpeditions, issues 3414 to 3417; ExpeditionRules.State) the pet expeditions: wins by expedition key and
+	-- the crews away by slot "1" or "2". Nil until the first expedition; an old server ignores it.
+	expeditions: { wins: { [string]: number }, crews: { [string]: any } }?,
 	jarCoins: number, -- the tip jar's coins waiting (issue 517). The jar is gone (issue 2311): JarService pays what is
 	-- left once on load and sets this to 0. Kept so old saves load; nothing else reads it.
 	jarTips: { count: number, coins: number }?, -- the tips hand washes dropped in the jar (issue 1870); paid and
