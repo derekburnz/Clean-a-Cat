@@ -1511,6 +1511,11 @@ function UI.onPetFuse(fn: (ids: { number }) -> ())
 	PetsWindow.onFuse(fn)
 end
 
+-- (fuseAll, issue 3519) fn(sig) when Fuse all is confirmed: the sig of the plan the confirm showed (FuseAllRules).
+function UI.onPetFuseAll(fn: (sig: string) -> ())
+	PetsWindow.onFuseAll(fn)
+end
+
 -- The helpers' shown names (the server's filtered StaffName_<id>; missing means the default) and whether a hired
 -- helper's row in Pets offers Rename (StaffNameController, switch staffRename, issue 487).
 function UI.setStaffNames(names: { [string]: string }, on: boolean)

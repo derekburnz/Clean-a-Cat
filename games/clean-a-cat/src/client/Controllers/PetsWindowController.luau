@@ -1,7 +1,7 @@
 --!strict
 -- PetsWindowController: feeds the pets window (UI/PetsWindow, switch petsWindow, issue 526) from the server's Pets
 -- list and the hired helpers (the WorkerLevel_<id> Player attributes), and sends what the player picks there:
--- RequestPlacePet(id, slot or nil) and RequestFusePets(a, b, c). The server checks every id and slot (PetService).
+-- RequestPlacePet(id, slot or nil), RequestFusePets(a, b, c) and RequestFuseAll(sig). The server checks every id and slot (PetService).
 -- Behind petsWindow and the pets' own switch pets.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -125,6 +125,12 @@ function PetsWindowController.Start()
 	UI.onPetFuse(function(ids: { number })
 		if on() and #ids == CrateRules.FUSE_COUNT then
 			Remotes.event("RequestFusePets"):FireServer(ids[1], ids[2], ids[3])
+		end
+	end)
+	-- (fuseAll, issue 3519) the sig of the plan the confirm showed; the server works the plan out again
+	UI.onPetFuseAll(function(sig: string)
+		if on() and LiveFlags.isOn("fuseAll") and #sig > 0 and #sig <= 4096 then
+			Remotes.event("RequestFuseAll"):FireServer(sig)
 		end
 	end)
 	for _, id in CrateViewRules.HELPERS do

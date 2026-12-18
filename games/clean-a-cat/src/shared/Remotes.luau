@@ -81,6 +81,8 @@ Remotes.ClientToServer = {
 	"RequestEquipBest", -- (moves: array of up to 8 { id: int, slot: string })  1 a second (burst 2); switches equipBest and
 	-- equipBestBatch on: each move is checked as RequestPlacePet is, all applied in order, one list sent back (issue 3384)
 	"RequestFusePets", -- (a: int, b: int, c: int)  1 a second; three different pets, same kind and star, below star 3
+	"RequestFuseAll", -- (sig: string up to FuseAllRules.MAX_SIG)  1 a second (burst 2); switches pets and fuseAll on: the
+	-- server works out FuseAllRules.plan from the save and makes every fuse only when its sig is the one sent (issue 3519)
 	-- Builds (BuildService, behind builds).
 	"RequestBuild", -- (id: one of BuildRules.IDS)  1 a second; switch on, save loaded, near the board (or anywhere with
 	-- buildWindow), slot free, order, coins
