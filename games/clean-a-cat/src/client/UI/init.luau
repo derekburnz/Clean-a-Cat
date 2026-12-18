@@ -624,19 +624,62 @@ function UI.init()
 			return not LiveFlags.isOn("passButton") and passTab()
 		end)
 		WindowTabs.add("Quests", "Achievements", "Crown", untabbed("Achievements"))
-		WindowTabs.add(PlayGiftLadder.WINDOW, PlayGiftLadder.WINDOW, "Gift", always)
-		WindowTabs.add(PlayGiftLadder.WINDOW, "Gift", "Pets", function()
+		local function giftShown(): boolean
 			local player = Players.LocalPlayer
 			return LiveFlags.isOn(GiftRules.FLAG)
 				and player:GetAttribute(GiftRules.LIT_ATTRIBUTE) == true
 				and player:GetAttribute(GiftRules.CLAIMED_ATTRIBUTE) ~= true
-		end)
+		end
+		WindowTabs.add(PlayGiftLadder.WINDOW, PlayGiftLadder.WINDOW, "Gift", always)
+		WindowTabs.add(PlayGiftLadder.WINDOW, "Gift", "Pets", giftShown)
 		WindowTabs.add("Checkin", "Checkin", "Calendar", always)
 		-- (advent) the calendar beside the daily check in while it runs; UI.setAdvent marks the card
-		WindowTabs.add("Checkin", "Advent", "BellsLitTree", function()
+		local function adventShown(): boolean
 			local frame: Frame? = windows.Advent
 			return frame ~= nil and frame:GetAttribute("Offered") == true
+		end
+		WindowTabs.add("Checkin", "Advent", "BellsLitTree", adventShown)
+		-- (rewardsOne, issue 3529; Derek 2026-12-17: "merge playgifts/dailygifts/advent calendar into one and use red
+		-- exclamation marks to show rewards ready") the Daily window leads one Rewards group: the play gifts card and
+		-- the free cat are its tabs too, the play gifts' own group stands down, and a tap on the Rewards button opens
+		-- the first tab with a reward ready (else Daily). Each tab keeps its own red "!"; the button's is any of them.
+		local rewardsOne = SideButtons.rewardsOne
+		local playShown = has(PlayGiftLadder.WINDOW)
+		local function playTab(): boolean
+			return rewardsOne() and playShown()
+		end
+		local function giftTab(): boolean
+			return rewardsOne() and giftShown()
+		end
+		WindowTabs.add("Checkin", PlayGiftLadder.WINDOW, "Gift", playTab)
+		WindowTabs.add("Checkin", "Gift", "Pets", giftTab)
+		WindowTabs.retire(PlayGiftLadder.WINDOW, rewardsOne)
+		local rewardShown: { [string]: () -> boolean } = {
+			Checkin = always,
+			Advent = adventShown,
+			[PlayGiftLadder.WINDOW] = playTab,
+			Gift = giftTab,
+		}
+		SideButtons.onTap("Checkin", function()
+			if not rewardsOne() then
+				UI.open("Checkin")
+				return
+			end
+			UI.open(SideButtons.rewardsPick(function(window: string): boolean
+				local shown = rewardShown[window]
+				return shown ~= nil and shown()
+			end))
 		end)
+		-- the free cat's "!" while its tab shows: it is a reward ready whenever it is offered
+		local function giftAlert()
+			SideButtons.setAlert("Gift", giftShown())
+		end
+		for _, name in { GiftRules.LIT_ATTRIBUTE, GiftRules.CLAIMED_ATTRIBUTE } do
+			Players.LocalPlayer:GetAttributeChangedSignal(name):Connect(giftAlert)
+		end
+		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. GiftRules.FLAG)
+			:Connect(giftAlert)
+		giftAlert()
 		WindowTabs.add("Settings", "Settings", "Settings", always)
 		WindowTabs.add("Settings", "Profile", "Profile", has("Profile")) -- (profile, issue 2192)
 		-- (windowTabRow, issue 2551) the advent calendar has no HUD button: its tab's red "!" is today's door waiting
@@ -1033,6 +1076,7 @@ function UI.setAdvent(shown: boolean, ready: boolean, card: any)
 		frame:SetAttribute("Offered", shown) -- (hudQuick) its tab in the Daily window shows only while it runs
 		frame:SetAttribute("Ready", shown and ready) -- (windowTabRow) its tab's red "!" until today's door is opened
 	end
+	SideButtons.setAlert("Advent", shown and ready) -- (rewardsOne) lights the Rewards button too
 	if frame and frame.Visible and not shown then
 		frame.Visible = false
 	end
