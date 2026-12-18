@@ -29,6 +29,7 @@ areas: [ui, design]
 - No pop-up over a full-screen menu except a warning or a purchase confirmation.
 
 ## Screens he has called
+- **Rewards window:** Play gifts, Daily and Advent are tabs of one window with red "!" marks where a reward is ready (2026-12-17, issue 3529).
 - **Daily rewards** sell coming back tomorrow: big pictures, Claim on today's card. No build skips as rewards ("kinda lame"). (2026-12-16)
 - **Leave screen** sells coming back: most of the screen, on every device, the next reward in big text on one side and what the spa earns while away on the other. Honest numbers only (real reward, real rate). (2026-12-16)
 - **Index:** a small rarity legend that jumps the list, and a cat details popout on tap. (2026-12-16)

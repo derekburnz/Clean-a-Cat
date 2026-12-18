@@ -14,6 +14,7 @@
 --                             issue 2719; the UI gate scene)
 --   UI.setAwayLine(text, seen, helpers) "+1,240 while away" under the coin pill on join (switch awayCoins, issue
 --                              1568); `helpers` puts the helpers' picture in front (helperAway, issue 2785)
+--                              With awayTop (issue 3490) it is its own pill at the top middle instead
 --   UI.setCoinBump(k, n)      the coin pill's bump and the number it counts up through (Effects/CoinBump, #826)
 --   UI.setBells(pill, booth)  Winter Bells: the bell pill in the coin pill and the Event Booth window it opens
 --                             (HUD/BellPill, EventBoothWindow, switch christmasEvent, issue 2051)
@@ -623,19 +624,62 @@ function UI.init()
 			return not LiveFlags.isOn("passButton") and passTab()
 		end)
 		WindowTabs.add("Quests", "Achievements", "Crown", untabbed("Achievements"))
-		WindowTabs.add(PlayGiftLadder.WINDOW, PlayGiftLadder.WINDOW, "Gift", always)
-		WindowTabs.add(PlayGiftLadder.WINDOW, "Gift", "Pets", function()
+		local function giftShown(): boolean
 			local player = Players.LocalPlayer
 			return LiveFlags.isOn(GiftRules.FLAG)
 				and player:GetAttribute(GiftRules.LIT_ATTRIBUTE) == true
 				and player:GetAttribute(GiftRules.CLAIMED_ATTRIBUTE) ~= true
-		end)
+		end
+		WindowTabs.add(PlayGiftLadder.WINDOW, PlayGiftLadder.WINDOW, "Gift", always)
+		WindowTabs.add(PlayGiftLadder.WINDOW, "Gift", "Pets", giftShown)
 		WindowTabs.add("Checkin", "Checkin", "Calendar", always)
 		-- (advent) the calendar beside the daily check in while it runs; UI.setAdvent marks the card
-		WindowTabs.add("Checkin", "Advent", "BellsLitTree", function()
+		local function adventShown(): boolean
 			local frame: Frame? = windows.Advent
 			return frame ~= nil and frame:GetAttribute("Offered") == true
+		end
+		WindowTabs.add("Checkin", "Advent", "BellsLitTree", adventShown)
+		-- (rewardsOne, issue 3529; Derek 2026-12-17: "merge playgifts/dailygifts/advent calendar into one and use red
+		-- exclamation marks to show rewards ready") the Daily window leads one Rewards group: the play gifts card and
+		-- the free cat are its tabs too, the play gifts' own group stands down, and a tap on the Rewards button opens
+		-- the first tab with a reward ready (else Daily). Each tab keeps its own red "!"; the button's is any of them.
+		local rewardsOne = SideButtons.rewardsOne
+		local playShown = has(PlayGiftLadder.WINDOW)
+		local function playTab(): boolean
+			return rewardsOne() and playShown()
+		end
+		local function giftTab(): boolean
+			return rewardsOne() and giftShown()
+		end
+		WindowTabs.add("Checkin", PlayGiftLadder.WINDOW, "Gift", playTab)
+		WindowTabs.add("Checkin", "Gift", "Pets", giftTab)
+		WindowTabs.retire(PlayGiftLadder.WINDOW, rewardsOne)
+		local rewardShown: { [string]: () -> boolean } = {
+			Checkin = always,
+			Advent = adventShown,
+			[PlayGiftLadder.WINDOW] = playTab,
+			Gift = giftTab,
+		}
+		SideButtons.onTap("Checkin", function()
+			if not rewardsOne() then
+				UI.open("Checkin")
+				return
+			end
+			UI.open(SideButtons.rewardsPick(function(window: string): boolean
+				local shown = rewardShown[window]
+				return shown ~= nil and shown()
+			end))
 		end)
+		-- the free cat's "!" while its tab shows: it is a reward ready whenever it is offered
+		local function giftAlert()
+			SideButtons.setAlert("Gift", giftShown())
+		end
+		for _, name in { GiftRules.LIT_ATTRIBUTE, GiftRules.CLAIMED_ATTRIBUTE } do
+			Players.LocalPlayer:GetAttributeChangedSignal(name):Connect(giftAlert)
+		end
+		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. GiftRules.FLAG)
+			:Connect(giftAlert)
+		giftAlert()
 		WindowTabs.add("Settings", "Settings", "Settings", always)
 		WindowTabs.add("Settings", "Profile", "Profile", has("Profile")) -- (profile, issue 2192)
 		-- (windowTabRow, issue 2551) the advent calendar has no HUD button: its tab's red "!" is today's door waiting
@@ -904,8 +948,19 @@ end
 -- (switch takeButton, issue 3296) Shows or hides the steady Take button (CarryController, while a counter cat waits
 -- in reach); `key` and `pad` press it too and show on it; `under` is that cat's lowest point on the screen, which
 -- the button stands just under (nil: out of view). UI.onTake(fn) runs fn when it is pressed.
-function UI.setTake(shown: boolean, key: Enum.KeyCode?, pad: Enum.KeyCode?, under: Vector2?)
-	require(script:WaitForChild("HUD"):WaitForChild("TakeButton")).set(shown, key, pad, under)
+function UI.setTake(
+	shown: boolean,
+	key: Enum.KeyCode?,
+	pad: Enum.KeyCode?,
+	under: Vector2?,
+	near: boolean?
+)
+	require(script:WaitForChild("HUD"):WaitForChild("TakeButton")).set(shown, key, pad, under, near)
+end
+
+-- Whether the screen's Take button shows now (CarryController's takeNear give: once shown it stays until LEAVE).
+function UI.takeShown(): boolean
+	return require(script:WaitForChild("HUD"):WaitForChild("TakeButton")).shown()
 end
 
 function UI.onTake(fn: () -> ())
@@ -1021,6 +1076,7 @@ function UI.setAdvent(shown: boolean, ready: boolean, card: any)
 		frame:SetAttribute("Offered", shown) -- (hudQuick) its tab in the Daily window shows only while it runs
 		frame:SetAttribute("Ready", shown and ready) -- (windowTabRow) its tab's red "!" until today's door is opened
 	end
+	SideButtons.setAlert("Advent", shown and ready) -- (rewardsOne) lights the Rewards button too
 	if frame and frame.Visible and not shown then
 		frame.Visible = false
 	end
@@ -1497,6 +1553,11 @@ end
 
 function UI.onPetFuse(fn: (ids: { number }) -> ())
 	PetsWindow.onFuse(fn)
+end
+
+-- (fuseAll, issue 3519) fn(sig) when Fuse all is confirmed: the sig of the plan the confirm showed (FuseAllRules).
+function UI.onPetFuseAll(fn: (sig: string) -> ())
+	PetsWindow.onFuseAll(fn)
 end
 
 -- The helpers' shown names (the server's filtered StaffName_<id>; missing means the default) and whether a hired

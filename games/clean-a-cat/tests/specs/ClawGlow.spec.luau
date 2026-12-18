@@ -170,5 +170,61 @@ return function()
 				expect(tipSize.X).to.be.near(0.09 * ClawGlow.TIP_SHARE, 1e-9)
 			end)
 		end)
+
+		describe("clawNails (issue 3498): waiting claws look like nails", function()
+			it("ships behind its own switch, off by default", function()
+				expect(LiveFlags.OFF_BY_DEFAULT.clawNails).to.equal(true)
+				expect(ClawGlow.NAIL_FLAG).to.equal("clawNails")
+			end)
+			it("a waiting claw is a nail, the next claw keeps its yellow look", function()
+				local waiting = ClawGlow.look(false, 0.4, false, true, true)
+				expect(waiting.nail).to.equal(true)
+				expect(waiting.pale).to.equal(nil)
+				expect(waiting.front).to.equal(false)
+				for step = 0, 10 do
+					local withNails = ClawGlow.look(true, step / 10, false, true, true)
+					local without = ClawGlow.look(true, step / 10, false, true)
+					expect(withNails.nail).to.equal(nil)
+					expect(withNails.heat).to.equal(without.heat)
+					expect(withNails.grow).to.equal(without.grow)
+					expect(withNails.see).to.equal(without.see)
+				end
+				expect(ClawGlow.look(false, 0, false, true).nail).to.equal(nil)
+			end)
+			it("is a horn colour, not the cream that read as a highlight", function()
+				-- darker than the cream and no white: every channel well under 0.95
+				expect(ClawGlow.NAIL.R < 0.95 and ClawGlow.NAIL.G < 0.95).to.equal(true)
+				expect(ClawGlow.NAIL.B < ClawGlow.PALE.B - 0.2).to.equal(true)
+				-- told apart from the yellow next claw: far less saturated
+				local function saturation(c: Color3): number
+					local high = math.max(c.R, c.G, c.B)
+					return if high == 0 then 0 else (high - math.min(c.R, c.G, c.B)) / high
+				end
+				expect(saturation(ClawGlow.NAIL) < saturation(ClawGlow.CORE) - 0.3).to.equal(true)
+				-- the pink sheath is pink, not another cream
+				expect(ClawGlow.QUICK.R > ClawGlow.QUICK.G + 0.2).to.equal(true)
+			end)
+			it("points from the paw end of the claw to its tip, a little past it", function()
+				local size = Vector3.new(0.057, 0.054, 0.093)
+				for _, toTip in { 1, -1 } do
+					local root, dir, up, radius, length, quickRadius, quickLength =
+						ClawGlow.nail(size, toTip)
+					-- the root is at the paw end, the cone points to the tip
+					expect(root.Z).to.be.near(-toTip * size.Z / 2, 1e-9)
+					expect(dir.Z).to.be.near(toTip, 1e-9)
+					expect(math.abs(dir:Dot(up))).to.be.near(0, 1e-9)
+					expect(length > size.Z).to.equal(true)
+					expect(length < size.Z * 1.5).to.equal(true)
+					expect(radius).to.be.near(0.054 * ClawGlow.NAIL_WIDE, 1e-9)
+					expect(quickRadius > radius).to.equal(true)
+					expect(quickLength < length / 2).to.equal(true)
+				end
+				-- a claw that is long along Y still gets a good frame (no NaN)
+				local root, dir, up = ClawGlow.nail(Vector3.new(0.05, 0.09, 0.05), -1)
+				expect(dir.Y).to.be.near(-1, 1e-9)
+				expect(root.Y).to.be.near(0.045, 1e-9)
+				expect(math.abs(dir:Dot(up))).to.be.near(0, 1e-9)
+			end)
+		end)
 	end)
 end

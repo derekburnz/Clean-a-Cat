@@ -1,0 +1,1 @@
+- Claw step nails, 2026-12-17 (issue 3498): waiting claws drawn as lit horn coloured nails out of a pink sheath, the yellow next claw unchanged (`clawNails`: `client/Effects/ClawGlow.luau` nail, look, draw; needs `clawPick`).
