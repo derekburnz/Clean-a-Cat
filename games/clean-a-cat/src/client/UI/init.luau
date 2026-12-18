@@ -14,6 +14,7 @@
 --                             issue 2719; the UI gate scene)
 --   UI.setAwayLine(text, seen, helpers) "+1,240 while away" under the coin pill on join (switch awayCoins, issue
 --                              1568); `helpers` puts the helpers' picture in front (helperAway, issue 2785)
+--                              With awayTop (issue 3490) it is its own pill at the top middle instead
 --   UI.setCoinBump(k, n)      the coin pill's bump and the number it counts up through (Effects/CoinBump, #826)
 --   UI.setBells(pill, booth)  Winter Bells: the bell pill in the coin pill and the Event Booth window it opens
 --                             (HUD/BellPill, EventBoothWindow, switch christmasEvent, issue 2051)
@@ -904,8 +905,19 @@ end
 -- (switch takeButton, issue 3296) Shows or hides the steady Take button (CarryController, while a counter cat waits
 -- in reach); `key` and `pad` press it too and show on it; `under` is that cat's lowest point on the screen, which
 -- the button stands just under (nil: out of view). UI.onTake(fn) runs fn when it is pressed.
-function UI.setTake(shown: boolean, key: Enum.KeyCode?, pad: Enum.KeyCode?, under: Vector2?)
-	require(script:WaitForChild("HUD"):WaitForChild("TakeButton")).set(shown, key, pad, under)
+function UI.setTake(
+	shown: boolean,
+	key: Enum.KeyCode?,
+	pad: Enum.KeyCode?,
+	under: Vector2?,
+	near: boolean?
+)
+	require(script:WaitForChild("HUD"):WaitForChild("TakeButton")).set(shown, key, pad, under, near)
+end
+
+-- Whether the screen's Take button shows now (CarryController's takeNear give: once shown it stays until LEAVE).
+function UI.takeShown(): boolean
+	return require(script:WaitForChild("HUD"):WaitForChild("TakeButton")).shown()
 end
 
 function UI.onTake(fn: () -> ())

@@ -15,12 +15,21 @@
 -- in event shop menu also"): the bells leave the coin pill. Every second gain a small dark chip with the bell and
 -- "+N" (the bells since the last chip) shows at the right side, below the goal card's place, and fades out in about
 -- two seconds. It is never pressable and never covers a window's middle; the total is in the Event Booth window.
+--
+-- Switch bellWait (issue 3507, Derek 2026-12-17: "the bell currency pop ups happen right after minigame finish but gets
+-- covered by wash recap menu make it wait until after recap menu is closed then show currency changes"): a gain looks
+-- again after a short beat; while the recap card or strip is open, or on its way (BellPill.recapComing), the bells
+-- collect, and one chip with every held bell shows a moment after the recap closes (BellWaitRules).
+--
+--   BellPill.recapComing(seconds)   (bellWait) a recap is on its way and shows within `seconds` (RecapController)
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TextService = game:GetService("TextService")
 local TweenService = game:GetService("TweenService")
 
 local BellViewRules =
 	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("BellViewRules"))
+local BellWaitRules =
+	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("BellWaitRules"))
 local LiveFlags = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LiveFlags"))
 
 local Icons = require(script.Parent:WaitForChild("Icons"))
@@ -75,6 +84,8 @@ local listeners: { () -> () } = {}
 local popGains, popBells = 0, 0 -- (hudDeclutter) gains and bells since the last chip
 local popRoot: Instance? = nil -- the coin pill's ScreenGui, where the chip goes
 local popNow: Frame? = nil
+local recapDue = -math.huge -- (bellWait) os.clock() until which a recap is on its way
+local waiting = false -- (bellWait) a gain is looking for, or waiting out, a recap
 
 -- "1,240" -> 1240; nil for anything else
 local function count(text: string): number?
@@ -196,13 +207,51 @@ local function redraw()
 	p.tap:SetAttribute("Says", `{state.text} bells`)
 end
 
+-- (bellWait) after a gain: a beat, then wait while a recap is open or on its way, then the chip. Required here, not
+-- at the top: UI/Recap is only needed with the switch on.
+local function waitForRecap()
+	waiting = true
+	task.spawn(function()
+		local Recap = require(script.Parent.Parent:WaitForChild("Recap")) :: any
+		task.wait(BellWaitRules.BEAT)
+		local waited, held = 0, false
+		while
+			BellWaitRules.waits(
+				Recap.isOpen(),
+				os.clock() < recapDue,
+				waited,
+				LiveFlags.isOn(BellWaitRules.FLAG)
+			)
+		do
+			held = true
+			waited += task.wait(0.1)
+		end
+		if held then
+			task.wait(BellWaitRules.AFTER)
+		end
+		waiting = false
+		if BellWaitRules.shows(popGains, POP.every, held) then
+			pop(popBells)
+			popGains, popBells = 0, 0
+		end
+	end)
+end
+
+function BellPill.recapComing(seconds: number)
+	recapDue = math.max(recapDue, os.clock() + seconds)
+end
+
 function BellPill.set(new: BellViewRules.Pill)
 	-- (hudDeclutter) every POP.every gains, the chip with the bells since the last one
 	local was, now = count(state.text), count(new.text)
 	if state.shown and new.shown and was and now and now > was and LiveFlags.isOn(POP.flag) then
 		popGains += 1
 		popBells += now - was
-		if popGains >= POP.every then
+		if LiveFlags.isOn(BellWaitRules.FLAG) then
+			if not waiting then
+				waitForRecap()
+			end
+		elseif popGains >= POP.every then
 			pop(popBells)
 			popGains, popBells = 0, 0
 		end
