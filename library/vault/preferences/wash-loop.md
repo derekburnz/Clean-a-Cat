@@ -25,6 +25,7 @@ areas: [gameplay, ui, vfx, animation, design]
 - **No unskippable cutscene, no camera or cat turning by itself** against the player. (2026-11-23)
 - **Rarer cats pay more, but no tier dwarfs the rest.** (2026-12-09)
 - **More than one customer,** so the player picks who is next. (2026-11-23, his lean, built)
+- **A cat picked from the recap's waiting faces is only picked up,** never walked to the tub by itself; the player carries it there. (2026-12-17, issue 3503)
 - **Playable on every device:** phone, PC and controller, each with its own button guides. (2026-12-16)
 
 ## The bar the polish rounds used
