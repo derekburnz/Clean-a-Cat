@@ -101,6 +101,7 @@ local SIZES = {
 	},
 }
 type Sizes = typeof(SIZES.full)
+local TOP_TRIM_MAX = 6 -- (giftTop) the most design px each grid row gives back to the taller strip on a phone
 
 -- (giftTop, issue 3528) the strip as the next gift's card, design px: full, short, tiny as above. The card's picture
 -- fills its tile; the countdown is the biggest words in the window after its title.
@@ -863,6 +864,16 @@ redraw = function(board: Board)
 	local pending =
 		PlayGiftBoardRules.pending(board.press.at, board.press.got, last.got, os.clock())
 	local stripH: number = drawStrip(board, s, last.width, last.seconds, last.got, pending)
+	if (last.tiny or last.short) and stripH > s.strip and LiveFlags.isOn(PlayGiftTopRules.FLAG) then
+		-- (giftTop) on a phone the next gift's card is taller than the old strip (its Claim keeps a 44 px tap): the
+		-- grid's cards give that height back, so the window is no taller than before and stays on a short phone's
+		-- screen (UI gate PlayGiftsCard at a06dev and smallphonedev: 4 to 5 px past the bottom)
+		local rows = math.max(1, math.ceil(#board.cards / PlayGiftBoardRules.COLUMNS))
+		local trim = math.min(TOP_TRIM_MAX, math.ceil((stripH - s.strip) / rows))
+		local trimmed = table.clone(s)
+		trimmed.cardH = s.cardH - trim
+		s = trimmed
+	end
 	board.grid.Position = UDim2.fromOffset(0, stripH + s.gap)
 	local comeBack = PlayGiftBoardRules.comeBack(
 		PlayGiftBoardRules.strip(last.seconds, last.got).done,

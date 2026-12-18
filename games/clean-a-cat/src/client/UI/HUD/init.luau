@@ -573,7 +573,9 @@ local function redraw()
 	end
 	local washing = on() and current ~= nil
 	local quiet = LiveFlags.isOn(HUD.QUIET_FLAG) -- (noStepCount) the checklist alone, no counts, no circles
-	p.steps.Visible = washing and not TipLine.isShown() -- one line at the top centre: a tutorial tip wins
+	-- one line at the top centre: a tutorial tip wins. Set once below: a true then false each update flickered it
+	-- (UI gate jitter, OneListRinse at the largest text size)
+	local stepsShown = washing and not TipLine.isShown()
 	-- The tick list (switch washChecklist) shows this cat's steps at the left and takes the pips' place; the top line
 	-- keeps its words. Parent, not Visible: a hidden child still counts in the list's gaps in some layouts.
 	local listSteps: { StepList.Step } = {}
@@ -611,7 +613,10 @@ local function redraw()
 	if (quiet and listNow and not StepList.isCompact()) or (oneList and listNow) then
 		-- (noStepCount) the checklist says the step; (phoneList) its phone form shows pictures alone, so the line
 		-- keeps the word; (oneList) the list alone, on every screen
-		p.steps.Visible = false
+		stepsShown = false
+	end
+	if p.steps.Visible ~= stepsShown then
+		p.steps.Visible = stepsShown
 	end
 	if listNow ~= listWas or washing ~= washWas then
 		listWas, washWas = listNow, washing
