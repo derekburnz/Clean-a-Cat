@@ -1,0 +1,1 @@
+- `claimAllMiddle` (issue 3512): Claim all centred in Quests > Awards with its red count fully on screen, and the same green Claim all row in the Cat Index while two or more steps wait. Needs claimAll on. Client only, no products or uploads. May go live in the next live push once seen on dev.

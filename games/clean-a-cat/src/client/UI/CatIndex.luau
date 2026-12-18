@@ -26,6 +26,7 @@ local IndexScrollRules = require(Shared:WaitForChild("IndexScrollRules"))
 local IndexViewRules = require(Shared:WaitForChild("IndexViewRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 
+local ClaimAllButton = require(script.Parent:WaitForChild("ClaimAllButton"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
 local Portraits = require(script.Parent:WaitForChild("Portraits"))
@@ -391,6 +392,39 @@ local function stampChip(chipFrame: Frame, text: TextLabel, on: boolean, say: st
 	text.Text = if on then `✓ {say}` else say
 end
 
+-- (claimAll) how many steps are reached and not claimed, on every page
+local function readyCount(): number
+	local n = 0
+	for _, r in milestoneRows do
+		if r.reached and not r.claimed then
+			n += 1
+		end
+	end
+	return n
+end
+
+-- (claimAllMiddle, issue 3512) the green Claim all row over the banner, the Quests window's look, while two or more
+-- steps wait on any page. Its height with the strip's gap, or 0 when it is not shown.
+local function drawAllRow(holder: Frame, tap: number, show: boolean): number
+	local old = holder:FindFirstChild("ClaimAllRow")
+	if old then
+		old:Destroy()
+	end
+	if not show or not ClaimAllButton.isOn() then
+		return 0
+	end
+	local waiting = readyCount()
+	if not ClaimAllRules.offer(waiting, LiveFlags.isOn) then
+		return 0
+	end
+	ClaimAllButton.draw(holder, 0, tap, waiting, function()
+		for _, listener in claimAllListeners do
+			task.spawn(listener)
+		end
+	end)
+	return ClaimAllButton.height(tap) + 6
+end
+
 -- (indexNext, issue 1742) The group's one banner: "3 / 5", the reward's pictures and words, and a gold Claim button
 -- beside them once the step is reached. A group with every step claimed keeps its banner: "10 / 10", a tick and
 -- "All collected".
@@ -443,13 +477,11 @@ local function drawBanner(
 		x += picture + 6
 	end
 	-- (claimAll, issue 2549) two or more steps reached on any page: the gold Claim says "Claim all" and asks for all
-	local readyCount = 0
-	for _, r in milestoneRows do
-		if r.reached and not r.claimed then
-			readyCount += 1
-		end
-	end
-	local all = banner.ready and ClaimAllRules.offer(readyCount, LiveFlags.isOn)
+	-- (claimAllMiddle) the Claim all has its own green row then, so the banner's button claims its own step
+	local ready = readyCount()
+	local all = banner.ready
+		and not ClaimAllButton.isOn()
+		and ClaimAllRules.offer(ready, LiveFlags.isOn)
 	local buttonW = if all then 150 elseif banner.ready then 104 else 0
 	local say = words("Reward", box, Kit.FONT, Kit.INK)
 	say.FontFace = Kit.BODY_FACE
@@ -472,7 +504,7 @@ local function drawBanner(
 		claim.Font = Kit.FONT
 		claim.TextSize = s.cardText + 2
 		claim.TextColor3 = Kit.INK
-		claim.Text = if all then `{ClaimAllRules.LABEL} ({readyCount})` else "Claim"
+		claim.Text = if all then `{ClaimAllRules.LABEL} ({ready})` else "Claim"
 		Kit.corner(claim, UDim.new(0.5, 0))
 		local rim = Kit.stroke(claim, 3)
 		rim.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
@@ -555,16 +587,17 @@ local function drawStripBase(s: Sizes, special: boolean): number
 			else ""
 		Kit.shrinkToFit(bonusLine, s.cardText)
 		drawBanner(pillsRow, banner, s, tap, bannerH)
-		local h = bannerH + (if hasBonus then lineH + 6 else 0)
+		local h = drawAllRow(holder, tap, true) + bannerH + (if hasBonus then lineH + 6 else 0)
 		holder.Size = UDim2.new(1, 0, 0, h)
 		return h + STACK_GAP
 	end
-	holder.Visible = #shown > 0 or hasBonus
+	local scale = Kit.screenScale()
+	local pillH = math.max(s.tab - 8, math.ceil(44 / scale)) -- never under 44 real pixels to tap
+	local allH = drawAllRow(holder, pillH, on)
+	holder.Visible = #shown > 0 or hasBonus or allH > 0
 	if not holder.Visible then
 		return 0
 	end
-	local scale = Kit.screenScale()
-	local pillH = math.max(s.tab - 8, math.ceil(44 / scale)) -- never under 44 real pixels to tap
 	local lineH = s.cardText + 4
 	pillsRow.Visible = #shown > 0
 	pillsRow.Size = UDim2.new(1, 0, 0, pillH)
@@ -607,6 +640,11 @@ local function drawStripBase(s: Sizes, special: boolean): number
 	local h = (if #shown > 0 then pillH else 0) + (if hasBonus then lineH else 0)
 	if #shown > 0 and hasBonus then
 		h += 6
+	end
+	if allH > 0 and #shown == 0 and not hasBonus then
+		h += allH - 6 -- no gap under the row when nothing follows it
+	else
+		h += allH
 	end
 	holder.Size = UDim2.new(1, 0, 0, h)
 	return h + STACK_GAP

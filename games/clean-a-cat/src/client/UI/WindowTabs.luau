@@ -80,14 +80,30 @@ function WindowTabs.add(lead: string, window: string, icon: string, shown: () ->
 	table.insert(leads, lead)
 end
 
+-- (rewardsOne, issue 3529) leads whose group stands down while retired() is true: the play gifts card leads its own
+-- group with the switch off, and is a tab of the Rewards (Daily) group with it on
+local retiredBy: { [string]: () -> boolean } = {}
+
+function WindowTabs.retire(lead: string, retired: () -> boolean)
+	retiredBy[lead] = retired
+end
+
+local function retired(lead: string): boolean
+	local fn = retiredBy[lead]
+	return fn ~= nil and fn()
+end
+
 -- The lead of the group `window` shows in now: the first whose own tab for it may show (a lead is always its own
--- group's), else the first it was added to.
+-- group's, unless retired), else the first it was added to that is not retired.
 local function leadNow(window: string): string?
 	local leads = leadsOf[window]
 	if leads == nil then
 		return nil
 	end
 	for _, lead in leads do
+		if retired(lead) then
+			continue
+		end
 		if lead == window then
 			return lead
 		end
@@ -98,6 +114,11 @@ local function leadNow(window: string): string?
 					return lead
 				end
 			end
+		end
+	end
+	for _, lead in leads do
+		if not retired(lead) then
+			return lead
 		end
 	end
 	return leads[1]
