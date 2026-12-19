@@ -561,8 +561,11 @@ local function small(
 	end
 	if cardsOn and lineH == 0 and not crate then
 		-- (shopCards) a phone has no line under the picture: what it does goes beside it, under the name
+		-- Only when it fits on one line at the text floor (19 design px): beside a small picture on a narrow phone a
+		-- longer line ("You and helpers", "Every pass, now and later") ended in "..." (nightly UI gate 2026-12-19).
+		-- The "i" and the picture still say what the card is. Measured in the title font, a touch wider than the body's.
 		local say = lineOf(entry, ctx.isOn)
-		if say ~= "" then
+		if say ~= "" and measure(say, 19) <= inner - picSide - 8 then
 			local what = words("What", right, s.tag)
 			what.LayoutOrder = 4
 			what.FontFace = Kit.BODY_FACE
