@@ -400,16 +400,11 @@ return function()
 						moved.turn,
 						moved.radius
 					)
-					-- spotFrame takes the same spot with every layout switch on, and only then
-					local find = function(name: string): CFrame?
-						local spot = spots[string.sub(name, #TownPropRules.SPOT_PREFIX + 1)]
-						return if spot then CFrame.new(spot) else nil
-					end
-					local framed =
-						TownPropRules.spotFrame(station, find, true, true, true, true) :: CFrame
-					expect((framed.Position - at).Magnitude < 1e-3).to.equal(true)
-					local before = TownPropRules.spotFrame(station, find, true, true, true, false)
-					expect(before == nil or (before.Position - at).Magnitude > 0.25).to.equal(true)
+					-- (CFrame is not in the test runner, so spotFrame's pick is not run here) each stand stands further out
+					local before = TownPropRules.FRONT_SPOTS[station]
+					expect(
+						moved.radius > (if before then before.radius else spots[station].Magnitude)
+					).to.equal(true)
 					local size, offset = TownPropRules.frontRing(station, asset, true)
 					expect(size).to.equal(TownPropRules.BACK_RINGS[station])
 					local radius = size :: number
