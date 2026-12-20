@@ -1421,7 +1421,7 @@ function PetsWindow.build(root: Instance): Frame
 		end
 	end)
 	-- (roomFill) the room its tab group's frame leaves changed: the lists take it
-	Window.onFill(window, function()
+	RoomFill.onFill(window, function()
 		if window.layer.Visible and RoomFill.on() then
 			PetsWindow.redraw()
 		end

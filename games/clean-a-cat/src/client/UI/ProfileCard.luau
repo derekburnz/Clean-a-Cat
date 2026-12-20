@@ -308,7 +308,7 @@ function ProfileCard.build(root: GuiObject): Frame
 		end
 	end)
 	-- (roomFill) the room its tab group's frame leaves changed: the tiles spread over it
-	Window.onFill(window, function()
+	RoomFill.onFill(window, function()
 		local p = parts
 		if p and RoomFill.on() then
 			draw(p)

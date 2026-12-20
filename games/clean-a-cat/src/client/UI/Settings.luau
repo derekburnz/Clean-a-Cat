@@ -1356,7 +1356,7 @@ function SettingsCard.build(root: Instance, onChange: (Settings) -> ()): Frame
 		songList.Visible = false
 	end)
 	-- (roomFill) the room its tab group's frame leaves changed: the rows spread over it
-	Window.onFill(window, function()
+	RoomFill.onFill(window, function()
 		if window.layer.Visible and RoomFill.on() then
 			redraw()
 		end

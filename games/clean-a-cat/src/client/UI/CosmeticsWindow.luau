@@ -818,7 +818,7 @@ function CosmeticsWindow.build(root: Instance): Frame
 	end)
 	w.layer:GetPropertyChangedSignal("Visible"):Connect(CosmeticsWindow.refresh)
 	-- (roomFill) the room its tab group's frame leaves changed: the grid takes it
-	Window.onFill(w, function()
+	RoomFill.onFill(w, function()
 		if RoomFill.on() then
 			CosmeticsWindow.refresh()
 		end

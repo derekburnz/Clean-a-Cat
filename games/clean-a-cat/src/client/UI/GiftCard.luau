@@ -560,7 +560,7 @@ function GiftCard.build(root: Instance): Frame
 		window.layer.Visible = false
 	end)
 	-- (roomFill, issue 3646) the tab group's frame changed: the gift pictures take its room again
-	Window.onFill(window, redraw)
+	RoomFill.onFill(window, redraw)
 
 	local pad = Instance.new("UIPadding")
 	pad.Name = "Pad"

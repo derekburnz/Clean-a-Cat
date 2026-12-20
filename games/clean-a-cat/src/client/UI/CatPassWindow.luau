@@ -525,12 +525,13 @@ local function drawWearColumn(
 	index: number,
 	parent: Instance,
 	s: Sizes,
-	lift: number
+	lift: number,
+	between: number
 )
 	local holder = frame(`Wear{index}`, parent)
 	holder.LayoutOrder = index
 	holder.Size = UDim2.new(0, s.tileW, 1, 0)
-	local layout = list(holder, false, s.gap - 4)
+	local layout = list(holder, false, s.gap - 4 + between)
 	layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
 	local spacer = frame("Number", holder) -- the level chip's room, so the rows sit beside their labels
 	spacer.LayoutOrder = 1
@@ -1100,7 +1101,7 @@ local function drawNow()
 	local trackTop = if festive then 2 + (s.gap - 4) else s.num + (s.gap - 4)
 	local rows = math.max(top + 2 * s.tileH + rowGap, trackTop + 2 * s.tileH + trackGap)
 	local trackH = rows + 14 -- the scroll bar's room
-	local lift = 0
+	local lift, between = 0, 0
 	if page and RoomFill.on() then
 		-- (roomFill) the outfits page has no foot buttons: their room and the frame's spare go to the track, the two
 		-- rows in its middle
@@ -1110,7 +1111,9 @@ local function drawNow()
 			p.foot.Visible = false
 			spare += p.foot.Size.Y.Offset + s.gap
 		end
-		lift = math.floor(spare / 2)
+		-- a third above the rows, a third between them, a third under them
+		lift = math.floor(spare / 3)
+		between = lift
 		trackH += spare
 		top += lift
 	end
@@ -1122,7 +1125,7 @@ local function drawNow()
 		label.Size = UDim2.fromOffset(s.label, s.tileH)
 	end
 	p.freeLabel.Position = UDim2.fromOffset(0, top)
-	p.paidLabel.Position = UDim2.fromOffset(0, top + s.tileH + rowGap)
+	p.paidLabel.Position = UDim2.fromOffset(0, top + s.tileH + rowGap + between)
 	p.track.Position = UDim2.fromOffset(s.label, 0)
 	p.track.Size = UDim2.new(1, -s.label, 0, trackH)
 	local step = s.tileW + s.gap
@@ -1134,7 +1137,7 @@ local function drawNow()
 		forgetKept() -- (passKeep) the track's columns are gone
 		drawRound += 1
 		for index, column in page do
-			drawWearColumn(column, index, p.track, s, lift)
+			drawWearColumn(column, index, p.track, s, lift, between)
 		end
 		focused = false -- back on the track, it scrolls to its level again
 		growTaps()
@@ -1357,7 +1360,7 @@ function CatPassWindow.build(root: Instance): Frame
 		window.layer.Visible = false
 	end)
 	-- (roomFill, issue 3646) the tab group's frame changed: the outfits page takes its room again
-	Window.onFill(window, function()
+	RoomFill.onFill(window, function()
 		redraw()
 	end)
 	window.layer:GetPropertyChangedSignal("Visible"):Connect(function()

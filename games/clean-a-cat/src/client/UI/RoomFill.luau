@@ -9,9 +9,11 @@
 --   RoomFill.note(...)      an empty list's note: a big picture over its words, so it reads from the picture alone
 --                           and fills the room it is given (RoomFillRules.notePicture).
 -- With the switch off both leave the list as its window drew it. Rules in shared/RoomFillRules.
+local GuiService = game:GetService("GuiService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local GamepadNav = require(script.Parent:WaitForChild("GamepadNav"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
@@ -61,6 +63,40 @@ function RoomFill.spare(w: Window.Window): number
 	end
 	spareKept[w.card] = now
 	return now
+end
+
+-- (issue 3646) Window.onFill(w, fn), keeping a controller's selection: a redraw for the frame's new room destroys the
+-- selected button, and the window's first button takes the selection back (a refill as Pets opened left nothing
+-- selected on a small phone)
+local function keepPick(w: Window.Window)
+	if not w.layer.Visible then
+		return
+	end
+	local now = GuiService.SelectedObject
+	if now ~= nil and now:IsDescendantOf(w.layer) then
+		return
+	end
+	local first = GamepadNav.firstButton(w.card)
+	if first then
+		pcall(function()
+			GuiService.SelectedObject = first
+		end)
+	end
+end
+
+function RoomFill.onFill(w: Window.Window, fn: () -> ()): RBXScriptConnection
+	return Window.onFill(w, function()
+		local selected = GuiService.SelectedObject
+		local had: GuiObject? = if selected ~= nil and selected:IsDescendantOf(w.layer)
+			then selected
+			else nil
+		fn()
+		if had == nil then
+			return
+		end
+		keepPick(w)
+		task.defer(keepPick, w) -- a window that draws on the next frame (CatPass) is checked again then
+	end)
 end
 
 local function screenPer(gui: Instance): number

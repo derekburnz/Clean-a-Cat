@@ -1041,7 +1041,7 @@ function QuestBook.build(root: Instance): Frame
 		end
 	end)
 	-- (roomFill) the room its tab group's frame leaves changed: the list takes it
-	Window.onFill(window, function()
+	RoomFill.onFill(window, function()
 		if window.layer.Visible and RoomFill.on() then
 			redraw()
 		end
