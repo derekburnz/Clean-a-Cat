@@ -5,7 +5,10 @@
 -- prompt that opens the board's window with the older entries. Walking past opens nothing. No remote.
 -- (issue 2605, switch boardUpdates) Also draws on the town's board (TownMapService's Town<station> prop on Bubble
 -- Square), which stood blank before, and shows up to SHOWN_NEWS_FULL updates on the screen while no ideas show.
+-- (issue 3569, switch boardLeave) A window the Look prompt opened closes once the player walks more than
+-- BoardRules.LEAVE_REACH studs from the board, like a town stand's ring. Closed by hand first, it is left alone.
 local HttpService = game:GetService("HttpService")
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
@@ -25,6 +28,8 @@ local PIXELS_PER_STUD = 90
 local SCREEN_PIC = 66 -- px on the board's screen: big enough to read from 20 studs on a phone
 
 local drawnOn: BasePart? = nil
+local LEAVE_TICK = 0.25 -- seconds between distance checks while a Look window is up
+local leaveWatch = 0 -- bumped by each Look press, so only the newest watch runs
 
 local function decode(text: string): unknown
 	return HttpService:JSONDecode(text)
@@ -52,6 +57,29 @@ local function screenPart(): BasePart?
 	end
 	local screen = if board then board:FindFirstChild(BoardRules.SCREEN, true) else nil
 	return if screen and screen:IsA("BasePart") then screen :: BasePart else nil
+end
+
+-- (boardLeave) the Look prompt opened the window: close it once the player walks away from `screen`
+local function watchLeave(screen: BasePart)
+	leaveWatch += 1
+	local mine = leaveWatch
+	task.spawn(function()
+		while mine == leaveWatch do
+			task.wait(LEAVE_TICK)
+			if mine ~= leaveWatch or not UI.isOpen(BoardRules.WINDOW) or screen.Parent == nil then
+				return
+			end
+			local character = Players.LocalPlayer.Character
+			local root = if character then character:FindFirstChild("HumanoidRootPart") else nil
+			local distance: number? = if root and root:IsA("BasePart")
+				then (root.Position - screen.Position).Magnitude
+				else nil
+			if BoardRules.walkedAway(distance) then
+				UI.close(BoardRules.WINDOW)
+				return
+			end
+		end
+	end)
 end
 
 local function draw()
@@ -91,6 +119,10 @@ local function draw()
 		prompt.Triggered:Connect(function()
 			if LiveFlags.isOn(BoardRules.FLAG) then
 				UI.open(BoardRules.WINDOW)
+				local on = prompt.Parent
+				if LiveFlags.isOn(BoardRules.LEAVE_FLAG) and on and on:IsA("BasePart") then
+					watchLeave(on)
+				end
 			end
 		end)
 	end
