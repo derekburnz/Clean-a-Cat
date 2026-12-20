@@ -22,6 +22,8 @@
 --   Sky.setFade(on)               with on, a change between looks (day, soft, night) eases every light, haze, colour and
 --                                 bloom value over FADE_SECONDS instead of snapping; the clock runs forward, so the
 --                                 sun sets on the way out to town and rises on the way back in
+--   Sky.SLOW_FADE_SECONDS         how long a change of look takes with skySlow on (issue 3605), skyFade on or off
+--   Sky.setSlow(on)               with on, a change between looks fades over SLOW_FADE_SECONDS (EffectsController)
 --   Sky.clockTarget(from, to)     pure: the ClockTime to ease to so the clock only runs forward (may be over 24)
 --   Sky.revert()                  puts back what apply changed and removes what it added
 --   Sky.setNight(on)              asks for the night look (on) or not; TownSky calls it as the player steps out of or
@@ -36,6 +38,9 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
+local SkyFadeRules =
+	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("SkyFadeRules")) :: any
+
 local Sky = {}
 
 -- Tuned down 2026-11-24 after Sync-Agent's phone check (studio-reports/opening-sky-2026-11-24.md): the first draft
@@ -48,6 +53,10 @@ local PREFIX = "CleanACat_Sky_"
 -- Derek 2026-12-09: "the light change from day to night and sky is really aggressive when stepping outside spa bounds
 -- into town make it more gentle transition". Three seconds, eased in and out, the same as the music's crossfade.
 Sky.FADE_SECONDS = 3
+-- Derek 2026-12-19: "the night to day switch too fast fix that" (issue 3605, switch skySlow). The clock runs 9.5 to
+-- 14.5 hours in one fade, so 3 s made the sun race across the sky; with skySlow on a change takes
+-- SkyFadeRules.SLOW_SECONDS.
+Sky.SLOW_FADE_SECONDS = SkyFadeRules.SLOW_SECONDS
 
 Sky.LOOK = table.freeze({
 	lighting = table.freeze({
@@ -229,6 +238,7 @@ local dayWanted = false -- the skyDraft switch
 local nightWanted = false -- TownSky says the player is outside a spa with townSky on
 local softWanted = false -- the softLight switch
 local fadeWanted = false -- the skyFade switch
+local slowWanted = false -- the skySlow switch (issue 3605)
 local lockWanted: string? = nil -- camera mode's Time of day lock (issue 2793): "day", "dusk" or "night"
 local targets: { [string]: Instance } = {} -- the instance each group of a look was set on, while applied
 local tweens: { Tween } = {} -- the fade running, if any
@@ -283,7 +293,9 @@ end
 -- is set at once. Only on the instances the first apply set, so revert still puts back the world's own values.
 local function fadeTo(look: any)
 	stopFade()
-	local info = TweenInfo.new(Sky.FADE_SECONDS, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
+	local seconds = SkyFadeRules.seconds(fadeWanted, slowWanted, Sky.FADE_SECONDS)
+		or Sky.FADE_SECONDS
+	local info = TweenInfo.new(seconds, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
 	for group: string, values: { [string]: any } in look do
 		local found: Instance? = targets[group]
 		if found == nil or found.Parent == nil then
@@ -332,7 +344,7 @@ function Sky.apply(lookName: string?)
 		if appliedLook == name then
 			return
 		end
-		if fadeWanted then
+		if SkyFadeRules.seconds(fadeWanted, slowWanted, Sky.FADE_SECONDS) ~= nil then
 			appliedLook = name
 			fadeTo(look)
 			return
@@ -414,6 +426,10 @@ end
 
 function Sky.setFade(on: boolean)
 	fadeWanted = on
+end
+
+function Sky.setSlow(on: boolean)
+	slowWanted = on
 end
 
 function Sky.watch(flagAttribute: string)
