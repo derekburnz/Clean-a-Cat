@@ -845,7 +845,12 @@ local function drawNow()
 	p.none.Size = UDim2.new(1, 0, 0, s.head * 2)
 	-- (roomFill, issue 3646) the pass's picture over "A new CatPass starts soon.", not a lone line in a blank card
 	p.nonePic.Visible = not shown and RoomFill.on()
-	p.nonePic.Size = UDim2.new(1, 0, 0, s.head * 2)
+	-- offsets only: a scale-sized piece here let the card grow to the whole room
+	p.nonePic.Size = UDim2.fromOffset(width - 2 * s.pad, s.head * 2)
+	local noneArt = p.nonePic:FindFirstChild("Pic")
+	if noneArt and noneArt:IsA("GuiObject") then
+		noneArt.Size = UDim2.fromOffset(s.head * 2, s.head * 2)
+	end
 	if now == nil or not shown then
 		Window.filled(p.window, 0)
 		p.foot.Visible = false
@@ -1099,7 +1104,7 @@ local function drawNow()
 	if page and RoomFill.on() then
 		-- (roomFill) the outfits page has no foot buttons: their room and the frame's spare go to the track, the two
 		-- rows in its middle
-		fill = Window.fillSpare(p.window)
+		fill = RoomFill.spare(p.window)
 		local spare = fill
 		if p.foot.Visible then
 			p.foot.Visible = false
@@ -1507,8 +1512,6 @@ function CatPassWindow.build(root: Instance): Frame
 	local noneArt = frame("Pic", nonePic)
 	noneArt.AnchorPoint = Vector2.new(0.5, 0)
 	noneArt.Position = UDim2.fromScale(0.5, 0)
-	noneArt.SizeConstraint = Enum.SizeConstraint.RelativeYY
-	noneArt.Size = UDim2.fromScale(1, 1)
 	Icons.draw(PassBanner.TICKET, noneArt)
 
 	parts = {

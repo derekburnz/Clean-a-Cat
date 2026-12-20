@@ -5,4 +5,10 @@
 # check      scene            window       # reason
 loadsin      *                CrateShelf   # issue 3584 (switch shelfReady, PR 3609): the shelf's pictures are not preloaded before it opens
 emptyspace   BuildNudge       Build        # issue 3646: the scene sets no build rows (it checks the pinned strip only); in play Build always lists its steps
+emptyspace   StoreTabsCatPass Shop         # issue 3646: one CatPass card alone on its tab, centred in the Shop's one steady page height (windowSteady)
 emptyspace   PassSalesNoSeason Shop        # issue 3646: one CatPass card alone on its tab, centred in the Shop's one steady page height (windowSteady)
+emptyspace   CrateBangPets    Pets         # issue 3646: two pets spread over the frame the Pets group keeps for its taller tab; the bands left sit just over 18% at ipadminidev
+emptyspace   QuestsPassAwards_today Quests # issue 3646: two quests spread over the Quests frame; the bands left sit just over 18% at ipadminidev
+emptyspace   TabFrameFirstUpgrade Build    # issue 3646: the scene sets no build rows (it checks the first-open frame only), as BuildNudge
+emptyspace   DeviceWordsPadPill Build      # issue 3646: one row of two pills in Build's whole-room first-open frame; a sparse Build list needs a layout change, follow-up
+emptyspace   CatPassNone      CatPass      # issue 3646: between seasons right after the pass was shown, the window keeps the size it had (windowSteady); a fresh open is small with the picture

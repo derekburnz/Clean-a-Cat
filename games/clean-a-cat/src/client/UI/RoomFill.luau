@@ -16,6 +16,7 @@ local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local RoomFillRules = require(Shared:WaitForChild("RoomFillRules"))
+local Window = require(script.Parent:WaitForChild("Window"))
 
 local RoomFill = {}
 
@@ -42,6 +43,24 @@ function RoomFill.on(): boolean
 end
 
 -- screen px per design px at `gui`: every UIScale above it (the window's own, the open's pop)
+-- (issue 3646) The spare design px `w`'s tab group frame leaves under its card (Window.fillSpare), steadied: it grows
+-- only by GROW_STEP or more and shrinks at once, so a fill that moves the frame by a px or its rounding never rocks the
+-- window (a Pets list 293 then 294 px tall while it popped in). 0 with the switch off.
+local GROW_STEP = 4
+local spareKept: { [Instance]: number } = setmetatable({}, { __mode = "k" }) :: any
+function RoomFill.spare(w: Window.Window): number
+	if not RoomFill.on() then
+		return 0
+	end
+	local now = Window.fillSpare(w)
+	local was = spareKept[w.card]
+	if was ~= nil and now >= was and now - was < GROW_STEP then
+		return was
+	end
+	spareKept[w.card] = now
+	return now
+end
+
 local function screenPer(gui: Instance): number
 	local per = 1
 	local at: Instance? = gui

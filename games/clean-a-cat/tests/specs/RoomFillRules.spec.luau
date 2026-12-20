@@ -12,7 +12,7 @@ return function()
 		end)
 
 		it("never grows a share past a row's height or the most", function()
-			expect(RoomFillRules.gap(400, 1, 60)).to.equal(60)
+			expect(RoomFillRules.gap(400, 1, 60)).to.equal(120)
 			expect(RoomFillRules.gap(1000, 1, 500)).to.equal(RoomFillRules.MOST_GAP)
 		end)
 

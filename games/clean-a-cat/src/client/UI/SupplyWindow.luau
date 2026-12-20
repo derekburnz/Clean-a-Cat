@@ -203,7 +203,7 @@ local function redraw()
 	local rowH = math.max(s.row, tap + edge)
 	-- (roomFill, issue 3646) the rows spread over the room the tab group's frame (the Build tab's) leaves under
 	-- them: as much more above, between and below them, so no blank band shows under the last one
-	local fill = if RoomFill.on() then Window.fillSpare(p.window) else 0
+	local fill = RoomFill.spare(p.window)
 	local share = RoomFillRules.gap(fill, #p.rows, rowH)
 	Window.filled(p.window, share * (#p.rows + 1))
 	local pad = UDim.new(0, s.pad)

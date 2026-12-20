@@ -258,7 +258,7 @@ local function draw(p: Parts)
 	p.layout.CellPadding = UDim2.fromOffset(s.gap, s.gap)
 	local rows = math.ceil(#ProfileRules.TILES / COLUMNS)
 	-- (roomFill, issue 3646) the tiles' rows spread over the room the tab group's frame (Settings') leaves under them
-	local fill = if RoomFill.on() then Window.fillSpare(p.window) else 0
+	local fill = RoomFill.spare(p.window)
 	p.grid.Size = UDim2.new(1, 0, 0, rows * s.tileH + (rows - 1) * s.gap + fill)
 	for index, t in ProfileRules.TILES do
 		drawTile(t, index, s, p.grid)

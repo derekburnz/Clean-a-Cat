@@ -900,7 +900,7 @@ local function redrawTabs(p: Parts, s: Sizes, scale: number, short: boolean)
 	local holder: Frame = cards :: any
 	-- (roomFill, issue 3646) the list grows into the room its tab group's frame leaves under it, and its rows spread
 	-- over a list taller than they are (the tallest tab's, the frame's), so no blank band shows under the last row
-	local fill = if RoomFill.on() then Window.fillSpare(p.window) else 0
+	local fill = RoomFill.spare(p.window)
 	if fill > 0 then
 		cards.Size = UDim2.new(1, 0, 0, cards.Size.Y.Offset + fill)
 	end

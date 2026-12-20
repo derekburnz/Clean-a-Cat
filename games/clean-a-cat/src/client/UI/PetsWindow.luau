@@ -1305,7 +1305,7 @@ function PetsWindow.redraw()
 	p.slots.ScrollingEnabled = slotsH > shownH
 	-- (roomFill, issue 3646) both lists grow into the room its tab group's frame leaves under them (the Looks tab's
 	-- height), and their rows spread over a list taller than they are: no blank band under the last helper's row
-	local fill = if RoomFill.on() then Window.fillSpare(p.window) else 0
+	local fill = RoomFill.spare(p.window)
 	if fill > 0 then
 		p.scroll.Size = UDim2.new(1, 0, 0, p.scroll.Size.Y.Offset + fill)
 		p.slots.Size = UDim2.new(1, 0, 0, shownH + fill)

@@ -1235,7 +1235,6 @@ function redraw()
 	local screen = screenSize(scale)
 	local width = math.min(Window.wide(s.width, p.window), screen.X - SCREEN_MARGIN)
 	MenuIcons.dress(p.window, BuildViewRules.WINDOW, BuildViewRules.TITLE, "Build") -- (menuIcons, issue 2601) its word and picture
-	Window.fillPause(p.window) -- (roomFill) the rows are drawn again: the room is not read until Window.filled
 	Window.fit(p.window, width, s.band, s.title, s.badge, if short then SHORT_SHIFT else nil)
 	local pad = UDim.new(0, s.pad)
 	p.pad.PaddingLeft, p.pad.PaddingRight, p.pad.PaddingTop, p.pad.PaddingBottom =
@@ -1503,19 +1502,14 @@ function redraw()
 		if phoneFit and tabbed and LiveFlags.isOn(FIRST_FLAG) then screen.Y else nil
 	)
 	p.scroller.ScrollingEnabled = total > shown
-	-- (roomFill, issue 3646) the list grows into the room its tab group's frame leaves under it, and its rows spread
-	-- over a list taller than they are (every tab as tall as the room): no blank band under the last row
-	local fill = if RoomFill.on() then Window.fillSpare(p.window) else 0
-	if fill > 0 then
-		p.scroller.Size = UDim2.new(1, 0, 0, shown + EDGE_ROOM * 2 + fill)
-	end
-	Window.filled(p.window, fill)
+	-- (roomFill, issue 3646) the rows spread over a list taller than they are: no blank band under the last row. The
+	-- list keeps its own height (a redraw on the group frame's spare lost a controller's selected button)
 	local tub = tubFrame
 	if tub and RoomFill.on() and total <= shown and not short then
 		-- (roomFill) the Tub tab is one block: it takes the whole list, and its cards, line and button spread over it
 		-- (not on a short screen, where windowRoom may trim the list after this and the button would go out of sight)
 		local before = tub.Size.Y.Offset
-		local high = shown + fill - (total - before)
+		local high = shown - (total - before)
 		if high > before then
 			tub.Size = UDim2.new(1, 0, 0, high)
 			p.scroller.CanvasSize = UDim2.fromOffset(0, total - before + high + EDGE_ROOM * 2)
@@ -1695,12 +1689,6 @@ function BuildWindow.build(root: Instance): Frame
 			redraw()
 		else
 			lit = nil
-		end
-	end)
-	-- (roomFill) the room its tab group's frame leaves changed: the list takes it
-	Window.onFill(window, function()
-		if window.layer.Visible and RoomFill.on() then
-			redraw()
 		end
 	end)
 	local pad = Instance.new("UIPadding")

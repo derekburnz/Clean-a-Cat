@@ -1028,11 +1028,7 @@ redraw = function()
 	-- (roomFill, issue 3646) a grid that does not scroll spreads its rows over the room its tab group's frame (the
 	-- whole room on a first open, or Profile's) leaves under them: as much more above, between and below the rows and
 	-- the buttons, so no blank band shows under Reset
-	local roomSpare = if RoomFill.on()
-			and grid
-			and not scrolls
-		then Window.fillSpare(p.window)
-		else 0
+	local roomSpare = if RoomFill.on() and grid and not scrolls then RoomFill.spare(p.window) else 0
 	local share = RoomFillRules.gap(roomSpare, tallest + 1, rowHeight)
 	Window.filled(p.window, share * (tallest + 2))
 	if share > 0 then

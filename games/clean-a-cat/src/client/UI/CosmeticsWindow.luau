@@ -755,7 +755,7 @@ function CosmeticsWindow.refresh()
 	-- (roomFill, issue 3646) the grid grows into the room its tab group's frame leaves under it (the Pets tab's
 	-- height), and its rows spread over a grid taller than they are, so no blank band shows under the last row
 	local roomFill = fill and RoomFill.on()
-	local spare = if roomFill then Window.fillSpare(w) else 0
+	local spare = if roomFill then RoomFill.spare(w) else 0
 	if spare > 0 then
 		scroll.Size = UDim2.new(1, 0, 0, gridH + spare)
 	end

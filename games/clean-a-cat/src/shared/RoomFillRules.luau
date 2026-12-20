@@ -17,7 +17,7 @@ function RoomFillRules.gap(slack: number, rows: number, rowH: number): number
 		return 0
 	end
 	local share = slack / (rows + 1)
-	local most = math.min(RoomFillRules.MOST_GAP, math.max(rowH, 0))
+	local most = math.min(RoomFillRules.MOST_GAP, math.max(2 * rowH, 0))
 	return math.max(0, math.floor(math.min(share, most)))
 end
 
