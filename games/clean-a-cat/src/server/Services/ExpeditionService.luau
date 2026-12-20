@@ -266,7 +266,9 @@ local function drawDesk(player: Player, hotel: Model)
 	local checkSpot = if ExpeditionDeskRules.on(LiveFlags.isOn)
 		then hotel:FindFirstChild(ExpeditionDeskRules.SPOT, true)
 		else nil
-	local checkAsset = if checkSpot and assets then assets:FindFirstChild(ExpeditionDeskRules.ASSET) else nil
+	local checkAsset = if checkSpot and assets
+		then assets:FindFirstChild(ExpeditionDeskRules.ASSET)
+		else nil
 	if checkSpot and checkSpot:IsA("Attachment") and checkAsset and checkAsset:IsA("Model") then
 		local model = (checkAsset :: Model):Clone() :: Model
 		model.Name = "Desk"
@@ -274,7 +276,10 @@ local function drawDesk(player: Player, hotel: Model)
 		for _, piece in model:GetDescendants() do
 			if piece:IsA("BasePart") then
 				(piece :: BasePart).Anchored = true
-				if string.sub(piece.Name, -#ExpeditionDeskRules.SIGN_ENDING) == ExpeditionDeskRules.SIGN_ENDING then
+				if
+					string.sub(piece.Name, -#ExpeditionDeskRules.SIGN_ENDING)
+					== ExpeditionDeskRules.SIGN_ENDING
+				then
 					signWord(piece :: BasePart)
 				end
 			end
@@ -388,7 +393,9 @@ function ExpeditionService.Start()
 	end)
 	DataService.onLoaded:Connect(send)
 	PetService.onShow(send) -- a pet got, fused or placed: the picker's spare list changes
-	for _, flag in { ExpeditionRules.FLAG, HotelRules.FLAG, ExpansionRules.FLAG, ExpeditionDeskRules.FLAG } do
+	for _, flag in
+		{ ExpeditionRules.FLAG, HotelRules.FLAG, ExpansionRules.FLAG, ExpeditionDeskRules.FLAG }
+	do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
 			:Connect(function()
 				for _, player in Players:GetPlayers() do

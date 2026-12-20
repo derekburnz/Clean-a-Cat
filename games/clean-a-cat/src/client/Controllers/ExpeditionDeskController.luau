@@ -34,7 +34,11 @@ local function cleanPets(raw: unknown): { CrateRules.Pet }
 		return out
 	end
 	for _, entry in raw :: { any } do
-		if type(entry) == "table" and type(entry.id) == "number" and type(entry.kind) == "string" then
+		if
+			type(entry) == "table"
+			and type(entry.id) == "number"
+			and type(entry.kind) == "string"
+		then
 			table.insert(out, {
 				id = entry.id,
 				kind = entry.kind,
