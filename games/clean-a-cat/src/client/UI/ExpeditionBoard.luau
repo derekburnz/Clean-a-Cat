@@ -61,6 +61,7 @@ local SIZES = {
 		small = 19,
 		coins = 30,
 		pet = 76,
+		slot = 64,
 		badgeH = 24,
 		chance = 36,
 		most = 470,
@@ -79,6 +80,7 @@ local SIZES = {
 		small = 19,
 		coins = 24,
 		pet = 64,
+		slot = 52,
 		badgeH = 22,
 		chance = 30,
 		most = 420,
@@ -650,7 +652,7 @@ local function drawFoot(
 )
 	local foot = frame("Foot", parent)
 	foot.LayoutOrder = 3
-	local h = tap
+	local h = math.max(tap, s.slot)
 	foot.Size = UDim2.fromOffset(w, h)
 	list(foot, true, s.gap)
 	local slots = ExpeditionViewRules.slots(picked, pets)
@@ -789,7 +791,7 @@ local function drawCrew(parent: Frame, inner: number, height: number, s: Sizes, 
 	list(right, false, s.gap)
 	local summary = ExpeditionViewRules.summary(view, expedition, picked, pets)
 	drawChance(right, summary.chance, rightW, s)
-	local footH = tap
+	local footH = math.max(tap, s.slot)
 	drawPicker(right, expedition, spare, rightW, colH - s.chance - footH - 2 * s.gap, s, tap)
 	drawFoot(right, expedition, summary, rightW, s, tap)
 end
