@@ -1,9 +1,8 @@
 --!strict
 return function()
-	local Shared = game:GetService("ReplicatedStorage").Shared
-	local CatPassKeepRules = require(Shared.CatPassKeepRules)
-	local CatPassRules = require(Shared.CatPassRules)
-	local CatPassViewRules = require(Shared.CatPassViewRules)
+	local CatPassKeepRules = require(game:GetService("ReplicatedStorage").Shared.CatPassKeepRules)
+	local CatPassRules = require(game:GetService("ReplicatedStorage").Shared.CatPassRules)
+	local CatPassViewRules = require(game:GetService("ReplicatedStorage").Shared.CatPassViewRules)
 
 	local SEASON = CatPassRules.SEASONS[1]
 	local NOW = SEASON.startsAt + 3600
