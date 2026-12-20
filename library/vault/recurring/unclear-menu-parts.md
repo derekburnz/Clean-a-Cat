@@ -15,7 +15,7 @@ match: ["not clear", "unclear", "not described well", "what they do", "not sure 
 
 **Check:** Read the window as a new player with the sound off. For each button, number, badge and reward: what is it, and what happens on tap? Each must answer from its picture plus a short word ("+50" becomes a coin picture with "+50 Bells", a calendar becomes "Daily" with a picture). Rewards say what, how many and the chance; a miss says what it pays. The thing that opens the rest of the window is a button with a word. A currency window shows the balance top right. The odds button says Odds.
 
-**Who checks:** Author; Review-QA (fail). The UI design toolkit from the Winter Bells redesign (see `library/_shared/skills.md`) is the method once it lands.
+**Who checks:** Author; Review-QA (fail). The method: skill `ui-review` section 11 "Clear at a glance" (issue 3587), run on gate scene pictures.
 
 **Why it matters:** The players are young; a window they cannot read is a window they close.
 

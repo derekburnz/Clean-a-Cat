@@ -1,0 +1,1 @@
+- `passKeep` (issue 3601): the CatPass window builds its reward columns before it opens and keeps them, so it opens at once and a claim redraws only its own level. No look change; may go live with the next push once seen opening at once on dev.

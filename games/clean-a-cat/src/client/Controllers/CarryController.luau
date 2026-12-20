@@ -858,11 +858,23 @@ end
 -- (switch doorLead, issue 1227; Derek 2026-11-30: "the go get your first cat should have an arrow to it no need to
 -- click the show me box") Where the cat to take sits: the front cat on the counter (counterLine), else the door's
 -- front spot.
+-- (switch takeOne, issue 3629) With takeSteady on it is the cat takeSteady picked (`steady.shown`, the one the Take
+-- button and its key take), so the "Take the cat" finger and the button name one cat (TakeOneRules.aim).
 local function takeSpot(): Vector3
-	for cat, place in counterCats() do
+	local cats = counterCats()
+	local front: Model? = nil
+	for cat, place in cats do
 		if place == 1 then
-			return cat:GetPivot().Position
+			front = cat
 		end
+	end
+	local rules = require(Shared:WaitForChild("TakeOneRules"))
+	local on = LiveFlags.isOn(rules.FLAG) and LiveFlags.isOn(TakeSteadyRules.FLAG)
+	local shown = steady.shown
+	local picked: Model? = if shown and cats[shown] ~= nil then shown else nil
+	local cat: Model? = rules.aim(on, picked, front)
+	if cat then
+		return cat:GetPivot().Position
 	end
 	return frontSpot().Position
 end

@@ -183,5 +183,47 @@ return function()
 				expect(kinds.back).to.equal(1)
 			end
 		)
+
+		it(
+			"(looksEasy, issue 3602) says what a tap does, filters to Mine and counts what is owned",
+			function()
+				local wear: PassWearRules.State = {
+					owned = {
+						outfit = {},
+						theme = { "Mint" },
+						face = { "RoundSpecs", "SnowGoggles" },
+						back = {},
+					},
+					wear = { theme = "Mint", face = "RoundSpecs" },
+				}
+				local walls = CosmeticsViewRules.tiles("theme", wear, false)
+				local on = walls[1]
+				expect(on.state).to.equal("on")
+				expect(CosmeticsViewRules.action(on).word).to.equal("Remove")
+				expect(CosmeticsViewRules.action(on).tone).to.equal("on")
+				local locked = walls[#walls]
+				expect(locked.state).to.equal("locked")
+				expect(CosmeticsViewRules.action(locked).tone).to.equal("locked")
+				local tab = CosmeticsViewRules.tabsNow(true)[2]
+				local face = CosmeticsViewRules.tabTiles(tab, wear, false, nil)
+				for _, tile in face do
+					local action = CosmeticsViewRules.action(tile)
+					if tile.id == "RoundSpecs" then
+						expect(action.word).to.equal("Take off")
+					elseif tile.id == "SnowGoggles" then
+						expect(action.word).to.equal("Wear")
+						expect(action.tone).to.equal("go")
+					end
+				end
+				local mine = CosmeticsViewRules.filter(walls, "mine")
+				expect(#mine).to.equal(1)
+				expect(#CosmeticsViewRules.filter(walls, "all")).to.equal(#walls)
+				local status = CosmeticsViewRules.status(walls)
+				expect(status.owned).to.equal(1)
+				expect(status.total).to.equal(#walls)
+				expect(#status.on).to.equal(1)
+				expect(CosmeticsViewRules.status({}).say).to.equal("Nothing on. 0 of 0 owned")
+			end
+		)
 	end)
 end

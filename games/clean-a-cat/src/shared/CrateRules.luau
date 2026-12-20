@@ -3,7 +3,8 @@
 -- the chance list that shows on the crate before it is opened: every pet with its chance as a percentage, adding up to
 -- 100, the same list the roll uses (`odds`), so a shown chance is always the real one. The same list serves earned and
 -- bought crates; the day 2 crate ("good") has its own. Crates are earned (the weekly quests, the check in card, now and
--- then a special visitor) and, later, bought with Robux (issue 514, behind PolicyService); coins never buy one.
+-- then a special visitor) and, later, bought with Robux (issue 514, behind PolicyService); coins buy one only at the
+-- Travelling Stall (switch stallStock, issue 3576).
 -- The player opens a crate with their own tap: no timers, no stock counters, no near miss.
 -- A pet stays beside the player (their slot) or beside a worker (that worker's slot) and boosts by its rarity: with a
 -- worker, that worker's pay (all their pets together capped at PET_CAP); with the player, their tips. Boosts add, never
