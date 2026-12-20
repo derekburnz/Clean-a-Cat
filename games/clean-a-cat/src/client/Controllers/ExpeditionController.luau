@@ -9,6 +9,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CrateRules = require(Shared:WaitForChild("CrateRules"))
+local ExpeditionDeskRules = require(Shared:WaitForChild("ExpeditionDeskRules"))
 local ExpeditionRules = require(Shared:WaitForChild("ExpeditionRules"))
 local ExpeditionViewRules = require(Shared:WaitForChild("ExpeditionViewRules"))
 local HotelRules = require(Shared:WaitForChild("HotelRules"))
@@ -64,6 +65,14 @@ end
 local function refreshPrompt()
 	local hotel = if on() then hotelModel() else nil
 	local spot = if hotel then hotel:FindFirstChild(HotelRules.DESK_SPOT, true) else nil
+	-- (expeditionDesk, issue 3573) the check-in's own prompt spot, over its floor mat
+	local desk = if hotel and ExpeditionDeskRules.on(LiveFlags.isOn)
+		then hotel:FindFirstChild(ExpeditionDeskRules.MODEL_NAME)
+		else nil
+	local own = if desk then desk:FindFirstChild(ExpeditionDeskRules.PROMPT_SPOT, true) else nil
+	if own and own:IsA("Attachment") then
+		spot = own
+	end
 	local current = prompt
 	if current and (spot == nil or current.Parent ~= spot) then
 		current:Destroy()
@@ -134,7 +143,7 @@ function ExpeditionController.Start()
 		end
 	end)
 	-- the plot's hotel is drawn again (a build, the street): its desk spot is a new one, found on a slow look
-	for _, flag in { ExpeditionRules.FLAG, HotelRules.FLAG } do
+	for _, flag in { ExpeditionRules.FLAG, HotelRules.FLAG, ExpeditionDeskRules.FLAG } do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
 			:Connect(refreshPrompt)
 	end
