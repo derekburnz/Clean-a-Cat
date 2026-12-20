@@ -192,7 +192,10 @@ PreloadRules.FACE_SIZE = 150 -- the Town map card's face (UI/TownMapCard)
 
 -- Every portrait not already in `loaded` (ids), clean ones only (no "_Dirty"), cats and pets by name first, then the
 -- pets' whole pictures ("PetWhole_"), each once. Empty ids are left out.
-function PreloadRules.windowList(portraits: { [string]: string }, loaded: { [string]: boolean }): { string }
+function PreloadRules.windowList(
+	portraits: { [string]: string },
+	loaded: { [string]: boolean }
+): { string }
 	local heads: { string } = {}
 	local wholes: { string } = {}
 	for name in portraits do
