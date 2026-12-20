@@ -130,4 +130,21 @@ return function()
 			end
 		)
 	end)
+	describe("WarmThemeRules.isTintOf (epicLilac, issue 3583)", function()
+		local GACHA_EPIC = Color3.fromHex("B36BFF")
+		local EPICS = { EPIC, GACHA_EPIC }
+		it("keeps each Epic colour and its pale tints", function()
+			expect(WarmThemeRules.isTintOf(EPIC, EPICS)).to.equal(true)
+			expect(WarmThemeRules.isTintOf(GACHA_EPIC, EPICS)).to.equal(true)
+			expect(WarmThemeRules.isTintOf(EPIC:Lerp(WHITE, 0.55), EPICS)).to.equal(true) -- the portrait circle
+			expect(WarmThemeRules.isTintOf(EPIC:Lerp(WHITE, 0.6), EPICS)).to.equal(true) -- the Index tile
+			expect(WarmThemeRules.isTintOf(Color3.fromHex("E3C4FF"), EPICS)).to.equal(true) -- seen in Studio
+			expect(WarmThemeRules.isTintOf(GACHA_EPIC:Lerp(WHITE, 0.3), EPICS)).to.equal(true)
+		end)
+		it("leaves the window purples to the map", function()
+			for _, c in { INK, INK_SOFT, PANEL, SPECIAL, WHITE, CREAM } do
+				expect(WarmThemeRules.isTintOf(c, EPICS)).to.equal(false)
+			end
+		end)
+	end)
 end
