@@ -234,6 +234,78 @@ function CosmeticsViewRules.says(tile: Tile): string
 	return `{tile.say}, locked. From {where}`
 end
 
+-- (looksEasy, issue 3602; Derek 2026-12-19: "make the looks menu a little more clear and easy to navigate can look at
+-- catch a cat cafe repo (decor part) for ideas") What Catch a Cat Cafe's decor cards did well: every card says what a
+-- tap does in one word on a pill, a line over the grid says what is in use, and a quick chip narrows the grid.
+CosmeticsViewRules.EASY_FLAG = "looksEasy"
+CosmeticsViewRules.FILTERS = table.freeze({ "all", "mine" })
+CosmeticsViewRules.FILTER_WORDS = table.freeze({ all = "All", mine = "Mine" }) :: { [string]: string }
+
+export type Action = {
+	icon: string?, -- the pill's picture: the tick, the coin, the CatPass paw, the bell ...
+	word: string, -- what a tap does ("Wear", "Use", "Take off") or where a locked look comes from
+	tone: "on" | "go" | "buy" | "locked", -- gold (worn), green (a tap wears it), green (a tap buys it), dark
+}
+
+-- The pill at the foot of `tile`. A spa look is used and removed, a pet's look worn and taken off.
+function CosmeticsViewRules.action(tile: Tile): Action
+	local wall = tile.kind == PassWearRules.THEME
+	if tile.state == "on" then
+		return { icon = CosmeticsViewRules.ON_ICON, word = if wall then "Remove" else "Take off", tone = "on" }
+	elseif tile.state == "owned" then
+		return { icon = nil, word = if wall then "Use" else "Wear", tone = "go" }
+	end
+	if tile.from == PatternLookRules.COIN_ICON then
+		return { icon = tile.from, word = tile.fromText or "Buy", tone = "buy" }
+	end
+	local word = if tile.fromText
+		then tile.fromText
+		elseif tile.from == CosmeticsViewRules.GLOBE_ICON then "Globe"
+		else "CatPass"
+	return { icon = tile.from, word = word, tone = "locked" }
+end
+
+-- The tiles `filter` keeps: "mine" the worn and owned ones, anything else every tile. Order kept.
+function CosmeticsViewRules.filter(tiles: { Tile }, filter: string): { Tile }
+	if filter ~= "mine" then
+		return tiles
+	end
+	local out: { Tile } = {}
+	for _, tile in tiles do
+		if tile.state ~= "locked" then
+			table.insert(out, tile)
+		end
+	end
+	return out
+end
+
+export type Status = {
+	on: { Tile }, -- the worn ones (the Accessories tab can hold a face and a back look)
+	owned: number, -- worn or owned
+	total: number,
+	say: string,
+}
+
+-- The line over the grid: what is in use and how many of the tab are owned.
+function CosmeticsViewRules.status(tiles: { Tile }): Status
+	local on: { Tile } = {}
+	local owned = 0
+	for _, tile in tiles do
+		if tile.state == "on" then
+			table.insert(on, tile)
+		end
+		if tile.state ~= "locked" then
+			owned += 1
+		end
+	end
+	local names: { string } = {}
+	for _, tile in on do
+		table.insert(names, tile.say)
+	end
+	local wearing = if #names > 0 then `On: {table.concat(names, " and ")}` else "Nothing on"
+	return { on = on, owned = owned, total = #tiles, say = `{wearing}. {owned} of {#tiles} owned` }
+end
+
 -- How many cosmetics the state shows as owned, both kinds.
 function CosmeticsViewRules.ownedCount(wear: PassWearRules.State?): number
 	local n = 0
