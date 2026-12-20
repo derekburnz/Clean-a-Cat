@@ -46,9 +46,9 @@ local HotelStrollRules = require(Shared:WaitForChild("HotelStrollRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 
 local CatMotion = require(script.Parent:WaitForChild("CatMotion"))
+local Effects = require(script.Parent)
 local SleepZ = require(script.Parent:WaitForChild("SleepZ"))
 local ZCloud = require(script.Parent:WaitForChild("ZCloud"))
-local Effects = require(script.Parent)
 
 local HotelStroll = {}
 
@@ -514,7 +514,9 @@ local function stayZzz(stay: Stay, t: number, dt: number, on: boolean)
 			return
 		end
 		local over = ZCloud.anchor(head, fallback :: BasePart)
-		local reach = if head and head:IsA("Model") then (head :: Model):GetExtentsSize() else over.Size
+		local reach = if head and head:IsA("Model")
+			then (head :: Model):GetExtentsSize()
+			else over.Size
 		local madeGui, madeLabels = ZCloud.build(over, reach.Magnitude / 2, Z_NAME)
 		stay.z, stay.zLabels = madeGui, madeLabels
 		gui, labels = madeGui, madeLabels

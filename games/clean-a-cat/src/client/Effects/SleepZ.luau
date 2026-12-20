@@ -70,7 +70,8 @@ SleepZ.REST_FLAG = "zRest"
 SleepZ.CRATE_PLACE = "carrier" -- IdleRules' mark for a cat in a waiting customer's carrier
 -- the models a crated cat sits in: a customer's carrier (FigureService, LineFigure, OwnerPickup), any carrier look
 -- (CleanACat_Prop_Carrier, ...Sky, ...Butter, ...Royal) and CounterCrate's local copy set on the counter
-SleepZ.CRATE_NAMES = table.freeze({ Carrier = true, CleanACat_Fx_CounterCrate = true }) :: { [string]: boolean }
+SleepZ.CRATE_NAMES =
+	table.freeze({ Carrier = true, CleanACat_Fx_CounterCrate = true }) :: { [string]: boolean }
 SleepZ.CRATE_PREFIX = "CleanACat_Prop_Carrier"
 SleepZ.DOZE = "doze" -- HotelLifeRules' bed activity
 SleepZ.DOZE_AFTER = 1.5 -- seconds settled into the bed before the Z's come
@@ -80,7 +81,10 @@ function SleepZ.crated(place: unknown, names: { string }): boolean
 		return true
 	end
 	for _, name in names do
-		if SleepZ.CRATE_NAMES[name] or string.sub(name, 1, #SleepZ.CRATE_PREFIX) == SleepZ.CRATE_PREFIX then
+		if
+			SleepZ.CRATE_NAMES[name]
+			or string.sub(name, 1, #SleepZ.CRATE_PREFIX) == SleepZ.CRATE_PREFIX
+		then
 			return true
 		end
 	end
