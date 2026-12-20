@@ -1,0 +1,1 @@
+- `boardLeave` (issue 3569): the What's new window opened from the Ideas Board's Look button closes by itself when the player walks away from the board (more than 12 studs). Client only, needs streetBoard. May go live with the next live push once Derek has seen it on dev.
