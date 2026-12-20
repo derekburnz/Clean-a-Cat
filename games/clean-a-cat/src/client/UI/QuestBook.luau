@@ -117,6 +117,14 @@ local tab: Tab = "today" -- (questTabs) the tab shown; (questPassAwards, issue 2
 -- pays in a framed reward chip at the right. Quests still pay by themselves: no Claim button is added.
 local ROWS_FLAG = "questRows"
 local CHIP_FILL, CHIP_EDGE = Color3.fromHex("FFF1C4"), Color3.fromHex("F2B630")
+-- Switch questTint (issue 3591, Derek 2026-12-19: "the white for quests on a very light pink background doesn't mesh
+-- to well"): colours only. A quest row is a soft blush card (pale at the top, a deeper blush at the bottom) in place
+-- of plain white, so it sits with the pink window and still stands off its panel by the ink edge; the picture sits on
+-- a white tile with a rose rim, so it reads clearly on the blush. Sizes and layout are untouched. A done row keeps its
+-- green.
+local TINT_FLAG = "questTint"
+local TINT_TOP, TINT_BOTTOM = Color3.fromHex("FFF6F9"), Color3.fromHex("FBDCE7")
+local TINT_RIM = Color3.fromHex("E58FAE")
 
 local CRATE_TOP_FLAG = "dailyThree" -- Gameplay's switch for issue 1580 (QuestRules.THREE_FLAG): one switch, both halves
 -- (issue 1738, Derek 2026-12-04: "move weekly crate progress to banner to the right of this week not directly at top
@@ -247,9 +255,17 @@ local function drawQuest(
 		edge.Color = Kit.INK
 		edge.Thickness = 2
 	end
+	local tint = accent ~= nil and LiveFlags.isOn(TINT_FLAG)
 	if entry.done then
 		row.BackgroundColor3 = DONE_FILL
 		edge.Color = if accent then Kit.INK else DONE_EDGE
+	elseif tint then
+		-- (questTint) the blush card: a white fill under a top to bottom blush gradient
+		local blush = Instance.new("UIGradient")
+		blush.Name = "Tint"
+		blush.Rotation = 90
+		blush.Color = ColorSequence.new(TINT_TOP, TINT_BOTTOM)
+		blush.Parent = row
 	end
 	local inset = 10
 	local rows = LiveFlags.isOn(ROWS_FLAG)
@@ -260,13 +276,13 @@ local function drawQuest(
 	if accent then
 		-- (questTabs) a calmer picture: smaller, on a soft round tile of the tab's colour
 		pic.BackgroundTransparency = 0
-		pic.BackgroundColor3 = accent:Lerp(Kit.WHITE, 0.8)
+		pic.BackgroundColor3 = if tint then Kit.WHITE else accent:Lerp(Kit.WHITE, 0.8)
 		Kit.corner(pic, UDim.new(if rows then 0.22 else 0.5, 0))
-		if rows then
-			-- (questRows) a framed tile, as the reference's badge frames
-			local rim = Kit.stroke(pic, 3)
+		if rows or tint then
+			-- (questRows) a framed tile, as the reference's badge frames; (questTint) a rose rim on the white tile
+			local rim = Kit.stroke(pic, if rows then 3 else 2)
 			rim.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-			rim.Color = accent
+			rim.Color = if tint then TINT_RIM else accent
 		end
 		local inner = frame("Icon", pic)
 		inner.AnchorPoint = Vector2.new(0.5, 0.5)

@@ -369,5 +369,80 @@ return function()
 				expect(TownPropRules.FRONT_SPOTS.Stall).to.equal(nil) -- its buy is range checked from Spot_Stall
 			end
 		)
+		it(
+			"ringBack: the stands step back and every ring stays off the road round the fountain (issue 3598)",
+			function()
+				expect(TownPropRules.BACK_FLAG).to.equal("ringBack")
+				expect(table.find(LiveFlags.KEYS, TownPropRules.BACK_FLAG)).to.be.ok()
+				expect(LiveFlags.OFF_BY_DEFAULT[TownPropRules.BACK_FLAG]).to.equal(true)
+				-- the town's own spots, fountain at the origin; walks 20 studs wide every 60 degrees from +Z
+				local spots: { [string]: Vector3 } = {
+					Board = Vector3.new(52, 0, 0),
+					EventBooth = Vector3.new(-26, 0, -45),
+					Codes = Vector3.new(26, 0, -45),
+					Stall = Vector3.new(-52, 0, 0),
+				}
+				local assets: { [string]: string } = {
+					Feedback = "CleanACat_Prop_FeedbackMailbox",
+					EventBooth = "CleanACat_Prop_EventBooth",
+					Advent = "CleanACat_Prop_AdventBoard",
+					Stall = "CleanACat_Prop_TravelStall",
+					Codes = "CleanACat_Prop_CodeStall",
+				}
+				local rings: { [string]: Vector3 } = {}
+				local sizes: { [string]: number } = {}
+				for station, asset in assets do
+					local moved = TownPropRules.BACK_SPOTS[station]
+					expect(moved).to.be.ok()
+					local at = TownPropRules.spreadPoint(
+						spots[moved.from],
+						Vector3.zero,
+						moved.turn,
+						moved.radius
+					)
+					-- (CFrame is not in the test runner, so spotFrame's pick is not run here) each stand stands further out
+					local before = TownPropRules.FRONT_SPOTS[station]
+					expect(
+						moved.radius > (if before then before.radius else spots[station].Magnitude)
+					).to.equal(true)
+					local size, offset = TownPropRules.frontRing(station, asset, true)
+					expect(size).to.equal(TownPropRules.BACK_RINGS[station])
+					local radius = size :: number
+					expect(radius <= TownPropRules.FRONT_RADIUS and radius >= 4).to.equal(true)
+					local outward = Vector3.new(at.X, 0, at.Z).Unit
+					local middle = at - outward * ((offset :: number) + radius)
+					rings[station], sizes[station] = middle, radius
+					-- the inner rim stays off the road
+					expect(middle.Magnitude - radius >= TownPropRules.ROAD_EDGE - 1e-3).to.equal(
+						true
+					)
+					-- the body's back corners stay on the paving, under the winter lights
+					local body = TownPropRules.bodyOf(asset) :: TownPropRules.Body
+					local back = body.size.Z / 2 + body.at.Z
+					local corner = Vector2.new(at.Magnitude + back, body.size.X / 2).Magnitude
+					expect(corner <= TownPropRules.BACK_LIMIT + 1e-3).to.equal(true)
+					-- the rim stays outside a spa walk's 10 stud half width
+					local bearing = math.atan2(middle.X, middle.Z)
+					for k = 0, 5 do
+						local off = bearing - k * math.pi / 3
+						if math.cos(off) > 0 then
+							expect(middle.Magnitude * math.abs(math.sin(off)) - radius >= 10.4).to.equal(
+								true
+							)
+						end
+					end
+				end
+				expect(
+					(rings.Advent - rings.EventBooth).Magnitude
+						>= sizes.Advent + sizes.EventBooth + 1
+				).to.equal(true)
+				-- the Pet Stall's ring and its leave edge stay well inside the buy's 20 studs from Spot_Stall
+				expect((rings.Stall - spots.Stall).Magnitude + sizes.Stall + 2 <= 18).to.equal(true)
+				-- the free pet stand is issue 3592's: it keeps its spot and ring
+				expect(TownPropRules.BACK_SPOTS.Gift).to.equal(nil)
+				local size = TownPropRules.frontRing("Gift", "CleanACat_Prop_GroupStand", true)
+				expect(size).to.equal(TownPropRules.FRONT_RADIUS)
+			end
+		)
 	end)
 end

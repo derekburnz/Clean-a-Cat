@@ -1,0 +1,1 @@
+- `shopTrim` (issue 3580): the Shop's left tabs lose Boosts and Crates; the coin boosts move to the Passes tab. Needs nothing else (client only, no new items or prices). May go live with the next live push on Derek's word, after he sees it on dev.

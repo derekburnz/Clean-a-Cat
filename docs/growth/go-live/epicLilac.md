@@ -1,0 +1,1 @@
+- `epicLilac` (issue 3583): Epic portrait circles stay pale lilac under the warm theme, not blush pink (Derek 2026-12-19). Client only, needs nothing else. May go live with the next live push once Derek has seen an Epic pet's circle in the Pets window on dev.

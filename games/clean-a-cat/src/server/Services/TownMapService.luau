@@ -72,6 +72,7 @@ local function drawProps()
 	local layout = LiveFlags.isOn(TownPropRules.LAYOUT_FLAG)
 	local aside = LiveFlags.isOn(TownPropRules.ASIDE_FLAG)
 	local front = LiveFlags.isOn(TownPropRules.FRONT_FLAG)
+	local back = LiveFlags.isOn(TownPropRules.BACK_FLAG)
 	for _, prop in wanted do
 		local name = TownPropRules.NAME_PREFIX .. prop.station
 		-- (issue 2415) the swap's asset while its switch is on; the prop's own if the swap's model is missing
@@ -94,12 +95,13 @@ local function drawProps()
 				and placed:GetAttribute(TownPropRules.LAYOUT_ATTRIBUTE) == layout
 				and placed:GetAttribute(TownPropRules.ASIDE_ATTRIBUTE) == aside
 				and placed:GetAttribute(TownPropRules.FRONT_ATTRIBUTE) == front
+				and placed:GetAttribute(TownPropRules.BACK_ATTRIBUTE) == back
 			then
 				continue
 			end
 			placed:Destroy() -- the wanted asset or the layout changed: place it again
 		end
-		local spot = TownPropRules.spotFrame(prop.station, findSpot, layout, aside, front)
+		local spot = TownPropRules.spotFrame(prop.station, findSpot, layout, aside, front, back)
 		if asset == nil or not asset:IsA("Model") or spot == nil then
 			if not warned[name] then
 				warned[name] = true
@@ -115,6 +117,7 @@ local function drawProps()
 		model:SetAttribute(TownPropRules.LAYOUT_ATTRIBUTE, layout)
 		model:SetAttribute(TownPropRules.ASIDE_ATTRIBUTE, aside)
 		model:SetAttribute(TownPropRules.FRONT_ATTRIBUTE, front)
+		model:SetAttribute(TownPropRules.BACK_ATTRIBUTE, back)
 		for _, item in model:GetDescendants() do
 			if item:IsA("BasePart") then
 				(item :: BasePart).Anchored = true
@@ -240,7 +243,8 @@ local function arrival(player: Player, spot: string): CFrame?
 		findSpot,
 		LiveFlags.isOn(TownPropRules.LAYOUT_FLAG),
 		LiveFlags.isOn(TownPropRules.ASIDE_FLAG),
-		LiveFlags.isOn(TownPropRules.FRONT_FLAG)
+		LiveFlags.isOn(TownPropRules.FRONT_FLAG),
+		LiveFlags.isOn(TownPropRules.BACK_FLAG)
 	)
 	if frame == nil then
 		return nil
@@ -326,6 +330,9 @@ function TownMapService.Start()
 		:Connect(redraw)
 	ReplicatedStorage
 		:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. TownPropRules.FRONT_FLAG)
+		:Connect(redraw)
+	ReplicatedStorage
+		:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. TownPropRules.BACK_FLAG)
 		:Connect(redraw)
 	for _, prop in TownPropRules.PROPS do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. prop.flag)
