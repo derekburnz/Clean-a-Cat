@@ -1,0 +1,1 @@
+- `decorCrates` needs crateShelf on, and stallStock for a way to get one; Derek's look at the Crates window card and an open on dev; may go live with his OK.

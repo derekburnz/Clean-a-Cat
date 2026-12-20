@@ -9,7 +9,12 @@
 --   StallStock(stock)           the stall for this player (TownStallRules.Stock), on join, after a buy, at each
 --                               restock and when the switch or the ring changes.
 -- Coins only, never Robux, nothing random: what each slot sells comes from the window's number on every server.
+-- (switch stallStock, issue 3576) The stock stall: a restock every 5 minutes, six rows with a count each (a slot
+-- bought up to its count), pet crates and the Decor Crate. The Decor Crate's piece is rolled here from the pieces the
+-- player can still get, each the same chance, the list the card showed. The random rows are left out for a player
+-- whose PolicyService info restricts paid random items, or until that info is read.
 local Players = game:GetService("Players")
+local PolicyService = game:GetService("PolicyService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
@@ -20,6 +25,7 @@ local TownStallRules = require(Shared:WaitForChild("TownStallRules"))
 
 local BuildService = require(script.Parent:WaitForChild("BuildService"))
 local DataService = require(script.Parent:WaitForChild("DataService"))
+local DecorCrateService = require(script.Parent:WaitForChild("DecorCrateService"))
 local NetService = require(script.Parent:WaitForChild("NetService"))
 local PetService = require(script.Parent:WaitForChild("PetService"))
 local SupplyService = require(script.Parent:WaitForChild("SupplyService"))
@@ -29,10 +35,47 @@ local WalletService = require(script.Parent:WaitForChild("WalletService"))
 local TownStallService = {}
 
 local TICK_SECONDS = 20 -- how often the clock is looked at for a restock
+local STOCK_TICK_SECONDS = 1 -- (stallStock) the same, for the 5 minute restock
 local MAX_WINDOW = 2 ^ 31 -- a window number past any real clock
+local POLICY_TRIES = 3
+local POLICY_WAIT = 5
+
+local randomOk: { [Player]: boolean } = {} -- (stallStock) the player's policy allows random items; nil not read yet
+local reading: { [Player]: boolean } = {}
+local rng = Random.new()
 
 local function on(): boolean
 	return LiveFlags.isOn(TownStallRules.FLAG) and SpaLayout.ring()
+end
+
+local function stockOn(): boolean
+	return TownStallRules.stockOn(LiveFlags.isOn)
+end
+
+-- (stallStock) Reads the player's policy once, a few tries; anything but a clear "not restricted" keeps the random
+-- rows away. Sends the stall again when read. Yields.
+local function readPolicy(player: Player)
+	if reading[player] or randomOk[player] ~= nil then
+		return
+	end
+	reading[player] = true
+	local allowed = false
+	for _ = 1, POLICY_TRIES do
+		local ok, info = pcall(function()
+			return PolicyService:GetPolicyInfoForPlayerAsync(player)
+		end)
+		if player.Parent ~= Players then
+			reading[player] = nil
+			return
+		end
+		if ok and type(info) == "table" then
+			allowed = (info :: any).ArePaidRandomItemsRestricted == false
+			break
+		end
+		task.wait(POLICY_WAIT)
+	end
+	reading[player] = nil
+	randomOk[player] = allowed
 end
 
 local function atStall(player: Player): boolean
@@ -46,9 +89,27 @@ local function atStall(player: Player): boolean
 end
 
 -- Whether the offer is this player's to buy, coins aside: a decor piece must be one the stall may build for them.
+-- (stallStock) The Decor Crate's pieces this player can still get: in the game and not built, running or ready.
+local function decorPool(player: Player): { string }
+	local out: { string } = {}
+	for _, id in TownStallRules.decorCrateShown(LiveFlags.isOn) do
+		if BuildService.canGiveBuilt(player, id) then
+			table.insert(out, id)
+		end
+	end
+	return out
+end
+
 local function isOpen(player: Player, offer: TownStallRules.Offer): boolean
-	if offer.slot == TownStallRules.DECOR then
+	local kind = TownStallRules.kindOf(offer)
+	if TownStallRules.isRandom(offer) and randomOk[player] ~= true then
+		return false
+	end
+	if kind == TownStallRules.DECOR then
 		return BuildService.canGiveBuilt(player, offer.id)
+	elseif kind == TownStallRules.DECOR_CRATE then
+		-- (decorCrates) a held crate opens later, and pays coins when every piece is built
+		return DecorCrateService.on() or #decorPool(player) > 0
 	end
 	return true
 end
@@ -61,21 +122,47 @@ local function send(player: Player)
 	if save == nil then
 		return
 	end
-	local window = TownStallRules.window(os.time())
-	local record = TownStallRules.clean(save.stall, window)
+	local stocked = stockOn()
+	if stocked and randomOk[player] == nil then
+		task.spawn(function()
+			readPolicy(player)
+			if randomOk[player] ~= nil then
+				send(player)
+			end
+		end)
+	end
+	local window = TownStallRules.windowFor(os.time(), stocked)
+	local record = if stocked
+		then TownStallRules.cleanBuys(save.stall, window)
+		else TownStallRules.clean(save.stall, window)
 	local items: { TownStallRules.Item } = {}
-	for _, offer in TownStallRules.offers(window, LiveFlags.isOn) do
+	for _, offer in TownStallRules.offersFor(window, LiveFlags.isOn, stocked) do
+		if stocked and TownStallRules.isRandom(offer) and randomOk[player] ~= true then
+			continue -- (stallStock) no random rows for a player whose policy restricts them, or not read yet
+		end
+		local left = if stocked then TownStallRules.leftFor(offer, record) else nil
 		table.insert(items, {
 			slot = offer.slot,
 			id = offer.id,
 			price = offer.price,
 			rarity = offer.rarity,
-			bought = table.find(record.bought, offer.slot) ~= nil,
+			bought = if left ~= nil
+				then left <= 0
+				else table.find(record.bought, offer.slot) ~= nil,
 			open = isOpen(player, offer),
+			kind = offer.kind,
+			left = left,
+			pool = if TownStallRules.kindOf(offer) == TownStallRules.DECOR_CRATE
+				then decorPool(player)
+				else nil,
 		})
 	end
-	local stock: TownStallRules.Stock =
-		{ window = window, nextAt = TownStallRules.nextAt(window), items = items }
+	local stock: TownStallRules.Stock = {
+		window = window,
+		nextAt = TownStallRules.nextAtFor(window, stocked),
+		items = items,
+		stock = stocked,
+	}
 	NetService.fire(player, TownStallRules.STOCK, stock)
 end
 
@@ -85,33 +172,57 @@ local function sendAll()
 	end
 end
 
-local function give(player: Player, offer: TownStallRules.Offer): boolean
-	if offer.slot == TownStallRules.PET then
-		return PetService.givePet(player, offer.id, 1)
-	elseif offer.slot == TownStallRules.SUPPLY then
+-- Gives `offer`; true and, for a crate, the whole line to show ("Fish Tank from the Decor Crate is yours!").
+local function give(player: Player, offer: TownStallRules.Offer): (boolean, string?)
+	local kind = TownStallRules.kindOf(offer)
+	if kind == TownStallRules.CRATE then
+		return PetService.give(player, offer.id, 1), nil
+	elseif kind == TownStallRules.DECOR_CRATE and DecorCrateService.on() then
+		-- (decorCrates, issue 3582) a crate to hold and open from the Crates window
+		return DecorCrateService.give(player, 1),
+			`{TownStallRules.DECOR_CRATE_NAME} is yours! Open it in Crates`
+	elseif kind == TownStallRules.DECOR_CRATE then
+		local piece = TownStallRules.decorPick(decorPool(player), rng:NextNumber())
+		if piece == nil or not BuildService.giveBuilt(player, piece) then
+			return false, nil
+		end
+		Telemetry.event(player, "stall_decor_crate", 1, { piece })
+		local name = TownStallRules.nameOf({
+			slot = offer.slot,
+			id = piece,
+			price = 0,
+			kind = TownStallRules.DECOR,
+		})
+		return true, `{name} from the {TownStallRules.DECOR_CRATE_NAME} is yours!`
+	end
+	if kind == TownStallRules.PET then
+		return PetService.givePet(player, offer.id, 1), nil
+	elseif kind == TownStallRules.SUPPLY then
 		local bundle = TownStallRules.bundle(offer.id)
 		if bundle == nil then
-			return false
+			return false, nil
 		end
 		local any = false
 		for _, entry in bundle.uses do
 			local added, coins = SupplyService.give(player, entry.item, entry.uses)
 			any = any or added > 0 or coins > 0
 		end
-		return any
-	elseif offer.slot == TownStallRules.DECOR then
-		return BuildService.giveBuilt(player, offer.id)
+		return any, nil
+	elseif kind == TownStallRules.DECOR then
+		return BuildService.giveBuilt(player, offer.id), nil
 	end
-	return false
+	return false, nil
 end
 
 local function onBuy(player: Player, rawSlot: unknown, rawWindow: unknown)
-	local slot = Guard.oneOf(rawSlot, TownStallRules.SLOTS)
+	local stocked = stockOn()
+	local slot =
+		Guard.oneOf(rawSlot, if stocked then TownStallRules.STOCK_SLOTS else TownStallRules.SLOTS)
 	local asked = Guard.int(rawWindow, 0, MAX_WINDOW)
 	if slot == nil or asked == nil or not on() then
 		return
 	end
-	local window = TownStallRules.window(os.time())
+	local window = TownStallRules.windowFor(os.time(), stocked)
 	if asked ~= window then
 		send(player) -- a restock came while the card was open: show the new stock instead
 		return
@@ -120,19 +231,26 @@ local function onBuy(player: Player, rawSlot: unknown, rawWindow: unknown)
 	if save == nil or not atStall(player) then
 		return
 	end
-	local offer = TownStallRules.offer(window, slot, LiveFlags.isOn)
-	local record = TownStallRules.clean(save.stall, window)
+	local offer = TownStallRules.offerFor(window, slot, LiveFlags.isOn, stocked)
+	local record = if stocked
+		then TownStallRules.cleanBuys(save.stall, window)
+		else TownStallRules.clean(save.stall, window)
 	if offer == nil then
 		return
 	end
-	if not TownStallRules.canBuy(true, offer, record, save.coins, isOpen(player, offer)) then
+	local open = isOpen(player, offer)
+	local may = if stocked
+		then TownStallRules.canBuyStock(true, offer, record, save.coins, open)
+		else TownStallRules.canBuy(true, offer, record, save.coins, open)
+	if not may then
 		send(player)
 		return
 	end
 	-- coins leave the save first, so a failed give puts them back and nothing is paid twice
 	local coins = save.coins
 	save.coins = coins - offer.price
-	if not give(player, offer) then
+	local given, words = give(player, offer)
+	if not given then
 		save.coins = coins
 		WalletService.show(player)
 		send(player)
@@ -143,7 +261,7 @@ local function onBuy(player: Player, rawSlot: unknown, rawWindow: unknown)
 	WalletService.show(player)
 	Telemetry.economy(player, "coins", "sink", offer.price, save.coins, "Shop", `stall_{offer.id}`)
 	Telemetry.event(player, "stall_bought", 1, { slot, offer.id })
-	NetService.done(player, `{TownStallRules.say(offer)} is yours!`)
+	NetService.done(player, words or `{TownStallRules.say(offer)} is yours!`)
 	send(player)
 end
 
@@ -160,11 +278,18 @@ function TownStallService.Start()
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. TownStallRules.FLAG)
 		:Connect(later)
 	ReplicatedStorage:GetAttributeChangedSignal(SpaLayout.RING_ATTRIBUTE):Connect(later)
+	ReplicatedStorage
+		:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. TownStallRules.STOCK_FLAG)
+		:Connect(later)
+	Players.PlayerRemoving:Connect(function(player: Player)
+		randomOk[player] = nil
+		reading[player] = nil
+	end)
 	task.spawn(function()
-		local was = TownStallRules.window(os.time())
+		local was = TownStallRules.windowFor(os.time(), stockOn())
 		while true do
-			task.wait(TICK_SECONDS)
-			local now = TownStallRules.window(os.time())
+			task.wait(if stockOn() then STOCK_TICK_SECONDS else TICK_SECONDS)
+			local now = TownStallRules.windowFor(os.time(), stockOn())
 			if now ~= was then
 				was = now
 				sendAll() -- the restock: every player's card and slot pictures show the new stock
