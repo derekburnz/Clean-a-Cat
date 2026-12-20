@@ -289,6 +289,17 @@ jobs:
         if: needs.plan.outputs.full == 'true'
         run: node mapcheck.mjs && node mapcheck.mjs --selftest
 
+      # Issue 3593: every town station ring walked onto and off with the real WalkUpController (the UI gate and the
+      # navigation crawler never start it): its window must open on the ring and close off it, before and after the
+      # free pet gift is claimed, and a window a stand's hand prompt opens must close on walking away. Findings with an
+      # open issue are listed in ringcheck-known.txt. About 50 seconds; the self test (ringDoorCat off, issue 3309:
+      # every ring must then be reported) runs in the full set.
+      - name: Ring check, every station ring opens and closes
+        run: node ringcheck.mjs
+      - name: Ring check self test (full set only)
+        if: needs.plan.outputs.full == 'true'
+        run: node ringcheck.mjs --selftest
+
       # Every gated UI size is on exactly one machine of the `ui` job below.
       - name: Every gated UI size has a machine
         working-directory: ${{ github.workspace }}
