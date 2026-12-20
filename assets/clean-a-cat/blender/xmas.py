@@ -61,15 +61,22 @@ def _bar(b, p0, p1, t, sw):
     b.box(tuple((p0 + p1) / 2), (d.length + t * 0.5, t, t), sw, bevel=False, rot=q.to_matrix())
 
 
-def _swag(b, g, a, c, z, sag, n, k0=0, t=0.09, size=0.26, sw="fur_charcoal"):
-    """A sagging cord from a to c (x, y) hung at height z, bulbs under it. Returns the next bulb number."""
-    pts = []
-    for i in range(n + 1):
-        s = i / n
-        pts.append(Vector((a[0] + (c[0] - a[0]) * s, a[1] + (c[1] - a[1]) * s, z - sag * 4 * s * (1 - s))))
-    for i in range(n):
+def _swag(b, g, a, c, z, sag, n, k0=0, t=0.09, size=0.26, sw="fur_charcoal", pieces=None):
+    """A sagging cord from a to c (x, y) hung at height z in `pieces` straight pieces (n when left out), n bulbs
+    under it, each under the cord's own piece at (i + 0.5) / n of the way (issue 3652, as winter_kit.swag). Returns
+    the next bulb number."""
+    m_ = pieces or n
+
+    def on_curve(s):
+        return Vector((a[0] + (c[0] - a[0]) * s, a[1] + (c[1] - a[1]) * s, z - sag * 4 * s * (1 - s)))
+
+    pts = [on_curve(i / m_) for i in range(m_ + 1)]
+    for i in range(m_):
         _bar(b, pts[i], pts[i + 1], t, sw)
-        m = (pts[i] + pts[i + 1]) / 2
+    for i in range(n):
+        s = (i + 0.5) / n
+        j = min(int(s * m_), m_ - 1)
+        m = pts[j].lerp(pts[j + 1], s * m_ - j)
         zc = m.z - t / 2 - size * 0.6 + 0.03 - 0.004 * (i % 2)     # the bulb's top tucked into the cord
         g.box((m.x, m.y, zc), (size, size, size * 1.2), BULBS[(k0 + i) % len(BULBS)],
               bevel=False)
@@ -297,18 +304,19 @@ def _lights(b, g):
     n = 0
     for k in range(town.PLOTS):
         a, c = posts[k]
-        n = _swag(b, g, a, c, z, 1.0, 10, n)
+        n = _swag(b, g, a, c, z, 1.0, 10, n, pieces=5)
         nxt = posts[(k + 1) % town.PLOTS]
         # the post nearer this walk's neighbour: the one of the next pair closest to c
         far = min(nxt, key=lambda p: (p[0] - c[0]) ** 2 + (p[1] - c[1]) ** 2)
         near = min((a, c), key=lambda p: (p[0] - far[0]) ** 2 + (p[1] - far[1]) ** 2)
-        n = _swag(b, g, near, far, z, 2.0, 18, n)
+        n = _swag(b, g, near, far, z, 2.0, 18, n, pieces=9)
     # the town circle (#2173): a green garland with bulbs from lantern post to lantern post round the island, and
     # candy cane stripes on every post
     posts = town.PLACED["posts"]
     for i, (x, y, pz) in enumerate(posts):
         nx, ny, _ = posts[(i + 1) % len(posts)]
-        n = _swag(b, g, (x, y), (nx, ny), pz + town.POST_H - 0.25, 1.0, 8, n, t=0.3, size=0.42, sw="leaf_dark")
+        n = _swag(b, g, (x, y), (nx, ny), pz + town.POST_H - 0.25, 1.0, 8, n, t=0.3, size=0.42, sw="leaf_dark",
+                   pieces=4)
         b.box_base((x, y, pz + 0.38), (0.48, 0.48, town.POST_H - 1.28), "offwhite", bevel=False)   # up into the collar
         for j in range(5):
             b.box_base((x, y, pz + 0.9 + 1.15 * j), (0.56, 0.56, 0.5), "shirt_red", bevel=False)

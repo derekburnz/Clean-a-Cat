@@ -148090,9 +148090,9 @@
    "CleanACat_Area_TownWinter_Street_Glow",
    "CleanACat_Area_TownWinter_Windows_Glow"
   ],
-  "triangles": 30628,
+  "triangles": 28468,
   "budget": 33000,
-  "parts": 1878,
+  "parts": 1698,
   "size_studs": {
    "x": 1282.0,
    "y": 1282.0,
@@ -148117,10 +148117,10 @@
     "pivot off the floor": 1
    },
    "checks": {
-    "budget": "30628/33000 tris",
+    "budget": "28468/33000 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "16820 faces on swatch centers",
+    "uv": "15740 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=-140.29 (want 0)",
     "centered": "footprint center x=0.00 y=0.00",
