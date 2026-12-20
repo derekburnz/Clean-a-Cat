@@ -721,7 +721,7 @@ end
 local function crated(rig: Rig): boolean
 	local names: { string } = {}
 	local at = rig.model.Parent
-	while at and at ~= Workspace and #names < 8 do
+	while at and at ~= (Workspace :: Instance) and #names < 8 do
 		table.insert(names, at.Name)
 		at = at.Parent
 	end

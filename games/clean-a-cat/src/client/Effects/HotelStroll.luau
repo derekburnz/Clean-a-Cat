@@ -651,6 +651,9 @@ startStay = function(
 		frame = spot,
 		tunnel = tunnel,
 		tunnelTotal = total,
+		z = nil,
+		zLabels = nil,
+		zSeen = nil,
 		gone = cat.Destroying:Once(function()
 			rememberSeen(cat, stay.frame)
 			endStay(stay)
