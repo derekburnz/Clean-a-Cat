@@ -5,6 +5,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local FreeRewardRules = require(Shared:WaitForChild("FreeRewardRules"))
 local GroupStandRules = require(Shared:WaitForChild("GroupStandRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local TownMapRules = require(Shared:WaitForChild("TownMapRules"))
@@ -57,6 +58,69 @@ return function()
 			expect(GroupStandRules.waiting(true, false)).to.equal(true)
 			expect(GroupStandRules.waiting(false, false)).to.equal(false)
 			expect(GroupStandRules.waiting(true, true)).to.equal(false)
+		end)
+
+		it("always opens with freePetOpen, which ships off (issue 3592)", function()
+			expect(LiveFlags.OFF_BY_DEFAULT[GroupStandRules.OPEN_FLAG]).to.equal(true)
+			expect(GroupStandRules.opens(true, true)).to.equal(true)
+			expect(GroupStandRules.opens(false, true)).to.equal(true)
+			expect(GroupStandRules.opens(true, false)).to.equal(false)
+		end)
+
+		it("reads the stand from Player attributes and knows what gift it still holds", function()
+			local attrs: { [string]: unknown } = {}
+			local function get(name: string): unknown
+				return attrs[name]
+			end
+			local empty = GroupStandRules.read(get)
+			expect(empty.lit).to.equal(false)
+			expect(empty.claimed).to.equal(false)
+			expect(empty.stage).to.equal(nil)
+			expect(empty.played).to.equal(0)
+			-- not lit yet: nothing to claim; giftFlow off: the stand holds the gift until the claim
+			expect(GroupStandRules.ready(empty)).to.equal(false)
+			expect(GroupStandRules.left(empty)).to.equal(true)
+			attrs.GiftLit = true
+			expect(GroupStandRules.ready(GroupStandRules.read(get))).to.equal(true)
+			attrs.GiftClaimed = true
+			local claimed = GroupStandRules.read(get)
+			expect(GroupStandRules.ready(claimed)).to.equal(false)
+			expect(GroupStandRules.left(claimed)).to.equal(false)
+			for _, name in GroupStandRules.MORE_ATTRIBUTES do
+				expect(type(name)).to.equal("string")
+			end
+		end)
+
+		it("holds the playtime crate after the group gift with giftFlow", function()
+			local view: GroupStandRules.View = {
+				lit = true,
+				claimed = true,
+				stage = 2,
+				played = FreeRewardRules.PLAY_SECONDS - 1,
+				playClaimed = false,
+			}
+			expect(GroupStandRules.left(view)).to.equal(true)
+			expect(GroupStandRules.ready(view)).to.equal(false)
+			view.played = FreeRewardRules.PLAY_SECONDS
+			expect(GroupStandRules.ready(view)).to.equal(true)
+			view.playClaimed = true
+			expect(GroupStandRules.ready(view)).to.equal(false)
+			view.stage = 3
+			expect(GroupStandRules.left(view)).to.equal(false)
+			-- the welcome stage still holds the group gift, claimed or (an old save) not
+			view.stage = 1
+			view.played = 0
+			view.playClaimed = false
+			expect(GroupStandRules.left(view)).to.equal(true)
+			expect(GroupStandRules.ready(view)).to.equal(false)
+			view.claimed = false
+			expect(GroupStandRules.ready(view)).to.equal(true)
+			-- a NaN stage or playtime reads as none
+			local odd = GroupStandRules.read(function(name: string): unknown
+				return if name == "GiftLit" then true else 0 / 0
+			end)
+			expect(odd.stage).to.equal(nil)
+			expect(odd.played).to.equal(0)
 		end)
 
 		it("finds the pet's pieces by name and hops only for a player near the stand", function()
