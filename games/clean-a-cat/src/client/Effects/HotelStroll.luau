@@ -509,11 +509,11 @@ local function stayZzz(stay: Stay, t: number, dt: number, on: boolean)
 	if gui == nil or gui.Parent == nil or labels == nil then
 		local head = stay.copy:FindFirstChild("Head", true)
 		local headGroup = stay.rig.head
-		local fallback = if headGroup then headGroup.parts[1] else stay.rig.body.parts[1]
+		local fallback: BasePart? = if headGroup then headGroup.parts[1] else stay.rig.body.parts[1]
 		if fallback == nil then
 			return
 		end
-		local over = ZCloud.anchor(head, fallback)
+		local over = ZCloud.anchor(head, fallback :: BasePart)
 		local reach = if head and head:IsA("Model") then (head :: Model):GetExtentsSize() else over.Size
 		local madeGui, madeLabels = ZCloud.build(over, reach.Magnitude / 2, Z_NAME)
 		stay.z, stay.zLabels = madeGui, madeLabels
