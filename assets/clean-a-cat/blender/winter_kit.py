@@ -49,19 +49,26 @@ def bar(b, p0, p1, t, sw, w=None):
     b.box(tuple((p0 + p1) / 2), (d.length + t * 0.5, w or t, t), sw, bevel=False, rot=q.to_matrix())
 
 
-def swag(b, g, a, c, sag, n, k0=0, t=0.09, size=0.26, sw=CORD):
-    """A sagging cord from a to c (x, y, z each) in n straight pieces, a bulb hung under each piece's middle (a bulb
-    hangs from the cord's own piece, never from the curve the pieces follow). Returns the next bulb number."""
+def swag(b, g, a, c, sag, n, k0=0, t=0.09, size=0.26, sw=CORD, pieces=None):
+    """A sagging cord from a to c (x, y, z each) in `pieces` straight pieces (n when left out), n bulbs hung under
+    it, bulb i at (i + 0.5) / n of the way along, under the cord's own straight piece there (a bulb hangs from the
+    piece, never from the curve the pieces follow). Issue 3652: the town's strings use half as many pieces as bulbs,
+    two bulbs to a piece; a thin cord's bend points are not seen, and each piece is a Roblox part. Returns the next
+    bulb number."""
     a, c = Vector(a), Vector(c)
-    pts = []
-    for i in range(n + 1):
-        s = i / n
+    m_ = pieces or n
+
+    def on_curve(s):
         p = a.lerp(c, s)
-        pts.append(Vector((p.x, p.y, p.z - sag * 4 * s * (1 - s))))
-    for i in range(n):
-        # pieces overlap at each joint: every other one is a little slimmer across, so their sides share no plane
+        return Vector((p.x, p.y, p.z - sag * 4 * s * (1 - s)))
+
+    pts = [on_curve(i / m_) for i in range(m_ + 1)]
+    for i in range(m_):
         bar(b, pts[i], pts[i + 1], t, sw, w=t * (1.0 - 0.12 * (i % 2)))
-        m = (pts[i] + pts[i + 1]) / 2
+    for i in range(n):
+        s = (i + 0.5) / n
+        j = min(int(s * m_), m_ - 1)                                       # the piece the bulb hangs from
+        m = pts[j].lerp(pts[j + 1], s * m_ - j)
         zc = m.z - t / 2 - size * 0.6 + 0.03 - 0.004 * (i % 2)     # the bulb's top tucked into the cord
         g.box((m.x, m.y, zc), (size, size, size * 1.2), BULBS[(k0 + i) % len(BULBS)], bevel=False)
     return k0 + n
@@ -235,7 +242,7 @@ def walk(b, g, k, n0=0):
         a = town.at(r0, brg, sx * dx)
         c = town.at(r1, brg, sx * dx)
         n = swag(b, g, (a[0], a[1], town.lawn_z(r0) + town.POST_H - 0.3), (c[0], c[1], town.lawn_z(r1) + town.POST_H - 0.3),
-                 1.1, WALK_LIGHTS, n)
+                 1.1, WALK_LIGHTS, n, pieces=WALK_LIGHTS // 2)
         for j, (ra, rb) in enumerate(BANK):
             rm = (ra + rb) / 2
             x, y = town.at(rm, brg, sx * (dx + 0.1))
