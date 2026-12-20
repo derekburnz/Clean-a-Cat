@@ -6,6 +6,8 @@ Get one folder back: `bash library/_tools/media.sh get <folder>`, for example `b
 
 New files: pictures under 2 MB may go in git under `library/`. Videos and anything bigger go in the project's shared folder (and, if they must outlive it, a new zip on this release, uploaded by a workflow: cloud threads cannot edit releases). Never over 95 MB.
 
+Files from Derek's PC to the shared folder: the PC cannot write there and the app chat takes 30 MB at most, so the PC session runs `bash library/_tools/pc-inbox.sh send <file>` (the prerelease `pc-inbox`, files dropped after 7 days) and a cloud thread runs `bash library/_tools/pc-inbox.sh get <name> work/<issue>-<name>/`. Never put such files on `library-media`. The release is public: a private file is read from the PC by a cloud thread with its device folder tools instead.
+
 | Folder | Zip | Files | Size |
 |---|---|---|---|
 | `library/areas/model/store-art/set-2/` | `areas__model__store-art__set-2.zip` | 1 | 2 MB |
