@@ -630,8 +630,9 @@ function TownStallRules.decorPick(pool: { string }, roll: number): string?
 	return pool[math.clamp(math.floor(roll * #pool) + 1, 1, #pool)]
 end
 
--- One short line a child can read on what the item is for. `big` is the bigSteps switch (a pet's tips).
-function TownStallRules.does(offer: Offer, big: boolean?): string
+-- One short line a child can read on what the item is for. `big` is the bigSteps switch (a pet's tips); `held` the
+-- decorCrates switch.
+function TownStallRules.does(offer: Offer, big: boolean?, held: boolean?): string
 	local kind = TownStallRules.kindOf(offer)
 	if kind == TownStallRules.PET then
 		local lines = PerkRules.lines(offer.id, 1, big)
@@ -639,7 +640,8 @@ function TownStallRules.does(offer: Offer, big: boolean?): string
 	elseif kind == TownStallRules.CRATE then
 		return "Open it for a pet helper"
 	elseif kind == TownStallRules.DECOR_CRATE then
-		return "A surprise decor, built at once"
+		-- (decorCrates, issue 3582) `held`: the crate goes to the Crates window to open there
+		return if held then "Open it for a surprise decor" else "A surprise decor, built at once"
 	elseif kind == TownStallRules.SUPPLY then
 		local bundle = TownStallRules.bundle(offer.id)
 		return if bundle then bundle.does else "Spa supplies"

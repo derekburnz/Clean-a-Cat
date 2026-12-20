@@ -9,6 +9,9 @@
 -- crateWindow.
 -- (snowCrate, issue 2674) The Snow Crate's card shows while its switch is on and the Workspace's ChristmasOn says a
 -- winter event runs (faded with its bells price when none is held), and after the event only while one is held.
+-- (decorCrates, issue 3582) The Decor Crate's card at the end of the row: how many are held (DecorCrates), its pieces
+-- with this player's own chance (DecorCratePool, from the server) and Open, which sends OpenDecorCrate(); the server
+-- picks and builds the piece.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
@@ -18,9 +21,11 @@ local ChristmasRules = require(Shared:WaitForChild("ChristmasRules"))
 local CrateRules = require(Shared:WaitForChild("CrateRules"))
 local CrateShelfRules = require(Shared:WaitForChild("CrateShelfRules"))
 local CrateViewRules = require(Shared:WaitForChild("CrateViewRules"))
+local DecorCrateRules = require(Shared:WaitForChild("DecorCrateRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local Products = require(Shared:WaitForChild("Products"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
+local TownStallRules = require(Shared:WaitForChild("TownStallRules"))
 
 local PetRoll = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("PetRoll"))
 local UI = require(script.Parent.Parent:WaitForChild("UI"))
@@ -58,6 +63,50 @@ local function canBuy(): boolean
 	return #rows > 0
 end
 
+local function decorCount(): number
+	return DecorCrateRules.clean(Players.LocalPlayer:GetAttribute(DecorCrateRules.ATTRIBUTE))
+end
+
+-- (decorCrates) The Decor Crate's card, or nil with the switch off.
+local function decorCard(): CrateShelfRules.Card?
+	if not LiveFlags.isOn(DecorCrateRules.FLAG) then
+		return nil
+	end
+	local held = decorCount()
+	local open =
+		DecorCrateRules.readPool(Players.LocalPlayer:GetAttribute(DecorCrateRules.POOL_ATTRIBUTE))
+	local pieces = DecorCrateRules.pieces(
+		TownStallRules.decorCrateShown(LiveFlags.isOn),
+		function(id: string): boolean
+			return table.find(open, id) ~= nil
+		end
+	)
+	local chance = DecorCrateRules.chanceText(#open)
+	return {
+		kind = DecorCrateRules.KIND,
+		name = DecorCrateRules.NAME,
+		icon = DecorCrateRules.ICON,
+		count = held,
+		top = DecorCrateRules.COLOURS.top,
+		bottom = DecorCrateRules.COLOURS.bottom,
+		does = "decor",
+		doesIcon = "ShopBuildPottedPlants",
+		doesText = "Builds a decor",
+		fromIcon = "TownPinStall",
+		fromText = "Travelling Stall",
+		pets = {},
+		rare = chance,
+		rareLine = if #open > 0
+			then `Each {chance}`
+			else `All built: {DecorCrateRules.REFUND} coins`,
+		luck = nil,
+		canOpen = held > 0,
+		canBuy = false,
+		gold = false,
+		decor = pieces,
+	}
+end
+
 local function cards(): { CrateShelfRules.Card }
 	local counts: { [string]: number } = {}
 	local luck: { [string]: number } = {}
@@ -70,13 +119,18 @@ local function cards(): { CrateShelfRules.Card }
 	end
 	local snowEvent = LiveFlags.isOn(CrateRules.SNOW_FLAG)
 		and Workspace:GetAttribute(ChristmasRules.ON_ATTRIBUTE) == true
-	return CrateShelfRules.cards({
+	local out = CrateShelfRules.cards({
 		counts = counts,
 		owned = owned,
 		luck = luck,
 		canBuy = canBuy(),
 		snowEvent = snowEvent,
 	})
+	local decor = decorCard()
+	if decor then
+		table.insert(out, decor)
+	end
+	return out
 end
 
 local function refresh()
@@ -127,6 +181,12 @@ end
 
 function CrateShelfController.Start()
 	UI.onShelfOpen(function(kind: string)
+		if kind == DecorCrateRules.KIND then
+			if CrateShelfController.on() and decorCount() > 0 then
+				Remotes.event(DecorCrateRules.REMOTE):FireServer()
+			end
+			return
+		end
 		-- one at a time: the roll plays over the window, and the server checks the crate is held
 		if CrateShelfController.on() and count(kind) > 0 and not PetRoll.isPlaying() then
 			Remotes.event("RequestOpenCrate"):FireServer(kind)
@@ -144,6 +204,8 @@ function CrateShelfController.Start()
 		player:GetAttributeChangedSignal(CrateRules.LUCK_ATTRIBUTE_PREFIX .. kind):Connect(refresh)
 	end
 	player:GetAttributeChangedSignal(CrateRules.SHOP_ATTRIBUTE):Connect(refresh)
+	player:GetAttributeChangedSignal(DecorCrateRules.ATTRIBUTE):Connect(refresh)
+	player:GetAttributeChangedSignal(DecorCrateRules.POOL_ATTRIBUTE):Connect(refresh)
 	for _, flag in
 		{
 			CrateShelfRules.FLAG,
@@ -152,6 +214,7 @@ function CrateShelfController.Start()
 			CrateRules.PICS_FLAG,
 			CrateRules.SHOP_FLAG,
 			CrateRules.SNOW_FLAG,
+			DecorCrateRules.FLAG,
 		}
 	do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)

@@ -16,6 +16,7 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CrateRules = require(Shared:WaitForChild("CrateRules"))
+local DecorCrateRules = require(Shared:WaitForChild("DecorCrateRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
 local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
@@ -92,6 +93,7 @@ local function show()
 	local tiles = {}
 	local have = coins()
 	local big = LiveFlags.isOn(CrateRules.BIG_FLAG)
+	local held = LiveFlags.isOn(DecorCrateRules.FLAG)
 	for _, item in stock.items do
 		local pic = pictureOf(item)
 		local offer = offerOf(item)
@@ -107,7 +109,7 @@ local function show()
 			done = item.bought or not item.open,
 			afford = have >= item.price,
 			name = if stock.stock then TownStallRules.nameOf(offer) else nil,
-			does = if stock.stock then TownStallRules.does(offer, big) else nil,
+			does = if stock.stock then TownStallRules.does(offer, big, held) else nil,
 			extra = if stock.stock then TownStallRules.contents(offer) else nil,
 			left = item.left,
 			crate = if kind == TownStallRules.CRATE then item.id else nil,

@@ -221,6 +221,36 @@ local function petTile(pet: CrateShelfRules.Pet, size: number, parent: Instance,
 	end
 end
 
+-- (decorCrates, issue 3582) A decor piece the Decor Crate may build: its build picture in a wood rim, faded with a
+-- tick once built (no longer in the crate).
+local function decorTile(
+	piece: { id: string, icon: string, open: boolean },
+	size: number,
+	parent: Instance,
+	order: number
+)
+	local holder = box(`Decor_{piece.id}`, parent, order)
+	holder.Size = UDim2.fromOffset(size, size)
+	holder.BackgroundTransparency = 0
+	holder.BackgroundColor3 = Kit.WHITE
+	holder:SetAttribute("Open", piece.open)
+	Kit.corner(holder, UDim.new(0, 8))
+	Kit.stroke(holder, 3).Color = if piece.open then Color3.fromHex("E9A35B") else Kit.line()
+	local pic = box("Pic", holder)
+	pic.AnchorPoint = Vector2.new(0.5, 0.5)
+	pic.Position = UDim2.fromScale(0.5, 0.5)
+	pic.Size = UDim2.fromScale(CrateViewRules.ODDS_PIC_FIT, CrateViewRules.ODDS_PIC_FIT)
+	Icons.draw(piece.icon, pic, not piece.open)
+	if not piece.open then
+		local tick = box("Tick", holder)
+		tick.AnchorPoint = Vector2.new(1, 1)
+		tick.Position = UDim2.fromScale(1, 1)
+		tick.Size = UDim2.fromScale(0.45, 0.45)
+		tick.ZIndex = 3
+		Icons.draw("Check", tick)
+	end
+end
+
 -- A chunky button with words, as wide as its slot.
 local function wordButton(
 	name: string,
@@ -335,13 +365,14 @@ local function drawCard(
 		return label
 	end
 	line("Does", card.doesIcon, card.doesText, 1)
-	line("Rare", "Sparkle", `Epic+ {card.rare}`, 2)
+	line("Rare", "Sparkle", card.rareLine or `Epic+ {card.rare}`, 2)
 	if card.luck then
 		line("Luck", "Star", card.luck, 3)
 	end
 
-	-- the pets inside, rarest last
-	local rows = math.max(1, math.ceil(#card.pets / s.perRow))
+	-- the pets inside, rarest last; (decorCrates) the Decor Crate's pieces
+	local decor = card.decor
+	local rows = math.max(1, math.ceil((if decor then #decor else #card.pets) / s.perRow))
 	local pets = box("Pets", f, 3)
 	pets.Size = UDim2.fromOffset(s.cardW - 2 * s.pad, rows * s.tile + (rows - 1) * s.tileGap)
 	local grid = Instance.new("UIGridLayout")
@@ -354,12 +385,17 @@ local function drawCard(
 	for index, pet in card.pets do
 		petTile(pet, s.tile, pets, index)
 	end
+	if decor then
+		for index, piece in decor do
+			decorTile(piece, s.tile, pets, index)
+		end
+	end
 
 	-- the buttons: Open, Get more or where it comes from, and the round odds button
 	local buttons = box("Buttons", f, 4)
 	buttons.Size = UDim2.new(1, -2 * s.pad, 0, s.button)
 	list(buttons, true, s.gap)
-	local mainW = s.cardW - 2 * s.pad - s.button - s.gap
+	local mainW = s.cardW - 2 * s.pad - (if decor then 0 else s.button + s.gap)
 	if held then
 		local open = wordButton("Open", "Open", s, buttons, 1, GREEN_TOP, GREEN_BOTTOM)
 		open.Size = UDim2.fromOffset(mainW, s.button)
@@ -391,6 +427,9 @@ local function drawCard(
 		label.TextSize = s.small
 		label.TextWrapped = true
 		from:SetAttribute("Says", card.fromText)
+	end
+	if decor then
+		return -- (decorCrates) the chances are on the card itself
 	end
 	local odds = Window.button("Odds", "", buttons, CREAM_TOP, CREAM_BOTTOM)
 	odds.LayoutOrder = 2

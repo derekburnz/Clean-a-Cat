@@ -201,7 +201,10 @@ export type Save = {
 	-- a new save; nil until the switch is first on for it. Read with PlayGiftRules.clean.
 	stall: { window: number, bought: { string } }?, -- (switch townStall, issue 2050) the Travelling Stall's restock
 	-- window last bought in and the slots ("pet", "supply", "decor") bought in it; an older window is a restock. Not in
-	-- a new save; nil until the first buy. Read with TownStallRules.clean.
+	-- a new save; nil until the first buy. Read with TownStallRules.clean. (stallStock, issue 3576) the stock stall's
+	-- slots "s1" to "s6", one entry per buy; read with TownStallRules.cleanBuys.
+	decorCrates: number?, -- (switch decorCrates, issue 3582) Decor Crates held, 0 to DecorCrateRules.MAX. Not in a new
+	-- save; nil until the first one. Read with DecorCrateRules.clean.
 	friendWash: { day: number, count: number }?, -- (switch friendWash, issue 2059) friend washes this player finished
 	-- today at friends' tubs: the player's calendar day (SaveSchema.day) and the count, at most FriendWashRules.DAY_CAP.
 	-- Not in a new save; read with FriendWashRules.clean.

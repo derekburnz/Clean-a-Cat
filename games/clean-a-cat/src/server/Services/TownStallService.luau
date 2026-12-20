@@ -25,6 +25,7 @@ local TownStallRules = require(Shared:WaitForChild("TownStallRules"))
 
 local BuildService = require(script.Parent:WaitForChild("BuildService"))
 local DataService = require(script.Parent:WaitForChild("DataService"))
+local DecorCrateService = require(script.Parent:WaitForChild("DecorCrateService"))
 local NetService = require(script.Parent:WaitForChild("NetService"))
 local PetService = require(script.Parent:WaitForChild("PetService"))
 local SupplyService = require(script.Parent:WaitForChild("SupplyService"))
@@ -107,7 +108,8 @@ local function isOpen(player: Player, offer: TownStallRules.Offer): boolean
 	if kind == TownStallRules.DECOR then
 		return BuildService.canGiveBuilt(player, offer.id)
 	elseif kind == TownStallRules.DECOR_CRATE then
-		return #decorPool(player) > 0
+		-- (decorCrates) a held crate opens later, and pays coins when every piece is built
+		return DecorCrateService.on() or #decorPool(player) > 0
 	end
 	return true
 end
@@ -170,11 +172,15 @@ local function sendAll()
 	end
 end
 
--- Gives `offer`; true and the words of what was given ("Fish Tank from the Decor Crate").
+-- Gives `offer`; true and, for a crate, the whole line to show ("Fish Tank from the Decor Crate is yours!").
 local function give(player: Player, offer: TownStallRules.Offer): (boolean, string?)
 	local kind = TownStallRules.kindOf(offer)
 	if kind == TownStallRules.CRATE then
 		return PetService.give(player, offer.id, 1), nil
+	elseif kind == TownStallRules.DECOR_CRATE and DecorCrateService.on() then
+		-- (decorCrates, issue 3582) a crate to hold and open from the Crates window
+		return DecorCrateService.give(player, 1),
+			`{TownStallRules.DECOR_CRATE_NAME} is yours! Open it in Crates`
 	elseif kind == TownStallRules.DECOR_CRATE then
 		local piece = TownStallRules.decorPick(decorPool(player), rng:NextNumber())
 		if piece == nil or not BuildService.giveBuilt(player, piece) then
@@ -187,7 +193,7 @@ local function give(player: Player, offer: TownStallRules.Offer): (boolean, stri
 			price = 0,
 			kind = TownStallRules.DECOR,
 		})
-		return true, `{name} from the {TownStallRules.DECOR_CRATE_NAME}`
+		return true, `{name} from the {TownStallRules.DECOR_CRATE_NAME} is yours!`
 	end
 	if kind == TownStallRules.PET then
 		return PetService.givePet(player, offer.id, 1), nil
@@ -255,7 +261,7 @@ local function onBuy(player: Player, rawSlot: unknown, rawWindow: unknown)
 	WalletService.show(player)
 	Telemetry.economy(player, "coins", "sink", offer.price, save.coins, "Shop", `stall_{offer.id}`)
 	Telemetry.event(player, "stall_bought", 1, { slot, offer.id })
-	NetService.done(player, `{words or TownStallRules.say(offer)} is yours!`)
+	NetService.done(player, words or `{TownStallRules.say(offer)} is yours!`)
 	send(player)
 end
 
