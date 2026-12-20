@@ -231,7 +231,14 @@ local function tick()
 end
 
 -- One crew card on the board: the expedition's picture, its name, a time bar; a back crew is gold with Collect.
-local function crewCard(parent: Instance, card: Board.CrewCard, w: number, h: number, s: Sizes, tap: number)
+local function crewCard(
+	parent: Instance,
+	card: Board.CrewCard,
+	w: number,
+	h: number,
+	s: Sizes,
+	tap: number
+)
 	local box = panel(`Crew{card.slot}`, parent, if card.ready then READY else CARD, 3)
 	box.Size = UDim2.fromOffset(w, h)
 	box.LayoutOrder = tonumber(card.slot) or 0
@@ -369,7 +376,10 @@ local function tripCard(parent: Instance, card: Board.Card, w: number, h: number
 		icon("Coins", coins, s.coins).LayoutOrder = 1
 		local amount = words("Amount", coins, s.coins)
 		amount.LayoutOrder = 2
-		amount.Size = UDim2.fromOffset(math.min(inner - s.coins - 8, #card.coins * s.coins * 0.62 + 8), coinsH)
+		amount.Size = UDim2.fromOffset(
+			math.min(inner - s.coins - 8, #card.coins * s.coins * 0.62 + 8),
+			coinsH
+		)
 		amount.TextColor3 = Kit.GOLD_INK
 		fit(amount, card.coins, s.coins)
 		local bonus = frame("Bonus", column)
@@ -422,7 +432,13 @@ local function drawBoard(parent: Frame, inner: number, height: number, s: Sizes,
 end
 
 -- The crew page's left side: every reward in full words with its picture and chance, and what a miss pays.
-local function drawRewards(parent: Instance, expedition: ExpeditionRules.Expedition, w: number, h: number, s: Sizes)
+local function drawRewards(
+	parent: Instance,
+	expedition: ExpeditionRules.Expedition,
+	w: number,
+	h: number,
+	s: Sizes
+)
 	local box = panel("Rewards", parent, PANEL, 2)
 	box.LayoutOrder = 1
 	box.Size = UDim2.fromOffset(w, h)
@@ -504,7 +520,7 @@ local function drawRewards(parent: Instance, expedition: ExpeditionRules.Expedit
 		end
 		local percent = words("Percent", line, s.line)
 		percent.AnchorPoint = Vector2.new(1, 0)
-		percent.Position = UDim2.new(1, 0, 0, 0)
+		percent.Position = UDim2.fromScale(1, 0)
 		percent.Size = UDim2.fromOffset(percentW, rowH)
 		percent.TextXAlignment = Enum.TextXAlignment.Right
 		fit(percent, `{row.percent}%`, s.line)
@@ -539,7 +555,7 @@ local function drawChance(parent: Instance, chance: number, w: number, s: Sizes)
 	Kit.corner(fill, UDim.new(0, 12))
 	local percent = words("Percent", row, s.text + 4)
 	percent.AnchorPoint = Vector2.new(1, 0)
-	percent.Position = UDim2.new(1, 0, 0, 0)
+	percent.Position = UDim2.fromScale(1, 0)
 	percent.Size = UDim2.fromOffset(percentW, s.chance)
 	percent.TextColor3 = if chance >= 100 then Kit.TICK_STRONG else Kit.INK
 	fit(percent, `{chance}%`, s.text + 4)
@@ -748,7 +764,7 @@ local function drawCrew(parent: Frame, inner: number, height: number, s: Sizes, 
 	if need then
 		local chip = panel("Need", top, if need.met then PICKED else NEED_NO, 2)
 		chip.AnchorPoint = Vector2.new(1, 0.5)
-		chip.Position = UDim2.new(1, 0, 0.5, 0)
+		chip.Position = UDim2.fromScale(1, 0.5)
 		chip.Size = UDim2.fromOffset(needW, math.min(topH - 6, s.line * 2 + 8))
 		local mark = icon(if need.met then "Check" else "Lock", chip, s.line + 4)
 		mark.AnchorPoint = Vector2.new(0, 0.5)
@@ -779,7 +795,14 @@ local function drawCrew(parent: Frame, inner: number, height: number, s: Sizes, 
 end
 
 -- What a crew brought home, big; then Send again (the same crew, while every pet can go) or Done.
-local function drawResult(parent: Frame, result: Board.Result, inner: number, height: number, s: Sizes, tap: number)
+local function drawResult(
+	parent: Frame,
+	result: Board.Result,
+	inner: number,
+	height: number,
+	s: Sizes,
+	tap: number
+)
 	local box = panel("Result", parent, if result.success then PICKED else CARD, 3)
 	box.Size = UDim2.fromOffset(inner, height)
 	local layout = list(box, false, s.gap)
@@ -913,7 +936,8 @@ redraw = function()
 	local p = pad
 	if p then
 		local edge = UDim.new(0, s.pad)
-		p.PaddingLeft, p.PaddingRight, p.PaddingTop, p.PaddingBottom = edge, edge, UDim.new(0, s.pad + 2), edge
+		p.PaddingLeft, p.PaddingRight, p.PaddingTop, p.PaddingBottom =
+			edge, edge, UDim.new(0, s.pad + 2), edge
 	end
 	local inner = width - 2 * s.pad
 	local tap = math.ceil(MIN_TAP / scale)
@@ -952,7 +976,11 @@ function ExpeditionBoard.setShown(shown: boolean)
 	end
 end
 
-function ExpeditionBoard.set(newView: ExpeditionViewRules.View, newSkew: number, newPets: { CrateRules.Pet })
+function ExpeditionBoard.set(
+	newView: ExpeditionViewRules.View,
+	newSkew: number,
+	newPets: { CrateRules.Pet }
+)
 	view, skew, pets = newView, newSkew, newPets
 end
 

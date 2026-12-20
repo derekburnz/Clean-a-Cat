@@ -60,11 +60,20 @@ function ExpeditionBoardRules.theme(key: string): Theme
 end
 
 -- One bonus reward as the player reads it: a picture, a name with its amount, one line of what it is, its percent.
-export type RewardRow = { reward: string, icon: string, title: string, detail: string, percent: number }
+export type RewardRow = {
+	reward: string,
+	icon: string,
+	title: string,
+	detail: string,
+	percent: number,
+}
 
 -- The words and picture of bonus `reward`. `nextBow` is the bow a bow roll gives now (nil: the server gives a Bubble
 -- Crate instead, ExpeditionRules.bowOrCrate), so the row names what really comes.
-function ExpeditionBoardRules.rewardWords(reward: string, nextBow: string?): (string, string, string)
+function ExpeditionBoardRules.rewardWords(
+	reward: string,
+	nextBow: string?
+): (string, string, string)
 	if reward == "supply" then
 		return "SupplyShampoo", `Spa supply x{HotelRules.SUPPLY_USES}`, "A random supply, 3 uses"
 	elseif reward == "crate" then
@@ -90,14 +99,23 @@ function ExpeditionBoardRules.rewardRows(
 		local icon, title, detail = ExpeditionBoardRules.rewardWords(row.reward, nextBow)
 		table.insert(
 			out,
-			{ reward = row.reward, icon = icon, title = title, detail = detail, percent = row.percent }
+			{
+				reward = row.reward,
+				icon = icon,
+				title = title,
+				detail = detail,
+				percent = row.percent,
+			}
 		)
 	end
 	return out
 end
 
 -- The pictures a board card shows under its coins: each bonus that is a real item, in roll order.
-function ExpeditionBoardRules.bonusIcons(expedition: ExpeditionRules.Expedition, nextBow: string?): { string }
+function ExpeditionBoardRules.bonusIcons(
+	expedition: ExpeditionRules.Expedition,
+	nextBow: string?
+): { string }
 	local out: { string } = {}
 	for _, row in ExpeditionBoardRules.rewardRows(expedition, nextBow) do
 		if row.reward ~= "none" and not table.find(out, row.icon) then
@@ -245,7 +263,10 @@ function ExpeditionBoardRules.readyCount(view: ExpeditionViewRules.View, now: nu
 end
 
 -- What one pet adds to `expedition`'s chance, in whole percent, at most 100: the picker's "+25%".
-function ExpeditionBoardRules.share(pet: CrateRules.Pet, expedition: ExpeditionRules.Expedition): number
+function ExpeditionBoardRules.share(
+	pet: CrateRules.Pet,
+	expedition: ExpeditionRules.Expedition
+): number
 	local points = ExpeditionRules.POINTS[CrateRules.rarityOf(pet.kind) or ""] or 0
 	return math.clamp(math.floor(100 * points / expedition.need), 0, 100)
 end
@@ -334,7 +355,9 @@ function ExpeditionBoardRules.result(
 		icon = icon,
 		title = if success then "Success!" else "Not this time",
 		line = if success
-			then (if reward == "none" then "Just the coins this time" else words:sub(1, 1):upper() .. words:sub(2))
+			then (if reward == "none"
+				then "Just the coins this time"
+				else words:sub(1, 1):upper() .. words:sub(2))
 			else "The pets are home safe",
 		pets = table.clone(pets),
 	}

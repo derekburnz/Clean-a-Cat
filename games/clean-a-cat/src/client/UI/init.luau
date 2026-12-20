@@ -1249,7 +1249,14 @@ function UI.showExpeditionResult(
 	reward: string?,
 	crewPets: { number }?
 )
-	require(script:WaitForChild("ExpeditionWindow")).showResult(key, success, coins, what, reward, crewPets)
+	require(script:WaitForChild("ExpeditionWindow")).showResult(
+		key,
+		success,
+		coins,
+		what,
+		reward,
+		crewPets
+	)
 end
 
 function UI.onHotelCollect(fn: (room: number?) -> ())

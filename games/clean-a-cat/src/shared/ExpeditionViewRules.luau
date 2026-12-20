@@ -54,7 +54,9 @@ function ExpeditionViewRules.clean(raw: unknown): View
 		wins = state.wins,
 		crews = state.crews,
 		now = if type(data.now) == "number" then data.now else 0,
-		nextBow = if type(data.nextBow) == "string" and #data.nextBow <= 16 then data.nextBow else nil,
+		nextBow = if type(data.nextBow) == "string" and #data.nextBow <= 16
+			then data.nextBow
+			else nil,
 	}
 end
 

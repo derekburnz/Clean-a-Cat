@@ -26,18 +26,21 @@ return function()
 	local hard = ExpeditionRules.get("hard") :: ExpeditionRules.Expedition
 
 	describe("ExpeditionBoardRules", function()
-		it("ships behind its own switch, off by default, that needs the expeditions' switches", function()
-			expect(table.find(LiveFlags.KEYS, ExpeditionBoardRules.FLAG) ~= nil).to.equal(true)
-			expect(LiveFlags.OFF_BY_DEFAULT[ExpeditionBoardRules.FLAG]).to.equal(true)
-			local all = function(_flag: string): boolean
-				return true
+		it(
+			"ships behind its own switch, off by default, that needs the expeditions' switches",
+			function()
+				expect(table.find(LiveFlags.KEYS, ExpeditionBoardRules.FLAG) ~= nil).to.equal(true)
+				expect(LiveFlags.OFF_BY_DEFAULT[ExpeditionBoardRules.FLAG]).to.equal(true)
+				local all = function(_flag: string): boolean
+					return true
+				end
+				local noTrips = function(flag: string): boolean
+					return flag ~= ExpeditionRules.FLAG
+				end
+				expect(ExpeditionBoardRules.on(all)).to.equal(true)
+				expect(ExpeditionBoardRules.on(noTrips)).to.equal(false)
 			end
-			local noTrips = function(flag: string): boolean
-				return flag ~= ExpeditionRules.FLAG
-			end
-			expect(ExpeditionBoardRules.on(all)).to.equal(true)
-			expect(ExpeditionBoardRules.on(noTrips)).to.equal(false)
-		end)
+		)
 
 		it("words every bonus with what it is and how many, in the roll's order", function()
 			local rows = ExpeditionBoardRules.rewardRows(medium, "Silk")
@@ -65,7 +68,9 @@ return function()
 		end)
 
 		it("shows a miss's pay and that pets come home", function()
-			expect(ExpeditionBoardRules.missLine(easy)).to.equal("Miss: 37 coins, pets come home safe")
+			expect(ExpeditionBoardRules.missLine(easy)).to.equal(
+				"Miss: 37 coins, pets come home safe"
+			)
 		end)
 
 		it("writes coins with a thousands comma", function()
@@ -76,7 +81,12 @@ return function()
 		end)
 
 		it("lays out four cards, locked ones saying which wins open them", function()
-			local view = ExpeditionViewRules.clean({ open = true, wins = { easy = 2 }, crews = {}, nextBow = "Satin" })
+			local view = ExpeditionViewRules.clean({
+				open = true,
+				wins = { easy = 2 },
+				crews = {},
+				nextBow = "Satin",
+			})
 			local cards = ExpeditionBoardRules.cards(view)
 			expect(#cards).to.equal(4)
 			expect(cards[1].locked).to.equal(false)
@@ -119,10 +129,12 @@ return function()
 
 		it("ticks the rarity need once a pet of it is in", function()
 			expect(ExpeditionBoardRules.need(easy, {})).to.equal(nil)
-			local need = ExpeditionBoardRules.need(hard, { pet(1, "Common") }) :: ExpeditionBoardRules.Need
+			local need =
+				ExpeditionBoardRules.need(hard, { pet(1, "Common") }) :: ExpeditionBoardRules.Need
 			expect(need.met).to.equal(false)
 			expect(need.text).to.equal("Needs Rare or better")
-			local met = ExpeditionBoardRules.need(hard, { pet(2, "Epic") }) :: ExpeditionBoardRules.Need
+			local met =
+				ExpeditionBoardRules.need(hard, { pet(2, "Epic") }) :: ExpeditionBoardRules.Need
 			expect(met.met).to.equal(true)
 		end)
 
@@ -155,14 +167,35 @@ return function()
 		end)
 
 		it("words a result: the prize big on a win, pets safe on a miss", function()
-			local win = ExpeditionBoardRules.result("easy", true, 150, "supply", "+3 Speedy Soap", { 9 }) :: ExpeditionBoardRules.Result
+			local win = ExpeditionBoardRules.result(
+				"easy",
+				true,
+				150,
+				"supply",
+				"+3 Speedy Soap",
+				{ 9 }
+			) :: ExpeditionBoardRules.Result
 			expect(win.title).to.equal("Success!")
 			expect(win.icon).to.equal("SupplyShampoo")
 			expect(win.line).to.equal("+3 Speedy Soap")
-			local crate = ExpeditionBoardRules.result("hard", true, 1500, "crate", "a Bubble Crate", { 1 }) :: ExpeditionBoardRules.Result
+			local crate = ExpeditionBoardRules.result(
+				"hard",
+				true,
+				1500,
+				"crate",
+				"a Bubble Crate",
+				{ 1 }
+			) :: ExpeditionBoardRules.Result
 			expect(crate.line).to.equal("A Bubble Crate")
 			expect(crate.coins).to.equal("1,500")
-			local miss = ExpeditionBoardRules.result("easy", false, 37, "none", "Not this time", { 9 }) :: ExpeditionBoardRules.Result
+			local miss = ExpeditionBoardRules.result(
+				"easy",
+				false,
+				37,
+				"none",
+				"Not this time",
+				{ 9 }
+			) :: ExpeditionBoardRules.Result
 			expect(miss.title).to.equal("Not this time")
 			expect(miss.icon).to.equal(nil)
 			expect(miss.line).to.equal("The pets are home safe")
