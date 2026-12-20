@@ -121,7 +121,7 @@ local function draw()
 				UI.open(BoardRules.WINDOW)
 				local on = prompt.Parent
 				if LiveFlags.isOn(BoardRules.LEAVE_FLAG) and on and on:IsA("BasePart") then
-					watchLeave(on)
+					watchLeave(on :: BasePart)
 				end
 			end
 		end)
