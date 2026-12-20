@@ -1,4 +1,9 @@
-# Sync-Agent status (2026-12-17, fresh Sync-Agent)
+# Sync-Agent status (2026-12-20, fresh Sync-Agent)
+
+## 2026-12-20 (fresh Sync-Agent)
+- Derek 2026-12-20 9:08 AM ET: "stop doing tasks inside sync". Real work (store video, Studio takes) gets its own task thread; Sync files issues, copies memory, places only.
+- Open issues checked against `_templates/issue.md` and fixed (3666, 3670, 3671, 3672, 3675). 3671 is now the store video reshoot of r14 in true 1080p; Derek's "good version" is byte for byte `work/1798-page-video/current/clean-a-cat-page-video-r14-notitle.mp4`.
+- Memory copy synced to `library/memory/` (PR 3678).
 
 ## 2026-12-17 (fresh Sync-Agent)
 - Derek 2026-12-17 4:58 PM ET: always keep at least one open Sync-Agent and one open Review-QA thread; this thread stays open when idle (never resolves itself).
