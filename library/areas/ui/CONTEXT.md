@@ -16,7 +16,7 @@ Do NOT load: server services beyond the controller the screen reads, other areas
 
 ## Process
 1. A new screen or a visible redesign: HTML mockup first in `assets/clean-a-cat/ui/screens/`, picture to the coordinator, then the Luau port.
-2. One ModuleScript per screen, shared pieces in `Components/`, colours and sizes from `Theme.luau`. The UI reads state from controllers and reports presses; it never fires a remote or decides an outcome. Testable logic in pure modules.
+2. One ModuleScript per screen, shared pieces as their own modules in `UI/` (`Kit.luau` holds the palette, font, corners and screen scale). The UI reads state from controllers and reports presses; it never fires a remote or decides an outcome. Testable logic in pure modules.
 3. Check phone, small phone, tablet, desktop and console sizes; run `node uigate.mjs --devstate` after any HUD change. An overlap fix adds a gate scene as a new file in `tools/cloudcheck/uigate-scenes/` (copy `Example.luau`; never append to `uigate-scenes.luau`, issue 2246) that warned before and is clean after.
 4. Prepush, PR with before and after pictures, Review-QA, merge, seen on dev.
 
@@ -52,7 +52,6 @@ Do NOT load: server services beyond the controller the screen reads, other areas
 - **"Code is too complex to typecheck"** in a big module after adding requires: move a block into a top-level helper.
 - **Cast `FindFirstChildOfClass` results** (`:: UIGradient?`) before setting properties.
 - **StyLua only on your own files** (run as `CLAUDE.md` says); on all of `tools/cloudcheck` it rewrites shims.
-- **The 200 local limit** hits the biggest UI file first.
 - **The gate's phone is 844 px wide; Studio's iPhone 14 game view is 749 x 388 and a Galaxy A06's 705 x 338.** A piece placed beside a card can fit at 844 and have no room on the device (issue 3212: the recap's waiting cat faces beside the wide card). Run such a scene at `a06dev` and `smallphonedev` too, and make it fail when the piece is missing, not only when it overlaps.
 - **A window that sits small on a phone** (issue 3239) is listed in `shared/PhoneFillRules.luau` (switch `phoneFill`): its redraw asks `Window.phoneWidth` for a wider card, and `Window` draws it up to 1.4 times larger where the room allows. Such a window's scale is no longer `Kit.screenScale()`: words sized in screen px must go through `Kit.shrinkToFit` (it follows the larger scale), and a window in a tab group must not grow (its tabs share one scale). The gate scene `PhoneFill` fails a listed window under its least share of a phone's free width.
 - **A board's SurfaceGui in the world is not under the PlayerGui,** so `warmTheme` never recolours it and `Kit.INK` stays purple there: give world board text the warm ink itself (UI/BoardReadView, issue 3315). Its screen is small (the What's new board is 5.4 by 5 studs): three rows is what reads from a walk away.

@@ -2,7 +2,7 @@
 
 This repo (`derekburnz/Clean-a-Cat`) holds the game and, under `library/`, the working library: what a thread reads, which tools and skills it uses and which checks it passes for its kind of work. `CLAUDE.md` (the studio rules) loads in every thread by itself. Public repo: no secrets, player names, user ids or money numbers.
 
-The library was its own repo, `derekburnz/Clean-a-Cat-Library`, until 2026-12-08 (issue 2084). That repo is frozen: every library path is now `library/...` here, and a library change is a pull request on this repo like any other (see Status below).
+The old library repo `derekburnz/Clean-a-Cat-Library` is frozen since 2026-12-08: every library path is `library/...` here (old paths: `library/MOVED.md`).
 
 ## How work runs (since 2026-12-08)
 - **Every piece of work starts as an issue** on this repo, research and library changes included (Derek, 2026-12-08): it tracks progress and shows where work got stuck. Shape: `library/_templates/issue.md`.
