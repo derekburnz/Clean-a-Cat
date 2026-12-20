@@ -8,7 +8,7 @@
 --     Next (or a tap) first finishes popping the pieces in, then moves on; it also moves on by itself after a look.
 --   * Summary (rolls of more than one): every item in a grid with its rarity rim and "New!" or "+N", then the new
 --     count and all the shards got, and the OK button.
--- Skip in the band jumps to the summary. Its own ScreenGui over the Snow Globe window, so it never touches the window's
+-- Skip (bottom right) jumps to the summary. Its own ScreenGui over the Snow Globe window, so it never touches the window's
 -- files; GachaController plays it when a roll's results come back. Nothing here buys or rolls. Reduced Motion: no
 -- shake and no swirl, each piece drawn at once.
 --
@@ -333,7 +333,7 @@ local function itemView(
 		"Stars",
 		column,
 		UDim2.fromOffset(slots * STAR + (slots - 1) * STAR_GAP, STAR),
-		UDim2.fromOffset(0, 40)
+		UDim2.fromOffset(0, 60)
 	)
 	for index = 1, slots do
 		local slot = frame(
@@ -358,11 +358,11 @@ local function itemView(
 	local name = words("Name", column, GlobeOpenRules.name(item), 38, BERRY)
 	name.TextXAlignment = Enum.TextXAlignment.Left
 	name.Size = UDim2.fromOffset(TEXT_W, 46)
-	name.Position = UDim2.fromOffset(0, 80)
+	name.Position = UDim2.fromOffset(0, 100)
 	Kit.shrinkToFit(name, 38)
 	piece(name, GiftRevealRules.nameAt(item.rarity))
 	local kind = GlobeOpenRules.kind(item.id)
-	local kindRow = frame("Kind", column, UDim2.fromOffset(TEXT_W, 36), UDim2.fromOffset(0, 132))
+	local kindRow = frame("Kind", column, UDim2.fromOffset(TEXT_W, 36), UDim2.fromOffset(0, 152))
 	if kind then
 		local kindPic = frame("Pic", kindRow, UDim2.fromOffset(34, 34), UDim2.fromOffset(0, 1))
 		Icons.draw(kind.icon, kindPic)
@@ -373,7 +373,7 @@ local function itemView(
 		Kit.shrinkToFit(kindWords, 26)
 	end
 	piece(kindRow, GiftRevealRules.nameAt(item.rarity) + 0.08)
-	local pills = frame("Pills", column, UDim2.fromOffset(TEXT_W, 40), UDim2.fromOffset(0, 186))
+	local pills = frame("Pills", column, UDim2.fromOffset(TEXT_W, 40), UDim2.fromOffset(0, 206))
 	local layout = Instance.new("UIListLayout")
 	layout.FillDirection = Enum.FillDirection.Horizontal
 	layout.VerticalAlignment = Enum.VerticalAlignment.Center
@@ -537,8 +537,17 @@ local function play(given: { GlobeOpenRules.Item }, pose: Pose?)
 		math.min(fitScale, SHORT_SCALE)
 	)
 	local side = math.max(BUTTON, math.ceil(44 / fitScale))
+	-- a button grown for a small scale gets its room under the stage
+	local cardH = math.max(CARD_H, ROW_Y + side + 8)
+	if cardH > CARD_H then
+		-- the taller card still fits under the top bar: shrink to it, and grow the buttons to keep them 44 real px
+		fitScale = math.min(fitScale, math.max((view.Y - TOP_ROOM - EDGE) / cardH, SHORT_SCALE))
+		side = math.max(BUTTON, math.ceil(44 / fitScale))
+		cardH = math.max(CARD_H, ROW_Y + side + 8)
+	end
+	card.Size = UDim2.fromOffset(CARD_W, cardH)
 	scale.Scale = if pose then fitScale else fitScale * 0.6
-	card.Position = UDim2.new(0.5, 0, 0, math.max(view.Y / 2, TOP_ROOM + CARD_H * fitScale / 2))
+	card.Position = UDim2.new(0.5, 0, 0, math.max(view.Y / 2, TOP_ROOM + cardH * fitScale / 2))
 	if not pose then
 		tween(scale, 0.25, { Scale = fitScale }, Enum.EasingStyle.Back)
 	end
@@ -562,11 +571,11 @@ local function play(given: { GlobeOpenRules.Item }, pose: Pose?)
 	skip.Text = ""
 	skip.AutoButtonColor = true
 	skip.BackgroundColor3 = Kit.WHITE
-	skip.Size = UDim2.fromOffset(112, math.min(side, BAND_H - 6))
-	skip.AnchorPoint = Vector2.new(1, 0.5)
-	skip.Position = UDim2.new(1, -12, 0.5, 0)
+	-- in the bottom row at the right, as tall as the main button, so it stays 44 real px on the smallest phone
+	skip.Size = UDim2.fromOffset(130, side)
+	skip.AnchorPoint = Vector2.new(1, 0)
+	skip.Position = UDim2.new(1, -18, 0, 0)
 	skip.Visible = count > 1
-	skip.Parent = band
 	skip:SetAttribute("Says", "Skip to all items")
 	Kit.corner(skip, UDim.new(0.5, 0))
 	local skipRim = Kit.stroke(skip, 3)
@@ -574,11 +583,12 @@ local function play(given: { GlobeOpenRules.Item }, pose: Pose?)
 	skipRim.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 	local skipWords = words("Words", skip, "Skip", 26, BERRY)
 	skipWords.Size = UDim2.fromScale(1, 1)
-	counter.Position = UDim2.new(1, -136, 0.5, 0)
+	counter.Position = UDim2.new(1, -20, 0.5, 0)
 
 	local stage =
 		frame("Stage", card, UDim2.fromOffset(CARD_W, STAGE_H), UDim2.fromOffset(0, STAGE_Y))
 	local row = frame("Bottom", card, UDim2.fromOffset(CARD_W, side), UDim2.fromOffset(0, ROW_Y))
+	skip.Parent = row
 	local main = greenButton("Next", row, "Next", "Check", side, 220)
 	main.AnchorPoint = Vector2.new(0.5, 0)
 	main.Position = UDim2.fromOffset(CARD_W / 2, 0)
@@ -709,6 +719,10 @@ local function play(given: { GlobeOpenRules.Item }, pose: Pose?)
 		if label then
 			label.Text = "OK"
 		end
+		local tick = (main :: any).Row:FindFirstChild("Pic") :: Frame?
+		if tick then
+			tick.Visible = true
+		end
 		main:SetAttribute("Says", "OK")
 		main.Position = UDim2.fromOffset(CARD_W / 2, 0)
 		focus(main)
@@ -737,6 +751,10 @@ local function play(given: { GlobeOpenRules.Item }, pose: Pose?)
 		local text = if not last then "Next" elseif count > 1 then "See all" else "OK"
 		if label then
 			label.Text = text
+		end
+		local tick = (main :: any).Row:FindFirstChild("Pic") :: Frame?
+		if tick then
+			tick.Visible = text == "OK" -- the green tick only on the button that closes
 		end
 		main:SetAttribute("Says", text)
 		draw(if still then math.huge else 0)

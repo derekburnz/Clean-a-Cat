@@ -13,6 +13,7 @@ Windows and menus have their own page: [menus-and-windows](menus-and-windows.md)
 - **Calm screens:** no menu opens by itself, no pop-ups over play, detail behind a tap. Only exception: the notification opt-in ask after the tutorial and 3+ minutes. (2026-12-08) Check: [menu-opens-by-itself](../recurring/menu-opens-by-itself.md)
 - **Phones first:** landscape lock, no cutscene black bars, nothing cut off or overlapping at the smallest phone. He tests on a phone. (2026-12-08) Check: [phone-overlap-and-clipping](../recurring/phone-overlap-and-clipping.md)
 - **Look rule:** every UI or look issue names its look skills (`ui-review`, `roblox-gui`, `roblox-ui-genre-studs`, the Blender package for icons and portraits) and the thread uses them. (2026-12-09)
+- **A random reward opens with a show and says plainly what you got:** an opening animation, then each item big with its picture, name, what kind of thing it is, its rarity and whether it is new or a duplicate, and a summary for a multi roll. "add a gacha opening animation and make it much more clear as to whats obtained" (2026-12-19, Snow Globe, issue 3588, switch `globeOpen`)
 - **Copy what worked in Catch a Cat Cafe** (his own game): designs, UI, text outline, leaderboards. (2026-12-08)
 
 ## HUD

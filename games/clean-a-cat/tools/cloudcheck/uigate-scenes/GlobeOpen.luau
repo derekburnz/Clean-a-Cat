@@ -25,8 +25,10 @@ local function pose(items, moment)
 	h.flag("christmasEvent", true)
 	h.flag("eventGacha", true)
 	h.flag("globeOpen", true)
+	-- cleaned as GachaController cleans the remote's results: real names and pictures
+	local GachaViewRules = h.UIShim.require("ReplicatedStorage.Shared.GachaViewRules")
 	local GlobeOpen = h.UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.GlobeOpen")
-	GlobeOpen.pose(items, moment)
+	GlobeOpen.pose(GachaViewRules.results(items), moment)
 end
 
 return {
