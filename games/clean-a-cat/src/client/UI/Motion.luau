@@ -102,14 +102,13 @@ end
 local FADE_SECONDS = 0.16
 local FADE_NAME = "TabFade"
 local CARD_CORNER = 26 -- design px, the card's corner (UI/Window)
-function Motion.fadeBody(card: GuiObject, band: GuiObject)
+
+-- The two covers in the card's own colour over its body, any older ones gone.
+local function makeCovers(card: GuiObject, band: GuiObject): { Frame }
 	for _, child in card:GetChildren() do
 		if child.Name == FADE_NAME then
 			child:Destroy()
 		end
-	end
-	if Comfort.reducedMotion() then
-		return
 	end
 	local top = band.Size.Y.Offset
 	local colour = if card:IsA("Frame")
@@ -132,13 +131,49 @@ function Motion.fadeBody(card: GuiObject, band: GuiObject)
 	corner.Parent = round
 	square.Parent = card
 	round.Parent = card
+	return { square, round }
+end
+
+-- Clears the covers in FADE_SECONDS (at once with `now`), then they are gone.
+local function clearCovers(covers: { Frame }, now: boolean)
 	local info = TweenInfo.new(FADE_SECONDS, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
-	for _, cover in { square, round } do
-		local tween = TweenService:Create(cover, info, { BackgroundTransparency = 1 })
-		tween.Completed:Connect(function()
+	for _, cover in covers do
+		if now or cover.Parent == nil then
 			cover:Destroy()
-		end)
-		tween:Play()
+		else
+			local tween = TweenService:Create(cover, info, { BackgroundTransparency = 1 })
+			tween.Completed:Connect(function()
+				cover:Destroy()
+			end)
+			tween:Play()
+		end
+	end
+end
+
+function Motion.fadeBody(card: GuiObject, band: GuiObject)
+	if Comfort.reducedMotion() then
+		for _, child in card:GetChildren() do
+			if child.Name == FADE_NAME then
+				child:Destroy()
+			end
+		end
+		return
+	end
+	clearCovers(makeCovers(card, band), false)
+end
+
+-- (shelfReady, issue 3584) The same covers held over the body until the returned function is called, then cleared as
+-- fadeBody clears them (at once with Reduced Motion): a window whose pictures are still coming down shows its band and
+-- X at once and its body only when it is whole, never its pictures popping in one by one.
+function Motion.coverBody(card: GuiObject, band: GuiObject): () -> ()
+	local covers = makeCovers(card, band)
+	local done = false
+	return function()
+		if done then
+			return
+		end
+		done = true
+		clearCovers(covers, Comfort.reducedMotion())
 	end
 end
 
