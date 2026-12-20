@@ -18,6 +18,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local GachaViewRules = require(Shared:WaitForChild("GachaViewRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local WarmThemeRules = require(Shared:WaitForChild("WarmThemeRules"))
 
@@ -37,10 +38,20 @@ for _, colour in Kit.RARITY do
 	table.insert(keep, colour)
 end
 
+-- (epicLilac, issue 3583) every screen's Epic colour: with the switch on, it and any lighter tint of it stay lilac
+local LILAC_FLAG = "epicLilac"
+local EPICS: { Color3 } = { Kit.RARITY.Epic, Color3.fromHex(GachaViewRules.COLOUR.Epic) }
+
+local function lilac(c: Color3): boolean
+	return LiveFlags.isOn(LILAC_FLAG) and WarmThemeRules.isTintOf(c, EPICS)
+end
+
 type Role = string -- "ink", "fill", "dim" or "sequence"
 
 local function map(own: any, role: Role): any
-	if role == "ink" then
+	if (role == "ink" or role == "fill") and lilac(own :: Color3) then
+		return own
+	elseif role == "ink" then
 		return WarmThemeRules.ink(own :: Color3, keep)
 	elseif role == "fill" then
 		return WarmThemeRules.fill(own :: Color3, keep, LiveFlags.isOn("warmGreys"))
@@ -57,7 +68,9 @@ local function map(own: any, role: Role): any
 	local points: { ColorSequenceKeypoint } = {}
 	local changed = false
 	for _, point in given do
-		local warm = WarmThemeRules.fill(point.Value, keep, LiveFlags.isOn("warmGreys"))
+		local warm = if lilac(point.Value)
+			then point.Value
+			else WarmThemeRules.fill(point.Value, keep, LiveFlags.isOn("warmGreys"))
 		changed = changed or warm ~= point.Value
 		table.insert(points, ColorSequenceKeypoint.new(point.Time, warm))
 	end
@@ -234,5 +247,15 @@ ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. WarmTh
 			end
 		end
 	end)
+
+-- (epicLilac) the switch turning on or off while the warm theme shows: every piece is looked at again
+ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. LILAC_FLAG):Connect(function()
+	if started then
+		local on = LiveFlags.isOn(WarmTheme.FLAG)
+		for _, root in roots do
+			applyAll(root, on)
+		end
+	end
+end)
 
 return WarmTheme
