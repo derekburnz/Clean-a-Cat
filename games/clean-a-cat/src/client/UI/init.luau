@@ -1433,6 +1433,7 @@ function UI.setQueue(
 	headline: string,
 	pickable: { [number]: boolean }
 )
+	Preload.cats(cards :: { any }) -- (switch windowPreload, issue 3649) each waiting cat's face at its dirt level, ahead
 	QueueWindow.set(cards, headline, pickable)
 	Waiting.set(cards)
 	Recap.setPick(cards :: { any }, pickable) -- (switch recapPick, issue 3195) the waiting cats beside Next cat
