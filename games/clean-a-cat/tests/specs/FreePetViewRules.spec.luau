@@ -151,7 +151,11 @@ return function()
 		it("reads a missing stage as the first, and a NaN playtime as none", function()
 			local gifts = FreePetViewRules.gifts(state(nil, false, false, false, 0 / 0, false), all)
 			expect(gifts[2].locked).to.equal(true)
-			expect(gifts[2].bar and gifts[2].bar.fill).to.equal(0)
+			local bar = gifts[2].bar
+			expect(bar).to.be.ok()
+			if bar then
+				expect(bar.fill).to.equal(0)
+			end
 			local noFree = state(1, false, false, false, 0, false)
 			noFree.free = nil
 			expect(#FreePetViewRules.gifts(noFree, all)).to.equal(1)
