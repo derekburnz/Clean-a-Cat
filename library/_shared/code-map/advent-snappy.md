@@ -1,0 +1,1 @@
+- Advent card answers a tap at once (adventSnappy, issue 3578): pending doors in `client/Controllers/AdventController.luau` (view), `shared/AdventViewRules.luau` (merge, same), skip of an unchanged redraw in `client/UI/AdventCard.luau` (set); spec `tests/specs/AdventViewRules.spec.luau`.
