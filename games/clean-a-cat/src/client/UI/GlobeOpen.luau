@@ -73,7 +73,8 @@ local function chime(cue: string, pitch: number?)
 	if not LiveFlags.isOn(GlobeOpenRules.CHIME_FLAG) then
 		return
 	end
-	local audio = script.Parent.Parent:FindFirstChild("Audio")
+	local client = (script.Parent :: Instance).Parent
+	local audio = if client then client:FindFirstChild("Audio") else nil
 	if audio == nil or not audio:IsA("ModuleScript") then
 		return
 	end
