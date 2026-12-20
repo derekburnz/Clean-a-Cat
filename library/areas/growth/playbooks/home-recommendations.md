@@ -51,6 +51,10 @@ The tile is a promise about the first minute. A tile that wins the tap and loses
 - No social asks, shop prompts or like requests in the first minutes.
 - Fewer pop-ups. One instruction at a time.
 - Measure load time by device. Players leave while loading.
+- Read when they leave before fixing: a drop inside 60 seconds is usually speed (load, memory, cheap phones); a few minutes in is onboarding; a fine first session with a weak day 1 is the core loop (Masty, 2026-12-20 notes).
+- Make the first time louder: the first scrub clears more dirt than usual, so the loop clicks at once. A goal bar after the tutorial starts part filled, never at zero.
+- Every hint works on mute and without reading: a picture, motion or the world shows it, never a sound or a paragraph alone.
+- Before a first session change, play a fresh save on a cheap phone with the sound off and note every "now what?" second. Read the onboarding funnel by device; console players can fail where others pass.
 
 ## Working rhythm
 Fix the worst signal, ship it, wait for the data window, read, repeat. More ads without a better game does nothing. Judge a first-session fix only after a clean week on a steady audience.
