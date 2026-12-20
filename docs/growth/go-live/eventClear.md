@@ -1,0 +1,1 @@
+- `eventClear` (issue 3587): the clearer Winter Bells and Snow Globe windows. Client only, needs christmasEvent (and eventGacha, snowCrate for those cards). May go live once Derek has seen both windows on dev.

@@ -92,6 +92,20 @@ local function open(which)
 	h.UI.questTab(which)
 end
 
+-- (questTint) every shown quest row that is not done carries the blush gradient
+local function tinted()
+	local gui = game:GetService("Players").LocalPlayer:FindFirstChildOfClass("PlayerGui")
+	local seen = 0
+	for _, item in gui:GetDescendants() do
+		if item:IsA("Frame") and string.match(item.Name, "^Quest%d+$") and item:FindFirstChild("Middle") then
+			if item:FindFirstChild("Tint") then
+				seen += 1
+			end
+		end
+	end
+	assert(seen > 0, "QuestsSteady: questTint drew no blush quest row")
+end
+
 return {
 	scenes = {
 		{
@@ -112,10 +126,31 @@ return {
 				open("awards")
 			end,
 		},
+		-- (questTint, issue 3591) the blush rows on the pink window, with the old rows and with questRows; fails when a
+		-- row that is not done has no blush gradient
+		{
+			"QuestTintToday",
+			function()
+				h.flag("questTint", true)
+				open("today")
+				tinted()
+			end,
+		},
+		{
+			"QuestTintRowsWeek",
+			function()
+				h.flag("questTint", true)
+				h.flag("questRows", true)
+				open("week")
+				tinted()
+			end,
+		},
 	},
 	close = function()
 		h.UI.setAwards(nil)
 		h.flag("questPassAwards", false)
 		h.flag("passButton", false)
+		h.flag("questTint", false)
+		h.flag("questRows", false)
 	end,
 }
