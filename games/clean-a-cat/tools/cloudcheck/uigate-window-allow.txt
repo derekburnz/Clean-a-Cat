@@ -5,16 +5,11 @@
 # check      scene            window       # reason
 loadsin      *                TownMap      # issue 3649: the scenes' spa owners are made-up user ids, not players in the server; windowPreload fetches the face of every player who is
 loadsin      QueueHearts      Queue        # issue 3649: dirt level faces are fetched when the line changes (windowPreload, Preload.cats); this scene sets its dirty line as the window opens, so they read as cold
-emptyspace   BuildNudge       Build        # issue 3646: the scene sets no build rows (it checks the pinned strip only); in play Build always lists its steps
 emptyspace   StoreTabsCatPass Shop         # issue 3646: one CatPass card alone on its tab, centred in the Shop's one steady page height (windowSteady)
 emptyspace   PassSalesNoSeason Shop        # issue 3646: one CatPass card alone on its tab, centred in the Shop's one steady page height (windowSteady)
 emptyspace   CrateBangPets    Pets         # issue 3646: two pets spread over the frame the Pets group keeps for its taller tab; the bands left sit just over 18% at ipadminidev
 emptyspace   QuestsPassAwards_today Quests # issue 3646: two quests spread over the Quests frame; the bands left sit just over 18% at ipadminidev
-emptyspace   TabFrameFirstUpgrade Build    # issue 3646: the scene sets no build rows (it checks the first-open frame only), as BuildNudge
-emptyspace   DeviceWordsPadPill Build      # issue 3646: one row of two pills in Build's whole-room first-open frame; a sparse Build list needs a layout change (follow-up issue 3663)
+emptyspace   TabFrameFirstUpgrade Build    # issues 3646, 3663: the scene sets no build rows; the caught-up note fills the list, but a first open on a tablet frames the whole room and Build does not grow into it (a redraw on the frame lost a controller's selection)
 emptyspace   CatPassNone      CatPass      # issue 3646: between seasons right after the pass was shown, the window keeps the size it had (windowSteady); a fresh open is small with the picture
-emptyspace   DeviceWordsMousePill Build    # issue 3646: as DeviceWordsPadPill, one row of two pills in Build's whole-room first-open frame (follow-up issue 3663)
 emptyspace   QuestsPassAwards_pass Quests  # issue 3646: as QuestsPassAwards_today, two quests spread over the Quests frame; bands just over 18% at ipadminidev
 emptyspace   WindowBigCatPass CatPass      # issue 3646: as CatPassNone, no season after the pass was shown in the same run: the window keeps its size (windowSteady)
-emptyspace   DeviceWordsTouchThenPad Build # issue 3646: as DeviceWordsPadPill, one row of two pills in Build's whole-room first-open frame (follow-up issue 3663)
-emptyspace   DeviceWordsOffPad Build       # issue 3646: as DeviceWordsPadPill, one row of two pills in Build's whole-room first-open frame (follow-up issue 3663)

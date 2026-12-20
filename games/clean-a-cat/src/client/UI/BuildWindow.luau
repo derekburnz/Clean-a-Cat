@@ -165,6 +165,7 @@ end
 -- caught up") with the tabs on, a finished row is not listed, and a tab with nothing left shows one card.
 local GONE_FLAG = "builtGone"
 local CAUGHT_UP = "All caught up! More coming soon."
+local BUILDING_NOW = "Your builds are on the way! More coming soon." -- (roomFill) nothing to start, builds running
 
 local function gone(row: BuildViewRules.Row): boolean
 	return row.state == "done"
@@ -1348,6 +1349,12 @@ function redraw()
 		onBuildTab = chosen == BuildTabRules.BUILD
 		local tabsTall, tabsWide = drawTabs(tabs, chosen, s, p.tabsRow, width - s.pad * 2)
 		tabsHigh = tabsTall + s.gap
+		if #tabs == 0 and not offered and RoomFill.on() then
+			-- (roomFill, issue 3663) no tabs to show (nothing left to build): no empty tab row over the list (it left
+			-- a 60 px band under the pinned strip on a phone)
+			tabsHigh = 0
+			p.tabsRow.Visible = false
+		end
 		if
 			offered
 			and not drawOfferPill(
@@ -1480,6 +1487,23 @@ function redraw()
 		local high = rows * (s.head + 2) + 4
 		label.Size = UDim2.new(1, 0, 0, high)
 		add(high)
+	end
+	-- (roomFill, issue 3663) nothing left to list (late game: the last builds running in the pinned strip, nothing to
+	-- start): the Build picture big in the list's room and one line, not a blank list under the strip
+	if total == 0 and tubFrame == nil and RoomFill.on() then
+		order += 1
+		local note = RoomFill.note(
+			p.scroller,
+			if pinHigh > 0 then "Clock" else "Check",
+			if pinHigh > 0 then BUILDING_NOW else CAUGHT_UP,
+			width - 2 * s.pad,
+			roomLeft(tabsHigh),
+			s.head
+		)
+		note.frame.LayoutOrder = order
+		-- as tall as the list's room, so the spread below adds no band over it (a row's height left an 83 px band
+		-- between the pinned strip and the picture on a phone)
+		add(math.max(s.rowH, roomLeft(tabsHigh)))
 	end
 	-- as tall as the rows, but never past the room under Roblox's top bar; past that it scrolls
 	-- on a short screen with the pinned strip and the tabs both showing, the X came up over the coin pill: keep
