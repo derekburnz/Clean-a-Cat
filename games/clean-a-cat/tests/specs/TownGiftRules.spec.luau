@@ -213,18 +213,15 @@ return function()
 			expect(TownGiftRules.markerShown(inside, near, spa, false)).to.equal(true)
 		end)
 
-		it(
-			"doorMarks: under the own roof decides inside, so the ! shows right outside the doors",
-			function()
-				local spa = Vector3.new(0, 0, 0)
-				local near = Vector3.new(20, 0, 0)
-				local porch = Vector3.new(12, 0, 0) -- out of the doors but well inside SPA_RADIUS
-				expect(TownGiftRules.markerShown(porch, near, spa, true)).to.equal(false)
-				expect(TownGiftRules.markerShown(porch, near, spa, true, false)).to.equal(true)
-				expect(TownGiftRules.markerShown(porch, near, spa, true, true)).to.equal(false)
-				expect(TownGiftRules.markerShown(nil, near, spa, true, false)).to.equal(false)
-			end
-		)
+		it("doorMarks: under the own roof decides inside, so the ! shows right outside the doors", function()
+			local spa = Vector3.new(0, 0, 0)
+			local near = Vector3.new(20, 0, 0)
+			local porch = Vector3.new(12, 0, 0) -- out of the doors but well inside SPA_RADIUS
+			expect(TownGiftRules.markerShown(porch, near, spa, true)).to.equal(false)
+			expect(TownGiftRules.markerShown(porch, near, spa, true, false)).to.equal(true)
+			expect(TownGiftRules.markerShown(porch, near, spa, true, true)).to.equal(false)
+			expect(TownGiftRules.markerShown(nil, near, spa, true, false)).to.equal(false)
+		end)
 
 		it("rolls a strip that lands on the reward with no rarer card beside it", function()
 			local won = TownGiftRules.REWARDS[1]

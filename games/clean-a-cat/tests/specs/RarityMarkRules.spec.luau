@@ -275,9 +275,7 @@ return function()
 						RarityMarkRules.BIG_BY * RarityMarkRules.scaleAt(distance),
 						1e-9
 					)
-					expect(RarityMarkRules.scaleAt(distance, false)).to.equal(
-						RarityMarkRules.scaleAt(distance)
-					)
+					expect(RarityMarkRules.scaleAt(distance, false)).to.equal(RarityMarkRules.scaleAt(distance))
 				end
 				expect(RarityMarkRules.scaleAt(nil, true)).to.be.near(
 					RarityMarkRules.BIG_BY * RarityMarkRules.NEAR_SCALE,
@@ -290,10 +288,8 @@ return function()
 					return flag == RarityMarkRules.BIG_FLAG
 				end)).to.equal(false)
 				-- the Take pill still rests over the bigger tag
-				local small =
-					RarityMarkRules.over(nil, false, "full", true, RarityMarkRules.NEAR_SCALE)
-				local large =
-					RarityMarkRules.over(nil, false, "full", true, 2 * RarityMarkRules.NEAR_SCALE)
+				local small = RarityMarkRules.over(nil, false, "full", true, RarityMarkRules.NEAR_SCALE)
+				local large = RarityMarkRules.over(nil, false, "full", true, 2 * RarityMarkRules.NEAR_SCALE)
 				expect(large.Y > small.Y).to.equal(true)
 			end)
 
