@@ -56,3 +56,6 @@ Do NOT load: server services beyond the controller the screen reads, other areas
 - **A window that sits small on a phone** (issue 3239) is listed in `shared/PhoneFillRules.luau` (switch `phoneFill`): its redraw asks `Window.phoneWidth` for a wider card, and `Window` draws it up to 1.4 times larger where the room allows. Such a window's scale is no longer `Kit.screenScale()`: words sized in screen px must go through `Kit.shrinkToFit` (it follows the larger scale), and a window in a tab group must not grow (its tabs share one scale). The gate scene `PhoneFill` fails a listed window under its least share of a phone's free width.
 - **A board's SurfaceGui in the world is not under the PlayerGui,** so `warmTheme` never recolours it and `Kit.INK` stays purple there: give world board text the warm ink itself (UI/BoardReadView, issue 3315). Its screen is small (the What's new board is 5.4 by 5 studs): three rows is what reads from a walk away.
 - **An arrow whose target moved** points at nothing; a UI change near the start re-runs the tutorial on a phone.
+
+## Files here
+- `tools/`: `town_map.py` (the town map picture). `past-work/`: one-off deliverables of past issues (the device table of issue 2380, the board tidy picture of issue 3306); a new one goes there, named with its issue number.
