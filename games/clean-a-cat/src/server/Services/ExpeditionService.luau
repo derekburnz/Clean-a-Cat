@@ -74,11 +74,17 @@ local function send(player: Player)
 	end
 	local open = on() and isOpen(save)
 	local state = stateOf(save)
+	-- (issue 3572) the bow a "new bow" roll gives now, so the window names it (nil: a Bubble Crate instead)
+	local bows = if type(save.bows) == "table" then save.bows else {}
+	local nextBow = if LiveFlags.isOn(BowRules.FLAG)
+		then HotelRules.nextBow(BowRules.TIERS, bows)
+		else nil
 	NetService.fire(player, ExpeditionRules.STATE_EVENT, {
 		open = open,
 		wins = if open then state.wins else {},
 		crews = if open then state.crews else {},
 		now = os.time(),
+		nextBow = if open then nextBow else nil,
 	})
 end
 
@@ -137,6 +143,12 @@ end
 
 -- The bonus reward `reward`: the words for the result screen. Falls back to nothing when a switch it needs is off.
 local function give(player: Player, save: any, reward: string): (string, string)
+	if reward == "bow" then
+		-- (issue 3572) every bow owned, or bows off: a Bubble Crate, never nothing
+		local bows = if type(save.bows) == "table" then save.bows else {}
+		local tier = HotelRules.nextBow(BowRules.TIERS, bows)
+		reward = ExpeditionRules.bowOrCrate(tier, LiveFlags.isOn(BowRules.FLAG))
+	end
 	if reward == "supply" then
 		local item = SupplyRules.ITEMS[random:NextInteger(1, #SupplyRules.ITEMS)]
 		local added, paid = SupplyService.give(player, item, HotelRules.SUPPLY_USES)
@@ -157,7 +169,7 @@ local function give(player: Player, save: any, reward: string): (string, string)
 		local kind = if reward == "crate" then "normal" else CrateRules.ROYAL_KIND
 		if PetService.give(player, kind, 1) then
 			Telemetry.event(player, "crate_earned", 1, { "expedition" })
-			return reward, if reward == "crate" then "a crate" else "a Royal crate"
+			return reward, if reward == "crate" then "a Bubble Crate" else "a Royal Crate"
 		end
 	end
 	return "none", "no extra this time"

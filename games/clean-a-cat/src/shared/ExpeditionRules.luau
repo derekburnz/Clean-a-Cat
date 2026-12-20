@@ -402,6 +402,15 @@ function ExpeditionRules.rollReward(expedition: Expedition, roll: number): strin
 	return "none"
 end
 
+-- (issue 3572) What a rolled "bow" pays: the next bow while one is left to earn and bows are on, else a Bubble Crate,
+-- so the shown "new bow" chance never pays nothing (the window words the row the same way from `nextBow`).
+function ExpeditionRules.bowOrCrate(nextBow: string?, bowsOn: boolean): string
+	if bowsOn and nextBow ~= nil then
+		return "bow"
+	end
+	return "crate"
+end
+
 -- Did the run succeed? `roll` in [0, 1): success when it falls under the chance.
 function ExpeditionRules.succeeds(chance: number, roll: number): boolean
 	return roll * 100 < chance
