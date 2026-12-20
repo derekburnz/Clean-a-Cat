@@ -47,6 +47,12 @@ HiddenMarkRules.WORDS = table.freeze({
 	Leaf = "Leaf",
 }) :: { [string]: string }
 
+-- Switch heartGone (issue 3675; Derek on dev, 2026-12-20: "random heart on cats faces when washing"). The mark was
+-- laid where the first mud patch was, often the face, so a heart mark read as a stray heart on the face. With the
+-- switch the client lays it on the cat's flank (the side toward the camera), never on the head or a hat, and draws no
+-- floating icon when it cannot lie on the body. Only where it is drawn: the server's roll and the Index are the same.
+HiddenMarkRules.GONE_FLAG = "heartGone"
+
 -- The player attribute the server sets to the mark's name once the mud of a cat that hides one is off, and clears
 -- for the next cat. The client only draws it.
 HiddenMarkRules.ATTRIBUTE = "CleanACat_HiddenMark"

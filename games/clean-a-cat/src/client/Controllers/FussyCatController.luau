@@ -11,6 +11,9 @@
 -- buggy", "and tail shaking constantly") The squirm ran every 0.9 s and the heart bobbed until a tap on the cat, and a
 -- wash is all drags, so it went on for the whole wash. With the switch the moment is FussyRules' short one: three soft
 -- squirms, the heart still but for one small pulse with each, then the heart fades and the cat sits calm by itself.
+--
+-- (switch heartGone, issue 3675; Derek on dev, 2026-12-20: "random heart on cats faces when washing") With it the
+-- fussy moment never starts: no heart and no squirm.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
@@ -136,7 +139,11 @@ end
 
 local function beFussy(cat: Model)
 	-- the switch may have gone off during FussyRules.DELAY (Review-QA on PR 3096, issue 3108)
-	if trove == nil or not LiveFlags.isOn(FussyRules.FLAG) then
+	if
+		trove == nil
+		or not LiveFlags.isOn(FussyRules.FLAG)
+		or LiveFlags.isOn(FussyRules.GONE_FLAG)
+	then
 		return
 	end
 	if fuss ~= nil or not stillWashing(cat) then
@@ -205,7 +212,7 @@ end
 local function onClean(cat: Model)
 	local roll = math.random()
 	local fussy = FussyRules.fussy(
-		LiveFlags.isOn(FussyRules.FLAG),
+		LiveFlags.isOn(FussyRules.FLAG) and not LiveFlags.isOn(FussyRules.GONE_FLAG),
 		player:GetAttribute(FussyRules.VISITS_ATTRIBUTE),
 		lastFussy,
 		roll

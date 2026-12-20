@@ -12,6 +12,9 @@
 -- words were on that billboard, in the world on the cat and not on top, so the tub and the foam hid most of them.
 -- With the switch the billboard keeps no words (and is not made at all when the decal lies on the coat); the words
 -- pop once on the screen over the cat (Effects/WashPops.cheer), after the step's own done word.
+-- (switch heartGone, issue 3675; Derek on dev, 2026-12-20: "random heart on cats faces when washing") The mark lay
+-- where the first mud patch was, often the face. With the switch it lies on the cat's flank toward the camera (flank
+-- below), a hit on the head or a hat does not count, and no floating icon is drawn when it cannot lie on the body.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
@@ -90,11 +93,55 @@ local function faceOf(part: BasePart, normal: Vector3): (Vector3, Vector3, numbe
 	return axes[a], axes[b], sizes[a], sizes[b]
 end
 
+-- (heartGone) Whether `part` is on the cat's head or a hat: a Model named like "<Cat>_Head" or "<Cat>_Prop" above it.
+local function onHeadOrHat(part: BasePart, model: Model): boolean
+	local at: Instance? = part.Parent
+	while at ~= nil and at ~= (model :: Instance) do
+		if at:IsA("Model") and (string.match(at.Name, "_Head$") or string.match(at.Name, "_Prop%d*$")) then
+			return true
+		end
+		at = at.Parent
+	end
+	return false
+end
+
+-- (heartGone) A spot on the side of the cat's biggest body block that faces the camera, and the way out of the fur
+-- there; nil when the cat has no body block.
+local function flank(model: Model): (Vector3?, Vector3?)
+	local body: BasePart? = nil
+	local most = 0
+	for _, item in model:GetChildren() do
+		if item:IsA("BasePart") and string.match(item.Name, "_Body$") then
+			local part = item :: BasePart
+			local volume = part.Size.X * part.Size.Y * part.Size.Z
+			if volume > most then
+				body, most = part, volume
+			end
+		end
+	end
+	if body == nil then
+		return nil, nil
+	end
+	local side = model:GetPivot().RightVector
+	local camera = workspace.CurrentCamera
+	if camera ~= nil and side:Dot(camera.CFrame.Position - body.Position) < 0 then
+		side = -side
+	end
+	local cf = body.CFrame
+	local half = (
+		math.abs(cf.RightVector:Dot(side)) * body.Size.X
+		+ math.abs(cf.UpVector:Dot(side)) * body.Size.Y
+		+ math.abs(cf.LookVector:Dot(side)) * body.Size.Z
+	) / 2
+	return body.Position + side * half, side
+end
+
 -- Lays decal `id` on the fur of `model` nearest `spot`: a ray from outside the cat, through the spot, toward his
 -- middle finds the fur (mud and other hidden pieces do not catch rays). Returns false when no fur is found.
-local function lay(model: Model, spot: Vector3, id: string): boolean
+-- `way` (heartGone) is the way out of the fur at the spot; a hit on the head or a hat then does not count.
+local function lay(model: Model, spot: Vector3, id: string, way: Vector3?): boolean
 	local centre = model:GetBoundingBox().Position
-	local out = spot - centre
+	local out = if way ~= nil then way else spot - centre
 	out = if out.Magnitude > 1e-3 then out.Unit else Vector3.yAxis
 	local params = RaycastParams.new()
 	params.FilterType = Enum.RaycastFilterType.Include
@@ -106,6 +153,9 @@ local function lay(model: Model, spot: Vector3, id: string): boolean
 	local part = hit.Instance :: BasePart
 	local holder = part:FindFirstAncestorWhichIsA("Model") :: Model?
 	if holder == nil or not (holder == model or holder:IsDescendantOf(model)) then
+		return false
+	end
+	if way ~= nil and onHeadOrHat(part, model) then
 		return false
 	end
 	local normal = hit.Normal
@@ -158,13 +208,24 @@ local function draw(mark: string)
 		return
 	end
 	local laid = false
+	-- (heartGone) the mark goes on the flank, never the face
+	local gone = LiveFlags.isOn(HiddenMarkRules.GONE_FLAG)
 	-- (issue 3437) the mark's name is HeartFilled (HiddenMarkRules.MARKS); the decal table is keyed by its words (Heart), so the heart never found its decal
 	local id = DECALS[HiddenMarkRules.words(mark)]
 	if id ~= nil and id ~= "" then
 		-- measured with the cat as built, as BowFit puts on a bow: a part added to a posed joint keeps that pose
 		local BowFit = require(script.Parent.Parent:WaitForChild("Spa"):WaitForChild("BowFit"))
+		local mud: Vector3 = spot
 		BowFit.atRest(model, function()
-			local ok, result = pcall(lay, model, spot, id)
+			local at: Vector3 = mud
+			local way: Vector3? = nil
+			if gone then
+				local side, out = flank(model)
+				if side ~= nil and out ~= nil then
+					at, way = side, out
+				end
+			end
+			local ok, result = pcall(lay, model, at, id, way)
 			laid = ok and result == true
 		end)
 	end
@@ -190,6 +251,9 @@ local function draw(mark: string)
 		if laid then
 			return -- the mark is on the coat and the words are on the screen: nothing hangs in the world
 		end
+	end
+	if gone and not laid then
+		return -- (heartGone) no floating icon over the cat: the mark shows on the coat or not at all
 	end
 	local Icons =
 		require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("HUD"):WaitForChild("Icons"))
