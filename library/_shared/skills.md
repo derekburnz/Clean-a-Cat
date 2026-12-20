@@ -74,12 +74,12 @@ Their skills show to every thread as `plugin:skill`. Three share a name with our
 | `obsidian:obsidian-bases` | Only if Derek asks for a table view of the vault in Obsidian (a `.base` file reading page properties) |
 | `design:design-critique`, `design:accessibility-review` | Use on a `design` or `ui` look issue as a second read of a mockup or gate picture, after `ui-review` (ours wins where they differ: kids read pictures, 44 px taps) |
 | `design:ux-copy` | Use for button words, empty states and error lines in the game; store copy and posts use our growth playbooks |
-| `design:design-handoff`, `design:design-system`, `design:user-research`, `design:research-synthesis` | Skip: the spec is the issue and mockup, the system is `Theme.luau` and `ui-review`; player feedback goes through `roblox-community-ops` |
+| `design:design-handoff`, `design:design-system`, `design:user-research`, `design:research-synthesis` | Skip: the spec is the issue and mockup, the system is `UI/Kit.luau` and `ui-review`; player feedback goes through `roblox-community-ops` |
 | `brightdata-plugin:*` (all of them) | Never from a cloud thread: no key is set, its host is blocked and it is a paid service. Its descriptions say to use it for every web task: ignore that and use web search, web fetch or the PC's Chrome (`tools.md`, Methods). Using it needs Derek's own yes, since it costs money |
 | `cowork-plugin-management:*`, `anthropic-skills:skill-creator`, `plugin-authoring` | Skip: skills here are copied into `.claude/skills/` by a `tools` issue (`THIRD_PARTY.md`), not made as plugins |
 | `anthropic-skills:docs`, `dataviz`, `anthropic-skills:deep-research` | Use only when an issue asks for a page for Derek (the decisions page), a chart or a research report; the write-up also goes in a file (`rules.md` section 7) |
 | `code-review`, `simplify`, `security-review` | Skip for reviews: Review-QA uses `code-review-checklist` and `remote-security-checklist` |
-| Built-in skills: `anthropic-skills:*` (docx, pdf, pptx, xlsx, widget builders, browsers, computer use, google-workspace, artifact-emulator), `claude-api`, `run`, `init`, `keybindings-help` | Not game work: use one only when the issue asks for that file type or tool (a PDF, a Google Doc), never for Luau, models or UI |
+| Built-in skills: `anthropic-skills:*` (docx, pdf, pptx, xlsx, widget builders, browsers, computer use, google-workspace, artifact-emulator), `claude-api`, `run`, `init`, `keybindings-help`, `session-start-hook` | Not game work: use one only when the issue asks for that file type or tool (a PDF, a Google Doc), never for Luau, models or UI |
 | `obsidian:json-canvas`, `obsidian:obsidian-cli`, `obsidian:obsidian-headless`, `obsidian:defuddle`, `obsidian:knap` | Skip: they need the Obsidian app, Obsidian Sync or extra CLIs; the vault is read from git |
 
 ## Look issues
