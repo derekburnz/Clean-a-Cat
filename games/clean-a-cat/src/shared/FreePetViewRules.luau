@@ -45,6 +45,7 @@ FreePetViewRules.NOT_YET_NOTE = "Not in the group yet"
 FreePetViewRules.WAIT_NOTE = "One moment, then tap again"
 FreePetViewRules.THANKS = "Thank you for playing!"
 
+export type Odds = CrateRules.Odds -- a pet that can come out, with its chance
 export type Action = {
 	key: string, -- "claim": GiftCard's claim (the join prompt, then the server's check); "playClaim": the step's
 	text: string,

@@ -369,7 +369,7 @@ end
 
 -- The faces of the pets that can come out, each with its chance under it; made again only when the list changes.
 local function drawFaces(card: CardParts, gift: FreePetViewRules.Gift, s: Sizes, inner: number)
-	local pets = gift.pets or {}
+	local pets: { FreePetViewRules.Odds } = gift.pets or {}
 	local count = #pets
 	local face = s.face
 	if count > 0 then

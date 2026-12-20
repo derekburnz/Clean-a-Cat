@@ -225,7 +225,10 @@ function FreePetShowController.Start()
 		local now = os.clock()
 		if now >= nextCheck then
 			nextCheck = now + FreePetShowRules.CHECK_SECONDS
-			local ok, problem = pcall(check, now)
+			local ok, problem = pcall(function()
+				check(now)
+				return nil :: any
+			end)
 			if not ok then
 				warn(`[FreePetShow] {problem}`)
 				pcall(stop)
@@ -233,7 +236,10 @@ function FreePetShowController.Start()
 		end
 		if running and now >= nextStep then
 			nextStep = now + FreePetShowRules.FRAME_SECONDS
-			local ok, problem = pcall(step, now)
+			local ok, problem = pcall(function()
+				step(now)
+				return nil :: any
+			end)
 			if not ok then
 				warn(`[FreePetShow] {problem}`)
 				pcall(stop)
