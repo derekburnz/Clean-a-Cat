@@ -57,6 +57,10 @@ export type State = {
 	-- Player attribute GroupVerify ("joined", "notYet", "wait", or "" before any tap); nil with the switch off
 	verify: string?,
 	coinsPaid: boolean?, -- (groupVerify) the 150 coins were paid already (FreeLikeClaimed), by either path
+	-- (freePetOpen, issue 3592) with giftFlow the playtime gift comes after the group gift (the server takes no claim
+	-- for it at stage 1): the board's row is locked then, saying why with the lock's picture, and it names the good
+	-- crate it pays. Nil or false: the row as before
+	playAfter: boolean?,
 }
 
 export type Step = {
@@ -154,6 +158,20 @@ local function playStep(free: Free, good: boolean?): Step
 	}
 end
 
+-- (freePetOpen) The playtime gift waiting for the group gift: a lock for its picture, the crate it pays and why it
+-- waits, and no button (a Claim here was refused by the server).
+GiftViewRules.PLAY_AFTER_LINE = "after the group gift"
+local function playLocked(): Step
+	local goalMinutes = FreeRewardRules.PLAY_SECONDS // 60
+	return {
+		key = "play",
+		icon = "Lock",
+		title = `Play {goalMinutes} minutes`,
+		line = `A {string.lower(CrateRules.goodName())} · {GiftViewRules.PLAY_AFTER_LINE}`,
+		done = false,
+	}
+end
+
 -- (giftFlow) The like in the welcome gifts: asked for in words, never a condition; its coins come with Claim all.
 local function likeAsk(free: Free?): Step
 	local asked = free ~= nil and (free.likeAsked or free.likeClaimed)
@@ -220,7 +238,11 @@ function GiftViewRules.steps(state: State, crate: boolean?): { Step }
 		}
 		local out = { group }
 		if free and not free.playClaimed then
-			table.insert(out, playStep(free))
+			if state.playAfter and state.stage == 1 then
+				table.insert(out, playLocked())
+			else
+				table.insert(out, playStep(free, state.playAfter == true and state.stage ~= nil))
+			end
 		end
 		return out
 	end

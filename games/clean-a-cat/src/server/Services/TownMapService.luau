@@ -101,7 +101,14 @@ local function drawProps()
 			end
 			placed:Destroy() -- the wanted asset or the layout changed: place it again
 		end
-		local spot = TownPropRules.spotFrame(prop.station, findSpot, layout, aside, front, back)
+		local spot = TownPropRules.spotFrame(
+			prop.station,
+			findSpot,
+			layout,
+			aside,
+			front,
+			back and TownPropRules.stepsBack(prop.station, assetName)
+		)
 		if asset == nil or not asset:IsA("Model") or spot == nil then
 			if not warned[name] then
 				warned[name] = true
@@ -245,6 +252,7 @@ local function arrival(player: Player, spot: string): CFrame?
 		LiveFlags.isOn(TownPropRules.ASIDE_FLAG),
 		LiveFlags.isOn(TownPropRules.FRONT_FLAG),
 		LiveFlags.isOn(TownPropRules.BACK_FLAG)
+			and TownPropRules.stepsBack(spot, TownPropRules.stationAsset(spot, LiveFlags.isOn))
 	)
 	if frame == nil then
 		return nil
