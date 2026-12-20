@@ -13,6 +13,8 @@
 -- Without them nothing is sent and the log says so once.
 -- (hotelNotify, issue 1049) Leaving with Cat Hotel guests asleep queues "Your hotel guests are ready to check out"
 -- the same way (NotifyRules.hotelDueAtLeave); only one message is queued, the one that comes first.
+-- (expeditionNotify, issue 3655) So does leaving with a Hard or Extreme expedition crew away:
+-- "Your pets are back from their expedition!" (NotifyRules.expeditionDueAtLeave).
 -- (comeBackNotify, issue 2298) Leaving with window cats also queues the daily come back message in its own map,
 -- COMEBACK_QUEUE: due a day after leaving, then each day after for NotifyRules.COMEBACK_DAYS days. Each is claimed
 -- like the others and shares the once a day cap (SENT), so a player never gets two in a day: a day that already had
@@ -35,6 +37,7 @@ local NotifyRules = require(Shared:WaitForChild("NotifyRules"))
 local WindowRules = require(Shared:WaitForChild("WindowRules"))
 
 local CatRules = require(Shared:WaitForChild("CatRules"))
+local ExpeditionRules = require(Shared:WaitForChild("ExpeditionRules"))
 local HotelRules = require(Shared:WaitForChild("HotelRules"))
 
 local DataService = require(script.Parent:WaitForChild("DataService"))
@@ -178,6 +181,16 @@ local function queueAtLeave(player: Player, save: any)
 			NotifyRules.hotelDueAtLeave(HotelRules.cleanStays(save.hotel.stays), now)
 		)
 	end
+	if
+		LiveFlags.isOn(NotifyRules.EXPEDITION_FLAG)
+		and ExpeditionRules.on(LiveFlags.isOn)
+		and type(save.expeditions) == "table"
+	then
+		due = NotifyRules.first(
+			due,
+			NotifyRules.expeditionDueAtLeave(ExpeditionRules.clean(save.expeditions).crews, now)
+		)
+	end
 	if due == nil then
 		return
 	end
@@ -270,21 +283,28 @@ end
 
 local function send(userId: number, due: NotifyRules.Due): boolean
 	local hotel = due.kind == NotifyRules.HOTEL_KIND
+	local expedition = due.kind == NotifyRules.EXPEDITION_KIND
 	local listed = NotifyRules.messageId(due.kind, game.GameId)
 	local messageId = if listed ~= ""
 		then listed
-		elseif hotel then nil
+		elseif hotel or expedition then nil
 		else ServerStorage:GetAttribute(MESSAGE_ATTRIBUTE)
 	if type(messageId) ~= "string" or messageId == "" then
 		warnOnce(
 			if hotel
 				then "no hotel_ready message id in NotifyRules.HOTEL_MESSAGE_IDS"
+				elseif
+					expedition
+				then "no expedition_back message id in NotifyRules.EXPEDITION_MESSAGE_IDS"
 				else `no message id: set the ServerStorage attribute {MESSAGE_ATTRIBUTE} to the notification's id`
 		)
 		return false
 	end
-	local category = if hotel then "hotel_ready" else "build_done"
-	local parameters = if hotel
+	local category = if hotel
+		then "hotel_ready"
+		elseif expedition then "expedition_back"
+		else "build_done"
+	local parameters = if hotel or expedition
 		then nil
 		else { buildName = { string_value = BuildRules.ITEMS[due.item].name } }
 	return post(userId, messageId, category, parameters) == "sent"
@@ -396,6 +416,7 @@ local function logJoin(player: Player)
 			launch == NotifyRules.COMEBACK_KIND
 			or launch == "build_done"
 			or launch == "hotel_ready"
+			or launch == "expedition_back"
 			or launch == NotifyRules.EVENT_KIND
 		)
 	then

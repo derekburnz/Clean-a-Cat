@@ -22,6 +22,7 @@
 --   WarmThemeRules.dim(c)                 the colour a full-screen dim in colour c shows: a plain soft charcoal, no
 --                                         purple and no pink tint over the world (Derek 2026-12-09 on the pet
 --                                         reveal: "I don't like the purplish background when pulling a cat")
+--   WarmThemeRules.isTintOf(c, bases)     true when c is one of bases lightened toward white (epicLilac)
 --   WarmThemeRules.contrast(a, b)         the WCAG contrast ratio of two colours (1 to 21)
 local WarmThemeRules = {}
 
@@ -63,6 +64,32 @@ local function kept(c: Color3, keep: { Color3 }?): boolean
 		for _, k in keep do
 			if near(c, k) then
 				return true
+			end
+		end
+	end
+	return false
+end
+
+-- (switch epicLilac, issue 3583 and its follow-up) True when `c` is one of `bases` lightened toward white by any amount
+-- (the base itself, a pale chip, a portrait circle): each screen tints its Epic colour its own way, so the warm theme
+-- keeps every such tint lilac, not only the exact rarity colour. A window purple (the body DCC8F2, the ink 45226B) is
+-- not on that line and is still mapped.
+WarmThemeRules.TINT_NEAR = 0.006
+
+function WarmThemeRules.isTintOf(c: Color3, bases: { Color3 }): boolean
+	for _, base in bases do
+		local room = 1 - base.G -- green is the lowest channel of a purple: the most room toward white
+		if room > 0.05 then
+			local t = (c.G - base.G) / room
+			if t >= -0.01 and t <= 0.97 then
+				local want = base:Lerp(Color3.new(1, 1, 1), math.clamp(t, 0, 1))
+				if
+					math.abs(c.R - want.R) < WarmThemeRules.TINT_NEAR
+					and math.abs(c.G - want.G) < WarmThemeRules.TINT_NEAR
+					and math.abs(c.B - want.B) < WarmThemeRules.TINT_NEAR
+				then
+					return true
+				end
 			end
 		end
 	end
