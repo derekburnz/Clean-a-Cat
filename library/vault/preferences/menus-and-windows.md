@@ -13,6 +13,7 @@ areas: [ui, design]
 - **Phone and PC layouts may differ.** Build the phone layout for the phone; do not shrink the PC one. (2026-12-16)
 - **Every menu is checked on every device** (phones, tablet, PC, TV), and with a controller: B goes back, bumpers change tabs. (2026-12-15, 2026-12-16)
 - Windows close on a tap outside or on the X; a popout too. (2026-12-09, 2026-12-16)
+- **A window opens at once, already filled:** no hitch on open, nothing building or popping in while it shows, the first open and every one after. CatPass said three times: 2026-12-16 (issue 3376), 2026-12-17 (issue 3520), 2026-12-19 "battlepass is a little laggy and loads in slowly when opened" (issue 3601, switch passKeep).
 - A stand or booth opens its window when the player walks up to it. Nothing else opens by itself. (2026-12-16)
 
 - **Window layout follows his reference pictures** (layout only, the white and pink stays): the title in the middle of a title bar with the window's picture on both sides, the body on its own panel, shop cards with a big picture, name and one line, crates as one row with the pack buttons side by side, quest rows with the count inside a thick bar and the reward in a framed chip. "update game menu ui designs (as in layout not theme) here are some clean designs" (2026-12-18, issue 3557, switches `menuFrame`, `shopCards`, `questRows`; pictures in the shared folder work/3557-menu-layouts/)

@@ -53,7 +53,12 @@ return {
 			function()
 				h.flag("catPass", true)
 				h.flag("catPassPaid", true)
-								h.flag("passOpenSmooth", false)
+				h.flag("passOpenSmooth", false)
+				-- (passKeep, issue 3601) a kept track draws nothing again for the same state: PassKeep checks that one
+				h.flag("passKeep", false)
+				if game:GetService("ReplicatedStorage"):GetAttribute("LiveFlag_passKeep") == true then
+					return -- dev pins it on (--devstate)
+				end
 				h.UI.setCatPass(STATE, 199, true)
 				h.UI.open("CatPass")
 				h.UIShim.advance(3)

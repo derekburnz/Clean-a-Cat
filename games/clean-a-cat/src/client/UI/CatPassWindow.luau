@@ -39,6 +39,7 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CatPassInfoViewRules = require(Shared:WaitForChild("CatPassInfoViewRules"))
+local CatPassKeepRules = require(Shared:WaitForChild("CatPassKeepRules"))
 local CatPassRules = require(Shared:WaitForChild("CatPassRules"))
 local CatPassViewRules = require(Shared:WaitForChild("CatPassViewRules"))
 local CrateRules = require(Shared:WaitForChild("CrateRules"))
@@ -53,6 +54,7 @@ local CatPassInfo = require(script.Parent:WaitForChild("CatPassInfo"))
 local CatPassLayout = require(script.Parent:WaitForChild("CatPassLayout"))
 -- (christmasEvent, issue 2177) the Christmas look's scene, labels and Claim all's count
 local CatPassXmas = require(script.Parent:WaitForChild("CatPassXmas"))
+local Comfort = require(script.Parent:WaitForChild("Comfort"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
 local MenuFrame = require(script.Parent:WaitForChild("MenuFrame"))
 local OddsBadge = require(script.Parent:WaitForChild("OddsBadge"))
@@ -216,6 +218,20 @@ local ticketDrawn = false -- (passBanner) the ticket is drawn in the badge and h
 local warmed = false -- (passOpenFast) the reward pictures were asked for
 local fillCheck: (() -> ())? = nil -- set once redraw exists: measures the drawn card and draws again to fill
 local drawRound = 0 -- (passOpenSmooth) track draws so far: a later draw stops an earlier one's batches
+-- (passKeep, issue 3601) the reward columns built, kept between draws and opens: their look's key, each column's key,
+-- its holder, and whether its tiles are in it yet
+type Kept = {
+	layout: string,
+	keys: { string },
+	columns: { CatPassViewRules.Column },
+	holders: { Frame },
+	filled: { boolean },
+	sizes: Sizes?,
+}
+-- (passKeep) the screen size the tiles' grow was measured for: an open on the same screen keeps it. Measured again on
+-- every open, the grow wandered (52, 44, 36, then 52 again on iPad mini) and each step built the whole track again.
+local grownFor: Vector2? = nil
+local kept: Kept = { layout = "", keys = {}, columns = {}, holders = {}, filled = {}, sizes = nil }
 local claimListeners: { (track: string, level: number) -> () } = {}
 local claimAllListeners: { () -> () } = {}
 local buyListeners: { () -> () } = {}
@@ -633,13 +649,156 @@ local function fillInView(
 	end)
 end
 
+-- (passKeep, issue 3601) The picture a tile draws, as drawCell picks it.
+local function pictureOf(cell: CatPassViewRules.Cell): string
+	if laidOut() then
+		return CatPassLayout.picture(cell.icon, cell.wearKind, cell.crate, hasPicture)
+	end
+	return cell.icon
+end
+
+-- (passKeep) Everything every column's look shares: the sizes, the screen's kind, the player's text size and the
+-- switches drawCell and fillColumn read. Two draws with one key and one column key draw that column the same.
+local function layoutKey(s: Sizes, short: boolean): string
+	return table.concat({
+		s.tileW,
+		s.tileH,
+		s.pic,
+		s.words,
+		s.gap,
+		s.num,
+		s.numText,
+		if short then "short" else "full",
+		Comfort.textScale(),
+		if festive then "festive" else "plain",
+		if laidOut() then "laid" else "-",
+		if fits() then "fits" else "-",
+		if described() then "described" else "-",
+		if canSeeChances then "chances" else "-",
+	}, "|")
+end
+
+-- (passKeep) Fills the kept columns not filled yet: the ones in `view` (design px wide from the track's scroll; nil
+-- while the window is shut) and SMOOTH_EDGE either side now, the rest SMOOTH_BATCH a frame after, nearest first.
+local function keepFill(view: number?)
+	local p = parts
+	local holders, filled = kept.holders, kept.filled
+	local s = kept.sizes
+	if p == nil or s == nil or #holders == 0 then
+		return
+	end
+	local round = drawRound
+	local step = s.tileW + s.gap
+	local x = p.track.CanvasPosition.X
+	local first = math.clamp(math.floor(x / step) + 1 - SMOOTH_EDGE, 1, #holders)
+	local last = if view then math.clamp(math.ceil((x + view) / step) + SMOOTH_EDGE, 1, #holders) else first - 1
+	local function fill(index: number)
+		if not filled[index] and holders[index].Parent ~= nil then
+			filled[index] = true
+			fillColumn(kept.columns[index], holders[index], s)
+		end
+	end
+	local later: { number } = {}
+	for index = 1, #holders do
+		if index >= first and index <= last then
+			fill(index)
+		elseif not filled[index] then
+			table.insert(later, index)
+		end
+	end
+	if #later == 0 then
+		return
+	end
+	local from = if view then first else math.clamp(math.floor(x / step) + 1, 1, #holders)
+	local to = if view then last else from
+	table.sort(later, function(a: number, b: number): boolean
+		local da = if a < from then from - a else a - to
+		local db = if b < from then from - b else b - to
+		if da ~= db then
+			return da < db
+		end
+		return a < b
+	end)
+	task.spawn(function()
+		local at = 1
+		while at <= #later do
+			task.wait()
+			if drawRound ~= round or parts == nil then
+				return
+			end
+			for _ = 1, SMOOTH_BATCH do
+				local index = later[at]
+				if index == nil then
+					break
+				end
+				at += 1
+				fill(index)
+			end
+			growTaps()
+		end
+	end)
+end
+
+-- (passKeep) Builds the track's columns, keeping the ones built before: a column is built again only when its key
+-- changed, and the whole track only when the look's key or the number of levels changed.
+local function keepTrack(columns: { CatPassViewRules.Column }, s: Sizes, short: boolean, view: number?)
+	local p = parts
+	if p == nil then
+		return
+	end
+	local keys: { string } = {}
+	for index, column in columns do
+		keys[index] = CatPassKeepRules.columnKey(column, wearState, pictureOf)
+	end
+	local layout = layoutKey(s, short)
+	local first = kept.holders[1]
+	local redo = if layout == kept.layout and first ~= nil and first.Parent == p.track
+		then CatPassKeepRules.changed(kept.keys, keys)
+		else nil
+	drawRound += 1
+	if redo == nil then
+		clear(p.track)
+		local holders: { Frame } = {}
+		local filled: { boolean } = {}
+		for index, column in columns do
+			holders[index] = columnHolder(column, p.track, s)
+			filled[index] = false
+		end
+		kept = { layout = layout, keys = keys, columns = columns, holders = holders, filled = filled, sizes = s }
+	else
+		for _, index in redo do
+			clear(kept.holders[index])
+			kept.filled[index] = false
+		end
+		kept.keys, kept.columns, kept.sizes = keys, columns, s
+	end
+	keepFill(view)
+end
+
+local function forgetKept()
+	kept = { layout = "", keys = {}, columns = {}, holders = {}, filled = {}, sizes = nil }
+end
+
+-- The sizes a draw uses: the screen's set, with (windowBig) the tiles grown by the room measured last.
+local function sizesNow(): (Sizes, number, boolean, boolean, number)
+	local scale, short, tiny = Kit.screenScale()
+	local s: Sizes = table.clone(if short then SIZES.short else SIZES.full)
+	local grow = if LiveFlags.isOn(Window.BIG_FLAG) and not tiny then fillGrow else 0
+	if grow > 0 then
+		-- (windowBig, issues 2838 and 2861) the rows take the room's spare height: bigger tiles, pictures and room
+		s.tileH += grow
+		s.tileW += math.floor(grow / 2)
+		s.pic += math.floor(grow * (if short then 0.4 else 0.6))
+	end
+	return s, scale, short, tiny, grow
+end
+
 local function drawNow()
 	local p = parts
 	if p == nil then
 		return
 	end
-	local scale, short, tiny = Kit.screenScale()
-	local s: Sizes = table.clone(if short then SIZES.short else SIZES.full)
+	local s: Sizes, scale: number, short: boolean, tiny: boolean, grow: number = sizesNow()
 	local width = math.min(Window.wide(s.width, p.window), screenWidth(scale) - SCREEN_MARGIN)
 	Window.fit(p.window, width, s.band, s.title, s.badge, if short then SHORT_SHIFT else nil)
 	local pad = UDim.new(0, s.pad)
@@ -689,13 +848,6 @@ local function drawNow()
 	end
 
 	local camera = Workspace.CurrentCamera
-	local grow = if LiveFlags.isOn(Window.BIG_FLAG) and not tiny then fillGrow else 0
-	if grow > 0 then
-		-- (windowBig, issues 2838 and 2861) the rows take the room's spare height: bigger tiles, pictures and room
-		s.tileH += grow
-		s.tileW += math.floor(grow / 2)
-		s.pic += math.floor(grow * (if short then 0.4 else 0.6))
-	end
 	drawnGrow = grow
 
 	-- the foot's two buttons: the paid track's, and Claim all. On a short screen they sit in the head row instead,
@@ -938,6 +1090,7 @@ local function drawNow()
 		p.track.CanvasSize = UDim2.fromOffset(#page * step + s.gap, 0)
 		p.track.CanvasPosition = Vector2.zero
 		clear(p.track)
+		forgetKept() -- (passKeep) the track's columns are gone
 		drawRound += 1
 		for index, column in page do
 			drawWearColumn(column, index, p.track, s)
@@ -949,7 +1102,20 @@ local function drawNow()
 	end
 	local canvas = #columns * step + s.gap
 	p.track.CanvasSize = UDim2.fromOffset(canvas, 0)
+	if LiveFlags.isOn(CatPassKeepRules.FLAG) then
+		-- (passKeep, issue 3601) scrolled first, so the columns filled at once are the ones in view
+		if not focused then
+			focused = true
+			local at = (CatPassViewRules.focus(now, columns) - 1) * step - step
+			p.track.CanvasPosition = Vector2.new(math.clamp(at, 0, math.max(0, canvas - (inner - s.label))), 0)
+		end
+		keepTrack(columns, s, short, inner - s.label)
+		growTaps()
+		queueFill()
+		return
+	end
 	clear(p.track)
+	forgetKept()
 	drawRound += 1
 	local smooth = LiveFlags.isOn(SMOOTH_FLAG)
 	local holders: { Frame } = {}
@@ -972,6 +1138,35 @@ local function drawNow()
 	end
 	growTaps()
 	queueFill()
+end
+
+-- (passKeep, issue 3601) Builds the track while the window is shut, a few columns a frame, so an open finds its
+-- columns built and only draws the head and fills what changed.
+local prebuildQueued = false
+local function prebuild()
+	if prebuildQueued or not LiveFlags.isOn(CatPassKeepRules.FLAG) then
+		return
+	end
+	prebuildQueued = true
+	task.defer(function()
+		prebuildQueued = false
+		local p = parts
+		local now = state
+		if p == nil or now == nil or p.window.layer.Visible or wardrobe then
+			return
+		end
+		local columns = CatPassViewRules.columns(now, LiveFlags.isOn)
+		if #columns == 0 then
+			return
+		end
+		local s, _, short = sizesNow()
+		festive = CatPassViewRules.festive(
+			LiveFlags.isOn(CatPassViewRules.EVENT_FLAG),
+			Workspace:GetAttribute(CatPassViewRules.EVENT_ATTRIBUTE)
+		)
+		p.track.CanvasSize = UDim2.fromOffset(#columns * (s.tileW + s.gap) + s.gap, 0)
+		keepTrack(columns, s, short, nil)
+	end)
 end
 
 -- (passOpenFast, issue 3376) Redraws asked in one frame (on show, the layer's first size, a fill pass) are drawn once.
@@ -1063,6 +1258,8 @@ function CatPassWindow.set(newState: CatPassRules.State?, price: number?, chance
 	local p = parts
 	if p and p.window.layer.Visible then
 		redraw()
+	else
+		prebuild() -- (passKeep) built while shut
 	end
 end
 
@@ -1071,6 +1268,8 @@ function CatPassWindow.setWear(wear: PassWearRules.State?)
 	local p = parts
 	if p and p.window.layer.Visible then
 		redraw()
+	else
+		prebuild() -- (passKeep) built while shut
 	end
 end
 
@@ -1116,10 +1315,22 @@ function CatPassWindow.build(root: Instance): Frame
 		window.layer.Visible = false
 	end)
 	window.layer:GetPropertyChangedSignal("Visible"):Connect(function()
+		if not window.layer.Visible then
+			wardrobe = false -- what the next open does first, so the track is built now
+			prebuild() -- (passKeep) the outfits page or a draw cut short is built again before the next open
+		end
 		if window.layer.Visible then
 			focused = false
 			wardrobe = false
 			fillTries = 0
+			local camera = Workspace.CurrentCamera
+			if LiveFlags.isOn(CatPassKeepRules.FLAG) and camera then
+				-- (passKeep) the grow measured on this screen size stays: no growing draws on a later open
+				if grownFor == camera.ViewportSize then
+					fillTries = FILL_TRIES
+				end
+				grownFor = camera.ViewportSize
+			end
 			drawQueued = false
 			drawNow() -- (passOpenFast) shown at once; later asks in this frame join the next draw
 		end
