@@ -6,13 +6,26 @@
 -- the group join already pays (GiftRules, GiftService, giftGroupOnly), so its card is the Gift card and its claim is
 -- RequestGiftClaim, where the server asks Roblox about the group again.
 --   on(isOn)                   whether the stand works: groupStand, giftStand and pets on
---   opens(claimed)             whether its walk-up ring opens the card: only before the gift is claimed
+--   opens(claimed, always)     whether its walk-up ring opens the card: only before the gift is claimed (always with
+--                              freePetOpen)
 --   waiting(lit, claimed)      the red "!": the gift is lit for this player (GiftRules.LIGHT_AT) and not claimed
 --   isCat(name)                whether a piece of the model is the pet on top (`_Cat_` in its Model's name)
 --   near(dx, dz)               whether a player that far from the stand's spot sees their claim's hop
 --   hop(alpha)                 the hop at 0..1 of HOP_SECONDS: how far along (0..1), how high (studs) and how faded
--- Pure, so tests/specs/GroupStandRules.spec.luau covers it; WalkUpController (the ring, the "!") and
--- GroupStandController (the hop) use it.
+-- (freePetOpen, issue 3592, Derek 2026-12-19: "free pet circle doesn't work") With the switch on, the ring opens the
+-- card whatever the claim, as Cat Cafe's Bellhop stand did ("Already home with you"): once claimed it opened nothing,
+-- the Free cat tab left Rewards with it, and the stand's next gift (giftFlow's playtime crate) had no way in at all.
+--   read(get)                  this player's stand from their Player attributes (`get(name)`): lit, claimed, stage,
+--                              played, playClaimed
+--   left(view)                 whether the stand still holds a gift for them: the group gift, or the playtime crate
+--   ready(view)                its red "!": a gift that can be claimed now (the lit group gift, or the playtime crate
+--                              once its 30 minutes are played)
+-- Pure, so tests/specs/GroupStandRules.spec.luau covers it; WalkUpController (the ring, the "!"), UI (the Free cat
+-- tab) and GroupStandController (the hop) use it.
+local FreeRewardRules = require(script.Parent:WaitForChild("FreeRewardRules"))
+local GiftFlowRules = require(script.Parent:WaitForChild("GiftFlowRules"))
+local GiftRules = require(script.Parent:WaitForChild("GiftRules"))
+
 local GroupStandRules = {}
 
 GroupStandRules.FLAG = "groupStand"
@@ -40,12 +53,60 @@ function GroupStandRules.on(isOn: (string) -> boolean): boolean
 	return true
 end
 
-function GroupStandRules.opens(claimed: boolean): boolean
-	return not claimed
+-- `always` (freePetOpen on): the ring opens the card after the claim too.
+function GroupStandRules.opens(claimed: boolean, always: boolean?): boolean
+	return always == true or not claimed
 end
 
 function GroupStandRules.waiting(lit: boolean, claimed: boolean): boolean
 	return lit and not claimed
+end
+
+GroupStandRules.OPEN_FLAG = "freePetOpen"
+-- the Player attributes `ready` reads besides the gift's own lit and claimed
+GroupStandRules.MORE_ATTRIBUTES = table.freeze({
+	GiftFlowRules.STAGE_ATTRIBUTE,
+	FreeRewardRules.PLAY_SECONDS_ATTRIBUTE,
+	FreeRewardRules.PLAY_CLAIMED_ATTRIBUTE,
+}) :: { string }
+
+export type View = {
+	lit: boolean, -- GiftRules.LIT_ATTRIBUTE: 7:00 of play
+	claimed: boolean, -- GiftRules.CLAIMED_ATTRIBUTE: the group gift is theirs
+	stage: number?, -- GiftFlowRules.STAGE_ATTRIBUTE: 1, 2 or 3 with giftFlow on, else nil
+	played: number, -- FreeRewardRules.PLAY_SECONDS_ATTRIBUTE: seconds of play in total
+	playClaimed: boolean, -- FreeRewardRules.PLAY_CLAIMED_ATTRIBUTE: the playtime crate is theirs
+}
+
+function GroupStandRules.read(get: (name: string) -> unknown): View
+	local stage = get(GiftFlowRules.STAGE_ATTRIBUTE)
+	local played = get(FreeRewardRules.PLAY_SECONDS_ATTRIBUTE)
+	return {
+		lit = get(GiftRules.LIT_ATTRIBUTE) == true,
+		claimed = get(GiftRules.CLAIMED_ATTRIBUTE) == true,
+		stage = if type(stage) == "number" and stage == stage then stage else nil,
+		played = if type(played) == "number" and played == played then played else 0,
+		playClaimed = get(FreeRewardRules.PLAY_CLAIMED_ATTRIBUTE) == true,
+	}
+end
+
+-- With giftFlow (a stage) the stand holds a gift at stages 1 and 2 (3 is "gone"); without it, until the claim.
+function GroupStandRules.left(view: View): boolean
+	local stage = view.stage
+	if stage ~= nil then
+		return stage == 1 or stage == 2
+	end
+	return not view.claimed
+end
+
+function GroupStandRules.ready(view: View): boolean
+	if not view.lit then
+		return false
+	end
+	if not view.claimed then
+		return true
+	end
+	return view.stage == 2 and not view.playClaimed and view.played >= FreeRewardRules.PLAY_SECONDS
 end
 
 function GroupStandRules.isCat(name: string): boolean

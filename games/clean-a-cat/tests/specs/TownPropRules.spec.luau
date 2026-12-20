@@ -381,6 +381,7 @@ return function()
 					EventBooth = Vector3.new(-26, 0, -45),
 					Codes = Vector3.new(26, 0, -45),
 					Stall = Vector3.new(-52, 0, 0),
+					Gift = Vector3.new(26, 0, 45.0333),
 				}
 				local assets: { [string]: string } = {
 					Feedback = "CleanACat_Prop_FeedbackMailbox",
@@ -388,6 +389,7 @@ return function()
 					Advent = "CleanACat_Prop_AdventBoard",
 					Stall = "CleanACat_Prop_TravelStall",
 					Codes = "CleanACat_Prop_CodeStall",
+					Gift = "CleanACat_Prop_FreePetStand",
 				}
 				local rings: { [string]: Vector3 } = {}
 				local sizes: { [string]: number } = {}
@@ -438,10 +440,34 @@ return function()
 				).to.equal(true)
 				-- the Pet Stall's ring and its leave edge stay well inside the buy's 20 studs from Spot_Stall
 				expect((rings.Stall - spots.Stall).Magnitude + sizes.Stall + 2 <= 18).to.equal(true)
-				-- the free pet stand is issue 3592's: it keeps its spot and ring
-				expect(TownPropRules.BACK_SPOTS.Gift).to.equal(nil)
+				-- (freePetStand, issue 3600) only the new free pet stand steps back: the group stand keeps its spot and ring
+				expect(TownPropRules.stepsBack("Gift", "CleanACat_Prop_FreePetStand")).to.equal(
+					true
+				)
+				expect(TownPropRules.stepsBack("Gift", "CleanACat_Prop_GroupStand")).to.equal(false)
+				expect(TownPropRules.stepsBack("Gift", nil)).to.equal(false)
+				expect(TownPropRules.stepsBack("Codes", "CleanACat_Prop_CodeStall")).to.equal(true)
+				expect(TownPropRules.stepsBack("Board", "CleanACat_Prop_IdeasBoard")).to.equal(
+					false
+				)
 				local size = TownPropRules.frontRing("Gift", "CleanACat_Prop_GroupStand", true)
 				expect(size).to.equal(TownPropRules.FRONT_RADIUS)
+				-- the new stand's canopy (3.95 studs round, wider than its dais) stays within BACK_LIMIT too
+				local gift = TownPropRules.BACK_SPOTS.Gift
+				expect(gift.radius + 3.95 <= TownPropRules.BACK_LIMIT).to.equal(true)
+				local function withShow(key: string): boolean
+					return key == "freePetStand"
+				end
+				local function without(_key: string): boolean
+					return false
+				end
+				expect(TownPropRules.stationAsset("Gift", withShow)).to.equal(
+					"CleanACat_Prop_FreePetStand"
+				)
+				expect(TownPropRules.stationAsset("Gift", without)).to.equal(
+					"CleanACat_Prop_GroupStand"
+				)
+				expect(TownPropRules.stationAsset("Nowhere", without)).to.equal(nil)
 			end
 		)
 	end)

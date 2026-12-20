@@ -125,7 +125,8 @@ local function button(parent: Instance, tap: number, waiting: number, inline: bo
 	count.BackgroundTransparency = 1
 	count.Font = Kit.FONT
 	count.TextColor3 = Kit.WHITE
-	count.TextSize = math.floor(ClaimAllButton.DOT * 0.6)
+	-- (issue 3623) the count keeps its size at a larger Roblox text size: "9+" must stay inside the round dot
+	count.TextSize = Kit.keepText(math.floor(ClaimAllButton.DOT * 0.6))
 	count.TextXAlignment = Enum.TextXAlignment.Center
 	count.Size = UDim2.fromScale(1, 1)
 	count.ZIndex = 6
