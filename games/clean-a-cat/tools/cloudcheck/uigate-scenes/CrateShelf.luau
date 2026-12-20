@@ -21,7 +21,7 @@ local function cards(counts)
 end
 
 local FLAGS =
-	{ "pets", "crateWindow", "crateMenu", "crateShelf", "crateTypes", "crateKinds", "cratePics" }
+	{ "pets", "crateWindow", "crateMenu", "crateShelf", "crateTypes", "crateKinds", "cratePics", "shelfReady" }
 
 local function flags()
 	for _, name in FLAGS do
