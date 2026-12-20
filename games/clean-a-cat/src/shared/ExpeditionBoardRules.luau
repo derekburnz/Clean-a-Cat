@@ -97,16 +97,13 @@ function ExpeditionBoardRules.rewardRows(
 	local out: { RewardRow } = {}
 	for _, row in ExpeditionRules.oddsRows(expedition) do
 		local icon, title, detail = ExpeditionBoardRules.rewardWords(row.reward, nextBow)
-		table.insert(
-			out,
-			{
-				reward = row.reward,
-				icon = icon,
-				title = title,
-				detail = detail,
-				percent = row.percent,
-			}
-		)
+		table.insert(out, {
+			reward = row.reward,
+			icon = icon,
+			title = title,
+			detail = detail,
+			percent = row.percent,
+		})
 	end
 	return out
 end
