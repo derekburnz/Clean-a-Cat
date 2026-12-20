@@ -312,6 +312,7 @@ local function survey()
 	local tutorialDone = player:GetAttribute(OutdoorWalkRules.ATTRIBUTE) == true
 	local layout = LiveFlags.isOn(TownPropRules.LAYOUT_FLAG)
 	local front = layout and LiveFlags.isOn(TownPropRules.FRONT_FLAG)
+	local back = front and LiveFlags.isOn(TownPropRules.BACK_FLAG)
 	-- (softMarks, issue 3301) a stand's "!" only while the player is outside their own spa
 	local soft = LiveFlags.isOn(ReadyBangViewRules.SOFT_FLAG)
 	local outside = soft and outsideSpa()
@@ -329,15 +330,15 @@ local function survey()
 			local around = if solid and type(asset) == "string"
 				then TownPropRules.ringRadius(asset)
 				else nil
-			local ahead = if solid
-					and front
-					and type(asset) == "string"
-				then TownPropRules.frontOffset(asset)
-				else nil
-			if solid and ahead then
+			-- (ringBack, issue 3598) with ringBack the stand stands further back and its ring may be smaller
+			local size: number?, ahead: number? = nil, nil
+			if solid and front and type(asset) == "string" then
+				size, ahead = TownPropRules.frontRing(station.name, asset, back)
+			end
+			if solid and size and ahead then
 				-- (ringFront, issue 3527) the ring in front of the station, its picture in the middle
 				StandRing.hideOwn(model, true)
-				local radius = WalkUpRules.fit(TownPropRules.FRONT_RADIUS, ahead, station.reach)
+				local radius = WalkUpRules.fit(size, ahead, station.reach)
 				local middle = StandRing.ahead(model, solid.at, ahead, radius)
 				local spot = {
 					station = station,

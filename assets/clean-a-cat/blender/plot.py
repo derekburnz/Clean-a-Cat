@@ -522,11 +522,37 @@ def _canopy(b):
 
 
 def _yard(b):
-    """Grass in the back yard, from just behind the back wall to the plot's back edge, inside the side alleys."""
+    """Grass in the back yard, from just behind the back wall to the plot's back edge, inside the side alleys. On the
+    walk-in plot (issue 3608) only behind the building, where the Cat Hotel stands once it is built: the side alleys
+    stay paved all the way back, as the walks beside the spa are, and a lawn bank slopes from the plot's edges down to
+    the town's grass (`_banks`)."""
     y0 = ROOM_Y[1] + WALL_T + 0.02
     y1 = PLOT_Y[1] - 0.1
-    b.box_base(((PLOT_X[0] + PLOT_X[1]) / 2, (y0 + y1) / 2, FLOOR - 0.03), (PLOT_X[1] - PLOT_X[0] - 0.2, y1 - y0, 0.07),
-               "leaf_green", bevel=False)
+    if LOBBY:
+        xa, xb = ROOM_X[0] - WALL_T + 0.02, ROOM_X[1] + WALL_T - 0.02
+    else:
+        xa, xb = PLOT_X[0] + 0.1, PLOT_X[1] - 0.1
+    b.box_base(((xa + xb) / 2, (y0 + y1) / 2, FLOOR - 0.03), (xb - xa, y1 - y0, 0.07), "leaf_green", bevel=False)
+    if LOBBY:
+        _banks(b)
+
+
+BANK = 1.6                        # how far the walk-in plot's lawn banks run out from its edges (town.BANK)
+
+
+def _banks(b):
+    """(issue 3608) Lawn banks against the walk-in plot's sides and back: wedges whose high side leans on the slab just
+    under its top and whose slope runs BANK studs out to under the town's grass (its top -0.03), so the plot meets the
+    lawn without a 0.5 stud box edge. The front has the town's forecourt under it."""
+    h = FLOOR - 0.01 + 0.09
+    z = -0.09 + h / 2
+    y0, y1 = PLOT_Y
+    for sx, x in ((-1, PLOT_X[0]), (1, PLOT_X[1])):
+        b.wedge((x + sx * (BANK / 2 - 0.02), (y0 + y1) / 2, z), (y1 - y0, BANK, h), "leaf_green", bevel=False,
+                rot=Matrix.Rotation(math.pi / 2 if sx > 0 else -math.pi / 2, 3, "Z"))
+    b.wedge(((PLOT_X[0] + PLOT_X[1]) / 2, y1 + BANK / 2 - 0.02, z - 0.004),
+            (PLOT_X[1] - PLOT_X[0] + 2 * BANK, BANK, h - 0.008), "leaf_green", bevel=False,
+            rot=Matrix.Rotation(math.pi, 3, "Z"))
 
 
 GROOVE = 4.0                      # the wainscot's planks: a groove about every this many studs
@@ -845,7 +871,8 @@ def _wall_decor(b, show=None):
 POST_W = 0.5                      # a post's width along the wall
 POST_OUT = 0.1                    # how far a post's face stands off the wall: under the crown's lower step (0.13)
 POST_SINK = 0.05                  # how far its back goes into the wall, deeper than every other wall piece's back
-CEILING = (11.90, 11.99)          # the ceiling board's underside and top above the floor (the roof's underside 11.97)
+CEILING_UNDER = (0.10, 0.01)      # the ceiling board's underside and top, this far under the walls' top (11.90 and
+#                                   11.99 in a 12 tall room; the roof slab's underside is 0.03 under the top)
 
 
 def _side_post(b, wall, y, w, z0, z1, k=0):
@@ -883,7 +910,7 @@ def _ceiling(b):
     of it shows) go through it."""
     x0, x1 = ROOM_X
     y0, y1 = ROOM_Y
-    za, zb = CEILING
+    za, zb = WALL_H - CEILING_UNDER[0], WALL_H - CEILING_UNDER[1]
     b.box_base(((x0 + x1) / 2, (y0 + y1) / 2, FLOOR + za), (x1 - x0 + 0.09, y1 - y0 + 0.09, zb - za), "spa_cream",
                bevel=False)
 
@@ -954,7 +981,11 @@ def _decor(b):
         b.box((x, y, F + WALL_H - 1.0), (0.1, 0.1, 2.0), "fur_charcoal", bevel=False)     # a block: #1490
         b.cyl_base((x, y, F + WALL_H - 2.6), 0.9, 0.6, "spa_mint", segments=12, bevel=False, radius2=0.35)
     _windows_inside(b)
-    # a low white fence round the yard: posts and two rails, inside the plot edge so neighbours never overlap
+    # a low white fence round the yard: posts and two rails, inside the plot edge so neighbours never overlap. Not on
+    # the walk-in plot (issue 3608): there the Cat Hotel fills the yard to the side alleys and the fence stood in the
+    # alleys beside its walls ("the sectioned outlines ... bottom of cat hotel and old area of garden")
+    if LOBBY:
+        return
     fy0, fy1 = y1 + WALL_T + 0.6, PLOT_Y[1] - 0.5
     fx = PLOT_X[1] - 0.5
     for x in (-fx, fx):
@@ -1077,7 +1108,8 @@ def _show_outside_glow(b):
 # with a foot. The pearl fascia that stood on the roof's front edge, with its gold cap and row of
 # bulbs, is gone (Derek, 2026-12-10, #2823: "the wide top of roofs look odd and the lights and white extension on it
 # maybe we don't need that part"), and so are the pilasters' gold heads (#2826).
-PILASTER_TOP = 12.0                 # the pilasters' height from their foot: their top into the front roof board
+PILASTER_OVER = 0.0                 # the pilasters' height from their foot is the walls' height and this: their top
+#                                     into the front roof board
 
 
 def _show_front3(b):
@@ -1085,7 +1117,7 @@ def _show_front3(b):
     x0, x1 = ROOM_X[0] - WALL_T - 0.5, ROOM_X[1] + WALL_T + 0.5     # the roof's side edges
     yw = ROOM_Y[0] - WALL_T
     for x in (x0 + 1.25, x1 - 1.25):
-        b.box_base((x, yw - 0.12, F - 0.02), (1.3, 0.3, PILASTER_TOP), "pearl", bevel=False)
+        b.box_base((x, yw - 0.12, F - 0.02), (1.3, 0.3, WALL_H + PILASTER_OVER), "pearl", bevel=False)
         b.box_base((x, yw - 0.18, F - 0.03), (1.6, 0.4, 0.9), "pearl", bevel=False)
 
 
@@ -1402,6 +1434,12 @@ INSIDE_LOBBY = 16.0
 # the pickup end leaves 18.3 of open floor to the right wall.
 INSIDE_PITCH = 4.2
 INSIDE_PLACE_X1 = -0.6
+# Derek, 2026-12-19 (issue 3607): "the spa ceiling feels a little low and roof decorations flashing into my camera
+# view becaues of that adjust and make sure it doesn't break any decorations/builds/designs". The walk-in room's
+# walls stand 4 studs taller than the other plots' 12, so the ceiling, its beams and lamps, the roof and everything
+# hung from them (themes.py, overheads.py, the Chandelier's spot) go up with it; nothing on the walls below moves.
+# The other modules read it as INSIDE_WALL_H (never plot.WALL_H, which is the small plot's outside a layout).
+INSIDE_WALL_H = 16.0
 INSIDE_STAYS = ("SpotQueue1", "SpotQueue2", "SpotQueue3", "SpotOpening", "SpotHeartSign", "SpotBox", "SpotBump",
                 "SpotSign",
                 "SpotFrontGarden", "SpotDoorSign", "SpotWindow1", "SpotWindow2", "SpotWindow3", "SpotWindow4",
@@ -1436,6 +1474,8 @@ def _inside_spots():
     # fish tank hangs on the lobby's left wall facing across it (its shelf's top 3.4 up, as on the back wall). Plant 1
     # stands left of the door, plant 2 in the front left corner past the seats' end (the mascot's bed has the door's
     # right side); plant 3 moved back with the wash floor.
+    x, y, _z, turn = s["SpotChandelier"]               # (#3607) under the taller room's ceiling
+    s["SpotChandelier"] = (x, y, INSIDE_WALL_H - 0.03, turn)
     s["SpotRinser"] = s["SpotTub"]
     s["SpotRug"] = (-12.0, -7.2, 0.0, 0.0)
     s["SpotFishTank"] = (BIG_ROOM_X[0], -8.0, 3.4, 90.0)
@@ -1450,7 +1490,7 @@ def _inside_spots():
 INSIDE = dict(BIG, **{
     "NAME": INSIDE_NAME, "ROOM_Y": (BIG_ROOM_Y[0], BIG_ROOM_Y[1] + INSIDE_LOBBY),
     "PLOT_Y": (-24.0, 30.0 + INSIDE_LOBBY), "LOBBY": INSIDE_LOBBY, "PLACE_PITCH": INSIDE_PITCH, "PLACE_X1": INSIDE_PLACE_X1,
-    "PICKUP_GAP": INSIDE_PITCH,
+    "PICKUP_GAP": INSIDE_PITCH, "WALL_H": INSIDE_WALL_H,
     "COUNTER_X": (INSIDE_PLACE_X1 - INSIDE_PITCH * (PLACES - 0.5), INSIDE_PLACE_X1 + INSIDE_PITCH * 1.5),
     "SPOTS": _inside_spots(),
     # the bigger plot's lamps over the wash floor, and two over the lobby: the seats and the door

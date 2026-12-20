@@ -1,0 +1,1 @@
+- Shop without the Boosts and Crates tabs (shopTrim, issue 3580): `shared/StoreTabRules.luau` (tabs drops them, clean sends Boosts to Passes, entries puts the coin boosts on Passes with Input.boostsInPasses), `client/UI/ShopWindow.luau` (passes the switch in both Input tables); spec `tests/specs/StoreTabRules.spec.luau`; switch file `shared/LiveFlagSwitches/shopTrim.luau`.

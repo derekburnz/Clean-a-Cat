@@ -108,6 +108,7 @@ local function index()
 	h.flag("indexNext", true)
 	h.flag("claimAll", true)
 	h.flag("claimAllMiddle", true)
+	h.flag("claimAllTop", false) -- (issue 3597) its own row is the claimAllTop off look
 	local entries = h.indexMilestoneEntries(30)
 	h.UI.setIndex(entries, { Muffin = true }, 2)
 	local rows = h.indexMilestoneRows(entries, {})
@@ -149,6 +150,11 @@ return {
 			"ClaimAllMiddleIndex",
 			function()
 				index()
+				-- (issue 3597) dev's switch state pins claimAllTop on: the Index's Claim all is then at the top
+				-- (scene ClaimAllTopIndex checks it), so its own row is checked only where that switch is off
+				if game:GetService("ReplicatedStorage"):GetAttribute("UIGatePin_claimAllTop") then
+					return
+				end
 				want("ClaimAllMiddleIndex")
 			end,
 		},

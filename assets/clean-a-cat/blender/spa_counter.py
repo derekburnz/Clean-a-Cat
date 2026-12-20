@@ -57,7 +57,7 @@ FLOOR = plot.FLOOR
 SEAT = plot.BIG_SEAT                         # the top's height over the floor
 TOP_Y = (plot.COUNTER_Y[0] + D, plot.COUNTER_Y[1] + D)      # the top: -1.7 (lobby side) to 2.4 (wash side)
 YL, YW = TOP_Y[0] + 0.4, TOP_Y[1] - 0.3      # the body's lobby face and wash face
-WALL_H = plot.WALL_H
+WALL_H = plot.INSIDE_WALL_H                  # the walk-in room's walls (issue 3607)
 
 
 def span(i):

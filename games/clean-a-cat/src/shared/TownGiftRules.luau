@@ -47,6 +47,12 @@ TownGiftRules.SIGHT = 90 -- studs: inside their own spa a player sees the ! only
 TownGiftRules.SOFT_FLAG = "softMarks" -- issue 3301: the ! only outside the own spa, smaller and calmer
 TownGiftRules.SPA_RADIUS = 48 -- studs from the own plot's pivot that count as inside the spa (client)
 TownGiftRules.DOOR_FLAG = "doorMarks" -- issue 3518: with softMarks, inside the spa means under its own roof
+-- (giftClear, issue 3628) no gift spawns where a player opening a town stand's window would also pick it up: the
+-- gift stays STAND_CLEAR studs (flat) past each stand's body (its footprint's half width). A walk-up ring reaches at
+-- most about 13 studs past a body's front (FRONT_GAP 1 plus a 6 stud ring), the Ideas Board's Look prompt 10 from
+-- its screen, and a pickup REACH 6 more, so 20 keeps one stop to one window.
+TownGiftRules.CLEAR_FLAG = "giftClear"
+TownGiftRules.STAND_CLEAR = 20
 
 export type Rarity = "Common" | "Uncommon" | "Rare" | "Epic" | "Legendary"
 export type Reward = {
@@ -363,6 +369,20 @@ function TownGiftRules.farEnough(point: Vector3, others: { Vector3 }): boolean
 		if
 			Vector3.new(point.X - other.X, 0, point.Z - other.Z).Magnitude < TownGiftRules.MIN_GAP
 		then
+			return false
+		end
+	end
+	return true
+end
+
+export type Stand = { at: Vector3, radius: number }
+
+-- (giftClear) Whether `point` is at least STAND_CLEAR studs (flat) past every stand's body: `at` is the body's
+-- middle and `radius` half its widest side.
+function TownGiftRules.clearOfStands(point: Vector3, stands: { Stand }): boolean
+	for _, stand in stands do
+		local flat = Vector3.new(point.X - stand.at.X, 0, point.Z - stand.at.Z).Magnitude
+		if flat < stand.radius + TownGiftRules.STAND_CLEAR then
 			return false
 		end
 	end

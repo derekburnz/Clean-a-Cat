@@ -1,0 +1,1 @@
+- What's new window closes on walking away (boardLeave, issue 3569): `client/Controllers/BoardController.luau` (watchLeave after the Look prompt opens the Board window), `shared/BoardRules.luau` (LEAVE_FLAG, LEAVE_REACH, walkedAway; spec `tests/specs/BoardRules.spec.luau`).

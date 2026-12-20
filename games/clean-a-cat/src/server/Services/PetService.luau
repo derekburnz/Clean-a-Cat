@@ -296,9 +296,12 @@ local function petsAway(save: any): { [number]: boolean }
 	local hotel = save.hotel
 	local out =
 		HotelRules.away(HotelRules.cleanStays(if type(hotel) == "table" then hotel.stays else nil))
-	-- (hotelExpeditions) a pet on an expedition is away too, until its crew checks in
-	for id in ExpeditionRules.away(ExpeditionRules.clean(save.expeditions)) do
-		out[id] = true
+	-- (hotelExpeditions) a pet on an expedition is away too, until its crew checks in. Only while the switch is on: off
+	-- for rollback, a crew cannot check in, so its pets are home again rather than locked out (issue 3565)
+	if ExpeditionRules.on(LiveFlags.isOn) then
+		for id in ExpeditionRules.away(ExpeditionRules.clean(save.expeditions)) do
+			out[id] = true
+		end
 	end
 	return out
 end
@@ -347,7 +350,9 @@ local function onEquipBest(player: Player, rawMoves: unknown)
 	end
 	local away = petsAway(save)
 	local changed = false
-	for _, raw in list do
+	-- walk the array part only: a generic loop would also walk any hash keys sent, past the cap (issue 3565)
+	for i = 1, #list do
+		local raw = list[i]
 		if type(raw) ~= "table" then
 			continue
 		end

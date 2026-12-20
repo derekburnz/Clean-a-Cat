@@ -1314,6 +1314,7 @@ local function drawLook(p: Parts, short: boolean, inner: number)
 		fillOwned = LiveFlags.isOn(StoreTabRules.FULL_FLAG),
 		packs = storeExtras.packs,
 		tidyGrid = LiveFlags.isOn(StoreTabRules.GRID_FLAG),
+		boostsInPasses = LiveFlags.isOn(StoreTabRules.TRIM_FLAG),
 	}
 	local entries = if storeTab == StoreTabRules.FIRST
 		then StoreTabRules.featuredLook(input)
@@ -1416,6 +1417,7 @@ local function drawStore(p: Parts, short: boolean, inner: number)
 		fillOwned = LiveFlags.isOn(StoreTabRules.FULL_FLAG),
 		packs = storeExtras.packs,
 		tidyGrid = LiveFlags.isOn(StoreTabRules.GRID_FLAG),
+		boostsInPasses = LiveFlags.isOn(StoreTabRules.TRIM_FLAG),
 	}
 	if storeTab == "Codes" then
 		drawCodes(scroll, st, cardsW)
