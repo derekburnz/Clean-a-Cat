@@ -21371,55 +21371,6 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         0.0,
-         4.04,
-         211.0
-        ],
-        "orientation": [
-         [
-          1.0,
-          0.0,
-          0.0
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          1.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       69.8,
-       0.42,
-       2.8
-      ],
-      "Color": [
-       0.9333,
-       0.9569,
-       0.9647
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_TownWinter_Snow_Decor",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
          -66.1751,
          2.16,
          10.4811
@@ -21545,55 +21496,6 @@
        8.4,
        0.42,
        2.0
-      ],
-      "Color": [
-       0.9333,
-       0.9569,
-       0.9647
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_TownWinter_Snow_Decor",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         -182.7314,
-         4.04,
-         105.5
-        ],
-        "orientation": [
-         [
-          0.5,
-          0.0,
-          -0.866
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          0.866,
-          0.0,
-          0.5
-         ]
-        ]
-       }
-      },
-      "Size": [
-       69.8,
-       0.42,
-       2.8
       ],
       "Color": [
        0.9333,
@@ -21763,55 +21665,6 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         -182.7314,
-         4.04,
-         -105.5
-        ],
-        "orientation": [
-         [
-          -0.5,
-          0.0,
-          -0.866
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          0.866,
-          0.0,
-          -0.5
-         ]
-        ]
-       }
-      },
-      "Size": [
-       69.8,
-       0.42,
-       2.8
-      ],
-      "Color": [
-       0.9333,
-       0.9569,
-       0.9647
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_TownWinter_Snow_Decor",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
          24.0107,
          2.16,
          -62.5499
@@ -21937,55 +21790,6 @@
        8.4,
        0.42,
        2.0
-      ],
-      "Color": [
-       0.9333,
-       0.9569,
-       0.9647
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_TownWinter_Snow_Decor",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         0.0,
-         4.04,
-         -211.0
-        ],
-        "orientation": [
-         [
-          -1.0,
-          0.0,
-          0.0
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          -1.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       69.8,
-       0.42,
-       2.8
       ],
       "Color": [
        0.9333,
@@ -22155,55 +21959,6 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         182.7314,
-         4.04,
-         -105.5
-        ],
-        "orientation": [
-         [
-          -0.5,
-          0.0,
-          0.866
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          -0.866,
-          0.0,
-          -0.5
-         ]
-        ]
-       }
-      },
-      "Size": [
-       69.8,
-       0.42,
-       2.8
-      ],
-      "Color": [
-       0.9333,
-       0.9569,
-       0.9647
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_TownWinter_Snow_Decor",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
          42.1645,
          2.16,
          52.0688
@@ -22329,55 +22084,6 @@
        8.4,
        0.42,
        2.0
-      ],
-      "Color": [
-       0.9333,
-       0.9569,
-       0.9647
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_TownWinter_Snow_Decor",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         182.7314,
-         4.04,
-         105.5
-        ],
-        "orientation": [
-         [
-          0.5,
-          0.0,
-          0.866
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          -0.866,
-          0.0,
-          0.5
-         ]
-        ]
-       }
-      },
-      "Size": [
-       69.8,
-       0.42,
-       2.8
       ],
       "Color": [
        0.9333,

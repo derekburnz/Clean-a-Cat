@@ -129,6 +129,40 @@ function AdventViewRules.layout(
 	return best :: Layout
 end
 
+-- (tabFill, issue 3595) The doors as big as `inner` across and `room` down let them be, whole, with no scrolling: the
+-- count in COLUMN_CHOICES (six skipped on a short screen) whose doors come out biggest. Nil when no count fits doors
+-- of `minSide` or more. For a board grown to fill its tab group's frame, where the first count that fits (layout's
+-- rule) can leave much of the board empty above and below its lines.
+function AdventViewRules.biggest(
+	doors: number,
+	inner: number,
+	room: number,
+	gap: number,
+	minSide: number,
+	short: boolean
+): Layout?
+	local pad = AdventViewRules.BOARD_PAD
+	local best: Layout? = nil
+	for _, columns in AdventViewRules.COLUMN_CHOICES do
+		if not (short and columns == 6) then
+			local rows = math.ceil(doors / columns)
+			local wide = math.floor((inner - pad - gap * (columns - 1)) / columns)
+			local tall = math.floor((room - pad - gap * (rows - 1)) / rows)
+			local side = math.min(wide, tall)
+			if side >= minSide and (best == nil or side > best.side) then
+				best = {
+					columns = columns,
+					side = side,
+					height = rows * side + (rows - 1) * gap + pad,
+					width = columns * side + (columns - 1) * gap + pad,
+					scrolls = false,
+				}
+			end
+		end
+	end
+	return best
+end
+
 -- (switch adventLook, issue 3506, Derek 2026-12-17: "the advent calendar rewards look repeating too much update them
 -- to look better and not nearly as small") How one door looks: its prize's picture, coins as a pile of one, two or
 -- three coins by how many (so the coin doors stop all showing one coin; the shop's coin pack pictures say "2x" and

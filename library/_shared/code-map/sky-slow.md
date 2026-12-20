@@ -1,0 +1,1 @@
+- Slower day and night change (skySlow, issue 3605): `shared/SkyFadeRules.luau` (fade length), used in `client/Effects/Sky.luau` (fadeTo, setSlow), switch read in `client/Controllers/EffectsController.luau`; spec `tests/specs/SkyFadeRules.spec.luau`.

@@ -424,6 +424,14 @@ local function column(
 	end
 end
 
+local function clearHolder(holder: Frame)
+	for _, child in holder:GetChildren() do
+		if child:IsA("GuiObject") then
+			child:Destroy()
+		end
+	end
+end
+
 function AdventCard.refresh()
 	local w, holder = window, content
 	if w == nil or holder == nil or not w.layer.Visible then
@@ -434,11 +442,10 @@ function AdventCard.refresh()
 	local camera = Workspace.CurrentCamera
 	local screenX = (if camera then camera.ViewportSize.X else 1280) / scale
 	local screenY = (if camera then camera.ViewportSize.Y else 720) / scale
-	for _, child in holder:GetChildren() do
-		if child:IsA("GuiObject") then
-			child:Destroy()
-		end
-	end
+	-- (tabFill) Window reads no room to fill while the doors are gone: an empty card read as holding nothing took
+	-- the whole frame as its room, and grew again on each redraw (Window.filled below ends the pause)
+	Window.fillPause(w)
+	clearHolder(holder)
 	local pad = holder:FindFirstChildOfClass("UIPadding") :: UIPadding?
 	if pad then
 		pad.PaddingTop, pad.PaddingBottom = UDim.new(0, s.pad), UDim.new(0, s.pad)
@@ -474,6 +481,25 @@ function AdventCard.refresh()
 		math.ceil(FLOOR_TAP / scale),
 		short
 	)
+	-- (tabFill, issue 3595) the room the Rewards window's frame leaves under the board: the board grows by all of
+	-- it, with the doors in its middle, so no blank band shows under it
+	-- (a board that scrolls is grown by windowBig instead); the doors are laid out again for the taller board and the
+	-- card's whole width (its tab group's: wider than this window asks for on a PC), bigger where that lets them be
+	local fill = if lay.scrolls then 0 else Window.fillSpare(w)
+	local natural = math.min(lay.height, math.max(room, lay.side + 12))
+	if fill > 0 and not beside then
+		local again = AdventViewRules.biggest(
+			AdventRules.DOORS,
+			math.max(across, w.card.Size.X.Offset - s.pad * 2),
+			natural + fill,
+			s.gap,
+			math.ceil(MIN_TAP / scale),
+			short
+		)
+		if again and again.side > lay.side then
+			lay = again
+		end
+	end
 	local side = lay.side
 	-- the card is its usual width, wider only when twelve doors across need it (a phone held sideways)
 	local width = math.min(
@@ -481,7 +507,8 @@ function AdventCard.refresh()
 		screenX - SCREEN_MARGIN
 	)
 	Window.fit(w, width, s.band, s.title, s.badge)
-	local boardHeight = math.min(lay.height, math.max(room, side + 12))
+	local boardHeight = if fill > 0 then natural + fill else natural
+	Window.filled(w, fill)
 	local flow = stack
 	if flow then
 		flow.FillDirection = if beside
@@ -512,6 +539,10 @@ function AdventCard.refresh()
 	local grid = box("Grid", scroll)
 	grid.AutomaticSize = Enum.AutomaticSize.Y
 	grid.Size = UDim2.fromScale(1, 0)
+	if fill > 0 and lay.height < boardHeight then
+		-- (tabFill) the doors in the middle of the grown board
+		grid.Position = UDim2.fromOffset(0, math.floor((boardHeight - lay.height) / 2))
+	end
 	local gridPad = Instance.new("UIPadding")
 	gridPad.PaddingTop, gridPad.PaddingBottom = UDim.new(0, 6), UDim.new(0, 6)
 	gridPad.Parent = grid
@@ -565,6 +596,7 @@ function AdventCard.build(root: Instance): Frame
 		w.layer.Visible = false
 	end)
 	w.layer:GetPropertyChangedSignal("Visible"):Connect(AdventCard.refresh)
+	Window.onFill(w, AdventCard.refresh)
 	local holder = box("Advent", w.body)
 	holder.AutomaticSize = Enum.AutomaticSize.Y
 	holder.Size = UDim2.fromScale(1, 0)

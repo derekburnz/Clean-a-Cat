@@ -245,4 +245,33 @@ return function()
 			expect(CheckinViewRules.tileName("2 crates")).to.equal("2 crates")
 		end)
 	end)
+
+	describe("CheckinViewRules.fillRows", function()
+		it("keeps one row while it needs no more height", function()
+			local rows, w, h = CheckinViewRules.fillRows(1208, 268, 10, 90, 5)
+			expect(rows).to.equal(1)
+			expect(w).to.equal(164)
+			expect(h).to.equal(268)
+		end)
+
+		it("keeps one row when two would make the pictures smaller", function()
+			local rows = CheckinViewRules.fillRows(1208, 415, 10, 90, 5)
+			expect(rows).to.equal(1)
+		end)
+
+		it(
+			"takes two rows of four and three when a tall frame makes their pictures bigger",
+			function()
+				local rows, w, h = CheckinViewRules.fillRows(1208, 600, 10, 90, 5)
+				expect(rows).to.equal(2)
+				expect(w).to.equal(294)
+				expect(h).to.equal(295)
+			end
+		)
+
+		it("never takes two rows on a narrow phone card", function()
+			local rows = CheckinViewRules.fillRows(780, 330, 8, 80, 5)
+			expect(rows).to.equal(1)
+		end)
+	end)
 end
