@@ -1,0 +1,1 @@
+- Window pictures preloaded after join (windowPreload, issue 3649): `shared/PreloadRules.luau` (`windowList`, `face`, batch numbers), `client/UI/Preload.luau` (`preloadWindows`, after the firstPreload join batch); Town map faces use `PreloadRules.face` in `client/UI/TownMapCard.luau`; spec `tests/specs/PreloadRules.spec.luau`.
