@@ -1,0 +1,1 @@
+- `claimAllTop` (issue 3597): the Cat Index's Claim all at the top right of the tabs row, not its own row. Needs claimAll and claimAllMiddle on. Client only, no products or uploads. May go live in the next live push once seen on dev.
