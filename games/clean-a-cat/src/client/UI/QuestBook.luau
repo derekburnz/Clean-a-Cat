@@ -22,6 +22,7 @@ local QuestTabsViewRules = require(Shared:WaitForChild("QuestTabsViewRules"))
 local QuestViewRules = require(Shared:WaitForChild("QuestViewRules"))
 
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
+local RoomFill = require(script.Parent:WaitForChild("RoomFill"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
 local OddsBadge = require(script.Parent:WaitForChild("OddsBadge"))
 local QuestTabs = require(script.Parent:WaitForChild("QuestTabs"))
@@ -739,6 +740,8 @@ local function redrawTabs(p: Parts, s: Sizes, scale: number, short: boolean)
 		Window.wide(if short then TABS_WIDTH.short else TABS_WIDTH.full, p.window),
 		screenWidth(scale) - SCREEN_MARGIN
 	)
+	-- (roomFill) what the card holds is taken away to be drawn again: its room is not read until Window.filled
+	Window.fillPause(p.window)
 	Window.fit(p.window, width, s.band, s.title, s.badge, if short then SHORT_SHIFT else nil)
 	local pad = UDim.new(0, s.pad)
 	p.pad.PaddingLeft, p.pad.PaddingRight, p.pad.PaddingTop, p.pad.PaddingBottom =
@@ -895,11 +898,23 @@ local function redrawTabs(p: Parts, s: Sizes, scale: number, short: boolean)
 	cards:SetAttribute(Window.TALLEST_ATTR, tallest)
 	cards.ScrollingEnabled = contentH > room
 	local holder: Frame = cards :: any
+	-- (roomFill, issue 3646) the list grows into the room its tab group's frame leaves under it, and its rows spread
+	-- over a list taller than they are (the tallest tab's, the frame's), so no blank band shows under the last row
+	local fill = if RoomFill.on() then Window.fillSpare(p.window) else 0
+	if fill > 0 then
+		cards.Size = UDim2.new(1, 0, 0, cards.Size.Y.Offset + fill)
+	end
+	Window.filled(p.window, fill)
+	RoomFill.spread(cards)
 	if other then
 		QuestTabs.draw(tab, holder, s)
 	elseif tab == "today" then
 		for index, entry in daily do
 			drawQuest(entry, holder, index, s, TODAY_ACCENT)
+		end
+		if #daily == 0 and RoomFill.on() then
+			-- (roomFill) no quests yet (they come with the next day): a picture and its words, not a blank list
+			RoomFill.note(holder, "Quests", "No quests right now", colW - 13, cards.Size.Y.Offset - 6, s.count + 2)
 		end
 	else
 		-- on a short screen the week's rows are a little lower, so the crate card and every row fit
@@ -1015,6 +1030,12 @@ function QuestBook.build(root: Instance): Frame
 	end)
 	window.layer:GetPropertyChangedSignal("Visible"):Connect(function()
 		if window.layer.Visible then
+			redraw()
+		end
+	end)
+	-- (roomFill) the room its tab group's frame leaves changed: the list takes it
+	Window.onFill(window, function()
+		if window.layer.Visible and RoomFill.on() then
 			redraw()
 		end
 	end)

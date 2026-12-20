@@ -25,6 +25,7 @@ local StoreTabRules = require(Shared:WaitForChild("StoreTabRules"))
 local CrateOddsStrip = require(script.Parent:WaitForChild("CrateOddsStrip"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
+local RoomFill = require(script.Parent:WaitForChild("RoomFill"))
 local ShopMotion = require(script.Parent:WaitForChild("ShopMotion"))
 
 local ShopLook = {}
@@ -656,6 +657,12 @@ local function crateRow(
 end
 
 local function empty(page: Instance, s: Sizes)
+	if RoomFill.on() then
+		-- (roomFill, issue 3646) the shop picture and the words in the middle of the page, not one line at its top
+		local note = RoomFill.note(page, "Shop", ShopViewRules.EMPTY, 300, s.height - 12, s.name)
+		note.frame.LayoutOrder = 1
+		return
+	end
 	local label = words("Empty", page, s.name)
 	label.LayoutOrder = 1
 	label.FontFace = Kit.BODY_FACE
@@ -783,10 +790,11 @@ function ShopLook.draw(grid: Frame, ctx: Ctx)
 		return
 	end
 	local sales = ctx.sales
-	if ctx.current == "CatPass" and sales ~= nil and sales(page, width - 14, ctx.short) then
-		return
+	if not (ctx.current == "CatPass" and sales ~= nil and sales(page, width - 14, ctx.short)) then
+		cardGrid(page, ctx, s, width)
 	end
-	cardGrid(page, ctx, s, width)
+	-- (roomFill, issue 3646) a tab with fewer rows than the page holds spreads them over it, no blank band at its foot
+	RoomFill.spread(page)
 end
 
 return ShopLook

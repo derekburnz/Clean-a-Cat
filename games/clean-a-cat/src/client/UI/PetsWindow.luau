@@ -42,6 +42,7 @@ local DeviceWords = require(script.Parent:WaitForChild("DeviceWords"))
 local FuseAllPanel = require(script.Parent:WaitForChild("FuseAllPanel"))
 local HelperFace = require(script.Parent:WaitForChild("HelperFace"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
+local RoomFill = require(script.Parent:WaitForChild("RoomFill"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
 local Portraits = require(script.Parent:WaitForChild("Portraits"))
 local Window = require(script.Parent:WaitForChild("Window"))
@@ -928,6 +929,8 @@ function PetsWindow.redraw()
 	local scale, short = Kit.screenScale()
 	local s: Sizes = if short then SIZES.short else SIZES.full
 	local width = math.min(Window.wide(s.width, p.window), screenWidth(scale) - SCREEN_MARGIN)
+	-- (roomFill) what the card holds is drawn again: its room is not read until Window.filled
+	Window.fillPause(p.window)
 	Window.fit(p.window, width, s.band, s.title, s.badge, if short then SHORT_SHIFT else nil)
 	local pad = UDim.new(0, s.pad)
 	p.pad.PaddingLeft, p.pad.PaddingRight, p.pad.PaddingTop, p.pad.PaddingBottom =
@@ -1300,6 +1303,18 @@ function PetsWindow.redraw()
 	p.slots.Size = UDim2.new(1, 0, 0, shownH)
 	p.slots.CanvasSize = UDim2.fromOffset(0, slotsH)
 	p.slots.ScrollingEnabled = slotsH > shownH
+	-- (roomFill, issue 3646) both lists grow into the room its tab group's frame leaves under them (the Looks tab's
+	-- height), and their rows spread over a list taller than they are: no blank band under the last helper's row
+	local fill = if RoomFill.on() then Window.fillSpare(p.window) else 0
+	if fill > 0 then
+		p.scroll.Size = UDim2.new(1, 0, 0, p.scroll.Size.Y.Offset + fill)
+		p.slots.Size = UDim2.new(1, 0, 0, shownH + fill)
+	end
+	Window.filled(p.window, fill)
+	if RoomFill.on() then
+		RoomFill.spread(p.scroll)
+		RoomFill.spread(p.slots)
+	end
 end
 
 -- (crateMenu, issue 1518) The crate kind the player holds and how many crates in all (nil or 0 hides the row).
@@ -1402,6 +1417,12 @@ function PetsWindow.build(root: Instance): Frame
 	end)
 	DeviceWords.onChanged(function() -- (deviceWords) the slots' note names the device in use
 		if window.layer.Visible then
+			PetsWindow.redraw()
+		end
+	end)
+	-- (roomFill) the room its tab group's frame leaves changed: the lists take it
+	Window.onFill(window, function()
+		if window.layer.Visible and RoomFill.on() then
 			PetsWindow.redraw()
 		end
 	end)

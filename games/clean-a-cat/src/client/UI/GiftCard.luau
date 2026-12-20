@@ -35,6 +35,7 @@ local FreePetCard = require(script.Parent:WaitForChild("FreePetCard"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
 local Portraits = require(script.Parent:WaitForChild("Portraits"))
+local RoomFill = require(script.Parent:WaitForChild("RoomFill"))
 local Window = require(script.Parent:WaitForChild("Window"))
 
 local GiftCard = {}
@@ -324,6 +325,7 @@ local function redraw()
 		local f = FreePetCard.sizes(short)
 		local freeWidth =
 			Window.phoneWidth(p.window, math.min(f.width, screenWidth(scale) - SCREEN_MARGIN))
+		Window.fillPause(p.window)
 		Window.fit(
 			p.window,
 			freeWidth,
@@ -339,7 +341,8 @@ local function redraw()
 		p.columnsFrame.Visible = false
 		p.columnsFrame.AutomaticSize = Enum.AutomaticSize.None
 		p.columnsFrame.Size = UDim2.fromScale(1, 0)
-		FreePetCard.draw(state, freeWidth - 2 * f.pad, scale, short, tiny)
+		local fill = if RoomFill.on() then Window.fillSpare(p.window) else 0
+		Window.filled(p.window, FreePetCard.draw(state, freeWidth - 2 * f.pad, scale, short, tiny, fill))
 		return
 	end
 	FreePetCard.hide()
@@ -349,6 +352,7 @@ local function redraw()
 	-- (phoneFill, issue 3239) the room's whole width on a phone
 	local width = Window.phoneWidth(p.window, math.min(s.width, screenWidth(scale) - SCREEN_MARGIN))
 	Window.fit(p.window, width, s.band, s.title, s.badge, if short then SHORT_SHIFT else nil)
+	Window.filled(p.window, 0)
 	p.window.title.Text = GiftViewRules.title(state)
 	local pad = UDim.new(0, s.pad)
 	p.pad.PaddingLeft, p.pad.PaddingRight, p.pad.PaddingTop, p.pad.PaddingBottom =
@@ -552,6 +556,8 @@ function GiftCard.build(root: Instance): Frame
 	window.close.Activated:Connect(function()
 		window.layer.Visible = false
 	end)
+	-- (roomFill, issue 3646) the tab group's frame changed: the gift pictures take its room again
+	Window.onFill(window, redraw)
 
 	local pad = Instance.new("UIPadding")
 	pad.Name = "Pad"

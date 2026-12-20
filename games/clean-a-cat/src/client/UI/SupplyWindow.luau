@@ -22,11 +22,13 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+local RoomFillRules = require(Shared:WaitForChild("RoomFillRules"))
 local SupplyRules = require(Shared:WaitForChild("SupplyRules"))
 local SupplyViewRules = require(Shared:WaitForChild("SupplyViewRules"))
 
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
+local RoomFill = require(script.Parent:WaitForChild("RoomFill"))
 local Window = require(script.Parent:WaitForChild("Window"))
 
 local SupplyWindow = {}
@@ -196,13 +198,18 @@ local function redraw()
 	local s: Sizes = if short then SIZES.short else SIZES.full
 	local width = math.min(Window.wide(s.width, p.window), screenWidth(scale) - SCREEN_MARGIN)
 	Window.fit(p.window, width, s.band, s.title, s.badge, if short then SHORT_SHIFT else nil)
-	local pad = UDim.new(0, s.pad)
-	p.pad.PaddingLeft, p.pad.PaddingRight, p.pad.PaddingTop, p.pad.PaddingBottom =
-		pad, pad, pad, pad
-	p.stack.Padding = UDim.new(0, s.gap)
 	local tap = math.ceil(MIN_TAP / scale)
 	local edge = if short then 2 else 8 -- a short screen keeps only a thin rim around the full size buttons
 	local rowH = math.max(s.row, tap + edge)
+	-- (roomFill, issue 3646) the rows spread over the room the tab group's frame (the Build tab's) leaves under
+	-- them: as much more above, between and below them, so no blank band shows under the last one
+	local fill = if RoomFill.on() then Window.fillSpare(p.window) else 0
+	local share = RoomFillRules.gap(fill, #p.rows, rowH)
+	Window.filled(p.window, share * (#p.rows + 1))
+	local pad = UDim.new(0, s.pad)
+	p.pad.PaddingLeft, p.pad.PaddingRight, p.pad.PaddingTop, p.pad.PaddingBottom =
+		pad, pad, UDim.new(0, s.pad + share), UDim.new(0, s.pad + share)
+	p.stack.Padding = UDim.new(0, s.gap + share)
 	local inner = width - 2 * s.pad
 	for _, row in p.rows do
 		local shop = LiveFlags.isOn(SupplyRules.SHOP_FLAG)
@@ -509,6 +516,12 @@ function SupplyWindow.build(root: Instance): Frame
 	parts = { window = window, pad = pad, stack = stack, rows = rows }
 	window.layer:GetPropertyChangedSignal("Visible"):Connect(function()
 		if window.layer.Visible then
+			redraw()
+		end
+	end)
+	-- (roomFill) the room its tab group's frame leaves changed: the rows spread over it
+	Window.onFill(window, function()
+		if window.layer.Visible and RoomFill.on() then
 			redraw()
 		end
 	end)
