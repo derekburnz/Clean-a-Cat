@@ -1,0 +1,1 @@
+- Take button only a few steps from the counter cat, measured along the floor (takeClose, issue 3568, needs takeNear): `shared/TakeButtonRules.luau` (`CLOSE`, `CLOSE_LEAVE`, `reach` close argument, `away`), `client/Controllers/CarryController.luau` (`syncTakeButton`), spec `tests/specs/TakeButtonRules.spec.luau`.

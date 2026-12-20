@@ -1,0 +1,24 @@
+---
+name: window-empty-space
+description: A window keeps a big empty band under its content on some tab or screen size
+tags: [vault, recurring, ui]
+areas: [ui]
+match: ["empty space", "blank space", "dead space", "bunch of empty"]
+---
+# A window shows a big empty band
+
+**Area:** ui
+
+**Keeps happening:** A window takes a fixed height (often the tallest tab's, or "fill the phone") while one tab holds a single short row, so most of the card is blank.
+
+**Seen:** Looks grid "cut off with blank space under it" (issue 3516, looksFill, 2026-12-17); Daily tab of the Rewards window "a bunch of empty space and it looks weird" (Derek 2026-12-19).
+
+**Check:** In the window's gate scene on every tab at phone, tablet and desktop: content covers most of the body (no empty band taller than a row). Filling a phone means the content grows into the room (bigger cards and pictures), never padding. If the frame must stay one size across tabs (menus-not-filling-phone), the short tab's cards grow or centre in it; the frame does not shrink and jump.
+
+**Who checks:** Author; Review-QA (fail).
+
+**Tool wanted:** a UI gate check that measures how much of a window body its content covers. Filed as a tools issue (see checks.md line).
+
+**Why it matters:** Empty space reads as something missing or broken.
+
+Back to [checks](../checks.md) · [vault home](../README.md)
