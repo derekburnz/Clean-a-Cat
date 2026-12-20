@@ -45,20 +45,37 @@ return function()
 			expect(wall ~= strip).to.equal(true)
 		end)
 
-		it("paints the old VIP doorway fill's wainscot as the wall's, never its hotel side (wallFill, issue 3665)", function()
-			local wall = SolidWallRules.WALL
-			local strip = SolidWallRules.STRIP
-			-- CleanACat_Area_VipDoorFill at SpotVipDoor (x -7, the middle of the back wall's thickness, z 32.5)
-			-- its mint plank face, cap rail, baseboard and a groove, on the room side
-			expect(SolidWallRules.fillPaint(box(-7, 1.74, 31.92, 8, 2.5, 0.2), ROOM)).to.equal(wall)
-			expect(SolidWallRules.fillPaint(box(-7, 3.07, 31.88, 8.15, 0.26, 0.3), ROOM)).to.equal(strip)
-			expect(SolidWallRules.fillPaint(box(-7, 0.71, 31.895, 8.06, 0.44, 0.29), ROOM)).to.equal(strip)
-			expect(SolidWallRules.fillPaint(box(-11, 1.93, 31.9035, 0.09, 2.07, 0.217), ROOM)).to.equal(strip)
-			-- the pink outside band and the hotel wing's lining on its back keep their own colours
-			expect(SolidWallRules.fillPaint(box(-7, 1.98, 33.08, 8.06, 3, 0.2), ROOM)).to.equal(nil)
-			expect(SolidWallRules.fillPaint(box(-7, 5.3, 33.105, 9.08, 9.5, 0.29), ROOM)).to.equal(nil)
-			-- no closed room, nothing painted
-			expect(SolidWallRules.fillPaint(box(-7, 1.74, 31.92, 8, 2.5, 0.2), nil)).to.equal(nil)
-		end)
+		it(
+			"paints the old VIP doorway fill's wainscot as the wall's, never its hotel side (wallFill, issue 3665)",
+			function()
+				local wall = SolidWallRules.WALL
+				local strip = SolidWallRules.STRIP
+				-- CleanACat_Area_VipDoorFill at SpotVipDoor (x -7, the middle of the back wall's thickness, z 32.5)
+				-- its mint plank face, cap rail, baseboard and a groove, on the room side
+				expect(SolidWallRules.fillPaint(box(-7, 1.74, 31.92, 8, 2.5, 0.2), ROOM)).to.equal(
+					wall
+				)
+				expect(SolidWallRules.fillPaint(box(-7, 3.07, 31.88, 8.15, 0.26, 0.3), ROOM)).to.equal(
+					strip
+				)
+				expect(SolidWallRules.fillPaint(box(-7, 0.71, 31.895, 8.06, 0.44, 0.29), ROOM)).to.equal(
+					strip
+				)
+				expect(SolidWallRules.fillPaint(box(-11, 1.93, 31.9035, 0.09, 2.07, 0.217), ROOM)).to.equal(
+					strip
+				)
+				-- the pink outside band and the hotel wing's lining on its back keep their own colours
+				expect(SolidWallRules.fillPaint(box(-7, 1.98, 33.08, 8.06, 3, 0.2), ROOM)).to.equal(
+					nil
+				)
+				expect(SolidWallRules.fillPaint(box(-7, 5.3, 33.105, 9.08, 9.5, 0.29), ROOM)).to.equal(
+					nil
+				)
+				-- no closed room, nothing painted
+				expect(SolidWallRules.fillPaint(box(-7, 1.74, 31.92, 8, 2.5, 0.2), nil)).to.equal(
+					nil
+				)
+			end
+		)
 	end)
 end

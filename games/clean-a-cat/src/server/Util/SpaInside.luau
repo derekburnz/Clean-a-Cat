@@ -69,11 +69,7 @@ end
 
 -- What stands on or near the walls: the plot model's own decor (shown or waiting for its tier), the player's
 -- builds and stations. Not the room's shell, figures, workers or the theme itself.
-local function blockersOf(
-	plot: Model,
-	pivot: CFrame,
-	fill: SpaFill.Fill?
-): { ThemeInsideRules.Box }
+local function blockersOf(plot: Model, pivot: CFrame, fill: SpaFill.Fill?): { ThemeInsideRules.Box }
 	-- (wallFill, issue 3665) the old VIP doorway's wall piece is wall, not in the way; its picture still is
 	local wall: { [BasePart]: boolean } = {}
 	if fill then
@@ -307,7 +303,9 @@ function SpaInside.dress(plot: Model, theme: Model, item: string?)
 	end
 	local pivot = plot:GetPivot()
 	local fill = SpaFill.of(plot)
-	local blockers: { ThemeInsideRules.Box } = if decor ~= nil then blockersOf(plot, pivot, fill) else {}
+	local blockers: { ThemeInsideRules.Box } = if decor ~= nil
+		then blockersOf(plot, pivot, fill)
+		else {}
 	local sum = 0
 	for _, box in blockers do
 		sum += box.min.X + 2 * box.min.Y + 3 * box.min.Z + box.max.X + box.max.Y + box.max.Z
