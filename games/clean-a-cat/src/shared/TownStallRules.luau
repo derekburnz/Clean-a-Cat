@@ -470,43 +470,36 @@ function TownStallRules.decorCrateShown(isOn: (string) -> boolean): { string }
 end
 
 -- Row `row` (1 to 6) of the stock in `window`, or nil when its feature is off.
+local function make(slot: string, id: string, price: number, kind: string, rarity: string?): Offer
+	return { slot = slot, id = id, price = price, kind = kind, rarity = rarity }
+end
+
 function TownStallRules.stockOffer(window: number, row: number, isOn: (string) -> boolean): Offer?
 	local slot = TownStallRules.STOCK_SLOTS[row]
 	if slot == nil then
 		return nil
 	end
-	local base: Offer?
+	local base: Offer? = nil
 	if row == 1 then
 		if not isOn(CrateRules.FLAG) then
 			return nil
 		end
 		local kind = crateFor(window, isOn)
-		base = {
-			slot = slot,
-			id = kind,
-			price = TownStallRules.CRATE_PRICES[kind],
-			kind = TownStallRules.CRATE,
-		}
+		base = make(slot, kind, TownStallRules.CRATE_PRICES[kind], TownStallRules.CRATE)
 	elseif row == 2 then
 		if #TownStallRules.decorCrateShown(isOn) == 0 then
 			return nil
 		end
-		base = {
-			slot = slot,
-			id = TownStallRules.DECOR_CRATE,
-			price = TownStallRules.DECOR_CRATE_PRICE,
-			kind = TownStallRules.DECOR_CRATE,
-		}
+		base = make(
+			slot,
+			TownStallRules.DECOR_CRATE,
+			TownStallRules.DECOR_CRATE_PRICE,
+			TownStallRules.DECOR_CRATE
+		)
 	elseif row == 3 then
 		local pet = TownStallRules.offer(window, TownStallRules.PET, isOn)
 		if pet then
-			base = {
-				slot = slot,
-				id = pet.id,
-				price = pet.price,
-				rarity = pet.rarity,
-				kind = TownStallRules.PET,
-			}
+			base = make(slot, pet.id, pet.price, TownStallRules.PET, pet.rarity)
 		end
 	elseif row == 4 or row == 5 then
 		if not isOn(SupplyRules.FLAG) then
@@ -519,30 +512,18 @@ function TownStallRules.stockOffer(window: number, row: number, isOn: (string) -
 			-- another kit than row 4's
 			index = (first + TownStallRules.pick(window, 5, #bundles - 1) - 1) % #bundles + 1
 		end
-		base = {
-			slot = slot,
-			id = bundles[index].id,
-			price = TownStallRules.BUNDLE_PRICE,
-			kind = TownStallRules.SUPPLY,
-		}
+		base = make(slot, bundles[index].id, TownStallRules.BUNDLE_PRICE, TownStallRules.SUPPLY)
 	elseif row == 6 then
 		local decor = TownStallRules.offer(window, TownStallRules.DECOR, isOn)
 		if decor then
-			base = { slot = slot, id = decor.id, price = decor.price, kind = TownStallRules.DECOR }
+			base = make(slot, decor.id, decor.price, TownStallRules.DECOR)
 		end
 	end
 	if base == nil then
 		return nil
 	end
-	local offer: Offer = {
-		slot = base.slot,
-		id = base.id,
-		price = base.price,
-		rarity = base.rarity,
-		kind = base.kind,
-		left = count(window, row, base.kind :: string),
-	}
-	return offer
+	base.left = count(window, row, base.kind :: string)
+	return base
 end
 
 -- Every row's offer in `window` (stock switch on), in STOCK_SLOTS order; a row whose feature is off is left out.
