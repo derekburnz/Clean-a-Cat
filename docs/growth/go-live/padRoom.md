@@ -1,0 +1,1 @@
+- `padRoom` (issue 3679) with a gamepad a window stays inside its room, so Settings stays out of a sideways notch phone's notch; needs windowBig. May go live with the next live publish (a fix, nothing paid changes).
