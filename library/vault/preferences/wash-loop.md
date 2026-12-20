@@ -23,6 +23,7 @@ areas: [gameplay, ui, vfx, animation, design]
 - **Claws:** every nail shows through the water and one is highlighted at a time. (2026-12-16, issue 3324)
 - **Guide arrows update at once.** An arrow for something the player no longer needs goes the same moment; after any cat is picked up the arrow points at the tub. (2026-12-16)
 - **Tap targets are easy, not just bigger:** put the button by the thing it acts on (Take sits on or right under the cat) and make it easy to see. (2026-12-16)
+- **Take shows only when close:** the Take button comes only a few steps from the counter cat and goes when the player walks away; never from across the spa. "it then sticks on screen from far away even if you walk away which it shouldnt should only show when close enough" (2026-12-17, issue 3491); again "take button sticks on to screen too far away" (2026-12-19, issue 3568)
 - **The patience bar stops when the wash starts;** waiting cats do not leave while the player washes or reads a card. (issue 1247, 2026-12-15)
 - **No unskippable cutscene, no camera or cat turning by itself** against the player. (2026-11-23)
 - **Rarer cats pay more, but no tier dwarfs the rest.** (2026-12-09)

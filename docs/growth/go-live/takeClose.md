@@ -1,0 +1,1 @@
+- `takeClose` (issue 3568, Derek 2026-12-19: the Take button still showed from too far away with `takeNear` on): needs `takeNear` (and its `takeButton`, `takeSteady`, `counterLine`, `counterPills`) on. Client only, first session. May go live once Derek has seen on dev that Take shows only a few steps from the counter cat, not from the tub or the door, and goes when he steps back.
