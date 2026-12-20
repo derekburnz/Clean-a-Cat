@@ -569,6 +569,26 @@ local STAND_INS: { [string]: StandIn } = {
 		bare = true,
 	},
 	ShopBuildGarden = { glyph = "🔨", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
+	-- (expeditionBoard, issue 3622) only drawn once uploaded; ExpeditionBoardRules.picture keeps the theme stand-ins
+	ExpeditionGarden = {
+		glyph = "🌼",
+		fill = Color3.fromHex("DDF5D2"),
+		round = true,
+		bare = true,
+	},
+	ExpeditionFish = { glyph = "🐟", fill = Color3.fromHex("D6EEFB"), round = true, bare = true },
+	ExpeditionRooftops = {
+		glyph = "🌙",
+		fill = Color3.fromHex("E3DDF7"),
+		round = true,
+		bare = true,
+	},
+	ExpeditionCloud = {
+		glyph = "☁️",
+		fill = Color3.fromHex("FFF0C9"),
+		round = true,
+		bare = true,
+	},
 	ShopBuildCatHotel = {
 		glyph = "🔨",
 		fill = Color3.fromHex("FFFFFF"),
