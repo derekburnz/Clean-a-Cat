@@ -112,7 +112,10 @@ function GoalCard.build(card: Instance, order: number): Pieces
 	local chipEdge = Kit.stroke(reward, 1.5)
 	chipEdge.Color = CHIP_LINE
 	local chipPad = Instance.new("UIPadding")
-	chipPad.PaddingLeft, chipPad.PaddingRight = UDim.new(0, 5), UDim.new(0, 7)
+	-- (issue 3623) words grown by a larger Roblox text size reach further up the chip's round end: a little more room
+	-- at the right (Kit.textGrow is 0 at the default size and with textSizeFit off)
+	chipPad.PaddingLeft, chipPad.PaddingRight =
+		UDim.new(0, 5), UDim.new(0, 7 + math.ceil(Kit.textGrow(HEAD_TEXT) / 4))
 	chipPad.Parent = reward
 	local rewardRow = Instance.new("UIListLayout")
 	rewardRow.FillDirection = Enum.FillDirection.Horizontal
