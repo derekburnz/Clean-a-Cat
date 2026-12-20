@@ -1,0 +1,9 @@
+---
+name: event-clear
+description: Clear Winter Bells and Snow Globe windows (issue 3587, switch eventClear): Derek's ask, design, method
+---
+- Derek 2026-12-19 7:47 PM ET (two screenshots): Winter Bells booth unclear (what Epic+/the crate is, "+50" and calendar buttons, balance should be top right, end date badly placed, the Snow Globe tile not clearly a door). Snow Globe: bottom (pity, shards) poorly designed, the round % odds icon "looks weird", odds page hard to read. 7:49 PM: "no need for the bottom part of the menu to be so unclear also for gacha". Asked to find UI design tools/skills and save his preferences so it does not happen again.
+- Built (branch claude/project-thread-oysec8, client only, off by default): EventBoothWindow clearRefresh (end date top left, bells top right, titled offer cards: Snow Globe first with a big green Open, daily gift "Take 50", Snow Crate with "A pet! 12% Epic or better", "2 of 4 bought", Odds and Buy). Advent button dropped from the booth when rewardsOne is on (one way in). GachaWindow: chances as coloured words, worded Odds, bells top right, pity bar card (n/20), shard shop titled card with tiles, roll cards with no empty Robux room, odds page of white rarity cards in dark ink. Gate scenes EventClear.luau (scrollTo for the lower part).
+- Saved for next time: vault menus-and-windows lines (2026-12-19), recurring page unclear-menu-pieces, a fail line in checks.md, skill ui-review section 11 "Clear at a glance" (with the gate picture method), ui CONTEXT standing rule.
+- Outside skills checked: gamedev-skills game-ui-ux (Apache-2.0) and omer-metin game-ui-design: layout only, already in roblox-gui; not copied.
+- Thread's picks, not Derek's: Snow Globe card first (his "most importantly"), "Roll for winter items" wording, booth bells shown in the body's top right (not the title band, which is Window.luau's hot file).

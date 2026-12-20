@@ -15,4 +15,5 @@ Facts and traps:
 - The board screen is only 5.4 by 5 studs (486 by 450 px). Three rows is the limit for text read from a walk away.
 - The board's SurfaceGui is not under PlayerGui, so warmTheme does not recolour it. World board text needs the warm ink set by hand.
 - Event squares use uploaded icon names only. Real in-game screenshots need a group upload through the image gate first, then an icon name.
+- Derek 2026-12-19 7:39 PM ET: the What's new window should close when walked away. Board has no drawn ring, only the Look prompt (10 studs). Switch boardLeave (issue 3569, PR 3585): a Look-opened window closes past 12 studs (BoardController.watchLeave).
 - The Board window's X meets the coin pill on the A06 size at default switches (old tiles too); `windowFit` (on in dev) clears it. The gate scene sets it.
