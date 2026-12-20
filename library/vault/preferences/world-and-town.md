@@ -12,7 +12,7 @@ areas: [gameplay, model, design, vfx]
 - **Things line up:** helper tubs sit in line with the other tubs, not parked at the back. (2026-12-10)
 - **No pointless parts:** a roof starts at the rim; trim that reads as a pointless extension goes. (2026-12-10)
 - **Nothing floats,** effects included (no Z's hanging in the air). Check: [floating-model-parts](../recurring/floating-model-parts.md)
-- **Cat hotel:** a roomy play space, never rows of stalls. (2026-12-09)
+- **Cat hotel:** a roomy play space, never rows of stalls. (2026-12-09) Its back windows are real see-through windows (2026-12-19, issue 3575); no old door leaf left on a wall (2026-12-19, issue 3574).
 
 ## Signs and marks
 - **No repeated signage on every plot.** An empty spa has shut doors and one small Empty sign. (2026-12-16)
@@ -22,6 +22,7 @@ areas: [gameplay, model, design, vfx]
 - **The builder works at the thing he builds** and never swings at nothing; his toolbox goes with him. A finished build drops into place in a short builder scene, never cones. (2026-12-16, issues 3349, 3329)
 - **Cat face bubbles** always show over the cats in the spa, smaller the further away, and not too big up close. (2026-12-16)
 - Station name signs: short text with a picture. (2026-12-09)
+- **Every station works the same way:** a sign, a semicircle ring in front, its window opens on walk-up and closes on walk-off, and a small red "!" when something is ready or a slot is free. "make a clear check in area with sign and maybe a semi circle outline like the other stations ... and red exclamation mark if they are ready to be claimed or slots open to be used" (2026-12-19, hotel Expedition Desk, issue 3573). "free pet circle doesn't work and the station/pet for it kind of sucks" (2026-12-19). Check: [station-ring-broken](../recurring/station-ring-broken.md)
 
 ## Town
 - The player lives at the spa; the town holds stations to visit (leaderboards, limited stock, event booth, free cat stand). (2026-12-08)
