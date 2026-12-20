@@ -126,6 +126,41 @@ return function()
 		end)
 	end)
 
+	describe("StoreTabRules shopTrim (issue 3580)", function()
+		it("is off by default", function()
+			expect(LiveFlags.OFF_BY_DEFAULT[StoreTabRules.TRIM_FLAG]).to.equal(true)
+			expect(table.find(LiveFlags.KEYS, StoreTabRules.TRIM_FLAG) ~= nil).to.equal(true)
+		end)
+
+		it("drops the Boosts and Crates tabs and sends Boosts to Passes", function()
+			local trim = only({ shopTrim = true, catPass = true, codes = true })
+			local ids: { string } = {}
+			for _, tab in StoreTabRules.tabs(trim) do
+				table.insert(ids, tab.id)
+			end
+			expect(table.find(ids, "Boosts")).to.equal(nil)
+			expect(table.find(ids, "Crates")).to.equal(nil)
+			expect(table.find(ids, "Passes") ~= nil).to.equal(true)
+			expect(StoreTabRules.clean("Boosts", trim)).to.equal("Passes")
+			expect(StoreTabRules.clean("Crates", trim)).to.equal("Featured")
+			expect(StoreTabRules.clean("Boosts", only({}))).to.equal("Boosts")
+		end)
+
+		it("lists the coin boosts on Passes", function()
+			local input: StoreTabRules.Input = {
+				passes = passes,
+				crates = {},
+				starter = nil,
+				catPass = false,
+				boostsInPasses = true,
+			}
+			local got = StoreTabRules.entries("Passes", input)
+			expect(#got).to.equal(5)
+			expect(table.find(keys(got), "DoubleCoins") ~= nil).to.equal(true)
+			expect(got[#got].key).to.equal("Lou")
+		end)
+	end)
+
 	describe("StoreTabRules passGrid (issue 3387)", function()
 		local function entry(key: string, wide: boolean): any
 			return {
