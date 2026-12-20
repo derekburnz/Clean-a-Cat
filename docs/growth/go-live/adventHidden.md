@@ -1,0 +1,1 @@
+- `adventHidden` (issue 3579) advent doors hide their prize until opened, then uncover it; needs advent and christmasEvent on. May go live after Derek sees it on dev (a look change, nothing paid or random).

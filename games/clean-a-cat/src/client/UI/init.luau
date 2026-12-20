@@ -752,6 +752,8 @@ function UI.init()
 	end)
 	-- (crateShelf, issue 2622) the Crates window, one card per crate, opened from the Pets window's crates row
 	windows.CrateShelf = require(script:WaitForChild("CrateShelf")).build(root)
+	-- (shelfReady, issue 3584) its pictures kept ready while the Pets window, the way in, is open
+	require(script:WaitForChild("CrateShelf")).warmWith(windows.Pets)
 	-- (eventGacha, issue 2194) the snow globe rolls, opened only from the booth's Snow Globe button
 	windows.SnowGlobe = require(script:WaitForChild("GachaWindow")).build(root)
 	require(script:WaitForChild("EventBoothWindow")).onGlobe(function()
