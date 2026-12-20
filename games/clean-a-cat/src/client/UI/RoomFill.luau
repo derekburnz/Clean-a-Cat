@@ -187,7 +187,7 @@ local function apply(list: GuiObject)
 	local gapNow = 0
 	local gapBase = gapOf(layout)
 	local padBase = pad.PaddingTop.Offset
-	if was and was.layout == layout then
+	if was and (was.layout :: Instance) == (layout :: Instance) then
 		if math.abs(gapOf(layout) - (was.gapBase + was.gap)) < 0.01 then
 			gapBase = was.gapBase
 			gapNow = was.gap
