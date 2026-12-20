@@ -26,11 +26,7 @@ return {
 				h.flag("catHotel", true)
 				h.flag("expansionDoor", true)
 				h.flag("hotelExpeditions", true)
-				h.UI.setExpeditions(
-					{ open = true, wins = {}, crews = {}, now = os.time() },
-					0,
-					pets()
-				)
+				h.UI.setExpeditions({ open = true, wins = {}, crews = {}, now = os.time() }, 0, pets())
 				h.UI.open("Expeditions")
 			end,
 		},
@@ -45,12 +41,7 @@ return {
 					open = true,
 					wins = { easy = 3, medium = 3 },
 					crews = {
-						["1"] = {
-							key = "medium",
-							pets = { 1, 2 },
-							startAt = t - 900,
-							endsAt = t + 900,
-						},
+						["1"] = { key = "medium", pets = { 1, 2 }, startAt = t - 900, endsAt = t + 900 },
 						["2"] = { key = "easy", pets = { 9 }, startAt = t - 700, endsAt = t - 100 },
 					},
 					now = t,

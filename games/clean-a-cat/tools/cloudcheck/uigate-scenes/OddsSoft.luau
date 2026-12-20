@@ -25,19 +25,13 @@ local function card(ready, days)
 			seen += 1
 			local badge = hit:FindFirstChild("Badge")
 			assert(badge, `OddsSoft: day {day}'s chances have no badge`)
-			assert(
-				badge.BackgroundColor3 == Color3.new(1, 1, 1),
-				`OddsSoft: day {day}'s badge is not white`
-			)
+			assert(badge.BackgroundColor3 == Color3.new(1, 1, 1), `OddsSoft: day {day}'s badge is not white`)
 			local pic = hit.Parent
 			assert(
 				badge.AbsoluteSize.X <= pic.AbsoluteSize.X * 0.34,
 				`OddsSoft: day {day}'s badge {badge.AbsoluteSize.X} px is over a third of its picture {pic.AbsoluteSize.X} px`
 			)
-			assert(
-				hit.AbsoluteSize.X >= 43.5,
-				`OddsSoft: day {day}'s tap area is {hit.AbsoluteSize.X} px (badge {badge.AbsoluteSize.X}), under 44`
-			)
+			assert(hit.AbsoluteSize.X >= 43.5, `OddsSoft: day {day}'s tap area is {hit.AbsoluteSize.X} px (badge {badge.AbsoluteSize.X}), under 44`)
 		end
 	end
 	assert(seen >= 3, `OddsSoft: only {seen} crate days carry the chances badge`)
