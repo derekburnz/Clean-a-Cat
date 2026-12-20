@@ -1,0 +1,1 @@
+CatPass kept track (issue 3601): passKeep (reward columns built while shut, kept between opens, only changed columns built again): games/clean-a-cat/src/client/UI/CatPassWindow.luau, games/clean-a-cat/src/shared/CatPassKeepRules.luau, games/clean-a-cat/tests/specs/CatPassKeepRules.spec.luau, games/clean-a-cat/tools/cloudcheck/uigate-scenes/PassKeep.luau

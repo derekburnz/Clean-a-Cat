@@ -1,0 +1,1 @@
+- Take guide aims at the cat the Take button takes (takeOne, issue 3629, needs takeSteady): `shared/TakeOneRules.luau` (`aim`), `client/Controllers/CarryController.luau` (`takeSpot`, read by `takePoint` for ShowHow's first-time finger and by `leadToTake`), spec `tests/specs/TakeOneRules.spec.luau`.
