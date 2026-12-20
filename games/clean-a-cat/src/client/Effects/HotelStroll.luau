@@ -651,9 +651,9 @@ startStay = function(
 		frame = spot,
 		tunnel = tunnel,
 		tunnelTotal = total,
-		z = nil,
-		zLabels = nil,
-		zSeen = nil,
+		z = nil :: BillboardGui?,
+		zLabels = nil :: { TextLabel }?,
+		zSeen = nil :: number?,
 		gone = cat.Destroying:Once(function()
 			rememberSeen(cat, stay.frame)
 			endStay(stay)
