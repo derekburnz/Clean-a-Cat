@@ -2,7 +2,9 @@
 -- square with the server's TownMapService, starts WalkUpController and the controllers its stations open, then:
 --   for every ring it draws: stand far away, step into the ring's middle (a window must open), step out far again
 --   (that window must close); once before and once after the free pet gift is claimed;
---   for every station that still shows a hand prompt: press it, then walk away (a window it opened must close).
+--   for every station that still shows a hand prompt: press it, then walk away (a window it opened must close);
+--   with ringBack on, every ring of a stand that steps back keeps its inner rim off the tan road round the fountain
+--   (TownPropRules.ROAD_EDGE studs out or more; issue 3600: the free pet stand stepped back with a full size ring).
 -- Prints one line per finding: "RING <key>", "CHECK <key>" and "FAIL <key> <what>", key = <station>:<state>:<step>.
 local h, UIShim = ...
 local UI = h.UI
@@ -15,6 +17,7 @@ local need = function(path: string): any
 	return UIShim.require(path)
 end
 local SpaLayout = need("ReplicatedStorage.Shared.SpaLayout")
+local LiveFlags = need("ReplicatedStorage.Shared.LiveFlags")
 local TownPropRules = need("ReplicatedStorage.Shared.TownPropRules")
 local WalkUpRules = need("ReplicatedStorage.Shared.WalkUpRules")
 local GiftRules = need("ReplicatedStorage.Shared.GiftRules")
@@ -161,14 +164,20 @@ local function clean()
 	UIShim.advance(0.2)
 end
 
-local function rings(): { { station: string, middle: Vector3, radius: number } }
+local function rings(): { { station: string, middle: Vector3, radius: number, asset: string? } }
 	local found = {}
 	for _, model in stations:GetChildren() do
 		local ring = model:FindFirstChild(StandRing.NAME)
 		local floor = if ring then ring:FindFirstChild("Floor") else nil
 		if floor and floor:IsA("BasePart") then
 			local station = string.sub(model.Name, #TownPropRules.NAME_PREFIX + 1)
-			table.insert(found, { station = station, middle = floor.Position, radius = floor.Size.Y / 2 })
+			local asset = model:GetAttribute(TownPropRules.ASSET_ATTRIBUTE)
+			table.insert(found, {
+				station = station,
+				middle = floor.Position,
+				radius = floor.Size.Y / 2,
+				asset = if type(asset) == "string" then asset else nil,
+			})
 		end
 	end
 	table.sort(found, function(a, b)
@@ -177,10 +186,41 @@ local function rings(): { { station: string, middle: Vector3, radius: number } }
 	return found
 end
 
+-- the fountain: halfway between the two spots across it (TownPropRules.ACROSS), as TownPropRules.spotFrame finds it
+local function fountain(): Vector3?
+	local found: { Vector3 } = {}
+	for _, name in TownPropRules.ACROSS do
+		local spot = town:FindFirstChild(TownPropRules.SPOT_PREFIX .. name, true)
+		if spot and spot:IsA("Attachment") then
+			table.insert(found, (spot :: Attachment).WorldPosition)
+		end
+	end
+	return if #found == 2 then (found[1] + found[2]) / 2 else nil
+end
+local backOn = LiveFlags.isOn(TownPropRules.LAYOUT_FLAG)
+	and LiveFlags.isOn(TownPropRules.FRONT_FLAG)
+	and LiveFlags.isOn(TownPropRules.BACK_FLAG)
+
 local function walkRings(state: string)
+	local centre = fountain()
 	for _, ring in rings() do
 		local key = `{ring.station}:{state}`
 		out(`RING {key} r={string.format("%.1f", ring.radius)}`)
+		if
+			state == "new"
+			and backOn
+			and centre
+			and TownPropRules.stepsBack(ring.station, ring.asset)
+		then
+			local flat = Vector3.new(ring.middle.X - centre.X, 0, ring.middle.Z - centre.Z)
+			local inner = flat.Magnitude - ring.radius
+			out(`CHECK {key}:road`)
+			if inner < TownPropRules.ROAD_EDGE - 0.05 then
+				out(
+					`FAIL {key}:road the ring's inner rim is {string.format("%.1f", inner)} studs from the fountain, on the tan road (wants {TownPropRules.ROAD_EDGE})`
+				)
+			end
+		end
 		clean()
 		moveTo(ring.middle, STEP)
 		local opened = openWindows()
@@ -236,7 +276,9 @@ for _, model in stations:GetChildren() do
 		local left = openWindows()
 		out(`CHECK {key}:close`)
 		if #left > 0 then
-			out(`FAIL {key}:close {table.concat(left, "+")} stayed open after walking away from the station`)
+			out(
+				`FAIL {key}:close {table.concat(left, "+")} stayed open after walking away from the station`
+			)
 		end
 	end
 end
