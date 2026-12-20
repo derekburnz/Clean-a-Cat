@@ -10,7 +10,8 @@
 --                                 the save before anything is paid, so it pays once.
 -- The client is told the state with the event Expeditions after every change, and the result with ExpeditionPaid.
 -- A placeholder Expedition Desk (a counter, a sign and a cat guide) stands at the desk spot until the model issue's
--- assets land. No Robux anywhere.
+-- assets land. With expeditionDesk on (issue 3573) a hotel with a SpotExpeditionDesk (the wing and the playroom) gets
+-- the full size check-in there instead, its sign worded "Expeditions". No Robux anywhere.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -18,6 +19,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local BowRules = require(Shared:WaitForChild("BowRules"))
 local CrateRules = require(Shared:WaitForChild("CrateRules"))
 local ExpansionRules = require(Shared:WaitForChild("ExpansionRules"))
+local ExpeditionDeskRules = require(Shared:WaitForChild("ExpeditionDeskRules"))
 local ExpeditionRules = require(Shared:WaitForChild("ExpeditionRules"))
 local Guard = require(Shared:WaitForChild("Guard"))
 local HotelRules = require(Shared:WaitForChild("HotelRules"))
@@ -220,6 +222,26 @@ local function onCollect(player: Player, rawSlot: unknown)
 	send(player)
 end
 
+-- (expeditionDesk) The check-in's sign word on its board's face, in the hotel's sign look.
+local function signWord(face: BasePart)
+	local gui = Instance.new("SurfaceGui")
+	gui.Name = "SignWord"
+	gui.Face = Enum.NormalId.Front
+	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	gui.PixelsPerStud = 50
+	gui.LightInfluence = 0.3
+	gui.Parent = face
+	local label = Instance.new("TextLabel")
+	label.Size = UDim2.fromScale(0.92, 0.84)
+	label.Position = UDim2.fromScale(0.04, 0.08)
+	label.BackgroundTransparency = 1
+	label.Text = ExpeditionDeskRules.SIGN_WORD
+	label.Font = Enum.Font.FredokaOne
+	label.TextScaled = true
+	label.TextColor3 = Color3.fromRGB(120, 60, 70)
+	label.Parent = gui
+end
+
 -- The placeholder desk at the hotel's desk spot: a counter, a sign and a cat guide, anchored, no scripts.
 local function drawDesk(player: Player, hotel: Model)
 	local old = hotel:FindFirstChild(DESK_NAME)
@@ -240,7 +262,34 @@ local function drawDesk(player: Player, hotel: Model)
 	local assets = ReplicatedStorage:FindFirstChild("Assets")
 	local deskAsset = if assets then assets:FindFirstChild(DESK_ASSET) else nil
 	local guideAt = at * CFrame.new(0, 2.4, 1.6)
-	if deskAsset and deskAsset:IsA("Model") then
+	-- (expeditionDesk, issue 3573) the check-in at its own lobby spot, at full size
+	local checkSpot = if ExpeditionDeskRules.on(LiveFlags.isOn)
+		then hotel:FindFirstChild(ExpeditionDeskRules.SPOT, true)
+		else nil
+	local checkAsset = if checkSpot and assets
+		then assets:FindFirstChild(ExpeditionDeskRules.ASSET)
+		else nil
+	if checkSpot and checkSpot:IsA("Attachment") and checkAsset and checkAsset:IsA("Model") then
+		local model = (checkAsset :: Model):Clone() :: Model
+		model.Name = "Desk"
+		model:PivotTo((checkSpot :: Attachment).WorldCFrame)
+		for _, piece in model:GetDescendants() do
+			if piece:IsA("BasePart") then
+				(piece :: BasePart).Anchored = true
+				if
+					string.sub(piece.Name, -#ExpeditionDeskRules.SIGN_ENDING)
+					== ExpeditionDeskRules.SIGN_ENDING
+				then
+					signWord(piece :: BasePart)
+				end
+			end
+		end
+		model.Parent = desk
+		local guideSpot = model:FindFirstChild("GuideSpot", true)
+		if guideSpot and guideSpot:IsA("Attachment") then
+			guideAt = (guideSpot :: Attachment).WorldCFrame
+		end
+	elseif deskAsset and deskAsset:IsA("Model") then
 		-- The real desk (model issue 3416): its guide spot says where the cat stands.
 		local model = (deskAsset :: Model):Clone() :: Model
 		model.Name = "Desk"
@@ -344,7 +393,9 @@ function ExpeditionService.Start()
 	end)
 	DataService.onLoaded:Connect(send)
 	PetService.onShow(send) -- a pet got, fused or placed: the picker's spare list changes
-	for _, flag in { ExpeditionRules.FLAG, HotelRules.FLAG, ExpansionRules.FLAG } do
+	for _, flag in
+		{ ExpeditionRules.FLAG, HotelRules.FLAG, ExpansionRules.FLAG, ExpeditionDeskRules.FLAG }
+	do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
 			:Connect(function()
 				for _, player in Players:GetPlayers() do
