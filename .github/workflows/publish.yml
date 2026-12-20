@@ -254,6 +254,8 @@ jobs:
       # count is over 8,000 parts and never stops a publish.
       - name: Count the full street's parts (speed budget, report only)
         if: vars.SMOKE_TEST != 'false'
+        # Report only: a slip here (issue 3644) must never stop the publish steps below.
+        continue-on-error: true
         working-directory: ${{ env.GAME_DIR }}
         env:
           SMOKE_VERSION: ${{ steps.smokeversion.outputs.version }}
@@ -261,15 +263,27 @@ jobs:
           out=$(mktemp)
           if bash tools/opencloud/run-luau.sh tools/opencloud/StreetCount.luau "$SMOKE_VERSION" >"$out" 2>&1; then
             cat "$out"
-            parts=$(grep -oE 'STREET_PARTS=[0-9]+' "$out" | grep -oE '[0-9]+$' | tail -1)
+            # Every pipeline here ends in "|| true": the step runs under bash -e, and a grep that finds nothing (a
+            # Roblox 503 page in place of the printed lines, issue 3644) must not fail the publish.
+            parts=$(grep -oE 'STREET_PARTS=[0-9]+' "$out" | grep -oE '[0-9]+$' | tail -1 || true)
+            if [ -z "$parts" ]; then
+              # The printed lines were lost but the task's return value (the same count) came back.
+              parts=$(grep -oE '^== COMPLETE: \{"results":\[[0-9]+\]\}' "$out" | grep -oE '[0-9]+' | tail -1 || true)
+            fi
             {
-              echo "- Street count on version $SMOKE_VERSION (budget 8,000 parts, fail line 9,000):"
+              if [ -n "$parts" ]; then
+                echo "- Street count on version $SMOKE_VERSION: $parts parts with six customers (budget 8,000 parts, fail line 9,000):"
+              else
+                echo "- Street count on version $SMOKE_VERSION: **no count** in the output (see the log)"
+              fi
               echo
               echo '```'
-              grep -A80 'street count:' "$out" | grep -v 'STREET_PARTS' | grep -v '^== '
+              grep -A80 'street count:' "$out" | grep -v 'STREET_PARTS' | grep -v '^== ' || echo "(the printed lines did not come back from Roblox)"
               echo '```'
             } >> "$GITHUB_STEP_SUMMARY"
-            if [ -n "$parts" ] && [ "$parts" -gt 8000 ]; then
+            if [ -z "$parts" ]; then
+              echo "::warning::The street count printed no part count; the publish goes on. See this step's log."
+            elif [ "$parts" -gt 8000 ]; then
               echo "::warning::The street with six customers has $parts parts, over the speed budget's 8,000 (docs/playtests/speed-budget.md)."
             fi
           else
@@ -283,6 +297,8 @@ jobs:
       # Dev only, because it starts the services for real. Report only for now: it warns and never stops a publish.
       - name: Start the server with no player and list its errors (dev only, report only)
         if: vars.SMOKE_TEST != 'false' && env.TARGET == 'dev'
+        # Report only: a slip here (issue 3644) must never stop the publish steps below.
+        continue-on-error: true
         working-directory: ${{ env.GAME_DIR }}
         env:
           SMOKE_VERSION: ${{ steps.smokeversion.outputs.version }}
