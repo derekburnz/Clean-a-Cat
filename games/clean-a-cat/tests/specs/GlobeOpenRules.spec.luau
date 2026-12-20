@@ -98,5 +98,28 @@ return function()
 			end
 			expect(#GlobeOpenRules.clean(many)).to.equal(GlobeOpenRules.MAX)
 		end)
+
+		it(
+			"plays only cues the game has, behind its own switch (globeChime, issue 3630)",
+			function()
+				expect(table.find(LiveFlags.KEYS, GlobeOpenRules.CHIME_FLAG)).to.be.ok()
+				expect(LiveFlags.OFF_BY_DEFAULT[GlobeOpenRules.CHIME_FLAG]).to.equal(true)
+				local Client = game:GetService("StarterPlayer")
+					:WaitForChild("StarterPlayerScripts")
+					:WaitForChild("Client")
+				local Cues = require(Client:WaitForChild("Audio"):WaitForChild("Cues")) :: any
+				for _, cue in GlobeOpenRules.SOUNDS do
+					expect(Cues[cue]).to.be.ok()
+				end
+				for _, rarity in EventGachaRules.RARITIES do
+					local cue, pitch = GlobeOpenRules.itemSound(rarity)
+					expect(Cues[cue]).to.be.ok()
+					expect(pitch >= 1).to.equal(true)
+				end
+				local _, legendary = GlobeOpenRules.itemSound("Legendary")
+				local _, rare = GlobeOpenRules.itemSound("Rare")
+				expect(legendary > rare).to.equal(true)
+			end
+		)
 	end)
 end

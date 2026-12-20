@@ -24,6 +24,7 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local GiftRevealRules = require(Shared:WaitForChild("GiftRevealRules"))
 local GlobeOpenRules = require(Shared:WaitForChild("GlobeOpenRules"))
+local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 
 local Comfort = require(script.Parent:WaitForChild("Comfort"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
@@ -65,6 +66,23 @@ local ICE = Color3.fromHex("D9F1FF") -- the shards' pill
 local ICE_INK = Color3.fromHex("1E5F8C")
 
 local current: ScreenGui? = nil
+
+-- (globeChime, issue 3630) One of the opening's sounds through client/Audio, while that switch is on. Audio is
+-- required here, on the first sound, so the pop-up costs nothing more with the switch off.
+local function chime(cue: string, pitch: number?)
+	if not LiveFlags.isOn(GlobeOpenRules.CHIME_FLAG) then
+		return
+	end
+	local client = (script.Parent :: Instance).Parent
+	local audio = if client then client:FindFirstChild("Audio") else nil
+	if audio == nil or not audio:IsA("ModuleScript") then
+		return
+	end
+	local ok, Audio = pcall(require, audio)
+	if ok and type(Audio) == "table" and type((Audio :: any).play) == "function" then
+		(Audio :: any).play(cue, if pitch then { pitch = pitch } else nil)
+	end
+end
 local stopCurrent: (() -> ())? = nil
 
 local function frame(
@@ -681,6 +699,9 @@ local function play(given: { GlobeOpenRules.Item }, pose: Pose?)
 		counter.Text = ""
 		title.Text = "You got"
 		summaryView(stage, items)
+		if pose == nil then
+			chime(GlobeOpenRules.SOUNDS.summary)
+		end
 		-- the bottom row: the new count and the shards got, then OK
 		local info = frame("Info", row, UDim2.fromOffset(170, side), UDim2.fromOffset(18, 0))
 		local layout = Instance.new("UIListLayout")
@@ -737,6 +758,9 @@ local function play(given: { GlobeOpenRules.Item }, pose: Pose?)
 		globeArea.Visible = false
 		flash.BackgroundTransparency = 1
 		local item = items[at]
+		if pose == nil then
+			chime(GlobeOpenRules.itemSound(item.rarity))
+		end
 		local draw, settled = itemView(stage, item, still)
 		itemView_ = stage:FindFirstChild("Item") :: Frame?
 		drawItem = draw
@@ -828,6 +852,7 @@ local function play(given: { GlobeOpenRules.Item }, pose: Pose?)
 		-- Reduced Motion: straight to the first item, drawn whole
 		showItem(1)
 	else
+		chime(GlobeOpenRules.SOUNDS.shake)
 		stepping = RunService.RenderStepped:Connect(function()
 			local t = os.clock() - began
 			if phase == "open" then
@@ -838,6 +863,7 @@ local function play(given: { GlobeOpenRules.Item }, pose: Pose?)
 				phase = "burst"
 				globe.Rotation = 0
 				sparkle(stage, bestColor, CARD_W / 2, middle)
+				chime(GlobeOpenRules.SOUNDS.burst)
 				began = os.clock()
 				return
 			end
