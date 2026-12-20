@@ -21,9 +21,10 @@ Lasting reasons are in [owner.md](../../_shared/owner.md); this page lists each 
 - A finished thread resolves itself; close issues and PRs as soon as the work merges. (2026-12-08; Cat Cafe 2026-11-11)
 - Save "do later" information in files, never as idle threads or open reminder issues. (2026-12-09)
 - **Routine upkeep runs itself:** nightly check fixes, the vault nightly update and the tidy pass need no new issue and no oversight (skill `routine-upkeep`). (2026-12-17)
+- **Auto-merge on review:** every PR that passes Review-QA may be armed by any thread; finish open issues with our own recommendations while he is away. (2026-12-20)
 - Shared project folder: nothing loose at the top. Only `CLAUDE.md` and the purpose folders sit there; every file for an issue goes in `work/<issue>-<name>/`. (2026-12-08, repeated 2026-12-10 and 2026-12-11: "stop letting this happen") See [shared-folder-top-level](../recurring/shared-folder-top-level.md).
 - Screenshots only for look issues; few messages between threads (tokens). (2026-12-08)
-- Studio: Derek playtests himself; Sync-Agent uses Studio only for placement and publishing, and only when he says. STOP since 2026-12-11: no thread opens Studio on his PC until he says so again.
+- Studio: Derek playtests himself. Studio testing on his PC is allowed again (2026-12-17, lifts the 2026-12-11 stop); live has no real players yet, so a live push need not wait on Studio checks. Sync-Agent only files issues, copies memory and places; real PC work (video, Studio takes) gets its own task thread (2026-12-20). PC permission prompts should offer "Always allow" (2026-12-20).
 - Live: a change, switch flip or restart on live needs his own words; dev gets every merge. A standing OK lets dev go to live any time until ads start. (2026-12-08)
 - Never type his passwords or codes; he does uploads of store media, store settings, keys and ad budgets himself.
 - Free tools are fine; paid tools need his OK. (Cat Cafe, 2026-11-18)
