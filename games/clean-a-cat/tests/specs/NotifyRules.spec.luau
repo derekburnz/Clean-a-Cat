@@ -53,6 +53,58 @@ return function()
 			expect(NotifyRules.cleanDue("junk")).to.equal(nil)
 		end)
 
+		describe("expeditionNotify", function()
+			local LiveFlags = require(game:GetService("ReplicatedStorage").Shared.LiveFlags)
+			local function crew(key: string, endsAt: number)
+				return { key = key, pets = { 1 }, startAt = 0, endsAt = endsAt }
+			end
+
+			it("is a switch, off by default, with a dev string and a live slot", function()
+				expect(table.find(LiveFlags.KEYS, NotifyRules.EXPEDITION_FLAG)).to.be.ok()
+				expect(LiveFlags.OFF_BY_DEFAULT[NotifyRules.EXPEDITION_FLAG]).to.equal(true)
+				expect(NotifyRules.messageId(NotifyRules.EXPEDITION_KIND, 10778775478) ~= "").to.equal(
+					true
+				)
+				expect(type(NotifyRules.EXPEDITION_MESSAGE_IDS[10778773655])).to.equal("string")
+			end)
+
+			it("queues only Hard and Extreme crews, for when the last is back", function()
+				expect(NotifyRules.expeditionDueAtLeave({}, 100)).to.equal(nil)
+				local short = { ["1"] = crew("easy", 700), ["2"] = crew("medium", 1900) }
+				expect(NotifyRules.expeditionDueAtLeave(short, 100)).to.equal(nil)
+				local crews = { ["1"] = crew("hard", 7300), ["2"] = crew("extreme", 28900) }
+				local due = NotifyRules.expeditionDueAtLeave(crews, 100) :: NotifyRules.Due
+				expect(due.kind).to.equal(NotifyRules.EXPEDITION_KIND)
+				expect(due.item).to.equal("extreme")
+				expect(due.endsAt).to.equal(28900)
+				expect(NotifyRules.expeditionDueAtLeave(crews, 30000)).to.equal(nil) -- all back already
+			end)
+
+			it("reads a queued expedition message back through a check", function()
+				local due = NotifyRules.cleanDue({
+					item = "hard",
+					endsAt = 77,
+					kind = NotifyRules.EXPEDITION_KIND,
+				}) :: NotifyRules.Due
+				expect(due.kind).to.equal(NotifyRules.EXPEDITION_KIND)
+				expect(due.item).to.equal("hard")
+				expect(
+					NotifyRules.cleanDue({
+						item = "easy",
+						endsAt = 77,
+						kind = NotifyRules.EXPEDITION_KIND,
+					})
+				).to.equal(nil)
+				expect(
+					NotifyRules.cleanDue({
+						item = 3,
+						endsAt = 77,
+						kind = NotifyRules.EXPEDITION_KIND,
+					})
+				).to.equal(nil)
+			end)
+		end)
+
 		describe("hotelNotify", function()
 			local LiveFlags = require(game:GetService("ReplicatedStorage").Shared.LiveFlags)
 
