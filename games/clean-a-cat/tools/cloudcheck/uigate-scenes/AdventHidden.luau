@@ -30,6 +30,8 @@ local function check(opened)
 	end
 end
 
+local resetPiece = nil -- the plain drawing's first piece after the last reset
+
 local function show(look)
 	h.flag("christmasEvent", true)
 	h.flag("advent", true)
@@ -64,13 +66,25 @@ return {
 		},
 	},
 	close = function()
-		-- (issue 3578 follow-up) a second open of the card in the adventLook look places its X over the coin pill at
-		-- phone (AdventLook after AdventLook does it too; issue 3647): the card is opened once in the plain look
-		-- and put away, as AdventHiddenPlain does, so the next scene file opens it as on a first visit
+		-- Scenes.close runs this after EVERY scene in the gate (Scenes.add chains each file's close), so it acts only
+		-- when the scene just run drew the advent card (any advent scene, from any file): the card is then opened
+		-- once in the plain look and put away. A card left drawn by one advent scene set where the next one opened
+		-- (smallphonedev: 3 px past the bottom after the Advent.luau scenes). The plain drawing's first piece is
+		-- remembered, so the next scenes, which do not redraw the card, skip this.
+		local gui = game:GetService("Players").LocalPlayer:FindFirstChildOfClass("PlayerGui")
+		local hud = gui and gui:FindFirstChild("HUD")
+		local root = hud and hud:FindFirstChild("Root")
+		local layer = root and root:FindFirstChild("Advent")
+		local card = layer and layer:FindFirstChild("Advent", true)
+		local first = card and card:FindFirstChildWhichIsA("GuiObject")
+		if first == nil or first == resetPiece then
+			return
+		end
 		show(false)
 		h.UI.close("Advent")
 		h.UI.setAdvent(false, false, { doors = {}, nextText = nil })
 		h.flag("adventHidden", false)
 		h.flag("adventLook", false)
+		resetPiece = card:FindFirstChildWhichIsA("GuiObject")
 	end,
 }
