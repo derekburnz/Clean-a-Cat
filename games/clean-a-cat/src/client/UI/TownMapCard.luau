@@ -21,6 +21,7 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+local PreloadRules = require(Shared:WaitForChild("PreloadRules"))
 local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
 local TownMapRules = require(Shared:WaitForChild("TownMapRules"))
 local TownPropRules = require(Shared:WaitForChild("TownPropRules"))
@@ -122,7 +123,7 @@ local function face(userId: number, parent: GuiObject)
 	image.AnchorPoint = Vector2.new(0.5, 0.5)
 	image.Position = UDim2.fromScale(0.5, 0.5)
 	image.Size = UDim2.fromScale(0.9, 0.9)
-	image.Image = `rbxthumb://type=AvatarHeadShot&id={userId}&w=150&h=150`
+	image.Image = PreloadRules.face(userId) -- the same address UI/Preload fetches ahead (windowPreload, issue 3649)
 	image.ZIndex = parent.ZIndex + 1
 	Kit.corner(image, UDim.new(0.5, 0))
 	image.Parent = parent

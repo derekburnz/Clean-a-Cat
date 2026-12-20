@@ -25,6 +25,7 @@ Preload.FLAG = PreloadRules.FLAG
 Preload.WARM_SECONDS = PreloadRules.WARM_SECONDS
 
 local started = false
+local fetched: { [string]: boolean } = {} -- (windowPreload) ids already asked for, so none is fetched twice
 
 -- Draws each of `ids` at 1 px, all but see-through, in a HUD layer under everything, for WARM_SECONDS.
 local function warm(ids: { string })
@@ -53,6 +54,61 @@ local function warm(ids: { string })
 	task.delay(Preload.WARM_SECONDS, function()
 		layer:Destroy()
 	end)
+end
+
+-- Fetches `ids` as ImageLabels, BATCH at a time, BATCH_GAP seconds apart.
+local function fetch(ids: { string })
+	for _, id in ids do
+		fetched[id] = true
+	end
+	for first = 1, #ids, PreloadRules.BATCH do
+		local labels: { Instance } = {}
+		for index = first, math.min(#ids, first + PreloadRules.BATCH - 1) do
+			local label = Instance.new("ImageLabel")
+			label.Image = ids[index]
+			table.insert(labels, label)
+		end
+		pcall(ContentProvider.PreloadAsync, ContentProvider, labels)
+		for _, label in labels do
+			label:Destroy()
+		end
+		task.wait(PreloadRules.BATCH_GAP)
+	end
+end
+
+-- (switch windowPreload, issue 3649) once the join batch is in: every other clean portrait and pet picture the windows
+-- draw, then each player's Town map face, and the face of each player who joins later.
+local function preloadWindows(loaded: { [string]: boolean })
+	task.wait(PreloadRules.IDLE_WAIT)
+	local faces: { string } = {}
+	for _, player in Players:GetPlayers() do
+		table.insert(faces, PreloadRules.face(player.UserId))
+	end
+	Players.PlayerAdded:Connect(function(player: Player)
+		fetch({ PreloadRules.face(player.UserId) })
+	end)
+	fetch(faces)
+	fetch(PreloadRules.windowList(Portraits.IMAGES, loaded))
+end
+
+-- (switch windowPreload, issue 3649) the waiting cats' faces as the Queue window and the HUD's waiting faces draw them,
+-- at each cat's dirt level, fetched as soon as the line changes rather than when the window opens. Dirt level faces are
+-- 432 pictures, too many to fetch all at join, so only the ones in the line are. `cards` holds QueueViewRules cards.
+function Preload.cats(cards: { { cat: string, dirt: number? } })
+	if not LiveFlags.isOn(PreloadRules.WINDOW_FLAG) then
+		return
+	end
+	local ids: { string } = {}
+	for _, card in cards do
+		local id = Portraits.imageFor(card.cat, card.dirt)
+		if id ~= "" and not fetched[id] then
+			fetched[id] = true
+			table.insert(ids, id)
+		end
+	end
+	if #ids > 0 then
+		task.spawn(fetch, ids)
+	end
 end
 
 -- Starts the preload once, in the background, after the switches are read. Does nothing with the switch off.
@@ -85,8 +141,14 @@ function Preload.start()
 			table.insert(labels, label)
 		end
 		pcall(ContentProvider.PreloadAsync, ContentProvider, labels)
+		local loaded: { [string]: boolean } = {}
 		for _, label in labels do
+			loaded[(label :: ImageLabel).Image] = true
+			fetched[(label :: ImageLabel).Image] = true
 			label:Destroy()
+		end
+		if LiveFlags.isOn(PreloadRules.WINDOW_FLAG) then
+			preloadWindows(loaded)
 		end
 	end)
 end

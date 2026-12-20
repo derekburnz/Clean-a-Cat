@@ -78,5 +78,41 @@ return function()
 				)
 			end
 		)
+		it(
+			"loads the windows' other clean portraits, then the pets' whole pictures, once each (windowPreload)",
+			function()
+				expect(LiveFlags.OFF_BY_DEFAULT[Preload.WINDOW_FLAG]).to.equal(true)
+				local all = {
+					Suds = "suds",
+					Inky = "inky",
+					Inky_Dirty1 = "dirty",
+					Abby = "abby",
+					Clover = "clover",
+					PetWhole_Clover = "wclover",
+					PetWhole_Ant = "want",
+					Blank = "",
+					Twin = "abby",
+				}
+				local list = Preload.windowList(all, { suds = true, inky = true })
+				expect(table.concat(list, ",")).to.equal("abby,clover,want,wclover")
+				expect(
+					#Preload.windowList(
+						all,
+						{
+							abby = true,
+							clover = true,
+							want = true,
+							wclover = true,
+							suds = true,
+							inky = true,
+						}
+					)
+				).to.equal(0)
+			end
+		)
+
+		it("fetches a player's face at the Town map card's size", function()
+			expect(Preload.face(42)).to.equal("rbxthumb://type=AvatarHeadShot&id=42&w=150&h=150")
+		end)
 	end)
 end

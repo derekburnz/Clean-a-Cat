@@ -3,7 +3,8 @@
 # purpose). `*` stands for any scene or any window. Take a line out when its fix lands.
 #
 # check      scene            window       # reason
-loadsin      *                CrateShelf   # issue 3584 (switch shelfReady, PR 3609): the shelf's pictures are not preloaded before it opens
+loadsin      *                TownMap      # issue 3649: the scenes' spa owners are made-up user ids, not players in the server; windowPreload fetches the face of every player who is
+loadsin      QueueHearts      Queue        # issue 3649: dirt level faces are fetched when the line changes (windowPreload, Preload.cats); this scene sets its dirty line as the window opens, so they read as cold
 emptyspace   BuildNudge       Build        # issue 3646: the scene sets no build rows (it checks the pinned strip only); in play Build always lists its steps
 emptyspace   StoreTabsCatPass Shop         # issue 3646: one CatPass card alone on its tab, centred in the Shop's one steady page height (windowSteady)
 emptyspace   PassSalesNoSeason Shop        # issue 3646: one CatPass card alone on its tab, centred in the Shop's one steady page height (windowSteady)
