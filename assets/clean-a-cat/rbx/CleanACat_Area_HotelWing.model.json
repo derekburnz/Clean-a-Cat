@@ -191,6 +191,38 @@
      }
     },
     {
+     "name": "SpotExpeditionDesk",
+     "className": "Attachment",
+     "properties": {
+      "CFrame": {
+       "CFrame": {
+        "position": [
+         19.6,
+         -12.29,
+         -6.465
+        ],
+        "orientation": [
+         [
+          -1.0,
+          0.0,
+          0.0
+         ],
+         [
+          0.0,
+          1.0,
+          0.0
+         ],
+         [
+          0.0,
+          0.0,
+          -1.0
+         ]
+        ]
+       }
+      }
+     }
+    },
+    {
      "name": "SpotHotelBell",
      "className": "Attachment",
      "properties": {
