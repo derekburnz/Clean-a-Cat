@@ -32,8 +32,11 @@ local function check(kind)
 		scale = 1
 	end
 	local hidden = grid.AbsoluteCanvasSize.Y - grid.AbsoluteWindowSize.Y
-	local gap = (card.AbsolutePosition.Y + card.AbsoluteSize.Y - (holder.AbsolutePosition.Y + holder.AbsoluteSize.Y))
-		/ scale
+	local gap = (
+		card.AbsolutePosition.Y
+		+ card.AbsoluteSize.Y
+		- (holder.AbsolutePosition.Y + holder.AbsoluteSize.Y)
+	) / scale
 	if hidden > 1 and gap > GAP then
 		error(
 			string.format(
@@ -58,7 +61,10 @@ end
 local function looks(kind)
 	h.hud(true)
 	local CosmeticsViewRules = h.UIShim.require("ReplicatedStorage.Shared.CosmeticsViewRules")
-	local wear = { owned = { outfit = { "BowTie" }, theme = { "Mint" } }, wear = { outfit = "BowTie", theme = "Mint" } }
+	local wear = {
+		owned = { outfit = { "BowTie" }, theme = { "Mint" } },
+		wear = { outfit = "BowTie", theme = "Mint" },
+	}
 	local tiles = {}
 	for _, tab in CosmeticsViewRules.tabsNow(true) do
 		tiles[tab.kind] = CosmeticsViewRules.tiles(tab.kind, wear, true)

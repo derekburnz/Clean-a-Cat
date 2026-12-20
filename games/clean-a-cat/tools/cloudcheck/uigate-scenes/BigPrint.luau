@@ -197,7 +197,9 @@ return {
 				end
 				early.destroy()
 				if roots > 0 then
-					error("printGone: the photo draws over a recap that showed before the print's end")
+					error(
+						"printGone: the photo draws over a recap that showed before the print's end"
+					)
 				end
 			end,
 		},

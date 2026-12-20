@@ -27,7 +27,11 @@ end
 local function track()
 	local gui = game:GetService("Players").LocalPlayer:FindFirstChildOfClass("PlayerGui")
 	for _, piece in gui:GetDescendants() do
-		if piece.Name == "Track" and piece:IsA("ScrollingFrame") and piece:FindFirstChild("Level1") then
+		if
+			piece.Name == "Track"
+			and piece:IsA("ScrollingFrame")
+			and piece:FindFirstChild("Level1")
+		then
 			return piece
 		end
 	end
@@ -83,7 +87,9 @@ return {
 				h.UIShim.advance(3)
 				local _, shutFilled, shutTiles = look(track())
 				if shutFilled ~= total then
-					error(`PassKeep: the shut window built {shutFilled} of {total} columns in three seconds`)
+					error(
+						`PassKeep: the shut window built {shutFilled} of {total} columns in three seconds`
+					)
 				end
 				h.UI.setCatPass(stateWith({}), 199, true) -- back as drawn fresh: only Level5 is built again
 				h.UIShim.advance(3)

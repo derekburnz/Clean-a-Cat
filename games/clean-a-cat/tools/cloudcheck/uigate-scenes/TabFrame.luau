@@ -257,7 +257,8 @@ return {
 				-- (rewardsOne, issue 3529) with the switch on, Play gifts is a tab of the Rewards window only once its
 				-- clock has come (offered), as in play; opened unoffered it stood in no group's list, so the first
 				-- frame never knew its height
-				local side = h.UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.HUD.SideButtons")
+				local side =
+					h.UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.HUD.SideButtons")
 				side.setOffered("PlayGifts", true)
 				first({ "Gift", "PlayGifts" })
 				side.setOffered("PlayGifts", false)

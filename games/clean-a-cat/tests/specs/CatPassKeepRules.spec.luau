@@ -30,7 +30,8 @@ return function()
 
 	describe("CatPassKeepRules", function()
 		it("keeps every column when nothing changed", function()
-			local changed = CatPassKeepRules.changed(keys(stateAt(250, false)), keys(stateAt(250, false)))
+			local changed =
+				CatPassKeepRules.changed(keys(stateAt(250, false)), keys(stateAt(250, false)))
 			expect(changed).to.be.ok()
 			expect(#(changed :: { number })).to.equal(0)
 		end)
@@ -53,7 +54,8 @@ return function()
 		end)
 
 		it("names every paid tile's column once the pass is bought", function()
-			local changed = CatPassKeepRules.changed(keys(stateAt(250, false)), keys(stateAt(250, true)))
+			local changed =
+				CatPassKeepRules.changed(keys(stateAt(250, false)), keys(stateAt(250, true)))
 			expect(#(changed :: { number })).to.equal(30)
 		end)
 

@@ -686,7 +686,9 @@ local function keepFill(view: number?)
 	local step = s.tileW + s.gap
 	local x = p.track.CanvasPosition.X
 	local first = math.clamp(math.floor(x / step) + 1 - SMOOTH_EDGE, 1, #holders)
-	local last = if view then math.clamp(math.ceil((x + view) / step) + SMOOTH_EDGE, 1, #holders) else first - 1
+	local last = if view
+		then math.clamp(math.ceil((x + view) / step) + SMOOTH_EDGE, 1, #holders)
+		else first - 1
 	local function fill(index: number)
 		if not filled[index] and holders[index].Parent ~= nil then
 			filled[index] = true
@@ -736,7 +738,12 @@ end
 
 -- (passKeep) Builds the track's columns, keeping the ones built before: a column is built again only when its key
 -- changed, and the whole track only when the look's key or the number of levels changed.
-local function keepTrack(columns: { CatPassViewRules.Column }, s: Sizes, short: boolean, view: number?)
+local function keepTrack(
+	columns: { CatPassViewRules.Column },
+	s: Sizes,
+	short: boolean,
+	view: number?
+)
 	local p = parts
 	if p == nil then
 		return
@@ -747,7 +754,9 @@ local function keepTrack(columns: { CatPassViewRules.Column }, s: Sizes, short: 
 	end
 	local layout = layoutKey(s, short)
 	local first: Frame? = kept.holders[1]
-	local redo = if layout == kept.layout and first ~= nil and first.Parent == p.track
+	local redo = if layout == kept.layout
+			and first ~= nil
+			and first.Parent == p.track
 		then CatPassKeepRules.changed(kept.keys, keys)
 		else nil
 	drawRound += 1
@@ -759,7 +768,14 @@ local function keepTrack(columns: { CatPassViewRules.Column }, s: Sizes, short: 
 			holders[index] = columnHolder(column, p.track, s)
 			filled[index] = false
 		end
-		kept = { layout = layout, keys = keys, columns = columns, holders = holders, filled = filled, sizes = s }
+		kept = {
+			layout = layout,
+			keys = keys,
+			columns = columns,
+			holders = holders,
+			filled = filled,
+			sizes = s,
+		}
 	else
 		for _, index in redo do
 			clear(kept.holders[index])
@@ -1102,7 +1118,8 @@ local function drawNow()
 		if not focused then
 			focused = true
 			local at = (CatPassViewRules.focus(now, columns) - 1) * step - step
-			p.track.CanvasPosition = Vector2.new(math.clamp(at, 0, math.max(0, canvas - (inner - s.label))), 0)
+			p.track.CanvasPosition =
+				Vector2.new(math.clamp(at, 0, math.max(0, canvas - (inner - s.label))), 0)
 		end
 		keepTrack(columns, s, short, inner - s.label)
 		growTaps()
