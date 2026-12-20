@@ -168,11 +168,7 @@ local function redraw(name, again, before)
 	h.UIShim.advance(1)
 	local last = placed(name)
 	if not same(first, settled) or not same(last, settled) then
-		error(
-			`windowSteady: {name} changed on a redraw: {words(settled)} | {words(first)} | {words(
-				last
-			)}`
-		)
+		error(`windowSteady: {name} changed on a redraw: {words(settled)} | {words(first)} | {words(last)}`)
 	end
 end
 

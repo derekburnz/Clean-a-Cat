@@ -23,13 +23,7 @@ local function settings()
 			while card and card.Name ~= "Card" do
 				card = card.Parent
 			end
-			if
-				layer
-				and layer:IsA("GuiObject")
-				and layer.Visible
-				and card
-				and card.Name == "Card"
-			then
+			if layer and layer:IsA("GuiObject") and layer.Visible and card and card.Name == "Card" then
 				return band, card, card:FindFirstChild("Badge")
 			end
 		end
@@ -71,10 +65,7 @@ return {
 				h.UI.open("Settings")
 				h.UIShim.advance(1)
 				local band, card, badge = settings()
-				assert(
-					band:FindFirstChild("CrestIconL"),
-					"MenuFrameOff: no side pictures with menuFrame on"
-				)
+				assert(band:FindFirstChild("CrestIconL"), "MenuFrameOff: no side pictures with menuFrame on")
 				h.UI.closeAll()
 				h.UIShim.advance(1)
 				h.flag("menuFrame", false)

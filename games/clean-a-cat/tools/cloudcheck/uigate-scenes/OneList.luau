@@ -74,28 +74,13 @@ local function check(label, word)
 		error(string.format("oneList: %d rows and no current row at %s", rows, label))
 	end
 	if word and gold.Words.Text ~= word then
-		error(
-			"oneList: the current row reads "
-				.. gold.Words.Text
-				.. ", not "
-				.. word
-				.. ", at "
-				.. label
-		)
+		error("oneList: the current row reads " .. gold.Words.Text .. ", not " .. word .. ", at " .. label)
 	end
 	local view = workspace.CurrentCamera.ViewportSize
 	local right = card.AbsolutePosition.X + card.AbsoluteSize.X
 	local bottom = card.AbsolutePosition.Y + card.AbsoluteSize.Y
 	if card.AbsolutePosition.X < 0 or bottom > view.Y or right > view.X / 2 then
-		error(
-			string.format(
-				"oneList: the list reaches %.0f, %.0f of %d x %d",
-				right,
-				bottom,
-				view.X,
-				view.Y
-			)
-		)
+		error(string.format("oneList: the list reaches %.0f, %.0f of %d x %d", right, bottom, view.X, view.Y))
 	end
 	local meter = find("WashMeter")
 	if meter and seen(meter) and meter.AbsolutePosition.X < right + 4 then
@@ -133,8 +118,7 @@ return {
 				wash("bath")
 				local line = find("WashSteps")
 				local view = workspace.CurrentCamera.ViewportSize
-				local short = view.Y / math.clamp(math.min(view.X / 1280, view.Y / 720), 0.75, 1.3)
-					< 560
+				local short = view.Y / math.clamp(math.min(view.X / 1280, view.Y / 720), 0.75, 1.3) < 560
 				-- off: a phone keeps the top word beside its pictures-alone list, as before
 				if short and not (line and seen(line)) then
 					error("oneList off: the phone's top step line went")

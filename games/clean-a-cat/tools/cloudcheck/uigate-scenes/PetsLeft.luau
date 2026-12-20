@@ -89,8 +89,7 @@ return {
 				-- (issue 3459) the Index scrolls as dev and live have it: IndexTabsVariants leaves the long rosters
 				-- (moreCats, catVariants) and 30 washed cats on, and without indexScroll the card ran 687 px past an
 				-- iPad Pro's bottom in a full run (PetsIconCats met the same in issue 2663)
-				scrollWas = game:GetService("ReplicatedStorage")
-					:GetAttribute("LiveFlag_indexScroll") == true
+				scrollWas = game:GetService("ReplicatedStorage"):GetAttribute("LiveFlag_indexScroll") == true
 				h.flag("indexScroll", true)
 				h.UI.open("CatIndex")
 			end,

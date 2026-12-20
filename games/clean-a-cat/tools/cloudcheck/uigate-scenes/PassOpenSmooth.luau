@@ -20,11 +20,7 @@ local STATE = {
 local function track()
 	local gui = game:GetService("Players").LocalPlayer:FindFirstChildOfClass("PlayerGui")
 	for _, piece in gui:GetDescendants() do
-		if
-			piece.Name == "Track"
-			and piece:IsA("ScrollingFrame")
-			and piece:FindFirstChild("Level1")
-		then
+		if piece.Name == "Track" and piece:IsA("ScrollingFrame") and piece:FindFirstChild("Level1") then
 			return piece
 		end
 	end
@@ -57,7 +53,7 @@ return {
 			function()
 				h.flag("catPass", true)
 				h.flag("catPassPaid", true)
-				h.flag("passOpenSmooth", false)
+								h.flag("passOpenSmooth", false)
 				h.UI.setCatPass(STATE, 199, true)
 				h.UI.open("CatPass")
 				h.UIShim.advance(3)
