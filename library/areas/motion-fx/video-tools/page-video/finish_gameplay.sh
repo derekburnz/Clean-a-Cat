@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # finish_gameplay.sh: the store page video as a plain gameplay preview (issue 3567). After build.sh with every speed 1:
 # the game's own music under the picture, optional game sound effects on frames, then the upload encode
-# (1920x1080, 30 fps, H.264 High, about 15 Mbps, AAC 48 kHz). No title, no scene numbers, no text.
+# (1920x1080, 30 fps, H.264 High, constant 15 Mbps, AAC 48 kHz). No title, no scene numbers, no text.
+# Constant, not average: an average target undershot to 7.8 Mbps on still Studio takes (issue 3666).
 #
 # Usage: ./finish_gameplay.sh WORK_DIR MUSIC.ogg OUT.mp4 [SFX_FILE]
 #   WORK_DIR  build.sh's work folder (video.mp4, frames.txt). Run build.sh with FIT set for a real 1080p take:
@@ -27,6 +28,6 @@ else
 fi
 ffmpeg -nostdin -v error -y -i "$W/video.mp4" -i "$W/audio/final.wav" -map 0:v -map 1:a \
   -vf "scale=1920:1080:flags=lanczos,setsar=1,fps=30,format=yuv420p" \
-  -c:v libx264 -profile:v high -preset slow -b:v 15M -maxrate 15M -bufsize 30M -g 60 \
+  -c:v libx264 -profile:v high -preset slow -b:v 15M -minrate 15M -maxrate 15M -bufsize 30M -x264-params nal-hrd=cbr -g 60 \
   -c:a aac -b:a 192k -ar 48000 -movflags +faststart -shortest "$OUT"
 echo "wrote $OUT ($TOTAL frames, $DUR s)"
