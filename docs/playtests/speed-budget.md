@@ -54,6 +54,8 @@ Read in a real Roblox server on dev with no renderer: publish run 46732886741, c
 
 **Not in the server count:** the backdrop (`worldBackdrop`, about 690 parts and 143 balls) is placed by each client, so the street count misses it (Model-Agent, issue 1490). Since PR 1499 the count adds it in its phone lines; the server total still leaves it out.
 
+**Customers are built on each device** since `localCustomers` (issue 1579): the server keeps only records, so from about 2026-12-08 the six-customer count read "0 at the doors" and its total was the empty street. Since issue 3653 the street count builds the customers from those records with the device's own `Spa/LineFigure` and counts them, so the six-customer total is again the street with its customers; expect it to rise by the door customers' parts against the runs since then (211 parts each when the server last built them, issue 1475).
+
 **Report-only row, parts held in ReplicatedStorage:** 26,500 parts (33,008 instances) that every phone holds without drawing. By kind: cats 16,223 parts in 167 models (61 percent), areas 6,039, pets 1,262, props 1,144, customers 974, stations 531, tools 192, bows 135. No gate. Flag a rise of 15 percent between milestones, and if the phone's memory read comes out high, look at the cat models first.
 
 Other reads from the same run: 0 unanchored parts; 5,489 parts cast a shadow, and `shadowTrim` takes 1,705 of them; `Workspace.StreamingEnabled` is false.

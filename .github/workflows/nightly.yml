@@ -114,7 +114,9 @@ jobs:
             {
               echo
               echo '```'
-              grep -A60 'street count:' "$out" | grep -v -e 'STREET_PARTS' -e '^== '
+              # "|| true" (issue 3644): under bash -e a grep that finds nothing, as when Roblox answers a 503 page
+              # in place of the printed lines, would fail this report-only step.
+              grep -A60 'street count:' "$out" | grep -v -e 'STREET_PARTS' -e '^== ' || echo "(the printed lines did not come back from Roblox)"
               echo '```'
             } > "$RUNNER_TEMP/nightly/street-block.txt"
           else

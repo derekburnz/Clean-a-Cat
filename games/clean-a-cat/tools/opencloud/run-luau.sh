@@ -82,7 +82,17 @@ while :; do
 done
 
 echo "== output of $SCRIPT"
-call GET "$API/$task_path/logs?maxPageSize=10000"
+# The logs call can answer a brief 5xx or 429 too (a 503 page in place of the output, issue 3644): try it again.
+for wait in 5 10 0; do
+	call GET "$API/$task_path/logs?maxPageSize=10000"
+	case "$status" in
+	5?? | 429) ;;
+	*) break ;;
+	esac
+	[ "$wait" = 0 ] && break
+	echo "Reading the task's output answered HTTP $status; trying again in ${wait}s." >&2
+	sleep "$wait"
+done
 jq -r '.luauExecutionSessionTaskLogs[]?.messages[]?' <<<"$body" 2>/dev/null || printf '%s\n' "$body"
 
 if [ "$state" = COMPLETE ]; then
