@@ -103,18 +103,18 @@
   "objects": [
    "CleanACat_Area_BackDoorOpen"
   ],
-  "triangles": 360,
+  "triangles": 36,
   "budget": 800,
-  "parts": 12,
+  "parts": 3,
   "size_studs": {
-   "x": 12.48,
-   "y": 1.91,
+   "x": 7.2,
+   "y": 0.4,
    "z": 9.62
   },
   "size_roblox": [
-   12.48,
+   7.2,
    9.62,
-   1.91
+   0.4
   ],
   "pivot": "base center (floor contact)",
   "front": "-Z in Roblox, the LookVector (Blender -Y)",
@@ -128,13 +128,13 @@
     "pivot off the floor": 1
    },
    "checks": {
-    "budget": "360/800 tris",
+    "budget": "36/800 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "224 faces on swatch centers",
+    "uv": "18 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=-0.02 (want 0)",
-    "centered": "footprint center x=-2.64 y=0.11",
+    "centered": "footprint center x=0.00 y=-0.65",
     "qa": "blender-asset-qa clean",
     "qa_warn": "no qa warning outside the accepted kinds"
    }
@@ -734,12 +734,13 @@
    "CleanACat_Area_HotelPlay",
    "CleanACat_Area_HotelPlay_WallArt",
    "CleanACat_Area_HotelPlay_Decor",
+   "CleanACat_Area_HotelPlay_Glass",
    "CleanACat_Area_HotelPlay_Lamp_Decor",
    "CleanACat_Area_HotelPlay_Bulbs"
   ],
-  "triangles": 14068,
+  "triangles": 14108,
   "budget": 20000,
-  "parts": 584,
+  "parts": 598,
   "size_studs": {
    "x": 51.04,
    "y": 26.75,
@@ -765,10 +766,10 @@
     "pivot off the floor": 1
    },
    "checks": {
-    "budget": "14068/20000 tris",
+    "budget": "14108/20000 tris",
     "transforms": "scale 1, rotation 0",
     "material": "one material (CleanACat_Palette)",
-    "uv": "8668 faces on swatch centers",
+    "uv": "8648 faces on swatch centers",
     "naming": "CleanACat_<Category>_<Name>",
     "pivot": "floor at z=-0.32 (want 0)",
     "centered": "footprint center x=12.00 y=12.73",
@@ -147589,6 +147590,55 @@
    }
   },
   "preview": "docs/concepts/clean-a-cat/previews/CleanACat_Prop_EventBooth.png"
+ },
+ {
+  "name": "CleanACat_Prop_ExpeditionDeskCheckIn",
+  "category": "Prop",
+  "module": "expedition",
+  "objects": [
+   "CleanACat_Prop_ExpeditionDeskCheckIn",
+   "CleanACat_Prop_ExpeditionDeskCheckIn_Decor",
+   "CleanACat_Prop_ExpeditionDeskCheckIn_SignFace",
+   "CleanACat_Prop_ExpeditionDeskCheckIn_Glow"
+  ],
+  "triangles": 1136,
+  "budget": 2400,
+  "parts": 83,
+  "size_studs": {
+   "x": 6.83,
+   "y": 6.27,
+   "z": 7.93
+  },
+  "size_roblox": [
+   6.83,
+   7.93,
+   6.27
+  ],
+  "pivot": "base center (floor contact)",
+  "front": "-Z in Roblox, the LookVector (Blender -Y)",
+  "gates": {
+   "pass": true,
+   "failed": [],
+   "warnings": [
+    "centered"
+   ],
+   "qa_accepted": {
+    "shared corners": 1,
+    "back to back": 3,
+    "pivot off the floor": 1
+   },
+   "checks": {
+    "budget": "1136/2400 tris",
+    "transforms": "scale 1, rotation 0",
+    "material": "one material (CleanACat_Palette)",
+    "uv": "703 faces on swatch centers",
+    "naming": "CleanACat_<Category>_<Name>",
+    "pivot": "floor at z=-0.01 (want 0)",
+    "centered": "footprint center x=-0.00 y=-3.19",
+    "qa": "blender-asset-qa clean",
+    "qa_warn": "no qa warning outside the accepted kinds"
+   }
+  }
  },
  {
   "name": "CleanACat_Prop_Leaderboards",
