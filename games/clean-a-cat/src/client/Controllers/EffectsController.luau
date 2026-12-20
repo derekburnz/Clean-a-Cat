@@ -91,6 +91,13 @@ function EffectsController.Start()
 		fade()
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. "skyFade")
 			:Connect(fade)
+		-- a slower fade, 10 s, so the sun no longer races across the sky (switch skySlow, issue 3605)
+		local function slow()
+			Sky.setSlow(LiveFlags.isOn("skySlow"))
+		end
+		slow()
+		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. "skySlow")
+			:Connect(slow)
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. "softLight")
 			:Connect(soft)
 	end
