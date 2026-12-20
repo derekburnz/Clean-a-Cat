@@ -180,6 +180,9 @@ Window.GROUP_ROOM_FLAG = "groupRoom"
 -- much it took (Window.filled). The heights on record are what each tab holds without its fill, so two tabs filling
 -- to each other never hold the frame up: the frame stays the tallest tab's own, still on every tab tap.
 Window.FILL_FLAG = "tabFill"
+-- Switch roomFill (issue 3646): the other windows the UI gate found with a big empty band fill their frame too
+-- (UI/RoomFill); here, a fill never sets a window's scale.
+Window.ROOM_FILL_FLAG = "roomFill"
 local FILL_SPARE = "FillSpare" -- (tabFill) the card's attributes: design px its frame leaves under what it holds,
 local FILL_USED = "FillUsed" -- and design px of fill its window drew in it
 local FILL_STEP = 2 -- (tabFill) design px: a smaller change of the room left is not worth a redraw
@@ -927,8 +930,12 @@ local function keepOnScreen(w: Window)
 		clearTop = top
 		band = true
 	end
+	-- (roomFill, issue 3646) the fill a tab drew into its group's frame never sets the scale: drawn for the frame,
+	-- it is never more than the frame holds (a fill still drawn from the open before, or one asked while the card
+	-- was cleared for a redraw, shrank the Pets window on an iPad mini until its 44 px taps were 40.7)
+	local placeH = if LiveFlags.isOn(Window.ROOM_FILL_FLAG) then designH - fillUsed else designH
 	local scale, shift, tucked, closeTop =
-		place(want, designH, layerTop, layerH, top, bottom, clearTop, band)
+		place(want, placeH, layerTop, layerH, top, bottom, clearTop, band)
 	-- (coinBand, issue 1464) on a short phone a tall window has no room under the coin pill, and its X stood on
 	-- the coins. Then the pill and the friend tag step away while this window is open, the window is placed as if
 	-- they were not there, and its title band shows the coins instead.
@@ -938,7 +945,7 @@ local function keepOnScreen(w: Window)
 		and w.layer.Visible
 		and Window.cover ~= nil
 	if cover then
-		scale, shift, tucked = place(want, designH, layerTop, layerH, top, bottom, top, true)
+		scale, shift, tucked = place(want, placeH, layerTop, layerH, top, bottom, top, true)
 	end
 	-- (issue 2275) a card about as wide as the room (a notch phone held sideways keeps 47 px at each side out of it):
 	-- an X standing 20 px out past the card's right edge ran under the notch strip, where Roblox cuts it off, so it

@@ -10,6 +10,7 @@ local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
 local LiveFlags =
 	require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("LiveFlags"))
+local RoomFill = require(script.Parent:WaitForChild("RoomFill"))
 local Window = require(script.Parent:WaitForChild("Window"))
 
 CodesPage.FLAG = "codesTidy"
@@ -264,6 +265,7 @@ function CodesPage.draw(page: ScrollingFrame, o: Opts)
 	end
 	if #o.used == 0 then
 		none(holder, o, width)
+		RoomFill.spread(page, holder) -- (roomFill, issue 3646) the rows spread over the page, no blank band under them
 		return
 	end
 	if LiveFlags.isOn(CodesPage.WHY_FLAG) then
@@ -296,6 +298,7 @@ function CodesPage.draw(page: ScrollingFrame, o: Opts)
 	for index, used in o.used do
 		tile(shelf, used, index, w, o.short, o.name)
 	end
+	RoomFill.spread(page, holder)
 end
 
 return CodesPage

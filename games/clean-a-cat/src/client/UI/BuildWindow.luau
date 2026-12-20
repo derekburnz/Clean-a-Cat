@@ -39,6 +39,7 @@ local LockLook = require(script.Parent:WaitForChild("LockLook"))
 local LockWordsRules =
 	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LockWordsRules"))
 local MenuIcons = require(script.Parent:WaitForChild("MenuIcons"))
+local RoomFill = require(script.Parent:WaitForChild("RoomFill"))
 local Window = require(script.Parent:WaitForChild("Window"))
 
 local BuildWindow = {}
@@ -1248,6 +1249,7 @@ function redraw()
 	table.clear(drawnButtons)
 	local total = 0
 	local order = 0
+	local tubFrame: Frame? = nil -- (roomFill) the Tub tab's cards, button and line
 	litAt = nil
 	local function add(height: number)
 		total += height + (if order > 1 then s.gap else 0)
@@ -1379,6 +1381,7 @@ function redraw()
 			-- (tubInBuild) the tub cards, the look line and the one button, as the Helpers window drew them
 			order += 1
 			local tub = frame("YourTub", p.scroller)
+			tubFrame = tub
 			tub.LayoutOrder = order
 			-- the cards' outline reaches above their box: room for it under the tabs, as the list's rows have
 			local most = if tubFit then roomLeft(tabsHigh) - TUB_TOP - EDGE_ROOM * 2 else nil
@@ -1411,7 +1414,20 @@ function redraw()
 					addRow(row)
 				end
 			end
-			if listed == 0 and #shownTab.rows > 0 then
+			if listed == 0 and #shownTab.rows > 0 and RoomFill.on() then
+				-- (roomFill, issue 3646) a big tick and the line in the middle of the list's room
+				order += 1
+				local note = RoomFill.note(
+					p.scroller,
+					"Check",
+					CAUGHT_UP,
+					width - 2 * s.pad,
+					roomLeft(tabsHigh),
+					s.head
+				)
+				note.frame.LayoutOrder = order
+				add(s.rowH)
+			elseif listed == 0 and #shownTab.rows > 0 then
 				-- (builtGone) everything here is built: a tick and one friendly line
 				order += 1
 				local card = frame("CaughtUp", p.scroller)
@@ -1486,6 +1502,21 @@ function redraw()
 		if phoneFit and tabbed and LiveFlags.isOn(FIRST_FLAG) then screen.Y else nil
 	)
 	p.scroller.ScrollingEnabled = total > shown
+	-- (roomFill, issue 3646) the rows spread over a list taller than they are: no blank band under the last row. The
+	-- list keeps its own height (a redraw on the group frame's spare lost a controller's selected button)
+	local tub = tubFrame
+	if tub and RoomFill.on() and total <= shown and not short then
+		-- (roomFill) the Tub tab is one block: it takes the whole list, and its cards, line and button spread over it
+		-- (not on a short screen, where windowRoom may trim the list after this and the button would go out of sight)
+		local before = tub.Size.Y.Offset
+		local high = shown - (total - before)
+		if high > before then
+			tub.Size = UDim2.new(1, 0, 0, high)
+			p.scroller.CanvasSize = UDim2.fromOffset(0, total - before + high + EDGE_ROOM * 2)
+		end
+		RoomFill.spread(tub)
+	end
+	RoomFill.spread(p.scroller)
 	local at = litAt
 	if at ~= nil then
 		-- the lit row in view: at the top of the list, or as far down as the list scrolls

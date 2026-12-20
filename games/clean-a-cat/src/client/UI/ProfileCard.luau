@@ -19,6 +19,7 @@ local ProfileRules = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChi
 
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
+local RoomFill = require(script.Parent:WaitForChild("RoomFill"))
 local Window = require(script.Parent:WaitForChild("Window"))
 
 local ProfileCard = {}
@@ -216,6 +217,7 @@ local function draw(p: Parts)
 	local scale, short, tiny = Kit.screenScale()
 	local s: Sizes = if tiny then SIZES.tiny elseif short then SIZES.short else SIZES.full
 	local width = math.min(s.width, screenWidth(scale) - SCREEN_MARGIN)
+	Window.fillPause(p.window) -- (roomFill) the tiles are drawn again: the room is not read until Window.filled
 	Window.fit(p.window, width, s.band, s.title, s.badge)
 	local pad = UDim.new(0, s.pad)
 	p.pad.PaddingLeft, p.pad.PaddingRight, p.pad.PaddingTop, p.pad.PaddingBottom =
@@ -255,10 +257,14 @@ local function draw(p: Parts)
 	p.layout.CellSize = UDim2.fromOffset(cellW, s.tileH)
 	p.layout.CellPadding = UDim2.fromOffset(s.gap, s.gap)
 	local rows = math.ceil(#ProfileRules.TILES / COLUMNS)
-	p.grid.Size = UDim2.new(1, 0, 0, rows * s.tileH + (rows - 1) * s.gap)
+	-- (roomFill, issue 3646) the tiles' rows spread over the room the tab group's frame (Settings') leaves under them
+	local fill = RoomFill.spare(p.window)
+	p.grid.Size = UDim2.new(1, 0, 0, rows * s.tileH + (rows - 1) * s.gap + fill)
 	for index, t in ProfileRules.TILES do
 		drawTile(t, index, s, p.grid)
 	end
+	Window.filled(p.window, fill)
+	RoomFill.spread(p.grid)
 end
 
 function ProfileCard.set(newView: ProfileRules.View?)
@@ -298,6 +304,13 @@ function ProfileCard.build(root: GuiObject): Frame
 	window.close:GetPropertyChangedSignal("Position"):Connect(function()
 		local p = parts
 		if p then
+			draw(p)
+		end
+	end)
+	-- (roomFill) the room its tab group's frame leaves changed: the tiles spread over it
+	RoomFill.onFill(window, function()
+		local p = parts
+		if p and RoomFill.on() then
 			draw(p)
 		end
 	end)

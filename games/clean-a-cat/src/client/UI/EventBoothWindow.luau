@@ -40,6 +40,7 @@ local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local BuyGuard = require(script.Parent:WaitForChild("BuyGuard"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
+local RoomFill = require(script.Parent:WaitForChild("RoomFill"))
 local ShortLook = require(script.Parent:WaitForChild("ShortLook"))
 local SureButton = require(script.Parent:WaitForChild("SureButton"))
 local Window = require(script.Parent:WaitForChild("Window"))
@@ -899,6 +900,8 @@ local function clearRefresh(s: Sizes, short: boolean, holder: Frame)
 			tile(r, s, shop, index, false)
 		end
 	end
+	-- (roomFill, issue 3646) a short offer list spreads over the list's room, no blank band under the last card
+	RoomFill.spread(scroll, inside)
 end
 
 function EventBoothWindow.refresh()

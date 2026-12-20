@@ -113,12 +113,15 @@ const STARTER_PIECES = /^HUD\/(Root\/(Menu|Toast)|Example)(\/|$)/; // the templa
 // player on dev sees. At the default switches a pill is still the older one until its switch goes on, so there it
 // stays a warning. cardfit (issue 2483) too: with switch windowRoom off a few windows still run 2 to 13 px past the
 // bottom at the default switches (Settings, Crate, CatPass, Looks, Cat Index, Hotel; full run 2026-12-09).
-// (issue 3594) loadsin and emptyspace join this list once today's offenders are listed (step 1 of the issue: warnings
-// first); then a scene known to show one waits in uigate-window-allow.txt, with the issue that fixes it, until that
-// lands.
-const WINDOW_CHECKS = ['loadsin', 'emptyspace'];
-const WINDOW_CHECKS_GATED = false;
-const GATED_AS_DEV = new Set(['pillfit', 'coverpct', 'textink', 'cardfit', 'inkplugs', ...(WINDOW_CHECKS_GATED ? WINDOW_CHECKS : [])]);
+// (issue 3594) loadsin and emptyspace join this list once their offenders are fixed or listed (warnings first); then
+// a scene known to show one waits in uigate-window-allow.txt, with the issue that fixes it, until that lands.
+// (issue 3646, switch roomFill) emptyspace is gated: the windows it flagged fill their room or are allow-listed.
+// loadsin stays a warning until the windows' pictures are preloaded (18 windows, its own issue).
+const WINDOW_CHECKS_GATED = { loadsin: false, emptyspace: true };
+const GATED_AS_DEV = new Set([
+  'pillfit', 'coverpct', 'textink', 'cardfit', 'inkplugs',
+  ...Object.keys(WINDOW_CHECKS_GATED).filter((check) => WINDOW_CHECKS_GATED[check]),
+]);
 
 // (issue 3594) uigate-window-allow.txt: `check scene window # reason`, one a line; `*` for any scene or window. A
 // finding it names stays in the report, marked allowed, and never fails. A window that grows in on purpose, or a

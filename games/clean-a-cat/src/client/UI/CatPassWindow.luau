@@ -60,6 +60,7 @@ local MenuFrame = require(script.Parent:WaitForChild("MenuFrame"))
 local OddsBadge = require(script.Parent:WaitForChild("OddsBadge"))
 local PassBanner = require(script.Parent:WaitForChild("PassBanner"))
 local Portraits = require(script.Parent:WaitForChild("Portraits"))
+local RoomFill = require(script.Parent:WaitForChild("RoomFill"))
 local Window = require(script.Parent:WaitForChild("Window"))
 
 local CatPassWindow = {}
@@ -194,6 +195,7 @@ type Parts = {
 	buyText: TextLabel,
 	claimAll: TextButton,
 	none: TextLabel,
+	nonePic: Frame,
 	wearTab: TextButton,
 	wearPic: Frame,
 	pageRoom: Frame,
@@ -522,16 +524,18 @@ local function drawWearColumn(
 	column: CatPassViewRules.WearColumn,
 	index: number,
 	parent: Instance,
-	s: Sizes
+	s: Sizes,
+	lift: number,
+	between: number
 )
 	local holder = frame(`Wear{index}`, parent)
 	holder.LayoutOrder = index
 	holder.Size = UDim2.new(0, s.tileW, 1, 0)
-	local layout = list(holder, false, s.gap - 4)
+	local layout = list(holder, false, s.gap - 4 + between)
 	layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
 	local spacer = frame("Number", holder) -- the level chip's room, so the rows sit beside their labels
 	spacer.LayoutOrder = 1
-	spacer.Size = UDim2.fromOffset(s.num * 2, s.num)
+	spacer.Size = UDim2.fromOffset(s.num * 2, s.num + lift)
 	if column.top then
 		drawCell(column.top, CatPassRules.FREE, index, holder, 2, s)
 	end
@@ -811,7 +815,10 @@ local function drawNow()
 	end
 	local s: Sizes, scale: number, short: boolean, tiny: boolean, grow: number = sizesNow()
 	local width = math.min(Window.wide(s.width, p.window), screenWidth(scale) - SCREEN_MARGIN)
+	Window.fillPause(p.window)
 	Window.fit(p.window, width, s.band, s.title, s.badge, if short then SHORT_SHIFT else nil)
+	-- (roomFill, issue 3646) what the tab group's frame leaves under the outfits page goes to its rows
+	local fill = 0
 	local pad = UDim.new(0, s.pad)
 	p.pad.PaddingLeft, p.pad.PaddingRight, p.pad.PaddingTop, p.pad.PaddingBottom =
 		pad, pad, UDim.new(0, s.pad - 2), pad
@@ -837,7 +844,16 @@ local function drawNow()
 	p.none.Visible = not shown
 	p.none.TextSize = s.note + 2
 	p.none.Size = UDim2.new(1, 0, 0, s.head * 2)
+	-- (roomFill, issue 3646) the pass's picture over "A new CatPass starts soon.", not a lone line in a blank card
+	p.nonePic.Visible = not shown and RoomFill.on()
+	-- offsets only: a scale-sized piece here let the card grow to the whole room
+	p.nonePic.Size = UDim2.fromOffset(width - 2 * s.pad, s.head * 2)
+	local noneArt = p.nonePic:FindFirstChild("Pic") :: GuiObject?
+	if noneArt then
+		noneArt.Size = UDim2.fromOffset(s.head * 2, s.head * 2)
+	end
 	if now == nil or not shown then
+		Window.filled(p.window, 0)
 		p.foot.Visible = false
 		p.info.frame.Visible = false
 		CatPassXmas.apply(p.xmas, false, {
@@ -1085,6 +1101,23 @@ local function drawNow()
 	local trackTop = if festive then 2 + (s.gap - 4) else s.num + (s.gap - 4)
 	local rows = math.max(top + 2 * s.tileH + rowGap, trackTop + 2 * s.tileH + trackGap)
 	local trackH = rows + 14 -- the scroll bar's room
+	local lift, between = 0, 0
+	if page and RoomFill.on() then
+		-- (roomFill) the outfits page has no foot buttons: their room and the frame's spare go to the track, the two
+		-- rows in its middle
+		fill = RoomFill.spare(p.window)
+		local spare = fill
+		if p.foot.Visible then
+			p.foot.Visible = false
+			spare += p.foot.Size.Y.Offset + s.gap
+		end
+		-- a third above the rows, a third between them, a third under them
+		lift = math.floor(spare / 3)
+		between = lift
+		trackH += spare
+		top += lift
+	end
+	Window.filled(p.window, fill)
 	p.middle.Size = UDim2.new(1, 0, 0, trackH)
 	p.labels.Size = UDim2.fromOffset(s.label, trackH)
 	for _, label in { p.freeLabel, p.paidLabel } do
@@ -1092,7 +1125,7 @@ local function drawNow()
 		label.Size = UDim2.fromOffset(s.label, s.tileH)
 	end
 	p.freeLabel.Position = UDim2.fromOffset(0, top)
-	p.paidLabel.Position = UDim2.fromOffset(0, top + s.tileH + rowGap)
+	p.paidLabel.Position = UDim2.fromOffset(0, top + s.tileH + rowGap + between)
 	p.track.Position = UDim2.fromOffset(s.label, 0)
 	p.track.Size = UDim2.new(1, -s.label, 0, trackH)
 	local step = s.tileW + s.gap
@@ -1104,7 +1137,7 @@ local function drawNow()
 		forgetKept() -- (passKeep) the track's columns are gone
 		drawRound += 1
 		for index, column in page do
-			drawWearColumn(column, index, p.track, s)
+			drawWearColumn(column, index, p.track, s, lift, between)
 		end
 		focused = false -- back on the track, it scrolls to its level again
 		growTaps()
@@ -1326,6 +1359,10 @@ function CatPassWindow.build(root: Instance): Frame
 	window.close.Activated:Connect(function()
 		window.layer.Visible = false
 	end)
+	-- (roomFill, issue 3646) the tab group's frame changed: the outfits page takes its room again
+	RoomFill.onFill(window, function()
+		redraw()
+	end)
 	window.layer:GetPropertyChangedSignal("Visible"):Connect(function()
 		if not window.layer.Visible then
 			wardrobe = false -- what the next open does first, so the track is built now
@@ -1472,6 +1509,13 @@ function CatPassWindow.build(root: Instance): Frame
 	none.TextColor3 = Kit.INK_SOFT
 	none.TextWrapped = true
 	none.Text = "A new CatPass starts soon."
+	local nonePic = frame("NonePic", window.body)
+	nonePic.LayoutOrder = 4
+	nonePic.Visible = false
+	local noneArt = frame("Pic", nonePic)
+	noneArt.AnchorPoint = Vector2.new(0.5, 0)
+	noneArt.Position = UDim2.fromScale(0.5, 0)
+	Icons.draw(PassBanner.TICKET, noneArt)
 
 	parts = {
 		window = window,
@@ -1496,6 +1540,7 @@ function CatPassWindow.build(root: Instance): Frame
 		buyText = buyText,
 		claimAll = claimAll,
 		none = none,
+		nonePic = nonePic,
 		wearTab = wearTab,
 		wearPic = wearPic,
 		pageRoom = pageRoom,

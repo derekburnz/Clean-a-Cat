@@ -43,6 +43,7 @@ local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
 local LockLook = require(script.Parent:WaitForChild("LockLook"))
 local MoreBelow = require(script.Parent:WaitForChild("MoreBelow"))
+local RoomFill = require(script.Parent:WaitForChild("RoomFill"))
 local Window = require(script.Parent:WaitForChild("Window"))
 
 local CosmeticsWindow = {}
@@ -663,6 +664,9 @@ function CosmeticsWindow.refresh()
 	local camera = Workspace.CurrentCamera
 	local screen = (if camera then camera.ViewportSize.X else 1280) / scale
 	local width = math.min(Window.wide(s.width, w), screen - SCREEN_MARGIN)
+	-- (roomFill) what the card holds is taken away to be drawn again: its room is not read until Window.filled (an
+	-- empty card read as no height asked for the whole frame as fill, and the window shrank to hold it)
+	Window.fillPause(w)
 	Window.fit(w, width, s.band, s.title, s.badge)
 	for _, child in holder:GetChildren() do
 		if child:IsA("GuiObject") then
@@ -748,7 +752,38 @@ function CosmeticsWindow.refresh()
 	for index, t in shown do
 		tile(t, s, grid, index)
 	end
-	if easy and #shown == 0 then
+	-- (roomFill, issue 3646) the grid grows into the room its tab group's frame leaves under it (the Pets tab's
+	-- height), and its rows spread over a grid taller than they are, so no blank band shows under the last row
+	local roomFill = fill and RoomFill.on()
+	local spare = if roomFill then RoomFill.spare(w) else 0
+	-- a grid with rows out of sight is windowBig's (looksFill grows it to the frame's edge): the spare on top ran the
+	-- window 24 px past a Fire tablet's bottom once earlier opens had left a frame (LooksFilloutfit, full run order)
+	local inner = width - 2 * s.pad - 10
+	local cols = if short
+		then SHORT_COLUMNS
+		else math.max(1, math.floor((inner + s.gap) / (s.tile.X + s.gap)))
+	local rows = math.ceil(#all / cols) -- every tile of the tab, as gridH: a chip tap keeps the grid still
+	if 12 + rows * s.tile.Y + math.max(rows - 1, 0) * s.gap > gridH and #shown > 0 then
+		spare = 0 -- (an empty Mine keeps it: its picture takes the room)
+	end
+	if spare > 0 then
+		scroll.Size = UDim2.new(1, 0, 0, gridH + spare)
+	end
+	Window.filled(w, spare)
+	if roomFill then
+		RoomFill.spread(scroll, grid)
+	end
+	if easy and #shown == 0 and roomFill then
+		-- (roomFill) Mine with none owned yet: the CatPass's picture big in the middle of the grid's room
+		RoomFill.note(
+			scroll,
+			CosmeticsViewRules.PASS_ICON,
+			"None yet: get looks from the CatPass",
+			width - 2 * s.pad,
+			gridH + spare,
+			s.small
+		)
+	elseif easy and #shown == 0 then
 		-- (looksEasy) Mine with none owned yet: where looks come from, as a picture
 		local empty = strip("Empty", scroll, s.tab, 0)
 		empty.AnchorPoint = Vector2.new(0.5, 0)
@@ -792,6 +827,12 @@ function CosmeticsWindow.build(root: Instance): Frame
 		w.layer.Visible = false
 	end)
 	w.layer:GetPropertyChangedSignal("Visible"):Connect(CosmeticsWindow.refresh)
+	-- (roomFill) the room its tab group's frame leaves changed: the grid takes it
+	RoomFill.onFill(w, function()
+		if RoomFill.on() then
+			CosmeticsWindow.refresh()
+		end
+	end)
 	local holder = box("Looks", w.body)
 	holder.AutomaticSize = Enum.AutomaticSize.Y
 	holder.Size = UDim2.fromScale(1, 0)

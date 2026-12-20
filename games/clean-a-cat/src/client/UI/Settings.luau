@@ -64,6 +64,8 @@ local CameraLookRules =
 local LiveFlags = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LiveFlags"))
 local OwnerModeRules =
 	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("OwnerModeRules"))
+local RoomFillRules =
+	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("RoomFillRules"))
 
 local CameraMode = require(script.Parent:WaitForChild("CameraMode"))
 local DeviceWords = require(script.Parent:WaitForChild("DeviceWords"))
@@ -72,6 +74,7 @@ local HudSize = require(script.Parent:WaitForChild("HudSize"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
 local PadKey = require(script.Parent:WaitForChild("PadKey"))
+local RoomFill = require(script.Parent:WaitForChild("RoomFill"))
 local Window = require(script.Parent:WaitForChild("Window"))
 
 local SettingsCard = {}
@@ -1022,6 +1025,20 @@ redraw = function()
 	if edges then
 		rowHeight = math.max(rowHeight, EDGE_ROW) -- (settingsEdges) the list scrolls: a row holds its controls
 	end
+	-- (roomFill, issue 3646) a grid that does not scroll spreads its rows over the room its tab group's frame (the
+	-- whole room on a first open, or Profile's) leaves under them: as much more above, between and below the rows and
+	-- the buttons, so no blank band shows under Reset
+	local roomSpare = if RoomFill.on() and grid and not scrolls then RoomFill.spare(p.window) else 0
+	local share = RoomFillRules.gap(roomSpare, tallest + 1, rowHeight)
+	Window.filled(p.window, share * (tallest + 2))
+	if share > 0 then
+		for index in p.columns do
+			p.columnLists[index].Padding = UDim.new(0, GRID_ROW_GAP + share)
+		end
+		p.bodyList.Padding = UDim.new(0, GRID_ROW_GAP + 4 + share)
+		padding.PaddingTop, padding.PaddingBottom =
+			UDim.new(0, s.padY + share), UDim.new(0, s.padY + 6 + share)
+	end
 	if scrolls then
 		-- (shortMenuFit) all the rows' height: the window takes off what does not fit, and the list scrolls
 		local rowsHeight = tallest * rowHeight + math.max(tallest - 1, 0) * GRID_ROW_GAP
@@ -1337,6 +1354,12 @@ function SettingsCard.build(root: Instance, onChange: (Settings) -> ()): Frame
 	window.close.Activated:Connect(function()
 		window.layer.Visible = false
 		songList.Visible = false
+	end)
+	-- (roomFill) the room its tab group's frame leaves changed: the rows spread over it
+	RoomFill.onFill(window, function()
+		if window.layer.Visible and RoomFill.on() then
+			redraw()
+		end
 	end)
 	window.layer:GetPropertyChangedSignal("Visible"):Connect(function()
 		local p = parts
