@@ -56,4 +56,4 @@ bash $P/check_take.sh <out>.mp4 <sheet>.jpg                               # must
 ```
 The upload encode is a constant 15 Mbps (`-minrate 15M -maxrate 15M -x264-params nal-hrd=cbr`, issue 3666): an average target undershot to 7.8 Mbps on still Studio takes. 45 s at 15 Mbps is about 86 MB, under the 100 MB limit. `finish.sh` does the same with `UPLOAD=1`.
 Use the music the game plays in the spa at that time of year. Sound effects are optional; if used, the same rules as the skill (the game's own files, gentle).
-Before sending: look at the sheet and every cut by eye for a pop-up, a price card or a name. The file goes in the shared folder `work/1798-page-video/current/`, never in git. Derek watches it and uploads it himself.
+Before sending: look at the sheet and every cut by eye for a pop-up, a price card or a name. The file goes in the shared folder `work/1798-page-video/current/`, never in git: from the PC, `bash library/_tools/pc-inbox.sh send <out>.mp4 <sheet>.jpg`, then a cloud thread runs `pc-inbox.sh get <name> work/1798-page-video/current/` for each (`library/MEDIA.md`). Derek watches it and uploads it himself.

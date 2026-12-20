@@ -1,0 +1,1 @@
+- `heartGone` (issue 3675): no stray heart on a cat's face while washing. Fussy moment skipped in `src/client/Controllers/FussyCatController.luau` (onClean, beFussy; `FussyRules.GONE_FLAG`); hidden mark laid on the flank in `src/client/Controllers/HiddenMarkController.luau` (flank, onHeadOrHat, lay's `way`, no billboard fallback; `HiddenMarkRules.GONE_FLAG`).

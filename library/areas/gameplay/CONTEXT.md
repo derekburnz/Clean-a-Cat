@@ -63,3 +63,4 @@ Do NOT load: other areas' folders, `docs/growth/`, studio reports.
 - `tool-trials-1803.md`: tool picks and the 2026-12-15 keep or remove calls on the trials.
 - `build-catalogue-2026-11-30.md`: the reasons behind the builds catalogue numbers (final numbers are in `tuning.md`).
 - `portraits-2026-11-30-sha256.txt`, `uploads-2026-11-28/`: records of group uploads, so nobody uploads the same pictures twice.
+- `past-work/`: one-off deliverables of past issues (layout pictures, the itch.io loop notes of issue 3090). A new one-off picture or note goes here, named with its issue number.

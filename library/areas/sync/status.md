@@ -1,4 +1,9 @@
-# Sync-Agent status (2026-12-17, fresh Sync-Agent)
+# Sync-Agent status (2026-12-20, fresh Sync-Agent)
+
+## 2026-12-20 (fresh Sync-Agent)
+- Derek 2026-12-20 9:08 AM ET: "stop doing tasks inside sync". Real work (store video, Studio takes) gets its own task thread; Sync files issues, copies memory, places only.
+- Open issues checked against `_templates/issue.md` and fixed (3666, 3670, 3671, 3672, 3675). 3671 is now the store video reshoot of r14 in true 1080p; Derek's "good version" is byte for byte `work/1798-page-video/current/clean-a-cat-page-video-r14-notitle.mp4`.
+- Memory copy synced to `library/memory/` (PR 3678).
 
 ## 2026-12-17 (fresh Sync-Agent)
 - Derek 2026-12-17 4:58 PM ET: always keep at least one open Sync-Agent and one open Review-QA thread; this thread stays open when idle (never resolves itself).
@@ -32,7 +37,7 @@ Derek is moving to one fresh thread per issue (2026-12-08). This thread is closi
 - PC session: one Remote Control session on DESKTOP-DFOGFG7, using the "Downloads" folder row from list_devices. Studio is closed. Nothing is running.
 - Trials ended 2026-12-15 (issue 3133): the DevForum MCP and the `rbx-studio` Studio MCP were removed; see `library/areas/gameplay/tool-trials-1803.md`. Leftover PC files to delete are listed in `studio-pc.md`.
 - Store page video (1798): takes recorded on build 77bec4d, in `library/areas/motion-fx/page-video-takes-2026-12-08/` and the shared folder. Motion-FX is cutting them. Derek watches before any upload.
-- Growth funnel notes: `library/areas/growth/transcripts-2026-12-08/`.
+- Growth funnel notes: `library/areas/growth/transcripts/2026-12-08/`.
 - Findings filed as launch-blockers: 2063 (dark tub cats), 2064 (pop-ups cover play), 2065 (1 or 2 star washes), 2069 (room tub keeps its old look).
 
 ## Open

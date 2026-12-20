@@ -68,3 +68,14 @@ Superseded page video drafts (draft A to C, compare clips, recut 1, the first nu
 ## Library trim (2026-12-10, issue 2835)
 
 Removed, git history keeps them: memory history files under `library/memory/` that the memory index no longer links (only current memory is copied now), and Studio reports from before 2026-12-08 under `library/areas/sync/studio-reports/`. `library/memory/motion-hooks.md` is now `library/areas/motion-fx/motion-hooks.md`; `library/memory/derek-playtest-notes.md` is now `library/areas/design/derek-playtest-notes.md`. The skill lookup is `library/_shared/skills.md`.
+
+## Library structure cleanup (2026-12-20, issue 3672)
+
+One-off issue deliverables moved under a `past-work/` folder in their area, so each area's top level holds its guides and standing references only. Media folders (`library/_tools/media-folders.txt`) stayed where they are, because the release zips are named by path.
+
+| Old path | New path |
+|---|---|
+| `library/areas/model/<issue folder>/` (`cat-ideas-1770`, `cat-touchup-2378`, `feedback-stand-1766`, `glass-doors-2775`, `hotel-wing-2461`, `ideas-board-1767`, `leaderboards-play-3343`, `snow-crate-2672`, `town-circle-2173`, `town-map-1768`), `filthy-patches-3348.png` | `library/areas/model/past-work/<same name>` |
+| `library/areas/gameplay/helper-row-2839.png`, `helper-row-paid-2848.png`, `play-board-3319.png`, `stands-aside-3307.png`, `itch-loops-3090.md` | `library/areas/gameplay/past-work/<same name>` |
+| `library/areas/ui/board-tidy-3306.png`, `device-audit-2380.md` | `library/areas/ui/past-work/<same name>` |
+| `library/areas/growth/transcripts-<date>/` | `library/areas/growth/transcripts/<date>/` |
