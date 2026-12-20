@@ -53,10 +53,16 @@ end
 
 -- (claimAllTop) the compact button's width: the gift picture, "Claim all" as drawn and the red count, side by side
 function ClaimAllButton.topWidth(tap: number): number
-	local words = game:GetService("TextService")
-		:GetTextSize(ClaimAllRules.LABEL, ClaimAllButton.TEXT, Kit.FONT, Vector2.new(10000, 1000)).X
+	local words = game:GetService("TextService"):GetTextSize(
+		ClaimAllRules.LABEL,
+		ClaimAllButton.TEXT,
+		Kit.FONT,
+		Vector2.new(10000, 1000)
+	).X
 	-- 1.2 on the words for the outline and a real device drawing them a little wider than they measure
-	return math.ceil(picSize(tap) + words * 1.2 + ClaimAllButton.DOT + 6 * 2 + ClaimAllButton.TOP_EDGE * 2)
+	return math.ceil(
+		picSize(tap) + words * 1.2 + ClaimAllButton.DOT + 6 * 2 + ClaimAllButton.TOP_EDGE * 2
+	)
 end
 
 local function frame(name: string, parent: Instance): Frame

@@ -61,7 +61,9 @@ local function want(where)
 	local rowRight = row.AbsolutePosition.X + row.AbsoluteSize.X
 	local right = top.AbsolutePosition.X + top.AbsoluteSize.X
 	if math.abs(rowRight - right) > 2 then
-		error(`{where}: Claim all ends {math.floor(rowRight - right)} px short of the top row's right edge`)
+		error(
+			`{where}: Claim all ends {math.floor(rowRight - right)} px short of the top row's right edge`
+		)
 	end
 	for _, name in { "Tabs", "Goals" } do
 		local other = row:FindFirstChild(name)
