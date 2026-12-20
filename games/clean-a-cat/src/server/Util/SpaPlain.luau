@@ -57,7 +57,7 @@ end
 -- wainscot's colours (SolidWallRules.fillPaint), so no mint patch is left on the solid back wall. Its wall is the
 -- plot walls' own cream already; its hotel side and picture keep theirs. With the switch off it gets its own back.
 local function paintFill(plot: Model, pivot: CFrame, room: ThemeOutsideRules.Box?)
-	local kept = fillPainted[plot] or {}
+	local kept: { [BasePart]: Color3 } = fillPainted[plot] or {}
 	fillPainted[plot] = kept
 	for part in kept do
 		if part.Parent == nil then
