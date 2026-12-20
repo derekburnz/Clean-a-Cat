@@ -7,9 +7,11 @@
 -- Server only: what the plot shows is the server's, and the pick it shows came through RequestPassWear.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
-local LiveFlags = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LiveFlags"))
-local ThemeOutsideRules =
-	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ThemeOutsideRules"))
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local HotelRules = require(Shared:WaitForChild("HotelRules"))
+local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
+local ThemeOutsideRules = require(Shared:WaitForChild("ThemeOutsideRules"))
 
 local SpaOutside = {}
 
@@ -18,6 +20,7 @@ type Recolour = { part: BasePart, color: Color3 }
 local KEY = "PassThemeOutsideKey" -- on the theme model: the pieces it was dressed for (issue 2824)
 
 local recoloured: { [Model]: { Recolour } } = {} -- per theme model: the plot parts it recoloured, with their colours
+local annexOf: { [Model]: Model? } = {} -- (hotelLooks) per theme model: the hotel it dressed, so a new one is dressed
 
 local function endsWith(name: string, tail: string): boolean
 	return string.sub(name, -#tail) == tail
@@ -51,10 +54,93 @@ local function partsOf(plot: Model, tail: string): { BasePart }
 	return found
 end
 
+-- (hotelLooks, issue 3619) The Cat Hotel annex standing in `plot`'s stations folder, or nil (none built, the switch
+-- off, or an older hotel model with no `_Wall` of its own).
+local function annexIn(plot: Model): Model?
+	if not LiveFlags.isOn(ThemeOutsideRules.ANNEX_FLAG) then
+		return nil
+	end
+	local folder = plot:FindFirstChild(SpaLayout.STATIONS_FOLDER)
+	local hotel = if folder then folder:FindFirstChild(HotelRules.AREA_NAME) else nil
+	if hotel == nil or not hotel:IsA("Model") or #partsOf(hotel :: Model, "_Wall") == 0 then
+		return nil
+	end
+	return hotel :: Model
+end
+
+-- A skin part of colour `colour` for the box `skin` in the frame `pivot`, as transparent as its wall.
+local function skinPart(
+	pivot: CFrame,
+	skin: ThemeOutsideRules.Box,
+	colour: Color3,
+	see: number
+): Part
+	local piece = Instance.new("Part")
+	piece.Name = "CleanACat_Theme_Outside"
+	piece.Anchored = true
+	piece.CanCollide = false
+	piece.CanTouch = false
+	piece.CanQuery = false
+	piece.CastShadow = false
+	piece.Material = Enum.Material.SmoothPlastic
+	piece.TopSurface = Enum.SurfaceType.Smooth
+	piece.BottomSurface = Enum.SurfaceType.Smooth
+	piece.Color = colour
+	piece.Size = skin.max - skin.min
+	piece.CFrame = pivot * CFrame.new((skin.min + skin.max) / 2)
+	piece.Transparency = see
+	return piece
+end
+
+-- (hotelLooks) Dresses the hotel annex `hotel` as the plot's outside: skins on its outer walls (into `skins`), its
+-- outside bands painted (ThemeOutsideRules.paint), and with `roofToo` its roof slab the roof colour. Every recoloured
+-- part goes in `list`. Its walls themselves are never painted: their inner faces are the hotel's inside.
+local function dressAnnex(
+	hotel: Model,
+	palette: ThemeOutsideRules.Palette,
+	skins: Model,
+	list: { Recolour },
+	roofToo: boolean?
+)
+	local pivot = hotel:GetPivot()
+	local walls = partsOf(hotel, "_Wall")
+	local boxes: { ThemeOutsideRules.Box } = {}
+	for _, part in walls do
+		table.insert(boxes, boxOf(pivot, part))
+	end
+	local shell = ThemeOutsideRules.shell(boxes)
+	if shell == nil then
+		return
+	end
+	for index, part in walls do
+		local skin = if part.Transparency < 1
+			then ThemeOutsideRules.skin(boxes[index], shell)
+			else nil
+		if skin then
+			skinPart(pivot, skin, palette.front, part.Transparency).Parent = skins
+		end
+	end
+	for _, part in partsOf(hotel, "_Bands") do
+		local colour = ThemeOutsideRules.paint(boxOf(pivot, part), shell, palette)
+		if colour then
+			table.insert(list, { part = part, color = part.Color })
+			part.Color = colour
+		end
+	end
+	if roofToo then
+		local roof = ThemeOutsideRules.roof(palette)
+		for _, part in partsOf(hotel, "_Roof") do
+			table.insert(list, { part = part, color = part.Color })
+			part.Color = roof
+		end
+	end
+end
+
 -- Gives back the colours `theme` took from its plot. Safe to call for a theme that took none.
 function SpaOutside.undress(theme: Model)
 	local list = recoloured[theme]
 	recoloured[theme] = nil
+	annexOf[theme] = nil
 	if list == nil then
 		return
 	end
@@ -93,7 +179,10 @@ function SpaOutside.dress(
 	for _, tail in ThemeOutsideRules.PAINTED do
 		key ..= `|{#partsOf(plot, tail)}`
 	end
-	if theme:GetAttribute(KEY) == key and recoloured[theme] ~= nil then
+	-- (hotelLooks) the hotel annex: a hotel drawn anew (a build, a bigger hotel) is a new model, dressed again
+	local annex = annexIn(plot)
+	key ..= `|{annex ~= nil}`
+	if theme:GetAttribute(KEY) == key and recoloured[theme] ~= nil and annexOf[theme] == annex then
 		return -- the same pieces are already dressed
 	end
 	SpaOutside.undress(theme)
@@ -119,22 +208,8 @@ function SpaOutside.dress(
 			then ThemeOutsideRules.skin(boxes[index], shell)
 			else nil
 		if skin then
-			local piece = Instance.new("Part")
-			piece.Name = "CleanACat_Theme_Outside"
-			piece.Anchored = true
-			piece.CanCollide = false
-			piece.CanTouch = false
-			piece.CanQuery = false
-			piece.CastShadow = false
-			piece.Material = Enum.Material.SmoothPlastic
-			piece.TopSurface = Enum.SurfaceType.Smooth
-			piece.BottomSurface = Enum.SurfaceType.Smooth
 			-- (issue 2824) every wall the look's colour: the soft side tint read as walls left white
-			piece.Color = palette.front
-			piece.Size = skin.max - skin.min
-			piece.CFrame = pivot * CFrame.new((skin.min + skin.max) / 2)
-			piece.Transparency = part.Transparency
-			piece.Parent = skins
+			skinPart(pivot, skin, palette.front, part.Transparency).Parent = skins
 		end
 	end
 	skins.Parent = theme
@@ -195,7 +270,11 @@ function SpaOutside.dress(
 			end
 		end
 	end
+	if annex then
+		dressAnnex(annex, palette, skins, list, roofToo)
+	end
 	recoloured[theme] = list
+	annexOf[theme] = annex
 end
 
 return SpaOutside

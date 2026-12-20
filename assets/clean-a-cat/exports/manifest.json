@@ -736,7 +736,10 @@
    "CleanACat_Area_HotelPlay_Decor",
    "CleanACat_Area_HotelPlay_Glass",
    "CleanACat_Area_HotelPlay_Lamp_Decor",
-   "CleanACat_Area_HotelPlay_Bulbs"
+   "CleanACat_Area_HotelPlay_Bulbs",
+   "CleanACat_Area_HotelPlay_Wall",
+   "CleanACat_Area_HotelPlay_Bands",
+   "CleanACat_Area_HotelPlay_Roof"
   ],
   "triangles": 14072,
   "budget": 20000,
@@ -762,7 +765,7 @@
    ],
    "qa_accepted": {
     "shared corners": 1,
-    "back to back": 5,
+    "back to back": 9,
     "pivot off the floor": 1
    },
    "checks": {
@@ -788,6 +791,9 @@
    "CleanACat_Area_HotelWing_Decor",
    "CleanACat_Area_HotelWing_Lamp_Decor",
    "CleanACat_Area_HotelWing_Bulbs",
+   "CleanACat_Area_HotelWing_Wall",
+   "CleanACat_Area_HotelWing_Bands",
+   "CleanACat_Area_HotelWing_Roof",
    "CleanACat_Area_HotelWing_Room3Lock_Decor",
    "CleanACat_Area_HotelWing_Room4Lock_Decor",
    "CleanACat_Area_HotelWing_Room5Lock_Decor",
@@ -820,7 +826,7 @@
     "centered"
    ],
    "qa_accepted": {
-    "back to back": 4,
+    "back to back": 8,
     "pivot off the floor": 1
    },
    "checks": {
