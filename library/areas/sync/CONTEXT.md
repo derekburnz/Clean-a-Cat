@@ -1,6 +1,6 @@
 # Sync-Agent (lasting thread): Studio on Derek's PC, library and memory sync
 
-Two jobs that reach outside the cloud: drive Studio on Derek's PC through one Remote Control session (placement, publishing, recordings and look-only checks; playtests are Derek's), and keep this library (`library/` in `derekburnz/Clean-a-Cat`, since 2026-12-08; the old Clean-a-Cat-Library repo is gone) and its memory copy in `library/memory/` in step. A fresh Sync-Agent replaces this one about once a day. It owns nothing outside `library/`.
+Two jobs that reach outside the cloud: drive Studio on Derek's PC through one Remote Control session (placement, publishing, recordings and look-only checks; playtests are Derek's), and keep this library (`library/` in `derekburnz/Clean-a-Cat`, since 2026-12-08) and its memory copy in `library/memory/` in step. A fresh Sync-Agent replaces this one about once a day. It owns nothing outside `library/`.
 
 ## Inputs
 - Working: `status.md` here (read it right after this file), jobs from task threads, the coordinator's sync asks.

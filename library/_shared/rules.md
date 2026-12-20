@@ -26,8 +26,8 @@ Never: force-push, reset a branch with an open PR, `--no-verify`, skip or disabl
 - **`gh api` REST only.** GraphQL, `gh pr` and `gh issue` are refused. Search needs `is:issue` or `is:pr`. Page with `per_page=100&page=N`.
 - **Open a PR:** `gh api repos/derekburnz/Clean-a-Cat/pulls -f head=<branch> -f base=main -f title=... -F body=@file`, ready for review (not draft). Body starts with the attribution lines your session gives. Then assign `derekburnz`. Never assign or request review from login 2573351 (not a collaborator).
 - **PR tools:** `pulls/N/ccr/ready_for_review`, `pulls/N/ccr/auto_merge` (`-X PUT -f merge_method=MERGE`), `pulls/N/ccr/review_threads`. Watch with `subscribe_pr_activity`; never poll in a sleep loop.
-- **Review:** one line to the Review-QA thread (find it with `list_threads`, title starts "Review-QA") with the PR number, right after opening; nothing else wakes it. Then message it only to answer its CHANGES NEEDED. A plain documents PR needs no ping. Any non-author thread may review a PR that is only docs (`docs/**`, `README.md`, skill `.md`) or only turns switches off; everything else is Review-QA's.
-- **Merging:** Review-QA arms auto-merge after its PASS (merge commit). A plain documents PR needs no review and merges by itself once its checks pass (quick documents path: what counts and what still goes to Review-QA is in `AGENTS.md`, Status). Skip `on-hold` PRs.
+- **Review:** the one line to Review-QA (section 2, step 5) goes to the thread whose title starts "Review-QA" (`list_threads`); nothing else wakes it. Any non-author thread may review a PR that is only docs (`docs/**`, `README.md`, skill `.md`) or only turns switches off; everything else is Review-QA's.
+- **Merging:** after Review-QA's PASS, Review-QA or any other thread may arm auto-merge (merge commit; Derek 2026-12-03, again 2026-12-20). A plain documents PR needs no review and merges by itself once its checks pass (quick documents path: what counts and what still goes to Review-QA is in `AGENTS.md`, Status). Skip `on-hold` PRs.
 - **Dispatching workflows:** `gh api -X POST repos/derekburnz/Clean-a-Cat/actions/workflows/<file>/dispatches -f ref=main -f 'inputs[key]=value'`. Which area may dispatch what is in each area's `CONTEXT.md`; never a live target without Derek's own words.
 - Cloud threads cannot delete branches.
 
@@ -66,4 +66,3 @@ Never: force-push, reset a branch with an open PR, `--no-verify`, skip or disabl
 - **Analytics custom events** keep only a few custom fields; a fourth is dropped silently. When a funnel's steps change, rename it.
 - **Never save the QA place and never join live servers for tests.**
 - **Shared-folder writes can be lost** when several threads write at once. Re-read a few seconds after writing.
-- **Derek's console sessions** open draft PRs on branches like `gameplay/<issue>-...` and sign as old role names. Audit them (PR 1858 had truncated files); the coordinator gives each to a task thread or closes it.
