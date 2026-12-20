@@ -56,7 +56,7 @@ Every percentage has its player count and says when too few to trust; official s
 - **Ads do not count toward Home ranking.**
 - **Long text with emojis can save silently short,** group filters block ordinary words, and script typing into Creator Hub may not save: re-read the saved page.
 - **A switch that changes timing moves events:** calmStart fires `pack_offer_shown` later. `supply_earned` can carry value 0: sum values.
-- **YouTube and Instagram cannot be fetched from the cloud** (curl and web fetch are blocked). An Instagram reel is read through the PC's Chrome when it is connected; a YouTube transcript is read by Sync-Agent on the PC signed out. Steps for both: `research.md` section 5. Full transcripts stay on the PC, short notes in our words come here. Never install a reader tool or use a paid scraping plugin for this.
+- **YouTube and Instagram cannot be fetched from the cloud** (curl and web fetch are blocked). An Instagram reel is read through the PC's Chrome when it is connected; a YouTube transcript is read on the PC signed out, by any PC thread in the app's own browser pane or by Sync-Agent. Steps for both: `research.md` section 5. Full transcripts stay on the PC, short notes in our words come here. Never install a reader tool or use a paid scraping plugin for this.
 - **Public Roblox pages** work through web fetch; a plain curl to Roblox is blocked. Mark every claim OFFICIAL, SEEN, DEV opinion or JUDGMENT.
 - **Passes cannot be deleted:** create each after the code is merged. A countdown is fair only if accurate, server owned, never restarting and gone at zero.
 
