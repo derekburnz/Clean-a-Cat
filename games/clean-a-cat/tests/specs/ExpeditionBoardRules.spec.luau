@@ -49,8 +49,12 @@ return function()
 			local all = function(_name: string): boolean
 				return true
 			end
-			expect(ExpeditionBoardRules.picture("ShopBuildGarden", none)).to.equal("ShopBuildGarden")
-			expect(ExpeditionBoardRules.picture("ShopBuildGarden", all)).to.equal("ExpeditionGarden")
+			expect(ExpeditionBoardRules.picture("ShopBuildGarden", none)).to.equal(
+				"ShopBuildGarden"
+			)
+			expect(ExpeditionBoardRules.picture("ShopBuildGarden", all)).to.equal(
+				"ExpeditionGarden"
+			)
 			expect(ExpeditionBoardRules.picture("Sparkle", all)).to.equal("ExpeditionCloud")
 			expect(ExpeditionBoardRules.picture("Coins", all)).to.equal("Coins")
 			for _, theme in ExpeditionBoardRules.THEMES do

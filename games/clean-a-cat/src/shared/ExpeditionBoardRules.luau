@@ -24,7 +24,14 @@ end
 -- Each expedition's look: the picture (an approved Icons name), the card's colour, how many paws of difficulty and
 -- the difficulty word. `picture` is the theme's own art (issue 3622: a cat in the explorer hat in a garden, at a fish
 -- stall, on a roof under the moon, on a cloud island); `icon` is the stand-in drawn until its group upload lands.
-export type Theme = { icon: string, picture: string, colour: string, ink: string, paws: number, level: string }
+export type Theme = {
+	icon: string,
+	picture: string,
+	colour: string,
+	ink: string,
+	paws: number,
+	level: string,
+}
 ExpeditionBoardRules.THEMES = table.freeze({
 	easy = table.freeze({
 		icon = "ShopBuildGarden",
