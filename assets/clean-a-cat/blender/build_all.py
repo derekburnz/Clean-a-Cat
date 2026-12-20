@@ -34,6 +34,7 @@ from mathutils import Matrix, Vector  # noqa: E402
 
 import advent  # noqa: E402
 import group_stand  # noqa: E402
+import free_pet_stand  # noqa: E402
 import backdoor  # noqa: E402
 import builds  # noqa: E402
 import hotel  # noqa: E402
@@ -103,7 +104,7 @@ def all_assets():
     for module in (stations, tools, props, plot, spa_props, customers, build_props, vip, street, rewards,
                    burrs, busy_spa, opening, loaf, backdrop, boards, foam_puffs, crates, townsfolk, spa_staff,
                    worker_stations, pets, gift, town_gift, garden, npc_builder, wash_room, backdoor, hotel, expedition, builds, outfits, themes, town, town_props, xmas,
-                   overheads, advent, codes_stand, group_stand, leaderboards, feedback_stand, ideas_board, sign_decor, spa_counter,
+                   overheads, advent, codes_stand, group_stand, free_pet_stand, leaderboards, feedback_stand, ideas_board, sign_decor, spa_counter,
                    glass_doors, leaderboard_play, winter_dress):                # last: a dress reads the Part model of the stall it lies on
         for name, (fn, budget) in module.ASSETS.items():
             out[name] = (fn, budget, module.__name__)
@@ -218,7 +219,7 @@ def build_one(name, fn, budget, module, mat, args):
     for maker in (tools, plot, spa_props, customers, build_props, street, busy_spa, opening, backdrop,
                   boards, crates, townsfolk, vip, spa_staff, worker_stations, pets, gift, town_gift,
                   garden, npc_builder, backdoor, hotel, expedition, builds, outfits, themes, town, town_props, xmas, overheads, advent,
-                  codes_stand, group_stand, leaderboards, feedback_stand, ideas_board, sign_decor, spa_counter, glass_doors,
+                  codes_stand, group_stand, free_pet_stand, leaderboards, feedback_stand, ideas_board, sign_decor, spa_counter, glass_doors,
                   leaderboard_play, winter_dress):
         if name in maker.EXTRAS:
             extra = maker.EXTRAS[name]()
