@@ -34,7 +34,12 @@ function FirstLoudRules.scrubNeed(need: number, on: boolean, mascot: boolean): n
 end
 
 -- The count of the current goal `id` with the head start: HEAD once Suds is washed (`sudsDone`), never down.
-function FirstLoudRules.headStart(count: number, id: string?, sudsDone: boolean, on: boolean): number
+function FirstLoudRules.headStart(
+	count: number,
+	id: string?,
+	sudsDone: boolean,
+	on: boolean
+): number
 	if not on or not sudsDone or id ~= FirstLoudRules.GOAL_ID then
 		return count
 	end

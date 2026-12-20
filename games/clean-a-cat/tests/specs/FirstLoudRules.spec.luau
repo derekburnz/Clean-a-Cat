@@ -56,19 +56,23 @@ return function()
 
 		it("never makes a bad number worse", function()
 			local nan = 0 / 0
-			expect(FirstLoudRules.scrubNeed(nan, true, true) ~= FirstLoudRules.scrubNeed(nan, true, true)).to.equal(
-				true
-			)
+			expect(
+				FirstLoudRules.scrubNeed(nan, true, true)
+					~= FirstLoudRules.scrubNeed(nan, true, true)
+			).to.equal(true)
 			expect(FirstLoudRules.scrubNeed(0, true, true)).to.equal(0)
 		end)
 
-		it("replay: Suds' patch clears in about a third of the sweeps; customers unchanged", function()
-			local usual = sweeps(false, true)
-			local loud = sweeps(true, true)
-			expect(usual >= 2).to.equal(true)
-			expect(loud <= math.ceil(usual / FirstLoudRules.SCRUB)).to.equal(true)
-			expect(sweeps(true, false)).to.equal(sweeps(false, false))
-		end)
+		it(
+			"replay: Suds' patch clears in about a third of the sweeps; customers unchanged",
+			function()
+				local usual = sweeps(false, true)
+				local loud = sweeps(true, true)
+				expect(usual >= 2).to.equal(true)
+				expect(loud <= math.ceil(usual / FirstLoudRules.SCRUB)).to.equal(true)
+				expect(sweeps(true, false)).to.equal(sweeps(false, false))
+			end
+		)
 
 		it("the path's first goal is Wash 4 cats only with the switch on", function()
 			for _, base in { GuideRules.PATH_BASE, GuideRules.VARIETY_BASE } do
@@ -81,7 +85,9 @@ return function()
 				expect(on.text).to.equal("Wash 4 cats")
 			end
 			-- the old STEPS list and every other step stay as they were
-			expect(GuideRules.stepAt(1, false, false, false, false, true)).to.equal(GuideRules.STEPS[1])
+			expect(GuideRules.stepAt(1, false, false, false, false, true)).to.equal(
+				GuideRules.STEPS[1]
+			)
 			local second = first(GuideRules.PATH_BASE) + 1
 			expect(GuideRules.stepAt(second, false, false, false, false, true)).to.equal(
 				GuideRules.stepAt(second, false, false, false, false, false)

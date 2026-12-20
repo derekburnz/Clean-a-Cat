@@ -77,7 +77,16 @@ local function line(id, count, ready)
 	for index, step in GuideRules.PATH do
 		if step.id == id then
 			-- (firstLoud) the goal as the switch draws it: "Wash 4 cats"
-			return GuideViewRules.line(GuideRules.PATH_BASE + index, count, false, ready, false, false, false, true)
+			return GuideViewRules.line(
+				GuideRules.PATH_BASE + index,
+				count,
+				false,
+				ready,
+				false,
+				false,
+				false,
+				true
+			)
 		end
 	end
 	error("firstLoud: no goal " .. id)
@@ -218,7 +227,12 @@ return {
 				end
 				local share = fill.Size.X.Scale
 				if share < 0.25 - 0.001 or share > 0.3 + 0.001 then
-					error(string.format("firstLoud: the first goal's bar is %.0f%% full, not 25 to 30", share * 100))
+					error(
+						string.format(
+							"firstLoud: the first goal's bar is %.0f%% full, not 25 to 30",
+							share * 100
+						)
+					)
 				end
 				local count = piece("Count")
 				if not count or count.Text ~= "1 / 4" then

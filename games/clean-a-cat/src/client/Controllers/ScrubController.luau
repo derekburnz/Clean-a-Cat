@@ -1804,7 +1804,8 @@ local function rubAt(v: Visit, cat: Cat, point: Vector3, travel: number, hit: In
 			near = (piece.position - point).Magnitude <= radius
 		end
 		if near then
-			toClear = Loud.scrubNeed(Spot.toClear(allNeed, radius, piece.wide or 0, spot), loud, v.mascot)
+			toClear =
+				Loud.scrubNeed(Spot.toClear(allNeed, radius, piece.wide or 0, spot), loud, v.mascot)
 			if not reportedScrub then
 				-- The funnel's first_scrub: only the client sees the first rub. Once a session; the server keeps it
 				-- once per save.
