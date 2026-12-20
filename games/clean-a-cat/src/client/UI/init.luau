@@ -1996,6 +1996,11 @@ function UI.setStall(stall: any)
 	require(script:WaitForChild("StallCard")).set(stall)
 end
 
+-- (stallStock, issue 3576) the stock stall's countdown line only, no rebuild of its cards.
+function UI.setStallNext(text: string)
+	require(script:WaitForChild("StallCard")).setNext(text)
+end
+
 -- (townStall) fn(slot) when a stall slot's buy is confirmed.
 function UI.onStallBuy(fn: (slot: string) -> ())
 	require(script:WaitForChild("StallCard")).onBuy(fn)
