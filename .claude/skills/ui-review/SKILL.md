@@ -127,3 +127,19 @@ Many players cannot read yet. Run this on every screen, card and hint before sig
 8. **No tricks.** No timers that rush a buy, no button that swaps places, no "are you sure you want to miss out". Odds show before any paid random item.
 9. **Same picture, same meaning.** A coin, a crate or a tick looks the same everywhere. A new picture is checked against the ones in `Icons` first.
 10. **Motion and sound can be turned down** and nothing is told by sound or flashing alone.
+
+## 11. Clear at a glance (Derek 2026-12-19, issue 3587)
+Derek on the Winter Bells and Snow Globe windows: "its not clear what epic / the crate even is ... not sure what +50 or the calendar buttons are for ... the gacha globe isnt even clear your supposed to click into that". Pictures first (section 10) never means pictures alone: every piece must also say what it is. Run this on every window before sign off, on a picture of it, as a player who has never seen it. A "no" is a finding.
+1. **Name every thing.** A picture, number or chip with no name beside it is a riddle ("+50", a calendar, "Epic+ 12%"). Give each thing its name ("Daily gift", "Snow Crate", "Advent") and one plain line of what it is ("A pet! 12% Epic or better").
+2. **Buttons say their action.** A button holds a verb or a price: Open, Take, Buy, Odds, Back. A bare picture button is fine only for the X and the standard top row icons.
+3. **Doors look like doors.** A way into another window is a titled card with a big Open button, never a lone picture tile.
+4. **Balance in the top right corner.** A window where a currency is spent shows the player's amount in its top right, under the X (the HUD's coin pill does this for coins).
+5. **Dates and timers top left,** small, under the title ("Event ends Jan 3"), never in the middle of a row of buttons.
+6. **One card per thing, the same shape.** Offers share one card layout: picture on the left, name and line in the middle, buttons on the right. The most important card is first and biggest.
+7. **Every section of the window is as clear as the top.** Lower sections (pity, shard shop, results) get a title and their own card; no loose rows of chips and prices.
+8. **Odds read like a table.** The odds button says "Odds". The odds page is dark words on white cards, one card per rarity with its colour as the head, the item on the left and its chance on the right, and the notes in their own card.
+9. **Dark ink on light cards.** Body lines on a pale card are dark ink (`Kit.INK`); outlined white is for titles and buttons.
+
+**How to look:** render the window's gate scene and read the picture, do not judge from code. `node uigate.mjs --profile desktop --scene <Scene> --out /tmp/look` writes SVGs; `library/areas/gameplay/tools/shot.js` turns them into PNGs. Check `desktop`, `ipadpro` and `a06dev` (the shortest phone), and add a scene that scrolls to the lower sections (`EventClear.luau` scrollTo). Then run `design:design-critique` on the PNGs as a second read; this section and Derek's calls win where it differs.
+
+Outside game UI skills looked at for this (2026-12-19): gamedev-skills/awesome-gamedev-agent-skills `game-ui-ux` (Apache-2.0) and omer-metin `game-ui-design` cover layout, scaling and safe areas, which `roblox-gui` already has; neither covers menu clarity, so this section is ours. Not copied.

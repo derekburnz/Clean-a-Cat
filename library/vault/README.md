@@ -40,6 +40,7 @@ Derek asked on 2026-12-16 (issue 3323) for his preferences to be written down fo
 | [menu-opens-by-itself](recurring/menu-opens-by-itself.md) | ui, gameplay | 25+ issues |
 | [hud-clutter](recurring/hud-clutter.md) | ui | 35+ issues |
 | [text-only-for-kids](recurring/text-only-for-kids.md) | ui | 40+ verdicts |
+| [unclear-menu-pieces](recurring/unclear-menu-pieces.md) | ui, design | 1 ask from Derek (2026-12-19) |
 | [letter-holes-and-contrast](recurring/letter-holes-and-contrast.md) | ui | 15+ issues |
 | [blank-or-emoji-pictures](recurring/blank-or-emoji-pictures.md) | model, tools | 9+ issues |
 | [floating-model-parts](recurring/floating-model-parts.md) | model | 20+ issues |

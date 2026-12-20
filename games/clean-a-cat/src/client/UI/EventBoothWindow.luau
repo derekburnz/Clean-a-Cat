@@ -25,6 +25,8 @@
 --   switch on and the snow globes too (the shop or the globe button follows it).
 --   EventBoothWindow.onSnowBuy(fn)   fn() on a confirmed Snow Crate buy
 --   EventBoothWindow.onSnowOdds(fn)  fn() on its odds button
+--   (eventClear, issue 3587) clearRefresh: the end date top left and the bells top right, then one titled card per
+--   offer (Snow Globe first with an Open button, the daily gift, the Snow Crate with Odds and Buy), worded buttons.
 -- UI never fires remotes: BellController does.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
@@ -32,6 +34,8 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local BellViewRules = require(Shared:WaitForChild("BellViewRules"))
 local ChristmasRules = require(Shared:WaitForChild("ChristmasRules"))
+
+local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 
 local BuyGuard = require(script.Parent:WaitForChild("BuyGuard"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
@@ -52,6 +56,8 @@ export type State = {
 	snow: BellViewRules.SnowRow?, -- (snowCrate) nil hides the row
 }
 
+local CLEAR_FLAG = "eventClear" -- (issue 3587) the clear layout: clearRefresh below
+local REWARDS_ONE = "rewardsOne" -- (issue 3529) the advent calendar is a Rewards tab: no second way in here
 local SNOW_ID = "SnowCrate" -- the row's armed id, apart from every item id
 local CREAM_TOP, CREAM_BOTTOM = Color3.fromHex("FFFDF6"), Color3.fromHex("FFF0C9")
 local SNOW_FILL = Color3.fromHex("EEF8FF")
@@ -532,6 +538,340 @@ local function grid(name: string, s: Sizes, parent: Instance, order: number): Fr
 	return g
 end
 
+-- (eventClear, issue 3587; Derek 2026-12-19: "its not clear what epic / the crate even is, your current balance should
+-- be in corner top right not sure what +50 or the calendar buttons are for, ends date is not well placed either, and
+-- most importantly the gacha globe isnt even clear your supposed to click into that") Every piece says what it is:
+-- the end date at the top left and the bells at the top right, then one titled card per thing on offer (the Snow
+-- Globe, the Snow Crate, the daily gift), each with its picture on the left, its name and one plain line, and worded
+-- buttons on the right.
+local CLEAR = {
+	full = { offer = 112, line = 22 },
+	short = { offer = 78, line = 19 },
+}
+
+-- Dark words on a light card: easier to read than outlined white on a pale fill.
+local function ink(text: string, size: number, parent: Instance, order: number): TextLabel
+	local label = Instance.new("TextLabel")
+	label.Name = "Ink"
+	label.BackgroundTransparency = 1
+	label.Font = Kit.FONT
+	label.TextColor3 = Kit.INK
+	label.TextXAlignment = Enum.TextXAlignment.Left
+	label.AutomaticSize = Enum.AutomaticSize.XY
+	label.Size = UDim2.fromOffset(0, 0)
+	label.LayoutOrder = order
+	label.Text = text
+	label.TextSize = size
+	Kit.minText(label)
+	label.Parent = parent
+	return label
+end
+
+-- A button of words alone ("Odds", "Open"), at least as wide as it is tall.
+local function wordButton(
+	name: string,
+	text: string,
+	s: Sizes,
+	parent: Instance,
+	top: Color3,
+	bottom: Color3,
+	order: number
+): TextButton
+	local b = Window.button(name, "", parent, top, bottom)
+	b.AutomaticSize = Enum.AutomaticSize.X
+	b.Size = UDim2.fromOffset(s.button, s.button)
+	b.LayoutOrder = order
+	local pad = Instance.new("UIPadding")
+	pad.PaddingLeft, pad.PaddingRight = UDim.new(0, 14), UDim.new(0, 14)
+	pad.Parent = b
+	row(b, true, 6, true)
+	words(text, s.text, b, 1)
+	return b
+end
+
+-- One offer card: the picture, the name and its lines, and a right-hand box for the buttons, which it returns.
+local function offerCard(
+	name: string,
+	s: Sizes,
+	height: number,
+	parent: Instance,
+	order: number,
+	fill: Color3,
+	pic: string,
+	title: string,
+	lines: { string },
+	lineSize: number,
+	titleSize: number?
+): Frame
+	-- a holder with room round the card, so the scroll's edge never cuts its outline (the gate's strokeclip)
+	local holder = box(`{name}Row`, parent)
+	holder.LayoutOrder = order
+	holder.Size = UDim2.new(1, 0, 0, height + 2 * SNOW_EDGE)
+	local f = card(name, holder, fill, 1)
+	f.Position = UDim2.fromOffset(SNOW_EDGE, SNOW_EDGE)
+	f.Size = UDim2.new(1, -2 * SNOW_EDGE, 0, height)
+	f:SetAttribute("Says", `{title}. {table.concat(lines, ". ")}`)
+	local picSize = height - 16
+	local p = box("Pic", f)
+	p.AnchorPoint = Vector2.new(0, 0.5)
+	p.Position = UDim2.new(0, 12, 0.5, 0)
+	p.Size = UDim2.fromOffset(picSize, picSize)
+	Icons.draw(pic, p)
+	local text = box("Text", f)
+	text.AnchorPoint = Vector2.new(0, 0.5)
+	text.Position = UDim2.new(0, 24 + picSize, 0.5, 0)
+	text.AutomaticSize = Enum.AutomaticSize.XY
+	text.Size = UDim2.fromOffset(0, 0)
+	local list = row(text, false, 2, false)
+	list.HorizontalAlignment = Enum.HorizontalAlignment.Left
+	local head = words(title, titleSize or s.text, text, 1)
+	local room = Instance.new("UIPadding") -- the title's outline stays inside its box
+	room.PaddingLeft, room.PaddingRight = UDim.new(0, 3), UDim.new(0, 3)
+	room.Parent = head
+	for index, line in lines do
+		ink(line, lineSize, text, index + 1)
+	end
+	local actions = box("Actions", f)
+	actions.AnchorPoint = Vector2.new(1, 0.5)
+	actions.Position = UDim2.new(1, -12, 0.5, 0)
+	actions.AutomaticSize = Enum.AutomaticSize.X
+	actions.Size = UDim2.fromOffset(0, s.button)
+	local buttons = row(actions, true, s.gap, false)
+	buttons.HorizontalAlignment = Enum.HorizontalAlignment.Right
+	return actions
+end
+
+-- A tick and a few dark words where a button was ("Taken", "All bought").
+local function doneMark(text: string, s: Sizes, parent: Instance, size: number)
+	icon(BellViewRules.OWNED_ICON, s.button - 12, parent, 1)
+	ink(text, size, parent, 2)
+end
+
+-- The top strip: the end date on the left, the bells in the top right corner.
+local function clearTop(s: Sizes, parent: Instance)
+	local strip = box("Top", parent)
+	strip.LayoutOrder = 1
+	strip.Size = UDim2.new(1, 0, 0, s.button)
+	local ends = box("Ends", strip)
+	ends.AnchorPoint = Vector2.new(0, 0.5)
+	ends.Position = UDim2.new(0, 4, 0.5, 0)
+	ends.AutomaticSize = Enum.AutomaticSize.X
+	ends.Size = UDim2.fromOffset(0, s.button)
+	row(ends, true, 6, false)
+	icon(BellViewRules.CALENDAR_ICON, s.icon, ends, 1)
+	-- "Ends Jan 3" reads "Event ends Jan 3"
+	local finish = ChristmasRules.FINISH_TEXT
+	local endsText = `Event {string.lower(string.sub(finish, 1, 1))}{string.sub(finish, 2)}`
+	words(endsText, s.small, ends, 2)
+	ends:SetAttribute("Says", endsText)
+	local have = card("Have", strip, Kit.WHITE, 2)
+	have.AnchorPoint = Vector2.new(1, 0.5)
+	have.Position = UDim2.new(1, -4, 0.5, 0)
+	have.AutomaticSize = Enum.AutomaticSize.X
+	have.Size = UDim2.fromOffset(0, s.button - 4)
+	local havePad = Instance.new("UIPadding")
+	havePad.PaddingLeft, havePad.PaddingRight = UDim.new(0, 10), UDim.new(0, 14)
+	havePad.Parent = have
+	row(have, true, 6, true)
+	icon(BellViewRules.BELL_ICON, s.button - 16, have, 1)
+	words(state.bells, s.text, have, 2)
+	have:SetAttribute("Says", `You have {state.bells} bells`)
+end
+
+local function clearGlobe(s: Sizes, c: typeof(CLEAR.full), parent: Instance, order: number)
+	-- the event's main door: the tallest card, first in the list, with the biggest button
+	local actions = offerCard(
+		"SnowGlobe",
+		s,
+		math.floor(c.offer * 1.25),
+		parent,
+		order,
+		PRESENT_FILL,
+		"GachaGlobe",
+		"Snow Globe",
+		{ "Roll for winter items", "Tap Open to see them all" },
+		c.line,
+		s.text + 6
+	)
+	local open = wordButton("Open", "Open", s, actions, GREEN_TOP, GREEN_BOTTOM, 1)
+	open.Size = UDim2.fromOffset(s.button + 40, s.button + 8)
+	open:SetAttribute("Says", "Open the Snow Globe rolls")
+	open.Activated:Connect(function()
+		fire(globeListeners)
+	end)
+end
+
+local function clearCrate(
+	r: BellViewRules.SnowRow,
+	s: Sizes,
+	c: typeof(CLEAR.full),
+	short: boolean,
+	parent: Instance,
+	order: number
+)
+	local chance = string.match(r.rare, "%d+%.?%d*%%") or r.rare
+	local lines = if short
+		then { `{chance} Epic or better`, `{r.bought} of {r.max} bought` }
+		else { `A pet! {chance} Epic or better`, `{r.bought} of {r.max} bought this event` }
+	local actions =
+		offerCard("SnowCrate", s, c.offer, parent, order, SNOW_FILL, r.icon, "Snow Crate", lines, c.line)
+	local odds = wordButton("Odds", "Odds", s, actions, CREAM_TOP, CREAM_BOTTOM, 1)
+	odds:SetAttribute("Says", "Snow Crate chances")
+	odds.Activated:Connect(function()
+		fire(snowOddsListeners)
+	end)
+	if r.full then
+		local done = box("Done", actions)
+		done.LayoutOrder = 2
+		done.AutomaticSize = Enum.AutomaticSize.X
+		done.Size = UDim2.fromOffset(0, s.button)
+		row(done, true, 4, true)
+		doneMark("All bought", s, done, c.line)
+		return
+	end
+	local b: TextButton
+	if armed == SNOW_ID and os.clock() - armedAt < ARM_SECONDS then
+		b = sureButton("buy", s, actions)
+		b:SetAttribute("Says", `Buy a Snow Crate for {r.priceText} bells`)
+	else
+		b = picButton(
+			"Price",
+			BellViewRules.BELL_ICON,
+			r.priceText,
+			s,
+			actions,
+			if r.afford then GOLD_TOP else shortTop(),
+			if r.afford then GOLD_BOTTOM else shortBottom()
+		)
+		b:SetAttribute("Says", `Buy a Snow Crate for {r.priceText} bells`)
+	end
+	b.LayoutOrder = 2
+	b.Activated:Connect(function()
+		if not r.afford then
+			return
+		end
+		if armed == SNOW_ID and os.clock() - armedAt < ARM_SECONDS then
+			armed = nil
+			if BuyGuard.take("snowCrate") then
+				fire(snowBuyListeners)
+			end
+		else
+			armed, armedAt = SNOW_ID, os.clock()
+			task.delay(ARM_SECONDS, function()
+				if armed == SNOW_ID then
+					armed = nil
+					EventBoothWindow.refresh()
+				end
+			end)
+		end
+		EventBoothWindow.refresh()
+	end)
+end
+
+local function clearGift(s: Sizes, c: typeof(CLEAR.full), parent: Instance, order: number)
+	local ready = state.gift
+	local actions = offerCard(
+		"DailyGift",
+		s,
+		c.offer,
+		parent,
+		order,
+		if ready then Kit.WHITE else Kit.CREAM,
+		BellViewRules.GIFT_ICON,
+		"Daily gift",
+		{ if ready then `{ChristmasRules.GIFT} free bells, every day` else "Come back tomorrow" },
+		c.line
+	)
+	-- (one way into each screen) with rewardsOne the advent calendar is a tab of the Rewards window, so the booth
+	-- shows no second way in; without it, the button says what it is
+	if advent.shown and not LiveFlags.isOn(REWARDS_ONE) then
+		local b = picButton("Advent", BellViewRules.CALENDAR_ICON, "Advent", s, actions, RED_TOP, RED_BOTTOM)
+		b.LayoutOrder = 2
+		b:SetAttribute("Says", if advent.ready then "Advent calendar: today's door waits" else "Advent calendar")
+		if advent.ready then
+			local glow = b:FindFirstChildOfClass("UIStroke") :: UIStroke?
+			if glow then
+				glow.Color = GOLD_TOP
+				glow.Thickness = 6
+			end
+		end
+		b.Activated:Connect(function()
+			fire(adventListeners)
+		end)
+	end
+	if not ready then
+		local done = box("Done", actions)
+		done.LayoutOrder = 1
+		done.AutomaticSize = Enum.AutomaticSize.X
+		done.Size = UDim2.fromOffset(0, s.button)
+		row(done, true, 4, true)
+		doneMark("Taken", s, done, c.line)
+		return
+	end
+	local take = picButton("Gift", BellViewRules.BELL_ICON, `Take {ChristmasRules.GIFT}`, s, actions, RED_TOP, RED_BOTTOM)
+	take.LayoutOrder = 1
+	take:SetAttribute("Says", `Take today's gift of {ChristmasRules.GIFT} bells`)
+	take.Activated:Connect(function()
+		if state.gift and BuyGuard.take("bellGift") then
+			fire(giftListeners)
+		end
+	end)
+end
+
+-- (eventClear) The whole window: the top strip, then the offers in one list: a waiting present, the Snow Globe, the
+-- daily gift while it waits, the Snow Crate, and the taken gift last.
+local function clearRefresh(s: Sizes, short: boolean, holder: Frame)
+	local c = if short then CLEAR.short else CLEAR.full
+	clearTop(s, holder)
+	local scroll = Instance.new("ScrollingFrame")
+	scroll.Name = "Shop"
+	scroll.LayoutOrder = 2
+	scroll.BackgroundTransparency = 1
+	scroll.BorderSizePixel = 0
+	scroll.ScrollBarThickness = 6
+	scroll.ScrollingDirection = Enum.ScrollingDirection.Y
+	scroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
+	scroll.CanvasSize = UDim2.new()
+	-- the strip is shorter than the old day row: the list takes the difference
+	scroll.Size = UDim2.new(1, 0, 0, s.shop + s.day - s.button)
+	scroll.Parent = holder
+	local inside = box("Inside", scroll)
+	inside.AutomaticSize = Enum.AutomaticSize.Y
+	inside.Size = UDim2.new(1, -10, 0, 0)
+	local insideList = row(inside, false, 2, true)
+	insideList.VerticalAlignment = Enum.VerticalAlignment.Top
+	local edge = Instance.new("UIPadding")
+	edge.PaddingBottom = UDim.new(0, SNOW_EDGE)
+	edge.Parent = inside
+	clearGift(s, c, inside, if state.gift then 5 else 9)
+	if #state.presents > 0 then
+		local head = box("PresentHead", inside)
+		head.LayoutOrder = 2
+		head.AutomaticSize = Enum.AutomaticSize.X
+		head.Size = UDim2.fromOffset(0, s.icon + 8)
+		row(head, true, 8, true)
+		icon(BellViewRules.PRESENT_ICON, s.icon + 8, head, 1)
+		words("Free present: pick one!", s.text, head, 2)
+		local presents = grid("Presents", s, inside, 3)
+		for index, r in state.presents do
+			tile(r, s, presents, index, true)
+		end
+	end
+	if gachaOn then
+		clearGlobe(s, c, inside, 4) -- first after any waiting present: Derek's "most importantly"
+	end
+	local snow = state.snow
+	if snow then
+		clearCrate(snow, s, c, short, inside, 6)
+	end
+	if not gachaOn then
+		local shop = grid("Items", s, inside, 7)
+		for index, r in state.rows do
+			tile(r, s, shop, index, false)
+		end
+	end
+end
+
 function EventBoothWindow.refresh()
 	local w, holder = window, content
 	if w == nil or holder == nil or not w.layer.Visible then
@@ -559,6 +899,10 @@ function EventBoothWindow.refresh()
 		pad.PaddingBottom = UDim.new(0, s.pad)
 		pad.PaddingLeft = UDim.new(0, s.pad)
 		pad.PaddingRight = UDim.new(0, s.pad)
+	end
+	if LiveFlags.isOn(CLEAR_FLAG) then
+		clearRefresh(s, short, holder)
+		return
 	end
 	dayRow(s, holder)
 	local scroll = Instance.new("ScrollingFrame")
