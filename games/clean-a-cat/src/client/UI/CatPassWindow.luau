@@ -660,16 +660,11 @@ end
 -- (passKeep) Everything every column's look shares: the sizes, the screen's kind, the player's text size and the
 -- switches drawCell and fillColumn read. Two draws with one key and one column key draw that column the same.
 local function layoutKey(s: Sizes, short: boolean): string
+	local sizes = `{s.tileW},{s.tileH},{s.pic},{s.words},{s.gap},{s.num},{s.numText}`
 	return table.concat({
-		s.tileW,
-		s.tileH,
-		s.pic,
-		s.words,
-		s.gap,
-		s.num,
-		s.numText,
+		sizes,
 		if short then "short" else "full",
-		Comfort.textScale(),
+		tostring(Comfort.textScale()),
 		if festive then "festive" else "plain",
 		if laidOut() then "laid" else "-",
 		if fits() then "fits" else "-",
@@ -751,7 +746,7 @@ local function keepTrack(columns: { CatPassViewRules.Column }, s: Sizes, short: 
 		keys[index] = CatPassKeepRules.columnKey(column, wearState, pictureOf)
 	end
 	local layout = layoutKey(s, short)
-	local first = kept.holders[1]
+	local first: Frame? = kept.holders[1]
 	local redo = if layout == kept.layout and first ~= nil and first.Parent == p.track
 		then CatPassKeepRules.changed(kept.keys, keys)
 		else nil
