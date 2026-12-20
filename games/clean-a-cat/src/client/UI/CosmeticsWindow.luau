@@ -468,8 +468,8 @@ local function fitTabRow(line: Frame)
 		for _, b in line:GetChildren() do
 			if b:IsA("GuiButton") and b.Name:match("^Tab_") then
 				local open = b:GetAttribute("Open") == true
-				local say = b:FindFirstChild("Words")
-				if say and say:IsA("GuiObject") and (dropped == 2 or not open) then
+				local say = b:FindFirstChild("Words") :: GuiObject?
+				if say and (dropped == 2 or not open) then
 					say.Visible = false
 				end
 			end
@@ -684,14 +684,12 @@ function CosmeticsWindow.refresh()
 		clearTabs(s, holder)
 		if easy and short then
 			-- (looksEasy) a short screen has no room for one more line: the chips end the tab row
-			local tabsLine = holder:FindFirstChild("Tabs")
+			local tabsLine = holder:FindFirstChild("Tabs") :: Frame?
 			if tabsLine then
 				local status = CosmeticsViewRules.status(all)
 				tabsLine:SetAttribute("Says", status.say)
 				filterChips(s, tabsLine, status.owned, 10)
-				if tabsLine:IsA("Frame") then
-					fitTabRow(tabsLine)
-				end
+				fitTabRow(tabsLine)
 			end
 		elseif easy then
 			statusRow(s, holder, all)
