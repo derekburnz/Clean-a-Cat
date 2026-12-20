@@ -508,7 +508,7 @@ local function holdUntilReady()
 	for _, d in holder:GetDescendants() do
 		-- read as any: a picture reports false until Roblox can draw it (nil where IsLoaded is not known)
 		if d:IsA("ImageLabel") and (d :: any).IsLoaded == false then
-			table.insert(waiting, d)
+			table.insert(waiting, d :: ImageLabel)
 		end
 	end
 	if #waiting == 0 then
