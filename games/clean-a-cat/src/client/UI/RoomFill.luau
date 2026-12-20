@@ -175,7 +175,10 @@ local function apply(list: GuiObject)
 	if layout == nil then
 		return
 	end
-	if layout:IsA("UIListLayout") and (layout :: UIListLayout).FillDirection ~= Enum.FillDirection.Vertical then
+	if
+		layout:IsA("UIListLayout")
+		and (layout :: UIListLayout).FillDirection ~= Enum.FillDirection.Vertical
+	then
 		return
 	end
 	if not (layout:IsA("UIListLayout") or layout:IsA("UIGridLayout")) then

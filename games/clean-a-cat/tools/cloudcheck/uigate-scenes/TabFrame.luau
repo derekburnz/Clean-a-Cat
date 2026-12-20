@@ -53,7 +53,8 @@ local function framed(names)
 				end
 				-- (roomFill, issue 3646) only tabs of one group share a frame: with questPassAwards and passButton on
 				-- (dev) the CatPass and the Trophies are windows of their own, whose heights matched only by chance
-				local tabs = h.UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.WindowTabs")
+				local tabs =
+					h.UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.WindowTabs")
 				local lead = tabs.lead(name)
 				local shown = lead == name
 				for _, tab in (if lead then tabs.tabsOf(lead) else {}) do
@@ -230,7 +231,8 @@ return {
 				-- (roomFill, issue 3646) the trophies as a player has them (every track at its first tier): with none
 				-- set the tab was a blank page the emptyspace check rightly flagged, a state play never shows
 				local rules = h.UIShim.require("ReplicatedStorage.Shared.AchievementRules")
-				local card = h.UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.AchievementCard")
+				local card =
+					h.UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.AchievementCard")
 				card.set(rules.rows(rules.clean({ counts = { wash = 3 } }), function()
 					return true
 				end))
@@ -285,7 +287,8 @@ return {
 				-- (rewardsOne, issue 3529) with the switch on, Play gifts is a tab of the Rewards window only once its
 				-- clock has come (offered), as in play; opened unoffered it stood in no group's list, so the first
 				-- frame never knew its height
-				local side = h.UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.HUD.SideButtons")
+				local side =
+					h.UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.HUD.SideButtons")
 				side.setOffered("PlayGifts", true)
 				first({ "Gift", "PlayGifts" })
 				side.setOffered("PlayGifts", false)

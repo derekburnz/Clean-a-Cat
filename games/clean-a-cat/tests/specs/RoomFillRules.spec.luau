@@ -27,7 +27,9 @@ return function()
 	describe("RoomFillRules.gridZoom", function()
 		it("draws a few cells bigger, as far as the box holds them", function()
 			-- 3 cells of 100 x 100 in a box 600 x 300: one row at 1.5 is 150 tall
-			expect(RoomFillRules.gridZoom(3, 600, 300, 100, 100, 10, 12)).to.equal(RoomFillRules.MOST_ZOOM)
+			expect(RoomFillRules.gridZoom(3, 600, 300, 100, 100, 10, 12)).to.equal(
+				RoomFillRules.MOST_ZOOM
+			)
 			-- 12 cells in that box: 5 across at 1 (3 rows, 342 tall) do not fit
 			expect(RoomFillRules.gridZoom(12, 600, 300, 100, 100, 10, 12)).to.equal(1)
 			-- 6 cells: 4 across in 2 rows at 1.35 is 299.7 tall and fits; at 1.4 only 3 go across (310.8)

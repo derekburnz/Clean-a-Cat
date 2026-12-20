@@ -8,9 +8,9 @@ local CodesPage = {}
 local Comfort = require(script.Parent:WaitForChild("Comfort"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
-local RoomFill = require(script.Parent:WaitForChild("RoomFill"))
 local LiveFlags =
 	require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("LiveFlags"))
+local RoomFill = require(script.Parent:WaitForChild("RoomFill"))
 local Window = require(script.Parent:WaitForChild("Window"))
 
 CodesPage.FLAG = "codesTidy"

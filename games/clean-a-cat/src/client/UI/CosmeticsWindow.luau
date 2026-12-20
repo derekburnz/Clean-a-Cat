@@ -40,10 +40,10 @@ local PatternLookRules = require(Shared:WaitForChild("PatternLookRules"))
 local BuyGuard = require(script.Parent:WaitForChild("BuyGuard"))
 local DeviceWords = require(script.Parent:WaitForChild("DeviceWords"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
-local RoomFill = require(script.Parent:WaitForChild("RoomFill"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
 local LockLook = require(script.Parent:WaitForChild("LockLook"))
 local MoreBelow = require(script.Parent:WaitForChild("MoreBelow"))
+local RoomFill = require(script.Parent:WaitForChild("RoomFill"))
 local Window = require(script.Parent:WaitForChild("Window"))
 
 local CosmeticsWindow = {}

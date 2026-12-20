@@ -22,10 +22,10 @@ local QuestTabsViewRules = require(Shared:WaitForChild("QuestTabsViewRules"))
 local QuestViewRules = require(Shared:WaitForChild("QuestViewRules"))
 
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
-local RoomFill = require(script.Parent:WaitForChild("RoomFill"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
 local OddsBadge = require(script.Parent:WaitForChild("OddsBadge"))
 local QuestTabs = require(script.Parent:WaitForChild("QuestTabs"))
+local RoomFill = require(script.Parent:WaitForChild("RoomFill"))
 local Window = require(script.Parent:WaitForChild("Window"))
 
 local QuestBook = {}
@@ -914,7 +914,14 @@ local function redrawTabs(p: Parts, s: Sizes, scale: number, short: boolean)
 		end
 		if #daily == 0 and RoomFill.on() then
 			-- (roomFill) no quests yet (they come with the next day): a picture and its words, not a blank list
-			RoomFill.note(holder, "Quests", "No quests right now", colW - 13, cards.Size.Y.Offset - 6, s.count + 2)
+			RoomFill.note(
+				holder,
+				"Quests",
+				"No quests right now",
+				colW - 13,
+				cards.Size.Y.Offset - 6,
+				s.count + 2
+			)
 		end
 	else
 		-- on a short screen the week's rows are a little lower, so the crate card and every row fit

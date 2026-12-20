@@ -35,11 +35,11 @@ local BuyGuard = require(script.Parent:WaitForChild("BuyGuard"))
 local HelperTubTab = require(script.Parent:WaitForChild("HelperTubTab"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
-local RoomFill = require(script.Parent:WaitForChild("RoomFill"))
 local LockLook = require(script.Parent:WaitForChild("LockLook"))
 local LockWordsRules =
 	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LockWordsRules"))
 local MenuIcons = require(script.Parent:WaitForChild("MenuIcons"))
+local RoomFill = require(script.Parent:WaitForChild("RoomFill"))
 local Window = require(script.Parent:WaitForChild("Window"))
 
 local BuildWindow = {}
@@ -1418,7 +1418,14 @@ function redraw()
 			if listed == 0 and #shownTab.rows > 0 and RoomFill.on() then
 				-- (roomFill, issue 3646) a big tick and the line in the middle of the list's room
 				order += 1
-				local note = RoomFill.note(p.scroller, "Check", CAUGHT_UP, width - 2 * s.pad, roomLeft(tabsHigh), s.head)
+				local note = RoomFill.note(
+					p.scroller,
+					"Check",
+					CAUGHT_UP,
+					width - 2 * s.pad,
+					roomLeft(tabsHigh),
+					s.head
+				)
 				note.frame.LayoutOrder = order
 				add(s.rowH)
 			elseif listed == 0 and #shownTab.rows > 0 then

@@ -42,9 +42,9 @@ local DeviceWords = require(script.Parent:WaitForChild("DeviceWords"))
 local FuseAllPanel = require(script.Parent:WaitForChild("FuseAllPanel"))
 local HelperFace = require(script.Parent:WaitForChild("HelperFace"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
-local RoomFill = require(script.Parent:WaitForChild("RoomFill"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
 local Portraits = require(script.Parent:WaitForChild("Portraits"))
+local RoomFill = require(script.Parent:WaitForChild("RoomFill"))
 local Window = require(script.Parent:WaitForChild("Window"))
 
 local PetsWindow = {}

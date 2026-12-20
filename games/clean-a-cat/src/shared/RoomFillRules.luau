@@ -59,7 +59,12 @@ end
 
 -- The size of an empty note's picture, design px: seven tenths of the room (wide and tall), between `least` and
 -- `most`.
-function RoomFillRules.notePicture(roomW: number, roomH: number, least: number, most: number): number
+function RoomFillRules.notePicture(
+	roomW: number,
+	roomH: number,
+	least: number,
+	most: number
+): number
 	local side = math.min(roomW, roomH) * 0.7
 	if side ~= side then
 		return least

@@ -342,7 +342,10 @@ local function redraw()
 		p.columnsFrame.AutomaticSize = Enum.AutomaticSize.None
 		p.columnsFrame.Size = UDim2.fromScale(1, 0)
 		local fill = if RoomFill.on() then Window.fillSpare(p.window) else 0
-		Window.filled(p.window, FreePetCard.draw(state, freeWidth - 2 * f.pad, scale, short, tiny, fill))
+		Window.filled(
+			p.window,
+			FreePetCard.draw(state, freeWidth - 2 * f.pad, scale, short, tiny, fill)
+		)
 		return
 	end
 	FreePetCard.hide()

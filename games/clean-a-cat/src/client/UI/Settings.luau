@@ -62,9 +62,10 @@ local SettingsRules =
 local CameraLookRules =
 	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("CameraLookRules"))
 local LiveFlags = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LiveFlags"))
-local RoomFillRules = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("RoomFillRules"))
 local OwnerModeRules =
 	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("OwnerModeRules"))
+local RoomFillRules =
+	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("RoomFillRules"))
 
 local CameraMode = require(script.Parent:WaitForChild("CameraMode"))
 local DeviceWords = require(script.Parent:WaitForChild("DeviceWords"))
@@ -1027,7 +1028,11 @@ redraw = function()
 	-- (roomFill, issue 3646) a grid that does not scroll spreads its rows over the room its tab group's frame (the
 	-- whole room on a first open, or Profile's) leaves under them: as much more above, between and below the rows and
 	-- the buttons, so no blank band shows under Reset
-	local roomSpare = if RoomFill.on() and grid and not scrolls then Window.fillSpare(p.window) else 0
+	local roomSpare = if RoomFill.on()
+			and grid
+			and not scrolls
+		then Window.fillSpare(p.window)
+		else 0
 	local share = RoomFillRules.gap(roomSpare, tallest + 1, rowHeight)
 	Window.filled(p.window, share * (tallest + 2))
 	if share > 0 then
@@ -1035,7 +1040,8 @@ redraw = function()
 			p.columnLists[index].Padding = UDim.new(0, GRID_ROW_GAP + share)
 		end
 		p.bodyList.Padding = UDim.new(0, GRID_ROW_GAP + 4 + share)
-		padding.PaddingTop, padding.PaddingBottom = UDim.new(0, s.padY + share), UDim.new(0, s.padY + 6 + share)
+		padding.PaddingTop, padding.PaddingBottom =
+			UDim.new(0, s.padY + share), UDim.new(0, s.padY + 6 + share)
 	end
 	if scrolls then
 		-- (shortMenuFit) all the rows' height: the window takes off what does not fit, and the list scrolls
