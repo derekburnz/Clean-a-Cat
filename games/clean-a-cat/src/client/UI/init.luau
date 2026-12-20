@@ -556,6 +556,7 @@ function UI.init()
 	do
 		local WindowTabs = require(script:WaitForChild("WindowTabs"))
 		local GiftRules = require(Shared:WaitForChild("GiftRules"))
+		local GroupStandRules = require(Shared:WaitForChild("GroupStandRules"))
 		local function has(window: string): () -> boolean
 			return function()
 				local frame: Frame? = windows[window]
@@ -624,11 +625,31 @@ function UI.init()
 			return not LiveFlags.isOn("passButton") and passTab()
 		end)
 		WindowTabs.add("Quests", "Achievements", "Crown", untabbed("Achievements"))
+		local function giftView(): GroupStandRules.View
+			local player = Players.LocalPlayer
+			return GroupStandRules.read(function(name: string): unknown
+				return player:GetAttribute(name)
+			end)
+		end
 		local function giftShown(): boolean
 			local player = Players.LocalPlayer
+			if LiveFlags.isOn(GroupStandRules.OPEN_FLAG) then
+				-- (freePetOpen, issue 3592) the tab stays while the stand still holds a gift (the playtime crate after
+				-- the group gift), so that gift always has a way in from the menu as well as the ring
+				local view = giftView()
+				return LiveFlags.isOn(GiftRules.FLAG) and view.lit and GroupStandRules.left(view)
+			end
 			return LiveFlags.isOn(GiftRules.FLAG)
 				and player:GetAttribute(GiftRules.LIT_ATTRIBUTE) == true
 				and player:GetAttribute(GiftRules.CLAIMED_ATTRIBUTE) ~= true
+		end
+		-- the tab's red "!": with freePetOpen only while a gift on it can be claimed now (Derek 2026-12-17: red marks
+		-- where a reward is ready), else whenever it shows
+		local function giftReady(): boolean
+			if LiveFlags.isOn(GroupStandRules.OPEN_FLAG) then
+				return LiveFlags.isOn(GiftRules.FLAG) and GroupStandRules.ready(giftView())
+			end
+			return giftShown()
 		end
 		WindowTabs.add(PlayGiftLadder.WINDOW, PlayGiftLadder.WINDOW, "Gift", always)
 		WindowTabs.add(PlayGiftLadder.WINDOW, "Gift", "Pets", giftShown)
@@ -672,13 +693,37 @@ function UI.init()
 		end)
 		-- the free cat's "!" while its tab shows: it is a reward ready whenever it is offered
 		local function giftAlert()
-			SideButtons.setAlert("Gift", giftShown())
+			SideButtons.setAlert("Gift", giftReady())
 		end
 		for _, name in { GiftRules.LIT_ATTRIBUTE, GiftRules.CLAIMED_ATTRIBUTE } do
 			Players.LocalPlayer:GetAttributeChangedSignal(name):Connect(giftAlert)
 		end
-		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. GiftRules.FLAG)
-			:Connect(giftAlert)
+		for _, flag in { GiftRules.FLAG, GroupStandRules.OPEN_FLAG } do
+			ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
+				:Connect(giftAlert)
+		end
+		-- (freePetOpen) the playtime crate's stage and its 30 minutes move the "!" too; off, nothing listens
+		local giftMore: { RBXScriptConnection } = {}
+		local function hookGiftMore()
+			local on = LiveFlags.isOn(GroupStandRules.OPEN_FLAG)
+			if on and #giftMore == 0 then
+				for _, name in GroupStandRules.MORE_ATTRIBUTES do
+					table.insert(
+						giftMore,
+						Players.LocalPlayer:GetAttributeChangedSignal(name):Connect(giftAlert)
+					)
+				end
+			elseif not on then
+				for _, connection in giftMore do
+					connection:Disconnect()
+				end
+				table.clear(giftMore)
+			end
+		end
+		ReplicatedStorage
+			:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. GroupStandRules.OPEN_FLAG)
+			:Connect(hookGiftMore)
+		hookGiftMore()
 		giftAlert()
 		WindowTabs.add("Settings", "Settings", "Settings", always)
 		WindowTabs.add("Settings", "Profile", "Profile", has("Profile")) -- (profile, issue 2192)

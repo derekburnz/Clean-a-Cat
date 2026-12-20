@@ -240,7 +240,8 @@ local STATIONS: { Station } = {
 	},
 	{
 		-- (groupStand, issue 2341) the group reward stand: the Gift card (Join the group, then the free pet) until the
-		-- gift is claimed; after that its ring opens nothing and the card stays in the menu
+		-- gift is claimed; after that its ring opens nothing and the card stays in the menu. (freePetOpen, issue 3592)
+		-- with that switch on its ring always opens the card, and its "!" is any gift on it that can be claimed now
 		name = "Group",
 		on = function()
 			return walkUpOn() and GroupStandRules.on(LiveFlags.isOn)
@@ -252,7 +253,10 @@ local STATIONS: { Station } = {
 		settle = true,
 		window = GiftViewRules.WINDOW,
 		opens = function()
-			return GroupStandRules.opens(player:GetAttribute(GiftRules.CLAIMED_ATTRIBUTE) == true)
+			return GroupStandRules.opens(
+				player:GetAttribute(GiftRules.CLAIMED_ATTRIBUTE) == true,
+				LiveFlags.isOn(GroupStandRules.OPEN_FLAG)
+			)
 		end,
 		open = function()
 			local cards = controllers.GiftCardController
@@ -261,6 +265,11 @@ local STATIONS: { Station } = {
 			end
 		end,
 		bang = function()
+			if LiveFlags.isOn(GroupStandRules.OPEN_FLAG) then
+				return GroupStandRules.ready(GroupStandRules.read(function(name: string): unknown
+					return player:GetAttribute(name)
+				end))
+			end
 			return GroupStandRules.waiting(
 				player:GetAttribute(GiftRules.LIT_ATTRIBUTE) == true,
 				player:GetAttribute(GiftRules.CLAIMED_ATTRIBUTE) == true
