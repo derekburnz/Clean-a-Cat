@@ -1,0 +1,1 @@
+- `tabFill` (issue 3595, client only): tab windows fill their shared frame (Daily's cards taller, Play gifts' board full width). Needs tabFrame. May go live once Derek has seen the Rewards window on dev on PC and phone.

@@ -14,7 +14,9 @@
 -- target is big on a phone. The UI never fires a remote: Claim calls onClaim, and PlayGiftController asks the server.
 --
 --   PlayGiftBoard.build(body, onClaim, onClaimAll) -> Board   the parts, hidden, inside the window's body
---   PlayGiftBoard.draw(board, seconds, got, short, width)       today's state at `width` design px; shows the board
+--   PlayGiftBoard.draw(board, seconds, got, short, width, fill?) today's state at `width` design px, the grid's cards
+--                                                               `fill` design px taller in all (tabFill); shows the
+--                                                               board and returns the design px of fill it drew
 --   PlayGiftBoard.hide(board)
 local GuiService = game:GetService("GuiService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -205,7 +207,7 @@ export type Board = {
 	top: TopParts?, -- (giftTop) made on the first draw with the switch on
 	ladder: { PlayGiftRules.Step }?, -- the ladder the cards were made for
 	nextIcon: string?,
-	last: { seconds: number, got: number, short: boolean, tiny: boolean, width: number }?,
+	last: { seconds: number, got: number, short: boolean, tiny: boolean, width: number, fill: number }?,
 	press: { at: number?, got: number?, rest: number },
 	allMode: { on: boolean },
 	onClaim: () -> (),
@@ -874,6 +876,14 @@ redraw = function(board: Board)
 		trimmed.cardH = s.cardH - trim
 		s = trimmed
 	end
+	local rows = math.max(1, math.ceil(#board.cards / PlayGiftBoardRules.COLUMNS))
+	local per = math.floor(last.fill / rows)
+	if per > 0 then
+		-- (tabFill, issue 3595) the grid's cards take the room the Rewards window's frame leaves under the board
+		local taller = table.clone(s)
+		taller.cardH = s.cardH + per
+		s = taller
+	end
 	board.grid.Position = UDim2.fromOffset(0, stripH + s.gap)
 	local comeBack = PlayGiftBoardRules.comeBack(
 		PlayGiftBoardRules.strip(last.seconds, last.got).done,
@@ -1016,12 +1026,16 @@ function PlayGiftBoard.draw(
 	seconds: number,
 	got: number,
 	short: boolean,
-	width: number
-)
+	width: number,
+	fill: number?
+): number
 	local _, _, tiny = Kit.screenScale()
-	board.last = { seconds = seconds, got = got, short = short, tiny = tiny, width = width }
+	board.last =
+		{ seconds = seconds, got = got, short = short, tiny = tiny, width = width, fill = fill or 0 }
 	board.root.Visible = true
 	redraw(board)
+	local rows = math.max(1, math.ceil(#board.cards / PlayGiftBoardRules.COLUMNS))
+	return math.floor((fill or 0) / rows) * rows
 end
 
 function PlayGiftBoard.hide(board: Board)
