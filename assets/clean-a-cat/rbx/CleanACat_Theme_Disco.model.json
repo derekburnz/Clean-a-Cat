@@ -16,7 +16,7 @@
      "CFrame": {
       "position": [
        0.0,
-       12.2,
+       16.2,
        0.0
       ],
       "orientation": [
@@ -59,7 +59,7 @@
      "CFrame": {
       "position": [
        0.0,
-       -12.2,
+       -16.2,
        0.0
       ],
       "orientation": [
@@ -100,7 +100,7 @@
        "CFrame": {
         "position": [
          0.0,
-         9.9,
+         13.9,
          0.0
         ],
         "orientation": [
@@ -144,7 +144,7 @@
        "CFrame": {
         "position": [
          0.0,
-         -9.9,
+         -13.9,
          0.0
         ],
         "orientation": [
@@ -179,7 +179,7 @@
        "CFrame": {
         "position": [
          0.0,
-         12.25,
+         16.25,
          0.0
         ],
         "orientation": [
@@ -228,7 +228,7 @@
        "CFrame": {
         "position": [
          20.825,
-         12.1067,
+         16.1067,
          4.9
         ],
         "orientation": [
@@ -277,7 +277,7 @@
        "CFrame": {
         "position": [
          20.825,
-         11.82,
+         15.82,
          4.9
         ],
         "orientation": [
@@ -326,7 +326,7 @@
        "CFrame": {
         "position": [
          20.825,
-         11.5333,
+         15.5333,
          4.9
         ],
         "orientation": [
@@ -375,7 +375,7 @@
        "CFrame": {
         "position": [
          14.875,
-         12.1067,
+         16.1067,
          3.5
         ],
         "orientation": [
@@ -424,7 +424,7 @@
        "CFrame": {
         "position": [
          14.875,
-         11.82,
+         15.82,
          3.5
         ],
         "orientation": [
@@ -473,7 +473,7 @@
        "CFrame": {
         "position": [
          14.875,
-         11.5333,
+         15.5333,
          3.5
         ],
         "orientation": [
@@ -522,7 +522,7 @@
        "CFrame": {
         "position": [
          8.925,
-         12.1067,
+         16.1067,
          2.1
         ],
         "orientation": [
@@ -571,7 +571,7 @@
        "CFrame": {
         "position": [
          8.925,
-         11.82,
+         15.82,
          2.1
         ],
         "orientation": [
@@ -620,7 +620,7 @@
        "CFrame": {
         "position": [
          8.925,
-         11.5333,
+         15.5333,
          2.1
         ],
         "orientation": [
@@ -669,7 +669,7 @@
        "CFrame": {
         "position": [
          2.975,
-         12.1067,
+         16.1067,
          0.7
         ],
         "orientation": [
@@ -718,7 +718,7 @@
        "CFrame": {
         "position": [
          2.975,
-         11.82,
+         15.82,
          0.7
         ],
         "orientation": [
@@ -767,7 +767,7 @@
        "CFrame": {
         "position": [
          2.975,
-         11.5333,
+         15.5333,
          0.7
         ],
         "orientation": [
@@ -816,7 +816,7 @@
        "CFrame": {
         "position": [
          -2.975,
-         12.1067,
+         16.1067,
          -0.7
         ],
         "orientation": [
@@ -865,7 +865,7 @@
        "CFrame": {
         "position": [
          -2.975,
-         11.82,
+         15.82,
          -0.7
         ],
         "orientation": [
@@ -914,7 +914,7 @@
        "CFrame": {
         "position": [
          -2.975,
-         11.5333,
+         15.5333,
          -0.7
         ],
         "orientation": [
@@ -963,7 +963,7 @@
        "CFrame": {
         "position": [
          -8.925,
-         12.1067,
+         16.1067,
          -2.1
         ],
         "orientation": [
@@ -1012,7 +1012,7 @@
        "CFrame": {
         "position": [
          -8.925,
-         11.82,
+         15.82,
          -2.1
         ],
         "orientation": [
@@ -1061,7 +1061,7 @@
        "CFrame": {
         "position": [
          -8.925,
-         11.5333,
+         15.5333,
          -2.1
         ],
         "orientation": [
@@ -1110,7 +1110,7 @@
        "CFrame": {
         "position": [
          -14.875,
-         12.1067,
+         16.1067,
          -3.5
         ],
         "orientation": [
@@ -1159,7 +1159,7 @@
        "CFrame": {
         "position": [
          -14.875,
-         11.82,
+         15.82,
          -3.5
         ],
         "orientation": [
@@ -1208,7 +1208,7 @@
        "CFrame": {
         "position": [
          -14.875,
-         11.5333,
+         15.5333,
          -3.5
         ],
         "orientation": [
@@ -1257,7 +1257,7 @@
        "CFrame": {
         "position": [
          -20.825,
-         12.1067,
+         16.1067,
          -4.9
         ],
         "orientation": [
@@ -1306,7 +1306,7 @@
        "CFrame": {
         "position": [
          -20.825,
-         11.82,
+         15.82,
          -4.9
         ],
         "orientation": [
@@ -1355,7 +1355,7 @@
        "CFrame": {
         "position": [
          -20.825,
-         11.5333,
+         15.5333,
          -4.9
         ],
         "orientation": [
@@ -1404,7 +1404,7 @@
        "CFrame": {
         "position": [
          0.0,
-         12.1,
+         16.1,
          0.0
         ],
         "orientation": [
@@ -1453,7 +1453,7 @@
        "CFrame": {
         "position": [
          20.825,
-         11.9567,
+         15.9567,
          -4.9
         ],
         "orientation": [
@@ -1502,7 +1502,7 @@
        "CFrame": {
         "position": [
          20.825,
-         11.67,
+         15.67,
          -4.9
         ],
         "orientation": [
@@ -1551,7 +1551,7 @@
        "CFrame": {
         "position": [
          20.825,
-         11.3833,
+         15.3833,
          -4.9
         ],
         "orientation": [
@@ -1600,7 +1600,7 @@
        "CFrame": {
         "position": [
          14.875,
-         11.9567,
+         15.9567,
          -3.5
         ],
         "orientation": [
@@ -1649,7 +1649,7 @@
        "CFrame": {
         "position": [
          14.875,
-         11.67,
+         15.67,
          -3.5
         ],
         "orientation": [
@@ -1698,7 +1698,7 @@
        "CFrame": {
         "position": [
          14.875,
-         11.3833,
+         15.3833,
          -3.5
         ],
         "orientation": [
@@ -1747,7 +1747,7 @@
        "CFrame": {
         "position": [
          8.925,
-         11.9567,
+         15.9567,
          -2.1
         ],
         "orientation": [
@@ -1796,7 +1796,7 @@
        "CFrame": {
         "position": [
          8.925,
-         11.67,
+         15.67,
          -2.1
         ],
         "orientation": [
@@ -1845,7 +1845,7 @@
        "CFrame": {
         "position": [
          8.925,
-         11.3833,
+         15.3833,
          -2.1
         ],
         "orientation": [
@@ -1894,7 +1894,7 @@
        "CFrame": {
         "position": [
          2.975,
-         11.9567,
+         15.9567,
          -0.7
         ],
         "orientation": [
@@ -1943,7 +1943,7 @@
        "CFrame": {
         "position": [
          2.975,
-         11.67,
+         15.67,
          -0.7
         ],
         "orientation": [
@@ -1992,7 +1992,7 @@
        "CFrame": {
         "position": [
          2.975,
-         11.3833,
+         15.3833,
          -0.7
         ],
         "orientation": [
@@ -2041,7 +2041,7 @@
        "CFrame": {
         "position": [
          -2.975,
-         11.9567,
+         15.9567,
          0.7
         ],
         "orientation": [
@@ -2090,7 +2090,7 @@
        "CFrame": {
         "position": [
          -2.975,
-         11.67,
+         15.67,
          0.7
         ],
         "orientation": [
@@ -2139,7 +2139,7 @@
        "CFrame": {
         "position": [
          -2.975,
-         11.3833,
+         15.3833,
          0.7
         ],
         "orientation": [
@@ -2188,7 +2188,7 @@
        "CFrame": {
         "position": [
          -8.925,
-         11.9567,
+         15.9567,
          2.1
         ],
         "orientation": [
@@ -2237,7 +2237,7 @@
        "CFrame": {
         "position": [
          -8.925,
-         11.67,
+         15.67,
          2.1
         ],
         "orientation": [
@@ -2286,7 +2286,7 @@
        "CFrame": {
         "position": [
          -8.925,
-         11.3833,
+         15.3833,
          2.1
         ],
         "orientation": [
@@ -2335,7 +2335,7 @@
        "CFrame": {
         "position": [
          -14.875,
-         11.9567,
+         15.9567,
          3.5
         ],
         "orientation": [
@@ -2384,7 +2384,7 @@
        "CFrame": {
         "position": [
          -14.875,
-         11.67,
+         15.67,
          3.5
         ],
         "orientation": [
@@ -2433,7 +2433,7 @@
        "CFrame": {
         "position": [
          -14.875,
-         11.3833,
+         15.3833,
          3.5
         ],
         "orientation": [
@@ -2482,7 +2482,7 @@
        "CFrame": {
         "position": [
          -20.825,
-         11.9567,
+         15.9567,
          4.9
         ],
         "orientation": [
@@ -2531,7 +2531,7 @@
        "CFrame": {
         "position": [
          -20.825,
-         11.67,
+         15.67,
          4.9
         ],
         "orientation": [
@@ -2580,7 +2580,7 @@
        "CFrame": {
         "position": [
          -20.825,
-         11.3833,
+         15.3833,
          4.9
         ],
         "orientation": [
@@ -2629,7 +2629,7 @@
        "CFrame": {
         "position": [
          12.8,
-         10.4,
+         14.4,
          0.0
         ],
         "orientation": [
@@ -2687,7 +2687,7 @@
        "CFrame": {
         "position": [
          12.8,
-         10.9596,
+         14.9596,
          0.0
         ],
         "orientation": [
@@ -2737,7 +2737,7 @@
        "CFrame": {
         "position": [
          12.8,
-         9.8204,
+         13.8204,
          0.0
         ],
         "orientation": [
@@ -2787,7 +2787,7 @@
        "CFrame": {
         "position": [
          12.8,
-         11.5698,
+         15.5698,
          0.0
         ],
         "orientation": [
@@ -2836,7 +2836,7 @@
        "CFrame": {
         "position": [
          6.4,
-         10.4,
+         14.4,
          0.0
         ],
         "orientation": [
@@ -2894,7 +2894,7 @@
        "CFrame": {
         "position": [
          6.4,
-         10.9596,
+         14.9596,
          0.0
         ],
         "orientation": [
@@ -2944,7 +2944,7 @@
        "CFrame": {
         "position": [
          6.4,
-         9.8204,
+         13.8204,
          0.0
         ],
         "orientation": [
@@ -2994,7 +2994,7 @@
        "CFrame": {
         "position": [
          6.4,
-         11.5698,
+         15.5698,
          0.0
         ],
         "orientation": [
@@ -3043,7 +3043,7 @@
        "CFrame": {
         "position": [
          0.0,
-         11.5,
+         15.5,
          0.0
         ],
         "orientation": [
@@ -3092,7 +3092,7 @@
        "CFrame": {
         "position": [
          0.0,
-         11.03,
+         15.03,
          0.0
         ],
         "orientation": [
@@ -3142,7 +3142,7 @@
        "CFrame": {
         "position": [
          -6.4,
-         10.4,
+         14.4,
          0.0
         ],
         "orientation": [
@@ -3200,7 +3200,7 @@
        "CFrame": {
         "position": [
          -6.4,
-         10.9596,
+         14.9596,
          0.0
         ],
         "orientation": [
@@ -3250,7 +3250,7 @@
        "CFrame": {
         "position": [
          -6.4,
-         9.8204,
+         13.8204,
          0.0
         ],
         "orientation": [
@@ -3300,7 +3300,7 @@
        "CFrame": {
         "position": [
          -6.4,
-         11.5698,
+         15.5698,
          0.0
         ],
         "orientation": [
@@ -3349,7 +3349,7 @@
        "CFrame": {
         "position": [
          -12.8,
-         10.4,
+         14.4,
          0.0
         ],
         "orientation": [
@@ -3407,7 +3407,7 @@
        "CFrame": {
         "position": [
          -12.8,
-         10.9596,
+         14.9596,
          0.0
         ],
         "orientation": [
@@ -3457,7 +3457,7 @@
        "CFrame": {
         "position": [
          -12.8,
-         9.8204,
+         13.8204,
          0.0
         ],
         "orientation": [
@@ -3507,7 +3507,7 @@
        "CFrame": {
         "position": [
          -12.8,
-         11.5698,
+         15.5698,
          0.0
         ],
         "orientation": [
@@ -3556,7 +3556,7 @@
        "CFrame": {
         "position": [
          -23.75,
-         10.9,
+         12.9,
          4.175
         ],
         "orientation": [
@@ -3580,7 +3580,7 @@
       },
       "Size": [
        0.14,
-       3.5,
+       7.5,
        0.14
       ],
       "Color": [
@@ -4443,7 +4443,7 @@
        "CFrame": {
         "position": [
          23.75,
-         10.9,
+         12.9,
          4.175
         ],
         "orientation": [
@@ -4467,7 +4467,7 @@
       },
       "Size": [
        0.14,
-       3.5,
+       7.5,
        0.14
       ],
       "Color": [
@@ -5367,7 +5367,7 @@
        "CFrame": {
         "position": [
          12.8,
-         10.4,
+         14.4,
          0.0
         ],
         "orientation": [
@@ -5411,7 +5411,7 @@
        "CFrame": {
         "position": [
          -12.8,
-         -10.4,
+         -14.4,
          0.0
         ],
         "orientation": [
@@ -5446,7 +5446,7 @@
        "CFrame": {
         "position": [
          6.4,
-         10.4,
+         14.4,
          0.0
         ],
         "orientation": [
@@ -5496,7 +5496,7 @@
        "CFrame": {
         "position": [
          -1.18,
-         9.9,
+         13.9,
          0.0
         ],
         "orientation": [
@@ -5545,7 +5545,7 @@
        "CFrame": {
         "position": [
          -1.019,
-         10.45,
+         14.45,
          0.0
         ],
         "orientation": [
@@ -5594,7 +5594,7 @@
        "CFrame": {
         "position": [
          -1.019,
-         9.35,
+         13.35,
          0.0
         ],
         "orientation": [
@@ -5643,7 +5643,7 @@
        "CFrame": {
         "position": [
          -0.9546,
-         9.9,
+         13.9,
          0.6936
         ],
         "orientation": [
@@ -5692,7 +5692,7 @@
        "CFrame": {
         "position": [
          -0.3646,
-         9.9,
+         13.9,
          1.1222
         ],
         "orientation": [
@@ -5741,7 +5741,7 @@
        "CFrame": {
         "position": [
          -0.3149,
-         10.45,
+         14.45,
          0.9691
         ],
         "orientation": [
@@ -5790,7 +5790,7 @@
        "CFrame": {
         "position": [
          -0.3149,
-         9.35,
+         13.35,
          0.9691
         ],
         "orientation": [
@@ -5839,7 +5839,7 @@
        "CFrame": {
         "position": [
          0.3646,
-         9.9,
+         13.9,
          1.1222
         ],
         "orientation": [
@@ -5888,7 +5888,7 @@
        "CFrame": {
         "position": [
          0.9546,
-         9.9,
+         13.9,
          0.6936
         ],
         "orientation": [
@@ -5937,7 +5937,7 @@
        "CFrame": {
         "position": [
          0.8244,
-         10.45,
+         14.45,
          0.599
         ],
         "orientation": [
@@ -5986,7 +5986,7 @@
        "CFrame": {
         "position": [
          0.8244,
-         9.35,
+         13.35,
          0.599
         ],
         "orientation": [
@@ -6035,7 +6035,7 @@
        "CFrame": {
         "position": [
          1.18,
-         9.9,
+         13.9,
          0.0
         ],
         "orientation": [
@@ -6084,7 +6084,7 @@
        "CFrame": {
         "position": [
          0.9546,
-         9.9,
+         13.9,
          -0.6936
         ],
         "orientation": [
@@ -6133,7 +6133,7 @@
        "CFrame": {
         "position": [
          0.8244,
-         10.45,
+         14.45,
          -0.599
         ],
         "orientation": [
@@ -6182,7 +6182,7 @@
        "CFrame": {
         "position": [
          0.8244,
-         9.35,
+         13.35,
          -0.599
         ],
         "orientation": [
@@ -6231,7 +6231,7 @@
        "CFrame": {
         "position": [
          0.3646,
-         9.9,
+         13.9,
          -1.1222
         ],
         "orientation": [
@@ -6280,7 +6280,7 @@
        "CFrame": {
         "position": [
          -0.3646,
-         9.9,
+         13.9,
          -1.1222
         ],
         "orientation": [
@@ -6329,7 +6329,7 @@
        "CFrame": {
         "position": [
          -0.3149,
-         10.45,
+         14.45,
          -0.9691
         ],
         "orientation": [
@@ -6378,7 +6378,7 @@
        "CFrame": {
         "position": [
          -0.3149,
-         9.35,
+         13.35,
          -0.9691
         ],
         "orientation": [
@@ -6427,7 +6427,7 @@
        "CFrame": {
         "position": [
          -0.9546,
-         9.9,
+         13.9,
          -0.6936
         ],
         "orientation": [
@@ -6476,7 +6476,7 @@
        "CFrame": {
         "position": [
          -6.4,
-         10.4,
+         14.4,
          0.0
         ],
         "orientation": [
@@ -6526,7 +6526,7 @@
        "CFrame": {
         "position": [
          -12.8,
-         10.4,
+         14.4,
          0.0
         ],
         "orientation": [

@@ -158,6 +158,19 @@ def _slab(b, x, y, top, w, d, swatch, rot=None, depth=0.6):
     b.box_base((x, y, top - depth), (w, d, depth), swatch, bevel=False, rot=rot)
 
 
+BANK = 1.6                        # how far a lawn bank runs out from a slab's edge (issue 3608)
+
+
+def _bank(b, x, y, top, length, sx, brg):
+    """A lawn bank against a slab's side edge: a wedge whose high side (just under `top`) leans on the slab and whose
+    slope runs down `BANK` studs to below the grass, so the paving meets the lawn without a raised edge. `sx` is the
+    side (+1 the plot's local +X), `length` along the plot's depth."""
+    h = top - Z_GRASS + 0.05
+    turn = facing(brg) + (math.pi / 2 if sx > 0 else -math.pi / 2)
+    b.wedge((x, y, Z_GRASS - 0.06 + h / 2), (length, BANK, h), "leaf_green", bevel=False,
+            rot=Matrix.Rotation(turn, 3, "Z"))
+
+
 def _band(b, r0, r1, z, swatch, n):
     """A flat ring from radius r0 to r1 whose top is z: n blocks, neighbours a hair apart in height."""
     rr, w = (r0 + r1) / 2, r1 - r0
@@ -189,18 +202,35 @@ def _ground(b):
         _disc(b, r, top, sw)
     b.cyl_base((0, 0, 0.0), SQUARE_R, Z_SQUARE, "paving_light", segments=48, bevel=False)
     _band(b, PROM[0], PROM[1], Z_PROM, "paving_sand", 36)
+    # (issue 3608) a lawn bank round the promenade's outer rim, so its edge does not stand 0.4 over the grass
+    n = 36
+    chord = 2 * (PROM[1] + BANK) * math.tan(math.pi / n) + 0.1
+    for i in range(n):
+        brg = 360.0 * (i + 0.5) / n
+        x, y = at(PROM[1] + BANK / 2 - 0.02, brg)
+        h = Z_PROM - Z_GRASS + 0.04 + 0.003 * (i % 2)
+        b.wedge((x, y, Z_GRASS - 0.06 + h / 2), (chord, BANK, h), "leaf_green", bevel=False,
+                rot=Matrix.Rotation(facing(brg) + math.pi, 3, "Z"))
     for k in range(1, PLOTS + 1):
         brg = plot_bearing(k)
-        # the forecourt: from the promenade to under the plot's front slab
+        # the forecourt: from the promenade to under the plot's front slab. Derek, 2026-12-19 (issue 3608): "make the
+        # front of spa platform to mesh into the map better and blend in well with path not just a clear rectangle
+        # front area". It is the promenade's own sand, as wide as the plot, so the promenade widens in front of the
+        # spa instead of a pale box standing across it; the cream walk runs on over it to the spa's apron, and a
+        # lawn bank slopes up to its sides past the promenade (`_bank`), so no slab edge stands over the grass.
         fy0, fy1 = RING_R + PLOT_Y[0] - FORE, RING_R + PLOT_Y[0] + 2.0
         x, y = at((fy0 + fy1) / 2, brg)
-        _slab(b, x, y, Z_FORE, 2 * PLOT_HALF_W + 8.0, fy1 - fy0, "paving_light", rz(brg))
-        # the front walk: from under the square to the forecourt, big cream slabs with sand joints between tan
+        _slab(b, x, y, Z_FORE, 2 * PLOT_HALF_W, fy1 - fy0, "paving_sand", rz(brg))
+        for sx in (1, -1):                              # to the plot's front edge, where its own banks go on
+            r0b, r1b = PROM[1] - 0.2, RING_R + PLOT_Y[0]
+            x, y = at((r0b + r1b) / 2, brg, sx * (PLOT_HALF_W + BANK / 2 - 0.02))
+            _bank(b, x, y, Z_FORE, r1b - r0b, sx, brg)
+        # the front walk: from under the square to the spa's apron, big cream slabs with sand joints between tan
         # edge bands (Cat Cafe's kerbed walks)
-        r0, r1 = SQUARE_R - 4.0, PROM[1] - 4.0
+        r0, r1 = SQUARE_R - 4.0, RING_R + PLOT_Y[0] + 0.5
         x, y = at((r0 + r1) / 2, brg)
         _slab(b, x, y, Z_WALK, WALK_W, r1 - r0, "paving_light", rz(brg))
-        e0, e1 = SQUARE_R + 0.6, r1 - 0.3
+        e0, e1 = SQUARE_R + 0.6, r1 - 0.6           # the bands stop short of the apron's front edge: their top is its top
         for sx in (1, -1):
             x, y = at((e0 + e1) / 2, brg, sx * (WALK_W / 2 - 0.76))
             _slab(b, x, y, Z_WALK + 0.03, 1.4, e1 - e0, "paving_tan", rz(brg), depth=0.2)
@@ -509,12 +539,11 @@ def _greens(b, fl, g, d=None):
             x, y = at(COTTAGE_AT[0], gap + sx * COTTAGE_AT[1])
             kit.cottage(b, PLACED["roofs"], x, y, 0.0, facing(gap + sx * COTTAGE_AT[1]), 2 * k + (sx > 0))
             PLACED["cottages"].append((x, y, 0.0, facing(gap + sx * COTTAGE_AT[1]), 2 * k + (sx > 0)))
-        # behind the plot: a hedge, a round tree and a cypress at each end, taller than the spa's roof. The hedge
-        # stands clear behind the Cat Hotel's playroom (issue 2895: at + 8 it stood inside the room, whose back wall's
-        # outside is about 12.6 past PLOT_Y's end; hotel.PLAY_NAME)
+        # behind the plot: a round tree and a cypress at each end, taller than the spa's roof, clear behind the Cat
+        # Hotel's playroom (issue 2895: its back wall's outside is about 12.6 past PLOT_Y's end; hotel.PLAY_NAME). The
+        # long hedge that stood here is gone (Derek, 2026-12-19, issue 3608: "the random bush at back of spa isnt
+        # needed either"): its ends showed past the playroom's corners.
         hr = RING_R + PLOT_Y[1] + HEDGE_BACK
-        x, y = at(hr, brg)
-        kit.hedge(b, PLACED["hedges"], x, y, 0.0, 2 * PLOT_HALF_W + 14.0, 3.0, 4.0, facing(brg))
         for j, dx in enumerate((-22.0, 0.0, 22.0)):
             x, y = at(hr + 11.0 + 3.0 * (j % 2), brg, dx)
             if j in (0, 2):
