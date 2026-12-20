@@ -1,0 +1,1 @@
+- `heartGone` (issue 3675): no stray heart on a cat's face while washing. Client only, no remote or save field. Needs a dev look over about ten washes: no heart pops over a cat (the fussy moment is gone), and a hidden mark (about 1 wash in 5) shows on the cat's side, not its face. May go live with or before `fussyCat` and `hiddenMarks`; it changes nothing while both are off.
