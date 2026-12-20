@@ -1,0 +1,1 @@
+- `freePetStand` (issue 3600): needs groupStand, giftStand and giftCrate. The server places the new stand's model in place of the group stand; the pet show is client only, no save or remote change. May go live once Derek has walked up to the new stand on dev (pets pop out of the crate, the ring in front opens the free pet card) and the model's look is fine with him.

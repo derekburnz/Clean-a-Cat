@@ -103,11 +103,14 @@ TownPropRules.PROPS = table.freeze({
 	}),
 	-- (issue 2341) Model-Agent's group reward stand (issue 2340) at the town's Spot_Gift (GroupStandRules); it has its
 	-- own invisible barrier. (issue 2403) Its pin and trip on the town map show while it stands (TownMapRules.shown).
+	-- (freePetStand, issue 3600) The new free pet stand in its place: a gift crate the pets pop out of
+	-- (FreePetShowRules); its own barrier too.
 	table.freeze({
 		station = "Gift",
 		asset = "CleanACat_Prop_GroupStand",
 		flag = "groupStand",
 		needs = "giftStand",
+		swap = table.freeze({ flag = "freePetStand", asset = "CleanACat_Prop_FreePetStand" }),
 	}),
 }) :: { Prop }
 -- (stationLayout) Stations that move off their own Spot_: `from` a gap station's spot, turned `turn` degrees round the
@@ -152,6 +155,8 @@ TownPropRules.BODIES = table.freeze({
 	CleanACat_Prop_FeedbackMailbox = body(5.8, 7, 3.4, 0.1, 0.8),
 	CleanACat_Prop_AdventBoard = body(11.2, 8, 4.1, 0, -1.05),
 	CleanACat_Prop_GroupStand = body(8, 8, 7.1, 0, -0.35, false),
+	-- (freePetStand) its round dais, 7.4 across, is the widest part a player meets
+	CleanACat_Prop_FreePetStand = body(7.4, 8, 7.4, 0, 0, false),
 	CleanACat_Prop_Leaderboards = body(32.4, 8, 2.2, 0, 0),
 	CleanACat_Prop_LeaderboardsWide = body(41.8, 8, 2.2, 0, 0),
 }) :: { [string]: Body }
