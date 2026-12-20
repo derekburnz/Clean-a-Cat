@@ -46,7 +46,10 @@ return {
 		{
 			"GlobeOpenDuplicate",
 			function()
-				pose({ item("ReindeerAntlers", "Rare", false, 10), item("Wreath", "Rare", true, 0) }, "item")
+				pose(
+					{ item("ReindeerAntlers", "Rare", false, 10), item("Wreath", "Rare", true, 0) },
+					"item"
+				)
 			end,
 		},
 		{

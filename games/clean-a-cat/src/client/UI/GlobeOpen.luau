@@ -118,12 +118,19 @@ local function inked(name: string, parent: Instance, text: string, size: number)
 	return label
 end
 
-local function round(name: string, parent: Instance, side: number, color: Color3, y: number, x: number?): Frame
+local function round(
+	name: string,
+	parent: Instance,
+	side: number,
+	color: Color3,
+	y: number,
+	x: number?
+): Frame
 	local disc = frame(
 		name,
 		parent,
 		UDim2.fromOffset(side, side),
-		UDim2.new(0, x or CARD_W / 2, 0, y),
+		UDim2.fromOffset(x or CARD_W / 2, y),
 		color
 	)
 	disc.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -131,7 +138,12 @@ local function round(name: string, parent: Instance, side: number, color: Color3
 	return disc
 end
 
-local function tween(object: Instance, seconds: number, goal: { [string]: any }, style: Enum.EasingStyle?)
+local function tween(
+	object: Instance,
+	seconds: number,
+	goal: { [string]: any },
+	style: Enum.EasingStyle?
+)
 	local t = TweenService:Create(
 		object,
 		TweenInfo.new(seconds, style or Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
@@ -142,7 +154,14 @@ local function tween(object: Instance, seconds: number, goal: { [string]: any },
 end
 
 -- A button with a green gradient, a picture and white words; at least `side` tall.
-local function greenButton(name: string, parent: Instance, text: string, icon: string, side: number, wide: number): TextButton
+local function greenButton(
+	name: string,
+	parent: Instance,
+	text: string,
+	icon: string,
+	side: number,
+	wide: number
+): TextButton
 	local b = Instance.new("TextButton")
 	b.Name = name
 	b.Text = ""
@@ -183,10 +202,14 @@ local function sparkle(holder: Frame, color: Color3, x: number, y: number)
 	end
 	local random = Random.new()
 	for index = 1, SPARKS do
-		local spark = frame(`Spark{index}`, holder, UDim2.fromOffset(12, 12), UDim2.fromOffset(x, y))
+		local spark =
+			frame(`Spark{index}`, holder, UDim2.fromOffset(12, 12), UDim2.fromOffset(x, y))
 		spark.AnchorPoint = Vector2.new(0.5, 0.5)
 		spark.BackgroundTransparency = 0
-		spark.BackgroundColor3 = if index % 3 == 0 then Kit.WHITE elseif index % 3 == 1 then PINK else color
+		spark.BackgroundColor3 = if index % 3 == 0
+			then Kit.WHITE
+			elseif index % 3 == 1 then PINK
+			else color
 		spark.Rotation = 45
 		spark.ZIndex = 12
 		local angle = (index / SPARKS) * math.pi * 2 + random:NextNumber() * 0.3
@@ -209,8 +232,19 @@ local function rarityColor(rarity: string): Color3
 end
 
 -- "New!" on green or "+10 shards" on ice, with its picture. `size` the words' size.
-local function statusPill(parent: Instance, item: GlobeOpenRules.Item, size: number, order: number): Frame
-	local pill = frame("Status", parent, UDim2.fromOffset(0, size + 16), UDim2.new(), if item.new then GREEN_BOTTOM else ICE)
+local function statusPill(
+	parent: Instance,
+	item: GlobeOpenRules.Item,
+	size: number,
+	order: number
+): Frame
+	local pill = frame(
+		"Status",
+		parent,
+		UDim2.fromOffset(0, size + 16),
+		UDim2.new(),
+		if item.new then GREEN_BOTTOM else ICE
+	)
 	pill.AutomaticSize = Enum.AutomaticSize.X
 	pill.LayoutOrder = order
 	Kit.corner(pill, UDim.new(0.5, 0))
@@ -242,7 +276,11 @@ type Piece = { at: number, gui: GuiObject, scale: UIScale }
 
 -- One item drawn big in `stage`. Returns its draw function: draw(t) shows it `t` seconds after it began (math.huge:
 -- settled), and the time it is settled at.
-local function itemView(stage: Frame, item: GlobeOpenRules.Item, still: boolean): ((number) -> (), number)
+local function itemView(
+	stage: Frame,
+	item: GlobeOpenRules.Item,
+	still: boolean
+): ((number) -> (), number)
 	local holder = frame("Item", stage, UDim2.fromScale(1, 1), UDim2.new())
 	local color = rarityColor(item.rarity)
 	local middle = STAGE_H / 2
@@ -254,7 +292,13 @@ local function itemView(stage: Frame, item: GlobeOpenRules.Item, still: boolean)
 	line.Color = color
 	line.Thickness = 6
 	line.Parent = hoop
-	local prize = frame("Prize", holder, UDim2.fromOffset(PRIZE, PRIZE), UDim2.fromOffset(PRIZE_X, middle), Kit.WHITE)
+	local prize = frame(
+		"Prize",
+		holder,
+		UDim2.fromOffset(PRIZE, PRIZE),
+		UDim2.fromOffset(PRIZE_X, middle),
+		Kit.WHITE
+	)
 	prize.AnchorPoint = Vector2.new(0.5, 0.5)
 	prize.ZIndex = 5
 	Kit.corner(prize, UDim.new(0, 26))
@@ -264,7 +308,8 @@ local function itemView(stage: Frame, item: GlobeOpenRules.Item, still: boolean)
 	tint.Color = ColorSequence.new(Kit.WHITE, color:Lerp(Kit.WHITE, 0.65))
 	tint.Rotation = 90
 	tint.Parent = prize
-	local pic = frame("Pic", prize, UDim2.fromOffset(PRIZE_PIC, PRIZE_PIC), UDim2.fromScale(0.5, 0.5))
+	local pic =
+		frame("Pic", prize, UDim2.fromOffset(PRIZE_PIC, PRIZE_PIC), UDim2.fromScale(0.5, 0.5))
 	pic.AnchorPoint = Vector2.new(0.5, 0.5)
 	pic.ZIndex = 6
 	Icons.draw(item.icon, pic)
@@ -280,14 +325,30 @@ local function itemView(stage: Frame, item: GlobeOpenRules.Item, still: boolean)
 	end
 
 	-- the words column: stars, name, kind, rarity pill and new or shards
-	local column = frame("Words", holder, UDim2.fromOffset(TEXT_W, STAGE_H), UDim2.fromOffset(TEXT_X, 0))
+	local column =
+		frame("Words", holder, UDim2.fromOffset(TEXT_W, STAGE_H), UDim2.fromOffset(TEXT_X, 0))
 	local lit = GlobeOpenRules.stars(item.rarity)
 	local slots = GiftRevealRules.STAR_SLOTS
-	local starRow = frame("Stars", column, UDim2.fromOffset(slots * STAR + (slots - 1) * STAR_GAP, STAR), UDim2.fromOffset(0, 40))
+	local starRow = frame(
+		"Stars",
+		column,
+		UDim2.fromOffset(slots * STAR + (slots - 1) * STAR_GAP, STAR),
+		UDim2.fromOffset(0, 40)
+	)
 	for index = 1, slots do
-		local slot = frame(`Slot{index}`, starRow, UDim2.fromOffset(STAR, STAR), UDim2.fromOffset((index - 1) * (STAR + STAR_GAP), 0))
+		local slot = frame(
+			`Slot{index}`,
+			starRow,
+			UDim2.fromOffset(STAR, STAR),
+			UDim2.fromOffset((index - 1) * (STAR + STAR_GAP), 0)
+		)
 		local on = index <= lit
-		local star = frame(if on then "Lit" else "Dim", slot, UDim2.fromScale(1, 1), UDim2.fromScale(0.5, 0.5))
+		local star = frame(
+			if on then "Lit" else "Dim",
+			slot,
+			UDim2.fromScale(1, 1),
+			UDim2.fromScale(0.5, 0.5)
+		)
 		star.AnchorPoint = Vector2.new(0.5, 0.5)
 		Icons.draw("Star", star, not on)
 		if on then
@@ -346,7 +407,9 @@ local function itemView(stage: Frame, item: GlobeOpenRules.Item, still: boolean)
 	end
 	holder:SetAttribute(
 		"Says",
-		`{GlobeOpenRules.name(item)}, {item.rarity}, {if kind then kind.text .. ", " else ""}{GlobeOpenRules.status(item)}`
+		`{GlobeOpenRules.name(item)}, {item.rarity}, {if kind then kind.text .. ", " else ""}{GlobeOpenRules.status(
+			item
+		)}`
 	)
 	return draw, settledAt
 end
@@ -356,7 +419,12 @@ local function summaryView(stage: Frame, items: { GlobeOpenRules.Item }): Frame
 	local columns, rows = GlobeOpenRules.grid(#items)
 	local wide = columns * TILE_W + (columns - 1) * TILE_GAP
 	local tall = rows * TILE_H + (rows - 1) * TILE_GAP
-	local grid = frame("Summary", stage, UDim2.fromOffset(wide, tall), UDim2.fromOffset(CARD_W / 2, STAGE_H / 2))
+	local grid = frame(
+		"Summary",
+		stage,
+		UDim2.fromOffset(wide, tall),
+		UDim2.fromOffset(CARD_W / 2, STAGE_H / 2)
+	)
 	grid.AnchorPoint = Vector2.new(0.5, 0.5)
 	for index, item in items do
 		local col = (index - 1) % columns
@@ -387,7 +455,8 @@ local function summaryView(stage: Frame, items: { GlobeOpenRules.Item }): Frame
 		layout.SortOrder = Enum.SortOrder.LayoutOrder
 		layout.Parent = under
 		if item.new then
-			local badge = frame("New", under, UDim2.fromOffset(TILE_W - 18, 28), UDim2.new(), GREEN_BOTTOM)
+			local badge =
+				frame("New", under, UDim2.fromOffset(TILE_W - 18, 28), UDim2.new(), GREEN_BOTTOM)
 			Kit.corner(badge, UDim.new(0.5, 0))
 			local rim = Kit.stroke(badge, 2)
 			rim.Color = BERRY
@@ -398,11 +467,15 @@ local function summaryView(stage: Frame, items: { GlobeOpenRules.Item }): Frame
 			local shard = frame("Shard", under, UDim2.fromOffset(28, 28), UDim2.new())
 			shard.LayoutOrder = 1
 			Icons.draw("GachaShard", shard)
-			local plus = words("Plus", under, `+{math.max(0, math.floor(item.shards))}`, 22, ICE_INK)
+			local plus =
+				words("Plus", under, `+{math.max(0, math.floor(item.shards))}`, 22, ICE_INK)
 			plus.AutomaticSize = Enum.AutomaticSize.XY
 			plus.LayoutOrder = 2
 		end
-		tile:SetAttribute("Says", `{GlobeOpenRules.name(item)}, {item.rarity}, {GlobeOpenRules.status(item)}`)
+		tile:SetAttribute(
+			"Says",
+			`{GlobeOpenRules.name(item)}, {item.rarity}, {GlobeOpenRules.status(item)}`
+		)
 	end
 	return grid
 end
@@ -503,7 +576,8 @@ local function play(given: { GlobeOpenRules.Item }, pose: Pose?)
 	skipWords.Size = UDim2.fromScale(1, 1)
 	counter.Position = UDim2.new(1, -136, 0.5, 0)
 
-	local stage = frame("Stage", card, UDim2.fromOffset(CARD_W, STAGE_H), UDim2.fromOffset(0, STAGE_Y))
+	local stage =
+		frame("Stage", card, UDim2.fromOffset(CARD_W, STAGE_H), UDim2.fromOffset(0, STAGE_Y))
 	local row = frame("Bottom", card, UDim2.fromOffset(CARD_W, side), UDim2.fromOffset(0, ROW_Y))
 	local main = greenButton("Next", row, "Next", "Check", side, 220)
 	main.AnchorPoint = Vector2.new(0.5, 0)
@@ -515,7 +589,12 @@ local function play(given: { GlobeOpenRules.Item }, pose: Pose?)
 	local middle = STAGE_H / 2
 	local globeGlow = round("Glow", globeArea, 280, bestColor, middle)
 	globeGlow.BackgroundTransparency = 1
-	local globe = frame("Globe", globeArea, UDim2.fromOffset(GLOBE, GLOBE), UDim2.fromOffset(CARD_W / 2, middle))
+	local globe = frame(
+		"Globe",
+		globeArea,
+		UDim2.fromOffset(GLOBE, GLOBE),
+		UDim2.fromOffset(CARD_W / 2, middle)
+	)
 	globe.AnchorPoint = Vector2.new(0.5, 0.5)
 	globe.ZIndex = 4
 	Icons.draw("GachaGlobe", globe)
@@ -602,7 +681,13 @@ local function play(given: { GlobeOpenRules.Item }, pose: Pose?)
 		layout.Parent = info
 		local fresh = GlobeOpenRules.newCount(items)
 		local gotShards = GlobeOpenRules.shards(items)
-		local function infoLine(name: string, icon: string, text: string, color: Color3, order: number)
+		local function infoLine(
+			name: string,
+			icon: string,
+			text: string,
+			color: Color3,
+			order: number
+		)
 			local line = frame(name, info, UDim2.fromOffset(170, 28), UDim2.new())
 			line.LayoutOrder = order
 			local p = frame("Pic", line, UDim2.fromOffset(26, 26), UDim2.fromOffset(0, 1))
@@ -664,7 +749,8 @@ local function play(given: { GlobeOpenRules.Item }, pose: Pose?)
 	-- moves on from the item showing: finish its pieces first, then the next item, the summary or close
 	local function advance()
 		if phase == "open" then
-			began = math.min(began, os.clock() - (GlobeOpenRules.SHAKE - GlobeOpenRules.SHAKE_HURRY))
+			began =
+				math.min(began, os.clock() - (GlobeOpenRules.SHAKE - GlobeOpenRules.SHAKE_HURRY))
 			return
 		end
 		if phase == "item" then

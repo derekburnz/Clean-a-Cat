@@ -19,8 +19,8 @@ local Products = require(Shared:WaitForChild("Products"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
 
 local UIFolder = script.Parent.Parent:WaitForChild("UI")
-local UI = require(UIFolder)
 local GlobeOpen = require(UIFolder:WaitForChild("GlobeOpen"))
+local UI = require(UIFolder)
 
 local GachaController = {}
 

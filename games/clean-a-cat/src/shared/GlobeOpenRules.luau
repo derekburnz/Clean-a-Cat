@@ -152,9 +152,7 @@ end
 function GlobeOpenRules.tilt(t: number): number
 	local k = math.clamp(t / GlobeOpenRules.SHAKE, 0, 1)
 	local grow = 0.25 + 0.75 * k * k
-	return GlobeOpenRules.SHAKE_MAX
-		* grow
-		* math.sin(k * GlobeOpenRules.SHAKE_TURNS * math.pi * 2)
+	return GlobeOpenRules.SHAKE_MAX * grow * math.sin(k * GlobeOpenRules.SHAKE_TURNS * math.pi * 2)
 end
 
 -- How strong the glow behind the shaking globe is, 0 to 1.

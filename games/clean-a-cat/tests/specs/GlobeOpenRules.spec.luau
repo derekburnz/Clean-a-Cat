@@ -88,7 +88,10 @@ return function()
 		end)
 
 		it("gives a rarer item a longer look and keeps at most ten", function()
-			expect(GlobeOpenRules.look(item("ElfHat", "Epic", true, 0)) > GlobeOpenRules.look(item("Wreath", "Rare", true, 0))).to.equal(true)
+			expect(
+				GlobeOpenRules.look(item("ElfHat", "Epic", true, 0))
+					> GlobeOpenRules.look(item("Wreath", "Rare", true, 0))
+			).to.equal(true)
 			local many = {}
 			for _ = 1, 14 do
 				table.insert(many, item("Wreath", "Rare", false, 10))
