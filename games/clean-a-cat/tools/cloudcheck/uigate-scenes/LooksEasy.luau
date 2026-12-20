@@ -18,7 +18,12 @@ end
 
 local function check(scene)
 	local gui = game:GetService("Players").LocalPlayer:FindFirstChildOfClass("PlayerGui")
-	local layer = find("Cosmetics", gui)
+	-- the Looks window itself (HUD/Root/Cosmetics), never the Index's Cosmetics tab of the same name, which stays
+	-- Visible inside a closed Index once an earlier scene has opened it (the full run's order: IndexTabsCosmetics,
+	-- IndexLegendCosmeticsPop, IndexOneListCosmetics and EdgeRoomIndexLooks all come before this file)
+	local hud = gui:FindFirstChild("HUD")
+	local root = if hud then hud:FindFirstChild("Root") else nil
+	local layer = if root then root:FindFirstChild("Cosmetics") else nil
 	if not layer then
 		error(scene .. ": the Looks window is not open")
 	end
