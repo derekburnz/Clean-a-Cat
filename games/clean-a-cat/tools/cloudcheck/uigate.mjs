@@ -463,6 +463,13 @@ console.log(`Report: ${path.join(outDir, 'index.html')}`);
 if (fixed.length > 0 && !filtered) {
   console.log(`${fixed.length} baseline finding(s) are gone; run with --update-baseline to lock that in.`);
 }
+// (issue 3594) the window checks' findings, allowed or not, in the log too: CI's report artifacts are not readable
+// from every machine, and the list of today's offenders is what the allow list is kept from
+const windowFindings = all.flatMap((r) => r.findings.filter((f) => f.check === 'loadsin' || f.check === 'emptyspace'));
+if (windowFindings.length > 0) {
+  console.log(`\nWindow checks (loadsin, emptyspace): ${windowFindings.length} finding(s)`);
+  for (const f of windowFindings) console.log(`  ${f.gated ? 'FAIL' : 'note'} ${f.profile} ${f.scene} ${f.check} ${f.path}: ${f.message}`);
+}
 if (fresh.length > 0 && !args.updateBaseline) {
   console.log(`\nUI gate: ${fresh.length} new finding(s):`);
   for (const f of fresh.slice(0, 60)) console.log(`  ${f.profile} ${f.scene} ${f.check}: ${f.message}`);
