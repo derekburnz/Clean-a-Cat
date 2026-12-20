@@ -219,6 +219,15 @@ return function()
 			expect(ExpeditionRules.pay(easy, false)).to.equal(37)
 		end)
 
+		it(
+			"pays a crate for a bow roll when no bow is left or bows are off (issue 3572)",
+			function()
+				expect(ExpeditionRules.bowOrCrate("Silk", true)).to.equal("bow")
+				expect(ExpeditionRules.bowOrCrate(nil, true)).to.equal("crate")
+				expect(ExpeditionRules.bowOrCrate("Silk", false)).to.equal("crate")
+			end
+		)
+
 		it("stays a side income against washing by hand (1,764 coins an hour)", function()
 			for _, entry in ExpeditionRules.LIST do
 				local perHour = entry.coins / (entry.minutes / 60)

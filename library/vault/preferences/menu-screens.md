@@ -1,0 +1,22 @@
+---
+name: menu-screens
+description: Derek's calls on single screens (Rewards, advent, shop, expeditions, stall, leave, Index). Read before changing one.
+tags: [vault, preferences, ui, menus]
+areas: [ui, design]
+---
+# Menu screens he has called
+
+Rules for every window are on [menus-and-windows](menus-and-windows.md); this page holds the calls on one screen each.
+
+- **Rewards window:** Play gifts, Daily and Advent are tabs of one window with red "!" marks where a reward is ready (2026-12-17, issue 3529).
+- **Advent calendar:** a door's prize stays hidden until that door is opened, then is uncovered; the next prize is never shown ahead. "next reward is not clear on advent calendar and should be like a hidden thing until opened and uncovered" (2026-12-19, issue 3579)
+- **Shop:** no Boosts or Crates tabs for now: "they are juts not needed for now" (2026-12-19, issue 3580, switch `shopTrim`). Crates stay in Pets.
+- **Expedition Desk:** a board like mobile expedition games: crews away with a time bar and Collect on their card, expedition cards with picture, time and rewards, a crew page with full reward words and a chance bar. (2026-12-19, issue 3571)
+- **Travelling stall:** stock that resets every 5 minutes, with clear item cards; crates and Decor Crates may be stock. (2026-12-19, issue 3576)
+- **Daily rewards** sell coming back tomorrow: big pictures, Claim on today's card. No build skips as rewards ("kinda lame"). (2026-12-16)
+- **Leave screen** sells coming back: most of the screen, on every device, the next reward in big text on one side and what the spa earns while away on the other. Honest numbers only (real reward, real rate). (2026-12-16)
+- **Index:** a small rarity legend that jumps the list, and a cat details popout on tap. (2026-12-16)
+- **What's new board:** readable without pressing Look; Look only adds detail. More text is fine here; an event shows small pictures. (2026-12-16)
+- **Settings** is the gear, last in the top row. (2026-12-09)
+- **Sale tags** show the real % off and keep the crossed out price. (2026-12-10)
+- **On-screen buttons tied to a world thing** sit just below it and show only when the player is close; never left floating mid-screen. (2026-12-17, issue 3491; said again 2026-12-19: "take button sticks on to screen too far away", issue 3568, switch `takeClose`: a few steps, measured flat) Check: [world-button-reach](../recurring/world-button-reach.md)

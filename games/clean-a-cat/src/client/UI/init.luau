@@ -752,6 +752,8 @@ function UI.init()
 	end)
 	-- (crateShelf, issue 2622) the Crates window, one card per crate, opened from the Pets window's crates row
 	windows.CrateShelf = require(script:WaitForChild("CrateShelf")).build(root)
+	-- (shelfReady, issue 3584) its pictures kept ready while the Pets window, the way in, is open
+	require(script:WaitForChild("CrateShelf")).warmWith(windows.Pets)
 	-- (eventGacha, issue 2194) the snow globe rolls, opened only from the booth's Snow Globe button
 	windows.SnowGlobe = require(script:WaitForChild("GachaWindow")).build(root)
 	require(script:WaitForChild("EventBoothWindow")).onGlobe(function()
@@ -1241,8 +1243,22 @@ function UI.onExpeditionCollect(fn: (slot: number) -> ())
 	require(script:WaitForChild("ExpeditionWindow")).onCollect(fn)
 end
 
-function UI.showExpeditionResult(key: string, success: boolean, coins: number, what: string)
-	require(script:WaitForChild("ExpeditionWindow")).showResult(key, success, coins, what)
+function UI.showExpeditionResult(
+	key: string,
+	success: boolean,
+	coins: number,
+	what: string,
+	reward: string?,
+	crewPets: { number }?
+)
+	require(script:WaitForChild("ExpeditionWindow")).showResult(
+		key,
+		success,
+		coins,
+		what,
+		reward,
+		crewPets
+	)
 end
 
 function UI.onHotelCollect(fn: (room: number?) -> ())

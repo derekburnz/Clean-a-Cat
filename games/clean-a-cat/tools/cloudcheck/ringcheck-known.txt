@@ -2,4 +2,3 @@
 # KNOWN and does not fail the check. One line each: the finding's key (as the FAIL line prints it), then the issue.
 # The fix's pull request removes its line here; a line whose finding is gone prints a note to remove it.
 Gift:claimed:open issue 3592: the free pet ring opens nothing once the gift is claimed (fix behind freePetOpen)
-Board:prompt:BoardPrompt:close issue 3569: the What's new window stays open after walking away (fix PR 3585, boardLeave)
