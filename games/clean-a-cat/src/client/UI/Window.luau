@@ -1281,7 +1281,9 @@ local function keepOnScreen(w: Window)
 			and not fillHeld[w.card]
 		then
 			table.insert(times, now)
-			fillHeld[w.card] = #times >= FILL_BURST or nil
+			if #times >= FILL_BURST then
+				fillHeld[w.card] = true
+			end
 			w.card:SetAttribute(FILL_SPARE, spare)
 		end
 	end
