@@ -21,6 +21,9 @@
 -- (LooksPackRules), its picture showing every item, its name, a line naming what is in it, a gold tag "3 looks" and
 -- its price button; a tap asks the server for Roblox's prompt (LooksPackService). Bought: "Yours", at the end. Never on
 -- Featured, never on sale, no clock.
+-- (shopTrim, issue 3580) Derek 2026-12-19: "remove boosts and crate section of store like tabs of the left they are juts
+-- not needed for now". With the switch on, the Boosts and Crates tabs are gone; the coin boosts join the Passes tab
+-- (Input.boostsInPasses) and a call for Boosts opens Passes. Crates still sell from the crate window as before.
 -- Pure, so tests/specs/StoreTabRules.spec.luau covers it.
 local AllPassesRules = require(script.Parent:WaitForChild("AllPassesRules"))
 local LooksPackRules = require(script.Parent:WaitForChild("LooksPackRules"))
@@ -32,6 +35,7 @@ local StoreTabRules = {}
 StoreTabRules.FLAG = "storeTabs"
 StoreTabRules.CODES_FLAG = "codes"
 StoreTabRules.CATPASS_FLAG = "catPass"
+StoreTabRules.TRIM_FLAG = "shopTrim"
 StoreTabRules.FIRST = "Featured"
 StoreTabRules.OWNED_WORD = "Yours"
 StoreTabRules.FEATURED_PASSES = 2 -- the best passes on Featured after the pack and the sale
@@ -86,6 +90,7 @@ export type Input = {
 	fillOwned: boolean?, -- (featuredFull) owned passes fill Featured once nothing else is left to offer
 	packs: { { key: string, price: number?, owned: boolean } }?, -- (looksPacks) each pack's price and whether owned
 	tidyGrid: boolean?, -- (passGrid) an owned Every Pass joins the owned cards instead of sitting alone on a wide row
+	boostsInPasses: boolean?, -- (shopTrim) the Boosts tab is gone, so the Passes tab lists the coin boosts too
 }
 
 -- (allPasses, issue 2475) Every Pass: one wide card at the top of the Passes tab, and on Featured right after the
@@ -152,11 +157,15 @@ end
 
 type IsOn = (flag: string) -> boolean
 
--- The tabs shown, in order: CatPass only with catPass on, Codes only with codes on.
+-- The tabs shown, in order: CatPass only with catPass on, Codes only with codes on, Boosts and Crates only with
+-- shopTrim off.
 function StoreTabRules.tabs(isOn: IsOn): { Tab }
 	local out: { Tab } = {}
+	local trim = isOn(StoreTabRules.TRIM_FLAG)
 	for _, entry in StoreTabRules.TABS do
-		local shown = if entry.id == "CatPass"
+		local shown = if entry.id == "Boosts" or entry.id == "Crates"
+			then not trim
+			elseif entry.id == "CatPass"
 			then isOn(StoreTabRules.CATPASS_FLAG)
 			elseif entry.id == "Codes" then isOn(StoreTabRules.CODES_FLAG)
 			elseif entry.id == LooksPackRules.TAB then isOn(LooksPackRules.FLAG)
@@ -168,8 +177,11 @@ function StoreTabRules.tabs(isOn: IsOn): { Tab }
 	return out
 end
 
--- A tab id from anything: one of the shown tabs, else FIRST.
+-- A tab id from anything: one of the shown tabs, else FIRST. (shopTrim) Boosts gives Passes, where the boosts are.
 function StoreTabRules.clean(raw: unknown, isOn: IsOn): string
+	if raw == "Boosts" and isOn(StoreTabRules.TRIM_FLAG) then
+		return "Passes"
+	end
 	for _, entry in StoreTabRules.tabs(isOn) do
 		if entry.id == raw then
 			return entry.id
@@ -361,7 +373,7 @@ function StoreTabRules.entries(id: string, input: Input): { Entry }
 			table.insert(out, every)
 		end
 		for _, card in input.passes do
-			if (StoreTabRules.BOOSTS[card.key] == true) == boosts then
+			if input.boostsInPasses == true and not boosts or (StoreTabRules.BOOSTS[card.key] == true) == boosts then
 				table.insert(out, passEntry(card))
 			end
 		end
