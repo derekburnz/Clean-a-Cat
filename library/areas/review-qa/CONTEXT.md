@@ -44,7 +44,7 @@ Rules in `image-gate.md`. A sheet per picture at full size, 48 px, 24 px and a s
 - **Join-time grants stay notices** (`NetService.notice`), not quiet done toasts (PR 1670).
 - **UI overlap fixes bring a gate scene** that warned before and is clean after (PR 1683).
 - **Public Actions logs:** no player text, names, ids or codes print there; gate them on the repo being private (PRs 2039, 2067).
-- **Page media for kids** (1798): no Robux price, sale badge, coin count, usernames, chat, Studio UI or cursor, added text or logos, music that is not ours. Check with ffprobe, `ffmpeg -af volumedetect`, a 2 fps contact sheet and crops of the HUD corners.
+- **Page media for kids** (1798): no Robux price, sale badge, usernames, chat, Studio UI or cursor, added text or logos, music that is not ours. Check with ffprobe, `ffmpeg -af volumedetect`, a 2 fps contact sheet and crops of the HUD corners. The store page video (2026-12-20, issue 3567, PR 3570) is a plain gameplay preview: the HUD and its coin count may show, but no Robux price, sale card or Starter Pack offer on screen; `library/areas/motion-fx/video-tools/page-video/check_take.sh` must say PASS. Pictures and icons keep the no coin count rule.
 - **Stuck "blocked" PR** with green checks and a cancelled newest run: toggle auto-merge (DELETE then PUT `ccr/auto_merge`). A 30-second armed run is fine (pass markers since PR 1667).
 - **Auto-mode may refuse arming** for a PR's own author or a thread that did not open it; image gate PRs merge themselves instead (PR 2013).
 - **Studio is not live:** a local place may not save, cannot fake touch or a gamepad, and an owner test account skips first-session steps. Never drive a Studio window Derek may be using, never save the QA place, never join live servers.

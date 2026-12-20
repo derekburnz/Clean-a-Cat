@@ -1,0 +1,1 @@
+- `groupRoom` (issue 3561): on a notch phone or after the screen turns, a tab group's windows (Play gifts and Free cat) open at the width the room has now, so the tab row no longer moves 24 px between tabs. Client only, needs nothing else. May go live once it has been on dev with no new UI gate findings.
