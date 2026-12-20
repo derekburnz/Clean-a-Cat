@@ -1,0 +1,26 @@
+---
+name: window-parts
+description: Derek's calls on what goes inside a window: claims, buttons, rewards, odds, arrows. Read before any window or menu work.
+tags: [vault, preferences, ui, menus]
+areas: [ui, design]
+---
+# Inside a window
+
+Size, place and opening rules: [menus-and-windows](menus-and-windows.md). Single screens: [menu-screens](menu-screens.md).
+
+- **Claim buttons never take their own row:** the button sits on the card it claims. (2026-12-16)
+- **The recap button is Claim!** for the reward card; it never walks off to grab the next cat by itself (the "our pick" faces may). (2026-12-16, issue 3333)
+- **The step list stays short:** done steps fade out and the rest move up, so it never covers the scene. (2026-12-16, issue 3361)
+- **Reward pictures fill their card,** big enough to sell the reward, never a small icon in a big box. (2026-12-16)
+- **A tap answers at once:** Claim, Open and Buy show their result the moment they are tapped, every tap lands; the server confirms after. (2026-12-19, advent Claim, issue 3578) Check: [tap-answers-late](../recurring/tap-answers-late.md)
+- **Every part says what it is and what it does:** each button, number, badge and reward is clear from its picture and a short word. Rewards say what, how many and the chance, a miss says what it pays; shop items say what they are for. "some of the reward details are not described well" (2026-12-19, expeditions, issues 3571, 3572); "shows items better and more clearly what they do/are for" (2026-12-19, travelling stall, issue 3576); on the Winter Bells and Snow Globe windows "its not clear what epic / the crate even is ... not sure what +50 or the calendar buttons are for" (2026-12-19). Check: [unclear-menu-parts](../recurring/unclear-menu-parts.md)
+- **The main thing to tap looks tappable:** when a picture opens the rest of a window (the Snow Globe), it is shown as a button with a word, not a picture the player must guess at. "the gacha globe isnt even clear your supposed to click into that" (2026-12-19)
+- **A currency window shows the player's balance in the top right corner;** an end date sits in one clear place near the title. (2026-12-19, Winter Bells window)
+- **Odds are easy to read:** a clear odds button (a plain "%" or dice picture with the word Odds) and an odds list in big rows, each with the prize picture, its name and its chance. (2026-12-19, Snow Globe; the Daily "%" badge 2026-12-17, issue 3505)
+- **Claims go oldest first** (the oldest waiting door, day or gift opens first). (2026-12-16)
+- **A locked row shows why** it is locked, with a picture. "Locked" alone is not enough: "Needs Cat Hotel" beside the hotel's picture (switch `lockWhy`, issue 3308). (2026-12-16)
+- **Big obvious action buttons,** "not just small in the right side of box", fine on every device; a ready build is finished from its own row too (switches `bigBuild`, `rowFinish`, issue 3355). A prompt that only opens a window opens at a tap, no hold (issue 3346). (2026-12-16)
+- **Arrows are real arrows on the exact button** and go once it is started: a ready build points to Upgrades, then to its Finish button (switches `goStarted`, `readyArrow`, issue 3356). (2026-12-16)
+- Pick-one choices (HUD size, songs) are dropdowns with text options, not rows of little picture boxes. (2026-12-09)
+- No coin count in a menu's corner. Volume sliders start at 50%. (2026-12-09)
+- No pop-up over a full-screen menu except a warning or a purchase confirmation.
