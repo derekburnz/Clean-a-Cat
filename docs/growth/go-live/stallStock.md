@@ -1,0 +1,1 @@
+- `stallStock` needs townStall on and Derek's look at the stall on dev (stock counts, the countdown, the crate and Decor Crate chances); may go live with his OK.

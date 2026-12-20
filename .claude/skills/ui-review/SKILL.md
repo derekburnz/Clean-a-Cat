@@ -129,7 +129,7 @@ Many players cannot read yet. Run this on every screen, card and hint before sig
 10. **Motion and sound can be turned down** and nothing is told by sound or flashing alone.
 
 ## 11. Clear at a glance (Derek 2026-12-19, issue 3587)
-Derek on the Winter Bells and Snow Globe windows: "its not clear what epic / the crate even is ... not sure what +50 or the calendar buttons are for ... the gacha globe isnt even clear your supposed to click into that". Pictures first (section 10) never means pictures alone: every piece must also say what it is. Run this on every window before sign off, on a picture of it, as a player who has never seen it. A "no" is a finding.
+Derek's calls: `library/vault/preferences/window-parts.md`; check page `library/vault/recurring/unclear-menu-parts.md`. Derek on the Winter Bells and Snow Globe windows: "its not clear what epic / the crate even is ... not sure what +50 or the calendar buttons are for ... the gacha globe isnt even clear your supposed to click into that". Pictures first (section 10) never means pictures alone: every piece must also say what it is. Run this on every window before sign off, on a picture of it, as a player who has never seen it. A "no" is a finding.
 1. **Name every thing.** A picture, number or chip with no name beside it is a riddle ("+50", a calendar, "Epic+ 12%"). Give each thing its name ("Daily gift", "Snow Crate", "Advent") and one plain line of what it is ("A pet! 12% Epic or better").
 2. **Buttons say their action.** A button holds a verb or a price: Open, Take, Buy, Odds, Back. A bare picture button is fine only for the X and the standard top row icons.
 3. **Doors look like doors.** A way into another window is a titled card with a big Open button, never a lone picture tile.

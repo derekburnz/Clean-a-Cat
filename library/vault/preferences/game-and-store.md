@@ -12,9 +12,11 @@ areas: [gameplay, design, growth, tools, sound, qa]
 - **Featured passes** are the ones players buy (starter pack, extra builder, 2x money, extra worker), not ones the screen already shows. (2026-12-09)
 - **Goals never repeat an early tutorial goal later,** and counts climb gently (5 to 10 washes, helper washes count); the cat hotel is the first goal after Spa Level 2. (2026-12-16, issue 3368)
 - **Event extras are obvious:** after the tutorial, the first event currency a player gets plays a quick scene showing where it is spent. (2026-12-16, issue 3393)
+- **Decor is easy to get:** Decor Crates a player can earn, hold and open (odds shown like every crate); the travelling stall may sell them. "make decor crates something you can get and open so its easier to get decor" (2026-12-19, issues 3582, 3576)
+- **Reward words are honest:** a reward the player cannot get (a bow they all own) is never shown as a prize. (2026-12-19, issue 3572)
 - **Cosmetics are looks only;** owning many gives a collection bonus; no luck is sold. (2026-12-08)
 - **Store title** stays "[NEW] Clean a Cat" exactly; search words go in the description only. (2026-12-16)
-- **Rewards feel worth it:** no build skips as daily gifts ("kinda lame"); a player's first town gift is a crate or better; reward screens sell coming back with honest numbers. (2026-12-16) Screens: [menus-and-windows](menus-and-windows.md)
+- **Rewards feel worth it:** no build skips as daily gifts ("kinda lame"); a player's first town gift is a crate or better; reward screens sell coming back with honest numbers. (2026-12-16) Screens: [menu-screens](menu-screens.md)
 - **Bonus things stay a bonus:** map gifts and side offers never nag or read as a must. (2026-12-16) Marks: [world-and-town](world-and-town.md)
 - **Leaderboards:** playtime in place of Top Washers. (2026-12-16)
 - **How play feels** (the wash loop, guides, tap targets): [wash-loop](wash-loop.md).

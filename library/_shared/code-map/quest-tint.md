@@ -1,0 +1,1 @@
+- Quests row colours (issue 3591). questTint: `client/UI/QuestBook.luau` (drawQuest: blush gradient "Tint" on a row not done, white picture tile with a rose rim). Switch file `shared/LiveFlagSwitches/questTint.luau`; gate scenes QuestTintToday and QuestTintRowsWeek in `tools/cloudcheck/uigate-scenes/QuestsSteady.luau`.
