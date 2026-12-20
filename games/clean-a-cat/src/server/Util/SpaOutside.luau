@@ -69,7 +69,12 @@ local function annexIn(plot: Model): Model?
 end
 
 -- A skin part of colour `colour` for the box `skin` in the frame `pivot`, as transparent as its wall.
-local function skinPart(pivot: CFrame, skin: ThemeOutsideRules.Box, colour: Color3, see: number): Part
+local function skinPart(
+	pivot: CFrame,
+	skin: ThemeOutsideRules.Box,
+	colour: Color3,
+	see: number
+): Part
 	local piece = Instance.new("Part")
 	piece.Name = "CleanACat_Theme_Outside"
 	piece.Anchored = true
