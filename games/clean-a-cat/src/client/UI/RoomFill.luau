@@ -49,6 +49,7 @@ end
 -- only by GROW_STEP or more (or to 0), so a fill that moves the frame by a px or its rounding never rocks the window
 -- (a Pets list 293 then 294 px tall while it popped in). 0 with the switch off.
 local GROW_STEP = 4
+local CUSHION = 2
 local spareKept: { [Instance]: number } = setmetatable({}, { __mode = "k" }) :: any
 function RoomFill.spare(w: Window.Window): number
 	if not RoomFill.on() then
@@ -60,6 +61,9 @@ function RoomFill.spare(w: Window.Window): number
 	if now < GROW_STEP then
 		now = 0
 	end
+	-- and the fill stops CUSHION px short of the frame: a card filled flush to the room's bottom stood half a px past
+	-- it while the pop moved it (at 4.5), and windowRoom trimmed the Pets list by a px for good
+	now = math.max(0, now - CUSHION)
 	local was = spareKept[w.card]
 	-- a change of under GROW_STEP either way keeps the drawn fill: a fill one px off the frame (the card's rounding at
 	-- a UIScale) read back as one px less room each frame and stepped the list down a px at a time
