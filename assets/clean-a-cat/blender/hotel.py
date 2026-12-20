@@ -862,7 +862,7 @@ def _shelves(b, d, x_wall, ys, zs, col):
 def _perch(b, d, g, x, y_wall):
     """A window perch on the back wall: a real window over a padded sill shelf (issue 3575, Derek 2026-12-19: "make
     the windows in the back of cat hotel actually functionable"). The opening goes through the wall (BACK_HOLES); a
-    butter frame round it on both faces, a see-through pane (`g`, the _Glass object: solid, 0.6 see-through) in the
+    butter frame round it on both faces, a see-through pane (`g`, the _Glass object: solid, 0.85 see-through, rbx_export.CLEAR_PANES, issue 3689) in the
     wall's middle and glazing bars through the pane. Before, it was an arched sky panel painted on the wall."""
     yo = y_wall + (PLAY_Y1 - PLAY_YI)                             # the wall's outer face
     hw, z0, z1 = PANE_W / 2, PANE_Z0, PANE_Z1

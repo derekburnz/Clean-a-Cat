@@ -249,12 +249,19 @@ SWATCH_MATERIALS = {}  # asset -> {swatch: Material}: a statue cast in bronze or
 # Parts the game shows later: drawn see-through, never in the way of a ray, a tap or a shadow until the game shows
 # them (a dirty cat's fluffed fur, #14: the game tweens Transparency to 0 after the third brush swipe).
 SHOWN_LATER = ("_Fluff", "_Claw", "_Lather")
+# (issue 3689) Glass objects drawn clearer than the 0.6 every other pane gets. The Cat Hotel playroom's back windows
+# (hotel._perch, issue 3575) are real openings, but at 0.6 their mint pane read as a painted panel on a pale wall from
+# the room, so Derek still saw them as not working (2026-12-20). At 0.85 the yard shows through plainly; the frame and
+# glazing bars still say "window".
+CLEAR_PANES = {"CleanACat_Area_HotelPlay_Glass": 0.85}
 
 
 def _material(obname, swatch):
     """(Material, Transparency) for a part."""
     if any(k in obname for k in SHOWN_LATER):
         return "SmoothPlastic", 1.0
+    if obname in CLEAR_PANES:                       # (issue 3689) a window you look through, not at
+        return "SmoothPlastic", CLEAR_PANES[obname]
     if swatch == "glass" or obname.endswith("_Glass"):   # SmoothPlastic, not Glass: Roblox's Glass bends what is
         return "SmoothPlastic", 0.6                       # behind it, so a room seen through a window looked broken
                                                           # (Derek 2026-10-30, "windows have distortion problems")
