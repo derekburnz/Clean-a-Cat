@@ -565,7 +565,13 @@ local function wordButton(
 end
 
 -- Something placed at the left or right of a strip, as wide as its contents.
-local function side(name: string, parent: Instance, right: boolean, height: number, gap: number): Frame
+local function side(
+	name: string,
+	parent: Instance,
+	right: boolean,
+	height: number,
+	gap: number
+): Frame
 	local f = box(name, parent)
 	f.AnchorPoint = Vector2.new(if right then 1 else 0, 0.5)
 	f.Position = UDim2.new(if right then 1 else 0, if right then -4 else 4, 0.5, 0)
@@ -578,7 +584,15 @@ local function side(name: string, parent: Instance, right: boolean, height: numb
 end
 
 -- A white chip holding a picture and a count: the bells in the corner, the shards in the shop's head.
-local function haveChip(name: string, pic: string, text: string, say: string, s: Sizes, parent: Instance, order: number)
+local function haveChip(
+	name: string,
+	pic: string,
+	text: string,
+	say: string,
+	s: Sizes,
+	parent: Instance,
+	order: number
+)
 	local have = card(name, parent, Kit.WHITE, order)
 	have.AutomaticSize = Enum.AutomaticSize.X
 	have.Size = UDim2.fromOffset(0, s.button - 4)
@@ -607,11 +621,19 @@ local function clearTop(s: Sizes, parent: Instance)
 		GachaWindow.showOdds(true)
 	end)
 	local right = side("Corner", strip, true, s.button, 6)
-	haveChip("Have", GachaViewRules.BELL_ICON, state.bells, `You have {state.bells} bells`, s, right, 1)
+	haveChip(
+		"Have",
+		GachaViewRules.BELL_ICON,
+		state.bells,
+		`You have {state.bells} bells`,
+		s,
+		right,
+		1
+	)
 end
 
 -- The pity: "Legendary sure in 7 rolls" beside a bar that fills as rolls go by without one.
-local function clearPity(s: Sizes, c: typeof(CLEAR.full), parent: Instance, order: number)
+local function clearPity(c: typeof(CLEAR.full), parent: Instance, order: number)
 	local holder = box("SureRow", parent, order)
 	holder.Size = UDim2.new(1, 0, 0, c.pity + 6)
 	local f = card("Sure", holder, Kit.WHITE, 1)
@@ -648,7 +670,13 @@ local function clearPity(s: Sizes, c: typeof(CLEAR.full), parent: Instance, orde
 end
 
 -- One shard shop item: the picture, its name, then the price or a tick.
-local function shardTile(f: GachaViewRules.Featured, s: Sizes, c: typeof(CLEAR.full), parent: Instance, order: number)
+local function shardTile(
+	f: GachaViewRules.Featured,
+	s: Sizes,
+	c: typeof(CLEAR.full),
+	parent: Instance,
+	order: number
+)
 	local t = card(`Featured_{f.id}`, parent, Kit.CREAM, order)
 	t:SetAttribute("Says", f.say)
 	local pad = Instance.new("UIPadding")
@@ -892,7 +920,7 @@ function GachaWindow.refresh()
 		rollCard(roll, s, rolls, index)
 	end
 	if clear then
-		clearPity(s, c, body, 3)
+		clearPity(c, body, 3)
 		resultsRow(s, body)
 		clearShards(s, c, body, 6)
 		return

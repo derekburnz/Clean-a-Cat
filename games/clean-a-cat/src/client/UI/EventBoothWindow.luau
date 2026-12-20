@@ -713,8 +713,18 @@ local function clearCrate(
 	local lines = if short
 		then { `{chance} Epic or better`, `{r.bought} of {r.max} bought` }
 		else { `A pet! {chance} Epic or better`, `{r.bought} of {r.max} bought this event` }
-	local actions =
-		offerCard("SnowCrate", s, c.offer, parent, order, SNOW_FILL, r.icon, "Snow Crate", lines, c.line)
+	local actions = offerCard(
+		"SnowCrate",
+		s,
+		c.offer,
+		parent,
+		order,
+		SNOW_FILL,
+		r.icon,
+		"Snow Crate",
+		lines,
+		c.line
+	)
 	local odds = wordButton("Odds", "Odds", s, actions, CREAM_TOP, CREAM_BOTTOM, 1)
 	odds:SetAttribute("Says", "Snow Crate chances")
 	odds.Activated:Connect(function()
@@ -785,9 +795,20 @@ local function clearGift(s: Sizes, c: typeof(CLEAR.full), parent: Instance, orde
 	-- (one way into each screen) with rewardsOne the advent calendar is a tab of the Rewards window, so the booth
 	-- shows no second way in; without it, the button says what it is
 	if advent.shown and not LiveFlags.isOn(REWARDS_ONE) then
-		local b = picButton("Advent", BellViewRules.CALENDAR_ICON, "Advent", s, actions, RED_TOP, RED_BOTTOM)
+		local b = picButton(
+			"Advent",
+			BellViewRules.CALENDAR_ICON,
+			"Advent",
+			s,
+			actions,
+			RED_TOP,
+			RED_BOTTOM
+		)
 		b.LayoutOrder = 2
-		b:SetAttribute("Says", if advent.ready then "Advent calendar: today's door waits" else "Advent calendar")
+		b:SetAttribute(
+			"Says",
+			if advent.ready then "Advent calendar: today's door waits" else "Advent calendar"
+		)
 		if advent.ready then
 			local glow = b:FindFirstChildOfClass("UIStroke") :: UIStroke?
 			if glow then
@@ -808,7 +829,15 @@ local function clearGift(s: Sizes, c: typeof(CLEAR.full), parent: Instance, orde
 		doneMark("Taken", s, done, c.line)
 		return
 	end
-	local take = picButton("Gift", BellViewRules.BELL_ICON, `Take {ChristmasRules.GIFT}`, s, actions, RED_TOP, RED_BOTTOM)
+	local take = picButton(
+		"Gift",
+		BellViewRules.BELL_ICON,
+		`Take {ChristmasRules.GIFT}`,
+		s,
+		actions,
+		RED_TOP,
+		RED_BOTTOM
+	)
 	take.LayoutOrder = 1
 	take:SetAttribute("Says", `Take today's gift of {ChristmasRules.GIFT} bells`)
 	take.Activated:Connect(function()

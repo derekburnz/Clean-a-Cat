@@ -112,7 +112,9 @@ return {
 		h.UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.GachaWindow").showOdds(false)
 		h.UI.close("SnowGlobe")
 		h.UI.close("EventBooth")
-		h.UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.EventBoothWindow").setGacha(false)
+		h.UIShim
+			.require("StarterPlayer.StarterPlayerScripts.Client.UI.EventBoothWindow")
+			.setGacha(false)
 		h.flag("eventClear", false)
 		h.flag("eventGacha", false)
 		h.flag("snowCrate", false)
