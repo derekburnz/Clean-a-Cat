@@ -1,0 +1,1 @@
+- Crates window opens whole (shelfReady, issue 3584): `client/UI/CrateShelf.luau` (warmWith keeps the cards' pictures drawn at 1 px while the Pets window is open; holdUntilReady covers the body on open until they load), `client/UI/Motion.luau` (coverBody), wired in `client/UI/init.luau` after the Crates window is built.

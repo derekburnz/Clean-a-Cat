@@ -11,6 +11,10 @@
 --                  box. Today's door has a thick green rim and taps; an opened door is tinted green with a tick (it
 --                  pops once when the server's answer comes back, still with Reduced Motion); a missed door is grey
 --                  and faded; door 24, the big star, is gold.
+--                  (adventHidden, issue 3579) a door not opened yet shows a wrapped gift and "?" instead, and its
+--                  prize is uncovered when it opens. (adventSnappy, issue 3578) a tapped door opens on the card at
+--                  once (AdventController keeps it pending until the server lists it), and an unchanged state is not
+--                  drawn again, so the 20 s tick never destroys a door under a finger.
 --
 --   AdventCard.build(root)      makes the window once and returns its layer
 --   AdventCard.set(state)       the State below
@@ -184,6 +188,37 @@ local function pile(
 	return f
 end
 
+-- (adventHidden, issue 3579) The cover over a door just opened: the shut door's fill and its wrapped gift, which
+-- grows a little and fades to show the prize under it. Nothing with Reduced Motion: the prize just shows.
+local UNCOVER_SECONDS = 0.45
+local function uncover(tile: GuiObject, side: number, fill: Color3)
+	if Comfort.reducedMotion() then
+		return
+	end
+	local cover = Instance.new("CanvasGroup")
+	cover.Name = "Cover"
+	cover.AnchorPoint = Vector2.new(0.5, 0.5)
+	cover.Position = UDim2.fromScale(0.5, 0.5)
+	cover.Size = UDim2.fromScale(1, 1)
+	cover.BackgroundColor3 = fill
+	cover.BorderSizePixel = 0
+	cover.ZIndex = 5
+	cover.Parent = tile
+	Kit.corner(cover, UDim.new(0, 12))
+	local gift = icon(AdventViewRules.HIDDEN_ICON, math.floor(side * PIC), cover)
+	gift.AnchorPoint = Vector2.new(0.5, 0.5)
+	gift.Position = UDim2.fromScale(0.5, 0.5)
+	local scale = Instance.new("UIScale")
+	scale.Parent = cover
+	local info = TweenInfo.new(UNCOVER_SECONDS, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+	local fade = TweenService:Create(cover, info, { GroupTransparency = 1 })
+	TweenService:Create(scale, info, { Scale = 1.3 }):Play()
+	fade.Completed:Connect(function()
+		cover:Destroy()
+	end)
+	fade:Play()
+end
+
 -- One door, `side` design px square: its number top left, its prize's picture in the middle and the amount under it.
 local function door(d: AdventRules.Door, side: number, parent: Instance)
 	local look = if LiveFlags.isOn(AdventViewRules.LOOK_FLAG)
@@ -223,6 +258,18 @@ local function door(d: AdventRules.Door, side: number, parent: Instance)
 		elseif d.big then Kit.GOLD_INK
 		else Kit.line()
 	local faded = d.state == "missed" -- grey and faded: gone for good (no lock, which could read as "pay to open")
+	-- (adventHidden, issue 3579) a door not opened yet keeps its prize a surprise: a wrapped gift and "?"
+	local hidden = AdventViewRules.hides(d, LiveFlags.isOn(AdventViewRules.HIDDEN_FLAG))
+	if hidden then
+		look = if look
+			then {
+				icon = AdventViewRules.HIDDEN_ICON,
+				count = 1,
+				extra = nil,
+				colour = look.colour,
+			}
+			else nil
+	end
 	local number =
 		words("Number", tostring(d.door), math.max(math.floor(side * 0.26), MIN_TEXT), tile)
 	number.Position = UDim2.fromOffset(6, 1)
@@ -230,7 +277,12 @@ local function door(d: AdventRules.Door, side: number, parent: Instance)
 	local picSide = math.floor(side * (if look then LOOK_PIC else PIC))
 	local pic = if look and look.count > 1
 		then pile(look.icon, look.count, picSide, tile, faded)
-		else icon(if look then look.icon else d.icon, picSide, tile, faded)
+		else icon(
+			if look then look.icon elseif hidden then AdventViewRules.HIDDEN_ICON else d.icon,
+			picSide,
+			tile,
+			faded
+		)
 	pic.AnchorPoint = Vector2.new(0.5, 0.5)
 	-- (adventLook) the picture a little above the middle, clear of the amount under it
 	pic.Position = if look
@@ -242,8 +294,9 @@ local function door(d: AdventRules.Door, side: number, parent: Instance)
 		extra.AnchorPoint = Vector2.new(0.5, 0.5)
 		extra.Position = UDim2.fromScale(0.95, 0.85)
 	end
-	if d.amount ~= "" then
-		local amount = words("Amount", d.amount, math.max(math.floor(side * 0.2), MIN_TEXT), tile)
+	local amountText = if hidden then AdventViewRules.HIDDEN_AMOUNT else d.amount
+	if amountText ~= "" then
+		local amount = words("Amount", amountText, math.max(math.floor(side * 0.2), MIN_TEXT), tile)
 		amount.AnchorPoint = Vector2.new(0.5, 1)
 		amount.Position = UDim2.new(0.5, 0, 1, -2)
 		amount.TextTransparency = if faded then 0.45 else 0
@@ -254,6 +307,13 @@ local function door(d: AdventRules.Door, side: number, parent: Instance)
 		tick.Position = UDim2.new(1, 3, 0, -3)
 		if table.find(popping, d.door) then
 			pop(tick)
+			if LiveFlags.isOn(AdventViewRules.HIDDEN_FLAG) then
+				uncover(
+					tile,
+					side,
+					if d.big then GOLD elseif look then Color3.fromHex(look.colour) else TILE
+				)
+			end
 		end
 	end
 end
@@ -466,6 +526,19 @@ end
 
 function AdventCard.set(new: State)
 	local w = window
+	if
+		LiveFlags.isOn(AdventViewRules.SNAPPY_FLAG)
+		and AdventViewRules.same(
+			state.doors,
+			new.doors,
+			{ state.nextText, state.startText },
+			{ new.nextText, new.startText }
+		)
+	then
+		-- (adventSnappy, issue 3578) nothing to draw: a redraw would destroy the door under a finger mid tap
+		state = new
+		return
+	end
 	if w and w.layer.Visible then
 		for _, n in AdventViewRules.newlyOpened(state.doors, new.doors) do
 			table.insert(popping, n)

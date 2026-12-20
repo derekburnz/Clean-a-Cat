@@ -26,6 +26,9 @@ local TICK_SECONDS = 20 -- a new UTC day turns the next door gold without a rejo
 
 local player = Players.LocalPlayer
 
+-- (adventSnappy, issue 3578) doors tapped and sent, not yet in the server's list: door -> os.clock time it gives up
+local pending: { [number]: number } = {}
+
 -- the server's clock with the event's test shift (ChristmasRules.now, issue 2226; never on live)
 local function now(): number
 	return math.floor(Workspace:GetServerTimeNow()) + (ChristmasRules.now() - os.time())
@@ -70,6 +73,15 @@ function AdventController.view(): View
 	local opened = if on
 		then AdventRules.decode(player:GetAttribute(AdventRules.OPENED_ATTRIBUTE))
 		else {}
+	if on and next(pending) ~= nil then
+		-- (adventSnappy) a tapped door shows opened at once; the server's list takes over when it comes
+		for door in pending do
+			if table.find(opened, door) then
+				pending[door] = nil
+			end
+		end
+		opened = AdventViewRules.merge(opened, pending, os.clock())
+	end
 	return {
 		offered = AdventViewRules.offered(
 			LiveFlags.isOn(AdventRules.FLAG),
@@ -125,6 +137,18 @@ function AdventController.Start()
 			AdventRules.canOpen(door, opened, at, on, LiveFlags.isOn(AdventRules.LONG_FLAG)) ~= nil
 		then
 			Remotes.event(AdventRules.REMOTE):FireServer(door)
+			if LiveFlags.isOn(AdventViewRules.SNAPPY_FLAG) and pending[door] == nil then
+				-- (adventSnappy) open it on the card now; if the server never lists it, it waits again
+				pending[door] = os.clock() + AdventViewRules.PENDING_SECONDS
+				refresh()
+				task.delay(AdventViewRules.PENDING_SECONDS + 0.1, function()
+					local ends = pending[door]
+					if ends ~= nil and os.clock() >= ends then
+						pending[door] = nil
+						refresh()
+					end
+				end)
+			end
 		end
 	end)
 	player:GetAttributeChangedSignal(AdventRules.OPENED_ATTRIBUTE):Connect(refresh)

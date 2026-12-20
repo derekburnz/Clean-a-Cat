@@ -1,0 +1,1 @@
+- Advent doors hide their prize until opened (adventHidden, issue 3579): `shared/AdventViewRules.luau` (hides), `client/UI/AdventCard.luau` (door, uncover); spec `tests/specs/AdventViewRules.spec.luau`; gate scene `tools/cloudcheck/uigate-scenes/AdventHidden.luau`.
