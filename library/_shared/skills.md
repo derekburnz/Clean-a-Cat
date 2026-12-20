@@ -15,7 +15,7 @@ How a skill reaches a thread:
 | `remote-security-checklist` | Any remote, purchase, save or world interaction on the server | gameplay, review-qa | listed; path `src/server/**`, `Remotes.luau`, `SaveSchema.luau` |
 | `merge-and-publish` | Handing a PR to auto-merge, dev and live publish, switch jobs, uploads | gameplay, tools, review-qa | listed; path `publish.yml`, `flags.yml`, `automerge.sh`, `LiveFlags.luau` |
 | `monetization-policy` | Anything that costs Robux or looks random: odds, passes, products | gameplay, ui, design, growth, review-qa | listed; path `PurchaseService.luau`, `CrateShopService.luau`, `products.md` |
-| `ui-review` | Every screen, HUD piece, card or toast; UI sign-off | ui, design, review-qa | listed; path `src/client/UI/**`, `assets/clean-a-cat/ui/**` |
+| `ui-review` | Every screen, HUD piece, card or toast; UI sign-off. Section 11 "Clear at a glance" is the UI design toolkit for menu clarity (issue 3587): every piece named, worded buttons, doors as titled cards, balance top right, readable odds, checked on gate pictures | ui, design, review-qa | listed; path `src/client/UI/**`, `assets/clean-a-cat/ui/**` |
 | `asset-pipeline` | Models from Blender to Rojo files: scale, budgets, naming, pivots | model, motion-fx | listed; path `assets/clean-a-cat/{blender,rbx,exports}/**` |
 | `audio-pipeline` | Sounds and music: sourcing, licenses, uploads, SoundGroups | motion-fx | listed; path `assets/clean-a-cat/audio/**`, `src/client/Audio/**` |
 | `animation-vfx` | Animation, tweens, particles, glows, beams, highlights | motion-fx | listed; path `src/client/Effects/**`, `assets/clean-a-cat/{anim,vfx}/**`, `docs/vfx/**` |

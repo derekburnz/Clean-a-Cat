@@ -1,0 +1,1 @@
+- `shelfReady` (issue 3584): the Crates window opens with every picture already drawn, no crate pictures, icons or pet portraits popping in. Needs `crateShelf`. Client only, no save, price or odds change. May go live once Derek has opened the Crates window on dev from a fresh join and seen nothing load in.

@@ -119,8 +119,9 @@ function ExpeditionController.Start()
 			key: unknown,
 			success: unknown,
 			coins: unknown,
-			_reward: unknown,
-			words: unknown
+			reward: unknown,
+			words: unknown,
+			crewPets: unknown
 		)
 			if
 				type(key) == "string"
@@ -128,7 +129,23 @@ function ExpeditionController.Start()
 				and type(coins) == "number"
 				and type(words) == "string"
 			then
-				UI.showExpeditionResult(key, success, coins, words)
+				-- (expeditionBoard, issue 3571) the reward's key and the crew, for the board's result card
+				local ids: { number } = {}
+				if type(crewPets) == "table" then
+					for _, id in crewPets :: { any } do
+						if type(id) == "number" and #ids < ExpeditionRules.MAX_CREW then
+							table.insert(ids, id)
+						end
+					end
+				end
+				UI.showExpeditionResult(
+					key,
+					success,
+					coins,
+					words,
+					if type(reward) == "string" then reward else nil,
+					ids
+				)
 			end
 		end
 	)
