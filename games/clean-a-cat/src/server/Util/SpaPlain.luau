@@ -73,7 +73,8 @@ local function paintFill(plot: Model, pivot: CFrame, room: ThemeOutsideRules.Box
 		return
 	end
 	for _, part in fill.faces do
-		if kept[part] == nil then
+		local had: Color3? = kept[part]
+		if had == nil then
 			local colour = SolidWallRules.fillPaint(boxOf(pivot, part), room)
 			if colour then
 				kept[part] = part.Color
