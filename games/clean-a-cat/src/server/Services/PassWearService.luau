@@ -462,6 +462,7 @@ function PassWearService.Start()
 			ThemeInsideRules.CEILING_FLAG, -- (ceilingLooks, issue 3032)
 			ThemeOutsideRules.FRONT_FLAG, -- (frontLooks, issue 3033)
 			ThemeInsideRules.OVERHEAD_FLAG, -- (overheadLooks, issue 3073)
+			SolidWallRules.FILL_FLAG, -- (wallFill, issue 3665)
 		}
 	do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)

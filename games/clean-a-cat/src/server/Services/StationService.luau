@@ -388,7 +388,7 @@ local function drawVipFill(folder: Folder, assets: Instance, slot: number, wing:
 		return
 	end
 	local model = (asset :: Model):Clone() :: Model
-	model.Name = "VipDoorFill"
+	model.Name = "VipDoorFill" -- SolidWallRules.FILL: the wall paint finds it by this name (wallFill, issue 3665)
 	model:PivotTo(SpaLayout.slotSpot(SpaLayout.VIP_SPOT, slot))
 	anchorAll(model)
 	model.Parent = folder
