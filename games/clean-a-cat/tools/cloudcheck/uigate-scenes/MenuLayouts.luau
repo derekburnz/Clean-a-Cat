@@ -45,6 +45,11 @@ return {
 				h.flag("shopLook", true)
 				h.flag("shopCards", true)
 				h.UI.open("Shop")
+				-- (shopTrim, issue 3580) dev's switch state pins shopTrim on: the Shop has no Crates tab there, so there
+				-- is no crate row to check
+				if game:GetService("ReplicatedStorage"):GetAttribute("LiveFlag_shopTrim") == true then
+					return
+				end
 				h.UI.showShopTab("Crates")
 				local row = gui():FindFirstChild("CrateRow", true)
 				assert(row, "MenuLayouts: the Crates tab has no crate row")
