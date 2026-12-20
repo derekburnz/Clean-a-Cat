@@ -17,7 +17,7 @@ match: ["load in", "loading in", "pop in", "popping in", "laggy on first open", 
 
 **Who checks:** Author; Review-QA (fail).
 
-**Tool wanted:** a UI gate check that counts a window's pieces on the frame it shows and again a moment later; a jump means it loaded in view. Filed as a tools issue (see checks.md line).
+**Tool:** UI gate check `loadsin` (issue 3594): counts each window on its first frame and 0.5 s on, and the pictures it shows that were not preloaded before it opened. Run the window's scene: `node uigate.mjs --profile phonedev --scene <Scene>`; findings print under "Window checks". Warnings until today's list is cleared (shared folder `work/3594-window-checks/offenders.md`), then it fails in dev's switch state; a known case or a window that grows in on purpose goes in `tools/cloudcheck/uigate-window-allow.txt` with its reason.
 
 **Why it matters:** A window that assembles in front of the player looks broken and cheap, most of all on a phone.
 
