@@ -44,7 +44,8 @@
 -- BACK_SPOTS: as far back as the paving lets it (its back corners within BACK_LIMIT, on the pink kerb and under the
 -- winter lights that start at radius 59.5), its ring BACK_GAP clear of its front and no bigger than BACK_RINGS, so the
 -- ring's inner rim stays ROAD_EDGE or more from the fountain, off the tan road round it (radius 26 to 41.7). In front
--- of their stands the rings reached radius 35 to 40. The free pet stand (Gift) keeps its spot: issue 3592 reworks it.
+-- of their stands the rings reached radius 35 to 40. The free pet stand (Gift) steps back too, but only as the new
+-- stand (freePetStand, issue 3600; BACK_ONLY, stepsBack): the group stand before it keeps its spot.
 --
 -- Paths: the town has a garden path between each pair of spas, from the map's edge (PathIn<k>) to the ring in front
 -- of the spas (PathJoin<k>). A new customer starts PATH_LEAD studs up the path nearest their spa's pavement, walks
@@ -201,6 +202,7 @@ TownPropRules.BACK_SPOTS = table.freeze({
 	Codes = table.freeze({ from = "Codes", turn = 0, radius = 56.5 }),
 	Feedback = table.freeze({ from = "Board", turn = -9, radius = 54.4 }),
 	Advent = table.freeze({ from = "EventBooth", turn = -8.5, radius = 57.2 }),
+	Gift = table.freeze({ from = "Gift", turn = 0, radius = 54.5 }),
 }) :: { [string]: Spread }
 TownPropRules.BACK_RINGS = table.freeze({
 	Stall = 4.4,
@@ -208,7 +210,14 @@ TownPropRules.BACK_RINGS = table.freeze({
 	Codes = 5.8,
 	Feedback = 5.5,
 	Advent = 5.8,
+	Gift = 4.1,
 }) :: { [string]: number }
+-- (freePetStand, issue 3600) Stations that step back only while they stand as this asset: the free pet stand (Gift)
+-- as the new stand, its canopy's back (3.95 studs round) at radius 58.45; the group stand it replaces, deeper, keeps
+-- its spot and ring.
+TownPropRules.BACK_ONLY = table.freeze({
+	Gift = "CleanACat_Prop_FreePetStand",
+}) :: { [string]: string }
 
 -- (stationLayout) The short name over each station: what it is, in a word or two (Derek: "playable from pictures"
 -- does not mean no text; short clear text with the pictures).
@@ -248,11 +257,33 @@ function TownPropRules.frontOffset(asset: string, gap: number?): number?
 	return math.max(found.size.Z / 2 - found.at.Z, 0) + (gap or TownPropRules.FRONT_GAP)
 end
 
+-- (ringBack) Whether `station` standing as `asset` steps back with ringBack on: it has a BACK_SPOTS spot, and when
+-- BACK_ONLY names an asset for it, it stands as that one.
+function TownPropRules.stepsBack(station: string, asset: string?): boolean
+	if TownPropRules.BACK_SPOTS[station] == nil then
+		return false
+	end
+	local only: string? = TownPropRules.BACK_ONLY[station]
+	return only == nil or only == asset
+end
+
+-- The asset `station`'s prop stands as now (assetOf), nil when no prop stands there.
+function TownPropRules.stationAsset(station: string, isOn: (string) -> boolean): string?
+	for _, prop in TownPropRules.PROPS do
+		if prop.station == station then
+			return TownPropRules.assetOf(prop, isOn)
+		end
+	end
+	return nil
+end
+
 -- (ringBack) The ring for `station` in front of its stand: its radius and the studs from the pivot to its near rim
 -- (as frontOffset). With `back` (ringBack on) a station in BACK_RINGS gets that ring and BACK_GAP; else FRONT_RADIUS
 -- and FRONT_GAP. Nil when `asset` has no body.
 function TownPropRules.frontRing(station: string, asset: string, back: boolean?): (number?, number?)
-	local ring: number? = if back then TownPropRules.BACK_RINGS[station] else nil
+	local ring: number? = if back and TownPropRules.stepsBack(station, asset)
+		then TownPropRules.BACK_RINGS[station]
+		else nil
 	local offset = TownPropRules.frontOffset(asset, if ring then TownPropRules.BACK_GAP else nil)
 	if offset == nil then
 		return nil, nil
@@ -292,7 +323,7 @@ end
 -- With `spread` (stationLayout on) a station in SPREAD stands at its own spot round the fountain instead, its -Z
 -- facing the fountain like every Spot_; with `aside` too (standsAside on) a station in ASIDE stands there; with
 -- `front` too (ringFront on) a station in FRONT_SPOTS stands there, whatever `aside` says; with `back` too (ringBack
--- on) a station in BACK_SPOTS stands there.
+-- on) a station in BACK_SPOTS stands there (callers pass `back` only where stepsBack says the stand steps back).
 function TownPropRules.spotFrame(
 	station: string,
 	find: (string) -> CFrame?,

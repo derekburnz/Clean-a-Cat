@@ -13,6 +13,8 @@ The tan road round the fountain (radius 26.3 to 41.7, issue 3598) is drawn as a 
 dashed. `"back": true` (ringBack) draws each ring with TownPropRules.BACK_RINGS' size and BACK_GAP; give
 TownPropRules.BACK_SPOTS as `spread`: {"Stall":["Stall",0,54.9],"EventBooth":["EventBooth",8.5,54.9],
 "Codes":["Codes",0,56.5],"Feedback":["Board",-9,54.4],"Advent":["EventBooth",-8.5,57.2],"Board":["Board",7.5,52]}
+`"freePet": true` (freePetStand, issue 3600) stands the new free pet stand at Gift with its body, and with `"back"` its
+BACK_RINGS ring; add "Gift":["Gift",0,54.5] to `spread` (only the new stand steps back: TownPropRules.BACK_ONLY).
 """
 import sys, math, json, os
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -33,6 +35,8 @@ FRONT_RADIUS, FRONT_GAP, ICON_SHARE = 6, 1, 0.42
 # (ringBack, issue 3598) TownPropRules.BACK_RINGS and BACK_GAP; the road's edges (the Square's tan disk and its rim)
 BACK_RINGS = {"Stall": 4.4, "EventBooth": 5.15, "Codes": 5.8, "Feedback": 5.5, "Advent": 5.8}
 BACK_GAP, ROAD_IN, ROAD_OUT = 0.5, 26.3, 41.7
+# (freePetStand, issue 3600) the new free pet stand at Gift: its asset, its body and its ringBack ring
+FREE_PET = ("CleanACat_Prop_FreePetStand", (7.4, 7.4, 0, 0), 4.1)
 
 def front_ring(ax, pos, yaw, body, radius=FRONT_RADIUS, gap=FRONT_GAP):
     w, dpt, bx, bz = body
@@ -68,8 +72,11 @@ def yaw_facing_centre(pos):
     # the prop's -Z faces the fountain: CFrame.lookAt(pos, centre); yaw for yaw_rot
     return math.atan2(pos[0], pos[2])
 
-def render(layout, title, out, view, extra=None, front=False, back=False):
+def render(layout, title, out, view, extra=None, front=False, back=False, free_pet=False):
     S = spots()
+    stations, walkup, back_rings = dict(STATIONS), dict(WALKUP), dict(BACK_RINGS)
+    if free_pet:
+        stations["Gift"], walkup["Gift"], back_rings["Gift"] = FREE_PET
     fig, ax = plt.subplots(figsize=(11, 11))
     town = [b for b in place("CleanACat_Area_TownRing", (0, 0, 0), 0)]
     draw(ax, [b for b in town if max(b[2]) < 300], max_bottom=3.0)
@@ -87,18 +94,18 @@ def render(layout, title, out, view, extra=None, front=False, back=False):
         ux, uz = math.sin(a), math.cos(a); px, pz = uz, -ux
         pts = [(ux * r + px * s * 10, uz * r + pz * s * 10) for r, s in ((42, -1), (42, 1), (111, 1), (111, -1))]
         ax.add_patch(Polygon(pts, closed=True, fc="#ffcc0030", ec="#b08800", ls="--", lw=1))
-    for st, asset in STATIONS.items():
+    for st, asset in stations.items():
         pos = layout.get(st) or S["Spot_" + st]
         yaw = yaw_facing_centre(pos)
         draw(ax, place(asset, pos, yaw), max_bottom=8)
         if os.path.exists(os.path.join(RBX, asset + "Winter.model.json")):
             draw(ax, place(asset + "Winter", pos, yaw), max_bottom=8)
-        if front and st in WALKUP:
+        if front and st in walkup:
             print(" ", st)
-            if back and st in BACK_RINGS:
-                front_ring(ax, pos, yaw, WALKUP[st], BACK_RINGS[st], BACK_GAP)
+            if back and st in back_rings:
+                front_ring(ax, pos, yaw, walkup[st], back_rings[st], BACK_GAP)
             else:
-                front_ring(ax, pos, yaw, WALKUP[st])
+                front_ring(ax, pos, yaw, walkup[st])
             ax.text(pos[0], pos[2], st, ha="center", va="center", fontsize=8, weight="bold",
                     bbox=dict(fc="white", ec="none", alpha=0.8, pad=1))
         elif st in BODIES:
@@ -121,4 +128,5 @@ if __name__ == "__main__":
     for c in cfg:
         lay = {st: spread(S["Spot_" + v[0]], v[1], v[2]) for st, v in c["spread"].items()}
         for st, p in lay.items(): print(c["title"], st, [round(x, 1) for x in p])
-        render(lay, c["title"], c["out"], c["view"], front=c.get("front", False), back=c.get("back", False))
+        render(lay, c["title"], c["out"], c["view"], front=c.get("front", False), back=c.get("back", False),
+               free_pet=c.get("freePet", False))
