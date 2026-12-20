@@ -1222,12 +1222,15 @@ local function keepOnScreen(w: Window)
 		-- never past the bottom of the room: a height on record may be from a taller room or a list since trimmed
 		local heldH = (designH - overhangNow) * scale
 		local cardTop = layerTop + layerH / 2 + shift * scale - heldH / 2
-		frameMin = math.max(0, math.min(frameMin, math.floor((bottom - cardTop) / scale)))
+		-- (issue 3623) to the room's bottom exactly, not the whole design px under it: at a TV's scale (about 1.2 real
+		-- px a design px) a first open cut at 682.9 drew 1 px shorter than the next tab's cut at 702.0
+		-- (TabRowStillQuests on a console)
+		frameMin = math.max(0, math.min(frameMin, (bottom - cardTop) / scale))
 	end
 	if
 		(frameOn or w.card.Size.Y.Offset ~= 0)
 		and w.layer.Visible
-		and w.card.Size.Y.Offset ~= frameMin
+		and math.abs(w.card.Size.Y.Offset - frameMin) > 0.01
 	then
 		-- (tabFrame) the card as tall as its group's tallest tab; placed below as the shorter card it holds, from the
 		-- same top edge, so it fills that tab's box

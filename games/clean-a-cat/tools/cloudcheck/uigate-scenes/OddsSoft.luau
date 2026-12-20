@@ -1,7 +1,8 @@
 --!nocheck
 -- OddsSoft (issue 3505, switch oddsSoft): the Daily card's chances badge in the quiet look. Day 6 waiting (2 Royal
 -- Crates) with every crate day's badge white with a pink rim, smaller than the picture's third, and its tap area still
--- at least 44 real px. Fails when a crate day has no badge or the badge is still the deep green.
+-- at least the size's tap floor (44 real px on touch, 36 with a mouse or gamepad). Fails when a crate day has no
+-- badge or the badge is still the deep green.
 local h = ...
 
 local function card(ready, days)
@@ -31,7 +32,13 @@ local function card(ready, days)
 				badge.AbsoluteSize.X <= pic.AbsoluteSize.X * 0.34,
 				`OddsSoft: day {day}'s badge {badge.AbsoluteSize.X} px is over a third of its picture {pic.AbsoluteSize.X} px`
 			)
-			assert(hit.AbsoluteSize.X >= 43.5, `OddsSoft: day {day}'s tap area is {hit.AbsoluteSize.X} px (badge {badge.AbsoluteSize.X}), under 44`)
+			-- (issue 3623) the gate's own tap floor for the size: 44 px on a touch screen, 36 with a mouse or a gamepad
+			-- (uigate-checks LIMITS.tapTouch and tapMouse); a console on a TV draws the Daily window a little smaller
+			local floor = if game:GetService("UserInputService").TouchEnabled then 44 else 36
+			assert(
+				hit.AbsoluteSize.X >= floor - 0.5,
+				`OddsSoft: day {day}'s tap area is {hit.AbsoluteSize.X} px (badge {badge.AbsoluteSize.X}), under {floor}`
+			)
 		end
 	end
 	assert(seen >= 3, `OddsSoft: only {seen} crate days carry the chances badge`)
