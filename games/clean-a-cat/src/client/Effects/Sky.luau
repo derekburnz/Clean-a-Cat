@@ -38,7 +38,8 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
-local SkyFadeRules = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("SkyFadeRules")) :: any
+local SkyFadeRules =
+	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("SkyFadeRules")) :: any
 
 local Sky = {}
 
@@ -292,7 +293,8 @@ end
 -- is set at once. Only on the instances the first apply set, so revert still puts back the world's own values.
 local function fadeTo(look: any)
 	stopFade()
-	local seconds = SkyFadeRules.seconds(fadeWanted, slowWanted, Sky.FADE_SECONDS) or Sky.FADE_SECONDS
+	local seconds = SkyFadeRules.seconds(fadeWanted, slowWanted, Sky.FADE_SECONDS)
+		or Sky.FADE_SECONDS
 	local info = TweenInfo.new(seconds, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
 	for group: string, values: { [string]: any } in look do
 		local found: Instance? = targets[group]
