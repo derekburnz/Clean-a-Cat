@@ -966,8 +966,12 @@ local function keepOnScreen(w: Window)
 				local ownH = designH - overhangNow
 				local cardH = ownH * scale
 				-- (tabFill) on record as what it holds without its fill
-				local tallest, tallName, unknown =
-					groupTallest(group, w.layer.Name, ownH - fillUsed, held ~= nil and fresh == true)
+				local tallest, tallName, unknown = groupTallest(
+					group,
+					w.layer.Name,
+					ownH - fillUsed,
+					held ~= nil and fresh == true
+				)
 				local tallH = tallest * scale
 				if frameFirst and unknown then
 					-- (tabFrameFirst) a group that shows one tab now has no tab left to draw: the Index's window

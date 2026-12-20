@@ -76,7 +76,9 @@ end
 -- the tab frame switches the fill builds on (dev's state; elsewhere the scene only draws)
 local function framed(): boolean
 	local LiveFlags = h.UIShim.require("ReplicatedStorage.Shared.LiveFlags")
-	for _, key in { "windowFit", "windowCentre", "tabRowStill", "tabRowWide", "tabFrame", "tabFrameFirst" } do
+	for _, key in
+		{ "windowFit", "windowCentre", "tabRowStill", "tabRowWide", "tabFrame", "tabFrameFirst" }
+	do
 		if not LiveFlags.isOn(key) then
 			return false
 		end
@@ -120,7 +122,8 @@ local function pair(first: string, second: string, wide: boolean?)
 	local size = a.AbsoluteSize
 	local b = tab(second)
 	local slack = 2 * b.AbsoluteSize.X / b.Size.X.Offset -- 2 design px: words under the pop round to whole px
-	local moved = math.abs(b.AbsoluteSize.Y - size.Y) > slack or math.abs(b.AbsoluteSize.X - size.X) > slack
+	local moved = math.abs(b.AbsoluteSize.Y - size.Y) > slack
+		or math.abs(b.AbsoluteSize.X - size.X) > slack
 	if framed() and moved then
 		error(`TabFill: the frame changed from {size} on {first} to {b.AbsoluteSize} on {second}`)
 	end

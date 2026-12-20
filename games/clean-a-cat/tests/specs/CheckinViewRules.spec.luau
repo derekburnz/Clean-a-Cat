@@ -259,12 +259,15 @@ return function()
 			expect(rows).to.equal(1)
 		end)
 
-		it("takes two rows of four and three when a tall frame makes their pictures bigger", function()
-			local rows, w, h = CheckinViewRules.fillRows(1208, 600, 10, 90, 5)
-			expect(rows).to.equal(2)
-			expect(w).to.equal(294)
-			expect(h).to.equal(295)
-		end)
+		it(
+			"takes two rows of four and three when a tall frame makes their pictures bigger",
+			function()
+				local rows, w, h = CheckinViewRules.fillRows(1208, 600, 10, 90, 5)
+				expect(rows).to.equal(2)
+				expect(w).to.equal(294)
+				expect(h).to.equal(295)
+			end
+		)
 
 		it("never takes two rows on a narrow phone card", function()
 			local rows = CheckinViewRules.fillRows(780, 330, 8, 80, 5)

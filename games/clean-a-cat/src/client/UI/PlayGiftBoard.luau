@@ -207,7 +207,14 @@ export type Board = {
 	top: TopParts?, -- (giftTop) made on the first draw with the switch on
 	ladder: { PlayGiftRules.Step }?, -- the ladder the cards were made for
 	nextIcon: string?,
-	last: { seconds: number, got: number, short: boolean, tiny: boolean, width: number, fill: number }?,
+	last: {
+		seconds: number,
+		got: number,
+		short: boolean,
+		tiny: boolean,
+		width: number,
+		fill: number,
+	}?,
 	press: { at: number?, got: number?, rest: number },
 	allMode: { on: boolean },
 	onClaim: () -> (),
@@ -1030,8 +1037,14 @@ function PlayGiftBoard.draw(
 	fill: number?
 ): number
 	local _, _, tiny = Kit.screenScale()
-	board.last =
-		{ seconds = seconds, got = got, short = short, tiny = tiny, width = width, fill = fill or 0 }
+	board.last = {
+		seconds = seconds,
+		got = got,
+		short = short,
+		tiny = tiny,
+		width = width,
+		fill = fill or 0,
+	}
 	board.root.Visible = true
 	redraw(board)
 	local rows = math.max(1, math.ceil(#board.cards / PlayGiftBoardRules.COLUMNS))
