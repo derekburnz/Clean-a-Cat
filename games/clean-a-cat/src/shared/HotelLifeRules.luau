@@ -152,7 +152,14 @@ function HotelLifeRules.tunnelStops(entrance: boolean): { number }
 	return { 0, HotelLifeRules.FORWARD_IN, -HotelLifeRules.BACK_IN, 0 }
 end
 
-export type Step = { from: number, to: number, start: number, walk: number, turn: number, pause: number }
+export type Step = {
+	from: number,
+	to: number,
+	start: number,
+	walk: number,
+	turn: number,
+	pause: number,
+}
 
 -- The tunnel run's steps at `speed` studs a second: each leg walks, pauses at its end and turns round.
 function HotelLifeRules.tunnelPlan(stops: { number }, speed: number): ({ Step }, number)
@@ -199,7 +206,8 @@ function HotelLifeRules.tunnelAt(
 		if into < step.walk then
 			local k = into / math.max(step.walk, 1e-3)
 			local ease = math.max(math.min(0.25, step.walk / 2), 1e-3)
-			local amount = HotelStrollRules.smooth(into / ease) * HotelStrollRules.smooth((step.walk - into) / ease)
+			local amount = HotelStrollRules.smooth(into / ease)
+				* HotelStrollRules.smooth((step.walk - into) / ease)
 			return step.from + (step.to - step.from) * k, dir, amount, walked + length * k
 		end
 		walked += length

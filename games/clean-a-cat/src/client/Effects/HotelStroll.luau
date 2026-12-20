@@ -361,7 +361,16 @@ local function rememberSeen(cat: Model, frame: CFrame)
 	end
 end
 
-local startStay: (cat: Model, copy: Model, rig: Rig, scale: number, align: CFrame, spot: CFrame, kind: string?, fromPose: HotelStrollRules.Pose?) -> ()
+local startStay: (
+	cat: Model,
+	copy: Model,
+	rig: Rig,
+	scale: number,
+	align: CFrame,
+	spot: CFrame,
+	kind: string?,
+	fromPose: HotelStrollRules.Pose?
+) -> ()
 
 -- (hotelLife) Ends `stay`: with `keep` the copy is handed back (a move starts from it), else it goes and the guest
 -- shows on its spot.
@@ -393,7 +402,16 @@ local function finish(stroll: Stroll)
 	if stroll.cat.Parent and lifeOn() then
 		-- (hotelLife) the copy stays on the spot doing its activity; the guest stays hidden
 		stroll.cat:PivotTo(stroll.to)
-		startStay(stroll.cat, stroll.copy, stroll.rig, stroll.scale, stroll.align, stroll.to, stroll.toKind, stroll.pose)
+		startStay(
+			stroll.cat,
+			stroll.copy,
+			stroll.rig,
+			stroll.scale,
+			stroll.align,
+			stroll.to,
+			stroll.toKind,
+			stroll.pose
+		)
 		return
 	end
 	stroll.copy:Destroy()
@@ -448,7 +466,11 @@ local function stepStrolls(clock: number)
 		local fromPose = stroll.fromPose
 		if fromPose and t < HotelLifeRules.BLEND then
 			-- (hotelLife) eases out of the activity it was doing
-			pose = HotelLifeRules.blend(fromPose, pose, HotelStrollRules.smooth(t / HotelLifeRules.BLEND))
+			pose = HotelLifeRules.blend(
+				fromPose,
+				pose,
+				HotelStrollRules.smooth(t / HotelLifeRules.BLEND)
+			)
 		end
 		stroll.pose = pose
 		stroll.frame = guest
@@ -478,7 +500,11 @@ local function stepStays(clock: number)
 		end
 		local fromPose = stay.fromPose
 		if fromPose and t < HotelLifeRules.BLEND then
-			pose = HotelLifeRules.blend(fromPose, pose, HotelStrollRules.smooth(t / HotelLifeRules.BLEND))
+			pose = HotelLifeRules.blend(
+				fromPose,
+				pose,
+				HotelStrollRules.smooth(t / HotelLifeRules.BLEND)
+			)
 		end
 		stay.pose = pose
 		if guest ~= stay.frame then
@@ -520,7 +546,10 @@ local function tunnelEntrance(cat: Model, spot: CFrame): boolean
 		return false
 	end
 	for _, d in hotel:GetDescendants() do
-		if d:IsA("Attachment") and string.sub(d.Name, 1, #HotelPlayRules.PLAY_PREFIX) == HotelPlayRules.PLAY_PREFIX then
+		if
+			d:IsA("Attachment")
+			and string.sub(d.Name, 1, #HotelPlayRules.PLAY_PREFIX) == HotelPlayRules.PLAY_PREFIX
+		then
 			local other = (d :: Attachment).WorldPosition
 			local gap = other - spot.Position
 			local ahead = gap:Dot(spot.LookVector)
@@ -648,7 +677,9 @@ function HotelStroll.play(
 	if
 		not (LiveFlags.isOn(HotelStroll.FLAG) or life)
 		or Effects.reducedMotion()
-		or count + (if life then stayCount else 0) >= (if life then HotelStroll.MAX_LIFE else HotelStroll.MAX)
+		or count + (if life then stayCount else 0) >= (if life
+			then HotelStroll.MAX_LIFE
+			else HotelStroll.MAX)
 		or cat.Parent == nil
 		or not near(to.Position)
 	then
