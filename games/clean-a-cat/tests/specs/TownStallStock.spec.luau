@@ -39,7 +39,9 @@ return function()
 					expect(offer.id).to.equal(again[i].id)
 					expect(offer.left).to.equal(again[i].left)
 					local range = TownStallRules.STOCK_COUNTS[offer.kind :: string]
-					expect((offer.left :: number) >= range[1] and (offer.left :: number) <= range[2]).to.equal(true)
+					expect(
+						(offer.left :: number) >= range[1] and (offer.left :: number) <= range[2]
+					).to.equal(true)
 					expect(offer.price > 0).to.equal(true)
 				end
 				expect(offers[1].kind).to.equal(TownStallRules.CRATE)
@@ -57,7 +59,9 @@ return function()
 			local seen: { [string]: boolean } = {}
 			for w = 5000000, 5000300 do
 				seen[(TownStallRules.stockOffer(w, 1, all) :: any).id] = true
-				expect((TownStallRules.stockOffer(w, 1, noKinds) :: any).id).to.equal(CrateRules.SHOP_KIND)
+				expect((TownStallRules.stockOffer(w, 1, noKinds) :: any).id).to.equal(
+					CrateRules.SHOP_KIND
+				)
 			end
 			expect(seen.normal).to.equal(true)
 			expect(seen.garden).to.equal(true)
@@ -68,20 +72,29 @@ return function()
 			local w = 5000123
 			local offer = TownStallRules.stockOffer(w, 1, all) :: any
 			offer.left = 2
-			local record = TownStallRules.cleanBuys({ window = w, bought = { "s1", "s1", "s4", "bogus", 5 } }, w)
+			local record = TownStallRules.cleanBuys(
+				{ window = w, bought = { "s1", "s1", "s4", "bogus", 5 } },
+				w
+			)
 			expect(#record.bought).to.equal(3)
 			expect(TownStallRules.leftFor(offer, record)).to.equal(0)
 			expect(TownStallRules.canBuyStock(true, offer, record, 99999, true)).to.equal(false)
 			local fresh = TownStallRules.cleanBuys({ window = w - 1, bought = { "s1", "s1" } }, w)
 			expect(TownStallRules.leftFor(offer, fresh)).to.equal(2)
 			expect(TownStallRules.canBuyStock(true, offer, fresh, offer.price, true)).to.equal(true)
-			expect(TownStallRules.canBuyStock(true, offer, fresh, offer.price - 1, true)).to.equal(false)
-			expect(TownStallRules.canBuyStock(true, offer, fresh, offer.price, false)).to.equal(false)
+			expect(TownStallRules.canBuyStock(true, offer, fresh, offer.price - 1, true)).to.equal(
+				false
+			)
+			expect(TownStallRules.canBuyStock(true, offer, fresh, offer.price, false)).to.equal(
+				false
+			)
 			local many: { string } = {}
 			for _ = 1, 100 do
 				table.insert(many, "s2")
 			end
-			expect(#TownStallRules.cleanBuys({ window = w, bought = many }, w).bought).to.equal(TownStallRules.MAX_BUYS)
+			expect(#TownStallRules.cleanBuys({ window = w, bought = many }, w).bought).to.equal(
+				TownStallRules.MAX_BUYS
+			)
 		end)
 
 		it("picks the Decor Crate's piece with the same chance for each", function()
@@ -109,7 +122,14 @@ return function()
 				nextAt = 300,
 				stock = true,
 				items = {
-					{ slot = "s2", id = "decorCrate", price = 2500, kind = "decorCrate", left = 2, pool = { "FishTank", 4 } },
+					{
+						slot = "s2",
+						id = "decorCrate",
+						price = 2500,
+						kind = "decorCrate",
+						left = 2,
+						pool = { "FishTank", 4 },
+					},
 					{ slot = "s9", id = "x", price = 1 },
 					{ slot = "s1", id = "normal", price = 3000, kind = "nope" },
 				},

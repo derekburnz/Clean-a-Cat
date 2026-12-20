@@ -144,11 +144,15 @@ local function send(player: Player)
 			id = offer.id,
 			price = offer.price,
 			rarity = offer.rarity,
-			bought = if left ~= nil then left <= 0 else table.find(record.bought, offer.slot) ~= nil,
+			bought = if left ~= nil
+				then left <= 0
+				else table.find(record.bought, offer.slot) ~= nil,
 			open = isOpen(player, offer),
 			kind = offer.kind,
 			left = left,
-			pool = if TownStallRules.kindOf(offer) == TownStallRules.DECOR_CRATE then decorPool(player) else nil,
+			pool = if TownStallRules.kindOf(offer) == TownStallRules.DECOR_CRATE
+				then decorPool(player)
+				else nil,
 		})
 	end
 	local stock: TownStallRules.Stock = {
@@ -177,7 +181,12 @@ local function give(player: Player, offer: TownStallRules.Offer): (boolean, stri
 			return false, nil
 		end
 		Telemetry.event(player, "stall_decor_crate", 1, { piece })
-		local name = TownStallRules.nameOf({ slot = offer.slot, id = piece, price = 0, kind = TownStallRules.DECOR })
+		local name = TownStallRules.nameOf({
+			slot = offer.slot,
+			id = piece,
+			price = 0,
+			kind = TownStallRules.DECOR,
+		})
 		return true, `{name} from the {TownStallRules.DECOR_CRATE_NAME}`
 	end
 	if kind == TownStallRules.PET then
@@ -201,7 +210,8 @@ end
 
 local function onBuy(player: Player, rawSlot: unknown, rawWindow: unknown)
 	local stocked = stockOn()
-	local slot = Guard.oneOf(rawSlot, if stocked then TownStallRules.STOCK_SLOTS else TownStallRules.SLOTS)
+	local slot =
+		Guard.oneOf(rawSlot, if stocked then TownStallRules.STOCK_SLOTS else TownStallRules.SLOTS)
 	local asked = Guard.int(rawWindow, 0, MAX_WINDOW)
 	if slot == nil or asked == nil or not on() then
 		return
@@ -262,7 +272,8 @@ function TownStallService.Start()
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. TownStallRules.FLAG)
 		:Connect(later)
 	ReplicatedStorage:GetAttributeChangedSignal(SpaLayout.RING_ATTRIBUTE):Connect(later)
-	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. TownStallRules.STOCK_FLAG)
+	ReplicatedStorage
+		:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. TownStallRules.STOCK_FLAG)
 		:Connect(later)
 	Players.PlayerRemoving:Connect(function(player: Player)
 		randomOk[player] = nil

@@ -26,9 +26,9 @@ local TownStallRules = require(Shared:WaitForChild("TownStallRules"))
 
 local BuyGuard = require(script.Parent:WaitForChild("BuyGuard"))
 local CrateOddsStrip = require(script.Parent:WaitForChild("CrateOddsStrip"))
-local MoreBelow = require(script.Parent:WaitForChild("MoreBelow"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
+local MoreBelow = require(script.Parent:WaitForChild("MoreBelow"))
 local Portraits = require(script.Parent:WaitForChild("Portraits"))
 local ShortLook = require(script.Parent:WaitForChild("ShortLook"))
 local SureButton = require(script.Parent:WaitForChild("SureButton"))
@@ -271,12 +271,14 @@ local function tile(t: Tile, s: Sizes, parent: Instance, order: number)
 	end)
 end
 
-
 -- (stallStock) The price button, the sure button after a first tap, or the tick: the stall's two tap buy.
 local function buyButton(t: Tile, s: Sizes, card: Instance, order: number)
 	if t.done then
 		local tick = icon(TICK_ICON, s.button, card, order)
-		tick:SetAttribute("Says", if (t.left or 1) <= 0 then "All bought, new stock soon" else "Yours already")
+		tick:SetAttribute(
+			"Says",
+			if (t.left or 1) <= 0 then "All bought, new stock soon" else "Yours already"
+		)
 		return
 	end
 	local sure = armed == t.slot and os.clock() - armedAt < ARM_SECONDS
@@ -323,7 +325,14 @@ local function buyButton(t: Tile, s: Sizes, card: Instance, order: number)
 	end)
 end
 
-local function smallWords(text: string, size: number, lines: number, parent: Instance, order: number, name: string)
+local function smallWords(
+	text: string,
+	size: number,
+	lines: number,
+	parent: Instance,
+	order: number,
+	name: string
+)
 	local label = Kit.outlined(name, parent)
 	label.LayoutOrder = order
 	label.Text = text
@@ -334,7 +343,14 @@ local function smallWords(text: string, size: number, lines: number, parent: Ins
 end
 
 -- The Decor Crate's pieces, each a small picture over its chance, in one row as wide as the card.
-local function poolRow(pool: { string }, width: number, height: number, size: number, parent: Instance, order: number)
+local function poolRow(
+	pool: { string },
+	width: number,
+	height: number,
+	size: number,
+	parent: Instance,
+	order: number
+)
 	local strip = box("Odds", parent)
 	strip.LayoutOrder = order
 	strip.Size = UDim2.fromOffset(width, height)
@@ -446,7 +462,8 @@ local function gridHeightOf(s: Sizes): number
 end
 
 local function refreshGrid(holder: Frame, s: Sizes, width: number, screenHeight: number)
-	s.tileWidth = math.min(s.tileWidth + 20, math.floor((width - 2 * s.pad - 12 - 2 * s.gap) / GRID_COLUMNS))
+	s.tileWidth =
+		math.min(s.tileWidth + 20, math.floor((width - 2 * s.pad - 12 - 2 * s.gap) / GRID_COLUMNS))
 	s.gridPic = math.min(s.gridPic, s.tileWidth - 24)
 	local top = box("Next", holder)
 	top.LayoutOrder = 1

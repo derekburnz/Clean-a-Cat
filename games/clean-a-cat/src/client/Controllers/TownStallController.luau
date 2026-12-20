@@ -68,7 +68,13 @@ local function pictureOf(item: TownStallRules.Item): string?
 end
 
 local function offerOf(item: TownStallRules.Item): TownStallRules.Offer
-	return { slot = item.slot, id = item.id, price = item.price, rarity = item.rarity, kind = item.kind }
+	return {
+		slot = item.slot,
+		id = item.id,
+		price = item.price,
+		rarity = item.rarity,
+		kind = item.kind,
+	}
 end
 
 -- (stallStock) The top line: the time to the next stock, by the server's clock.
@@ -106,7 +112,9 @@ local function show()
 			left = item.left,
 			crate = if kind == TownStallRules.CRATE then item.id else nil,
 			pool = if pool then table.clone(pool) else nil,
-			corner = if kind == TownStallRules.DECOR_CRATE and pool and #pool > 0
+			corner = if kind == TownStallRules.DECOR_CRATE
+					and pool
+					and #pool > 0
 				then `ShopBuild{pool[#pool]}`
 				else nil,
 		})

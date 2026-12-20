@@ -11,10 +11,10 @@
 -- `stall`), so children never race each other. Coins only, never Robux; the card shows the restock time, never a
 -- countdown. Pure, so tests/specs/TownStallRules.spec.luau covers it; TownStallService holds the remote.
 local BuildRules = require(script.Parent:WaitForChild("BuildRules"))
-local CrateRules = require(script.Parent:WaitForChild("CrateRules"))
-local SupplyRules = require(script.Parent:WaitForChild("SupplyRules"))
 local CatalogueRules = require(script.Parent:WaitForChild("CatalogueRules"))
+local CrateRules = require(script.Parent:WaitForChild("CrateRules"))
 local PerkRules = require(script.Parent:WaitForChild("PerkRules"))
+local SupplyRules = require(script.Parent:WaitForChild("SupplyRules"))
 
 local TownStallRules = {}
 
@@ -295,12 +295,18 @@ function TownStallRules.cleanStock(raw: unknown): Stock
 		local slot, id, price = entry.slot, entry.id, entry.price
 		if
 			type(slot) == "string"
-			and (table.find(TownStallRules.SLOTS, slot) ~= nil or table.find(TownStallRules.STOCK_SLOTS, slot) ~= nil)
+			and (table.find(TownStallRules.SLOTS, slot) ~= nil or table.find(
+				TownStallRules.STOCK_SLOTS,
+				slot
+			) ~= nil)
 			and type(id) == "string"
 			and type(price) == "number"
 		then
 			local kind: string? = nil
-			if type(entry.kind) == "string" and table.find(TownStallRules.KINDS, entry.kind) ~= nil then
+			if
+				type(entry.kind) == "string"
+				and table.find(TownStallRules.KINDS, entry.kind) ~= nil
+			then
 				kind = entry.kind
 			end
 			local pool: { string }? = nil
@@ -321,7 +327,9 @@ function TownStallRules.cleanStock(raw: unknown): Stock
 				bought = entry.bought == true,
 				open = entry.open == true,
 				kind = kind,
-				left = if type(entry.left) == "number" then math.max(0, math.floor(entry.left)) else nil,
+				left = if type(entry.left) == "number"
+					then math.max(0, math.floor(entry.left))
+					else nil,
 				pool = pool,
 			})
 		end
@@ -384,7 +392,8 @@ TownStallRules.DECOR_CRATE = "decorCrate"
 TownStallRules.DECOR_CRATE_NAME = "Decor Crate"
 TownStallRules.DECOR_CRATE_ICON = "Crate" -- the plain crate, with a decor piece's picture on its corner
 TownStallRules.STOCK_SLOTS = table.freeze({ "s1", "s2", "s3", "s4", "s5", "s6" }) :: { string }
-TownStallRules.KINDS = table.freeze({ "pet", "supply", "decor", "crate", "decorCrate" }) :: { string }
+TownStallRules.KINDS =
+	table.freeze({ "pet", "supply", "decor", "crate", "decorCrate" }) :: { string }
 TownStallRules.RANDOM_KINDS = table.freeze({ "crate", "decorCrate" }) :: { string }
 
 -- Crate prices in coins, and how often the rarer crates take the crate row.
@@ -397,8 +406,13 @@ TownStallRules.ROYAL_EVERY = 6 -- about one restock in six sells the Royal Crate
 TownStallRules.GARDEN_EVERY = 3 -- of the rest, about one in three the Garden Crate
 TownStallRules.DECOR_CRATE_PRICE = 2500
 -- Pieces of decor the Decor Crate may build: catalogue decor with a picture, cheap to dear, so a pull can beat its price.
-TownStallRules.DECOR_CRATE_POOL =
-	table.freeze({ "PottedPlants", "RugSet", "BubbleWallpaper", "FishTank", "Chandelier" }) :: { string }
+TownStallRules.DECOR_CRATE_POOL = table.freeze({
+	"PottedPlants",
+	"RugSet",
+	"BubbleWallpaper",
+	"FishTank",
+	"Chandelier",
+}) :: { string }
 -- How many of each row one player may buy in a window: { least, most }, picked per window.
 TownStallRules.STOCK_COUNTS = table.freeze({
 	crate = table.freeze({ 1, 3 }),
@@ -467,7 +481,12 @@ function TownStallRules.stockOffer(window: number, row: number, isOn: (string) -
 			return nil
 		end
 		local kind = crateFor(window, isOn)
-		base = { slot = slot, id = kind, price = TownStallRules.CRATE_PRICES[kind], kind = TownStallRules.CRATE }
+		base = {
+			slot = slot,
+			id = kind,
+			price = TownStallRules.CRATE_PRICES[kind],
+			kind = TownStallRules.CRATE,
+		}
 	elseif row == 2 then
 		if #TownStallRules.decorCrateShown(isOn) == 0 then
 			return nil
@@ -481,7 +500,13 @@ function TownStallRules.stockOffer(window: number, row: number, isOn: (string) -
 	elseif row == 3 then
 		local pet = TownStallRules.offer(window, TownStallRules.PET, isOn)
 		if pet then
-			base = { slot = slot, id = pet.id, price = pet.price, rarity = pet.rarity, kind = TownStallRules.PET }
+			base = {
+				slot = slot,
+				id = pet.id,
+				price = pet.price,
+				rarity = pet.rarity,
+				kind = TownStallRules.PET,
+			}
 		end
 	elseif row == 4 or row == 5 then
 		if not isOn(SupplyRules.FLAG) then
@@ -527,7 +552,12 @@ function TownStallRules.stockOffers(window: number, isOn: (string) -> boolean): 
 end
 
 -- The offer in slot `slot` with the stock switch as `stock`: either stall's.
-function TownStallRules.offerFor(window: number, slot: string, isOn: (string) -> boolean, stock: boolean): Offer?
+function TownStallRules.offerFor(
+	window: number,
+	slot: string,
+	isOn: (string) -> boolean,
+	stock: boolean
+): Offer?
 	if stock then
 		local row = table.find(TownStallRules.STOCK_SLOTS, slot)
 		return if row then TownStallRules.stockOffer(window, row, isOn) else nil
@@ -535,8 +565,14 @@ function TownStallRules.offerFor(window: number, slot: string, isOn: (string) ->
 	return TownStallRules.offer(window, slot, isOn)
 end
 
-function TownStallRules.offersFor(window: number, isOn: (string) -> boolean, stock: boolean): { Offer }
-	return if stock then TownStallRules.stockOffers(window, isOn) else TownStallRules.offers(window, isOn)
+function TownStallRules.offersFor(
+	window: number,
+	isOn: (string) -> boolean,
+	stock: boolean
+): { Offer }
+	return if stock
+		then TownStallRules.stockOffers(window, isOn)
+		else TownStallRules.offers(window, isOn)
 end
 
 function TownStallRules.isRandom(offer: Offer): boolean
@@ -583,7 +619,13 @@ end
 
 -- Whether `offer` may be bought now on the stock stall: the stall open, some left, the player's to buy (`open`)
 -- and coins enough.
-function TownStallRules.canBuyStock(on: boolean, offer: Offer?, record: Record, coins: number, open: boolean): boolean
+function TownStallRules.canBuyStock(
+	on: boolean,
+	offer: Offer?,
+	record: Record,
+	coins: number,
+	open: boolean
+): boolean
 	if not on or offer == nil or not open then
 		return false
 	end
