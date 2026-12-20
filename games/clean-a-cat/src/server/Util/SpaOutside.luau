@@ -20,7 +20,7 @@ type Recolour = { part: BasePart, color: Color3 }
 local KEY = "PassThemeOutsideKey" -- on the theme model: the pieces it was dressed for (issue 2824)
 
 local recoloured: { [Model]: { Recolour } } = {} -- per theme model: the plot parts it recoloured, with their colours
-local annexOf: { [Model]: Model } = {} -- (hotelLooks) per theme model: the hotel it dressed, so a new one is dressed
+local annexOf: { [Model]: Model? } = {} -- (hotelLooks) per theme model: the hotel it dressed, so a new one is dressed
 
 local function endsWith(name: string, tail: string): boolean
 	return string.sub(name, -#tail) == tail
