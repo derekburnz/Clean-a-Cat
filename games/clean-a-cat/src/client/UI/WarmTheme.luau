@@ -249,13 +249,14 @@ ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. WarmTh
 	end)
 
 -- (epicLilac) the switch turning on or off while the warm theme shows: every piece is looked at again
-ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. LILAC_FLAG):Connect(function()
-	if started then
-		local on = LiveFlags.isOn(WarmTheme.FLAG)
-		for _, root in roots do
-			applyAll(root, on)
+ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. LILAC_FLAG)
+	:Connect(function()
+		if started then
+			local on = LiveFlags.isOn(WarmTheme.FLAG)
+			for _, root in roots do
+				applyAll(root, on)
+			end
 		end
-	end
-end)
+	end)
 
 return WarmTheme
