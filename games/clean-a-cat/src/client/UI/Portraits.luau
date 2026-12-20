@@ -3,6 +3,9 @@
 -- renders them (the screens' img/portrait_<Name>_ink.png). Until a group upload exists (rule 18) a name maps to "" and
 -- the portrait draws its stand-in: a cat glyph on a tile in the rarity's colour. Portraits are drawn at 48 real px or
 -- larger.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local LiveFlags = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LiveFlags"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
 
@@ -18,6 +21,10 @@ Portraits.GLYPHS = {
 } :: { [string]: string }
 
 local TILE_TINT = 0.55 -- how far the stand-in tile's rarity colour is lightened toward white
+-- (epicLilac, issue 3583, Derek 2026-12-19: "make the epic background of circle look more purple then pink") the warm
+-- theme turned the pale Epic tile to blush; with the switch on an Epic tile keeps its lilac (WarmTheme KEEP_TAG)
+local LILAC_FLAG = "epicLilac"
+local KEEP_TAG = "WarmKeep" -- WarmTheme.KEEP_TAG, by name so this module does not require WarmTheme
 
 -- The picture for `cat` at dirt level `dirt` (1 to 4, DirtRules): "<Cat>_Dirty<n>" when uploaded, else the nearest
 -- lower level that is, else the clean picture; "" when there is none yet (the stand-in draws).
@@ -52,6 +59,9 @@ function Portraits.draw(
 	tile.Name = "Portrait"
 	tile.Size = UDim2.fromScale(1, 1)
 	tile.BackgroundColor3 = colour:Lerp(Kit.WHITE, TILE_TINT)
+	if rarity == "Epic" and LiveFlags.isOn(LILAC_FLAG) then
+		tile:SetAttribute(KEEP_TAG, true)
+	end
 	Kit.corner(tile, UDim.new(if round then 0.5 else 0.14, 0))
 	if not round then
 		local frame = Kit.stroke(tile, 4)
