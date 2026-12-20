@@ -66,7 +66,7 @@ local function itemsOf(rows: GuiObject): number
 end
 
 local function paddingOf(rows: GuiObject): UIPadding
-	local pad = rows:FindFirstChildOfClass("UIPadding")
+	local pad = rows:FindFirstChildOfClass("UIPadding") :: UIPadding?
 	if pad == nil then
 		local made = Instance.new("UIPadding")
 		made.Name = PAD_NAME
@@ -167,7 +167,9 @@ end
 
 local function apply(list: GuiObject)
 	local rowsFrame = inners[list] or list
-	local grid = if rowsFrame ~= list then rowsFrame:FindFirstChildOfClass("UIGridLayout") else nil
+	local grid: UIGridLayout? = if rowsFrame ~= list
+		then rowsFrame:FindFirstChildOfClass("UIGridLayout") :: UIGridLayout?
+		else nil
 	if grid then
 		zoomGrid(list, rowsFrame, grid, RoomFill.on())
 	end
