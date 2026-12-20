@@ -55,6 +55,11 @@ function RoomFill.spare(w: Window.Window): number
 		return 0
 	end
 	local now = math.floor(Window.fillSpare(w))
+	-- under GROW_STEP is no fill at all: a 1 px spare that the pop's placement dropped to 0 for one frame left the Pets
+	-- list a px shorter for good (Window keeps a spare of 0 until it grows by its own step), WindowSteadyPopPets a06dev
+	if now < GROW_STEP then
+		now = 0
+	end
 	local was = spareKept[w.card]
 	-- a change of under GROW_STEP either way keeps the drawn fill: a fill one px off the frame (the card's rounding at
 	-- a UIScale) read back as one px less room each frame and stepped the list down a px at a time
