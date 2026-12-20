@@ -98,6 +98,39 @@ return function()
 			expect(back.min.Z).to.be.near(33, 0.001)
 		end)
 
+		it("dresses the hotel annex's outer walls and band, never a front skin (hotelLooks, issue 3619)", function()
+			-- CleanACat_Area_HotelPlay's _Wall and _Bands parts in its own frame (2026-12-20 build); its open front
+			-- stands against the spa's back wall at Z 0.48
+			local walls = {
+				box(12.5, 5.71, 13.04, 1, 12.52, 25.12),
+				box(-36.5, 5.71, 13.04, 1, 12.52, 25.12),
+				box(-12, 1.417, 25.2, 48.02, 3.926, 0.8),
+				box(-12, 9.225, 25.2, 48.02, 5.49, 0.8),
+				box(7.905, 4.93, 25.2, 8.21, 3.14, 0.796),
+				box(-3.25, 4.93, 25.2, 8.9, 3.14, 0.796),
+				box(-23.155, 4.93, 25.2, 25.71, 3.14, 0.796),
+			}
+			local shell = ThemeOutsideRules.shell(walls) :: ThemeOutsideRules.Box
+			for _, wall in walls do
+				local skin = ThemeOutsideRules.skin(wall, shell) :: ThemeOutsideRules.Skin
+				expect(skin ~= nil).to.equal(true)
+				expect(skin.front).to.equal(false)
+				-- outward of the wall, never into the hotel's room
+				local out = skin.min.X >= wall.max.X - 0.001
+					or skin.max.X <= wall.min.X + 0.001
+					or skin.min.Z >= wall.max.Z - 0.001
+				expect(out).to.equal(true)
+			end
+			local mint = ThemeOutsideRules.palette("Mint") :: ThemeOutsideRules.Palette
+			for _, band in {
+				box(-12, 1.209, 25.68, 50.3, 3.55, 0.2),
+				box(13.08, 1.21, 13.135, 0.2, 3.54, 25.11),
+				box(-37.08, 1.21, 13.135, 0.2, 3.54, 25.11),
+			} do
+				expect(ThemeOutsideRules.paint(band, shell, mint)).to.equal(mint.front)
+			end
+			expect(ThemeOutsideRules.ANNEX_FLAG).to.equal("hotelLooks")
+		end)
 		it("skips inside walls and thick blocks", function()
 			expect(ThemeOutsideRules.skin(box(10, 6, 8, 1, 12, 40), SHELL)).to.equal(nil)
 			expect(ThemeOutsideRules.skin(box(0, 6, 10, 40, 12, 1), SHELL)).to.equal(nil)
