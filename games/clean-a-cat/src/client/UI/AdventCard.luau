@@ -595,7 +595,8 @@ function AdventCard.build(root: Instance): Frame
 	w.close.Activated:Connect(function()
 		w.layer.Visible = false
 	end)
-	w.layer:GetPropertyChangedSignal("Visible"):Connect(AdventCard.refresh)
+	-- (issue 3647) drawn before UI/Window places it on open; a close needs no redraw
+	Window.beforeOpen(w, AdventCard.refresh)
 	Window.onFill(w, AdventCard.refresh)
 	local holder = box("Advent", w.body)
 	holder.AutomaticSize = Enum.AutomaticSize.Y

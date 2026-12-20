@@ -383,6 +383,8 @@ end
 -- (switch coinBand, issue 1464) The window whose X needs the coin pill's spot right now: the pill has stepped away
 -- for it and its band shows the coins. One window at most is open, so one at most holds this.
 local covering: Window? = nil
+-- (issue 3647) per window layer: drawn again just before the window is placed on open (Window.beforeOpen)
+local openDraws: { [Instance]: () -> () } = {}
 local coveringTucked = false
 -- (tabRowFirst, issue 2868) each window's card height when windowRoom last trimmed a list in it: a trim that left the
 -- card as tall (the CatPass reward track, which its window draws again at once) is not tried again, and the window is
@@ -1547,6 +1549,12 @@ function Window.new(name: string, title: string, badgeIcon: string, root: Instan
 	-- coin count can change whether the band has room for the coins
 	layer:GetPropertyChangedSignal("Visible"):Connect(function()
 		sink.Visible = LiveFlags.isOn(Window.TAP_OUT_FLAG)
+		local draw = openDraws[layer]
+		if draw and layer.Visible then
+			-- (issue 3647) the card is drawn for this open first: placed from what it showed when it closed, a
+			-- reopened card kept a placement of its old drawing (the advent X stood over the coin pill on a phone)
+			draw()
+		end
 		keepOnScreen(w)
 	end)
 	local fromHeading = false -- (tabRowCalm) a heading resize placing the window now
@@ -1685,6 +1693,12 @@ end
 
 -- Sizes in design pixels for the current screen. `shift` moves the card below the middle (TOPBAR_SHIFT by default);
 -- a window that is tall for a short screen passes less, so its bottom stays on screen.
+-- (issue 3647) `draw()` runs each time `w` opens, before the window is placed, so a card that draws itself only while
+-- open is placed from this open's drawing, never from the one it closed with.
+function Window.beforeOpen(w: Window, draw: () -> ())
+	openDraws[w.layer] = draw
+end
+
 function Window.fit(
 	w: Window,
 	width: number,
