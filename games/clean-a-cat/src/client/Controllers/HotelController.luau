@@ -292,7 +292,7 @@ local function watch(item: Instance)
 	-- (hotelLife) the guest does its spot's thing, or walks over from where its old model was shown last
 	task.defer(function()
 		if
-			watched[item] == nil
+			not watched[item]
 			or not cat:IsDescendantOf(game:GetService("Workspace"))
 			or not LiveFlags.isOn(HotelLifeRules.FLAG)
 		then
