@@ -487,7 +487,12 @@ export function checkScene(profile, scene) {
         const ci = indexOf.get(cover.node.path) ?? -1;
         if (!(ci > at)) continue; // drawn under the picture
         // what the cover draws: a see-through tap pad over a picture draws nothing and hides nothing
-        const r = drawnRect(cover.node, true);
+        const drawn = drawnRect(cover.node, true);
+        if (!drawn) continue;
+        // only the part its scroller or clipping frame lets through: a card scrolled up out of a list, a sliver still
+        // in view, drew nothing over the title band's side pictures above the list (nightly 2026-12-19, menuFrame)
+        const c = cover.node.clip;
+        const r = c ? intersect(drawn, { x1: c[0], y1: c[1], x2: c[2], y2: c[3] }) : drawn;
         if (!r) continue;
         const both = intersect(r, pic.rect);
         // a word on a solid panel that already lies over the picture (a card that pops up over a map) hides nothing

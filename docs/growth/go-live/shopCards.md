@@ -1,0 +1,1 @@
+- `shopCards` (issue 3557): Shop cards with a bigger name and, on a phone, the pass's one line beside its picture; the Crates tab as one wide crate row with each pack's buy button side by side (chances still shown first). Needs storeTabs and shopLook. Client only; no price or odds change. May go live once Derek has seen it on dev.
