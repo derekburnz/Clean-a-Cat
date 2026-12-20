@@ -27,6 +27,7 @@ Paths: `tools/` means `games/clean-a-cat/tools/`, `wf` means `.github/workflows/
 | `analyze.mjs` | Strict type check without Rokit; catches the 200 local limit | cloudcheck README |
 | `linecheck.mjs`, `linechecks.mjs` | Customer line, walk or figure changes | cloudcheck README, motion-fx `CONTEXT.md` |
 | `mapcheck.mjs` | A plot, street or stand moved: everything still walkable | cloudcheck README |
+| `ringcheck.mjs`, `ringcheck.luau`, `ringcheck-known.txt` | A town station, its ring, its switch or a window it opens changed: walks onto and off every ring with the real WalkUpController (before and after the free pet claim) and presses every stand prompt; fails when a window does not open or does not close. Runs on every PR and in prepush (issue 3593) | cloudcheck README, vault `station-ring-broken` |
 | `rojo-tree.mjs`, `switch-list.mjs` | Helpers the checks import (project tree, switch list) | their headers |
 | `library/areas/review-qa/tools/navcrawl/navcrawl.mjs` | A UI or navigation QA pass: taps every button in dev's switch state and prints every way into each window | its header, review-qa `CONTEXT.md` |
 | `library/areas/gameplay/tools/` | `lsp.sh` CI's luau-lsp on a worktree, `addflag.py` new switch and go-live files, `shot.js` gate SVG to PNG, `board-updates.sh` | gameplay `CONTEXT.md` |

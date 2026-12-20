@@ -427,6 +427,8 @@ for _, name in
 		"MessageOut",
 		"PromptTriggered",
 		"PromptTriggerEnded",
+		"Triggered", -- a ProximityPrompt's, live so the ring check (ringcheck.luau, issue 3593) can press a stand's prompt
+		"TriggerEnded",
 		"PromptButtonHoldBegan",
 		"PreRender",
 		"PostSimulation",
