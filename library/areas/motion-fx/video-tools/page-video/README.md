@@ -4,6 +4,7 @@ Two ways to cut. The skill `page-video` says how a round with the owner runs; th
 
 | Tool | Use it for |
 |---|---|
+| `gameplay-take.md`, `finish_gameplay.sh`, `check_take.sh` | **The store page video now** (issue 3567): a plain gameplay preview Roblox accepts. Take plan, the upload encode (1080p, about 15 Mbps, the game's music), and the check before Derek uploads |
 | `build.sh` + `finish.sh` | The store page video as cut in rounds r3 to r14 (issue 1798): speed ramps per shot, exact frame counts, a song written to the picture, sound effects on frames, the title letter drop, a copy with scene numbers |
 | `cut.sh` | A plain join of takes with one music file (carried over from a first game; not run end to end since) |
 
@@ -40,9 +41,10 @@ Sound is placed on picture frames (seconds = frame / 30), always measured on the
 - An action with no cut (crate set down, cat steps out, shake, bow lands): draw a sheet and read the frame.
 
 ## Rules for the page video
-- Real gameplay only. No mouse pointer, no HUD, no Robux price, sale badge or coin count.
-- No on-screen text except the title drop on the outro, which the owner asked for.
-- Smooth takes with no repeated frames. Speed-ups are fine; no jump cut inside a shot the owner wants as one shot.
+The store page upload follows `gameplay-take.md`: HUD on, avatar in view, 1x, no added text, real 1920x1080 source. Roblox refused the r14 trailer below (2026-12-17) and a soft 1x recut (2026-12-19). The r14 rules stay for social videos:
+- Real gameplay only. No mouse pointer, no Robux price or sale badge.
+- No on-screen text except the title drop on the outro (social videos only).
+- Smooth takes with no repeated frames. Speed-ups are fine in social videos; no jump cut inside a shot the owner wants as one shot.
 - Music and effects: only the game's own synth and sound files (original, safe off Roblox). No voice.
 - Scripts take paths, text and frames as arguments. Videos never go in git: drafts and takes live in the shared folder `work/<issue>-<name>/`.
 
