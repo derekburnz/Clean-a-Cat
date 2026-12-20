@@ -13,6 +13,7 @@
 --   CosmeticsWindow.set(state)    the State below
 --   CosmeticsWindow.onWear(fn)    fn(kind, item) on a tap that asks to wear (item PassWearRules.NONE takes it off)
 --   CosmeticsWindow.showTab(kind) opens a tab (the UI gate's scene)
+--   CosmeticsWindow.showFilter(key) (looksEasy) picks the All or Mine chip (the UI gate's scene)
 -- UI never fires remotes: CosmeticsController does.
 --
 -- Switch looksClear (issue 2552, Derek 2026-12-09: "make the section have tabs for cosmetics and make them a little
@@ -22,6 +23,12 @@
 -- tile shows its name under the picture with no luck chip. Looks stay looks only: the bar is the one place luck shows.
 -- (patternLooks, issue 2997) A locked pattern look shows the coin and its price under its picture, and a tap on it
 -- asks to buy it: onWear's fn gets (PatternLookRules.BUY_KIND, id). The server checks the coins.
+-- Switch looksEasy (issue 3602, Derek 2026-12-19: "make the looks menu a little more clear and easy to navigate can look
+-- at catch a cat cafe repo (decor part) for ideas"), on top of looksClear and after Catch a Cat Cafe's decor cards: every
+-- tile ends in a pill that says what a tap does ("Wear", "Use", gold "Take off" or "Remove" on the worn one) or where a
+-- locked look comes from (the CatPass paw, a bell, shard or coin price); a line under the tabs shows the worn look's
+-- picture and name and "3 / 12" owned; All and Mine chips at its right narrow the grid to the looks the player has
+-- (CosmeticsViewRules.action, status, filter). The grid keeps its height for every chip, so the window stays still.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
@@ -68,6 +75,9 @@ local TAB_WORDS: { [string]: string } =
 	{ outfit = "Pet outfits", theme = "Spa decor", accessory = "Accessories" } -- (looksClear) by kind
 local BAR_TRACK = Color3.fromHex("F3E6FF")
 local BAR_FILL = Color3.fromHex("FFC94D")
+local EASY_FLAG = CosmeticsViewRules.EASY_FLAG
+local GREEN_TOP, GREEN_BOTTOM = Color3.fromHex("7BE85A"), Color3.fromHex("3DBF3F") -- as every Buy and Claim button
+local PILL_LOCKED = Color3.fromHex("5E5274") -- a little lighter than the locked tile, so the pill reads on it
 
 local SIZES = {
 	full = {
@@ -112,6 +122,9 @@ local state: State = {
 	tiles = {},
 }
 local tab = CosmeticsViewRules.TABS[1].kind
+local filter = CosmeticsViewRules.FILTERS[1] -- (looksEasy) "all" or "mine", kept across tabs
+-- (looksEasy) a short screen: the tab row holds the chips too, so its pills are tighter and the pills' tick goes
+local tight = false
 local wearListeners: { (kind: string, item: string) -> () } = {}
 
 local function box(name: string, parent: Instance): Frame
@@ -159,6 +172,139 @@ local function strip(name: string, parent: Instance, height: number, order: numb
 	f.Size = UDim2.fromOffset(0, height)
 	row(f, true, 6)
 	return f
+end
+
+local function easyOn(): boolean
+	return LiveFlags.isOn(EASY_FLAG) and LiveFlags.isOn(CLEAR_FLAG)
+end
+
+-- (looksEasy) a pill's face: a gradient or a flat fill, round ends, an ink edge
+local function pillFace(f: GuiObject, top: Color3, bottom: Color3?)
+	f.BackgroundTransparency = 0
+	f.BackgroundColor3 = if bottom then Kit.WHITE else top
+	if bottom then
+		local g = Instance.new("UIGradient")
+		g.Color = ColorSequence.new(top, bottom)
+		g.Rotation = 90
+		g.Parent = f
+	end
+	-- on a short screen softer corners than round ends, so the word with its paw has the pill's whole width
+	Kit.corner(f, if tight then UDim.new(0, 8) else UDim.new(0.5, 0))
+	Kit.stroke(f, 2).ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+end
+
+-- (looksEasy) the pill at a tile's foot: what a tap does, or where a locked look comes from
+local function actionPill(t: CosmeticsViewRules.Tile, s: Sizes, parent: Instance)
+	local action = CosmeticsViewRules.action(t)
+	local pill = box("Action", parent)
+	pill.LayoutOrder = 4
+	-- (Review-QA on PR 3612) on a short screen the pill takes the tile's width and smaller words, so "CatPass" with
+	-- its paw and "Take off" stay inside the rim with their outline
+	pill.Size = UDim2.fromOffset(s.tile.X - (if tight then 6 else 16), s.icon)
+	pill:SetAttribute("Tone", action.tone)
+	if action.tone == "on" then
+		pillFace(pill, GOLD_TOP, GOLD_BOTTOM)
+	elseif action.tone == "locked" then
+		pillFace(pill, PILL_LOCKED)
+	else
+		pillFace(pill, GREEN_TOP, GREEN_BOTTOM)
+	end
+	row(pill, true, if tight then 2 else 4)
+	local pic = if tight and action.tone == "on" then nil else action.icon -- gold says worn; room for "Take off"
+	if pic then
+		icon(pic, s.icon - 8, pill, 1)
+	end
+	local say = words(action.word, s.small - (if tight then 3 else 2), pill, 2)
+	say.Name = "Word"
+	say.TextColor3 = Kit.WHITE
+	say.ZIndex = 3
+end
+
+-- (looksEasy) the All and Mine chips ("Mine 3": the looks of the tab the player has), the picked one gold
+local function filterChips(s: Sizes, parent: Instance, owned: number, order: number): Frame
+	local chips = strip("Filters", parent, s.tab, order)
+	for index, key in CosmeticsViewRules.FILTERS do
+		local open = key == filter
+		local b = Window.button(
+			`Filter_{key}`,
+			"",
+			chips,
+			if open then GOLD_TOP else Kit.WHITE,
+			if open then GOLD_BOTTOM else Kit.WHITE
+		)
+		b.LayoutOrder = index
+		b.AutomaticSize = Enum.AutomaticSize.X
+		b.Size = UDim2.fromOffset(0, s.tab)
+		b:SetAttribute("Says", CosmeticsViewRules.FILTER_WORDS[key])
+		local bPad = Instance.new("UIPadding")
+		local wide = Instance.new("UISizeConstraint") -- a tap target as wide as it is tall, "All" too
+		wide.MinSize = Vector2.new(s.tab, 0)
+		wide.Parent = b
+		local side = if tight then 8 else 16
+		bPad.PaddingLeft, bPad.PaddingRight = UDim.new(0, side), UDim.new(0, side)
+		bPad.Parent = b
+		row(b, true, 4)
+		if key == "mine" and not tight then
+			icon(CosmeticsViewRules.ON_ICON, s.tab - 22, b, 1)
+		end
+		local word = CosmeticsViewRules.FILTER_WORDS[key]
+		words(if key == "mine" then `{word} {owned}` else word, s.small + 2, b, 2).TextColor3 =
+			Kit.WHITE
+		b.Activated:Connect(function()
+			if filter ~= key then
+				filter = key
+				CosmeticsWindow.refresh()
+			end
+		end)
+	end
+	return chips
+end
+
+-- (looksEasy) the line under the tabs: the worn look's picture and name and the count owned at the left, the All and
+-- Mine chips at the right
+local function statusRow(s: Sizes, parent: Instance, all: { CosmeticsViewRules.Tile })
+	local status = CosmeticsViewRules.status(all)
+	local line = box("Status", parent)
+	line.LayoutOrder = 3
+	line.Size = UDim2.new(1, 0, 0, s.tab)
+	line:SetAttribute("Says", status.say)
+	local left = strip("Now", line, s.tab, 1)
+	left.AnchorPoint = Vector2.new(0, 0.5)
+	left.Position = UDim2.fromScale(0, 0.5)
+	local list = left:FindFirstChildOfClass("UIListLayout") :: UIListLayout?
+	if list then
+		list.Padding = UDim.new(0, s.gap)
+	end
+	local worn = strip("Worn", left, s.tab, 1)
+	local first = status.on[1]
+	if first then
+		for index, t in status.on do
+			if index > 2 then
+				break
+			end
+			local pic = icon(t.icon, s.tab - 8, worn, index)
+			local tick = box("Tick", pic)
+			tick.Size = UDim2.fromScale(0.45, 0.45)
+			tick.AnchorPoint = Vector2.new(1, 1)
+			tick.Position = UDim2.fromScale(1.05, 1.05)
+			tick.ZIndex = 4
+			Icons.draw(CosmeticsViewRules.ON_ICON, tick)
+		end
+		words(
+			if #status.on > 1 then `{first.say} +{#status.on - 1}` else first.say,
+			s.small,
+			worn,
+			3
+		)
+	else
+		words("Nothing on", s.small, worn, 1).TextColor3 = Kit.WHITE
+	end
+	local owned = strip("Owned", left, s.tab, 2)
+	icon(CosmeticsViewRules.ICON, s.icon - 4, owned, 1)
+	words(`{status.owned} / {status.total}`, s.small, owned, 2).TextColor3 = Kit.GOLD_TEXT
+	local chips = filterChips(s, line, status.owned, 2)
+	chips.AnchorPoint = Vector2.new(1, 0.5)
+	chips.Position = UDim2.fromScale(1, 0.5)
 end
 
 -- The top line: the bonus now, each look's share, the next milestone.
@@ -280,12 +426,19 @@ local function clearTabs(s: Sizes, parent: Instance)
 		b.Size = UDim2.fromOffset(0, s.tab)
 		b:SetAttribute("Says", each.say)
 		local bPad = Instance.new("UIPadding")
-		bPad.PaddingLeft, bPad.PaddingRight = UDim.new(0, 10), UDim.new(0, 18)
+		bPad.PaddingLeft, bPad.PaddingRight =
+			UDim.new(0, if tight then 4 else 10), UDim.new(0, if tight then 8 else 18)
 		bPad.Parent = b
 		row(b, true, 6)
 		icon(each.icon, s.tab - 14, b, 1)
 		local say = words(TAB_WORDS[each.kind] or each.say, s.small + 2, b, 2)
 		say.TextColor3 = Kit.WHITE
+		b:SetAttribute("Open", open)
+		if tight then
+			local wide = Instance.new("UISizeConstraint") -- a picture only tab stays a whole tap target
+			wide.MinSize = Vector2.new(s.tab, 0)
+			wide.Parent = b
+		end
 		b.Activated:Connect(function()
 			if tab ~= each.kind then
 				tab = each.kind
@@ -293,6 +446,38 @@ local function clearTabs(s: Sizes, parent: Instance)
 			end
 		end)
 	end
+end
+
+-- (looksEasy) a short screen's tab row also holds the chips; where the words do not fit (bigger text, a narrow card:
+-- Review-QA on PR 3612, phonecomfort), the closed tabs show their picture alone, then the open one too. One way only,
+-- so the row never flips between the two.
+local function fitTabRow(line: Frame)
+	local layout = line:FindFirstChildOfClass("UIListLayout") :: UIListLayout?
+	if layout == nil then
+		return
+	end
+	local dropped = 0
+	local function fit()
+		if dropped >= 2 or line.AbsoluteSize.X <= 0 then
+			return
+		end
+		if layout.AbsoluteContentSize.X <= line.AbsoluteSize.X + 1 then
+			return
+		end
+		dropped += 1
+		for _, b in line:GetChildren() do
+			if b:IsA("GuiButton") and b.Name:match("^Tab_") then
+				local open = b:GetAttribute("Open") == true
+				local say = b:FindFirstChild("Words") :: GuiObject?
+				if say and (dropped == 2 or not open) then
+					say.Visible = false
+				end
+			end
+		end
+	end
+	layout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(fit)
+	line:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
+	fit()
 end
 
 local function tabs(s: Sizes, parent: Instance)
@@ -405,7 +590,10 @@ local function tile(t: CosmeticsViewRules.Tile, s: Sizes, parent: Instance, orde
 			foot.Visible = false -- an owned look not worn: its picture and name are enough
 		end
 	end
-	if t.state == "on" then
+	if clear and easyOn() then
+		foot.Visible = false
+		actionPill(t, s, b)
+	elseif t.state == "on" then
 		icon(CosmeticsViewRules.ON_ICON, s.icon, foot, 1)
 	elseif locked then
 		icon(t.from, s.icon, foot, 1)
@@ -488,16 +676,31 @@ function CosmeticsWindow.refresh()
 		pad.PaddingLeft = UDim.new(0, s.pad)
 		pad.PaddingRight = UDim.new(0, s.pad)
 	end
+	local easy = easyOn()
+	tight = easy and short
+	local all: { CosmeticsViewRules.Tile } = state.tiles[tab] or {}
 	if LiveFlags.isOn(CLEAR_FLAG) then
 		collectionBar(s, holder)
 		clearTabs(s, holder)
+		if easy and short then
+			-- (looksEasy) a short screen has no room for one more line: the chips end the tab row
+			local tabsLine = holder:FindFirstChild("Tabs") :: Frame?
+			if tabsLine then
+				local status = CosmeticsViewRules.status(all)
+				tabsLine:SetAttribute("Says", status.say)
+				filterChips(s, tabsLine, status.owned, 10)
+				fitTabRow(tabsLine)
+			end
+		elseif easy then
+			statusRow(s, holder, all)
+		end
 	else
 		topLine(s, holder)
 		tabs(s, holder)
 	end
 	local scroll = Instance.new("ScrollingFrame")
 	scroll.Name = "Grid"
-	scroll.LayoutOrder = 3
+	scroll.LayoutOrder = if easy then 4 else 3
 	scroll.BackgroundTransparency = 1
 	scroll.BorderSizePixel = 0
 	scroll.ScrollBarThickness = 8
@@ -509,7 +712,8 @@ function CosmeticsWindow.refresh()
 	-- Pet outfits list showed one row and no sign of more; off: the mark never shows)
 	local fill = LiveFlags.isOn(FILL_FLAG)
 	local gridHolder = MoreBelow.wrap(scroll, "GridHolder", holder, 12, fill)
-	local gridH = gridHeight(s, short, width, #(state.tiles[tab] or {}))
+	-- (looksEasy) the height of every tile of the tab, whatever the chip: the window stays still on a chip tap
+	local gridH = gridHeight(s, short, width, #all)
 	if fill then
 		-- (looksFill) a set height windowBig can grow into the card's frame (the holder follows it)
 		scroll.Size = UDim2.new(1, 0, 0, gridH)
@@ -538,9 +742,19 @@ function CosmeticsWindow.refresh()
 	layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
 	layout.SortOrder = Enum.SortOrder.LayoutOrder
 	layout.Parent = grid
-	local shown: { CosmeticsViewRules.Tile } = state.tiles[tab] or {}
+	local shown: { CosmeticsViewRules.Tile } = if easy
+		then CosmeticsViewRules.filter(all, filter)
+		else all
 	for index, t in shown do
 		tile(t, s, grid, index)
+	end
+	if easy and #shown == 0 then
+		-- (looksEasy) Mine with none owned yet: where looks come from, as a picture
+		local empty = strip("Empty", scroll, s.tab, 0)
+		empty.AnchorPoint = Vector2.new(0.5, 0)
+		empty.Position = UDim2.new(0.5, 0, 0, s.gap)
+		icon(CosmeticsViewRules.PASS_ICON, s.icon, empty, 1)
+		words("None yet: get looks from the CatPass", s.small, empty, 2)
 	end
 end
 
@@ -551,6 +765,14 @@ end
 
 function CosmeticsWindow.showTab(kind: string)
 	tab = kind
+	CosmeticsWindow.refresh()
+end
+
+-- (looksEasy) picks the All or Mine chip (the UI gate's scene)
+function CosmeticsWindow.showFilter(key: string)
+	filter = if table.find(CosmeticsViewRules.FILTERS, key)
+		then key
+		else CosmeticsViewRules.FILTERS[1]
 	CosmeticsWindow.refresh()
 end
 

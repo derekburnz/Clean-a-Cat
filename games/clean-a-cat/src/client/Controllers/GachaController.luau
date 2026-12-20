@@ -3,7 +3,8 @@
 -- Snow Globe window from the EventGacha remote (rolls, sure in N, shards, whether Robux rolls show, the last results),
 -- the BellItems remote (the items owned), the Player attribute Bells and the Robux prices PurchaseService reads into
 -- ReplicatedStorage. It sends RollEventGacha(size), BuyGachaShardItem(id) and RequestBuyGachaRoll(size); the server
--- checks each, and the window changes only when its answer comes back.
+-- checks each, and the window changes only when its answer comes back. (globeOpen, issue 3588) A roll's results also
+-- play the opening pop-up (UI/GlobeOpen).
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -12,10 +13,12 @@ local BellViewRules = require(Shared:WaitForChild("BellViewRules"))
 local ChristmasRules = require(Shared:WaitForChild("ChristmasRules"))
 local EventGachaRules = require(Shared:WaitForChild("EventGachaRules"))
 local GachaViewRules = require(Shared:WaitForChild("GachaViewRules"))
+local GlobeOpenRules = require(Shared:WaitForChild("GlobeOpenRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local Products = require(Shared:WaitForChild("Products"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
 
+local GlobeOpen = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("GlobeOpen"))
 local UI = require(script.Parent.Parent:WaitForChild("UI"))
 
 local GachaController = {}
@@ -80,6 +83,10 @@ function GachaController.Start()
 		gacha = if type(raw) == "table" then raw :: any else nil
 		if gacha and gacha.results ~= nil then
 			results = GachaViewRules.results(gacha.results)
+			-- (globeOpen, issue 3588) a roll just came back: the opening shows what it gave, item by item
+			if #results > 0 and LiveFlags.isOn(GlobeOpenRules.FLAG) then
+				GlobeOpen.play(results)
+			end
 		end
 		refresh()
 	end)

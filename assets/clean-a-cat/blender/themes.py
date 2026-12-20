@@ -38,7 +38,7 @@ from stations import _tris
 PREFIX = "CleanACat_Theme_"
 BUDGET = 2600
 
-CEIL = plot.FLOOR + plot.WALL_H              # the ceiling's underside
+CEIL = plot.FLOOR + plot.INSIDE_WALL_H       # the ceiling's underside (the walk-in room's, 16 tall since issue 3607)
 with plot.inside_layout():                   # (#3084) the walk-in plot, the room every spa is now
     X0, X1 = plot.ROOM_X                     # the side walls' inner faces
     _ROWS = sorted(plot.beam_rows())         # the ceiling's tie beams, each over a pilaster on both side walls

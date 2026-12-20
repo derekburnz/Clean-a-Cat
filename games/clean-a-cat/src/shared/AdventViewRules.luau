@@ -228,4 +228,71 @@ function AdventViewRules.newlyOpened(
 	return out
 end
 
+-- (switch adventSnappy, issue 3578; Derek 2026-12-19: "advent callendar claim button sometimes doesnt work right away or
+-- takes time") A tapped door shows as opened at once, before the server's answer: the door is pending until the
+-- server's opened list has it, or until PENDING_SECONDS pass (the server said no), when it waits again. The server
+-- still decides and pays (AdventService); this only changes what the card draws meanwhile.
+AdventViewRules.SNAPPY_FLAG = "adventSnappy"
+AdventViewRules.PENDING_SECONDS = 5
+
+-- `opened` (the server's list) with each door of `pending` (door -> the os.clock time it gives up) whose time has not
+-- passed at `clock`, sorted, no door twice.
+function AdventViewRules.merge(
+	opened: { number },
+	pending: { [number]: number },
+	clock: number
+): { number }
+	local out = table.clone(opened)
+	for door, ends in pending do
+		if clock < ends and not table.find(out, door) then
+			table.insert(out, door)
+		end
+	end
+	table.sort(out)
+	return out
+end
+
+-- Whether two card states draw the same doors and top line, so the card need not be drawn again (a redraw destroys
+-- the door under a finger mid tap).
+function AdventViewRules.same(
+	a: { AdventRules.Door },
+	b: { AdventRules.Door },
+	aTexts: { string? },
+	bTexts: { string? }
+): boolean
+	if #a ~= #b then
+		return false
+	end
+	for i = 1, 2 do
+		if aTexts[i] ~= bTexts[i] then
+			return false
+		end
+	end
+	for i, d in a do
+		local e = b[i]
+		if
+			d.door ~= e.door
+			or d.state ~= e.state
+			or d.icon ~= e.icon
+			or d.amount ~= e.amount
+			or d.say ~= e.say
+		then
+			return false
+		end
+	end
+	return true
+end
+
+-- (switch adventHidden, issue 3579; Derek 2026-12-19: "next reward is not clear on advent calendar and should be like
+-- a hidden thing until opened and uncovered") A door not opened yet hides its prize: a wrapped gift and "?" in place
+-- of its picture and amount; the prize is uncovered when the door opens. Prizes are fixed and free (AdventRules: none
+-- is random or sold), so there are no odds to show.
+AdventViewRules.HIDDEN_FLAG = "adventHidden"
+AdventViewRules.HIDDEN_ICON = "Gift"
+AdventViewRules.HIDDEN_AMOUNT = "?"
+
+function AdventViewRules.hides(d: AdventRules.Door, hiddenOn: boolean): boolean
+	return hiddenOn and d.state ~= "open"
+end
+
 return table.freeze(AdventViewRules)

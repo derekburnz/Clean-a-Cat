@@ -149,6 +149,38 @@ return function()
 				end
 			)
 		end)
+
+		describe("adventSnappy (issue 3578)", function()
+			it("adds pending doors until their time passes", function()
+				local out = AdventViewRules.merge({ 12, 14 }, { [13] = 10, [15] = 4 }, 5)
+				expect(table.concat(out, ",")).to.equal("12,13,14")
+				expect(table.concat(AdventViewRules.merge({}, { [13] = 10 }, 10), ",")).to.equal("")
+				expect(table.concat(AdventViewRules.merge({ 13 }, { [13] = 10 }, 1), ",")).to.equal(
+					"13"
+				)
+			end)
+
+			it("says when the card draws the same", function()
+				local at = AdventRules.DECEMBER_1 + 19 * 86400 + 9 * 3600
+				local a = AdventRules.doors({ 12 }, at, true)
+				local b = AdventRules.doors({ 12 }, at, true)
+				local c = AdventRules.doors({ 12, 20 }, at, true)
+				expect(AdventViewRules.same(a, b, { "7:00 PM" }, { "7:00 PM" })).to.equal(true)
+				expect(AdventViewRules.same(a, c, {}, {})).to.equal(false)
+				expect(AdventViewRules.same(a, b, { "7:00 PM" }, { "8:00 PM" })).to.equal(false)
+				expect(AdventViewRules.same(a, {}, {}, {})).to.equal(false)
+			end)
+		end)
+
+		describe("adventHidden (issue 3579)", function()
+			it("hides every door not opened, only with the switch on", function()
+				local at = AdventRules.DECEMBER_1 + 19 * 86400 + 9 * 3600
+				for _, d in AdventRules.doors({ 12 }, at, true) do
+					expect(AdventViewRules.hides(d, true)).to.equal(d.state ~= "open")
+					expect(AdventViewRules.hides(d, false)).to.equal(false)
+				end
+			end)
+		end)
 	end)
 
 	describe("AdventViewRules.biggest", function()

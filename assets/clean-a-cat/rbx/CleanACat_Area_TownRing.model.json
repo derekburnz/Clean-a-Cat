@@ -3028,6 +3028,1770 @@
   },
   {
    "name": "CleanACat_Area_TownRing",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       10.6138,
+       0.145,
+       -121.3166
+      ],
+      "orientation": [
+       [
+        0.9962,
+        0.0,
+        -0.0872
+       ],
+       [
+        0.0,
+        1.0,
+        0.0
+       ],
+       [
+        0.0872,
+        0.0,
+        0.9962
+       ]
+      ]
+     }
+    },
+    "Size": [
+     21.5522,
+     0.47,
+     1.6
+    ],
+    "Color": [
+     0.3725,
+     0.7216,
+     0.3529
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": true,
+    "CanTouch": false,
+    "CastShadow": true,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Area_TownRing",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       31.519,
+       0.1465,
+       -117.6304
+      ],
+      "orientation": [
+       [
+        0.9659,
+        0.0,
+        -0.2588
+       ],
+       [
+        0.0,
+        1.0,
+        0.0
+       ],
+       [
+        0.2588,
+        0.0,
+        0.9659
+       ]
+      ]
+     }
+    },
+    "Size": [
+     21.5522,
+     0.473,
+     1.6
+    ],
+    "Color": [
+     0.3725,
+     0.7216,
+     0.3529
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": true,
+    "CanTouch": false,
+    "CastShadow": true,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Area_TownRing",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       51.4665,
+       0.145,
+       -110.3702
+      ],
+      "orientation": [
+       [
+        0.9063,
+        0.0,
+        -0.4226
+       ],
+       [
+        0.0,
+        1.0,
+        0.0
+       ],
+       [
+        0.4226,
+        0.0,
+        0.9063
+       ]
+      ]
+     }
+    },
+    "Size": [
+     21.5522,
+     0.47,
+     1.6
+    ],
+    "Color": [
+     0.3725,
+     0.7216,
+     0.3529
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": true,
+    "CanTouch": false,
+    "CastShadow": true,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Area_TownRing",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       69.8501,
+       0.1465,
+       -99.7563
+      ],
+      "orientation": [
+       [
+        0.8192,
+        0.0,
+        -0.5736
+       ],
+       [
+        0.0,
+        1.0,
+        0.0
+       ],
+       [
+        0.5736,
+        0.0,
+        0.8192
+       ]
+      ]
+     }
+    },
+    "Size": [
+     21.5522,
+     0.473,
+     1.6
+    ],
+    "Color": [
+     0.3725,
+     0.7216,
+     0.3529
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": true,
+    "CanTouch": false,
+    "CastShadow": true,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Area_TownRing",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       86.1115,
+       0.145,
+       -86.1115
+      ],
+      "orientation": [
+       [
+        0.7071,
+        0.0,
+        -0.7071
+       ],
+       [
+        0.0,
+        1.0,
+        0.0
+       ],
+       [
+        0.7071,
+        0.0,
+        0.7071
+       ]
+      ]
+     }
+    },
+    "Size": [
+     21.5522,
+     0.47,
+     1.6
+    ],
+    "Color": [
+     0.3725,
+     0.7216,
+     0.3529
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": true,
+    "CanTouch": false,
+    "CastShadow": true,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Area_TownRing",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       99.7563,
+       0.1465,
+       -69.8501
+      ],
+      "orientation": [
+       [
+        0.5736,
+        0.0,
+        -0.8192
+       ],
+       [
+        0.0,
+        1.0,
+        0.0
+       ],
+       [
+        0.8192,
+        0.0,
+        0.5736
+       ]
+      ]
+     }
+    },
+    "Size": [
+     21.5522,
+     0.473,
+     1.6
+    ],
+    "Color": [
+     0.3725,
+     0.7216,
+     0.3529
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": true,
+    "CanTouch": false,
+    "CastShadow": true,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Area_TownRing",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       110.3702,
+       0.145,
+       -51.4665
+      ],
+      "orientation": [
+       [
+        0.4226,
+        0.0,
+        -0.9063
+       ],
+       [
+        0.0,
+        1.0,
+        0.0
+       ],
+       [
+        0.9063,
+        0.0,
+        0.4226
+       ]
+      ]
+     }
+    },
+    "Size": [
+     21.5522,
+     0.47,
+     1.6
+    ],
+    "Color": [
+     0.3725,
+     0.7216,
+     0.3529
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": true,
+    "CanTouch": false,
+    "CastShadow": true,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Area_TownRing",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       117.6304,
+       0.1465,
+       -31.519
+      ],
+      "orientation": [
+       [
+        0.2588,
+        0.0,
+        -0.9659
+       ],
+       [
+        0.0,
+        1.0,
+        0.0
+       ],
+       [
+        0.9659,
+        0.0,
+        0.2588
+       ]
+      ]
+     }
+    },
+    "Size": [
+     21.5522,
+     0.473,
+     1.6
+    ],
+    "Color": [
+     0.3725,
+     0.7216,
+     0.3529
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": true,
+    "CanTouch": false,
+    "CastShadow": true,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Area_TownRing",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       121.3166,
+       0.145,
+       -10.6138
+      ],
+      "orientation": [
+       [
+        0.0872,
+        0.0,
+        -0.9962
+       ],
+       [
+        0.0,
+        1.0,
+        0.0
+       ],
+       [
+        0.9962,
+        0.0,
+        0.0872
+       ]
+      ]
+     }
+    },
+    "Size": [
+     21.5522,
+     0.47,
+     1.6
+    ],
+    "Color": [
+     0.3725,
+     0.7216,
+     0.3529
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": true,
+    "CanTouch": false,
+    "CastShadow": true,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Area_TownRing",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       121.3166,
+       0.1465,
+       10.6138
+      ],
+      "orientation": [
+       [
+        -0.0872,
+        0.0,
+        -0.9962
+       ],
+       [
+        0.0,
+        1.0,
+        0.0
+       ],
+       [
+        0.9962,
+        0.0,
+        -0.0872
+       ]
+      ]
+     }
+    },
+    "Size": [
+     21.5522,
+     0.473,
+     1.6
+    ],
+    "Color": [
+     0.3725,
+     0.7216,
+     0.3529
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": true,
+    "CanTouch": false,
+    "CastShadow": true,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Area_TownRing",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       117.6304,
+       0.145,
+       31.519
+      ],
+      "orientation": [
+       [
+        -0.2588,
+        0.0,
+        -0.9659
+       ],
+       [
+        0.0,
+        1.0,
+        0.0
+       ],
+       [
+        0.9659,
+        0.0,
+        -0.2588
+       ]
+      ]
+     }
+    },
+    "Size": [
+     21.5522,
+     0.47,
+     1.6
+    ],
+    "Color": [
+     0.3725,
+     0.7216,
+     0.3529
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": true,
+    "CanTouch": false,
+    "CastShadow": true,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Area_TownRing",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       110.3702,
+       0.1465,
+       51.4665
+      ],
+      "orientation": [
+       [
+        -0.4226,
+        0.0,
+        -0.9063
+       ],
+       [
+        0.0,
+        1.0,
+        0.0
+       ],
+       [
+        0.9063,
+        0.0,
+        -0.4226
+       ]
+      ]
+     }
+    },
+    "Size": [
+     21.5522,
+     0.473,
+     1.6
+    ],
+    "Color": [
+     0.3725,
+     0.7216,
+     0.3529
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": true,
+    "CanTouch": false,
+    "CastShadow": true,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Area_TownRing",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       99.7563,
+       0.145,
+       69.8501
+      ],
+      "orientation": [
+       [
+        -0.5736,
+        0.0,
+        -0.8192
+       ],
+       [
+        0.0,
+        1.0,
+        0.0
+       ],
+       [
+        0.8192,
+        0.0,
+        -0.5736
+       ]
+      ]
+     }
+    },
+    "Size": [
+     21.5522,
+     0.47,
+     1.6
+    ],
+    "Color": [
+     0.3725,
+     0.7216,
+     0.3529
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": true,
+    "CanTouch": false,
+    "CastShadow": true,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Area_TownRing",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       86.1115,
+       0.1465,
+       86.1115
+      ],
+      "orientation": [
+       [
+        -0.7071,
+        0.0,
+        -0.7071
+       ],
+       [
+        0.0,
+        1.0,
+        0.0
+       ],
+       [
+        0.7071,
+        0.0,
+        -0.7071
+       ]
+      ]
+     }
+    },
+    "Size": [
+     21.5522,
+     0.473,
+     1.6
+    ],
+    "Color": [
+     0.3725,
+     0.7216,
+     0.3529
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": true,
+    "CanTouch": false,
+    "CastShadow": true,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Area_TownRing",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       69.8501,
+       0.145,
+       99.7563
+      ],
+      "orientation": [
+       [
+        -0.8192,
+        0.0,
+        -0.5736
+       ],
+       [
+        0.0,
+        1.0,
+        0.0
+       ],
+       [
+        0.5736,
+        0.0,
+        -0.8192
+       ]
+      ]
+     }
+    },
+    "Size": [
+     21.5522,
+     0.47,
+     1.6
+    ],
+    "Color": [
+     0.3725,
+     0.7216,
+     0.3529
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": true,
+    "CanTouch": false,
+    "CastShadow": true,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Area_TownRing",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       51.4665,
+       0.1465,
+       110.3702
+      ],
+      "orientation": [
+       [
+        -0.9063,
+        0.0,
+        -0.4226
+       ],
+       [
+        0.0,
+        1.0,
+        0.0
+       ],
+       [
+        0.4226,
+        0.0,
+        -0.9063
+       ]
+      ]
+     }
+    },
+    "Size": [
+     21.5522,
+     0.473,
+     1.6
+    ],
+    "Color": [
+     0.3725,
+     0.7216,
+     0.3529
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": true,
+    "CanTouch": false,
+    "CastShadow": true,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Area_TownRing",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       31.519,
+       0.145,
+       117.6304
+      ],
+      "orientation": [
+       [
+        -0.9659,
+        0.0,
+        -0.2588
+       ],
+       [
+        0.0,
+        1.0,
+        0.0
+       ],
+       [
+        0.2588,
+        0.0,
+        -0.9659
+       ]
+      ]
+     }
+    },
+    "Size": [
+     21.5522,
+     0.47,
+     1.6
+    ],
+    "Color": [
+     0.3725,
+     0.7216,
+     0.3529
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": true,
+    "CanTouch": false,
+    "CastShadow": true,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Area_TownRing",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       10.6138,
+       0.1465,
+       121.3166
+      ],
+      "orientation": [
+       [
+        -0.9962,
+        0.0,
+        -0.0872
+       ],
+       [
+        0.0,
+        1.0,
+        0.0
+       ],
+       [
+        0.0872,
+        0.0,
+        -0.9962
+       ]
+      ]
+     }
+    },
+    "Size": [
+     21.5522,
+     0.473,
+     1.6
+    ],
+    "Color": [
+     0.3725,
+     0.7216,
+     0.3529
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": true,
+    "CanTouch": false,
+    "CastShadow": true,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Area_TownRing",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -10.6138,
+       0.145,
+       121.3166
+      ],
+      "orientation": [
+       [
+        -0.9962,
+        0.0,
+        0.0872
+       ],
+       [
+        0.0,
+        1.0,
+        0.0
+       ],
+       [
+        -0.0872,
+        0.0,
+        -0.9962
+       ]
+      ]
+     }
+    },
+    "Size": [
+     21.5522,
+     0.47,
+     1.6
+    ],
+    "Color": [
+     0.3725,
+     0.7216,
+     0.3529
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": true,
+    "CanTouch": false,
+    "CastShadow": true,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Area_TownRing",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -31.519,
+       0.1465,
+       117.6304
+      ],
+      "orientation": [
+       [
+        -0.9659,
+        0.0,
+        0.2588
+       ],
+       [
+        0.0,
+        1.0,
+        0.0
+       ],
+       [
+        -0.2588,
+        0.0,
+        -0.9659
+       ]
+      ]
+     }
+    },
+    "Size": [
+     21.5522,
+     0.473,
+     1.6
+    ],
+    "Color": [
+     0.3725,
+     0.7216,
+     0.3529
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": true,
+    "CanTouch": false,
+    "CastShadow": true,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Area_TownRing",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -51.4665,
+       0.145,
+       110.3702
+      ],
+      "orientation": [
+       [
+        -0.9063,
+        0.0,
+        0.4226
+       ],
+       [
+        0.0,
+        1.0,
+        0.0
+       ],
+       [
+        -0.4226,
+        0.0,
+        -0.9063
+       ]
+      ]
+     }
+    },
+    "Size": [
+     21.5522,
+     0.47,
+     1.6
+    ],
+    "Color": [
+     0.3725,
+     0.7216,
+     0.3529
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": true,
+    "CanTouch": false,
+    "CastShadow": true,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Area_TownRing",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -69.8501,
+       0.1465,
+       99.7563
+      ],
+      "orientation": [
+       [
+        -0.8192,
+        0.0,
+        0.5736
+       ],
+       [
+        0.0,
+        1.0,
+        0.0
+       ],
+       [
+        -0.5736,
+        0.0,
+        -0.8192
+       ]
+      ]
+     }
+    },
+    "Size": [
+     21.5522,
+     0.473,
+     1.6
+    ],
+    "Color": [
+     0.3725,
+     0.7216,
+     0.3529
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": true,
+    "CanTouch": false,
+    "CastShadow": true,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Area_TownRing",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -86.1115,
+       0.145,
+       86.1115
+      ],
+      "orientation": [
+       [
+        -0.7071,
+        0.0,
+        0.7071
+       ],
+       [
+        0.0,
+        1.0,
+        0.0
+       ],
+       [
+        -0.7071,
+        0.0,
+        -0.7071
+       ]
+      ]
+     }
+    },
+    "Size": [
+     21.5522,
+     0.47,
+     1.6
+    ],
+    "Color": [
+     0.3725,
+     0.7216,
+     0.3529
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": true,
+    "CanTouch": false,
+    "CastShadow": true,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Area_TownRing",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -99.7563,
+       0.1465,
+       69.8501
+      ],
+      "orientation": [
+       [
+        -0.5736,
+        0.0,
+        0.8192
+       ],
+       [
+        0.0,
+        1.0,
+        0.0
+       ],
+       [
+        -0.8192,
+        0.0,
+        -0.5736
+       ]
+      ]
+     }
+    },
+    "Size": [
+     21.5522,
+     0.473,
+     1.6
+    ],
+    "Color": [
+     0.3725,
+     0.7216,
+     0.3529
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": true,
+    "CanTouch": false,
+    "CastShadow": true,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Area_TownRing",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -110.3702,
+       0.145,
+       51.4665
+      ],
+      "orientation": [
+       [
+        -0.4226,
+        0.0,
+        0.9063
+       ],
+       [
+        0.0,
+        1.0,
+        0.0
+       ],
+       [
+        -0.9063,
+        0.0,
+        -0.4226
+       ]
+      ]
+     }
+    },
+    "Size": [
+     21.5522,
+     0.47,
+     1.6
+    ],
+    "Color": [
+     0.3725,
+     0.7216,
+     0.3529
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": true,
+    "CanTouch": false,
+    "CastShadow": true,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Area_TownRing",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -117.6304,
+       0.1465,
+       31.519
+      ],
+      "orientation": [
+       [
+        -0.2588,
+        0.0,
+        0.9659
+       ],
+       [
+        0.0,
+        1.0,
+        0.0
+       ],
+       [
+        -0.9659,
+        0.0,
+        -0.2588
+       ]
+      ]
+     }
+    },
+    "Size": [
+     21.5522,
+     0.473,
+     1.6
+    ],
+    "Color": [
+     0.3725,
+     0.7216,
+     0.3529
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": true,
+    "CanTouch": false,
+    "CastShadow": true,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Area_TownRing",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -121.3166,
+       0.145,
+       10.6138
+      ],
+      "orientation": [
+       [
+        -0.0872,
+        0.0,
+        0.9962
+       ],
+       [
+        0.0,
+        1.0,
+        0.0
+       ],
+       [
+        -0.9962,
+        0.0,
+        -0.0872
+       ]
+      ]
+     }
+    },
+    "Size": [
+     21.5522,
+     0.47,
+     1.6
+    ],
+    "Color": [
+     0.3725,
+     0.7216,
+     0.3529
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": true,
+    "CanTouch": false,
+    "CastShadow": true,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Area_TownRing",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -121.3166,
+       0.1465,
+       -10.6138
+      ],
+      "orientation": [
+       [
+        0.0872,
+        0.0,
+        0.9962
+       ],
+       [
+        0.0,
+        1.0,
+        0.0
+       ],
+       [
+        -0.9962,
+        0.0,
+        0.0872
+       ]
+      ]
+     }
+    },
+    "Size": [
+     21.5522,
+     0.473,
+     1.6
+    ],
+    "Color": [
+     0.3725,
+     0.7216,
+     0.3529
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": true,
+    "CanTouch": false,
+    "CastShadow": true,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Area_TownRing",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -117.6304,
+       0.145,
+       -31.519
+      ],
+      "orientation": [
+       [
+        0.2588,
+        0.0,
+        0.9659
+       ],
+       [
+        0.0,
+        1.0,
+        0.0
+       ],
+       [
+        -0.9659,
+        0.0,
+        0.2588
+       ]
+      ]
+     }
+    },
+    "Size": [
+     21.5522,
+     0.47,
+     1.6
+    ],
+    "Color": [
+     0.3725,
+     0.7216,
+     0.3529
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": true,
+    "CanTouch": false,
+    "CastShadow": true,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Area_TownRing",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -110.3702,
+       0.1465,
+       -51.4665
+      ],
+      "orientation": [
+       [
+        0.4226,
+        0.0,
+        0.9063
+       ],
+       [
+        0.0,
+        1.0,
+        0.0
+       ],
+       [
+        -0.9063,
+        0.0,
+        0.4226
+       ]
+      ]
+     }
+    },
+    "Size": [
+     21.5522,
+     0.473,
+     1.6
+    ],
+    "Color": [
+     0.3725,
+     0.7216,
+     0.3529
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": true,
+    "CanTouch": false,
+    "CastShadow": true,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Area_TownRing",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -99.7563,
+       0.145,
+       -69.8501
+      ],
+      "orientation": [
+       [
+        0.5736,
+        0.0,
+        0.8192
+       ],
+       [
+        0.0,
+        1.0,
+        0.0
+       ],
+       [
+        -0.8192,
+        0.0,
+        0.5736
+       ]
+      ]
+     }
+    },
+    "Size": [
+     21.5522,
+     0.47,
+     1.6
+    ],
+    "Color": [
+     0.3725,
+     0.7216,
+     0.3529
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": true,
+    "CanTouch": false,
+    "CastShadow": true,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Area_TownRing",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -86.1115,
+       0.1465,
+       -86.1115
+      ],
+      "orientation": [
+       [
+        0.7071,
+        0.0,
+        0.7071
+       ],
+       [
+        0.0,
+        1.0,
+        0.0
+       ],
+       [
+        -0.7071,
+        0.0,
+        0.7071
+       ]
+      ]
+     }
+    },
+    "Size": [
+     21.5522,
+     0.473,
+     1.6
+    ],
+    "Color": [
+     0.3725,
+     0.7216,
+     0.3529
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": true,
+    "CanTouch": false,
+    "CastShadow": true,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Area_TownRing",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -69.8501,
+       0.145,
+       -99.7563
+      ],
+      "orientation": [
+       [
+        0.8192,
+        0.0,
+        0.5736
+       ],
+       [
+        0.0,
+        1.0,
+        0.0
+       ],
+       [
+        -0.5736,
+        0.0,
+        0.8192
+       ]
+      ]
+     }
+    },
+    "Size": [
+     21.5522,
+     0.47,
+     1.6
+    ],
+    "Color": [
+     0.3725,
+     0.7216,
+     0.3529
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": true,
+    "CanTouch": false,
+    "CastShadow": true,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Area_TownRing",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -51.4665,
+       0.1465,
+       -110.3702
+      ],
+      "orientation": [
+       [
+        0.9063,
+        0.0,
+        0.4226
+       ],
+       [
+        0.0,
+        1.0,
+        0.0
+       ],
+       [
+        -0.4226,
+        0.0,
+        0.9063
+       ]
+      ]
+     }
+    },
+    "Size": [
+     21.5522,
+     0.473,
+     1.6
+    ],
+    "Color": [
+     0.3725,
+     0.7216,
+     0.3529
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": true,
+    "CanTouch": false,
+    "CastShadow": true,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Area_TownRing",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -31.519,
+       0.145,
+       -117.6304
+      ],
+      "orientation": [
+       [
+        0.9659,
+        0.0,
+        0.2588
+       ],
+       [
+        0.0,
+        1.0,
+        0.0
+       ],
+       [
+        -0.2588,
+        0.0,
+        0.9659
+       ]
+      ]
+     }
+    },
+    "Size": [
+     21.5522,
+     0.47,
+     1.6
+    ],
+    "Color": [
+     0.3725,
+     0.7216,
+     0.3529
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": true,
+    "CanTouch": false,
+    "CastShadow": true,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Area_TownRing",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -10.6138,
+       0.1465,
+       -121.3166
+      ],
+      "orientation": [
+       [
+        0.9962,
+        0.0,
+        0.0872
+       ],
+       [
+        0.0,
+        1.0,
+        0.0
+       ],
+       [
+        -0.0872,
+        0.0,
+        0.9962
+       ]
+      ]
+     }
+    },
+    "Size": [
+     21.5522,
+     0.473,
+     1.6
+    ],
+    "Color": [
+     0.3725,
+     0.7216,
+     0.3529
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": true,
+    "CanTouch": false,
+    "CastShadow": true,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Area_TownRing",
    "className": "Part",
    "properties": {
     "CFrame": {
@@ -3057,14 +4821,112 @@
      }
     },
     "Size": [
-     64.0,
+     56.0,
      0.6,
      14.0
     ],
     "Color": [
-     0.949,
-     0.9098,
-     0.8353
+     0.8863,
+     0.8118,
+     0.6824
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": true,
+    "CanTouch": false,
+    "CastShadow": true,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Area_TownRing",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -28.78,
+       0.17,
+       123.4
+      ],
+      "orientation": [
+       [
+        0.0,
+        0.0,
+        1.0
+       ],
+       [
+        0.0,
+        1.0,
+        0.0
+       ],
+       [
+        -1.0,
+        0.0,
+        0.0
+       ]
+      ]
+     }
+    },
+    "Size": [
+     5.2,
+     0.52,
+     1.6
+    ],
+    "Color": [
+     0.3725,
+     0.7216,
+     0.3529
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": true,
+    "CanTouch": false,
+    "CastShadow": true,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Area_TownRing",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       28.78,
+       0.17,
+       123.4
+      ],
+      "orientation": [
+       [
+        0.0,
+        0.0,
+        -1.0
+       ],
+       [
+        0.0,
+        1.0,
+        0.0
+       ],
+       [
+        1.0,
+        0.0,
+        0.0
+       ]
+      ]
+     }
+    },
+    "Size": [
+     5.2,
+     0.52,
+     1.6
+    ],
+    "Color": [
+     0.3725,
+     0.7216,
+     0.3529
     ],
     "Material": "SmoothPlastic",
     "Anchored": true,
@@ -3084,7 +4946,7 @@
       "position": [
        0.0,
        0.17,
-       86.5
+       91.25
       ],
       "orientation": [
        [
@@ -3108,7 +4970,7 @@
     "Size": [
      20.0,
      0.6,
-     61.0
+     70.5
     ],
     "Color": [
      0.949,
@@ -3133,7 +4995,7 @@
       "position": [
        -9.24,
        0.4,
-       88.65
+       93.25
       ],
       "orientation": [
        [
@@ -3157,7 +5019,7 @@
     "Size": [
      1.4,
      0.2,
-     56.1
+     65.3
     ],
     "Color": [
      0.8314,
@@ -3182,7 +5044,7 @@
       "position": [
        9.24,
        0.4,
-       88.65
+       93.25
       ],
       "orientation": [
        [
@@ -3206,7 +5068,7 @@
     "Size": [
      1.4,
      0.2,
-     56.1
+     65.3
     ],
     "Color": [
      0.8314,
@@ -3231,7 +5093,7 @@
       "position": [
        0.0,
        0.4,
-       68.6143
+       69.9286
       ],
       "orientation": [
        [
@@ -3280,7 +5142,7 @@
       "position": [
        0.0,
        0.4,
-       76.6286
+       79.2571
       ],
       "orientation": [
        [
@@ -3329,7 +5191,7 @@
       "position": [
        0.0,
        0.4,
-       84.6429
+       88.5857
       ],
       "orientation": [
        [
@@ -3378,7 +5240,7 @@
       "position": [
        0.0,
        0.4,
-       92.6571
+       97.9143
       ],
       "orientation": [
        [
@@ -3427,7 +5289,7 @@
       "position": [
        0.0,
        0.4,
-       100.6714
+       107.2429
       ],
       "orientation": [
        [
@@ -3476,7 +5338,7 @@
       "position": [
        0.0,
        0.4,
-       108.6857
+       116.5714
       ],
       "orientation": [
        [
@@ -3694,14 +5556,112 @@
      }
     },
     "Size": [
-     64.0,
+     56.0,
      0.6,
      14.0
     ],
     "Color": [
-     0.949,
-     0.9098,
-     0.8353
+     0.8863,
+     0.8118,
+     0.6824
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": true,
+    "CanTouch": false,
+    "CastShadow": true,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Area_TownRing",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -121.2575,
+       0.17,
+       36.7758
+      ],
+      "orientation": [
+       [
+        0.866,
+        0.0,
+        0.5
+       ],
+       [
+        0.0,
+        1.0,
+        0.0
+       ],
+       [
+        -0.5,
+        0.0,
+        0.866
+       ]
+      ]
+     }
+    },
+    "Size": [
+     5.2,
+     0.52,
+     1.6
+    ],
+    "Color": [
+     0.3725,
+     0.7216,
+     0.3529
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": true,
+    "CanTouch": false,
+    "CastShadow": true,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Area_TownRing",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -92.4775,
+       0.17,
+       86.6242
+      ],
+      "orientation": [
+       [
+        -0.866,
+        0.0,
+        -0.5
+       ],
+       [
+        0.0,
+        1.0,
+        0.0
+       ],
+       [
+        0.5,
+        0.0,
+        -0.866
+       ]
+      ]
+     }
+    },
+    "Size": [
+     5.2,
+     0.52,
+     1.6
+    ],
+    "Color": [
+     0.3725,
+     0.7216,
+     0.3529
     ],
     "Material": "SmoothPlastic",
     "Anchored": true,
@@ -3719,9 +5679,9 @@
     "CFrame": {
      "CFrame": {
       "position": [
-       -74.9112,
+       -79.0248,
        0.17,
-       43.25
+       45.625
       ],
       "orientation": [
        [
@@ -3745,7 +5705,7 @@
     "Size": [
      20.0,
      0.6,
-     61.0
+     70.5
     ],
     "Color": [
      0.949,
@@ -3768,9 +5728,9 @@
     "CFrame": {
      "CFrame": {
       "position": [
-       -81.3932,
+       -85.3769,
        0.4,
-       36.3229
+       38.6229
       ],
       "orientation": [
        [
@@ -3794,7 +5754,7 @@
     "Size": [
      1.4,
      0.2,
-     56.1
+     65.3
     ],
     "Color": [
      0.8314,
@@ -3817,9 +5777,9 @@
     "CFrame": {
      "CFrame": {
       "position": [
-       -72.1532,
+       -76.1369,
        0.4,
-       52.3271
+       54.6271
       ],
       "orientation": [
        [
@@ -3843,7 +5803,7 @@
     "Size": [
      1.4,
      0.2,
-     56.1
+     65.3
     ],
     "Color": [
      0.8314,
@@ -3866,9 +5826,9 @@
     "CFrame": {
      "CFrame": {
       "position": [
-       -59.4217,
+       -60.5599,
        0.4,
-       34.3071
+       34.9643
       ],
       "orientation": [
        [
@@ -3915,9 +5875,9 @@
     "CFrame": {
      "CFrame": {
       "position": [
-       -66.3623,
+       -68.6387,
        0.4,
-       38.3143
+       39.6286
       ],
       "orientation": [
        [
@@ -3964,9 +5924,9 @@
     "CFrame": {
      "CFrame": {
       "position": [
-       -73.3029,
+       -76.7175,
        0.4,
-       42.3214
+       44.2929
       ],
       "orientation": [
        [
@@ -4013,9 +5973,9 @@
     "CFrame": {
      "CFrame": {
       "position": [
-       -80.2434,
+       -84.7963,
        0.4,
-       46.3286
+       48.9571
       ],
       "orientation": [
        [
@@ -4062,9 +6022,9 @@
     "CFrame": {
      "CFrame": {
       "position": [
-       -87.184,
+       -92.875,
        0.4,
-       50.3357
+       53.6214
       ],
       "orientation": [
        [
@@ -4111,9 +6071,9 @@
     "CFrame": {
      "CFrame": {
       "position": [
-       -94.1246,
+       -100.9538,
        0.4,
-       54.3429
+       58.2857
       ],
       "orientation": [
        [
@@ -4331,14 +6291,112 @@
      }
     },
     "Size": [
-     64.0,
+     56.0,
      0.6,
      14.0
     ],
     "Color": [
-     0.949,
-     0.9098,
-     0.8353
+     0.8863,
+     0.8118,
+     0.6824
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": true,
+    "CanTouch": false,
+    "CastShadow": true,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Area_TownRing",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -92.4775,
+       0.17,
+       -86.6242
+      ],
+      "orientation": [
+       [
+        0.866,
+        0.0,
+        -0.5
+       ],
+       [
+        0.0,
+        1.0,
+        0.0
+       ],
+       [
+        0.5,
+        0.0,
+        0.866
+       ]
+      ]
+     }
+    },
+    "Size": [
+     5.2,
+     0.52,
+     1.6
+    ],
+    "Color": [
+     0.3725,
+     0.7216,
+     0.3529
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": true,
+    "CanTouch": false,
+    "CastShadow": true,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Area_TownRing",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -121.2575,
+       0.17,
+       -36.7758
+      ],
+      "orientation": [
+       [
+        -0.866,
+        0.0,
+        0.5
+       ],
+       [
+        0.0,
+        1.0,
+        0.0
+       ],
+       [
+        -0.5,
+        0.0,
+        -0.866
+       ]
+      ]
+     }
+    },
+    "Size": [
+     5.2,
+     0.52,
+     1.6
+    ],
+    "Color": [
+     0.3725,
+     0.7216,
+     0.3529
     ],
     "Material": "SmoothPlastic",
     "Anchored": true,
@@ -4356,9 +6414,9 @@
     "CFrame": {
      "CFrame": {
       "position": [
-       -74.9112,
+       -79.0248,
        0.17,
-       -43.25
+       -45.625
       ],
       "orientation": [
        [
@@ -4382,7 +6440,7 @@
     "Size": [
      20.0,
      0.6,
-     61.0
+     70.5
     ],
     "Color": [
      0.949,
@@ -4405,9 +6463,9 @@
     "CFrame": {
      "CFrame": {
       "position": [
-       -72.1532,
+       -76.1369,
        0.4,
-       -52.3271
+       -54.6271
       ],
       "orientation": [
        [
@@ -4431,7 +6489,7 @@
     "Size": [
      1.4,
      0.2,
-     56.1
+     65.3
     ],
     "Color": [
      0.8314,
@@ -4454,9 +6512,9 @@
     "CFrame": {
      "CFrame": {
       "position": [
-       -81.3932,
+       -85.3769,
        0.4,
-       -36.3229
+       -38.6229
       ],
       "orientation": [
        [
@@ -4480,7 +6538,7 @@
     "Size": [
      1.4,
      0.2,
-     56.1
+     65.3
     ],
     "Color": [
      0.8314,
@@ -4503,9 +6561,9 @@
     "CFrame": {
      "CFrame": {
       "position": [
-       -59.4217,
+       -60.5599,
        0.4,
-       -34.3071
+       -34.9643
       ],
       "orientation": [
        [
@@ -4552,9 +6610,9 @@
     "CFrame": {
      "CFrame": {
       "position": [
-       -66.3623,
+       -68.6387,
        0.4,
-       -38.3143
+       -39.6286
       ],
       "orientation": [
        [
@@ -4601,9 +6659,9 @@
     "CFrame": {
      "CFrame": {
       "position": [
-       -73.3029,
+       -76.7175,
        0.4,
-       -42.3214
+       -44.2929
       ],
       "orientation": [
        [
@@ -4650,9 +6708,9 @@
     "CFrame": {
      "CFrame": {
       "position": [
-       -80.2434,
+       -84.7963,
        0.4,
-       -46.3286
+       -48.9571
       ],
       "orientation": [
        [
@@ -4699,9 +6757,9 @@
     "CFrame": {
      "CFrame": {
       "position": [
-       -87.184,
+       -92.875,
        0.4,
-       -50.3357
+       -53.6214
       ],
       "orientation": [
        [
@@ -4748,9 +6806,9 @@
     "CFrame": {
      "CFrame": {
       "position": [
-       -94.1246,
+       -100.9538,
        0.4,
-       -54.3429
+       -58.2857
       ],
       "orientation": [
        [
@@ -4968,14 +7026,112 @@
      }
     },
     "Size": [
-     64.0,
+     56.0,
      0.6,
      14.0
     ],
     "Color": [
-     0.949,
-     0.9098,
-     0.8353
+     0.8863,
+     0.8118,
+     0.6824
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": true,
+    "CanTouch": false,
+    "CastShadow": true,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Area_TownRing",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       28.78,
+       0.17,
+       -123.4
+      ],
+      "orientation": [
+       [
+        0.0,
+        0.0,
+        -1.0
+       ],
+       [
+        0.0,
+        1.0,
+        0.0
+       ],
+       [
+        1.0,
+        0.0,
+        0.0
+       ]
+      ]
+     }
+    },
+    "Size": [
+     5.2,
+     0.52,
+     1.6
+    ],
+    "Color": [
+     0.3725,
+     0.7216,
+     0.3529
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": true,
+    "CanTouch": false,
+    "CastShadow": true,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Area_TownRing",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       -28.78,
+       0.17,
+       -123.4
+      ],
+      "orientation": [
+       [
+        0.0,
+        0.0,
+        1.0
+       ],
+       [
+        0.0,
+        1.0,
+        0.0
+       ],
+       [
+        -1.0,
+        0.0,
+        0.0
+       ]
+      ]
+     }
+    },
+    "Size": [
+     5.2,
+     0.52,
+     1.6
+    ],
+    "Color": [
+     0.3725,
+     0.7216,
+     0.3529
     ],
     "Material": "SmoothPlastic",
     "Anchored": true,
@@ -4995,7 +7151,7 @@
       "position": [
        0.0,
        0.17,
-       -86.5
+       -91.25
       ],
       "orientation": [
        [
@@ -5019,7 +7175,7 @@
     "Size": [
      20.0,
      0.6,
-     61.0
+     70.5
     ],
     "Color": [
      0.949,
@@ -5044,7 +7200,7 @@
       "position": [
        9.24,
        0.4,
-       -88.65
+       -93.25
       ],
       "orientation": [
        [
@@ -5068,7 +7224,7 @@
     "Size": [
      1.4,
      0.2,
-     56.1
+     65.3
     ],
     "Color": [
      0.8314,
@@ -5093,7 +7249,7 @@
       "position": [
        -9.24,
        0.4,
-       -88.65
+       -93.25
       ],
       "orientation": [
        [
@@ -5117,7 +7273,7 @@
     "Size": [
      1.4,
      0.2,
-     56.1
+     65.3
     ],
     "Color": [
      0.8314,
@@ -5142,7 +7298,7 @@
       "position": [
        0.0,
        0.4,
-       -68.6143
+       -69.9286
       ],
       "orientation": [
        [
@@ -5191,7 +7347,7 @@
       "position": [
        0.0,
        0.4,
-       -76.6286
+       -79.2571
       ],
       "orientation": [
        [
@@ -5240,7 +7396,7 @@
       "position": [
        0.0,
        0.4,
-       -84.6429
+       -88.5857
       ],
       "orientation": [
        [
@@ -5289,7 +7445,7 @@
       "position": [
        0.0,
        0.4,
-       -92.6571
+       -97.9143
       ],
       "orientation": [
        [
@@ -5338,7 +7494,7 @@
       "position": [
        0.0,
        0.4,
-       -100.6714
+       -107.2429
       ],
       "orientation": [
        [
@@ -5387,7 +7543,7 @@
       "position": [
        0.0,
        0.4,
-       -108.6857
+       -116.5714
       ],
       "orientation": [
        [
@@ -5605,14 +7761,112 @@
      }
     },
     "Size": [
-     64.0,
+     56.0,
      0.6,
      14.0
     ],
     "Color": [
-     0.949,
-     0.9098,
-     0.8353
+     0.8863,
+     0.8118,
+     0.6824
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": true,
+    "CanTouch": false,
+    "CastShadow": true,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Area_TownRing",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       121.2575,
+       0.17,
+       -36.7758
+      ],
+      "orientation": [
+       [
+        -0.866,
+        0.0,
+        -0.5
+       ],
+       [
+        0.0,
+        1.0,
+        0.0
+       ],
+       [
+        0.5,
+        0.0,
+        -0.866
+       ]
+      ]
+     }
+    },
+    "Size": [
+     5.2,
+     0.52,
+     1.6
+    ],
+    "Color": [
+     0.3725,
+     0.7216,
+     0.3529
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": true,
+    "CanTouch": false,
+    "CastShadow": true,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Area_TownRing",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       92.4775,
+       0.17,
+       -86.6242
+      ],
+      "orientation": [
+       [
+        0.866,
+        0.0,
+        0.5
+       ],
+       [
+        0.0,
+        1.0,
+        0.0
+       ],
+       [
+        -0.5,
+        0.0,
+        0.866
+       ]
+      ]
+     }
+    },
+    "Size": [
+     5.2,
+     0.52,
+     1.6
+    ],
+    "Color": [
+     0.3725,
+     0.7216,
+     0.3529
     ],
     "Material": "SmoothPlastic",
     "Anchored": true,
@@ -5630,9 +7884,9 @@
     "CFrame": {
      "CFrame": {
       "position": [
-       74.9112,
+       79.0248,
        0.17,
-       -43.25
+       -45.625
       ],
       "orientation": [
        [
@@ -5656,7 +7910,7 @@
     "Size": [
      20.0,
      0.6,
-     61.0
+     70.5
     ],
     "Color": [
      0.949,
@@ -5679,9 +7933,9 @@
     "CFrame": {
      "CFrame": {
       "position": [
-       81.3932,
+       85.3769,
        0.4,
-       -36.3229
+       -38.6229
       ],
       "orientation": [
        [
@@ -5705,7 +7959,7 @@
     "Size": [
      1.4,
      0.2,
-     56.1
+     65.3
     ],
     "Color": [
      0.8314,
@@ -5728,9 +7982,9 @@
     "CFrame": {
      "CFrame": {
       "position": [
-       72.1532,
+       76.1369,
        0.4,
-       -52.3271
+       -54.6271
       ],
       "orientation": [
        [
@@ -5754,7 +8008,7 @@
     "Size": [
      1.4,
      0.2,
-     56.1
+     65.3
     ],
     "Color": [
      0.8314,
@@ -5777,9 +8031,9 @@
     "CFrame": {
      "CFrame": {
       "position": [
-       59.4217,
+       60.5599,
        0.4,
-       -34.3071
+       -34.9643
       ],
       "orientation": [
        [
@@ -5826,9 +8080,9 @@
     "CFrame": {
      "CFrame": {
       "position": [
-       66.3623,
+       68.6387,
        0.4,
-       -38.3143
+       -39.6286
       ],
       "orientation": [
        [
@@ -5875,9 +8129,9 @@
     "CFrame": {
      "CFrame": {
       "position": [
-       73.3029,
+       76.7175,
        0.4,
-       -42.3214
+       -44.2929
       ],
       "orientation": [
        [
@@ -5924,9 +8178,9 @@
     "CFrame": {
      "CFrame": {
       "position": [
-       80.2434,
+       84.7963,
        0.4,
-       -46.3286
+       -48.9571
       ],
       "orientation": [
        [
@@ -5973,9 +8227,9 @@
     "CFrame": {
      "CFrame": {
       "position": [
-       87.184,
+       92.875,
        0.4,
-       -50.3357
+       -53.6214
       ],
       "orientation": [
        [
@@ -6022,9 +8276,9 @@
     "CFrame": {
      "CFrame": {
       "position": [
-       94.1246,
+       100.9538,
        0.4,
-       -54.3429
+       -58.2857
       ],
       "orientation": [
        [
@@ -6242,14 +8496,112 @@
      }
     },
     "Size": [
-     64.0,
+     56.0,
      0.6,
      14.0
     ],
     "Color": [
-     0.949,
-     0.9098,
-     0.8353
+     0.8863,
+     0.8118,
+     0.6824
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": true,
+    "CanTouch": false,
+    "CastShadow": true,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Area_TownRing",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       92.4775,
+       0.17,
+       86.6242
+      ],
+      "orientation": [
+       [
+        -0.866,
+        0.0,
+        0.5
+       ],
+       [
+        0.0,
+        1.0,
+        0.0
+       ],
+       [
+        -0.5,
+        0.0,
+        -0.866
+       ]
+      ]
+     }
+    },
+    "Size": [
+     5.2,
+     0.52,
+     1.6
+    ],
+    "Color": [
+     0.3725,
+     0.7216,
+     0.3529
+    ],
+    "Material": "SmoothPlastic",
+    "Anchored": true,
+    "CanCollide": true,
+    "CanTouch": false,
+    "CastShadow": true,
+    "TopSurface": "Smooth",
+    "BottomSurface": "Smooth"
+   }
+  },
+  {
+   "name": "CleanACat_Area_TownRing",
+   "className": "WedgePart",
+   "properties": {
+    "CFrame": {
+     "CFrame": {
+      "position": [
+       121.2575,
+       0.17,
+       36.7758
+      ],
+      "orientation": [
+       [
+        0.866,
+        0.0,
+        -0.5
+       ],
+       [
+        0.0,
+        1.0,
+        0.0
+       ],
+       [
+        0.5,
+        0.0,
+        0.866
+       ]
+      ]
+     }
+    },
+    "Size": [
+     5.2,
+     0.52,
+     1.6
+    ],
+    "Color": [
+     0.3725,
+     0.7216,
+     0.3529
     ],
     "Material": "SmoothPlastic",
     "Anchored": true,
@@ -6267,9 +8619,9 @@
     "CFrame": {
      "CFrame": {
       "position": [
-       74.9112,
+       79.0248,
        0.17,
-       43.25
+       45.625
       ],
       "orientation": [
        [
@@ -6293,7 +8645,7 @@
     "Size": [
      20.0,
      0.6,
-     61.0
+     70.5
     ],
     "Color": [
      0.949,
@@ -6316,9 +8668,9 @@
     "CFrame": {
      "CFrame": {
       "position": [
-       72.1532,
+       76.1369,
        0.4,
-       52.3271
+       54.6271
       ],
       "orientation": [
        [
@@ -6342,7 +8694,7 @@
     "Size": [
      1.4,
      0.2,
-     56.1
+     65.3
     ],
     "Color": [
      0.8314,
@@ -6365,9 +8717,9 @@
     "CFrame": {
      "CFrame": {
       "position": [
-       81.3932,
+       85.3769,
        0.4,
-       36.3229
+       38.6229
       ],
       "orientation": [
        [
@@ -6391,7 +8743,7 @@
     "Size": [
      1.4,
      0.2,
-     56.1
+     65.3
     ],
     "Color": [
      0.8314,
@@ -6414,9 +8766,9 @@
     "CFrame": {
      "CFrame": {
       "position": [
-       59.4217,
+       60.5599,
        0.4,
-       34.3071
+       34.9643
       ],
       "orientation": [
        [
@@ -6463,9 +8815,9 @@
     "CFrame": {
      "CFrame": {
       "position": [
-       66.3623,
+       68.6387,
        0.4,
-       38.3143
+       39.6286
       ],
       "orientation": [
        [
@@ -6512,9 +8864,9 @@
     "CFrame": {
      "CFrame": {
       "position": [
-       73.3029,
+       76.7175,
        0.4,
-       42.3214
+       44.2929
       ],
       "orientation": [
        [
@@ -6561,9 +8913,9 @@
     "CFrame": {
      "CFrame": {
       "position": [
-       80.2434,
+       84.7963,
        0.4,
-       46.3286
+       48.9571
       ],
       "orientation": [
        [
@@ -6610,9 +8962,9 @@
     "CFrame": {
      "CFrame": {
       "position": [
-       87.184,
+       92.875,
        0.4,
-       50.3357
+       53.6214
       ],
       "orientation": [
        [
@@ -6659,9 +9011,9 @@
     "CFrame": {
      "CFrame": {
       "position": [
-       94.1246,
+       100.9538,
        0.4,
-       54.3429
+       58.2857
       ],
       "orientation": [
        [
@@ -45680,104 +48032,6 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         0.0,
-         1.75,
-         211.0
-        ],
-        "orientation": [
-         [
-          1.0,
-          0.0,
-          0.0
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          1.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       70.0,
-       3.6,
-       3.0
-      ],
-      "Color": [
-       0.2431,
-       0.498,
-       0.3059
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": true,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_TownRing_Greenery",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         0.0,
-         3.725,
-         211.0
-        ],
-        "orientation": [
-         [
-          1.0,
-          0.0,
-          0.0
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          1.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       69.5,
-       0.45,
-       2.5
-      ],
-      "Color": [
-       0.3725,
-       0.7216,
-       0.3529
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": true,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_TownRing_Greenery",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
          22.0,
          1.39,
          222.0
@@ -51324,104 +53578,6 @@
       "Material": "SmoothPlastic",
       "Anchored": true,
       "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_TownRing_Greenery",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         -182.7314,
-         1.75,
-         105.5
-        ],
-        "orientation": [
-         [
-          0.5,
-          0.0,
-          -0.866
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          0.866,
-          0.0,
-          0.5
-         ]
-        ]
-       }
-      },
-      "Size": [
-       70.0,
-       3.6,
-       3.0
-      ],
-      "Color": [
-       0.2431,
-       0.498,
-       0.3059
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": true,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_TownRing_Greenery",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         -182.7314,
-         3.725,
-         105.5
-        ],
-        "orientation": [
-         [
-          0.5,
-          0.0,
-          -0.866
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          0.866,
-          0.0,
-          0.5
-         ]
-        ]
-       }
-      },
-      "Size": [
-       69.5,
-       0.45,
-       2.5
-      ],
-      "Color": [
-       0.3725,
-       0.7216,
-       0.3529
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": true,
       "CanTouch": false,
       "CastShadow": true,
       "TopSurface": "Smooth",
@@ -56994,104 +59150,6 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         -182.7314,
-         1.75,
-         -105.5
-        ],
-        "orientation": [
-         [
-          -0.5,
-          0.0,
-          -0.866
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          0.866,
-          0.0,
-          -0.5
-         ]
-        ]
-       }
-      },
-      "Size": [
-       70.0,
-       3.6,
-       3.0
-      ],
-      "Color": [
-       0.2431,
-       0.498,
-       0.3059
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": true,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_TownRing_Greenery",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         -182.7314,
-         3.725,
-         -105.5
-        ],
-        "orientation": [
-         [
-          -0.5,
-          0.0,
-          -0.866
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          0.866,
-          0.0,
-          -0.5
-         ]
-        ]
-       }
-      },
-      "Size": [
-       69.5,
-       0.45,
-       2.5
-      ],
-      "Color": [
-       0.3725,
-       0.7216,
-       0.3529
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": true,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_TownRing_Greenery",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
          -203.2576,
          1.39,
          -91.9474
@@ -62589,104 +64647,6 @@
       "Material": "SmoothPlastic",
       "Anchored": true,
       "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_TownRing_Greenery",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         0.0,
-         1.75,
-         -211.0
-        ],
-        "orientation": [
-         [
-          -1.0,
-          0.0,
-          0.0
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          -1.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       70.0,
-       3.6,
-       3.0
-      ],
-      "Color": [
-       0.2431,
-       0.498,
-       0.3059
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": true,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_TownRing_Greenery",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         0.0,
-         3.725,
-         -211.0
-        ],
-        "orientation": [
-         [
-          -1.0,
-          0.0,
-          0.0
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          0.0,
-          0.0,
-          -1.0
-         ]
-        ]
-       }
-      },
-      "Size": [
-       69.5,
-       0.45,
-       2.5
-      ],
-      "Color": [
-       0.3725,
-       0.7216,
-       0.3529
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": true,
       "CanTouch": false,
       "CastShadow": true,
       "TopSurface": "Smooth",
@@ -68259,104 +70219,6 @@
       "CFrame": {
        "CFrame": {
         "position": [
-         182.7314,
-         1.75,
-         -105.5
-        ],
-        "orientation": [
-         [
-          -0.5,
-          0.0,
-          0.866
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          -0.866,
-          0.0,
-          -0.5
-         ]
-        ]
-       }
-      },
-      "Size": [
-       70.0,
-       3.6,
-       3.0
-      ],
-      "Color": [
-       0.2431,
-       0.498,
-       0.3059
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": true,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_TownRing_Greenery",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         182.7314,
-         3.725,
-         -105.5
-        ],
-        "orientation": [
-         [
-          -0.5,
-          0.0,
-          0.866
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          -0.866,
-          0.0,
-          -0.5
-         ]
-        ]
-       }
-      },
-      "Size": [
-       69.5,
-       0.45,
-       2.5
-      ],
-      "Color": [
-       0.3725,
-       0.7216,
-       0.3529
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": true,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_TownRing_Greenery",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
          181.2576,
          1.39,
          -130.0526
@@ -73903,104 +75765,6 @@
       "Material": "SmoothPlastic",
       "Anchored": true,
       "CanCollide": false,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_TownRing_Greenery",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         182.7314,
-         1.75,
-         105.5
-        ],
-        "orientation": [
-         [
-          0.5,
-          0.0,
-          0.866
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          -0.866,
-          0.0,
-          0.5
-         ]
-        ]
-       }
-      },
-      "Size": [
-       70.0,
-       3.6,
-       3.0
-      ],
-      "Color": [
-       0.2431,
-       0.498,
-       0.3059
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": true,
-      "CanTouch": false,
-      "CastShadow": true,
-      "TopSurface": "Smooth",
-      "BottomSurface": "Smooth"
-     }
-    },
-    {
-     "name": "CleanACat_Area_TownRing_Greenery",
-     "className": "Part",
-     "properties": {
-      "CFrame": {
-       "CFrame": {
-        "position": [
-         182.7314,
-         3.725,
-         105.5
-        ],
-        "orientation": [
-         [
-          0.5,
-          0.0,
-          0.866
-         ],
-         [
-          0.0,
-          1.0,
-          0.0
-         ],
-         [
-          -0.866,
-          0.0,
-          0.5
-         ]
-        ]
-       }
-      },
-      "Size": [
-       69.5,
-       0.45,
-       2.5
-      ],
-      "Color": [
-       0.3725,
-       0.7216,
-       0.3529
-      ],
-      "Material": "SmoothPlastic",
-      "Anchored": true,
-      "CanCollide": true,
       "CanTouch": false,
       "CastShadow": true,
       "TopSurface": "Smooth",

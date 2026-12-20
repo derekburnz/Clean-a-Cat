@@ -25,7 +25,7 @@
       "position": [
        -12.0,
        12.37,
-       7.465
+       7.21
       ],
       "orientation": [
        [
@@ -47,9 +47,9 @@
      }
     },
     "Size": [
-     51.09,
+     51.0,
      0.8,
-     12.93
+     13.38
     ],
     "Color": [
      0.6588,
@@ -68,7 +68,7 @@
       "position": [
        12.0,
        -12.37,
-       -7.465
+       -7.21
       ],
       "orientation": [
        [
@@ -103,7 +103,7 @@
         "position": [
          12.0,
          -12.29,
-         -5.365
+         -5.11
         ],
         "orientation": [
          [
@@ -135,7 +135,7 @@
         "position": [
          -7.0,
          -12.29,
-         -5.365
+         -5.11
         ],
         "orientation": [
          [
@@ -167,7 +167,7 @@
         "position": [
          3.0,
          -12.19,
-         -2.765
+         -2.51
         ],
         "orientation": [
          [
@@ -199,7 +199,7 @@
         "position": [
          19.6,
          -12.29,
-         -6.465
+         -6.21
         ],
         "orientation": [
          [
@@ -231,7 +231,7 @@
         "position": [
          4.1,
          -9.09,
-         -5.165
+         -4.91
         ],
         "orientation": [
          [
@@ -263,7 +263,7 @@
         "position": [
          9.0,
          -11.67,
-         3.135
+         3.39
         ],
         "orientation": [
          [
@@ -295,7 +295,7 @@
         "position": [
          9.0,
          -5.27,
-         0.535
+         0.79
         ],
         "orientation": [
          [
@@ -327,7 +327,7 @@
         "position": [
          3.0,
          -11.67,
-         3.135
+         3.39
         ],
         "orientation": [
          [
@@ -359,7 +359,7 @@
         "position": [
          3.0,
          -5.27,
-         0.535
+         0.79
         ],
         "orientation": [
          [
@@ -391,7 +391,7 @@
         "position": [
          -3.0,
          -11.67,
-         3.135
+         3.39
         ],
         "orientation": [
          [
@@ -423,7 +423,7 @@
         "position": [
          -3.0,
          -5.27,
-         0.535
+         0.79
         ],
         "orientation": [
          [
@@ -455,7 +455,7 @@
         "position": [
          -9.0,
          -11.67,
-         3.135
+         3.39
         ],
         "orientation": [
          [
@@ -487,7 +487,7 @@
         "position": [
          -9.0,
          -5.27,
-         0.535
+         0.79
         ],
         "orientation": [
          [
@@ -519,7 +519,7 @@
         "position": [
          15.0,
          -12.29,
-         3.135
+         3.39
         ],
         "orientation": [
          [
@@ -551,7 +551,7 @@
         "position": [
          15.0,
          -5.27,
-         0.535
+         0.79
         ],
         "orientation": [
          [
@@ -583,7 +583,7 @@
         "position": [
          -15.0,
          -12.29,
-         3.135
+         3.39
         ],
         "orientation": [
          [
@@ -615,7 +615,7 @@
         "position": [
          -15.0,
          -5.27,
-         0.535
+         0.79
         ],
         "orientation": [
          [
@@ -647,7 +647,7 @@
         "position": [
          21.0,
          -12.29,
-         3.135
+         3.39
         ],
         "orientation": [
          [
@@ -679,7 +679,7 @@
         "position": [
          21.0,
          -5.27,
-         0.535
+         0.79
         ],
         "orientation": [
          [
@@ -711,7 +711,7 @@
         "position": [
          -21.0,
          -12.29,
-         3.135
+         3.39
         ],
         "orientation": [
          [
@@ -743,7 +743,7 @@
         "position": [
          -21.0,
          -5.27,
-         0.535
+         0.79
         ],
         "orientation": [
          [
@@ -776,7 +776,7 @@
      "CFrame": {
       "position": [
        -12.0,
-       -0.12,
+       -0.21,
        6.95
       ],
       "orientation": [
@@ -800,7 +800,7 @@
     },
     "Size": [
      49.98,
-     0.4,
+     0.58,
      12.88
     ],
     "Color": [
@@ -1952,7 +1952,7 @@
      "CFrame": {
       "position": [
        12.5,
-       5.975,
+       5.71,
        6.94
       ],
       "orientation": [
@@ -1976,7 +1976,7 @@
     },
     "Size": [
      1.0,
-     11.99,
+     12.52,
      12.92
     ],
     "Color": [
@@ -2001,8 +2001,8 @@
      "CFrame": {
       "position": [
        13.08,
-       1.48,
-       7.07
+       1.21,
+       7.035
       ],
       "orientation": [
        [
@@ -2025,8 +2025,8 @@
     },
     "Size": [
      0.2,
-     3.0,
-     12.84
+     3.54,
+     12.91
     ],
     "Color": [
      1.0,
@@ -2148,7 +2148,7 @@
      "CFrame": {
       "position": [
        -36.5,
-       5.975,
+       5.71,
        6.94
       ],
       "orientation": [
@@ -2172,7 +2172,7 @@
     },
     "Size": [
      1.0,
-     11.99,
+     12.52,
      12.92
     ],
     "Color": [
@@ -2197,8 +2197,8 @@
      "CFrame": {
       "position": [
        -37.08,
-       1.48,
-       7.07
+       1.21,
+       7.035
       ],
       "orientation": [
        [
@@ -2221,8 +2221,8 @@
     },
     "Size": [
      0.2,
-     3.0,
-     12.84
+     3.54,
+     12.91
     ],
     "Color": [
      1.0,
@@ -2344,7 +2344,7 @@
      "CFrame": {
       "position": [
        -12.0,
-       5.977,
+       5.712,
        13.0
       ],
       "orientation": [
@@ -2368,7 +2368,7 @@
     },
     "Size": [
      48.02,
-     11.986,
+     12.516,
      0.8
     ],
     "Color": [
@@ -2393,7 +2393,7 @@
      "CFrame": {
       "position": [
        -12.0,
-       1.484,
+       1.209,
        13.48
       ],
       "orientation": [
@@ -2417,7 +2417,7 @@
     },
     "Size": [
      50.3,
-     3.0,
+     3.55,
      0.2
     ],
     "Color": [
@@ -2820,153 +2820,6 @@
     "Material": "SmoothPlastic",
     "Anchored": true,
     "CanCollide": false,
-    "CanTouch": false,
-    "CastShadow": true,
-    "TopSurface": "Smooth",
-    "BottomSurface": "Smooth"
-   }
-  },
-  {
-   "name": "CleanACat_Area_HotelWing",
-   "className": "Part",
-   "properties": {
-    "CFrame": {
-     "CFrame": {
-      "position": [
-       -12.0,
-       13.25,
-       13.6
-      ],
-      "orientation": [
-       [
-        1.0,
-        0.0,
-        0.0
-       ],
-       [
-        0.0,
-        1.0,
-        0.0
-       ],
-       [
-        0.0,
-        0.0,
-        1.0
-       ]
-      ]
-     }
-    },
-    "Size": [
-     51.04,
-     1.0,
-     0.6
-    ],
-    "Color": [
-     1.0,
-     0.9647,
-     0.9255
-    ],
-    "Material": "SmoothPlastic",
-    "Anchored": true,
-    "CanCollide": true,
-    "CanTouch": false,
-    "CastShadow": true,
-    "TopSurface": "Smooth",
-    "BottomSurface": "Smooth"
-   }
-  },
-  {
-   "name": "CleanACat_Area_HotelWing",
-   "className": "Part",
-   "properties": {
-    "CFrame": {
-     "CFrame": {
-      "position": [
-       13.2,
-       13.23,
-       7.14
-      ],
-      "orientation": [
-       [
-        1.0,
-        0.0,
-        0.0
-       ],
-       [
-        0.0,
-        1.0,
-        0.0
-       ],
-       [
-        0.0,
-        0.0,
-        1.0
-       ]
-      ]
-     }
-    },
-    "Size": [
-     0.6,
-     0.98,
-     12.34
-    ],
-    "Color": [
-     1.0,
-     0.9647,
-     0.9255
-    ],
-    "Material": "SmoothPlastic",
-    "Anchored": true,
-    "CanCollide": true,
-    "CanTouch": false,
-    "CastShadow": true,
-    "TopSurface": "Smooth",
-    "BottomSurface": "Smooth"
-   }
-  },
-  {
-   "name": "CleanACat_Area_HotelWing",
-   "className": "Part",
-   "properties": {
-    "CFrame": {
-     "CFrame": {
-      "position": [
-       -37.2,
-       13.23,
-       7.14
-      ],
-      "orientation": [
-       [
-        1.0,
-        0.0,
-        0.0
-       ],
-       [
-        0.0,
-        1.0,
-        0.0
-       ],
-       [
-        0.0,
-        0.0,
-        1.0
-       ]
-      ]
-     }
-    },
-    "Size": [
-     0.6,
-     0.98,
-     12.34
-    ],
-    "Color": [
-     1.0,
-     0.9647,
-     0.9255
-    ],
-    "Material": "SmoothPlastic",
-    "Anchored": true,
-    "CanCollide": true,
     "CanTouch": false,
     "CastShadow": true,
     "TopSurface": "Smooth",
