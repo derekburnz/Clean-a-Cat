@@ -1,0 +1,1 @@
+- `hotelLooks` (issue 3619): needs outsideLooks, passWear and catPass on (roofLooks for the roof), and the HotelWing and HotelPlay models from issue 3619's PR in the published build. Check on dev from behind the spa with a few wall looks on and off: the hotel annex's outside walls and band match the spa's, its inside unchanged. May go live with Derek's OK after that.
