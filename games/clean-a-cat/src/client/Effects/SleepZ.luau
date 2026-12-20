@@ -25,6 +25,14 @@
 --   SleepZ.hidden(transparency, modifier) -> boolean
 --                                              is a part with this Transparency and LocalTransparencyModifier unseen
 --   SleepZ.calm(movedAt, now) -> boolean       has it been still for STILL_SECONDS since it last moved (nil: never)
+--
+-- (zRest, issue 3698; Derek 2026-12-20: "make sure sleeping / resting cats still have z's but work properly and not
+-- while inside crates") sleepStill let a crate cat's Z's come back once the crate stood still (set down, held by a
+-- seated owner); with zRest a cat in a crate never shows them, still or not. And a hotel guest dozing in a bed
+-- (hotelLife: a stroll copy, not a cat CatMotion draws) shows them too (Effects/ZCloud, HotelStroll).
+--   SleepZ.crated(place, names) -> boolean     is a cat with Idle mark `place`, inside models named `names` (its
+--                                              ancestors, nearest first), in a crate
+--   SleepZ.dozing(activity, t) -> boolean      does a hotel guest `t` seconds into `activity` show Z's
 local SleepZ = {}
 
 SleepZ.FLAG = "sleepSmooth"
@@ -57,6 +65,31 @@ SleepZ.STILL_FLAG = "sleepStill"
 SleepZ.MOVE_SPEED = 1 -- studs a second; a walking customer does several, an arm's idle sway far less
 SleepZ.STILL_SECONDS = 1.2
 SleepZ.HIDDEN_AT = 0.98 -- this clear or more: unseen
+
+SleepZ.REST_FLAG = "zRest"
+SleepZ.CRATE_PLACE = "carrier" -- IdleRules' mark for a cat in a waiting customer's carrier
+-- the models a crated cat sits in: a customer's carrier (FigureService, LineFigure, OwnerPickup), any carrier look
+-- (CleanACat_Prop_Carrier, ...Sky, ...Butter, ...Royal) and CounterCrate's local copy set on the counter
+SleepZ.CRATE_NAMES = table.freeze({ Carrier = true, CleanACat_Fx_CounterCrate = true }) :: { [string]: boolean }
+SleepZ.CRATE_PREFIX = "CleanACat_Prop_Carrier"
+SleepZ.DOZE = "doze" -- HotelLifeRules' bed activity
+SleepZ.DOZE_AFTER = 1.5 -- seconds settled into the bed before the Z's come
+
+function SleepZ.crated(place: unknown, names: { string }): boolean
+	if place == SleepZ.CRATE_PLACE then
+		return true
+	end
+	for _, name in names do
+		if SleepZ.CRATE_NAMES[name] or string.sub(name, 1, #SleepZ.CRATE_PREFIX) == SleepZ.CRATE_PREFIX then
+			return true
+		end
+	end
+	return false
+end
+
+function SleepZ.dozing(activity: string, t: number): boolean
+	return activity == SleepZ.DOZE and t >= SleepZ.DOZE_AFTER
+end
 
 function SleepZ.moving(distance: number, dt: number): boolean
 	return dt > 0 and distance > SleepZ.MOVE_SPEED * dt
