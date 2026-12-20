@@ -27,6 +27,9 @@ local WarmTheme = {}
 
 WarmTheme.FLAG = "warmTheme"
 WarmTheme.DIM_TAG = "WarmDim" -- attribute (true) on a full-screen dim; modules set it by name, no require needed
+-- attribute (true) on a piece whose background is a rarity tint on purpose (Portraits' Epic tile, switch epicLilac,
+-- issue 3583): its background is left as drawn. Set before the piece is parented.
+WarmTheme.KEEP_TAG = "WarmKeep"
 local OWN = "Warm_" -- attribute prefix holding a piece's own colour while the switch is on
 
 local keep: { Color3 } = {}
@@ -85,9 +88,11 @@ local function rolesOf(piece: Instance): { [string]: Role }
 	elseif piece:IsA("UIGradient") then
 		roles.Color = "sequence"
 	elseif piece:IsA("GuiObject") then
-		roles.BackgroundColor3 = if piece:GetAttribute(WarmTheme.DIM_TAG) == true
-			then "dim"
-			else "fill"
+		if piece:GetAttribute(WarmTheme.KEEP_TAG) ~= true then
+			roles.BackgroundColor3 = if piece:GetAttribute(WarmTheme.DIM_TAG) == true
+				then "dim"
+				else "fill"
+		end
 		if piece:IsA("TextLabel") or piece:IsA("TextButton") or piece:IsA("TextBox") then
 			roles.TextColor3 = "ink"
 			roles.TextStrokeColor3 = "ink"
