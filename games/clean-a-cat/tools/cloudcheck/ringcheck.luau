@@ -1,0 +1,250 @@
+-- ringcheck.luau (issue 3593), run by ringcheck.mjs after the UI gate's setup with dev's switches. Places the town
+-- square with the server's TownMapService, starts WalkUpController and the controllers its stations open, then:
+--   for every ring it draws: stand far away, step into the ring's middle (a window must open), step out far again
+--   (that window must close); once before and once after the free pet gift is claimed;
+--   for every station that still shows a hand prompt: press it, then walk away (a window it opened must close).
+-- Prints one line per finding: "RING <key>", "CHECK <key>" and "FAIL <key> <what>", key = <station>:<state>:<step>.
+local h, UIShim = ...
+local UI = h.UI
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
+local player = Players.LocalPlayer
+
+local need = function(path: string): any
+	return UIShim.require(path)
+end
+local SpaLayout = need("ReplicatedStorage.Shared.SpaLayout")
+local TownPropRules = need("ReplicatedStorage.Shared.TownPropRules")
+local WalkUpRules = need("ReplicatedStorage.Shared.WalkUpRules")
+local GiftRules = need("ReplicatedStorage.Shared.GiftRules")
+local CarryRules = need("ReplicatedStorage.Shared.CarryRules")
+local OutdoorWalkRules = need("ReplicatedStorage.Shared.OutdoorWalkRules")
+local StandRing = need("StarterPlayer.StarterPlayerScripts.Client.UI.StandRing")
+
+local lines: { string } = {}
+local function out(s: string)
+	table.insert(lines, s)
+	OUT = table.concat(lines, "\n") -- so a run that stops part way still shows how far it got
+end
+
+-- the town square, as PlotService places it on the ring
+local plots = Workspace:FindFirstChild(SpaLayout.PLOTS_FOLDER)
+if plots == nil then
+	plots = Instance.new("Folder")
+	plots.Name = SpaLayout.PLOTS_FOLDER
+	plots.Parent = Workspace
+end
+local area = ReplicatedStorage:WaitForChild("Assets"):FindFirstChild("CleanACat_Area_TownRing")
+assert(area, "ReplicatedStorage.Assets.CleanACat_Area_TownRing is missing")
+local town = area:Clone()
+town.Name = SpaLayout.RING_NAME
+town.Parent = plots
+ReplicatedStorage:SetAttribute(SpaLayout.RING_ATTRIBUTE, true)
+
+-- the stations, placed by the server's own code (the same props, switches and spots as a live server)
+local TownMapService = need("ServerScriptService.Server.Services.TownMapService")
+local okStart, whyStart = pcall(function()
+	TownMapService.Init({})
+	TownMapService.Start()
+end)
+if not okStart then
+	out(`NOTE TownMapService.Start: {whyStart}`)
+end
+ReplicatedStorage:SetAttribute(SpaLayout.RING_ATTRIBUTE, false)
+UIShim.advance(0.1)
+ReplicatedStorage:SetAttribute(SpaLayout.RING_ATTRIBUTE, true)
+UIShim.advance(0.5)
+local stations = town:FindFirstChild(TownPropRules.FOLDER)
+assert(stations and #stations:GetChildren() > 0, "TownMapService placed no station on the square")
+
+-- a character standing far from every ring
+local STEP = 0.6 -- seconds after each step: six of WalkUpController's looks
+local FAR = Vector3.new(4000, 3, 4000)
+local character = Instance.new("Model")
+character.Name = player.Name
+local root = Instance.new("Part")
+root.Name = "HumanoidRootPart"
+root.Anchored = true
+root.Size = Vector3.new(2, 2, 1)
+root.CFrame = CFrame.new(FAR)
+root.Parent = character
+character.PrimaryPart = root
+character.Parent = Workspace
+player.Character = character
+
+-- a mid-game player in a running spa: tutorial over, the next customer's cat waiting at the door (issue 3309)
+player:SetAttribute(OutdoorWalkRules.ATTRIBUTE, true)
+player:SetAttribute(CarryRules.ATTRIBUTE, "door")
+player:SetAttribute(GiftRules.LIT_ATTRIBUTE, true)
+player:SetAttribute(GiftRules.CLAIMED_ATTRIBUTE, false)
+
+-- every remote, as the server's NetService makes them, so no controller waits forever for one
+do
+	local Remotes = need("ReplicatedStorage.Shared.Remotes")
+	local folder = ReplicatedStorage:FindFirstChild(Remotes.FolderName)
+	if folder == nil then
+		folder = Instance.new("Folder")
+		folder.Name = Remotes.FolderName
+		folder.Parent = ReplicatedStorage
+	end
+	for _, list in { Remotes.ClientToServer, Remotes.ServerToClient } do
+		for _, name in list do
+			if folder:FindFirstChild(name) == nil then
+				local remote = Instance.new("RemoteEvent")
+				remote.Name = name
+				remote.Parent = folder
+			end
+		end
+	end
+end
+
+-- the controllers WalkUpController's stations open, then WalkUpController itself
+local CONTROLLERS = "StarterPlayer.StarterPlayerScripts.Client.Controllers."
+local all: { [string]: any } = {}
+local names = {
+	"TownStallController",
+	"GiftController",
+	"GiftCardController",
+	"FeedbackStandController",
+	"AdventController",
+	"BoardController",
+	"WalkUpController",
+}
+for _, name in names do
+	local ok, mod = pcall(need, CONTROLLERS .. name)
+	if ok then
+		all[name] = mod
+	else
+		out(`NOTE require {name}: {mod}`)
+	end
+end
+for _, name in names do
+	local mod = all[name]
+	if mod and mod.Init then
+		local ok, why = pcall(mod.Init, all)
+		if not ok then
+			out(`NOTE {name}.Init: {why}`)
+		end
+	end
+end
+for _, name in names do
+	local mod = all[name]
+	if mod and mod.Start then
+		local ok, why = pcall(mod.Start)
+		if not ok then
+			out(`NOTE {name}.Start: {why}`)
+		end
+	end
+end
+assert(all.WalkUpController, "WalkUpController did not load")
+-- past the stands' settle time, with time for the slow passes to draw every ring
+UIShim.advance(WalkUpRules.SETTLE_SECONDS, 1) -- long frames: only time passes here
+UIShim.advance(2, WalkUpRules.LOOK_SECONDS)
+
+local function openWindows(): { string }
+	local t = {}
+	for _, n in UI.windowNames() do
+		if UI.isOpen(n) then
+			table.insert(t, n)
+		end
+	end
+	return t
+end
+local function moveTo(at: Vector3, seconds: number)
+	root.CFrame = CFrame.new(at.X, at.Y + 3, at.Z)
+	UIShim.advance(seconds, WalkUpRules.LOOK_SECONDS) -- one frame a look
+end
+local function clean()
+	moveTo(FAR, STEP)
+	UI.closeAll()
+	UIShim.advance(0.2)
+end
+
+local function rings(): { { station: string, middle: Vector3, radius: number } }
+	local found = {}
+	for _, model in stations:GetChildren() do
+		local ring = model:FindFirstChild(StandRing.NAME)
+		local floor = if ring then ring:FindFirstChild("Floor") else nil
+		if floor and floor:IsA("BasePart") then
+			local station = string.sub(model.Name, #TownPropRules.NAME_PREFIX + 1)
+			table.insert(found, { station = station, middle = floor.Position, radius = floor.Size.Y / 2 })
+		end
+	end
+	table.sort(found, function(a, b)
+		return a.station < b.station
+	end)
+	return found
+end
+
+local function walkRings(state: string)
+	for _, ring in rings() do
+		local key = `{ring.station}:{state}`
+		out(`RING {key} r={string.format("%.1f", ring.radius)}`)
+		clean()
+		moveTo(ring.middle, STEP)
+		local opened = openWindows()
+		out(`CHECK {key}:open`)
+		if #opened == 0 then
+			out(`FAIL {key}:open stepping into the ring's middle opened no window`)
+		else
+			out(`NOTE {key} opened {table.concat(opened, "+")}`)
+		end
+		moveTo(FAR, STEP)
+		local left = openWindows()
+		out(`CHECK {key}:close`)
+		if #opened > 0 and #left > 0 then
+			out(`FAIL {key}:close {table.concat(left, "+")} stayed open after walking off the ring`)
+		end
+	end
+end
+
+-- 1. before the free pet gift is claimed
+walkRings("new")
+-- 2. after it is claimed (issue 3592: the free pet ring must still open its card)
+player:SetAttribute(GiftRules.CLAIMED_ATTRIBUTE, true)
+UIShim.advance(1.5)
+walkRings("claimed")
+
+-- 3. hand prompts a station still shows (a station with no ring): press, then walk away
+clean()
+for _, model in stations:GetChildren() do
+	local station = string.sub(model.Name, #TownPropRules.NAME_PREFIX + 1)
+	for _, item in model:GetDescendants() do
+		if not item:IsA("ProximityPrompt") or not (item :: ProximityPrompt).Enabled then
+			continue
+		end
+		local prompt = item :: ProximityPrompt
+		local holder = prompt.Parent
+		local at = if holder and holder:IsA("BasePart")
+			then (holder :: BasePart).Position
+			elseif holder and holder:IsA("Attachment") then (holder :: Attachment).WorldPosition
+			else model:GetPivot().Position
+		local key = `{station}:prompt:{prompt.Name}`
+		clean()
+		moveTo(at + model:GetPivot().LookVector * 4, 0.5)
+		local before = #openWindows()
+		UIShim.fire(UIShim.eventOf(prompt, "Triggered"), player)
+		UIShim.advance(1)
+		local opened = openWindows()
+		if #opened == 0 or #opened == before then
+			out(`NOTE {key} opened no window (no ring either: a look-only station)`)
+			continue
+		end
+		out(`NOTE {key} opened {table.concat(opened, "+")}`)
+		moveTo(FAR, STEP)
+		local left = openWindows()
+		out(`CHECK {key}:close`)
+		if #left > 0 then
+			out(`FAIL {key}:close {table.concat(left, "+")} stayed open after walking away from the station`)
+		end
+	end
+end
+
+local stood = {}
+for _, model in stations:GetChildren() do
+	table.insert(stood, model.Name)
+end
+table.sort(stood)
+out(`NOTE stations {table.concat(stood, " ")}`)
+return table.concat(lines, "\n")
