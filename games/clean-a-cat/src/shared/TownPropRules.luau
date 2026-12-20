@@ -303,7 +303,11 @@ function TownPropRules.spotFrame(
 	end
 	local ahead: Spread? = if spread and front then TownPropRules.FRONT_SPOTS[station] else nil
 	moved = ahead or moved
-	local behind: Spread? = if spread and front and back then TownPropRules.BACK_SPOTS[station] else nil
+	local behind: Spread? = if spread
+			and front
+			and back
+		then TownPropRules.BACK_SPOTS[station]
+		else nil
 	moved = behind or moved
 	if moved then
 		local from = find(TownPropRules.SPOT_PREFIX .. moved.from)

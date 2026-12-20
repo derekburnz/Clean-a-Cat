@@ -394,14 +394,19 @@ return function()
 				for station, asset in assets do
 					local moved = TownPropRules.BACK_SPOTS[station]
 					expect(moved).to.be.ok()
-					local at =
-						TownPropRules.spreadPoint(spots[moved.from], Vector3.zero, moved.turn, moved.radius)
+					local at = TownPropRules.spreadPoint(
+						spots[moved.from],
+						Vector3.zero,
+						moved.turn,
+						moved.radius
+					)
 					-- spotFrame takes the same spot with every layout switch on, and only then
 					local find = function(name: string): CFrame?
 						local spot = spots[string.sub(name, #TownPropRules.SPOT_PREFIX + 1)]
 						return if spot then CFrame.new(spot) else nil
 					end
-					local framed = TownPropRules.spotFrame(station, find, true, true, true, true) :: CFrame
+					local framed =
+						TownPropRules.spotFrame(station, find, true, true, true, true) :: CFrame
 					expect((framed.Position - at).Magnitude < 1e-3).to.equal(true)
 					local before = TownPropRules.spotFrame(station, find, true, true, true, false)
 					expect(before == nil or (before.Position - at).Magnitude > 0.25).to.equal(true)
@@ -413,7 +418,9 @@ return function()
 					local middle = at - outward * ((offset :: number) + radius)
 					rings[station], sizes[station] = middle, radius
 					-- the inner rim stays off the road
-					expect(middle.Magnitude - radius >= TownPropRules.ROAD_EDGE - 1e-3).to.equal(true)
+					expect(middle.Magnitude - radius >= TownPropRules.ROAD_EDGE - 1e-3).to.equal(
+						true
+					)
 					-- the body's back corners stay on the paving, under the winter lights
 					local body = TownPropRules.bodyOf(asset) :: TownPropRules.Body
 					local back = body.size.Z / 2 + body.at.Z
@@ -424,13 +431,16 @@ return function()
 					for k = 0, 5 do
 						local off = bearing - k * math.pi / 3
 						if math.cos(off) > 0 then
-							expect(middle.Magnitude * math.abs(math.sin(off)) - radius >= 10.4).to.equal(true)
+							expect(middle.Magnitude * math.abs(math.sin(off)) - radius >= 10.4).to.equal(
+								true
+							)
 						end
 					end
 				end
-				expect((rings.Advent - rings.EventBooth).Magnitude >= sizes.Advent + sizes.EventBooth + 1).to.equal(
-					true
-				)
+				expect(
+					(rings.Advent - rings.EventBooth).Magnitude
+						>= sizes.Advent + sizes.EventBooth + 1
+				).to.equal(true)
 				-- the Pet Stall's ring and its leave edge stay well inside the buy's 20 studs from Spot_Stall
 				expect((rings.Stall - spots.Stall).Magnitude + sizes.Stall + 2 <= 18).to.equal(true)
 				-- the free pet stand is issue 3592's: it keeps its spot and ring
