@@ -12,6 +12,7 @@
 -- The save keeps where the player is (save.guide: `at` and `count`). Pure, so tests/specs/GuideRules.spec.luau covers
 -- it; GuideService counts and pays, and Design's side panel reads the Player attributes AT_ATTRIBUTE and
 -- COUNT_ATTRIBUTE with stepAt.
+local FirstLoudRules = require(script.Parent:WaitForChild("FirstLoudRules"))
 local GoalVarietyRules = require(script.Parent:WaitForChild("GoalVarietyRules"))
 
 local GuideRules = {}
@@ -379,6 +380,18 @@ GuideRules.PACE_MORE_STEP = 2
 GuideRules.PACE_MORE_MOST = 10
 GuideRules.PACE_MORE_PAY = 6 -- coins a cat
 
+-- Switch firstLoud (issue 3684, FirstLoudRules): PATH's and VARIETY's first goal "Wash a cat" is "Wash 4 cats" in
+-- place, so no saved `at` moves; GuideService counts Suds' wash as the first of the four, and the card opens at 1 / 4.
+GuideRules.LOUD_FLAG = FirstLoudRules.FLAG
+GuideRules.LOUD_FIRST = step(
+	FirstLoudRules.GOAL_ID,
+	`Wash {FirstLoudRules.GOAL} cats`,
+	FirstLoudRules.GOAL,
+	FirstLoudRules.COINS,
+	"Sponge",
+	"wash"
+)
+
 -- Switch dirtyGoal (issue 3369): "Wash a dirty cat" counts a dirt level 3 or 4 cat washed by hand, which a common cat
 -- is only now and then, so the goal sat for many washes. While it is current the server makes sure a muddy cat is
 -- in the line (SpaService.newOrder). The step's id is DIRTY_STEP.
@@ -500,7 +513,13 @@ function GuideRules.moreGoal(k: number, small: boolean?, pace: boolean?): number
 	return math.min(GuideRules.MORE_FIRST + GuideRules.MORE_STEP * round, GuideRules.MORE_MOST)
 end
 
-local function stepOf(at: unknown, small: boolean?, levels: boolean?, pace: boolean?): Step?
+local function stepOf(
+	at: unknown,
+	small: boolean?,
+	levels: boolean?,
+	pace: boolean?,
+	loud: boolean?
+): Step?
 	if type(at) ~= "number" or at ~= at or at % 1 ~= 0 or at < 1 or at > MAX_AT then
 		return nil
 	end
@@ -511,6 +530,9 @@ local function stepOf(at: unknown, small: boolean?, levels: boolean?, pace: bool
 	local place = at - base
 	local fixed = list[place]
 	if fixed then
+		if base > 0 and loud and fixed.id == FirstLoudRules.GOAL_ID then
+			return GuideRules.LOUD_FIRST -- (firstLoud)
+		end
 		local swap = if base > 0
 			then (if levels then GuideRules.LEVEL_SWAPS[fixed.id] else nil) or (if pace
 				then GuideRules.PACE_SWAPS[fixed.id]
@@ -532,15 +554,16 @@ end
 
 -- The step at `at`: one of STEPS, or past them the "Wash N cats" for that round. Nil for a number that is no step.
 -- `small` is whether guideSmall is on: the same step with its smaller goal and pay. `levels` is whether toolLevels is
--- on: PATH's LEVEL_SWAPS stand in for their steps.
+-- on: PATH's LEVEL_SWAPS stand in for their steps. `loud` is firstLoud: PATH's first goal is LOUD_FIRST.
 function GuideRules.stepAt(
 	at: unknown,
 	small: boolean?,
 	levels: boolean?,
 	pace: boolean?,
-	word: boolean?
+	word: boolean?,
+	loud: boolean?
 ): Step?
-	local found = stepOf(at, small, levels, pace)
+	local found = stepOf(at, small, levels, pace, loud)
 	if found ~= nil and word and string.find(found.text, "Tier %d") then
 		local copy = table.clone(found :: any)
 		copy.text = string.gsub(found.text, "%f[%a]Tier (%d)", "Level %1")
@@ -549,14 +572,16 @@ function GuideRules.stepAt(
 	return found
 end
 
--- The step at `at` under the switches `isOn` reads (guideSmall, toolLevels, goalPace, goalLevelWord).
+-- The step at `at` under the switches `isOn` reads (guideSmall, toolLevels, goalPace, goalLevelWord,
+-- firstLoud).
 function GuideRules.stepNow(at: unknown, isOn: IsOn): Step?
 	return GuideRules.stepAt(
 		at,
 		isOn(GuideRules.SMALL_FLAG),
 		isOn(GuideRules.LEVELS_FLAG),
 		isOn(GuideRules.PACE_FLAG),
-		isOn(GuideRules.WORD_FLAG)
+		isOn(GuideRules.WORD_FLAG),
+		isOn(GuideRules.LOUD_FLAG)
 	)
 end
 
