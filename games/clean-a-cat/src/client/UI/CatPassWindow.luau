@@ -847,8 +847,8 @@ local function drawNow()
 	p.nonePic.Visible = not shown and RoomFill.on()
 	-- offsets only: a scale-sized piece here let the card grow to the whole room
 	p.nonePic.Size = UDim2.fromOffset(width - 2 * s.pad, s.head * 2)
-	local noneArt = p.nonePic:FindFirstChild("Pic")
-	if noneArt and noneArt:IsA("GuiObject") then
+	local noneArt = p.nonePic:FindFirstChild("Pic") :: GuiObject?
+	if noneArt then
 		noneArt.Size = UDim2.fromOffset(s.head * 2, s.head * 2)
 	end
 	if now == nil or not shown then
