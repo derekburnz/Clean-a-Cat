@@ -35,6 +35,7 @@ local function menu()
 			"snowCrate",
 			"adventLook",
 			"tabFill",
+			"textSizeFit", -- (issue 3626) Advent's door amounts keep their size at the largest text (Kit.keepText)
 		}
 	do
 		h.flag(name, true)
@@ -154,13 +155,25 @@ return {
 		{
 			"TabFillAdvent",
 			function()
-				-- Advent's first open: the frame is the Gifts card as built (tabFrameFirst), and the doors fill it.
-				-- Only in dev's state: with these switches alone the doors' "400" covers its coins at the largest
-				-- text (phonecomfort), as on main (AdventLook's own scene draws Advent at every size)
+				-- Advent's first open: the frame is the Gifts card as built (tabFrameFirst), and the doors fill it
 				menu()
 				if framed() then
 					filled("Advent", tab("Advent"))
 				end
+			end,
+		},
+		-- (issue 3626) Advent after Gifts or Daily keeps the group's frame and width (the tab row does not move) and
+		-- its OPEN stays a full 44 px tap (the gate's tap check), with the doors' amounts clear of their coins
+		{
+			"TabFillGiftsAdvent",
+			function()
+				pair("PlayGifts", "Advent", true)
+			end,
+		},
+		{
+			"TabFillDailyAdvent",
+			function()
+				pair("Checkin", "Advent", true)
 			end,
 		},
 	},

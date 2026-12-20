@@ -63,4 +63,14 @@ return {
 			end,
 		},
 	},
+	close = function()
+		-- (issue 3578 follow-up) a second open of the card in the adventLook look places its X over the coin pill at
+		-- phone (AdventLook after AdventLook does it too; issue 3647): the card is opened once in the plain look
+		-- and put away, as AdventHiddenPlain does, so the next scene file opens it as on a first visit
+		show(false)
+		h.UI.close("Advent")
+		h.UI.setAdvent(false, false, { doors = {}, nextText = nil })
+		h.flag("adventHidden", false)
+		h.flag("adventLook", false)
+	end,
 }
