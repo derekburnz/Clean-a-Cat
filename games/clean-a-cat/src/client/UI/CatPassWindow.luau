@@ -54,6 +54,7 @@ local CatPassLayout = require(script.Parent:WaitForChild("CatPassLayout"))
 -- (christmasEvent, issue 2177) the Christmas look's scene, labels and Claim all's count
 local CatPassXmas = require(script.Parent:WaitForChild("CatPassXmas"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
+local MenuFrame = require(script.Parent:WaitForChild("MenuFrame"))
 local OddsBadge = require(script.Parent:WaitForChild("OddsBadge"))
 local PassBanner = require(script.Parent:WaitForChild("PassBanner"))
 local Portraits = require(script.Parent:WaitForChild("Portraits"))
@@ -755,6 +756,7 @@ local function drawNow()
 		if box and box:IsA("GuiObject") then
 			Icons.draw(name, box :: GuiObject)
 		end
+		MenuFrame.art(p.window, name) -- (menuFrame) the band's side pictures too
 	end
 	p.claimAll.Visible = all
 	p.claimAll.TextSize = s.buttonText

@@ -111,6 +111,13 @@ local canSeeChances = false
 local chanceListeners: { (kind: string) -> () } = {}
 type Tab = QuestTabsViewRules.Tab
 local tab: Tab = "today" -- (questTabs) the tab shown; (questPassAwards, issue 2215) also "awards" and "pass"
+-- Switch questRows (issue 3557, Derek 2026-12-18: menus laid out like his reference pictures, layout not theme): a
+-- quest row reads like the reference's achievement rows: the picture on a rounded square tile with a rim, what to do
+-- in the bold title font, a thicker bar with its count inside it (so the bar runs the row's width), and the coins it
+-- pays in a framed reward chip at the right. Quests still pay by themselves: no Claim button is added.
+local ROWS_FLAG = "questRows"
+local CHIP_FILL, CHIP_EDGE = Color3.fromHex("FFF1C4"), Color3.fromHex("F2B630")
+
 local CRATE_TOP_FLAG = "dailyThree" -- Gameplay's switch for issue 1580 (QuestRules.THREE_FLAG): one switch, both halves
 -- (issue 1738, Derek 2026-12-04: "move weekly crate progress to banner to the right of this week not directly at top
 -- its too annoying") with questTabs, the weekly crate is a small banner in the tab row, right of "This week": its
@@ -245,6 +252,7 @@ local function drawQuest(
 		edge.Color = if accent then Kit.INK else DONE_EDGE
 	end
 	local inset = 10
+	local rows = LiveFlags.isOn(ROWS_FLAG)
 	local pic = frame("Pic", row)
 	pic.AnchorPoint = Vector2.new(0, 0.5)
 	pic.Position = UDim2.new(0, inset, 0.5, 0)
@@ -253,7 +261,13 @@ local function drawQuest(
 		-- (questTabs) a calmer picture: smaller, on a soft round tile of the tab's colour
 		pic.BackgroundTransparency = 0
 		pic.BackgroundColor3 = accent:Lerp(Kit.WHITE, 0.8)
-		Kit.corner(pic, UDim.new(0.5, 0))
+		Kit.corner(pic, UDim.new(if rows then 0.22 else 0.5, 0))
+		if rows then
+			-- (questRows) a framed tile, as the reference's badge frames
+			local rim = Kit.stroke(pic, 3)
+			rim.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+			rim.Color = accent
+		end
 		local inner = frame("Icon", pic)
 		inner.AnchorPoint = Vector2.new(0.5, 0.5)
 		inner.Position = UDim2.fromScale(0.5, 0.5)
@@ -275,6 +289,30 @@ local function drawQuest(
 		local tick = frame("Tick", pays)
 		tick.Size = UDim2.fromOffset(s.icon, s.icon)
 		Icons.draw("Check", tick)
+	elseif rows then
+		-- (questRows) the coins in a framed chip, as the reference's reward boxes
+		local side = s.rowH - 2 * inset - 4
+		local chip = frame("Chip", pays)
+		chip.Size = UDim2.fromOffset(math.min(s.paysW, side + 18), side)
+		chip.BackgroundTransparency = 0
+		chip.BackgroundColor3 = CHIP_FILL
+		Kit.corner(chip, UDim.new(0, 10))
+		local rim = Kit.stroke(chip, 3)
+		rim.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+		rim.Color = CHIP_EDGE
+		local coin = frame("Coin", chip)
+		coin.AnchorPoint = Vector2.new(0.5, 0)
+		coin.Position = UDim2.new(0.5, 0, 0, 3)
+		coin.Size = UDim2.fromOffset(s.pays + 2, s.pays + 2)
+		Icons.draw("Coins", coin)
+		local amount = words("Amount", chip, s.pays - 2)
+		amount.AnchorPoint = Vector2.new(0.5, 1)
+		amount.Position = UDim2.new(0.5, 0, 1, -2)
+		amount.Size = UDim2.new(1, -4, 0, s.pays)
+		amount.TextXAlignment = Enum.TextXAlignment.Center
+		amount.TextColor3 = Kit.GOLD_INK
+		amount.Text = tostring(entry.coins)
+		Kit.shrinkToFit(amount, s.pays - 2)
 	else
 		local coin = frame("Coin", pays)
 		coin.LayoutOrder = 1
@@ -297,7 +335,7 @@ local function drawQuest(
 	midList.VerticalAlignment = Enum.VerticalAlignment.Center
 	local say = words("Say", mid, s.say)
 	say.LayoutOrder = 1
-	say.FontFace = Kit.BODY_FACE
+	say.FontFace = if rows then Font.fromEnum(Kit.FONT) else Kit.BODY_FACE
 	say.TextXAlignment = Enum.TextXAlignment.Left
 	say.Size = UDim2.new(1, 0, 0, s.say + 4)
 	Kit.shrinkToFit(say, s.say)
@@ -308,6 +346,29 @@ local function drawQuest(
 	local prog = frame("Progress", mid)
 	prog.LayoutOrder = 2
 	prog.Size = UDim2.new(1, 0, 0, math.max(s.bar, s.count + 2))
+	if rows then
+		-- (questRows) a thicker bar across the row with its count inside, in white words with an ink outline
+		local high = s.count + 6
+		prog.Size = UDim2.new(1, 0, 0, high)
+		local bar = frame("Bar", prog)
+		bar.Size = UDim2.fromScale(1, 1)
+		bar.BackgroundTransparency = 0
+		bar.BackgroundColor3 = Kit.WHITE
+		Kit.corner(bar, UDim.new(0.5, 0))
+		Kit.stroke(bar, 2)
+		local fill = frame("Fill", bar)
+		fill.BackgroundTransparency = 0
+		fill.BackgroundColor3 = accent or BAR_FILL
+		fill.Size = UDim2.fromScale(QuestViewRules.fill(entry), 1)
+		Kit.corner(fill, UDim.new(0.5, 0))
+		local count = Kit.outlined("Count", bar)
+		count.AnchorPoint = Vector2.new(0.5, 0.5)
+		count.Position = UDim2.fromScale(0.5, 0.5)
+		count.TextSize = s.count
+		count.ZIndex = 2
+		count.Text = QuestViewRules.progressText(entry)
+		return
+	end
 	local n = words("Count", prog, s.count)
 	n.AnchorPoint = Vector2.new(1, 0.5)
 	n.Position = UDim2.fromScale(1, 0.5)

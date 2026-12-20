@@ -13,8 +13,9 @@ Roblox, into the spa room, the yard behind), so they fit the small and the big p
                                  invisible `_Barrier` (solid, CanQuery off) keeps players
                                  out of the props; the door itself is solid. Attachment `PromptAnchor` in front of
                                  the sawhorse at chest height, for the unlock prompt.
-  CleanACat_Area_BackDoorOpen    the same frame with the door swung open flat against the wall's yard side; the
-                                 way through is clear and there is no barrier.
+  CleanACat_Area_BackDoorOpen    the same frame, an open doorway with no leaf and no barrier (issue 3574, Derek
+                                 2026-12-19: the leaf lay flat on the wall's yard side, which is the Cat Hotel's lobby
+                                 now, and showed through its lining beside the entrance as "part of an old map").
 
 Everything stays inside the door's own 6 studs plus the frame and 2.9 studs into the room, clear of the stray box on
 the left and Sam's wash stand on the right in both plots. Nothing sharp and no black: the tape's stripes are the UI
@@ -201,8 +202,7 @@ def build_locked(mat):
 def build_open(mat):
     b = Builder()
     _frame(b)
-    # swung out into the yard on its left hinge and flat against the back of the wall, clear of the way through
-    _door(b, (-DOOR_W / 2 + 0.04, 0.5 + LEAF_T / 2 + 0.02), -180 + 2)
+    # no leaf (issue 3574): swung flat against the wall's yard side it stood in the Cat Hotel's lobby wall
     return [_tris(b.finalize(OPEN, mat))]
 
 

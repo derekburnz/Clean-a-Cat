@@ -114,5 +114,8 @@ return {
 	close = function()
 		side().setAlert("PlayGifts", false)
 		side().setOffered("PlayGifts", false)
+		-- (issue 3561) the Daily window's place and height in its tab group, kept by UI/Window, would set where the
+		-- group's next window opens in later scene files (TabRowStillGiftFirst at notchdev): forgotten here
+		h.UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.Window").forget()
 	end,
 }

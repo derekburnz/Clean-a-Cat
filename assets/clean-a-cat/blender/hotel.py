@@ -343,6 +343,10 @@ WING_DESK = (9.0, 2.0)            # the desk's middle: on the spa wall between t
 WING_MAT = (9.0, 4.7)             # where a guest waits, facing the desk
 WING_ARCH, WING_PART = 5.6, 3.8
 WING_LAMPS = (-6.0, 6.0, 18.0, 30.0)
+# (issue 3573, switch expeditionDesk) the Expedition check-in's place in the lobby: its back to the spa wall's lining
+# (the wainscot's cap stands 0.93 out), left of the main doorway, out of the way in; the game turns it to face the
+# hall. Its counter and floor half ring reach about 7 studs into the lobby.
+EXPEDITION_AT = (-7.6, RY0 + 0.5)
 WALLC, PINK, MINT, CAP, TILES, TILE2 = "spa_cream", "spa_bubblegum", "spa_mint", "offwhite", "spa_tile", "tile_sky"
 
 
@@ -363,6 +367,29 @@ def _ring_stem(b, x, ya, col):
     another part's plane."""
     lo, hi = WING_ARCH + 0.42, WING_ARCH + 0.70
     b.box((x, ya - 0.245, (lo + hi) / 2), (0.3, 0.19, hi - lo), col, bevel=False)
+
+
+BACK_HOLES = ()                    # (x, width, z from, z to) openings through the back wall: real windows (3575)
+
+
+def _back_wall(b, xa, xb, yi, y1):
+    """The back wall between the side walls, with an opening for each of BACK_HOLES: a slab under them, one over
+    them and pieces between (issue 3575). The pieces between stand 0.002 in from both faces, so no face of theirs
+    lies in a slab's plane."""
+    z_lo, z_hi = -BASE - 0.046, WING_H              # (issue 3608) down to the ground past the plot's slab
+    cx, cy, w, t = (xa + xb) / 2, (yi + y1) / 2, xb - xa + 0.02, y1 - yi
+    if not BACK_HOLES:
+        b.box_base((cx, cy, z_lo), (w, t, z_hi - z_lo), WALLC, bevel=False)
+        return
+    h0, h1 = min(h[2] for h in BACK_HOLES), max(h[3] for h in BACK_HOLES)
+    b.box_base((cx, cy, z_lo), (w, t, h0 - z_lo), WALLC, bevel=False)
+    b.box_base((cx, cy, h1), (w, t, z_hi - h1), WALLC, bevel=False)
+    edges = [xa - 0.01]
+    for x, hw, _, _ in sorted(BACK_HOLES):
+        edges += [x - hw / 2, x + hw / 2]
+    edges.append(xb + 0.01)
+    for a, c in zip(edges[::2], edges[1::2]):
+        b.box_base(((a + c) / 2, cy, h0 - 0.02), (c - a, t - 0.004, h1 - h0 + 0.04), WALLC, bevel=False)
 
 
 def _wing_shell(b, art):
@@ -400,8 +427,7 @@ def _wing_shell(b, art):
         # starts inside the spa-wall lining (its back face is at y0 - WALL_SINK), so its end face is buried, not level with it
         b.box_base((xi - sx * 0.08, (y0 + 0.03 + yi + 0.02) / 2, -0.013), (0.2, yi - y0 - 0.01, 2.5), MINT, bevel=False)
         b.box_base((xi - sx * 0.12, cy, 2.44), (0.3, yi - y0 + 0.09, 0.26), CAP, bevel=False)
-    b.box_base(((xa + xb) / 2, (yi + y1) / 2, -BASE - 0.046), (xb - xa + 0.02, y1 - yi, WING_H + BASE + 0.046), WALLC,
-               bevel=False)
+    _back_wall(b, xa, xb, yi, y1)
     b.box_base((cx, y1 + 0.08, -BASE - 0.066), (x1 - x0 + 0.3, 0.2, 3.0 - 0.016 + BASE + 0.066), PINK,
                bevel=False)                                                              # the band outside, the back
     b.box_base(((xa + xb) / 2, yi - 0.08, -0.008), (xb - xa - 0.4, 0.2, 2.5), MINT, bevel=False)
@@ -584,6 +610,7 @@ def hotel_wing_rbx_extras():
     atts = [(WING_NAME, "SpotHotelEnter", at(0.0, RY0 + 1.6)),
             (WING_NAME, "SpotHotelEnter2", at(d2, RY0 + 1.6)),
             (WING_NAME, "SpotHotelDesk", at(WING_MAT[0], WING_MAT[1], FLOOR_UP + 0.1)),
+            (WING_NAME, "SpotExpeditionDesk", at(EXPEDITION_AT[0], EXPEDITION_AT[1], FLOOR_UP, 180.0)),
             (WING_NAME, "SpotHotelBell", at(WING_DESK[0] - 1.1, WING_DESK[1] + 0.3, FLOOR_UP + 3.2))]
     for room, x in sorted(WING_ROOM_X.items()):
         z = BED_TOP if room <= len(ROOMS) else FLOOR_UP
@@ -626,6 +653,8 @@ PLAY_YI, PLAY_Y1 = 24.8, 25.6     # the back wall's inner and outer face: twice 
 PLAY_LOBBY = 7.2                  # the lobby's back edge: the playroom's rugs and toys stay behind it
 PLAY_OUT_Y = 6.5                  # the check-out rug's middle
 PLAY_OUT_X = (7.0, 11.0, 5.0, 13.0, 3.0, 15.0, 1.0, 17.0)       # its cushions, the first four nearest the desk
+PERCH_X = (-2.5, 9.0)             # the window perches on the back wall
+PANE_W, PANE_Z0, PANE_Z1 = 2.6, FLOOR_UP + 3.3, FLOOR_UP + 6.4   # their openings through it (issue 3575)
 PLAY_LAMPS = ((-6.0, 4.6), (6.0, 4.6), (18.0, 4.6), (30.0, 4.6), (-4.0, 15.5), (12.0, 15.5), (28.0, 15.5))
 SISAL, PLAYC = "cardboard", ("spa_bubblegum", "pastel_sky", "spa_mint", "pastel_butter", "pastel_lilac")
 PLAY_SPOTS = []                   # (kind, x, y, z, turn), filled as the pieces are built
@@ -660,13 +689,14 @@ def play_blocks_attribute():
 
 def _play_shell(b, art):
     """The wing's floor, walls, bands and roof, carried back to PLAY_YI."""
-    global WING_YI, WING_Y1
-    old = WING_YI, WING_Y1
+    global WING_YI, WING_Y1, BACK_HOLES
+    old = WING_YI, WING_Y1, BACK_HOLES
     WING_YI, WING_Y1 = PLAY_YI, PLAY_Y1
+    BACK_HOLES = tuple((x, PANE_W, PANE_Z0, PANE_Z1) for x in PERCH_X)
     try:
         _wing_shell(b, art)
     finally:
-        WING_YI, WING_Y1 = old
+        WING_YI, WING_Y1, BACK_HOLES = old
 
 
 def _cat_tree(b, d, x, y, levels, col, turn=0.0):
@@ -817,15 +847,25 @@ def _shelves(b, d, x_wall, ys, zs, col):
             _spot("shelf", xc + 0.05, yy, z + 0.31 + 0.002 * k, 270.0)
 
 
-def _perch(b, d, x, y_wall):
-    """A window perch on the back wall: an arched window over a padded sill shelf."""
-    wz = FLOOR_UP + 4.45                                          # an arched window: a butter frame, sky glass
-    d.box((x, y_wall - 0.04, wz), (2.8, 0.12, 2.6), RAIL, bevel=False)                # 0.02 into the wall
-    d.cyl((x, y_wall - 0.04, wz + 1.3), 1.4, 0.14, RAIL, segments=12, bevel=False, rot=_STAND)
-    d.box((x, y_wall - 0.1125, wz), (2.3, 0.065, 2.4), "pastel_sky", bevel=False)
-    d.cyl((x, y_wall - 0.12, wz + 1.2), 1.15, 0.07, "pastel_sky", segments=12, bevel=False, rot=_STAND)
-    d.box((x, y_wall - 0.16, wz + 0.4), (0.12, 0.04, 2.4), RAIL, bevel=False)      # the glazing bars
-    d.box((x, y_wall - 0.165, wz + 0.5), (2.3, 0.04, 0.12), RAIL, bevel=False)
+def _perch(b, d, g, x, y_wall):
+    """A window perch on the back wall: a real window over a padded sill shelf (issue 3575, Derek 2026-12-19: "make
+    the windows in the back of cat hotel actually functionable"). The opening goes through the wall (BACK_HOLES); a
+    butter frame round it on both faces, a see-through pane (`g`, the _Glass object: solid, 0.6 see-through) in the
+    wall's middle and glazing bars through the pane. Before, it was an arched sky panel painted on the wall."""
+    yo = y_wall + (PLAY_Y1 - PLAY_YI)                             # the wall's outer face
+    hw, z0, z1 = PANE_W / 2, PANE_Z0, PANE_Z1
+    for face, y in ((-1, y_wall), (1, yo)):                       # the frame on the room face, then on the yard face
+        fy = y + face * 0.04                                      # 0.02 into the wall, 0.1 proud of it
+        # each piece laps 0.03 over the opening's edge, so none of its faces lies in the cut wall's planes
+        d.box((x, fy, z0 - 0.155), (PANE_W + 0.78, 0.12, 0.37), RAIL, bevel=False)                  # the sill
+        d.box((x, fy, z1 + 0.155), (PANE_W + 0.78, 0.12, 0.37), RAIL, bevel=False)                  # the head
+        for sx in (-1, 1):                                                                         # the sides
+            d.box((x + sx * (hw + 0.165), fy + face * 0.01, (z0 + z1) / 2), (0.39, 0.12, z1 - z0 - 0.062), RAIL,
+                  bevel=False)
+    ym = (y_wall + yo) / 2
+    g.box((x, ym, (z0 + z1) / 2), (PANE_W + 0.04, 0.08, z1 - z0 + 0.04), "glass", bevel=False)      # 0.02 in the wall
+    d.box((x, ym, (z0 + z1) / 2), (0.14, 0.16, z1 - z0 + 0.03), RAIL, bevel=False)                  # the glazing bars
+    d.box((x, ym, z0 + (z1 - z0) * 0.55), (PANE_W + 0.03, 0.2, 0.14), RAIL, bevel=False)
     z = 2.695                                                     # on the cap rail (its top 2.705), not in it (3031)
     b.box_base((x, y_wall - 0.81, z), (2.8, 1.58, 0.22), RAIL)                    # its back 0.02 off the wall
     for sx in (-1.0, 1.0):
@@ -918,11 +958,13 @@ def _checkout(b, d):
         d.cyl_base((x, PLAY_OUT_Y, FLOOR_UP + 0.07), 0.62, 0.1 + 0.002 * k, PLAYC[k % 4], segments=12, bevel=False)
 
 
-def _play_room(b, d):
+def _play_room(b, d, g=None):
+    g = g if g is not None else Builder()
     PLAY_SPOTS.clear()
     PLAY_BLOCKS.clear()
     x, y = WING_DESK
     _block_box(x, y + 0.05, 2.3, 0.95)                              # the front desk (built by _wing_desk)
+    _block_box(EXPEDITION_AT[0], EXPEDITION_AT[1] + 1.9, 3.3, 1.9)  # the Expedition check-in (issue 3573)
     xa, xb = WING_X[0] + WING_SIDE_T, WING_X[1] - WING_SIDE_T     # -12 to 36
     # play rugs first: the beds and toys stand on top of them
     _rug(d, 11.0, 15.0, 4.6, ("pastel_lilac", "offwhite", "spa_bubblegum"), 1)
@@ -944,8 +986,8 @@ def _play_room(b, d):
     _feeding(b, d, 16.0, PLAY_YI - 1.3)
     # shelves up the left wall, window perches on the back wall, a condo on the right
     _shelves(b, d, xa, (9.5, 12.5, 15.5, 18.5), (1.6, 3.2, 4.8, 6.4), "spa_bubblegum")
-    _perch(b, d, -2.5, PLAY_YI)
-    _perch(b, d, 9.0, PLAY_YI)
+    for px in PERCH_X:
+        _perch(b, d, g, px, PLAY_YI)
     _condo(b, d, xb - 2.2, 15.0, 270.0)
     _scratcher(b, d, -9.0, 9.0, "pastel_butter")
     _scratcher(b, d, 33.5, 9.2, "spa_mint")
@@ -987,14 +1029,14 @@ def _paw_art(art, d):
 
 
 def build_hotel_play(mat):
-    b, a, d = Builder(), Builder(), Builder()
+    b, a, d, g = Builder(), Builder(), Builder(), Builder()
     _play_shell(b, a)
-    _play_room(b, d)
+    _play_room(b, d, g)
     _wing_desk(b, d)
     _checkout(b, d)
     _paw_art(a, d)
     return [_tris(b.finalize(PLAY_NAME, mat)), _tris(a.finalize(PLAY_NAME + "_WallArt", mat)),
-            _tris(d.finalize(PLAY_NAME + "_Decor", mat))] + _play_lamps(mat)
+            _tris(d.finalize(PLAY_NAME + "_Decor", mat)), _tris(g.finalize(PLAY_NAME + "_Glass", mat))] + _play_lamps(mat)
 
 
 def hotel_play_rbx_extras():
@@ -1006,6 +1048,7 @@ def hotel_play_rbx_extras():
     atts = [(PLAY_NAME, "SpotHotelEnter", at(0.0, RY0 + 1.6)),
             (PLAY_NAME, "SpotHotelEnter2", at(d2, RY0 + 1.6)),
             (PLAY_NAME, "SpotHotelDesk", at(WING_MAT[0], WING_MAT[1], FLOOR_UP + 0.1)),
+            (PLAY_NAME, "SpotExpeditionDesk", at(EXPEDITION_AT[0], EXPEDITION_AT[1], FLOOR_UP, 180.0)),
             (PLAY_NAME, "SpotHotelBell", at(WING_DESK[0] - 1.1, WING_DESK[1] + 0.3, FLOOR_UP + 3.2))]
     for k, x in enumerate(PLAY_OUT_X):
         atts.append((PLAY_NAME, f"SpotHotelOut{k + 1}", at(x, PLAY_OUT_Y, FLOOR_UP + 0.17)))
