@@ -11,10 +11,12 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local BuildRules = require(Shared:WaitForChild("BuildRules"))
+local FirstLoudRules = require(Shared:WaitForChild("FirstLoudRules"))
 local GoalAutoRules = require(Shared:WaitForChild("GoalAutoRules"))
 local GuideRules = require(Shared:WaitForChild("GuideRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local SaveSchema = require(Shared:WaitForChild("SaveSchema"))
+local SudsRules = require(Shared:WaitForChild("SudsRules"))
 
 local DataService = require(script.Parent:WaitForChild("DataService"))
 local NetService = require(script.Parent:WaitForChild("NetService"))
@@ -108,6 +110,15 @@ local function update(player: Player, save: SaveSchema.Save, facts: GuideRules.F
 	-- (goalPath, issue 2182) the save moves to the list the switch says; its new step counts as just started
 	local moved = GuideRules.follow(guide, path)
 	save.guide = guide
+	-- (firstLoud, issue 3684) Suds' wash is the first of the first goal's cats, so its bar opens a quarter full; set
+	-- before this wash is counted, so the wash adds to it
+	local first = GuideRules.stepNow(guide.at, LiveFlags.isOn)
+	guide.count = FirstLoudRules.headStart(
+		guide.count,
+		if first and GuideRules.onPath(guide.at) then first.id else nil,
+		SudsRules.cleanStage(save.suds) == SudsRules.DONE,
+		LiveFlags.isOn(FirstLoudRules.FLAG)
+	)
 	if facts and not fresh then
 		GuideRules.count(guide, facts, LiveFlags.isOn, offered)
 	end

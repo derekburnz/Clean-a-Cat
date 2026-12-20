@@ -49,7 +49,8 @@ local function refresh()
 		player:GetAttribute(GuideRules.READY_ATTRIBUTE),
 		LiveFlags.isOn(GuideRules.LEVELS_FLAG), -- toolLevels: "Upgrade the Brush" (issue 2915)
 		LiveFlags.isOn(GuideRules.PACE_FLAG), -- goalPace (issue 3368)
-		LiveFlags.isOn(GuideRules.WORD_FLAG) -- goalLevelWord (issue 3370)
+		LiveFlags.isOn(GuideRules.WORD_FLAG), -- goalLevelWord (issue 3370)
+		LiveFlags.isOn(GuideRules.LOUD_FLAG) -- firstLoud: "Wash 4 cats" first (issue 3684)
 	))
 end
 
