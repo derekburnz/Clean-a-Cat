@@ -22,11 +22,13 @@ function ExpeditionBoardRules.on(isOn: (flag: string) -> boolean): boolean
 end
 
 -- Each expedition's look: the picture (an approved Icons name), the card's colour, how many paws of difficulty and
--- the difficulty word. The pictures stand in until the theme art of the model follow-up lands.
-export type Theme = { icon: string, colour: string, ink: string, paws: number, level: string }
+-- the difficulty word. `picture` is the theme's own art (issue 3622: a cat in the explorer hat in a garden, at a fish
+-- stall, on a roof under the moon, on a cloud island); `icon` is the stand-in drawn until its group upload lands.
+export type Theme = { icon: string, picture: string, colour: string, ink: string, paws: number, level: string }
 ExpeditionBoardRules.THEMES = table.freeze({
 	easy = table.freeze({
 		icon = "ShopBuildGarden",
+		picture = "ExpeditionGarden",
 		colour = "DDF5D2",
 		ink = "2E6B2A",
 		paws = 1,
@@ -34,6 +36,7 @@ ExpeditionBoardRules.THEMES = table.freeze({
 	}),
 	medium = table.freeze({
 		icon = "ShopBuildFishTank",
+		picture = "ExpeditionFish",
 		colour = "D6EEFB",
 		ink = "1F5E84",
 		paws = 2,
@@ -41,6 +44,7 @@ ExpeditionBoardRules.THEMES = table.freeze({
 	}),
 	hard = table.freeze({
 		icon = "Home",
+		picture = "ExpeditionRooftops",
 		colour = "E3DDF7",
 		ink = "3E3A7A",
 		paws = 3,
@@ -48,6 +52,7 @@ ExpeditionBoardRules.THEMES = table.freeze({
 	}),
 	extreme = table.freeze({
 		icon = "Sparkle",
+		picture = "ExpeditionCloud",
 		colour = "FFF0C9",
 		ink = "8F5A00",
 		paws = 4,
@@ -57,6 +62,16 @@ ExpeditionBoardRules.THEMES = table.freeze({
 
 function ExpeditionBoardRules.theme(key: string): Theme
 	return ExpeditionBoardRules.THEMES[key] or ExpeditionBoardRules.THEMES.easy
+end
+
+-- The picture to draw for `name`: a theme's stand-in becomes its own art once `has` says that art has an id.
+function ExpeditionBoardRules.picture(name: string, has: (name: string) -> boolean): string
+	for _, theme in ExpeditionBoardRules.THEMES do
+		if theme.icon == name and has(theme.picture) then
+			return theme.picture
+		end
+	end
+	return name
 end
 
 -- One bonus reward as the player reads it: a picture, a name with its amount, one line of what it is, its percent.

@@ -165,6 +165,13 @@ Icons.IMAGES = {
 	ShopBuildFishTank = "rbxassetid://102206964286819",
 	ShopBuildChandelier = "rbxassetid://88996364713452",
 	ShopBuildRugSet = "rbxassetid://71416731886622",
+	-- (expeditionBoard, issue 3622) the Expedition Desk's theme pictures, CleanACat_Icon_Expedition_*: a cat in the
+	-- explorer hat in a garden, at a fish stall, on a roof under the moon, on a cloud island. Blank until the group
+	-- upload; ExpeditionBoardRules.picture draws each theme's stand-in until then
+	ExpeditionGarden = "",
+	ExpeditionFish = "",
+	ExpeditionRooftops = "",
+	ExpeditionCloud = "",
 	-- the catalogue's later rows (switches doorSign, rinser, towelRack, groomingRoom, cafeCorner; Model-Agent's
 	-- group uploads, run 46450933124)
 	-- the seats outside (switch waitSeats; upload run 47709891389)

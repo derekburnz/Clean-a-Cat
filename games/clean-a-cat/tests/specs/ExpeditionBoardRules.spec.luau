@@ -42,6 +42,22 @@ return function()
 			end
 		)
 
+		it("draws a theme's own picture only once it has an id, else its stand-in", function()
+			local none = function(_name: string): boolean
+				return false
+			end
+			local all = function(_name: string): boolean
+				return true
+			end
+			expect(ExpeditionBoardRules.picture("ShopBuildGarden", none)).to.equal("ShopBuildGarden")
+			expect(ExpeditionBoardRules.picture("ShopBuildGarden", all)).to.equal("ExpeditionGarden")
+			expect(ExpeditionBoardRules.picture("Sparkle", all)).to.equal("ExpeditionCloud")
+			expect(ExpeditionBoardRules.picture("Coins", all)).to.equal("Coins")
+			for _, theme in ExpeditionBoardRules.THEMES do
+				expect(theme.picture ~= theme.icon).to.equal(true)
+			end
+		end)
+
 		it("words every bonus with what it is and how many, in the roll's order", function()
 			local rows = ExpeditionBoardRules.rewardRows(medium, "Silk")
 			expect(#rows).to.equal(4)
