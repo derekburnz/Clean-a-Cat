@@ -97,7 +97,10 @@ end
 local function onHeadOrHat(part: BasePart, model: Model): boolean
 	local at: Instance? = part.Parent
 	while at ~= nil and at ~= (model :: Instance) do
-		if at:IsA("Model") and (string.match(at.Name, "_Head$") or string.match(at.Name, "_Prop%d*$")) then
+		if
+			at:IsA("Model")
+			and (string.match(at.Name, "_Head$") or string.match(at.Name, "_Prop%d*$"))
+		then
 			return true
 		end
 		at = at.Parent
