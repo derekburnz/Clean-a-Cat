@@ -187,18 +187,25 @@ return function()
 			)
 		end)
 
-		it("(giftClear, issue 3628) keeps gifts clear of town stands, behind an off switch", function()
-			expect(table.find(LiveFlags.KEYS, TownGiftRules.CLEAR_FLAG)).to.be.ok()
-			expect(LiveFlags.OFF_BY_DEFAULT[TownGiftRules.CLEAR_FLAG]).to.equal(true)
-			local board = { at = Vector3.new(0, 4, 0), radius = 4.9 }
-			local clear = board.radius + TownGiftRules.STAND_CLEAR
-			expect(TownGiftRules.clearOfStands(Vector3.new(clear, 0, 0), { board })).to.equal(true)
-			expect(TownGiftRules.clearOfStands(Vector3.new(clear - 1, 0, 0), { board })).to.equal(false)
-			expect(TownGiftRules.clearOfStands(Vector3.new(5, 0, 5), {})).to.equal(true)
-			-- one stop, one window: a player opening the board (Look reach 10) or a front ring (about 13 past the
-			-- body) never stands within pickup REACH of a gift that cleared the board
-			expect(TownGiftRules.STAND_CLEAR >= 13 + TownGiftRules.REACH).to.equal(true)
-		end)
+		it(
+			"(giftClear, issue 3628) keeps gifts clear of town stands, behind an off switch",
+			function()
+				expect(table.find(LiveFlags.KEYS, TownGiftRules.CLEAR_FLAG)).to.be.ok()
+				expect(LiveFlags.OFF_BY_DEFAULT[TownGiftRules.CLEAR_FLAG]).to.equal(true)
+				local board = { at = Vector3.new(0, 4, 0), radius = 4.9 }
+				local clear = board.radius + TownGiftRules.STAND_CLEAR
+				expect(TownGiftRules.clearOfStands(Vector3.new(clear, 0, 0), { board })).to.equal(
+					true
+				)
+				expect(TownGiftRules.clearOfStands(Vector3.new(clear - 1, 0, 0), { board })).to.equal(
+					false
+				)
+				expect(TownGiftRules.clearOfStands(Vector3.new(5, 0, 5), {})).to.equal(true)
+				-- one stop, one window: a player opening the board (Look reach 10) or a front ring (about 13 past the
+				-- body) never stands within pickup REACH of a gift that cleared the board
+				expect(TownGiftRules.STAND_CLEAR >= 13 + TownGiftRules.REACH).to.equal(true)
+			end
+		)
 
 		it("shows the ! outside the spa, and inside only in sight", function()
 			local spa = Vector3.new(0, 0, 0)

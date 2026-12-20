@@ -217,7 +217,10 @@ local function findSpot(taken: { Vector3 }): Vector3?
 	for _ = 1, SPAWN_TRIES do
 		local flat =
 			TownGiftRules.ringPoint(SpaLayout.RING_CENTRE, random:NextNumber(), random:NextNumber())
-		if not TownGiftRules.farEnough(flat, taken) or not TownGiftRules.clearOfStands(flat, stands) then
+		if
+			not TownGiftRules.farEnough(flat, taken)
+			or not TownGiftRules.clearOfStands(flat, stands)
+		then
 			continue
 		end
 		local result =
