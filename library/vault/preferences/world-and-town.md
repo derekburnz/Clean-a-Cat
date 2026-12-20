@@ -14,7 +14,7 @@ areas: [gameplay, model, design, vfx]
 - **Things line up:** helper tubs sit in line with the other tubs, not parked at the back. (2026-12-10)
 - **No pointless parts:** a roof starts at the rim; trim that reads as a pointless extension goes. (2026-12-10)
 - **Nothing floats,** effects included (no Z's hanging in the air). Check: [floating-model-parts](../recurring/floating-model-parts.md)
-- **Cat hotel:** a roomy play space, never rows of stalls. (2026-12-09) Its back windows are real see-through windows (2026-12-19, issue 3575); no old door leaf left on a wall (2026-12-19, issue 3574).
+- **Cat hotel:** a roomy play space, never rows of stalls. (2026-12-09) Its back windows are real see-through windows (2026-12-19, issue 3575); no old door leaf left on a wall (2026-12-19, issue 3574). Its guests walk on their legs between spots (never slide, pop or bounce in place) and do different things at once, such as one in the tunnel, one on a cat tree and one at a food bowl: "not exactly like that but that sort of vibe" (2026-12-20, issue 3688).
 
 ## Signs and marks
 - **No repeated signage on every plot.** An empty spa has shut doors and one small Empty sign. (2026-12-16)
