@@ -1,0 +1,1 @@
+- Epic portrait circles lilac under the warm theme (epicLilac, issue 3583): `client/UI/Portraits.luau` (`LILAC_FLAG`, `KEEP_TAG`: `draw` tags an Epic tile `WarmKeep`), `client/UI/WarmTheme.luau` (`KEEP_TAG`: `rolesOf` leaves a tagged piece's background alone).
