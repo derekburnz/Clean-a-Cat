@@ -17,6 +17,10 @@ local ThemeOutsideRules = {}
 
 ThemeOutsideRules.FLAG = "outsideLooks"
 ThemeOutsideRules.ROOF_FLAG = "roofLooks" -- (issue 2998)
+-- (hotelLooks, issue 3619) the Cat Hotel annex behind the spa (HotelWing, HotelPlay, a lower building against the
+-- walk-in spa's back wall since issue 3608) takes the look on its outside too: its own `_Wall`, `_Bands` and `_Roof`
+-- models are dressed as the plot's are, in the hotel's own frame. Its inside stays as it is.
+ThemeOutsideRules.ANNEX_FLAG = "hotelLooks"
 ThemeOutsideRules.ROOF_SHADE = 0.82 -- the roof is the walls' colour times this: the same look, a step deeper
 ThemeOutsideRules.SKINS = "PassThemeOutside" -- the skins' model, inside the theme model so they come and go with it
 ThemeOutsideRules.SKIN = 0.04 -- a skin's thickness: thinner than any facade piece that sits on the wall

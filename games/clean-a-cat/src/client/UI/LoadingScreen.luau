@@ -412,7 +412,9 @@ local function cleanSkip(column: Instance, onSkip: () -> ()): { RBXScriptConnect
 	skip.AutomaticSize = Enum.AutomaticSize.X
 	skip.LayoutOrder = 5
 	skip.Parent = column
-	local pillHeight = SKIP_PILL + 2 * Kit.textGrow(SKIP_WORD) -- (textSizeFit) room for a bigger word
+	-- (textSizeFit) room for a bigger word, held (issue 3623) so the pill and its lip stay smaller than the tap pad
+	-- at the largest text sizes: Kit.pillText below fits the word to the held height
+	local pillHeight = math.min(SKIP_PILL + 2 * Kit.textGrow(SKIP_WORD), TAP_HEIGHT - SKIP_LIP - 4)
 	local lip = frame("Lip", skip, PINK_BOTTOM)
 	lip.AnchorPoint = Vector2.new(0, 0.5)
 	lip.Position = UDim2.fromScale(0, 0.5)

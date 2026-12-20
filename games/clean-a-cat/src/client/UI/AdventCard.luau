@@ -296,7 +296,13 @@ local function door(d: AdventRules.Door, side: number, parent: Instance)
 	end
 	local amountText = if hidden then AdventViewRules.HIDDEN_AMOUNT else d.amount
 	if amountText ~= "" then
-		local amount = words("Amount", amountText, math.max(math.floor(side * 0.2), MIN_TEXT), tile)
+		-- (issue 3623) the amount keeps its size at a larger Roblox text size, so the prize picture stays whole
+		local amount = words(
+			"Amount",
+			amountText,
+			Kit.keepText(math.max(math.floor(side * 0.2), MIN_TEXT)),
+			tile
+		)
 		amount.AnchorPoint = Vector2.new(0.5, 1)
 		amount.Position = UDim2.new(0.5, 0, 1, -2)
 		amount.TextTransparency = if faded then 0.45 else 0
