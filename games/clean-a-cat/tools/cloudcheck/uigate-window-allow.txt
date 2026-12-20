@@ -5,3 +5,4 @@
 # check      scene            window       # reason
 loadsin      *                TownMap      # issue 3649: the scenes' spa owners are made-up user ids, not players in the server; windowPreload fetches the face of every player who is
 emptyspace   RewardsOneDaily  Checkin      # Derek 2026-12-19, Daily tab padded to the Gifts tab's height: fit menus to content (in flight)
+loadsin      QueueHearts      Queue        # issue 3649: dirt level faces are fetched when the line changes (windowPreload, Preload.cats); this scene sets its dirty line as the window opens, so they read as cold

@@ -183,7 +183,8 @@ end
 -- the commonest cats; the windows also draw the other cats' clean portraits (Queue, Hotel, Index), every pet's portrait
 -- and whole picture (Pets, Crates, Crate) and the players' faces (Town map). With the switch on, IDLE_WAIT seconds
 -- after the join batch is in, the rest of them load BATCH at a time, BATCH_GAP seconds apart, so a first open of any
--- window draws them at once. Dirt level portraits stay out: they show only on the counter, one cat at a time.
+-- window draws them at once. Dirt level portraits (432) are too many for that: Preload.cats fetches those of the cats
+-- in line as the line changes.
 PreloadRules.WINDOW_FLAG = "windowPreload"
 PreloadRules.IDLE_WAIT = 1
 PreloadRules.BATCH = 24
