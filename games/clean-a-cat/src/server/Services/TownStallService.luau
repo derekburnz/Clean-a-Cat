@@ -194,7 +194,7 @@ local function give(player: Player, offer: TownStallRules.Offer): (boolean, stri
 	elseif kind == TownStallRules.SUPPLY then
 		local bundle = TownStallRules.bundle(offer.id)
 		if bundle == nil then
-			return false
+			return false, nil
 		end
 		local any = false
 		for _, entry in bundle.uses do

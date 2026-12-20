@@ -531,11 +531,17 @@ function TownStallRules.stockOffer(window: number, row: number, isOn: (string) -
 			base = { slot = slot, id = decor.id, price = decor.price, kind = TownStallRules.DECOR }
 		end
 	end
-	local offer = base
-	if offer == nil then
+	if base == nil then
 		return nil
 	end
-	offer.left = count(window, row, offer.kind :: string)
+	local offer: Offer = {
+		slot = base.slot,
+		id = base.id,
+		price = base.price,
+		rarity = base.rarity,
+		kind = base.kind,
+		left = count(window, row, base.kind :: string),
+	}
 	return offer
 end
 
