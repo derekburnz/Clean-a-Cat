@@ -8,7 +8,7 @@ areas: [ui, design]
 
 Size, place and opening rules: [menus-and-windows](menus-and-windows.md). Single screens: [menu-screens](menu-screens.md).
 
-- **Claim buttons never take their own row:** the button sits on the card it claims. (2026-12-16)
+- **Claim buttons never take their own row:** the button sits on the card it claims. (2026-12-16) A Claim all has no card: it sits at the top right of its window, beside the tabs, never a row of its own: "add claim all to top right of index instead of in its own row" (2026-12-19, issue 3597, switch `claimAllTop`).
 - **The recap button is Claim!** for the reward card; it never walks off to grab the next cat by itself (the "our pick" faces may). (2026-12-16, issue 3333)
 - **The step list stays short:** done steps fade out and the rest move up, so it never covers the scene. (2026-12-16, issue 3361)
 - **Reward pictures fill their card,** big enough to sell the reward, never a small icon in a big box. (2026-12-16)
@@ -22,5 +22,5 @@ Size, place and opening rules: [menus-and-windows](menus-and-windows.md). Single
 - **Big obvious action buttons,** "not just small in the right side of box", fine on every device; a ready build is finished from its own row too (switches `bigBuild`, `rowFinish`, issue 3355). A prompt that only opens a window opens at a tap, no hold (issue 3346). (2026-12-16)
 - **Arrows are real arrows on the exact button** and go once it is started: a ready build points to Upgrades, then to its Finish button (switches `goStarted`, `readyArrow`, issue 3356). (2026-12-16)
 - Pick-one choices (HUD size, songs) are dropdowns with text options, not rows of little picture boxes. (2026-12-09)
-- No coin count in a menu's corner. Volume sliders start at 50%. (2026-12-09)
+- No coin count in a menu's corner (2026-12-09), except a window that spends its own currency, which shows that balance top right (2026-12-19, below). Volume sliders start at 50%. (2026-12-09)
 - No pop-up over a full-screen menu except a warning or a purchase confirmation.
