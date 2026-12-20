@@ -7,11 +7,15 @@
 -- have them go into the menu. When they walk nearby, have it auto open." With the switch on nothing floats over the
 -- cart (the stock and ticks show only in the card), and WalkUpController's ring opens the card (TownStallController.open)
 -- and turns the hand prompt off while the ring stands.
+-- (stallStock, issue 3576) The stock stall: each tile also carries its name, what it is for, how many are left, a
+-- crate's kind (its chances strip) and the Decor Crate's pieces; the card's top line counts down to the next stock
+-- from the server's clock, once a second while the card is open.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local CrateRules = require(Shared:WaitForChild("CrateRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
 local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
@@ -49,9 +53,14 @@ end
 
 -- A supply bundle's or decor piece's picture (Icons); a pet draws its portrait instead.
 local function pictureOf(item: TownStallRules.Item): string?
-	if item.slot == TownStallRules.PET then
+	local kind = TownStallRules.kindOf(item)
+	if kind == TownStallRules.PET then
 		return nil
-	elseif item.slot == TownStallRules.SUPPLY then
+	elseif kind == TownStallRules.CRATE then
+		return CrateRules.icon(item.id)
+	elseif kind == TownStallRules.DECOR_CRATE then
+		return TownStallRules.DECOR_CRATE_ICON
+	elseif kind == TownStallRules.SUPPLY then
 		local bundle = TownStallRules.bundle(item.id)
 		return if bundle then bundle.icon else nil
 	end
@@ -59,28 +68,53 @@ local function pictureOf(item: TownStallRules.Item): string?
 end
 
 local function offerOf(item: TownStallRules.Item): TownStallRules.Offer
-	return { slot = item.slot, id = item.id, price = item.price, rarity = item.rarity }
+	return { slot = item.slot, id = item.id, price = item.price, rarity = item.rarity, kind = item.kind }
+end
+
+-- (stallStock) The top line: the time to the next stock, by the server's clock.
+local function nextLine(): string
+	if stock.nextAt <= 0 then
+		return ""
+	end
+	if stock.stock then
+		return TownStallRules.leftText(stock.nextAt - Workspace:GetServerTimeNow())
+	end
+	return TownStallRules.nextText(stock.nextAt)
 end
 
 local function show()
 	local tiles = {}
 	local have = coins()
+	local big = LiveFlags.isOn(CrateRules.BIG_FLAG)
 	for _, item in stock.items do
 		local pic = pictureOf(item)
+		local offer = offerOf(item)
+		local kind = TownStallRules.kindOf(item)
+		local pool = item.pool
 		table.insert(tiles, {
 			slot = item.slot,
-			pet = if item.slot == TownStallRules.PET then item.id else nil,
+			pet = if kind == TownStallRules.PET then item.id else nil,
 			rarity = item.rarity,
 			icon = pic,
 			priceText = Wallet.format(item.price),
-			say = TownStallRules.say(offerOf(item)),
+			say = TownStallRules.say(offer),
 			done = item.bought or not item.open,
 			afford = have >= item.price,
+			name = if stock.stock then TownStallRules.nameOf(offer) else nil,
+			does = if stock.stock then TownStallRules.does(offer, big) else nil,
+			extra = if stock.stock then TownStallRules.contents(offer) else nil,
+			left = item.left,
+			crate = if kind == TownStallRules.CRATE then item.id else nil,
+			pool = if pool then table.clone(pool) else nil,
+			corner = if kind == TownStallRules.DECOR_CRATE and pool and #pool > 0
+				then `ShopBuild{pool[#pool]}`
+				else nil,
 		})
 	end
 	UI.setStall({
-		next = if stock.nextAt > 0 then TownStallRules.nextText(stock.nextAt) else "",
+		next = nextLine(),
 		tiles = tiles,
+		grid = stock.stock == true,
 	})
 end
 
@@ -190,7 +224,7 @@ local function look()
 		return
 	end
 	addPrompt(model)
-	if on() and #stock.items > 0 and not LiveFlags.isOn(WalkUpRules.FLAG) then
+	if on() and #stock.items > 0 and not LiveFlags.isOn(WalkUpRules.FLAG) and not stock.stock then
 		drawPictures(model)
 	else
 		clearPictures(model)
@@ -219,6 +253,15 @@ function TownStallController.Start()
 		while true do
 			look()
 			task.wait(LOOK_SECONDS)
+		end
+	end)
+	-- (stallStock) the countdown on the open card, once a second; nothing runs while the card is shut
+	task.spawn(function()
+		while true do
+			task.wait(1)
+			if stock.stock and UI.isOpen(TownStallRules.WINDOW) then
+				UI.setStallNext(nextLine())
+			end
 		end
 	end)
 end
