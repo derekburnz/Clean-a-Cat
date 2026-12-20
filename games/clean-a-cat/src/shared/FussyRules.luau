@@ -31,6 +31,10 @@ FussyRules.CALM_SHARE = 0.5 -- of the shake-off's head roll and tail whip
 FussyRules.CALM_PULSE = 1.12 -- the heart's size at the top of its pulse
 FussyRules.CALM_FADE = 0.3 -- seconds the heart takes to fade when the moment ends by itself
 
+-- Switch heartGone (issue 3675; Derek on dev, 2026-12-20: "random heart on cats faces when washing"). Even short, the
+-- heart over a fussy cat read as a stray heart on its face, so with the switch the fussy moment never starts.
+FussyRules.GONE_FLAG = "heartGone"
+
 -- The calming tap (Review-QA on PR 3096: a brush stroke must not calm him before anyone notices). A finger or the
 -- mouse must tap ON the cat or its heart: pressed and lifted within TAP_SECONDS, moved no more than TAP_PIXELS. A
 -- stroke that starts on the cat moves or is held, so it never counts. On a gamepad the A button calms him (the right
