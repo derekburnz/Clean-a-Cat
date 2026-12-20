@@ -750,7 +750,7 @@ function HotelStroll.play(
 		toKind = toKind,
 		fromPose = fromPose,
 		pose = fromPose,
-		frame = nil,
+		frame = nil :: CFrame?,
 	}
 	strolls[guest] = stroll
 	count += 1
