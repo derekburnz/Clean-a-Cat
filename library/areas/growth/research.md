@@ -21,6 +21,7 @@ Finds outside facts: how comparable games work, what Roblox's docs say today, wh
 - **Third-party tools and skills:** read the code before anything is installed, and install nothing on the owner's PC without their say.
 
 ## 5. Reading a video the cloud cannot fetch
+Routed in `library/_shared/tools.md` (one row each for Instagram and YouTube, issue 3686).
 Checked 2026-12-05 (YouTube) and 2026-12-11 (Instagram): curl gets no answer, web fetch gets a bot page, transcript sites fail.
 - **Instagram reel, from any thread with the Chrome tools** (`mcp__claude-in-chrome__*`; Derek's desktop shows as "Browser 2 (Windows)"): open the reel in a new tab, expand the caption and read it as text. Pause the video with a script, then seek it in steps of about 0.3 s and draw each frame into a canvas grid laid over the page, and take one screenshot per grid: the burned-in captions of a 90 s reel read in about 10 screenshots. Faster (2026-12-16, issue 3469): the page text tool returns the caption with no click; the first `<video>` on the page is the reel (the others are the next reels in the feed); for captions that stay a second or more, a step of 1.2 s in a 7 by 2 grid read a 92 s reel in 6 screenshots. Never log in, type or tap like or follow. If Chrome is not connected (the PC is off or the app is closed), do not wait: send Sync-Agent the link with these steps and go on.
 - **YouTube:** Sync-Agent reads it on the PC, signed out, from the Show transcript panel, with nothing installed.
