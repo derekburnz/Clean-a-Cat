@@ -1,0 +1,1 @@
+- `adventSnappy` (issue 3578) the advent card opens a tapped door at once and stops redrawing while nothing changed; needs advent and christmasEvent on. May go live with the next live publish (a fix, nothing paid changes).

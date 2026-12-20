@@ -18,7 +18,18 @@
 --   CrateShelf.set(cards)           the cards (CrateShelfRules.cards)
 --   CrateShelf.onOpen(fn)           fn(kind) on a card's Open
 --   CrateShelf.onOdds(fn)           fn(kind) on a card's odds button or Get more
+--   CrateShelf.warmWith(pets)       (shelfReady) the Pets window's layer, the one way in: while it or this window is
+--                                   open, the cards' pictures are kept ready to draw
 -- UI never fires remotes: CrateShelfController does, and the server checks the crate is held and rolls.
+--
+-- (shelfReady, issue 3584; Derek 2026-12-19: "crates menu when opened you can see everything load in quickly but its
+-- weird seeing it all load in") The window draws its cards on open, and each crate picture, perk icon and pet portrait
+-- then came down and showed one by one. With the switch on: while the Pets window is open (the only way in) every
+-- picture the cards draw is fetched and drawn at 1 px, all but see-through, under everything (as Preload does), so it
+-- is ready to draw when the window opens; and a picture still not loaded on open keeps the body covered in the card's
+-- colour, band and X showing, until all are in or READY_WAIT has passed, then the whole body fades in at once.
+local ContentProvider = game:GetService("ContentProvider")
+local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
@@ -30,6 +41,7 @@ local MoreBelowRules = require(Shared:WaitForChild("MoreBelowRules"))
 
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
+local Motion = require(script.Parent:WaitForChild("Motion"))
 local Portraits = require(script.Parent:WaitForChild("Portraits"))
 local TextInk = require(script.Parent:WaitForChild("TextInk"))
 local Window = require(script.Parent:WaitForChild("Window"))
@@ -54,6 +66,8 @@ local BLUE_TOP, BLUE_BOTTOM = Color3.fromHex("8FD8FF"), Color3.fromHex("4FB3F0")
 local CREAM_TOP, CREAM_BOTTOM = Color3.fromHex("FFFDF6"), Color3.fromHex("FFF0C9")
 local CARD_FILL = Color3.fromHex("FFFBF3")
 local SHADE = 0.45 -- how far a card with none held fades its picture and band
+local READY_FLAG = "shelfReady"
+local READY_WAIT = 0.6 -- (shelfReady) seconds at most the body stays covered for pictures still coming down
 
 -- Design px: full, then compact for a short screen (a phone held sideways).
 local SIZES = {
@@ -445,6 +459,120 @@ local function drawCard(
 	end)
 end
 
+-- (shelfReady) Every picture id the cards draw: the crates, the perk and odds icons, the pets.
+local function imagesOf(list: { CrateShelfRules.Card }): { string }
+	local seen: { [string]: boolean } = {}
+	local out: { string } = {}
+	local function add(id: string?)
+		if id ~= nil and id ~= "" and not seen[id] and not Icons.hasFailed(id) then
+			seen[id] = true
+			table.insert(out, id)
+		end
+	end
+	local images: { [string]: string } = Icons.IMAGES :: any
+	for _, name in { Icons.oddsIcon(), "Sparkle", "Star" } do
+		add(images[name])
+	end
+	for _, card in list do
+		add(images[card.icon])
+		add(images[card.doesIcon])
+		add(images[card.fromIcon])
+		for _, pet in card.pets do
+			add(Portraits.imageFor(pet.pet))
+		end
+	end
+	return out
+end
+
+local warmLayer: ScreenGui? = nil
+local warmKey = ""
+
+local function warmStop()
+	local layer = warmLayer
+	if layer then
+		layer:Destroy()
+	end
+	warmLayer, warmKey = nil, ""
+end
+
+-- (shelfReady) Draws the cards' pictures at 1 px, all but see-through, in a layer under everything, and fetches them.
+local function warmStart()
+	local ids = imagesOf(cards)
+	local key = table.concat(ids, " ")
+	if warmLayer ~= nil and key == warmKey then
+		return
+	end
+	warmStop()
+	local player = Players.LocalPlayer
+	local playerGui = if player then player:FindFirstChildOfClass("PlayerGui") else nil
+	if playerGui == nil or #ids == 0 then
+		return
+	end
+	local layer = Instance.new("ScreenGui")
+	layer.Name = "CrateShelfWarm"
+	layer.ResetOnSpawn = false
+	layer.IgnoreGuiInset = true
+	layer.DisplayOrder = -1000
+	local labels: { Instance } = {}
+	for _, id in ids do
+		local label = Instance.new("ImageLabel")
+		label.Name = "Warm"
+		label.BackgroundTransparency = 1
+		label.BorderSizePixel = 0
+		label.Size = UDim2.fromOffset(1, 1)
+		label.ImageTransparency = 0.99
+		label.Active = false
+		label.Image = id
+		label.Parent = layer
+		table.insert(labels, label)
+	end
+	layer.Parent = playerGui
+	warmLayer, warmKey = layer, key
+	task.spawn(function()
+		pcall(function()
+			ContentProvider:PreloadAsync(labels)
+		end)
+	end)
+end
+
+local warmCheck: (() -> ())? = nil
+
+-- (shelfReady) On open: a picture not loaded yet keeps the body covered until all are, READY_WAIT at most.
+local function holdUntilReady()
+	local w, holder = window, content
+	if w == nil or holder == nil or not w.layer.Visible then
+		return
+	end
+	local waiting: { ImageLabel } = {}
+	for _, d in holder:GetDescendants() do
+		-- read as any: a picture reports false until Roblox can draw it (nil where IsLoaded is not known)
+		if d:IsA("ImageLabel") and (d :: any).IsLoaded == false then
+			table.insert(waiting, d :: ImageLabel)
+		end
+	end
+	if #waiting == 0 then
+		return
+	end
+	local release = Motion.coverBody(w.card, w.band)
+	local started = os.clock()
+	task.spawn(function()
+		while os.clock() - started < READY_WAIT and w.layer.Visible do
+			local all = true
+			for _, label in waiting do
+				if label.Parent ~= nil and (label :: any).IsLoaded == false then
+					all = false
+					break
+				end
+			end
+			if all then
+				break
+			end
+			task.wait()
+		end
+		release()
+	end)
+end
+
 function CrateShelf.refresh()
 	local w, holder = window, content
 	if w == nil or holder == nil or not w.layer.Visible then
@@ -564,6 +692,35 @@ end
 function CrateShelf.set(new: { CrateShelfRules.Card })
 	cards = new
 	CrateShelf.refresh()
+	local check = warmCheck
+	if check then
+		check()
+	end
+end
+
+-- (shelfReady) Keeps the cards' pictures ready to draw while the Pets window (`pets`, the one way in) or this window is
+-- open; drops them once both are shut. Does nothing with the switch off.
+function CrateShelf.warmWith(pets: GuiObject)
+	local function check()
+		if not LiveFlags.isOn(READY_FLAG) then
+			if warmLayer ~= nil then
+				warmStop()
+			end
+			return
+		end
+		local w = window
+		if #cards > 0 and (pets.Visible or (w ~= nil and w.layer.Visible)) then
+			warmStart()
+		else
+			warmStop()
+		end
+	end
+	warmCheck = check
+	pets:GetPropertyChangedSignal("Visible"):Connect(check)
+	local w = window
+	if w then
+		w.layer:GetPropertyChangedSignal("Visible"):Connect(check)
+	end
 end
 
 function CrateShelf.onOpen(fn: (kind: string) -> ())
@@ -580,7 +737,12 @@ function CrateShelf.build(root: Instance): Frame
 	w.close.Activated:Connect(function()
 		w.layer.Visible = false
 	end)
-	w.layer:GetPropertyChangedSignal("Visible"):Connect(CrateShelf.refresh)
+	w.layer:GetPropertyChangedSignal("Visible"):Connect(function()
+		CrateShelf.refresh()
+		if w.layer.Visible and LiveFlags.isOn(READY_FLAG) then
+			holdUntilReady() -- (shelfReady) the body shows whole, never its pictures one by one
+		end
+	end)
 	local holder = box("Crates", w.body)
 	holder.AutomaticSize = Enum.AutomaticSize.Y
 	holder.Size = UDim2.fromScale(1, 0)
