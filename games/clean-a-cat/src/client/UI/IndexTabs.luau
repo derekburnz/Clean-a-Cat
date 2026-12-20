@@ -224,6 +224,7 @@ local jumpKey: string? = nil
 local backBound = false
 local sizesNow: Sizes = SIZES.full
 local goalsRoom = 0
+local claimAllTop = false -- (claimAllTop, issue 3597) the green Claim all shows at the top row's end
 local goalChip = "" -- the chip whose milestone goal the top row shows
 local drawGoals: () -> ()
 
@@ -585,7 +586,8 @@ local function drawGoal(
 	Kit.corner(pill, UDim.new(0, 14))
 	local edge = Kit.stroke(pill, 3)
 	edge.Color = Kit.line()
-	local claimW = if banner.ready then 100 else 0
+	-- (claimAllTop) beside the Claim all at the top the goal has no Claim of its own: one green button claims them all
+	local claimW = if banner.ready and not claimAllTop then 100 else 0
 	local head = words("Head", pill, Kit.INK, 20)
 	head.AutomaticSize = Enum.AutomaticSize.None
 	head.TextXAlignment = Enum.TextXAlignment.Left
@@ -623,7 +625,7 @@ local function drawGoal(
 		Kit.shrinkToFit(reward, 19)
 	end
 	reward.Text = rewardText
-	if banner.ready and row then
+	if banner.ready and row and claimW > 0 then
 		local key = row.key
 		local claim = Window.button("Claim", "Claim", pill, CLAIM_TOP, CLAIM_BOTTOM)
 		claim.AnchorPoint = Vector2.new(1, 0.5)
@@ -1396,17 +1398,21 @@ redraw = function()
 	end
 	local tabsW = #IndexTabRules.TABS * (s.tabW + GAP)
 	p.tabsRow.Size = UDim2.fromOffset(tabsW, rowH)
-	goalsRoom = inner - tabsW - GAP
-	p.goals.Size = UDim2.fromOffset(goalsRoom, rowH)
-	drawGoals()
 
-	-- (claimAllMiddle, issue 3512) the green Claim all under the tabs while two or more steps wait on any rarity
+	-- (claimAllMiddle, issue 3512) the green Claim all under the tabs while two or more steps wait on any rarity;
+	-- (claimAllTop, issue 3597) at the top row's right end instead, beside the goals
 	local stack = p.topRow.Parent :: Frame
 	local oldAll = stack:FindFirstChild("ClaimAllRow")
 	if oldAll then
 		oldAll:Destroy()
 	end
+	local oldTop = p.topRow:FindFirstChild("ClaimAllTop")
+	if oldTop then
+		oldTop:Destroy()
+	end
 	local allTaken = 0
+	local topTaken = 0
+	claimAllTop = false
 	if
 		ClaimAllButton.isOn()
 		and LiveFlags.isOn(IndexMilestones.FLAG)
@@ -1419,14 +1425,24 @@ redraw = function()
 			end
 		end
 		if ClaimAllRules.offer(waiting, LiveFlags.isOn) then
-			ClaimAllButton.draw(stack, 2, tapH, waiting, function()
+			local function claimAll()
 				for _, listener in claimAllListeners do
 					task.spawn(listener)
 				end
-			end)
-			allTaken = ClaimAllButton.height(tapH) + GAP
+			end
+			if ClaimAllButton.topOn() then
+				ClaimAllButton.drawTop(p.topRow, 3, tapH, rowH, waiting, claimAll)
+				topTaken = ClaimAllButton.topWidth(tapH) + GAP
+				claimAllTop = true
+			else
+				ClaimAllButton.draw(stack, 2, tapH, waiting, claimAll)
+				allTaken = ClaimAllButton.height(tapH) + GAP
+			end
 		end
 	end
+	goalsRoom = inner - tabsW - GAP - topTaken
+	p.goals.Size = UDim2.fromOffset(goalsRoom, rowH)
+	drawGoals()
 
 	-- Chips (none in the one list: its headers do their job)
 	p.chipsRow.Visible = not listMode
