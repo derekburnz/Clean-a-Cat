@@ -228,16 +228,38 @@ async function runProfile(profile, shard = parseShard(args.shard)) {
     // a Lua closure, not a host function: a pcall under a JS callback fails in luau-rs ("invalid async callback
     // continuation"), and UI code may guard its first draw with one
     const open = lua.load('local open, name = ... return function() return open(name) end').call(scenes.rawGet('open'), name)[0];
+    // (issue 3594) each window the scene shows, counted on its first frame and half a second on (ui-shim windowWatch)
+    fn('windowWatch').call(true);
     run(open, 1.5);
+    const loads = readLoads(String(fn('windowWatch').call(false)[0]));
     const jitter = watch();
     const touchControls = fn('touchControls').call()[0] !== false;
-    results.push({ scene: name, nodes: snapshot(), errors: takeErrors(), jitter, touchControls });
+    results.push({ scene: name, nodes: snapshot(), errors: takeErrors(), jitter, touchControls, loads });
     run(scenes.rawGet('close'), 0.6);
     takeErrors();
     collect(lua, name);
   }
   leaveFile();
   return results;
+}
+
+// ui-shim windowWatch's lines: window TAB seconds TAB first pieces, pictures, words TAB later pieces, pictures, words
+// TAB touched (the scene's own code changed it in between) TAB cold (distinct picture ids on the first frame that
+// were not preloaded before the window opened)
+function readLoads(raw) {
+  return raw
+    .split('\n')
+    .filter(Boolean)
+    .map((line) => {
+      const [window, dt, p0, i0, w0, p1, i1, w1, touched, cold] = line.split('\t');
+      return {
+        window,
+        dt: Number(dt),
+        first: { pieces: Number(p0), pictures: Number(i0), words: Number(w0), cold: Number(cold) },
+        later: { pieces: Number(p1), pictures: Number(i1), words: Number(w1) },
+        touched: touched === '1',
+      };
+    });
 }
 
 // Luau: returns a function that reads every switch (ReplicatedStorage's LiveFlag_ attributes, and the UIGatePin_ pins
