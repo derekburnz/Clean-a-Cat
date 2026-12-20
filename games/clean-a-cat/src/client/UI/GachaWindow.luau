@@ -9,6 +9,9 @@
 --   the shards:   the shards held and the featured items they buy (the same two taps)
 --   the results:  after a roll, each item with a sparkle when new or "+N" shards when a duplicate
 -- The odds page lists every item with its own chance under its rarity, and the notes. No timers, no hurry words.
+-- (eventClear, issue 3587) the bells in the top right corner, the chances as coloured words with a worded Odds
+-- button, the pity as a labelled bar card, the shard shop as a titled card of item tiles, and an odds page of white
+-- cards in dark ink, one per rarity (clearTop and the pieces after it).
 --
 --   GachaWindow.build(root)       makes the window once and returns its layer
 --   GachaWindow.set(state)        the State below
@@ -21,7 +24,9 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local EventGachaRules = require(Shared:WaitForChild("EventGachaRules"))
 local GachaViewRules = require(Shared:WaitForChild("GachaViewRules"))
+local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 
 local BuyGuard = require(script.Parent:WaitForChild("BuyGuard"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
@@ -101,6 +106,12 @@ local armedAt = 0
 local rollListeners: { (size: number) -> () } = {}
 local robuxListeners: { (size: number) -> () } = {}
 local shardListeners: { (id: string) -> () } = {}
+
+local CLEAR_FLAG = "eventClear" -- (issue 3587) the clear layout: see clearTop and the pieces after it
+
+local function isClear(): boolean
+	return LiveFlags.isOn(CLEAR_FLAG)
+end
 
 local function fire(list: { any }, ...: any)
 	for _, fn in list do
@@ -276,11 +287,22 @@ local function chipsRow(s: Sizes, parent: Instance)
 	end)
 end
 
+local function anyRobux(): boolean
+	for _, roll in state.rolls do
+		if roll.robux then
+			return true
+		end
+	end
+	return false
+end
+
 local function rollCard(roll: GachaViewRules.Roll, s: Sizes, parent: Instance, order: number)
 	local c = card(`Roll_{roll.size}`, parent, CARD_FILL, order)
+	-- (eventClear) room for a Robux button only when some roll has one: no empty space under the price
+	local buttons = if isClear() and not anyRobux() then 1 else 2
 	c.Size = UDim2.fromOffset(
 		math.floor((s.width - s.pad * 2 - s.gap * 4 - 16) / 3),
-		s.big + s.pic + s.button * 2 + 48
+		s.big + s.pic + s.button * buttons + (if buttons == 1 then 36 else 48)
 	)
 	local pad = Instance.new("UIPadding")
 	pad.PaddingTop, pad.PaddingBottom = UDim.new(0, 6), UDim.new(0, 6)
@@ -491,6 +513,348 @@ local function oddsPage(s: Sizes, parent: Instance)
 	end
 end
 
+-- (eventClear, issue 3587; Derek 2026-12-19: "the bottom of the snow globe menu is poorly designed and the odds button
+-- icon looks a little weird and inside the odds menu is also not designed easy to read/see", and "no need for the
+-- bottom part of the menu to be so unclear also for gacha") The bells in the top right corner, the chances as
+-- coloured words with a worded Odds button, the pity as a labelled bar card, the shard shop as a titled card of item
+-- tiles, and an odds page of white cards in dark ink, one per rarity.
+local CLEAR = {
+	full = { tile = 172, line = 20, pity = 64 },
+	short = { tile = 140, line = 17, pity = 52 },
+}
+local ROW_FILL = Color3.fromHex("FBF4FF")
+
+-- Dark words on a light card.
+local function ink(text: string, size: number, parent: Instance, order: number): TextLabel
+	local label = Instance.new("TextLabel")
+	label.Name = "Ink"
+	label.BackgroundTransparency = 1
+	label.Font = Kit.FONT
+	label.TextColor3 = Kit.INK
+	label.TextXAlignment = Enum.TextXAlignment.Left
+	label.AutomaticSize = Enum.AutomaticSize.XY
+	label.Size = UDim2.fromOffset(0, 0)
+	label.LayoutOrder = order
+	label.Text = text
+	label.TextSize = size
+	Kit.minText(label)
+	label.Parent = parent
+	return label
+end
+
+-- A button of words alone ("Odds", "Back").
+local function wordButton(
+	name: string,
+	text: string,
+	s: Sizes,
+	parent: Instance,
+	top: Color3,
+	bottom: Color3,
+	order: number
+): TextButton
+	local b = Window.button(name, "", parent, top, bottom)
+	b.AutomaticSize = Enum.AutomaticSize.X
+	b.Size = UDim2.fromOffset(s.button, s.button)
+	b.LayoutOrder = order
+	local pad = Instance.new("UIPadding")
+	pad.PaddingLeft, pad.PaddingRight = UDim.new(0, 14), UDim.new(0, 14)
+	pad.Parent = b
+	list(b, true, 6)
+	words(text, s.text, b, 1)
+	return b
+end
+
+-- Something placed at the left or right of a strip, as wide as its contents.
+local function side(
+	name: string,
+	parent: Instance,
+	right: boolean,
+	height: number,
+	gap: number
+): Frame
+	local f = box(name, parent)
+	f.AnchorPoint = Vector2.new(if right then 1 else 0, 0.5)
+	f.Position = UDim2.new(if right then 1 else 0, if right then -4 else 4, 0.5, 0)
+	f.AutomaticSize = Enum.AutomaticSize.X
+	f.Size = UDim2.fromOffset(0, height)
+	list(f, true, gap).HorizontalAlignment = if right
+		then Enum.HorizontalAlignment.Right
+		else Enum.HorizontalAlignment.Left
+	return f
+end
+
+-- A white chip holding a picture and a count: the bells in the corner, the shards in the shop's head.
+local function haveChip(
+	name: string,
+	pic: string,
+	text: string,
+	say: string,
+	s: Sizes,
+	parent: Instance,
+	order: number
+)
+	local have = card(name, parent, Kit.WHITE, order)
+	have.AutomaticSize = Enum.AutomaticSize.X
+	have.Size = UDim2.fromOffset(0, s.button - 4)
+	local pad = Instance.new("UIPadding")
+	pad.PaddingLeft, pad.PaddingRight = UDim.new(0, 10), UDim.new(0, 14)
+	pad.Parent = have
+	list(have, true, 6)
+	icon(pic, s.button - 16, have, 1)
+	words(text, s.text, have, 2)
+	have:SetAttribute("Says", say)
+end
+
+-- The top strip: the chances and the Odds button on the left, the bells in the top right corner.
+local function clearTop(s: Sizes, parent: Instance)
+	local strip = box("Top", parent, 1)
+	strip.Size = UDim2.new(1, 0, 0, s.button)
+	local left = side("Chances", strip, false, s.button, s.gap + 4)
+	for index, chip in GachaViewRules.chips() do
+		local label = words(chip.text, s.small + 2, left, index)
+		label.TextColor3 = Color3.fromHex(chip.colour)
+		label:SetAttribute("Says", chip.text)
+	end
+	local odds = wordButton("Odds", "Odds", s, left, Kit.WHITE, Kit.CREAM, 10)
+	odds:SetAttribute("Says", "Every item's chance")
+	odds.Activated:Connect(function()
+		GachaWindow.showOdds(true)
+	end)
+	local right = side("Corner", strip, true, s.button, 6)
+	haveChip(
+		"Have",
+		GachaViewRules.BELL_ICON,
+		state.bells,
+		`You have {state.bells} bells`,
+		s,
+		right,
+		1
+	)
+end
+
+-- The pity: "Legendary sure in 7 rolls" beside a bar that fills as rolls go by without one.
+local function clearPity(c: typeof(CLEAR.full), parent: Instance, order: number)
+	local holder = box("SureRow", parent, order)
+	holder.Size = UDim2.new(1, 0, 0, c.pity + 6)
+	local f = card("Sure", holder, Kit.WHITE, 1)
+	f.Position = UDim2.fromOffset(3, 3)
+	f.Size = UDim2.new(1, -6, 0, c.pity)
+	f:SetAttribute("Says", state.sure)
+	local left = side("Words", f, false, c.pity, 8)
+	local pad = Instance.new("UIPadding")
+	pad.PaddingLeft = UDim.new(0, 8)
+	pad.Parent = left
+	icon(GachaViewRules.LEGENDARY_ICON, c.pity - 16, left, 1)
+	local n = tonumber(string.match(state.sure, "%d+")) or EventGachaRules.PITY
+	ink(`{state.sure} {if n == 1 then "roll" else "rolls"}`, c.line + 2, left, 2)
+	-- the bar: gold fills as the sure Legendary comes closer
+	local done = math.clamp(EventGachaRules.PITY - n, 0, EventGachaRules.PITY)
+	local bar = box("Bar", f)
+	bar.AnchorPoint = Vector2.new(1, 0.5)
+	bar.Position = UDim2.new(1, -14, 0.5, 0)
+	bar.Size = UDim2.new(0.32, 0, 0, math.floor(c.pity * 0.45))
+	bar.BackgroundTransparency = 0
+	bar.BackgroundColor3 = Kit.CREAM
+	bar.ClipsDescendants = true
+	Kit.corner(bar, UDim.new(0.5, 0))
+	Kit.stroke(bar, 2)
+	local fill = box("Fill", bar)
+	fill.BackgroundTransparency = 0
+	fill.BackgroundColor3 = Color3.fromHex(GachaViewRules.COLOUR.Legendary)
+	fill.Size = UDim2.fromScale(done / EventGachaRules.PITY, 1)
+	Kit.corner(fill, UDim.new(0.5, 0))
+	local count = ink(`{done}/{EventGachaRules.PITY}`, c.line, bar, 1)
+	count.AnchorPoint = Vector2.new(0.5, 0.5)
+	count.Position = UDim2.fromScale(0.5, 0.5)
+	count.ZIndex = 3
+end
+
+-- One shard shop item: the picture, its name, then the price or a tick.
+local function shardTile(
+	f: GachaViewRules.Featured,
+	s: Sizes,
+	c: typeof(CLEAR.full),
+	parent: Instance,
+	order: number
+)
+	local t = card(`Featured_{f.id}`, parent, Kit.CREAM, order)
+	t:SetAttribute("Says", f.say)
+	local pad = Instance.new("UIPadding")
+	pad.PaddingTop, pad.PaddingBottom = UDim.new(0, 6), UDim.new(0, 6)
+	pad.Parent = t
+	list(t, false, 4).VerticalAlignment = Enum.VerticalAlignment.Top
+	icon(f.icon, s.pic, t, 1)
+	-- the name on up to two lines inside the tile ("Gingerbread counter" is wider than a phone tile)
+	local name = ink(f.say, c.line - 2, t, 2)
+	name.TextXAlignment = Enum.TextXAlignment.Center
+	name.TextWrapped = true
+	name.AutomaticSize = Enum.AutomaticSize.None
+	name.Size = UDim2.new(1, -10, 0, math.ceil((c.line - 2) * 2.4))
+	if f.owned then
+		local mark = strip("Owned", t, 3, s.button, 4)
+		icon("Check", s.button - 16, mark, 1)
+		ink("Owned", c.line, mark, 2)
+		return
+	end
+	local key = `shard{f.id}`
+	local b = if isArmed(key)
+		then sureButton("buy", s, t)
+		else picButton(
+			"Price",
+			GachaViewRules.SHARD_ICON,
+			tostring(f.shards),
+			s,
+			t,
+			if f.afford then GOLD_TOP else shortTop(),
+			if f.afford then GOLD_BOTTOM else shortBottom()
+		)
+	b.LayoutOrder = 3
+	b:SetAttribute("Says", `{f.say} for {f.shards} shards`)
+	twoTaps(b, key, f.afford, function()
+		fire(shardListeners, f.id)
+	end)
+end
+
+-- The shard shop: its name and the shards held on top, one plain line, then the items as tiles.
+local function clearShards(s: Sizes, c: typeof(CLEAR.full), parent: Instance, order: number)
+	local holder = box("ShardsRow", parent, order)
+	holder.AutomaticSize = Enum.AutomaticSize.Y
+	holder.Size = UDim2.fromScale(1, 0)
+	local room = Instance.new("UIPadding") -- the card's outline stays inside the scroll
+	room.PaddingLeft, room.PaddingRight = UDim.new(0, 3), UDim.new(0, 3)
+	room.PaddingTop, room.PaddingBottom = UDim.new(0, 3), UDim.new(0, 3)
+	room.Parent = holder
+	local f = card("Shards", holder, Kit.WHITE, 1)
+	f.AutomaticSize = Enum.AutomaticSize.Y
+	f.Size = UDim2.fromScale(1, 0)
+	local pad = Instance.new("UIPadding")
+	pad.PaddingTop, pad.PaddingBottom = UDim.new(0, 8), UDim.new(0, 10)
+	pad.PaddingLeft, pad.PaddingRight = UDim.new(0, 10), UDim.new(0, 10)
+	pad.Parent = f
+	list(f, false, 6).VerticalAlignment = Enum.VerticalAlignment.Top
+	local head = box("Head", f, 1)
+	head.Size = UDim2.new(1, 0, 0, s.button)
+	local title = side("Title", head, false, s.button, 6)
+	icon(GachaViewRules.SHARD_ICON, s.button - 12, title, 1)
+	words("Shard shop", s.text, title, 2)
+	local right = side("Have", head, true, s.button, 6)
+	ink("You have", c.line, right, 1)
+	haveChip("Count", GachaViewRules.SHARD_ICON, state.shards, `{state.shards} shards`, s, right, 2)
+	local help = ink("An item you already have turns into shards. Shards buy these:", c.line, f, 2)
+	help.TextWrapped = true
+	help.AutomaticSize = Enum.AutomaticSize.Y
+	help.Size = UDim2.fromScale(1, 0)
+	local g = box("Items", f, 3)
+	g.AutomaticSize = Enum.AutomaticSize.Y
+	g.Size = UDim2.fromScale(1, 0)
+	local grid = Instance.new("UIGridLayout")
+	grid.CellSize =
+		UDim2.fromOffset(c.tile, 12 + s.pic + 4 + math.ceil((c.line - 2) * 2.4) + 4 + s.button)
+	grid.CellPadding = UDim2.fromOffset(s.gap + 4, s.gap)
+	grid.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	grid.SortOrder = Enum.SortOrder.LayoutOrder
+	grid.Parent = g
+	for index, item in state.featured do
+		shardTile(item, s, c, g, index)
+	end
+end
+
+-- The odds page: a Back button and the heading, then one white card per rarity in dark ink, and the notes.
+local function clearOdds(s: Sizes, c: typeof(CLEAR.full), parent: Instance)
+	local top = box("Top", parent, 1)
+	top.Size = UDim2.new(1, 0, 0, s.button)
+	local left = side("Back", top, false, s.button, s.gap)
+	local back = wordButton("Back", "Back", s, left, GREEN_TOP, GREEN_BOTTOM, 1)
+	back:SetAttribute("Says", "Back to the rolls")
+	back.Activated:Connect(function()
+		GachaWindow.showOdds(false)
+	end)
+	words(GachaViewRules.oddsHead(), s.text, left, 2)
+	local scroll = Instance.new("ScrollingFrame")
+	scroll.Name = "Odds"
+	scroll.LayoutOrder = 2
+	scroll.BackgroundTransparency = 1
+	scroll.BorderSizePixel = 0
+	scroll.ScrollBarThickness = 6
+	scroll.ScrollingDirection = Enum.ScrollingDirection.Y
+	scroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
+	scroll.CanvasSize = UDim2.new()
+	scroll.Size = UDim2.new(1, 0, 0, s.odds)
+	scroll.Parent = parent
+	local inside = box("Inside", scroll)
+	inside.AutomaticSize = Enum.AutomaticSize.Y
+	inside.Size = UDim2.new(1, -10, 0, 0)
+	list(inside, false, s.gap + 2).VerticalAlignment = Enum.VerticalAlignment.Top
+	local room = Instance.new("UIPadding")
+	room.PaddingLeft, room.PaddingRight = UDim.new(0, 3), UDim.new(0, 3)
+	room.PaddingTop, room.PaddingBottom = UDim.new(0, 3), UDim.new(0, 3)
+	room.Parent = inside
+	local rowH = s.icon + 10
+	for order, chip in GachaViewRules.chips() do
+		local colour = Color3.fromHex(chip.colour)
+		local f = card(`Rarity_{chip.rarity}`, inside, Kit.WHITE, order, colour)
+		f.AutomaticSize = Enum.AutomaticSize.Y
+		f.Size = UDim2.fromScale(1, 0)
+		list(f, false, 0).VerticalAlignment = Enum.VerticalAlignment.Top
+		-- the head: the rarity's colour, its name and its total chance
+		-- inset pieces with their own round corners: a square fill would poke out of the card's round corners
+		local inset = Instance.new("UIPadding")
+		inset.PaddingTop, inset.PaddingBottom = UDim.new(0, 4), UDim.new(0, 4)
+		inset.PaddingLeft, inset.PaddingRight = UDim.new(0, 4), UDim.new(0, 4)
+		inset.Parent = f
+		local head = box("Head", f, 0)
+		head.BackgroundTransparency = 0
+		head.BackgroundColor3 = colour
+		head.Size = UDim2.new(1, 0, 0, s.icon + 12)
+		Kit.corner(head, UDim.new(0, 12))
+		local name = words(chip.text, s.text, head, 1)
+		name.AnchorPoint = Vector2.new(0, 0.5)
+		name.Position = UDim2.new(0, 14, 0.5, 0)
+		head:SetAttribute("Says", chip.text)
+		local n = 0
+		for _, r in GachaViewRules.odds() do
+			if r.rarity == chip.rarity then
+				n += 1
+				local line = box(`Item_{r.id}`, f, n)
+				line.Size = UDim2.new(1, 0, 0, rowH)
+				line.BackgroundTransparency = if n % 2 == 0 then 0 else 1
+				line.BackgroundColor3 = ROW_FILL
+				Kit.corner(line, UDim.new(0, 10))
+				line:SetAttribute("Says", `{r.say} {r.text}`)
+				local pic = box("Pic", line)
+				pic.AnchorPoint = Vector2.new(0, 0.5)
+				pic.Position = UDim2.new(0, 14, 0.5, 0)
+				pic.Size = UDim2.fromOffset(s.icon, s.icon)
+				Icons.draw(r.icon, pic)
+				local label = ink(r.say, c.line + 2, line, 1)
+				label.AnchorPoint = Vector2.new(0, 0.5)
+				label.Position = UDim2.new(0, 26 + s.icon, 0.5, 0)
+				local chance = ink(r.text, c.line + 2, line, 2)
+				chance.AnchorPoint = Vector2.new(1, 0.5)
+				chance.Position = UDim2.new(1, -16, 0.5, 0)
+				chance.TextXAlignment = Enum.TextXAlignment.Right
+				local bearing = Instance.new("UIPadding") -- the first digit's side bearing stays inside the row
+				bearing.PaddingLeft = UDim.new(0, 3)
+				bearing.Parent = chance
+			end
+		end
+	end
+	local notes = card("Notes", inside, Kit.CREAM, 10)
+	notes.AutomaticSize = Enum.AutomaticSize.Y
+	notes.Size = UDim2.fromScale(1, 0)
+	local pad = Instance.new("UIPadding")
+	pad.PaddingTop, pad.PaddingBottom = UDim.new(0, 10), UDim.new(0, 10)
+	pad.PaddingLeft, pad.PaddingRight = UDim.new(0, 14), UDim.new(0, 14)
+	pad.Parent = notes
+	list(notes, false, 6).HorizontalAlignment = Enum.HorizontalAlignment.Left
+	for index, note in GachaViewRules.NOTES do
+		local label = ink(note, c.line, notes, index)
+		label.TextWrapped = true
+		label.AutomaticSize = Enum.AutomaticSize.Y
+		label.Size = UDim2.fromScale(1, 0)
+	end
+end
+
 function GachaWindow.refresh()
 	local w, holder = window, content
 	if w == nil or holder == nil or not w.layer.Visible then
@@ -514,11 +878,21 @@ function GachaWindow.refresh()
 		pad.PaddingTop, pad.PaddingBottom = UDim.new(0, s.pad), UDim.new(0, s.pad)
 		pad.PaddingLeft, pad.PaddingRight = UDim.new(0, s.pad), UDim.new(0, s.pad)
 	end
+	local clear = isClear()
+	local c = if short then CLEAR.short else CLEAR.full
 	if oddsOpen then
-		oddsPage(s, holder)
+		if clear then
+			clearOdds(s, c, holder)
+		else
+			oddsPage(s, holder)
+		end
 		return
 	end
-	chipsRow(s, holder)
+	if clear then
+		clearTop(s, holder)
+	else
+		chipsRow(s, holder)
+	end
 	-- the rolls, pity, shards and results scroll under the chances, so the window stays on a phone's screen
 	local scroll = Instance.new("ScrollingFrame")
 	scroll.Name = "Body"
@@ -544,6 +918,12 @@ function GachaWindow.refresh()
 	rolls.AutomaticSize = Enum.AutomaticSize.XY
 	for index, roll in state.rolls do
 		rollCard(roll, s, rolls, index)
+	end
+	if clear then
+		clearPity(c, body, 3)
+		resultsRow(s, body)
+		clearShards(s, c, body, 6)
+		return
 	end
 	local sure = strip("Sure", body, 3, s.icon, 6)
 	icon(GachaViewRules.LEGENDARY_ICON, s.icon, sure, 1)

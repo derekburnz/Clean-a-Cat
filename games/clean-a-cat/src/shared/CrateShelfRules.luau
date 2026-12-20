@@ -89,6 +89,10 @@ export type Card = {
 	canOpen: boolean, -- one or more held
 	canBuy: boolean, -- none held, but the crate window sells this kind for Robux (its odds beside the buy rows)
 	gold: boolean, -- (goldCrates) a gold crate: Epic or better only, earned only
+	-- (decorCrates, issue 3582) the Decor Crate's card: its pieces in place of pets (each the same chance among the
+	-- open ones), the chance line's words in place of "Epic+", and no odds button (the chances are on the card)
+	decor: { { id: string, icon: string, open: boolean } }?,
+	rareLine: string?,
 }
 
 export type Inputs = {
