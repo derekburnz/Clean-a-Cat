@@ -86,4 +86,4 @@ Five checks after every build: build log has no FAIL, `gates.md` shows 0 FAIL, `
 ## Files here
 - `tools/`: one-off sheet, search and check scripts from past issues (sheets: `sheet.py`, `petsheet.py`, `tubsheet.py`; z-fight finders `zf*.py`). The real generators and checks live in `assets/clean-a-cat/blender/`.
 - `store-art/`: store picture picks Derek uploads. `group-brand-2026-11-30/`: group icon and banner options.
-- `image-gate-audit.md`, `asset-library-reuse.md`: standing references. `step-icons/`, `reference/`, dated issue folders (`cat-ideas-1770/`, `town-map-1768/`, ...): past deliverables.
+- `image-gate-audit.md`, `asset-library-reuse.md`: standing references. `step-icons/`, `reference/`: kept references. `past-work/`: past issue deliverables, one folder or file per issue (`cat-ideas-1770/`, `town-map-1768/`, ...); a new one goes there, named with its issue number.

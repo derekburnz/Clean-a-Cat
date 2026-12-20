@@ -1,6 +1,6 @@
 # Weekly retro over past sessions (issue 2682)
 
-A short pass, about once a week, that turns repeated mistakes into fixes for the library. Idea from a reel (notes: `library/areas/growth/transcripts-2026-12-09/biswash-claude-session-history-reel-notes.md`); no plugin needed, it is a plain read and write by Sync-Agent.
+A short pass, about once a week, that turns repeated mistakes into fixes for the library. Idea from a reel (notes: `library/areas/growth/transcripts/2026-12-09/biswash-claude-session-history-reel-notes.md`); no plugin needed, it is a plain read and write by Sync-Agent.
 
 ## What to read (read only, last 7 days)
 - **On the PC:** Claude Code session files under `C:\Users\Derek\.claude\projects\` (one folder per working folder, `.jsonl` per session). Read them through the Remote Control session; never copy them off the PC, never edit or delete them.

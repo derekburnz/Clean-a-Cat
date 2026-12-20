@@ -32,7 +32,7 @@ Derek is moving to one fresh thread per issue (2026-12-08). This thread is closi
 - PC session: one Remote Control session on DESKTOP-DFOGFG7, using the "Downloads" folder row from list_devices. Studio is closed. Nothing is running.
 - Trials ended 2026-12-15 (issue 3133): the DevForum MCP and the `rbx-studio` Studio MCP were removed; see `library/areas/gameplay/tool-trials-1803.md`. Leftover PC files to delete are listed in `studio-pc.md`.
 - Store page video (1798): takes recorded on build 77bec4d, in `library/areas/motion-fx/page-video-takes-2026-12-08/` and the shared folder. Motion-FX is cutting them. Derek watches before any upload.
-- Growth funnel notes: `library/areas/growth/transcripts-2026-12-08/`.
+- Growth funnel notes: `library/areas/growth/transcripts/2026-12-08/`.
 - Findings filed as launch-blockers: 2063 (dark tub cats), 2064 (pop-ups cover play), 2065 (1 or 2 star washes), 2069 (room tub keeps its old look).
 
 ## Open

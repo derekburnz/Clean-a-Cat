@@ -1,6 +1,6 @@
 # Token-saving repos: verdicts (Derek's ask, 2026-12-07)
 
-Sync-Agent. Each repo was shallow-cloned and read as text. Nothing was installed or run (installing a global tool from a cloud thread was refused by the safety check, so no numbers below are ours; they are each repo's own claims). Repowise was Derek's "repo-wise". The 4 Instagram reels were read on the PC (notes in areas/growth/transcripts-2026-12-07/, library PR 99). Only one names tools: a list of Claude Code plugins led by Ponytail. The other three are about trial reels and Roblox story scripts, which Growth can use.
+Sync-Agent. Each repo was shallow-cloned and read as text. Nothing was installed or run (installing a global tool from a cloud thread was refused by the safety check, so no numbers below are ours; they are each repo's own claims). Repowise was Derek's "repo-wise". The 4 Instagram reels were read on the PC (notes in areas/growth/transcripts/2026-12-07/, library PR 99). Only one names tools: a list of Claude Code plugins led by Ponytail. The other three are about trial reels and Roblox story scripts, which Growth can use.
 
 ## How our threads spend tokens
 Our 7 threads are cloud Claude Code sessions in fresh containers. The biggest costs are re-reading the same Luau files to find where something lives, long tool output (prepush logs, test runs, gh api JSON) and long thread-to-thread notes. A tool must work in a fresh cloud container with no local login, or it only helps the PC session.

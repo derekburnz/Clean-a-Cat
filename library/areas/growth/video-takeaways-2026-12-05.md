@@ -38,7 +38,7 @@ Each claim is marked **Roblox** (checked against Roblox's own Discovery FAQ, htt
 3. Update rhythm after launch (recommend a small update every 2 weeks, first one about 10 days after launch, with a sneak peek on the street board).
 
 ## Second batch: 7 YouTube videos and Derek's 4 reels (read 2026-12-06)
-Raw text: `transcripts-2026-12-05/` beside this file (Sync-Agent, PC, signed out). The reels have caption, on-screen text and comments only; Instagram gives no spoken words when signed out.
+Raw text: kept on the PC, never committed; later notes are in `transcripts/` beside this file (Sync-Agent, PC, signed out). The reels have caption, on-screen text and comments only; Instagram gives no spoken words when signed out.
 
 ### New and checked against Roblox
 - **Roblox tests Home thumbnails for free.** Thumbnails page: with 2 to 5 thumbnails ticked Active, Roblox shows each to random players, then sends more views to the best one per player group, and shows results in a Thumbnail Performance table. Its tests: +8.5% qualified play-through on average, some +50%. Use 16:9 at 1920 by 1080, under 3 MB, nothing important at the bottom (the player count covers it). **We have 4 gate-passed Home thumbnails, so tick all 4 Active at launch.** This makes the paid ads a test of audiences more than of thumbnails (Arkash, checked).

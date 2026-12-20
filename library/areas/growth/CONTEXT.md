@@ -10,7 +10,7 @@ One job: answer one growth ask (are players finding the game, are they staying, 
   - funnels and events: `playbooks/funnels.md`, `funnel-spec-onboarding-v1.md`, `events-spec-2026-11-25.md`, skills `roblox-analytics-instrumentation`, `roblox-analytics-liveops`
   - a benchmark, a read or go or no-go: `benchmark-sheet.md`, `playbooks/benchmark-sheet.md`, `playbooks/go-no-go.md`, `scheduled-tasks.md`
   - prices, passes, anything sold: `monetization.md`, `monetization-calls-2026-11-26.md`, skills `monetization-policy`, `roblox-policy-compliance`
-  - research on other games or creators, reading a reel or video: `research.md` (section 5 is how to read one), the `transcripts-*` notes
+  - research on other games or creators, reading a reel or video: `research.md` (section 5 is how to read one), the `transcripts/<date>/` notes
   - short video or post: `social-video.md`, `playbooks/reels-study.md` first, `playbooks/short-video-format.md`, `playbooks/buffer-posting.md`, `story-kit/README.md`
   - ads: `playbooks/ads-basics.md` (Derek runs them)
   - other games' ads and posts, before ads or a video round start: `playbooks/competitor-ad-breakdown.md`
@@ -61,4 +61,4 @@ Every percentage has its player count and says when too few to trust; official s
 - **Passes cannot be deleted:** create each after the code is merged. A countdown is fair only if accurate, server owned, never restarting and gone at zero.
 
 ## Files here
-Playbooks and helper files above; `store-page-uploads/` (the launch store set, `GATE-STATUS.txt`); `story-kit/` (video engine); `group-brand-2026-11-30/`, `teaser/`; `dev-purchase-test-checklist-2026-11-30.md` (Derek's dev Robux test, issue 1236); `video-takeaways-2026-12-05.md`, `instagram-2026-12-07.md`, `instagram-crystalixstudio-2026-12-08.md`, `countdown-reels-drafts-2026-12-09.md` (countdown reel and caption drafts, need Derek's go), `transcripts-*/` (research notes).
+Playbooks and helper files above; `store-page-uploads/` (the launch store set, `GATE-STATUS.txt`); `story-kit/` (video engine); `group-brand-2026-11-30/`, `teaser/`; `dev-purchase-test-checklist-2026-11-30.md` (Derek's dev Robux test, issue 1236); `video-takeaways-2026-12-05.md`, `instagram-2026-12-07.md`, `instagram-crystalixstudio-2026-12-08.md`, `countdown-reels-drafts-2026-12-09.md` (countdown reel and caption drafts, need Derek's go), `transcripts/<date>/` (research notes; a new day's notes go in a new dated folder there).
