@@ -183,6 +183,9 @@ Window.FILL_FLAG = "tabFill"
 -- Switch roomFill (issue 3646): the other windows the UI gate found with a big empty band fill their frame too
 -- (UI/RoomFill); here, a fill never sets a window's scale.
 Window.ROOM_FILL_FLAG = "roomFill"
+-- Switch padRoom (issue 3679): with a gamepad a window is never wider than its room (Window.wide), so on a sideways
+-- notch phone it stays out of the notch strips.
+Window.PAD_ROOM_FLAG = "padRoom"
 local FILL_SPARE = "FillSpare" -- (tabFill) the card's attributes: design px its frame leaves under what it holds,
 local FILL_USED = "FillUsed" -- and design px of fill its window drew in it
 local FILL_STEP = 2 -- (tabFill) design px: a smaller change of the room left is not worth a redraw
@@ -1615,8 +1618,8 @@ end
 
 -- (windowBig) The width `w` asks for: `width` design px as it was made, or with the switch on the room's whole width
 -- (never less than `width`)
--- less BIG_SIDE on a touch screen and BIG_PC times it on a PC (the caller still keeps it under the screen's width less
--- its margin). The room is the window's layer, which leaves out a sideways notch phone's notch strips (issue 2275).
+-- less BIG_SIDE on a touch screen and BIG_PC times it on a PC, with padRoom never past that touch width (the caller
+-- still keeps it under the screen's width less its margin). The room is the window's layer, which leaves out a sideways notch phone's notch strips (issue 2275).
 function Window.wide(width: number, w: Window): number
 	if not LiveFlags.isOn(Window.BIG_FLAG) then
 		return width
@@ -1629,7 +1632,16 @@ function Window.wide(width: number, w: Window): number
 		-- never narrower than it was made: the layer can be a little narrower than the screen (the TV inset)
 		return math.max(width, math.floor(room / Kit.screenScale() - BIG_SIDE))
 	end
-	return math.floor(width * BIG_PC)
+	local bigger = math.floor(width * BIG_PC)
+	-- (padRoom, issue 3679) a gamepad on a sideways notch phone: the window's layer leaves out the notch strips, and the
+	-- caller's cap (the screen's width less its margin) did not, so Settings drew 23 px into the notch. Never wider
+	-- than a touch screen's window in the same room, nor narrower than it was made.
+	local room = w.layer.AbsoluteSize.X / popOf(w)
+	local scale = Kit.screenScale()
+	if room > 0 and scale > 0 and LiveFlags.isOn(Window.PAD_ROOM_FLAG) then
+		bigger = math.min(bigger, math.max(width, math.floor(room / scale - BIG_SIDE)))
+	end
+	return bigger
 end
 
 -- (phoneFill, issue 3239) The width `w` asks for: `width` design px as it was made, or on a phone with the switch on
