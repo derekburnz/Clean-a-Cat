@@ -1,0 +1,1 @@
+- `menuFrame` (issue 3557): every window's title in the middle of its band with the window's picture on both sides, and the body on an inset panel (Derek's reference menus, layout only). Client only, needs nothing else. May go live once Derek has seen it on dev.

@@ -1,6 +1,6 @@
 --!strict
 -- FIXTURE, not game code: src/shared/SaveSchema.luau as the build on live has it.
--- Live build: ab12881238274047f13da790e3bfc7b20c5493e2
+-- Live build: 4427390b8c035d59595d9aea5df0f2f4600c7f18
 -- Written by tools/live-save-fixture.sh; never edit by hand. tests/specs/SaveCompat.spec.luau reads it.
 -- SaveSchema: what one player's save holds, and how an old save is brought up to date. Pure (no Roblox services),
 -- so tests/specs/SaveSchema.spec.luau checks it.

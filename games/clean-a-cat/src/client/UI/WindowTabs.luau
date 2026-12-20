@@ -468,7 +468,9 @@ local function rowShow(
 	-- 2 px to spare: a window shrunk to fit a short screen takes a few percent off (Fire tablet, issue 2551)
 	local reach = math.ceil((MIN_TAP + 2) / scale)
 	local face = math.max(high - ROW_INSET * 2, 28)
-	local left = titleBox.Position.X.Offset
+	-- (menuFrame) a title in the band's middle keeps its old left place as an attribute: the row starts there
+	local home = titleBox:GetAttribute("HomeX")
+	local left = if typeof(home) == "number" then home else titleBox.Position.X.Offset
 	-- the room before the coins (when shown) and the X
 	local right = bandBox.AbsoluteSize.X / scale
 	for _, name in { "Coins" } do
