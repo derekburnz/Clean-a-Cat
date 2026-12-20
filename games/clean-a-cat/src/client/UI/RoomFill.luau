@@ -43,18 +43,20 @@ function RoomFill.on(): boolean
 end
 
 -- screen px per design px at `gui`: every UIScale above it (the window's own, the open's pop)
--- (issue 3646) The spare design px `w`'s tab group frame leaves under its card (Window.fillSpare), steadied: it grows
--- only by GROW_STEP or more and shrinks at once, so a fill that moves the frame by a px or its rounding never rocks the
--- window (a Pets list 293 then 294 px tall while it popped in). 0 with the switch off.
+-- (issue 3646) The spare design px `w`'s tab group frame leaves under its card (Window.fillSpare), steadied: it moves
+-- only by GROW_STEP or more (or to 0), so a fill that moves the frame by a px or its rounding never rocks the window
+-- (a Pets list 293 then 294 px tall while it popped in). 0 with the switch off.
 local GROW_STEP = 4
 local spareKept: { [Instance]: number } = setmetatable({}, { __mode = "k" }) :: any
 function RoomFill.spare(w: Window.Window): number
 	if not RoomFill.on() then
 		return 0
 	end
-	local now = Window.fillSpare(w)
+	local now = math.floor(Window.fillSpare(w))
 	local was = spareKept[w.card]
-	if was ~= nil and now >= was and now - was < GROW_STEP then
+	-- a change of under GROW_STEP either way keeps the drawn fill: a fill one px off the frame (the card's rounding at
+	-- a UIScale) read back as one px less room each frame and stepped the list down a px at a time
+	if was ~= nil and now > 0 and math.abs(now - was) < GROW_STEP then
 		return was
 	end
 	spareKept[w.card] = now

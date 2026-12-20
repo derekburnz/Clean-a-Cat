@@ -10,5 +10,6 @@ emptyspace   PassSalesNoSeason Shop        # issue 3646: one CatPass card alone 
 emptyspace   CrateBangPets    Pets         # issue 3646: two pets spread over the frame the Pets group keeps for its taller tab; the bands left sit just over 18% at ipadminidev
 emptyspace   QuestsPassAwards_today Quests # issue 3646: two quests spread over the Quests frame; the bands left sit just over 18% at ipadminidev
 emptyspace   TabFrameFirstUpgrade Build    # issue 3646: the scene sets no build rows (it checks the first-open frame only), as BuildNudge
-emptyspace   DeviceWordsPadPill Build      # issue 3646: one row of two pills in Build's whole-room first-open frame; a sparse Build list needs a layout change, follow-up
+emptyspace   DeviceWordsPadPill Build      # issue 3646: one row of two pills in Build's whole-room first-open frame; a sparse Build list needs a layout change (follow-up issue 3663)
 emptyspace   CatPassNone      CatPass      # issue 3646: between seasons right after the pass was shown, the window keeps the size it had (windowSteady); a fresh open is small with the picture
+emptyspace   DeviceWordsMousePill Build    # issue 3646: as DeviceWordsPadPill, one row of two pills in Build's whole-room first-open frame (follow-up issue 3663)
