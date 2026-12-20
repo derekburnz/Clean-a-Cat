@@ -1,9 +1,10 @@
 --!nocheck
 -- LooksEasy (issue 3602, switch looksEasy): the Looks window after Catch a Cat Cafe's decor menu. Every tile ends in a
 -- pill saying what a tap does or where it comes from, a status line under the tabs shows the worn look and the count
--- owned, and All and Mine chips sit at its right. Drawn on every tab with All, on Pet outfits with Mine, and on Spa
+-- owned, and All and Mine chips sit at its right (on a short screen the chips end the tab row, with no status line).
+-- Drawn on every tab with All, on Pet outfits with Mine, and on Spa
 -- decor with Mine and nothing owned (the "None yet" line). Fails (a script error, which the gate counts) when a shown
--- tile has no pill or the status line or its chips are missing.
+-- tile has no pill, the chips are missing or a chip or tab sticks out of the card.
 local h = ...
 
 local function find(name, parent)
@@ -18,12 +19,35 @@ end
 local function check(scene)
 	local gui = game:GetService("Players").LocalPlayer:FindFirstChildOfClass("PlayerGui")
 	local layer = find("Cosmetics", gui)
-	local status = layer and find("Status", layer)
-	if not status then
-		error(scene .. ": no status line under the tabs")
+	if not layer then
+		error(scene .. ": the Looks window is not open")
 	end
-	if not (find("Filter_all", status) and find("Filter_mine", status)) then
+	-- the status line shows on a screen with room; a short one puts the chips at the end of the tab row
+	if not (find("Filter_all", layer) and find("Filter_mine", layer)) then
 		error(scene .. ": the All and Mine chips are missing")
+	end
+	-- every chip and tab inside the card (on a short screen they share one row)
+	local card = find("Card", layer)
+	if card then
+		local left, right = card.AbsolutePosition.X, card.AbsolutePosition.X + card.AbsoluteSize.X
+		for _, piece in layer:GetDescendants() do
+			if piece:IsA("GuiButton") and (piece.Name:match("^Filter_") or piece.Name:match("^Tab_")) then
+				local x = piece.AbsolutePosition.X
+				if x < left - 1 or x + piece.AbsoluteSize.X > right + 1 then
+					error(
+						string.format(
+							"%s: %s sticks out of the card (%.0f to %.0f, card %.0f to %.0f)",
+							scene,
+							piece.Name,
+							x,
+							x + piece.AbsoluteSize.X,
+							left,
+							right
+						)
+					)
+				end
+			end
+		end
 	end
 	local grid = find("Inside", layer)
 	for _, tile in (grid and grid:GetChildren() or {}) do

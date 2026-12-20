@@ -71,8 +71,7 @@ local CLEAR_FLAG = "looksClear"
 -- its holder follows), so windowBig grows it down to the card's frame on every tab and more rows show before any
 -- scrolling. Client only; off by default.
 local FILL_FLAG = "looksFill"
-local TAB_WORDS: { [string]: string } =
-	{ outfit = "Pet outfits", theme = "Spa decor", accessory = "Accessories" } -- (looksClear) by kind
+local TAB_WORDS: { [string]: string } = { outfit = "Pet outfits", theme = "Spa decor", accessory = "Accessories" } -- (looksClear) by kind
 local BAR_TRACK = Color3.fromHex("F3E6FF")
 local BAR_FILL = Color3.fromHex("FFC94D")
 local EASY_FLAG = CosmeticsViewRules.EASY_FLAG
@@ -123,6 +122,8 @@ local state: State = {
 }
 local tab = CosmeticsViewRules.TABS[1].kind
 local filter = CosmeticsViewRules.FILTERS[1] -- (looksEasy) "all" or "mine", kept across tabs
+-- (looksEasy) a short screen: the tab row holds the chips too, so its pills are tighter and the pills' tick goes
+local tight = false
 local wearListeners: { (kind: string, item: string) -> () } = {}
 
 local function box(name: string, parent: Instance): Frame
@@ -136,9 +137,7 @@ end
 
 local function row(parent: Instance, horizontal: boolean, gap: number): UIListLayout
 	local layout = Instance.new("UIListLayout")
-	layout.FillDirection = if horizontal
-		then Enum.FillDirection.Horizontal
-		else Enum.FillDirection.Vertical
+	layout.FillDirection = if horizontal then Enum.FillDirection.Horizontal else Enum.FillDirection.Vertical
 	layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
 	layout.VerticalAlignment = Enum.VerticalAlignment.Center
 	layout.SortOrder = Enum.SortOrder.LayoutOrder
@@ -205,7 +204,7 @@ local function actionPill(t: CosmeticsViewRules.Tile, s: Sizes, parent: Instance
 		pillFace(pill, GREEN_TOP, GREEN_BOTTOM)
 	end
 	row(pill, true, 4)
-	local pic = action.icon
+	local pic = if tight and action.tone == "on" then nil else action.icon -- gold says worn; room for "Take off"
 	if pic then
 		icon(pic, s.icon - 8, pill, 1)
 	end
@@ -213,6 +212,45 @@ local function actionPill(t: CosmeticsViewRules.Tile, s: Sizes, parent: Instance
 	say.Name = "Word"
 	say.TextColor3 = Kit.WHITE
 	say.ZIndex = 3
+end
+
+-- (looksEasy) the All and Mine chips ("Mine 3": the looks of the tab the player has), the picked one gold
+local function filterChips(s: Sizes, parent: Instance, owned: number, order: number): Frame
+	local chips = strip("Filters", parent, s.tab, order)
+	for index, key in CosmeticsViewRules.FILTERS do
+		local open = key == filter
+		local b = Window.button(
+			`Filter_{key}`,
+			"",
+			chips,
+			if open then GOLD_TOP else Kit.WHITE,
+			if open then GOLD_BOTTOM else Kit.WHITE
+		)
+		b.LayoutOrder = index
+		b.AutomaticSize = Enum.AutomaticSize.X
+		b.Size = UDim2.fromOffset(0, s.tab)
+		b:SetAttribute("Says", CosmeticsViewRules.FILTER_WORDS[key])
+		local bPad = Instance.new("UIPadding")
+		local wide = Instance.new("UISizeConstraint") -- a tap target as wide as it is tall, "All" too
+		wide.MinSize = Vector2.new(s.tab, 0)
+		wide.Parent = b
+		local side = if tight then 8 else 16
+		bPad.PaddingLeft, bPad.PaddingRight = UDim.new(0, side), UDim.new(0, side)
+		bPad.Parent = b
+		row(b, true, 4)
+		if key == "mine" and not tight then
+			icon(CosmeticsViewRules.ON_ICON, s.tab - 22, b, 1)
+		end
+		local word = CosmeticsViewRules.FILTER_WORDS[key]
+		words(if key == "mine" then `{word} {owned}` else word, s.small + 2, b, 2).TextColor3 = Kit.WHITE
+		b.Activated:Connect(function()
+			if filter ~= key then
+				filter = key
+				CosmeticsWindow.refresh()
+			end
+		end)
+	end
+	return chips
 end
 
 -- (looksEasy) the line under the tabs: the worn look's picture and name and the count owned at the left, the All and
@@ -245,49 +283,16 @@ local function statusRow(s: Sizes, parent: Instance, all: { CosmeticsViewRules.T
 			tick.ZIndex = 4
 			Icons.draw(CosmeticsViewRules.ON_ICON, tick)
 		end
-		words(
-			if #status.on > 1 then `{first.say} +{#status.on - 1}` else first.say,
-			s.small,
-			worn,
-			3
-		)
+		words(if #status.on > 1 then `{first.say} +{#status.on - 1}` else first.say, s.small, worn, 3)
 	else
 		words("Nothing on", s.small, worn, 1).TextColor3 = Kit.WHITE
 	end
 	local owned = strip("Owned", left, s.tab, 2)
 	icon(CosmeticsViewRules.ICON, s.icon - 4, owned, 1)
 	words(`{status.owned} / {status.total}`, s.small, owned, 2).TextColor3 = Kit.GOLD_TEXT
-	local chips = strip("Filters", line, s.tab, 2)
+	local chips = filterChips(s, line, status.owned, 2)
 	chips.AnchorPoint = Vector2.new(1, 0.5)
 	chips.Position = UDim2.fromScale(1, 0.5)
-	for index, key in CosmeticsViewRules.FILTERS do
-		local open = key == filter
-		local b = Window.button(
-			`Filter_{key}`,
-			"",
-			chips,
-			if open then GOLD_TOP else Kit.WHITE,
-			if open then GOLD_BOTTOM else Kit.WHITE
-		)
-		b.LayoutOrder = index
-		b.AutomaticSize = Enum.AutomaticSize.X
-		b.Size = UDim2.fromOffset(0, s.tab)
-		b:SetAttribute("Says", CosmeticsViewRules.FILTER_WORDS[key])
-		local bPad = Instance.new("UIPadding")
-		bPad.PaddingLeft, bPad.PaddingRight = UDim.new(0, 16), UDim.new(0, 16)
-		bPad.Parent = b
-		row(b, true, 4)
-		if key == "mine" then
-			icon(CosmeticsViewRules.ON_ICON, s.tab - 22, b, 1)
-		end
-		words(CosmeticsViewRules.FILTER_WORDS[key], s.small + 2, b, 2).TextColor3 = Kit.WHITE
-		b.Activated:Connect(function()
-			if filter ~= key then
-				filter = key
-				CosmeticsWindow.refresh()
-			end
-		end)
-	end
 end
 
 -- The top line: the bonus now, each look's share, the next milestone.
@@ -357,8 +362,7 @@ local function collectionBar(s: Sizes, parent: Instance)
 	fill.BackgroundColor3 = BAR_FILL
 	fill.Size = UDim2.fromScale(if share > 0 then math.max(share, 0.08) else 0, 1)
 	Kit.corner(fill, UDim.new(0.5, 0))
-	local barWords =
-		words(if nextCount then `{count} / {nextCount} looks` else `{count} looks`, s.small, bar, 1)
+	local barWords = words(if nextCount then `{count} / {nextCount} looks` else `{count} looks`, s.small, bar, 1)
 	barWords.AnchorPoint = Vector2.new(0.5, 0.5)
 	barWords.Position = UDim2.fromScale(0.5, 0.5)
 	barWords.ZIndex = 3
@@ -378,11 +382,8 @@ local function collectionBar(s: Sizes, parent: Instance)
 		local scale = if card.Size.Y.Offset > 0 and card.AbsoluteSize.Y > 0
 			then card.AbsoluteSize.Y / card.Size.Y.Offset
 			else 1
-		local used = now.AbsoluteSize.X
-			+ (if ahead then ahead.AbsoluteSize.X + s.gap else 0)
-			+ s.gap
-		bar.Size =
-			UDim2.fromOffset(math.max(120, math.floor((room - used) / scale) - 30), s.top - 16)
+		local used = now.AbsoluteSize.X + (if ahead then ahead.AbsoluteSize.X + s.gap else 0) + s.gap
+		bar.Size = UDim2.fromOffset(math.max(120, math.floor((room - used) / scale) - 30), s.top - 16)
 	end
 	card:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
 	now:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
@@ -409,7 +410,7 @@ local function clearTabs(s: Sizes, parent: Instance)
 		b.Size = UDim2.fromOffset(0, s.tab)
 		b:SetAttribute("Says", each.say)
 		local bPad = Instance.new("UIPadding")
-		bPad.PaddingLeft, bPad.PaddingRight = UDim.new(0, 10), UDim.new(0, 18)
+		bPad.PaddingLeft, bPad.PaddingRight = UDim.new(0, if tight then 4 else 10), UDim.new(0, if tight then 8 else 18)
 		bPad.Parent = b
 		row(b, true, 6)
 		icon(each.icon, s.tab - 14, b, 1)
@@ -504,8 +505,7 @@ local function tile(t: CosmeticsViewRules.Tile, s: Sizes, parent: Instance, orde
 	local luckBelow = LiveFlags.isOn("windowFit")
 	local foot = strip("Foot", b, s.icon, 2)
 	if luck then
-		local chip =
-			strip("Luck", if luckBelow then foot else pic, s.icon - 8, if luckBelow then 3 else 0)
+		local chip = strip("Luck", if luckBelow then foot else pic, s.icon - 8, if luckBelow then 3 else 0)
 		if not luckBelow then
 			chip.AnchorPoint = Vector2.new(1, 0)
 			chip.Position = UDim2.fromScale(1, 0)
@@ -575,9 +575,7 @@ end
 local PEEK = 0.4 -- the share of a tile that peeks in: its picture's top
 local function gridHeight(s: Sizes, short: boolean, width: number, count: number): number
 	local inner = width - 2 * s.pad - 10
-	local cols = if short
-		then SHORT_COLUMNS
-		else math.max(1, math.floor((inner + s.gap) / (s.tile.X + s.gap)))
+	local cols = if short then SHORT_COLUMNS else math.max(1, math.floor((inner + s.gap) / (s.tile.X + s.gap)))
 	local rows = math.max(1, math.ceil(count / cols))
 	local step = s.tile.Y + s.gap
 	local fit = math.clamp(math.floor((s.grid - 12 + s.gap) / step), 1, rows)
@@ -621,11 +619,20 @@ function CosmeticsWindow.refresh()
 		pad.PaddingRight = UDim.new(0, s.pad)
 	end
 	local easy = easyOn()
+	tight = easy and short
 	local all: { CosmeticsViewRules.Tile } = state.tiles[tab] or {}
 	if LiveFlags.isOn(CLEAR_FLAG) then
 		collectionBar(s, holder)
 		clearTabs(s, holder)
-		if easy then
+		if easy and short then
+			-- (looksEasy) a short screen has no room for one more line: the chips end the tab row
+			local tabsLine = holder:FindFirstChild("Tabs")
+			if tabsLine then
+				local status = CosmeticsViewRules.status(all)
+				tabsLine:SetAttribute("Says", status.say)
+				filterChips(s, tabsLine, status.owned, 10)
+			end
+		elseif easy then
 			statusRow(s, holder, all)
 		end
 	else
@@ -676,9 +683,7 @@ function CosmeticsWindow.refresh()
 	layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
 	layout.SortOrder = Enum.SortOrder.LayoutOrder
 	layout.Parent = grid
-	local shown: { CosmeticsViewRules.Tile } = if easy
-		then CosmeticsViewRules.filter(all, filter)
-		else all
+	local shown: { CosmeticsViewRules.Tile } = if easy then CosmeticsViewRules.filter(all, filter) else all
 	for index, t in shown do
 		tile(t, s, grid, index)
 	end
@@ -704,9 +709,7 @@ end
 
 -- (looksEasy) picks the All or Mine chip (the UI gate's scene)
 function CosmeticsWindow.showFilter(key: string)
-	filter = if table.find(CosmeticsViewRules.FILTERS, key)
-		then key
-		else CosmeticsViewRules.FILTERS[1]
+	filter = if table.find(CosmeticsViewRules.FILTERS, key) then key else CosmeticsViewRules.FILTERS[1]
 	CosmeticsWindow.refresh()
 end
 
@@ -715,12 +718,7 @@ function CosmeticsWindow.onWear(fn: (kind: string, item: string) -> ())
 end
 
 function CosmeticsWindow.build(root: Instance): Frame
-	local w = Window.new(
-		CosmeticsViewRules.WINDOW,
-		CosmeticsViewRules.TITLE,
-		CosmeticsViewRules.ICON,
-		root
-	)
+	local w = Window.new(CosmeticsViewRules.WINDOW, CosmeticsViewRules.TITLE, CosmeticsViewRules.ICON, root)
 	window = w
 	w.close.Activated:Connect(function()
 		w.layer.Visible = false
