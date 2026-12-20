@@ -5,6 +5,8 @@ description: "Use when cutting or re-cutting the store page video or another gam
 
 # Page video
 
+**Store page video: read `library/areas/motion-fx/video-tools/page-video/gameplay-take.md` first (issue 3567).** Roblox refused the r14 trailer and a soft 1x recut (2026-12-17 and 2026-12-19): the store page takes only a plain gameplay preview, HUD on, avatar in view, 1x, no title or added text, a real 1920x1080 source at about 15 Mbps, 30 to 45 s. The trailer rules below (speed-ups, no HUD, the title drop, scene numbers in the upload) are kept for social videos and for numbered review drafts only; never for the store page upload.
+
 How the store page video was made over rounds r3 to r14 (issue 1798, approved 2026-12-16: "very well done and with sound fx"). Tools and the command list: `library/areas/motion-fx/video-tools/page-video/README.md`. The approved cut is `r14/` there. Cutting runs in a cloud thread with ffmpeg; only recording needs the PC.
 
 ## How a round with Derek runs
@@ -15,12 +17,12 @@ How the store page video was made over rounds r3 to r14 (issue 1798, approved 20
 5. Reply in a few short bullets: what changed, by scene. Say what could not be checked by ear.
 
 ## What he wants in the picture
-- Fast, straight into the action: door opens, cut to the counter. Trim dead time before and after each action. Speed-ups are fine, jump cuts inside a scene are not, no zoom crops.
+- Fast, straight into the action: door opens, cut to the counter. Trim dead time before and after each action. Speed-ups are fine for social videos, never for the store page (gameplay-take.md); jump cuts inside a scene are not, no zoom crops.
 - The dirty to clean wash is the hook: the cat must look clearly dirty and get fully clean (no missed patch), then shake.
 - The game's own camera and angles. One front angle for scrub, shake, bow and photo. The photo camera appears on the left as in game.
 - The same cat through the wash scenes; one customer in the intro; no repeated customer looks.
-- No mouse pointer, HUD, prices or stray pop-up text. Check every frame of a take for a stray label and cut those frames out.
-- The outro: pull out from the tree, title letters drop one by one, closed letter parts filled. He called it perfect: leave it.
+- No mouse pointer, prices or stray pop-up text. The store page video keeps the HUD on (gameplay-take.md); social videos may hide it. Check every frame of a take for a stray label and cut those frames out.
+- The outro: pull out from the tree, title letters drop one by one, closed letter parts filled. He called it perfect: leave it in social videos; the store page upload has no title (Roblox: no promotional text).
 
 ## The cut
 - A shot table per round (`shots.txt`): scene, take, start, end, speed, hold. `build.sh` cuts each shot to an exact frame count at 30 fps and prints the frame range of every shot. Keep one table per round and a `<draft>-shots.md` beside the draft saying what changed and why.
@@ -45,6 +47,7 @@ Derek's ask: the music must hit on the camera flash and on the title landing. Do
 - `sfx.py` prints each effect's level against the music at that moment: read it before mixing.
 
 ## Before sending
+- Store page upload: `check_take.sh` on the file must print PASS (1920x1080, under 60 s, under 100 MB, about 15 Mbps, AAC 48 kHz), and every take behind it must pass `check_take.sh --take` (a real 1920x1080 source).
 - `check_sync.py` on the finished mp4: both hits within 5 ms of their frames, about -16 LUFS, true peak under -1 dBFS.
 - A contact sheet of the numbered file; the frames around the flash and the title landing.
 - A cloud thread cannot listen. Say so in the reply and ask him to say if an effect is too loud or too quiet.

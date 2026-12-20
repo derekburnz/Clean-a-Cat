@@ -58,6 +58,10 @@ BoardRules.NEWS_TITLE = "What's new"
 BoardRules.IDEAS_TITLE = "Thank you for your ideas!"
 BoardRules.NEW_TAG = "New"
 BoardRules.PROMPT_REACH = 10 -- studs
+-- (boardLeave, issue 3569) the board window that the Look prompt opened closes once the player is this far from the
+-- board's screen: past the prompt's reach with a little room, so standing at its edge does not flicker it shut
+BoardRules.LEAVE_FLAG = "boardLeave"
+BoardRules.LEAVE_REACH = BoardRules.PROMPT_REACH + 2 -- studs
 
 export type News = {
 	icon: string,
@@ -301,6 +305,12 @@ function BoardRules.nextLine(next: Next?, now: number): string?
 	end
 	local weekday = WEEKDAYS[(math.floor(day / DAY) + 4) % 7 + 1] -- 1970-01-01 was a Thursday
 	return `New on {weekday}`
+end
+
+-- (boardLeave) true when a window the Look prompt opened should close: the player stands more than LEAVE_REACH studs
+-- from the board's screen. An unknown distance (no character yet) closes nothing.
+function BoardRules.walkedAway(distance: number?): boolean
+	return distance ~= nil and distance > BoardRules.LEAVE_REACH
 end
 
 return table.freeze(BoardRules)

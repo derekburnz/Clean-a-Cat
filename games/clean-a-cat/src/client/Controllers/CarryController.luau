@@ -599,13 +599,15 @@ local function syncTakeButton(from: Vector3?)
 	local cat = steady.shown
 	local counterPrompt = if cat then counterPrompts[cat] else nil
 	local anchor = if counterPrompt then counterPrompt.Parent else nil
-	local away: number? = nil
-	if from and anchor and anchor:IsA("BasePart") then
-		away = ((anchor :: BasePart).Position - from).Magnitude
-	end
-	-- (switch takeNear, issue 3491) only close by, with a little give once shown, and only while the cat is in view
+	-- (switch takeNear, issue 3491) only close by, with a little give once shown, and only while the cat is in view;
+	-- (switch takeClose, issue 3568) a few steps along the floor
 	local rules = takeButtonRules()
 	local near = LiveFlags.isOn(rules.NEAR_FLAG)
+	local close = near and LiveFlags.isOn(rules.CLOSE_FLAG)
+	local away: number? = nil
+	if from and anchor and anchor:IsA("BasePart") then
+		away = rules.away((anchor :: BasePart).Position, from, close)
+	end
 	local show = counterPrompt ~= nil
 		and rules.shows(
 			takeButtonOn(),
@@ -613,7 +615,7 @@ local function syncTakeButton(from: Vector3?)
 			where() == CarryRules.DOOR or holdingForTip(),
 			walking or steady.aim ~= nil,
 			game:GetService("ProximityPromptService").Enabled,
-			rules.reach(near, UI.takeShown())
+			rules.reach(near, UI.takeShown(), close)
 		)
 	if show and counterPrompt then
 		local under: Vector2? = nil
