@@ -24,7 +24,7 @@ Do NOT load: server code, other areas' folders.
 2. Effect groups batch into one PR, each behind an off switch (a new file `src/shared/LiveFlagSwitches/<key>.luau`, never a line in `LiveFlags.luau`) with its go-live file `docs/growth/go-live/<key>.md`. Keep the effects or sound list current in the PR.
 3. Gate, budgets on a phone profile, Review-QA, merge, seen on dev.
 4. Uploads (animations, textures, sounds) go through `upload-asset.yml` under the group, dispatched by a gameplay or tools thread.
-5. Video: growth plans the shots, Sync-Agent records real gameplay on a local build, this area cuts with `video-tools/` (ffmpeg). Derek watches before any upload or post.
+5. Video: growth plans the shots, Sync-Agent records real gameplay on a local build, this area cuts with `video-tools/` (ffmpeg). A cut made on the PC reaches the shared folder through `library/_tools/pc-inbox.sh` (PC `send`, cloud `get`). Derek watches before any upload or post.
 
 ## Check
 Budgets met on a phone profile, Reduced Motion respected, no more than three flashes a second, no full-screen flash, nothing scary. `prepush.sh --full` passes (the line checks and UI gate no longer run on pull requests, only nightly; issue 2095). Review-QA PASS. Seen on dev.
