@@ -33,6 +33,27 @@ GlobeOpenRules.MAX = 10 -- items shown: the biggest roll
 
 GlobeOpenRules.SUMMARY_COLUMNS = 5
 
+-- (switch globeChime, issue 3630) The opening's sounds, all cues the game already has (client/Audio/Cues.luau): a bell
+-- jingle as the globe starts to shake, the crate pop as it bursts, a chime as each item shows and the claim sound on
+-- the summary. The UI gate's still poses play nothing.
+GlobeOpenRules.CHIME_FLAG = "globeChime"
+GlobeOpenRules.SOUNDS = table.freeze({
+	shake = "collarJingle",
+	burst = "crateOpen",
+	summary = "giftClaim",
+}) :: { [string]: string }
+-- The chime as an item shows, by rarity, and its pitch (a Legendary rings a little higher).
+GlobeOpenRules.ITEM_SOUND = table.freeze({
+	Rare = "revealChime",
+	Epic = "petReveal",
+	Legendary = "petReveal",
+}) :: { [string]: string }
+GlobeOpenRules.ITEM_PITCH = table.freeze({
+	Rare = 1,
+	Epic = 1,
+	Legendary = 1.12,
+}) :: { [string]: number }
+
 local RANK: { [string]: number } = { Rare = 1, Epic = 2, Legendary = 3 }
 
 export type Item = {
@@ -165,6 +186,12 @@ end
 function GlobeOpenRules.burst(t: number): (number, number)
 	local k = math.clamp(t / GlobeOpenRules.BURST, 0, 1)
 	return 1 + 0.3 * (1 - (1 - k) ^ 2), k
+end
+
+-- (globeChime) The cue and pitch as an item of `rarity` shows; the Rare chime for a rarity it does not know.
+function GlobeOpenRules.itemSound(rarity: string): (string, number)
+	return GlobeOpenRules.ITEM_SOUND[rarity] or GlobeOpenRules.ITEM_SOUND.Rare,
+		GlobeOpenRules.ITEM_PITCH[rarity] or 1
 end
 
 -- The cleaned items: at most MAX, in the order rolled.

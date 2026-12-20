@@ -1,0 +1,1 @@
+- `expeditionBoard` (issues 3571, 3572): needs `hotelExpeditions`. Client only, no save change. Live together with `hotelExpeditions`, after Derek has opened the Expedition Desk on dev on a phone, sent a crew with Best crew, collected it from its card and used Send again.

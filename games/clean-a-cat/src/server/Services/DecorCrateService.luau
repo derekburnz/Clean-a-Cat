@@ -1,0 +1,148 @@
+--!strict
+-- DecorCrateService: Decor Crates held and opened (DecorCrateRules, switch decorCrates, issue 3582).
+--   OpenDecorCrate()   the player's own tap on the Crates window's Decor Crate card. The server checks: switch on, save
+--                      loaded, one held. It picks one piece the player can still get (BuildService.canGiveBuilt), each
+--                      the same chance, the list the card showed, and builds it at once; with none left it pays
+--                      DecorCrateRules.REFUND coins. The crate leaves the save first; a build that fails puts it back.
+-- The count shows as the Player attribute DecorCrateRules.ATTRIBUTE and the pieces still to get as POOL_ATTRIBUTE (ids
+-- joined by commas), so the card's chances are this player's own. DecorCrateService.give adds crates (the stall).
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local DecorCrateRules = require(Shared:WaitForChild("DecorCrateRules"))
+local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+local TownStallRules = require(Shared:WaitForChild("TownStallRules"))
+
+local BuildService = require(script.Parent:WaitForChild("BuildService"))
+local DataService = require(script.Parent:WaitForChild("DataService"))
+local NetService = require(script.Parent:WaitForChild("NetService"))
+local StationService = require(script.Parent:WaitForChild("StationService"))
+local Telemetry = require(script.Parent:WaitForChild("Telemetry"))
+local WalletService = require(script.Parent:WaitForChild("WalletService"))
+
+local DecorCrateService = {}
+
+local rng = Random.new()
+local POOL_SECONDS = 10 -- how often a holder's pieces are looked at again (a build started or finished elsewhere)
+
+function DecorCrateService.on(): boolean
+	return LiveFlags.isOn(DecorCrateRules.FLAG)
+end
+
+-- The pieces this player can still get from a Decor Crate.
+function DecorCrateService.pool(player: Player): { string }
+	local out: { string } = {}
+	for _, id in TownStallRules.decorCrateShown(LiveFlags.isOn) do
+		if BuildService.canGiveBuilt(player, id) then
+			table.insert(out, id)
+		end
+	end
+	return out
+end
+
+local function show(player: Player)
+	local save = DataService.get(player) :: any
+	local value: number? = nil
+	if save and DecorCrateService.on() then
+		value = DecorCrateRules.clean(save.decorCrates)
+	end
+	if player:GetAttribute(DecorCrateRules.ATTRIBUTE) ~= value then
+		player:SetAttribute(DecorCrateRules.ATTRIBUTE, value)
+	end
+	local pool: string? = if value ~= nil
+		then table.concat(DecorCrateService.pool(player), ",")
+		else nil
+	if player:GetAttribute(DecorCrateRules.POOL_ATTRIBUTE) ~= pool then
+		player:SetAttribute(DecorCrateRules.POOL_ATTRIBUTE, pool)
+	end
+end
+
+-- Adds `count` Decor Crates to the player's save, up to MAX. False with the switch off, no save or no room.
+function DecorCrateService.give(player: Player, count: number): boolean
+	local save = DataService.get(player) :: any
+	if save == nil or not DecorCrateService.on() or count <= 0 then
+		return false
+	end
+	local held = DecorCrateRules.clean(save.decorCrates)
+	if held >= DecorCrateRules.MAX then
+		return false
+	end
+	save.decorCrates = math.min(DecorCrateRules.MAX, held + math.floor(count))
+	show(player)
+	return true
+end
+
+local function onOpen(player: Player)
+	if not DecorCrateService.on() then
+		return
+	end
+	local save = DataService.get(player) :: any
+	if save == nil then
+		return
+	end
+	local held = DecorCrateRules.clean(save.decorCrates)
+	if held <= 0 then
+		show(player)
+		return
+	end
+	save.decorCrates = held - 1 -- the crate leaves first
+	local pool = DecorCrateService.pool(player)
+	local piece = TownStallRules.decorPick(pool, rng:NextNumber())
+	if piece == nil then
+		save.coins += DecorCrateRules.REFUND
+		WalletService.show(player)
+		Telemetry.economy(
+			player,
+			"coins",
+			"source",
+			DecorCrateRules.REFUND,
+			save.coins,
+			"Gameplay",
+			"decor_crate"
+		)
+		NetService.done(player, `You have every decor! +{DecorCrateRules.REFUND} coins`)
+		show(player)
+		return
+	end
+	if not BuildService.giveBuilt(player, piece) then
+		save.decorCrates = held
+		show(player)
+		return
+	end
+	Telemetry.event(player, "decor_crate_open", 1, { piece })
+	local name =
+		TownStallRules.nameOf({ slot = "s2", id = piece, price = 0, kind = TownStallRules.DECOR })
+	NetService.done(player, `{name} is in your spa!`)
+	show(player)
+end
+
+function DecorCrateService.Init(_services: { [string]: any }) end
+
+function DecorCrateService.Start()
+	NetService.on(DecorCrateRules.REMOTE, { perSecond = 1, burst = 2 }, onOpen)
+	DataService.onLoaded:Connect(show)
+	StationService.onDrawn(function(player: Player)
+		if DecorCrateService.on() then
+			show(player)
+		end
+	end)
+	task.spawn(function()
+		while true do
+			task.wait(POOL_SECONDS)
+			if DecorCrateService.on() then
+				for _, player in Players:GetPlayers() do
+					show(player)
+				end
+			end
+		end
+	end)
+	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. DecorCrateRules.FLAG)
+		:Connect(function()
+			for _, player in Players:GetPlayers() do
+				show(player)
+			end
+		end)
+end
+
+return DecorCrateService
