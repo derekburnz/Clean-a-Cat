@@ -165,8 +165,7 @@ function StoreTabRules.tabs(isOn: IsOn): { Tab }
 	for _, entry in StoreTabRules.TABS do
 		local shown = if entry.id == "Boosts" or entry.id == "Crates"
 			then not trim
-			elseif entry.id == "CatPass"
-			then isOn(StoreTabRules.CATPASS_FLAG)
+			elseif entry.id == "CatPass" then isOn(StoreTabRules.CATPASS_FLAG)
 			elseif entry.id == "Codes" then isOn(StoreTabRules.CODES_FLAG)
 			elseif entry.id == LooksPackRules.TAB then isOn(LooksPackRules.FLAG)
 			else true
@@ -373,7 +372,10 @@ function StoreTabRules.entries(id: string, input: Input): { Entry }
 			table.insert(out, every)
 		end
 		for _, card in input.passes do
-			if input.boostsInPasses == true and not boosts or (StoreTabRules.BOOSTS[card.key] == true) == boosts then
+			if
+				input.boostsInPasses == true and not boosts
+				or (StoreTabRules.BOOSTS[card.key] == true) == boosts
+			then
 				table.insert(out, passEntry(card))
 			end
 		end

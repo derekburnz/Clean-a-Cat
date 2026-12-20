@@ -147,8 +147,13 @@ return function()
 		end)
 
 		it("lists the coin boosts on Passes", function()
-			local input: StoreTabRules.Input =
-				{ passes = passes, crates = {}, starter = nil, catPass = false, boostsInPasses = true }
+			local input: StoreTabRules.Input = {
+				passes = passes,
+				crates = {},
+				starter = nil,
+				catPass = false,
+				boostsInPasses = true,
+			}
 			local got = StoreTabRules.entries("Passes", input)
 			expect(#got).to.equal(5)
 			expect(table.find(keys(got), "DoubleCoins") ~= nil).to.equal(true)
