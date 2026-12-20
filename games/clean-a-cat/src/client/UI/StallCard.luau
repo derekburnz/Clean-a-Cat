@@ -87,6 +87,7 @@ local SIZES = {
 		gridPic = 110,
 		name = 26,
 		odds = 26,
+		doesLines = 2,
 	},
 	short = {
 		width = 560,
@@ -102,13 +103,17 @@ local SIZES = {
 		pic = 80,
 		button = 48,
 		gap = 10,
-		gridPic = 72,
+		gridPic = 48,
 		name = 22,
 		odds = 22,
+		doesLines = 1, -- a phone: one line on what it is for, so a row of cards fits under the coin pill
 	},
 }
 local GRID_COLUMNS = 3
 local GRID_ROOM = 150 -- design px of the screen's height kept for the top bar, the band and the margins
+local GRID_ROOM_SHORT = 270 -- the same on a short screen (a phone), where the window sits lower under the top bar
+local GRID_SIDE = 12 -- design px beside the grid: the scroll bar's 8 and a little room
+local GRID_SPARE = 6 -- design px a row of cards leaves free in the grid
 local PEEK = 0.35 -- of a card's height shown of the next row, so a child sees the list goes on
 type Sizes = typeof(SIZES.full)
 
@@ -442,14 +447,14 @@ local function gridTile(t: Tile, s: Sizes, parent: Instance, order: number, heig
 		badge:SetAttribute("Says", `{left} left`)
 	end
 	smallWords(t.name or t.say, s.name, 1, card, 2, "Name")
-	smallWords(t.does or "", s.small, 2, card, 3, "Does")
+	smallWords(t.does or "", s.small, s.doesLines, card, 3, "Does")
 	local inner = s.tileWidth - 16
 	local crate = t.crate
 	local pool = t.pool
 	if crate then
-		CrateOddsStrip.draw(card, inner, s.odds, s.small - 3, crate).LayoutOrder = 4
+		CrateOddsStrip.draw(card, inner, s.odds, s.small, crate).LayoutOrder = 4
 	elseif pool and #pool > 0 then
-		poolRow(pool, inner, s.odds + s.small, s.small - 3, card, 4)
+		poolRow(pool, inner, s.odds + s.small, s.small, card, 4)
 	else
 		smallWords(t.extra or "", s.small - 2, 1, card, 4, "Extra")
 	end
@@ -458,12 +463,55 @@ end
 
 -- The grid card's height: picture, name, two lines, the chances row and the button.
 local function gridHeightOf(s: Sizes): number
-	return 16 + s.gridPic + (s.name + 2) + 2 * (s.small + 2) + (s.odds + s.small) + s.button + 5 * 4
+	return 16
+		+ s.gridPic
+		+ (s.name + 2)
+		+ s.doesLines * (s.small + 2)
+		+ (s.odds + s.small)
+		+ s.button
+		+ 5 * 4
 end
 
-local function refreshGrid(holder: Frame, s: Sizes, width: number, screenHeight: number)
+-- (stallStock) The least card width: the crate's chance strip with every chip at its readable width.
+local function leastTile(): number
+	return CrateOddsStrip.need() + 16
+end
+
+-- How many cards a row holds in `width` (design px), three at most.
+local function gridInner(s: Sizes, width: number): number
+	return width - 2 * s.pad - GRID_SIDE - GRID_SPARE
+end
+
+local function columnsIn(s: Sizes, width: number): number
+	local room = gridInner(s, width)
+	return math.clamp(math.floor((room + s.gap) / (leastTile() + s.gap)), 1, GRID_COLUMNS)
+end
+
+-- The window's width for the grid: three readable cards across where the screen has room.
+local function gridWidth(s: Sizes, wanted: number, screen: number, short: boolean): number
+	if short then
+		-- a phone: two readable cards a row and no wider, so the window's X stays clear of the coin pill
+		local two = 2 * leastTile() + s.gap + 2 * s.pad + GRID_SIDE + GRID_SPARE
+		return math.min(wanted, two, screen)
+	end
+	local three = GRID_COLUMNS * leastTile()
+		+ (GRID_COLUMNS - 1) * s.gap
+		+ 2 * s.pad
+		+ GRID_SIDE
+		+ GRID_SPARE
+	return math.min(math.max(wanted, three), screen)
+end
+
+local function refreshGrid(
+	holder: Frame,
+	s: Sizes,
+	width: number,
+	screenHeight: number,
+	short: boolean
+)
+	local columns = columnsIn(s, width)
 	s.tileWidth =
-		math.min(s.tileWidth + 20, math.floor((width - 2 * s.pad - 12 - 2 * s.gap) / GRID_COLUMNS))
+		math.max(leastTile(), math.floor((gridInner(s, width) - (columns - 1) * s.gap) / columns))
 	s.gridPic = math.min(s.gridPic, s.tileWidth - 24)
 	local top = box("Next", holder)
 	top.LayoutOrder = 1
@@ -476,13 +524,18 @@ local function refreshGrid(holder: Frame, s: Sizes, width: number, screenHeight:
 	nextLabel = nextWords
 	top:SetAttribute("Says", state.next)
 	local cardHeight = gridHeightOf(s)
-	local rows = math.max(1, math.ceil(#state.tiles / GRID_COLUMNS))
+	local rows = math.max(1, math.ceil(#state.tiles / columns))
 	local whole = rows * cardHeight + (rows - 1) * s.gap + 12
-	local room = screenHeight - GRID_ROOM - s.band - s.top - 2 * s.pad
+	local room = screenHeight
+		- (if short then GRID_ROOM_SHORT else GRID_ROOM)
+		- s.band
+		- s.top
+		- 2 * s.pad
 	local height = whole
 	if whole > room then
-		-- one row and a peek of the next at least, more while the screen has room
-		height = math.max(cardHeight + 12 + math.floor(cardHeight * PEEK), room)
+		-- as much as the screen holds, one row at least: the rest scrolls, with the "more below" mark
+		local one = cardHeight + 12
+		height = if room >= one + math.floor(cardHeight * PEEK) then room else one
 	end
 	local scroll = Instance.new("ScrollingFrame")
 	scroll.Name = "Grid"
@@ -498,7 +551,7 @@ local function refreshGrid(holder: Frame, s: Sizes, width: number, screenHeight:
 	gridHolder.Size = UDim2.new(1, 0, 0, height)
 	local inside = box("Inside", scroll)
 	inside.AutomaticSize = Enum.AutomaticSize.Y
-	inside.Size = UDim2.new(1, -12, 0, 0)
+	inside.Size = UDim2.fromScale(1, 0) -- the canvas, already less the scroll bar
 	local room2 = Instance.new("UIPadding")
 	room2.PaddingTop, room2.PaddingBottom = UDim.new(0, 6), UDim.new(0, 6)
 	room2.Parent = inside
@@ -519,7 +572,7 @@ function StallCard.refresh()
 	if w == nil or holder == nil or not w.layer.Visible then
 		return
 	end
-	local scale, short = Kit.screenScale()
+	local scale, short, tiny = Kit.screenScale()
 	local s: Sizes = table.clone(if short then SIZES.short else SIZES.full)
 	s.button = math.max(s.button, math.ceil(MIN_TAP / scale))
 	local camera = Workspace.CurrentCamera
@@ -527,7 +580,16 @@ function StallCard.refresh()
 	local screenHeight = (if camera then camera.ViewportSize.Y else 720) / scale
 	nextLabel = nil
 	if state.grid then
-		local width = math.min(Window.wide(s.width + 80, w), screen - SCREEN_MARGIN)
+		if tiny then
+			-- a very short screen (a Galaxy A06 held sideways): a smaller picture and top line, so one row fits
+			s.gridPic, s.top = 44, 36
+		end
+		local width = gridWidth(
+			s,
+			Window.wide(if short then s.width else s.width + 80, w),
+			screen - SCREEN_MARGIN,
+			short
+		)
 		Window.fit(w, width, s.band, s.title, s.badge)
 		for _, child in holder:GetChildren() do
 			if child:IsA("GuiObject") then
@@ -539,7 +601,7 @@ function StallCard.refresh()
 			pad.PaddingTop, pad.PaddingBottom = UDim.new(0, s.pad), UDim.new(0, s.pad)
 			pad.PaddingLeft, pad.PaddingRight = UDim.new(0, s.pad), UDim.new(0, s.pad)
 		end
-		refreshGrid(holder, s, width, screenHeight)
+		refreshGrid(holder, s, width, screenHeight, short)
 		return
 	end
 	local width = math.min(Window.wide(s.width, w), screen - SCREEN_MARGIN)

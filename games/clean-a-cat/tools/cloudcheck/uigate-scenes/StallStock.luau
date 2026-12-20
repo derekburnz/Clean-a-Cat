@@ -8,6 +8,9 @@ local h = ...
 local function stall()
 	h.flag("townStall", true)
 	h.flag("stallStock", true)
+	-- the coin pill steps aside for a tall window on a short phone, as it does on dev and live (the dev sizes run with
+	-- it on already); without it the X of any window this tall stood on the pill at 667 x 375
+	h.flag("coinBand", true)
 	h.allButtons(true)
 	h.UI.setCoins(4000)
 	h.UI.setWashStage(nil)

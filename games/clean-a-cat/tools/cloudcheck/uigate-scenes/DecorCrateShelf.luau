@@ -47,7 +47,7 @@ local function shelf()
 		bottom = DecorCrateRules.COLOURS.bottom,
 		does = "decor",
 		doesIcon = "ShopBuildPottedPlants",
-		doesText = "Builds a decor",
+		doesText = "New decor",
 		fromIcon = "TownPinStall",
 		fromText = "Travelling Stall",
 		pets = {},
