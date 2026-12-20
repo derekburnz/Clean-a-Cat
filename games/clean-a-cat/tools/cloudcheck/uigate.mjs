@@ -191,6 +191,10 @@ async function runProfile(profile, shard = parseShard(args.shard)) {
   // it off, or --flag
   profile.inkPlugs =
     flags.split(',').includes('inkPlugs') || (Boolean(profile.devState) && devSwitches().includes('inkPlugs'));
+  // (issue 3649) the switches are read before the UI starts, as on a device: the server reads them first and the
+  // client finds them replicated on join. Without it LiveFlags.waitForRead held UI/Preload's join batch for its 8 s
+  // wait, past the window watch's join snapshot, and every icon read as cold
+  lua.load('game:GetService("ReplicatedStorage"):SetAttribute("LiveFlagsRead", true)', { name: 'uigate-read', environment: env }).call();
   run(scenes.rawGet('setup'), 3);
   run(scenes.rawGet('close'), 0.6); // a window the login opens by itself (a Daily Treat that is due)
   const hudJitter = watch();

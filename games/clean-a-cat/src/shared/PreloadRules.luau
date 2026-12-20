@@ -178,4 +178,52 @@ function PreloadRules.order(
 	return list
 end
 
+-- (switch windowPreload, issue 3649; Derek 2026-12-19: "crates menu when opened you can see everything load in
+-- quickly but its weird seeing it all load in") the windows' own pictures. The join batch above covers every icon and
+-- the commonest cats; the windows also draw the other cats' clean portraits (Queue, Hotel, Index), every pet's portrait
+-- and whole picture (Pets, Crates, Crate) and the players' faces (Town map). With the switch on, IDLE_WAIT seconds
+-- after the join batch is in, the rest of them load BATCH at a time, BATCH_GAP seconds apart, so a first open of any
+-- window draws them at once. Dirt level portraits stay out: they show only on the counter, one cat at a time.
+PreloadRules.WINDOW_FLAG = "windowPreload"
+PreloadRules.IDLE_WAIT = 1
+PreloadRules.BATCH = 24
+PreloadRules.BATCH_GAP = 0.1
+PreloadRules.FACE_SIZE = 150 -- the Town map card's face (UI/TownMapCard)
+
+-- Every portrait not already in `loaded` (ids), clean ones only (no "_Dirty"), cats and pets by name first, then the
+-- pets' whole pictures ("PetWhole_"), each once. Empty ids are left out.
+function PreloadRules.windowList(portraits: { [string]: string }, loaded: { [string]: boolean }): { string }
+	local heads: { string } = {}
+	local wholes: { string } = {}
+	for name in portraits do
+		if string.find(name, "_Dirty", 1, true) then
+			continue
+		end
+		if string.sub(name, 1, 9) == "PetWhole_" then
+			table.insert(wholes, name)
+		else
+			table.insert(heads, name)
+		end
+	end
+	table.sort(heads)
+	table.sort(wholes)
+	local list: { string } = {}
+	local seen: { [string]: boolean } = table.clone(loaded)
+	for _, names in { heads, wholes } do
+		for _, name in names do
+			local id = portraits[name]
+			if id ~= "" and not seen[id] then
+				seen[id] = true
+				table.insert(list, id)
+			end
+		end
+	end
+	return list
+end
+
+-- A player's face as the Town map card draws it.
+function PreloadRules.face(userId: number): string
+	return `rbxthumb://type=AvatarHeadShot&id={userId}&w={PreloadRules.FACE_SIZE}&h={PreloadRules.FACE_SIZE}`
+end
+
 return table.freeze(PreloadRules)

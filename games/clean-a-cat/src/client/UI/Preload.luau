@@ -55,6 +55,38 @@ local function warm(ids: { string })
 	end)
 end
 
+-- Fetches `ids` as ImageLabels, BATCH at a time, BATCH_GAP seconds apart.
+local function fetch(ids: { string })
+	for first = 1, #ids, PreloadRules.BATCH do
+		local labels: { Instance } = {}
+		for index = first, math.min(#ids, first + PreloadRules.BATCH - 1) do
+			local label = Instance.new("ImageLabel")
+			label.Image = ids[index]
+			table.insert(labels, label)
+		end
+		pcall(ContentProvider.PreloadAsync, ContentProvider, labels)
+		for _, label in labels do
+			label:Destroy()
+		end
+		task.wait(PreloadRules.BATCH_GAP)
+	end
+end
+
+-- (switch windowPreload, issue 3649) once the join batch is in: every other clean portrait and pet picture the windows
+-- draw, then each player's Town map face, and the face of each player who joins later.
+local function preloadWindows(loaded: { [string]: boolean })
+	task.wait(PreloadRules.IDLE_WAIT)
+	local faces: { string } = {}
+	for _, player in Players:GetPlayers() do
+		table.insert(faces, PreloadRules.face(player.UserId))
+	end
+	Players.PlayerAdded:Connect(function(player: Player)
+		fetch({ PreloadRules.face(player.UserId) })
+	end)
+	fetch(faces)
+	fetch(PreloadRules.windowList(Portraits.IMAGES, loaded))
+end
+
 -- Starts the preload once, in the background, after the switches are read. Does nothing with the switch off.
 function Preload.start()
 	if started then
@@ -85,8 +117,13 @@ function Preload.start()
 			table.insert(labels, label)
 		end
 		pcall(ContentProvider.PreloadAsync, ContentProvider, labels)
+		local loaded: { [string]: boolean } = {}
 		for _, label in labels do
+			loaded[(label :: ImageLabel).Image] = true
 			label:Destroy()
+		end
+		if LiveFlags.isOn(PreloadRules.WINDOW_FLAG) then
+			preloadWindows(loaded)
 		end
 	end)
 end
