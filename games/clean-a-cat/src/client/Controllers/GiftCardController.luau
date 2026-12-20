@@ -19,6 +19,8 @@
 --     player lands on its chances and its Open button (CrateWindowController.show; the card's button says "Open your
 --     gift crate", Design-Agent).
 --   * (groupStand, issue 2341) GiftCardController.open(): the group reward stand's walk-up ring opens the card.
+--   * (freePetOpen, issue 3592) the state's playAfter: the board locks the playtime gift's row until the group gift
+--     is taken (giftFlow takes no claim for it before), and the ring opens the card after the claim too.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -100,6 +102,7 @@ local function state(): GiftViewRules.State
 		groupOnly = LiveFlags.isOn(GiftRules.GROUP_ONLY_FLAG), -- issue 1068: the group join alone
 		verify = verify(),
 		coinsPaid = player:GetAttribute(FreeRewardRules.LIKE_CLAIMED_ATTRIBUTE) == true,
+		playAfter = LiveFlags.isOn(GroupStandRules.OPEN_FLAG), -- (freePetOpen, issue 3592)
 	}
 end
 
@@ -261,6 +264,7 @@ function GiftCardController.Start()
 			FreeRewardRules.FLAG,
 			GiftRules.GROUP_ONLY_FLAG,
 			GiftRules.VERIFY_FLAG,
+			GroupStandRules.OPEN_FLAG,
 		}
 	do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)

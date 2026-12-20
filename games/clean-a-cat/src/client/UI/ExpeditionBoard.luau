@@ -159,10 +159,14 @@ local function list(parent: Instance, horizontal: boolean, gap: number): UIListL
 	return layout
 end
 
+local function hasImage(name: string): boolean
+	return (Icons.IMAGES[name] or "") ~= ""
+end
+
 local function icon(name: string, parent: Instance, side: number, faded: boolean?): Frame
 	local holder = frame("Pic", parent)
 	holder.Size = UDim2.fromOffset(side, side)
-	Icons.draw(name, holder, faded)
+	Icons.draw(Board.picture(name, hasImage), holder, faded) -- theme art once uploaded (issue 3622)
 	return holder
 end
 

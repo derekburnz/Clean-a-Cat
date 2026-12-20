@@ -48,6 +48,7 @@ import pets  # noqa: E402
 import scenes  # noqa: E402
 import shop_art  # noqa: E402
 import buy_art  # noqa: E402
+import expedition_art  # noqa: E402
 import staff_busts  # noqa: E402
 import townsfolk  # noqa: E402
 
@@ -306,7 +307,7 @@ def smock_picture(colour, mat, out):
     return path
 
 
-SHOP_SHOTS = {**shop_art.SHOTS, **buy_art.SHOTS}       # buy_art's two coin pictures replace the heaps
+SHOP_SHOTS = {**shop_art.SHOTS, **buy_art.SHOTS, **expedition_art.SHOTS}       # buy_art's two coin pictures replace the heaps
 
 
 def shop_picture(key, mat, out, makers):
@@ -314,7 +315,7 @@ def shop_picture(key, mat, out, makers):
     objs = SHOP_SHOTS[key](mat, makers)
     bpy.context.view_layer.update()
     path = os.path.join(out, key + ".png")
-    shot(objs, path, PORTRAIT_RAW, buy_art.VIEWS.get(key, shop_art.VIEW), pad=1.04)
+    shot(objs, path, PORTRAIT_RAW, {**buy_art.VIEWS, **expedition_art.VIEWS}.get(key, shop_art.VIEW), pad=1.04)
     _clear()
     return path
 

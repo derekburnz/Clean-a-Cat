@@ -172,6 +172,24 @@ Window.TUCK_FLAG = "tallTuck"
 -- Before, a window drawn closed at the join on a notch phone kept a width 125 design px too wide, and the first tab
 -- of its group opened at it, then the row moved 24 px on the next tab (Play gifts then Free cat).
 Window.GROUP_ROOM_FLAG = "groupRoom"
+-- Switch tabFill (issue 3595, Derek 2026-12-19 on a PC: "menus like the daily reward menu show a bunch of empty space
+-- and it looks weird", then "same with gifts menu ... but on the right side of the menu"): tabFrame pads a shorter
+-- tab's card to its group's tallest tab, so Daily's one row of cards sat over blank room the height of Play gifts'
+-- board. With this on, each tab of a group is told how many design px its group's frame leaves under what it holds
+-- (Window.fillSpare, a change fires Window.onFill), and the tab draws its own content that much taller, saying how
+-- much it took (Window.filled). The heights on record are what each tab holds without its fill, so two tabs filling
+-- to each other never hold the frame up: the frame stays the tallest tab's own, still on every tab tap.
+Window.FILL_FLAG = "tabFill"
+local FILL_SPARE = "FillSpare" -- (tabFill) the card's attributes: design px its frame leaves under what it holds,
+local FILL_USED = "FillUsed" -- and design px of fill its window drew in it
+local FILL_STEP = 2 -- (tabFill) design px: a smaller change of the room left is not worth a redraw
+-- (tabFill) a card whose room changed FILL_BURST times within FILL_BURST_TIME seconds keeps it until its window
+-- closes: a redraw that keeps moving its own room (a list grown by windowBig as well) never loops
+local FILL_BURST = 6
+local FILL_BURST_TIME = 1
+local fillChanges: { [Frame]: { number } } = {} -- (tabFill) os.clock() of each card's latest room changes
+local fillHeld: { [Frame]: boolean } = {}
+local fillPaused: { [Frame]: boolean } = {} -- (tabFill) cards whose window is redrawing what they hold
 local ROOM_EDGE_SHARE = 0.04 -- (roomEdge) of the room's height, kept clear above and below on a big screen
 local BIG_PC = 1.2 -- (windowBig) a PC window's width, times its own
 local BIG_SIDE = 64 -- (windowBig) design px a touch screen's window leaves free beside it, the X's overhang in it
@@ -807,6 +825,8 @@ local function keepOnScreen(w: Window)
 	if not w.layer.Visible then
 		squeezedAt[w] = nil -- (tabRowFirst) a window that opens again may trim again
 		kept[w.card] = nil -- (windowSteady) and is drawn and placed afresh
+		fillChanges[w.card] = nil -- (tabFill) and its room may change again
+		fillHeld[w.card] = nil
 	end
 	if want == nil or camera == nil or w.scale.Scale <= 0 then
 		return
@@ -851,6 +871,16 @@ local function keepOnScreen(w: Window)
 		and LiveFlags.isOn(Window.FRAME_FIRST_FLAG)
 		and LiveFlags.isOn(Window.WIDE_FLAG)
 	local full = false -- (tabFrameFirst) the group's frame is the whole room this open
+	-- (tabFill) what the window drew to fill its frame last time, and the frame's height to fill to (design px)
+	local fillOn = frameOn and LiveFlags.isOn(Window.FILL_FLAG)
+	local fillUsed = 0
+	if fillOn then
+		local used = w.card:GetAttribute(FILL_USED)
+		if type(used) == "number" then
+			fillUsed = used
+		end
+	end
+	local frameGoal: number? = nil
 	if fillCards[w.card] and w.layer.Visible then
 		-- (phoneFill, issue 3239) a small window on a phone is drawn larger, as far as the room allows both ways
 		local rule = phoneRule(w)
@@ -935,8 +965,13 @@ local function keepOnScreen(w: Window)
 				end
 				local ownH = designH - overhangNow
 				local cardH = ownH * scale
-				local tallest, tallName, unknown =
-					groupTallest(group, w.layer.Name, ownH, held ~= nil and fresh == true)
+				-- (tabFill) on record as what it holds without its fill
+				local tallest, tallName, unknown = groupTallest(
+					group,
+					w.layer.Name,
+					ownH - fillUsed,
+					held ~= nil and fresh == true
+				)
 				local tallH = tallest * scale
 				if frameFirst and unknown then
 					-- (tabFrameFirst) a group that shows one tab now has no tab left to draw: the Index's window
@@ -947,7 +982,7 @@ local function keepOnScreen(w: Window)
 				if frameOn then
 					-- the tallest of the other tabs as each last stood, not `tallest`: that one may be this card's
 					-- own, from a list drawn taller a moment ago (the CatPass track before it is trimmed to the room)
-					frameHeight[w.layer.Name] = ownH
+					frameHeight[w.layer.Name] = ownH - fillUsed
 					local members = Window.membersOf
 					local others: { string } = if members then members(group) else {}
 					local most = 0
@@ -965,6 +1000,7 @@ local function keepOnScreen(w: Window)
 					if most > ownH + 0.5 then
 						frameMin = math.floor(most)
 					end
+					frameGoal = most
 				end
 				local floor = top + (if tucked then 0 else overhangNow * scale)
 				-- the top edge to hang from: the tab just before's (a tab tap), the one this window took when it opened
@@ -1049,6 +1085,7 @@ local function keepOnScreen(w: Window)
 					-- frame is the whole room (cut to the room's bottom where the card is sized below)
 					full = true
 					frameMin = 100000
+					frameGoal = frameMin
 				end
 				if (fromTab or hangSelf) and LiveFlags.isOn(Window.FIRST_FLAG) then
 					-- (tabRowFirst, issue 2868) a card hung from a top edge has its X tucked in where it has no room above:
@@ -1222,12 +1259,45 @@ local function keepOnScreen(w: Window)
 		-- never past the bottom of the room: a height on record may be from a taller room or a list since trimmed
 		local heldH = (designH - overhangNow) * scale
 		local cardTop = layerTop + layerH / 2 + shift * scale - heldH / 2
-		frameMin = math.max(0, math.min(frameMin, math.floor((bottom - cardTop) / scale)))
+		-- (issue 3623) to the room's bottom exactly, not the whole design px under it: at a TV's scale (about 1.2 real
+		-- px a design px) a first open cut at 682.9 drew 1 px shorter than the next tab's cut at 702.0
+		-- (TabRowStillQuests on a console)
+		frameMin = math.max(0, math.min(frameMin, (bottom - cardTop) / scale))
+	end
+	if fillOn and w.layer.Visible and not fillPaused[w.card] then
+		-- (tabFill) the room the group's frame leaves under what the card holds without its fill, never past the
+		-- bottom of the room
+		local spare = 0
+		local goal = frameGoal
+		if goal then
+			local heldH = (designH - overhangNow) * scale
+			local cardTop = layerTop + layerH / 2 + shift * scale - heldH / 2
+			goal = math.min(goal, math.floor((bottom - cardTop) / scale))
+			spare = math.max(0, math.floor(goal - (designH - overhangNow - fillUsed)))
+		end
+		local was = w.card:GetAttribute(FILL_SPARE)
+		local before = if type(was) == "number" then was else 0
+		local times = fillChanges[w.card] or {}
+		fillChanges[w.card] = times
+		local now = os.clock()
+		while times[1] and now - times[1] > FILL_BURST_TIME do
+			table.remove(times, 1)
+		end
+		if
+			(math.abs(spare - before) >= FILL_STEP or (spare == 0 and before ~= 0))
+			and not fillHeld[w.card]
+		then
+			table.insert(times, now)
+			if #times >= FILL_BURST then
+				fillHeld[w.card] = true
+			end
+			w.card:SetAttribute(FILL_SPARE, spare)
+		end
 	end
 	if
 		(frameOn or w.card.Size.Y.Offset ~= 0)
 		and w.layer.Visible
-		and w.card.Size.Y.Offset ~= frameMin
+		and math.abs(w.card.Size.Y.Offset - frameMin) > 0.01
 	then
 		-- (tabFrame) the card as tall as its group's tallest tab; placed below as the shorter card it holds, from the
 		-- same top edge, so it fills that tab's box
@@ -1663,6 +1733,49 @@ function Window.fit(
 		-- gave them as soon as it is done, before the frame is drawn
 		task.defer(keepAgain, w)
 	end
+end
+
+-- (tabFill) Design px `w`'s group frame leaves under what its card holds without fill: 0 when the switch is off,
+-- the window is in no tab group, or it is its group's tallest tab.
+function Window.fillSpare(w: Window): number
+	if not LiveFlags.isOn(Window.FILL_FLAG) then
+		return 0
+	end
+	local spare = w.card:GetAttribute(FILL_SPARE)
+	return if type(spare) == "number" then spare else 0
+end
+
+-- (tabFill) `w`'s window takes what its card holds away to draw it again: its room is not read until Window.filled.
+function Window.fillPause(w: Window)
+	if LiveFlags.isOn(Window.FILL_FLAG) then
+		fillPaused[w.card] = true
+	end
+end
+
+-- (tabFill) `w`'s window drew `used` design px of fill (0 for none) in its card this redraw.
+function Window.filled(w: Window, used: number)
+	fillPaused[w.card] = nil
+	local now = if used > 0 and LiveFlags.isOn(Window.FILL_FLAG) then used else nil
+	if w.card:GetAttribute(FILL_USED) ~= now then
+		w.card:SetAttribute(FILL_USED, now)
+	end
+end
+
+-- (tabFill) `fn()` soon after the room `w`'s frame leaves under its content changes (read it with Window.fillSpare):
+-- deferred, as the change comes from inside a placement the window's own redraw may have started, and once for
+-- changes that come together.
+function Window.onFill(w: Window, fn: () -> ()): RBXScriptConnection
+	local waiting = false
+	return w.card:GetAttributeChangedSignal(FILL_SPARE):Connect(function()
+		if waiting then
+			return
+		end
+		waiting = true
+		task.defer(function()
+			waiting = false
+			fn()
+		end)
+	end)
 end
 
 -- (tabFrameFirst) Forgets every height and place remembered this visit, as if no window had been opened yet. For the

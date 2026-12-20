@@ -267,6 +267,36 @@ return function()
 				"One moment, then tap Verify again"
 			)
 		end)
+		it("locks the playtime row until the group gift with freePetOpen (issue 3592)", function()
+			local early = board("", false, false, false)
+			early.stage = 1
+			early.free = {
+				likeAsked = false,
+				likeIn = 0,
+				likeClaimed = false,
+				played = FreeRewardRules.PLAY_SECONDS,
+				playClaimed = false,
+			}
+			-- before: a Claim the server refused at stage 1, naming a plain crate
+			local before = GiftViewRules.steps(early, true)
+			expect(before[2].key).to.equal("playClaim")
+			early.playAfter = true
+			local steps = GiftViewRules.steps(early, true)
+			expect(#steps).to.equal(2)
+			expect(steps[2].key).to.equal("play")
+			expect(steps[2].icon).to.equal("Lock")
+			expect(steps[2].action).to.equal(nil)
+			expect(steps[2].done).to.equal(false)
+			expect(string.find(steps[2].line, GiftViewRules.PLAY_AFTER_LINE, 1, true) ~= nil).to.equal(
+				true
+			)
+			expect(string.find(string.lower(steps[2].line), "good crate", 1, true) ~= nil).to.equal(
+				true
+			)
+			-- with giftFlow off (no stage) the row is the playtime gift as before
+			early.stage = nil
+			expect(GiftViewRules.steps(early, true)[2].key).to.equal("playClaim")
+		end)
 		it("is not the board with the switch off or at the playtime stage", function()
 			local off = board("", false, false, false)
 			off.verify = nil

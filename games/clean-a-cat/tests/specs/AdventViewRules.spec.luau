@@ -182,4 +182,26 @@ return function()
 			end)
 		end)
 	end)
+
+	describe("AdventViewRules.biggest", function()
+		it("takes the count whose doors come out biggest, not the first that fits", function()
+			-- a PC board 1208 across and 480 down: twelve across fit first, eight across give bigger doors
+			local lay = AdventViewRules.biggest(24, 1208, 480, 10, 37, false)
+			assert(lay, "a layout")
+			expect(lay.columns).to.equal(8)
+			expect(lay.side).to.equal(140)
+			expect(lay.scrolls).to.equal(false)
+			expect(lay.height <= 480).to.equal(true)
+		end)
+
+		it(
+			"skips six across on a short screen and gives nil when no doors reach the least side",
+			function()
+				local lay = AdventViewRules.biggest(24, 1208, 2000, 10, 37, true)
+				assert(lay, "a layout")
+				expect(lay.columns).to.equal(8)
+				expect(AdventViewRules.biggest(24, 300, 100, 10, 60, false)).to.equal(nil)
+			end
+		)
+	end)
 end
