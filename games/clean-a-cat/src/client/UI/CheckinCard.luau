@@ -646,13 +646,42 @@ local function redraw()
 			local spare = math.floor((screenY - BIG_SHORT_SCREEN) / scale)
 			tall = BIG_TILE_H.short + math.clamp(spare, 0, BIG_SHORT_MORE)
 		end
+		-- (tabFill, issue 3595) the cards take the room the Rewards window's frame leaves under them (a taller tab,
+		-- Play gifts or Advent, sets the frame), so no blank band shows under the row; where that room is enough for
+		-- bigger pictures in two rows (four over three, each card wider), they take two
+		local fill = Window.fillSpare(p.window)
+		tall += fill
+		local rows, cardW, cardH = 1, tileW, tall
+		if fill > 0 then
+			local chrome = 7 + (s.n + 6) + BIG_GAP + 6 + (s.note + 6) + (s.what + 4) + BIG_GAP
+			rows, cardW, cardH = CheckinViewRules.fillRows(inner, tall, s.gap, chrome, BIG_SIDE)
+		end
+		p.daysLayout.FillDirection = if rows > 1
+			then Enum.FillDirection.Vertical
+			else Enum.FillDirection.Horizontal
+		local lines: { Frame } = {}
+		for line = 1, rows do
+			local row = if rows > 1 then frame(`Row{line}`, p.days) else p.days
+			if rows > 1 then
+				row.LayoutOrder = line
+				row.Size = UDim2.new(1, 0, 0, cardH)
+				local layout = list(row, true, s.gap)
+				layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+				layout.VerticalAlignment = Enum.VerticalAlignment.Center
+			end
+			lines[line] = row
+		end
 		for _, tile in CheckinViewRules.tiles(ready, taken, plus, week, best) do
-			drawBigTile(tile, p.days, s, tileW, tall, nextDay, if claimText then claimNow else nil)
+			local row = lines[if rows > 1 and tile.day > 4 then 2 else 1]
+			drawBigTile(tile, row, s, cardW, cardH, nextDay, if claimText then claimNow else nil)
 		end
 		p.days.Size = UDim2.new(1, 0, 0, tall + 8)
+		Window.filled(p.window, fill)
 		p.foot.Visible = false
 		return
 	end
+	Window.filled(p.window, 0)
+	p.daysLayout.FillDirection = Enum.FillDirection.Horizontal
 	for _, tile in CheckinViewRules.tiles(ready, taken, plus, week, best) do
 		drawTile(tile, p.days, s, tileW, nextDay)
 	end
@@ -693,6 +722,11 @@ function CheckinCard.build(root: Instance): Frame
 		window.layer.Visible = false
 	end)
 	window.layer:GetPropertyChangedSignal("Visible"):Connect(function()
+		if window.layer.Visible then
+			redraw()
+		end
+	end)
+	Window.onFill(window, function()
 		if window.layer.Visible then
 			redraw()
 		end

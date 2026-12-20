@@ -724,7 +724,8 @@ local function extraPill(parent: Frame, key: Tab, order: number, scale: number)
 		d.ZIndex = 5
 		Kit.corner(d, UDim.new(0.5, 0))
 		Kit.stroke(d, 2).Color = Kit.WHITE
-		local n = words("Count", d, 14)
+		-- (issue 3623) the count keeps its size at a larger Roblox text size: it must stay inside the round dot
+		local n = words("Count", d, Kit.keepText(14))
 		n.Size = UDim2.fromScale(1, 1)
 		n.TextColor3 = Kit.WHITE
 		n.ZIndex = 6

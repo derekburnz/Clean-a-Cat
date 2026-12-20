@@ -84,6 +84,16 @@ export const LIMITS = {
   cardfit: 2, // px a window's card may run past the screen's bottom or up under the top bar (issue 2483)
   pillMargin: 2, // px between an outlined word and the round end of its pill
   capHeight: 0.72, // a capital's height as a share of the text size (Fredoka One 0.70, Nunito 0.71)
+  // (issue 3594) loadsin: what a window gains between the first frame it is drawn and half a second on
+  loadsShare: 0.2, // shown pieces, as a share of the first frame's
+  loadsPieces: 4, // and at least this many
+  loadsPictures: 2, // pictures that arrive late
+  loadsWords: 3, // words that arrive late
+  coldPictures: 3, // distinct pictures on the first frame that were not preloaded before the window opened
+  // (issue 3594) emptyspace: a band across a window's body with nothing drawn in it, taller than a row: more than
+  // emptyMin px (a 44 px tap row and its padding) and more than emptyShare of the body
+  emptyMin: 56,
+  emptyShare: 0.18,
 };
 
 // gate: fails the run when new; warn: in the report only
@@ -103,7 +113,36 @@ const STARTER_PIECES = /^HUD\/(Root\/(Menu|Toast)|Example)(\/|$)/; // the templa
 // player on dev sees. At the default switches a pill is still the older one until its switch goes on, so there it
 // stays a warning. cardfit (issue 2483) too: with switch windowRoom off a few windows still run 2 to 13 px past the
 // bottom at the default switches (Settings, Crate, CatPass, Looks, Cat Index, Hotel; full run 2026-12-09).
-const GATED_AS_DEV = new Set(['pillfit', 'coverpct', 'textink', 'cardfit', 'inkplugs']);
+// (issue 3594) loadsin and emptyspace join this list once today's offenders are listed (step 1 of the issue: warnings
+// first); then a scene known to show one waits in uigate-window-allow.txt, with the issue that fixes it, until that
+// lands.
+const WINDOW_CHECKS = ['loadsin', 'emptyspace'];
+const WINDOW_CHECKS_GATED = false;
+const GATED_AS_DEV = new Set(['pillfit', 'coverpct', 'textink', 'cardfit', 'inkplugs', ...(WINDOW_CHECKS_GATED ? WINDOW_CHECKS : [])]);
+
+// (issue 3594) uigate-window-allow.txt: `check scene window # reason`, one a line; `*` for any scene or window. A
+// finding it names stays in the report, marked allowed, and never fails. A window that grows in on purpose, or a
+// known case waiting for its fix, goes here with its reason; take the line out when the fix lands.
+const ALLOW_FILE = path.join(path.dirname(new URL(import.meta.url).pathname), 'uigate-window-allow.txt');
+export function readWindowAllow(file = ALLOW_FILE) {
+  if (!fs.existsSync(file)) return [];
+  return fs
+    .readFileSync(file, 'utf8')
+    .split('\n')
+    .map((line) => {
+      const hash = line.indexOf('#');
+      const body = (hash >= 0 ? line.slice(0, hash) : line).trim();
+      if (!body) return null;
+      const reason = hash >= 0 ? line.slice(hash + 1).trim() : '';
+      const [check, scene, window] = body.split(/\s+/);
+      if (!check || !scene || !window || !reason) throw new Error(`${path.basename(file)}: wants "check scene window # reason", got: ${line}`);
+      return { check, scene, window, reason };
+    })
+    .filter(Boolean);
+}
+const WINDOW_ALLOW = readWindowAllow();
+const allowedWindow = (check, scene, window) =>
+  WINDOW_ALLOW.find((a) => a.check === check && (a.scene === '*' || a.scene === scene) && (a.window === '*' || a.window === window));
 const DEV_STATE = /dev$/;
 const GATED_TILES = /^HUD\/Root\/[^/]+$/; // HUD tiles that must keep their outline apart
 const SKIPPED_TILES = /^HUD\/Root\/Pop\//; // pop ups that sit over the HUD on purpose
@@ -734,6 +773,84 @@ export function checkScene(profile, scene) {
       const why = reach >= r ? `reaches ${px(reach)} px from the pill's middle line, its ends are round from ${px(r)}` : `with its ${px(stroke)} px outline needs ${px(need)} px, the pill is ${px(room)} px wide at that height`;
       add('pillfit', node, `word ${why} (${px(over)} px over the rim)${label(node)}`);
     }
+  }
+
+  // (issue 3594) Derek: "crates menu when opened you can see everything load in quickly but its weird seeing it all
+  // load in". A window should be whole on the first frame it is drawn: what it gains in the next half second (rows,
+  // pictures, words) pops in in front of the player. ui-shim's windowWatch counts it; a scene whose own code changed
+  // the window in between (a tab tap, new data) is `touched` and skipped.
+  for (const load of scene.loads || []) {
+    if (load.touched) continue;
+    const { first, later } = load;
+    const gained = later.pieces - first.pieces;
+    const why = [];
+    if (gained >= LIMITS.loadsPieces && gained >= LIMITS.loadsShare * first.pieces) why.push(`${first.pieces} pieces then ${later.pieces}`);
+    if (later.pictures - first.pictures >= LIMITS.loadsPictures) why.push(`${first.pictures} pictures then ${later.pictures}`);
+    if (later.words - first.words >= LIMITS.loadsWords) why.push(`${first.words} words then ${later.words}`);
+    // on a device a picture shows only once it has come down: ids the game never preloaded before the open pop in
+    // one by one however whole the window is (Derek's Crates window, issue 3584)
+    if ((first.cold ?? 0) >= LIMITS.coldPictures) why.push(`${first.cold} pictures not preloaded before it opened`);
+    if (why.length === 0) continue;
+    const where = `HUD/Root/${load.window}/Holder/Card`;
+    const allow = allowedWindow('loadsin', scene.scene, load.window);
+    const message = `the window builds in view: ${why.join(', ')} (${px(load.dt)} s watched)${allow ? ` (allowed: ${allow.reason})` : ''}`;
+    add('loadsin', byPath.get(where) ?? null, message, where);
+    if (allow) findings[findings.length - 1].gated = false;
+  }
+
+  // (issue 3594) Derek: "sometimes menus like the daily reward menu show a bunch of empty space and it looks weird".
+  // From the top of a window's body to the bottom of its card, every band across it with nothing drawn (no word,
+  // picture, button, or filled box with nothing in it) is measured; one taller than a row fails: more than
+  // LIMITS.emptyMin px and more than LIMITS.emptyShare of that height (a window's own padding and the gaps between its
+  // blocks stay under both).
+  for (const { node: card, rect: cardRect } of cardShown) {
+    const window = card.path.split('/')[2];
+    const body = byPath.get(`${card.path}/Stack/Body`);
+    const bodyRect = body && visibleRect(body);
+    if (!bodyRect) continue;
+    const top = bodyRect.y1;
+    const bottom = cardRect.y2;
+    const span = bottom - top;
+    if (span <= 0) continue;
+    const inside = shown.filter(({ node }) => node.path.startsWith(`${card.path}/Stack/Body/`));
+    const hasKids = new Set();
+    for (const { node } of inside) hasKids.add(node.path.slice(0, node.path.lastIndexOf('/')));
+    const spanArea = (cardRect.x2 - cardRect.x1) * span;
+    const bands = [];
+    for (const { node, rect } of inside) {
+      const leaf = !hasKids.has(node.path) && area(rect) < 0.5 * spanArea;
+      const drawn =
+        (node.text !== undefined && (node.ta ?? 1) > 0.05) ||
+        (node.image && (node.imageT ?? 0) < 0.95) ||
+        (node.press && (node.bgT ?? 1) < 0.9) ||
+        (leaf && node.bgT !== undefined && node.bgT < 0.9) ||
+        (leaf && node.bs && node.bs[2] > 0.3) ||
+        // a filled box with something in it counts where it is drawn: a card, a row
+        (hasKids.has(node.path) && node.bgT !== undefined && node.bgT < 0.9 && area(rect) < 0.5 * spanArea);
+      if (!drawn) continue;
+      const y1 = Math.max(top, rect.y1);
+      const y2 = Math.min(bottom, rect.y2);
+      if (y2 > y1) bands.push([y1, y2]);
+    }
+    const limit = Math.max(LIMITS.emptyMin, LIMITS.emptyShare * span);
+    bands.sort((a, b) => a[0] - b[0]);
+    let at = top;
+    let worst = null;
+    const consider = (from, to) => {
+      if (to - from > limit && (!worst || to - from > worst.to - worst.from)) worst = { from, to };
+    };
+    for (const [y1, y2] of bands) {
+      if (y1 > at) consider(at, y1);
+      at = Math.max(at, y2);
+    }
+    if (bottom > at) consider(at, bottom);
+    if (!worst) continue;
+    const gap = worst.to - worst.from;
+    const allow = allowedWindow('emptyspace', scene.scene, window);
+    const share = Math.round((100 * gap) / span);
+    const message = `a ${px(gap)} px band (${share}% of the body) with nothing in it, from y ${px(worst.from)} to ${px(worst.to)}; more than ${px(limit)} px is a row${allow ? ` (allowed: ${allow.reason})` : ''}`;
+    add('emptyspace', card, message);
+    if (allow) findings[findings.length - 1].gated = false;
   }
 
   for (const e of scene.errors) {

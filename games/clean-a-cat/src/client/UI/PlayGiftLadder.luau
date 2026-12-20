@@ -313,9 +313,21 @@ local function drawCard(p: Parts)
 	p.foot.Visible = not look and not board
 	if board then
 		PlayGiftCard.hide(p.look)
-		PlayGiftBoard.draw(p.board, seconds, got, short, width - 2 * s.pad)
+		local boardW = width
+		local fill = 0
+		if LiveFlags.isOn(Window.FILL_FLAG) then
+			-- (tabFill, issue 3595) the board takes the card's whole width (its tab group's, tabRowWide: wider than
+			-- this window asks for on a PC, where blank room showed at its right) and the room its frame leaves
+			boardW = math.max(width, p.window.card.Size.X.Offset)
+			fill = Window.fillSpare(p.window)
+		end
+		Window.filled(
+			p.window,
+			PlayGiftBoard.draw(p.board, seconds, got, short, boardW - 2 * s.pad, fill)
+		)
 		return
 	end
+	Window.filled(p.window, 0)
 	PlayGiftBoard.hide(p.board)
 	if look then
 		PlayGiftCard.draw(p.look, seconds, got, short, width - 2 * s.pad)
@@ -552,6 +564,11 @@ function PlayGiftLadder.build(root: GuiObject): Frame
 	end)
 	-- the card draws itself whenever UI.open shows it
 	window.layer:GetPropertyChangedSignal("Visible"):Connect(function()
+		if window.layer.Visible then
+			drawCard(p)
+		end
+	end)
+	Window.onFill(window, function()
 		if window.layer.Visible then
 			drawCard(p)
 		end

@@ -348,4 +348,27 @@ function CheckinViewRules.alert(readyRaw: unknown, moreArrow: boolean, tapOnly: 
 	return (moreArrow or tapOnly) and type(readyRaw) == "number" and readyRaw == readyRaw
 end
 
+-- (tabFill, issue 3595) The seven big cards' rows when the Rewards window's frame gives them more height than one row
+-- needs: `inner` design px across, `high` design px down for the cards (with the fill), `gap` between cards and rows,
+-- `chrome` design px of a card that is not picture (tag, lines, gaps) and `side` kept each side of the picture.
+-- Two rows (four over three) when their pictures come out bigger than one row's, which stay as wide as a seventh of
+-- the row however tall the cards grow; else one. Returns the rows and each card's width and height.
+function CheckinViewRules.fillRows(
+	inner: number,
+	high: number,
+	gap: number,
+	chrome: number,
+	side: number
+): (number, number, number)
+	local oneW = math.floor((inner - 6 * gap) / 7)
+	local onePic = math.min(oneW - 2 * side, high - chrome)
+	local twoW = math.floor((inner - 3 * gap) / 4)
+	local twoH = math.floor((high - gap) / 2)
+	local twoPic = math.min(twoW - 2 * side, twoH - chrome)
+	if twoPic > onePic + 0.5 then
+		return 2, twoW, twoH
+	end
+	return 1, oneW, high
+end
+
 return table.freeze(CheckinViewRules)
