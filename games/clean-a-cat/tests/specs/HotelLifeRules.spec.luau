@@ -76,7 +76,7 @@ return function()
 		end)
 
 		it("never sends two guests into the tunnel", function()
-			local claims = { [13] = "9" }
+			local claims = { [13] = "runner" }
 			for i = 1, 22 do
 				local spot = HotelLifeRules.claim(claims, KINDS, tostring(i), 0.55)
 				if spot then
