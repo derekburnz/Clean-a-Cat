@@ -26,7 +26,10 @@ local function card(ready, days)
 			seen += 1
 			local badge = hit:FindFirstChild("Badge")
 			assert(badge, `OddsSoft: day {day}'s chances have no badge`)
-			assert(badge.BackgroundColor3 == Color3.new(1, 1, 1), `OddsSoft: day {day}'s badge is not white`)
+			assert(
+				badge.BackgroundColor3 == Color3.new(1, 1, 1),
+				`OddsSoft: day {day}'s badge is not white`
+			)
 			local pic = hit.Parent
 			assert(
 				badge.AbsoluteSize.X <= pic.AbsoluteSize.X * 0.34,

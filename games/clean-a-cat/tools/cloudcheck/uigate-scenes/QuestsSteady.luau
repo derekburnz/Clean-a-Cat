@@ -97,7 +97,11 @@ local function tinted()
 	local gui = game:GetService("Players").LocalPlayer:FindFirstChildOfClass("PlayerGui")
 	local seen = 0
 	for _, item in gui:GetDescendants() do
-		if item:IsA("Frame") and string.match(item.Name, "^Quest%d+$") and item:FindFirstChild("Middle") then
+		if
+			item:IsA("Frame")
+			and string.match(item.Name, "^Quest%d+$")
+			and item:FindFirstChild("Middle")
+		then
 			if item:FindFirstChild("Tint") then
 				seen += 1
 			end
