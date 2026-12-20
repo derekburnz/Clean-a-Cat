@@ -22,11 +22,13 @@ Paths: `tools/` means `games/clean-a-cat/tools/`, `wf` means `.github/workflows/
 | Tool | Use when | Guide |
 |---|---|---|
 | `uigate.mjs`, `uigate-checks.mjs` | Any UI change: one scene at every gated size in seconds, the whole gate before a UI PR. New window: new scene file | `tools/cloudcheck/README.md`, ui `CONTEXT.md` |
+| `uigate-window-allow.txt` (UI gate `loadsin`, `emptyspace`) | A window builds in view (rows, words or pictures arrive after its first frame, or its pictures were not preloaded before it opened) or keeps a blank band taller than a row. Gated in dev's switch state; a known case or a window that grows in on purpose gets a line with its reason here, taken out when the fix lands (issue 3594) | `tools/cloudcheck/README.md`, vault `window-loads-in-view`, `window-empty-space` |
 | `uigate-switch-test.mjs` | You changed how gate scenes set switches | its header |
 | `run-tests.mjs` | Unit tests (`npm test`, `--filter` for one spec) | cloudcheck README, skill `roblox-testing` |
 | `analyze.mjs` | Strict type check without Rokit; catches the 200 local limit | cloudcheck README |
 | `linecheck.mjs`, `linechecks.mjs` | Customer line, walk or figure changes | cloudcheck README, motion-fx `CONTEXT.md` |
 | `mapcheck.mjs` | A plot, street or stand moved: everything still walkable | cloudcheck README |
+| `ringcheck.mjs`, `ringcheck.luau`, `ringcheck-known.txt` | A town station, its ring, its switch or a window it opens changed: walks onto and off every ring with the real WalkUpController (before and after the free pet claim) and presses every stand prompt; fails when a window does not open or does not close, or (ringBack) a stepped-back ring reaches the tan road. Runs on every PR and in prepush (issue 3593) | cloudcheck README, vault `station-ring-broken` |
 | `rojo-tree.mjs`, `switch-list.mjs` | Helpers the checks import (project tree, switch list) | their headers |
 | `library/areas/review-qa/tools/navcrawl/navcrawl.mjs` | A UI or navigation QA pass: taps every button in dev's switch state and prints every way into each window | its header, review-qa `CONTEXT.md` |
 | `library/areas/gameplay/tools/` | `lsp.sh` CI's luau-lsp on a worktree, `addflag.py` new switch and go-live files, `shot.js` gate SVG to PNG, `board-updates.sh` | gameplay `CONTEXT.md` |
@@ -88,6 +90,7 @@ Paths: `tools/` means `games/clean-a-cat/tools/`, `wf` means `.github/workflows/
 | Shared folder `work/<issue>-<name>/` | Every deliverable picture, video or private file | `library/coordinator/shared-folder-CLAUDE.md` |
 | Decisions page | A choice only Derek can make that needs pictures; one page, kept by design threads | design `CONTEXT.md` |
 | AI pictures on Derek's plan (Google Flow, Nano Banana) | A concept, reference or social picture from a prompt. PC only; spends Derek's Flow plan credits, never API billing or an API key. Shipped game art still goes through the image gate | Derek's private repo `gemini-connector` (MCP `gemini-connector`, PC script in Downloads tools); Derek signs in himself |
+| Keep a window built (CatPass `passKeep`, issue 3601) | A window that lags or fills in on open: build its rows while it is shut a few a frame, give each row a key of everything it shows, keep built rows between opens and build again only rows whose key changed; measure a room-filling size once per screen size, not on every open. Gate scene checks the same instances are still there after an open | `src/shared/CatPassKeepRules.luau`, `src/client/UI/CatPassWindow.luau` (`keepTrack`, `prebuild`), `tools/cloudcheck/uigate-scenes/PassKeep.luau` |
 | Buffer | Scheduling a social post Derek approved | `library/areas/growth/playbooks/buffer-posting.md` |
 
 A new script or workflow gets a row here in the PR that adds it; a one-off sheet in an area `tools/` folder needs none. A method learned once (a site that needs another route, a trick that saved a Studio run) goes here and in its area guide, not only in project memory.

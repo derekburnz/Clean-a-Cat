@@ -13,7 +13,7 @@ is enabled, and its scope names and operations.
                          (the open cloud notification-string API, experimental) and print its id, which is public
                          and goes in NotifyRules.MESSAGE_IDS (build_done), HOTEL_MESSAGE_IDS (hotel_ready),
                          COMEBACK_MESSAGE_IDS (away_coins)
-                         or EVENT_MESSAGE_IDS (event_next)
+                         or EVENT_MESSAGE_IDS (event_next), EXPEDITION_MESSAGE_IDS (expedition_back)
   STRING_NAME            string: which string, a key of STRINGS (default build_done)
 """
 import base64
@@ -37,6 +37,8 @@ STRINGS = {
     # event_next (issue 3406, switch eventNotify): sent when the next live event starts; no parameters.
     "event_next": "A new event is starting in Clean a Cat! Come and join in.",
     "away_coins": "Your spa earned {coins} coins while you were away! Come back and collect them.",
+    # expedition_back (issue 3655, switch expeditionNotify): a Hard or Extreme crew is back; no parameters.
+    "expedition_back": "Your pets are back from their expedition! Come see what they found.",
 }
 STRING_NAME = (os.environ.get("STRING_NAME") or "build_done").strip()
 if STRING_NAME not in STRINGS:
@@ -235,6 +237,7 @@ def main():
                     "hotel_ready": "HOTEL_MESSAGE_IDS",
                     "away_coins": "COMEBACK_MESSAGE_IDS",
                     "event_next": "EVENT_MESSAGE_IDS",
+                    "expedition_back": "EXPEDITION_MESSAGE_IDS",
                 }.get(
                     STRING_NAME, "MESSAGE_IDS"
                 )

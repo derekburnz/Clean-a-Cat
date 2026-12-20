@@ -6,6 +6,7 @@
 -- Pure, so tests/specs/NotifyRules.spec.luau covers it; NotifyService and BuildBoardController use it.
 -- (switch comeBackNotify, issue 2298) The daily come back message: see COMEBACK_FLAG below.
 local BuildRules = require(script.Parent.BuildRules)
+local ExpeditionRules = require(script.Parent.ExpeditionRules)
 local Wallet = require(script.Parent.Wallet)
 local WindowRules = require(script.Parent.WindowRules)
 
@@ -41,6 +42,20 @@ NotifyRules.HOTEL_ITEM = "CatHotel" -- HotelRules.ID
 NotifyRules.HOTEL_MESSAGE_IDS = table.freeze({
 	[10778775478] = "f4123f33-8045-fa43-8ee1-29226d8d5f88", -- Clean-a-Cat-Dev: hotel_ready, made 2026-11-27
 	[10778773655] = "59291f45-1c76-3349-9dc8-5ad3bcfbecd9", -- Clean a Cat: hotel_ready, made 2026-12-15 (Derek's word)
+}) :: { [number]: string }
+
+-- (switch expeditionNotify, issue 3655) "Your pets are back from their expedition!": queued when the player leaves with
+-- a Hard or Extreme crew away (2 h and 8 h; Easy and Medium are back too soon to need one), for the moment the last of
+-- those crews is back. Same queue, once a day cap and opt in as hotel_ready; the one that comes first is sent. Needs
+-- longBuildOffer and hotelExpeditions too. The item is the expedition's key.
+NotifyRules.EXPEDITION_FLAG = "expeditionNotify"
+NotifyRules.EXPEDITION_KIND = "expedition"
+NotifyRules.EXPEDITION_KEYS = table.freeze({ hard = true, extreme = true }) :: { [string]: boolean }
+-- The expedition_back string's id per experience (notify-key workflow, action string, string_name expedition_back).
+-- "" until it is made: nothing is sent. Live's waits for Derek's word.
+NotifyRules.EXPEDITION_MESSAGE_IDS = table.freeze({
+	[10778775478] = "d91771d9-6a2d-e74f-be97-a3de1708a476", -- Clean-a-Cat-Dev: expedition_back, made 2026-12-20
+	[10778773655] = "", -- Clean a Cat: waits for Derek's word
 }) :: { [number]: string }
 
 -- (switch comeBackNotify, issue 2298) "Your spa earned {coins} coins while you were away!": Derek, 2026-12-08: "send it
@@ -118,6 +133,7 @@ NotifyRules.REAL_FLAG = "notifyReal"
 function NotifyRules.messageId(kind: string?, gameId: number): string
 	local ids = if kind == NotifyRules.HOTEL_KIND
 		then NotifyRules.HOTEL_MESSAGE_IDS
+		elseif kind == NotifyRules.EXPEDITION_KIND then NotifyRules.EXPEDITION_MESSAGE_IDS
 		elseif kind == NotifyRules.COMEBACK_KIND then NotifyRules.COMEBACK_MESSAGE_IDS
 		elseif kind == NotifyRules.EVENT_KIND then NotifyRules.EVENT_MESSAGE_IDS
 		else NotifyRules.MESSAGE_IDS
@@ -231,6 +247,25 @@ function NotifyRules.hotelDueAtLeave(stays: { [string]: any }, now: number): Due
 	return { item = NotifyRules.HOTEL_ITEM, endsAt = last, kind = NotifyRules.HOTEL_KIND }
 end
 
+-- The expedition message to queue at `now`: when the last Hard or Extreme crew of `crews` (ExpeditionRules.clean's
+-- crews) is back, or nil when none is still away.
+function NotifyRules.expeditionDueAtLeave(
+	crews: { [string]: ExpeditionRules.Crew },
+	now: number
+): Due?
+	local due: Due? = nil
+	for _, crew in crews do
+		if NotifyRules.EXPEDITION_KEYS[crew.key] and crew.endsAt > now then
+			local current = due
+			if current == nil or crew.endsAt > current.endsAt then
+				due =
+					{ item = crew.key, endsAt = crew.endsAt, kind = NotifyRules.EXPEDITION_KIND } :: Due
+			end
+		end
+	end
+	return due
+end
+
 -- Of two messages to queue, the one that comes first (only one is queued per player).
 function NotifyRules.first(a: Due?, b: Due?): Due?
 	if a == nil then
@@ -296,6 +331,12 @@ function NotifyRules.cleanDue(raw: unknown): Due?
 			return nil
 		end
 		return { item = NotifyRules.HOTEL_ITEM, endsAt = endsAt, kind = NotifyRules.HOTEL_KIND }
+	end
+	if kind == NotifyRules.EXPEDITION_KIND then
+		if type(item) ~= "string" or not NotifyRules.EXPEDITION_KEYS[item] then
+			return nil
+		end
+		return { item = item, endsAt = endsAt, kind = NotifyRules.EXPEDITION_KIND }
 	end
 	if kind ~= nil or type(item) ~= "string" or not NotifyRules.isLong(item) then
 		return nil

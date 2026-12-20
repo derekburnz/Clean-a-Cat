@@ -1,0 +1,1 @@
+- `freePetOpen` (issue 3592): needs groupStand with walkUpStands, giftStand and pets (giftFlow for the playtime crate). Client only, no save or remote change. May go live once Derek has walked onto the free pet ring on dev with a save that took the group gift and seen the card open on the playtime crate.

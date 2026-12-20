@@ -165,6 +165,13 @@ Icons.IMAGES = {
 	ShopBuildFishTank = "rbxassetid://102206964286819",
 	ShopBuildChandelier = "rbxassetid://88996364713452",
 	ShopBuildRugSet = "rbxassetid://71416731886622",
+	-- (expeditionBoard, issue 3622) the Expedition Desk's theme pictures, CleanACat_Icon_Expedition_*: a cat in the
+	-- explorer hat in a garden, at a fish stall, on a roof under the moon, on a cloud island. Group upload run
+	-- 50576195189 (image gate PR 3643); ExpeditionBoardRules.picture draws the theme stand-in where an id is blank
+	ExpeditionGarden = "rbxassetid://74641766996741",
+	ExpeditionFish = "rbxassetid://105101053954173",
+	ExpeditionRooftops = "rbxassetid://96998995731561",
+	ExpeditionCloud = "rbxassetid://82354466634226",
 	-- the catalogue's later rows (switches doorSign, rinser, towelRack, groomingRoom, cafeCorner; Model-Agent's
 	-- group uploads, run 46450933124)
 	-- the seats outside (switch waitSeats; upload run 47709891389)
@@ -562,6 +569,26 @@ local STAND_INS: { [string]: StandIn } = {
 		bare = true,
 	},
 	ShopBuildGarden = { glyph = "🔨", fill = Color3.fromHex("FFFFFF"), round = true, bare = true },
+	-- (expeditionBoard, issue 3622) only drawn once uploaded; ExpeditionBoardRules.picture keeps the theme stand-ins
+	ExpeditionGarden = {
+		glyph = "🌼",
+		fill = Color3.fromHex("DDF5D2"),
+		round = true,
+		bare = true,
+	},
+	ExpeditionFish = { glyph = "🐟", fill = Color3.fromHex("D6EEFB"), round = true, bare = true },
+	ExpeditionRooftops = {
+		glyph = "🌙",
+		fill = Color3.fromHex("E3DDF7"),
+		round = true,
+		bare = true,
+	},
+	ExpeditionCloud = {
+		glyph = "☁️",
+		fill = Color3.fromHex("FFF0C9"),
+		round = true,
+		bare = true,
+	},
 	ShopBuildCatHotel = {
 		glyph = "🔨",
 		fill = Color3.fromHex("FFFFFF"),

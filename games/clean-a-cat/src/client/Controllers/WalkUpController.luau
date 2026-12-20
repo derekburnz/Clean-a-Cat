@@ -63,6 +63,7 @@ local OWN_FLAG = "ringKeepsOwn" -- issue 3113: walking off closes only a window 
 
 type Station = {
 	name: string,
+	town: string?, -- its station on the square (TownPropRules) when not `name`: the group stand is "Gift"
 	on: () -> boolean, -- its walk-up switches and the stand's own
 	drawn: () -> boolean, -- uses the drawn ring (else the model's own `ring` part)
 	models: () -> { Model }, -- every copy standing now
@@ -240,8 +241,10 @@ local STATIONS: { Station } = {
 	},
 	{
 		-- (groupStand, issue 2341) the group reward stand: the Gift card (Join the group, then the free pet) until the
-		-- gift is claimed; after that its ring opens nothing and the card stays in the menu
+		-- gift is claimed; after that its ring opens nothing and the card stays in the menu. (freePetOpen, issue 3592)
+		-- with that switch on its ring always opens the card, and its "!" is any gift on it that can be claimed now
 		name = "Group",
+		town = GroupStandRules.STATION,
 		on = function()
 			return walkUpOn() and GroupStandRules.on(LiveFlags.isOn)
 		end,
@@ -252,7 +255,10 @@ local STATIONS: { Station } = {
 		settle = true,
 		window = GiftViewRules.WINDOW,
 		opens = function()
-			return GroupStandRules.opens(player:GetAttribute(GiftRules.CLAIMED_ATTRIBUTE) == true)
+			return GroupStandRules.opens(
+				player:GetAttribute(GiftRules.CLAIMED_ATTRIBUTE) == true,
+				LiveFlags.isOn(GroupStandRules.OPEN_FLAG)
+			)
 		end,
 		open = function()
 			local cards = controllers.GiftCardController
@@ -261,6 +267,11 @@ local STATIONS: { Station } = {
 			end
 		end,
 		bang = function()
+			if LiveFlags.isOn(GroupStandRules.OPEN_FLAG) then
+				return GroupStandRules.ready(GroupStandRules.read(function(name: string): unknown
+					return player:GetAttribute(name)
+				end))
+			end
 			return GroupStandRules.waiting(
 				player:GetAttribute(GiftRules.LIT_ATTRIBUTE) == true,
 				player:GetAttribute(GiftRules.CLAIMED_ATTRIBUTE) == true
@@ -333,7 +344,8 @@ local function survey()
 			-- (ringBack, issue 3598) with ringBack the stand stands further back and its ring may be smaller
 			local size: number?, ahead: number? = nil, nil
 			if solid and front and type(asset) == "string" then
-				size, ahead = TownPropRules.frontRing(station.name, asset, back)
+				-- (freePetStand, issue 3600) by its station on the square: the free pet stand's BACK_RINGS ring is "Gift"'s
+				size, ahead = TownPropRules.frontRing(station.town or station.name, asset, back)
 			end
 			if solid and size and ahead then
 				-- (ringFront, issue 3527) the ring in front of the station, its picture in the middle

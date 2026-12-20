@@ -13,6 +13,8 @@
 -- like, asked for in words with no button and no tick. Get Starcoat under them is green once both are ticked and a
 -- soft cream with "One step to go" before. Nothing costs Robux and nothing is random. UI never fires remotes:
 -- GiftCardController calls GiftController, which asks the server.
+-- (freePetCard, issue 3599) With that switch on (FreePetViewRules.on) the body is UI/FreePetCard's two big gift cards
+-- instead, in this same window with the same listeners.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -20,6 +22,7 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CrateRules = require(Shared:WaitForChild("CrateRules"))
+local FreePetViewRules = require(Shared:WaitForChild("FreePetViewRules"))
 local GiftFlowRules = require(Shared:WaitForChild("GiftFlowRules"))
 local GiftViewRules = require(Shared:WaitForChild("GiftViewRules"))
 local LikeHowToRules = require(Shared:WaitForChild("LikeHowToRules"))
@@ -28,6 +31,7 @@ local PlainWordsRules = require(Shared:WaitForChild("PlainWordsRules"))
 
 local Comfort = require(script.Parent:WaitForChild("Comfort"))
 local DeviceWords = require(script.Parent:WaitForChild("DeviceWords"))
+local FreePetCard = require(script.Parent:WaitForChild("FreePetCard"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
 local Portraits = require(script.Parent:WaitForChild("Portraits"))
@@ -100,6 +104,7 @@ type Sizes = typeof(SIZES.full)
 type Parts = {
 	window: Window.Window,
 	pad: UIPadding,
+	columnsFrame: Frame,
 	columns: UIListLayout,
 	pet: Frame,
 	pic: Frame,
@@ -314,6 +319,32 @@ local function redraw()
 			s.band, s.badge = math.min(s.band, GROWN_BAND), math.min(s.badge, GROWN_BADGE)
 		end
 	end
+	-- (freePetCard) the two big gift cards in this window's body instead of the rows
+	if FreePetViewRules.on(LiveFlags.isOn) then
+		local f = FreePetCard.sizes(short)
+		local freeWidth =
+			Window.phoneWidth(p.window, math.min(f.width, screenWidth(scale) - SCREEN_MARGIN))
+		Window.fit(
+			p.window,
+			freeWidth,
+			f.band,
+			f.title,
+			f.badge,
+			if short then SHORT_SHIFT else nil
+		)
+		p.window.title.Text = FreePetCard.title()
+		local side, edge = UDim.new(0, f.pad), UDim.new(0, if tiny then 6 else f.pad)
+		p.pad.PaddingLeft, p.pad.PaddingRight, p.pad.PaddingTop, p.pad.PaddingBottom =
+			side, side, edge, edge
+		p.columnsFrame.Visible = false
+		p.columnsFrame.AutomaticSize = Enum.AutomaticSize.None
+		p.columnsFrame.Size = UDim2.fromScale(1, 0)
+		FreePetCard.draw(state, freeWidth - 2 * f.pad, scale, short, tiny)
+		return
+	end
+	FreePetCard.hide()
+	p.columnsFrame.Visible = true
+	p.columnsFrame.AutomaticSize = Enum.AutomaticSize.Y
 	local edgeY = if tiny or grown then 4 else nil
 	-- (phoneFill, issue 3239) the room's whole width on a phone
 	local width = Window.phoneWidth(p.window, math.min(s.width, screenWidth(scale) - SCREEN_MARGIN))
@@ -654,9 +685,27 @@ function GiftCard.build(root: Instance): Frame
 	askText.TextWrapped = true
 	askText.AutomaticSize = Enum.AutomaticSize.Y
 
+	-- (freePetCard) the two big gift cards, hidden until the switch is on
+	FreePetCard.build(window.body, {
+		claim = function()
+			if not GiftViewRules.ready(state) then
+				return
+			end
+			for _, listener in claimListeners do
+				task.spawn(listener)
+			end
+		end,
+		step = function(key: string)
+			for _, listener in stepListeners do
+				task.spawn(listener, key)
+			end
+		end,
+	})
+
 	parts = {
 		window = window,
 		pad = pad,
+		columnsFrame = columnsFrame,
 		columns = columns,
 		pet = pet,
 		pic = pic,
@@ -697,6 +746,12 @@ function GiftCard.build(root: Instance): Frame
 			redraw()
 		end
 	end)
+	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. FreePetViewRules.FLAG)
+		:Connect(function()
+			if window.layer.Visible then
+				redraw()
+			end
+		end)
 	for _, flag in { GiftViewRules.FLAG, "pets" } do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
 			:Connect(function()

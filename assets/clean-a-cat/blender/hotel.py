@@ -68,6 +68,7 @@ FRONT_Z0 = 12.0                   # where the front wall over the door starts
 BAND = 4.6                        # the sky lower wall
 FLOOR_UP = 0.08                   # the floor over the spa's: above the yard's grass (0.04)
 SINK = 0.02
+BASE = 0.5                        # (issue 3608) how far the floor and walls reach under the spa's floor: to the ground
 LOW, HIGH, RAIL, ROOF, FLOOR = "spa_sky", "spa_cream", "pastel_butter", "tile_sky", "wood_light"
 ROOMS = ("spa_bubblegum", "pastel_sky", "spa_mint", "pastel_butter")     # each room's own colour
 ROOM_X = (-6.24, -2.08, 2.08, 6.24)                                      # the alcoves' middles
@@ -375,7 +376,7 @@ def _back_wall(b, xa, xb, yi, y1):
     """The back wall between the side walls, with an opening for each of BACK_HOLES: a slab under them, one over
     them and pieces between (issue 3575). The pieces between stand 0.002 in from both faces, so no face of theirs
     lies in a slab's plane."""
-    z_lo, z_hi = -SINK + 0.004, WING_H
+    z_lo, z_hi = -BASE - 0.046, WING_H              # (issue 3608) down to the ground past the plot's slab
     cx, cy, w, t = (xa + xb) / 2, (yi + y1) / 2, xb - xa + 0.02, y1 - yi
     if not BACK_HOLES:
         b.box_base((cx, cy, z_lo), (w, t, z_hi - z_lo), WALLC, bevel=False)
@@ -391,14 +392,19 @@ def _back_wall(b, xa, xb, yi, y1):
         b.box_base(((a + c) / 2, cy, h0 - 0.02), (c - a, t - 0.004, h1 - h0 + 0.04), WALLC, bevel=False)
 
 
-def _wing_shell(b, art):
-    """Floor, walls, bands and roof into `b`; the lining on the spa wall's back into `art`."""
+def _wing_shell(b, art, walls=None, bands=None, roof=None):
+    """Floor, walls, bands and roof into `b`; the lining on the spa wall's back into `art`. (issue 3619) The outer
+    walls, the bands outside and the roof slab go into `walls`, `bands` and `roof` when given: the models
+    `<name>_Wall`, `_Bands` and `_Roof`, which the worn wall look paints as it paints the spa's (SpaOutside)."""
+    walls, bands, roof = walls or b, bands or b, roof or b
     x0, x1 = WING_X
     xa, xb = x0 + WING_SIDE_T, x1 - WING_SIDE_T        # the side walls' inner faces
     y0, yi, y1 = RY0, WING_YI, WING_Y1
     cx, cy = (x0 + x1) / 2, (y0 + yi) / 2
     # the floor: the spa's tile, its sky check and its bubblegum border
-    b.box_base((cx, (y0 + y1) / 2, FLOOR_UP - 0.4), (x1 - x0 - 0.02, y1 - y0 - 0.02, 0.4), TILES, bevel=False)
+    # (issue 3608) down to the ground: the playroom stands 12.6 past the plot's slab, and there the floor and the walls
+    # stood 0.5 over the town's grass with a gap under them. Under the plot it is all inside the plot's slab.
+    b.box_base((cx, (y0 + y1) / 2, -BASE), (x1 - x0 - 0.02, y1 - y0 - 0.02, FLOOR_UP + BASE), TILES, bevel=False)
     nx, ny = round((xb - xa) / 4.0), round((yi - y0) / 4.4)
     w, d = (xb - xa) / nx, (yi - y0) / ny
     for i in range(nx):
@@ -415,15 +421,19 @@ def _wing_shell(b, art):
     b.box_base((0, 0, -SINK), (DOOR_W - 0.1, WALL_T + 0.3, 0.15 + SINK), RAIL, bevel=False)
     # the walls: the sides carry on the spa's, the back one between them
     for sx, x in ((-1, x0 + WING_SIDE_T / 2), (1, x1 - WING_SIDE_T / 2)):
-        b.box_base((x, (y0 + y1) / 2, -SINK), (WING_SIDE_T, y1 - y0, WING_H + SINK), WALLC, bevel=False)
-        b.box_base((x + sx * (WING_SIDE_T / 2 + 0.08), (y0 + y1) / 2 + 0.12, -0.02), (0.2, y1 - y0 - 0.06, 3.0), PINK,
-                   bevel=False)                                                          # the band outside
+        walls.box_base((x, (y0 + y1) / 2, -BASE - 0.05), (WING_SIDE_T, y1 - y0, WING_H + BASE + 0.05), WALLC,
+                       bevel=False)
+        # the band outside, from 0.01 behind the spa's own band's end (it ends 0.07 past the spa's back wall), so the
+        # two read as one band (issue 3608: a 0.08 gap showed as a dark seam), and down to the ground
+        bands.box_base((x + sx * (WING_SIDE_T / 2 + 0.08), (y0 + y1) / 2 + 0.085, -BASE - 0.06), (0.2, y1 - y0 + 0.01,
+                       3.0 - 0.02 + BASE + 0.06), PINK, bevel=False)
         xi = x - sx * WING_SIDE_T / 2                                                    # this wall's inner face
         # starts inside the spa-wall lining (its back face is at y0 - WALL_SINK), so its end face is buried, not level with it
         b.box_base((xi - sx * 0.08, (y0 + 0.03 + yi + 0.02) / 2, -0.013), (0.2, yi - y0 - 0.01, 2.5), MINT, bevel=False)
         b.box_base((xi - sx * 0.12, cy, 2.44), (0.3, yi - y0 + 0.09, 0.26), CAP, bevel=False)
-    _back_wall(b, xa, xb, yi, y1)
-    b.box_base((cx, y1 + 0.08, -0.016), (x1 - x0 + 0.3, 0.2, 3.0), PINK, bevel=False)    # the band outside, the back
+    _back_wall(walls, xa, xb, yi, y1)
+    bands.box_base((cx, y1 + 0.08, -BASE - 0.066), (x1 - x0 + 0.3, 0.2, 3.0 - 0.016 + BASE + 0.066), PINK,
+               bevel=False)                                                              # the band outside, the back
     b.box_base(((xa + xb) / 2, yi - 0.08, -0.008), (xb - xa - 0.4, 0.2, 2.5), MINT, bevel=False)
     b.box_base(((xa + xb) / 2, yi - 0.12, 2.445), (xb - xa - 0.56, 0.3, 0.26), CAP, bevel=False)
     # the lining on the spa wall's back, in runs between the two doorways (clear of the door frames) and over them.
@@ -443,12 +453,13 @@ def _wing_shell(b, art):
     for k, (a, c) in enumerate(((-DOOR_W / 2 - 0.52, DOOR_W / 2 + 0.52), (d2a - 0.52, d2b + 0.52))):
         art.box_base(((a + c) / 2, y0 + (0.23 - ws) / 2 - 0.002 * k, DOOR_H + 0.62), (c - a + 0.02, 0.23 + ws,
                      WING_H - DOOR_H - 0.62 - 0.004), WALLC, bevel=False)
-    # the roof: the spa's mint slab and cream parapet carried on behind the spa's own (its back edge is at y 1.0)
-    ry0, ry1 = 1.0, y1 + 0.5
-    b.box_base((cx, (ry0 + ry1) / 2, WING_H), (x1 - x0 + 1.0, ry1 - ry0, 0.8), MINT, bevel=False)
-    b.box_base((cx, ry1 - 0.3, WING_H + 0.78), (x1 - x0 + 1.04, 0.6, 1.0), WALLC, bevel=False)
-    for x in (x0 - 0.5 + 0.3, x1 + 0.5 - 0.3):
-        b.box_base((x, (ry0 + ry1 - 0.59) / 2, WING_H + 0.77), (0.6, ry1 - ry0 - 0.59, 0.98), WALLC, bevel=False)
+    # the roof: a mint slab from the spa's back wall, 0.5 out past the wing's walls like the spa's own roof boards.
+    # (issue 3608) The walk-in spa stands 4 studs taller (plot.INSIDE_WALL_H), so the wing is a lower annex against
+    # its back wall: the slab starts 0.02 off that wall (its eave no longer covers the first half stud), and the
+    # cream parapet that stood on the slab's back and sides is gone: from the side it read as a wall stacked on the
+    # roof, out of line with the spa's eave ("the sectioned outlines of the spa on the outside")
+    ry0, ry1 = RY0 + 0.02, y1 + 0.5
+    roof.box_base((cx, (ry0 + ry1) / 2, WING_H), (x1 - x0 + 1.0, ry1 - ry0, 0.8), MINT, bevel=False)
 
 
 def _wing_bed(b, d, x, col, k):
@@ -584,13 +595,21 @@ def _wing_site(room, mat):
     return _tris(b.finalize(f"{WING_NAME}_Room{room}Build_Decor", mat))
 
 
+def _shell_parts(name, mat, walls, bands, roof):
+    """(issue 3619) The annex's outer walls, outside bands and roof as their own models, for the worn wall look."""
+    return [_tris(walls.finalize(name + "_Wall", mat)), _tris(bands.finalize(name + "_Bands", mat)),
+            _tris(roof.finalize(name + "_Roof", mat))]
+
+
 def build_hotel_wing(mat):
     b, a, d = Builder(), Builder(), Builder()
-    _wing_shell(b, a)
+    w, n, r = Builder(), Builder(), Builder()
+    _wing_shell(b, a, w, n, r)
     _wing_rooms(b, d)
     _wing_desk(b, d)
     out = [_tris(b.finalize(WING_NAME, mat)), _tris(a.finalize(WING_NAME + "_WallArt", mat)),
            _tris(d.finalize(WING_NAME + "_Decor", mat))] + _wing_lamps(mat)
+    out += _shell_parts(WING_NAME, mat, w, n, r)
     out += [_wing_lock(n, mat) for n in range(3, 9)]
     out += [_wing_site(3, mat), _wing_site(4, mat)]
     return out
@@ -680,14 +699,14 @@ def play_blocks_attribute():
     return ";".join(out)
 
 
-def _play_shell(b, art):
+def _play_shell(b, art, walls=None, bands=None, roof=None):
     """The wing's floor, walls, bands and roof, carried back to PLAY_YI."""
     global WING_YI, WING_Y1, BACK_HOLES
     old = WING_YI, WING_Y1, BACK_HOLES
     WING_YI, WING_Y1 = PLAY_YI, PLAY_Y1
     BACK_HOLES = tuple((x, PANE_W, PANE_Z0, PANE_Z1) for x in PERCH_X)
     try:
-        _wing_shell(b, art)
+        _wing_shell(b, art, walls, bands, roof)
     finally:
         WING_YI, WING_Y1, BACK_HOLES = old
 
@@ -1023,13 +1042,15 @@ def _paw_art(art, d):
 
 def build_hotel_play(mat):
     b, a, d, g = Builder(), Builder(), Builder(), Builder()
-    _play_shell(b, a)
+    w, n, r = Builder(), Builder(), Builder()
+    _play_shell(b, a, w, n, r)
     _play_room(b, d, g)
     _wing_desk(b, d)
     _checkout(b, d)
     _paw_art(a, d)
     return [_tris(b.finalize(PLAY_NAME, mat)), _tris(a.finalize(PLAY_NAME + "_WallArt", mat)),
-            _tris(d.finalize(PLAY_NAME + "_Decor", mat)), _tris(g.finalize(PLAY_NAME + "_Glass", mat))] + _play_lamps(mat)
+            _tris(d.finalize(PLAY_NAME + "_Decor", mat)), _tris(g.finalize(PLAY_NAME + "_Glass", mat))] + _play_lamps(mat) + \
+        _shell_parts(PLAY_NAME, mat, w, n, r)
 
 
 def hotel_play_rbx_extras():

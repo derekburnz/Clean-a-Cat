@@ -1,0 +1,1 @@
+- `freePetCard` (issue 3599): needs giftStand, pets, giftCrate, groupVerify, joinPromptCheck, giftFlow and freeRewards. Client only, no save or remote change. May go live once Derek has opened the free pet card on dev on a phone at each step (before joining, joined, playtime gift waiting and ready, all taken).

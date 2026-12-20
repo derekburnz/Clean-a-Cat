@@ -199,6 +199,9 @@ echo "== strict types"
 node analyze.mjs --tests
 echo "== unit tests"
 node run-tests.mjs
+# (issue 3593) every town station ring walked onto and off: its window opens and closes (about 50 seconds)
+echo "== ring check"
+node ringcheck.mjs
 # the flat models first: a model that is not flat would be drawn short of a part (Model-Agent's gate, no Blender in it)
 need_python "The flat model gate"
 # shellcheck disable=SC2086
@@ -210,6 +213,7 @@ fi
 # (issue 1803 item 16, kept 2026-12-15 in issue 3133) every spa walkable from its spawn, and the self test that proves it catches a block
 node mapcheck.mjs
 node mapcheck.mjs --selftest
+node ringcheck.mjs --selftest
 # GitHub runs the line checks and each set of UI gate sizes on machines of their own (check.yml). Here there is one
 # machine, so its cores are kept full instead: the three line checks run behind the UI gate (their lines are
 # printed when it ends), and the gate runs all fourteen gated sizes as one run, one size per core.

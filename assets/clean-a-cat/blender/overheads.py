@@ -50,7 +50,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 PLOT_RBX = os.path.join(HERE, "..", "rbx", plot.INSIDE_NAME + ".model.json")
 
 BEAMS = (8.0, 17.0, 25.0)        # the wash floor's ceiling beams, Blender y (= Roblox z) of their middles
-BEAM_BOTTOM = 12.0               # their underside (the ceiling slab is 12.4)
+BEAM_BOTTOM = plot.FLOOR + plot.INSIDE_WALL_H - plot.BEAM[1]   # their underside (16.0 since issue 3607's taller room)
 TUCK = 0.03                      # a hang point's cord end and knot reach this far into the beam
 ROOM_X = (-21.0, 21.0)           # the swags' outer ends: 3 studs off the side walls, past the wall art and shelves
 LAMP_GAP = 0.7                   # a swag ends this far from a lamp's rod
@@ -58,8 +58,9 @@ DROP_GAP = 1.9                   # nothing hangs nearer a lamp or the chandelier
 SPAN = 9.0                       # about this long a swag
 SAG = 0.95                       # how far a swag hangs in the middle
 STEPS = 6                        # cord pieces a swag
-OVER_FLOOR = 8.0                 # the lowest any piece may reach, plot frame: 7.5 over the floor, over the tallest
-                                 # build (7.1) and a jumping player's head
+OVER_FLOOR = BEAM_BOTTOM - 4.0   # the lowest any piece may reach, plot frame: 4 under the beams (11.5 over the floor
+                                 # since issue 3607; 7.5 before), over the tallest build (7.1) and a jumping player's
+                                 # head, and up out of the camera's way
 CHANDELIER = (2.0, 19.5)         # SpotChandelier (Blender x, y): the Chandelier build hangs there
 # What Roblox draws (library/areas/model/tools/shape_count.py): a look's overhead stays under ROBLOX_TRIS and
 # ROBLOX_PARTS, about what one CatPass look's bunting and lanterns cost (CleanACat_Theme_Mint: 7,924 and 104).

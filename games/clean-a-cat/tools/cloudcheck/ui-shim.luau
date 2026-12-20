@@ -427,6 +427,8 @@ for _, name in
 		"MessageOut",
 		"PromptTriggered",
 		"PromptTriggerEnded",
+		"Triggered", -- a ProximityPrompt's, live so the ring check (ringcheck.luau, issue 3593) can press a stand's prompt
+		"TriggerEnded",
 		"PromptButtonHoldBegan",
 		"PreRender",
 		"PostSimulation",
@@ -2071,7 +2073,33 @@ function methods.LoadAnimation()
 	return track
 end
 function methods.AdjustSpeed() end
-function methods.PreloadAsync() end
+-- (issue 3594) what the game asked to preload, and when: a window's picture that was not preloaded before the window
+-- opened comes down while the player watches (the window watch counts those as cold)
+local preloadedAt = {}
+UIShim.preloadedAt = preloadedAt
+function methods.PreloadAsync(_, items)
+	if type(items) ~= "table" then
+		return
+	end
+	local function mark(id)
+		if type(id) == "string" and id ~= "" and preloadedAt[id] == nil then
+			preloadedAt[id] = clock
+		end
+	end
+	local function walk(item)
+		if type(item) == "string" then
+			mark(item)
+		elseif state[item] ~= nil then
+			mark(rawProp(item, "Image"))
+			for _, kid in childrenOf(item) do
+				walk(kid)
+			end
+		end
+	end
+	for _, item in items do
+		walk(item)
+	end
+end
 function methods.GetPartsInPart()
 	return {}
 end
@@ -2227,6 +2255,11 @@ World.service("Debris")
 
 local FRAME = 1 / 20
 
+-- (issue 3594) the window watch: set by UIShim.windowWatch while a scene opens, run after each frame's layout
+local windowWatchFrame = nil
+local sceneThread = nil -- the scene's thread while UIShim.run runs it
+local sceneSteps = 0 -- bumped each time scene code may have run (before its own advance, and when its run ends)
+
 local function runDue(upTo)
 	local guard = 0
 	while true do
@@ -2255,6 +2288,9 @@ end
 -- (optional, seconds) makes the frames longer: a scene that only waits out a long gap (the tip queue's 150 s) passes it
 -- in 1 s frames instead of 3,000 frames of 1/20 s, each a full layout pass (about 1,000 s of the CI's UI gate,)
 function UIShim.advance(seconds, frame)
+	if sceneThread ~= nil and coroutine.running() == sceneThread then
+		sceneSteps += 1 -- the scene's own code ran up to this call and runs again after it
+	end
 	local target = clock + seconds
 	local step = frame or FRAME
 	while clock < target - 1e-9 do
@@ -2273,6 +2309,9 @@ function UIShim.advance(seconds, frame)
 		end
 		computeAll()
 		fireComputed()
+		if windowWatchFrame then
+			windowWatchFrame()
+		end
 	end
 end
 
@@ -2322,7 +2361,10 @@ end
 -- runs fn on a thread the clock can pause, then the clock for `settle` seconds
 function UIShim.run(fn, settle)
 	local thread = coroutine.create(fn)
+	sceneThread = thread
 	resume(thread)
+	sceneSteps += 1 -- the scene's code after its last own advance
+	sceneThread = nil
 	UIShim.advance(settle or 0)
 end
 
@@ -2628,6 +2670,188 @@ function UIShim.snapshot()
 		local _ = seen
 	end
 	return table.concat(lines, "\n")
+end
+
+------------------------------------------------------------------------------------------------------------------
+-- (issue 3594) The window watch: does a window build in front of the player? Derek: "crates menu when opened you can
+-- see everything load in quickly". From UIShim.windowWatch(true) to UIShim.windowWatch(false), each window layer
+-- (HUD/Root/<name> holding Holder/Card, as UI/Window builds it) that goes from hidden to shown is counted on the first
+-- frame it is drawn and again WATCH_LATER seconds on: its shown pieces, its pictures (an Image id set and drawn) and
+-- its words. A window whose rows or pictures arrive after that first frame shows them popping in. A layer shown while
+-- the scene's own code still ran after it (the scene taps a tab, fills a list) is marked `touched`: the check skips
+-- it, as that change is the scene's, not the window's.
+
+local WATCH_LATER = 0.5
+local joinPreloads = nil -- what was preloaded by the time the first scene opens
+
+local function countShown(node, alpha, out)
+	for _, child in guiChildren(node) do
+		if rawProp(child, "Visible") == false then
+			continue
+		end
+		local a = alpha
+		if classOf(child) == "CanvasGroup" then
+			a = a * (1 - (rawProp(child, "GroupTransparency") or 0))
+			if a <= 0.01 then
+				continue
+			end
+		end
+		local box = cache[child]
+		if box == nil then
+			continue
+		end
+		local name = state[child].Name
+		if name == "TextInkPlug" or name == "TextInkFace" then
+			continue
+		end
+		-- only what is on the screen counts: rows filled later past a list's edge (CatPass's far columns) are out of view
+		local x1, y1, x2, y2 = math.max(box.x, 0), math.max(box.y, 0), math.min(box.x + box.w, profile.width), math.min(box.y + box.h, profile.height)
+		if box.clip then
+			x1, y1 = math.max(x1, box.clip[1]), math.max(y1, box.clip[2])
+			x2, y2 = math.min(x2, box.clip[3]), math.min(y2, box.clip[4])
+		end
+		if x2 - x1 <= 0.5 or y2 - y1 <= 0.5 then
+			countShown(child, a, out) -- a scrolled out row can still hold a piece that hangs into view
+			continue
+		end
+		out.pieces += 1
+		local className = classOf(child)
+		if (className == "ImageLabel" or className == "ImageButton") and (rawProp(child, "Image") or "") ~= "" then
+			if (1 - (rawProp(child, "ImageTransparency") or 0)) * a > 0.05 then
+				out.pictures += 1
+				local id = rawProp(child, "Image")
+				local at = UIShim.preloadedAt[id]
+				if out.since ~= nil and (at == nil or at >= out.since) and not out.coldSeen[id] then
+					out.coldSeen[id] = true
+					out.cold += 1
+				end
+			end
+		end
+		if isTextObject(child) and plainText(child) ~= "" and (1 - (rawProp(child, "TextTransparency") or 0)) * a > 0.05 then
+			out.words += 1
+		end
+		countShown(child, a, out)
+	end
+end
+
+local function windowLayers()
+	local layers = {}
+	for _, gui in childrenOf(playerGui) do
+		if classOf(gui) ~= "ScreenGui" or state[gui].Name ~= "HUD" or rawProp(gui, "Enabled") == false then
+			continue
+		end
+		for _, root in childrenOf(gui) do
+			if state[root].Name ~= "Root" or rawProp(root, "Visible") == false then
+				continue
+			end
+			for _, layer in childrenOf(root) do
+				local holder = nil
+				for _, kid in childrenOf(layer) do
+					if state[kid].Name == "Holder" then
+						holder = kid
+						break
+					end
+				end
+				local card = nil
+				if holder then
+					for _, kid in childrenOf(holder) do
+						if state[kid].Name == "Card" then
+							card = kid
+							break
+						end
+					end
+				end
+				if card then
+					table.insert(layers, { layer = layer, card = card, shown = rawProp(layer, "Visible") ~= false })
+				end
+			end
+		end
+	end
+	return layers
+end
+
+local function countCard(card, since)
+	local out = { pieces = 0, pictures = 0, words = 0, cold = 0, coldSeen = {}, since = since }
+	countShown(card, 1, out)
+	return out
+end
+
+function UIShim.windowWatch(on)
+	if not on then
+		local found = {}
+		local watched = windowWatchFrame and windowWatchFrame(true) or {}
+		windowWatchFrame = nil
+		for _, record in watched do
+			table.insert(found, record)
+		end
+		return table.concat(found, "\n")
+	end
+	local before = {} -- layers already shown when the watch starts are not counted
+	for _, entry in windowLayers() do
+		if entry.shown then
+			before[entry.layer] = true
+		end
+	end
+	-- every scene is a first open after the join: what the join preloaded (UI/Preload at setup) is warm, what an
+	-- earlier scene's window preloaded is not, so a scene reads the same alone and in a full run
+	if joinPreloads == nil then
+		joinPreloads = table.clone(preloadedAt)
+	end
+	table.clear(preloadedAt)
+	for id, at in joinPreloads do
+		preloadedAt[id] = at
+	end
+	local started = clock -- a picture preloaded at or after this was fetched as the window opened: cold
+	local records = {} -- layer -> { name, at, steps, first, later }
+	local order = {}
+	windowWatchFrame = function(finish)
+		for _, entry in windowLayers() do
+			if not entry.shown then
+				before[entry.layer] = nil
+				continue
+			end
+			if before[entry.layer] then
+				continue
+			end
+			local record = records[entry.layer]
+			if record == nil then
+				record = { name = state[entry.layer].Name, at = clock, steps = sceneSteps, first = countCard(entry.card, started) }
+				records[entry.layer] = record
+				table.insert(order, entry.layer)
+			elseif record.later == nil and (finish or clock >= record.at + WATCH_LATER - 1e-6) then
+				record.later = countCard(entry.card)
+				record.dt = clock - record.at
+				record.touched = record.steps ~= sceneSteps
+			end
+		end
+		if not finish then
+			return nil
+		end
+		local lines = {}
+		for _, layer in order do
+			local r = records[layer]
+			if r.later == nil then
+				continue -- hidden again before it could be counted a second time
+			end
+			table.insert(
+				lines,
+				table.concat({
+					r.name,
+					string.format("%.2f", r.dt),
+					tostring(r.first.pieces),
+					tostring(r.first.pictures),
+					tostring(r.first.words),
+					tostring(r.later.pieces),
+					tostring(r.later.pictures),
+					tostring(r.later.words),
+					if r.touched then "1" else "0",
+					tostring(r.first.cold),
+				}, "\t")
+			)
+		end
+		return lines
+	end
+	return ""
 end
 
 -- the errors and warnings since the last call, one per line pair (kind, text) joined by NUL, and clears them
