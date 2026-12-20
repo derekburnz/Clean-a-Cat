@@ -19,6 +19,10 @@
 -- (switch hotelPath, issue 2990) The server finds a way round the room's pieces and puts its corners on the cat
 -- (HotelPathRules.PATH_ATTRIBUTE); both walks follow them, so a guest goes round a cat tree or a bed and into the
 -- tunnel by an end. No corners (the switch off, or nothing in the way) is the straight walk as before.
+-- (switch hotelLife, issue 3688) Every guest is HotelStroll's standing copy: it walks between spots on its legs and
+-- does its spot's activity there (HotelStroll.stay), even with hotelStroll off. A guest drawn again elsewhere (the
+-- server redraws the hotel when a pet or a stay changes) walks over from where it was last shown. The plain walk left
+-- for Reduced Motion keeps the cat on the floor, with no hop unless it climbs.
 --
 -- (switch hotelPets, issue 2001) With the switch on the rooms take the player's own spare pets instead of guest
 -- cats. The desk then shows one spare pet (the one that pays best first); a tap on its face shows the next. The pet
@@ -33,6 +37,7 @@ local RunService = game:GetService("RunService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CrateRules = require(Shared:WaitForChild("CrateRules"))
+local HotelLifeRules = require(Shared:WaitForChild("HotelLifeRules"))
 local HotelPathRules = require(Shared:WaitForChild("HotelPathRules"))
 local HotelPlayRules = require(Shared:WaitForChild("HotelPlayRules"))
 local HotelRules = require(Shared:WaitForChild("HotelRules"))
@@ -249,7 +254,15 @@ local function startWalk(cat: Model)
 		way = corners
 	end
 	if
-		HotelStroll.play(cat, from :: CFrame, to :: CFrame, math.min(time :: number, 10), was, way)
+		HotelStroll.play(
+			cat,
+			from :: CFrame,
+			to :: CFrame,
+			math.min(time :: number, 10),
+			was,
+			way,
+			spotKinds[cat]
+		)
 	then
 		return
 	end
@@ -276,6 +289,36 @@ local function watch(item: Instance)
 	watched[item] = cat:GetAttributeChangedSignal(HotelPlayRules.MOVE_ATTRIBUTE):Connect(function()
 		startWalk(cat)
 	end)
+	-- (hotelLife) the guest does its spot's thing, or walks over from where its old model was shown last
+	task.defer(function()
+		if
+			watched[item] == nil
+			or not cat:IsDescendantOf(game:GetService("Workspace"))
+			or not LiveFlags.isOn(HotelLifeRules.FLAG)
+		then
+			return
+		end
+		local room = cat:GetAttribute(HotelRules.ROOM_ATTRIBUTE)
+		local seen = if type(room) == "number" then HotelStroll.seen(room) else nil
+		local here = cat:GetPivot()
+		local gap = if seen then (here.Position - seen.Position).Magnitude else 0
+		if seen and gap > 0.5 and gap < HotelLifeRules.REDRAW_FAR then
+			if
+				HotelStroll.play(
+					cat,
+					seen,
+					here,
+					HotelPlayRules.moveTime(gap),
+					nil,
+					nil,
+					spotKinds[cat]
+				)
+			then
+				return
+			end
+		end
+		HotelStroll.stay(cat, spotKinds[cat])
+	end)
 end
 
 local function unwatch(item: Instance)
@@ -296,6 +339,9 @@ local function walkFrame(walk: Walk, alpha: number): CFrame
 	local eased = alpha * alpha * (3 - 2 * alpha)
 	local a, b = walk.from.Position, walk.to.Position
 	local lift = HotelPlayRules.hop(b.Y - a.Y) * math.sin(math.pi * alpha)
+	if LiveFlags.isOn(HotelLifeRules.FLAG) and math.abs(b.Y - a.Y) < 0.6 then
+		lift = 0 -- (hotelLife) no hop in place on the floor
+	end
 	local at = a:Lerp(b, eased) + Vector3.new(0, lift, 0)
 	local flat = Vector3.new(b.X - a.X, 0, b.Z - a.Z)
 	local way = walk.way
@@ -381,8 +427,24 @@ function HotelController.Start()
 		:Connect(refresh)
 	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. HotelStroll.FLAG)
 		:Connect(function()
-			if not LiveFlags.isOn(HotelStroll.FLAG) then
+			if not LiveFlags.isOn(HotelStroll.FLAG) and not LiveFlags.isOn(HotelLifeRules.FLAG) then
 				HotelStroll.stopAll()
+			end
+		end)
+	-- (hotelLife) on: every guest in view starts its activity; off: they sit on their spots as before
+	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. HotelLifeRules.FLAG)
+		:Connect(function()
+			if LiveFlags.isOn(HotelLifeRules.FLAG) then
+				for _, item in CollectionService:GetTagged(HotelPlayRules.TAG) do
+					if item:IsA("Model") and item:IsDescendantOf(game:GetService("Workspace")) then
+						HotelStroll.stay(item :: Model, spotKinds[item])
+					end
+				end
+			else
+				HotelStroll.stopStays()
+				if not LiveFlags.isOn(HotelStroll.FLAG) then
+					HotelStroll.stopAll()
+				end
 			end
 		end)
 	for _, flag in { HotelRules.PETS_FLAG, HotelRules.BIG_FLAG } do

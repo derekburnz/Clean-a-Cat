@@ -1,0 +1,1 @@
+- Hotel guests walk and do varied things (issue 3688 hotelLife): `shared/HotelLifeRules.luau` (activities, poses, tunnel run, varied spot pick), `client/Effects/HotelStroll.luau` (the standing copy walks and stays on its spot), `client/Controllers/HotelController.luau`, `server/Services/HotelService.luau` (claim and dwell), spec `docs/design/clean-a-cat/features/hotel-life.md`.
