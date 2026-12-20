@@ -1,0 +1,1 @@
+- `questTint` (issue 3591): Quests rows in a soft blush with the picture on a white tile and rose rim, so they sit with the pink window instead of plain white. Colours only, client only, needs questTabs. May go live once Derek has seen it on dev.
