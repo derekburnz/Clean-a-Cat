@@ -239,7 +239,8 @@ end
 -- tap does in one word on a pill, a line over the grid says what is in use, and a quick chip narrows the grid.
 CosmeticsViewRules.EASY_FLAG = "looksEasy"
 CosmeticsViewRules.FILTERS = table.freeze({ "all", "mine" })
-CosmeticsViewRules.FILTER_WORDS = table.freeze({ all = "All", mine = "Mine" }) :: { [string]: string }
+CosmeticsViewRules.FILTER_WORDS =
+	table.freeze({ all = "All", mine = "Mine" }) :: { [string]: string }
 
 export type Action = {
 	icon: string?, -- the pill's picture: the tick, the coin, the CatPass paw, the bell ...
@@ -251,7 +252,11 @@ export type Action = {
 function CosmeticsViewRules.action(tile: Tile): Action
 	local wall = tile.kind == PassWearRules.THEME
 	if tile.state == "on" then
-		return { icon = CosmeticsViewRules.ON_ICON, word = if wall then "Remove" else "Take off", tone = "on" }
+		return {
+			icon = CosmeticsViewRules.ON_ICON,
+			word = if wall then "Remove" else "Take off",
+			tone = "on",
+		}
 	elseif tile.state == "owned" then
 		return { icon = nil, word = if wall then "Use" else "Wear", tone = "go" }
 	end

@@ -245,7 +245,12 @@ local function statusRow(s: Sizes, parent: Instance, all: { CosmeticsViewRules.T
 			tick.ZIndex = 4
 			Icons.draw(CosmeticsViewRules.ON_ICON, tick)
 		end
-		words(if #status.on > 1 then `{first.say} +{#status.on - 1}` else first.say, s.small, worn, 3)
+		words(
+			if #status.on > 1 then `{first.say} +{#status.on - 1}` else first.say,
+			s.small,
+			worn,
+			3
+		)
 	else
 		words("Nothing on", s.small, worn, 1).TextColor3 = Kit.WHITE
 	end
@@ -671,7 +676,9 @@ function CosmeticsWindow.refresh()
 	layout.HorizontalAlignment = Enum.HorizontalAlignment.Center
 	layout.SortOrder = Enum.SortOrder.LayoutOrder
 	layout.Parent = grid
-	local shown: { CosmeticsViewRules.Tile } = if easy then CosmeticsViewRules.filter(all, filter) else all
+	local shown: { CosmeticsViewRules.Tile } = if easy
+		then CosmeticsViewRules.filter(all, filter)
+		else all
 	for index, t in shown do
 		tile(t, s, grid, index)
 	end
@@ -697,7 +704,9 @@ end
 
 -- (looksEasy) picks the All or Mine chip (the UI gate's scene)
 function CosmeticsWindow.showFilter(key: string)
-	filter = if table.find(CosmeticsViewRules.FILTERS, key) then key else CosmeticsViewRules.FILTERS[1]
+	filter = if table.find(CosmeticsViewRules.FILTERS, key)
+		then key
+		else CosmeticsViewRules.FILTERS[1]
 	CosmeticsWindow.refresh()
 end
 
