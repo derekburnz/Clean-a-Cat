@@ -756,6 +756,16 @@ function CosmeticsWindow.refresh()
 	-- height), and its rows spread over a grid taller than they are, so no blank band shows under the last row
 	local roomFill = fill and RoomFill.on()
 	local spare = if roomFill then RoomFill.spare(w) else 0
+	-- a grid with rows out of sight is windowBig's (looksFill grows it to the frame's edge): the spare on top ran the
+	-- window 24 px past a Fire tablet's bottom once earlier opens had left a frame (LooksFilloutfit, full run order)
+	local inner = width - 2 * s.pad - 10
+	local cols = if short
+		then SHORT_COLUMNS
+		else math.max(1, math.floor((inner + s.gap) / (s.tile.X + s.gap)))
+	local rows = math.ceil(#all / cols) -- every tile of the tab, as gridH: a chip tap keeps the grid still
+	if 12 + rows * s.tile.Y + math.max(rows - 1, 0) * s.gap > gridH and #shown > 0 then
+		spare = 0 -- (an empty Mine keeps it: its picture takes the room)
+	end
 	if spare > 0 then
 		scroll.Size = UDim2.new(1, 0, 0, gridH + spare)
 	end
