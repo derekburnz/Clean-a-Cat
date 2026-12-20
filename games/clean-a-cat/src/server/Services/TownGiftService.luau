@@ -8,6 +8,8 @@
 --     that same step, before the reward is paid, so it goes for every player at once and nobody else can take it.
 --     Switch giftNoWait (issue 3304): the wait between one player's pickups is 1 s, not 20 s (a box reached inside
 --     the 20 s stood there shut, for everyone, with the player on it), and the pickup check runs every 0.1 s.
+--   * Switch giftClear (issue 3628): no gift spawns within STAND_CLEAR studs of a town stand's body, so walking up
+--     to the Ideas Board or a stand's ring never also picks up a gift and opens two windows at once.
 --   * Picks up for an active player whose feet come within REACH: this check runs here on the server, so no client
 --     remote is trusted. Daily cap (save field townGifts) and cooldown first; the reward is rolled here, paid, and
 --     sent to that player alone (TownGiftOpened) for the roll pop-up. A player's first ever gift (switch giftFirst,
@@ -24,6 +26,7 @@ local CrateRules = require(Shared:WaitForChild("CrateRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
 local TownGiftRules = require(Shared:WaitForChild("TownGiftRules"))
+local TownPropRules = require(Shared:WaitForChild("TownPropRules"))
 
 local CheckinService = require(script.Parent:WaitForChild("CheckinService"))
 local DataService = require(script.Parent:WaitForChild("DataService"))
@@ -181,8 +184,30 @@ local function ignoreList(): { Instance }
 	return list
 end
 
+-- (giftClear) Each town stand's body as a flat circle: the middle of its bounding box and half its widest side.
+local function standCircles(): { TownGiftRules.Stand }
+	local out: { TownGiftRules.Stand } = {}
+	if not LiveFlags.isOn(TownGiftRules.CLEAR_FLAG) then
+		return out
+	end
+	local plots = Workspace:FindFirstChild(SpaLayout.PLOTS_FOLDER)
+	local town = if plots then plots:FindFirstChild(SpaLayout.RING_NAME) else nil
+	local stations = if town then town:FindFirstChild(TownPropRules.FOLDER) else nil
+	if stations == nil then
+		return out
+	end
+	for _, child in stations:GetChildren() do
+		if child:IsA("Model") then
+			local box, size = child:GetBoundingBox()
+			table.insert(out, { at = box.Position, radius = math.max(size.X, size.Z) / 2 })
+		end
+	end
+	return out
+end
+
 -- A free spot on the town's ground for a new gift, or nil.
 local function findSpot(taken: { Vector3 }): Vector3?
+	local stands = standCircles()
 	local params = RaycastParams.new()
 	params.FilterType = Enum.RaycastFilterType.Exclude
 	params.FilterDescendantsInstances = ignoreList()
@@ -192,7 +217,7 @@ local function findSpot(taken: { Vector3 }): Vector3?
 	for _ = 1, SPAWN_TRIES do
 		local flat =
 			TownGiftRules.ringPoint(SpaLayout.RING_CENTRE, random:NextNumber(), random:NextNumber())
-		if not TownGiftRules.farEnough(flat, taken) then
+		if not TownGiftRules.farEnough(flat, taken) or not TownGiftRules.clearOfStands(flat, stands) then
 			continue
 		end
 		local result =
