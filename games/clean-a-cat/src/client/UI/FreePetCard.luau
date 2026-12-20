@@ -498,7 +498,8 @@ local function drawCard(
 	card.pic.Size = UDim2.fromOffset(picH - 8, picH - 8)
 	icon(card, "pic", card.pic, gift.icon, gift.locked)
 	local numberH = s.number + 10
-	card.numberPill.Size = UDim2.fromOffset(numberH, numberH)
+	-- a little wider than tall: a round pill left the outlined digit 0.7 px over its rim at fire7dev (UI gate pillfit)
+	card.numberPill.Size = UDim2.fromOffset(numberH + 8, numberH)
 	card.number.TextSize = s.number
 	card.number.Text = tostring(gift.number)
 	local coins = gift.coins
