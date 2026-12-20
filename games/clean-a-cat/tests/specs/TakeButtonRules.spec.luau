@@ -125,6 +125,27 @@ return function()
 			expect(TakeButtonRules.counts(10.5, 10)).to.equal(true)
 			expect(TakeButtonRules.counts(1, 10)).to.equal(true)
 		end)
+		it("(takeClose) shows only a few steps away along the floor", function()
+			expect(TakeButtonRules.reach(true, false, true)).to.equal(TakeButtonRules.CLOSE)
+			expect(TakeButtonRules.reach(true, true, true)).to.equal(TakeButtonRules.CLOSE_LEAVE)
+			expect(TakeButtonRules.reach(false, false, true)).to.equal(TakeButtonRules.REACH)
+			expect(
+				TakeButtonRules.CLOSE < TakeButtonRules.CLOSE_LEAVE
+					and TakeButtonRules.CLOSE_LEAVE < TakeButtonRules.NEAR
+			).to.equal(true)
+			local cat = Vector3.new(0, 4, 0)
+			expect(TakeButtonRules.away(cat, Vector3.new(3, 0, 4), true)).to.equal(5)
+			expect(TakeButtonRules.away(cat, Vector3.new(0, 0, 3), false)).to.equal(5)
+			local close = TakeButtonRules.reach(true, false, true)
+			expect(TakeButtonRules.shows(true, 6, true, false, true, close)).to.equal(true)
+			expect(TakeButtonRules.shows(true, 8, true, false, true, close)).to.equal(false)
+			expect(TakeButtonRules.shows(true, 8, true, false, true, TakeButtonRules.reach(true, true, true))).to.equal(
+				true
+			)
+			expect(TakeButtonRules.shows(true, 10, true, false, true, TakeButtonRules.reach(true, true, true))).to.equal(
+				false
+			)
+		end)
 		it("(takeNear) shows only close by, with a little give once shown", function()
 			expect(TakeButtonRules.reach(false, false)).to.equal(TakeButtonRules.REACH)
 			expect(TakeButtonRules.reach(true, false)).to.equal(TakeButtonRules.NEAR)

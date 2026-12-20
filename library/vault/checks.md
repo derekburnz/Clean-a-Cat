@@ -35,6 +35,7 @@ A line that ends with **Scripted** is caught by the script it names (issue 3257)
 
 ## Wash loop, guides, world (gameplay, effects, models)
 - [ ] **fail** A wash step is done by the player's own hand and answers at once; a guide arrow or highlight changes the same moment its target does; the cat stays in view between steps. [wash-loop](preferences/wash-loop.md)
+- [ ] **fail** A screen button for a world thing (Take on a counter cat) shows only a few steps from it, measured along the floor, and goes when the player steps away; none from the tub or the door. [button-shows-from-afar](recurring/button-shows-from-afar.md)
 - [ ] **should** A new prop, board or stand is not in a walkway and clips through nothing; no sign or mark is repeated on every plot. [world-and-town](preferences/world-and-town.md)
 
 ## Models, pictures, store art
