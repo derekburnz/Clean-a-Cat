@@ -39,6 +39,13 @@
 -- the other way, and the advent board and the Event Booth share their gap evenly. Every ring's rim then stays at
 -- least 10.5 studs from a walk's middle, 1 stud clear of every other ring and of every body (topdown town.py).
 --
+-- (ringBack, issue 3598, Derek 2026-12-19: "lots of the station circles are just creeping onto the middle road can move
+-- stations back and their circles with them a little bit if needed") with that switch on too, a ringed stand stands at
+-- BACK_SPOTS: as far back as the paving lets it (its back corners within BACK_LIMIT, on the pink kerb and under the
+-- winter lights that start at radius 59.5), its ring BACK_GAP clear of its front and no bigger than BACK_RINGS, so the
+-- ring's inner rim stays ROAD_EDGE or more from the fountain, off the tan road round it (radius 26 to 41.7). In front
+-- of their stands the rings reached radius 35 to 40. The free pet stand (Gift) keeps its spot: issue 3592 reworks it.
+--
 -- Paths: the town has a garden path between each pair of spas, from the map's edge (PathIn<k>) to the ring in front
 -- of the spas (PathJoin<k>). A new customer starts PATH_LEAD studs up the path nearest their spa's pavement, walks
 -- to its end, along the ring to the pavement and on to their place (WalkRules.route; FigureService). Pure, so
@@ -178,6 +185,31 @@ TownPropRules.FRONT_SPOTS = table.freeze({
 	Advent = table.freeze({ from = "EventBooth", turn = -8.5, radius = 55.1 }),
 }) :: { [string]: Spread }
 
+-- (ringBack, issue 3598) Stands moved back toward the paving's edge, their rings with them. Same bearings as
+-- FRONT_SPOTS (the Stall and the Codes stand keep theirs); each `radius` is the most whose back corners (the model's,
+-- winter snow included) stay within BACK_LIMIT, and each ring the most, up to FRONT_RADIUS, whose inner rim stays
+-- ROAD_EDGE from the fountain. The Pet Stall moves 2.9 studs out: its ring's far edge stays within 12 studs of
+-- Spot_Stall, inside TownStallRules.REACH.
+TownPropRules.BACK_FLAG = "ringBack"
+TownPropRules.BACK_ATTRIBUTE = "TownBack" -- on each placed prop: whether it was placed with ringBack on
+TownPropRules.ROAD_EDGE = 42 -- studs from the fountain: the tan road's outer edge (41.7) and a little
+TownPropRules.BACK_LIMIT = 58.5 -- studs from the fountain a stand's back may reach
+TownPropRules.BACK_GAP = 0.5 -- studs of floor between the body's front and the ring
+TownPropRules.BACK_SPOTS = table.freeze({
+	Stall = table.freeze({ from = "Stall", turn = 0, radius = 54.9 }),
+	EventBooth = table.freeze({ from = "EventBooth", turn = 8.5, radius = 54.9 }),
+	Codes = table.freeze({ from = "Codes", turn = 0, radius = 56.5 }),
+	Feedback = table.freeze({ from = "Board", turn = -9, radius = 54.4 }),
+	Advent = table.freeze({ from = "EventBooth", turn = -8.5, radius = 57.2 }),
+}) :: { [string]: Spread }
+TownPropRules.BACK_RINGS = table.freeze({
+	Stall = 4.4,
+	EventBooth = 5.15,
+	Codes = 5.8,
+	Feedback = 5.5,
+	Advent = 5.8,
+}) :: { [string]: number }
+
 -- (stationLayout) The short name over each station: what it is, in a word or two (Derek: "playable from pictures"
 -- does not mean no text; short clear text with the pictures).
 TownPropRules.TITLES = table.freeze({
@@ -206,13 +238,26 @@ function TownPropRules.ringRadius(asset: string): number?
 end
 
 -- (ringFront) Studs along `asset`'s front (-Z) from its pivot to the near rim of a ring in front of its body, nil when
--- it has no body. The ring's middle is that plus its radius, level with the body's middle side to side.
-function TownPropRules.frontOffset(asset: string): number?
+-- it has no body. The ring's middle is that plus its radius, level with the body's middle side to side. `gap` is the
+-- floor between the body and the ring (FRONT_GAP when nil; BACK_GAP with ringBack).
+function TownPropRules.frontOffset(asset: string, gap: number?): number?
 	local found = TownPropRules.bodyOf(asset)
 	if found == nil then
 		return nil
 	end
-	return math.max(found.size.Z / 2 - found.at.Z, 0) + TownPropRules.FRONT_GAP
+	return math.max(found.size.Z / 2 - found.at.Z, 0) + (gap or TownPropRules.FRONT_GAP)
+end
+
+-- (ringBack) The ring for `station` in front of its stand: its radius and the studs from the pivot to its near rim
+-- (as frontOffset). With `back` (ringBack on) a station in BACK_RINGS gets that ring and BACK_GAP; else FRONT_RADIUS
+-- and FRONT_GAP. Nil when `asset` has no body.
+function TownPropRules.frontRing(station: string, asset: string, back: boolean?): (number?, number?)
+	local ring: number? = if back then TownPropRules.BACK_RINGS[station] else nil
+	local offset = TownPropRules.frontOffset(asset, if ring then TownPropRules.BACK_GAP else nil)
+	if offset == nil then
+		return nil, nil
+	end
+	return ring or TownPropRules.FRONT_RADIUS, offset
 end
 
 -- The point `turn` degrees round `centre` from `from` and `radius` studs out, at `from`'s height (the map's bearing:
@@ -246,13 +291,15 @@ end
 -- The frame of `station`'s spot: the town's Spot_<station> from `find` (name to world frame), nil when it has none.
 -- With `spread` (stationLayout on) a station in SPREAD stands at its own spot round the fountain instead, its -Z
 -- facing the fountain like every Spot_; with `aside` too (standsAside on) a station in ASIDE stands there; with
--- `front` too (ringFront on) a station in FRONT_SPOTS stands there, whatever `aside` says.
+-- `front` too (ringFront on) a station in FRONT_SPOTS stands there, whatever `aside` says; with `back` too (ringBack
+-- on) a station in BACK_SPOTS stands there.
 function TownPropRules.spotFrame(
 	station: string,
 	find: (string) -> CFrame?,
 	spread: boolean?,
 	aside: boolean?,
-	front: boolean?
+	front: boolean?,
+	back: boolean?
 ): CFrame?
 	local moved: Spread? = if spread then TownPropRules.SPREAD[station] else nil
 	if moved and aside then
@@ -261,6 +308,12 @@ function TownPropRules.spotFrame(
 	end
 	local ahead: Spread? = if spread and front then TownPropRules.FRONT_SPOTS[station] else nil
 	moved = ahead or moved
+	local behind: Spread? = if spread
+			and front
+			and back
+		then TownPropRules.BACK_SPOTS[station]
+		else nil
+	moved = behind or moved
 	if moved then
 		local from = find(TownPropRules.SPOT_PREFIX .. moved.from)
 		local a = find(TownPropRules.SPOT_PREFIX .. TownPropRules.ACROSS[1])

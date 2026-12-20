@@ -18,11 +18,14 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CrateRules = require(Shared:WaitForChild("CrateRules"))
+local ExpeditionBoardRules = require(Shared:WaitForChild("ExpeditionBoardRules"))
 local ExpeditionRules = require(Shared:WaitForChild("ExpeditionRules"))
 local ExpeditionViewRules = require(Shared:WaitForChild("ExpeditionViewRules"))
 
+local ExpeditionBoard = require(script.Parent:WaitForChild("ExpeditionBoard"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
+local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local Portraits = require(script.Parent:WaitForChild("Portraits"))
 local Window = require(script.Parent:WaitForChild("Window"))
 
@@ -276,9 +279,29 @@ local function fitMain(
 	p.main.ScrollBarThickness = if content > height then SCROLL_BAR else 0
 end
 
+-- (expeditionBoard, issue 3571) The reworked board draws the body while its switch is on; the old pieces hide.
+local function boardOn(p: Parts): boolean
+	local on = ExpeditionBoardRules.on(LiveFlags.isOn)
+	p.tabRow.Visible = not on
+	p.info.Visible = not on
+	p.main.Visible = not on
+	p.foot.Visible = not on
+	if on then
+		p.result.Visible = false
+		ExpeditionBoard.set(view, skew, pets)
+	end
+	ExpeditionBoard.setShown(on)
+	return on
+end
+
 redraw = function()
 	local p = parts
 	if p == nil then
+		return
+	end
+	if boardOn(p) then
+		lastSig = ""
+		ExpeditionBoard.redraw()
 		return
 	end
 	local scale, short = Kit.screenScale()
@@ -537,11 +560,24 @@ function ExpeditionWindow.onCollect(fn: (slot: number) -> ())
 	table.insert(collectListeners, fn)
 end
 
--- The result card: what a crew that checked in brought home.
-function ExpeditionWindow.showResult(key: string, success: boolean, coins: number, what: string)
+-- The result card: what a crew that checked in brought home. `reward` and `crewPets` feed the board's result card
+-- (expeditionBoard); the old card words it from `what`.
+function ExpeditionWindow.showResult(
+	key: string,
+	success: boolean,
+	coins: number,
+	what: string,
+	reward: string?,
+	crewPets: { number }?
+)
 	local p = parts
 	local expedition = ExpeditionRules.get(key)
 	if p == nil or expedition == nil then
+		return
+	end
+	if ExpeditionBoardRules.on(LiveFlags.isOn) then
+		ExpeditionBoard.addResult(key, success, coins, reward or "none", what, crewPets or {})
+		redraw()
 		return
 	end
 	p.result.Visible = true
@@ -710,6 +746,18 @@ function ExpeditionWindow.build(root: Instance): Frame
 		start = start,
 	}
 
+	ExpeditionBoard.attach(window, pad)
+	ExpeditionBoard.onStart(function(key: string, ids: { number })
+		for _, listener in startListeners do
+			task.spawn(listener, key, ids)
+		end
+	end)
+	ExpeditionBoard.onCollect(function(slot: number)
+		for _, listener in collectListeners do
+			task.spawn(listener, slot)
+		end
+	end)
+
 	auto.Activated:Connect(function()
 		local crew = ExpeditionRules.autoFill(spareList(), current())
 		picked = {}
@@ -734,6 +782,7 @@ function ExpeditionWindow.build(root: Instance): Frame
 		if window.layer.Visible then
 			result.Visible = false
 			lastSig = ""
+			ExpeditionBoard.opened()
 			redraw()
 			-- the crews' times change by the minute: read each second while open
 			task.spawn(function()

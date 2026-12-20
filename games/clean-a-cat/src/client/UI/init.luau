@@ -797,6 +797,8 @@ function UI.init()
 	end)
 	-- (crateShelf, issue 2622) the Crates window, one card per crate, opened from the Pets window's crates row
 	windows.CrateShelf = require(script:WaitForChild("CrateShelf")).build(root)
+	-- (shelfReady, issue 3584) its pictures kept ready while the Pets window, the way in, is open
+	require(script:WaitForChild("CrateShelf")).warmWith(windows.Pets)
 	-- (eventGacha, issue 2194) the snow globe rolls, opened only from the booth's Snow Globe button
 	windows.SnowGlobe = require(script:WaitForChild("GachaWindow")).build(root)
 	require(script:WaitForChild("EventBoothWindow")).onGlobe(function()
@@ -1286,8 +1288,22 @@ function UI.onExpeditionCollect(fn: (slot: number) -> ())
 	require(script:WaitForChild("ExpeditionWindow")).onCollect(fn)
 end
 
-function UI.showExpeditionResult(key: string, success: boolean, coins: number, what: string)
-	require(script:WaitForChild("ExpeditionWindow")).showResult(key, success, coins, what)
+function UI.showExpeditionResult(
+	key: string,
+	success: boolean,
+	coins: number,
+	what: string,
+	reward: string?,
+	crewPets: { number }?
+)
+	require(script:WaitForChild("ExpeditionWindow")).showResult(
+		key,
+		success,
+		coins,
+		what,
+		reward,
+		crewPets
+	)
 end
 
 function UI.onHotelCollect(fn: (room: number?) -> ())
@@ -2023,6 +2039,11 @@ end
 -- (townStall, issue 2050) the Travelling Stall card's state (a StallCard.State, TownStallController).
 function UI.setStall(stall: any)
 	require(script:WaitForChild("StallCard")).set(stall)
+end
+
+-- (stallStock, issue 3576) the stock stall's countdown line only, no rebuild of its cards.
+function UI.setStallNext(text: string)
+	require(script:WaitForChild("StallCard")).setNext(text)
 end
 
 -- (townStall) fn(slot) when a stall slot's buy is confirmed.

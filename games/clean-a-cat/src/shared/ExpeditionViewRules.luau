@@ -38,8 +38,9 @@ export type View = {
 	wins: { [string]: number },
 	crews: { [string]: ExpeditionRules.Crew },
 	now: number,
+	nextBow: string?, -- (issue 3572) the bow a "new bow" roll gives; nil: a Bubble Crate instead
 }
-ExpeditionViewRules.EMPTY = { open = false, wins = {}, crews = {}, now = 0 } :: View
+ExpeditionViewRules.EMPTY = { open = false, wins = {}, crews = {}, now = 0, nextBow = nil } :: View
 
 -- The server's event, safe whatever arrives.
 function ExpeditionViewRules.clean(raw: unknown): View
@@ -53,6 +54,9 @@ function ExpeditionViewRules.clean(raw: unknown): View
 		wins = state.wins,
 		crews = state.crews,
 		now = if type(data.now) == "number" then data.now else 0,
+		nextBow = if type(data.nextBow) == "string" and #data.nextBow <= 16
+			then data.nextBow
+			else nil,
 	}
 end
 

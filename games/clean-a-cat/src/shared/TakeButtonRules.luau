@@ -122,13 +122,34 @@ TakeButtonRules.SEEN = { left = 0.15, right = 0.85, top = 0.05, bottom = 0.85 }
 -- where the pill's middle keeps to: clear of the thumbstick, the jump button and the bottom row
 TakeButtonRules.NEAR_ZONE = { left = 0.25, right = 0.75, top = 0.15, bottom = 0.82 }
 
+-- (switch takeClose, issue 3568; Derek 2026-12-19, the second time: "take button sticks on to screen too far away")
+-- NEAR and LEAVE were still most of the spa, the tub included, and counted the counter's height. With takeClose on
+-- (needs takeNear) the button shows only a few steps from the cat, CLOSE, goes past CLOSE_LEAVE, and both are
+-- measured flat along the floor (TakeButtonRules.away).
+TakeButtonRules.CLOSE_FLAG = "takeClose"
+TakeButtonRules.CLOSE = 7 -- studs along the floor: it comes this close to the cat (the old pill over it: 10 in 3D)
+TakeButtonRules.CLOSE_LEAVE = 9 -- studs along the floor: once shown it goes past this
+
 -- How far from the cat the button may show (studs): REACH with takeNear off; with it on NEAR, or LEAVE while it
--- already shows.
-function TakeButtonRules.reach(near: boolean, showing: boolean): number
+-- already shows; with takeClose on too (`close`) CLOSE, or CLOSE_LEAVE while it shows.
+function TakeButtonRules.reach(near: boolean, showing: boolean, close: boolean?): number
 	if not near then
 		return TakeButtonRules.REACH
 	end
+	if close == true then
+		return if showing then TakeButtonRules.CLOSE_LEAVE else TakeButtonRules.CLOSE
+	end
 	return if showing then TakeButtonRules.LEAVE else TakeButtonRules.NEAR
+end
+
+-- (takeClose) How far the player at `from` is from the cat's tap box at `at` (studs): along the floor with `flat`,
+-- else straight through.
+function TakeButtonRules.away(at: Vector3, from: Vector3, flat: boolean?): number
+	local gap = at - from
+	if flat == true then
+		return Vector3.new(gap.X, 0, gap.Z).Magnitude
+	end
+	return gap.Magnitude
 end
 
 -- Whether the cat's lowest point `under` (nil: behind the camera) is seen well inside a screen of `screen` px.
