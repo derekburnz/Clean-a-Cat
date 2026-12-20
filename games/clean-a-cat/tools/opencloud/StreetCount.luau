@@ -87,6 +87,66 @@ assert(
 )
 task.wait(SETTLE_SECONDS)
 
+-- (switch localCustomers, issue 3653) With it on, the server builds no customer: it keeps one record per customer in
+-- each plot's CustomerLine folder, and each device builds the figures from them (Controllers/CustomerLineController
+-- with Spa/LineFigure) into the plot's Customers folder, which only that device has. The count builds them here the
+-- same way, with the device's own LineFigure, into a Customers folder of its own, so every count below has them, as
+-- a phone does. Before this the six-customer line read "0 at the doors" (issue 3644).
+local LineRecord = require(Shared:WaitForChild("LineRecord"))
+local BUILT_ATTRIBUTE = "StreetCountBuilt" -- on the count's own Customers folders, so only those are replaced
+local LineFigure = nil
+local lineFigureProblem = nil
+do
+	local playerScripts = game:GetService("StarterPlayer"):FindFirstChild("StarterPlayerScripts")
+	local client = if playerScripts then playerScripts:FindFirstChild("Client") else nil
+	local spa = if client then client:FindFirstChild("Spa") else nil
+	local module = if spa then spa:FindFirstChild("LineFigure") else nil
+	if module and module:IsA("ModuleScript") then
+		local ok, result = pcall(require, module)
+		if ok then
+			LineFigure = result
+		else
+			lineFigureProblem = "Spa/LineFigure did not load: " .. tostring(result)
+		end
+	else
+		lineFigureProblem = "Spa/LineFigure was not found"
+	end
+end
+-- Builds every plot's records into figures as a device does. Returns how many records there were and how many were
+-- built (a record whose model is missing is not).
+local function buildLines()
+	local records, built = 0, 0
+	local assets = ReplicatedStorage:FindFirstChild("Assets")
+	for slot = 1, SpaLayout.PLOT_COUNT do
+		local plot = SpaLayout.plotModel(slot)
+		local line = if plot then plot:FindFirstChild(LineRecord.FOLDER) else nil
+		local old = if plot then plot:FindFirstChild(LineRecord.FIGURES) else nil
+		if old and old:GetAttribute(BUILT_ATTRIBUTE) == true then
+			old:Destroy()
+			old = nil
+		end
+		-- a Customers folder the server made itself (the switch off) already holds its figures
+		if plot and line and old == nil then
+			local made = Instance.new("Folder")
+			made.Name = LineRecord.FIGURES
+			made:SetAttribute(BUILT_ATTRIBUTE, true)
+			for _, record in line:GetChildren() do
+				if record:IsA("Configuration") then
+					records += 1
+					local figure = if LineFigure and assets then LineFigure.build(record, assets) else nil
+					if figure then
+						figure.Parent = made
+						built += 1
+					end
+				end
+			end
+			made.Parent = plot
+		end
+	end
+	return records, built
+end
+local stressRecords, stressBuilt = buildLines()
+
 -- What a phone has to draw and keep in memory, for one part of the tree.
 local function count(root)
 	local c =
@@ -208,11 +268,13 @@ table.sort(weights, function(a, b)
 end)
 local median = weights[math.ceil(#weights / 2)]
 local sixParts, sixCustomers, sixCustomerParts = nil, 0, 0
+local sixRecords, sixBuilt = 0, 0
 if median then
 	for slot = 1, SpaLayout.PLOT_COUNT do
 		task.spawn(services.FigureService.drawSlot, slot, { median.kind })
 	end
 	task.wait(SETTLE_SECONDS)
+	sixRecords, sixBuilt = buildLines()
 	sixParts = count(Workspace).parts
 	for slot = 1, SpaLayout.PLOT_COUNT do
 		local plot = SpaLayout.plotModel(slot)
@@ -550,6 +612,24 @@ if assets then
 	)
 end
 
+-- Where the door customers came from: built by each device from the server's records (localCustomers), or by the
+-- server itself.
+local function deviceLine(records, built)
+	if records == 0 then
+		return string.format(
+			"  door customers built by the server (%s off here): counted as they stand",
+			LineRecord.FLAG
+		)
+	end
+	return string.format(
+		"  door customers drawn on each device (%s on): %d of %d records built here with the device's Spa/LineFigure and counted%s",
+		LineRecord.FLAG,
+		built,
+		records,
+		if lineFigureProblem then " (" .. lineFigureProblem .. ")" else ""
+	)
+end
+
 local function judge(parts)
 	return if parts > FAIL
 		then string.format("OVER the fail line of %d", FAIL)
@@ -578,6 +658,7 @@ if sixParts then
 	if doorLine then
 		print(doorLine)
 	end
+	print(deviceLine(sixRecords, sixBuilt))
 	for _, line in phoneLines do
 		print(line)
 	end
@@ -623,6 +704,7 @@ print(
 		total.parts - customerParts
 	)
 )
+print(deviceLine(stressRecords, stressBuilt))
 print(string.format("  Workspace.StreamingEnabled: %s", tostring(Workspace.StreamingEnabled)))
 for _, line in lines do
 	print(line)
