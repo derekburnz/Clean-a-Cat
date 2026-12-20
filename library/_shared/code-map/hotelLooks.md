@@ -1,0 +1,1 @@
+- Hotel annex follows the wall look (hotelLooks, issue 3619): `shared/ThemeOutsideRules.luau` (`ANNEX_FLAG`), `server/Util/SpaOutside.luau` (`annexIn`, `dressAnnex`: the hotel in the plot's stations folder, its own `_Wall`, `_Bands`, `_Roof` models from `assets/clean-a-cat/blender/hotel.py` `_shell_parts`); test `tests/specs/ThemeOutsideRules.spec.luau`.

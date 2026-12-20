@@ -1,0 +1,7 @@
+# UI gate window checks (issue 3594): findings listed here stay in the report, marked allowed, and never fail.
+# One a line: check scene window # reason (the issue or pull request that fixes it, or why the window grows in on
+# purpose). `*` stands for any scene or any window. Take a line out when its fix lands.
+#
+# check      scene            window       # reason
+loadsin      *                CrateShelf   # issue 3584 (switch shelfReady, PR 3609): the shelf's pictures are not preloaded before it opens
+emptyspace   RewardsOneDaily  Checkin      # Derek 2026-12-19, Daily tab padded to the Gifts tab's height: fit menus to content (in flight)

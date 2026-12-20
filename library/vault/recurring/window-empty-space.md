@@ -17,7 +17,7 @@ match: ["empty space", "blank space", "dead space", "bunch of empty"]
 
 **Who checks:** Author; Review-QA (fail).
 
-**Tool wanted:** a UI gate check that measures how much of a window body its content covers. Filed as a tools issue (see checks.md line).
+**Tool:** UI gate check `emptyspace` (issue 3594): a blank band across a window's body taller than 56 px and 18% of the body. Run the window's scene: `node uigate.mjs --profile phonedev --scene <Scene>`; findings print under "Window checks". Warnings until today's list is cleared (shared folder `work/3594-window-checks/offenders.md`), then it fails in dev's switch state; a known case goes in `tools/cloudcheck/uigate-window-allow.txt` with its reason.
 
 **Why it matters:** Empty space reads as something missing or broken.
 
