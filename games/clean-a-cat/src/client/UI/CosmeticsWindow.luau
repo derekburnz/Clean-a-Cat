@@ -188,7 +188,8 @@ local function pillFace(f: GuiObject, top: Color3, bottom: Color3?)
 		g.Rotation = 90
 		g.Parent = f
 	end
-	Kit.corner(f, UDim.new(0.5, 0))
+	-- on a short screen softer corners than round ends, so the word with its paw has the pill's whole width
+	Kit.corner(f, if tight then UDim.new(0, 8) else UDim.new(0.5, 0))
 	Kit.stroke(f, 2).ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 end
 
@@ -197,7 +198,9 @@ local function actionPill(t: CosmeticsViewRules.Tile, s: Sizes, parent: Instance
 	local action = CosmeticsViewRules.action(t)
 	local pill = box("Action", parent)
 	pill.LayoutOrder = 4
-	pill.Size = UDim2.fromOffset(s.tile.X - 16, s.icon)
+	-- (Review-QA on PR 3612) on a short screen the pill takes the tile's width and smaller words, so "CatPass" with
+	-- its paw and "Take off" stay inside the rim with their outline
+	pill.Size = UDim2.fromOffset(s.tile.X - (if tight then 6 else 16), s.icon)
 	pill:SetAttribute("Tone", action.tone)
 	if action.tone == "on" then
 		pillFace(pill, GOLD_TOP, GOLD_BOTTOM)
@@ -206,12 +209,12 @@ local function actionPill(t: CosmeticsViewRules.Tile, s: Sizes, parent: Instance
 	else
 		pillFace(pill, GREEN_TOP, GREEN_BOTTOM)
 	end
-	row(pill, true, 4)
+	row(pill, true, if tight then 2 else 4)
 	local pic = if tight and action.tone == "on" then nil else action.icon -- gold says worn; room for "Take off"
 	if pic then
 		icon(pic, s.icon - 8, pill, 1)
 	end
-	local say = words(action.word, s.small - 2, pill, 2)
+	local say = words(action.word, s.small - (if tight then 3 else 2), pill, 2)
 	say.Name = "Word"
 	say.TextColor3 = Kit.WHITE
 	say.ZIndex = 3
@@ -430,6 +433,12 @@ local function clearTabs(s: Sizes, parent: Instance)
 		icon(each.icon, s.tab - 14, b, 1)
 		local say = words(TAB_WORDS[each.kind] or each.say, s.small + 2, b, 2)
 		say.TextColor3 = Kit.WHITE
+		b:SetAttribute("Open", open)
+		if tight then
+			local wide = Instance.new("UISizeConstraint") -- a picture only tab stays a whole tap target
+			wide.MinSize = Vector2.new(s.tab, 0)
+			wide.Parent = b
+		end
 		b.Activated:Connect(function()
 			if tab ~= each.kind then
 				tab = each.kind
@@ -437,6 +446,38 @@ local function clearTabs(s: Sizes, parent: Instance)
 			end
 		end)
 	end
+end
+
+-- (looksEasy) a short screen's tab row also holds the chips; where the words do not fit (bigger text, a narrow card:
+-- Review-QA on PR 3612, phonecomfort), the closed tabs show their picture alone, then the open one too. One way only,
+-- so the row never flips between the two.
+local function fitTabRow(line: Frame)
+	local layout = line:FindFirstChildOfClass("UIListLayout") :: UIListLayout?
+	if layout == nil then
+		return
+	end
+	local dropped = 0
+	local function fit()
+		if dropped >= 2 or line.AbsoluteSize.X <= 0 then
+			return
+		end
+		if layout.AbsoluteContentSize.X <= line.AbsoluteSize.X + 1 then
+			return
+		end
+		dropped += 1
+		for _, b in line:GetChildren() do
+			if b:IsA("GuiButton") and b.Name:match("^Tab_") then
+				local open = b:GetAttribute("Open") == true
+				local say = b:FindFirstChild("Words")
+				if say and say:IsA("GuiObject") and (dropped == 2 or not open) then
+					say.Visible = false
+				end
+			end
+		end
+	end
+	layout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(fit)
+	line:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
+	fit()
 end
 
 local function tabs(s: Sizes, parent: Instance)
@@ -648,6 +689,9 @@ function CosmeticsWindow.refresh()
 				local status = CosmeticsViewRules.status(all)
 				tabsLine:SetAttribute("Says", status.say)
 				filterChips(s, tabsLine, status.owned, 10)
+				if tabsLine:IsA("Frame") then
+					fitTabRow(tabsLine)
+				end
 			end
 		elseif easy then
 			statusRow(s, holder, all)
