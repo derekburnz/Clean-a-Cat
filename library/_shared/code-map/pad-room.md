@@ -1,0 +1,1 @@
+- `padRoom` (issue 3679): with a gamepad a window's width (windowBig's 1.2 times) stays inside its room, so Settings stays out of a sideways notch phone's notch. `src/client/UI/Window.luau` (Window.wide), switch `src/shared/LiveFlagSwitches/padRoom.luau`; gate scene `PadMenuWindow` at notchdev.
