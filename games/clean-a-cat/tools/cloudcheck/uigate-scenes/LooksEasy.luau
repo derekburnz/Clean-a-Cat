@@ -31,7 +31,10 @@ local function check(scene)
 	if card then
 		local left, right = card.AbsolutePosition.X, card.AbsolutePosition.X + card.AbsoluteSize.X
 		for _, piece in layer:GetDescendants() do
-			if piece:IsA("GuiButton") and (piece.Name:match("^Filter_") or piece.Name:match("^Tab_")) then
+			if
+				piece:IsA("GuiButton")
+				and (piece.Name:match("^Filter_") or piece.Name:match("^Tab_"))
+			then
 				local x = piece.AbsolutePosition.X
 				if x < left - 1 or x + piece.AbsoluteSize.X > right + 1 then
 					error(
@@ -114,7 +117,9 @@ return {
 	scenes = scenes,
 	-- only this file's own switch and chip (Scenes.close runs every file's close after every scene)
 	close = function()
-		h.UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.CosmeticsWindow").showFilter("all")
+		h.UIShim
+			.require("StarterPlayer.StarterPlayerScripts.Client.UI.CosmeticsWindow")
+			.showFilter("all")
 		h.flag("looksEasy", false)
 	end,
 }
