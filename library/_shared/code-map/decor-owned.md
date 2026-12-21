@@ -1,0 +1,1 @@
+- Spa decor owned only (decorOwned, issue 3835): `shared/CosmeticsViewRules.luau` (`OWNED_FLAG`, `SHOP_GROUP`, `emptyPictures`, `tilesOf` and `tabsIn` with `ownedOnly`), `client/UI/CosmeticsWindow.luau` (`ownedOn`, `emptyDecor`, no chips in Spa decor), gate scene `tools/cloudcheck/uigate-scenes/DecorOwned.luau`, spec `tests/specs/CosmeticsViewRules.spec.luau`.

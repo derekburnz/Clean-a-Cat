@@ -14,5 +14,7 @@ emptyspace   CatPassNone      CatPass      # issue 3646: between seasons right a
 emptyspace   QuestsPassAwards_pass Quests  # issue 3646: as QuestsPassAwards_today, two quests spread over the Quests frame; bands just over 18% at ipadminidev
 emptyspace   WindowBigCatPass CatPass      # issue 3646: as CatPassNone, no season after the pass was shown in the same run: the window keeps its size (windowSteady)
 emptyspace SpaDecorTab SpaDecor # (issue 3724) a Spa decor group of one row of looks in Upgrades' tall frame: the row spreads over it (RoomFill), blank above and below; the gate has few spa looks
+emptyspace DecorOwned SpaDecor # (issue 3835) as SpaDecorTab: an owned-only Spa decor group of one row of looks in Upgrades' tall frame, spread over it (RoomFill)
+emptyspace DecorOwnedEmpty SpaDecor # (issue 3835) no decor owned on a tablet: the empty note's picture is centred at its largest (RoomFill.note) in Upgrades' tall frame, so bands sit just over the row height above and below it
 emptyspace   Quests           Quests       # issue 3780: questTight (Derek 2026-12-21: "too much space between today's quests") stacks rows from the top; this scene has two dailies, a day has five with dailyFive
 emptyspace   TabRowStillBuildTabs Build    # issue 3764: buildTop (Derek 2026-12-21: "if not many ugprades left bring them to the top") stacks Decor's two rows from the top, and buildPhoneFit keeps every Build tab as tall as the room so the tab row stays under the finger (issue 2860): the band under them is by design
