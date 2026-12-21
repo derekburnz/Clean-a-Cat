@@ -1,0 +1,1 @@
+- Recap lone row on its side (recapSide, issue 3735): `RecapEvenRules.sideOn`/`centreLines`, read by `client/UI/Recap.luau` (`drawRows` `side` arg: paired lines left aligned so a lone last row keeps to the left column). Gate scene `RecapSideLone` in `tools/cloudcheck/uigate-scenes/RecapEven.luau`.

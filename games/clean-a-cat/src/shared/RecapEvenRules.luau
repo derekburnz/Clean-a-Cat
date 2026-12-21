@@ -23,6 +23,21 @@ function RecapEvenRules.say(say: string): string
 	return if short then `{short} + Sponge` else say
 end
 
+-- (switch recapSide, issue 3735) Derek, 2026-12-21: "when the rows of breakdown of reward get soo many it centers the
+-- single line instead which is odd keep them to their sides". With it on, a lone last row of a paired card keeps to
+-- its column on the left side, under the rows above it, instead of standing centred. Needs recapEven.
+RecapEvenRules.SIDE_FLAG = "recapSide"
+
+function RecapEvenRules.sideOn(isOn: (name: string) -> boolean): boolean
+	return isOn(RecapEvenRules.SIDE_FLAG) and RecapEvenRules.on(isOn)
+end
+
+-- Whether the row lines of a paired card stand centred: with recapEven on a lone last row is centred, with recapSide
+-- on too it keeps to the left column (full lines are the whole column wide, so they look the same either way).
+function RecapEvenRules.centreLines(even: boolean, side: boolean): boolean
+	return even and not side
+end
+
 -- The width of every row box of a paired card, design px: half of the line `column` wide less the `gap` between
 -- the two rows of a line.
 function RecapEvenRules.width(column: number, gap: number): number

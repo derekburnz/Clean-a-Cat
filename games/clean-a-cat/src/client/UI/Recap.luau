@@ -586,7 +586,8 @@ local function drawRows(
 	paired: boolean,
 	column: number?,
 	tidy: number?,
-	even: boolean?
+	even: boolean?,
+	side: boolean?
 )
 	for _, child in holder:GetChildren() do
 		if child:IsA("GuiObject") then
@@ -668,7 +669,8 @@ local function drawRows(
 				local newPair = frame(`Pair_{(index + 1) // 2}`, holder)
 				newPair.LayoutOrder = index
 				newPair.Size = UDim2.new(1, 0, 0, s.row)
-				list(newPair, true, PAIR_GAP, even) -- (recapEven) a lone last row stands centred
+				-- (recapEven) a lone last row stands centred; (recapSide, issue 3735) it keeps to the left column
+				list(newPair, true, PAIR_GAP, RecapEvenRules.centreLines(even == true, side == true))
 				pair = newPair
 			end
 			parent = pair :: Frame
@@ -1590,7 +1592,8 @@ local function redraw()
 		paired,
 		if mid then s.width - 2 * s.pad - s.who - BODY_GAP else nil,
 		if tidy then scale else nil,
-		tidy and RecapEvenRules.on(LiveFlags.isOn)
+		tidy and RecapEvenRules.on(LiveFlags.isOn),
+		tidy and RecapEvenRules.sideOn(LiveFlags.isOn)
 	)
 	if p.rows.Size.Y.Offset ~= rowsMin then
 		p.rows.Size = UDim2.new(1, 0, 0, rowsMin)
