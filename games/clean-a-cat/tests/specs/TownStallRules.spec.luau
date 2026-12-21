@@ -160,4 +160,22 @@ return function()
 			)
 		end)
 	end)
+
+	describe("washKitMore (issue 3820)", function()
+		it("ships behind a switch that starts off", function()
+			expect(table.find(LiveFlags.KEYS, TownStallRules.WASH_KIT_FLAG)).to.be.ok()
+			expect(LiveFlags.OFF_BY_DEFAULT[TownStallRules.WASH_KIT_FLAG]).to.equal(true)
+		end)
+
+		it("is worth more than its price at the Shop's prices", function()
+			local kit = TownStallRules.WASH_KIT_MORE
+			expect(kit.id).to.equal("WashKit")
+			local worth = 0
+			for _, entry in kit.uses do
+				local info: any = SupplyRules.info(entry.item, true)
+				worth += entry.uses * info.price / info.pack
+			end
+			expect(worth > TownStallRules.BUNDLE_PRICE).to.equal(true)
+		end)
+	end)
 end
