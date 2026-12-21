@@ -1,0 +1,1 @@
+- `hudStaged` (issue 3838): in the session a new player washes the kitten, the HUD buttons arrive one at a time after "Open the spa!" and the 2x money and Starter Pack offers wait until the first customer wash. First session, client only; needs firstCalm. May go live once Derek has played a fresh save on dev and is happy with the pace.

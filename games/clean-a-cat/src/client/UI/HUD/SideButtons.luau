@@ -21,6 +21,8 @@ local TextService = game:GetService("TextService")
 local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
+local HudStagedRules =
+	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("HudStagedRules"))
 local LiveFlags = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LiveFlags"))
 local PawLess = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("PawLess"))
 local PhoneMenuRules =
@@ -587,9 +589,25 @@ local function phoneOffer(window: string): boolean
 	return PhoneMenuRules.offer(phoneMenuOn(), true, window, starterTiled())
 end
 
-local function shown(spec: Spec): boolean
+-- (hudStaged, issue 3838) the first session's staged arrival of the buttons, after firstCalm lets the HUD go
+local stage = HudStagedRules.new()
+
+-- (hudStaged) the Starter Pack's ad waits with the offers
+local function offersHeld(): boolean
+	return HudStagedRules.held(stage, "Starter")
+end
+
+-- With `unstaged` true, whether the button would show without hudStaged's hold (the reveal's order).
+local function shown(spec: Spec, unstaged: boolean?): boolean
 	if calm and not SettledRules.calmKeeps(spec.window) then
 		return false -- (firstCalm) held back until the first cat is washed
+	end
+	if
+		not unstaged
+		and not SettledRules.calmKeeps(spec.window)
+		and HudStagedRules.held(stage, spec.window)
+	then
+		return false -- (hudStaged) not arrived yet
 	end
 	local attribute = spec.attribute
 	if attribute then
@@ -1173,7 +1191,7 @@ local function redrawQuick(r: Frame, scale: UIScale, screenScale: number, short:
 	end
 	TipLine.setAside(false)
 	if starterAd then
-		starterAd.setAside(aside or calm)
+		starterAd.setAside(aside or calm or offersHeld())
 	end
 	-- (issue 2485, Studio look check on dev at 667 x 375: "Helpers" ran into the Claim tile, "Helper:Claim") a word
 	-- under a picture may be wider than the picture, so two neighbours in a row stand far enough apart for their two
@@ -1453,7 +1471,7 @@ local function redraw()
 		-- the open tray reaches the starter pack's side ad on a phone (six tray buttons with spaSupplies), so the ad
 		-- steps aside while the tray is open and comes back when it closes (issue 1598, dev-state gate HudTidyMore)
 		if starterAd then
-			starterAd.setAside(aside or calm or t.Visible)
+			starterAd.setAside(aside or calm or offersHeld() or t.Visible)
 		end
 		TipLine.setAside(t.Visible) -- (tipTray) the tutorial's tip pill sat over the tray's top row
 		-- beside the grid, level with its top line
@@ -1650,7 +1668,7 @@ end
 
 function SideButtons.setAside(on: boolean)
 	if starterAd then
-		starterAd.setAside(on or calm)
+		starterAd.setAside(on or calm or offersHeld())
 	end
 	if aside ~= on then
 		aside = on
@@ -1661,10 +1679,22 @@ end
 -- (switch firstCalm, issue 2005) While `on`, only the buttons SettledRules.CALM_KEEPS names show (Settings): Shop,
 -- Build and the rest, the More button and its badge wait until the first cat is washed.
 function SideButtons.setCalm(on: boolean)
+	-- only when the server's own mark says the first cat was washed: the HUD let go by the play, not by a reset
+	if
+		HudStagedRules.begins(LiveFlags.isOn(HudStagedRules.FLAG), calm, on)
+		and Players.LocalPlayer:GetAttribute(SettledRules.WASHED_ATTRIBUTE) == true
+	then
+		-- (hudStaged) the HUD comes in one button at a time from Suds's card closing (SideButtons.stageGo)
+		stage = HudStagedRules.new()
+		stage.live = true
+		task.delay(HudStagedRules.START_CAP, function()
+			SideButtons.stageGo()
+		end)
+	end
 	if calm ~= on then
 		calm = on
 		if starterAd then
-			starterAd.setAside(aside or calm) -- the pack's ad waits with the buttons
+			starterAd.setAside(aside or calm or offersHeld()) -- the pack's ad waits with the buttons
 		end
 		redraw()
 	end
@@ -2123,6 +2153,67 @@ function SideButtons.build(root: Instance, open: (window: string) -> ())
 		camera:GetPropertyChangedSignal("ViewportSize"):Connect(redraw)
 	end
 	redraw()
+end
+
+-- (hudStaged) The buttons that would show now, in the quick menu's order: the reveal's order.
+local function stageOrder(): { string }
+	local entries = table.clone(buttons)
+	table.sort(entries, function(a, b)
+		return quickOrder(a) < quickOrder(b)
+	end)
+	local order = {}
+	for _, entry in entries do
+		local at = place(entry.spec)
+		if at ~= "none" and at ~= "more" and shown(entry.spec, true) then
+			table.insert(order, entry.spec.window)
+		end
+	end
+	return order
+end
+
+-- (hudStaged) One button arrives, then the next STEP seconds later; once all are in, staging ends with the offers.
+local function stageStep()
+	if not stage.live or not stage.started then
+		return
+	end
+	local order = stageOrder()
+	local nextUp = if stage.allIn then nil else HudStagedRules.nextUp(stage, order)
+	if nextUp then
+		stage.revealed[nextUp] = true
+		redraw()
+		task.delay(HudStagedRules.STEP, stageStep)
+		return
+	end
+	stage.allIn = true
+	if HudStagedRules.done(stage, order) then
+		stage.live = false
+	end
+	if starterAd then
+		starterAd.setAside(aside or calm or offersHeld())
+	end
+	redraw()
+end
+
+-- (hudStaged) Suds's naming card closed ("Open the spa!"), or START_CAP passed: the buttons start arriving.
+function SideButtons.stageGo()
+	if stage.live and not stage.started then
+		stage.started = true
+		stageStep()
+	end
+end
+
+-- (hudStaged) A customer's recap card closed: the offers may show.
+function SideButtons.customerDone()
+	if stage.live and not stage.offersReady then
+		stage.offersReady = true
+		if stage.started then
+			if stage.allIn then
+				stageStep()
+			end
+		else
+			SideButtons.stageGo()
+		end
+	end
 end
 
 return SideButtons

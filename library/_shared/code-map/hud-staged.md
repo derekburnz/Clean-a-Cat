@@ -1,0 +1,1 @@
+- First session HUD buttons arriving one at a time, offers after the first customer (hudStaged, issue 3838): `src/shared/HudStagedRules.luau`, `src/client/UI/HUD/SideButtons.luau` (`stageStep`, `stageGo`, `customerDone`), `src/client/UI/init.luau` (`recapClosed`), `src/client/Controllers/RecapController.luau`; gate scene `tools/cloudcheck/uigate-scenes/HudStaged.luau`.
