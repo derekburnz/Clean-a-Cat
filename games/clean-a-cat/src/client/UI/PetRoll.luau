@@ -319,7 +319,10 @@ function PetRoll.play(strip: { string }, canSkip: boolean, done: () -> (), headi
 					if burst.shake then
 						band.Position = UDim2.new(0.5, CrateFlowRules.shake(t) * scale, 0.5, 0)
 					end
-					if t >= math.max(CrateFlowRules.FLASH, CrateFlowRules.SHAKE) or band.Parent == nil then
+					if
+						t >= math.max(CrateFlowRules.FLASH, CrateFlowRules.SHAKE)
+						or band.Parent == nil
+					then
 						wobble:Disconnect()
 						band.Position = UDim2.fromScale(0.5, 0.5)
 						if flash then
@@ -336,7 +339,10 @@ function PetRoll.play(strip: { string }, canSkip: boolean, done: () -> (), headi
 		local pop: RBXScriptConnection
 		pop = RunService.RenderStepped:Connect(function()
 			local t = os.clock() - popAt
-			grow.Scale = if t < 0.15 then 1 + 0.2 * t / 0.15 elseif t < 0.3 then 1.2 - 0.08 * (t - 0.15) / 0.15 else 1.12
+			grow.Scale = if t < 0.15
+				then 1 + 0.2 * t / 0.15
+				elseif t < 0.3 then 1.2 - 0.08 * (t - 0.15) / 0.15
+				else 1.12
 			if t >= 0.3 then
 				pop:Disconnect()
 			end
