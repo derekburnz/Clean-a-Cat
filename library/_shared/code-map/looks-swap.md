@@ -1,0 +1,1 @@
+- Looks tab tap swaps only the tiles, once (looksSwap, issue 3723): `client/UI/CosmeticsWindow.luau` (`swap`, `heads`, `fullest`, `Drawn`), gate scene `tools/cloudcheck/uigate-scenes/LooksSwap.luau`.
