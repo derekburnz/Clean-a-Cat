@@ -474,8 +474,10 @@ local function step(dt: number)
 		hide(p)
 		return
 	end
-	-- (padGuides) the gamepad's wash hand and its guide show the step instead; the wait starts again when it goes
-	if PadCursor.active() and LiveFlags.isOn(PAD_FLAG) then
+	-- (padGuides) the gamepad's wash hand and its guide show the step instead; the wait starts again when it goes.
+	-- (padGaps, issue 3707) not any more: on a controller the claws and the bow had no tip at all, and the bow no drag
+	-- to the cat, so the tip comes back after its wait; its words say Press and Move there (deviceWords)
+	if PadCursor.active() and LiveFlags.isOn(PAD_FLAG) and not LiveFlags.isOn("padGaps") then
 		since = now
 		hide(p)
 		return

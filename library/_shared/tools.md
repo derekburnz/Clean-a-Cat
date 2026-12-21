@@ -9,7 +9,7 @@ Paths: `tools/` means `games/clean-a-cat/tools/`, `wf` means `.github/workflows/
 | Tool | Use when | Guide |
 |---|---|---|
 | `tools/claim.sh` | Before any work on an issue | `rules.md` section 2 |
-| `tools/prepush.sh` | Before every push (`--full` for UI, effects, customer motion) | `CLAUDE.md`, `rules.md` section 4 |
+| `tools/prepush.sh` | Before every push (`--screens` for UI, effects, customer motion; `--full` for nightly and live) | `CLAUDE.md`, `rules.md` section 4 |
 | `tools/newbranch.sh` | Starting again on your branch after your PR merged | `CLAUDE.md` Known traps |
 | `games/clean-a-cat/check.sh`, `check.ps1` | The gate with the pinned Rokit tools (prepush runs it) | `CLAUDE.md` rule 6 |
 | `tools/githooks/pre-push`, `.claude/hooks/hard-rules.sh` | Nothing to run: they refuse force pushes, pushes to main and other hard rule breaks | `CLAUDE.md` Known traps |
@@ -24,6 +24,7 @@ Paths: `tools/` means `games/clean-a-cat/tools/`, `wf` means `.github/workflows/
 |---|---|---|
 | `uigate.mjs`, `uigate-checks.mjs` | Any UI change: one scene at every gated size in seconds, the whole gate before a UI PR. New window: new scene file | `tools/cloudcheck/README.md`, ui `CONTEXT.md` |
 | `uigate-window-allow.txt` (UI gate `loadsin`, `emptyspace`) | A window builds in view (rows, words or pictures arrive after its first frame, or its pictures were not preloaded before it opened) or keeps a blank band taller than a row. Gated in dev's switch state; a known case or a window that grows in on purpose gets a line with its reason here, taken out when the fix lands (issue 3594) | `tools/cloudcheck/README.md`, vault `window-loads-in-view`, `window-empty-space` |
+| `uigate-pick.mjs` | The quick screen check (`prepush.sh --screens`, issue 3702): the UI gate scenes a change reaches, picked from its diff (scene files, switch keys, UI modules) plus a smoke set, at all 18 gated sizes in about 8 minutes; `--dry` lists them and why. Each new finding is rebuilt alone before it fails | its header, `rules.md` section 4 |
 | `uigate-switch-test.mjs` | You changed how gate scenes set switches | its header |
 | `run-tests.mjs` | Unit tests (`npm test`, `--filter` for one spec) | cloudcheck README, skill `roblox-testing` |
 | `analyze.mjs` | Strict type check without Rokit; catches the 200 local limit | cloudcheck README |
