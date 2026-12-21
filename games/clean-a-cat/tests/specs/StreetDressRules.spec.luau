@@ -82,7 +82,7 @@ return function()
 			expect(StreetDressRules.WALL_FILLS[1].spot).to.equal("SpotVipDoor")
 			expect(StreetDressRules.WALL_FILLS[1].asset).to.equal("CleanACat_Area_VipDoorFill")
 			expect(StreetDressRules.WALL_FILLS[2].spot).to.equal("SpotGardenDoor")
-			expect(StreetDressRules.WALL_FILLS[2].asset).to.equal("CleanACat_Area_BackDoorFill")
+			expect(StreetDressRules.WALL_FILLS[2].asset).to.equal("CleanACat_Area_BackDoorShut")
 		end)
 
 		it("shows the stall only with codes and the store tabs", function()

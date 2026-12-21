@@ -4,7 +4,7 @@ Six spas stand on a ring round Bubble Square, every front door facing the founta
 player sees the square, its stations and every other spa. This model is everything but the spas and the stations:
 
   * Bubble Square: a round paved plaza, radius 60, laid out as a town circle (#2173): a round island (radius 22, a
-    lawn with a cream curb) in the middle with the fountain on it, twelve lantern posts and six benches round its
+    paved top with a cream curb) in the middle with the fountain on it, twelve lantern posts and six benches round its
     edge, a tan ring road (radius 26 to 42) round the island and the stations on the outer paving, with a paw stripe
     from each spa's walk in to the ring road.
   * The fountain (the hero piece): the game's sky blue claw-foot tub grown to about 16 long, up on an oval pedestal
@@ -14,8 +14,8 @@ player sees the square, its stations and every other spa. This model is everythi
     (radius 111 to 121) that joins all six fronts.
   * Six garden paths (12 wide) between the spas, from the promenade out to the map's edge: the customers' ways in,
     with round trees and lamps beside them. Customers never cross the square.
-  * Lawns with trees, beds, benches and lamps between the walks; a hedge and trees behind each plot; low hills and a
-    ring of trees out to radius 360; an invisible wall at 350.
+  * Paved ground with trees, beds, benches and lamps between the walks (lawns until issue 3727); a hedge and trees
+    behind each plot and a ring of trees out to radius 360; an invisible wall at 350.
 
 Pivot: the middle of the fountain on the ground. North (Roblox -Z) is the model's front (-Y here). Attachments:
   Plot1 to Plot6       each spa's plot pivot, radius 150, every 60 degrees from south (Plot1, nearest the spawn
@@ -84,14 +84,16 @@ GATE_AT = (14.0, -27.0)           # a gate sign's middle in its plot's frame
 GATE_SCREEN = (5.5, 1.9)          # its cream face: the window sign's size, so SpaSignController draws the same card
 GATE_Z = 3.4                      # the board's bottom over the forecourt
 # The repaving and the kit (issue 2324).
-LAWN_RINGS = ((110.5, 0.0, "paw_park"), (100.0, 0.03, "leaf_green"), (90.0, 0.06, "paw_park"),
-              (80.0, 0.09, "leaf_green"), (70.0, 0.12, "paw_park"))    # the lawns' mown stripes: radius, top, swatch
+# The ground between the walks: once lawns in mown stripes, paved since issue 3727 (Derek, 2026-12-21: "just remove
+# all lawns its not needed in this game"). The rings keep their radii and their 0.03 steps (lawn_z, what stands on
+# them), now in two paving tones. GROUND is the map's own plate under them, out to its edge.
+GROUND = "paving_sand"
+LAWN_RINGS = ((110.5, 0.0, "paving_light"), (100.0, 0.03, "paving_sand"), (90.0, 0.06, "paving_light"),
+              (80.0, 0.09, "paving_sand"), (70.0, 0.12, "paving_light"))    # the paved rings: radius, top, swatch
 RAYS = 36                         # sun ray joints across the square's outer paving, none within 5 degrees of a walk
 WALK_JOINTS = 6                   # joints across each front walk
 PATH_TREES = 4                    # trees along each garden path
 OUTER_TREES = 12                  # trees in the outer ring, every 30 degrees from 15, so none stands on a garden path
-HILLS = ((-11.0, 280.0, 42.0, 16.0), (9.0, 300.0, 36.0, 12.0))    # a sector's hills: bearing off its plot's, radius,
-#                                   the hill's own radius and its rise
 COTTAGE_AT = (215.0, 11.0)        # the cottages: radius, and degrees either side of each garden path
 TOWER_AT = (246.0, 15.0)          # the clock tower, behind spa 4's right shoulder as the spawn camera sees it
 FAR_R, FAR_HILLS, FAR_GROUND_R = 470.0, 10, 640.0
@@ -158,7 +160,7 @@ def _slab(b, x, y, top, w, d, swatch, rot=None, depth=0.6):
     b.box_base((x, y, top - depth), (w, d, depth), swatch, bevel=False, rot=rot)
 
 
-BANK = 1.6                        # how far the promenade's lawn bank runs out from its rim (issue 3608)
+BANK = 1.6                        # how far the promenade's bank runs out from its rim (issue 3608)
 
 
 def _band(b, r0, r1, z, swatch, n):
@@ -187,19 +189,20 @@ def lawn_z(r):
 
 
 def _ground(b):
-    b.cyl_base((0, 0, Z_GRASS - 1.0), MAP_R, 1.0, "leaf_green", segments=48, bevel=False)
-    for r, top, sw in LAWN_RINGS:                       # mown stripes on the six lawns, under the walks
+    b.cyl_base((0, 0, Z_GRASS - 1.0), MAP_R, 1.0, GROUND, segments=48, bevel=False)
+    for r, top, sw in LAWN_RINGS:                       # the paved rings between the walks (once mown lawns)
         _disc(b, r, top, sw)
     b.cyl_base((0, 0, 0.0), SQUARE_R, Z_SQUARE, "paving_light", segments=48, bevel=False)
     _band(b, PROM[0], PROM[1], Z_PROM, "paving_sand", 36)
-    # (issue 3608) a lawn bank round the promenade's outer rim, so its edge does not stand 0.4 over the grass
+    # (issue 3608) a bank round the promenade's outer rim, so its edge does not stand 0.4 over the ground; paved
+    # like the ground since issue 3727
     n = 36
     chord = 2 * (PROM[1] + BANK) * math.tan(math.pi / n) + 0.1
     for i in range(n):
         brg = 360.0 * (i + 0.5) / n
         x, y = at(PROM[1] + BANK / 2 - 0.02, brg)
         h = Z_PROM - Z_GRASS + 0.04 + 0.003 * (i % 2)
-        b.wedge((x, y, Z_GRASS - 0.06 + h / 2), (chord, BANK, h), "leaf_green", bevel=False,
+        b.wedge((x, y, Z_GRASS - 0.06 + h / 2), (chord, BANK, h), GROUND, bevel=False,
                 rot=Matrix.Rotation(facing(brg) + math.pi, 3, "Z"))
     for k in range(1, PLOTS + 1):
         brg = plot_bearing(k)
@@ -247,7 +250,7 @@ def _square(b):
     _disc(b, ROAD[0] + 0.3, Z_SQUARE + 0.09, "spa_cream")
     _disc(b, ROAD[0] - 1.2, Z_SQUARE + 0.12, "paving_light")
     _disc(b, ISLAND_R + 1.2, Z_ISLAND - 0.1, "spa_cream", depth=0.6)
-    _disc(b, ISLAND_R, Z_ISLAND, "leaf_green", depth=0.57)
+    _disc(b, ISLAND_R, Z_ISLAND, "paving_light", depth=0.57)    # the island's top: a lawn until issue 3727
     for i in range(RAYS):
         brg = 360.0 * (i + 0.5) / RAYS
         r0, r1 = (ROAD[1] + 1.5 if i % 2 == 0 else 50.2), SQUARE_R - 3.2
@@ -577,16 +580,6 @@ def far_hills():
     return far, peaks
 
 
-def _hills(b):
-    """Low grassy hills past the spas, in each spa's sector, so the town reads as one round island."""
-    for k in range(1, PLOTS + 1):
-        brg = plot_bearing(k)
-        for j, (dd, r, rad, h) in enumerate(HILLS):
-            x, y = at(r, brg + dd)
-            b.sphere((x, y, -h * 0.25), rad, "leaf_green" if (k + j) % 2 else "paw_park", segments=12, rings=6,
-                     scale=(1.0, 0.8, h / rad))
-
-
 def _far(far, peaks):
     """The sky line (issue 2324, after backdrop.py's layers): a paler plate of ground past the map's edge, a ring of
     paler hills on it and lavender peaks behind them, so the town does not end at a flat rim."""
@@ -608,7 +601,8 @@ def _barrier(mat):
 
 def build_town_ring(mat):
     objs = []
-    for suffix, fn in (("", _ground), ("_Square", _square), ("_Hills", _hills)):
+    # (issue 3727) no low grassy hills past the spas any more: with the lawns paved they stood as green mounds
+    for suffix, fn in (("", _ground), ("_Square", _square)):
         b = Builder()
         fn(b)
         objs.append(_tris(b.finalize(NAME + suffix, mat, bevel=0)))

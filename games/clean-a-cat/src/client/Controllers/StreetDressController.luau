@@ -6,7 +6,7 @@
 -- by itself and nothing goes over the network. A piece whose model or spot is missing is left out. With emptyDoors
 -- (issue 3317) a plot nobody has also gets the spa's glass doors, shut and still, and a small Empty sign on them, and
 -- its closed spa leaves out its entrance pieces; none of it collides, takes a tap or stops the camera. With emptyWalls
--- (issue 3727) its two back doorways get their wall pieces, solid like the wall they close.
+-- (issue 3727) its old VIP doorway is walled in and the hotel's doorway gets a shut door, solid like the wall.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")

@@ -10,9 +10,10 @@
 --               with a small Empty sign hung on them; the closed spa keeps its drawn curtains but leaves out its
 --               entrance pieces (the half shutter, the mat and the cat: its child Model ending in _Step), and the
 --               waiting signpost is not placed (WaitingSignRules.YIELDS_TO)
---   emptyWalls  (issue 3727, Derek 2026-12-21: "empty spa's still have the 2 old entrance format at back of spa") every
---               plot nobody has gets the wall pieces that close its two back doorways: the VIP door's fill at
---               SpotVipDoor (as a player's plot has it) and the back door's at SpotGardenDoor
+--   emptyWalls  (issue 3727, Derek 2026-12-21: "empty spa's still have the 2 old entrance format at back of spa" and
+--               "only 1 goes to hotel so fill that gap properly") every plot nobody has gets its old VIP doorway
+--               walled in by the VIP door's fill at SpotVipDoor (as a player's plot has it) and the hotel's
+--               doorway at SpotGardenDoor shut with a plain door, so its back wall has one door
 --   codeStall   (with codes and storeTabs) a small booth at the street's CodeStallSpot whose hand prompt opens the
 --               store on its Codes tab; walking up opens nothing
 -- A piece whose model or spot is missing is not placed. Pure, so tests/specs/StreetDressRules.spec.luau covers it.
@@ -32,7 +33,7 @@ StreetDressRules.WALLS_FLAG = "emptyWalls"
 -- order their copies are numbered (EmptyWall_<slot>_<n>).
 StreetDressRules.WALL_FILLS = table.freeze({
 	table.freeze({ spot = "SpotVipDoor", asset = "CleanACat_Area_VipDoorFill" }), -- SpaLayout.VIP_SPOT, VIP_FILL_ASSET
-	table.freeze({ spot = "SpotGardenDoor", asset = "CleanACat_Area_BackDoorFill" }), -- ExpansionRules.SPOT
+	table.freeze({ spot = "SpotGardenDoor", asset = "CleanACat_Area_BackDoorShut" }), -- ExpansionRules.SPOT
 }) :: { { spot: string, asset: string } }
 StreetDressRules.CLOSED_STEP = "_Step" -- the end of the name of the closed spa's child Model with its entrance pieces
 StreetDressRules.STALL_NEEDS = table.freeze({ "codes", "storeTabs" })

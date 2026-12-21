@@ -522,7 +522,8 @@ def _canopy(b):
 
 
 def _yard(b):
-    """Grass in the back yard, from just behind the back wall to the plot's back edge, inside the side alleys. On the
+    """The back yard, from just behind the back wall to the plot's back edge, inside the side alleys: grass until
+    issue 3727 (Derek, 2026-12-21: "just remove all lawns its not needed in this game"), paved now. On the
     walk-in plot (issue 3608) only behind the building, where the Cat Hotel stands once it is built: the side alleys
     stay paved all the way back, as the walks beside the spa are. Issue 3608 also laid lawn banks along the plot's
     sides and back; they went in issue 3727 (Derek, 2026-12-21: "remove this side lawn area from both sides of spa"):
@@ -533,7 +534,7 @@ def _yard(b):
         xa, xb = ROOM_X[0] - WALL_T + 0.02, ROOM_X[1] + WALL_T - 0.02
     else:
         xa, xb = PLOT_X[0] + 0.1, PLOT_X[1] - 0.1
-    b.box_base(((xa + xb) / 2, (y0 + y1) / 2, FLOOR - 0.03), (xb - xa, y1 - y0, 0.07), "leaf_green", bevel=False)
+    b.box_base(((xa + xb) / 2, (y0 + y1) / 2, FLOOR - 0.03), (xb - xa, y1 - y0, 0.07), "paving_light", bevel=False)
 
 
 GROOVE = 4.0                      # the wainscot's planks: a groove about every this many studs

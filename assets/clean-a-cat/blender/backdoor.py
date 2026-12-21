@@ -25,8 +25,8 @@ is the Cat Hotel (hotel.py, #1050).
   CleanACat_Area_VipDoorFill     the wall piece that closes the VIP Room's doorway at SpotVipDoor (#1063).
   CleanACat_Area_VipDoorFillWing the same with the hotel wing's lining on its back, so the wing's hall shows wall
                                  there, not a doorway-shaped hole (#2547). The game draws it while the wing stands.
-  CleanACat_Area_BackDoorFill    the same wall piece at the back door's width, for SpotGardenDoor: with the VIP fill
-                                 it closes both back doorways of a plot nobody has (#3727, switch emptyWalls).
+  CleanACat_Area_BackDoorShut    the back door's frame with the door shut, nothing else: with the VIP fill it gives a
+                                 plot nobody has a back wall with one shut door (#3727, switch emptyWalls).
 """
 
 import math
@@ -222,13 +222,13 @@ FILL_W, WALL_T = 8.0, 1.0         # plot.VIP_DOOR's width and plot.WALL_T
 FILL_WING = FILL + "Wing"         # the same piece where the hotel wing stands behind it (issue 2547)
 
 
-def build_fill(mat, wing=False, name=FILL, w=FILL_W):
+def build_fill(mat, wing=False, name=FILL):
     """The wall that closes the VIP Room's doorway (Derek, #1063: no VIP Room, one door at the back). Stands at the
     plot's SpotVipDoor (the middle of the opening, in the middle of the wall's thickness) and carries on the wall on
     both faces: cream, the mint band with its white cap rail inside, the pink band outside. A separate piece, so the
     plot model is untouched and a switch can put the doorway back. A butter framed paw picture hangs on it."""
     b, d = Builder(), Builder()
-    t = WALL_T
+    w, t = FILL_W, WALL_T
     b.box_base((0, 0, -0.05), (w, t, DOOR_H + 0.05), "spa_cream", bevel=False)
     b.box_base((0, -t / 2 - 0.08, -0.008), (w, 0.2, 2.5), "spa_mint", bevel=False)            # inside: the mint band
     b.box_base((0, -t / 2 - 0.12, 2.44), (w + 0.02, 0.3, 0.26), "offwhite", bevel=False)     # and its cap rail
@@ -277,22 +277,26 @@ def fill_rbx_extras():
     return {"attributes": {"Fills": "SpotVipDoor"}}
 
 
-BACK_FILL = "CleanACat_Area_BackDoorFill"
+SHUT = "CleanACat_Area_BackDoorShut"
 
 
-def build_back_fill(mat):
-    """CleanACat_Area_BackDoorFill (issue 3727): the same wall piece at the back door's 6 stud width, for SpotGardenDoor.
-    Derek, 2026-12-21: "empty spa's still have the 2 old entrance format at back of spa". A plot nobody has draws no
-    stations, so neither its VIP door's fill nor its back door stands there; the game lays this and the VIP fill in
-    both doorways of every empty plot (switch emptyWalls, StreetDressController), so its back wall is whole."""
-    return build_fill(mat, name=BACK_FILL, w=DOOR_W)
+def build_shut(mat):
+    """CleanACat_Area_BackDoorShut (issue 3727): the back door's butter frame with its mint door shut, no tape or
+    building things, for SpotGardenDoor on a plot nobody has. Derek, 2026-12-21: "empty spa's still have the 2 old
+    entrance format at back of spa" and "only 1 goes to hotel so fill that gap properly". A plot nobody has draws no
+    stations, so its back wall showed both doorways open; the game lays the VIP fill (wall) in the old VIP doorway
+    and this shut door in the hotel's (switch emptyWalls, StreetDressController), so the wall has one door."""
+    b = Builder()
+    _frame(b)
+    _door(b, (-DOOR_W / 2 + 0.04, 0.0), 0)
+    return [_tris(b.finalize(SHUT, mat))]
 
 
-def back_fill_rbx_extras():
+def shut_rbx_extras():
     return {"attributes": {"Fills": "SpotGardenDoor"}}
 
 
 ASSETS = {LOCKED: (build_locked, 3200), OPEN: (build_open, 800), FILL: (build_fill, 400),
-          FILL_WING: (build_fill_wing, 400), BACK_FILL: (build_back_fill, 400)}
+          FILL_WING: (build_fill_wing, 400), SHUT: (build_shut, 1200)}
 EXTRAS = {LOCKED: locked_rbx_extras, OPEN: open_rbx_extras, FILL: fill_rbx_extras, FILL_WING: fill_rbx_extras,
-          BACK_FILL: back_fill_rbx_extras}
+          SHUT: shut_rbx_extras}
