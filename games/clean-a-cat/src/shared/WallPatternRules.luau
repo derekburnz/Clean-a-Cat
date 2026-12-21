@@ -9,6 +9,10 @@
 --   PicnicPlaid   soft sage bands across, deeper upright bands in front of them, on pale mint paper
 --   Diamonds      lilac and butter diamonds in staggered rows on pale lilac paper
 --   PawPrints     pink paw prints (a pad and four toes), every other one turned a little, on warm cream paper
+-- (paperBehind, issue 3745; Derek 2026-12-21: "make sure wall paper lines stay even with decor there just put it
+-- behind the decor instead of cutting it off") With `behind` set, only a blocker that does not stand out past the
+-- pattern's face cuts it (one that would z-fight with it or hide under it); deeper decor, the wainscot, pilasters,
+-- crown and brackets simply stand in front, so every stripe runs the wall's full height at an even step.
 -- Pure, Vector3 only, in the plot's pivot frame (front is -Z) like ThemeInsideRules; server Util/SpaInside builds the
 -- parts. tests/specs/WallPatternRules.spec.luau covers it.
 local ThemeInsideRules = require(script.Parent:WaitForChild("ThemeInsideRules"))
@@ -30,8 +34,11 @@ WallPatternRules.EDGE = 0.4 -- nothing closer than this to a corner
 WallPatternRules.CELL = 0.5 -- a stripe or band is tested in cells this long, and kept runs of cells are one piece
 WallPatternRules.MIN_RUN = 1 -- the shortest stripe or band kept
 WallPatternRules.INSET = 0.02 -- test points this far inside a piece's edge, so one ending on a wall's edge counts
+-- (paperBehind) a blocker whose room-side face is at least this far past a piece's face stands in front of it
+WallPatternRules.BEHIND = 0.01
 
 WallPatternRules.NAME = "CleanACat_Theme_Inside_Pattern"
+WallPatternRules.BEHIND_FLAG = "paperBehind" -- (issue 3745) the pattern passes behind wall decor
 
 -- The pattern's colours of each look; its paper is its inside wall colour (ThemeInsideRules.INSIDE).
 WallPatternRules.STRIPE = table.freeze({ width = 0.8, step = 2, color = rgb(255, 179, 199) })
@@ -74,9 +81,10 @@ type Side = {
 	low: number,
 	high: number,
 	walls: { Box }, -- the side's paper skins
+	behind: boolean, -- (paperBehind) the pattern passes behind decor that stands out past it
 }
 
-local function sidesOf(inners: { Inner }, room: Box): { Side }
+local function sidesOf(inners: { Inner }, room: Box, behind: boolean): { Side }
 	local out: { Side } = {}
 	for _, side in { "front", "back", "left", "right" } do
 		local acrossX = side == "front" or side == "back"
@@ -102,6 +110,7 @@ local function sidesOf(inners: { Inner }, room: Box): { Side }
 			low = if acrossX then room.min.X else room.min.Z,
 			high = if acrossX then room.max.X else room.max.Z,
 			walls = walls,
+			behind = behind,
 		})
 	end
 	return out
@@ -133,6 +142,15 @@ local function overlaps(a: Box, b: Box): boolean
 		and b.min.Z < a.max.Z
 end
 
+-- (paperBehind) How far `other`'s room-side face stands out from the side's inner face.
+local function standsOut(s: Side, other: Box): number
+	return if s.side == "front"
+		then other.max.Z - s.face
+		elseif s.side == "back" then s.face - other.min.Z
+		elseif s.side == "left" then other.max.X - s.face
+		else s.face - other.min.X
+end
+
 -- Whether the flat area `a0`..`a1` along, `y0`..`y1` up, out to `depth` from the face, is clear of `blockers`.
 local function clear(
 	s: Side,
@@ -149,8 +167,10 @@ local function clear(
 		min = Vector3.new(math.min(p.X, q.X), math.min(p.Y, q.Y), math.min(p.Z, q.Z)),
 		max = Vector3.new(math.max(p.X, q.X), math.max(p.Y, q.Y), math.max(p.Z, q.Z)),
 	}
+	-- (paperBehind) a piece of this depth has its face this far out from the wall's inner face
+	local face = ThemeInsideRules.SKIN - WallPatternRules.SINK + depth + WallPatternRules.BEHIND
 	for _, other in blockers do
-		if overlaps(area, other) then
+		if overlaps(area, other) and not (s.behind and standsOut(s, other) >= face) then
 			return false
 		end
 	end
@@ -419,13 +439,15 @@ end
 
 -- The pattern's pieces for the worn look `item` on every inner wall of `room`, or an empty list for a look with no
 -- pattern. `inners` are the shell walls seen from the room; `blockers` the boxes of everything on the walls.
+-- `behind` (paperBehind) lets the pattern pass behind any blocker that stands out past its face.
 function WallPatternRules.pieces(
 	item: string?,
 	inners: { Inner },
 	room: Box,
-	blockers: { Box }
+	blockers: { Box },
+	behind: boolean?
 ): { Piece }
-	local sides = sidesOf(inners, room)
+	local sides = sidesOf(inners, room, behind == true)
 	if item == "CandyStripes" then
 		return stripes(sides, room, blockers)
 	elseif item == "PicnicPlaid" then
