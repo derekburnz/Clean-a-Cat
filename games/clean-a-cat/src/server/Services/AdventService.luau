@@ -1,7 +1,8 @@
 --!strict
 -- AdventService: the advent calendar on the server (AdventRules, issue 2178), behind the switch advent with
 -- christmasEvent and only inside the event's dates on the server's clock. One remote, checked and rate limited:
---   OpenAdventDoor(door)   door 1 to 24, only on its own UTC day (and the next with adventTwoDays) and only once;
+--   OpenAdventDoor(door)   door 1 to 24, only on its own UTC day (and the next with adventTwoDays; with adventToday
+--                          only its own US Eastern day, so never yesterday's) and only once;
 --                          it pays that door's reward
 -- The save keeps the doors opened (save.adventOpened); a missed day is never given back. The rewards go through
 -- CheckinService.give (coins, spa supplies, a Bubble Crate; with snowCrate doors 12 and 22 add a Snow Crate); door 24 also gives the big star, owned for good from the
@@ -64,7 +65,11 @@ local function onOpen(player: Player, rawDoor: unknown, ...: unknown)
 		return
 	end
 	local opened = AdventRules.clean(save.adventOpened)
-	local door = AdventRules.canOpen(rawDoor, opened, at, on, LiveFlags.isOn(AdventRules.LONG_FLAG))
+	local span: AdventRules.Span = AdventRules.span(
+		LiveFlags.isOn(AdventRules.LONG_FLAG),
+		LiveFlags.isOn(AdventRules.TODAY_FLAG)
+	)
+	local door = AdventRules.canOpen(rawDoor, opened, at, on, span)
 	if door == nil then
 		return
 	end

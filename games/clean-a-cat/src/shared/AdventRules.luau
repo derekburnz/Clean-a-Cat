@@ -26,6 +26,13 @@ AdventRules.STAR = "AdventStar" -- the star door 24 gives, kept for good
 -- still there on the evening of its own date (a UTC day ends at 7 PM ET): door 24, the kept star, no longer shuts
 -- at 7 PM ET on Christmas Eve. Still capped at the event's FINISH. With it off a door keeps its one UTC day.
 AdventRules.LONG_FLAG = "adventTwoDays"
+-- (switch adventToday, issue 3802, Derek 2026-12-21: "don't let users claim previous days for advent just their
+-- current day") Only one door at a time: door d is open for the US Eastern date December d, from 00:00 ET (05:00 UTC,
+-- EST has no daylight time in December) to 00:00 ET the next day. Yesterday's door is missed at midnight ET, and the
+-- star door still lasts all of Christmas Eve in the US. It wins over adventTwoDays. Server-side: the client's own
+-- clock or time zone is never asked, so no player can pick a day.
+AdventRules.TODAY_FLAG = "adventToday"
+AdventRules.EASTERN_SHIFT = 5 * 3600 -- 00:00 ET is 05:00 UTC in December
 AdventRules.DECEMBER_1 = 1796083200 -- Tue 2026-12-01 00:00 UTC: door 1's day
 -- Player attribute: the doors this player opened, as "12,13,18" ("" for none); nil while the calendar is not running.
 AdventRules.OPENED_ATTRIBUTE = "AdventOpened"
@@ -103,16 +110,33 @@ end
 
 export type State = "open" | "today" | "missed" | "later"
 
+-- How long each door stays open: nil or false one UTC day, true two UTC days (adventTwoDays), "eastern" one US
+-- Eastern day (adventToday).
+export type Span = boolean | "eastern"
+
+-- The span the two switches give: adventToday wins over adventTwoDays.
+function AdventRules.span(long: boolean, today: boolean): Span
+	if today then
+		local eastern: Span = "eastern"
+		return eastern
+	end
+	return long
+end
+
 -- Whether the calendar runs at `now`: both switches on and inside the event's dates.
 function AdventRules.running(on: boolean, eventOn: boolean, now: number): boolean
 	return on and ChristmasRules.running(eventOn, now)
 end
 
--- The time door `door` can open from and the time it stops: its UTC day (with `long`, switch adventTwoDays, its UTC
--- day and the next), inside the event's dates. `from >= to` for a door whose whole time is outside the event.
-function AdventRules.window(door: number, long: boolean?): (number, number)
+-- The time door `door` can open from and the time it stops: its UTC day (with `long` true, switch adventTwoDays, its
+-- UTC day and the next; with "eastern", switch adventToday, its US Eastern day), inside the event's dates.
+-- `from >= to` for a door whose whole time is outside the event.
+function AdventRules.window(door: number, long: Span?): (number, number)
 	local dayStart = AdventRules.DECEMBER_1 + (door - 1) * DAY
-	local days = if long then 2 else 1
+	if long == "eastern" then
+		dayStart += AdventRules.EASTERN_SHIFT
+	end
+	local days = if long == true then 2 else 1
 	return math.max(dayStart, ChristmasRules.START),
 		math.min(dayStart + days * DAY, ChristmasRules.FINISH)
 end
@@ -144,7 +168,7 @@ function AdventRules.state(
 	opened: { number },
 	now: number,
 	running: boolean,
-	long: boolean?
+	long: Span?
 ): State
 	if table.find(opened, door) then
 		return "open"
@@ -165,7 +189,7 @@ function AdventRules.canOpen(
 	opened: { number },
 	now: number,
 	running: boolean,
-	long: boolean?
+	long: Span?
 ): number?
 	if type(raw) ~= "number" or raw ~= math.floor(raw) or raw < 1 or raw > AdventRules.DOORS then
 		return nil
@@ -175,12 +199,7 @@ function AdventRules.canOpen(
 end
 
 -- The door to tap now, or nil. With `long` the older of two open doors comes first: it shuts sooner.
-function AdventRules.today(
-	opened: { number },
-	now: number,
-	running: boolean,
-	long: boolean?
-): number?
+function AdventRules.today(opened: { number }, now: number, running: boolean, long: Span?): number?
 	for door = 1, AdventRules.DOORS do
 		if AdventRules.state(door, opened, now, running, long) == "today" then
 			return door
@@ -190,9 +209,9 @@ function AdventRules.today(
 end
 
 -- When the next door opens after `now` (a server time), or nil when none is left.
-function AdventRules.nextAt(now: number): number?
+function AdventRules.nextAt(now: number, long: Span?): number?
 	for door = 1, AdventRules.DOORS do
-		local from, to = AdventRules.window(door)
+		local from, to = AdventRules.window(door, long)
 		if from < to and from > now then
 			return from
 		end
@@ -251,12 +270,7 @@ function AdventRules.iconOf(reward: Reward, door: number): string
 end
 
 -- The card's doors, door 1 first.
-function AdventRules.doors(
-	opened: { number },
-	now: number,
-	running: boolean,
-	long: boolean?
-): { Door }
+function AdventRules.doors(opened: { number }, now: number, running: boolean, long: Span?): { Door }
 	local out: { Door } = {}
 	for door = 1, AdventRules.DOORS do
 		local reward = AdventRules.REWARDS[door]

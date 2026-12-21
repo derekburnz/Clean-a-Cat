@@ -1,0 +1,1 @@
+- `treatsTidy` (issue 3726): treats board present clear of the wall and a paw on taken days in place of the pink Stamp parts. `src/client/Controllers/TreatsBoardController.luau` (drawPresent StudsOffsetWorldSpace, drawCard Paw, sync stamp Transparency; `TreatsBoardRules.TIDY_FLAG`, `PRESENT_OUT`, `PRESENT_UP`).

@@ -20,6 +20,7 @@ local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local QuestRules = require(Shared:WaitForChild("QuestRules"))
 local QuestTabsViewRules = require(Shared:WaitForChild("QuestTabsViewRules"))
 local QuestViewRules = require(Shared:WaitForChild("QuestViewRules"))
+local RoundFill = require(script.Parent:WaitForChild("RoundFill"))
 
 local ClaimAllButton = require(script.Parent:WaitForChild("ClaimAllButton"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
@@ -381,7 +382,7 @@ local function drawQuest(
 		local fill = frame("Fill", bar)
 		fill.BackgroundTransparency = 0
 		fill.BackgroundColor3 = accent or BAR_FILL
-		fill.Size = UDim2.fromScale(QuestViewRules.fill(entry), 1)
+		RoundFill.set(fill, QuestViewRules.fill(entry)) -- (barRound) inside the round ends
 		Kit.corner(fill, UDim.new(0.5, 0))
 		local count = Kit.outlined("Count", bar)
 		count.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -412,7 +413,7 @@ local function drawQuest(
 	local fill = frame("Fill", track)
 	fill.BackgroundTransparency = 0
 	fill.BackgroundColor3 = accent or BAR_FILL
-	fill.Size = UDim2.fromScale(QuestViewRules.fill(entry), 1)
+	RoundFill.set(fill, QuestViewRules.fill(entry)) -- (barRound) inside the round ends
 	Kit.corner(fill, UDim.new(0.5, 0))
 end
 
@@ -524,7 +525,7 @@ local function drawCrate(parent: Frame, order: number, s: Sizes, weekly: { Quest
 		local fill = frame("Fill", bar)
 		fill.BackgroundTransparency = 0
 		fill.BackgroundColor3 = WEEK_ACCENT
-		fill.Size = UDim2.fromScale(if total > 0 then done / total else 0, 1)
+		RoundFill.set(fill, if total > 0 then done / total else 0) -- (barRound) inside the round ends
 		Kit.corner(fill, UDim.new(0.5, 0))
 		local count = words("Count", mid, s.count)
 		count.LayoutOrder = 4
@@ -610,7 +611,7 @@ local function drawCrateBanner(
 	local fill = frame("Fill", bar)
 	fill.BackgroundTransparency = 0
 	fill.BackgroundColor3 = if crateTaken then BAR_FILL else WEEK_ACCENT
-	fill.Size = UDim2.fromScale(if total > 0 then done / total else 0, 1)
+	RoundFill.set(fill, if total > 0 then done / total else 0) -- (barRound) inside the round ends
 	Kit.corner(fill, UDim.new(0.5, 0))
 	local count = words("Count", mid, s.count)
 	count.LayoutOrder = 2

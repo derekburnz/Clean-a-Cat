@@ -32,12 +32,15 @@ local RevealRules = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChil
 local ToastRules = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ToastRules"))
 
 local Comfort = require(script.Parent:WaitForChild("Comfort"))
+local CrateFlowRules =
+	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("CrateFlowRules"))
 local CrateReveal =
 	require(script.Parent.Parent:WaitForChild("Effects"):WaitForChild("CrateReveal"))
 local DeviceWords = require(script.Parent:WaitForChild("DeviceWords"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
 local LiveFlags = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LiveFlags"))
+local PetRoll = require(script.Parent:WaitForChild("PetRoll"))
 local Pop = require(script.Parent.Parent:WaitForChild("Effects"):WaitForChild("Pop"))
 local Portraits = require(script.Parent:WaitForChild("Portraits"))
 local RewardBurst =
@@ -48,6 +51,8 @@ local RewardPop = {}
 
 RewardPop.SECONDS = 3.5 -- how long it stays when nothing else waits
 RewardPop.SHORT = 1.6 -- at least this long when more notices wait
+local SOFT_FROM = 0.92 -- (crateFlow) the card after a roll grows from here, with no overshoot
+local SOFT_SECONDS = 0.2
 RewardPop.FADE = 0.18
 RewardPop.PAD_FLAG = "padGaps"
 RewardPop.PAD_ACTION = "CleanACat_RewardPopPad"
@@ -172,6 +177,9 @@ function RewardPop.show(
 	local rarity = if card then card.rarity else rarityOf(pop.sub)
 	local rim = if rarity then Kit.RARITY[rarity] or Kit.GOLD else Kit.GOLD
 	local fresh = card ~= nil and LiveFlags.isOn(CrateReveal.FLAG) -- (petReveal) the light card and the crate
+	-- (crateFlow, issue 3741) the card right after a pet roll: the roll already opened the crate and showed the pet,
+	-- so the card shows it at once and slides up softly as the roll fades, with no crate shake and no second pop
+	local rolled = card ~= nil and LiveFlags.isOn(CrateFlowRules.FLAG) and PetRoll.justRolled()
 	local lively = card == nil and LiveFlags.isOn(RewardBurst.FLAG) -- (rewardBurst) the lively white and pink card
 
 	-- the dimmed screen: a tap anywhere closes
@@ -207,7 +215,7 @@ function RewardPop.show(
 	list.Padding = UDim.new(0, math.floor(6 * scale))
 	list.Parent = stack
 	local grow = Instance.new("UIScale")
-	grow.Scale = if reduced then 1 else Pop.FROM
+	grow.Scale = if reduced then 1 elseif rolled then SOFT_FROM else Pop.FROM
 	grow.Parent = stack
 	if lively then
 		-- (rewardBurst) a white card with a soft pink rim; RewardBurst bounces it in
@@ -424,7 +432,9 @@ function RewardPop.show(
 	end
 
 	back.Parent = host
-	if fresh then
+	if fresh and rolled then
+		CrateReveal.wordOnly(rarityWord, reduced)
+	elseif fresh then
 		CrateReveal.play(holder, rarityWord, rarity, rim, reduced, function(frame: GuiObject)
 			local drawn = Icons.draw("Crate", frame)
 			drawn.ZIndex = 4
@@ -461,7 +471,12 @@ function RewardPop.show(
 			end
 		elseif not reduced then
 			rays.Rotation = (t * TURN) % 360
-			grow.Scale = if Pop.done(t) then 1 else Pop.scale(t)
+			if rolled then
+				local u = math.clamp(t / SOFT_SECONDS, 0, 1)
+				grow.Scale = SOFT_FROM + (1 - SOFT_FROM) * (1 - (1 - u) * (1 - u))
+			else
+				grow.Scale = if Pop.done(t) then 1 else Pop.scale(t)
+			end
 		end
 		back.BackgroundTransparency = 1 - (1 - DIM) * math.min(t / RewardPop.FADE, 1)
 	end)

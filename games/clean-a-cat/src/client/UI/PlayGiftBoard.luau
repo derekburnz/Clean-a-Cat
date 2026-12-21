@@ -29,6 +29,7 @@ local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local PlayGiftBoardRules = require(Shared:WaitForChild("PlayGiftBoardRules"))
 local PlayGiftRules = require(Shared:WaitForChild("PlayGiftRules"))
 local PlayGiftTopRules = require(Shared:WaitForChild("PlayGiftTopRules"))
+local RoundFill = require(script.Parent:WaitForChild("RoundFill"))
 
 local Comfort = require(script.Parent:WaitForChild("Comfort"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
@@ -638,7 +639,7 @@ local function drawTop(
 	local barW = math.max(40, midW - playedW - t.played - 10)
 	top.barBack.Position = UDim2.fromOffset(left, rowY + math.floor((rowH - t.bar) / 2))
 	top.barBack.Size = UDim2.fromOffset(barW, t.bar)
-	top.barFill.Size = UDim2.fromScale(view.fill, 1)
+	RoundFill.set(top.barFill, view.fill) -- (barRound) inside the round ends
 	top.barFill.Visible = view.fill > 0
 	top.clock.Size = UDim2.fromOffset(t.played, t.played)
 	top.clock.Position = UDim2.fromOffset(left + barW + 6, rowY + math.floor(rowH / 2))
@@ -705,7 +706,7 @@ local function drawStrip(
 	board.nextText.TextSize = s.barText
 	board.barBack.Position = UDim2.new(0, 0, 0.5, s.barIcon / 2 - 2)
 	board.barBack.Size = UDim2.new(1, 0, 0, s.bar)
-	board.barFill.Size = UDim2.fromScale(math.clamp(strip.fill, 0, 1), 1)
+	RoundFill.set(board.barFill, math.clamp(strip.fill, 0, 1)) -- (barRound) inside the round ends
 	board.barFill.Visible = strip.fill > 0
 
 	local nextIcon: string

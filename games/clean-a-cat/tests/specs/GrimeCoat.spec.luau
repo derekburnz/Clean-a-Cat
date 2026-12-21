@@ -39,6 +39,21 @@ return function()
 			expect(GrimeCoat.amount(3, 0, 0.5) > GrimeCoat.amount(3, 1, 0.5)).to.equal(true)
 			expect(GrimeCoat.amount(3, 1, 0.5) > 0).to.equal(true)
 		end)
+		it("(lowDirt) gives levels 1 and 2 more film and keeps the order", function()
+			local last = 0
+			for level = 1, 4 do
+				local a = GrimeCoat.amount(level, 0.2, 0.5, false, true)
+				expect(a > last).to.equal(true)
+				expect(a >= GrimeCoat.amount(level, 0.2, 0.5)).to.equal(true)
+				last = a
+			end
+			expect(GrimeCoat.amount(1, 0.2, 0.5, false, true) > GrimeCoat.amount(1, 0.2, 0.5)).to.equal(
+				true
+			)
+			expect(GrimeCoat.amount(2, 0.2, 0.5, false, true) > GrimeCoat.amount(2, 0.2, 0.5)).to.equal(
+				true
+			)
+		end)
 		it("is nothing at level 0 and never past the cap", function()
 			expect(GrimeCoat.amount(0, 0, 0.5)).to.equal(0)
 			expect(GrimeCoat.amount(4, 0, 1) <= GrimeCoat.MOST).to.equal(true)
