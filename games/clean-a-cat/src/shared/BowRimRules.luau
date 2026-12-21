@@ -16,30 +16,24 @@ BowRimRules.SOLID = 0 -- the rim's Transparency at the pulse's strongest
 BowRimRules.SOFT = 0.3 -- and at its softest
 
 -- (switch bowPoint, issue 3736; Derek on dev, 2026-12-21: "bow outline highlight still not there for bow minigame maybe
--- also make it more obvious with a slight arrow on top"). A Studio check on main e6fcb18 with dev's switches found the
--- rim made but mostly hidden: it stood loose under Workspace, so WashScreenController took it for clutter and hid every
--- part of it more than its KEEP 4.5 studs from the tub, and the table puts the bow right on that line (4.2 to 4.7
--- studs), so only a yellow blob on the bow's left showed. With the switch on the rim lives in the bow's own button
--- (inside the wash's folder, which the wash screen never hides) and is marked as the wash's own, it is POINT_SCALE
--- times the bow (about 12 px of edge on a phone, not 7), and the arrow over the bow is POINT_ARROW_PX tall and stands
--- POINT_LIFT studs higher, clear of the show-how finger's ring on the bow.
+-- also make it more obvious with a slight arrow on top", then with a picture "highlight of bow is super buggy"). A
+-- Studio check on main e6fcb18 with dev's switches found the rim made but mostly hidden: it stood loose under Workspace,
+-- so WashScreenController took it for clutter and hid each part more than its KEEP 4.5 studs from the tub, and the
+-- table puts the bow on that line, so a yellow blob beside the bow was all that showed; a bigger copy pushed back from
+-- the camera never sits even round a small bow seen from above either. With the switch on there is no rim: the bow's
+-- own Highlight (bowTableSeen, with bowShow's pulsing yellow fill and solid edge) shows, which Studio showed drawing,
+-- and bowShow's arrow over the bow is POINT_ARROW_PX tall, POINT_LIFT studs higher, clear of the show-how finger.
 BowRimRules.POINT_FLAG = "bowPoint"
-BowRimRules.POINT_SCALE = 1.6
-BowRimRules.POINT_ARROW_PX = 46
+BowRimRules.POINT_ARROW_PX = 46 -- bowShow's was 34
 BowRimRules.POINT_LIFT = 0.35
-
--- The rim's size in bow sizes, with bowPoint `point` on or off.
-function BowRimRules.scale(point: boolean): number
-	return if point then BowRimRules.POINT_SCALE else BowRimRules.SCALE
-end
 
 -- Studs to push the rim back from the camera so the bow's front stays in front of it: the depth the rim grew on one
 -- side, plus a hair. `extent` is the bow's largest side in studs. Never negative, never NaN.
-function BowRimRules.push(extent: number, scale: number?): number
+function BowRimRules.push(extent: number): number
 	if extent ~= extent or extent <= 0 or extent == math.huge then
 		return 0
 	end
-	return extent * ((scale or BowRimRules.SCALE) - 1) / 2 + 0.02
+	return extent * (BowRimRules.SCALE - 1) / 2 + 0.02
 end
 
 -- The rim's Transparency `t` seconds in: 1 (gone) while the bow is `held`, else a slow pulse from SOLID to SOFT;

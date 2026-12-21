@@ -2684,6 +2684,7 @@ local function rinseAt(v: Visit, cat: Cat, point: Vector3, normal: Vector3)
 	local count = #v.suds
 	local soak = 0
 	local shareOf: { [Model]: number } = {}
+	local snapPuff: Model? = nil -- (rinseSnap) the puff nearest the aim
 	if slow then
 		local now = os.clock()
 		local last = sprayedAt[v]
@@ -2706,6 +2707,17 @@ local function rinseAt(v: Visit, cat: Cat, point: Vector3, normal: Vector3)
 		-- a puff the aim can never get close enough to would strand the bar one puff short of full, so when not one
 		-- puff is in reach the spray reaches the nearest (RinseRules.reachFor, Sync-Agent's 92% rinse)
 		reach = RinseRules.reachFor(reach, dists)
+		-- (switch rinseSnap, issue 3736) the puff nearest the aim pops after RinseRules.SNAP_SOAK of water, every
+		-- time, so the foam under the stream falls off at once wherever the player aims next
+		if nowOn and LiveFlags.isOn(RinseRules.SNAP_FLAG) then
+			local best = math.huge
+			for i, dist in dists do
+				if dist < best and dist <= reach then
+					best = dist
+					snapPuff = near[i]
+				end
+			end
+		end
 		local within = 0
 		for _, dist in dists do
 			if dist <= reach then
@@ -2738,7 +2750,14 @@ local function rinseAt(v: Visit, cat: Cat, point: Vector3, normal: Vector3)
 				soaked[puff] = wet
 				local own = soakScale[puff] or puff:GetScale()
 				soakScale[puff] = own
-				if wet < popNeed then
+				if
+					wet
+					< (
+						if puff == snapPuff
+							then math.min(popNeed, RinseRules.SNAP_SOAK)
+							else popNeed
+					)
+				then
 					puff:ScaleTo(own * (1 - RINSE_SHRINK * wet / soakNeed))
 					continue
 				end

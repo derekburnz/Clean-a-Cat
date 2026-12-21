@@ -38,7 +38,6 @@ local OUTLINE_NAME = "PH_BowTableOutline"
 local ARROW_NAME = "PH_BowShowArrow"
 local BowRimRules = require(Shared:WaitForChild("BowRimRules"))
 local BowShowRules = require(Shared:WaitForChild("BowShowRules"))
-local WashScreenRules = require(Shared:WaitForChild("WashScreenRules"))
 local RIM_NAME = "PH_BowRim"
 local YELLOW = Color3.fromRGB(255, 214, 51)
 
@@ -312,24 +311,16 @@ local function makeRim(item: Held, look: Model)
 		rim:Destroy()
 		return
 	end
-	local point = LiveFlags.isOn(BowRimRules.POINT_FLAG)
-	local grow = BowRimRules.scale(point)
-	rim:ScaleTo(look:GetScale() * grow)
+	rim:ScaleTo(look:GetScale() * BowRimRules.SCALE)
 	local box, size = look:GetBoundingBox()
 	rim:PivotTo(look:GetPivot())
 	local rimBox = rim:GetBoundingBox()
 	rim:PivotTo(rim:GetPivot() + (box.Position - rimBox.Position))
 	item.rimAt = look:GetPivot():ToObjectSpace(rim:GetPivot())
-	item.rimPush = BowRimRules.push(math.max(size.X, size.Y, size.Z), grow)
+	item.rimPush = BowRimRules.push(math.max(size.X, size.Y, size.Z))
 	item.rimParts = parts
 	item.rim = rim
-	if point and look.Parent then
-		-- (bowPoint) in the bow's button, inside the wash's folder: the wash screen never hides it as clutter
-		rim:SetAttribute(WashScreenRules.OWN_ATTRIBUTE, true)
-		rim.Parent = look.Parent
-	else
-		rim.Parent = Workspace
-	end
+	rim.Parent = Workspace
 	require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("Hints")).mark(rim) -- (hintsToggle) off with Hints off
 end
 
@@ -497,7 +488,8 @@ function BowTable.hold(
 		item.look = bow
 		item.was = bow:GetScale()
 		bow:ScaleTo(BowTableRules.BOW_SCALE)
-		if LiveFlags.isOn(BowRimRules.FLAG) then
+		-- (bowPoint, issue 3736) no rim: it showed as a blob beside the bow; the bow's own Highlight shows instead
+		if LiveFlags.isOn(BowRimRules.FLAG) and not LiveFlags.isOn(BowRimRules.POINT_FLAG) then
 			makeRim(item, bow) -- (bowRim) before the outline and arrow are added, so the copy carries neither
 		end
 		if LiveFlags.isOn(BowTableRules.SEEN_FLAG) then

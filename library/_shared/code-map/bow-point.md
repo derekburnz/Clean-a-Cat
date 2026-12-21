@@ -1,1 +1,1 @@
-- Bow rim kept and bigger arrow (bowPoint, issue 3736): `src/shared/BowRimRules.luau` (`POINT_*`, `scale`), `src/client/Spa/BowTable.luau` (`makeRim`, `makeOutline`); spec `tests/specs/BowRimRules.spec.luau`.
+- Bow glow in place of the rim, bigger arrow (bowPoint, issue 3736): `src/shared/BowRimRules.luau` (`POINT_*`), `src/client/Spa/BowTable.luau` (`hold`, `makeOutline`); spec `tests/specs/BowRimRules.spec.luau`.

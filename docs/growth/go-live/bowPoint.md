@@ -1,1 +1,1 @@
-- `bowPoint` the visible bow rim and bigger bow arrow (issue 3736). Needs bowTable, bowRim and bowShow. Client only, cosmetic; may go live once Derek has seen the yellow edge round the bow and the arrow on dev.
+- `bowPoint` the bow's own yellow glow in place of the rim blob, and a bigger arrow over it (issue 3736). Needs bowTable, bowTableSeen and bowShow. Client only, cosmetic; may go live once Derek has seen the bow glow and the arrow on dev.
