@@ -17,6 +17,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CalmRules = require(Shared:WaitForChild("CalmRules"))
 local CrateRules = require(Shared:WaitForChild("CrateRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+local LoadingScreenRules = require(Shared:WaitForChild("LoadingScreenRules"))
 local Passes = require(Shared:WaitForChild("Passes"))
 local Products = require(Shared:WaitForChild("Products"))
 local SaveSchema = require(Shared:WaitForChild("SaveSchema"))
@@ -242,6 +243,11 @@ function StarterService.Start()
 	end)
 	DataService.onLoaded:Connect(function(player: Player, save)
 		save.visits += 1
+		-- (saveCreep, issue 3718) Visits is the client's "save is in" signal for the loading screen: set it before
+		-- any other join work, so nothing slow or failing below can hold the screen
+		if LiveFlags.isOn(LoadingScreenRules.CREEP_FLAG) then
+			player:SetAttribute(StarterRules.VISITS_ATTRIBUTE, save.visits)
+		end
 		stamp(player, save)
 		show(player)
 		catchUp(player, save)
