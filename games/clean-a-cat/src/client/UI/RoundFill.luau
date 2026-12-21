@@ -12,7 +12,7 @@ local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local RoundFill = {}
 
 local SHARE = "RoundFillShare" -- attribute on the fill: the last share set
-local watched: { [GuiObject]: boolean } = setmetatable({} :: any, { __mode = "k" })
+local watched: { [GuiObject]: boolean } = setmetatable({}, { __mode = "k" }) :: any
 
 local function apply(fill: GuiObject)
 	local share = fill:GetAttribute(SHARE)
