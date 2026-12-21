@@ -647,7 +647,8 @@ function PassWearRules.isOn(state: State?, kind: string, item: string): boolean
 	if more == nil then
 		return false
 	end
-	for _, slot in PassWearRules.SLOT_KEYS[kind] or {} do
+	local keys: { string } = PassWearRules.SLOT_KEYS[kind] or {}
+	for _, slot in keys do
 		if slot ~= kind and more[slot] == item then
 			return true
 		end
@@ -698,7 +699,8 @@ function PassWearRules.cleanState(raw: unknown): State
 		if type(on) == "string" and table.find(list, on) then
 			out.wear[kind] = on
 		end
-		for _, slot in PassWearRules.SLOT_KEYS[kind] or {} do
+		local keys: { string } = PassWearRules.SLOT_KEYS[kind] or {}
+		for _, slot in keys do
 			local extra: unknown = moreRaw[slot]
 			if
 				slot ~= kind
