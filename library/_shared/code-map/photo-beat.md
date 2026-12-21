@@ -1,0 +1,1 @@
+- Photo beat (photoBeat, issue 3736): `src/shared/PhotoBeatRules.luau`, `src/shared/SpaRules.luau` (`askPhoto`, `photo`), `src/server/Services/SpaService.luau` (`onPhoto`, `payPhoto`), `src/client/Effects/PhotoFx.luau` (`tickSeconds`, `play`), `src/client/Controllers/ScrubController.luau` (`snap`); spec `tests/specs/PhotoBeatRules.spec.luau`.

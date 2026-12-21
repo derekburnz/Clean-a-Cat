@@ -18,6 +18,7 @@ local ChristmasRules = require(script.Parent:WaitForChild("ChristmasRules"))
 local CollectionRules = require(script.Parent:WaitForChild("CollectionRules"))
 local PassWearRules = require(script.Parent:WaitForChild("PassWearRules"))
 local PatternLookRules = require(script.Parent:WaitForChild("PatternLookRules"))
+local PawLess = require(script.Parent:WaitForChild("PawLess"))
 
 local CosmeticsViewRules = {}
 
@@ -28,6 +29,10 @@ CosmeticsViewRules.ICON = "Bow" -- the HUD button and the window's badge
 CosmeticsViewRules.LOCK_ICON = "Lock"
 CosmeticsViewRules.ON_ICON = "Check"
 CosmeticsViewRules.PASS_ICON = "Paw" -- comes from the CatPass
+-- (pawLess) the CatPass's picture: the ticket with the switch on, the paw while off
+function CosmeticsViewRules.passIcon(): string
+	return PawLess.swap(CosmeticsViewRules.PASS_ICON, "pass")
+end
 CosmeticsViewRules.BELL_ICON = "WinterBell" -- comes from the Winter Bells shop
 -- (switch eventGacha, PR 2209) With the snow globe on, the fixed price bell shop is closed: a Winter Bells item comes
 -- from the globe's rolls (GLOBE_ICON, no price), or for a featured one from shards (SHARD_ICON and its shard price).
@@ -128,7 +133,6 @@ function CosmeticsViewRules.tiles(
 ): { Tile }
 	local items: { string } = PassWearRules.ITEMS[kind] or {}
 	local owned: { string } = if wear then wear.owned[kind] or {} else {}
-	local on: string? = if wear then wear.wear[kind] else nil
 	local out: { Tile } = {}
 	for _, id in items do
 		-- (adventStar) a kept look shows only once owned: no locked tile for a star that can no longer be gotten
@@ -147,13 +151,14 @@ function CosmeticsViewRules.tiles(
 		if pattern and not patterns then
 			continue
 		end
-		local state: "on" | "owned" | "locked" = if id == on
+		-- (wearSlots, issue 3768) on in any of the kind's slots
+		local state: "on" | "owned" | "locked" = if PassWearRules.isOn(wear, kind, id)
 			then "on"
 			elseif table.find(owned, id) then "owned"
 			else "locked"
 		local bells = PassWearRules.isChristmas(kind, id)
 		local entry = if bells then ChristmasRules.itemOf(id) else nil
-		local from = if bells then CosmeticsViewRules.BELL_ICON else CosmeticsViewRules.PASS_ICON
+		local from = if bells then CosmeticsViewRules.BELL_ICON else CosmeticsViewRules.passIcon()
 		local fromText = if entry then tostring(entry.price) else nil
 		if bells and shards then
 			local price = shards(id)
@@ -199,7 +204,7 @@ end
 -- nil for a locked one (nothing is sent).
 function CosmeticsViewRules.ask(tile: Tile): string?
 	if tile.state == "on" then
-		return PassWearRules.NONE
+		return PassWearRules.offAsk(tile.kind, tile.id) -- (wearSlots) names its slot: NONE for the kind's own
 	elseif tile.state == "owned" then
 		return tile.id
 	end

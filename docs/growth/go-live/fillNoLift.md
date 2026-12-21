@@ -1,0 +1,1 @@
+- `fillNoLift` (routine upkeep, UI gate TabRowStillGiftFirst): needs tabFill. Client only, no save or remote change. May go live with the next live push once Derek has opened the Free cat tab first on dev on a tablet, tapped Play gifts and seen the tab row stay put.

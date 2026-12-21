@@ -1,0 +1,1 @@
+- `wearPictures` (issue 3778): CatPass wear page pictures. `src/shared/CatPassViewRules.luau` iconOf (`CatPassViewRules.WEAR_PICTURES_FLAG`) uses `CosmeticsViewRules.icon`.

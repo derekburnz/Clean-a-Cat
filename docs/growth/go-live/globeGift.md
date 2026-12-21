@@ -1,0 +1,1 @@
+- `globeGift` (issue 3752): one free Snow Globe roll per player, once ever, and a red "!" on the booth's Open while a free roll waits. Needs `eventGacha` and `christmasEvent`. May go live once Derek has joined dev with a fresh save, seen the "!" and rolled the free one. Turning it on gives every player who joins or is online one free roll.

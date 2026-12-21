@@ -1,0 +1,1 @@
+- `giftGreen` (issue 3750): client only, the Winter Bells daily gift button is green. Needs `christmasEvent`. May go live once Derek has seen the green Take 50 on dev.

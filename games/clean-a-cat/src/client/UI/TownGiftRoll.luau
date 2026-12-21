@@ -19,6 +19,11 @@
 -- name, the rarity pill and the tick pop in one after another, and no tap closes it before the tick is in.
 -- Switch giftNoWait (issue 3304): when the next gift is picked up while this pop-up shows, the roll speeds to its end
 -- and a shown reward closes after a short look, so the new gift opens soon.
+-- Switch giftLand (issue 3810, Derek 2026-12-21: "the finishing animation of gift crate feels a little buggy just make
+-- it land smoothly like pet rolls"): the strip ran a quartic ease-out to a spot up to a quarter card off the prize,
+-- stopped dead, then slid back to the middle over SETTLE seconds, and a tap jumped it to 0.4 s from the end. Now it
+-- moves on the pet roll's curve (CrateFlowRules.at: in from still, out to a stop) straight onto the prize's middle, a
+-- slow frame moves its clock at most CrateFlowRules.MAX_STEP, and a tap runs the clock HURRY times as fast.
 -- The white and pink look (issue 2543): cream body, pink band, berry brown outline, no purple. Nothing here buys.
 --
 --   TownGiftRoll.play(reward, left, first)   queues one pop-up; plays now when none is showing
@@ -31,6 +36,7 @@ local TweenService = game:GetService("TweenService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local CrateFlowRules = require(Shared:WaitForChild("CrateFlowRules"))
 local GiftRevealRules = require(Shared:WaitForChild("GiftRevealRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local TownGiftRules = require(Shared:WaitForChild("TownGiftRules"))
@@ -75,6 +81,8 @@ local OPEN = 0.35 -- seconds the rays and the glow take to fade in
 local LIFT_POSE = 0.16 -- (UI gate) seconds into the lift that the "lift" pose holds
 local TWINKLES = { Vector2.new(-104, -52), Vector2.new(102, -60), Vector2.new(-94, 50) }
 local DISPLAY_ORDER = 47
+local LAND_FLAG = "giftLand"
+local HURRY = 5 -- (giftLand) times as fast once tapped
 
 local CREAM = Color3.fromHex("FFF8F3")
 local PINK = Color3.fromHex("FF8FB8")
@@ -690,6 +698,11 @@ local function play(
 	local jitter = if pose then 0 else (random:NextNumber() - 0.5) * TILE_W * 0.5
 	local stopAt = (STOP - 1) * pitch + TILE_W / 2 -- the won card's middle along the strip
 	local lastTile = 0
+	local smooth = LiveFlags.isOn(LAND_FLAG) -- (giftLand)
+	if smooth then
+		jitter = 0
+	end
+	local clock = 0 -- (giftLand) the roll's own clock, stepped per frame
 
 	local function close()
 		if closed then
@@ -846,7 +859,31 @@ local function play(
 				hurry = true
 			end
 		end)
-		stepping = RunService.RenderStepped:Connect(function()
+		stepping = RunService.RenderStepped:Connect(function(dt: number)
+			if smooth then
+				-- (giftLand) the pet roll's curve straight onto the prize; a tap runs the clock fast, never jumps it
+				local speed = if hurry or (quick and #queue > 0) then HURRY else 1
+				clock += CrateFlowRules.step(dt) * speed
+				local share = CrateFlowRules.at(clock, ROLL_SECONDS)
+				local distance = TILE_W / 2 + (stopAt - TILE_W / 2) * share
+				place(distance)
+				local under = math.floor(distance / pitch)
+				if under ~= lastTile then
+					lastTile = under
+					markScale.Scale = 1.06
+				else
+					markScale.Scale = 1 + (markScale.Scale - 1) * 0.8
+				end
+				if share >= 1 then
+					if stepping then
+						stepping:Disconnect()
+						stepping = nil
+					end
+					markScale.Scale = 1
+					landed()
+				end
+				return
+			end
 			local t = os.clock() - began
 			if hurry or (quick and #queue > 0) then
 				t = math.max(t, ROLL_SECONDS - 0.4)

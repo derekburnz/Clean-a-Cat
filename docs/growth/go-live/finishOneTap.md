@@ -1,0 +1,1 @@
+- `finishOneTap` (issue 3808): the Build window's top Finish now button uses a saved finish on the first tap, with no "Tap again" step. Client only. Check on dev: a build running with a saved finish, one tap on Finish now finishes it. May go live once seen on dev.

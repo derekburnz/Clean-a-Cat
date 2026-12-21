@@ -407,73 +407,251 @@ function PassWearRules.owned(pass: CatPassRules.Pass, kind: string): { string }
 	return out
 end
 
--- What is on now for `kind`: the save's pick while the save still owns it, else nil.
-function PassWearRules.worn(pass: CatPassRules.Pass, kind: string): string?
-	local item = pass.wear[kind]
-	if item ~= nil and PassWearRules.owns(pass, kind, item) then
+-- (wearSlots, issue 3768; Derek 2026-12-21: "they should be able to be equipped together from different sections not
+-- like how it is now where if I equip a wallpaper it takes off my counter decor", and "multiple cat accessories if not
+-- the same type shouldn't force to turn the others off") One look per slot, not one per kind. A kind's first slot is
+-- the kind itself (its key in Pass.wear, as before); the others have keys of their own in Pass.wear (SLOT_KEYS):
+--   * theme: walls (the wall colours, wallpapers, patterns and pack spas: `theme`), counter, lights, roof and holiday
+--     (THEME_GROUP, the same groups the Spa decor window's tabs show);
+--   * outfit: on the head (`outfit`) and round the neck (NECK_PIECES: a Wear "Neck" or "Chest" piece, `outfitNeck`),
+--     so a hat and a collar are worn together. Face and back were already slots of their own.
+-- Ownership is unchanged (`outfit:<id>`, `theme:<id>`); only where the pick is kept. An old save's one pick stays on:
+-- read in the slot it belongs to (`wornIn`), and moved there at the next pick (`settle`). With the switch off the
+-- kind's own key is the only slot, as before. Each function below takes `slots`, the switch, from the caller.
+PassWearRules.SLOT_FLAG = "wearSlots"
+PassWearRules.NECK = "neck" -- a pet dress key (not a kind): the outfit round the neck, its own Player attribute
+PassWearRules.NECK_ATTRIBUTE = "PetNeck"
+-- The theme groups other than the walls. Keep to CosmeticsViewRules' Spa decor groups.
+PassWearRules.THEME_GROUP = table.freeze({
+	GingerbreadCounter = "counter",
+	StringLights = "lights",
+	SnowyRoof = "roof",
+	Wreath = "holiday",
+	LitTree = "holiday",
+	[AdventRules.STAR] = "holiday",
+}) :: { [string]: string }
+-- The outfits worn round the neck or on the chest (Model-Agent's Wear "Neck" or "Chest"); the rest sit on the head.
+PassWearRules.NECK_PIECES = table.freeze({
+	BowTie = true,
+	Scarf = true,
+	KnitScarf = true,
+	SnowflakeCollar = true,
+	GoldChain = true,
+	PearlCollar = true,
+	Bandana = true,
+	BellCollar = true,
+}) :: { [string]: boolean }
+-- Each kind's slots, by their Pass.wear key (the kind's own first), and the group each key is.
+PassWearRules.SLOT_KEYS = table.freeze({
+	outfit = table.freeze({ "outfit", "outfitNeck" }),
+	theme = table.freeze({ "theme", "themeCounter", "themeLights", "themeRoof", "themeHoliday" }),
+	face = table.freeze({ "face" }),
+	back = table.freeze({ "back" }),
+}) :: { [string]: { string } }
+local SLOT_OF_GROUP = table.freeze({
+	counter = "themeCounter",
+	lights = "themeLights",
+	roof = "themeRoof",
+	holiday = "themeHoliday",
+	neck = "outfitNeck",
+}) :: { [string]: string }
+local GROUP_OF_SLOT: { [string]: string } = {}
+for group, slot in SLOT_OF_GROUP do
+	GROUP_OF_SLOT[slot] = group
+end
+local OFF_PREFIX = PassWearRules.NONE .. "_"
+
+-- The Pass.wear key `item` of `kind` is kept under: the kind itself with `slots` off, else its slot's.
+function PassWearRules.slotOf(kind: string, item: string, slots: boolean?): string
+	if not slots then
+		return kind
+	end
+	local group: string? = nil
+	if kind == PassWearRules.THEME then
+		group = PassWearRules.THEME_GROUP[item]
+	elseif kind == PassWearRules.OUTFIT and PassWearRules.NECK_PIECES[item] then
+		group = PassWearRules.NECK
+	end
+	return if group then SLOT_OF_GROUP[group] else kind
+end
+
+-- What a tap on worn `item` sends to take it off (REMOTE's item): NONE for one in its kind's own slot, else NONE and
+-- its slot's group ("none_counter"), which a server with the switch off reads as NONE.
+function PassWearRules.offAsk(kind: string, item: string): string
+	local slot = PassWearRules.slotOf(kind, item, true)
+	local group = GROUP_OF_SLOT[slot]
+	return if slot ~= kind and group then OFF_PREFIX .. group else PassWearRules.NONE
+end
+
+-- The slot of `kind` a take-off ask names (NONE, or what offAsk sent), or nil for anything else.
+function PassWearRules.offSlot(kind: string, ask: string, slots: boolean?): string?
+	if ask == PassWearRules.NONE then
+		return kind
+	end
+	if string.sub(ask, 1, #OFF_PREFIX) ~= OFF_PREFIX then
+		return nil
+	end
+	local slot = SLOT_OF_GROUP[string.sub(ask, #OFF_PREFIX + 1)]
+	if slot == nil or table.find(PassWearRules.SLOT_KEYS[kind] or {}, slot) == nil then
+		return nil
+	end
+	return if slots then slot else kind
+end
+
+-- What is on now in Pass.wear key `slot` of `kind`: the save's pick while the save still owns it and it belongs there,
+-- else nil. (wearSlots) An old save's one pick kept under the kind's own key is read in the slot it belongs to.
+function PassWearRules.wornIn(
+	pass: CatPassRules.Pass,
+	kind: string,
+	slot: string,
+	slots: boolean?
+): string?
+	local item = pass.wear[slot]
+	if
+		item ~= nil
+		and PassWearRules.owns(pass, kind, item)
+		and PassWearRules.slotOf(kind, item, slots) == slot
+	then
 		return item
+	end
+	if slots and slot ~= kind and item == nil then
+		local old = pass.wear[kind]
+		if
+			old ~= nil
+			and PassWearRules.owns(pass, kind, old)
+			and PassWearRules.slotOf(kind, old, true) == slot
+		then
+			return old
+		end
 	end
 	return nil
 end
 
--- Puts `item` on, or takes `kind` off for NONE. False (and nothing changes) for a kind or an item the game does not
--- have, an item the save does not own, or no change.
-function PassWearRules.set(pass: CatPassRules.Pass, kind: string, item: string): boolean
+-- What is on now for `kind`: the save's pick while the save still owns it, else nil. (wearSlots) The kind's own
+-- slot only (the walls, the head); `wornAll` gives every slot.
+function PassWearRules.worn(pass: CatPassRules.Pass, kind: string, slots: boolean?): string?
+	return PassWearRules.wornIn(pass, kind, kind, slots)
+end
+
+-- (wearSlots) What is on in each slot of `kind`, by Pass.wear key. With `slots` off only the kind's own key.
+function PassWearRules.wornAll(
+	pass: CatPassRules.Pass,
+	kind: string,
+	slots: boolean?
+): { [string]: string }
+	local out: { [string]: string } = {}
+	local keys: { string } = if slots then PassWearRules.SLOT_KEYS[kind] or { kind } else { kind }
+	for _, slot in keys do
+		local item = PassWearRules.wornIn(pass, kind, slot, slots)
+		if item then
+			out[slot] = item
+		end
+	end
+	return out
+end
+
+-- (wearSlots) Moves an old save's one pick of each kind, kept under the kind's own key, to the slot it belongs to
+-- (dropped when that slot already holds another), so a pick in the kind's own slot does not take it off.
+local function settle(pass: CatPassRules.Pass, kind: string)
+	local old = pass.wear[kind]
+	if old == nil then
+		return
+	end
+	local slot = PassWearRules.slotOf(kind, old, true)
+	if slot == kind then
+		return
+	end
+	if pass.wear[slot] == nil then
+		pass.wear[slot] = old
+	end
+	pass.wear[kind] = nil
+end
+
+-- Puts `item` on, or takes a slot off for NONE (the kind's own) or an offAsk. False (and nothing changes) for a kind
+-- or an item the game does not have, an item the save does not own, or no change. `slots` is the switch wearSlots.
+function PassWearRules.set(
+	pass: CatPassRules.Pass,
+	kind: string,
+	item: string,
+	slots: boolean?
+): boolean
 	if table.find(PassWearRules.KINDS, kind) == nil then
 		return false
 	end
-	if item == PassWearRules.NONE then
-		if pass.wear[kind] == nil then
+	if slots then
+		settle(pass, kind)
+	end
+	local off = PassWearRules.offSlot(kind, item, slots)
+	if off then
+		if pass.wear[off] == nil then
 			return false
 		end
-		pass.wear[kind] = nil
+		pass.wear[off] = nil
 		return true
 	end
-	if not PassWearRules.owns(pass, kind, item) or pass.wear[kind] == item then
+	local slot = PassWearRules.slotOf(kind, item, slots)
+	if not PassWearRules.owns(pass, kind, item) or pass.wear[slot] == item then
 		return false
 	end
-	pass.wear[kind] = item
+	pass.wear[slot] = item
 	return true
 end
 
 -- An item just gotten (a claim, or a Christmas buy or present): it goes on by itself while nothing of its kind is
--- on. True when it did.
-function PassWearRules.putOn(pass: CatPassRules.Pass, kind: string, item: string?): boolean
+-- on (wearSlots: nothing in its slot). True when it did.
+function PassWearRules.putOn(
+	pass: CatPassRules.Pass,
+	kind: string,
+	item: string?,
+	slots: boolean?
+): boolean
 	if item == nil or table.find(PassWearRules.KINDS, kind) == nil then
 		return false
 	end
-	if PassWearRules.worn(pass, kind) ~= nil then
+	local slot = PassWearRules.slotOf(kind, item, slots)
+	if PassWearRules.wornIn(pass, kind, slot, slots) ~= nil then
 		return false
 	end
-	return PassWearRules.set(pass, kind, item)
+	return PassWearRules.set(pass, kind, item, slots)
 end
 
 -- A reward just given: an outfit or theme goes on by itself while nothing of its kind is on. True when it did.
-function PassWearRules.onGiven(pass: CatPassRules.Pass, reward: CatPassRules.Reward): boolean
-	return PassWearRules.putOn(pass, reward.kind, reward.item)
+function PassWearRules.onGiven(
+	pass: CatPassRules.Pass,
+	reward: CatPassRules.Reward,
+	slots: boolean?
+): boolean
+	return PassWearRules.putOn(pass, reward.kind, reward.item, slots)
 end
 
 -- What the client is sent: what is owned and what is on, for each kind.
 -- (issue 2258) `paid` lists the owned Winter Bells items that came from Robux (ChristmasRules.PAID in the save's
 -- bellsSource): looks only, so the Looks window shows no luck chip on them (CollectionRules.count leaves them out).
 -- Nil from an older server, which reads as none.
+-- (wearSlots) `more` holds what is on in each slot other than a kind's own, by Pass.wear key (SLOT_KEYS); nil or
+-- empty with the switch off. `isOn` reads both.
 export type State = {
 	owned: { [string]: { string } },
 	wear: { [string]: string },
 	paid: { string }?,
+	more: { [string]: string }?,
 }
 
 -- `paid` is the save's Winter Bells items from Robux (any list); only owned Winter Bells outfits and looks are kept.
-function PassWearRules.state(pass: CatPassRules.Pass, paid: { string }?): State
+function PassWearRules.state(pass: CatPassRules.Pass, paid: { string }?, slots: boolean?): State
 	local owned: { [string]: { string } } = {}
 	local wear: { [string]: string } = {}
+	local more: { [string]: string } = {}
 	local robux: { string } = {}
 	local given: { string } = paid or {}
 	for _, kind in PassWearRules.KINDS do
 		owned[kind] = PassWearRules.owned(pass, kind)
-		local on = PassWearRules.worn(pass, kind)
-		if on then
-			wear[kind] = on
+		for slot, on in PassWearRules.wornAll(pass, kind, slots) do
+			if slot == kind then
+				wear[kind] = on
+			else
+				more[slot] = on
+			end
 		end
 		for _, id in given do
 			if
@@ -485,7 +663,28 @@ function PassWearRules.state(pass: CatPassRules.Pass, paid: { string }?): State
 			end
 		end
 	end
-	return { owned = owned, wear = wear, paid = robux }
+	return { owned = owned, wear = wear, paid = robux, more = more }
+end
+
+-- (wearSlots) Whether `state` says `item` of `kind` is on, in any of the kind's slots.
+function PassWearRules.isOn(state: State?, kind: string, item: string): boolean
+	if state == nil then
+		return false
+	end
+	if state.wear[kind] == item then
+		return true
+	end
+	local more = state.more
+	if more == nil then
+		return false
+	end
+	local keys: { string } = PassWearRules.SLOT_KEYS[kind] or {}
+	for _, slot in keys do
+		if slot ~= kind and more[slot] == item then
+			return true
+		end
+	end
+	return false
 end
 
 -- (issue 2258) The owned Winter Bells items whose save source is Robux, from the save's bellsItems and bellsSource.
@@ -513,6 +712,8 @@ function PassWearRules.cleanState(raw: unknown): State
 	local owned: any = if type(data.owned) == "table" then data.owned else {}
 	local wear: any = if type(data.wear) == "table" then data.wear else {}
 	local paid: any = if type(data.paid) == "table" then data.paid else {}
+	local moreRaw: any = if type(data.more) == "table" then data.more else {}
+	local more: { [string]: string } = {}
 	local robux: { string } = {}
 	for _, kind in PassWearRules.KINDS do
 		local list: { string } = {}
@@ -529,6 +730,18 @@ function PassWearRules.cleanState(raw: unknown): State
 		if type(on) == "string" and table.find(list, on) then
 			out.wear[kind] = on
 		end
+		local keys: { string } = PassWearRules.SLOT_KEYS[kind] or {}
+		for _, slot in keys do
+			local extra: unknown = moreRaw[slot]
+			if
+				slot ~= kind
+				and type(extra) == "string"
+				and table.find(list, extra)
+				and PassWearRules.slotOf(kind, extra, true) == slot
+			then
+				more[slot] = extra
+			end
+		end
 		for _, id in list do
 			if
 				PassWearRules.isChristmas(kind, id)
@@ -540,6 +753,7 @@ function PassWearRules.cleanState(raw: unknown): State
 		end
 	end
 	out.paid = robux
+	out.more = more
 	return out
 end
 

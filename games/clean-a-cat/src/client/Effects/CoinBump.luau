@@ -18,6 +18,10 @@
 --   CoinBump.scale(state, now) -> number             pure: the pill's bump at `now`, 1 when still
 --   CoinBump.busy(state, now) -> boolean             pure: still bumping or counting
 --   CoinBump.start(ui, isOn)                         binds once; isOn() is read at each gain
+--   CoinBump.rewind(state, value)                    pure: the pill counts on from `value` at the next take
+--   CoinBump.hold(value)                             (switch claimCoins, issue 3770) the pill shows `value` and
+--                                                    takes no gain until hold(nil), which counts up from it to the
+--                                                    balance with the bump and coinPop (Effects/ClaimCoins)
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -99,7 +103,24 @@ function CoinBump.busy(state: State, now: number): boolean
 	return not Pop.done(now - state.bumpAt) or now - state.countAt < CoinBump.COUNT
 end
 
+-- (claimCoins, issue 3770) From here the pill counts up from `value` at its next take, as if it had never seen the
+-- coins since: the bump and the sound may come at once.
+function CoinBump.rewind(state: State, value: number)
+	state.value = value
+	state.from, state.to = value, value
+	state.countAt = -math.huge
+	state.bumpAt = -math.huge
+	state.soundAt = -math.huge
+end
+
 local started = false
+local holdWith: ((value: number?) -> ())? = nil
+
+function CoinBump.hold(value: number?)
+	if holdWith then
+		holdWith(value)
+	end
+end
 
 function CoinBump.start(ui: any, isOn: () -> boolean)
 	if started then
@@ -139,7 +160,13 @@ function CoinBump.start(ui: any, isOn: () -> boolean)
 		ui.setCoinBump(CoinBump.scale(state, now), CoinBump.shown(state, now))
 	end
 
+	local holding: number? = nil
+
 	local function take()
+		if holding ~= nil then
+			ui.setCoinBump(1, holding) -- (claimCoins) the coins wait on the recap card
+			return
+		end
 		local raw = player:GetAttribute(Wallet.ATTRIBUTE)
 		local value = if type(raw) == "number" and raw == raw then raw else 0
 		local now = os.clock()
@@ -163,6 +190,26 @@ function CoinBump.start(ui: any, isOn: () -> boolean)
 		elseif stepping then
 			stop()
 		end
+	end
+
+	holdWith = function(value: number?)
+		if value ~= nil then
+			holding = value
+			if stepping then
+				stepping:Disconnect()
+				stepping = nil
+			end
+			take()
+			return
+		end
+		local was = holding
+		if was == nil then
+			return
+		end
+		holding = nil
+		CoinBump.rewind(state, was)
+		ui.setCoinBump(1, nil) -- the balance itself, unless the count-up below shows its own number this frame
+		take()
 	end
 
 	player:GetAttributeChangedSignal(Wallet.ATTRIBUTE):Connect(take)

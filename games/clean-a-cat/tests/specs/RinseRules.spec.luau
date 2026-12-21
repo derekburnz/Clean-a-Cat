@@ -124,4 +124,15 @@ return function()
 			)
 		end)
 	end)
+	describe("RinseRules rinseSnap (issue 3736)", function()
+		it("ships behind a switch that starts off", function()
+			local LiveFlags =
+				require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LiveFlags")) :: any
+			expect(LiveFlags.OFF_BY_DEFAULT[RinseRules.SNAP_FLAG]).to.equal(true)
+		end)
+		it("pops the aimed puff far sooner than a shared soak", function()
+			expect(RinseRules.SNAP_SOAK < RinseRules.TIDY_SOAK / 2).to.equal(true)
+			expect(RinseRules.SNAP_SOAK > 0).to.equal(true)
+		end)
+	end)
 end

@@ -97,7 +97,10 @@ local function show(player: Player)
 	player:SetAttribute(
 		ChristmasRules.SNOW_ATTRIBUTE,
 		if LiveFlags.isOn(CrateRules.SNOW_FLAG)
-			then ChristmasRules.snowBought(save.bellsSnow)
+			then ChristmasRules.snowBought(
+				save.bellsSnow,
+				LiveFlags.isOn(ChristmasRules.SNOW_NO_CAP_FLAG)
+			)
 			else nil
 	)
 	player:SetAttribute(ChristmasRules.BELLS_ATTRIBUTE, bellsOf(save))
@@ -289,12 +292,14 @@ local function onBuySnow(player: Player, ...: unknown)
 		return
 	end
 	local save = DataService.get(player)
-	if save == nil or not running() or not atBooth(player) then
+	if save == nil or not running() or not BellService.buyReach(player) then
 		return
 	end
 	local bells = bellsOf(save)
-	local bought = ChristmasRules.snowBought(save.bellsSnow)
-	if not ChristmasRules.canBuySnow(true, bells, bought) then
+	-- (snowNoCap, issue 3751) no count limit with the switch on; bells, the event and the booth still checked
+	local noCap = LiveFlags.isOn(ChristmasRules.SNOW_NO_CAP_FLAG)
+	local bought = ChristmasRules.snowBought(save.bellsSnow, noCap)
+	if not ChristmasRules.canBuySnow(true, bells, bought, noCap) then
 		return
 	end
 	local left = bells - ChristmasRules.SNOW_PRICE
@@ -379,6 +384,14 @@ end
 
 -- For EventGachaService (issue 2194): the same booth, clock, bells, give and attributes as the shop.
 BellService.atBooth = atBooth
+
+-- (rollAnywhere, issue 3774) Whether a bells buy from an open window may go ahead where the player stands: the Snow
+-- Globe rolls, its shard shop and the Snow Crate. With the switch on anywhere (a window opened at the booth stays
+-- usable after walking away: "make it always work", Derek 2026-12-21); the bells, the event, the arguments and the
+-- rate limits are still checked by each handler. Off: at the booth only.
+function BellService.buyReach(player: Player): boolean
+	return LiveFlags.isOn("rollAnywhere") or atBooth(player)
+end
 BellService.running = running
 BellService.bellsOf = bellsOf
 BellService.give = give

@@ -7,7 +7,9 @@
 local BellViewRules = require(script.Parent:WaitForChild("BellViewRules"))
 local CatPassRules = require(script.Parent:WaitForChild("CatPassRules"))
 local ChristmasRules = require(script.Parent:WaitForChild("ChristmasRules"))
+local CosmeticsViewRules = require(script.Parent:WaitForChild("CosmeticsViewRules"))
 local CrateRules = require(script.Parent:WaitForChild("CrateRules"))
+local LiveFlags = require(script.Parent:WaitForChild("LiveFlags"))
 local PassWearRules = require(script.Parent:WaitForChild("PassWearRules"))
 
 local CatPassViewRules = {}
@@ -140,7 +142,10 @@ function CatPassViewRules.wearOf(tile: Cell, wear: PassWearRules.State?): string
 	if table.find(wear.owned[kind] or {}, item) == nil then
 		return nil
 	end
-	return if wear.wear[kind] == item then CatPassViewRules.WORN else CatPassViewRules.OWNED
+	-- (wearSlots, issue 3768) on in any of the kind's slots
+	return if PassWearRules.isOn(wear, kind, item)
+		then CatPassViewRules.WORN
+		else CatPassViewRules.OWNED
 end
 
 -- The pill's words on such a tile, and what a tap asks for: the item, or NONE to take the worn one off.
@@ -152,8 +157,11 @@ function CatPassViewRules.wearWords(tile: Cell, how: string): string
 end
 
 function CatPassViewRules.wearAsk(tile: Cell, how: string): string
+	-- (wearSlots) a take-off names its slot: NONE for the kind's own
 	return if how == CatPassViewRules.WORN
-		then PassWearRules.NONE
+		then (if tile.wearKind and tile.wearItem
+			then PassWearRules.offAsk(tile.wearKind, tile.wearItem)
+			else PassWearRules.NONE)
 		else tile.wearItem or PassWearRules.NONE
 end
 
@@ -181,7 +189,17 @@ export type WearColumn = {
 -- The picture a reward of this item has on a track, so the page and the track show the same one.
 -- (christmasEvent, issue 2149) a Winter Bells item has the Christmas Shop's picture.
 -- (adventStar, issue 2225) a kept look has the advent card's own picture (AdventRules.iconOf: the star).
-local function iconOf(kind: string, item: string): string
+-- (switch wearPictures, issue 3778) Derek on dev, 2026-12-21: "lots of decor images missing". The season lookup below
+-- reads the tracks as they are now, and while the Christmas Pass runs its Bow tie, Mint walls and the paid outfits and
+-- walls are swapped for Winter Bells items, so none was found and every tile drew the page's row picture (the cat
+-- head, the hammer). An owned pack or coin look is never on a track either. With the switch on the page uses the
+-- Looks window's own picture for each item (CosmeticsViewRules.icon), which never depends on the tracks.
+CatPassViewRules.WEAR_PICTURES_FLAG = "wearPictures"
+
+local function iconOf(kind: string, item: string, isOn: IsOn): string
+	if isOn(CatPassViewRules.WEAR_PICTURES_FLAG) then
+		return CosmeticsViewRules.icon(kind, item)
+	end
 	if PassWearRules.isChristmas(kind, item) then
 		return BellViewRules.icon(item)
 	end
@@ -200,13 +218,13 @@ local function iconOf(kind: string, item: string): string
 	return WEAR_ICONS[kind] or "Pets"
 end
 
-local function wearCell(kind: string, item: string?, wear: PassWearRules.State): Cell?
+local function wearCell(kind: string, item: string?, wear: PassWearRules.State, isOn: IsOn): Cell?
 	if item == nil then
 		return nil
 	end
 	local name = PassWearRules.NAMES[item] or item
 	return {
-		icon = iconOf(kind, item),
+		icon = iconOf(kind, item, isOn),
 		words = name,
 		state = if table.find(wear.owned[kind] or {}, item)
 			then CatPassViewRules.GOT
@@ -243,15 +261,17 @@ local function shown(kind: string, wear: PassWearRules.State, passOnly: boolean)
 	return out
 end
 
+-- `isOn` reads a switch (LiveFlags.isOn when nil), for tests.
 function CatPassViewRules.wardrobe(wear: PassWearRules.State, isOn: IsOn?): { WearColumn }
-	local passOnly = isOn ~= nil and isOn(CatPassViewRules.PAGE_OWN_FLAG)
+	local read: IsOn = isOn or LiveFlags.isOn
+	local passOnly = read(CatPassViewRules.PAGE_OWN_FLAG)
 	local outfits = shown(PassWearRules.OUTFIT, wear, passOnly)
 	local themes = shown(PassWearRules.THEME, wear, passOnly)
 	local out: { WearColumn } = {}
 	for index = 1, math.max(#outfits, #themes) do
 		table.insert(out, {
-			top = wearCell(PassWearRules.OUTFIT, outfits[index], wear),
-			bottom = wearCell(PassWearRules.THEME, themes[index], wear),
+			top = wearCell(PassWearRules.OUTFIT, outfits[index], wear, read),
+			bottom = wearCell(PassWearRules.THEME, themes[index], wear, read),
 		})
 	end
 	return out

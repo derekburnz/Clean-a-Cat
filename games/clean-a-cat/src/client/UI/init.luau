@@ -16,6 +16,8 @@
 --                              1568); `helpers` puts the helpers' picture in front (helperAway, issue 2785)
 --                              With awayTop (issue 3490) it is its own pill at the top middle instead
 --   UI.setCoinBump(k, n)      the coin pill's bump and the number it counts up through (Effects/CoinBump, #826)
+--   UI.coinSpot()             the coin pill's coin in real px while it shows (Effects/ClaimCoins, #3770)
+--   UI.onRecapClosing(fn)     fn(how, recap, from) as a recap card closes (Effects/ClaimCoins, #3770)
 --   UI.setBells(pill, booth)  Winter Bells: the bell pill in the coin pill and the Event Booth window it opens
 --                             (HUD/BellPill, EventBoothWindow, switch christmasEvent, issue 2051)
 --   UI.setAdvent(shown, ready, card) / UI.onAdventOpen(fn)  the advent calendar from the Event Booth window
@@ -1093,6 +1095,21 @@ function UI.setCoinBump(k: number, shown: number?)
 	HUD.setCoinBump(k, shown)
 end
 
+-- (switch claimCoins, issue 3770) the coin pill's coin in real px while the pill shows, else nil
+function UI.coinSpot(): Vector2?
+	return HUD.coinSpot()
+end
+
+-- (switch claimCoins, issue 3770) fn(how, recap, from) as a recap card closes, `from` the total's middle in real px
+-- (switch claimCoins, issue 3770) true while a recap card or strip is open
+function UI.recapOpen(): boolean
+	return Recap.isOpen()
+end
+
+function UI.onRecapClosing(fn: (how: string?, recap: RecapRules.Recap, from: Vector2?) -> ())
+	Recap.onClosing(fn)
+end
+
 -- (christmasEvent, issue 2051) Winter Bells: the HUD pill (a BellViewRules.Pill) and the Event Booth window's state
 -- (an EventBoothWindow.State). The window closes by itself if the event stops while it is open.
 function UI.setBells(pill: any, booth: any)
@@ -1177,7 +1194,12 @@ end
 -- (eventGacha, issue 2194) The snow globe rolls: whether they are open (the switch, the event running and the server's
 -- state) and the window's state (a GachaWindow.State). The window closes by itself when they stop.
 function UI.setGacha(open: boolean, globe: any)
-	require(script:WaitForChild("EventBoothWindow")).setGacha(open)
+	-- (globeGift, issue 3752) the free rolls waiting, for the red "!" on the booth's Snow Globe Open
+	local free = if type(globe) == "table" then globe.freeWaiting else nil
+	require(script:WaitForChild("EventBoothWindow")).setGacha(
+		open,
+		if type(free) == "number" then free else 0
+	)
 	require(script:WaitForChild("GachaWindow")).set(globe)
 	local frame = windows.SnowGlobe
 	if frame and frame.Visible and not open then

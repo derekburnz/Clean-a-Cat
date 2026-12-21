@@ -1,0 +1,1 @@
+- Claim coins (claimCoins, issue 3770): `shared/ClaimCoinsRules.luau` (held, count, along, spot), played by `client/Effects/ClaimCoins.luau`, started and fed by `Controllers/RecapController.luau` (`recapComing`); `Effects/CoinBump.luau` `hold`/`rewind`, `UI/Recap.luau` `onClosing`, `UI/HUD/init.luau` `coinSpot`.

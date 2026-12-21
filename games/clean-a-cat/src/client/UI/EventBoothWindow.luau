@@ -58,6 +58,8 @@ export type State = {
 	snow: BellViewRules.SnowRow?, -- (snowCrate) nil hides the row
 }
 
+local GLOBE_GIFT_FLAG = "globeGift" -- (issue 3752) the red "!" on the Snow Globe's Open while a free roll waits
+local ALERT_RED = Color3.fromHex("E83A3A") -- the tabs' red "!" (WindowTabs)
 local CLEAR_FLAG = "eventClear" -- (issue 3587) the clear layout: clearRefresh below
 local REWARDS_ONE = "rewardsOne" -- (issue 3529) the advent calendar is a Rewards tab: no second way in here
 local SNOW_ID = "SnowCrate" -- the row's armed id, apart from every item id
@@ -123,6 +125,7 @@ local presentListeners: { (id: string) -> () } = {}
 local adventListeners: { () -> () } = {}
 local advent = { shown = false, ready = false }
 local gachaOn = false
+local globeFree = 0 -- (globeGift, issue 3752) free Snow Globe rolls waiting
 local globeListeners: { () -> () } = {}
 local snowBuyListeners: { () -> () } = {}
 local snowOddsListeners: { () -> () } = {}
@@ -200,6 +203,15 @@ local function picButton(
 		words(text, s.text, b, 2)
 	end
 	return b
+end
+
+-- (giftGreen, issue 3750) The daily gift button's face: green for a free gift, red with the switch off ("don't show
+-- the take 50 as daily gift from winter event as red it looks bad green if its smth good", Derek 2026-12-21).
+local function giftTop(): Color3
+	return if LiveFlags.isOn("giftGreen") then GREEN_TOP else RED_TOP
+end
+local function giftBottom(): Color3
+	return if LiveFlags.isOn("giftGreen") then GREEN_BOTTOM else RED_BOTTOM
 end
 
 -- (shortRed, issue 3372) The face of a price the player cannot afford yet: this window's grey, or the clear red.
@@ -358,8 +370,8 @@ local function dayRow(s: Sizes, parent: Instance)
 			`+{ChristmasRules.GIFT}`,
 			s,
 			r,
-			RED_TOP,
-			RED_BOTTOM
+			giftTop(),
+			giftBottom()
 		)
 		icon(BellViewRules.BELL_ICON, s.button - 18, gift, 3)
 		gift:SetAttribute("Says", `Take today's gift of {ChristmasRules.GIFT} bells`)
@@ -453,7 +465,8 @@ local function snowRow(r: BellViewRules.SnowRow, s: Sizes, parent: Instance, ord
 	marks.Size = UDim2.fromOffset(0, mark)
 	row(marks, true, 4, true)
 	marks:SetAttribute("Says", `{r.bought} of {r.max}`)
-	for index = 1, r.max do
+	marks.Visible = r.capped -- (snowNoCap, issue 3751) no count with no cap
+	for index = 1, if r.capped then r.max else 0 do
 		local m = box(`Mark{index}`, marks)
 		m.LayoutOrder = index
 		m.Size = UDim2.fromOffset(mark, mark)
@@ -701,9 +714,42 @@ local function clearGlobe(s: Sizes, c: typeof(CLEAR.full), parent: Instance, ord
 		c.line,
 		s.text + 6
 	)
-	local open = wordButton("Open", "Open", s, actions, GREEN_TOP, GREEN_BOTTOM, 1)
+	-- (globeGift, issue 3752) the button sits in a spot of its own, so a red "!" can hang in its corner while a free
+	-- roll waits ("with a red exclamation mark (until free one is opened) on the open", Derek 2026-12-21)
+	local gift = LiveFlags.isOn(GLOBE_GIFT_FLAG)
+	local spot: Instance = actions
+	if gift then
+		local f = box("OpenSpot", actions)
+		f.LayoutOrder = 1
+		f.AutomaticSize = Enum.AutomaticSize.X
+		f.Size = UDim2.fromOffset(0, s.button + 8)
+		spot = f
+	end
+	local open = wordButton("Open", "Open", s, spot, GREEN_TOP, GREEN_BOTTOM, 1)
 	open.Size = UDim2.fromOffset(s.button + 40, s.button + 8)
-	open:SetAttribute("Says", "Open the Snow Globe rolls")
+	if gift and globeFree > 0 then
+		local side = math.max(20, math.floor(s.button * 0.42))
+		local dot = Instance.new("TextLabel")
+		dot.Name = "Alert"
+		dot.AnchorPoint = Vector2.new(1, 0)
+		dot.Position = UDim2.new(1, -3, 0, 3)
+		dot.Size = UDim2.fromOffset(side, side)
+		dot.BackgroundColor3 = ALERT_RED
+		dot.Font = Kit.FONT
+		dot.Text = "!"
+		dot.TextColor3 = Kit.WHITE
+		dot.TextSize = math.max(14, side - 4)
+		dot.ZIndex = open.ZIndex + 3
+		Kit.corner(dot, UDim.new(0.5, 0))
+		Kit.stroke(dot, 2).ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+		dot.Parent = spot
+	end
+	open:SetAttribute(
+		"Says",
+		if gift and globeFree > 0
+			then "Open the Snow Globe rolls: a free roll waits"
+			else "Open the Snow Globe rolls"
+	)
 	open.Activated:Connect(function()
 		fire(globeListeners)
 	end)
@@ -718,8 +764,10 @@ local function clearCrate(
 	order: number
 )
 	local chance = string.match(r.rare, "%d+%.?%d*%%") or r.rare
-	local lines = if short
-		then { `{chance} Epic or better`, `{r.bought} of {r.max} bought` }
+	-- (snowNoCap, issue 3751) with no cap there is no count to show
+	local lines = if not r.capped
+		then { if short then `{chance} Epic or better` else `A pet! {chance} Epic or better` }
+		elseif short then { `{chance} Epic or better`, `{r.bought} of {r.max} bought` }
 		else { `A pet! {chance} Epic or better`, `{r.bought} of {r.max} bought this event` }
 	local actions = offerCard(
 		"SnowCrate",
@@ -843,8 +891,8 @@ local function clearGift(s: Sizes, c: typeof(CLEAR.full), parent: Instance, orde
 		`Take {ChristmasRules.GIFT}`,
 		s,
 		actions,
-		RED_TOP,
-		RED_BOTTOM
+		giftTop(),
+		giftBottom()
 	)
 	take.LayoutOrder = 1
 	take:SetAttribute("Says", `Take today's gift of {ChristmasRules.GIFT} bells`)
@@ -1006,9 +1054,12 @@ function EventBoothWindow.refresh()
 	end
 end
 
-function EventBoothWindow.setGacha(on: boolean)
-	if on ~= gachaOn then
+-- `free`: (globeGift, issue 3752) the free rolls waiting, for the red "!" on the Snow Globe's Open
+function EventBoothWindow.setGacha(on: boolean, free: number?)
+	local n = if type(free) == "number" then free else 0
+	if on ~= gachaOn or n ~= globeFree then
 		gachaOn = on
+		globeFree = n
 		EventBoothWindow.refresh()
 	end
 end

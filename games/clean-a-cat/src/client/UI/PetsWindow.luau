@@ -36,6 +36,7 @@ local EquipBestRules = require(Shared:WaitForChild("EquipBestRules"))
 local FuseAllRules = require(Shared:WaitForChild("FuseAllRules"))
 local HotelViewRules = require(Shared:WaitForChild("HotelViewRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+local PawLess = require(Shared:WaitForChild("PawLess"))
 local PlainWordsRules = require(Shared:WaitForChild("PlainWordsRules"))
 
 local BonusPic = require(script.Parent:WaitForChild("BonusPic"))
@@ -734,7 +735,10 @@ local function drawSlot(
 		Kit.corner(face, UDim.new(0.5, 0))
 		face.Parent = whoIcon
 	else
-		Icons.draw(if row.locked then "Lock" elseif row.helper then "Helper" else "Paw", whoIcon)
+		Icons.draw(
+			if row.locked then "Lock" elseif row.helper then "Helper" else PawLess.icon("pet"),
+			whoIcon
+		)
 	end
 
 	local text = frame("Text", card)
@@ -798,7 +802,7 @@ local function drawSlot(
 			icon.AnchorPoint = Vector2.new(0.5, 0.5)
 			icon.Position = UDim2.fromScale(0.5, 0.5)
 			icon.Size = UDim2.fromScale(0.6, 0.6)
-			Icons.draw(if row.locked then "Lock" else "Paw", icon, true)
+			Icons.draw(if row.locked then "Lock" else PawLess.icon("pet"), icon, true)
 			if not row.locked then
 				Kit.plusBadge(box)
 			end
@@ -976,7 +980,7 @@ local function fillSlots(
 		paw.Size = UDim2.fromScale(0.4, 0.4)
 		local ratio = Instance.new("UIAspectRatioConstraint")
 		ratio.Parent = paw
-		Icons.draw("Paw", paw, true)
+		Icons.draw(PawLess.icon("pet"), paw, true)
 		slot.Parent = scroll
 	end
 end

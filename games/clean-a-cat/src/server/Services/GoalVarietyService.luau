@@ -165,7 +165,12 @@ local function check(player: Player, clock: number)
 			mark(player, save, "gift")
 			spots[player] = nil
 			setSpot(player, nil)
-			NetService.notice(player, "You found your gift!", "info", "Gift")
+			-- (goalGiftOpen, issue 3810) the gift really opens: the town gift roll with its own reward
+			local opened = LiveFlags.isOn(GoalVarietyRules.OPEN_FLAG)
+				and require(script.Parent:WaitForChild("TownGiftService")).openFor(player, at)
+			if not opened then
+				NetService.notice(player, "You found your gift!", "info", "Gift")
+			end
 		end
 		return
 	end

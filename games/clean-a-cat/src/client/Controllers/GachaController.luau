@@ -56,6 +56,7 @@ local function refresh()
 		sure = GachaViewRules.sureText(now.sureIn),
 		shards = BellViewRules.format(now.shards),
 		rolls = GachaViewRules.rolls(bells, prices(), now.free),
+		freeWaiting = if type(now.free) == "number" then now.free else 0, -- (globeGift) the booth's red "!"
 		featured = GachaViewRules.featured(owned, now.shards),
 		results = results,
 	})
