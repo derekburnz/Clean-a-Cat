@@ -98,9 +98,7 @@ function AdventController.view(): View
 		),
 		running = on,
 		opened = opened,
-		today = if on
-			then AdventRules.today(opened, at, on, span())
-			else nil,
+		today = if on then AdventRules.today(opened, at, on, span()) else nil,
 	}
 end
 
@@ -114,15 +112,12 @@ end
 local function refresh()
 	local at = now()
 	local view = AdventController.view()
-	local nextAt = if view.running and view.today == nil then AdventRules.nextAt(at, span()) else nil
+	local nextAt = if view.running and view.today == nil
+		then AdventRules.nextAt(at, span())
+		else nil
 	UI.setAdvent(view.offered, view.today ~= nil, {
 		doors = if view.offered
-			then AdventRules.doors(
-				view.opened,
-				at,
-				view.running,
-				span()
-			)
+			then AdventRules.doors(view.opened, at, view.running, span())
 			else {},
 		nextText = if nextAt then clock(nextAt) else nil,
 		startText = if view.offered and AdventViewRules.early(at)
@@ -141,9 +136,7 @@ function AdventController.Start()
 		local at = now()
 		local on = running(at)
 		local opened = AdventRules.decode(player:GetAttribute(AdventRules.OPENED_ATTRIBUTE))
-		if
-			AdventRules.canOpen(door, opened, at, on, span()) ~= nil
-		then
+		if AdventRules.canOpen(door, opened, at, on, span()) ~= nil then
 			Remotes.event(AdventRules.REMOTE):FireServer(door)
 			if LiveFlags.isOn(AdventViewRules.SNAPPY_FLAG) and pending[door] == nil then
 				-- (adventSnappy) open it on the card now; if the server never lists it, it waits again
@@ -161,7 +154,9 @@ function AdventController.Start()
 	end)
 	player:GetAttributeChangedSignal(AdventRules.OPENED_ATTRIBUTE):Connect(refresh)
 	Workspace:GetAttributeChangedSignal(ChristmasRules.SHIFT_ATTRIBUTE):Connect(refresh)
-	for _, flag in { AdventRules.FLAG, AdventRules.EVENT_FLAG, AdventRules.LONG_FLAG, AdventRules.TODAY_FLAG } do
+	for _, flag in
+		{ AdventRules.FLAG, AdventRules.EVENT_FLAG, AdventRules.LONG_FLAG, AdventRules.TODAY_FLAG }
+	do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)
 			:Connect(refresh)
 	end

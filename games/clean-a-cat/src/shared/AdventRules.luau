@@ -199,12 +199,7 @@ function AdventRules.canOpen(
 end
 
 -- The door to tap now, or nil. With `long` the older of two open doors comes first: it shuts sooner.
-function AdventRules.today(
-	opened: { number },
-	now: number,
-	running: boolean,
-	long: Span?
-): number?
+function AdventRules.today(opened: { number }, now: number, running: boolean, long: Span?): number?
 	for door = 1, AdventRules.DOORS do
 		if AdventRules.state(door, opened, now, running, long) == "today" then
 			return door
@@ -275,12 +270,7 @@ function AdventRules.iconOf(reward: Reward, door: number): string
 end
 
 -- The card's doors, door 1 first.
-function AdventRules.doors(
-	opened: { number },
-	now: number,
-	running: boolean,
-	long: Span?
-): { Door }
+function AdventRules.doors(opened: { number }, now: number, running: boolean, long: Span?): { Door }
 	local out: { Door } = {}
 	for door = 1, AdventRules.DOORS do
 		local reward = AdventRules.REWARDS[door]
