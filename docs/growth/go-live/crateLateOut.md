@@ -1,0 +1,1 @@
+- `crateLateOut` (issue 3784): needs `counterCrate` and `cardAfterCrate`. A waiting counter cat that never got its crate scene on this device comes out on the counter when its bubble shows (20 s past its ready time), so no bubble floats over an empty mat after join. May go live once Derek has joined dev a few times with cats waiting and seen every bubble with its cat.
