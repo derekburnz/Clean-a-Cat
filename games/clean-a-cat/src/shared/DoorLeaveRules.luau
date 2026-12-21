@@ -73,7 +73,11 @@ function DoorLeaveRules.seconds(from: Vector3, points: { Vector3 }): number
 	return math.max(length(from, points) / DoorLeaveRules.SPEED, DoorLeaveRules.LEAST_SECONDS)
 end
 
-function DoorLeaveRules.at(from: Vector3, points: { Vector3 }, t: number): (Vector3, Vector3?, number)
+function DoorLeaveRules.at(
+	from: Vector3,
+	points: { Vector3 },
+	t: number
+): (Vector3, Vector3?, number)
 	local total = length(from, points)
 	local seconds = DoorLeaveRules.seconds(from, points)
 	local walked = total * math.clamp(if t == t then t / seconds else 1, 0, 1)

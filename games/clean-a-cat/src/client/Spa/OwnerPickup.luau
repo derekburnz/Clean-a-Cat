@@ -274,12 +274,10 @@ local function doorOut(copy: Model, sat: boolean?): boolean
 	copy:SetAttribute(WaitAreaRules.SEAT_ATTRIBUTE, nil) -- (ownerSit) they stand up to go
 	local still = Effects.reducedMotion()
 	local points = DoorLeaveRules.path(from, SpaLayout.spot(SpaLayout.DOOR_SPOT, player))
-	local seconds = if still
-		then CustomerLeave.STILL_FADE
-		else DoorLeaveRules.seconds(from, points)
+	local seconds = if still then CustomerLeave.STILL_FADE else DoorLeaveRules.seconds(from, points)
 	local wait = if seated and not still then DoorLeaveRules.STAND_SECONDS else 0
 	local began = os.clock()
-	local looks: { BasePart | Decal }? = nil
+	local looks: { Instance }? = nil
 	local connection: RBXScriptConnection? = nil
 	connection = RunService.PreRender:Connect(function()
 		local t = os.clock() - began - wait
@@ -302,23 +300,28 @@ local function doorOut(copy: Model, sat: boolean?): boolean
 		else
 			local spot, facing, fade = DoorLeaveRules.at(from, points, t)
 			seen = fade
-			put(copy, if facing then CFrame.lookAt(spot, spot + facing) else CFrame.new(spot) * ground.Rotation)
+			put(
+				copy,
+				if facing
+					then CFrame.lookAt(spot, spot + facing)
+					else CFrame.new(spot) * ground.Rotation
+			)
 		end
 		if seen > 0 then
 			-- the figure, its carrier and the clean cat in it, gathered once as the fade starts
 			local list = looks
 			if list == nil then
-				local made: { BasePart | Decal } = {}
+				local made: { Instance } = {}
 				for _, d in copy:GetDescendants() do
 					if d:IsA("BasePart") or d:IsA("Decal") then
-						table.insert(made, d :: any)
+						table.insert(made, d)
 					end
 				end
 				looks = made
 				list = made
 			end
-			for _, item in list :: { BasePart | Decal } do
-				item.LocalTransparencyModifier = seen
+			for _, item in list :: { Instance } do
+				(item :: any).LocalTransparencyModifier = seen
 			end
 		end
 	end)

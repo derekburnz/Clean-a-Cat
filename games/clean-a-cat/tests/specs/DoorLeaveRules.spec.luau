@@ -13,22 +13,27 @@ return function()
 			expect(LiveFlags.OFF_BY_DEFAULT[DoorLeaveRules.FLAG]).to.equal(true)
 		end)
 
-		it("walks a seated owner out along the lane, through the doorway and onto the street", function()
-			local seat = Vector3.new(12, 0.5, -12.8) -- in front of the lobby seats, near the front wall
-			local points = DoorLeaveRules.path(seat, door)
-			expect(#points).to.equal(4)
-			-- out from the wall to the lane first, then along it, never closer to the wall than the lane
-			expect(math.abs(points[1].Z - (-17 + DoorLeaveRules.LANE)) < 1e-3).to.equal(true)
-			expect(math.abs(points[1].X - 12) < 1e-3).to.equal(true)
-			expect(math.abs(points[2].X - -5) < 1e-3).to.equal(true)
-			expect(math.abs(points[2].Z - points[1].Z) < 1e-3).to.equal(true)
-			-- the doorway, then OUT studs outside
-			expect((points[3] - Vector3.new(-5, 0.5, -17)).Magnitude < 1e-3).to.equal(true)
-			expect((points[4] - Vector3.new(-5, 0.5, -17 - DoorLeaveRules.OUT)).Magnitude < 1e-3).to.equal(true)
-			for _, point in points do
-				expect(point.Y).to.equal(0.5)
+		it(
+			"walks a seated owner out along the lane, through the doorway and onto the street",
+			function()
+				local seat = Vector3.new(12, 0.5, -12.8) -- in front of the lobby seats, near the front wall
+				local points = DoorLeaveRules.path(seat, door)
+				expect(#points).to.equal(4)
+				-- out from the wall to the lane first, then along it, never closer to the wall than the lane
+				expect(math.abs(points[1].Z - (-17 + DoorLeaveRules.LANE)) < 1e-3).to.equal(true)
+				expect(math.abs(points[1].X - 12) < 1e-3).to.equal(true)
+				expect(math.abs(points[2].X - -5) < 1e-3).to.equal(true)
+				expect(math.abs(points[2].Z - points[1].Z) < 1e-3).to.equal(true)
+				-- the doorway, then OUT studs outside
+				expect((points[3] - Vector3.new(-5, 0.5, -17)).Magnitude < 1e-3).to.equal(true)
+				expect(
+					(points[4] - Vector3.new(-5, 0.5, -17 - DoorLeaveRules.OUT)).Magnitude < 1e-3
+				).to.equal(true)
+				for _, point in points do
+					expect(point.Y).to.equal(0.5)
+				end
 			end
-		end)
+		)
 
 		it("keeps the depth of an owner deeper in the room", function()
 			local stand = Vector3.new(-12, 0.5, -9.5)
@@ -48,7 +53,8 @@ return function()
 			local spot, _, seenDoor = DoorLeaveRules.at(from, points, fadeAt - 0.05)
 			expect(seenDoor).to.equal(0)
 			expect(spot.Z > -17).to.equal(true)
-			local _, facing, seenMid = DoorLeaveRules.at(from, points, fadeAt + (seconds - fadeAt) / 2)
+			local _, facing, seenMid =
+				DoorLeaveRules.at(from, points, fadeAt + (seconds - fadeAt) / 2)
 			expect(math.abs(seenMid - 0.5) < 0.02).to.equal(true)
 			expect(facing ~= nil and (facing :: Vector3).Z < -0.99).to.equal(true)
 			local last, _, seenEnd = DoorLeaveRules.at(from, points, seconds)
