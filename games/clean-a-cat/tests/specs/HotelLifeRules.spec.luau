@@ -8,31 +8,9 @@ local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 
 -- the playroom's kinds, as CleanACat_Area_HotelPlay lists them
 local KINDS = {
-	"tree",
-	"tree",
-	"tree",
-	"tree",
-	"tree",
-	"tree",
-	"tree",
-	"tree",
-	"bed",
-	"bed",
-	"bed",
-	"bed",
-	"tunnel",
-	"tunnel",
-	"bowl",
-	"bowl",
-	"bowl",
-	"shelf",
-	"shelf",
-	"perch",
-	"perch",
-	"condo",
-	"toy",
-	"toy",
-	"toy",
+	"tree", "tree", "tree", "tree", "tree", "tree", "tree", "tree",
+	"bed", "bed", "bed", "bed", "tunnel", "tunnel", "bowl", "bowl", "bowl",
+	"shelf", "shelf", "perch", "perch", "condo", "toy", "toy", "toy",
 }
 
 local function near(a: number, b: number): boolean
@@ -114,14 +92,12 @@ return function()
 			expect(near(start, 0)).to.equal(true)
 			expect(near(face0, 0)).to.equal(true)
 			-- partway down the first leg it walks forward on its legs
-			local mid, face, amount =
-				HotelLifeRules.tunnelAt(steps, total, steps[1].start + steps[1].walk / 2)
+			local mid, face, amount = HotelLifeRules.tunnelAt(steps, total, steps[1].start + steps[1].walk / 2)
 			expect(mid > 0.5 and mid < HotelLifeRules.FORWARD_IN).to.equal(true)
 			expect(near(face, 0)).to.equal(true)
 			expect(amount > 0.5).to.equal(true)
 			-- on the way back it faces back
-			local _, back =
-				HotelLifeRules.tunnelAt(steps, total, steps[2].start + steps[2].walk / 2)
+			local _, back = HotelLifeRules.tunnelAt(steps, total, steps[2].start + steps[2].walk / 2)
 			expect(near(back, math.pi)).to.equal(true)
 			-- the end of the loop is home
 			local home, faceHome = HotelLifeRules.tunnelAt(steps, total, total - 1e-3)
@@ -156,10 +132,7 @@ return function()
 		end)
 
 		it("stays long enough on a spot to see the tunnel run", function()
-			local _, total = HotelLifeRules.tunnelPlan(
-				HotelLifeRules.tunnelStops(true),
-				HotelLifeRules.WALK_SPEED
-			)
+			local _, total = HotelLifeRules.tunnelPlan(HotelLifeRules.tunnelStops(true), HotelLifeRules.WALK_SPEED)
 			expect(HotelLifeRules.dwell("tunnel", 0) + 0.01 > total * 0.6).to.equal(true)
 		end)
 	end)
@@ -173,9 +146,7 @@ return function()
 			local last = HotelStrollRules.at(plan, plan.total - 1e-3)
 			expect(last.pose.pitch > 0.3).to.equal(true)
 			local stand = HotelStrollRules.plan(5, 0, true, false, 20, true, false)
-			expect(math.abs(HotelStrollRules.at(stand, stand.total - 1e-3).pose.pitch) < 1e-3).to.equal(
-				true
-			)
+			expect(math.abs(HotelStrollRules.at(stand, stand.total - 1e-3).pose.pitch) < 1e-3).to.equal(true)
 		end)
 	end)
 end
