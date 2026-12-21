@@ -52,7 +52,10 @@ function DecorCrateRules.stallOdds(pool: { string }, held: boolean?): { Odd }
 		table.insert(out, { icon = `ShopBuild{id}`, text = chance, say = `{id} {chance}` })
 	end
 	if #out == 0 and held then
-		table.insert(out, { icon = "Coins", text = "100%", say = `{DecorCrateRules.REFUND} coins 100%` })
+		table.insert(
+			out,
+			{ icon = "Coins", text = "100%", say = `{DecorCrateRules.REFUND} coins 100%` }
+		)
 	end
 	return out
 end

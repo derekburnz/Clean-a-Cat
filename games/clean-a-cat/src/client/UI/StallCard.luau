@@ -351,7 +351,14 @@ end
 
 -- The Decor Crate's outcomes, each a small picture over its chance, in one row as wide as the card (issue 3708: the
 -- coins an open pays when every piece is built show here too, so the card never goes without odds).
-local function poolRow(pool: { Odd }, width: number, height: number, size: number, parent: Instance, order: number)
+local function poolRow(
+	pool: { Odd },
+	width: number,
+	height: number,
+	size: number,
+	parent: Instance,
+	order: number
+)
 	local strip = box("Odds", parent)
 	strip.LayoutOrder = order
 	strip.Size = UDim2.fromOffset(width, height)

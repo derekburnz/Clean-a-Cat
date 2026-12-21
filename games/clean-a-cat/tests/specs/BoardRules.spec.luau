@@ -133,13 +133,16 @@ return function()
 				end
 			end
 		)
-	
-		it("walkedAway closes a Look window only past LEAVE_REACH (boardLeave, issue 3569)", function()
-			expect(BoardRules.LEAVE_REACH > BoardRules.PROMPT_REACH).to.equal(true)
-			expect(BoardRules.walkedAway(nil)).to.equal(false)
-			expect(BoardRules.walkedAway(BoardRules.PROMPT_REACH)).to.equal(false)
-			expect(BoardRules.walkedAway(BoardRules.LEAVE_REACH)).to.equal(false)
-			expect(BoardRules.walkedAway(BoardRules.LEAVE_REACH + 0.1)).to.equal(true)
-		end)
+
+		it(
+			"walkedAway closes a Look window only past LEAVE_REACH (boardLeave, issue 3569)",
+			function()
+				expect(BoardRules.LEAVE_REACH > BoardRules.PROMPT_REACH).to.equal(true)
+				expect(BoardRules.walkedAway(nil)).to.equal(false)
+				expect(BoardRules.walkedAway(BoardRules.PROMPT_REACH)).to.equal(false)
+				expect(BoardRules.walkedAway(BoardRules.LEAVE_REACH)).to.equal(false)
+				expect(BoardRules.walkedAway(BoardRules.LEAVE_REACH + 0.1)).to.equal(true)
+			end
+		)
 	end)
 end

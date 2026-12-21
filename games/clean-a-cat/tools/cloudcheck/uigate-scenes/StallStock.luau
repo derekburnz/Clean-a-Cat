@@ -11,7 +11,12 @@ local function odd(id: string, text: string)
 	return { icon = `ShopBuild{id}`, text = text, say = `{id} {text}` }
 end
 
-local PIECES = { odd("PottedPlants", "25%"), odd("RugSet", "25%"), odd("BubbleWallpaper", "25%"), odd("FishTank", "25%") }
+local PIECES = {
+	odd("PottedPlants", "25%"),
+	odd("RugSet", "25%"),
+	odd("BubbleWallpaper", "25%"),
+	odd("FishTank", "25%"),
+}
 local ALL_BUILT = { { icon = "Coins", text = "100%", say = "1250 coins 100%" } }
 
 local function stall(pool)
@@ -116,7 +121,10 @@ local function stall(pool)
 		local odds = card:FindFirstChild("Odds")
 		assert(odds, `StallStock: crate card s{i} shows no chances`)
 		local said = odds:GetAttribute("Says")
-		assert(type(said) == "string" and string.find(said, "%"), `StallStock: crate card s{i} chances say no percent`)
+		assert(
+			type(said) == "string" and string.find(said, "%"),
+			`StallStock: crate card s{i} chances say no percent`
+		)
 	end
 end
 

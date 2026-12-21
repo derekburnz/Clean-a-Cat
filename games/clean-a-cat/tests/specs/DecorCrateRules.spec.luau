@@ -48,21 +48,24 @@ return function()
 			expect(pieces[2].icon).to.equal("ShopBuildRugSet")
 		end)
 
-		it("shows the Decor Crate's odds on the stall, coins at 100% when every piece is built (issue 3708)", function()
-			local odds = DecorCrateRules.stallOdds({ "FishTank", "RugSet" }, true)
-			expect(#odds).to.equal(2)
-			expect(odds[1].text).to.equal("50%")
-			expect(odds[1].icon).to.equal("ShopBuildFishTank")
-			for _, held in { true, false } do
-				expect(#DecorCrateRules.stallOdds({ "RugSet" }, held)).to.equal(1)
+		it(
+			"shows the Decor Crate's odds on the stall, coins at 100% when every piece is built (issue 3708)",
+			function()
+				local odds = DecorCrateRules.stallOdds({ "FishTank", "RugSet" }, true)
+				expect(#odds).to.equal(2)
+				expect(odds[1].text).to.equal("50%")
+				expect(odds[1].icon).to.equal("ShopBuildFishTank")
+				for _, held in { true, false } do
+					expect(#DecorCrateRules.stallOdds({ "RugSet" }, held)).to.equal(1)
+				end
+				local built = DecorCrateRules.stallOdds({}, true)
+				expect(#built).to.equal(1)
+				expect(built[1].text).to.equal("100%")
+				expect(built[1].say).to.equal(`{DecorCrateRules.REFUND} coins 100%`)
+				-- not held with no piece left: the card can not be bought, so it shows none
+				expect(#DecorCrateRules.stallOdds({}, false)).to.equal(0)
 			end
-			local built = DecorCrateRules.stallOdds({}, true)
-			expect(#built).to.equal(1)
-			expect(built[1].text).to.equal("100%")
-			expect(built[1].say).to.equal(`{DecorCrateRules.REFUND} coins 100%`)
-			-- not held with no piece left: the card can not be bought, so it shows none
-			expect(#DecorCrateRules.stallOdds({}, false)).to.equal(0)
-		end)
+		)
 
 		it("gives every random stall row its odds (rule 9, issue 3708)", function()
 			local function all(_key: string): boolean
