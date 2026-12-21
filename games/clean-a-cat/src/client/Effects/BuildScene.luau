@@ -926,7 +926,7 @@ local function clearView(
 	local ways: { Vector3 } = {}
 	for i, degrees in BuildScene.VIEW_TURNS do
 		local way = turned(toward, degrees)
-		local side = Vector3.yAxis:Cross(way)
+		local side = Vector3.new(0, 1, 0):Cross(way)
 		local offset = way * dist + side * 3 + Vector3.yAxis * (dist * 0.15)
 		local reach = offset.Magnitude
 		local clear = clearFor(focus, offset * (1 + BuildScene.CUT_BACK), skip)
