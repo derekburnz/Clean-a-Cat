@@ -461,7 +461,8 @@ local function clearTabs(view: View, s: Sizes, parent: Instance, pills: boolean)
 	line.LayoutOrder = 2
 	line.Size = UDim2.new(1, 0, 0, s.tab)
 	row(line, true, s.gap)
-	for index, each in if pills then tabsOf(view) else {} do
+	local shownTabs: { CosmeticsViewRules.Tab } = if pills then tabsOf(view) else {}
+	for index, each in shownTabs do
 		local open = each.kind == view.tab
 		local b = Window.button(
 			`Tab_{each.kind}`,

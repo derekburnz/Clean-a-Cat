@@ -104,7 +104,8 @@ function CosmeticsViewRules.tilesOf(tiles: { [string]: { Tile } }, kind: string)
 	end
 	local group = string.sub(kind, #CosmeticsViewRules.DECOR_PREFIX + 1)
 	local out: { Tile } = {}
-	for _, each in tiles[PassWearRules.THEME] or {} do
+	local looks: { Tile } = tiles[PassWearRules.THEME] or {}
+	for _, each in looks do
 		if CosmeticsViewRules.groupOf(each) == group then
 			table.insert(out, each)
 		end
