@@ -226,6 +226,7 @@ return {
 		},
 	},
 	close = function()
+		h.flag("recapLoneLeft", false) -- the RecapLoneLeft scene turns it on; put it back for the scenes after
 		h.UI.closeAll()
 	end,
 }
