@@ -14,6 +14,7 @@
 local GoalVarietyRules = {}
 
 GoalVarietyRules.FLAG = "goalVariety"
+GoalVarietyRules.OPEN_FLAG = "goalGiftOpen" -- (issue 3810) the found gift opens a real gift (TownGiftService.openFor)
 GoalVarietyRules.GIFT_ATTRIBUTE = "GoalGiftAt" -- Player attribute: where this player's own gift stands (Vector3), or nil
 GoalVarietyRules.GIFT_FOLDER = "GoalGift" -- Workspace folder of the local gift model (client only)
 GoalVarietyRules.GIFT_REACH = 6 -- studs, flat: walking this near the gift picks it up
