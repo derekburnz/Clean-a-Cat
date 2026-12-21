@@ -15,12 +15,12 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
-local BarRoundRules = require(Shared:WaitForChild("BarRoundRules"))
 local CrateRules = require(Shared:WaitForChild("CrateRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local QuestRules = require(Shared:WaitForChild("QuestRules"))
 local QuestTabsViewRules = require(Shared:WaitForChild("QuestTabsViewRules"))
 local QuestViewRules = require(Shared:WaitForChild("QuestViewRules"))
+local RoundFill = require(script.Parent:WaitForChild("RoundFill"))
 
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
@@ -377,12 +377,7 @@ local function drawQuest(
 		local fill = frame("Fill", bar)
 		fill.BackgroundTransparency = 0
 		fill.BackgroundColor3 = accent or BAR_FILL
-		-- (barRound) never a sliver past the bar's round end
-		fill.Size, fill.Visible = BarRoundRules.size(
-			QuestViewRules.fill(entry),
-			math.max(s.bar, s.count + 2),
-			LiveFlags.isOn(BarRoundRules.FLAG)
-		)
+		RoundFill.set(fill, QuestViewRules.fill(entry)) -- (barRound) inside the round ends
 		Kit.corner(fill, UDim.new(0.5, 0))
 		local count = Kit.outlined("Count", bar)
 		count.AnchorPoint = Vector2.new(0.5, 0.5)
@@ -413,8 +408,7 @@ local function drawQuest(
 	local fill = frame("Fill", track)
 	fill.BackgroundTransparency = 0
 	fill.BackgroundColor3 = accent or BAR_FILL
-	fill.Size, fill.Visible =
-		BarRoundRules.size(QuestViewRules.fill(entry), s.bar, LiveFlags.isOn(BarRoundRules.FLAG))
+	RoundFill.set(fill, QuestViewRules.fill(entry)) -- (barRound) inside the round ends
 	Kit.corner(fill, UDim.new(0.5, 0))
 end
 
@@ -526,7 +520,7 @@ local function drawCrate(parent: Frame, order: number, s: Sizes, weekly: { Quest
 		local fill = frame("Fill", bar)
 		fill.BackgroundTransparency = 0
 		fill.BackgroundColor3 = WEEK_ACCENT
-		fill.Size = UDim2.fromScale(if total > 0 then done / total else 0, 1)
+		RoundFill.set(fill, if total > 0 then done / total else 0) -- (barRound) inside the round ends
 		Kit.corner(fill, UDim.new(0.5, 0))
 		local count = words("Count", mid, s.count)
 		count.LayoutOrder = 4
@@ -612,7 +606,7 @@ local function drawCrateBanner(
 	local fill = frame("Fill", bar)
 	fill.BackgroundTransparency = 0
 	fill.BackgroundColor3 = if crateTaken then BAR_FILL else WEEK_ACCENT
-	fill.Size = UDim2.fromScale(if total > 0 then done / total else 0, 1)
+	RoundFill.set(fill, if total > 0 then done / total else 0) -- (barRound) inside the round ends
 	Kit.corner(fill, UDim.new(0.5, 0))
 	local count = words("Count", mid, s.count)
 	count.LayoutOrder = 2

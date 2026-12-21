@@ -36,6 +36,7 @@ local AdHold = require(Shared:WaitForChild("AdHold"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local LoadingScreenRules = require(Shared:WaitForChild("LoadingScreenRules"))
 local LoadingTipRules = require(Shared:WaitForChild("LoadingTipRules"))
+local RoundFill = require(script.Parent:WaitForChild("RoundFill"))
 local StarterRules = require(Shared:WaitForChild("StarterRules"))
 
 local Comfort = require(script.Parent:WaitForChild("Comfort"))
@@ -703,7 +704,7 @@ end
 
 local function setPercent(parts: Parts, pct: number)
 	parts.percent.Text = `{pct}%`
-	parts.fill.Size = UDim2.fromScale(pct / 100, 1)
+	RoundFill.set(parts.fill, pct / 100) -- (barRound) inside the round ends
 end
 
 local function fit(parts: Parts)

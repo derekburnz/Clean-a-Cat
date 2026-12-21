@@ -88,20 +88,16 @@ return function()
 				}) :: NotifyRules.Due
 				expect(due.kind).to.equal(NotifyRules.EXPEDITION_KIND)
 				expect(due.item).to.equal("hard")
-				expect(
-					NotifyRules.cleanDue({
-						item = "easy",
-						endsAt = 77,
-						kind = NotifyRules.EXPEDITION_KIND,
-					})
-				).to.equal(nil)
-				expect(
-					NotifyRules.cleanDue({
-						item = 3,
-						endsAt = 77,
-						kind = NotifyRules.EXPEDITION_KIND,
-					})
-				).to.equal(nil)
+				expect(NotifyRules.cleanDue({
+					item = "easy",
+					endsAt = 77,
+					kind = NotifyRules.EXPEDITION_KIND,
+				})).to.equal(nil)
+				expect(NotifyRules.cleanDue({
+					item = 3,
+					endsAt = 77,
+					kind = NotifyRules.EXPEDITION_KIND,
+				})).to.equal(nil)
 			end)
 		end)
 

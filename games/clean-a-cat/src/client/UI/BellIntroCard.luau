@@ -18,6 +18,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local BellIntroRules = require(Shared:WaitForChild("BellIntroRules"))
 local BellViewRules = require(Shared:WaitForChild("BellViewRules"))
 local LoadingScreenRules = require(Shared:WaitForChild("LoadingScreenRules"))
+local RoundFill = require(script.Parent:WaitForChild("RoundFill"))
 
 local Comfort = require(script.Parent:WaitForChild("Comfort"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
@@ -194,7 +195,7 @@ local function skipButton(
 		end),
 	}
 	local function setFill(share: number)
-		fill.Size = UDim2.fromScale(math.clamp(share, 0, 1), 1)
+		RoundFill.set(fill, math.clamp(share, 0, 1)) -- (barRound) inside the round ends
 	end
 	return setFill, hooks
 end

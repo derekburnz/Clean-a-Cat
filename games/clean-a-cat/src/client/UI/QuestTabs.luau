@@ -18,12 +18,12 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
-local BarRoundRules = require(Shared:WaitForChild("BarRoundRules"))
 local CatPassRules = require(Shared:WaitForChild("CatPassRules"))
 local CatPassViewRules = require(Shared:WaitForChild("CatPassViewRules"))
 local ClaimAllRules = require(Shared:WaitForChild("ClaimAllRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local QuestTabsViewRules = require(Shared:WaitForChild("QuestTabsViewRules"))
+local RoundFill = require(script.Parent:WaitForChild("RoundFill"))
 
 local ClaimAllButton = require(script.Parent:WaitForChild("ClaimAllButton"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
@@ -133,10 +133,8 @@ local function bar(
 	local inside = frame("Fill", track)
 	inside.BackgroundTransparency = 0
 	inside.BackgroundColor3 = colour
-	-- (barRound) never a sliver past the bar's round end
-	local size, shown = BarRoundRules.size(fill, height, LiveFlags.isOn(BarRoundRules.FLAG))
-	inside.Size = size
-	inside.Visible = fill > 0 and shown
+	RoundFill.set(inside, math.clamp(fill, 0, 1)) -- (barRound) inside the round ends
+	inside.Visible = fill > 0
 	Kit.corner(inside, UDim.new(0.5, 0))
 	return track
 end
