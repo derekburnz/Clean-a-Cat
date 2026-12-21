@@ -66,7 +66,7 @@
 --                                                            spot, and the way it faces
 --   BuilderRounds.kitHidden(real, rounding, puffOn) -> boolean   pure: whether the board's toolbox is hidden
 --
--- Wash clear (switch washClear, issue 3729). Derek, 2026-12-21: "make sure construction areas never ruin minigame
+-- Wash clear (switch washNoSite, issue 3729). Derek, 2026-12-21: "make sure construction areas never ruin minigame
 -- scene" (the site's frame stood round the tub and the builder copy in front of the camera while a cat was washed).
 -- With it on, while the close-up wash view is up (Spa/WashView.active) everything in this effect's folder (the
 -- working copy, his site, his toolbox copy, a copy walking home) is hidden on this device with
@@ -104,7 +104,7 @@ BuilderRounds.TOOLBOX = "Toolbox" -- StationService's toolbox by the board
 BuilderRounds.KIT_BACK = 1.3 -- studs from his first spot away from the build
 BuilderRounds.KIT_SIDE = 1.1 -- studs to his right
 BuilderRounds.KIT_EVERY = 0.2 -- seconds between toolbox looks (BuilderPuff looks as often)
-BuilderRounds.CLEAR_FLAG = "washClear"
+BuilderRounds.CLEAR_FLAG = "washNoSite"
 local FOLDER = BuilderPuff.FOLDER -- "CleanACat_Fx_BuilderRounds"
 local WOOD = Color3.fromRGB(196, 150, 98)
 local siteOn: () -> boolean = function()
@@ -427,7 +427,7 @@ local function folderOut(): Folder
 	return made
 end
 
--- (washClear) Is the close-up wash view up? Spa/WashView is found when asked (Effects loads before Spa).
+-- (washNoSite) Is the close-up wash view up? Spa/WashView is found when asked (Effects loads before Spa).
 local function inWash(): boolean
 	local client = script.Parent.Parent
 	local spa = if client then client:FindFirstChild("Spa") else nil
@@ -892,7 +892,7 @@ function BuilderRounds.start(isOn: () -> boolean)
 			task.defer(check)
 		end
 	end)
-	-- (washClear) the folder hidden on this device while the wash view is up, looked at every frame so a part made
+	-- (washNoSite) the folder hidden on this device while the wash view is up, looked at every frame so a part made
 	-- meanwhile or a fade from BuilderPuff never shows
 	local cleared = false
 	local function clearLook()
