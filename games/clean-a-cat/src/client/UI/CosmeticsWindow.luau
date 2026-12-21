@@ -896,8 +896,9 @@ swap = function(kind: string)
 		tile(t, d.s, d.grid, index)
 	end
 	if pickedName then
-		local again = holder:FindFirstChild(pickedName, true)
-		if again and again:IsA("GuiObject") then
+		local found = holder:FindFirstChild(pickedName, true)
+		if found and found:IsA("GuiObject") then
+			local again: GuiObject = found
 			pcall(function()
 				GuiService.SelectedObject = again
 			end)
