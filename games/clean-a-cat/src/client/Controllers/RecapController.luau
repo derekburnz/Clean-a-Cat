@@ -37,6 +37,12 @@ local PhotoFx = require(script.Parent.Parent:WaitForChild("Effects"):WaitForChil
 local BellWaitRules =
 	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("BellWaitRules"))
 
+-- (switch claimCoins, issue 3770) Claim! sends the card's coins flying into the coin pill, which holds them back
+-- from the moment the recap arrives
+local ClaimCoins = require(script.Parent.Parent:WaitForChild("Effects"):WaitForChild("ClaimCoins"))
+local ClaimCoinsRules =
+	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("ClaimCoinsRules"))
+
 local RecapController = {}
 
 -- (issue 2155) Fires each time the player closes a recap card, for wash_v2's recap_closed (FunnelController).
@@ -133,11 +139,15 @@ function RecapController.Start()
 	if carry then
 		UI.setRecapPickReady(carry.pickReady) -- (recapPick) only a cat out of its crate gets a face
 	end
+	ClaimCoins.start(UI, function(): boolean
+		return ClaimCoinsRules.on(LiveFlags.isOn)
+	end)
 	if scrub then
 		scrub.setRecapHandler(function(recap, nextCat: () -> ())
 			local wait = if LiveFlags.isOn(PRINT_FLAG) and PhotoFx.slowPlaying()
 				then math.min(PhotoFx.left(), PRINT_WAIT)
 				else 0
+			ClaimCoins.recapComing(recap, wait) -- (claimCoins) the pill holds the card's coins until Claim!
 			if LiveFlags.isOn(BellWaitRules.FLAG) then
 				require(
 					script.Parent.Parent

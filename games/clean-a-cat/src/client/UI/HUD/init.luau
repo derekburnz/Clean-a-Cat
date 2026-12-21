@@ -5,6 +5,7 @@
 --
 --   HUD.build(root)      makes the pieces once, inside the starter HUD's root (so the #209 TV inset applies)
 --   HUD.setCoins(n)      the coin counter, top right: the save's coins as the server mirrored them
+--   HUD.coinSpot()       the coin pill's coin in real px while the pill shows, else nil (Effects/ClaimCoins, #3770)
 --   HUD.setCoinBump(k, n) the coin pill's bump (its own scale times k) and the number it shows while counting up, or
 --                        nil for the coins (Effects/CoinBump, switch coinBump, issue 826); the friend tag stays still
 --   HUD.setStage(stage)  the wash step bar (top centre) and tool tray (bottom centre) for a ScrubController stage;
@@ -1098,6 +1099,20 @@ function HUD.setCoins(value: unknown)
 end
 
 -- Called each frame while the pill bumps: writes only the pill's scale and number, no full redraw.
+-- (switch claimCoins, issue 3770) the middle of the coin pill's coin in real px while the pill shows, else nil
+function HUD.coinSpot(): Vector2?
+	local p = pieces
+	if p == nil or not p.coins.Visible then
+		return nil
+	end
+	local icon = p.coins:FindFirstChild("CoinIcon")
+	local at: GuiObject = if icon and icon:IsA("GuiObject") then icon else p.coins
+	if at.AbsoluteSize.X <= 0 then
+		return nil
+	end
+	return at.AbsolutePosition + at.AbsoluteSize / 2
+end
+
 function HUD.setCoinBump(k: number, shown: number?)
 	coinBump, coinShown = k, shown
 	local p = pieces
