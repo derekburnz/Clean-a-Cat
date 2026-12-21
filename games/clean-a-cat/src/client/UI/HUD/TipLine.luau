@@ -33,6 +33,12 @@ TipLine.TRAY_FLAG = "tipTray"
 -- pill shows only its words: the gold "1 / 3" chip goes.
 TipLine.QUIET_FLAG = "noStepCount"
 local QUIET_PAD = 20 -- design px: the pill's left padding once the chip is gone (the right side's)
+-- (switch tipLip, issue 3742; Derek's Studio phone test 2026-12-21: "this looks super buggy on mobile") the lip was a
+-- separate ink frame sized from the pill's AbsoluteSize, and on a phone it came out far wider and taller than the pill,
+-- a big dark block hanging behind "Open the box". With the switch on the lip is the pill's own ink back: a frame that
+-- grows round the pill by AutomaticSize with LIP more at the bottom, so it can never be another size. Nothing is
+-- measured for it, and the holder grows round it the same way.
+TipLine.LIP_FLAG = "tipLip"
 local HUD_FLAG = "gameHud"
 
 export type Tip = { step: number, total: number, say: string }
@@ -65,6 +71,9 @@ type Parts = {
 	scale: UIScale,
 	pill: Frame,
 	lip: Frame,
+	back: Frame,
+	backPad: UIPadding,
+	backStroke: UIStroke,
 	count: TextLabel,
 	say: TextLabel,
 }
@@ -89,8 +98,10 @@ local function fit()
 	end
 	local scale = if p.scale.Scale > 0 then p.scale.Scale else 1
 	local size = p.pill.AbsoluteSize / scale
-	p.lip.Size = UDim2.fromOffset(size.X, size.Y)
-	p.holder.Size = UDim2.fromOffset(size.X, size.Y + LIP)
+	if not LiveFlags.isOn(TipLine.LIP_FLAG) then
+		p.lip.Size = UDim2.fromOffset(size.X, size.Y)
+		p.holder.Size = UDim2.fromOffset(size.X, size.Y + LIP)
+	end
 	local camera = Workspace.CurrentCamera
 	local limit = if camera then camera.ViewportSize.X * MAX_SHARE else math.huge
 	local avoid = TipLine.avoid
@@ -139,6 +150,16 @@ local function redraw()
 	local current = tip
 	if not shown or current == nil then
 		return
+	end
+	-- (tipLip) the ink back carries the lip, or the old measured lip frame does
+	local backed = LiveFlags.isOn(TipLine.LIP_FLAG)
+	p.lip.Visible = not backed
+	p.back.BackgroundTransparency = if backed then 0 else 1
+	p.backPad.PaddingBottom = UDim.new(0, if backed then LIP else 0)
+	p.backStroke.Enabled = backed
+	p.holder.AutomaticSize = if backed then Enum.AutomaticSize.XY else Enum.AutomaticSize.None
+	if backed then
+		p.holder.Size = UDim2.fromOffset(0, 0)
 	end
 	local scale, short = Kit.screenScale()
 	local s = if short then SIZES.short else SIZES.full
@@ -238,6 +259,23 @@ function TipLine.build(root: Instance)
 	Kit.stroke(lip, STROKE)
 	lip.Parent = holder
 
+	-- (tipLip) the pill's ink back: it grows round the pill, LIP deeper, so the lip is the pill's own shape. Clear
+	-- and flat with the switch off (the Lip frame above draws it then).
+	local back = Instance.new("Frame")
+	back.Name = "Back"
+	back.BackgroundColor3 = Kit.INK
+	back.BackgroundTransparency = 1
+	back.BorderSizePixel = 0
+	back.AutomaticSize = Enum.AutomaticSize.XY
+	back.Size = UDim2.fromOffset(0, 0)
+	back.ZIndex = Z
+	Kit.corner(back, UDim.new(0, 22))
+	local backStroke = Kit.stroke(back, STROKE)
+	backStroke.Enabled = false
+	local backPad = Instance.new("UIPadding")
+	backPad.Parent = back
+	back.Parent = holder
+
 	local pill = Instance.new("Frame")
 	pill.Name = "Pill"
 	pill.BackgroundColor3 = Kit.CREAM
@@ -254,7 +292,7 @@ function TipLine.build(root: Instance)
 	list.SortOrder = Enum.SortOrder.LayoutOrder
 	list.Padding = UDim.new(0, 12)
 	list.Parent = pill
-	pill.Parent = holder
+	pill.Parent = back
 
 	local chip = Instance.new("Frame")
 	chip.Name = "Chip"
@@ -273,7 +311,17 @@ function TipLine.build(root: Instance)
 	local say = label("Say", pill)
 	say.LayoutOrder = 2
 
-	parts = { holder = holder, scale = scale, pill = pill, lip = lip, count = count, say = say }
+	parts = {
+		holder = holder,
+		scale = scale,
+		pill = pill,
+		lip = lip,
+		back = back,
+		backPad = backPad,
+		backStroke = backStroke,
+		count = count,
+		say = say,
+	}
 	pill:GetPropertyChangedSignal("AbsoluteSize"):Connect(function()
 		fit()
 		for _, listener in listeners do
@@ -281,7 +329,7 @@ function TipLine.build(root: Instance)
 		end
 	end)
 	holder.Parent = root
-	for _, name in { TipLine.FLAG, HUD_FLAG, TipLine.TRAY_FLAG } do
+	for _, name in { TipLine.FLAG, HUD_FLAG, TipLine.TRAY_FLAG, TipLine.LIP_FLAG } do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. name)
 			:Connect(changed)
 	end

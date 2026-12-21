@@ -1,9 +1,9 @@
 --!strict
 -- TownMapController: the town map card and the Home button (TownMapRules, switch townMap with the ring placed, issue
 -- 2047). It keeps the card's six roofs (who has each spa), dims Go and Home while a cat is carried, shows Home while
--- the player is outside their own plot, and sends TownTravel(spot) when Go or Home is pressed; the server checks the
--- trip and moves the character. Nothing opens by itself, and nothing shows before the tutorial ends
--- (OutdoorWalkRules.ATTRIBUTE).
+-- the player is outside their own plot (with homeFar, issue 3767: only once TownMapRules.FAR out, until back inside
+-- NEAR), and sends TownTravel(spot) when Go or Home is pressed; the server checks the trip and moves the character.
+-- Nothing opens by itself, and nothing shows before the tutorial ends (OutdoorWalkRules.ATTRIBUTE).
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
@@ -26,6 +26,7 @@ local BOX_SECONDS = 10 -- the own plot's box is measured again this often (build
 
 local player = Players.LocalPlayer
 local box: { at: number, plot: Model, frame: CFrame, size: Vector3 }? = nil
+local far = false -- (homeFar) the last far check, so the pill keeps showing until the player is back inside NEAR
 
 -- Whether the map can be used now: the switch on, the ring placed and the tutorial over.
 local function usable(): boolean
@@ -56,10 +57,12 @@ local function away(): boolean
 	local character = player.Character
 	local root = if character then character:FindFirstChild("HumanoidRootPart") else nil
 	if slot == nil or root == nil or not root:IsA("BasePart") then
+		far = false
 		return false
 	end
 	local plot = SpaLayout.plotModel(slot)
 	if plot == nil then
+		far = false
 		return false
 	end
 	local now = os.clock()
@@ -71,6 +74,11 @@ local function away(): boolean
 	end
 	local measured = known :: { at: number, plot: Model, frame: CFrame, size: Vector3 }
 	local offset = measured.frame:PointToObjectSpace((root :: BasePart).Position)
+	if LiveFlags.isOn(TownMapRules.FAR_FLAG) then
+		-- (homeFar, issue 3767) only once well away from the spa, and until back near it
+		far = TownMapRules.farFromHome(TownMapRules.homeGap(offset, measured.size), far)
+		return far
+	end
 	return TownMapRules.away(offset, measured.size)
 end
 

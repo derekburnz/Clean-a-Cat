@@ -231,15 +231,23 @@ end
 
 -- The items of `kind` the page shows: every CatPass one, and (christmasEvent, issue 2149) a Winter Bells one only once
 -- owned, so the page never shows a shut Christmas tile; (adventStar) the same for a kept look, (wallLooks) and a built one.
-local function shown(kind: string, wear: PassWearRules.State): { string }
+-- (passPageOwn, issue 3762; Derek 2026-12-21: "why can i toggle hammer on in battlepass decor section") a built, pack
+-- or pattern look is not on the page even once owned: it had no CatPass picture (the stand-in hammer) and it is worn
+-- from the Looks window, where it has its own.
+CatPassViewRules.PAGE_OWN_FLAG = "passPageOwn"
+local function shown(kind: string, wear: PassWearRules.State, passOnly: boolean): { string }
 	local out: { string } = {}
 	local owned = wear.owned[kind] or {}
 	for _, item in PassWearRules.ITEMS[kind] do
-		local hidden = PassWearRules.isChristmas(kind, item)
-			or PassWearRules.isKept(kind, item)
-			or PassWearRules.isBuilt(kind, item) -- (wallLooks) a build's look, not a CatPass one
+		local other = PassWearRules.isBuilt(kind, item) -- (wallLooks) a build's look, not a CatPass one
 			or PassWearRules.isPack(kind, item) -- (looksPacks) a pack's look, not a CatPass one
 			or PassWearRules.isPattern(kind, item) -- (patternLooks) a coin look, not a CatPass one
+		if passOnly and other then
+			continue
+		end
+		local hidden = PassWearRules.isChristmas(kind, item)
+			or PassWearRules.isKept(kind, item)
+			or other
 		if not hidden or table.find(owned, item) then
 			table.insert(out, item)
 		end
@@ -250,8 +258,9 @@ end
 -- `isOn` reads a switch (LiveFlags.isOn when nil), for tests.
 function CatPassViewRules.wardrobe(wear: PassWearRules.State, isOn: IsOn?): { WearColumn }
 	local read: IsOn = isOn or LiveFlags.isOn
-	local outfits = shown(PassWearRules.OUTFIT, wear)
-	local themes = shown(PassWearRules.THEME, wear)
+	local passOnly = read(CatPassViewRules.PAGE_OWN_FLAG)
+	local outfits = shown(PassWearRules.OUTFIT, wear, passOnly)
+	local themes = shown(PassWearRules.THEME, wear, passOnly)
 	local out: { WearColumn } = {}
 	for index = 1, math.max(#outfits, #themes) do
 		table.insert(out, {

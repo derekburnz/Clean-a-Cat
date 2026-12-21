@@ -180,7 +180,8 @@ CrateViewRules.PERK_SHORT = table.freeze({
 -- window says this line where it would say a tips pet's "+5% tips", so a power pet never reads "+0%".
 function CrateViewRules.powerLines(kind: string, star: number): (string?, string?)
 	local perk = PerkRules.power(kind)
-	if perk == nil then
+	if perk == nil or CrateRules.ladderOn() then
+		-- (rarityLadder, issue 3761) every pet gives tips and all its perks: it reads as a tips pet
 		return nil, nil
 	end
 	local share = (PerkRules.ofPet(kind, star) :: any)[perk] :: number
@@ -197,8 +198,8 @@ function CrateViewRules.alsoShort(
 	if isOn == nil or not isOn(PerkRules.FLAG) then
 		return out
 	end
-	if CrateRules.POWERS[kind] then
-		return out -- (crateKinds) its power is its main line, not an extra one
+	if CrateRules.POWERS[kind] and not CrateRules.ladderOn() then
+		return out -- (crateKinds) its power is its main line, not an extra one (rarityLadder: one of its lines)
 	end
 	local perks = PerkRules.ofPet(kind, star) :: any
 	for _, key in PerkRules.EXTRA do
