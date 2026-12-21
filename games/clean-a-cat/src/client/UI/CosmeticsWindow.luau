@@ -758,7 +758,6 @@ type Drawn = {
 	gridH: number,
 	cols: number,
 }
-local drawn: Drawn? = nil
 
 -- (looksSwap) the room fill as the drawing reads it (0 with its switches off)
 local function spareNow(w: Window.Window): number
