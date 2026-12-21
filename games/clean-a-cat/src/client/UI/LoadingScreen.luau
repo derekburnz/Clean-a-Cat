@@ -791,9 +791,11 @@ end
 
 -- Runs the percent from the content queue and time, then fades. (saveWait) `waitSave`: built before the save was
 -- known, so the percent holds under 100 until the Visits attribute is set, and a first join then ends at once.
-local function run(parts: Parts, waitSave: boolean?)
+-- (saveCreep) `creep`: while it holds for the save the percent keeps creeping, and a slow save is noted in the output.
+local function run(parts: Parts, waitSave: boolean?, creep: boolean?)
 	local player = Players.LocalPlayer
 	local started = os.clock()
+	local savedAt: number? = nil
 	local peak = ContentProvider.RequestQueueSize
 	local shown = 0
 	local doneAt: number? = nil
@@ -823,13 +825,20 @@ local function run(parts: Parts, waitSave: boolean?)
 		if waitSave then
 			local visits = player:GetAttribute(StarterRules.VISITS_ATTRIBUTE)
 			saved = visits ~= nil
+			if saved and creep and savedAt == nil then
+				savedAt = now
+				local took = now - started
+				if took > LoadingScreenRules.SLOW_SAVE_SECONDS then
+					print(string.format("LoadingScreen: save took %.1f s", took))
+				end
+			end
 			if saved and LoadingScreenRules.doneNow(visits) then
 				shown = 100 -- a first join: the save is in, so the tutorial starts now
 			end
 		end
 		shown = LoadingScreenRules.climb(
 			shown,
-			LoadingScreenRules.percent(now - started, peak, queue, game:IsLoaded(), saved)
+			LoadingScreenRules.percent(now - started, peak, queue, game:IsLoaded(), saved, creep)
 		)
 		setPercent(parts, shown)
 		-- (adHold, issue 3470) it stays up at 100 while Roblox's pre-roll ad still plays, so it never fades unseen
@@ -859,7 +868,7 @@ function LoadingScreen.start(playerGui: Instance)
 		local visits = player:GetAttribute(StarterRules.VISITS_ATTRIBUTE)
 		local saveWait = LiveFlags.isOn(LoadingScreenRules.SAVE_FLAG)
 		if LoadingScreenRules.waitsForSave(saveWait, visits) then
-			run(build(playerGui), true)
+			run(build(playerGui), true, LiveFlags.isOn(LoadingScreenRules.CREEP_FLAG))
 			return
 		end
 		while visits == nil and os.clock() - began <= LoadingScreenRules.SHOW_BY do
