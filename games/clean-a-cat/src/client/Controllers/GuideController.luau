@@ -22,6 +22,7 @@ local GoTubRules = require(Shared:WaitForChild("GoTubRules"))
 local GoalVarietyRules = require(Shared:WaitForChild("GoalVarietyRules"))
 local GuideRules = require(Shared:WaitForChild("GuideRules"))
 local GuideViewRules = require(Shared:WaitForChild("GuideViewRules"))
+local HireLeadRules = require(Shared:WaitForChild("HireLeadRules"))
 local JoinQuiet = require(Shared:WaitForChild("JoinQuiet"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 local Remotes = require(Shared:WaitForChild("Remotes"))
@@ -199,6 +200,39 @@ local function checkGuide()
 		lit = if button and button.Visible then button else nil
 	end
 	Guide.Arrow.point(lit)
+end
+
+-- (switch hireLead, issue 3798) On a hire a helper step the goal arrow guides by itself, as a Go would but with no
+-- tap, no window opened for the player and no time limit: on the HUD's Helpers button, then on Hire inside the window,
+-- until the step moves on (checkGuide ends it).
+local function lead()
+	if not LiveFlags.isOn(GuideViewRules.ARROW_FLAG) then
+		return
+	end
+	local at = player:GetAttribute(GuideRules.AT_ATTRIBUTE)
+	local step = GuideRules.stepNow(at, LiveFlags.isOn)
+	local id = if step then step.id else nil
+	if
+		not HireLeadRules.leads(id, player:GetAttribute(GuideRules.READY_ATTRIBUTE), LiveFlags.isOn)
+	then
+		return
+	end
+	local g = guided
+	if g ~= nil and g.id == id and g.at == at then
+		return
+	end
+	local where = GuideViewRules.go(id)
+	local window = JoinQuiet.goWindow(where.window, where.spot, LiveFlags.isOn)
+	if id == nil or window == nil or UI.windowFrame(window) == nil then
+		return
+	end
+	guided = {
+		id = id,
+		window = window,
+		target = GuideViewRules.target(id),
+		at = at,
+		untilAt = math.huge,
+	}
 end
 
 -- (readyArrow, issue 3356) The ready build's arrow: on the HUD's Build button, then on the row's Finish button. It
@@ -381,6 +415,7 @@ function GuideController.Start()
 	task.spawn(function()
 		while true do
 			task.wait(0.2)
+			lead() -- (hireLead)
 			checkGuide()
 			checkReady()
 		end
