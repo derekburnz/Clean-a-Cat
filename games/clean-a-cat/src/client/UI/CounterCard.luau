@@ -11,6 +11,8 @@
 --     easing, only the fades. nil is the old card, exactly as before.
 --   card.set(fill, shirt)   fill 0 to 1 (nil hides the bar), shirt the owner's colour (nil leaves the chip cream)
 --   card.place(place)      its counter place, for its row
+--   card.pulse()           (switch quietHints, issue 3840) the heart beats twice with a soft red glow behind it, the
+--                          picture for the heartLow sound; Reduced Motion: the glow alone, no beat
 --   card.destroy()
 --   CounterCard.live()     every card drawn now (the starter ad keeps clear of them, switch starterClear)
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -30,6 +32,24 @@ local CounterCard = {}
 CounterCard.GROW_FROM = 0.7
 CounterCard.FADE = 0.2 -- seconds, in and out
 CounterCard.EASE = 0.25 -- seconds for the heart bar to reach a new fill
+-- (quietHints) The heart's pulse: BEATS beats of BEAT seconds each, so 2.5 a second at most (the three flashes a
+-- second rule), growing to BEAT_SCALE at the top of each; the glow behind fades in and out over the whole pulse.
+CounterCard.BEATS = 2
+CounterCard.BEAT = 0.4
+CounterCard.BEAT_SCALE = 1.4
+CounterCard.GLOW = Color3.fromHex("F2707E") -- a soft rose, the low end of the heart bar's colours
+CounterCard.GLOW_MOST = 0.35 -- the glow's least transparency, at the middle of the pulse
+
+-- (quietHints) The pulse's shape at `t` seconds in, both 0 to 1: `beat` for the heart's size (a sine hump per beat)
+-- and `glow` for the glow behind it (one hump over the whole pulse). Pure, for the spec.
+function CounterCard.pulseAt(t: number): (number, number)
+	local total = CounterCard.BEATS * CounterCard.BEAT
+	if t <= 0 or t >= total then
+		return 0, 0
+	end
+	local inBeat = (t % CounterCard.BEAT) / CounterCard.BEAT
+	return math.sin(inBeat * math.pi), math.sin(t / total * math.pi)
+end
 
 export type Motion = "grow" | "ease"
 
@@ -116,6 +136,7 @@ end
 export type Card = {
 	set: (fill: number?, shirt: Color3?) -> (),
 	place: (place: unknown) -> (), -- its counter place: every second card sits a row up
+	pulse: () -> (), -- (quietHints) the heart beats with a glow behind it: the bar just got low
 	destroy: () -> (),
 }
 
@@ -259,6 +280,46 @@ function CounterCard.new(adornee: BasePart, parent: Instance, motion: Motion?, s
 		if slim then
 			gui.SizeOffset = Vector2.new(0, CounterCardRules.slimLift(place)) -- in screen space: always clears
 		end
+	end
+	local pulsing = false
+	function card.pulse()
+		if pulsing or gui.Parent == nil then
+			return
+		end
+		pulsing = true
+		local glow = Instance.new("Frame")
+		glow.Name = "LowGlow"
+		glow.AnchorPoint = Vector2.new(0.5, 0.5)
+		glow.Position = heart.Position
+		glow.Size = UDim2.fromScale(2.1, 2.1)
+		glow.SizeConstraint = Enum.SizeConstraint.RelativeYY
+		glow.BackgroundColor3 = CounterCard.GLOW
+		glow.BackgroundTransparency = 1
+		glow.BorderSizePixel = 0
+		glow.ZIndex = 1
+		Kit.corner(glow, UDim.new(0.5, 0))
+		glow.Parent = track
+		local scale: UIScale? = nil
+		if not Comfort.reducedMotion() then
+			local made = Instance.new("UIScale")
+			made.Parent = heart
+			scale = made
+		end
+		run(CounterCard.BEATS * CounterCard.BEAT, function(t: number)
+			local beat, shine = CounterCard.pulseAt(t)
+			glow.BackgroundTransparency = 1 - (1 - CounterCard.GLOW_MOST) * shine
+			local grow = scale
+			if grow then
+				grow.Scale = 1 + (CounterCard.BEAT_SCALE - 1) * beat
+			end
+		end, function()
+			glow:Destroy()
+			local grow = scale
+			if grow then
+				grow:Destroy()
+			end
+			pulsing = false
+		end)
 	end
 	local gone = false
 	function card.destroy()

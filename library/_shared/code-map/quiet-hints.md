@@ -1,0 +1,1 @@
+- Counter card heart pulse for heartLow (switch quietHints, issue 3840): `client/UI/CounterCard.luau` (card.pulse, CounterCard.pulseAt), `client/Controllers/CounterCardController.luau` (Moments.HeartLow hook), fired by `client/Controllers/HeartController.luau`.
