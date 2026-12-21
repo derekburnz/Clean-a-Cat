@@ -1,0 +1,1 @@
+- Tab pills drawn as pictures alone are 44 px taps across too (switch `rowTapWide`, routine upkeep for gate scene DeviceWordsPadPill at smallphonedev): `src/client/UI/WindowTabs.luau` (`rowPill`); switch file `src/shared/LiveFlagSwitches/rowTapWide.luau`; gate scene `tools/cloudcheck/uigate-scenes/DeviceWords.luau`.

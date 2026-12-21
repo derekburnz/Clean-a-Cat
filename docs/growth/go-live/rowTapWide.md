@@ -1,0 +1,1 @@
+- `rowTapWide` (routine upkeep, UI gate DeviceWordsPadPill): client only, no save or remote change. May go live with the next live push once Derek has opened the Build window on dev on a small phone and seen the Build, Supplies and Spa decor tab pictures each easy to tap.

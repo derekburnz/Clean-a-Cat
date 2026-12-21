@@ -67,6 +67,9 @@ local watching: { RBXScriptConnection } = {} -- the open window's Visible, X and
 -- loop ("Maximum event re-entrancy depth exceeded" at the watcher)
 local WIDE_FLAG = "tabRowWide"
 local CALM_FLAG = "tabRowCalm" -- (issue 2860) a red "!" takes no width in the row
+-- (switch rowTapWide) a pill drawn as its picture alone is a 44 px tap across as well as down: three pictures in the
+-- Build window's row (Build, Supplies, Spa decor) were 37.5 px wide taps on a 667 x 375 phone with a controller
+local TAP_WIDE_FLAG = "rowTapWide"
 local AGAIN_MAX = 3
 local laidFor: { number } = {}
 local laidAgain = 0
@@ -334,13 +337,18 @@ local function rowPill(
 	button.AutoButtonColor = false
 	button.BackgroundTransparency = 1
 	button.AutomaticSize = Enum.AutomaticSize.X
-	button.Size = UDim2.fromOffset(0, math.max(high, reach))
+	local tapWide = word == nil and LiveFlags.isOn(TAP_WIDE_FLAG)
+	-- (rowTapWide) AutomaticSize X still grows past the offset, so a picture alone is at least `reach` across
+	button.Size = UDim2.fromOffset(if tapWide then reach else 0, math.max(high, reach))
 	button.ZIndex = 21
 	button:SetAttribute("Says", tab.window)
 	button:SetAttribute("WindowTab", true) -- GamepadNav.TAB: never the first selection (issue 2666)
 	local center = Instance.new("UIListLayout")
 	center.FillDirection = Enum.FillDirection.Horizontal
 	center.VerticalAlignment = Enum.VerticalAlignment.Center
+	if tapWide then
+		center.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	end
 	center.Parent = button
 	local face = Instance.new("Frame")
 	face.Name = "Face"
