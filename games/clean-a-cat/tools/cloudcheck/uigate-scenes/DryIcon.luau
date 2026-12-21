@@ -64,7 +64,8 @@ return {
 				h.UI.setWashMeter(0.4, "dry")
 				local Icons =
 					h.UIShim.require("StarterPlayer.StarterPlayerScripts.Client.UI.HUD.Icons")
-				local gui = game:GetService("Players").LocalPlayer:FindFirstChildOfClass("PlayerGui")
+				local gui = game:GetService("Players").LocalPlayer
+					:FindFirstChildOfClass("PlayerGui")
 				local badge = {}
 				for _, box in gui:GetDescendants() do
 					if box.Name == "IconBox" and seen(box) then
@@ -76,10 +77,14 @@ return {
 					end
 				end
 				if not badge[Icons.IMAGES.ShopBuildDryer] then
-					error("dryBadge: the wash bar's badge does not show the dryer while the cat dries")
+					error(
+						"dryBadge: the wash bar's badge does not show the dryer while the cat dries"
+					)
 				end
 				if badge[Icons.IMAGES.Wet] then
-					error("dryBadge: the wash bar's badge still shows the water drop while the cat dries")
+					error(
+						"dryBadge: the wash bar's badge still shows the water drop while the cat dries"
+					)
 				end
 			end,
 		},

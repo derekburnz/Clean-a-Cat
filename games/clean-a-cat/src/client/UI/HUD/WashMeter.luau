@@ -100,7 +100,8 @@ local cheerToken = 0
 -- (switch dryBadge, issue 3736; Derek, 2026-12-21: "blow dryer shows water symbol in top bar which is odd") the dry's
 -- badge shows the dryer, the picture its side list row shows (KidWordsRules.DRY_ICON), not the rinse's water drop
 WashMeter.DRY_BADGE_FLAG = "dryBadge"
-local DRY_BADGE: Look = { fill = WashMeter.LOOKS.dry.fill, icon = "ShopBuildDryer", done = WashMeter.LOOKS.dry.done }
+local DRY_BADGE: Look =
+	{ fill = WashMeter.LOOKS.dry.fill, icon = "ShopBuildDryer", done = WashMeter.LOOKS.dry.done }
 
 local function look(): Look
 	if step == "dry" and LiveFlags.isOn(WashMeter.DRY_BADGE_FLAG) then
