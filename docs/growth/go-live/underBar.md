@@ -1,0 +1,1 @@
+- `underBar` (issue 3809): an open window's card that ends up above the room, under Roblox's top bar (Derek saw the Looks window there on a PC after a Pets to Looks switch), moves down under the bar with its X tucked into its corner, whatever pass put it there. Client only, no needs. May go live with the next live push once Derek has seen it on dev.
