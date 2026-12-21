@@ -1,0 +1,1 @@
+- Pets tab empty slots (petsFill, issue 3706): `src/client/UI/PetsWindow.luau` (`fillSlots`, no RoomFill.spread on the pet grid); gate scene `tools/cloudcheck/uigate-scenes/PetsTabsSteady.luau`.

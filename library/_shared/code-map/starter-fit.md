@@ -1,0 +1,1 @@
+- Starter Pack buy row inside the window (starterFit, issue 3706): `src/client/UI/StarterWindow.luau` (`stackBuyRow`); gate scene `tools/cloudcheck/uigate-scenes/StarterFit.luau`.

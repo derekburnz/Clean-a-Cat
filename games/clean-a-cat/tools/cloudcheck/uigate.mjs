@@ -15,6 +15,8 @@
 //   node uigate.mjs --sizes phone,fire7        (CI: these gated sizes only, each checked in full; check.yml gives every
 //                                               gated size to one machine, and tools/check-sizes-test.sh proves it)
 //   node uigate.mjs --gated --list             (the names of the gated sizes, one a line)
+//   node uigate.mjs --names                    (every scene name and the file that adds it, one a line; issue 3702)
+//   A --scene name that is no scene fails (issue 3702): a misspelt list used to run nothing at every size and pass.
 //
 // Builds the real UI (src/client/UI) in the cloud at three screen sizes, the ones the ui-review skill names:
 // desktop 1280 x 720, laptop 1366 x 768 and a phone at 844 x 390 with touch; --devices runs a tablet, a small phone
@@ -141,6 +143,11 @@ async function runProfile(profile, shard = parseShard(args.shard)) {
     scenes.rawGet('add').call(file, entry);
     for (const name of scenes.rawGet('names').toArray().slice(before)) fileOf.set(String(name), file);
   }
+  if (args.names) {
+    // (issue 3702) every scene name in run order with the file that adds it, for uigate-pick.mjs; nothing is built
+    for (const name of scenes.rawGet('names').toArray().map(String)) console.log(`${name}\t${fileOf.get(name) ?? 'uigate-scenes.luau'}`);
+    process.exit(0);
+  }
   // (issue 2855) Every switch as it stands before a scene file's first scene, put back after its last one, so a
   // file that turns a switch on and leaves it on can no longer change the scene files after it. Scenes in one file
   // still share their switches, in order, as the file wrote them.
@@ -205,6 +212,11 @@ async function runProfile(profile, shard = parseShard(args.shard)) {
   // first scene that shows it) and lists nothing for it.
   results.push(!shard || shard.k === 1 ? hud : { ...hud, carry: true });
   let names = scenes.rawGet('names').toArray().map(String);
+  if (args.scene) {
+    const known = new Set(names);
+    const missing = args.scene.split(',').filter((name) => !known.has(name));
+    if (missing.length > 0) throw new Error(`UI gate --scene: no scene named ${missing.join(', ')} (node uigate.mjs --names lists them)`);
+  }
   if (shard) {
     // a cut never falls inside a scene file: its scenes share their switches, in order (issue 2855)
     const cut = (k) => {
@@ -311,6 +323,7 @@ if (args.list) {
   for (const profile of GATED_PROFILES) console.log(profile.name);
   process.exit(0);
 }
+if (args.names) await runProfile(PROFILES[0]); // prints the scene names and exits
 const sizeNames = args.sizes ? args.sizes.split(',').filter(Boolean) : null;
 if (sizeNames) {
   const unknown = sizeNames.filter((name) => !GATED_PROFILES.some((p) => p.name === name));
@@ -552,6 +565,7 @@ function parseArgs(argv) {
     else if (arg === '--gated') out.gated = true; // the usual sizes, the tablets and dev's switch state in one run
     else if (arg === '--sizes') out.sizes = argv[++i]; // gated sizes by name, comma separated: only these run
     else if (arg === '--list') out.list = true; // print the gated sizes' names and stop
+    else if (arg === '--names') out.names = true; // print every scene name and the file that adds it, and stop
     else if (arg === '--jobs') out.jobs = argv[++i]; // how many sizes run at once
     else if (arg === '--merge') out.merge = argv[++i]; // check the scenes every --save shard wrote to this folder
     else if (arg === '--help' || arg === '-h') {

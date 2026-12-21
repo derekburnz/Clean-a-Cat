@@ -1,0 +1,1 @@
+- `hotelLife` (issue 3688): needs `hotelPlay` (best with `hotelPath`). Cat Hotel guests walk on their legs between play spots and each does its spot's thing (cat tree, bed, food bowl, tunnel run, toy), three guests on three different things. Looks only, no save change. Live after Derek has watched three or more guests in the playroom on dev.

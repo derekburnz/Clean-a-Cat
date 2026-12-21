@@ -1,0 +1,1 @@
+- `starterFit` (issue 3706): the Spa Starter Pack window's Worth N Robux on their own line stands over the green Get pack button, so neither runs out of the window on PC or tablet. Client only, no remote, save field or price change. Needs `starterPack` and `starterTriple`; a dev look on PC and tablet. May go live once seen on dev.

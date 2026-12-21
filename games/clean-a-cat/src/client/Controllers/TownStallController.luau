@@ -113,7 +113,10 @@ local function show()
 			extra = if stock.stock then TownStallRules.contents(offer) else nil,
 			left = item.left,
 			crate = if kind == TownStallRules.CRATE then item.id else nil,
-			pool = if pool then table.clone(pool) else nil,
+			-- (issue 3708) the Decor Crate's odds, also when every piece is built and an open pays coins
+			pool = if kind == TownStallRules.DECOR_CRATE
+				then DecorCrateRules.stallOdds(pool or {}, held)
+				else nil,
 			corner = if kind == TownStallRules.DECOR_CRATE
 					and pool
 					and #pool > 0

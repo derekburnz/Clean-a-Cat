@@ -933,7 +933,7 @@ local function drawTierBar(row: BuildViewRules.Row, s: Sizes, holder: Frame, wid
 	end
 	drawnSays[card.Name] = say -- the countdown ticks in place (retext)
 	if row.state == "locked" or row.state == "buy" then
-		local done, total = TierBarRules.progress(row)
+		local done, total = TierBarRules.progress(row, LiveFlags.isOn(TierClearRules.EVERY_FLAG))
 		local barH = s.say + 8
 		local track = frame("Progress", middle)
 		track.LayoutOrder = 2

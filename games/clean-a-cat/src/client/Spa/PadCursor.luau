@@ -7,14 +7,26 @@
 -- "Hold"; it sits just over the HUD's tool row and goes once the player has used both for a few seconds, until the
 -- next cat. Client only and a look plus a point: it sends nothing, and the server checks every wash step as before.
 --
---   PadCursor.tick(dt, want, home)  once a frame from ScrubController: `want` whether the hand shows now, `home`
+--   PadCursor.tick(dt, want, home, phase?, aim?, aimWorld?)
+--                                   once a frame from ScrubController: `want` whether the hand shows now, `home`
 --                                   where the cat is on the screen (GUI space, as InputObject.Position), for the
---                                   hand's first place
+--                                   hand's first place; (padGaps) `phase` the part of the wash, `aim` and
+--                                   `aimWorld` the next claw on the screen and in the world
 --   PadCursor.point() -> Vector2?   where the hand is, in GUI space; nil while it does not show
 --   PadCursor.active() -> boolean   the hand shows
 --   PadCursor.key(input) -> boolean  `input` is the button that holds the tool down (PadCursorRules.presses)
 --   PadCursor.pressed(down)         the ring squeezes while the button is held
 --   PadCursor.wants(closeUp, steppedOut) -> boolean   PadCursorRules.wants for this player, now
+--   PadCursor.phase(step, stage) -> string            (padGaps) PadCursorRules.phase
+--
+-- (switch padGaps, issue 3707, from the live bug hunt in Studio's Controller Emulator) the guide showed on the first
+-- wash step only: once the scrub had taught it, it stayed away for the claws and the bow. With the switch it comes back
+-- on each new part of the wash (`phase`, PadCursorRules.phase) with that part's button and word: A and "Press" for the
+-- claws and the photo, the trigger and "Hold" for the rest (PadCursorRules.guide), until used (PadCursorRules.learned).
+-- `aim` is where the hand should go by itself (the next claw to clip): it glides there each time the aim moves to a
+-- new claw, until the stick moves it. And as the hand shows, or a new part starts, a stale selection ring on the HUD
+-- (Give up) is let go, so A is the wash's press and never Give up's.
+local GuiService = game:GetService("GuiService")
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
@@ -40,6 +52,8 @@ PadCursor.GUIDE_GAP = 10 -- real px between the guide and the tool row under it
 PadCursor.LEARNED = 3 -- seconds of moving the hand with the button held after which the guide goes, for this cat
 PadCursor.MOVE = "Move"
 PadCursor.HOLD = "Hold"
+PadCursor.GAPS_FLAG = "padGaps"
+PadCursor.GLIDE = 12 -- (padGaps) how fast the hand eases onto its aim: the share of the way left closed a second, about
 
 type Parts = {
 	layer: ScreenGui,
@@ -47,6 +61,9 @@ type Parts = {
 	scale: UIScale,
 	guide: Frame,
 	guideScale: UIScale,
+	keyHold: Frame,
+	keyPress: Frame, -- (padGaps) A, for a part done with one press
+	wordHold: TextLabel,
 }
 
 local parts: Parts? = nil
@@ -55,6 +72,10 @@ local stick = Vector2.zero
 local listening = false
 local down = false
 local used = 0 -- seconds this cat's hand has moved with the button held
+local presses = 0 -- (padGaps) presses since this part of the wash began
+local phaseNow: string? = nil -- (padGaps) the part of the wash the guide is for
+local aimAt: Vector3? = nil -- (padGaps) the last aim in the world, to tell a new claw from the same one
+local gliding = false -- (padGaps) the hand eases onto the aim until the stick moves
 -- the HUD's rows at the bottom of a wash (the tool tray, and UI/HUD/ToolRow), looked up when the hand shows
 local ROWS = { "ToolTray", "ToolRow" }
 local rows: { GuiObject } = {}
@@ -76,11 +97,12 @@ local function listen()
 	end)
 end
 
-local function word(text: string, order: number, parent: Instance)
+local function word(text: string, order: number, parent: Instance): TextLabel
 	local label = Kit.outlined("Word" .. text, parent)
 	label.Text = text
 	label.TextSize = PadCursor.WORDS
 	label.LayoutOrder = order
+	return label
 end
 
 local function build(): Parts?
@@ -161,14 +183,27 @@ local function build(): Parts?
 	local hold = PadKey.new(Enum.KeyCode.ButtonR2, PadCursor.KEY, "KeyHold")
 	hold.LayoutOrder = 4
 	hold.Parent = guide
-	word(PadCursor.HOLD, 5, guide)
+	-- (padGaps) A in the trigger's place for a part done with one press; the word follows the button
+	local press = PadKey.new(Enum.KeyCode.ButtonA, PadCursor.KEY, "KeyPress")
+	press.LayoutOrder = 4
+	press.Visible = false
+	press.Parent = guide
+	local holdWord = word(PadCursor.HOLD, 5, guide)
 	local guideScale = Instance.new("UIScale")
 	guideScale.Parent = guide
 	guide.Parent = layer
 
 	layer.Parent = playerGui
-	local made: Parts =
-		{ layer = layer, ring = ring, scale = scale, guide = guide, guideScale = guideScale }
+	local made: Parts = {
+		layer = layer,
+		ring = ring,
+		scale = scale,
+		guide = guide,
+		guideScale = guideScale,
+		keyHold = hold,
+		keyPress = press,
+		wordHold = holdWord,
+	}
 	parts = made
 	return made
 end
@@ -190,6 +225,11 @@ function PadCursor.wants(closeUp: boolean, steppedOut: boolean): boolean
 	)
 end
 
+-- (padGaps) the part of the wash under way, for the guide (PadCursorRules.phase)
+function PadCursor.phase(step: string?, stage: string?): string
+	return PadCursorRules.phase(step, stage)
+end
+
 function PadCursor.point(): Vector2?
 	return at
 end
@@ -205,7 +245,26 @@ function PadCursor.key(input: InputObject): boolean
 end
 
 function PadCursor.pressed(isDown: boolean)
+	if isDown and not down then
+		presses += 1
+	end
 	down = isDown
+end
+
+local function gapsOn(): boolean
+	return LiveFlags.isOn(PadCursor.GAPS_FLAG)
+end
+
+-- (padGaps) lets go of a selection left on the HUD behind the wash (Give up), never one inside an open window
+local function dropStaleSelection()
+	if windowOpen() then
+		return
+	end
+	if GuiService.SelectedObject ~= nil then
+		pcall(function()
+			GuiService.SelectedObject = nil
+		end)
+	end
 end
 
 -- The guide's middle, real px from the layer's top: just over the HUD's tool row while it shows, so the two never
@@ -232,13 +291,22 @@ local function hide()
 	end
 end
 
-function PadCursor.tick(dt: number, want: boolean, home: Vector2?)
+function PadCursor.tick(
+	dt: number,
+	want: boolean,
+	home: Vector2?,
+	phase: string?,
+	aim: Vector2?,
+	aimWorld: Vector3?
+)
 	if not want then
 		if at ~= nil then
 			hide()
 		end
+		phaseNow, aimAt, gliding = nil, nil, false
 		return
 	end
+	local gaps = gapsOn()
 	local p = build()
 	if p == nil then
 		return
@@ -260,6 +328,10 @@ function PadCursor.tick(dt: number, want: boolean, home: Vector2?)
 		now = Vector2.new(x, y)
 		p.layer.Enabled = true
 		used = 0
+		presses = 0
+		if gaps then
+			dropStaleSelection()
+		end
 		table.clear(rows)
 		for _, name in ROWS do
 			local found = p.layer.Parent and p.layer.Parent:FindFirstChild(name, true)
@@ -274,8 +346,43 @@ function PadCursor.tick(dt: number, want: boolean, home: Vector2?)
 		end
 		now = Vector2.new(x, y)
 	end
+	local part = phase or ""
+	if gaps then
+		if part ~= phaseNow then
+			-- a new part of the wash: its guide shows again, and no stale ring is left on the HUD
+			if phaseNow ~= nil then
+				used = 0
+				presses = 0
+				dropStaleSelection()
+			end
+			phaseNow = part
+		end
+		-- the hand eases onto a new aim (the next claw) until the stick moves it
+		if aimWorld == nil then
+			aimAt, gliding = nil, false
+		elseif aimAt == nil or (aimWorld - aimAt).Magnitude > 0.01 then
+			aimAt, gliding = aimWorld, true
+		end
+		local pushX, pushY = PadCursorRules.push(stick.X, stick.Y)
+		if pushX ~= 0 or pushY ~= 0 then
+			gliding = false
+		end
+		if gliding and aim then
+			local x, y = PadCursorRules.step(aim.X, aim.Y, 0, 0, 0, size.X, size.Y) -- kept inside the edge
+			now = now:Lerp(Vector2.new(x, y), math.clamp(dt * PadCursor.GLIDE, 0, 1))
+		end
+		local key, says = PadCursorRules.guide(part)
+		p.keyPress.Visible = key == PadCursorRules.PRESS
+		p.keyHold.Visible = not p.keyPress.Visible
+		p.wordHold.Text = says
+		p.guide.Visible = not PadCursorRules.learned(part, used, presses)
+	else
+		p.keyPress.Visible = false
+		p.keyHold.Visible = true
+		p.wordHold.Text = PadCursor.HOLD
+		p.guide.Visible = used < PadCursor.LEARNED
+	end
 	at = now
-	p.guide.Visible = used < PadCursor.LEARNED
 	p.guide.Position = UDim2.fromOffset(size.X / 2, guideY(p, size.Y))
 	local screen = Kit.screenScale()
 	p.ring.Position = UDim2.fromOffset(now.X, now.Y)

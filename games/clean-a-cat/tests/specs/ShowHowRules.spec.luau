@@ -314,6 +314,51 @@ return function()
 		end)
 	end)
 
+	describe("ShowHowRules.clearAll (hintClear, issue 3706)", function()
+		local AREA = Vector2.new(749, 330)
+		local JUMP = { min = Vector2.new(654, 240), max = Vector2.new(724, 310) }
+		-- the left quick menu: Helpers over Pets, a column of buttons
+		local HELPERS = { min = Vector2.new(10, 120), max = Vector2.new(60, 170) }
+		local PETS = { min = Vector2.new(10, 176), max = Vector2.new(60, 226) }
+		local SIZE = Vector2.new(150, 30)
+		local function crosses(at: Vector2, zone: { min: Vector2, max: Vector2 }): boolean
+			local half = SIZE / 2
+			return at.X + half.X + 8 > zone.min.X
+				and at.X - half.X - 8 < zone.max.X
+				and at.Y + half.Y + 8 > zone.min.Y
+				and at.Y - half.Y - 8 < zone.max.Y
+		end
+
+		it("leaves words that cross nothing where they are", function()
+			local at = Vector2.new(400, 200)
+			expect(ShowHowRules.clearAll(at, SIZE, { JUMP, HELPERS, PETS }, AREA, 10, 8)).to.equal(
+				at
+			)
+		end)
+
+		it("moves words off a column of buttons onto a spot that crosses none of them", function()
+			local at = Vector2.new(90, 172) -- over Helpers and Pets both
+			local moved = ShowHowRules.clearAll(at, SIZE, { JUMP, HELPERS, PETS }, AREA, 10, 8)
+			expect(moved).never.to.equal(at)
+			for _, zone in { JUMP, HELPERS, PETS } do
+				expect(crosses(moved, zone)).to.equal(false)
+			end
+			expect(moved.X - SIZE.X / 2 >= 10 - 0.5).to.equal(true)
+		end)
+
+		it("moves words off the jump button", function()
+			local moved = ShowHowRules.clearAll(
+				Vector2.new(659, 261),
+				SIZE,
+				{ JUMP, HELPERS, PETS },
+				AREA,
+				10,
+				8
+			)
+			expect(crosses(moved, JUMP)).to.equal(false)
+		end)
+	end)
+
 	describe("ShowHowRules.clearOf (hintClearControls, issue 3005)", function()
 		-- Studio's iPhone 14 under the top bar (749 x 330): the jump button 654..724 x 240..310
 		local AREA = Vector2.new(749, 330)

@@ -508,6 +508,14 @@ function UI.init()
 			for _, piece in StarterAd.boxes() do
 				table.insert(pieces, piece)
 			end
+			-- (likeOneX, issue 3706; live bug hunt 2026-12-20: the like card covered the goal card) under the goal
+			-- card too while it shows
+			if LiveFlags.isOn("likeOneX") then
+				local goal = require(script:WaitForChild("HUD"):WaitForChild("QuestTracker")).box()
+				if goal then
+					table.insert(pieces, goal)
+				end
+			end
 			for _, piece in pieces do
 				if piece.Visible and piece.AbsoluteSize.Y > 0 then
 					local y = piece.AbsolutePosition.Y

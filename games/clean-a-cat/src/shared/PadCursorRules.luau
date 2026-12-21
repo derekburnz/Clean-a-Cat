@@ -16,6 +16,12 @@
 --   PadCursorRules.wants(on, input, closeUp, steppedOut, windowOpen) -> boolean   the hand shows
 --   PadCursorRules.presses(key, hand) -> boolean   the gamepad button `key` (its KeyCode's name) holds the tool
 --       down: the right trigger always (as before the switch), A only while the hand shows
+--   PadCursorRules.phase(step, stage) -> string     (padGaps, issue 3707) the wash part under way, for the guide:
+--       the later step's name ("claws", "dry", ...), "bow" for a fluffed cat, "photo" for a styled one, else the stage
+--   PadCursorRules.guide(phase) -> (key, word)      (padGaps) the guide's button and word for that part: A and
+--       "Press" where one press does it (the claws, the photo), the right trigger and "Hold" for the rest
+--   PadCursorRules.learned(phase, held, presses) -> boolean   (padGaps) the guide has been used enough to go for
+--       this part: LEARNED seconds of moving with the button held, or PRESSES presses where a press does it
 local PadCursorRules = {}
 
 PadCursorRules.FLAG = "padWash"
@@ -25,6 +31,12 @@ PadCursorRules.SOFT = 1.6 -- the throw's power: small pushes are slower, for the
 PadCursorRules.EDGE = 24 -- px the hand keeps from each side of the screen
 PadCursorRules.TRIGGER = "ButtonR2"
 PadCursorRules.PRESS = "ButtonA"
+PadCursorRules.LEARNED = 3 -- seconds of moving the hand with the button held after which a hold guide goes
+PadCursorRules.PRESSES = 2 -- presses after which a press guide goes
+PadCursorRules.HOLD_WORD = "Hold"
+PadCursorRules.PRESS_WORD = "Press"
+-- (padGaps) the parts of a wash done with one press each
+local PRESS_PHASES = table.freeze({ claws = true, photo = true }) :: { [string]: boolean }
 
 function PadCursorRules.push(x: number, y: number): (number, number)
 	if x ~= x or y ~= y then
@@ -89,6 +101,33 @@ end
 
 function PadCursorRules.presses(key: string, hand: boolean): boolean
 	return key == PadCursorRules.TRIGGER or (hand and key == PadCursorRules.PRESS)
+end
+
+function PadCursorRules.phase(step: string?, stage: string?): string
+	if step ~= nil and step ~= "" then
+		return step
+	end
+	if stage == "fluffed" then
+		return "bow"
+	end
+	if stage == "styled" then
+		return "photo"
+	end
+	return stage or ""
+end
+
+function PadCursorRules.guide(phase: string): (string, string)
+	if PRESS_PHASES[phase] then
+		return PadCursorRules.PRESS, PadCursorRules.PRESS_WORD
+	end
+	return PadCursorRules.TRIGGER, PadCursorRules.HOLD_WORD
+end
+
+function PadCursorRules.learned(phase: string, held: number, presses: number): boolean
+	if PRESS_PHASES[phase] then
+		return presses >= PadCursorRules.PRESSES
+	end
+	return held >= PadCursorRules.LEARNED
 end
 
 return PadCursorRules

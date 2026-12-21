@@ -9,6 +9,9 @@
 --   * "Tap to close": a tap anywhere closes it, and it closes by itself (UI holds it RewardPop.SECONDS).
 -- It pops in with the shared pop curve and fades out. Coins, builds and news stay small cards (ToastRules.popOf).
 -- Nothing on it buys or asks for anything.
+-- (padGaps, issue 3707) On a controller A or B closes it: "Press to close" read right, but A pressed the HUD button
+-- that held the gold ring behind it (the event pill) and B did nothing. While it shows, the selection is let go and A
+-- and B are bound over every other gamepad action; the selection comes back as it closes.
 -- (petCard, issue 1748) A crate pet's notice shows as the pet reveal card instead (RevealRules): the same picture and
 -- words on a dark card rimmed in the rarity's colour, the rarity big on top and a green "Nice!" button.
 -- (petReveal, issue 1889; Derek: "the purple doesn't really fit the popup") the card is light cream with the rim, rays
@@ -19,6 +22,8 @@
 -- confetti burst, the numbers count up and a soft sound plays (Effects/RewardBurst, RewardBurstRules). A tap closes it.
 --
 --   local close = RewardPop.show(root, pop, picture, onClosed, card?, sound?)
+local ContextActionService = game:GetService("ContextActionService")
+local GuiService = game:GetService("GuiService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
@@ -44,6 +49,11 @@ local RewardPop = {}
 RewardPop.SECONDS = 3.5 -- how long it stays when nothing else waits
 RewardPop.SHORT = 1.6 -- at least this long when more notices wait
 RewardPop.FADE = 0.18
+RewardPop.PAD_FLAG = "padGaps"
+RewardPop.PAD_ACTION = "CleanACat_RewardPopPad"
+-- over GamepadNav's B (High + 10) and the wash's buttons, so A and B reach the pop first
+local PAD_PRIORITY = Enum.ContextActionPriority.High.Value + 20
+local padShows = 0 -- (padGaps) each pop binds under its own action name, so an old one never unbinds a new one
 
 local PICTURE = 132 -- design px: the picture's side
 local PICTURE_SHORT = 104 -- on a short screen
@@ -457,11 +467,49 @@ function RewardPop.show(
 	end)
 
 	local closed = false
-	local function close()
+	local close: () -> ()
+	-- (padGaps) A and B close it on a controller; the selection behind it is let go so A never presses the HUD
+	local padAction: string? = nil
+	local function unbindPad()
+		local action = padAction
+		if action then
+			padAction = nil
+			ContextActionService:UnbindAction(action)
+		end
+	end
+	if LiveFlags.isOn(RewardPop.PAD_FLAG) then
+		padShows += 1
+		local action = `{RewardPop.PAD_ACTION}{padShows}`
+		padAction = action
+		pcall(function()
+			GuiService.SelectedObject = nil
+		end)
+		ContextActionService:BindActionAtPriority(
+			action,
+			function(
+				_name: string,
+				state: Enum.UserInputState,
+				_input: InputObject
+			): Enum.ContextActionResult
+				if state == Enum.UserInputState.Begin then
+					close()
+				end
+				return Enum.ContextActionResult.Sink
+			end,
+			false,
+			PAD_PRIORITY,
+			Enum.KeyCode.ButtonA,
+			Enum.KeyCode.ButtonB
+		)
+		-- a newer pop takes this one's layer away without closing it: never leave A and B bound
+		back.Destroying:Connect(unbindPad)
+	end
+	close = function()
 		if closed then
 			return
 		end
 		closed = true
+		unbindPad()
 		local burst = stopBurst
 		if burst then
 			stopBurst = nil

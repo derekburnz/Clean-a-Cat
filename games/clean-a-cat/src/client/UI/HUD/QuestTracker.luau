@@ -264,6 +264,15 @@ function QuestTracker.reserved(): number
 	return p.card.AbsoluteSize.Y / scale + GAP + pushed
 end
 
+-- (switch likeOneX, issue 3706) the goal card's box while it shows, so a calm card at the top right sits under it
+function QuestTracker.box(): GuiObject?
+	local p = parts
+	if p == nil or not p.holder.Visible or p.card.AbsoluteSize.Y <= 0 then
+		return nil
+	end
+	return p.card
+end
+
 function QuestTracker.span(): number
 	return WIDTH + GAP
 end

@@ -26,6 +26,10 @@ local WindowRules = require(script.Parent:WaitForChild("WindowRules"))
 local LeaveSellRules = {}
 
 LeaveSellRules.FLAG = "leaveSell"
+-- (switch leaveOnce, issue 3706; live bug hunt 2026-12-20: the big "Day 1 reward" card and the top banner said the same
+-- thing, and the banner read "Ready now!: Royal Crate") one message: big cards beside the menu where they fit, else the
+-- banner alone, never both; and the banner's line names the gift first ("Royal Crate, ready now!").
+LeaveSellRules.ONCE_FLAG = "leaveOnce"
 
 LeaveSellRules.MENU_PX = 860 -- Roblox's menu on a computer (PauseSummaryRules.MENU_PX)
 LeaveSellRules.GAP_PX = 16 -- between a card and the screen's edge, and between a card and the menu
@@ -76,7 +80,7 @@ end
 
 -- The next daily reward: the one waiting now, or tomorrow's once a day has been taken. Nil with the card off, and
 -- for a save that has taken none yet (its first gift comes after a few minutes of play, not tomorrow).
-function LeaveSellRules.reward(input: Input): Hook?
+function LeaveSellRules.reward(input: Input, isOn: ((flag: string) -> boolean)?): Hook?
 	if not input.checkin then
 		return nil
 	end
@@ -110,7 +114,9 @@ function LeaveSellRules.reward(input: Input): Hook?
 		big = what,
 		small = small,
 		note = nil,
-		line = `{small}: {what}`,
+		line = if isOn ~= nil and isOn(LeaveSellRules.ONCE_FLAG)
+			then (if now then `{what}, ready now!` else `{what} tomorrow`)
+			else `{small}: {what}`,
 	}
 end
 
@@ -165,7 +171,7 @@ end
 -- The hooks to draw, the reward first (the left side), then what is earned away (the right side).
 function LeaveSellRules.hooks(input: Input, isOn: ((flag: string) -> boolean)?): { Hook }
 	local out: { Hook } = {}
-	local reward = LeaveSellRules.reward(input)
+	local reward = LeaveSellRules.reward(input, isOn)
 	if reward then
 		table.insert(out, reward)
 	end
@@ -182,8 +188,9 @@ export type Layout = {
 	banner: Rect?, -- the strip in the top bar, nil when the cards say it all
 }
 
--- Where things go on a screen `width` by `height` px whose top bar is `top` px tall.
-function LeaveSellRules.layout(width: number, height: number, top: number): Layout
+-- Where things go on a screen `width` by `height` px whose top bar is `top` px tall. `once` (switch leaveOnce): the
+-- cards or the banner, never both: the cards where they fit beside the menu, else the banner alone.
+function LeaveSellRules.layout(width: number, height: number, top: number, once: boolean?): Layout
 	if width ~= width or height ~= height or width <= 0 or height <= 0 then
 		return { cards = nil, banner = nil }
 	end
@@ -223,6 +230,13 @@ function LeaveSellRules.layout(width: number, height: number, top: number): Layo
 				w = w,
 				h = bh,
 			}
+		end
+	end
+	if once then
+		if free >= LeaveSellRules.MIN_SIDE_PX then
+			banner = nil
+		elseif banner ~= nil then
+			cards = nil
 		end
 	end
 	return { cards = cards, banner = banner }

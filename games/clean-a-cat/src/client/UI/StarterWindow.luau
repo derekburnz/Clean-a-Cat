@@ -48,6 +48,12 @@ local SHORT_SHIFT = 8
 local PET_WIDER = 120 -- design px added to the window's width for Midas's card (starterPet)
 local CLOSE_ROOM = 84 -- design px at the band's right for the X
 local MIN_TAP = 44 -- real px
+-- (switch starterFit, issue 3706; live bug hunt 2026-12-20 on PC and tablet: "Worth 218 Robux on their own" was cut off
+-- at the left and Get pack ran past the right edge) Studio and devices draw words about 15% wider than TextService
+-- measures (issue 2483), so the centred buy row ran out of the window at both ends. With the switch on "Worth ..."
+-- goes on its own line over the button.
+local FIT_FLAG = "starterFit"
+local STACK_GAP = 6 -- design px between the "Worth" line and Get pack when stacked
 local BUY_PAD, BUY_PAD_TIGHT = 30, 14 -- design px each side inside Get pack; tight when the buy row is short of room
 local BUY_GAP = 16 -- design px between the buy row's pieces
 local TICK_SECONDS = 1 -- read each second, in step with the HUD chip (issue 636); the words change once a minute
@@ -205,6 +211,26 @@ local function fitBuyRow(p: Parts, s: Sizes, inner: number, wasText: string, sav
 		p.was.TextSize = Kit.fitWide(wasText, s.was, wasW * share)
 	end
 	p.buy.TextSize = Kit.fitWide(p.buy.Text, s.buyText, buyW * share)
+end
+
+-- (starterFit) With the switch on and the "Worth" words shown (no saving tag), they stand on their own line over Get pack, each centred
+-- in the window's whole width, so neither runs out of the window however wide a device draws the words. With the switch
+-- off the row stays side by side as before.
+local function stackBuyRow(p: Parts)
+	local rowList = p.buyRow:FindFirstChildOfClass("UIListLayout") :: UIListLayout?
+	if rowList == nil then
+		return
+	end
+	if LiveFlags.isOn(FIT_FLAG) and p.was.Visible and not p.save.Visible then
+		local buyH = p.buy.Size.Y.Offset
+		rowList.FillDirection = Enum.FillDirection.Vertical
+		rowList.Padding = UDim.new(0, STACK_GAP)
+		p.was.Size = UDim2.fromOffset(0, p.was.TextSize + 6)
+		p.buyRow.Size = UDim2.new(1, 0, 0, p.was.TextSize + 6 + STACK_GAP + buyH + 8)
+	elseif rowList.FillDirection ~= Enum.FillDirection.Horizontal then
+		rowList.FillDirection = Enum.FillDirection.Horizontal
+		rowList.Padding = UDim.new(0, BUY_GAP)
+	end
 end
 
 local function clear(holder: Instance)
@@ -444,6 +470,8 @@ local function redraw()
 			else `{total} Robux`,
 		p.saveLabel.Text
 	)
+
+	stackBuyRow(p)
 
 	p.fine.Visible = s.fine > 0 and not LiveFlags.isOn(TIDY_FLAG)
 	p.fine.TextSize = math.max(s.fine, 14)
