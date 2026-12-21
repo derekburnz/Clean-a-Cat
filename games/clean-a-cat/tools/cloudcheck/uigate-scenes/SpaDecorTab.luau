@@ -145,4 +145,13 @@ local scenes = {
 	},
 }
 
-return { scenes = scenes }
+-- the switches this file turns on go off again, so later scenes run as they would without it (vault trap, PR 3383)
+local function close()
+	h.UIShim
+		.require("StarterPlayer.StarterPlayerScripts.Client.UI.CosmeticsWindow")
+		.showFilter("all")
+	h.flag("spaDecorTab", false)
+	h.flag("looksSwap", false)
+end
+
+return { scenes = scenes, close = close }
