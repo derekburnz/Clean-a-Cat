@@ -255,10 +255,13 @@ local function play(source: Model, still: boolean, sameBack: () -> boolean)
 	for _, d in copy:GetDescendants() do
 		if d:IsA("BasePart") then
 			quiet(d :: BasePart)
-		elseif d:IsA("Script") or d:IsA("LocalScript") then
+		elseif
+			d:IsA("Script")
+			or d:IsA("LocalScript")
+			-- (photoBeat) the tapped camera's yellow outline does not stay on its stand-in
+			or (beat and d.Name == "PH_PhotoTapOutline")
+		then
 			d:Destroy()
-		elseif beat and d.Name == "PH_PhotoTapOutline" then
-			d:Destroy() -- (photoBeat) the tapped camera's yellow outline does not stay on its stand-in
 		end
 	end
 	-- the camera's own frame: its front (-Z) is the lens, +Z the back; heights from the bounding box
