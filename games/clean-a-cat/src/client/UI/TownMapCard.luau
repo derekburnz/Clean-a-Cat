@@ -8,7 +8,8 @@
 --                                         which is the player's own
 --   TownMapCard.setCarrying(on)           while a cat is carried, Go is dimmed and the Home button is hidden
 --   TownMapCard.setNew(station, on)       a small red dot on that station's pin (only for something new)
---   TownMapCard.setHome(shown)            the Home button at the bottom middle, while the player is away
+--   TownMapCard.setHome(shown)            the Home button at the bottom middle, while the player is away (with
+--                                         homeFar, issue 3767: a pill with the house and the word "Spa")
 --   TownMapCard.onGo(fn)                  fn(spot) when Go or Home is pressed: a TownMapRules spot
 --   TownMapCard.pick(spot)                opens that place's small card as a tap does (the UI gate)
 --
@@ -53,6 +54,9 @@ local DIM = 0.55
 -- the Home button is hidden (the Drop pill has the bottom middle) and Go keeps its own picture, dimmed.
 local HOME_HEIGHT, HOME_MIN = 64, 48 -- design px, real px floor (DropButton's)
 local HOME_BOTTOM = 18 -- design px above the bottom edge
+-- (homeFar, issue 3767) the Spa pill in the round button's place: the house picture and the word, as the Drop pill
+local SPA_HEIGHT = 52 -- design px
+local SPA_TEXT = 24 -- design px
 
 -- (phoneFill, issue 3239: the map alone was 32 to 43% of a phone's free width) on a phone the places stand beside
 -- the map too, as big round buttons: home first, then each stand. A tap picks the place as its pin does.
@@ -83,6 +87,8 @@ local news: { [string]: boolean } = {}
 local picked: string? = nil -- the place whose small card is open: a station, "Home" or "SpaN"
 local goListeners: { (spot: string) -> () } = {}
 local homeButton: TextButton? = nil
+local spaButton: TextButton? = nil -- (homeFar) the Spa pill
+local spaLabel: TextLabel? = nil
 local homeShown = false
 
 local function screenDesign(scale: number): Vector2
@@ -476,14 +482,33 @@ function redraw()
 	drawPick(map, side, tap)
 end
 
+-- (homeFar, issue 3767) The Spa pill: shown in the round button's place while the switch is on.
+local function redrawSpa(shownNow: boolean)
+	local b, l = spaButton, spaLabel
+	if b == nil or l == nil then
+		return
+	end
+	b.Visible = shownNow
+	if not shownNow then
+		return
+	end
+	local scale = Kit.screenScale()
+	local height = math.max(HOME_MIN, math.floor(SPA_HEIGHT * scale + 0.5))
+	b.Size = UDim2.fromOffset(0, height)
+	b.Position = UDim2.new(0.5, 0, 1, -math.floor(HOME_BOTTOM * scale + 0.5))
+	l.TextSize = math.floor(SPA_TEXT * scale + 0.5)
+end
+
 local function redrawHome()
 	local b = homeButton
 	if b == nil then
 		return
 	end
 	local shownNow = homeShown and not carrying -- (issue 2557) hidden while a cat is carried
-	b.Visible = shownNow
-	if not shownNow then
+	local pill = LiveFlags.isOn(TownMapRules.FAR_FLAG)
+	redrawSpa(shownNow and pill)
+	b.Visible = shownNow and not pill
+	if not b.Visible then
 		return
 	end
 	local scale = Kit.screenScale()
@@ -665,6 +690,64 @@ function TownMapCard.build(root: Instance, playerGui: Instance): Frame
 			go(TownMapRules.HOME)
 		end
 	end)
+	-- (homeFar, issue 3767) the Spa pill: house picture and the word, a tap goes home as the round button does
+	local spa = Instance.new("TextButton")
+	spa.Name = "HomeSpa"
+	spa.Text = ""
+	spa.AutoButtonColor = true
+	spa.BackgroundColor3 = Kit.WHITE
+	spa.AnchorPoint = Vector2.new(0.5, 1)
+	spa.AutomaticSize = Enum.AutomaticSize.X
+	spa.Selectable = true
+	spa.Visible = false
+	spa:SetAttribute("Says", TownMapCard.HOME_SAYS)
+	local spaShade = Instance.new("UIGradient")
+	spaShade.Rotation = 90
+	spaShade.Color = ColorSequence.new(Kit.WHITE, Kit.CREAM)
+	spaShade.Parent = spa
+	Kit.corner(spa, UDim.new(1, 0))
+	Kit.stroke(spa, 3).ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	local spaPad = Instance.new("UIPadding")
+	spaPad.PaddingLeft = UDim.new(0, 8)
+	spaPad.PaddingRight = UDim.new(0, 18)
+	spaPad.PaddingTop = UDim.new(0, 4)
+	spaPad.PaddingBottom = UDim.new(0, 4)
+	spaPad.Parent = spa
+	local spaList = Instance.new("UIListLayout")
+	spaList.FillDirection = Enum.FillDirection.Horizontal
+	spaList.VerticalAlignment = Enum.VerticalAlignment.Center
+	spaList.SortOrder = Enum.SortOrder.LayoutOrder
+	spaList.Padding = UDim.new(0, 6)
+	spaList.Parent = spa
+	local spaPic = Instance.new("Frame")
+	spaPic.Name = "Pic"
+	spaPic.BackgroundTransparency = 1
+	spaPic.Size = UDim2.fromScale(1, 1) -- square: both sides follow the pill's height
+	spaPic.SizeConstraint = Enum.SizeConstraint.RelativeYY
+	spaPic.LayoutOrder = 1
+	spaPic.Parent = spa
+	Icons.draw("Home", spaPic)
+	local spaWord = Instance.new("TextLabel")
+	spaWord.Name = "Label"
+	spaWord.LayoutOrder = 2
+	spaWord.BackgroundTransparency = 1
+	spaWord.Font = Kit.FONT
+	spaWord.Text = TownMapRules.SPA_WORD
+	spaWord.TextColor3 = Kit.INK
+	spaWord.AutomaticSize = Enum.AutomaticSize.X
+	spaWord.Size = UDim2.fromScale(0, 1)
+	spaWord.Parent = spa
+	spa.Parent = gui
+	Motion.press(spa)
+	spa.Activated:Connect(function()
+		if homeShown then
+			go(TownMapRules.HOME)
+		end
+	end)
+	spaButton, spaLabel = spa, spaWord
+	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. TownMapRules.FAR_FLAG)
+		:Connect(redrawHome)
+
 	gui.Parent = playerGui
 	homeButton = b
 
