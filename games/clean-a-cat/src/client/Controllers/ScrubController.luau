@@ -1406,6 +1406,14 @@ local function setWet(cat: Cat, amount: number)
 	BrushShine.setWet(cat.model, math.clamp(amount, 0, 1))
 end
 
+-- (switch dirtSteps, issue 3804) Does this cat's dirt level give it the dry? Always with the switch off or no level.
+local function driesForDirt(v: Visit): boolean
+	local cat = v.cat
+	local level = if cat then cat.model:GetAttribute(DirtRules.ATTRIBUTE) else nil
+	local rules = require(Shared:WaitForChild("DirtStepRules"))
+	return rules.dries(level, LiveFlags.isOn(rules.FLAG))
+end
+
 -- (switch drySlow, issue 3495) Is this wash's dry the player's slow dry (DryStepRules): drySlow and dryHold with the
 -- hand dryer, no built Blow Dryer station and not the opening's kitten. The brush then leaves the coat damp.
 local function slowDry(v: Visit): boolean
@@ -1414,7 +1422,7 @@ local function slowDry(v: Visit): boolean
 		return false
 	end
 	local station = LiveFlags.isOn(DRY_FLAG) and SpaLayout.station("Dryer") ~= nil
-	return rules.hand(station, LiveFlags.isOn(rules.FLAG), v.mascot)
+	return rules.hand(station, LiveFlags.isOn(rules.FLAG), v.mascot) and driesForDirt(v)
 end
 
 -- The wet share left after `strokes` of this cat's brush strokes (drySlow: down to DryStepRules.DAMP, not 0).
@@ -3556,7 +3564,8 @@ local function dryThenBows(v: Visit, cat: Cat)
 		-- (handDryer, issue 3177) no Blow Dryer station (the tubs' state has none): the hand Blow Dryer dries him
 		-- where he sits, for the same seconds
 		local rules = require(Shared:WaitForChild("DryStepRules"))
-		if rules.hand(false, LiveFlags.isOn(rules.FLAG), v.mascot) then
+		-- (dirtSteps, issue 3804) a cat too clean for the dry skips it and goes on to the bows
+		if rules.hand(false, LiveFlags.isOn(rules.FLAG), v.mascot) and driesForDirt(v) then
 			local waits = require(Shared:WaitForChild("WashWaitRules"))
 			local hand = require(script.Parent.Parent:WaitForChild("Spa"):WaitForChild("HandDryer"))
 			-- (switch dryHold, issue 3327; Derek: "the blow drying should be a step the player does") the dryer
@@ -4492,7 +4501,16 @@ local function onCatReady(
 		v.needs, v.locked = needArray(rawNeeds), needArray(rawLocked)
 		v.mascot = mascot
 		-- (rareSteps) an Epic, Legendary or special cat gets the perfume after its bow
-		v.spritz = if LaterStepRules.perfumed(kind, mascot, LiveFlags.isOn) then 0 else nil
+		-- (dirtSteps, issue 3804) and any cat at the top dirt level
+		local dirtSteps = require(Shared:WaitForChild("DirtStepRules"))
+		v.spritz = if dirtSteps.perfumes(
+				DirtRules.clean(rawDirt),
+				LaterStepRules.perfumed(kind, mascot, LiveFlags.isOn),
+				mascot or kind == nil,
+				LiveFlags.isOn(dirtSteps.FLAG) and LiveFlags.isOn(LaterStepRules.PERFUME_FLAG)
+			)
+			then 0
+			else nil
 		armLater(v, cat)
 		if visit == v then
 			updateWashView(v) -- now that it is known whether this is Suds: the Walk button never shows for him

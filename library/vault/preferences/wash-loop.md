@@ -27,6 +27,7 @@ areas: [gameplay, ui, vfx, animation, design]
 - **The patience bar stops when the wash starts;** waiting cats do not leave while the player washes or reads a card. (issue 1247, 2026-12-15)
 - **No unskippable cutscene, no camera or cat turning by itself** against the player. (2026-11-23)
 - **Rarer cats pay more, but no tier dwarfs the rest.** (2026-12-09)
+- **Cleaner cats get a shorter wash, dirtier and rarer cats more steps.** Scrub, bow and photo are on every wash; the dry, the claws and the perfume are extras that come with dirt. "don't always give the full minigames for less dirty cats ... make the drying/perfume/nail clipping steps not mandatory" (2026-12-21, issue 3804, switch `dirtSteps`)
 - **More than one customer,** so the player picks who is next. (2026-11-23, his lean, built)
 - **A cat picked from the recap's waiting faces is only picked up,** never walked to the tub by itself; the player carries it there. (2026-12-17, issue 3503)
 - **Playable on every device:** phone, PC and controller, each with its own button guides. (2026-12-16)
