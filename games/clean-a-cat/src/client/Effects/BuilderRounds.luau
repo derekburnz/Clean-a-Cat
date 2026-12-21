@@ -65,6 +65,20 @@
 --   BuilderRounds.kitAt(work, center) -> (Vector3, Vector3)  pure: where the toolbox copy stands beside his first
 --                                                            spot, and the way it faces
 --   BuilderRounds.kitHidden(real, rounding, puffOn) -> boolean   pure: whether the board's toolbox is hidden
+--
+-- Ground and fit (issue 3725). Derek, 2026-12-21: "builder floating for some builds", "make sure hes always standing
+-- on ground if he can't reach he can just hit the air" and "the water jug build is way too big of constructions
+-- area". A Hand Jug hangs over its tub, so the box's floor (where he stood) was in the air; and a build with a copy at
+-- several places (a Rinser on every tub, the seats) was worked round one box over all of them.
+--   (switch builderGround) every spot he stands on is put on the ground under it: a ray down that starts no higher
+--            than just over the spa's floor, so it never lands him on a tub or a counter; a spot with nothing under
+--            it keeps its height. A build that stands over something (its box's floor well above the ground) gets
+--            no frame of posts. He hammers where he stands, at the air if the build is out of reach.
+--   (switch siteFit) a build with copies at several places is worked at the copy nearest the player
+--            (BuildScene.spotOf with `near`), so the site is that one jug's size.
+--   BuilderRounds.rayTop(spotY, floorY) -> number            pure: the height the ground ray starts from
+--   BuilderRounds.groundAt(at, ignore) -> number?            the ground's height under `at`, nil when none is near
+--   BuilderRounds.clearOf(spots, ignore) -> { Vector3 }      the walls check, for BuildScene's own round
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -98,12 +112,24 @@ BuilderRounds.TOOLBOX = "Toolbox" -- StationService's toolbox by the board
 BuilderRounds.KIT_BACK = 1.3 -- studs from his first spot away from the build
 BuilderRounds.KIT_SIDE = 1.1 -- studs to his right
 BuilderRounds.KIT_EVERY = 0.2 -- seconds between toolbox looks (BuilderPuff looks as often)
+BuilderRounds.GROUND_FLAG = "builderGround"
+BuilderRounds.FIT_FLAG = "siteFit"
+BuilderRounds.GROUND_UP = 1.5 -- studs over the spa's floor (or the spot, if lower) the ground ray starts
+BuilderRounds.GROUND_DOWN = 14 -- studs the ground ray looks down
+BuilderRounds.FRAME_OVER = 1 -- studs a box's floor may sit over the ground and still get a frame of posts
 local FOLDER = BuilderPuff.FOLDER -- "CleanACat_Fx_BuilderRounds"
+BuilderRounds.FOLDER_NAME = FOLDER
 local WOOD = Color3.fromRGB(196, 150, 98)
 local siteOn: () -> boolean = function()
 	return false
 end
 local kitOn: () -> boolean = function()
+	return false
+end
+local groundOn: () -> boolean = function()
+	return false
+end
+local fitOn: () -> boolean = function()
 	return false
 end
 
@@ -170,6 +196,10 @@ function BuilderRounds.kitAt(work: Vector3, center: Vector3): (Vector3, Vector3)
 	local toward = if d.Magnitude > 0.05 then d.Unit else Vector3.new(0, 0, -1)
 	local side = Vector3.new(-toward.Z, 0, toward.X)
 	return work - toward * BuilderRounds.KIT_BACK + side * BuilderRounds.KIT_SIDE, side
+end
+
+function BuilderRounds.rayTop(spotY: number, floorY: number?): number
+	return math.min(spotY, floorY or spotY) + BuilderRounds.GROUND_UP
 end
 
 function BuilderRounds.kitHidden(real: boolean, rounding: boolean, puffHides: boolean): boolean
@@ -352,8 +382,18 @@ local function target(folder: Instance): (Vector3?, Vector3?, Model?)
 	local effects = script.Parent :: Instance
 	local module = effects:FindFirstChild("BuildScene")
 	if module and module:IsA("ModuleScript") then
+		local near: Vector3? = nil
+		if fitOn() then
+			local character = Players.LocalPlayer.Character
+			local root = if character then character:FindFirstChild("HumanoidRootPart") else nil
+			local camera = Workspace.CurrentCamera
+			near = if root and root:IsA("BasePart")
+				then (root :: BasePart).Position
+				elseif camera then camera.CFrame.Position
+				else nil
+		end
 		local ok, at, box = pcall(function(): (Vector3?, Vector3?)
-			return (require(module :: ModuleScript) :: any).spotOf(item)
+			return (require(module :: ModuleScript) :: any).spotOf(item, near)
 		end)
 		if ok and at ~= nil and box ~= nil then
 			-- a flat piece (a sign, a rug) still gets a box he can stand round
@@ -449,6 +489,72 @@ local function walled(spots: { Vector3 }, ignore: { Instance? }): { Vector3 }
 		blocked[i] = way.Magnitude > 0.05 and Workspace:Raycast(start, way, params) ~= nil
 	end
 	return BuilderRounds.clear(spots, blocked)
+end
+
+function BuilderRounds.clearOf(spots: { Vector3 }, ignore: { Instance? }): { Vector3 }
+	return walled(spots, ignore)
+end
+
+-- (builderGround) The spa floor's height in the player's plot (the doorway's floor), or nil.
+local function floorY(): number?
+	local ok, y = pcall(function(): number?
+		local SpaLayout = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("SpaLayout")) :: any
+		local slot = SpaLayout.slotOf(Players.LocalPlayer)
+		if slot == nil then
+			return nil
+		end
+		return (SpaLayout.slotSpot("SpotDoorWay", slot) :: CFrame).Position.Y
+	end)
+	return if ok then y else nil
+end
+
+function BuilderRounds.groundAt(at: Vector3, ignore: { Instance? }): number?
+	local skip: { Instance } = {}
+	for _, item in ignore do
+		if item then
+			table.insert(skip, item)
+		end
+	end
+	local fx = Workspace:FindFirstChild(FOLDER)
+	if fx then
+		table.insert(skip, fx)
+	end
+	for _, player in Players:GetPlayers() do
+		if player.Character then
+			table.insert(skip, player.Character)
+		end
+	end
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.IgnoreWater = true
+	local top = BuilderRounds.rayTop(at.Y, floorY())
+	local from = Vector3.new(at.X, top, at.Z)
+	local down = Vector3.new(0, -BuilderRounds.GROUND_DOWN, 0)
+	for _ = 1, 8 do
+		params.FilterDescendantsInstances = skip
+		local hit = Workspace:Raycast(from, down, params)
+		if hit == nil then
+			return nil
+		end
+		local part = hit.Instance
+		-- see-through or walk-through parts (a ghost, a ring, a glow) are not ground
+		if part:IsA("BasePart") and ((part :: BasePart).Transparency >= 0.9 or not (part :: BasePart).CanCollide) then
+			table.insert(skip, part)
+		else
+			return hit.Position.Y
+		end
+	end
+	return nil
+end
+
+-- (builderGround) `spots` each put on the ground under it; one with no ground near keeps its height.
+local function grounded(spots: { Vector3 }, ignore: { Instance? }): { Vector3 }
+	local out: { Vector3 } = {}
+	for i, spot in spots do
+		local y = BuilderRounds.groundAt(spot, ignore)
+		out[i] = if y then Vector3.new(spot.X, y, spot.Z) else spot
+	end
+	return out
 end
 
 -- (buildSite) An anchored, non-colliding prop part.
@@ -673,11 +779,16 @@ local function begin(real: Model)
 	if copy.Parent ~= folderOut() then
 		copy.Parent = folderOut()
 	end
+	local around = BuilderRounds.spots(center, size, pivot.Position)
+	local onGround = groundOn()
+	if onGround then
+		around = grounded(around, { real, copy, site })
+	end
 	round = {
 		real = real,
 		copy = copy,
 		saved = saved,
-		spots = walled(BuilderRounds.spots(center, size, pivot.Position), { real, copy, site }),
+		spots = walled(around, { real, copy, site }),
 		center = center,
 		index = 1,
 		from = pivot.Position,
@@ -704,7 +815,13 @@ local function begin(real: Model)
 		end
 	end
 	if siteOn() then
-		local props = makeSite(center, size, r.spots[1], site == nil)
+		-- (builderGround) a build over something (a jug over its tub) is not an empty spot: no frame of posts
+		local empty = site == nil
+		if empty and onGround then
+			local ground = BuilderRounds.groundAt(center, { real, copy })
+			empty = ground == nil or center.Y - size.Y / 2 - ground <= BuilderRounds.FRAME_OVER
+		end
+		local props = makeSite(center, size, r.spots[1], empty)
 		props.Parent = copy.Parent
 		r.site = props
 		r.tools = makeTools(copy)
@@ -760,6 +877,12 @@ function BuilderRounds.start(isOn: () -> boolean)
 	end
 	kitOn = function()
 		return LiveFlags.isOn(BuilderRounds.KIT_FLAG) == true
+	end
+	groundOn = function()
+		return LiveFlags.isOn(BuilderRounds.GROUND_FLAG) == true
+	end
+	fitOn = function()
+		return LiveFlags.isOn(BuilderRounds.FIT_FLAG) == true
 	end
 	-- (builderKit) the real builder marked idle on this device: he has a build but no place to work it
 	local idled: Model? = nil

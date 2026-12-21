@@ -1,0 +1,1 @@
+- `sceneWalk` (issue 3725): needs buildScene. The builder walks between spots in the finish scene at a walking pace and turns to work, no jumps. Client only, cosmetic. May go live with buildScene, after Derek has finished a Hand Jug and a Waiting Chair on dev.

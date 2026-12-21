@@ -130,4 +130,65 @@ return function()
 			expect((size :: Vector3).Z).to.be.near(2, 1e-4)
 		end)
 	end)
+	describe("the builder's walk and the clear shot (issue 3725)", function()
+		local workFrom = BuildScene.IN + BuildScene.HOLD_GHOST
+		local workTo = workFrom + BuildScene.WORK
+		it("never moves him faster than a walk between spots", function()
+			local stops = {
+				Vector3.new(0, 0, 6),
+				Vector3.new(6, 0, 3),
+				Vector3.new(0, 0, 6),
+				Vector3.new(-6, 0, 3),
+			}
+			local legs = BuildScene.route(Vector3.new(2, 0, 9), stops, workFrom, workTo)
+			expect(#legs >= 2).to.equal(true)
+			for _, leg in legs do
+				local d = (leg.to - leg.from).Magnitude
+				if d > 0.05 then
+					expect(d / leg.walk <= BuildScene.SPEED + 1e-3).to.equal(true)
+				end
+			end
+			local last = legs[#legs]
+			expect(last.at + last.walk <= workTo + 1e-3).to.equal(true)
+		end)
+		it("drops spots so each gets time to work, keeping the first", function()
+			local far = {
+				Vector3.new(0, 0, 0),
+				Vector3.new(20, 0, 0),
+				Vector3.new(0, 0, 0),
+				Vector3.new(-20, 0, 0),
+			}
+			local legs = BuildScene.route(nil, far, workFrom, workTo)
+			expect(#legs).to.equal(1) -- only the walk in (no walk): the first spot alone
+			expect(legs[1].walk).to.equal(0)
+			local pos, walking = BuildScene.routeAt(legs, 2)
+			expect(pos.X).to.be.near(0, 1e-4)
+			expect(walking).to.equal(false)
+		end)
+		it("starts a far off builder no further than he can walk in before the work", function()
+			local legs = BuildScene.route(Vector3.new(0, 0, 100), { Vector3.zero }, workFrom, workTo)
+			expect(legs[1].walk <= BuildScene.WALK_IN_MAX + 1e-3).to.equal(true)
+			expect(legs[1].from.Magnitude <= BuildScene.SPEED * BuildScene.WALK_IN_MAX + 1e-3).to.equal(true)
+		end)
+		it("walks facing the way he goes, then stands still to work", function()
+			local legs = BuildScene.route(Vector3.new(0, 0, 4), { Vector3.zero }, workFrom, workTo)
+			local mid, walking, heading = BuildScene.routeAt(legs, legs[1].walk / 2)
+			expect(walking).to.equal(true)
+			expect(heading.Z < 0).to.equal(true)
+			expect(mid.Z > 0 and mid.Z < 4).to.equal(true)
+			local done, still = BuildScene.routeAt(legs, workFrom + 0.5)
+			expect(still).to.equal(false)
+			expect(done.Z).to.be.near(0, 1e-4)
+		end)
+		it("takes the first clear shot, else the clearest pulled in", function()
+			local i, share = BuildScene.pickView({ 0.3, 1.05, 2 })
+			expect(i).to.equal(2)
+			expect(share).to.equal(1)
+			local j, part = BuildScene.pickView({ 0.3, 0.7, 0.5 })
+			expect(j).to.equal(2)
+			expect(part).to.be.near(0.7, 1e-4)
+			local _, least = BuildScene.pickView({ 0.01 })
+			expect(least).to.be.near(0.2, 1e-4)
+		end)
+	end)
 end
