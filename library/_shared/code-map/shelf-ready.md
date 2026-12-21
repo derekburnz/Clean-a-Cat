@@ -1,1 +1,2 @@
 - Crates window opens whole (shelfReady, issue 3584): `client/UI/CrateShelf.luau` (warmWith keeps the cards' pictures drawn at 1 px while the Pets window is open; holdUntilReady covers the body on open until they load), `client/UI/Motion.luau` (coverBody), wired in `client/UI/init.luau` after the Crates window is built.
+- Crates window never blank (shelfShow, issue 3722): `client/UI/CrateShelf.luau` (refresh keeps the cards between opens by builtKey; fadeInCold fades in a picture still coming down, in place of holdUntilReady's body cover).
