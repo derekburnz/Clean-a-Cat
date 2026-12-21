@@ -919,7 +919,8 @@ local function clearFor(from: Vector3, way: Vector3, skip: { Instance }): number
 end
 
 local function turned(v: Vector3, degrees: number): Vector3
-	return CFrame.Angles(0, math.rad(degrees), 0):VectorToWorldSpace(v)
+	local out: Vector3 = CFrame.Angles(0, math.rad(degrees), 0) * v
+	return out
 end
 
 -- (sceneClear) The way out from the build to shoot from, and the share of `dist` to stand at, so that nothing
