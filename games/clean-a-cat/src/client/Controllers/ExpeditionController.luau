@@ -1,7 +1,8 @@
 --!strict
 -- ExpeditionController: the Expedition Desk on the player's own plot (issue 3417, switch hotelExpeditions; the server
 -- is ExpeditionService, issue 3415). It keeps the server's state (the Expeditions event) and the player's pets (the
--- Pets event), puts one "Expeditions" prompt on the hotel's desk spot, and opens the window on a tap, never by itself.
+-- Pets event), puts one "Expeditions" prompt on the hotel's desk spot, and opens the window on a tap. (expeditionRing,
+-- issue 3720) with that switch the desk's half ring opens it on walk-up instead (WalkUpController), and the prompt is off.
 -- Start asks StartExpedition(key, petIds) and a back crew's tap asks CollectExpedition(slot); the server checks the
 -- unlock, the pets, the rarity, the distance and the time, and pays. Nothing here decides anything.
 local Players = game:GetService("Players")
@@ -80,7 +81,7 @@ local function refreshPrompt()
 	end
 	if prompt == nil and spot then
 		local made = Instance.new("ProximityPrompt")
-		made.Name = "CleanACat_ExpeditionPrompt"
+		made.Name = ExpeditionDeskRules.PROMPT_NAME
 		made.ActionText = ExpeditionViewRules.PROMPT
 		made.ObjectText = "Expedition Desk"
 		made.HoldDuration = 0
@@ -96,6 +97,11 @@ end
 
 local function show()
 	UI.setExpeditions(view, skew, pets)
+end
+
+-- (expeditionRing, issue 3720) whether the expeditions are open to this player now, for the desk's walk-up ring
+function ExpeditionController.ready(): boolean
+	return on()
 end
 
 function ExpeditionController.Init(_controllers: { [string]: any }) end
