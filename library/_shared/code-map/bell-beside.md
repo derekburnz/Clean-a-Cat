@@ -1,0 +1,1 @@
+- Bells "+N" pop beside the coin pill (bellBeside, issue 3759): `client/UI/HUD/BellPill.luau` (`BESIDE`, `besidePill`, `placeBeside`; the chip goes in the coin pill's holder), gate scenes `tools/cloudcheck/uigate-scenes/BellBeside.luau`.

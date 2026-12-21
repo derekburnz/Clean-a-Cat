@@ -1,0 +1,1 @@
+- Advent one door a day by the Eastern date (adventToday, issue 3802): `shared/AdventRules.luau` (TODAY_FLAG, span, window "eastern", nextAt), `server/Services/AdventService.luau` (the server check), `client/Controllers/AdventController.luau` (span for the card, booth button and board), specs `tests/specs/AdventRules.spec.luau`.

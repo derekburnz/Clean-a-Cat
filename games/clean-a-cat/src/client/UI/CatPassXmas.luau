@@ -17,6 +17,8 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TextService = game:GetService("TextService")
 
+local CatPassKeepRules =
+	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("CatPassKeepRules"))
 local CatPassViewRules =
 	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("CatPassViewRules"))
 local LiveFlags = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LiveFlags"))
@@ -90,6 +92,21 @@ export type Parts = {
 	dot: Frame,
 	dotText: TextLabel,
 }
+
+-- (passSteady, issue 3762) Draws picture `name` in `parent` unless it already shows it: drawn again on every draw, a
+-- picture was a new image each frame of the window's open and came in late (the Next big reward box stood empty).
+local DRAWN = "PassIcon"
+local function picture(name: string, parent: GuiObject)
+	if
+		LiveFlags.isOn(CatPassKeepRules.STEADY_FLAG)
+		and parent:GetAttribute(DRAWN) == name
+		and parent:FindFirstChild("Icon") ~= nil
+	then
+		return
+	end
+	parent:SetAttribute(DRAWN, name)
+	Icons.draw(name, parent)
+end
 
 local function frame(name: string, parent: Instance): Frame
 	local f = Instance.new("Frame")
@@ -375,7 +392,7 @@ local function drawLabel(part: Label, on: boolean, icon: string, tileH: number, 
 		part.word.Size = UDim2.new(1, -4, 0, room - 4)
 		part.word.TextSize = text
 		part.word.Text = label.Text
-		Icons.draw(icon, part.pic)
+		picture(icon, part.pic)
 	end
 end
 
@@ -437,7 +454,7 @@ function CatPassXmas.apply(parts: Parts, on: boolean, look: Look)
 	if big then
 		local pic = math.max(look.scene - 16 - 20 - 22 - 6, 24)
 		parts.bigPic.Size = UDim2.fromOffset(pic, pic)
-		Icons.draw(look.bigPicture, parts.bigPic)
+		picture(look.bigPicture, parts.bigPic)
 		parts.bigLevel.Text = `Level {big.level}`
 		parts.bigCrown.Visible = big.paid
 		parts.big:SetAttribute(

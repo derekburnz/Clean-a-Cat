@@ -19,6 +19,7 @@ local Kit = require(script.Parent:WaitForChild("Kit"))
 local PauseSummaryRules = require(
 	game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("PauseSummaryRules")
 )
+local RoundFill = require(script.Parent:WaitForChild("RoundFill"))
 
 local PauseSummary = {}
 
@@ -230,7 +231,7 @@ local function drawRow(r: RowParts, data: PauseSummaryRules.Row?)
 	local fill = data.fill
 	r.bar.Visible = fill ~= nil
 	r.small.Size = if fill ~= nil then UDim2.fromScale(1, 0.28) else UDim2.fromScale(1, 0.46)
-	r.barFill.Size = UDim2.fromScale(fill or 0, 1)
+	RoundFill.set(r.barFill, fill or 0) -- (barRound) inside the round ends
 end
 
 -- (phones) A white rounded strip with a picture on the left and its words beside it.

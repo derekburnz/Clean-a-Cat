@@ -2509,160 +2509,13 @@
      12.88
     ],
     "Color": [
-     0.3725,
-     0.7216,
-     0.3529
+     0.949,
+     0.9098,
+     0.8353
     ],
     "Material": "SmoothPlastic",
     "Anchored": true,
     "CanCollide": false,
-    "CanTouch": false,
-    "CastShadow": true,
-    "TopSurface": "Smooth",
-    "BottomSurface": "Smooth"
-   }
-  },
-  {
-   "name": "CleanACat_Area_SpaPlotInside",
-   "className": "WedgePart",
-   "properties": {
-    "CFrame": {
-     "CFrame": {
-      "position": [
-       28.78,
-       0.2,
-       10.985
-      ],
-      "orientation": [
-       [
-        0.0,
-        0.0,
-        -1.0
-       ],
-       [
-        0.0,
-        1.0,
-        0.0
-       ],
-       [
-        1.0,
-        0.0,
-        0.0
-       ]
-      ]
-     }
-    },
-    "Size": [
-     70.03,
-     0.58,
-     1.6
-    ],
-    "Color": [
-     0.3725,
-     0.7216,
-     0.3529
-    ],
-    "Material": "SmoothPlastic",
-    "Anchored": true,
-    "CanCollide": true,
-    "CanTouch": false,
-    "CastShadow": true,
-    "TopSurface": "Smooth",
-    "BottomSurface": "Smooth"
-   }
-  },
-  {
-   "name": "CleanACat_Area_SpaPlotInside",
-   "className": "WedgePart",
-   "properties": {
-    "CFrame": {
-     "CFrame": {
-      "position": [
-       -28.78,
-       0.2,
-       10.985
-      ],
-      "orientation": [
-       [
-        0.0,
-        0.0,
-        1.0
-       ],
-       [
-        0.0,
-        1.0,
-        0.0
-       ],
-       [
-        -1.0,
-        0.0,
-        0.0
-       ]
-      ]
-     }
-    },
-    "Size": [
-     70.03,
-     0.58,
-     1.6
-    ],
-    "Color": [
-     0.3725,
-     0.7216,
-     0.3529
-    ],
-    "Material": "SmoothPlastic",
-    "Anchored": true,
-    "CanCollide": true,
-    "CanTouch": false,
-    "CastShadow": true,
-    "TopSurface": "Smooth",
-    "BottomSurface": "Smooth"
-   }
-  },
-  {
-   "name": "CleanACat_Area_SpaPlotInside",
-   "className": "WedgePart",
-   "properties": {
-    "CFrame": {
-     "CFrame": {
-      "position": [
-       0.0,
-       0.196,
-       46.78
-      ],
-      "orientation": [
-       [
-        -1.0,
-        0.0,
-        0.0
-       ],
-       [
-        0.0,
-        1.0,
-        0.0
-       ],
-       [
-        0.0,
-        0.0,
-        -1.0
-       ]
-      ]
-     }
-    },
-    "Size": [
-     59.2,
-     0.572,
-     1.6
-    ],
-    "Color": [
-     0.3725,
-     0.7216,
-     0.3529
-    ],
-    "Material": "SmoothPlastic",
-    "Anchored": true,
-    "CanCollide": true,
     "CanTouch": false,
     "CastShadow": true,
     "TopSurface": "Smooth",
@@ -3814,8 +3667,8 @@
        "CFrame": {
         "position": [
          0.0,
-         20.2395,
-         20.415
+         20.2685,
+         20.495
         ],
         "orientation": [
          [
@@ -3837,9 +3690,9 @@
        }
       },
       "Size": [
-       49.88,
-       7.579,
-       25.13
+       50.0,
+       7.497,
+       24.99
       ],
       "Color": [
        1.0,
@@ -3857,8 +3710,8 @@
        "CFrame": {
         "position": [
          0.0,
-         -20.2395,
-         20.415
+         -20.2685,
+         20.495
         ],
         "orientation": [
          [
@@ -3941,8 +3794,8 @@
        "CFrame": {
         "position": [
          0.0,
-         20.2595,
-         -4.415
+         20.2685,
+         -4.495
         ],
         "orientation": [
          [
@@ -3964,9 +3817,9 @@
        }
       },
       "Size": [
-       49.96,
-       7.539,
-       25.13
+       50.0,
+       7.497,
+       24.99
       ],
       "Color": [
        1.0,

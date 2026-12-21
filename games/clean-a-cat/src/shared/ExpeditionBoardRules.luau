@@ -258,7 +258,7 @@ function ExpeditionBoardRules.crewCards(view: ExpeditionViewRules.View, now: num
 				free = true,
 				key = nil,
 				name = `Crew {slot}`,
-				icon = "Paw",
+				icon = "OutfitExplorerPack", -- the paws mean difficulty on the trip cards (issue 3719)
 				colour = "FFF6F0",
 				pets = {},
 				progress = 0,

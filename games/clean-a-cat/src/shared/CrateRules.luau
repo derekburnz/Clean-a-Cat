@@ -444,6 +444,26 @@ CrateRules.BIG_BOOST =
 	}
 CrateRules.BIG_PET_CAP = 0.5
 
+-- (switch rarityLadder, issue 3761; Derek 2026-12-21: "make legendary pets much better my king pet sucks ... can give
+-- it lots of stats and op stats almost always better rarities should have better stats then previous") With the
+-- switch on every pet, Garden and Royal pets too, gives the tips of its rarity (LADDER_BOOST, a big step up to
+-- Legendary) on top of its power, and a helper's pets may add LADDER_PET_CAP. The perks' floors are PerkRules.LADDER_*.
+-- Read here, in boostFor, boost and petCap, so every screen and payment agree; `ladder` is for tests.
+CrateRules.LADDER_FLAG = "rarityLadder"
+CrateRules.LADDER_BOOST =
+	table.freeze({ Common = 0.1, Uncommon = 0.15, Rare = 0.2, Epic = 0.3, Legendary = 0.6 }) :: {
+		[string]: number,
+	}
+CrateRules.LADDER_PET_CAP = 1
+
+-- Whether the rarity ladder is in play: `on` when given (a test), the switch otherwise.
+function CrateRules.ladderOn(on: boolean?): boolean
+	if on ~= nil then
+		return on
+	end
+	return LiveFlags.isOn(CrateRules.LADDER_FLAG)
+end
+
 -- Whether the bigger numbers are in play: `big` when given (a test), the switch otherwise.
 function CrateRules.bigOn(big: boolean?): boolean
 	if big ~= nil then
@@ -453,13 +473,19 @@ function CrateRules.bigOn(big: boolean?): boolean
 end
 
 -- A one star pet's tips by rarity, as the switch makes them.
-function CrateRules.boostFor(rarity: string, big: boolean?): number
+function CrateRules.boostFor(rarity: string, big: boolean?, ladder: boolean?): number
+	if CrateRules.ladderOn(ladder) then
+		return CrateRules.LADDER_BOOST[rarity] or 0
+	end
 	local boosts = if CrateRules.bigOn(big) then CrateRules.BIG_BOOST else CrateRules.BOOST
 	return boosts[rarity] or 0
 end
 
 -- The most a helper's pets together add to their pay, as the switch makes it.
-function CrateRules.petCap(big: boolean?): number
+function CrateRules.petCap(big: boolean?, ladder: boolean?): number
+	if CrateRules.ladderOn(ladder) then
+		return CrateRules.LADDER_PET_CAP
+	end
 	return if CrateRules.bigOn(big) then CrateRules.BIG_PET_CAP else CrateRules.PET_CAP
 end
 CrateRules.PLAYER_SLOT = "player"
@@ -593,16 +619,22 @@ end
 
 -- How much one pet boosts, as a share (0.05 is +5%). `bells` (tests; CrateRules.bellsOn when nil): whether a winter
 -- event runs, when a Snow pet gives bells in place of tips.
-function CrateRules.boost(kind: string, star: number, big: boolean?, bells: boolean?): number
-	if CrateRules.POWERS[kind] then
-		return 0 -- (crateKinds) a Garden or Royal pet's bonus is its power, not tips
+function CrateRules.boost(
+	kind: string,
+	star: number,
+	big: boolean?,
+	bells: boolean?,
+	ladder: boolean?
+): number
+	if CrateRules.POWERS[kind] and not CrateRules.ladderOn(ladder) then
+		return 0 -- (crateKinds) a Garden or Royal pet's bonus is its power, not tips; (rarityLadder) both
 	end
 	if CrateRules.isBellsPet(kind) and CrateRules.bellsOn(bells) then
 		return 0 -- (snowCrate) during a winter event a Snow pet's bonus is bells (PerkRules.bells), not tips
 	end
 	local rarity = CrateRules.rarityOf(kind)
 	local times = CrateRules.STAR_TIMES[math.clamp(math.floor(star), 1, CrateRules.MAX_STAR)] or 1
-	return if rarity then CrateRules.boostFor(rarity, big) * times else 0
+	return if rarity then CrateRules.boostFor(rarity, big, ladder) * times else 0
 end
 
 -- The boosts of every pet in `slots` added together, at most `cap` when given.

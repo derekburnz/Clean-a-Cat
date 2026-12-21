@@ -20,6 +20,12 @@
 -- covered. Until the save is known (Visits set) the percent stays at or under NOT_LOADED_CAP, for at most
 -- SAVE_MAX_SECONDS. Once it is known, a later join finishes as before; a first join goes to 100 at once (doneNow), so
 -- the tutorial start is not held. A save already known when the screen would start keeps the old rule (shows).
+--
+-- Creep (switch saveCreep, issue 3718; Derek, 2026-12-21: "loading screen stuck on 90%"): a save that waits on another
+-- server's session lock (a fast rejoin, a crashed server, a stopped Studio test) can take 5 to 40 s, and the percent
+-- sat on 90 all that time. With the switch on, a percent held at NOT_LOADED_CAP for the save keeps creeping toward
+-- CREEP_TOP (never 100 until the save is in or SAVE_MAX_SECONDS), so the screen never looks frozen. The server also sets
+-- Visits first thing when the save loads (StarterService), before any other join work.
 local LoadingScreenRules = {}
 
 LoadingScreenRules.FLAG = "loadingScreen"
@@ -33,6 +39,10 @@ LoadingScreenRules.HOLD_SECONDS = 0.25 -- 100% stays this long before the fade
 LoadingScreenRules.FADE_SECONDS = 0.35
 LoadingScreenRules.SAVE_FLAG = "saveWait"
 LoadingScreenRules.SAVE_MAX_SECONDS = 30 -- (saveWait) a save not in by then: the screen goes anyway
+LoadingScreenRules.CREEP_FLAG = "saveCreep"
+LoadingScreenRules.CREEP_TOP = 0.98 -- (saveCreep) the share a held percent creeps toward while the save is not in
+LoadingScreenRules.CREEP_SECONDS = 10 -- (saveCreep) how slowly it creeps: about two thirds of the way in this long
+LoadingScreenRules.SLOW_SAVE_SECONDS = 5 -- (saveCreep) a save slower than this is noted in the output
 
 -- (saveWait) Whether the screen starts before the save is known: the switch on and Visits not set yet.
 function LoadingScreenRules.waitsForSave(on: boolean, visits: unknown): boolean
@@ -52,13 +62,15 @@ end
 
 -- The percent (0 to 100, whole) after `elapsed` seconds on screen, with `peak` the largest content queue seen, `queue`
 -- the queue now, and `loaded` game:IsLoaded(). (saveWait) `saved` false: the save is not in yet, so the percent stays at
--- or under NOT_LOADED_CAP until SAVE_MAX_SECONDS; nil or true is the old rule.
+-- or under NOT_LOADED_CAP until SAVE_MAX_SECONDS; nil or true is the old rule. (saveCreep) `creep` true: while the save
+-- is not in, a percent at NOT_LOADED_CAP keeps creeping toward CREEP_TOP instead of standing still.
 function LoadingScreenRules.percent(
 	elapsed: number,
 	peak: number,
 	queue: number,
 	loaded: boolean,
-	saved: boolean?
+	saved: boolean?,
+	creep: boolean?
 ): number
 	if elapsed ~= elapsed then
 		elapsed = 0
@@ -75,7 +87,13 @@ function LoadingScreenRules.percent(
 		fetched = math.min(fetched, LoadingScreenRules.NOT_LOADED_CAP)
 	end
 	local timed = math.clamp(elapsed / LoadingScreenRules.MIN_SECONDS, 0, 1)
-	return math.floor(math.min(fetched, timed) * 100 + 1e-6)
+	local share = math.min(fetched, timed)
+	if waiting and creep == true and share >= LoadingScreenRules.NOT_LOADED_CAP then
+		local held = math.max(elapsed - LoadingScreenRules.MIN_SECONDS, 0)
+		local span = LoadingScreenRules.CREEP_TOP - LoadingScreenRules.NOT_LOADED_CAP
+		share += span * (1 - math.exp(-held / LoadingScreenRules.CREEP_SECONDS))
+	end
+	return math.floor(share * 100 + 1e-6)
 end
 
 -- (skipClean) Whether Skip shows the controller's button: only while a gamepad is the input in use

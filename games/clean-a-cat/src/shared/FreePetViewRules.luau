@@ -22,6 +22,8 @@ local GiftViewRules = require(script.Parent:WaitForChild("GiftViewRules"))
 local FreePetViewRules = {}
 
 FreePetViewRules.FLAG = "freePetCard"
+-- (freePetSolo, issue 3765) one gift at a time, so the stand asks only for the group Join until it is done
+FreePetViewRules.SOLO_FLAG = "freePetSolo"
 -- What the card reads: the gift stand and its crate, the group check with Roblox's join prompt first (one button
 -- does both), the stages and the playtime gift. With any of them off the card is the old one.
 FreePetViewRules.NEEDS = table.freeze({
@@ -175,14 +177,25 @@ function FreePetViewRules.gifts(state: GiftViewRules.State, isOn: (string) -> bo
 	if play then
 		table.insert(out, play)
 	end
+	-- (freePetSolo) only the first gift not taken yet (the group gift crate until its Join and Claim are done), or
+	-- the last once every gift is taken: nothing beside the Join to pull the eye away from it
+	if isOn(FreePetViewRules.SOLO_FLAG) then
+		for _, gift in out do
+			if not gift.done then
+				return { gift }
+			end
+		end
+		return { out[#out] }
+	end
 	return out
 end
 
--- The quiet line under both cards: the like ask (words only, nothing tied to it), or thanks once every gift is taken.
-function FreePetViewRules.footer(gifts: { Gift }): string
+-- The quiet line under the cards: the like ask (words only, nothing tied to it), or thanks once every gift is taken.
+-- (freePetSolo) with `solo` the like ask is left out (""): the one card's Join is the only ask.
+function FreePetViewRules.footer(gifts: { Gift }, solo: boolean?): string
 	for _, gift in gifts do
 		if not gift.done then
-			return GiftViewRules.LIKE_ASK
+			return if solo then "" else GiftViewRules.LIKE_ASK
 		end
 	end
 	return FreePetViewRules.THANKS
