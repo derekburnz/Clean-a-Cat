@@ -1,0 +1,1 @@
+- Winter Bells daily gift button green, not red (giftGreen, issue 3750): `client/UI/EventBoothWindow.luau` (giftTop and giftBottom, read by clearGift and dayRow), `client/Controllers/BellController.luau` (refresh on the switch); switch file `shared/LiveFlagSwitches/giftGreen.luau`.
