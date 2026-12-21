@@ -25,7 +25,7 @@
 --   GrimeCoat.start()                                   watches Workspace (with the switch on)
 --   GrimeCoat.levelFrom(attribute, mudLeft, mudAt) -> number   pure: the dirt level to show (0 to 4)
 --   GrimeCoat.filthy(level, on) -> boolean              pure: whether `level` wears the heavy film (switch `on`)
---   GrimeCoat.amount(level, height, jitter, filthy?) -> number  pure: how far a part goes toward the mud colour
+--   GrimeCoat.amount(level, height, jitter, filthy?, low?) -> number  pure: how far a part goes toward the mud colour
 --   GrimeCoat.target(dry, filthy?) -> (Color3, number)  pure: the mud colour for fur `dry`, and its strength
 --   GrimeCoat.mix(dry, amount, filthy?) -> Color3       pure: `dry` with `amount` (0 to 1) of its grime
 --
@@ -33,6 +33,11 @@
 -- much heavier film than level 3: it goes FILTHY of the way at the paws (cap FILTHY_MOST) toward darker, wetter mud
 -- swatches, and dark coats take a stronger dust. Levels 1 to 3 are unchanged, and the film still fades with the mud.
 --   GrimeCoat.helperShare(progress) -> number           pure: the share of the film left at a helper's progress
+--
+-- (switch lowDirt, issue 3787; Derek 2026-12-21: "on the lower dirt levels its not showing as much") levels 1 and 2
+-- take a little more film (LOW_LEVEL: 42% and 47% at the paws, from 34% and 42%), still under level 3's 50%, so the
+-- order stays 1 < 2 < 3 < 4. The main fix is DirtRules.LOW_PIECES (more mud patches on those levels); the film is
+-- kept light so the coat never reads as dyed.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Workspace = game:GetService("Workspace")
 
@@ -52,6 +57,7 @@ GrimeCoat.PROGRESS_ATTRIBUTE = "WorkerProgress" -- 0 to 1 on a helper's cat (Wor
 
 -- How far the paws and belly go toward the mud colour at each dirt level (1 to 4); the top of the head goes TOP of it.
 GrimeCoat.LEVEL = table.freeze({ 0.34, 0.42, 0.5, 0.58 }) :: { number }
+GrimeCoat.LOW_LEVEL = table.freeze({ 0.42, 0.47, 0.5, 0.58 }) :: { number } -- (lowDirt)
 GrimeCoat.TOP = 0.5
 GrimeCoat.JITTER = 0.25 -- each part 25% more or less, so the film reads as smudges, not a dyed coat
 GrimeCoat.MOST = 0.7 -- never past this, so the cat's own colours still show
@@ -110,8 +116,18 @@ function GrimeCoat.filthy(level: number, on: boolean): boolean
 	return on and level >= DirtRules.LEVELS
 end
 
-function GrimeCoat.amount(level: number, height: number, jitter: number, filthy: boolean?): number
-	local base = GrimeCoat.LEVEL[math.clamp(math.floor(level), 1, DirtRules.LEVELS)]
+function GrimeCoat.amount(
+	level: number,
+	height: number,
+	jitter: number,
+	filthy: boolean?,
+	low: boolean?
+): number
+	local base = (if low then GrimeCoat.LOW_LEVEL else GrimeCoat.LEVEL)[math.clamp(
+		math.floor(level),
+		1,
+		DirtRules.LEVELS
+	)]
 	if level < 1 then
 		return 0
 	end
@@ -215,9 +231,12 @@ end
 
 local function levelOf(model: Model): number
 	local mudAt: { number? } = {}
+	local low = LiveFlags.isOn(DirtRules.LOW_FLAG) -- (lowDirt) levels 1 and 2 keep more pieces
 	for level = 1, DirtRules.LEVELS do
 		local at = model:GetAttribute(`MudAtLevel{level}`)
-		mudAt[level] = if type(at) == "number" then at else nil
+		mudAt[level] = if type(at) == "number"
+			then at + (if low then DirtRules.LOW_EXTRA[level] else 0)
+			else nil
 	end
 	return GrimeCoat.levelFrom(model:GetAttribute(DirtRules.ATTRIBUTE), mudLeft(model), mudAt)
 end
@@ -233,6 +252,7 @@ local function measure(
 	local out: { [BasePart]: number } = {}
 	local index = 0
 	local filthy = filthyAt(level)
+	local low = LiveFlags.isOn(DirtRules.LOW_FLAG)
 	for _, item in model:GetDescendants() do
 		if not item:IsA("BasePart") then
 			continue
@@ -249,7 +269,7 @@ local function measure(
 			continue
 		end
 		local h = (box:PointToObjectSpace(part.Position).Y + tall / 2) / tall
-		out[part] = GrimeCoat.amount(level, h, jitterOf(index), filthy)
+		out[part] = GrimeCoat.amount(level, h, jitterOf(index), filthy, low)
 	end
 	return out
 end
