@@ -46,6 +46,7 @@ local SolidWallRules = require(Shared:WaitForChild("SolidWallRules"))
 local SpaLayout = require(Shared:WaitForChild("SpaLayout"))
 local ThemeInsideRules = require(Shared:WaitForChild("ThemeInsideRules"))
 local ThemeOutsideRules = require(Shared:WaitForChild("ThemeOutsideRules"))
+local WallPatternRules = require(Shared:WaitForChild("WallPatternRules"))
 
 local AssetStashService = require(script.Parent:WaitForChild("AssetStashService"))
 local CounterGrowService = require(script.Parent:WaitForChild("CounterGrowService"))
@@ -463,6 +464,7 @@ function PassWearService.Start()
 			ThemeOutsideRules.FRONT_FLAG, -- (frontLooks, issue 3033)
 			ThemeInsideRules.OVERHEAD_FLAG, -- (overheadLooks, issue 3073)
 			SolidWallRules.FILL_FLAG, -- (wallFill, issue 3665)
+			WallPatternRules.BEHIND_FLAG, -- (paperBehind, issue 3745)
 		}
 	do
 		ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. flag)

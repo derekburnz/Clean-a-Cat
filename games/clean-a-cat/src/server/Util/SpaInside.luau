@@ -315,8 +315,10 @@ function SpaInside.dress(plot: Model, theme: Model, item: string?)
 	local ceiling = if LiveFlags.isOn(ThemeInsideRules.CEILING_FLAG)
 		then ThemeInsideRules.ceiling(item)
 		else nil
+	-- (paperBehind, issue 3745) a pattern look's pieces pass behind the wall decor
+	local behind = decor == "pattern" and LiveFlags.isOn(WallPatternRules.BEHIND_FLAG)
 	local key =
-		`{item}|{#blockers}|{math.floor(sum * 100 + 0.5)}|{#toPaint}|{ceiling ~= nil}|{overhead ~= nil}|{fill ~= nil}`
+		`{item}|{#blockers}|{math.floor(sum * 100 + 0.5)}|{#toPaint}|{ceiling ~= nil}|{overhead ~= nil}|{fill ~= nil}|{behind}`
 	if theme:GetAttribute(KEY) == key and theme:FindFirstChild(ThemeInsideRules.MODEL) then
 		paintFill(theme, pivot, item, fill) -- (wallFill) a fill drawn anew since
 		return -- nothing near the walls moved, nothing new to paint
@@ -402,7 +404,7 @@ function SpaInside.dress(plot: Model, theme: Model, item: string?)
 			elseif decor == "pattern" then
 				-- (patternLooks, issue 2997) the pattern looks' stripes, plaid, diamonds or paws
 				pieces =
-					WallPatternRules.pieces(item, inners, room :: ThemeInsideRules.Box, blockers)
+					WallPatternRules.pieces(item, inners, room :: ThemeInsideRules.Box, blockers, behind)
 			else
 				pieces = ThemeInsideRules.icicles(room :: ThemeInsideRules.Box, blockers)
 			end

@@ -149,6 +149,56 @@ return function()
 			expect(across > 0).to.equal(true)
 		end)
 
+		it("(paperBehind) runs every stripe full height at an even step behind decor that stands out", function()
+			local spec = WallPatternRules.STRIPE
+			-- a pilaster 0.1 out from the right wall and a flat sticker only 0.02 out (it would z-fight)
+			local PILASTER = box(23.95, 9, 8.25, 0.1, 12, 0.5)
+			local STICKER = box(23.99, 7, 5, 0.02, 2, 2)
+			local blockers = { WAINSCOT, PILASTER, STICKER }
+			local function rightStripes(behind: boolean): { [number]: { ThemeInsideRules.Piece } }
+				local by: { [number]: { ThemeInsideRules.Piece } } = {}
+				for _, p in WallPatternRules.pieces("CandyStripes", INNERS, ROOM, blockers, behind) do
+					if sideOf(p) == "right" then
+						local key = math.floor(alongOf(p) * 100 + 0.5)
+						local list = by[key] or {}
+						table.insert(list, p)
+						by[key] = list
+					end
+				end
+				return by
+			end
+			local before, after = 0, 0
+			for _ in rightStripes(false) do
+				before += 1
+			end
+			local keys: { number } = {}
+			for key, list in rightStripes(true) do
+				after += 1
+				table.insert(keys, key)
+				local low, high = math.huge, -math.huge
+				for _, p in list do
+					low = math.min(low, p.at.Y - p.size.Y / 2)
+					high = math.max(high, p.at.Y + p.size.Y / 2)
+					-- the flat sticker still cuts it
+					local a = alongOf(p)
+					local over = a + spec.width / 2 > 4
+						and a - spec.width / 2 < 6
+						and p.at.Y + p.size.Y / 2 > 6
+						and p.at.Y - p.size.Y / 2 < 8
+					expect(over).to.equal(false)
+				end
+				-- from the floor, behind the wainscot, to the top of the wall
+				expect(low <= ROOM.min.Y + 1e-3).to.equal(true)
+				expect(high >= ROOM.max.Y - WallPatternRules.CELL).to.equal(true)
+			end
+			-- the pilaster no longer takes a stripe away: one stripe every step along the whole wall
+			expect(after > before).to.equal(true)
+			table.sort(keys)
+			for i = 2, #keys do
+				expect(math.abs(keys[i] - keys[i - 1] - spec.step * 100) <= 1).to.equal(true)
+			end
+		end)
+
 		it("has no pattern for other looks", function()
 			expect(#WallPatternRules.pieces("Mint", INNERS, ROOM, {})).to.equal(0)
 			expect(#WallPatternRules.pieces(nil, INNERS, ROOM, {})).to.equal(0)
