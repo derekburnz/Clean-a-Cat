@@ -566,7 +566,8 @@ function BuildViewRules.builds(
 			if up then
 				row.tier = up.tier
 			end
-			if built[id] then
+			if built[id] or (instant and running ~= nil and running.item == id) then
+				-- (tubNow) a tub look still running from before the switch is built by the server at once
 				row.state, row.say = "done", "Built"
 			elseif readyNow[id] then
 				-- (buildTrack, issue 1957) its time is up and it left its slot, so it is in neither list: without
