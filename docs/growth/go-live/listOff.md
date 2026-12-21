@@ -1,0 +1,1 @@
+- `listOff` (issue 3746): Roblox's own player list stays off, so it never opens over the top right buttons on join. Needs nothing else. May go live once Derek has joined dev on PC and seen no Leaderboard panel; the Esc menu still lists people.

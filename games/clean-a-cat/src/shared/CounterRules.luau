@@ -229,6 +229,20 @@ function CounterRules.plotOwnSpot(name: string): boolean
 		or name == "SpotDropOffSign"
 end
 
+-- (switch counterJump, issue 3771) Derek, 2026-12-21: "i should be able to jump over my own counter not invisible
+-- barriers". Every counter piece carried an invisible box 13.6 studs tall ("_Counter_Barrier" on the pickup end,
+-- "_CounterPlace<i>_Barrier" on each place) that stopped a jump in mid air. With the switch on the server lets players
+-- through those boxes (CounterJumpService); the counter's own body and top stay solid, so a jump lands on the top.
+CounterRules.JUMP_FLAG = "counterJump"
+
+-- Whether a plot piece called `name` is one of the counter's invisible barrier boxes: the plot counter's pickup end
+-- and places, and the wall counter's (counterWall, issue 2579), whose pickup end is the model's own "_Barrier".
+function CounterRules.isBarrier(name: string): boolean
+	return string.match(name, "_Counter_Barrier$") ~= nil
+		or string.match(name, "_CounterPlace%d+_Barrier$") ~= nil
+		or string.match(name, "_SpaCounterWall_Barrier$") ~= nil
+end
+
 -- Whether the piece of `place` stands when the counter has `places` places. A count that is not a number shows all.
 function CounterRules.pieceShown(place: number, places: number?): boolean
 	if places == nil or places ~= places then
