@@ -200,6 +200,11 @@ local secondSlot = false -- the Second pet slot pass (Pass_SecondPetSlot): two s
 local placeListeners: { (id: number, slot: string?) -> () } = {}
 local bestListeners: { (moves: { EquipBestRules.Move }) -> () } = {} -- (equipBest)
 local bestMoves: { EquipBestRules.Move } = {}
+-- (bestAlways, issue 3773; Derek 2026-12-21: "always show equip best and just have it swap to best on temporarily if
+-- clicked with best on") the button always reads Equip Best; a tap shows "Best on" with a tick until this clock time
+local BEST_ALWAYS_FLAG = "bestAlways"
+local BEST_FLASH_SECONDS = 1.5
+local bestFlashUntil = 0
 local names: { [string]: string } = {} -- helper id -> the name the server showed; the default when missing
 local renamable = false
 local renameListeners: { (id: string) -> () } = {}
@@ -1336,6 +1341,9 @@ function PetsWindow.redraw()
 		end
 		bestMoves = EquipBestRules.plan(pets, open)
 		local ready = #bestMoves > 0
+		if LiveFlags.isOn(BEST_ALWAYS_FLAG) then
+			ready = os.clock() >= bestFlashUntil -- (bestAlways) Equip Best unless a tap's "Best on" is showing
+		end
 		if not bestTop then
 			p.best.Size = UDim2.new(1, -8, 0, bestH)
 		end
@@ -1680,7 +1688,25 @@ function PetsWindow.build(root: Instance): Frame
 	local bestWords = Kit.outlined("Words", best)
 	bestWords.LayoutOrder = 2
 	bestWords.Text = "Equip Best"
+	-- (bestAlways) the look of the button: Equip Best with its star, or "Best on" with a tick
+	local function bestLook(ready: boolean)
+		best.AutoButtonColor = ready
+		best.BackgroundTransparency = if ready then 0 else 0.45
+		Icons.draw(if ready then "Star" else "Check", bestPic)
+		bestWords.Text = if ready then "Equip Best" else "Best on"
+	end
 	best.Activated:Connect(function()
+		if LiveFlags.isOn(BEST_ALWAYS_FLAG) then
+			-- (bestAlways) every tap answers at once: "Best on" for a moment, then Equip Best again
+			local until_ = os.clock() + BEST_FLASH_SECONDS
+			bestFlashUntil = until_
+			bestLook(false)
+			task.delay(BEST_FLASH_SECONDS, function()
+				if bestFlashUntil == until_ and best.Parent ~= nil then
+					bestLook(true)
+				end
+			end)
+		end
 		if #bestMoves == 0 then
 			return
 		end

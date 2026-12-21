@@ -1,0 +1,1 @@
+- Equip best always ready (bestAlways, issue 3773): `client/UI/PetsWindow.luau` (bestFlashUntil and the draw's `ready`, bestLook and the tap in the Equip Best button's Activated).
