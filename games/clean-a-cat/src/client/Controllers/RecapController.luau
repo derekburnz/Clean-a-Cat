@@ -59,7 +59,11 @@ local function goalNow(): GuideViewRules.Line?
 		player:GetAttribute(GuideRules.COUNT_ATTRIBUTE),
 		LiveFlags.isOn(GuideRules.SMALL_FLAG),
 		player:GetAttribute(GuideRules.READY_ATTRIBUTE),
-		LiveFlags.isOn(GuideRules.LEVELS_FLAG)
+		LiveFlags.isOn(GuideRules.LEVELS_FLAG),
+		nil,
+		nil,
+		nil,
+		LiveFlags.isOn(GuideRules.END_FLAG) -- goalEnd: Claim! leads nowhere past the fixed goals (issue 3734)
 	)
 end
 

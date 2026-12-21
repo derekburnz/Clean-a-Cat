@@ -25,6 +25,8 @@ is the Cat Hotel (hotel.py, #1050).
   CleanACat_Area_VipDoorFill     the wall piece that closes the VIP Room's doorway at SpotVipDoor (#1063).
   CleanACat_Area_VipDoorFillWing the same with the hotel wing's lining on its back, so the wing's hall shows wall
                                  there, not a doorway-shaped hole (#2547). The game draws it while the wing stands.
+  CleanACat_Area_BackDoorShut    the back door's frame with the door shut, nothing else: with the VIP fill it gives a
+                                 plot nobody has a back wall with one shut door (#3727, switch emptyWalls).
 """
 
 import math
@@ -275,6 +277,26 @@ def fill_rbx_extras():
     return {"attributes": {"Fills": "SpotVipDoor"}}
 
 
+SHUT = "CleanACat_Area_BackDoorShut"
+
+
+def build_shut(mat):
+    """CleanACat_Area_BackDoorShut (issue 3727): the back door's butter frame with its mint door shut, no tape or
+    building things, for SpotGardenDoor on a plot nobody has. Derek, 2026-12-21: "empty spa's still have the 2 old
+    entrance format at back of spa" and "only 1 goes to hotel so fill that gap properly". A plot nobody has draws no
+    stations, so its back wall showed both doorways open; the game lays the VIP fill (wall) in the old VIP doorway
+    and this shut door in the hotel's (switch emptyWalls, StreetDressController), so the wall has one door."""
+    b = Builder()
+    _frame(b)
+    _door(b, (-DOOR_W / 2 + 0.04, 0.0), 0)
+    return [_tris(b.finalize(SHUT, mat))]
+
+
+def shut_rbx_extras():
+    return {"attributes": {"Fills": "SpotGardenDoor"}}
+
+
 ASSETS = {LOCKED: (build_locked, 3200), OPEN: (build_open, 800), FILL: (build_fill, 400),
-          FILL_WING: (build_fill_wing, 400)}
-EXTRAS = {LOCKED: locked_rbx_extras, OPEN: open_rbx_extras, FILL: fill_rbx_extras, FILL_WING: fill_rbx_extras}
+          FILL_WING: (build_fill_wing, 400), SHUT: (build_shut, 1200)}
+EXTRAS = {LOCKED: locked_rbx_extras, OPEN: open_rbx_extras, FILL: fill_rbx_extras, FILL_WING: fill_rbx_extras,
+          SHUT: shut_rbx_extras}

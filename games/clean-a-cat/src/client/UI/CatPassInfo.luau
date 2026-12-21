@@ -11,6 +11,8 @@ local TextService = game:GetService("TextService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local CatPassInfoViewRules = require(Shared:WaitForChild("CatPassInfoViewRules"))
+local CatPassKeepRules = require(Shared:WaitForChild("CatPassKeepRules"))
+local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
 
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
@@ -27,6 +29,7 @@ export type Parts = {
 	row: Frame,
 	list: UIListLayout,
 	line: TextLabel,
+	drawn: string?, -- (passSteady) the key of the steps row as last built
 }
 
 export type Look = {
@@ -98,13 +101,20 @@ local function drawStep(
 	holder.Position = UDim2.new(0, if step.paid then 7 else 0, 0.5, 0)
 	holder.Size = UDim2.fromOffset(pic, pic)
 	Icons.draw(step.icon, holder)
-	local words = Kit.outlined("Words", chip)
+	-- (passSteady, issue 3762) the words are written before they are put in the window: an outline's hole fillers
+	-- (TextInkPlugs) first drawn with a new label's own "Label" could stay on screen over "Paid"
+	local steady = LiveFlags.isOn(CatPassKeepRules.STEADY_FLAG)
+	local words = Kit.outlined("Words", if steady then nil :: any else chip)
+	if steady then
+		words.Text = step.words
+	end
 	words.AnchorPoint = Vector2.new(0, 0.5)
 	words.Position = UDim2.new(0, pic + 4 + (if step.paid then 7 else 0), 0.5, 0)
 	words.Size = UDim2.fromOffset(wordsW, look.height)
 	words.TextSize = look.text
 	words.TextXAlignment = Enum.TextXAlignment.Left
 	words.Text = step.words
+	words.Parent = chip
 end
 
 function CatPassInfo.build(body: Instance): Parts
@@ -156,20 +166,32 @@ function CatPassInfo.apply(parts: Parts, look: Look)
 	if not look.shown then
 		return
 	end
-	for _, child in parts.row:GetChildren() do
-		if child:IsA("GuiObject") then
-			child:Destroy()
-		end
+	local steps = CatPassInfoViewRules.steps(look.paidOn)
+	-- (passSteady, issue 3762) the row is built again only when what it shows changes: built on every draw, its
+	-- pictures came in again on every frame of the window's open
+	local keyParts = { tostring(look.height), tostring(look.text), tostring(look.gap) }
+	for _, step in steps do
+		table.insert(keyParts, `{step.icon}:{step.words}:{step.paid}`)
 	end
-	parts.row.Size = UDim2.new(1, 0, 0, look.height)
-	parts.list.Padding = UDim.new(0, look.gap)
-	local order = 0
-	for _, step in CatPassInfoViewRules.steps(look.paidOn) do
-		order += 1
-		drawStep(step, parts.row, order, look)
-		if step.arrow then
+	local key = table.concat(keyParts, "|")
+	local keep = LiveFlags.isOn(CatPassKeepRules.STEADY_FLAG) and parts.drawn == key
+	parts.drawn = key
+	if not keep then
+		for _, child in parts.row:GetChildren() do
+			if child:IsA("GuiObject") then
+				child:Destroy()
+			end
+		end
+		parts.row.Size = UDim2.new(1, 0, 0, look.height)
+		parts.list.Padding = UDim.new(0, look.gap)
+		local order = 0
+		for _, step in steps do
 			order += 1
-			arrow(parts.row, order, look.height)
+			drawStep(step, parts.row, order, look)
+			if step.arrow then
+				order += 1
+				arrow(parts.row, order, look.height)
+			end
 		end
 	end
 	local line = parts.line

@@ -3,3 +3,4 @@
 #   <check> <path> <reason>
 # check is one of: stray, vendored, cut, switch, scene. A line with no reason does not count. Lines may be removed once
 # their pull request has merged (the check reads only what a change touches).
+scene games/clean-a-cat/src/client/UI/RoundFill.luau helper that draws nothing itself; the goal card, Quests, Snow Globe and other window scenes draw its bars with barRound on (issue 3734)

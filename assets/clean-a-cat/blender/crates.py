@@ -31,6 +31,7 @@ NAME = "CleanACat_Prop_PetCrate"
 
 W, D, H = 2.4, 2.0, 1.55             # wide, deep, up to the rim
 WALL = 0.1
+WALL_IN = 0.09                       # the walls' outer faces this far in from the sides, behind the slats (#3760)
 POST = 0.22                          # a corner post's side
 RAIL_LO, RAIL_HI = 0.22, 0.2         # the frame's bottom and top rails: how high each is
 SLATS = 3
@@ -226,21 +227,21 @@ def build_pet_crate(mat, gift=False, kind=None):
     zone = H - RAIL_LO - RAIL_HI                                                        # what the slats share
     slat_h = (zone - GAP * (SLATS + 1)) / SLATS
     for sy in (1, -1):                                                                  # front and back
-        y = sy * (D / 2 - 0.03 - WALL / 2)
-        b.box_base((0, y, 0.02), (W - 0.08, WALL, H - 0.03), DARK, bevel=False)
+        y = sy * (D / 2 - WALL_IN - WALL / 2)
+        b.box_base((0, y, 0.02), (W - 2 * WALL_IN - 0.02, WALL, H - 0.03), DARK, bevel=False)
         for i in range(SLATS):
             z = RAIL_LO + GAP + i * (slat_h + GAP)
-            b.box_base((0, sy * (D / 2 - 0.04), z), (W - 2 * POST + 0.04, 0.06, slat_h), slat_sw, bevel=False)
-        b.box_base((0, sy * (D / 2 - 0.04), 0.006), (W - 2 * POST + 0.02, 0.07, RAIL_LO - 0.006), frame_sw, bevel=False)
-        b.box_base((0, sy * (D / 2 - 0.04), H - RAIL_HI), (W - 2 * POST + 0.02, 0.07, RAIL_HI), frame_sw, bevel=False)
+            b.box_base((0, sy * (D / 2 - 0.04), z), (W - 2 * POST, 0.06, slat_h), slat_sw, bevel=False)
+        b.box_base((0, sy * (D / 2 - 0.04), 0.006), (W - 2 * POST, 0.07, RAIL_LO - 0.006), frame_sw, bevel=False)
+        b.box_base((0, sy * (D / 2 - 0.04), H - RAIL_HI), (W - 2 * POST, 0.07, RAIL_HI), frame_sw, bevel=False)
     for sx in (1, -1):                                                                  # the two sides
-        x = sx * (W / 2 - 0.03 - WALL / 2)
-        b.box_base((x, 0, 0.03), (WALL, D - 0.06 - 2 * WALL - 0.004, H - 0.05), DARK, bevel=False)
+        x = sx * (W / 2 - WALL_IN - WALL / 2)
+        b.box_base((x, 0, 0.03), (WALL, D - 2 * WALL_IN - 2 * WALL - 0.004, H - 0.05), DARK, bevel=False)
         for i in range(SLATS):
             z = RAIL_LO + GAP + i * (slat_h + GAP)
-            b.box_base((sx * (W / 2 - 0.04), 0, z), (0.06, D - 2 * POST + 0.04, slat_h), slat_sw, bevel=False)
-        b.box_base((sx * (W / 2 - 0.04), 0, 0.006), (0.07, D - 2 * POST + 0.02, RAIL_LO - 0.006), frame_sw, bevel=False)
-        b.box_base((sx * (W / 2 - 0.04), 0, H - RAIL_HI), (0.07, D - 2 * POST + 0.02, RAIL_HI), frame_sw, bevel=False)
+            b.box_base((sx * (W / 2 - 0.04), 0, z), (0.06, D - 2 * POST, slat_h), slat_sw, bevel=False)
+        b.box_base((sx * (W / 2 - 0.04), 0, 0.006), (0.07, D - 2 * POST, RAIL_LO - 0.006), frame_sw, bevel=False)
+        b.box_base((sx * (W / 2 - 0.04), 0, H - RAIL_HI), (0.07, D - 2 * POST, RAIL_HI), frame_sw, bevel=False)
         zc = RAIL_LO + GAP + slat_h + GAP + slat_h / 2
         if gift:                                        # the gift ribbon runs down each side, under the lid's band
             b.box_base((sx * (W / 2 + 0.005), 0, 0.01), (0.1, 0.34, H - 0.047), RIBBON, bevel=False)
