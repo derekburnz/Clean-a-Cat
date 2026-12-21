@@ -1184,10 +1184,6 @@ local function keepOnScreen(w: Window)
 		-- (windowRoom) still past the bottom at the smallest scale: the window's list gives up the rows that do not fit
 		local cardH = (designH - overhangNow) * scale
 		local over = layerTop + layerH / 2 + shift * scale + cardH / 2 - bottom
-		if fillUsed > 0 and LiveFlags.isOn(Window.FILL_LIFT_FLAG) then
-			-- (fillNoLift) the fill gives way, so only what the card holds can run it past the bottom
-			over -= fillUsed * scale
-		end
 		local firstOn = LiveFlags.isOn(Window.FIRST_FLAG)
 		local before = squeezedAt[w]
 		local futile = firstOn
@@ -1201,6 +1197,12 @@ local function keepOnScreen(w: Window)
 				squeezedAt[w] = w.card.AbsoluteSize.Y / pop
 			end
 			return -- the card's new size runs this again
+		end
+		if over > 0.5 and hung and fillUsed > 0 and LiveFlags.isOn(Window.FILL_LIFT_FLAG) then
+			-- (fillNoLift) the fill gives way, so only what the card holds can raise it. Only the raise: a list trimmed
+			-- above counts the fill as drawn, or a short phone's Pets trimmed its list a pass late (WindowSteadyPopPets
+			-- at 705 x 338)
+			over -= fillUsed * scale
 		end
 		if over > 0.5 and hung then
 			-- (tabRowStill) no list to trim: raised as far as it must
