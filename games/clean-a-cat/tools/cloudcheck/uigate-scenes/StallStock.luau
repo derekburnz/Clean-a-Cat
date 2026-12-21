@@ -122,7 +122,7 @@ local function stall(pool)
 		assert(odds, `StallStock: crate card s{i} shows no chances`)
 		local said = odds:GetAttribute("Says")
 		assert(
-			type(said) == "string" and string.find(said, "%"),
+			type(said) == "string" and string.find(said, "%", 1, true),
 			`StallStock: crate card s{i} chances say no percent`
 		)
 	end
