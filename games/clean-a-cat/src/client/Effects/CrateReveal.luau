@@ -18,6 +18,8 @@
 --   CrateReveal.slam(u) -> number                   pure: the word's scale at u (0 to 1) of the slam: SLAM to 1
 --   CrateReveal.jolt(t) -> number                   pure: the word's wobble in degrees t seconds after it lands
 --   CrateReveal.play(holder, word, rarity, colour, reduced, draw)   plays it; `draw` puts the crate picture in a frame
+--   CrateReveal.wordOnly(word, reduced)            (crateFlow, issue 3741) after a pet roll the pet already showed on
+--                                                  the roll: only the rarity word slams in; no crate, no burst
 local RunService = game:GetService("RunService")
 
 local CrateReveal = {}
@@ -33,6 +35,7 @@ CrateReveal.POP = 0.3 -- seconds the pet takes to pop in
 CrateReveal.SLAM = 1.6 -- the word starts this many times its size
 CrateReveal.SLAM_SECONDS = 0.22
 CrateReveal.FADE = 0.3 -- Reduced Motion's crossfade
+CrateReveal.WORD_WAIT = 0.12 -- (crateFlow) seconds after the card comes up that the word slams in
 local ORDER = { Common = 1, Uncommon = 2, Rare = 3, Epic = 4, Legendary = 5, Mythic = 5 }
 
 function CrateReveal.tier(rarity: string?): number
@@ -209,6 +212,48 @@ function CrateReveal.play(
 				word.TextTransparency = 0
 				fadeStroke(word, 0)
 			end
+			if step then
+				step:Disconnect()
+			end
+		end
+	end)
+end
+
+function CrateReveal.wordOnly(word: TextLabel?, reduced: boolean)
+	if word == nil then
+		return
+	end
+	local label = word :: TextLabel
+	label.TextTransparency = 1
+	fadeStroke(label, 1)
+	local wordScale = Instance.new("UIScale")
+	wordScale.Parent = label
+	local began = os.clock()
+	local step: RBXScriptConnection? = nil
+	step = RunService.RenderStepped:Connect(function()
+		local t = os.clock() - began
+		local ended = label.Parent == nil
+		if reduced then
+			local k = math.clamp(t / CrateReveal.FADE, 0, 1)
+			label.TextTransparency = 1 - k
+			fadeStroke(label, 1 - k)
+			ended = ended or k >= 1
+		else
+			-- a beat after the card comes up, so the word lands on a still card
+			local u = t - CrateReveal.WORD_WAIT
+			if u > 0 then
+				wordScale.Scale = CrateReveal.slam(math.clamp(u / CrateReveal.SLAM_SECONDS, 0, 1))
+				label.TextTransparency = 1 - math.clamp(u / 0.06, 0, 1)
+				fadeStroke(label, label.TextTransparency)
+				label.Rotation = CrateReveal.jolt(u - CrateReveal.SLAM_SECONDS)
+			end
+			ended = ended or u >= CrateReveal.SLAM_SECONDS + CrateReveal.JOLT
+		end
+		if ended then
+			wordScale.Scale = 1
+			label.Rotation = 0
+			label.TextTransparency = 0
+			fadeStroke(label, 0)
 			if step then
 				step:Disconnect()
 			end
