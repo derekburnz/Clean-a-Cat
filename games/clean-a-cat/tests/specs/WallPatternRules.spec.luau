@@ -153,9 +153,9 @@ return function()
 			"(paperBehind) runs every stripe full height at an even step behind decor that stands out",
 			function()
 				local spec = WallPatternRules.STRIPE
-				-- a pilaster 0.1 out from the right wall and a flat sticker only 0.02 out (it would z-fight)
+				-- a pilaster 0.1 out from the right wall and a flat sticker only 0.06 out (it would z-fight)
 				local PILASTER = box(23.95, 9, 8.25, 0.1, 12, 0.5)
-				local STICKER = box(23.99, 7, 5, 0.02, 2, 2)
+				local STICKER = box(23.97, 7, 5, 0.06, 2, 2)
 				local blockers = { WAINSCOT, PILASTER, STICKER }
 				local function rightStripes(
 					behind: boolean
