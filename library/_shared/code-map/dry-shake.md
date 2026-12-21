@@ -1,0 +1,1 @@
+- Shake after the blow dry (dryShake, issue 3736): `src/client/Controllers/ScrubController.luau` (`ScrubController.dryDone`, `shakeOff`).

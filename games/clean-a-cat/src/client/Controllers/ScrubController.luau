@@ -3507,6 +3507,18 @@ function ScrubController.dryDone(v: Visit, cat: Cat)
 	v.dryAt = nil
 	v.dried = true
 	setWet(cat, 0)
+	-- (switch dryShake, issue 3736; Derek, 2026-12-21: "inbetween the blow dryer and putting bow on it doesn't feel
+	-- very fluid make it like shake or something after blow dryer done") a full bar's shake-off, as the other steps
+	-- have: the dry bar stays full while he shakes his dry fur out with a sparkle, then the bows come
+	if LiveFlags.isOn("dryShake") then
+		BrushShine.done(cat.model)
+		endStroke()
+		shakeOff(v, cat, "dry", function()
+			setStep(v, nil)
+			nextLater(v, cat)
+		end)
+		return
+	end
 	if LiveFlags.isOn(require(Shared:WaitForChild("DryStepRules")).SLOW_FLAG) then
 		-- (drySlow, issue 3495) dry at last: a shine and sparkle over the coat and a happy shake
 		BrushShine.done(cat.model)
