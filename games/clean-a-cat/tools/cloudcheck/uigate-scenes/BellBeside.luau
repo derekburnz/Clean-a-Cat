@@ -62,7 +62,9 @@ local function beside(goal: boolean)
 		error(`BellBeside: chip right end {right}, coin pill left {coins.AbsolutePosition.X}`)
 	end
 	if math.abs(middle - pillMiddle) > 3 or chip.AbsolutePosition.X < 0 then
-		error(`BellBeside: chip middle {middle}, coin pill middle {pillMiddle}, left {chip.AbsolutePosition.X}`)
+		error(
+			`BellBeside: chip middle {middle}, coin pill middle {pillMiddle}, left {chip.AbsolutePosition.X}`
+		)
 	end
 	task.delay(1.4, function()
 		bells(21350)

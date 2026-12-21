@@ -122,8 +122,7 @@ end
 local function placeBeside(chip: Frame, pill: Frame)
 	local holder = pill.Parent :: GuiObject
 	local at = pill.AbsolutePosition - holder.AbsolutePosition
-	chip.Position =
-		UDim2.fromOffset(at.X - BESIDE.gap * scale, at.Y + pill.AbsoluteSize.Y / 2)
+	chip.Position = UDim2.fromOffset(at.X - BESIDE.gap * scale, at.Y + pill.AbsoluteSize.Y / 2)
 end
 
 -- (hudDeclutter) the gentle "+N" chip at the right side, gone in about two seconds
