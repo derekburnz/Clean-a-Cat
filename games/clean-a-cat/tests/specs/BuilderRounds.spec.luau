@@ -135,12 +135,10 @@ return function()
 		it(
 			"works at the station build first, then the room build once the station one is done",
 			function()
-				expect(
-					BuilderRounds.itemOf({
-						station = { item = "SecondTub" },
-						room = { item = "HotelRoom3" },
-					})
-				).to.equal("SecondTub")
+				expect(BuilderRounds.itemOf({
+					station = { item = "SecondTub" },
+					room = { item = "HotelRoom3" },
+				})).to.equal("SecondTub")
 				expect(BuilderRounds.itemOf({ room = { item = "HotelRoom3" } })).to.equal(
 					"HotelRoom3"
 				)

@@ -133,6 +133,8 @@ BuildScene.WALK_IN_MAX = 0.8 -- seconds his walk to the first spot may take
 BuildScene.TURN = 12 -- how fast he turns (share of the way per second, eased)
 BuildScene.VIEW_TURNS = table.freeze({ 0, 30, -30, 60, -60, 90, -90, 135, -135, 180 }) :: { number } -- degrees
 BuildScene.VIEW_GAP = 1.2 -- studs the camera stays short of what it would hit
+BuildScene.ROOF_LOOK = 40 -- studs looked up for a roof: under one, the build is inside and so is the camera
+BuildScene.WAIST = 1.5 -- studs over his feet the line from the build to a spot of his runs
 
 BuildScene.DUST = BuildMoment.DUST
 BuildScene.SPARKLE = BuildMoment.SPARKLE
@@ -889,8 +891,9 @@ local function nearestBox(solid: Model, near: Vector3): (CFrame, Vector3)
 	return box, size
 end
 
--- (sceneClear) How far along from `from` toward `way` is clear, in studs: see-through and walk-through parts and
--- everything in `skip` are looked past.
+-- (sceneClear) How far along from `from` toward `way` is clear, in studs: invisible parts, hidden ones and everything
+-- in `skip` are looked past. Glass counts as solid, so the camera never looks in through a window (Derek, 2026-12-21:
+-- "camera angle would be better from inside spa to see").
 local function clearFor(from: Vector3, way: Vector3, skip: { Instance }): number
 	local params = RaycastParams.new()
 	params.FilterType = Enum.RaycastFilterType.Exclude
@@ -906,7 +909,7 @@ local function clearFor(from: Vector3, way: Vector3, skip: { Instance }): number
 		if
 			part:IsA("BasePart")
 			and (
-				(part :: BasePart).Transparency >= 0.9
+				(part :: BasePart).Transparency >= 0.98
 				or (part :: BasePart).LocalTransparencyModifier >= 0.9
 			)
 		then
@@ -933,6 +936,8 @@ local function clearView(
 ): (Vector3, number, number)
 	local usable: { number } = {}
 	local ways: { Vector3 } = {}
+	local inside = clearFor(focus, Vector3.new(0, BuildScene.ROOF_LOOK, 0), skip)
+		< BuildScene.ROOF_LOOK
 	for i, degrees in BuildScene.VIEW_TURNS do
 		local way = turned(toward, degrees)
 		local side = Vector3.new(0, 1, 0):Cross(way)
@@ -941,6 +946,15 @@ local function clearView(
 		local clear = clearFor(focus, offset * (1 + BuildScene.CUT_BACK), skip)
 		ways[i] = way
 		usable[i] = if reach > 0 then (clear - BuildScene.VIEW_GAP) / reach else 1
+		-- a build under the spa's roof is shot from under the roof too, never from the street through a window
+		local at = focus + offset * math.clamp(usable[i], 0.2, 1)
+		if
+			inside
+			and clearFor(at, Vector3.new(0, BuildScene.ROOF_LOOK, 0), skip)
+				>= BuildScene.ROOF_LOOK
+		then
+			usable[i] = -1
+		end
 		if usable[i] >= 1 then
 			break -- the first clear one is taken; no need to look further
 		end
@@ -1062,6 +1076,26 @@ local function playBuild(ghost: Ghost)
 			end
 		end
 		stops = BuilderRounds.clearOf(stops, ignore)
+		if isOn(BuildScene.CLEAR_FLAG) then
+			-- (sceneClear) no spot past a wall from the build (outside the spa, in the wall): Derek, 2026-12-21,
+			-- "builder not standing in wall outside"
+			local skip: { Instance } = { folder, sceneFolder(), builder }
+			for part in hidden do
+				table.insert(skip, part)
+			end
+			local middle =
+				Vector3.new(workBox.Position.X, workFloor + BuildScene.WAIST, workBox.Position.Z)
+			local kept: { Vector3 } = {}
+			for _, stop in stops do
+				local way = stop + Vector3.yAxis * BuildScene.WAIST - middle
+				if way.Magnitude < 0.05 or clearFor(middle, way, skip) >= way.Magnitude - 0.05 then
+					table.insert(kept, stop)
+				end
+			end
+			if #kept > 0 then
+				stops = kept
+			end
+		end
 		if #stops == 0 then
 			stops = { stand }
 		end
