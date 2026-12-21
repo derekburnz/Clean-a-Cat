@@ -70,7 +70,8 @@ function CounterJumpService.Start()
 	if folder then
 		watch(folder)
 	end
-	ReplicatedStorage:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. CounterRules.JUMP_FLAG)
+	ReplicatedStorage
+		:GetAttributeChangedSignal(LiveFlags.ATTRIBUTE_PREFIX .. CounterRules.JUMP_FLAG)
 		:Connect(function()
 			local now = plots()
 			if now then

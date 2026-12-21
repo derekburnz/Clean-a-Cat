@@ -23,7 +23,9 @@ return function()
 			expect(CounterRules.isBarrier("CleanACat_Area_SpaCounterWall_Barrier")).to.equal(true)
 			-- other stands' boxes and the room's barriers are not the counter's
 			expect(CounterRules.isBarrier("CleanACat_Prop_CodesStand_Barrier")).to.equal(false)
-			expect(CounterRules.isBarrier("CleanACat_Area_BackDoorBuilding_Barrier")).to.equal(false)
+			expect(CounterRules.isBarrier("CleanACat_Area_BackDoorBuilding_Barrier")).to.equal(
+				false
+			)
 			expect(CounterRules.isBarrier("")).to.equal(false)
 		end)
 	end)
