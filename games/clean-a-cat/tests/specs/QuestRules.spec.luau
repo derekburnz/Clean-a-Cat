@@ -108,7 +108,7 @@ return function()
 		it("never draws a quest whose switch is off", function()
 			local b = book()
 			QuestRules.refresh(b, 1, 1, function(flag: string)
-				return flag ~= "heartBar" and flag ~= "dirtLevels"
+				return flag ~= "heartBar" and flag ~= "dirtLevels" and flag ~= QuestRules.FIVE_FLAG
 			end, seq({ 0, 0 }))
 			table.sort(b.daily)
 			expect(table.concat(b.daily, ",")).to.equal("bow3,wash5")
