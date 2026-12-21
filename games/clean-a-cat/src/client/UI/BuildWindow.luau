@@ -1542,7 +1542,8 @@ function redraw()
 	end
 	-- (buildTop, issue 3764, Derek 2026-12-21: "if not many ugprades left bring them to the top no need for so much
 	-- blank space") the rows sit at the top of the list, under the tabs, and are not spread to its middle
-	RoomFill.spread(p.scroller, nil, LiveFlags.isOn("buildTop"))
+	-- The Tub tab's block keeps its spread over the whole list (it is one block, already as tall as the room).
+	RoomFill.spread(p.scroller, nil, LiveFlags.isOn("buildTop") and tub == nil)
 	local at = litAt
 	if at ~= nil then
 		-- the lit row in view: at the top of the list, or as far down as the list scrolls
