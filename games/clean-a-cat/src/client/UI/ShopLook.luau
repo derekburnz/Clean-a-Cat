@@ -20,6 +20,7 @@ local CrateRules = require(Shared:WaitForChild("CrateRules"))
 local LooksPackRules = require(Shared:WaitForChild("LooksPackRules"))
 local SaleRules = require(Shared:WaitForChild("SaleRules"))
 local ShopViewRules = require(Shared:WaitForChild("ShopViewRules"))
+local StarterViewRules = require(Shared:WaitForChild("StarterViewRules"))
 local StoreTabRules = require(Shared:WaitForChild("StoreTabRules"))
 
 local CrateOddsStrip = require(script.Parent:WaitForChild("CrateOddsStrip"))
@@ -27,6 +28,7 @@ local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent:WaitForChild("Kit"))
 local RoomFill = require(script.Parent:WaitForChild("RoomFill"))
 local ShopMotion = require(script.Parent:WaitForChild("ShopMotion"))
+local StarterHero = require(script.Parent:WaitForChild("StarterHero"))
 
 local ShopLook = {}
 
@@ -455,19 +457,46 @@ local function hero(entry: StoreTabRules.Entry, page: Instance, ctx: Ctx, s: Siz
 	ShopMotion.shine(c, HERO_FILL, HERO_LIGHT)
 	local inset = 10
 	local picSide = s.heroH - 2 * inset
-	local pic = tile(entry, c, picSide, s.tag, true)
-	pic.Position = UDim2.fromOffset(inset, inset)
-	if entry.was and not entry.owned and not entry.locked and SaleRules.endsWords(ctx.isOn) then
-		endsChip(pic, SaleRules.ENDS_SHORT, s.tag - 2)
-	end
-	if entry.kind == "pass" or entry.kind == "pack" or entry.kind == "everypass" then
-		ctx.info(entry, pic) -- (passInfo) the dot draws only while that switch has info for the card
-	end
 	local buyW = math.min(s.heroBuyW, math.floor(width * 0.3))
 	local buyH = ctx.tap(s.buy)
+	-- (starterHero, issue 3803) the Starter Pack's card shows what is inside and the saving under its name; where the
+	-- tiles would be too small beside the big picture (a phone), the big picture gives way (Midas is a tile too)
+	local starter: StarterHero.Plan? = if entry.kind == "starter"
+			and not entry.owned
+			and ctx.isOn(StarterViewRules.HERO_FLAG)
+		then StarterHero.plan(entry.price, ctx.isOn)
+		else nil
+	local showPic, tileSide, midRoom, withLine = true, 0, 0, false
+	if starter then
+		local function room(pic: boolean): number
+			return width - (if pic then inset + picSide + 14 else 2 * inset) - buyW - 2 * inset
+		end
+		local function high(line: boolean): number
+			-- the column's rows and its three gaps, 4 px clear at the top and foot
+			return s.heroH - 8 - (s.heroName + 6) - 3 * 6 - 6 - StarterHero.rest(s.tag, line)
+		end
+		withLine = s.line > 0 and high(true) >= StarterHero.LEAST
+		tileSide = StarterHero.side(#starter.items, room(true), high(withLine))
+		local without = StarterHero.side(#starter.items, room(false), high(withLine))
+		if tileSide < math.min(StarterHero.LEAST, without) then
+			showPic, tileSide = false, without
+		end
+		midRoom = room(showPic)
+	end
+	local left = if showPic then inset + picSide + 14 else 2 * inset
+	if showPic then
+		local pic = tile(entry, c, picSide, s.tag, true)
+		pic.Position = UDim2.fromOffset(inset, inset)
+		if entry.was and not entry.owned and not entry.locked and SaleRules.endsWords(ctx.isOn) then
+			endsChip(pic, SaleRules.ENDS_SHORT, s.tag - 2)
+		end
+		if entry.kind == "pass" or entry.kind == "pack" or entry.kind == "everypass" then
+			ctx.info(entry, pic) -- (passInfo) the dot draws only while that switch has info for the card
+		end
+	end
 	local middle = frame("Words", c)
-	middle.Position = UDim2.fromOffset(inset + picSide + 14, 0)
-	middle.Size = UDim2.new(1, -(inset + picSide + 14 + buyW + 2 * inset), 1, 0)
+	middle.Position = UDim2.fromOffset(left, 0)
+	middle.Size = UDim2.new(1, -(left + buyW + 2 * inset), 1, 0)
 	local stack = list(middle, false, 6)
 	stack.VerticalAlignment = Enum.VerticalAlignment.Center
 	local name = words("Name", middle, s.heroName)
@@ -475,11 +504,16 @@ local function hero(entry: StoreTabRules.Entry, page: Instance, ctx: Ctx, s: Siz
 	name.Size = UDim2.new(1, 0, 0, s.heroName + 6)
 	name.Text = entry.name
 	Kit.shrinkToFit(name, s.heroName)
-	local chip = tag(entry, middle, s.tag)
+	if starter and tileSide > 0 then
+		StarterHero.draw(middle, starter, tileSide, midRoom, s.tag, withLine)
+	else
+		starter = nil
+	end
+	local chip = if starter then nil else tag(entry, middle, s.tag)
 	if chip then
 		chip.LayoutOrder = 2
 	end
-	local say = lineOf(entry, ctx.isOn)
+	local say = if starter then "" else lineOf(entry, ctx.isOn)
 	if say ~= "" then
 		local line = words("What", middle, math.max(s.line, 17))
 		line.LayoutOrder = 3

@@ -355,4 +355,30 @@ function StarterViewRules.across(usual: number, count: number, tiled: boolean): 
 	return usual
 end
 
+-- Switch starterHero (issue 3803, Derek 2026-12-21: "sell the starter pack in the banner better showing the savings and
+-- all it gives since its a long empty banner"): the Shop's Featured big card for the pack (UI/ShopLook hero, drawn by
+-- UI/StarterHero) shows every item inside as a picture with its badge (Midas too with starterPet), a green "Save N
+-- Robux" chip and the parts' worth in plain words. The saving is against the passes' own prices today, read live from
+-- Roblox (the same sum the window shows as "Worth N Robux on their own"), so it is always true: nothing is struck
+-- through (the 2026-12-09 starterTriple decision) and no chip shows while a price is missing or the pack saves nothing.
+StarterViewRules.HERO_FLAG = "starterHero"
+
+-- The parts' worth and the Robux saved, or nil, nil (from `saving`: every price known and the pack below the sum).
+function StarterViewRules.saved(items: { Item }, pack: number?): (number?, number?)
+	local total = StarterViewRules.saving(items, pack)
+	if total == nil or pack == nil then
+		return nil, nil
+	end
+	return total, total - pack
+end
+
+function StarterViewRules.savedText(robux: number): string
+	return `Save {robux} Robux`
+end
+
+-- The plain line beside the chip: what the parts cost one by one, never struck.
+function StarterViewRules.aloneText(total: number): string
+	return `{total} Robux on their own`
+end
+
 return table.freeze(StarterViewRules)
