@@ -5,7 +5,9 @@ crawls as the camera moves (Derek 2026-10-30: table tops that "spin", the night 
 The toolkit's z-fight test runs on the Blender meshes, but the Part export rebuilds them from Roblox's own shapes
 (a smooth Cylinder for a 16 sided disc, boxes for a ring), so faces that were apart in Blender can meet in game.
 This looks at the Parts themselves: Block faces, Cylinder caps and WedgePart flat faces. A pair counts when its
-faces are within NEAR of one plane and the spot just in front of the overlap is not inside a third solid part.
+faces are within NEAR of one plane and the overlap is not hidden by a third solid part: the spot just in front of its
+middle is clear, or, when a part covers the middle, a grid over the whole overlap leaves COVER_MIN or more uncovered
+(#3766: a ribbon down the middle of a crate's side hid the slats flickering either side of it).
 
 `unfight(tree)` (rbx_export runs it on every model it writes) settles each pair by moving the smaller face: out to
 LIFT in front of the bigger one when it was level with it or in front, so trims, rims and bulbs stand proud; back
@@ -37,6 +39,8 @@ SEE_DEPTH = 0.004       # studs: see-through parts sunk further than this into e
 SEE_GRID = 9            # test points per axis inside each see-through part
 GROUND = 0.05           # studs: undersides at or below this height sit on the floor
 MIN_AREA = 0.002        # studs squared
+COVER_GRID = 12         # test points per side over an overlap whose middle a third part covers (#3766)
+COVER_MIN = 0.05        # studs squared: what such an overlap may leave uncovered (hidden lid undersides and the like)
 
 
 def _tier(path):
@@ -219,9 +223,31 @@ def _looks_same(a, b):
         max(abs(a["color"][i] - b["color"][i]) for i in range(3)) < 0.01
 
 
+def _in_poly(poly, x, y):
+    """Inside a counter-clockwise convex polygon."""
+    return all((poly[m][0] - poly[m - 1][0]) * (y - poly[m - 1][1]) -
+               (poly[m][1] - poly[m - 1][1]) * (x - poly[m - 1][0]) >= 0 for m in range(len(poly)))
+
+
+def _uncovered(inter, area, covered):
+    """How much of the overlap `inter` (area `area`) no third part covers: a COVER_GRID by COVER_GRID grid over its
+    box, each point inside it tested with `covered(u, v)`."""
+    xs, ys = [x for x, _ in inter], [y for _, y in inter]
+    seen = shows = 0
+    for i in range(COVER_GRID):
+        for k in range(COVER_GRID):
+            x = min(xs) + (max(xs) - min(xs)) * (i + 0.5) / COVER_GRID
+            y = min(ys) + (max(ys) - min(ys)) * (k + 0.5) / COVER_GRID
+            if _in_poly(inter, x, y):
+                seen += 1
+                shows += not covered(x, y)
+    return area * shows / seen if seen else 0.0
+
+
 def find(parts, min_area=MIN_AREA):
     """Fighting face pairs among `parts` (records from _walk), biggest overlap first: (area, (part, sign, axis,
-    plane, face area), (the other), centre, normal)."""
+    plane, face area), (the other), centre, normal). The area is the part of the overlap no third part covers when
+    one covers its middle."""
     for p in parts:
         r = math.sqrt(sum(s * s for s in p["size"])) / 2
         p["lo"] = [p["pos"][i] - r for i in range(3)]
@@ -269,12 +295,19 @@ def find(parts, min_area=MIN_AREA):
                 cu = sum(x for x, _ in inter) / len(inter)
                 cv = sum(y for _, y in inter) / len(inter)
                 c = _add(_add((n1[0] * d2, n1[1] * d2, n1[2] * d2), u, cu), v, cv)
-                q = _add(c, n1, LIFT + 0.01)
-                cellk = tuple(int(q[i] // cell) for i in range(3))
                 shown = max(p1.get("tier", 0), p2.get("tier", 0))  # a later tier's part is not there to cover it
-                if any(o is not p1 and o is not p2 and o.get("tier", 0) <= shown and _inside(o, q)
-                       for o in grid.get(cellk, [])):
-                    continue                                      # covered by a third part
+
+                def covered(pu, pv):
+                    q = _add(_add((n1[0] * (d2 + LIFT + 0.01), n1[1] * (d2 + LIFT + 0.01),
+                                   n1[2] * (d2 + LIFT + 0.01)), u, pu), v, pv)
+                    return any(o is not p1 and o is not p2 and o.get("tier", 0) <= shown and _inside(o, q)
+                               for o in grid.get(tuple(int(q[i] // cell) for i in range(3)), []))
+                if covered(cu, cv):
+                    # #3766: a third part over the middle (a ribbon down a crate's side) can leave the rest of the
+                    # overlap flickering, so test a grid over all of it and keep the pair when enough shows
+                    area = _uncovered(inter, area, covered)
+                    if area < COVER_MIN:
+                        continue                                  # covered by a third part
                 found.append((area, (p1, s1, j1, d1, _area(a)), (p2, s2, j2, d2, _area(b)), c, n1))
     found.sort(key=lambda f: -f[0])
     return found

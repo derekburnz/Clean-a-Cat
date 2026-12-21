@@ -72,7 +72,7 @@ Paths: `tools/` means `games/clean-a-cat/tools/`, `wf` means `.github/workflows/
 | Folder | Use when |
 |---|---|
 | `assets/clean-a-cat/blender/` (`build_all.py`, `gates.py`, `rbx_zfight.py`, `rbx_bowfit.py`, `rbx_render.py`, `flat_gate.py`) | Every model build: the five checks in model `CONTEXT.md` |
-| `library/areas/model/tools/` | `grounded.py` (nothing floating), `accessory_fit.py`, `carrier_fit.py`, `placed_check.py`, `qa_pairs.py`, `manifest_row.py`; the rest are one-off sheets to copy from |
+| `library/areas/model/tools/` | `grounded.py` (nothing floating), `zfstrict.py` (every flicker pair with any uncovered spot, no minimum: run from the blender folder on a changed model; report only, issues 3760, 3766), `accessory_fit.py`, `carrier_fit.py`, `placed_check.py`, `qa_pairs.py`, `manifest_row.py`; the rest are one-off sheets to copy from |
 | `library/areas/review-qa/tools/` | `pr_qa.sh` on every model PR |
 | `library/areas/motion-fx/tools/`, `library/areas/motion-fx/video-tools/` | Look sheets with no Studio; cutting store and social video (ffmpeg). The page video with music lined up to the picture and sound effects: skill `page-video`. The store page upload as a gameplay preview Roblox accepts, and its format check before Derek uploads: `video-tools/page-video/gameplay-take.md`, `finish_gameplay.sh`, `check_take.sh` (issue 3567) |
 | `library/areas/growth/story-kit/` | The animated story video engine |
