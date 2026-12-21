@@ -9,6 +9,8 @@
 -- (BubbleController); the server only keeps the save's list of bubbles already shown (BubbleService), mirrored to the
 -- Player attribute ATTRIBUTE so a rejoin never shows one twice.
 
+local PawLess = require(script.Parent:WaitForChild("PawLess"))
+
 local BubbleRules = {}
 
 BubbleRules.FLAG = "sudsBubble"
@@ -239,7 +241,8 @@ function BubbleRules.asQuick(
 	end
 	local out = table.clone(bubble)
 	out.showMe = bubble.showMe and opensWindow
-	out.picture = BubbleRules.PICTURES[bubble.id]
+	local picture = BubbleRules.PICTURES[bubble.id]
+	out.picture = if picture then PawLess.swap(picture, "open") else nil -- (pawLess)
 	return table.freeze(out) :: Bubble
 end
 

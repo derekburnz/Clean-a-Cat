@@ -15,6 +15,7 @@
 -- pet's own face (CatPassViewRules.Cell.pet, UI/Portraits) in place of the plain pets picture. Pure, so tests/specs/CatPassInfoViewRules.spec.luau covers it.
 local CatPassRules = require(script.Parent:WaitForChild("CatPassRules"))
 local LiveFlags = require(script.Parent:WaitForChild("LiveFlags"))
+local PawLess = require(script.Parent:WaitForChild("PawLess"))
 
 local CatPassInfoViewRules = {}
 
@@ -44,10 +45,17 @@ function CatPassInfoViewRules.steps(paidOn: boolean): { Step }
 	local daily = CatPassRules.POINTS.daily.points
 	local wash = (CatPassRules.source("wash", LiveFlags.isOn(CatPassRules.FAST_FLAG)) :: any).points -- (catPassFast)
 	local level = CatPassRules.LEVEL_POINTS
+	local points = PawLess.words() -- (pawLess) "pass stars", to match their picture
 	local out = {
-		step("Quests", `+{daily}`, `A quest done gives {daily} paws`, false, false),
-		step("QuestWash", `+{wash}`, `A cat washed gives {wash} paws`, true, false),
-		step("Paw", tostring(level), `{level} paws fill a level`, true, false),
+		step("Quests", `+{daily}`, `A quest done gives {daily} {points}`, false, false),
+		step("QuestWash", `+{wash}`, `A cat washed gives {wash} {points}`, true, false),
+		step(
+			PawLess.icon("passPoint"),
+			tostring(level),
+			`{level} {points} fill a level`,
+			true,
+			false
+		),
 		step("Gift", "Reward", "Every level gives a reward", false, false),
 	}
 	if paidOn then
@@ -61,8 +69,9 @@ end
 
 -- The sentence under the row on a big screen.
 function CatPassInfoViewRules.line(levels: number, paidOn: boolean): string
+	local points = PawLess.words()
 	local text =
-		`Do quests and wash cats to get paws. Every {CatPassRules.LEVEL_POINTS} paws is a level, and each of the {levels} levels gives a reward.`
+		`Do quests and wash cats to get {points}. Every {CatPassRules.LEVEL_POINTS} {points} is a level, and each of the {levels} levels gives a reward.`
 	if paidOn then
 		text ..= " Paid adds one more reward on every level."
 	end

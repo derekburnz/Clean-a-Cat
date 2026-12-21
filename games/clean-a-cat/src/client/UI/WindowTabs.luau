@@ -28,6 +28,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TextService = game:GetService("TextService")
 
 local LiveFlags = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LiveFlags"))
+local PawLess = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("PawLess"))
 
 local Comfort = require(script.Parent:WaitForChild("Comfort"))
 local Icons = require(script.Parent:WaitForChild("HUD"):WaitForChild("Icons"))
@@ -274,7 +275,7 @@ local function tabButton(
 	pic.Size = UDim2.fromScale(0.74, 0.74)
 	pic.ZIndex = 22
 	pic.Parent = face
-	local icon = MenuIcons.icon(tab.window, tab.icon) -- (menuIcons) a merged menu's own picture
+	local icon = PawLess.swap(MenuIcons.icon(tab.window, tab.icon), "pass") -- (menuIcons) a merged menu's own picture
 	roundPhoto(Icons.draw(icon, pic), icon)
 	local check = waitingFn
 	if check and not lit and check(tab.window) then
@@ -371,7 +372,7 @@ local function rowPill(
 	pic.Size = UDim2.fromOffset(high - 8, high - 8)
 	pic.ZIndex = 22
 	pic.Parent = face
-	local icon = MenuIcons.icon(tab.window, tab.icon) -- (menuIcons) a merged menu's own picture
+	local icon = PawLess.swap(MenuIcons.icon(tab.window, tab.icon), "pass") -- (pawLess) the CatPass tab's paw
 	roundPhoto(Icons.draw(icon, pic), icon)
 	if word then
 		local label = Instance.new("TextLabel")

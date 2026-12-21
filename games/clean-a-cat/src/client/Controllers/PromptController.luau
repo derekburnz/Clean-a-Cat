@@ -29,6 +29,7 @@ local Icons =
 	require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("HUD"):WaitForChild("Icons"))
 local Kit = require(script.Parent.Parent:WaitForChild("UI"):WaitForChild("Kit"))
 local LiveFlags = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LiveFlags"))
+local PawLess = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("PawLess"))
 local PillLayout = require(script.Parent.Parent:WaitForChild("Spa"):WaitForChild("PillLayout"))
 local UI = require(script.Parent.Parent:WaitForChild("UI"))
 local WashScreenRules =
@@ -282,7 +283,7 @@ local function show(prompt: ProximityPrompt, input: Enum.ProximityPromptInputTyp
 		paw.Position = UDim2.fromScale(0.5, 0.5)
 		paw.Size = UDim2.fromOffset(TAKE_HAND - 4, TAKE_HAND - 4)
 		paw.Parent = badge
-		Icons.draw(THEME_ICON, paw)
+		Icons.draw(PawLess.swap(THEME_ICON, "take"), paw) -- (pawLess)
 	elseif take then
 		pill.BackgroundColor3 = Kit.TICK_STRONG -- 1E7A45: white words at 5.4 to 1
 		gradient:Destroy()

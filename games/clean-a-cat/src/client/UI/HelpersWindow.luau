@@ -39,6 +39,7 @@ local HelperLookRules = require(Shared:WaitForChild("HelperLookRules"))
 local HelperTabRules = require(Shared:WaitForChild("HelperTabRules"))
 local HelperViewRules = require(Shared:WaitForChild("HelperViewRules"))
 local LiveFlags = require(Shared:WaitForChild("LiveFlags"))
+local PawLess = require(Shared:WaitForChild("PawLess"))
 local WorkerRules = require(Shared:WaitForChild("WorkerRules"))
 
 local BuyGuard = require(script.Parent:WaitForChild("BuyGuard"))
@@ -380,7 +381,7 @@ local function drawRow(
 			paw.AnchorPoint = Vector2.new(0.5, 0.5)
 			paw.Position = UDim2.fromScale(0.5, 0.5)
 			paw.Size = UDim2.fromScale(0.6, 0.6)
-			Icons.draw("Paw", paw, true)
+			Icons.draw(PawLess.icon("pet"), paw, true)
 			Kit.plusBadge(box)
 		end
 		local petTap = Instance.new("TextButton")
