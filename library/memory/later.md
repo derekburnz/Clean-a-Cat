@@ -29,3 +29,4 @@ description: Work parked for later. Derek 2026-12-09: keep "do later" info in fi
 - Open follow-up issues needing threads (2026-12-16): 3381 (re-render 108 level 4 card pictures after PR 3408), 3399 (sitting Jade loose pieces), 3402 (Snow Globe odds heading outline), 3351 (Pets off screen, after windowSteady).
 - From PR 3404 (foam), bugs not filed yet: heart shaped hidden marks never use their coat decal (wrong key); wash screen misses world labels that turn on mid wash. File and fix.
 - Live push add-on: run notify-key on live for event_next (Derek's go words at push), fill live slot in NotifyRules.EVENT_MESSAGE_IDS, then eventAsk and eventNotify can go on in live.
+- 2026-12-21: Roblox approved the store video appeal (video quality review); it will show on the game page. No further action.
