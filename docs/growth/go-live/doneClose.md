@@ -1,0 +1,1 @@
+- `doneClose` (issue 3807): a goal done by one tap in a window (Upgrade the Brush, a build, a hire) closes that window at once, unless the next goal is in the same window. Client only. Check on dev at Upgrade the Brush: tap Upgrade, the Build window closes and the goal card shows it done, then the next goal. Live on Derek's word.

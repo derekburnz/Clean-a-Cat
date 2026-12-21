@@ -1,0 +1,30 @@
+--!strict
+return function()
+	local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
+	local FoamTurnRules = require(Shared:WaitForChild("FoamTurnRules")) :: any
+	local LiveFlags = require(Shared:WaitForChild("LiveFlags")) :: any
+
+	describe("FoamTurnRules (foamTurn, issue 3736)", function()
+		it("ships behind a switch that starts off", function()
+			expect(LiveFlags.OFF_BY_DEFAULT[FoamTurnRules.FLAG]).to.equal(true)
+		end)
+		it("turns three quarters with the switch, else as before", function()
+			expect(FoamTurnRules.turns(true, 1)).to.equal(3)
+			expect(FoamTurnRules.turns(false, 1)).to.equal(1)
+			expect(FoamTurnRules.turns(false, 2)).to.equal(2)
+		end)
+		it("ranks the side facing the camera first", function()
+			local cam = Vector3.new(0, 2, 5)
+			local front = FoamTurnRules.facing(Vector3.new(0, 1, 1), cam)
+			local side = FoamTurnRules.facing(Vector3.new(1, 0, 0), cam)
+			local back = FoamTurnRules.facing(Vector3.new(0, 0, -1), cam)
+			expect(front > side).to.equal(true)
+			expect(side > back).to.equal(true)
+			expect(math.abs(front - 1) < 1e-6).to.equal(true)
+		end)
+		it("gives 0 for a zero or bad offset", function()
+			expect(FoamTurnRules.facing(Vector3.new(0, 1, 0), Vector3.new(0, 0, 1))).to.equal(0)
+			expect(FoamTurnRules.facing(Vector3.new(0 / 0, 0, 0), Vector3.new(0, 0, 1))).to.equal(0)
+		end)
+	end)
+end

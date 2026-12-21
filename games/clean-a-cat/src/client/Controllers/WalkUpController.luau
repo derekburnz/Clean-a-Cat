@@ -12,6 +12,10 @@
 --                present waits
 --   Group        (walkUpStands with groupStand, issue 2341) the group reward stand opens the Gift card until the gift
 --                is claimed; "!" while the gift is lit and not claimed
+--   Expedition   (expeditionRing with expeditionDesk, issue 3720) the Cat Hotel's Expedition check-in on the player's
+--                own plot opens the Expeditions window from its mint half ring (Derek 2026-12-21: "expeditions menu
+--                should auto open when on the stand area"); its "!" stays ExpeditionDeskController's, shown inside
+--                the spa too
 -- With walkUpStands on, every stand gets the same drawn ring (StandRing: RADIUS, in front of the stand, its colour and
 -- picture; a ring built into the model is hidden), fitted inside the server's reach (WalkUpRules.fit) and kept apart
 -- from its neighbours (WalkUpRules.apart); with stationLayout on (issue 2567) a town stand's ring is centred on it and
@@ -35,6 +39,8 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local AdventBoardRules = require(Shared:WaitForChild("AdventBoardRules"))
 local AdventRules = require(Shared:WaitForChild("AdventRules"))
 local CarryRules = require(Shared:WaitForChild("CarryRules"))
+local ExpeditionDeskRules = require(Shared:WaitForChild("ExpeditionDeskRules"))
+local ExpeditionViewRules = require(Shared:WaitForChild("ExpeditionViewRules"))
 local FeedbackRules = require(Shared:WaitForChild("FeedbackRules"))
 local GiftRules = require(Shared:WaitForChild("GiftRules"))
 local GiftViewRules = require(Shared:WaitForChild("GiftViewRules"))
@@ -68,6 +74,8 @@ type Station = {
 	drawn: () -> boolean, -- uses the drawn ring (else the model's own `ring` part)
 	models: () -> { Model }, -- every copy standing now
 	ring: string?, -- the name ending of the model's own ring part (its middle), while not drawn
+	own: ((model: Model) -> (Vector3?, number?))?, -- (issue 3720) the ring's middle and radius, measured by the station
+	ownBang: boolean?, -- its "!" is hung by its own controller: the slow pass leaves it alone
 	colour: Color3,
 	icon: string, -- the drawn ring's picture (Icons)
 	reach: number?, -- studs from the stand's spot the server takes its window's actions
@@ -278,6 +286,40 @@ local STATIONS: { Station } = {
 			)
 		end,
 	},
+	{
+		-- (expeditionRing, issue 3720) the Expedition check-in's half ring mat, on the player's own plot only
+		name = "Expedition",
+		on = function()
+			local expeditions = controllers.ExpeditionController
+			return ExpeditionDeskRules.ringOn(LiveFlags.isOn)
+				and expeditions ~= nil
+				and expeditions.ready() == true
+		end,
+		drawn = function()
+			return false
+		end,
+		models = function()
+			local desks = controllers.ExpeditionDeskController
+			local desk: Model? = if desks then desks.desk() else nil
+			return if desk then { desk } else {}
+		end,
+		own = function(model: Model): (Vector3?, number?)
+			local spot = model:FindFirstChild(ExpeditionDeskRules.PROMPT_SPOT, true)
+			if spot and spot:IsA("Attachment") then
+				return (spot :: Attachment).WorldPosition, ExpeditionDeskRules.RING_RADIUS
+			end
+			return nil, nil
+		end,
+		ownBang = true,
+		colour = Color3.fromHex("8FE3C8"),
+		icon = "Paw",
+		settle = true,
+		prompt = ExpeditionDeskRules.PROMPT_NAME, -- ExpeditionController's
+		window = ExpeditionViewRules.WINDOW,
+		open = function()
+			UI.open(ExpeditionViewRules.WINDOW)
+		end,
+	},
 }
 
 local function ownRingAt(model: Model, ending: string): Vector3?
@@ -401,8 +443,23 @@ local function survey()
 				StandRing.clear(model)
 				StandRing.hideOwn(model, false)
 				local ending = station.ring
-				local at = if on and ending then ownRingAt(model, ending) else nil
-				if at then
+				local measure = station.own
+				local at: Vector3?, radius: number? = nil, nil
+				if on and measure then
+					at, radius = measure(model)
+				elseif on and ending then
+					at = ownRingAt(model, ending)
+				end
+				if at and radius then
+					table.insert(found, {
+						station = station,
+						model = model,
+						x = at.X,
+						z = at.Z,
+						radius = radius,
+					})
+					ringStands = true
+				elseif at then
 					table.insert(found, {
 						station = station,
 						model = model,
@@ -414,6 +471,9 @@ local function survey()
 				end
 			end
 			prompts(station, model, ringStands)
+			if station.ownBang then
+				continue
+			end
 			local bang = station.bang
 			ReadyBang.set(
 				model,

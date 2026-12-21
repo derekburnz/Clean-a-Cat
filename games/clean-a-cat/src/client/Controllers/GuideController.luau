@@ -17,6 +17,7 @@ local BuildArrowRules = require(Shared:WaitForChild("BuildArrowRules"))
 local BuildViewRules = require(Shared:WaitForChild("BuildViewRules"))
 local CarryRules = require(Shared:WaitForChild("CarryRules"))
 local CounterRules = require(Shared:WaitForChild("CounterRules"))
+local DoneCloseRules = require(Shared:WaitForChild("DoneCloseRules"))
 local FloorTrail = require(script.Parent.Parent:WaitForChild("Spa"):WaitForChild("FloorTrail"))
 local GoTubRules = require(Shared:WaitForChild("GoTubRules"))
 local GoalVarietyRules = require(Shared:WaitForChild("GoalVarietyRules"))
@@ -41,7 +42,37 @@ local GuideController = {}
 
 local player = Players.LocalPlayer
 
+-- (switch doneClose, issue 3807) A goal done by one tap in a window closes that window, so the card shows it done and
+-- the next goal at once. Done is the step waiting for Claim (guideClaim) or the guide moving past it; each step closes
+-- once. `seen` is the step last looked at, `closed` the guide place already handled.
+local done = { seen = nil :: { at: number, id: string }?, closed = nil :: number? }
+
+local function closeDone()
+	local at = player:GetAttribute(GuideRules.AT_ATTRIBUTE)
+	local before = done.seen
+	local now = if type(at) == "number" then GuideRules.stepNow(at, LiveFlags.isOn) else nil
+	done.seen = if now and type(at) == "number" then { at = at, id = now.id } else nil
+	if not LiveFlags.isOn(DoneCloseRules.FLAG) then
+		return
+	end
+	local window: string? = nil
+	if now and type(at) == "number" and player:GetAttribute(GuideRules.READY_ATTRIBUTE) == true then
+		if done.closed ~= at then
+			done.closed = at
+			local after = GuideRules.stepNow(at + 1, LiveFlags.isOn)
+			window = DoneCloseRules.closes(now.id, if after then after.id else nil, LiveFlags.isOn)
+		end
+	elseif before and type(at) == "number" and at > before.at and done.closed ~= before.at then
+		done.closed = before.at
+		window = DoneCloseRules.closes(before.id, if now then now.id else nil, LiveFlags.isOn)
+	end
+	if window and UI.isOpen(window) then
+		UI.close(window)
+	end
+end
+
 local function refresh()
+	closeDone()
 	UI.setGuide(GuideViewRules.line(
 		player:GetAttribute(GuideRules.AT_ATTRIBUTE),
 		player:GetAttribute(GuideRules.COUNT_ATTRIBUTE),
@@ -50,7 +81,8 @@ local function refresh()
 		LiveFlags.isOn(GuideRules.LEVELS_FLAG), -- toolLevels: "Upgrade the Brush" (issue 2915)
 		LiveFlags.isOn(GuideRules.PACE_FLAG), -- goalPace (issue 3368)
 		LiveFlags.isOn(GuideRules.WORD_FLAG), -- goalLevelWord (issue 3370)
-		LiveFlags.isOn(GuideRules.LOUD_FLAG) -- firstLoud: "Wash 4 cats" first (issue 3684)
+		LiveFlags.isOn(GuideRules.LOUD_FLAG), -- firstLoud: "Wash 4 cats" first (issue 3684)
+		LiveFlags.isOn(GuideRules.END_FLAG) -- goalEnd: no card past the fixed goals (issue 3734)
 	))
 end
 

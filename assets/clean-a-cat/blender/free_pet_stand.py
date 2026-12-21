@@ -42,6 +42,11 @@ What changed from the group stand, and why:
     stanchions or six presents round it
   * smaller (7.4 across, was 9.6) so its walk-up ring in front can sit back off the road round the fountain
   * every piece rests on another (library/areas/model/tools/grounded.py walks the parts up from the ground)
+
+Issue 3760 (Derek 2026-12-21: "i can see the z fighting on the free pet crate when walking"): the slats and rails ran
+0.02 into the corner posts, so the export's unfight pushed the top and bottom slats back 0.02, right into the plane of
+the brown wall behind them, on all four sides. The walls now sit WALL_IN (0.09) in from the sides, behind the slats'
+backs, and the slats and rails end at the posts, so no face of theirs meets a post's or a wall's.
 """
 
 import math
@@ -62,6 +67,7 @@ K = 1.55                                        # the crate over the gift crate 
 W, D, H = 2.4 * K, 2.0 * K, 1.55 * K            # 3.72 wide, 3.1 deep, 2.4 to the rim
 CY = 0.3                                        # the crate's middle, a little back so the front has carpet
 WALL = 0.1 * K
+WALL_IN = 0.09                                  # the walls' outer faces this far in from the crate's sides (#3760)
 POST_C = 0.22 * K                               # a corner post's side
 RAIL_LO, RAIL_HI = 0.22 * K, 0.2 * K
 SLATS = 3
@@ -127,26 +133,26 @@ def _crate(b, g):
     zone = H - RAIL_LO - RAIL_HI
     slat_h = (zone - GAP * (SLATS + 1)) / SLATS
     for sy in (1, -1):                                                                             # front and back
-        y = CY + sy * (hd - 0.03 - WALL / 2)
-        b.box_base((0, y, z0 + 0.02), (W - 0.08, WALL, H - 0.03), DARK, bevel=False)
+        y = CY + sy * (hd - WALL_IN - WALL / 2)
+        b.box_base((0, y, z0 + 0.02), (W - 2 * WALL_IN - 0.02, WALL, H - 0.03), DARK, bevel=False)
         for i in range(SLATS):
             z = z0 + RAIL_LO + GAP + i * (slat_h + GAP)
-            b.box_base((0, CY + sy * (hd - 0.04), z), (W - 2 * POST_C + 0.04, 0.06, slat_h), SLAT, bevel=False)
-        b.box_base((0, CY + sy * (hd - 0.04), z0 + 0.006), (W - 2 * POST_C + 0.02, 0.07, RAIL_LO - 0.006), FRAME,
+            b.box_base((0, CY + sy * (hd - 0.04), z), (W - 2 * POST_C, 0.06, slat_h), SLAT, bevel=False)
+        b.box_base((0, CY + sy * (hd - 0.04), z0 + 0.006), (W - 2 * POST_C, 0.07, RAIL_LO - 0.006), FRAME,
                    bevel=False)
-        b.box_base((0, CY + sy * (hd - 0.04), z0 + H - RAIL_HI), (W - 2 * POST_C + 0.02, 0.07, RAIL_HI), FRAME,
+        b.box_base((0, CY + sy * (hd - 0.04), z0 + H - RAIL_HI), (W - 2 * POST_C, 0.07, RAIL_HI), FRAME,
                    bevel=False)
         # the ribbon down the middle of the front and the back, over the slats and the rails
         b.box_base((0, CY + sy * (hd + 0.005), z0 + 0.01), (0.34 * K, 0.1, H - 0.047), GOLD, bevel=False)
     for sx in (1, -1):                                                                             # the two sides
-        x = sx * (hw - 0.03 - WALL / 2)
-        b.box_base((x, CY, z0 + 0.03), (WALL, D - 0.06 - 2 * WALL - 0.004, H - 0.05), DARK, bevel=False)
+        x = sx * (hw - WALL_IN - WALL / 2)
+        b.box_base((x, CY, z0 + 0.03), (WALL, D - 2 * WALL_IN - 2 * WALL - 0.004, H - 0.05), DARK, bevel=False)
         for i in range(SLATS):
             z = z0 + RAIL_LO + GAP + i * (slat_h + GAP)
-            b.box_base((sx * (hw - 0.04), CY, z), (0.06, D - 2 * POST_C + 0.04, slat_h), SLAT, bevel=False)
-        b.box_base((sx * (hw - 0.04), CY, z0 + 0.006), (0.07, D - 2 * POST_C + 0.02, RAIL_LO - 0.006), FRAME,
+            b.box_base((sx * (hw - 0.04), CY, z), (0.06, D - 2 * POST_C, slat_h), SLAT, bevel=False)
+        b.box_base((sx * (hw - 0.04), CY, z0 + 0.006), (0.07, D - 2 * POST_C, RAIL_LO - 0.006), FRAME,
                    bevel=False)
-        b.box_base((sx * (hw - 0.04), CY, z0 + H - RAIL_HI), (0.07, D - 2 * POST_C + 0.02, RAIL_HI), FRAME,
+        b.box_base((sx * (hw - 0.04), CY, z0 + H - RAIL_HI), (0.07, D - 2 * POST_C, RAIL_HI), FRAME,
                    bevel=False)
         b.box_base((sx * (hw + 0.005), CY, z0 + 0.01), (0.1, 0.34 * K, H - 0.047), GOLD, bevel=False)
         for sy in (1, -1):                                                                         # corner posts

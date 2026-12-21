@@ -1,0 +1,1 @@
+- `photoBeat` the photo beat (issue 3736): longer print, hint gone on tap, tutorial photo pays after 5 s. Touches the first session (Suds), so it ships off and goes live only on Derek's word after he has washed Suds and a normal cat on dev.

@@ -130,6 +130,14 @@ function RinseRules.focus(shares: { number }): { number }
 end
 
 -- Seconds of spray a puff takes to pop: `need`, or FIRST_SOAK for the first puff of the rinse (`popped` is 0).
+-- (switch rinseSnap, issue 3736; Derek on dev, 2026-12-21: "sometimes shooting water at foam is delayted before foam
+-- falls off") With rinseNow only the rinse's first puff popped quickly; every later one needed TIDY_SOAK of water at
+-- FOCUS of the spray, about half a second, so aiming at a fresh patch of foam showed nothing falling for that long.
+-- With this switch the puff nearest the aim pops after SNAP_SOAK every time (ScrubController.rinseAt); the others
+-- soak as before. Needs rinseNow.
+RinseRules.SNAP_FLAG = "rinseSnap"
+RinseRules.SNAP_SOAK = 0.1
+
 function RinseRules.need(on: boolean, popped: number, need: number): number
 	return if on and popped <= 0 then math.min(RinseRules.FIRST_SOAK, need) else need
 end

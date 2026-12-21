@@ -429,4 +429,46 @@ return function()
 			)
 		end)
 	end)
+
+	describe("tubNow (issue 3729)", function()
+		local function on(flag: string): boolean
+			return flag == "tubNow" or flag == "buildCatalogue" or flag == "tubLook"
+		end
+		local function off(flag: string): boolean
+			return flag == "buildCatalogue" or flag == "tubLook"
+		end
+
+		it("marks only the tub look steps instant, and only with the switch on", function()
+			expect(BuildRules.instant("TubLook2", on)).to.equal(true)
+			expect(BuildRules.instant("TubLook2", off)).to.equal(false)
+			expect(BuildRules.instant("Counter1", on)).to.equal(false)
+			expect((BuildRules.item("TubLook3", on) :: BuildRules.Item).seconds).to.equal(0)
+			expect((BuildRules.item("TubLook3", off) :: BuildRules.Item).seconds > 0).to.equal(true)
+		end)
+
+		it("builds a tub look on purchase without touching a running build", function()
+			local s: BuildRules.State = {
+				coins = 10000,
+				stations = {},
+				builds = { station = { item = "Counter1", endsAt = 99999 } },
+			}
+			local spent = BuildRules.start(s, "TubLook1", 0, on)
+			expect(spent).to.equal(BuildRules.ITEMS.TubLook1.price)
+			expect(s.stations.TubLook1).to.equal(true)
+			expect(s.builds.station.item).to.equal("Counter1")
+		end)
+
+		it("ends a tub look that was building", function()
+			local s: BuildRules.State = {
+				coins = 0,
+				stations = { TubLook1 = true },
+				builds = { station = { item = "TubLook2", endsAt = 99999 } },
+			}
+			expect(#BuildRules.endInstant(s, off)).to.equal(0)
+			local ended = BuildRules.endInstant(s, on)
+			expect(ended[1]).to.equal("TubLook2")
+			expect(s.stations.TubLook2).to.equal(true)
+			expect(s.builds.station).to.equal(nil)
+		end)
+	end)
 end

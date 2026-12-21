@@ -270,11 +270,7 @@ def _snow(b):
     b.cyl_base((0, 0, -0.6), town.FAR_GROUND_R + 1.0, 0.68, SNOW, segments=64, bevel=False)
     # the lawns' mown stripes step up to 0.12 (town.LAWN_RINGS): one plate over them all, under the promenade
     b.cyl_base((0, 0, -0.26), town.LAWN_RINGS[0][0] - 0.2, 0.46, SNOW, segments=48, bevel=False)
-    for k in range(1, town.PLOTS + 1):                                                   # the hills, all white
-        brg = town.plot_bearing(k)
-        for d, r, rad, h in town.HILLS:
-            x, y = town.at(r, brg + d)
-            b.sphere((x, y, -h * 0.25), rad * 1.012, SNOW, segments=12, rings=6, scale=(1.0, 0.8, h / rad))
+    # (issue 3727) the near hills are gone from the town, so no snow on them
     # the far ring of hills; the lavender peaks behind them stay as they are
     for x, y, along, across, rise, turn in town.far_hills()[0]:
         town._mound(b, x, y, along * 1.012, across * 1.012, rise * 1.012, turn, SNOW)

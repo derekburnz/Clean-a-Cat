@@ -11,6 +11,7 @@ local TextService = game:GetService("TextService")
 local Kit = require(script.Parent:WaitForChild("Kit"))
 local LegendPillRules =
 	require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LegendPillRules"))
+local RoundFill = require(script.Parent:WaitForChild("RoundFill"))
 
 local LegendPill = {}
 
@@ -107,7 +108,7 @@ function LegendPill.draw(a: Args): Pill
 		local fill = frame("Fill", bar)
 		fill.BackgroundTransparency = 0
 		fill.BackgroundColor3 = a.colour
-		fill.Size = UDim2.fromScale(LegendPillRules.fillShare(a.share), 1)
+		RoundFill.set(fill, LegendPillRules.fillShare(a.share)) -- (barRound) inside the round ends
 		fill.Visible = a.share > 0
 		Kit.corner(fill, UDim.new(0.5, 0))
 	end

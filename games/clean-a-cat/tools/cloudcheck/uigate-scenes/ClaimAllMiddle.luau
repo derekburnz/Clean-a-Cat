@@ -143,6 +143,11 @@ return {
 			"ClaimAllMiddleQuests",
 			function()
 				quests()
+				-- (issue 3780) dev's switch state pins questClaimRow on: the Quests Claim all is then in the tab row
+				-- (scene QuestClaimRowAwards checks it), so its own row is checked only where that switch is off
+				if game:GetService("ReplicatedStorage"):GetAttribute("UIGatePin_questClaimRow") then
+					return
+				end
 				want("ClaimAllMiddleQuests")
 			end,
 		},

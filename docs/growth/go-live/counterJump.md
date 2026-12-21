@@ -1,0 +1,1 @@
+- `counterJump` (issue 3771): needs nothing else. The counter's invisible barrier boxes let players through, so a player can jump onto the counter top and over it; the body and top stay solid. Live after Derek jumps onto and over his counter on dev, on the plot counter and the wall counter, and sees cats and customers at the counter behave as before.

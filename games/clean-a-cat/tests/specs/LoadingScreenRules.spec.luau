@@ -73,6 +73,21 @@ return function()
 			end
 		)
 
+		it("(saveCreep) keeps creeping past 90 while the save is not in, never to 100", function()
+			local held = Rules.percent(Rules.MIN_SECONDS, 10, 0, true, false, true)
+			local later = Rules.percent(Rules.MIN_SECONDS + 10, 10, 0, true, false, true)
+			local last = Rules.percent(Rules.SAVE_MAX_SECONDS - 0.01, 10, 0, true, false, true)
+			expect(held).to.equal(90)
+			expect(later > held).to.equal(true)
+			expect(last > later).to.equal(true)
+			expect(last <= math.floor(Rules.CREEP_TOP * 100)).to.equal(true)
+			expect(Rules.percent(Rules.SAVE_MAX_SECONDS, 10, 0, true, false, true)).to.equal(100) -- never stuck
+			expect(Rules.percent(Rules.MIN_SECONDS + 10, 10, 0, true, false, false)).to.equal(90) -- off: held
+			expect(Rules.percent(0.5, 10, 0, true, false, true)).to.equal(50) -- still timed below the cap
+			expect(Rules.percent(2, 10, 0, true, true, true)).to.equal(100) -- save in: as before
+			expect(LiveFlags.OFF_BY_DEFAULT[Rules.CREEP_FLAG]).to.equal(true)
+		end)
+
 		it("ships off by default", function()
 			expect(LiveFlags.OFF_BY_DEFAULT[Rules.FLAG]).to.equal(true)
 		end)

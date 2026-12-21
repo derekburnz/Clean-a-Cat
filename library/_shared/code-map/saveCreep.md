@@ -1,0 +1,1 @@
+- Loading screen keeps moving past 90% while the save loads (saveCreep, issue 3718): `shared/LoadingScreenRules.luau` (CREEP_FLAG, CREEP_TOP, CREEP_SECONDS, SLOW_SAVE_SECONDS, percent's `creep`), `client/UI/LoadingScreen.luau` (run's `creep`, slow save line), `server/Services/StarterService.luau` (Visits set first in onLoaded); spec `tests/specs/LoadingScreenRules.spec.luau`.

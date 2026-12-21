@@ -197,6 +197,31 @@ function TownMapRules.ringPoint(angle: number, radius: number): (number, number)
 	return math.sin(angle) * radius, math.cos(angle) * radius
 end
 
+-- (homeFar, issue 3767; Derek 2026-12-21: "add a spa teleport back button on bottom of screen if player is too far
+-- from spa ... only show this or have it be there/function if far enough and disapear when close enough to spa") With
+-- the switch on, the Home button is a "Spa" pill that shows only once the player is FAR studs out from their own plot's
+-- box, measured along the floor, and goes again inside NEAR: the gap between the two keeps it from flickering at the
+-- edge. FAR is past the spa's own forecourt (a spa trip lands FRONT_STEP from the pivot, about 10 studs out), so it
+-- never shows on the walk or at the door.
+TownMapRules.FAR_FLAG = "homeFar"
+TownMapRules.FAR = 30
+TownMapRules.NEAR = 20
+TownMapRules.SPA_WORD = "Spa"
+
+-- How far a point `offset` from the middle of the player's own plot box (in the box's own axes) is outside the box of
+-- `size`, along the floor: 0 inside it. Height is not counted.
+function TownMapRules.homeGap(offset: Vector3, size: Vector3): number
+	local x = math.max(0, math.abs(offset.X) - size.X / 2)
+	local z = math.max(0, math.abs(offset.Z) - size.Z / 2)
+	return math.sqrt(x * x + z * z)
+end
+
+-- (homeFar) Whether the Spa pill shows at `gap` studs out (homeGap): past FAR to show, kept until inside NEAR once
+-- `shown`.
+function TownMapRules.farFromHome(gap: number, shown: boolean): boolean
+	return gap > (if shown then TownMapRules.NEAR else TownMapRules.FAR)
+end
+
 -- Whether a point `offset` from the middle of the player's own plot box (in the box's own axes) is away from home:
 -- outside the box of `size` grown by HOME_MARGIN on each side. Height is not counted.
 function TownMapRules.away(offset: Vector3, size: Vector3): boolean

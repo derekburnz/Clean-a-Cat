@@ -15,6 +15,18 @@ BowRimRules.PERIOD = 1 -- seconds a pulse takes, like bowShow: far under three f
 BowRimRules.SOLID = 0 -- the rim's Transparency at the pulse's strongest
 BowRimRules.SOFT = 0.3 -- and at its softest
 
+-- (switch bowPoint, issue 3736; Derek on dev, 2026-12-21: "bow outline highlight still not there for bow minigame maybe
+-- also make it more obvious with a slight arrow on top", then with a picture "highlight of bow is super buggy"). A
+-- Studio check on main e6fcb18 with dev's switches found the rim made but mostly hidden: it stood loose under Workspace,
+-- so WashScreenController took it for clutter and hid each part more than its KEEP 4.5 studs from the tub, and the
+-- table puts the bow on that line, so a yellow blob beside the bow was all that showed; a bigger copy pushed back from
+-- the camera never sits even round a small bow seen from above either. With the switch on there is no rim: the bow's
+-- own Highlight (bowTableSeen, with bowShow's pulsing yellow fill and solid edge) shows, which Studio showed drawing,
+-- and bowShow's arrow over the bow is POINT_ARROW_PX tall, POINT_LIFT studs higher, clear of the show-how finger.
+BowRimRules.POINT_FLAG = "bowPoint"
+BowRimRules.POINT_ARROW_PX = 46 -- bowShow's was 34
+BowRimRules.POINT_LIFT = 0.35
+
 -- Studs to push the rim back from the camera so the bow's front stays in front of it: the depth the rim grew on one
 -- side, plus a hair. `extent` is the bow's largest side in studs. Never negative, never NaN.
 function BowRimRules.push(extent: number): number

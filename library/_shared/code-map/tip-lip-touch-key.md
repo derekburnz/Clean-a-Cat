@@ -1,0 +1,2 @@
+- Tip pill lip as the pill's own ink back (switch tipLip, issue 3742): `src/client/UI/HUD/TipLine.luau` (LIP_FLAG, Back frame, redraw, fit), gate scene `tools/cloudcheck/uigate-scenes/TipLip.luau`
+- No keyboard key on touch-only prompt pills (switch touchKey, issue 3742): `src/client/Controllers/PromptController.luau` (keyText, TOUCH_KEY_FLAG)

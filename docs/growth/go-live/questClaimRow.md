@@ -1,0 +1,1 @@
+- `questClaimRow` (issue 3780): needs `claimAll`, `claimAllMiddle`, `questPassAwards`. Quests Claim all in the tab row and the Quests button "!" from the Awards list. May go live once Derek has seen it on dev.

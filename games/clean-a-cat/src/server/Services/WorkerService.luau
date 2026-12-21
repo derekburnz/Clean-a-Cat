@@ -229,7 +229,7 @@ local function seatCat(player: Player, id: string, job: Job, clean: boolean)
 		for _, piece in cat:GetDescendants() do
 			if
 				piece:IsA("Model")
-				and not DirtRules.keeps(piece:GetAttribute(DirtRules.ATTRIBUTE), job.dirt)
+				and not DirtRules.keeps(DirtRules.pieceLevel(piece), job.dirt)
 			then
 				piece:Destroy()
 			end

@@ -7,7 +7,9 @@
 local BellViewRules = require(script.Parent:WaitForChild("BellViewRules"))
 local CatPassRules = require(script.Parent:WaitForChild("CatPassRules"))
 local ChristmasRules = require(script.Parent:WaitForChild("ChristmasRules"))
+local CosmeticsViewRules = require(script.Parent:WaitForChild("CosmeticsViewRules"))
 local CrateRules = require(script.Parent:WaitForChild("CrateRules"))
+local LiveFlags = require(script.Parent:WaitForChild("LiveFlags"))
 local PassWearRules = require(script.Parent:WaitForChild("PassWearRules"))
 
 local CatPassViewRules = {}
@@ -181,7 +183,17 @@ export type WearColumn = {
 -- The picture a reward of this item has on a track, so the page and the track show the same one.
 -- (christmasEvent, issue 2149) a Winter Bells item has the Christmas Shop's picture.
 -- (adventStar, issue 2225) a kept look has the advent card's own picture (AdventRules.iconOf: the star).
-local function iconOf(kind: string, item: string): string
+-- (switch wearPictures, issue 3778) Derek on dev, 2026-12-21: "lots of decor images missing". The season lookup below
+-- reads the tracks as they are now, and while the Christmas Pass runs its Bow tie, Mint walls and the paid outfits and
+-- walls are swapped for Winter Bells items, so none was found and every tile drew the page's row picture (the cat
+-- head, the hammer). An owned pack or coin look is never on a track either. With the switch on the page uses the
+-- Looks window's own picture for each item (CosmeticsViewRules.icon), which never depends on the tracks.
+CatPassViewRules.WEAR_PICTURES_FLAG = "wearPictures"
+
+local function iconOf(kind: string, item: string, isOn: IsOn): string
+	if isOn(CatPassViewRules.WEAR_PICTURES_FLAG) then
+		return CosmeticsViewRules.icon(kind, item)
+	end
 	if PassWearRules.isChristmas(kind, item) then
 		return BellViewRules.icon(item)
 	end
@@ -200,13 +212,13 @@ local function iconOf(kind: string, item: string): string
 	return WEAR_ICONS[kind] or "Pets"
 end
 
-local function wearCell(kind: string, item: string?, wear: PassWearRules.State): Cell?
+local function wearCell(kind: string, item: string?, wear: PassWearRules.State, isOn: IsOn): Cell?
 	if item == nil then
 		return nil
 	end
 	local name = PassWearRules.NAMES[item] or item
 	return {
-		icon = iconOf(kind, item),
+		icon = iconOf(kind, item, isOn),
 		words = name,
 		state = if table.find(wear.owned[kind] or {}, item)
 			then CatPassViewRules.GOT
@@ -219,15 +231,23 @@ end
 
 -- The items of `kind` the page shows: every CatPass one, and (christmasEvent, issue 2149) a Winter Bells one only once
 -- owned, so the page never shows a shut Christmas tile; (adventStar) the same for a kept look, (wallLooks) and a built one.
-local function shown(kind: string, wear: PassWearRules.State): { string }
+-- (passPageOwn, issue 3762; Derek 2026-12-21: "why can i toggle hammer on in battlepass decor section") a built, pack
+-- or pattern look is not on the page even once owned: it had no CatPass picture (the stand-in hammer) and it is worn
+-- from the Looks window, where it has its own.
+CatPassViewRules.PAGE_OWN_FLAG = "passPageOwn"
+local function shown(kind: string, wear: PassWearRules.State, passOnly: boolean): { string }
 	local out: { string } = {}
 	local owned = wear.owned[kind] or {}
 	for _, item in PassWearRules.ITEMS[kind] do
-		local hidden = PassWearRules.isChristmas(kind, item)
-			or PassWearRules.isKept(kind, item)
-			or PassWearRules.isBuilt(kind, item) -- (wallLooks) a build's look, not a CatPass one
+		local other = PassWearRules.isBuilt(kind, item) -- (wallLooks) a build's look, not a CatPass one
 			or PassWearRules.isPack(kind, item) -- (looksPacks) a pack's look, not a CatPass one
 			or PassWearRules.isPattern(kind, item) -- (patternLooks) a coin look, not a CatPass one
+		if passOnly and other then
+			continue
+		end
+		local hidden = PassWearRules.isChristmas(kind, item)
+			or PassWearRules.isKept(kind, item)
+			or other
 		if not hidden or table.find(owned, item) then
 			table.insert(out, item)
 		end
@@ -235,14 +255,17 @@ local function shown(kind: string, wear: PassWearRules.State): { string }
 	return out
 end
 
-function CatPassViewRules.wardrobe(wear: PassWearRules.State): { WearColumn }
-	local outfits = shown(PassWearRules.OUTFIT, wear)
-	local themes = shown(PassWearRules.THEME, wear)
+-- `isOn` reads a switch (LiveFlags.isOn when nil), for tests.
+function CatPassViewRules.wardrobe(wear: PassWearRules.State, isOn: IsOn?): { WearColumn }
+	local read: IsOn = isOn or LiveFlags.isOn
+	local passOnly = read(CatPassViewRules.PAGE_OWN_FLAG)
+	local outfits = shown(PassWearRules.OUTFIT, wear, passOnly)
+	local themes = shown(PassWearRules.THEME, wear, passOnly)
 	local out: { WearColumn } = {}
 	for index = 1, math.max(#outfits, #themes) do
 		table.insert(out, {
-			top = wearCell(PassWearRules.OUTFIT, outfits[index], wear),
-			bottom = wearCell(PassWearRules.THEME, themes[index], wear),
+			top = wearCell(PassWearRules.OUTFIT, outfits[index], wear, read),
+			bottom = wearCell(PassWearRules.THEME, themes[index], wear, read),
 		})
 	end
 	return out

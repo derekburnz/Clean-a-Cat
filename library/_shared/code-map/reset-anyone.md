@@ -1,0 +1,1 @@
+- Reset save row and confirm for every player (resetAnyone, issue 3783): `shared/ResetRules.luau` (`may`), `server/Services/ResetService.luau`, `client/UI/Settings.luau` (row `resetSave`), `client/UI/ResetConfirm.luau`, `client/Controllers/ResetSaveController.luau`; spec `tests/specs/ResetRules.spec.luau`; gate scene `tools/cloudcheck/uigate-scenes/ResetAnyone.luau`.
